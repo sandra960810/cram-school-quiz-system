@@ -31,6 +31,8 @@ def load(key):
         return None
     with open(path, encoding='utf-8') as f:
         data = json.load(f)
+    # 分級版（jlpt54、topik34…）的 exam 是原本的考試代號；不分級版就是 key 本身
+    data.setdefault('exam', data['key'])
     n, gi = 0, 0
     for part in data['parts']:
         for g in part['groups']:
@@ -137,14 +139,14 @@ def estimate(data, parts, rows=()):
         sk = [dict(name=k, score=int(round((lo + rate.get(k, 0) * (hi - lo)) / 5) * 5), hi=hi)
               for k, (lo, hi) in data['score_scale'].items()]
         total = sum(x['score'] for x in sk)
-        return dict(cefr=cefr_of(data.get('key'), total), label=f'預估{name}分數', big=str(total), small=f" / {sum(x['hi'] for x in sk)}",
+        return dict(cefr=cefr_of(data.get('exam'), total), label=f'預估{name}分數', big=str(total), small=f" / {sum(x['hi'] for x in sk)}",
                     chips=[f"{x['name']} {x['score']}" for x in sk], brief=f'預估 {total} 分', levels=[],
                     note='預估分數依各部分答對率換算，迷你模考題數少，只是程度參考，不代表正式考試成績。')
     if data.get('band_scale'):
         table = data['band_scale']
         bands = {k: next((b for lo, b in table if r >= lo), table[-1][1]) for k, r in rate.items()}
         overall = _half(sum(bands.values()) / len(bands)) if bands else 0
-        return dict(cefr=cefr_of(data.get('key'), overall), label=f'預估{name} Band', big=f'{overall:.1f}', small=' / 9',
+        return dict(cefr=cefr_of(data.get('exam'), overall), label=f'預估{name} Band', big=f'{overall:.1f}', small=' / 9',
                     chips=[f'{k} {b:.1f}' for k, b in bands.items()], brief=f'預估 Band {overall:.1f}', levels=[],
                     note='預估 Band 依聽力、閱讀的答對率換算，不含寫作與口說；迷你模考題數少，只是程度參考，不代表正式考試成績。')
     cfg = data.get('level_scale')
@@ -170,8 +172,10 @@ def estimate(data, parts, rows=()):
         total = sum(t for _c, t in per.values())
         score = round(sum(c for c, _t in per.values()) * 100 / total) if total else 0
         big = got['name'] if got else cfg.get('below', '入門')
-        return dict(cefr=cefr_of(data.get('key'), (got or {}).get('key')), label=cfg.get('label', f'預估{name}程度'), big=big, small=(got or {}).get('note', ''),
-                    chips=[f'得分 {score} / 100'], brief=f'預估程度 {big}、得分 {score}/100', levels=levels,
+        # 分級版（例如「N5 還是 N4？」）依結果給一句建議報考的級數（json 的 verdicts，空字串＝兩級都沒過）
+        verdict = (cfg.get('verdicts') or {}).get(str(got['key']) if got else '', '')
+        return dict(verdict=verdict, cefr=cefr_of(data.get('exam'), (got or {}).get('key')), label=cfg.get('label', f'預估{name}程度'), big=big, small=(got or {}).get('note', ''),
+                    chips=[f'得分 {score} / 100'], brief=(f'建議報考 {big}' if verdict and got else f'預估程度 {big}') + f'、得分 {score}/100', levels=levels,
                     note=cfg.get('note', '預估級數是由簡單到難，看每一級的題目有沒有答對六成；迷你模考題數少，只是程度參考，不代表正式考試成績。'))
     return None
 
@@ -303,7 +307,7 @@ def mock_result(token):
             if not errors:
                 lead_id = site.save_lead(dict(
                     name=v['name'], phone=v['phone'], email=v['email'], line_id='', identity='',
-                    courses=[att['exam']] if att['exam'] in site.COURSE_MAP else [], campus=v['campus'],
+                    courses=[data['exam']] if data['exam'] in site.COURSE_MAP else [], campus=v['campus'],
                     contact_time='', message='', source=data['title']), mock=summary(data, att, parts, rows))
                 with conn() as c:
                     c.execute('UPDATE mock_attempts SET lead_id=? WHERE id=?', (lead_id, att['id']))

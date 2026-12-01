@@ -1,6 +1,6 @@
 {% extends 'site/base.html' %}
 {% block body %}
-<section class="s-hero exam-tone-{{ data.key }}"><div class="wrap">
+<section class="s-hero exam-tone-{{ data.exam }}"><div class="wrap">
     <div class="s-crumb"><a href="{{ url_for('site.home') }}">首頁</a> › <a href="{{ url_for('site.mock_test') }}">免費迷你模考</a> › {{ data.title }}</div>
     <p class="s-eyebrow"><span class="s-ai-pill">AI</span> 線上模考</p>
     <h1>免費{{ data.title }}</h1>
@@ -16,6 +16,10 @@
         <p>{{ icon('headphones') }} 測驗裡有聽力題，請打開喇叭或戴上耳機。每段錄音最多播放 {{ max_plays }} 次。</p>
         <p>{{ icon('clock') }} 按「開始測驗」後開始計時，時間到會自動交卷。</p>
         <button type="button" class="s-btn big" id="mk-start">開始測驗</button>
+        {% set others = mock_variants.get(data.exam, []) | rejectattr(0, 'equalto', data.key) | list %}
+        {% if others %}<div class="mk-levels"><span class="mk-levels-label">{{ '想直接確認該報哪一級？也可以做分級版：' if data.key == data.exam else '其他級數的分級版：' }}</span>
+            {% for v, t in others %}<a href="{{ url_for('site.mock_take', key=v) }}">{{ t }}</a>{% endfor %}
+            {% if data.key != data.exam %}<a href="{{ url_for('site.mock_take', key=data.exam) }}">不分級版（全部級數）</a>{% endif %}</div>{% endif %}
     </div>
 </div></section>
 

@@ -192,6 +192,11 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 
 - 四份，題目原創、在 `public_site/mock/<考試>.json`：多益 22 題 12 分鐘（聽力應答、簡短獨白＋閱讀三種）、雅思 20 題 15 分鐘（聽力對話、獨白＋閱讀 TFNG、選擇與填空）、
   **日檢 25 題、韓檢 24 題不分級**（2026-11 使用者要求）：題目由簡單排到難，每題標 `lv`（N5～N1 各 5 題、1～6 級各 4 題）
+- **日檢、韓檢另有分級版**（2026-12 使用者要求「測 N5 還是 N4、N3 還是 N2、N2 還是 N1」，韓檢照樣分 1／2、3／4、5／6 級）：
+  `public_site/mock/jlpt54.json`、`jlpt32`、`jlpt21`、`topik12`、`topik34`、`topik56`，兩級各 10 題（不分級版那兩級的題目＋學生系統模擬考題庫挑的題），
+  **由 `tools/make_placement_mocks.py` 產生，不要手改 json**（改挑題改那支程式再重跑）。json 的 `exam` 是原本的考試代號（`school_mock.load` 補上，不分級版＝key），
+  科目判斷（色系、CEFR、諮詢名單的課程）一律用 `data.exam`、網址用 `data.key`；`level_scale.verdicts` 依結果給一句建議報考的級數（成績頁 `.mk-verdict`）。
+  入口：`school_site.MOCK_VARIANTS`，迷你模考總覽、日文／韓文課程頁、首頁 AI 模考卡片、作答頁說明都有分級版按鈕（`.mk-levels`），sitemap 也列
 - 聽力音檔：`/mock-test/<考試>/audio/<組>/<句>` 由伺服器用 edge-tts 產生（共用 `word_audio` 快取），**錄音文字不送到前端**；每段最多播 2 次。有人打開模考頁就在背景把整份音檔先產生好（`school_mock.warm_audio`）；產生音檔的等待時間依字數放寬（`word_audio.synth_timeout`，原本固定 15 秒，雅思獨白長句會逾時，播到一半就停）；前端某句載不到會自動重試，仍失敗就停在那句、再按一次接著播不算次數。
   句子開頭寫「男：」「女：」會換成 json `voices` 的聲音（`school_mock.speaker`），沒寫用 `accent` 的預設聲音
 - 交卷由伺服器批改，作答存在 `leads.db` 的 `mock_attempts`（代碼 token 當網址）。結果頁 `/mock-test/result/<代碼>`（noindex）
