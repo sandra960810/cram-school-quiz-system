@@ -29,6 +29,9 @@
         .opt input:focus-visible + .box { outline: 3px solid color-mix(in srgb, var(--primary) 35%, transparent); }
         .opt.off { cursor: not-allowed; }
         .opt.off .box { opacity: 0.45; }
+        .range-tools { display: flex; gap: 8px; margin: -4px 0 12px; }
+        .mini { padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); }
+        .mini:hover { background: var(--primary-50); }
         .type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
         .size-row { display: flex; gap: 10px; }
         .size-row .opt { flex: 1; }
@@ -75,7 +78,7 @@
     </div>
     <div class="summary">
         <h1>{{ icon('quiz') }} 背單字神器</h1>
-        <p>考你背過的字。答錯的字會放回「不熟」，下次到單字庫時會先出現。</p>
+        <p>自己選範圍，一關一關考。沒背過的字也能考，答錯的字會放進「不熟」，下次到單字庫時會先出現。</p>
         <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam=exam.key) }}">
             <span class="ai-cta-ic">{{ icon('target') }}</span>
             <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依你不熟的字和常錯的題型，出一份專屬練習題</span>
@@ -83,12 +86,6 @@
         </a>
     </div>
 
-    {% set learned = scopes[0].count %}
-    {% if not learned %}
-    <div class="panel empty">
-        還沒有學過的字。先到 <a href="{{ url_for('learn_home', student_id=student.id) }}">{{ icon('library') }} 單字庫</a> 滑卡。
-    </div>
-    {% else %}
     <form id="quiz-form" action="{{ url_for('vocab_quiz.quiz_start', student_id=student.id) }}" method="get">
         {# 大部分學生不用設定，直接按開始；範圍、題型、題數收進下面的「自訂」 #}
         <div class="panel quick">
@@ -97,24 +94,37 @@
             <p class="warn" id="warn"></p>
         </div>
 
-        <details class="custom" id="custom">
-        <summary>想換考的範圍、題型或題數？點這裡</summary>
+        <details class="custom" id="custom" open>
+        <summary>範圍、題型、題數（點這裡收起來）</summary>
         <div class="panel">
-            <h2>① 考哪些字</h2>
-            <p class="sub">右邊的數字是背過幾個字</p>
+            <h2>① {{ range_name[0] }}</h2>
+            <p class="sub">{{ range_name[1] }}。都不勾＝全部</p>
+            <div class="range-tools"><button type="button" class="mini" id="pick-all">全選</button><button type="button" class="mini" id="pick-none">全部取消</button></div>
             <div class="scope-grid">
-                {% for s in scopes %}
-                <label class="opt {% if not s.count %}off{% endif %}">
-                    <input type="radio" name="scope" value="{{ s.key }}" {% if not s.count %}disabled{% endif %}
-                           {% if s.key == pre_scope and s.count %}checked{% endif %}>
-                    <span class="box"><span class="ic">{{ icon(s.icon) }}</span><span class="tx"><span class="nm" data-label>{{ s.label }}</span></span><span class="ct">{{ s.count }}</span></span>
+                {% for r in ranges %}
+                <label class="opt">
+                    <input type="checkbox" name="t" value="{{ r.key }}" data-n='{{ r.n | tojson }}' {% if r.key in pre_keys %}checked{% endif %}>
+                    <span class="box"><span class="ic">{{ icon(r.icon) }}</span><span class="tx"><span class="nm" data-label>{{ r.label }}</span></span><span class="ct" data-ct>{{ r.n.all }}</span></span>
                 </label>
                 {% endfor %}
             </div>
         </div>
 
         <div class="panel">
-            <h2>② 題型</h2>
+            <h2>② 考哪些字</h2>
+            <p class="sub">右邊的數字是選的範圍裡有幾個字</p>
+            <div class="type-grid">
+                {% for s in sources %}
+                <label class="opt" data-src="{{ s.key }}">
+                    <input type="radio" name="src" value="{{ s.key }}" {% if s.key == pre_src %}checked{% endif %}>
+                    <span class="box"><span class="ic">{{ icon(s.icon) }}</span><span class="tx"><span class="nm" data-label>{{ s.name }}</span><span class="ds">{{ s.desc }}</span></span><span class="ct" data-src-ct></span></span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>③ 題型</h2>
             <p class="sub">可以選好幾種</p>
             <div class="type-grid">
                 {% for t in types %}
@@ -127,7 +137,7 @@
         </div>
 
         <div class="panel">
-            <h2>③ 題數</h2>
+            <h2>④ 題數</h2>
             
             <div class="size-row">
                 {% for n in sizes %}
@@ -138,7 +148,6 @@
 
         </details>
     </form>
-    {% endif %}
 
     {% if history %}
     <div class="panel" style="margin-top: 18px;">
@@ -158,25 +167,48 @@
 <script>
     const form = document.getElementById('quiz-form');
     if (form) {
-        // 預設範圍不能選（例如沒有不熟的字）時，改選第一個可以考的範圍
-        if (!form.querySelector('input[name=scope]:checked')) {
-            const first = form.querySelector('input[name=scope]:not(:disabled)');
-            if (first) first.checked = true;
-        }
         const warn = document.getElementById('warn');
         const btn = document.getElementById('start-btn');
+        const themes = [...form.querySelectorAll('input[name=t]')];
+        const rangeName = {{ ('級數' if range_name[0] == '選級數' else '主題') | tojson }};
+        // 選的範圍裡，每種來源各有幾個字（都不勾＝全部）
+        const sums = () => {
+            const picked = themes.filter(x => x.checked);
+            const use = picked.length ? picked : themes;
+            const total = { all: 0, learned: 0, weak: 0, fav: 0 };
+            use.forEach(x => { const n = JSON.parse(x.dataset.n); for (const k in total) total[k] += n[k] || 0; });
+            return { total, picked };
+        };
         const check = () => {
-            const ok = form.querySelectorAll('input[name=type]:checked').length > 0;
-            btn.disabled = !ok;
-            warn.innerText = ok ? '' : '至少要選一種題型（在下面的「自訂」裡）';
+            const { total, picked } = sums();
+            form.querySelectorAll('[data-src]').forEach(l => {
+                const k = l.dataset.src;
+                l.querySelector('[data-src-ct]').textContent = total[k];
+                const inp = l.querySelector('input');
+                inp.disabled = !total[k];
+                l.classList.toggle('off', !total[k]);
+            });
+            // 選的來源沒有字（例如還沒有不熟的字）時，改回「範圍內全部的字」
+            let sc = form.querySelector('input[name=src]:checked');
+            if (!sc || sc.disabled) { sc = form.querySelector('input[name=src][value=all]'); sc.checked = true; }
+            const typesOk = form.querySelectorAll('input[name=type]:checked').length > 0;
+            const hasWords = total[sc.value] > 0;
+            btn.disabled = !typesOk || !hasWords;
+            warn.innerText = !typesOk ? '至少要選一種題型（在下面的「自訂」裡）' : (hasWords ? '' : '選的範圍裡沒有字');
             // 開始按鈕上方的一句話跟著選項變
-            const sc = form.querySelector('input[name=scope]:checked');
-            document.getElementById('sum-scope').innerText = sc ? sc.closest('label').querySelector('[data-label]').textContent.trim() : '';
+            const where = !picked.length || picked.length === themes.length ? '全部' + rangeName
+                : picked.length <= 2 ? picked.map(x => x.closest('label').querySelector('[data-label]').textContent.trim()).join('、')
+                : picked.length + ' 個' + rangeName;
+            document.getElementById('sum-scope').innerText = where + '・' + sc.closest('label').querySelector('[data-label]').textContent.trim();
             const n = form.querySelector('input[name=n]:checked');
             document.getElementById('sum-n').innerText = n ? n.value : '';
         };
+        document.getElementById('pick-all').addEventListener('click', () => { themes.forEach(x => x.checked = true); check(); });
+        document.getElementById('pick-none').addEventListener('click', () => { themes.forEach(x => x.checked = false); check(); });
         form.addEventListener('change', check);
         check();
+        // 從單字庫某個主題連過來時，直接打開範圍設定讓學生看到選了什麼
+        if (themes.some(x => x.checked) && themes.some(x => !x.checked)) document.getElementById('custom').open = true;
     }
 </script>
 </body>
