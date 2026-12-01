@@ -1,0 +1,214 @@
+@test 4｜4
+// Part 4 簡短獨白 第 4 回（71～100 題）。題目全部原創。
+
+# telephone message
+> M-Am: Hi, Ms. Okoro. This is Brian Fletcher from Lakeside Dental. I'm calling to remind you about your appointment for a cleaning tomorrow at two thirty. I also wanted to let you know that Dr. Silva, who you normally see, will be away at a conference this week. Dr. Mendez will be seeing her patients instead. If you'd prefer to wait for Dr. Silva, we'd be happy to move your appointment to next week. Please call us back at 555-0177 to let us know. And remember to bring your new insurance card, since our records show that your policy changed last month.
+Q What is the purpose of the call?
+A To confirm a payment
+A To announce a new office location
+A To remind the listener of an appointment*
+A To request a review
+= 正解 (C)。來電說 I'm calling to remind you about your appointment（打來提醒您明天的預約）。
+Q What does the speaker say about Dr. Silva?
+A She will attend a conference.*
+A She is retiring.
+A She has moved to another clinic.
+A She is a new dentist.
+= 正解 (A)。他說 Dr. Silva will be away at a conference this week（這週去參加研討會）。
+Q What is the listener asked to bring?
+A An insurance card*
+A A completed form
+A A list of medicines
+A A payment receipt
+= 正解 (A)。他最後說 remember to bring your new insurance card（記得帶新的保險卡）。
+
+# announcement
+> W-Br2: Good afternoon, shoppers, and welcome to Harmon's Department Store. We'd like to remind you that our annual winter sale ends this Sunday. All coats, boots, and scarves are now forty percent off. In addition, customers who spend more than one hundred dollars today will receive a free reusable shopping bag at any checkout. And don't forget to visit our newly renovated café on the third floor, where you can enjoy a hot drink and a fresh pastry. Thank you for shopping at Harmon's.
+Q When does the sale end?
+A Today
+A This Friday
+A Next month
+A This Sunday*
+= 正解 (D)。廣播說 our annual winter sale ends this Sunday（年度冬季特賣這個星期日結束）。
+Q How can shoppers receive a free gift?
+A By signing up for a store card
+A By visiting the café
+A By completing a survey
+A By spending over a certain amount*
+= 正解 (D)。今天消費超過一百美元，就可以在結帳處拿到免費購物袋。
+Q What is mentioned about the café?
+A It offers free coffee.
+A It is closing early today.
+A It has been renovated.*
+A It is on the first floor.
+= 正解 (C)。廣播說 our newly renovated café on the third floor（三樓剛整修好的咖啡廳）。在三樓，不是一樓。
+
+# excerpt from a meeting
+> M-Br: Thanks for coming, everyone. I want to update you on the warehouse expansion. Construction of the new storage area is about two weeks behind schedule because of the rainy weather last month. That means we won't be able to use the extra space until early September instead of mid-August. As a result, we'll need to rent some temporary storage for the products arriving in August. Gina from purchasing has found a facility nearby, and she'll be visiting it on Wednesday to make sure it meets our needs. If you have any concerns about how this affects your department, please let me know by the end of the week.
+Q What is the main topic of the meeting?
+A A new product line
+A Changes to a delivery schedule
+A A new purchasing policy
+A A delay in a construction project*
+= 正解 (D)。他在報告倉庫擴建的進度，新倉儲區因為下雨進度落後兩週（behind schedule）。
+Q What does the company plan to do?
+A Hire more workers
+A Rent temporary storage space*
+A Cancel some orders
+A Move to a new building
+= 正解 (B)。他說 we'll need to rent some temporary storage（需要租臨時倉儲空間）來放八月到貨的產品。
+Q What will Gina do on Wednesday?
+A Meet with a builder
+A Visit a facility*
+A Order some products
+A Prepare a budget
+= 正解 (B)。Gina 找到附近的倉庫，週三會去看（visiting it on Wednesday）。
+
+# radio broadcast
+> W-Cn: This is Melissa Grant with your weekend events update. On Saturday, the Fairfield Farmers Market will move from its usual spot on Elm Street to Riverside Park because of road repairs. The market will run from eight A.M. to one P.M. as usual. On Sunday, the city's annual charity run will take place along the waterfront. Organizers say more than two thousand people have registered. Several streets near the harbor will be closed from six until noon, so drivers should plan other routes. For a full list of road closures, visit the city's Web site.
+Q Why is the farmers market moving?
+A A street is being repaired.*
+A A park is being renovated.
+A The market is growing.
+A The weather will be bad.
+= 正解 (A)。播報說因為道路維修（because of road repairs），市集從 Elm Street 移到 Riverside Park。
+Q What will take place on Sunday?
+A A boat show
+A A charity race*
+A A concert in the park
+A A food festival
+= 正解 (B)。播報說週日在海濱舉行年度 charity run（慈善路跑）。
+Q What does the speaker recommend that drivers do?
+A Leave home early
+A Park near the harbor
+A Use other roads*
+A Take public transportation
+= 正解 (C)。她說港口附近幾條路會封閉，drivers should plan other routes（駕駛應該規劃其他路線）。
+
+# talk
+> M-Am2: Good morning, and welcome to your first day at Norland Insurance. I'm Victor, and I work in human resources. This morning, you'll complete some paperwork and receive your employee ID cards. After that, your team leaders will take you to your desks and introduce you to your coworkers. At noon, we'll all have lunch together in the cafeteria on the second floor. It's our way of welcoming you to the company. In the afternoon, you'll start your online training. Now, I know there's a lot to remember. That's why I've put everything in the folder in front of you.
+Q Who most likely are the listeners?
+A New employees*
+A Insurance customers
+A Team leaders
+A Cafeteria workers
+= 正解 (A)。他說 welcome to your first day at Norland Insurance（歡迎第一天上班），聽眾是新進員工。
+Q What will the listeners do at noon?
+A Tour another building
+A Meet with clients
+A Take a test
+A Have lunch together*
+= 正解 (D)。他說中午大家一起在二樓員工餐廳吃午餐（we'll all have lunch together）。
+Q Why does the speaker say, "I know there's a lot to remember"?
+A To explain why he prepared some materials*
+A To apologize for a long meeting
+A To ask the listeners to take notes
+A To suggest that the training be shortened
+= 正解 (A)。他接著說 That's why I've put everything in the folder in front of you（所以我把所有資訊都放在你們面前的資料夾裡），表示是在說明為什麼準備了資料。
+
+# advertisement
+> W-Am: Are you planning a wedding, a birthday, or a company celebration? Let Petal and Stem Florists make your event unforgettable. Our designers will work with you to create flower arrangements that match your theme and your budget. We use only fresh flowers from local growers, and we deliver anywhere in the Greenfield area. Visit our shop on Market Square to see samples of our work, or book a free consultation on our Web site. Mention this advertisement when you place an order of two hundred dollars or more, and we'll include a free table centerpiece.
+Q What kind of business is being advertised?
+A A catering company
+A A wedding venue
+A A flower shop*
+A A party supply store
+= 正解 (C)。廣告的是 Petal and Stem Florists，為活動設計花藝，是花店。
+Q What does the speaker say about the flowers?
+A They come from local farms.*
+A They are imported.
+A They are discounted on weekends.
+A They last for several weeks.
+= 正解 (A)。她說 We use only fresh flowers from local growers（只用本地花農的新鮮花）。
+Q How can listeners receive a free item?
+A By visiting the shop on a weekday
+A By booking a consultation online
+A By mentioning the advertisement*
+A By ordering two arrangements
+= 正解 (C)。她說訂購滿兩百美元時提到這則廣告（Mention this advertisement），就送一個桌上花飾。
+
+# news report
+> M-Br2: Good evening. Starting next month, residents of Carlton County will be able to borrow more than just books from their local library. The county library system is launching a program that lends out tools, including drills, ladders, and garden equipment. Library director Sandra Holt said the idea came from residents themselves. In a survey last year, many people said they needed tools only once or twice a year and didn't want to buy them. To borrow a tool, residents will need a library card and must be at least eighteen years old. Items can be kept for up to one week.
+Q What is the news report mainly about?
+A A county election
+A A hardware store opening
+A A gardening competition
+A A new library program*
+= 正解 (D)。報導說郡立圖書館要推出借工具的新計畫（launching a program that lends out tools）。
+Q According to the speaker, where did the idea come from?
+A A library in another county
+A A local business
+A A city council member
+A A survey of residents*
+= 正解 (D)。館長說點子來自居民，去年的問卷調查（In a survey last year）裡很多人說工具一年只用一兩次。
+Q What is a requirement for borrowing tools?
+A Paying a deposit
+A Having a library card*
+A Owning a home
+A Attending a safety class
+= 正解 (B)。報導說借工具需要 a library card（借書證），而且要滿十八歲。
+
+# instructions
+> W-Au: OK, everyone, before we start today's cooking class, let me go over a few things. First, please wash your hands at the sink in the back before touching any ingredients. You'll find an apron on the hook next to your workstation. Today we're making fresh pasta, so it'll get a bit messy. Each of you has a recipe card, but I'll demonstrate every step at the front first, so please watch carefully before you start. If you have a food allergy, let me know now. At the end of class, you'll be able to take your pasta home in the containers we provide.
+Q Where most likely are the listeners?
+A At a cooking class*
+A At a restaurant
+A At a grocery store
+A At a food factory
+= 正解 (A)。她說 before we start today's cooking class（今天的烹飪課開始前）。
+Q What does the speaker ask listeners to do first?
+A Wash their hands*
+A Read a recipe aloud
+A Put on gloves
+A Choose a partner
+= 正解 (A)。她說 First, please wash your hands（首先，請洗手）。
+Q What will the listeners be able to do at the end of the class?
+A Get a certificate
+A Take their food home*
+A Buy some ingredients
+A Eat dinner with the chef
+= 正解 (B)。她說下課時可以用店家提供的容器把 pasta 帶回家（take your pasta home）。
+
+# telephone message｜map
+~ <table><caption>Oakridge Office Park</caption><tr><td>Building A<br>(next to the main gate)</td><td>Building B<br>(across from the fountain)</td></tr><tr><td>Building C<br>(next to the parking garage)</td><td>Building D<br>(behind the cafeteria)</td></tr></table>
+> M-Cn: Hi, Ms. Ferreira. This is Tom Becker from Vantage Consulting. I'm looking forward to our meeting tomorrow at ten. I just wanted to give you directions, since our office park can be confusing for first-time visitors. When you arrive, please park in the parking garage. Our office is in the building right next to it, on the second floor. I'll be presenting our proposal, so the meeting should take about an hour. Afterward, if you have time, I'd like to take you to lunch at an Italian restaurant nearby.
+Q What is the purpose of the call?
+A To cancel a meeting
+A To request a document
+A To give directions*
+A To recommend a restaurant
+= 正解 (C)。他說 I just wanted to give you directions（想告訴您怎麼走），因為第一次來的人容易迷路。
+Q Look at the graphic. Which building is the speaker's office in?
+A Building A
+A Building C*
+A Building B
+A Building D
+= 正解 (B)。他說辦公室在停車場旁邊那棟（the building right next to it）。對照地圖，緊鄰停車場的是 Building C。
+Q What does the speaker offer to do after the meeting?
+A Show a product
+A Introduce a colleague
+A Take the listener to lunch*
+A Give a tour of the office
+= 正解 (C)。他說會後如果有空，想帶她去附近的義大利餐廳吃午餐（take you to lunch）。
+
+# announcement｜schedule
+~ <table><caption>Flight Departures — Gate 22</caption><tr><th>Flight</th><th>Destination</th><th>Time</th></tr><tr><td>NA 301</td><td>Denver</td><td>2:15 P.M.</td></tr><tr><td>NA 455</td><td>Phoenix</td><td>3:05 P.M.</td></tr><tr><td>NA 512</td><td>Seattle</td><td>4:40 P.M.</td></tr><tr><td>NA 680</td><td>Boston</td><td>5:20 P.M.</td></tr></table>
+> W-Br: Attention, passengers waiting at Gate 22. Northair flight 512 is delayed due to a mechanical problem with the aircraft. Our maintenance team is working on it now, and we expect the flight to depart about two hours later than scheduled. We're sorry for any trouble this may cause. Passengers on this flight can pick up a meal voucher at the customer service desk across from Gate 20. The voucher can be used at any restaurant in this terminal. We will make another announcement as soon as we have more information.
+Q Look at the graphic. Where are the delayed passengers traveling to?
+A Denver
+A Seattle*
+A Phoenix
+A Boston
+= 正解 (B)。廣播說延誤的是 Northair flight 512。對照表格，NA 512 飛往 Seattle。
+Q What is causing the delay?
+A Bad weather
+A A mechanical issue*
+A A late crew
+A Heavy traffic at the airport
+= 正解 (B)。廣播說 delayed due to a mechanical problem with the aircraft（飛機機械故障）。
+Q What can passengers get at the customer service desk?
+A A new boarding pass
+A A hotel reservation
+A A travel guide
+A A meal voucher*
+= 正解 (D)。廣播說可以到 20 號登機門對面的客服櫃台拿 a meal voucher（餐券）。

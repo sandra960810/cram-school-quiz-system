@@ -1,0 +1,212 @@
+@test 5｜4
+// Part 5 句子填空 第 4 回（101～130 題）。題目全部原創。
+
+Q The new branch manager will introduce ____ to the staff at Monday's meeting.
+A she
+A her
+A hers
+A herself*
+= 正解 (D)。主詞 The new branch manager 和受詞是同一個人（介紹她自己），要用反身代名詞 herself。she 是主格；her 會被理解成介紹另一個女性；hers 是所有格代名詞。
+
+Q Ms. Andersson's proposal was approved ____ by the board of directors.
+A unanimous
+A unanimously*
+A unanimity
+A more unanimous
+= 正解 (B)。修飾動詞 was approved 要用副詞 unanimously（全體一致地）。unanimous 和 more unanimous 是形容詞；unanimity 是名詞。
+
+Q The shipment of office furniture is expected to arrive ____ two and four o'clock this afternoon.
+A among
+A within
+A from
+A between*
+= 正解 (D)。between A and B 表示「在 A 和 B 之間」。among 用在三者以上；within 後面接一段期間；from 要配 to，不配 and。
+
+Q Ms. Romero has worked at the firm ____ it opened its first office in 2011.
+A since*
+A for
+A during
+A until
+= 正解 (A)。空格後面是子句，且主要子句是現在完成式，表示「自從開業以來」用 since。for 接一段時間；during 是介係詞，不接子句；until 表示「直到」，和完成式的句意不合。
+
+Q The travel agency offers ____ tours of the old city every morning at nine.
+A guide
+A guiding
+A guided*
+A guides
+= 正解 (C)。修飾名詞 tours，「有導遊帶的」行程是被帶領，用過去分詞 guided。guide、guides 是名詞或動詞；guiding 是主動，意思不對。
+
+Q Please ____ all personal belongings before leaving the train.
+A collecting
+A collect*
+A collection
+A collected
+= 正解 (B)。Please 後面接祈使句，用原形動詞 collect。collecting 和 collected 不是原形；collection 是名詞。
+
+Q Our sales figures for the second quarter were ____ than we had predicted.
+A stronger*
+A strongest
+A strongly
+A strong
+= 正解 (A)。後面有 than，要用比較級 stronger。strong 是原級；strongest 是最高級；strongly 是副詞。
+
+Q The customer service team responds to ____ inquiry within one business day.
+A all
+A many
+A every*
+A several
+= 正解 (C)。空格後面是單數名詞 inquiry，用 every。all、many、several 後面都要接複數名詞。
+
+Q Mr. Bauer was asked to ____ the company at the international trade fair in Frankfurt.
+A remind
+A represent*
+A require
+A reply
+= 正解 (B)。represent the company 表示「代表公司」出席展覽，符合句意。remind 是提醒；require 是需要；reply 是回覆，後面要接 to。
+
+Q ____ who parks in the visitor spaces without a permit may be asked to move his or her vehicle.
+A Whoever
+A Anyone*
+A Those
+A Someone's
+= 正解 (B)。空格是主詞，後面接 who 子句和單數動詞 parks，還有 his or her，所以用 Anyone。Whoever 本身包含 who，後面不能再接 who；Those 是複數，動詞要用 park；Someone's 是所有格。
+
+Q The museum gift shop sells reproductions of paintings ____ in the permanent collection.
+A display
+A displays
+A displayed*
+A displaying
+= 正解 (C)。paintings ____ in the collection 用分詞片語修飾 paintings，畫作是「被展示的」，用過去分詞 displayed。display 和 displays 是動詞或名詞；displaying 表示主動，意思不對。
+
+Q The workshop was ____ well attended that the organizers plan to hold it again next year.
+A such
+A very
+A too
+A so*
+= 正解 (D)。so + 形容詞／副詞 + that 表示「如此…以致於」，well attended 是形容詞片語，用 so。such 後面要接名詞片語；too 和 very 不能搭配 that 子句表達結果。
+
+Q All employees are ____ to wear their identification badges while in the building.
+A suggested
+A insisted
+A demanded
+A required*
+= 正解 (D)。be required to V 表示「被要求必須做…」，是公司規定常見的說法。insist 要說 insist on / insist that；demand 和 suggest 都不能用「人 + be demanded / suggested to V」的被動句型，所以只有 required 正確。
+
+Q The marketing team will meet next week to discuss ____ for increasing online sales.
+A strategies*
+A strategic
+A strategically
+A strategize
+= 正解 (A)。discuss 後面要接名詞當受詞，strategies（策略）。strategize 是動詞；strategic 是形容詞；strategically 是副詞。
+
+Q The repair work on the bridge has been ____ due to unusually heavy rain.
+A prevented
+A postponed*
+A preferred
+A presented
+= 正解 (B)。因為大雨，工程「被延後」，用 postponed。prevented 是阻止，通常要接 from；preferred 是偏好；presented 是呈現，都不符合句意。
+
+Q Ms. Yamada is the only person in the department ____ can operate the new design software.
+A which
+A whose
+A whom
+A who*
+= 正解 (D)。先行詞 person 是人，後面子句缺主詞，用主格關係代名詞 who。which 用在物；whose 後面要接名詞；whom 是受格。
+
+Q ____ she had little experience in sales, Ms. Clark quickly became the top performer on her team.
+A Even though*
+A Despite
+A Because
+A However
+= 正解 (A)。空格後面是完整子句，且前後是讓步關係（雖然經驗少，卻很快成為第一名），用連接詞 Even though。Despite 是介係詞，後面接名詞；Because 表原因；However 是副詞，不能連接兩個子句。
+
+Q Customers can choose to pay for their orders ____ by credit card or by bank transfer.
+A whether
+A both
+A neither
+A either*
+= 正解 (D)。either A or B 表示「A 或 B 其中之一」。both 要配 and；neither 要配 nor；whether 雖然可以配 or，但用在引導名詞子句或副詞子句，這裡不需要。
+
+Q Please make sure that the conference room is cleaned ____ after each meeting.
+A thorough
+A thoroughly*
+A thoroughness
+A more thorough
+= 正解 (B)。修飾動詞 is cleaned 要用副詞 thoroughly（徹底地）。thorough 和 more thorough 是形容詞；thoroughness 是名詞。
+
+Q The hotel's new spa is expected to attract ____ guests during the winter season.
+A more*
+A much
+A less
+A a little
+= 正解 (A)。guests 是可數複數名詞，「吸引更多客人」用 more。much、less、a little 修飾不可數名詞。
+
+Q Mr. Diaz ____ the company for twenty years by the time he retires next spring.
+A will have worked*
+A has worked
+A is working
+A will work
+= 正解 (A)。by the time + 未來事件（明年春天退休），表示到那時為止已經完成的時間長度，用未來完成式 will have worked。has worked 是現在完成式，不能表示未來；will work 和 is working 不表示累積的期間。
+
+Q The software company is known for its ____ approach to solving customer problems.
+A innovative*
+A innovation
+A innovatively
+A innovate
+= 正解 (A)。修飾名詞 approach 要用形容詞 innovative（創新的）。innovate 是動詞；innovation 是名詞；innovatively 是副詞。
+
+Q Visitors should check in at the security desk ____ entering the laboratory.
+A before*
+A until
+A unless
+A so that
+= 正解 (A)。「進實驗室之前」要先登記，用 before + V-ing。until 表示「直到」；unless 是「除非」；so that 後面要接子句，表目的。
+
+Q The finance department has asked all managers to keep their spending ____ the approved budget.
+A throughout
+A along
+A within*
+A across
+= 正解 (C)。keep spending within the budget 表示「把支出控制在預算之內」。along 是沿著；throughout 是遍及；across 是橫越，都不符合句意。
+
+Q A ____ of the new safety regulations will be sent to all factory supervisors.
+A summarize
+A summarized
+A summary*
+A summarizing
+= 正解 (C)。冠詞 A 後面要接名詞，summary（摘要）。summarize 是動詞；summarized 和 summarizing 是分詞。
+
+Q Because of the high demand, the restaurant now ____ reservations at least two days in advance.
+A requiring
+A require
+A requires*
+A to require
+= 正解 (C)。主詞 the restaurant 是單數，現在簡單式用 requires。require 是複數動詞；requiring 和 to require 不能當主要動詞。
+
+Q Ms. Patel will be ____ the training sessions for new sales representatives this month.
+A conduct
+A conducting*
+A conducted
+A conductor
+= 正解 (B)。will be + V-ing 是未來進行式，「這個月將負責主持訓練課程」，用 conducting。will be conducted 是被動，後面不能直接接受詞；conduct 不能接在 be 後面；conductor 是名詞。
+
+Q The city council ____ a new plan to reduce traffic in the downtown area last Tuesday.
+A approves
+A approved*
+A has approved
+A will approve
+= 正解 (B)。句尾有 last Tuesday（上週二），是過去的時間點，用過去簡單式 approved。has approved 不能和明確的過去時間連用；approves 是現在式；will approve 是未來式。
+
+Q The instructions for assembling the desk were difficult to follow, ____ we called the manufacturer for help.
+A because
+A although
+A so*
+A unless
+= 正解 (C)。前面是原因（說明書很難懂），後面是結果（打電話求助），用 so。because 會把因果倒過來；although 表讓步；unless 是「除非」。
+
+Q The new employee orientation will cover company policies, benefits, and workplace ____.
+A safe
+A safely
+A safest
+A safety*
+= 正解 (D)。and 連接的是 policies、benefits 這些名詞，空格也要放名詞，workplace safety（職場安全）是複合名詞。safe 和 safest 是形容詞；safely 是副詞。

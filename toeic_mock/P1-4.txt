@@ -1,0 +1,56 @@
+@test 1｜4
+// Part 1 照片描述 第 4 回（1～6 題）。照片是 CC0／公眾領域，來源見 static/images/toeic_mock/README.md。
+
+Q
+@img P1-4-1.jpg
+V W-Cn
+A A woman is writing on a chalkboard.
+A A woman is standing at a cash register.*
+A A woman is wiping a counter.
+A A woman is carrying a tray of cups.
+= 正解 (B)。女子站在收銀機旁邊，面帶微笑。(A) 牆上有黑板菜單，但她沒有在寫；(C) 沒有在擦櫃檯；(D) 手上沒有端托盤。
+
+Q
+@img P1-4-2.jpg
+V M-Br
+A Some aircraft are parked in front of a building.*
+A Passengers are getting off a plane.
+A A plane is taking off from a runway.
+A Workers are painting a roof.
+= 正解 (A)。兩架小飛機停在一棟建築物前面。(B) 照片裡沒有乘客；(C) 飛機是停著的，不是在起飛；(D) 屋頂上沒有工人。
+
+Q
+@img P1-4-3.jpg
+V W-Am
+A A man is stirring a pot of soup.
+A Some plates are stacked in a cupboard.
+A Food is being arranged on plates.*
+A A cook is cutting some vegetables.
+= 正解 (C)。廚師的雙手正把食物擺到一排白盤子上（arranged on plates）。(A) 沒有鍋子，也沒有在攪拌；(B) 盤子排在檯面上，不是疊在櫥櫃裡；(D) 沒有在切菜。
+
+Q
+@img P1-4-4.jpg
+V M-Au
+A A woman is reaching for a book on the top shelf.
+A A woman is arranging books on a cart.
+A A woman is sitting at a reading table.
+A A woman is reading near some bookshelves.*
+= 正解 (D)。女子站在書架旁邊，低頭看手上打開的書。(A) 她沒有伸手拿最上層的書；(B) 沒有書車；(C) 她是站著，不是坐在桌前。
+
+Q
+@img P1-4-5.jpg
+V W-Br2
+A A street is being repaved.
+A Some taxis are on a city street.*
+A A truck is being unloaded on the sidewalk.
+A A bridge crosses over a river.
+= 正解 (B)。街上有好幾輛計程車（taxi）。(A) 沒有在鋪路；(C) 照片裡沒有卡車，也沒有人在卸貨；(D) 照片裡沒有橋和河。
+
+Q
+@img P1-4-6.jpg
+V M-Am2
+A Cyclists are riding along a path.
+A Bicycles are being loaded onto a truck.
+A A fence is being installed.
+A Rows of bicycle racks are mostly empty.*
+= 正解 (D)。好幾排腳踏車停車架，幾乎都是空的，只有左邊停了幾輛。(A) 沒有人在騎車；(B) 沒有卡車；(C) 前面看到的是停車架，沒有人在裝圍籬（is being installed 表示正在進行）。
