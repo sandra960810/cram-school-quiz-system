@@ -27,7 +27,7 @@ A The lecture hall is huge.
 A I cancelled my gym membership.
 A Yes, the professor sent an email this morning.*
 " The lecture today was canceled, wasn't it
-= 正解 (D)。附加問句確認「今天的課取消了，對吧？」A「對，教授早上寄了信」。C 用 cancel 做同字陷阱；B、A 只講講堂與課程內容。
+= 正解 (D)。附加問句確認「今天的課取消了，對吧？」D「對，教授早上寄了信」。C 用 cancel 做同字陷阱；B、A 只講講堂與課程內容。
 
 # response
 > W1: Where can I find the forms for the study abroad program?
@@ -117,7 +117,7 @@ A I saved some money this month.
 A The concert hall seats two thousand people.
 A That would be great. I'll be a few minutes late.*
 " Would you like me to save you a seat at the concert
-= 正解 (D)。對方提議幫你在音樂會佔位，A「太好了，我會晚幾分鐘到」接受並說明原因。B 把 save 當「存錢」；C 把 seat 當動詞「容納」。
+= 正解 (D)。對方提議幫你在音樂會佔位，D「太好了，我會晚幾分鐘到」接受並說明原因。B 把 save 當「存錢」；C 把 seat 當動詞「容納」。
 
 # conversation｜A student talks with a professor about graduate school.
 > W1: Professor Lee, I'm applying to graduate programs in public health, and I was hoping you might write me a letter of recommendation.
