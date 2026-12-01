@@ -1,0 +1,480 @@
+@test 7｜3
+// Part 7 閱讀理解 第 3 回（147～200 題）。文中的公司、人名、數字都是虛構的。
+
+# advertisement
+| @doc Advertisement
+| <b>Spokes &amp; Gears Bicycle Repair</b>
+| Is your bike ready for spring? Bring it to Spokes &amp; Gears at 42 Dunmore Road for a complete tune-up. Our mechanics will check the brakes, adjust the gears, and inflate the tires, all for just $35.
+| Most repairs are completed within 24 hours. Need a bike while yours is in the shop? Ask about our low-cost rental bikes.
+| Open Tuesday to Saturday, 9:00 A.M. to 6:00 P.M. Free coffee while you wait!
+Q What is included in the $35 service?
+A A new set of tires
+A A one-day bicycle rental
+A Checking the brakes*
+A Cleaning the bicycle
+= 正解 (C)。廣告說 35 美元的保養包含檢查煞車、調整變速、輪胎打氣（check the brakes, adjust the gears, and inflate the tires）。只是打氣，不是換新輪胎；租車要另外問。
+Q What is indicated about Spokes &amp; Gears?
+A It is open seven days a week.
+A It sells new bicycles.
+A It moved to Dunmore Road recently.
+A It offers bicycles for rent.*
+= 正解 (D)。廣告說 Ask about our low-cost rental bikes（歡迎詢問低價出租的腳踏車）。營業時間是週二到週六，(A) 錯；(B)、(C) 沒有提到。
+
+# text-message chain
+| @doc Text messages
+| <span class="chat"><b>Nadia Fischer [1:12 P.M.]</b><br>Hi, Theo. Are you still at the print shop? I just noticed a typo on the cover of the event program.</span>
+| <span class="chat"><b>Theo Garza [1:13 P.M.]</b><br>I'm here, but they started printing ten minutes ago.</span>
+| <span class="chat"><b>Nadia Fischer [1:14 P.M.]</b><br>Can they stop? The date says 14 March instead of 15 March.</span>
+| <span class="chat"><b>Theo Garza [1:16 P.M.]</b><br>I asked. They can reprint the covers only. It'll be ready by four.</span>
+| <span class="chat"><b>Nadia Fischer [1:17 P.M.]</b><br>That's a relief. Thanks for handling it.</span>
+Q What problem does Ms. Fischer mention?
+A A print shop is closed.
+A An event has been cancelled.
+A A document has an incorrect date.*
+A Some programs were lost.
+= 正解 (C)。她說活動手冊封面有錯字，日期寫成 3 月 14 日而不是 15 日（The date says 14 March instead of 15 March）。
+Q At 1:17 P.M., what does Ms. Fischer most likely mean when she writes, "That's a relief"?
+A She is surprised that the price is low.
+A She is happy that the event was moved.
+A She wants Mr. Garza to take a break.
+A She is glad the problem can be fixed in time.*
+= 正解 (D)。Theo 說印刷店可以只重印封面，四點前就好，Nadia 回「那就放心了」，表示她很高興問題來得及解決。
+
+# receipt
+| @doc Receipt
+| <b>Harbourview Parking — Monthly Permit Receipt</b>
+| Permit holder: Jonas Weber<br>Vehicle: Gray hatchback, plate KTR-4821<br>Permit valid: 1 June – 30 June<br>Level: P2 (reserved spaces 201–240)<br>Amount paid: $120.00 (credit card)
+| Please display this permit on your dashboard at all times. Permits are not transferable to other vehicles. To renew, visit the office on Level P1 or pay online before the 25th of the month.
+Q What is true about Mr. Weber's permit?
+A It is valid for one year.
+A It can be used for any vehicle.
+A It was paid for in cash.
+A It allows him to park on Level P2.*
+= 正解 (D)。收據寫 Level: P2（P2 樓保留車位）。有效期只到 6 月 30 日（一個月），(A) 錯；不能轉給其他車輛，(B) 錯；用信用卡付款，(C) 錯。
+Q How can the permit be renewed?
+A By paying online*
+A By calling the parking office
+A By mailing a form
+A By speaking with a security guard
+= 正解 (A)。收據說續約可以到 P1 樓辦公室，或在當月 25 號前上網付款（pay online）。
+
+# memo
+| @doc Memo
+| <span class="hd">To: All staff<br>From: Building Services<br>Date: 3 April<br>Re: Recycling changes</span>
+| Starting next Monday, each floor will have separate bins for paper, plastic, and food waste. The blue bins are for paper, the yellow bins for plastic, and the green bins for food waste. Please do not put coffee cups in the paper bins, as they have a plastic lining. These should go in the yellow bins.
+| Thank you for helping us reduce the amount of waste we send to landfills.
+Q What is the purpose of the memo?
+A To report a cleaning problem
+A To request new equipment
+A To announce a new waste system*
+A To introduce new staff
+= 正解 (C)。備忘錄說明下週一起每層樓分紙類、塑膠、廚餘三種回收桶，是宣布新的垃圾分類方式。
+Q Where should employees put used coffee cups?
+A In the blue bins
+A In the green bins
+A In the kitchen trash
+A In the yellow bins*
+= 正解 (D)。咖啡杯有塑膠內層，不能丟紙類桶，These should go in the yellow bins（要丟黃色桶）。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Priya Menon<br>From: Reservations, Alderwood Inn<br>Date: 8 September<br>Subject: Your booking</span>
+| Dear Ms. Menon,
+| Thank you for choosing the Alderwood Inn. We are pleased to confirm your reservation for a double room from 21 to 24 September. As requested, your room is on a quiet upper floor, away from the elevator.
+| Please note that the hotel's restaurant will be closed for renovation during your stay. Breakfast will instead be served in the lounge on the ground floor from 6:30 to 10:00 A.M. We apologize for any inconvenience and have reduced your room rate by 10 percent.
+| Check-in begins at 3:00 P.M. If you expect to arrive after 11:00 P.M., please let us know so that a staff member can wait for you at the front desk.
+| Kind regards,<br>Alderwood Inn Reservations
+Q How many nights will Ms. Menon stay at the inn?
+A Three*
+A Two
+A Four
+A Five
+= 正解 (A)。訂房是 9 月 21 日到 24 日，住 21、22、23 三個晚上，24 日退房。
+Q What is indicated about Ms. Menon?
+A She will arrive after 11:00 P.M.
+A She asked for a quiet room.*
+A She is traveling for business.
+A She has stayed at the inn before.
+= 正解 (B)。信中說 As requested, your room is on a quiet upper floor（依您的要求，房間在安靜的高樓層），表示她要求安靜的房間。(A) 只是提醒若晚到要通知，沒說她會晚到。
+Q Why has the room rate been reduced?
+A Ms. Menon booked early.
+A The restaurant is not open.*
+A A room type is unavailable.
+A The elevator is out of service.
+= 正解 (B)。餐廳整修期間關閉，早餐改在大廳酒吧供應，飯店為此致歉並把房價降 10%。
+
+# information
+| @doc Information
+| <b>Become a Member of the Calder Museum of Science</b>
+| Members enjoy free admission all year, along with early entry to special exhibitions before they open to the public. Members also receive a 15 percent discount at the museum café and gift shop.
+| <table><tr><th>Membership</th><th>Annual fee</th><th>Who is covered</th></tr><tr><td>Individual</td><td>$60</td><td>One adult</td></tr><tr><td>Family</td><td>$110</td><td>Two adults and up to four children</td></tr><tr><td>Student</td><td>$35</td><td>One full-time student (ID required)</td></tr></table>
+| Memberships can be purchased at the ticket desk or on our Web site. Members who renew before their membership expires will receive a free museum tote bag.
+Q What benefit do members receive?
+A Discounts at the café*
+A Free parking
+A Private tours
+A Free guest passes
+= 正解 (A)。說明寫會員在博物館咖啡廳和禮品店享 15% 折扣（a 15 percent discount at the museum café）。
+Q What is required for a student membership?
+A A photo
+A Proof of student status*
+A A letter from a teacher
+A An adult member
+= 正解 (B)。表格寫 Student 會員要「ID required」（需要學生證），也就是學生身分證明。
+Q How can members receive a free bag?
+A By purchasing a family membership
+A By visiting a special exhibition
+A By renewing early*
+A By spending $50 in the gift shop
+= 正解 (C)。說明最後寫 Members who renew before their membership expires will receive a free museum tote bag（到期前續約送托特包）。
+
+# article
+| @doc Article
+| <b>Tea Shop Brews Success</b>
+| HOLLIS (5 July) — When Mariko Endo opened Leaf &amp; Kettle on Station Road four years ago, she sold just twelve types of tea. — [1] — Today, the shop offers more than eighty varieties from eleven countries, and Ms. Endo has hired four employees.
+| Much of the shop's growth has come from its tasting events. Every Saturday afternoon, customers can sample five teas for a small fee and learn how each one is grown and prepared. — [2] — "People come for the tasting and leave with three or four new favorites," Ms. Endo said.
+| Next month, Leaf &amp; Kettle will begin selling its teas online. — [3] — Ms. Endo also plans to offer tasting kits that customers can enjoy at home. — [4] —
+Q What is the article mainly about?
+A A new train station
+A A tea farm
+A A growing local business*
+A A cooking competition
+= 正解 (C)。文章介紹 Leaf &amp; Kettle 從十二種茶擴大到八十多種、聘了員工，還要開網店，是一家在成長的在地小店。
+Q What happens at Leaf &amp; Kettle on Saturday afternoons?
+A New products are delivered.
+A Customers can try different teas.*
+A The shop closes early.
+A Employees receive training.
+= 正解 (B)。每週六下午 customers can sample five teas（顧客可以試喝五種茶）。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "The sessions are so popular that they are often fully booked a week in advance."
+A [1]
+A [2]*
+A [3]
+A [4]
+= 正解 (B)。句子說「這些場次」很受歡迎、常常提前一週額滿。The sessions 指的是前面的試飲活動，所以放在介紹每週六試飲之後的 [2] 最合適。
+
+# online chat discussion
+| @doc Online chat
+| <span class="chat"><b>Greta Holm [9:02 A.M.]</b><br>Good morning, everyone. The client from Ferrin Foods wants to move our call from Thursday to Wednesday at 2:00.</span>
+| <span class="chat"><b>Marcus Reed [9:04 A.M.]</b><br>Wednesday afternoon is fine with me.</span>
+| <span class="chat"><b>Lin Zhao [9:05 A.M.]</b><br>I have a dentist appointment at 1:30, but I should be back by 2:30.</span>
+| <span class="chat"><b>Greta Holm [9:06 A.M.]</b><br>That's OK. Marcus and I can start with the budget review. Lin, you're presenting the packaging designs, right?</span>
+| <span class="chat"><b>Lin Zhao [9:07 A.M.]</b><br>Yes. I'll send you the slides tonight in case I'm late.</span>
+| <span class="chat"><b>Greta Holm [9:08 A.M.]</b><br>Perfect. If you're not on the call by 2:45, I'll present them.</span>
+| <span class="chat"><b>Marcus Reed [9:10 A.M.]</b><br>Should we send the client the updated cost estimate before the call?</span>
+| <span class="chat"><b>Greta Holm [9:11 A.M.]</b><br>Good thinking. Can you take care of that today?</span>
+| <span class="chat"><b>Marcus Reed [9:12 A.M.]</b><br>Consider it done.</span>
+Q Why did Ms. Holm start the discussion?
+A To announce a schedule change*
+A To discuss a budget increase
+A To introduce a new client
+A To request some designs
+= 正解 (A)。她一開始說客戶想把電話會議從週四改到週三兩點（move our call from Thursday to Wednesday），是宣布時間變更。
+Q What is suggested about Ms. Zhao?
+A She designed a budget.
+A She may join the call late.*
+A She works for Ferrin Foods.
+A She will not attend the call.
+= 正解 (B)。她 1:30 看牙醫，2:30 才會回來，而會議兩點開始，所以可能晚加入。她還說晚到的話先把簡報寄給 Greta。
+Q What will Ms. Holm do if Ms. Zhao is not on the call by 2:45?
+A Reschedule the call
+A End the meeting early
+A Call Ms. Zhao's dentist
+A Present the designs herself*
+= 正解 (D)。Greta 說 If you're not on the call by 2:45, I'll present them（2:45 還沒上線，我就幫你報告設計）。
+Q At 9:12 A.M., what does Mr. Reed most likely mean when he writes, "Consider it done"?
+A He will send the estimate today.*
+A He thinks the project is finished.
+A He has already sent the estimate.
+A He does not need to attend the call.
+= 正解 (A)。Greta 問他今天能不能處理寄報價的事，他回「交給我」，意思是他會在今天把更新後的估價寄給客戶。「Consider it done」是答應會做，不是已經做完。
+
+# letter
+| @doc Letter
+| <span class="hd">Westfield Residents' Association<br>9 Orchard Lane, Westfield<br>2 October</span>
+| Dear Neighbor,
+| As many of you know, the playground in Westfield Park has needed repairs for several years. — [1] — I am pleased to report that the city has agreed to pay for new equipment, including swings, a climbing frame, and safe rubber flooring.
+| Work will begin on 20 October and should take about three weeks. — [2] — During this time, the playground will be closed, but the rest of the park, including the walking paths and the picnic area, will remain open.
+| The city has also asked residents for help choosing a name for the new playground. — [3] — Please send your suggestions to the association by 15 October. The winning name will be announced at our November meeting. — [4] —
+| Sincerely,<br>Helena Brandt<br>Chair, Westfield Residents' Association
+Q What is the purpose of the letter?
+A To report on a park improvement project*
+A To ask for donations for new equipment
+A To invite residents to a park cleanup
+A To announce the sale of park land
+= 正解 (A)。信中說市政府同意出錢更新遊樂場設備，並說明施工時間和命名活動，是在報告公園改善工程。市府出錢，不是募款，(B) 錯。
+Q What is indicated about the picnic area?
+A It will be moved.
+A It has new tables.
+A It will be closed for three weeks.
+A It will stay open during the work.*
+= 正解 (D)。信中說施工期間遊樂場會關閉，但 the rest of the park, including ... the picnic area, will remain open（野餐區照常開放）。
+Q What are residents asked to do?
+A Attend a city meeting
+A Volunteer during construction
+A Suggest a name*
+A Vote for a new chair
+= 正解 (C)。市政府請居民幫新遊樂場取名，請把建議寄給協會（send your suggestions）。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "Children in the area are invited to take part as well."
+A [1]
+A [2]
+A [3]*
+A [4]
+= 正解 (C)。「也歡迎小朋友一起參加」接在「市政府請居民幫忙命名」之後最自然，as well 呼應前面請居民參與的活動，所以是 [3]。
+
+# Web page
+| @doc Web page
+| <b>Northgate Language Center — Business English Courses</b>
+| Our business English courses are designed for working professionals who want to communicate with greater confidence. Classes meet twice a week in the evening, and each course runs for ten weeks.
+| <b>Course options</b><br>Presentations and Meetings: Practice giving clear presentations and taking part in discussions.<br>Writing for Work: Learn to write effective e-mails, reports, and proposals.<br>Negotiation Skills: Prepare for discussions with clients and suppliers.
+| All new students take a free placement test so that we can match them with a class at the right level. Classes are limited to eight students, so each learner receives plenty of individual attention. Companies that enroll five or more employees are eligible for a group rate.
+Q For whom are the courses intended?
+A University students
+A Children
+A Language teachers
+A Employed adults*
+= 正解 (D)。網頁說課程是為 working professionals（在職人士）設計的。
+Q What is indicated about the classes?
+A They are held on weekends.
+A They are taught online.
+A They have a small number of students.*
+A They last for one month.
+= 正解 (C)。網頁說 Classes are limited to eight students（每班最多八人），是小班制。課程是平日晚上、十週，(A)、(D) 錯；沒提到線上，(B) 錯。
+Q What do new students have to do first?
+A Pay a deposit
+A Take a test*
+A Choose a teacher
+A Submit a writing sample
+= 正解 (B)。網頁說 All new students take a free placement test（新生都要做免費的分級測驗）。
+Q The word "match" in paragraph 3, line 1, is closest in meaning to
+A compete
+A light
+A copy
+A place*
+= 正解 (D)。match them with a class at the right level 是「把他們分到程度合適的班級」，意思最接近 place（安排、分配）。compete 是競爭；copy 是複製；light 是點燃（火柴 match 的聯想）。
+
+# job advertisement and e-mail
+| @doc Job advertisement
+| <b>Bellmont Hotel — Front Desk Supervisor</b>
+| The Bellmont Hotel, a 220-room hotel in central Dublin, is seeking a front desk supervisor to lead a team of twelve receptionists. The supervisor will be in charge of preparing weekly work schedules, training new staff, and handling guest complaints.
+| Requirements: at least three years of hotel front desk experience, including one year in a supervisory role; excellent communication skills; ability to work evenings and weekends. Knowledge of a second language is an advantage.
+| To apply, send a CV and cover letter to hr@bellmonthotel.ie by 30 June. Interviews will be held in the second week of July.
+| @doc E-mail
+| <span class="hd">To: hr@bellmonthotel.ie<br>From: Conor Walsh<br>Date: 18 June<br>Subject: Front desk supervisor position</span>
+| Dear Hiring Manager,
+| I am writing to apply for the position of front desk supervisor advertised on your Web site. I have worked at the front desk of the Glenview Hotel in Galway for four years, and for the past eighteen months I have been the assistant supervisor, responsible for training new receptionists.
+| I am fluent in English and Spanish, as I lived in Madrid for two years while studying tourism. I am happy to work any shift, including weekends.
+| Please note that I will be on holiday from 8 to 12 July. If I am selected for an interview, I would be grateful if it could be arranged for the following week, or I could take part by video call.
+| My CV and cover letter are attached.
+| Sincerely,<br>Conor Walsh
+Q What is one of the duties of the supervisor?
+A Managing the hotel's budget
+A Organizing guest tours
+A Preparing staff schedules*
+A Ordering supplies
+= 正解 (C)。廣告說主管負責 preparing weekly work schedules（排每週的班表）。
+Q What is NOT a stated requirement for the job?
+A Supervisory experience
+A A university degree*
+A Strong communication skills
+A Availability on weekends
+= 正解 (B)。要求列了主管經驗、溝通能力、能上晚班和週末班，沒有要求大學學歷。第二外語只是加分，不是要求。
+Q What is suggested about Mr. Walsh?
+A He has worked in Madrid hotels.
+A He prefers to work weekdays.
+A He has never trained staff.
+A He meets the experience requirement.*
+= 正解 (D)。廣告要求三年櫃台經驗、其中一年當主管。Mr. Walsh 在櫃台做四年，其中十八個月是副主管，符合經驗要求。他在馬德里是讀書不是在飯店工作，(A) 錯；他負責訓練新人，(C) 錯；他說任何班都可以，(B) 錯。
+Q What advantage does Mr. Walsh have over some other applicants?
+A He lives in Dublin.
+A He has worked at the Bellmont Hotel.
+A He has a degree in hotel management.
+A He speaks a second language.*
+= 正解 (D)。廣告說會第二語言是加分（an advantage），而他說英文和西班牙文都很流利。
+Q Why might Mr. Walsh be unable to attend an interview as planned?
+A He will be on vacation.*
+A He has not finished his studies.
+A He will be traveling for work.
+A He has to work on weekends.
+= 正解 (A)。廣告說面試在七月第二週，他說 7 月 8 日到 12 日要休假（on holiday），剛好撞期，所以請對方改到下一週或用視訊。
+
+# itinerary and e-mail
+| @doc Itinerary
+| <b>Travel Itinerary — Ms. Sunita Rao, Aventis Pharma</b>
+| <table><tr><th>Date</th><th>Details</th></tr><tr><td>Monday, 9 May</td><td>Flight SK 412, Oslo → Copenhagen, departs 7:15 A.M.<br>Meeting with Nordlys Labs, 11:00 A.M.</td></tr><tr><td>Tuesday, 10 May</td><td>Site visit, Nordlys Labs factory, 9:00 A.M.–1:00 P.M.<br>Train to Malmö, departs 3:30 P.M.</td></tr><tr><td>Wednesday, 11 May</td><td>Presentation at Malmö Health Forum, 10:00 A.M.<br>Flight SK 589, Copenhagen → Oslo, departs 6:40 P.M.</td></tr></table>
+| Hotel: Kanal Hotel, Copenhagen (9 May); Sjöhus Hotel, Malmö (10 May)
+| @doc E-mail
+| <span class="hd">To: Sunita Rao<br>From: Erik Lund, Nordlys Labs<br>Date: 4 May<br>Subject: Next week</span>
+| Dear Ms. Rao,
+| We are looking forward to your visit. Unfortunately, part of our factory will be closed on Tuesday morning for a safety inspection. Would it be possible to move your site visit to Monday afternoon, after our meeting? We could then continue our discussion over dinner that evening.
+| Also, since you will be presenting at the Malmö Health Forum, you may be interested to know that two of our researchers will be speaking there on the same day. I have attached their session details.
+| Best regards,<br>Erik Lund
+Q Where will Ms. Rao spend the night of 9 May?
+A In Oslo
+A In Malmö
+A In Copenhagen*
+A On a train
+= 正解 (C)。行程表的住宿寫 Kanal Hotel, Copenhagen (9 May)，5 月 9 日住哥本哈根。
+Q When is Ms. Rao scheduled to give a presentation?
+A On Wednesday morning*
+A On Tuesday afternoon
+A On Monday morning
+A On Wednesday evening
+= 正解 (A)。行程表寫 5 月 11 日週三上午 10 點在 Malmö Health Forum 簡報。
+Q Why does Mr. Lund suggest a change?
+A A meeting room is too small.
+A A factory area will be unavailable.*
+A A flight has been cancelled.
+A A researcher is ill.
+= 正解 (B)。他說週二早上工廠部分區域要做安全檢查而關閉（will be closed ... for a safety inspection），所以想把參觀改到週一下午。
+Q If Ms. Rao accepts Mr. Lund's suggestion, what will she most likely do on Monday afternoon?
+A Take a train to Malmö
+A Tour a factory*
+A Give a presentation
+A Fly back to Oslo
+= 正解 (B)。Mr. Lund 建議把原本週二上午的工廠參觀（site visit）改到週一下午會議之後，所以她週一下午會去參觀工廠。
+Q What is suggested about the Nordlys Labs researchers?
+A They will speak in Malmö on 11 May.*
+A They organized the health forum.
+A They will meet Ms. Rao in Oslo.
+A They are visiting Aventis Pharma.
+= 正解 (A)。信中說他們的兩位研究員和她同一天在 Malmö Health Forum 演講，對照行程表，她的簡報是 5 月 11 日，所以研究員也是 11 日在 Malmö 演講。
+
+# Web page, form, and e-mail
+| @doc Web page
+| <b>Pacific Retail Summit — Registration</b>
+| The Pacific Retail Summit will take place at the Harborfront Convention Center in Vancouver from 14 to 16 October.
+| <table><tr><th>Pass</th><th>Price</th><th>Includes</th></tr><tr><td>One-Day</td><td>$180</td><td>Talks and exhibition hall for one day</td></tr><tr><td>Full Summit</td><td>$420</td><td>All three days, plus lunch each day</td></tr><tr><td>Premium</td><td>$560</td><td>Full Summit pass plus the closing dinner on 16 October</td></tr></table>
+| Register by 31 August to save 10 percent on any pass. Groups of four or more from the same company should contact events@pacificretail.org for special rates.
+| @doc Registration form
+| <b>Pacific Retail Summit — Registration Confirmation</b>
+| Name: Daniel Okafor<br>Company: Greenway Grocers<br>Pass: Premium<br>Registration date: 12 September<br>Amount paid: $560<br>Dietary needs: Vegetarian
+| @doc E-mail
+| <span class="hd">To: events@pacificretail.org<br>From: Daniel Okafor<br>Date: 20 September<br>Subject: Change to registration</span>
+| Hello,
+| I registered for the summit last week. Unfortunately, I have just learned that I must attend a board meeting in Toronto on 16 October, so I will have to leave Vancouver on the morning of that day.
+| Since I will miss the final day, including the closing dinner, I would like to change my pass to one that does not include the dinner. Could you please refund the difference? Also, two colleagues from my company would like to attend on 15 October. Could you tell me how they can register?
+| Thank you,<br>Daniel Okafor
+Q What is included with every Full Summit pass?
+A A closing dinner
+A Daily lunches*
+A A hotel room
+A A company booth
+= 正解 (B)。網頁寫 Full Summit 包含三天活動 plus lunch each day（每天的午餐）。晚宴只有 Premium 才有。
+Q Why did Mr. Okafor pay the full price for his pass?
+A He requested a vegetarian meal.
+A He chose the most expensive pass.
+A He did not register as part of a group.
+A He registered after the discount deadline.*
+= 正解 (D)。網頁說 8 月 31 日前報名可打九折，但報名表上他的報名日期是 9 月 12 日，錯過了早鳥期限，所以付原價 560 美元。
+Q Why does Mr. Okafor write the e-mail?
+A To request a change to his pass*
+A To report a payment error
+A To cancel his registration
+A To ask about hotels in Vancouver
+= 正解 (A)。他說要錯過最後一天和晚宴，想把通行證換成不含晚宴的（change my pass）並退差額。
+Q How much will Mr. Okafor most likely receive as a refund?
+A $140*
+A $180
+A $380
+A $560
+= 正解 (A)。他要從 Premium（560 美元）換成不含晚宴的 Full Summit（420 美元），差額是 560 − 420 = 140 美元。
+Q What pass will Mr. Okafor's colleagues most likely need?
+A Premium
+A One-Day*
+A Full Summit
+A A group pass
+= 正解 (B)。他說兩位同事只想參加 10 月 15 日一天，所以需要 One-Day 通行證。團體優惠要四人以上，兩人不符合。
+
+# notice and e-mails
+| @doc Notice
+| <b>Notice to Tenants — Ardmore Business Center</b>
+| The main entrance on King Street will be closed from 6 to 17 March while new automatic doors are installed. During this time, please use the side entrance on Elm Street. Deliveries should be made through the loading dock behind the building.
+| Visitors will need to sign in at a temporary reception desk inside the Elm Street entrance. Tenants expecting visitors are asked to inform them of this change in advance.
+| Questions? Contact building manager Rosa Delgado at 555-0148.
+| @doc E-mail
+| <span class="hd">To: Rosa Delgado<br>From: Ken Ishida, Ishida Architects (Suite 410)<br>Date: 2 March<br>Subject: Entrance closure</span>
+| Dear Ms. Delgado,
+| Thank you for the notice. We are expecting a delivery of large drawing tables on 9 March. The delivery company has told us that their truck is too tall for most loading docks. Could you let me know the height limit of our building's loading dock?
+| Also, we are holding a client event on 15 March for about forty guests. Would it be possible for our receptionist to help with signing in our guests that evening?
+| Best regards,<br>Ken Ishida
+| @doc E-mail
+| <span class="hd">To: Ken Ishida<br>From: Rosa Delgado<br>Date: 3 March<br>Subject: RE: Entrance closure</span>
+| Dear Mr. Ishida,
+| The loading dock can take vehicles up to 3.5 meters high. If the truck is taller, it can park on Elm Street, and our maintenance staff will help carry the tables to the side entrance.
+| As for your event, of course your receptionist is welcome to assist. In fact, the installation is going faster than expected, and the work should be finished by 13 March. If so, your guests will be able to use the main entrance as usual. I will confirm by e-mail on 12 March.
+| Best regards,<br>Rosa Delgado
+Q What is the purpose of the notice?
+A To announce new security rules
+A To explain a temporary entrance change*
+A To introduce a new building manager
+A To request payment for repairs
+= 正解 (B)。公告說 King Street 正門 3 月 6 日到 17 日因安裝自動門關閉，請改走 Elm Street 側門，是說明暫時的出入口變動。
+Q What is Mr. Ishida concerned about?
+A The location of his office
+A The cost of new doors
+A The noise from construction
+A The size of a delivery vehicle*
+= 正解 (D)。他說送貨公司的卡車太高，很多卸貨區進不去（too tall for most loading docks），所以問卸貨區的高度限制。
+Q Where will the drawing tables most likely enter the building if the truck cannot use the loading dock?
+A Through the main entrance on King Street
+A Through a window on the fourth floor
+A Through the side entrance on Elm Street*
+A Through a garage under the building
+= 正解 (C)。Ms. Delgado 回信說如果卡車太高，可以停在 Elm Street，維修人員會幫忙把桌子搬到側門（to the side entrance）。公告也說 Elm Street 是側門。
+Q What is suggested about Mr. Ishida's client event?
+A Guests may not need to use the side entrance.*
+A It has been moved to 17 March.
+A It will be held outdoors.
+A It will include a building tour.
+= 正解 (A)。活動在 3 月 15 日。Ms. Delgado 說工程應該 13 日就完工，如果是這樣，客人就可以照常走正門。對照公告原本到 17 日都要走側門，可推知客人可能不必走側門。
+Q What will Ms. Delgado do on 12 March?
+A Send an update about the work*
+A Install new doors
+A Visit Mr. Ishida's office
+A Meet with Mr. Ishida's clients
+= 正解 (A)。她說 I will confirm by e-mail on 12 March（3 月 12 日會寫信確認），也就是告知工程進度。
+
+# article, review, and schedule
+| @doc Article
+| <b>Riverside Theater Reopens After Renovation</b>
+| BRAMLEY (2 May) — After eighteen months of renovation, the Riverside Theater will reopen on 20 May. The 1920s building now has new seats, an improved sound system, and an elevator that makes every floor accessible to wheelchair users.
+| The theater's first production will be <i>The Lantern Keeper</i>, a new play by local writer Fiona Grady. "We wanted to celebrate Bramley's own talent," said theater director Paul Hennessy. Tickets go on sale on 5 May at the box office and online.
+| @doc Online review
+| <b>A Night to Remember</b> — posted 24 May by Agnes Wu
+| I saw <i>The Lantern Keeper</i> on its second night, and I can't recommend it enough. The acting was wonderful, especially Leo Carver as the old lighthouse keeper. The renovated theater looks beautiful, and from my seat in the balcony I could hear every word clearly, which was not always the case before.
+| My only complaint is that the café in the lobby closed before the interval, so I couldn't buy a drink. I hope the theater will fix this. I am already planning to return in June with my sister for the Sunday afternoon show.
+| @doc Schedule
+| <b>The Lantern Keeper — Performance Schedule</b>
+| <table><tr><th>Day</th><th>Time</th></tr><tr><td>Wednesday–Friday</td><td>7:30 P.M.</td></tr><tr><td>Saturday</td><td>2:00 P.M. and 7:30 P.M.</td></tr><tr><td>Sunday</td><td>3:00 P.M.</td></tr></table>
+| The lobby café opens one hour before each performance and stays open until the end of the interval. Group discounts available for ten or more people.
+Q What is NOT mentioned as a change to the theater?
+A New seats
+A A larger stage*
+A A better sound system
+A An elevator
+= 正解 (B)。報導列出新座椅、改善的音響系統和電梯，沒有提到更大的舞台。
+Q What is indicated about Fiona Grady?
+A She is the director of the theater.
+A She acts in The Lantern Keeper.
+A She lives in the Bramley area.*
+A She wrote a review of the play.
+= 正解 (C)。報導說她是 local writer（本地作家），劇院總監也說要「慶祝 Bramley 自己的人才」，表示她是 Bramley 當地人。
+Q On what date did Ms. Wu most likely see the play?
+A 5 May
+A 20 May
+A 21 May*
+A 24 May
+= 正解 (C)。報導說劇院 5 月 20 日重新開幕，首演就是這齣戲。Ms. Wu 說她看的是第二晚（on its second night），所以是 5 月 21 日。
+Q What does Ms. Wu suggest about the sound system?
+A It is too loud in the balcony.
+A It is better than it used to be.*
+A It was not working on the second night.
+A It needs to be replaced.
+= 正解 (B)。她說從樓座也能清楚聽到每句台詞，which was not always the case before（以前不一定是這樣），表示音響比以前好。報導也說音響系統改善了。
+Q What time will the performance that Ms. Wu plans to attend in June begin?
+A 2:00 P.M.
+A 3:00 P.M.*
+A 7:30 P.M.
+A 8:00 P.M.
+= 正解 (B)。她說六月要和姊妹去看週日下午場（the Sunday afternoon show）。對照演出時間表，週日是下午 3:00。

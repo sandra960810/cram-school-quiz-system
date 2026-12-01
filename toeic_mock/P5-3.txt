@@ -1,0 +1,212 @@
+@test 5｜3
+// Part 5 句子填空 第 3 回（101～130 題）。題目全部原創。
+
+Q Ms. Hwang has asked that all invoices be sent directly to ____ instead of to the accounting office.
+A she
+A her*
+A hers
+A herself
+= 正解 (B)。介係詞 to 後面要接受格，所以用 her。she 是主格；hers 是所有格代名詞（她的東西）；herself 是反身代名詞，主詞不是 Ms. Hwang 本人做的動作對象，不能用。
+
+Q The Calloway Hotel is ____ located within walking distance of the city's main shopping district.
+A convenient
+A convenience
+A conveniently*
+A more convenient
+= 正解 (C)。修飾過去分詞 located 要用副詞 conveniently（位置便利地）。convenient 是形容詞；convenience 是名詞；more convenient 是形容詞比較級。
+
+Q Orders placed after 3:00 P.M. will be processed ____ the following business day.
+A at
+A on*
+A in
+A by
+= 正解 (B)。特定的某一天（the following business day）前面用 on。at 接時刻；in 接月份年份；by 是「在…之前」，但「在隔天處理」用 on 才對。
+
+Q The new accounting software is ____ more efficient than the program we used before.
+A such
+A very
+A many
+A much*
+= 正解 (D)。修飾比較級 more efficient 要用 much（…得多）。very 不能修飾比較級；many 修飾可數名詞；such 後面接名詞片語。
+
+Q Several staff members have ____ an interest in joining the company's volunteer program.
+A attracted
+A permitted
+A deserved
+A expressed*
+= 正解 (D)。express an interest in 是固定搭配，表示「表達有興趣」。permit 是允許；deserve 是應得；attract 是吸引，都不能和 an interest in joining 搭配成通順句意。
+
+Q Before the factory tour begins, visitors must sign a form ____ the safety rules.
+A acknowledging*
+A acknowledge
+A acknowledged
+A to be acknowledged
+= 正解 (A)。a form ____ the safety rules 是用分詞片語修飾 form，表單「表示已知悉」規則，是主動意思，用現在分詞 acknowledging。acknowledged 是被動；acknowledge 是原形動詞，不能直接接在名詞後面；to be acknowledged 是被動不定詞，句意不對。
+
+Q Mr. Ferrante's flight was delayed, ____ he still arrived in time for the opening ceremony.
+A because
+A but*
+A so
+A unless
+= 正解 (B)。前後兩句意思相反（班機延誤，卻還是及時趕到），用 but。because 表原因；so 表結果；unless 表「除非」。
+
+Q The museum will be closed to the public ____ the installation of the new lighting system.
+A within
+A while
+A among
+A during*
+= 正解 (D)。空格後面是名詞片語 the installation...，表示「在安裝期間」用介係詞 during。while 是連接詞，後面要接子句；among 是「在三者以上之中」；within 是「在…範圍內」。
+
+Q Please read the instructions ____ before assembling the bookshelf.
+A careful
+A carefully*
+A care
+A cared
+= 正解 (B)。修飾動詞 read 要用副詞 carefully。careful 是形容詞；care 是名詞或動詞；cared 是過去式。
+
+Q Tremont Electronics plans to ____ its customer service center to a larger building next spring.
+A remain
+A relocate*
+A recover
+A respond
+= 正解 (B)。relocate ... to ... 表示「把…搬遷到…」，符合句意。remain 是不及物動詞，不能接受詞；recover 是恢復；respond 是回應，後面要接 to。
+
+Q Only a few of the conference attendees ____ to stay for the closing dinner.
+A plans
+A planning
+A plan*
+A is planning
+= 正解 (C)。主詞是 a few of the attendees（複數），動詞用複數 plan。plans 和 is planning 是單數；planning 不是完整的動詞。
+
+Q The marketing team has not ____ decided which photographs to use in the new catalog.
+A already
+A still
+A yet*
+A ever
+= 正解 (C)。否定句的現在完成式「還沒…」用 not yet，yet 可以放在 has not 後面。already 用在肯定句；still 要放在 has not 前面（still has not）；ever 不符合句意。
+
+Q Each applicant will receive an e-mail ____ the date and time of his or her interview.
+A confirmed
+A confirmation
+A confirms
+A confirming*
+= 正解 (D)。an e-mail ____ the date... 用現在分詞片語修飾 e-mail，信件「確認」日期時間，是主動，用 confirming。confirmation 是名詞，後面不能直接接受詞；confirms 是動詞，不能直接接在名詞後面；confirmed 是被動，句意不對。
+
+Q The board members were divided ____ whether to expand into overseas markets.
+A on*
+A for
+A at
+A by
+= 正解 (A)。be divided on (whether)... 表示「對…意見分歧」，是固定用法。其他介係詞不和 divided 搭配表達這個意思。
+
+Q Ms. Zhou is ____ qualified for the role of project coordinator, as she has managed several similar projects.
+A height
+A higher
+A high
+A highly*
+= 正解 (D)。修飾形容詞 qualified 要用副詞 highly（非常地）。high 也可以當副詞，但指高度，不能修飾 qualified；height 是名詞；higher 是比較級，後面沒有 than，句意不對。
+
+Q ____ employees who work overtime this month will receive an extra day of paid leave.
+A All*
+A Each
+A Whoever
+A Every
+= 正解 (A)。空格後面是複數名詞 employees，用 All。Every 和 Each 後面要接單數名詞；Whoever 本身就是代名詞，不能再接名詞。
+
+Q The company's annual report ____ to shareholders by the end of next week.
+A will send
+A has sent
+A will be sent*
+A sending
+= 正解 (C)。報告是「被寄出」，又是未來時間（by the end of next week），用未來被動式 will be sent。will send 和 has sent 是主動；sending 不是完整的動詞。
+
+Q The new parking policy will ____ effect on the first day of October.
+A take*
+A make
+A give
+A put
+= 正解 (A)。take effect 是固定片語，表示「生效」。make、give、put 都不和 effect 組成這個意思。
+
+Q Customers who are not ____ satisfied with their purchase may return it within thirty days.
+A complete
+A completed
+A completion
+A completely*
+= 正解 (D)。修飾形容詞 satisfied 要用副詞 completely。complete 是形容詞或動詞；completed 是過去分詞；completion 是名詞。
+
+Q The supplier offered a discount ____ we agreed to sign a two-year contract.
+A provided that*
+A in spite of
+A according to
+A in order
+= 正解 (A)。空格後面是完整子句，用連接詞 provided that（前提是…），句意是「只要簽兩年約就給折扣」。in spite of 和 according to 是介係詞，後面接名詞；in order 要接 to 或 that，且意思是「為了」。
+
+Q After months of negotiations, the two companies finally reached an ____ on the terms of the merger.
+A agreement*
+A agreeable
+A agree
+A agreeably
+= 正解 (A)。an 後面要接名詞，reach an agreement 表示「達成協議」。agree 是動詞；agreeable 是形容詞；agreeably 是副詞。
+
+Q Ms. Duarte will be visiting the Lisbon office next week, so she will be unable ____ the budget meeting.
+A attend
+A to attend*
+A attending
+A attended
+= 正解 (B)。be unable 後面接不定詞 to + 原形動詞。attend、attending、attended 都不能直接接在 unable 後面。
+
+Q The restaurant's chef uses only ingredients ____ are grown by local farmers.
+A who
+A whose
+A what
+A that*
+= 正解 (D)。先行詞 ingredients 是物，關係代名詞用 that（或 which）。who 用在人；what 本身已包含先行詞，前面不能再有名詞；whose 後面要接名詞。
+
+Q The technician recommended ____ the old printers with more energy-efficient models.
+A replace
+A to replace
+A replacing*
+A replaced
+= 正解 (C)。recommend 後面接動名詞 V-ing，所以用 replacing。recommend 不接 to 不定詞；replace 和 replaced 都不能直接接在 recommended 後面當受詞。
+
+Q Ms. Novak was ____ to the position of vice president after fifteen years with the firm.
+A appointed*
+A applied
+A approached
+A appealed
+= 正解 (A)。be appointed to a position 表示「被任命為某職位」。applied 要說 apply for；approached 是被接洽，不接 to the position；appealed 是呼籲、上訴，句意不對。
+
+Q The seminar on financial planning was so popular that the organizers had to schedule an ____ session.
+A addition
+A additionally
+A additional*
+A add
+= 正解 (C)。修飾名詞 session 要用形容詞 additional（額外的）。addition 是名詞；additionally 是副詞；add 是動詞。
+
+Q Ms. Grant prefers to handle client complaints ____ rather than pass them on to her staff.
+A she
+A her
+A herself*
+A hers
+= 正解 (C)。句子已經完整，空格放反身代名詞 herself 表示「親自」處理。her 當受詞會變成處理「她」的抱怨，句意不對；she 是主格；hers 是所有格代名詞。
+
+Q Sales of electric bicycles have increased ____ over the past three years.
+A steady
+A steadily*
+A steadiness
+A steadied
+= 正解 (B)。修飾動詞 increased 要用副詞 steadily（穩定地）。steady 是形容詞；steadiness 是名詞；steadied 是動詞過去式。
+
+Q Applications that are submitted after the deadline will not be ____.
+A considered*
+A considerate
+A considerable
+A consideration
+= 正解 (A)。will not be + 過去分詞構成被動，「申請不會被考慮」，用 considered。considerate 是「體貼的」；considerable 是「相當多的」；consideration 是名詞。
+
+Q ____ the heavy snow, most employees managed to arrive at the office on time.
+A Even though
+A Despite*
+A Because of
+A Although
+= 正解 (B)。空格後面是名詞片語 the heavy snow，且句意是讓步（雖然下大雪仍準時到），用介係詞 Despite。Even though 和 Although 是連接詞，後面要接子句；Because of 表原因，句意不對。

@@ -18,3 +18,9 @@
 | P1-2-4.jpg | stocksnap，Michael Browning：https://stocksnap.io/photo/restaurant-kitchen-0HCMIT272C | CC0 |
 | P1-2-5.jpg | flickr，Ian Livesey：https://www.flickr.com/photos/29488979@N06/48777480921 | PDM |
 | P1-2-6.jpg | stocksnap，Daria Shevtsova：https://stocksnap.io/photo/fruit-market-E4J3BP6ZNJ | CC0 |
+| P1-3-1.jpg | stocksnap，Kristin Hardwick：https://stocksnap.io/photo/office-graph-EOGFGYXAFQ | CC0 |
+| P1-3-2.jpg | flickr，freestocks.org：https://www.flickr.com/photos/135396164@N05/29813555710 | CC0 |
+| P1-3-3.jpg | stocksnap，Burst：https://stocksnap.io/photo/woman-shopping-JN0TSD4UG5 | CC0 |
+| P1-3-4.jpg | stocksnap，Ian Livesey：https://stocksnap.io/photo/empty-train-CFCYMMSHI3 | CC0 |
+| P1-3-5.jpg | flickr，USDAgov：https://www.flickr.com/photos/41284017@N08/7061113899 | PDM |
+| P1-3-6.jpg | stocksnap，Julien Sister：https://stocksnap.io/photo/french-restaurant-EQVWRV7CPF | CC0 |

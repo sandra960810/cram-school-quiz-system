@@ -1,0 +1,202 @@
+@test 2｜3
+// Part 2 應答問題 第 3 回（7～31 題）。題目全部原創。
+
+Q
+V W-Am M-Br
+S Where is the staff meeting being held today?
+A In the conference room on the fifth floor.*
+A At two thirty this afternoon.
+A Yes, everyone on the staff.
+= 正解 (A)。Where 問地點，「五樓的會議室」直接回答。(B) 回答時間；(C) Wh- 問句不能用 Yes 回答，又重複 staff。
+
+Q
+V M-Au W-Cn
+S Who designed the new company logo?
+A It looks much more modern.
+A I'll sign the contract tomorrow.
+A A freelance artist from Toronto.*
+= 正解 (C)。Who 問人，「一位多倫多的自由接案設計師」回答是誰設計的。(A) 是評論 logo，不是回答誰；(B) sign 與 design 發音相近，是相似音陷阱。
+
+Q
+V W-Br M-Am
+S When are the new desks being delivered?
+A To the second floor.
+A Sometime next Wednesday.*
+A They're made of oak.
+= 正解 (B)。When 問時間，「下週三某個時候」直接回答。(A) 回答送到哪裡；(C) 回答材質。
+
+Q
+V M-Cn W-Au
+S Why is the elevator out of service?
+A Take the stairs on the left.
+A The technician is replacing a cable.*
+A On the third floor.
+= 正解 (B)。Why 問原因，「技師正在換纜線」說明電梯停用的原因。(A) 是建議改走樓梯，沒有說原因；(C) 回答地點。
+
+Q
+V W-Cn M-Br2
+S How do I get to the train station from here?
+A It leaves every twenty minutes.
+A Just follow this street to the end.*
+A A round-trip ticket, please.
+= 正解 (B)。How do I get to 問怎麼去，「沿著這條街走到底」是指路。(A) 回答班次頻率；(C) 由 train station 聯想到買票。
+
+Q
+V M-Am W-Br2
+S Can you show me how to use the scanner?
+A Sure, it's very simple.*
+A The scan came out blurry.
+A Those are the new models.
+= 正解 (A)。Can you 是請求，「當然，很簡單」答應幫忙。(B) scan 與 scanner 是相似字陷阱；(C) 與請求無關。
+
+Q
+V W-Au M-Cn
+S Is this seat taken?
+A I'll take two, please.
+A No, go right ahead.*
+A The show starts at eight.
+= 正解 (B)。問「這位子有人坐嗎」，「沒有，請坐」是自然的回答。(A) 重複 take，意思不同；(C) 由座位聯想到表演時間。
+
+Q
+V M-Br W-Am
+S Which hotel did you stay at in Singapore?
+A For three nights.
+A The one near the convention center.*
+A Yes, it was a business trip.
+= 正解 (B)。Which 問哪一家，「會議中心附近那家」直接指出飯店。(A) 回答住幾晚；(C) Wh- 問句不能用 Yes 回答。
+
+Q
+V W-Br M-Au
+S Haven't the photocopies been made yet?
+A A cup of coffee, thanks.
+A Twenty pages long.
+A Marco's working on them now.*
+= 正解 (C)。否定問句問「影印還沒好嗎」，「Marco 正在印」間接說明還沒好、正在處理。(A) 與問題無關；(B) 回答頁數，不是回答進度。
+
+Q
+V M-Am2 W-Cn
+S Would you rather meet in the morning or after lunch?
+A We met last year in Boston.
+A The morning works better for me.*
+A I had a sandwich.
+= 正解 (B)。選擇疑問句，「早上比較方便」選了其中一個。(A) met 與 meet 是相似字陷阱；(C) 由 lunch 聯想到吃什麼。
+
+Q
+V W-Am2 M-Br
+S The air conditioner in this office is too cold.
+A It's in the top drawer.
+A Yes, I read about it in the news.
+A I'll turn it down for you.*
+= 正解 (C)。直述句抱怨冷氣太冷，「我幫你調小」是適當回應。(B)、(A) 都與冷氣無關。
+
+Q
+V M-Cn W-Br
+S Who's going to pick up our clients at the airport?
+A Ms. Park has volunteered to.*
+A Their flight lands at noon.
+A Gate fourteen.
+= 正解 (A)。Who 問人，「朴小姐自願去」直接回答。(B) 回答班機時間；(C) 由 airport 聯想到登機門。
+
+Q
+V W-Cn M-Am
+S How much will it cost to fix my phone screen?
+A Around eighty dollars.*
+A It's the latest model.
+A About two hours.
+= 正解 (A)。How much 問價錢，「大約八十美元」直接回答。(C) 回答時間長度；(B) 由 phone 聯想到型號。
+
+Q
+V M-Au W-Am2
+S Didn't you use to work at a bank?
+A I'll deposit it later.
+A The bank closes at four.
+A Yes, for almost five years.*
+= 正解 (C)。否定問句問「你以前不是在銀行工作嗎」，「是的，將近五年」直接回答。(B) 重複 bank；(A) 由銀行聯想到存款。
+
+Q
+V W-Br2 M-Cn
+S Should we order the brochures in color?
+A I ordered the salad.
+A Yes, they're on the rack.
+A Only if it fits our budget.*
+= 正解 (C)。問「手冊要不要印彩色」，「要看預算夠不夠」是常見的間接回答。(A) 重複 order，意思不同；(B) 先說 Yes 但後面內容答非所問。
+
+Q
+V M-Br2 W-Au
+S Where did you buy those running shoes?
+A At a sporting goods store downtown.*
+A They were on sale.
+A I run every morning.
+= 正解 (A)。Where 問地點，「市中心一家運動用品店」直接回答。(C) run 與 running 是相似字陷阱；(B) 說特價，沒有回答在哪買。
+
+Q
+V W-Am M-Am2
+S Why don't you apply for the manager position?
+A I'm not sure I have enough experience.*
+A The position of the desk.
+A She was promoted last month.
+= 正解 (A)。Why don't you 是建議，「我不確定經驗夠不夠」是對建議的回應。(B) 重複 position，意思不同；(C) 由職位聯想到升遷，但說的是別人。
+
+Q
+V M-Cn W-Br2
+S You've met our new marketing director, haven't you?
+A Not yet, but I'm looking forward to it.*
+A The market opens at nine.
+A Directly across the hall.
+= 正解 (A)。附加問句確認「你見過新的行銷總監了吧」，「還沒，但很期待」直接回答。(B) market 與 marketing 是相似字陷阱；(C) direct 與 director 是相似音陷阱。
+
+Q
+V W-Au M-Br
+S What did you think of the keynote speech?
+A It was very inspiring.*
+A In the main auditorium.
+A I'll think about it.
+= 正解 (A)。What did you think of 問感想，「很鼓舞人心」直接回答。(B) 回答地點；(C) 重複 think。
+
+Q
+V M-Am W-Cn
+S Has anyone called about the apartment for rent?
+A A couple of people left messages.*
+A The rent is due on the first.
+A It's a two-bedroom unit.
+= 正解 (A)。問「有人打來問出租公寓嗎」，「有幾個人留了言」表示有人打來。(C) 描述公寓；(B) 重複 rent，意思不同。
+
+Q
+V W-Br M-Cn
+S I can't find my copy of the contract.
+A It's a three-year agreement.
+A He signed it yesterday.
+A There's an extra one in my folder.*
+= 正解 (C)。直述句說找不到合約，「我的資料夾裡有多一份」提供解決方法。(B)、(A) 只是由合約聯想，沒有回應找不到的問題。
+
+Q
+V M-Br2 W-Am
+S When will the renovations to the lobby be finished?
+A A new carpet and lighting.
+A In the lobby.
+A The contractor hasn't told us yet.*
+= 正解 (C)。When 問何時完工，「包商還沒告訴我們」是常見的「不知道」型回答。(A) 回答整修內容；(B) 重複 lobby。
+
+Q
+V W-Am2 M-Au
+S Could you forward me Mr. Hall's e-mail?
+A He's a great speaker.
+A I just sent it to you.*
+A Mostly about the schedule.
+= 正解 (B)。Could you 是請求，「我剛寄給你了」表示已經處理。(A) 與請求無關；(C) 回答信件內容，不是回應轉寄請求。
+
+Q
+V M-Am2 W-Br
+S Do you prefer the blue or the gray carpet samples?
+A Yes, they're free samples.
+A Either would be fine with me.*
+A On the floor.
+= 正解 (B)。選擇疑問句，「哪個都可以」是常見回答。(A) 選擇疑問句通常不用 Yes 回答，又重複 samples；(C) 由 carpet 聯想到地板。
+
+Q
+V W-Cn M-Br2
+S How many copies of the agenda do we need?
+A On page three.
+A She agreed to the plan.
+A There are twelve people coming.*
+= 正解 (C)。How many 問數量，「有十二個人會來」間接表示需要十二份。(A) 回答頁碼；(B) agreed 與 agenda 發音相近，是相似音陷阱。

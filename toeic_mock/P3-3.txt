@@ -1,0 +1,327 @@
+@test 3｜3
+// Part 3 簡短對話 第 3 回（32～70 題）。題目全部原創。
+
+# conversation
+> W-Am: Good morning. I'm here to pick up some glasses I ordered. The name is Helen Ward.
+> M-Br2: Let me look, Ms. Ward. Hmm, it seems your frames arrived, but the lenses are still at the lab. They should be here by Friday.
+> W-Am: Friday? I was told they'd be ready today. I'm leaving for a business trip on Thursday.
+> M-Br2: I'm very sorry about that. I can call the lab and ask them to send the lenses by express courier. Then we could have your glasses ready tomorrow afternoon.
+> W-Am: That would be great. I can stop by after work, around five thirty.
+Q Where most likely are the speakers?
+A At a pharmacy
+A At a travel agency
+A At a photo studio
+A At an eye-care shop*
+= 正解 (D)。女子來拿訂做的眼鏡（glasses），男子提到鏡框和鏡片（frames, lenses），可知是在眼鏡行。
+Q Why is the woman concerned?
+A She lost her receipt.
+A The frames are the wrong color.
+A She will be leaving on a trip soon.*
+A The price is higher than expected.
+= 正解 (C)。她說 I'm leaving for a business trip on Thursday（週四要出差），但眼鏡週五才好，所以擔心來不及。
+Q What does the man offer to do?
+A Contact a laboratory*
+A Lend the woman a pair of glasses
+A Give the woman a discount
+A Mail the glasses to the woman's hotel
+= 正解 (A)。男子說 I can call the lab and ask them to send the lenses by express courier（打給技工所請他們用快遞寄鏡片）。
+
+# conversation
+> M-Am2: Kayla, I heard you're organizing the volunteer day at the community garden next month. How's it going?
+> W-Br2: Pretty well. So far, about thirty employees have signed up. The only problem is transportation. The garden is on the other side of the city, and there's no bus that goes there directly.
+> M-Am2: Have you thought about renting a minibus? My previous company did that for a similar event, and it worked well.
+> W-Br2: That's a good idea. Do you remember the name of the company they rented it from?
+> M-Am2: Not offhand, but I still have the contact information. I'll look it up and send it to you this afternoon.
+Q What event are the speakers discussing?
+A A volunteer activity*
+A A sports competition
+A A training workshop
+A A garden show
+= 正解 (A)。男子問女子籌辦的 volunteer day at the community garden（社區花園志工日），整段都在討論這個活動。
+Q What problem does the woman mention?
+A Not enough people have registered.
+A The event date has changed.
+A The weather may be bad.
+A The location is difficult to reach.*
+= 正解 (D)。她說花園在城市另一邊，沒有直達公車（there's no bus that goes there directly），交通是問題。
+Q What will the man send to the woman?
+A A list of volunteers
+A Some contact details*
+A A rental agreement
+A A map of the garden
+= 正解 (B)。男子說還留著租車公司的聯絡資料（contact information），下午查好寄給她。
+
+# conversation
+> W-Cn: Hi, Ryan. Do you have a minute? I'm trying to finish the monthly sales report, but the figures for the Denver store aren't in the system yet.
+> M-Au: Oh, that's because the Denver manager is on vacation this week. His assistant was supposed to enter them.
+> W-Cn: The report has to go to the regional director by noon tomorrow.
+> M-Au: Well, I have the assistant's phone number. Why don't I give her a call and ask her to upload the numbers today?
+> W-Cn: Thanks. That would really help.
+Q What is the woman working on?
+A A store opening
+A A job description
+A A vacation schedule
+A A sales report*
+= 正解 (D)。她說 I'm trying to finish the monthly sales report（正在完成月銷售報告）。
+Q Why does the woman say, "The report has to go to the regional director by noon tomorrow"?
+A To ask for a deadline extension
+A To correct a mistake in a schedule
+A To explain why she is in a hurry*
+A To suggest that the man send the report
+= 正解 (C)。男子說丹佛店長這週休假，女子接著說報告明天中午就要交給區經理，意思是她等不了，很急。之後男子就主動幫忙聯絡助理。
+Q What does the man offer to do?
+A Enter the figures himself
+A Call an assistant*
+A Speak with the regional director
+A Visit the Denver store
+= 正解 (B)。男子說 Why don't I give her a call（我打給那位助理吧），請她今天上傳數字。
+
+# conversation with three speakers
+> M-Cn: Thanks for meeting with us, Ms. Ibarra. Rosa and I have looked at your proposal for redesigning our hotel's lobby.
+> W-Au: And we really like the overall plan, especially the new seating area near the windows.
+> W-Am2: I'm glad to hear that. Do you have any concerns?
+> M-Cn: Just one. The work would take six weeks, and our busy season starts in five. Is there any way to finish sooner?
+> W-Am2: If we add a second crew, we could finish in four weeks. It would increase the cost by about ten percent, though.
+> W-Au: Let us discuss that with our general manager. We'll get back to you by Monday.
+Q Who most likely is Ms. Ibarra?
+A A hotel guest
+A A real estate agent
+A An interior designer*
+A A general manager
+= 正解 (C)。兩位飯店人員看過她提出的大廳重新設計方案（your proposal for redesigning our hotel's lobby），她還說明施工工期，可知是室內設計師。
+Q What concern does the man mention?
+A The cost of the materials
+A The size of the seating area
+A The length of a project*
+A The color of the windows
+= 正解 (C)。他說工程要六週，但旺季五週後就開始，問能不能早點完成，擔心的是工期太長。
+Q What will the hotel staff most likely do next?
+A Talk to a manager*
+A Sign a contract
+A Hire a second crew
+A Close the lobby
+= 正解 (A)。女子說 Let us discuss that with our general manager（我們要和總經理討論），週一前回覆。
+
+# conversation
+> M-Br: Excuse me, I'm looking for a gift for my sister. She just started running, and I'd like to get her something useful.
+> W-Br: How about a fitness watch? This one tracks distance, speed, and heart rate, and it's on sale this week.
+> M-Br: It looks nice, but I'm not sure about the size. She has quite small wrists.
+> W-Br: The band is adjustable, so it should fit fine. And if it doesn't, she can exchange it within sixty days. I'll put a gift receipt in the bag.
+Q Why is the man shopping?
+A To buy a present*
+A To replace a broken item
+A To prepare for a race
+A To return a purchase
+= 正解 (A)。男子說 I'm looking for a gift for my sister（在找要送姊妹的禮物）。
+Q What is the man concerned about?
+A How long a battery lasts
+A Whether an item is in stock
+A Whether an item will fit*
+A How much a product costs
+= 正解 (C)。他說 I'm not sure about the size. She has quite small wrists（不確定尺寸，她手腕很細），擔心戴不下。
+Q What will the woman give the man?
+A A user manual
+A A discount coupon
+A A spare band
+A A gift receipt*
+= 正解 (D)。她說 I'll put a gift receipt in the bag（我會放一張禮物收據在袋子裡），方便對方換貨。
+
+# conversation
+> W-Au: Mr. Patel, this is Grace from Hillside Property Management. I'm calling about the leak you reported in your kitchen.
+> M-Am: Yes, thanks for calling back. The water seems to be coming from under the sink.
+> W-Au: Our plumber can come tomorrow between nine and eleven in the morning. Will someone be home then?
+> M-Am: I'll be at work, but my neighbor has a spare key. I can ask her to let the plumber in.
+> W-Au: That works. Please send me her name and apartment number so I can pass them on to the plumber.
+Q Why is the woman calling?
+A To announce a rent increase
+A To respond to a repair request*
+A To schedule a building inspection
+A To ask about a missing key
+= 正解 (B)。她說 I'm calling about the leak you reported in your kitchen（回覆你通報的廚房漏水），也就是維修請求。
+Q What does the man say he will do tomorrow?
+A Go to work*
+A Wait for the plumber
+A Buy some new parts
+A Visit his neighbor
+= 正解 (A)。男子說 I'll be at work（我會在上班），所以請鄰居幫忙開門。
+Q What information does the woman ask for?
+A The size of the kitchen
+A A phone number for the man's office
+A A neighbor's details*
+A The time the leak started
+= 正解 (C)。她請男子 send me her name and apartment number（給我鄰居的名字和門牌號碼），好轉告水電工。
+
+# conversation
+> M-Am2: Hi, Sofia. Did you hear that the city is building a new bike lane on Ferris Road?
+> W-Cn: Yes, I read about it. It'll be great once it's finished, but in the meantime two lanes of the road are closed. My drive to work took forty minutes this morning.
+> M-Am2: That's why I've started taking the train. The station's only a five-minute walk from the office.
+> W-Cn: I didn't know that. I guess I've never looked at the schedule.
+> M-Am2: The trains run every ten minutes during rush hour. You can download the timetable from the transit authority's Web site.
+Q What are the speakers mainly discussing?
+A A new office building
+A A road construction project*
+A A company relocation
+A A train ticket price
+= 正解 (B)。兩人談的是市政府在 Ferris Road 蓋自行車道的工程，以及工程造成的交通影響。
+Q What does the woman say happened this morning?
+A Her car broke down.
+A Her commute took longer than usual.*
+A She missed a meeting.
+A She got lost on the way to work.
+= 正解 (B)。她說 My drive to work took forty minutes this morning（今天開車上班花了四十分鐘），因為封了兩個車道。
+Q What does the man suggest the woman do?
+A Leave home earlier
+A Ride a bicycle to work
+A Park near the station
+A Check a train timetable*
+= 正解 (D)。男子說火車尖峰時段十分鐘一班，可以從交通局網站下載時刻表（download the timetable）。
+
+# conversation
+> W-Br2: Daniel, the conference organizers just called. The keynote speaker for Friday has cancelled because of a family emergency.
+> M-Cn: Oh, no. That's the opening session. Do they have anyone else in mind?
+> W-Br2: They suggested Dr. Amina Yusuf. She gave a talk on supply chain technology at last year's conference.
+> M-Cn: I remember her. She was excellent. But Friday is only three days away.
+> W-Br2: Right. They want us to contact her today, since we've worked with her before.
+Q What problem are the speakers discussing?
+A A session has been moved to Saturday.
+A A conference room is too small.
+A Some tickets were not sold.
+A A speaker cannot attend an event.*
+= 正解 (D)。女子說星期五的主題演講者因家中急事取消了（has cancelled），整段在討論找替代講者。
+Q What does the man imply when he says, "But Friday is only three days away"?
+A He thinks the conference should be cancelled.
+A He is worried there is not enough time.*
+A He has already contacted Dr. Yusuf.
+A He wants to change a hotel booking.
+= 正解 (B)。他先肯定 Dr. Yusuf 很優秀，接著說「但週五只剩三天」，意思是擔心時間太趕，對方可能來不及準備。
+Q What have the speakers been asked to do?
+A Prepare a presentation
+A Contact a potential speaker*
+A Update a Web site
+A Book a flight
+= 正解 (B)。女子說主辦單位希望他們今天聯絡她（contact her today），因為之前合作過。
+
+# conversation with three speakers
+> W-Am: Hi, I'd like to open a business account. I recently started a small design studio.
+> M-Br2: Congratulations. My colleague Tomas handles business accounts. Let me get him for you. Tomas?
+> M-Au: Hello. I'd be happy to help. Have you brought your business registration certificate?
+> W-Am: I have a copy right here, along with my passport.
+> M-Au: Perfect. The account can be opened today, but your debit card will be mailed to you within a week. In the meantime, you can make payments through our mobile app.
+Q Where most likely are the speakers?
+A At a design studio
+A At a post office
+A At a government office
+A At a bank*
+= 正解 (D)。女子想開商業帳戶（open a business account），後面也提到金融卡（debit card），可知是在銀行。
+Q What does Tomas ask the woman for?
+A A design sample
+A A letter of reference
+A A business document*
+A A deposit receipt
+= 正解 (C)。Tomas 問她有沒有帶營業登記證（business registration certificate），是公司文件。
+Q According to Tomas, what will the woman receive by mail?
+A A card*
+A A passport
+A A contract
+A A catalog
+= 正解 (A)。Tomas 說 your debit card will be mailed to you within a week（金融卡一週內寄給你）。
+
+# conversation
+> M-Am: Hi, Ellen. I'm putting together the agenda for next week's staff meeting. Is there anything you'd like me to add?
+> W-Br: Yes, actually. I'd like a few minutes to talk about the new expense reporting system. A lot of people still aren't sure how to submit receipts.
+> M-Am: Good idea. I've had several questions about that myself. How long do you need?
+> W-Br: About fifteen minutes should be enough. I'll also prepare a one-page guide that people can keep at their desks.
+Q What is the man preparing?
+A A meeting agenda*
+A A budget
+A A job advertisement
+A A guide for new staff
+= 正解 (A)。男子說 I'm putting together the agenda for next week's staff meeting（正在準備下週員工會議的議程）。
+Q What does the woman want to talk about?
+A A change in office hours
+A A team-building event
+A A system for reporting expenses*
+A A new security policy
+= 正解 (C)。她說想談新的報帳系統（the new expense reporting system），很多人還不清楚怎麼交收據。
+Q What does the woman say she will prepare?
+A A sign-up sheet
+A A list of receipts
+A A slide presentation
+A A short guide*
+= 正解 (D)。她說會準備一頁的說明（a one-page guide），讓大家放在桌上參考。
+
+# conversation｜floor directory
+~ <table><caption>Ashford Medical Building — Directory</caption><tr><th>Floor</th><th>Office</th></tr><tr><td>1</td><td>Pharmacy</td></tr><tr><td>2</td><td>Dr. Lowe — Family Medicine</td></tr><tr><td>3</td><td>Dr. Sato — Physical Therapy</td></tr><tr><td>4</td><td>Dr. Brennan — Dermatology</td></tr></table>
+> M-Br: Excuse me, I have an appointment at ten o'clock, but I'm not sure which floor I need. It's for physical therapy.
+> W-Am2: Let me check the directory for you. Yes, that's Dr. Sato's office. But I should mention that the elevator is being serviced this morning.
+> M-Br: Oh, that's a problem. I hurt my knee, and climbing stairs is difficult for me.
+> W-Am2: Don't worry. There's a service elevator at the back of the building that patients can use today. Just turn left at the end of this hallway.
+Q Look at the graphic. Which floor does the man need to go to?
+A Floor 1
+A Floor 2
+A Floor 3*
+A Floor 4
+= 正解 (C)。男子說他的預約是物理治療（physical therapy）。對照樓層表，Dr. Sato — Physical Therapy 在 3 樓。
+Q Why is the man worried?
+A He has difficulty climbing stairs.*
+A He is late for his appointment.
+A He forgot his insurance card.
+A He cannot find a parking space.
+= 正解 (A)。電梯在保養，他說 I hurt my knee, and climbing stairs is difficult for me（膝蓋受傷，爬樓梯很困難）。
+Q What does the woman tell the man about?
+A Another elevator*
+A A different appointment time
+A A pharmacy discount
+A A waiting area
+= 正解 (A)。她說大樓後面有一部貨梯（a service elevator）今天病人可以使用，左轉就到。
+
+# conversation｜order form
+~ <table><caption>Pinecrest Printing — Order #4471</caption><tr><th>Item</th><th>Quantity</th></tr><tr><td>Business cards</td><td>500</td></tr><tr><td>Brochures</td><td>300</td></tr><tr><td>Posters</td><td>50</td></tr><tr><td>Banners</td><td>2</td></tr></table>
+> W-Cn: Hi, this is Mei Chen from Lakeside Dance Academy. I placed an order with you yesterday, and I need to make a change.
+> M-Am2: Sure, Ms. Chen. I have your order here. What would you like to change?
+> W-Cn: We're opening a second studio, so we'll need more brochures. Could you double that number?
+> M-Am2: No problem. Since your order is larger now, it'll take one more day to print. It'll be ready on Thursday instead of Wednesday.
+> W-Cn: That's fine. Could you also deliver it to our new studio? I'll e-mail you the address.
+Q Why does the woman want to change her order?
+A Her budget has been reduced.
+A She found a spelling error.
+A Her business is expanding.*
+A She wants a different paper.
+= 正解 (C)。她說 We're opening a second studio（我們要開第二間教室），所以需要更多手冊，表示事業在擴張。
+Q Look at the graphic. What quantity will be changed to 600?
+A 2
+A 50
+A 300*
+A 500
+= 正解 (C)。她要把手冊（brochures）的數量加倍。表上 Brochures 是 300 份，加倍就是 600。
+Q What will the woman send by e-mail?
+A A payment confirmation
+A An address*
+A A new design
+A A list of prices
+= 正解 (B)。她最後說 I'll e-mail you the address（我會把地址寄給你），請對方送到新教室。
+
+# conversation｜weather forecast
+~ <table><caption>Weekend Forecast</caption><tr><th>Friday</th><th>Saturday</th><th>Sunday</th><th>Monday</th></tr><tr><td>Sunny</td><td>Heavy rain</td><td>Cloudy</td><td>Sunny</td></tr></table>
+> M-Au: Natasha, we need to decide when to take photos of the new office building for our Web site. The photographer is free any day from Friday to Monday.
+> W-Br2: We'll want sunshine for the outdoor shots. But Friday won't work. The window cleaners are coming that day, and there'll be equipment all around the entrance.
+> M-Au: OK, then let's choose the next sunny day after that.
+> W-Br2: Agreed. I'll call the photographer to confirm, and I'll ask her to send us some samples of her previous work, too.
+Q What are the speakers planning?
+A A building inspection
+A A cleaning service
+A An office party
+A A photo session*
+= 正解 (D)。男子說要決定什麼時候幫新辦公大樓拍網站用的照片（take photos），所以在安排拍照。
+Q Look at the graphic. On which day will the event most likely take place?
+A Monday*
+A Friday
+A Saturday
+A Sunday
+= 正解 (A)。他們要晴天，但週五不行（洗窗工人會來）。表上週五之後的下一個晴天是週一（Monday — Sunny）。
+Q What will the woman ask the photographer to send?
+A Examples of her work*
+A A price estimate
+A A signed contract
+A A list of equipment
+= 正解 (A)。她說會請攝影師寄一些 samples of her previous work（以前作品的範例）。
