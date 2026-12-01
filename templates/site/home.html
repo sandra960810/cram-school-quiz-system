@@ -211,6 +211,8 @@
                         <span class="h-acc-en">{{ tags.get(k, k|upper) }} · {{ subs.get(k, 'AI MOCK TEST') }}</span>
                         <p>{{ mock_blurb[k] }}</p>
                         <a class="s-btn" href="{{ url_for('site.mock_take', key=k) }}">開始測驗 <span aria-hidden="true">→</span></a>
+                        {% if mock_variants.get(k) %}<div class="mk-levels"><span class="mk-levels-label">分級版：該報哪一級？</span>
+                            {% for v, t in mock_variants[k] %}<a href="{{ url_for('site.mock_take', key=v) }}">{{ t }}</a>{% endfor %}</div>{% endif %}
                     </div>
                     <a class="h-acc-art" href="{{ url_for('site.mock_take', key=k) }}" tabindex="-1" aria-hidden="true">
                         {{ tech_panel(tags.get(k, k|upper), subs.get(k, 'AI MOCK TEST'), loop.index0) }}

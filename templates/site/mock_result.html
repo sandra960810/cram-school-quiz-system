@@ -17,9 +17,9 @@
 </div>
 {% endmacro %}
 {% block body %}
-<section class="s-hero exam-tone-{{ data.key }}"><div class="wrap">
+<section class="s-hero exam-tone-{{ data.exam }}"><div class="wrap">
     <div class="s-crumb"><a href="{{ url_for('site.home') }}">首頁</a> › <a href="{{ url_for('site.mock_test') }}">免費迷你模考</a> › 成績</div>
-    <h1>{{ data.title }}成績</h1>
+    <h1>{{ data.title }}{% if data.key != data.exam %}<br>{% endif %}成績</h1>
     <div class="mk-score">
         <div class="mk-big">{{ pct }}<small>%</small></div>
         <div>正確率<br><b>答對 {{ att.correct }} / {{ att.total }} 題</b><br><span class="mk-muted">{{ att.created_at }} 作答</span></div>
@@ -34,7 +34,7 @@
         <div class="mk-est mk-cefr">
             <div class="mk-est-label">CEFR 參考等級</div>
             <div class="mk-est-total">{{ est.cefr }}</div>
-            <div class="mk-est-parts"><span>{{ '日檢官方成績單對照' if data.key == 'jlpt' else '依驅勢程度分級制度' }}</span></div>
+            <div class="mk-est-parts"><span>{{ '日檢官方成績單對照' if data.exam == 'jlpt' else '依驅勢程度分級制度' }}</span></div>
         </div>
         {% endif %}
         {% elif est %}
@@ -42,7 +42,7 @@
             <div class="mk-est-label">{{ est.label }}</div>
             <div class="mk-est-total">{{ icon('lock') }}<small>留下資料就能看</small></div>
         </a>
-        {% if est.cefr is defined and data.key in ('toeic', 'ielts', 'jlpt') %}
+        {% if est.cefr is defined and data.exam in ('toeic', 'ielts', 'jlpt') %}
         <a class="mk-est is-locked" href="#unlock">
             <div class="mk-est-label">CEFR 參考等級</div>
             <div class="mk-est-total">{{ icon('lock') }}<small>留下資料就能看</small></div>
@@ -50,6 +50,7 @@
         {% endif %}
         {% endif %}
     </div>
+    {% if est and unlocked and est.verdict %}<p class="mk-verdict">{{ icon('bulb') }} {{ est.verdict }}</p>{% endif %}
     {% if est and unlocked %}<p class="mk-est-note">{{ est.note }}</p>{% endif %}
 </div></section>
 
@@ -96,7 +97,7 @@
     <p class="mk-muted">迷你模考題數較少，結果只是程度參考，不代表正式{{ data.name }}成績。</p>
     <div class="s-consult">
         <div><b>想知道該從哪裡加強？</b><br>專人會依你的弱點，幫你規劃適合的課程。</div>
-        <div class="s-consult-btns"><a class="s-btn" href="{{ url_for('site.contact', course=data.key) }}">預約免費諮詢</a>{{ line_btn(s) }}</div>
+        <div class="s-consult-btns"><a class="s-btn" href="{{ url_for('site.contact', course=data.exam) }}">預約免費諮詢</a>{{ line_btn(s) }}</div>
     </div>
     <h2 style="margin-top:32px">{{ icon('book-open') }} 全部題目解析</h2>
     {% for r in rows %}{{ qcard(r, true) }}{% endfor %}
@@ -107,13 +108,13 @@
     {% for r in rows[:free] %}{{ qcard(r, true) }}{% endfor %}
     <div class="mk-locked">
         {% for r in rows[free:free + 3] %}{{ qcard(r, false) }}{% endfor %}
-        <div class="mk-lock-cover">{{ icon('lock') }} 還有預估成績{{ '、CEFR 等級' if data.key in ('toeic', 'ielts', 'jlpt') }}、{{ rows|length - free }} 題解析、各題型正確率與 AI 弱點診斷</div>
+        <div class="mk-lock-cover">{{ icon('lock') }} 還有預估成績{{ '、CEFR 等級' if data.exam in ('toeic', 'ielts', 'jlpt') }}、{{ rows|length - free }} 題解析、各題型正確率與 AI 弱點診斷</div>
     </div>
 
     <div class="s-two" style="margin-top:24px" id="unlock">
     <form class="s-form" method="post" action="{{ url_for('site.mock_result', token=att.token) }}#unlock" novalidate>
         <h2 style="margin-top:0">{{ icon('key') }} 免費看預估成績、完整解析與 AI 弱點診斷</h2>
-        <p class="sub">填寫以下資料，馬上看{{ est.label if est else '預估成績' }}{{ '與 CEFR 等級' if data.key in ('toeic', 'ielts', 'jlpt') }}，解鎖全部 {{ att.total }} 題解析、各題型正確率，AI 會依你的錯題寫弱點診斷與個人化進步建議。</p>
+        <p class="sub">填寫以下資料，馬上看{{ est.label if est else '預估成績' }}{{ '與 CEFR 等級' if data.exam in ('toeic', 'ielts', 'jlpt') }}，解鎖全部 {{ att.total }} 題解析、各題型正確率，AI 會依你的錯題寫弱點診斷與個人化進步建議。</p>
         {% if errors %}<div class="s-err"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="hp" aria-hidden="true"><label>網站<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>

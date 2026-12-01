@@ -441,6 +441,10 @@ MOCK_BLURB = {"toeic": "聽力＋閱讀 22 題，約 12 分鐘，留資料看預
               "ielts": "聽力＋閱讀 20 題，約 15 分鐘，留資料看預估 Band",
               "jlpt": "不用選級數，N5～N1 共 25 題，留資料看預估級數",
               "topik": "不用選級數，1～6 級共 24 題，留資料看預估級數"}
+# 日檢、韓檢的分級版迷你模考（2026-12 使用者要求：「測 N5 還是 N4、N3 還是 N2、N2 還是 N1」各一份，韓檢照樣分三份）。
+# 兩個級數各 10 題，交卷給建議報考的級數；題目由 tools/make_placement_mocks.py 產生（public_site/mock/jlpt54.json…）
+MOCK_VARIANTS = {"jlpt": [("jlpt54", "N5 還是 N4？"), ("jlpt32", "N3 還是 N2？"), ("jlpt21", "N2 還是 N1？")],
+                 "topik": [("topik12", "1 級還是 2 級？"), ("topik34", "3 級還是 4 級？"), ("topik56", "5 級還是 6 級？")]}
 IDENTITIES = ['學生', '上班族', '家長（幫孩子詢問）', '其他']
 CONTACT_TIMES = ['都可以', '平日白天', '平日晚上', '週末']
 PUBLIC_PREFIXES = ('/courses', '/campus', '/contact', '/mock-test', '/privacy', '/thanks')
@@ -530,7 +534,7 @@ def breadcrumb(*items):
 def page(template, *, title, description, keywords=(), jsonld=(), **kw):
     d = info()
     full_title = title if d['name'] in title else f"{title}｜{d['name']}"
-    return render_template(template, s=d, courses=COURSES, mocks=MOCKS, mocks_ready=MOCKS_READY, system_features=SYSTEM_FEATURES, system_shots=SYSTEM_SHOTS, cefr_by_exam=CEFR_BY_EXAM, why=WHY, programs=PROGRAMS, cefr_levels=CEFR_LEVELS, cefr_exams=CEFR_EXAMS, mock_blurb=MOCK_BLURB, page_title=full_title,
+    return render_template(template, s=d, courses=COURSES, mocks=MOCKS, mocks_ready=MOCKS_READY, system_features=SYSTEM_FEATURES, system_shots=SYSTEM_SHOTS, cefr_by_exam=CEFR_BY_EXAM, why=WHY, programs=PROGRAMS, cefr_levels=CEFR_LEVELS, cefr_exams=CEFR_EXAMS, mock_blurb=MOCK_BLURB, mock_variants=MOCK_VARIANTS, page_title=full_title,
                            description=description, keywords=', '.join(keywords),
                            canonical=base_url() + request.path,
                            jsonld=[json.dumps(j, ensure_ascii=False).replace('<', '\\u003c') for j in jsonld], **kw)
@@ -687,6 +691,7 @@ def sitemap():
     urls += [(abs_url('site.course', key=c['key']), '0.9') for c in COURSES]
     urls += [(abs_url('site.campus', slug=c['slug']), '0.8') for c in info()['campuses']]
     urls += [(abs_url('site.mock_take', key=k), '0.8') for k, _n in MOCKS if k in MOCKS_READY]
+    urls += [(abs_url('site.mock_take', key=v), '0.7') for k, _n in MOCKS if k in MOCKS_READY for v, _t in MOCK_VARIANTS.get(k, [])]
     urls += [(abs_url('site.mock_test'), '0.7'), (abs_url('site.contact'), '0.8'), (abs_url('site.privacy'), '0.2')]
     body = ''.join(f'<url><loc>{u}</loc><lastmod>{today}</lastmod><priority>{p}</priority></url>' for u, p in urls)
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
