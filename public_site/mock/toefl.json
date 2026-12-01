@@ -1,0 +1,458 @@
+{
+ "key": "toefl",
+ "name": "托福",
+ "title": "托福迷你模考",
+ "minutes": 15,
+ "accent": "US",
+ "voices": {
+  "男": "en-US-GuyNeural",
+  "女": "en-US-JennyNeural"
+ },
+ "free_explains": 1,
+ "show_script": true,
+ "strict_audio": true,
+ "est_text": "預估級數",
+ "lead": "比照托福 2026 新制，聽力＋閱讀",
+ "keywords": [
+  "托福模擬考",
+  "托福線上測驗",
+  "免費托福測驗",
+  "托福程度測驗",
+  "TOEFL 模擬考",
+  "托福新制"
+ ],
+ "band_scale": [
+  [
+   0.95,
+   6
+  ],
+  [
+   0.85,
+   5.5
+  ],
+  [
+   0.75,
+   5
+  ],
+  [
+   0.65,
+   4.5
+  ],
+  [
+   0.55,
+   4
+  ],
+  [
+   0.45,
+   3.5
+  ],
+  [
+   0.35,
+   3
+  ],
+  [
+   0.25,
+   2.5
+  ],
+  [
+   0.15,
+   2
+  ],
+  [
+   0.05,
+   1.5
+  ],
+  [
+   0,
+   1
+  ]
+ ],
+ "band_max": 6,
+ "band_label": "預估托福級數",
+ "band_brief": "預估 {b} 級",
+ "band_chip": "{k} {b} 級",
+ "band_note": "預估級數依聽力、閱讀的答對率換算成托福 2026 新制的 1–6 級，不含寫作與口說；迷你模考題數少，只是程度參考，不代表正式考試成績。",
+ "_說明": "題目全部原創，題型比照托福 2026 年 1 月起的新制（聽力：選出回應、校園對話、校園廣播、學術講課；閱讀：日常生活文章、學術文章）。聽力每題的 quote 必須逐字出現在錄音裡（tools/check_school_mock.py 會檢查）；strict_audio 表示錄音裡不能有數字、縮寫、括號這類語音可能唸錯的寫法，一律寫成英文字。band_scale 是 [答對率下限, 級數]，由高到低。",
+ "parts": [
+  {
+   "key": "LR",
+   "name": "聽力：選出回應",
+   "skill": "聽力",
+   "intro": "每題會聽到一句話，從印出來的四個回應中選出最適當的一個。錄音只有一句，那句話不會印出來，每題最多可以播放 2 次。",
+   "groups": [
+    {
+     "audio": [
+      "女：Do you know if the library stays open late during finals week?"
+     ],
+     "questions": [
+      {
+       "q": "Choose the best response.",
+       "options": [
+        "Yes, I finished all my finals last week.",
+        "I think it's open until midnight.",
+        "The library just got a lot of new books.",
+        "No, I'd rather study in the morning."
+       ],
+       "answer": "B",
+       "explain": "錄音：Do you know if the library stays open late during finals week?（你知道期末考週圖書館會開到很晚嗎？）問的是開放時間，B「我想是開到半夜」直接回答。A 重複 finals 這個字，是同字陷阱；C 講圖書館但沒回答時間；D 說自己想早上讀書，答非所問。",
+       "quote": "stays open late"
+      }
+     ]
+    },
+    {
+     "audio": [
+      "男：I can't make it to our study group tonight. Could we meet tomorrow instead?"
+     ],
+     "questions": [
+      {
+       "q": "Choose the best response.",
+       "options": [
+        "Sure, tomorrow afternoon works for me.",
+        "We covered chapter five tonight.",
+        "I made it myself, actually.",
+        "The group has six members."
+       ],
+       "answer": "A",
+       "explain": "錄音：I can't make it to our study group tonight. Could we meet tomorrow instead?（我今晚沒辦法去讀書會，可以改明天嗎？）這是提議改時間，A「好啊，明天下午我可以」回應提議。B 用過去式講今晚已經讀了什麼，時間矛盾；C 重複 make it，但 make it 在這裡是「趕得上、能到」，不是「做出來」，是同字不同義的陷阱；D 答非所問。",
+       "quote": "Could we meet tomorrow instead"
+      }
+     ]
+    },
+    {
+     "audio": [
+      "女：Weren't you supposed to hand in your lab report this morning?"
+     ],
+     "questions": [
+      {
+       "q": "Choose the best response.",
+       "options": [
+        "The lab is on the third floor.",
+        "I'll report it to the professor.",
+        "Professor Lee gave us an extra day.",
+        "Yes, I'm supposed to be in the lab."
+       ],
+       "answer": "C",
+       "explain": "錄音：Weren't you supposed to hand in your lab report this morning?（你不是今天早上要交實驗報告嗎？）否定疑問句其實是表示驚訝，C「李教授多給我們一天」解釋為什麼還沒交，最自然。A、D 重複 lab，B 把 report 當動詞「報告」，都是同字陷阱。",
+       "quote": "hand in your lab report"
+      }
+     ]
+    },
+    {
+     "audio": [
+      "男：Why don't you ask your advisor about switching majors?"
+     ],
+     "questions": [
+      {
+       "q": "Choose the best response.",
+       "options": [
+        "Because my major is biology.",
+        "Yes, she advised me to.",
+        "No, I've never been there.",
+        "That's a good idea. I'll email her today."
+       ],
+       "answer": "D",
+       "explain": "錄音：Why don't you ask your advisor about switching majors?（你何不去問問你的指導老師轉系的事？）Why don't you… 是「建議」，不是真的問原因，D「好主意，我今天就寫信給她」接受建議。A 用 Because 回答，掉進「Why 就要回答原因」的陷阱；B 用 advised 和 advisor 同字根混淆；C 答非所問。",
+       "quote": "Why don't you ask your advisor"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "LC",
+   "name": "聽力：校園對話",
+   "skill": "聽力",
+   "intro": "聽一段學生和校園書店店員的對話，回答 2 題。題目和選項會印出來，錄音內容不會。最多播放 2 次。",
+   "groups": [
+    {
+     "audio": [
+      "女：Hi. I rented a chemistry textbook here at the start of the semester, and I'd like to return it a little early.",
+      "男：Sure. Do you have your student ID with you?",
+      "女：Here it is. I dropped the chemistry course last week, so I won't need the book anymore.",
+      "男：Okay, let me take a look. Hmm, there's some writing in the margins on a few pages.",
+      "女：Oh, that's only pencil. I meant to erase it, but I forgot.",
+      "男：That's fine. Pencil isn't a problem. If it were ink, we'd have to charge you a damage fee.",
+      "女：Great. And will I get any of the rental fee back, since I'm returning it early?",
+      "男：Unfortunately, no. The rental price is the same no matter when you return it. But since you dropped the course, you could ask the registrar's office whether you can get part of your tuition back."
+     ],
+     "questions": [
+      {
+       "q": "Why does the woman return the textbook early?",
+       "options": [
+        "She bought a newer edition of the book.",
+        "She is no longer taking the course.",
+        "Some pages of the book are damaged.",
+        "She finished the course ahead of schedule."
+       ],
+       "answer": "B",
+       "explain": "女生說 I dropped the chemistry course last week, so I won't need the book anymore（我上週退選化學課，所以用不到這本書了），dropped the course＝no longer taking the course，選 B。C 是陷阱：書頁上有鉛筆字，但店員說不算損壞，也不是她還書的原因。",
+       "quote": "I dropped the chemistry course last week"
+      },
+      {
+       "q": "What does the man say about the rental fee?",
+       "options": [
+        "Part of it will be returned to her.",
+        "It does not change when a book is returned early.",
+        "She must pay an extra fee for the pencil marks.",
+        "She can get it back from the registrar's office."
+       ],
+       "answer": "B",
+       "explain": "店員說 The rental price is the same no matter when you return it（不管什麼時候還，租金都一樣），選 B。D 是陷阱：註冊組（registrar's office）是去問「學費」能不能退一部分，不是租書費；C 也錯，店員說鉛筆字沒問題，墨水才要收損壞費。",
+       "quote": "The rental price is the same no matter when you return it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "LA",
+   "name": "聽力：校園廣播",
+   "skill": "聽力",
+   "intro": "聽一段校園運動中心的廣播，回答 2 題。題目和選項會印出來，錄音內容不會。最多播放 2 次。",
+   "groups": [
+    {
+     "audio": [
+      "女：Good afternoon, students. This is an announcement from the campus recreation center.",
+      "女：Starting next Monday, the indoor swimming pool will be closed for two weeks while the heating system is replaced.",
+      "女：During this time, the outdoor pool will stay open, but only until six in the evening, instead of the usual nine.",
+      "女：Swimming classes that normally meet in the indoor pool have not been canceled. They will move to the outdoor pool and start one hour earlier.",
+      "女：If you would prefer not to swim outdoors, you can request a refund for your class at the front desk before this Friday. Thank you for your patience."
+     ],
+     "questions": [
+      {
+       "q": "Why will the indoor pool be closed?",
+       "options": [
+        "A swimming competition will be held there.",
+        "The water needs to be cleaned.",
+        "The heating system is being replaced.",
+        "The center is reducing its staff."
+       ],
+       "answer": "C",
+       "explain": "廣播說 the indoor swimming pool will be closed for two weeks while the heating system is replaced（室內游泳池關閉兩週，期間更換暖氣系統），選 C。其他三個原因錄音都沒提到。",
+       "quote": "while the heating system is replaced"
+      },
+      {
+       "q": "What will happen to the swimming classes?",
+       "options": [
+        "They will be canceled for two weeks.",
+        "They will continue until nine in the evening.",
+        "They will be held at another campus.",
+        "They will move outdoors and begin earlier."
+       ],
+       "answer": "D",
+       "explain": "廣播說 Swimming classes … have not been canceled. They will move to the outdoor pool and start one hour earlier（課程沒有取消，改到戶外池、提早一小時），選 D。A 是陷阱：have not been canceled 是「沒有取消」；B 也是陷阱：戶外池這段期間只開到晚上六點，九點是平常的時間。",
+       "quote": "They will move to the outdoor pool and start one hour earlier"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "LT",
+   "name": "聽力：學術講課",
+   "skill": "聽力",
+   "intro": "聽一段植物學課的講課，回答 3 題。題目和選項會印出來，錄音內容不會。最多播放 2 次。",
+   "groups": [
+    {
+     "audio": [
+      "男：Today I want to look at how some desert plants manage to survive with so little water.",
+      "男：Most plants open tiny pores on their leaves, called stomata, during the day. The stomata let in carbon dioxide, which the plant needs to make food from sunlight.",
+      "男：But there's a cost. Every time the stomata open, water escapes from the leaf. In a hot desert, a plant that opened its stomata at noon would lose water very quickly.",
+      "男：So plants like cacti have reversed the schedule. They keep their stomata closed during the hot day and open them at night, when the air is cooler and more humid, so much less water is lost.",
+      "男：Now, you might ask: if the plant needs sunlight to make food, what good is carbon dioxide collected in the dark? The answer is storage. At night, the plant stores the carbon dioxide in its cells as a kind of acid.",
+      "男：Then, during the day, with its stomata shut, it releases the carbon dioxide inside the leaf and uses sunlight to turn it into sugar.",
+      "男：This strategy saves a great deal of water, but it isn't perfect. Because the plant can only store a limited amount of carbon dioxide each night, it grows much more slowly than plants in wetter places.",
+      "男：That's why a cactus may take years to reach the size of a garden plant that grows in a single summer."
+     ],
+     "questions": [
+      {
+       "q": "What is the talk mainly about?",
+       "options": [
+        "How some plants reduce water loss by changing when they take in carbon dioxide",
+        "How desert plants find water deep underground",
+        "Why cacti grow faster than most garden plants",
+        "How strong sunlight damages leaves in hot climates"
+       ],
+       "answer": "A",
+       "explain": "教授一開頭說要談 how some desert plants manage to survive with so little water，接著整段都在講仙人掌把氣孔改成晚上開、白天關（reversed the schedule），晚上吸二氧化碳存起來、白天再用，選 A。C 和講課內容相反：教授說仙人掌長得「比較慢」。",
+       "quote": "So plants like cacti have reversed the schedule"
+      },
+      {
+       "q": "According to the professor, why do these plants open their stomata at night?",
+       "options": [
+        "To collect more sunlight",
+        "To release the sugar they have stored",
+        "Because cooler, more humid air means less water is lost",
+        "Because carbon dioxide is only available at night"
+       ],
+       "answer": "C",
+       "explain": "教授說 open them at night, when the air is cooler and more humid, so much less water is lost（晚上空氣較涼、較濕，水分流失少很多），選 C。D 是陷阱：二氧化碳白天也有，問題是白天開氣孔會失水；B 也錯，白天才把二氧化碳變成糖。",
+       "quote": "when the air is cooler and more humid, so much less water is lost"
+      },
+      {
+       "q": "What disadvantage of this strategy does the professor mention?",
+       "options": [
+        "The plants need more sunlight than other plants.",
+        "The stored acid can harm the plant's cells.",
+        "The plants cannot survive cold nights.",
+        "The plants grow more slowly than plants in wetter places."
+       ],
+       "answer": "D",
+       "explain": "教授說 it isn't perfect，因為每晚能存的二氧化碳有限，it grows much more slowly than plants in wetter places（比潮濕地區的植物長得慢很多），選 D。講課聽到 but it isn't perfect、however 這類轉折，後面通常就是缺點題的答案。",
+       "quote": "it grows much more slowly than plants in wetter places"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "RD",
+   "name": "閱讀：日常生活文章",
+   "skill": "閱讀",
+   "intro": "閱讀校園生活的電子郵件和公告，回答第 12–16 題。",
+   "groups": [
+    {
+     "passage": "To: All residents of Maple Hall\nFrom: Residence Life Office\nSubject: Fire alarm testing\n\nDear residents,\n\nOn Thursday, October 9, the fire alarms in Maple Hall will be tested between 10:00 a.m. and 2:00 p.m. The alarms may sound several times during this period. You do not need to leave the building while the testing is in progress.\n\nHowever, technicians will need to enter every room to check the smoke detectors. You do not have to be in your room at the time; a staff member will go with the technician. Please make sure the area under your smoke detector is clear so that it can be reached with a ladder.\n\nIf you have a medical condition that may be affected by loud noise, please contact our office by Tuesday so that we can make other arrangements.\n\nResidence Life Office",
+     "questions": [
+      {
+       "q": "What is the main purpose of the email?",
+       "options": [
+        "To explain new fire safety rules",
+        "To tell residents about upcoming alarm testing",
+        "To announce an evacuation drill",
+        "To ask residents to replace their smoke detectors"
+       ],
+       "answer": "B",
+       "explain": "主旨 Subject 寫 Fire alarm testing，第一段說 10 月 9 日要測試火災警報，整封信都在說明測試當天的安排，選 B。C 是陷阱：信裡明講 You do not need to leave the building（不用離開大樓），所以不是疏散演練。"
+      },
+      {
+       "q": "What are residents asked to do?",
+       "options": [
+        "Stay in their rooms during the testing",
+        "Leave the building at 10:00 a.m.",
+        "Keep the space under the smoke detector clear",
+        "Bring a ladder to the office"
+       ],
+       "answer": "C",
+       "explain": "第二段：Please make sure the area under your smoke detector is clear（請確保煙霧偵測器下方淨空），選 C。A 錯：You do not have to be in your room（不必待在房間）；B 錯：不用離開大樓；D 錯：梯子是技術人員要用的，不是住戶帶。"
+      },
+      {
+       "q": "Why might a resident contact the office by Tuesday?",
+       "options": [
+        "They have a health condition that loud noise could affect.",
+        "They want to choose a time for the technician's visit.",
+        "Their smoke detector is not working.",
+        "They will not be in their room on Thursday."
+       ],
+       "answer": "A",
+       "explain": "最後一段：If you have a medical condition that may be affected by loud noise, please contact our office by Tuesday（如果有可能受巨大聲響影響的健康狀況，請在星期二前聯絡），選 A。D 是陷阱：信上說不在房間也沒關係，會有工作人員陪同，不用聯絡辦公室。"
+      }
+     ]
+    },
+    {
+     "passage": "Campus Shuttle Update\n\nBeginning January 12, the Green Line shuttle will no longer stop at the Science Library. Riders going to the library should take the Blue Line, which now stops there every 15 minutes. The Green Line will instead add a new stop at the Westfield Apartments.\n\nUpdated schedules for all shuttle lines are available on the Campus Transit app. Riders must show a valid student ID when boarding.",
+     "questions": [
+      {
+       "q": "What change is described in the notice?",
+       "options": [
+        "The Green Line will run every 15 minutes.",
+        "The Science Library will be served by a different shuttle line.",
+        "Students will no longer need an ID to ride the shuttle.",
+        "The Westfield Apartments stop will be removed."
+       ],
+       "answer": "B",
+       "explain": "公告說綠線不再停科學圖書館，要去圖書館改搭藍線，選 B「改由另一條路線服務」。A 是陷阱：每 15 分鐘一班的是藍線；D 相反，綠線是「新增」Westfield Apartments 站；C 也相反，上車要出示學生證。"
+      },
+      {
+       "q": "Where can riders find the new schedules?",
+       "options": [
+        "From the shuttle drivers",
+        "At the Science Library",
+        "At the Westfield Apartments",
+        "On the Campus Transit app"
+       ],
+       "answer": "D",
+       "explain": "第二段：Updated schedules … are available on the Campus Transit app，選 D。這類細節題直接找關鍵字 schedules 對應的句子。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "RA",
+   "name": "閱讀：學術文章",
+   "skill": "閱讀",
+   "intro": "閱讀一篇學術文章，回答第 17–21 題。",
+   "groups": [
+    {
+     "passage": "How Migrating Birds Find Their Way\n\nEvery autumn, billions of birds leave their breeding grounds and fly thousands of kilometers to spend the winter in warmer regions. Many of them make the journey alone and at night, yet they arrive at the same wintering areas year after year. Scientists have long tried to explain how birds navigate with such accuracy.\n\nOne answer is that birds use several \"compasses\" rather than one. Birds that fly during the day can determine direction from the position of the sun, adjusting for the time of day with their internal clock. Night-flying species rely partly on the stars. In a famous series of experiments, young birds raised under the artificial sky of a planetarium learned to orient themselves around whichever star the researchers made the center of rotation. This suggests that the star map is learned rather than inborn.\n\nBirds can also sense Earth's magnetic field. This ability is especially useful when clouds hide both the sun and the stars. Researchers believe that special molecules in birds' eyes may allow them to perceive the magnetic field, although the exact mechanism is still debated.\n\nCompasses alone, however, do not explain everything. A compass tells a bird which way is south, but not where it currently is. Experienced adult birds that are moved hundreds of kilometers off course usually correct their route, whereas young birds on their first migration tend to keep flying in the original direction and end up in the wrong place. This difference indicates that adults have developed a kind of mental map through experience.",
+     "questions": [
+      {
+       "q": "The word \"perceive\" in paragraph 3 is closest in meaning to",
+       "options": [
+        "detect",
+        "ignore",
+        "produce",
+        "change"
+       ],
+       "answer": "A",
+       "explain": "perceive 是「察覺、感知」，句子說眼睛裡的特殊分子可能讓鳥「感覺到」磁場，和 detect（偵測）意思最接近，選 A。字彙題要把選項代回句子：鳥不會「產生」或「改變」地球磁場。"
+      },
+      {
+       "q": "According to paragraph 2, what did the planetarium experiments suggest?",
+       "options": [
+        "Birds are born knowing the positions of the stars.",
+        "Young birds learn the star pattern they use to find direction.",
+        "Birds cannot navigate under artificial light.",
+        "Night-flying birds depend more on the sun than on the stars."
+       ],
+       "answer": "B",
+       "explain": "第二段最後：This suggests that the star map is learned rather than inborn（星圖是後天學的，不是天生的），選 B。A 剛好相反，是 rather than inborn 被否定的那一個，最常見的陷阱。"
+      },
+      {
+       "q": "According to paragraph 3, when is the magnetic sense especially useful?",
+       "options": [
+        "When birds fly in large groups",
+        "During the breeding season",
+        "When clouds cover the sun and the stars",
+        "When birds fly over oceans"
+       ],
+       "answer": "C",
+       "explain": "第三段：This ability is especially useful when clouds hide both the sun and the stars，hide＝cover，選 C。其他選項文章都沒提到。"
+      },
+      {
+       "q": "What can be inferred about young birds on their first migration?",
+       "options": [
+        "They have a compass sense but lack a mental map.",
+        "They migrate faster than adult birds.",
+        "They cannot sense the magnetic field.",
+        "They usually travel together with adult birds."
+       ],
+       "answer": "A",
+       "explain": "第四段：被移離航線時，成鳥會修正路線，第一次遷徙的幼鳥卻照原方向飛、飛到錯的地方，而且 This difference indicates that adults have developed a kind of mental map through experience。可以推論幼鳥有方向感（compass），但還沒有靠經驗建立的心智地圖，選 A。D 是陷阱：第一段說很多鳥是 alone（單獨）遷徙。"
+      },
+      {
+       "q": "Which statement about birds' magnetic sense is supported by the passage?",
+       "options": [
+        "It works only at night.",
+        "It means birds no longer need a sun compass.",
+        "Scientists fully understand how it works.",
+        "Scientists still disagree about exactly how it works."
+       ],
+       "answer": "D",
+       "explain": "第三段最後：although the exact mechanism is still debated（確切的機制還有爭議），debated＝disagree，選 D。C 剛好相反；B 錯，第二段說鳥是同時用好幾種「指南針」（several compasses rather than one）。"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "advice": {
+  "LR": "選出回應題只聽一句話就要作答：先抓開頭的疑問詞與句型（Why don't you… 是建議、Weren't you… 是驚訝），再刪掉「重複錄音裡的字」的選項，那通常是陷阱。建議練習聽一句就用自己的話說出對方的意思。",
+  "LC": "校園對話的答案常在轉折後面（Unfortunately、But、If it were…），而且會故意提到相似的東西（租書費和學費）。建議邊聽邊記「誰、要什麼、結果」，作答時對照題目問的是哪一件事。",
+  "LA": "校園廣播最愛考「改成什麼」：時間、地點、有沒有取消。聽到 instead of、have not been、only until 要特別注意。建議先看題目，再邊聽邊記數字和變動。",
+  "LT": "學術講課先抓主旨（開頭 Today I want to look at…），再聽因果（so、because）和轉折（but it isn't perfect）。建議練習用筆記記下「現象→原因→例外」的架構，托福也會考講課的組織方式。",
+  "RD": "日常生活文章（信件、公告）先看標題和主旨行，細節題回原文找關鍵字；常見陷阱是把「不需要做的事」當成要求。建議練習快速掃讀，一分鐘內抓出這篇文章要讀者做什麼。",
+  "RA": "學術文章的答案幾乎都是原文的換句話說（hide＝cover、debated＝disagree），而且 rather than、although 後面常是陷阱。建議每題回原文畫出對應句，再比對選項；字彙題要把選項代回句子檢查。"
+ }
+}

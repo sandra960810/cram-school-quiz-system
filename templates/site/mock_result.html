@@ -34,7 +34,7 @@
         <div class="mk-est mk-cefr">
             <div class="mk-est-label">CEFR 參考等級</div>
             <div class="mk-est-total">{{ est.cefr }}</div>
-            <div class="mk-est-parts"><span>{{ '日檢官方成績單對照' if data.exam == 'jlpt' else '依驅勢程度分級制度' }}</span></div>
+            <div class="mk-est-parts"><span>{{ '日檢官方成績單對照' if data.exam == 'jlpt' else ('依 ETS 2026 新計分對照' if data.exam == 'toefl' else '依驅勢程度分級制度') }}</span></div>
         </div>
         {% endif %}
         {% elif est %}

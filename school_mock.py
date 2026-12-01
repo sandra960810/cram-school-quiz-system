@@ -1,4 +1,4 @@
-"""官網的免費迷你模考（10～15 分鐘）：多益、雅思、日檢、韓檢（2026-11 使用者要求；日檢、韓檢不分級，測完給預估級數）。
+"""官網的免費迷你模考（10～15 分鐘）：多益、雅思、托福、日檢、韓檢（2026-11 使用者要求；日檢、韓檢不分級，測完給預估級數）。
 
 流程：/mock-test/<考試> 作答（聽力用伺服器產生的音檔，題目文字不給前端）→ 交卷由伺服器批改
 → /mock-test/result/<代碼> 先只顯示正確率和前幾題解析 → 填姓名、電話、Email 才看得到全部解析、各題型正確率與弱點分析。
@@ -106,6 +106,8 @@ def _half(x):
 # （依總分，同一級可能跨兩個等級，所以寫範圍）。韓檢官方沒有公布 CEFR 對照，不給
 CEFR_TOEIC = [(850, 'C2'), (750, 'C1'), (650, 'B2'), (550, 'B1')]
 CEFR_IELTS = [(7, 'C2'), (5.5, 'C1'), (4.5, 'B2'), (4, 'B1')]
+# 托福照 ETS 2026 新計分：級數直接對齊 CEFR（1 A1、2 A2、3 B1、4 B2、5 C1、6 C2，半級算下面那一級），和官網 CEFR 對照一致
+CEFR_TOEFL = [(6, 'C2'), (5, 'C1'), (4, 'B2'), (3, 'B1'), (2, 'A2'), (1, 'A1')]
 CEFR_JLPT = {'N5': 'A1', 'N4': 'A2', 'N3': 'A2～B1', 'N2': 'B1～B2', 'N1': 'B2～C1'}
 
 
@@ -115,6 +117,8 @@ def cefr_of(key, value):
         return next((c for lo, c in CEFR_TOEIC if value >= lo), 'B1 以下')
     if key == 'ielts':
         return next((c for lo, c in CEFR_IELTS if value >= lo), 'B1 以下')
+    if key == 'toefl':
+        return next((c for lo, c in CEFR_TOEFL if value >= lo), 'A1')
     if key == 'jlpt':
         return CEFR_JLPT.get(value or '', '')
     return ''
@@ -146,9 +150,13 @@ def estimate(data, parts, rows=()):
         table = data['band_scale']
         bands = {k: next((b for lo, b in table if r >= lo), table[-1][1]) for k, r in rate.items()}
         overall = _half(sum(bands.values()) / len(bands)) if bands else 0
-        return dict(cefr=cefr_of(data.get('exam'), overall), label=f'預估{name} Band', big=f'{overall:.1f}', small=' / 9',
-                    chips=[f'{k} {b:.1f}' for k, b in bands.items()], brief=f'預估 Band {overall:.1f}', levels=[],
-                    note='預估 Band 依聽力、閱讀的答對率換算，不含寫作與口說；迷你模考題數少，只是程度參考，不代表正式考試成績。')
+        # 托福 2026 新制也是 1–6 級、每 0.5 一格，同一套算法；文字由 json 的 band_* 換掉（沒寫就是雅思的 Band）
+        b = f'{overall:.1f}'
+        return dict(cefr=cefr_of(data.get('exam'), overall), label=data.get('band_label', f'預估{name} Band'), big=b,
+                    small=f" / {data.get('band_max', 9)}",
+                    chips=[data.get('band_chip', '{k} {b}').format(k=k, b=f'{x:.1f}') for k, x in bands.items()],
+                    brief=data.get('band_brief', '預估 Band {b}').format(b=b), levels=[],
+                    note=data.get('band_note', '預估 Band 依聽力、閱讀的答對率換算，不含寫作與口說；迷你模考題數少，只是程度參考，不代表正式考試成績。'))
     cfg = data.get('level_scale')
     if cfg:
         per = {}

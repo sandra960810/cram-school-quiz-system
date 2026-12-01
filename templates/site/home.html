@@ -18,7 +18,7 @@
            沒帶參數就是多益、沒有簡介。原始碼與 canonical 都是首頁，搜尋引擎看到的不變 #}
         {% set hc = hero.c %}
         <h1 class="h-title" data-hero-title>{% if hc.hero %}<span class="h-t-word">{{ hc.hero[0] }}</span><br><span class="h-t-seg">{{ hc.hero[1] }}</span>{% else %}<span class="h-t-seg">你的</span><span class="h-t-word">{{ hc.name }}</span><br><span class="h-t-seg">實力有幾分？</span>{% endif %}<span class="h-t-caret" aria-hidden="true"></span></h1>
-        <p class="h-hero-lead">多年專業經驗，成就語言學習新高度。{% if hc.key in mocks_ready %}<br>做一份免費 AI 迷你模考，交卷後留下資料，馬上看預估{{ '級數' if hc.key in ('jlpt', 'topik') else ('Band' if hc.key == 'ielts' else '分數') }}。{% endif %}</p>
+        <p class="h-hero-lead">多年專業經驗，成就語言學習新高度。{% if hc.key in mocks_ready %}<br>做一份免費 AI 迷你模考，交卷後留下資料，馬上看預估{{ '級數' if hc.key in ('jlpt', 'topik', 'toefl') else ('Band' if hc.key == 'ielts' else '分數') }}。{% endif %}</p>
         {# 2026-11 使用者：進入模考的按鈕移到右邊、明顯一點（電腦、手機都是）：次要連結在左、大按鈕靠右 #}
         <div class="h-hero-cta is-main">
             {% if hc.key in mocks_ready %}
@@ -180,7 +180,7 @@
 </section>
 {% endif %}
 
-{# 2026-11 使用者：各科專屬介面（?exam=…）只放那一科的模考入口；主頁面（沒帶參數）維持四科都放。托福沒有模考就不顯示這區 #}
+{# 2026-11 使用者：各科專屬介面（?exam=…）只放那一科的模考入口；主頁面（沒帶參數）維持五科都放（托福 2026-12 有迷你模考了） #}
 {% if mocks_ready and not (hero.ad and hc.key not in mocks_ready) %}
 <section class="h-cats{{ ' is-one' if hero.ad }}" id="ai-mock">
     <div class="wrap">
@@ -191,8 +191,8 @@
         {# 2026-11 使用者給一段影片要這種互動：一張展開的大卡片，其他縮成直條膠囊，點直條就換它展開；再結合科技感元素。
            淺色細格線舞台、直條上有編號、考試代號與指示燈；預設全部閉合、平均分配寬度，滑鼠移到哪張才展開那張。
            沒有 JS 時照舊是四張並排的卡片（只有 .s-js 才變成展開式）。 #}
-        {% set tags = {'toeic': 'TOEIC', 'ielts': 'IELTS', 'jlpt': 'JLPT', 'topik': 'TOPIK'} %}
-        {% set subs = {'toeic': 'LISTENING · READING', 'ielts': 'LISTENING · READING', 'jlpt': 'N5 → N1', 'topik': 'LEVEL 1 → 6'} %}
+        {% set tags = {'toeic': 'TOEIC', 'ielts': 'IELTS', 'toefl': 'TOEFL', 'jlpt': 'JLPT', 'topik': 'TOPIK'} %}
+        {% set subs = {'toeic': 'LISTENING · READING', 'ielts': 'LISTENING · READING', 'toefl': 'LISTENING · READING', 'jlpt': 'N5 → N1', 'topik': 'LEVEL 1 → 6'} %}
         {% set ready = mocks | selectattr(0, 'in', mocks_ready) | list %}
         {% if hero.ad %}{% set ready = ready | selectattr(0, 'equalto', hc.key) | list %}{% endif %}
         <div class="h-acc{{ ' is-one' if ready|length == 1 }}"{{ ' data-acc'|safe if ready|length > 1 }} style="--n: {{ ready|length }}">
