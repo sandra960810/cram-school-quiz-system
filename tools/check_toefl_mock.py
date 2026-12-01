@@ -162,6 +162,10 @@ def check_test(sec, rnd, show_blanks=False):
                     problems.append(f'{q}：解析要用「正解 (X)。」開頭')
                 elif it['answer'] and m.group(1) != toefl_mock.LETTERS[it['answer'] - 1]:
                     problems.append(f'{q}：解析寫正解 ({m.group(1)})，但標的正解是 ({toefl_mock.LETTERS[it["answer"] - 1]})')
+                first = re.search(r'(?<![A-Za-z])([A-D])「', ' '.join(it['explain']))
+                if g['kind'] == 'response' and first and it['answer'] and \
+                        first.group(1) != toefl_mock.LETTERS[it['answer'] - 1]:
+                    problems.append(f'{q}：解析先翻譯的是 ({first.group(1)})，但正解是 ({toefl_mock.LETTERS[it["answer"] - 1]})')
             if sec == 'L':
                 if not it['quote']:
                     problems.append(f'{q}：聽力題要有 " 根據（錄音裡的原句）')
