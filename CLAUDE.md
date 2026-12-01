@@ -274,6 +274,9 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   樣板用 `has_feature('vocab_quiz')` 藏起沒開通的按鈕
 - **示範帳號**（`status='demo'`）：不用登入、全部開放。加上註冊功能前就有的學生（王小明，編號 1）自動變成示範帳號，
   給主管的分享連結 `/dashboard/1` 才不會中斷；後台「退回／停用／示範」分頁可以停用
+- **學生一律用電子郵件＋密碼登入**（2026-12 使用者要求「統一改為電子郵件登入」，原本學號也可以）：登入頁只有電子郵件欄，打學號會提示改用電子郵件、不算輸錯；
+  `accounts.login_match` 比對（不分大小寫；同信箱有多筆舊資料時逐筆比對密碼，已開通的優先）。註冊與後台修改時電子郵件必填、不能和別人重複（退回的申請不算）。
+  學號照樣要填、照樣顯示，只是不能拿來登入。後台學生列表上方會提醒「N 位學生還沒有電子郵件／電子郵件重複」，`/admin/students?tab=fix` 列出名單（`accounts.email_problems`），工作人員點「調整」補上。工作人員後台登入（帳號密碼）不受影響
 - 工作人員登入時可以預覽任何學生的畫面；工作人員登入 8 小時失效，學生登入維持 30 天，重設密碼後學生其他裝置的登入失效
 - 舊的 `/login?token=…` 照樣可以用（會順便記住登入）
 
@@ -526,5 +529,6 @@ python tools/check_topik_mock.py         # 檢查韓檢模擬考題庫（改完�
 python tools/check_word_roots.py         # 檢查字根字首資料（改完 morphology/roots.txt 必跑）
 python tools/make_topik_audio.py         # 產生韓檢模擬考聽力音檔
 python tools/check_ai_tutor.py           # 檢查 AI 學習教練（假 AI，不花錢；--real 用真金鑰）
+python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
 python app.py                            # 直接起 server（平常用 run.bat）
 ```

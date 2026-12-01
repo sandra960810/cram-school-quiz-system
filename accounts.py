@@ -5,7 +5,7 @@
    送出後是「等待開通」（status=pending），還不能用任何功能
 2. 工作人員用自己的帳號密碼登入後台，在「學生審核開通」看申請，依學生買的課勾選要開的功能、
    等級（韓檢、日檢）、開通日期與課程日期，按「開通」後學生才能用（status=active）
-3. 學生用學號或電子郵件＋密碼登入（/login）。網址裡的學生編號一定要是自己的，
+3. 學生一律用電子郵件＋密碼登入（/login，2026-12 起不再接受學號）。網址裡的學生編號一定要是自己的，
    不能改網址看別人的；工作人員登入時可以預覽任何學生的畫面
 
 權限判斷都在 exams.py（access_of、features_for、exams_for、open_levels），這裡的 guard() 在每個請求前檢查：
@@ -107,6 +107,38 @@ def current_student():
             st = None
     g.login_student = st
     return st
+
+
+def login_match(email, password):
+    """用電子郵件＋密碼找學生。同一個信箱有好幾筆（舊資料）時，逐筆比對密碼，
+    已開通的優先；都對不上回傳 None。"""
+    Student, db = _['Student'], _['db']
+    email = _norm_email(email)
+    if not email or not password:
+        return None
+    rows = Student.query.filter(Student.password_hash.isnot(None),
+                                db.func.lower(db.func.trim(Student.email)) == email).all()
+    rows.sort(key=lambda r: (r.status != 'active', r.status == 'rejected', r.id))
+    for st in rows:
+        if check_password_hash(st.password_hash, password):
+            return st
+    return None
+
+
+def email_problems():
+    """後台提醒用：有密碼（會用登入）卻沒有電子郵件的學生、以及電子郵件重複的學生。
+    退回的申請不算。回傳 (沒信箱的學生清單, {信箱: [學生…]})。"""
+    Student = _['Student']
+    rows = Student.query.filter(Student.password_hash.isnot(None),
+                                Student.status.notin_(('rejected',))).all()
+    missing = [st for st in rows if not _norm_email(st.email)]
+    by_email = {}
+    for st in rows:
+        e = _norm_email(st.email)
+        if e:
+            by_email.setdefault(e, []).append(st)
+    dupes = {e: v for e, v in by_email.items() if len(v) > 1}
+    return missing, dupes
 
 
 def _csrf():
@@ -263,7 +295,7 @@ def login():
     if token:
         st = Student.query.filter_by(token=token).first()
         if not st:
-            return render_template('account_login.html', error='連結無效，請用學號或電子郵件登入。',
+            return render_template('account_login.html', error='連結無效，請用電子郵件登入。',
                                    csrf=_csrf(), next='', account='')
         if not _['exams'].is_open_account(st):
             session['student_id'], session['student_pw'] = st.id, pw_tag(st)
@@ -279,13 +311,17 @@ def login():
         ip = _client_ip()
         count, until = _fails.get(ip, [0, 0])
         st = None
-        if account:
-            st = Student.query.filter(Student.password_hash.isnot(None),
-                                      (Student.student_no == account) |
-                                      (db.func.lower(Student.email) == _norm_email(account))).first()
+        email = _norm_email(account)
         if until > time.time():
             error = f'輸錯太多次，請 {int((until - time.time()) // 60) + 1} 分鐘後再試'
-        elif st and check_password_hash(st.password_hash, password):
+        elif email and '@' not in email:
+            # 2026-12 起只能用電子郵件登入；打學號的給明確提示，不算輸錯
+            error = '請改用註冊時填的電子郵件登入（學號已不能登入）'
+        else:
+            st = login_match(email, password)
+        if error:
+            pass
+        elif st:
             _fails.pop(ip, None)
             session['student_id'], session['student_pw'] = st.id, pw_tag(st)
             session.permanent = True
@@ -298,7 +334,7 @@ def login():
         else:
             count += 1
             _fails[ip] = [0, time.time() + LOCK_SECONDS] if count >= MAX_FAILS else [count, 0]
-            error = '學號／電子郵件或密碼不對' if count < MAX_FAILS else '輸錯太多次，先鎖 10 分鐘'
+            error = '電子郵件或密碼不對' if count < MAX_FAILS else '輸錯太多次，先鎖 10 分鐘'
     return render_template('account_login.html', error=error, csrf=_csrf(), next=nxt, account=account)
 
 
@@ -402,8 +438,13 @@ def students():
     Student = _['Student']
     tab = request.args.get('tab') or 'pending'
     q = (request.args.get('q') or '').strip()
+    missing, dupes = email_problems()
     query = Student.query
-    if tab == 'pending':
+    if tab == 'fix':
+        # 沒有電子郵件或電子郵件重複的學生：2026-12 起只能用電子郵件登入，要請工作人員補上
+        ids = {st.id for st in missing} | {st.id for v in dupes.values() for st in v}
+        query = query.filter(Student.id.in_(ids or [0]))
+    elif tab == 'pending':
         query = query.filter(Student.status == 'pending')
     elif tab == 'active':
         query = query.filter(Student.status == 'active')
@@ -424,8 +465,11 @@ def students():
         access = exams.access_of(st) or {}
         opened = [e["name"] for e in exams.EXAMS if exams.entry_state(access.get(e["key"])) != 'off']
         items.append(dict(st=st, courses=course_names(st), opened=opened,
-                          status=STATUS_LABELS.get(st.status, st.status or '')))
-    return render_template('admin/students.html', items=items, tab=tab, tabs=TABS, counts=counts, q=q)
+                          status=STATUS_LABELS.get(st.status, st.status or ''),
+                          no_email=st.password_hash is not None and st.status != 'rejected' and not _norm_email(st.email),
+                          dup_email=_norm_email(st.email) in dupes))
+    return render_template('admin/students.html', items=items, tab=tab, tabs=TABS, counts=counts, q=q,
+                           missing_count=len(missing), dupe_count=sum(len(v) for v in dupes.values()))
 
 
 # 模擬考逐回勾選：每列的名稱、這一列要搭配哪個功能、審核頁的提示
