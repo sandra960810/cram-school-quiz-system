@@ -1,0 +1,422 @@
+@test L｜2
+// 托福模擬考 聽力 第 2 回（2026 新制）。題目全部原創。
+// 錄音不能有阿拉伯數字、縮寫、符號；每題的 " 根據要逐字出現在錄音裡。
+
+# response
+> M1: Is the writing center open on weekends?
+A Only on Sunday afternoons, I think.*
+A I wrote it over the weekend.
+A The center of campus is very busy.
+A Yes, I opened it myself.
+" Is the writing center open on weekends
+= 正解 (A)。問寫作中心週末有沒有開，A「我想只有星期日下午」直接回答。B 用 wrote 和 writing 做字形陷阱；C 把 center 當「中心位置」；D 把 open 當動詞「打開」。
+
+# response
+> W2: I heard you got an internship at the city museum.
+A The museum closes at five.
+A I've never been to that city.
+A I did! I start in June.*
+A Who did you hear it from?
+" you got an internship at the city museum
+= 正解 (C)。對方說聽說你拿到市立博物館的實習，C「對啊！六月開始」確認並補充。D 雖然也是回應，但答非所問，對方在恭喜你，不是在問消息來源；A、B 只重複 museum、city。
+
+# response
+> M2: Which section of the statistics course are you taking?
+A I took a lot of statistics.
+A The morning one with Professor Kim.*
+A It's in the science section of the library.
+A Yes, I'm taking it this term.
+" Which section of the statistics course are you taking
+= 正解 (B)。Which section 問「哪一班」，B「早上金教授那一班」直接回答。C 把 section 當圖書館的「區」；D 用 Yes 回答 Which 問句。
+
+# response
+> W3: Shouldn't we start working on the lab report soon?
+A The lab is in the basement.
+A I reported it to the manager.
+A It started an hour ago.
+A You're right. How about tomorrow after class?*
+" Shouldn't we start working on the lab report soon
+= 正解 (D)。Shouldn't we…? 是建議「我們不是該開始寫了嗎？」，D「你說得對，明天下課後怎麼樣？」接受建議並提出時間。B 把 report 當動詞；C 答非所問。
+
+# response
+> M3: This chemistry problem set is taking me forever.
+A Do you want to work on it together?*
+A The problems were solved yesterday.
+A Chemistry is a required course.
+A I'll set the table for dinner.
+" This chemistry problem set is taking me forever
+= 正解 (A)。說話者抱怨化學習題寫好久，A「要不要一起寫？」是體貼的回應。D 把 set 當動詞「擺設」；B、C 沒有回應抱怨。
+
+# response
+> W1: Did you get the email about the change in the exam room?
+A No, which room is it in now?*
+A I changed my email address.
+A The exam was really hard.
+A I'll send it to you later.
+" the change in the exam room
+= 正解 (A)。問你有沒有收到考場更換的信，A「沒有，現在改到哪間？」自然追問。B 重複 change、email；C 講考試難不難；D 說要寄給對方，主客顛倒。
+
+# response
+> M1: Let's take the stairs. The elevator is always so slow.
+A The elevator was built last year.
+A I'll take a seat over there.
+A Fine with me. It's only two floors.*
+A The stairs are made of stone.
+" Let's take the stairs
+= 正解 (C)。提議走樓梯，C「好啊，才兩層樓」接受提議。B 把 take 用成 take a seat；A、D 只是對電梯、樓梯的描述。
+
+# response
+> W2: Do you know whether Professor Chen accepts late assignments?
+A She's usually late for class.
+A Only if you have a good reason, I believe.*
+A I accepted the job offer.
+A The assignment is on chapter ten.
+" whether Professor Chen accepts late assignments
+= 正解 (B)。問陳教授收不收遲交作業，B「我想除非你有好理由」直接回答。A 用 late 做同字陷阱；C 用 accept 做同字陷阱。
+
+# response
+> M2: I'm going to the campus health center this afternoon.
+A I'm healthy, thanks.
+A The center of the town is far.
+A Is everything all right?*
+A This afternoon was sunny.
+" I'm going to the campus health center this afternoon
+= 正解 (C)。說話者說下午要去健康中心，C「一切還好嗎？」是關心的自然回應。A 把話聽成在問自己的健康；B、D 重複 center、afternoon。
+
+# response
+> W3: The guest speaker's talk was a lot longer than I expected.
+A I didn't expect any guests.
+A She talked to the speaker after class.
+A The talk is next week.
+A Yes, but it was interesting the whole time.*
+" a lot longer than I expected
+= 正解 (D)。說話者說演講比預期長很多，D「是啊，但從頭到尾都很有趣」表示同意並補充看法。C 時間矛盾，演講已經結束；A、B 重複 expect、speaker。
+
+# response
+> M3: How do I get a parking permit for the student lot?
+A You can apply on the campus website.*
+A I parked near the library.
+A The lot is full on Mondays.
+A It costs a lot to permit that.
+" How do I get a parking permit
+= 正解 (A)。How 問方法，A「你可以在學校網站申請」直接回答。B 答非所問；C 只講停車場；D 把 permit 當動詞，句子也不通。
+
+# response
+> W1: Aren't you taking the train home for the holiday?
+A The training session was canceled.
+A No, my brother is driving me this year.*
+A The holiday is in December.
+A I took it to the station.
+" Aren't you taking the train home for the holiday
+= 正解 (B)。否定疑問句「你放假不是搭火車回家嗎？」B「不，今年我哥哥開車載我」更正並說明。A 用 training 和 train 做字形陷阱；D 把 take 用錯。
+
+# response
+> M1: I can't find the reading list for our history seminar.
+A History is my favorite subject.
+A I found it under the desk.
+A It's posted on the course page under resources.*
+A The seminar ended early.
+" I can't find the reading list for our history seminar
+= 正解 (C)。說話者找不到歷史研討課的書單，C「放在課程網頁的資源區」告訴他在哪裡。B 說的「它」不知道是什麼，也不合理；A、D 只重複 history、seminar。
+
+# conversation｜A student talks with a professor about a paper topic.
+> W2: Professor Walsh, I wanted to ask about my research paper topic. I was planning to write about the history of public parks in American cities.
+> M2: That's a big subject. What part of it interests you most?
+> W2: I guess why cities started building parks in the first place.
+> M2: Good. But the whole country is still too much for a ten page paper. Why not focus on one city? Our library has a large collection of old city planning documents from Chicago.
+> W2: Oh, that would make it much easier to find sources.
+> M2: Exactly. And come to my office hours next week with a short outline before you start writing.
+Q What problem does the professor point out about the student's topic?
+A It has already been studied too much.
+A There are no sources available.
+A It is not related to the course.
+A It is too broad for the length of the paper.*
+" the whole country is still too much for a ten page paper
+= 正解 (D)。教授說 the whole country is still too much for a ten page paper，全美國的範圍對十頁的報告太大，選 D。B 是陷阱：圖書館其實有很多資料。
+Q What does the professor ask the student to do?
+A Bring a brief plan to his office hours*
+A Visit the city of Chicago
+A Choose a different subject
+A Finish the paper by next week
+" come to my office hours next week with a short outline
+= 正解 (A)。教授請她下週帶一份簡短大綱（short outline）來辦公時間，outline＝brief plan，選 A。B 是陷阱：芝加哥的資料在學校圖書館，不用去那裡。
+
+# conversation｜A student talks with an employee at the technology help desk.
+> M3: Hi. My laptop keeps disconnecting from the campus wireless network. It works for a few minutes and then stops.
+> W1: Is this happening everywhere on campus or just in one place?
+> M3: Mostly in my dorm. In the library it's fine.
+> W1: Okay. A few dorms are still using older equipment, and we're replacing it building by building. Which dorm are you in?
+> M3: Lincoln Hall.
+> W1: Lincoln is scheduled for next week. Until then, you can borrow a network cable from us and plug directly into the wall in your room. That connection is much more stable.
+Q Why does the man's laptop disconnect in his dorm?
+A His laptop is too old.
+A The equipment in his building is outdated.*
+A Too many students use the network at night.
+A He has not registered his laptop.
+" A few dorms are still using older equipment
+= 正解 (B)。員工說 A few dorms are still using older equipment，有些宿舍的網路設備比較舊，選 B。A 是陷阱：舊的是宿舍設備，不是他的筆電，而且他的筆電在圖書館正常。
+Q What does the woman suggest the man do for now?
+A Study in the library every evening
+A Buy a new laptop
+A Use a cable to connect to the network*
+A Move to a different dorm
+" borrow a network cable from us and plug directly into the wall
+= 正解 (C)。員工建議先跟服務台借網路線直接插牆上的插孔，選 C。A 雖然圖書館網路正常，但員工沒有這樣建議。
+
+# conversation｜Two students talk about starting a club.
+> W3: I've been thinking about starting a gardening club. There's that empty space behind the art building.
+> M1: That's a nice idea. Do you know if we're allowed to use it?
+> W3: Not yet. I emailed the facilities office, but they said any club has to be officially registered first.
+> M1: How do you register?
+> W3: You need at least eight members and a faculty sponsor. I already have six people interested.
+> M1: Count me in. And you should ask Professor Ortiz to sponsor you. She teaches botany and grows vegetables at home.
+Q What must happen before the students can use the space?
+A The art department must approve it.
+A The space must be cleaned.
+A The club must be officially registered.*
+A The students must pay a fee.
+" any club has to be officially registered first
+= 正解 (C)。總務處回覆 any club has to be officially registered first，社團要先正式登記，選 C。A 是陷阱：空地在美術館後面，但沒說要美術系同意。
+Q Why does the man mention Professor Ortiz?
+A She could serve as the club's faculty sponsor.*
+A She owns the empty space.
+A She is already a member of the club.
+A She works in the facilities office.
+" you should ask Professor Ortiz to sponsor you
+= 正解 (A)。登記需要指導老師（faculty sponsor），男生建議找教植物學、自己也種菜的 Ortiz 教授，選 A。
+
+# conversation｜A student talks with an employee in the registrar's office.
+> M2: Hello. I need an official copy of my transcript for a summer program application. How long does that take?
+> W2: If you order it online, it's usually ready in three business days. Is there a deadline?
+> M2: The application is due this Friday.
+> W2: Then you might want the electronic version. We can send it straight to the program by email, and they'll have it the next day.
+> M2: Great. Does that cost more?
+> W2: Actually, the electronic one is free. Paper copies are five dollars each.
+Q Why does the man need a transcript?
+A To transfer to another university
+A To apply for a summer program*
+A To check his grades from last term
+A To get a job on campus
+" for a summer program application
+= 正解 (B)。男生說需要正式成績單 for a summer program application（申請暑期課程），選 B。
+Q What does the woman say about the electronic transcript?
+A It must be picked up in person.
+A It takes three business days.
+A It costs five dollars.
+A It is faster and does not cost anything.*
+" the electronic one is free
+= 正解 (D)。電子版隔天就能送到，而且 the electronic one is free，選 D。C 是陷阱：五美元是紙本的價錢；B 是線上訂紙本的時間。
+
+# conversation｜A student talks with a lab supervisor about a job.
+> W1: Hi, I saw the sign about the job in the psychology lab. Is it still available?
+> M3: It is. We need someone to help run experiments with volunteers. Have you taken research methods?
+> W1: I'm taking it right now. I'll finish it in December.
+> M3: That's fine, as long as you're enrolled. The main thing is that you're good with people. You'll be explaining instructions to volunteers and making them feel comfortable.
+> W1: I worked at the campus visitor center last year, so I'm used to that.
+> M3: Perfect. The hours are mostly in the late afternoon. Can you send me your class schedule so we can see if it fits?
+Q What qualification does the supervisor consider most important?
+A Being comfortable working with people*
+A Having finished a research methods course
+A Knowing how to design experiments
+A Having worked in a laboratory before
+" The main thing is that you're good with people
+= 正解 (A)。主管說 The main thing is that you're good with people（最重要的是會跟人相處），選 A。B 是陷阱：主管說正在修就可以，不必修完。
+Q What will the student probably do next?
+A Visit the campus visitor center
+A Finish her research methods course
+A Volunteer for an experiment
+A Send her class schedule to the supervisor*
+" Can you send me your class schedule
+= 正解 (D)。主管最後請她寄課表，看時間是否配合，選 D。A 是她以前打工的地方。
+
+# announcement｜Listen to an announcement at a university.
+> W2: Good morning, everyone. Starting this week, the writing center will offer evening appointments on Mondays and Wednesdays until nine o'clock. Tutors can help with any stage of writing, from choosing a topic to final editing. Evening appointments are especially popular before midterms, so please book at least two days in advance on the center's website.
+Q What new service is being announced?
+A Online writing courses
+A Later hours at the writing center*
+A A new location for the writing center
+A Free editing for all final papers
+" will offer evening appointments on Mondays and Wednesdays
+= 正解 (B)。廣播說寫作中心開始提供週一、週三晚上的預約，也就是延長時間，選 B。
+Q What does the speaker recommend?
+A Bringing a finished paper
+A Arriving early on Mondays
+A Making reservations a few days ahead*
+A Choosing a topic before the appointment
+" please book at least two days in advance
+= 正解 (C)。廣播建議 please book at least two days in advance（至少提前兩天預約），選 C。D 是陷阱：家教從選題目就能幫忙，不用先選好。
+
+# announcement｜Listen to an announcement in a class.
+> M1: Before you leave, one quick announcement. This weekend, the city art museum is offering free admission to all university students. You just need to show your student card at the entrance. Since our next assignment is a short essay on a painting of your choice, this is a great chance to see some works in person. The museum is open from ten until six on both days.
+Q What is the purpose of the announcement?
+A To inform students about a free opportunity*
+A To change the date of an assignment
+A To invite students to a museum lecture
+A To ask students to volunteer at a museum
+" offering free admission to all university students
+= 正解 (A)。老師告訴學生這週末市立美術館對大學生免費開放，選 A。B 是陷阱：作業只是被提到，日期沒有改。
+Q Why does the speaker connect the museum visit to the next assignment?
+A The assignment must be written at the museum.
+A The museum will grade the essays.
+A Students will need to pay for the visit later.
+A Students must write about a painting they choose.*
+" our next assignment is a short essay on a painting of your choice
+= 正解 (D)。下一份作業是寫一篇關於自選畫作的短文，所以去美術館看真跡很有幫助，選 D。
+
+# announcement｜Listen to an announcement from the dean of students.
+> W3: Hello, students. This is a reminder that course evaluation surveys close this Sunday at midnight. The surveys take about ten minutes and are completely anonymous. Your instructors will not see any results until after final grades have been submitted. Your feedback is used to improve courses, so we encourage every student to take part.
+Q What is the speaker reminding students about?
+A A deadline for completing course surveys*
+A The date final grades will be posted
+A A change in the final exam schedule
+A A new policy for submitting assignments
+" course evaluation surveys close this Sunday at midnight
+= 正解 (A)。廣播提醒課程評量問卷這週日午夜截止，選 A。B 是陷阱：成績只是被提到，不是提醒的主題。
+Q What does the speaker say about instructors?
+A They will read the surveys in class.
+A They will see results only after grades are submitted.*
+A They can see which students answered.
+A They must complete a survey of their own.
+" Your instructors will not see any results until after final grades have been submitted
+= 正解 (B)。原文 Your instructors will not see any results until after final grades have been submitted，選 B。C 和 completely anonymous（完全匿名）矛盾。
+
+# announcement｜Listen to an announcement on a university radio station.
+> M2: In campus news, congratulations to senior Hannah Brooks, who has won a national award for young scientists. Hannah spent two years studying how bacteria in soil break down plastic. She will present her research at a conference in Washington next spring. Hannah says she hopes her work will one day help reduce plastic waste in landfills.
+Q What did Hannah Brooks study?
+A Plastic products made from plants
+A The effects of plastic on ocean animals
+A How to recycle plastic bottles
+A How soil bacteria break down plastic*
+" how bacteria in soil break down plastic
+= 正解 (D)。原文 Hannah spent two years studying how bacteria in soil break down plastic，選 D。
+Q What will Hannah do next spring?
+A Graduate from the university
+A Start working at a landfill
+A Present her research at a conference*
+A Receive her award in person
+" She will present her research at a conference in Washington next spring
+= 正解 (C)。原文 She will present her research at a conference in Washington next spring，選 C。
+
+# talk｜Listen to part of a talk in a biology class.
+> W1: If you've ever been woken up by birds at sunrise, you've experienced what's called the dawn chorus. Many songbirds sing most intensely in the first hour of daylight. Why then? One explanation has to do with sound. In the early morning, the air is usually calm and cool, and sound travels farther than it does later in the day. So a song at dawn may reach more listeners. Another explanation has to do with light. At dawn it's still too dark to search for insects efficiently, so singing is a good use of time that would otherwise be wasted. And a third idea is that singing loudly first thing in the morning is a way for a male to show he survived the night in good condition. A strong song tells rivals and potential mates that he is healthy. These explanations aren't competing. Most researchers think they probably all play a role.
+Q What is the talk mainly about?
+A Possible reasons birds sing most at dawn*
+A How birds learn their songs
+A Why birds migrate in the spring
+A The different songs of male and female birds
+" Many songbirds sing most intensely in the first hour of daylight
+= 正解 (A)。講課介紹清晨鳥類大合唱，並提出三種可能的原因，選 A。
+Q According to the professor, why might sound be important at dawn?
+A Other animals are quiet at dawn.
+A Calm, cool air lets sound travel farther.*
+A Birds can hear better in the morning.
+A Wind carries the songs toward nests.
+" sound travels farther than it does later in the day
+= 正解 (B)。原文 the air is usually calm and cool, and sound travels farther，選 B。D 是陷阱：清晨的特點是無風（calm）。
+Q What does the professor say about searching for food at dawn?
+A It is easier than at any other time.
+A Insects are most active at dawn.
+A Birds search for food while singing.
+A It is too dark to do it well.*
+" it's still too dark to search for insects efficiently
+= 正解 (D)。原文 At dawn it's still too dark to search for insects efficiently，所以用來唱歌不浪費時間，選 D。A 剛好相反。
+Q What is the professor's view of the three explanations?
+A Only the first one is supported by evidence.
+A They contradict one another.
+A More than one of them is probably correct.*
+A None of them has been tested.
+" Most researchers think they probably all play a role
+= 正解 (C)。教授說 These explanations aren't competing. Most researchers think they probably all play a role，三種解釋可能都有關，選 C。B 剛好相反。
+
+# talk｜Listen to part of a talk in a psychology class.
+> M3: Let's start with a classic study from the nineteen fifties. Volunteers spent an hour doing extremely boring tasks, like turning wooden pegs on a board. Afterward, they were asked to tell the next volunteer that the tasks were fun. Some were paid one dollar to say this, and others were paid twenty dollars. Later, when asked how much they had actually enjoyed the tasks, the people paid one dollar rated them as more enjoyable. That seems backward, doesn't it? Psychologists explain it with the idea of cognitive dissonance. When our actions don't match our beliefs, we feel uncomfortable. The people paid twenty dollars had an easy explanation for lying, the money. But one dollar wasn't a good enough reason. So, to reduce the discomfort, they changed their belief and decided the tasks weren't so bad after all.
+Q What were the volunteers asked to tell the next person?
+A That the tasks were difficult
+A That the tasks were enjoyable*
+A That they had been paid
+A That the study was finished
+" they were asked to tell the next volunteer that the tasks were fun
+= 正解 (B)。原文 they were asked to tell the next volunteer that the tasks were fun，fun＝enjoyable，選 B。
+Q What result does the professor describe as "backward"?
+A People who were paid more rated the tasks as more fun.
+A People who were paid less rated the tasks as more fun.*
+A Most volunteers refused to lie.
+A Nobody remembered how much they were paid.
+" the people paid one dollar rated them as more enjoyable
+= 正解 (B)。拿一美元的人反而覺得任務比較好玩，和一般「錢越多越開心」的直覺相反，所以教授說 That seems backward，選 B。A 剛好是直覺會猜的答案。
+Q What is cognitive dissonance, according to the professor?
+A A feeling of discomfort when actions and beliefs conflict*
+A A habit of lying to strangers
+A A preference for easy tasks
+A The ability to remember boring events
+" When our actions don't match our beliefs, we feel uncomfortable
+= 正解 (A)。原文 When our actions don't match our beliefs, we feel uncomfortable，行為和信念衝突時的不舒服感，選 A。
+Q Why did the people paid twenty dollars not change their opinion of the tasks?
+A They enjoyed the tasks from the beginning.
+A They did not understand the instructions.
+A They were not asked about the tasks.
+A The money gave them a clear reason for lying.*
+" had an easy explanation for lying, the money
+= 正解 (D)。原文 The people paid twenty dollars had an easy explanation for lying, the money，錢就是說謊的充分理由，不需要改變想法，選 D。
+
+# talk｜Listen to part of a talk in a history class.
+> W2: Writing was not invented to record stories or poems. In ancient Mesopotamia, in what is now Iraq, the earliest writing was used for something much more practical, keeping track of goods. Before writing, traders used small clay tokens shaped like cones or spheres. Each shape stood for a product, such as a jar of oil or a measure of grain. Tokens were sealed inside clay envelopes so no one could change the count. But to check what was inside, you had to break the envelope. So people began pressing the tokens into the outside of the envelope before sealing it. Eventually someone realized that the marks on the outside were enough by themselves. The tokens were no longer needed. Over time, those marks developed into the wedge shaped writing we call cuneiform, which was later used for laws, letters, and literature.
+Q What was the earliest writing in Mesopotamia mainly used for?
+A Recording poems and stories
+A Writing laws for cities
+A Keeping records of goods*
+A Sending letters to other kingdoms
+" the earliest writing was used for something much more practical, keeping track of goods
+= 正解 (C)。原文 the earliest writing was used for something much more practical, keeping track of goods，選 C。A 是教授一開始就否定的說法；B、D 是後來才有的用途。
+Q Why were tokens sealed inside clay envelopes?
+A To keep them clean
+A To prevent anyone from changing the count*
+A To make them easier to carry
+A To show which trader owned them
+" so no one could change the count
+= 正解 (B)。原文 Tokens were sealed inside clay envelopes so no one could change the count，選 B。
+Q What problem led people to make marks on the outside of the envelopes?
+A The envelopes were too heavy.
+A The tokens often broke.
+A Traders could not agree on prices.
+A Checking the contents required breaking the envelope.*
+" to check what was inside, you had to break the envelope
+= 正解 (D)。原文 to check what was inside, you had to break the envelope，所以人們開始在外面壓出記號，選 D。
+Q What can be inferred about the tokens after people relied on the outside marks?
+A They became more valuable.
+A They were used as money.
+A They stopped being necessary.*
+A They were made in new shapes.
+" The tokens were no longer needed
+= 正解 (C)。原文 The tokens were no longer needed，外面的記號就足以表示內容，代幣不再需要，選 C。
+
+# talk｜Listen to part of a talk in an economics class.
+> M2: Today's concept is opportunity cost. Every time you make a choice, you give up the next best alternative, and the value of that alternative is the opportunity cost. Let's take a simple example. Suppose you have a free Saturday. You could work a shift at a cafe and earn eighty dollars, or you could go hiking with friends. If you choose hiking, the hike might not cost you any money at all, but it still has a cost, the eighty dollars you didn't earn. Here's where people often get confused. Opportunity cost isn't the total of all the options you gave up. It's only the single best one. So if your other choices were working at the cafe, studying, or sleeping in, the opportunity cost of hiking is just whichever of those you valued most.
+Q What is the speaker mainly explaining?
+A How to find a part time job
+A How cafes set their prices
+A Why hiking is good for students
+A The meaning of an economic idea*
+" Today's concept is opportunity cost
+= 正解 (D)。講者說明經濟學概念「機會成本」，選 D。A、C、B 只是例子裡出現的細節。
+Q In the example, what is the opportunity cost of going hiking?
+A The cost of hiking equipment
+A The time spent traveling
+A The money that could have been earned at work*
+A Nothing, because hiking is free
+" the eighty dollars you didn't earn
+= 正解 (C)。原文 it still has a cost, the eighty dollars you didn't earn，選 C。D 是講者刻意點出的錯誤想法：不花錢不代表沒有成本。
+Q According to the speaker, what mistake do people often make?
+A They add up all the alternatives they gave up.*
+A They forget to count money they spend.
+A They choose the most expensive option.
+A They think hiking is too costly.
+" Opportunity cost isn't the total of all the options you gave up
+= 正解 (A)。講者說人常搞混的地方：機會成本不是所有放棄選項的總和，只是最好的那一個，選 A。
+Q If the student valued studying most among the options given up, what would the opportunity cost of hiking be?
+A Working at the cafe
+A Studying*
+A Sleeping in
+A All three options together
+" It's only the single best one
+= 正解 (B)。機會成本是被放棄的選項中價值最高的那一個；如果最看重的是讀書，機會成本就是讀書，選 B。D 正是講者說的常見錯誤。

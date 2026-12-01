@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-exam="{{ exam.key }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>托福模擬考錯題本</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='exam.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='toeic_mock.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='toefl_mock.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ai_tutor.css') }}">
+    <style>
+        .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .tabs a { text-decoration: none; padding: 6px 14px; border-radius: 999px; background: #fff; box-shadow: var(--edge); color: var(--ink); font-size: 14px; }
+        .tabs a.on { background: var(--primary); color: #fff; }
+        .src { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-weight: bold; margin: 18px 0 8px; }
+        .src a { font-weight: normal; font-size: 14px; }
+        .empty { background: #fff; border-radius: 12px; padding: 30px; text-align: center; color: var(--muted); box-shadow: var(--edge); }
+    </style>
+</head>
+<body>
+{% import '_toefl_q.html' as T with context %}
+<div class="exam-wrap">
+    <div class="nav-row">
+        <a href="{{ url_for('toefl_mock.home', student_id=student.id) }}" class="nav-back"><span class="arrow">←</span>托福模擬考</a>
+    </div>
+    <div class="exam-head">
+        <span class="exam-tag">錯題本</span>
+        <span class="exam-part">每一回最近一次答錯的題目</span>
+    </div>
+    <div class="tabs">
+        <a href="{{ url_for('toefl_mock.mistakes', student_id=student.id) }}" class="{{ 'on' if not want }}">全部</a>
+        {% for s, info in sections.items() %}
+        <a href="{{ url_for('toefl_mock.mistakes', student_id=student.id, sec=s) }}" class="{{ 'on' if want == s }}">{{ info.name }} {{ info.en }}</a>
+        {% endfor %}
+    </div>
+    {% for grp in groups %}
+    {% set test = grp.test %}
+    <div data-base="{{ url_for('toefl_mock.audio', student_id=student.id, key=test.id, i=0)[:-1] }}">
+        <div class="src"><span>{{ test.info.name }}・第 {{ test.round }} 回（錯 {{ grp.count }} 題）</span>
+            <a href="{{ url_for('toefl_mock.take', student_id=student.id, sec=test.section, rnd=test.round) }}">重新作答這一回 →</a></div>
+        {% set only = [] %}{% for s in grp.sets %}{% for it in s.wrong %}{% set _ = only.append(it.n) %}{% endfor %}{% endfor %}
+        {% for s in grp.sets %}
+            {{ T.group(s.g, loop.index0, 'review', grp.given, grp.attempt, only) }}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">{{ '這個科目目前沒有錯題。' if want else '目前沒有錯題。考完模擬考後，答錯的題目會自動收進這裡。' }}</div>
+    {% endfor %}
+</div>
+<script src="{{ url_for('static', filename='toefl_mock.js') }}"></script>
+<script src="{{ url_for('static', filename='ai_tutor.js') }}"></script>
+</body>
+</html>

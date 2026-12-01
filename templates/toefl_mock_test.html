@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-exam="{{ exam.key }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>托福模擬考 {{ info.name }} 第 {{ test.round }} 回</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='exam.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='toeic_mock.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='toefl_mock.css') }}">
+    {% if review %}<link rel="stylesheet" href="{{ url_for('static', filename='ai_tutor.css') }}">{% endif %}
+</head>
+<body>
+{% import '_toefl_q.html' as T with context %}
+{% set home = url_for('toefl_mock.home', student_id=student.id) %}
+{% set sec = test.section %}
+<div class="exam-wrap">
+    <div class="nav-row">
+        <a href="{{ home }}" class="nav-back"><span class="arrow">←</span>托福模擬考</a>
+        {% if not review %}<span class="timer" id="timer" data-limit="{{ info.minutes }}">{{ info.minutes }}:00</span>{% endif %}
+    </div>
+
+    <div class="exam-head">
+        <span class="exam-tag">TOEFL {{ info.en }}</span>
+        <span class="exam-part">{{ info.name }}・第 {{ test.round }} 回（{{ test.total }} 題）</span>
+    </div>
+
+    {% if review %}
+    {% set a = review.attempt %}{% set b = band(a.correct, a.total) %}
+    <div class="t-summary">
+        答對 <b>{{ a.correct }} / {{ a.total }}</b> 題（{{ (a.correct * 100 / a.total)|round|int }}%），
+        參考級數 <b>{{ b }}</b> 級（CEFR {{ cefr(b) }}）。
+        <div class="f-note">級數依答對率近似換算成托福 2026 新制的 1～6 級，正式考試是適性測驗、依難度計分，這裡只是參考。</div>
+        下面每一題都標出正解（綠色）和你的答案，附中文解析{% if sec == 'L' %}與錄音原文，按「重聽錄音」可以再聽一次{% endif %}；
+        答錯的題目可以問 AI 老師，也會收進<a href="{{ url_for('toefl_mock.mistakes', student_id=student.id) }}">錯題本</a>。
+    </div>
+    {% elif sec == 'L' %}
+    <div class="t-tip">{{ icon('headphones') }} 比照正式考試：每一組錄音只播一次，不能暫停或倒帶。按「播放錄音」開始，校園對話、廣播、講課要等錄音播完才會出現題目；選出回應題播放時就會出現四個回應。建議 {{ info.minutes }} 分鐘，時間到不會自動交卷。</div>
+    {% else %}
+    <div class="t-tip">{{ icon('clock') }} 建議 {{ info.minutes }} 分鐘（比照正式閱讀約 30 分鐘）。補完單字題直接打出缺少的字母（底線數＝字母數），時間到不會自動交卷，只是提醒你控制速度。</div>
+    {% endif %}
+
+    <form method="post" id="examForm" action="{{ url_for('toefl_mock.submit', student_id=student.id, sec=sec, rnd=test.round) }}"
+          data-base="{{ audio_base }}">
+    {% for g in test.groups %}
+        {{ T.group(g, loop.index0, 'review' if review else 'take', review.answers if review else {}, review.attempt if review else None) }}
+    {% endfor %}
+
+    {% if not review %}
+    <div class="submit-bar">
+        <span class="count">已作答 <b id="done">0</b> / {{ test.total }} 題</span>
+        <button type="submit" class="btn-submit" id="submitBtn">交卷看正解</button>
+    </div>
+    {% else %}
+    <div class="submit-bar">
+        <span class="count">答對 <b>{{ review.attempt.correct }}</b> / {{ test.total }}</span>
+        <a class="btn-submit" style="text-decoration:none" href="{{ url_for('toefl_mock.take', student_id=student.id, sec=sec, rnd=test.round) }}">再考一次</a>
+        <a class="btn-submit ghost" style="text-decoration:none" href="{{ home }}">回模擬考首頁</a>
+    </div>
+    {% endif %}
+    </form>
+</div>
+
+<script src="{{ url_for('static', filename='toefl_mock.js') }}"></script>
+{% if review %}<script src="{{ url_for('static', filename='ai_tutor.js') }}"></script>{% endif %}
+</body>
+</html>

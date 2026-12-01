@@ -1,0 +1,422 @@
+@test L｜5
+// 托福模擬考 聽力 第 5 回（2026 新制）。題目全部原創。
+// 錄音不能有阿拉伯數字、縮寫、符號；每題的 " 根據要逐字出現在錄音裡。
+
+# response
+> W2: Can you recommend a good place to study on campus?
+A I'd rather study alone.
+A The top floor of the science library is usually quiet.*
+A I recommended it to my sister.
+A The campus is beautiful in the fall.
+" Can you recommend a good place to study on campus
+= 正解 (B)。請對方推薦校內讀書的好地方，B「科學圖書館頂樓通常很安靜」直接推薦。C 用 recommended 做同字陷阱；A、D 沒有推薦任何地方。
+
+# response
+> M1: I thought the assignment was due next week, not today.
+A So did I, until I checked the syllabus.*
+A Next week is spring break.
+A I thought about it a lot.
+A Today's lecture was short.
+" I thought the assignment was due next week, not today
+= 正解 (A)。說話者以為作業是下週交，A「我本來也這麼以為，直到我看了課程大綱」表示有同樣的誤會。C 用 thought 做同字陷阱；B、D 只重複 next week、today。
+
+# response
+> W3: Would it be all right if I left class a few minutes early?
+A I left my bag in the classroom.
+A The class is a few minutes long.
+A I'm early for everything.
+A That's fine. Just sit near the door.*
+" Would it be all right if I left class a few minutes early
+= 正解 (D)。客氣地請求提早幾分鐘離開，D「可以，坐靠門的位子就好」同意。A 把 left 當「留下」；C 用 early 做同字陷阱。
+
+# response
+> M2: How do you like your new roommate?
+A I'd like a single room.
+A We get along really well so far.*
+A He moved in last Sunday.
+A I like it with milk and sugar.
+" How do you like your new roommate
+= 正解 (B)。How do you like…? 問「你覺得……怎麼樣」，B「目前處得很好」回答感想。C 回答的是搬進來的時間，沒有回答感想；D 把問句聽成問咖啡怎麼喝。
+
+# response
+> W1: The deadline for the scholarship application is tomorrow.
+A Then I'd better finish my essay tonight.*
+A The scholar wrote three books.
+A Tomorrow will be sunny.
+A I applied the paint evenly.
+" The deadline for the scholarship application is tomorrow
+= 正解 (A)。對方提醒獎學金申請明天截止，A「那我最好今晚把文章寫完」是合理的反應。B 用 scholar、D 用 applied 做字形陷阱。
+
+# response
+> M3: Do you know how to use the new printing system?
+A The system was designed in Germany.
+A I printed twenty pages.
+A I think you just scan your student card first.*
+A Yes, I know him very well.
+" Do you know how to use the new printing system
+= 正解 (C)。問會不會用新的列印系統，C「我想只要先刷學生證」說明用法。B 只說自己印了幾頁；D 把問題聽成認識某人。
+
+# response
+> W2: Wasn't that the best lecture we've had all semester?
+A Absolutely. I didn't even check my phone once.*
+A The best seats are in the front.
+A The semester has sixteen weeks.
+A No, I haven't had lunch.
+" Wasn't that the best lecture we've had all semester
+= 正解 (A)。否定疑問句表示強烈肯定「那不是這學期最棒的一堂課嗎？」A「絕對是，我連手機都沒看一眼」表示同意。B 用 best、D 用 had 做同字陷阱。
+
+# response
+> M1: I need to return these books, but the library is already closed.
+A I returned from vacation yesterday.
+A The library has a new reading room.
+A I already read those books.
+A There's a drop box by the side entrance.*
+" I need to return these books, but the library is already closed
+= 正解 (D)。說話者要還書但圖書館關了，D「側門旁邊有還書箱」提供解決辦法。A 把 return 當「回來」；C 用 already 做同字陷阱。
+
+# response
+> W3: Are you going to the department picnic on Saturday?
+A I'd like to, but I have to work that day.*
+A The department has thirty professors.
+A I picked it up on Saturday.
+A Yes, it was a lot of fun.
+" Are you going to the department picnic on Saturday
+= 正解 (A)。問星期六去不去系上野餐，A「我想去，但那天要工作」回答。D 用過去式，時間矛盾，野餐還沒舉行；C 用 picked 和 picnic 做字形陷阱。
+
+# response
+> M2: What did the professor say about the final project?
+A The final score was two to one.
+A She's a visiting professor.
+A We can work in pairs or alone.*
+A I projected the slides on the wall.
+" What did the professor say about the final project
+= 正解 (C)。問教授對期末專題說了什麼，C「我們可以兩人一組或自己做」轉述內容。A 把 final 當「最終比數」；D 把 project 當動詞「投影」。
+
+# response
+> W1: You look tired. Did you stay up late?
+A I stayed at a hotel.
+A Yeah, I was finishing a paper until two.*
+A It's never too late to learn.
+A You look great in that color.
+" Did you stay up late
+= 正解 (B)。對方說你看起來很累、是不是熬夜，B「對，我寫報告寫到兩點」回答。A 把 stay 當「住」；C 用 late 做同字陷阱。
+
+# response
+> M3: Could we move our meeting to the afternoon?
+A I moved here two years ago.
+A The meeting room is on the left.
+A Good afternoon to you, too.
+A Sure. Does two o'clock work for you?*
+" Could we move our meeting to the afternoon
+= 正解 (D)。請求把會議改到下午，D「可以，兩點你方便嗎？」同意並提出時間。A 把 move 當「搬家」；C 把 afternoon 當成問候。
+
+# response
+> W2: I'm not sure which elective to take next semester.
+A Have you looked at the film history course?*
+A I'm sure it will rain.
+A The election is in November.
+A I took the stairs.
+" I'm not sure which elective to take next semester
+= 正解 (A)。說話者不確定下學期選修要修什麼，A「你看過電影史那門課了嗎？」給建議。C 用 election 和 elective 做字形陷阱；D 把 take 用在走樓梯。
+
+# conversation｜A student talks with a professor about an exam.
+> M1: Professor Novak, I have a question about the final exam schedule. Our exam is on the same morning as my chemistry final.
+> W1: Oh, that does happen sometimes. Are they at exactly the same time?
+> M1: Yes, both start at nine.
+> W1: In that case, the university requires one of the instructors to offer a makeup. I'm giving a makeup exam the following afternoon for students with conflicts.
+> M1: That would be great. Do I need to do anything?
+> W1: Just fill out the conflict form on the registrar's website by Friday, so I know how many exams to print.
+Q What is the student's problem?
+A He missed the final exam.
+A Two of his exams are scheduled at the same time.*
+A He does not know where the exam will be held.
+A He needs more time to study chemistry.
+" both start at nine
+= 正解 (B)。學生說這門課的期末考和化學期末考同一天早上、都九點開始，時間衝堂，選 B。
+Q What must the student do?
+A Ask his chemistry professor for a makeup exam
+A Print his own copy of the exam
+A Submit a form online before Friday*
+A Take both exams on the same afternoon
+" fill out the conflict form on the registrar's website by Friday
+= 正解 (C)。教授請他星期五前到註冊組網站填衝堂表，選 C。A 是陷阱：補考是這位教授自己辦，不用去找化學教授。
+
+# conversation｜A student talks with an employee at the campus bike shop.
+> W3: Hi. My bike has a flat tire, and I have class across campus in forty minutes. Can you fix it quickly?
+> M2: Flat tires usually take about fifteen minutes, but there are two bikes ahead of you. It'd be closer to an hour.
+> W3: Oh no. I can't wait that long.
+> M2: Tell you what. Leave your bike here and take one of our loaner bikes. They're free for the day if you leave your student ID.
+> W3: That's perfect. When should I come back?
+> M2: Any time before we close at six. Your bike will be ready by then.
+Q Why can't the employee fix the bike before the student's class?
+A The shop does not have the right tire.
+A Other customers are waiting ahead of her.*
+A The repair takes several hours.
+A The shop is about to close.
+" there are two bikes ahead of you
+= 正解 (B)。員工說補胎本身只要十五分鐘，但前面還有兩台車在排，要等將近一小時，選 B。C 是陷阱：修理本身不用那麼久。
+Q What does the employee suggest?
+A Walking to class today
+A Coming back tomorrow morning
+A Paying extra for faster service
+A Borrowing a bike from the shop*
+" take one of our loaner bikes
+= 正解 (D)。員工建議把車留下、先騎店裡的代步車（loaner bike），押學生證當天免費，選 D。C 是陷阱：沒有提到加價。
+
+# conversation｜Two students talk about a class presentation.
+> M3: So for our presentation on renewable energy, I was thinking we could each cover one type. I'll take solar.
+> W2: Sure. I can do wind power. But we only have ten minutes total. Is that enough for two types and a conclusion?
+> M3: Probably not, if we go into detail. Maybe we should compare just the costs of the two instead of explaining how they work.
+> W2: I like that. A narrow focus is better than rushing through everything.
+> M3: Great. Can you find cost data for the last ten years?
+> W2: I'll look tonight and send you what I find.
+Q What concern does the woman raise?
+A They may not have enough time to cover everything.*
+A They chose a topic that is too difficult.
+A They cannot find information about wind power.
+A They have not practiced the presentation.
+" But we only have ten minutes total
+= 正解 (A)。女生說總共只有十分鐘，擔心講兩種能源加結論時間不夠，選 A。
+Q What do the students decide to do?
+A Ask the professor for more time
+A Explain how each type of energy works
+A Focus on comparing costs*
+A Present only solar energy
+" compare just the costs of the two
+= 正解 (C)。男生提議只比較兩種能源的成本，不解釋運作原理，女生說 I like that，選 C。B 正是他們決定不做的事。
+
+# conversation｜A student talks with a museum studies professor.
+> W1: Professor Hart, I'm interested in the museum internship you mentioned in class. Is it only for seniors?
+> M1: Not at all. Second year students are welcome. The main requirement is that you've taken at least one art history course.
+> W1: I took the survey course last spring.
+> M1: Perfect. The interns help the museum prepare a new exhibit on local photography. You'd be writing short descriptions for the photographs.
+> W1: That sounds interesting. How many hours a week is it?
+> M1: About eight. And it counts for two credits if you register for it through the department.
+Q What is required for the internship?
+A Being a senior
+A Having completed an art history course*
+A Experience as a photographer
+A Working twenty hours a week
+" you've taken at least one art history course
+= 正解 (B)。教授說主要條件是至少修過一門藝術史，選 B。A 是被否定的選項，二年級也歡迎。
+Q What will the interns do?
+A Take photographs for the museum
+A Give tours to visitors
+A Sell tickets for the exhibit
+A Write descriptions for an exhibit*
+" You'd be writing short descriptions for the photographs
+= 正解 (D)。實習生要幫攝影展的照片寫簡短說明，選 D。A 是陷阱：展覽是攝影展，但不是要實習生去拍照。
+
+# conversation｜A student talks with a dormitory resident assistant.
+> M2: Hey, Sara. Do you have a minute? The heater in my room isn't working, and it was freezing last night.
+> W3: Oh no. Did you submit a maintenance request?
+> M2: I did, two days ago, but nobody has come.
+> W3: Requests usually take three or four days unless they're marked urgent. No heat in winter should count as urgent. I'll call the maintenance office and ask them to move yours up.
+> M2: Thanks. Is there anything I can do tonight?
+> W3: Yes. Stop by my room later. I have a small electric heater you can borrow until it's fixed.
+Q Why does the student talk to the resident assistant?
+A His heating problem has not been fixed.*
+A His roommate is too noisy.
+A He wants to move to a warmer room.
+A He lost his room key.
+" The heater in my room isn't working
+= 正解 (A)。學生房間暖氣壞了，兩天前報修還沒人來，所以來找宿舍助理，選 A。C 是陷阱：他沒有說要換房間。
+Q What will the resident assistant do?
+A Repair the heater herself
+A Move the student to another room
+A Ask maintenance to treat the request as urgent*
+A Submit a new maintenance request
+" ask them to move yours up
+= 正解 (C)。她說冬天沒暖氣應該算緊急，會打電話請維修處把他的申請往前排，選 C。另外她還借他小電暖器。A 是陷阱：她不會自己修。
+
+# announcement｜Listen to an announcement at a university.
+> W2: Good afternoon. The campus bookstore will hold its end of semester sale from Monday through Friday next week. All university clothing will be thirty percent off, and school supplies will be half price. Textbooks are not included in the sale. The store will stay open two hours later than usual, until eight in the evening, all week.
+Q What will be half price during the sale?
+A University clothing
+A Textbooks
+A School supplies*
+A Everything in the store
+" school supplies will be half price
+= 正解 (C)。原文 school supplies will be half price，選 C。A 是打七折（thirty percent off）；B 課本不在特價範圍。
+Q What does the speaker say about the store's hours?
+A The store will close early on Friday.
+A The store will be open later than usual.*
+A The store will open two hours earlier.
+A The store will be open on the weekend.
+" The store will stay open two hours later than usual
+= 正解 (B)。原文 The store will stay open two hours later than usual, until eight in the evening，選 B。C 是陷阱：是晚兩小時關，不是早兩小時開。
+
+# announcement｜Listen to an announcement in a biology class.
+> M3: One announcement before lab. Our field trip to the wetlands is this Saturday. The bus leaves from the front of the science building at seven thirty sharp, so please be there by seven fifteen. Wear waterproof boots, because we'll be walking through shallow water. Lunch will be provided, but bring your own water bottle. We should be back on campus by three.
+Q When should students arrive for the trip?
+A At seven fifteen*
+A At seven thirty
+A At three
+A At noon
+" please be there by seven fifteen
+= 正解 (A)。巴士七點半準時開，但老師請大家七點十五分前到，選 A。B 是出發時間；C 是回到學校的時間。
+Q What should students bring?
+A Their own lunch
+A A water bottle*
+A A notebook and a camera
+A Money for the bus
+" bring your own water bottle
+= 正解 (B)。原文 Lunch will be provided, but bring your own water bottle，選 B。A 是陷阱：午餐會提供。
+
+# announcement｜Listen to an announcement at a university library.
+> W1: Attention, library users. Beginning next week, the library is introducing a new laptop lending program. Students may borrow a laptop for up to four hours with a student card. Laptops must stay inside the library building. Late returns will result in a fine of five dollars per hour, so please keep an eye on the time.
+Q What is the announcement about?
+A A new service for borrowing laptops*
+A A change in library opening hours
+A A sale of used computers
+A New rules for printing
+" the library is introducing a new laptop lending program
+= 正解 (A)。圖書館推出筆電借用服務，選 A。
+Q What is one rule of the program?
+A Laptops may be taken home overnight.
+A Students must pay five dollars to borrow a laptop.
+A Laptops may be borrowed for the whole day.
+A Laptops may not leave the library.*
+" Laptops must stay inside the library building
+= 正解 (D)。原文 Laptops must stay inside the library building，選 D。B 是陷阱：五美元是逾期每小時的罰款，不是借用費；C 錯，最多四小時。
+
+# announcement｜Listen to an announcement on a university radio station.
+> M2: Here's a campus update. The university's new rooftop garden has just won a city award for sustainable design. The garden, which sits on top of the engineering building, collects rainwater and uses it to grow vegetables for the dining halls. Students from four different departments worked on the project. Free tours will be offered every Friday at noon this month.
+Q What does the rooftop garden do?
+A It produces electricity for the engineering building.
+A It uses collected rainwater to grow food.*
+A It provides a place for outdoor classes.
+A It sells vegetables to the city.
+" collects rainwater and uses it to grow vegetables for the dining halls
+= 正解 (B)。屋頂花園收集雨水，用來種菜給學校餐廳，選 B。D 是陷阱：菜是供應餐廳，不是賣給市府。
+Q What can people do every Friday this month?
+A Volunteer to plant vegetables
+A Attend a design competition
+A Take a free tour of the garden*
+A Eat lunch in the garden
+" Free tours will be offered every Friday at noon this month
+= 正解 (C)。原文 Free tours will be offered every Friday at noon this month，選 C。D 是陷阱：中午是導覽時間，不是在花園吃午餐。
+
+# talk｜Listen to part of a talk in a biology class.
+> W3: Plants can't run away from the animals that eat them, but that doesn't mean they're defenseless. Some defenses are physical, like thorns or tough leaves. Others are chemical. Many plants produce bitter or toxic substances that make them unpleasant to eat. What's really interesting is that some plants seem to call for help. When certain caterpillars chew on corn leaves, the plant releases a particular scent into the air. That scent attracts wasps, and the wasps attack the caterpillars. So the plant is using one insect to get rid of another. Researchers found that the corn only releases this scent when it detects a chemical in the caterpillar's saliva. Simply cutting the leaf with scissors doesn't produce the same response. In other words, the plant can tell the difference between ordinary damage and an actual attack.
+Q What is the talk mainly about?
+A How wasps build their nests
+A How farmers protect corn from insects
+A Why caterpillars prefer corn leaves
+A Ways plants defend themselves against animals that eat them*
+" that doesn't mean they're defenseless
+= 正解 (D)。講課介紹植物的防禦方式：物理的、化學的，還有釋放氣味求救，選 D。B 是陷阱：玉米是自己防禦，不是農夫在保護。
+Q What happens when caterpillars chew on corn leaves?
+A The leaves become tougher.
+A The plant releases a scent that attracts wasps.*
+A The plant grows thorns.
+A The caterpillars become toxic.
+" That scent attracts wasps
+= 正解 (B)。玉米葉被毛毛蟲啃的時候會釋放特殊氣味，吸引黃蜂來攻擊毛毛蟲，選 B。
+Q What triggers the corn's response?
+A Any kind of damage to its leaves
+A Bright sunlight
+A A chemical in the caterpillar's saliva*
+A The sound of wasps nearby
+" it detects a chemical in the caterpillar's saliva
+= 正解 (C)。研究發現玉米只有偵測到毛毛蟲唾液裡的化學物質才會釋放氣味，選 C。A 是陷阱：用剪刀剪葉子不會有同樣的反應。
+Q Why does the professor mention cutting a leaf with scissors?
+A To show that the plant reacts differently to an actual attack*
+A To explain how researchers collect leaves
+A To describe a way to protect corn
+A To show that plants feel pain
+" Simply cutting the leaf with scissors doesn't produce the same response
+= 正解 (A)。用剪刀剪葉子不會引發同樣的反應，用來說明植物分得出一般損傷和真正被蟲吃，選 A。
+
+# talk｜Listen to part of a talk in a history class.
+> M1: The Silk Road wasn't a single road. It was a network of trade routes linking China with Central Asia, the Middle East, and eventually Europe. Silk was one of the goods that moved west, but it was far from the only one. Paper, spices, and porcelain traveled along the same routes, while glass, horses, and gold moved east. Few merchants ever traveled the whole distance. Instead, goods were passed from trader to trader, and prices rose with every exchange. That's one reason silk was so expensive by the time it reached Rome. But the most lasting impact wasn't goods at all. It was ideas. Religions, technologies like paper making, and even musical instruments spread along these routes. Unfortunately, so did diseases. Historians believe the plague reached Europe partly through these same trade connections.
+Q What does the professor say about the Silk Road?
+A It was built by the Roman government.
+A It was a network of many routes.*
+A It was used only for trading silk.
+A It connected only two cities.
+" It was a network of trade routes
+= 正解 (B)。教授一開始就說絲路不是單一條路，而是一個貿易路線網，選 B。C 是陷阱：絲只是其中一種貨物。
+Q Why was silk so expensive when it reached Rome?
+A It was taxed heavily by Roman officials.
+A It was damaged during the long journey.
+A Very little silk was produced.
+A Its price increased each time it changed hands.*
+" prices rose with every exchange
+= 正解 (D)。貨物在商人之間一手轉一手，prices rose with every exchange，每轉手一次就更貴，選 D。
+Q What does the professor consider the most lasting impact of the Silk Road?
+A The spread of ideas*
+A The growth of Roman cities
+A The trade in horses
+A The building of new roads
+" But the most lasting impact wasn't goods at all. It was ideas
+= 正解 (A)。教授說最深遠的影響不是貨物，而是思想：宗教、造紙等技術、樂器，選 A。
+Q What negative effect of the trade routes does the professor mention?
+A Wars between merchants
+A The loss of local languages
+A The spread of disease*
+A The destruction of forests
+" Unfortunately, so did diseases
+= 正解 (C)。教授說 Unfortunately, so did diseases，鼠疫部分就是經由這些貿易路線傳到歐洲，選 C。
+
+# talk｜Listen to part of a talk in a sociology class.
+> W2: Sociologists make a distinction between strong ties and weak ties. Strong ties are your close friends and family. Weak ties are acquaintances, people you know but don't see often, like a former classmate or a neighbor down the street. You might assume strong ties matter more in every way. But in the nineteen seventies, a sociologist studied how people found new jobs, and the results were surprising. Most people heard about their job from an acquaintance, not a close friend. Why? Well, your close friends tend to know the same people and the same information you do. Acquaintances move in different circles, so they can pass along news you'd never hear otherwise. Of course, strong ties still matter for emotional support. But when it comes to new information and opportunities, weak ties often turn out to be more useful.
+Q What are weak ties?
+A Relationships with close family members
+A Friendships that have ended badly
+A Connections with acquaintances*
+A Connections made only online
+" Weak ties are acquaintances
+= 正解 (C)。原文 Weak ties are acquaintances, people you know but don't see often，選 C。A 是強連結。
+Q What did the study of job seekers find?
+A Most people found jobs through acquaintances.*
+A Most people found jobs through close friends.
+A Most people found jobs through newspapers.
+A Most people did not change jobs.
+" Most people heard about their job from an acquaintance, not a close friend
+= 正解 (A)。原文 Most people heard about their job from an acquaintance, not a close friend，選 A。B 是直覺答案，也是被否定的選項。
+Q According to the professor, why are acquaintances useful sources of information?
+A They care more about your success.
+A They know people and information you do not.*
+A They have more free time.
+A They are usually older.
+" Acquaintances move in different circles
+= 正解 (B)。熟人的生活圈和你不同，所以能帶來你原本聽不到的消息，選 B。
+Q What does the professor say about strong ties?
+A They are not important anymore.
+A They provide the most job information.
+A They usually become weak ties over time.
+A They are still valuable for emotional support.*
+" strong ties still matter for emotional support
+= 正解 (D)。教授說 strong ties still matter for emotional support，強連結在情感支持上仍然重要，選 D。A 太絕對。
+
+# talk｜Listen to part of a talk in an earth science class.
+> M3: Everyone knows the sea is salty, but where does the salt come from? Most of it actually starts on land. Rainwater is slightly acidic, and as it flows over rocks, it slowly dissolves tiny amounts of minerals. Rivers carry those dissolved minerals to the ocean. Now, river water doesn't taste salty, because the concentration is very low. But here's the key. When ocean water evaporates, only the water leaves. The minerals stay behind. Over hundreds of millions of years, they have built up. A second source is the ocean floor itself. Hot water from vents in the seabed adds minerals too. You might wonder whether the ocean keeps getting saltier. It doesn't, really. Some minerals are removed when they settle into the mud at the bottom or are used by sea creatures to build shells, so the overall level stays roughly constant.
+Q Where does most of the ocean's salt originally come from?
+A Rocks on land*
+A Sea creatures
+A Rain clouds
+A Melting ice
+" Most of it actually starts on land
+= 正解 (A)。講者說大部分的鹽其實來自陸地：雨水流過岩石時溶解少量礦物，河流再帶進海裡，選 A。
+Q Why doesn't river water taste salty?
+A Rivers contain no minerals.
+A Rivers flow too quickly.
+A River water is colder than seawater.
+A The amount of dissolved minerals is very small.*
+" because the concentration is very low
+= 正解 (D)。原文 river water doesn't taste salty, because the concentration is very low，濃度很低，選 D。A 錯，河水有礦物，只是很少。
+Q What happens to minerals when ocean water evaporates?
+A They rise into the air with the water.
+A They remain in the ocean.*
+A They flow back into rivers.
+A They turn into rainwater.
+" only the water leaves. The minerals stay behind
+= 正解 (B)。海水蒸發時只有水離開，礦物留在海裡，選 B。
+Q Why does the ocean's salt level stay about the same?
+A Rivers have stopped carrying minerals.
+A Rain adds fresh water every day.
+A Some minerals are removed from the water over time.*
+A Vents in the seabed absorb salt.
+" Some minerals are removed when they settle into the mud at the bottom
+= 正解 (C)。有些礦物沉到海底的泥裡，或被海洋生物拿去造殼，所以整體濃度大致不變，選 C。D 剛好相反，海底熱泉會增加礦物。

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-exam="{{ exam.key }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>托福模擬考</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='exam.css') }}">
+    <style>
+        .banner { background: var(--hero); color: var(--hero-ink); padding: 22px 26px; border-radius: 14px; margin-bottom: 20px; box-shadow: var(--edge-hero); }
+        .banner h1 { margin: 0 0 6px; font-size: 24px; }
+        .banner p { margin: 0 0 10px; line-height: 1.7; font-size: 14px; }
+        .skill { font-size: 15px; font-weight: bold; color: var(--muted); margin: 22px 0 10px; letter-spacing: 1px; }
+        .pt { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: var(--edge); border-left: 3px solid var(--bar);
+              margin-bottom: 12px; display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 12px; align-items: center; }
+        .pt h2 { margin: 0; font-size: 18px; color: var(--deep); }
+        .pt h2 small { font-weight: normal; color: var(--muted); font-size: 13px; margin-left: 6px; }
+        .pt .sub { color: var(--muted); font-size: 13px; line-height: 1.6; margin-top: 4px; }
+        .cells { display: flex; flex-wrap: wrap; gap: 8px; }
+        .cell { text-decoration: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 86px; color: var(--ink);
+                background: #fff; font-size: 14px; line-height: 1.4; }
+        .cell:hover { border-color: var(--primary); box-shadow: var(--edge-raised); }
+        .cell b { display: block; font-size: 14px; }
+        .cell span { font-size: 12.5px; color: var(--muted); }
+        .cell.done { background: var(--ok-50); border-color: transparent; }
+        .cell.done span { color: var(--ok-ink); font-weight: bold; }
+        .cell .rv { display: block; font-size: 12px; color: var(--primary); margin-top: 2px; }
+        .none { color: var(--muted); font-size: 14px; }
+        .full { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: var(--edge); margin-bottom: 12px; line-height: 1.8; font-size: 14px; }
+        .full .big { font-size: 20px; font-weight: bold; color: var(--deep); }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 8px; }
+        @media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
+        .panel { background: #fff; border-radius: 12px; padding: 18px 20px; box-shadow: var(--edge); }
+        .panel h2 { margin: 0 0 12px; font-size: 17px; }
+        .mistake-cta { display: flex; align-items: center; gap: 14px; background: var(--warn-50); border: 2px solid var(--warn-300);
+                       border-radius: 10px; padding: 12px 15px; text-decoration: none; color: inherit; }
+        .mistake-cta .n { font-size: 30px; font-weight: bold; color: var(--warn); }
+        .mistake-cta .t { flex: 1; font-size: 13px; color: var(--muted); line-height: 1.5; }
+        .mistake-cta .t b { display: block; font-size: 15px; color: var(--ink); }
+        .attempt { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 4px;
+                   border-bottom: 1px solid var(--bg); font-size: 14px; color: var(--ink); text-decoration: none; }
+        .attempt:last-child { border-bottom: none; }
+        .attempt .when { color: var(--muted-2); font-size: 12px; }
+        .score { font-weight: bold; padding: 3px 10px; border-radius: 10px; white-space: nowrap; }
+        .score.good { background: var(--ok-50); color: var(--ok); }
+        .score.mid { background: var(--warn-50); color: var(--warn); }
+        .score.bad { background: var(--bad-50); color: var(--bad); }
+        .empty { color: var(--muted-2); font-size: 14px; padding: 10px 0; line-height: 1.7; }
+        @media (max-width: 700px) { .pt { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="exam-wrap">
+    <div class="nav-row">
+        <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key='toefl') }}" class="nav-back"><span class="arrow">←</span>托福</a>
+    </div>
+    <div class="banner">
+        <h1>{{ icon('exam') }} 托福模擬考</h1>
+        <p>比照托福 TOEFL iBT 2026 年 1 月起的新制題型：閱讀有補完單字、生活短文、學術短文，聽力有選出回應、校園對話、校園廣播、學術講課。
+            每一回題目都不一樣，聽力是美國口音的真人語音，每組錄音只播一次；交卷馬上看正解、中文解析與錄音原文，並換算新制 1～6 級（參考）。</p>
+    </div>
+
+    <div class="two-col">
+        <div class="panel">
+            <h2>{{ icon('notebook') }} 錯題本</h2>
+            <a class="mistake-cta" href="{{ url_for('toefl_mock.mistakes', student_id=student.id) }}">
+                <span class="n">{{ wrong }}</span>
+                <span class="t"><b>題要訂正</b>重新作答那一回，答對就訂正好了</span>
+                <span style="font-size:20px;color:var(--warn)">→</span>
+            </a>
+            <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='toefl') }}">
+                <span class="ai-cta-ic">{{ icon('target') }}</span>
+                <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本和各題型的答對率出題，練你最常錯的</span>
+                <span class="arrow" style="color:var(--primary)">→</span>
+            </a>
+        </div>
+        <div class="panel">
+            <h2>{{ icon('clock') }} 最近的成績</h2>
+            {% for a in recent %}
+            <a class="attempt" href="{{ url_for('toefl_mock.result', student_id=student.id, attempt_id=a.id) }}">
+                <span>{{ icon(sections[a.section].icon) }} {{ sections[a.section].name }}　<span class="when">第 {{ a.rnd }} 回　{{ a.created_at|twtime }}</span></span>
+                {% set pct = (a.correct * 100 // a.total) if a.total else 0 %}
+                <span class="score {{ 'good' if pct >= 75 else ('mid' if pct >= 50 else 'bad') }}">{{ a.correct }} / {{ a.total }}・{{ band(a.correct, a.total) }} 級</span>
+            </a>
+            {% else %}
+            <div class="empty">還沒有成績紀錄。</div>
+            {% endfor %}
+        </div>
+    </div>
+    {% if full %}
+    <div class="skill">各回成績（新制 1～6 級，參考）</div>
+    {% for f in full %}
+    <div class="full">
+        <b>第 {{ f.rnd }} 回</b>：
+        {% if f.summary %}
+            <span class="big">閱讀＋聽力平均 {{ f.summary.avg }} 級（CEFR {{ f.summary.cefr }}）</span>
+            （閱讀 {{ f.summary.R }} 級、聽力 {{ f.summary.L }} 級）
+        {% else %}
+            {% for s, b in f.bands.items() %}{{ sections[s].name }} {{ b }} 級　{% endfor %}閱讀、聽力都考完就會算出平均。
+        {% endif %}
+        <div class="none">級數依答對率近似換算，正式考試是適性測驗、還有寫作與口說，只是參考。</div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% for p in rows %}
+    <div class="skill">{{ p.en|upper }} {{ p.name }}（約 {{ p.minutes }} 分鐘，{{ p.count }} 題）</div>
+    <div class="pt">
+        <div>
+            <h2>{{ icon(p.icon) }} {{ p.name }}<small>{{ p.en }}</small></h2>
+            <div class="sub">{{ p.desc }}</div>
+        </div>
+        <div class="cells">
+            {% for c in p.cells %}
+            {% if c.attempt %}
+            <a class="cell done" href="{{ url_for('toefl_mock.result', student_id=student.id, attempt_id=c.attempt.id) }}">
+                <b>第 {{ c.rnd }} 回</b><span>{{ c.attempt.correct }}/{{ c.attempt.total }} 題</span><span class="rv">看檢討</span></a>
+            {% else %}
+            <a class="cell" href="{{ url_for('toefl_mock.take', student_id=student.id, sec=p.sec, rnd=c.rnd) }}">
+                <b>第 {{ c.rnd }} 回</b><span>開始作答</span></a>
+            {% endif %}
+            {% else %}
+            <span class="none">題目準備中</span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+    {% if hidden %}<p class="none">另有 {{ hidden }} 回尚未開通，請洽櫃台。</p>{% endif %}
+</div>
+</body>
+</html>

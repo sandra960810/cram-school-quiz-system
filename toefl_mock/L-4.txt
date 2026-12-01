@@ -1,0 +1,422 @@
+@test L｜4
+// 托福模擬考 聽力 第 4 回（2026 新制）。題目全部原創。
+// 錄音不能有阿拉伯數字、縮寫、符號；每題的 " 根據要逐字出現在錄音裡。
+
+# response
+> M1: How was your first day at the new internship?
+A It was busy, but everyone was really welcoming.*
+A I start next Monday at nine.
+A The internship lasts three months.
+A It's on the first floor.
+" How was your first day at the new internship
+= 正解 (A)。How was…? 問感想，A「很忙，但大家都很友善」回答第一天的感受。B 時間矛盾，已經是第一天之後；C、D 回答期間、位置，答非所問。
+
+# response
+> W2: Do you happen to have a pen I could borrow?
+A I happened to see him yesterday.
+A The pen is mightier than the sword.
+A Sure, I have an extra one right here.*
+A I'll borrow it from the library.
+" Do you happen to have a pen I could borrow
+= 正解 (C)。借筆的請求，C「當然，我這裡有一支多的」答應。A 用 happen 做同字陷阱；D 用 borrow 做同字陷阱，主客也顛倒。
+
+# response
+> M3: The lecture today was canceled, wasn't it?
+A It's about modern history.
+A The lecture hall is huge.
+A I cancelled my gym membership.
+A Yes, the professor sent an email this morning.*
+" The lecture today was canceled, wasn't it
+= 正解 (D)。附加問句確認「今天的課取消了，對吧？」D「對，教授早上寄了信」。C 用 cancel 做同字陷阱；B、A 只講講堂與課程內容。
+
+# response
+> W1: Where can I find the forms for the study abroad program?
+A Abroad is a great experience.
+A They're on the shelf next to the advisor's office.*
+A I found my keys there.
+A The program lasts a semester.
+" Where can I find the forms for the study abroad program
+= 正解 (B)。Where 問地點，B「在指導老師辦公室旁邊的架子上」直接回答。C 用 found 做同字陷阱；A、D 答非所問。
+
+# response
+> M2: I don't think I'm ready for tomorrow's presentation.
+A The present was wrapped nicely.
+A Tomorrow is Thursday.
+A I've already presented mine.
+A Do you want to practice it with me tonight?*
+" I don't think I'm ready for tomorrow's presentation
+= 正解 (D)。說話者擔心明天報告還沒準備好，D「要不要今晚跟我練習？」提出幫忙。A 用 present（禮物）做字形陷阱；C 只講自己，沒有回應對方的擔心。
+
+# response
+> W3: Should I bring my laptop to the study session?
+A Yes, we'll be working on the shared document.*
+A I studied for three hours.
+A The session was very productive.
+A My laptop is new.
+" Should I bring my laptop to the study session
+= 正解 (A)。問要不要帶筆電，A「要，我們會一起編輯共用文件」給出答案和理由。B、C、D 都只重複 study、session、laptop。
+
+# response
+> M1: Why is the line at the cafeteria so long today?
+A I'd like a long vacation.
+A It's lined with trees.
+A They're giving out free desserts at lunch.*
+A The cafeteria opens at seven.
+" Why is the line at the cafeteria so long today
+= 正解 (C)。問餐廳今天為什麼大排長龍，C「中午在送免費甜點」說明原因。A 用 long、B 用 lined 做同字陷阱；D 答非所問。
+
+# response
+> W2: Have you registered for next semester's classes yet?
+A I'm still waiting for my advisor to approve my schedule.*
+A The class was registered last week.
+A Next semester starts in January.
+A Yes, I graduated last year.
+" Have you registered for next semester's classes yet
+= 正解 (A)。問選課了沒，A「還在等指導老師核准課表」說明還沒完成的原因。D 自相矛盾，已經畢業就不用選課；B、C 重複 registered、next semester。
+
+# response
+> M3: Let's ask the teaching assistant about the homework.
+A She assisted me with the move.
+A Good idea. Her office hours are right after this class.*
+A The homework is on page fifty.
+A I asked for a glass of water.
+" Let's ask the teaching assistant about the homework
+= 正解 (B)。提議去問助教作業的事，B「好主意，她的辦公時間就在這堂課之後」接受建議並補充。A 用 assisted 做字形陷阱。
+
+# response
+> W1: I can't decide whether to take biology or chemistry next term.
+A Which one fits better with your major?*
+A I decided to take the bus.
+A Biology lab is on Tuesdays.
+A The term paper is due soon.
+" I can't decide whether to take biology or chemistry next term
+= 正解 (A)。說話者猶豫要修生物還是化學，A「哪一門比較符合你的主修？」幫忙思考。B 用 decide、take 做同字陷阱；D 把 term 用在 term paper。
+
+# response
+> M2: Isn't the gym usually open later than this?
+A I'm usually late for class.
+A Normally, but it closes early during the holidays.*
+A The gym has a new pool.
+A Open the window, please.
+" Isn't the gym usually open later than this
+= 正解 (B)。否定疑問句「健身房不是通常開比較晚嗎？」B「平常是，但放假期間會提早關」說明。A 用 late、D 用 open 做同字陷阱。
+
+# response
+> W3: Whose turn is it to clean the kitchen this week?
+A The kitchen is next to the living room.
+A Turn left at the corner.
+A I cleaned it last week, so I think it's yours.*
+A It's a clean and quiet apartment.
+" Whose turn is it to clean the kitchen this week
+= 正解 (C)。Whose turn 問「輪到誰」，C「我上週掃過了，所以我想輪到你」直接回答。B 把 turn 當「轉彎」；D 把 clean 當形容詞。
+
+# response
+> M1: Would you like me to save you a seat at the concert?
+A I'd like a different song.
+A I saved some money this month.
+A The concert hall seats two thousand people.
+A That would be great. I'll be a few minutes late.*
+" Would you like me to save you a seat at the concert
+= 正解 (D)。對方提議幫你在音樂會佔位，D「太好了，我會晚幾分鐘到」接受並說明原因。B 把 save 當「存錢」；C 把 seat 當動詞「容納」。
+
+# conversation｜A student talks with a professor about graduate school.
+> W1: Professor Lee, I'm applying to graduate programs in public health, and I was hoping you might write me a letter of recommendation.
+> M2: I'd be happy to. You did excellent work in my statistics course. When are the applications due?
+> W1: The first one is due on December first.
+> M2: That gives us about five weeks. To write a strong letter, I'll need a few things from you. Could you send me your personal statement and a list of the programs?
+> W1: Of course. I'm still revising my statement, though.
+> M2: That's fine. Send me the draft you have now. It'll help me understand what you want to emphasize.
+Q What does the student ask the professor to do?
+A Help her choose a graduate program
+A Write a letter supporting her application*
+A Review her statistics homework
+A Extend a course deadline
+" write me a letter of recommendation
+= 正解 (B)。學生請教授寫推薦信（letter of recommendation），選 B。A 是陷阱：她已經在申請，沒有請教授幫忙選學校。
+Q Why does the professor want to see the student's personal statement?
+A To correct her grammar
+A To check that it is finished on time
+A To understand what she wants to highlight*
+A To decide whether to write the letter
+" It'll help me understand what you want to emphasize
+= 正解 (C)。教授說看草稿 will help me understand what you want to emphasize，emphasize＝highlight，選 C。D 是陷阱：教授一開始就答應了。
+
+# conversation｜A student talks with an employee at the campus post office.
+> M3: Hi. I got a notice that a package arrived for me, but when I came yesterday, the window was closed.
+> W2: Sorry about that. We close at four on Fridays. Can I see your student ID and the notice?
+> M3: Here you go. Also, I'm expecting another package next week, but I'll be away on a field trip.
+> W2: How long will you be gone?
+> M3: About five days.
+> W2: No problem. We hold packages for two weeks. If you need longer than that, you can fill out a hold request, but it sounds like you won't need one.
+Q Why couldn't the student get his package yesterday?
+A He forgot his student ID.
+A The package had not arrived yet.
+A The window was not open.*
+A He lost the notice.
+" when I came yesterday, the window was closed
+= 正解 (C)。學生說昨天來的時候窗口已經關了（週五四點關），選 C。A、D 是陷阱：今天他兩樣都帶了，昨天的問題不是這個。
+Q What does the woman imply about the student's next package?
+A It will be sent back to the sender.
+A He must fill out a hold request.
+A A friend must pick it up for him.
+A It will be kept until he returns.*
+" We hold packages for two weeks
+= 正解 (D)。包裹保留兩週，而他只離開五天，員工說 it sounds like you won't need one（不用填保留申請），也就是會保留到他回來，選 D。B 剛好相反。
+
+# conversation｜Two students talk about a tutoring service.
+> W3: How's your statistics class going?
+> M1: Honestly, not great. I failed the last quiz. I just don't get probability.
+> W3: Have you tried the math tutoring center? I went there for calculus last year, and it really helped.
+> M1: I thought about it, but isn't it only for first year students?
+> W3: No, that changed. It's open to everyone now. You don't even need an appointment in the afternoons. Just walk in.
+> M1: Really? Then I'll go tomorrow after lunch.
+Q What problem does the man have?
+A He is struggling with a topic in his statistics class.*
+A He missed his statistics quiz.
+A He cannot find a tutor for calculus.
+A He has no time to study in the afternoons.
+" I just don't get probability
+= 正解 (A)。男生說上次小考不及格，I just don't get probability（就是搞不懂機率），選 A。B 是陷阱：他有考，只是沒過。
+Q What incorrect belief did the man have about the tutoring center?
+A It was closed in the afternoons.
+A It charged a fee.
+A It only helped with calculus.
+A It was only for first year students.*
+" isn't it only for first year students
+= 正解 (D)。男生以為家教中心只給一年級生用，女生說 No, that changed. It's open to everyone now，選 D。C 是陷阱：女生是去問微積分，但沒說中心只教微積分。
+
+# conversation｜A student talks with a theater department staff member.
+> M2: Hi. I saw the sign asking for volunteers to help with costumes for the spring play. I don't have any sewing experience, though.
+> W1: That's okay. Most of the costumes are already made. We mainly need people to repair small tears and help actors change quickly between scenes.
+> M2: Change quickly? How fast are we talking?
+> W1: Sometimes less than a minute. It's actually pretty exciting backstage.
+> M2: Sounds fun. When would I need to be available?
+> W1: Rehearsals start in three weeks, Tuesday and Thursday evenings. And of course all four performance nights.
+Q What will volunteers mainly do?
+A Design new costumes
+A Act in small roles
+A Fix costumes and help actors change*
+A Sell tickets for the play
+" repair small tears and help actors change quickly between scenes
+= 正解 (C)。原文 We mainly need people to repair small tears and help actors change quickly between scenes，選 C。A 錯，服裝大多已經做好了。
+Q Why does the woman say "It's actually pretty exciting backstage"?
+A To encourage the man by describing the work positively*
+A To warn him that the work is dangerous
+A To explain why actors are often late
+A To suggest that he should become an actor
+" It's actually pretty exciting backstage
+= 正解 (A)。男生聽到換裝不到一分鐘有點驚訝，女生說後台其實滿刺激的，是用正面的說法鼓勵他，選 A。B 是陷阱：exciting 是「刺激有趣」，不是危險。
+
+# conversation｜A student talks with a nurse at the campus health center.
+> W2: Hi. I'd like to get a flu shot. Do I need an appointment?
+> M3: Not this week. We're running a walk in clinic in the student union every afternoon from one to five.
+> W2: Oh, good. Is there a cost?
+> M3: It's free if you have the student health plan. Otherwise it's twenty dollars.
+> W2: I think I have the plan, but I'm not sure.
+> M3: You can check on the student portal under insurance. If it's not there, bring your card and we'll look it up.
+Q Where can the student get a flu shot this week?
+A Only at the health center by appointment
+A At a clinic in the student union*
+A At a pharmacy off campus
+A In her dormitory
+" We're running a walk in clinic in the student union
+= 正解 (B)。這週在學生活動中心有不用預約的門診（walk in clinic），選 B。A 剛好相反，這週不用預約。
+Q What is the student unsure about?
+A Whether she has already had a flu shot
+A Where the student union is
+A Whether she has the student health plan*
+A How much the health plan costs
+" I think I have the plan, but I'm not sure
+= 正解 (C)。學生說 I think I have the plan, but I'm not sure，她不確定有沒有學生健保，選 C。D 是陷阱：二十美元是沒有保險時打針的費用。
+
+# announcement｜Listen to an announcement at a university.
+> M1: Attention, all students and staff. Due to emergency electrical repairs, power will be shut off in the north side of campus tomorrow from six in the morning until noon. All classes in the north buildings will be moved online for that morning. The dining hall on the south side will remain open as usual. Please save your work and turn off computers in north buildings before you leave tonight.
+Q What will happen to classes in the north buildings tomorrow morning?
+A They will be canceled.
+A They will meet in the south dining hall.
+A They will be held online.*
+A They will start at noon.
+" All classes in the north buildings will be moved online
+= 正解 (C)。原文 All classes in the north buildings will be moved online for that morning，選 C。A 是陷阱：不是取消，是改線上。
+Q What are people asked to do tonight?
+A Save their work and shut down computers*
+A Move their belongings to the south side
+A Check their email for class updates
+A Charge their phones and laptops
+" Please save your work and turn off computers
+= 正解 (A)。廣播最後請大家今晚離開前存檔並關電腦，選 A。
+
+# announcement｜Listen to an announcement in a literature class.
+> W3: Before we start today, I want to remind you about the campus poetry contest. Any student can enter up to two original poems. The deadline is the end of this month, and winners will have their work published in the spring issue of the student magazine. Even if you've never written poetry before, I'd encourage you to try. Writing your own poems is one of the best ways to understand how poets work.
+Q What will the contest winners receive?
+A A cash prize
+A A meeting with a famous poet
+A Extra credit in the class
+A Publication in a student magazine*
+" winners will have their work published in the spring issue of the student magazine
+= 正解 (D)。得獎作品會刊登在學生雜誌春季號，選 D。C 是陷阱：老師只是鼓勵參加，沒說會加分。
+Q Why does the speaker encourage students to enter?
+A Writing poems helps students understand how poets work.*
+A Few students have entered so far.
+A The contest is required for the course.
+A She is one of the judges.
+" Writing your own poems is one of the best ways to understand how poets work
+= 正解 (A)。原文 Writing your own poems is one of the best ways to understand how poets work，選 A。
+
+# announcement｜Listen to an announcement at the start of a chemistry lab.
+> M2: Okay, everyone, a reminder about our safety rules. Starting today, safety glasses must be worn at all times in the lab, not only during experiments. That includes when you're cleaning up or writing in your notebook. If you forget your glasses, you can borrow a pair from the cabinet by the door, but please return them at the end of the session.
+Q What new rule is being announced?
+A Students must bring their own lab coats.
+A Notebooks may not be used in the lab.
+A Safety glasses must be worn for the entire time in the lab.*
+A Students must clean up before every experiment.
+" safety glasses must be worn at all times in the lab, not only during experiments
+= 正解 (C)。原文 safety glasses must be worn at all times in the lab, not only during experiments，選 C。B 是陷阱：寫筆記時也要戴護目鏡，不是不能用筆記本。
+Q What should students do if they forget their glasses?
+A Leave the lab immediately
+A Borrow a pair and return it afterward*
+A Buy a pair from the department
+A Watch the experiment from the door
+" you can borrow a pair from the cabinet by the door
+= 正解 (B)。忘記帶可以從門邊櫃子借，下課前歸還，選 B。D 是陷阱：門邊是放護目鏡的地方。
+
+# announcement｜Listen to an announcement on a university radio station.
+> W1: Congratulations to the women's soccer team, which has received a national award for academic excellence. The award goes to teams whose players have the highest average grades in the country. This is the third year in a row that our team has won. Coach Martinez says the players support each other by holding group study sessions during long bus trips to games.
+Q What is the award for?
+A Winning the national championship
+A The best team coach
+A Community volunteer work
+A The players' strong academic performance*
+" The award goes to teams whose players have the highest average grades in the country
+= 正解 (D)。這個獎頒給平均成績最高的球隊，是學業表現的獎，選 D。A 是陷阱：不是比賽冠軍。
+Q According to the coach, how do the players help each other?
+A By sharing notes online
+A By hiring tutors together
+A By practicing more often
+A By studying in groups while traveling*
+" holding group study sessions during long bus trips to games
+= 正解 (D)。教練說球員在去比賽的長途巴士上一起讀書，選 D。
+
+# talk｜Listen to part of a talk in an ecology class.
+> M3: Along the Pacific coast of North America, there are underwater forests of a large seaweed called kelp. These forests provide food and shelter for hundreds of species. But their survival depends heavily on one animal, the sea otter. Sea urchins, those spiny round creatures, feed on kelp. Without anything to control them, urchin populations explode and they can strip an entire kelp forest bare. Sea otters eat urchins. In the eighteenth and nineteenth centuries, otters were hunted almost to extinction for their fur. In many areas, urchin numbers soared, and the kelp forests disappeared. After hunting was banned and otters returned, the kelp came back too. Ecologists call an animal like the sea otter a keystone species. It's a species whose effect on its environment is much larger than you'd expect from its numbers.
+Q What is the talk mainly about?
+A How sea otters protect kelp forests by eating urchins*
+A Why kelp grows faster than other seaweeds
+A How sea urchins defend themselves
+A The history of the fur trade in Europe
+" Sea otters eat urchins
+= 正解 (A)。講課說明海獺吃海膽，讓海藻林不被海膽吃光，所以是關鍵物種，選 A。D 只是背景。
+Q What happens when sea urchin populations grow without control?
+A They become food for more fish.
+A They can destroy kelp forests.*
+A They move to deeper water.
+A They help kelp spread its seeds.
+" they can strip an entire kelp forest bare
+= 正解 (B)。原文 urchin populations explode and they can strip an entire kelp forest bare，選 B。
+Q What happened after otter hunting was banned?
+A Urchins disappeared completely.
+A Kelp forests recovered.*
+A Otters began eating kelp.
+A Fishing increased in the area.
+" After hunting was banned and otters returned, the kelp came back too
+= 正解 (B)。禁止獵捕後海獺回來，the kelp came back too，選 B。A 太絕對，講者沒說海膽完全消失。
+Q According to the professor, what is a keystone species?
+A The most common species in an area
+A A species that eats only one kind of food
+A The largest animal in an ecosystem
+A A species with an unusually large effect on its environment*
+" whose effect on its environment is much larger than you'd expect from its numbers
+= 正解 (D)。原文 a species whose effect on its environment is much larger than you'd expect from its numbers，選 D。A 剛好相反，重點是數量不多卻影響很大。
+
+# talk｜Listen to part of a talk in a music history class.
+> W2: Jazz developed in New Orleans in the early nineteen hundreds, and one of its defining features is improvisation, making up music on the spot. But improvisation in jazz isn't random. Musicians usually work from a known melody and a fixed pattern of chords. While the band plays the chords, one musician creates a new melody over them. The others listen closely and respond. If the soloist plays a rising phrase, the drummer might build up energy to match it. This kind of musical conversation is a big part of what makes each performance unique. In fact, many jazz recordings exist in several versions, recorded on different days, and fans often argue about which one is the best. That would be strange for a symphony, where the goal is usually to perform the written music as faithfully as possible.
+Q What does the professor say about improvisation in jazz?
+A It is completely random.
+A It follows a known melody and chord pattern.*
+A It is done only by drummers.
+A It was invented in Europe.
+" Musicians usually work from a known melody and a fixed pattern of chords
+= 正解 (B)。教授說即興不是隨便亂彈，樂手通常依照已知的旋律和固定的和弦進行，選 B。A 是教授明確否定的說法。
+Q Why does the professor mention a drummer building up energy?
+A To compare jazz drummers with rock drummers
+A To explain why drums are the loudest instrument
+A To describe how jazz songs usually end
+A To show how band members respond to each other*
+" The others listen closely and respond
+= 正解 (D)。鼓手配合獨奏者往上的樂句加強力道，是在舉例說明樂手之間互相聆聽、回應，像對話一樣，選 D。
+Q What is true about many jazz recordings?
+A They are always recorded live.
+A They were lost over time.
+A Different versions of the same piece exist.*
+A They are rarely listened to today.
+" many jazz recordings exist in several versions
+= 正解 (C)。原文 many jazz recordings exist in several versions, recorded on different days，選 C。
+Q How does the professor contrast jazz with a symphony?
+A A symphony is usually played as closely to the written music as possible.*
+A A symphony has no written music.
+A A symphony is shorter than a jazz piece.
+A A symphony uses more improvisation than jazz.
+" perform the written music as faithfully as possible
+= 正解 (A)。教授說交響樂的目標通常是盡可能忠實演奏樂譜，和爵士每次都不一樣形成對比，選 A。D 剛好相反。
+
+# talk｜Listen to part of a talk in an environmental history class.
+> M1: In the nineteen thirties, the southern Great Plains of the United States experienced one of the worst environmental disasters in the country's history, the Dust Bowl. How did it happen? In the decades before, farmers had plowed up millions of acres of native grassland to plant wheat. The deep roots of those prairie grasses had held the soil in place for thousands of years. Then a severe drought struck. The wheat died, and with nothing to anchor it, the dry topsoil blew away in enormous dust storms. Some storms carried dust all the way to the Atlantic coast. Thousands of families lost their farms and moved west. Afterward, the government started programs to teach farmers new methods, like planting rows of trees to break the wind and rotating crops to protect the soil.
+Q What role did prairie grasses play before the Dust Bowl?
+A They provided food for cattle only in winter.
+A Their roots kept the soil from blowing away.*
+A They caused the drought.
+A They were planted by farmers as a crop.
+" The deep roots of those prairie grasses had held the soil in place
+= 正解 (B)。原文 The deep roots of those prairie grasses had held the soil in place for thousands of years，選 B。D 是陷阱：農民種的是小麥，草原是被犁掉的。
+Q According to the speaker, what was a direct cause of the dust storms?
+A Factories releasing smoke
+A Too much rain washing away crops
+A Dry soil with no plants to hold it*
+A Strong winds from the Atlantic coast
+" with nothing to anchor it, the dry topsoil blew away
+= 正解 (C)。乾旱讓小麥枯死，表土沒有東西固定就被風吹走，選 C。D 是陷阱：沙塵是被吹「到」大西洋岸，不是風從那裡來。
+Q Why does the speaker mention the Atlantic coast?
+A To show how far the dust traveled*
+A To explain where farmers moved
+A To describe where the drought began
+A To compare the climate of two regions
+" Some storms carried dust all the way to the Atlantic coast
+= 正解 (A)。有些沙塵暴一路把沙吹到大西洋岸，用來說明沙塵傳得有多遠，選 A。B 錯，農民是往西搬。
+Q What was one method the government taught farmers?
+A Plowing more grassland
+A Planting only wheat
+A Moving their farms west
+A Planting trees to block the wind*
+" planting rows of trees to break the wind
+= 正解 (D)。政府教農民 planting rows of trees to break the wind（種成排的樹擋風）和輪作，選 D。A 正是造成沙塵暴的原因之一。
+
+# talk｜Listen to part of a talk in a psychology class.
+> W3: Have you ever disliked a new song the first time you heard it, and then found yourself enjoying it a few weeks later? Psychologists call this the mere exposure effect. Simply being exposed to something repeatedly tends to make us like it more. In a well known study, researchers showed people unfamiliar symbols, some once and some many times. Afterward, people said they preferred the symbols they had seen more often, even though they couldn't remember seeing them before. One explanation is that familiar things are easier for the brain to process, and we mistake that ease for liking. There is a limit, though. If exposure goes on too long, people get bored, and liking starts to drop. Advertisers keep this in mind. They repeat ads often, but they also change them regularly to avoid annoying their audience.
+Q What is the mere exposure effect?
+A A tendency to like things more after seeing or hearing them repeatedly*
+A A fear of unfamiliar places
+A A habit of forgetting new information
+A A preference for songs from childhood
+" Simply being exposed to something repeatedly tends to make us like it more
+= 正解 (A)。原文 Simply being exposed to something repeatedly tends to make us like it more，選 A。
+Q What was surprising about the study with symbols?
+A People preferred symbols they had seen only once.
+A People liked repeated symbols without remembering them.*
+A People could draw all the symbols from memory.
+A People disliked all of the symbols.
+" even though they couldn't remember seeing them before
+= 正解 (B)。受試者比較喜歡看過很多次的符號，even though they couldn't remember seeing them before，選 B。C 剛好相反。
+Q What happens if exposure continues for too long?
+A People like the item even more.
+A People begin to feel bored and like it less.*
+A People forget the item completely.
+A People start to recognize it more quickly.
+" If exposure goes on too long, people get bored, and liking starts to drop
+= 正解 (B)。原文 If exposure goes on too long, people get bored, and liking starts to drop，選 B。A 剛好相反。
+Q Why do advertisers change their ads regularly?
+A To reduce the cost of advertising
+A To reach different age groups
+A To follow government rules
+A To avoid making viewers annoyed*
+" change them regularly to avoid annoying their audience
+= 正解 (D)。廣告商常重播廣告，但也會定期更換 to avoid annoying their audience，選 D。

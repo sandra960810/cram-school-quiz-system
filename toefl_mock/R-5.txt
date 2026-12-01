@@ -1,0 +1,257 @@
+@test R｜5
+// 托福模擬考 閱讀 第 5 回（2026 新制）。題目全部原創。
+
+# words
+| Comets are small bodies of ice and dust that travel around the Sun. Most of the time they are frozen and far too faint to notice. When a comet comes closer to the Sun, however, the heat turns some of its ice into gas. This gas carries dust away from the comet and forms a bright cloud. Sunlight then pushes the material outward into a long tail that always points away from the Sun.
+= of｜of（……之中的）：Most of the time＝大部分的時候，是固定說法。
+= time｜time（時間）：Most of the time＝大部分時間、平常。
+= are｜are（是）：主詞 they（彗星）是複數，現在式用 are。
+= and｜and（而且）：frozen and far too faint＝結冰的，而且太暗，連接兩個形容。
+= too｜too（太）：too…to…＝太……以至於不能……，far too faint to notice＝實在太暗而注意不到；far 在這裡是加強 too 的語氣。
+= to｜to：too faint to notice，too 形容詞 to 動詞，固定句型。
+= comet｜comet（彗星）：a 後面接單數名詞，整段的主題就是彗星。
+= closer｜closer（更靠近）：come closer to＝更靠近，比較級，後文說太陽的熱把冰變成氣體，所以是「靠近」太陽。
+= the｜the：the Sun，太陽是唯一的，前面一定加 the。
+= however｜however（然而）：前面說平常看不到，這裡轉折說靠近太陽時就不同了；however 放在句中、前後都有逗號。
+
+# words
+| The first bicycles appeared in Europe in the early nineteenth century. They had no pedals, so riders pushed themselves forward with their feet on the ground. Later models added pedals to the front wheel, which was made very large to increase speed. These machines were fast but dangerous, and falls were common. The modern design, with two wheels of equal size and a chain, made cycling far safer and more popular.
+= had｜had（有）：整段講十九世紀的事，用過去式；They had no pedals＝它們沒有踏板。
+= pedals｜pedals（踏板）：no pedals＝沒有踏板，所以騎的人要用腳蹬地前進，前後文呼應。
+= riders｜riders（騎的人）：so riders pushed themselves forward＝所以騎車的人自己推著前進，主詞是複數。
+= themselves｜themselves（他們自己）：push oneself forward，主詞 riders 是複數，反身代名詞用 themselves。
+= with｜with（用）：with their feet＝用腳，with 表示使用的工具或身體部位。
+= feet｜feet（腳）：foot 的複數是 feet，their feet on the ground＝雙腳踩在地上。
+= the｜the：on the ground＝在地上，固定加 the。
+= models｜models（款式）：Later models＝後來的款式，後面動詞 added 的主詞，泛指多種所以用複數。
+= pedals｜pedals（踏板）：added pedals to the front wheel＝在前輪加上踏板，和前面「沒有踏板」對照。
+= the｜the：the front wheel＝前輪，特定的那個輪子。
+
+# daily｜Text messages
+| @doc Text messages
+| <b>Chris (7:30 PM):</b> Still want to carpool to the concert Saturday? I can drive.
+| <b>Tina (7:34 PM):</b> Yes! Parking downtown is $25 though. Want to split it?
+| <b>Chris (7:35 PM):</b> Sure. Or we could park at the train station for free and take the train in. It's only two stops.
+| <b>Tina (7:36 PM):</b> Even better. Let's do that.
+Q What does Chris offer to do?
+A Buy the concert tickets
+A Meet Tina at the train station
+A Pay for parking downtown
+A Drive to the concert*
+= 正解 (D)。Chris 說 Still want to carpool to the concert Saturday? I can drive.（我可以開車），選 D。C 是陷阱：停車費是 Tina 提議兩人分攤，Chris 沒有說要全付。
+Q What do Chris and Tina finally decide to do?
+A Split the cost of parking downtown
+A Take the train the whole way from home
+A Park for free and ride the train into the city*
+A Stay home instead of going to the concert
+= 正解 (C)。Chris 提議把車停在火車站（免費）再搭兩站火車，Tina 說 Even better. Let's do that，選 C。A 是一開始的方案，後來被換掉；B 錯，他們還是先開車到車站。
+
+# daily｜Notice
+| @doc Notice
+| <b>Friends of the Library — Annual Book Sale</b>
+| Saturday, 10 a.m. – 4 p.m., Community Room. Hardcovers $2, paperbacks $1, children's books 50¢. From 3 to 4 p.m., fill a bag for $5! All money raised supports the library's summer reading program. Donations of gently used books are accepted until Thursday.
+Q What is special about the last hour of the sale?
+A Children's books are free.
+A Buyers can fill a bag for one price.*
+A Only hardcovers are sold.
+A Donations are accepted.
+= 正解 (B)。原文 From 3 to 4 p.m., fill a bag for $5!，最後一小時一袋 $5 裝到滿，選 B。D 是陷阱：捐書只收到星期四。
+Q How will the money from the sale be used?
+A To buy new computers
+A To repair the Community Room
+A To pay library staff
+A To fund a summer reading program*
+= 正解 (D)。原文 All money raised supports the library's summer reading program，選 D。
+Q What can be inferred about the book donations?
+A The library wants books in good condition.*
+A Only children's books are accepted.
+A Donations will be accepted during the sale.
+A Donors will receive a free book.
+= 正解 (A)。原文要的是 gently used books（輕度使用、狀況好的書），可以推論圖書館希望收到狀況好的書，選 A。C 錯，捐書只收到星期四，早於星期六的書展。
+
+# daily｜Email
+| @doc Email
+| <b>From:</b> Jordan Park, Greenway Design<br><b>To:</b> Lena Wu<br><b>Subject:</b> Interview confirmation
+| Hi Lena,
+| Thank you for applying for our summer internship. We'd like to invite you to an interview on Tuesday, April 8, at 2:30 p.m. It will be held by video call and should last about 30 minutes. Please bring two examples of your design work to share on screen. If this time doesn't work for you, reply by Friday and we'll find another slot.
+| Best,<br>Jordan
+Q Why did Jordan write to Lena?
+A To offer her an internship
+A To schedule a job interview*
+A To ask her to apply for a position
+A To reject her application
+= 正解 (B)。Jordan 邀請 Lena 參加面試並告知時間，選 B。A 是陷阱：只是面試，還沒錄取。
+Q What should Lena prepare for the interview?
+A A list of references
+A A printed copy of her résumé
+A Samples of her design work*
+A Directions to the office
+= 正解 (C)。原文 Please bring two examples of your design work to share on screen，選 C。D 錯，面試是視訊（video call），不用去辦公室。
+Q What should Lena do if she cannot attend at the suggested time?
+A Call the office on Tuesday
+A Send her work samples by mail
+A Apply for a different internship
+A Respond before Friday*
+= 正解 (D)。原文 If this time doesn't work for you, reply by Friday，選 D。
+
+# daily｜Fare table
+| @doc Fare table
+| <table><caption>Coastal Railway — One-Way Fares from Central Station</caption><tr><th>Destination</th><th>Standard</th><th>Student</th></tr><tr><td>Harbor Point</td><td>$4.00</td><td>$2.00</td></tr><tr><td>Millbrook</td><td>$7.50</td><td>$3.75</td></tr><tr><td>Lakeview</td><td>$11.00</td><td>$5.50</td></tr></table>
+| Round-trip tickets cost twice the one-way fare. Student fares require a valid student ID.
+Q How much would a student pay for a round-trip ticket to Millbrook?
+A $3.75
+A $7.50*
+A $11.00
+A $15.00
+= 正解 (B)。學生到 Millbrook 單程 $3.75，來回是兩倍 $7.50，選 B。A 只算單程；D 是一般票的來回價錢。
+Q What is true about student fares?
+A They are half the standard fare.*
+A They are available only for round trips.
+A They do not require identification.
+A They apply only to Lakeview.
+= 正解 (A)。表上每一站學生票都是一般票的一半（$4.00 → $2.00…），選 A。C 錯，原文 require a valid student ID。
+
+# daily｜Advertisement
+| @doc Advertisement
+| <b>Room for Rent — Near North Campus</b>
+| Furnished room in a quiet 3-bedroom house, shared kitchen and bathroom. $650/month, utilities included. 10-minute walk to campus. Available August 1. No pets. Ideal for a graduate student. Contact Mrs. Holt to arrange a viewing.
+Q What is included in the monthly rent?
+A A private bathroom
+A Parking space
+A Electricity and water*
+A Weekly cleaning
+= 正解 (C)。utilities included（含水電瓦斯等公用事業費），選 C。A 錯，浴室是共用的（shared）。
+Q Who would most likely be unable to rent the room?
+A A graduate student without a car
+A A student who owns a cat*
+A Someone who wants to move in August
+A Someone who prefers a quiet home
+= 正解 (B)。廣告寫 No pets（不能養寵物），養貓的學生不能租，選 B。其他三個選項都符合廣告條件。
+Q What does the advertisement say about the location?
+A It is a short walk from campus.*
+A It is next to a shopping area.
+A It is far from public transportation.
+A It is in the center of the city.
+= 正解 (A)。原文 10-minute walk to campus（走路十分鐘到學校），選 A。B、C、D 廣告都沒提到。
+
+# daily｜Social media post
+| @doc Social media post
+| <b>Green Campus Club</b> · Yesterday
+| Thanks to the 64 volunteers who joined Sunday's beach cleanup! Together we collected 210 kg of trash — almost double last year's total. Special thanks to Bayside Café for donating lunch. Our next cleanup is at Willow Creek on May 18. Gloves provided, just bring water!
+Q What does the post say about this year's cleanup?
+A It collected much more trash than last year.*
+A It had fewer volunteers than expected.
+A It was held at Willow Creek.
+A It was canceled because of rain.
+= 正解 (A)。原文 210 kg of trash — almost double last year's total（幾乎是去年的兩倍），選 A。C 是陷阱：Willow Creek 是下一次活動的地點。
+Q What should people bring to the next cleanup?
+A Gloves
+A Lunch
+A Trash bags
+A Water*
+= 正解 (D)。原文 Gloves provided, just bring water!，選 D。A 是陷阱：手套會提供；B 午餐是這次咖啡店贊助的。
+
+# academic｜Finding Planets Around Other Stars
+| For centuries, astronomers wondered whether other stars had planets of their own. The problem was that planets are extremely faint compared with the stars they orbit. Trying to see one directly is like trying to spot a firefly next to a powerful searchlight from far away.
+| Today, the most successful method does not require seeing the planet at all. It is called the transit method. When a planet passes in front of its star, as seen from Earth, it blocks a tiny portion of the star's light. A telescope that measures the star's brightness very precisely can detect this small, regular dip. If the dip repeats at the same interval, astronomers can conclude that a planet is orbiting the star and can calculate how long one orbit takes. The size of the dip also reveals the planet's size: a larger planet blocks more light.
+| The method has an important limitation. It works only when a planet's orbit is lined up so that the planet crosses directly between its star and Earth. Many planets orbit at angles that never produce a transit from our point of view, so the planets found this way represent only a fraction of those that exist.
+Q Why is it difficult to see planets around other stars directly?
+A They move too quickly.
+A They are too close to Earth.
+A They are hidden by clouds of dust.
+A They are very dim compared with their stars.*
+= 正解 (D)。第一段 planets are extremely faint compared with the stars they orbit，選 D。
+Q Why does the author mention a firefly and a searchlight?
+A To illustrate how hard it is to see a faint object beside a bright one*
+A To explain how telescopes produce light
+A To compare the sizes of stars and planets
+A To describe how planets reflect light
+= 正解 (A)。用「在強力探照燈旁邊找螢火蟲」比喻在明亮恆星旁邊看黯淡行星有多難，選 A。
+Q How does the transit method detect a planet?
+A By measuring a small drop in a star's brightness*
+A By photographing the planet's surface
+A By listening for radio signals
+A By observing the planet's shadow on Earth
+= 正解 (A)。第二段：行星經過恆星前方會擋住一點點光，望遠鏡量到亮度規律地小幅下降，選 A。D 是陷阱：擋住的是恆星的光，不是影子落在地球上。
+Q According to the passage, what does the size of the dip reveal?
+A How far the planet is from Earth
+A How hot the planet is
+A How large the planet is*
+A How many moons the planet has
+= 正解 (C)。原文 The size of the dip also reveals the planet's size: a larger planet blocks more light，選 C。
+Q What can be inferred from the last paragraph?
+A Most planets have already been discovered.
+A The transit method finds every planet near a star.
+A Many existing planets cannot be found with this method.*
+A Planets always orbit in the same direction.
+= 正解 (C)。最後一段：只有軌道剛好對齊、會從恆星和地球之間經過的行星才測得到，所以找到的只是一部分，可以推論很多行星用這個方法找不到，選 C。A、B 都和原文矛盾。
+
+# academic｜Lichens: A Partnership
+| Lichens are often mistaken for plants or moss. They grow on rocks, tree bark, and even old walls, forming crusty patches of gray, green, yellow, or orange. In fact, a lichen is not a single organism at all. It is a partnership between a fungus and a partner that can make food from sunlight, usually a type of algae.
+| Each partner contributes something the other lacks. The fungus forms the body of the lichen. It protects the algae from drying out and from strong sunlight, and it absorbs water and minerals from rain and dust. The algae, in turn, carry out photosynthesis and supply sugars that feed the fungus. Together they can survive in places where neither could live alone, from deserts to the coldest parts of the Arctic.
+| Lichens also change their surroundings. Over long periods, they release acids that slowly break down rock, helping to create the first thin layers of soil in barren areas. Because many lichens absorb substances directly from the air, they are also sensitive to pollution. Scientists sometimes use the presence or absence of certain lichens to judge how clean the air is in a region.
+Q According to the passage, what is a lichen?
+A A kind of moss that grows on rocks
+A A partnership between two different organisms*
+A A plant without roots
+A A type of algae that lives in deserts
+= 正解 (B)。第一段 a lichen is not a single organism at all. It is a partnership between a fungus and a partner…，地衣是真菌和藻類的共生體，選 B。A 是陷阱：文中說地衣常被誤認為苔蘚。
+Q What does the fungus provide for the algae?
+A Sugars made from sunlight
+A Acids that create soil
+A Seeds for reproduction
+A Protection and water*
+= 正解 (D)。第二段：真菌保護藻類不乾掉、不被強光傷害，並吸收雨水和礦物，選 D。A 剛好相反，糖是藻類供給真菌的。
+Q The word "barren" in the passage is closest in meaning to
+A crowded
+A wet
+A lacking life*
+A recently built
+= 正解 (C)。barren＝貧瘠、沒有生命的。上下文說地衣幫忙在這些地區形成最早的薄薄土層，表示那裡原本沒有土壤和植物，選 C。
+Q How do lichens help form soil?
+A By releasing acids that break down rock*
+A By trapping leaves from trees
+A By attracting insects
+A By holding water in their roots
+= 正解 (A)。第三段 they release acids that slowly break down rock, helping to create the first thin layers of soil，選 A。D 是陷阱：地衣沒有根。
+Q Why are lichens useful to scientists studying air quality?
+A They grow faster in polluted air.
+A They clean the air by removing dust.
+A They absorb substances from the air and react to pollution.*
+A They change color every season.
+= 正解 (C)。原文 Because many lichens absorb substances directly from the air, they are also sensitive to pollution，所以可以用來判斷空氣乾不乾淨，選 C。A 剛好相反。
+
+# academic｜Ice Cores and Past Climates
+| In places such as Greenland and Antarctica, snow has fallen year after year for hundreds of thousands of years without melting. Each new layer presses down on the layers below, gradually turning them into solid ice. By drilling deep into this ice and pulling out long cylinders called ice cores, scientists can study a record of Earth's past climate.
+| The layers in an ice core can often be counted like the rings of a tree, with each one representing a single year near the surface. Deeper down, where the layers are squeezed thin, scientists use other clues to estimate their age. The ice itself also holds information. The chemical makeup of the frozen water reveals how warm or cold it was when the snow fell. Even more valuable are tiny bubbles of air trapped in the ice. These bubbles are samples of the ancient atmosphere, so scientists can measure how much carbon dioxide the air contained long before humans began keeping records.
+| By comparing temperature and carbon dioxide data from ice cores, researchers have found that the two have risen and fallen together over the past eight hundred thousand years.
+Q How are the layers of an ice core formed?
+A Rain freezes on the surface each winter.
+A Scientists add layers when they drill.
+A Seawater freezes from below.
+A Snow builds up over time and is pressed into ice.*
+= 正解 (D)。第一段：雪年年累積不融化，新的一層壓住下面的層，慢慢變成冰，選 D。
+Q Why does the author compare ice core layers to tree rings?
+A Both are found in forests.
+A Both grow faster in warm years.
+A Both can be counted to determine age.*
+A Both are made of the same material.
+= 正解 (C)。原文 The layers in an ice core can often be counted like the rings of a tree, with each one representing a single year，都可以數層數判斷年代，選 C。
+Q According to the passage, why is it harder to date the deepest layers?
+A They have melted.
+A They contain no air bubbles.
+A They are compressed and very thin.*
+A They are too cold to drill.
+= 正解 (C)。原文 Deeper down, where the layers are squeezed thin, scientists use other clues，深處的層被壓得很薄，無法一層一層數，選 C。
+Q What makes the air bubbles in ice especially valuable?
+A They show how deep the ice is.
+A They contain samples of the atmosphere from the past.*
+A They help the ice melt more slowly.
+A They reveal how much snow fell each year.
+= 正解 (B)。原文 These bubbles are samples of the ancient atmosphere，可以量出古代空氣中的二氧化碳，選 B。D 是陷阱：雪量不是氣泡提供的資訊。
+Q What have researchers found by comparing data from ice cores?
+A Temperature and carbon dioxide levels have changed together.*
+A Carbon dioxide has stayed the same for thousands of years.
+A Temperatures were higher in the past than they are now.
+A Snow fell more heavily during warm periods.
+= 正解 (A)。最後一段 the two have risen and fallen together over the past eight hundred thousand years，溫度和二氧化碳一起升降，選 A。B 和原文矛盾；C、D 文中沒提到。
