@@ -1,7 +1,8 @@
 {% extends 'account_base.html' %}
 {% block body %}
-<div class="hero"><h1>{{ icon('user') }} 學生登入</h1><p>用註冊時填的電子郵件登入。</p></div>
-<div class="panel">
+<div class="panel joined">
+<div class="panel-head"><h1>{{ icon('user') }} 學生登入</h1><p>用註冊時填的電子郵件登入。</p></div>
+<div class="panel-body">
     {% if error %}<div class="err">{{ error }}</div>{% endif %}
     <form method="post" action="{{ url_for('accounts.login') }}">
         <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -15,6 +16,7 @@
     </form>
     <p class="links">還沒有帳號？<a href="{{ url_for('accounts.register_page') }}">註冊</a></p>
     <p class="tip" style="text-align:center">忘記密碼或忘了用哪個電子郵件註冊，請洽櫃台，工作人員會幫你查詢、重設。</p>
+</div>
 </div>
 <p class="small-links"><a href="{{ url_for('admin.login', next='/admin/students') }}">{{ icon('key') }} 工作人員登入</a></p>
 {% endblock %}
