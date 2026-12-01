@@ -54,7 +54,7 @@ VOICES = {
     'M-Am': 'en-US-GuyNeural', 'M-Am2': 'en-US-EricNeural',
     'W-Br': 'en-GB-SoniaNeural', 'W-Br2': 'en-GB-LibbyNeural',
     'M-Br': 'en-GB-RyanNeural', 'M-Br2': 'en-GB-ThomasNeural',
-    'W-Au': 'en-AU-NatashaNeural', 'M-Au': 'en-AU-WilliamNeural',
+    'W-Au': 'en-AU-NatashaNeural', 'M-Au': 'en-AU-WilliamMultilingualNeural',
     'W-Cn': 'en-CA-ClaraNeural', 'M-Cn': 'en-CA-LiamNeural',
 }
 ACCENT_ZH = {'Am': '美國', 'Br': '英國', 'Au': '澳洲', 'Cn': '加拿大'}
