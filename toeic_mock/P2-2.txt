@@ -1,0 +1,202 @@
+@test 2｜2
+// Part 2 應答問題 第 2 回（7～31 題）。題目全部原創。
+
+Q
+V M-Am W-Cn
+S Who signed for the package this morning?
+A It was sent by express mail.
+A Please sign at the bottom.
+A I think Yuki did.*
+= 正解 (C)。Who 問人，「我想是 Yuki 簽收的」直接回答。(A) 回答寄送方式；(B) 重複 sign，是重複字陷阱。
+
+Q
+V W-Br M-Au
+S What time does the museum open on weekends?
+A At ten o'clock, I think.*
+A About fifteen dollars per person.
+A The new dinosaur exhibit.
+= 正解 (A)。What time 問時間，「我想是十點」直接回答。(B) 回答價錢；(C) 由 museum 聯想到展覽。
+
+Q
+V M-Cn W-Am
+S Where's the closest pharmacy?
+A It closes at eight.
+A I'll take two tablets a day.
+A There's one on the corner of Pine Street.*
+= 正解 (C)。Where 問地點，「Pine 街轉角有一家」直接回答。(B) 由藥局聯想到吃藥；(A) 回答營業時間。
+
+Q
+V W-Au M-Br
+S Why did Mr. Grant leave the meeting early?
+A In the main conference room.
+A Early next week.
+A He had a flight to catch.*
+= 正解 (C)。Why 問原因，「他要趕飛機」說明原因。(B) 重複 early 並回答時間；(A) 回答地點。
+
+Q
+V M-Br W-Cn
+S Can you send me the updated price list?
+A Prices have gone up a little.
+A I'll e-mail it to you right away.*
+A It's a long list.
+= 正解 (B)。請對方寄更新的價目表，「我馬上寄給你」接受請求。(A) 重複 price；(C) 重複 list。
+
+Q
+V W-Am M-Cn
+S How long will the repairs take?
+A The repair shop on Main Street.
+A About two days.*
+A Yes, it's quite long.
+= 正解 (B)。How long 問多久，「大約兩天」直接回答。(A) 重複 repair；(C) 用 Yes 回答 Wh 問句，並重複 long。
+
+Q
+V M-Au W-Br
+S Should I bring my laptop to the workshop?
+A The shop closes at six.
+A Yes, you'll need it for the exercises.*
+A It's a new model.
+= 正解 (B)。問要不要帶筆電去研習，「要，練習時會用到」直接回答。(A) 用 shop 呼應 workshop；(C) 由 laptop 聯想到新型號。
+
+Q
+V W-Cn M-Am
+S Which train goes to the airport?
+A I'd rather fly, actually.
+A He's training new staff.
+A The one leaving from platform four.*
+= 正解 (C)。Which 問哪一班，「從第四月台出發的那班」直接回答。(A) 由 airport 聯想到搭飛機；(B) 把 train 當成「訓練」，是一字多義陷阱。
+
+Q
+V M-Br W-Au
+S The quarterly report is due on Friday, right?
+A Actually, it's been moved to Monday.*
+A Every three months.
+A Yes, I reported it.
+= 正解 (A)。確認報告是否週五要交，「其實已經改到週一了」是更正資訊的好回答。(B) 由 quarterly（每季）聯想到「每三個月」；(C) 用 reported 呼應 report。
+
+Q
+V W-Br M-Cn
+S Would you like to join us for lunch?
+A I already ate, but thanks.*
+A A table near the window.
+A They joined last year.
+= 正解 (A)。邀請一起吃午餐，「我已經吃過了，謝謝」是委婉拒絕。(B) 由 lunch 聯想到訂位；(C) 重複 join 的過去式。
+
+Q
+V M-Am W-Br
+S Didn't you order more printer ink last week?
+A Yes, it should arrive tomorrow.*
+A Black and white, please.
+A The printer is on the second floor.
+= 正解 (A)。否定疑問句確認有沒有訂墨水，「有，明天應該會到」直接回答。(B) 由 ink 聯想到黑白；(C) 重複 printer。
+
+Q
+V W-Au M-Am
+S How did you hear about our company?
+A Our company has three branches.
+A Yes, I heard it too.
+A A friend recommended it.*
+= 正解 (C)。How 問怎麼知道公司的，「朋友推薦的」直接回答。(B) 用 Yes 回答 Wh 問句並重複 hear；(A) 重複 company。
+
+Q
+V M-Cn W-Br
+S Is the parking lot free for visitors?
+A Only for the first two hours.*
+A I'm visiting my sister.
+A No, it's a short drive.
+= 正解 (A)。問訪客停車是否免費，「只有前兩小時免費」是有條件的回答。(B) 用 visiting 呼應 visitors；(C) 雖然用 No，但後面說的是車程，答非所問。
+
+Q
+V W-Am M-Au
+S When will the new menu be available?
+A Starting next Monday.*
+A Two vegetarian dishes.
+A It's available in blue.
+= 正解 (A)。When 問時間，「從下週一開始」直接回答。(B) 回答菜單內容；(C) 重複 available，而且說顏色。
+
+Q
+V M-Au W-Cn
+S You're leading the training session tomorrow, aren't you?
+A I'll take the bus.
+A No, Ms. Choi is.*
+A It lasted three hours.
+= 正解 (B)。附加問句確認是不是他帶明天的訓練，「不是，是 Choi 小姐」直接回答。(A) 把 training 聯想到 train 和交通；(C) 時態錯，明天的事不能說 lasted。
+
+Q
+V W-Br M-Am
+S Where did you put the spare keys?
+A In the drawer next to the sink.*
+A Yes, I locked the door.
+A A key to the front entrance.
+= 正解 (A)。Where 問地點，「水槽旁邊的抽屜裡」直接回答。(B) 用 Yes 回答 Wh 問句；(C) 重複 key。
+
+Q
+V M-Cn W-Au
+S Why don't you take a break?
+A Because I'm busy.
+A It broke yesterday.
+A Thanks, I think I will.*
+= 正解 (C)。Why don't you…? 是建議（你何不…），「謝謝，我想我會的」接受建議。(A) 用 Because 回答，誤以為是問原因；(B) 用 broke 呼應 break，是聲音陷阱。
+
+Q
+V W-Cn M-Br
+S Has the client approved the design?
+A A design firm in Seoul.
+A She hasn't replied yet.*
+A Yes, I prefer the first draft.
+= 正解 (B)。問客戶核准設計了沒，「她還沒回覆」表示還不知道。(A) 重複 design；(C) 雖然用 Yes，但說的是自己的偏好，答非所問。
+
+Q
+V M-Am W-Am
+S Do you know who's catering the reception?
+A Around a hundred guests.
+A I think it's Lindell's Kitchen.*
+A The reception desk is downstairs.
+= 正解 (B)。間接問句問誰負責酒會外燴，「我想是 Lindell's Kitchen」直接回答。(A) 回答人數；(C) 把 reception（酒會）當成「接待櫃台」，是一字多義陷阱。
+
+Q
+V W-Au M-Cn
+S I'd like to return this jacket.
+A It's a nice color.
+A Do you have the receipt?*
+A We'll be returning at five.
+= 正解 (B)。顧客說要退夾克，店員問「有收據嗎？」最自然。(A) 只評論顏色；(C) 重複 return，意思卻是「回來」。
+
+Q
+V M-Br W-Am
+S Are you taking the morning or the afternoon flight?
+A It was a smooth flight.
+A Yes, I'm flying to Dublin.
+A The earlier one.*
+= 正解 (C)。選擇疑問句（早上還是下午的班機），「比較早的那班」表示選早上。選擇疑問句不能用 Yes 回答，(B) 錯；(A) 時態錯，而且重複 flight。
+
+Q
+V W-Br M-Au
+S How many people have signed up for the tour?
+A It's a two-hour tour.
+A Just twelve so far.*
+A Sign here, please.
+= 正解 (B)。How many 問人數，「目前只有十二位」直接回答。(A) 重複 tour 並回答時間長度；(C) 重複 sign。
+
+Q
+V M-Cn W-Br
+S Let's move the meeting to the larger room.
+A Good idea, more people are coming now.*
+A The movers arrived late.
+A It was a short meeting.
+= 正解 (A)。提議把會議移到大一點的房間，「好主意，現在來的人變多了」同意並給理由。(B) 用 movers 呼應 move；(C) 重複 meeting。
+
+Q
+V W-Am M-Br
+S What's the password for the guest Wi-Fi?
+A It's printed on the back of the menu.*
+A You can use my laptop.
+A The guests arrived on time.
+= 正解 (A)。What 問訪客 Wi-Fi 的密碼，「印在菜單背面」告訴對方在哪裡找。(B) 沒有回答密碼；(C) 重複 guest。
+
+Q
+V M-Au W-Am
+S Who should I talk to about getting a new monitor?
+A Sure, I'll talk to you later.
+A It's a twenty-four-inch screen.
+A The IT help desk handles that.*
+= 正解 (C)。Who 問要找誰，「資訊服務台負責這個」直接回答。(B) 由 monitor 聯想到尺寸；(A) 重複 talk，答非所問。

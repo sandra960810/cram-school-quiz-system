@@ -1,0 +1,212 @@
+@test 5｜2
+// Part 5 句子填空 第 2 回（101～130 題）。題目全部原創。
+
+Q The sales team will meet with representatives from Duval Industries ____ Tuesday morning.
+A in
+A to
+A at
+A on*
+= 正解 (D)。星期幾（Tuesday morning 也一樣）前面用 on。in 接月份、年份或 the morning；at 接時刻；to 表示方向。
+
+Q Mr. Kwan prefers to review all contracts ____ before sending them to the legal department.
+A he
+A his
+A him
+A himself*
+= 正解 (D)。review … himself＝親自審閱，反身代名詞強調「自己做」。he 是主格、his 是所有格、him 是受格，放在句尾都不能表達「親自」的意思，語法也不通。
+
+Q The new branch office has been ____ busy since it opened in January.
+A surprise
+A surprised
+A surprisingly*
+A surprising
+= 正解 (C)。修飾形容詞 busy 要用副詞 surprisingly（出乎意料地）。surprise 是名詞或動詞，surprised、surprising 是形容詞，都不能修飾形容詞。
+
+Q Please submit your travel expense report ____ five days of returning from your trip.
+A between
+A during
+A within*
+A until
+= 正解 (C)。within five days＝在五天之內。during 後面接一段事件或期間（during the trip），不接「五天」這種長度加 of；between 要有兩個對象；until 表示「直到某個時間點」。
+
+Q The marketing department is ____ for creating all of the company's online advertisements.
+A responsibly
+A responsible*
+A responsibility
+A responsibilities
+= 正解 (B)。be responsible for＝負責…，be 動詞後面接形容詞 responsible。responsibly 是副詞，responsibility(ies) 是名詞，名詞後面不能接 for creating 構成「負責」的意思。
+
+Q ____ the warehouse is closed on Sundays, online orders placed that day are shipped on Monday.
+A Despite
+A Because*
+A Unless
+A So
+= 正解 (B)。前半句是原因（倉庫週日沒開），後半句是結果（週日的網路訂單週一才出貨），用 Because。Despite 是介系詞，後面不能接子句；Unless（除非）語意不合；So 不能放句首引導原因子句。
+
+Q The hotel offers a free shuttle service ____ guests who are traveling to the convention center.
+A by
+A with
+A for*
+A from
+= 正解 (C)。offer a service for guests＝提供服務給住客，for 表示對象。with、by、from 都不能表示「提供給誰」。
+
+Q Ms. Banerjee was promoted to regional manager after ____ the company's sales targets three years in a row.
+A exceed
+A exceeding*
+A exceeded
+A exceeds
+= 正解 (B)。after 在這裡是介系詞，後面接動名詞 exceeding（超過）。exceed 是原形、exceeded 是過去式、exceeds 是第三人稱單數，都不能直接放在介系詞後面。
+
+Q Our accounting software ____ automatically every night at midnight.
+A updates*
+A update
+A updating
+A to update
+= 正解 (A)。主詞是單數的 software，句子需要主要動詞，表示每晚固定發生的事用現在簡單式，第三人稱單數加 s：updates。
+
+Q The training manual is written in simple language so that new employees can ____ understand it.
+A easily*
+A easy
+A ease
+A easier
+= 正解 (A)。修飾動詞 understand 要用副詞 easily。easy、easier 是形容詞，ease 是名詞或動詞。
+
+Q Seminar participants should bring a photo ID, ____ it will be needed to enter the building.
+A because*
+A although
+A unless
+A whereas
+= 正解 (A)。帶有照片的證件，「因為」進大樓需要，because 表示原因。although（雖然）、unless（除非）、whereas（然而）語意都不合。
+
+Q Fairmont Bank has ____ its hours at the downtown branch to better serve working customers.
+A intended
+A attended
+A pretended
+A extended*
+= 正解 (D)。extend its hours＝延長營業時間，為了服務上班族最合理。attend（參加）、pretend（假裝）、intend（打算）都不能和 hours 搭配成這個意思。
+
+Q The conference room on the third floor is large enough to hold ____ forty people.
+A approximately*
+A approximation
+A approximate
+A approximating
+= 正解 (A)。修飾數字 forty 要用副詞 approximately（大約）。approximate 是形容詞或動詞、approximation 是名詞、approximating 是分詞，都不能修飾數字。
+
+Q Employees ____ wish to attend the leadership workshop must register by March 15.
+A whom
+A who*
+A whose
+A which
+= 正解 (B)。先行詞 Employees 是人，關係子句缺主詞（___ wish to attend），要用主格關係代名詞 who。whom 是受格；whose 後面要接名詞；which 指事物。
+
+Q The construction of the new library is expected to cost ____ than the city originally estimated.
+A much
+A many
+A most
+A more*
+= 正解 (D)。後面有 than，要用比較級 more（花費更多）。much、many 是原級，most 是最高級，都不能和 than 搭配。
+
+Q All visitors are required to wear safety helmets ____ inside the factory.
+A since
+A during
+A while*
+A unless
+= 正解 (C)。while (they are) inside the factory＝在工廠裡面的時候，while 後面可以省略主詞和 be 動詞。during 後面要接名詞，不能接 inside the factory 這種副詞片語；since、unless 語意不合。
+
+Q After reviewing several proposals, the committee selected the one that was the most ____.
+A cost
+A costly
+A cost-effective*
+A costing
+= 正解 (C)。委員會看過好幾份提案後，選了「最划算的」，the most ＋形容詞，cost-effective（具成本效益的）最合理。costly 雖然也是形容詞，但意思是「昂貴的」，選最貴的提案不合常理；cost、costing 不是形容詞。
+
+Q Ms. Fontaine has worked as a translator for many years, ____ in medical and legal documents.
+A specialize
+A specialty
+A specially
+A specializing*
+= 正解 (D)。逗號後面是分詞構句，主詞 Ms. Fontaine 主動「專精於」，用現在分詞 specializing in。specialize 是原形動詞，句子已經有主要動詞 has worked，不能再接一個動詞；specially 是副詞、specialty 是名詞，都不能接 in medical and legal documents 表示「專精於」。
+
+Q Due to the high number of applications, it may take ____ to three weeks to process your request.
+A up*
+A about
+A over
+A until
+= 正解 (A)。up to three weeks＝最多三週，是固定說法。about to 是「即將」；over to、until to 都不是正確的搭配。
+
+Q The new product line has been well ____ by customers in both Europe and Asia.
+A receiving
+A receipt
+A received*
+A receptive
+= 正解 (C)。has been well received＝反應很好，現在完成式被動語態，has been 後面接過去分詞 received，by customers 表示被誰接受。receiving 是主動；receipt 是名詞（收據）；receptive 是形容詞（願意接受的）。
+
+Q Mr. Delacroix will be out of the office this week, so please direct any questions to his ____.
+A assistant*
+A assist
+A assisted
+A assistance
+= 正解 (A)。所有格 his 後面接名詞，「把問題轉給他的助理」，要用表示人的 assistant。assistance 是「協助」（抽象名詞），把問題轉給「他的協助」不合語意；assist、assisted 是動詞。
+
+Q The city council has not yet decided ____ to approve the plans for the new stadium.
+A that
+A either
+A whether*
+A if not
+= 正解 (C)。decide whether to＋原形動詞＝決定是否要…。either 要和 or 搭配；that 不能接不定詞；if not 語意不對，而且 decide if 後面一般接子句。
+
+Q Following a ____ review of its safety procedures, the factory introduced several new rules.
+A throughout
+A though
+A through
+A thorough*
+= 正解 (D)。冠詞 a 和名詞 review 之間要用形容詞，thorough（徹底的）。though 是連接詞、through 和 throughout 是介系詞，拼字很像但詞性不同，是常見陷阱。
+
+Q Customers can track the ____ of their orders by logging in to their online accounts.
+A status*
+A statue
+A stature
+A statute
+= 正解 (A)。track the status of their orders＝追蹤訂單狀態。statue（雕像）、stature（身高；聲望）、statute（法規）拼法相近，但語意都不合。
+
+Q Only employees with a valid security badge are ____ to enter the research laboratory.
+A allowing
+A allowed*
+A allowance
+A allow
+= 正解 (B)。be allowed to＋原形動詞＝被允許做…。employees 是被允許的一方，要用被動 are allowed。allowing 是主動；allowance 是名詞（津貼）；allow 不能接在 are 後面。
+
+Q The company picnic was postponed ____ the forecast for heavy rain.
+A as a result
+A because of*
+A in order to
+A so that
+= 正解 (B)。後面接名詞片語 the forecast for heavy rain，表示原因要用介系詞片語 because of。as a result 是轉折副詞，後面不直接接名詞；in order to 接原形動詞；so that 接子句。
+
+Q Ms. Ito has ____ finished organizing the files for the audit next week.
+A yet
+A ever
+A still
+A already*
+= 正解 (D)。has already finished＝已經完成，already 放在現在完成式中間。yet 用於否定句或疑問句，而且通常放句尾；ever 用於問經驗；still 表示「仍然」，和 finished 語意衝突。
+
+Q To qualify for free shipping, orders must ____ at least fifty dollars.
+A totally
+A total*
+A totals
+A totaling
+= 正解 (B)。must 後面接原形動詞，total 在這裡當動詞「總計達到」。totally 是副詞；totals、totaling 不能接在助動詞 must 後面。
+
+Q Each department head is asked to submit a ____ of the equipment needed for next year.
+A listed
+A list*
+A to list
+A lists
+= 正解 (B)。冠詞 a 後面要接單數名詞，a list of＝一份…的清單。lists 是複數，不能接在 a 後面；listed 是過去分詞、to list 是不定詞，都不能放在冠詞 a 和 of 之間當名詞。
+
+Q The keynote speaker's presentation was so ____ that the audience asked questions for over an hour.
+A informative*
+A inform
+A informed
+A information
+= 正解 (A)。so ＋形容詞＋that，形容簡報「內容豐富、有收穫」用 informative。informed 是「消息靈通的」，形容人；inform 是動詞、information 是名詞。
