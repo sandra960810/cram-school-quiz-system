@@ -434,11 +434,12 @@ SYSTEM_FEATURES = [
     {"title": "AI 單字記憶法", "ai": True, "viz": "memory", "exams": ALL_SYS,
      "text": "單字卡上按一下，AI 給你口訣、字根拆解、更多例句、常用搭配和容易混淆的字。"},
 ]
-# 迷你模考：多益、雅思、日檢、韓檢（日檢、韓檢不分級，測完給預估級數）
-MOCKS = [("toeic", "多益"), ("ielts", "雅思"), ("jlpt", "日檢"), ("topik", "韓檢")]
-MOCKS_READY = {"toeic", "ielts", "jlpt", "topik"}   # 已經有題目的迷你模考（school_mock.py、public_site/mock/<考試>.json）
+# 迷你模考：多益、雅思、托福、日檢、韓檢（日檢、韓檢不分級，測完給預估級數；托福 2026-12 加入，照新制給 1–6 級）
+MOCKS = [("toeic", "多益"), ("ielts", "雅思"), ("toefl", "托福"), ("jlpt", "日檢"), ("topik", "韓檢")]
+MOCKS_READY = {"toeic", "ielts", "toefl", "jlpt", "topik"}   # 已經有題目的迷你模考（school_mock.py、public_site/mock/<考試>.json）
 MOCK_BLURB = {"toeic": "聽力＋閱讀 22 題，約 12 分鐘，留資料看預估分數",
               "ielts": "聽力＋閱讀 20 題，約 15 分鐘，留資料看預估 Band",
+              "toefl": "比照 2026 新制，聽力＋閱讀 21 題，約 15 分鐘，留資料看預估級數",
               "jlpt": "不用選級數，N5～N1 共 25 題，留資料看預估級數",
               "topik": "不用選級數，1～6 級共 24 題，留資料看預估級數"}
 # 日檢、韓檢的分級版迷你模考（2026-12 使用者要求：「測 N5 還是 N4、N3 還是 N2、N2 還是 N1」各一份，韓檢照樣分三份）。
