@@ -1,4 +1,5 @@
-"""單字測驗區：跟單字學習區綁定，只考學生已經學過（滑過卡）的字。
+"""單字測驗區（介面名稱「背單字神器」）：學生自己選範圍（各考試的主題或級數）與來源
+（範圍內全部的字、只考背過的、不熟的、收藏的），沒背過的字也能考（2026-12 使用者要求）。
 
 題型：
 - spell   看意思拼單字
@@ -378,30 +379,90 @@ def register(app, db, deps):
     app.register_blueprint(bp)
 
 
-def learned_words(student, scope):
-    """依範圍取出學生學過的字。回傳 (字清單, 範圍名稱)；不熟的字排前面。"""
+# 各考試的「範圍」怎麼稱呼：日檢、韓檢依級數，其他依主題（2026-12 使用者要求依每種檢定設定範圍）
+RANGE_NAMES = {
+    'IELTS': ('選主題', '雅思 14 個主題，可以複選'),
+    'TOEIC': ('選情境主題', '多益職場情境主題，可以複選'),
+    'TOPIK': ('選級數', '韓檢 1～6 級，可以複選（例如 1、2 級一起考）'),
+    'JLPT': ('選級數', '日檢 N5～N1，可以複選（例如 N5、N4 一起考）'),
+    'BASIC': ('選主題', '英文零基礎的生活主題，可以複選'),
+    'GENERAL': ('選主題', '一般英文的生活主題，可以複選'),
+}
+# 字的來源：預設整個範圍都考（不一定要背過），也可以只考背過的、不熟的或收藏的
+SOURCES = [
+    {"key": "all", "name": "範圍內全部的字", "icon": "library", "desc": "沒背過的字也會出，考完就知道哪些還不會"},
+    {"key": "learned", "name": "只考背過的字", "icon": "check-circle", "desc": "在單字庫滑過卡的字（熟、不熟都算）"},
+    {"key": "weak", "name": "只考不熟的字", "icon": "dot", "desc": "滑卡標不熟、或之前考錯的字"},
+    {"key": "fav", "name": "只考我的收藏", "icon": "star", "desc": "單字卡上按星星收藏的字"},
+]
+SOURCE_KEYS = [x["key"] for x in SOURCES]
+SOURCE_NAME = {"all": "全部的字", "learned": "背過的字", "weak": "不熟的字", "fav": "我的收藏"}
+
+
+def open_themes(student):
+    """這個考試可以選的範圍（沒開通的級數不列）。"""
+    return [t for t in _['build_theme_list'](student) if t["total"] and not t.get("locked")]
+
+
+def parse_range(student, args):
+    """從網址參數取出 (來源, 主題代號清單)。也認舊的 scope=all／weak／fav／theme:01，從單字庫連過來的網址照樣能用。"""
+    src = args.get('src')
+    keys = [k for k in args.getlist('t') if k]
+    old = args.get('scope') or ''
+    if not src:
+        if old in ('weak', 'fav'):
+            src = old
+        elif old.startswith('theme:'):
+            src, keys = 'all', [old[6:]]
+        else:
+            src = 'all'
+    if src not in SOURCE_KEYS:
+        src = 'all'
+    valid = [t["key"] for t in open_themes(student)]
+    keys = [k for k in dict.fromkeys(keys) if k in valid]
+    if len(keys) == len(valid):
+        keys = []          # 全選＝不限範圍
+    return src, keys
+
+
+def range_label(student, src, keys):
+    themes = {t["key"]: t for t in open_themes(student)}
+    if not keys:
+        where = '全部級數' if _['course_of'](student) in ('JLPT', 'TOPIK') else '全部主題'
+    elif len(keys) <= 2:
+        where = '、'.join(themes[k]["label"] for k in keys)
+    else:
+        where = f'{len(keys)} 個' + ('級數' if _['course_of'](student) in ('JLPT', 'TOPIK') else '主題')
+    return f'{where}・{SOURCE_NAME[src]}'
+
+
+def quiz_words(student, src, keys):
+    """依範圍與來源取出要考的字。回傳 (字清單, 範圍名稱)。
+    src=all 時沒背過的字也會出（不再只考學過的字）；其他來源不熟的字排前面。"""
     Vocabulary = _['Vocabulary']
     status = _['status_of'](student.id)
-    if scope == 'fav':
-        words = [v for v in _['favorite_rows'](student)]
-        label = '我的收藏'
+    locked = _['locked_theme_ids'](student)
+    if keys:
+        conds = [_['theme_condition'](k) for k in keys]
+        from sqlalchemy import or_
+        cond = or_(*conds)
+    else:
+        cond = None
+    if src == 'fav':
+        allowed = None
+        if keys:
+            allowed = {v.id for v in Vocabulary.query.filter(Vocabulary.category == _['course_of'](student), cond)}
+        words = [v for v in _['favorite_rows'](student) if allowed is None or v.id in allowed]
     else:
         q = Vocabulary.query.filter(Vocabulary.category == _['course_of'](student))
-        label = '全部學過的字'
-        if scope.startswith('theme:'):
-            key = scope[6:]
-            q = q.filter(_['theme_condition'](key))
-            info = next((t for t in _['build_theme_list'](student) if t["key"] == key), None)
-            if not info:
-                abort(404, description='找不到這個主題')
-            label = info["label"]
-        locked = _['locked_theme_ids'](student)
-        words = [v for v in q.all() if v.id in status
-                 and not (locked and _['official_id_of'](v.theme) in locked)]   # 沒開通的等級不出題
-        if scope == 'weak':
+        if cond is not None:
+            q = q.filter(cond)
+        words = [v for v in q.all() if not (locked and _['official_id_of'](v.theme) in locked)]   # 沒開通的等級不出題
+        if src == 'learned':
+            words = [v for v in words if v.id in status]
+        elif src == 'weak':
             words = [v for v in words if status.get(v.id) == 'unfamiliar']
-            label = '不熟區'
-    # 同一個字可能同時在主題字庫與 A–Z 字庫，只留一筆（優先留有中文、有例句的）
+    # 同一個字可能同時在兩個主題，只留一筆（優先留有中文、有例句的）
     best = {}
     for v in words:
         k = v.word.lower()
@@ -410,35 +471,35 @@ def learned_words(student, scope):
             best[k] = (score, v)
     words = [v for _s, v in best.values()]
     random.shuffle(words)
-    words.sort(key=lambda v: status.get(v.id) != 'unfamiliar')   # 不熟的優先
-    return words, label
+    if src != 'all':
+        words.sort(key=lambda v: status.get(v.id) != 'unfamiliar')   # 不熟的優先
+    return words, range_label(student, src, keys)
 
 
-def scope_options(student):
-    """測驗首頁的範圍選單：每個範圍學過幾個字（同一個字在多個主題只算一次，和出題一致）。"""
+def range_options(student):
+    """首頁的範圍選單：每個主題（級數）有幾個字、背過幾個、不熟幾個、收藏幾個，前端依勾選加總。"""
     Vocabulary = _['Vocabulary']
     status = _['status_of'](student.id)
+    fav_ids = {v.id for v in _['favorite_rows'](student)}
     rows = (Vocabulary.query.with_entities(Vocabulary.id, Vocabulary.word, Vocabulary.theme)
             .filter(Vocabulary.category == _['course_of'](student)).all())
-    seen = {}
-    locked = _['locked_theme_ids'](student)
+    counts = {}
     for vid, word, theme in rows:
-        st = status.get(vid)
-        if not st or (locked and _['official_id_of'](theme) in locked):
-            continue
+        key = _['official_id_of'](theme) or theme
+        c = counts.setdefault(key, {"all": set(), "learned": set(), "weak": set(), "fav": set()})
         w = word.lower()
-        seen.setdefault('all', set()).add(w)
-        if st == 'unfamiliar':
-            seen.setdefault('weak', set()).add(w)
-        seen.setdefault('theme:' + (_['official_id_of'](theme) or theme), set()).add(w)
-    count = lambda k: len(seen.get(k, ()))
-    opts = [{"key": "all", "label": "全部學過的字", "icon": "library", "count": count('all')},
-            {"key": "weak", "label": "不熟區", "icon": "dot", "count": count('weak')},
-            {"key": "fav", "label": "我的收藏", "icon": "star", "count": len(_['favorite_rows'](student))}]
-    for t in _['build_theme_list'](student):
-        if t["total"] and not t.get("locked"):
-            opts.append({"key": f'theme:{t["key"]}', "label": t["label"], "icon": t["icon"],
-                         "count": count(f'theme:{t["key"]}')})
+        c["all"].add(w)
+        if vid in status:
+            c["learned"].add(w)
+        if status.get(vid) == 'unfamiliar':
+            c["weak"].add(w)
+        if vid in fav_ids:
+            c["fav"].add(w)
+    opts = []
+    for t in open_themes(student):
+        c = counts.get(t["key"], {})
+        opts.append({"key": t["key"], "label": t["label"], "icon": t["icon"],
+                     "n": {k: len(c.get(k, ())) for k in SOURCE_KEYS}})
     return opts
 
 
@@ -460,49 +521,52 @@ def quiz_home(student_id):
     history = (Attempt.query.filter(Attempt.student_id == student.id, Attempt.finished_at.isnot(None),
                                     same_course)
                .order_by(Attempt.finished_at.desc()).limit(10).all())
-    return render_template('vocab_quiz_home.html', student=student, scopes=scope_options(student),
-                           types=TYPES, sizes=SIZES, history=history,
-                           pre_scope=request.args.get('scope') or 'all')
+    src, keys = parse_range(student, request.args)
+    return render_template('vocab_quiz_home.html', student=student, ranges=range_options(student),
+                           range_name=RANGE_NAMES.get(course, RANGE_NAMES['IELTS']),
+                           sources=SOURCES, pre_src=src, pre_keys=keys,
+                           types=TYPES, sizes=SIZES, history=history)
 
 
 @bp.route('/vocab-quiz/<int:student_id>/start')
 def quiz_start(student_id):
     student = student_or_404(student_id)
-    scope = request.args.get('scope') or 'all'
+    src, keys = parse_range(student, request.args)
     types = [t for t in request.args.getlist('type') if t in TYPE_KEYS] or TYPE_KEYS
     try:
         size = max(5, min(50, int(request.args.get('n') or 10)))
     except ValueError:
         size = 10
-    words, label = learned_words(student, scope)
-    back_url = url_for('vocab_quiz.quiz_home', student_id=student.id, scope=scope)
+    words, label = quiz_words(student, src, keys)
+    back_url = url_for('vocab_quiz.quiz_home', student_id=student.id, src=src, t=keys)
     if not words:
         return render_template('vocab_quiz.html', student=student, questions=[], scope_label=label,
                                back_url=back_url, attempt_id=None, empty=True,
-                               learn_url=_learn_url(student, scope))
+                               learn_url=_learn_url(student, src, keys))
     Vocabulary = _['Vocabulary']
     # 選擇題的干擾選項：同課程的字都可以用（build_questions 會挑同語言的意思）
     pool = Vocabulary.query.filter(Vocabulary.category == _['course_of'](student)).all()
     questions = build_questions(words, types, size, pool)
     db = _['db']
-    attempt = _['Attempt'](student_id=student.id, scope=scope, scope_label=label,
+    scope = f'src={src};t=' + ','.join(keys)
+    attempt = _['Attempt'](student_id=student.id, scope=scope[:120], scope_label=label[:120],
                            course=_['course_of'](student),
                            types=','.join(types), total=len(questions),
                            questions=json.dumps(questions, ensure_ascii=False))
     db.session.add(attempt)
     db.session.commit()
-    retry_url = url_for('vocab_quiz.quiz_start', student_id=student.id, scope=scope, type=types, n=size)
+    retry_url = url_for('vocab_quiz.quiz_start', student_id=student.id, src=src, t=keys, type=types, n=size)
     return render_template('vocab_quiz.html', student=student, questions=questions, scope_label=label,
                            back_url=back_url, attempt_id=attempt.id, empty=False,
                            retry_url=retry_url, type_names=TYPE_NAME,
-                           learn_url=_learn_url(student, scope))
+                           learn_url=_learn_url(student, src, keys))
 
 
-def _learn_url(student, scope):
-    if scope.startswith('theme:'):
-        return url_for('learn_theme', student_id=student.id, theme_key=scope[6:])
-    if scope == 'fav':
+def _learn_url(student, src, keys):
+    if src == 'fav':
         return url_for('learn_favorites', student_id=student.id)
+    if len(keys) == 1:
+        return url_for('learn_theme', student_id=student.id, theme_key=keys[0])
     return url_for('learn_home', student_id=student.id)
 
 
