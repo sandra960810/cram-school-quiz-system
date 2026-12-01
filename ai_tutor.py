@@ -369,6 +369,57 @@ def _toeic_payload(student, data):
             'given': L[given - 1] if given else '', 'answer': L[it['answer'] - 1]}
 
 
+def _toefl_payload(student, data):
+    """托福模擬考答錯的一題（toefl_mock.py）：選擇題或 Complete the Words 的一格。"""
+    mod = _['toefl_mock']
+    try:
+        a = _['db'].session.get(mod._['Attempt'], int(data.get('attempt_id')))
+        n = int(data.get('n'))
+    except (TypeError, ValueError):
+        return None
+    if not a or a.student_id != student.id:
+        return None
+    test = mod.load(a.section, a.rnd)
+    g = it = None
+    for grp in (test or {}).get('groups', []):
+        for q in grp['items']:
+            if q['n'] == n:
+                g, it = grp, q
+    if not it:
+        return None
+    given = json.loads(a.answers or '{}').get(str(n), 0) or 0
+    if mod.is_right(it, given):
+        return None
+    kind = mod.KINDS[g['kind']]
+    lines = [f'托福模擬考（2026 新制）・{mod.SECTIONS[a.section]["name"]}第 {a.rnd} 回・{kind[2]}（{kind[1]}）・第 {n} 題']
+    if it['type'] == 'word':
+        para = ''.join(s[1] if s[0] == 't' else (s[1]['shown'] + '_' * len(s[1]['missing'])
+                                                   if s[1] is not it else f'【{s[1]["shown"]}___】')
+                       for s in g['segs'])
+        lines.append('題型：段落中每隔一個字拿掉後半段，學生要打出缺少的字母（字母數固定）。')
+        lines.append('段落（【】是這一格）：\n' + para)
+        lines.append(f'正解：{it["word"]}（要補 {it["missing"]}）')
+        lines.append(f'學生寫：{(it["shown"] + str(given)) if given else "（沒有作答）"}')
+        if it['explain']:
+            lines.append('題庫解析：' + ' '.join(it['explain']))
+        return {'cache': f'explain:toefl:{test["id"]}:{n}:{mod.norm_word(str(given))}', 'message': '\n'.join(lines),
+                'lang': None, 'given': str(given), 'answer': it['word']}
+    L = mod.LETTERS
+    if g['cues']:
+        lines.append('錄音原文（學生只聽得到、看不到）：\n' + '\n'.join(f"{c['v']}: {c['t']}" for c in g['cues']))
+    for d in g['docs']:
+        lines.append((d['label'] or g['title'] or '文章') + '：\n' + '\n'.join(mod.plain(x) for x in d['lines']))
+    lines.append('題目：' + mod.plain(it['stem']))
+    lines.append('選項：\n' + '\n'.join(f'({L[i]}) {mod.plain(o)}' for i, o in enumerate(it['options'])))
+    lines.append(f'正解：({L[it["answer"] - 1]})')
+    given = int(given or 0)
+    lines.append(f'學生選：{"(" + L[given - 1] + ")" if given else "（沒有作答）"}')
+    if it['explain']:
+        lines.append('題庫解析：' + mod.plain(' '.join(it['explain'])))
+    return {'cache': f'explain:toefl:{test["id"]}:{n}:{given}', 'message': '\n'.join(lines), 'lang': None,
+            'given': L[given - 1] if given else '', 'answer': L[it['answer'] - 1]}
+
+
 def explain_payload(student, data):
     """依前端送來的「哪一題」找出要給 AI 看的內容。回傳 dict 或 None（找不到這題、或這題其實答對了）。"""
     kind = data.get('kind')
@@ -418,6 +469,8 @@ def explain_payload(student, data):
         return _mock_payload(kind, student, data)
     if kind == 'toeic':
         return _toeic_payload(student, data)
+    if kind == 'toefl':
+        return _toefl_payload(student, data)
     if kind == 'vocab':
         Attempt, Answer = _['vocab_quiz']._['Attempt'], _['vocab_quiz']._['Answer']
         try:
@@ -587,6 +640,8 @@ def weak_profile(student, exam):
         _mock_profile(student, prof, 'topik')
     elif exam['key'] == 'toeic':
         _toeic_profile(student, prof)
+    elif exam['key'] == 'toefl':
+        _toefl_profile(student, prof)
     prof['weak'].sort(key=lambda w: w['rate'])
     return prof
 
@@ -716,6 +771,43 @@ def _toeic_profile(student, prof):
         if not n:
             continue
         name = f'Part {p} {mod.PARTS[p]["name"]}'
+        prof['stats'].append({'label': f'模擬考 {name}答對率', 'value': round(r * 100 / n), 'unit': '%'})
+        if r / n < 0.8:
+            prof['weak'].append({'area': f'模擬考・{name}', 'detail': f'答對 {r}/{n}（{round(r * 100 / n)}%）',
+                                 'rate': r / n})
+    prof['examples'] += examples
+
+
+def _toefl_profile(student, prof):
+    """托福模擬考：各題型（補完單字、生活短文、學術短文、選出回應…）的答對率與最近答錯的題目。"""
+    mod = _['toefl_mock']
+    A = mod._['Attempt']
+    rows = A.query.filter_by(student_id=student.id).order_by(A.id.desc()).limit(20).all()
+    if not rows:
+        return
+    prof['has_data'] = True
+    kinds, examples = {}, []
+    for a in rows:
+        test = mod.load(a.section, a.rnd)
+        if not test:
+            continue
+        given = json.loads(a.answers or '{}')
+        for g in test['groups']:
+            for it in g['items']:
+                ok = mod.is_right(it, given.get(str(it['n']), 0) or 0)
+                t = kinds.setdefault(g['kind'], [0, 0])
+                t[0] += ok
+                t[1] += 1
+                if not ok and len(examples) < 6:
+                    if it['type'] == 'word':
+                        examples.append(f'[Complete the Words] {it["shown"]}___ — 正解 {it["word"]}')
+                    elif g['kind'] != 'response':
+                        examples.append(f'[{mod.KINDS[g["kind"]][2]}] {mod.plain(it["stem"])[:120]} — 正解 '
+                                        f'{mod.plain(it["options"][it["answer"] - 1])}')
+    for k, (r, n) in kinds.items():
+        if not n:
+            continue
+        name = f'{mod.KINDS[k][1]}（{mod.KINDS[k][2]}）'
         prof['stats'].append({'label': f'模擬考 {name}答對率', 'value': round(r * 100 / n), 'unit': '%'})
         if r / n < 0.8:
             prof['weak'].append({'area': f'模擬考・{name}', 'detail': f'答對 {r}/{n}（{round(r * 100 / n)}%）',

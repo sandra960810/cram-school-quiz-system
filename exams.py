@@ -23,10 +23,10 @@ EXAMS = [
     {"key": "toeic", "name": "多益", "en": "TOEIC", "course": "TOEIC", "icon": "briefcase", "ready": True,
      "desc": "職場情境單字：單字庫、背單字神器與 Part 1～7 模擬考",
      "features": ["learn", "vocab_quiz", "mock"]},
-    # 托福：2026-12 先做單字（約 8,000 字、16 個學科主題，見 toefl/README.md），模擬考還沒做
+    # 托福：2026-12 單字（約 8,000 字、16 個學科主題，見 toefl/README.md）＋2026 新制模擬考（toefl_mock.py）
     {"key": "toefl", "name": "托福", "en": "TOEFL", "course": "TOEFL", "icon": "cap", "ready": True,
-     "desc": "學術單字：生物、地科、天文、歷史等 16 個學科主題的單字庫與背單字神器",
-     "features": ["learn", "vocab_quiz"]},
+     "desc": "學術單字：16 個學科主題的單字庫、背單字神器與 2026 新制模擬考",
+     "features": ["learn", "vocab_quiz", "mock"]},
     {"key": "topik", "name": "韓檢", "en": "TOPIK", "course": "TOPIK", "icon": "letter", "ready": True,
      "desc": "韓國語文能力測驗：1～6 級分級單字庫、背單字神器與 TOPIK I／II 模擬考", "lang": "ko",
      "features": ["learn", "vocab_quiz", "mock1", "mock2"],
@@ -49,7 +49,7 @@ DEFAULT_EXAM = "ielts"
 
 # 這些網址只屬於某個考試：進到這裡一律算那個考試（例如模擬測驗區是雅思的）
 PATH_EXAM = [("/exam/", "ielts"), ("/phonics/", "basic"), ("/jlpt-mock/", "jlpt"), ("/topik-mock/", "topik"),
-             ("/toeic-mock/", "toeic")]
+             ("/toeic-mock/", "toeic"), ("/toefl-mock/", "toefl")]
 
 
 # ---------------------------------------------------------------------------
