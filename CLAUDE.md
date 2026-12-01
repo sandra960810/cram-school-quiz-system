@@ -61,6 +61,8 @@ jlpt_audio.bat      在櫃台電腦產生日檢模擬考聽解音檔（雙擊）
 topik_mock.py       韓檢模擬考 /topik-mock/<學生id>：TOPIK I／II 各十回，作答、交卷顯示正解、算總分與級數、寫作 AI 批改（Blueprint）
 topik_mock/         韓檢模擬考題庫 TOPIK1.txt、TOPIK2.txt，第 2 回起 TOPIK1-2.txt…（純文字格式，見 README.md）
 topik_audio.bat     在櫃台電腦產生韓檢模擬考聽力音檔（雙擊）
+toeic_mock.py       多益模擬考 /toeic-mock/<學生id>：Part 1～7 各多回，聽力逐句 edge-tts 錄音、交卷檢討、錯題本（Blueprint）
+toeic_mock/         多益模擬考題庫 P1-1.txt～P7-5.txt（純文字格式，見 README.md）；Part 1 照片在 static/images/toeic_mock/
 set_ai_key.bat      在櫃台電腦設定 AI 老師的 API 金鑰（存進 ai_key.txt，不進 git）
 site_tunnel.bat     官網固定網址 www.trinity413.com 的 Cloudflare 具名通道（開機自動執行，log 在 site_tunnel_log.txt）
 set_mail.bat        設定官網諮詢通知信的寄件帳號（instance/mail.json，不進 git）
@@ -105,7 +107,7 @@ static/kana_keyboard.js    日文輸入：羅馬拼音自動轉假名＋五十�
 - `/dashboard/<學生id>` 是**選擇考試**頁；`/dashboard/<學生id>/<考試>`（ielts、toeic）是該考試的功能選單
 - 目前在哪個考試記在 cookie `exam`，單字學習、單字測驗都只看該考試的課程（`Vocabulary.category`，
   例如 `IELTS`、`TOEIC`），用 `exams.course_of(student)` 取得，**不要再用 `student.enrolled_course`**
-- `features` 決定開哪些功能：雅思有 learn／vocab_quiz／exam，多益與一般英文有 learn／vocab_quiz，
+- `features` 決定開哪些功能：雅思有 learn／vocab_quiz／exam，多益有 learn／vocab_quiz／mock（Part 1～7 模擬考），一般英文有 learn／vocab_quiz，
   零基礎多一個 phonics（ABC 與發音教學）；`/exam/` 一律算雅思、`/phonics/` 一律算零基礎
 - 主題清單 `OFFICIAL_THEMES` 每筆有 `course`；多益主題編號是 T01–T12、零基礎 B01–B13、一般英文 G01–G15，避免和雅思 01–15 混在一起
 - 色系：**全站同一套官網色系**（2026-11 使用者要求「測驗系統的設計直接跟官網風格一樣」，原本各考試各一色已拿掉）。每個樣板的 `<html data-exam="{{ exam.key }}">` 還在（韓文、日文的發音與字型要用），`theme.css` 不再依它換色
@@ -238,6 +240,23 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   四題一次批改，分數在 Python 端加總；頁面保留「AI 老師的評分不等於真實考試」。寫作可用螢幕韓文鍵盤（`HangulKeyboard.attachAll`）
 - 聽力音檔由題庫台詞用 edge-tts 產生（`tools/make_topik_audio.py`，一回一個 mp3，不進 git）；沒有音檔時頁面提示雙擊 `topik_audio.bat`
 - 改題目後一定要跑 `python tools/check_topik_mock.py`
+
+## 多益模擬考（toeic_mock.py）
+
+- 2026-12 使用者要求：多益模擬考**分成 7 個 Part 做，先各 5 回**，每一回內容絕對不能重複、符合多益規範、聽力題和音檔要對上、題目嚴謹、要有錯題與解析
+- 一個 Part 的一回一個檔：`toeic_mock/P3-2.txt`＝Part 3 第 2 回；題數、題號、題型比照正式多益（Part 1 6 題…Part 7 54 題，見 `toeic_mock/README.md`）。
+  同一回的 Part 1～7 合起來是一份完整的 200 題，全部考完首頁顯示參考分數（`scaled()` 近似換算，標明只是參考）
+- 網址 `/toeic-mock/<id>`（首頁）、`/P3-2`（作答，POST 交卷）、`/result/<作答id>`（檢討）、`/mistakes?part=3`（錯題本：每回最近一次答錯的題目）、
+  `/audio/P3-2/<第幾段>`（錄音）。作答紀錄 `ToeicMockAttempt`（part、rnd、answers、correct、total）
+- **聽力錄音不用另外產生**：伺服器依題庫文字一句一句用 edge-tts 產生（`word_audio.ensure_audio`，共用快取），網址只有編號、不送文字；
+  美英澳加四種口音（說話者代號 W-Am、M-Br、W-Au、M-Cn…，`VOICES`），旁白唸題號與 Part 3／4 的題目。播放順序與停頓在 `timeline()`，
+  比照正式考試只播一次；開聽力頁就在背景先產生（`warm_audio`），前端載不到會重試、失敗停在那句可以接著播（沿用 PR #199 的做法）。
+  檢討頁和錯題本每題都能「重聽這題」並看原文。`python tools/make_toeic_audio.py` 可以一次全部先產生
+- Part 1 照片只用 CC0／公眾領域（Openverse 搜尋），來源列在 `static/images/toeic_mock/README.md`
+- 權限：多益功能 `mock`（後台審核頁多益「模擬考」），開哪幾回在「模考開放的回數」逐回勾（`mock_open`，例如 `["P1-1", "P5-2"]`）；沒逐回設定過的學生開了 mock 就全部回數都開
+- 答錯的題目有「問 AI 老師」（`ai_slot('toeic', attempt_id=…, n=…)`，`ai_tutor._toeic_payload`）；AI 弱點練習會看各 Part 的答對率（`_toeic_profile`）
+- 寫題目時：解析一律寫「正解 (B)。…」並說明其他選項錯在哪（陷阱）；正解位置要平均；數字、時間、房號這類選項依順序排
+- 改題目後一定要跑 `python tools/check_toeic_mock.py`
 
 ## AI 學習教練（ai_tutor.py）
 
@@ -514,6 +533,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - ✅ 學生註冊／登入與工作人員審核開通（依課程開功能、等級、開通與課程日期）；原本的單字、題庫編輯後台暫停
 - ✅ 韓檢模擬考 TOPIK I、TOPIK II 各十回（2026-11 從三回逐回補到十回，每回 70／104 題，各回題目不重複；交卷顯示正解與解析、總分與級數；寫作 AI 批改；聽力音檔在櫃台電腦雙擊 `topik_audio.bat` 產生）
 - ✅ 日檢模擬考 N5～N1 各 10 回（共 50 回，每回 67／85／102／105／107 題，各回題目不重複）（交卷顯示正解與解析、估計分數；聽解音檔在櫃台電腦雙擊 `jlpt_audio.bat` 產生）
+- ✅ 多益模擬考 Part 1～7（每回 200 題拆成七個 Part，聽力美英澳加口音逐句錄音、交卷看解析、錯題本、AI 解釋錯題）
 - ⬜ 托福（後台已有開關，內容還沒開發）
 - ✅ 聽力題庫 **10 回**（L01–L10 完成，各 40 題解析；音檔在櫃台電腦雙擊 `listening_audio.bat` 產生）
 - ✅ 閱讀題庫 **10 回**（R01–R10 完成，各 3 篇 40 題含解析；主題不重複，也避開聽力題庫的主題）
@@ -532,6 +552,8 @@ python tools/make_jlpt_audio.py          # 產生日檢模擬考聽解音檔
 python tools/check_topik_mock.py         # 檢查韓檢模擬考題庫（改完題目必跑）
 python tools/check_word_roots.py         # 檢查字根字首資料（改完 morphology/roots.txt 必跑）
 python tools/make_topik_audio.py         # 產生韓檢模擬考聽力音檔
+python tools/check_toeic_mock.py         # 檢查多益模擬考題庫（改完題目必跑）
+python tools/make_toeic_audio.py         # 一次產生多益模擬考全部聽力錄音（平常網站會自己產生）
 python tools/check_ai_tutor.py           # 檢查 AI 學習教練（假 AI，不花錢；--real 用真金鑰）
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
 python app.py                            # 直接起 server（平常用 run.bat）

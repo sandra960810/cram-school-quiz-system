@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-exam="{{ exam.key }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多益模擬考</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='exam.css') }}">
+    <style>
+        .banner { background: var(--hero); color: var(--hero-ink); padding: 22px 26px; border-radius: 14px; margin-bottom: 20px; box-shadow: var(--edge-hero); }
+        .banner h1 { margin: 0 0 6px; font-size: 24px; }
+        .banner p { margin: 0 0 10px; line-height: 1.7; font-size: 14px; }
+        .skill { font-size: 15px; font-weight: bold; color: var(--muted); margin: 22px 0 10px; letter-spacing: 1px; }
+        .pt { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: var(--edge); border-left: 3px solid var(--bar);
+              margin-bottom: 12px; display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 12px; align-items: center; }
+        .pt h2 { margin: 0; font-size: 18px; color: var(--deep); }
+        .pt h2 small { font-weight: normal; color: var(--muted); font-size: 13px; margin-left: 6px; }
+        .pt .sub { color: var(--muted); font-size: 13px; line-height: 1.6; margin-top: 4px; }
+        .cells { display: flex; flex-wrap: wrap; gap: 8px; }
+        .cell { text-decoration: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 86px; color: var(--ink);
+                background: #fff; font-size: 14px; line-height: 1.4; }
+        .cell:hover { border-color: var(--primary); box-shadow: var(--edge-raised); }
+        .cell b { display: block; font-size: 14px; }
+        .cell span { font-size: 12.5px; color: var(--muted); }
+        .cell.done { background: var(--ok-50); border-color: transparent; }
+        .cell.done span { color: var(--ok-ink); font-weight: bold; }
+        .cell .rv { display: block; font-size: 12px; color: var(--primary); margin-top: 2px; }
+        .none { color: var(--muted); font-size: 14px; }
+        .full { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: var(--edge); margin-bottom: 12px; line-height: 1.8; font-size: 14px; }
+        .full .big { font-size: 20px; font-weight: bold; color: var(--deep); }
+        .tools { display: flex; gap: 10px; flex-wrap: wrap; }
+        .tool { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; background: #fff; color: var(--ink);
+                border-radius: 999px; padding: 8px 16px; box-shadow: var(--edge); font-weight: bold; font-size: 14px; }
+        .tool .n { background: var(--bad-50); color: var(--bad-ink); border-radius: 999px; padding: 0 8px; font-size: 12.5px; }
+        @media (max-width: 700px) { .pt { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="exam-wrap">
+    <div class="nav-row">
+        <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key='toeic') }}" class="nav-back"><span class="arrow">←</span>多益</a>
+    </div>
+    <div class="banner">
+        <h1>{{ icon('exam') }} 多益模擬考</h1>
+        <p>比照正式多益 TOEIC Listening &amp; Reading 的七大題型、題數與題號，Part 1～7 分開練，每回題目都不一樣。
+            聽力用美、英、澳、加四種口音的真人語音，錄音只播一次；交卷馬上看正解、中文解析與錄音原文。
+            同一回的 Part 1～7 都考完，就等於一份完整的 200 題模考，會換算參考分數。</p>
+        <div class="tools">
+            <a class="tool" href="{{ url_for('toeic_mock.mistakes', student_id=student.id) }}">{{ icon('notebook') }} 錯題本{% if wrong %} <span class="n">{{ wrong }}</span>{% endif %}</a>
+            <a class="ai-cta" style="margin:0" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='toeic') }}">
+                <span class="ai-cta-ic">{{ icon('target') }}</span>
+                <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依你各 Part 的答對率出題</span>
+                <span class="arrow" style="color:var(--primary)">→</span>
+            </a>
+        </div>
+    </div>
+
+    {% if full %}
+    <div class="skill">完整模考成績（同一回 Part 1～7）</div>
+    {% for f in full %}
+    <div class="full">
+        <b>第 {{ f.rnd }} 回</b>：
+        {% if f.summary %}
+            <span class="big">參考總分 {{ f.summary.total }} / 990</span>
+            （聽力 {{ f.summary.listening.score }}：答對 {{ f.summary.listening.raw }}/{{ f.summary.listening.total }}；
+            閱讀 {{ f.summary.reading.score }}：答對 {{ f.summary.reading.raw }}/{{ f.summary.reading.total }}）
+            <div class="none">分數依答對題數近似換算，正式考試會依每次難度等化，只是參考。</div>
+        {% else %}
+            已完成 {{ f.done }} / 7 個 Part，七個都考完就會算出參考分數。
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% set ns = namespace(skill='') %}
+    {% for p in parts %}
+    {% if p.skill != ns.skill %}{% set ns.skill = p.skill %}
+    <div class="skill">{{ 'LISTENING 聽力（約 45 分鐘，100 題）' if p.skill == 'listening' else 'READING 閱讀（75 分鐘，100 題）' }}</div>
+    {% endif %}
+    <div class="pt">
+        <div>
+            <h2>Part {{ p.part }} {{ p.name }}<small>{{ p.en }}</small></h2>
+            <div class="sub">每回 {{ p.count }} 題（第 {{ p.start }}～{{ p.start + p.count - 1 }} 題）{% if p.minutes %}・建議 {{ p.minutes }} 分鐘{% endif %}</div>
+        </div>
+        <div class="cells">
+            {% for c in p.cells %}
+            {% if c.attempt %}
+            <a class="cell done" href="{{ url_for('toeic_mock.result', student_id=student.id, attempt_id=c.attempt.id) }}">
+                <b>第 {{ c.rnd }} 回</b><span>{{ c.attempt.correct }}/{{ c.attempt.total }} 題</span><span class="rv">看檢討</span></a>
+            {% else %}
+            <a class="cell" href="{{ url_for('toeic_mock.take', student_id=student.id, part=p.part, rnd=c.rnd) }}">
+                <b>第 {{ c.rnd }} 回</b><span>開始作答</span></a>
+            {% endif %}
+            {% else %}
+            <span class="none">題目準備中</span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+    {% if hidden %}<p class="none">另有 {{ hidden }} 回尚未開通，請洽櫃台。</p>{% endif %}
+</div>
+</body>
+</html>

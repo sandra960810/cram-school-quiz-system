@@ -1,0 +1,202 @@
+@test 2｜1
+// Part 2 應答問題 第 1 回（7～31 題）。S＝錄音問句，V＝問的人 答的人。題目全部原創。
+
+Q
+V W-Am M-Br
+S Where should I put these extra brochures?
+A Yes, they were printed yesterday.
+A On the shelf by the reception desk.*
+A About two hundred copies.
+= 正解 (B)。Where 問地點，回答「接待櫃台旁的架子上」最適當。(A) 用 Yes 回答 Wh 問句，而且答非所問；(C) 回答數量，是用 brochures（多份手冊）聯想的陷阱。
+
+Q
+V M-Cn W-Au
+S When does the new accountant start?
+A She's from the Denver office.
+A Yes, he counted them twice.
+A Next Monday, I believe.*
+= 正解 (C)。When 問時間，「我想是下週一」直接回答。(A) 回答她從哪裡來；(B) 用 Yes 回答 Wh 問句，而且 counted 和 accountant 發音相近，是聲音陷阱。
+
+Q
+V W-Br M-Am
+S Who's in charge of ordering office supplies?
+A Tomás handles that now.*
+A Some pens and paper.
+A The supply room is locked.
+= 正解 (A)。Who 問人，「現在是 Tomás 負責」直接回答。(B) 說的是要訂的東西，不是人；(C) 重複 supply 這個字，是重複字陷阱。
+
+Q
+V M-Au W-Am
+S Would you like me to print the agenda for you?
+A That would be very helpful, thanks.*
+A It was a long meeting.
+A The printer is a new model.
+= 正解 (A)。對方提議幫忙印議程，接受提議「那會很有幫助，謝謝」最自然。(B) 由 agenda 聯想到會議；(C) 重複 print 的相關字 printer，都是陷阱。
+
+Q
+V W-Cn M-Br
+S Why was the train delayed this morning?
+A At platform six.
+A There was a signal problem near the station.*
+A I usually take the bus.
+= 正解 (B)。Why 問原因，「車站附近號誌故障」說明原因。(A) 回答地點；(C) 說自己通常搭公車，沒有回答原因。
+
+Q
+V M-Am W-Br
+S How much does it cost to rent the banquet hall?
+A Yes, it's quite large.
+A For the company's anniversary dinner.
+A It depends on the number of guests.*
+= 正解 (C)。How much 問價錢，「看賓客人數而定」是間接但合理的回答。(B) 回答目的；(A) 用 Yes 回答 Wh 問句。
+
+Q
+V W-Au M-Cn
+S You've already reviewed the budget proposal, haven't you?
+A No, I'll do it this afternoon.*
+A It's on the third floor.
+A A higher budget than last year.
+= 正解 (A)。附加問句確認「你已經看過預算提案了吧」，回答「還沒，我今天下午看」最適當。(B) 回答地點；(C) 重複 budget，是重複字陷阱。
+
+Q
+V M-Br W-Am
+S Which conference room did you book for the interview?
+A I'll read that book next.
+A She has an impressive résumé.
+A The one with the projector.*
+= 正解 (C)。Which 問哪一間，「有投影機的那間」直接回答。(B) 由 interview 聯想到應徵者；(A) 把 book（預約）當成「書」，是一字多義陷阱。
+
+Q
+V W-Am M-Au
+S Isn't the café across the street closed on Sundays?
+A I'll have a large coffee, please.
+A No, it's open every day now.*
+A Actually, it opened a branch downtown.
+= 正解 (B)。否定疑問句確認咖啡店週日是否沒開，回答「不，現在每天都有開」最適當。(A) 由 café 聯想到點咖啡；(C) 說開了分店，沒有回答週日的營業。
+
+Q
+V M-Cn W-Br
+S Could you help me move these boxes to the storage room?
+A They arrived in good condition.
+A Sure, just give me a minute.*
+A The room has two windows.
+= 正解 (B)。請求協助搬箱子，「好啊，等我一下」接受請求。(A) 由 boxes 聯想到貨到了；(C) 重複 room。
+
+Q
+V W-Br M-Am
+S The client meeting has been moved to Thursday.
+A I met her at the trade fair.
+A Then I'll update my calendar.*
+A It moved to a bigger office.
+= 正解 (B)。對方告知會議改到星期四，回應「那我更新一下行事曆」最自然。(A) 用 met 呼應 meeting；(C) 重複 moved，都是陷阱。
+
+Q
+V M-Au W-Cn
+S How often do you back up the computer files?
+A At the back of the building.
+A A new computer system.
+A Every Friday evening.*
+= 正解 (C)。How often 問頻率，「每週五晚上」直接回答。(A) 把 back up（備份）的 back 用成「後面」；(B) 重複 computer。
+
+Q
+V W-Am M-Br
+S Do you want to take a taxi or walk to the restaurant?
+A It's only ten minutes on foot.*
+A Yes, the food was excellent.
+A A table for four people.
+= 正解 (A)。選擇疑問句（搭計程車還是走路），「走路只要十分鐘」表示選走路。選擇疑問句不能用 Yes 回答，所以 (B) 錯；(C) 由 restaurant 聯想到訂位。
+
+Q
+V M-Br W-Au
+S Who will be giving the presentation at the sales meeting?
+A Ms. Yamada from the marketing team.*
+A Several new products.
+A It was a great gift.
+= 正解 (A)。Who 問人，回答「行銷部的山田小姐」。(B) 回答主題；(C) 把 presentation 聯想到 present（禮物），是陷阱。
+
+Q
+V W-Cn M-Am
+S Where can I find the instructions for the new copier?
+A Twenty pages per minute.
+A They're in the top drawer of my desk.*
+A Yes, I can copy it for you.
+= 正解 (B)。Where 問地點，「在我書桌最上面的抽屜」直接回答。(A) 說影印速度；(C) 用 Yes 回答 Wh 問句，而且重複 copy。
+
+Q
+V M-Am W-Br
+S Why don't we ask Daniel to join the project team?
+A That's a great idea.*
+A Because the project is behind schedule.
+A He joined the company in May.
+= 正解 (A)。Why don't we…? 是提議（我們何不…），不是問原因，回答「好主意」最適當。(B) 用 Because 回答，誤以為是問原因；(C) 重複 join 的過去式 joined。
+
+Q
+V W-Au M-Br
+S When is the deadline for the grant application?
+A Yes, it's a new application.
+A A grant from the city council.
+A I'll have to check the Web site.*
+= 正解 (C)。When 問截止日期，「我得查一下網站」是 TOEIC 常見的「不直接回答」正解，表示自己也不確定。(B) 重複 grant；(A) 用 Yes 回答 Wh 問句，而且重複 application。
+
+Q
+V M-Cn W-Am
+S Has the shipment from Hartley Foods arrived yet?
+A It was shipped by air.
+A Fresh fruit and vegetables.
+A The truck is being unloaded right now.*
+= 正解 (C)。問貨到了沒，「卡車現在正在卸貨」表示到了。(B) 回答貨物內容；(A) 用 shipped 呼應 shipment。
+
+Q
+V W-Br M-Au
+S I can't seem to log in to the employee portal.
+A The IT department reset everyone's password yesterday.*
+A A log of all visitors.
+A It's a very important port.
+= 正解 (A)。對方說登不進員工入口網站，回應「資訊部昨天重設了大家的密碼」提供可能的原因，最合理。(B) 把 log in 的 log 用成「紀錄」；(C) 用 port 呼應 portal，是聲音陷阱。
+
+Q
+V M-Am W-Cn
+S Should we hire a caterer or prepare the food ourselves?
+A A caterer would save us a lot of time.*
+A Yes, I prepared the report.
+A Around forty employees.
+= 正解 (A)。選擇疑問句，「請外燴可以幫我們省很多時間」表示選外燴。(B) 用 Yes 回答選擇疑問句，而且重複 prepare；(C) 回答人數。
+
+Q
+V W-Am M-Cn
+S What did the customer say about the late delivery?
+A It will be delivered by noon.
+A She was understanding about it.*
+A No, I don't think so.
+= 正解 (B)。What 問客戶說了什麼，「她很體諒」回答客戶的反應。(A) 由 delivery 聯想到送貨時間；(C) 用 No 回答 Wh 問句。
+
+Q
+V M-Br W-Am
+S Aren't you attending the workshop on Friday?
+A Room 210, on the second floor.
+A I have to meet a client that day.*
+A Work in small groups.
+= 正解 (B)。否定疑問句「你不是要參加週五的研習嗎？」，回答「那天我要見客戶」間接表示不能參加。(A) 回答地點；(C) 用 work 呼應 workshop。
+
+Q
+V W-Cn M-Au
+S Which supplier offered the lowest price?
+A The one in Brisbane did.*
+A Prices usually rise in the summer.
+A Yes, I can offer you a discount.
+= 正解 (A)。Which 問哪一家，「布里斯本那家」直接回答。(B) 重複 price；(C) 用 Yes 回答 Wh 問句並重複 offer。
+
+Q
+V M-Au W-Br
+S Let's review the survey results before the meeting.
+A We surveyed over three hundred people.
+A The view from the window is lovely.
+A I just sent them to your inbox.*
+= 正解 (C)。對方提議會前一起看調查結果，回答「我剛寄到你的信箱了」最自然，表示可以開始看。(B) 用 view 呼應 review；(A) 由 survey 聯想到受訪人數，沒有回應提議。
+
+Q
+V W-Am M-Am
+S How was the training session yesterday?
+A It's at nine o'clock.
+A By train, I think.
+A Very informative, actually.*
+= 正解 (C)。How was…? 問感想，「其實很有收穫」直接回答。(B) 用 train 呼應 training；(A) 回答時間，而且時態不合（問的是昨天）。

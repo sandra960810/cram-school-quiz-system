@@ -1,0 +1,214 @@
+@test 4｜1
+// Part 4 簡短獨白 第 1 回（71～100 題）。題目全部原創。
+
+# telephone message
+> W-Br: Hello, Mr. Abara. This is Fiona from Castell Auto Repair. We've finished the inspection of your car, and everything looks fine except for the rear brakes. They're quite worn, and I'd recommend replacing them soon. We have the parts in stock, so we could do the work this afternoon if you'd like. It would add about two hours to the job, and the cost would be around two hundred dollars. Please call me back before one o'clock to let me know whether you want us to go ahead. Otherwise, your car will be ready to pick up at three.
+Q Where does the speaker work?
+A At a car rental agency
+A At a gas station
+A At a parts factory
+A At a repair shop*
+= 正解 (D)。說話者自我介紹是 Castell Auto Repair 的 Fiona，剛檢查完對方的車，是在汽車維修廠工作。
+Q What problem does the speaker mention?
+A Some parts are out of stock.
+A Some brakes need to be replaced.*
+A A bill was not paid.
+A A car was delivered late.
+= 正解 (B)。她說除了後煞車以外都沒問題，後煞車磨損很嚴重，建議盡快更換（I'd recommend replacing them soon）。零件有現貨，所以 (A) 錯。
+Q Why should the listener call back before one o'clock?
+A To schedule an inspection
+A To approve some additional work*
+A To change a pickup time
+A To ask for a discount
+= 正解 (B)。她請對方一點前回電，告訴她要不要讓他們進行（whether you want us to go ahead），也就是同意加做換煞車的工作。
+
+# announcement
+> M-Am: Attention, shoppers. Today only, Grantham Home Goods is offering twenty percent off all kitchen appliances, including blenders, toasters, and coffee makers. To receive the discount, simply mention today's sale at any register. And don't forget about our free cooking demonstration at two P.M. in the back of the store. Chef Laura Kim will be showing how to prepare quick, healthy meals using our newest line of cookware. Seating is limited, so we recommend arriving a few minutes early.
+Q What is being discounted?
+A Kitchen appliances*
+A Furniture
+A Gardening tools
+A Bedding
+= 正解 (A)。廣播說今天所有 kitchen appliances（廚房家電）打八折，包括果汁機、烤麵包機、咖啡機。
+Q What will happen at two P.M.?
+A A store will close.
+A A new product will be released.
+A A cooking demonstration will take place.*
+A A prize will be awarded.
+= 正解 (C)。下午兩點在店後方有免費的烹飪示範（free cooking demonstration）。
+Q Why does the speaker recommend arriving early?
+A The event will start sooner than planned.
+A Samples will run out.
+A Parking is difficult.
+A Seating is limited.*
+= 正解 (D)。最後一句 Seating is limited, so we recommend arriving a few minutes early（座位有限，建議提早幾分鐘到）。
+
+# excerpt from a meeting
+> W-Cn: OK, everyone, before we finish, I want to talk about the new time-tracking software. Starting next Monday, all project hours will be recorded with this system instead of on paper timesheets. I know some of you are worried it'll take a long time to learn. Honestly, it took me ten minutes. Still, Arjun from IT will be holding two short training sessions this week, one on Wednesday and one on Thursday. Please sign up for one of them on the sheet by the kitchen. Attendance is required, even if you've used similar programs before.
+Q What will happen next Monday?
+A A new system will begin to be used.*
+A A project deadline will pass.
+A A new staff member will start work.
+A A kitchen will be renovated.
+= 正解 (A)。她說下週一開始所有專案工時都改用新的工時軟體記錄，不再用紙本。
+Q Why does the speaker say, "Honestly, it took me ten minutes"?
+A To complain about a slow computer
+A To ask for more time to finish a task
+A To explain why she was late
+A To suggest that the software is easy to learn*
+= 正解 (D)。前一句是「我知道有些人擔心要花很久才學得會」，她接著說「說真的，我花了十分鐘」，意思是這個軟體很容易學。
+Q What are the listeners asked to do?
+A Submit paper timesheets
+A Sign up for a training session*
+A Contact the IT department
+A Install a program at home
+= 正解 (B)。她請大家在廚房旁的登記表上報名其中一場訓練（sign up for one of them），而且一定要參加。
+
+# radio broadcast
+> M-Au: You're listening to Radio Ninety-Four's morning traffic report. If you're heading downtown on Route Nine, expect delays of up to thirty minutes. A truck has broken down in the left lane near the Fenwick Bridge, and crews are working to move it. Drivers are advised to take Harbor Road instead. Also, remember that the Saturday farmers market will close several streets around Central Square this weekend. We'll have more traffic updates every fifteen minutes. But first, here's Dana Ruiz with the weather.
+Q What is causing a delay on Route Nine?
+A A vehicle that has broken down*
+A Bad weather
+A Road construction
+A A sporting event
+= 正解 (A)。播報說 A truck has broken down in the left lane（一輛卡車在左線拋錨），所以九號公路會延誤。
+Q What are drivers advised to do?
+A Leave home early
+A Take public transportation
+A Use a different road*
+A Drive slowly near a bridge
+= 正解 (C)。Drivers are advised to take Harbor Road instead（建議改走 Harbor Road），也就是改走別條路。
+Q What will listeners hear next?
+A A weather report*
+A A traffic update
+A An advertisement
+A A music program
+= 正解 (A)。最後一句 here's Dana Ruiz with the weather（接下來由 Dana Ruiz 帶來天氣），所以下一段是氣象。路況更新是每十五分鐘一次，不是「接下來」。
+
+# talk
+> W-Am: Good morning, and welcome to the Brightwater Glass Factory. My name is Helen, and I'll be your guide today. Our company has been making glass products here since nineteen sixty-two, and today we'll walk through the main production floor. You'll see how our artists shape glass by hand, just as they did sixty years ago. Because the furnaces are extremely hot, please stay behind the yellow lines at all times. At the end of the tour, you'll have a chance to visit our gift shop, where all tour participants receive ten percent off.
+Q Who most likely are the listeners?
+A Factory employees
+A Tour participants*
+A Glass artists
+A Store managers
+= 正解 (B)。說話者歡迎大家來到玻璃工廠並說自己是今天的導覽員（your guide），聽眾是參加導覽的人。
+Q What are the listeners asked to do?
+A Wear protective glasses
+A Keep their voices down
+A Stay behind some lines*
+A Avoid taking photographs
+= 正解 (C)。因為爐子非常燙，請大家 stay behind the yellow lines at all times（隨時待在黃線後面）。
+Q What will the listeners receive at the gift shop?
+A A discount*
+A A product catalog
+A A free sample
+A A certificate
+= 正解 (A)。參加導覽的人在禮品店都有九折（receive ten percent off），也就是折扣。
+
+# telephone message
+> M-Br: Hi, Ms. Delgado, this is Owen Price from Sunlit Travel. I'm calling about your trip to Lisbon next month. Unfortunately, the hotel you chose has just informed us that it will be closed for renovations during your stay. I've found two similar hotels in the same neighborhood, and both are available for your dates. I've e-mailed you the details, including photos and prices. One of them is actually a little cheaper. Could you take a look and let me know which one you prefer by Friday? I'd like to confirm the reservation before rooms start to fill up.
+Q What is the purpose of the call?
+A To confirm a flight
+A To recommend a tour package
+A To report a problem with a hotel booking*
+A To request a payment
+= 正解 (C)。他打來說客人選的飯店在住宿期間要整修關閉，需要換飯店，是通知訂房出了問題。
+Q What did the speaker send to the listener?
+A A boarding pass
+A A city map
+A A revised invoice
+A Information about some hotels*
+= 正解 (D)。他說已經把兩間類似飯店的細節，包括照片和價格寄電子郵件給她（I've e-mailed you the details）。
+Q Why does the speaker want a response by Friday?
+A Rooms may become unavailable.*
+A A discount will expire.
+A He will be out of the office.
+A The listener's trip has been moved.
+= 正解 (A)。他想在房間開始被訂滿之前確認訂房（before rooms start to fill up），也就是擔心房間沒了。
+
+# introduction
+> W-Au: Thank you all for coming to tonight's awards dinner. It's my pleasure to introduce this year's winner of the Community Builder Award, Mr. Samuel Osei. Five years ago, Mr. Osei started a free tutoring program at the Eastside Library for students who were struggling with math. What began with three volunteers now has over sixty, and last year the program helped more than four hundred students. Mr. Osei will say a few words, and then we'll begin serving dinner. Please join me in welcoming him to the stage.
+Q What is the purpose of the event?
+A To open a new library
+A To raise money for a school
+A To recruit volunteers
+A To present an award*
+= 正解 (D)。她感謝大家來參加今晚的頒獎晚宴，並介紹今年 Community Builder Award（社區建設獎）的得主，活動目的是頒獎。
+Q What did Mr. Osei start five years ago?
+A A math competition
+A A book club
+A A community garden
+A A tutoring program*
+= 正解 (D)。五年前 Mr. Osei 在東區圖書館開始了一個免費的課業輔導計畫（free tutoring program）。
+Q What does the speaker imply when she says, "What began with three volunteers now has over sixty"?
+A More volunteers are needed.
+A The program has grown significantly.*
+A The program is too large to manage.
+A Mr. Osei recruited the volunteers himself.
+= 正解 (B)。從三位志工成長到六十多位，接著又說去年幫助了四百多位學生，意思是這個計畫成長了很多。
+
+# advertisement
+> M-Cn: Is your office running out of space? At Stackwell Storage, we offer secure, climate-controlled storage units for businesses of all sizes. Our facility is open twenty-four hours a day, and every unit is monitored by security cameras. Need help moving your boxes? Our team can pick up your items and bring them to us at no extra charge. And for a limited time, new customers who sign a six-month contract will get their first month free. Visit our Web site today to see unit sizes and prices.
+Q What is being advertised?
+A An office furniture store
+A A moving truck rental
+A A storage company*
+A A security system
+= 正解 (C)。廣告說 Stackwell Storage 提供企業用的倉儲空間（storage units）。security cameras 只是倉庫的特色之一。
+Q What service is offered at no extra charge?
+A Packing materials
+A Insurance
+A Item pickup*
+A Cleaning
+= 正解 (C)。Our team can pick up your items and bring them to us at no extra charge（我們可以免費去取貨送到倉庫）。
+Q How can new customers receive a free month?
+A By signing a six-month contract*
+A By paying in advance
+A By referring a friend
+A By visiting the facility
+= 正解 (A)。新客戶簽六個月合約，第一個月免費（sign a six-month contract will get their first month free）。
+
+# news report｜chart
+~ <table><caption>Visitors to Port Haven Aquarium (thousands)</caption><tr><th>Month</th><th>Visitors</th></tr><tr><td>March</td><td>18</td></tr><tr><td>April</td><td>22</td></tr><tr><td>May</td><td>31</td></tr><tr><td>June</td><td>27</td></tr></table>
+> W-Br: In local news, the Port Haven Aquarium has released its visitor numbers for the spring. Officials say attendance rose sharply in the month that the new shark exhibit opened, setting a record for the aquarium. Numbers dipped slightly the following month, but officials expect another increase in July, when school summer holidays begin. To handle the larger crowds, the aquarium will begin selling timed-entry tickets on its Web site next week. Visitors who buy online will be able to skip the line at the main entrance.
+Q What is the main topic of the report?
+A A new marine research center
+A Visitor numbers at an aquarium*
+A School holiday schedules
+A Ticket prices at a museum
+= 正解 (B)。報導一開始說 Port Haven 水族館公布了春季的參觀人數（visitor numbers）。
+Q Look at the graphic. In which month did the new exhibit open?
+A March
+A April
+A May*
+A June
+= 正解 (C)。新的鯊魚展開幕那個月人數大增、創下紀錄，下一個月又小幅下降。圖表上最高的是 May（31 千人），六月降到 27，符合「下個月小幅下降」。
+Q What will the aquarium begin doing next week?
+A Selling tickets for specific times online*
+A Offering school group discounts
+A Opening earlier in the morning
+A Adding a second entrance
+= 正解 (A)。下週起會在網站賣 timed-entry tickets（指定入場時段的票），網路買票的人可以不用在大門排隊。
+
+# talk｜map
+~ <table><caption>Greenway Office Park — Parking</caption><tr><td>Lot A<br>(next to Building 1)</td><td>Lot B<br>(next to Building 2)</td></tr><tr><td>Lot C<br>(behind the cafeteria)</td><td>Lot D<br>(near the main gate)</td></tr></table>
+> M-Am: Hi, everyone. I'm Robert from facilities management. As you know, construction of the new research building will begin on Monday. The work site will take up all of the parking lot next to Building Two, so that lot will be closed for about six months. If you usually park there, please use the lot behind the cafeteria instead. It's a short walk to Building Two. Also, delivery trucks will be entering through the main gate starting at seven A.M., so please drive carefully in that area. If you have any questions, you can e-mail me directly.
+Q What will begin on Monday?
+A A building renovation
+A A construction project*
+A A parking fee
+A A delivery service
+= 正解 (B)。他說新研究大樓的興建工程（construction of the new research building）週一開始。
+Q Look at the graphic. Which parking lot will be closed?
+A Lot A
+A Lot B*
+A Lot C
+A Lot D
+= 正解 (B)。工地會佔用 Building Two 旁邊整個停車場，圖上 Building 2 旁邊的是 Lot B。Lot C（餐廳後面）是建議改停的地方。
+Q Why does the speaker ask the listeners to drive carefully near the main gate?
+A The road is being repaved.
+A A new traffic light has been installed.
+A Some trucks will be entering there.*
+A Visitors will be parking there.
+= 正解 (C)。早上七點起送貨卡車會從大門進出（delivery trucks will be entering through the main gate），所以請大家在那一帶小心開車。

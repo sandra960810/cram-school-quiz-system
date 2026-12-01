@@ -321,6 +321,54 @@ def _mock_payload(exam_key, student, data):
             'given': str(given) if given else '', 'answer': str(it['answer'])}
 
 
+def _toeic_payload(student, data):
+    """多益模擬考答錯的一題（toeic_mock.py）。"""
+    mod = _['toeic_mock']
+    try:
+        a = _['db'].session.get(mod._['Attempt'], int(data.get('attempt_id')))
+        n = int(data.get('n'))
+    except (TypeError, ValueError):
+        return None
+    if not a or a.student_id != student.id:
+        return None
+    test = mod.load(a.part, a.rnd)
+    g = it = None
+    for grp in (test or {}).get('groups', []):
+        for q in grp['items']:
+            if q['n'] == n:
+                g, it = grp, q
+    if not it:
+        return None
+    given = int(json.loads(a.answers or '{}').get(str(n), 0) or 0)
+    if given == it['answer']:
+        return None
+    part = a.part
+    L = mod.LETTERS
+    lines = [f'多益模擬考・Part {part} {mod.PARTS[part]["name"]}・第 {a.rnd} 回・第 {n} 題']
+    if part == 1:
+        lines.append('（照片題：學生看得到照片，AI 看不到；以題庫解析描述的照片內容為準）')
+        lines.append('錄音的四個敘述：\n' + '\n'.join(f'({L[i]}) {o}' for i, o in enumerate(it['options'])))
+    elif part == 2:
+        lines.append('錄音問句：' + it['say'])
+        lines.append('錄音的三個回應：\n' + '\n'.join(f'({L[i]}) {o}' for i, o in enumerate(it['options'])))
+    else:
+        if g['cues']:
+            lines.append('錄音原文：\n' + '\n'.join(f"{c['v']}: {c['t']}" for c in g['cues']))
+        for gr in g['graphics']:
+            lines.append('圖表：\n' + mod.plain(gr))
+        for d in g['docs']:
+            lines.append((d['label'] or '文章') + '：\n' + '\n'.join(mod.plain(x) for x in d['lines']))
+        if it['stem']:
+            lines.append('題目：' + mod.plain(it['stem']))
+        lines.append('選項：\n' + '\n'.join(f'({L[i]}) {mod.plain(o)}' for i, o in enumerate(it['options'])))
+    lines.append(f'正解：({L[it["answer"] - 1]})')
+    lines.append(f'學生選：{"(" + L[given - 1] + ")" if given else "（沒有作答）"}')
+    if it['explain']:
+        lines.append('題庫解析：' + mod.plain(' '.join(it['explain'])))
+    return {'cache': f'explain:toeic:{mod.tid(part, a.rnd)}:{n}:{given}', 'message': '\n'.join(lines), 'lang': None,
+            'given': L[given - 1] if given else '', 'answer': L[it['answer'] - 1]}
+
+
 def explain_payload(student, data):
     """依前端送來的「哪一題」找出要給 AI 看的內容。回傳 dict 或 None（找不到這題、或這題其實答對了）。"""
     kind = data.get('kind')
@@ -368,6 +416,8 @@ def explain_payload(student, data):
                 'message': '\n'.join(lines), 'lang': None, 'given': given, 'answer': ' / '.join(q['answers'])}
     if kind in ('jlpt', 'topik'):
         return _mock_payload(kind, student, data)
+    if kind == 'toeic':
+        return _toeic_payload(student, data)
     if kind == 'vocab':
         Attempt, Answer = _['vocab_quiz']._['Attempt'], _['vocab_quiz']._['Answer']
         try:
@@ -535,6 +585,8 @@ def weak_profile(student, exam):
         _mock_profile(student, prof, 'jlpt')
     elif exam['key'] == 'topik':
         _mock_profile(student, prof, 'topik')
+    elif exam['key'] == 'toeic':
+        _toeic_profile(student, prof)
     prof['weak'].sort(key=lambda w: w['rate'])
     return prof
 
@@ -637,6 +689,38 @@ def _mock_profile(student, prof, exam_key):
             prof['weak'].append({'area': f'模擬考・{names.get(k, k)}', 'detail': f'答對 {r}/{n}（{round(r * 100 / n)}%）',
                                  'rate': r / n})
     prof['examples'] += wrong_examples
+
+
+def _toeic_profile(student, prof):
+    """多益模擬考：各 Part 的答對率與最近答錯的題目。"""
+    mod = _['toeic_mock']
+    A = mod._['Attempt']
+    rows = A.query.filter_by(student_id=student.id).order_by(A.id.desc()).limit(40).all()
+    if not rows:
+        return
+    prof['has_data'] = True
+    parts, examples = {}, []
+    for a in rows:
+        t = parts.setdefault(a.part, [0, 0])
+        t[0] += a.correct or 0
+        t[1] += a.total or 0
+        test = mod.load(a.part, a.rnd)
+        if not test or len(examples) >= 6 or a.part in (1, 2):
+            continue
+        given = json.loads(a.answers or '{}')
+        for it in test['questions']:
+            if int(given.get(str(it['n']), 0) or 0) != it['answer'] and len(examples) < 6:
+                examples.append(f'[Part {a.part}] {mod.plain(it["stem"])[:120]} — 正解 '
+                                f'{mod.plain(it["options"][it["answer"] - 1])}')
+    for p, (r, n) in sorted(parts.items()):
+        if not n:
+            continue
+        name = f'Part {p} {mod.PARTS[p]["name"]}'
+        prof['stats'].append({'label': f'模擬考 {name}答對率', 'value': round(r * 100 / n), 'unit': '%'})
+        if r / n < 0.8:
+            prof['weak'].append({'area': f'模擬考・{name}', 'detail': f'答對 {r}/{n}（{round(r * 100 / n)}%）',
+                                 'rate': r / n})
+    prof['examples'] += examples
 
 
 def profile_text(prof):

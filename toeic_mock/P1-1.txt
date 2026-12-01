@@ -1,0 +1,57 @@
+@test 1｜1
+// Part 1 照片描述 第 1 回（1～6 題）。照片是 CC0／公眾領域，來源見 static/images/toeic_mock/README.md。
+// V＝唸四個敘述的人。敘述全部原創，正解只描述照片裡看得到的事。
+
+Q
+@img P1-1-1.jpg
+V M-Cn
+A She's adjusting the height of her chair.
+A She's typing on a laptop computer.*
+A She's taking some papers out of a folder.
+A She's hanging a picture on the wall.
+= 正解 (B)。照片裡的女子雙手放在筆電鍵盤上打字。(A) 她沒有在調整椅子；(C) 桌上有一本打開的資料夾，但她沒有在拿紙；(D) 牆上有六角形的裝飾，但沒有人在掛畫。Part 1 常用照片裡出現的東西（資料夾、牆面）設計錯誤選項，要看「動作」對不對。
+
+Q
+@img P1-1-2.jpg
+V W-Br
+A A man is standing on a ladder.*
+A Some men are carrying a bookcase.
+A A window is being washed.
+A Some paint cans are stacked on a shelf.
+= 正解 (A)。左邊的男子站在梯子上，在處理書櫃上方。(B) 兩名男子在油漆書櫃，不是在搬；(C) 沒有人在洗窗戶；(D) 油漆桶放在梯子上和地上，不是疊在架子上。注意 is being washed 這類「正在被…」的被動進行式，照片裡一定要有人正在做這個動作才對。
+
+Q
+@img P1-1-3.jpg
+V M-Am
+A A woman is washing some dishes.
+A A mug is being filled with coffee.
+A Some cups are being stacked on a counter.
+A Water is being poured from a kettle.*
+= 正解 (D)。照片中有人拿著白色水壺，把熱水倒進咖啡壺的濾紙裡。(A) 沒有人在洗碗；(B) 杯子是空的，水是倒進咖啡壺，不是倒進杯子，這是常見的「把東西換掉」陷阱；(C) 流理台上只有一個杯子，沒有人在疊杯子。
+
+Q
+@img P1-1-4.jpg
+V W-Au
+A A cyclist is riding along a path.
+A Some bicycles are parked next to a building.*
+A Some branches are being trimmed.
+A Bicycles are lined up inside a shop.
+= 正解 (B)。一排腳踏車停在建築物外牆旁邊。(A) 照片裡沒有人騎車；(C) 牆前面有光禿的樹枝，但沒有人在修剪（being trimmed 要有人正在做）；(D) 腳踏車在戶外，不是在店裡。
+
+Q
+@img P1-1-5.jpg
+V M-Br
+A Some people are waiting at a bus stop.
+A A woman is taking off her coat.
+A A woman is crossing the street.*
+A Some cars are parked along a crosswalk.
+= 正解 (C)。穿米色大衣、背咖啡色包包的女子正走在斑馬線上過馬路。(A) 照片裡沒有公車站；(B) 她穿著大衣，沒有在脫；(D) 遠處有車在路上，但沒有停在斑馬線旁邊。
+
+Q
+@img P1-1-6.jpg
+V W-Am
+A Some chairs have been arranged around a table.*
+A Some workers are setting up a projector.
+A Some people are seated at a meeting.
+A The windows are covered by curtains.
+= 正解 (A)。會議室裡沒有人，一張長桌四周擺好了椅子。(B) 天花板上有投影機，但沒有工人在安裝；(C) 會議室是空的，沒有人坐著；(D) 整面落地窗沒有窗簾。沒有人的照片，選項出現 people、workers 通常就是錯的。

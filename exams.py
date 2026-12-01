@@ -3,7 +3,7 @@
 網站會涵蓋多種考試，每種考試是 EXAMS 裡的一筆：
 - course   對應單字資料的「課程」（Vocabulary.category），單字學習與單字測驗只看這個課程的字
 - features 這個考試開放哪些功能：learn（單字學習與圖鑑）、vocab_quiz（單字測驗區）、exam（模擬測驗區）、
-            phonics（KK 音標與單字發音，零基礎用）、mock（日檢模擬考）、
+            phonics（KK 音標與單字發音，零基礎用）、mock（日檢模擬考；多益是 Part 1～7 模擬考，見 toeic_mock.py）、
             mock1／mock2（韓檢 TOPIK I／TOPIK II 模擬考，見 topik_mock.py）
 - ready    False 代表還在準備，選擇頁顯示「即將開放」
 - 色系在 static/theme.css 用 :root[data-exam="…"] 覆寫，每個樣板的 <html> 都帶 data-exam
@@ -21,8 +21,8 @@ EXAMS = [
      "desc": "單字庫、背單字神器、聽說讀寫模擬測驗",
      "features": ["learn", "vocab_quiz", "exam"]},
     {"key": "toeic", "name": "多益", "en": "TOEIC", "course": "TOEIC", "icon": "briefcase", "ready": True,
-     "desc": "職場情境單字：單字庫與背單字神器",
-     "features": ["learn", "vocab_quiz"]},
+     "desc": "職場情境單字：單字庫、背單字神器與 Part 1～7 模擬考",
+     "features": ["learn", "vocab_quiz", "mock"]},
     {"key": "topik", "name": "韓檢", "en": "TOPIK", "course": "TOPIK", "icon": "letter", "ready": True,
      "desc": "韓國語文能力測驗：1～6 級分級單字庫、背單字神器與 TOPIK I／II 模擬考", "lang": "ko",
      "features": ["learn", "vocab_quiz", "mock1", "mock2"],
@@ -44,7 +44,8 @@ EXAM_BY_KEY = {e["key"]: e for e in EXAMS}
 DEFAULT_EXAM = "ielts"
 
 # 這些網址只屬於某個考試：進到這裡一律算那個考試（例如模擬測驗區是雅思的）
-PATH_EXAM = [("/exam/", "ielts"), ("/phonics/", "basic"), ("/jlpt-mock/", "jlpt"), ("/topik-mock/", "topik")]
+PATH_EXAM = [("/exam/", "ielts"), ("/phonics/", "basic"), ("/jlpt-mock/", "jlpt"), ("/topik-mock/", "topik"),
+             ("/toeic-mock/", "toeic")]
 
 
 # ---------------------------------------------------------------------------
