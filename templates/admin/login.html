@@ -1,7 +1,7 @@
 {% extends 'admin/base.html' %}
 {% block title %}工作人員登入{% endblock %}
 {% block body %}
-<div class="hero"><h1>{{ icon('lock') }} 工作人員登入</h1><p>請用自己的帳號和密碼登入。還沒有帳號，請找管理者幫你開。</p></div>
+<div class="hero"><h1>{{ icon('lock') }} 工作人員登入</h1><p>請用自己的帳號和密碼登入。</p></div>
 <div class="panel" style="max-width:420px">
     {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
     <form method="post">
@@ -12,6 +12,7 @@
         <p class="muted">忘記密碼：工作人員請找管理者重設；管理者在櫃台電腦雙擊 reset_admin_password.bat 重新建立管理者帳號。</p>
         <button class="btn">登入</button>
     </form>
+    <p class="muted" style="margin-top:14px">還沒有帳號：<a href="{{ url_for('admin.register_staff') }}">申請工作人員帳號</a>（送出後請管理者開通）</p>
     {% if can_setup %}<p class="muted" style="margin-top:14px">目前沒有可以用的管理者帳號：<a href="{{ url_for('admin.setup') }}">建立管理者帳號</a></p>{% endif %}
 </div>
 {% endblock %}

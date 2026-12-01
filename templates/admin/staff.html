@@ -18,10 +18,36 @@
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 工作人員帳號</h1>
-<p>每個人用自己的帳號登入，後台會記下是誰開通、修改了哪個學生。工作人員可以審核開通學生、看諮詢名單；管理者另外可以管理這一頁的帳號。</p></div>
+<p>每個人用自己的帳號登入，後台會記下是誰開通、修改了哪個學生。工作人員可以審核開通學生、看諮詢名單；所有管理者都能管理這一頁的帳號（開通申請、新增、停用、重設密碼、改身分）。</p></div>
+
+{% if pending %}
+<div class="panel" style="box-shadow: 0 0 0 2px var(--warn)">
+    <h2>等待開通（{{ pending|length }}）</h2>
+    <p class="muted">這些人自己在「申請工作人員帳號」註冊。確認是補習班的人之後，選擇要開成工作人員或管理者；不認識的請退回。</p>
+    <table class="st">
+        <thead><tr><th>帳號</th><th>名字</th><th>申請時間</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for u in pending %}
+        <tr>
+            <td><b>{{ u.username }}</b></td>
+            <td>{{ u.name }}{% if u.note %}<br><span class="muted">{{ u.note }}</span>{% endif %}</td>
+            <td class="muted">{{ u.created_at }}</td>
+            <td><form class="ops" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
+                <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+                <button class="btn small" name="action" value="approve_staff">開通為工作人員</button>
+                <button class="btn small ghost" name="action" value="approve_admin" onclick="return confirm('管理者也能開通、停用其他人的帳號。確定開成管理者？')">開通為管理者</button>
+                <button class="btn small danger" name="action" value="reject" onclick="return confirm('確定退回 {{ u.name }} 的申請？')">退回</button>
+            </form></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
 
 <div class="panel">
-    <h2>新增帳號</h2>
+    <h2>直接新增帳號</h2>
+    <p class="muted">工作人員也可以自己到登入頁的「申請工作人員帳號」註冊，再由你在上面開通，這樣你就不用知道他的密碼。</p>
     <p class="muted">先給一組臨時密碼，請當面或私訊交給本人（不要貼在群組）。本人第一次登入時會被要求改成自己的密碼。</p>
     {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
     <form method="post">
