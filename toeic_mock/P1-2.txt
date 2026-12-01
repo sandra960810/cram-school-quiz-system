@@ -1,0 +1,56 @@
+@test 1｜2
+// Part 1 照片描述 第 2 回（1～6 題）。照片是 CC0／公眾領域，來源見 static/images/toeic_mock/README.md。
+
+Q
+@img P1-2-1.jpg
+V W-Cn
+A A man is seated at a long wooden table.*
+A A man is plugging in a scanner.
+A Some books are being returned to a shelf.
+A All of the chairs are occupied.
+= 正解 (A)。戴眼鏡的男子坐在長木桌前看資料。(B) 桌上有一台掃描器，但他沒有在插電；(C) 沒有人在把書放回書架；(D) 桌邊有好幾張空椅子，不是每張都有人坐。
+
+Q
+@img P1-2-2.jpg
+V M-Am
+A A man is loading boxes into a van.
+A A man is carrying a package toward a house.*
+A A man is opening the front door.
+A Some steps are being repaired.
+= 正解 (B)。男子抱著紙箱，朝房子的方向走去。(A) 廂型車停在左邊，但他沒有在把箱子搬上車；(C) 他還在走道上，沒有在開門；(D) 前面有水泥階梯，但沒有人在修。
+
+Q
+@img P1-2-3.jpg
+V W-Br
+A Some chairs are being carried out of a room.
+A A row of tables has been set up.
+A Some chairs have been stacked against a wall.*
+A Some workers are polishing the floor.
+= 正解 (C)。好幾疊椅子靠著牆排成一排。照片裡沒有人，所以 (A) 正在被搬出去、(D) 工人在打磨地板都不對；(B) 照片裡沒有桌子。
+
+Q
+@img P1-2-4.jpg
+V M-Au
+A Some lamps are hanging from the ceiling.*
+A A chef is washing some vegetables.
+A Plates are being taken out of a cupboard.
+A A counter is being wiped clean.
+= 正解 (A)。廚房上方有好幾盞燈從天花板垂吊下來。(B) 檯面上有一些蔬菜，但沒有人在洗；(C) 盤子疊在架子上，看不出有人從櫥櫃拿出來；(D) 沒有人在擦檯面。這種「物品狀態」的敘述，在人物照片裡也常常是正解。
+
+Q
+@img P1-2-5.jpg
+V W-Am
+A People are boarding a boat.
+A Some benches are placed along a pier.*
+A A woman is tying up her dog.
+A A man is fishing from a dock.
+= 正解 (B)。碼頭棧道兩邊擺著幾張長椅。(A) 左邊有一艘船，但沒有人在上船；(C) 女子牽著狗散步，沒有在把狗拴起來；(D) 男子拿著東西看向湖面，看起來是在拍照，不是在釣魚。
+
+Q
+@img P1-2-6.jpg
+V M-Br
+A A vendor is weighing some fruit.
+A Customers are lining up to pay.
+A Some baskets are being filled with apples.
+A Containers of berries are on display.*
+= 正解 (D)。攤位上陳列著一盒一盒的草莓、藍莓等莓果。(A)、(B) 照片裡看不到攤販秤水果或客人排隊；(C) 左邊有一籃蘋果，但沒有人正在裝。

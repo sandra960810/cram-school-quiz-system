@@ -12,3 +12,9 @@
 | P1-1-4.jpg | flickr，Amsterdam free photos & pictures of the Dutch city：https://www.flickr.com/photos/104736837@N03/11176613523 | CC0 |
 | P1-1-5.jpg | stocksnap，Peter Miranda：https://stocksnap.io/photo/crosswalk-intersection-FRIV8HI9GP | CC0 |
 | P1-1-6.jpg | stocksnap，Benjamin Child：https://stocksnap.io/photo/office-work-FSU5SG0X4U | CC0 |
+| P1-2-1.jpg | flickr，YellowstoneNPS：https://www.flickr.com/photos/80223459@N05/53659377825 | PDM |
+| P1-2-2.jpg | flickr，USDAgov：https://www.flickr.com/photos/41284017@N08/30247115830 | PDM |
+| P1-2-3.jpg | flickr，Debbie_Long：https://www.flickr.com/photos/98602044@N05/54412739654 | CC0 |
+| P1-2-4.jpg | stocksnap，Michael Browning：https://stocksnap.io/photo/restaurant-kitchen-0HCMIT272C | CC0 |
+| P1-2-5.jpg | flickr，Ian Livesey：https://www.flickr.com/photos/29488979@N06/48777480921 | PDM |
+| P1-2-6.jpg | stocksnap，Daria Shevtsova：https://stocksnap.io/photo/fruit-market-E4J3BP6ZNJ | CC0 |

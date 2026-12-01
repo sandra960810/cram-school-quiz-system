@@ -1,0 +1,471 @@
+@test 7｜2
+// Part 7 閱讀理解 第 2 回（147～200 題）。文中的公司、人名、數字都是虛構的。
+
+# notice
+| @doc Notice
+| <b>Olive &amp; Thyme Bistro — New Opening Hours</b>
+| Beginning on 1 November, Olive &amp; Thyme will be open for lunch from Tuesday to Sunday, 11:30 A.M. to 3:00 P.M., and for dinner from Thursday to Saturday only, 5:30 P.M. to 10:00 P.M. We will be closed all day on Mondays.
+| These changes will allow our kitchen team to prepare for the private events we host on weekday evenings. Reservations for private events can be made by calling our events coordinator at 555-0162.
+Q On which day will the restaurant NOT serve lunch?
+A Monday*
+A Tuesday
+A Thursday
+A Sunday
+= 正解 (A)。午餐是週二到週日，週一全天休息，所以週一沒有午餐。
+Q Why is the restaurant changing its hours?
+A To reduce costs
+A To hire more staff
+A To prepare for private events*
+A To renovate the kitchen
+= 正解 (C)。公告說這些改變讓廚房團隊可以準備平日晚上的私人活動（prepare for the private events we host on weekday evenings）。
+
+# text-message chain
+| @doc Text messages
+| <span class="chat"><b>Owen Harper [8:52 A.M.]</b><br>Hi, Mira. The clients from Saldana Logistics just arrived in the lobby. They're an hour early!</span>
+| <span class="chat"><b>Mira Kaur [8:53 A.M.]</b><br>Oh no. I'm still on the train. I won't be there until 9:40.</span>
+| <span class="chat"><b>Owen Harper [8:54 A.M.]</b><br>Should I start the presentation without you?</span>
+| <span class="chat"><b>Mira Kaur [8:55 A.M.]</b><br>Let's not. Why don't you give them a tour of the design studio first? They asked to see it anyway.</span>
+| <span class="chat"><b>Owen Harper [8:56 A.M.]</b><br>Good idea. I'll get them some coffee, too.</span>
+Q What problem does Mr. Harper mention?
+A Some clients are late.
+A Some visitors came early.*
+A A presentation file is missing.
+A A meeting room is not available.
+= 正解 (B)。他說 Saldana Logistics 的客戶已經到大廳了，早到了一小時（They're an hour early!）。
+Q At 8:55 A.M., what does Ms. Kaur mean when she writes, "Let's not"?
+A She does not want to cancel the meeting.
+A She does not want the clients to have coffee.
+A She does not want to give a tour.
+A She does not want Mr. Harper to begin the presentation alone.*
+= 正解 (D)。前一則 Mr. Harper 問要不要她不在就先開始簡報，她回「先不要吧」，意思是不希望他自己先開始簡報，並建議先帶客戶參觀設計工作室。
+
+# job advertisement
+| @doc Job advertisement
+| <b>Front Desk Supervisor — Wavecrest Hotel, Portsmouth</b>
+| Wavecrest Hotel is looking for an experienced front desk supervisor to lead a team of eight receptionists. Responsibilities include creating weekly work schedules, training new staff, and handling guest complaints.
+| Requirements: at least three years of hotel reception experience, including one year in a supervisory role; excellent communication skills. Knowledge of a second language is an advantage but not required.
+| The position includes evening and weekend shifts. To apply, send a CV and cover letter to careers@wavecresthotel.co.uk by 30 April.
+Q What is one responsibility of the position?
+A Managing the hotel budget
+A Preparing staff schedules*
+A Cleaning guest rooms
+A Advertising the hotel
+= 正解 (B)。職責包括 creating weekly work schedules（安排每週班表），也就是準備員工班表。
+Q What is NOT required for the position?
+A Hotel reception experience
+A Supervisory experience
+A Communication skills
+A Ability to speak a second language*
+= 正解 (D)。廣告說會第二語言是加分（an advantage）但不是必要（not required）。其他三項都寫在 Requirements 裡。
+
+# gift certificate
+| @doc Gift certificate
+| <b>Serenity Day Spa — Gift Certificate</b><br>No. 3047
+| This certificate entitles <b>Ms. Paula Grant</b> to one 60-minute massage or facial treatment of her choice.
+| Presented by: Brightline Accounting, in appreciation of five years of service<br>Valid until: 31 December<br>Appointments are required. Please mention the certificate number when booking. This certificate cannot be exchanged for cash.
+Q Why did Ms. Grant receive the certificate?
+A She has worked for a company for five years.*
+A She won a contest.
+A She referred a new customer.
+A She had a bad experience at the spa.
+= 正解 (A)。禮券是 Brightline Accounting 送的，in appreciation of five years of service（感謝五年的服務），也就是她在公司工作滿五年。
+Q What is Ms. Grant asked to do when making an appointment?
+A Pay a deposit
+A Provide the certificate number*
+A Choose a treatment in advance
+A Arrive fifteen minutes early
+= 正解 (B)。預約時請提供禮券號碼（mention the certificate number when booking）。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: support@readwell.com<br>From: Thomas Becker<br>Date: 9 March<br>Subject: Subscription charge</span>
+| Hello,
+| I have been a subscriber to the Readwell digital magazine service for two years. Last month, I switched from the monthly plan to the annual plan, which costs $96 per year instead of $10 per month.
+| However, when I checked my credit card statement this morning, I saw that I was charged both the $96 annual fee and the regular $10 monthly fee on 1 March. I believe the monthly charge was made by mistake.
+| Could you please refund the $10 charge and confirm that I will not be charged monthly in the future? My account number is RW-55821.
+| Thank you,<br>Thomas Becker
+Q What is the purpose of the e-mail?
+A To report a billing error*
+A To cancel a subscription
+A To ask for a new account number
+A To complain about a magazine article
+= 正解 (A)。他發現 3 月 1 日同時被收了年費和月費，認為月費是誤收，請求退款，是反映帳單錯誤。
+Q What is indicated about Mr. Becker?
+A He recently changed his subscription plan.*
+A He has been a subscriber for ten years.
+A He prefers printed magazines.
+A He paid with a bank transfer.
+= 正解 (A)。上個月他從月繳方案改成年繳方案（switched from the monthly plan to the annual plan）。他訂閱了兩年、用信用卡付款，(B)、(D) 錯。
+Q How much money does Mr. Becker want returned?
+A $10*
+A $86
+A $96
+A $106
+= 正解 (A)。他請對方退還 $10 的月費（refund the $10 charge），年費 $96 是他應該付的。
+
+# article
+| @doc Article
+| <b>Family Farm Opens Shop in Town Center</b>
+| ASHBY (17 August) — Hartwell Farm, which has grown fruit and vegetables on the edge of Ashby for three generations, opened a shop on Market Street last week. — [1] — Until now, the farm sold its produce only at a weekly market and to a few local restaurants.
+| The shop sells seasonal produce picked the same morning, as well as eggs, honey, and homemade jams. — [2] — "Customers kept asking where they could buy our vegetables during the week," said owner Grace Hartwell. "Now they can come in any day."
+| The shop is open from Tuesday to Sunday. — [3] — Ms. Hartwell also plans to start a delivery service for elderly residents later this year. — [4] —
+Q What is the article mainly about?
+A A new farmers market
+A A farm opening a retail store*
+A A restaurant using local produce
+A A delivery company for elderly people
+= 正解 (B)。標題和第一段說 Hartwell 農場在 Market Street 開了一家店，主旨是農場開實體店。
+Q Why did Ms. Hartwell open the shop?
+A Restaurants stopped ordering from the farm.
+A The weekly market closed.
+A Customers wanted to buy produce on more days.*
+A The farm grew more vegetables than before.
+= 正解 (C)。她說客人一直問平日要去哪裡買他們的蔬菜（during the week），現在每天都能來，也就是客人想要更多天可以買。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "All of the jams are made in the farm's own kitchen using fruit from its orchards."
+A [1]
+A [2]*
+A [3]
+A [4]
+= 正解 (B)。這句說明果醬的做法，要放在提到店裡賣 homemade jams（自製果醬）的那句之後，也就是 [2]。其他位置在講開店、營業時間和外送，都沒提到果醬。
+
+# Web page
+| @doc Web page
+| <b>Kestrel Inn — Frequently Asked Questions</b>
+| <b>What time is check-in and check-out?</b><br>Check-in begins at 3:00 P.M. and check-out is at 11:00 A.M. Guests who need a late check-out may request one at the front desk; it is free until 1:00 P.M., subject to availability.
+| <b>Do you offer parking?</b><br>Yes. Our parking lot is free for guests. Spaces cannot be reserved in advance.
+| <b>Are pets allowed?</b><br>Dogs under 15 kg are welcome in our ground-floor rooms for an additional fee of $20 per night. Please let us know when booking.
+| <b>Is breakfast included?</b><br>A continental breakfast is included in all room rates and is served from 6:30 to 9:30 A.M. in the garden room.
+Q What is stated about late check-out?
+A It may not always be available.*
+A It must be booked online.
+A It always costs extra.
+A It is only for members.
+= 正解 (A)。延後退房到下午一點是免費的，但要看房況（subject to availability），所以不一定每次都能安排。
+Q What is true about the parking lot?
+A It charges a daily fee.
+A It closes at night.
+A It is located across the street.
+A Guests cannot reserve spaces ahead of time.*
+= 正解 (D)。停車場對房客免費，但 Spaces cannot be reserved in advance（不能事先預約車位）。
+Q What is suggested about guests with dogs?
+A They can bring dogs of any size.
+A They do not pay any extra fees.
+A They must stay on the ground floor.*
+A They eat breakfast in a separate room.
+= 正解 (C)。15 公斤以下的狗可以住在一樓的房間（welcome in our ground-floor rooms），所以帶狗的房客要住一樓。每晚要加 20 美元，(B) 錯。
+
+# online chat discussion
+| @doc Online chat
+| <span class="chat"><b>Rachel Kim [10:15 A.M.]</b><br>Hi all. Facilities just told me the new desks for our team will be delivered on Thursday instead of Wednesday.</span>
+| <span class="chat"><b>Tomasz Nowak [10:16 A.M.]</b><br>Does that affect the move? We were supposed to pack up our things on Wednesday afternoon.</span>
+| <span class="chat"><b>Rachel Kim [10:17 A.M.]</b><br>Yes. Let's pack on Thursday morning instead. The movers will take our boxes to the fourth floor after lunch.</span>
+| <span class="chat"><b>Aiko Tanaka [10:19 A.M.]</b><br>I'm at a client's office all day Thursday. Can I pack on Wednesday and leave my boxes by the elevator?</span>
+| <span class="chat"><b>Rachel Kim [10:20 A.M.]</b><br>That's fine, but please label them with your name and new desk number. It's 4-12.</span>
+| <span class="chat"><b>Aiko Tanaka [10:21 A.M.]</b><br>Got it.</span>
+| <span class="chat"><b>Tomasz Nowak [10:23 A.M.]</b><br>What about our computers? Will IT move them?</span>
+| <span class="chat"><b>Rachel Kim [10:24 A.M.]</b><br>They will, on Friday morning. So we should all be up and running by Friday afternoon.</span>
+Q What is the online chat mainly about?
+A A delivery of computers
+A A change in IT policy
+A A visit to a client's office
+A A team's move to a new floor*
+= 正解 (D)。大家在討論新桌子晚一天到、什麼時候打包、搬到四樓、電腦怎麼搬，主題是團隊搬到另一個樓層。
+Q When will most of the team pack their belongings?
+A On Wednesday afternoon
+A On Friday morning
+A On Thursday afternoon
+A On Thursday morning*
+= 正解 (D)。Ms. Kim 說 Let's pack on Thursday morning instead（改成週四早上打包）。週三下午是原本的計畫，Ms. Tanaka 因為週四不在才會在週三打包。
+Q What is Ms. Tanaka asked to do?
+A Meet with a client on Friday
+A Contact the IT department
+A Label her boxes*
+A Carry her boxes to the fourth floor
+= 正解 (C)。Ms. Kim 請她在箱子上標示名字和新座位號碼（label them with your name and new desk number）。
+Q At 10:24 A.M., what does Ms. Kim most likely mean when she writes, "we should all be up and running by Friday afternoon"?
+A The office will close early on Friday.
+A The team will go for a run together.
+A Everyone will be able to work normally by then.*
+A Everyone must arrive early on Friday.
+= 正解 (C)。資訊部週五早上會搬電腦，所以週五下午大家就能「正常運作」，up and running 是「恢復正常運作」的意思，不是跑步。
+
+# article
+| @doc Article
+| <b>Words Without Borders: Lingua Bridge Turns Twenty</b>
+| When Sofia Marchetti founded the translation company Lingua Bridge in 2006, she worked alone from a small apartment in Toronto, translating business documents between Italian and English. — [1] —
+| Twenty years later, Lingua Bridge employs 85 full-time translators and works with more than 300 freelancers around the world. The company now offers services in 40 languages, and its clients include law firms, hospitals, and video game developers. — [2] —
+| Ms. Marchetti says the company's biggest change came in 2015, when it began translating video games. "Game companies needed translators who could keep the humor and personality of the characters," she said. "That was a whole new challenge for us." — [3] —
+| To celebrate its anniversary, Lingua Bridge will award ten scholarships to university students studying translation. — [4] — Applications will be accepted until 31 January.
+Q What is the article mainly about?
+A The history of a translation business*
+A A new video game
+A Changes in university programs
+A The growth of the city of Toronto
+= 正解 (A)。文章從 2006 年創業寫到二十年後的規模、轉型和週年活動，是一家翻譯公司的歷史。
+Q The word "keep" in paragraph 3, line 2, is closest in meaning to
+A store
+A delay
+A preserve*
+A own
+= 正解 (C)。keep the humor and personality of the characters＝保留角色的幽默和個性，keep 在這裡是「保留、維持」，和 preserve 同義。store（存放）、delay（延後）、own（擁有）都不合語意。
+Q What is indicated about Lingua Bridge?
+A It has offices in 40 countries.
+A It was founded by two people.
+A It only translates legal documents.
+A It started working with game companies in 2015.*
+= 正解 (D)。最大的改變是在 2015 年開始翻譯電玩（began translating video games）。公司提供 40 種語言，不是 40 個國家的辦公室；創辦時她一個人工作。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "Each scholarship will cover one year of tuition."
+A [1]
+A [2]
+A [3]
+A [4]*
+= 正解 (D)。這句說明獎學金的內容，要放在提到 ten scholarships（十個獎學金）之後的 [4]。
+
+# letter
+| @doc Letter
+| Riverton City Council<br>Department of Public Works<br>12 Station Road
+| 14 April
+| Dear Resident,
+| We are writing to inform you that the city will replace the water pipes under Clifton Avenue between 2 May and 20 June. During this period, Clifton Avenue will be closed to traffic between Pine Street and Oak Street from 7:00 A.M. to 6:00 P.M. on weekdays. Residents will still be able to reach their homes by car in the evenings and on weekends.
+| On some days, the water supply to homes on Clifton Avenue may be shut off for up to four hours. We will deliver a notice to each affected home at least two days before any interruption.
+| We understand that this work may cause some inconvenience. The new pipes will reduce the number of leaks and improve water pressure in the area. If you have questions, please contact our project office at 555-0137.
+| Sincerely,<br>Harold Nguyen<br>Project Manager
+Q Why was the letter sent?
+A To report a water leak in a home
+A To request payment for water service
+A To invite residents to a meeting
+A To announce a construction project*
+= 正解 (D)。信中通知 5 月 2 日到 6 月 20 日要更換 Clifton Avenue 地下的水管，是公告施工計畫。
+Q When will residents be unable to drive on part of Clifton Avenue?
+A On weekday evenings
+A During weekday working hours*
+A On weekends
+A All day from 2 May to 20 June
+= 正解 (B)。平日早上 7 點到晚上 6 點封路，晚上和週末都可以開車回家，也就是平日白天的工作時間不能通行。
+Q What will residents receive before the water is shut off?
+A A notice*
+A A phone call
+A Bottled water
+A A discount on their bill
+= 正解 (A)。停水前至少兩天會送通知到每一戶（deliver a notice to each affected home）。
+Q According to the letter, what is one benefit of the project?
+A Lower water bills
+A Better water pressure*
+A Wider sidewalks
+A Less traffic
+= 正解 (B)。新水管可以減少漏水並改善水壓（improve water pressure in the area）。
+
+# flyer and e-mail
+| @doc Flyer
+| <b>Cooking Classes at the Corbett Community Center</b>
+| Learn new skills from local chefs! Each class includes all ingredients, and you'll take home what you cook.
+| <table><tr><th>Class</th><th>Date</th><th>Fee</th></tr><tr><td>Fresh Pasta Basics</td><td>Saturday, 6 May</td><td>$40</td></tr><tr><td>Thai Street Food</td><td>Saturday, 13 May</td><td>$45</td></tr><tr><td>Baking Sourdough Bread</td><td>Saturday, 20 May</td><td>$50</td></tr><tr><td>Vegetarian Dinner Party</td><td>Saturday, 27 May</td><td>$45</td></tr></table>
+| All classes run from 10:00 A.M. to 1:00 P.M. Community center members receive $5 off each class. Register at the front desk or by e-mail at classes@corbettcc.org.
+| @doc E-mail
+| <span class="hd">To: classes@corbettcc.org<br>From: Lucia Romero<br>Date: 28 April<br>Subject: Registration</span>
+| Hello,
+| I would like to register for the class on 20 May. I have been a member of the community center for two years, and my member number is 77104. I tried baking bread at home last month, but it didn't rise properly, so I'm hoping the chef can show me what I did wrong.
+| Also, I have a nut allergy. Could you let me know whether any of the ingredients contain nuts?
+| Thank you,<br>Lucia Romero
+Q What is included in the class fee?
+A A cookbook
+A Lunch at a restaurant
+A A kitchen tool
+A Cooking ingredients*
+= 正解 (D)。傳單說每堂課都包含所有食材（includes all ingredients）。
+Q What is indicated about all of the classes?
+A They are taught by the same chef.
+A They are held on weekdays.
+A They take place in the morning.*
+A They are for members only.
+= 正解 (C)。所有課程都是上午 10 點到下午 1 點，開始時間在早上。課程都在星期六，(B) 錯；會員只是有折扣，非會員也能報名，(D) 錯。
+Q Which class does Ms. Romero want to take?
+A Fresh Pasta Basics
+A Baking Sourdough Bread*
+A Thai Street Food
+A Vegetarian Dinner Party
+= 正解 (B)。她要報 5 月 20 日的課，傳單上 5 月 20 日是 Baking Sourdough Bread，她也提到在家烤麵包失敗。
+Q How much will Ms. Romero most likely pay?
+A $40
+A $45*
+A $50
+A $55
+= 正解 (B)。烤麵包課原價 50 美元，她是社區中心會員，每堂課折 5 美元，所以是 45 美元。雙篇題要把她的會員身分和傳單的折扣對照。
+Q What does Ms. Romero ask about?
+A The ingredients used in the class*
+A The chef's experience
+A Parking at the community center
+A The length of the class
+= 正解 (A)。她對堅果過敏，問食材裡有沒有堅果（whether any of the ingredients contain nuts）。
+
+# invoice and e-mail
+| @doc Invoice
+| <b>Bluefield Print Solutions</b><br>Invoice No. 2291 — Date: 3 September<br>Customer: Granger Dental Clinic
+| <table><tr><th>Item</th><th>Quantity</th><th>Unit price</th><th>Total</th></tr><tr><td>Business cards</td><td>500</td><td>$0.10</td><td>$50.00</td></tr><tr><td>Appointment reminder cards</td><td>1,000</td><td>$0.08</td><td>$80.00</td></tr><tr><td>Waiting room posters</td><td>4</td><td>$15.00</td><td>$60.00</td></tr><tr><th colspan="3">Amount due</th><th>$190.00</th></tr></table>
+| Payment is due by 3 October. A late fee of 5% will be added to unpaid balances after this date.
+| @doc E-mail
+| <span class="hd">To: billing@bluefieldprint.com<br>From: Sandra Okoye, Granger Dental Clinic<br>Date: 6 September<br>Subject: Invoice No. 2291</span>
+| Hello,
+| We received our order and the invoice this morning. The business cards and posters look great. However, we ordered only 500 appointment reminder cards, not 1,000, and that is also the number we received.
+| Please send us a corrected invoice. We will pay the full amount as soon as we receive it.
+| Also, we would like to order 500 more business cards for our new dentist, Dr. Felix Moreau. I will e-mail you the text for the cards later today.
+| Best regards,<br>Sandra Okoye<br>Office Manager
+Q What kind of business is Bluefield Print Solutions?
+A A dental clinic
+A A shipping company
+A A printing company*
+A An advertising agency
+= 正解 (C)。從公司名稱和發票內容（名片、預約卡、海報）可知是印刷公司。牙科診所是客戶。
+Q What is indicated on the invoice?
+A The order was delivered late.
+A The customer paid in advance.
+A Shipping costs were included.
+A A fee will be charged for late payment.*
+= 正解 (D)。發票寫 10 月 3 日後未付款會加收 5% 的滯納金（A late fee of 5% will be added）。
+Q Why did Ms. Okoye write the e-mail?
+A To complain about the quality of some posters
+A To report an error on an invoice*
+A To cancel an order
+A To ask about a late fee
+= 正解 (B)。她說只訂了 500 張預約卡，發票卻寫 1,000 張，請對方寄更正後的發票，是反映發票錯誤。她說名片和海報看起來很好，(A) 錯。
+Q What will the corrected amount due most likely be?
+A $40.00
+A $150.00*
+A $190.00
+A $230.00
+= 正解 (B)。預約卡應該是 500 張 × 0.08 = 40 美元，不是 80 美元，所以總額是 50 + 40 + 60 = 150 美元。雙篇題要把信裡的數量代回發票重算。
+Q What does Ms. Okoye say she will send later today?
+A A payment
+A Text for some business cards*
+A A photo of a poster
+A A list of patients
+= 正解 (B)。她要幫新牙醫 Dr. Moreau 加印 500 張名片，說今天稍晚會寄名片上的文字（e-mail you the text for the cards）。
+
+# product page, order confirmation, and review
+| @doc Product page
+| <b>TrailPeak Hiking Backpacks</b>
+| <table><tr><th>Model</th><th>Capacity</th><th>Weight</th><th>Price</th></tr><tr><td>Day Lite</td><td>20 liters</td><td>0.6 kg</td><td>$59</td></tr><tr><td>Ridge 35</td><td>35 liters</td><td>1.1 kg</td><td>$89</td></tr><tr><td>Summit 50</td><td>50 liters</td><td>1.6 kg</td><td>$129</td></tr><tr><td>Expedition 70</td><td>70 liters</td><td>2.2 kg</td><td>$169</td></tr></table>
+| All models come with a built-in rain cover. Free shipping on orders over $100. Not satisfied? Return any unused backpack within 30 days for a full refund.
+| @doc Order confirmation
+| <b>TrailPeak — Order Confirmation</b><br>Order number: TP-60218<br>Order date: 2 June<br>Customer: Jonas Weber<br>Item: Summit 50 backpack (green) × 1<br>Shipping: $0.00<br>Estimated delivery: 6 June
+| @doc Online review
+| <b>★★★★☆ Great for long weekends</b> — Jonas W., 21 June
+| I used my new TrailPeak backpack on a three-day hiking trip last weekend. It held everything I needed, including a tent and a sleeping bag, and it was comfortable even on the steepest parts of the trail. On the second day it rained heavily, and the built-in cover kept all my things dry. My only complaint is that it arrived two days later than the date in my order confirmation, but the backpack itself is excellent.
+Q What is stated about all TrailPeak backpacks?
+A They weigh less than one kilogram.
+A They come in one color only.
+A They include a rain cover.*
+A They are shipped for free.
+= 正解 (C)。產品頁說所有型號都有內建防雨罩（All models come with a built-in rain cover）。免運只限 100 美元以上的訂單，(D) 錯。
+Q Why was Mr. Weber not charged for shipping?
+A His order was over a certain amount.*
+A He picked up the order.
+A He used a coupon.
+A He is a member of a hiking club.
+= 正解 (A)。他買的 Summit 50 是 129 美元，超過 100 美元免運的門檻，所以運費 0 元。
+Q What is the capacity of the backpack Mr. Weber bought?
+A 20 liters
+A 35 liters
+A 50 liters*
+A 70 liters
+= 正解 (C)。訂單確認上他買的是 Summit 50，產品頁上 Summit 50 的容量是 50 公升。
+Q When did Mr. Weber most likely receive his backpack?
+A On 2 June
+A On 6 June
+A On 8 June*
+A On 21 June
+= 正解 (C)。訂單確認上預計 6 月 6 日送達，他在評論中說比確認信上的日期晚了兩天才到，所以大約是 6 月 8 日。三篇題要把評論和訂單確認對照計算。
+Q What does Mr. Weber praise about the backpack?
+A Its ability to keep items dry*
+A Its light weight
+A Its low price
+A Its many pockets
+= 正解 (A)。他說第二天下大雨時，內建防雨罩讓東西都保持乾燥（kept all my things dry）。
+
+# schedule, e-mail, and memo
+| @doc Schedule
+| <b>Halverson Bank — Customer Service Training (Week of 10 July)</b>
+| <table><tr><th>Day</th><th>Topic</th><th>Trainer</th></tr><tr><td>Monday</td><td>Handling difficult conversations</td><td>Ana Ruiz</td></tr><tr><td>Tuesday</td><td>New account software</td><td>Ben Cole</td></tr><tr><td>Wednesday</td><td>Preventing fraud</td><td>Ana Ruiz</td></tr><tr><td>Thursday</td><td>Serving business customers</td><td>Joy Lam</td></tr></table>
+| All sessions are held from 9:00 A.M. to 12:00 P.M. in Training Room 2.
+| @doc E-mail
+| <span class="hd">To: Ana Ruiz<br>From: Malik Johnson<br>Date: 3 July<br>Subject: Training next week</span>
+| Hi Ana,
+| I'm registered for both of your training sessions next week. Unfortunately, I've just been asked to attend a regional managers' meeting in Glasgow on the day of your fraud prevention session. Will you be offering that session again later this summer? It's an important topic for my branch, since we've had several customers report suspicious calls recently.
+| Thanks,<br>Malik Johnson<br>Branch Manager, Eastgate
+| @doc Memo
+| <span class="hd">To: All branch staff<br>From: Ana Ruiz, Training Department<br>Date: 5 July</span>
+| Because of strong demand, the fraud prevention session will be offered a second time on Monday, 7 August, from 1:00 to 4:00 P.M. in Training Room 2. Staff who cannot attend either date can watch a recording of the session on the bank's intranet beginning on 15 August. Please register for the August session by 1 August.
+Q What is the purpose of the schedule?
+A To introduce new employees
+A To announce new bank services
+A To show branch opening hours
+A To list topics of training sessions*
+= 正解 (D)。行程表列出 7 月 10 日那週每天的客服訓練主題和講師。
+Q On which day will Mr. Johnson most likely be in Glasgow?
+A Monday
+A Tuesday
+A Wednesday*
+A Thursday
+= 正解 (C)。他說去格拉斯哥開會那天正好是 Ms. Ruiz 的防詐騙課，行程表上 Preventing fraud 是週三。
+Q Why is Mr. Johnson interested in the fraud prevention session?
+A He will teach it next year.
+A He has to pass an exam.
+A Some customers at his branch reported suspicious calls.*
+A His branch is hiring new staff.
+= 正解 (C)。他說這主題對他的分行很重要，因為最近有好幾位客戶反映接到可疑電話（several customers report suspicious calls）。
+Q What is different about the August session?
+A It is taught by a different trainer.
+A It is held in a different room.
+A It takes place in the afternoon.*
+A It is shorter than the July session.
+= 正解 (C)。七月的課是上午 9 點到 12 點，八月的課是下午 1 點到 4 點，差別是在下午上。講師、教室都一樣，長度都是三小時。
+Q According to the memo, what will be available on 15 August?
+A A new training schedule
+A A recording of a session*
+A Registration for a meeting
+A A fraud report form
+= 正解 (B)。兩次都無法參加的人，8 月 15 日起可以在內部網站看課程錄影（watch a recording of the session）。
+
+# article, e-mail, and Web page
+| @doc Article
+| <b>Two Regional Grocers to Merge</b>
+| DENFORD (2 February) — Grocery chains FreshWay and Marlow Foods announced on Monday that they will merge, creating the largest supermarket chain in the region with 64 stores. The combined company will be called FreshWay Marlow, and its headquarters will be in Denford, where FreshWay is currently based.
+| The companies said that no stores would close as a result of the merger. However, all Marlow Foods stores will be renamed by the end of the year. Customers of both chains will be able to use a single loyalty card starting on 1 May.
+| @doc E-mail
+| <span class="hd">To: FreshWay Marlow Customer Service<br>From: Evelyn Clarke<br>Date: 3 May<br>Subject: Loyalty points</span>
+| Hello,
+| I have shopped at the Marlow Foods store on Bridge Street for years and have collected about 4,000 points on my Marlow Rewards card. I read that a new loyalty card was introduced this week. Will my points be transferred to the new card automatically, or do I need to do something? I couldn't find this information anywhere.
+| Thank you,<br>Evelyn Clarke
+| @doc Web page
+| <b>FreshWay Marlow — One Card, More Rewards</b>
+| Our new FreshWay Marlow card replaces both the FreshWay Plus card and the Marlow Rewards card. To move your points to the new card, simply bring your old card to any store's customer service desk before 31 August. Points that have not been moved by this date will expire. As a welcome gift, customers who register their new card online will receive 500 bonus points.
+Q What does the article mention about the merger?
+A Some stores will close.
+A The companies will have 46 stores.
+A Marlow Foods will keep its name.
+A The new headquarters will be in Denford.*
+= 正解 (D)。合併後的公司總部設在 FreshWay 目前所在的 Denford。文章說不會關店、Marlow Foods 的店年底前都會改名、總共 64 家店。
+Q What is indicated about Ms. Clarke?
+A She works for Marlow Foods.
+A She has a FreshWay Plus card.
+A She recently moved to Denford.
+A She is a long-time Marlow Foods customer.*
+= 正解 (D)。她說在 Bridge Street 的 Marlow Foods 買了好幾年（for years），累積了約 4,000 點，是 Marlow Foods 的老顧客。
+Q When was Ms. Clarke's e-mail most likely written?
+A Before the merger was announced
+A On the day her store was renamed
+A After her points expired
+A Shortly after the new card was introduced*
+= 正解 (D)。文章說新卡 5 月 1 日開始使用，她 5 月 3 日寫信，信裡說新卡「這週」推出，所以是新卡推出後不久。
+Q What should Ms. Clarke do to keep her points?
+A Register her old card online
+A Call customer service
+A Take her card to a customer service desk*
+A Shop at a FreshWay store
+= 正解 (C)。網頁說要把點數轉到新卡，要在 8 月 31 日前帶舊卡到任何一家店的客服櫃台（bring your old card to any store's customer service desk）。線上登記新卡是拿 500 點紅利，不是轉移點數。
+Q How can customers receive 500 bonus points?
+A By registering their new card online*
+A By shopping before 31 August
+A By transferring points from two cards
+A By visiting a new store
+= 正解 (A)。網頁說在網路上登記新卡的顧客可以得到 500 點歡迎紅利（register their new card online will receive 500 bonus points）。
