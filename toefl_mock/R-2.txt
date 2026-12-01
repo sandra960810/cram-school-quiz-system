@@ -1,0 +1,258 @@
+@test R｜2
+// 托福模擬考 閱讀 第 2 回（2026 新制）。題目全部原創。
+
+# words
+| The ancient Romans built one of the largest road networks in history. At its peak, the system covered more than eighty thousand kilometers across Europe, Africa, and Asia. Roads were made in several layers, with large stones at the bottom and smaller gravel near the top. This design allowed rainwater to drain away quickly, so the surface stayed firm in bad weather. Many sections are still visible today, and some modern highways follow the same routes.
+= its｜its（它的）：At its peak＝在它（這個道路系統）的全盛時期，所有格 its 修飾 peak；it's 是 it is，不能放這裡。
+= the｜the（這個）：the system 指前一句提到的羅馬道路網，已經講過的東西用定冠詞 the。
+= covered｜covered（涵蓋、延伸）：主詞 the system，動詞用過去式 covered，「道路系統延伸超過八萬公里」。
+= than｜than（比）：more than＝超過，比較級 more 後面接 than。
+= thousand｜thousand（千）：eighty thousand＝八萬，數字 thousand 前面有數字時不加 s。
+= across｜across（橫跨）：across Europe, Africa, and Asia＝橫跨歐、非、亞三洲。
+= and｜and（和）：列舉三個地名，最後一個前面用 and。
+= were｜were（被）：Roads were made…，被動語態，主詞 Roads 是複數、時間是過去，用 were。
+= in｜in（以……方式）：made in several layers＝分成好幾層建造。
+= layers｜layers（層）：several 後面接複數名詞，several layers＝好幾層；後面說底部大石頭、上面小碎石，就是在描述分層。
+
+# words
+| In autumn, the leaves of many trees turn yellow, orange, or red. The colors are not created at that time of year. Most of them are present in the leaf all summer, but they are hidden by green chlorophyll. As days become shorter, trees stop making chlorophyll, and the green slowly fades. The yellow and orange colors that remain were there all along, while red colors are newly produced in some species.
+= colors｜colors（顏色）：The colors are…，指前一句的黃、橙、紅色，主詞是複數，後面 be 動詞用 are。
+= not｜not（不）：The colors are not created at that time of year「這些顏色不是在那個季節才產生的」，下一句說它們整個夏天都在，前後呼應。
+= at｜at（在）：at that time of year＝在一年的那個時候，at 用在時間點。
+= time｜time（時候）：that time of year＝一年中的那個時候（秋天）。
+= year｜year（年）：time of year 是固定說法。
+= of｜of（……之中的）：Most of them＝它們之中大部分，most of 後面接代名詞 them。
+= are｜are（存在）：主詞 Most of them（大部分顏色）是複數，用 are；present 在這裡是形容詞「存在的」。
+= in｜in（在……裡面）：present in the leaf＝存在於葉子裡面。
+= leaf｜leaf（葉子）：the leaf，前面有 the、單數；整段在說葉子的顏色。
+= summer｜summer（夏天）：all summer＝整個夏天，和開頭的 autumn 對照。
+
+# daily｜Email
+| @doc Email
+| <b>From:</b> Hillside Apartments Management<br><b>To:</b> All residents<br><b>Subject:</b> Water shutoff on Wednesday
+| Dear residents,
+| Water service to Building C will be turned off on Wednesday from 9:00 a.m. to 1:00 p.m. while a plumber replaces a main pipe. Buildings A and B will not be affected. We recommend filling a few bottles with drinking water the night before. We apologize for the inconvenience.
+| Hillside Apartments Management
+Q Who will be affected by the water shutoff?
+A Residents of all three buildings
+A Only residents with broken pipes
+A Residents of Buildings A and B
+A Residents of Building C only*
+= 正解 (D)。原文 Water service to Building C will be turned off… Buildings A and B will not be affected，只有 C 棟停水，選 D。C 是被明確排除的選項；B 是把「換主水管」誤解成「水管壞掉的住戶」。
+Q What does the management suggest residents do?
+A Store some water in advance*
+A Call a plumber on Wednesday
+A Stay away from the building all day
+A Report any leaks to the office
+= 正解 (A)。原文 We recommend filling a few bottles with drinking water the night before（建議前一晚先裝幾瓶飲用水），也就是事先存水，選 A。B 是陷阱：水電工是管理處請的。
+Q Why will the water be turned off?
+A A pipe is being replaced.*
+A The water bill has not been paid.
+A The building is being painted.
+A A water test showed a problem.
+= 正解 (A)。原文 while a plumber replaces a main pipe（水電工要更換主水管），選 A。B、C、D 都是可能停水的理由，但信裡沒提到。
+
+# daily｜Text messages
+| @doc Text messages
+| <b>Priya (6:05 PM):</b> My flight lands at 11:40 tomorrow night. Any chance you could pick me up?
+| <b>Sam (6:12 PM):</b> I'd love to, but my car's in the shop until Friday.
+| <b>Sam (6:13 PM):</b> The airport bus runs until 1 a.m. though, and it stops right outside our dorm.
+| <b>Priya (6:14 PM):</b> Perfect, I'll do that. Thanks!
+Q Why can't Sam give Priya a ride?
+A He has to work late tomorrow.
+A His car is being repaired.*
+A He will be out of town.
+A The airport is too far from the dorm.
+= 正解 (B)。Sam 說 my car's in the shop until Friday，車子在修車廠（in the shop）要到週五，選 B。D 是陷阱：機場巴士就停在宿舍外面，距離不是問題。
+Q How will Priya most likely get home from the airport?
+A By taxi
+A On foot
+A In Sam's car
+A By bus*
+= 正解 (D)。Sam 提到機場巴士開到凌晨一點、停在宿舍外，Priya 回 Perfect, I'll do that，所以她會搭巴士，選 D。C 不可能，Sam 的車在修。
+
+# daily｜Notice
+| @doc Notice
+| <b>LOST AND FOUND — Engineering Building</b>
+| Items found in classrooms and labs are kept at the main office (Room 101) for 30 days. After that, they are donated to charity. To claim an item, you must describe it in detail; for phones and laptops, you will also need to unlock the device in front of staff.
+| Office hours: Monday–Friday, 8:30 a.m.–4:30 p.m.
+Q What happens to items that are not claimed within 30 days?
+A They are thrown away.
+A They are sent to the campus police.
+A They are given to a charity.*
+A They are sold at an auction.
+= 正解 (C)。原文 After that, they are donated to charity（之後捐給慈善機構），選 C。
+Q What must a person do to claim a lost phone?
+A Show a receipt for the phone
+A Bring a student ID and a photo
+A Fill out a form online
+A Unlock it while staff are watching*
+= 正解 (D)。原文 for phones and laptops, you will also need to unlock the device in front of staff（手機、筆電要在工作人員面前解鎖），選 D。A 收據、C 線上表單都沒提到。
+Q When can people go to the office to claim items?
+A On weekday mornings and afternoons*
+A Only on weekends
+A Any time the building is open
+A Only after 4:30 p.m.
+= 正解 (A)。辦公時間是星期一到五 8:30–4:30，也就是平日的上午和下午，選 A。D 剛好是下班之後。
+
+# daily｜Price list
+| @doc Price list
+| <table><caption>City Science Museum — Admission</caption><tr><th>Ticket</th><th>Price</th></tr><tr><td>Adult</td><td>$18</td></tr><tr><td>Student (with valid ID)</td><td>$12</td></tr><tr><td>Child (ages 4–12)</td><td>$9</td></tr><tr><td>Planetarium show (add-on)</td><td>$6</td></tr></table>
+| Free admission for everyone on the first Sunday of each month. Planetarium shows are not included in free admission.
+Q How much would two students pay to enter the museum and see a planetarium show on a regular Saturday?
+A $24
+A $30
+A $36*
+A $48
+= 正解 (C)。學生票 $12，加天文館 $6，一人 $18，兩人 $36，選 C。A 是只算兩張學生票（$24）；B 是兩張學生票加一場天文館；D 是兩張全票加兩場天文館以上的錯算。
+Q What is true on the first Sunday of the month?
+A Planetarium shows are free.
+A Only children enter for free.
+A Students pay half price.
+A Visitors pay nothing to enter the museum.*
+= 正解 (D)。原文 Free admission for everyone on the first Sunday of each month，每月第一個星期日所有人免費入館，選 D。A 是陷阱：天文館不包含在免費入場裡。
+
+# daily｜Job posting
+| @doc Job posting
+| <b>Peer Tutors Wanted — Math Learning Center</b>
+| We are looking for students who earned an A or B+ in Calculus I to tutor first-year students. Tutors work 6–10 hours a week, and schedules are flexible around your classes. No teaching experience is necessary; all tutors complete a two-day training session before the semester begins. Apply online by March 1.
+Q Who is qualified to apply for this job?
+A Students who have taught math before
+A Students who are available ten hours every day
+A First-year students who need help with calculus
+A Students who did well in a certain math course*
+= 正解 (D)。原文 students who earned an A or B+ in Calculus I（微積分一拿 A 或 B+ 的學生），也就是某門數學課成績好的人，選 D。A 是陷阱：原文說 No teaching experience is necessary；C 是被輔導的對象。
+Q What does the posting say about training?
+A It is optional for experienced tutors.
+A It takes place during the semester.
+A All new tutors must attend it before classes start.*
+A It is held online every week.
+= 正解 (C)。原文 all tutors complete a two-day training session before the semester begins（所有家教在學期開始前都要完成兩天訓練），選 C。B 時間錯了。
+
+# daily｜Schedule
+| @doc Class schedule
+| <table><caption>Campus Fitness Center — Group Classes</caption><tr><th>Class</th><th>Days</th><th>Time</th></tr><tr><td>Yoga</td><td>Mon / Wed</td><td>7:00–8:00 a.m.</td></tr><tr><td>Cycling</td><td>Tue / Thu</td><td>5:30–6:15 p.m.</td></tr><tr><td>Strength Basics</td><td>Wed / Fri</td><td>12:10–12:50 p.m.</td></tr><tr><td>Dance Fitness</td><td>Sat</td><td>10:00–11:00 a.m.</td></tr></table>
+| All classes are free for members. Cycling has only 20 bikes, so sign up at the front desk one day ahead.
+Q Which class is the shortest?
+A Yoga
+A Cycling
+A Strength Basics*
+A Dance Fitness
+= 正解 (C)。Strength Basics 從 12:10 到 12:50，只有 40 分鐘；Cycling 45 分鐘，Yoga 和 Dance Fitness 各 60 分鐘，選 C。
+Q What can be inferred about the cycling class?
+A It costs extra for members.
+A It may fill up if students do not register early.*
+A It is held three times a week.
+A It is the most popular class at the center.
+= 正解 (B)。原文說只有 20 台腳踏車，要提前一天登記，可以推論晚登記可能會額滿，選 B。A 錯，所有課程會員免費；D 太過度推論，沒有說最受歡迎。
+Q What should a student who is free only at lunchtime on Fridays do?
+A Go to the fitness center at 7:00 a.m.
+A Sign up for cycling one day ahead
+A Attend the class that starts at 12:10 p.m.*
+A Wait for the Saturday class
+= 正解 (C)。星期五中午的課只有 Strength Basics（Wed / Fri 12:10–12:50），選 C。B 是陷阱：要提前登記的是 Cycling，但它在星期二、四傍晚。
+
+# academic｜Mangrove Forests
+| Mangroves are trees that grow along tropical coastlines, where the land meets the sea. Few plants can survive in such places. The soil is soft, salty, and low in oxygen, and twice a day the tide covers the roots with seawater.
+| Mangroves have developed several ways to cope. Some species filter out most of the salt at their roots, while others absorb the salt and then release it through special glands in their leaves. Many mangroves also grow roots that stick up out of the mud like pencils. These roots take in air at low tide, allowing the tree to breathe even though the soil itself contains little oxygen.
+| Mangrove forests are valuable to people as well as to wildlife. Their dense tangle of roots slows down waves and reduces damage to the coast during storms. The roots also trap mud carried by rivers, which gradually builds up the shoreline. In addition, the calm water among the roots serves as a nursery where young fish can hide from larger predators until they are big enough to survive in the open sea.
+Q According to the passage, why is it difficult for most plants to grow where mangroves live?
+A The ground is salty and lacks oxygen.*
+A There is too little sunlight on the coast.
+A Animals eat most young plants.
+A The weather is too cold in winter.
+= 正解 (A)。第一段 The soil is soft, salty, and low in oxygen，土壤又鹹又缺氧，選 A。B、C、D 文中都沒提到。
+Q The word "cope" in the passage is closest in meaning to
+A grow taller
+A change color
+A spread seeds
+A deal with difficulties*
+= 正解 (D)。cope＝應付、處理困難。下文接著描述紅樹林怎麼對付鹽分和缺氧，選 D。
+Q What is the function of the roots that stick up out of the mud?
+A They store salt removed from the water.
+A They hold the tree firmly in the mud.
+A They allow the tree to take in air.*
+A They catch small fish for nutrients.
+= 正解 (C)。原文 These roots take in air at low tide, allowing the tree to breathe，選 C。A 是陷阱：排鹽靠的是根部過濾或葉子的腺體，不是這種氣根。
+Q According to the passage, how do mangroves protect coastlines?
+A By blocking cold winds from the sea
+A By reducing the force of waves*
+A By absorbing rainwater during storms
+A By keeping large predators away from the shore
+= 正解 (B)。第三段 Their dense tangle of roots slows down waves and reduces damage to the coast during storms，選 B。D 是陷阱：文中說的是幼魚躲避掠食者，不是保護海岸。
+Q Why does the author describe the water among the roots as a "nursery"?
+A Because it is used to grow mangrove seedlings for sale
+A Because people bring children there to learn about nature
+A Because the water there is warmer than the open sea
+A Because young fish can stay there safely while they grow*
+= 正解 (D)。nursery 本意是育嬰室。原文 young fish can hide from larger predators until they are big enough to survive in the open sea，小魚在那裡安全長大，像育嬰室一樣，選 D。
+
+# academic｜Urban Heat Islands
+| On a summer evening, the center of a large city can be several degrees warmer than the countryside around it. This difference is known as the urban heat island effect. It is caused mainly by the materials cities are built from. Asphalt, concrete, and brick absorb a great deal of sunlight during the day and release it slowly as heat after the sun goes down.
+| Other features of cities add to the problem. Tall buildings block wind that might otherwise carry heat away. Air conditioners and cars release extra heat directly into the streets. Meanwhile, cities have fewer trees and less open soil, so there is less water evaporating to cool the air.
+| The effect is more than a matter of comfort. Higher nighttime temperatures make it harder for people to recover from hot days, which can be dangerous for the elderly. As a result, many cities are now experimenting with solutions. Some paint rooftops white so that they reflect sunlight instead of absorbing it. Others plant trees along streets or create rooftop gardens, both of which provide shade and cool the air through evaporation.
+Q What is the main cause of the urban heat island effect, according to the passage?
+A The large number of people living in cities
+A Building materials that store heat from the sun*
+A Pollution from factories outside cities
+A Warm winds blowing from the countryside
+= 正解 (B)。第一段 It is caused mainly by the materials cities are built from，柏油、水泥、磚吸收陽光、晚上慢慢釋放熱，選 B。D 和事實相反，鄉下比較涼。
+Q When is the temperature difference between cities and the countryside most noticeable?
+A In the early morning in winter
+A At midday in spring
+A In the evening in summer*
+A During heavy rain
+= 正解 (C)。第一段第一句 On a summer evening, the center of a large city can be several degrees warmer than the countryside，選 C。也符合「白天吸熱、日落後放熱」的說明。
+Q According to the passage, why do tall buildings make cities warmer?
+A They block wind that could remove heat.*
+A They are painted dark colors.
+A They contain many air conditioners.
+A They reflect sunlight onto the streets.
+= 正解 (A)。原文 Tall buildings block wind that might otherwise carry heat away，選 A。C 是陷阱：冷氣是另外一個原因，不是高樓本身的作用。
+Q Why does the author mention the elderly?
+A To show that older people prefer living in cities
+A To explain who designed the first rooftop gardens
+A To illustrate a health risk of warm nights*
+A To suggest that older people use more air conditioning
+= 正解 (C)。原文 Higher nighttime temperatures make it harder for people to recover from hot days, which can be dangerous for the elderly，提到老人是在說明夜間高溫的健康風險，選 C。
+Q What do white rooftops and street trees have in common, according to the passage?
+A Both are used to help lower city temperatures.*
+A Both are expensive to maintain.
+A Both block wind between buildings.
+A Both increase the amount of water in the soil.
+= 正解 (A)。白色屋頂反射陽光，行道樹提供遮蔭並透過蒸散降溫，兩者都是降低城市溫度的辦法，選 A。C 是陷阱：擋風反而是讓城市更熱的原因。
+
+# academic｜Roman Concrete
+| Many structures built by the ancient Romans, including harbors that have stood in seawater for two thousand years, are still in good condition today. Modern concrete, by contrast, often begins to crack within a few decades, especially when exposed to salt water. For a long time, engineers wondered what made the Roman material so durable.
+| Part of the answer lies in volcanic ash. Roman builders mixed lime with ash from volcanoes near Naples. When seawater soaked into this mixture, it triggered slow chemical reactions that produced new minerals inside the concrete. Instead of weakening the structure, the seawater actually made it stronger over time.
+| Researchers have also found small white lumps of lime scattered throughout Roman concrete. These were once thought to be signs of careless mixing. Recent studies suggest the opposite. When a crack forms and water enters, the lumps dissolve and the calcium in them recrystallizes, filling the crack. In effect, the concrete can repair itself. Engineers are now trying to copy these features to create longer-lasting building materials.
+Q What is the passage mainly about?
+A Why modern concrete is cheaper than Roman concrete
+A Where the Romans found volcanic ash
+A How Roman harbors were designed
+A What allows Roman concrete to last so long*
+= 正解 (D)。全文說明羅馬混凝土為什麼這麼耐久：火山灰與海水的反應、會自我修復的石灰塊，選 D。B 只是細節。
+Q According to the passage, what is a common problem with modern concrete?
+A It is too heavy for harbors.
+A It cracks after a relatively short time.*
+A It cannot be made near the sea.
+A It contains too much volcanic ash.
+= 正解 (B)。第一段 Modern concrete, by contrast, often begins to crack within a few decades，選 B。
+Q What effect does seawater have on Roman concrete?
+A It slowly dissolves the volcanic ash.
+A It causes harmful salt crystals to form.
+A It leads to the growth of minerals that strengthen it.*
+A It has no effect at all.
+= 正解 (C)。第二段：海水滲入後引發緩慢的化學反應，產生新的礦物，Instead of weakening the structure, the seawater actually made it stronger，選 C。A、B 都是一般人以為海水會造成的傷害，剛好相反。
+Q The phrase "the opposite" in the passage refers to the idea that the lime lumps
+A were added on purpose and are useful*
+A were caused by careless mixing
+A made the concrete weaker
+A came from volcanoes near Naples
+= 正解 (A)。上一句說石灰塊原本被認為是攪拌不仔細的證據（careless mixing），the opposite 就是相反的看法：它們其實有用，能修補裂縫，選 A。B 正是被推翻的舊看法。
+Q What happens when water enters a crack in Roman concrete?
+A The crack grows larger over time.
+A Lime in the concrete dissolves and refills the crack.*
+A The volcanic ash turns into seawater.
+A The concrete must be replaced.
+= 正解 (B)。第三段 the lumps dissolve and the calcium in them recrystallizes, filling the crack，選 B。A 是一般混凝土的情況。

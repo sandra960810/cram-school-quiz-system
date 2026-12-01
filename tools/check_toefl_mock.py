@@ -104,7 +104,7 @@ def check_test(sec, rnd, show_blanks=False):
                 problems.append(f'{w} 長度 {size} 字，應該 {lo_hi[0]}～{lo_hi[1]} 字')
         if g['kind'] in ('academic', 'talk', 'conversation', 'announcement') and not g['title']:
             problems.append(f'{w} 沒有標題／情境說明（# 種類｜標題）')
-        if g['title'] and g['kind'] in ('academic', 'talk'):
+        if g['title'] and g['kind'] == 'academic':
             remember('標題', g['title'], w)
         # 錄音
         if sec == 'L':
