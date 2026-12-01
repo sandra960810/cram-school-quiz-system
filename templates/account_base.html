@@ -13,6 +13,12 @@
         .hero h1 { margin: 0 0 6px; font-size: 24px; display: flex; align-items: center; gap: 8px; }
         .hero p { margin: 0; line-height: 1.6; opacity: .92; }
         .panel { background: #fff; border-radius: 14px; box-shadow: var(--edge); padding: 22px; margin-bottom: 16px; }
+        /* 登入、註冊：標題和表單在同一張卡片裡（2026-12 使用者要求「學生登入跟下面的底格要合併」） */
+        .panel.joined { padding: 0; overflow: hidden; }
+        .panel.joined .panel-head { background: var(--hero); color: var(--hero-ink); padding: 22px 22px 18px; border-bottom: 1px solid var(--line); }
+        .panel.joined .panel-head h1 { margin: 0 0 6px; font-size: 24px; display: flex; align-items: center; gap: 8px; }
+        .panel.joined .panel-head p { margin: 0; line-height: 1.6; opacity: .92; }
+        .panel.joined .panel-body { padding: 22px; }
         label.f { display: block; font-weight: bold; font-size: 15px; margin: 16px 0 6px; }
         label.f:first-child { margin-top: 0; }
         label.f .req { color: var(--bad); }
@@ -35,7 +41,7 @@
         .links a { color: var(--primary); font-weight: bold; text-decoration: none; }
         .small-links { text-align: center; margin-top: 30px; font-size: 13px; }
         .small-links a { color: var(--muted-2); text-decoration: none; }
-        @media (max-width: 480px) { .checks { grid-template-columns: 1fr; } .hero { padding: 18px; } .hero h1 { font-size: 21px; } .panel { padding: 18px; } }
+        @media (max-width: 480px) { .checks { grid-template-columns: 1fr; } .hero { padding: 18px; } .hero h1 { font-size: 21px; } .panel { padding: 18px; } .panel.joined .panel-head, .panel.joined .panel-body { padding: 18px; } .panel.joined .panel-head h1 { font-size: 21px; } }
     </style>
     {% block head %}{% endblock %}
 </head>

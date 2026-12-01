@@ -52,7 +52,7 @@
     <div class="row2">
         <div><label class="f">學號</label><input type="text" name="student_no" value="{{ v.student_no }}" required></div>
         <div><label class="f">名字</label><input type="text" name="name" value="{{ v.name }}" required></div>
-        <div><label class="f">電子郵件 <span class="tip">要和報名選課系統的一樣</span></label><input type="email" name="email" value="{{ v.email }}" required></div>
+        <div><label class="f">電子郵件 <span class="tip">學生用這個登入；要和報名選課系統的一樣</span></label><input type="email" name="email" value="{{ v.email }}" required></div>
         <div><label class="f">電話</label><input type="tel" name="phone" value="{{ v.phone }}" required></div>
         <div><label class="f">校區</label><select name="campus">{% for c in campuses %}<option {% if v.campus == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
         <div><label class="f">重設密碼 <span class="tip">學生忘記密碼時填，不改就留空</span></label><input type="text" name="new_password" autocomplete="off" placeholder="至少 6 個字"></div>
