@@ -3,7 +3,7 @@
 用法：python tools/check_student_login.py
 
 - 先把 instance/quiz.db 複製到暫存資料夾，整個檢查都在複本上跑，不會動到真的學生資料
-- 檢查：電子郵件（不分大小寫）可以登入、學號不能登入且有提示、密碼錯誤、同信箱多筆舊資料、
+- 檢查：忘記密碼自己收信重設（寄信換成假的，不會真的寄）、電子郵件（不分大小寫）可以登入、學號不能登入且有提示、密碼錯誤、同信箱多筆舊資料、
   註冊時電子郵件必填且不能重複、後台「沒有電子郵件／重複」的提醒與名單、工作人員後台登入不受影響
 - 最後印出真實資料庫裡沒有電子郵件、電子郵件重複的學生人數（只讀，不改）
 全部通過會印出「全部通過」，有錯會列出哪一項失敗。
@@ -154,6 +154,64 @@ try:
     check('name="username"' in html, '後台登入頁照樣是帳號密碼')
 finally:
     admin._load_users = orig
+
+print('忘記密碼：自己收信重設')
+import lead_mail  # noqa: E402
+sent_mail = []
+orig_cfg, orig_send = lead_mail.load_config, lead_mail.send
+lead_mail.load_config = lambda: {'user': 'x@example.com', 'password': 'x'}
+lead_mail.send = lambda cfg, to, subject, body: sent_mail.append((to, subject, body))
+orig_thread = accounts.threading.Thread
+
+
+class NowThread:
+    def __init__(self, target, args=(), daemon=None):
+        self.t, self.a = target, args
+
+    def start(self):
+        self.t(*self.a)
+
+
+accounts.threading.Thread = NowThread
+try:
+    c = app.test_client()
+    html = c.get('/login').get_data(as_text=True)
+    check('忘記密碼？' in html and '請洽櫃台' not in html, '登入頁有「忘記密碼？」、拿掉「請洽櫃台」')
+    token = csrf_of(c, '/forgot')
+    r = c.post('/forgot', data={'csrf': token, 'email': EMAIL.upper()})
+    check('重設密碼的信已經寄出了' in r.get_data(as_text=True), '填電子郵件後顯示已寄出')
+    check(len(sent_mail) == 1 and sent_mail[0][0] == [EMAIL], '重設信寄到學生自己的信箱')
+    link = re.search(r'(http\S+/reset/\S+)', sent_mail[0][2]).group(1) if sent_mail else ''
+    path = '/reset/' + link.split('/reset/', 1)[1] if link else '/reset/x'
+    r = c.post('/forgot', data={'csrf': token, 'email': 'nobody.' + tag + '@example.com'})
+    check('重設密碼的信已經寄出了' in r.get_data(as_text=True) and len(sent_mail) == 1,
+          '沒註冊的信箱：顯示一樣的訊息但不寄信（查不出誰有註冊）')
+    c2 = app.test_client()
+    html = c2.get(path).get_data(as_text=True)
+    check('設定新密碼' in html and EMAIL in html, '點信裡的連結看到設新密碼頁')
+    token2 = csrf_of(c2, path)
+    r = c2.post(path, data={'csrf': token2, 'password': 'newpass77', 'password2': 'newpass77'})
+    check(r.status_code == 302, '設好新密碼')
+    c3 = app.test_client()
+    login(c3, EMAIL, 'newpass77')
+    with c3.session_transaction() as s:
+        check(s.get('student_id') == sid, '用新密碼可以登入')
+    accounts._fails.clear()
+    c3 = app.test_client()
+    login(c3, EMAIL, 'secret123')
+    with c3.session_transaction() as s:
+        check(not s.get('student_id'), '舊密碼不能登入')
+    accounts._fails.clear()
+    check('已經用過或失效' in app.test_client().get(path).get_data(as_text=True), '同一個連結用過就失效')
+    check('不正確' in app.test_client().get('/reset/abc').get_data(as_text=True), '亂打的連結不能用')
+    lead_mail.load_config = lambda: None
+    c4 = app.test_client()
+    t4 = csrf_of(c4, '/forgot')
+    r = c4.post('/forgot', data={'csrf': t4, 'email': EMAIL})
+    check('請洽櫃台' in r.get_data(as_text=True), '還沒設定寄件帳號時請學生洽櫃台')
+finally:
+    lead_mail.load_config, lead_mail.send = orig_cfg, orig_send
+    accounts.threading.Thread = orig_thread
 
 print()
 print(f'真實資料庫：有密碼卻沒有電子郵件的學生 {len(real_missing)} 位')

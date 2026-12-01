@@ -5,7 +5,8 @@
    送出後是「等待開通」（status=pending），還不能用任何功能
 2. 工作人員用自己的帳號密碼登入後台，在「學生審核開通」看申請，依學生買的課勾選要開的功能、
    等級（韓檢、日檢）、開通日期與課程日期，按「開通」後學生才能用（status=active）
-3. 學生一律用電子郵件＋密碼登入（/login，2026-12 起不再接受學號）。網址裡的學生編號一定要是自己的，
+3. 學生一律用電子郵件＋密碼登入（/login，2026-12 起不再接受學號）。忘記密碼自己在 /forgot 填電子郵件，
+   收信點連結（/reset/<代碼>，1 小時內有效、用過就失效）設新密碼；工作人員在後台照樣可以幫忙重設。網址裡的學生編號一定要是自己的，
    不能改網址看別人的；工作人員登入時可以預覽任何學生的畫面
 
 權限判斷都在 exams.py（access_of、features_for、exams_for、open_levels），這裡的 guard() 在每個請求前檢查：
@@ -15,10 +16,12 @@
 import json
 import re
 import secrets
+import threading
 import time
 from datetime import datetime
 
 from flask import (Blueprint, abort, flash, g, jsonify, redirect, render_template, request, session, url_for)
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import admin
@@ -343,6 +346,125 @@ def logout():
     for k in ('student_id', 'student_pw'):
         session.pop(k, None)
     return redirect(url_for('accounts.login'))
+
+
+# ---------------------------------------------------------------------------
+# 忘記密碼：學生自己收信重設（2026-12 使用者要求「忘記的話學生自己去 MAIL 收信改」）
+# 寄件帳號沿用官網諮詢通知的 instance/mail.json（櫃台電腦雙擊 set_mail.bat 設定）
+# ---------------------------------------------------------------------------
+
+RESET_SECONDS = 3600                  # 重設連結 1 小時內有效
+RESET_PER_IP, RESET_PER_EMAIL = 5, 3  # 一小時內最多寄幾次（同來源／同信箱）
+_reset_sent = {}
+
+
+def _reset_serializer():
+    return URLSafeTimedSerializer(_['app'].secret_key, salt='student-password-reset')
+
+
+def make_reset_token(st):
+    # 帶著目前密碼雜湊的尾巴：密碼一改（用過連結、或工作人員重設），舊連結自動失效
+    return _reset_serializer().dumps({'sid': st.id, 'pw': pw_tag(st)})
+
+
+def read_reset_token(token):
+    """回傳 (學生, 錯誤訊息)。"""
+    try:
+        data = _reset_serializer().loads(token, max_age=RESET_SECONDS)
+    except SignatureExpired:
+        return None, '這個連結已經超過 1 小時，請重新申請一次。'
+    except BadSignature:
+        return None, '這個連結不正確，請重新申請一次。'
+    st = _['db'].session.get(_['Student'], data.get('sid')) if isinstance(data, dict) else None
+    if not st or not st.password_hash or st.status == 'rejected' or data.get('pw') != pw_tag(st):
+        return None, '這個連結已經用過或失效了，請重新申請一次。'
+    return st, None
+
+
+def _rate_ok(key, limit):
+    now = time.time()
+    hits = [t for t in _reset_sent.get(key, []) if now - t < 3600]
+    _reset_sent[key] = hits
+    if len(hits) >= limit:
+        return False
+    hits.append(now)
+    return True
+
+
+def _site_url():
+    try:
+        import school_site
+        return school_site.base_url()
+    except Exception:
+        return request.url_root.rstrip('/')
+
+
+def _send_reset_mail(cfg, email, name, link):
+    import lead_mail
+    body = (f"{name} 你好：\n\n"
+            "我們收到你重設「AI學習系統」密碼的申請。請在 1 小時內點下面的連結，設定新的密碼：\n\n"
+            f"{link}\n\n"
+            "連結只能用一次。如果不是你本人申請的，不用理會這封信，你的密碼不會改變。\n\n"
+            "驅勢英日韓")
+    try:
+        lead_mail.send(dict(cfg, sender_name='驅勢英日韓 AI學習系統'), [email], '【AI學習系統】重設密碼', body)
+        lead_mail.log(f'已寄出學生重設密碼信 → {email}')
+    except Exception as e:
+        lead_mail.log(f'學生重設密碼信寄送失敗（{email}）：{e!r}')
+
+
+@bp.route('/forgot', methods=['GET', 'POST'])
+def forgot():
+    import lead_mail
+    email, sent, error = '', False, None
+    if request.method == 'POST':
+        _check_csrf()
+        email = _norm_email(request.form.get('email'))
+        cfg = lead_mail.load_config()
+        if request.form.get('website'):          # 隱藏欄位：機器人才會填
+            sent = True
+        elif not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
+            error = '請填註冊時用的電子郵件'
+        elif not cfg:
+            lead_mail.log('沒有寄學生重設密碼信：還沒設定寄件帳號（雙擊 set_mail.bat）')
+            error = '系統暫時沒辦法寄信，請洽櫃台幫你重設密碼。'
+        elif not _rate_ok('ip:' + _client_ip(), RESET_PER_IP) or not _rate_ok('mail:' + email, RESET_PER_EMAIL):
+            error = '申請太多次了，請 1 小時後再試，或洽櫃台。'
+        else:
+            Student, db = _['Student'], _['db']
+            rows = Student.query.filter(Student.password_hash.isnot(None), Student.status != 'rejected',
+                                        db.func.lower(db.func.trim(Student.email)) == email).all()
+            rows.sort(key=lambda r: (r.status != 'active', r.id))
+            if rows:
+                st = rows[0]
+                link = _site_url() + url_for('accounts.reset_password', token=make_reset_token(st))
+                threading.Thread(target=_send_reset_mail, args=(cfg, st.email, st.name, link), daemon=True).start()
+            # 不管有沒有這個信箱都顯示一樣的訊息，別人才查不出誰有註冊
+            sent = True
+    return render_template('account_forgot.html', email=email, sent=sent, error=error, csrf=_csrf())
+
+
+@bp.route('/reset/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    st, error = read_reset_token(token)
+    if not st:
+        return render_template('account_reset.html', bad=error, csrf=_csrf())
+    errors = []
+    if request.method == 'POST':
+        _check_csrf()
+        pw, pw2 = request.form.get('password') or '', request.form.get('password2') or ''
+        if len(pw) < 6:
+            errors.append('密碼至少 6 個字')
+        elif pw != pw2:
+            errors.append('兩次輸入的密碼不一樣')
+        else:
+            st.password_hash = generate_password_hash(pw)   # 舊連結、其他裝置的登入都跟著失效
+            _['db'].session.commit()
+            session['student_id'], session['student_pw'] = st.id, pw_tag(st)
+            session.permanent = True
+            g.pop('login_student', None)
+            return redirect(url_for('accounts.status') if st.status != 'active' else home_url(st))
+    return render_template('account_reset.html', bad=None, st=st, errors=errors, csrf=_csrf())
 
 
 def _validate(form, student=None, need_password=True):
