@@ -55,7 +55,8 @@
             <div class="exam-icon">{{ icon(c.icon) }}</div>
             <div class="exam-name"><span class="nm">{{ c.name }}</span><span class="exam-en">{{ c.en }}</span></div>
             <div class="exam-desc">{{ c.desc }}</div>
-            <div class="exam-meta">✓ 已熟 {{ c.unlocked }} / {{ c.total }} 字</div>
+            {% if c.placeholder %}<div class="exam-meta">內容準備中</div>
+            {% else %}<div class="exam-meta">✓ 已熟 {{ c.unlocked }} / {{ c.total }} 字</div>{% endif %}
             {% if periods.get(c.key) %}<div class="exam-period">{{ icon('clock') }} {{ periods[c.key] }}</div>{% endif %}
         </a>
         {% endfor %}
