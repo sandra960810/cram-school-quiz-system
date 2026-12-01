@@ -1,12 +1,12 @@
 """管理員後台：登入與單字的新增、編輯、刪除（題庫的編輯在 admin_bank.py）。
 
-網址一律在 /admin 底下，要先登入管理員密碼才能進去：
+網址一律在 /admin 底下，要先用自己的帳號密碼登入才能進去（2026-12 起每個工作人員一組帳號，管理者可以新增、停用）：
 - 網站會透過 share.bat 的公開連結給外面的人看，學生又只靠網址裡的編號辨識，
   所以後台一定要有密碼，不能讓拿到連結的人改資料
-- 第一次使用時要「在櫃台電腦本機」（http://127.0.0.1:5000/admin）設定密碼；
-  從公開連結進來的人不能設定密碼
-- 密碼只存雜湊值在 instance/admin.json（不進 git）；忘記密碼雙擊 reset_admin_password.bat
-- 連續輸錯 5 次，該來源鎖 10 分鐘
+- 第一個管理者帳號要「在櫃台電腦本機」（http://127.0.0.1:5000/admin）建立；
+  從公開連結進來的人不能建立
+- 密碼只存雜湊值在 instance/admin.json（不進 git）；管理者忘記密碼雙擊 reset_admin_password.bat
+- 同一個來源連續輸錯 5 次、或同一個帳號連續輸錯 10 次，鎖 10 分鐘
 
 單字的規則（學生的學習紀錄與收藏都綁在單字的編號上）：
 - 編輯：直接改那一筆，編號不變，學生紀錄自動跟著
@@ -20,10 +20,13 @@ import json
 import os
 import re
 import secrets
+import threading
 import time
+from datetime import datetime
 from functools import wraps
 
-from flask import (Blueprint, abort, flash, redirect, render_template, request, session, url_for)
+from flask import (Blueprint, abort, flash, g, has_request_context, redirect, render_template, request, session,
+                   url_for)
 from sqlalchemy import func, or_
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -39,33 +42,101 @@ _fails = {}   # 來源 IP → [連續失敗次數, 鎖到什麼時候]
 
 
 # ---------------------------------------------------------------------------
-# 密碼與登入
+# 帳號與登入（2026-12 改成每個人一組帳號密碼）
 # ---------------------------------------------------------------------------
+# 帳號存在 instance/admin.json（不進 git；quiz.db 有進 git，所以不能放那裡）：
+#   {"users": {"帳號": {name, role: admin|staff, password_hash, active, version, must_change,
+#                       created_at, created_by, last_login}}}
+# - 管理者（admin）：審核開通學生、看諮詢名單，另外可以新增、停用工作人員帳號、幫他們重設密碼
+# - 工作人員（staff）：審核開通學生、看諮詢名單
+# - 舊版只有一組共用密碼：第一次載入時自動變成帳號 admin（管理者），密碼不變
+# - 每個帳號有自己的 version：停用、重設密碼、改密碼時換掉，該帳號在其他裝置的登入就失效
+# - 管理者新增帳號或重設密碼時給的是臨時密碼，本人第一次登入要先改成自己的密碼
+
+ROLES = {'admin': '管理者', 'staff': '工作人員'}
+USERNAME_RE = re.compile(r'[a-z0-9][a-z0-9._-]{2,29}')
+MIN_PASSWORD = 8
+MAX_USER_FAILS = 10          # 同一個帳號（不分來源）連續輸錯 10 次也鎖 10 分鐘
+_lock = threading.Lock()
+_DUMMY_HASH = generate_password_hash('not-a-real-password')
+
 
 def _admin_file():
     return os.path.join(_['app'].instance_path, 'admin.json')
 
 
-def _load_admin():
+def _read_file():
     try:
         with open(_admin_file(), encoding='utf-8') as f:
-            return json.load(f)
+            data = json.load(f)
+            return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
         return {}
 
 
-def has_password():
-    return bool(_load_admin().get('password_hash'))
+def _write_file(data):
+    path = _admin_file()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)   # 整個檔換掉，寫到一半當機也不會壞
 
 
-def _save_password(pw):
-    os.makedirs(os.path.dirname(_admin_file()), exist_ok=True)
-    data = _load_admin()
-    data['password_hash'] = generate_password_hash(pw)
-    data['version'] = secrets.token_hex(8)   # 換密碼後，舊的登入全部失效
-    with open(_admin_file(), 'w', encoding='utf-8') as f:
-        json.dump(data, f)
-    return data['version']
+def _now():
+    return datetime.now().strftime('%Y-%m-%d %H:%M')
+
+
+def _users_from(data):
+    """檔案內容 → {帳號: 資料}。舊版只有一組共用密碼時，轉成帳號 admin（管理者），密碼不變。"""
+    users = data.get('users')
+    if isinstance(users, dict):
+        return users, False
+    if data.get('password_hash'):
+        return {'admin': dict(name='管理者', role='admin', password_hash=data['password_hash'], active=True,
+                              version=secrets.token_hex(8), must_change=False, created_at=_now(),
+                              created_by='（原本的共用密碼）', last_login='')}, True
+    return {}, False
+
+
+def _load_users():
+    users, migrated = _users_from(_read_file())
+    if migrated:
+        return _update(lambda u: u)
+    return users
+
+
+def _update(fn):
+    """在鎖裡讀出帳號、交給 fn 修改、再寫回去。fn 回傳的東西原樣傳回。"""
+    with _lock:
+        users, _m = _users_from(_read_file())
+        result = fn(users)
+        _write_file({'users': users})
+        return result
+
+
+def has_admin():
+    return any(u.get('role') == 'admin' and u.get('active') for u in _load_users().values())
+
+
+def has_password():   # 舊名稱，保留給其他程式用
+    return bool(_load_users())
+
+
+def password_problem(pw, username=''):
+    if len(pw) < MIN_PASSWORD:
+        return f'密碼至少 {MIN_PASSWORD} 個字'
+    if len(pw) > 128:
+        return '密碼太長了'
+    if username and pw.lower() == username.lower():
+        return '密碼不能和帳號一樣'
+    return None
+
+
+def username_problem(name):
+    if not USERNAME_RE.fullmatch(name or ''):
+        return '帳號請用 3～30 個英文小寫字母、數字或 . _ -（第一個字要是英文或數字）'
+    return None
 
 
 def is_local_request():
@@ -85,85 +156,209 @@ STAFF_SESSION_SECONDS = 8 * 3600   # 工作人員登入 8 小時後要重新輸�
 EDITOR_ENABLED = False
 
 
+def current_user():
+    """目前登入的工作人員 dict（多一個 username），沒登入回 None。同一個請求只讀一次檔。"""
+    if not has_request_context():
+        return None
+    if 'staff_user' in g:
+        return g.staff_user
+    user = None
+    name = session.get('admin_user')
+    if name and time.time() - session.get('admin_at', 0) < STAFF_SESSION_SECONDS:
+        u = _load_users().get(name)
+        if u and u.get('active') and u.get('version') and session.get('admin') == u['version']:
+            user = dict(u, username=name)
+    g.staff_user = user
+    return user
+
+
 def logged_in():
-    v = _load_admin().get('version')
-    if not v or session.get('admin') != v:
-        return False
-    return time.time() - session.get('admin_at', 0) < STAFF_SESSION_SECONDS
+    return current_user() is not None
+
+
+def is_admin():
+    u = current_user()
+    return bool(u and u.get('role') == 'admin')
+
+
+def staff_name():
+    """操作紀錄用：「名字（帳號）」。"""
+    u = current_user()
+    return f"{u.get('name') or u['username']}（{u['username']}）" if u else ''
 
 
 def login_required(view):
     @wraps(view)
     def wrapper(*a, **kw):
-        if not logged_in():
+        u = current_user()
+        if not u:
             return redirect(url_for('admin.login', next=request.full_path))
         if request.method == 'POST' and request.form.get('csrf') != session.get('admin_csrf'):
             abort(400, description='表單已過期，請重新整理頁面再送出一次')
+        if u.get('must_change') and request.endpoint not in ('admin.change_password', 'admin.logout'):
+            flash('第一次登入（或密碼剛被重設），請先改成只有你自己知道的密碼。', 'warn')
+            return redirect(url_for('admin.change_password'))
         return view(*a, **kw)
     return wrapper
 
 
-def _start_session(version):
+def admin_required(view):
+    """只有管理者能用（工作人員帳號管理）。"""
+    @wraps(view)
+    @login_required
+    def wrapper(*a, **kw):
+        if not is_admin():
+            abort(403, description='這個頁面只有管理者能使用')
+        return view(*a, **kw)
+    return wrapper
+
+
+def _start_session(username, version):
     # 只換掉工作人員的登入資料，同一個瀏覽器裡學生的登入不受影響
-    for k in ('admin', 'admin_csrf', 'admin_at'):
+    for k in ('admin', 'admin_user', 'admin_csrf', 'admin_at'):
         session.pop(k, None)
+    g.pop('staff_user', None)
     session.permanent = True
     session['admin'] = version
+    session['admin_user'] = username
     session['admin_at'] = time.time()
     session['admin_csrf'] = secrets.token_hex(16)
 
 
+def log_action(action, target=''):
+    """工作人員做了什麼，記在 instance/staff_log.jsonl（不進 git），審核頁與帳號頁看得到。"""
+    try:
+        path = os.path.join(_['app'].instance_path, 'staff_log.jsonl')
+        rec = dict(at=_now(), user=(current_user() or {}).get('username', ''), name=staff_name(),
+                   action=action, target=str(target))
+        with _lock, open(path, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+    except OSError:
+        pass
+
+
+def read_log(target=None, user=None, limit=20):
+    path = os.path.join(_['app'].instance_path, 'staff_log.jsonl')
+    try:
+        with open(path, encoding='utf-8') as f:
+            lines = f.readlines()[-5000:]
+    except OSError:
+        return []
+    out = []
+    for line in reversed(lines):
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if (target is None or r.get('target') == str(target)) and (user is None or r.get('user') == user):
+            out.append(r)
+            if len(out) >= limit:
+                break
+    return out
+
+
 @bp.app_context_processor
 def _inject():
-    return {'admin_csrf': session.get('admin_csrf', '')}
+    return {'admin_csrf': session.get('admin_csrf', ''), 'staff_user': current_user, 'staff_roles': ROLES}
 
 
 @bp.route('/setup', methods=['GET', 'POST'])
 def setup():
-    if has_password():
+    """建立第一個管理者帳號。只有在沒有任何可用的管理者帳號時、而且只能在櫃台電腦本機操作。"""
+    if has_admin():
         return redirect(url_for('admin.login'))
     local = is_local_request()
     error = None
+    vals = {'username': '', 'name': ''}
     if request.method == 'POST' and local:
+        vals = {'username': (request.form.get('username') or '').strip().lower(),
+                'name': (request.form.get('name') or '').strip()[:30]}
         pw, pw2 = request.form.get('password', ''), request.form.get('password2', '')
-        if len(pw) < 6:
-            error = '密碼至少 6 個字'
-        elif pw != pw2:
+        error = username_problem(vals['username']) or password_problem(pw, vals['username'])
+        if not error and pw != pw2:
             error = '兩次輸入的密碼不一樣'
-        else:
-            _start_session(_save_password(pw))
-            return redirect(url_for('admin.home'))
-    return render_template('admin/setup.html', local=local, error=error)
+
+        def add(users):
+            if has_admin_in(users):
+                return None
+            u = users.get(vals['username'])
+            if u and u.get('role') != 'admin':
+                return 'taken'
+            users[vals['username']] = dict(name=vals['name'] or vals['username'], role='admin',
+                                           password_hash=generate_password_hash(pw), active=True,
+                                           version=secrets.token_hex(8), must_change=False,
+                                           created_at=_now(), created_by='櫃台電腦第一次設定', last_login=_now())
+            return users[vals['username']]['version']
+        if not error:
+            version = _update(add)
+            if version == 'taken':
+                error = '這個帳號已經是工作人員在用，請換一個'
+            elif version:
+                _start_session(vals['username'], version)
+                log_action('建立管理者帳號', vals['username'])
+                return redirect(url_for('admin.home'))
+            else:
+                return redirect(url_for('admin.login'))
+    return render_template('admin/setup.html', local=local, error=error, vals=vals)
+
+
+def has_admin_in(users):
+    return any(u.get('role') == 'admin' and u.get('active') for u in users.values())
+
+
+def _locked(key):
+    count, until = _fails.get(key, [0, 0])
+    return until > time.time() and until
+
+
+def _fail(key, limit):
+    count, _until = _fails.get(key, [0, 0])
+    count += 1
+    _fails[key] = [0, time.time() + LOCK_SECONDS] if count >= limit else [count, 0]
+    return count >= limit
 
 
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
-    if not has_password():
+    if not _load_users():
         return redirect(url_for('admin.setup'))
     nxt = request.args.get('next') or ''
     # 回到原本要去的頁面（後台，或工作人員要預覽的學生頁面）；不接受外部網址
     if not nxt.startswith('/') or nxt.startswith('//'):
         nxt = url_for('admin.home')
     error = None
+    username = ''
     if request.method == 'POST':
-        ip = client_ip()
-        count, until = _fails.get(ip, [0, 0])
-        if until > time.time():
+        username = (request.form.get('username') or '').strip().lower()[:30]
+        ip_key, user_key = 'ip:' + client_ip(), 'user:' + username
+        until = _locked(ip_key) or _locked(user_key)
+        if until:
             error = f'輸錯太多次，請 {int((until - time.time()) // 60) + 1} 分鐘後再試'
-        elif check_password_hash(_load_admin()['password_hash'], request.form.get('password', '')):
-            _fails.pop(ip, None)
-            _start_session(_load_admin()['version'])
-            return redirect(nxt)
         else:
-            count += 1
-            _fails[ip] = [0, time.time() + LOCK_SECONDS] if count >= MAX_FAILS else [count, 0]
-            error = '密碼不對' if count < MAX_FAILS else '輸錯太多次，先鎖 10 分鐘'
-    return render_template('admin/login.html', error=error)
+            u = _load_users().get(username)
+            ok = check_password_hash(u['password_hash'] if u else _DUMMY_HASH, request.form.get('password', ''))
+            if u and ok and u.get('active'):
+                _fails.pop(ip_key, None)
+                _fails.pop(user_key, None)
+
+                def touch(users):
+                    users[username]['last_login'] = _now()
+                    return users[username]['version']
+                _start_session(username, _update(touch))
+                log_action('登入', username)
+                return redirect(nxt)
+            if u and ok:
+                error = '這個帳號已經停用，請找管理者'
+            else:
+                locked = _fail(ip_key, MAX_FAILS) | _fail(user_key, MAX_USER_FAILS)
+                error = '輸錯太多次，先鎖 10 分鐘' if locked else '帳號或密碼不對'
+    return render_template('admin/login.html', error=error, username=username,
+                           can_setup=not has_admin() and is_local_request())
 
 
 @bp.route('/logout', methods=['POST'])
 def logout():
-    for k in ('admin', 'admin_csrf', 'admin_at'):
+    for k in ('admin', 'admin_user', 'admin_csrf', 'admin_at'):
         session.pop(k, None)
     return redirect(url_for('admin.login'))
 
@@ -171,20 +366,117 @@ def logout():
 @bp.route('/password', methods=['GET', 'POST'])
 @login_required
 def change_password():
+    me = current_user()
     error = None
     if request.method == 'POST':
         old, pw, pw2 = (request.form.get(k, '') for k in ('old', 'password', 'password2'))
-        if not check_password_hash(_load_admin()['password_hash'], old):
+        if not check_password_hash(me['password_hash'], old):
             error = '目前的密碼不對'
-        elif len(pw) < 6:
-            error = '新密碼至少 6 個字'
+        elif password_problem(pw, me['username']):
+            error = password_problem(pw, me['username'])
+        elif pw == old:
+            error = '新密碼要和目前的不一樣'
         elif pw != pw2:
             error = '兩次輸入的新密碼不一樣'
         else:
-            _start_session(_save_password(pw))
+            def change(users):
+                u = users[me['username']]
+                u['password_hash'] = generate_password_hash(pw)
+                u['version'] = secrets.token_hex(8)   # 其他裝置的登入失效
+                u['must_change'] = False
+                return u['version']
+            _start_session(me['username'], _update(change))
+            log_action('改自己的密碼', me['username'])
             flash('密碼已更新')
             return redirect(url_for('admin.home'))
-    return render_template('admin/password.html', error=error)
+    return render_template('admin/password.html', error=error, me=me)
+
+
+# ---------------------------------------------------------------------------
+# 工作人員帳號管理（只有管理者）
+# ---------------------------------------------------------------------------
+
+@bp.route('/staff', methods=['GET', 'POST'])
+@admin_required
+def staff():
+    error, vals = None, {'username': '', 'name': '', 'role': 'staff'}
+    if request.method == 'POST':
+        vals = {'username': (request.form.get('username') or '').strip().lower(),
+                'name': (request.form.get('name') or '').strip()[:30],
+                'role': request.form.get('role') if request.form.get('role') in ROLES else 'staff'}
+        pw = request.form.get('password', '')
+        error = (username_problem(vals['username']) or (None if vals['name'] else '請填名字')
+                 or password_problem(pw, vals['username']))
+
+        def add(users):
+            if vals['username'] in users:
+                return False
+            users[vals['username']] = dict(name=vals['name'], role=vals['role'],
+                                           password_hash=generate_password_hash(pw), active=True,
+                                           version=secrets.token_hex(8), must_change=True, created_at=_now(),
+                                           created_by=current_user()['username'], last_login='')
+            return True
+        if not error:
+            if _update(add):
+                log_action(f"新增{ROLES[vals['role']]}帳號", vals['username'])
+                flash(f"已新增 {vals['name']} 的帳號「{vals['username']}」。請把帳號和臨時密碼當面或私訊交給本人，"
+                      f"第一次登入會要求改密碼。")
+                return redirect(url_for('admin.staff'))
+            error = '這個帳號已經有人用了，請換一個'
+    users = _load_users()
+    rows = sorted(({**u, 'username': k} for k, u in users.items()),
+                  key=lambda u: (not u.get('active'), u.get('role') != 'admin', u['username']))
+    return render_template('admin/staff.html', rows=rows, error=error, vals=vals, my_name=current_user()['username'],
+                           log=read_log(limit=30), min_pw=MIN_PASSWORD)
+
+
+@bp.route('/staff/<username>', methods=['POST'])
+@admin_required
+def staff_update(username):
+    me = current_user()['username']
+    action = request.form.get('action')
+    pw = request.form.get('password', '')
+    if action == 'reset':
+        problem = password_problem(pw, username)
+        if problem:
+            flash(problem, 'warn')
+            return redirect(url_for('admin.staff'))
+
+    def change(users):
+        u = users.get(username)
+        if not u:
+            return '找不到這個帳號'
+        others_admin = any(k != username and v.get('role') == 'admin' and v.get('active') for k, v in users.items())
+        if action in ('disable', 'make_staff') and username == me:
+            return '不能停用或降級自己的帳號'
+        if action in ('disable', 'make_staff') and u.get('role') == 'admin' and not others_admin:
+            return '至少要留一個可以用的管理者帳號'
+        if action == 'disable':
+            u['active'] = False
+        elif action == 'enable':
+            u['active'] = True
+        elif action == 'make_admin':
+            u['role'] = 'admin'
+        elif action == 'make_staff':
+            u['role'] = 'staff'
+        elif action == 'reset':
+            if username == me:
+                return '自己的密碼請用「改密碼」'
+            u['password_hash'] = generate_password_hash(pw)
+            u['must_change'] = True
+        else:
+            return '不認得的操作'
+        u['version'] = secrets.token_hex(8)   # 停用、重設、改角色後，那個人要重新登入
+        return None
+    problem = _update(change)
+    if problem:
+        flash(problem, 'warn')
+    else:
+        label = {'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '改成管理者', 'make_staff': '改成工作人員',
+                 'reset': '重設密碼'}[action]
+        log_action(label, username)
+        flash(f'「{username}」已{label}' + ('，請把臨時密碼私下交給本人，登入後會要求改密碼' if action == 'reset' else ''))
+    return redirect(url_for('admin.staff'))
 
 
 # ---------------------------------------------------------------------------

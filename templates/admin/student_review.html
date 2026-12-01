@@ -128,6 +128,15 @@
     {% endif %}
 </div>
 </form>
+
+{% if history %}
+<div class="panel">
+    <h2>處理紀錄</h2>
+    <div class="muted" style="line-height:1.9">
+    {% for r in history %}<div>{{ r.at }}　{{ r.name or r.user }}　{{ r.action }}</div>{% endfor %}
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 {% block scripts %}<script>
 document.querySelectorAll('[data-toggle]').forEach(cb => cb.addEventListener('change', () => {

@@ -820,6 +820,7 @@ def lead_update(lead_id):
     with conn() as c:
         c.execute('UPDATE leads SET status=?, staff_note=? WHERE id=?',
                   (status, (request.form.get('staff_note') or '').strip()[:500], lead_id))
+    admin.log_action('諮詢名單標成已聯絡' if status == 'done' else '修改諮詢名單', f'名單#{lead_id}')
     return redirect(url_for('admin.leads', status=request.args.get('back', 'new')))
 
 

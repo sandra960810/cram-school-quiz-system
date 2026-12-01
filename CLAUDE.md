@@ -83,10 +83,10 @@ phonics.py          英文零基礎的「學發音」頁 /phonics/<學生id>：�
 pronunciation/      單字 KK 音標 kk.json（tools/make_pronunciation.py 由 CMU 發音字典產生，見 README）
 basic/、general/    英文零基礎、一般英文的單字 CSV 與來源授權說明（README.md）
 accounts.py         學生註冊／登入（/register、/login）、每個請求前的權限檢查 guard()、工作人員審核開通頁 /admin/students
-admin.py            工作人員後台 /admin：登入（管理員密碼）；單字編輯目前暫停（EDITOR_ENABLED=False，程式保留）
+admin.py            工作人員後台 /admin：帳號密碼登入、工作人員帳號管理 /admin/staff（只有管理者）；單字編輯目前暫停（EDITOR_ENABLED=False，程式保留）
 admin_bank.py       管理員後台 /admin/bank：聽說讀寫題庫的新增、編輯、刪除（編輯頁的前端在 static/admin_bank.js）
 bank_store.py       題庫存取層：原始題庫＋後台改動（instance/bank_edits/，不進 git）
-reset_admin_password.bat  忘記管理員密碼時清掉，回到本機重新設定
+reset_admin_password.bat  忘記管理者密碼時移除管理者帳號（工作人員帳號保留），回到本機重新建立（tools/reset_admin.py）
 topik/              韓檢 1～6 級單字 CSV 與來源說明（README.md）
 static/hangul_keyboard.js  韓文鍵盤：韓檢單字測驗的打字題用（沒有韓文輸入法的電腦也能打）
 jlpt/               日檢 N5～N1 單字 CSV（含「讀音」欄）與來源說明（README.md）
@@ -264,7 +264,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 
 - 學生在 `/register` 填學號、名字、電子郵件（和原本報名選課系統同一個，表單有提示）、電話、校區（台北・桃園・中壢・南崁・新竹）、
   報名課程（多益全方位、雅思全方位、托福全方位、韓文、日文，可複選）、密碼。送出後 `Student.status='pending'`，什麼都不能用
-- 工作人員用管理員密碼登入後台，`/admin`（＝`/admin/students`）是審核開通頁：依學生買的課，每個考試勾「開通」、功能、等級
+- 工作人員用自己的帳號密碼登入後台，`/admin`（＝`/admin/students`）是審核開通頁：依學生買的課，每個考試勾「開通」、功能、等級
   （韓檢 1～6 級、日檢 N5～N1）、開通日期、課程開始日、課程結束日。日檢的項目是「A 單字學習與測驗」與「B 模考」（日檢模擬考）。
   托福網站內容還沒開發，只記錄報名；可以加開一般英文、零基礎給學生。也能改學生資料、重設密碼、退回、停用
 - 開通內容存在 `Student.access`（JSON，格式見 `exams.py`），判斷都在 `exams.py`：`access_of`、`entry_state`（台灣日期）、
@@ -294,10 +294,17 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 ## 管理員後台（admin.py）
 
 - 網址 `/admin`，入口在登入頁最下面「工作人員登入」。目前只開學生審核開通（單字、題庫編輯暫停）
-- **一定要密碼**：網站會用公開連結分享、學生靠網址編號辨識，不能讓拿到連結的人改資料。
-  第一次設定密碼只能在櫃台電腦本機（看 `Cf-Connecting-Ip` 等標頭分辨是不是經過 Cloudflare 通道）；
-  密碼雜湊存 `instance/admin.json`、session 金鑰存 `instance/secret_key.txt`（都不進 git）；
-  輸錯 5 次鎖 10 分鐘；改密碼後其他裝置的登入失效；表單都帶 csrf
+- **一定要帳號密碼**：網站會用公開連結分享、學生靠網址編號辨識，不能讓拿到連結的人改資料。
+- **每個人一組帳號**（2026-12 使用者要求，取代原本的共用密碼）：角色有「管理者」（admin）與「工作人員」（staff）。
+  兩者都能審核開通學生、看諮詢名單；只有管理者能進 `/admin/staff` 新增帳號、停用／恢復、重設密碼、改角色（`admin.admin_required`）。
+  新增或重設時給臨時密碼，本人第一次登入會被導去改密碼（`must_change`）。不能停用或降級自己，至少留一個可用的管理者。
+  帳號存在 `instance/admin.json` 的 `users`（只存 werkzeug 雜湊，不進 git；**不要放進 quiz.db，它有進 git**）；
+  舊版的共用密碼會自動轉成帳號 `admin`（密碼不變）。每個帳號有自己的 `version`，停用、重設、改密碼後該帳號所有裝置登出。
+  第一個管理者帳號只能在櫃台電腦本機建立（`/admin/setup`，看 `Cf-Connecting-Ip` 等標頭分辨是不是經過 Cloudflare 通道）；
+  session 金鑰存 `instance/secret_key.txt`；同來源輸錯 5 次、同帳號輸錯 10 次鎖 10 分鐘；表單都帶 csrf
+- **操作紀錄**：`admin.log_action()` 寫進 `instance/staff_log.jsonl`（不進 git）：登入、開通／修改／退回／停用學生、諮詢名單、帳號管理。
+  學生審核頁下方有該學生的「處理紀錄」，`/admin/staff` 有最近的操作紀錄。新增後台操作時記得呼叫 `log_action`
+- 後台路由用 `admin.login_required`（工作人員以上）或 `admin.admin_required`（只有管理者）；樣板用 `staff_user()` 取得目前登入的人
 - **刪除不是真的刪**：課程改成 `TRASH:原課程`，所有用課程篩選的查詢自然就看不到，學生的學習紀錄、收藏不動，
   回收區可以救回。不要改成真的刪除，學生紀錄綁在 vocab_id 上
 - **後台動過的字不會被 run.bat 的匯入蓋回去**：`Vocabulary.admin_locked` 標記，`src_key` 記下第一次動它之前
