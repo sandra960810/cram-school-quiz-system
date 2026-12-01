@@ -1,0 +1,482 @@
+@test 7｜5
+// Part 7 閱讀理解 第 5 回（147～200 題）。文中的公司、人名、數字都是虛構的。
+
+# sign
+| @doc Sign
+| <b>Welcome to Pebble Cove Beach</b>
+| Lifeguards on duty daily from 10:00 A.M. to 6:00 P.M., June through August.
+| Swimming is permitted only between the red and yellow flags. Dogs are welcome on the beach before 9:00 A.M. and after 7:00 P.M. but must be kept on a leash. Glass bottles and open fires are not allowed.
+| Free parking is available in the lot on Shore Road.
+Q When are lifeguards on duty?
+A Only on weekends
+A All year round
+A Only in the evening
+A During summer months*
+= 正解 (D)。告示寫救生員 6 月到 8 月每天 10 點到 6 點值勤，也就是夏季期間。
+Q What is true about dogs at the beach?
+A They are allowed only at certain times.*
+A They are not allowed at any time.
+A They can be off their leashes in the morning.
+A They must stay in the parking lot.
+= 正解 (A)。告示說狗可以在早上 9 點前和晚上 7 點後上海灘，而且要繫狗繩，也就是只有特定時段可以。
+
+# text-message chain
+| @doc Text messages
+| <span class="chat"><b>Yusuf Demir [11:20 A.M.]</b><br>Hi, Clara. The caterer just asked how many people are coming to the training lunch on Friday.</span>
+| <span class="chat"><b>Clara Bauer [11:22 A.M.]</b><br>We have 22 confirmed. But three people from the Leeds office still haven't replied.</span>
+| <span class="chat"><b>Yusuf Demir [11:23 A.M.]</b><br>The caterer needs a final number by 2:00 today.</span>
+| <span class="chat"><b>Clara Bauer [11:24 A.M.]</b><br>Let's just say 25, then. Better to have too much food than too little.</span>
+| <span class="chat"><b>Yusuf Demir [11:25 A.M.]</b><br>Makes sense. I'll let them know.</span>
+Q What are the writers discussing?
+A A training schedule
+A A trip to the Leeds office
+A The number of people at a meal*
+A The cost of a caterer
+= 正解 (C)。外燴問週五訓練午餐有幾個人，兩人在討論參加人數。
+Q At 11:24 A.M., what does Ms. Bauer mean when she writes, "Better to have too much food than too little"?
+A She would rather order extra meals.*
+A She thinks the people from Leeds will not come.
+A She wants to change caterers.
+A She is worried about the budget.
+= 正解 (A)。確定的是 22 人，Leeds 的 3 人還沒回覆，她決定報 25 人，說「寧可多也不要不夠」，表示她寧願多訂幾份。
+
+# invitation
+| @doc Invitation
+| <b>You're Invited!</b>
+| Please join us in celebrating the 25th anniversary of Rowan &amp; Hale Architects.
+| Friday, 14 November, 6:30 P.M.<br>The Atrium, Calloway Museum of Modern Art
+| Dinner and live music will be provided. Guests will also be able to view a special display of the firm's most famous projects.
+| Please reply to events@rowanhale.com by 31 October.
+Q What is the purpose of the event?
+A To mark a company's anniversary*
+A To open a new museum
+A To announce a design award
+A To welcome a new partner
+= 正解 (A)。邀請函寫 celebrating the 25th anniversary of Rowan &amp; Hale Architects（慶祝事務所成立 25 週年）。
+Q What will guests be able to do at the event?
+A Meet famous artists
+A See examples of the firm's work*
+A Take a tour of a building site
+A Buy paintings
+= 正解 (B)。邀請函說來賓可以看事務所最有名作品的特別展示（a special display of the firm's most famous projects）。
+
+# advertisement
+| @doc Advertisement
+| <b>Office Space for Rent — Dorrington Building</b>
+| Bright, modern office on the 7th floor of the Dorrington Building, 2 Quay Street. 85 square meters with three private offices, an open work area, and a small kitchen. Excellent views of the river.
+| Rent: $2,400 per month, including electricity and cleaning. Minimum lease: one year. Underground parking available for an additional $150 per space per month.
+| Available from 1 April. Call Bennett Property at 555-0193 to arrange a viewing.
+Q What is included in the monthly rent?
+A Parking
+A Furniture
+A Internet access
+A Cleaning service*
+= 正解 (D)。廣告寫月租 2,400 美元 including electricity and cleaning（含電費和清潔）。停車位要另外付錢。
+Q What is suggested about the office?
+A It is on the ground floor.
+A It has a view of the water.*
+A It can be rented for six months.
+A It is available immediately.
+= 正解 (B)。廣告說 Excellent views of the river（可以看到河景）。在 7 樓，(A) 錯；最少租一年，(C) 錯；4 月 1 日才能入住，(D) 錯。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Martin Kühn<br>From: Subscriptions, <i>Global Traveler Monthly</i><br>Date: 3 January<br>Subject: Your subscription</span>
+| Dear Mr. Kühn,
+| Thank you for being a loyal reader of <i>Global Traveler Monthly</i>. Your current subscription will end with the February issue. To make sure you don't miss a single issue, please renew by 31 January.
+| If you renew for two years, you will pay only $60, a savings of 25 percent compared with the price of a one-year subscription renewed twice. You will also receive free access to our digital edition, which includes travel videos and exclusive online articles.
+| To renew, simply click the link below or call us at 555-0126.
+| Best regards,<br>Subscriptions Department
+Q Why was the e-mail sent?
+A To announce a new magazine
+A To confirm a cancellation
+A To thank a customer for a review
+A To remind a customer to renew*
+= 正解 (D)。信中說訂閱在二月號結束，請在 1 月 31 日前續訂（please renew）。
+Q How much does a one-year subscription most likely cost?
+A $30
+A $40*
+A $45
+A $80
+= 正解 (B)。兩年 60 美元比續訂兩次一年省 25%，表示兩次一年共 80 美元（60 ÷ 0.75 = 80），一年就是 40 美元。
+Q What is offered with a two-year subscription?
+A A travel guidebook
+A A discount on flights
+A A free tote bag
+A Online content*
+= 正解 (D)。信中說訂兩年可以免費使用數位版，包含旅遊影片和獨家線上文章（online articles），也就是線上內容。
+
+# article
+| @doc Article
+| <b>Craft Brewery Expands to Second Location</b>
+| DUNMORE (21 September) — Copperhill Brewing Company will open a second taproom in the city's harbor district next month. — [1] — The company's original location, on Mill Street, has become so popular that customers often wait more than an hour for a table on weekends.
+| The new taproom will seat 150 people, twice as many as the Mill Street location. — [2] — It will also include a small kitchen serving local seafood. Co-owner Ian Murray said the harbor district was an easy choice. "It's busy with tourists all summer, and there's a new ferry terminal right next door," he said.
+| Copperhill was founded in 2017 by Mr. Murray and his former college roommate, Lucas Byrne. — [3] — The company now sells its products in more than 200 shops across the region. — [4] —
+Q Why is Copperhill opening a new location?
+A Its original location is closing.
+A Its first taproom is often crowded.*
+A It wants to start making wine.
+A The rent on Mill Street has increased.
+= 正解 (B)。文章說 Mill Street 的店很受歡迎，週末常常要等一個多小時（customers often wait more than an hour），所以開第二家。
+Q What is NOT mentioned about the harbor district?
+A It is popular with tourists.
+A It is near a university.*
+A It has a new ferry terminal.
+A It is busy in summer.
+= 正解 (B)。老闆說港區夏天遊客很多、旁邊有新的渡輪碼頭，沒有提到大學附近。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "At first, they brewed beer in Mr. Byrne's garage and sold it at local markets."
+A [1]
+A [2]
+A [3]*
+A [4]
+= 正解 (C)。句子說「一開始，他們在 Byrne 先生的車庫釀酒」，they 指的是前一句提到的兩位創辦人，接在介紹 2017 年創業之後的 [3] 最順，後面再說現在已經賣到兩百多家店。
+
+# memo
+| @doc Memo
+| <span class="hd">To: All Sales Staff<br>From: Natalia Ruiz, Sales Director<br>Date: 7 June<br>Re: Quarterly sales meeting</span>
+| This quarter's sales meeting will be held on Thursday, 20 June, in the main conference room from 9:00 A.M. to 12:30 P.M. Please note that this is a change from the date announced last month.
+| Each regional team should prepare a ten-minute presentation on its results for the quarter. Presentations should be sent to my assistant, Ben Whitaker, no later than Monday, 17 June, so that he can load them onto the conference room computer.
+| Lunch will be provided after the meeting. Please let Ben know if you have any dietary restrictions.
+Q What is indicated about the meeting?
+A It will be held online.
+A Its date has been changed.*
+A It will last all day.
+A It is for new employees only.
+= 正解 (B)。備忘錄說 this is a change from the date announced last month（和上個月公布的日期不同），日期改過了。
+Q What should each regional team do?
+A Book a conference room
+A Meet with Mr. Whitaker on Monday
+A Arrange lunch for the meeting
+A Prepare a short presentation*
+= 正解 (D)。每個區域團隊要準備十分鐘的季度成果簡報（a ten-minute presentation）。
+Q Who should staff contact about food preferences?
+A Mr. Whitaker*
+A A caterer
+A Ms. Ruiz
+A Their regional manager
+= 正解 (A)。備忘錄說如果有飲食限制，請告訴 Ben（Please let Ben know），也就是 Ben Whitaker。
+
+# online chat discussion
+| @doc Online chat
+| <span class="chat"><b>Erik Strand [4:05 P.M.]</b><br>Hi, all. The Larkin Hotel just told me the ballroom we booked for the awards ceremony has a water leak.</span>
+| <span class="chat"><b>Mei Lin [4:06 P.M.]</b><br>Oh no. The ceremony is in two weeks!</span>
+| <span class="chat"><b>Erik Strand [4:07 P.M.]</b><br>They're offering us their rooftop terrace instead, at no extra cost.</span>
+| <span class="chat"><b>Abdul Karim [4:08 P.M.]</b><br>That sounds nice, but what if it rains?</span>
+| <span class="chat"><b>Erik Strand [4:09 P.M.]</b><br>The terrace has a glass roof that can be closed. I've seen it. It's beautiful.</span>
+| <span class="chat"><b>Mei Lin [4:10 P.M.]</b><br>Is it big enough for 180 guests?</span>
+| <span class="chat"><b>Erik Strand [4:11 P.M.]</b><br>It holds up to 200.</span>
+| <span class="chat"><b>Abdul Karim [4:12 P.M.]</b><br>Then I don't see a problem. We'll need to update the invitations, though.</span>
+| <span class="chat"><b>Mei Lin [4:13 P.M.]</b><br>I'll take care of that tomorrow morning.</span>
+Q What problem does Mr. Strand report?
+A A hotel has overbooked rooms.
+A A ceremony has been postponed.
+A A room has been damaged by water.*
+A A speaker cannot attend.
+= 正解 (C)。他說原本訂的宴會廳有漏水（has a water leak）。
+Q What does the hotel offer?
+A A discount on rooms
+A A different space*
+A A free dinner
+A A later date
+= 正解 (B)。飯店提供屋頂露台代替（their rooftop terrace instead），也就是換一個場地。
+Q At 4:11 P.M., what does Mr. Strand imply when he writes, "It holds up to 200"?
+A The terrace is too small.
+A More guests could be invited.
+A The hotel has made an error.
+A The terrace has enough space.*
+= 正解 (D)。Mei 問能不能容納 180 位客人，他回答最多可容納 200 人，意思是空間夠用。
+Q What will Ms. Lin most likely do tomorrow?
+A Visit the hotel
+A Revise the invitations*
+A Call the guests
+A Check the weather forecast
+= 正解 (B)。Abdul 說要更新邀請函，她說 I'll take care of that tomorrow morning（我明天早上處理）。
+
+# Web page
+| @doc Web page
+| <b>Frequently Asked Questions — Swiftcart Grocery Delivery</b>
+| <b>How soon will my order arrive?</b> Orders placed before noon are delivered the same day. Orders placed after noon are delivered the next day.
+| <b>Is there a minimum order?</b> Yes. The minimum order is $30. Orders over $75 are delivered free of charge; otherwise, a $5.99 delivery fee applies.
+| <b>What if an item is out of stock?</b> Our shoppers will choose a similar product of equal or higher quality. If you would prefer not to receive substitutes, simply check the "No substitutions" box when you place your order.
+| <b>What if I'm not home?</b> Our drivers will leave your groceries in a cool, shaded place near your door. Frozen items are packed in insulated bags to keep them cold for up to three hours.
+Q What is true about orders placed in the afternoon?
+A They must be over $75.
+A They have a higher delivery fee.
+A They are delivered the following day.*
+A They cannot include frozen items.
+= 正解 (C)。網頁說中午以後下的訂單隔天送達（delivered the next day）。
+Q How much would a customer pay for delivery on a $50 order?
+A $5.99*
+A $7.50
+A $30
+A Nothing
+= 正解 (A)。滿 75 美元才免運，50 美元的訂單要付 5.99 美元運費。
+Q The word "choose" in paragraph 3, line 1, is closest in meaning to
+A select*
+A prefer
+A elect
+A decide
+= 正解 (A)。Our shoppers will choose a similar product 是「採買人員會挑一個類似的商品」，最接近 select（挑選）。elect 是選舉；prefer 是比較喜歡；decide 後面不能直接接商品當受詞。
+Q What is indicated about frozen items?
+A They are delivered separately.
+A They cannot be substituted.
+A They must be signed for.
+A They are kept cold for a limited time.*
+= 正解 (D)。網頁說冷凍品用保冷袋包裝，可保冷最多三小時（for up to three hours），也就是保冷時間有限。
+
+# letter
+| @doc Letter
+| <span class="hd">Ashbury Theatre Company<br>8 Regent Lane, Ashbury<br>15 August</span>
+| Dear Ms. Gallagher,
+| Thank you for being a season ticket holder for the past five years. — [1] — We are delighted to share our program for the coming season, which opens on 18 October with a new production of the comedy <i>The Lost Umbrella</i>.
+| This year, season ticket holders will receive several new benefits. — [2] — You will be able to exchange your tickets for a different date at no charge, up to 24 hours before a performance. You will also receive invitations to two backstage events, where you can meet the cast.
+| To renew your season tickets, please return the enclosed form by 15 September. — [3] — Renewals received after that date cannot be guaranteed the same seats. — [4] —
+| With warm regards,<br>Oliver Grant<br>Box Office Manager
+Q What is the purpose of the letter?
+A To invite a customer to renew tickets*
+A To announce the closing of a theater
+A To apologize for a cancelled show
+A To request a donation
+= 正解 (A)。信中介紹新一季的節目和會員福利，並請她在 9 月 15 日前寄回表格續訂季票。
+Q What is suggested about Ms. Gallagher?
+A She works at the theater.
+A She recently moved to Ashbury.
+A She performed in The Lost Umbrella.
+A She has attended performances for several years.*
+= 正解 (D)。信一開頭感謝她過去五年都是季票持有人，表示她已經看了好幾年的表演。
+Q What is NOT a new benefit for season ticket holders?
+A Free ticket exchanges
+A Invitations to backstage events
+A Meeting the actors
+A Free parking*
+= 正解 (D)。新福利是免費換場次、受邀參加後台活動（可以見到演員），沒有提到免費停車。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "You may also renew online at www.ashburytheatre.com."
+A [1]
+A [2]
+A [3]*
+A [4]
+= 正解 (C)。句子說「也可以上網續訂」，also 呼應前一句「寄回表格續訂」，所以放在 [3]。
+
+# e-mails
+| @doc E-mail
+| <span class="hd">To: Dr. Helen Abara<br>From: Simon Reeve, Northern Logistics Forum<br>Date: 2 April<br>Subject: Invitation to speak</span>
+| Dear Dr. Abara,
+| On behalf of the Northern Logistics Forum, I would like to invite you to give the opening speech at our annual conference, which will take place in Manchester on 12 and 13 June. Your recent research on reducing fuel use in delivery fleets has received a great deal of attention in our industry, and our members would be very interested in hearing about it.
+| The opening speech is scheduled for 9:30 A.M. on 12 June and should last about 45 minutes. We will cover your travel costs and two nights at the conference hotel.
+| I would be grateful if you could let me know by 20 April whether you are able to accept.
+| Sincerely,<br>Simon Reeve, Program Director
+| @doc E-mail
+| <span class="hd">To: Simon Reeve<br>From: Dr. Helen Abara<br>Date: 9 April<br>Subject: RE: Invitation to speak</span>
+| Dear Mr. Reeve,
+| Thank you very much for the kind invitation. I would be delighted to speak at the forum. However, I am teaching a class in Edinburgh on the morning of 12 June and will not be able to arrive in Manchester until that evening.
+| Would it be possible to give my talk on the morning of 13 June instead? If so, I will need only one night at the hotel. I could also stay for the panel discussion that afternoon if you think it would be useful.
+| Best regards,<br>Helen Abara
+Q Why was Dr. Abara invited to speak?
+A She is a member of the forum.
+A She organized last year's conference.
+A She runs a delivery company.
+A She has done well-known research.*
+= 正解 (D)。Mr. Reeve 說她最近關於減少車隊油耗的研究在業界很受關注（has received a great deal of attention），所以邀請她演講。
+Q What is offered to Dr. Abara?
+A A speaking fee
+A A free conference membership
+A Payment for travel expenses*
+A A copy of a book
+= 正解 (C)。信中說 We will cover your travel costs and two nights at the conference hotel（負擔交通費和兩晚住宿）。
+Q When did Dr. Abara reply to the invitation?
+A After the deadline
+A On the deadline
+A On the day of the conference
+A Before the deadline*
+= 正解 (D)。Mr. Reeve 請她 4 月 20 日前回覆，她 4 月 9 日就回信了，是在期限之前。
+Q Why does Dr. Abara request a change?
+A She has a teaching commitment.*
+A Her flight was cancelled.
+A She wants a longer speaking time.
+A The hotel is fully booked.
+= 正解 (A)。她說 6 月 12 日早上要在愛丁堡上課（I am teaching a class），晚上才能到曼徹斯特。
+Q How many nights will Dr. Abara most likely stay at the hotel?
+A None
+A One*
+A Two
+A Three
+= 正解 (B)。原本提供兩晚住宿，但她改成 13 日早上演講，12 日晚上才到，所以她說只需要住一晚（only one night）。
+
+# product description and review
+| @doc Product description
+| <b>TrailMate 40 Hiking Backpack — $129</b>
+| Designed for day hikes and short overnight trips, the TrailMate 40 has a 40-liter main compartment, two side pockets for water bottles, and a padded laptop sleeve. It is made from water-resistant fabric and comes with a rain cover that folds into a hidden pocket at the bottom.
+| Available in green, gray, and blue. Weight: 1.2 kg. All TrailMate products come with a lifetime warranty against manufacturing defects.
+| @doc Online review
+| <b>Great bag, one small issue</b> — ★★★★☆ — posted by Kofi Mensah
+| I bought the TrailMate 40 in gray for a three-day hiking trip in the mountains. It held everything I needed, and the shoulder straps were very comfortable, even after a full day of walking. When it started raining on the second day, I was glad to discover the rain cover, which I hadn't noticed at first.
+| My only complaint is that one of the zippers broke after the trip. I contacted the company, and they sent me a replacement within a week without asking any questions. I would definitely recommend this backpack.
+Q What is NOT mentioned as a feature of the backpack?
+A A laptop sleeve
+A Side pockets
+A Wheels*
+A A rain cover
+= 正解 (C)。產品說明列了筆電夾層、兩個側袋和防雨罩，沒有提到輪子。
+Q What is suggested about Mr. Mensah's trip?
+A It was longer than the backpack is designed for.*
+A It took place in the desert.
+A It was cancelled because of rain.
+A It lasted one day.
+= 正解 (A)。說明說背包是為一日健行和短程過夜設計的，但他背著去了三天的山區健行，比設計用途還長。
+Q Why did Mr. Mensah not notice the rain cover at first?
+A It was stored in a hidden pocket.*
+A It was sold separately.
+A It was the same color as the bag.
+A It was missing from the package.
+= 正解 (A)。說明說防雨罩可以收進底部的隱藏口袋（folds into a hidden pocket），所以他一開始沒發現。
+Q How much did Mr. Mensah pay to fix the problem with the zipper?
+A $12
+A $65
+A $129
+A Nothing*
+= 正解 (D)。說明寫所有產品都有終身保固，製造瑕疵免費處理；他說公司一週內就寄了替換品，沒有問任何問題，所以不用付錢。
+Q In the review, the word "discover" in paragraph 1, line 3, is closest in meaning to
+A find*
+A explore
+A create
+A invent
+= 正解 (A)。I was glad to discover the rain cover 是「很高興發現有防雨罩」，最接近 find。create 和 invent 是創造、發明；explore 是探索。
+
+# announcement, entry form, and e-mail
+| @doc Announcement
+| <b>Fairhaven Photography Contest — "Our City at Work"</b>
+| The Fairhaven Arts Council invites residents to submit photographs showing people at work in our city. Entries may be in color or black and white.
+| Categories: Adults (18 and over) and Young Photographers (under 18). Each person may submit up to three photographs. The entry fee is $10 for adults; entry is free for young photographers.
+| Prizes: First place in each category wins $500 and will have the photo displayed at City Hall for one month. Deadline: 30 April. Winners will be announced on 20 May.
+| @doc Entry form
+| <b>Entry Form — Our City at Work</b>
+| Name: Amelia Ross<br>Age: 16<br>Number of photographs: 3<br>Titles: "Morning Bakery," "Bridge Painters," "Market Day"<br>Date submitted: 12 April<br>Entry fee paid: $0
+| @doc E-mail
+| <span class="hd">To: Amelia Ross<br>From: Fairhaven Arts Council<br>Date: 20 May<br>Subject: Congratulations!</span>
+| Dear Ms. Ross,
+| We are delighted to inform you that your photograph "Bridge Painters" has won first place in your category. The judges were especially impressed by the way you captured the workers high above the river at sunrise.
+| Your photograph will be displayed at City Hall from 1 to 30 June. We would also like to invite you to a reception at City Hall on 1 June at 5:00 P.M., where you will receive your prize from the mayor.
+| Congratulations again!<br>Fairhaven Arts Council
+Q What is the subject of the contest?
+A Nature in the city
+A People working*
+A Historic buildings
+A Local festivals
+= 正解 (B)。比賽主題是 Our City at Work，要拍城市裡工作中的人（people at work）。
+Q Why did Ms. Ross not pay an entry fee?
+A She entered only one photo.
+A She is under 18 years old.*
+A She is a member of the arts council.
+A She submitted her photos early.
+= 正解 (B)。公告說 18 歲以下的青少年組免報名費，報名表上她 16 歲。
+Q What is indicated about Ms. Ross's entry?
+A It was submitted after the deadline.
+A It was entered in the adult category.
+A It was in black and white.
+A It included the maximum number of photos.*
+= 正解 (D)。每人最多可交三張，她的報名表寫交了 3 張，剛好是上限。她 4 月 12 日交件，在截止日前，(A) 錯；她未滿 18 歲，是青少年組，(B) 錯。
+Q What will Ms. Ross receive on 1 June?
+A A camera
+A A certificate only
+A $500*
+A A free class
+= 正解 (C)。信中說 6 月 1 日的招待會上市長會頒獎給她。公告寫每組第一名可得 500 美元，所以她會拿到 500 美元。
+Q What is suggested about the photograph "Bridge Painters"?
+A It was taken in the evening.
+A It was taken outside Fairhaven.
+A It shows people working at a height.*
+A It will be displayed for two months.
+= 正解 (C)。評審說她拍到工人在河面上方高處（high above the river）的樣子，表示照片裡的人在高處工作。照片是日出時拍的，(A) 錯；展出 6 月 1 日到 30 日，是一個月，(D) 錯。
+
+# Web page, e-mail, and receipt
+| @doc Web page
+| <b>Lakeshore Bike &amp; Kayak Rentals</b>
+| <table><tr><th>Item</th><th>2 hours</th><th>Full day</th></tr><tr><td>City bicycle</td><td>$15</td><td>$35</td></tr><tr><td>Electric bicycle</td><td>$25</td><td>$55</td></tr><tr><td>Single kayak</td><td>$30</td><td>$70</td></tr><tr><td>Double kayak</td><td>$45</td><td>$95</td></tr></table>
+| Helmets and life jackets are included with every rental. Customers who book online at least 24 hours in advance receive 10 percent off. All rentals must be returned by 7:00 P.M.
+| @doc E-mail
+| <span class="hd">To: Lakeshore Bike &amp; Kayak Rentals<br>From: Grace Liu<br>Date: 18 July<br>Subject: Booking for Saturday</span>
+| Hello,
+| I booked a double kayak on your Web site this morning for this Saturday, 20 July, for the full day. My sister and I are planning to paddle to Gull Island and have a picnic there.
+| I just checked the weather forecast, and strong winds are expected on Saturday afternoon. Would it be safe to go out on the lake? If not, could I change my booking to Sunday, which is supposed to be calm? We would still like the same kayak for the full day.
+| Thank you,<br>Grace Liu
+| @doc Receipt
+| <b>Lakeshore Bike &amp; Kayak Rentals — Receipt</b>
+| Customer: Grace Liu<br>Rental date: Sunday, 21 July<br>Item: Double kayak (full day)<br>Price: $95.00<br>Online booking discount: −$9.50<br>Total paid: $85.50
+| Note: Booking moved from 20 July at customer's request.
+Q What is included with all rentals?
+A A picnic lunch
+A A map of the lake
+A Safety equipment*
+A A guide
+= 正解 (C)。網頁說每次租借都附安全帽和救生衣（Helmets and life jackets），也就是安全裝備。
+Q Why did Ms. Liu write the e-mail?
+A To complain about a kayak
+A To ask about the weather and a possible change*
+A To book a bicycle
+A To request a refund for a cancelled trip
+= 正解 (B)。她說週六下午預報有強風，問出去安不安全，如果不安全可否改到週日。
+Q What does Ms. Liu plan to do?
+A Have a meal on an island*
+A Take a ferry to Gull Island
+A Ride bicycles around the lake
+A Take a kayaking class
+= 正解 (A)。她說要和姊妹划船到 Gull Island 野餐（have a picnic there）。
+Q Why did Ms. Liu receive a discount?
+A She rented for a full day.
+A She is a returning customer.
+A She booked online in advance.*
+A She rented two items.
+= 正解 (C)。網頁說提前 24 小時以上線上預訂打九折。她 7 月 18 日上網預訂，比租用日早很多，收據也寫 Online booking discount。
+Q What is suggested by the receipt?
+A Ms. Liu returned the kayak late.
+A Ms. Liu rented a single kayak.
+A Ms. Liu paid more than the regular price.
+A Ms. Liu's request was accepted.*
+= 正解 (D)。收據上的租用日是 7 月 21 日週日，備註寫應客人要求從 20 日改期，表示她改到週日的請求被接受了。
+
+# article, e-mail, and schedule
+| @doc Article
+| <b>Riverton Library to Host Author Series</b>
+| RIVERTON (2 September) — The Riverton Public Library will hold a series of free talks by local authors this autumn. Each event will take place on a Thursday evening in the library's Reading Hall, which seats 80 people.
+| "We want to show residents how many talented writers live right here in Riverton," said head librarian Joan Whitfield. Attendees will have a chance to ask questions and have books signed after each talk. Copies of the authors' books will be available for purchase from Pageway Books, a bookstore located next to the library.
+| Seats are given out on a first-come, first-served basis. Doors open 30 minutes before each talk.
+| @doc E-mail
+| <span class="hd">To: Joan Whitfield<br>From: Marcus Doyle<br>Date: 10 September<br>Subject: Author series</span>
+| Dear Ms. Whitfield,
+| Thank you for including me in the author series. Unfortunately, I have just been asked to attend a book festival in Dublin on the date of my talk. Would it be possible to switch with another author? I am free on any of the other Thursdays in the series.
+| Also, my new novel, about a family of fishermen in Riverton, will be published on 1 October. It would be wonderful if I could talk about it at the event.
+| Best regards,<br>Marcus Doyle
+| @doc Schedule
+| <b>Riverton Library Author Series (Revised)</b>
+| <table><tr><th>Date</th><th>Author</th><th>Book</th></tr><tr><td>Thursday, 19 September</td><td>Priya Sandhu</td><td><i>Paper Lanterns</i> (poetry)</td></tr><tr><td>Thursday, 3 October</td><td>Marcus Doyle</td><td><i>The Long Tide</i> (novel)</td></tr><tr><td>Thursday, 17 October</td><td>Ruth Okafor</td><td><i>Seasons in the Garden</i> (gardening)</td></tr><tr><td>Thursday, 31 October</td><td>Liam Fogarty</td><td><i>Small Town Stories</i> (short stories)</td></tr></table>
+| All talks begin at 7:00 P.M.
+Q What is the purpose of the article?
+A To announce a book sale
+A To introduce a series of events*
+A To report on a new library building
+A To review a novel
+= 正解 (B)。文章說圖書館今年秋天會舉辦一系列本地作家的免費講座（a series of free talks）。
+Q What is indicated about the talks?
+A Tickets must be bought in advance.
+A They are held on weekends.
+A They are free to attend.*
+A They are held at a bookstore.
+= 正解 (C)。文章說是 free talks（免費講座）。座位是先到先得，不用事先買票；在週四晚上；地點是圖書館的閱覽廳。
+Q What is suggested about The Long Tide?
+A It is a collection of poems.
+A It was published last year.
+A It is set in Riverton.*
+A It is about gardening.
+= 正解 (C)。Doyle 說他的新小說講的是 Riverton 一個漁夫家庭的故事；修訂後的時間表上，他的書是 The Long Tide（小說），所以故事背景在 Riverton。
+Q When will Mr. Doyle most likely give his talk?
+A Shortly after his novel is published*
+A On the date of the Dublin festival
+A Before his novel is published
+A On a weekend
+= 正解 (A)。修訂後的時間表上，他的講座在 10 月 3 日，而他的小說 10 月 1 日出版，所以是在新書出版後不久。
+Q What time do the doors open for each talk?
+A At 6:00 P.M.
+A At 6:30 P.M.*
+A At 7:00 P.M.
+A At 7:30 P.M.
+= 正解 (B)。時間表寫講座晚上 7 點開始，文章說開講前 30 分鐘開門、座位先到先得，所以 6:30 開門。
