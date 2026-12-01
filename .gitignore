@@ -39,6 +39,9 @@ instance/tts_cache/
 
 # 管理員後台的密碼（只存雜湊值）與登入用的金鑰，只存在本機
 instance/admin.json
+instance/admin.json.tmp
+# 工作人員操作紀錄（誰開通了哪個學生）
+instance/staff_log.jsonl
 # 管理員在後台改的題庫（只存在本機，git pull 不會蓋掉）
 instance/bank_edits/
 instance/secret_key.txt

@@ -1,0 +1,95 @@
+{% extends 'admin/base.html' %}
+{% block title %}工作人員帳號{% endblock %}
+{% block head %}<style>
+    table.st { width: 100%; border-collapse: collapse; font-size: 14px; }
+    table.st th, table.st td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    table.st th { color: var(--muted); font-weight: normal; font-size: 13px; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: bold; background: var(--line); color: var(--ink); }
+    .tag.admin { background: var(--warn-50); color: var(--warn-ink); }
+    .tag.off { background: var(--bad-50); color: var(--bad-ink); }
+    .tag.new { background: var(--ok-50); color: var(--ok-ink); }
+    .ops { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .ops form { margin: 0; display: flex; gap: 6px; align-items: center; }
+    .ops input[type=text] { width: 150px; padding: 6px 8px; font-size: 13px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0 12px; }
+    @media (max-width: 760px) { .row3 { grid-template-columns: 1fr 1fr; } table.st thead { display: none; } table.st td { display: block; border: none; padding: 4px 0; } table.st tr { display: block; border-bottom: 1px solid var(--line); padding: 10px 0; } }
+    .log { font-size: 13px; line-height: 1.8; color: var(--muted); }
+    .log b { color: var(--ink); font-weight: normal; }
+</style>{% endblock %}
+{% block body %}
+<div class="hero"><h1>{{ icon('users') }} 工作人員帳號</h1>
+<p>每個人用自己的帳號登入，後台會記下是誰開通、修改了哪個學生。工作人員可以審核開通學生、看諮詢名單；管理者另外可以管理這一頁的帳號。</p></div>
+
+<div class="panel">
+    <h2>新增帳號</h2>
+    <p class="muted">先給一組臨時密碼，請當面或私訊交給本人（不要貼在群組）。本人第一次登入時會被要求改成自己的密碼。</p>
+    {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+    <form method="post">
+        <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+        <div class="row3">
+            <div><label class="f">帳號 <span class="tip">英文小寫或數字</span></label>
+                <input type="text" name="username" value="{{ vals.username }}" placeholder="例如 amy" autocapitalize="none" spellcheck="false" autocomplete="off" required></div>
+            <div><label class="f">名字</label>
+                <input type="text" name="name" value="{{ vals.name }}" placeholder="例如 林小姐（桃園）" maxlength="30" required></div>
+            <div><label class="f">身分</label>
+                <select name="role">{% for k, n in staff_roles.items() %}<option value="{{ k }}" {{ 'selected' if vals.role == k }}>{{ n }}</option>{% endfor %}</select></div>
+            <div><label class="f">臨時密碼 <span class="tip">至少 {{ min_pw }} 個字</span></label>
+                <input type="text" name="password" autocomplete="off" spellcheck="false" required></div>
+        </div>
+        <p></p><button class="btn">新增帳號</button>
+    </form>
+</div>
+
+<div class="panel">
+    <h2>所有帳號</h2>
+    <table class="st">
+        <thead><tr><th>帳號</th><th>名字／身分</th><th>最後登入</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for u in rows %}
+        <tr>
+            <td><b>{{ u.username }}</b>{% if u.username == my_name %} <span class="muted">（我）</span>{% endif %}</td>
+            <td>{{ u.name }}<br>
+                <span class="tag {{ 'admin' if u.role == 'admin' }}">{{ staff_roles[u.role] }}</span>
+                {% if not u.active %}<span class="tag off">已停用</span>{% elif u.must_change %}<span class="tag new">等本人改密碼</span>{% endif %}</td>
+            <td class="muted">{{ u.last_login or '還沒登入過' }}<br>建立：{{ u.created_at }}</td>
+            <td>
+            {% if u.username == my_name %}
+                <a href="{{ url_for('admin.change_password') }}">改我的密碼</a>
+            {% else %}
+                <div class="ops">
+                    <form method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
+                        <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+                        <input type="text" name="password" placeholder="新的臨時密碼" autocomplete="off" spellcheck="false" required minlength="{{ min_pw }}">
+                        <button class="btn small ghost" name="action" value="reset">重設密碼</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
+                        <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+                        {% if u.role == 'admin' %}
+                        <button class="btn small ghost" name="action" value="make_staff">改成工作人員</button>
+                        {% else %}
+                        <button class="btn small ghost" name="action" value="make_admin" onclick="return confirm('改成管理者後，他也能新增、停用帳號。確定？')">改成管理者</button>
+                        {% endif %}
+                        {% if u.active %}
+                        <button class="btn small danger" name="action" value="disable" onclick="return confirm('停用後 {{ u.name }} 會馬上被登出、不能再登入。確定？')">停用</button>
+                        {% else %}
+                        <button class="btn small" name="action" value="enable">恢復</button>
+                        {% endif %}
+                    </form>
+                </div>
+            {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <p class="muted">離職的人請按「停用」，不要共用帳號。停用、重設密碼、改身分後，那個人在所有裝置上都會被登出。</p>
+</div>
+
+<div class="panel">
+    <h2>最近的操作紀錄</h2>
+    <div class="log">
+    {% for r in log %}<div>{{ r.at }}　<b>{{ r.name or r.user }}</b>　{{ r.action }}{% if r.target %}：{{ r.target }}{% endif %}</div>
+    {% else %}<div>還沒有紀錄</div>{% endfor %}
+    </div>
+</div>
+{% endblock %}

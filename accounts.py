@@ -3,7 +3,7 @@
 流程：
 1. 學生在 /register 填學號、名字、電子郵件（和原本選課報名系統同一個）、電話、校區、報名課程、密碼，
    送出後是「等待開通」（status=pending），還不能用任何功能
-2. 工作人員登入後台（同一組管理員密碼），在「學生審核開通」看申請，依學生買的課勾選要開的功能、
+2. 工作人員用自己的帳號密碼登入後台，在「學生審核開通」看申請，依學生買的課勾選要開的功能、
    等級（韓檢、日檢）、開通日期與課程日期，按「開通」後學生才能用（status=active）
 3. 學生用學號或電子郵件＋密碼登入（/login）。網址裡的學生編號一定要是自己的，
    不能改網址看別人的；工作人員登入時可以預覽任何學生的畫面
@@ -539,6 +539,11 @@ def _access_from_form(form):
     return access, errors
 
 
+def _log_target(st):
+    """操作紀錄裡的學生：用編號開頭，改名字也找得到。"""
+    return f'學生#{st.id}'
+
+
 @admin_bp.route('/students/<int:sid>', methods=['GET', 'POST'])
 @staff_required
 def student_review(sid):
@@ -555,11 +560,14 @@ def student_review(sid):
                                     'active' if st.approved_at else 'pending')}[action]
             st.staff_note = (request.form.get('staff_note') or '').strip()[:2000] or st.staff_note
             db.session.commit()
+            admin.log_action({'reject': '退回申請', 'disable': '停用學生', 'demo_off': '停用示範帳號',
+                              'reopen': '恢復學生'}[action], _log_target(st))
             flash({'reject': f'已退回 {st.name} 的申請', 'disable': f'已停用 {st.name}',
                    'demo_off': '示範帳號已停用（分享連結會看不到內容）',
                    'reopen': f'{st.name} 已恢復'}[action])
             return redirect(url_for('admin.student_review', sid=st.id))
         is_demo = st.status == 'demo'
+        newpw_set = False
         if not is_demo:
             info, errors = _validate(request.form, student=st, need_password=False)
             newpw = request.form.get('new_password') or ''
@@ -575,12 +583,15 @@ def student_review(sid):
                 st.phone, st.campus, st.courses = info['phone'], info['campus'], json.dumps(info['courses'])
                 if newpw:
                     st.password_hash = generate_password_hash(newpw)
+                    newpw_set = True
                 st.access = json.dumps(form_access, ensure_ascii=False)
                 if action == 'approve':
                     st.status = 'active'
                     st.approved_at = st.approved_at or datetime.utcnow()
             st.staff_note = (request.form.get('staff_note') or '').strip()[:2000]
             db.session.commit()
+            admin.log_action(('開通學生' if action == 'approve' else '修改學生') + ('（重設學生密碼）' if newpw_set else ''),
+                             _log_target(st))
             flash(f'已開通 {st.name}，學生登入後就能使用' if action == 'approve' else '已儲存')
             return redirect(url_for('admin.student_review', sid=st.id))
     v = info or dict(student_no=st.student_no or '', name=st.name, email=st.email or '', phone=st.phone or '',
@@ -588,6 +599,7 @@ def student_review(sid):
     return render_template('admin/student_review.html', st=st, v=v, errors=errors,
                            sections=_exam_sections(st, form_access), campuses=CAMPUSES, course_list=COURSES,
                            status=STATUS_LABELS.get(st.status, st.status or ''),
+                           history=admin.read_log(target=_log_target(st), limit=15),
                            wanted_soon=[COURSE_BY_KEY[k]["name"] for k in courses_of(st)
                                         if COURSE_BY_KEY[k].get('soon')])
 
