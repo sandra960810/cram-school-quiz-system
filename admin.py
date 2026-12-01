@@ -259,7 +259,8 @@ def read_log(target=None, user=None, limit=20):
 
 @bp.app_context_processor
 def _inject():
-    return {'admin_csrf': session.get('admin_csrf', ''), 'staff_user': current_user, 'staff_roles': ROLES}
+    return {'admin_csrf': session.get('admin_csrf', ''), 'staff_user': current_user, 'staff_roles': ROLES,
+            'pending_staff_count': lambda: sum(u.get('status') == 'pending' for u in _load_users().values())}
 
 
 @bp.route('/setup', methods=['GET', 'POST'])
@@ -347,7 +348,9 @@ def login():
                 _start_session(username, _update(touch))
                 log_action('登入', username)
                 return redirect(nxt)
-            if u and ok:
+            if u and ok and u.get('status') == 'pending':
+                error = '帳號還在等管理者開通，開通後就能登入'
+            elif u and ok:
                 error = '這個帳號已經停用，請找管理者'
             else:
                 locked = _fail(ip_key, MAX_FAILS) | _fail(user_key, MAX_USER_FAILS)
@@ -392,6 +395,55 @@ def change_password():
     return render_template('admin/password.html', error=error, me=me)
 
 
+REGISTER_PER_HOUR = 5
+_register_hits = {}   # 來源 IP → [這一小時的申請時間]
+
+
+@bp.route('/register', methods=['GET', 'POST'])
+def register_staff():
+    """工作人員自己申請帳號：填帳號、名字、密碼，送出後是「等待開通」，
+    要任何一位管理者在「工作人員帳號」頁開通並指定身分（工作人員或管理者）才能登入。"""
+    if not has_admin():
+        return redirect(url_for('admin.setup'))
+    if not session.get('staff_reg_csrf'):
+        session['staff_reg_csrf'] = secrets.token_hex(16)
+    error, done = None, False
+    vals = {'username': '', 'name': '', 'note': ''}
+    if request.method == 'POST':
+        vals = {'username': (request.form.get('username') or '').strip().lower(),
+                'name': (request.form.get('name') or '').strip()[:30],
+                'note': (request.form.get('note') or '').strip()[:100]}
+        pw, pw2 = request.form.get('password', ''), request.form.get('password2', '')
+        ip = client_ip()
+        hits = [t for t in _register_hits.get(ip, []) if t > time.time() - 3600]
+        if request.form.get('csrf') != session.get('staff_reg_csrf'):
+            error = '表單已過期，請重新整理頁面再送出一次'
+        elif request.form.get('website'):   # 隱藏欄位：機器人才會填
+            error = '送出失敗'
+        elif len(hits) >= REGISTER_PER_HOUR:
+            error = '申請太多次了，請一小時後再試'
+        else:
+            error = (username_problem(vals['username']) or (None if vals['name'] else '請填名字')
+                     or password_problem(pw, vals['username']) or (None if pw == pw2 else '兩次輸入的密碼不一樣'))
+        if not error:
+            def add(users):
+                if vals['username'] in users:
+                    return False
+                users[vals['username']] = dict(name=vals['name'], role='staff', status='pending', note=vals['note'],
+                                               password_hash=generate_password_hash(pw), active=False,
+                                               version=secrets.token_hex(8), must_change=False, created_at=_now(),
+                                               created_by='自己註冊', last_login='')
+                return True
+            if _update(add):
+                _register_hits[ip] = hits + [time.time()]
+                log_action('申請工作人員帳號', vals['username'])
+                done = True
+            else:
+                error = '這個帳號已經有人用了，請換一個'
+    return render_template('admin/register.html', error=error, vals=vals, done=done,
+                           reg_csrf=session['staff_reg_csrf'], min_pw=MIN_PASSWORD)
+
+
 # ---------------------------------------------------------------------------
 # 工作人員帳號管理（只有管理者）
 # ---------------------------------------------------------------------------
@@ -424,9 +476,11 @@ def staff():
                 return redirect(url_for('admin.staff'))
             error = '這個帳號已經有人用了，請換一個'
     users = _load_users()
-    rows = sorted(({**u, 'username': k} for k, u in users.items()),
+    rows = sorted(({**u, 'username': k} for k, u in users.items() if u.get('status') != 'pending'),
                   key=lambda u: (not u.get('active'), u.get('role') != 'admin', u['username']))
-    return render_template('admin/staff.html', rows=rows, error=error, vals=vals, my_name=current_user()['username'],
+    pending = sorted(({**u, 'username': k} for k, u in users.items() if u.get('status') == 'pending'),
+                     key=lambda u: u.get('created_at', ''))
+    return render_template('admin/staff.html', rows=rows, pending=pending, error=error, vals=vals, my_name=current_user()['username'],
                            log=read_log(limit=30), min_pw=MIN_PASSWORD)
 
 
@@ -451,7 +505,18 @@ def staff_update(username):
             return '不能停用或降級自己的帳號'
         if action in ('disable', 'make_staff') and u.get('role') == 'admin' and not others_admin:
             return '至少要留一個可以用的管理者帳號'
-        if action == 'disable':
+        if (u.get('status') == 'pending') != (action in ('approve_staff', 'approve_admin', 'reject')):
+            return '這個帳號的狀態已經變了，請重新整理頁面'
+        if action in ('approve_staff', 'approve_admin'):
+            u.pop('status', None)
+            u['active'] = True
+            u['role'] = 'admin' if action == 'approve_admin' else 'staff'
+            u['approved_by'] = me
+            u['approved_at'] = _now()
+        elif action == 'reject':
+            del users[username]   # 退回就刪掉申請，帳號名稱可以再用
+            return None
+        elif action == 'disable':
             u['active'] = False
         elif action == 'enable':
             u['active'] = True
@@ -472,7 +537,8 @@ def staff_update(username):
     if problem:
         flash(problem, 'warn')
     else:
-        label = {'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '改成管理者', 'make_staff': '改成工作人員',
+        label = {'approve_staff': '開通為工作人員', 'approve_admin': '開通為管理者', 'reject': '退回帳號申請',
+                 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '改成管理者', 'make_staff': '改成工作人員',
                  'reset': '重設密碼'}[action]
         log_action(label, username)
         flash(f'「{username}」已{label}' + ('，請把臨時密碼私下交給本人，登入後會要求改密碼' if action == 'reset' else ''))

@@ -50,7 +50,7 @@
         <a class="brand" href="{{ url_for('admin.home') }}">{{ icon('key') }} 工作人員後台</a>
         <a href="{{ url_for('admin.students') }}">學生審核開通</a>
         <a href="{{ url_for('admin.leads') }}">官網諮詢名單</a>
-        {% if me.role == 'admin' %}<a href="{{ url_for('admin.staff') }}">工作人員帳號</a>{% endif %}
+        {% if me.role == 'admin' %}<a href="{{ url_for('admin.staff') }}">工作人員帳號{% set np = pending_staff_count() %}{% if np %}（{{ np }} 人等開通）{% endif %}</a>{% endif %}
         <span class="sp"></span>
         <span class="muted">{{ me.name }}（{{ staff_roles[me.role] }}）</span>
         <a href="{{ url_for('admin.change_password') }}">改密碼</a>
