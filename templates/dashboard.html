@@ -32,6 +32,13 @@
         .report-btn { position: absolute; top: 24px; right: 24px; display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--primary); border-radius: 10px; padding: 8px 14px; font-size: 15px; font-weight: bold; text-decoration: none; box-shadow: 0 0 0 1px var(--primary-300); transition: box-shadow .15s; }
         .report-btn:hover { box-shadow: var(--edge-raised); }
         @media (max-width: 560px) { .report-btn { position: static; margin-top: 16px; } }
+        /* 內容準備中（托福等還沒有內容的考試） */
+        .soon-box { background: #fff; border-radius: 15px; padding: 40px 26px; box-shadow: var(--edge); text-align: center; color: var(--muted); }
+        .soon-icon { width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 16px; background: var(--surface-2); color: var(--muted); display: flex; align-items: center; justify-content: center; font-size: 30px; }
+        .soon-title { font-size: 22px; font-weight: bold; color: var(--ink); margin-bottom: 8px; }
+        .soon-box p { margin: 0 0 20px; line-height: 1.7; }
+        .soon-back { display: inline-block; color: var(--primary); text-decoration: none; font-weight: bold; border-radius: 999px; padding: 8px 18px; box-shadow: 0 0 0 1px var(--line); }
+        .soon-back:hover { box-shadow: var(--edge-raised); }
     </style>
 </head>
 <body>
@@ -45,9 +52,20 @@
     <div class="welcome-banner">
         <div class="exam-chip">{{ icon(exam.icon) }} {{ exam.name }} {{ exam.en }}</div>
         <h1>歡迎回來，{{ student.name }}</h1>
+        {% if exam.placeholder %}<p>{{ exam.name }}區正在準備內容，完成後就會出現在這裡。</p>{% else %}
         <p>照 1、2、3 的順序練習就對了。</p>
-        <a class="report-btn" href="{{ url_for('ai_tutor.report_page', student_id=student.id, exam=exam.key) }}">{{ icon('chart') }} 學習報告</a>
+        <a class="report-btn" href="{{ url_for('ai_tutor.report_page', student_id=student.id, exam=exam.key) }}">{{ icon('chart') }} 學習報告</a>{% endif %}
     </div>
+
+    {% if exam.placeholder %}
+    <!-- 還沒有內容的考試（exams.py 的 placeholder，例如托福）：只顯示準備中 -->
+    <div class="soon-box">
+        <div class="soon-icon">{{ icon('hourglass') }}</div>
+        <div class="soon-title">內容準備中</div>
+        <p>{{ exam.name }}的單字庫、背單字神器與模擬考正在製作，完成後會在這裡開放。</p>
+        <a href="/dashboard/{{ student.id }}" class="soon-back">回到選擇考試</a>
+    </div>
+    {% endif %}
 
     <!-- 功能選單：依考試開放的功能顯示（exams.py 的 features）。
          標題用白話動詞、卡片上標 1、2、3 告訴學生建議的順序 -->

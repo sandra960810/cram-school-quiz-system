@@ -23,6 +23,11 @@ EXAMS = [
     {"key": "toeic", "name": "多益", "en": "TOEIC", "course": "TOEIC", "icon": "briefcase", "ready": True,
      "desc": "職場情境單字：單字庫、背單字神器與 Part 1～7 模擬考",
      "features": ["learn", "vocab_quiz", "mock"]},
+    # 托福：2026-12 使用者要求先建區塊、內容之後再做。placeholder＝進去只顯示「內容準備中」；
+    # 功能 preview 只代表「看得到托福區」，後台審核頁照樣可以對報名托福的學生開通
+    {"key": "toefl", "name": "托福", "en": "TOEFL", "course": "TOEFL", "icon": "cap", "ready": True,
+     "placeholder": True, "desc": "托福課程的單字與模擬考，內容準備中",
+     "features": ["preview"]},
     {"key": "topik", "name": "韓檢", "en": "TOPIK", "course": "TOPIK", "icon": "letter", "ready": True,
      "desc": "韓國語文能力測驗：1～6 級分級單字庫、背單字神器與 TOPIK I／II 模擬考", "lang": "ko",
      "features": ["learn", "vocab_quiz", "mock1", "mock2"],
