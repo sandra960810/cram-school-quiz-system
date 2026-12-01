@@ -91,6 +91,20 @@
         .root-chip.unfamiliar { background: var(--warn-50); color: var(--warn); }
         .root-chip u { text-decoration-thickness: 2px; text-underline-offset: 2px; }
         .root-chip:hover { box-shadow: var(--edge-raised); }
+        /* 同一家族的字：放在單字卡下方，畫成和單字卡一樣的大字卡（2026-12 使用者要求） */
+        .root-cards[hidden] { display: none; }
+        .root-cards { margin-top: 22px; text-align: left; }
+        .root-cards > h3 { font-size: 16px; color: var(--deep); margin: 0 0 4px; display: flex; align-items: center; gap: 6px; }
+        .root-cards .root-fam { margin-top: 12px; background: transparent; border: none; padding: 0; }
+        .rcard { display: block; position: relative; background: #fff; padding: 20px 20px 18px; border-radius: 15px; box-shadow: var(--edge); text-align: center; margin-top: 10px; color: inherit; text-decoration: none; }
+        a.rcard:hover { box-shadow: var(--edge-raised); }
+        .rcard .status-chip { margin-bottom: 6px; }
+        .rcard .word-row { margin-bottom: 4px; }
+        .rcard .word { font-size: 30px; }
+        .rcard .word u { text-decoration-thickness: 3px; text-underline-offset: 4px; text-decoration-color: var(--primary); }
+        .rcard .meaning { font-size: 18px; }
+        .rcard .sentence { margin-top: 10px; font-size: 15px; }
+        .rcard .open-hint { display: block; margin-top: 10px; font-size: 13px; color: var(--primary); font-weight: bold; }
         .roots-title { font-size: 13px; color: var(--muted); font-weight: bold; margin-top: 8px; }
         .root-parts { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 10px; background: var(--surface-2); }
         .root-sum { font-size: 16px; color: var(--ink); margin-top: 6px; }
@@ -221,6 +235,7 @@
         {% else %}
         <div class="hint">會的按「熟」，不會的按「不熟」。卡片也可以左右滑。</div>
         {% endif %}
+        {% if roots_enabled() %}<div class="root-cards" id="root-cards" hidden></div>{% endif %}
     </div>
 </div>
 
@@ -564,6 +579,7 @@
         const box = document.getElementById('roots-box');
         if (!box || !ROOTS_ON) return;
         box.hidden = true; box.innerHTML = '';
+        const rc = document.getElementById('root-cards'); if (rc) { rc.hidden = true; rc.innerHTML = ''; }
         let fams = rootsCache[w.id];
         if (!fams) {
             try {
@@ -583,16 +599,32 @@
         }).join('');
         const withWords = fams.filter(f => f.words.length);
         box.innerHTML = `<div class="root-parts"><div class="roots-title">${UI.icon ? UI.icon('puzzle') : ''} 字的組成</div>${sums}<div class="root-part-row">${parts}</div></div>`
-            + (withWords.length ? `<div class="roots-title">同一家族的字，一起記更快</div>` : '') + withWords.map(f => `
-            <div class="root-fam">
-                <div class="root-head"><span class="root-kind">${escH(f.kind_name)}</span><b>${escH(f.form)}</b>＝${escH(f.meaning)}
-                    <a class="root-more" href="${escH(f.url)}" data-sound="tap">整組 ${f.total} 字 →</a></div>
-                <div class="root-words">${f.words.map(x => isView
-                    ? `<a class="root-chip ${x.status}" href="${escH(x.url)}" data-sound="tap"><span>${markPart(x.word, f)}</span><small>${escH(x.meaning)}</small></a>`
-                    : `<button class="root-chip ${x.status}" data-sound="none" data-say="${escH(x.word)}" title="點一下聽發音"><span>${markPart(x.word, f)}</span><small>${escH(x.meaning)}</small></button>`).join('')}
-                    ${f.more ? `<a class="root-chip" href="${escH(f.url)}">還有 ${f.more} 個…</a>` : ''}</div>
-            </div>`).join('');
-        box.querySelectorAll('button[data-say]').forEach(b => b.addEventListener('click', () => speak(b.dataset.say)));
+            + (withWords.length ? `<div class="roots-title">同一家族的字在下方，往下滑就看得到 ↓</div>` : '');
+        // 同一家族的字：在單字卡下方畫成大字卡（單字、詞性、中文、例句），單字卡模式點卡片可以打開
+        const STATUS_NAME = { familiar: '熟', unfamiliar: '不熟', new: '還沒學' };
+        const playSvg = {{ PLAY_ICON | tojson }};
+        const below = document.getElementById('root-cards');
+        if (below) {
+            below.innerHTML = withWords.length ? `<h3>${UI.icon ? UI.icon('puzzle') : ''} 同一家族的字，一起記更快</h3>` + withWords.map(f => `
+                <div class="root-fam">
+                    <div class="root-head"><span class="root-kind">${escH(f.kind_name)}</span><b>${escH(f.form)}</b>＝${escH(f.meaning)}
+                        <a class="root-more" href="${escH(f.url)}" data-sound="tap">整組 ${f.total} 字 →</a></div>
+                    ${f.words.map(x => {
+                        const inner = `<span class="status-chip ${x.status}">${STATUS_NAME[x.status] || ''}</span>
+                            <div class="word-row"><span class="word">${markPart(x.word, f)}</span>
+                                <button class="play-btn" data-sound="none" data-say="${escH(x.word)}" title="播放單字" aria-label="播放單字">${playSvg}</button></div>
+                            <div class="pos">${escH(x.pos)}</div>
+                            <div class="meaning">${escH(x.meaning)}</div>
+                            ${x.sentence ? `<div class="sentence"><div class="sentence-body"><span>${escH(x.sentence)}</span>${x.sentence_zh ? `<span class="sentence-zh">${escH(x.sentence_zh)}</span>` : ''}</div>
+                                <button class="play-btn small" data-sound="none" data-say="${escH(x.sentence)}" title="播放例句" aria-label="播放例句">${playSvg}</button></div>` : ''}`;
+                        return isView ? `<a class="rcard" href="${escH(x.url)}" data-sound="tap">${inner}<span class="open-hint">點開這張單字卡 →</span></a>`
+                                      : `<div class="rcard">${inner}</div>`;
+                    }).join('')}
+                    ${f.more ? `<a class="root-more" style="display:block;margin-top:8px" href="${escH(f.url)}">這組還有 ${f.more} 個字 →</a>` : ''}
+                </div>`).join('') : '';
+            below.querySelectorAll('button[data-say]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); speak(b.dataset.say); }));
+            below.hidden = !withWords.length;
+        }
         box.hidden = false;
     }
     async function showRootRecs() {

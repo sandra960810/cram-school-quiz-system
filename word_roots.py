@@ -152,12 +152,17 @@ def family_rows(student, family, words=None):
     return [words[w] for w in family["words"] if w in words]
 
 
-def word_item(student_id, v, status, root_key):
-    """一個字的卡片資料；點開是單字卡，可以在這一組裡前後翻。"""
-    return {"id": v.id, "word": v.word, "meaning": v.meaning, "pos": v.pos or '',
+def word_item(student_id, v, status, root_key, full=False):
+    """一個字的卡片資料；點開是單字卡，可以在這一組裡前後翻。
+    full=True 多帶例句（單字卡下方把同家族的字畫成大字卡用）。"""
+    item = {"id": v.id, "word": v.word, "meaning": v.meaning, "pos": v.pos or '',
             "status": status.get(v.id, 'new'),
             "url": url_for('learn_word', student_id=student_id, theme_key=_['theme_key_of'](v),
                            vocab_id=v.id, root=root_key, **{"from": "root"})}
+    if full:
+        item["sentence"] = _['clean_sentence'](v.sentence) or ''
+        item["sentence_zh"] = getattr(v, 'sentence_zh', '') or ''
+    return item
 
 
 def family_summary(student, family, words, status):
@@ -188,7 +193,7 @@ def families_for_word(student, vocab, words=None, status=None):
         rank = {'new': 0, 'unfamiliar': 1, 'familiar': 2}
         others.sort(key=lambda v: rank[status.get(v.id, 'new')])
         info = family_summary(student, fam, words, status)
-        info["words"] = [word_item(student.id, v, status, fam["key"]) for v in others[:CARD_WORDS]]
+        info["words"] = [word_item(student.id, v, status, fam["key"], full=True) for v in others[:CARD_WORDS]]
         info["more"] = max(0, len(others) - CARD_WORDS)
         info["to_study"] = info["new"] + info["unfamiliar"]
         pool = all_english_words()

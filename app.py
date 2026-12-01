@@ -1621,7 +1621,7 @@ word_roots.register(app, db, dict(
     Vocabulary=Vocabulary, get_student=get_student, exams=exams, status_of=status_of,
     word_payload=word_payload, favorite_words=favorite_words, pick_swipe_words=pick_swipe_words,
     locked_theme_ids=locked_theme_ids, official_id_of=official_id_of, theme_key_of=theme_key_of,
-    STUDY_BATCH_SIZE=STUDY_BATCH_SIZE))
+    clean_sentence=clean_sentence, STUDY_BATCH_SIZE=STUDY_BATCH_SIZE))
 
 # 趨勢補習班公開官網（程式在 school_site.py）：首頁、課程、校區、免費諮詢表單、SEO。諮詢名單頁掛在後台底下，要在 admin.register 之前
 import school_site  # noqa: E402
