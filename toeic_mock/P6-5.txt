@@ -1,0 +1,129 @@
+@test 6｜5
+// Part 6 段落填空 第 5 回（131～146 題）。題目全部原創。
+
+# memo
+| @doc Memo
+| <span class="hd">To: All staff<br>From: Henrik Dahl, Office Manager<br>Date: 10 February<br>Re: New visitor policy</span>
+| Starting on 1 March, all visitors to our office {131} to sign in at the reception desk and wear a visitor badge at all times. This policy is intended to improve security in the building.
+| Employees who are expecting a visitor should register the person's name in the online system at least one day in advance. {132}. Visitors who have not been registered will have to wait in the lobby until an employee comes to {133} them.
+| Thank you for your cooperation. If you have any questions about the new policy, please do not {134} to contact me.
+Q
+A required
+A will be required*
+A are requiring
+A have required
+= 正解 (B)。訪客是「被要求」簽到，要用被動；從 Starting on 1 March 可知是未來的規定，用 will be required。required 少了 be 動詞；are requiring 和 have required 是主動。
+Q
+A This will allow the receptionist to prepare a badge*
+A The lobby was redesigned last year
+A Our office hours have been extended
+A Employees must wear their badges outside the office
+= 正解 (A)。前一句說員工要提前一天登記訪客姓名，接「這樣櫃台人員就能先準備好訪客證」說明原因，最順。(B)、(C) 和訪客規定無關；(D) 講的是員工在辦公室外，與上下文矛盾。
+Q
+A escorting
+A escorts
+A escorted
+A escort*
+= 正解 (D)。comes to ____ them 的 to 是不定詞，後面接原形動詞 escort（陪同）。escorts 是第三人稱單數；escorted 是過去式；escorting 是動名詞。
+Q
+A hesitation
+A hesitate*
+A hesitant
+A hesitantly
+= 正解 (B)。do not 後面接原形動詞，please do not hesitate to contact me（請不要猶豫，儘管聯絡我）是固定說法。hesitation 是名詞；hesitant 是形容詞；hesitantly 是副詞。
+
+# Web page
+| @doc Web page
+| <b>Greenleaf Recycling — Electronics Collection</b>
+| Do you have an old computer, phone, or printer that you no longer use? Greenleaf Recycling accepts electronic devices {135} charge at our collection center on Foundry Road.
+| All devices are taken apart by trained technicians, and the materials are sent to certified recycling facilities. {136}. Before dropping off a computer or phone, we recommend that you back up and {137} any personal data.
+| Large items, such as televisions and refrigerators, can be picked up from your home for a small fee. To schedule a pickup, {138} the form on our Web site or call 555-0109.
+Q
+A out of
+A apart from
+A free of*
+A in spite of
+= 正解 (C)。free of charge 是固定說法，表示「免費」。out of、apart from、in spite of 都不和 charge 組成這個意思。
+Q
+A Our store also sells refurbished laptops*
+A Unfortunately, the center is closing next month
+A Printers cannot be repaired by our staff
+A Batteries should be thrown away with household waste
+= 正解 (A)。前文介紹拆解和回收，接「我們店裡也賣整新筆電」補充服務最順。(B) 和網頁鼓勵大家送回收矛盾；(C) 和回收服務接不上；(D) 和回收的精神相反。
+Q
+A delete*
+A deletes
+A deleted
+A deleting
+= 正解 (A)。recommend that you back up and ____，that 子句裡用原形動詞，和 back up 並列，所以用 delete。deletes、deleted、deleting 都不是原形。
+Q
+A completion
+A completing
+A completed
+A complete*
+= 正解 (D)。To schedule a pickup, ____ the form... 是祈使句，用原形動詞 complete。completing 和 completed 不能當祈使句的動詞；completion 是名詞。
+
+# article
+| @doc Article
+| <b>City Launches Rooftop Garden Program</b>
+| MILLBROOK (9 May) — The city of Millbrook has announced a new program that will help building owners turn unused rooftops into gardens. Under the program, owners can receive grants of up to $20,000 to cover the {139} of soil, plants, and watering systems.
+| City officials say rooftop gardens offer many benefits. They keep buildings cooler in summer, reduce rainwater runoff, and provide space for residents to grow vegetables. {140}.
+| Applications will be accepted until 31 July. Owners must submit a plan prepared by a {141} engineer showing that their roof can support the extra weight. The first gardens are expected to be completed {142} next spring.
+Q
+A costing
+A costly
+A costs*
+A coster
+= 正解 (C)。the ____ of soil, plants... 冠詞 the 後面接名詞，costs（費用）。costly 是形容詞；costing 是動名詞，作「成本計算」解，不符合句意；coster 不是常用字。
+Q
+A Most of the city's parks will close for the winter
+A The city's population has declined in recent years
+A Several buildings downtown already have rooftop gardens*
+A Vegetables are expensive at local markets
+= 正解 (C)。前一句列出屋頂花園的好處，接「市中心已經有幾棟大樓有屋頂花園」作為例證最順。(B)、(A) 與屋頂花園無關；(D) 只和種菜有一點關係，與整段的計畫介紹接不上。
+Q
+A qualify
+A qualifies
+A qualification
+A qualified*
+= 正解 (D)。修飾名詞 engineer，「合格的」工程師用 qualified。qualify 和 qualifies 是動詞；qualification 是名詞。
+Q
+A since
+A until
+A by*
+A among
+= 正解 (C)。「預計明年春天之前完成」用 by（在…之前）。until 表示動作持續到某時；since 是「自從」；among 是「在…之中」。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Charlotte Weiss<br>From: Raymond Osei, Osei Catering<br>Date: 21 August<br>Subject: Your event on 6 September</span>
+| Dear Ms. Weiss,
+| Thank you for choosing Osei Catering for your company's anniversary dinner. I am writing to {143} the details of your order.
+| As discussed, we will serve a three-course dinner for 80 guests, beginning at 7:00 P.M. Our staff will arrive at the venue two hours early to set up. {144}.
+| You mentioned that some of your guests have food allergies. Please send me a list of these guests and their allergies {145} 30 August so that our chef can prepare suitable meals.
+| A 50 percent deposit is due one week before the event. The remaining balance can be paid after the dinner. We look forward to making your celebration a {146} one.
+| Best regards,<br>Raymond Osei
+Q
+A confirms
+A confirm*
+A confirmed
+A confirmation
+= 正解 (B)。I am writing to ____，to 後面接原形動詞 confirm（確認）。confirms 和 confirmed 不是原形；confirmation 是名詞。
+Q
+A Our restaurant is closed on Mondays
+A We will also bring all of the plates, glasses, and tablecloths*
+A The anniversary party was a great success
+A Unfortunately, we do not serve desserts
+= 正解 (B)。前一句說員工會提早兩小時到場布置，接「我們也會帶所有的盤子、杯子和桌巾」最順。(A) 與這場活動無關；(C) 活動還沒舉行，時態不對；(D) 和三道菜的晚餐矛盾。
+Q
+A no more than
+A no longer than
+A no sooner than
+A no later than*
+= 正解 (D)。no later than 30 August 表示「最晚在 8 月 30 日前」，是寄名單的期限。no more than 是「不超過（數量）」；no sooner than 是「不早於」，和讓廚師有時間準備的目的相反；no longer than 是「不長於（時間長度）」。
+Q
+A memorable*
+A memorize
+A memory
+A memorably
+= 正解 (A)。a ____ one 的 one 是代名詞（指 celebration），前面要用形容詞 memorable（難忘的）。memory 是名詞；memorize 是動詞；memorably 是副詞。

@@ -1,0 +1,212 @@
+@test 5｜5
+// Part 5 句子填空 第 5 回（101～130 題）。題目全部原創。
+
+Q Mr. Larsen and ____ team will travel to Oslo next week to meet with investors.
+A he
+A his*
+A him
+A himself
+= 正解 (B)。空格後面是名詞 team，要用所有格 his（他的團隊）。he 是主格；him 是受格；himself 是反身代名詞，都不能直接修飾名詞。
+
+Q The new software allows employees to submit their timesheets ____.
+A electronically*
+A electronic
+A electronics
+A electron
+= 正解 (A)。句子已經完整，空格修飾動詞 submit，要用副詞 electronically（以電子方式）。electronic 是形容詞；electronics 和 electron 是名詞。
+
+Q Ms. Hoffmann has been with the company ____ more than a decade.
+A since
+A at
+A for*
+A within
+= 正解 (C)。for + 一段時間（more than a decade）配合現在完成式，表示持續的期間。since 後面接時間點；at 和 within 都不符合語意。
+
+Q Because the train was delayed, the speaker arrived ____ after the conference had started.
+A short
+A shortly*
+A shortage
+A shorten
+= 正解 (B)。shortly after 表示「…之後不久」，修飾 after 子句要用副詞 shortly。short 是形容詞；shortage 是名詞（短缺）；shorten 是動詞。
+
+Q Please note that the deadline for ____ is 30 June.
+A register
+A registered
+A registers
+A registration*
+= 正解 (D)。介係詞 for 後面要接名詞，registration（報名）。register 和 registers 是動詞；registered 是過去式或過去分詞。
+
+Q The award was given to Ms. Kowalski in recognition of her ____ contributions to the research team.
+A outstanding*
+A outstand
+A outstandingly
+A outstood
+= 正解 (A)。修飾名詞 contributions 要用形容詞 outstanding（傑出的）。outstand 和 outstood 不是正確的英文用法；outstandingly 是副詞。
+
+Q Customers ____ purchase a one-year warranty will receive free repairs for any defects.
+A whose
+A whom
+A which
+A who*
+= 正解 (D)。先行詞 Customers 是人，關係子句缺主詞（___ purchase a warranty），用主格 who。whose 後面要接名詞；which 用在物；whom 是受格。
+
+Q The report must be submitted by Friday, ____ it will not be reviewed until next month.
+A otherwise*
+A moreover
+A therefore
+A likewise
+= 正解 (A)。「週五前要交，否則要到下個月才會審核」，前後是條件與後果的關係，用 otherwise（否則）。moreover 是「此外」；therefore 是「因此」；likewise 是「同樣地」。
+
+Q The company ____ a new branch in Singapore by the end of next year.
+A open
+A opened
+A will have opened*
+A has opened
+= 正解 (C)。by the end of next year 表示到未來某個時間點已完成的事，用未來完成式 will have opened。opened 是過去式；has opened 是現在完成式，不能搭配未來時間；open 和主詞 The company（單數）不一致。
+
+Q The research team was praised for its ____ analysis of customer behavior.
+A detail
+A detailed*
+A detailing
+A details
+= 正解 (B)。修飾名詞 analysis，「詳細的」分析用形容詞 detailed。detail 和 details 是名詞或動詞；detailing 是現在分詞，意思不對。
+
+Q Tickets for the concert are available ____ the box office and online.
+A both
+A to
+A on
+A at*
+= 正解 (D)。在某個地點（售票處）買票用 at the box office。both 後面要接 A and B 的完整結構，這裡 at 已經缺少，不能用；on 和 to 不和 box office 搭配表示地點。
+
+Q The hotel's conference rooms can ____ up to 300 guests.
+A accommodate*
+A agree
+A arrive
+A attend
+= 正解 (A)。accommodate 表示「容納」，可以接人數當受詞。agree 和 arrive 是不及物動詞；attend 是「參加」，主詞要是人。
+
+Q Ms. Sato's presentation was ____ the most informative one at the seminar.
+A easily*
+A ease
+A easy
+A easier
+= 正解 (A)。easily 放在最高級前面，表示「無疑是」（easily the most informative）。easy 和 easier 是形容詞；ease 是名詞或動詞。
+
+Q The parking lot will be repaved ____ the summer months, when traffic is lighter.
+A while
+A during*
+A when
+A although
+= 正解 (B)。空格後面是名詞片語 the summer months，用介係詞 during。while、when、although 是連接詞，後面要接子句。
+
+Q The board ____ that the company invest more in employee training.
+A hoped
+A expected
+A wanted
+A recommended*
+= 正解 (D)。recommend that + 主詞 + 原形動詞（invest），是表示建議的句型。expected 和 wanted 不能接 that + 原形動詞；hoped that 後面要接一般的直述句（invests 或 would invest），不能用原形 invest。
+
+Q Neither the hotel ____ the restaurant accepts reservations by phone.
+A or
+A and
+A nor*
+A but
+= 正解 (C)。neither A nor B 是固定搭配，表示「A 和 B 都不」。or 要配 either；and 要配 both；but 不和 neither 搭配。
+
+Q Visitors are reminded to keep their ____ with them at all times.
+A belong
+A belongings*
+A belonged
+A belonging
+= 正解 (B)。their 後面要接名詞，belongings（隨身物品）一定是複數形。belong 是動詞；belonged 是過去式；belonging 單數時是「歸屬感」，意思不對。
+
+Q The new menu offers a ____ range of vegetarian dishes.
+A widen
+A widely
+A width
+A wide*
+= 正解 (D)。修飾名詞 range 要用形容詞 wide，a wide range of 是固定說法（各式各樣的）。widely 是副詞；width 是名詞；widen 是動詞。
+
+Q ____ the marketing campaign was successful, the company plans to run a similar one next year.
+A Since*
+A Unless
+A Despite
+A Whether
+= 正解 (A)。前後是因果關係（因為活動成功，所以明年再辦），用 Since（既然、因為）。Unless 是「除非」；Despite 是介係詞，不接子句；Whether 表示「是否」。
+
+Q The museum asks that visitors not ____ photographs in the special exhibition rooms.
+A taking
+A took
+A take*
+A taken
+= 正解 (C)。ask that + 主詞 + (not) + 原形動詞，是表示要求的句型，用 take。taking、took、taken 都不是原形。
+
+Q All of the furniture in the lobby was designed by a ____ artist.
+A locally
+A locality
+A local*
+A locals
+= 正解 (C)。修飾名詞 artist 要用形容詞 local（當地的）。locally 是副詞；locality 是名詞；locals 是複數名詞（當地人）。
+
+Q After the merger, the two companies will ____ their customer service departments.
+A compose
+A combine*
+A compete
+A comply
+= 正解 (B)。combine 表示「合併」兩個部門，符合合併後的情況。compose 是組成、作曲；compete 是競爭；comply 是遵守，要接 with。
+
+Q The project was completed on time ____ several unexpected problems.
+A although
+A in spite of*
+A even if
+A so that
+= 正解 (B)。空格後面是名詞片語 several unexpected problems，句意是讓步，用 in spite of。although 和 even if 是連接詞，要接子句；so that 表目的。
+
+Q The client asked us to send ____ copy of the contract by courier.
+A other
+A others
+A another*
+A the others
+= 正解 (C)。空格後面是單數名詞 copy，「再一份」用 another。other 修飾單數名詞時前面要有 the 或其他限定詞；others 和 the others 是代名詞，不能接名詞。
+
+Q Mr. Zhao is ____ for reviewing all contracts before they are signed.
+A responsibility
+A responsible*
+A responsibly
+A respond
+= 正解 (B)。be responsible for 是固定片語（負責）。responsibility 是名詞；responsibly 是副詞；respond 是動詞。
+
+Q The new production line has ____ increased the factory's output.
+A significance
+A significant
+A significantly*
+A signify
+= 正解 (C)。has ____ increased，修飾動詞 increased 要用副詞 significantly（顯著地）。significance 是名詞；significant 是形容詞；signify 是動詞。
+
+Q Ms. Ahmed was unable to attend the conference, so her assistant went in her ____.
+A instead
+A turn
+A position
+A place*
+= 正解 (D)。in someone's place 表示「代替某人」，符合助理代替她出席的句意。instead 是副詞，不能放在 her 後面；in her position 是「在她的處境下」；in her turn 是「輪到她時」。
+
+Q The store will be closed for inventory ____ Monday, 4 March.
+A on*
+A at
+A in
+A by
+= 正解 (A)。特定日期（Monday, 4 March）前面用 on。in 用在月份、年份；at 用在時刻；by 是「在…之前」，意思不對。
+
+Q The survey results show that customers are generally ____ with the new delivery service.
+A satisfy
+A satisfying
+A satisfaction
+A satisfied*
+= 正解 (D)。be satisfied with 表示「對…感到滿意」，主詞是人用過去分詞 satisfied。satisfying 是「令人滿意的」，主詞要是事物；satisfy 是動詞；satisfaction 是名詞。
+
+Q Applicants must submit two letters of reference ____ with their application forms.
+A along*
+A among
+A across
+A against
+= 正解 (A)。along with 表示「連同」，推薦信要「連同」申請表一起交。among 是「在…之中」；across 是「橫越」；against 是「反對、靠著」。
