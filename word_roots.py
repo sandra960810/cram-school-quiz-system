@@ -20,7 +20,7 @@ import time
 
 from flask import Blueprint, abort, jsonify, render_template, url_for
 
-ENGLISH_COURSES = {'IELTS', 'TOEIC', 'BASIC', 'GENERAL'}
+ENGLISH_COURSES = {'IELTS', 'TOEIC', 'TOEFL', 'BASIC', 'GENERAL'}
 KIND_NAMES = {'prefix': '字首', 'root': '字根', 'suffix': '字尾'}
 KIND_ORDER = {'root': 0, 'prefix': 1, 'suffix': 2}   # 單字卡上先顯示字根，再字首、字尾
 CARD_FAMILIES = 4        # 一張單字卡最多顯示幾組

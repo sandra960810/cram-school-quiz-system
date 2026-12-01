@@ -112,6 +112,7 @@ static/kana_keyboard.js    日文輸入：羅馬拼音自動轉假名＋五十�
 - 主題清單 `OFFICIAL_THEMES` 每筆有 `course`；多益主題編號是 T01–T12、零基礎 B01–B13、一般英文 G01–G15，避免和雅思 01–15 混在一起
 - 色系：**全站同一套官網色系**（2026-11 使用者要求「測驗系統的設計直接跟官網風格一樣」，原本各考試各一色已拿掉）。每個樣板的 `<html data-exam="{{ exam.key }}">` 還在（韓文、日文的發音與字型要用），`theme.css` 不再依它換色
 - 之後做登入與後台開通權限：改 `exams.exams_for(student)` 依學生權限回傳可用考試即可
+- 托福單字在 `toefl/toefl_vocab.csv`（主題 F01–F16，`tools/make_toefl_vocab.py` 產生，見 `toefl/README.md`），`run.bat` 會匯入；字根字首也開放托福（`word_roots.ENGLISH_COURSES`）
 - 多益單字在 `toeic/toeic_vocab.csv`（TSL＋BSL＋NGSL 三份開放字表 4,002 字＋2026-11 從雅思字庫補 1,003 字，共 5,005 字，CC BY-SA 4.0，來源與改動見 `toeic/README.md`），
   `run.bat` 會匯入
 - 零基礎單字在 `basic/basic_vocab.csv`（2,006 字，國中小程度、例句刻意很短），一般英文在 `general/general_vocab.csv`
@@ -534,7 +535,8 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - ✅ 韓檢模擬考 TOPIK I、TOPIK II 各十回（2026-11 從三回逐回補到十回，每回 70／104 題，各回題目不重複；交卷顯示正解與解析、總分與級數；寫作 AI 批改；聽力音檔在櫃台電腦雙擊 `topik_audio.bat` 產生）
 - ✅ 日檢模擬考 N5～N1 各 10 回（共 50 回，每回 67／85／102／105／107 題，各回題目不重複）（交卷顯示正解與解析、估計分數；聽解音檔在櫃台電腦雙擊 `jlpt_audio.bat` 產生）
 - ✅ 多益模擬考 Part 1～7（每回 200 題拆成七個 Part，聽力美英澳加口音逐句錄音、交卷看解析、錯題本、AI 解釋錯題）
-- ⬜ 托福：2026-12 選擇考試頁已有托福卡片，進去是「內容準備中」（`exams.py` 的 `placeholder`，功能只有 `preview`；後台審核頁「托福區」開通，報名托福全方位的申請會先勾好）；單字與模擬考還沒開發
+- ✅ 托福單字（2026-12）：約 8,000 字、F01–F16 共 16 個學科主題（校園生活、生物、地科、天文物化…），單字庫＋背單字神器＋字根字首；主選單有「托福要背多少字？」（`exams.py` 的 `vocab_goal`）。字庫 `toefl/toefl_vocab.csv` 由 `tools/make_toefl_vocab.py` 產生（雅思字庫重新分主題＋`toefl/toefl_academic.tsv` 新寫的托福學科字，見 `toefl/README.md`），**不要手改 csv**。後台審核頁托福可開「單字庫」「背單字神器」，報名托福全方位的申請會先勾好
+- ⬜ 托福模擬考還沒做
 - ✅ 聽力題庫 **10 回**（L01–L10 完成，各 40 題解析；音檔在櫃台電腦雙擊 `listening_audio.bat` 產生）
 - ✅ 閱讀題庫 **10 回**（R01–R10 完成，各 3 篇 40 題含解析；主題不重複，也避開聽力題庫的主題）
 - ✅ 寫作題庫 **10 回**（W01–W10 完成；Task 1 線圖與長條圖輪替、Task 2 題型涵蓋同意與否／正反討論／原因對策／雙問題，主題不重複也避開聽力閱讀；電腦考作答介面＋AI 老師批改，作答可輸出 PDF／圖片）
