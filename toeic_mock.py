@@ -426,8 +426,11 @@ def home(student_id):
             full.append(dict(rnd=r, done=done, summary=round_summary(r, mine)))
     wrong = sum(1 for a in latest.values() for v in [json.loads(a.answers or '{}')]
                 for k, given in v.items() if _is_wrong(a, int(k), given))
+    # 最近的成績（和雅思模擬考首頁一樣，列最近 6 次交卷）
+    A = _['Attempt']
+    recent = A.query.filter_by(student_id=student.id).order_by(A.id.desc()).limit(6).all()
     return render_template('toeic_mock_home.html', student=student, parts=parts, hidden=hidden, full=full,
-                           wrong=wrong, any_ready=any(r['cells'] for r in parts))
+                           wrong=wrong, recent=recent, part_names=PARTS, any_ready=any(r['cells'] for r in parts))
 
 
 def _is_wrong(a, n, given):
