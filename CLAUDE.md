@@ -63,6 +63,8 @@ topik_mock/         韓檢模擬考題庫 TOPIK1.txt、TOPIK2.txt，第 2 回起
 topik_audio.bat     在櫃台電腦產生韓檢模擬考聽力音檔（雙擊）
 toeic_mock.py       多益模擬考 /toeic-mock/<學生id>：Part 1～7 各多回，聽力逐句 edge-tts 錄音、交卷檢討、錯題本（Blueprint）
 toeic_mock/         多益模擬考題庫 P1-1.txt～P7-5.txt（純文字格式，見 README.md）；Part 1 照片在 static/images/toeic_mock/
+toefl_mock.py       托福模擬考 /toefl-mock/<學生id>：2026 新制閱讀、聽力各多回，補字母打字題、每組錄音只播一次、錯題本（Blueprint）
+toefl_mock/         托福模擬考題庫 R-1.txt、L-1.txt…（純文字格式，見 README.md）
 set_ai_key.bat      在櫃台電腦設定 AI 老師的 API 金鑰（存進 ai_key.txt，不進 git）
 site_tunnel.bat     官網固定網址 www.trinity413.com 的 Cloudflare 具名通道（開機自動執行，log 在 site_tunnel_log.txt）
 set_mail.bat        設定官網諮詢通知信的寄件帳號（instance/mail.json，不進 git）
@@ -265,6 +267,21 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 寫題目時：解析一律寫「正解 (B)。…」並說明其他選項錯在哪（陷阱）；正解位置要平均；數字、時間、房號這類選項依順序排
 - 改題目後一定要跑 `python tools/check_toeic_mock.py`
 
+## 托福模擬考（toefl_mock.py）
+
+- 2026-12 使用者要求：AI學習系統的托福區做模擬考，**每一回內容絕對不能重複、符合托福規範、聽力題和音檔要對上、題目嚴謹、要有錯題與解析**
+- 題型照 ETS 2026 年 1 月起的新制（不是舊制的長篇閱讀與長講課）：閱讀 50 題（Complete the Words 打字補字母 2 篇×10 格、Read in Daily Life 15 題、
+  Read an Academic Passage 3 篇×5 題）、聽力 47 題（Choose a Response 13、Conversation 5×2、Announcement 4×2、Academic Talk 4×4），各 5 回；
+  題庫 `toefl_mock/R-1.txt`、`L-1.txt`…，格式、各回主題見 `toefl_mock/README.md`。寫作、口說還沒做
+- 網址 `/toefl-mock/<id>`（首頁，版面照多益模擬考：錯題本＋AI 弱點練習、最近的成績）、`/R-2`、`/L-2`（作答，POST 交卷）、`/result/<作答id>`、`/mistakes?sec=L`、`/audio/L-2/<第幾段>`。
+  作答紀錄 `ToeflMockAttempt`（section、rnd、answers、correct、total）；成績依答對率換算新制 1～6 級（`BAND_SCALE` 和官網迷你模考同一張表），標明只是參考
+- Complete the Words 的空格由 `toefl_mock.c_test` 照 ETS 規則自動挖（第一句完整、之後每隔一個字挖掉後半），題庫只寫段落與每格解析；批改不分大小寫，打整個字也算對
+- 聽力：美國口音男女聲（W1～W3、M1～M3），伺服器逐句 edge-tts 產生（同多益），**每組自己按播放、只播一次、播完才出現題目**（選出回應題播放時出現選項）；
+  錄音文字不能有數字、縮寫、符號，每題要有 `"` 根據且逐字在錄音裡
+- 權限：托福功能 `mock`（後台審核頁托福「模擬考」），「模考開放的回數」逐回勾（`mock_open`，例如 `["R-1", "L-2"]`）
+- 答錯的題目有「問 AI 老師」（`ai_slot('toefl', attempt_id=…, n=…)`，`ai_tutor._toefl_payload`）；AI 弱點練習看各題型答對率（`_toefl_profile`）
+- 改題目後必跑 `python tools/check_toefl_mock.py`；櫃台電腦再跑 `--audio`（逐句產生錄音並比對唸出來的字）
+
 ## AI 學習教練（ai_tutor.py）
 
 2026-11 加入，四個功能都沿用寫作 AI 老師的金鑰與 `writing_bank.ask_json`（Claude 用 `effort='low'`，回得快也省）：
@@ -292,7 +309,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   報名課程（多益全方位、雅思全方位、托福全方位、韓文、日文，可複選）、密碼。送出後 `Student.status='pending'`，什麼都不能用
 - 工作人員用自己的帳號密碼登入後台，`/admin`（＝`/admin/students`）是審核開通頁：依學生買的課，每個考試勾「開通」、功能、等級
   （韓檢 1～6 級、日檢 N5～N1）、開通日期、課程開始日、課程結束日。日檢的項目是「A 單字學習與測驗」與「B 模考」（日檢模擬考）。
-  托福網站內容還沒開發，只記錄報名；可以加開一般英文、零基礎給學生。也能改學生資料、重設密碼、退回、停用
+  托福可開單字庫、背單字神器、模擬考；可以加開一般英文、零基礎給學生。也能改學生資料、重設密碼、退回、停用
 - 開通內容存在 `Student.access`（JSON，格式見 `exams.py`），判斷都在 `exams.py`：`access_of`、`entry_state`（台灣日期）、
   `features_for`、`exams_for`、`open_levels`。**頁面要判斷權限一律走這幾個函式**
 - `accounts.guard()` 在每個請求前檢查：網址（或 API 的 JSON）帶的學生編號要是登入的那個學生；`FEATURE_PATHS` 列出網址開頭對應的功能，
@@ -542,7 +559,8 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - ✅ 日檢模擬考 N5～N1 各 10 回（共 50 回，每回 67／85／102／105／107 題，各回題目不重複）（交卷顯示正解與解析、估計分數；聽解音檔在櫃台電腦雙擊 `jlpt_audio.bat` 產生）
 - ✅ 多益模擬考 Part 1～7（每回 200 題拆成七個 Part，聽力美英澳加口音逐句錄音、交卷看解析、錯題本、AI 解釋錯題）
 - ✅ 托福單字（2026-12）：約 8,000 字、F01–F16 共 16 個學科主題（校園生活、生物、地科、天文物化…），單字庫＋背單字神器＋字根字首（主選單原本有「托福要背多少字？」，2026-12 使用者要求刪掉，不要加回去）。字庫 `toefl/toefl_vocab.csv` 由 `tools/make_toefl_vocab.py` 產生（雅思字庫重新分主題＋`toefl/toefl_academic.tsv` 新寫的托福學科字，見 `toefl/README.md`），**不要手改 csv**。後台審核頁托福可開「單字庫」「背單字神器」，報名托福全方位的申請會先勾好
-- ⬜ 學生系統的托福模擬考還沒做（官網有托福迷你模考，2026-12）
+- ✅ 托福模擬考（2026-12）：2026 新制閱讀、聽力各 5 回（每回 50／47 題，各回不重複；交卷看解析、錯題本、AI 解釋錯題、1～6 級參考級數）
+- ⬜ 托福模擬考的寫作（Build a Sentence、Write an Email、Academic Discussion）與口說（Listen and Repeat、Take an Interview）還沒做
 - ✅ 聽力題庫 **10 回**（L01–L10 完成，各 40 題解析；音檔在櫃台電腦雙擊 `listening_audio.bat` 產生）
 - ✅ 閱讀題庫 **10 回**（R01–R10 完成，各 3 篇 40 題含解析；主題不重複，也避開聽力題庫的主題）
 - ✅ 寫作題庫 **10 回**（W01–W10 完成；Task 1 線圖與長條圖輪替、Task 2 題型涵蓋同意與否／正反討論／原因對策／雙問題，主題不重複也避開聽力閱讀；電腦考作答介面＋AI 老師批改，作答可輸出 PDF／圖片）
@@ -561,6 +579,7 @@ python tools/check_topik_mock.py         # 檢查韓檢模擬考題庫（改完�
 python tools/check_word_roots.py         # 檢查字根字首資料（改完 morphology/roots.txt 必跑）
 python tools/make_topik_audio.py         # 產生韓檢模擬考聽力音檔
 python tools/check_toeic_mock.py         # 檢查多益模擬考題庫（改完題目必跑）
+python tools/check_toefl_mock.py          # 檢查托福模擬考題庫（改完題目必跑；櫃台電腦加 --audio 逐句產生錄音並比對）
 python tools/check_school_mock.py --audio # 檢查官網迷你模考題庫，並實際產生每句錄音比對（改完題目必跑）
 python tools/make_toeic_audio.py         # 一次產生多益模擬考全部聽力錄音（平常網站會自己產生）
 python tools/check_ai_tutor.py           # 檢查 AI 學習教練（假 AI，不花錢；--real 用真金鑰）
