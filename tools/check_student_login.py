@@ -158,7 +158,8 @@ finally:
 print('忘記密碼：自己收信重設')
 import lead_mail  # noqa: E402
 sent_mail = []
-orig_cfg, orig_send = lead_mail.load_config, lead_mail.send
+orig_cfg, orig_send, orig_log = lead_mail.load_config, lead_mail.send, lead_mail.log
+lead_mail.log = lambda msg: None   # 不寫進正式的 instance/mail_log.txt
 lead_mail.load_config = lambda: {'user': 'x@example.com', 'password': 'x'}
 lead_mail.send = lambda cfg, to, subject, body: sent_mail.append((to, subject, body))
 orig_thread = accounts.threading.Thread
@@ -210,7 +211,7 @@ try:
     r = c4.post('/forgot', data={'csrf': t4, 'email': EMAIL})
     check('請洽櫃台' in r.get_data(as_text=True), '還沒設定寄件帳號時請學生洽櫃台')
 finally:
-    lead_mail.load_config, lead_mail.send = orig_cfg, orig_send
+    lead_mail.load_config, lead_mail.send, lead_mail.log = orig_cfg, orig_send, orig_log
     accounts.threading.Thread = orig_thread
 
 print()
