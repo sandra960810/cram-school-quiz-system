@@ -1,0 +1,476 @@
+@test 7｜4
+// Part 7 閱讀理解 第 4 回（147～200 題）。文中的公司、人名、數字都是虛構的。
+
+# coupon
+| @doc Coupon
+| <b>Brewhouse Coffee Roasters</b>
+| Buy any bag of coffee beans and get a second bag of equal or lesser value at half price!
+| Valid at all Brewhouse locations until 30 November. Cannot be combined with other offers. One coupon per customer per visit. Not valid for online orders.
+Q What is being offered?
+A A discount on a second item*
+A A free cup of coffee
+A A free coffee grinder
+A Free delivery
+= 正解 (A)。優惠券說買任一包咖啡豆，第二包（價格相同或較低）半價。
+Q What is a condition of the offer?
+A It is only for new customers.
+A It can be used online.
+A It cannot be used with other promotions.*
+A It is valid for one year.
+= 正解 (C)。優惠券寫 Cannot be combined with other offers（不能和其他優惠合併使用）。不適用線上訂單，(B) 錯；期限到 11 月 30 日，(D) 錯。
+
+# text-message chain
+| @doc Text messages
+| <span class="chat"><b>Leon Brandt [7:41 A.M.]</b><br>Morning, Aisha. My train is stopped outside Hamley Station. There's a signal problem.</span>
+| <span class="chat"><b>Aisha Rahman [7:43 A.M.]</b><br>Oh no. You're supposed to open the store at eight.</span>
+| <span class="chat"><b>Leon Brandt [7:44 A.M.]</b><br>I know. Do you still have the spare key?</span>
+| <span class="chat"><b>Aisha Rahman [7:45 A.M.]</b><br>I do. I'm only ten minutes away. I'll head over now.</span>
+| <span class="chat"><b>Leon Brandt [7:46 A.M.]</b><br>You're a lifesaver. I'll be there as soon as I can.</span>
+Q Why will Mr. Brandt be late?
+A He missed his train.
+A His train has been delayed.*
+A He forgot his key.
+A He has a doctor's appointment.
+= 正解 (B)。他說火車停在 Hamley 站外，因為號誌問題（a signal problem），所以會遲到。
+Q At 7:45 A.M., what does Ms. Rahman mean when she writes, "I do"?
+A She agrees to work late.
+A She knows the train schedule.
+A She will call the station.
+A She has a spare key.*
+= 正解 (D)。Leon 問她 Do you still have the spare key?（還有備用鑰匙嗎？），她回 I do，意思是她有鑰匙，接著說會過去開門。
+
+# form
+| @doc Form
+| <b>Westbury Community Pool — Lane Reservation</b>
+| Name: Gordon Pike<br>Date: Saturday, 10 August<br>Time: 7:00–8:00 A.M.<br>Lanes: 2 and 3<br>Purpose: Swim team practice (ages 10–14)<br>Number of swimmers: 16
+| Notes: Coaches must be present at all times. Reservations may be cancelled free of charge up to 48 hours in advance. Late cancellations will be charged the full fee of $30 per lane.
+Q Who most likely is Mr. Pike?
+A A lifeguard
+A A pool manager
+A A parent
+A A swim coach*
+= 正解 (D)。他預約泳道做 Swim team practice（游泳隊練習），表格又說教練必須全程在場，可推知他是教練。
+Q How much would Mr. Pike pay if he cancelled the reservation on 9 August?
+A $15
+A $30
+A $60*
+A Nothing
+= 正解 (C)。48 小時前取消免費，8 月 9 日取消已經不到 48 小時，要付每條泳道 30 美元。他訂了 2 條，所以是 60 美元。
+
+# notice
+| @doc Notice
+| <b>To All Employees</b>
+| The staff kitchen on the fifth floor will be closed on Thursday and Friday while new cabinets and a dishwasher are installed. During this time, employees may use the kitchen on the third floor. Please remove all personal food items from the fifth-floor refrigerator by Wednesday evening. Anything left inside will be thrown away.
+Q What is the purpose of the notice?
+A To introduce a new cleaning service
+A To announce a temporary closure*
+A To request donations of food
+A To explain new kitchen rules
+= 正解 (B)。公告說五樓員工廚房週四、週五要安裝新櫥櫃和洗碗機，暫時關閉。
+Q What are employees asked to do?
+A Wash their dishes by hand
+A Use the dishwasher on the third floor
+A Bring their lunch from home
+A Take their food out of a refrigerator*
+= 正解 (D)。公告請員工在週三晚上前把私人食物從五樓冰箱拿走（remove all personal food items from the fifth-floor refrigerator）。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Store managers<br>From: Ingrid Lowe, Regional Director<br>Date: 2 October<br>Subject: Holiday staffing</span>
+| Dear managers,
+| As the holiday season approaches, I would like each of you to review your staffing plans for November and December. Last year, several stores did not have enough cashiers during the busiest weekends, which led to long lines and customer complaints.
+| Please send me your plans by 15 October, including the number of seasonal workers you intend to hire. Our human resources team will hold a job fair at the regional office on 22 October, and you are welcome to bring copies of your job descriptions.
+| Finally, a reminder that all seasonal staff must complete our two-hour customer service training before their first shift.
+| Best regards,<br>Ingrid Lowe
+Q Why did Ms. Lowe send the e-mail?
+A To announce store closures
+A To ask managers to prepare staffing plans*
+A To introduce a new cashier system
+A To report holiday sales figures
+= 正解 (B)。她請各店經理檢視 11、12 月的人力安排，並在 10 月 15 日前寄出計畫。
+Q What problem occurred last year?
+A Some stores ran out of products.
+A Customers had to wait in long lines.*
+A Training sessions were too long.
+A Some stores closed early.
+= 正解 (B)。去年有幾家店最忙的週末收銀員不夠，造成大排長龍（long lines）和客訴。
+Q What is true about seasonal workers?
+A They must be at least 21 years old.
+A They will work only on weekends.
+A They must complete training before starting work.*
+A They will be hired at the regional office.
+= 正解 (C)。信最後說所有季節性員工在第一個班之前都要完成兩小時的客服訓練。徵才博覽會在區域辦公室舉行，但沒說一定在那裡錄用，(D) 錯。
+
+# Web page
+| @doc Web page
+| <b>Kinsley Hall — Event Spaces</b>
+| Located in a restored 19th-century textile mill, Kinsley Hall offers three unique spaces for meetings, receptions, and celebrations.
+| <table><tr><th>Room</th><th>Capacity</th><th>Features</th></tr><tr><td>The Loom Room</td><td>40 guests</td><td>Projector, whiteboard</td></tr><tr><td>The Mill Gallery</td><td>120 guests</td><td>Stage, sound system</td></tr><tr><td>The Courtyard</td><td>200 guests</td><td>Outdoor space, available May–September</td></tr></table>
+| All bookings include tables, chairs, and Wi-Fi. Catering is provided by our partner, Hearth &amp; Table, but clients may also bring their own caterer for an additional fee.
+Q What is suggested about Kinsley Hall?
+A It was once a factory.*
+A It was built last year.
+A It is a hotel.
+A It has a restaurant.
+= 正解 (A)。網頁說 Kinsley Hall 位在修復的 19 世紀紡織廠（a restored 19th-century textile mill）裡，以前是工廠。
+Q Which room would be best for a company awards dinner for 100 people in December?
+A The Loom Room
+A The Mill Gallery*
+A The Courtyard
+A None of the rooms
+= 正解 (B)。100 人超過 Loom Room 的 40 人；Courtyard 只在 5 到 9 月開放，12 月不能用；Mill Gallery 可容納 120 人，還有舞台和音響，適合頒獎晚宴。
+Q What is indicated about catering?
+A Clients can use a different caterer for a fee.*
+A It must be ordered a month in advance.
+A Outside caterers are not allowed.
+A It is included in all bookings.
+= 正解 (A)。網頁說客戶也可以自己找外燴，要另外付費（for an additional fee）。
+
+# article
+| @doc Article
+| <b>Island Ferry Adds Evening Service</b>
+| PORT ELLIS (18 April) — Bayline Ferries will add two evening crossings between Port Ellis and Marrow Island starting on 1 June. — [1] — The new ferries will leave Port Ellis at 7:30 and 9:30 P.M., and return from the island an hour later.
+| The change follows requests from island residents who work in Port Ellis and from restaurants on the island that hope to attract more dinner guests. — [2] — "Until now, visitors had to leave by six o'clock to catch the last boat," said Bayline spokesperson Carla Dunn.
+| The evening service will run daily through the end of September. — [3] — If ticket sales are strong, Bayline may continue it during the winter months. — [4] —
+Q What is the purpose of the article?
+A To announce new ferry times*
+A To report a rise in ticket prices
+A To introduce a new restaurant
+A To describe a ferry accident
+= 正解 (A)。文章報導 Bayline 渡輪 6 月 1 日起增加兩班晚間航班（add two evening crossings）。
+Q Who asked for the change?
+A Tourists from abroad
+A Ferry employees
+A City officials
+A Island businesses and residents*
+= 正解 (D)。文章說這是因應在 Port Ellis 上班的島民和島上餐廳的要求（requests from island residents ... and from restaurants on the island）。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "Both will be operated by the company's newest and largest vessel, the Sea Lark."
+A [1]*
+A [2]
+A [3]
+A [4]
+= 正解 (A)。句子的 Both（兩班都…）指的是前一句的 two evening crossings（兩班晚間航班），所以要放在 [1]。其他位置前面都沒有可以用 Both 指稱的兩個東西。
+
+# online chat discussion
+| @doc Online chat
+| <span class="chat"><b>Rafael Ortiz [3:02 P.M.]</b><br>Hi, team. The printer just called. The brochures for the trade show won't be ready until Monday.</span>
+| <span class="chat"><b>Hannah Price [3:03 P.M.]</b><br>But the trade show starts on Monday morning.</span>
+| <span class="chat"><b>Rafael Ortiz [3:04 P.M.]</b><br>Exactly. They had a problem with one of their machines.</span>
+| <span class="chat"><b>Dev Malhotra [3:06 P.M.]</b><br>Could we print a small batch here in the office? Maybe 200 copies, just for the first day.</span>
+| <span class="chat"><b>Hannah Price [3:07 P.M.]</b><br>The quality won't be as good, but it's better than nothing.</span>
+| <span class="chat"><b>Rafael Ortiz [3:08 P.M.]</b><br>Agreed. Dev, can you handle that tomorrow? I'll ask the printer to deliver the rest to the convention center on Monday afternoon.</span>
+| <span class="chat"><b>Dev Malhotra [3:09 P.M.]</b><br>Sure. I'll need the final file, though.</span>
+| <span class="chat"><b>Hannah Price [3:10 P.M.]</b><br>I'll send it to you right now.</span>
+Q What problem does Mr. Ortiz report?
+A Some brochures contain errors.
+A A print order will be late.*
+A A trade show has been cancelled.
+A A delivery address is wrong.
+= 正解 (B)。他說印刷廠來電，展覽手冊要到週一才會好（won't be ready until Monday）。
+Q At 3:03 P.M., why does Ms. Price write, "But the trade show starts on Monday morning"?
+A To correct a date
+A To suggest a new location
+A To point out that the timing is a problem*
+A To ask about the cost of printing
+= 正解 (C)。手冊週一才好，她提醒展覽週一早上就開始，表示時間來不及，是在指出問題。
+Q What does Mr. Malhotra suggest?
+A Postponing the trade show
+A Finding a different printer
+A Printing some copies in the office*
+A Using digital brochures instead
+= 正解 (C)。他建議 Could we print a small batch here in the office?（在辦公室先印一小批）。
+Q What will Ms. Price most likely do next?
+A Call the printer
+A Send a file to Mr. Malhotra*
+A Go to the convention center
+A Fix a printing machine
+= 正解 (B)。Dev 說需要最終檔案，她回 I'll send it to you right now（我現在就寄給你）。
+
+# letter
+| @doc Letter
+| <span class="hd">Fenwick Gas &amp; Electric<br>PO Box 4410, Fenwick<br>3 March</span>
+| Dear Mr. Albrecht,
+| We are writing to inform you about planned upgrades to the electrical network in your area. On 19 March, from 10:00 A.M. to 2:00 P.M., power will be turned off on Larch Road, Birch Lane, and the western half of Cedar Avenue.
+| — [1] — This work is part of a three-year project to replace aging equipment and reduce the number of unexpected power cuts. Our crews will work as quickly and safely as possible.
+| We recommend that you unplug sensitive electronic devices, such as computers and televisions, before the power is turned off. — [2] — If you rely on medical equipment that requires electricity, please contact our customer service team at 555-0110 by 12 March so that we can arrange assistance.
+| Should the work need to be rescheduled because of bad weather, we will notify you by text message. — [3] — Thank you for your patience. — [4] —
+| Sincerely,<br>Customer Relations, Fenwick Gas &amp; Electric
+Q Why was the letter sent?
+A To announce a price increase
+A To give notice of a power outage*
+A To explain a new payment method
+A To report a billing error
+= 正解 (B)。信中說 3 月 19 日上午十點到下午兩點，這些路段會停電（power will be turned off），是停電通知。
+Q What is the goal of the project?
+A To improve the reliability of service*
+A To lower electricity prices
+A To build a new power station
+A To install solar panels
+= 正解 (A)。信中說這是三年計畫的一部分，要更換老舊設備、減少突發停電（reduce the number of unexpected power cuts），也就是讓供電更穩定。
+Q Who should contact the company by 12 March?
+A People who use medical equipment*
+A Customers with unpaid bills
+A Residents of Cedar Avenue
+A Owners of computers
+= 正解 (A)。信中說依靠需要電的醫療設備的人，請在 3 月 12 日前聯絡客服（by 12 March）。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "This will help protect them from damage when the power returns."
+A [1]
+A [2]*
+A [3]
+A [4]
+= 正解 (B)。句子的 them 指前一句提到的電腦、電視等精密電器，說拔插頭可以保護它們在復電時不受損，所以放在 [2]。
+
+# article
+| @doc Article
+| <b>Shared Offices on the Rise</b>
+| A growing number of small companies in Calverton are choosing shared office spaces instead of signing long-term leases. According to a report by the Calverton Business Council, the number of shared office buildings in the city has doubled in the past three years.
+| Business owners say flexibility is the main attraction. "We can add desks as our team grows, and we don't have to commit to a five-year lease," said Nora Fitch, founder of the design firm Fitch Studio. Shared offices also give tenants access to meeting rooms, reception services, and kitchens that a small company could not afford on its own.
+| However, not everyone is convinced. Some owners say shared spaces can be noisy and offer little privacy for confidential conversations. To address these concerns, several buildings now provide soundproof phone booths and private offices that can be rented by the hour.
+Q What is the article mainly about?
+A A trend among local businesses*
+A A new design firm
+A Rising rents in Calverton
+A A business council election
+= 正解 (A)。文章說愈來愈多小公司選擇共享辦公室，數量三年內加倍，是在談在地企業的趨勢。
+Q The word "commit" in paragraph 2, line 2, is closest in meaning to
+A report
+A perform
+A agree*
+A send
+= 正解 (C)。we don't have to commit to a five-year lease 是「不必答應（承諾）簽五年租約」，commit to 在這裡最接近 agree to。perform 是執行、表演；report 是報告；send 是寄送。
+Q What is NOT mentioned as a benefit of shared offices?
+A Flexible space
+A Access to meeting rooms
+A Reception services
+A Lower electricity bills*
+= 正解 (D)。文章提到可以彈性增加座位、使用會議室、接待服務和廚房，沒有提到電費比較便宜。
+Q How have some buildings responded to concerns about privacy?
+A By offering private spaces*
+A By limiting the number of tenants
+A By lowering their prices
+A By closing earlier in the evening
+= 正解 (A)。有些大樓提供隔音電話亭和可以按小時租的私人辦公室（soundproof phone booths and private offices）。
+
+# advertisement and e-mail
+| @doc Advertisement
+| <b>Ashgrove Language Exchange — Conversation Partners Wanted</b>
+| Want to practice a new language? Ashgrove Language Exchange matches people who want to learn each other's languages. Partners meet once a week for one hour, spending half the time in each language.
+| Membership costs $25 per month. New members receive their first month free. Partners usually meet at our center on Pell Street, which offers quiet rooms and free tea, but members may also choose to meet online.
+| To join, complete the form at www.ashgrovelx.com. Please allow up to two weeks for us to find you a suitable partner.
+| @doc E-mail
+| <span class="hd">To: info@ashgrovelx.com<br>From: Tomás Herrera<br>Date: 9 January<br>Subject: Partner request</span>
+| Hello,
+| I joined your program on 2 January and filled out the online form. I am a native Spanish speaker and would like to improve my Japanese before a business trip to Osaka in March.
+| I have not yet been matched with a partner. I understand it can take some time, but as my trip is coming soon, I would appreciate it if you could let me know when a partner might be available.
+| Also, I work late on weekdays, so I would prefer to meet on Saturdays. Since I live about an hour from Pell Street, meeting online would be the most convenient for me.
+| Thank you,<br>Tomás Herrera
+Q What is the purpose of the advertisement?
+A To recruit language teachers
+A To attract members to a program*
+A To promote a translation service
+A To announce a new building
+= 正解 (B)。廣告是 Ashgrove Language Exchange 在招募想找語言交換夥伴的會員（Conversation Partners Wanted）。
+Q What is indicated about partner meetings?
+A They last for two hours.
+A They are held in two languages.*
+A They take place every day.
+A They are led by a teacher.
+= 正解 (B)。廣告說每次一小時，一半時間用其中一種語言（spending half the time in each language），所以用兩種語言進行。
+Q How much will Mr. Herrera most likely pay for January?
+A $12.50
+A $25
+A $50
+A Nothing*
+= 正解 (D)。廣告說新會員第一個月免費。他 1 月 2 日才加入，是新會員，所以一月不用付錢。
+Q What is suggested about Mr. Herrera's request?
+A It was submitted after the deadline.
+A It was sent to the wrong address.
+A It is still within the expected waiting period.*
+A It requires a partner who speaks English.
+= 正解 (C)。廣告說配對最多要兩週。他 1 月 2 日報名，1 月 9 日來信，才過一週，還在正常等待時間內。他想學的是日文，(D) 錯。
+Q How does Mr. Herrera prefer to meet his partner?
+A Online on Saturdays*
+A At the center on weekday evenings
+A At a café near his office
+A At the center on Saturdays
+= 正解 (A)。他說平日加班，想約週六；又因為住得離 Pell Street 一小時遠，線上見面最方便。
+
+# schedule and e-mail
+| @doc Schedule
+| <b>Morland Public Library — Free Computer Workshops (October)</b>
+| <table><tr><th>Date</th><th>Workshop</th><th>Time</th></tr><tr><td>Tuesday, 3 October</td><td>Getting Started with E-mail</td><td>10:00–11:30 A.M.</td></tr><tr><td>Thursday, 12 October</td><td>Creating Spreadsheets</td><td>6:00–7:30 P.M.</td></tr><tr><td>Tuesday, 17 October</td><td>Online Safety and Passwords</td><td>10:00–11:30 A.M.</td></tr><tr><td>Thursday, 26 October</td><td>Editing Digital Photos</td><td>6:00–7:30 P.M.</td></tr></table>
+| Workshops take place in the second-floor computer lab. Space is limited to twelve participants. Registration opens two weeks before each workshop and can be done in person at the information desk.
+| @doc E-mail
+| <span class="hd">To: Morland Public Library<br>From: Ruth Ingram<br>Date: 11 October<br>Subject: Computer workshops</span>
+| Hello,
+| I recently started keeping the accounts for my husband's small plumbing business, and I'd like to learn how to organize our income and expenses on the computer. Unfortunately, I just found out that the workshop on this topic is already full.
+| Will you be offering it again in November? If so, could you put my name on a waiting list? I am usually free on weekday evenings. I would also be interested in a workshop on photo editing, as my grandchildren send me many pictures.
+| Thank you,<br>Ruth Ingram
+Q Where are the workshops held?
+A In a library meeting room
+A Online
+A At a community center
+A In a computer lab*
+= 正解 (D)。時程表下方寫 Workshops take place in the second-floor computer lab（在二樓電腦教室上課）。
+Q How can people register for a workshop?
+A By visiting the information desk*
+A By calling the library
+A By sending an e-mail
+A By filling out an online form
+= 正解 (A)。時程表寫報名 can be done in person at the information desk（親自到服務台辦理）。
+Q Which workshop did Ms. Ingram want to attend?
+A Getting Started with E-mail
+A Online Safety and Passwords
+A Creating Spreadsheets*
+A Editing Digital Photos
+= 正解 (C)。她想學用電腦整理收入和支出，最符合的是 Creating Spreadsheets（試算表）。她說的「這個主題」已額滿，指的就是 10 月 12 日這堂。
+Q What does Ms. Ingram ask the library to do?
+A Add her name to a list*
+A Send her a refund
+A Change a workshop time
+A Lend her a laptop
+= 正解 (A)。她請圖書館 put my name on a waiting list（把她列入候補名單）。
+Q What is most likely true about Ms. Ingram?
+A She works as a plumber.
+A She has taught computer classes.
+A She can attend the workshop on 26 October.*
+A She is only available on weekday mornings.
+= 正解 (C)。她對修圖課有興趣，又說平日晚上通常有空。修圖課是 10 月 26 日週四晚上 6 點，所以她可以參加。她是幫先生的水電行記帳，(A) 錯。
+
+# e-mail, invoice, and e-mail
+| @doc E-mail
+| <span class="hd">To: Orders, Pinnacle Office Furniture<br>From: Selma Varga, Varga Accounting<br>Date: 6 May<br>Subject: Order</span>
+| Hello,
+| We are moving to a larger office on 20 May and would like to order the following: six Ergo 300 desk chairs, three Linden standing desks, and one large meeting table. Please deliver everything to our new address, 14 Kestrel Road, Suite 300, on 19 May if possible, so that the furniture is ready when we move in.
+| Selma Varga
+| @doc Invoice
+| <b>Pinnacle Office Furniture — Invoice #8832</b>
+| Customer: Varga Accounting, 14 Kestrel Road, Suite 300<br>Delivery date: 19 May
+| <table><tr><th>Item</th><th>Qty</th><th>Price</th></tr><tr><td>Ergo 300 desk chair</td><td>6</td><td>$1,140</td></tr><tr><td>Linden standing desk</td><td>2</td><td>$900</td></tr><tr><td>Meeting table (large)</td><td>1</td><td>$780</td></tr><tr><td>Delivery and assembly</td><td></td><td>$0</td></tr><tr><td><b>Total</b></td><td></td><td><b>$2,820</b></td></tr></table>
+| Free delivery and assembly on orders over $2,000.
+| @doc E-mail
+| <span class="hd">To: Selma Varga<br>From: Jonah Price, Pinnacle Office Furniture<br>Date: 8 May<br>Subject: RE: Invoice #8832</span>
+| Dear Ms. Varga,
+| Thank you for pointing out the error on your invoice. You are right, and I apologize. I have added the missing item, and a corrected invoice is attached. Your new total is $3,270.
+| I also wanted to let you know that our delivery team can arrive at 8:00 A.M. on 19 May. Our assemblers will need about three hours to put everything together. Please make sure that someone is at the office to let them in.
+| Best regards,<br>Jonah Price
+Q Why is Ms. Varga ordering furniture?
+A Her old furniture was damaged.
+A She is hiring more staff.
+A She is opening a second business.
+A Her company is relocating.*
+= 正解 (D)。她說公司 5 月 20 日要搬到比較大的辦公室（moving to a larger office），所以訂家具。
+Q What error was on the original invoice?
+A A delivery fee was charged.
+A The wrong address was listed.
+A The number of desks was incorrect.*
+A The chairs were priced too high.
+= 正解 (C)。她訂了三張 Linden 升降桌，但發票上寫 2 張。Mr. Price 也說補上了漏掉的品項，總額變多。
+Q How much does one Linden standing desk cost?
+A $380
+A $450*
+A $780
+A $900
+= 正解 (B)。發票上 2 張升降桌是 $900，一張是 $450。更正後總額 $3,270 − $2,820 = $450，也剛好是多一張桌子的價錢。
+Q What is indicated about the delivery?
+A It requires an extra payment.
+A It will arrive on 20 May.
+A It will take a full day.
+A It will be free of charge.*
+= 正解 (D)。發票寫訂單超過 2,000 美元免運費和組裝，她的訂單符合，運費是 $0。送貨日是 5 月 19 日，(B) 錯；組裝約三小時，(C) 錯。
+Q What does Mr. Price ask Ms. Varga to do?
+A Pay the invoice in advance
+A Choose a different delivery date
+A Confirm the number of chairs
+A Have someone available to open the office*
+= 正解 (D)。他說 Please make sure that someone is at the office to let them in（請確保有人在辦公室幫忙開門）。
+
+# Web page, review, and e-mail
+| @doc Web page
+| <b>Coastal Trails Bike Tours</b>
+| Explore the beautiful Seacliff coastline on two wheels! All tours include a bicycle, helmet, and an experienced guide.
+| <table><tr><th>Tour</th><th>Distance</th><th>Price</th></tr><tr><td>Harbor Loop</td><td>12 km</td><td>$40</td></tr><tr><td>Lighthouse Ride</td><td>25 km</td><td>$65</td></tr><tr><td>Cliffside Challenge</td><td>45 km</td><td>$90</td></tr></table>
+| The Lighthouse Ride and Cliffside Challenge include lunch at a seaside café. Electric bicycles are available for an extra $15. Tours depart daily at 9:00 A.M. from our shop next to the Seacliff ferry terminal.
+| @doc Online review
+| <b>Unforgettable day</b> — posted by Mi-rae Seo
+| My husband and I took a tour with Coastal Trails last weekend. The ride was 25 kilometers, which seemed long at first, but we rented electric bikes, so it was easy even on the hills. Our guide, Felipe, was friendly and told us a lot about the history of the area. The fish soup at lunch was delicious! My only suggestion is that the company should provide water bottles, since we forgot ours and there were no shops along the route.
+| @doc E-mail
+| <span class="hd">To: Mi-rae Seo<br>From: Anita Brooks, Coastal Trails Bike Tours<br>Date: 18 June<br>Subject: Your review</span>
+| Dear Ms. Seo,
+| Thank you for your kind review. I have shared your comments with Felipe, who was very pleased. We have also taken your suggestion seriously: starting next month, every rider will receive a free water bottle at the start of each tour.
+| As a thank-you, I would like to offer you and your husband 20 percent off your next tour with us. Simply mention this e-mail when you book.
+| Best regards,<br>Anita Brooks, Manager
+Q What is included in all tours?
+A Lunch
+A A ferry ticket
+A An electric bicycle
+A A helmet*
+= 正解 (D)。網頁說所有行程都包含腳踏車、安全帽和導遊（a bicycle, helmet, and an experienced guide）。午餐只有後兩種行程有；電動車要加價。
+Q Which tour did Ms. Seo most likely take?
+A Harbor Loop
+A A private tour
+A Cliffside Challenge
+A Lighthouse Ride*
+= 正解 (D)。她說騎了 25 公里，對照網頁，25 km 是 Lighthouse Ride。她也提到吃了午餐，Lighthouse Ride 有附午餐。
+Q How much did Ms. Seo most likely pay for herself?
+A $40
+A $65
+A $80*
+A $90
+= 正解 (C)。Lighthouse Ride 是 65 美元，她租了電動腳踏車，要加 15 美元，總共 80 美元。
+Q What did Ms. Seo suggest in her review?
+A Adding more guides
+A Offering water bottles*
+A Providing shorter routes
+A Opening a shop along the route
+= 正解 (B)。她建議公司提供水壺（the company should provide water bottles），因為路上沒有商店。
+Q What does Ms. Brooks offer Ms. Seo?
+A A free tour
+A A water bottle
+A A discount*
+A A meal at a café
+= 正解 (C)。她說下次參加行程可打八折（20 percent off your next tour），是折扣。
+
+# memo, schedule, and e-mail
+| @doc Memo
+| <span class="hd">To: All staff, Halvorsen Engineering<br>From: Facilities Department<br>Date: 1 September<br>Re: Fire safety training</span>
+| All employees must attend one fire safety training session this month. Sessions last 45 minutes and will be held in Training Room B. Please sign up for a session using the sheet outside the facilities office. Employees who joined the company after 1 June must also complete a separate first-aid course, which will be scheduled in October.
+| @doc Schedule
+| <b>Fire Safety Training — September</b>
+| <table><tr><th>Date</th><th>Time</th><th>Spaces left</th></tr><tr><td>Monday, 11 September</td><td>9:00 A.M.</td><td>0</td></tr><tr><td>Wednesday, 13 September</td><td>2:00 P.M.</td><td>4</td></tr><tr><td>Tuesday, 19 September</td><td>9:00 A.M.</td><td>7</td></tr><tr><td>Friday, 22 September</td><td>3:30 P.M.</td><td>10</td></tr></table>
+| @doc E-mail
+| <span class="hd">To: Facilities Department<br>From: Owen Lacroix<br>Date: 8 September<br>Subject: Fire safety training</span>
+| Hello,
+| I started working in the design team on 14 August, and I need to sign up for the fire safety training. However, I am working at a client's site this week and won't be in the office to use the sign-up sheet until next Tuesday.
+| Could you please register me for a session? I'm in meetings every morning next week, and I'll be on vacation from 21 to 29 September, so the only session that suits me is the one that still has a few spaces left next week.
+| Thank you,<br>Owen Lacroix
+Q What is the purpose of the memo?
+A To report a fire in a building
+A To announce a required training*
+A To introduce new staff
+A To explain a change in office hours
+= 正解 (B)。備忘錄說所有員工本月都必須參加一場消防安全訓練（All employees must attend）。
+Q Why is Mr. Lacroix unable to sign up himself?
+A He does not have a computer.
+A He is on vacation this week.
+A He is working outside the office.*
+A He does not know where the sheet is.
+= 正解 (C)。他說這週在客戶那邊工作（working at a client's site），下週二才會進辦公室，所以沒辦法用報名表。
+Q Which session will Mr. Lacroix most likely attend?
+A Monday, 11 September
+A Tuesday, 19 September
+A Wednesday, 13 September*
+A Friday, 22 September
+= 正解 (C)。他下週（9 月 11～15 日）每天早上都要開會，21 號起休假。下週有名額的下午場次只有 9 月 13 日週三下午兩點（還剩 4 個位子）。11 日是早上而且已額滿；19、22 日不在下週，22 日他也在休假。
+Q What will Mr. Lacroix also need to do?
+A Submit a vacation request
+A Train other employees
+A Visit a client in October
+A Complete a first-aid course*
+= 正解 (D)。備忘錄說 6 月 1 日以後入職的員工還要上急救課。他 8 月 14 日才開始上班，所以也要上急救課。
+Q In the e-mail, the word "suits" in paragraph 2, line 2, is closest in meaning to
+A fits*
+A dresses
+A matches
+A wears
+= 正解 (A)。the only session that suits me 是「唯一適合我（時間配合得上）的場次」，最接近 fits。dresses 和 wears 是穿衣服的意思；matches 多指顏色或樣式相配，用在行程上不如 fits 自然。

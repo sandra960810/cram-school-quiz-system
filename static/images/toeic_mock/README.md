@@ -24,3 +24,9 @@
 | P1-3-4.jpg | stocksnap，Ian Livesey：https://stocksnap.io/photo/empty-train-CFCYMMSHI3 | CC0 |
 | P1-3-5.jpg | flickr，USDAgov：https://www.flickr.com/photos/41284017@N08/7061113899 | PDM |
 | P1-3-6.jpg | stocksnap，Julien Sister：https://stocksnap.io/photo/french-restaurant-EQVWRV7CPF | CC0 |
+| P1-4-1.jpg | flickr，Wonderlane：https://www.flickr.com/photos/71401718@N00/8609995437 | CC0 |
+| P1-4-2.jpg | flickr，MassDOT：https://www.flickr.com/photos/42009447@N05/6797725063 | PDM |
+| P1-4-3.jpg | stocksnap，Fabrizio Magoni：https://stocksnap.io/photo/chef-cook-J2W0D3CO2L | CC0 |
+| P1-4-4.jpg | flickr，Motilal Books：https://www.flickr.com/photos/145498752@N06/34894102170 | PDM |
+| P1-4-5.jpg | stocksnap，Axel Antas：https://stocksnap.io/photo/taxis-cars-8WK5K3I1E7 | CC0 |
+| P1-4-6.jpg | flickr，MealaBmay：https://www.flickr.com/photos/150934277@N03/34500617190 | CC0 |
