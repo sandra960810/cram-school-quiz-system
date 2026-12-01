@@ -47,7 +47,8 @@ COURSE_BY_KEY = {c["key"]: c for c in COURSES}
 OPTIONS = {
     "ielts": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
               ("exam", "聽說讀寫模擬考", ["exam"], "")],
-    "toeic": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], "")],
+    "toeic": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
+              ("mock", "模擬考", ["mock"], "Part 1～7 各多回，在下面「模考開放的回數」逐回勾選")],
     # 韓檢模考：TOPIK I（初級 1～2 級）、TOPIK II（中高級 3～6 級）分開開通，和下面勾的單字等級無關
     "topik": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
               ("mock1", "TOPIK I 模考", ["mock1"], "初級（1～2 級）：聽力＋閱讀，滿分 200"),
@@ -67,7 +68,7 @@ STATUS_LABELS = {'pending': '等待審核', 'active': '已開通', 'rejected': '
 FEATURE_PATHS = [('/learn/', 'learn'), ('/vocab/', 'learn'), ('/vocab_themes/', 'learn'), ('/profile/', 'learn'),
                  ('/vocab-quiz/', 'vocab_quiz'), ('/api/vocab-quiz/', 'vocab_quiz'),
                  ('/exam/', 'exam'), ('/phonics/', 'phonics'), ('/jlpt-mock/', 'mock'),
-                 ('/topik-mock/', ('mock1', 'mock2'))]   # 功能是一組時，開了其中一個就能進（細節在 topik_mock.py 判斷）
+                 ('/topik-mock/', ('mock1', 'mock2')), ('/toeic-mock/', 'mock')]   # 功能是一組時，開了其中一個就能進（細節在 topik_mock.py 判斷）
 
 MAX_FAILS, LOCK_SECONDS = 8, 600
 _fails = {}
@@ -596,6 +597,7 @@ def students():
 
 # 模擬考逐回勾選：每列的名稱、這一列要搭配哪個功能、審核頁的提示
 MOCK_HINT = {"jlpt": "有勾「B 模考」才有用；和上面的單字等級分開設定",
+             "toeic": "有勾「模擬考」才有用；Part 1～7 每一回分開勾",
              "topik": "TOPIK I 要勾「TOPIK I 模考」、TOPIK II 要勾「TOPIK II 模考」才有用；和上面的單字等級無關"}
 
 
@@ -610,6 +612,10 @@ def _mock_tests(exam):
         import topik_mock
         return [(f"TOPIK {topik_mock.ROMAN[no]}", topik_mock.feature_of(no), None,
                  [topik_mock.tid(no, r) for r in topik_mock.rounds(no)]) for no in topik_mock.TESTS]
+    if exam["key"] == "toeic":
+        import toeic_mock
+        return [(f"Part {p} {info['name']}", "mock", None, [toeic_mock.tid(p, r) for r in toeic_mock.rounds(p)])
+                for p, info in toeic_mock.PARTS.items()]
     return []
 
 

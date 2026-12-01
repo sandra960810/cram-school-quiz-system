@@ -1,0 +1,477 @@
+@test 7｜1
+// Part 7 閱讀理解 第 1 回（147～200 題）：單篇 10 組 29 題、雙篇 2 組、三篇 3 組。文中的公司、人名、數字都是虛構的。
+
+# notice
+| @doc Notice
+| <b>Attention, Tenants of the Corwin Building</b>
+| The underground parking garage will be closed on Saturday, 18 May, and Sunday, 19 May, so that the floor can be repainted and new lighting can be installed. Vehicles left in the garage after 8:00 P.M. on Friday, 17 May, will be moved to the lot on Lyle Street at the owner's expense.
+| During the closure, tenants may park at no charge in the Lyle Street lot by showing their building access card to the attendant. The garage will reopen at 6:00 A.M. on Monday, 20 May.
+| — Corwin Building Management Office
+Q What is the purpose of the notice?
+A To announce new parking fees
+A To inform tenants of a temporary closure*
+A To introduce a new building manager
+A To explain how to obtain an access card
+= 正解 (B)。公告說地下停車場 5 月 18、19 日關閉，要重新油漆地面、裝新燈，是通知暫時關閉。
+Q What are tenants asked to show at the Lyle Street lot?
+A A building access card*
+A A driver's license
+A A parking receipt
+A A copy of the notice
+= 正解 (A)。關閉期間可以免費停 Lyle Street 停車場，只要向管理員出示 building access card（大樓門禁卡）。
+
+# text-message chain
+| @doc Text messages
+| <span class="chat"><b>Kenji Mori [9:38 A.M.]</b><br>Hi, Bianca. I'm at the Daley Convention Center, but the boxes of brochures for our booth aren't here. Did they get shipped?</span>
+| <span class="chat"><b>Bianca Ferraz [9:40 A.M.]</b><br>They should have arrived yesterday. Let me check the tracking number.</span>
+| <span class="chat"><b>Bianca Ferraz [9:44 A.M.]</b><br>It says they were delivered to the loading dock at 4:15 P.M. Maybe they're still there.</span>
+| <span class="chat"><b>Kenji Mori [9:45 A.M.]</b><br>I'm on my way.</span>
+| <span class="chat"><b>Kenji Mori [9:58 A.M.]</b><br>Found them. All six boxes. The exhibition opens at 10:30, so I should have just enough time to set up.</span>
+Q Where most likely is Mr. Mori?
+A At a print shop
+A At a post office
+A At his company's office
+A At a trade show venue*
+= 正解 (D)。Mr. Mori 說他在 Daley Convention Center，找不到攤位（booth）用的手冊，後面又提到展覽 10:30 開始，所以是在展覽會場。
+Q At 9:45 A.M., what does Mr. Mori most likely mean when he writes, "I'm on my way"?
+A He will arrive at the office soon.
+A He is driving to the airport.
+A He is going to the loading dock.*
+A He is leaving the convention center.
+= 正解 (C)。前一則 Ms. Ferraz 說貨在下午 4:15 送到卸貨區（loading dock），可能還在那裡。他回「我在路上了」，意思是要去卸貨區找。9:58 他也回報找到了。
+
+# advertisement
+| @doc Advertisement
+| <b>SparkleWorks Office Cleaning</b>
+| Let us keep your workplace spotless so you can focus on your business. SparkleWorks has served companies in the Milton area for over fifteen years.
+| • Daily, weekly, or monthly cleaning plans<br>• Window washing and carpet care<br>• Environmentally friendly cleaning products<br>• All staff fully trained and insured
+| Call 555-0148 to schedule a free on-site estimate. Businesses that sign up before 31 March will receive one free carpet cleaning.
+Q What is NOT mentioned as a service provided by SparkleWorks?
+A Window washing
+A Carpet care
+A Regular cleaning plans
+A Furniture repair*
+= 正解 (D)。廣告列出每日／每週／每月清潔方案、洗窗戶、地毯清潔、環保清潔劑，沒有提到修理家具。NOT 題要逐項刪去。
+Q How can a business receive a free service?
+A By using environmentally friendly products
+A By referring another company
+A By signing up before a certain date*
+A By requesting an estimate online
+= 正解 (C)。3 月 31 日前簽約的企業，送一次免費地毯清潔（receive one free carpet cleaning）。估價也是免費的，但要打電話，不是在網路上申請，(D) 錯。
+
+# invoice
+| @doc Invoice
+| <b>Ridgeline Office Supply</b> — Invoice No. 50872<br>Date: 6 October<br>Customer: Hallam &amp; Rowe Architects, 14 Grove Street
+| <table><tr><th>Item</th><th>Quantity</th><th>Amount</th></tr><tr><td>Printer paper (box of 10 reams)</td><td>4</td><td>$180.00</td></tr><tr><td>Black ink cartridges</td><td>6</td><td>$150.00</td></tr><tr><td>Desk organizers</td><td>10</td><td>$90.00</td></tr><tr><td colspan="2">Delivery</td><td>$0.00</td></tr><tr><th colspan="2">Total</th><th>$420.00</th></tr></table>
+| Free delivery on orders over $300. Payment is due within 30 days. Questions? E-mail billing@ridgelinesupply.com.
+Q What type of business is Hallam &amp; Rowe?
+A An office supply store
+A A delivery company
+A An architecture firm*
+A A printing company
+= 正解 (C)。客戶名稱是 Hallam &amp; Rowe Architects，是建築師事務所。Ridgeline Office Supply 才是文具供應商。
+Q Why was the customer not charged for delivery?
+A The order was picked up.
+A The order total exceeded a certain amount.*
+A A coupon was used.
+A The delivery was late.
+= 正解 (B)。發票下方寫 Free delivery on orders over $300，這筆訂單共 420 美元，超過 300 美元，所以運費 0 元。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Dr. Helena Voss<br>From: Thomas Achebe<br>Date: 2 February<br>Subject: Northern Business Forum</span>
+| Dear Dr. Voss,
+| Thank you for agreeing to give the opening speech at the Northern Business Forum on 14 March. As we discussed on the phone, your talk will be on how small companies can use data to make better decisions. You will have 40 minutes, followed by 15 minutes for questions from the audience.
+| We have reserved a room for you at the Larkfield Hotel for the nights of 13 and 14 March. A driver will meet you at the train station when you arrive; please let me know your arrival time once you have booked your ticket.
+| Finally, could you send me a short biography and a photograph by 20 February? We would like to include them in the printed program.
+| Best regards,<br>Thomas Achebe<br>Event Coordinator
+Q Why did Mr. Achebe write to Dr. Voss?
+A To invite her to apply for a job
+A To ask her to review a report
+A To confirm arrangements for an event*
+A To cancel a hotel reservation
+= 正解 (C)。信一開始謝謝她答應在論壇開幕演講，接著說明演講時間、飯店、接送，以及要她提供的資料，是確認活動安排。
+Q How long will Dr. Voss's session last in total?
+A 15 minutes
+A 40 minutes
+A 55 minutes*
+A 60 minutes
+= 正解 (C)。演講 40 分鐘，接著 15 分鐘回答聽眾問題，總共 55 分鐘。這類題要把兩個數字加起來。
+Q What is Dr. Voss asked to send by 20 February?
+A Her train ticket
+A Her presentation slides
+A A photograph of herself*
+A A signed contract
+= 正解 (C)。最後一段請她在 2 月 20 日前寄簡短的個人簡介和一張照片，要放進印刷的節目手冊。到站時間是「訂好車票後」告知，不是 20 日前寄車票。
+
+# article
+| @doc Article
+| <b>Ferry Service Returns to Kelso Island</b>
+| KELSO (8 July) — After a two-year break, regular ferry service between the mainland town of Port Dunmore and Kelso Island resumed on Monday. — [1] — The previous ferry operator ended the route when its contract with the regional government expired.
+| The new operator, Blue Gull Ferries, will run four round trips daily during the summer and two in the winter. — [2] — Each crossing takes about 35 minutes, and the ship can carry up to 200 passengers and 30 vehicles.
+| Local business owners welcomed the news. "Since the old ferry stopped, many tourists simply haven't been able to reach us," said Fiona Gray, who runs a guesthouse on the island. — [3] — Island residents had relied on a small private boat that operated only on weekends.
+| Tickets can be purchased at the terminal or online. — [4] —
+Q What is the article mainly about?
+A The return of a transportation service*
+A The opening of a new guesthouse
+A The construction of a ferry terminal
+A A decline in tourism on an island
+= 正解 (A)。標題和第一段說 Kelso 島的渡輪停了兩年後恢復航行，主旨是交通服務恢復。
+Q According to the article, what is true about the ferry schedule?
+A It is the same throughout the year.
+A It operates only on weekends.
+A It was set by Ms. Gray.
+A It has more trips in summer than in winter.*
+= 正解 (D)。新業者夏天每天四個來回、冬天兩個，所以夏天班次比較多。只在週末開的是以前的小型私人船，(B) 是陷阱。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "An extra evening trip will also be added on Fridays and Saturdays in July and August."
+A [1]
+A [2]*
+A [3]
+A [4]
+= 正解 (B)。這句說七、八月的週五、週六會「再加開」一班晚上的船，also 表示補充前面的班次資訊，所以要放在講夏天每天四個來回、冬天兩個之後的 [2]。[1] 前後在講停航原因、[3] 在講商家反應、[4] 在講買票，都接不上班次。
+
+# memo
+| @doc Memo
+| <span class="hd">To: All employees<br>From: Human Resources<br>Date: 15 November<br>Re: Year-end vacation requests</span>
+| As the end of the year approaches, many of you will be planning time off for the holidays. To make sure that each department has enough staff, please submit your vacation requests for the period from 20 December to 5 January by 1 December. Requests received after this date will be approved only if coverage allows.
+| Department managers will review requests in the order they are received and will respond within five working days. If two employees in the same team request the same dates, priority will be given to the employee who did not take time off during last year's holidays.
+| Please remember that unused vacation days from this year can be carried over to next year, up to a maximum of five days.
+Q What is the purpose of the memo?
+A To announce a new holiday
+A To remind employees to complete a survey
+A To explain a procedure for requesting time off*
+A To introduce new department managers
+= 正解 (C)。備忘錄說明年底休假要在 12 月 1 日前申請、主管怎麼審核、同日期衝突怎麼處理，是說明請假的程序。
+Q What will happen if two team members ask for the same days off?
+A Both requests will be denied.
+A The manager will choose randomly.
+A The employee who worked last holiday season will be preferred.*
+A The employee who applied first will be chosen.
+= 正解 (C)。同一組兩個人申請相同日期時，優先給去年假期沒有休假的人（did not take time off during last year's holidays），也就是去年假期有上班的人。主管雖然依收到的順序「審核」，但衝突時的優先規則是去年有沒有休，(D) 是陷阱。
+Q What is indicated about unused vacation days?
+A They must be used by 5 January.
+A They will be paid as extra salary.
+A A limited number can be used next year.*
+A They can be given to other employees.
+= 正解 (C)。今年沒用完的假可以延到明年，最多五天（up to a maximum of five days），也就是有限的天數可以留到明年。
+
+# online chat discussion
+| @doc Online chat
+| <span class="chat"><b>Nadia Haddad [2:02 P.M.]</b><br>Quick question for the team. The client from Orbis Foods wants to move Thursday's meeting to Friday morning. Does that work for everyone?</span>
+| <span class="chat"><b>Luis Ortega [2:04 P.M.]</b><br>Friday morning is fine with me.</span>
+| <span class="chat"><b>Emma Clarke [2:05 P.M.]</b><br>I'm at the printer's plant in Newbury until noon on Friday. I could join by phone, though.</span>
+| <span class="chat"><b>Nadia Haddad [2:06 P.M.]</b><br>Emma, you're presenting the package designs. It would be much better if you were in the room.</span>
+| <span class="chat"><b>Sam Whitaker [2:08 P.M.]</b><br>What about Friday afternoon? I have a training session from 1 to 2, but I'm free after that.</span>
+| <span class="chat"><b>Emma Clarke [2:09 P.M.]</b><br>I'll be back by 1:30.</span>
+| <span class="chat"><b>Nadia Haddad [2:10 P.M.]</b><br>Great. I'll suggest 2:30 to the client and reserve Conference Room B.</span>
+Q Why did Ms. Haddad start the discussion?
+A To ask about changing a meeting time*
+A To share some package designs
+A To announce a new client
+A To reserve a conference room
+= 正解 (A)。她說 Orbis Foods 的客戶想把週四的會議改到週五早上，問大家可不可以，是在討論更改會議時間。
+Q What will Ms. Clarke do on Friday morning?
+A Lead a training session
+A Prepare some slides
+A Meet with a client
+A Visit a printing facility*
+= 正解 (D)。她說週五中午前她在 Newbury 的印刷廠（the printer's plant），也就是去參觀印刷工廠。帶訓練課的是 Mr. Whitaker 下午 1 到 2 點參加的訓練，(A) 錯。
+Q At 2:06 P.M., what does Ms. Haddad imply when she writes, "It would be much better if you were in the room"?
+A She wants Ms. Clarke to find a bigger room.
+A She thinks Ms. Clarke should not join by phone.*
+A She is unhappy with Ms. Clarke's designs.
+A She plans to cancel the meeting.
+= 正解 (B)。Ms. Clarke 說可以用電話參加，Ms. Haddad 回「妳要報告包裝設計，妳人在現場會好很多」，意思是不希望她只用電話參加。
+Q What time will Ms. Haddad most likely propose for the meeting?
+A 9:00 A.M.
+A 1:00 P.M.
+A 1:30 P.M.
+A 2:30 P.M.*
+= 正解 (D)。最後她說 I'll suggest 2:30 to the client（我會向客戶提議 2:30）。Ms. Clarke 1:30 回來、Mr. Whitaker 2 點後有空，所以選 2:30。
+
+# article
+| @doc Article
+| <b>A Small Shop with Big Plans</b>
+| By Leon Fischer
+| When Mei Tanaka opened Tanaka Cycle Works in a narrow storefront on Fulton Street six years ago, she repaired about ten bicycles a week. Today, her shop employs seven mechanics and handles more than a hundred repairs weekly. — [1] —
+| Ms. Tanaka credits much of the growth to a decision she made in her second year: offering free safety checks to anyone who rode to the shop. "People came in for the free check, saw how carefully we worked, and came back when they needed real repairs," she said. — [2] —
+| The shop's reputation has also attracted attention from local businesses. Last spring, the delivery company Swift Parcel signed a contract with Tanaka Cycle Works to maintain its fleet of 60 cargo bicycles. — [3] —
+| Next month, Ms. Tanaka will move the shop to a larger space on Crane Avenue, which will include a classroom. She plans to offer evening courses in basic bicycle maintenance. — [4] — "Riders who can fix a flat tire on their own will enjoy cycling more," she explained.
+Q What is the article mainly about?
+A A new law about bicycle safety
+A The growth of a local business*
+A A delivery company's expansion
+A A cycling competition
+= 正解 (B)。文章介紹 Tanaka Cycle Works 從每週修十台到雇用七位技師、拿到大合約、搬到更大的店面，主旨是一家在地小店的成長。
+Q What helped Tanaka Cycle Works attract new customers?
+A Low repair prices
+A Free safety inspections*
+A A convenient location
+A Online advertising
+= 正解 (B)。她認為成長主要是因為第二年開始對騎車來店的人提供免費安全檢查（free safety checks），客人因此回來修車。
+Q The word "handles" in paragraph 1, line 3, is closest in meaning to
+A deals with*
+A touches
+A carries
+A controls
+= 正解 (A)。handles more than a hundred repairs weekly＝每週處理一百多件維修，handle 在這裡是「處理」，和 deal with 同義。touch（觸摸）、carry（攜帶）、control（控制）都不合。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "Classes will be limited to eight students so that each person can practice with tools."
+A [1]
+A [2]
+A [3]
+A [4]*
+= 正解 (D)。這句講「課程」人數上限，要放在提到開晚間保養課程之後，也就是 [4]。[1]～[3] 前面講的是店的規模、免費檢查、合約，都還沒提到課程。
+
+# letter
+| @doc Letter
+| Westmoor Community Theater<br>220 Harlow Road<br>Brentford
+| 3 August
+| Ms. Joan Petrakis<br>58 Linden Way<br>Brentford
+| Dear Ms. Petrakis,
+| On behalf of everyone at the Westmoor Community Theater, thank you for your generous donation of £500 to our Summer Stage program. Thanks to supporters like you, more than 150 young people between the ages of 10 and 17 took part in acting, lighting, and set-design workshops this summer.
+| The program ended last week with a performance of an original play written by the participants themselves. The show sold out both nights, and the money from ticket sales will be used to buy new stage lights.
+| As a donor, you are invited to a special reception before the opening night of our autumn production on 27 September. Please reply to this letter by 15 September if you plan to attend. We hope to see you there.
+| With gratitude,<br>Colin Marsh<br>Director
+Q Why was the letter sent to Ms. Petrakis?
+A To ask her to perform in a play
+A To request payment for tickets
+A To offer her a job
+A To thank her for a contribution*
+= 正解 (D)。信一開頭就感謝她捐了 500 英鎊給夏季舞台計畫（thank you for your generous donation），是感謝信。
+Q What is indicated about the Summer Stage program?
+A It was attended by young people.*
+A It lasted for one week.
+A It is for professional actors.
+A It will be held again in the autumn.
+= 正解 (A)。信中說有 150 多位 10 到 17 歲的年輕人參加了工作坊，所以是給年輕人的計畫。秋季的是另一齣戲（autumn production），不是夏季計畫再辦一次。
+Q What will the money from ticket sales be used for?
+A Paying workshop instructors
+A Printing programs
+A Renovating the theater
+A Buying lighting equipment*
+= 正解 (D)。演出門票收入會拿去買新的舞台燈（buy new stage lights），lighting equipment 是換句話說。
+Q What is Ms. Petrakis asked to do by 15 September?
+A Make another donation
+A Buy tickets for a performance
+A Write a review of a play
+A Respond to an invitation*
+= 正解 (D)。捐款人受邀參加 9 月 27 日秋季戲開演前的招待會，請她 9 月 15 日前回覆是否出席（reply to this letter），也就是回覆邀請。
+
+# e-mail and schedule
+| @doc E-mail
+| <span class="hd">To: Ji-woo Han<br>From: Patricia Lamb<br>Date: 9 April<br>Subject: Your first week</span>
+| Dear Ji-woo,
+| Welcome to Corbel Engineering! We are very pleased that you will be joining our design department on Monday. I've attached your schedule for the first week. Most of your time will be spent with your team leader, Mr. Adeyemi, learning about our current projects.
+| Please note one change: the safety training on Wednesday has been moved to Thursday at the same time, because the trainer will be visiting another site on Wednesday. This means that your lunch with the design department will now take place on Wednesday instead.
+| On your first day, please come to the reception desk on the ground floor at 8:45 A.M. I will meet you there and give you your ID badge. Don't forget to bring your bank details so that we can set up your salary payments.
+| Best regards,<br>Patricia Lamb<br>Human Resources
+| @doc Schedule
+| <table><caption>New Employee Schedule — Ji-woo Han (original)</caption><tr><th>Day</th><th>Activity</th></tr><tr><td>Monday</td><td>9:00 Orientation with Human Resources</td></tr><tr><td>Tuesday</td><td>9:00 Project overview with team leader</td></tr><tr><td>Wednesday</td><td>10:00 Safety training</td></tr><tr><td>Thursday</td><td>12:30 Lunch with design department</td></tr><tr><td>Friday</td><td>3:00 Review meeting with team leader</td></tr></table>
+Q What is the main purpose of the e-mail?
+A To offer Mr. Han a job
+A To request a meeting with a trainer
+A To announce a department reorganization
+A To provide information to a new employee*
+= 正解 (D)。信中歡迎 Ji-woo Han 下週一加入設計部，附上第一週行程、說明異動和報到方式，是給新員工的資訊。
+Q Who is Mr. Adeyemi?
+A A team leader*
+A A receptionist
+A A human resources manager
+A A safety trainer
+= 正解 (A)。信中說第一週大部分時間會和 your team leader, Mr. Adeyemi 一起了解目前的專案。
+Q Why was a schedule change made?
+A Mr. Han requested it.
+A A room is being renovated.
+A A trainer will be unavailable.*
+A The design department is busy.
+= 正解 (C)。週三的安全訓練改到週四，因為講師週三要去另一個地點（the trainer will be visiting another site），也就是講師沒空。
+Q When will Mr. Han attend the safety training?
+A Wednesday at 12:30
+A Wednesday at 10:00
+A Thursday at 12:30
+A Thursday at 10:00*
+= 正解 (D)。原本的行程表上安全訓練是週三 10:00，信中說改到週四「同一時間」（at the same time），所以是週四 10:00。這是雙篇題，要把信和行程表對照。
+Q What is Mr. Han asked to bring on his first day?
+A His ID badge
+A A signed contract
+A His bank information*
+A His safety equipment
+= 正解 (C)。信末提醒他帶銀行資料（bring your bank details），才能設定薪資轉帳。識別證是報到時 Ms. Lamb 給他的，(A) 錯。
+
+# advertisement and e-mail
+| @doc Advertisement
+| <b>Lakeshore Conference Center</b>
+| Host your next event on the shores of beautiful Lake Mira, only 30 minutes from the city center.
+| <table><tr><th>Room</th><th>Capacity</th><th>Daily rate</th></tr><tr><td>Birch Room</td><td>20 people</td><td>$400</td></tr><tr><td>Cedar Room</td><td>50 people</td><td>$750</td></tr><tr><td>Maple Hall</td><td>120 people</td><td>$1,400</td></tr><tr><td>Grand Pavilion</td><td>300 people</td><td>$2,600</td></tr></table>
+| All rates include projectors, Wi-Fi, and coffee service. Lunch can be added for $18 per person. Groups that book two or more consecutive days receive 10 percent off the room rate.
+| @doc E-mail
+| <span class="hd">To: events@lakeshorecc.com<br>From: Daniel Osei, Pinecrest Software<br>Date: 20 August<br>Subject: Booking inquiry</span>
+| Hello,
+| I'm organizing a two-day training event for our sales staff on 16 and 17 October. We expect 45 participants. I'd like to reserve the smallest room that can hold our entire group for both days, and we would also need lunch for everyone each day.
+| Could you also tell me whether there is free parking at the center? Many of our staff will be driving from the city.
+| Thank you,<br>Daniel Osei
+Q What does the advertisement indicate about the conference center?
+A It is located in the city center.
+A It offers hotel rooms.
+A It is near a lake.*
+A It was recently renovated.
+= 正解 (C)。廣告說會議中心在 Lake Mira 湖畔（on the shores of beautiful Lake Mira），離市中心 30 分鐘，所以不在市中心。
+Q What is included in all room rates?
+A Lunch
+A Coffee service*
+A Parking
+A Printed materials
+= 正解 (B)。All rates include projectors, Wi-Fi, and coffee service。午餐要另加每人 18 美元，(A) 錯。
+Q Why is Mr. Osei organizing an event?
+A To launch a product
+A To train employees*
+A To meet investors
+A To celebrate an anniversary
+= 正解 (B)。他說要辦兩天的業務人員訓練（a two-day training event for our sales staff）。
+Q Which room will Mr. Osei most likely reserve?
+A Birch Room
+A Grand Pavilion
+A Maple Hall
+A Cedar Room*
+= 正解 (D)。他有 45 人，要能容納全部人的最小房間。Birch Room 只能 20 人太小，Cedar Room 可容納 50 人，是夠用的最小房間。雙篇題要把信裡的人數和廣告的表格對照。
+Q What will Pinecrest Software most likely receive?
+A A free lunch
+A A parking pass
+A A projector rental
+A A room discount*
+= 正解 (D)。廣告說連續預訂兩天以上，房間費打九折。Mr. Osei 訂的是 10 月 16、17 日連續兩天，所以會拿到房間折扣。停車是否免費他還在問，廣告沒有提到。
+
+# web page, form, and e-mail
+| @doc Web page
+| <b>Greenleaf Community Garden — Plot Rentals</b>
+| Greenleaf Community Garden offers 40 garden plots to residents of the Ashford district. Plots are rented for one growing season, from April to October.
+| <table><tr><th>Plot size</th><th>Season fee</th></tr><tr><td>Small (2 m × 3 m)</td><td>$45</td></tr><tr><td>Medium (3 m × 4 m)</td><td>$70</td></tr><tr><td>Large (4 m × 6 m)</td><td>$110</td></tr></table>
+| Water and basic tools are provided. Raised beds, which are easier for people who have difficulty bending, are available for medium plots only. Applications for the coming season must be received by 1 March. Returning gardeners may keep the same plot if they apply before 15 February.
+| @doc Application form
+| <b>Plot Rental Application</b><br>Name: Rosa Delgado<br>Address: 31 Penrose Lane, Ashford<br>Date submitted: 10 February<br>Plot size requested: <u>Medium</u><br>Raised bed needed? <u>Yes</u><br>Did you rent a plot last season? <u>Yes — Plot 12</u><br>Comments: I'd like to keep the same plot if possible. I'm also happy to help with the spring cleanup day.
+| @doc E-mail
+| <span class="hd">To: Rosa Delgado<br>From: Greenleaf Community Garden<br>Date: 14 February<br>Subject: Your application</span>
+| Dear Ms. Delgado,
+| Thank you for your application. We are happy to confirm that you will keep Plot 12 for the coming season. Please pay your fee at our office by 15 March.
+| We also appreciate your offer to help. The spring cleanup day will be held on Saturday, 28 March, from 9:00 A.M. to noon. Volunteers will receive a free bag of compost for their plots.
+| Best wishes,<br>Tom Whitley, Garden Coordinator
+Q According to the Web page, what is provided to all gardeners?
+A Seeds
+A Raised beds
+A Water*
+A Compost
+= 正解 (C)。網頁說 Water and basic tools are provided（提供水和基本工具）。高架床只有中型地有，堆肥是幫忙春季清理的志工才有。
+Q What is suggested about Ms. Delgado?
+A She lives outside the Ashford district.
+A She may find it difficult to bend.*
+A She has never rented a plot before.
+A She works at the garden office.
+= 正解 (B)。她在表格勾了需要高架床，網頁說高架床是給彎腰有困難的人（easier for people who have difficulty bending），可以推測她彎腰可能有困難。她上一季租過 12 號地，(C) 錯。
+Q How much will Ms. Delgado most likely pay?
+A $45
+A $70*
+A $110
+A Nothing
+= 正解 (B)。她申請的是中型地（Medium），網頁上 Medium 一季 70 美元。
+Q Why was Ms. Delgado able to keep Plot 12?
+A She applied before a certain date.*
+A She paid her fee early.
+A She volunteered for the cleanup day.
+A She requested a medium plot.
+= 正解 (A)。網頁說舊租戶在 2 月 15 日前申請可以保留同一塊地；她的申請日期是 2 月 10 日，在期限前。三篇題要把網頁規定和表格日期對照。
+Q What will volunteers receive on 28 March?
+A A discount on fees
+A A gardening tool
+A A bag of compost*
+A A larger plot
+= 正解 (C)。信中說 3 月 28 日春季清理日的志工，每人可以拿到一袋免費堆肥（a free bag of compost）。
+
+# notice, e-mail, and online review
+| @doc Notice
+| <b>Harbor Street Market — Vendor Rules</b>
+| The market is open every Sunday from 8:00 A.M. to 2:00 P.M. Vendors must finish setting up by 7:45 A.M. and may not begin packing up before 2:00 P.M.
+| All food vendors must display a valid health permit at their stall. Vendors who sell hot food must also keep a fire extinguisher at their stall.
+| Stall fees are $30 per week, or $100 for four consecutive weeks if paid in advance.
+| @doc E-mail
+| <span class="hd">To: Market Office<br>From: Arturo Bianchi<br>Date: 2 May<br>Subject: New vendor</span>
+| Hello,
+| I recently opened a small business making fresh pasta and sauces, and I would like to sell my products at Harbor Street Market starting this month. I will also sell hot pasta dishes from a portable cooker. I already have a health permit from the city. I'd like to book a stall for the four Sundays in May and pay for all of them now.
+| Best,<br>Arturo Bianchi
+| @doc Online review
+| <b>★★★★★ Pasta worth waking up for</b> — posted by Grace W., 26 May
+| I visited Harbor Street Market for the first time last Sunday and ended up at Arturo's pasta stall. The lemon and basil ravioli I ate there was just as good as the ones I had on my trip to Bologna last year, and I took home two containers of his tomato sauce. My only complaint: by 1:00, he had sold out of almost everything, so arrive early!
+Q According to the notice, when must vendors finish setting up?
+A By 7:00 A.M.
+A By 7:45 A.M.*
+A By 8:00 A.M.
+A By 2:00 P.M.
+= 正解 (B)。Vendors must finish setting up by 7:45 A.M.（攤商要在 7:45 前擺好攤）。8:00 是開市時間。
+Q What does Mr. Bianchi need to have at his stall?
+A A sign with prices
+A A portable cooker
+A A city map
+A A fire extinguisher*
+= 正解 (D)。他說會用攜帶式爐具賣熱的義大利麵（hot pasta dishes），公告規定賣熱食的攤商要準備滅火器。他已經有衛生許可證，但題目問「需要準備的」，三個條件對照後是滅火器。
+Q How much will Mr. Bianchi most likely pay for his stall?
+A $30
+A $90
+A $100*
+A $120
+= 正解 (C)。他要訂五月的四個週日並一次付清，公告說連續四週預付是 100 美元（不是 4 × 30 = 120）。
+Q What is indicated about Grace W.?
+A She is a vendor at the market.
+A She has visited Italy.*
+A She goes to the market every week.
+A She bought pasta from Mr. Bianchi on 2 May.
+= 正解 (B)。她說那道義大利餃和她去年到波隆那（Bologna，義大利城市）旅行時吃的一樣好吃（the ones I had on my trip to Bologna last year），表示她去過義大利。她是第一次去市集，(C) 錯。
+Q What does Grace W. suggest that customers do?
+A Arrive at the market early*
+A Try the tomato sauce
+A Bring their own containers
+A Order pasta in advance
+= 正解 (A)。她唯一的抱怨是一點就幾乎賣光了，所以建議 arrive early（早點去）。
+
+# article, memo, and e-mail
+| @doc Article
+| <b>Dalton Foods to Close Older Plant</b>
+| SPRINGVALE (4 March) — Dalton Foods announced yesterday that it will close its 40-year-old packaging plant in Springvale by the end of the year and move production to a new facility in nearby Clareton. The new plant, which is currently under construction, will use energy-saving equipment and is expected to cut the company's electricity costs by about a third.
+| Dalton Foods said that all 220 employees at the Springvale plant will be offered positions at the Clareton facility. The company will also provide a free shuttle bus between the two towns for the first two years. "We know that a longer trip to work is a concern for many of our staff," said spokesperson Linda Moreau.
+| @doc Memo
+| <span class="hd">To: Springvale plant employees<br>From: Raj Patel, Plant Manager<br>Date: 10 March</span>
+| As you have read in the news, our operations will move to Clareton later this year. I know you have many questions. Human Resources will hold information sessions in the cafeteria on 17 and 18 March at 3:00 P.M. Each session will cover the same information, so you only need to attend one.
+| If you would prefer not to move to Clareton, please speak with Human Resources by 30 April about other options, including positions at our distribution center in Springvale.
+| @doc E-mail
+| <span class="hd">To: Raj Patel<br>From: Hana Kowalski<br>Date: 19 March<br>Subject: Information session</span>
+| Dear Mr. Patel,
+| Thank you for organizing the information session I attended yesterday. It answered most of my questions. However, I live on the north side of Springvale, about 25 minutes from the shuttle stop, so the free bus would not help me much. Since my daughter attends school in Springvale, I would rather not move. I would like to learn more about the distribution center positions you mentioned in your memo.
+| Best regards,<br>Hana Kowalski
+Q According to the article, what is one benefit of the new plant?
+A It will be larger than the old plant.
+A It will lower energy costs.*
+A It will employ more workers.
+A It will be located in Springvale.
+= 正解 (B)。文章說新廠用節能設備，預計電費可以降低約三分之一（cut the company's electricity costs by about a third）。
+Q What does Dalton Foods plan to provide to employees?
+A A salary increase
+A Free transportation*
+A Housing in Clareton
+A Additional vacation days
+= 正解 (B)。公司前兩年會提供兩鎮之間的免費接駁車（a free shuttle bus），也就是免費交通。
+Q In the memo, what are employees told about the information sessions?
+A They will be held at the new plant.
+A They will present identical content.*
+A Attendance at both is required.
+A They will take place in the morning.
+= 正解 (B)。備忘錄說每一場內容都一樣（Each session will cover the same information），只要參加一場。地點是員工餐廳、時間是下午三點。
+Q When did Ms. Kowalski attend an information session?
+A On 10 March
+A On 17 March
+A On 18 March*
+A On 19 March
+= 正解 (C)。她 3 月 19 日寫信說「昨天」（yesterday）參加了說明會，所以是 3 月 18 日，正好是說明會的第二場。
+Q What will Ms. Kowalski most likely do by 30 April?
+A Speak with Human Resources*
+A Visit the Clareton plant
+A Take the shuttle bus
+A Move to the north side of Springvale
+= 正解 (A)。她不想搬到 Clareton，想了解配送中心的職缺；備忘錄說不想去 Clareton 的人要在 4 月 30 日前和人資談其他選項，所以她最可能去找人資。

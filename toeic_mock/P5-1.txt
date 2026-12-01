@@ -1,0 +1,212 @@
+@test 5｜1
+// Part 5 句子填空 第 1 回（101～130 題）。題目全部原創。
+
+Q Ms. Okafor asked the design team to submit ____ revised drawings by Thursday afternoon.
+A they
+A their*
+A them
+A theirs
+= 正解 (B)。空格後面是名詞片語 revised drawings，前面需要所有格限定詞 their（他們的）。they 是主格、them 是受格、theirs 是所有格代名詞（＝their drawings），後面不能再接名詞。
+
+Q The new filing system has made it ____ easier for staff to locate client records.
+A consider
+A considerably*
+A considerable
+A consideration
+= 正解 (B)。空格修飾比較級形容詞 easier，要用副詞 considerably（相當地）。consider 是動詞、considerable 是形容詞、consideration 是名詞，都不能修飾形容詞。
+
+Q Applicants for the warehouse supervisor position must have at least three years of ____ experience.
+A relevancy
+A relevance
+A relevantly
+A relevant*
+= 正解 (D)。空格在名詞 experience 前面，要形容詞 relevant（相關的）。relevance、relevancy 是名詞，relevantly 是副詞，都不能修飾名詞。
+
+Q The quarterly budget meeting has been moved ____ the large conference room on the fourth floor.
+A at
+A to*
+A among
+A onto
+= 正解 (B)。move ... to + 地點＝移到某處。at 表示所在位置、不表示移動方向；among 用於三者以上之間；onto 指移到某物表面上（例如 onto the shelf），不用於「移到某個房間」。
+
+Q Because the shipment arrived damaged, Mr. Haddad ____ a full refund from the supplier.
+A request
+A requesting
+A to request
+A requested*
+= 正解 (D)。主詞 Mr. Haddad 後面缺主要動詞，從 Because the shipment arrived（過去式）判斷是過去發生的事，用過去式 requested。request 主詞是第三人稱單數時要加 s；requesting、to request 不能單獨當主要動詞。
+
+Q Visitors are reminded that photography is not permitted ____ the gallery's special exhibition.
+A inside*
+A despite
+A unless
+A whereas
+= 正解 (A)。空格後面是名詞片語，需要介系詞，inside the exhibition（在展覽裡面）語意通順。despite（儘管）是介系詞但語意不合；unless、whereas 是連接詞，後面要接子句。
+
+Q The marketing director was ____ impressed with the results of the spring advertising campaign.
+A particular
+A particularly*
+A particulars
+A particularity
+= 正解 (B)。was impressed 中間修飾形容詞（過去分詞）impressed 要用副詞 particularly（特別地）。其他三個是形容詞或名詞。
+
+Q All employees must complete the online safety course ____ they are allowed to operate the new equipment.
+A before*
+A during
+A since
+A while
+= 正解 (A)。語意：員工必須「先」完成安全課程，「才」能操作新機器，用 before 連接兩個子句。during 是介系詞，後面不能接子句；since（自從／因為）、while（當…時）語意都不合。
+
+Q The hotel's restaurant is popular with business travelers because of its ____ service.
+A efficiency
+A efficient*
+A efficiently
+A efficiencies
+= 正解 (B)。所有格 its 和名詞 service 之間要放形容詞 efficient（有效率的）。efficiency(ies) 是名詞、efficiently 是副詞。
+
+Q Ridgeway Bank will ____ its mobile application next month to include a budgeting tool.
+A expand*
+A remain
+A arrive
+A depend
+= 正解 (A)。空格後面有受詞 its mobile application，要及物動詞。expand（擴充）一個應用程式、加入預算工具，語意最合理。remain、arrive 是不及物動詞；depend 要接 on。
+
+Q The contract will not be signed ____ both parties have reviewed the final terms.
+A whether
+A without
+A except
+A until*
+= 正解 (D)。not … until＝直到…才。合約要等雙方都看過最後的條款「才」簽。without、except 是介系詞（後面不接完整子句）；whether（是否）語意不合。
+
+Q Ms. Lindqvist has been asked to lead the training sessions because she is the most ____ member of the sales team.
+A experience
+A experiencing
+A experienced*
+A experiences
+= 正解 (C)。the most ＋形容詞＋名詞，要用形容詞 experienced（有經驗的）。experience 是名詞或動詞、experiencing 是現在分詞（意思是「正在經歷」），都不合語意。
+
+Q The renovation of the lobby is expected to be finished ____ the end of the month.
+A within
+A on
+A by*
+A along
+= 正解 (C)。by the end of the month＝最晚在月底之前完成。on 接日期或星期；within 後面接一段時間（within two weeks）；along 是「沿著」。
+
+Q Customers who wish to return an item should keep the receipt as ____ of purchase.
+A prove
+A proved
+A proof*
+A provable
+= 正解 (C)。as 是介系詞，後面要名詞；proof of purchase（購買證明）是固定說法。prove 是動詞、proved 是過去式、provable 是形容詞。
+
+Q Neither the manager ____ her assistant was available to answer questions about the delayed order.
+A or
+A but
+A and
+A nor*
+= 正解 (D)。neither A nor B＝A 和 B 都不。這是固定搭配，neither 不能和 or、and、but 搭配。
+
+Q The company newsletter is distributed to all staff members ____ the first Monday of every month.
+A on*
+A at
+A in
+A for
+= 正解 (A)。特定的日子（Monday、某月某日）前面用 on。at 接時刻、in 接月份或年份，for 表示期間或目的。
+
+Q The research team ____ the survey data for the past two weeks and will present its findings on Friday.
+A analyzes
+A will analyze
+A was analyzed
+A has been analyzing*
+= 正解 (D)。for the past two weeks 表示從兩週前一直持續到現在，要用現在完成進行式 has been analyzing。analyzes 是單純現在式；will analyze 是未來；was analyzed 是被動，但主詞 team 是分析的人，後面還有受詞，不能用被動。
+
+Q To reduce waiting times, the clinic now allows patients to check in ____ through its Web site.
+A elect
+A electronic
+A electronically*
+A electronics
+= 正解 (C)。修飾動詞 check in 要用副詞 electronically（以電子方式）。electronic 是形容詞、electronics 是名詞（電子產品）、elect 是動詞（選舉）。
+
+Q Profits at Morrow Textiles rose by twelve percent last year, ____ the company's management had predicted.
+A as*
+A so
+A such
+A even
+= 正解 (A)。as ＋子句＝正如…（as the management had predicted 正如管理階層所預測）。so、such、even 都不能這樣引導比較的子句。
+
+Q Ms. Arslan will be in charge of ____ the conference schedule with the venue staff.
+A coordinate
+A coordinating*
+A coordinated
+A coordinator
+= 正解 (B)。介系詞 of 後面接動名詞，coordinating the schedule（協調行程），而且後面有受詞 the conference schedule，要用動詞的形式。coordinator（協調人）是名詞，後面不能直接接受詞。
+
+Q The two firms decided to merge ____ the challenges of operating in a highly competitive market.
+A instead of
+A in spite of
+A because of*
+A in addition to
+= 正解 (C)。因為競爭激烈市場的挑戰，兩家公司決定合併，表示原因用 because of。instead of（而不是）、in spite of（儘管）、in addition to（除了…還）語意都不合。
+
+Q Please note that the parking garage will be closed for maintenance ____ Saturday and Sunday.
+A both
+A either
+A among
+A throughout*
+= 正解 (D)。throughout Saturday and Sunday＝週六、週日整整兩天。both 是限定詞，要接 both Saturday and Sunday 但前面還少一個介系詞（on both…）；either 語意是「兩者之一」；among 用於三者以上之間的關係。
+
+Q Fernhill Electronics is seeking an assistant ____ responsibilities include ordering supplies and greeting visitors.
+A who
+A whom
+A which
+A whose*
+= 正解 (D)。空格後面接名詞 responsibilities，表示「那位助理的職責」，要用所有格關係代名詞 whose。who、whom、which 後面不能直接接名詞當所有格。
+
+Q Store managers are expected to keep their inventory reports ____ and up to date.
+A accuracy
+A accurate*
+A accurately
+A accurateness
+= 正解 (B)。keep ＋受詞＋形容詞（受詞補語），和 up to date 並列，要用形容詞 accurate（正確的）。
+
+Q Due to heavy traffic on the highway, several speakers arrived ____ after the opening session had begun.
+A short
+A shorten
+A shortly*
+A shortage
+= 正解 (C)。shortly after＝在…之後不久，副詞 shortly 修飾後面的時間副詞子句。short 是形容詞、shorten 是動詞、shortage 是名詞。
+
+Q The board of directors ____ the proposal to open a second factory at its next meeting.
+A voted
+A will consider*
+A was considered
+A has considered
+= 正解 (B)。at its next meeting（在下次會議上）是未來的時間，要用 will consider。voted 是過去式而且 vote 後面要接 on；was considered 是被動，但後面還有受詞；has considered 是現在完成式，和 next meeting 衝突。
+
+Q The software update should solve most of the problems ____ by users last month.
+A reported*
+A reports
+A report
+A reporting
+= 正解 (A)。the problems (which were) reported by users＝被使用者回報的問題，過去分詞表被動，後面有 by users。reporting 是主動（問題自己回報不合理）；report、reports 是動詞，句子已經有主要動詞 should solve。
+
+Q Our customer service representatives are available ____ the clock to assist with any account issues.
+A around*
+A over
+A across
+A throughout
+= 正解 (A)。around the clock＝全天候、二十四小時，是固定說法。其他介系詞不能和 the clock 組成這個意思。
+
+Q Ms. Petrov's ____ to the project included redesigning the company's logo and Web site.
+A contributions*
+A contributed
+A contributor
+A contribute
+= 正解 (A)。所有格 Ms. Petrov's 後面要接名詞，動詞是 included（包括重新設計 logo 和網站），主詞是「她的貢獻」contributions。contributor 是「貢獻者」，語意不合；contribute、contributed 是動詞。
+
+Q Seats for the evening performance are limited, so tickets should be purchased as ____ as possible.
+A earliest
+A earlier
+A early*
+A earliness
+= 正解 (C)。as ＋原級＋as possible＝盡可能…。as early as possible（盡早），要用原級 early，不能用比較級或最高級。

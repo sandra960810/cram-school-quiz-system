@@ -1,0 +1,61 @@
+/* 多益模擬考作答頁、檢討頁、錯題本 */
+.t-q { margin-bottom: 26px; padding: 6px 8px; border-radius: 8px; transition: background .3s; }
+.t-q.playing, .t-set.playing { background: var(--primary-50); }
+.t-set.playing { box-shadow: var(--edge-raised); }
+.t-stem { display: flex; gap: 10px; line-height: 1.8; font-size: 16px; }
+.t-stem .no { flex: none; font-weight: bold; min-width: 40px; }
+.t-stem .txt { flex: 1; min-width: 0; }
+.t-photo { display: block; width: 100%; max-width: 560px; border-radius: 6px; border: 1px solid var(--line); }
+.t-mark { color: var(--muted); font-style: italic; }
+.t-opts { margin: 6px 0 0 50px; display: grid; gap: 2px; }
+.t-opts-row { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.t-op { display: flex; align-items: baseline; gap: 8px; padding: 5px 10px; border-radius: 6px; cursor: pointer; line-height: 1.6; }
+.t-opts-row .t-op { border: 1px solid var(--line); min-width: 64px; }
+.t-op:hover { background: var(--primary-50); }
+.t-op .l { font-weight: bold; flex: none; }
+.t-op.right { background: var(--ok-50); color: var(--ok-ink); font-weight: bold; }
+.t-op.wrong { background: var(--bad-50); color: var(--bad-ink); text-decoration: line-through; }
+.t-opts-row .t-op.right, .t-opts-row .t-op.wrong { flex-basis: 100%; }
+.t-op .spoken { font-weight: normal; }
+.t-markline { font-weight: bold; margin: 6px 0 0 50px; font-size: 14px; }
+.t-markline.ok { color: var(--ok); } .t-markline.bad { color: var(--bad); }
+.t-explain { margin: 8px 0 0 50px; background: var(--warn-50); color: var(--warn-ink); border-radius: 8px;
+             padding: 10px 14px; font-size: 14px; line-height: 1.85; }
+.t-q .ai-slot { margin-left: 50px; }
+.t-script { margin: 8px 0 12px 50px; background: var(--surface-2); border-radius: 8px; padding: 10px 14px; font-size: 15px; line-height: 1.85; }
+.t-set > .t-script { margin-left: 0; }
+.t-script .who { color: var(--muted); font-size: 12.5px; margin-right: 8px; white-space: nowrap; }
+.t-replay { margin: 8px 0 0 50px; border: 1px solid var(--line-strong); background: #fff; border-radius: 999px; padding: 4px 14px;
+            font: inherit; font-size: 13px; cursor: pointer; color: var(--primary); display: inline-flex; align-items: center; gap: 6px; }
+.t-replay.on { background: var(--primary-50); }
+.t-replay .icon, .t-replay svg { width: 15px; height: 15px; }
+.t-range { font-weight: bold; margin: 0 0 12px; font-size: 15px; color: var(--ink); }
+.t-graphic { margin: 0 0 16px; overflow-x: auto; }
+.t-graphic table, .t-doc table { border-collapse: collapse; margin: 6px auto; font-size: 15px; min-width: 260px; }
+.t-graphic td, .t-graphic th, .t-doc td, .t-doc th { border: 1px solid var(--ink-2); padding: 5px 12px; text-align: left; vertical-align: top; }
+.t-graphic th, .t-doc th { background: var(--surface-2); }
+.t-graphic caption, .t-doc caption { font-weight: bold; padding-bottom: 6px; }
+.t-doc { border: 1px solid var(--ink-2); border-radius: 4px; padding: 14px 20px; margin: 0 0 16px; background: #fff;
+         font-size: 15.5px; line-height: 1.75; }
+.t-doc p { margin: 0 0 8px; }
+.t-doc-label { font-size: 12px; color: var(--muted); letter-spacing: .5px; margin: -4px 0 8px; text-transform: uppercase; }
+.t-doc .hd { color: var(--muted); font-size: 14px; }
+.t-doc .chat b { color: var(--primary); }
+.blank5 { letter-spacing: 1px; font-weight: bold; }
+.blank6 { display: inline-block; border-bottom: 2px solid var(--ink); padding: 0 6px; font-weight: bold; font-size: 14px; }
+.t-summary { background: var(--hero); color: var(--hero-ink); border-radius: 12px; padding: 16px 20px; box-shadow: var(--edge-hero);
+             margin-bottom: 18px; line-height: 1.8; }
+.t-summary b { font-size: 21px; }
+.t-tip { background: var(--surface-2); border-radius: 10px; padding: 10px 14px; font-size: 14px; color: var(--muted);
+         margin-bottom: 16px; display: flex; gap: 8px; align-items: center; }
+.t-player { position: sticky; top: 0; z-index: 5; }
+.t-player-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.t-player .btn-submit { display: inline-flex; align-items: center; gap: 8px; }
+.t-player .btn-submit:disabled { opacity: .6; cursor: default; }
+.t-now { font-weight: bold; color: var(--primary); font-size: 14px; }
+.btn-submit.ghost { background: #fff; color: var(--primary); box-shadow: var(--edge); }
+@media (max-width: 640px) {
+    .t-opts, .t-markline, .t-explain, .t-script, .t-replay, .t-q .ai-slot { margin-left: 0; }
+    .t-stem .no { min-width: 34px; }
+    .t-doc { padding: 12px 14px; font-size: 15px; }
+}

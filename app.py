@@ -1600,6 +1600,10 @@ jlpt_mock.register(app, db, dict(get_student=get_student, exams=exams))
 import topik_mock  # noqa: E402
 topik_mock.register(app, db, dict(get_student=get_student, exams=exams))
 
+# 多益模擬考 Part 1～7（程式在 toeic_mock.py，題庫在 toeic_mock/）
+import toeic_mock  # noqa: E402
+toeic_mock.register(app, db, dict(get_student=get_student, exams=exams))
+
 
 # 學生註冊、登入，與每個頁面的權限檢查（程式在 accounts.py；工作人員審核頁也在裡面，掛在後台底下）
 import accounts  # noqa: E402
@@ -1612,7 +1616,7 @@ ai_tutor.register(app, db, dict(
     TestAttempt=TestAttempt, TestAnswer=TestAnswer, TestMistake=TestMistake,
     WritingSubmission=WritingSubmission, SpeakingSubmission=SpeakingSubmission,
     RETIRED_TEST_KEYS=RETIRED_TEST_KEYS, clean_sentence=clean_sentence,
-    vocab_quiz=vocab_quiz, jlpt_mock=jlpt_mock, topik_mock=topik_mock))
+    vocab_quiz=vocab_quiz, jlpt_mock=jlpt_mock, topik_mock=topik_mock, toeic_mock=toeic_mock))
 
 # 管理員後台（程式在 admin.py）：新增、編輯、刪除單字，要先輸入管理員密碼
 # 建構式字彙（程式在 word_roots.py）：英文單字卡顯示同字根、字首、字尾的字並推薦一起背

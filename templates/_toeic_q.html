@@ -1,0 +1,64 @@
+{# 多益模擬考：一個題組（Part 1、2 是一題一組的清單；Part 3、4 是一段對話／獨白＋三題；Part 6、7 是文章＋幾題）。
+   作答頁與檢討頁、錯題本共用。mode：'take' 作答、'review' 檢討（show 是要顯示的題目，錯題本只放答錯的）。 #}
+{% macro passage(g, part) %}
+    {% if part in (3, 4) and g.first %}
+    <p class="t-range">Questions {{ g.first }}–{{ g.last }} refer to the following {{ g.kind or 'conversation' }}{% if g.graphic %} and {{ g.graphic }}{% endif %}.</p>
+    {% elif part in (6, 7) and g.first %}
+    <p class="t-range"><b>Questions {{ g.first }}–{{ g.last }}</b> refer to the following {{ g.kind }}.</p>
+    {% endif %}
+    {% for gr in g.graphics %}<div class="t-graphic">{{ mk(gr) }}</div>{% endfor %}
+    {% for d in g.docs %}
+    <div class="t-doc">
+        {% if d.label %}<div class="t-doc-label">{{ d.label }}</div>{% endif %}
+        {% for line in d.lines %}<p>{{ mk(line) }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+{% endmacro %}
+
+{% macro script(g, part, it) %}
+    {# 聽力原文：Part 1 四個敘述、Part 2 問句與三個回應、Part 3／4 整段對話 #}
+    <div class="t-script">
+        {% if part == 1 %}
+            {% set v = it.voice[0] if it.voice else 'M-Am' %}
+            <div class="who">錄音（{{ toeic_speaker(v) }}）</div>
+            {% for o in it.options %}<div>({{ letters[loop.index0] }}) {{ o }}</div>{% endfor %}
+        {% elif part == 2 %}
+            <div><span class="who">{{ toeic_speaker(it.voice[0] if it.voice else 'W-Am') }}</span>{{ it.say }}</div>
+            {% set v = it.voice[1] if it.voice|length > 1 else 'M-Br' %}
+            {% for o in it.options %}<div><span class="who">{{ toeic_speaker(v) }}</span>({{ letters[loop.index0] }}) {{ o }}</div>{% endfor %}
+        {% else %}
+            {% for c in g.cues %}<div><span class="who">{{ toeic_speaker(c.v) }}</span>{{ c.t }}</div>{% endfor %}
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro question(g, part, it, mode, given=0, attempt=None, show_script=False) %}
+    <div class="t-q" id="q{{ it.n }}" data-q="{{ it.n }}">
+        <div class="t-stem">
+            <span class="no">{{ it.n }}.</span>
+            <span class="txt">
+            {% if part == 1 %}{% if it.img %}<img class="t-photo" src="{{ url_for('static', filename='images/toeic_mock/' ~ it.img) }}" alt="第 {{ it.n }} 題的照片" loading="lazy">{% endif %}
+            {% elif part == 2 %}<span class="t-mark">Mark your answer.</span>
+            {% elif it.stem %}{{ mk(it.stem) }}{% endif %}
+            </span>
+        </div>
+        {% if mode == 'review' and show_script %}{{ script(g, part, it) }}{% endif %}
+        <div class="t-opts{% if part in (1, 2) %} t-opts-row{% endif %}">
+            {% for o in it.options %}
+            <label class="t-op{% if mode == 'review' and loop.index == it.answer %} right{% elif mode == 'review' and loop.index == given %} wrong{% endif %}">
+                {% if mode == 'take' %}<input type="radio" name="q{{ it.n }}" value="{{ loop.index }}">{% endif %}
+                <span class="l">({{ letters[loop.index0] }})</span>
+                {% if part not in (1, 2) %}<span>{{ mk(o) }}</span>{% elif mode == 'review' %}<span class="spoken">{{ o }}</span>{% endif %}
+            </label>
+            {% endfor %}
+        </div>
+        {% if mode == 'review' %}
+            {% if given == it.answer %}<div class="t-markline ok">✓ 答對了</div>
+            {% elif given %}<div class="t-markline bad">✗ 你選 ({{ letters[given - 1] }})，正解是 ({{ letters[it.answer - 1] }})</div>
+            {% else %}<div class="t-markline bad">✗ 沒有作答，正解是 ({{ letters[it.answer - 1] }})</div>{% endif %}
+            {% if it.clips %}<button type="button" class="t-replay" data-clips="{{ it.clips|tojson }}">{{ icon('volume') }} 重聽這題</button>{% endif %}
+            {% if it.explain %}<div class="t-explain">{{ mk(it.explain|join('<br>')) }}</div>{% endif %}
+            {% if attempt and given != it.answer %}{{ ai_slot('toeic', attempt_id=attempt.id, n=it.n) }}{% endif %}
+        {% endif %}
+    </div>
+{% endmacro %}

@@ -1,0 +1,132 @@
+@test 6｜1
+// Part 6 段落填空 第 1 回（131～146 題）。文章裡的 {131} 是空格；每篇有一題是選一句話放進去。題目全部原創。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: All staff<br>From: Marta Sousa, Office Manager<br>Date: 3 April<br>Subject: Kitchen renovation</span>
+| Dear colleagues,
+| The second-floor kitchen will be closed from Monday, 10 April, to Friday, 14 April, while new cabinets and appliances are {131}. During this time, please use the kitchen on the third floor.
+| {132}. To keep the space clean for everyone, we ask that you wash and put away your dishes immediately after using them.
+| When the work is complete, the kitchen will have a larger refrigerator and a second microwave. {133}, there will be a new coffee machine that can make several drinks at once. We hope these improvements will make breaks more {134} for everyone.
+| Thank you for your patience.
+| Marta
+Q
+A install
+A installing
+A installed*
+A installer
+= 正解 (C)。while new cabinets and appliances are ____ 是被動語態（櫥櫃和家電「被安裝」），be 動詞 are 後面接過去分詞 installed。installing 是主動進行，櫥櫃不會自己安裝；install 是原形、installer 是名詞。
+Q
+A The renovation was completed ahead of schedule
+A We expect the third-floor kitchen to be busier than usual*
+A The new appliances were chosen by a staff committee
+A Please let me know if you would like to join the cleaning team
+= 正解 (B)。前一句請大家這段期間用三樓的廚房，後一句說「為了讓空間對大家保持乾淨，請用完馬上洗碗」。中間放「預計三樓廚房會比平常擁擠」最順：因為人多，所以更要保持乾淨。(A) 和「4 月 10 日到 14 日關閉」的公告時間點矛盾（工程還沒開始）；(C)、(D) 和前後文都接不上。
+Q
+A In addition*
+A Instead
+A Otherwise
+A However
+= 正解 (A)。前一句說會有更大的冰箱和第二台微波爐，這一句再加上新的咖啡機，是「另外、此外」的補充關係，用 In addition。However 表示轉折、Instead 表示取代、Otherwise 表示「否則」，語意都不合。
+Q
+A enjoy
+A enjoyable*
+A enjoyably
+A enjoyment
+= 正解 (B)。make ＋受詞（breaks）＋形容詞，more enjoyable＝讓休息時間更愉快。enjoy 是動詞、enjoyably 是副詞、enjoyment 是名詞，都不能當受詞補語修飾 breaks 的狀態。
+
+# notice
+| @doc Notice
+| <b>Fairview Public Library — New Borrowing Policy</b>
+| Beginning on 1 June, library members will be able to borrow up to fifteen items at a time, {135} from the current limit of ten. The loan period for books will also be extended from two weeks to three weeks.
+| These changes are the result of a survey we conducted last winter. Many members told us that they often {136} the books they wanted to read because of the borrowing limit. {137}.
+| Please note that the loan period for DVDs and magazines will remain one week. Members can renew items online or at the front desk, {138} no one else has reserved them.
+Q
+A over
+A up*
+A along
+A off
+= 正解 (B)。從目前的十件「增加到」十五件，up from the current limit of ten＝比目前上限十件多。up from 是表示「從…增加」的固定說法；off from、along from、over from 都不是正確搭配。
+Q
+A had to leave*
+A will leave
+A are leaving
+A have been left
+= 正解 (A)。整句在說調查結果：會員表示因為借閱上限，常常「不得不」把想看的書留下不借。調查是去年冬天做的，用過去式 had to leave。will leave 是未來、are leaving 是現在進行；have been left 是被動，主詞 they（會員）是留下書的人，不能用被動。
+Q
+A Survey forms are available at the front desk
+A The library will be closed for two weeks in June
+A We hope the new policy will better meet their needs*
+A DVDs are the most popular items in our collection
+= 正解 (C)。前文說新規定是根據調查改的、會員反映借閱上限不夠，接「希望新規定更符合他們的需求」作結最自然。(B) 文中沒提閉館；(A) 調查去年冬天已經做完，再說表格放在櫃台不合理；(D) 下一段才講 DVD，而且說的是借期不變，和「最受歡迎」無關。
+Q
+A so that
+A even though
+A as long as*
+A in case
+= 正解 (C)。可以續借，「只要」沒有別人預約，as long as 表示條件。even though（雖然）、so that（以便）、in case（萬一）語意都不合。
+
+# article
+| @doc Article
+| <b>Local Bakery Expands to Second Location</b>
+| HARTFORD (12 September) — Crumb &amp; Crust, the family-owned bakery on Wilton Avenue, will open a second shop next month in the Riverside Shopping Center. The new location will be twice the size of the original store and will {139} a seating area for up to forty customers.
+| Owner Priya Chandran started the business in her home kitchen eight years ago, selling bread to neighbors. {140}. "I never imagined that we would grow this quickly," Ms. Chandran said.
+| The new shop will also offer a menu of sandwiches and soups for lunch. Ms. Chandran plans to hire twelve additional employees, most of whom will work {141}. Applications can be submitted {142} the bakery's Web site until 30 September.
+Q
+A including
+A includes
+A included
+A include*
+= 正解 (D)。will 後面接原形動詞，will include（將會包含）。前面 will be twice the size… and will ____ 是兩個並列的未來式動詞。
+Q
+A The Riverside Shopping Center opened last year
+A She studied business at a university in Boston
+A Many customers prefer to order their bread online
+A Today, her bakery sells more than two thousand loaves each week*
+= 正解 (D)。前一句說老闆八年前在自家廚房開始賣麵包給鄰居，後一句引用她說「沒想到會成長得這麼快」。中間放「現在她的麵包店每週賣超過兩千條麵包」最能連接，說明成長之快。(A)、(C)、(B) 都和「成長很快」這句引言接不上。
+Q
+A partial
+A partly
+A parting
+A part-time*
+= 正解 (D)。work part-time（兼職工作），part-time 在這裡當副詞修飾 work。partly（部分地）、partial（部分的，形容詞）、parting（分別）都不能這樣用。
+Q
+A among
+A beside
+A between
+A through*
+= 正解 (D)。submitted through the Web site＝透過網站提交，through 表示「經由、透過」。among、between 表示在…之間，beside 表示在…旁邊，都不合。
+
+# letter
+| @doc Letter
+| Dear Mr. Whitfield,
+| Thank you for your recent stay at the Seaview Harbour Hotel. We were sorry to read in your comment card that the air conditioner in your room was not working {143}.
+| Our maintenance team has since inspected all of the units on the fifth floor, and the {144} one in your room has been replaced. {145}.
+| As a token of our apology, we would like to offer you a complimentary night on your next visit. Simply mention the code SV-2218 when making your reservation. This offer is valid until the end of the year.
+| We look forward to {146} you again soon.
+| Sincerely,
+| Andrea Lowell, Guest Relations Manager
+Q
+A properly*
+A proper
+A propriety
+A properness
+= 正解 (A)。修飾動詞 was not working，要用副詞 properly（正常地）。proper 是形容詞，propriety、properness 是名詞。
+Q
+A defective*
+A decorative
+A defensive
+A deceptive
+= 正解 (A)。前一句說他房間的冷氣不正常運作，所以被更換的是「有問題的」那一台，defective（有缺陷的）。decorative（裝飾用的）、defensive（防禦的）、deceptive（欺騙的）語意都不合。
+Q
+A Our restaurant is open from 6:00 A.M. to 10:00 P.M.
+A We are confident that this problem will not happen again*
+A The fifth floor has rooms with ocean views
+A Your reservation has been canceled as requested
+= 正解 (B)。前一句說已經檢查五樓所有冷氣，並把他房間那台換掉了，接著說「我們有信心這個問題不會再發生」最順。(A)、(C) 和道歉的內容無關；(D) 信中沒有提到取消訂房。
+Q
+A welcome
+A welcomed
+A welcoming*
+A be welcomed
+= 正解 (C)。look forward to 的 to 是介系詞，後面接動名詞，look forward to welcoming you（期待再次歡迎您）。
