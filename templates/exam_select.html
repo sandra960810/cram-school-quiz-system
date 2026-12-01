@@ -53,7 +53,7 @@
         {% for c in cards if c.allowed %}
         <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key=c.key) }}" class="exam-card exam-tone-{{ c.key }}">
             <div class="exam-icon">{{ icon(c.icon) }}</div>
-            <div class="exam-name"><span class="nm">{{ c.name }}</span><span class="exam-en">{{ c.en }}</span><span class="go-arrow">→</span></div>
+            <div class="exam-name"><span class="nm">{{ c.name }}</span><span class="exam-en">{{ c.en }}</span></div>
             <div class="exam-desc">{{ c.desc }}</div>
             <div class="exam-meta">✓ 已熟 {{ c.unlocked }} / {{ c.total }} 字</div>
             {% if periods.get(c.key) %}<div class="exam-period">{{ icon('clock') }} {{ periods[c.key] }}</div>{% endif %}
