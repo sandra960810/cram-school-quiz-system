@@ -12,7 +12,7 @@
 <section class="h-hero">
     <div class="h-rail" aria-hidden="true"><span>SCROLL TO DISCOVER</span></div>
     <div class="h-hero-txt">
-        <p class="s-eyebrow lined">{% if hero.c.key in mocks_ready %}AI 線上模考 × 語言檢定{% else %}AI 學習系統 × {{ hero.c.name }}{% endif %}</p>
+        <p class="s-eyebrow lined">{% if hero.c.key in mocks_ready %}AI 線上模考 × 語言檢定{% else %}AI學習系統 × {{ hero.c.name }}{% endif %}</p>
         {# 標題的科技感動態（site.js 的 heroTitle）：進場時每個字像解碼一樣跳字再定格；不輪播（2026-11 使用者要求）。
            顯示哪個考試看 hero（school_site.hero_course）：廣告連結帶 ?exam=ielts 等，最上面就是雅思並加上課程簡介；
            沒帶參數就是多益、沒有簡介。原始碼與 canonical 都是首頁，搜尋引擎看到的不變 #}
@@ -33,8 +33,8 @@
     </div>
     {# 2026-11 使用者要求：AI 模考卡片的科技感面板（電路線、聲波、分數環）結合到主視覺，取代原本的照片；科目跟著廣告連結換 #}
     <div class="h-hero-art is-tech">
-        {# 小字（使用者要求）：實體課・線上課・專屬 AI 學習系統，各科都一樣 #}
-        {{ tech_panel(hc.en, 'AI MOCK TEST · INSTANT SCORE' if hc.key in mocks_ready else 'AI LEARNING SYSTEM', 7, 270, 'h-hero-tech', 44, ['實體課', '線上課', '專屬 AI 學習系統']) }}
+        {# 小字（使用者要求）：實體課・線上課・專屬 AI學習系統，各科都一樣 #}
+        {{ tech_panel(hc.en, 'AI MOCK TEST · INSTANT SCORE' if hc.key in mocks_ready else 'AI LEARNING SYSTEM', 7, 270, 'h-hero-tech', 44, ['實體課', '線上課', '專屬 AI學習系統']) }}
         <span class="t-hud t-hud-corners" aria-hidden="true"></span>
         <svg class="h-seal" viewBox="0 0 160 160" aria-hidden="true">
             <defs><path id="h-seal-path" d="M80 80m-60 0a60 60 0 1 1 120 0a60 60 0 1 1 -120 0"/></defs>
@@ -79,7 +79,7 @@
     </div>
 </section>
 
-{# 學員專屬 AI 線上學習系統：直接接在諮詢表單下面（2026-11 使用者要求）。主頁面列全部科目，各科專屬頁面只列該科（托福系統還沒做，不顯示） #}
+{# 學員專屬 AI學習系統：直接接在諮詢表單下面（2026-11 使用者要求）。主頁面列全部科目，各科專屬頁面只列該科（托福系統還沒做，不顯示） #}
 {% if hero.ad %}{{ system_block([hc], system_features, shots=system_shots) }}{% else %}{{ system_block(courses, system_features, shots=system_shots) }}{% endif %}
 
 {% if hero.ad %}
