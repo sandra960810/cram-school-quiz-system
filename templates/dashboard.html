@@ -32,15 +32,6 @@
         .report-btn { position: absolute; top: 24px; right: 24px; display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--primary); border-radius: 10px; padding: 8px 14px; font-size: 15px; font-weight: bold; text-decoration: none; box-shadow: 0 0 0 1px var(--primary-300); transition: box-shadow .15s; }
         .report-btn:hover { box-shadow: var(--edge-raised); }
         @media (max-width: 560px) { .report-btn { position: static; margin-top: 16px; } }
-        /* 要背多少字（托福） */
-        .goal-box { background: #fff; border-radius: 15px; padding: 22px 24px; box-shadow: var(--edge); margin-top: 24px; }
-        .goal-title { font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-        .goal-title .ui-ic { color: var(--accent); }
-        .goal-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
-        .goal-row b { font-size: 16px; margin-right: 10px; }
-        .goal-row span { font-size: 13px; color: var(--muted); }
-        .goal-words { font-weight: bold; white-space: nowrap; }
-        .goal-note { margin: 12px 0 0; font-size: 13px; color: var(--muted); line-height: 1.7; }
         /* 內容準備中（托福等還沒有內容的考試） */
         .soon-box { background: #fff; border-radius: 15px; padding: 40px 26px; box-shadow: var(--edge); text-align: center; color: var(--muted); }
         .soon-icon { width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 16px; background: var(--surface-2); color: var(--muted); display: flex; align-items: center; justify-content: center; font-size: 30px; }
@@ -142,16 +133,6 @@
         {% endif %}
     </div>
 
-    {% if exam.vocab_goal %}
-    <!-- 要背多少字（exams.py 的 vocab_goal，目前只有托福） -->
-    <div class="goal-box">
-        <div class="goal-title">{{ icon('target') }} {{ exam.vocab_goal.title }}</div>
-        {% for lv, sub, words in exam.vocab_goal.rows %}
-        <div class="goal-row"><div><b>{{ lv }}</b><span>{{ sub }}</span></div><div class="goal-words">{{ words }}</div></div>
-        {% endfor %}
-        <p class="goal-note">{{ exam.vocab_goal.note }}</p>
-    </div>
-    {% endif %}
 
 </div>
 
