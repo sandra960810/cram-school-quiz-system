@@ -29,11 +29,24 @@
         .none { color: var(--muted); font-size: 14px; }
         .full { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: var(--edge); margin-bottom: 12px; line-height: 1.8; font-size: 14px; }
         .full .big { font-size: 20px; font-weight: bold; color: var(--deep); }
-        .tools { display: flex; gap: 10px; flex-wrap: wrap; }
-        .tool { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; background: #fff; color: var(--ink);
-                border-radius: 999px; padding: 8px 16px; box-shadow: var(--edge); font-weight: bold; font-size: 14px; }
-        .tool .n { background: var(--bad-50); color: var(--bad-ink); border-radius: 999px; padding: 0 8px; font-size: 12.5px; }
-        @media (max-width: 700px) { .pt { grid-template-columns: 1fr; } }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 8px; }
+        @media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
+        .panel { background: #fff; border-radius: 12px; padding: 18px 20px; box-shadow: var(--edge); }
+        .panel h2 { margin: 0 0 12px; font-size: 17px; }
+        .mistake-cta { display: flex; align-items: center; gap: 14px; background: var(--warn-50); border: 2px solid var(--warn-300);
+                       border-radius: 10px; padding: 12px 15px; text-decoration: none; color: inherit; }
+        .mistake-cta .n { font-size: 30px; font-weight: bold; color: var(--warn); }
+        .mistake-cta .t { flex: 1; font-size: 13px; color: var(--muted); line-height: 1.5; }
+        .mistake-cta .t b { display: block; font-size: 15px; color: var(--ink); }
+        .attempt { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 4px;
+                   border-bottom: 1px solid var(--bg); font-size: 14px; color: var(--ink); text-decoration: none; }
+        .attempt:last-child { border-bottom: none; }
+        .attempt .when { color: var(--muted-2); font-size: 12px; }
+        .score { font-weight: bold; padding: 3px 10px; border-radius: 10px; white-space: nowrap; }
+        .score.good { background: var(--ok-50); color: var(--ok); }
+        .score.mid { background: var(--warn-50); color: var(--warn); }
+        .score.bad { background: var(--bad-50); color: var(--bad); }
+        .empty { color: var(--muted-2); font-size: 14px; padding: 10px 0; line-height: 1.7; }        @media (max-width: 700px) { .pt { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -46,16 +59,35 @@
         <p>比照正式多益 TOEIC Listening &amp; Reading 的七大題型、題數與題號，Part 1～7 分開練，每回題目都不一樣。
             聽力用美、英、澳、加四種口音的真人語音，錄音只播一次；交卷馬上看正解、中文解析與錄音原文。
             同一回的 Part 1～7 都考完，就等於一份完整的 200 題模考，會換算參考分數。</p>
-        <div class="tools">
-            <a class="tool" href="{{ url_for('toeic_mock.mistakes', student_id=student.id) }}">{{ icon('notebook') }} 錯題本{% if wrong %} <span class="n">{{ wrong }}</span>{% endif %}</a>
-            <a class="ai-cta" style="margin:0" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='toeic') }}">
+    </div>
+
+    <div class="two-col">
+        <div class="panel">
+            <h2>{{ icon('notebook') }} 錯題本</h2>
+            <a class="mistake-cta" href="{{ url_for('toeic_mock.mistakes', student_id=student.id) }}">
+                <span class="n">{{ wrong }}</span>
+                <span class="t"><b>題要訂正</b>重新作答那一回，答對就訂正好了</span>
+                <span style="font-size:20px;color:var(--warn)">→</span>
+            </a>
+            <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='toeic') }}">
                 <span class="ai-cta-ic">{{ icon('target') }}</span>
-                <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依你各 Part 的答對率出題</span>
+                <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本和各 Part 的答對率出題，練你最常錯的</span>
                 <span class="arrow" style="color:var(--primary)">→</span>
             </a>
         </div>
+        <div class="panel">
+            <h2>{{ icon('clock') }} 最近的成績</h2>
+            {% for a in recent %}
+            <a class="attempt" href="{{ url_for('toeic_mock.result', student_id=student.id, attempt_id=a.id) }}">
+                <span>{{ icon('headphones' if part_names[a.part].skill == 'listening' else 'book-open') }} Part {{ a.part }} {{ part_names[a.part].name }}　<span class="when">第 {{ a.rnd }} 回　{{ a.created_at|twtime }}</span></span>
+                {% set pct = (a.correct * 100 // a.total) if a.total else 0 %}
+                <span class="score {{ 'good' if pct >= 75 else ('mid' if pct >= 50 else 'bad') }}">{{ a.correct }} / {{ a.total }}</span>
+            </a>
+            {% else %}
+            <div class="empty">還沒有成績紀錄。</div>
+            {% endfor %}
+        </div>
     </div>
-
     {% if full %}
     <div class="skill">完整模考成績（同一回 Part 1～7）</div>
     {% for f in full %}
