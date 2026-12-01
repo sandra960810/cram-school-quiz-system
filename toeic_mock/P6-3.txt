@@ -1,0 +1,132 @@
+@test 6｜3
+// Part 6 段落填空 第 3 回（131～146 題）。題目全部原創。
+
+# advertisement
+| @doc Advertisement
+| <b>Brightline Co-Working Space — Now Open in Easton</b>
+| Are you tired of working from your kitchen table? Brightline offers quiet, fully furnished workspaces in the heart of downtown Easton. Members {131} high-speed Internet, printing services, and unlimited coffee and tea.
+| Choose the plan that best fits your needs. Our flexible day pass is ideal for freelancers who need a desk only {132}. For small teams, we also rent private offices by the month. {133}.
+| To celebrate our opening, we are offering new members 25 percent off their first month. This offer is valid {134} 31 March. Visit www.brightlinework.com to book a free tour.
+Q
+A enjoyment
+A enjoying
+A to enjoy
+A enjoy*
+= 正解 (D)。Members 是主詞，空格需要主要動詞，廣告描述一般事實用現在簡單式 enjoy。enjoying、to enjoy 不能當主要動詞；enjoyment 是名詞。
+Q
+A occasion
+A occasional
+A occasions
+A occasionally*
+= 正解 (D)。need a desk only ____ 修飾動詞 need，要用副詞 occasionally（偶爾）：只是偶爾需要一張桌子的自由工作者。occasion 和 occasions 是名詞；occasional 是形容詞，後面要接名詞。
+Q
+A The day pass must be purchased one year in advance
+A Our café is located on the ground floor of City Hall
+A Each one comes with a lockable door and a meeting table*
+A Freelancers rarely work from home these days
+= 正解 (C)。前一句說小團隊可以按月租私人辦公室，接著說明「每間都有可上鎖的門和會議桌」最順。(B) 咖啡廳在市政府一樓與廣告無關；(A) 「單日通行證要提前一年買」不合理，也和「彈性」矛盾；(D) 和廣告開頭說在家工作很累的內容矛盾。
+Q
+A since
+A among
+A during
+A until*
+= 正解 (D)。優惠「有效到 3 月 31 日」，表示持續到某個時間點用 until。since 是「自從」，要配完成式；during 後面接一段期間；among 是「在…之中」。
+
+# letter
+| @doc Letter
+| <span class="hd">Harlow Public Library<br>18 Mercer Street, Harlow<br>12 May</span>
+| Dear Ms. Bianchi,
+| On behalf of the Harlow Public Library, I would like to thank you for your generous {135} of 200 children's books. Your gift arrived last week, and our staff have already begun adding the books to our collection.
+| As you may know, our children's section has grown {136} over the past few years. Thanks to donors like you, we can offer young readers a much wider selection than before. {137}.
+| We would be delighted if you could join us at the opening of our new reading room on 3 June. A small reception {138} afterward in the main hall.
+| With gratitude,<br>Owen Pritchard<br>Director, Harlow Public Library
+Q
+A donation*
+A donated
+A donate
+A donating
+= 正解 (A)。your generous ____ of 200 books，所有格和形容詞後面要接名詞，donation（捐贈）。donate 是動詞；donated 和 donating 是分詞，不能當這個位置的名詞。
+Q
+A rapidly*
+A rapid
+A rapidity
+A more rapid
+= 正解 (A)。has grown ____ 修飾動詞 grown，要用副詞 rapidly。rapid 和 more rapid 是形容詞；rapidity 是名詞。
+Q
+A Some of the books will be sold to cover repair costs
+A Unfortunately, the library will close in June
+A Our adult section offers fewer magazines than before
+A Many of the new titles have already been borrowed*
+= 正解 (D)。前文說捐贈讓小讀者有更多選擇，接「很多新書已經被借出去了」說明大家很喜歡，最順。(A) 賣掉捐書和感謝信不合；(B) 和後文 6 月開新閱覽室矛盾；(C) 講成人區，與兒童書主題無關。
+Q
+A has held
+A was held
+A will be held*
+A holding
+= 正解 (C)。招待會「將被舉辦」在 6 月 3 日之後，是未來的事，且 reception 是被舉辦的，用未來被動 will be held。was held 是過去；has held 是主動；holding 不能當主要動詞。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: All staff<br>From: Ingrid Solberg, Facilities<br>Date: 9 October<br>Subject: Elevator maintenance</span>
+| Dear colleagues,
+| Please be aware that the east elevator will be out of service from 14 to 16 October. During this time, technicians will be replacing several {139} parts, including the control panel and the cables.
+| The west elevator will remain in operation. {140}, we expect it to be busier than usual, especially in the morning. If you are able to use the stairs, please consider doing so.
+| {141}. Anyone who needs assistance moving heavy items between floors should contact the facilities office in advance. We will arrange a time for you to use the freight elevator.
+| Thank you for your {142} while this important work is completed.
+| Ingrid Solberg
+Q
+A wear
+A wearing
+A worn*
+A wears
+= 正解 (C)。修飾名詞 parts，「磨損的」零件是被磨損，用過去分詞 worn。wear 和 wears 是動詞；wearing 是現在分詞，表示主動，意思不對。
+Q
+A However*
+A Instead
+A Otherwise
+A Therefore
+= 正解 (A)。前一句說西側電梯照常運作，後一句說預計會比平常擁擠，前後語氣轉折，用 However。Otherwise 是「否則」；Instead 是「取而代之」；Therefore 是「因此」，都不符合。
+Q
+A The new control panel was designed in Germany
+A We also understand that some staff may be moving equipment that week*
+A The stairs will be closed for cleaning
+A The east elevator is the newer of the two
+= 正解 (B)。下一句說需要搬重物的人要先聯絡設施辦公室，所以前面接「我們也知道有些員工那週會搬設備」最順。(A) 與後文無關；(C) 和上一段鼓勵走樓梯矛盾；(D) 與搬東西的內容接不上。
+Q
+A patience*
+A patiently
+A patient
+A patients
+= 正解 (A)。your ____ 所有格後面接名詞，Thank you for your patience（感謝您的耐心）是固定說法。patient 是形容詞（或指病人）；patients 是「病人」的複數；patiently 是副詞。
+
+# press release
+| @doc Press Release
+| <b>FOR IMMEDIATE RELEASE</b>
+| VANCOUVER (2 February) — Kestrel Outdoor Gear announced today that it will open its first store in Seattle this summer. The new store will be located on Pine Street and will be the company's {143} location outside Canada.
+| Founded in 2009, Kestrel is known for its durable hiking boots and waterproof jackets. {144}. The company's products are currently sold online and in eleven stores across British Columbia and Alberta.
+| "We have received many orders from customers in Washington State," said company president Dana Moreau. "Opening a store there is a natural next step {145} our growth."
+| The Seattle store is expected to create about 30 jobs. Kestrel will begin {146} applications for sales and management positions in April.
+Q
+A once
+A first*
+A firstly
+A former
+= 正解 (B)。the company's ____ location outside Canada，冠詞和所有格後面要形容詞修飾 location，「加拿大以外的第一家店」用 first。once 是副詞或連接詞；firstly 是副詞（第一點）；former 是「以前的」，意思不對。
+Q
+A Its boots were recently recalled because of a design problem
+A Last year, its jackets won an award from a national hiking magazine*
+A The company plans to stop making jackets next year
+A Seattle is the largest city in Washington State
+= 正解 (B)。前一句說公司以耐用的登山鞋和防水外套聞名，接「去年它的外套獲得全國登山雜誌的獎」補充說明最順。(A) 召回產品和「以耐用聞名」矛盾；(C) 和展店的正面新聞不合；(D) 雖然是事實，但和介紹公司產品的段落接不上。
+Q
+A on
+A in*
+A beside
+A at
+= 正解 (B)。a step in our growth 表示「成長過程中的一步」，用 in。on、at、beside 都不和 step ... growth 搭配表達這個意思。
+Q
+A accept
+A accepted
+A accepting*
+A acceptance
+= 正解 (C)。begin 後面可以接動名詞 V-ing 或 to 不定詞，選項中只有 accepting 符合。accept 是原形，不能直接接在 begin 後面；accepted 是過去式或過去分詞；acceptance 是名詞，後面不能直接接受詞 applications。
