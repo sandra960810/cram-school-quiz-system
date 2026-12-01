@@ -114,10 +114,10 @@ body:not(.site) h1, body:not(.site) h2 { letter-spacing: -.01em; }
 .sys-brand-id img { height: 44px; width: auto; display: block; }
 .sys-brand-id span { display: flex; flex-direction: column; line-height: 1.15; }
 .sys-brand-id small { font-size: 10.5px; font-weight: 700; color: var(--brand-ink-2); letter-spacing: .16em; margin-top: 2px; }
-.sys-brand-tag { display: inline-flex; align-items: center; gap: 8px; font: 700 11px/1 Consolas, "Courier New", monospace; letter-spacing: .18em;
+.sys-brand-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; line-height: 1; letter-spacing: .06em;
     color: var(--brand-ai); white-space: nowrap; }
 .sys-brand-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--brand-ai); box-shadow: 0 0 0 3px var(--brand-ai-50); }
-@media (max-width: 480px) { .sys-brand-id { font-size: 18px; } .sys-brand-id img { height: 38px; } .sys-brand-tag { font-size: 9.5px; letter-spacing: .12em; } }
+@media (max-width: 480px) { .sys-brand-id { font-size: 18px; } .sys-brand-id img { height: 38px; } .sys-brand-tag { font-size: 12px; letter-spacing: .04em; } }
 @media (max-width: 360px) { .sys-brand-tag { display: none; } }
 
 /* 標題橫幅：圓角大一點，左上角芥末黃＋霧藍的短線（官網眉標那條線） */
