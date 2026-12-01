@@ -99,25 +99,42 @@
         }
         sent = true;
     });
-    // 依序播放一段錄音的每一句，句子之間停一下
+    // 依序播放一段錄音的每一句，句子之間停一下。
+    // 某一句暫時載不到（伺服器還在產生）會自動再試；真的不行就停在那句，再按一次從那句接著播、不算次數。
+    let current = null;   // 正在播的 Audio 留著參照，避免播到一半被瀏覽器回收
+    const playOne = url => new Promise(res => {
+        const a = current = new Audio(url);
+        a.preload = 'auto';
+        a.onended = () => setTimeout(() => res(true), 700);
+        a.onerror = () => res(false);
+        a.play().catch(() => res(false));
+    });
+    const wait = ms => new Promise(r => setTimeout(r, ms));
     document.querySelectorAll('.mk-play').forEach(btn => {
-        let plays = 0;
+        let plays = 0, resume = 0, broken = false;
         const label = btn.parentElement.querySelector('.mk-left');
         btn.addEventListener('click', async () => {
             if (plays >= MAX || playing) return;
-            plays++; playing = btn; btn.disabled = true;
+            if (!broken) plays++;   // 上次中斷的接著播，不另外算一次
+            playing = btn; btn.disabled = true;
             label.textContent = '播放中…';
-            let failed = false;
-            for (let i = 0; i < +btn.dataset.segs && !failed; i++) {
-                failed = !(await new Promise(res => {
-                    const a = new Audio(audioUrl(btn.dataset.gi, i));
-                    a.onended = () => setTimeout(() => res(true), 700);
-                    a.onerror = () => res(false);
-                    a.play().catch(() => res(false));
-                }));
+            let i = resume, failed = false;
+            for (; i < +btn.dataset.segs; i++) {
+                let ok = false;
+                for (let t = 0; t < 3 && !ok; t++) {
+                    if (t) { label.textContent = '錄音載入中，請稍候…'; await wait(2000 * t); }
+                    ok = await playOne(audioUrl(btn.dataset.gi, i) + (t ? `?r=${t}` : ''));
+                    if (ok) label.textContent = '播放中…';
+                }
+                if (!ok) { failed = true; break; }
             }
-            playing = null;
-            if (failed) { plays--; label.textContent = '錄音暫時無法播放，請稍後再按一次'; btn.disabled = false; return; }
+            playing = null; current = null;
+            if (failed) {
+                resume = i; broken = true; btn.disabled = false;
+                label.textContent = '錄音暫時無法播放，請再按一次從中斷的地方接著聽';
+                return;
+            }
+            resume = 0; broken = false;
             btn.disabled = plays >= MAX;
             label.textContent = plays >= MAX ? '已經播放 ' + MAX + ' 次' : `還可以播放 ${MAX - plays} 次`;
         });

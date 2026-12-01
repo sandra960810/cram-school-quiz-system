@@ -46,8 +46,14 @@ async def _synth(text, voice, path):
             os.remove(tmp)
 
 
-def ensure_audio(text, voice):
-    """回傳音檔路徑；還沒產生過就現在產生（同一段文字同時只產生一次）。"""
+def synth_timeout(text):
+    """產生音檔的等待秒數。edge-tts 大約要花和聲音一樣長的時間，長句子（迷你模考的獨白一句 16 秒以上）
+    原本固定 15 秒會被砍掉、回 503，前端播到那句就停（主管說「像沒播完」），所以依字數放寬。"""
+    return min(120, max(15, 10 + len(text) * 0.3))
+
+
+def ensure_audio(text, voice, tries=1):
+    """回傳音檔路徑；還沒產生過就現在產生（同一段文字同時只產生一次）。tries＞1 時失敗會再試。"""
     path = cache_path(text, voice)
     if os.path.exists(path):
         return path
@@ -55,8 +61,14 @@ def ensure_audio(text, voice):
     with _locks_guard:
         lock = _locks.setdefault(path, threading.Lock())
     with lock:
-        if not os.path.exists(path):
-            asyncio.run(asyncio.wait_for(_synth(text, voice, path), timeout=15))
+        for i in range(tries):
+            if os.path.exists(path):
+                break
+            try:
+                asyncio.run(asyncio.wait_for(_synth(text, voice, path), timeout=synth_timeout(text)))
+            except Exception:
+                if i == tries - 1:
+                    raise
     return path
 
 

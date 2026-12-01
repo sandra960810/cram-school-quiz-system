@@ -196,6 +196,7 @@ def mock_take(key):
         abort(404)
     if not session.get('site_csrf'):
         session['site_csrf'] = secrets.token_hex(16)
+    warm_audio(key, data)
     name, skills = data['name'], data.get('skills_text', '聽力加閱讀')
     return site.page('site/mock_take.html', title=f"免費{data['title']}｜{data['minutes']} 分鐘測{name}程度",
                      description=f"免費{data['title']}：{skills}共 {data['total']} 題、約 {data['minutes']} 分鐘，"
@@ -216,6 +217,31 @@ def speaker(data, line):
     return line, voice
 
 
+_warmed = set()
+
+
+def warm_audio(key, data):
+    """有人打開模考頁就在背景把整份的聽力音檔先產生好（每個考試、每次開機只跑一次），
+    學生按播放時直接從快取播，不用等、也不會因為產生太慢而中斷。"""
+    if key in _warmed:
+        return
+    _warmed.add(key)
+    import threading
+    import word_audio
+
+    def run():
+        for p in data['parts']:
+            for g in p['groups']:
+                for line in g.get('audio', []):
+                    text, voice = speaker(data, line)
+                    try:
+                        word_audio.ensure_audio(text, voice, tries=2)
+                    except Exception as e:
+                        print(f'[迷你模考] 預先產生音檔失敗：{e!r}')
+                        _warmed.discard(key)   # 下次有人開頁面再試
+    threading.Thread(target=run, daemon=True).start()
+
+
 @site.bp.route('/mock-test/<key>/audio/<int:gi>/<int:si>')
 def mock_audio(key, gi, si):
     """聽力音檔：文字只在伺服器上，由 edge-tts 產生（和單字發音共用 word_audio 的快取）。"""
@@ -226,7 +252,7 @@ def mock_audio(key, gi, si):
     import word_audio
     text, voice = speaker(data, group['audio'][si])
     try:
-        path = word_audio.ensure_audio(text, voice)
+        path = word_audio.ensure_audio(text, voice, tries=2)
     except Exception as e:   # 沒裝 edge-tts 或沒網路
         print(f'[迷你模考] 產生音檔失敗：{e!r}')
         return ('', 503)
