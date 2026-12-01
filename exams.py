@@ -23,11 +23,18 @@ EXAMS = [
     {"key": "toeic", "name": "多益", "en": "TOEIC", "course": "TOEIC", "icon": "briefcase", "ready": True,
      "desc": "職場情境單字：單字庫、背單字神器與 Part 1～7 模擬考",
      "features": ["learn", "vocab_quiz", "mock"]},
-    # 托福：2026-12 使用者要求先建區塊、內容之後再做。placeholder＝進去只顯示「內容準備中」；
-    # 功能 preview 只代表「看得到托福區」，後台審核頁照樣可以對報名托福的學生開通
+    # 托福：2026-12 先做單字（約 8,000 字、16 個學科主題，見 toefl/README.md），模擬考還沒做
     {"key": "toefl", "name": "托福", "en": "TOEFL", "course": "TOEFL", "icon": "cap", "ready": True,
-     "placeholder": True, "desc": "托福課程的單字與模擬考，內容準備中",
-     "features": ["preview"]},
+     "desc": "學術單字：生物、地科、天文、歷史等 16 個學科主題的單字庫與背單字神器",
+     "features": ["learn", "vocab_quiz"],
+     # 主選單上的「要背多少字」：級數與舊制分數照 ETS 2026 新計分（和官網 CEFR 對照一致），
+     # 字數是經驗估計（閱讀學術文章大約要認得 8,000 字以上），頁面標明只是參考
+     "vocab_goal": {"title": "托福要背多少字？",
+                    "rows": [("3–3.5 級", "B1｜舊制約 44–71 分", "約 4,000–5,000 字"),
+                             ("4–4.5 級", "B2｜舊制約 72–94 分", "約 6,000–7,000 字"),
+                             ("5 級以上", "C1｜舊制約 95 分以上", "約 8,000 字以上")],
+                    "note": "這裡的托福字庫約 8,000 字，背完就夠衝 5 級以上。字數是一般經驗估計，"
+                            "閱讀學術文章大約要認得 8,000 字以上才讀得順；分數還要看聽說讀寫的練習，僅供參考。"}},
     {"key": "topik", "name": "韓檢", "en": "TOPIK", "course": "TOPIK", "icon": "letter", "ready": True,
      "desc": "韓國語文能力測驗：1～6 級分級單字庫、背單字神器與 TOPIK I／II 模擬考", "lang": "ko",
      "features": ["learn", "vocab_quiz", "mock1", "mock2"],

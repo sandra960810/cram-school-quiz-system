@@ -32,7 +32,7 @@ _ = {}
 
 CAMPUSES = ['台北', '桃園', '中壢', '南崁', '新竹']
 
-# 學生報名的課程 → 對應網站上的考試（托福區已建好，內容準備中）
+# 學生報名的課程 → 對應網站上的考試（托福目前有單字庫與背單字神器）
 COURSES = [
     {"key": "toeic", "name": "多益全方位", "exams": ["toeic"]},
     {"key": "ielts", "name": "雅思全方位", "exams": ["ielts"]},
@@ -49,7 +49,7 @@ OPTIONS = {
               ("exam", "聽說讀寫模擬考", ["exam"], "")],
     "toeic": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
               ("mock", "模擬考", ["mock"], "Part 1～7 各多回，在下面「模考開放的回數」逐回勾選")],
-    "toefl": [("preview", "托福區", ["preview"], "內容準備中，開通後學生看得到托福區")],
+    "toefl": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], "")],
     # 韓檢模考：TOPIK I（初級 1～2 級）、TOPIK II（中高級 3～6 級）分開開通，和下面勾的單字等級無關
     "topik": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
               ("mock1", "TOPIK I 模考", ["mock1"], "初級（1～2 級）：聽力＋閱讀，滿分 200"),
