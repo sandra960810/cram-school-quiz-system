@@ -329,7 +329,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   `ClipPlayer.run` 要在按鈕的 click 裡直接呼叫（前面不能有 await）
 - **整回一個 mp3 的音檔**（雅思聽力、日檢、韓檢模擬考）是把每句的 mp3 和無聲檔直接相接，裡面夾了 ID3 標籤和切一半的音框
   （一個檔六百多處，ffmpeg 報 Header missing），電腦會跳過、手機解碼器可能直接停。`tools/mp3_clean.py` 只留完整音框並加 Xing 標頭
-  （聲音不變、不重新壓縮）；三支產生程式寫檔前都會呼叫 `mp3_clean.clean()`。已經產生的舊檔在櫃台電腦跑一次 `python tools/mp3_clean.py`（已整理的會跳過）
+  （聲音不變、不重新壓縮）；三支產生程式寫檔前都會呼叫 `mp3_clean.clean()`。已經產生的舊檔在櫃台電腦雙擊 `mp3_clean.bat`（已整理的會跳過，log 在 mp3_clean_log.txt；遠端的 Claude 會被櫃台電腦權限擋下不能代跑）
 - 測試聽力要用手機模擬（Playwright 的 iPhone／Pixel 裝置）跑完整段；**在使用者電腦的內建瀏覽器測試時一定要靜音**（曾經測試的聲音在櫃台電腦放出來）
 
 ## AI 學習教練（ai_tutor.py）
