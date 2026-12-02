@@ -47,7 +47,16 @@
             .tb-long { display: none; }
             .tb-badge { position: absolute; top: 3px; right: 10px; font-size: 11px; padding: 0 6px; }
             .hero p { font-size: 14px; }
-            .btn { padding: 10px 14px; }
+            .tb-me { flex-wrap: wrap; row-gap: 8px; }
+            .tb-who { flex: 1 1 auto; }
+            .tb-name { max-width: none; }
+            /* 後台各頁共用的手機版：按鈕夠大好按、輸入框 16px（iPhone 才不會自動放大）、送出鈕整排 */
+            .btn { padding: 11px 14px; min-height: 44px; box-sizing: border-box; justify-content: center; }
+            .btn.small { min-height: 38px; padding: 8px 12px; }
+            input[type=text], input[type=password], input[type=search], input[type=email], input[type=tel], input[type=date], select, textarea { font-size: 16px; }
+            .panel > form > .btn:not(.small), .panel form > button.btn:last-of-type:not(.small) { width: 100%; }
+            .hero { padding: 16px 18px; margin-bottom: 14px; }
+            .hero h1 { font-size: 19px; }
         }
         @media (min-width: 641px) { .tb-short { display: none; } }
         .hero { background: var(--hero); color: var(--hero-ink); padding: 22px 26px; border-radius: 15px; box-shadow: var(--edge-hero); margin-bottom: 20px; }
