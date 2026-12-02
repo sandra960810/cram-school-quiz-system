@@ -502,12 +502,20 @@ def _section(test_no, rnd, key, allowed):
 def _render(student, test, section, review=None, attempt=None):
     if section['key'] == 'writing':
         import writing_bank
+        import ai_tutor
         essays = json.loads(attempt.answers) if attempt else {}
         ai = json.loads(attempt.ai) if attempt and attempt.ai else None
+        ai_ready = writing_bank.ai_ready()
+        ai_left = ai_tutor.monthly_left(student.id, 'topik_writing')     # None＝工作人員，不限
+        can_grade = ai_ready and ai_left != 0
         return render_template('topik_mock_write.html', student=student, test=test, section=section,
                                attempt=attempt, essays=essays, ai=ai, mk=mk, parts=WRITING_PARTS, lengths=LENGTH,
                                chart=writing_bank.chart_svg, count_chars=count_chars,
-                               ai_ready=writing_bank.ai_ready(), ai_label=writing_bank.ai_label())
+                               ai_ready=ai_ready, ai_label=writing_bank.ai_label(),
+                               ai_left=ai_left, ai_limit=ai_tutor.MONTHLY_LIMIT, can_grade=can_grade,
+                               quota_msg=ai_tutor.monthly_message('topik_writing'),
+                               # 剛交卷（網址帶 grade=1）就直接開始批改：交卷按鈕＝請 AI 老師批改
+                               auto_grade=bool(attempt and not ai and can_grade and request.args.get('grade') == '1'))
     audio = None
     no = test['no']
     rnd = test['round']
@@ -545,7 +553,9 @@ def submit(student_id, test_no, rnd, key):
                     total=section['total'], score=score, full=section['full'])
     _['db'].session.add(a)
     _['db'].session.commit()
-    return redirect(url_for('topik_mock.result', student_id=student.id, attempt_id=a.id))
+    # 寫作：交卷後成績頁直接請 AI 老師批改（次數用完或 AI 沒設定時成績頁會說明，不會送出）
+    return redirect(url_for('topik_mock.result', student_id=student.id, attempt_id=a.id,
+                            grade=1 if key == 'writing' else None))
 
 
 def _attempt(student, attempt_id):
