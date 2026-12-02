@@ -112,7 +112,7 @@
 <body>
 <header class="topbar">
     <span class="brand">IELTS Speaking</span>
-    <span class="who">Candidate: {{ student.name }}</span>
+    <span class="who">Candidate: {{ student.display_name }}</span>
     <span class="clock" id="clock">00:00</span>
     <a class="leave" href="{{ url_for('speaking_home', student_id=student.id) }}" id="leave">離開</a>
 </header>

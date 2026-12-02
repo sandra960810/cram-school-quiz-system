@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI 學習報告｜{{ student.name }}｜{{ exam.name }}</title>
+    <title>AI 學習報告｜{{ student.display_name }}｜{{ exam.name }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ai_tutor.css') }}">
@@ -57,7 +57,7 @@
 
     <div class="banner">
         <h1>{{ icon('chart') }} AI 學習報告</h1>
-        <p>{{ student.name }}・{{ exam.name }} {{ exam.en }}{% if report %}・{{ report.made_at }} 產生{% endif %}</p>
+        <p>{{ student.display_name }}・{{ exam.name }} {{ exam.en }}{% if report %}・{{ report.made_at }} 產生{% endif %}</p>
     </div>
 
     <div class="actions">

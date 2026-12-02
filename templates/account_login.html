@@ -1,7 +1,8 @@
 {% extends 'account_base.html' %}
+{% block fulltitle %}驅勢英日韓 AI學習系統學生登入{% endblock %}
 {% block body %}
 <div class="panel joined">
-<div class="panel-head"><h1>{{ icon('user') }} 學生登入</h1><p>用註冊時填的電子郵件登入。</p></div>
+<div class="panel-head"><h1>{{ icon('user') }} 驅勢英日韓 AI學習系統學生登入</h1><p>用註冊時填的電子郵件登入。</p></div>
 <div class="panel-body">
     {% if error %}<div class="err">{{ error }}</div>{% endif %}
     <form method="post" action="{{ url_for('accounts.login') }}">

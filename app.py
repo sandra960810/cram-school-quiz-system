@@ -58,6 +58,12 @@ class Student(db.Model):
     approved_at = db.Column(db.DateTime)
     staff_note = db.Column(db.Text)            # 工作人員備註（學生看不到）
 
+    @property
+    def display_name(self):
+        """學生頁面上顯示的名字。示範帳號（給主管的分享連結）一律顯示「測試帳號」
+        （2026-12 使用者要求「測試帳號的連結要顯示測試帳號」），資料庫裡的名字不動。"""
+        return '測試帳號' if self.status == 'demo' else self.name
+
 
 class Vocabulary(db.Model):
     id = db.Column(db.Integer, primary_key=True)
