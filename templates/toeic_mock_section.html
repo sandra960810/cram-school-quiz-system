@@ -57,7 +57,7 @@
             <button type="button" class="btn-submit" id="playBtn">{{ icon('volume') }} 開始播放</button>
             <span class="t-now" id="now">按下開始播放，錄音會一路播到 Part 4 結束，播完自動交卷。</span>
         </div>
-        <p class="audio-hint">錄音只播一次，中途不能暫停或倒帶。手機請不要切到別的 App，錄音會停。</p>
+        <p class="audio-hint">錄音只播一次，中途不能暫停或倒帶。播放時螢幕會保持亮著；萬一錄音中斷（例如接電話），回到這一頁按「接著播放」會從剛才的地方接著播。</p>
         {% endif %}
     </div>
     {% else %}
@@ -99,6 +99,7 @@
 
 <script>window.TOEIC_PLAN = {{ (plan or [])|tojson }};</script>
 {% if not intro %}
+<script src="{{ url_for('static', filename='clip_player.js') }}"></script>
 <script src="{{ url_for('static', filename='toeic_mock.js') }}"></script>
 <script src="{{ url_for('static', filename='toeic_section.js') }}"></script>
 {% endif %}

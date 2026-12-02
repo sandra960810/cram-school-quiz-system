@@ -318,6 +318,20 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 雲端容器連不到微軟語音服務，這支只能在櫃台電腦跑；`--root` 可以指定要檢查哪個資料夾；結果寫在 `mock_audio_check_log.txt`
 - 迷你模考調整選項順序時，在題目加 `moved`（`at` 調整時間、`map` 舊字母→新字母），調整前交的卷由 `school_mock.answers_of` 換成新順序再批改
 
+## 聽力在手機上的播放（static/clip_player.js、tools/mp3_clean.py）
+
+2026-12 使用者反映「多益模擬考電腦可以、手機聽一半就消失」「日文跟韓文手機板聽力都有問題」，兩個原因：
+
+- **一句一個音檔的播放器**（多益、托福模擬考、官網迷你模考）一律用共用的 `ClipPlayer.run(steps, 從第幾步, hooks)`：
+  全程同一個 `<audio>`（按鈕點擊當下解鎖，iPhone 才准後面的句子出聲）、**停頓播無聲 WAV 而不是 setTimeout**
+  （手機螢幕變暗或進背景後計時器會被延後，新的聲音也不准開始）、播放時要求螢幕恆亮（Wake Lock）、離開頁面（pagehide）就停。
+  中斷時回傳 `{ok: false, at}`，頁面顯示「接著播放」從那一步接著播。**不要再用 `new Audio()` 一句一個、也不要用 setTimeout 等停頓**；
+  `ClipPlayer.run` 要在按鈕的 click 裡直接呼叫（前面不能有 await）
+- **整回一個 mp3 的音檔**（雅思聽力、日檢、韓檢模擬考）是把每句的 mp3 和無聲檔直接相接，裡面夾了 ID3 標籤和切一半的音框
+  （一個檔六百多處，ffmpeg 報 Header missing），電腦會跳過、手機解碼器可能直接停。`tools/mp3_clean.py` 只留完整音框並加 Xing 標頭
+  （聲音不變、不重新壓縮）；三支產生程式寫檔前都會呼叫 `mp3_clean.clean()`。已經產生的舊檔在櫃台電腦跑一次 `python tools/mp3_clean.py`（已整理的會跳過）
+- 測試聽力要用手機模擬（Playwright 的 iPhone／Pixel 裝置）跑完整段；**在使用者電腦的內建瀏覽器測試時一定要靜音**（曾經測試的聲音在櫃台電腦放出來）
+
 ## AI 學習教練（ai_tutor.py）
 
 2026-11 加入，四個功能都沿用寫作 AI 老師的金鑰與 `writing_bank.ask_json`（Claude 用 `effort='low'`，回得快也省）：
