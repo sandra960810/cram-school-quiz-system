@@ -3,7 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% if student.status == 'demo' %}
+    <title>測試帳號｜驅勢英日韓 AI學習系統</title>
+    {% with og_title='測試帳號｜驅勢英日韓 AI學習系統', og_desc='驅勢英日韓 AI學習系統的測試帳號，不用登入，可以直接看雅思、多益、托福、日檢、韓檢的單字庫與模擬考。' %}{% include '_og.html' %}{% endwith %}
+    {% else %}
     <title>選擇考試｜AI學習系統</title>
+    {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
     <style>

@@ -1658,6 +1658,8 @@ word_roots.register(app, db, dict(
 # 趨勢補習班公開官網（程式在 school_site.py）：首頁、課程、校區、免費諮詢表單、SEO。諮詢名單頁掛在後台底下，要在 admin.register 之前
 import school_site  # noqa: E402
 school_site.register(app, dict(current_student=accounts.current_student))
+# 學生系統頁的 LINE／Facebook 連結預覽（templates/_og.html）要用正式網址
+app.jinja_env.globals['site_base_url'] = school_site.base_url
 
 import admin  # noqa: E402
 admin.register(app, db, dict(
