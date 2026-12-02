@@ -10,7 +10,8 @@
 1. 唸出來的字：語音回報的逐字邊界要和題目文字一字不差（英文比單字、日文韓文比去掉標點的字），沒有漏念、多念
 2. 截斷：音檔長度要涵蓋最後一個字唸完的時間；網站快取或產生腳本快取裡的舊音檔若比完整的短，就是被截斷
 3. 卡住：字和字之間停超過 1.5 秒、或開頭空白超過 1.2 秒，算卡住
-4. 語速：扣掉頭尾空白後算每秒幾個字。英文 7 個字以上要在每秒 1.6～4.6 字；日文 14 字以上每秒 3～13 個字、韓文 12 字以上 2.5～9 個字。
+4. 語速：扣掉頭尾空白後算每秒幾個字。英文 7 個字以上要在每秒 1.3～6.5 字；日文 14 字以上每秒 2.5～13 個字、韓文 12 字以上 2～9 個字
+   （口語短問句本來就唸得快、到每秒 6 字；分好幾句的話句間停頓會讓速度看起來慢，N5、TOPIK I 刻意放慢）。
    短句（例如「Cheaper? Really?」「How long will you be gone?」）問句語調和句尾拉長占比大，算出來一定偏慢，所以不判語速，
    只看有沒有截斷、卡住；有阿拉伯數字的句子（電話號碼逐位唸）也不判語速
    （2026-12 全科 12,753 句實測：58 個短句和 1 個電話號碼被舊門檻誤判，都是正常聲音）
@@ -187,7 +188,9 @@ def report_glitch(want, got):
     """日韓文：語音回報的字只比文字多出零星一個字（其他完全一樣）＝逐字位置回報錯開，不是唸錯"""
     import difflib
     ops = [o for o in difflib.SequenceMatcher(None, want, got, autojunk=False).get_opcodes() if o[0] != 'equal']
-    return ops and len(ops) <= 2 and all(o[0] == 'insert' and o[4] - o[3] == 1 for o in ops)
+    # 韓語廣播在句首、數字附近常多報一個「오」（可能不只一處），其他字完全一樣
+    # （有時連同前一個字一起重報，例如「공연」報成「공오공연」，所以容許插入兩個字、其中有「오」）
+    return bool(ops) and all(o[0] == 'insert' and o[4] - o[3] <= 2 and '오' in got[o[3]:o[4]] for o in ops)
 
 
 def judge(text, voice, audio, marks):
@@ -226,7 +229,7 @@ def judge(text, voice, audio, marks):
             errs.append(f'「{w}」後面停了 {g:.1f} 秒（卡住）')
     speak = max(last - first, 0.01)
     rate = n / speak
-    lo, hi, min_n = {'en': (1.6, 4.6, 7), 'ja': (3, 13, 14), 'ko': (2.5, 9, 12)}.get(lang, (0, 99, 999))
+    lo, hi, min_n = {'en': (1.3, 6.5, 7), 'ja': (2.5, 13, 14), 'ko': (2.0, 9, 12)}.get(lang, (0, 99, 999))
     if n >= min_n and not re.search(r'\d', text) and not lo <= rate <= hi:
         errs.append(f'語速不正常（扣掉頭尾空白每秒 {rate:.1f} {"字" if lang == "en" else "個字"}）')
     return errs, sec
