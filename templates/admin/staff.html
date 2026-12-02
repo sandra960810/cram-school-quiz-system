@@ -21,7 +21,7 @@
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 工作人員帳號</h1>
-<p>每個人用自己的帳號登入，後台會記下是誰開通、修改了哪個學生。工作人員可以審核開通學生、看諮詢名單；唯讀人員只能瀏覽學生資料，不能開通、修改任何東西；「官網諮詢名單」可以每個人分開開放或關閉（管理者也一樣，自己的不能改）；所有管理者都能管理這一頁的帳號（開通申請、新增、停用、重設密碼、改身分）。</p></div>
+<p>每個人用自己的帳號登入，後台會記下是誰開通、修改了哪個學生。工作人員可以審核開通學生、看諮詢名單；唯讀人員只能瀏覽學生資料，不能開通、修改任何東西；「官網諮詢名單」可以每個人分開開放或關閉（只有擁有者能設定，擁有者一定看得到）；所有管理者都能管理這一頁的帳號（開通申請、新增、停用、重設密碼、改身分）。</p></div>
 
 {% if pending %}
 <div class="panel" style="box-shadow: 0 0 0 2px var(--warn)">
@@ -72,12 +72,14 @@
 
 <div class="panel">
     <h2>所有帳號</h2>
+    {% set own = owner_name() %}{% set i_own = (my_name == own) %}
     <table class="st">
         <thead><tr><th>帳號</th><th>名字／身分</th><th>最後登入</th><th>操作</th></tr></thead>
         <tbody>
         {% for u in rows %}
         <tr>
-            <td><b>{{ u.username }}</b>{% if u.username == my_name %} <span class="muted">（我）</span>{% endif %}</td>
+            <td><b>{{ u.username }}</b>{% if u.username == my_name %} <span class="muted">（我）</span>{% endif %}
+                {% if u.username == own %}<br><span class="tag admin">擁有者</span>{% endif %}</td>
             <td>{{ u.name }}<br>
                 <span class="tag {{ u.role if u.role in ('admin', 'viewer') }}">{{ staff_roles[u.role] }}</span>
                 {% if can_view_leads(u) %}<span class="tag new">可看諮詢名單</span>{% else %}<span class="tag">不能看諮詢名單</span>{% endif %}
@@ -86,6 +88,8 @@
             <td>
             {% if u.username == my_name %}
                 <a href="{{ url_for('admin.change_password') }}">改我的密碼</a>
+            {% elif u.username == own %}
+                <span class="muted">擁有者的帳號只有本人能管理</span>
             {% else %}
                 <div class="ops">
                     <form method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
@@ -104,11 +108,11 @@
                         {% if u.role != 'admin' %}
                         <button class="btn small ghost" name="action" value="make_admin" onclick="return confirm('改成管理者後，他也能新增、停用帳號。確定？')">改成管理者</button>
                         {% endif %}
-                        {% if can_view_leads(u) %}
+                        {% if i_own %}{% if can_view_leads(u) %}
                         <button class="btn small ghost" name="action" value="leads_off">關閉諮詢名單</button>
                         {% else %}
                         <button class="btn small ghost" name="action" value="leads_on" onclick="return confirm('諮詢名單有來諮詢的人的姓名、電話。確定讓 {{ u.name }} 看？')">開放諮詢名單</button>
-                        {% endif %}
+                        {% endif %}{% endif %}
                         {% if u.active %}
                         <button class="btn small danger" name="action" value="disable" onclick="return confirm('停用後 {{ u.name }} 會馬上被登出、不能再登入。確定？')">停用</button>
                         {% else %}
