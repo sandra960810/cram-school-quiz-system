@@ -11,11 +11,13 @@
     .tag.new { background: var(--ok-50); color: var(--ok-ink); }
     .ops { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .ops form { margin: 0; display: flex; gap: 6px; align-items: center; }
+    .ops .btn { white-space: nowrap; }
     .ops input[type=text] { width: 150px; padding: 6px 8px; font-size: 13px; }
     .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0 12px; }
     @media (max-width: 760px) { .row3 { grid-template-columns: 1fr 1fr; } table.st thead { display: none; } table.st td { display: block; border: none; padding: 4px 0; } table.st tr { display: block; border-bottom: 1px solid var(--line); padding: 10px 0; } }
     .log { font-size: 13px; line-height: 1.8; color: var(--muted); }
     .log b { color: var(--ink); font-weight: normal; }
+    @media (max-width: 480px) { .row3 { grid-template-columns: 1fr; } .ops input[type=text] { width: 100%; } .ops form { flex-wrap: wrap; } }
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 工作人員帳號</h1>
