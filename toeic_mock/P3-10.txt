@@ -1,0 +1,323 @@
+@test 3｜10
+// Part 3 簡短對話 第 10 回（32～70 題）。題目全部原創。
+
+# conversation
+> W-Am: Hi, I'd like to sign my daughter up for swimming lessons. She's seven and has never had lessons before.
+> M-Au: Great. Our beginner classes for children her age meet on Tuesday and Thursday afternoons at four, or on Saturday mornings at ten.
+> W-Am: Saturday would be best. I work late on weekdays.
+> M-Au: No problem. The Saturday course is eight weeks and costs ninety-six dollars. She'll also need a swim cap, which you can buy at our front desk.
+Q Why is the woman visiting the facility?
+A To apply for a job
+A To register her child for a class*
+A To renew a membership
+A To complain about a lesson
+= 正解 (B)。她說要幫七歲的女兒報名游泳課。
+Q Why does the woman choose Saturday?
+A Her daughter has school on weekdays.
+A She works late on weekdays.*
+A The Saturday course is cheaper.
+A The pool is less crowded then.
+= 正解 (B)。她說平日要工作到很晚（I work late on weekdays）。
+Q What does the man say the daughter will need?
+A A doctor's note
+A A photo
+A Goggles
+A A swim cap*
+= 正解 (D)。他說需要一頂泳帽，可以在櫃台買。
+
+# conversation
+> M-Br: Natalie, the printer just sent a sample of the cover for our annual report. Can you take a look?
+> W-Cn: Sure. Hmm, the blue is much darker than in the design file. It almost looks black.
+> M-Br: I thought so too. The printer said the paper we chose absorbs more ink.
+> W-Cn: Then let's ask them to try a lighter shade of blue on the same paper. We still have a week before the report goes to the shareholders.
+Q What are the speakers looking at?
+A A design file for a Web site
+A A shareholder's letter
+A A sample of a report cover*
+A A paint color chart
+= 正解 (C)。印刷廠寄來年報封面的樣品，請她看一下。
+Q According to the man, why is the color different?
+A The design file was wrong.
+A The printer is old.
+A The paper absorbs extra ink.*
+A The wrong ink was used.
+= 正解 (C)。印刷廠說他們選的紙比較吸墨（absorbs more ink）。
+Q What does the woman suggest?
+A Trying a lighter color*
+A Using a different printer
+A Changing the paper
+A Delaying the report
+= 正解 (A)。她建議在同一種紙上試淺一點的藍色。她說還有一週，不需要延期，(D) 錯。
+
+# conversation with three speakers
+> W-Br2: Thanks for meeting, Tom and Raj. We've had several complaints this week about the Wi-Fi in the guest rooms on the upper floors.
+> M-Am2: I've noticed that too. The signal is fine in the lobby but weak above the eighth floor.
+> M-Cn: The technician I spoke to said we need more wireless access points up there. He can install them next Tuesday.
+> W-Br2: Good. In the meantime, let's offer guests on those floors a free drink at the bar as an apology.
+> M-Am2: I'll tell the front desk staff right away.
+Q Where most likely do the speakers work?
+A At a hotel*
+A At an Internet company
+A At a restaurant
+A At an office building
+= 正解 (A)。他們談客房（guest rooms）、大廳和櫃台，是飯店員工。
+Q What problem are the speakers discussing?
+A A bar is closed.
+A Wireless Internet is weak on some floors.*
+A An elevator is broken.
+A A technician canceled a visit.
+= 正解 (B)。八樓以上的客房 Wi-Fi 訊號很弱。
+Q What does the woman suggest offering guests?
+A A room upgrade
+A A discount on their stay
+A A free beverage*
+A A late checkout
+= 正解 (C)。她說請那幾層的客人在酒吧免費喝一杯，當作致歉。
+
+# conversation
+> M-Am: Hello, I need to have my thesis printed and bound. It's about a hundred and twenty pages.
+> W-Au: Certainly. Would you like a soft cover or a hard cover? Hard covers take two days, and soft covers can be done in an hour.
+> M-Am: I need to submit it to the university tomorrow morning, so soft cover, please. Three copies.
+> W-Au: All right. Could you e-mail the file to the address on this card? We'll call you when it's ready.
+Q What does the man want?
+A To buy a book
+A To send a package
+A To have a document printed and bound*
+A To repair a printer
+= 正解 (C)。他說要把論文印出來並裝訂（printed and bound）。
+Q Why does the man choose a soft cover?
+A It is cheaper.
+A It looks more professional.
+A The university requires it.
+A It can be finished faster.*
+= 正解 (D)。他明天早上就要交，軟皮一小時就好，精裝要兩天。
+Q What does the woman ask the man to do?
+A Pay in advance
+A Come back tomorrow
+A Send a file by e-mail*
+A Choose a color
+= 正解 (C)。她請他把檔案寄到名片上的電子郵件信箱。
+
+# conversation
+> W-Am2: Adrian, are all our team members ready for the trade show in Dubai next month?
+> M-Br2: Almost. Four of them have their visas, but Kim's application is still being processed. The embassy said it might take another ten days.
+> W-Am2: That's cutting it close. The show starts in three weeks.
+> M-Br2: I know. I've asked our travel agent whether we can pay for faster processing. She's checking now.
+> W-Am2: Good. Let me know as soon as you hear back.
+Q What event are the speakers preparing for?
+A A training course
+A A product launch
+A A trade show*
+A A company retreat
+= 正解 (C)。她問團隊有沒有準備好下個月在杜拜的商展（trade show）。
+Q What problem does the man mention?
+A One employee's visa is not ready.*
+A A flight is full.
+A A hotel booking was lost.
+A The show has been postponed.
+= 正解 (A)。四個人拿到簽證了，但 Kim 的申請還在處理中。
+Q What has the man asked the travel agent about?
+A Changing flight dates
+A Booking a hotel
+A Speeding up a process*
+A Canceling a trip
+= 正解 (C)。他問旅行社能不能付費加快處理（pay for faster processing）。
+
+# conversation
+> M-Cn: Thanks for having me over, Ms. Patel. So you'd like to redesign your back garden?
+> W-Br: Yes. I'd like a small vegetable area and a place to sit in the evenings. But I don't have much time for gardening, so it should be easy to look after.
+> M-Cn: Then I'd suggest raised beds for the vegetables and a stone patio instead of a lawn. No mowing needed.
+> W-Br: That sounds perfect. How soon can you send me a price?
+> M-Cn: I'll take some measurements now and e-mail you a quote by Friday.
+Q Who most likely is the man?
+A A garden designer*
+A A real estate agent
+A A building inspector
+A A furniture seller
+= 正解 (A)。女子想重新設計後院，男子提出菜圃和石頭露台的設計，是庭園設計師。
+Q What does the woman say about herself?
+A She has a large family.
+A She does not have much free time.*
+A She wants to sell her house.
+A She grows flowers for a living.
+= 正解 (B)。她說沒什麼時間照顧花園（don't have much time for gardening）。
+Q What will the man do next?
+A Send an invoice
+A Measure the garden*
+A Plant some vegetables
+A Mow the lawn
+= 正解 (B)。他說現在先量尺寸，週五前寄報價。
+
+# conversation
+> W-Cn: Hello, I attended the concert at your theater last night, and I think I left my scarf under my seat. It's dark red wool.
+> M-Au: Let me check our lost-and-found list. ... Yes, a red scarf was found in the balcony section. Were you sitting up there?
+> W-Cn: Yes, in row C.
+> M-Au: Then it's probably yours. You can pick it up at the box office any day from noon to eight. Just bring some form of identification.
+Q Why is the woman calling?
+A To buy concert tickets
+A To ask about a lost item*
+A To complain about her seat
+A To change a reservation
+= 正解 (B)。她說昨晚的音樂會把圍巾忘在座位下。
+Q Where was the woman sitting?
+A In the balcony*
+A In the front row
+A Near the stage
+A Near the exit
+= 正解 (A)。男子說圍巾在包廂區（balcony section）找到，她說她就坐在那裡的 C 排。
+Q What does the man ask the woman to bring?
+A Her ticket
+A A receipt
+A A description of the scarf
+A Identification*
+= 正解 (D)。他說來售票處拿時要帶證件（some form of identification）。
+
+# conversation
+> M-Am2: Hi, Paula. Did you see the sign on the refrigerator in the break room?
+> W-Am: About cleaning it out every Friday? Yes. Anything left after three o'clock gets thrown away.
+> M-Am2: I think it's a good idea. Last week someone left a container of soup in there for two weeks.
+> W-Am: I agree. But I often bring lunch for Monday on Friday afternoon. I guess I'll have to start bringing it on Monday morning instead.
+Q What are the speakers discussing?
+A A rule about the refrigerator*
+A A new cafeteria menu
+A A broken appliance
+A A lunch meeting
+= 正解 (A)。冰箱上貼了告示：每週五清空，三點以後還在的會丟掉。
+Q What does the man say happened last week?
+A The refrigerator stopped working.
+A The break room was closed.
+A Someone took his lunch.
+A Some food was left for a long time.*
+= 正解 (D)。他說上週有人把一盒湯放在冰箱裡兩個禮拜。
+Q What does the woman say she will do?
+A Buy her lunch at work
+A Put a sign on the door
+A Clean the refrigerator
+A Bring her Monday lunch on Monday*
+= 正解 (D)。她以前週五下午就帶週一的午餐來，現在要改成週一早上帶。
+
+# conversation with three speakers
+> M-Br: Alicia, Yuna, our clients the Morenos want a three-bedroom house within walking distance of an elementary school. Do we have anything?
+> W-Au: There's a house on Birch Lane that just came on the market. It's three blocks from Westwood Elementary.
+> W-Am2: I showed it to another couple yesterday. It's in great condition, but the backyard is quite small.
+> M-Br: The Morenos didn't mention a yard, so it might still work. Yuna, could you arrange a viewing for them this weekend?
+> W-Am2: Sure. I'll call them this afternoon.
+Q Who most likely are the speakers?
+A Teachers
+A Real estate agents*
+A Builders
+A Bank employees
+= 正解 (B)。他們幫客戶找房子、安排看屋，是房仲。
+Q What is mentioned about the house on Birch Lane?
+A It is near a school.*
+A It has a large backyard.
+A It needs repairs.
+A It has four bedrooms.
+= 正解 (A)。房子離 Westwood 小學只有三條街。後院很小，(B) 相反；屋況很好，(C) 錯。
+Q What will Yuna do this afternoon?
+A Visit the house
+A Talk to a school
+A Contact some clients*
+A Lower a price
+= 正解 (C)。男子請 Yuna 幫 Moreno 夫婦安排週末看屋，她說下午會打給他們。
+
+# conversation
+> W-Br2: Welcome to Carlton Motors. Are you interested in a particular model?
+> M-Cn: Yes, the Vela hatchback. I drive a lot in the city, and I need something small and easy to park.
+> W-Br2: The Vela is very popular for that reason. Would you like to take it for a test drive? We have one ready outside.
+> M-Cn: I'd love to. But I only have about twenty minutes before I need to get back to work.
+> W-Br2: That's enough time for a short drive around the area. I'll just need a copy of your driver's license.
+Q Why is the man interested in the Vela?
+A It is inexpensive.
+A It uses little fuel.
+A It has a large trunk.
+A It is easy to park.*
+= 正解 (D)。他說常在市區開車，需要小台、好停車的車。
+Q What does the man say about his schedule?
+A He has to return to work soon.*
+A He is free all afternoon.
+A He will come back tomorrow.
+A He has a meeting at the dealership.
+= 正解 (A)。他說大概只有二十分鐘，之後要回去上班。
+Q What does the woman need from the man?
+A A deposit
+A His car keys
+A His driver's license*
+A A business card
+= 正解 (C)。她說需要一份他的駕照影本。
+
+# conversation｜café menu
+~ <table><caption>Bayside Café — Lunch Menu</caption><tr><th>Item</th><th>Price</th></tr><tr><td>Tomato soup</td><td>$6</td></tr><tr><td>Chicken sandwich</td><td>$9</td></tr><tr><td>Garden salad</td><td>$8</td></tr><tr><td>Pasta of the day</td><td>$12</td></tr></table>
+> M-Au: Hi, I'd like to order something for lunch, but I have to be quick. My meeting starts in fifteen minutes.
+> W-Cn: Our soup and sandwiches are the fastest. The pasta takes about twenty minutes.
+> M-Au: Then I'll have the sandwich. Actually, I had a sandwich yesterday. I'll take the soup instead.
+> W-Cn: Coming right up. Would you like some bread with that? It's free with any soup.
+Q Why is the man in a hurry?
+A His train is leaving.
+A He has to pick up a friend.
+A The café is closing.
+A He has a meeting soon.*
+= 正解 (D)。他說十五分鐘後要開會。
+Q Look at the graphic. How much will the man pay?
+A $6*
+A $8
+A $9
+A $12
+= 正解 (A)。他本來要三明治，後來改點湯（I'll take the soup instead）。對照菜單，番茄湯是 6 美元。9 美元是三明治的價錢，這是陷阱。
+Q What does the woman offer?
+A A larger size
+A Free bread*
+A A discount coupon
+A A seat by the window
+= 正解 (B)。她說點湯可以免費附麵包。
+
+# conversation｜train timetable
+~ <table><caption>Departures to Brighton</caption><tr><th>Train</th><th>Departs</th><th>Arrives</th></tr><tr><td>412</td><td>8:05</td><td>9:20</td></tr><tr><td>416</td><td>8:35</td><td>9:40</td></tr><tr><td>420</td><td>9:05</td><td>10:20</td></tr><tr><td>424</td><td>9:35</td><td>10:40</td></tr></table>
+> W-Am: Jacob, our presentation in Brighton starts at ten. Which train should we take?
+> M-Br2: We need some time to walk from the station to the client's office. It takes about fifteen minutes.
+> W-Am: Then the nine-oh-five is too late. Let's take the train before it. It's an express, so it's faster.
+> M-Br2: Good. I'll buy the tickets online now. Should I get return tickets too?
+> W-Am: Yes, but make them open returns. I'm not sure how long the meeting will last.
+Q Why are the speakers going to Brighton?
+A To visit a trade fair
+A To attend a training course
+A To give a presentation*
+A To interview a job candidate
+= 正解 (C)。她說在 Brighton 的簡報十點開始。
+Q Look at the graphic. Which train will the speakers take?
+A 412
+A 416*
+A 420
+A 424
+= 正解 (B)。九點零五分那班太晚，所以搭前一班，對照時刻表是 8:35 出發、9:40 抵達的 416。8:05 的 412 是更早一班，不是「前一班」。
+Q Why does the woman want open return tickets?
+A They are cheaper.
+A The man prefers them.
+A She may stay overnight.
+A She does not know when the meeting will end.*
+= 正解 (D)。她說不確定會議要開多久，所以要不限班次的回程票。
+
+# conversation｜monthly visits
+~ <table><caption>Web Site Visits</caption><tr><th>Month</th><th>Visits</th></tr><tr><td>January</td><td>18,000</td></tr><tr><td>February</td><td>21,000</td></tr><tr><td>March</td><td>34,000</td></tr><tr><td>April</td><td>25,000</td></tr></table>
+> M-Am: Emma, I've been looking at our Web site traffic. Visits jumped a lot in one month this year.
+> W-Br: That was when our video about recycling went viral, wasn't it? It was shared all over social media.
+> M-Am: Exactly. I'd like to make more videos like that. Could you ask the design team whether they have time next month?
+> W-Br: I'll ask them, but they're busy with the catalog until the fifteenth.
+Q Look at the graphic. In which month did the video become popular?
+A January
+A February
+A March*
+A April
+= 正解 (C)。他說有一個月瀏覽量大增，是影片爆紅的時候。對照表格，跳最多的是 3 月（34,000）。
+Q What does the man want to do?
+A Hire more designers
+A Create more videos*
+A Redesign the Web site
+A Print a new catalog
+= 正解 (B)。他說想多做幾支那樣的影片。
+Q What does the woman say about the design team?
+A It has a new manager.
+A It is working on a catalog.*
+A It made the recycling video.
+A It is available next week.
+= 正解 (B)。她說設計團隊到十五號前都在忙型錄（catalog）。

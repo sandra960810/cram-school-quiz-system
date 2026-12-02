@@ -60,3 +60,9 @@
 | P1-9-4.jpg | flickr，Terry Kearney：https://www.flickr.com/photos/24490288@N04/4956637114 | CC0 |
 | P1-9-5.jpg | wordpress，Rezwan Shiblu：https://wordpress.org/photos/photo/9726697e17/ | CC0 |
 | P1-9-6.jpg | flickr，USDAgov：https://www.flickr.com/photos/41284017@N08/29912244033 | PDM |
+| P1-10-1.jpg | flickr，tu.finamore：https://www.flickr.com/photos/75983291@N07/19070827853 | CC0 |
+| P1-10-2.jpg | flickr，Wonderlane：https://www.flickr.com/photos/71401718@N00/5526839767 | CC0 |
+| P1-10-3.jpg | flickr，moonjazz：https://www.flickr.com/photos/8398907@N02/16185947752 | PDM |
+| P1-10-4.jpg | wikimedia，Binu jayakrishnan：https://commons.wikimedia.org/w/index.php?curid=38267697 | CC0 |
+| P1-10-5.jpg | stocksnap，Alex Jones：https://stocksnap.io/photo/restaurant-menu-A86F06A723 | CC0 |
+| P1-10-6.jpg | flickr，cclogg：https://www.flickr.com/photos/46244586@N02/11201237116 | CC0 |

@@ -1,0 +1,214 @@
+@test 4｜10
+// Part 4 簡短獨白 第 10 回（71～100 題）。題目全部原創。
+
+# telephone message
+> M-Br2: Hi, Ms. Gallagher. This is Felix from Northline Internet. I'm calling to let you know that the technician will arrive at your office on Wednesday between nine and eleven to install your new fiber connection. The installation usually takes about two hours, and your Internet service will be off during that time. Please make sure someone is there to let the technician in, and that the area around your current router is clear. If you need to change the appointment, just reply to the text message we sent you.
+Q What is the purpose of the call?
+A To offer a new service plan
+A To confirm an installation appointment*
+A To report a billing error
+A To ask for a payment
+= 正解 (B)。他說技師週三九點到十一點之間會到辦公室安裝新的光纖網路。
+Q What does the speaker say will happen during the installation?
+A The Internet will not be available.*
+A The phone line will be tested.
+A The router will be replaced for free.
+A The office will need to close.
+= 正解 (A)。安裝大約兩小時，期間網路會中斷（your Internet service will be off）。
+Q How can the listener change the appointment?
+A By visiting a store
+A By replying to a text message*
+A By calling the technician
+A By sending an e-mail
+= 正解 (B)。要改時間的話，回覆他們傳的簡訊就可以。
+
+# announcement
+> W-Am2: Good evening, and welcome to tonight's performance of <i>The Winter Garden</i> at the Royal Crescent Theater. Before we begin, please make sure your mobile phones are switched off. Photography and recording are not allowed during the performance. There will be one twenty-minute intermission, during which drinks will be served in the upper lobby. And if you'd like to meet the cast, they'll be signing programs at the stage door after the show.
+Q Where is the announcement being made?
+A At a museum
+A At a restaurant
+A At a theater*
+A At an airport
+= 正解 (C)。她歡迎觀眾來看 Royal Crescent Theater 今晚的演出。
+Q What will happen during the intermission?
+A Programs will be sold.
+A Drinks will be served.*
+A The stage will be changed.
+A A video will be shown.
+= 正解 (B)。中場休息時在樓上大廳提供飲料。
+Q What can audience members do after the show?
+A Take a backstage tour
+A Buy discounted tickets
+A Get autographs from the actors*
+A Take photographs of the stage
+= 正解 (C)。演員會在後台門口幫大家在節目單上簽名（signing programs）。
+
+# excerpt from a meeting
+> M-Au: Let's move on to our delivery times. Over the past three months, the average time from order to delivery has gone up from two days to almost four. The main reason is that our warehouse in Carlsby is too small for the number of orders we're getting. Management has approved renting a second warehouse near the airport, which should open in May. Until then, I'd like the evening shift to start an hour earlier so we can pack more orders each day.
+Q What problem is the speaker discussing?
+A Deliveries are taking longer.*
+A Products have been damaged.
+A Orders have decreased.
+A Staff are leaving the company.
+= 正解 (A)。過去三個月，從下單到送達的平均時間從兩天增加到快四天。
+Q What does the speaker say caused the problem?
+A A warehouse that is too small*
+A A lack of drivers
+A Bad weather
+A A computer error
+= 正解 (A)。他說主要原因是 Carlsby 的倉庫太小，應付不了訂單量。
+Q What does the speaker ask the evening shift to do?
+A Work on weekends
+A Check orders more carefully
+A Move to the new warehouse
+A Start work earlier*
+= 正解 (D)。他希望晚班提早一小時開始，每天多包一些訂單。
+
+# radio broadcast
+> W-Br: Good morning, this is Lakeside Radio. Starting today, the city's new recycling program begins in all neighborhoods. Residents will now receive a green bin for food waste in addition to their blue recycling bin. Food waste will be collected every Tuesday and turned into compost for city parks. If you haven't received your green bin yet, you can pick one up for free at the city hall on Monday or Friday. More information is available on the city's Web site.
+Q What is the main topic of the broadcast?
+A A new park
+A A change in bus routes
+A A city election
+A A recycling program*
+= 正解 (D)。廣播說市府新的回收計畫今天開始實施。
+Q What will happen to the food waste?
+A It will be sold to farmers.
+A It will be sent to another city.
+A It will be burned for energy.
+A It will be made into compost.*
+= 正解 (D)。廚餘每週二收，做成堆肥給市立公園用。
+Q How can residents get a green bin?
+A By ordering online
+A By calling the radio station
+A By going to the city hall*
+A By paying a fee
+= 正解 (C)。還沒拿到綠色桶子的人，週一或週五可以到市政府免費領。
+
+# advertisement
+> M-Am: Want to speak a new language before your next trip? LinguaLeap offers live online lessons with native-speaking teachers in twelve languages. Lessons are just twenty-five minutes long, so you can fit them into even the busiest day. You can book a lesson as little as one hour in advance, and our app reminds you of new words every day. Sign up this week and receive your first five lessons at half price.
+Q What does LinguaLeap provide?
+A Travel guides
+A Translation services
+A Online language lessons*
+A Language textbooks
+= 正解 (C)。LinguaLeap 提供十二種語言的線上真人課程。
+Q What does the speaker say about the lessons?
+A They must be booked a week ahead.
+A They are held in groups.
+A They are short.*
+A They are free.
+= 正解 (C)。每堂只有 25 分鐘，再忙也排得進去。可以前一小時預約，(A) 錯。
+Q What is offered this week?
+A A free app
+A A discount on the first lessons*
+A A free trip
+A A gift card
+= 正解 (B)。這週報名，前五堂半價。
+
+# tour
+> W-Cn: Welcome to Greystone Castle. My name is Maria, and I'll be your guide this morning. The castle was built in the thirteenth century and was home to the same family for over five hundred years. We'll begin in the Great Hall, then climb the north tower for a view of the valley. There are one hundred and twelve steps, so if you'd prefer not to climb, you're welcome to wait in the courtyard. Please note that the gardens are closed today for planting, but they'll reopen tomorrow.
+Q Where does the tour begin?
+A In the north tower
+A In the Great Hall*
+A In the gardens
+A In the courtyard
+= 正解 (B)。導覽從大廳（the Great Hall）開始，之後再爬北塔。
+Q What does the speaker say listeners can do if they do not want to climb?
+A Wait in the courtyard*
+A Take an elevator
+A Visit the gift shop
+A Watch a video
+= 正解 (A)。不想爬樓梯的人可以在中庭等。
+Q Why are the gardens closed today?
+A Because of bad weather
+A For a private event
+A For repairs to a wall
+A For planting*
+= 正解 (D)。花園今天因為種植作業關閉（closed today for planting），明天重新開放。
+
+# news report
+> M-Cn: In local news, the Fairview Public Library has announced that it will stay open until ten P.M. on weekdays starting next month, three hours later than now. Library director Grace Owusu said the change is in response to requests from students and people who work during the day. The library will also open a new study room with twenty desks on the second floor. The longer hours are being funded by a donation from a local technology company, Velto Systems.
+Q What change is the library making?
+A It is moving to a new building.
+A It is extending its opening hours.*
+A It is closing on weekends.
+A It is charging a membership fee.
+= 正解 (B)。下個月起平日開到晚上十點，比現在晚三小時。
+Q According to Ms. Owusu, why is the change being made?
+A To reduce costs
+A To respond to user requests*
+A To attract tourists
+A To host more events
+= 正解 (B)。她說這是回應學生和白天上班族的要求。
+Q How is the change being paid for?
+A With a gift from a company*
+A With government money
+A With higher fines
+A With ticket sales
+= 正解 (A)。延長開放時間的經費來自當地科技公司 Velto Systems 的捐款。
+
+# talk
+> W-Au: Hello, everyone, and welcome to your first day at Kemper Pharmaceuticals. I'm Diane from human resources. This morning, you'll get your ID badges and laptops, and then we'll have a tour of the building, including the laboratories. Please remember that you'll need to wear a lab coat and safety glasses in all laboratory areas. After lunch, you'll meet your managers, who'll explain your projects. Lunch today is provided in the staff cafeteria on the ground floor.
+Q Who most likely are the listeners?
+A Visiting customers
+A New employees*
+A Laboratory inspectors
+A University students
+= 正解 (B)。她歡迎大家第一天到 Kemper Pharmaceuticals 上班。
+Q What must listeners wear in the laboratories?
+A Name tags
+A Gloves
+A Lab coats and safety glasses*
+A Hard hats
+= 正解 (C)。在實驗室區域要穿實驗衣、戴護目鏡。
+Q What will happen after lunch?
+A Listeners will meet their managers.*
+A Listeners will receive laptops.
+A There will be a building tour.
+A There will be a safety test.
+= 正解 (A)。午餐後會和主管見面，主管會說明工作專案。拿筆電和參觀大樓是早上，這是陷阱。
+
+# announcement｜gate information
+~ <table><caption>Platform Information — Westbury Station</caption><tr><th>Platform</th><th>Destination</th></tr><tr><td>1</td><td>Oakdale</td></tr><tr><td>2</td><td>Riverton</td></tr><tr><td>3</td><td>Kingsley</td></tr><tr><td>4</td><td>Marlow</td></tr></table>
+> M-Br: Attention, passengers. Because of a signal failure, the ten fifteen train to Riverton will now depart from the platform normally used for trains to Marlow. The Marlow train will leave from Platform 2 instead. We apologize for the confusion. Passengers traveling to Riverton with bicycles are reminded to board at the front of the train, where there is space for bikes. The café on Platform 1 is offering free coffee to passengers affected by the change.
+Q Look at the graphic. Which platform will the Riverton train leave from?
+A Platform 1
+A Platform 2
+A Platform 3
+A Platform 4*
+= 正解 (D)。往 Riverton 的車改從平常往 Marlow 的月台出發。對照看板，Marlow 是第 4 月台。第 2 月台是 Riverton 原本的月台，現在改給 Marlow 的車用，這是陷阱。
+Q Why has the change been made?
+A There is a problem with a signal.*
+A A train is late.
+A A platform is being cleaned.
+A Bad weather is expected.
+= 正解 (A)。廣播說因為號誌故障（a signal failure）。
+Q What is offered to affected passengers?
+A A free newspaper
+A A ticket refund
+A A seat upgrade
+A A free drink*
+= 正解 (D)。第 1 月台的咖啡店提供受影響的旅客免費咖啡。
+
+# excerpt from a meeting｜budget
+~ <table><caption>Marketing Budget — Next Year</caption><tr><th>Item</th><th>Amount</th></tr><tr><td>Online ads</td><td>$60,000</td></tr><tr><td>Trade shows</td><td>$45,000</td></tr><tr><td>Print ads</td><td>$20,000</td></tr><tr><td>Sponsorships</td><td>$15,000</td></tr></table>
+> W-Br2: Here's the proposed marketing budget for next year. As you can see, most of the money goes to online advertising, since that's where most of our new customers find us. However, I'd like to make one change. Print ads haven't brought us many customers lately, so I suggest we cut that amount completely and add it to the trade show budget instead. Trade shows have given us our biggest orders. I'll present the final version to the director on Thursday.
+Q According to the speaker, why does most of the budget go to online ads?
+A They are cheaper.
+A The director requested it.
+A Most new customers come from them.*
+A They are easy to measure.
+= 正解 (C)。她說大部分新客戶是從網路上找到他們的。
+Q Look at the graphic. How much will be spent on trade shows if the change is accepted?
+A $20,000
+A $45,000
+A $60,000
+A $65,000*
+= 正解 (D)。她建議把平面廣告的 20,000 全部拿掉，加到商展預算。對照表格，45,000 加 20,000 是 65,000 美元。
+Q What will the speaker do on Thursday?
+A Present a budget to a director*
+A Meet with customers
+A Attend a trade show
+A Place an online ad
+= 正解 (A)。她週四要把最終版本報告給總監。
