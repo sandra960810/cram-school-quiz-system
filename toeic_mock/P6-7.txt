@@ -1,0 +1,131 @@
+@test 6｜7
+// Part 6 段落填空 第 7 回（131～146 題）。題目全部原創。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: All staff<br>From: Tobias Lindqvist, Security Office<br>Date: 6 March<br>Subject: New visitor sign-in system</span>
+| Dear colleagues,
+| Starting on Monday, 13 March, all visitors to our building will sign in using a tablet at the reception desk. The system will print a name badge with the visitor's photo and the name of the employee they are {131}.
+| When a visitor arrives, you will receive an e-mail and a text message. {132}. Please come down to the lobby to meet your guest within ten minutes.
+| Paper sign-in sheets will no longer be {133}. If you are expecting a large group, please register the visitors' names in advance so that their badges can be printed {134}.
+| Tobias Lindqvist
+Q
+A meet
+A meeting*
+A met
+A meets
+= 正解 (B)。the employee they are meeting 是現在進行式（他們要見的員工），are 後面接 meeting。meet、meets 不能接在 are 後面；met 放在 are 後面變成被動語態，意思不通。
+Q
+A Our reception desk is open until 6:00 P.M.
+A The tablet was bought from a local supplier
+A Both will include the visitor's name and company*
+A Visitors must return their badges to the shredder
+= 正解 (C)。前一句說訪客到了你會收到電子郵件和簡訊，接「兩者都會寫出訪客的姓名與公司」最順，Both 指的就是這兩種通知。(B) 和通知無關；(A) 和訪客到達的通知接不上；(D) 名牌放進碎紙機不合理。
+Q
+A use
+A using
+A used*
+A user
+= 正解 (C)。be used 是被動語態：紙本簽到表將不再被使用。use 是原形；using 是主動進行；user 是名詞。
+Q
+A behind
+A ahead*
+A after
+A again
+= 正解 (B)。前面說大型團體請事先登記，名牌就能「提前」印好，用 ahead。behind 是落後；after 後面要接受詞；again 是再一次，意思都不通。
+
+# advertisement
+| @doc Advertisement
+| <b>Marlowe Moving Services</b>
+| Moving your home or office doesn't have to be stressful. For over twenty years, Marlowe Moving has helped families and businesses across the region relocate quickly and {135}.
+| Our experienced crews will pack, load, and transport your belongings with care. We also offer secure storage {136} you need to keep some items for a few weeks or months.
+| {137}. Simply tell us how many rooms you have, and we'll send you a detailed quote within 24 hours, with no hidden fees.
+| Call 555-0128 today. Bookings for the summer months fill up quickly, so it is {138} to reserve your date early.
+Q
+A safe
+A safely*
+A safety
+A safer
+= 正解 (B)。and 連接兩個副詞，前面是 quickly，後面也要用副詞 safely 修飾 relocate。safe 是形容詞；safety 是名詞；safer 是比較級形容詞。
+Q
+A if*
+A unless
+A so
+A whereas
+= 正解 (A)。if you need to keep some items 是「如果你需要存放一些物品」，提供倉儲服務。unless 意思相反；so 表示結果；whereas 表示對比，都不通。
+Q
+A Our offices are closed on public holidays
+A Many of our movers have been with us for years
+A Getting an estimate is easy*
+A Boxes can be purchased at any hardware store
+= 正解 (C)。後面接「只要告訴我們有幾個房間，24 小時內寄詳細報價」，前面放「取得估價很簡單」最順。(A) 和報價無關；(B) 應該接在介紹員工的段落；(D) 和報價流程接不上。
+Q
+A advise
+A advisor
+A advising
+A advisable*
+= 正解 (D)。it is advisable to… 是「最好…」，be 動詞後面接形容詞 advisable。advise 是動詞；advising 是動名詞或分詞；advisor 是名詞。
+
+# article
+| @doc Article
+| <b>Coastline Air to Fly Direct to Lisbon</b>
+| PORTMOUTH (14 January) — Coastline Air announced yesterday that it will begin direct flights between Portmouth and Lisbon on 2 May. Until now, travelers have had to change planes in London, which {139} added three hours to the journey.
+| The new route will operate four times a week, {140} on Mondays, Wednesdays, Fridays, and Sundays.
+| "Lisbon is one of the most requested destinations among our customers," said Coastline's chief executive, Rachel Moss. {141}. To celebrate the launch, Coastline is offering one-way fares from $99 for tickets {142} before the end of February.
+Q
+A typically*
+A typical
+A typicality
+A type
+= 正解 (A)。修飾動詞 added 要用副詞 typically（通常）。typical 是形容詞；typicality 和 type 是名詞。
+Q
+A depart
+A departing*
+A departed
+A departure
+= 正解 (B)。departing on Mondays… 是分詞構句，補充說明航班「在週一、三、五、日出發」。depart 是原形；departed 是過去式；departure 是名詞，前面要有介系詞或冠詞。
+Q
+A "We expect the flights to be popular with both tourists and business travelers."*
+A "Our London office will close next year."
+A "We have reduced the number of flight attendants."
+A "Lisbon's airport was built in 1942."
+= 正解 (A)。前一句說里斯本是顧客最常要求的目的地之一，接著說「預期這條航線會受觀光客和商務旅客歡迎」最順。(B) 與新航線無關；(C) 是負面消息，和開航慶祝不合；(D) 機場的歷史和上下文無關。
+Q
+A booked*
+A booking
+A book
+A books
+= 正解 (A)。tickets booked before… 是過去分詞修飾 tickets（在二月底前「被訂」的票）。book、books 是動詞；booking 是主動，意思不對。
+
+# letter
+| @doc Letter
+| Dear Ms. Nakamura,
+| Welcome to Thornbury Logistics! We are very pleased that you have {143} our offer to join the accounting department as a financial analyst.
+| Your first day will be Monday, 4 August. Please arrive at our main office at 8:30 A.M. and ask for me at the reception desk. The morning will be spent on an orientation session with other new employees. {144}.
+| Please bring a form of photo identification and your bank details so that we can {145} your payroll information. Lunch will be provided on your first day.
+| If you have any questions before you start, please feel free to contact me. We look forward to {146} with you.
+| Sincerely,<br>Graham Pierce, Human Resources
+Q
+A accessed
+A excepted
+A expected
+A accepted*
+= 正解 (D)。accept an offer 是「接受錄取」。excepted 是「除外」；expected 是「預期」；accessed 是「存取」，這三個字形相近是陷阱。
+Q
+A The accounting department is hiring two more analysts
+A Our company was founded more than thirty years ago
+A In the afternoon, you will meet your team and see your workspace*
+A Parking is not available near the main office
+= 正解 (C)。前一句說早上是新人說明會，接「下午會見到你的團隊、看你的座位」，依時間順序說明第一天的安排最順。(B) 公司歷史和第一天行程無關；(A) 和她的報到無關；(D) 與前後文接不上。
+Q
+A set aside
+A set off
+A set back
+A set up*
+= 正解 (D)。set up your payroll information 是「設定、建立你的薪資資料」。set off 是出發；set back 是延誤；set aside 是擱置、保留，意思都不通。
+Q
+A work
+A worked
+A works
+A working*
+= 正解 (D)。look forward to 的 to 是介系詞，後面要接動名詞 working。work、works 是原形和第三人稱；worked 是過去式。

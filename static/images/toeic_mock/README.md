@@ -42,3 +42,9 @@
 | P1-6-4.jpg | flickr，USDAgov：https://www.flickr.com/photos/41284017@N08/7339544518 | PDM |
 | P1-6-5.jpg | flickr，Mike B in Colorado：https://www.flickr.com/photos/63042497@N00/5448869457 | CC0 |
 | P1-6-6.jpg | flickr，sjpowermac：https://www.flickr.com/photos/41890311@N06/48832882188 | CC0 |
+| P1-7-1.jpg | flickr，U.S. Embassy Jakarta, Indonesia：https://www.flickr.com/photos/39809323@N03/7332469646 | PDM |
+| P1-7-2.jpg | flickr，Presidio of Monterey: DLIFLC & USAG：https://www.flickr.com/photos/38345529@N05/6385668459 | PDM |
+| P1-7-3.jpg | flickr，USDAgov：https://www.flickr.com/photos/41284017@N08/13976872604 | PDM |
+| P1-7-4.jpg | flickr，Terry Kearney：https://www.flickr.com/photos/24490288@N04/47173927081 | CC0 |
+| P1-7-5.jpg | flickr，Foto Miki Digital：https://www.flickr.com/photos/96511847@N04/10798118844 | PDM |
+| P1-7-6.jpg | wikimedia，Paulina on earth：https://commons.wikimedia.org/w/index.php?curid=147778136 | CC0 |

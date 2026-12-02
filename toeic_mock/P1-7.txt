@@ -1,0 +1,56 @@
+@test 1｜7
+// Part 1 照片描述 第 7 回（1～6 題）。照片是 CC0／公眾領域，來源見 static/images/toeic_mock/README.md。
+
+Q
+@img P1-7-1.jpg
+V W-Am
+A A man is getting out of bed.
+A A woman is taking a patient's temperature.*
+A A woman is closing a curtain.
+A A man is reading a medical chart.
+= 正解 (B)。女子拿著體溫計放進坐在病床上男子的嘴裡，在幫病人量體溫。(A) 男子坐著，沒有要下床；(C) 布簾拉著，但女子沒有在拉；(D) 男子沒有在看病歷。
+
+Q
+@img P1-7-2.jpg
+V M-Br
+A Some people are swimming in the ocean.
+A Some houses are being built near the shore.
+A Some boats are pulled up on the sand.
+A A person is running along a beach.*
+= 正解 (D)。一個人沿著海灘的浪邊跑步，後面是一排海邊房子。(A) 海裡沒有人游泳；(C) 沙灘上沒有船；(B) 房子是蓋好的，沒有在施工。
+
+Q
+@img P1-7-3.jpg
+V W-Au
+A They're painting a wooden fence.
+A They're seated next to one another.*
+A They're standing under a tree.
+A They're putting on their hats.
+= 正解 (B)。兩個男人和一個小孩並排坐在木頭長椅上。(A) 沒有人在油漆圍籬；(C) 他們是坐著，不是站著；(D) 地上有一頂帽子，但沒有人在戴。
+
+Q
+@img P1-7-4.jpg
+V M-Cn
+A A railing runs alongside a waterway.*
+A A boat is passing under a bridge.
+A Some workers are repairing a stone wall.
+A Some people are fishing from a bridge.
+= 正解 (A)。高架水道橋上的水道旁邊有一整排欄杆。(B) 船是在橋上的水道裡，不是從橋下經過，這是陷阱；(C) 沒有人在修石牆；(D) 沒有人在釣魚。
+
+Q
+@img P1-7-5.jpg
+V W-Br
+A A laptop has been placed on a counter.*
+A Some visitors are waiting on a sofa.
+A A receptionist is answering the phone.
+A Some lights are being installed in the ceiling.
+= 正解 (A)。接待櫃台上放著一台筆電，旁邊沒有人。(C) 照片裡沒有人；(B) 沙發上沒有人在等；(D) 天花板的燈已經裝好，沒有人在裝。
+
+Q
+@img P1-7-6.jpg
+V M-Am
+A Some people are pushing a wheelbarrow.
+A A man is digging with a shovel.
+A A man is kneeling to plant a small tree.*
+A Some plants are being watered.
+= 正解 (C)。一個戴綠帽的男子蹲跪在地上種一棵小樹苗，旁邊有人站著看。(B) 鏟子插在土裡，沒有人在用；(A) 沒有人在推手推車；(D) 沒有人在澆水。

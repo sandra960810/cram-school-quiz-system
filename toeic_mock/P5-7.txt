@@ -1,0 +1,212 @@
+@test 5｜7
+// Part 5 句子填空 第 7 回（101～130 題）。題目全部原創。
+
+Q Ms. Dalton asked the caterer to deliver the sandwiches to ____ office before noon.
+A she
+A her*
+A hers
+A herself
+= 正解 (B)。名詞 office 前面要用所有格 her。she 是主格；hers 是所有格代名詞，後面不接名詞；herself 是反身代名詞。
+
+Q The museum's new wing is expected to attract ____ visitors from overseas.
+A many*
+A much
+A every
+A each
+= 正解 (A)。visitors 是可數複數名詞，用 many。much 修飾不可數名詞；every 和 each 後面接單數名詞。
+
+Q All employees must wear safety glasses ____ they are in the production area.
+A while*
+A during
+A despite
+A within
+= 正解 (A)。空格後面是完整子句 they are in…，要用連接詞 while（當…的時候）。during、despite、within 都是介系詞，後面接名詞。
+
+Q The marketing team worked ____ to finish the campaign before the product launch.
+A tirelessly*
+A tireless
+A tiredness
+A tire
+= 正解 (A)。修飾動詞 worked 要用副詞 tirelessly（不辭辛勞地）。tireless 是形容詞；tiredness 是名詞；tire 是動詞或名詞。
+
+Q Applications for the summer internship program must be ____ by 30 April.
+A submit
+A submitting
+A submitted*
+A submission
+= 正解 (C)。must be 後面接過去分詞構成被動語態：申請書「被繳交」。submit 是原形；submitting 是主動進行；submission 是名詞。
+
+Q The board of directors will make a final ____ on the merger next week.
+A decision*
+A decisive
+A decisively
+A decide
+= 正解 (A)。冠詞 a 和形容詞 final 後面要接名詞 decision。decide 是動詞；decisive 是形容詞；decisively 是副詞。
+
+Q Mr. Okafor has worked at Brennan Engineering ____ more than fifteen years.
+A for*
+A since
+A during
+A until
+= 正解 (A)。現在完成式表示持續一段時間，接「一段期間」用 for。since 後面接時間起點，例如 since 2010；during 不接「more than + 時間長度」這種說法；until 表示到某時為止。
+
+Q The hotel offers a free breakfast to guests ____ stay for three nights or longer.
+A whose
+A which
+A who*
+A whom
+= 正解 (C)。先行詞 guests 是人，關係代名詞在子句裡當主詞（___ stay），用 who。which 用於事物；whose 後面接名詞；whom 是受格。
+
+Q Because of the heavy snow, the conference was ____ until the following week.
+A preferred
+A prevented
+A performed
+A postponed*
+= 正解 (D)。因為大雪，會議「延期」到下週，用 postponed。prevented 是阻止；performed 是表演；preferred 是偏好，意思都不通。
+
+Q The new software is ____ easier to use than the previous version.
+A very
+A much*
+A many
+A so
+= 正解 (B)。修飾比較級 easier 要用 much（…得多）。very 和 so 不能修飾比較級；many 修飾可數名詞。
+
+Q Visitors are asked to turn off their mobile phones ____ entering the concert hall.
+A unless
+A before*
+A although
+A whether
+= 正解 (B)。before entering 表示「進入之前」，before 可以接動名詞。unless、although、whether 是連接詞，後面要接子句，不接 entering。
+
+Q Ms. Huang was promoted to sales manager because of her ____ results last year.
+A remark
+A remarkable*
+A remarkably
+A remarked
+= 正解 (B)。所有格 her 和名詞 results 之間要放形容詞 remarkable（出色的）。remarkably 是副詞；remark 是名詞或動詞；remarked 是過去式。
+
+Q Neither the manager ____ her assistant was available to answer the reporter's questions.
+A or
+A and
+A but
+A nor*
+= 正解 (D)。neither A nor B 是固定搭配（A 和 B 都不）。either 才搭 or；both 搭 and；not only 搭 but also。
+
+Q The company plans to ____ its operations to South America by the end of next year.
+A expose
+A expense
+A explain
+A expand*
+= 正解 (D)。expand its operations to South America 是「把業務擴展到南美」。expense 是名詞（費用）；explain 是解釋；expose 是暴露，意思都不通。
+
+Q If the shipment ____ on time, we would have been able to open the store on Monday.
+A had arrived*
+A arrived
+A arrives
+A will arrive
+= 正解 (A)。主要子句是 would have been able to（與過去事實相反），if 子句要用過去完成式 had arrived。arrives、will arrive 是一般條件；arrived 用於與現在事實相反。
+
+Q The instructions for assembling the shelf are printed ____ the inside of the box lid.
+A on*
+A at
+A in
+A by
+= 正解 (A)。印在盒蓋內側的「表面上」用 on。in 是在裡面；at 指一個點；by 是旁邊或「由」。
+
+Q Our customer service representatives are available to help you ____ the day.
+A between
+A among
+A throughout*
+A beside
+= 正解 (C)。throughout the day 是「一整天」。among 用於三者以上之間；between 用於兩者之間；beside 是在旁邊。
+
+Q The CEO thanked the staff for ____ hard work during the busy holiday season.
+A they
+A them
+A their*
+A theirs
+= 正解 (C)。名詞片語 hard work 前面要用所有格 their。they 是主格；them 是受格；theirs 是所有格代名詞。
+
+Q Please read the contract ____ before you sign it.
+A care
+A careful
+A cared
+A carefully*
+= 正解 (D)。修飾動詞 read 要用副詞 carefully。careful 是形容詞；care 是名詞或動詞；cared 是過去式。
+
+Q The new branch office will be ____ located near the central train station.
+A conveniences
+A convenient
+A convenience
+A conveniently*
+= 正解 (D)。修飾過去分詞 located 要用副詞 conveniently（便利地）。convenient 是形容詞；convenience、conveniences 是名詞。
+
+Q Customers who are not completely ____ with their purchase may return it within 30 days.
+A satisfy
+A satisfying
+A satisfaction
+A satisfied*
+= 正解 (D)。be satisfied with 是「對…滿意」，顧客是感到滿意的人，用過去分詞 satisfied。satisfying 是「令人滿意的」，形容事物；satisfy 是動詞；satisfaction 是名詞。
+
+Q While Ms. Romero is away this week, all inquiries should be ____ to her assistant, Mr. Lee.
+A informed
+A applied
+A directed*
+A reminded
+= 正解 (C)。be directed to 是「轉給、交給…處理」：詢問請轉給她的助理。applied to 是「適用於」；informed 和 reminded 的受詞要是人，不能說「詢問被通知給助理」。
+
+Q The factory has reduced its energy use by 20 percent ____ installing solar panels on the roof.
+A in
+A by*
+A with
+A from
+= 正解 (B)。by + 動名詞表示「藉由…方法」：藉由在屋頂裝太陽能板減少用電。in、with、from 不表示方法。
+
+Q The quarterly report shows that sales have increased ____ in the Asian market.
+A steadily*
+A steady
+A steadiness
+A steadied
+= 正解 (A)。修飾動詞 have increased 要用副詞 steadily（穩定地）。steady 是形容詞；steadiness 是名詞；steadied 是過去式。
+
+Q Only employees with a valid ID card are ____ to enter the server room.
+A received
+A admitted
+A accepted
+A permitted*
+= 正解 (D)。be permitted to + 原形動詞是「被允許做…」。admitted 後面通常接 to + 地點（admitted to the room）；accepted、received 不接 to enter 這種用法。
+
+Q The workshop will cover several topics, ____ time management and public speaking.
+A include
+A including*
+A includes
+A included
+= 正解 (B)。including 是介系詞用法，後面接名詞舉例：包括時間管理和公開演講。include、includes 是動詞，句子已經有動詞 will cover；included 放這裡要寫成 … included 在後面。
+
+Q Mr. Fischer asked that the budget figures ____ checked again before the meeting.
+A are
+A be*
+A were
+A being
+= 正解 (B)。ask that 後面的子句用原形動詞（假設語氣），所以是 be checked。are、were 是一般動詞變化；being 不能當子句的動詞。
+
+Q The design team is ____ for creating all of the company's advertising materials.
+A responsive
+A responsible*
+A response
+A responsibly
+= 正解 (B)。be responsible for 是「負責…」。responsive 是「反應快的」；response 是名詞；responsibly 是副詞。
+
+Q Ticket holders may enter the stadium as early as two hours ____ the start of the game.
+A prior
+A ahead
+A before*
+A advance
+= 正解 (C)。two hours before the start 是「開賽前兩小時」。prior 要用 prior to；ahead 要用 ahead of；advance 要用 in advance of。
+
+Q The company's annual picnic will be held at Laurel Park, ____ the weather is bad.
+A because
+A so that
+A unless*
+A as soon as
+= 正解 (C)。unless the weather is bad 是「除非天氣不好」，野餐才不會辦在公園。because 意思是因為天氣不好才辦在公園，不合理；so that 表示目的；as soon as 是一…就…。
