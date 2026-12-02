@@ -1,0 +1,479 @@
+@test 7｜7
+// Part 7 閱讀理解 第 7 回（147～200 題）。文中的公司、人名、數字都是虛構的。
+
+# coupon
+| @doc Coupon
+| <b>Bella Napoli Pizzeria</b>
+| Buy any large pizza and get a second large pizza of equal or lesser value FREE!
+| Valid Monday to Thursday only, for dine-in or takeout orders. Not valid for delivery. One coupon per table. Please present this coupon when ordering.
+| Expires 30 June. 14 Corbin Street — 555-0172
+Q What is offered with the coupon?
+A A free drink with any pizza
+A A free pizza when another is bought*
+A Free delivery on large orders
+A A discount on dessert
+= 正解 (B)。優惠券寫買一個大披薩，送一個同價或較便宜的大披薩（get a second large pizza … FREE）。
+Q What is a condition of using the coupon?
+A It must be shown when ordering.*
+A It can be used only on weekends.
+A It is valid for delivery orders only.
+A It can be combined with other coupons.
+= 正解 (A)。優惠券寫 Please present this coupon when ordering（點餐時出示）。只限週一到週四，(B) 錯；外送不適用，(C) 相反。
+
+# text-message chain
+| @doc Text messages
+| <span class="chat"><b>Luis Ortega [2:14 P.M.]</b><br>Hi, Brenda. I'm at 48 Ashcombe Road with the washing machine, but nobody's answering the door.</span>
+| <span class="chat"><b>Brenda Kwan [2:15 P.M.]</b><br>Let me check the order. The customer asked for delivery between 3 and 5.</span>
+| <span class="chat"><b>Luis Ortega [2:16 P.M.]</b><br>Oh. The schedule on my tablet says 2 to 4.</span>
+| <span class="chat"><b>Brenda Kwan [2:17 P.M.]</b><br>Sorry about that. The system must not have updated. Can you do your next delivery first and come back?</span>
+| <span class="chat"><b>Luis Ortega [2:18 P.M.]</b><br>No problem. The next one is only ten minutes away.</span>
+Q Why is Mr. Ortega unable to complete the delivery?
+A He has the wrong address.
+A He arrived earlier than the customer requested.*
+A The washing machine is damaged.
+A His truck has broken down.
+= 正解 (B)。客人要求 3 點到 5 點送貨，他 2 點多就到了，因為平板上的時間沒更新。
+Q At 2:18 P.M., what does Mr. Ortega mean when he writes, "No problem"?
+A He agrees to change the order of his deliveries.*
+A He has fixed his tablet.
+A The customer has finally answered the door.
+A He does not need any help carrying the machine.
+= 正解 (A)。Ms. Kwan 請他先送下一家再回來，他回「沒問題」，表示同意調整送貨順序。
+
+# notice
+| @doc Notice
+| <b>Rivermill Shopping Centre — Lost and Found</b>
+| Items found in the shopping centre are kept at the Customer Service Desk on the ground floor, next to the main entrance. Items are held for 30 days. After that, they are donated to local charities, except for wallets, phones, and identification cards, which are handed to the police.
+| To claim an item, you must describe it and show photo identification. You can also check our online list of found items at www.rivermillcentre.com/lostfound.
+Q Where is the Customer Service Desk?
+A Next to the parking garage
+A On the top floor
+A Near the main entrance*
+A Inside the police station
+= 正解 (C)。告示說服務台在一樓、主要入口旁邊（next to the main entrance）。
+Q What happens to a lost phone after 30 days?
+A It is given to the police.*
+A It is donated to a charity.
+A It is sold online.
+A It is thrown away.
+= 正解 (A)。一般物品 30 天後捐給慈善機構，但錢包、手機、證件例外，要交給警察。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Farah Siddiqui<br>From: Reservations, Tilbury Car Rental<br>Date: 2 August<br>Subject: Booking TCR-55817</span>
+| Dear Ms. Siddiqui,
+| Thank you for booking with Tilbury Car Rental. Your compact car will be ready for pick-up at our Halston Airport counter on 9 August at 4:00 P.M. and is due back on 12 August by the same time.
+| Please bring your driver's license and the credit card used for the booking. If your flight is delayed, we will hold your car for up to three hours. The car will have a full tank of fuel, and it should be returned full to avoid a refueling charge.
+| Tilbury Car Rental
+Q What is the purpose of the e-mail?
+A To advertise a new location
+A To confirm a reservation*
+A To request a payment
+A To apologize for a delay
+= 正解 (B)。信上感謝她預訂，說明取車時間地點和要帶的東西，是在確認預約。
+Q What is Ms. Siddiqui asked to do?
+A Arrive three hours early
+A Pick up the car downtown
+A Pay with cash
+A Return the car with a full tank*
+= 正解 (D)。信上說車子交車時是滿油，還車也要加滿，否則要付加油費。
+
+# article
+| @doc Article
+| <b>Old Textile Mill Becomes Arts Center</b>
+| BRAXTON (9 October) — After three years of renovation, the former Hollis Textile Mill on Canal Street will reopen next month as the Hollis Arts Center. — [1] — The building, which produced cotton cloth for more than a century, had been empty since 1998.
+| The center will include artist studios, a 200-seat theater, and a café on the ground floor. — [2] — Twenty local artists have already signed agreements to rent studio space.
+| Much of the original building has been preserved, including the large brick chimney and the wooden ceiling beams. — [3] — The opening celebration will take place on 8 November and is free to the public. — [4] —
+Q What is the article mainly about?
+A A theater performance
+A The history of cotton production
+A A new use for an old building*
+A A company moving to Canal Street
+= 正解 (C)。文章說舊紡織廠改建成藝術中心，是老建築的新用途。
+Q What is indicated about the building?
+A It has been empty for many years.*
+A It is being torn down.
+A It is still used as a mill.
+A It has a modern glass roof.
+= 正解 (A)。文章說這棟樓從 1998 年起就空著（had been empty since 1998）。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "Visitors will also be able to see some of the mill's old weaving machines on display."
+A [1]
+A [2]
+A [3]*
+A [4]
+= 正解 (C)。句子說「訪客也能看到展示的舊織布機」，also 呼應前一句「保留了大煙囪和木頭橫樑」，都是在講保留下來的原有東西，所以放在 [3]。
+
+# memo
+| @doc Memo
+| <span class="hd">To: All Weston Partners staff<br>From: Ravi Chandran, Office Manager<br>Date: 28 May<br>Re: Summer dress code</span>
+| From 1 June to 31 August, employees may wear business casual clothing from Monday to Friday, rather than on Fridays only. Neat trousers, skirts, and short-sleeved shirts are acceptable. Jeans, shorts, and sports shoes are still not permitted.
+| Please remember that employees who are meeting clients should continue to wear formal business clothing on those days.
+| If you have any questions about what is appropriate, please speak to your team leader.
+Q What is the purpose of the memo?
+A To introduce a new uniform
+A To announce a temporary change in a policy*
+A To explain a new holiday schedule
+A To remind staff about a client meeting
+= 正解 (B)。備忘錄說 6 月到 8 月每天都可以穿商務休閒服，不只週五，是暑期暫時的規定改變。
+Q What clothing is NOT allowed?
+A Short-sleeved shirts
+A Skirts
+A Neat trousers
+A Jeans*
+= 正解 (D)。牛仔褲、短褲和運動鞋仍然不行（still not permitted）。其他三項都寫可以穿。
+Q Who should wear formal clothing?
+A Team leaders
+A Staff working on Fridays
+A New employees
+A Staff who are meeting clients*
+= 正解 (D)。要見客戶的員工當天仍要穿正式商務服裝。
+
+# Web page
+| @doc Web page
+| <b>Cedar Ridge Campground — Reservations</b>
+| Cedar Ridge offers 60 tent sites and 12 wooden cabins beside Lake Merrow. Tent sites cost $25 per night, and cabins, which sleep up to four people, cost $90 per night.
+| Reservations can be made up to six months in advance. Between June and August, a minimum stay of two nights applies to all cabins. Check-in begins at 2:00 P.M., and quiet hours are from 10:00 P.M. to 7:00 A.M.
+| Firewood can be purchased at the camp store. To protect nearby forests, visitors may not bring firewood from outside the area.
+Q What is true about the cabins?
+A They are available only in summer.
+A They cost $25 per night.
+A They can hold four people.*
+A They have lake views.
+= 正解 (C)。小木屋最多可以住四人（sleep up to four people）。$25 是帳篷營地的價錢，這是陷阱。
+Q Why are visitors not allowed to bring their own firewood?
+A Because the camp store needs the income
+A To prevent fires near the cabins
+A To protect the local forests*
+A Because it is too heavy to carry
+= 正解 (C)。網頁說為了保護附近森林，不能從外地帶木柴進來。
+Q The word "applies" in paragraph 2, line 2, is closest in meaning to
+A requests
+A is added
+A is valid*
+A asks
+= 正解 (C)。a minimum stay of two nights applies to all cabins 是「至少住兩晚的規定適用於所有小木屋」，applies 意思接近 is valid（有效、適用）。apply 也有「申請」的意思（接近 requests），但這裡不是。
+
+# letter
+| @doc Letter
+| Dear Mr. Petrakis,
+| Our records show that the sidewalk seating permit for your restaurant, Olive Grove, will expire on 31 March. — [1] — To continue placing tables and chairs on the sidewalk in front of your business, you will need to renew the permit before that date.
+| This year, renewals can be completed online at www.braxtoncity.gov/permits. — [2] — The renewal fee remains $150 for up to six tables. Please note that a new rule requires at least 1.5 meters of clear space between your tables and the edge of the sidewalk so that people using wheelchairs can pass easily.
+| An inspector will visit your restaurant in April to check that the new rule is being followed. — [3] — If you have any questions, please call the permits office at 555-0154. — [4] —
+| Sincerely,<br>Deborah Walsh, Permits Office, City of Braxton
+Q Why was the letter sent?
+A To request a payment for a fine
+A To announce a new restaurant
+A To remind a business owner to renew a permit*
+A To invite Mr. Petrakis to a meeting
+= 正解 (C)。信上說他餐廳的人行道座位許可 3 月 31 日到期，要在那之前續辦。
+Q What is indicated about the renewal fee?
+A It has increased.
+A It has not changed.*
+A It must be paid in person.
+A It depends on the size of the restaurant.
+= 正解 (B)。信上說續辦費用仍然是 150 美元（remains $150），沒有改變。
+Q What is the purpose of the new rule?
+A To reduce noise from restaurants
+A To allow more tables on sidewalks
+A To keep sidewalks clean
+A To make it easier for people to move along the sidewalk*
+= 正解 (D)。新規定要求桌子和人行道邊緣保留至少 1.5 公尺，讓坐輪椅的人容易通過。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "Paper application forms are also available at City Hall."
+A [1]
+A [2]*
+A [3]
+A [4]
+= 正解 (B)。句子說「市政府也有紙本申請表」，also 呼應前一句「今年可以上網續辦」，是另一種辦理方式，所以放在 [2]。
+
+# online chat discussion
+| @doc Online chat
+| <span class="chat"><b>Helena Brandt [9:31 A.M.]</b><br>Our tenth anniversary is in November. I'd like to send our top clients a thank-you gift. Any ideas?</span>
+| <span class="chat"><b>Sami Haddad [9:33 A.M.]</b><br>What about a gift basket with local foods? Last year a supplier sent us one, and everyone loved it.</span>
+| <span class="chat"><b>Yuki Tanabe [9:34 A.M.]</b><br>Some of our clients are overseas, though. Food can be held up at customs.</span>
+| <span class="chat"><b>Helena Brandt [9:35 A.M.]</b><br>Good point. We have about 40 clients in other countries.</span>
+| <span class="chat"><b>Yuki Tanabe [9:37 A.M.]</b><br>How about a high-quality notebook with our anniversary logo on the cover? It's light, so shipping won't cost much.</span>
+| <span class="chat"><b>Sami Haddad [9:38 A.M.]</b><br>I like that. I can ask Fenley Paper Goods for samples.</span>
+| <span class="chat"><b>Helena Brandt [9:39 A.M.]</b><br>Please do. And Yuki, could you put together the client list?</span>
+| <span class="chat"><b>Yuki Tanabe [9:40 A.M.]</b><br>Will do. I'll have it ready by Friday.</span>
+Q Why does Ms. Brandt want to send gifts?
+A To introduce a new product
+A To apologize for a delayed order
+A To thank clients during a company anniversary*
+A To celebrate a holiday
+= 正解 (C)。她說十一月是公司十週年，想送重要客戶感謝禮。
+Q At 9:34 A.M., what does Ms. Tanabe imply when she writes, "Some of our clients are overseas, though"?
+A The company should open an office abroad.
+A A gift basket may not be suitable for every client.*
+A Overseas clients should receive larger gifts.
+A She cannot contact the clients in time.
+= 正解 (B)。Mr. Haddad 提議送當地食品禮籃，她說有些客戶在國外，食品可能被海關扣住，暗示禮籃不適合所有客戶。
+Q What is suggested about the notebook?
+A It is inexpensive to send.*
+A It will be designed by a supplier's client.
+A It was a gift from a supplier.
+A It is already in stock.
+= 正解 (A)。她說筆記本很輕，運費不會太貴（shipping won't cost much）。
+Q What will Ms. Tanabe do by Friday?
+A Prepare a list of clients*
+A Ship the gifts
+A Order samples
+A Design a logo
+= 正解 (A)。Ms. Brandt 請她整理客戶名單，她說週五前完成。要樣品的是 Mr. Haddad，這是陷阱。
+
+# article
+| @doc Article
+| <b>City Bike Share Doubles in Size</b>
+| NORTHBURY — The city's bike-sharing program, PedalNorth, will add 400 bicycles and 35 new stations this summer, doubling its size just two years after it began.
+| Since its launch, PedalNorth has recorded more than 900,000 rides. According to the city's transport office, most trips are under fifteen minutes and are taken by commuters traveling between train stations and offices.
+| The expansion will bring stations to three neighborhoods on the east side of the city that currently have none. About a quarter of the new bicycles will be electric, which officials hope will encourage riders to travel up the steep roads in the Hillcrest area.
+| A single ride costs $2, while an annual membership is $60. Students and seniors receive a 50 percent discount on memberships.
+Q What is the article mainly about?
+A The opening of a new train station
+A The growth of a bicycle program*
+A A plan to build new roads
+A The cost of electric cars
+= 正解 (B)。文章說 PedalNorth 共享單車今年夏天要增加 400 台車和 35 個站，規模翻倍。
+Q According to the article, who uses PedalNorth most?
+A Tourists
+A Students
+A People going to and from work*
+A Seniors
+= 正解 (C)。交通局說大部分的旅程是通勤族往返火車站和辦公室。學生和長者只是會員打折的對象，這是陷阱。
+Q Why will some electric bicycles be added?
+A To replace older stations
+A To reduce the price of rides
+A To attract tourists
+A To help riders on hilly streets*
+= 正解 (D)。官員希望電動單車能鼓勵騎士騎上 Hillcrest 區的陡坡（steep roads）。
+Q What is NOT mentioned in the article?
+A The cost of a single ride
+A The program's opening hours*
+A Discounts for some riders
+A The number of rides so far
+= 正解 (B)。文章提到單次 2 美元、累計九十多萬次、學生長者半價，沒有提到營運時間。
+
+# form and e-mail
+| @doc Warranty claim form
+| <b>Kitchora Appliances — Warranty Claim</b>
+| Customer name: Martin Becker<br>Product: Kitchora ProBlend 600 blender<br>Date of purchase: 14 January<br>Place of purchase: Homeway Store, Dalby
+| Description of problem: The blender stopped working after about three months. The motor makes a loud noise, but the blade does not turn.
+| Preferred solution: ☐ Repair ☒ Replacement
+| @doc E-mail
+| <span class="hd">To: Martin Becker<br>From: Customer Support, Kitchora Appliances<br>Date: 22 April<br>Subject: Your warranty claim</span>
+| Dear Mr. Becker,
+| Thank you for submitting your warranty claim. We are sorry that your blender is not working properly. Since the problem occurred within the one-year warranty period, we will send you a replacement free of charge, as you requested.
+| Unfortunately, the ProBlend 600 is currently out of stock. We can send you the newer ProBlend 700 instead, which has a larger jar and two extra speed settings. Alternatively, you may wait about four weeks for a ProBlend 600 to become available. Please reply to let us know which you prefer.
+| Please keep the old blender until you receive the new one. A courier will collect it when the replacement is delivered.
+| Kitchora Customer Support
+Q What problem does Mr. Becker report?
+A The blender is too noisy to use at night.
+A The blender arrived damaged.
+A A part of the blender does not move.*
+A The wrong model was delivered.
+= 正解 (C)。表單寫馬達有很大的聲音，但刀片不會轉（the blade does not turn）。
+Q What is suggested about Mr. Becker's blender?
+A It was bought online.
+A It is less than a year old.*
+A It was a gift.
+A It has been repaired before.
+= 正解 (B)。表單寫 1 月 14 日購買，三個月後就壞了，客服也說問題發生在一年保固期內。
+Q What does Kitchora offer Mr. Becker?
+A A different model*
+A A free repair
+A A full refund
+A A store credit
+= 正解 (A)。ProBlend 600 缺貨，客服提議改寄新款 ProBlend 700。他要的是換新，不是維修，(B) 錯。
+Q What is mentioned about the ProBlend 700?
+A It is cheaper than the ProBlend 600.
+A It comes with a two-year warranty.
+A It will be available in four weeks.
+A It has more speed options.*
+= 正解 (D)。客服說 ProBlend 700 的杯子比較大，還多兩段速度（two extra speed settings）。等四週的是 ProBlend 600，這是陷阱。
+Q What is Mr. Becker asked to do with the old blender?
+A Keep it until the replacement arrives*
+A Take it back to the store
+A Mail it before receiving a new one
+A Throw it away
+= 正解 (A)。客服請他在收到新機之前先留著舊果汁機，送新機時快遞會一起收走。
+
+# advertisement and e-mail
+| @doc Advertisement
+| <b>For Rent — Marbury Court, Apartment 5C</b>
+| Bright two-bedroom apartment on the fifth floor of a quiet building, ten minutes on foot from Marbury Station. Recently renovated kitchen and bathroom. Washing machine included.
+| Rent: $1,350 per month, plus utilities. Available from 1 September. Pets are considered on a case-by-case basis. Minimum lease: twelve months.
+| Contact Nadine Brooks at nbrooks@marburylets.com to arrange a viewing.
+| @doc E-mail
+| <span class="hd">To: Nadine Brooks<br>From: Tomasz Wrona<br>Date: 18 August<br>Subject: Apartment 5C</span>
+| Dear Ms. Brooks,
+| I saw your advertisement for Apartment 5C and am very interested. I am starting a new job near Marbury Station in September, so the location would be ideal.
+| I have a small, quiet cat who is eight years old. I would be happy to provide a reference from my current landlord, who can confirm that she has never caused any problems.
+| Would it be possible to see the apartment this Saturday morning? Also, I noticed that the advertisement does not mention parking. Is there a parking space for tenants?
+| Best regards,<br>Tomasz Wrona
+Q What is NOT stated about the apartment?
+A It has a washing machine.
+A Its kitchen has been updated.
+A It is close to a station.
+A It comes with furniture.*
+= 正解 (D)。廣告提到附洗衣機、廚房浴室剛整修、走路十分鐘到車站，沒有提到附家具。
+Q Why is Mr. Wrona interested in the apartment?
+A It is cheaper than his current home.
+A It allows short leases.
+A It has a large garden.
+A It is near his new workplace.*
+= 正解 (D)。他說九月要到 Marbury Station 附近的新工作，這個位置很理想。
+Q What is suggested about Mr. Wrona's cat?
+A It is not allowed in the building.
+A It may be accepted after review.*
+A It will stay with a friend.
+A It is less than a year old.
+= 正解 (B)。廣告說寵物個案考慮（considered on a case-by-case basis），他提供房東推薦信說明貓很乖，所以可能審核後接受。貓八歲，(D) 錯。
+Q In the e-mail, the word "confirm" in paragraph 2, line 2, is closest in meaning to
+A schedule
+A state that something is true*
+A approve
+A change
+= 正解 (B)。who can confirm that she has never caused any problems 是「可以證實牠從沒惹過麻煩」，confirm 意思是「證實某件事是真的」。confirm 也有「確認預約」的意思，但這裡不是排時間（schedule）。
+Q What does Mr. Wrona ask about?
+A Parking availability*
+A The monthly rent
+A The move-in date
+A The length of the lease
+= 正解 (A)。他說廣告沒有提到停車，問有沒有給房客的停車位。
+
+# schedule and e-mails
+| @doc Schedule
+| <b>Westcoast Marketing Forum — Saturday Workshops</b>
+| <table><tr><th>Time</th><th>Room A</th><th>Room B</th></tr><tr><td>9:30–11:00</td><td>Writing for Social Media</td><td>Pricing Strategies</td></tr><tr><td>11:30–1:00</td><td>Video on a Small Budget</td><td>Understanding Customer Data</td></tr><tr><td>2:30–4:00</td><td>Building a Brand Story</td><td>E-mail Campaigns That Work</td></tr></table>
+| Each workshop is limited to 30 participants. Changes to registrations can be made until Thursday at 5:00 P.M.
+| @doc E-mail
+| <span class="hd">To: registration@westcoastforum.com<br>From: Ellen Morrow<br>Date: Wednesday, 12 June<br>Subject: Workshop change</span>
+| Hello,
+| I am registered for "Understanding Customer Data" on Saturday. However, my manager has asked me to attend the workshop on social media instead, since we are starting a new campaign next month. Could you please change my registration? I would also like to keep my afternoon workshop, "Building a Brand Story."
+| Thank you,<br>Ellen Morrow
+| @doc E-mail
+| <span class="hd">To: Ellen Morrow<br>From: Registration, Westcoast Marketing Forum<br>Date: Wednesday, 12 June<br>Subject: RE: Workshop change</span>
+| Dear Ms. Morrow,
+| Your registration has been changed as requested. Please note that the workshop you are now attending starts two hours earlier than your previous one, so you may wish to arrive in time to collect your name badge from the registration desk, which opens at 8:45 A.M.
+| Your afternoon workshop remains unchanged.
+| Registration Team
+Q What is indicated about the workshops?
+A They have a limited number of places.*
+A They are held on two days.
+A They are free of charge.
+A They are all held in Room A.
+= 正解 (A)。時間表下面寫每場工作坊限 30 人（limited to 30 participants）。
+Q Why did Ms. Morrow write the first e-mail?
+A To switch to a different workshop*
+A To ask for a refund
+A To cancel her registration
+A To request a larger room
+= 正解 (A)。她說主管要她改上社群媒體的工作坊，請主辦單位幫她換。
+Q What is suggested about Ms. Morrow's request?
+A It was sent to the wrong address.
+A It was made before the deadline.*
+A It was rejected because the workshop was full.
+A It was made by her manager.
+= 正解 (B)。時間表寫週四下午 5 點前可以更改，她週三寄信，在期限內，回信也說已經改好了。
+Q What time will Ms. Morrow's first workshop on Saturday begin?
+A At 8:45 A.M.
+A At 9:30 A.M.*
+A At 11:30 A.M.
+A At 2:30 P.M.
+= 正解 (B)。她換到 Writing for Social Media，對照時間表是 Room A 的 9:30。回信也說比原本 11:30 的課早兩小時。8:45 是報到處開門時間，這是陷阱。
+Q In which room will Ms. Morrow be in the afternoon?
+A A room that has not been decided
+A Room B
+A The registration desk
+A Room A*
+= 正解 (D)。她下午保留 Building a Brand Story，對照時間表是 Room A 的 2:30 場次。
+
+# article, review, and e-mail
+| @doc Article
+| <b>Seafood Restaurant Opens at Harbor Point</b>
+| WESTBAY (3 May) — Chef Lorenzo Vitale has opened his second restaurant, Saltwater, in the former harbor master's office at Harbor Point. Unlike his first restaurant, Vitale's, which serves traditional Italian food, Saltwater focuses on seafood caught by local fishing boats. The menu changes daily depending on the catch.
+| Saltwater is open for dinner from Tuesday to Sunday. Reservations are recommended, especially for tables on the outdoor terrace overlooking the harbor.
+| @doc Online review
+| <b>Fresh fish, slow service</b> — ★★★☆☆ — posted by Imogen Hart, 20 May
+| My husband and I had dinner at Saltwater last Friday to celebrate our anniversary. We had booked a terrace table, and the view of the boats was lovely. The grilled sea bass was the freshest I've ever tasted.
+| However, we waited almost forty minutes for our main courses, and our server seemed very busy. I hope the restaurant hires more staff, because the food deserves better service.
+| @doc E-mail
+| <span class="hd">To: Imogen Hart<br>From: Lorenzo Vitale<br>Date: 22 May<br>Subject: Your visit to Saltwater</span>
+| Dear Ms. Hart,
+| Thank you for your review, and congratulations on your anniversary. I'm glad you enjoyed the sea bass. You are right about the service. We were short of staff that evening, and since then we have hired two more servers.
+| I would like to invite you and your husband back for a complimentary dessert on your next visit. Just let our staff know about this message when you reserve a table.
+| Lorenzo Vitale
+Q What is indicated about Mr. Vitale?
+A He works as a harbor master.
+A He used to be a fisherman.
+A He moved to Westbay recently.
+A He owns more than one restaurant.*
+= 正解 (D)。文章說 Saltwater 是他的第二家餐廳，第一家是 Vitale's。
+Q What is suggested about Ms. Hart's visit?
+A It was on a Monday.
+A She ordered Italian food.
+A She sat outside.*
+A She did not have a reservation.
+= 正解 (C)。她說訂了露台的位子（a terrace table），對照文章，露台在戶外、可以看海港。
+Q What did Ms. Hart like about Saltwater?
+A The speed of the service
+A The low prices
+A The quality of the fish*
+A The choice of desserts
+= 正解 (C)。她說烤鱸魚是吃過最新鮮的。上菜慢是她的抱怨，(A) 相反。
+Q What has Saltwater done since Ms. Hart's visit?
+A Changed its menu
+A Added more tables to the terrace
+A Extended its opening hours
+A Hired additional workers*
+= 正解 (D)。Mr. Vitale 回信說之後多請了兩位服務生。
+Q What does Mr. Vitale offer Ms. Hart?
+A A discount on her next meal
+A A tour of the kitchen
+A A free dessert*
+A A gift card
+= 正解 (C)。他邀請她下次來享用免費甜點（a complimentary dessert）。
+
+# advertisement, receipt, and e-mail
+| @doc Advertisement
+| <b>Penmore Electronics — Spring Sale, 1–7 April</b>
+| Save on top brands! All televisions 15% off. Laptops from $499. Buy any vacuum cleaner and get a second filter free.
+| Penmore Price Promise: If you find the same item at a lower price at another store within 14 days of purchase, we will refund the difference. Simply bring your receipt and proof of the lower price to any Penmore store.
+| @doc Receipt
+| <b>Penmore Electronics — Dalby Store</b><br>Date: 3 April
+| Vistara 55-inch television (model V55-Q): $680.00<br>Sale discount (15%): −$102.00<br>Total paid: $578.00
+| @doc E-mail
+| <span class="hd">To: Customer Service, Penmore Electronics<br>From: Grace Obi<br>Date: 12 April<br>Subject: Price Promise</span>
+| Hello,
+| On 3 April, I bought a Vistara 55-inch television at your Dalby store. Yesterday I saw the same model, V55-Q, advertised at Lomax Electronics for $540. I would like to request a refund of the difference under your Price Promise.
+| I live in Dalby but work in Kingsford, and I won't be able to visit the Dalby store until next week. Can I bring my receipt and a copy of the Lomax advertisement to your Kingsford store instead?
+| Grace Obi
+Q What is true about the spring sale?
+A It is held at one store only.
+A It includes free delivery.
+A It applies to laptops only.
+A It lasts for one week.*
+= 正解 (D)。廣告寫 1–7 April，為期一週。
+Q What did Ms. Obi receive when she bought the television?
+A A discount on the price*
+A A free filter
+A A second television
+A An extended warranty
+= 正解 (A)。收據上有 15% 的特價折扣，減了 102 美元。送濾網是買吸塵器的優惠，這是陷阱。
+Q How much will Ms. Obi most likely be refunded?
+A $15
+A $38*
+A $102
+A $140
+= 正解 (B)。她付了 578 美元，Lomax 賣 540 美元，差額是 38 美元。140 是用原價 680 去算，不對。
+Q What is suggested about Ms. Obi's request?
+A It was made within the required time period.*
+A It is too late to be accepted.
+A It is for a different model.
+A It was sent by mail.
+= 正解 (A)。價格保證要在購買後 14 天內，她 4 月 3 日買、4 月 12 日寫信，在期限內，型號也一樣。
+Q What does Ms. Obi ask?
+A How to return the television
+A Whether the television can be delivered
+A When the Dalby store opens
+A Whether she can visit a different store*
+= 正解 (D)。她說下週前去不了 Dalby 店，問能不能改拿收據到 Kingsford 店辦理。

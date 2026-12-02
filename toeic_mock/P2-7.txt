@@ -1,0 +1,202 @@
+@test 2｜7
+// Part 2 應答問題 第 7 回（7～31 題）。題目全部原創。
+
+Q
+V W-Am M-Br
+S Where should I put these boxes of paper?
+A About two hundred sheets.
+A Next to the supply cabinet, please.*
+A Yes, I read the newspaper.
+= 正解 (B)。Where 問放哪裡，「放在用品櫃旁邊」直接回答。(A) 回答數量；(C) Where 問句不能用 Yes 回答，paper 和 newspaper 是聯想陷阱。
+
+Q
+V M-Am W-Au
+S When will the bridge reopen to traffic?
+A Across the river.
+A Not until next month.*
+A A lot of heavy trucks.
+= 正解 (B)。When 問什麼時候，「要到下個月才會」回答時間。(A) 回答地點；(C) 由 traffic 聯想到卡車。
+
+Q
+V W-Br M-Cn
+S Who's in charge of ordering paper for the copy room?
+A I ordered the soup.
+A Margaret handles that now.*
+A It's on the top shelf.
+= 正解 (B)。Who 問誰負責，「現在是 Margaret 在處理」直接回答。(A) ordered 重複字陷阱，點餐和訂用品不同；(C) 回答位置。
+
+Q
+V M-Br2 W-Am2
+S Why was the training session moved to Thursday?
+A In the main conference room.
+A Because the trainer is sick on Wednesday.*
+A About thirty employees.
+= 正解 (B)。Why 問原因，「因為講師週三生病」回答理由。(A) 回答地點；(C) 回答人數。
+
+Q
+V W-Cn M-Am2
+S How often do you visit the factory in Monterrey?
+A About twice a year.*
+A It makes car parts.
+A By plane, usually.
+= 正解 (A)。How often 問頻率，「一年大約兩次」直接回答。(B) 回答工廠生產什麼；(C) 回答交通方式，是 How 的陷阱。
+
+Q
+V M-Au W-Br2
+S Would you like to join us for dinner after the seminar?
+A Chicken or fish.
+A The seminar room is upstairs.
+A I'd love to, thanks.*
+= 正解 (C)。邀請一起吃晚餐，「很樂意，謝謝」接受邀請。(B) 重複 seminar；(A) 由 dinner 聯想到餐點選擇。
+
+Q
+V W-Am M-Br2
+S Is the cafeteria open on weekends?
+A I'll open the window.
+A The menu changes daily.
+A Only on Saturdays.*
+= 正解 (C)。問週末有沒有開，「只有週六有開」回答。(B) 由 cafeteria 聯想到菜單；(A) open 重複字陷阱。
+
+Q
+V M-Cn W-Au
+S Which bus goes to the science museum?
+A The number 12 does.*
+A It has a new dinosaur exhibit.
+A About forty minutes.
+= 正解 (A)。Which 問哪一班公車，「12 號公車」直接回答。(B) 由 museum 聯想到展覽；(C) 回答需要多久。
+
+Q
+V W-Br M-Am
+S Haven't you finished the budget report yet?
+A The budget was approved.
+A I'm working on the last page now.*
+A A report on the weather.
+= 正解 (B)。否定問句問報告寫完沒，「正在寫最後一頁」表示還沒寫完，回答得體。(A) 重複 budget；(C) 重複 report。
+
+Q
+V M-Am2 W-Cn
+S Should we take a taxi or walk to the hotel?
+A The hotel has a pool.
+A Yes, I booked it.
+A It's only five minutes on foot.*
+= 正解 (C)。選擇問句問搭計程車還是走路，「走路只要五分鐘」暗示走路就好。(A) 重複 hotel；(B) 選擇問句不能用 Yes 回答。
+
+Q
+V W-Au M-Br
+S The printer on the second floor is out of ink again.
+A There are extra cartridges in the storeroom.*
+A I'll print it in color.
+A It's on the second floor.
+= 正解 (A)。說印表機又沒墨水了，「儲藏室有備用墨水匣」提出解決方法。(B) 由 printer 聯想到列印；(C) 重複 second floor。
+
+Q
+V M-Br2 W-Am
+S What time does the store open on holidays?
+A At ten instead of nine.*
+A Some holiday decorations.
+A It's open to the public.
+= 正解 (A)。What time 問幾點開，「十點，不是九點」直接回答。(B) 重複 holiday；(C) open 重複字陷阱。
+
+Q
+V W-Cn M-Au
+S You've met our new head of marketing, haven't you?
+A Yes, at last week's meeting.*
+A The market opens at eight.
+A She heads to Rome tomorrow.
+= 正解 (A)。附加問句問你見過新的行銷主管吧，「見過，在上週的會議上」回答。(B) market 和 marketing 發音相似；(C) heads 重複字陷阱，意思是「前往」。
+
+Q
+V M-Am W-Br2
+S How much does it cost to ship this package overnight?
+A It's forty-five dollars.*
+A It weighs three kilograms.
+A By tomorrow morning.
+= 正解 (A)。How much 問運費，「四十五美元」直接回答。(B) 回答重量；(C) 由 overnight 聯想到送達時間。
+
+Q
+V W-Am2 M-Cn
+S Why don't we ask Raymond to lead the project?
+A He's already managing two others.*
+A Yes, I led the tour.
+A The project is due in May.
+= 正解 (A)。Why don't we 是提議請 Raymond 帶專案，「他已經在管另外兩個了」表示他可能沒空，是得體的回應。(B) led 和 lead 是同字陷阱；(C) 重複 project。
+
+Q
+V M-Br W-Cn
+S Where did you find this caterer?
+A For about fifty guests.
+A A friend recommended them.*
+A They found it last week.
+= 正解 (B)。問怎麼找到這家外燴，「朋友推薦的」回答來源。(A) 回答人數；(C) found 重複字陷阱，主詞也不對。
+
+Q
+V W-Br M-Am2
+S Do you know if the parking garage is full?
+A I parked there last night.
+A There were a few spaces left when I arrived.*
+A A garage door opener.
+= 正解 (B)。問停車場滿了沒，「我到的時候還有幾個空位」回答。(A) parked 是聯想陷阱，昨晚停過不代表現在的狀況；(C) 重複 garage。
+
+Q
+V M-Cn W-Am
+S Would you rather meet in the morning or in the afternoon?
+A Anytime after lunch works for me.*
+A Yes, we met before.
+A Good morning.
+= 正解 (A)。選擇問句問上午還是下午，「午餐後都可以」表示選下午。(B) 選擇問句不能用 Yes 回答，met 重複；(C) 重複 morning。
+
+Q
+V W-Au M-Am2
+S Who's giving the presentation to the investors?
+A The chief financial officer is.*
+A It's a nice present.
+A On the twelfth floor.
+= 正解 (A)。Who 問誰要報告，「財務長」直接回答。(B) present 和 presentation 發音相似；(C) 回答地點。
+
+Q
+V M-Au W-Cn
+S Isn't the sales meeting supposed to start at nine?
+A Nine people.
+A The sales figures are up.
+A It's been pushed back to ten.*
+= 正解 (C)。否定問句問會議不是九點開始嗎，「延到十點了」回答。(B) 重複 sales；(A) 重複 nine，但答成人數。
+
+Q
+V W-Br2 M-Br
+S How did the customers like the new menu?
+A They ordered it online.
+A It's a new restaurant.
+A They had a lot of good things to say.*
+= 正解 (C)。How 問顧客覺得新菜單如何，「他們有很多好評」直接回答。(A) 回答訂購方式；(B) 重複 new。
+
+Q
+V M-Am W-Au
+S Let's ask the landlord to fix the heater.
+A It's been very cold lately.
+A The land is for sale.
+A I already called him this morning.*
+= 正解 (C)。提議請房東修暖氣，「我今天早上已經打給他了」表示已經處理。(A) 由 heater 聯想到天氣；(B) land 和 landlord 是字形陷阱。
+
+Q
+V W-Cn M-Br2
+S Has the shipment from Singapore arrived?
+A I've never been to Singapore.
+A A ship in the harbor.
+A It's being unloaded right now.*
+= 正解 (C)。問新加坡的貨到了沒，「正在卸貨」表示已經到了。(B) ship 和 shipment 是字形陷阱；(A) 重複 Singapore。
+
+Q
+V M-Br W-Am2
+S Could you show me how to use the scanner?
+A The show starts at seven.
+A Sure, it's quite simple.*
+A I used it for the report.
+= 正解 (B)。請對方教用掃描機，「好啊，很簡單」接受請求。(A) show 重複字陷阱；(C) used 重複字，答非所問。
+
+Q
+V W-Am M-Au
+S When are the new staff uniforms supposed to arrive?
+A In medium and large sizes.
+A The staff lounge is upstairs.
+A Sometime next week.*
+= 正解 (C)。When 問新制服什麼時候到，「下週某個時候」回答時間。(A) 回答尺寸；(B) 重複 staff。

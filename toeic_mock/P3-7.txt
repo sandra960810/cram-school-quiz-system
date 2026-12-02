@@ -1,0 +1,327 @@
+@test 3｜7
+// Part 3 簡短對話 第 7 回（32～70 題）。題目全部原創。
+
+# conversation
+> M-Am: Hi, I'm calling from Bayside Auto Repair. You dropped off your car this morning for a flat tire, right?
+> W-Br: Yes, that's right. Is it ready?
+> M-Am: Almost. We repaired the tire, but our mechanic noticed that the other front tire is badly worn. We'd recommend replacing it today for safety.
+> W-Br: Hmm, how much would that cost?
+> M-Am: Ninety-five dollars, including installation. It would only take about twenty minutes.
+> W-Br: All right, go ahead. I'll come by to pick up the car at around four.
+Q Why did the woman bring her car to the shop?
+A It would not start.
+A It had a flat tire.*
+A Its brakes were making noise.
+A It needed an oil change.
+= 正解 (B)。男子說 You dropped off your car this morning for a flat tire（妳早上因為爆胎送車來）。
+Q What does the man recommend?
+A Using a different mechanic
+A Buying a new car
+A Waiting until tomorrow
+A Replacing another tire*
+= 正解 (D)。技師發現另一個前輪磨損嚴重，建議今天就換（replacing it today）。
+Q What will the woman do at around four?
+A Call the shop again
+A Pay online
+A Collect her vehicle*
+A Bring in a second car
+= 正解 (C)。她說 I'll come by to pick up the car at around four（四點左右來取車）。
+
+# conversation
+> W-Am2: Gary, have you read the e-mail from management about trying a four-day work week?
+> M-Cn: I have. If I understand it correctly, we'd work ten hours a day, Monday to Thursday, and have Fridays off.
+> W-Am2: That's right. It's a three-month trial starting in July. I like the idea, but I'm not sure how our clients will feel. Many of them call us on Fridays.
+> M-Cn: The e-mail says one person from each team will still work on Fridays, taking turns. So clients can still reach us.
+> W-Am2: Oh, I missed that part. In that case, it sounds good to me.
+Q What are the speakers mainly discussing?
+A A training program
+A A new client
+A A change in work schedules*
+A A holiday party
+= 正解 (C)。兩人在談公司要試行一週上四天班（four-day work week），是工作時間的改變。
+Q What concern does the woman mention?
+A The workdays will be too long.
+A Clients may not be able to contact them.*
+A The trial period is too short.
+A Some employees will lose pay.
+= 正解 (B)。她說很多客戶週五會打電話來，擔心客戶的反應，也就是週五可能聯絡不到人。
+Q According to the man, how will the company deal with the problem?
+A By hiring temporary workers
+A By having staff take turns working on Fridays*
+A By extending the trial
+A By forwarding calls to another office
+= 正解 (B)。他說信上寫每組會留一個人週五上班、輪流值班（taking turns）。
+
+# conversation with three speakers
+> M-Br: Thanks for joining me, Hannah and Diego. Our online orders from Mexico and Spain have doubled this year, so I think it's time to translate our Web site into Spanish.
+> W-Au: I agree. Customers keep e-mailing us questions that are already answered on the site.
+> M-Am2: Diego here. I can check the translations, since Spanish is my first language. But I don't have time to translate the whole site myself.
+> M-Br: Of course. We'll hire a professional agency for that. Hannah, could you ask three agencies for price quotes this week?
+> W-Au: Sure. I'll send you the quotes by Friday.
+Q Why does the man want to translate the Web site?
+A A competitor has done the same.
+A Sales to Spanish-speaking customers have grown.*
+A The company is opening an office in Spain.
+A The site has received complaints about its design.
+= 正解 (B)。男子說來自墨西哥和西班牙的網路訂單今年翻倍，所以想把網站翻成西班牙文。
+Q What does Diego offer to do?
+A Translate the entire site
+A Review some translations*
+A Answer customer e-mails
+A Design a new Web page
+= 正解 (B)。Diego 說西班牙文是他的母語，可以幫忙檢查翻譯（check the translations），但沒時間全部自己翻。
+Q What does Hannah agree to do by Friday?
+A Collect cost estimates*
+A Update the Web site
+A Hire a new employee
+A Meet with customers
+= 正解 (A)。男子請 Hannah 向三家翻譯社要報價（price quotes），她說週五前寄給他。
+
+# conversation
+> W-Cn: Good morning. I'm in Room 815, and I'm supposed to check out at eleven. My flight isn't until this evening, though. Is it possible to stay in the room a little longer?
+> M-Au: Let me check. We can offer you a late checkout until two o'clock at no charge. After that, it's an extra forty dollars until six.
+> W-Cn: Two o'clock should be fine. Could you also store my luggage after I check out?
+> M-Au: Certainly. Just bring it to the front desk, and we'll give you a ticket. And if you'd like, the hotel shuttle leaves for the airport every hour.
+Q What does the woman ask for?
+A A room with a view
+A A later checkout time*
+A An airport pickup
+A A different room
+= 正解 (B)。她說退房時間是 11 點，但班機在晚上，問能不能在房間多待一下，也就是延後退房。
+Q What does the man say about staying until six?
+A It must be booked online.
+A It is not possible.
+A It is free for members.
+A It requires an additional fee.*
+= 正解 (D)。他說兩點前免費，之後到六點要加 40 美元（an extra forty dollars）。
+Q What does the man mention about the shuttle?
+A It runs every hour.*
+A It must be reserved.
+A It is not running today.
+A It goes to the train station.
+= 正解 (A)。他說飯店接駁車每小時一班開往機場（leaves for the airport every hour）。
+
+# conversation
+> M-Am: Olivia, the new conference tables are being delivered this afternoon, but the freight elevator is out of service. The delivery company says the tables are too large for the passenger elevator.
+> W-Br2: Oh no. They'd have to carry them up nine floors.
+> M-Am: Exactly. The building manager says the elevator should be fixed by Wednesday.
+> W-Br2: Then let's call the delivery company and change the date to Thursday. That gives us an extra day in case the repair takes longer.
+> M-Am: Good idea. I'll call them right now.
+Q What problem does the man mention?
+A Some furniture was damaged.
+A A delivery was sent to the wrong address.
+A An elevator is not working.*
+A The tables are too expensive.
+= 正解 (C)。他說貨梯故障（the freight elevator is out of service），桌子又太大進不了客梯。
+Q Why does the woman suggest Thursday?
+A The office will be closed on Wednesday.
+A The delivery company is busy until then.
+A The repair might be delayed.*
+A The building manager will be away.
+= 正解 (C)。電梯預計週三修好，她建議改週四，多留一天以防修理拖延（in case the repair takes longer）。
+Q What will the man do next?
+A Carry the tables upstairs
+A Speak to the building manager
+A Contact a delivery company*
+A Order smaller tables
+= 正解 (C)。他說 I'll call them right now，them 指的是送貨公司。
+
+# conversation
+> W-Au: Hello, I'd like two adult tickets for the museum, please. And do you have audio guides?
+> M-Br2: Yes, we do. They're five dollars each and are available in eight languages. But if you have a smartphone, you can download our free app instead. It has the same recordings.
+> W-Au: Oh, that's convenient. We'll use the app, then.
+> M-Br2: Great. Here are your tickets. And just so you know, the second floor is closed today while we set up a new exhibit on ancient maps. It opens on Saturday.
+Q Where most likely are the speakers?
+A At a library
+A At an electronics store
+A At a travel agency
+A At a museum*
+= 正解 (D)。女子說要兩張成人票進博物館（tickets for the museum），男子介紹語音導覽和展覽。
+Q What does the man say about the smartphone app?
+A It offers the same content as the audio guide.*
+A It costs five dollars.
+A It is available in eight languages.
+A It must be downloaded before arriving.
+= 正解 (A)。他說手機 app 免費，has the same recordings（內容和語音導覽一樣）。五美元、八種語言講的是租借的語音導覽，是陷阱。
+Q Why is the second floor closed?
+A It is being cleaned.
+A There is a private event.
+A An exhibit is being prepared.*
+A It is under renovation.
+= 正解 (C)。他說二樓今天關閉，正在布置古地圖新展覽（set up a new exhibit）。
+
+# conversation
+> M-Cn: This is the space I mentioned on the phone, Ms. Kaur. It's about four hundred square meters, and the loading dock opens directly onto Mercer Road.
+> W-Am: It's bigger than what we have now, which is good. Our online sales keep growing, and we're running out of room for stock.
+> M-Cn: The previous tenant also left these metal shelves, and you're welcome to keep them.
+> W-Am: That would save us a lot. What about the rent? Is it the same amount you quoted on the phone?
+> M-Cn: Yes, it is. And the owner would be willing to offer the first month free if you sign a two-year lease.
+Q What kind of business does the woman most likely own?
+A A trucking company
+A A restaurant
+A An online store*
+A A furniture factory
+= 正解 (C)。她說網路銷售一直成長，存貨的空間快不夠了，可見她經營網路商店。
+Q What does the man say about the shelves?
+A They are for sale.
+A The woman can use them.*
+A They will be removed next week.
+A They need to be repaired.
+= 正解 (B)。他說前一位租客留下這些金屬架，you're welcome to keep them（妳可以留著用）。
+Q What does the man say the owner would offer?
+A A lower monthly rent
+A A shorter lease
+A Free parking spaces
+A A free month of rent*
+= 正解 (D)。房東願意在簽兩年租約時第一個月免租金（the first month free）。
+
+# conversation
+> W-Br: Hi, this is Fiona Reid from Halsey Design. Our Internet connection has been extremely slow since yesterday afternoon, and we can't upload files to our clients.
+> M-Am2: I'm sorry to hear that. Let me check your account. ... Yes, there's some maintenance work on the lines in your area. It should be finished by six this evening.
+> W-Br: Six? We have a big project due at three o'clock.
+> M-Am2: I understand. In the meantime, I can send you a mobile Wi-Fi device by courier at no cost. It should reach you within an hour.
+> W-Br: That would help a lot. Thank you.
+Q Why is the woman calling?
+A To change her service plan
+A To report a problem with her Internet connection*
+A To ask about a bill
+A To order a new computer
+= 正解 (B)。她說從昨天下午開始網路非常慢，沒辦法上傳檔案給客戶。
+Q Why does the woman say, "We have a big project due at three o'clock"?
+A To explain why waiting until six is a problem*
+A To ask for help from another designer
+A To change the time of a meeting
+A To complain about a client
+= 正解 (A)。男子說維修要到晚上六點才結束，她說三點有大案子要交，表示等到六點來不及。
+Q What does the man offer to do?
+A Deliver a portable device*
+A Give her a discount
+A Send a technician to her office
+A Extend her contract
+= 正解 (A)。他說可以免費用快遞送一台行動 Wi-Fi 分享器（a mobile Wi-Fi device）過去。
+
+# conversation with three speakers
+> W-Cn: Thank you for coming in, Mr. Sato. I'm Lena, the restaurant manager, and this is our head chef, Marco.
+> M-Br: Nice to meet you. I see from your résumé that you've worked in hotel kitchens for six years.
+> M-Am: That's right. Most recently I was in charge of the breakfast menu at the Grand Marlow Hotel, serving about three hundred guests a day.
+> W-Cn: Impressive. As you know, this position involves planning our new weekend brunch menu. We'd like you to prepare two sample dishes for us next Tuesday.
+> M-Am: I'd be happy to. Will the ingredients be provided?
+> M-Br: Yes. Just send us a list by Friday, and we'll have everything ready.
+Q What position is the man applying for?
+A Hotel manager
+A Restaurant server
+A Food supplier
+A Cook*
+= 正解 (D)。主廚 Marco 參加面試，談的是他在飯店廚房的經驗，這個職位要規劃週末早午餐菜單，所以是廚師。
+Q What did Mr. Sato do at the Grand Marlow Hotel?
+A He managed the front desk.
+A He trained new servers.
+A He was responsible for a breakfast menu.*
+A He planned weddings.
+= 正解 (C)。他說最近在 Grand Marlow Hotel 負責早餐菜單（in charge of the breakfast menu）。
+Q What is Mr. Sato asked to do by Friday?
+A Submit references
+A Prepare two dishes
+A Send a list of ingredients*
+A Sign a contract
+= 正解 (C)。主廚說請他週五前把食材清單寄過來。準備兩道菜是下週二，這是陷阱。
+
+# conversation
+> M-Au: Priya, the fabric for the summer dresses just arrived from our supplier, but it's dark green. We ordered light green.
+> W-Am2: Are you sure? Let me see the order form. ... You're right. Our order clearly says light green.
+> M-Au: We're supposed to start cutting on Monday. If we wait for a replacement, we'll fall behind on the whole order for Harlan's Department Store.
+> W-Am2: I'll call the supplier now and ask them to send the correct fabric by express. They made the mistake, so they should cover the shipping cost.
+Q What problem does the man mention?
+A Some fabric is the wrong color.*
+A A machine is broken.
+A A dress design was rejected.
+A An order was canceled.
+= 正解 (A)。他說訂的是淺綠色布料，送來的卻是深綠色。
+Q What is the man concerned about?
+A Delaying production*
+A Paying extra costs
+A Losing a supplier
+A Hiring more workers
+= 正解 (A)。他說週一就要開始裁布，如果等換貨，整批 Harlan's 百貨公司的訂單都會落後。
+Q What does the woman say the supplier should do?
+A Pay for fast delivery*
+A Give a discount on the next order
+A Send someone to the factory
+A Cancel the order
+= 正解 (A)。她說是供應商出錯，所以快遞的運費應該由他們付（cover the shipping cost）。
+
+# conversation｜building directory
+~ <table><caption>Pemberton Tower — Directory</caption><tr><th>Floor</th><th>Company</th></tr><tr><td>2</td><td>Alder Insurance</td></tr><tr><td>3</td><td>Novik Law Group</td></tr><tr><td>4</td><td>Sunridge Travel</td></tr><tr><td>5</td><td>Fairlane Accounting</td></tr></table>
+> W-Br2: Excuse me, I have an appointment with an accountant at Fairlane Accounting, but the directory says they're on the fifth floor, and the elevator only goes to the fourth.
+> M-Cn: Oh, I'm sorry about that. The directory is out of date. Fairlane moved to the third floor last month, and the law firm moved upstairs.
+> W-Br2: I see. Thanks. Do I need to sign in somewhere?
+> M-Cn: Yes, every visitor has to show photo identification here at the security desk. I'll give you a visitor's badge.
+Q Look at the graphic. Which company is now on the fifth floor?
+A Alder Insurance
+A Fairlane Accounting
+A Sunridge Travel
+A Novik Law Group*
+= 正解 (D)。男子說 Fairlane 上個月搬到三樓，law firm moved upstairs（律師事務所搬到樓上）。對照圖表，律師事務所是 Novik Law Group，原本三樓，換到五樓。
+Q Who most likely is the man?
+A A security guard*
+A A lawyer
+A An accountant
+A A travel agent
+= 正解 (A)。他說訪客都要在這個保全櫃台（here at the security desk）出示證件，還發訪客證給她。
+Q What does the woman need to do?
+A Make an appointment
+A Pay a parking fee
+A Take the stairs
+A Show identification*
+= 正解 (D)。男子說每位訪客都要出示附照片的證件（photo identification）。
+
+# conversation｜weather forecast
+~ <table><caption>Weekend Forecast</caption><tr><th>Day</th><th>Weather</th><th>High</th></tr><tr><td>Friday</td><td>Thunderstorms</td><td>24°C</td></tr><tr><td>Saturday</td><td>Sunny</td><td>31°C</td></tr><tr><td>Sunday</td><td>Partly cloudy</td><td>25°C</td></tr><tr><td>Monday</td><td>Rain</td><td>20°C</td></tr></table>
+> M-Br2: Tamara, we need to decide when to hold the outdoor staff barbecue this weekend. Have you seen the forecast?
+> W-Au: Yes. Saturday will be sunny, but it'll be over thirty degrees. Last year a lot of people left early because of the heat.
+> M-Br2: True. So let's go with the cooler day without rain. I'll send out the invitation this afternoon.
+> W-Au: Great. I'll contact the park office to reserve the picnic area.
+Q What event are the speakers planning?
+A A sports competition
+A An outdoor meal*
+A A company trip abroad
+A A product launch
+= 正解 (B)。男子說要決定這週末戶外員工烤肉（outdoor staff barbecue）的日子。
+Q Look at the graphic. When will the event most likely be held?
+A On Friday
+A On Saturday
+A On Monday
+A On Sunday*
+= 正解 (D)。他們決定選比較涼又不下雨的那天。對照預報，週六 31°C 太熱，週五、週一會下雨，所以是週日（多雲，25°C）。
+Q What will the woman do?
+A Send invitations
+A Buy food
+A Reserve an area in a park*
+A Check the forecast again
+= 正解 (C)。她說會聯絡公園管理處預約野餐區。發邀請是男子要做的，這是陷阱。
+
+# conversation｜price list
+~ <table><caption>Quickprint Banners — Price List</caption><tr><th>Size</th><th>Price</th></tr><tr><td>1 m × 2 m</td><td>$60</td></tr><tr><td>2 m × 3 m</td><td>$110</td></tr><tr><td>3 m × 4 m</td><td>$180</td></tr><tr><td>4 m × 6 m</td><td>$290</td></tr></table>
+> W-Am: Hi, I'd like to order a banner for the front of our bookstore. We're having our grand reopening next Saturday.
+> M-Br: Sure. What size are you thinking of?
+> W-Am: The space above our door is three and a half meters wide, so I think the three-by-four one would be too big. I'll take the next size down.
+> M-Br: Good choice. If you e-mail us your design by Wednesday, the banner will be ready on Friday.
+> W-Am: Perfect. Our designer is finishing it today.
+Q What is the woman preparing for?
+A A store reopening*
+A A book signing
+A A trade fair
+A A street festival
+= 正解 (A)。她說書店下週六重新開幕（grand reopening）。
+Q Look at the graphic. How much will the woman most likely pay?
+A $60
+A $110*
+A $180
+A $290
+= 正解 (B)。她說 3×4 公尺太大，要小一號的（the next size down），對照價目表是 2×3 公尺，110 美元。
+Q What does the man ask the woman to do by Wednesday?
+A Pay a deposit
+A Send a design*
+A Choose a color
+A Measure a space
+= 正解 (B)。他說週三前把設計圖用電子郵件寄過來，週五就能做好。
