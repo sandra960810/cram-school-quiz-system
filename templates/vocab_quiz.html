@@ -163,7 +163,8 @@
 
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
 <script src="{{ url_for('static', filename='ai_tutor.js') }}"></script>
-{% if exam.lang == 'ko' %}<script src="{{ url_for('static', filename='hangul_keyboard.js') }}"></script>{% endif %}
+{% if exam.lang == 'ko' %}<link rel="stylesheet" href="{{ url_for('static', filename='hangul_keyboard.css') }}">
+<script src="{{ url_for('static', filename='hangul_keyboard.js') }}"></script>{% endif %}
 {% if exam.lang == 'ja' %}<script src="{{ url_for('static', filename='kana_keyboard.js') }}"></script>{% endif %}
 {% if not empty %}
 <script>

@@ -93,7 +93,7 @@ admin_bank.py       管理員後台 /admin/bank：聽說讀寫題庫的新增、
 bank_store.py       題庫存取層：原始題庫＋後台改動（instance/bank_edits/，不進 git）
 reset_admin_password.bat  忘記管理者密碼時移除管理者帳號（工作人員帳號保留），回到本機重新建立（tools/reset_admin.py）
 topik/              韓檢 1～6 級單字 CSV 與來源說明（README.md）
-static/hangul_keyboard.js  韓文鍵盤：韓檢單字測驗的打字題用（沒有韓文輸入法的電腦也能打）
+static/hangul_keyboard.js  韓文鍵盤（樣式 hangul_keyboard.css）：韓檢單字測驗的打字題、模擬考寫作用（沒有韓文輸入法的電腦、手機也能打）
 jlpt/               日檢 N5～N1 單字 CSV（含「讀音」欄）與來源說明（README.md）
 jp_verbs.py         日文動詞變化（日檢單字卡的「動詞變化」）
 static/kana_keyboard.js    日文輸入：羅馬拼音自動轉假名＋五十音鍵盤（日檢打字題、單字搜尋用）
@@ -251,8 +251,14 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   沒有逐回設定過的學生，開了該級模考就每回都開
 - 一節交一次卷（`TopikMockAttempt`），交卷後同一頁變成檢討：正解、學生選的、中文解析、聽力原文；
   全部科目都交過才顯示總分與級數（TOPIK I 80／140 分 1／2 級；TOPIK II 120／150／190／230 分 3～6 級）
-- 寫作交卷後按「請 AI 老師批改」：`writing_bank.ask_json`（和雅思寫作共用金鑰與 Gemini／Claude 呼叫），
-  四題一次批改，分數在 Python 端加總；頁面保留「AI 老師的評分不等於真實考試」。寫作可用螢幕韓文鍵盤（`HangulKeyboard.attachAll`）
+- **寫作的交卷按鈕就是批改按鈕**（2026-12 使用者要求「結束按鈕等於批改按鈕、要很明顯」）：作答頁最下面是橘色大按鈕「交卷並請 AI 老師批改」，
+  交卷後導到成績頁 `?grade=1`，頁面自動呼叫 `/grade/<id>`、顯示「AI 老師批改中…」轉圈與秒數，好了自動換成分數與評語；失敗或之後再開，成績頁有同一顆大按鈕可以再按。
+  本月次數用完（`ai_tutor.monthly_left` 是 0）或 AI 沒設定時，按鈕只寫「交卷」、旁邊說明原因，成績頁也寫清楚沒批改、不會送出。
+  批改用 `writing_bank.ask_json`（和雅思寫作共用金鑰與 Gemini／Claude 呼叫），四題一次批改，分數在 Python 端加總；頁面保留「AI 老師的評分不等於真實考試」
+- **韓文鍵盤**（`static/hangul_keyboard.js`＋`hangul_keyboard.css`，2026-12 有學生反映難用後重做；寫作 `HangulKeyboard.attachAll`、背單字神器 `attach`）：標準兩排式鍵位、
+  按鍵加大（手機佔滿寬度 50px 高）、鍵上標雙子音與英文字母對照、「123」數字標點、空白、換行、按住刪除連刪；組字照一般韓文輸入法（只有正在打的字會合併，刪除先逐字母退）；
+  電腦用英文輸入法照鍵位打會自動變韓文（看 `e.key` 字母＋Shift，大寫鎖定不影響），輸入法自己送的字（`isComposing`／229）不攔；游標被鍵盤蓋住會自動捲。
+  改完必跑 `node tools/check_hangul_keyboard.js`（櫃台電腦沒有 node，在開發環境跑）
 - 聽力音檔由題庫台詞用 edge-tts 產生（`tools/make_topik_audio.py`，一回一個 mp3，不進 git）；沒有音檔時頁面提示雙擊 `topik_audio.bat`
 - 改題目後一定要跑 `python tools/check_topik_mock.py`
 
