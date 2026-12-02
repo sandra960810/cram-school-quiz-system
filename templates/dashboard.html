@@ -51,7 +51,7 @@
     <!-- 歡迎看板 -->
     <div class="welcome-banner">
         <div class="exam-chip">{{ icon(exam.icon) }} {{ exam.name }} {{ exam.en }}</div>
-        <h1>歡迎回來，{{ student.name }}</h1>
+        <h1>歡迎回來，{{ student.display_name }}</h1>
         {% if exam.placeholder %}<p>{{ exam.name }}區正在準備內容，完成後就會出現在這裡。</p>{% else %}
         <p>照 1、2、3 的順序練習就對了。</p>
         <a class="report-btn" href="{{ url_for('ai_tutor.report_page', student_id=student.id, exam=exam.key) }}">{{ icon('chart') }} 學習報告</a>{% endif %}

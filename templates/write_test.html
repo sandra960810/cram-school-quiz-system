@@ -124,7 +124,7 @@
 <body>
 <header class="topbar">
     <span class="brand">IELTS Writing</span>
-    <span class="who">Candidate: {{ student.name }}</span>
+    <span class="who">Candidate: {{ student.display_name }}</span>
     <span class="clock" id="clock">{{ icon('clock') }} <span id="timeText">{{ test.minutes }} minutes left</span></span>
     <button type="button" id="hideTime" title="考場也可以把時間隱藏起來">Hide time</button>
     <a class="leave" href="{{ url_for('writing_home', student_id=student.id) }}" id="leave">離開</a>

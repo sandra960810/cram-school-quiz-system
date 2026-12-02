@@ -159,7 +159,7 @@
         document.querySelectorAll('.ttabs button').forEach(x => x.classList.toggle('on', x === b));
         document.querySelectorAll('.tpanel').forEach(p => p.classList.toggle('on', p.dataset.panel === b.dataset.t));
     }));
-    if (window.WritingExport) WritingExport.init({ student: {{ student.name|tojson }}, title: {{ test.title|tojson }} });
+    if (window.WritingExport) WritingExport.init({ student: {{ student.display_name|tojson }}, title: {{ test.title|tojson }} });
 
     const btn = document.getElementById('gradeBtn');
     if (!btn) return;
