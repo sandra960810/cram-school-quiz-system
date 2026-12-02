@@ -1,0 +1,212 @@
+@test 5｜8
+// Part 5 句子填空 第 8 回（101～130 題）。題目全部原創。
+
+Q The receptionist will give each visitor a parking pass when ____ arrive.
+A themselves
+A them
+A their
+A they*
+= 正解 (D)。when 子句需要主詞，用主格 they。them 是受格；their 是所有格；themselves 是反身代名詞。
+
+Q The new hiking boots are both lightweight and ____.
+A durable*
+A durability
+A durably
+A endure
+= 正解 (A)。both A and B 要連接同樣詞性的字，lightweight 是形容詞，所以用形容詞 durable（耐用的）。durability 是名詞；durably 是副詞；endure 是動詞。
+
+Q Ms. Patel has ____ been named head of the research department.
+A recent
+A recentness
+A recently*
+A more recent
+= 正解 (C)。現在完成式 has been 中間放副詞 recently（最近）修飾動詞。recent 是形容詞；recentness 是名詞；more recent 是比較級形容詞。
+
+Q Please contact the front desk ____ you need extra towels or pillows.
+A so
+A if*
+A but
+A yet
+= 正解 (B)。if you need… 是「如果你需要…」，表示條件。so 表結果；but、yet 表轉折，意思都不通。
+
+Q The training manual ____ by the human resources team last month.
+A was updated*
+A updated
+A has updating
+A updates
+= 正解 (A)。手冊是「被」更新，而且時間是上個月，用過去式被動 was updated。updated、updates 是主動語態；has updating 文法錯誤。
+
+Q Our online store offers free shipping on orders of $50 or ____.
+A more*
+A much
+A many
+A most
+= 正解 (A)。$50 or more 是「50 美元以上」的固定說法。much、many 不能這樣用；most 是最高級，意思不對。
+
+Q The plant manager reminded workers to ____ their helmets at all times on the factory floor.
+A carry
+A wear*
+A dress
+A hold
+= 正解 (B)。wear a helmet 是「戴安全帽」，wear 用於穿戴衣物配件。carry、hold 是拿著；dress 後面接人（dress oneself）或指穿衣這個動作，不接 helmets。
+
+Q The proposal was rejected ____ it did not include a detailed budget.
+A despite
+A because*
+A due to
+A therefore
+= 正解 (B)。後面是完整子句 it did not include…，要用連接詞 because。despite、due to 是介系詞，後面接名詞；therefore 是副詞，不能直接連接兩個子句。
+
+Q Mr. Larsen is one of the most ____ architects in the region.
+A respect
+A respected*
+A respecting
+A respectfully
+= 正解 (B)。the most + 形容詞修飾 architects，「受尊敬的」建築師用過去分詞 respected。respecting 是「尊敬別人的」，意思不對；respect 是名詞或動詞；respectfully 是副詞。
+
+Q The conference room is ____ for meetings of up to twelve people.
+A suitable*
+A suit
+A suitably
+A suitability
+= 正解 (A)。be suitable for 是「適合…」，be 動詞後面接形容詞 suitable。suit 是名詞或動詞；suitably 是副詞；suitability 是名詞。
+
+Q All of the job applicants ____ interviewed by the end of this week.
+A will have been*
+A has been
+A will having
+A had being
+= 正解 (A)。by the end of this week（到本週末為止）用未來完成式，應徵者是「被」面試，所以是 will have been interviewed。has been 主詞要單數；will having、had being 文法錯誤。
+
+Q The restaurant uses vegetables ____ from farms within fifty kilometers of the city.
+A grown*
+A grow
+A growing
+A growth
+= 正解 (A)。grown from farms 是過去分詞片語修飾 vegetables（從農場種出來的蔬菜）。grow 是動詞原形；growing 是主動；growth 是名詞。
+
+Q Ms. Zhou could not attend the meeting, so she asked a colleague to take notes on ____ behalf.
+A she
+A her*
+A hers
+A herself
+= 正解 (B)。on one's behalf 是「代表某人」，名詞 behalf 前面要用所有格 her。she 是主格；hers 後面不接名詞；herself 是反身代名詞。
+
+Q Sales of electric bicycles rose ____ 35 percent last year.
+A with
+A at
+A on
+A by*
+= 正解 (D)。rise by + 數字表示「增加了多少」。at 表示「在某個數值」；on、with 不搭配增加的幅度。
+
+Q The museum is closed on Mondays, ____ when a national holiday falls on that day.
+A besides
+A except*
+A unless
+A without
+= 正解 (B)。except when… 是「除了…的時候以外」：週一休館，遇到國定假日例外。besides 是「除此之外還有」；unless 後面直接接子句，不接 when；without 是介系詞，不接 when 子句。
+
+Q Employees who wish to work from home on Fridays must ____ a request to their supervisor.
+A attend
+A submit*
+A apply
+A respond
+= 正解 (B)。submit a request 是「提出申請」。attend 是出席；apply 要用 apply for；respond 要用 respond to，意思和用法都不對。
+
+Q The hotel's rooftop restaurant offers ____ views of the harbor.
+A breathtake
+A breath
+A breathtakingly
+A breathtaking*
+= 正解 (D)。名詞 views 前面放形容詞 breathtaking（令人驚嘆的）。breathtakingly 是副詞；breath 是名詞；breathtake 不是正確的字。
+
+Q The shipment was delayed, but it should arrive ____ the next two days.
+A within*
+A among
+A until
+A since
+= 正解 (A)。within the next two days 是「在接下來兩天內」。among 用在群體之間；until 是直到某時；since 是自從，意思都不對。
+
+Q Mr. Dubois has asked that all reports ____ in the shared folder by Friday.
+A be saved*
+A saved
+A are saving
+A to save
+= 正解 (A)。ask that 後面的子句用原形動詞，報告是「被」存放，所以是 be saved。saved、are saving 是一般動詞變化；to save 不能當子句的動詞。
+
+Q Most customers found the new checkout process faster and ____ to use.
+A easy
+A easiest
+A easier*
+A ease
+= 正解 (C)。and 連接兩個比較級，前面是 faster，後面也要用比較級 easier。easy 是原級；easiest 是最高級；ease 是名詞或動詞。
+
+Q The city plans to ____ the old warehouse into a community art center.
+A consult
+A convince
+A contain
+A convert*
+= 正解 (D)。convert A into B 是「把 A 改建成 B」。convince 是說服；contain 是包含；consult 是諮詢，都不能接 into。
+
+Q The marketing team's presentation was ____ received by the board.
+A warmth
+A warm
+A warmly*
+A warmer
+= 正解 (C)。修飾過去分詞 received 要用副詞 warmly（熱烈地）。warmth 是名詞；warm 是形容詞；warmer 是比較級。
+
+Q ____ the store opened only six months ago, it already has many regular customers.
+A However
+A Despite
+A Even
+A Although*
+= 正解 (D)。Although + 子句表示「雖然」。Despite 後面接名詞；Even 單獨不能連接子句（要 even though）；However 是副詞，不能這樣連接兩個子句。
+
+Q The safety inspection must be completed ____ the new equipment can be used.
+A during
+A before*
+A while
+A unless
+= 正解 (B)。檢查要在新設備「使用之前」完成，用 before。during 是介系詞，後面接名詞；while 表示同時；unless 是除非，意思不通。
+
+Q Participants in the study will receive a gift card as a token of our ____.
+A appreciate
+A appreciative
+A appreciation*
+A appreciatively
+= 正解 (C)。所有格 our 後面接名詞 appreciation（感謝）。appreciate 是動詞；appreciative 是形容詞；appreciatively 是副詞。
+
+Q The director asked everyone to keep the details of the merger ____.
+A confide
+A confidence
+A confidentially
+A confidential*
+= 正解 (D)。keep + 受詞 + 形容詞表示「讓…保持某種狀態」：讓合併細節保密，用形容詞 confidential。confidentially 是副詞；confide 是動詞；confidence 是名詞。
+
+Q Customers can choose ____ standard delivery and express delivery at checkout.
+A either
+A among
+A between*
+A both
+= 正解 (C)。choose between A and B 是「在 A 和 B 之間選擇」。among 用於三者以上；either 要搭 or；both 搭 and，但 choose both 意思不通。
+
+Q The budget committee has not yet decided ____ to approve the new project.
+A which
+A that
+A what
+A whether*
+= 正解 (D)。decided whether to approve 是「決定是否核准」。that 不能接不定詞；what 和 which 後面需要名詞或當受詞的位置，這裡意思不通。
+
+Q The renovation of the lobby is expected to take ____ three weeks.
+A approximate
+A approximation
+A approximately*
+A approximated
+= 正解 (C)。修飾數量 three weeks 要用副詞 approximately（大約）。approximate 是形容詞或動詞；approximation 是名詞；approximated 是過去式。
+
+Q Ms. Ortiz will lead the project team ____ Mr. Kim is on leave.
+A by
+A during
+A while*
+A from
+= 正解 (C)。後面是完整子句 Mr. Kim is on leave，要用連接詞 while（在…期間）。during、by、from 都是介系詞，後面接名詞。
