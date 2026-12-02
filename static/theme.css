@@ -164,3 +164,86 @@ body:not(.site) :is(input[type=text], input[type=password], input[type=email], i
 body:not(.site) .dex-card.new { background: var(--surface-2); border-top: 3px solid var(--line-strong); }
 body:not(.site) .theme-card.empty { background: var(--surface-2); }
 body:not(.site) :is(.dex-card, .fav-card) { border-radius: 14px; }
+
+/* ================= 手機版縮小一點 =================
+   2026-12 使用者說手機版「整個介面都有點怪怪的、都太大」：只在 600px 以下把留白、標題、卡片、圖示縮小，
+   排版（一欄、按鈕位置）不變，電腦版完全不動。按鈕高度維持 40px 左右，手指照樣好點；輸入框字維持 16px（iPhone 小於 16px 會自動放大畫面）。
+   各頁樣式寫在自己的 <style> 裡，這裡統一用 body:not(.site) 蓋過去，官網不受影響。 */
+@media (max-width: 600px) {
+    /* 頁面上下左右留白 */
+    body:not(.site):has(> .wrap, > .dashboard-container, > .container, > .page) { padding-top: 16px; padding-left: 14px; padding-right: 14px; }
+
+    /* 品牌列 */
+    .sys-brand { padding-bottom: 10px; margin-bottom: 14px; }
+    .sys-brand-id { font-size: 16px; gap: 8px; }
+    .sys-brand-id img { height: 32px; }
+    .sys-brand-id small { font-size: 9px; letter-spacing: .12em; }
+    .sys-brand-tag { font-size: 11px; gap: 6px; }
+    .sys-brand-tag::before { width: 6px; height: 6px; }
+
+    /* 返回鈕、右下角「聲音」 */
+    body:not(.site) :is(.nav-back, .nav-next) { padding: 8px 14px; font-size: 14px; }
+    body:not(.site) :is(.nav-back, .nav-next) .arrow { font-size: 16px; }
+    body:not(.site) .nav-row { margin-bottom: 12px; }
+    body:not(.site) .ui-voice-toggle { height: 36px; padding: 0 12px; font-size: 13px; right: 12px; bottom: 12px; }
+
+    /* 標題橫幅（各頁名稱不同：welcome-banner、summary、banner、header） */
+    body:not(.site) :is(.welcome-banner, .summary, .banner, .header) { padding: 18px 18px; border-radius: 14px; margin-bottom: 18px; }
+    body:not(.site) .welcome-banner { padding-top: 28px; }
+    body:not(.site) .welcome-banner::before { left: 18px; top: 16px; width: 30px; }
+    body:not(.site) :is(.welcome-banner, .summary, .banner, .header) h1 { font-size: 21px; margin-bottom: 6px; }
+    body:not(.site) :is(.welcome-banner, .summary, .banner, .header) h1 .ui-ic { width: 22px; height: 22px; }
+    body:not(.site) :is(.welcome-banner, .summary, .banner, .header) p { font-size: 14px; line-height: 1.6; }
+    body:not(.site) .welcome-banner .exam-chip { font-size: 13px; padding: 2px 10px; margin-bottom: 8px; }
+    body:not(.site) .welcome-banner .report-btn { margin-top: 12px; padding: 7px 12px; font-size: 14px; }
+
+    /* 選擇考試頁的考試卡片 */
+    body:not(.site) .exam-grid { gap: 12px; }
+    body:not(.site) .exam-card { padding: 16px 18px; min-height: 0; gap: 5px; border-radius: 14px; }
+    body:not(.site) .exam-card .exam-icon { width: 40px; height: 40px; border-radius: 11px; font-size: 22px; }
+    body:not(.site) .exam-card .exam-icon .ui-ic { width: 22px; height: 22px; }
+    body:not(.site) .exam-card .exam-name { font-size: 18px; }
+    body:not(.site) .exam-card .exam-en { font-size: 12px; }
+    body:not(.site) .exam-card .exam-desc { font-size: 13px; }
+    body:not(.site) h2.sec { margin: 22px 0 10px; }
+
+    /* 各考試主選單的功能卡片（單字庫、背單字神器、模擬考…） */
+    body:not(.site) .menu-grid { gap: 12px; }
+    body:not(.site) .menu-card { padding: 16px 16px; min-height: 0; border-radius: 14px; }
+    body:not(.site) .menu-card .menu-icon { font-size: 28px; margin-bottom: 6px; }
+    body:not(.site) .menu-card .menu-title { font-size: 17px; margin-bottom: 4px; }
+    body:not(.site) .menu-card .menu-desc { font-size: 13px; line-height: 1.5; }
+    body:not(.site) .menu-card .step { top: 14px; left: 16px; font-size: 12px; }
+
+    /* 單字庫的主題卡片 */
+    body:not(.site) .theme-card { padding: 14px 16px; border-radius: 12px; }
+    body:not(.site) .theme-card .theme-icon { font-size: 24px; margin-right: 12px; }
+    body:not(.site) .theme-card .theme-title { font-size: 16px; }
+    body:not(.site) .theme-card .theme-desc { font-size: 12.5px; margin-bottom: 8px; }
+    body:not(.site) .search-bar { padding: 11px 14px; font-size: 16px; }
+    body:not(.site) .search-box { margin-bottom: 18px; }
+    body:not(.site) .theme-grid { gap: 12px; }
+    body:not(.site) .side-link { padding: 8px 14px; font-size: 14px; }
+    body:not(.site) .side-links { margin-bottom: 18px; gap: 8px; }
+    body:not(.site) h2.pick { font-size: 18px; margin: 4px 0 12px; }
+
+    /* 模擬考首頁的大卡片（雅思聽說讀寫、多益 Part 1～7、托福閱讀聽力） */
+    body:not(.site) :is(a.skill, .sk) { padding: 14px 14px 16px; }
+    body:not(.site) :is(a.skill, .sk) .icon { font-size: 26px; margin-bottom: 4px; }
+    body:not(.site) :is(a.skill, .sk) .name { font-size: 16.5px; margin-bottom: 3px; }
+    body:not(.site) :is(a.skill, .sk) .name small { font-size: 12px; }
+    body:not(.site) :is(a.skill, .sk) .desc { font-size: 12.5px; line-height: 1.5; }
+    body:not(.site) :is(a.skill, .sk) .state { margin-top: 8px; font-size: 12px; }
+    body:not(.site) :is(.skill-grid, .sk-grid) { gap: 10px; }
+
+    /* 日檢、韓檢模擬考首頁的級數區塊 */
+    body:not(.site) .lv { padding: 16px 16px; }
+    body:not(.site) .lv h2 { font-size: 18px; }
+    body:not(.site) .lv .round { margin-top: 6px; }
+    body:not(.site) .lv .round > summary { padding: 8px 0; font-size: 15px; }
+    body:not(.site) .lv .sec { padding: 9px 0; }
+
+    /* 背單字神器、主題頁的大按鈕 */
+    body:not(.site) :is(button.start, .big-btn) { font-size: 17px; padding: 12px 18px; }
+    body:not(.site) .header .btn { padding: 10px 26px; font-size: 16px; }
+}
