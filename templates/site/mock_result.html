@@ -7,6 +7,7 @@
         <span class="mk-r-part">{{ r.part.name }}</span>
         <span class="mk-r-mark">{% if r.ok %}✓ 答對{% elif r.mine %}✗ 你選 ({{ r.mine }}){% else %}✗ 沒作答{% endif %}・正解 ({{ r.q.answer }})</span>
     </div>
+    {% if r.group.image and show %}<figure class="mk-figure"><img src="{{ url_for('static', filename=r.group.image) }}" alt="{{ r.group.image_text or '題目圖片' }}" loading="lazy"></figure>{% endif %}
     {% if r.group.passage and show %}<div class="mk-passage"{% if data.lang %} lang="{{ data.lang }}"{% endif %}>{{ r.group.passage }}</div>{% endif %}
     {% if r.q.q %}<p class="mk-r-q"{% if data.lang %} lang="{{ data.lang }}"{% endif %}>{{ r.q.q }}</p>
     <ol class="mk-r-opts" type="A"{% if data.lang %} lang="{{ data.lang }}"{% endif %}>{% for o in r.q.options %}<li class="{{ 'ans' if letters(r.q)[loop.index0] == r.q.answer }}">{{ o }}</li>{% endfor %}</ol>{% endif %}

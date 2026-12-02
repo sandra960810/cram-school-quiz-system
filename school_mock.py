@@ -22,11 +22,13 @@ MAX_PLAYS = 2
 WEAK_BELOW = 0.7   # 某題型正確率低於 70% 列為弱點
 
 
-def load(key):
-    """讀題庫，題號從 1 往下編，聽力每一組有全域編號 gi（音檔網址用）。"""
+def load(key, archive=None):
+    """讀題庫，題號從 1 往下編，聽力每一組有全域編號 gi（音檔網址用）。archive：讀 archive/ 裡換題前的舊題目。"""
     if not re.fullmatch(r'[a-z0-9]+', key or ''):
         return None
     path = os.path.join(MOCK_DIR, f'{key}.json')
+    if archive:
+        path = os.path.join(MOCK_DIR, 'archive', f'{archive}.json')
     if not os.path.exists(path):
         return None
     with open(path, encoding='utf-8') as f:
@@ -78,6 +80,16 @@ def attempt_of(token):
         return None
     with conn() as c:
         return c.execute('SELECT * FROM mock_attempts WHERE token=?', (token,)).fetchone()
+
+
+def load_for(att):
+    """成績頁用：整份題目換過的模考（json 的 previous：[{"before": 換題時間, "file": archive/ 裡的舊題目檔名}]），
+    換題前交的卷要照當時的舊題目批改與顯示，不然對錯和解析都會對不上。"""
+    data = load(att['exam'])
+    for old in (data or {}).get('previous', []):
+        if (att['created_at'] or '') < old['before'] and re.fullmatch(r'[a-z0-9-]+', old['file']):
+            return load(att['exam'], archive=old['file']) or data
+    return data
 
 
 def answers_of(data, att):
@@ -309,7 +321,7 @@ def mock_submit(key):
 @site.bp.route('/mock-test/result/<token>', methods=['GET', 'POST'])
 def mock_result(token):
     att = attempt_of(token)
-    data = load(att['exam']) if att else None
+    data = load_for(att) if att else None
     if not data:
         abort(404)
     rows, parts = grade(data, answers_of(data, att))
@@ -411,8 +423,10 @@ def ai_message(data, att, rows, parts):
             stem += '（錄音：' + ' '.join(r['group']['audio'])[:200] + '）'
             mine = f"({r['mine']})" if r['mine'] else mine
             right = f"({q['answer']})"
+        if r['group'].get('image_text'):   # 圖片題：把圖上的字交給 AI
+            stem += '（圖：' + r['group']['image_text'][:200] + '）'
         lv = (f"［{q['lv']}級］" if str(q['lv']).isdigit() else f"［{q['lv']}］") if q.get('lv') else ''
-        lines.append(f"- 第 {q['n']} 題{lv}{r['part']['name']}：{stem[:160]}｜考生選：{mine[:60]}｜正解：{right[:60]}｜解析：{q['explain'][:160]}")
+        lines.append(f"- 第 {q['n']} 題{lv}{r['part']['name']}：{stem[:380]}｜考生選：{mine[:60]}｜正解：{right[:60]}｜解析：{q['explain'][:160]}")
     return '\n'.join(lines)
 
 
@@ -425,7 +439,7 @@ def ai_used_today():
 @site.bp.route('/mock-test/result/<token>/ai', methods=['POST'])
 def mock_ai(token):
     att = attempt_of(token)
-    data = load(att['exam']) if att else None
+    data = load_for(att) if att else None
     if not data or not att['lead_id']:
         abort(404)
     if att['ai_report']:

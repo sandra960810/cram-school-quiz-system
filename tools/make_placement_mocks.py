@@ -20,6 +20,7 @@ import jlpt_mock  # noqa: E402
 import topik_mock  # noqa: E402
 
 MOCK_DIR = os.path.join(ROOT, 'public_site', 'mock')
+SRC_DIR = os.path.join(ROOT, 'public_site', 'mock_src')   # 整份另外寫的題目（目前只有 topik56）
 WHO = {'f': '女：', 'm': '男：'}
 
 
@@ -180,6 +181,7 @@ VARIANTS = [
                    'N2': '建議報考 N2。N1 的題目還差一點，先拿到 N2 再挑戰 N1。',
                    'N1': '建議直接挑戰 N1。'}),
     dict(key='topik12', base='topik', levels=['1', '2'], src={'1': 10, '2': 10}, title='韓檢迷你模考：1 級還是 2 級？',
+         previous=[{'before': '2026-12-02 20:15', 'file': 'topik12-1'}],   # 2026-12 換了兩題圖片題，之前交的卷照舊題目顯示
          below='1 級以下', ask='想考韓檢 TOPIK I，不知道目標該訂 1 級還是 2 級',
          verdicts={'': '1 級的基礎還不穩，建議先從韓文字母、基本單字和句型開始，再報考 TOPIK I。',
                    '1': '建議報考 TOPIK I，目標 1 級（80 分）。2 級的題目還差一點，多練閱讀和聽力就能往 2 級前進。',
@@ -189,7 +191,10 @@ VARIANTS = [
          verdicts={'': 'TOPIK II 的題目還不穩，建議先報考 TOPIK I 拿 2 級，可以做「1 級還是 2 級？」再確認。',
                    '3': '建議報考 TOPIK II，目標 3 級（120 分）。4 級的題目還差一點，先練長一點的聽力與閱讀。',
                    '4': '建議報考 TOPIK II，目標 4 級（150 分）。如果想挑戰高級，可以再做「5 級還是 6 級？」確認。'}),
+    # 5／6 級：2026-12 使用者反映挑出來的題目偏 5 級、太簡單，改成整份另外寫（public_site/mock_src/topik56.json，TOPIK II 高級難度）。
+    # 舊題目留在 public_site/mock/archive/topik56-1.json，換題前交的卷成績頁照舊題目顯示（previous）
     dict(key='topik56', base='topik', levels=['5', '6'], src={'5': 10, '6': 10}, title='韓檢迷你模考：5 級還是 6 級？',
+         custom='topik56.json', previous=[{'before': '2026-12-02 20:15', 'file': 'topik56-1'}],
          below='5 級以下', ask='想考韓檢 TOPIK II，不知道目標該訂 5 級還是 6 級',
          verdicts={'': '5 級的題目還不穩，建議 TOPIK II 先以 4 級為目標，可以做「3 級還是 4 級？」再確認。',
                    '5': '建議報考 TOPIK II，目標 5 級（190 分）。6 級的題目還差一點，多讀論說文、聽講座類的內容。',
@@ -215,18 +220,29 @@ def build(v):
         label='程度判定', **{'pass': base['level_scale'].get('pass', 0.6)}, below=v['below'], levels=levels, verdicts=v['verdicts'],
         note=f"題目 {lvname(lv_a)}、{lvname(lv_b)} 各 10 題。先看 {lvname(lv_a)} 的題目答對六成（6 題）以上才算有 {lvname(lv_a)} 的程度，"
              f"再看 {lvname(lv_b)}；迷你模考題數少，只是程度參考，不代表正式考試成績。")
-    data['_說明'] = ('tools/make_placement_mocks.py 產生，不要手改（改那支程式再重跑）。分級版：兩個級數各 10 題，'
+    data['_說明'] = ('tools/make_placement_mocks.py 產生，不要手改：題目寫在 public_site/mock_src/' + v['custom'] + '，改那份再重跑。'
+                   '分級版：兩個級數各 10 題（原創）。level_scale.verdicts 是各結果的建議（空字串＝兩級都沒過）。') if v.get('custom') else ('tools/make_placement_mocks.py 產生，不要手改（改那支程式再重跑）。分級版：兩個級數各 10 題，'
                    '題目來自不分級版與學生系統模擬考題庫（原創）。level_scale.verdicts 是各結果的建議（空字串＝兩級都沒過）。')
+    custom = None
+    if v.get('custom'):   # 整份另外寫的題目：{部分代號: [題組…]}，每一部分先 5 級再 6 級
+        with open(os.path.join(SRC_DIR, v['custom']), encoding='utf-8') as f:
+            custom = json.load(f)
+        data['minutes'] = v.get('minutes', data['minutes'])
+    if v.get('previous'):
+        data['previous'] = v['previous']
     parts = []
     for bp in base['parts']:
         p = {k: bp[k] for k in ('key', 'name', 'skill')}
         p['intro'] = re.sub(r'題目由[^。，]*?排到[^。，]*?(，越後面越難)?。', f'題目由 {lvname(lv_a)} 排到 {lvname(lv_b)}。', bp['intro'])
         groups = []
-        for lv in v['levels']:
+        for lv in ([] if custom else v['levels']):
             groups += [copy.deepcopy(g) for g in bp['groups'] if str(g['questions'][0]['lv']) == lv]
             src = v['src'][lv]
             picked = jlpt_pick(src[0], src[1], lv) if jp else topik_pick(src, lv)
             groups += picked.get(p['key'], [])
+        if custom:
+            groups = copy.deepcopy(custom.get(p['key'], []))
+            assert [str(q['lv']) for g in groups for q in g['questions']] == sorted(str(q['lv']) for g in groups for q in g['questions']), p['key']
         p['groups'] = groups
         if groups:   # 韓檢 5、6 級沒有字彙文法題，那一部分就不放
             parts.append(p)
@@ -242,6 +258,37 @@ REORDER_AT = '2026-12-02 18:00'
 REORDER = {'topik12': {10: ['병원', '서점', '극장', '은행'],
                        11: ['오지만', '오려고', '오거나', '오니까'],
                        14: ['탔습니다', '쳤습니다', '불었습니다', '불렀습니다']}}
+
+
+# 圖片題（2026-12 使用者要求韓檢 1／2 級加 1～2 題圖片題）：比照 TOPIK I 閱讀「다음을 보고 맞지 않는 것」，看菜單、海報回答。
+# {份: {題號: 換成這個題組}}；圖在 static/images/site/mock/（自己畫的 SVG），image_text 是圖上的字（AI 弱點診斷與看不到圖時用）
+PICTURES = {'topik12': {
+    16: {'image': 'images/site/mock/topik12-menu.svg',
+         'image_text': '한빛 분식 / 김밥 3,000원 / 라면 4,000원 / 떡볶이 4,500원 / 비빔밥 7,000원 / 여는 시간: 오전 10시 ~ 오후 9시 / 일요일은 쉽니다',
+         'questions': [{'lv': '1', 'q': '다음을 보고 맞지 않는 것을 고르십시오.',
+                        'options': ['김밥은 삼천 원입니다.', '라면이 김밥보다 쌉니다.', '일요일에는 문을 열지 않습니다.', '오전 열 시에 문을 엽니다.'],
+                        'answer': 'B',
+                        'explain': '圖片題要選「맞지 않는 것」（不對的）。菜單上김밥 3,000 원、라면 4,000 원，泡麵比較貴，所以「라면이 김밥보다 쌉니다」（泡麵比紫菜飯捲便宜）不對 → B。A：김밥 3,000 원，對；C：「일요일은 쉽니다」＝星期日休息，對；D：「여는 시간: 오전 10시」，對。「보다」是「比」，「싸다」便宜、「비싸다」貴。'}]},
+    18: {'image': 'images/site/mock/topik12-poster.svg',
+         'image_text': '제5회 외국인 한국어 말하기 대회 / 일시: 10월 9일(토) 오후 2시 / 장소: 한빛대학교 대강당 / 신청: 9월 30일까지 홈페이지에서 / 참가비: 무료 / ※ 참가자 모두에게 기념품을 드립니다.',
+         'questions': [{'lv': '2', 'q': '다음을 보고 맞지 않는 것을 고르십시오.',
+                        'options': ['대회는 토요일 오후에 합니다.', '돈을 내지 않아도 됩니다.', '대회 날 대강당에서 신청합니다.', '참가한 사람은 모두 기념품을 받습니다.'],
+                        'answer': 'C',
+                        'explain': '海報上「신청: 9월 30일까지 홈페이지에서」＝9 月 30 日以前在網站報名，不是比賽當天在大禮堂報名 → C 不對。大禮堂（대강당）是比賽的「장소」（地點），這題的陷阱是把地點和報名方式混在一起。A：10 月 9 日（토）下午 2 點，對；B：「참가비: 무료」＝免費，對；D：「참가자 모두에게 기념품을 드립니다」，對。'}]},
+}}
+
+
+def pictures(key, data):
+    n = 0
+    for p in data['parts']:
+        for i, g in enumerate(p['groups']):
+            first = n + 1
+            n += len(g['questions'])
+            new = PICTURES.get(key, {}).get(first)
+            if new:
+                assert len(g['questions']) == 1 and g['questions'][0]['lv'] == new['questions'][0]['lv'], (key, first)
+                assert os.path.exists(os.path.join(ROOT, 'static', new['image'])), new['image']
+                p['groups'][i] = copy.deepcopy(new)
 
 
 def reorder(key, data):
@@ -264,6 +311,7 @@ def main():
     for v in VARIANTS:
         data = build(v)
         reorder(v['key'], data)
+        pictures(v['key'], data)
         path = os.path.join(MOCK_DIR, v['key'] + '.json')
         with open(path, 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False, indent=1)

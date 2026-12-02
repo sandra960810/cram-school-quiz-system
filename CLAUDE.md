@@ -203,6 +203,11 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   **由 `tools/make_placement_mocks.py` 產生，不要手改 json**（改挑題改那支程式再重跑）。json 的 `exam` 是原本的考試代號（`school_mock.load` 補上，不分級版＝key），
   科目判斷（色系、CEFR、諮詢名單的課程）一律用 `data.exam`、網址用 `data.key`；`level_scale.verdicts` 依結果給一句建議報考的級數（成績頁 `.mk-verdict`）。
   入口：`school_site.MOCK_VARIANTS`，迷你模考總覽、日文／韓文課程頁、首頁 AI 模考卡片、作答頁說明都有分級版按鈕（`.mk-levels`），sitemap 也列
+  - **韓檢「5 級還是 6 級？」整份另外寫**（2026-12 使用者反映挑出來的題目偏 5 級、太簡單）：題目在 `public_site/mock_src/topik56.json`（`VARIANTS` 的 `custom`），
+    真正 TOPIK II 高級難度：聽力是訪談、討論、講座（中心想法、態度、主張），字彙文法考 -는 바람에、-(으)ㄹ지언정、形近漢字詞，閱讀有新聞標題、插入句子、論說文的主旨與筆者態度。改那份再重跑產生程式，不要改回從題庫挑題
+  - **圖片題**（2026-12 使用者要求韓檢 1／2 級加 1～2 題）：題組的 `image`（`static/` 底下的路徑，圖在 `static/images/site/mock/`，自己畫的 SVG 菜單、海報）＋`image_text`（圖上的字），
+    作答頁與成績頁顯示在題目上面（`.mk-figure`）；`make_placement_mocks.PICTURES` 指定換掉第幾題
+  - **整份題目換過時**：json 的 `previous`（`[{before: 換題時間, file: archive 裡的檔名}]`），舊題目留在 `public_site/mock/archive/`，換題前交的卷成績頁照舊題目批改顯示（`school_mock.load_for`）
 - 聽力音檔：`/mock-test/<考試>/audio/<組>/<句>` 由伺服器用 edge-tts 產生（共用 `word_audio` 快取），**錄音文字不送到前端**；每段最多播 2 次。有人打開模考頁就在背景把整份音檔先產生好（`school_mock.warm_audio`）；產生音檔的等待時間依字數放寬（`word_audio.synth_timeout`，原本固定 15 秒，雅思獨白長句會逾時，播到一半就停）；前端某句載不到會自動重試，仍失敗就停在那句、再按一次接著播不算次數。
   句子開頭寫「男：」「女：」會換成 json `voices` 的聲音（`school_mock.speaker`），沒寫用 `accent` 的預設聲音
 - 交卷由伺服器批改，作答存在 `leads.db` 的 `mock_attempts`（代碼 token 當網址）。結果頁 `/mock-test/result/<代碼>`（noindex）
