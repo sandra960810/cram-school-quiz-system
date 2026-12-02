@@ -95,14 +95,26 @@ async def synth_one(text, voice):
     import edge_tts
     proxy = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy') or None
     com = edge_tts.Communicate(text, voice, boundary='WordBoundary', proxy=proxy)
-    audio, got, end = 0, [], 0
+    audio, got, end, start = 0, [], 0, None
     async for ch in com.stream():
         if ch['type'] == 'audio':
             audio += len(ch['data'])
         elif ch['type'] == 'WordBoundary':
             got.append(ch['text'])
+            if start is None:
+                start = ch['offset'] / 10_000_000
             end = (ch['offset'] + ch['duration']) / 10_000_000
-    return audio, got, end
+    return audio, got, end, start or 0
+
+
+def rate_ok(n_words, start, end):
+    """語速正常嗎：扣掉開頭空白後算每秒幾個字。很短的句子（例如「Cheaper? Really?」）
+    頭尾空白和問句語調占比大，以前直接用「字數 ÷ 總長」會誤判太慢，所以不到 4 個字只看有沒有卡住（開頭空白超過 1.2 秒）。
+    回傳 (是否正常, 每秒字數)。"""
+    wps = n_words / max(end - start, 0.01)
+    if start > 1.2:
+        return False, wps
+    return (n_words < 4 or 1.6 <= wps <= 4.6), wps
 
 
 def check_audio(key, data):
@@ -115,7 +127,7 @@ def check_audio(key, data):
                 text, voice = school_mock.speaker(data, line)
                 where = f'{part["key"]} 第 {gi + 1} 組第 {si + 1} 句（{voice}）「{text[:40]}」'
                 try:
-                    size, got, sec = asyncio.run(synth_one(text, voice))
+                    size, got, sec, start = asyncio.run(synth_one(text, voice))
                 except Exception as e:
                     errs.append(f'{where} 產生失敗：{e!r}')
                     continue
@@ -126,8 +138,8 @@ def check_audio(key, data):
                 if said != want:
                     i = next((k for k, (a, b) in enumerate(zip(want, said)) if a != b), min(len(want), len(said)))
                     errs.append(f'{where} 唸出來的字和文字不同：第 {i + 1} 個字附近，文字「{" ".join(want[i:i + 5])}」、語音「{" ".join(said[i:i + 5])}」')
-                wps = len(want) / sec if sec else 0
-                if not (1.5 <= wps <= 4.5):
+                ok, wps = rate_ok(len(want), start, sec)
+                if not ok:
                     errs.append(f'{where} 語速不正常（每秒 {wps:.1f} 字、{sec:.1f} 秒），可能被截斷或卡住')
                 total_sec += sec
                 # 順便放進網站的快取，學生第一次播放就不用等
