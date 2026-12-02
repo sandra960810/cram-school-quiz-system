@@ -29,7 +29,7 @@
         .none { color: var(--muted); font-size: 14px; }
         .full { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: var(--edge); margin-bottom: 12px; line-height: 1.8; font-size: 14px; }
         .full .big { font-size: 20px; font-weight: bold; color: var(--deep); }
-        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 8px; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 22px; }
         @media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
         .panel { background: #fff; border-radius: 12px; padding: 18px 20px; box-shadow: var(--edge); }
         .panel h2 { margin: 0 0 12px; font-size: 17px; }
@@ -61,33 +61,6 @@
             每一回題目都不一樣，聽力是美國口音的真人語音，每組錄音只播一次；交卷馬上看正解、中文解析與錄音原文，並換算新制 1～6 級（參考）。</p>
     </div>
 
-    <div class="two-col">
-        <div class="panel">
-            <h2>{{ icon('notebook') }} 錯題本</h2>
-            <a class="mistake-cta" href="{{ url_for('toefl_mock.mistakes', student_id=student.id) }}">
-                <span class="n">{{ wrong }}</span>
-                <span class="t"><b>題要訂正</b>重新作答那一回，答對就訂正好了</span>
-                <span style="font-size:20px;color:var(--warn)">→</span>
-            </a>
-            <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='toefl') }}">
-                <span class="ai-cta-ic">{{ icon('target') }}</span>
-                <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本和各題型的答對率出題，練你最常錯的</span>
-                <span class="arrow" style="color:var(--primary)">→</span>
-            </a>
-        </div>
-        <div class="panel">
-            <h2>{{ icon('clock') }} 最近的成績</h2>
-            {% for a in recent %}
-            <a class="attempt" href="{{ url_for('toefl_mock.result', student_id=student.id, attempt_id=a.id) }}">
-                <span>{{ icon(sections[a.section].icon) }} {{ sections[a.section].name }}　<span class="when">第 {{ a.rnd }} 回　{{ a.created_at|twtime }}</span></span>
-                {% set pct = (a.correct * 100 // a.total) if a.total else 0 %}
-                <span class="score {{ 'good' if pct >= 75 else ('mid' if pct >= 50 else 'bad') }}">{{ a.correct }} / {{ a.total }}・{{ band(a.correct, a.total) }} 級</span>
-            </a>
-            {% else %}
-            <div class="empty">還沒有成績紀錄。</div>
-            {% endfor %}
-        </div>
-    </div>
     {% if full %}
     <div class="skill">各回成績（新制 1～6 級，參考）</div>
     {% for f in full %}
@@ -127,6 +100,34 @@
     </div>
     {% endfor %}
     {% if hidden %}<p class="none">另有 {{ hidden }} 回尚未開通，請洽櫃台。</p>{% endif %}
+
+    <div class="two-col">
+        <div class="panel">
+            <h2>{{ icon('notebook') }} 錯題本</h2>
+            <a class="mistake-cta" href="{{ url_for('toefl_mock.mistakes', student_id=student.id) }}">
+                <span class="n">{{ wrong }}</span>
+                <span class="t"><b>題要訂正</b>重新作答那一回，答對就訂正好了</span>
+                <span style="font-size:20px;color:var(--warn)">→</span>
+            </a>
+            <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='toefl') }}">
+                <span class="ai-cta-ic">{{ icon('target') }}</span>
+                <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本和各題型的答對率出題，練你最常錯的</span>
+                <span class="arrow" style="color:var(--primary)">→</span>
+            </a>
+        </div>
+        <div class="panel">
+            <h2>{{ icon('clock') }} 最近的成績</h2>
+            {% for a in recent %}
+            <a class="attempt" href="{{ url_for('toefl_mock.result', student_id=student.id, attempt_id=a.id) }}">
+                <span>{{ icon(sections[a.section].icon) }} {{ sections[a.section].name }}　<span class="when">第 {{ a.rnd }} 回　{{ a.created_at|twtime }}</span></span>
+                {% set pct = (a.correct * 100 // a.total) if a.total else 0 %}
+                <span class="score {{ 'good' if pct >= 75 else ('mid' if pct >= 50 else 'bad') }}">{{ a.correct }} / {{ a.total }}・{{ band(a.correct, a.total) }} 級</span>
+            </a>
+            {% else %}
+            <div class="empty">還沒有成績紀錄。</div>
+            {% endfor %}
+        </div>
+    </div>
 </div>
 </body>
 </html>
