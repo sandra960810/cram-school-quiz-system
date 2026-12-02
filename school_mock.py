@@ -80,6 +80,18 @@ def attempt_of(token):
         return c.execute('SELECT * FROM mock_attempts WHERE token=?', (token,)).fetchone()
 
 
+def answers_of(data, att):
+    """讀一份作答的答案。題目的選項順序後來調整過（題目有 moved：{"at": 調整的時間, "map": {舊字母: 新字母}}）時，
+    調整前交的卷把學生選的字母換成新順序裡同一個選項，舊成績頁才不會對錯顛倒。"""
+    answers = json.loads(att['answers'])
+    for _part, _g, q in questions(data):
+        mv = q.get('moved')
+        mine = answers.get(str(q['n']))
+        if mv and mine and (att['created_at'] or '') < mv['at']:
+            answers[str(q['n'])] = mv['map'].get(mine, mine)
+    return answers
+
+
 def grade(data, answers):
     """回傳每題的結果與各題型統計。answers：{題號字串: 'A'}"""
     rows, parts = [], {}
@@ -300,7 +312,7 @@ def mock_result(token):
     data = load(att['exam']) if att else None
     if not data:
         abort(404)
-    rows, parts = grade(data, json.loads(att['answers']))
+    rows, parts = grade(data, answers_of(data, att))
     unlocked = bool(att['lead_id'])
     v, errors = {}, []
     if request.method == 'POST' and not unlocked:
@@ -423,7 +435,7 @@ def mock_ai(token):
         return jsonify(ok=False, reason='AI 診斷暫時無法使用')
     if site.too_many('mockai:' + site.client_ip(), limit=10) or ai_used_today() >= AI_DAILY_CAP:
         return jsonify(ok=False, reason='使用的人太多了，請稍後再重新整理頁面')
-    rows, parts = grade(data, json.loads(att['answers']))
+    rows, parts = grade(data, answers_of(data, att))
     try:
         report, model = writing_bank.ask_json(AI_SYSTEM, ai_message(data, att, rows, parts), AI_SCHEMA,
                                               effort='low', light=True)

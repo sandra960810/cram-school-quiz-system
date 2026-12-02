@@ -282,6 +282,16 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 答錯的題目有「問 AI 老師」（`ai_slot('toefl', attempt_id=…, n=…)`，`ai_tutor._toefl_payload`）；AI 弱點練習看各題型答對率（`_toefl_profile`）
 - 改題目後必跑 `python tools/check_toefl_mock.py`；櫃台電腦再跑 `--audio`（逐句產生錄音並比對唸出來的字）
 
+## 全科模擬考錄音檢查（tools/check_mock_audio.py）
+
+- 2026-12 使用者要求「不正常的地方都調整好，其他科目的模擬考也是」：托福、多益、雅思聽力、日檢、韓檢、官網迷你模考的每一句錄音，
+  用和網站／產生腳本**同一個聲音、語速、音高**重新產生，比對：唸出來的字和文字一致（英文比單字、日韓比去標點的字）、
+  沒被截斷（音檔長度涵蓋最後一個字）、沒卡住（字間停超過 1.5 秒或開頭空白超過 1.2 秒）、語速（扣掉頭尾空白；英文 7 字以上每秒 1.6～4.6 字，日韓文、有數字的句子見程式說明）
+- **短句不判語速**：「Cheaper? Really?」「How long will you be gone?」這種短句問句語調、句尾拉長占比大，會被誤判太慢（2026-12 實測 58 句都是正常聲音）；韓語在數字、오전／오후附近逐字位置常多報一個「오」，不算唸錯，`check_school_mock.rate_ok` 也改成同一套
+- `--fix`：網站快取（instance/tts_cache）或產生腳本快取（tools/.tts_cache）裡比完整錄音短的舊音檔換掉，受影響的雅思／日檢／韓檢整回 mp3 用 `--force` 重做。不會重啟網站
+- 雲端容器連不到微軟語音服務，這支只能在櫃台電腦跑；`--root` 可以指定要檢查哪個資料夾；結果寫在 `mock_audio_check_log.txt`
+- 迷你模考調整選項順序時，在題目加 `moved`（`at` 調整時間、`map` 舊字母→新字母），調整前交的卷由 `school_mock.answers_of` 換成新順序再批改
+
 ## AI 學習教練（ai_tutor.py）
 
 2026-11 加入，四個功能都沿用寫作 AI 老師的金鑰與 `writing_bank.ask_json`（Claude 用 `effort='low'`，回得快也省）：
@@ -582,6 +592,7 @@ python tools/check_toeic_mock.py         # 檢查多益模擬考題庫（改完�
 python tools/check_toefl_mock.py          # 檢查托福模擬考題庫（改完題目必跑；櫃台電腦加 --audio 逐句產生錄音並比對）
 python tools/check_school_mock.py --audio # 檢查官網迷你模考題庫，並實際產生每句錄音比對（改完題目必跑）
 python tools/make_toeic_audio.py         # 一次產生多益模擬考全部聽力錄音（平常網站會自己產生）
+python tools/check_mock_audio.py --fix   # 全科模擬考錄音逐句重新產生並比對（櫃台電腦跑，約 1 小時；雙擊 mock_audio_check.bat）
 python tools/check_ai_tutor.py           # 檢查 AI 學習教練（假 AI，不花錢；--real 用真金鑰）
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
 python app.py                            # 直接起 server（平常用 run.bat）

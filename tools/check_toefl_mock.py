@@ -15,7 +15,7 @@
 - 各回之間不能重複（也不能和官網托福迷你模考 public_site/mock/toefl.json 重複）：文章句子、錄音句子、題幹、整組選項、標題
 
 --audio：每一句實際送 edge-tts 產生（和網站用的同一個聲音），確認聲音存在、音檔不是空的、
-語速正常（沒有被截斷或卡住），而且語音回報的逐字邊界和文字一字不差、順序相同（每個字都唸到、沒有漏念或多念）；
+語速正常（扣掉開頭空白；不到 7 個字的短句只看有沒有卡住），而且語音回報的逐字邊界和文字一字不差、順序相同（每個字都唸到、沒有漏念或多念）；
 順便放進網站快取，學生第一次播放就不用等。
 """
 import argparse
@@ -30,7 +30,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, 'tools'))
 import toefl_mock  # noqa: E402
-from check_school_mock import RISKY, synth_one, words as spoken_words  # noqa: E402
+from check_school_mock import RISKY, rate_ok, synth_one, words as spoken_words  # noqa: E402
 
 WORDS_RANGE = {'daily': (15, 150), 'academic': (170, 260), 'announcement': (40, 95), 'talk': (100, 260),
                'words': (60, 120)}
@@ -215,7 +215,7 @@ def check_audio(test):
         voice = toefl_mock.VOICES[c['v']]
         where = f'{test["id"]} 第 {i} 段（{c["v"]} {voice}）「{c["t"][:40]}」'
         try:
-            size, got, sec = asyncio.run(synth_one(c['t'], voice))
+            size, got, sec, start = asyncio.run(synth_one(c['t'], voice))
         except Exception as e:
             errs.append(f'{where} 產生失敗：{e!r}')
             continue
@@ -226,8 +226,8 @@ def check_audio(test):
             k = next((j for j, (a, b) in enumerate(zip(want, said)) if a != b), min(len(want), len(said)))
             errs.append(f'{where} 唸出來的字和文字不同：第 {k + 1} 個字附近，文字「{" ".join(want[k:k + 5])}」、'
                         f'語音「{" ".join(said[k:k + 5])}」')
-        wps = len(want) / sec if sec else 0
-        if not (1.3 <= wps <= 4.5):
+        ok, wps = rate_ok(len(want), start, sec)
+        if not ok:
             errs.append(f'{where} 語速不正常（每秒 {wps:.1f} 字、{sec:.1f} 秒），可能被截斷或卡住')
         secs += sec
         try:

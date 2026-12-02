@@ -236,9 +236,34 @@ def build(v):
     return data
 
 
+# 正解位置太集中時調整選項順序（2026-12：topik12 有 9/20 題正解是 B）。{份: {題號: 新的選項順序}}；
+# 會寫進 moved（調整時間＋舊字母→新字母），調整前交的卷在成績頁照樣對得上（school_mock.answers_of）
+REORDER_AT = '2026-12-02 18:00'
+REORDER = {'topik12': {10: ['병원', '서점', '극장', '은행'],
+                       11: ['오지만', '오려고', '오거나', '오니까'],
+                       14: ['탔습니다', '쳤습니다', '불었습니다', '불렀습니다']}}
+
+
+def reorder(key, data):
+    n = 0
+    for p in data['parts']:
+        for g in p['groups']:
+            for q in g['questions']:
+                n += 1
+                new = REORDER.get(key, {}).get(n)
+                if not new:
+                    continue
+                assert sorted(new) == sorted(q['options']), (key, n, new)
+                m = {chr(65 + i): chr(65 + new.index(o)) for i, o in enumerate(q['options'])}
+                q['options'], q['answer'] = new, m[q['answer']]
+                q['moved'] = {'at': REORDER_AT, 'map': {a: b for a, b in m.items() if a != b}}
+                q['explain'] = re.sub(r'(?<=→ )[A-D]|[A-D](?= ?錯)', lambda x: m[x.group(0)], q['explain'])
+
+
 def main():
     for v in VARIANTS:
         data = build(v)
+        reorder(v['key'], data)
         path = os.path.join(MOCK_DIR, v['key'] + '.json')
         with open(path, 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False, indent=1)

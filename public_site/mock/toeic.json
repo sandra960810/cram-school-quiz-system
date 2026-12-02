@@ -48,18 +48,18 @@
       "key": "R5", "name": "閱讀：句子填空", "skill": "閱讀",
       "intro": "選出最適合填入空格的答案。",
       "groups": [
-        {"questions": [{"q": "The new software will allow employees to complete their reports more ------.", "options": ["quick", "quickly", "quicker", "quickness"], "answer": "B",
-          "explain": "空格修飾動詞 complete，前面又有 more，要用副詞比較級 more quickly，選 B。quicker 本身已是比較級，不能再加 more。"}]},
-        {"questions": [{"q": "All visitors must sign in at the front desk ------ entering the laboratory.", "options": ["before", "during", "between", "among"], "answer": "A",
-          "explain": "「進實驗室之前先登記」，before ＋ V-ing 合理，選 A。during 後面接名詞（during the meeting），between／among 表示「在…之間」，語意不通。"}]},
-        {"questions": [{"q": "Ms. Tanaka has worked for the company ------ fifteen years.", "options": ["since", "for", "at", "by"], "answer": "B",
-          "explain": "現在完成式 has worked ＋「一段時間」（fifteen years）用 for，選 B。since 後面要接「時間點」（since 2010），這是常考的 for／since 區分。"}]},
+        {"questions": [{"q": "The new software will allow employees to complete their reports more ------.", "options": ["quick", "quicker", "quickness", "quickly"], "answer": "D", "moved": {"at": "2026-12-02 18:00", "map": {"B": "D", "C": "B", "D": "C"}},
+          "explain": "空格修飾動詞 complete，前面又有 more，要用副詞比較級 more quickly，選 D。quicker 本身已是比較級，不能再加 more。"}]},
+        {"questions": [{"q": "All visitors must sign in at the front desk ------ entering the laboratory.", "options": ["during", "between", "among", "before"], "answer": "D", "moved": {"at": "2026-12-02 18:00", "map": {"A": "D", "B": "A", "C": "B", "D": "C"}},
+          "explain": "「進實驗室之前先登記」，before ＋ V-ing 合理，選 D。during 後面接名詞（during the meeting），between／among 表示「在…之間」，語意不通。"}]},
+        {"questions": [{"q": "Ms. Tanaka has worked for the company ------ fifteen years.", "options": ["since", "at", "for", "by"], "answer": "C", "moved": {"at": "2026-12-02 18:00", "map": {"B": "C", "C": "B"}},
+          "explain": "現在完成式 has worked ＋「一段時間」（fifteen years）用 for，選 C。since 後面要接「時間點」（since 2010），這是常考的 for／since 區分。"}]},
         {"questions": [{"q": "The marketing team ------ the results of the customer survey at tomorrow's meeting.", "options": ["presented", "will present", "has presented", "presenting"], "answer": "B",
           "explain": "句尾 at tomorrow's meeting（明天的會議）是未來時間，用未來式 will present，選 B。看到時間詞先決定時態，是句子填空最快的解法。"}]},
-        {"questions": [{"q": "Due to ------ demand, the store has extended its weekend hours.", "options": ["increase", "increasing", "increasingly", "increases"], "answer": "B",
-          "explain": "空格在名詞 demand 前面，要用形容詞，increasing（不斷增加的）選 B。increasingly 是副詞，不能修飾名詞；increase／increases 是名詞或動詞。"}]},
-        {"questions": [{"q": "Please submit your travel expenses ------ the end of the month so they can be processed on time.", "options": ["until", "by", "on", "in"], "answer": "B",
-          "explain": "「在月底之前繳交」是期限，用 by，選 B。until 表示「一直持續到」，要搭配持續的動作（I'll wait until 5），submit 是一次性的動作，不能用 until。"}]}
+        {"questions": [{"q": "Due to ------ demand, the store has extended its weekend hours.", "options": ["increase", "increasingly", "increases", "increasing"], "answer": "D", "moved": {"at": "2026-12-02 18:00", "map": {"B": "D", "C": "B", "D": "C"}},
+          "explain": "空格在名詞 demand 前面，要用形容詞，increasing（不斷增加的）選 D。increasingly 是副詞，不能修飾名詞；increase／increases 是名詞或動詞。"}]},
+        {"questions": [{"q": "Please submit your travel expenses ------ the end of the month so they can be processed on time.", "options": ["until", "on", "by", "in"], "answer": "C", "moved": {"at": "2026-12-02 18:00", "map": {"B": "C", "C": "B"}},
+          "explain": "「在月底之前繳交」是期限，用 by，選 C。until 表示「一直持續到」，要搭配持續的動作（I'll wait until 5），submit 是一次性的動作，不能用 until。"}]}
       ]
     },
     {
@@ -72,8 +72,8 @@
             "explain": "be expected to 後面接原形動詞，take about two weeks（花大約兩週），選 A。"},
            {"q": "空格 (2)", "options": ["However", "In addition", "Instead", "Otherwise"], "answer": "B",
             "explain": "前一句說可以停西邊停車場或公共停車場，這句再補充「公司會負擔停車費」，是追加資訊，用 In addition（此外），選 B。However 表示轉折，前後沒有相反的意思。"},
-           {"q": "空格 (3)", "options": ["reimbursement", "employment", "advertisement", "assignment"], "answer": "A",
-            "explain": "保留收據交給會計部門，是為了「報銷、退款」，reimbursement 選 A。這是多益職場高頻字，常和 receipt、expense 一起出現。"},
+           {"q": "空格 (3)", "options": ["employment", "advertisement", "reimbursement", "assignment"], "answer": "C", "moved": {"at": "2026-12-02 18:00", "map": {"A": "C", "B": "A", "C": "B"}},
+            "explain": "保留收據交給會計部門，是為了「報銷、退款」，reimbursement 選 C。這是多益職場高頻字，常和 receipt、expense 一起出現。"},
            {"q": "空格 (4)", "options": ["We apologize for any inconvenience this may cause.", "The new cafeteria menu will be announced soon.", "The repairs were completed last year.", "Please park in the east lot during this time."], "answer": "A",
             "explain": "句子插入題要看前後文。整封信在通知停車場施工，結尾放「造成不便，敬請見諒」最自然，選 A。B 和停車無關；C 時間矛盾（施工 6 月才開始）；D 東邊停車場正在關閉，內容矛盾。"}
          ]}
