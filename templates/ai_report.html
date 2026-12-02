@@ -44,7 +44,7 @@
         @media (max-width: 600px) { .two { grid-template-columns: 1fr; } }
         @media print {
             body { background: #fff; padding: 0; }
-            .nav-row, .actions, .no-print, #ui-voice-btn { display: none !important; }
+            .nav-row, .actions, .no-print { display: none !important; }
             .panel, .banner { box-shadow: 0 0 0 1px var(--line); break-inside: avoid; }
         }
     </style>
@@ -52,7 +52,7 @@
 <body>
 <div class="wrap">
     <div class="nav-row">
-        <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key=exam.key) }}" class="nav-back">回{{ exam.name }}主選單</a>
+        <a href="{{ url_for('dashboard', student_id=student.id) }}" class="nav-back">回主頁</a>
     </div>
 
     <div class="banner">

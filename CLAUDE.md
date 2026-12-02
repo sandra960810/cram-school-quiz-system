@@ -33,7 +33,7 @@ Windows 電腦上（`C:\Users\TLC-5\Desktop\quiz-system`），需要給主管或
 用 Edge 是刻意的：這台電腦沒有安裝任何英文系統語音，Chrome 只有 3 個 Google
 語音，而 Edge 內建 46 個微軟神經語音（Sonia、Ryan、Libby…），單字發音自然得多。
 `static/ui.js` 會自動挑最好的語音（Natural／Neural 神經語音優先、英文固定英國腔、避開 Maisie 這類兒童聲），挑不到神經語音時會提示改用 Edge。
-**不讓學生自己選語音或口音**（2026-11 使用者要求拿掉）：右下角「聲音」面板只留按鈕音效與語速，以前存的語音選擇一律忽略。
+**不讓學生自己選語音或口音**（2026-11 使用者要求拿掉）；**右下角的「聲音」按鈕與面板 2026-12 使用者要求整個刪掉**：按鈕音效固定開、語速固定正常（以前存的音效、語速、語音選擇一律忽略），需要慢速的地方由呼叫端指定 `rate`，不要再加回設定按鈕。
 
 其他裝置（**特別是 Android 的 Chrome：連續播放時會一直唸同一個字**）改播伺服器產生的音檔：
 `UI.speak` 在瀏覽器沒有神經語音或是 Android 時，改用 `/tts?text=…`（`word_audio.py` 用 edge-tts 產生並快取），
@@ -107,7 +107,7 @@ static/kana_keyboard.js    日文輸入：羅馬拼音自動轉假名＋五十�
 
 網站會涵蓋多種考試（雅思、多益、英文零基礎、一般英文、韓檢、日檢），設定集中在 `exams.py` 的 `EXAMS`：
 
-- `/dashboard/<學生id>` 是**選擇考試**頁；`/dashboard/<學生id>/<考試>`（ielts、toeic）是該考試的功能選單
+- `/dashboard/<學生id>` 是**選擇考試**頁（卡片說明是 `EXAMS` 的 `desc`，2026-12 使用者要求精簡：一行「單字庫・背單字神器・模考」這種短句、各科格式一致，不要再寫長）；`/dashboard/<學生id>/<考試>`（ielts、toeic）是該考試的功能選單
 - 目前在哪個考試記在 cookie `exam`，單字學習、單字測驗都只看該考試的課程（`Vocabulary.category`，
   例如 `IELTS`、`TOEIC`），用 `exams.course_of(student)` 取得，**不要再用 `student.enrolled_course`**
 - `features` 決定開哪些功能：雅思有 learn／vocab_quiz／exam，多益有 learn／vocab_quiz／mock（Part 1～7 模擬考），一般英文有 learn／vocab_quiz，
@@ -316,7 +316,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - **每月次數**（2026-11 使用者要求）：雅思寫作批改、雅思口說評分、韓檢寫作批改、托福寫作批改、托福口說評分、AI 學習報告**每項每月 1 次**（原本 6 次，同一天改成 1 次）
   （`ai_tutor.MONTHLY_LIMIT`、`MONTHLY_FEATURES`，記在 `AiUsage`，台灣時間每月 1 號恢復；空白卷沒呼叫 AI 不算；工作人員不限；
   示範帳號也算）。成績頁用 `{{ ai_quota_note(student.id, 'writing') }}` 顯示本月剩幾次；用完回 429
-- **不另開 AI 區域**（2026-11 使用者要求，融進現有功能）：學習報告是主選單歡迎看板右上角的「學習報告」；弱點練習的入口（`.ai-cta`，樣式在 `ui.css`）放在背單字神器首頁、雅思模擬考首頁的錯題本下面、日檢／韓檢模擬考首頁。頁面都要保留「AI 產生的內容可能有錯，以老師講解為準」
+- **不另開 AI 區域**（2026-11 使用者要求，融進現有功能）：學習報告在**選擇考試頁（主頁 `/dashboard/<id>`）歡迎看板下面的「AI學習報告」**，每個開通的考試一顆按鈕（`?exam=`）（2026-12 使用者要求「放在主頁、不要放在裡面，不然不好找」，各考試主選單不再放）；弱點練習的入口（`.ai-cta`，樣式在 `ui.css`）放在背單字神器首頁、雅思模擬考首頁的錯題本下面、日檢／韓檢模擬考首頁。頁面都要保留「AI 產生的內容可能有錯，以老師講解為準」
 - 改完跑 `python tools/check_ai_tutor.py`（在資料庫複本上、用假的 AI 檢查；加 `--real` 用真金鑰實測）
 
 ## 學生帳號與開通權限（accounts.py、exams.py）

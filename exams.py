@@ -18,30 +18,30 @@ COOKIE = 'exam'
 
 EXAMS = [
     {"key": "ielts", "name": "雅思", "en": "IELTS", "course": "IELTS", "icon": "globe", "ready": True,
-     "desc": "單字庫、背單字神器、聽說讀寫模擬測驗",
+     "desc": "單字庫・背單字神器・聽說讀寫模考",
      "features": ["learn", "vocab_quiz", "exam"]},
     {"key": "toeic", "name": "多益", "en": "TOEIC", "course": "TOEIC", "icon": "briefcase", "ready": True,
-     "desc": "職場情境單字：單字庫、背單字神器與 Part 1～7 模擬考",
+     "desc": "單字庫・背單字神器・Part 1～7 模考",
      "features": ["learn", "vocab_quiz", "mock"]},
     # 托福：2026-12 單字（約 8,000 字、16 個學科主題，見 toefl/README.md）＋2026 新制模擬考（toefl_mock.py）
     {"key": "toefl", "name": "托福", "en": "TOEFL", "course": "TOEFL", "icon": "cap", "ready": True,
-     "desc": "學術單字：16 個學科主題的單字庫、背單字神器與 2026 新制模擬考",
+     "desc": "學術單字庫・背單字神器・新制模考",
      "features": ["learn", "vocab_quiz", "mock"]},
     {"key": "topik", "name": "韓檢", "en": "TOPIK", "course": "TOPIK", "icon": "letter", "ready": True,
-     "desc": "韓國語文能力測驗：1～6 級分級單字庫、背單字神器與 TOPIK I／II 模擬考", "lang": "ko",
+     "desc": "1～6 級單字庫・背單字神器・模考", "lang": "ko",
      "features": ["learn", "vocab_quiz", "mock1", "mock2"],
      # 分級字庫：每一級是一個主題（K1～K6，見 app.py 的 OFFICIAL_THEMES），可以逐級對學生開放
      "levels": [1, 2, 3, 4, 5, 6]},
     {"key": "jlpt", "name": "日檢", "en": "JLPT", "course": "JLPT", "icon": "letter", "ready": True,
-     "desc": "日本語能力試驗：N5～N1 分級單字庫、背單字神器與模擬考", "lang": "ja",
+     "desc": "N5～N1 單字庫・背單字神器・模考", "lang": "ja",
      "features": ["learn", "vocab_quiz", "mock"],
      # 分級字庫：N5～N1 各是一個主題（app.py 的 OFFICIAL_THEMES），level 用 5～1，可以逐級對學生開放
      "levels": [5, 4, 3, 2, 1]},
     {"key": "basic", "name": "英文零基礎", "en": "Basic English", "course": "BASIC", "icon": "smile",
-     "ready": True, "desc": "KK 音標與單字發音，加上國中小程度 2,000 個生活單字",
+     "ready": True, "desc": "KK 音標・發音・2,000 生活單字",
      "features": ["phonics", "learn", "vocab_quiz"]},
     {"key": "general", "name": "一般英文", "en": "General English", "course": "GENERAL", "icon": "home",
-     "ready": True, "desc": "零基礎之後的下一步：4,000 個日常生活單字",
+     "ready": True, "desc": "4,000 日常單字・背單字神器",
      "features": ["learn", "vocab_quiz"]},
 ]
 EXAM_BY_KEY = {e["key"]: e for e in EXAMS}

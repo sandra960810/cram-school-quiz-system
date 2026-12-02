@@ -28,24 +28,6 @@ a[href], button { transition: transform 0.12s ease, box-shadow 0.2s, background 
 .go-arrow { display: inline-block; margin-left: 6px; transition: transform 0.2s; }
 a:hover .go-arrow { transform: translateX(4px); }
 
-/* 右下角「聲音」設定鈕（音效開關＋發音設定都在裡面） */
-.ui-voice-toggle {
-    position: fixed; right: 16px; bottom: 16px; height: 40px; padding: 0 14px; border-radius: 999px; border: none;
-    display: inline-flex; align-items: center; gap: 6px; background: white; color: var(--ink); box-shadow: var(--edge);
-    font-size: 14px; font-weight: bold; font-family: inherit; cursor: pointer; z-index: 1000;
-}
-.ui-voice-toggle:hover { background: var(--primary-50); color: var(--primary); }
-.ui-voice-panel {
-    position: fixed; right: 16px; bottom: 70px; width: 290px; max-width: calc(100vw - 32px); background: white; border-radius: 14px;
-    box-shadow: var(--edge-pop); padding: 16px; z-index: 1001; font-size: 14px; color: var(--ink);
-    animation: ui-card-in 0.2s ease-out;
-}
-.ui-voice-panel .vp-title { font-weight: bold; font-size: 16px; margin-bottom: 10px; }
-.ui-voice-panel label { display: block; margin-bottom: 10px; font-weight: bold; }
-.ui-voice-panel select { display: block; width: 100%; margin-top: 4px; padding: 7px; border-radius: 8px; border: 1px solid var(--line-strong); font-size: 13px; font-family: inherit; }
-.ui-voice-panel .vp-note { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 10px; }
-.ui-voice-panel .vp-bad { color: var(--bad); font-weight: normal; }
-.ui-voice-panel .vp-test { width: 100%; padding: 10px; border: none; border-radius: 8px; background: var(--primary); color: white; font-weight: bold; cursor: pointer; font-family: inherit; }
 .ui-toast {
     position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: var(--ink); color: white; padding: 12px 18px;
     border-radius: 10px; font-size: 14px; line-height: 1.6; z-index: 1002; box-shadow: var(--edge-pop); max-width: 90vw; text-align: center;

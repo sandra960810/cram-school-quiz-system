@@ -43,6 +43,18 @@
         .link-out { background: none; border: none; color: var(--muted-2); cursor: pointer; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
         .link-out:hover { color: var(--primary); }
         h2.sec { font-size: 15px; color: var(--muted); margin: 30px 0 12px; font-weight: normal; }
+        /* AI學習報告：2026-12 使用者要求放在選擇考試頁（主頁），不要藏在各考試裡面 */
+        .report-box { background: #fff; border-radius: 15px; padding: 18px 22px; box-shadow: 0 0 0 1px var(--line); border-left: 6px solid var(--accent);
+                      margin: -10px 0 24px; display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; }
+        .rb-head { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; min-width: 0; }
+        .rb-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--surface-2); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
+        .rb-title { font-size: 18px; font-weight: bold; color: var(--ink); }
+        .rb-sub { font-size: 13px; color: var(--muted); }
+        .rb-links { display: flex; flex-wrap: wrap; gap: 8px; }
+        .rb-links a { display: inline-flex; align-items: center; gap: 4px; padding: 8px 14px; border-radius: 999px; background: var(--cta); color: var(--primary);
+                      font-size: 14px; font-weight: bold; text-decoration: none; transition: box-shadow .15s; }
+        .rb-links a:hover { box-shadow: var(--edge-raised); }
+        @media (max-width: 560px) { .report-box { margin-top: 4px; } }
     </style>
 </head>
 <body>
@@ -51,8 +63,17 @@
     <div class="welcome-banner">
         <h1>歡迎回來，{{ student.display_name }}</h1>
         {% if request.args.get('locked') %}<p class="locked-msg">{{ icon('lock') }} {{ request.args.get('locked') }}的這個功能還沒開通，請洽櫃台。</p>{% endif %}
-        <p>你要練習哪一種？點一下就開始。</p>
+        <p>選一科開始練習</p>
     </div>
+
+    {% set report_cards = cards | selectattr('allowed') | rejectattr('placeholder') | list %}
+    {% if report_cards %}
+    <div class="report-box">
+        <div class="rb-head"><span class="rb-ic">{{ icon('chart') }}</span>
+            <div><div class="rb-title">AI學習報告</div><div class="rb-sub">強弱項、兩週計畫，可列印給家長</div></div></div>
+        <div class="rb-links">{% for c in report_cards %}<a href="{{ url_for('ai_tutor.report_page', student_id=student.id, exam=c.key) }}" data-sound="tap">{{ c.name }}</a>{% endfor %}</div>
+    </div>
+    {% endif %}
 
     <div class="exam-grid ui-stagger">
         {% for c in cards if c.allowed %}
