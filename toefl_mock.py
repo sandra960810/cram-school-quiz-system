@@ -419,7 +419,9 @@ def wrong_items(a):
 
 
 @bp.route('/<int:student_id>')
-def home(student_id):
+@bp.route('/<int:student_id>/sec/<any(R, L):sel>')
+def home(student_id, sel=None):
+    """模擬考首頁：閱讀、聽力大卡片；點進 /sec/<R|L> 列出那一科的各回。"""
     student, allowed = _context(student_id)
     latest = _latest(student.id)
     rows, hidden = [], 0
@@ -443,7 +445,8 @@ def home(student_id):
     recent = A.query.filter_by(student_id=student.id).order_by(A.id.desc()).limit(6).all()
     return render_template('toefl_mock_home.html', student=student, rows=rows, hidden=hidden, full=full,
                            wrong=wrong, recent=recent, sections=SECTIONS, band=band,
-                           any_ready=any(r['cells'] for r in rows))
+                           any_ready=any(r['cells'] for r in rows),
+                           sel=next((r for r in rows if r['sec'] == sel), None))
 
 
 def _test(sec, rnd, allowed):

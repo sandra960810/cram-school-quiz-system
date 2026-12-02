@@ -46,6 +46,16 @@ PARTS = {
             minutes=55),
 }
 SKILL_ZH = {'listening': '聽力', 'reading': '閱讀'}
+# 模擬考首頁的大卡片（比照雅思模擬考首頁）：圖示與一句說明
+CARDS = {
+    1: ('image', '看照片聽四個敘述，選最符合的'),
+    2: ('speech', '聽問句選最適當的回應'),
+    3: ('users', '聽兩三人對話，每段三題'),
+    4: ('megaphone', '聽廣播、留言、演講，每段三題'),
+    5: ('pencil', '單句挑字彙與文法'),
+    6: ('file', '短文裡的字詞與句子填空'),
+    7: ('book-open', '單篇、多篇文章閱讀理解'),
+}
 
 # 說話者代號 → edge-tts 語音。比照正式多益的美（Am）、英（Br）、澳（Au）、加（Cn）四種口音，W 女、M 男
 VOICES = {
@@ -404,13 +414,17 @@ def _latest(student_id):
 
 
 @bp.route('/<int:student_id>')
-def home(student_id):
+@bp.route('/<int:student_id>/part/<int:sel>')
+def home(student_id, sel=None):
+    """模擬考首頁：Part 1～7 大卡片；點進 /part/<n> 列出那個 Part 的各回。"""
+    if sel is not None and sel not in PARTS:
+        abort(404)
     student, allowed = _context(student_id)
     latest = _latest(student.id)
     all_rounds = sorted({r for p in PARTS for r in rounds(p)})
     parts, hidden = [], 0
     for p, info in PARTS.items():
-        row = dict(part=p, **info, cells=[])
+        row = dict(part=p, **info, icon=CARDS[p][0], desc=CARDS[p][1], cells=[])
         for r in rounds(p):
             if not allowed(p, r):
                 hidden += 1
@@ -430,7 +444,8 @@ def home(student_id):
     A = _['Attempt']
     recent = A.query.filter_by(student_id=student.id).order_by(A.id.desc()).limit(6).all()
     return render_template('toeic_mock_home.html', student=student, parts=parts, hidden=hidden, full=full,
-                           wrong=wrong, recent=recent, part_names=PARTS, any_ready=any(r['cells'] for r in parts))
+                           wrong=wrong, recent=recent, part_names=PARTS, any_ready=any(r['cells'] for r in parts),
+                           sel=next((r for r in parts if r['part'] == sel), None))
 
 
 def _is_wrong(a, n, given):
