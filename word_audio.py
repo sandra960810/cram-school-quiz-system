@@ -4,7 +4,11 @@
 還有已知問題（連續按下一個字，唸出來的卻一直是同一個字）。改成由伺服器產生音檔，
 不管學生或主管用什麼裝置，聽到的都是正確的字，而且是同一個自然的聲音。
 
-- 網址 /tts?text=...&accent=GB|US|KR|JP（KR 是韓文、JP 是日文），，同一段文字只產生一次，存在 instance/tts_cache/
+- 網址 /tts?text=...&accent=EN|GB|US|KR|JP，同一段文字只產生一次，存在 instance/tts_cache/
+  - EN：英文單字與例句（單字庫、背單字神器、主題圖鑑、學發音…）。2026-12 使用者反映「太英國腔」，
+    改成美式自然語音 Ava（en-US-AvaNeural，和瀏覽器端 static/ui.js 挑的 Edge 語音同一個人）
+  - GB、US：官網迷你模考用（雅思英國腔 Sonia、其他美國腔 Aria），刻意不動，模考錄音才不會換人
+  - KR 是韓文、JP 是日文
 - 產生失敗（例如沒裝 edge-tts 或沒網路）回 503，前端（static/ui.js）會改用瀏覽器語音
 """
 import asyncio
@@ -16,8 +20,11 @@ from flask import Blueprint, abort, request, send_file
 
 bp = Blueprint('word_audio', __name__)
 
-VOICES = {'GB': 'en-GB-SoniaNeural', 'US': 'en-US-AriaNeural', 'KR': 'ko-KR-SunHiNeural',   # KR：韓檢
+VOICES = {'EN': 'en-US-AvaNeural',     # 英文單字與例句（美式）
+          'GB': 'en-GB-SoniaNeural', 'US': 'en-US-AriaNeural',   # 官網迷你模考（school_mock.py）
+          'KR': 'ko-KR-SunHiNeural',   # KR：韓檢
           'JP': 'ja-JP-NanamiNeural'}   # JP：日檢
+VOCAB_VOICE = VOICES['EN']
 MAX_CHARS = 400
 CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instance', 'tts_cache')
 _locks = {}
@@ -77,7 +84,8 @@ def tts():
     text = ' '.join((request.args.get('text') or '').split())
     if not text or len(text) > MAX_CHARS:
         abort(400)
-    voice = VOICES.get((request.args.get('accent') or 'GB').upper(), VOICES['GB'])
+    # 沒帶或帶錯 accent 一律當英文單字（美式）
+    voice = VOICES.get((request.args.get('accent') or 'EN').upper(), VOCAB_VOICE)
     try:
         path = ensure_audio(text, voice)
     except Exception as e:   # 沒裝 edge-tts、沒網路、逾時：讓前端改用瀏覽器語音

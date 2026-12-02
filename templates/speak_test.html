@@ -280,7 +280,7 @@
         refreshStart();
     });
     $('voiceTest').addEventListener('click', () => {
-        UI.speak("Good morning. This is a practice IELTS Speaking test.", { onend: () => { $('stVoice').innerHTML = '{{ icon('check-circle') }}'; } });
+        UI.speak("Good morning. This is a practice IELTS Speaking test.", { accent: 'GB', onend: () => { $('stVoice').innerHTML = '{{ icon('check-circle') }}'; } });
     });
     $('agree').addEventListener('change', refreshStart);
     function refreshStart() { $('startBtn').disabled = !($('agree').checked && micOk); }
@@ -348,7 +348,7 @@
         // 有些瀏覽器唸完不會觸發 onend：依字數估計時間當保險
         const words = text.split(/\s+/).length;
         setTimeout(finish, (words / 2.3 + 2.5) * 1000);
-        UI.speak(text, { onend: () => setTimeout(finish, 250) });
+        UI.speak(text, { accent: 'GB', onend: () => setTimeout(finish, 250) });
     }
 
     // ---------- 狀態顯示
@@ -456,7 +456,7 @@
         const step = STEPS[idx];
         if (!step) return;
         // 正式考試可以請考官重複題目：錄音照常進行，只是重唸一次
-        UI.speak(step.kind === 'card' ? step.say : (step.text || step.say));
+        UI.speak(step.kind === 'card' ? step.say : (step.text || step.say), { accent: 'GB' });   // 雅思考官維持英國腔
     });
     $('showText').addEventListener('click', (e) => {
         const masked = $('qText').classList.toggle('masked');
