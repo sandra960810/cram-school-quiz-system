@@ -33,8 +33,9 @@ Windows 電腦上（`C:\Users\TLC-5\Desktop\quiz-system`），需要給主管或
 用 Edge 是刻意的：這台電腦沒有安裝任何英文系統語音，Chrome 只有 3 個 Google
 語音，而 Edge 內建 46 個微軟神經語音（Sonia、Ryan、Libby…），單字發音自然得多。
 `static/ui.js` 會自動挑最好的語音（Natural／Neural 神經語音優先、避開 Maisie 這類兒童聲），挑不到神經語音時會提示改用 Edge。
-**英文單字與例句固定美式自然發音**（2026-12 使用者反映「太英國腔」，原本固定英國腔 Sonia）：瀏覽器挑美國神經語音（Ava 優先，其次 Andrew、Emma、Brian、Jenny、Guy；`AvaMultilingual` 這類多語版扣分），
-伺服器音檔是 `word_audio.VOCAB_VOICE`（`/tts?accent=EN`＝`en-US-AvaNeural`，同一個人）；瀏覽器只有別的口音的神經語音時改播伺服器音檔，口音才一致。
+**英文單字與例句固定美式自然發音**（2026-12 使用者反映「太英國腔」，原本固定英國腔 Sonia）：瀏覽器挑美國神經語音（**Jenny 優先**，其次 Guy、Aria、Michelle…；多語版扣分），
+伺服器音檔是 `word_audio.VOCAB_VOICE`（`/tts?accent=EN`＝`en-US-JennyNeural`，同一個人）；**單一個單字放慢到 0.9 倍**（`UI.speak` 自動，例句與指定 `rate` 的不變）。
+同一天先換成 Ava，使用者覺得「太像真人、有點不清楚」，改成咬字清楚的 Jenny，不要換回 Ava／Andrew／Emma 這類口語化的新語音；瀏覽器只有別的口音的神經語音時改播伺服器音檔，口音才一致。
 **模考錄音不受影響**：雅思口說考官（`speak_test.html`）呼叫 `UI.speak(…, {accent: 'GB'})` 維持英國腔，官網迷你模考照舊用 `/tts` 的 GB（雅思 Sonia）、US（Aria），多益、托福、雅思聽力有自己的聲音表。
 換聲音後在櫃台電腦跑 `python tools/check_word_audio.py`（抽查單字與例句：實際產生、比對唸的字，並先放進快取；`--all` 全部做，可中斷續跑）。
 **不讓學生自己選語音或口音**（2026-11 使用者要求拿掉）；**右下角的「聲音」按鈕與面板 2026-12 使用者要求整個刪掉**：按鈕音效固定開、語速固定正常（以前存的音效、語速、語音選擇一律忽略），需要慢速的地方由呼叫端指定 `rate`，不要再加回設定按鈕。
@@ -84,7 +85,7 @@ static/exam.css     測驗頁共用樣式
 tools/              產生音檔與檢查題庫的腳本
 import_sheet.py     從 vocab_master.xlsx 匯入單字（run.bat 會跑）
 tools/dedupe_vocab.py  合併同課程的重複單字並轉移學生紀錄（run.bat 匯入後會跑）
-word_audio.py       單字／例句發音音檔 /tts（edge-tts 產生、快取在 instance/tts_cache/；英文單字美式 Ava，檢查與預先產生：tools/check_word_audio.py）
+word_audio.py       單字／例句發音音檔 /tts（edge-tts 產生、快取在 instance/tts_cache/；英文單字美式 Jenny，檢查與預先產生：tools/check_word_audio.py）
 vocab_quiz.py       單字測驗區：出題、批改、交卷（Blueprint，由 app.py 最後面 register 掛上）
 word_roots.py       建構式字彙：英文單字的字根／字首／字尾家族、單字卡上的同家族字、推薦整組背（Blueprint）
 morphology/roots.txt  字根字首資料（一行一組，字依字源人工挑選）；改完跑 tools/check_word_roots.py
