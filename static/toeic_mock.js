@@ -67,6 +67,7 @@
             btn.lastChild.textContent = ' 已播放完畢';
             now.textContent = '錄音播完了，檢查一下答案就可以交卷。';
             document.querySelectorAll('.playing').forEach(e => e.classList.remove('playing'));
+            document.dispatchEvent(new Event('toeic:ended'));    // 正式模考聽力：播完自動交卷（toeic_section.js）
         });
     }
 
@@ -83,7 +84,7 @@
             sent = true;
         });
         window.addEventListener('beforeunload', e => {
-            if (!sent && form.querySelector('input[type=radio]:checked')) { e.preventDefault(); e.returnValue = ''; }
+            if (!sent && !window.TOEIC_SUBMITTING && form.querySelector('input[type=radio]:checked')) { e.preventDefault(); e.returnValue = ''; }
         });
         const timer = document.getElementById('timer');
         if (timer) {

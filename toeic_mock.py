@@ -24,7 +24,9 @@ import re
 import threading
 from datetime import datetime
 
-from flask import Blueprint, abort, jsonify, redirect, render_template, request, send_file, url_for
+import time
+
+from flask import Blueprint, abort, jsonify, redirect, render_template, request, send_file, session, url_for
 from markupsafe import Markup
 
 bp = Blueprint('toeic_mock', __name__, url_prefix='/toeic-mock')
@@ -423,6 +425,114 @@ def round_summary(rnd, latest):
 
 
 # ---------------------------------------------------------------------------
+# 正式模考：聽力（Part 1～4）、閱讀（Part 5～7）各一節，照正式考試限時
+# ---------------------------------------------------------------------------
+# 2026-12 使用者要求：分 Part 做沒辦法限制作答時間，正式模考把聽力、閱讀分開、照正式規範限時。
+# 聽力：Part 1～4 的錄音一路連續播完（只播一次、不能暫停倒帶），播完自動交卷；
+# 閱讀：Part 5～7 一起 75 分鐘倒數，時間到自動交卷。開始時間記在 session（重新整理不會重設時間），
+# 作答中的選項前端存在 localStorage（重新整理不會不見）。
+# 交卷時照 Part 拆成一般的 ToeicMockAttempt（同一次交卷 batch 相同），所以預估分數、錯題本、AI 解釋都照舊。
+# 分 Part 練習（/P3-2）照舊保留，不限時。
+SECTIONS = {
+    'L': dict(key='L', name='聽力', en='Listening', parts=(1, 2, 3, 4), skill='listening', minutes=45, icon='headphones'),
+    'R': dict(key='R', name='閱讀', en='Reading', parts=(5, 6, 7), skill='reading', minutes=75, icon='book-open'),
+}
+GRACE_SEC = 90          # 時間到自動送出可能慢幾秒（網路），伺服器多給的寬限
+LISTEN_WPS = 2.6        # 估算錄音長度：每秒約唸幾個字
+
+
+def sid(sec, rnd):
+    return f'{sec}-{rnd}'
+
+
+def section_rounds(sec):
+    """這一節每個 Part 都有題庫的回數。"""
+    parts = SECTIONS[sec]['parts']
+    common = set(rounds(parts[0]))
+    for p in parts[1:]:
+        common &= set(rounds(p))
+    return sorted(common)
+
+
+_sec_cache = {}
+
+
+def load_section(sec, rnd):
+    """一節（例如 L-2＝第 2 回聽力）：各 Part 的題目，聽力另外把 Part 1～4 的錄音接成一整段（clip 編號重排）。"""
+    tests = [load(p, rnd) for p in SECTIONS[sec]['parts']]
+    if not all(tests):
+        return None
+    key = sid(sec, rnd)
+    stamp = tuple(id(t) for t in tests)
+    hit = _sec_cache.get(key)
+    if hit and hit[0] == stamp:
+        return hit[1]
+    timeline_all, plan, offsets, seconds = [], [], {}, 0.0
+    for t in tests:
+        offsets[t['part']] = len(timeline_all)
+        for c in t['timeline']:
+            timeline_all.append(c)
+            if 'pause' in c:
+                plan.append({'pause': c['pause']})
+                seconds += c['pause']
+            else:
+                plan.append({'q': c['q'], 'g': f"{t['part']}-{c['g']}"})
+                seconds += len(c['t'].split()) / LISTEN_WPS + 0.25
+    info = SECTIONS[sec]
+    est_min = round(seconds / 60) if timeline_all else info['minutes']
+    sect = dict(id=key, sec=sec, round=rnd, info=info, tests=tests, timeline=timeline_all, plan=plan,
+                total=sum(t['total'] for t in tests), offsets=offsets,
+                limit=(est_min + 5) * 60 if sec == 'L' else info['minutes'] * 60, est_minutes=est_min)
+    _sec_cache[key] = (stamp, sect)
+    return sect
+
+
+def section_allowed(allowed, sec, rnd):
+    return all(allowed(p, rnd) for p in SECTIONS[sec]['parts'])
+
+
+def _clock_key(student_id, key):
+    return f'{student_id}:{key}'
+
+
+def section_clock(student_id, key, limit, start=False):
+    """回傳 (開始時間, 剩幾秒)。開始時間記在 session：重新整理、換頁回來都照原本的時間算。
+    超過時間又過了 30 分鐘還沒交卷（例如關掉不考了），下次開就當成重新開始。"""
+    clocks = session.get('toeic_clock') or {}
+    k = _clock_key(student_id, key)
+    now = time.time()
+    st = clocks.get(k)
+    if st and now - st > limit + 1800:
+        st = None
+    if st is None and start:
+        st = now
+        clocks[k] = st
+        session['toeic_clock'] = clocks
+        session.modified = True
+    if st is None:
+        return None, limit
+    return st, int(st + limit - now)
+
+
+def clear_clock(student_id, key):
+    clocks = session.get('toeic_clock') or {}
+    if clocks.pop(_clock_key(student_id, key), None) is not None:
+        session['toeic_clock'] = clocks
+        session.modified = True
+
+
+def section_status(latest_batches, sec, rnd):
+    """這一節最近一次正式模考（整節交卷）的成績：{'raw','total','score','attempt'}，沒考過 None。"""
+    b = latest_batches.get(sid(sec, rnd))
+    if not b:
+        return None
+    raw = sum(a.correct for a in b)
+    tot = sum(a.total for a in b)
+    return dict(raw=raw, total=tot, score=scaled(SECTIONS[sec]['skill'], raw), attempt=b[0],
+                used=b[0].used_sec)
+
+
+# ---------------------------------------------------------------------------
 # 頁面
 # ---------------------------------------------------------------------------
 
@@ -447,6 +557,20 @@ def _latest(student_id):
     for a in A.query.filter_by(student_id=student_id).order_by(A.id.desc()).all():
         latest.setdefault((a.part, a.rnd), a)
     return latest
+
+
+def _latest_batches(student_id):
+    """每一節最近一次整節交卷的作答：{'L-2': [Part 1 的作答, Part 2 的作答…]}。"""
+    A = _['Attempt']
+    out = {}
+    rows = A.query.filter(A.student_id == student_id, A.batch.isnot(None)).order_by(A.id.desc()).all()
+    for a in rows:
+        sec = 'L' if PARTS[a.part]['skill'] == 'listening' else 'R'
+        key = sid(sec, a.rnd)
+        if key not in out:
+            out[key] = [x for x in rows if x.batch == a.batch]
+            out[key].sort(key=lambda x: x.part)
+    return out
 
 
 @bp.route('/<int:student_id>')
@@ -479,7 +603,19 @@ def home(student_id, sel=None):
     # 最近的成績（和雅思模擬考首頁一樣，列最近 6 次交卷）
     A = _['Attempt']
     recent = A.query.filter_by(student_id=student.id).order_by(A.id.desc()).limit(6).all()
+    batches = _latest_batches(student.id)
+    mocks = []
+    for r in sorted(set(section_rounds('L')) | set(section_rounds('R'))):
+        row = dict(rnd=r, secs=[])
+        for sec in ('L', 'R'):
+            if r not in section_rounds(sec):
+                continue
+            row['secs'].append(dict(sec=sec, info=SECTIONS[sec], open=section_allowed(allowed, sec, r),
+                                    status=section_status(batches, sec, r)))
+        if row['secs']:
+            mocks.append(row)
     return render_template('toeic_mock_home.html', student=student, parts=parts, hidden=hidden, full=full,
+                           mocks=mocks, sections=SECTIONS,
                            wrong=wrong, recent=recent, part_names=PARTS, any_ready=any(r['cells'] for r in parts),
                            sel=next((r for r in parts if r['part'] == sel), None))
 
@@ -528,6 +664,89 @@ def submit(student_id, part, rnd):
     return redirect(url_for('toeic_mock.result', student_id=student.id, attempt_id=a.id))
 
 
+def _section(sec, rnd, allowed):
+    if not section_allowed(allowed, sec, rnd):
+        abort(403, description='這一回模擬考還沒開通')
+    sect = load_section(sec, rnd)
+    if not sect:
+        abort(404)
+    return sect
+
+
+@bp.route('/<int:student_id>/<any(L, R):sec>-<int:rnd>')
+def take_section(student_id, sec, rnd):
+    """正式模考的一節：聽力 Part 1～4 或閱讀 Part 5～7，照正式考試限時。"""
+    student, allowed = _context(student_id)
+    sect = _section(sec, rnd, allowed)
+    started = request.args.get('start') == '1'
+    st, left = section_clock(student.id, sect['id'], sect['limit'], start=started)
+    if st is None:
+        # 還沒開始：先顯示規則說明頁，按「開始」才計時
+        return render_template('toeic_mock_section.html', student=student, sect=sect, intro=True, mk=mk,
+                               letters=LETTERS, accent=ACCENT_ZH)
+    resumed = not started
+    if sec == 'L' and not resumed:
+        warm_audio(sect)
+    return render_template('toeic_mock_section.html', student=student, sect=sect, intro=False, mk=mk,
+                           letters=LETTERS, accent=ACCENT_ZH, started=st, left=max(0, left), resumed=resumed,
+                           plan=sect['plan'] if sec == 'L' and not resumed else [],
+                           audio_base=url_for('toeic_mock.audio', student_id=student.id, key=sect['id'], i=0)[:-1])
+
+
+@bp.route('/<int:student_id>/<any(L, R):sec>-<int:rnd>', methods=['POST'])
+def submit_section(student_id, sec, rnd):
+    student, allowed = _context(student_id)
+    sect = _section(sec, rnd, allowed)
+    st, left = section_clock(student.id, sect['id'], sect['limit'])
+    used = int(time.time() - st) if st else None
+    if used is not None and left < -GRACE_SEC:
+        used = sect['limit']                  # 超過時間很久才送出（例如斷線），作答時間記成上限
+    batch = f"{sect['id']}@{int(time.time() * 1000)}"
+    first = None
+    for test in sect['tests']:
+        answers, correct = grade(test, request.form)
+        a = _['Attempt'](student_id=student.id, part=test['part'], rnd=rnd, answers=json.dumps(answers),
+                         correct=correct, total=test['total'], batch=batch, used_sec=used)
+        _['db'].session.add(a)
+        first = first or a
+    _['db'].session.commit()
+    clear_clock(student.id, sect['id'])
+    return redirect(url_for('toeic_mock.section_result', student_id=student.id, attempt_id=first.id))
+
+
+@bp.route('/<int:student_id>/section/<int:attempt_id>')
+def section_result(student_id, attempt_id):
+    """正式模考一節的檢討：各 Part 依序列出正解、解析、聽力原文，上面是這一節的分數與這一回的預估分數。"""
+    student, allowed = _context(student_id)
+    a = _attempt(student, attempt_id)
+    if not a.batch:
+        return redirect(url_for('toeic_mock.result', student_id=student.id, attempt_id=a.id))
+    A = _['Attempt']
+    rows = A.query.filter_by(student_id=student.id, batch=a.batch).order_by(A.part).all()
+    sec = 'L' if PARTS[a.part]['skill'] == 'listening' else 'R'
+    sect = _section(sec, a.rnd, allowed)
+    by_part = {r.part: r for r in rows}
+    reviews = []
+    for test in sect['tests']:
+        r = by_part.get(test['part'])
+        if r:
+            reviews.append(dict(test=test, attempt=r,
+                                answers={int(k): v for k, v in json.loads(r.answers).items()},
+                                base=url_for('toeic_mock.audio', student_id=student.id, key=test['id'], i=0)[:-1]))
+    raw = sum(r.correct for r in rows)
+    tot = sum(r.total for r in rows)
+    latest = _latest(student.id)
+    mine = {p: latest.get((p, a.rnd)) for p in PARTS}
+    est = round_estimate(mine, a.rnd, allowed)
+    is_latest = all(mine.get(r.part) and mine[r.part].id == r.id for r in rows)
+    if is_latest:
+        before = round_estimate({**mine, **{r.part: None for r in rows}})
+        est['before'], est['gain'] = before['total'], est['total'] - before['total']
+    return render_template('toeic_mock_section_result.html', student=student, sect=sect, reviews=reviews,
+                           raw=raw, total=tot, score=scaled(sect['info']['skill'], raw), used=a.used_sec,
+                           est=est, is_latest=is_latest, first=a, mk=mk, letters=LETTERS, accent=ACCENT_ZH)
+
+
 def _attempt(student, attempt_id):
     a = _['db'].session.get(_['Attempt'], attempt_id)
     if not a or a.student_id != student.id:
@@ -564,10 +783,14 @@ def _estimate_after(student_id, a, allowed):
 def audio(student_id, key, i):
     """聽力錄音的第 i 段：文字只在伺服器上，由 edge-tts 產生（和單字發音共用 word_audio 的快取）。"""
     student, allowed = _context(student_id)
-    part, rnd = parse_tid(key)
-    if not part:
-        abort(404)
-    test = _test(part, rnd, allowed)
+    m = re.fullmatch(r'L-(\d+)', key or '')
+    if m:
+        test = _section('L', int(m.group(1)), allowed)       # 正式模考聽力：Part 1～4 接成一整段
+    else:
+        part, rnd = parse_tid(key)
+        if not part:
+            abort(404)
+        test = _test(part, rnd, allowed)
     clip = clip_of(test, i)
     if not clip:
         abort(404)
@@ -622,11 +845,20 @@ def register(app, db, deps):
         correct = db.Column(db.Integer, default=0)
         total = db.Column(db.Integer, default=0)
         created_at = db.Column(db.DateTime, default=datetime.utcnow)
+        batch = db.Column(db.String(40))                       # 正式模考整節交卷：同一次交卷的各 Part 相同（L-2@時間）；分 Part 練習是空的
+        used_sec = db.Column(db.Integer)                       # 正式模考整節的作答秒數
 
     _['Attempt'] = ToeicMockAttempt
     app.jinja_env.globals['toeic_speaker'] = speaker_label
     with app.app_context():
         db.create_all()
+        # 舊資料庫補欄位（原本的作答紀錄不動，這兩欄是空的＝分 Part 練習）
+        from sqlalchemy import text
+        cols = {row[1] for row in db.session.execute(text("PRAGMA table_info(toeic_mock_attempt)"))}
+        for col, ddl in (('batch', 'VARCHAR(40)'), ('used_sec', 'INTEGER')):
+            if col not in cols:
+                db.session.execute(text(f"ALTER TABLE toeic_mock_attempt ADD COLUMN {col} {ddl}"))
+        db.session.commit()
     app.register_blueprint(bp)
 
 
