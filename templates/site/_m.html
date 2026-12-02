@@ -95,7 +95,7 @@
 {% if items %}
 {% set keys = items | map(attribute='key') | list %}
 {% set one = items|length == 1 %}
-{% set names = {'toeic': '多益', 'ielts': '雅思', 'jlpt': '日文', 'topik': '韓文', 'basic': '零基礎'} %}
+{% set names = {'toeic': '多益', 'ielts': '雅思', 'toefl': '托福', 'jlpt': '日文', 'topik': '韓文', 'basic': '零基礎'} %}
 {% set ns = namespace(ai=[], learn=[]) %}
 {% for f in features %}{% set hit = keys | select('in', f.exams) | list %}{% if hit %}
 {% set row = {'f': f, 'hit': hit, 'text': ((f.detail or {}).get(keys[0]) if one and (f.detail or {}).get(keys[0]) else f.text)} %}

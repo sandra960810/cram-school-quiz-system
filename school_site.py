@@ -50,7 +50,7 @@ COURSES = [
     {"key": "toefl", "name": "托福", "en": "TOEFL", "title": "托福補習班｜托福全方位課程",
      "lead": "托福全方位課程。",
      "kw": ["托福補習班", "托福課程", "TOEFL 補習"],
-     "sys": [],
+     "sys": ["單字 7,973 字", "新制閱讀・聽力模考各 5 回", "AI 錯題解釋", "AI 記憶法"],
      "points": []},
     {"key": "jlpt", "name": "日文", "exam": "日檢", "form": "日文", "en": "JLPT", "title": "日文補習班｜日檢 N5～N1 課程",
      "lead": "從五十音到 N1，依等級學單字、做模擬考。",
@@ -266,6 +266,12 @@ SYSTEM_SHOTS = [
     {"file": "ielts-theme.webp", "kind": "phone", "title": "主題圖鑑", "sub": "熟／不熟分區", "exams": {"ielts"}},
     {"file": "ielts-reading.webp", "kind": "desk", "title": "雅思閱讀模考", "sub": "比照電腦考介面", "exams": {"ielts", "main"}},
     {"file": "ielts-writing.webp", "kind": "desk", "title": "雅思寫作模考", "sub": "交卷後 AI 老師批改", "exams": {"ielts"}},
+    # 托福（2026-12 使用者要求官網托福也要有 AI學習系統說明）：示範帳號在托福區截的畫面
+    {"file": "toefl-learn.webp", "kind": "phone", "title": "單字庫", "sub": "托福 7,973 字滑卡", "exams": {"toefl"}},
+    {"file": "toefl-quiz.webp", "kind": "phone", "title": "背單字神器", "sub": "闖關測驗", "exams": {"toefl"}},
+    {"file": "toefl-theme.webp", "kind": "phone", "title": "學科主題圖鑑", "sub": "16 個學科主題", "exams": {"toefl"}},
+    {"file": "toefl-reading.webp", "kind": "desk", "title": "托福閱讀模考", "sub": "2026 新制補完單字題", "exams": {"toefl", "main"}},
+    {"file": "toefl-mock.webp", "kind": "desk", "title": "托福模擬考", "sub": "閱讀、聽力各 5 回", "exams": {"toefl"}},
     {"file": "jlpt-learn.webp", "kind": "phone", "title": "單字庫", "sub": "N5～N1 讀音＋發音", "exams": {"jlpt", "main"}},
     {"file": "jlpt-quiz.webp", "kind": "phone", "title": "背單字神器", "sub": "羅馬拼音打假名", "exams": {"jlpt"}},
     {"file": "jlpt-theme.webp", "kind": "phone", "title": "等級圖鑑", "sub": "依五十音分頁", "exams": {"jlpt"}},
@@ -397,24 +403,26 @@ CEFR_BY_EXAM = {
 # 各科的 sys 是短標籤，「AI」開頭的標籤會標成霧藍色
 # 學員線上學習系統的功能（2026-11 使用者要求「每個功能都要寫清楚、排版要融合」）。只寫系統真的有的功能。
 # exams：哪些科目有這個功能（basic＝英文基礎）；detail：各科專屬頁面改用的說明（沒寫就用 text）
-ALL_SYS = {"toeic", "ielts", "jlpt", "topik", "basic"}
+ALL_SYS = {"toeic", "ielts", "toefl", "jlpt", "topik", "basic"}
 SYSTEM_FEATURES = [
     {"title": "單字庫", "ai": False, "exams": ALL_SYS,
-     "text": "依主題分類，像滑卡一樣背：右滑熟、左滑不熟，自動分成熟／不熟兩區，可以收藏、跨主題搜尋。多益 5,005、雅思 7,037、日檢 10,097、韓檢 6,630 字。",
+     "text": "依主題分類，像滑卡一樣背：右滑熟、左滑不熟，自動分成熟／不熟兩區，可以收藏、跨主題搜尋。多益 5,005、雅思 7,037、托福 7,973、日檢 10,097、韓檢 6,630 字。",
      "detail": {"toeic": "5,005 個多益職場單字依主題分類，像滑卡一樣背：右滑熟、左滑不熟，自動分成熟／不熟兩區，可以收藏、跨主題搜尋。",
                 "ielts": "7,037 個雅思不重複單字分 14 個主題，像滑卡一樣背：右滑熟、左滑不熟，自動分成熟／不熟兩區，可以收藏、跨主題搜尋。",
+                "toefl": "7,973 個托福單字分 16 個學科主題（校園生活、生物、地球科學、天文物化、歷史、心理…），像滑卡一樣背：右滑熟、左滑不熟，自動分成熟／不熟兩區，可以收藏、跨主題搜尋。",
                 "jlpt": "N5～N1 分級共 10,097 字，附假名讀音與動詞變化，點一下就唸；右滑熟、左滑不熟，平假名、片假名、羅馬拼音都搜得到。",
                 "topik": "1～6 級分級共 6,630 字，韓語發音、附漢字；右滑熟、左滑不熟，自動分成熟／不熟兩區，可以收藏、搜尋。",
                 "basic": "英文零基礎 2,006 字、一般英文 4,032 個日常生活字，右滑熟、左滑不熟，自動分成熟／不熟兩區。"}},
-    {"title": "字根字首", "ai": False, "exams": {"toeic", "ielts", "basic"},
+    {"title": "字根字首", "ai": False, "exams": {"toeic", "ielts", "toefl", "basic"},
      "text": "英文單字拆成字首、字根、字尾，看懂一個字就認得同家族的字，系統還會推薦整組一起背。"},
     {"title": "背單字神器", "ai": False, "exams": ALL_SYS,
      "text": "只考學過的字，不熟的優先：拼寫、聽寫、例句填空、選意思、選單字五種題型輪流考，答錯的字自動回到不熟區。",
      "detail": {"jlpt": "只考學過的字，不熟的優先：拼寫、聽寫、例句填空、選擇題輪流考，漢字或假名都算對；沒有日文輸入法也能用羅馬拼音打。",
                 "topik": "只考學過的字，不熟的優先：拼寫、聽寫、例句填空、選擇題輪流考，螢幕上有韓文鍵盤，答錯的字自動回到不熟區。"}},
-    {"title": "線上模擬考", "ai": False, "exams": {"ielts", "jlpt", "topik"},
-     "text": "雅思聽說讀寫各 10 回、日檢 N5～N1 各 10 回、韓檢 TOPIK I／II 各 10 回，題目原創，交卷看正解、中文解析與估計分數。",
+    {"title": "線上模擬考", "ai": False, "exams": {"ielts", "toefl", "jlpt", "topik"},
+     "text": "雅思聽說讀寫各 10 回、托福新制閱讀與聽力各 5 回、日檢 N5～N1 各 10 回、韓檢 TOPIK I／II 各 10 回，題目原創，交卷看正解、中文解析與估計分數。",
      "detail": {"ielts": "聽力、閱讀、寫作、口說各 10 回原創題，比照雅思電腦考版面；交卷看正解與中文解析，錯題自動收進錯題本。",
+                "toefl": "比照托福 2026 年 1 月起的新制，閱讀、聽力各 5 回原創模考：補完單字打字題、生活短文、學術短文，聽力是美國口音真人語音、每組只播一次；交卷看正解、中文解析與錄音原文，換算新制 1～6 級，錯題自動收進錯題本。",
                 "jlpt": "N5～N1 各 10 回原創模考，題型比照正式考試；交卷看正解、中文解析、聽解台詞，算出 180 分制估計分數。",
                 "topik": "TOPIK I、TOPIK II 各 10 回原創模考，題型、配分比照正式考試；交卷看正解、中文解析、聽力原文，算總分與級數。"}},
     {"title": "學發音", "ai": False, "exams": {"basic"},
