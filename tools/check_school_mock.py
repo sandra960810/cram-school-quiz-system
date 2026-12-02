@@ -61,6 +61,11 @@ def check_content(key, data):
                         if hit:
                             errs.append(f'{where} 有{why}：{hit.group(0)}')
             joined = ' '.join(spoken)
+            if g.get('image'):   # 圖片題：圖檔要在 static/ 裡，並寫出圖上的文字
+                if not os.path.exists(os.path.join(HERE, 'static', g['image'])):
+                    errs.append(f'{part["key"]} 第 {gi + 1} 組的圖片 {g["image"]} 不存在')
+                if not (g.get('image_text') or '').strip():
+                    errs.append(f'{part["key"]} 第 {gi + 1} 組有圖片但沒寫 image_text（圖上的文字）')
             for q in g['questions']:
                 n += 1
                 tag = f'第 {n} 題'

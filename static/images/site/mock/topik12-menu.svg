@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" role="img" aria-label="한빛 분식 메뉴판" font-family="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR',sans-serif">
+<rect width="560" height="400" fill="#f6f1e6"/>
+<rect x="14" y="14" width="532" height="372" rx="14" fill="#fff" stroke="#1f2328" stroke-width="3"/>
+<rect x="14" y="14" width="532" height="78" rx="14" fill="#1f2328"/>
+<rect x="14" y="60" width="532" height="32" fill="#1f2328"/>
+<text x="280" y="66" text-anchor="middle" font-size="36" font-weight="700" fill="#fff">한빛 분식</text>
+<g font-size="27" fill="#1f2328">
+<g fill="none" stroke="#1f2328" stroke-width="2.5">
+<circle cx="62" cy="130" r="15"/><circle cx="62" cy="130" r="6" fill="#d9a441" stroke="none"/>
+<path d="M45 178h34a17 15 0 0 1-34 0z"/><path d="M52 170q4-6 0-10M62 170q4-6 0-10M72 170q4-6 0-10"/>
+<rect x="46" y="222" width="32" height="14" rx="7" fill="#e07a4d" stroke="#1f2328"/><rect x="50" y="236" width="32" height="14" rx="7" fill="#e07a4d" stroke="#1f2328"/>
+<path d="M44 284h36a18 16 0 0 1-36 0z"/><circle cx="62" cy="281" r="5" fill="#d9a441" stroke="none"/>
+</g>
+<text x="100" y="140">김밥</text><text x="500" y="140" text-anchor="end">3,000원</text>
+<text x="100" y="190">라면</text><text x="500" y="190" text-anchor="end">4,000원</text>
+<text x="100" y="240">떡볶이</text><text x="500" y="240" text-anchor="end">4,500원</text>
+<text x="100" y="290">비빔밥</text><text x="500" y="290" text-anchor="end">7,000원</text>
+</g>
+<g stroke="#c9c2b2" stroke-width="1.5" stroke-dasharray="3 5"><path d="M170 133h220M170 183h220M200 233h190M200 283h190"/></g>
+<path d="M40 312h480" stroke="#1f2328" stroke-width="2"/>
+<text x="280" y="344" text-anchor="middle" font-size="22" fill="#1f2328">여는 시간: 오전 10시 ~ 오후 9시</text>
+<text x="280" y="372" text-anchor="middle" font-size="20" font-weight="700" fill="#b4472b">일요일은 쉽니다</text>
+</svg>

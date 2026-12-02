@@ -43,6 +43,7 @@
                 <span class="mk-left">還可以播放 {{ max_plays }} 次</span>
             </div>
             {% endif %}
+            {% if g.image %}<figure class="mk-figure"><img src="{{ url_for('static', filename=g.image) }}" alt="{{ g.image_text or '題目圖片' }}"{% if data.lang %} lang="{{ data.lang }}"{% endif %} loading="lazy"></figure>{% endif %}
             {% if g.passage %}<div class="mk-passage"{% if data.lang %} lang="{{ data.lang }}"{% endif %}>{{ g.passage }}</div>{% endif %}
             {% for q in g.questions %}
             <fieldset class="mk-q" id="q{{ q.n }}">

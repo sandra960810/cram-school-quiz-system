@@ -294,6 +294,9 @@ a.s-card:hover { background: #fff; }
 .mk-left { color: var(--brand-muted); font-size: 14px; }
 .mk-play[disabled] { opacity: .45; cursor: default; }
 .mk-passage { white-space: pre-wrap; background: #fff; border-left: 3px solid var(--brand-ink); padding: 16px 20px; margin-bottom: 16px; line-height: 1.85; }
+/* 圖片題（菜單、海報）：圖不超過 460px 寬，手機縮到欄寬 */
+.mk-figure { margin: 0 0 16px; }
+.mk-figure img { display: block; width: 100%; max-width: 460px; height: auto; border: 1px solid var(--brand-line); }
 .mk-q { border: none; margin: 0 0 16px; padding: 0; }
 .mk-q legend { font-weight: 800; margin-bottom: 8px; padding: 0; }
 .mk-no { display: inline-flex; min-width: 26px; height: 26px; border-radius: 50%; background: var(--brand-ink); color: #fff; align-items: center; justify-content: center;
