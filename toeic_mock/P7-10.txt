@@ -1,0 +1,468 @@
+@test 7｜10
+// Part 7 閱讀理解 第 10 回（147～200 題）。文中的公司、人名、數字都是虛構的。
+
+# notice
+| @doc Notice
+| <b>Harbor Point Fitness Club — Pool Closure</b>
+| The indoor pool will be closed from 3 to 16 March while new tiles are installed and the heating system is upgraded. The sauna and changing rooms on the lower level will also be unavailable during this time.
+| While the pool is closed, members may use the pool at our partner club, Westbay Leisure Center, at no extra cost. Simply show your Harbor Point membership card at the Westbay front desk. Extra aqua fitness classes have also been added to our studio timetable for the same two weeks.
+Q Why is the pool closing?
+A To host a swimming competition
+A To have work done on it*
+A To reduce the club's costs
+A To train new lifeguards
+= 正解 (B)。告示說關閉期間要換新磁磚、升級暖氣系統，是要施工。比賽、省錢、訓練救生員都沒提到。
+Q What are members told they can do during the closure?
+A Use the sauna on the lower level
+A Get a partial refund of their fees
+A Swim at another facility for free*
+A Join a waiting list for new classes
+= 正解 (C)。會員出示會員卡就能免費到合作的 Westbay Leisure Center 游泳。地下樓層的三溫暖同樣不能用，這是陷阱；退費沒提到。
+
+# text-message chain
+| @doc Text messages
+| <span class="chat"><b>Marco Bellini [10:12 A.M.]</b><br>Hi, Ms. Tan. This is Marco from Swift Couriers. I'm outside your building with the box of brochures, but the front door is locked.</span>
+| <span class="chat"><b>Linda Tan [10:13 A.M.]</b><br>Sorry about that! The front entrance is closed for cleaning today. Can you come around to the loading dock on Pine Street?</span>
+| <span class="chat"><b>Marco Bellini [10:14 A.M.]</b><br>Sure. I'll need someone to sign for the delivery, though.</span>
+| <span class="chat"><b>Linda Tan [10:15 A.M.]</b><br>I'll meet you there myself. Give me two minutes.</span>
+| <span class="chat"><b>Marco Bellini [10:15 A.M.]</b><br>That works.</span>
+Q Why is Mr. Bellini unable to make the delivery at first?
+A He has the wrong address.
+A The package is damaged.
+A The entrance he tried is not open.*
+A Ms. Tan is not in the office.
+= 正解 (C)。他說大樓正門鎖著，Ms. Tan 解釋正門今天因為清潔關閉。地址沒錯，Ms. Tan 也在公司，會親自去收。
+Q At 10:15 A.M., what does Mr. Bellini mean when he writes, "That works"?
+A He thinks the brochures look good.
+A He has finished cleaning the entrance.
+A He agrees to wait for Ms. Tan at the loading dock.*
+A He can deliver the box on another day.
+= 正解 (C)。Ms. Tan 說她兩分鐘後親自到卸貨區簽收，他回 That works（這樣可以），表示同意在那裡等她。改天送貨沒提到。
+
+# coupon
+| @doc Coupon
+| <b>Oakridge Hardware — Spring Savings</b>
+| <b>20% off</b> any one item from our garden department, including tools, plant pots, and outdoor lighting.
+| Valid 1–30 April at all Oakridge Hardware locations. Not valid on online orders or on items already on sale. Limit one coupon per customer. Present this coupon at the checkout before payment.
+Q What is true about the coupon?
+A It can be used for one purchase from a single department.*
+A It can be used for any item in the store.
+A It is valid for the entire spring season.
+A It can be combined with other sale prices.
+= 正解 (A)。優惠券是花園部門任一件商品 8 折，只能用在一件。限 4 月使用，不是整個春天；已經在特價的商品不能用。
+Q Where can the coupon NOT be used?
+A At the checkout counter
+A On the company's Web site*
+A At the downtown store
+A In the garden department
+= 正解 (B)。優惠券寫 Not valid on online orders，網路訂單不能用。各分店都可以用，要在結帳前出示。
+
+# invoice
+| @doc Invoice
+| <b>Copper Kettle Catering — Invoice #4471</b><br>Client: Aldgate Accounting, 52 Fleet Lane<br>Event date: 9 June
+| Lunch buffet for 40 guests: $880.00<br>Coffee and tea service: $120.00<br>Delivery and setup: $60.00<br>Deposit received (19 May): –$300.00<br><b>Amount due: $760.00</b>
+| Payment is due within 14 days of the event. Please make checks payable to Copper Kettle Catering or pay by bank transfer using the invoice number as a reference.
+Q What is indicated about Aldgate Accounting?
+A It has paid part of the bill already.*
+A It ordered food for 60 people.
+A It picked up the food itself.
+A It will hold its event on 19 May.
+= 正解 (A)。發票上有 5 月 19 日已收訂金 300 美元，所以已經付了一部分。人數是 40 位；有收外送與布置費，不是自己取餐；活動是 6 月 9 日，5 月 19 日是付訂金的日子。
+Q By when should the remaining amount be paid?
+A By 19 May
+A By 9 June
+A By 23 June*
+A By 30 June
+= 正解 (C)。發票寫活動後 14 天內付款，活動是 6 月 9 日，所以要在 6 月 23 日前付清。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Grace Mwangi<br>From: Lumen Equipment Rentals<br>Date: 21 August<br>Subject: Rental confirmation #LR-2083</span>
+| Dear Ms. Mwangi,
+| Thank you for choosing Lumen Equipment Rentals. This e-mail confirms your rental of one projector, one portable screen, and two wireless microphones for 28–29 August.
+| The equipment will be ready for pickup at our Carver Street shop after 9 A.M. on 28 August. Please bring a photo ID and the credit card used for the booking. If you would prefer delivery, we can bring the equipment to your venue for an additional $35. Just reply to this e-mail at least two days in advance to arrange it.
+| All items must be returned by 6 P.M. on 29 August. Late returns are charged at the full daily rate.
+| Lumen Equipment Rentals
+Q What is the purpose of the e-mail?
+A To confirm the details of a booking*
+A To advertise a sale on projectors
+A To request a payment for damaged items
+A To announce a new shop location
+= 正解 (A)。主旨就是 Rental confirmation，信中確認租用的設備、日期與取件方式。
+Q What is Ms. Mwangi asked to bring when she picks up the items?
+A A printed copy of the e-mail
+A A deposit in cash
+A A letter from her employer
+A An identification document*
+= 正解 (D)。信中請她帶有照片的身分證件（photo ID）和訂位用的信用卡。不是現金押金，也不用印出信件。
+Q The word "arrange" in paragraph 2, line 4, is closest in meaning to
+A decorate
+A organize*
+A sort
+A agree
+= 正解 (B)。Just reply … to arrange it 指「安排外送這件事」，arrange 在這裡是「安排、籌辦」，最接近 organize。decorate 是裝飾；sort 是分類（arrange 排列整齊的意思在這裡不合）；agree 是同意。
+
+# article
+| @doc Article
+| <b>New Ferry Links Two Coastal Towns</b>
+| PORT ELLIS (4 May) — A new passenger ferry between Port Ellis and the island town of Carrow began service on Monday. — [1] — The trip takes 25 minutes, compared with more than an hour by road and bridge.
+| The ferry, operated by Bluewater Lines, runs every 40 minutes from 6:30 A.M. to 9:00 P.M. — [2] — Each boat can carry 120 passengers as well as up to 30 bicycles. Cars are not permitted.
+| Local business owners hope the service will bring more visitors to Carrow's shops and restaurants. — [3] — "Many people live in Port Ellis and work on the island," said Bluewater spokesperson Ines Duarte. "We expect commuters to be our most regular passengers." — [4] —
+Q What is the article mainly about?
+A A bridge that has been repaired
+A A new transportation service*
+A A bicycle race between two towns
+A The opening of a new restaurant
+= 正解 (B)。文章介紹 Port Ellis 和 Carrow 之間新開的渡輪。橋與自行車都只是細節。
+Q What is stated about the ferry?
+A It carries cars and bicycles.
+A It is faster than traveling by road.*
+A It operates around the clock.
+A It is run by the town of Carrow.
+= 正解 (B)。搭船 25 分鐘，開車走橋要一個多小時，所以比走陸路快。渡輪不載汽車；只開到晚上 9 點；營運的是 Bluewater Lines，不是鎮公所。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "Tickets cost $6 one way, and monthly passes are available for regular travelers."
+A [1]
+A [2]
+A [3]
+A [4]*
+= 正解 (D)。句子講票價與給常客的月票，接在發言人說「預計通勤族會是最固定的乘客」後面最順，月票正是給通勤族用的，所以放在 [4]。
+
+# job advertisement
+| @doc Job advertisement
+| <b>Visitor Guide — Thornbury Maritime Museum</b>
+| The Thornbury Maritime Museum is looking for a part-time visitor guide to lead tours of our ship collection on weekends. Guides welcome groups, explain the history of each ship, and answer visitors' questions.
+| Applicants should be comfortable speaking in front of groups of up to 25 people and must be able to climb stairs and ladders on board the ships. Knowledge of local history is helpful but not required, as all new guides complete a two-week paid training course. Speaking a second language is an advantage.
+| To apply, send a cover letter and résumé to jobs@thornburymaritime.org by 15 July.
+Q What is true about the visitor guide job?
+A It is a full-time job.
+A It involves working mainly on weekends.*
+A It requires a university degree in history.
+A It includes selling tickets at the entrance.
+= 正解 (B)。廣告說是兼職，在週末帶導覽。不需要歷史學位，賣票也沒提到。
+Q What is NOT mentioned as a requirement or a preference for applicants?
+A Being able to climb ladders
+A Being able to speak another language
+A Being comfortable speaking to groups
+A Having experience working on ships*
+= 正解 (D)。爬梯子是必要條件、能說第二外語是加分、能對團體說話是要求，三者都有提到。在船上工作的經驗沒有提到。
+Q What will new guides receive?
+A A free museum membership
+A A uniform with the museum's logo
+A Training that they are paid for*
+A A book about local history
+= 正解 (C)。廣告說新導覽員都要上兩週「有薪」的訓練課程（two-week paid training course）。
+
+# letter
+| @doc Letter
+| <b>Institute of Landscape Architects</b><br>18 Granville Square, Leeds
+| 2 February
+| Mr. Samuel Achebe<br>Fernhill Studio<br>7 Mill Road, York
+| Dear Mr. Achebe,
+| Thank you for applying for professional membership of the Institute of Landscape Architects. I am pleased to inform you that your application has been approved. — [1] —
+| As a member, you will receive our monthly journal, <i>Ground Plans</i>, and reduced rates for all Institute training courses and events. — [2] — You will also be listed in our online directory, which many clients use to find qualified landscape architects in their area.
+| Your membership card is enclosed with this letter. Your annual fee of £180 was received on 28 January, so your membership is valid until 31 January next year. — [3] —
+| Our annual conference will take place in Bristol on 14–15 May. Members who register before 31 March receive a 25 percent discount. — [4] — We look forward to seeing you there.
+| Sincerely,<br>Harriet Lowe, Membership Secretary
+Q Why did Ms. Lowe write to Mr. Achebe?
+A To inform him that he has become a member*
+A To ask him to give a talk at a conference
+A To remind him that his membership fee is late
+A To recommend a training course to him
+= 正解 (A)。信一開頭說他的會員申請已經核准。會費已經在 1 月 28 日收到，不是遲交；研討會只是邀請他參加，不是請他演講。
+Q What is NOT listed as a benefit of membership?
+A A monthly publication
+A Discounts on training courses
+A Free attendance at the conference*
+A Inclusion in an online directory
+= 正解 (C)。會員福利有月刊、課程與活動優惠、列入線上名錄。研討會是早鳥報名打七五折，不是免費參加，這是陷阱。
+Q What is included with the letter?
+A A membership card*
+A A copy of the journal
+A A payment receipt
+A A conference program
+= 正解 (A)。信上說會員卡隨信附上（enclosed with this letter）。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "You will receive a reminder by e-mail one month before that date."
+A [1]
+A [2]
+A [3]*
+A [4]
+= 正解 (C)。句子說「到期日前一個月會寄提醒信」，that date 指前一句的會員到期日（明年 1 月 31 日），所以放在 [3]。放在 [4] 的話 that date 會變成報名截止日，但下一句已經在說期待見面，不通順。
+
+# online chat discussion
+| @doc Online chat
+| <span class="chat"><b>Ayesha Karim [2:03 P.M.]</b><br>Quick update on the Breeze water bottle launch. The factory says the first shipment will leave on 10 September instead of 3 September.</span>
+| <span class="chat"><b>Oliver Grant [2:05 P.M.]</b><br>That's a week later than planned. Will we still have stock in stores for the launch event on the 20th?</span>
+| <span class="chat"><b>Ayesha Karim [2:06 P.M.]</b><br>Shipping takes about six days, so it'll be close.</span>
+| <span class="chat"><b>Wen Zhou [2:08 P.M.]</b><br>I can ask our logistics partner whether they can unload it on a weekend. That would save us a day or two.</span>
+| <span class="chat"><b>Oliver Grant [2:09 P.M.]</b><br>Please do. And Ayesha, could you let the store managers know about the possible delay? They should have the display stands ready either way.</span>
+| <span class="chat"><b>Ayesha Karim [2:10 P.M.]</b><br>I'll send them a message this afternoon.</span>
+| <span class="chat"><b>Wen Zhou [2:21 P.M.]</b><br>Good news. They can unload on Saturday the 16th.</span>
+| <span class="chat"><b>Oliver Grant [2:22 P.M.]</b><br>Perfect. That gives us a few days to spare.</span>
+Q What are the writers mainly discussing?
+A A change to a product's design
+A A delay in a product shipment*
+A The cost of a launch event
+A The hiring of store managers
+= 正解 (B)。對話一開頭就說第一批貨從 9 月 3 日延到 10 日出貨，大家在討論能不能趕上 20 日的上市活動。
+Q At 2:06 P.M., what does Ms. Karim most likely mean when she writes, "it'll be close"?
+A The products may arrive just before they are needed.*
+A The factory is located near the stores.
+A The launch event will be held nearby.
+A The shipment will probably be canceled.
+= 正解 (A)。10 日出貨、運送約 6 天，大約 16 日到，離 20 日的活動很近，意思是「會很趕、勉強來得及」。close 在這裡指時間很接近，不是距離近。
+Q What will Ms. Karim do this afternoon?
+A Call the factory
+A Contact the store managers*
+A Set up display stands
+A Visit the logistics partner
+= 正解 (B)。Grant 先生請她通知各店店長可能延遲，她說今天下午會傳訊息給他們。聯絡物流夥伴的是 Wen Zhou。
+Q What is suggested about the products?
+A They will arrive after the launch event.
+A They will be sold online only.
+A They will be sent directly to customers.
+A They will be unloaded on a weekend.*
+= 正解 (D)。Wen Zhou 回報物流夥伴可以在 16 日星期六卸貨，也就是週末卸貨，因此能比活動早幾天到。
+
+# article
+| @doc Article
+| <b>Small Start-Up, Bright Future</b>
+| GLENFORD (19 November) — When Nadia Rossi founded Solaria Panels in her garage six years ago, she had two employees and one customer. Today the company employs 140 people and installs solar panels on homes and businesses across three provinces.
+| Rossi credits much of the company's growth to its focus on service. "Installing the panels is only the beginning," she said. "We monitor every system remotely, and if a panel stops working properly, we usually know before the customer does." Customers can also track how much electricity their panels produce through a free mobile app.
+| Next spring, Solaria will move into a larger facility in the Glenford Business Park, where it plans to begin producing its own mounting frames instead of buying them from suppliers. The move is expected to create about forty new jobs.
+Q What is the article mainly about?
+A A competition for young engineers
+A A new law about solar energy
+A The opening of a business park
+A The history and plans of a company*
+= 正解 (D)。文章從公司六年前在車庫創業講起，再說現況、成長原因與明年的計畫，是在介紹一家公司。
+Q The word "credits" in paragraph 2, line 1, is closest in meaning to
+A lends
+A attributes*
+A praises
+A adds
+= 正解 (B)。credit A to B 是「把 A 歸功於 B」，這裡是她把公司的成長歸因於重視服務，最接近 attributes。lends 是借出；praises 是稱讚，後面不接 to 表示原因；adds 是加上。
+Q According to the article, how does Solaria Panels support its customers?
+A By offering free installation
+A By checking their systems from a distance*
+A By visiting their homes every month
+A By replacing panels every year
+= 正解 (B)。Rossi 說公司遠端監控每一套系統，面板出問題常常比客戶還早知道。免費的是 app，不是安裝；沒提每月到府或每年更換。
+Q What does Solaria Panels plan to do next spring?
+A Start making some parts itself*
+A Stop installing panels on businesses
+A Open offices in three new provinces
+A Hire a new chief executive
+= 正解 (A)。明年春天搬到更大的廠房，開始自己生產安裝支架，不再向供應商買。三個省是現在的營業範圍，不是新開辦公室。
+
+# schedule and e-mail
+| @doc Schedule
+| <b>Midlands Small Business Summit — Saturday, 12 April — Workshop Schedule</b>
+| <table><tr><th>Time</th><th>Room</th><th>Workshop</th><th>Speaker</th></tr><tr><td>9:30 A.M.</td><td>Room A</td><td>Writing a Business Plan</td><td>Fiona Clarke</td></tr><tr><td>9:30 A.M.</td><td>Room B</td><td>Social Media on a Small Budget</td><td>Raj Mehta</td></tr><tr><td>11:00 A.M.</td><td>Room A</td><td>Hiring Your First Employee</td><td>Lucas Moreau</td></tr><tr><td>1:30 P.M.</td><td>Room B</td><td>Getting a Bank Loan</td><td>Helen Price</td></tr><tr><td>3:00 P.M.</td><td>Room A</td><td>Keeping Customers Coming Back</td><td>Raj Mehta</td></tr></table>
+| Each workshop lasts one hour. Seats are limited to 30 per workshop and must be reserved online.
+| @doc E-mail
+| <span class="hd">To: Summit Attendees<br>From: Summit Organizers<br>Date: 9 April<br>Subject: Schedule change</span>
+| Dear attendees,
+| Unfortunately, Lucas Moreau is unable to attend the summit because of a family matter. His workshop has been canceled. In its place, Helen Price has kindly agreed to give her workshop twice. Her extra session will take place at 11:00 A.M. in Room A, and her afternoon session will go ahead as planned.
+| If you reserved a seat for the canceled workshop, your reservation has been moved to Ms. Price's morning session. If you would rather not attend it, please cancel online so that someone else can take your seat.
+| Summit Organizers
+Q What does the schedule say about the summit workshops?
+A They require advance reservations.*
+A They are free for all attendees.
+A They are held in three different rooms.
+A They each last for ninety minutes.
+= 正解 (A)。時刻表下方寫座位有限、要在網路上預約。每場一小時；只有 A、B 兩間教室；費用沒有提到。
+Q Who will speak at two workshops according to the original schedule?
+A Fiona Clarke
+A Lucas Moreau
+A Helen Price
+A Raj Mehta*
+= 正解 (D)。原本的時刻表上 Raj Mehta 有兩場（9:30 社群媒體、3:00 留住顧客）。Helen Price 是改期後才變成兩場，題目問的是原本的時刻表，這是陷阱。
+Q Why was the e-mail sent?
+A To announce that the summit has been postponed
+A To explain a change to the program*
+A To introduce a new speaker
+A To request feedback on the workshops
+= 正解 (B)。信說 Moreau 先生因家事不能來，他的工作坊取消，由 Price 女士加開一場，是在說明議程異動。沒有延期，也沒有新的講者。
+Q What workshop will be held at 11:00 A.M. in Room A?
+A Getting a Bank Loan*
+A Hiring Your First Employee
+A Writing a Business Plan
+A Keeping Customers Coming Back
+= 正解 (A)。要對照兩篇：原本 11 點 A 教室是 Hiring Your First Employee，但已取消；信上說 Price 女士加開的場次就在 11 點 A 教室，她的主題是 Getting a Bank Loan。
+Q What are attendees who reserved Mr. Moreau's workshop asked to do?
+A Contact Mr. Moreau directly
+A Choose a different workshop by 9 April
+A Pick up a refund at the registration desk
+A Cancel their seat online if they do not want it*
+= 正解 (D)。原本訂了 Moreau 先生場次的人已自動改到 Price 女士的上午場，如果不想參加，請上網取消，讓別人能用座位。
+
+# product page and review
+| @doc Product page
+| <b>Crema Compact Espresso Machine — $249</b>
+| Make café-quality espresso at home with the Crema Compact. At only 15 centimeters wide, it fits easily on small kitchen counters. It heats up in 30 seconds and has a removable 1-liter water tank for easy refilling.
+| The built-in milk frother lets you make cappuccinos and lattes at the touch of a button. Comes with a two-year warranty. Available in black, silver, and red. Free shipping on all orders over $200.
+| @doc Review
+| <b>Rating: ★★★★☆ — Reviewed by Tomás Herrera</b>
+| I bought the silver Crema Compact last month for my tiny apartment, and it was exactly the right size. The coffee tastes great, and it really is ready in less than a minute. My only complaint is the water tank. I drink four or five coffees a day, so I find myself refilling it at least once a day. A larger tank would make this machine perfect. The milk frother is excellent, though, and much easier to clean than the one on my old machine.
+Q What is NOT mentioned as a feature of the machine?
+A A built-in coffee grinder*
+A A short heating time
+A Its small size
+A A milk frother
+= 正解 (A)。產品頁提到機身只有 15 公分寬、30 秒加熱、內建奶泡機。磨豆機沒有提到。
+Q What is suggested about Mr. Herrera's order?
+A It was delivered without a charge for shipping.*
+A It was sent in the wrong color.
+A It arrived after a long delay.
+A It included an extended warranty.
+= 正解 (A)。機器售價 249 美元，產品頁說超過 200 美元的訂單免運，所以他這筆訂單應該是免運。他買的就是銀色，沒說送錯顏色。
+Q What does Mr. Herrera dislike about the machine?
+A It is difficult to clean.
+A Its water tank is too small for him.*
+A It takes too long to heat up.
+A It is too large for his kitchen.
+= 正解 (B)。他說一天喝四五杯，每天至少要加一次水，希望水箱再大一點。他反而稱讚奶泡機好清、加熱不到一分鐘、尺寸剛好。
+Q How much water does the machine's tank hold?
+A 0.5 liters
+A 1 liter*
+A 1.5 liters
+A 2 liters
+= 正解 (B)。產品頁寫水箱是可拆式 1 公升（1-liter water tank）。心得說水箱不夠大，但沒給數字，要回產品頁找。
+Q In the review, the word "exactly" in paragraph 1, line 1, is closest in meaning to
+A recently
+A strictly
+A precisely*
+A carefully
+= 正解 (C)。exactly the right size 是「尺寸剛剛好」，exactly 意思是「正好、完全」，最接近 precisely。strictly 是「嚴格地」；recently 是「最近」；carefully 是「小心地」。
+
+# Web page, form, and e-mail
+| @doc Web page
+| <b>Elmstead Community Gardens — Plot Rentals</b>
+| Grow your own vegetables, herbs, and flowers at one of our three community gardens. Plots are rented for one growing season, from 1 April to 31 October.
+| <table><tr><th>Plot size</th><th>Season fee</th></tr><tr><td>Small (2 m × 3 m)</td><td>$40</td></tr><tr><td>Medium (3 m × 4 m)</td><td>$65</td></tr><tr><td>Large (4 m × 6 m)</td><td>$90</td></tr></table>
+| Elmstead residents aged 65 and over receive $15 off any plot. All gardeners have free use of shared tools and water. Applications for the coming season are accepted until 1 March.
+| @doc Application form
+| <b>Plot Application</b><br>Name: Dorothy Finch<br>Age: 68<br>Address: 14 Larch Avenue, Elmstead<br>Preferred garden: Riverside Garden<br>Plot size: Medium<br>Comments: I have bad knees, so a plot close to the entrance would be ideal if possible. Date submitted: 22 February
+| @doc E-mail
+| <span class="hd">To: Dorothy Finch<br>From: Elmstead Community Gardens<br>Date: 3 March<br>Subject: Your plot</span>
+| Dear Ms. Finch,
+| We are happy to tell you that you have been given Plot 4 at Riverside Garden. It is a raised bed, about ten steps from the main gate, so you will not have to bend down very far. Please pay your season fee by 20 March. You can pay at the community center or online.
+| We also hold free beginner workshops on the first Saturday of each month. Our April workshop will cover planting tomatoes.
+| Elmstead Community Gardens
+Q What is stated about the community gardens?
+A Plots can be rented all year round.
+A There is only one garden location.
+A Tools are provided to gardeners at no cost.*
+A Gardeners must bring their own water.
+= 正解 (C)。網頁說所有園丁都能免費使用共用工具和水。租期是 4 月到 10 月一季；共有三個菜園。
+Q How much will Ms. Finch most likely pay for her plot?
+A $40
+A $50*
+A $65
+A $90
+= 正解 (B)。要對照網頁和申請表：她申請中型（65 美元），而她 68 歲、住在 Elmstead，65 歲以上居民折 15 美元，所以是 50 美元。直接選 65 是沒注意到折扣。
+Q What is indicated about Ms. Finch's application?
+A It was sent by e-mail.
+A It was for a plot at a different garden.
+A It requested a large plot.
+A It was submitted before the deadline.*
+= 正解 (D)。她 2 月 22 日送出，網頁說申請到 3 月 1 日截止，所以是在期限前。她申請的就是 Riverside 的中型菜圃。
+Q How did the garden staff respond to Ms. Finch's comment?
+A They offered her a discount on tools.
+A They moved her to a smaller plot.
+A They gave her a plot near the entrance.*
+A They invited her to teach a workshop.
+= 正解 (C)。她在申請表說膝蓋不好、希望離入口近；回信說分到的菜圃離大門約十步，而且是高架花台不用彎太低。
+Q According to the e-mail, what will happen in April?
+A The gardens will open a new entrance.
+A The community center will close for repairs.
+A Plot fees will increase.
+A A workshop on growing tomatoes will be held.*
+= 正解 (D)。信上說每月第一個星期六有免費的新手工作坊，4 月的主題是種番茄。
+
+# notice, e-mail, and receipt
+| @doc Notice
+| <b>Kingsley Art Museum — Membership</b>
+| Become a member and enjoy free admission all year, invitations to exhibition previews, and 10% off in the museum shop. Individual membership: $60 per year. Family membership (two adults and up to three children): $110 per year. Members who join before 31 May also receive a free ticket to our summer exhibition, <i>Light and Water</i>, which normally costs $18.
+| @doc E-mail
+| <span class="hd">To: Kingsley Art Museum Membership Office<br>From: Rafael Ortiz<br>Date: 24 May<br>Subject: Membership question</span>
+| Hello,
+| My wife and I would like to join the museum together with our two daughters, who are 8 and 11. I bought an individual membership for myself in March. Could I upgrade it to a family membership instead of buying a second membership? Also, can the free exhibition ticket be used by my wife?
+| Thank you,<br>Rafael Ortiz
+| @doc Receipt
+| <b>Kingsley Art Museum — Receipt</b><br>Date: 26 May<br>Customer: Rafael Ortiz<br>Upgrade: Individual to Family membership: $50.00<br><i>Light and Water</i> exhibition tickets (members' free ticket): 2 × $0.00<br>Museum shop: art book "Painting the Coast": $27.00 (member discount applied: –$2.70)<br>Total: $74.30
+Q What is indicated about the summer exhibition?
+A It usually requires a paid ticket.*
+A It is only open to members.
+A It is free for everyone in May.
+A It ends on 31 May.
+= 正解 (A)。告示說夏季特展一般票價 18 美元，5 月 31 日前入會的會員才送一張免費票。5 月 31 日是入會優惠的期限，不是展期結束。
+Q Why did Mr. Ortiz write the e-mail?
+A To complain about the price of a ticket
+A To ask about the museum's opening hours
+A To cancel his membership
+A To ask about changing his membership type*
+= 正解 (D)。他問能不能把個人會籍升級成家庭會籍，而不是再買一份。
+Q What is suggested about Mr. Ortiz's family?
+A It includes three children.
+A It has visited the museum many times.
+A It is eligible for a family membership.*
+A It has already seen the summer exhibition.
+= 正解 (C)。他和太太加兩個女兒，正好在家庭會籍「兩位大人加最多三個孩子」的範圍內。孩子是兩個，不是三個。
+Q How much did Mr. Ortiz pay for the upgrade?
+A The price of an individual membership
+A The full price of a family membership
+A Nothing, because he joined before 31 May
+A The difference between the two membership prices*
+= 正解 (D)。收據上升級費是 50 美元，正好是家庭會籍 110 美元減掉個人會籍 60 美元的差額，要對照告示的價格才看得出來。
+Q What can be concluded from the receipt?
+A Mr. Ortiz did not buy anything in the museum shop.
+A The art book was sold at its full price.
+A Mr. Ortiz's wife received a free exhibition ticket.*
+A The museum refused Mr. Ortiz's request.
+= 正解 (C)。收據上特展會員免費票有 2 張，他問過太太能不能用免費票，可見博物館給了太太一張。他有買畫冊，而且打了 9 折（會員折扣），升級也有完成。
+
+# advertisement, order form, and e-mail
+| @doc Advertisement
+| <b>Inkwell Print Studio</b>
+| Business cards, flyers, posters, and banners printed on recycled paper. Standard orders are ready in five working days. Need it faster? Choose our express service and get your order in two working days for an extra 30%.
+| New customers: enter the code FIRSTPRINT when you order online and save 15% on your first order. Orders over $150 are delivered free within the city; otherwise, pick up your order at our shop on Dunmore Street.
+| @doc Order form
+| <b>Inkwell Print Studio — Online Order</b><br>Customer: Keiko Sato, Lotus Yoga Center<br>Order date: Monday, 7 October
+| Item: A5 flyers, full color, 500 copies: $120.00<br>Item: A2 posters, 20 copies: $60.00<br>Service: Express<br>Discount code: FIRSTPRINT<br>Delivery: To 31 Harbor Road (city center)
+| @doc E-mail
+| <span class="hd">To: Keiko Sato<br>From: Inkwell Print Studio<br>Date: 8 October<br>Subject: Your order</span>
+| Dear Ms. Sato,
+| Thank you for your order. Before we begin printing, we would like you to check one detail. The phone number on your flyer design reads 555-0148, but the number in your customer account is 555-0184. Please let us know which one is correct.
+| Because we need your answer before we can start, your order will be ready two working days after we hear from you. We apologize for any inconvenience.
+| Inkwell Print Studio
+Q What is NOT mentioned in the advertisement as something Inkwell Print Studio offers?
+A Faster service for an additional cost
+A A discount for first-time customers
+A Graphic design services*
+A Free delivery for some orders
+= 正解 (C)。廣告提到加價快速服務、新客戶折扣碼、超過 150 美元市區免運。設計服務沒有提到，客戶是自己提供設計稿。
+Q What is suggested about Ms. Sato?
+A She has ordered from Inkwell Print Studio before.
+A She is ordering for the first time.*
+A She works at Inkwell Print Studio.
+A She will pick up the order at the shop.
+= 正解 (B)。訂單用了 FIRSTPRINT 折扣碼，廣告說這是新客戶第一筆訂單用的，所以她是第一次訂。訂單寫送到 Harbor Road，不是自取。
+Q Why will Ms. Sato's order most likely be delivered free of charge?
+A Because she used a discount code
+A Because its total is more than $150*
+A Because she chose express service
+A Because she lives near the shop
+= 正解 (B)。傳單 120 加海報 60，共 180 美元，超過 150 美元，送市區免運；送貨地址正好在市中心。要對照廣告與訂單才算得出來。
+Q Why did Inkwell Print Studio send the e-mail?
+A To explain why the price has increased
+A To report that the posters are out of stock
+A To offer Ms. Sato a further discount
+A To ask Ms. Sato to confirm some information*
+= 正解 (D)。傳單上的電話和帳戶裡的電話數字順序不同，請她確認哪一個才對。
+Q What is indicated about the order?
+A It will be printed on regular paper.
+A It will be ready in five working days.
+A It will be canceled if Ms. Sato does not reply by 8 October.
+A Its two-day period will start after Ms. Sato replies.*
+= 正解 (D)。她選了快速服務（兩個工作天），但信上說要等她回覆才開始印，所以兩個工作天從收到回覆後才算起。所有印刷都用再生紙；五個工作天是一般服務；取消的事沒提到。

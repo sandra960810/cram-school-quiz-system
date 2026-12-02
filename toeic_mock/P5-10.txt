@@ -1,0 +1,212 @@
+@test 5｜10
+// Part 5 句子填空 第 10 回（101～130 題）。題目全部原創。
+
+Q Before the quarterly audit, Ms. Arroyo asked her team to double-check ____ spreadsheets.
+A them
+A they
+A their*
+A themselves
+= 正解 (C)。名詞 spreadsheets 前面要用所有格 their。them 是受格；they 是主格；themselves 是反身代名詞，不能修飾名詞。
+
+Q The museum's new wing was designed to be ____ to visitors who use wheelchairs.
+A accessing
+A accessibly
+A access
+A accessible*
+= 正解 (D)。be 動詞 was … to be 後面要接形容詞，be accessible to 是「方便…使用」。accessibly 是副詞；access 是名詞或動詞；accessing 是動名詞。
+
+Q All employees must swipe their badges ____ entering the research laboratory.
+A upon*
+A until
+A among
+A beside
+= 正解 (A)。upon + 動名詞是「一…就」，upon entering 指「進入時」。until 是「直到」，意思不合；among 是「在…之中」；beside 是「在…旁邊」。
+
+Q The marketing director was impressed by how ____ the interns had prepared the client presentation.
+A meticulous
+A meticulousness
+A more meticulous
+A meticulously*
+= 正解 (D)。how 後面修飾動詞 prepared 要用副詞 meticulously（一絲不苟地）。meticulous 是形容詞；meticulousness 是名詞；more meticulous 是形容詞比較級。
+
+Q Ridgeway Logistics announced the ____ of its delivery fleet to include forty electric vans.
+A expansion*
+A expansive
+A expand
+A expanded
+= 正解 (A)。冠詞 the 和介系詞 of 之間要放名詞 expansion（擴充）。expand 是動詞；expansive 是形容詞（廣闊的）；expanded 是過去式或過去分詞。
+
+Q ____ the shipment arrives by Thursday, the store will have to postpone its spring sale.
+A Unless*
+A Despite
+A Even
+A Whether
+= 正解 (A)。unless 是「除非」，後接子句：除非週四前到貨，否則延後特賣，前後語意相符。Even 不是連接詞；Despite 後面接名詞；Whether 後面要接 or not，而且語意不合。
+
+Q Ms. Ferreira has worked at the bank ____ more than fifteen years.
+A for*
+A since
+A during
+A within
+= 正解 (A)。for + 一段時間（more than fifteen years）和現在完成式連用，表示持續多久。since 後面接時間點；during 後面接期間名詞（during the summer）；within 是「在…之內」。
+
+Q The board will vote on the merger proposal ____ all of the financial reports have been reviewed.
+A so that
+A once*
+A as if
+A in case of
+= 正解 (B)。once 是連接詞「一旦」，所有財報審完之後就投票。so that 表目的；as if 是「好像」；in case of 後面接名詞，不接子句。
+
+Q Hotel guests who are not ____ satisfied with their stay may request a partial refund at the front desk.
+A complete
+A completely*
+A completion
+A completed
+= 正解 (B)。修飾形容詞 satisfied 要用副詞 completely。complete 是形容詞或動詞；completed 是過去分詞；completion 是名詞。
+
+Q The conference organizers ____ that attendees register online by May 15.
+A suggesting
+A suggestive
+A suggestion
+A suggest*
+= 正解 (D)。主詞 The conference organizers 後面缺動詞，複數主詞用 suggest。suggestive 是形容詞；suggestion 是名詞；suggesting 單獨不能當主要動詞。
+
+Q Ms. Patel ____ the new budget software when the network suddenly went down.
+A tests
+A has tested
+A was testing*
+A will test
+= 正解 (C)。when 子句是過去式（went down），表示「正在測試時突然斷線」，要用過去進行式 was testing。tests 是現在式；has tested 是現在完成式；will test 是未來式，時態都不合。
+
+Q The new cafeteria menu offers a wide ____ of vegetarian dishes.
+A diversity
+A distribution
+A collection
+A selection*
+= 正解 (D)。a wide selection of 是固定說法「各式各樣可供選擇的…」，用在菜單、商品最自然。diversity 不和 a wide … of 搭配菜色；collection 多指收藏品；distribution 是「分配、配送」。
+
+Q Neither the manager nor her assistants ____ aware of the change in the delivery schedule.
+A was
+A were*
+A is
+A being
+= 正解 (B)。neither A nor B 的動詞跟著靠近的 B（her assistants，複數），而且是過去的事，用 were。was、is 是單數；being 不能當主要動詞。
+
+Q The technician recommended replacing the printer ____ repairing it, since a new one would cost less.
+A in spite of
+A because of
+A instead of*
+A in addition to
+= 正解 (C)。instead of 是「而不是」，換新的而不是修，後面 since 說明換新比較便宜。because of 是「因為」；in spite of 是「儘管」；in addition to 是「除了…還」，都和後面的理由不合。
+
+Q Applicants for the position should have ____ experience in managing large construction projects.
+A extensive*
+A extend
+A extensively
+A extension
+= 正解 (A)。名詞 experience 前面用形容詞 extensive（豐富的、廣泛的）。extend 是動詞；extensively 是副詞；extension 是名詞。
+
+Q The hotel's rooftop restaurant is ____ booked on weekends, so guests should reserve a table early.
+A frequent
+A frequently*
+A frequented
+A frequency
+= 正解 (B)。修飾過去分詞 booked 要用副詞 frequently。frequent 是形容詞或動詞；frequency 是名詞；frequented 是過去分詞（常去的），不能修飾 booked。
+
+Q Every new hire receives a laptop, a phone, and an ID card on ____ first day of work.
+A himself or herself
+A him or her
+A he or she
+A his or her*
+= 正解 (D)。名詞片語 first day 前面要所有格 his or her，指每位新進員工自己的第一天。him or her 是受格；he or she 是主格；himself or herself 是反身代名詞。
+
+Q The two companies reached an agreement ____ three months of negotiations.
+A against
+A after*
+A toward
+A along
+= 正解 (B)。after three months of negotiations 是「經過三個月協商之後」。against 是「反對、靠著」；toward 是「朝向」；along 是「沿著」，都不能表示時間先後。
+
+Q Ms. Kim's proposal was praised for being both practical and ____.
+A afford
+A affordably
+A affordable*
+A affordability
+= 正解 (C)。both A and B 要對等，practical 是形容詞，所以填形容詞 affordable（負擔得起的）。afford 是動詞；affordably 是副詞；affordability 是名詞。
+
+Q Visitors are ____ to keep their voices low while touring the library's reading rooms.
+A ask
+A asks
+A asked*
+A asking
+= 正解 (C)。be 動詞 are 後面接過去分詞 asked 形成被動語態，be asked to do 是「被請求做…」。ask、asks 是原形與第三人稱單數；are asking 是主動進行式，意思變成「訪客正在要求」，不合。
+
+Q The quarterly sales figures were ____ higher than the analysts had predicted.
+A slight
+A slighter
+A slightly*
+A slightness
+= 正解 (C)。修飾比較級 higher 用副詞 slightly（稍微）。slight 是形容詞；slighter 是形容詞比較級；slightness 是名詞。
+
+Q Please forward the invoice to the accounting department, ____ will process the payment within five days.
+A which*
+A where
+A who
+A what
+= 正解 (A)。逗號後面的關係代名詞代替前面的 the accounting department（一個部門，不是人），當子句主詞用 which。where 指地點、要接完整子句；what 不能放在逗號後當關係代名詞；who 指人。
+
+Q The keynote speaker's flight was delayed, so the opening session will begin ____ than scheduled.
+A late
+A later*
+A latest
+A lately
+= 正解 (B)。後面有 than，要用比較級 later（比預定晚）。late 是原級；lately 是「最近」；latest 是最高級。
+
+Q Mr. Obi will ____ the regional sales meeting while Ms. Laurent is on vacation.
+A lead*
+A leader
+A leading
+A leadership
+= 正解 (A)。助動詞 will 後面接原形動詞 lead（主持）。leader、leadership 是名詞；leading 是現在分詞。
+
+Q The parking garage will be closed for maintenance ____ Monday and Wednesday next week.
+A among
+A across
+A within
+A between*
+= 正解 (D)。between A and B 是「在 A 和 B 之間」，這裡指週一到週三之間。among 用在三者以上；within 後面接一段期間；across 是「橫跨」，不和 and 搭配時間點。
+
+Q The survey results ____ that most customers prefer to receive receipts by e-mail.
+A indication
+A indicate*
+A indicative
+A indicator
+= 正解 (B)。主詞 The survey results（複數）後面缺動詞，用 indicate。indication、indicator 是名詞；indicative 是形容詞。
+
+Q Ms. Delgado was promoted to senior editor ____ her outstanding work on the travel magazine.
+A in order to
+A owing to*
+A so as
+A even though
+= 正解 (B)。owing to 是「由於」，後面接名詞片語 her outstanding work。in order to、so as (to) 後面接原形動詞表目的；even though 是連接詞，後面接子句。
+
+Q The new filing system is designed to make documents easier to locate and ____.
+A retrieval
+A retrieved
+A retrieving
+A retrieve*
+= 正解 (D)。easier to locate and retrieve，and 連接兩個原形動詞，與 locate 對等。retrieval 是名詞；retrieving 是動名詞；retrieved 是過去分詞，都和 locate 不對等。
+
+Q Because the training room is small, attendance at each workshop is ____ to twelve people.
+A bordered
+A restricting
+A limited*
+A narrowed
+= 正解 (C)。be limited to 是「限制在（某數量）」。restricting 是主動的現在分詞，主詞 attendance 是被限制的，不能用；bordered 是「與…接壤」；narrowed 是「變窄」，不接人數。
+
+Q ____ who would like a printed copy of the annual report should contact Ms. Huang.
+A Anyone*
+A Whoever
+A Someone
+A Each other
+= 正解 (A)。Anyone who … 是「任何想要…的人」，Anyone 當主詞，後面接 who 子句、動詞 should contact。Whoever 本身已包含 who，不能再接 who；Someone 指某一個特定的人，不合公告語氣；Each other 是相互代名詞，不能當主詞。

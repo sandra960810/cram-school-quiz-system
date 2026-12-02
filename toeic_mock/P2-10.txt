@@ -1,0 +1,202 @@
+@test 2｜10
+// Part 2 應答問題 第 10 回（7～31 題）。題目全部原創。
+
+Q
+V M-Am W-Br
+S Who's organizing the charity auction this year?
+A Someone from the marketing team.*
+A It raised a lot of money.
+A In the hotel ballroom.
+= 正解 (A)。Who 問誰負責籌辦，「行銷部的人」回答。(B) 由 charity 聯想到募款結果；(C) 回答地點。
+
+Q
+V W-Cn M-Au
+S Where should we display the new product samples?
+A They arrived yesterday.
+A On the table by the entrance.*
+A It's a free sample.
+= 正解 (B)。Where 問放在哪裡展示，「入口旁邊的桌子」直接回答。(A) 回答時間；(C) sample 重複字陷阱。
+
+Q
+V M-Br2 W-Am
+S When will the elevator be fixed?
+A On the fourth floor.
+A The technician is working on it now.*
+A I took the stairs.
+= 正解 (B)。When 問何時修好，「技師正在修」表示很快就會好，是得體的回答。(A) 回答地點；(C) 由 elevator 聯想到走樓梯，但沒回答問題。
+
+Q
+V W-Au M-Cn
+S Why is the main lobby so crowded this morning?
+A Yes, it's the main entrance.
+A A tour group just arrived.*
+A About fifty chairs.
+= 正解 (B)。Why 問為什麼大廳今天早上那麼擠，「剛有一團旅行團到」說明原因。(A) Why 問句不能用 Yes 回答；(C) 回答椅子數量。
+
+Q
+V M-Am2 W-Br2
+S How often is the newsletter sent out?
+A Once a month.*
+A To all our customers.
+A It's very informative.
+= 正解 (A)。How often 問多久寄一次，「一個月一次」直接回答。(B) 回答寄給誰；(C) 回答內容評價。
+
+Q
+V W-Br M-Br
+S Could you help me carry these boxes to my car?
+A Of course, they look heavy.*
+A It's parked outside.
+A I bought a new car.
+= 正解 (A)。請對方幫忙搬箱子，「當然，看起來很重」接受請求。(B) 由 car 聯想到停在外面，但主詞不對、沒回答；(C) 重複 car。
+
+Q
+V M-Cn W-Am2
+S Is the warehouse open on public holidays?
+A Only for urgent deliveries.*
+A The house next door.
+A I'm on holiday next week.
+= 正解 (A)。問倉庫國定假日有沒有開，「只處理緊急送貨」回答。(B) house 和 warehouse 字形陷阱；(C) holiday 重複字陷阱。
+
+Q
+V W-Am M-Au
+S Which room is the interview in?
+A It's at ten o'clock.
+A She did very well.
+A Room 304, at the end of the hall.*
+= 正解 (C)。Which room 問在哪間，「304 室，走廊盡頭」直接回答。(B) 由 interview 聯想到表現；(A) 回答時間。
+
+Q
+V M-Br W-Cn
+S Wasn't the client supposed to arrive at noon?
+A Her train was delayed.*
+A Yes, I'm the client.
+A Let's have lunch at noon.
+= 正解 (A)。否定問句問客戶不是應該中午到嗎，「她的火車誤點了」解釋為什麼還沒到。(B) 答非所問；(C) 重複 noon。
+
+Q
+V W-Br2 M-Am
+S Do you want the report printed or sent by e-mail?
+A Yes, I read the report.
+A A printed copy would be easier to read.*
+A The printer is new.
+= 正解 (B)。選擇問句問要印出來還是寄信，「紙本比較好讀」表示要印出來。(A) 選擇問句不能用 Yes 回答；(C) printer 和 printed 同字根。
+
+Q
+V M-Au W-Am2
+S The shipment of laptops is missing two boxes.
+A Ship it overnight.
+A They're very light.
+A I'll call the supplier right away.*
+= 正解 (C)。說筆電少了兩箱，「我馬上打給供應商」提出處理方式。(B) light 和 laptops 聯想；(A) ship 和 shipment 同字根。
+
+Q
+V W-Cn M-Br2
+S What's the best way to get to the convention center from here?
+A Three days in May.
+A It's the biggest one in the city.
+A The subway is fastest.*
+= 正解 (C)。What's the best way 問怎麼去，「搭地鐵最快」直接回答。(B) 回答大小；(A) 回答會議時間。
+
+Q
+V M-Am W-Au
+S You're coming to the training on Friday, aren't you?
+A I wouldn't miss it.*
+A The train leaves at five.
+A It was very useful.
+= 正解 (A)。附加問句問你週五會來訓練吧，「我一定不會錯過」表示會來。(B) train 和 training 字形陷阱；(C) 用過去式，時態不對。
+
+Q
+V W-Br M-Cn
+S How many copies of the brochure do we need?
+A I'll copy the file.
+A It's in full color.
+A Enough for every guest.*
+= 正解 (C)。How many 問要幾份，「每位來賓一份」回答數量。(B) 回答印刷方式；(A) copy 重複字陷阱。
+
+Q
+V M-Br2 W-Br2
+S Why don't we order lunch from the new Thai restaurant?
+A A table for four, please.
+A Good idea, I've heard it's great.*
+A Because I'm hungry.
+= 正解 (B)。提議從新的泰國餐廳訂午餐，「好主意，聽說很好吃」接受提議。(A) 由 restaurant 聯想到訂位；(C) Why don't we 是提議，不是問原因，用 Because 回答是陷阱。
+
+Q
+V W-Am2 M-Am2
+S Where did Ms. Takahashi put the signed contracts?
+A She signed them yesterday.
+A In the filing cabinet behind her desk.*
+A It's a three-year contract.
+= 正解 (B)。Where 問合約放在哪裡，「她桌子後面的檔案櫃」直接回答。(A) 回答時間；(C) 重複 contract。
+
+Q
+V M-Cn W-Br
+S Has anyone seen the remote control for the projector?
+A Check the top drawer.*
+A It's a long-distance call.
+A Yes, I saw the presentation.
+= 正解 (A)。問有沒有人看到遙控器，「看看最上面的抽屜」告訴對方去哪找。(B) remote 和 long-distance 意思聯想；(C) saw 重複，但說的是簡報。
+
+Q
+V W-Au M-Br
+S Should I book a taxi for the visitors?
+A They're renting a car.*
+A It's a short visit.
+A I read that book.
+= 正解 (A)。問要不要幫訪客叫計程車，「他們自己租車」表示不需要。(B) visit 和 visitors 同字根；(C) book 一字多義（書）。
+
+Q
+V M-Am2 W-Cn
+S Who takes care of the company's online store?
+A The store closes at nine.
+A A new design.
+A That's Jason's job.*
+= 正解 (C)。Who 問誰負責網路商店，「那是 Jason 的工作」直接回答。(B) 由網路商店聯想到設計；(A) store 重複字陷阱，回答營業時間。
+
+Q
+V W-Br2 M-Au
+S When does the store start its summer sale?
+A In the shopping mall.
+A Everything is twenty percent off.
+A It begins this Saturday.*
+= 正解 (C)。When 問何時開始，「這週六開始」直接回答。(B) 回答折扣；(A) 回答地點。
+
+Q
+V M-Br W-Am
+S I can't find the agenda for this afternoon's meeting.
+A It's a busy afternoon.
+A The meeting went well.
+A I just put a copy on your desk.*
+= 正解 (C)。說找不到議程，「我剛放一份在你桌上」提供解決辦法。(B) 用過去式，會議還沒開；(A) 重複 afternoon。
+
+Q
+V W-Cn M-Am
+S Didn't the bakery used to open earlier?
+A The oven is hot.
+A I'd like a loaf of bread.
+A Yes, but they changed their hours last month.*
+= 正解 (C)。否定問句問麵包店以前不是比較早開嗎，「對，但上個月改了營業時間」回答。(B)(A) 由 bakery 聯想到麵包和烤箱。
+
+Q
+V M-Au W-Br
+S How long does it take to get a new ID card?
+A It's a long hallway.
+A About a week.*
+A A photo and a signature.
+= 正解 (B)。How long 問要多久，「大約一週」直接回答。(A) long 重複字陷阱；(C) 回答需要什麼資料。
+
+Q
+V W-Am2 M-Cn
+S Would you mind closing the window?
+A Not at all.*
+A It's a nice view.
+A The store is closing soon.
+= 正解 (A)。Would you mind… 是禮貌請求，「一點也不介意」表示願意關窗。(B) 由 window 聯想到風景；(C) closing 重複字陷阱。
+
+Q
+V M-Br2 W-Au
+S Are these the final sales figures or just estimates?
+A The sales team is upstairs.
+A They're the final numbers.*
+A Yes, I figured it out.
+= 正解 (B)。選擇問句問是最終數字還是估計，「是最終數字」直接選一個。(A) 重複 sales；(C) 選擇問句不能用 Yes 回答，figured 和 figures 字形陷阱。

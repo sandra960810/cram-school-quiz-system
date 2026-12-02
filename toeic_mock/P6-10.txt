@@ -1,0 +1,129 @@
+@test 6｜10
+// Part 6 段落填空 第 10 回（131～146 題）。題目全部原創。
+
+# memo
+| @doc Memo
+| <span class="hd">To: All Staff, Bramwell Design<br>From: Office Services<br>Date: 6 October<br>Subject: Indoor plants</span>
+| Starting next Monday, GreenLeaf Interiors will take care of the plants on every floor of our office. A GreenLeaf gardener will visit {131} Tuesday morning to water, trim, and replace plants as needed.
+| Please do not move the plants or water them yourselves. {132}. If a plant near your desk looks unhealthy, simply send a short note to Office Services, and we will pass your message {133} to GreenLeaf.
+| We hope the new service will make our workspace more pleasant and {134} for everyone.
+Q
+A all
+A some
+A every*
+A few
+= 正解 (C)。every + 單數名詞（Tuesday morning）是「每個星期二早上」，表示固定的頻率。all、few 後面要接複數名詞；some Tuesday morning 是「某個星期二早上」，不是固定服務。
+Q
+A GreenLeaf also sells flowers for weddings
+A Too much water can actually damage many indoor plants*
+A Our office will be closed on public holidays
+A The gardeners wear green uniforms
+= 正解 (B)。前一句請大家不要自己澆水，接「澆太多水反而會傷害很多室內植物」說明理由最順。(A) 婚禮花卉、(C) 國定假日、(D) 制服顏色都和「不要自己澆水」無關。
+Q
+A along*
+A across
+A over
+A through
+= 正解 (A)。pass a message along to 是固定說法「把訊息轉達給…」。across、over、through 都不和 pass … to 搭配表示轉達。
+Q
+A relax
+A relaxing*
+A relaxation
+A relaxingly
+= 正解 (B)。and 連接兩個形容詞，與 pleasant 對等，用 relaxing（令人放鬆的）。relax 是動詞；relaxation 是名詞；relaxingly 是副詞。
+
+# Web page
+| @doc Web page
+| <b>CityCycle — How to Rent a Bike</b>
+| Renting a CityCycle bike is quick and easy. First, download our free app and create an account. Then {135} any of our 120 docking stations around the city.
+| To unlock a bike, scan the code on its handlebar with your phone. The first 30 minutes of each ride are free {136} members with a monthly pass. After that, a small charge is added every 15 minutes.
+| {137}. If a station is full, the app will show you the closest station with free spaces. Please report any {138} bikes through the app so that our team can repair them quickly.
+Q
+A visiting
+A visited
+A visit*
+A visitor
+= 正解 (C)。Then 開頭的祈使句，和前一句 download、create 一樣用原形動詞 visit。visiting 是分詞；visited 是過去式；visitor 是名詞。
+Q
+A of
+A from
+A by
+A for*
+= 正解 (D)。for members 是「對會員來說」：前 30 分鐘對有月票的會員免費。of、by、from 都不能表示「適用對象」。
+Q
+A Bicycles are a healthy way to get around
+A CityCycle was started by a group of students
+A When you finish your ride, return the bike to any docking station*
+A Our app is available in four languages
+= 正解 (C)。下一句說「如果停車站滿了，app 會顯示最近有空位的站」，前面要先說「騎完把車還到任何一個停車站」才接得上。(B) 創辦人、(A) 騎車有益健康、(D) app 語言都和還車無關。
+Q
+A damage
+A damaging
+A damages
+A damaged*
+= 正解 (D)。修飾名詞 bikes，表示「被損壞的」要用過去分詞 damaged。damage 是原形；damaging 是「造成損害的」，意思相反；damages 是動詞第三人稱或名詞複數。
+
+# press release
+| @doc Press Release
+| <b>FOR IMMEDIATE RELEASE</b>
+| HALIFAX — Marigold Bakery, a family-owned business known for its sourdough bread, will open its fifth location on Spring Garden Road on 1 November. The new shop will be the company's {139} to date, with seating for sixty customers.
+| In addition to bread and pastries, the shop will serve breakfast and light lunches. {140}. "Our customers have been asking for a place to sit down and enjoy a meal," said owner Clara Boyd. "We are {141} to finally offer that."
+| To celebrate the opening, the first hundred customers will receive a free loaf of bread. The shop will be open daily from 7 A.M. {142} 6 P.M.
+Q
+A large
+A largest*
+A largely
+A larger
+= 正解 (B)。to date（到目前為止）和定冠詞 the company's 一起，表示五家店中最大的，用最高級 largest。large 是原級；larger 是比較級，前面沒有比較對象；largely 是副詞。
+Q
+A All of the dishes will be made with ingredients from local farms*
+A Sourdough bread takes about two days to prepare
+A Halifax is the capital of Nova Scotia
+A The company plans to hire a new accountant
+= 正解 (A)。前一句介紹新店會供應早餐與輕食，接「所有餐點都用當地農場的食材」補充餐點內容最順。(B) 酸種麵包製作時間、(C) 城市介紹、(D) 招聘會計都和新的餐點服務無關。
+Q
+A thrill
+A thrilling
+A thrilled*
+A thrillingly
+= 正解 (C)。主詞 We 是感到興奮的人，be thrilled to do 是「很高興能…」。thrilling 是「令人興奮的」，用來形容事物；thrill 是動詞或名詞；thrillingly 是副詞。
+Q
+A after
+A by
+A since
+A until*
+= 正解 (D)。from 7 A.M. until 6 P.M. 是「從早上 7 點到晚上 6 點」。by 是「在…之前」；since 是「自從」；after 是「在…之後」，都不和 from 搭配表示營業時段。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Priya Raman<br>From: Daniel Osei, Human Resources, Tallis Engineering<br>Date: 14 May<br>Subject: Second interview</span>
+| Dear Ms. Raman,
+| Thank you for meeting with us last week. We were very impressed with your {143} in bridge design, and we would like to invite you to a second interview.
+| The interview will take place at our head office on 22 May at 2 P.M. You will meet with two senior engineers, {144} will ask you to discuss one of your past projects in detail. {145}.
+| Please reply to this e-mail by 17 May to {146} that you can attend. If the date is not convenient, we will be happy to suggest another time.
+| Sincerely,
+| Daniel Osei
+Q
+A expert
+A expertise*
+A expertly
+A expertness
+= 正解 (B)。所有格 your 後面要接名詞，expertise in 是「在…方面的專業知識」。expert 當名詞指「專家」（人），不能說 your expert in bridge design 來表示能力；expertly 是副詞；expertness 不是慣用字。
+Q
+A who*
+A whom
+A whose
+A which
+= 正解 (A)。逗號後的關係子句修飾 two senior engineers（人），在子句中當主詞（will ask），用 who。whom 是受格；whose 是所有格，後面要接名詞；which 不指人。
+Q
+A You may bring drawings or photos to help explain your work*
+A Tallis Engineering has offices in three countries
+A Our cafeteria serves lunch from noon
+A The first interview lasted about an hour
+= 正解 (A)。前一句說會請她詳細說明過去的一個專案，接「可以帶圖面或照片幫助說明」最順。(B) 公司據點、(C) 餐廳時間、(D) 第一次面試多久都和準備第二次面試的說明無關。
+Q
+A confirmed
+A confirms
+A confirmation
+A confirm*
+= 正解 (D)。to 不定詞後面接原形動詞 confirm（確認）。confirms 是第三人稱單數；confirmation 是名詞；confirmed 是過去式。
