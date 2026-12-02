@@ -18,12 +18,22 @@
         .bar .k { background: var(--ok); } .bar .u { background: var(--warn); }
 
         .actions { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
-        .btn { padding: 12px 20px; font-size: 16px; border-radius: 8px; font-weight: bold; text-decoration: none; display: inline-flex; align-items: center; }
-        .btn-learn { background: var(--primary); color: white; font-size: 18px; padding: 14px 34px; }
+        .btn { padding: 12px 20px; font-size: 16px; border-radius: 8px; font-weight: bold; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-learn { background: var(--primary); color: white; font-size: 18px; padding: 0 34px; height: 52px; box-sizing: border-box; }
         .how { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
         .dex-title { font-size: 18px; margin: 26px 0 10px; color: var(--ink); }
         .dex-title small { font-size: 13px; color: var(--muted); font-weight: normal; margin-left: 10px; }
-        .btn-weak { background: var(--warn); color: white; }
+        /* 只練不熟區：次要按鈕（白底細黑框），和橘色「開始」分出主次；字數放在淡橘小標籤裡（2026-12 使用者說原本整顆橘色不好看） */
+        .btn-weak { background: #fff; color: var(--brand-ink); box-shadow: inset 0 0 0 1.5px var(--brand-ink); font-size: 17px; padding: 0 10px 0 24px; height: 52px; box-sizing: border-box; transition: background .15s, color .15s; }
+        .btn-weak .ui-ic { color: var(--warn); }
+        .btn-weak .cnt { background: var(--warn-50); color: var(--warn-ink); border-radius: 999px; padding: 5px 12px; font-size: 14px; line-height: 1; margin-left: 4px; }
+        .btn-weak:hover { background: var(--brand-ink); color: #fff; }
+        .btn-weak:hover .ui-ic { color: #fff; }
+        @media (max-width: 480px) {
+            .actions { flex-direction: column; gap: 10px; }
+            .actions .btn { width: 100%; }
+            .btn-weak { padding: 0 10px 0 18px; }
+        }
         .btn.disabled { background: var(--line); color: var(--muted); pointer-events: none; }
 
         .letters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; }
@@ -92,13 +102,13 @@
         <div class="actions">
             <a class="btn btn-learn {% if not swipe_count %}disabled{% endif %}"
                href="{{ url_for('learn_study', student_id=student.id, theme_key=theme.key, mode='swipe', letter=letter) }}">
-                {{ icon('swipe') }} 開始
+                {{ icon('swipe') }}<span>開始</span>
             </a>
             {# 沒有不熟的字時不顯示，免得多一顆按不下去的灰按鈕 #}
             {% if weak_count %}
             <a class="btn btn-weak"
                href="{{ url_for('learn_study', student_id=student.id, theme_key=theme.key, mode='weak', letter=letter) }}">
-                {{ icon('dot') }} 只練不熟區{{ scope }}（{{ [weak_count, batch]|min }} 個）
+                {{ icon('refresh') }}<span>只練不熟區{{ scope }}</span><span class="cnt">{{ [weak_count, batch]|min }} 個</span>
             </a>
             {% endif %}
         </div>
