@@ -109,12 +109,12 @@ async def synth_one(text, voice):
 
 def rate_ok(n_words, start, end):
     """語速正常嗎：扣掉開頭空白後算每秒幾個字。很短的句子（例如「Cheaper? Really?」）
-    頭尾空白和問句語調占比大，以前直接用「字數 ÷ 總長」會誤判太慢，所以不到 4 個字只看有沒有卡住（開頭空白超過 1.2 秒）。
+    頭尾空白和問句語調占比大，以前直接用「字數 ÷ 總長」會誤判太慢，所以不到 7 個字只看有沒有卡住（開頭空白超過 1.2 秒）。
     回傳 (是否正常, 每秒字數)。"""
     wps = n_words / max(end - start, 0.01)
     if start > 1.2:
         return False, wps
-    return (n_words < 4 or 1.6 <= wps <= 4.6), wps
+    return (n_words < 7 or 1.6 <= wps <= 4.6), wps
 
 
 def check_audio(key, data):

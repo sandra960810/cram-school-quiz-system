@@ -10,9 +10,10 @@
 1. 唸出來的字：語音回報的逐字邊界要和題目文字一字不差（英文比單字、日文韓文比去掉標點的字），沒有漏念、多念
 2. 截斷：音檔長度要涵蓋最後一個字唸完的時間；網站快取或產生腳本快取裡的舊音檔若比完整的短，就是被截斷
 3. 卡住：字和字之間停超過 1.5 秒、或開頭空白超過 1.2 秒，算卡住
-4. 語速：扣掉頭尾空白後算每秒幾個字。英文 4 個字以上要在每秒 1.6～4.6 字；日文每秒 3～13 個字、韓文 2.5～9 個字。
-   很短的句子（例如「Cheaper? Really?」）頭尾空白占比大，以前直接用「字數 ÷ 總長」算會誤判太慢，改成扣掉空白後再算，
-   並且只對夠長的句子判斷語速
+4. 語速：扣掉頭尾空白後算每秒幾個字。英文 7 個字以上要在每秒 1.6～4.6 字；日文 14 字以上每秒 3～13 個字、韓文 12 字以上 2.5～9 個字。
+   短句（例如「Cheaper? Really?」「How long will you be gone?」）問句語調和句尾拉長占比大，算出來一定偏慢，所以不判語速，
+   只看有沒有截斷、卡住；有阿拉伯數字的句子（電話號碼逐位唸）也不判語速
+   （2026-12 全科 12,753 句實測：58 個短句和 1 個電話號碼被舊門檻誤判，都是正常聲音）
 
 結果寫在畫面上，也寫進 mock_audio_check_log.txt（--root 那個資料夾）。有問題的句子會列出科目、第幾回、第幾段與文字。
 """
@@ -182,6 +183,13 @@ async def synth(text, voice, rate, pitch):
     return bytes(audio), marks
 
 
+def report_glitch(want, got):
+    """日韓文：語音回報的字只比文字多出零星一個字（其他完全一樣）＝逐字位置回報錯開，不是唸錯"""
+    import difflib
+    ops = [o for o in difflib.SequenceMatcher(None, want, got, autojunk=False).get_opcodes() if o[0] != 'equal']
+    return ops and len(ops) <= 2 and all(o[0] == 'insert' and o[4] - o[3] == 1 for o in ops)
+
+
 def judge(text, voice, audio, marks):
     """回傳問題清單（空的＝沒問題）與統計"""
     errs = []
@@ -198,6 +206,8 @@ def judge(text, voice, audio, marks):
     else:
         want, got = cjk_chars(text), cjk_chars(said)
         n = len(want)
+    if want != got and lang != 'en' and report_glitch(want, got):
+        got = want      # 韓語在數字、오전／오후附近逐字位置會多報一個字，聲音本身沒有多唸
     if want != got:
         k = next((j for j, (a, b) in enumerate(zip(want, got)) if a != b), min(len(want), len(got)))
         if lang == 'en':
@@ -216,8 +226,8 @@ def judge(text, voice, audio, marks):
             errs.append(f'「{w}」後面停了 {g:.1f} 秒（卡住）')
     speak = max(last - first, 0.01)
     rate = n / speak
-    lo, hi, min_n = {'en': (1.6, 4.6, 4), 'ja': (3, 13, 6), 'ko': (2.5, 9, 5)}.get(lang, (0, 99, 999))
-    if n >= min_n and not lo <= rate <= hi:
+    lo, hi, min_n = {'en': (1.6, 4.6, 7), 'ja': (3, 13, 14), 'ko': (2.5, 9, 12)}.get(lang, (0, 99, 999))
+    if n >= min_n and not re.search(r'\d', text) and not lo <= rate <= hi:
         errs.append(f'語速不正常（扣掉頭尾空白每秒 {rate:.1f} {"字" if lang == "en" else "個字"}）')
     return errs, sec
 
