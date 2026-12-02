@@ -177,7 +177,26 @@ check(amy.post(f'/admin/students/{sid}', data={'csrf': 'tok', 'action': 'reopen'
 boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'leads_on'})
 check(amy.get('/admin/leads').status_code == 200, '工作人員重新開放後看得到')
 r = boss.post('/admin/staff/boss', data={'csrf': 'tok', 'action': 'leads_off'}, follow_redirects=True)
-check(boss.get('/admin/leads').status_code == 200, '管理者一定看得到諮詢名單')
+check('自己的諮詢名單權限不能改' in r.get_data(as_text=True) and boss.get('/admin/leads').status_code == 200,
+      '管理者不能關掉自己的諮詢名單（避免沒人能看）')
+
+print('管理者的諮詢名單權限也能設定')
+with open(admin_file, encoding='utf-8') as f:
+    data = json.load(f)
+data['users']['boss2'] = user('admin')
+with open(admin_file, 'w', encoding='utf-8') as f:
+    json.dump(data, f)
+boss2 = client_as('boss2')
+check(boss2.get('/admin/leads').status_code == 200, '管理者沒設定過時預設看得到')
+boss.post('/admin/staff/boss2', data={'csrf': 'tok', 'action': 'leads_off'})
+check(boss2.get('/admin/leads').status_code == 403 and boss2.get('/admin/leads.csv').status_code == 403,
+      '另一位管理者可以關掉管理者的諮詢名單')
+check(role_of('boss2') == 'admin' and boss2.get('/admin/staff').status_code == 200, '關掉名單不影響管理者管帳號')
+check('官網諮詢名單' not in boss2.get('/admin/students').get_data(as_text=True), '關掉後選單沒有諮詢名單')
+boss.post('/admin/staff/boss2', data={'csrf': 'tok', 'action': 'leads_on'})
+check(boss2.get('/admin/leads').status_code == 200, '重新開放後看得到')
+html = boss.get('/admin/staff').get_data(as_text=True)
+check(html.count('可看諮詢名單') >= 2, '管理者帳號也標示能不能看諮詢名單')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

@@ -376,7 +376,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   樣板用 `staff_readonly()`：審核頁欄位整個 `<fieldset disabled>`、只留預覽按鈕。管理者在 `/admin/staff` 可「開通為唯讀人員」「改成唯讀」，新增帳號也能選。
   檢查程式 `tools/check_staff_readonly.py`（也檢查諮詢名單權限）。
 - **官網諮詢名單是另外開的權限**（2026-12 使用者要求「官網諮詢名單的權限要另外開」）：帳號的 `leads`（true／false），管理者在 `/admin/staff` 每個人按「開放／關閉諮詢名單」；
-  沒設定過時工作人員預設開、唯讀人員預設關，管理者一定開（`admin.can_view_leads`）。名單頁、CSV、修改都用 `admin.leads_required`；唯讀人員開了也只能看（名單頁不顯示修改表單）**新增後台頁面時：會改資料的一律用 POST**，唯讀規則才擋得到
+  **管理者也能設定**（使用者要求「就算是管理者也要編輯是否能看諮詢名單」）；沒設定過時管理者、工作人員預設開，唯讀人員預設關（`admin.can_view_leads`）。**自己的開關不能改**，所以動手關別人的那位管理者一定還看得到，不會全部鎖死。名單頁、CSV、修改都用 `admin.leads_required`；唯讀人員開了也只能看（名單頁不顯示修改表單）**新增後台頁面時：會改資料的一律用 POST**，唯讀規則才擋得到
 - 後台路由用 `admin.login_required`（工作人員以上，唯讀人員只能 GET）、`admin.leads_required`（有諮詢名單權限）或 `admin.admin_required`（只有管理者）；樣板用 `staff_user()` 取得目前登入的人
 - **刪除不是真的刪**：課程改成 `TRASH:原課程`，所有用課程篩選的查詢自然就看不到，學生的學習紀錄、收藏不動，
   回收區可以救回。不要改成真的刪除，學生紀錄綁在 vocab_id 上

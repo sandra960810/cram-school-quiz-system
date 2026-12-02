@@ -225,16 +225,14 @@ def login_required(view):
 
 
 def can_view_leads(u=None):
-    """能不能看官網諮詢名單（2026-12 使用者要求另外開權限）：管理者一定可以；
-    其他人看帳號的 leads 開關，沒設定過時工作人員預設可以、唯讀人員預設不行。"""
+    """能不能看官網諮詢名單（2026-12 使用者要求另外開權限，管理者也要能設定）：看帳號的 leads 開關；
+    沒設定過時管理者、工作人員預設可以，唯讀人員預設不行。自己的開關不能改，所以動手關別人的管理者一定還看得到。"""
     u = current_user() if u is None else u
     if not u:
         return False
-    if u.get('role') == 'admin':
-        return True
     if 'leads' in u:
         return bool(u['leads'])
-    return u.get('role') == 'staff'
+    return u.get('role') in ('admin', 'staff')
 
 
 def leads_required(view):
@@ -577,8 +575,8 @@ def staff_update(username):
         elif action == 'make_viewer':
             u['role'] = 'viewer'
         elif action in ('leads_on', 'leads_off'):
-            if u.get('role') == 'admin':
-                return '管理者一定可以看諮詢名單'
+            if username == me:
+                return '自己的諮詢名單權限不能改，請另一位管理者幫你設定'
             u['leads'] = action == 'leads_on'
             return None   # 只改權限，不用讓對方重新登入
         elif action == 'reset':
