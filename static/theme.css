@@ -59,6 +59,8 @@
     --bad: #c23b2e;    --bad-ink: #93281e;  --bad-300: #f0a49b; --bad-50: #fbe6e3;
     --warn: #c46a12;   --warn-ink: #8a4a0c; --warn-300: #f2c48f; --warn-50: #fdf1e2;
     --star: #f2b705;   --star-ink: #a87d00; --star-50: #fff8e0;
+    /* 圖表的系列色（AI 學習報告）：依序使用，不循環；已用色盲檢查工具驗過（白底、相鄰兩色色盲也分得出來） */
+    --chart-1: #3a6ea5; --chart-2: #d07b35; --chart-3: #7a5aa6; --chart-4: #2b9470;
 
     /* 層次：不用厚重陰影，用細線外框（box-shadow 的 0 0 0 1px 等於不佔版面的邊框） */
     --edge: 0 0 0 1px var(--line);                                             /* 一般卡片 */

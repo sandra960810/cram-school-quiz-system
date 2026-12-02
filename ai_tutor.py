@@ -35,6 +35,7 @@ from markupsafe import Markup
 import exams
 import listening_bank
 import reading_bank
+import report_charts
 import writing_bank
 
 bp = Blueprint('ai_tutor', __name__)
@@ -574,7 +575,8 @@ def weak_profile(student, exam):
     db = _['db']
     course = exam['course']
     prof = {'exam': exam['key'], 'exam_name': exam['name'], 'lang': exam.get('lang'),
-            'stats': [], 'weak': [], 'examples': [], 'words': [], 'has_data': False}
+            'stats': [], 'weak': [], 'examples': [], 'words': [], 'has_data': False,
+            'skills': [], 'vocab': None}
 
     # ---- 單字：學了多少、不熟的字
     V, LP = _['Vocabulary'], _['LearningProgress']
@@ -594,6 +596,7 @@ def weak_profile(student, exam):
             unf += 1
             if len(weak_words) < 20:
                 weak_words.append(v)
+    prof['vocab'] = {'fam': fam, 'unf': unf}
     prof['stats'].append({'label': '學過的單字', 'value': fam + unf, 'unit': '字'})
     prof['stats'].append({'label': '熟／不熟', 'value': f'{fam}／{unf}', 'unit': ''})
     if fam + unf:
@@ -620,6 +623,7 @@ def weak_profile(student, exam):
         total = sum(v[1] for v in by_type.values())
         prof['stats'].append({'label': '背單字神器答對率', 'value': round(right * 100 / total), 'unit': '%'})
         for qt, (r, n) in sorted(by_type.items(), key=lambda x: x[1][0] / x[1][1]):
+            prof['skills'].append({'label': f'單字・{VOCAB_TYPE_ZH.get(qt, qt)}', 'r': r, 'n': n})
             if n >= 3 and r / n < 0.75:
                 prof['weak'].append({'area': f'單字・{VOCAB_TYPE_ZH.get(qt, qt)}', 'detail': f'答對 {r}/{n}（{round(r * 100 / n)}%）',
                                      'rate': r / n})
@@ -667,6 +671,7 @@ def _ielts_profile(student, prof):
             prof['stats'].append({'label': f'最近一次{SECTION_ZH[sec]}', 'value': f'{last.correct}/{last.total}',
                                   'unit': '題'})
     for (sec, t), (r, n) in by_type.items():
+        prof['skills'].append({'label': f'{SECTION_ZH[sec]}・{TYPE_ZH.get(t, t).split("（")[0]}', 'r': r, 'n': n})
         if n >= 3 and r / n < 0.8:
             prof['weak'].append({'area': f'{SECTION_ZH[sec]}・{TYPE_ZH.get(t, t)}', 'detail': f'答對 {r}/{n}（{round(r * 100 / n)}%）',
                                  'rate': r / n})
@@ -741,6 +746,7 @@ def _mock_profile(student, prof, exam_key):
         if not n:
             continue
         prof['stats'].append({'label': f'模擬考{names.get(k, k)}答對率', 'value': round(r * 100 / n), 'unit': '%'})
+        prof['skills'].append({'label': f'模擬考・{names.get(k, k).split("（")[0]}', 'r': r, 'n': n})
         if r / n < 0.8:
             prof['weak'].append({'area': f'模擬考・{names.get(k, k)}', 'detail': f'答對 {r}/{n}（{round(r * 100 / n)}%）',
                                  'rate': r / n})
@@ -773,6 +779,7 @@ def _toeic_profile(student, prof):
             continue
         name = f'Part {p} {mod.PARTS[p]["name"]}'
         prof['stats'].append({'label': f'模擬考 {name}答對率', 'value': round(r * 100 / n), 'unit': '%'})
+        prof['skills'].append({'label': name, 'r': r, 'n': n})
         if r / n < 0.8:
             prof['weak'].append({'area': f'模擬考・{name}', 'detail': f'答對 {r}/{n}（{round(r * 100 / n)}%）',
                                  'rate': r / n})
@@ -810,6 +817,7 @@ def _toefl_profile(student, prof):
             continue
         name = f'{mod.KINDS[k][1]}（{mod.KINDS[k][2]}）'
         prof['stats'].append({'label': f'模擬考 {name}答對率', 'value': round(r * 100 / n), 'unit': '%'})
+        prof['skills'].append({'label': f'{"閱讀" if mod.KINDS[k][0] == "R" else "聽力"}・{mod.KINDS[k][1]}', 'r': r, 'n': n})
         if r / n < 0.8:
             prof['weak'].append({'area': f'模擬考・{name}', 'detail': f'答對 {r}/{n}（{round(r * 100 / n)}%）',
                                  'rate': r / n})
@@ -903,26 +911,29 @@ def make_practice(student, exam):
 # ---------------------------------------------------------------------------
 
 REPORT_SCHEMA = _obj({
-    'headline': {'type': 'string', 'description': '一句話總結這位學生目前的狀況（20 字內）'},
-    'overview': {'type': 'string', 'description': '學習狀況總覽，3–4 句，給家長看得懂'},
-    'strengths': {'type': 'array', 'items': STR, 'description': '做得好的地方，2–3 點'},
-    'weaknesses': {'type': 'array', 'items': STR, 'description': '最需要加強的地方，2–3 點，要具體'},
+    'headline': {'type': 'string', 'description': '一句話診斷：目前最關鍵的問題或狀態，20 字內，不要客套'},
+    'overview': {'type': 'string', 'description': '總評 1–2 句（60 字內），一定要引用一個具體數字'},
+    'strengths': {'type': 'array', 'items': STR, 'description': '做得好的地方 1–2 點，每點 25 字內並附數據；沒有就給空陣列'},
+    'weaknesses': {'type': 'array', 'items': STR, 'description': '最需要加強的 2–3 點，弱的排前面；每點 30 字內，寫出題型或單字和答對率等數字'},
     'plan': {'type': 'array', 'items': _obj({'when': STR, 'todo': STR}),
-             'description': '接下來兩週的練習計畫，3–4 項（when 例如「第 1–3 天」）。只能建議網站上有的功能：單字庫滑卡、背單字神器、模擬考、錯題本、AI 弱點練習'},
-    'parent_note': {'type': 'string', 'description': '給家長的一段話：孩子的努力、家長可以怎麼陪伴，2–3 句'},
+             'description': '接下來兩週的 3 個具體行動（when 例如「第 1–3 天」），每項 30 字內、寫出做什麼與份量（例如「背單字神器只練不熟區，每天 20 題」）。只能建議網站上有的功能：單字庫滑卡、背單字神器、模擬考、錯題本、AI 弱點練習'},
+    'parent_note': {'type': 'string', 'description': '給家長的話 1 句（40 字內）：家長具體可以做什麼'},
 })
 
 REPORT_SYSTEM = COMMON_RULES + """
 Task: write a study progress report about one student for parents and cram-school staff.
-- Use only the numbers in the data. Do not invent scores, dates or activities that are not in the data.
-- If there is little data, say honestly that the student has just started and suggest how to begin.
-- Be encouraging but honest; be specific (name the weak question types or words).
+- Be concise and get straight to the point. Every sentence must carry information; no generic filler, greetings, or praise without evidence.
+- Use only the numbers in the data, and cite them (accuracy %, counts, weak question types, words). Do not invent scores, dates or activities.
+- Weaknesses: pick the 2-3 that matter most for the score (lowest accuracy with enough attempts first).
+- Actions must be concrete: which feature, what to practise, how much.
+- Refer to the student by the name given, at most once in the whole report; do not repeat it in every sentence.
+- If there is little data, say so in one sentence and give the first concrete steps.
 """
 
 
 def make_report(student, exam):
     prof = weak_profile(student, exam)
-    data, model = ask(student.id, REPORT_SYSTEM, f'學生：{student.name}\n' + profile_text(prof), REPORT_SCHEMA,
+    data, model = ask(student.id, REPORT_SYSTEM, f'學生：{student.display_name}\n' + profile_text(prof), REPORT_SCHEMA,
                       light=False)
     data['model'] = model
     data['stats'] = prof['stats']
@@ -1109,6 +1120,119 @@ def practice_submit(student_id, pid):
                     'key': [{'answer': q['answer'], 'explain': q['explain']} for q in questions]})
 
 
+def _tw(dt):
+    return dt + timedelta(hours=8) if dt else None
+
+
+def chart_data(student, exam, prof):
+    """學習報告的圖表資料（全部由作答紀錄算，不靠 AI）：
+    vocab 單字熟／不熟／還沒學、trend 各科歷次答對率、skills 各題型答對率、activity 最近 8 週每週的學習量。"""
+    db, sid, course = _['db'], student.id, exam['course']
+    from sqlalchemy import func
+    V, LP = _['Vocabulary'], _['LearningProgress']
+    out = {'vocab': None, 'trend': [], 'skills': [], 'activity': None}
+
+    # ---- 單字：字庫總數（同拼字算一個）、熟、不熟
+    total = (db.session.query(func.count(func.distinct(func.lower(V.word))))
+             .filter(V.category == course).scalar() or 0)
+    voc = prof.get('vocab') or {'fam': 0, 'unf': 0}
+    if total:
+        out['vocab'] = {'fam': voc['fam'], 'unf': voc['unf'], 'total': max(total, voc['fam'] + voc['unf'])}
+
+    # ---- 歷次答對率：series = {名稱: [(時間, 答對, 題數), …]}
+    series, events = {}, []
+
+    def add(name, when, r, n):
+        if when and n:
+            series.setdefault(name, []).append((_tw(when), r, n))
+        if when:
+            events.append(_tw(when))
+
+    key = exam['key']
+    if key == 'ielts':
+        A = _['TestAttempt']
+        for a in (A.query.filter_by(student_id=sid).filter(A.finished_at.isnot(None))
+                  .filter(A.test_key.notin_(_['RETIRED_TEST_KEYS'])).order_by(A.finished_at).all()):
+            add(f'模考{SECTION_ZH.get(a.section, a.section)}', a.finished_at, a.correct or 0, a.total or 0)
+        for Model in (_['WritingSubmission'], _['SpeakingSubmission']):
+            for sub in Model.query.filter_by(student_id=sid).all():
+                events.append(_tw(sub.submitted_at))
+    elif key == 'jlpt':
+        A = _['jlpt_mock']._['Attempt']
+        for a in A.query.filter_by(student_id=sid).order_by(A.created_at).all():
+            events.append(_tw(a.created_at))
+            for k, (r, n) in json.loads(a.kinds or '{}').items():
+                if n:
+                    series.setdefault(f'模考{JLPT_KIND_ZH.get(k, k).split("（")[0]}', []).append((_tw(a.created_at), r, n))
+    elif key == 'topik':
+        A = _['topik_mock']._['Attempt']
+        for a in A.query.filter_by(student_id=sid).order_by(A.created_at).all():
+            if a.section == 'writing':
+                events.append(_tw(a.created_at))
+                continue
+            add(f'模考{SECTION_ZH.get(a.section, a.section)}', a.created_at, a.correct or 0, a.total or 0)
+    elif key == 'toeic':
+        A = _['toeic_mock']._['Attempt']
+        for a in A.query.filter_by(student_id=sid).order_by(A.created_at).all():
+            add('模考聽力' if a.part <= 4 else '模考閱讀', a.created_at, a.correct or 0, a.total or 0)
+    elif key == 'toefl':
+        A = _['toefl_mock']._['Attempt']
+        for a in A.query.filter_by(student_id=sid).order_by(A.created_at).all():
+            add('模考閱讀' if a.section == 'R' else '模考聽力', a.created_at, a.correct or 0, a.total or 0)
+
+    vq = _['vocab_quiz']._
+    QA = vq['Attempt']
+    course_cond = (QA.course == course) if course != 'IELTS' else ((QA.course == course) | (QA.course.is_(None)))
+    for a in (QA.query.filter(QA.student_id == sid, course_cond, QA.finished_at.isnot(None))
+              .order_by(QA.finished_at).all()):
+        add('背單字神器', a.finished_at, a.correct or 0, a.total or 0)
+
+    order = ['模考聽力', '模考閱讀', '模考言語知識', '模考讀解', '模考聽解', '背單字神器']   # 顏色固定跟著科目，不跟著先後
+    for name, pts in sorted(series.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 9)[:4]:
+        pts = sorted(pts)[-12:]
+        out['trend'].append({'name': name, 'points': [
+            {'at': t.strftime('%m/%d'), 'ts': t.timestamp(), 'pct': round(r * 100 / n), 'r': r, 'n': n} for t, r, n in pts]})
+
+    # ---- 各題型答對率（低的排前面，最多 8 項）
+    sk = [s for s in prof.get('skills', []) if s['n']]
+    sk.sort(key=lambda s: s['r'] / s['n'])
+    out['skills'] = [dict(s, pct=round(s['r'] * 100 / s['n'])) for s in sk[:8]]
+
+    # ---- 最近 8 週：每週複習的單字數、完成的測驗／模考次數（台灣時間，週一開始）
+    today = (datetime.utcnow() + timedelta(hours=8)).date()
+    monday = today - timedelta(days=today.weekday())
+    starts = [monday - timedelta(weeks=i) for i in range(7, -1, -1)]
+    since = datetime.combine(starts[0], datetime.min.time()) - timedelta(hours=8)
+    words = [0] * 8
+    for (t,) in (db.session.query(LP.last_reviewed).join(V, V.id == LP.vocab_id)
+                 .filter(LP.student_id == sid, V.category == course, LP.last_reviewed >= since).all()):
+        i = (_tw(t).date() - starts[0]).days // 7
+        if 0 <= i < 8:
+            words[i] += 1
+    tests = [0] * 8
+    for t in events:
+        if t:
+            i = (t.date() - starts[0]).days // 7
+            if 0 <= i < 8:
+                tests[i] += 1
+    if any(words) or any(tests):
+        out['activity'] = {'weeks': [d.strftime('%m/%d') for d in starts], 'words': words, 'tests': tests}
+    return out
+
+
+def _fix_name(obj, old, new):
+    """以前產生的報告用的是資料庫的名字（示範帳號是王小明），顯示時換成現在的顯示名稱。"""
+    if not old or old == new:
+        return obj
+    if isinstance(obj, str):
+        return obj.replace(old, new)
+    if isinstance(obj, list):
+        return [_fix_name(x, old, new) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _fix_name(v, old, new) for k, v in obj.items()}
+    return obj
+
+
 def _report_key(student, exam):
     return f'report:{student.id}:{exam["key"]}:{(datetime.utcnow() + timedelta(hours=8)).strftime("%Y%m%d")}'
 
@@ -1122,8 +1246,11 @@ def report_page(student_id):
     row = (Cache.query.filter(Cache.key.like(f'report:{student.id}:{exam["key"]}:%'))
            .order_by(Cache.id.desc()).first())
     report = json.loads(row.result) if row else None
+    if report:
+        report = _fix_name(report, student.name, student.display_name)
     prof = weak_profile(student, exam)
-    return render_template('ai_report.html', student=student, report=report, prof=prof,
+    charts = report_charts.render_all(chart_data(student, exam, prof))
+    return render_template('ai_report.html', student=student, report=report, prof=prof, charts=charts,
                            ai_ready=writing_bank.ai_ready(), ai_label=writing_bank.ai_label(),
                            left=monthly_left(student.id, 'report'))
 
