@@ -1,0 +1,56 @@
+@test 1｜6
+// Part 1 照片描述 第 6 回（1～6 題）。照片是 CC0／公眾領域，來源見 static/images/toeic_mock/README.md。
+
+Q
+@img P1-6-1.jpg
+V W-Br
+A They're kneeling on a wooden dock.*
+A They're rowing a boat across a lake.
+A They're swimming near the shore.
+A They're tying a boat to a post.
+= 正解 (A)。一個大人和一個小孩跪在木頭碼頭上，拿著網子裡的魚。(B) 沒有人在划船；(C) 沒有人在游泳；(D) 碼頭上有柱子，但沒人在綁船。
+
+Q
+@img P1-6-2.jpg
+V M-Au
+A Some people are seated around a table.
+A A projector screen is being lowered.
+A Some chairs are lined up along a table.*
+A Some windows are being cleaned.
+= 正解 (C)。一張長會議桌兩側排著一張張皮椅。(A) 會議室裡沒有人；(B) 天花板有投影機，但沒有人在放下布幕；(D) 窗戶沒人在擦。
+
+Q
+@img P1-6-3.jpg
+V W-Am2
+A A car is being lifted for repairs.
+A A vehicle is being sprayed with water.*
+A A tire is being changed.
+A A door is being painted.
+= 正解 (B)。有人拿著水槍朝車子噴水洗車。(A) 車子沒有被抬起來；(C) 沒有人在換輪胎；(D) 沒有人在油漆車門。
+
+Q
+@img P1-6-4.jpg
+V M-Br2
+A A woman is looking at some produce.*
+A A woman is carrying a basket of fruit.
+A A woman is setting up a tent.
+A A woman is paying a cashier.
+= 正解 (A)。女子站在攤位旁看著一排排蔬果（produce）。(D) 看不到收銀員，她也沒在付錢；(B) 她手上沒拿籃子；(C) 帳篷已經搭好，她沒在搭。
+
+Q
+@img P1-6-5.jpg
+V W-Cn
+A Some bicycles are being repaired.
+A A motorcycle is parked next to some bicycles.*
+A Some riders are waiting at a traffic light.
+A A street is being swept.
+= 正解 (B)。人行道上停著一台機車，旁邊緊挨著幾輛腳踏車。(A) 沒有人在修車；(C) 照片裡沒有騎士；(D) 沒有人在掃街。
+
+Q
+@img P1-6-6.jpg
+V M-Am
+A A conductor is collecting tickets.
+A A train is being cleaned.
+A Some luggage has been left on a bench.
+A Some passengers are standing on a platform.*
+= 正解 (D)。夕陽下，幾位乘客站在月台上，旁邊停著一列火車。(B) 沒有人在清洗火車；(C) 看不到長椅和行李；(A) 看不到收票的列車長。

@@ -1,0 +1,474 @@
+@test 7｜6
+// Part 7 閱讀理解 第 6 回（147～200 題）。文中的公司、人名、數字都是虛構的。
+
+# sign
+| @doc Sign
+| <b>Ellery Botanical Garden — Photography Guidelines</b>
+| Visitors are welcome to take photographs for personal use anywhere in the garden. No permit is required.
+| Tripods may be used on paved paths only and must not block other visitors. Please do not step into flower beds or move plants to get a better picture.
+| Professional or commercial photo sessions, including wedding and fashion shoots, require a permit. Please contact the Garden Office at least ten days in advance to make arrangements.
+Q What is stated about taking photographs for personal use?
+A It is permitted throughout the garden.*
+A It requires a permit.
+A It is allowed only on paved paths.
+A It is limited to ten pictures per visitor.
+= 正解 (A)。告示第一句說個人用途的拍照在園內任何地方都可以（anywhere in the garden），不用許可證。只限步道的是腳架，不是拍照本身，這是陷阱。
+Q Who must contact the Garden Office?
+A Visitors who want to bring a tripod
+A Visitors who want to buy plants
+A People planning a wedding photo session*
+A Groups of more than ten people
+= 正解 (C)。專業或商業拍攝（包括婚紗、時裝拍攝）需要許可證，要至少提前十天聯絡辦公室。「ten」是提前的天數，不是團體人數。
+
+# text-message chain
+| @doc Text messages
+| <span class="chat"><b>Priya Nair [8:40 A.M.]</b><br>Owen, my train has been stopped outside Halden station for twenty minutes. Some kind of signal problem.</span>
+| <span class="chat"><b>Owen Grant [8:42 A.M.]</b><br>Oh no. The meeting with the Tessaro team starts at 9:30. Should I begin without you?</span>
+| <span class="chat"><b>Priya Nair [8:43 A.M.]</b><br>Yes, please. And could you set up the projector and open our slides? They're in the shared folder.</span>
+| <span class="chat"><b>Owen Grant [8:44 A.M.]</b><br>Already on it.</span>
+| <span class="chat"><b>Priya Nair [8:45 A.M.]</b><br>Thanks! I should be there by 9:45 at the latest.</span>
+Q Why will Ms. Nair be late?
+A She missed her train.
+A Her train has been delayed.*
+A She went to the wrong station.
+A She forgot some documents.
+= 正解 (B)。她說火車因為號誌問題在 Halden 站外停了二十分鐘，是火車延誤，不是沒趕上車。
+Q At 8:44 A.M., what does Mr. Grant mean when he writes, "Already on it"?
+A He has already sent the slides to the client.
+A He has already finished the meeting.
+A He is already on the train.
+A He has already started getting the equipment ready.*
+= 正解 (D)。Ms. Nair 請他架投影機、開簡報檔，他回「已經在弄了」，表示他已經開始準備設備。
+
+# receipt
+| @doc Receipt
+| <b>Torrance Auto Service</b><br>Customer: Daniel Moreau — Date: 14 November
+| Oil change: $45.00<br>Tire rotation: $25.00<br>Windshield wipers (pair): $30.00<br>Subtotal: $100.00<br>Loyal customer discount (5th visit this year): −$10.00<br>Total: $90.00
+| Technician's note: The front brake pads are wearing thin. We recommend replacing them within the next 3,000 kilometers. Your next oil change is due in mid-March.
+Q Why did Mr. Moreau receive a discount?
+A He paid in cash.
+A He bought a pair of wipers.
+A He booked his visit online.
+A He has used the service several times.*
+= 正解 (D)。收據寫 Loyal customer discount (5th visit this year)，今年第五次來店，所以有老顧客折扣。
+Q What does the technician recommend?
+A Replacing some parts soon*
+A Changing the oil again next week
+A Buying new tires
+A Driving fewer than 3,000 kilometers
+= 正解 (A)。技師建議前煞車皮在 3,000 公里內更換。3,000 公里是更換期限，不是叫他少開車。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Hiroshi Tanaka<br>From: Members Desk, Summitline Fitness Club<br>Date: 20 May<br>Subject: Your membership pause</span>
+| Dear Mr. Tanaka,
+| As requested, your membership has been paused from 1 June to 31 August while you are on your work assignment overseas. You will not be charged the monthly fee of $48 during this period, and your membership will restart automatically on 1 September.
+| Please note that lockers cannot be kept during a pause. Kindly remove your belongings from Locker 117 by 31 May. Items left after that date will be held at the front desk for 30 days.
+| We wish you a successful trip.<br>Summitline Fitness Club
+Q Why is Mr. Tanaka pausing his membership?
+A He is moving to a different city.
+A He will be working in another country.*
+A He is recovering from an injury.
+A He is unhappy with the club.
+= 正解 (B)。信上寫 while you are on your work assignment overseas，他要出國工作。
+Q What is Mr. Tanaka asked to do?
+A Pay the fee for June
+A Sign a new contract
+A Visit the front desk on 1 September
+A Empty his locker by a certain date*
+= 正解 (D)。信上請他在 5 月 31 日前清空 117 號置物櫃。暫停期間不收月費，(A) 錯；9 月 1 日會自動恢復，不用去櫃台。
+
+# article
+| @doc Article
+| <b>Holbrook Kite Festival Moves to September</b>
+| HOLBROOK (4 March) — The Holbrook Kite Festival, held every April at Marsh Point Park for the past eighteen years, will take place in September this year. — [1] — Organizers said heavy spring rain had forced them to cancel the event twice in the last five years. "September is usually drier, and the winds are steadier," said festival director Nadia Feld.
+| The two-day festival, which attracts more than 10,000 visitors, will be held on 13 and 14 September. — [2] — Kite-building workshops for children will again be offered, and for the first time there will be a night-flying show featuring kites with lights. — [3] —
+| The festival still needs volunteers to help with parking and ticket sales. Those interested can sign up at www.holbrookkites.org. — [4] —
+Q Why is the festival changing its date?
+A The park will be closed in April.
+A Spring weather has caused problems.*
+A The festival director is leaving.
+A More volunteers are available in September.
+= 正解 (B)。主辦單位說春天大雨過去五年讓活動取消兩次，九月比較乾、風也比較穩。
+Q What will be offered at the festival for the first time?
+A Workshops for children
+A An evening show*
+A Free parking
+A A kite competition
+= 正解 (B)。第一次加入的是帶燈風箏的夜間飛行表演（night-flying show）。兒童做風箏工作坊是 will again be offered，以前就有，這是陷阱。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "The lights will be powered by small rechargeable batteries."
+A [1]
+A [2]
+A [3]*
+A [4]
+= 正解 (C)。句子說「燈由小型充電電池供電」，The lights 指的是前一句帶燈的風箏（kites with lights），所以放在 [3]。
+
+# memo
+| @doc Memo
+| <span class="hd">To: All employees<br>From: Finance Department<br>Date: 10 April<br>Re: New expense system</span>
+| Starting on 1 May, all expense claims must be submitted through ClaimPoint, our new online system, instead of on paper forms. With the ClaimPoint phone app, you can simply take a photo of each receipt and upload it.
+| Claims submitted by the fifth day of the month will be paid together with that month's salary. Paper forms will still be accepted until 30 April.
+| Thirty-minute training sessions will be held on 24 and 26 April in Room 3B. To reserve a place, please contact Leila Haddad in the Finance Department.
+Q What is the purpose of the memo?
+A To introduce a new procedure*
+A To announce a change in salary dates
+A To remind staff to submit receipts on paper
+A To announce a new finance manager
+= 正解 (A)。備忘錄說 5 月 1 日起報帳改用新的線上系統 ClaimPoint，是在介紹新的報帳流程。
+Q What is indicated about receipts?
+A They must be sent to Ms. Haddad.
+A They can be submitted as photos.*
+A They are no longer required.
+A They must be submitted by 24 April.
+= 正解 (B)。用 ClaimPoint 手機程式拍下收據上傳就可以（take a photo of each receipt and upload it）。
+Q How can employees attend a training session?
+A By contacting a member of the Finance Department*
+A By going to Room 3B on 1 May
+A By downloading an app
+A By filling out a paper form
+= 正解 (A)。要參加訓練，請聯絡財務部的 Leila Haddad 預約。訓練在 4 月 24、26 日，不是 5 月 1 日。
+
+# Web page
+| @doc Web page
+| <b>Carrow Valley Railway</b>
+| Step back in time aboard our restored 1920s steam train! Trains run every Saturday and Sunday from May to October, leaving Carrow Station at 10:30 A.M. and 2:00 P.M. The 90-minute round trip follows the river and includes a 20-minute stop at Pell Falls.
+| Tickets: adults $22, children aged 4 to 12 $11, children under 4 free. Groups of fifteen or more save 20 percent but must book at least two weeks in advance.
+| Our dining car serves light refreshments on every trip. For a special occasion, reserve our Afternoon Tea service, available on the 2:00 P.M. departure only.
+Q What is true about group bookings?
+A They must be made ahead of time.*
+A They are available only on Saturdays.
+A They include a free meal.
+A They are for fifteen people at most.
+= 正解 (A)。十五人以上的團體打八折，但要至少提前兩週預訂。fifteen 是最少人數，(D) 說成最多，是陷阱。
+Q What is indicated about the Afternoon Tea service?
+A It is available on weekdays.
+A It is included in the ticket price.
+A It is served at Pell Falls.
+A It is offered on afternoon trips only.*
+= 正解 (D)。下午茶只在下午 2 點那班提供（available on the 2:00 P.M. departure only）。
+Q The word "restored" in paragraph 1, line 1, is closest in meaning to
+A returned
+A stored
+A repaired*
+A rested
+= 正解 (C)。restored train 是「修復過的火車」，意思最接近 repaired。restore 也有「歸還」的意思，但這裡說的是 1920 年代的老火車，(A) 不對。
+
+# letter
+| @doc Letter
+| Dear Ms. Price,
+| Thank you for staying at the Graystone Hotel from 2 to 5 November. When our housekeeping staff cleaned Room 612 after your departure, they found a phone charger and a leather notebook. — [1] — Because one of your business cards was inside the notebook, we believe the items belong to you.
+| We would be happy to send them to you by registered mail at no cost. — [2] — Simply confirm your mailing address by calling 555-0147 or by writing to guestservices@graystonehotel.com. Please note that items not claimed within 60 days are donated to charity. — [3] —
+| We hope you enjoyed your stay. As a thank-you for choosing the Graystone, we have enclosed a voucher for a free breakfast on your next visit. — [4] —
+| Sincerely,<br>Martin Oduya, Guest Services Manager
+Q Why did Mr. Oduya write to Ms. Price?
+A To confirm a reservation
+A To tell her about items left behind*
+A To apologize for a problem with her room
+A To ask her to complete a survey
+= 正解 (B)。信上說房務人員在她退房後的房間找到充電器和皮革筆記本，寫信是通知她有遺留物品。
+Q How did the hotel know who the items belong to?
+A Her name was written on the charger.
+A She called the hotel.
+A A business card was found with them.*
+A The housekeeper remembered her.
+= 正解 (C)。筆記本裡有她的名片（one of your business cards was inside the notebook），所以判斷是她的。
+Q What will happen to items that are not claimed?
+A They will be mailed automatically.
+A They will be sold.
+A They will be given away.*
+A They will be thrown away.
+= 正解 (C)。60 天內沒人領的物品會捐給慈善機構（donated to charity），也就是送出去。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "It is valid for one year from the date of this letter."
+A [1]
+A [2]
+A [3]
+A [4]*
+= 正解 (D)。句子說「自本信日期起一年內有效」，It 指的是前一句的免費早餐券（voucher），所以放在 [4]。
+
+# online chat discussion
+| @doc Online chat
+| <span class="chat"><b>Marisol Vega [10:02 A.M.]</b><br>The Northern Home Expo is three weeks away. Where are we with the booth?</span>
+| <span class="chat"><b>Kenji Mori [10:04 A.M.]</b><br>The banners have been ordered. They'll arrive next Tuesday.</span>
+| <span class="chat"><b>Abby Clarke [10:05 A.M.]</b><br>I'm still waiting for the brochures. The printer says its paper supplier is running behind.</span>
+| <span class="chat"><b>Marisol Vega [10:06 A.M.]</b><br>That's a concern. We'll need at least 500 copies for the three days.</span>
+| <span class="chat"><b>Abby Clarke [10:08 A.M.]</b><br>They've promised them by Friday. If they're late, I'll ask Dalton Print. They did our catalog last year.</span>
+| <span class="chat"><b>Kenji Mori [10:09 A.M.]</b><br>One more thing. The organizers say each booth gets only one power outlet. We have two display screens and the coffee machine.</span>
+| <span class="chat"><b>Marisol Vega [10:10 A.M.]</b><br>Let's leave the coffee machine at the office, then.</span>
+| <span class="chat"><b>Kenji Mori [10:11 A.M.]</b><br>Fair enough. I'll bring an extension cord for the two screens.</span>
+Q What are the writers preparing for?
+A A product launch at their office
+A A trade show*
+A A training workshop
+A A catalog photo shoot
+= 正解 (B)。他們在準備 Northern Home Expo 的攤位（booth），這是一場展覽會。
+Q Why have the brochures been delayed?
+A A supplier is behind schedule.*
+A The order was sent to the wrong company.
+A A design has not been approved.
+A Dalton Print is closed.
+= 正解 (A)。Ms. Clarke 說印刷廠的紙張供應商進度落後（paper supplier is running behind）。Dalton Print 只是備案。
+Q At 10:10 A.M., what does Ms. Vega mean when she writes, "Let's leave the coffee machine at the office, then"?
+A The booth will not have enough power for all their equipment.*
+A She thinks coffee will be available at the event.
+A The coffee machine is broken.
+A She wants to save money on shipping.
+= 正解 (A)。Mr. Mori 說每個攤位只有一個插座，卻有兩台螢幕和咖啡機，所以她決定咖啡機不帶，因為電不夠用。
+Q What will Mr. Mori most likely do?
+A Ask the organizers for a second booth
+A Contact Dalton Print
+A Order more banners
+A Bring an additional piece of equipment*
+= 正解 (D)。他說會帶一條延長線給兩台螢幕用。聯絡 Dalton Print 是 Ms. Clarke 說的備案。
+
+# article
+| @doc Article
+| <b>From Old Nets to New Chairs</b>
+| PORTREE BAY — When Saskia Lund started OceanLoop in 2019, she worked alone in a rented shed near the harbor. Today, the company employs 40 people and sold more than 12,000 pieces of furniture last year.
+| OceanLoop collects old fishing nets from harbors along the coast, melts them down into small plastic pellets, and uses the material to make outdoor chairs and tables. "A single chair keeps about four kilograms of nets out of the sea," Ms. Lund explained.
+| The company's products are sold on its Web site and in about 30 garden centers. Last month, OceanLoop signed an agreement to supply furniture to fifteen Marisa Resorts hotels.
+| According to Ms. Lund, the biggest challenge is collecting enough nets. Local fishing crews currently receive a small payment for each net they bring in, and the company plans to open two more collection points next spring.
+Q What does OceanLoop produce?
+A Outdoor furniture*
+A Fishing equipment
+A Plastic bags
+A Garden tools
+= 正解 (A)。公司把舊漁網做成戶外桌椅（outdoor chairs and tables）。漁網是原料，不是產品。
+Q What is indicated about Ms. Lund?
+A She used to work as a fisher.
+A She once managed a hotel.
+A She started the business by herself.*
+A She designs furniture for garden centers.
+= 正解 (C)。文章說她 2019 年創業時一個人（she worked alone）在租來的小屋裡工作。
+Q What is NOT mentioned as a place where OceanLoop products are sold or used?
+A Garden centers
+A Hotels
+A The company's Web site
+A Shops in other countries*
+= 正解 (D)。文章提到網站、約 30 家園藝中心和 Marisa Resorts 的飯店，沒有提到外國商店。
+Q What does OceanLoop plan to do next spring?
+A Open more places to collect nets*
+A Hire a new manager
+A Move to a larger shed
+A Stop paying fishing crews
+= 正解 (A)。公司計畫明年春天再開兩個回收點（two more collection points）。
+
+# e-mails
+| @doc E-mail
+| <span class="hd">To: Ana Lopes<br>From: Carl Brenner, Vantage Legal Translations<br>Date: 3 June<br>Subject: Interview invitation</span>
+| Dear Ms. Lopes,
+| Thank you for applying for the Portuguese–English translator position. We would like to invite you for an interview at our office. It has two parts: a 40-minute translation test on one of our computers, followed by a 30-minute conversation with me and our senior editor, Ruth Ames.
+| The following times are available: Tuesday, 10 June, at 9:00 A.M.; Wednesday, 11 June, at 1:00 P.M.; or Friday, 13 June, at 10:00 A.M. Please note that dictionaries may not be used during the test, although the spell checker may be used. Please bring a copy of your translator's certificate.
+| Best regards,<br>Carl Brenner, Human Resources
+| @doc E-mail
+| <span class="hd">To: Carl Brenner<br>From: Ana Lopes<br>Date: 4 June<br>Subject: RE: Interview invitation</span>
+| Dear Mr. Brenner,
+| Thank you for the invitation. I am attending a conference in Lisbon until Wednesday evening, so the only time that works for me is the last one you offered.
+| I will bring my certificate as requested. I would also like to bring a few samples of legal contracts I have translated, in case you and Ms. Ames would like to see them.
+| Kind regards,<br>Ana Lopes
+Q What is the purpose of the first e-mail?
+A To offer Ms. Lopes a job
+A To arrange an interview*
+A To ask for a translation of a contract
+A To invite Ms. Lopes to a conference
+= 正解 (B)。Mr. Brenner 謝謝她應徵譯者職缺，邀請她來面試並列出可以的時間。還沒錄取，(A) 錯。
+Q Who is Ms. Ames?
+A A human resources manager
+A A senior editor*
+A A job applicant
+A A conference organizer
+= 正解 (B)。第一封信寫 our senior editor, Ruth Ames。人資是 Mr. Brenner 自己。
+Q What is NOT allowed during the translation test?
+A Using a dictionary*
+A Using a computer
+A Using a spell checker
+A Asking questions
+= 正解 (A)。第一封信說測驗時不能用字典（dictionaries may not be used），拼字檢查可以用。
+Q When will Ms. Lopes most likely have her interview?
+A On 10 June
+A On 11 June
+A On 12 June
+A On 13 June*
+= 正解 (D)。她說到週三晚上都在里斯本開會，只能選最後一個時段，也就是 6 月 13 日週五上午 10 點。要對照第一封信的時間表才知道日期。
+Q What does Ms. Lopes offer to do?
+A Bring examples of her work*
+A Take the test online
+A Send her certificate by e-mail
+A Change the date of the conference
+= 正解 (A)。她說想帶幾份自己翻譯過的法律合約當樣本（samples of legal contracts I have translated）。
+
+# advertisement and review
+| @doc Advertisement
+| <b>Lumen Arc LED Desk Lamp — $69</b>
+| Light up your workspace with the Lumen Arc. Choose from five brightness levels and three color settings, from cool white for reading to warm yellow for relaxing in the evening.
+| A USB port in the base lets you charge your phone while you work, and the folding arm makes the lamp easy to store. To save energy, the lamp switches off automatically after 60 minutes (this feature can be turned off).
+| Every Lumen Arc comes with a two-year warranty. Free shipping on all orders over $50.
+| @doc Online review
+| <b>Bright and practical</b> — ★★★★☆ — posted by Teresa Gill
+| I bought the Lumen Arc for my home office, and the light is bright and even. I especially like the warm setting at night. The charging port in the base is also handy, since my phone is always on my desk.
+| My only complaint is that the lamp kept switching off in the middle of my work. It took me a while to find the instructions for turning off that feature. The base is heavier than I expected, but that actually keeps the lamp steady. My order arrived in two days.
+Q What is NOT mentioned as a feature of the lamp?
+A It can charge a phone.
+A It has an arm that folds.
+A It has several brightness levels.
+A It can be controlled by voice.*
+= 正解 (D)。廣告提到可以充手機、手臂可以折、五段亮度，沒有提到聲控。
+Q What problem did Ms. Gill have with the lamp?
+A It turned off by itself.*
+A It was not bright enough.
+A It arrived damaged.
+A Its color settings did not work.
+= 正解 (A)。她說檯燈一直在工作到一半時自己關掉，這是廣告寫的 60 分鐘自動關燈功能。
+Q What is suggested about Ms. Gill's order?
+A She paid extra for fast delivery.
+A She bought two lamps.
+A She did not pay for shipping.*
+A She returned the lamp.
+= 正解 (C)。廣告說訂單超過 50 美元免運，檯燈 69 美元，所以她不用付運費。兩天到貨是正常運送，沒有說她付了快遞費。
+Q In the review, the word "handy" in paragraph 1, line 3, is closest in meaning to
+A useful*
+A skillful
+A nearby
+A small
+= 正解 (A)。The charging port … is also handy 是說充電孔「很方便、很實用」，最接近 useful。handy 也有「在手邊」「手巧」的意思，但這裡不是。
+Q What does Ms. Gill say about the base of the lamp?
+A It is too large for her desk.
+A It is easy to clean.
+A It helps keep the lamp stable.*
+A It scratched her desk.
+= 正解 (C)。她說底座比想像中重，但反而讓檯燈很穩（keeps the lamp steady）。
+
+# notice, form, and e-mail
+| @doc Notice
+| <b>Greener Lindhurst — Community Tree Planting Day</b>
+| Saturday, 12 October, 8:30 A.M. to 1:00 P.M.
+| Help us plant 300 trees along the Lindhurst River path! Volunteers will work at one of three sites: Site A (Fernhill Bridge), Site B (Kirk Lane Playground), or Site C (Station Road parking lot).
+| Gloves and tools will be provided. Volunteers under 16 must be accompanied by an adult. A free lunch from Rosetti's Deli will be provided for all volunteers who register by 5 October.
+| @doc Registration form
+| <b>Volunteer Registration — Tree Planting Day</b>
+| Name: Gareth Wynn<br>Number of people: 3 (myself and my two children, aged 10 and 13)<br>Preferred site: Site B<br>Date submitted: 7 October
+| Comments: Is it all right if we bring our own spades?
+| @doc E-mail
+| <span class="hd">To: Gareth Wynn<br>From: Lena Ortiz, Greener Lindhurst<br>Date: 9 October<br>Subject: Saturday's planting day</span>
+| Dear Mr. Wynn,
+| Thank you for registering. Unfortunately, Site B is already full, so I have placed your group at the Fernhill Bridge site instead. You are welcome to bring your own spades, but please write your name on them so they don't get mixed up with ours.
+| The forecast shows light rain on Saturday morning, so we suggest wearing waterproof boots.
+| See you on Saturday!<br>Lena Ortiz
+Q What is the purpose of the event?
+A To clean up a playground
+A To build a new bridge
+A To raise money for a park
+A To plant trees by a river*
+= 正解 (D)。告示說要沿著 Lindhurst River 步道種 300 棵樹。Fernhill Bridge、Kirk Lane Playground 只是集合地點。
+Q What is suggested about Mr. Wynn's group?
+A It will work at the Station Road parking lot.
+A It will arrive after 8:30 A.M.
+A It will not receive a free lunch.*
+A It includes a volunteer under 10.
+= 正解 (C)。告示說 10 月 5 日前報名才有免費午餐，表單上的送出日期是 10 月 7 日，所以他們拿不到。要對照告示和表單才看得出來。
+Q Why is Mr. Wynn allowed to bring his children?
+A They are over 16 years old.
+A He will be with them at the event.*
+A They registered before 5 October.
+A Children are welcome at Site B only.
+= 正解 (B)。告示說 16 歲以下要有大人陪同，孩子 10 歲和 13 歲，由他本人陪同參加，所以可以。
+Q Where will Mr. Wynn's group work on Saturday?
+A At Rosetti's Deli
+A At Site B
+A At Site C
+A At Site A*
+= 正解 (D)。Ms. Ortiz 說 Site B 已滿，改安排到 Fernhill Bridge，對照告示，Fernhill Bridge 是 Site A。
+Q What does Ms. Ortiz recommend?
+A Arriving before 8:30 A.M.
+A Bringing extra gloves
+A Leaving spades at home
+A Wearing waterproof footwear*
+= 正解 (D)。她說週六早上預報有小雨，建議穿防水靴（waterproof boots）。她說可以帶自己的鏟子，(C) 相反。
+
+# article, schedule, and e-mail
+| @doc Article
+| <b>Route 14 Bus to Serve Airport</b>
+| KELBY (20 January) — Starting on 1 February, Kelby Transit's Route 14 will be extended from Central Station to Kelby Airport. Buses will run every 20 minutes from 6:00 A.M. to 8:00 P.M. and every 40 minutes from 8:00 P.M. until midnight.
+| The fare will be $3.50, the same as on other routes, and passengers using a TransitPlus card will pay $2.80. Because of roadwork, the Harlow Street stop will be closed until further notice.
+| @doc Schedule
+| <b>Route 14 — Weekday Morning Departures</b>
+| <table><tr><th>Stop</th><th colspan="3">Times</th></tr><tr><td>Central Station</td><td>7:00</td><td>7:20</td><td>7:40</td></tr><tr><td>Museum Quarter</td><td>7:08</td><td>7:28</td><td>7:48</td></tr><tr><td>Riverside Mall</td><td>7:15</td><td>7:35</td><td>7:55</td></tr><tr><td>Kelby Airport</td><td>7:35</td><td>7:55</td><td>8:15</td></tr></table>
+| @doc E-mail
+| <span class="hd">To: Customer Service, Kelby Transit<br>From: Paolo Ricci<br>Date: 5 February<br>Subject: Route 14</span>
+| Hello,
+| This morning I took Route 14, planning to get off at Harlow Street near my office. However, the bus did not stop there, and the driver told me the stop was closed. I had to get off at Riverside Mall and walk for fifteen minutes. I did not see any sign about this at Central Station.
+| Also, I paid with my TransitPlus card, but $3.50 was taken from it. Could you please look into this?
+| Paolo Ricci
+Q What is the article mainly about?
+A A new airport terminal
+A An increase in bus fares
+A Roadwork on Harlow Street
+A The extension of a bus route*
+= 正解 (D)。文章主要是說 14 號公車從 2 月 1 日起延伸到機場。道路施工只是附帶提到。
+Q According to the article, how often will buses run at 9:00 P.M.?
+A Every 20 minutes
+A Every 30 minutes
+A Every 60 minutes
+A Every 40 minutes*
+= 正解 (D)。晚上 8 點到午夜每 40 分鐘一班，9 點在這個時段內。每 20 分鐘是早上 6 點到晚上 8 點，這是陷阱。
+Q A passenger takes the 7:20 bus from Central Station. When will the passenger arrive at the airport?
+A At 7:35
+A At 7:48
+A At 7:55*
+A At 8:15
+= 正解 (C)。時刻表上 7:20 從中央車站出發的那班，7:55 到機場。7:35 是 7:00 那班的到站時間。
+Q What did Mr. Ricci not know?
+A That the bus goes to the airport
+A That a stop had been closed*
+A That he needed a TransitPlus card
+A That Riverside Mall was near his office
+= 正解 (B)。他不知道 Harlow Street 站因施工關閉，說在中央車站沒看到告示。
+Q What is suggested about the fare Mr. Ricci paid?
+A It was the correct amount.
+A It was lower than expected.
+A It should have been $2.80.*
+A It was charged twice.
+= 正解 (C)。文章說用 TransitPlus 卡只要 2.80 美元，他用卡卻被扣 3.50，所以多扣了。要對照文章和電子郵件。
+
+# Web page, e-mail, and invoice
+| @doc Web page
+| <b>Bright Frame Studio — Business Photography</b>
+| <table><tr><th>Service</th><th>Price</th></tr><tr><td>Staff headshots at our studio</td><td>$60 per person</td></tr><tr><td>Staff headshots at your office (5 people or more)</td><td>$50 per person</td></tr><tr><td>Group photo</td><td>$150</td></tr><tr><td>Event photography</td><td>$120 per hour (2-hour minimum)</td></tr></table>
+| Edited photos are delivered within five business days. Rush delivery (within two business days) is available for an additional $80.
+| @doc E-mail
+| <span class="hd">To: bookings@brightframestudio.com<br>From: Joyce Adeyemi, Calder Finch Accountants<br>Date: 10 March<br>Subject: Photo session</span>
+| Hello,
+| We would like headshots taken of our eight new employees at our office on Thursday, 20 March, as well as a group photo of the whole accounting department. Our new Web site goes online on Monday, 24 March, so we will need the edited photos before then.
+| Please let me know if you are available.<br>Joyce Adeyemi, Office Manager
+| @doc Invoice
+| <b>Bright Frame Studio — Invoice No. 7716</b><br>Client: Calder Finch Accountants<br>Session date: 20 March
+| Headshots (8 × $50): $400<br>Group photo: $150<br>Rush delivery: $80<br>Total: $630
+Q What is indicated about headshots on the Web page?
+A They must be booked two weeks in advance.
+A They are cheaper for groups taken at the client's site.*
+A They include a group photo.
+A They are available only on weekdays.
+= 正解 (B)。到客戶辦公室拍、5 人以上，每人 50 美元，比在攝影棚拍的 60 美元便宜。
+Q Why does Ms. Adeyemi need the photos?
+A For a company event
+A For new employee badges
+A For a new Web site*
+A For an annual report
+= 正解 (C)。她說公司新網站 3 月 24 日上線，要在那之前拿到照片。
+Q Why was Calder Finch charged an extra $80?
+A The session lasted longer than planned.
+A The photos were needed within a short time.*
+A The photographer traveled to the office.
+A More employees were photographed.
+= 正解 (B)。20 日週四拍、24 日週一前要，只有兩個工作天，超過一般五個工作天的交件時間，所以要付急件費 80 美元。到辦公室拍反而比較便宜，(C) 是陷阱。
+Q How much did Calder Finch pay for each headshot?
+A $50*
+A $60
+A $80
+A $150
+= 正解 (A)。發票寫 8 × $50，因為在客戶辦公室拍、人數超過 5 人，所以是每人 50 美元。
+Q What service did Calder Finch NOT order?
+A Event photography*
+A A group photo
+A Rush delivery
+A Headshots
+= 正解 (A)。發票上有大頭照、團體照、急件，沒有活動攝影。
