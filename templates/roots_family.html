@@ -40,7 +40,7 @@
 <body>
 <div class="container">
     <div class="nav-row">
-        <a href="{{ url_for('word_roots.roots_home', student_id=student.id) }}" class="nav-back"><span class="arrow">←</span>所有字根字首</a>
+        <a href="{{ url_for('word_roots.roots_home', student_id=student.id) }}" class="nav-back">回所有字根字首</a>
     </div>
     <div class="header">
         <h1>{{ fam.form }}<span class="kind">{{ fam.kind_name }}</span></h1>
@@ -49,7 +49,7 @@
         <div class="bar"><div class="k" style="width: {{ fam.familiar * 100 / fam.total }}%"></div><div class="u" style="width: {{ fam.unfamiliar * 100 / fam.total }}%"></div></div>
         {% set todo = fam.new + fam.unfamiliar %}
         <div class="actions">
-            <a class="btn {% if not todo %}disabled{% endif %}" href="{{ fam.study_url }}">{{ icon('swipe') }} 一起背這組字<span class="go-arrow">→</span></a>
+            <a class="btn {% if not todo %}disabled{% endif %}" href="{{ fam.study_url }}">{{ icon('swipe') }} 一起背這組字</a>
         </div>
         <p class="how">{% if todo %}一次背 {{ [todo, batch]|min }} 個：不熟的先出，再來是還沒學的。{% else %}這一組的字都熟了！{% endif %}</p>
     </div>

@@ -64,7 +64,7 @@
 {% set review = attempt is not none %}
 <div class="exam-wrap">
     <div class="nav-row">
-        <a href="{{ home }}" class="nav-back"><span class="arrow">←</span>韓檢模擬考</a>
+        <a href="{{ home }}" class="nav-back">回韓檢模擬考</a>
         {% if not review %}<span class="timer" id="timer" data-limit="{{ section.minutes }}">{{ section.minutes }}:00</span>{% endif %}
     </div>
     <div class="exam-head">
@@ -138,7 +138,7 @@
     {% if review and ai and ai.errors %}
     <div class="sheet">
         <p class="qtitle">AI 老師挑出的語言錯誤</p>
-        {% for e in ai.errors %}<div class="fix ko" lang="ko"><s>{{ e.original }}</s> → <b>{{ e.correction }}</b><br><small>{{ e.explain }}</small></div>{% endfor %}
+        {% for e in ai.errors %}<div class="fix ko" lang="ko"><s>{{ e.original }}</s> 改成 <b>{{ e.correction }}</b><br><small>{{ e.explain }}</small></div>{% endfor %}
     </div>
     {% endif %}
 

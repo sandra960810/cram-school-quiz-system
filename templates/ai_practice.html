@@ -64,9 +64,9 @@
 <div class="wrap">
     <div class="nav-row">
         {% if practice %}
-        <a href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam=exam.key) }}" class="nav-back"><span class="arrow">←</span>AI 弱點練習</a>
+        <a href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam=exam.key) }}" class="nav-back">回AI 弱點練習</a>
         {% else %}
-        <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key=exam.key) }}" class="nav-back"><span class="arrow">←</span>{{ exam.name }}主選單</a>
+        <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key=exam.key) }}" class="nav-back">回{{ exam.name }}主選單</a>
         {% endif %}
     </div>
 

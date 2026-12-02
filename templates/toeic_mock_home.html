@@ -66,7 +66,7 @@
 <div class="exam-wrap">
     {% if sel %}
     <div class="nav-row">
-        <a href="{{ url_for('toeic_mock.home', student_id=student.id) }}" class="nav-back"><span class="arrow">←</span>多益模擬考</a>
+        <a href="{{ url_for('toeic_mock.home', student_id=student.id) }}" class="nav-back">回多益模擬考</a>
     </div>
     <div class="banner">
         <h1>{{ icon(sel.icon) }} Part {{ sel.part }} {{ sel.name }}</h1>
@@ -77,14 +77,14 @@
         {% if c.attempt %}
         <a class="sk" href="{{ url_for('toeic_mock.result', student_id=student.id, attempt_id=c.attempt.id) }}">
             <div class="icon">{{ icon('check-circle') }}</div>
-            <div class="name">第 {{ c.rnd }} 回 <span class="go-arrow">→</span></div>
+            <div class="name">第 {{ c.rnd }} 回</div>
             <div class="desc">上次答對 {{ c.attempt.correct }} / {{ c.attempt.total }} 題・{{ c.attempt.created_at|twtime }}</div>
             <span class="state">看檢討</span>
         </a>
         {% else %}
         <a class="sk" href="{{ url_for('toeic_mock.take', student_id=student.id, part=sel.part, rnd=c.rnd) }}">
             <div class="icon">{{ icon(sel.icon) }}</div>
-            <div class="name">第 {{ c.rnd }} 回 <span class="go-arrow">→</span></div>
+            <div class="name">第 {{ c.rnd }} 回</div>
             <div class="desc">{{ sel.count }} 題{% if sel.minutes %}・建議 {{ sel.minutes }} 分鐘{% endif %}</div>
             <span class="state todo">開始作答</span>
         </a>
@@ -95,7 +95,7 @@
     </div>
     {% else %}
     <div class="nav-row">
-        <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key='toeic') }}" class="nav-back"><span class="arrow">←</span>多益</a>
+        <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key='toeic') }}" class="nav-back">回多益</a>
     </div>
     <div class="banner">
         <h1>{{ icon('exam') }} 多益模擬考</h1>
@@ -116,7 +116,7 @@
         <div class="sk soon">
         {% endif %}
             <div class="icon">{{ icon(p.icon) }}</div>
-            <div class="name">Part {{ p.part }} {{ p.name }} {% if p.cells %}<span class="go-arrow">→</span>{% endif %}<small>{{ p.en }}</small></div>
+            <div class="name">Part {{ p.part }} {{ p.name }} <small>{{ p.en }}</small></div>
             <div class="desc">{{ p.desc }}<br>每回 {{ p.count }} 題（第 {{ p.start }}～{{ p.start + p.count - 1 }} 題）</div>
             {% set done = p.cells|selectattr('attempt')|list|length %}
             <span class="state{{ '' if p.cells else ' todo' }}">{% if p.cells %}{{ p.cells|length }} 回可以考{% if done %}・考過 {{ done }} 回{% endif %}{% else %}題目準備中{% endif %}</span>
@@ -147,12 +147,10 @@
             <a class="mistake-cta" href="{{ url_for('toeic_mock.mistakes', student_id=student.id) }}">
                 <span class="n">{{ wrong }}</span>
                 <span class="t"><b>題要訂正</b>重新作答那一回，答對就訂正好了</span>
-                <span style="font-size:20px;color:var(--warn)">→</span>
             </a>
             <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='toeic') }}">
                 <span class="ai-cta-ic">{{ icon('target') }}</span>
                 <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本和各 Part 的答對率出題，練你最常錯的</span>
-                <span class="arrow" style="color:var(--primary)">→</span>
             </a>
         </div>
         <div class="panel">
