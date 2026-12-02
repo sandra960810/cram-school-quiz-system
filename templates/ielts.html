@@ -133,7 +133,7 @@
         .swipe-btn:hover { filter: brightness(1.05); box-shadow: var(--edge-raised); }
         .swipe-btn:disabled { opacity: 0.5; cursor: wait; }
         .swipe-btn.current { outline: 3px solid rgba(0,0,0,0.15); }
-        /* 單字卡（view）：上一個／下一個 */
+        /* 上一題／下一題：單字卡和滑卡都有（2026-12 使用者要求滑卡也要有），只翻不標熟／不熟 */
         .browse { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
         .browse-btn { flex: 1; padding: 12px 10px; font-size: 16px; font-weight: bold; border: none; border-radius: 12px; cursor: pointer; background: #fff; color: var(--ink); box-shadow: var(--edge); font-family: inherit; }
         .browse-btn:hover:not(:disabled) { box-shadow: var(--edge-raised); }
@@ -222,18 +222,16 @@
                 熟
             </button>
         </div>
-        {% if mode == 'view' %}
         <div class="browse">
-            <button class="browse-btn" id="btn-prev" data-sound="none" onclick="go(-1)">上一個</button>
-            <span class="browse-count" id="browse-count"></span>
-            <button class="browse-btn" id="btn-next" data-sound="none" onclick="go(1)">下一個</button>
+            <button class="browse-btn" id="btn-prev" data-sound="none" onclick="go(-1)">上一題</button>
+            {% if mode == 'view' %}<span class="browse-count" id="browse-count"></span>{% endif %}
+            <button class="browse-btn" id="btn-next" data-sound="none" onclick="go(1)">下一題</button>
         </div>
-        {% endif %}
         <div class="error" id="error-display"></div>
         {% if mode == 'view' %}
-        <div class="hint">右滑＝熟、左滑＝不熟，滑完自動換下一張。只想翻翻看就按「上一個／下一個」。</div>
+        <div class="hint">右滑＝熟、左滑＝不熟，滑完自動換下一張。只想翻翻看就按「上一題／下一題」。</div>
         {% else %}
-        <div class="hint">會的按「熟」，不會的按「不熟」。卡片也可以左右滑。</div>
+        <div class="hint">會的按「熟」，不會的按「不熟」，卡片也可以左右滑。想回頭看或先跳過，按「上一題／下一題」。</div>
         {% endif %}
         {% if roots_enabled() %}<div class="root-cards" id="root-cards" hidden></div>{% endif %}
     </div>
@@ -254,12 +252,13 @@
                                scope=('fav' if mode == 'fav' else ('theme:' ~ theme.key if theme.key else 'all'))) | tojson }};
     const backLabel = {{ (back_label or '返回主題') | tojson }};
     const isView = mode === 'view';
-    const allWords = isView ? wordsQueue.slice() : [];   // 單字卡：整份清單，可以前後翻
-    let viewIndex = {{ (start_index or 0) | tojson }};
+    const allWords = wordsQueue.slice();   // 整份清單：單字卡和滑卡都可以用上一題／下一題前後翻
+    let viewIndex = isView ? {{ (start_index or 0) | tojson }} : 0;
+    const marks = {};   // 滑卡：這一輪每個字標了什麼（回上一題改標時，熟／不熟的數字才不會重複算）
     const totalWords = wordsQueue.length;
     const STATUS_TEXT = { familiar: '✓ 熟區', unfamiliar: '上次標記：不熟', new: '新單字' };
     let currentWord = null;
-    let doneCount = 0, knowCount = 0, dontCount = 0;
+    let knowCount = 0, dontCount = 0;
     let busy = false;
     const seenIds = [];   // 這一輪滑過的字，結算時依它們推薦同字根的字
 
@@ -270,7 +269,7 @@
     // ---------- 顯示 ----------
     function updateProgress() {
         if (isView) return;
-        document.getElementById('progress-count').innerText = `${Math.min(doneCount + 1, totalWords)} / ${totalWords}`;
+        document.getElementById('progress-count').innerText = `${Math.min(viewIndex + 1, totalWords)} / ${totalWords}`;
         document.getElementById('k-count').innerText = knowCount;
         document.getElementById('u-count').innerText = dontCount;
         document.getElementById('k-bar').style.width = (totalWords ? knowCount / totalWords * 100 : 0) + '%';
@@ -320,16 +319,7 @@
         renderStatus();
         updateProgress();
         const ghost = document.getElementById('ghost');
-        if (ghost) ghost.style.display = (isView ? viewIndex < allWords.length - 1 : wordsQueue.length) ? '' : 'none';
-    }
-
-    function nextWord() {
-        if (!wordsQueue.length) return finish();
-        card.classList.remove('fly', 'back');
-        card.style.transform = ''; card.style.opacity = '';
-        stampKnow.style.opacity = 0; stampDont.style.opacity = 0;
-        card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
-        showWord(wordsQueue.shift());
+        if (ghost) ghost.style.display = viewIndex < allWords.length - 1 ? '' : 'none';
     }
 
     function finish() {
@@ -395,9 +385,15 @@
             busy = false;
             return;
         }
-        if (know) knowCount++; else dontCount++;
+        if (isView) { if (know) knowCount++; else dontCount++; }
+        else {
+            // 回上一題改標：先扣掉原本標的，再算新的
+            const old = marks[currentWord.id];
+            if (old === 'familiar') knowCount--; else if (old === 'unfamiliar') dontCount--;
+            marks[currentWord.id] = status;
+            if (know) knowCount++; else dontCount++;
+        }
         if (!seenIds.includes(currentWord.id)) seenIds.push(currentWord.id);
-        doneCount++;
         busy = false;
         if (isView) {
             // 單字卡：跟滑卡一樣標完就換下一張；最後一張就停在原地，顯示新的狀態
@@ -410,17 +406,21 @@
             document.getElementById('fav-toast').innerText = (know ? '已移到熟區' : '已移到不熟區') + '，這是最後一張了';
             return;
         }
-        nextWord();
+        currentWord.status = status;   // 回上一題時顯示這輪標的
+        go(1, true);
     }
 
-    // ---------- 單字卡：上一個／下一個 ----------
+    // ---------- 上一題／下一題（只翻，不標熟／不熟） ----------
     function renderBrowse() {
-        document.getElementById('browse-count').innerText = `${viewIndex + 1} / ${allWords.length}`;
+        const cnt = document.getElementById('browse-count');
+        if (cnt) cnt.innerText = `${viewIndex + 1} / ${allWords.length}`;
         document.getElementById('btn-prev').disabled = viewIndex <= 0;
-        document.getElementById('btn-next').disabled = viewIndex >= allWords.length - 1;
+        // 滑卡的最後一題按「下一題」就是結束這一輪；單字卡停在最後一張
+        document.getElementById('btn-next').disabled = isView && viewIndex >= allWords.length - 1;
     }
     function go(step, quiet) {
         const to = viewIndex + step;
+        if (!isView && !busy && to >= allWords.length) { viewIndex = allWords.length; return finish(); }
         if (busy || to < 0 || to >= allWords.length) {
             card.classList.add('back'); card.style.transform = ''; card.style.opacity = '';
             return;
@@ -645,8 +645,9 @@
     function playSentence() { if (currentWord) speak(currentWord.sentence); }
 
     window.addEventListener('load', () => {
-        if (isView) { showWord(allWords[viewIndex]); renderBrowse(); return; }
-        totalWords ? nextWord() : finish();
+        if (!totalWords) return finish();
+        card.classList.add('enter');
+        showWord(allWords[viewIndex]); renderBrowse();
     });
 </script>
 </body>
