@@ -259,7 +259,7 @@
 
     // 按鍵：手指或滑鼠一碰就打（不等放開，連打才不會漏字）；按住刪除鍵連續刪
     let repeat = null;
-    function stopRepeat() { clearTimeout(repeat); clearInterval(repeat); repeat = null; }
+    function stopRepeat() { clearTimeout(repeat); repeat = null; }
     function hit(b) {
         const k = b.dataset.k;
         if (k === 'shift') { shift = !shift; render(); return; }
@@ -274,7 +274,12 @@
         if (e.type === 'pointerdown' && e.button) return;
         hit(b);
         stopRepeat();
-        if (b.dataset.k === 'back') repeat = setTimeout(() => { repeat = setInterval(() => type('back'), 70); }, 420);
+        // 按住刪除鍵：0.4 秒後開始連續刪，按越久刪越快（每秒約 12 個字 → 25 → 50）
+        if (b.dataset.k === 'back') {
+            let n = 0;
+            const again = () => { type('back'); n++; repeat = setTimeout(again, n < 12 ? 80 : n < 40 ? 40 : 20); };
+            repeat = setTimeout(again, 400);
+        }
     }
 
     function makePanel() {
@@ -283,6 +288,12 @@
         p.addEventListener('pointerdown', onPanelDown);
         p.addEventListener('mousedown', (e) => { if (e.target.closest('.hkb-key')) e.preventDefault(); });
         ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => p.addEventListener(t, stopRepeat));
+        // 手指按住時不要跳出長按選單，放開（不管放在哪裡）、切到別的視窗就停
+        p.addEventListener('contextmenu', (e) => { if (e.target.closest('.hkb-key')) e.preventDefault(); });
+        if (!window.__hkbStop) {
+            window.__hkbStop = true;
+            ['pointerup', 'pointercancel', 'blur'].forEach(t => window.addEventListener(t, stopRepeat));
+        }
         // 鍵盤操作（Tab 到按鍵上按 Enter／空白鍵）
         p.addEventListener('click', (e) => { const b = e.target.closest('.hkb-key'); if (b && e.detail === 0) hit(b); });
         return p;

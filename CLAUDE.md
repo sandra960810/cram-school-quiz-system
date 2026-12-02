@@ -256,7 +256,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   本月次數用完（`ai_tutor.monthly_left` 是 0）或 AI 沒設定時，按鈕只寫「交卷」、旁邊說明原因，成績頁也寫清楚沒批改、不會送出。
   批改用 `writing_bank.ask_json`（和雅思寫作共用金鑰與 Gemini／Claude 呼叫），四題一次批改，分數在 Python 端加總；頁面保留「AI 老師的評分不等於真實考試」
 - **韓文鍵盤**（`static/hangul_keyboard.js`＋`hangul_keyboard.css`，2026-12 有學生反映難用後重做；寫作 `HangulKeyboard.attachAll`、背單字神器 `attach`）：標準兩排式鍵位、
-  按鍵加大（手機佔滿寬度 50px 高）、鍵上標雙子音與英文字母對照、「123」數字標點、空白、換行、按住刪除連刪；組字照一般韓文輸入法（只有正在打的字會合併，刪除先逐字母退）；
+  按鍵加大（手機佔滿寬度 50px 高）、鍵上標雙子音與英文字母對照、「123」數字標點、空白、換行、按住刪除連刪（按越久越快，使用者要求「按刪除鍵要可以連續消除字」）；組字照一般韓文輸入法（只有正在打的字會合併，刪除先逐字母退）；
   電腦用英文輸入法照鍵位打會自動變韓文（看 `e.key` 字母＋Shift，大寫鎖定不影響），輸入法自己送的字（`isComposing`／229）不攔；游標被鍵盤蓋住會自動捲。
   改完必跑 `node tools/check_hangul_keyboard.js`（櫃台電腦沒有 node，在開發環境跑）
 - 聽力音檔由題庫台詞用 edge-tts 產生（`tools/make_topik_audio.py`，一回一個 mp3，不進 git）；沒有音檔時頁面提示雙擊 `topik_audio.bat`
