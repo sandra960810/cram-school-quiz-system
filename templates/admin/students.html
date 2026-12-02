@@ -24,7 +24,7 @@ tr:last-child td { border-bottom: none; }
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 學生審核開通</h1>
-<p>學生註冊後會出現在「等待審核」。點「審核」核對學生的報名資料，勾選要開的課程、功能與等級，設定開通日期和課程日期，按「開通」學生就能登入使用。</p></div>
+<p>學生註冊後會出現在「等待審核」。點「審核」核對學生的報名資料，勾選要開的課程、功能與等級，設定開通日期和課程日期，按「開通」學生就能登入使用。第一次操作請看<a href="{{ url_for('admin.help_page') }}" style="color:inherit;font-weight:bold">圖文教學</a>。</p></div>
 {% if missing_count or dupe_count %}
 <div class="fixbox">{{ icon('alert') }} 學生現在只能用<b>電子郵件</b>登入。
     {% if missing_count %}有 <b>{{ missing_count }}</b> 位學生還沒有電子郵件，不能登入。{% endif %}

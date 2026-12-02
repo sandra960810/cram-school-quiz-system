@@ -13,6 +13,7 @@
         <button class="btn">登入</button>
     </form>
     <p class="muted" style="margin-top:14px">還沒有帳號：<a href="{{ url_for('admin.register_staff') }}">申請工作人員帳號</a>（送出後請管理者開通）</p>
+    <p class="muted" style="margin-top:8px">第一次使用：<a href="{{ url_for('admin.help_page') }}">看圖文教學</a>（申請帳號、開通學生的步驟）</p>
     {% if can_setup %}<p class="muted" style="margin-top:14px">目前沒有可以用的管理者帳號：<a href="{{ url_for('admin.setup') }}">建立管理者帳號</a></p>{% endif %}
 </div>
 {% endblock %}

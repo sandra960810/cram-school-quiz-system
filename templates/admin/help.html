@@ -1,0 +1,228 @@
+{% extends 'admin/base.html' %}
+{% block title %}使用教學：從官網進後台、開通帳號{% endblock %}
+{% block head %}<style>
+    /* 工作人員圖文教學（2026-12 使用者要求「教工作人員怎麼從官網進去開始開通帳號」） */
+    .g-toc { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
+    .g-toc a { color: var(--ink); text-decoration: none; font-weight: bold; display: flex; gap: 8px; align-items: baseline; }
+    .g-toc a span { color: var(--muted); font-weight: normal; font-size: 13px; }
+    .g-toc a:hover { text-decoration: underline; }
+    .g-sec { scroll-margin-top: 16px; }
+    .g-sec > h2 { font-size: 21px; margin: 4px 0 4px; display: flex; gap: 10px; align-items: center; }
+    .g-sec > h2 .no { display: inline-flex; width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: #fff; align-items: center; justify-content: center; font-size: 16px; flex: none; }
+    .g-who { display: inline-block; font-size: 12px; font-weight: bold; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); vertical-align: middle; }
+    .g-who.boss { background: var(--warn-50); color: var(--warn-ink); }
+    .g-step { display: grid; grid-template-columns: 28px 1fr; gap: 4px 10px; margin: 18px 0 0; }
+    .g-step .n { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 2px var(--primary); color: var(--primary); font-weight: bold; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+    .g-step h3 { margin: 2px 0 4px; font-size: 16px; }
+    .g-step p, .g-step li { margin: 4px 0; line-height: 1.75; font-size: 15px; }
+    .g-step ul { margin: 4px 0; padding-left: 20px; }
+    .g-step figure { grid-column: 2; margin: 10px 0 0; }
+    .g-step figure img { display: block; max-width: 100%; height: auto; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); background: #fff; }
+    .g-step figure.narrow img { max-width: 420px; }
+    .g-step figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .g-tip { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); font-size: 14px; line-height: 1.7; }
+    .g-tip.warn { background: var(--warn-50); color: var(--warn-ink); }
+    .g-tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+    .g-tbl th, .g-tbl td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.6; }
+    .g-tbl th { color: var(--muted); font-weight: bold; font-size: 13px; background: var(--surface-2); }
+    .g-flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; margin-top: 8px; }
+    .g-flow b { padding: 4px 12px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+    code.u { font-family: inherit; background: var(--surface-2); padding: 1px 6px; border-radius: 6px; }
+    .g-print { float: right; }
+    @media (max-width: 600px) { .g-step { grid-template-columns: 1fr; } .g-step .n { display: none; } .g-step figure { grid-column: 1; } .g-step figure.narrow img { max-width: 100%; } }
+    .ui-voice-toggle { display: none !important; }
+    @media print {
+        body { background: #fff; padding: 0; }
+        .topbar, .flash, .g-print, .ui-voice-toggle { display: none !important; }
+        .panel, .hero { box-shadow: none; border: 1px solid #ddd; }
+        .g-step { break-inside: avoid; }
+        .g-sec { break-before: page; }
+        .g-sec.first { break-before: auto; }
+        a { color: inherit; }
+    }
+</style>{% endblock %}
+{% block body %}
+{% macro img(f) %}{{ url_for('static', filename='images/staff_guide/' ~ f) }}{% endmacro %}
+<div class="hero">
+    <button class="btn small ghost g-print" type="button" onclick="window.print()">{{ icon('file') }} 列印／存成 PDF</button>
+    <h1>{{ icon('bulb') }} 工作人員使用教學</h1>
+    <p>從官網 www.trinity413.com 進到工作人員後台，申請自己的帳號，再幫學生開通 AI學習系統。照著下面的步驟做就可以，畫面都是系統實際的樣子（用測試資料截圖）。</p>
+    <div class="g-flow"><b>官網</b>→<b>AI學習系統</b>→<b>工作人員登入</b>→<b>申請帳號</b>→<b>管理者開通</b>→<b>登入後台</b>→<b>開通學生</b></div>
+</div>
+
+<div class="panel">
+    <h2>目錄</h2>
+    <ol class="g-toc">
+        <li><a href="#s1">1. 從官網找到工作人員登入 <span>所有人</span></a></li>
+        <li><a href="#s2">2. 申請自己的工作人員帳號 <span>第一次使用</span></a></li>
+        <li><a href="#s3">3. 開通工作人員帳號 <span>管理者</span></a></li>
+        <li><a href="#s4">4. 登入後台 <span>所有人</span></a></li>
+        <li><a href="#s5">5. 開通學生 <span>工作人員、管理者</span></a></li>
+        <li><a href="#s6">6. 各科要勾什麼 <span>托福、多益、日檢、韓檢…</span></a></li>
+        <li><a href="#s7">7. 常見問題 <span>忘記密碼、離職…</span></a></li>
+    </ol>
+    <p class="muted" style="margin:12px 0 0">這一頁的網址：<b>www.trinity413.com/admin/help</b>，不用登入就能看，可以直接傳給新來的同事。</p>
+</div>
+
+<section class="panel g-sec first" id="s1">
+    <h2><span class="no">1</span>從官網找到工作人員登入 <span class="g-who">所有人</span></h2>
+    <div class="g-step"><span class="n">1</span><div>
+        <h3>打開官網，按右上角「AI學習系統」</h3>
+        <p>用電腦或手機打開 <b>www.trinity413.com</b>。右上角橘色的「AI學習系統」按鈕會進到學生登入頁（手機版在最上面 Logo 的右邊）。</p>
+    </div>
+    <figure><img src="{{ img('01-site.webp') }}" alt="官網首頁，右上角的 AI學習系統 按鈕" loading="lazy" width="1280" height="700"><figcaption>官網右上角的「AI學習系統」</figcaption></figure></div>
+
+    <div class="g-step"><span class="n">2</span><div>
+        <h3>在學生登入頁最下面，按「工作人員登入」</h3>
+        <p>這頁是給學生用電子郵件登入的，<b>工作人員不要在這裡登入</b>。往下看，框框下面有一行小字「工作人員登入」，按下去。</p>
+        <p class="muted">也可以直接打網址 <b>www.trinity413.com/admin</b>，建議加進瀏覽器書籤。</p>
+    </div>
+    <figure class="narrow"><img src="{{ img('02-student-login.webp') }}" alt="學生登入頁最下面的 工作人員登入" loading="lazy" width="560" height="650"><figcaption>紅框：工作人員登入</figcaption></figure></div>
+</section>
+
+<section class="panel g-sec" id="s2">
+    <h2><span class="no">2</span>申請自己的工作人員帳號 <span class="g-who">第一次使用</span></h2>
+    <p class="muted">每個人用自己的帳號，後台會記下是誰開通、修改了哪位學生，所以<b>不要共用帳號</b>。已經有帳號的人跳到 <a href="#s4">4. 登入後台</a>。</p>
+    <div class="g-step"><span class="n">1</span><div>
+        <h3>在工作人員登入頁，按「申請工作人員帳號」</h3>
+    </div>
+    <figure><img src="{{ img('03-staff-login.webp') }}" alt="工作人員登入頁的 申請工作人員帳號 連結" loading="lazy" width="1000" height="560"></figure></div>
+
+    <div class="g-step"><span class="n">2</span><div>
+        <h3>填好資料，按「送出申請」</h3>
+        <ul>
+            <li><b>帳號</b>：自己取，英文小寫字母或數字（例如 amy、lin2）。之後每次登入都用它</li>
+            <li><b>名字</b>：管理者看得到，寫真名或大家叫你的稱呼</li>
+            <li><b>校區或職務</b>：選填，寫了管理者比較好認，例如「桃園站前 櫃台」</li>
+            <li><b>密碼</b>：至少 8 個字，自己記好，不要告訴別人</li>
+        </ul>
+    </div>
+    <figure><img src="{{ img('04-register.webp') }}" alt="申請工作人員帳號的表單" loading="lazy" width="1000" height="690"></figure></div>
+
+    <div class="g-step"><span class="n">3</span><div>
+        <h3>看到「已送出申請」，通知管理者幫你開通</h3>
+        <p>用 LINE 或當面跟管理者說「我申請好了，帳號是 ○○○」。管理者開通前，登入會看到「帳號還在等管理者開通」，這是正常的。</p>
+    </div>
+    <figure><img src="{{ img('05-register-done.webp') }}" alt="已送出申請的畫面" loading="lazy" width="1000" height="344"></figure>
+    <figure><img src="{{ img('06-pending-login.webp') }}" alt="還沒開通時登入的提示" loading="lazy" width="1000" height="560"><figcaption>還沒開通時登入會看到這個提示</figcaption></figure></div>
+</section>
+
+<section class="panel g-sec" id="s3">
+    <h2><span class="no">3</span>開通工作人員帳號 <span class="g-who boss">只有管理者</span></h2>
+    <div class="g-step"><span class="n">1</span><div>
+        <h3>登入後按上方的「工作人員帳號」</h3>
+        <p>有人申請時，連結後面會寫「（N 人等開通）」。頁面最上面的「等待開通」列出申請的人。</p>
+    </div>
+    <figure><img src="{{ img('07-manager-staff.webp') }}" alt="工作人員帳號頁的 等待開通" loading="lazy" width="1040" height="520"></figure></div>
+
+    <div class="g-step"><span class="n">2</span><div>
+        <h3>確認是補習班的人，選要開成哪一種身分</h3>
+        <table class="g-tbl">
+            <tr><th style="width:150px">按鈕</th><th>開通後可以做什麼</th></tr>
+            <tr><td><b>開通為工作人員</b></td><td>審核、開通、修改學生；預設可以看官網諮詢名單。<b>一般櫃台、老師選這個</b></td></tr>
+            <tr><td><b>開通為唯讀人員</b></td><td>只能瀏覽學生資料、預覽學生畫面，不能開通或修改任何東西；預設不能看諮詢名單</td></tr>
+            <tr><td><b>開通為管理者</b></td><td>工作人員能做的都可以，另外還能開通、停用別人的帳號、重設密碼、改身分。只給主管</td></tr>
+            <tr><td><b>退回</b></td><td>不認識的人、或申請錯了，按退回會刪掉這筆申請</td></tr>
+        </table>
+    </div></div>
+
+    <div class="g-step"><span class="n">3</span><div>
+        <h3>在「所有帳號」調整身分與「官網諮詢名單」權限</h3>
+        <ul>
+            <li><b>改成工作人員／改成唯讀／改成管理者</b>：之後隨時可以改</li>
+            <li><b>開放諮詢名單／關閉諮詢名單</b>：官網諮詢名單有來諮詢的人的姓名、電話，每個人分開決定給不給看。標籤會寫「可看諮詢名單」或「不能看諮詢名單」（管理者一定看得到）</li>
+            <li><b>重設密碼</b>：同事忘記密碼時，填一組臨時密碼按「重設密碼」，私下交給本人，他登入後會被要求改成自己的密碼</li>
+            <li><b>停用</b>：離職的人請按停用，他所有裝置會馬上被登出</li>
+        </ul>
+    </div>
+    <figure><img src="{{ img('09-manager-all.webp') }}" alt="所有帳號列表與操作按鈕" loading="lazy" width="980" height="416"><figcaption>紅框：開放／關閉官網諮詢名單</figcaption></figure></div>
+
+    <div class="g-step"><span class="n">4</span><div>
+        <h3>（也可以）直接幫同事建立帳號</h3>
+        <p>同事不方便自己申請時，在「直接新增帳號」填帳號、名字、身分和一組臨時密碼。臨時密碼請當面或私訊給本人（不要貼在群組），他第一次登入會被要求改密碼。</p>
+    </div>
+    <figure><img src="{{ img('10-manager-add.webp') }}" alt="直接新增帳號" loading="lazy" width="980" height="282"></figure></div>
+</section>
+
+<section class="panel g-sec" id="s4">
+    <h2><span class="no">4</span>登入後台 <span class="g-who">所有人</span></h2>
+    <div class="g-step"><span class="n">1</span><div>
+        <h3>在工作人員登入頁輸入自己的帳號、密碼，按「登入」</h3>
+        <p>登入後會直接到「學生審核開通」頁。最上面一排是後台選單：學生審核開通、官網諮詢名單（有權限才看得到）、工作人員帳號（只有管理者），右邊有改密碼、登出。</p>
+        <p class="muted">登入 8 小時後會自動登出，用櫃台公用電腦的話，離開前請按「登出」。同一個帳號或電腦密碼打錯太多次會鎖 10 分鐘。</p>
+    </div>
+    <figure><img src="{{ img('11-staff-login.webp') }}" alt="輸入帳號密碼登入" loading="lazy" width="1040" height="560"></figure></div>
+</section>
+
+<section class="panel g-sec" id="s5">
+    <h2><span class="no">5</span>開通學生 <span class="g-who">工作人員、管理者</span></h2>
+    <div class="g-tip">學生要先自己註冊：官網右上角「AI學習系統」→ 登入頁的「註冊」，填學號、名字、電子郵件（要和報名選課系統同一個）、電話、校區、報名的課程和密碼。送出後學生會出現在後台的「等待審核」，開通前什麼都不能用。</div>
+
+    <div class="g-step"><span class="n">1</span><div>
+        <h3>在「等待審核」找到學生，按「審核」</h3>
+        <p>分頁上的數字是還沒處理的人數。學生多時可以用上面的搜尋框找名字、學號、電子郵件或電話。</p>
+    </div>
+    <figure><img src="{{ img('12-students-pending.webp') }}" alt="學生審核開通列表的 等待審核" loading="lazy" width="1040" height="500"></figure></div>
+
+    <div class="g-step"><span class="n">2</span><div>
+        <h3>核對學生資料</h3>
+        <p>確認<b>電子郵件</b>和報名選課系統裡的一樣（學生用它登入），名字、學號、校區、報名課程打錯可以直接改。</p>
+    </div>
+    <figure><img src="{{ img('13-review-data.webp') }}" alt="學生資料" loading="lazy" width="980" height="406"></figure></div>
+
+    <div class="g-step"><span class="n">3</span><div>
+        <h3>在「開通內容」勾選學生買的課</h3>
+        <p>學生報名的科目已經先勾好「開通」並標「學生有報名」，照學生實際買的課調整：</p>
+        <ul>
+            <li>每一科右上角的 <b>開通</b>：勾了這一科才會出現在學生畫面</li>
+            <li><b>開放的功能</b>：單字庫、背單字神器、模擬考…，沒勾的按鈕學生看不到</li>
+            <li><b>模考開放的回數</b>：每一回分開勾，可以按「全部勾選」「全部取消」。要先勾「模擬考」功能才有用</li>
+            <li><b>日期</b>：開通日期（這天起可以用）、課程開始日、課程結束日（過了就自動關閉），空白＝不限</li>
+        </ul>
+    </div>
+    <figure><img src="{{ img('14-review-toefl.webp') }}" alt="托福區的開通、功能與模考回數" loading="lazy" width="980" height="373"><figcaption>例：托福區。紅框是「開通」開關與閱讀、聽力各回模考</figcaption></figure></div>
+
+    <div class="g-step"><span class="n">4</span><div>
+        <h3>按最下面的「開通」</h3>
+        <p>還沒確定可以先按「先儲存」；資料有問題、不是補習班學生，按右邊的「退回申請」。</p>
+    </div>
+    <figure><img src="{{ img('15-review-actions.webp') }}" alt="開通、先儲存、退回申請按鈕" loading="lazy" width="980" height="64"></figure></div>
+
+    <div class="g-step"><span class="n">5</span><div>
+        <h3>看到「已開通」就完成了</h3>
+        <p>請學生用<b>電子郵件＋密碼</b>到官網「AI學習系統」登入。之後要加開科目、模考回數或改日期，到「已開通」分頁找到學生按「調整」，改完按「儲存」；按「預覽學生畫面」可以看學生看到的樣子。</p>
+    </div>
+    <figure><img src="{{ img('16-after-approve.webp') }}" alt="已開通的提示" loading="lazy" width="1040" height="280"></figure></div>
+</section>
+
+<section class="panel g-sec" id="s6">
+    <h2><span class="no">6</span>各科要勾什麼</h2>
+    <table class="g-tbl">
+        <tr><th style="width:110px">科目</th><th>開放的功能</th><th>等級／模考回數</th></tr>
+        <tr><td><b>托福</b></td><td>單字庫、背單字神器、模擬考</td><td>模考：閱讀 Reading、聽力 Listening 各 5 回（2026 新制），逐回勾</td></tr>
+        <tr><td><b>多益</b></td><td>單字庫、背單字神器、模擬考</td><td>模考：Part 1～7 各 5 回，逐回勾</td></tr>
+        <tr><td><b>雅思</b></td><td>單字庫、背單字神器、聽說讀寫模擬考</td><td>—</td></tr>
+        <tr><td><b>日檢</b></td><td>A 單字庫與背單字神器、B 模考</td><td>單字等級 N5～N1；模考 N5～N1 各 10 回，逐回勾（和單字等級分開設定）</td></tr>
+        <tr><td><b>韓檢</b></td><td>單字庫、背單字神器、TOPIK I 模考、TOPIK II 模考</td><td>單字 1～6 級；模考 TOPIK I、II 各 10 回，逐回勾（和單字等級無關）</td></tr>
+        <tr><td><b>英文零基礎</b></td><td>學發音、單字庫、背單字神器</td><td>—</td></tr>
+        <tr><td><b>一般英文</b></td><td>單字庫、背單字神器</td><td>—</td></tr>
+    </table>
+    <p class="muted">英文零基礎、一般英文可以額外加開給任何學生。</p>
+</section>
+
+<section class="panel g-sec" id="s7">
+    <h2><span class="no">7</span>常見問題</h2>
+    <table class="g-tbl">
+        <tr><th style="width:220px">狀況</th><th>怎麼做</th></tr>
+        <tr><td>工作人員忘記密碼</td><td>請管理者在「工作人員帳號」幫你「重設密碼」。管理者自己忘記：在櫃台電腦雙擊 <code class="u">reset_admin_password.bat</code></td></tr>
+        <tr><td>學生忘記密碼</td><td>學生在登入頁按「忘記密碼？」自己收信重設；也可以在學生的審核頁「重設密碼」欄填新密碼後儲存</td></tr>
+        <tr><td>學生說登不進去</td><td>確認狀態是「已開通」、開通日期已到、課程結束日還沒過，而且學生是用<b>電子郵件</b>登入（不是學號）</td></tr>
+        <tr><td>學生列表上方黃色提醒「沒有電子郵件／電子郵件重複」</td><td>按「看名單並補上」，點「調整」填上學生自己的電子郵件後儲存</td></tr>
+        <tr><td>學生要停課、退費</td><td>在「已開通」找到學生按「調整」，最下面按「停用帳號」；之後可以在「退回／停用／示範」分頁按「恢復」</td></tr>
+        <tr><td>同事離職</td><td>管理者在「工作人員帳號」按「停用」</td></tr>
+        <tr><td>我是唯讀人員，按鈕都是灰的</td><td>唯讀人員只能看，不能開通或修改。需要開通學生，請管理者把你「改成工作人員」</td></tr>
+    </table>
+    <div class="g-tip warn">{{ icon('alert') }} 「退回／停用／示範」分頁裡的<b>示範帳號</b>（測試帳號）是給主管看的分享連結在用的，<b>請不要停用</b>，停用後主管的連結就看不到內容。</div>
+    <figure style="margin:14px 0 0"><img src="{{ img('17-viewer.webp') }}" alt="唯讀人員看到的提示" loading="lazy" width="1040" height="280" style="max-width:100%;height:auto;border-radius:10px;box-shadow:0 0 0 1px var(--line)"><figcaption class="muted">唯讀人員登入後會看到這個提示</figcaption></figure>
+</section>
+{% endblock %}

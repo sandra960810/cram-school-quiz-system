@@ -616,6 +616,13 @@ def course_name(code):
     return next((n for c, n, _k in courses() if c == code), code)
 
 
+@bp.route('/help')
+def help_page():
+    """工作人員圖文教學：從官網進後台、申請帳號、管理者開通、開通學生（2026-12 使用者要求）。
+    不用登入就能看（還沒有帳號的新同事也要看得到），截圖都是測試資料；後台頁一律 noindex。"""
+    return render_template('admin/help.html')
+
+
 @bp.route('/')
 @login_required
 def home():
