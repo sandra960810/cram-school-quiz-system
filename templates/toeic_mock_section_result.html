@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-exam="{{ exam.key }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多益模擬考 第 {{ sect.round }} 回 {{ sect.info.name }} 檢討</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='exam.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='toeic_mock.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ai_tutor.css') }}">
+</head>
+<body>
+{# 正式模考一節交卷後的檢討：這一節的分數、這一回的預估分數（從交卷前跳到現在），下面各 Part 的正解、解析、聽力原文 #}
+{% import '_toeic_q.html' as T with context %}
+{% import '_toeic_score.html' as S with context %}
+{% set home = url_for('toeic_mock.home', student_id=student.id) %}
+<div class="exam-wrap">
+    <div class="nav-row">
+        <a href="{{ home }}" class="nav-back">回多益模擬考</a>
+    </div>
+    <div class="exam-head">
+        <span class="exam-tag">TOEIC {{ sect.info.en }}</span>
+        <span class="exam-part">第 {{ sect.round }} 回・{{ sect.info.name }}檢討（Part {{ sect.info.parts[0] }}～{{ sect.info.parts[-1] }}）</span>
+    </div>
+
+    <div class="sec-score">
+        <span class="big">{{ sect.info.name }} {{ score }}<small> / 495（預估）</small></span>
+        <span class="meta">答對 {{ raw }} / {{ total }} 題{% if used %}・作答 {{ used // 60 }} 分 {{ '%02d' % (used % 60) }} 秒{% endif %}・{{ first.created_at|twtime }}<br>
+            {% for r in reviews %}<span>Part {{ r.test.part }} {{ r.attempt.correct }}/{{ r.attempt.total }}</span>{{ "　" if not loop.last }}{% endfor %}</span>
+    </div>
+    <div class="t-score-wrap">{{ S.card(est, student, gain_label=(sect.info.name if is_latest else None), parts_now=(sect.info.parts if is_latest else ())) }}</div>
+
+    <div class="t-summary">
+        下面每一題都標出正解（綠色）和你選的答案，附中文解析{% if sect.sec == 'L' %}與錄音原文，按「重聽這題」可以再聽一次{% endif %}；
+        答錯的題目可以問 AI 老師，也會收進<a href="{{ url_for('toeic_mock.mistakes', student_id=student.id) }}">錯題本</a>。
+    </div>
+    <div class="sec-jump">
+        {% for r in reviews %}<a href="#part{{ r.test.part }}">Part {{ r.test.part }} {{ r.test.info.name }}（{{ r.attempt.correct }}/{{ r.attempt.total }}）</a>{% endfor %}
+    </div>
+
+    {% for r in reviews %}
+    {% set test = r.test %}{% set part = test.part %}
+    <div data-base="{{ r.base }}">
+    <h2 class="sec-part" id="part{{ part }}">Part {{ part }} {{ test.info.name }} <small>答對 {{ r.attempt.correct }} / {{ r.attempt.total }}</small></h2>
+    {% if part in (1, 2, 5) %}
+    <div class="sheet">
+        {% for g in test.groups %}{% for it in g['items'] %}
+            {{ T.question(g, part, it, 'review', r.answers.get(it.n, 0), r.attempt, show_script=True) }}
+        {% endfor %}{% endfor %}
+    </div>
+    {% else %}
+    {% for g in test.groups %}
+    <div class="sheet t-set">
+        {{ T.passage(g, part) }}
+        {% if part in (3, 4) %}{{ T.script(g, part, None) }}{% endif %}
+        {% for it in g['items'] %}{{ T.question(g, part, it, 'review', r.answers.get(it.n, 0), r.attempt) }}{% endfor %}
+    </div>
+    {% endfor %}
+    {% endif %}
+    </div>
+    {% endfor %}
+
+    <div class="submit-bar">
+        <span class="count">{{ sect.info.name }} {{ score }} / 495</span>
+        <a class="btn-submit" style="text-decoration:none" href="{{ url_for('toeic_mock.take_section', student_id=student.id, sec=sect.sec, rnd=sect.round) }}">再考一次</a>
+        <a class="btn-submit ghost" style="text-decoration:none" href="{{ home }}">回模擬考首頁</a>
+    </div>
+</div>
+<script>window.TOEIC_PLAN = [];</script>
+<script src="{{ url_for('static', filename='toeic_mock.js') }}"></script>
+<script src="{{ url_for('static', filename='ai_tutor.js') }}"></script>
+{{ S.script() }}
+</body>
+</html>

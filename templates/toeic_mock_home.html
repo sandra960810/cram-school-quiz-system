@@ -101,12 +101,12 @@
     </div>
     <div class="banner">
         <h1>{{ icon('exam') }} 多益模擬考</h1>
-        <p>比照正式多益 TOEIC Listening &amp; Reading 的七大題型、題數與題號，Part 1～7 分開練，每回題目都不一樣。
-            聽力用美、英、澳、加四種口音的真人語音，錄音只播一次；交卷馬上看正解、中文解析與錄音原文。
-            每考完一個 Part，那一回的預估分數就會往上加；同一回的 Part 1～7 都考完，就是完整 200 題的預估總分。</p>
+        <p>比照正式多益 TOEIC Listening &amp; Reading 的題型、題數與時間。<b>正式模考</b>把聽力（Part 1～4，錄音連續播完自動交卷）、
+            閱讀（Part 5～7，75 分鐘時間到自動交卷）分開考，照正式考試限時；想單獨加強某個 Part，可以用下面的<b>分 Part 練習</b>（不限時）。
+            每考完一節或一個 Part，那一回的預估分數就往上加，聽力、閱讀都考完就是完整 200 題的預估總分。</p>
     </div>
 
-    <div class="skill">預估分數（每一回 Part 1～7 考完一個加一個）</div>
+    <div class="skill">預估分數（每一回考完一節或一個 Part 就往上加）</div>
     {% if full %}
     <div class="ts-grid">
         {% for f in full %}{{ S.card(f.est, student) }}{% endfor %}
@@ -116,10 +116,32 @@
         7 個 Part 都考完就是完整的預估總分（聽力 5～495＋閱讀 5～495，滿分 990）。</div>
     {% endif %}
 
+    <div class="skill">正式模考（照正式考試限時）</div>
+    <div class="mk-grid">
+        {% for m in mocks %}
+        <div class="mk-round">
+            <b>第 {{ m.rnd }} 回</b>
+            {% for s in m.secs %}
+            {% set info = s.info %}
+            {% if s.open %}
+            <a class="mk-sec" href="{{ url_for('toeic_mock.take_section', student_id=student.id, sec=s.sec, rnd=m.rnd) }}">
+            {% else %}<span class="mk-sec off">{% endif %}
+                {{ icon(info.icon) }}
+                <span class="t"><b>{{ info.name }} Part {{ info.parts[0] }}～{{ info.parts[-1] }}</b>100 題・{{ '約 45 分鐘，錄音只播一次' if s.sec == 'L' else '75 分鐘，時間到自動交卷' }}</span>
+                {% if not s.open %}<span class="st">尚未開通</span>
+                {% elif s.status %}<span class="st done">{{ s.status.score }} 分</span>
+                {% else %}<span class="st">開始</span>{% endif %}
+            {% if s.open %}</a>{% else %}</span>{% endif %}
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="skill" style="margin-top:30px">分 Part 練習（不限時）</div>
     {% set ns = namespace(skill='') %}
     {% for p in parts %}
     {% if p.skill != ns.skill %}{% if ns.skill %}</div>{% endif %}{% set ns.skill = p.skill %}
-    <div class="skill">{{ 'LISTENING 聽力（約 45 分鐘，100 題）' if p.skill == 'listening' else 'READING 閱讀（75 分鐘，100 題）' }}</div>
+    <div class="skill" style="margin-top:10px;font-size:13px">{{ 'LISTENING 聽力 Part 1～4' if p.skill == 'listening' else 'READING 閱讀 Part 5～7' }}</div>
     <div class="sk-grid ui-stagger">
     {% endif %}
         {% if p.cells %}

@@ -270,6 +270,12 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - **預估分數邊考邊累加**（2026-12 使用者要求「依照每一回的完成度慢慢出現分數或慢慢加上去」）：`round_estimate()` 把同一回考過的 Part 答對題數加進聽力／閱讀原始分數再換算（`scaled()`，`SCALE_POINTS` 取坊間換算表各區間中間值內插，聽力 5～495、閱讀 5～495），
   所以每考完一個 Part 分數就往上加，7 個都考完是完整的預估總分。卡片 `templates/_toeic_score.html`（樣式 `toeic_mock.css` 的 `.ts-*`）：
   首頁最上面「預估分數」每回一張（有考過的回才出現；P1～P7 小格標已考／未考，點了看檢討或去作答），檢討頁答對題數下面一張，數字從「這個 Part 加進來前」跳到現在、標「Part N 加進來 +X 分」。一律標「預估」
+- **正式模考：聽力、閱讀分開限時**（2026-12 使用者要求「分 7 個 Part 沒辦法限制答題時間，聽力跟閱讀分開、依照正式考試規範限制時間」）：`SECTIONS`，網址 `/L-2`（第 2 回聽力 Part 1～4）、`/R-2`（閱讀 Part 5～7），
+  樣板 `toeic_mock_section.html`（先是規則說明頁，按「開始」帶 `?start=1` 才計時）、前端 `static/toeic_section.js`。
+  聽力：`load_section` 把 Part 1～4 的錄音接成一整段（錄音網址 `/audio/L-2/<i>`），只播一次、播完自動交卷（toeic_mock.js 播完發 `toeic:ended`）；
+  閱讀：75 分鐘倒數、時間到自動交卷。開始時間記在 Flask session（`section_clock`，重新整理不重設；重新整理聽力不會重播錄音，改顯示剩餘時間＝估計錄音長度＋5 分鐘），作答暫存在 localStorage。
+  交卷照 Part 拆成一般的 `ToeicMockAttempt`（`batch` 同一次交卷相同、`used_sec` 作答秒數；分 Part 練習這兩欄是空的），所以預估分數、錯題本、AI 解釋都照舊；
+  檢討頁 `/section/<作答id>`（`toeic_mock_section_result.html`）。首頁順序：預估分數 → 正式模考（每回聽力、閱讀兩顆）→ 分 Part 練習（不限時，原本的 `/P3-2` 照舊）
 - 網址 `/toeic-mock/<id>`（首頁：比照雅思模擬考首頁，Part 1～7 一個 Part 一張大卡片（圖示、名稱、說明、「N 回可以考」），錯題本＋最近成績在最下面；2026-12 使用者要求）、`/part/<n>`（那個 Part 的各回卡片）、`/P3-2`（作答，POST 交卷）、`/result/<作答id>`（檢討）、`/mistakes?part=3`（錯題本：每回最近一次答錯的題目）、
   `/audio/P3-2/<第幾段>`（錄音）。作答紀錄 `ToeicMockAttempt`（part、rnd、answers、correct、total）
 - **聽力錄音不用另外產生**：伺服器依題庫文字一句一句用 edge-tts 產生（`word_audio.ensure_audio`，共用快取），網址只有編號、不送文字；
