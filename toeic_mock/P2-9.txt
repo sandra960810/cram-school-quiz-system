@@ -1,0 +1,202 @@
+@test 2｜9
+// Part 2 應答問題 第 9 回（7～31 題）。題目全部原創。
+
+Q
+V W-Au M-Am
+S When will the new lunch menu start?
+A The soup was delicious.
+A A table by the window.
+A Starting next Monday.*
+= 正解 (C)。When 問新菜單何時推出，「下週一開始」直接回答。(B) 由 menu 聯想到餐廳座位；(A) 由 menu 聯想到湯。
+
+Q
+V M-Br W-Cn
+S Who left this umbrella in the lobby?
+A It's supposed to rain later.
+A On the left side.
+A I think it's Mr. Ito's.*
+= 正解 (C)。Who 問是誰的雨傘，「我想是伊藤先生的」直接回答。(A) 由 umbrella 聯想到下雨；(B) left 一字多義陷阱（左邊）。
+
+Q
+V W-Am M-Br2
+S Where are the extra chairs for the seminar?
+A Yes, they're very comfortable.
+A It starts at two.
+A In the storage closet down the hall.*
+= 正解 (C)。Where 問椅子在哪，「走廊盡頭的儲藏室」直接回答。(B) 回答時間；(A) Where 問句不能用 Yes 回答。
+
+Q
+V M-Cn W-Br2
+S Why did the delivery truck come so early?
+A To the loading area.
+A It had fewer stops this morning.*
+A A truck driver's license.
+= 正解 (B)。Why 問為什麼這麼早到，「今天早上要停的點比較少」說明原因。(A) 回答地點；(C) 重複 truck。
+
+Q
+V W-Br M-Au
+S How much does it cost to rent the projector?
+A Thirty dollars a day.*
+A From the media center.
+A It's for the presentation.
+= 正解 (A)。How much 問租金多少，「一天三十美元」直接回答。(B) 回答從哪裡租；(C) 回答用途。
+
+Q
+V M-Am2 W-Am
+S Would you like a copy of the meeting notes?
+A The meeting went well.
+A Yes, please send them to me.*
+A A cup of coffee.
+= 正解 (B)。問要不要會議紀錄，「好，請寄給我」接受。(A) 重複 meeting；(C) cup 和 copy 發音相近。
+
+Q
+V W-Cn M-Br
+S Is the gym on the third floor open to all employees?
+A Yes, you just need your staff card.*
+A Only from six to nine.
+A It's a three-month program.
+= 正解 (A)。問健身房是不是所有員工都能用，「是，只要有員工證」回答。(B) 回答時間，沒回答誰能用；(C) three 和 third 字形相近。
+
+Q
+V M-Au W-Am2
+S Which hotel did you stay at in Lisbon?
+A For four nights.
+A The one near the harbor.*
+A I'd like to visit Lisbon.
+= 正解 (B)。Which 問住哪間飯店，「港口附近那間」直接回答。(A) 回答住幾晚；(C) 重複 Lisbon。
+
+Q
+V W-Br2 M-Cn
+S Didn't you order the printer cartridges last week?
+A They should be here by Thursday.*
+A I printed the tickets.
+A The order of the speakers.
+= 正解 (A)。否定問句問上週沒訂墨水匣嗎，「應該週四前會到」表示已經訂了。(B) printed 和 printer 同字根；(C) order 一字多義（順序）。
+
+Q
+V M-Br2 W-Au
+S Should we hold the sales meeting in person or online?
+A It's a long meeting.
+A Yes, the sales were good.
+A Several people are traveling that week.*
+= 正解 (C)。選擇問句問實體或線上，「那週有好幾個人要出差」暗示線上比較好。(B) 選擇問句不能用 Yes 回答，sales 重複；(A) 重複 meeting。
+
+Q
+V W-Am M-Am2
+S The air conditioner in my office is making a strange noise.
+A It's a quiet office.
+A I'll call maintenance for you.*
+A Turn left at the corner.
+= 正解 (B)。說冷氣有怪聲，「我幫你打給維修部」提出處理方式。(A) 由 noise 聯想到安靜；(C) 答非所問。
+
+Q
+V M-Cn W-Am
+S What did you think of the new intern?
+A He learns very quickly.*
+A I think so, too.
+A Next to the copier.
+= 正解 (A)。What did you think of 問對新實習生的看法，「他學得很快」直接回答。(B) think 重複，但沒有回答看法；(C) 回答位置。
+
+Q
+V W-Au M-Br
+S You haven't seen my reading glasses, have you?
+A I read it last night.
+A They're on top of your head.*
+A A glass of water.
+= 正解 (B)。附加問句問有沒有看到她的老花眼鏡，「就在妳頭上」直接回答。(A) read 重複字陷阱；(C) glass 一字多義（玻璃杯）。
+
+Q
+V M-Am W-Cn
+S How long have you worked in the finance department?
+A Almost six years now.*
+A It's a long way from here.
+A I'll finish it by Friday.
+= 正解 (A)。How long 問待多久，「快六年了」直接回答。(B) long 重複字；(C) finish 和 finance 發音相近。
+
+Q
+V W-Br M-Am2
+S Why don't we move the deadline to next week?
+A A dead battery.
+A We moved here last year.
+A The client already agreed to Friday.*
+= 正解 (C)。提議把截止日延到下週，「客戶已經同意週五了」表示不方便延，是得體的回應。(B) moved 重複字；(A) dead 和 deadline 字形陷阱。
+
+Q
+V M-Br W-Br2
+S Where do you usually buy your office furniture?
+A From a supplier in Denton.*
+A About twenty desks.
+A Yes, it's very modern.
+= 正解 (A)。Where 問在哪裡買，「Denton 的一家供應商」回答。(B) 回答數量；(C) Where 問句不能用 Yes 回答。
+
+Q
+V W-Cn M-Au
+S Has the new receptionist started yet?
+A It's a new reception hall.
+A At the front desk.
+A She starts on Monday.*
+= 正解 (C)。問新接待員開始上班了沒，「她週一開始」表示還沒。(B) 由 receptionist 聯想到櫃台；(A) reception 和 receptionist 字形陷阱。
+
+Q
+V M-Am2 W-Br
+S Who should I ask about reimbursement for my taxi fare?
+A Talk to Gloria in accounting.*
+A It was about twenty dollars.
+A The taxi stand is outside.
+= 正解 (A)。Who 問要問誰報帳，「去問會計部的 Gloria」直接回答。(B) 回答金額；(C) 重複 taxi。
+
+Q
+V W-Am2 M-Cn
+S Am I allowed to park in this spot overnight?
+A Around nine o'clock.
+A It's a beautiful park.
+A Only if you have a permit.*
+= 正解 (C)。問能不能在這裡停過夜，「要有停車證才行」回答條件。(B) park 一字多義（公園）；(A) 回答時間。
+
+Q
+V M-Au W-Am
+S Aren't the quarterly results being announced today?
+A Yes, four quarters.
+A No, they've been delayed until Thursday.*
+A The announcer was very clear.
+= 正解 (B)。否定問句問今天不是要公布季報嗎，「沒有，延到週四了」回答。(A) quarters 和 quarterly 同字根；(C) announcer 和 announced 同字根。
+
+Q
+V W-Br2 M-Br2
+S How do you like working from home?
+A I miss chatting with my coworkers.*
+A It's about ten minutes away.
+A I like it with milk.
+= 正解 (A)。How do you like 問覺得在家工作怎樣，「我想念和同事聊天」表達感受。(B) 回答距離；(C) like 重複，但說的是喝的東西。
+
+Q
+V M-Cn W-Au
+S I'm going to the post office. Do you need anything?
+A The office is on the fifth floor.
+A It's been posted online.
+A Could you buy me some stamps?*
+= 正解 (C)。說要去郵局、問需不需要什麼，「可以幫我買些郵票嗎」回應這個提議。(B) posted 和 post 一字多義（張貼）；(A) 重複 office。
+
+Q
+V W-Am M-Br
+S Which of these designs does the client prefer?
+A She liked the blue one best.*
+A The designer is on vacation.
+A I'd prefer tea.
+= 正解 (A)。Which 問客戶比較喜歡哪個設計，「她最喜歡藍色那個」直接回答。(B) designer 和 designs 同字根；(C) prefer 重複字。
+
+Q
+V M-Br2 W-Cn
+S When does the library close on Saturdays?
+A Close to the station.
+A At five, I believe.*
+A I returned the books.
+= 正解 (B)。When 問週六幾點關，「我記得是五點」回答。(A) close 一字多義（靠近）；(C) 由 library 聯想到還書。
+
+Q
+V W-Au M-Am2
+S Do you want to share a taxi to the airport?
+A The airport is very busy.
+A Sure, what time is your flight?*
+A I shared the files.
+= 正解 (B)。邀請一起搭計程車，「好啊，你的班機幾點？」接受並追問細節。(A) 重複 airport；(C) shared 重複字陷阱。

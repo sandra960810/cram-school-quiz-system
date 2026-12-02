@@ -1,0 +1,470 @@
+@test 7｜9
+// Part 7 閱讀理解 第 9 回（147～200 題）。文中的公司、人名、數字都是虛構的。
+
+# sign
+| @doc Sign
+| <b>Linwood Station — Bicycle Parking</b>
+| Bicycles may be left in the covered racks on Platform 1 at no charge for up to 24 hours. Bicycles left longer than 24 hours may be removed.
+| For longer stays, secure lockers are available at the ticket office for $3 per day. Please lock your bicycle at all times. Linwood Station is not responsible for lost or stolen bicycles.
+| Folding bicycles may be taken on trains at any time. Other bicycles are not allowed on trains between 7:00 and 9:30 A.M. on weekdays.
+Q What is stated about the bicycle racks?
+A They are located in the parking lot.
+A They are available for one week.
+A They must be reserved in advance.
+A They can be used free of charge.*
+= 正解 (D)。告示說月台上的單車架 24 小時內免費（at no charge）。要付錢的是售票處的置物櫃，這是陷阱。
+Q When are regular bicycles NOT allowed on trains?
+A On weekend mornings
+A After 9:30 P.M.
+A On weekday mornings*
+A At any time
+= 正解 (C)。平日早上 7 點到 9 點半，一般單車不能帶上車。折疊車任何時間都可以。
+
+# text-message chain
+| @doc Text messages
+| <span class="chat"><b>Jenna Morales [6:42 P.M.]</b><br>Hi, Tom. Any chance you could take my Saturday morning shift? My sister's graduation was moved to that day.</span>
+| <span class="chat"><b>Tom Reyes [6:45 P.M.]</b><br>I'm supposed to work Sunday, but Saturday is free. What hours?</span>
+| <span class="chat"><b>Jenna Morales [6:46 P.M.]</b><br>8 to 1. I could cover one of your shifts next week in return.</span>
+| <span class="chat"><b>Tom Reyes [6:47 P.M.]</b><br>Deal. Just let Mr. Fenwick know so he can update the schedule.</span>
+| <span class="chat"><b>Jenna Morales [6:48 P.M.]</b><br>Will do. Thanks so much!</span>
+Q Why does Ms. Morales want to change her schedule?
+A She is going on vacation.
+A She has a family event.*
+A She has a doctor's appointment.
+A She is starting a new job.
+= 正解 (B)。她說姊妹的畢業典禮改到那天，是家庭活動。
+Q At 6:47 P.M., what does Mr. Reyes mean when he writes, "Deal"?
+A He agrees to work Ms. Morales's shift.*
+A He wants to buy something from her.
+A He will update the schedule himself.
+A He cannot work on Sunday.
+= 正解 (A)。Ms. Morales 請他代週六的班，並說下週可以幫他代一班，他回 Deal（成交），表示同意。更新班表是請她去跟 Fenwick 先生說，(C) 錯。
+
+# receipt
+| @doc Receipt
+| <b>Northern Retail Forum — Registration Receipt</b><br>Attendee: Priya Shah, Calla Home Goods<br>Date of payment: 2 September
+| Two-day pass (early registration): $320.00<br>Workshop: "Pricing for Online Stores": $45.00<br>Total paid: $365.00
+| The forum will be held on 14–15 October at the Halvorsen Convention Center. Please bring this receipt to the registration desk to collect your badge. Cancellations made before 30 September will receive a full refund minus a $25 processing fee.
+Q What is indicated about Ms. Shah?
+A She will attend for one day only.
+A She registered at a reduced price.*
+A She is giving a workshop.
+A She works for the convention center.
+= 正解 (B)。收據寫兩日通行證是 early registration（早鳥報名）的價格。她是參加工作坊，不是講者，(C) 錯。
+Q What will happen if Ms. Shah cancels before 30 September?
+A She will lose the full amount.
+A She can attend next year for free.
+A She will receive most of her money back.*
+A She must pay an extra $45.
+= 正解 (C)。9 月 30 日前取消可全額退費，但要扣 25 美元手續費，也就是拿回大部分的錢。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: All tenants, Marston House<br>From: Building Management<br>Date: 8 May<br>Subject: Window cleaning</span>
+| Dear Tenants,
+| The outside windows of Marston House will be cleaned next week. Workers will start at the top of the building on Monday, 13 May, and should reach the ground floor by Thursday.
+| For safety and privacy, please keep your blinds closed while the workers are outside your windows. Balcony doors should also remain locked during this time. If the weather is poor, the work may be delayed by a day or two.
+| Building Management
+Q What is the purpose of the e-mail?
+A To announce a maintenance service*
+A To ask tenants to clean their windows
+A To report damage to the building
+A To introduce new building managers
+= 正解 (A)。信上通知下週要清洗大樓外窗，是維護工程的通知。
+Q What are tenants asked to do?
+A Move their furniture
+A Keep their blinds closed during the work*
+A Leave their balcony doors open
+A Pay a cleaning fee
+= 正解 (B)。信上請住戶在工人到窗外時把百葉窗拉上。陽台門要鎖好，(C) 相反。
+
+# article
+| @doc Article
+| <b>Town Clock Ticks Again</b>
+| ASHVILLE (12 August) — For the first time in eleven years, the clock on top of Ashville's old town hall is keeping time again. — [1] — The clock stopped in 2014 after a lightning strike damaged its motor.
+| The repairs were paid for by a fundraising campaign led by local residents, which collected more than $85,000 in eighteen months. — [2] — A clockmaker from Bristol spent four months cleaning and replacing hundreds of small parts.
+| The clock's bell will ring every hour between 8:00 A.M. and 8:00 P.M. — [3] — A celebration will be held in the town square on Saturday, with music and free guided tours of the clock tower. — [4] —
+Q What is the article mainly about?
+A The opening of a new town hall
+A The repair of an old clock*
+A A storm that damaged a town
+A A clockmaker's new shop
+= 正解 (B)。文章說市政廳的老鐘停了十一年，修好後又開始走了。
+Q How was the work paid for?
+A By the town government
+A By a clock company
+A By money raised by residents*
+A By ticket sales
+= 正解 (C)。修理費來自居民發起的募款，十八個月募到八萬五千多美元。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "It will stay silent at night so as not to disturb nearby residents."
+A [1]
+A [2]
+A [3]*
+A [4]
+= 正解 (C)。句子說「晚上不響，以免吵到附近居民」，It 指前一句的鐘聲（the clock's bell），接在「每天早上 8 點到晚上 8 點每小時響」後面最順，所以放在 [3]。
+
+# memo
+| @doc Memo
+| <span class="hd">To: Customer service staff<br>From: Lena Moretti, Customer Service Manager<br>Date: 20 October<br>Re: New phone hours</span>
+| Starting on 1 November, our customer service phone line will be open from 7:00 A.M. to 9:00 P.M. on weekdays, two hours later in the evening than it is now. Saturday hours will stay the same.
+| To cover the extra hours, we will add an evening shift from 1:00 to 9:00 P.M. Staff interested in working this shift should tell their team leader by 27 October. Evening shifts will be paid an additional $2 per hour.
+Q What is the purpose of the memo?
+A To introduce a new team leader
+A To announce longer service hours*
+A To explain a new phone system
+A To cancel Saturday shifts
+= 正解 (B)。11 月起平日電話客服延長到晚上 9 點，比現在晚兩小時。
+Q Until what time is the phone line currently open on weekdays?
+A 5:00 P.M.
+A 7:00 P.M.*
+A 9:00 P.M.
+A 11:00 P.M.
+= 正解 (B)。新的時間是到晚上 9 點，比現在晚兩小時，所以現在是到 7 點。7:00 A.M. 是開門時間，這是陷阱。
+Q What is offered to staff who work the evening shift?
+A Higher pay*
+A Extra days off
+A A free meal
+A Transportation home
+= 正解 (A)。晚班每小時多 2 美元（an additional $2 per hour）。
+
+# Web page
+| @doc Web page
+| <b>Willow Creek Pottery Studio — Open Studio Membership</b>
+| Already know the basics? Our Open Studio membership gives you access to our pottery wheels, tools, and glazes during open hours, without the structure of a class.
+| Members may use the studio for up to ten hours a week and fire up to twenty pieces a month in our kilns. Clay must be purchased from the studio to ensure it is suitable for our kilns.
+| Membership costs $95 per month. New members must complete a one-hour safety session before their first visit. Sessions are held every Monday at 6:00 P.M.
+Q Who is the membership intended for?
+A Children
+A People with some pottery experience*
+A Professional artists only
+A People who want to sell their work
+= 正解 (B)。網頁開頭說 Already know the basics?（已經會基本功？），是給有經驗、不需要上課的人。
+Q What must members buy from the studio?
+A Clay*
+A Tools
+A Glazes
+A Wheels
+= 正解 (A)。黏土要向工作室買，確保適合他們的窯。工具、釉料是會員可以使用的，(C)(B) 錯。
+Q The word "structure" in paragraph 1, line 2, is closest in meaning to
+A organization*
+A building
+A strength
+A material
+= 正解 (A)。without the structure of a class 是「沒有課程的固定安排」，structure 意思接近 organization（組織、安排）。structure 也有「建築物」的意思，但這裡不是。
+
+# letter
+| @doc Letter
+| Dear Ms. Adebayo,
+| I am delighted to tell you that Larkhill Press would like to publish your novel, <i>The Salt Road</i>. Our editorial team was impressed by its strong characters and its vivid descriptions of life on the coast. — [1] —
+| Please find enclosed two copies of our standard contract. — [2] — After reviewing it, please sign both copies and return one to us by 30 June. If you have any questions about the terms, I would be happy to discuss them by phone.
+| We plan to publish the book next spring. Your editor will be Martin Cole, who will contact you in July to begin work on the manuscript. — [3] — We look forward to working with you. — [4] —
+| Sincerely,<br>Hannah Brooks, Publishing Director
+Q Why was the letter written?
+A To reject a manuscript
+A To request a book review
+A To accept a book for publication*
+A To invite an author to a book fair
+= 正解 (C)。信上說 Larkhill Press 想出版她的小說。
+Q What did the editorial team like about the novel?
+A Its humor
+A Its characters*
+A Its historical research
+A Its short length
+= 正解 (B)。編輯團隊欣賞小說鮮明的角色（strong characters）和海邊生活的描寫。
+Q What is Ms. Adebayo asked to do by 30 June?
+A Call Ms. Brooks
+A Meet Mr. Cole
+A Finish her manuscript
+A Send a signed contract*
+= 正解 (D)。請她把兩份合約簽好，6 月 30 日前寄回一份。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "He has edited several award-winning novels."
+A [1]
+A [2]
+A [3]*
+A [4]
+= 正解 (C)。句子說「他編過好幾本得獎小說」，He 指前一句介紹的編輯 Martin Cole，所以放在 [3]。
+
+# online chat discussion
+| @doc Online chat
+| <span class="chat"><b>Owen Shaw [3:05 P.M.]</b><br>We need to plan staffing for the holiday weeks. Bookings for December are already 40 percent higher than last year.</span>
+| <span class="chat"><b>Farida Noor [3:07 P.M.]</b><br>That's great news. But three of our servers will be away for the holidays.</span>
+| <span class="chat"><b>Owen Shaw [3:08 P.M.]</b><br>Could we hire some temporary staff?</span>
+| <span class="chat"><b>Ben Castillo [3:10 P.M.]</b><br>I can contact the hospitality school on Elm Street. Their students often look for holiday work.</span>
+| <span class="chat"><b>Farida Noor [3:11 P.M.]</b><br>Good idea. They'll need some training, though. Could they start the first week of December?</span>
+| <span class="chat"><b>Ben Castillo [3:12 P.M.]</b><br>I'll ask. I'll also check whether any of last year's temporary staff are available.</span>
+| <span class="chat"><b>Owen Shaw [3:14 P.M.]</b><br>Perfect. Let's aim for five extra servers.</span>
+| <span class="chat"><b>Farida Noor [3:15 P.M.]</b><br>Make it six. The private dining room is fully booked every Friday.</span>
+Q What business do the writers most likely work for?
+A A hotel
+A A restaurant*
+A A travel agency
+A A cooking school
+= 正解 (B)。他們談服務生（servers）、訂位、包廂（private dining room），是餐廳。烹飪學校是要找臨時工的地方，(D) 是陷阱。
+Q What problem does Ms. Noor mention?
+A Some employees will be away.*
+A Bookings have decreased.
+A The dining room needs repairs.
+A Training costs have increased.
+= 正解 (A)。她說有三位服務生假期要休假。
+Q What will Mr. Castillo do?
+A Train new staff
+A Reserve the dining room
+A Contact a school*
+A Post a job advertisement online
+= 正解 (C)。他說會聯絡 Elm Street 的餐旅學校，並問去年的臨時員工有沒有空。
+Q At 3:15 P.M., why does Ms. Noor write, "Make it six"?
+A She wants six training sessions.
+A She wants the meeting to start at six.
+A She thinks one more server is needed.*
+A She is correcting a booking number.
+= 正解 (C)。Mr. Shaw 說目標多請五位服務生，她說「改成六位」，因為包廂每週五都訂滿了，表示她認為要再多一位。
+
+# article
+| @doc Article
+| <b>Valley Cheese Maker Finds Buyers Abroad</b>
+| LINDFORD — Meadowbrook Creamery, a small cheese maker in the Lind Valley, has begun selling its products in Japan and South Korea. The company, which was founded by Rosa and Elias Varga in 2009, makes six kinds of cheese using milk from its own herd of 120 cows.
+| The overseas sales began after a buyer from a Tokyo department store tasted the company's aged cheddar at a food fair in London last year. "We never expected to export," said Ms. Varga. "We were just hoping to find a few new shops in the capital."
+| Exports now make up a fifth of Meadowbrook's sales. To meet demand, the company is building a second aging cellar, which will double its storage space. It also plans to open a visitor shop on the farm next summer.
+Q What is the article mainly about?
+A A new food fair in London
+A A small company's international sales*
+A The history of cheese making
+A A department store opening in Tokyo
+= 正解 (B)。文章說小型乳酪廠開始賣到日本和韓國。
+Q How did Meadowbrook Creamery find its first overseas customer?
+A Through its Web site
+A At a trade event*
+A Through a government program
+A By visiting Japan
+= 正解 (B)。東京百貨公司的採購在倫敦的食品展上吃到他們的切達乳酪，才開始外銷。
+Q What does Ms. Varga suggest about the company's plans at the food fair?
+A It wanted to find buyers in its own country.*
+A It wanted to sell its farm.
+A It hoped to export to Europe.
+A It was looking for new cows.
+= 正解 (A)。她說原本沒想過要外銷，只希望在首都多找幾家店，也就是國內的買家。
+Q What is NOT mentioned as a plan of Meadowbrook Creamery?
+A Building another cellar
+A Hiring a sales manager*
+A Increasing its storage space
+A Opening a shop on the farm
+= 正解 (B)。文章提到要蓋第二個熟成地窖（儲存空間加倍）、明年夏天在農場開店，沒有提到請業務經理。
+
+# advertisement and e-mail
+| @doc Advertisement
+| <b>Library Assistant — Brookhaven Public Library</b>
+| Brookhaven Public Library is seeking a part-time library assistant to work 20 hours per week, including two evenings and every other Saturday. Duties include checking books in and out, helping visitors find materials, and organizing children's reading events.
+| Requirements: good computer skills and experience working with the public. Experience working with children is an advantage. Please send a résumé and a cover letter to jobs@brookhavenlib.org by 15 March.
+| @doc E-mail
+| <span class="hd">To: jobs@brookhavenlib.org<br>From: Samuel Okoro<br>Date: 10 March<br>Subject: Library assistant position</span>
+| Dear Hiring Committee,
+| I am writing to apply for the part-time library assistant position. For the past three years, I have worked at the information desk of the Riverside Shopping Center, where I help hundreds of visitors every day. Before that, I volunteered as a reading tutor at a primary school for two years.
+| I am currently studying for a degree in information management in the mornings, so the schedule described in your advertisement would suit me well. My résumé is attached.
+| Sincerely,<br>Samuel Okoro
+Q What is NOT mentioned as a duty of the position?
+A Helping visitors find materials
+A Organizing events for children
+A Repairing damaged books*
+A Checking books in and out
+= 正解 (C)。廣告列出借還書、幫訪客找資料、辦兒童閱讀活動，沒有提到修書。
+Q What is indicated about the position?
+A It begins on 15 March.
+A It is a full-time job.
+A It requires a university degree.
+A It requires some weekend work.*
+= 正解 (D)。廣告寫要隔週上週六的班（every other Saturday）。每週 20 小時是兼職，(B) 錯；3 月 15 日是申請截止日，(A) 是陷阱。
+Q What experience does Mr. Okoro have that the library considers an advantage?
+A Working at an information desk
+A Studying information management
+A Tutoring children*
+A Working evenings
+= 正解 (C)。廣告說和兒童相處的經驗是加分，他曾在小學當過兩年閱讀家教。服務台經驗符合的是基本條件「與民眾接觸」，不是加分項。
+Q Why does Mr. Okoro think the schedule would suit him?
+A He has classes in the mornings.*
+A He lives near the library.
+A He works on weekdays.
+A He wants to work full-time.
+= 正解 (A)。他說早上在讀資訊管理學位，所以廣告寫的時段很適合他。
+Q What did Mr. Okoro send with his e-mail?
+A A letter of reference
+A A list of books
+A A copy of his degree
+A His résumé*
+= 正解 (D)。他說履歷附在信裡（My résumé is attached）。
+
+# order confirmation and e-mail
+| @doc Order confirmation
+| <b>StrideOn Shoes — Order Confirmation</b><br>Order number: SO-48271<br>Order date: 4 April
+| TrailFlex Running Shoes, Women's, Size 38, Blue — $89.00<br>Shipping (standard): $0.00<br>Total: $89.00
+| Free returns and exchanges within 30 days. Items must be unworn and in their original box.
+| @doc E-mail
+| <span class="hd">To: help@strideon.com<br>From: Nora Lindqvist<br>Date: 11 April<br>Subject: Order SO-48271</span>
+| Hello,
+| I received my TrailFlex running shoes yesterday, but they are a little too small. I tried them on indoors only. I'd like to exchange them for a size 39 in the same color.
+| Also, I noticed that the shoes are now on sale on your Web site for $69. Since I'm exchanging them anyway, could the price difference be refunded to my card?
+| Nora Lindqvist
+Q What is indicated about Ms. Lindqvist's order?
+A She paid for express shipping.
+A She ordered a men's style.
+A She ordered two pairs.
+A She did not pay for shipping.*
+= 正解 (D)。訂單上運費是 $0.00，她沒付運費。
+Q Why is Ms. Lindqvist writing?
+A To cancel an order
+A To complain about the color
+A To report a late delivery
+A To exchange an item*
+= 正解 (D)。她說鞋子有點小，想換成 39 號同色的。
+Q What size does Ms. Lindqvist want?
+A 37
+A 38
+A 39*
+A 40
+= 正解 (C)。她要換成 39 號。38 是她原本訂的尺寸，這是陷阱。
+Q Why does Ms. Lindqvist mention that she tried on the shoes indoors only?
+A To ask for a different model
+A To explain why they are too small
+A To complain about the quality
+A To show that the shoes meet the return conditions*
+= 正解 (D)。訂單說退換貨的鞋子必須沒穿過（unworn），她強調只在室內試穿，表示鞋子還符合換貨條件。
+Q How much money does Ms. Lindqvist hope to get back?
+A $20*
+A $69
+A $89
+A $158
+= 正解 (A)。她付了 89 美元，現在特價 69 美元，她希望退差價，也就是 20 美元。
+
+# article, e-mail, and schedule
+| @doc Article
+| <b>City Marathon to Close Roads on Sunday</b>
+| DALEFORD (2 October) — More than 8,000 runners are expected to take part in the Daleford City Marathon this Sunday. Several downtown streets will be closed to traffic from 6:00 A.M. to 2:00 P.M. Bus routes that normally use those streets will follow different routes, and the city will run free shuttle buses from the Northgate and Riverside parking lots.
+| @doc E-mail
+| <span class="hd">To: All staff, Daleford Medical Center<br>From: Facilities Office<br>Date: 3 October<br>Subject: Sunday access</span>
+| Dear colleagues,
+| Because of the marathon, Kings Road will be closed on Sunday morning, and the main entrance to the hospital will not be reachable by car. Staff working on Sunday should enter through the east gate on Abbey Lane, which will remain open. If you normally take the number 7 bus, please check the updated schedule, as the bus will not stop at the hospital until the roads reopen.
+| Facilities Office
+| @doc Schedule
+| <b>Bus Route 7 — Sunday, 6 October (Marathon Day)</b>
+| <table><tr><th>Stop</th><th>Departures</th></tr><tr><td>Central Station</td><td>7:00, 9:00, 11:00, 1:00, 3:00</td></tr><tr><td>Abbey Lane (temporary stop)</td><td>7:15, 9:15, 11:15, 1:15</td></tr><tr><td>Daleford Medical Center</td><td>3:20</td></tr></table>
+Q What is the purpose of the article?
+A To announce road closures for an event*
+A To report the results of a race
+A To advertise a new bus route
+A To introduce a new parking lot
+= 正解 (A)。文章說週日馬拉松期間市中心幾條路封閉，交通會改道。
+Q What does the article say the city will provide?
+A Free shuttle buses*
+A Free parking downtown
+A Extra trains
+A Discounted taxi rides
+= 正解 (A)。市府會從 Northgate 和 Riverside 停車場開免費接駁車。
+Q How should hospital staff get into the hospital by car on Sunday?
+A Through the east gate*
+A Through the main entrance
+A Through the parking lot on Kings Road
+A Through the Northgate entrance
+= 正解 (A)。電子郵件說開車要從 Abbey Lane 的東門進來，正門開車到不了。
+Q Why does the bus stop at the hospital only at 3:20?
+A The hospital is closed until then.
+A The marathon starts at 3:00 P.M.
+A Roads near the hospital will be closed until 2:00 P.M.*
+A There is only one driver on Sunday.
+= 正解 (C)。文章說封路到下午 2 點，信上也說路沒開放前公車不停醫院，所以時刻表上只有 3:20 那班停醫院。要對照三篇才看得出來。
+Q A staff member takes the 9:00 bus from Central Station. Where will the staff member most likely get off?
+A At Central Station
+A At Abbey Lane*
+A At Northgate
+A At Daleford Medical Center
+= 正解 (B)。9 點那班 9:15 到 Abbey Lane 臨時站，那時醫院站不停，而東門就在 Abbey Lane，所以應該在 Abbey Lane 下車。
+
+# Web page and e-mails
+| @doc Web page
+| <b>BrightPath Tutoring — Online Lessons</b>
+| <table><tr><th>Plan</th><th>Lessons per month</th><th>Price per month</th></tr><tr><td>Starter</td><td>4</td><td>$120</td></tr><tr><td>Standard</td><td>8</td><td>$220</td></tr><tr><td>Intensive</td><td>12</td><td>$300</td></tr></table>
+| All lessons are 50 minutes long and are taught one-to-one by qualified teachers. Subjects include mathematics, science, and English. Students may change plans at the start of any month. Your first lesson is free.
+| @doc E-mail
+| <span class="hd">To: info@brightpathtutor.com<br>From: Carmen Diaz<br>Date: 25 August<br>Subject: Lessons for my son</span>
+| Hello,
+| My son, Luis, is starting secondary school next month and finds mathematics difficult. I'd like him to have two lessons a week, preferably on weekday evenings, since he plays football on weekends.
+| Could you tell me whether you have a teacher available? We'd like to start with a trial lesson.
+| Carmen Diaz
+| @doc E-mail
+| <span class="hd">To: Carmen Diaz<br>From: Yusuf Kaya, BrightPath Tutoring<br>Date: 26 August<br>Subject: RE: Lessons for my son</span>
+| Dear Ms. Diaz,
+| Thank you for your message. Our mathematics teacher, Ms. Hollis, is available on Tuesday and Thursday evenings at 6:00. She has taught secondary school mathematics for twelve years.
+| I have booked Luis's first lesson for Tuesday, 2 September. If he enjoys it, you can choose a plan afterward. Please note that lessons can be rescheduled with at least 24 hours' notice.
+| Yusuf Kaya
+Q What is indicated about BrightPath lessons?
+A They are taught in small groups.
+A They cover music and art.
+A They are held on weekends only.
+A They last less than an hour.*
+= 正解 (D)。網頁說每堂課 50 分鐘，不到一小時。課是一對一，(A) 錯。
+Q Why does Ms. Diaz want lessons for her son?
+A He is preparing for a university exam.
+A He wants to learn English.
+A He has trouble with a school subject.*
+A He is changing schools.
+= 正解 (C)。她說兒子覺得數學很難。他下個月才上中學，不是轉學，(D) 是陷阱。
+Q Which plan will Ms. Diaz most likely choose?
+A Starter
+A A free plan
+A Intensive
+A Standard*
+= 正解 (D)。她要一週兩堂，一個月約八堂，對照網頁是 Standard（每月 8 堂）。
+Q What is suggested about Luis's first lesson?
+A It will last two hours.
+A It will be free of charge.*
+A It will be on a weekend.
+A It will be taught by Mr. Kaya.
+= 正解 (B)。網頁說第一堂免費，回信說已經幫 Luis 排好第一堂課，所以不用錢。老師是 Ms. Hollis，(D) 錯。
+Q According to Mr. Kaya, what is required to change a lesson time?
+A At least one day's notice*
+A A fee of $20
+A A new plan
+A A phone call from Ms. Hollis
+= 正解 (A)。他說改課要至少提前 24 小時通知。
+
+# memo, form, and e-mail
+| @doc Memo
+| <span class="hd">To: All employees<br>From: Training Department, Orion Logistics<br>Date: 5 January<br>Re: Language classes</span>
+| This spring, Orion Logistics will offer free evening language classes in Spanish and German to help staff communicate with our partners in Madrid and Hamburg. Classes will meet once a week for twelve weeks, starting the week of 3 February. Spanish classes will be held on Mondays and German classes on Wednesdays, both from 5:30 to 7:00 P.M. in Training Room 2.
+| Places are limited to fifteen per class, and priority will be given to employees whose work involves regular contact with our international offices. To apply, please complete the form on the intranet by 20 January.
+| @doc Application form
+| <b>Language Class Application</b><br>Name: Mariko Sato<br>Department: Shipping Coordination<br>Language: German<br>Contact with international offices: Daily (I arrange shipments with the Hamburg office.)<br>Date submitted: 14 January
+| @doc E-mail
+| <span class="hd">To: Mariko Sato<br>From: Training Department<br>Date: 24 January<br>Subject: Language class</span>
+| Dear Ms. Sato,
+| We are pleased to confirm your place in the German class. Your teacher will be Mr. Klaus Becker, who has taught business German for over ten years.
+| Please note that, because Training Room 2 will be under renovation in February, the first four classes will be held in the Main Conference Room on the third floor.
+| Training Department
+Q What is the purpose of the classes?
+A To prepare staff for transfers abroad
+A To meet a government requirement
+A To train new managers
+A To help staff communicate with international partners*
+= 正解 (D)。備忘錄說開語言課是為了幫員工和馬德里、漢堡的合作夥伴溝通。
+Q On what day will Ms. Sato's class meet?
+A Monday
+A Tuesday
+A Wednesday*
+A Thursday
+= 正解 (C)。她報名德文課，對照備忘錄，德文課在週三。週一是西班牙文，這是陷阱。
+Q Why was Ms. Sato most likely given a place in the class?
+A She is a manager.
+A She has studied German before.
+A She works in the Training Department.
+A She applied before the deadline and works with an overseas office.*
+= 正解 (D)。名額優先給常和國外辦公室聯絡的員工。她 1 月 14 日申請，在 20 日截止前，工作上每天和漢堡辦公室聯絡。要對照備忘錄和申請表。
+Q Who is Mr. Becker?
+A A manager at the Hamburg office
+A A training room designer
+A A shipping coordinator
+A A language teacher*
+= 正解 (D)。回信說她的老師是 Klaus Becker，教商用德文十多年。
+Q Where will Ms. Sato's first class be held?
+A In the Main Conference Room*
+A In Training Room 2
+A At the Hamburg office
+A Online
+= 正解 (A)。二月 Training Room 2 在整修，前四堂改在三樓的大會議室。課從 2 月 3 日那週開始，所以第一堂在大會議室。
