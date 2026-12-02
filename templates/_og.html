@@ -1,0 +1,11 @@
+{# 連結預覽（LINE、Facebook 貼網址時顯示的標題與說明）。用法：{% with og_title=…, og_desc=… %}{% include '_og.html' %}{% endwith %}
+   2026-12 使用者要求：LINE 貼登入頁、測試帳號連結時，預覽要顯示正確名稱 #}
+<meta name="description" content="{{ og_desc }}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="驅勢英日韓 AI學習系統">
+<meta property="og:title" content="{{ og_title }}">
+<meta property="og:description" content="{{ og_desc }}">
+<meta property="og:url" content="{{ site_base_url() }}{{ request.path }}">
+<meta property="og:image" content="{{ site_base_url() }}{{ url_for('static', filename='images/site/logo.png') }}">
+<meta name="twitter:card" content="summary">
