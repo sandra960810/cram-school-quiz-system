@@ -266,7 +266,10 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 
 - 2026-12 使用者要求：多益模擬考**分成 7 個 Part 做，先各 5 回**，每一回內容絕對不能重複、符合多益規範、聽力題和音檔要對上、題目嚴謹、要有錯題與解析
 - 一個 Part 的一回一個檔：`toeic_mock/P3-2.txt`＝Part 3 第 2 回；題數、題號、題型比照正式多益（Part 1 6 題…Part 7 54 題，見 `toeic_mock/README.md`）。
-  同一回的 Part 1～7 合起來是一份完整的 200 題，全部考完首頁顯示參考分數（`scaled()` 近似換算，標明只是參考）
+  同一回的 Part 1～7 合起來是一份完整的 200 題
+- **預估分數邊考邊累加**（2026-12 使用者要求「依照每一回的完成度慢慢出現分數或慢慢加上去」）：`round_estimate()` 把同一回考過的 Part 答對題數加進聽力／閱讀原始分數再換算（`scaled()`，`SCALE_POINTS` 取坊間換算表各區間中間值內插，聽力 5～495、閱讀 5～495），
+  所以每考完一個 Part 分數就往上加，7 個都考完是完整的預估總分。卡片 `templates/_toeic_score.html`（樣式 `toeic_mock.css` 的 `.ts-*`）：
+  首頁最上面「預估分數」每回一張（有考過的回才出現；P1～P7 小格標已考／未考，點了看檢討或去作答），檢討頁答對題數下面一張，數字從「這個 Part 加進來前」跳到現在、標「Part N 加進來 +X 分」。一律標「預估」
 - 網址 `/toeic-mock/<id>`（首頁：比照雅思模擬考首頁，Part 1～7 一個 Part 一張大卡片（圖示、名稱、說明、「N 回可以考」），錯題本＋最近成績在最下面；2026-12 使用者要求）、`/part/<n>`（那個 Part 的各回卡片）、`/P3-2`（作答，POST 交卷）、`/result/<作答id>`（檢討）、`/mistakes?part=3`（錯題本：每回最近一次答錯的題目）、
   `/audio/P3-2/<第幾段>`（錄音）。作答紀錄 `ToeicMockAttempt`（part、rnd、answers、correct、total）
 - **聽力錄音不用另外產生**：伺服器依題庫文字一句一句用 edge-tts 產生（`word_audio.ensure_audio`，共用快取），網址只有編號、不送文字；
