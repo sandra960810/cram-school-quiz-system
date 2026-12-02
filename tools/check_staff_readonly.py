@@ -177,8 +177,8 @@ check(amy.post(f'/admin/students/{sid}', data={'csrf': 'tok', 'action': 'reopen'
 boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'leads_on'})
 check(amy.get('/admin/leads').status_code == 200, '工作人員重新開放後看得到')
 r = boss.post('/admin/staff/boss', data={'csrf': 'tok', 'action': 'leads_off'}, follow_redirects=True)
-check('自己的諮詢名單權限不能改' in r.get_data(as_text=True) and boss.get('/admin/leads').status_code == 200,
-      '管理者不能關掉自己的諮詢名單（避免沒人能看）')
+check('擁有者一定看得到諮詢名單' in r.get_data(as_text=True) and boss.get('/admin/leads').status_code == 200,
+      '擁有者關不掉自己的諮詢名單')
 
 print('管理者的諮詢名單權限也能設定')
 with open(admin_file, encoding='utf-8') as f:
@@ -197,6 +197,28 @@ boss.post('/admin/staff/boss2', data={'csrf': 'tok', 'action': 'leads_on'})
 check(boss2.get('/admin/leads').status_code == 200, '重新開放後看得到')
 html = boss.get('/admin/staff').get_data(as_text=True)
 check(html.count('可看諮詢名單') >= 2, '管理者帳號也標示能不能看諮詢名單')
+
+print('只有擁有者能設定諮詢名單（2026-12 使用者要求「只有我能設置」）')
+check(admin.owner_of(json.load(open(admin_file, encoding='utf-8'))['users']) == 'boss', '最早建立的管理者是擁有者')
+check('擁有者' in html, '帳號頁標示擁有者')
+html2 = boss2.get('/admin/staff').get_data(as_text=True)
+check('開放諮詢名單' not in html2 and '關閉諮詢名單' not in html2, '其他管理者看不到開放／關閉諮詢名單按鈕')
+boss2.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'leads_off'})
+check(amy.get('/admin/leads').status_code == 200, '其他管理者直接送表單也關不掉別人的名單（伺服器擋）')
+boss2.post('/admin/staff/boss2', data={'csrf': 'tok', 'action': 'leads_on'})
+for act in ('disable', 'make_staff', 'make_viewer'):
+    boss2.post('/admin/staff/boss', data={'csrf': 'tok', 'action': act})
+boss2.post('/admin/staff/boss', data={'csrf': 'tok', 'action': 'reset', 'password': 'newpass1234'})
+d = json.load(open(admin_file, encoding='utf-8'))['users']['boss']
+check(d['role'] == 'admin' and d['active'] and not d.get('must_change'), '其他管理者不能停用、降級、重設擁有者的密碼')
+check('擁有者的帳號只有本人能管理' in html2, '其他管理者看到擁有者那列沒有操作按鈕')
+boss.post('/admin/staff/boss2', data={'csrf': 'tok', 'action': 'leads_off'})
+check(boss2.get('/admin/leads').status_code == 403, '擁有者照樣能關掉其他管理者的名單')
+check(boss.get('/admin/leads').status_code == 200, '擁有者一定看得到名單')
+data = json.load(open(admin_file, encoding='utf-8'))
+data['users']['boss2']['owner'] = True
+json.dump(data, open(admin_file, 'w', encoding='utf-8'))
+check(admin.owner_of(data['users']) == 'boss2', '帳號有 owner 標記時以標記為準')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

@@ -224,12 +224,34 @@ def login_required(view):
     return wrapper
 
 
+def owner_of(users):
+    """擁有者帳號（補習班經營者本人）：只有擁有者能開放／關閉別人的諮詢名單（2026-12 使用者要求「只有我能設置」）。
+    帳號有 owner 標記的那個；沒有標記時是最早建立、還能用的管理者（原本共用密碼轉來的 admin 或櫃台電腦第一次設定的帳號）。"""
+    admins = [(k, u) for k, u in users.items() if u.get('role') == 'admin' and u.get('active') and u.get('status') != 'pending']
+    marked = [k for k, u in admins if u.get('owner')]
+    if marked:
+        return marked[0]
+    admins.sort(key=lambda kv: (kv[1].get('created_at') or '', kv[0] != 'admin', kv[0]))
+    return admins[0][0] if admins else None
+
+
+def owner_name():
+    return owner_of(_load_users())
+
+
+def is_owner(u=None):
+    u = current_user() if u is None else u
+    return bool(u and u.get('username') and u['username'] == owner_name())
+
+
 def can_view_leads(u=None):
-    """能不能看官網諮詢名單（2026-12 使用者要求另外開權限，管理者也要能設定）：看帳號的 leads 開關；
-    沒設定過時管理者、工作人員預設可以，唯讀人員預設不行。自己的開關不能改，所以動手關別人的管理者一定還看得到。"""
+    """能不能看官網諮詢名單（2026-12 使用者要求另外開權限）：擁有者一定可以；其他人看帳號的 leads 開關，
+    只有擁有者能改。沒設定過時管理者、工作人員預設可以，唯讀人員預設不行。"""
     u = current_user() if u is None else u
     if not u:
         return False
+    if is_owner(u):
+        return True
     if 'leads' in u:
         return bool(u['leads'])
     return u.get('role') in ('admin', 'staff')
@@ -304,7 +326,7 @@ def read_log(target=None, user=None, limit=20):
 @bp.app_context_processor
 def _inject():
     return {'admin_csrf': session.get('admin_csrf', ''), 'staff_user': current_user, 'staff_roles': ROLES,
-            'staff_readonly': is_readonly, 'can_view_leads': can_view_leads,
+            'staff_readonly': is_readonly, 'can_view_leads': can_view_leads, 'is_owner': is_owner, 'owner_name': owner_name,
             'pending_staff_count': lambda: sum(u.get('status') == 'pending' for u in _load_users().values())}
 
 
@@ -333,7 +355,8 @@ def setup():
             users[vals['username']] = dict(name=vals['name'] or vals['username'], role='admin',
                                            password_hash=generate_password_hash(pw), active=True,
                                            version=secrets.token_hex(8), must_change=False,
-                                           created_at=_now(), created_by='櫃台電腦第一次設定', last_login=_now())
+                                           created_at=_now(), created_by='櫃台電腦第一次設定', last_login=_now(),
+                                           owner=not any(v.get('owner') and v.get('role') == 'admin' for v in users.values()))
             return users[vals['username']]['version']
         if not error:
             version = _update(add)
@@ -549,6 +572,9 @@ def staff_update(username):
         if not u:
             return '找不到這個帳號'
         others_admin = any(k != username and v.get('role') == 'admin' and v.get('active') for k, v in users.items())
+        owner = owner_of(users)
+        if username == owner and username != me and action in ('disable', 'make_staff', 'make_viewer', 'reset'):
+            return '擁有者的帳號只有本人能管理（停用、降級、重設密碼都不行）'
         if action in ('disable', 'make_staff', 'make_viewer') and username == me:
             return '不能停用或降級自己的帳號'
         if action in ('disable', 'make_staff', 'make_viewer') and u.get('role') == 'admin' and not others_admin:
@@ -575,8 +601,10 @@ def staff_update(username):
         elif action == 'make_viewer':
             u['role'] = 'viewer'
         elif action in ('leads_on', 'leads_off'):
+            if me != owner:
+                return '只有擁有者能開放或關閉諮詢名單'
             if username == me:
-                return '自己的諮詢名單權限不能改，請另一位管理者幫你設定'
+                return '擁有者一定看得到諮詢名單'
             u['leads'] = action == 'leads_on'
             return None   # 只改權限，不用讓對方重新登入
         elif action == 'reset':
