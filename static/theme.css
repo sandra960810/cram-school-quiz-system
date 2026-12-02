@@ -185,7 +185,6 @@ body:not(.site) :is(.dex-card, .fav-card) { border-radius: 14px; }
     body:not(.site) :is(.nav-back, .nav-next) { padding: 8px 14px; font-size: 14px; }
     body:not(.site) :is(.nav-back, .nav-next) .arrow { font-size: 16px; }
     body:not(.site) .nav-row { margin-bottom: 12px; }
-    body:not(.site) .ui-voice-toggle { height: 36px; padding: 0 12px; font-size: 13px; right: 12px; bottom: 12px; }
 
     /* 標題橫幅（各頁名稱不同：welcome-banner、summary、banner、header） */
     body:not(.site) :is(.welcome-banner, .summary, .banner, .header) { padding: 18px 18px; border-radius: 14px; margin-bottom: 18px; }
