@@ -60,7 +60,7 @@
 <body>
 <div class="container">
     <div class="nav-row">
-        <a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back"><span class="arrow">←</span>主介面</a>
+        <a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back">回主介面</a>
     </div>
     <div class="summary">
         <h1>{{ icon('library') }} 單字庫</h1>
@@ -78,8 +78,8 @@
     {# 收藏和單字測驗：以前是兩條大橫幅擋在主題前面，改成一排小按鈕 #}
     <div class="side-links">
         <a href="{{ url_for('learn_favorites', student_id=student.id) }}" class="side-link fav">{{ icon('star') }} 我的收藏<b>{{ favorite_count }}</b></a>
-        {% if has_feature('vocab_quiz') %}<a href="{{ url_for('vocab_quiz.quiz_home', student_id=student.id) }}" class="side-link">{{ icon('quiz') }} 背單字神器<span class="go-arrow">→</span></a>{% endif %}
-        {% if roots_enabled() %}<a href="{{ url_for('word_roots.roots_home', student_id=student.id) }}" class="side-link">{{ icon('puzzle') }} 字根字首<span class="go-arrow">→</span></a>{% endif %}
+        {% if has_feature('vocab_quiz') %}<a href="{{ url_for('vocab_quiz.quiz_home', student_id=student.id) }}" class="side-link">{{ icon('quiz') }} 背單字神器</a>{% endif %}
+        {% if roots_enabled() %}<a href="{{ url_for('word_roots.roots_home', student_id=student.id) }}" class="side-link">{{ icon('puzzle') }} 字根字首</a>{% endif %}
     </div>
 
 
@@ -97,7 +97,7 @@
             {% endif %}
                 <div class="theme-icon">{{ icon(t.icon) }}</div>
                 <div class="theme-content">
-                    <div class="theme-title">{{ t.label }}{% if clickable %}<span class="go-arrow">→</span>{% endif %}</div>
+                    <div class="theme-title">{{ t.label }}</div>
                     <div class="theme-desc">{{ t.desc }}</div>
                     {% if t.locked %}
                         <div class="theme-progress">{{ icon('lock') }} 尚未開通{% if t.total %}・共 {{ t.total }} 字{% endif %}</div>
@@ -130,7 +130,7 @@
         });
         async function run() {
             let q = input.value.trim();
-            // 日檢：打羅馬拼音也找得到（gakkou → がっこう）
+            // 日檢：打羅馬拼音也找得到（gakkou がっこう）
             if (window.KanaKeyboard && /^[a-z' -]+$/i.test(q)) q = KanaKeyboard.romajiToKana(q, true);
             const my = ++seq;
             if (!q) { box.innerHTML = ''; info.hidden = true; return; }

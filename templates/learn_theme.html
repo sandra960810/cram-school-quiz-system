@@ -73,7 +73,7 @@
 <body>
 <div class="container">
     <div class="nav-row">
-        <a href="{{ url_for('learn_home', student_id=student.id) }}" class="nav-back"><span class="arrow">←</span>所有主題</a>
+        <a href="{{ url_for('learn_home', student_id=student.id) }}" class="nav-back">回所有主題</a>
     </div>
 
     <div class="header">
@@ -92,13 +92,13 @@
         <div class="actions">
             <a class="btn btn-learn {% if not swipe_count %}disabled{% endif %}"
                href="{{ url_for('learn_study', student_id=student.id, theme_key=theme.key, mode='swipe', letter=letter) }}">
-                {{ icon('swipe') }} 開始<span class="go-arrow">→</span>
+                {{ icon('swipe') }} 開始
             </a>
             {# 沒有不熟的字時不顯示，免得多一顆按不下去的灰按鈕 #}
             {% if weak_count %}
             <a class="btn btn-weak"
                href="{{ url_for('learn_study', student_id=student.id, theme_key=theme.key, mode='weak', letter=letter) }}">
-                {{ icon('dot') }} 只練不熟區{{ scope }}（{{ [weak_count, batch]|min }} 個）<span class="go-arrow">→</span>
+                {{ icon('dot') }} 只練不熟區{{ scope }}（{{ [weak_count, batch]|min }} 個）
             </a>
             {% endif %}
         </div>

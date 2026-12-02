@@ -46,7 +46,7 @@
 <div class="dashboard-container">
     {% include '_brand.html' %}
     <div class="nav-row">
-        <a href="/dashboard/{{ student.id }}" class="nav-back"><span class="arrow">←</span>選擇考試</a>
+        <a href="/dashboard/{{ student.id }}" class="nav-back">回選擇考試</a>
     </div>
     <!-- 歡迎看板 -->
     <div class="welcome-banner">
@@ -75,7 +75,7 @@
         <a href="/phonics/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('volume') }}</div>
-            <div class="menu-title">學發音<span class="go-arrow">→</span></div>
+            <div class="menu-title">學發音</div>
             <div class="menu-desc">看 KK 音標，聽單字怎麼唸</div>
         </a>
         {% endif %}
@@ -84,7 +84,7 @@
         <a href="/learn/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('library') }}</div>
-            <div class="menu-title">單字庫<span class="go-arrow">→</span></div>
+            <div class="menu-title">單字庫</div>
             <div class="menu-desc">一張一張滑卡背<br>已熟 {{ unlocked_count }} / {{ total_count }} 字</div>
         </a>
         {% endif %}
@@ -93,7 +93,7 @@
         <a href="/vocab-quiz/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('quiz') }}</div>
-            <div class="menu-title">背單字神器<span class="go-arrow">→</span></div>
+            <div class="menu-title">背單字神器</div>
             <div class="menu-desc">一關一關闖，背過的字越練越熟</div>
         </a>
         {% endif %}
@@ -102,21 +102,21 @@
         <a href="/toeic-mock/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('exam') }}</div>
-            <div class="menu-title">模擬考<span class="go-arrow">→</span></div>
+            <div class="menu-title">模擬考</div>
             <div class="menu-desc">Part 1～7 分開練，美英澳加口音<br>交卷看解析、錯題本</div>
         </a>
         {% elif 'mock' in features and exam.key == 'toefl' %}{% set ns.n = ns.n + 1 %}
         <a href="/toefl-mock/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('exam') }}</div>
-            <div class="menu-title">模擬考<span class="go-arrow">→</span></div>
+            <div class="menu-title">模擬考</div>
             <div class="menu-desc">2026 新制閱讀、聽力，美國口音<br>交卷看解析、錯題本</div>
         </a>
         {% elif 'mock' in features %}{% set ns.n = ns.n + 1 %}
         <a href="/jlpt-mock/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('exam') }}</div>
-            <div class="menu-title">模擬考<span class="go-arrow">→</span></div>
+            <div class="menu-title">模擬考</div>
             <div class="menu-desc">N5～N1 各一回<br>交卷馬上看正解</div>
         </a>
         {% endif %}
@@ -125,7 +125,7 @@
         <a href="/topik-mock/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('exam') }}</div>
-            <div class="menu-title">模擬考<span class="go-arrow">→</span></div>
+            <div class="menu-title">模擬考</div>
             <div class="menu-desc">TOPIK I・TOPIK II 各一回<br>交卷看正解、算出級數</div>
         </a>
         {% endif %}
@@ -134,7 +134,7 @@
         <a href="/exam/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('exam') }}</div>
-            <div class="menu-title">模擬考<span class="go-arrow">→</span></div>
+            <div class="menu-title">模擬考</div>
             <div class="menu-desc">聽、讀、寫、說，交卷自動改</div>
         </a>
         {% endif %}

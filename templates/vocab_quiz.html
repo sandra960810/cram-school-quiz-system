@@ -137,8 +137,8 @@
 <body>
 <div class="page">
     <div class="nav-row">
-        <a href="{{ back_url }}" class="nav-back"><span class="arrow">←</span>背單字神器</a>
-        <a href="{{ learn_url }}" class="nav-next">{{ icon('library') }} 回去滑卡<span class="arrow">→</span></a>
+        <a href="{{ back_url }}" class="nav-back">回背單字神器</a>
+        <a href="{{ learn_url }}" class="nav-next">{{ icon('library') }} 回去滑卡</a>
     </div>
     <div class="scope"><span>{{ icon('quiz') }} {{ scope_label }}</span></div>
 
@@ -147,7 +147,7 @@
         <h2 style="margin-top:0">這個範圍裡沒有可以考的字</h2>
         <p style="color:var(--muted); line-height:1.7">換一個範圍，或改選「範圍內全部的字」就能考。</p>
         <a href="{{ learn_url }}" class="big-btn primary">{{ icon('library') }} 去單字庫背單字</a>
-        <a href="{{ back_url }}" class="big-btn secondary">← 換一個範圍</a>
+        <a href="{{ back_url }}" class="big-btn secondary">換一個範圍</a>
     </div>
     {% else %}
     <div id="progress" hidden>
@@ -228,7 +228,7 @@
                 <div style="color:var(--muted)">共 ${QUESTIONS.length} 題</div>
                 <div class="intro-types">${Object.keys(counts).map(t => `<span class="qtype ${t}">${TYPE_ICON[t]} ${TYPE_NAMES[t]} ${counts[t]}</span>`).join('')}</div>
                 ${counts.dictate ? '<p style="color:var(--muted);font-size:14px;margin:0 0 14px">{{ icon('headphones') }} 有聽寫題，請開聲音</p>' : ''}
-                <button class="btn next" id="go">開始 →</button>
+                <button class="btn next" id="go">開始</button>
             </div>`;
         document.getElementById('go').addEventListener('click', () => {
             document.getElementById('progress').hidden = false;
@@ -407,7 +407,7 @@
                     <button class="play-sm" id="fb-sent-play" data-sound="none" aria-label="播放整句">{{ icon('volume') }}</button></div>` : ''}
                 ${!ok && typed ? '<div class="retry-tip" id="retry-tip">在下面的框框照著再打一次，打對了就換下一題</div>' : ''}
             </div>`;
-        const nextLabel = idx + 1 < QUESTIONS.length ? '下一題 →' : '看成績 →';
+        const nextLabel = idx + 1 < QUESTIONS.length ? '下一題' : '看成績';
         document.getElementById('nav').innerHTML = `<button class="btn next${!ok && typed ? ' skip' : ''}" id="next-btn">${!ok && typed ? '跳過，' + nextLabel : nextLabel}</button>`;
         document.getElementById('fb-play').addEventListener('click', () => say(sayAnswer));
         const sentPlay = document.getElementById('fb-sent-play');
@@ -464,7 +464,7 @@
                 <a href="${RETRY_URL}" class="big-btn primary">再考一次</a>
                 ${wrong.length ? `<a href="${WEAK_URL}" class="big-btn orange">{{ icon('dot') }} 只考不熟區</a>` : ''}
                 <a href="${LEARN_URL}" class="big-btn secondary">{{ icon('library') }} 回去滑卡</a>
-                <a href="${BACK_URL}" class="big-btn secondary">← 回闖關首頁</a>
+                <a href="${BACK_URL}" class="big-btn secondary">回闖關首頁</a>
             </div>`;
         stage.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', () => say(b.dataset.say)));
         AITutor.mount(stage);   // 每個答錯的字下面：問 AI 老師為什麼錯

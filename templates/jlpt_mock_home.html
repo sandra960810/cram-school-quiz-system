@@ -35,8 +35,6 @@
         .round > summary { cursor: pointer; font-weight: bold; font-size: 16px; color: var(--deep); padding: 10px 0;
                            display: flex; align-items: center; gap: 10px; list-style: none; }
         .round > summary::-webkit-details-marker { display: none; }
-        .round > summary::before { content: '▸'; color: var(--primary); }
-        .round[open] > summary::before { content: '▾'; }
         .pill.none { background: var(--surface-2); color: var(--muted); }
         .note { font-size: 13px; color: var(--muted); line-height: 1.7; margin-top: 6px; }
     </style>
@@ -44,7 +42,7 @@
 <body>
 <div class="exam-wrap">
     <div class="nav-row">
-        <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key='jlpt') }}" class="nav-back"><span class="arrow">←</span>日檢</a>
+        <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key='jlpt') }}" class="nav-back">回日檢</a>
     </div>
     <div class="banner">
         <h1>{{ icon('exam') }} 日檢模擬考</h1>
@@ -52,7 +50,6 @@
         <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='jlpt') }}">
             <span class="ai-cta-ic">{{ icon('target') }}</span>
             <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依你各科的答對率和不熟的字出題</span>
-            <span class="arrow" style="color:var(--primary)">→</span>
         </a>
     </div>
 

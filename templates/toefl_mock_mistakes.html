@@ -23,7 +23,7 @@
 {% import '_toefl_q.html' as T with context %}
 <div class="exam-wrap">
     <div class="nav-row">
-        <a href="{{ url_for('toefl_mock.home', student_id=student.id) }}" class="nav-back"><span class="arrow">←</span>托福模擬考</a>
+        <a href="{{ url_for('toefl_mock.home', student_id=student.id) }}" class="nav-back">回托福模擬考</a>
     </div>
     <div class="exam-head">
         <span class="exam-tag">錯題本</span>
@@ -39,7 +39,7 @@
     {% set test = grp.test %}
     <div data-base="{{ url_for('toefl_mock.audio', student_id=student.id, key=test.id, i=0)[:-1] }}">
         <div class="src"><span>{{ test.info.name }}・第 {{ test.round }} 回（錯 {{ grp.count }} 題）</span>
-            <a href="{{ url_for('toefl_mock.take', student_id=student.id, sec=test.section, rnd=test.round) }}">重新作答這一回 →</a></div>
+            <a href="{{ url_for('toefl_mock.take', student_id=student.id, sec=test.section, rnd=test.round) }}">重新作答這一回</a></div>
         {% set only = [] %}{% for s in grp.sets %}{% for it in s.wrong %}{% set _ = only.append(it.n) %}{% endfor %}{% endfor %}
         {% for s in grp.sets %}
             {{ T.group(s.g, loop.index0, 'review', grp.given, grp.attempt, only) }}

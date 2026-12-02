@@ -22,7 +22,7 @@
 {% import '_toeic_q.html' as T with context %}
 <div class="exam-wrap">
     <div class="nav-row">
-        <a href="{{ url_for('toeic_mock.home', student_id=student.id) }}" class="nav-back"><span class="arrow">←</span>多益模擬考</a>
+        <a href="{{ url_for('toeic_mock.home', student_id=student.id) }}" class="nav-back">回多益模擬考</a>
     </div>
     <div class="exam-head">
         <span class="exam-tag">錯題本</span>
@@ -40,7 +40,7 @@
     {% for s in grp.sets %}
     <div class="sheet t-set">
         <div class="src"><span>Part {{ part }} {{ test.info.name }}・第 {{ test.round }} 回{% if loop.first %}（錯 {{ grp.count }} 題）{% endif %}</span>
-            {% if loop.first %}<a href="{{ url_for('toeic_mock.take', student_id=student.id, part=part, rnd=test.round) }}">重新作答這一回 →</a>{% endif %}</div>
+            {% if loop.first %}<a href="{{ url_for('toeic_mock.take', student_id=student.id, part=part, rnd=test.round) }}">重新作答這一回</a>{% endif %}</div>
         {{ T.passage(s.g, part) }}
         {% if part in (3, 4) %}{{ T.script(s.g, part, None) }}{% endif %}
         {% for it in s.wrong %}

@@ -163,7 +163,7 @@
 {% set PLAY_ICON %}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06A9 9 0 0 0 14 3.23z"/></svg>{% endset %}
 <div class="page">
     <div class="nav-row">
-        <a href="{{ back_url }}" class="nav-back"><span class="arrow">←</span>{{ (back_label or '返回主題').replace('返回', '回') }}</a>
+        <a href="{{ back_url }}" class="nav-back">{{ (back_label or '返回主題').replace('返回', '回') }}</a>
     </div>
 
     <div class="badges">
@@ -201,7 +201,7 @@
                 {% if roots_enabled() %}<div class="roots" id="roots-box" hidden></div>{% endif %}
                 {% if exam.lang == 'ja' %}
                 <div class="conj" id="conj-box" style="display:none">
-                    <button class="conj-toggle" data-sound="none" onclick="toggleConj()"><span id="conj-title">動詞變化</span><span class="caret">▾</span></button>
+                    <button class="conj-toggle" data-sound="none" onclick="toggleConj()"><span id="conj-title">動詞變化</span></button>
                     <table class="conj-table" lang="ja"><tbody id="conj-body"></tbody></table>
                 </div>
                 {% endif %}
@@ -216,17 +216,17 @@
 
         <div class="swipe-actions">
             <button class="swipe-btn dont" id="btn-dont" data-sound="none" onclick="decide('unfamiliar')">
-                <span>←</span> 不熟
+                不熟
             </button>
             <button class="swipe-btn know" id="btn-know" data-sound="none" onclick="decide('familiar')">
-                熟 <span>→</span>
+                熟
             </button>
         </div>
         {% if mode == 'view' %}
         <div class="browse">
-            <button class="browse-btn" id="btn-prev" data-sound="none" onclick="go(-1)">← 上一個</button>
+            <button class="browse-btn" id="btn-prev" data-sound="none" onclick="go(-1)">上一個</button>
             <span class="browse-count" id="browse-count"></span>
-            <button class="browse-btn" id="btn-next" data-sound="none" onclick="go(1)">下一個 →</button>
+            <button class="browse-btn" id="btn-next" data-sound="none" onclick="go(1)">下一個</button>
         </div>
         {% endif %}
         <div class="error" id="error-display"></div>
@@ -344,16 +344,16 @@
             UI.play('done');
         }
         const again = totalWords
-            ? `<a href="${againUrl}" class="big-btn primary">再滑一輪 <span class="go-arrow">→</span></a>` : '';
+            ? `<a href="${againUrl}" class="big-btn primary">再滑一輪</a>` : '';
         stage.innerHTML = `
             <div class="summary">
                 <h2>${title}</h2>
                 ${totalWords ? `<div class="stats"><div class="stat k"><span class="n">${knowCount}</span>熟</div><div class="stat u"><span class="n">${dontCount}</span>不熟</div></div>` : ''}
                 <div id="root-recs" class="root-recs" hidden></div>
                 ${again}
-                ${QUIZ_OK && !isView && (knowCount + dontCount) ? `<a href="${quizUrl}" class="big-btn quiz">{{ icon('quiz') }} 馬上闖關考剛學的字 <span class="go-arrow">→</span></a>` : ''}
-                <a href="${backUrl}" class="big-btn secondary"><span>←</span> ${backLabel.replace('返回', '回到')}</a>
-                <a href="${homeUrl}" class="big-btn secondary"><span>←</span> 選擇其他主題</a>
+                ${QUIZ_OK && !isView && (knowCount + dontCount) ? `<a href="${quizUrl}" class="big-btn quiz">{{ icon('quiz') }} 馬上闖關考剛學的字</a>` : ''}
+                <a href="${backUrl}" class="big-btn secondary">${backLabel.replace('返回', '回到')}</a>
+                <a href="${homeUrl}" class="big-btn secondary">選擇其他主題</a>
             </div>`;
         showRootRecs();
         const wrap = document.getElementById('progress-wrap');
@@ -608,7 +608,7 @@
             below.innerHTML = withWords.length ? `<h3>${UI.icon ? UI.icon('puzzle') : ''} 同一家族的字，一起記更快</h3>` + withWords.map(f => `
                 <div class="root-fam">
                     <div class="root-head"><span class="root-kind">${escH(f.kind_name)}</span><b>${escH(f.form)}</b>＝${escH(f.meaning)}
-                        <a class="root-more" href="${escH(f.url)}" data-sound="tap">整組 ${f.total} 字 →</a></div>
+                        <a class="root-more" href="${escH(f.url)}" data-sound="tap">整組 ${f.total} 字</a></div>
                     ${f.words.map(x => {
                         const inner = `<span class="status-chip ${x.status}">${STATUS_NAME[x.status] || ''}</span>
                             <div class="word-row"><span class="word">${markPart(x.word, f)}</span>
@@ -617,10 +617,10 @@
                             <div class="meaning">${escH(x.meaning)}</div>
                             ${x.sentence ? `<div class="sentence"><div class="sentence-body"><span>${escH(x.sentence)}</span>${x.sentence_zh ? `<span class="sentence-zh">${escH(x.sentence_zh)}</span>` : ''}</div>
                                 <button class="play-btn small" data-sound="none" data-say="${escH(x.sentence)}" title="播放例句" aria-label="播放例句">${playSvg}</button></div>` : ''}`;
-                        return isView ? `<a class="rcard" href="${escH(x.url)}" data-sound="tap">${inner}<span class="open-hint">點開這張單字卡 →</span></a>`
+                        return isView ? `<a class="rcard" href="${escH(x.url)}" data-sound="tap">${inner}<span class="open-hint">點開這張單字卡</span></a>`
                                       : `<div class="rcard">${inner}</div>`;
                     }).join('')}
-                    ${f.more ? `<a class="root-more" style="display:block;margin-top:8px" href="${escH(f.url)}">這組還有 ${f.more} 個字 →</a>` : ''}
+                    ${f.more ? `<a class="root-more" style="display:block;margin-top:8px" href="${escH(f.url)}">這組還有 ${f.more} 個字</a>` : ''}
                 </div>`).join('') : '';
             below.querySelectorAll('button[data-say]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); speak(b.dataset.say); }));
             below.hidden = !withWords.length;
@@ -637,7 +637,7 @@
             if (!fams.length) return;
             el.innerHTML = `<h3>${UI.icon ? UI.icon('puzzle') : ''} 推薦接著背：剛剛的字有這些字根字首</h3>` + fams.map(f => `
                 <a class="root-rec" href="${escH(f.study_url)}" data-sound="tap"><span class="root-kind">${escH(f.kind_name)}</span>
-                    <span><b>${escH(f.form)}</b>＝${escH(f.meaning)}</span><span class="go">還有 ${f.new + f.unfamiliar} 字要背 →</span></a>`).join('');
+                    <span><b>${escH(f.form)}</b>＝${escH(f.meaning)}</span><span class="go">還有 ${f.new + f.unfamiliar} 字要背</span></a>`).join('');
             el.hidden = false;
         } catch (e) {}
     }
