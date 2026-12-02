@@ -38,6 +38,8 @@
         {% if r.source and not r.source.startswith('http') %}<dt>來源</dt><dd>{{ r.source }}</dd>{% endif %}
         {% if r.mock %}<dt>模考成績</dt><dd>{{ r.mock }}</dd>{% endif %}
     </dl>
+    {% if staff_readonly() %}{% if r.staff_note %}<p class="muted" style="grid-column:1/-1;margin:0">工作人員備註：{{ r.staff_note }}</p>{% endif %}
+    {% else %}
     <form method="post" action="{{ url_for('admin.lead_update', lead_id=r.id, back=status) }}">
         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
         <input type="text" name="staff_note" value="{{ r.staff_note }}" placeholder="工作人員備註（例如：已約週六試聽）">
@@ -49,6 +51,7 @@
         <button class="btn small ghost" name="status" value="new">只存備註</button>
         {% endif %}
     </form>
+    {% endif %}
 </div>
 {% else %}
 <div class="panel muted">目前沒有資料。</div>

@@ -814,7 +814,7 @@ def lead_rows(status=None):
 
 
 @admin.bp.route('/leads')
-@admin.writer_required
+@admin.leads_required
 def leads():
     status = request.args.get('status', 'new')
     with conn() as c:
@@ -823,7 +823,7 @@ def leads():
 
 
 @admin.bp.route('/leads/<int:lead_id>', methods=['POST'])
-@admin.writer_required
+@admin.leads_required
 def lead_update(lead_id):
     status = 'done' if request.form.get('status') == 'done' else 'new'
     with conn() as c:
@@ -840,7 +840,7 @@ def _cell(x):
 
 
 @admin.bp.route('/leads.csv')
-@admin.writer_required
+@admin.leads_required
 def leads_csv():
     out = io.StringIO()
     w = csv.writer(out)

@@ -4,7 +4,7 @@
 
 - 資料庫複製到暫存資料夾、工作人員帳號檔（admin.json）也用暫存的，不會動到真的資料
 - 檢查：唯讀人員看得到學生列表與學生資料、不能開通／修改／停用學生（直接送表單也被伺服器擋下）、
-  看不到諮詢名單、不能進工作人員帳號管理、預覽學生畫面時不能替學生送出資料；
+  看不到諮詢名單（管理者可另外開放，開了也只能看）、不能進工作人員帳號管理、預覽學生畫面時不能替學生送出資料；
   管理者可以把申請開通成唯讀人員、把現有帳號改成唯讀或改回來
 全部通過會印出「全部通過」，有錯會列出哪一項失敗。
 """
@@ -70,7 +70,9 @@ with app.app_context():
 def client_as(username):
     c = app.test_client()
     with c.session_transaction() as s:
-        s['admin'], s['admin_user'], s['admin_at'], s['admin_csrf'] = 'v-' + {'boss': 'admin', 'amy': 'staff', 'ro': 'viewer'}[username], username, time.time(), 'tok'
+        with open(admin_file, encoding='utf-8') as f:
+            version = json.load(f)['users'][username]['version']   # 改身分後 version 會換，照檔案裡的
+        s['admin'], s['admin_user'], s['admin_at'], s['admin_csrf'] = version, username, time.time(), 'tok'
     return c
 
 
@@ -150,6 +152,32 @@ r = boss.post('/admin/staff/boss', data={'csrf': 'tok', 'action': 'make_viewer'}
 check(role_of('boss') == 'admin' and '不能停用或降級自己的帳號' in r.get_data(as_text=True), '管理者不能把自己降成唯讀')
 html = boss.get('/admin/staff').get_data(as_text=True)
 check(re.search(r'tag viewer">唯讀人員', html) is not None, '帳號列表標示「唯讀人員」')
+
+print('官網諮詢名單權限另外開（管理者設定）')
+check('開放諮詢名單' in html and '不能看諮詢名單' in html, '帳號頁有「開放諮詢名單」開關與標示')
+boss.post('/admin/staff/ro', data={'csrf': 'tok', 'action': 'leads_on'})
+ro = client_as('ro')
+r = ro.get('/admin/leads')
+page = r.get_data(as_text=True)
+check(r.status_code == 200 and 'lead_update' not in page and 'name="staff_note"' not in page,
+      '唯讀人員開了權限後看得到名單，但沒有修改表單')
+check(ro.get('/admin/leads.csv').status_code == 200, '唯讀人員開了權限可以下載 CSV')
+check(ro.post('/admin/leads/1', data={'csrf': 'tok', 'status': 'done'}).status_code == 403, '唯讀人員照樣不能改名單')
+check('官網諮詢名單' in ro.get('/admin/students').get_data(as_text=True), '唯讀人員選單出現諮詢名單')
+check(role_of('ro') == 'viewer', '開權限不會改到身分')
+boss.post('/admin/staff/ro', data={'csrf': 'tok', 'action': 'leads_off'})
+check(ro.get('/admin/leads').status_code == 403, '關掉後唯讀人員又看不到')
+boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'leads_off'})
+amy = client_as('amy')
+check(amy.get('/admin/leads').status_code == 403 and amy.get('/admin/leads.csv').status_code == 403
+      and amy.post('/admin/leads/1', data={'csrf': 'tok', 'status': 'done'}).status_code == 403,
+      '工作人員也能被關掉諮詢名單（看、下載、修改都不行）')
+check(amy.post(f'/admin/students/{sid}', data={'csrf': 'tok', 'action': 'reopen'}).status_code == 302,
+      '關掉名單不影響工作人員審核學生')
+boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'leads_on'})
+check(amy.get('/admin/leads').status_code == 200, '工作人員重新開放後看得到')
+r = boss.post('/admin/staff/boss', data={'csrf': 'tok', 'action': 'leads_off'}, follow_redirects=True)
+check(boss.get('/admin/leads').status_code == 200, '管理者一定看得到諮詢名單')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

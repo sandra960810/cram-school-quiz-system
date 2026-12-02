@@ -370,11 +370,13 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - **操作紀錄**：`admin.log_action()` 寫進 `instance/staff_log.jsonl`（不進 git）：登入、開通／修改／退回／停用學生、諮詢名單、帳號管理。
   學生審核頁下方有該學生的「處理紀錄」，`/admin/staff` 有最近的操作紀錄。新增後台操作時記得呼叫 `log_action`
 - **唯讀人員**（`viewer`，2026-12 使用者要求「只能瀏覽學生資料、不能開通任何權限」）：看得到學生列表、學生資料、預覽學生畫面；
-  不能開通／修改／退回／停用學生、改權限（考試、模考回數）、看或改諮詢名單、進帳號管理。**擋在伺服器端**：`admin.login_required` 對唯讀人員一律拒絕 POST（只放行改自己密碼、登出），
-  `accounts.guard` 擋唯讀人員預覽學生畫面時替學生送出資料（作答、標熟不熟、呼叫 AI），諮詢名單用 `admin.writer_required`；AI 次數照一般學生限制。
+  不能開通／修改／退回／停用學生、改權限（考試、模考回數）、改諮詢名單、進帳號管理。**擋在伺服器端**：`admin.login_required` 對唯讀人員一律拒絕 POST（只放行改自己密碼、登出），
+  `accounts.guard` 擋唯讀人員預覽學生畫面時替學生送出資料（作答、標熟不熟、呼叫 AI），AI 次數照一般學生限制。
   樣板用 `staff_readonly()`：審核頁欄位整個 `<fieldset disabled>`、只留預覽按鈕。管理者在 `/admin/staff` 可「開通為唯讀人員」「改成唯讀」，新增帳號也能選。
-  檢查程式 `tools/check_staff_readonly.py`。**新增後台頁面時：會改資料的一律用 POST**，唯讀規則才擋得到
-- 後台路由用 `admin.login_required`（工作人員以上，唯讀人員只能 GET）、`admin.writer_required`（不含唯讀人員）或 `admin.admin_required`（只有管理者）；樣板用 `staff_user()` 取得目前登入的人
+  檢查程式 `tools/check_staff_readonly.py`（也檢查諮詢名單權限）。
+- **官網諮詢名單是另外開的權限**（2026-12 使用者要求「官網諮詢名單的權限要另外開」）：帳號的 `leads`（true／false），管理者在 `/admin/staff` 每個人按「開放／關閉諮詢名單」；
+  沒設定過時工作人員預設開、唯讀人員預設關，管理者一定開（`admin.can_view_leads`）。名單頁、CSV、修改都用 `admin.leads_required`；唯讀人員開了也只能看（名單頁不顯示修改表單）**新增後台頁面時：會改資料的一律用 POST**，唯讀規則才擋得到
+- 後台路由用 `admin.login_required`（工作人員以上，唯讀人員只能 GET）、`admin.leads_required`（有諮詢名單權限）或 `admin.admin_required`（只有管理者）；樣板用 `staff_user()` 取得目前登入的人
 - **刪除不是真的刪**：課程改成 `TRASH:原課程`，所有用課程篩選的查詢自然就看不到，學生的學習紀錄、收藏不動，
   回收區可以救回。不要改成真的刪除，學生紀錄綁在 vocab_id 上
 - **後台動過的字不會被 run.bat 的匯入蓋回去**：`Vocabulary.admin_locked` 標記，`src_key` 記下第一次動它之前
