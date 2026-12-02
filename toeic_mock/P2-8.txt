@@ -1,0 +1,202 @@
+@test 2｜8
+// Part 2 應答問題 第 8 回（7～31 題）。題目全部原創。
+
+Q
+V M-Cn W-Am
+S Where can I find the spare keys for the storage room?
+A In the top drawer of my desk.*
+A It's a large room.
+A Yes, I keep them spare.
+= 正解 (A)。Where 問備用鑰匙在哪，「在我桌子最上面的抽屜」直接回答。(B) 由 room 聯想到房間大小；(C) Where 問句不能用 Yes 回答，spare 重複字陷阱。
+
+Q
+V W-Br M-Am2
+S Who approved the new travel policy?
+A To Berlin and Prague.
+A I traveled last month.
+A The finance director did.*
+= 正解 (C)。Who 問誰核准，「財務長」直接回答。(A) 由 travel 聯想到目的地；(B) traveled 重複字陷阱。
+
+Q
+V M-Au W-Cn
+S When does the next ferry leave for Cobb Island?
+A It's a beautiful island.
+A A round-trip ticket.
+A In about fifteen minutes.*
+= 正解 (C)。When 問下一班渡輪何時開，「大約十五分鐘後」直接回答。(B) 由 ferry 聯想到船票；(A) 重複 island。
+
+Q
+V W-Am2 M-Br
+S Why is the café on the ground floor closed today?
+A A cup of coffee, please.
+A They're replacing the kitchen floor.*
+A On the ground floor.
+= 正解 (B)。Why 問為什麼沒開，「他們在換廚房地板」說明原因。(A) 由 café 聯想到點咖啡；(C) 重複 ground floor，回答地點。
+
+Q
+V M-Am W-Br2
+S How long will the software update take?
+A Please update your address.
+A It's the latest version.
+A Less than ten minutes.*
+= 正解 (C)。How long 問要多久，「不到十分鐘」直接回答。(B) 由 update 聯想到版本；(A) update 重複字陷阱。
+
+Q
+V W-Cn M-Au
+S Could you help me move these chairs to the conference room?
+A Sure, where should I put them?*
+A The conference starts tomorrow.
+A They're very comfortable.
+= 正解 (A)。請對方幫忙搬椅子，「好啊，要放哪裡？」接受請求並追問細節。(B) conference 和 conference room 字面重複；(C) 由 chairs 聯想到舒適。
+
+Q
+V M-Br2 W-Au
+S Are you taking the train or driving to the trade fair?
+A The fair ends on Sunday.
+A Yes, it was a fair price.
+A I've already bought a train ticket.*
+= 正解 (C)。選擇問句問搭火車還是開車，「我已經買了火車票」表示搭火車。(B) 選擇問句不能用 Yes 回答，fair 一字多義（公道的）；(A) 重複 fair。
+
+Q
+V W-Br M-Cn
+S Which candidate did the committee choose?
+A They chose the one from Denver.*
+A The interview went well.
+A It's a hard choice.
+= 正解 (A)。Which 問選了哪位候選人，「選了從丹佛來的那位」直接回答。(B) 由 candidate 聯想到面試；(C) choice 和 choose 同字根，但沒回答選了誰。
+
+Q
+V M-Am2 W-Am
+S Didn't Ms. Kowalski call back about the contract?
+A I'll call a taxi.
+A It's a two-year contract.
+A She left a message an hour ago.*
+= 正解 (C)。否定問句問 Kowalski 女士有沒有回電，「她一小時前留了言」回答有。(B) 重複 contract；(A) call 重複字陷阱。
+
+Q
+V W-Au M-Br2
+S I'm afraid the projector in Room 4 isn't working.
+A Let's use the one in Room 6 instead.*
+A It's a twenty-minute presentation.
+A He's working from home today.
+= 正解 (A)。說投影機壞了，「那改用 6 號室的」提出解決辦法。(B) 由 projector 聯想到簡報；(C) working 重複字陷阱，主詞 He 也不對。
+
+Q
+V M-Cn W-Br2
+S What's the code for the side entrance?
+A It's printed on the card by the door.*
+A Yes, the entrance is open.
+A The side dish was delicious.
+= 正解 (A)。What 問側門密碼是多少，「寫在門邊的卡片上」告訴對方去哪裡看，是得體的回答。(B) What 問句不能用 Yes 回答；(C) side 一字多義陷阱（配菜）。
+
+Q
+V W-Am M-Au
+S You've worked with this client before, haven't you?
+A Yes, on two projects last year.*
+A The client's office is downtown.
+A It works well.
+= 正解 (A)。附加問句問你以前跟這個客戶合作過吧，「有，去年合作過兩個案子」回答。(B) 重複 client；(C) works 重複字陷阱。
+
+Q
+V M-Br W-Am2
+S How many people signed up for the safety course?
+A Sign here, please.
+A Around twenty, so far.*
+A It's a very safe area.
+= 正解 (B)。How many 問幾個人報名，「目前大約二十人」直接回答。(A) sign 和 signed up 字形陷阱；(C) safe 和 safety 同字根。
+
+Q
+V W-Cn M-Am
+S Should I print the agenda or just e-mail it?
+A An e-mail would be fine.*
+A The agenda has five items.
+A Yes, I printed it.
+= 正解 (A)。選擇問句問要印出來還是寄電子郵件，「寄電子郵件就可以」選了一個。(B) 重複 agenda；(C) 選擇問句不能用 Yes 回答。
+
+Q
+V M-Au W-Br
+S Why don't you take a break before the next meeting?
+A It broke last week.
+A That's a good idea.*
+A The meeting room is booked.
+= 正解 (B)。Why don't you 是建議對方休息一下，「好主意」接受建議。(A) broke 和 break 字形陷阱；(C) 重複 meeting。
+
+Q
+V W-Br2 M-Cn
+S Where did you park the company van?
+A It seats eight people.
+A In the lot behind the warehouse.*
+A At around three o'clock.
+= 正解 (B)。Where 問車停在哪，「倉庫後面的停車場」直接回答。(A) 回答座位數；(C) 回答時間。
+
+Q
+V M-Am W-Au
+S Has the marketing budget been finalized?
+A The market is closed on Mondays.
+A We're still waiting for the director's approval.*
+A I bought it on sale.
+= 正解 (B)。問行銷預算定案了沒，「還在等總監核准」表示還沒。(A) market 和 marketing 字形陷阱；(C) 由 budget 聯想到買東西。
+
+Q
+V W-Am2 M-Br2
+S Who's going to pick up the clients from the airport?
+A Their flight lands at four.
+A Daniel offered to do it.*
+A Pick any one you like.
+= 正解 (B)。Who 問誰去機場接客戶，「Daniel 說他去」直接回答。(A) 回答班機時間，沒說誰去；(C) pick 重複字陷阱。
+
+Q
+V M-Cn W-Br
+S Isn't this restaurant usually busier on Fridays?
+A A table for two, please.
+A The business is in Toronto.
+A Many people are at the festival tonight.*
+= 正解 (C)。否定問句問這家餐廳週五不是比較忙嗎，「很多人今晚去參加節慶了」解釋今天人少的原因。(A) 由 restaurant 聯想到訂位；(B) business 和 busier 字形陷阱。
+
+Q
+V W-Au M-Am2
+S How do I get to the staff parking area?
+A It's free for staff.
+A About thirty spaces.
+A Take the second left after the gate.*
+= 正解 (C)。How 問怎麼去，「過了大門第二個路口左轉」指路。(B) 回答車位數；(A) 重複 staff，回答費用。
+
+Q
+V M-Br W-Cn
+S Would you like me to order lunch for the workshop?
+A I had a sandwich.
+A The workshop was very useful.
+A Thanks, that would save me some time.*
+= 正解 (C)。主動提議幫忙訂午餐，「謝謝，那可以幫我省點時間」接受提議。(B) 重複 workshop；(A) 由 lunch 聯想到三明治，但時態和意思都不對。
+
+Q
+V W-Br M-Au
+S The quarterly sales figures look better than expected.
+A Yes, the new product line really helped.*
+A A quarter past nine.
+A I'd expect so.
+= 正解 (A)。說這季業績比預期好，「對，新產品線幫了很大的忙」附和並補充原因。(B) quarter 一字多義（一刻鐘）；(C) expect 重複字，意思不通。
+
+Q
+V M-Am2 W-Br2
+S When are you moving into your new office?
+A It has a great view.
+A Right after the painters finish.*
+A I moved the boxes.
+= 正解 (B)。When 問什麼時候搬，「油漆工一完工就搬」回答時間。(A) 由 office 聯想到景觀；(C) moved 重複字陷阱。
+
+Q
+V W-Cn M-Br
+S Do you want me to reserve a hotel room for you?
+A No thanks, I'll be staying with a friend.*
+A The room is on the fifth floor.
+A Yes, they reserved it.
+= 正解 (A)。問要不要幫忙訂飯店，「不用，我住朋友家」婉拒並說明理由。(B) 重複 room；(C) Yes 後面接 they reserved it，主詞錯而且答非所問。
+
+Q
+V M-Au W-Am
+S Which floor is the accounting department on?
+A Count them again, please.
+A It moved to the seventh floor last week.*
+A The floor was just cleaned.
+= 正解 (B)。Which floor 問會計部在幾樓，「上週搬到七樓了」直接回答。(A) count 和 accounting 字形陷阱；(C) floor 重複字陷阱。

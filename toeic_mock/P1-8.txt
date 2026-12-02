@@ -1,0 +1,56 @@
+@test 1｜8
+// Part 1 照片描述 第 8 回（1～6 題）。照片是 CC0／公眾領域，來源見 static/images/toeic_mock/README.md。
+
+Q
+@img P1-8-1.jpg
+V M-Br
+A Two people are sitting on a bench in the snow.*
+A Two people are clearing snow from a path.
+A Two people are getting on a bus.
+A Two people are building a snowman.
+= 正解 (A)。雪地裡，兩個人穿著外套坐在長椅上，旁邊有公車站牌。(B) 沒有人在鏟雪；(C) 看不到公車，沒有人在上車；(D) 沒有人在堆雪人。
+
+Q
+@img P1-8-2.jpg
+V W-Am
+A Some travelers are collecting their bags.
+A A motorcycle is on display near a baggage belt.*
+A A man is riding a motorcycle through a terminal.
+A A sign is being hung from the ceiling.
+= 正解 (B)。行李轉盤旁邊展示著一台機車，前面還有說明看板。(A) 照片裡沒有旅客；(C) 沒有人騎機車；(D) 看板立在地上，沒有人在掛招牌。
+
+Q
+@img P1-8-3.jpg
+V W-Au
+A Some women are arranging flowers in vases.
+A Some women are holding bunches of flowers.*
+A Some women are buying plants at a market.
+A Some women are taking off their T-shirts.
+= 正解 (B)。幾位穿藍色 T 恤的女性手上拿著花束。(A) 沒有花瓶，也沒有人在插花；(C) 看不出在市場買植物；(D) 她們穿著 T 恤，沒有在脫。
+
+Q
+@img P1-8-4.jpg
+V M-Cn
+A Some hikers are resting beside a trail.
+A Some trees are being planted along a path.
+A A path leads through a grassy area.*
+A A fence has been built across a field.
+= 正解 (C)。一條紅土小路穿過長滿乾草的地方，通向遠處的山。(A) 照片裡沒有人；(B) 沒有人在種樹；(D) 看不到圍籬。
+
+Q
+@img P1-8-5.jpg
+V W-Br
+A A man is hanging a picture on a wall.
+A A man is stacking some chairs.
+A A man is painting a portrait.
+A A man is seated in a room full of artwork.*
+= 正解 (D)。一個男子坐在椅子上，身後的白磚牆掛滿了畫作。(A) 畫都已經掛好，他沒有在掛；(C) 他沒有在畫畫；(B) 椅子沒有疊起來，他也沒在搬。
+
+Q
+@img P1-8-6.jpg
+V M-Am
+A Some clothes have been hung on wooden hangers.*
+A Some shirts are being folded on a table.
+A A customer is trying on a dress.
+A Some hangers are lying on the floor.
+= 正解 (A)。一排木頭衣架上掛著衣服。(B) 沒有人在摺衣服；(C) 照片裡沒有人；(D) 衣架都掛在架上，不在地上。

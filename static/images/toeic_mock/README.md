@@ -48,3 +48,9 @@
 | P1-7-4.jpg | flickr，Terry Kearney：https://www.flickr.com/photos/24490288@N04/47173927081 | CC0 |
 | P1-7-5.jpg | flickr，Foto Miki Digital：https://www.flickr.com/photos/96511847@N04/10798118844 | PDM |
 | P1-7-6.jpg | wikimedia，Paulina on earth：https://commons.wikimedia.org/w/index.php?curid=147778136 | CC0 |
+| P1-8-1.jpg | flickr，D Coetzee：https://www.flickr.com/photos/29507259@N02/3568037062 | CC0 |
+| P1-8-2.jpg | wikimedia，Thomson200：https://commons.wikimedia.org/w/index.php?curid=82142144 | CC0 |
+| P1-8-3.jpg | flickr，Wonderlane：https://www.flickr.com/photos/71401718@N00/5994123775 | CC0 |
+| P1-8-4.jpg | flickr，Coconino NF Photography：https://www.flickr.com/photos/42034606@N05/38152956565 | CC0 |
+| P1-8-5.jpg | flickr，danor shtruzman：https://www.flickr.com/photos/7706627@N07/34716950435 | PDM |
+| P1-8-6.jpg | flickr，Artem Beliaikin：https://www.flickr.com/photos/157635012@N07/50179598477 | CC0 |

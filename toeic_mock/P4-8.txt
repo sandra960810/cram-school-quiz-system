@@ -1,0 +1,214 @@
+@test 4｜8
+// Part 4 簡短獨白 第 8 回（71～100 題）。題目全部原創。
+
+# telephone message
+> M-Am: Hello, this message is for Ms. Laura Bennett. This is Steve from the service department at Harwood Motors. We've received notice from the manufacturer that some cars of your model need a free safety check on the seat belts. The check takes about forty-five minutes, and there is no charge for the work. We have openings this Thursday and Friday morning. While you wait, you're welcome to use our customer lounge, which has free Wi-Fi and coffee. Please call us at 555-0139 to book a time.
+Q Who most likely is the speaker?
+A A car salesperson
+A A driving instructor
+A A service department employee*
+A An insurance agent
+= 正解 (C)。他說自己是 Harwood Motors 維修部（service department）的 Steve。
+Q What is the purpose of the call?
+A To ask for a payment
+A To sell a new car
+A To offer a free inspection*
+A To confirm a rental
+= 正解 (C)。原廠通知這款車要免費檢查安全帶，他打來約時間。
+Q What does the speaker say about the customer lounge?
+A It is being renovated.
+A It has a children's play area.
+A It is open only on weekends.
+A It offers free refreshments.*
+= 正解 (D)。他說休息室有免費 Wi-Fi 和咖啡，可以邊等邊用。
+
+# announcement
+> W-Br: Good afternoon, passengers. We are now approaching Elmhurst, where this train will stop for about ten minutes while we change crews. Passengers traveling to Northfield, please stay on board. This train will continue to Northfield after the stop. Please note that our café car will close in fifteen minutes, so if you'd like to buy something to eat or drink, now is a good time. Also, please take all of your belongings with you when you leave the train. Thank you for traveling with Coastal Rail.
+Q Why will the train stop for ten minutes?
+A To take on supplies
+A To repair a door
+A To wait for another train
+A To change workers*
+= 正解 (D)。廣播說在 Elmhurst 停十分鐘換組員（change crews）。
+Q What are passengers going to Northfield asked to do?
+A Remain on the train*
+A Change trains
+A Show their tickets
+A Move to another car
+= 正解 (A)。往 Northfield 的乘客請留在車上（stay on board）。
+Q What will happen in fifteen minutes?
+A The train will arrive in Northfield.
+A A crew member will check tickets.
+A The café car will close.*
+A The doors will open.
+= 正解 (C)。廣播說餐車十五分鐘後打烊。
+
+# excerpt from a meeting
+> M-Cn: Let's talk about the office move. As you know, we're moving to the Lindell Building on the twenty-first of next month. The movers will pack the furniture, but each of you will need to pack your own desk items. Boxes will be delivered on the tenth. On the day of the move, please work from home. Your computers will be set up at the new office by the IT team, so you won't need to do anything there. I'll send a floor plan showing where everyone will sit by the end of the week.
+Q What is the speaker mainly discussing?
+A A new hiring plan
+A The relocation of an office*
+A A furniture sale
+A A computer upgrade
+= 正解 (B)。他在說公司搬到 Lindell Building 的安排。
+Q What should listeners do on the day of the move?
+A Arrive early
+A Work from home*
+A Pack the furniture
+A Help the IT team
+= 正解 (B)。搬家當天請大家在家工作（work from home）。
+Q What will the speaker send by the end of the week?
+A A seating plan*
+A A moving schedule
+A A list of movers
+A Computer passwords
+= 正解 (A)。他說週末前會寄出顯示座位的平面圖（a floor plan showing where everyone will sit）。
+
+# radio broadcast
+> W-Au: This is Radio Bayfield with your weekend weather. We're expecting heavy rain and strong winds on Saturday, so the organizers of the Summer Sounds outdoor concert in Kellan Park have decided to move the event to Sunday afternoon. Tickets for Saturday will still be accepted on Sunday. The weather on Sunday should be dry and mild, with temperatures around twenty-two degrees. If you can't attend on Sunday, you can request a refund on the festival Web site until Friday.
+Q What is the main topic of the broadcast?
+A A new concert hall
+A Ticket prices for a festival
+A Road closures in Kellan Park
+A A change to an event because of weather*
+= 正解 (D)。因為週六有大雨強風，戶外音樂會改到週日下午。
+Q What does the speaker say about Saturday tickets?
+A They are half price.
+A They must be exchanged at the park.
+A They are no longer valid.
+A They can be used on Sunday.*
+= 正解 (D)。週六的票週日照樣可以用（will still be accepted on Sunday）。
+Q How can listeners get a refund?
+A By calling the radio station
+A By visiting the park office
+A By going to a Web site*
+A By mailing their tickets
+= 正解 (C)。週日不能去的人可以在音樂節網站申請退款，期限到週五。
+
+# advertisement
+> M-Br2: Tired of long lines at the supermarket? With FarmBox, fresh fruit and vegetables from local farms are delivered to your door every week. Choose a small box for one or two people, or a family box for four. You can skip a week or cancel at any time, with no fees. Each box comes with recipe cards that show you how to use what's inside. Visit farmbox.com today and enter the code FRESH to get your first box at half price.
+Q What does FarmBox provide?
+A Cooking classes
+A Weekly deliveries of produce*
+A Kitchen equipment
+A Restaurant meals
+= 正解 (B)。FarmBox 每週把當地農場的新鮮蔬果送到家（delivered to your door every week）。
+Q What is included in each box?
+A Recipe cards*
+A A discount coupon
+A A shopping bag
+A A farm newsletter
+= 正解 (A)。每箱附食譜卡（recipe cards）教你怎麼用裡面的食材。
+Q How can listeners get a discount?
+A By using a code online*
+A By ordering a family box
+A By signing up for a year
+A By referring a friend
+= 正解 (A)。上網輸入代碼 FRESH，第一箱半價。
+
+# tour
+> W-Am2: Welcome to the Old Town walking tour. I'm Clara, and for the next ninety minutes we'll explore the oldest part of Haverford. Our first stop is the clock tower, built in 1702, which still keeps perfect time. After that, we'll walk along Merchant Lane, where traders sold wool and spices for centuries. The streets are narrow and the stones can be slippery, so please watch your step. We'll finish at the town square, where I can recommend some good places for lunch.
+Q How long will the tour last?
+A Ninety minutes*
+A One hour
+A Thirty minutes
+A Two hours
+= 正解 (A)。導遊說接下來的九十分鐘（the next ninety minutes）會參觀舊城。
+Q Why does the speaker tell listeners to be careful?
+A The streets are busy with traffic.
+A Some shops are closed.
+A The clock tower is being repaired.
+A The ground may be slippery.*
+= 正解 (D)。她說街道窄、石頭可能很滑，請小心腳步。
+Q What does the speaker offer to do at the end of the tour?
+A Sell souvenirs
+A Suggest some restaurants*
+A Take a group photo
+A Show a short film
+= 正解 (B)。最後在廣場，她可以推薦幾家吃午餐的好地方。
+
+# news report
+> M-Au: In business news, Kestrow Motors, based right here in Ashby, has won a contract to build sixty electric buses for the city of Larkfield. It's the largest order in the company's history. To meet the demand, Kestrow plans to hire about one hundred and fifty new workers over the next year. The company's president, Ellen Sato, said the first buses should be on the road by next autumn. She also said Kestrow is in talks with two other cities about similar orders.
+Q What has Kestrow Motors received?
+A An environmental award
+A A large order*
+A Government funding
+A A new factory
+= 正解 (B)。Kestrow Motors 拿到為 Larkfield 市造 60 台電動公車的合約，是公司史上最大的訂單。
+Q What does Kestrow Motors plan to do?
+A Move its headquarters
+A Lower its prices
+A Hire more employees*
+A Build gasoline buses
+= 正解 (C)。公司計畫明年招募大約 150 名新員工。
+Q What does Ms. Sato say about other cities?
+A They have canceled their orders.
+A They have already received buses.
+A They are discussing possible orders.*
+A They have complained about delays.
+= 正解 (C)。她說公司正和另外兩個城市洽談類似的訂單（in talks with two other cities）。
+
+# talk
+> W-Cn: Welcome to this morning's workshop on handling customer complaints. I've worked in customer service for over fifteen years, and the most important lesson I've learned is simple: listen first. Many customers just want to feel that someone understands the problem. So today we'll practice active listening in pairs. Then, after the break, we'll look at some real e-mails from customers and discuss how to reply. Before we start, please write your name on the card in front of you so I can call on you during the exercises.
+Q Who most likely are the listeners?
+A New customers
+A Sales managers
+A Customer service staff*
+A Software developers
+= 正解 (C)。這是處理客訴的工作坊，對象是做客服的人。
+Q According to the speaker, what is the most important lesson?
+A Respond quickly
+A Listen carefully*
+A Offer discounts
+A Write clear e-mails
+= 正解 (B)。她說她學到最重要的一課很簡單：先傾聽（listen first）。
+Q What are listeners asked to do before starting?
+A Write their names on cards*
+A Find a partner
+A Read some e-mails
+A Take a short break
+= 正解 (A)。開始前請大家在面前的卡片寫上名字。找搭檔、讀信是之後的練習，這是陷阱。
+
+# telephone message｜invoice
+~ <table><caption>Brightwater Linen Service — Invoice for March</caption><tr><th>Item</th><th>Amount</th></tr><tr><td>Tablecloths</td><td>$240</td></tr><tr><td>Napkins</td><td>$95</td></tr><tr><td>Kitchen towels</td><td>$60</td></tr><tr><td>Chef uniforms</td><td>$180</td></tr></table>
+> M-Br: Hi, this is Owen Harris, the manager at Rosalind's Bistro. I'm calling about the invoice we received for March. Everything looks correct except for one charge. We stopped using your service for chef uniforms in February, when we started washing them ourselves, so we shouldn't have been charged for them. Could you please send us a revised invoice? Also, we'd like to increase our napkin order starting in May, because we're adding outdoor seating. Please call me back at 555-0177.
+Q Look at the graphic. Which amount does the speaker say is incorrect?
+A $60
+A $95
+A $180*
+A $240
+= 正解 (C)。他說二月起就不用他們洗廚師制服了，不該收這筆錢。對照發票，廚師制服是 180 美元。
+Q What does the speaker request?
+A A refund in cash
+A Faster delivery
+A A meeting with a manager
+A A corrected invoice*
+= 正解 (D)。他請對方寄一份修正後的發票（a revised invoice）。
+Q Why will the restaurant need more napkins?
+A It is hosting a special event.
+A It will have more tables outside.*
+A It has hired more staff.
+A It is opening a second location.
+= 正解 (B)。他說五月起要增加戶外座位（adding outdoor seating），所以要多訂餐巾。
+
+# talk｜agenda
+~ <table><caption>Regional Sales Meeting — Agenda</caption><tr><th>Time</th><th>Session</th></tr><tr><td>9:00</td><td>Welcome and Annual Results</td></tr><tr><td>10:00</td><td>New Product Overview</td></tr><tr><td>11:00</td><td>Customer Survey Findings</td></tr><tr><td>1:00</td><td>Sales Targets for Next Year</td></tr></table>
+> W-Br2: Good morning, and welcome to the regional sales meeting. Before we begin, I have one change to the agenda. Our product manager, Hiroshi, is stuck in traffic, so his session will be switched with the one that was planned for eleven o'clock. That means the survey findings will be presented at ten instead. Also, lunch will be served in the Garden Room on the second floor today, not here in the main hall. Now, let's start with last year's results.
+Q Why has the agenda been changed?
+A A presenter has been delayed.*
+A A room is not available.
+A A session has been canceled.
+A The meeting started late.
+= 正解 (A)。產品經理 Hiroshi 塞車，所以他的場次要調換。
+Q Look at the graphic. What time will the New Product Overview most likely begin?
+A 1:00
+A 9:00
+A 10:00
+A 11:00*
+= 正解 (D)。Hiroshi 的場次和原本 11 點的場次對調。對照議程，他講的是 10 點的 New Product Overview，所以改成 11 點。
+Q What does the speaker say about lunch?
+A It will be delivered from a restaurant.
+A It will start earlier than usual.
+A It is not included today.
+A It will be served in a different room.*
+= 正解 (D)。她說今天午餐在二樓的 Garden Room，不在主廳。
