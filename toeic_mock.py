@@ -365,24 +365,60 @@ def grade(test, form):
     return answers, correct
 
 
+# 答對題數 → 參考分數的換算點（0～100 題，每 5 題一點，中間線性內插）。
+# ETS 每次考試依難度等化、沒有公開固定的換算表；這裡取坊間流傳的多益換算對照表各區間的中間值，
+# 聽力在中高分段比閱讀寬鬆（同樣答對 80 題，聽力約 385、閱讀約 365），只是參考。
+SCALE_POINTS = {
+    'listening': [5, 20, 35, 50, 65, 90, 115, 140, 170, 195, 225, 250, 275, 300, 325, 355,
+                  385, 410, 440, 465, 495],
+    'reading':   [5, 15, 25, 35, 50, 70, 95, 115, 145, 170, 195, 225, 250, 275, 300, 335,
+                  365, 395, 420, 450, 495],
+}
+
+
 def scaled(skill, raw):
-    """聽力或閱讀答對題數（0～100）換算成參考分數（5～495，取 5 的倍數）。
-    ETS 沒有公開固定的換算表（每次考試依難度等化），這裡用常見的近似：聽力約 ×5＋5、閱讀約 ×5−5，只是參考。"""
-    score = raw * 5 + (5 if skill == 'listening' else -5)
+    """聽力或閱讀答對題數（0～100）換算成參考分數（5～495，取 5 的倍數），用 SCALE_POINTS 內插。"""
+    pts = SCALE_POINTS[skill]
+    raw = max(0, min(100, raw))
+    i, rest = divmod(raw, 5)
+    score = pts[i] if i >= len(pts) - 1 else pts[i] + (pts[i + 1] - pts[i]) * rest / 5
     return max(5, min(495, int(round(score / 5)) * 5))
+
+
+def round_estimate(mine, rnd=None, allowed=None):
+    """同一回 Part 1～7 的預估分數，邊考邊累加：mine＝{part: 最近一次作答（沒考過是 None）}。
+    考過的 Part 答對題數加進聽力／閱讀的原始分數再換算，所以每多考完一個 Part，分數就往上加；
+    七個 Part 都考完（complete）就是完整 200 題的預估總分。某個技能一個 Part 都還沒考，那一科是 None。"""
+    parts, skills = [], {}
+    for part, info in PARTS.items():
+        a = mine.get(part)
+        parts.append(dict(part=part, name=info['name'], skill=info['skill'], count=info['count'],
+                          done=bool(a), correct=a.correct if a else 0, attempt=a,
+                          open=bool(rnd and allowed and allowed(part, rnd) and load(part, rnd))))
+        sk = skills.setdefault(info['skill'], dict(raw=0, total=0, done=0, parts=0))
+        sk['parts'] += 1
+        if a:
+            sk['raw'] += a.correct
+            sk['total'] += a.total
+            sk['done'] += 1
+    for sk_name, sk in skills.items():
+        sk['score'] = scaled(sk_name, sk['raw']) if sk['done'] else None
+        sk['complete'] = sk['done'] == sk['parts']
+    done = sum(1 for p in parts if p['done'])
+    total = sum(sk['score'] or 0 for sk in skills.values())
+    return dict(rnd=rnd, parts=parts, listening=skills['listening'], reading=skills['reading'], done=done,
+                complete=done == len(PARTS), total=total,
+                answered=sum(p['count'] for p in parts if p['done']))
 
 
 def round_summary(rnd, latest):
     """同一回 Part 1～7 都考過時，合起來就是完整的 200 題：算聽力、閱讀參考分數與總分。缺任何一個 Part 回傳 None。"""
-    raw = {'listening': [0, 0], 'reading': [0, 0]}
-    for part, info in PARTS.items():
-        a = latest.get(part)
-        if not a:
-            return None
-        raw[info['skill']][0] += a.correct
-        raw[info['skill']][1] += a.total
-    out = {k: {'raw': c, 'total': t, 'score': scaled(k, c)} for k, (c, t) in raw.items()}
-    out['total'] = out['listening']['score'] + out['reading']['score']
+    est = round_estimate(latest)
+    if not est['complete']:
+        return None
+    out = {k: {'raw': est[k]['raw'], 'total': est[k]['total'], 'score': est[k]['score']}
+           for k in ('listening', 'reading')}
+    out['total'] = est['total']
     return out
 
 
@@ -437,7 +473,7 @@ def home(student_id, sel=None):
         mine = {p: latest.get((p, r)) for p in PARTS}
         done = sum(1 for a in mine.values() if a)
         if done:
-            full.append(dict(rnd=r, done=done, summary=round_summary(r, mine)))
+            full.append(dict(rnd=r, done=done, est=round_estimate(mine, r, allowed)))
     wrong = sum(1 for a in latest.values() for v in [json.loads(a.answers or '{}')]
                 for k, given in v.items() if _is_wrong(a, int(k), given))
     # 最近的成績（和雅思模擬考首頁一樣，列最近 6 次交卷）
@@ -504,8 +540,24 @@ def result(student_id, attempt_id):
     student, allowed = _context(student_id)
     a = _attempt(student, attempt_id)
     test = _test(a.part, a.rnd, allowed)
-    review = {'answers': {int(k): v for k, v in json.loads(a.answers).items()}, 'attempt': a}
+    review = {'answers': {int(k): v for k, v in json.loads(a.answers).items()}, 'attempt': a,
+              'estimate': _estimate_after(student.id, a, allowed)}
     return _render(student, test, review=review)
+
+
+def _estimate_after(student_id, a, allowed):
+    """檢討頁的「第 N 回預估分數」：用這一回各 Part 最近一次的作答算，這次作答就是最近一次時，
+    另外算出「這個 Part 加進來之前」的總分，頁面從那個數字往上加到現在（gain）。"""
+    latest = _latest(student_id)
+    mine = {p: latest.get((p, a.rnd)) for p in PARTS}
+    est = round_estimate(mine, a.rnd, allowed)
+    est['this_part'] = a.part
+    est['is_latest'] = bool(mine.get(a.part)) and mine[a.part].id == a.id
+    if est['is_latest']:
+        before = round_estimate({**mine, a.part: None})
+        est['before'] = before['total']
+        est['gain'] = est['total'] - before['total']
+    return est
 
 
 @bp.route('/<int:student_id>/audio/<key>/<int:i>')

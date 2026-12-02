@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='exam.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='toeic_mock.css') }}">
     <style>
         .banner { background: var(--hero); color: var(--hero-ink); padding: 22px 26px; border-radius: 14px; margin-bottom: 20px; box-shadow: var(--edge-hero); }
         .banner h1 { margin: 0 0 6px; font-size: 24px; }
@@ -63,6 +64,7 @@
     </style>
 </head>
 <body>
+{% import '_toeic_score.html' as S with context %}
 <div class="exam-wrap">
     {% if sel %}
     <div class="nav-row">
@@ -101,8 +103,18 @@
         <h1>{{ icon('exam') }} 多益模擬考</h1>
         <p>比照正式多益 TOEIC Listening &amp; Reading 的七大題型、題數與題號，Part 1～7 分開練，每回題目都不一樣。
             聽力用美、英、澳、加四種口音的真人語音，錄音只播一次；交卷馬上看正解、中文解析與錄音原文。
-            同一回的 Part 1～7 都考完，就等於一份完整的 200 題模考，會換算參考分數。</p>
+            每考完一個 Part，那一回的預估分數就會往上加；同一回的 Part 1～7 都考完，就是完整 200 題的預估總分。</p>
     </div>
+
+    <div class="skill">預估分數（每一回 Part 1～7 考完一個加一個）</div>
+    {% if full %}
+    <div class="ts-grid">
+        {% for f in full %}{{ S.card(f.est, student) }}{% endfor %}
+    </div>
+    {% else %}
+    <div class="ts-empty">還沒有分數。任選一回考完一個 Part，這裡就會出現那一回的預估分數，之後每考完一個 Part 就往上加，
+        7 個 Part 都考完就是完整的預估總分（聽力 5～495＋閱讀 5～495，滿分 990）。</div>
+    {% endif %}
 
     {% set ns = namespace(skill='') %}
     {% for p in parts %}
@@ -123,22 +135,6 @@
         {% if p.cells %}</a>{% else %}</div>{% endif %}
     {% if loop.last %}</div>{% endif %}
     {% endfor %}
-    {% if full %}
-    <div class="skill">完整模考成績（同一回 Part 1～7）</div>
-    {% for f in full %}
-    <div class="full">
-        <b>第 {{ f.rnd }} 回</b>：
-        {% if f.summary %}
-            <span class="big">參考總分 {{ f.summary.total }} / 990</span>
-            （聽力 {{ f.summary.listening.score }}：答對 {{ f.summary.listening.raw }}/{{ f.summary.listening.total }}；
-            閱讀 {{ f.summary.reading.score }}：答對 {{ f.summary.reading.raw }}/{{ f.summary.reading.total }}）
-            <div class="none">分數依答對題數近似換算，正式考試會依每次難度等化，只是參考。</div>
-        {% else %}
-            已完成 {{ f.done }} / 7 個 Part，七個都考完就會算出參考分數。
-        {% endif %}
-    </div>
-    {% endfor %}
-    {% endif %}
     {% if hidden %}<p class="none">另有 {{ hidden }} 回尚未開通，請洽櫃台。</p>{% endif %}
 
     <div class="two-col">
@@ -169,5 +165,6 @@
     {% endif %}
 </div>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
+{{ S.script() }}
 </body>
 </html>

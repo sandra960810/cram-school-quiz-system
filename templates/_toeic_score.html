@@ -1,0 +1,78 @@
+{# 多益模擬考「第 N 回預估分數」卡片：首頁每一回一張、檢討頁一張。
+   est 是 toeic_mock.round_estimate() 的結果；考完一個 Part 分數就往上加，七個 Part 都考完是完整的預估總分。
+   樣式在 static/toeic_mock.css 的 .ts-*，數字往上跳的動畫在同一份檔案最下面的 script（toeic_score_js）。 #}
+{% macro card(est, student, highlight=None) %}
+{% set L = est.listening %}{% set R = est.reading %}
+<div class="ts-card{{ ' is-complete' if est.complete else '' }}">
+    <div class="ts-head">
+        <b class="ts-rnd">第 {{ est.rnd }} 回</b>
+        <span class="ts-tag">預估</span>
+        <span class="ts-state">{% if est.complete %}{{ icon('check-circle') }} 7 個 Part 全部完成{% else %}已完成 {{ est.done }} / 7 個 Part{% endif %}</span>
+    </div>
+    <div class="ts-main">
+        <div class="ts-total">
+            <span class="ts-label">{{ '預估總分' if est.complete else '目前累積預估分數' }}</span>
+            <span class="ts-num"><b data-count-to="{{ est.total }}" data-count-from="{{ est.before if est.before is defined else 0 }}">{{ est.total }}</b><small> / 990</small></span>
+            {% if highlight and est.gain is defined and est.gain > 0 %}
+            <span class="ts-gain">Part {{ highlight }} 加進來 <b>+{{ est.gain }}</b> 分</span>
+            {% endif %}
+        </div>
+        <div class="ts-skills">
+            {% for key, sk, name, rng in [('listening', L, '聽力', 'Part 1–4'), ('reading', R, '閱讀', 'Part 5–7')] %}
+            <div class="ts-skill">
+                <div class="ts-skill-top">
+                    <span>{{ icon('headphones' if key == 'listening' else 'book-open') }} {{ name }}</span>
+                    {% if sk.score is not none %}<b>{{ sk.score }}<small> / 495</small></b>{% else %}<span class="ts-wait">還沒考</span>{% endif %}
+                </div>
+                <div class="ts-bar"><i style="width: {{ ((sk.score or 0) * 100 / 495)|round(1) }}%"></i></div>
+                <div class="ts-skill-sub">{{ rng }} 完成 {{ sk.done }}/{{ sk.parts }}{% if sk.done %}・答對 {{ sk.raw }}/{{ sk.total }} 題{% endif %}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="ts-parts">
+        {% for p in est.parts %}
+        {% set cls = 'ts-p' ~ (' done' if p.done else '') ~ (' now' if highlight == p.part else '') %}
+        {% if p.done %}
+        <a class="{{ cls }}" href="{{ url_for('toeic_mock.result', student_id=student.id, attempt_id=p.attempt.id) }}" title="Part {{ p.part }} {{ p.name }}：看檢討">
+            <b>P{{ p.part }}</b><span>{{ p.correct }}/{{ p.count }}</span></a>
+        {% elif p.open %}
+        <a class="{{ cls }}" href="{{ url_for('toeic_mock.take', student_id=student.id, part=p.part, rnd=est.rnd) }}" title="Part {{ p.part }} {{ p.name }}：開始作答">
+            <b>P{{ p.part }}</b><span>未考</span></a>
+        {% else %}
+        <span class="{{ cls }} off" title="Part {{ p.part }} {{ p.name }}：尚未開通"><b>P{{ p.part }}</b><span>未開通</span></span>
+        {% endif %}
+        {% endfor %}
+    </div>
+    <p class="ts-note">
+        {% if est.complete %}
+        200 題全部考完，依答對題數換算聽力、閱讀各 5～495 分。正式多益每次依難度等化，這只是預估。
+        {% else %}
+        {% set left = est.parts|rejectattr('done')|map(attribute='part')|list %}
+        還有 {% for n in left %}Part {{ n }}{{ '、' if not loop.last }}{% endfor %} 沒考，考完分數會繼續往上加；7 個 Part 都考完就是完整的預估總分。
+        {% endif %}
+    </p>
+</div>
+{% endmacro %}
+
+{% macro script() %}
+<script>
+/* 預估分數數字往上跳（從 data-count-from 跳到 data-count-to）；電腦設定減少動態時直接顯示 */
+(function () {
+    var els = document.querySelectorAll('[data-count-to]');
+    if (!els.length || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    els.forEach(function (el) {
+        var to = +el.dataset.countTo, from = +el.dataset.countFrom || 0, t0 = null, dur = 900;
+        if (to <= from) return;
+        el.textContent = from;
+        function step(t) {
+            if (t0 === null) t0 = t;
+            var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+            el.textContent = Math.round((from + (to - from) * e) / 5) * 5;
+            if (k < 1) requestAnimationFrame(step); else el.textContent = to;
+        }
+        setTimeout(function () { requestAnimationFrame(step); }, 250);
+    });
+})();
+</script>
+{% endmacro %}
