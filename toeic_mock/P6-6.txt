@@ -1,0 +1,133 @@
+@test 6｜6
+// Part 6 段落填空 第 6 回（131～146 題）。題目全部原創。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: All tenants<br>From: Westgate Plaza Management<br>Date: 3 November<br>Subject: Parking garage resurfacing</span>
+| Dear tenants,
+| The parking garage beneath Westgate Plaza will be resurfaced over two weekends this month. On 15 and 16 November, Levels 1 and 2 will be closed. Levels 3 and 4 will be closed the {131} weekend, on 22 and 23 November.
+| During the work, tenants and visitors may park in the open-air lot on Fulton Street. {132}. A free shuttle will run between the lot and the plaza's main entrance every fifteen minutes.
+| Vehicles left on a closed level will be towed at the owner's {133}. We thank you for your patience while we {134} these important improvements.
+| Westgate Plaza Management
+Q
+A follow
+A followed
+A following*
+A follows
+= 正解 (C)。the following weekend 表示「接下來那個週末」，following 當形容詞修飾 weekend。follow 和 follows 是動詞；followed 是過去式或過去分詞。
+Q
+A Parking there will be free of charge on those days*
+A The garage was built more than thirty years ago
+A Monthly parking fees will rise next year
+A Fulton Street is closed to traffic on weekends
+= 正解 (A)。前一句說施工期間可以停在 Fulton Street 的露天停車場，接「那幾天停在那裡免費」補充說明最順。(B) 與施工安排無關；(C) 和臨時停車的內容接不上；(D) 和前一句「可以停在 Fulton Street」矛盾。
+Q
+A expensively
+A expensive
+A expense*
+A expend
+= 正解 (C)。at the owner's expense 表示「費用由車主負擔」，所有格後面接名詞 expense。expensive 是形容詞；expensively 是副詞；expend 是動詞。
+Q
+A completely
+A completion
+A complete*
+A completed
+= 正解 (C)。while we ____ these improvements，we 後面需要動詞，現在式 complete（完成）。completion 是名詞；completely 是副詞；completed 是過去式，和「這個月要進行的工程」時間不合。
+
+# advertisement
+| @doc Advertisement
+| <b>Fresh Start Cooking School</b>
+| Have you always wanted to cook like a professional? At Fresh Start, our six-week evening course teaches you the basic {135} every home cook needs, from knife work to preparing sauces.
+| Classes are small, with no more than ten students, so our chefs can give each person plenty of attention. {136}, all ingredients and equipment are provided.
+| {137}. Many of our graduates have gone on to open their own cafés and catering businesses.
+| The next course begins on 9 March. Spaces fill up quickly, so we recommend {138} early.
+Q
+A skillfully
+A skills*
+A skilled
+A skillful
+= 正解 (B)。the basic ____ every home cook needs，basic 是形容詞，後面要接名詞；又是「各種」基本技巧，用複數 skills。skillfully 是副詞；skilled 和 skillful 是形容詞，後面還要接名詞。
+Q
+A However
+A Otherwise
+A Instead
+A In addition*
+= 正解 (D)。前一句說小班制，後一句再補充「所有食材和用具都由學校提供」，都是優點，用 In addition（此外）。However 表轉折；Instead 是「取而代之」；Otherwise 是「否則」。
+Q
+A Our school was closed for renovations last year
+A The course is also an excellent first step toward a career in food*
+A Knives must be brought from home
+A Most of our students are professional chefs
+= 正解 (B)。下一句說很多結業學員後來開了咖啡廳和外燴公司，前面接「這門課也是踏入餐飲業的好起點」最順。(A) 與下文無關；(C) 和前一段「用具都由學校提供」矛盾；(D) 和廣告對象「想學專業料理的一般人」矛盾。
+Q
+A register
+A registering*
+A registered
+A to registering
+= 正解 (B)。recommend 後面接動名詞 V-ing，所以用 registering。register 是原形；registered 是過去式；to registering 不合文法。
+
+# article
+| @doc Article
+| <b>Harborview Market Celebrates 50 Years</b>
+| SALTON (14 June) — Harborview Market, one of Salton's best-known landmarks, will celebrate its fiftieth anniversary this Saturday. The market began in 1975 as a handful of fishing boats selling their catch directly from the dock. {139}, it is home to more than eighty vendors selling everything from fresh seafood to handmade jewelry.
+| The anniversary celebration will include live music, cooking demonstrations, and a photo exhibition showing how the market has changed {140} the decades.
+| "The market has always been about community," said manager Rita Fenwick. "We wanted to thank the people who have supported us for so long." {141}.
+| The celebration will run from 9:00 A.M. to 6:00 P.M. Visitors are encouraged to take public transportation, as parking near the market is {142}.
+Q
+A Formerly
+A Previously
+A Recently
+A Today*
+= 正解 (D)。前一句說 1975 年剛開始只有幾艘漁船，後一句用現在式 is 說現在有八十多個攤商，用 Today（如今）對比。Previously、Formerly 是「以前」；Recently 是「最近」，和現在式的長期狀態不合。
+Q
+A onto
+A among
+A beside
+A over*
+= 正解 (D)。over the decades 表示「這幾十年來」。among 是「在…之中」；beside 是「在旁邊」；onto 是「到…上面」。
+Q
+A The first 500 visitors will receive a free tote bag*
+A The market is closed on Mondays during winter
+A Ms. Fenwick previously worked as a fisher
+A Several vendors have left the market this year
+= 正解 (A)。經理說想感謝支持者，接「前 500 位來賓可獲得免費帆布袋」作為感謝活動最順。(B) 與慶祝活動無關；(C) 是沒根據的細節；(D) 和慶祝的正面語氣不合。
+Q
+A limit
+A limiting
+A limitless
+A limited*
+= 正解 (D)。parking ... is limited 表示「停車位有限」，所以鼓勵搭大眾運輸。limit 是名詞或動詞；limiting 是「限制性的」；limitless 是「無限的」，和「建議搭大眾運輸」的語意相反。
+
+# letter
+| @doc Letter
+| <span class="hd">Dr. Samuel Achebe<br>Riverside Medical Practice<br>4 Elm Court, Riverside<br>10 February</span>
+| Dear Ms. Lindqvist,
+| I am writing to let you know that I will be {143} from Riverside Medical Practice at the end of March, after twenty-eight years of caring for patients in our community.
+| Dr. Hannah Moore, who joined the practice last year, will take over my patients. {144}. She has extensive experience in family medicine and speaks both English and Swedish.
+| Your medical records will remain at the practice, so there is no need for you to {145} any action. If you would prefer to see a different doctor, our reception staff will be happy to help you.
+| It has been a privilege to serve you, and I thank you for your trust {146} these many years.
+| Sincerely,<br>Dr. Samuel Achebe
+Q
+A retiring*
+A retire
+A retired
+A retirement
+= 正解 (A)。will be + V-ing 是未來進行式，表示「將在三月底退休」，用 retiring。retire 是原形，不能接在 be 後面；retired 會變成被動或形容詞，意思不對；retirement 是名詞。
+Q
+A The practice will close permanently in April
+A Many of you have already met her during your visits*
+A Our new building has more parking spaces
+A Appointments can no longer be made by phone
+= 正解 (B)。前一句說 Moore 醫師會接手，下一句介紹她的經歷，中間接「很多人看診時已經見過她」最順。(A) 和下文「病歷會留在診所」矛盾；(C)、(D) 與醫師交接的主題無關。
+Q
+A do
+A make
+A take*
+A have
+= 正解 (C)。take action 是固定搭配，表示「採取行動」，no need to take any action 是「不需要做任何事」。make、do、have 都不和 action 組成這個意思。
+Q
+A over*
+A between
+A during
+A along
+= 正解 (A)。over these many years 表示「這麼多年來」。between 要有兩個對象；during 通常指某一段期間內發生的事，不和 these many years 搭配表示感謝的期間；along 是「沿著」。

@@ -1,0 +1,202 @@
+@test 2｜6
+// Part 2 應答問題 第 6 回（7～31 題）。題目全部原創。
+
+Q
+V M-Am W-Br
+S Who's going to cover the front desk during lunch?
+A It's covered in plastic.
+A Paolo said he would.*
+A A sandwich and a salad.
+= 正解 (B)。Who 問誰顧櫃台，「Paolo 說他會」直接回答。(A) cover 是一字多義陷阱（覆蓋）；(C) 由 lunch 聯想到餐點。
+
+Q
+V W-Au M-Cn
+S Where's the nearest place to get my shoes repaired?
+A They're a size nine.
+A I bought them last spring.
+A There's a shop in the train station.*
+= 正解 (C)。Where 問地點，「火車站裡有一家店」直接回答。(A) 回答尺寸；(B) 回答購買時間。
+
+Q
+V M-Br2 W-Am2
+S When does the hiring committee meet?
+A Every other Thursday.*
+A In the meeting room down the hall.
+A Five candidates so far.
+= 正解 (A)。When 問時間，「每隔一週的星期四」直接回答。(C) 回答人數；(B) 回答地點。
+
+Q
+V W-Cn M-Au
+S Why are the lights off in the warehouse?
+A They're very light boxes.
+A Please turn left at the corner.
+A The power went out an hour ago.*
+= 正解 (C)。Why 問原因，「一小時前停電了」說明原因。(B) 由 off 聯想到方向；(A) light 是一字多義陷阱（輕的）。
+
+Q
+V M-Cn W-Br2
+S How many tickets should I reserve for the play?
+A Let's ask who's interested first.*
+A It starts at eight.
+A The theater on Main Street.
+= 正解 (A)。How many 問數量，「先問問誰有興趣」是常見的間接回答。(B) 回答時間；(C) 回答地點。
+
+Q
+V W-Am M-Br
+S Would you like me to drive you to the station?
+A The station closes at midnight.
+A That would be very helpful.*
+A I drove a truck for years.
+= 正解 (B)。Would you like me to 是主動提議，「那就太好了」接受提議。(A) 重複 station；(C) drove 與 drive 是相似字陷阱。
+
+Q
+V M-Au W-Cn
+S Is this the line for the airport shuttle?
+A The shuttle costs ten dollars.
+A The line was busy.
+A No, that one's over by the exit.*
+= 正解 (C)。問「這是排機場接駁車的隊伍嗎」，「不是，那一排在出口旁邊」直接回答並指路。(A) 重複 shuttle，回答價錢；(B) line 是一字多義陷阱（電話線）。
+
+Q
+V W-Br M-Am2
+S Which supplier did you choose for the office chairs?
+A We went with Brandt Furniture.*
+A The ones with armrests.
+A I chose it last week.
+= 正解 (A)。Which 問哪一家供應商，「我們選了 Brandt 家具」直接回答。(B) 回答椅子款式；(C) 重複 chose，回答時間。
+
+Q
+V M-Br W-Au
+S Hasn't the new copier been installed yet?
+A It's being set up this afternoon.*
+A A copy of the report.
+A He was installed as director.
+= 正解 (A)。否定問句問「新影印機還沒裝好嗎」，「今天下午裝」說明還沒裝。(B) copy 與 copier 是相似字陷阱；(C) installed 是一字多義陷阱（就職）。
+
+Q
+V W-Cn M-Br2
+S Do you want to eat inside or on the terrace?
+A Yes, I'm very hungry.
+A The terrace was renovated.
+A It's a bit windy outside.*
+= 正解 (C)。選擇疑問句，「外面有點風」間接表示想在裡面吃。(A) 選擇疑問句不用 Yes 回答；(B) 重複 terrace，答非所問。
+
+Q
+V M-Am W-Am2
+S The keynote speaker's flight has been cancelled.
+A Gate number twelve.
+A It was a great speech.
+A Can she take a later one?*
+= 正解 (C)。直述句說講者的班機取消了，「她能搭晚一點的班機嗎？」是合理回應。(B) 用過去式，時間不對；(A) 由 flight 聯想到登機門。
+
+Q
+V W-Au M-Br
+S Who signed the lease for the new warehouse?
+A The rent is quite reasonable.
+A Our operations manager did.*
+A For three years.
+= 正解 (B)。Who 問誰簽約，「我們的營運經理簽的」直接回答。(A) 由 lease 聯想到租金；(C) 回答租期。
+
+Q
+V M-Cn W-Am
+S What kind of training do new drivers receive?
+A They're very new.
+A A two-week safety course.*
+A By train, usually.
+= 正解 (B)。What kind of 問種類，「為期兩週的安全課程」直接回答。(A) 重複 new；(C) train 與 training 是相似字陷阱。
+
+Q
+V W-Br2 M-Au
+S You're taking Friday off, aren't you?
+A No, I changed my plans.*
+A Please take one.
+A The office is on the fifth floor.
+= 正解 (A)。附加問句確認對方週五是否請假，「沒有，我改計畫了」直接回答。(B) 重複 take；(C) 由 off 聯想到 office。
+
+Q
+V M-Am2 W-Cn
+S How do I reserve a meeting room?
+A It holds twenty people.
+A Use the booking calendar online.*
+A I'd like to reserve a table.
+= 正解 (B)。How 問方法，「用網路上的預約行事曆」直接回答。(A) 回答容納人數；(C) 重複 reserve，說的是訂餐廳。
+
+Q
+V W-Am M-Cn
+S Shouldn't we update the price list before the trade show?
+A The show was very crowded.
+A Yes, I'll do it today.*
+A Prices are going up everywhere.
+= 正解 (B)。否定問句提議「展覽前不是該更新價目表嗎」，「是，我今天就做」直接回應。(A) 用過去式；(C) 由 price 聯想到漲價，沒有回應。
+
+Q
+V M-Br W-Br2
+S Why did the client ask for a meeting?
+A Yes, I'll be there.
+A On Tuesday afternoon.
+A She wants to discuss the new contract terms.*
+= 正解 (C)。Why 問原因，「她想討論新合約條款」直接回答。(B) 回答時間；(A) Wh- 問句不能用 Yes 回答。
+
+Q
+V W-Cn M-Am2
+S I'd like to change my seat to an aisle seat.
+A Let me see what's available.*
+A The flight is fully refunded.
+A Please have a seat.
+= 正解 (A)。直述句要求換走道位，「我看看還有什麼位子」是適當回應。(B) 與換位子無關；(C) 重複 seat，意思不同。
+
+Q
+V M-Au W-Br
+S Where will the awards dinner be held this year?
+A They haven't announced the venue yet.*
+A Ms. Kato won last year.
+A At seven o'clock.
+= 正解 (A)。Where 問地點，「還沒公布場地」是常見的「不知道」型回答。(B) 由 awards 聯想到得獎者；(C) 回答時間。
+
+Q
+V W-Am2 M-Br2
+S Can you finish the sales report by noon?
+A I sold it yesterday.
+A I'll do my best.*
+A It's a long report about noon.
+= 正解 (B)。Can you 是請求，「我會盡力」是自然的回應。(A) sold 與 sales 是相似字陷阱；(C) 重複 report 和 noon，句意不通。
+
+Q
+V M-Cn W-Au
+S Are you going to the networking event or the workshop?
+A Yes, I'll work late.
+A It was a good network.
+A I'm attending both, actually.*
+= 正解 (C)。選擇疑問句，「其實兩個都去」是第三種常見回答。(B) network 與 networking 是相似字陷阱；(A) 選擇疑問句不用 Yes 回答，work 與 workshop 相似。
+
+Q
+V W-Br M-Cn
+S How long is the warranty on this printer?
+A Two years from the date of purchase.*
+A It prints thirty pages a minute.
+A Around three hundred dollars.
+= 正解 (A)。How long 問保固多久，「從購買日起兩年」直接回答。(B) 回答列印速度；(C) 回答價錢。
+
+Q
+V M-Am W-Cn
+S Doesn't the museum offer a student discount?
+A Only on weekdays.*
+A The new exhibit opens tomorrow.
+A Several students from my class.
+= 正解 (A)。否定問句問「博物館不是有學生折扣嗎」，「只有平日有」間接表示有。(B) 與折扣無關；(C) 重複 student。
+
+Q
+V W-Au M-Am2
+S Who should I send the invoice to?
+A It's due in thirty days.
+A I'll take the bus.
+A To the accounts department.*
+= 正解 (C)。Who 問寄給誰，「寄給會計部」直接回答。(A) 回答付款期限；(B) send 和 take 都和移動有關，答非所問。
+
+Q
+V M-Br2 W-Am
+S Let's have the team photo taken outside.
+A I'll take two copies.
+A Good idea, the weather's perfect.*
+A The team won the match.
+= 正解 (B)。直述句提議在外面拍團體照，「好主意，天氣很好」表示贊成。(A) 重複 take；(C) 重複 team。

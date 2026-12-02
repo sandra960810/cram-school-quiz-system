@@ -1,0 +1,212 @@
+@test 5｜6
+// Part 5 句子填空 第 6 回（101～130 題）。題目全部原創。
+
+Q The interns completed the inventory count ____, without any help from the warehouse staff.
+A them
+A theirs
+A their
+A themselves*
+= 正解 (D)。句子已經完整，空格放反身代名詞 themselves 強調「他們自己」完成，後面 without any help 也呼應。them 是受格，放這裡意思不通；their 後面要接名詞；theirs 是所有格代名詞。
+
+Q The new air-conditioning system is ____ quieter than the old one.
+A noticeable
+A notice
+A noticeably*
+A noticing
+= 正解 (C)。修飾比較級 quieter 要用副詞 noticeably（明顯地）。noticeable 是形容詞；notice 是名詞或動詞；noticing 是分詞。
+
+Q Please return the signed contract ____ the envelope provided.
+A to
+A of
+A at
+A in*
+= 正解 (D)。把合約「放在」提供的信封裡寄回，用 in the envelope。of、at、to 都不能表示裝在信封裡。
+
+Q Mr. Ito ____ as the head of the design department since last January.
+A serves
+A served
+A will serve
+A has served*
+= 正解 (D)。since last January（從去年一月起）表示持續到現在，用現在完成式 has served。serves 是現在式；served 是過去式，不和 since 連用；will serve 是未來式。
+
+Q The museum's new wing was designed to ____ more natural light into the galleries.
+A allow*
+A agree
+A apply
+A admit to
+= 正解 (A)。allow light into 表示「讓光線進入」。agree 是同意；apply 是申請、應用；admit to 是承認，都不符合句意。
+
+Q Rosewood Bakery is ____ for its fresh bread and friendly service.
+A knowing
+A known*
+A knowledge
+A knows
+= 正解 (B)。be known for 表示「以…聞名」，用過去分詞 known。knowing 是現在分詞；knowledge 是名詞；knows 是動詞。
+
+Q All department heads must submit their budget requests ____ the end of the week.
+A by*
+A until
+A since
+A within
+= 正解 (A)。「在週末之前」交出，表示期限用 by。until 表示動作持續到某時；since 是「自從」；within 後面接一段期間（within a week），不接 the end of。
+
+Q The hotel offers ____ airport transportation for guests staying three nights or more.
+A complimenting
+A complimentary*
+A compliment
+A complimented
+= 正解 (B)。修飾名詞 transportation，「免費的」接送用形容詞 complimentary。compliment 是名詞或動詞（讚美）；complimenting 和 complimented 是分詞。
+
+Q Employees may work from home on Fridays, ____ their managers approve.
+A provided*
+A so as
+A in spite
+A in case
+= 正解 (A)。provided（＝provided that）表示「只要、前提是」，句意是只要主管同意，週五可以在家工作。in case 是「以防」；in spite 要接 of；so as 要接 to。
+
+Q Only a ____ number of tickets will be sold at the door on the night of the concert.
+A limit
+A limited*
+A limiting
+A limitation
+= 正解 (B)。修飾名詞 number，「有限的」數量用 limited。limit 和 limitation 是名詞；limiting 是「限制性的」，意思不對。
+
+Q Ms. Novak asked her assistant to ____ the meeting notes to all participants.
+A distribution
+A distributor
+A distribute*
+A distributive
+= 正解 (C)。ask someone to + 原形動詞，用 distribute（分發）。distributor 和 distribution 是名詞；distributive 是形容詞。
+
+Q The marketing team is ____ working on the launch campaign for the new tablet.
+A current
+A currency
+A currently*
+A currents
+= 正解 (C)。is ____ working 修飾動詞，要用副詞 currently（目前）。current 是形容詞；currency 是貨幣；currents 是名詞複數（水流）。
+
+Q ____ arriving at the conference center, please register at the main desk on the ground floor.
+A Upon*
+A Once
+A Because
+A During
+= 正解 (A)。空格後面是動名詞 arriving，Upon + V-ing 表示「一…就」。Once 是連接詞，後面要接子句；Because 是連接詞，後面要接子句；During 後面要接名詞，不接 V-ing。
+
+Q The factory's output has ____ by 15 percent since the new machines were installed.
+A raised
+A risen*
+A rose
+A rising
+= 正解 (B)。has + 過去分詞，rise（不及物，上升）的過去分詞是 risen。raised 是 raise（及物，提高）的分詞，後面要有受詞；rose 是過去式；rising 是現在分詞。
+
+Q Please ensure that ____ door is locked when you leave the lab at night.
+A every*
+A both
+A all
+A many
+= 正解 (A)。空格後面是單數名詞 door，用 every。all、both、many 後面都要接複數名詞。
+
+Q The airline apologized to passengers for the delay and offered them meal vouchers as ____.
+A compensate
+A compensating
+A compensation*
+A compensatory
+= 正解 (C)。as 後面接名詞，as compensation 表示「作為補償」。compensate 是動詞；compensating 是動名詞或分詞；compensatory 是形容詞，後面要接名詞。
+
+Q The board will make its final decision ____ reviewing all of the proposals.
+A since
+A then
+A after*
+A until
+= 正解 (C)。「看完所有提案之後」才做決定，用 after + V-ing。then 是副詞，不能接 V-ing；since 是「自從」，要配完成式；until 表示「直到」，句意不合。
+
+Q The new software update will make it ____ for customers to track their deliveries.
+A easily
+A easier*
+A ease
+A eased
+= 正解 (B)。make it + 形容詞 + for 人 + to V，表示「讓某人更容易做…」，形容詞選項只有比較級 easier。easily 是副詞；ease 是名詞或動詞；eased 是過去式或過去分詞。
+
+Q The company's annual picnic will be held at Lakeview Park, ____ there is heavy rain.
+A whether
+A because
+A unless*
+A although
+= 正解 (C)。unless 表示「除非」：除非下大雨，否則野餐照常在湖景公園舉行。whether 要配 or；because 和 although 都不符合句意。
+
+Q All orders placed on our Web site ____ within three business days.
+A will deliver
+A will be delivered*
+A delivering
+A to deliver
+= 正解 (B)。訂單是「被送達」的，要用被動 will be delivered。will deliver 是主動，變成訂單自己去送貨；delivering 和 to deliver 不能當主要動詞。
+
+Q Several ____ have expressed interest in sponsoring next year's charity marathon.
+A organizational
+A organize
+A organized
+A organizations*
+= 正解 (D)。Several 後面要接複數名詞，organizations（機構）。organize 是動詞；organized 是過去分詞；organizational 是形容詞。
+
+Q Before the renovation, the lobby was ____ smaller than it is now.
+A far*
+A very
+A so
+A too
+= 正解 (A)。far 可以修飾比較級 smaller（小得多）。very、so、too 都不能直接修飾比較級。
+
+Q Mr. Carter is the person ____ office is next to the elevators.
+A whose*
+A whom
+A which
+A who
+= 正解 (A)。空格後面是名詞 office，「他的辦公室」要用所有格關係代名詞 whose。who 和 whom 後面不接名詞；which 用在物。
+
+Q The new branch in Lisbon is expected to ____ profitable within two years.
+A becoming
+A becomes
+A became
+A become*
+= 正解 (D)。be expected to + 原形動詞，用 become。becoming、became、becomes 都不是原形。
+
+Q To apply for a parking permit, employees must fill out a form and ____ it to the security office.
+A returns
+A return*
+A returned
+A returning
+= 正解 (B)。must 後面接原形動詞 fill out 和 return，兩個動詞用 and 並列，所以也用原形 return。returns、returned、returning 都不是原形。
+
+Q The CEO thanked the staff for their hard work ____ the difficult year.
+A onto
+A throughout*
+A beside
+A between
+= 正解 (B)。throughout the difficult year 表示「在艱難的一整年中」。between 要有兩個對象；beside 是「在旁邊」；onto 是「到…上面」。
+
+Q This year's conference attracted ____ participants than any previous one.
+A much
+A most
+A many
+A more*
+= 正解 (D)。後面有 than，要用比較級 more。many 是原級；most 是最高級；much 修飾不可數名詞。
+
+Q The receptionist will ____ visitors to the appropriate department.
+A direction
+A directly
+A direct*
+A directive
+= 正解 (C)。will 後面接原形動詞，direct visitors to 表示「指引訪客到…」。directly 是副詞；direction 是名詞；directive 是名詞（指令）。
+
+Q The training session was postponed because the instructor was ____ ill.
+A sudden
+A suddener
+A suddenness
+A suddenly*
+= 正解 (D)。修飾形容詞 ill 要用副詞 suddenly（突然地）。sudden 是形容詞；suddenness 是名詞；suddener 不是正確的英文。
+
+Q Ms. Garcia has been promoted to sales director in ____ of her outstanding performance.
+A recognition*
+A recognized
+A recognizing
+A recognize
+= 正解 (A)。in recognition of 是固定片語，表示「為了表揚…」，介係詞 in 後面接名詞 recognition。recognize 是動詞；recognized 和 recognizing 是分詞。

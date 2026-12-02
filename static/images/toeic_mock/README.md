@@ -36,3 +36,9 @@
 | P1-5-4.jpg | stocksnap，Markus Spiske：https://stocksnap.io/photo/boats-ships-27D9PQ26RJ | CC0 |
 | P1-5-5.jpg | stocksnap，Monoar Rahman：https://stocksnap.io/photo/office-work-WWF2RUV4E7 | CC0 |
 | P1-5-6.jpg | flickr，Wonderlane：https://www.flickr.com/photos/71401718@N00/4673061559 | CC0 |
+| P1-6-1.jpg | flickr，US Embassy Canada：https://www.flickr.com/photos/38144472@N04/8971415146 | PDM |
+| P1-6-2.jpg | flickr，USDAgov：https://www.flickr.com/photos/41284017@N08/6252248897 | PDM |
+| P1-6-3.jpg | flickr，USDAgov：https://www.flickr.com/photos/41284017@N08/7042893183 | PDM |
+| P1-6-4.jpg | flickr，USDAgov：https://www.flickr.com/photos/41284017@N08/7339544518 | PDM |
+| P1-6-5.jpg | flickr，Mike B in Colorado：https://www.flickr.com/photos/63042497@N00/5448869457 | CC0 |
+| P1-6-6.jpg | flickr，sjpowermac：https://www.flickr.com/photos/41890311@N06/48832882188 | CC0 |

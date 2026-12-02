@@ -1,0 +1,214 @@
+@test 4｜6
+// Part 4 簡短獨白 第 6 回（71～100 題）。題目全部原創。
+
+# telephone message
+> M-Br: Hello, Ms. Adeyemi. This is Gregory from the events office at the Kingsley Hotel. I'm calling about the block of rooms your company reserved for the sales conference next month. We're holding twenty rooms for your group, but we haven't received the list of guest names yet. We'll need it by Friday so that we can prepare the key cards in advance. Also, you mentioned that some guests might arrive a day early. If so, please let me know how many, as the hotel is nearly full that night. You can reach me directly at 555-0163.
+Q What is the purpose of the call?
+A To cancel a reservation
+A To offer a room upgrade
+A To request information about guests*
+A To confirm a payment
+= 正解 (C)。他說還沒收到房客名單（the list of guest names），請對方週五前提供，是在要資料。
+Q Why does the speaker need the information by Friday?
+A To order meals
+A To print name badges
+A To prepare room keys*
+A To arrange airport transportation
+= 正解 (C)。他說名單要週五前給，so that we can prepare the key cards in advance（好事先準備房卡）。
+Q What does the speaker say about the night before the conference?
+A The restaurant will be closed.
+A The hotel has very few rooms left.*
+A There will be a welcome reception.
+A Rooms are cheaper that night.
+= 正解 (B)。他說有些人可能提前一天到，請先告訴他人數，as the hotel is nearly full that night（那晚飯店幾乎客滿）。
+
+# announcement
+> W-Br2: Attention, passengers waiting for the ten fifteen express train to Leeds. This train will now depart from platform six instead of platform two. Platform six can be reached by the stairs or the elevator at the end of the main hall. We expect the train to leave on time. Passengers traveling with bicycles should board the last car, which has space for bikes. Also, please note that the café car on this train is closed today, so we recommend buying food and drinks at the station before boarding.
+Q What change does the speaker announce?
+A A train has been delayed.
+A A ticket office has moved.
+A A train has been cancelled.
+A A departure platform has changed.*
+= 正解 (D)。廣播說這班車改從 6 號月台而不是 2 號月台出發（platform six instead of platform two）。
+Q Where should passengers with bicycles go?
+A To the first car
+A To the last car*
+A To the main hall
+A To platform two
+= 正解 (B)。她說帶腳踏車的乘客請搭最後一節車廂（board the last car）。
+Q What does the speaker recommend?
+A Arriving at the platform early
+A Checking the timetable online
+A Buying refreshments before boarding*
+A Using the elevator
+= 正解 (C)。因為車上餐車今天沒開，她建議上車前先在車站買食物和飲料。
+
+# excerpt from a meeting
+> M-Am2: Before we finish, I'd like to talk about our new mentoring program. Starting next month, every new employee will be paired with an experienced colleague for their first three months. Mentors will meet with their new team members once a week to answer questions and help them settle in. We're looking for volunteers to be mentors, especially people who have been here for at least two years. As a thank-you, mentors will receive an extra day of paid vacation. If you're interested, please sign up on the form I've posted on the staff intranet.
+Q What is the main topic of the talk?
+A A new mentoring program*
+A A training course for managers
+A A change to vacation policy
+A A company anniversary
+= 正解 (A)。他說想談新的導師計畫（our new mentoring program）。
+Q What will mentors receive?
+A A pay raise
+A Additional time off*
+A A gift card
+A A certificate
+= 正解 (B)。他說擔任導師的人會多一天有薪假（an extra day of paid vacation）。
+Q How can listeners volunteer?
+A By e-mailing the speaker
+A By completing an online form*
+A By talking to their managers
+A By attending a meeting
+= 正解 (B)。他說有興趣的人請到員工內部網站上的表單登記（sign up on the form I've posted on the staff intranet）。
+
+# radio broadcast
+> W-Au: You're listening to Arts Weekly on Radio Seaview. This year's Seaview Theater Festival begins on Friday and runs for ten days. More than thirty performances are scheduled, including plays, comedy shows, and puppet theater for children. For the first time, the festival will also hold outdoor performances on the beach every evening at sunset. Those shows are free, but seating is limited, so bring a blanket or a folding chair. Tickets for the indoor performances can be purchased at the festival box office on Harbor Road or online.
+Q What is the broadcast mainly about?
+A A music competition
+A A theater festival*
+A A beach cleanup
+A A new radio program
+= 正解 (B)。播報介紹 Seaview Theater Festival（劇場節），週五開始、為期十天。
+Q What is new this year?
+A Performances for children
+A Online ticket sales
+A A longer festival
+A Shows on the beach*
+= 正解 (D)。她說今年第一次在海灘舉辦戶外演出（For the first time, the festival will also hold outdoor performances on the beach）。兒童偶戲是節目之一，沒說是新的。
+Q What does the speaker suggest listeners bring?
+A A printed ticket
+A Something to sit on*
+A Their own snacks
+A A flashlight
+= 正解 (B)。她說海灘場座位有限，請帶毯子或摺疊椅（bring a blanket or a folding chair），也就是可以坐的東西。
+
+# advertisement
+> M-Cn: Are you a small business owner who spends too much time on bookkeeping? Try LedgerLite, the simple online accounting software designed for businesses with fewer than twenty employees. LedgerLite connects to your bank account, sorts your expenses automatically, and creates invoices in seconds. You can use it on your computer, tablet, or phone. Sign up this month and use all of LedgerLite's features free for sixty days. And if you have any questions, our customer support team is available by phone or chat seven days a week.
+Q Who is the advertisement intended for?
+A Owners of small businesses*
+A Accountants at large firms
+A Bank employees
+A Software developers
+= 正解 (A)。廣告開頭就問 Are you a small business owner...?，軟體是為員工不到二十人的公司設計的。
+Q What is mentioned about LedgerLite?
+A It requires a bank account at a specific bank.
+A It is only available on computers.
+A It sorts expenses automatically.*
+A It includes a tax advisor.
+= 正解 (C)。廣告說它能連結銀行帳戶、自動分類支出（sorts your expenses automatically）。電腦、平板、手機都能用，(B) 錯。
+Q What is offered to customers who sign up this month?
+A A discount on a yearly plan
+A A training session
+A A free tablet
+A A free trial period*
+= 正解 (D)。廣告說這個月註冊，六十天內所有功能免費使用，也就是免費試用期。
+
+# tour
+> W-Am: Welcome to Ashford University. I'm Megan, a third-year student, and I'll be showing you around campus today. We're starting here in front of the main library, which is open twenty-four hours a day during exam periods. Next, we'll walk to the new science building, which opened last year and has some of the best-equipped laboratories in the country. After that, we'll visit one of the student residence halls so you can see what a typical room looks like. The tour lasts about an hour. Please feel free to ask me anything along the way.
+Q Who most likely are the listeners?
+A Science professors
+A Construction workers
+A Library staff
+A Prospective students*
+= 正解 (D)。導覽員是大三學生，帶大家參觀校園、看宿舍房間的樣子，聽眾最可能是想來念書的學生（和家人）。
+Q What does the speaker say about the science building?
+A It is being renovated.
+A It has excellent laboratories.*
+A It is the oldest building on campus.
+A It is open twenty-four hours a day.
+= 正解 (B)。她說新的科學大樓有 some of the best-equipped laboratories in the country（全國設備最好的實驗室之一）。二十四小時開放的是圖書館，而且只在考試期間。
+Q What will the listeners see in the residence hall?
+A A student room*
+A A dining area
+A A study lounge
+A A gym
+= 正解 (A)。她說去學生宿舍讓大家看看 what a typical room looks like（一般房間的樣子）。
+
+# news report
+> M-Au: In regional news, the national transportation department has approved plans for a high-speed rail line between Carver City and Port Alden. When it is completed, the journey will take just ninety minutes, compared with four hours by car today. Construction is scheduled to begin next year and should take about six years. Local business leaders welcomed the news, saying the line will bring more visitors to the region. However, some residents along the planned route are worried about noise. The department will hold public meetings in each town next month to answer questions.
+Q What has been approved?
+A A new airport
+A A highway expansion
+A A high-speed rail line*
+A A bus service
+= 正解 (C)。報導說交通部核准了 Carver City 到 Port Alden 的高速鐵路計畫（a high-speed rail line）。
+Q According to the report, why are some residents concerned?
+A The trains may be noisy.*
+A The project will cost too much.
+A They will lose their homes.
+A Construction will take too long.
+= 正解 (A)。報導說沿線有些居民擔心噪音（worried about noise）。
+Q What will take place next month?
+A Construction will begin.
+A Ticket prices will be announced.
+A A station will open.
+A Public meetings will be held.*
+= 正解 (D)。報導說交通部下個月會在各城鎮舉辦公聽會（hold public meetings in each town）。工程是明年才開始。
+
+# talk
+> W-Cn: Good morning, everyone. Thanks for signing up for today's workshop on managing your time at work. I know you're all busy, so I promise this will be worth it. Here's a question to start: how many of you check your e-mail more than twenty times a day? I thought so. Today, I'll show you a simple method for organizing your tasks so that you spend less time switching between them. At the end of the session, you'll each receive a free planner to help you put these ideas into practice. Let's begin by looking at the handout on your table.
+Q What is the topic of the workshop?
+A Writing effective e-mails
+A Using new software
+A Leading meetings
+A Managing time*
+= 正解 (D)。她說 today's workshop on managing your time at work（今天的職場時間管理工作坊）。
+Q Why does the speaker say, "I thought so"?
+A To show that many listeners raised their hands*
+A To correct a mistake
+A To ask the listeners to be quiet
+A To explain why the workshop started late
+= 正解 (A)。她問有多少人一天看信超過二十次，接著說「我就知道」，表示很多人舉手，符合她的預期。
+Q What will the listeners receive at the end of the session?
+A A certificate
+A A planner*
+A A handout
+A A book
+= 正解 (B)。她說課程結束每人會拿到免費的計畫本（a free planner）。講義是現在桌上就有的，不是結束時才拿。
+
+# telephone message｜menu
+~ <table><caption>Bistro Lumière — Lunch Specials</caption><tr><th>Day</th><th>Special</th></tr><tr><td>Monday</td><td>Mushroom risotto</td></tr><tr><td>Tuesday</td><td>Grilled salmon</td></tr><tr><td>Wednesday</td><td>Chicken curry</td></tr><tr><td>Thursday</td><td>Vegetable lasagna</td></tr></table>
+> W-Br: Hi, Daniel, it's Fiona. I'm calling about our team lunch next week. I was going to book Bistro Lumière for Monday, but Paul just told me he'll be at a client's office that day, and Wednesday is our department meeting. So let's go the day after the meeting instead. That works out well, actually, because two people on the team don't eat meat, and that day's special is vegetarian. Could you call the restaurant and reserve a table for eight at twelve thirty? Thanks.
+Q Why is the speaker changing the date of the lunch?
+A A colleague is unavailable.*
+A The restaurant is closed on Monday.
+A The team has a deadline.
+A The weather will be bad.
+= 正解 (A)。她說 Paul 週一要去客戶公司（he'll be at a client's office that day），所以要改日子。
+Q Look at the graphic. What is the special on the day of the lunch?
+A Mushroom risotto
+A Grilled salmon
+A Vegetable lasagna*
+A Chicken curry
+= 正解 (C)。週三有部門會議，她說改到開會的隔天，也就是週四。對照菜單，週四的特餐是 Vegetable lasagna（蔬菜千層麵），她也說那天的特餐是素食。
+Q What does the speaker ask the listener to do?
+A Make a reservation*
+A Contact Paul
+A Order a cake
+A Prepare a presentation
+= 正解 (A)。她請對方打電話給餐廳訂八人位（reserve a table for eight）。
+
+# talk｜pie chart
+~ <table><caption>Employee Survey: How Do You Get to Work?</caption><tr><th>Method</th><th>Percentage</th></tr><tr><td>Car</td><td>45%</td></tr><tr><td>Bus</td><td>25%</td></tr><tr><td>Bicycle</td><td>18%</td></tr><tr><td>Walking</td><td>12%</td></tr></table>
+> M-Br2: Thanks for coming. I want to share the results of last month's commuting survey. As you can see, most of you still drive to work, which is why our parking lot is full by eight thirty every morning. To help, the company has decided to support the second most popular way of getting here. Starting in April, we'll give a monthly allowance to anyone who uses it. We're also talking with the city about adding a stop closer to our main entrance. I'll send more details by e-mail later this week.
+Q What problem does the speaker mention?
+A The parking lot fills up early.*
+A Many employees arrive late.
+A Bus fares have increased.
+A Bicycles are being stolen.
+= 正解 (A)。他說大部分人開車，所以停車場每天早上八點半就滿了（full by eight thirty）。
+Q Look at the graphic. Which commuting method will the company support?
+A Car
+A Walking
+A Bicycle
+A Bus*
+= 正解 (D)。公司要補助第二受歡迎的通勤方式（the second most popular way）。對照圖表，第二高的是 Bus（25%）。他也提到要和市政府談在大門附近加一個站牌。
+Q What will the speaker do later this week?
+A Meet with city officials
+A Conduct another survey
+A Send an e-mail*
+A Open a new parking area
+= 正解 (C)。他說 I'll send more details by e-mail later this week（這週稍後會用電子郵件寄更多細節）。
