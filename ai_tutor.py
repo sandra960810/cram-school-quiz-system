@@ -290,7 +290,7 @@ def _mock_payload(exam_key, student, data):
         test = mod.load(a.level, a.rnd or 1)
         title = f'日檢 N{a.level} 模擬考'
     else:
-        test = mod.load(a.test, a.rnd or 1)
+        test = mod.load_for(a)          # 題目換過時，照學生當時考的那一版
         title = f'TOPIK {"I" * a.test} 模擬考'
     section = next((s for s in (test or {}).get('sections', []) if s['key'] == a.section), None)
     if not section:
@@ -317,8 +317,11 @@ def _mock_payload(exam_key, student, data):
     if it.get('explain'):
         lines.append('題庫解析：' + text(' '.join(it['explain'])))
     lang = 'ja' if exam_key == 'jlpt' else 'ko'
+    # 韓檢題目換過（topik_mock/archive）時，新舊題目同題號，快取鍵加上題目內容的雜湊才不會拿到別題的解釋
+    ver = '' if exam_key == 'jlpt' else ':' + mod.version_of(json.dumps([it['stem'], it['options'], passage],
+                                                                      ensure_ascii=False, default=str))[:8]
     return {'cache': f'explain:{exam_key}:{mod.tid(a.level if exam_key == "jlpt" else a.test, a.rnd or 1)}:'
-                     f'{a.section}:{n}:{given}',
+                     f'{a.section}:{n}:{given}{ver}',
             'message': '\n'.join(lines), 'lang': lang,
             'given': str(given) if given else '', 'answer': str(it['answer'])}
 
@@ -729,7 +732,7 @@ def _mock_profile(student, prof, exam_key):
             t = kinds.setdefault(a.section, [0, 0])
             t[0] += a.correct or 0
             t[1] += a.total or 0
-            test = mod.load(a.test, a.rnd or 1)
+            test = mod.load_for(a)
             label = f'TOPIK {"I" * a.test}'
         if len(wrong_examples) >= 6 or not test:
             continue

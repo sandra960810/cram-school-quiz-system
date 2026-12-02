@@ -264,6 +264,8 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   電腦用英文輸入法照鍵位打會自動變韓文（看 `e.key` 字母＋Shift，大寫鎖定不影響），輸入法自己送的字（`isComposing`／229）不攔；游標被鍵盤蓋住會自動捲。
   改完必跑 `node tools/check_hangul_keyboard.js`（櫃台電腦沒有 node，在開發環境跑）
 - 聽力音檔由題庫台詞用 edge-tts 產生（`tools/make_topik_audio.py`，一回一個 mp3，不進 git）；沒有音檔時頁面提示雙擊 `topik_audio.bat`
+- **TOPIK II 閱讀 44～45 每回是艱深的韓國歷史長文**（2026-12 老師反映少了歷史題；題數維持 50 題，換掉原本的社會議題文章），主題清單見 `topik_mock/README.md`
+- **換掉已上線的題目**：舊版留在 `topik_mock/archive/`、登記在 `archive/versions.json`，舊成績照當時的題目檢討（`load_for`、`bank_ver`），步驟見 `topik_mock/README.md`
 - 改題目後一定要跑 `python tools/check_topik_mock.py`
 
 ## 多益模擬考（toeic_mock.py）
