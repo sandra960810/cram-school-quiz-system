@@ -23,6 +23,8 @@
 .hkb-key.fn { flex-grow: 1.6; max-width: 92px; font-size: 14px; font-weight: bold; color: var(--ink); white-space: nowrap; }
 .hkb-key.fn.on { background: var(--primary); color: #fff; }
 .hkb-key.space { flex-grow: 5; max-width: 300px; font-size: 14px; color: var(--muted); }
+/* 刪除鍵按住連續刪：手指稍微滑動也不要被當成捲動而中斷 */
+.hkb-key[data-k="back"] { touch-action: none; -webkit-touch-callout: none; }
 /* 第二排比第一排往右半個鍵，和實體鍵盤一樣 */
 .hkb-row.half { padding: 0 calc((100% - min(100%, 605px)) / 2 + min(100%, 605px) / 20); }
 
