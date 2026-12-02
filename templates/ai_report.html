@@ -28,7 +28,6 @@
         .plan { width: 100%; border-collapse: collapse; font-size: 15px; }
         .plan td { padding: 9px 6px; border-top: 1px solid var(--line); vertical-align: top; line-height: 1.7; }
         .plan td.w { white-space: nowrap; font-weight: bold; color: var(--primary); width: 7em; }
-        .parent { background: var(--primary-50); border-radius: 12px; padding: 14px 18px; line-height: 1.9; }
         .weak { list-style: none; margin: 0; padding: 0; font-size: 14px; }
         .weak li { padding: 6px 0; border-top: 1px solid var(--line); }
         .weak li:first-child { border-top: none; }
@@ -190,9 +189,6 @@
         <h2>{{ icon('clock') }} 接下來兩週的計畫</h2>
         <table class="plan">{% for p in report.plan %}<tr><td class="w">{{ p.when }}</td><td>{{ p.todo }}</td></tr>{% endfor %}</table>
     </div>
-    {% endif %}
-    {% if report.parent_note %}
-    <div class="panel"><h2>{{ icon('users') }} 給家長的話</h2><div class="parent">{{ report.parent_note }}</div></div>
     {% endif %}
     <p class="meta">評語由 AI 老師（{{ report.model }}）依上面的數據撰寫，僅供參考，實際學習狀況請以老師的觀察為準。</p>
     {% else %}

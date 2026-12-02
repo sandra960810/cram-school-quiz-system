@@ -917,7 +917,6 @@ REPORT_SCHEMA = _obj({
     'weaknesses': {'type': 'array', 'items': STR, 'description': '最需要加強的 2–3 點，弱的排前面；每點 30 字內，寫出題型或單字和答對率等數字'},
     'plan': {'type': 'array', 'items': _obj({'when': STR, 'todo': STR}),
              'description': '接下來兩週的 3 個具體行動（when 例如「第 1–3 天」），每項 30 字內、寫出做什麼與份量（例如「背單字神器只練不熟區，每天 20 題」）。只能建議網站上有的功能：單字庫滑卡、背單字神器、模擬考、錯題本、AI 弱點練習'},
-    'parent_note': {'type': 'string', 'description': '給家長的話 1 句（40 字內）：家長具體可以做什麼'},
 })
 
 REPORT_SYSTEM = COMMON_RULES + """

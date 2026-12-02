@@ -240,7 +240,9 @@ if not REAL:
 check(r.status_code == 200, '產生報告成功')
 html = client.get(f'/ai/{SID}/report?exam=ielts').get_data(as_text=True)
 if not REAL:
-    check('穩定進步中' in html and '請多鼓勵' in html and '第 1–3 天' in html, '報告頁顯示 AI 寫的內容')
+    check('穩定進步中' in html and '第 1–3 天' in html, '報告頁顯示 AI 寫的內容')
+    check('給家長的話' not in html and '請多鼓勵' not in html and 'parent_note' not in json.dumps(calls[-1]['schema']),
+          '報告不再有「給家長的話」（舊報告存的也不顯示）')
 check('學過的單字' in html and '列印' in html, '報告頁有程式算的數據與列印按鈕')
 check('單字進度' in html and '各題型答對率' in html and '歷次答對率變化' in html and '最近 8 週學習量' in html,
       '報告頁有四張圖表（或沒資料時的說明）')
