@@ -102,8 +102,8 @@
     // 發音：一律自動挑最像真人的語音（Natural / Neural 神經語音優先），不讓學生自己選語音
     // ------------------------------------------------------------------
     // 2026-11 起拿掉「口音、語音」選單：學生選到機械語音反而唸得更差，所以統一自動挑；
-    // 英文固定美式自然發音（2026-12 使用者反映單字「太英國腔」）：Edge 挑 Ava／Andrew／Emma… 這類美國神經語音，
-    // 伺服器音檔也是 en-US-AvaNeural（word_audio.py 的 EN）。雅思口說考官（speak_test.html）呼叫時帶 accent: 'GB'，維持英國腔。
+    // 英文固定美式發音（2026-12 使用者反映單字「太英國腔」）：Edge 挑 Jenny（咬字清楚，Ava 太口語、使用者覺得不清楚），
+    // 伺服器音檔也是 en-US-JennyNeural（word_audio.py 的 EN）；單一個單字放慢到 0.9 倍。雅思口說考官（speak_test.html）呼叫時帶 accent: 'GB'，維持英國腔。
     // 韓檢頁面（<html data-exam="topik">）唸韓文、日檢（jlpt）唸日文，其他頁面唸英文；各語言的語速設定分開存
     const FOREIGN = {
         topik: { name: '韓文', re: /^ko[-_]/i, store: '-ko', bcp: 'ko-KR', accent: 'KR', test: '안녕하세요? 한국어 공부를 시작해 볼까요?' },
@@ -120,7 +120,7 @@
     // 同樣是神經語音時，優先挑發音清楚的成人標準聲（Maisie、Ana 是兒童聲，不適合當單字示範）
     const PREFERRED = FOREIGN
         ? { KR: ['sunhi', 'injoon', 'hyunsu'], JP: ['nanami', 'keita', 'aoi'] }[FOREIGN.accent]
-        : { US: ['ava', 'andrew', 'emma', 'brian', 'jenny', 'guy', 'aria', 'michelle', 'christopher', 'eric', 'samantha'],
+        : { US: ['jenny', 'guy', 'aria', 'michelle', 'christopher', 'eric', 'emma', 'andrew', 'brian', 'ava', 'samantha'],
             GB: ['sonia', 'ryan', 'libby', 'thomas'] };
     const CHILD_VOICES = /\b(maisie|ana)\b/;
     const RATES = { slow: 0.75, normal: 0.95 };
@@ -191,6 +191,8 @@
         opts = opts || {};
         const done = opts.onend || (() => {});
         if (!text) { done(); return; }
+        // 英文單一個單字稍微放慢（0.9 倍），每個音比較聽得清楚；例句、指定速度（慢慢聽）的照原本
+        if (!FOREIGN && opts.accent !== 'GB' && !opts.rate && !/\s/.test(String(text).trim())) opts = Object.assign({}, opts, { rate: 0.9 });
         stopSpeaking();
         const seq = speakSeq;
         if (useServerAudio(opts)) {
@@ -207,7 +209,7 @@
     function speakServer(text, opts, seq) {
         return new Promise((resolve, reject) => {
             if (!player) { player = new Audio(); player.preload = 'auto'; }
-            // EN＝英文單字美式（Ava）；雅思口說考官帶 accent: 'GB'（Sonia）
+            // EN＝英文單字美式（Jenny）；雅思口說考官帶 accent: 'GB'（Sonia）
             const accent = FOREIGN ? FOREIGN.accent : (opts.accent === 'GB' ? 'GB' : 'EN');
             player.onended = () => { if (seq === speakSeq && opts.onend) opts.onend(); };
             player.onerror = () => reject(new Error('音檔載入失敗'));

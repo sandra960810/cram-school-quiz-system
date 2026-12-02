@@ -6,7 +6,8 @@
 
 - 網址 /tts?text=...&accent=EN|GB|US|KR|JP，同一段文字只產生一次，存在 instance/tts_cache/
   - EN：英文單字與例句（單字庫、背單字神器、主題圖鑑、學發音…）。2026-12 使用者反映「太英國腔」，
-    改成美式自然語音 Ava（en-US-AvaNeural，和瀏覽器端 static/ui.js 挑的 Edge 語音同一個人）
+    改成美式語音；先用 Ava，使用者覺得「太像真人、有點不清楚」，同一天換成咬字清楚的 Jenny
+    （en-US-JennyNeural，和瀏覽器端 static/ui.js 挑的 Edge 語音同一個人；單字由前端放慢到 0.9 倍）
   - GB、US：官網迷你模考用（雅思英國腔 Sonia、其他美國腔 Aria），刻意不動，模考錄音才不會換人
   - KR 是韓文、JP 是日文
 - 產生失敗（例如沒裝 edge-tts 或沒網路）回 503，前端（static/ui.js）會改用瀏覽器語音
@@ -20,7 +21,7 @@ from flask import Blueprint, abort, request, send_file
 
 bp = Blueprint('word_audio', __name__)
 
-VOICES = {'EN': 'en-US-AvaNeural',     # 英文單字與例句（美式）
+VOICES = {'EN': 'en-US-JennyNeural',   # 英文單字與例句（美式、咬字清楚）
           'GB': 'en-GB-SoniaNeural', 'US': 'en-US-AriaNeural',   # 官網迷你模考（school_mock.py）
           'KR': 'ko-KR-SunHiNeural',   # KR：韓檢
           'JP': 'ja-JP-NanamiNeural'}   # JP：日檢
