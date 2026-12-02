@@ -3,25 +3,9 @@
     const form = document.getElementById('examForm');
     const base = form ? form.dataset.base : '';          // …/audio/P3-1/  後面接第幾段
     const plan = window.TOEIC_PLAN || [];
-    const wait = ms => new Promise(r => setTimeout(r, ms));
 
-    // 播一段錄音。正在播的 Audio 留著參照，避免播到一半被瀏覽器回收
-    let current = null;
-    const playOne = url => new Promise(res => {
-        const a = current = new Audio(url);
-        a.preload = 'auto';
-        a.onended = () => res(true);
-        a.onerror = () => res(false);
-        a.play().catch(() => res(false));
-    });
-    // 某一段暫時載不到（伺服器第一次產生要幾秒）就等一下再試，最多三次
-    async function playClip(i, onRetry) {
-        for (let t = 0; t < 3; t++) {
-            if (t) { onRetry && onRetry(); await wait(2000 * t); }
-            if (await playOne(base + i + (t ? `?r=${t}` : ''))) return true;
-        }
-        return false;
-    }
+    // 播放一律交給共用的 ClipPlayer（clip_player.js）：全程同一個播放器、停頓播無聲檔，手機才不會播到一半斷掉
+    const P = window.ClipPlayer;
 
     // ---- 作答頁：整段錄音 ----
     const btn = document.getElementById('playBtn'), now = document.getElementById('now');
@@ -47,23 +31,30 @@
             }
             if (c.q) now.textContent = set ? `正在播放：第 ${c.q} 題起的這一組` : `正在播放：第 ${c.q} 題`;
         }
+        const steps = plan.map((c, i) => c.pause !== undefined ? c.pause * 1000 : base + i);
         btn.addEventListener('click', async () => {
             if (running) return;
-            running = true; btn.disabled = true; warm();
-            for (; pos < plan.length; pos++) {
-                const c = plan[pos];
-                if (c.pause !== undefined) { await wait(c.pause * 1000); continue; }
-                if (c.q) mark(c); else now.textContent = '播放說明中…';
-                const ok = await playClip(pos, () => { now.textContent = '錄音載入中，請稍候…'; });
-                if (!ok) {
-                    running = false; btn.disabled = false;
-                    btn.lastChild.textContent = ' 接著播放';
-                    now.textContent = '錄音暫時無法播放，請再按一次從中斷的地方接著聽';
-                    return;
-                }
-                await wait(250);
+            running = true; btn.disabled = true;
+            const job = P.run(steps, pos, {                 // 要在點擊當下直接呼叫，手機才准出聲
+                after: 250,
+                onStep: i => {
+                    const c = plan[i];
+                    if (c.pause !== undefined) return;
+                    if (c.q) mark(c); else now.textContent = '播放說明中…';
+                },
+                onRetry: () => { now.textContent = '錄音載入中，請稍候…'; },
+            });
+            warm();
+            const r = await job;
+            running = false;
+            if (!r.ok) {
+                pos = r.at; btn.disabled = false;
+                btn.lastChild.textContent = ' 接著播放';
+                now.textContent = r.reason === 'error' ? '錄音暫時無法播放，請再按一次從中斷的地方接著聽'
+                    : '錄音中斷了，按「接著播放」從剛才的地方接著聽';
+                return;
             }
-            current = null; running = false;
+            pos = plan.length;
             btn.lastChild.textContent = ' 已播放完畢';
             now.textContent = '錄音播完了，檢查一下答案就可以交卷。';
             document.querySelectorAll('.playing').forEach(e => e.classList.remove('playing'));
@@ -97,22 +88,18 @@
         }
     }
 
-    // ---- 檢討頁、錯題本：重聽某一題 ----
-    let replaying = null;
+    // ---- 檢討頁、錯題本：重聽某一題（再按別題會換過去，按同一題是停）----
+    let replayBtn = null;
     document.querySelectorAll('.t-replay').forEach(b => {
         b.addEventListener('click', async () => {
-            if (replaying) { replaying.stop = true; if (current) current.pause(); }
-            const job = replaying = { stop: false };
+            if (replayBtn === b) { P.stop(); return; }
             const url = (b.closest('[data-base]') || form).dataset.base;
-            b.classList.add('on');
-            for (const i of JSON.parse(b.dataset.clips)) {
-                if (job.stop) break;
-                const ok = await playOne(url + i);
-                if (!ok) break;
-                await wait(300);
-            }
+            const job = P.run(JSON.parse(b.dataset.clips).map(i => url + i), 0, { after: 300 });
+            if (replayBtn) replayBtn.classList.remove('on');
+            replayBtn = b; b.classList.add('on');
+            await job;
             b.classList.remove('on');
-            if (replaying === job) replaying = null;
+            if (replayBtn === b) replayBtn = null;
         });
     });
 })();

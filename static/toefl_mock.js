@@ -3,23 +3,8 @@
     const form = document.getElementById('examForm');
     const wait = ms => new Promise(r => setTimeout(r, ms));
 
-    // 播一段錄音。正在播的 Audio 留著參照，避免播到一半被瀏覽器回收
-    let current = null;
-    const playOne = url => new Promise(res => {
-        const a = current = new Audio(url);
-        a.preload = 'auto';
-        a.onended = () => res(true);
-        a.onerror = () => res(false);
-        a.play().catch(() => res(false));
-    });
-    // 某一段暫時載不到（伺服器第一次產生要幾秒）就等一下再試，最多三次
-    async function playClip(base, i, onRetry) {
-        for (let t = 0; t < 3; t++) {
-            if (t) { onRetry && onRetry(); await wait(2000 * t); }
-            if (await playOne(base + i + (t ? `?r=${t}` : ''))) return true;
-        }
-        return false;
-    }
+    // 播放一律交給共用的 ClipPlayer（clip_player.js）：全程同一個播放器、停頓播無聲檔，手機才不會播到一半斷掉
+    const P = window.ClipPlayer;
 
     // ---- 作答頁：每一組的錄音 ----
     const base = form ? form.dataset.base : '';
@@ -38,22 +23,24 @@
         btn.addEventListener('click', async () => {
             if (busy) { msg.textContent = '另一組錄音還在播放，播完再按這裡'; return; }
             busy = true; btn.disabled = true;
+            const job = P.run(list.map(i => base + i), pos, {       // 要在點擊當下直接呼叫，手機才准出聲
+                after: 350,
+                onStep: () => { msg.textContent = '錄音播放中，請專心聽'; },
+                onRetry: () => { msg.textContent = '錄音載入中，請稍候…'; },
+            });
             set.classList.add('playing');
             if (set.dataset.kind === 'response') set.classList.remove('f-locked');
             label.textContent = '播放中…';
-            msg.textContent = '錄音播放中，請專心聽';
-            for (; pos < list.length; pos++) {
-                const ok = await playClip(base, list[pos], () => { msg.textContent = '錄音載入中，請稍候…'; });
-                if (!ok) {
-                    busy = false; btn.disabled = false;
-                    label.textContent = '接著播放';
-                    msg.textContent = '錄音暫時無法播放，請再按一次從中斷的地方接著聽';
-                    set.classList.remove('playing');
-                    return;
-                }
-                await wait(350);
+            const r = await job;
+            if (!r.ok) {
+                pos = r.at; busy = false; btn.disabled = false;
+                label.textContent = '接著播放';
+                msg.textContent = r.reason === 'error' ? '錄音暫時無法播放，請再按一次從中斷的地方接著聽'
+                    : '錄音中斷了，按「接著播放」從剛才的地方接著聽';
+                set.classList.remove('playing');
+                return;
             }
-            current = null; busy = false;
+            busy = false;
             set.classList.remove('playing', 'f-locked');
             set.classList.add('f-played');
             label.textContent = '已播放';
@@ -104,22 +91,18 @@
         }
     }
 
-    // ---- 檢討頁、錯題本：重聽某一組 ----
-    let replaying = null;
+    // ---- 檢討頁、錯題本：重聽某一組（再按別組會換過去，按同一組是停）----
+    let replayBtn = null;
     document.querySelectorAll('.t-replay').forEach(b => {
         b.addEventListener('click', async () => {
-            if (replaying) { replaying.stop = true; if (current) current.pause(); }
-            const job = replaying = { stop: false };
+            if (replayBtn === b) { P.stop(); return; }
             const url = (b.closest('[data-base]') || form).dataset.base;
-            b.classList.add('on');
-            for (const i of JSON.parse(b.dataset.clips)) {
-                if (job.stop) break;
-                const ok = await playClip(url, i);
-                if (!ok) break;
-                await wait(300);
-            }
+            const job = P.run(JSON.parse(b.dataset.clips).map(i => url + i), 0, { after: 300 });
+            if (replayBtn) replayBtn.classList.remove('on');
+            replayBtn = b; b.classList.add('on');
+            await job;
             b.classList.remove('on');
-            if (replaying === job) replaying = null;
+            if (replayBtn === b) replayBtn = null;
         });
     });
 })();

@@ -49,6 +49,7 @@
     <div class="empty">{{ '這個科目目前沒有錯題。' if want else '目前沒有錯題。考完模擬考後，答錯的題目會自動收進這裡。' }}</div>
     {% endfor %}
 </div>
+<script src="{{ url_for('static', filename='clip_player.js') }}"></script>
 <script src="{{ url_for('static', filename='toefl_mock.js') }}"></script>
 <script src="{{ url_for('static', filename='ai_tutor.js') }}"></script>
 </body>

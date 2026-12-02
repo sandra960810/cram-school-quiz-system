@@ -88,6 +88,7 @@
 </div>
 
 <script>window.TOEIC_PLAN = {{ plan|tojson if not review else '[]' }};</script>
+<script src="{{ url_for('static', filename='clip_player.js') }}"></script>
 <script src="{{ url_for('static', filename='toeic_mock.js') }}"></script>
 {% if review %}<script src="{{ url_for('static', filename='ai_tutor.js') }}"></script>{{ S.script() }}{% endif %}
 </body>

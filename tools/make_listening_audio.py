@@ -160,6 +160,9 @@ async def main():
             continue
         print(f'  產生 {label} …', flush=True)
         audio, spoken = await build_part(part)
+        # 直接相接的 mp3 夾著 ID3 標籤和半個音框，手機解碼器會出錯，寫檔前整理成乾淨的一條（tools/mp3_clean.py）
+        import mp3_clean
+        audio = mp3_clean.clean(audio)[0]
         target.write_bytes(audio)
         bank_store.mark_audio_made(test_key, f'part{part["no"]}.json', part['cues'])
         made += 1

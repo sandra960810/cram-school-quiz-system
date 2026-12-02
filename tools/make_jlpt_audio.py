@@ -106,6 +106,9 @@ async def main():
                 continue
             print(f'{name}：產生聽解音檔（{sum(1 for c in cues if c["v"] != "pause")} 句）…', flush=True)
             data = await build(level, test)
+            # 直接相接的 mp3 夾著 ID3 標籤和半個音框，手機解碼器會出錯，寫檔前整理成乾淨的一條（tools/mp3_clean.py）
+            import mp3_clean
+            data = mp3_clean.clean(data)[0]
             mp3.write_bytes(data)
             mark.write_text(stamp)
             print(f'{name}：完成，{len(data) / 1e6:.1f} MB')
