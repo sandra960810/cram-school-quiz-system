@@ -1630,6 +1630,9 @@ toeic_mock.register(app, db, dict(get_student=get_student, exams=exams))
 # 托福模擬考（2026 新制閱讀、聽力；程式在 toefl_mock.py，題庫在 toefl_mock/）
 import toefl_mock  # noqa: E402
 toefl_mock.register(app, db, dict(get_student=get_student, exams=exams))
+# 托福模擬考的寫作、口說（AI 老師評分；程式在 toefl_ws.py，題庫 toefl_mock/W-1.json、S-1.json…）
+import toefl_ws  # noqa: E402
+toefl_ws.register(app, db, dict(get_student=get_student, exams=exams))
 
 
 # 學生註冊、登入，與每個頁面的權限檢查（程式在 accounts.py；工作人員審核頁也在裡面，掛在後台底下）

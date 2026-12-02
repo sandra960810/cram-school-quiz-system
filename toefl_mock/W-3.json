@@ -1,0 +1,166 @@
+{
+ "_說明": "托福模擬考寫作第 3 回（題目原創，格式見 README.md）",
+ "build": [
+  {
+   "ctx": "Are you taking the train to the conference?",
+   "pre": "No, ",
+   "chunks": [
+    "my colleague",
+    "offered",
+    "to give me",
+    "a ride"
+   ],
+   "post": ".",
+   "extra": "giving",
+   "explain": "offer 後面接不定詞 to give me a ride（主動說要載我）。"
+  },
+  {
+   "ctx": "Why is the museum closed today?",
+   "pre": "",
+   "chunks": [
+    "The staff",
+    "are",
+    "setting up",
+    "a new exhibition",
+    "on ancient maps"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "現在進行式 are setting up（正在布置），受詞 a new exhibition on ancient maps（古地圖的新展覽）。"
+  },
+  {
+   "ctx": "Do you know if the pool requires a membership?",
+   "pre": "",
+   "chunks": [
+    "Visitors",
+    "can",
+    "buy",
+    "a day pass",
+    "at the entrance"
+   ],
+   "post": ".",
+   "extra": "bought",
+   "explain": "助動詞 can 後面接原形 buy（不能用 bought），受詞 a day pass，地點 at the entrance 放最後。"
+  },
+  {
+   "ctx": "What time does the last bus leave?",
+   "pre": "I believe ",
+   "chunks": [
+    "it",
+    "leaves",
+    "shortly",
+    "after midnight"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "it leaves shortly after midnight（午夜過後不久開）。shortly 修飾 after midnight，要放在它前面。"
+  },
+  {
+   "ctx": "Have you ever volunteered at the animal shelter?",
+   "pre": "Yes, ",
+   "chunks": [
+    "I",
+    "used to",
+    "walk the dogs",
+    "every weekend"
+   ],
+   "post": ".",
+   "extra": "walking",
+   "explain": "used to＋原形動詞（以前常常…）：I used to walk the dogs every weekend。"
+  },
+  {
+   "ctx": "Why are there so many people at the park today?",
+   "pre": "",
+   "chunks": [
+    "There",
+    "is",
+    "a free concert",
+    "by the lake this afternoon"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "There is＋名詞 a free concert，後面接地點和時間 by the lake this afternoon。"
+  },
+  {
+   "ctx": "Should we book a hotel room in advance?",
+   "pre": "",
+   "chunks": [
+    "Rooms",
+    "tend to",
+    "sell out",
+    "quickly",
+    "during the festival"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "tend to＋原形 sell out（往往很快賣光），副詞 quickly 接在動詞片語後面，最後是時間 during the festival。"
+  },
+  {
+   "ctx": "How did you hear about the language exchange?",
+   "pre": "",
+   "chunks": [
+    "A friend",
+    "of mine",
+    "told me",
+    "about it",
+    "last month"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "主詞 A friend of mine（我的一個朋友），told me about it（告訴我這件事），時間 last month 放句尾。"
+  },
+  {
+   "ctx": "Is it difficult to get a library card?",
+   "pre": "Not at all, ",
+   "chunks": [
+    "you",
+    "just",
+    "need to show",
+    "proof of address"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "you just need to show proof of address（只要出示住址證明）。just 放在動詞 need 前面。"
+  },
+  {
+   "ctx": "Why didn't you join us for dinner?",
+   "pre": "",
+   "chunks": [
+    "My flight",
+    "was delayed",
+    "because of",
+    "the storm"
+   ],
+   "post": ".",
+   "extra": "delaying",
+   "explain": "被動語態 was delayed（被延誤），because of＋名詞 the storm 說明原因。"
+  }
+ ],
+ "email": {
+  "to": "Mr. Chen, Manager of Greenfield Hardware",
+  "subject": "Neighborhood clean-up day",
+  "situation": "You are organizing a clean-up day in your neighborhood park next month. You would like to ask a local hardware store for help with supplies.",
+  "points": [
+   "Explain what the clean-up event is and when it will take place.",
+   "Ask whether the store could donate or lend some supplies.",
+   "Offer something the store could receive in return."
+  ]
+ },
+ "discussion": {
+  "course": "Education",
+  "professor": {
+   "name": "Dr. Alvarez",
+   "text": "Some high schools require students to complete a certain number of community service hours before they can graduate. Do you think this requirement is a good idea? Why or why not?"
+  },
+  "posts": [
+   {
+    "name": "Sofia",
+    "text": "Yes, I think it is a good requirement. Community service teaches responsibility and shows students problems they might never see otherwise. I volunteered at a food bank because of this rule, and I kept going even after I had finished my hours."
+   },
+   {
+    "name": "Daniel",
+    "text": "I am not convinced. When volunteering is forced, many students just do the minimum and count the hours. High school students are also busy with exams and part-time jobs. I think schools should encourage service, but not require it."
+   }
+  ]
+ }
+}

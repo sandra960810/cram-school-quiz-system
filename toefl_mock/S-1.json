@@ -1,0 +1,26 @@
+{
+ "_說明": "托福模擬考口說第 1 回（題目原創，格式見 README.md）",
+ "repeat": {
+  "voice": "W1",
+  "setting": "You are training to be a guide at a science museum. Listen to your supervisor and repeat exactly what she says.",
+  "sentences": [
+   "Welcome to the museum.",
+   "The cafe is on the ground floor.",
+   "Please keep your bags with you at all times.",
+   "The dinosaur hall is at the end of this corridor.",
+   "Photography is allowed, but please do not use a flash.",
+   "If you lose your group, wait for us at the information desk.",
+   "Our next guided tour begins in fifteen minutes and lasts about an hour."
+  ]
+ },
+ "interview": {
+  "voice": "M1",
+  "intro": "You have agreed to take part in a research study about how students spend their free time. The researcher will ask you some questions. Answer each one as fully as you can.",
+  "questions": [
+   "What do you usually do on weekends?",
+   "Do you prefer spending your free time alone or with other people? Why?",
+   "Some people say that students today have less free time than students in the past. Do you agree? Why or why not?",
+   "If your school offered one new free time activity for students, what should it be, and why would it be useful?"
+  ]
+ }
+}

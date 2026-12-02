@@ -45,7 +45,8 @@ DAILY_LIMIT = 60          # 每個學生每天最多真的呼叫幾次 AI（錯�
 # 2026-11 使用者要求：雅思寫作、雅思口說、韓檢寫作批改與學習報告，每項每月 6 次；同一天又改成每月 1 次。
 MONTHLY_LIMIT = 1
 MONTHLY_FEATURES = {'writing': '雅思寫作 AI 批改', 'speaking': '雅思口說 AI 評分',
-                    'topik_writing': '韓檢寫作 AI 批改', 'report': 'AI 學習報告'}
+                    'topik_writing': '韓檢寫作 AI 批改', 'report': 'AI 學習報告',
+                    'toefl_writing': '托福寫作 AI 批改', 'toefl_speaking': '托福口說 AI 評分'}
 PRACTICE_SIZE = 8         # 一份弱點練習幾題
 EFFORT = 'low'            # Claude 的思考程度：短回答用 low，回得快也比較省
 

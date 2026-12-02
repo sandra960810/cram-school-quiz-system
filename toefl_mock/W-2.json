@@ -1,0 +1,170 @@
+{
+ "_說明": "托福模擬考寫作第 2 回（題目原創，格式見 README.md）",
+ "build": [
+  {
+   "ctx": "Did you find a part-time job for the summer?",
+   "pre": "Yes, ",
+   "chunks": [
+    "I",
+    "was hired",
+    "to work at",
+    "a local bookstore"
+   ],
+   "post": ".",
+   "extra": "hiring",
+   "explain": "被動語態 was hired（被錄取）＋不定詞 to work at a local bookstore。"
+  },
+  {
+   "ctx": "Why are you leaving so early today?",
+   "pre": "",
+   "chunks": [
+    "I",
+    "promised",
+    "to pick up",
+    "my sister",
+    "from school"
+   ],
+   "post": ".",
+   "extra": "picking",
+   "explain": "promise 後面接不定詞 to pick up（答應去接），受詞 my sister，再接 from school。"
+  },
+  {
+   "ctx": "How long have you been learning to play the guitar?",
+   "pre": "",
+   "chunks": [
+    "I",
+    "started",
+    "taking lessons",
+    "about two years ago"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "start＋動名詞 taking lessons（開始上課），時間 about two years ago 放句尾。"
+  },
+  {
+   "ctx": "Can you recommend a good place to eat around here?",
+   "pre": "",
+   "chunks": [
+    "The noodle shop",
+    "across the street",
+    "serves",
+    "the best dumplings",
+    "in town"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "主詞是 The noodle shop across the street（對面那家麵店），動詞 serves，受詞 the best dumplings in town（城裡最好吃的餃子）。"
+  },
+  {
+   "ctx": "What should I bring on the hiking trip on Saturday?",
+   "pre": "You should bring ",
+   "chunks": [
+    "a jacket",
+    "because",
+    "it",
+    "gets cold",
+    "at the top"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "bring 的受詞 a jacket，接著 because 子句說明原因：it gets cold at the top（山頂會變冷）。"
+  },
+  {
+   "ctx": "Has the package you ordered arrived yet?",
+   "pre": "No, ",
+   "chunks": [
+    "the company",
+    "said",
+    "it",
+    "would be delivered",
+    "by Friday"
+   ],
+   "post": ".",
+   "extra": "deliver",
+   "explain": "said 後面接子句 it would be delivered by Friday；時態跟著 said 用過去的 would，被動語態 be delivered。"
+  },
+  {
+   "ctx": "Why did you decide to sell your car?",
+   "pre": "",
+   "chunks": [
+    "Parking downtown",
+    "has become",
+    "far too",
+    "expensive",
+    "for me"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "主詞 Parking downtown（在市中心停車），has become far too expensive（變得太貴），for me 放最後。far too 修飾 expensive。"
+  },
+  {
+   "ctx": "Is the new gym worth joining?",
+   "pre": "",
+   "chunks": [
+    "It",
+    "has",
+    "better equipment",
+    "than",
+    "the old one"
+   ],
+   "post": ".",
+   "extra": "best",
+   "explain": "比較級 better equipment than the old one（器材比舊的好）。best 是最高級，不能和 than 一起用。"
+  },
+  {
+   "ctx": "Have you finished painting your room?",
+   "pre": "Almost, ",
+   "chunks": [
+    "I",
+    "only have",
+    "one wall",
+    "left",
+    "to paint"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "have＋受詞＋left（還剩下…）：I only have one wall left to paint（只剩一面牆要漆）。"
+  },
+  {
+   "ctx": "How did your job interview go?",
+   "pre": "",
+   "chunks": [
+    "I",
+    "think",
+    "it",
+    "went",
+    "quite well"
+   ],
+   "post": ".",
+   "extra": "gone",
+   "explain": "I think＋子句 it went quite well。go 的過去式是 went，gone 是過去分詞，不能單獨當動詞。"
+  }
+ ],
+ "email": {
+  "to": "Customer Service, Brightway Home Goods",
+  "subject": "Problem with my order",
+  "situation": "Two weeks ago, you bought a desk lamp from the online store Brightway Home Goods. After only a few days, the lamp stopped working.",
+  "points": [
+   "Describe the problem with the lamp.",
+   "Explain what you have already tried to fix it.",
+   "Say what you would like the company to do."
+  ]
+ },
+ "discussion": {
+  "course": "Business Management",
+  "professor": {
+   "name": "Dr. Morgan",
+   "text": "Some companies now let employees choose their own working hours, as long as they finish their tasks on time. Would this kind of flexible schedule be a good policy for most companies? Explain why or why not."
+  },
+  "posts": [
+   {
+    "name": "Lin",
+    "text": "I believe flexible hours make people more productive. Everyone has a different time of day when they focus best. My sister works for a company with this policy, and she says people rarely take sick days because they can arrange their own schedules."
+   },
+   {
+    "name": "Marcus",
+    "text": "It sounds nice, but I think teamwork would suffer. If everyone works at different times, it becomes very hard to schedule meetings or get a quick answer from a colleague. Some jobs simply need people to be in the same place at the same time."
+   }
+  ]
+ }
+}
