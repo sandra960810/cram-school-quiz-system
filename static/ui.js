@@ -102,7 +102,8 @@
     // 發音：一律自動挑最像真人的語音（Natural / Neural 神經語音優先），不讓學生自己選語音
     // ------------------------------------------------------------------
     // 2026-11 起拿掉「口音、語音」選單：學生選到機械語音反而唸得更差，所以統一自動挑；
-    // 英文固定英國腔（雅思常用，伺服器音檔也是 en-GB-SoniaNeural），只留語速可以調。
+    // 英文固定美式自然發音（2026-12 使用者反映單字「太英國腔」）：Edge 挑 Ava／Andrew／Emma… 這類美國神經語音，
+    // 伺服器音檔也是 en-US-AvaNeural（word_audio.py 的 EN）。雅思口說考官（speak_test.html）呼叫時帶 accent: 'GB'，維持英國腔。
     // 韓檢頁面（<html data-exam="topik">）唸韓文、日檢（jlpt）唸日文，其他頁面唸英文；各語言的語速設定分開存
     const FOREIGN = {
         topik: { name: '韓文', re: /^ko[-_]/i, store: '-ko', bcp: 'ko-KR', accent: 'KR', test: '안녕하세요? 한국어 공부를 시작해 볼까요?' },
@@ -110,21 +111,23 @@
     }[document.documentElement.dataset.exam] || null;
     const LANG_RE = FOREIGN ? FOREIGN.re : /^en[-_]/i;
     const VOICE_KEY = 'quiz-voice-settings' + (FOREIGN ? FOREIGN.store : '');
-    let voiceSettings = { accent: 'GB', rate: 'normal', voiceName: '' };
+    let voiceSettings = { accent: 'US', rate: 'normal', voiceName: '' };
     try { Object.assign(voiceSettings, JSON.parse(localStorage.getItem(VOICE_KEY) || '{}')); } catch (e) { /* ignore */ }
     // 以前存下來的語音與口音選擇一律不再採用，改成自動挑
     voiceSettings.voiceName = '';
-    voiceSettings.accent = 'GB';
+    voiceSettings.accent = 'US';
     voiceSettings.rate = 'normal';     // 語速設定也跟著面板拿掉；需要慢速的地方由呼叫端指定 rate
     // 同樣是神經語音時，優先挑發音清楚的成人標準聲（Maisie、Ana 是兒童聲，不適合當單字示範）
     const PREFERRED = FOREIGN
         ? { KR: ['sunhi', 'injoon', 'hyunsu'], JP: ['nanami', 'keita', 'aoi'] }[FOREIGN.accent]
-        : ['sonia', 'ryan', 'libby', 'thomas', 'aria', 'jenny', 'guy', 'andrew', 'emma', 'ava', 'brian', 'natasha', 'william'];
+        : { US: ['ava', 'andrew', 'emma', 'brian', 'jenny', 'guy', 'aria', 'michelle', 'christopher', 'eric', 'samantha'],
+            GB: ['sonia', 'ryan', 'libby', 'thomas'] };
     const CHILD_VOICES = /\b(maisie|ana)\b/;
     const RATES = { slow: 0.75, normal: 0.95 };
 
-    // 分數越高越像真人；accent 是 'GB'（英國，雅思常用）或 'US'
+    // 分數越高越像真人；accent 是 'US'（美式，單字發音預設）或 'GB'（英國，雅思口說考官）
     function voiceScore(v, accent) {
+        accent = accent === 'GB' ? 'GB' : 'US';
         if (!LANG_RE.test(v.lang)) return -1;
         const n = v.name.toLowerCase();
         let score = 10;
@@ -136,24 +139,27 @@
         if (n.includes('siri')) score += 35;
         if (/(desktop|espeak|robot|compact)/.test(n)) score -= 30;
         if (CHILD_VOICES.test(n)) score -= 60;
-        const pref = PREFERRED.findIndex(p => n.includes(p));
+        if (!FOREIGN && n.includes('multilingual')) score -= 15;
+        // 用完整的字比對：「Ava」不能配到「AvaMultilingual」（多語版偶爾會用別的語言的腔調唸英文單字）
+        const pref = (FOREIGN ? PREFERRED : PREFERRED[accent]).findIndex(p => new RegExp('\\b' + p + '\\b').test(n));
         if (pref >= 0) score += 20 - pref;          // 名單越前面越優先（只在同等級語音之間分高下）
         const lang = v.lang.replace('_', '-').toUpperCase();
         if (FOREIGN) score += 0;
-        else if (lang === 'EN-' + accent) score += 25;
+        else if (lang === 'EN-' + accent) score += 60;     // 口音優先於語音名單：寧可挑同口音的其他神經語音
         else if (lang === 'EN-AU' || lang === 'EN-GB' || lang === 'EN-US') score += 5;
         if (!v.localService) score += 3;
         return score;
     }
 
-    function englishVoices() {
+    function englishVoices(accent) {
         if (!window.speechSynthesis) return [];
-        return speechSynthesis.getVoices().filter(v => voiceScore(v, voiceSettings.accent) >= 0);
+        return speechSynthesis.getVoices().filter(v => voiceScore(v, accent) >= 0);
     }
 
-    function pickVoice() {
-        const voices = englishVoices();
-        return voices.sort((a, b) => voiceScore(b, voiceSettings.accent) - voiceScore(a, voiceSettings.accent))[0] || null;
+    function pickVoice(accent) {
+        accent = accent || voiceSettings.accent;
+        const voices = englishVoices(accent);
+        return voices.sort((a, b) => voiceScore(b, accent) - voiceScore(a, accent))[0] || null;
     }
 
     // ---------- 發音 ----------
@@ -165,10 +171,14 @@
     let speakSeq = 0;        // 每次發音的編號，舊的回呼不會干擾新的發音
     let serverTtsOk = true;  // 伺服器產生失敗過一次，這個分頁就不再試
 
-    function useServerAudio() {
+    function useServerAudio(opts) {
         if (!serverTtsOk || !window.Audio) return false;
         if (IS_ANDROID) return true;
-        return voiceQuality() !== 'neural';
+        const v = pickVoice(opts.accent);
+        if (voiceTier(v) !== 'neural') return true;
+        // 英文：瀏覽器只有別的口音的神經語音（例如只有英國的 Sonia）時，改播伺服器的美式音檔，口音才會一致
+        if (!FOREIGN && v.lang.replace('_', '-').toUpperCase() !== (opts.accent === 'GB' ? 'EN-GB' : 'EN-US')) return true;
+        return false;
     }
 
     function stopSpeaking() {
@@ -183,7 +193,7 @@
         if (!text) { done(); return; }
         stopSpeaking();
         const seq = speakSeq;
-        if (useServerAudio()) {
+        if (useServerAudio(opts)) {
             speakServer(text, opts, seq).catch(() => {
                 if (seq !== speakSeq) return;       // 已經換下一個字了
                 serverTtsOk = false;
@@ -197,7 +207,8 @@
     function speakServer(text, opts, seq) {
         return new Promise((resolve, reject) => {
             if (!player) { player = new Audio(); player.preload = 'auto'; }
-            const accent = FOREIGN ? FOREIGN.accent : (voiceSettings.accent === 'US' ? 'US' : 'GB');
+            // EN＝英文單字美式（Ava）；雅思口說考官帶 accent: 'GB'（Sonia）
+            const accent = FOREIGN ? FOREIGN.accent : (opts.accent === 'GB' ? 'GB' : 'EN');
             player.onended = () => { if (seq === speakSeq && opts.onend) opts.onend(); };
             player.onerror = () => reject(new Error('音檔載入失敗'));
             player.src = `/tts?accent=${accent}&text=${encodeURIComponent(text)}`;
@@ -217,9 +228,9 @@
     function speakBrowser(text, opts, seq) {
         if (!window.speechSynthesis) { if (opts.onend) opts.onend(); return; }
         const u = new SpeechSynthesisUtterance(text);
-        const voice = pickVoice();
+        const voice = pickVoice(opts.accent);
         // Android 的 Chrome 指定 voice 時常常出錯，只指定語言比較穩
-        if (voice && !IS_ANDROID) { u.voice = voice; u.lang = voice.lang; } else { u.lang = voice ? voice.lang : (FOREIGN ? FOREIGN.bcp : 'en-GB'); }
+        if (voice && !IS_ANDROID) { u.voice = voice; u.lang = voice.lang; } else { u.lang = voice ? voice.lang : (FOREIGN ? FOREIGN.bcp : (opts.accent === 'GB' ? 'en-GB' : 'en-US')); }
         voiceQualityWarning();
         // 神經語音本來就唸得自然，用正常速度；機械語音放慢一點比較聽得懂
         let rate = opts.rate || RATES[voiceSettings.rate] || 0.95;
