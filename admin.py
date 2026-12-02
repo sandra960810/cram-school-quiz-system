@@ -49,11 +49,13 @@ _fails = {}   # 來源 IP → [連續失敗次數, 鎖到什麼時候]
 #                       created_at, created_by, last_login}}}
 # - 管理者（admin）：審核開通學生、看諮詢名單，另外可以新增、停用工作人員帳號、幫他們重設密碼
 # - 工作人員（staff）：審核開通學生、看諮詢名單
+# - 唯讀人員（viewer）：只能瀏覽學生資料，不能開通、改權限、修改或刪除任何東西，也看不到諮詢名單
+#   （2026-12 使用者要求）。擋在伺服器端：login_required 一律拒絕 POST，accounts.guard 擋預覽學生畫面時的寫入
 # - 舊版只有一組共用密碼：第一次載入時自動變成帳號 admin（管理者），密碼不變
 # - 每個帳號有自己的 version：停用、重設密碼、改密碼時換掉，該帳號在其他裝置的登入就失效
 # - 管理者新增帳號或重設密碼時給的是臨時密碼，本人第一次登入要先改成自己的密碼
 
-ROLES = {'admin': '管理者', 'staff': '工作人員'}
+ROLES = {'admin': '管理者', 'staff': '工作人員', 'viewer': '唯讀人員'}
 USERNAME_RE = re.compile(r'[a-z0-9][a-z0-9._-]{2,29}')
 MIN_PASSWORD = 8
 MAX_USER_FAILS = 10          # 同一個帳號（不分來源）連續輸錯 10 次也鎖 10 分鐘
@@ -181,6 +183,23 @@ def is_admin():
     return bool(u and u.get('role') == 'admin')
 
 
+def is_readonly():
+    """唯讀人員：只能看，不能改。"""
+    u = current_user()
+    return bool(u and u.get('role') == 'viewer')
+
+
+def staff_can_write():
+    """工作人員以上（不含唯讀人員）。"""
+    u = current_user()
+    return bool(u and u.get('role') in ('admin', 'staff'))
+
+
+READONLY_MESSAGE = '唯讀帳號只能瀏覽，不能修改資料'
+# 唯讀人員也能送出的表單：改自己的密碼、登出
+READONLY_POST_OK = ('admin.change_password', 'admin.logout')
+
+
 def staff_name():
     """操作紀錄用：「名字（帳號）」。"""
     u = current_user()
@@ -198,6 +217,20 @@ def login_required(view):
         if u.get('must_change') and request.endpoint not in ('admin.change_password', 'admin.logout'):
             flash('第一次登入（或密碼剛被重設），請先改成只有你自己知道的密碼。', 'warn')
             return redirect(url_for('admin.change_password'))
+        if (u.get('role') == 'viewer' and request.method not in ('GET', 'HEAD')
+                and request.endpoint not in READONLY_POST_OK):
+            abort(403, description=READONLY_MESSAGE)
+        return view(*a, **kw)
+    return wrapper
+
+
+def writer_required(view):
+    """唯讀人員連看都不行的頁面（例如官網諮詢名單：不是學生資料）。"""
+    @wraps(view)
+    @login_required
+    def wrapper(*a, **kw):
+        if not staff_can_write():
+            abort(403, description='唯讀帳號只能瀏覽學生資料')
         return view(*a, **kw)
     return wrapper
 
@@ -260,6 +293,7 @@ def read_log(target=None, user=None, limit=20):
 @bp.app_context_processor
 def _inject():
     return {'admin_csrf': session.get('admin_csrf', ''), 'staff_user': current_user, 'staff_roles': ROLES,
+            'staff_readonly': is_readonly,
             'pending_staff_count': lambda: sum(u.get('status') == 'pending' for u in _load_users().values())}
 
 
@@ -484,6 +518,9 @@ def staff():
                            log=read_log(limit=30), min_pw=MIN_PASSWORD)
 
 
+APPROVE_ROLE = {'approve_staff': 'staff', 'approve_admin': 'admin', 'approve_viewer': 'viewer'}
+
+
 @bp.route('/staff/<username>', methods=['POST'])
 @admin_required
 def staff_update(username):
@@ -501,16 +538,16 @@ def staff_update(username):
         if not u:
             return '找不到這個帳號'
         others_admin = any(k != username and v.get('role') == 'admin' and v.get('active') for k, v in users.items())
-        if action in ('disable', 'make_staff') and username == me:
+        if action in ('disable', 'make_staff', 'make_viewer') and username == me:
             return '不能停用或降級自己的帳號'
-        if action in ('disable', 'make_staff') and u.get('role') == 'admin' and not others_admin:
+        if action in ('disable', 'make_staff', 'make_viewer') and u.get('role') == 'admin' and not others_admin:
             return '至少要留一個可以用的管理者帳號'
-        if (u.get('status') == 'pending') != (action in ('approve_staff', 'approve_admin', 'reject')):
+        if (u.get('status') == 'pending') != (action in APPROVE_ROLE or action == 'reject'):
             return '這個帳號的狀態已經變了，請重新整理頁面'
-        if action in ('approve_staff', 'approve_admin'):
+        if action in APPROVE_ROLE:
             u.pop('status', None)
             u['active'] = True
-            u['role'] = 'admin' if action == 'approve_admin' else 'staff'
+            u['role'] = APPROVE_ROLE[action]
             u['approved_by'] = me
             u['approved_at'] = _now()
         elif action == 'reject':
@@ -524,6 +561,8 @@ def staff_update(username):
             u['role'] = 'admin'
         elif action == 'make_staff':
             u['role'] = 'staff'
+        elif action == 'make_viewer':
+            u['role'] = 'viewer'
         elif action == 'reset':
             if username == me:
                 return '自己的密碼請用「改密碼」'
@@ -537,9 +576,9 @@ def staff_update(username):
     if problem:
         flash(problem, 'warn')
     else:
-        label = {'approve_staff': '開通為工作人員', 'approve_admin': '開通為管理者', 'reject': '退回帳號申請',
-                 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '改成管理者', 'make_staff': '改成工作人員',
-                 'reset': '重設密碼'}[action]
+        label = {'approve_staff': '開通為工作人員', 'approve_admin': '開通為管理者', 'approve_viewer': '開通為唯讀人員',
+                 'reject': '退回帳號申請', 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '改成管理者',
+                 'make_staff': '改成工作人員', 'make_viewer': '改成唯讀人員', 'reset': '重設密碼'}[action]
         log_action(label, username)
         flash(f'「{username}」已{label}' + ('，請把臨時密碼私下交給本人，登入後會要求改密碼' if action == 'reset' else ''))
     return redirect(url_for('admin.staff'))

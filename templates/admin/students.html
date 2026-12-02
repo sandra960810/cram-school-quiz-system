@@ -52,7 +52,7 @@ tr:last-child td { border-bottom: none; }
         <td class="hide-sm">{{ it.opened | join('、') or '—' }}</td>
         <td class="hide-sm">{{ st.applied_at | twtime if st.applied_at else '—' }}</td>
         <td><span class="tag {{ st.status }}">{{ it.status }}</span></td>
-        <td><a class="btn small" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '審核' if st.status == 'pending' else '調整' }}</a></td>
+        <td><a class="btn small" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '查看' if staff_readonly() else ('審核' if st.status == 'pending' else '調整') }}</a></td>
     </tr>
     {% else %}
     <tr><td colspan="8" class="empty">{{ '目前沒有要審核的申請' if tab == 'pending' else '每位學生都有電子郵件了' if tab == 'fix' else '沒有符合的學生' }}</td></tr>

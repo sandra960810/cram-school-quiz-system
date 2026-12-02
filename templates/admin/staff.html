@@ -6,6 +6,7 @@
     table.st th { color: var(--muted); font-weight: normal; font-size: 13px; }
     .tag { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: bold; background: var(--line); color: var(--ink); }
     .tag.admin { background: var(--warn-50); color: var(--warn-ink); }
+    .tag.viewer { background: var(--surface-2); color: var(--muted); }
     .tag.off { background: var(--bad-50); color: var(--bad-ink); }
     .tag.new { background: var(--ok-50); color: var(--ok-ink); }
     .ops { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -18,12 +19,12 @@
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 工作人員帳號</h1>
-<p>每個人用自己的帳號登入，後台會記下是誰開通、修改了哪個學生。工作人員可以審核開通學生、看諮詢名單；所有管理者都能管理這一頁的帳號（開通申請、新增、停用、重設密碼、改身分）。</p></div>
+<p>每個人用自己的帳號登入，後台會記下是誰開通、修改了哪個學生。工作人員可以審核開通學生、看諮詢名單；唯讀人員只能瀏覽學生資料，不能開通、修改任何東西；所有管理者都能管理這一頁的帳號（開通申請、新增、停用、重設密碼、改身分）。</p></div>
 
 {% if pending %}
 <div class="panel" style="box-shadow: 0 0 0 2px var(--warn)">
     <h2>等待開通（{{ pending|length }}）</h2>
-    <p class="muted">這些人自己在「申請工作人員帳號」註冊。確認是補習班的人之後，選擇要開成工作人員或管理者；不認識的請退回。</p>
+    <p class="muted">這些人自己在「申請工作人員帳號」註冊。確認是補習班的人之後，選擇要開成工作人員、唯讀人員（只能看學生資料）或管理者；不認識的請退回。</p>
     <table class="st">
         <thead><tr><th>帳號</th><th>名字</th><th>申請時間</th><th>操作</th></tr></thead>
         <tbody>
@@ -35,6 +36,7 @@
             <td><form class="ops" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                 <input type="hidden" name="csrf" value="{{ admin_csrf }}">
                 <button class="btn small" name="action" value="approve_staff">開通為工作人員</button>
+                <button class="btn small ghost" name="action" value="approve_viewer">開通為唯讀人員</button>
                 <button class="btn small ghost" name="action" value="approve_admin" onclick="return confirm('管理者也能開通、停用其他人的帳號。確定開成管理者？')">開通為管理者</button>
                 <button class="btn small danger" name="action" value="reject" onclick="return confirm('確定退回 {{ u.name }} 的申請？')">退回</button>
             </form></td>
@@ -75,7 +77,7 @@
         <tr>
             <td><b>{{ u.username }}</b>{% if u.username == my_name %} <span class="muted">（我）</span>{% endif %}</td>
             <td>{{ u.name }}<br>
-                <span class="tag {{ 'admin' if u.role == 'admin' }}">{{ staff_roles[u.role] }}</span>
+                <span class="tag {{ u.role if u.role in ('admin', 'viewer') }}">{{ staff_roles[u.role] }}</span>
                 {% if not u.active %}<span class="tag off">已停用</span>{% elif u.must_change %}<span class="tag new">等本人改密碼</span>{% endif %}</td>
             <td class="muted">{{ u.last_login or '還沒登入過' }}<br>建立：{{ u.created_at }}</td>
             <td>
@@ -90,9 +92,13 @@
                     </form>
                     <form method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
-                        {% if u.role == 'admin' %}
+                        {% if u.role != 'staff' %}
                         <button class="btn small ghost" name="action" value="make_staff">改成工作人員</button>
-                        {% else %}
+                        {% endif %}
+                        {% if u.role != 'viewer' %}
+                        <button class="btn small ghost" name="action" value="make_viewer" onclick="return confirm('改成唯讀人員後，{{ u.name }} 只能瀏覽學生資料，不能開通或修改。確定？')">改成唯讀</button>
+                        {% endif %}
+                        {% if u.role != 'admin' %}
                         <button class="btn small ghost" name="action" value="make_admin" onclick="return confirm('改成管理者後，他也能新增、停用帳號。確定？')">改成管理者</button>
                         {% endif %}
                         {% if u.active %}

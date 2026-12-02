@@ -95,7 +95,7 @@ def used_today(student_id):
 
 def _staff():
     import admin
-    return admin.logged_in()
+    return admin.staff_can_write()   # 唯讀人員照一般學生的 AI 次數限制
 
 
 # ---------------------------------------------------------------------------

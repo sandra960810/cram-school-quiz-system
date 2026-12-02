@@ -43,8 +43,10 @@
 </div>
 {% if errors %}<div class="err"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 
+{% set ro = staff_readonly() %}
 <form method="post">
 <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+<fieldset {{ 'disabled' if ro }} style="border:0;padding:0;margin:0;min-width:0">
 {% if st.status != 'demo' %}
 <div class="panel">
     <h2>學生資料</h2>
@@ -106,8 +108,12 @@
     <textarea name="staff_note">{{ st.staff_note or '' }}</textarea>
 </div>
 
+</fieldset>
 <div class="actions">
-    {% if st.status == 'pending' %}
+    {% if ro %}
+        <span class="muted">唯讀帳號只能瀏覽，不能開通或修改。</span>
+        {% if st.status in ('active', 'demo') %}<a class="btn ghost" href="{{ url_for('dashboard', student_id=st.id) }}" target="_blank">{{ icon('eye') }} 預覽學生畫面</a>{% endif %}
+    {% elif st.status == 'pending' %}
         <button class="btn" name="action" value="approve">{{ icon('check-circle') }} 開通</button>
         <button class="btn ghost" name="action" value="save">先儲存</button>
         <span class="sp"></span>
