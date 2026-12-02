@@ -48,10 +48,52 @@
         .score.bad { background: var(--bad-50); color: var(--bad); }
         .empty { color: var(--muted-2); font-size: 14px; padding: 10px 0; line-height: 1.7; }
         @media (max-width: 700px) { .pt { grid-template-columns: 1fr; } }
+        .sk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 8px; }
+        .sk { background: #fff; border-radius: 12px; padding: 20px; text-align: center; text-decoration: none;
+              color: var(--ink); box-shadow: var(--edge); display: block; border-top: 3px solid var(--bar); }
+        a.sk:hover { transform: translateY(-4px); box-shadow: var(--edge-raised); }
+        .sk .icon { font-size: 36px; margin-bottom: 8px; color: var(--accent); }
+        .sk .name { font-size: 19px; font-weight: bold; margin-bottom: 5px; }
+        .sk .name small { display: block; font-size: 12.5px; font-weight: normal; color: var(--muted); margin-top: 2px; }
+        .sk .desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+        .sk .state { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: bold;
+                     padding: 3px 12px; border-radius: 12px; background: var(--ok-50); color: var(--ok); }
+        .sk .state.todo { background: var(--surface-2); color: var(--muted); }
+        .sk.soon { border-top-color: var(--line-strong); opacity: .6; }
     </style>
 </head>
 <body>
 <div class="exam-wrap">
+    {% if sel %}
+    <div class="nav-row">
+        <a href="{{ url_for('toefl_mock.home', student_id=student.id) }}" class="nav-back"><span class="arrow">←</span>托福模擬考</a>
+    </div>
+    <div class="banner">
+        <h1>{{ icon(sel.icon) }} {{ sel.name }}</h1>
+        <p>{{ sel.en }}・每回 {{ sel.count }} 題、約 {{ sel.minutes }} 分鐘。{{ sel.desc }}。選一回開始作答，考過的回數可以看檢討或再考一次。</p>
+    </div>
+    <div class="sk-grid ui-stagger">
+        {% for c in sel.cells %}
+        {% if c.attempt %}
+        <a class="sk" href="{{ url_for('toefl_mock.result', student_id=student.id, attempt_id=c.attempt.id) }}">
+            <div class="icon">{{ icon('check-circle') }}</div>
+            <div class="name">第 {{ c.rnd }} 回 <span class="go-arrow">→</span></div>
+            <div class="desc">上次答對 {{ c.attempt.correct }} / {{ c.attempt.total }} 題・{{ c.attempt.created_at|twtime }}</div>
+            <span class="state">看檢討</span>
+        </a>
+        {% else %}
+        <a class="sk" href="{{ url_for('toefl_mock.take', student_id=student.id, sec=sel.sec, rnd=c.rnd) }}">
+            <div class="icon">{{ icon(sel.icon) }}</div>
+            <div class="name">第 {{ c.rnd }} 回 <span class="go-arrow">→</span></div>
+            <div class="desc">{{ sel.count }} 題{% if sel.minutes %}・建議 {{ sel.minutes }} 分鐘{% endif %}</div>
+            <span class="state todo">開始作答</span>
+        </a>
+        {% endif %}
+        {% else %}
+        <span class="none">題目準備中</span>
+        {% endfor %}
+    </div>
+    {% else %}
     <div class="nav-row">
         <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key='toefl') }}" class="nav-back"><span class="arrow">←</span>托福</a>
     </div>
@@ -61,6 +103,21 @@
             每一回題目都不一樣，聽力是美國口音的真人語音，每組錄音只播一次；交卷馬上看正解、中文解析與錄音原文，並換算新制 1～6 級（參考）。</p>
     </div>
 
+    <div class="sk-grid ui-stagger">
+    {% for p in rows %}
+        {% if p.cells %}
+        <a class="sk" href="{{ url_for('toefl_mock.home', student_id=student.id, sel=p.sec) }}">
+        {% else %}
+        <div class="sk soon">
+        {% endif %}
+            <div class="icon">{{ icon(p.icon) }}</div>
+            <div class="name">{{ p.name }} {% if p.cells %}<span class="go-arrow">→</span>{% endif %}<small>{{ p.en }}</small></div>
+            <div class="desc">{{ p.desc }}<br>每回 {{ p.count }} 題、約 {{ p.minutes }} 分鐘</div>
+            {% set done = p.cells|selectattr('attempt')|list|length %}
+            <span class="state{{ '' if p.cells else ' todo' }}">{% if p.cells %}{{ p.cells|length }} 回可以考{% if done %}・考過 {{ done }} 回{% endif %}{% else %}題目準備中{% endif %}</span>
+        {% if p.cells %}</a>{% else %}</div>{% endif %}
+    {% endfor %}
+    </div>
     {% if full %}
     <div class="skill">各回成績（新制 1～6 級，參考）</div>
     {% for f in full %}
@@ -76,29 +133,6 @@
     </div>
     {% endfor %}
     {% endif %}
-
-    {% for p in rows %}
-    <div class="skill">{{ p.en|upper }} {{ p.name }}（約 {{ p.minutes }} 分鐘，{{ p.count }} 題）</div>
-    <div class="pt">
-        <div>
-            <h2>{{ icon(p.icon) }} {{ p.name }}<small>{{ p.en }}</small></h2>
-            <div class="sub">{{ p.desc }}</div>
-        </div>
-        <div class="cells">
-            {% for c in p.cells %}
-            {% if c.attempt %}
-            <a class="cell done" href="{{ url_for('toefl_mock.result', student_id=student.id, attempt_id=c.attempt.id) }}">
-                <b>第 {{ c.rnd }} 回</b><span>{{ c.attempt.correct }}/{{ c.attempt.total }} 題</span><span class="rv">看檢討</span></a>
-            {% else %}
-            <a class="cell" href="{{ url_for('toefl_mock.take', student_id=student.id, sec=p.sec, rnd=c.rnd) }}">
-                <b>第 {{ c.rnd }} 回</b><span>開始作答</span></a>
-            {% endif %}
-            {% else %}
-            <span class="none">題目準備中</span>
-            {% endfor %}
-        </div>
-    </div>
-    {% endfor %}
     {% if hidden %}<p class="none">另有 {{ hidden }} 回尚未開通，請洽櫃台。</p>{% endif %}
 
     <div class="two-col">
@@ -128,6 +162,8 @@
             {% endfor %}
         </div>
     </div>
+    {% endif %}
 </div>
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
 </body>
 </html>

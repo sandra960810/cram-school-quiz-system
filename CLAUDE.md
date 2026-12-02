@@ -255,7 +255,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 2026-12 使用者要求：多益模擬考**分成 7 個 Part 做，先各 5 回**，每一回內容絕對不能重複、符合多益規範、聽力題和音檔要對上、題目嚴謹、要有錯題與解析
 - 一個 Part 的一回一個檔：`toeic_mock/P3-2.txt`＝Part 3 第 2 回；題數、題號、題型比照正式多益（Part 1 6 題…Part 7 54 題，見 `toeic_mock/README.md`）。
   同一回的 Part 1～7 合起來是一份完整的 200 題，全部考完首頁顯示參考分數（`scaled()` 近似換算，標明只是參考）
-- 網址 `/toeic-mock/<id>`（首頁）、`/P3-2`（作答，POST 交卷）、`/result/<作答id>`（檢討）、`/mistakes?part=3`（錯題本：每回最近一次答錯的題目）、
+- 網址 `/toeic-mock/<id>`（首頁：比照雅思模擬考首頁，Part 1～7 一個 Part 一張大卡片（圖示、名稱、說明、「N 回可以考」），錯題本＋最近成績在最下面；2026-12 使用者要求）、`/part/<n>`（那個 Part 的各回卡片）、`/P3-2`（作答，POST 交卷）、`/result/<作答id>`（檢討）、`/mistakes?part=3`（錯題本：每回最近一次答錯的題目）、
   `/audio/P3-2/<第幾段>`（錄音）。作答紀錄 `ToeicMockAttempt`（part、rnd、answers、correct、total）
 - **聽力錄音不用另外產生**：伺服器依題庫文字一句一句用 edge-tts 產生（`word_audio.ensure_audio`，共用快取），網址只有編號、不送文字；
   美英澳加四種口音（說話者代號 W-Am、M-Br、W-Au、M-Cn…，`VOICES`），旁白唸題號與 Part 3／4 的題目。播放順序與停頓在 `timeline()`，
@@ -273,7 +273,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 題型照 ETS 2026 年 1 月起的新制（不是舊制的長篇閱讀與長講課）：閱讀 50 題（Complete the Words 打字補字母 2 篇×10 格、Read in Daily Life 15 題、
   Read an Academic Passage 3 篇×5 題）、聽力 47 題（Choose a Response 13、Conversation 5×2、Announcement 4×2、Academic Talk 4×4），各 5 回；
   題庫 `toefl_mock/R-1.txt`、`L-1.txt`…，格式、各回主題見 `toefl_mock/README.md`。寫作、口說還沒做
-- 網址 `/toefl-mock/<id>`（首頁，版面照多益模擬考：錯題本＋AI 弱點練習、最近的成績）、`/R-2`、`/L-2`（作答，POST 交卷）、`/result/<作答id>`、`/mistakes?sec=L`、`/audio/L-2/<第幾段>`。
+- 網址 `/toefl-mock/<id>`（首頁，版面照多益模擬考：閱讀、聽力兩張大卡片，錯題本＋AI 弱點練習、最近的成績在最下面）、`/sec/<R|L>`（那一科的各回卡片）、`/R-2`、`/L-2`（作答，POST 交卷）、`/result/<作答id>`、`/mistakes?sec=L`、`/audio/L-2/<第幾段>`。
   作答紀錄 `ToeflMockAttempt`（section、rnd、answers、correct、total）；成績依答對率換算新制 1～6 級（`BAND_SCALE` 和官網迷你模考同一張表），標明只是參考
 - Complete the Words 的空格由 `toefl_mock.c_test` 照 ETS 規則自動挖（第一句完整、之後每隔一個字挖掉後半），題庫只寫段落與每格解析；批改不分大小寫，打整個字也算對
 - 聽力：美國口音男女聲（W1～W3、M1～M3），伺服器逐句 edge-tts 產生（同多益），**每組自己按播放、只播一次、播完才出現題目**（選出回應題播放時出現選項）；
