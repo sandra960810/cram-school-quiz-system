@@ -1,0 +1,56 @@
+@test 1｜9
+// Part 1 照片描述 第 9 回（1～6 題）。照片是 CC0／公眾領域，來源見 static/images/toeic_mock/README.md。
+
+Q
+@img P1-9-1.jpg
+V W-Br
+A Workers are mowing the lawn.
+A Some people are sitting on the grass.
+A Some joggers are crossing a bridge.
+A A couple is walking hand in hand along a path.*
+= 正解 (D)。一對男女手牽手走在公園的步道上，遠處有幾個人在跑步。(B) 沒有人坐在草地上；(C) 跑步的人在草地旁的路上，不是在過橋；(A) 沒有人在割草。
+
+Q
+@img P1-9-2.jpg
+V M-Am
+A A man is boarding a helicopter.
+A A pilot is wearing a headset.*
+A A man is repairing a control panel.
+A Some passengers are fastening their seat belts.
+= 正解 (B)。直升機駕駛座上的男子戴著耳機麥克風。(A) 他已經坐在機上，不是正在上機；(C) 沒有人在修儀表板；(D) 看不到乘客在繫安全帶。
+
+Q
+@img P1-9-3.jpg
+V W-Cn
+A A woman is mopping the floor.
+A Some people are waiting in a line.
+A A woman is attending to a patient.*
+A A window is being installed.
+= 正解 (C)。一位醫護人員正在幫坐著的人做檢查。(A) 沒有人在拖地；(B) 沒有人在排隊；(D) 窗戶早就裝好了，沒有人在安裝。
+
+Q
+@img P1-9-4.jpg
+V M-Br2
+A Some boats are sailing under a bridge.
+A A bridge extends over a river.*
+A A bridge is being painted.
+A Some people are swimming in the river.
+= 正解 (B)。一座拱橋橫跨在河面上。(A) 河上看不到船；(C) 沒有人在油漆；(D) 河裡沒有人游泳。
+
+Q
+@img P1-9-5.jpg
+V W-Am2
+A A motorcycle is parked next to some bushes.*
+A A man is riding a motorcycle up a hill.
+A Some plants are being harvested.
+A A motorcycle is being washed.
+= 正解 (A)。一台機車停在一片矮樹叢旁的泥土路上。(B) 照片裡沒有人；(C) 沒有人在採收；(D) 沒有人在洗車。
+
+Q
+@img P1-9-6.jpg
+V M-Au
+A Some vehicles are traveling along a street.*
+A Some cars are being towed away.
+A Some pedestrians are crossing the road.
+A A building is under construction.
+= 正解 (A)。幾輛車行駛在一條鋪著石磚的街道上，遠處有高樓。(B) 沒有車被拖走；(C) 沒有行人在過馬路；(D) 建築都蓋好了，沒有施工。

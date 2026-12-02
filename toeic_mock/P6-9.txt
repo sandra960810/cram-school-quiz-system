@@ -1,0 +1,130 @@
+@test 6｜9
+// Part 6 段落填空 第 9 回（131～146 題）。題目全部原創。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Hector Alvarez<br>From: Notely Accounts Team<br>Date: 1 March<br>Subject: Your subscription</span>
+| Dear Mr. Alvarez,
+| Your annual subscription to Notely Business will {131} on 31 March. To make sure that your team can continue to use all of its notes, files, and shared calendars, please renew before that date.
+| As a loyal customer, you are eligible for a 15 percent discount if you renew for two years instead of one. {132}.
+| If you decide not to renew, your account will change to our free plan, {133} allows up to three users. Your files will remain available, but some features will be {134}.
+| The Notely Accounts Team
+Q
+A expiring
+A expire*
+A expired
+A expiration
+= 正解 (B)。助動詞 will 後面接原形動詞 expire（到期）。expiring 是分詞；expired 是過去式；expiration 是名詞。
+Q
+A Simply select the two-year option on the renewal page*
+A Notely was founded in 2012
+A Our offices are closed on weekends
+A Many customers use Notely on their phones
+= 正解 (A)。前一句說續約兩年打 85 折，接「在續約頁選兩年方案就可以」說明怎麼拿到折扣最順。(B)(C)(D) 都和續約折扣無關。
+Q
+A which*
+A who
+A where
+A what
+= 正解 (A)。逗號後的非限定關係子句修飾 our free plan（事物），用 which。who 指人；where 指地點；what 不當關係代名詞。
+Q
+A limit
+A limiting
+A limitation
+A limited*
+= 正解 (D)。be limited 是被動語態：部分功能會「受到限制」。limit 是原形；limiting 是主動；limitation 是名詞。
+
+# notice
+| @doc Notice
+| <b>Fire Drill — Kessler Tower</b>
+| A fire drill will be held on Thursday, 18 April, at 10:30 A.M. When the alarm sounds, all employees and visitors must leave the building {135} the nearest stairway. Do not use the elevators.
+| Once outside, please go to your department's assembly point in the parking lot on Crane Street. Floor wardens will check that everyone is {136}.
+| The drill should take about twenty minutes. {137}. Employees who are working from home that day do not need to take any {138} action.
+Q
+A use
+A used
+A using*
+A uses
+= 正解 (C)。leave the building using the nearest stairway 是分詞構句，表示「使用最近的樓梯」離開。use、uses 是動詞，這裡句子已經有動詞 leave；used 是被動，意思不對。
+Q
+A presence
+A presenting
+A presently
+A present*
+= 正解 (D)。everyone is present 是「每個人都到了」，be 動詞後面接形容詞 present。presence 是名詞；presently 是副詞；presenting 是分詞，意思不對。
+Q
+A The parking lot was repaved last summer
+A Normal work will continue once the all-clear signal is given*
+A Kessler Tower has twenty-two floors
+A Visitors should sign in at the front desk
+= 正解 (B)。前一句說演習約二十分鐘，接「解除警報後就恢復正常工作」最順。(A)(C) 和演習流程無關；(D) 訪客登記和演習結束接不上。
+Q
+A further*
+A farther
+A furthest
+A far
+= 正解 (A)。further action 是「進一步的行動」，further 表示程度上的「更多」。farther 用於實際距離；furthest、far 意思不通。
+
+# advertisement
+| @doc Advertisement
+| <b>FlexFurnish — Office Furniture for Rent</b>
+| Starting a new business or moving to a larger office? FlexFurnish rents desks, chairs, meeting tables, and storage cabinets to companies {139} the region.
+| Renting lets you furnish your office without a large upfront cost. {140}, you can change or add pieces as your team grows.
+| {141}. Our team will deliver and set up everything within five business days, and we'll collect the furniture when your rental ends.
+| Visit www.flexfurnish.com to see our full range and request a free {142}.
+Q
+A throughout*
+A among
+A between
+A upon
+= 正解 (A)。throughout the region 是「整個地區」。among 用在群體之間；between 用於兩者之間；upon 意思不通。
+Q
+A Instead
+A Otherwise
+A In addition*
+A However
+= 正解 (C)。前一句說租用不用一次花大錢，這句再補充另一個好處，用 In addition（此外）。Instead 是「反而」；Otherwise 是「否則」；However 表轉折，都不合。
+Q
+A Our furniture is made in Sweden
+A Setup is quick and easy*
+A Many offices are closing this year
+A Desks should be cleaned once a week
+= 正解 (B)。後一句說五個工作天內送貨並組裝好，前面放「安裝快速又簡單」最順。(A) 和送貨安裝接不上；(C) 和租家具的廣告方向相反；(D) 和服務內容無關。
+Q
+A quotable
+A quoted
+A quoting
+A quote*
+= 正解 (D)。冠詞 a 和形容詞 free 後面接名詞 quote（報價）。quoted、quoting 是分詞；quotable 是形容詞。
+
+# letter
+| @doc Letter
+| Dear Ms. Laurent,
+| Thank you for taking the time to write to us about your recent stay at the Seabrook Hotel. I was very sorry to {143} that construction noise next to the hotel disturbed your sleep.
+| The work on the neighboring building was scheduled to finish in May but has been {144}. We should have informed you of the situation when you booked your room.
+| {145}. In addition, I have asked our reservations team to place guests in rooms on the quiet side of the hotel until the work is {146}.
+| Sincerely,<br>Andrew Kimura, General Manager
+Q
+A inform
+A teach
+A learn*
+A notice
+= 正解 (C)。sorry to learn that… 是「得知…很遺憾」。teach 是教；inform 後面要接人（inform someone）；notice 是注意到，用在「看信得知」不自然。
+Q
+A extend
+A extending
+A extended*
+A extensive
+= 正解 (C)。has been extended 是現在完成式被動：工期「被延長」。extend 是原形；extending 是主動；extensive 是形容詞。
+Q
+A Our hotel restaurant serves breakfast from 6:30 A.M.
+A As an apology, we have refunded the cost of one night of your stay*
+A We hope you enjoyed the view of the harbor
+A The construction company is based in Leeds
+= 正解 (B)。前面承認應該事先告知，接著用 In addition 再補一項改善措施，所以這裡要放第一個補償：「為了致歉，我們已退還一晚的房費」。(A)(C) 和道歉內容無關；(D) 施工公司在哪裡和補償接不上。
+Q
+A completion
+A completing
+A completes
+A complete*
+= 正解 (D)。until the work is complete 是「直到工程完成」，be 動詞後面接形容詞 complete。completing 是主動進行；completes 是動詞；completion 是名詞。

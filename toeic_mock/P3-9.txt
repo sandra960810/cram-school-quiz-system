@@ -1,0 +1,325 @@
+@test 3｜9
+// Part 3 簡短對話 第 9 回（32～70 題）。題目全部原創。
+
+# conversation
+> M-Am: Hi, I'd like to get my bicycle tuned up before a charity ride next weekend. The gears have been slipping a bit.
+> W-Br: Sure. A basic tune-up is forty-five dollars and includes adjusting the gears and brakes. We're quite busy this week, though, so it would be ready on Thursday.
+> M-Am: Thursday is fine. The ride isn't until Sunday.
+> W-Br: Great. And since you're riding a long distance, you might want to look at our padded cycling gloves. They're twenty percent off this week.
+Q Why does the man want his bicycle serviced?
+A He bought it secondhand.
+A He is planning to sell it.
+A It was damaged in an accident.
+A He is taking part in an event soon.*
+= 正解 (D)。他說下週末有慈善單車活動（a charity ride），之前想先保養。
+Q When will the bicycle be ready?
+A Today
+A On Sunday
+A On Saturday
+A On Thursday*
+= 正解 (D)。女子說這週很忙，週四才會好。週日是活動日，這是陷阱。
+Q What does the woman suggest the man look at?
+A Some gloves*
+A A new helmet
+A A water bottle
+A A bicycle lock
+= 正解 (A)。她建議看看本週八折的騎車手套（padded cycling gloves）。
+
+# conversation
+> W-Am2: Ken, I just got a call from Harlow Furnishings. Their order of chairs arrived four days late, and they had to delay opening their new showroom.
+> M-Br: That's not good. They're one of our biggest customers. What caused the delay?
+> W-Am2: Our shipping company sent the order to their old address. I've already spoken to the shipping company about it.
+> M-Br: Let's offer Harlow fifteen percent off their next order. And could you also make sure their new address is updated in our system?
+> W-Am2: I'll do that right away.
+Q What problem are the speakers discussing?
+A A customer's order arrived late.*
+A Some chairs were damaged.
+A A showroom was closed for repairs.
+A A shipping company raised its prices.
+= 正解 (A)。Harlow Furnishings 訂的椅子晚了四天才到，展示中心只好延後開幕。
+Q What caused the problem?
+A A product was out of stock.
+A An order was sent to the wrong place.*
+A A truck broke down.
+A An invoice was incorrect.
+= 正解 (B)。貨運公司把貨送到客戶的舊地址。
+Q What does the man ask the woman to do?
+A Correct some customer information*
+A Visit the customer's showroom
+A Call the shipping company
+A Cancel the next order
+= 正解 (A)。他請她確認系統裡已更新客戶的新地址。她已經聯絡過貨運公司了，(C) 是陷阱。
+
+# conversation with three speakers
+> M-Au: As you both know, management wants to remove the walls on the second floor and create an open office. What do you think?
+> W-Cn: I like that it'll be brighter. But I'm worried about noise. Our team spends a lot of time on the phone with clients.
+> W-Br2: Same here. Maybe we could have a few small rooms where people can make calls or concentrate.
+> M-Au: That's a good suggestion, Megan. The architect is coming on Friday to discuss the plans. Could you both join that meeting?
+> W-Br2: Sure, I'll put it on my calendar.
+Q What change is being planned?
+A Moving to a new building
+A Hiring more staff
+A Creating an open workspace*
+A Installing new phones
+= 正解 (C)。管理階層想拆掉二樓的牆，改成開放式辦公室（an open office）。
+Q What concern do the women mention?
+A It will be too noisy to work.*
+A The office will be too dark.
+A There will not be enough desks.
+A The work will be expensive.
+= 正解 (A)。她們擔心噪音，因為常要和客戶講電話。她說會比較亮，(B) 相反。
+Q What will happen on Friday?
+A A meeting with an architect will take place.*
+A The walls will be removed.
+A Employees will move their desks.
+A A new manager will start.
+= 正解 (A)。建築師週五要來討論設計，他請兩人一起參加。
+
+# conversation
+> W-Au: Good morning. I'm calling to book a carpet cleaning for our office. It's about two hundred square meters.
+> M-Cn: We can certainly help. For that size, the cost is three hundred and twenty dollars. The carpets will need about six hours to dry, so most offices book us for the weekend.
+> W-Au: Saturday would be ideal. Could your team start early, around seven?
+> M-Cn: Yes, that's possible. Someone from your office will need to let us into the building, though.
+> W-Au: Our building manager will be there. I'll give you his number.
+Q What service does the woman want?
+A Carpet cleaning*
+A Window washing
+A Furniture repair
+A Office painting
+= 正解 (A)。她說要預約辦公室的地毯清潔。
+Q Why do most offices book the service on weekends?
+A The carpets need time to dry.*
+A It is cheaper.
+A The workers are not available on weekdays.
+A Buildings are less crowded.
+= 正解 (A)。地毯要六小時才乾，所以大部分辦公室訂在週末。
+Q What will the woman provide?
+A A building key
+A A deposit
+A A floor plan
+A A phone number*
+= 正解 (D)。她說大樓管理員會在現場，會給他管理員的電話。
+
+# conversation
+> M-Am2: Lisa, there's a problem with the name badges for tomorrow's conference. About fifty of them were printed with the wrong company name.
+> W-Am: Oh no. The guests from Velmont Industries, right? I saw that their company name was spelled wrong in the registration list.
+> M-Am2: That's it. Can we reprint them in time?
+> W-Am: Our printer here can handle fifty badges in about an hour. I'll fix the list first and print them this afternoon.
+Q What is the problem?
+A Some guests canceled.
+A The conference has been postponed.
+A Some badges contain an error.*
+A The printer is broken.
+= 正解 (C)。大約五十張名牌把公司名稱印錯了。
+Q What does the woman say caused the problem?
+A A guest gave the wrong information.
+A The badges were sent to the wrong office.
+A The printer ran out of ink.
+A A list had a spelling mistake.*
+= 正解 (D)。她說報名名單上 Velmont Industries 的名稱拼錯了。
+Q What will the woman do first?
+A Call Velmont Industries
+A Buy new badge holders
+A Correct a list*
+A Contact a print shop
+= 正解 (C)。她說會先改好名單，下午再印。
+
+# conversation
+> M-Br2: Hi, I bought this laptop here last month. It's working fine, but I'd like to ask about extending the warranty.
+> W-Cn: Of course. The standard warranty covers one year. You can extend it to three years for ninety-nine dollars, which also covers accidental damage, like spilling a drink on it.
+> M-Br2: That sounds useful. I travel a lot for work. Can I add it today?
+> W-Cn: Yes, as long as it's within sixty days of purchase. I'll just need your receipt or the order number.
+Q Why is the man at the store?
+A To return a laptop
+A To get a laptop repaired
+A To ask about a warranty*
+A To buy a new laptop
+= 正解 (C)。他說電腦很正常，想問延長保固的事。
+Q What does the woman say about the extended warranty?
+A It costs nothing.
+A It lasts for one year.
+A It includes accidental damage.*
+A It must be bought online.
+= 正解 (C)。延長到三年的保固也包含意外損壞，例如飲料打翻在電腦上。一年是標準保固，這是陷阱。
+Q What does the woman need from the man?
+A His laptop's password
+A Proof of purchase*
+A A credit card
+A His travel schedule
+= 正解 (B)。她說需要收據或訂單編號，也就是購買證明。
+
+# conversation
+> W-Br: Hi, Daniel. Welcome to your first day! Have you been able to log in to your computer?
+> M-Am: Yes, thanks. But I can't connect to the company network from home. I'll be working remotely on Fridays.
+> W-Br: For that, you'll need the security app on your phone. The IT department sets it up. They're on the fourth floor.
+> M-Am: Should I go up there now?
+> W-Br: They're usually busiest in the morning. I'd go after lunch. And don't forget to bring your phone.
+Q Who most likely is the man?
+A A client
+A An IT technician
+A A new employee*
+A A job applicant
+= 正解 (C)。女子歡迎他第一天上班（your first day）。
+Q What does the man need help with?
+A Finding his desk
+A Getting a new computer
+A Accessing a network from home*
+A Printing documents
+= 正解 (C)。他說在家連不上公司網路，週五要遠端工作。
+Q Why does the woman suggest going after lunch?
+A The IT department is less busy then.*
+A The IT staff are in a meeting.
+A The man's phone needs charging.
+A The fourth floor is closed in the morning.
+= 正解 (A)。她說資訊部早上最忙，建議午餐後再去。
+
+# conversation
+> M-Cn: Hello, I'm Rafael Ortiz. I'm delivering the paintings for the exhibition that opens on the twelfth.
+> W-Am2: Welcome, Mr. Ortiz. We've been looking forward to your work. You can bring them in through the side door. It's wider than the main entrance.
+> M-Cn: Thank you. There are fourteen pieces, but two of them are still drying, so I'll bring those on Monday.
+> W-Am2: That's fine. We won't start hanging until Tuesday. I'll also need a short description of each painting for the labels.
+Q Who most likely is the man?
+A A gallery owner
+A An artist*
+A A delivery driver
+A A security guard
+= 正解 (B)。他說來送展覽要用的畫，女子說期待「你的作品」，而且兩幅畫還沒乾，可見他是畫家。
+Q Why does the woman tell the man to use the side door?
+A The main entrance is locked.
+A It is wider.*
+A It is closer to the parking lot.
+A It leads to the storage room.
+= 正解 (B)。她說側門比正門寬（It's wider than the main entrance）。
+Q What does the woman ask the man to provide?
+A A price list
+A Information about each painting*
+A A photograph of himself
+A Frames for the paintings
+= 正解 (B)。她需要每幅畫的簡短說明，用來做標籤。
+
+# conversation with three speakers
+> W-Au: Chef, I just heard from Marino's. They can't deliver the sea bass today. Their boat didn't go out because of the storm.
+> M-Br: That's a problem. Sea bass is tonight's special, and we have forty reservations.
+> M-Am2: We have plenty of chicken and fresh mushrooms. I could make a chicken and mushroom dish as the special instead.
+> M-Br: Good idea, Pedro. Anna, could you update the specials board and tell the servers before five?
+> W-Au: Will do.
+Q What problem does the woman report?
+A An oven is not working.
+A A cook is sick.
+A Some reservations were canceled.
+A A delivery will not arrive.*
+= 正解 (D)。她說 Marino's 今天沒辦法送鱸魚，因為暴風雨船沒出海。
+Q What does Pedro offer to do?
+A Call another supplier
+A Create a different dish*
+A Go to the market
+A Reduce the number of reservations
+= 正解 (B)。Pedro 說可以用雞肉和新鮮蘑菇做另一道特餐。
+Q What is Anna asked to do?
+A Order more chicken
+A Contact customers
+A Inform the waiting staff*
+A Clean the kitchen
+= 正解 (C)。主廚請 Anna 更新特餐看板，並在五點前告訴服務生（tell the servers）。
+
+# conversation
+> W-Cn: Steve, have you heard about the new parking system? Starting next month, we have to book a parking space online the day before.
+> M-Au: Really? Why the change?
+> W-Cn: There are more employees than spaces now, so the company wants to make sure everyone who comes in has a place. People who work from home on certain days won't take up a space.
+> M-Au: I see. I usually drive in only on Tuesdays and Thursdays anyway, so it shouldn't be a problem for me.
+Q What are the speakers discussing?
+A A company car
+A A train schedule
+A A new parking procedure*
+A A building renovation
+= 正解 (C)。下個月起停車位要前一天上網預約，是新的停車規定。
+Q According to the woman, why is the change being made?
+A Parking fees have increased.
+A There are not enough parking spaces.*
+A The parking lot is being repaired.
+A Visitors need more spaces.
+= 正解 (B)。她說現在員工比車位多（more employees than spaces）。
+Q Why does the man say, "I usually drive in only on Tuesdays and Thursdays anyway"?
+A To complain about the new rule
+A To suggest a new schedule
+A To ask for a permanent space
+A To explain why the change will not affect him much*
+= 正解 (D)。他接著說對他來說應該沒問題，表示他本來就只有兩天開車，新規定影響不大。
+
+# conversation｜parking rates
+~ <table><caption>Westgate Garage — Rates</caption><tr><th>Time parked</th><th>Price</th></tr><tr><td>Up to 1 hour</td><td>$4</td></tr><tr><td>1–3 hours</td><td>$9</td></tr><tr><td>3–6 hours</td><td>$15</td></tr><tr><td>Over 6 hours</td><td>$22</td></tr></table>
+> M-Br: Excuse me, I parked here this morning for a training session. How much do I owe?
+> W-Br2: Let me check your ticket. You came in at nine fifteen, and it's now one thirty.
+> M-Br: The training center said they would validate my ticket. Here's the stamp.
+> W-Br2: Oh, with their stamp you get a five-dollar discount.
+> M-Br: Great. Can I pay by card?
+> W-Br2: Of course. Just tap it here.
+Q Why did the man come to the area?
+A To attend a training session*
+A To meet a client
+A To go shopping
+A To visit a doctor
+= 正解 (A)。他說早上停車是為了參加訓練課程。
+Q Look at the graphic. How much will the man most likely pay?
+A $4
+A $10*
+A $15
+A $17
+= 正解 (B)。他九點十五分進場，現在一點半，停了四小時多，對照表格是 3–6 小時 15 美元，蓋章折 5 美元，要付 10 美元。
+Q How will the man pay?
+A In cash
+A By card*
+A With a coupon
+A By check
+= 正解 (B)。他問能不能刷卡，女子說可以，感應就好。
+
+# conversation｜product catalog
+~ <table><caption>Lindgren Office Chairs</caption><tr><th>Model</th><th>Feature</th><th>Price</th></tr><tr><td>L-100</td><td>Basic, no armrests</td><td>$140</td></tr><tr><td>L-200</td><td>Adjustable armrests</td><td>$210</td></tr><tr><td>L-300</td><td>Adjustable armrests, back support</td><td>$290</td></tr><tr><td>L-400</td><td>Leather, back support</td><td>$420</td></tr></table>
+> W-Am: Hi, I need to buy twelve chairs for our office. Several of my colleagues have complained about back pain.
+> M-Cn: Then I'd suggest a model with back support. We have two options.
+> W-Am: Our budget is about three hundred per chair, so the leather one is too expensive.
+> M-Cn: Then this one is the best choice. And if you order more than ten, delivery is free.
+> W-Am: Perfect. Can you deliver by next Wednesday?
+Q Why does the woman want new chairs?
+A Her company is moving.
+A Some employees have back problems.*
+A The old chairs are broken.
+A She is opening a new office.
+= 正解 (B)。她說好幾位同事抱怨背痛。
+Q Look at the graphic. Which model will the woman most likely buy?
+A L-100
+A L-300*
+A L-200
+A L-400
+= 正解 (B)。她要有背部支撐的，預算每張約 300 美元，皮椅太貴。對照目錄，有背部支撐又在預算內的是 L-300（290 美元）。
+Q What does the man say about delivery?
+A It will take two weeks.
+A It costs extra on Wednesdays.
+A It is not available.
+A It is free for large orders.*
+= 正解 (D)。他說訂超過十張免運。她訂十二張，所以免運費。
+
+# conversation｜tour schedule
+~ <table><caption>Bay Island Boat Tours</caption><tr><th>Tour</th><th>Departs</th><th>Length</th></tr><tr><td>Harbor Highlights</td><td>9:00</td><td>1 hour</td></tr><tr><td>Seal Watching</td><td>10:30</td><td>2 hours</td></tr><tr><td>Lighthouse Trip</td><td>1:00</td><td>3 hours</td></tr><tr><td>Sunset Cruise</td><td>6:00</td><td>90 minutes</td></tr></table>
+> W-Br2: Hi, I'd like two tickets for one of your tours this afternoon. We have a dinner reservation at seven, so we need to be back before then.
+> M-Am: Then the sunset cruise wouldn't work. The other afternoon tour gets back at four, so that would be fine.
+> W-Br2: Great, we'll take that one. Is there food on board?
+> M-Am: There's a small snack bar, but you're welcome to bring your own lunch.
+Q Why does the woman need to return by a certain time?
+A She has a train to catch.
+A She is meeting a client.
+A She has a meal reservation.*
+A She has to pick up her children.
+= 正解 (C)。她說七點有晚餐訂位，要在那之前回來。
+Q Look at the graphic. Which tour will the woman most likely take?
+A Lighthouse Trip*
+A Seal Watching
+A Harbor Highlights
+A Sunset Cruise
+= 正解 (A)。下午的團只有 1 點的燈塔行程和 6 點的夕陽遊船，夕陽遊船來不及，所以選 1 點出發、3 小時、4 點回來的 Lighthouse Trip。
+Q What does the man say about food?
+A Meals must be ordered in advance.
+A Lunch is included in the price.
+A Food is not allowed on board.
+A Passengers can bring their own.*
+= 正解 (D)。船上有小吃部，也歡迎自己帶午餐。
