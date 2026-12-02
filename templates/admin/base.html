@@ -49,14 +49,14 @@
     <div class="topbar">
         <a class="brand" href="{{ url_for('admin.home') }}">{{ icon('key') }} 工作人員後台</a>
         <a href="{{ url_for('admin.students') }}">學生審核開通</a>
-        {% if me.role != 'viewer' %}<a href="{{ url_for('admin.leads') }}">官網諮詢名單</a>{% endif %}
+        {% if can_view_leads(me) %}<a href="{{ url_for('admin.leads') }}">官網諮詢名單</a>{% endif %}
         {% if me.role == 'admin' %}<a href="{{ url_for('admin.staff') }}">工作人員帳號{% set np = pending_staff_count() %}{% if np %}（{{ np }} 人等開通）{% endif %}</a>{% endif %}
         <span class="sp"></span>
         <span class="muted">{{ me.name }}（{{ staff_roles[me.role] }}）</span>
         <a href="{{ url_for('admin.change_password') }}">改密碼</a>
         <form method="post" action="{{ url_for('admin.logout') }}" style="margin:0"><button class="linkbtn">登出</button></form>
     </div>
-    {% if me.role == 'viewer' %}<div class="flash warn">你的帳號是「唯讀人員」：可以瀏覽學生資料，不能開通、修改或停用任何東西。</div>{% endif %}
+    {% if me.role == 'viewer' %}<div class="flash warn">你的帳號是「唯讀人員」：可以瀏覽學生資料{{ '和官網諮詢名單' if can_view_leads(me) }}，不能開通、修改或停用任何東西。</div>{% endif %}
     {% endif %}
     {% with msgs = get_flashed_messages(with_categories=true) %}
         {% for cat, m in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ m }}</div>{% endfor %}

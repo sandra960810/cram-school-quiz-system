@@ -224,13 +224,26 @@ def login_required(view):
     return wrapper
 
 
-def writer_required(view):
-    """唯讀人員連看都不行的頁面（例如官網諮詢名單：不是學生資料）。"""
+def can_view_leads(u=None):
+    """能不能看官網諮詢名單（2026-12 使用者要求另外開權限）：管理者一定可以；
+    其他人看帳號的 leads 開關，沒設定過時工作人員預設可以、唯讀人員預設不行。"""
+    u = current_user() if u is None else u
+    if not u:
+        return False
+    if u.get('role') == 'admin':
+        return True
+    if 'leads' in u:
+        return bool(u['leads'])
+    return u.get('role') == 'staff'
+
+
+def leads_required(view):
+    """官網諮詢名單：要有「可看諮詢名單」權限。唯讀人員就算開了也只能看（POST 由 login_required 擋）。"""
     @wraps(view)
     @login_required
     def wrapper(*a, **kw):
-        if not staff_can_write():
-            abort(403, description='唯讀帳號只能瀏覽學生資料')
+        if not can_view_leads():
+            abort(403, description='你的帳號沒有開「官網諮詢名單」權限，請找管理者開通')
         return view(*a, **kw)
     return wrapper
 
@@ -293,7 +306,7 @@ def read_log(target=None, user=None, limit=20):
 @bp.app_context_processor
 def _inject():
     return {'admin_csrf': session.get('admin_csrf', ''), 'staff_user': current_user, 'staff_roles': ROLES,
-            'staff_readonly': is_readonly,
+            'staff_readonly': is_readonly, 'can_view_leads': can_view_leads,
             'pending_staff_count': lambda: sum(u.get('status') == 'pending' for u in _load_users().values())}
 
 
@@ -563,6 +576,11 @@ def staff_update(username):
             u['role'] = 'staff'
         elif action == 'make_viewer':
             u['role'] = 'viewer'
+        elif action in ('leads_on', 'leads_off'):
+            if u.get('role') == 'admin':
+                return '管理者一定可以看諮詢名單'
+            u['leads'] = action == 'leads_on'
+            return None   # 只改權限，不用讓對方重新登入
         elif action == 'reset':
             if username == me:
                 return '自己的密碼請用「改密碼」'
@@ -578,7 +596,8 @@ def staff_update(username):
     else:
         label = {'approve_staff': '開通為工作人員', 'approve_admin': '開通為管理者', 'approve_viewer': '開通為唯讀人員',
                  'reject': '退回帳號申請', 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '改成管理者',
-                 'make_staff': '改成工作人員', 'make_viewer': '改成唯讀人員', 'reset': '重設密碼'}[action]
+                 'make_staff': '改成工作人員', 'make_viewer': '改成唯讀人員', 'reset': '重設密碼',
+                 'leads_on': '開放看官網諮詢名單', 'leads_off': '關閉看官網諮詢名單'}[action]
         log_action(label, username)
         flash(f'「{username}」已{label}' + ('，請把臨時密碼私下交給本人，登入後會要求改密碼' if action == 'reset' else ''))
     return redirect(url_for('admin.staff'))
