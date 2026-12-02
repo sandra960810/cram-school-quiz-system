@@ -345,7 +345,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 
 - 網址 `/admin`，入口在登入頁最下面「工作人員登入」。目前只開學生審核開通（單字、題庫編輯暫停）
 - **一定要帳號密碼**：網站會用公開連結分享、學生靠網址編號辨識，不能讓拿到連結的人改資料。
-- **每個人一組帳號**（2026-12 使用者要求，取代原本的共用密碼）：角色有「管理者」（admin）與「工作人員」（staff）。
+- **每個人一組帳號**（2026-12 使用者要求，取代原本的共用密碼）：角色有「管理者」（admin）、「工作人員」（staff）與「唯讀人員」（viewer，見下面）。
   兩者都能審核開通學生、看諮詢名單；只有管理者能進 `/admin/staff` 新增帳號、停用／恢復、重設密碼、改角色（`admin.admin_required`）。
   **工作人員自己註冊**（2026-12 使用者要求）：登入頁「申請工作人員帳號」`/admin/register`，自己設帳號密碼，送出後 `status='pending'`、`active=False`，
   不能登入；**任何一位管理者**（不只帳號 admin）在 `/admin/staff` 的「等待開通」選「開通為工作人員」或「開通為管理者」，或退回（刪掉申請）。
@@ -357,7 +357,12 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   session 金鑰存 `instance/secret_key.txt`；同來源輸錯 5 次、同帳號輸錯 10 次鎖 10 分鐘；表單都帶 csrf
 - **操作紀錄**：`admin.log_action()` 寫進 `instance/staff_log.jsonl`（不進 git）：登入、開通／修改／退回／停用學生、諮詢名單、帳號管理。
   學生審核頁下方有該學生的「處理紀錄」，`/admin/staff` 有最近的操作紀錄。新增後台操作時記得呼叫 `log_action`
-- 後台路由用 `admin.login_required`（工作人員以上）或 `admin.admin_required`（只有管理者）；樣板用 `staff_user()` 取得目前登入的人
+- **唯讀人員**（`viewer`，2026-12 使用者要求「只能瀏覽學生資料、不能開通任何權限」）：看得到學生列表、學生資料、預覽學生畫面；
+  不能開通／修改／退回／停用學生、改權限（考試、模考回數）、看或改諮詢名單、進帳號管理。**擋在伺服器端**：`admin.login_required` 對唯讀人員一律拒絕 POST（只放行改自己密碼、登出），
+  `accounts.guard` 擋唯讀人員預覽學生畫面時替學生送出資料（作答、標熟不熟、呼叫 AI），諮詢名單用 `admin.writer_required`；AI 次數照一般學生限制。
+  樣板用 `staff_readonly()`：審核頁欄位整個 `<fieldset disabled>`、只留預覽按鈕。管理者在 `/admin/staff` 可「開通為唯讀人員」「改成唯讀」，新增帳號也能選。
+  檢查程式 `tools/check_staff_readonly.py`。**新增後台頁面時：會改資料的一律用 POST**，唯讀規則才擋得到
+- 後台路由用 `admin.login_required`（工作人員以上，唯讀人員只能 GET）、`admin.writer_required`（不含唯讀人員）或 `admin.admin_required`（只有管理者）；樣板用 `staff_user()` 取得目前登入的人
 - **刪除不是真的刪**：課程改成 `TRASH:原課程`，所有用課程篩選的查詢自然就看不到，學生的學習紀錄、收藏不動，
   回收區可以救回。不要改成真的刪除，學生紀錄綁在 vocab_id 上
 - **後台動過的字不會被 run.bat 的匯入蓋回去**：`Vocabulary.admin_locked` 標記，`src_key` 記下第一次動它之前

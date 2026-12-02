@@ -316,11 +316,11 @@ if not REAL:
         db.session.commit()
         check(ai_tutor.monthly_left(SID, 'report') == L, '上個月的次數不算（每月 1 號恢復）')
     import admin
-    real_logged_in = admin.logged_in
-    admin.logged_in = lambda: True
+    real_can_write = admin.staff_can_write
+    admin.staff_can_write = lambda: True
     with app.test_request_context():
         staff_left = ai_tutor.monthly_left(SID, 'writing')
-    admin.logged_in = real_logged_in
+    admin.staff_can_write = real_can_write
     check(staff_left is None, '工作人員不限次數')
     writing_bank.grade_all = real_grade_all
 

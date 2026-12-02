@@ -223,6 +223,12 @@ def guard():
     if not student:
         return None   # 交給頁面本身回 404
     staff = admin.logged_in()
+    # 唯讀人員可以預覽學生畫面，但不能替學生送出任何東西（作答、標熟不熟、呼叫 AI…），以免動到學生紀錄
+    if (staff and admin.is_readonly() and request.method not in ('GET', 'HEAD', 'OPTIONS')
+            and not _['exams'].is_open_account(student)):
+        me = current_student()
+        if not me or me.id != student.id:
+            return _deny(admin.READONLY_MESSAGE, api, request.path)
     if not staff and not _['exams'].is_open_account(student):
         me = current_student()
         if not me or me.id != student.id:
