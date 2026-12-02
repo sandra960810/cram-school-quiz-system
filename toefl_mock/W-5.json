@@ -1,0 +1,164 @@
+{
+ "_說明": "托福模擬考寫作第 5 回（題目原創，格式見 README.md）",
+ "build": [
+  {
+   "ctx": "Is the printer on the second floor working again?",
+   "pre": "",
+   "chunks": [
+    "A technician",
+    "fixed",
+    "it",
+    "this morning"
+   ],
+   "post": ".",
+   "extra": "fixing",
+   "explain": "主詞 A technician＋過去式 fixed＋受詞 it＋時間 this morning。"
+  },
+  {
+   "ctx": "Why did the meeting end so early?",
+   "pre": "",
+   "chunks": [
+    "The manager",
+    "had to",
+    "leave",
+    "for the airport"
+   ],
+   "post": ".",
+   "extra": "left",
+   "explain": "had to 後面接原形 leave（不能用 left）；leave for＋地點（出發前往…）。"
+  },
+  {
+   "ctx": "Have you tried the new scheduling app?",
+   "pre": "Yes, ",
+   "chunks": [
+    "it",
+    "makes",
+    "booking rooms",
+    "much easier"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "make＋受詞＋形容詞（使…變得…）：it makes booking rooms much easier。much 修飾比較級 easier。"
+  },
+  {
+   "ctx": "Could you help me move these boxes?",
+   "pre": "",
+   "chunks": [
+    "I",
+    "would be happy",
+    "to help",
+    "after lunch"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "be happy to＋原形（很樂意…）：I would be happy to help，時間 after lunch 放最後。"
+  },
+  {
+   "ctx": "Did you hear back from the publisher?",
+   "pre": "",
+   "chunks": [
+    "They",
+    "asked",
+    "me",
+    "to revise",
+    "the second chapter"
+   ],
+   "post": ".",
+   "extra": "revising",
+   "explain": "ask＋人＋to＋原形（要求某人做…）：They asked me to revise the second chapter。"
+  },
+  {
+   "ctx": "What do you like most about your internship?",
+   "pre": "",
+   "chunks": [
+    "I",
+    "get to",
+    "work with",
+    "experienced engineers"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "get to＋原形（有機會做…）：I get to work with experienced engineers。"
+  },
+  {
+   "ctx": "Why is the website loading so slowly?",
+   "pre": "",
+   "chunks": [
+    "The server",
+    "is being",
+    "upgraded",
+    "tonight"
+   ],
+   "post": ".",
+   "extra": "upgrade",
+   "explain": "現在進行式的被動語態 is being upgraded（正在升級），要用過去分詞 upgraded。"
+  },
+  {
+   "ctx": "Where should I put the finished reports?",
+   "pre": "",
+   "chunks": [
+    "Please",
+    "put",
+    "them",
+    "in my mailbox"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "祈使句 Please put them in my mailbox（請放進我的信箱）：動詞＋受詞＋地點。"
+  },
+  {
+   "ctx": "How did the customers react to the new design?",
+   "pre": "",
+   "chunks": [
+    "Most of them",
+    "said",
+    "it",
+    "was",
+    "easier to use"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "said 後面接子句 it was easier to use（比較好用）。"
+  },
+  {
+   "ctx": "Are you working from home tomorrow?",
+   "pre": "",
+   "chunks": [
+    "I",
+    "have to",
+    "come in",
+    "for a training session"
+   ],
+   "post": ".",
+   "extra": "coming",
+   "explain": "have to＋原形 come in（要進公司），for a training session 說明原因。"
+  }
+ ],
+ "email": {
+  "to": "Ms. Lopez, Café Manager",
+  "subject": "Next month's schedule",
+  "situation": "You work part-time at a café near campus. Your manager, Ms. Lopez, has just posted the schedule for next month, and you have been given a shift on the same morning as an important final exam.",
+  "points": [
+   "Explain the problem with your shift.",
+   "Propose a solution, such as switching with a coworker.",
+   "Ask Ms. Lopez to confirm the change."
+  ]
+ },
+ "discussion": {
+  "course": "Educational Technology",
+  "professor": {
+   "name": "Dr. Owens",
+   "text": "Many students now use AI tools, such as chatbots, to help with their homework. Some teachers want to ban these tools, while others want to teach students how to use them well. Should schools allow students to use AI tools for homework? Explain your view."
+  },
+  "posts": [
+   {
+    "name": "Grace",
+    "text": "Schools should allow these tools and teach students to use them responsibly. They will be part of almost every job in the future. If students only learn to hide their use of AI, they will never learn how to check whether its answers are correct."
+   },
+   {
+    "name": "Leo",
+    "text": "My concern is that students will stop practicing the basics. If a chatbot writes your essay or solves your math problems, you do not really learn anything. I think AI tools are fine for university students, but younger students need to build their skills first."
+   }
+  ]
+ }
+}

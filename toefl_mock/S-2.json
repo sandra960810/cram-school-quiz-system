@@ -1,0 +1,26 @@
+{
+ "_說明": "托福模擬考口說第 2 回（題目原創，格式見 README.md）",
+ "repeat": {
+  "voice": "M2",
+  "setting": "You are working at the front desk of a university library. Listen to your manager and repeat exactly what he says.",
+  "sentences": [
+   "Good morning, how can I help?",
+   "Books are due in three weeks.",
+   "Quiet study rooms must be reserved in advance.",
+   "You can renew your books online or at this desk.",
+   "The printers on the second floor accept student cards only.",
+   "Laptops can be borrowed for up to four hours at a time.",
+   "During exam week, the library stays open until two in the morning."
+  ]
+ },
+ "interview": {
+  "voice": "W3",
+  "intro": "You are taking part in a study about how people use technology in daily life. The researcher will ask you some questions. Answer each one as fully as you can.",
+  "questions": [
+   "How much time do you spend on your phone each day, and what do you use it for?",
+   "Which app do you find the most useful, and why?",
+   "Do you think people communicate better or worse because of technology? Explain.",
+   "Some schools do not allow students to use phones in the classroom. Is this a good rule? Why or why not?"
+  ]
+ }
+}

@@ -1,0 +1,166 @@
+{
+ "_說明": "托福模擬考寫作第 4 回（題目原創，格式見 README.md）",
+ "build": [
+  {
+   "ctx": "Did you finish reading the article on climate change?",
+   "pre": "",
+   "chunks": [
+    "I",
+    "found",
+    "it",
+    "harder to understand",
+    "than I expected"
+   ],
+   "post": ".",
+   "extra": "hardest",
+   "explain": "find＋受詞＋形容詞（覺得…很…）：I found it harder to understand than I expected。比較級 harder 和 than 一起出現。"
+  },
+  {
+   "ctx": "Why does the lab need to be cleaned again?",
+   "pre": "",
+   "chunks": [
+    "Someone",
+    "spilled",
+    "a chemical",
+    "near the sink"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "主詞 Someone＋過去式 spilled＋受詞 a chemical＋地點 near the sink。"
+  },
+  {
+   "ctx": "Can I borrow your notes from yesterday's class?",
+   "pre": "Sure, ",
+   "chunks": [
+    "but",
+    "my handwriting",
+    "might be",
+    "hard to read"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "but 轉折＋主詞 my handwriting＋might be hard to read（可能不好認）。"
+  },
+  {
+   "ctx": "What topic did you choose for your presentation?",
+   "pre": "",
+   "chunks": [
+    "I",
+    "am going to",
+    "talk about",
+    "how bees",
+    "communicate"
+   ],
+   "post": ".",
+   "extra": "communicating",
+   "explain": "talk about 後面接名詞子句 how bees communicate（蜜蜂怎麼溝通），子句裡用一般動詞 communicate。"
+  },
+  {
+   "ctx": "Have you met our new biology professor?",
+   "pre": "Yes, ",
+   "chunks": [
+    "she",
+    "explained",
+    "the cell cycle",
+    "very clearly"
+   ],
+   "post": ".",
+   "extra": "clear",
+   "explain": "explained the cell cycle（解釋細胞週期）＋副詞 very clearly 修飾動詞，要用副詞 clearly 而不是形容詞 clear。"
+  },
+  {
+   "ctx": "Why are you studying in the hallway?",
+   "pre": "",
+   "chunks": [
+    "The library",
+    "is",
+    "too noisy",
+    "this week"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "The library is too noisy（圖書館太吵），時間 this week 放句尾。"
+  },
+  {
+   "ctx": "Do you think the exam will be difficult?",
+   "pre": "",
+   "chunks": [
+    "The professor",
+    "said",
+    "it",
+    "would cover",
+    "only the last three chapters"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "said 後面的子句 it would cover only the last three chapters（只考最後三章）。"
+  },
+  {
+   "ctx": "How often does the science club meet?",
+   "pre": "",
+   "chunks": [
+    "We",
+    "get together",
+    "every other",
+    "Wednesday evening"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "every other＋單數名詞（每隔一個）：every other Wednesday evening（每隔一週的星期三晚上）。"
+  },
+  {
+   "ctx": "What did you learn on the field trip?",
+   "pre": "",
+   "chunks": [
+    "We",
+    "saw",
+    "how",
+    "farmers",
+    "test the soil"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "saw 後面接名詞子句 how farmers test the soil（農夫怎麼檢測土壤），子句用直述句的順序。"
+  },
+  {
+   "ctx": "Are you going to apply for the research assistant position?",
+   "pre": "",
+   "chunks": [
+    "I",
+    "have already",
+    "sent",
+    "my application"
+   ],
+   "post": ".",
+   "extra": "sending",
+   "explain": "現在完成式 have already sent（已經寄出），already 放在 have 和過去分詞中間。"
+  }
+ ],
+ "email": {
+  "to": "Jordan",
+  "subject": "Your visit next month",
+  "situation": "Your friend Jordan is visiting your city next month for the first time and has asked you for some advice before the trip.",
+  "points": [
+   "Recommend one or two places that Jordan should visit.",
+   "Suggest the best way to get around the city.",
+   "Mention something Jordan should be careful about or prepare for."
+  ]
+ },
+ "discussion": {
+  "course": "Environmental Science",
+  "professor": {
+   "name": "Dr. Kim",
+   "text": "Some people argue that individuals should change their daily habits to protect the environment, for example by using less plastic or eating less meat. Others believe that only government rules for large companies can make a real difference. Which approach do you think is more effective, and why?"
+  },
+  "posts": [
+   {
+    "name": "Emma",
+    "text": "I think individual habits matter more than people realize. When millions of people stop buying plastic bottles, companies notice and change their products. Personal choices also create the public support that governments need before they pass new laws."
+   },
+   {
+    "name": "Ryan",
+    "text": "Individual actions are nice, but they are too small. A few large companies produce a huge share of all pollution. Unless governments set strict limits on factories and power plants, recycling at home will not solve the problem."
+   }
+  ]
+ }
+}

@@ -1,0 +1,170 @@
+{
+ "_說明": "托福模擬考寫作第 1 回（題目原創，格式見 README.md）",
+ "build": [
+  {
+   "ctx": "Did you get a chance to look at the new course schedule?",
+   "pre": "Yes, ",
+   "chunks": [
+    "I",
+    "noticed that",
+    "the history seminar",
+    "has been moved",
+    "to Thursday"
+   ],
+   "post": ".",
+   "extra": "moving",
+   "explain": "主詞 I＋動詞 noticed that＋子句（the history seminar has been moved…）。被動語態 has been moved 後面接 to Thursday（移到星期四）。moving 是多出來的干擾詞。"
+  },
+  {
+   "ctx": "Why weren't you at the study session last night?",
+   "pre": "",
+   "chunks": [
+    "I had to",
+    "finish",
+    "a lab report",
+    "that was due",
+    "this morning"
+   ],
+   "post": ".",
+   "extra": "finished",
+   "explain": "had to 後面接原形動詞 finish（不能用 finished），受詞 a lab report 後面接關係子句 that was due this morning（今天早上要交的）。"
+  },
+  {
+   "ctx": "Do you know where the career fair is being held?",
+   "pre": "I think ",
+   "chunks": [
+    "it",
+    "will be held",
+    "in the main hall",
+    "of the student center"
+   ],
+   "post": ".",
+   "extra": "holding",
+   "explain": "被動語態 will be held（將被舉辦）；地點 in the main hall of the student center，of 片語修飾前面的 hall，順序不能倒。"
+  },
+  {
+   "ctx": "Could you tell me how to renew a library book online?",
+   "pre": "",
+   "chunks": [
+    "You just",
+    "need to",
+    "log in to",
+    "your account",
+    "and click",
+    "the renew button"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "need to 接原形 log in to your account，再用 and 連接第二個動作 click the renew button。"
+  },
+  {
+   "ctx": "What did the professor say about the final project?",
+   "pre": "She said ",
+   "chunks": [
+    "we",
+    "are allowed",
+    "to work",
+    "with a partner"
+   ],
+   "post": ".",
+   "extra": "allow",
+   "explain": "be allowed to＋原形動詞（被允許做…）：we are allowed to work with a partner。allow 是干擾詞。"
+  },
+  {
+   "ctx": "Have you decided which dorm you are moving into?",
+   "pre": "Not yet, ",
+   "chunks": [
+    "but",
+    "I am leaning",
+    "toward",
+    "the one",
+    "near the library"
+   ],
+   "post": ".",
+   "extra": "lean",
+   "explain": "lean toward（傾向選）是固定搭配：I am leaning toward the one near the library。the one 代替前面的 dorm。"
+  },
+  {
+   "ctx": "Why is the computer lab so crowded today?",
+   "pre": "",
+   "chunks": [
+    "Most students",
+    "are printing",
+    "their essays",
+    "before",
+    "the deadline"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "主詞 Most students＋現在進行式 are printing＋受詞 their essays，最後是時間 before the deadline。"
+  },
+  {
+   "ctx": "How was your first week as a teaching assistant?",
+   "pre": "",
+   "chunks": [
+    "It was",
+    "more tiring",
+    "than",
+    "I",
+    "had expected"
+   ],
+   "post": ".",
+   "extra": "most",
+   "explain": "比較級 more tiring than…（比…更累）；than 後面接子句 I had expected（我原本預期的），過去完成式表示比「那時」更早的預期。"
+  },
+  {
+   "ctx": "Where can I find the forms for a scholarship?",
+   "pre": "",
+   "chunks": [
+    "You can",
+    "download them",
+    "from the website",
+    "of the financial aid office"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "download them from the website（從網站下載），of the financial aid office 修飾 website，放最後。"
+  },
+  {
+   "ctx": "Are you going to the guest lecture tomorrow?",
+   "pre": "",
+   "chunks": [
+    "I would like to",
+    "but",
+    "I have",
+    "a doctor's appointment",
+    "at the same time"
+   ],
+   "post": ".",
+   "extra": "",
+   "explain": "I would like to（我很想去）＋but 轉折＋I have a doctor's appointment at the same time（同一時間要看醫生）。"
+  }
+ ],
+ "email": {
+  "to": "Ms. Rivera, Photography Club Leader",
+  "subject": "Saturday photo trip",
+  "situation": "You recently joined your university's photography club. The club leader, Ms. Rivera, sent everyone a message about an outdoor photo trip this Saturday, but you will not be able to go on that day.",
+  "points": [
+   "Explain why you cannot join the trip.",
+   "Suggest another date or a different activity for people who miss it.",
+   "Ask a question about the club's next meeting."
+  ]
+ },
+ "discussion": {
+  "course": "Sociology",
+  "professor": {
+   "name": "Dr. Patel",
+   "text": "Many cities are considering making public transportation free for all residents. Supporters say it would reduce traffic and pollution, while critics argue that the money would be better spent improving the service itself. Should cities make public transportation free? Why or why not?"
+  },
+  "posts": [
+   {
+    "name": "Kelly",
+    "text": "I think free transit is a great idea. When I lived in a city that tried it for one summer, I noticed far more people leaving their cars at home. The cost of a ticket is a real barrier for students and low-income workers."
+   },
+   {
+    "name": "Andrew",
+    "text": "I disagree. The buses in my town are already crowded and often late. If they become free, even more people will ride them and the service will get worse. Cities should invest in more frequent and reliable routes first."
+   }
+  ]
+ }
+}

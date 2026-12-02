@@ -48,7 +48,7 @@
         .score.bad { background: var(--bad-50); color: var(--bad); }
         .empty { color: var(--muted-2); font-size: 14px; padding: 10px 0; line-height: 1.7; }
         @media (max-width: 700px) { .pt { grid-template-columns: 1fr; } }
-        .sk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 8px; }
+        .sk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 8px; }
         .sk { background: #fff; border-radius: 12px; padding: 20px; text-align: center; text-decoration: none;
               color: var(--ink); box-shadow: var(--edge); display: block; border-top: 3px solid var(--bar); }
         a.sk:hover { transform: translateY(-4px); box-shadow: var(--edge-raised); }
@@ -59,6 +59,7 @@
         .sk .state { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: bold;
                      padding: 3px 12px; border-radius: 12px; background: var(--ok-50); color: var(--ok); }
         .sk .state.todo { background: var(--surface-2); color: var(--muted); }
+        .redo { display: block; text-align: center; font-size: 13px; margin-top: 8px; color: var(--primary); }
         .sk.soon { border-top-color: var(--line-strong); opacity: .6; }
     </style>
 </head>
@@ -75,17 +76,20 @@
     <div class="sk-grid ui-stagger">
         {% for c in sel.cells %}
         {% if c.attempt %}
-        <a class="sk" href="{{ url_for('toefl_mock.result', student_id=student.id, attempt_id=c.attempt.id) }}">
+        <div>
+        <a class="sk" href="{{ c.review_url }}">
             <div class="icon">{{ icon('check-circle') }}</div>
             <div class="name">第 {{ c.rnd }} 回</div>
-            <div class="desc">上次答對 {{ c.attempt.correct }} / {{ c.attempt.total }} 題・{{ c.attempt.created_at|twtime }}</div>
+            <div class="desc">上次 {{ c.done_text }}・{{ c.attempt.created_at|twtime }}</div>
             <span class="state">看檢討</span>
         </a>
+        <a class="redo" href="{{ c.take_url }}">再考一次</a>
+        </div>
         {% else %}
-        <a class="sk" href="{{ url_for('toefl_mock.take', student_id=student.id, sec=sel.sec, rnd=c.rnd) }}">
+        <a class="sk" href="{{ c.take_url }}">
             <div class="icon">{{ icon(sel.icon) }}</div>
             <div class="name">第 {{ c.rnd }} 回</div>
-            <div class="desc">{{ sel.count }} 題{% if sel.minutes %}・建議 {{ sel.minutes }} 分鐘{% endif %}</div>
+            <div class="desc">{{ sel.count }} 題{% if sel.minutes %}・約 {{ sel.minutes }} 分鐘{% endif %}</div>
             <span class="state todo">開始作答</span>
         </a>
         {% endif %}
@@ -99,8 +103,9 @@
     </div>
     <div class="banner">
         <h1>{{ icon('exam') }} 托福模擬考</h1>
-        <p>比照托福 TOEFL iBT 2026 年 1 月起的新制題型：閱讀有補完單字、生活短文、學術短文，聽力有選出回應、校園對話、校園廣播、學術講課。
-            每一回題目都不一樣，聽力是美國口音的真人語音，每組錄音只播一次；交卷馬上看正解、中文解析與錄音原文，並換算新制 1～6 級（參考）。</p>
+        <p>比照托福 TOEFL iBT 2026 年 1 月起的新制題型：閱讀有補完單字、生活短文、學術短文，聽力有選出回應、校園對話、校園廣播、學術講課；
+            寫作有排句子、寫電子郵件、學術討論，口說有聽完跟讀、模擬面試。
+            每一回題目都不一樣，聽力是美國口音的真人語音，每組錄音只播一次；閱讀、聽力交卷馬上看正解與中文解析，寫作、口說由 AI 老師評分，都換算新制 1～6 級（參考）。</p>
     </div>
 
     <div class="sk-grid ui-stagger">
@@ -123,13 +128,14 @@
     {% for f in full %}
     <div class="full">
         <b>第 {{ f.rnd }} 回</b>：
-        {% if f.summary %}
+        {% if f.overall %}
+            <span class="big">四科總成績 {{ f.overall.avg }} 級（CEFR {{ f.overall.cefr }}）</span>
+        {% elif f.summary %}
             <span class="big">閱讀＋聽力平均 {{ f.summary.avg }} 級（CEFR {{ f.summary.cefr }}）</span>
-            （閱讀 {{ f.summary.R }} 級、聽力 {{ f.summary.L }} 級）
-        {% else %}
-            {% for s, b in f.bands.items() %}{{ sections[s].name }} {{ b }} 級　{% endfor %}閱讀、聽力都考完就會算出平均。
         {% endif %}
-        <div class="none">級數依答對率近似換算，正式考試是適性測驗、還有寫作與口說，只是參考。</div>
+        <br>{% for s in ['R', 'L', 'W', 'S'] %}{% if s in f.bands %}{{ sections[s].name }} {{ f.bands[s] }} 級　{% endif %}{% endfor %}
+        {% if not f.overall %}<span class="none">閱讀、聽力、寫作、口說四科都考完，就會算出總成績。</span>{% endif %}
+        <div class="none">級數依答對率與 AI 老師的分數近似換算，正式考試是適性測驗，只是參考。</div>
     </div>
     {% endfor %}
     {% endif %}
@@ -150,10 +156,9 @@
         <div class="panel">
             <h2>{{ icon('clock') }} 最近的成績</h2>
             {% for a in recent %}
-            <a class="attempt" href="{{ url_for('toefl_mock.result', student_id=student.id, attempt_id=a.id) }}">
-                <span>{{ icon(sections[a.section].icon) }} {{ sections[a.section].name }}　<span class="when">第 {{ a.rnd }} 回　{{ a.created_at|twtime }}</span></span>
-                {% set pct = (a.correct * 100 // a.total) if a.total else 0 %}
-                <span class="score {{ 'good' if pct >= 75 else ('mid' if pct >= 50 else 'bad') }}">{{ a.correct }} / {{ a.total }}・{{ band(a.correct, a.total) }} 級</span>
+            <a class="attempt" href="{{ a.url }}">
+                <span>{{ icon(sections[a.sec].icon) }} {{ sections[a.sec].name }}　<span class="when">第 {{ a.rnd }} 回　{{ a.at|twtime }}</span></span>
+                <span class="score {{ 'mid' if a.pct is none else ('good' if a.pct >= 75 else ('mid' if a.pct >= 50 else 'bad')) }}">{{ a.label }}</span>
             </a>
             {% else %}
             <div class="empty">還沒有成績紀錄。</div>

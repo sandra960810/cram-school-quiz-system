@@ -64,7 +64,8 @@ topik_audio.bat     在櫃台電腦產生韓檢模擬考聽力音檔（雙擊）
 toeic_mock.py       多益模擬考 /toeic-mock/<學生id>：Part 1～7 各多回，聽力逐句 edge-tts 錄音、交卷檢討、錯題本（Blueprint）
 toeic_mock/         多益模擬考題庫 P1-1.txt～P7-5.txt（純文字格式，見 README.md）；Part 1 照片在 static/images/toeic_mock/
 toefl_mock.py       托福模擬考 /toefl-mock/<學生id>：2026 新制閱讀、聽力各多回，補字母打字題、每組錄音只播一次、錯題本（Blueprint）
-toefl_mock/         托福模擬考題庫 R-1.txt、L-1.txt…（純文字格式，見 README.md）
+toefl_mock/         托福模擬考題庫 R-1.txt、L-1.txt…（純文字格式）、寫作 W-1.json、口說 S-1.json…（見 README.md）
+toefl_ws.py         托福模擬考的寫作、口說：作答、錄音、AI 老師評分（Blueprint，掛在 /toefl-mock 底下）
 set_ai_key.bat      在櫃台電腦設定 AI 老師的 API 金鑰（存進 ai_key.txt，不進 git）
 site_tunnel.bat     官網固定網址 www.trinity413.com 的 Cloudflare 具名通道（開機自動執行，log 在 site_tunnel_log.txt）
 set_mail.bat        設定官網諮詢通知信的寄件帳號（instance/mail.json，不進 git）
@@ -272,7 +273,12 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 2026-12 使用者要求：AI學習系統的托福區做模擬考，**每一回內容絕對不能重複、符合托福規範、聽力題和音檔要對上、題目嚴謹、要有錯題與解析**
 - 題型照 ETS 2026 年 1 月起的新制（不是舊制的長篇閱讀與長講課）：閱讀 50 題（Complete the Words 打字補字母 2 篇×10 格、Read in Daily Life 15 題、
   Read an Academic Passage 3 篇×5 題）、聽力 47 題（Choose a Response 13、Conversation 5×2、Announcement 4×2、Academic Talk 4×4），各 5 回；
-  題庫 `toefl_mock/R-1.txt`、`L-1.txt`…，格式、各回主題見 `toefl_mock/README.md`。寫作、口說還沒做
+  題庫 `toefl_mock/R-1.txt`、`L-1.txt`…，格式、各回主題見 `toefl_mock/README.md`。
+  **寫作、口說**（2026-12 使用者要求，比照雅思用 AI 老師評分）在 `toefl_ws.py`：寫作 Build a Sentence 10 題（點詞組排句子，程式批改）＋Write an Email（7 分鐘）＋Academic Discussion（10 分鐘），一個題型一個計時、不能回頭；
+  口說 Listen and Repeat 7 句（跟讀，句子文字不送到前端）＋Take an Interview 4 題（各 45 秒），題目錄音伺服器 edge-tts 產生、只播一次，每題錄一段、交卷一次上傳（存在 `instance/toefl_speaking_audio/`，不進 git）。
+  網址 `/toefl-mock/<id>/W-2`、`/S-2`（作答）、`/ws/<交卷id>`（成績與檢討）、`/ws/<id>/grade`（POST，AI 評分）、`/clip/S-2/<i>`（題目錄音）；紀錄 `ToeflWsSubmission`。
+  AI 依 ETS 0～5 分標準評分（Gemini 聽錄音、Claude 讀瀏覽器辨識的逐字稿），級數由程式換算；每月各 1 次（`toefl_writing`、`toefl_speaking`）。首頁四張大卡片，四科都考過顯示總成績（四科平均）。
+  後台「模考開放的回數」多了 W-1…、S-1…。改題目後必跑 `python tools/check_toefl_ws.py`（櫃台電腦加 `--audio`）
 - 網址 `/toefl-mock/<id>`（首頁，版面照多益模擬考：閱讀、聽力兩張大卡片，錯題本＋AI 弱點練習、最近的成績在最下面）、`/sec/<R|L>`（那一科的各回卡片）、`/R-2`、`/L-2`（作答，POST 交卷）、`/result/<作答id>`、`/mistakes?sec=L`、`/audio/L-2/<第幾段>`。
   作答紀錄 `ToeflMockAttempt`（section、rnd、answers、correct、total）；成績依答對率換算新制 1～6 級（`BAND_SCALE` 和官網迷你模考同一張表），標明只是參考
 - Complete the Words 的空格由 `toefl_mock.c_test` 照 ETS 規則自動挖（第一句完整、之後每隔一個字挖掉後半），題庫只寫段落與每格解析；批改不分大小寫，打整個字也算對
@@ -307,7 +313,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - **AI 記憶法**：單字卡（`ielts.html`）上的按鈕，口訣、字根、更多例句、搭配詞、易混字
 - 快取 `AiCache`：錯題解釋依「題目＋學生的錯誤答案」、記憶法依「課程＋拼字」大家共用，第二個人按不用再呼叫 AI
 - 每個學生每天最多 `DAILY_LIMIT`（60）次真的呼叫 AI（快取不算，工作人員登入不限），示範帳號的分享連結也受限，避免被刷爆費用
-- **每月次數**（2026-11 使用者要求）：雅思寫作批改、雅思口說評分、韓檢寫作批改、AI 學習報告**每項每月 1 次**（原本 6 次，同一天改成 1 次）
+- **每月次數**（2026-11 使用者要求）：雅思寫作批改、雅思口說評分、韓檢寫作批改、托福寫作批改、托福口說評分、AI 學習報告**每項每月 1 次**（原本 6 次，同一天改成 1 次）
   （`ai_tutor.MONTHLY_LIMIT`、`MONTHLY_FEATURES`，記在 `AiUsage`，台灣時間每月 1 號恢復；空白卷沒呼叫 AI 不算；工作人員不限；
   示範帳號也算）。成績頁用 `{{ ai_quota_note(student.id, 'writing') }}` 顯示本月剩幾次；用完回 429
 - **不另開 AI 區域**（2026-11 使用者要求，融進現有功能）：學習報告是主選單歡迎看板右上角的「學習報告」；弱點練習的入口（`.ai-cta`，樣式在 `ui.css`）放在背單字神器首頁、雅思模擬考首頁的錯題本下面、日檢／韓檢模擬考首頁。頁面都要保留「AI 產生的內容可能有錯，以老師講解為準」
@@ -581,7 +587,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - ✅ 多益模擬考 Part 1～7（每回 200 題拆成七個 Part，聽力美英澳加口音逐句錄音、交卷看解析、錯題本、AI 解釋錯題）
 - ✅ 托福單字（2026-12）：約 8,000 字、F01–F16 共 16 個學科主題（校園生活、生物、地科、天文物化…），單字庫＋背單字神器＋字根字首（主選單原本有「托福要背多少字？」，2026-12 使用者要求刪掉，不要加回去）。字庫 `toefl/toefl_vocab.csv` 由 `tools/make_toefl_vocab.py` 產生（雅思字庫重新分主題＋`toefl/toefl_academic.tsv` 新寫的托福學科字，見 `toefl/README.md`），**不要手改 csv**。後台審核頁托福可開「單字庫」「背單字神器」，報名托福全方位的申請會先勾好
 - ✅ 托福模擬考（2026-12）：2026 新制閱讀、聽力各 5 回（每回 50／47 題，各回不重複；交卷看解析、錯題本、AI 解釋錯題、1～6 級參考級數）
-- ⬜ 托福模擬考的寫作（Build a Sentence、Write an Email、Academic Discussion）與口說（Listen and Repeat、Take an Interview）還沒做
+- ✅ 托福模擬考寫作（Build a Sentence、Write an Email、Academic Discussion）與口說（Listen and Repeat、Take an Interview）各 5 回，AI 老師評分（2026-12）
 - ✅ 聽力題庫 **10 回**（L01–L10 完成，各 40 題解析；音檔在櫃台電腦雙擊 `listening_audio.bat` 產生）
 - ✅ 閱讀題庫 **10 回**（R01–R10 完成，各 3 篇 40 題含解析；主題不重複，也避開聽力題庫的主題）
 - ✅ 寫作題庫 **10 回**（W01–W10 完成；Task 1 線圖與長條圖輪替、Task 2 題型涵蓋同意與否／正反討論／原因對策／雙問題，主題不重複也避開聽力閱讀；電腦考作答介面＋AI 老師批改，作答可輸出 PDF／圖片）
@@ -601,6 +607,7 @@ python tools/check_word_roots.py         # 檢查字根字首資料（改完 mor
 python tools/make_topik_audio.py         # 產生韓檢模擬考聽力音檔
 python tools/check_toeic_mock.py         # 檢查多益模擬考題庫（改完題目必跑）
 python tools/check_toefl_mock.py          # 檢查托福模擬考題庫（改完題目必跑；櫃台電腦加 --audio 逐句產生錄音並比對）
+python tools/check_toefl_ws.py            # 檢查托福寫作、口說題庫（改完必跑；櫃台電腦加 --audio）
 python tools/check_school_mock.py --audio # 檢查官網迷你模考題庫，並實際產生每句錄音比對（改完題目必跑）
 python tools/make_toeic_audio.py         # 一次產生多益模擬考全部聽力錄音（平常網站會自己產生）
 python tools/check_mock_audio.py --fix   # 全科模擬考錄音逐句重新產生並比對（櫃台電腦跑，約 1 小時；雙擊 mock_audio_check.bat）

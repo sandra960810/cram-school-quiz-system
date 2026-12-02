@@ -419,9 +419,11 @@ def wrong_items(a):
 
 
 @bp.route('/<int:student_id>')
-@bp.route('/<int:student_id>/sec/<any(R, L):sel>')
+@bp.route('/<int:student_id>/sec/<any(R, L, W, S):sel>')
 def home(student_id, sel=None):
-    """模擬考首頁：閱讀、聽力大卡片；點進 /sec/<R|L> 列出那一科的各回。"""
+    """模擬考首頁：閱讀、聽力、寫作、口說大卡片；點進 /sec/<R|L|W|S> 列出那一科的各回。
+    寫作、口說的資料由 toefl_ws.home_rows 給（格式相同）。"""
+    import toefl_ws
     student, allowed = _context(student_id)
     latest = _latest(student.id)
     rows, hidden = [], 0
@@ -431,22 +433,50 @@ def home(student_id, sel=None):
             if not allowed(sec, r):
                 hidden += 1
                 continue
-            row['cells'].append(dict(rnd=r, attempt=latest.get((sec, r))))
+            a = latest.get((sec, r))
+            cell = dict(rnd=r, attempt=a, take_url=url_for('toefl_mock.take', student_id=student.id, sec=sec, rnd=r))
+            if a:
+                cell['review_url'] = url_for('toefl_mock.result', student_id=student.id, attempt_id=a.id)
+                cell['done_text'] = f'答對 {a.correct} / {a.total} 題・{band(a.correct, a.total)} 級'
+            row['cells'].append(cell)
         rows.append(row)
+    ws_rows, ws_hidden, ws_bands = toefl_ws.home_rows(student, allowed)
+    rows += ws_rows
+    hidden += ws_hidden
+    bands = {k: band(a.correct, a.total) for k, a in latest.items()}
+    bands.update(ws_bands)
     full = []
-    for r in sorted({r for s in SECTIONS for r in rounds(s)}):
-        mine = {s: latest.get((s, r)) for s in SECTIONS}
-        done = sum(1 for a in mine.values() if a)
-        if done:
-            full.append(dict(rnd=r, done=done, summary=round_summary(mine),
-                             bands={s: band(a.correct, a.total) for s, a in mine.items() if a}))
+    for r in sorted({r for s in SECTIONS for r in rounds(s)} | {r for s in toefl_ws.SECTIONS for r in toefl_ws.rounds(s)}):
+        mine = {s: bands[(s, r)] for s in ('R', 'L', 'W', 'S') if (s, r) in bands}
+        if mine:
+            full.append(dict(rnd=r, bands=mine, summary=round_summary({s: latest.get((s, r)) for s in SECTIONS}),
+                             overall=overall(mine)))
     wrong = sum(len(wrong_items(a)[1]) for a in latest.values())
     A = _['Attempt']
-    recent = A.query.filter_by(student_id=student.id).order_by(A.id.desc()).limit(6).all()
+    recent = [dict(sec=a.section, rnd=a.rnd, at=a.created_at,
+                   url=url_for('toefl_mock.result', student_id=student.id, attempt_id=a.id),
+                   label=f'{a.correct} / {a.total}・{band(a.correct, a.total)} 級', pct=a.correct * 100 // a.total if a.total else 0)
+              for a in A.query.filter_by(student_id=student.id).order_by(A.id.desc()).limit(6).all()]
+    for s in toefl_ws.recent(student.id, 6):
+        b = toefl_ws.sub_band(s)
+        recent.append(dict(sec=s.section, rnd=s.rnd, at=s.created_at,
+                           url=url_for('toefl_ws.result', student_id=student.id, sub_id=s.id),
+                           label=f'{b} 級' if b is not None else '等 AI 評分', pct=(b - 1) * 20 if b is not None else None))
+    recent = sorted(recent, key=lambda x: x['at'], reverse=True)[:6]
+    names = {**SECTIONS, **toefl_ws.SECTIONS}
     return render_template('toefl_mock_home.html', student=student, rows=rows, hidden=hidden, full=full,
-                           wrong=wrong, recent=recent, sections=SECTIONS, band=band,
+                           wrong=wrong, recent=recent, sections=names, band=band,
                            any_ready=any(r['cells'] for r in rows),
                            sel=next((r for r in rows if r['sec'] == sel), None))
+
+
+def overall(bands):
+    """四科都考過時的總成績：新制是四科平均，四捨五入到 0.5。缺科回傳 None。"""
+    if not all(s in bands for s in ('R', 'L', 'W', 'S')):
+        return None
+    avg = sum(bands[s] for s in ('R', 'L', 'W', 'S')) / 4
+    avg = int(avg * 2 + 0.5) / 2
+    return dict(avg=avg, cefr=cefr(avg))
 
 
 def _test(sec, rnd, allowed):

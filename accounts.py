@@ -628,8 +628,9 @@ def _mock_tests(exam):
                 for p, info in toeic_mock.PARTS.items()]
     if exam["key"] == "toefl":
         import toefl_mock
-        return [(f"{info['name']} {info['en']}", "mock", None, [toefl_mock.tid(s, r) for r in toefl_mock.rounds(s)])
-                for s, info in toefl_mock.SECTIONS.items()]
+        import toefl_ws
+        return [(f"{info['name']} {info['en']}", "mock", None, [mod.tid(s, r) for r in mod.rounds(s)])
+                for mod in (toefl_mock, toefl_ws) for s, info in mod.SECTIONS.items()]
     return []
 
 
