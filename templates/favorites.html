@@ -20,14 +20,15 @@
 
         .search-bar { width: 100%; padding: 12px; font-size: 16px; border: 2px solid var(--line-strong); border-radius: 8px; box-sizing: border-box; margin-bottom: 20px; }
         .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
-        .dex-card { position: relative; display: block; padding: 15px; border-radius: 10px; box-shadow: var(--edge); text-align: center; background: white; border-top: 4px solid var(--star); text-decoration: none; color: inherit; transition: 0.2s; }
+        .dex-card { position: relative; display: block; padding: 15px; border-radius: 10px; box-shadow: var(--edge); text-align: center; background: white; text-decoration: none; color: inherit; transition: 0.2s; }
         .dex-card:hover { box-shadow: var(--edge-raised); }
         .dex-card .theme { font-size: 11px; color: var(--muted-2); text-align: left; margin-bottom: 5px; padding-right: 30px; }
         .dex-card .word { font-size: 20px; font-weight: bold; color: var(--ink); margin-bottom: 5px; word-break: break-word; }
         .dex-card .word .reading { font-size: 13px; font-weight: normal; color: var(--muted); }
         .dex-card .meaning { font-size: 14px; color: var(--ink-2); }
-        .dex-card.familiar { background: var(--ok-50); } .dex-card.familiar .word { color: var(--ok); } .dex-card.familiar .tag { background: var(--ok-50); color: var(--ok); }
-        .dex-card.unfamiliar { background: var(--warn-50); } .dex-card.unfamiliar .word { color: var(--warn); } .dex-card.unfamiliar .tag { background: var(--warn-50); color: var(--warn); }
+        /* 熟／不熟只用小標籤表示，卡片不整張上色（2026-12 使用者反映橘色綠色怪怪的） */
+        .dex-card.familiar .tag { background: var(--ok-50); color: var(--ok); }
+        .dex-card.unfamiliar .tag { background: var(--warn-50); color: var(--warn); }
         .dex-card .tag { display: inline-block; margin-top: 8px; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--primary-50); color: var(--primary); }
         .unfav { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border: none; border-radius: 50%; background: transparent; color: var(--star); font-size: 20px; cursor: pointer; padding: 0; line-height: 28px; }
         .unfav:hover { background: var(--star-50); }
