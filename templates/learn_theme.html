@@ -13,27 +13,29 @@
         .header h1 { margin: 0; color: var(--ink); font-size: 24px; }
         .stats { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0 0; color: var(--muted); font-size: 15px; }
         .stats b { font-size: 17px; }
-        .stats .k b { color: var(--ok); } .stats .u b { color: var(--warn); } .stats .n b { color: var(--muted); }
+        .stats .k b { color: var(--dex-ok); } .stats .u b { color: var(--dex-weak); } .stats .n b { color: var(--muted); }
         .bar { background: var(--line); border-radius: 6px; height: 10px; overflow: hidden; margin-top: 12px; display: flex; }
-        .bar .k { background: var(--ok); } .bar .u { background: var(--warn); }
+        .bar .k { background: var(--dex-ok); } .bar .u { background: var(--dex-weak); }
 
-        .actions { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
-        .btn { padding: 12px 20px; font-size: 16px; border-radius: 8px; font-weight: bold; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-        .btn-learn { background: var(--primary); color: white; font-size: 18px; padding: 0 34px; height: 52px; box-sizing: border-box; }
+        /* 「開始」「只練不熟區」：同高、同寬、同樣膠囊形的一組按鈕（2026-12 使用者說原本一顆橘、一顆粗黑框＋橘色字數標籤「好醜」）。
+           主次只靠底色分：開始＝橘底（--cta），只練不熟區＝白底細灰框；圖示和字數都用文字色，不再多一個顏色 */
+        .actions { display: flex; gap: 12px; margin-top: 18px; }
+        .actions .btn { flex: 0 1 230px; min-width: 0; }
+        body:not(.site) .header .actions .btn { padding: 0 20px; font-size: 16px; }   /* 蓋過 theme.css 手機版 .header .btn 的大內距 */
+        .btn { padding: 0 20px; height: 50px; box-sizing: border-box; font-size: 16px; border-radius: 999px; font-weight: bold; text-decoration: none;
+               display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+        .btn .ui-ic { width: 18px; height: 18px; }
+        .btn-learn { color: var(--cta-ink); }
         .how { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
         .dex-title { font-size: 18px; margin: 26px 0 10px; color: var(--ink); }
         .dex-title small { font-size: 13px; color: var(--muted); font-weight: normal; margin-left: 10px; }
-        /* 只練不熟區：次要按鈕（白底細黑框），和橘色「開始」分出主次；字數放在淡橘小標籤裡（2026-12 使用者說原本整顆橘色不好看） */
-        .btn-weak { background: #fff; color: var(--brand-ink); box-shadow: inset 0 0 0 1.5px var(--brand-ink); font-size: 17px; padding: 0 10px 0 24px; height: 52px; box-sizing: border-box; transition: background .15s, color .15s; }
-        .btn-weak .ui-ic { color: var(--warn); }
-        .btn-weak .cnt { background: var(--warn-50); color: var(--warn-ink); border-radius: 999px; padding: 5px 12px; font-size: 14px; line-height: 1; margin-left: 4px; }
-        .btn-weak:hover { background: var(--brand-ink); color: #fff; }
-        .btn-weak:hover .ui-ic { color: #fff; }
-        @media (max-width: 480px) {
-            .actions { flex-direction: column; gap: 10px; }
-            .actions .btn { width: 100%; }
-            .btn-weak { padding: 0 10px 0 18px; }
-        }
+        .btn-weak { background: #fff; color: var(--brand-ink); box-shadow: inset 0 0 0 1px var(--line-strong); transition: box-shadow .15s, background .15s; }
+        .btn-weak .cnt { font-weight: normal; color: var(--muted); font-size: 14px; }
+        .btn-weak:hover { background: var(--brand-paper); box-shadow: inset 0 0 0 1px var(--brand-ink); }
+        .btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        @media (max-width: 480px) { .actions { gap: 10px; } .actions .btn { flex: 1 1 0; gap: 6px; } body:not(.site) .header .actions .btn { padding: 0 10px; font-size: 15px; } .actions .btn-weak { flex-grow: 1.4; }
+            .btn-weak .ui-ic { display: none; } }
+        @media (max-width: 360px) { .actions { flex-direction: column; } .actions .btn { flex: none; width: 100%; } .btn-weak .ui-ic { display: inline-block; } }
         .btn.disabled { background: var(--line); color: var(--muted); pointer-events: none; }
 
         .letters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; }
@@ -41,7 +43,7 @@
         .letter small { display: block; font-size: 10px; font-weight: normal; color: var(--muted-2); }
         .letter.active { background: var(--primary); color: white; }
         .letter.active small { color: var(--primary-50); }
-        .letter.full { border-bottom: 3px solid var(--ok); }
+        .letter.full { border-bottom: 3px solid var(--dex-ok); }
 
         /* 熟區／不熟區分頁 */
         .zones { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; }
@@ -69,11 +71,11 @@
         /* 熟：綠色 */
         .dex-card.familiar { background: var(--dex-ok-50); border-top: 4px solid var(--dex-ok); }
         .dex-card.familiar .word { color: var(--dex-ok); }
-        .dex-card.familiar .tag { background: var(--dex-ok-50); color: var(--dex-ok); }
+        .dex-card.familiar .tag { background: var(--dex-ok-50); color: var(--dex-ok-ink); }
         /* 不熟：橘色 */
         .dex-card.unfamiliar { background: var(--dex-weak-50); border-top: 4px solid var(--dex-weak); }
         .dex-card.unfamiliar .word { color: var(--dex-weak); }
-        .dex-card.unfamiliar .tag { background: var(--dex-weak-50); color: var(--dex-weak); }
+        .dex-card.unfamiliar .tag { background: var(--dex-weak-50); color: var(--dex-weak-ink); }
         /* 還沒學：灰色 */
         .dex-card.new { background: var(--line); border-top: 4px solid var(--muted-2); color: var(--muted); }
         .dex-card.new .word { color: var(--muted); }
