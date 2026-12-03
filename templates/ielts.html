@@ -157,6 +157,57 @@
         .big-btn { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 14px; margin-top: 10px; font-size: 17px; font-weight: bold; border-radius: 10px; text-decoration: none; }
         .big-btn.primary { background: var(--primary); color: white; } .big-btn.secondary { background: var(--surface-2); color: var(--ink); }
         .big-btn.quiz { background: var(--primary); color: white; }
+        /* ---------- 手機滑卡：固定一頁、不捲動（2026-12 使用者要求） ----------
+           手機上滑卡時瀏覽器會把手指的動作當成「往下捲」，卡片沒滑過去、整頁反而往下移。
+           滑卡模式（開始、只練不熟區、收藏、字根整組背）在手機改成固定一個畫面：
+           整頁不捲動、卡片撐滿中間（touch-action: none，手指的動作全部給滑卡），
+           字的組成、動詞變化、AI 記憶法、同家族的字收進「更多」面板（面板自己可以捲）。
+           html.fixed-ui 由下面的 JS 依螢幕判斷加上；電腦版和點開的單字卡不變。 */
+        .more-btn { display: none; }
+        html.fixed-ui, html.fixed-ui body { overflow: hidden; overscroll-behavior: none; }
+        html.fixed-ui body { position: fixed; inset: 0; min-height: 0; margin: 0;
+            padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+        html.fixed-ui .page { height: 100%; display: flex; flex-direction: column; }
+        html.fixed-ui .nav-row { margin-bottom: 8px; }
+        html.fixed-ui .badges { margin-bottom: 8px; }
+        html.fixed-ui .progress-wrap { margin-bottom: 10px; }
+        html.fixed-ui #stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+        html.fixed-ui .deck { flex: 1; min-height: 0; }
+        html.fixed-ui .card-ghost { inset: 8px 12px -6px 12px; }
+        html.fixed-ui .card { --k: 1; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start;
+            overflow: hidden; touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 44px 18px 14px; }
+        /* 上下各一個會縮的空白：放得下時內容置中，放不下時從上面排（不會把單字切掉） */
+        html.fixed-ui .card::before, html.fixed-ui .card::after { content: ""; flex: 1 1 0; min-height: 0; }
+        html.fixed-ui .card .word-row, html.fixed-ui .card .sentence, html.fixed-ui .card .more-btn { flex: none; }
+        html.fixed-ui .card .pos { font-size: calc(14px * var(--k)); }
+        html.fixed-ui .card .reading { font-size: calc(18px * var(--k)); }
+        html.fixed-ui .card .meaning { font-size: calc(20px * var(--k)); }
+        html.fixed-ui .card .meaning-en { font-size: calc(14px * var(--k)); margin-bottom: calc(14px * var(--k)); }
+        html.fixed-ui .card .sentence { font-size: calc(16px * var(--k)); padding: calc(12px * var(--k)); }
+        html.fixed-ui .card .sentence-zh { font-size: calc(14px * var(--k)); }
+        html.fixed-ui .card .toast { margin-top: 6px; min-height: 0; }
+        html.fixed-ui .more-btn { display: inline-flex; align-self: center; align-items: center; gap: 6px; margin-top: 14px; padding: 8px 16px;
+            border: 1px solid var(--line-strong); background: #fff; color: var(--primary); border-radius: 999px; font-size: 14px; font-weight: bold;
+            font-family: inherit; cursor: pointer; }
+        html.fixed-ui .swipe-actions { margin-top: 12px; }
+        html.fixed-ui .swipe-btn { padding: 13px 10px; }
+        html.fixed-ui .browse { margin-top: 8px; }
+        html.fixed-ui .browse-btn { padding: 10px; }
+        html.fixed-ui .hint { display: none; }
+        html.fixed-ui .error { min-height: 0; margin-top: 4px; }
+        html.fixed-ui .error:empty { display: none; }
+        /* 「更多」面板：從下面拉上來，自己可以捲，關掉才回到滑卡 */
+        .sheet[hidden] { display: none; }
+        .sheet { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.35); display: flex; align-items: flex-end; justify-content: center; }
+        .sheet-panel { width: 100%; max-width: 520px; max-height: 86%; background: var(--bg); border-radius: 18px 18px 0 0; box-shadow: var(--edge-pop);
+            display: flex; flex-direction: column; animation: sheet-up 0.22s ease-out; }
+        @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+        .sheet-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+        .sheet-head b { flex: 1; font-size: 16px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sheet-close { border: none; background: var(--brand-ink, var(--primary)); color: #fff; border-radius: 999px; padding: 8px 18px; font-size: 15px; font-weight: bold; font-family: inherit; cursor: pointer; }
+        .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+            padding: 4px 16px calc(20px + env(safe-area-inset-bottom)); }
+        .sheet-body .roots, .sheet-body .conj, .sheet-body .ai-word { margin-top: 14px; }
     </style>
 </head>
 <body>
@@ -198,6 +249,7 @@
                     <div class="sentence-body"><span id="sentence-text"{% if exam.lang %} lang="{{ exam.lang }}"{% endif %}></span><span id="sentence-zh" class="sentence-zh"></span></div>
                     <button class="play-btn small" data-sound="none" onclick="playSentence()" title="播放例句" aria-label="播放例句">{{ PLAY_ICON }}</button>
                 </div>
+                <button class="more-btn" id="more-btn" data-sound="tap" onclick="openMore()">{{ icon('layers') }} <span id="more-label">更多</span></button>
                 {% if roots_enabled() %}<div class="roots" id="roots-box" hidden></div>{% endif %}
                 {% if exam.lang == 'ja' %}
                 <div class="conj" id="conj-box" style="display:none">
@@ -237,6 +289,14 @@
     </div>
 </div>
 
+<!-- 手機滑卡的「更多」面板：字的組成、動詞變化、AI 記憶法、同家族的字（html.fixed-ui 時才用） -->
+<div class="sheet" id="more-sheet" hidden onclick="if (event.target === this) closeMore()">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <div class="sheet-head"><b id="sheet-title">更多</b><button class="sheet-close" data-sound="tap" onclick="closeMore()">回到滑卡</button></div>
+        <div class="sheet-body" id="sheet-body"></div>
+    </div>
+</div>
+
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
 <script src="{{ url_for('static', filename='ai_tutor.js') }}"></script>
 <script>
@@ -265,6 +325,52 @@
     const card = document.getElementById('card');
     const stampKnow = card.querySelector('.stamp.know');
     const stampDont = card.querySelector('.stamp.dont');
+
+    // ---------- 手機滑卡：固定一頁、不捲動 ----------
+    // 滑卡模式在手機（窄螢幕或觸控螢幕）整頁不捲，手指的動作全部給卡片，才不會被當成往下捲。
+    // 字的組成、動詞變化、AI 記憶法、同家族的字搬進「更多」面板。點開的單字卡（view）維持原本可以捲的版面。
+    const FIXED = !isView && !!(window.matchMedia && matchMedia('(max-width: 760px), (pointer: coarse)').matches);
+    let sheetOpen = false;
+    if (FIXED) {
+        document.documentElement.classList.add('fixed-ui');
+        const body = document.getElementById('sheet-body');
+        ['roots-box', 'conj-box', 'ai-word', 'root-cards'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) body.appendChild(el);
+        });
+        // 按鈕上寫面板裡有什麼
+        const parts = [];
+        if (document.getElementById('roots-box')) parts.push('字的組成');
+        if (document.getElementById('conj-box')) parts.push('動詞變化');
+        parts.push('AI 記憶法');
+        document.getElementById('more-label').innerText = parts.join('・');
+        // 只在卡片上擋掉捲動與 iOS 的回彈；面板裡照常可以捲
+        document.addEventListener('touchmove', (e) => {
+            if (!e.target.closest('.sheet-body')) e.preventDefault();
+        }, { passive: false });
+        window.addEventListener('resize', () => fitCard());
+    }
+    // 內容太多放不下一個畫面時，把卡片上的字縮小一點（最小 0.68 倍），整張卡還是一眼看完
+    function fitCard() {
+        if (!FIXED) return;
+        let k = 1;
+        card.style.setProperty('--k', k);
+        while (k > 0.68 && card.scrollHeight > card.clientHeight + 1) {
+            k = Math.round((k - 0.08) * 100) / 100;
+            card.style.setProperty('--k', k);
+        }
+    }
+    function openMore() {
+        if (!currentWord) return;
+        document.getElementById('sheet-title').innerText = currentWord.word;
+        document.getElementById('more-sheet').hidden = false;
+        document.getElementById('sheet-body').scrollTop = 0;
+        sheetOpen = true;
+    }
+    function closeMore() {
+        document.getElementById('more-sheet').hidden = true;
+        sheetOpen = false;
+    }
 
     // ---------- 顯示 ----------
     function updateProgress() {
@@ -320,9 +426,12 @@
         updateProgress();
         const ghost = document.getElementById('ghost');
         if (ghost) ghost.style.display = viewIndex < allWords.length - 1 ? '' : 'none';
+        fitCard();
     }
 
     function finish() {
+        // 結算頁內容比較多，恢復一般可以捲動的版面
+        if (FIXED) { closeMore(); document.documentElement.classList.remove('fixed-ui'); }
         const stage = document.getElementById('stage');
         let title;
         if (totalWords === 0) {
@@ -361,7 +470,7 @@
     }
 
     async function decide(status) {
-        if (!currentWord || busy) return;
+        if (!currentWord || busy || sheetOpen) return;
         busy = true;
         const err = document.getElementById('error-display');
         err.innerText = '';
@@ -443,7 +552,7 @@
         const THRESHOLD = 100;
 
         card.addEventListener('pointerdown', (e) => {
-            if (busy || e.target.closest('button, a, .conj, .ai-word, .roots')) return;
+            if (busy || sheetOpen || e.target.closest('button, a, .conj, .ai-word, .roots')) return;
             dragging = true; pid = e.pointerId; startX = e.clientX; startY = e.clientY; dx = 0;
             card.setPointerCapture(pid);
             card.classList.remove('back', 'enter');
@@ -472,6 +581,7 @@
         card.addEventListener('pointercancel', end);
 
         document.addEventListener('keydown', (e) => {
+            if (sheetOpen) { if (e.key === 'Escape') closeMore(); return; }
             if (e.key === 'ArrowRight') { e.preventDefault(); decide('familiar'); }
             if (e.key === 'ArrowLeft') { e.preventDefault(); decide('unfamiliar'); }
         });
