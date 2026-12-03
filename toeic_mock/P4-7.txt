@@ -1,0 +1,214 @@
+@test 4｜7
+// Part 4 簡短獨白 第 7 回（71～100 題）。題目全部原創。
+
+# telephone message
+> W-Am: Hello, Mr. Whitaker. This is Joanna from Cresswell Furniture. I'm calling about the sofa and armchair you ordered. They were scheduled to be delivered to your home on Thursday morning, but one of our delivery trucks has broken down, so we need to move your delivery to Friday afternoon. I'm very sorry for the inconvenience. To make up for it, we'll take ten percent off the price of your order. If Friday afternoon doesn't work for you, please call me back at 555-0182 and we'll find another time.
+Q What is the purpose of the call?
+A To confirm a payment
+A To change a delivery time*
+A To advertise a sale
+A To ask about a product color
+= 正解 (B)。她說原本週四早上送貨，但貨車壞了，要改到週五下午。
+Q What caused the problem?
+A A vehicle breakdown*
+A A shortage of staff
+A Bad weather
+A An incorrect address
+= 正解 (A)。她說 one of our delivery trucks has broken down（一台送貨車壞了）。
+Q What does the speaker offer?
+A Free assembly
+A A discount*
+A A gift card
+A An extended warranty
+= 正解 (B)。為了補償，訂單打九折（take ten percent off the price）。
+
+# announcement
+> M-Br: Attention, Westfield Market shoppers. Please note that the store will close at six o'clock this evening, three hours earlier than usual, so that our staff can carry out our yearly inventory count. We'll reopen at the normal time of seven tomorrow morning. If you're planning to pick up an order from our pharmacy today, please do so before five thirty. And don't forget, this week only, all fresh bread from our bakery is half price after four P.M.
+Q Why will the store close early?
+A To count products*
+A To repair some equipment
+A To prepare for a holiday
+A To train new employees
+= 正解 (A)。廣播說今晚提早關門，讓員工做年度盤點（yearly inventory count）。
+Q What time does the store usually close?
+A At 5:30
+A At 6:00
+A At 7:00
+A At 9:00*
+= 正解 (D)。今天六點關門，比平常早三小時（three hours earlier than usual），所以平常是九點。七點是明早開門時間，這是陷阱。
+Q What is being offered this week?
+A Free delivery
+A Discounted baked goods*
+A A pharmacy consultation
+A Extended hours
+= 正解 (B)。這週下午四點後，麵包坊的新鮮麵包半價。
+
+# excerpt from a meeting
+> W-Cn: Good morning, everyone. I'd like to update you on the customer feedback screens we installed at our three branches last month. Customers simply press one of four faces, from very happy to very unhappy, as they leave. So far we've received more than six thousand responses, and over eighty percent were positive. However, the Dunmore branch received many more unhappy responses on weekday mornings. I've asked the branch manager to look at staffing levels during those hours, and she'll report back to us next week.
+Q What is the speaker discussing?
+A A new hiring policy
+A Customer feedback results*
+A A branch opening
+A Changes to opening hours
+= 正解 (B)。她在報告上個月裝在三家分店的顧客意見螢幕收到的回饋。
+Q According to the speaker, what is true about the Dunmore branch?
+A It received the most responses.
+A It had a problem at certain times.*
+A It will close on weekday mornings.
+A It is the newest branch.
+= 正解 (B)。Dunmore 分店在平日早上收到的不滿意回應特別多，是特定時段有問題。
+Q What will the branch manager do?
+A Review staffing*
+A Hire a consultant
+A Install more screens
+A Call some customers
+= 正解 (A)。她請分店經理檢查那幾個時段的人力配置（staffing levels），下週回報。
+
+# radio broadcast
+> M-Am2: You're listening to K-T-W Radio, and it's time for the morning traffic update. The Calloway Bridge is closed in both directions this morning while workers repair a damaged section of the road surface. The work is expected to last until about noon. Drivers heading downtown should use the Ferris Street tunnel instead, but expect delays of up to twenty minutes there. If you can, consider taking the train. City Rail has added extra trains this morning to help with the crowds. Our next traffic report will be at eight thirty.
+Q Why is the bridge closed?
+A A vehicle has broken down on it.
+A It is being painted.
+A A parade is taking place.
+A Road repairs are being made.*
+= 正解 (D)。廣播說工人正在修補受損的路面（repair a damaged section of the road surface）。
+Q What does the speaker suggest drivers do?
+A Drive more slowly
+A Leave home after noon
+A Park near the bridge
+A Use a different route*
+= 正解 (D)。他建議往市中心的駕駛改走 Ferris Street 隧道。
+Q What has City Rail done?
+A Added more services*
+A Lowered its fares
+A Changed its stations
+A Delayed some trains
+= 正解 (A)。City Rail 今天早上加開班次（added extra trains）。
+
+# advertisement
+> W-Br: Busy schedule? Let PetPal take care of your dog while you're at work. Our friendly, fully trained walkers will take your dog for a thirty- or sixty-minute walk in your neighborhood every weekday. After each walk, you'll get a text message with photos and a short report. Every walker on our team has passed a background check, so you can feel confident leaving them your key. Sign up on our Web site this month, and your first week of walks is free.
+Q What service is being advertised?
+A Pet grooming
+A Pet training classes
+A Dog walking*
+A Animal medical care
+= 正解 (C)。廣告說 PetPal 會在你上班時帶狗去散步（walk）。
+Q What do customers receive after each service?
+A A discount code
+A A phone call
+A A message with pictures*
+A A written invoice
+= 正解 (C)。每次散步後會收到附照片和簡短報告的簡訊（a text message with photos）。
+Q What is offered to customers who sign up this month?
+A A longer walk
+A A free leash
+A A background check
+A A free week of service*
+= 正解 (D)。這個月上網報名，第一週免費（your first week of walks is free）。
+
+# tour
+> M-Au: Welcome to the Rosewood Chocolate Factory. My name is Hugo, and I'll be your guide this afternoon. Our tour lasts about forty-five minutes. We'll start in the room where the cocoa beans are roasted, and then you'll see how the chocolate is mixed and poured into molds. For safety reasons, please stay behind the yellow lines at all times. Also, I'm afraid photography isn't permitted inside the production area. At the end of the tour, everyone will receive a free bar of our dark chocolate in the gift shop.
+Q Where does the tour begin?
+A In a roasting room*
+A In a gift shop
+A In a packaging area
+A In a café
+= 正解 (A)。導覽從烘焙可可豆的房間開始（the room where the cocoa beans are roasted）。禮品店是最後一站。
+Q What are listeners asked not to do?
+A Touch the machines
+A Take photos*
+A Eat the chocolate
+A Leave the group
+= 正解 (B)。他說生產區不能拍照（photography isn't permitted）。
+Q What will listeners receive at the end of the tour?
+A A discount coupon
+A A recipe book
+A A piece of chocolate*
+A A souvenir photo
+= 正解 (C)。每個人會在禮品店拿到一條免費的黑巧克力（a free bar of our dark chocolate）。
+
+# news report
+> W-Au: In local news, the Glenmore city council voted last night to turn the empty land along the waterfront into a public park. The site was once used as a shipyard and has been closed to the public for more than twenty years. Plans for the park include walking paths, a children's playground, and an outdoor stage for concerts. Construction is expected to begin next spring, and the park should open the following year. The council will hold a public meeting on the third of May, where residents can share their ideas about the design.
+Q What did the city council approve?
+A A new shipyard
+A A concert hall
+A A public park*
+A A housing development
+= 正解 (C)。市議會投票通過把海濱空地改建成公園（public park）。
+Q What is mentioned about the site?
+A It has been closed for a long time.*
+A It is owned by a private company.
+A It is located downtown.
+A It was used as a parking lot.
+= 正解 (A)。報導說這塊地以前是造船廠，已經二十多年不開放（closed to the public for more than twenty years）。
+Q What will happen on May third?
+A Construction will begin.
+A The park will open.
+A A concert will be held.
+A Residents can give opinions.*
+= 正解 (D)。5 月 3 日有公聽會，居民可以發表對設計的想法（share their ideas）。
+
+# talk
+> M-Br2: Good evening, and welcome to the twelfth annual Greenbridge Business Awards. Before we present tonight's first award, I'd like to introduce our guest speaker. Dr. Anita Mehra founded Solvane Energy fifteen years ago in her garage. Today, the company provides solar panels to schools and hospitals in more than forty countries. Dr. Mehra has also written a best-selling book about starting a business. She'll be signing copies in the lobby after tonight's ceremony. Please join me in welcoming Dr. Mehra.
+Q Where is the talk taking place?
+A At a book fair
+A At a product launch
+A At an awards ceremony*
+A At a job fair
+= 正解 (C)。他說歡迎參加第十二屆 Greenbridge Business Awards，是頒獎典禮。
+Q What does Dr. Mehra's company provide?
+A Medical equipment
+A Solar panels*
+A School textbooks
+A Business advice
+= 正解 (B)。她的公司為四十多國的學校和醫院提供太陽能板（solar panels）。
+Q What will Dr. Mehra do after the ceremony?
+A Present an award
+A Sign copies of her book*
+A Give a tour of her company
+A Meet with investors
+= 正解 (B)。典禮結束後她會在大廳幫書簽名（signing copies in the lobby）。
+
+# announcement｜departure board
+~ <table><caption>Departures — Gate Area B</caption><tr><th>Flight</th><th>Destination</th><th>Gate</th></tr><tr><td>NA 302</td><td>Toronto</td><td>B4</td></tr><tr><td>NA 518</td><td>Chicago</td><td>B7</td></tr><tr><td>NA 645</td><td>Denver</td><td>B9</td></tr><tr><td>NA 771</td><td>Boston</td><td>B12</td></tr></table>
+> W-Am2: Good afternoon, passengers. This is an announcement for Northair flight five eighteen to Chicago. Because of a maintenance issue with the aircraft at the original gate, this flight will now depart from Gate B12, at the end of this hall. The flight to Boston that was scheduled to use that gate has been moved to Gate B7. Boarding for the Chicago flight will begin in about twenty minutes. Passengers who need extra time to board, including families with small children, are welcome to approach the gate agent now.
+Q Why has the gate been changed?
+A The flight is overbooked.
+A The weather is bad.
+A There is a problem with an airplane.*
+A The gate area is being cleaned.
+= 正解 (C)。廣播說原登機門那架飛機有維修問題（a maintenance issue with the aircraft）。
+Q Look at the graphic. Which flight will now leave from Gate B7?
+A NA 302
+A NA 518
+A NA 771*
+A NA 645
+= 正解 (C)。原本排在 B12 的波士頓班機改到 B7。對照看板，飛往 Boston 的是 NA 771。NA 518 是要改到 B12 的芝加哥班機，這是陷阱。
+Q Who is invited to approach the gate agent now?
+A Passengers with large bags
+A Passengers with connecting flights
+A Passengers going to Boston
+A Passengers traveling with young children*
+= 正解 (D)。需要多一點時間登機的人，包括帶小孩的家庭（families with small children），現在就可以到登機門。
+
+# excerpt from a meeting｜sales table
+~ <table><caption>Smoothie Sales — First Quarter</caption><tr><th>Flavor</th><th>Bottles sold</th></tr><tr><td>Mango Sunrise</td><td>12,400</td></tr><tr><td>Berry Blast</td><td>9,800</td></tr><tr><td>Green Boost</td><td>6,100</td></tr><tr><td>Tropical Mint</td><td>2,300</td></tr></table>
+> M-Cn: Let's look at our smoothie sales for the first quarter. As expected, Mango Sunrise is still our best seller. But I'm a little disappointed with the flavor that sold the fewest bottles. We spent a lot on advertising it, and it hasn't worked. We've decided to stop making it at the end of June. Instead, we'll put that money into a new flavor, which the product team will present at next month's meeting. In the meantime, I'd like all of you to send me any customer comments you've received about our current flavors.
+Q Look at the graphic. Which flavor will be discontinued?
+A Tropical Mint*
+A Berry Blast
+A Green Boost
+A Mango Sunrise
+= 正解 (A)。他說賣最少的口味要在六月底停產。對照表格，賣最少的是 Tropical Mint（2,300 瓶）。
+Q What does the speaker say about the advertising?
+A It was very successful.
+A It was designed by the product team.
+A It will start next month.
+A It was not effective.*
+= 正解 (D)。他說花了很多錢打廣告，卻沒有效果（it hasn't worked）。
+Q What does the speaker ask listeners to do?
+A Create a new flavor
+A Increase their sales
+A Attend a tasting
+A Share customer comments*
+= 正解 (D)。他請大家把收到的顧客意見寄給他（send me any customer comments）。

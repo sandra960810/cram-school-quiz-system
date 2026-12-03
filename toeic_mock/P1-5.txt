@@ -1,0 +1,56 @@
+@test 1｜5
+// Part 1 照片描述 第 5 回（1～6 題）。照片是 CC0／公眾領域，來源見 static/images/toeic_mock/README.md。
+
+Q
+@img P1-5-1.jpg
+V M-Cn
+A A rug is being rolled up.
+A Some dirt has been swept into a dustpan.*
+A A floor is being polished by a machine.
+A Some boxes have been placed on a table.
+= 正解 (B)。木頭地板上有一個畚箕，灰塵和碎屑已經被掃到畚箕口。(A) 照片裡沒有地毯；(C) 沒有打蠟機；(D) 沒有箱子。
+
+Q
+@img P1-5-2.jpg
+V W-Br
+A A woman is wearing protective glasses.*
+A A woman is washing some test tubes.
+A A woman is writing in a notebook.
+A A woman is removing her lab coat.
+= 正解 (A)。女子戴著護目鏡，靠近看實驗器材。(B) 沒有在洗試管；(C) 手上沒有筆記本；(D) 她穿著實驗衣，沒有在脫。
+
+Q
+@img P1-5-3.jpg
+V M-Am
+A Two men are shaking hands.
+A A building is being painted.
+A Some hats are being sold at a market.
+A Some statues are facing each other.*
+= 正解 (D)。兩座戴帽子的人物銅像面對面站著。(A) 是銅像不是真人，也沒有握手；(C) 帽子是雕像的一部分，沒有在賣；(B) 後面的建築沒有人在粉刷。
+
+Q
+@img P1-5-4.jpg
+V W-Au
+A Passengers are boarding a ferry.
+A Cranes are standing near a ship.*
+A A ship is sailing under a bridge.
+A A boat is being tied to a dock.
+= 正解 (B)。遠方港口有幾座起重機，旁邊停著一艘貨櫃船。(A) 照片裡看不到乘客；(D) 近處沒有人在綁船；(C) 照片裡沒有橋。
+
+Q
+@img P1-5-5.jpg
+V M-Br2
+A A tablecloth is being spread on a table.
+A Some chairs are being carried into a room.
+A A lamp is hanging above a table.*
+A Some people are having a meal.
+= 正解 (C)。桌子上方吊著一盞燈。(B) 椅子已經圍著桌子擺好，沒有人在搬；(A) 桌上沒有鋪桌巾，也沒人在鋪；(D) 照片裡沒有人。
+
+Q
+@img P1-5-6.jpg
+V W-Am2
+A A man is standing among some tables.*
+A Some umbrellas are being folded.
+A A waiter is pouring drinks for customers.
+A Some diners are paying their bills.
+= 正解 (A)。穿白襯衫的男子站在戶外餐桌之間。(C) 他手上沒有拿飲料，也沒在倒；(B) 遮陽篷是撐開的，沒有人在收；(D) 看不到客人在付帳。

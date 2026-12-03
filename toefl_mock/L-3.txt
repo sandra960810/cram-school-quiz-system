@@ -1,0 +1,422 @@
+@test L｜3
+// 托福模擬考 聽力 第 3 回（2026 新制）。題目全部原創。
+// 錄音不能有阿拉伯數字、縮寫、符號；每題的 " 根據要逐字出現在錄音裡。
+
+# response
+> W1: Excuse me, is this seat taken?
+A No, go right ahead.*
+A I took it home yesterday.
+A Yes, I'm taking that class too.
+A The seats are very comfortable.
+" is this seat taken
+= 正解 (A)。問「這個位子有人坐嗎？」A「沒有，請坐」是標準回應。B、C 把 taken 當成「拿走」「修課」；D 答非所問。
+
+# response
+> M2: When does the art exhibit in the student center open?
+A It's open to all students.
+A The art building is closed.
+A I painted it last semester.
+A Not until next Monday, I'm afraid.*
+" When does the art exhibit in the student center open
+= 正解 (D)。When 問時間，D「恐怕要到下週一」直接回答。A 把 open 當「開放給誰」；B、C 只重複 art。
+
+# response
+> W3: I'm not sure I'll be able to finish the essay by Friday.
+A Friday is my favorite day.
+A Why don't you ask for an extension?*
+A I finished reading it already.
+A The essay was about history.
+" I'm not sure I'll be able to finish the essay by Friday
+= 正解 (B)。說話者擔心週五前寫不完，B「何不申請延期？」提出建議。C 用 finish 做同字陷阱；A、D 沒有回應擔心。
+
+# response
+> M1: You've been to the new climbing gym, haven't you?
+A Yes, I went with my roommate last weekend.*
+A The gym has new owners.
+A I've been climbing the stairs.
+A It's been a long time since I swam.
+" You've been to the new climbing gym, haven't you
+= 正解 (A)。附加問句確認「你去過新的攀岩館，對吧？」A「去過，上週末和室友去的」。B 只重複 new、gym；C 把 climbing 用在爬樓梯。
+
+# response
+> W2: Would you rather meet in the library or at the coffee shop?
+A I'd rather not.
+A Yes, both are fine.
+A The coffee shop. We can talk more freely there.*
+A I met him at the library.
+" Would you rather meet in the library or at the coffee shop
+= 正解 (C)。選擇疑問句要選一個，C「咖啡店，那裡比較能自在聊天」。B 用 Yes 回答選擇疑問句；A 拒絕卻沒有說明，不合情境；D 重複 library。
+
+# response
+> M3: The professor wants our proposals by the end of the week.
+A That doesn't give us much time.*
+A She proposed a new idea.
+A The week ends on Sunday.
+A I'll propose to my partner.
+" wants our proposals by the end of the week
+= 正解 (A)。說話者說教授要大家週末前交提案，A「那時間不多」是自然的反應。B、D 用 propose 做同字陷阱；C 只是描述一週何時結束。
+
+# response
+> W1: Who's in charge of booking the room for the club meeting?
+A The meeting starts at seven.
+A I think Daniel volunteered to do it.*
+A I charged my phone last night.
+A The book is on reserve.
+" Who's in charge of booking the room
+= 正解 (B)。Who 問「誰負責」，B「我想是 Daniel 自願的」直接回答。C 把 charge 當成「充電」；D 把 booking 聯想到 book（書）。
+
+# response
+> M2: Did you hear that the cafeteria is serving breakfast all day now?
+A I usually skip breakfast.
+A I heard the band playing.
+A Really? That's great news for late sleepers.*
+A The cafeteria is on the first floor.
+" the cafeteria is serving breakfast all day now
+= 正解 (C)。對方說餐廳現在全天供應早餐，C「真的？對晚起的人是好消息」自然回應。A 雖然講早餐，但沒有回應「全天供應」這個新消息，答得不貼切；B 重複 hear；D 只講位置。
+
+# response
+> W3: I'd like to drop this class. What form do I need?
+A You'll need the course withdrawal form from the registrar.*
+A Don't drop it, it might break.
+A The class is in good form.
+A I need a new uniform.
+" What form do I need
+= 正解 (A)。問退選要用哪一張表，A「要去註冊組拿退選表」直接回答。B 把 drop 當「摔下」；C、D 用 form 做字形陷阱。
+
+# response
+> M1: Hasn't the shuttle bus come yet?
+A The bus driver is very friendly.
+A Not yet. It's running about ten minutes late.*
+A I came here by bike.
+A Yes, I shut the door.
+" Hasn't the shuttle bus come yet
+= 正解 (B)。問接駁車還沒來嗎，B「還沒，大約晚十分鐘」直接回答。D 用 shut 和 shuttle 做字形陷阱。
+
+# response
+> W2: Could you look over my resume before I send it out?
+A I'd be glad to. Just email it to me.*
+A I sent it out last week.
+A Look over there, by the window.
+A My resume is two pages long.
+" Could you look over my resume
+= 正解 (A)。請對方幫忙看履歷，A「很樂意，寄給我就好」答應請求。C 把 look over（檢查）當成 look over there（看那邊）；B 主詞錯，是對方要寄出。
+
+# response
+> M3: Which bus goes to the science museum?
+A The museum has a dinosaur exhibit.
+A I'd rather walk there.
+A Science was my best subject.
+A You can take number nine from the main gate.*
+" Which bus goes to the science museum
+= 正解 (D)。Which bus 問「哪一路公車」，D「從正門搭九號」直接回答。B 說自己想走路，沒有回答問題；A、C 重複 museum、science。
+
+# response
+> W1: I left my umbrella in the lecture hall.
+A It's supposed to rain all afternoon.
+A Let's go back and get it before the next class starts.*
+A The lecture was about weather.
+A I left early, too.
+" I left my umbrella in the lecture hall
+= 正解 (B)。說話者把傘忘在講堂，B「趁下一堂課開始前回去拿」提出辦法。A 只是講天氣，沒有回應；D 把 left 當「離開」。
+
+# conversation｜A student talks with a librarian.
+> M2: Hi. I'm looking for a book on early American newspapers, but the catalog says our library doesn't have it.
+> W2: Let me check. You're right, we don't own a copy. But we can request it through interlibrary loan from another university.
+> M2: How long would that take?
+> W2: Usually about a week. If you only need a chapter or two, though, we can request a scanned copy instead. That normally arrives by email within two days.
+> M2: Actually, I only need one chapter for my paper.
+> W2: Then the scan is the way to go. Just fill out this form with the chapter title and page numbers.
+Q Why does the student go to the librarian?
+A To return a book he borrowed from another university
+A To complain about the library catalog
+A To ask about a library job
+A To find a book that the library does not own*
+" the catalog says our library doesn't have it
+= 正解 (D)。學生找的書館藏目錄顯示學校沒有，所以來問館員，選 D。B 是陷阱：目錄的資訊是正確的，他不是來抱怨。
+Q Why does the librarian recommend a scanned copy?
+A The student only needs part of the book, and it arrives faster.*
+A The book is too old to be lent.
+A Interlibrary loan is not available this month.
+A Scanned copies are cheaper than printed books.
+" If you only need a chapter or two, though, we can request a scanned copy instead
+= 正解 (A)。館員說如果只要一兩章，可以申請掃描版，兩天內寄到信箱，比館際借書的一週快，學生也只需要一章，選 A。
+
+# conversation｜A student talks with a professor during office hours.
+> W3: Professor Diaz, I wanted to talk about my lab partner. We've had trouble working together.
+> M3: Oh, that's frustrating. What's been happening?
+> W3: Well, he keeps missing our lab sessions, so I end up doing the experiments alone. Then he copies my data for his report.
+> M3: That's a serious concern. Have you talked to him about it?
+> W3: I tried once, but he said he'd been busy with his job.
+> M3: Okay. I'd rather not switch partners in the middle of the term, but I'll speak with him myself. And from now on, I'll ask each partner to sign the lab sheet so I can see who was actually there.
+Q What is the student's main concern?
+A Her partner does not do his share of the work.*
+A The lab experiments are too difficult.
+A She has a job that conflicts with lab sessions.
+A Her lab report received a low grade.
+" he keeps missing our lab sessions, so I end up doing the experiments alone
+= 正解 (A)。學生說搭檔一直缺席，實驗都她一個人做，對方還抄她的數據，也就是沒做到自己的份，選 A。C 是陷阱：有工作的是搭檔，不是她。
+Q What does the professor decide to do?
+A Assign the student a new partner immediately
+A Lower the partner's grade
+A Talk to the partner and track attendance*
+A Ask the student to work alone for the rest of the term
+" I'll speak with him myself
+= 正解 (C)。教授說不想學期中換搭檔，但會親自和他談，並請每個人在實驗單上簽名確認出席，選 C。A 正是教授說不想做的事。
+
+# conversation｜Two students talk about housing for next year.
+> M1: Have you decided where you're living next year?
+> W1: I'm thinking about moving off campus. A friend of mine found an apartment that's cheaper than the dorms, even with utilities.
+> M1: Cheaper? Really?
+> W1: Yeah, but it's about a twenty minute bike ride from campus. In the winter that might be tough.
+> M1: The city bus stops near most of those apartments, and students ride free with their ID.
+> W1: Oh, I forgot about that. That makes the apartment look even better. I'll go see it this weekend.
+Q What does the woman like about the apartment?
+A It is close to campus.
+A It costs less than living in a dorm.*
+A It includes a parking space.
+A It is newly built.
+" found an apartment that's cheaper than the dorms
+= 正解 (B)。女生說這間公寓 cheaper than the dorms, even with utilities（含水電還比宿舍便宜），選 B。A 剛好相反，騎車要二十分鐘。
+Q Why does the man mention the city bus?
+A To suggest that the woman stay in the dorm
+A To explain why he lives off campus
+A To complain about the cost of public transportation
+A To point out a solution to a possible problem*
+" students ride free with their ID
+= 正解 (D)。女生擔心冬天騎車去學校很辛苦，男生提醒公車就停在附近、學生憑證免費，等於幫她解決交通問題，選 D。C 剛好相反，學生免費。
+
+# conversation｜A student talks with a campus employment coordinator.
+> W2: Hi. I'm interested in the job at the campus recycling center. Do I need any experience?
+> M2: Not really. We train everyone on the first day. But you do need to be able to lift about twenty kilograms.
+> W2: That's fine. What are the hours like?
+> M2: Shifts are three hours long, mostly on weekday mornings. We need people from seven to ten.
+> W2: Hmm. I have a class at nine on Tuesdays and Thursdays.
+> M2: Then you could just work Mondays, Wednesdays, and Fridays. We're flexible as long as you can do at least two shifts a week.
+Q What is required for the job?
+A Previous experience at a recycling center
+A Taking a training course before applying
+A Working every weekday morning
+A Being able to lift heavy items*
+" you do need to be able to lift about twenty kilograms
+= 正解 (D)。負責人說不用經驗，但 you do need to be able to lift about twenty kilograms，要能搬重物，選 D。B 是陷阱：訓練在上班第一天，不用事先上課。
+Q What solution does the man offer for the woman's schedule?
+A She can start her shift after her class.
+A She can work only on weekends.
+A She can work on the days she has no morning class.*
+A She can change her class to the afternoon.
+" you could just work Mondays, Wednesdays, and Fridays
+= 正解 (C)。她週二、週四九點有課，負責人說可以只排週一、三、五，也就是沒有早上課的日子，選 C。A 是陷阱：班表是七點到十點，下課後就趕不上了。
+
+# conversation｜A student talks with a financial aid officer.
+> M1: Hello. I received an email saying my scholarship application is incomplete, but I thought I sent everything.
+> W3: Let me pull it up. Yes, we have your essay and your transcript. What's missing is the second letter of recommendation.
+> M1: Oh no. My second professor said she would send it directly to you last week.
+> W3: Sometimes letters get attached to the wrong file. Let me search by her name. Ah, here it is. It was filed under a different student with the same last name.
+> M1: What a relief. So my application is complete now?
+> W3: It will be as soon as I move the letter. You should get a confirmation email by tomorrow.
+Q What was missing from the student's application?
+A His essay
+A His transcript
+A A recommendation letter*
+A An application fee
+" What's missing is the second letter of recommendation
+= 正解 (C)。原文 What's missing is the second letter of recommendation，選 C。A、B 都已經收到了。
+Q Why was the item missing?
+A The professor forgot to send it.
+A It had been placed in another student's file.*
+A The student sent it to the wrong office.
+A The email with the letter was deleted.
+" It was filed under a different student with the same last name
+= 正解 (B)。推薦信被歸到另一個同姓學生的檔案裡，選 B。A 是陷阱：教授其實有寄。
+
+# announcement｜Listen to an announcement in a residence hall.
+> W1: Attention, residents. Beginning next month, our building will switch to a single stream recycling system. That means paper, plastic, glass, and metal can all go into the same blue bin. You no longer need to sort them. However, food waste and plastic bags still cannot be recycled, so please put those in the regular trash. Small blue bins will be delivered to each floor next week.
+Q What change is being announced?
+A Recycling will no longer be collected.
+A Residents must separate recycling into more bins.
+A Different recyclable materials can be placed together.*
+A Food waste will now be recycled.
+" can all go into the same blue bin
+= 正解 (C)。廣播說紙、塑膠、玻璃、金屬都可以丟進同一個藍色桶，不用再分類，選 C。B 剛好相反；D 錯，廚餘仍然不能回收。
+Q What does the speaker say about plastic bags?
+A They should go in the blue bins.
+A They should be put in the regular trash.*
+A They will be collected separately.
+A They can be returned to the front desk.
+" food waste and plastic bags still cannot be recycled, so please put those in the regular trash
+= 正解 (B)。原文 plastic bags still cannot be recycled, so please put those in the regular trash，選 B。A 是陷阱：塑膠可以丟藍桶，但塑膠袋不行。
+
+# announcement｜Listen to an announcement at the beginning of a music class.
+> M3: Quick announcement before we start. The university concert band is holding auditions for new members next Wednesday and Thursday evening in the music building. You don't need to be a music major to join, but you should be able to read music. Each audition takes about ten minutes. Sign up for a time slot on the sheet outside my office.
+Q What is the announcement mainly about?
+A A concert performed by the university band
+A A new music building
+A A change in the music class schedule
+A Tryouts for a music group*
+" holding auditions for new members
+= 正解 (D)。廣播說大學管樂團要舉辦新成員甄選（auditions），tryouts 是同義字，選 D。A 是陷阱：沒有說要表演音樂會。
+Q What is required to audition?
+A Being a music major
+A Owning an instrument
+A The ability to read music*
+A A recommendation from a professor
+" you should be able to read music
+= 正解 (C)。原文 You don't need to be a music major to join, but you should be able to read music，選 C。A 是被明確否定的選項。
+
+# announcement｜Listen to an announcement in a class.
+> W2: Everyone, I'll be at a conference next week, so our Tuesday class will meet online instead of in this room. I'll post the video link on the course page the night before. Please keep your cameras on during the discussion. Thursday's class will be back here as usual, and the quiz I mentioned has been moved from Tuesday to Thursday.
+Q Why will Tuesday's class meet online?
+A The classroom is being repaired.
+A The instructor will be traveling for a conference.*
+A Students requested an online class.
+A There is a holiday on Tuesday.
+" I'll be at a conference next week
+= 正解 (B)。老師說下週要去開會（at a conference），所以週二改線上上課，選 B。
+Q What does the instructor say about the quiz?
+A It will take place on Thursday.*
+A It will be given online on Tuesday.
+A It has been canceled.
+A It will be posted on the course page.
+" the quiz I mentioned has been moved from Tuesday to Thursday
+= 正解 (A)。原文 the quiz I mentioned has been moved from Tuesday to Thursday，選 A。B 是陷阱：週二是線上課，但測驗改到週四。
+
+# announcement｜Listen to an announcement on a university radio station.
+> M1: Some exciting news from the engineering department. Our student robotics team took second place at the international robotics competition in Canada last week. Their robot, designed to pick up litter on beaches, impressed judges with its ability to tell the difference between trash and seashells. The team will show the robot at an open house in the engineering building this Friday afternoon.
+Q What was special about the team's robot?
+A It could swim underwater.
+A It could recognize which objects were trash.*
+A It was the smallest robot in the contest.
+A It could build sandcastles.
+" tell the difference between trash and seashells
+= 正解 (B)。機器人能分辨垃圾和貝殼（tell the difference between trash and seashells），選 B。
+Q What will happen on Friday afternoon?
+A The team will travel to Canada.
+A The robot will clean a local beach.
+A The judges will announce the winners.
+A The public can see the robot on campus.*
+" The team will show the robot at an open house
+= 正解 (D)。週五下午在工程館開放參觀（open house）展示機器人，選 D。A 是陷阱：比賽已經結束了。
+
+# talk｜Listen to part of a talk in a marine biology class.
+> W3: Deep in the ocean, below about two hundred meters, very little sunlight reaches. Yet many animals there produce their own light. This is called bioluminescence. It comes from a chemical reaction, in which a molecule called luciferin combines with oxygen and releases energy as light, but almost no heat. So why make light in the dark? There are several reasons. Some fish use it to attract prey. The anglerfish, for example, has a glowing lure hanging in front of its mouth. Small animals swim toward it and get eaten. Other animals use light for defense. Certain shrimp release a cloud of glowing liquid to confuse a predator while they escape. And some animals use light to hide. It sounds strange, but a squid that glows faintly on its underside matches the dim light from above, so predators looking up can't see its shadow.
+Q What is bioluminescence?
+A Light that living things produce through a chemical reaction*
+A Sunlight reflected by the deep ocean
+A Heat released by animals in cold water
+A A type of ocean current
+" It comes from a chemical reaction
+= 正解 (A)。講課定義：生物自己發光，來自 luciferin 和氧結合的化學反應，選 A。C 是陷阱：原文強調幾乎不產生熱（almost no heat）。
+Q Why does the professor mention the anglerfish?
+A To show how light is used to attract food*
+A To describe an animal that lives near the surface
+A To explain how animals avoid predators
+A To compare fish with shrimp
+" Some fish use it to attract prey
+= 正解 (A)。教授先說有些魚用光吸引獵物，再舉鮟鱇魚頭前發光的誘餌為例，選 A。C 是後面蝦子的例子。
+Q How do certain shrimp use bioluminescence?
+A To find mates in the dark
+A To confuse an attacker while escaping*
+A To see prey more clearly
+A To communicate with other shrimp
+" release a cloud of glowing liquid to confuse a predator while they escape
+= 正解 (B)。原文 Certain shrimp release a cloud of glowing liquid to confuse a predator while they escape，選 B。
+Q Why does the squid's light help it hide?
+A It makes the squid look larger.
+A It blinds predators below.
+A It warns predators that the squid is poisonous.
+A It removes the shadow that predators would see.*
+" predators looking up can't see its shadow
+= 正解 (D)。烏賊腹部發出微光，和上方透下來的光一樣亮，從下往上看的掠食者就看不到牠的影子，選 D。B 文中沒有說會讓掠食者看不見東西。
+
+# talk｜Listen to part of a talk in an architecture class.
+> M2: Medieval builders in Europe wanted their cathedrals to be as tall and bright as possible. But there was a problem. A tall stone roof pushes outward on the walls that hold it up. If the walls are too thin, they lean and eventually collapse. Earlier churches solved this by making the walls very thick with only small windows. That kept them standing, but the inside was quite dark. Gothic builders found a better answer, the flying buttress. Basically, it's an arch of stone on the outside of the building that carries the outward push away from the wall and down to a heavy pillar on the ground. Because the buttresses took over much of the load, the walls themselves no longer had to be so thick. That freed builders to fill them with enormous windows of colored glass, which is exactly what gives these cathedrals their famous light.
+Q What problem did medieval builders face?
+A Stone was too expensive to use.
+A Pillars sank into soft ground.
+A Colored glass was difficult to make.
+A Tall roofs pushed the walls outward.*
+" A tall stone roof pushes outward on the walls that hold it up
+= 正解 (D)。原文 A tall stone roof pushes outward on the walls that hold it up，高的石造屋頂會把牆往外推，選 D。
+Q What was a disadvantage of earlier churches?
+A They had very dark interiors.*
+A They were often too tall.
+A Their walls were too thin.
+A They had no roofs.
+" the inside was quite dark
+= 正解 (A)。早期教堂靠厚牆和小窗撐住，the inside was quite dark，選 A。C 剛好相反，早期的牆很厚。
+Q How does a flying buttress work?
+A It supports the roof from inside the building.
+A It makes the roof lighter.
+A It transfers force from the wall to a pillar outside.*
+A It connects two buildings together.
+" carries the outward push away from the wall and down to a heavy pillar on the ground
+= 正解 (C)。飛扶壁是建築外側的石拱，把外推力從牆上引到地面的重柱，選 C。A 錯，它在建築外面（on the outside）。
+Q What was a result of using flying buttresses?
+A Cathedrals became shorter.
+A Builders stopped using stone.
+A Windows became smaller.
+A Walls could contain large windows.*
+" fill them with enormous windows of colored glass
+= 正解 (D)。牆不用那麼厚，就能裝上巨大的彩色玻璃窗，選 D。C 剛好相反。
+
+# talk｜Listen to part of a talk in an astronomy class.
+> W1: Where did the Moon come from? For a long time, scientists debated several ideas. One was that the Moon formed somewhere else and was captured by Earth's gravity. Another was that Earth and the Moon formed together from the same cloud of material. But the samples brought back by astronauts changed the discussion. Moon rocks turned out to be remarkably similar to rocks in Earth's outer layer, but they contained very little iron and almost no water. Today, most scientists favor what's called the giant impact idea. Early in its history, Earth was struck by an object roughly the size of Mars. The collision threw a huge amount of material from Earth's outer layer into space, where it eventually came together to form the Moon. The heat of the impact would have driven off water, which fits what we see in the samples.
+Q What changed the scientific discussion about the Moon's origin?
+A New telescope images
+A Rock samples collected by astronauts*
+A Computer models of the solar system
+A The discovery of water on the Moon
+" the samples brought back by astronauts changed the discussion
+= 正解 (B)。原文 the samples brought back by astronauts changed the discussion，選 B。D 是陷阱：月球岩石幾乎沒有水。
+Q What did scientists learn about Moon rocks?
+A They were completely different from Earth rocks.
+A They were rich in iron.
+A They contained large amounts of water.
+A They resembled rocks from Earth's outer layer.*
+" remarkably similar to rocks in Earth's outer layer
+= 正解 (D)。原文 Moon rocks turned out to be remarkably similar to rocks in Earth's outer layer，選 D。B、C 剛好相反，鐵很少、幾乎沒有水。
+Q According to the giant impact idea, how did the Moon form?
+A It was captured by Earth's gravity.
+A It formed at the same time as Earth from a cloud.
+A Material thrown into space by a collision came together.*
+A It broke off from Mars.
+" The collision threw a huge amount of material from Earth's outer layer into space
+= 正解 (C)。大碰撞說：一個火星大小的天體撞上地球，撞出的地殼物質在太空中聚合成月球，選 C。A、B 是教授先介紹、後來被質疑的舊說法；D 是陷阱，火星只是用來比喻撞擊物的大小。
+Q How does the giant impact idea explain the lack of water in Moon rocks?
+A The Moon is too far from the Sun.
+A Astronauts lost the water samples.
+A Water was frozen inside Earth.
+A Heat from the collision removed it.*
+" The heat of the impact would have driven off water
+= 正解 (D)。原文 The heat of the impact would have driven off water，撞擊的高溫把水分趕走了，選 D。
+
+# talk｜Listen to part of a talk in a business class.
+> M3: Imagine you walk into a store and see a jacket with a price tag that says four hundred dollars, crossed out, and below it, two hundred dollars. Suddenly two hundred seems like a bargain. That's the anchoring effect. The first number we see becomes an anchor, a reference point, and we judge everything after it in comparison. What's surprising is that anchors work even when they're obviously meaningless. In one experiment, people were asked to write down the last two digits of their phone number and then bid on items like wine and chocolate. People with higher phone numbers bid significantly more. Of course, phone numbers have nothing to do with the value of chocolate. Negotiators know about this effect. That's why experienced salespeople often state a high price first. It shapes the rest of the conversation.
+Q What is the anchoring effect?
+A Relying too much on the first number seen when making judgments*
+A Preferring products from well known brands
+A Paying more for items that are on sale
+A Refusing to change one's mind
+" The first number we see becomes an anchor
+= 正解 (A)。講者說看到的第一個數字會變成參考點，之後都拿它來比較，選 A。C 是陷阱：特價只是舉例，不是定義。
+Q Why does the speaker describe the experiment with phone numbers?
+A To show that people remember numbers poorly
+A To show that even an unrelated number can influence decisions*
+A To explain how stores set the price of wine
+A To prove that chocolate is more valuable than wine
+" anchors work even when they're obviously meaningless
+= 正解 (B)。電話號碼末兩碼和巧克力價值毫無關係，卻影響出價，用來說明即使毫無意義的數字也有錨定作用，選 B。
+Q What happened in the experiment?
+A People with higher numbers offered to pay more.*
+A Most people refused to bid.
+A People bid more for wine than for chocolate.
+A People with lower numbers bid more.
+" People with higher phone numbers bid significantly more
+= 正解 (A)。原文 People with higher phone numbers bid significantly more，選 A。D 剛好相反。
+Q According to the speaker, why do experienced salespeople state a high price first?
+A To make customers leave quickly
+A To follow store rules
+A To set a reference point for the rest of the negotiation*
+A To show that their products are rare
+" It shapes the rest of the conversation
+= 正解 (C)。先開高價就是設下錨點，影響接下來的討價還價，選 C。

@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='exam.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='hangul_keyboard.css') }}">
     <style>
         .ko { font-size: 17px; line-height: 1.9; word-break: keep-all; }
         .qtitle .pts { color: var(--muted); font-weight: normal; font-size: 14px; }
@@ -40,23 +41,39 @@
         .summary button { font: inherit; font-weight: bold; background: var(--primary); color: #fff; border: none; border-radius: 8px;
                           padding: 8px 18px; cursor: pointer; margin-top: 6px; }
         .summary button[disabled] { opacity: .6; cursor: wait; }
+        /* 請 AI 老師批改：大按鈕與批改中的畫面 */
+        .summary .grade-big { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 420px;
+                              font-size: 19px; padding: 16px 22px; border-radius: 999px; margin: 12px 0 6px;
+                              background: var(--cta); color: var(--cta-ink); }
+        .summary .grade-big[hidden] { display: none; }
+        .grading { display: flex; align-items: center; gap: 16px; background: #fff; border-radius: 12px; box-shadow: var(--edge-raised);
+                   padding: 18px 20px; margin: 12px 0 6px; color: var(--ink); }
+        .grading[hidden] { display: none; }
+        .grading .spin { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 4px solid var(--line);
+                         border-top-color: var(--accent); animation: gspin 0.9s linear infinite; }
+        .grading b { font-size: 18px; display: block; }
+        .grading small { color: var(--muted); font-size: 13.5px; }
+        @keyframes gspin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .grading .spin { animation-duration: 3s; } }
+        body:not(.site) .submit-bar .btn-submit.go-grade { font-size: 18px; padding: 15px 26px; border-radius: 999px; background: var(--cta); color: var(--cta-ink); }
+        .submit-bar .sub { flex-basis: 100%; font-size: 13px; color: var(--muted); margin-top: -6px; }
+        .submit-bar .sub.warn { color: var(--warn-ink); }
+        .quota-out { background: var(--warn-50); color: var(--warn-ink); border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 14px; }
         .errbox { background: var(--bad-50); color: var(--bad-ink); border-radius: 8px; padding: 10px 14px; margin-top: 8px; font-size: 14px; }
         .fix { border-top: 1px solid var(--line); padding: 6px 0; }
         .fix s { color: var(--bad); }
-        .kbd-holder { position: sticky; bottom: 64px; background: #fff; box-shadow: var(--edge-pop); border-radius: 12px;
+        .kbd-holder { position: sticky; bottom: 96px; background: #fff; box-shadow: var(--edge-pop); border-radius: 12px;
                       padding: 8px 12px; margin: 0 0 12px; z-index: 4; }
-        .hk-panel { margin-top: 0; }
-        .hk-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
-        .hk-switch { display: inline-flex; align-items: center; gap: 4px; font-weight: bold; color: var(--primary); cursor: pointer; }
-        .hk-keys { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
-        .hk-row { display: flex; justify-content: center; gap: 4px; }
-        .hk-key { flex: 1 1 0; max-width: 44px; min-width: 0; height: 36px; border: none; border-radius: 8px; background: var(--surface-2); box-shadow: var(--edge); font-size: 17px; color: var(--ink); cursor: pointer; font-family: inherit; padding: 0; }
-        .hk-key:hover { background: var(--primary-50); }
-        .hk-key.wide { max-width: 66px; flex-grow: 1.5; font-size: 14px; }
-        .hk-key.on { background: var(--primary); color: #fff; }
-        .hk-key.space { max-width: 220px; font-size: 14px; }
+        .kbd-holder .hkb-panel { margin-top: 0; }
         .ai-note { font-size: 12.5px; opacity: .85; }
-        @media (max-width: 640px) { .sheet { padding: 18px 16px; } }
+        @media (max-width: 640px) {
+            .sheet { padding: 18px 16px; }
+            .kbd-holder { bottom: 0; margin: 0 -10px; border-radius: 12px 12px 0 0; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); }
+            /* 手機：螢幕鍵盤固定在最下面，交卷列放在頁面最後（捲到底就看到），才不會兩個都擋住作文 */
+            .submit-bar.take { position: static; }
+            body:not(.site) .submit-bar .btn-submit.go-grade { width: 100%; justify-content: center; font-size: 17px; }
+            .submit-bar .sub { margin-top: 0; }
+        }
     </style>
 </head>
 <body>
@@ -64,7 +81,7 @@
 {% set review = attempt is not none %}
 <div class="exam-wrap">
     <div class="nav-row">
-        <a href="{{ home }}" class="nav-back"><span class="arrow">←</span>韓檢模擬考</a>
+        <a href="{{ home }}" class="nav-back">回韓檢模擬考</a>
         {% if not review %}<span class="timer" id="timer" data-limit="{{ section.minutes }}">{{ section.minutes }}:00</span>{% endif %}
     </div>
     <div class="exam-head">
@@ -81,18 +98,31 @@
         {% if ai.next_steps %}<br><b>接下來先改：</b>{% for s in ai.next_steps %}{{ loop.index }}. {{ s }}{% if not loop.last %}　{% endif %}{% endfor %}{% endif %}
         <div class="ai-note">AI 老師的評分不等於真實考試，只是模擬。{% if ai.model %}（{{ ai.model }}）{% endif %} <a href="{{ home }}">回模擬考首頁</a>看總分與級數。</div>
         {% else %}
-        已交卷。下面有每一題的參考答案與說明；按下面的按鈕請 AI 老師（{{ ai_label }}）依 TOPIK 評分標準批改，算出寫作分數。
-        <br><button type="button" id="gradeBtn"{% if not ai_ready %} disabled{% endif %}>請 AI 老師批改</button>
-        {% if not ai_ready %}<div class="errbox">AI 老師還沒設定：請在櫃台電腦雙擊 set_ai_key.bat 輸入 API 金鑰。</div>{% endif %}
+        <b class="big">已交卷</b><br>
+        {% if not ai_ready %}
+        下面有每一題的參考答案與說明。
+        <div class="errbox">AI 老師還沒設定：請在櫃台電腦雙擊 set_ai_key.bat 輸入 API 金鑰。</div>
+        {% elif ai_left == 0 %}
+        下面有每一題的參考答案與說明。
+        <div class="quota-out"><b>這份還沒有請 AI 老師批改。</b>{{ quota_msg }}</div>
+        {% else %}
+        AI 老師（{{ ai_label }}）會依 TOPIK 評分標準批改四題，算出寫作分數；下面也有每一題的參考答案與說明。
+        <div class="grading" id="grading" role="status" {% if not auto_grade %}hidden{% endif %}>
+            <span class="spin"></span>
+            <span><b>AI 老師批改中…<span id="gradeSec"></span></b><small>大約 30 秒到 1 分鐘，請不要關掉這一頁，批改好會自動顯示分數與評語。</small></span>
+        </div>
+        <button type="button" class="grade-big" id="gradeBtn" {% if auto_grade %}hidden{% endif %}>{{ icon('sparkle') }} 請 AI 老師批改</button>
         <div class="errbox" id="gradeErr" hidden></div>
-        {% if ai_ready %}{{ ai_quota_note(student.id, 'topik_writing') }}{% endif %}
-        <div class="ai-note">批改約需 30 秒到 1 分鐘。AI 老師的評分不等於真實考試，只是模擬。</div>
+        {{ ai_quota_note(student.id, 'topik_writing') }}
+        <div class="ai-note">AI 老師的評分不等於真實考試，只是模擬。</div>
+        {% endif %}
         {% endif %}
     </div>
     {% else %}
     <div class="summary">
         比照正式 TOPIK II 寫作：51、52 題各填兩句（各 10 分）、53 題 200～300 字（30 分）、54 題 600～700 字（50 分），共 50 分鐘，時間到自動交卷。
-        字數含空格。請用書面語作答（51 題用「-습니다」，52～54 題用「-ㄴ다／-다」）。交卷後看參考答案，並由 AI 老師批改。
+        字數含空格。請用書面語作答（51 題用「-습니다」，52～54 題用「-ㄴ다／-다」）。
+        {% if can_grade %}<b>寫完按最下面的「交卷並請 AI 老師批改」，AI 老師會馬上批改</b>，並顯示參考答案。{% else %}交卷後可以看參考答案。{% endif %}
     </div>
     {% endif %}
 
@@ -138,15 +168,21 @@
     {% if review and ai and ai.errors %}
     <div class="sheet">
         <p class="qtitle">AI 老師挑出的語言錯誤</p>
-        {% for e in ai.errors %}<div class="fix ko" lang="ko"><s>{{ e.original }}</s> → <b>{{ e.correction }}</b><br><small>{{ e.explain }}</small></div>{% endfor %}
+        {% for e in ai.errors %}<div class="fix ko" lang="ko"><s>{{ e.original }}</s> 改成 <b>{{ e.correction }}</b><br><small>{{ e.explain }}</small></div>{% endfor %}
     </div>
     {% endif %}
 
     {% if not review %}
     <div class="kbd-holder" id="kbd"></div>
-    <div class="submit-bar">
+    <div class="submit-bar take">
         <span class="count">寫完的題目 <b id="done">0</b> / 4</span>
+        {% if can_grade %}
+        <button type="submit" class="btn-submit go-grade" id="submitBtn">{{ icon('sparkle') }} 交卷並請 AI 老師批改</button>
+        <span class="sub">交卷後 AI 老師馬上批改四題並給分數。{% if ai_left is not none %}本月還可以批改 <b>{{ ai_left }}</b> 次（每月 {{ ai_limit }} 次），寫完再交。{% endif %}</span>
+        {% else %}
         <button type="submit" class="btn-submit" id="submitBtn">交卷</button>
+        <span class="sub warn">{% if not ai_ready %}AI 老師還沒設定，交卷後只能看參考答案。{% else %}{{ quota_msg }}交卷後可以看參考答案。{% endif %}</span>
+        {% endif %}
     </div>
     {% else %}
     <div class="submit-bar">
@@ -190,7 +226,11 @@
     form.addEventListener('submit', function (e) {
         if (sent) return;
         var empty = fields.filter(function (f) { return !f.value.trim(); }).length;
-        if (empty && !form.dataset.timeup && !confirm('還有 ' + empty + ' 格沒寫，確定要交卷嗎？')) { e.preventDefault(); return; }
+        var grade = {{ 'true' if can_grade else 'false' }}, left = {{ ai_left if ai_left is not none else 'null' }};
+        var msg = empty ? '還有 ' + empty + ' 格沒寫，確定要交卷嗎？' : '確定要交卷嗎？';
+        if (grade) msg += '\n交卷後 AI 老師會馬上批改' + (left === null ? '。' : '，會用掉本月 ' + left + ' 次中的 1 次。');
+        if (!form.dataset.timeup && !confirm(msg)) { e.preventDefault(); return; }
+        var sb = document.getElementById('submitBtn'); sb.disabled = true; sb.textContent = grade ? '交卷中，馬上請 AI 老師批改…' : '交卷中…';
         sent = true;
         try { localStorage.removeItem(KEY); } catch (err) {}
     });
@@ -210,19 +250,32 @@
 {% elif not ai %}
 <script>
 (function () {
-    var btn = document.getElementById('gradeBtn'), err = document.getElementById('gradeErr');
+    var btn = document.getElementById('gradeBtn'), err = document.getElementById('gradeErr'),
+        box = document.getElementById('grading'), sec = document.getElementById('gradeSec');
     if (!btn) return;
-    btn.addEventListener('click', function () {
-        btn.disabled = true; btn.textContent = 'AI 老師批改中…'; err.hidden = true;
+    var busy = false, tick = null;
+    function grade() {
+        if (busy) return;
+        busy = true; btn.hidden = true; box.hidden = false; err.hidden = true;
+        var t0 = Date.now();
+        tick = setInterval(function () { sec.textContent = '（' + Math.round((Date.now() - t0) / 1000) + ' 秒）'; }, 1000);
         fetch('{{ url_for("topik_mock.grade_ai", student_id=student.id, attempt_id=attempt.id) }}', { method: 'POST' })
-            .then(function (r) { return r.json(); })
+            .then(function (r) { return r.json().catch(function () { throw new Error('批改失敗，請再試一次。'); }); })
             .then(function (d) {
-                if (d.ok) { location.reload(); return; }
+                if (d.ok) { location.replace('{{ url_for("topik_mock.result", student_id=student.id, attempt_id=attempt.id) }}'); return; }
                 throw new Error(d.error || '批改失敗');
             })
-            .catch(function (e) { err.textContent = e.message || '連線失敗，請再試一次。'; err.hidden = false;
-                                  btn.disabled = false; btn.textContent = '再試一次'; });
-    });
+            .catch(function (e) {
+                clearInterval(tick); busy = false; sec.textContent = '';
+                err.textContent = (e && e.message && e.message !== 'Failed to fetch') ? e.message : '連線失敗，請再試一次。';
+                err.hidden = false; box.hidden = true; btn.hidden = false;
+                btn.lastChild.textContent = ' 再請 AI 老師批改一次';
+            });
+    }
+    btn.addEventListener('click', grade);
+    // 剛交卷：直接開始批改（交卷＝請 AI 老師批改）。網址上的記號拿掉，重新整理不會再自動送
+    {% if auto_grade %}try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    grade();{% endif %}
 })();
 </script>
 {% endif %}

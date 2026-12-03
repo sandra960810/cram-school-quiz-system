@@ -1,0 +1,134 @@
+@test 6｜4
+// Part 6 段落填空 第 4 回（131～146 題）。題目全部原創。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Valentina Cruz<br>From: Member Services, Summit Fitness Club<br>Date: 14 January<br>Subject: Your membership</span>
+| Dear Ms. Cruz,
+| Thank you for being a member of Summit Fitness Club. Our records show that your annual membership {131} on 31 January.
+| To continue enjoying our facilities without interruption, simply renew online or at the front desk. Members who renew before the end of the month will receive two free sessions with a personal trainer. {132}.
+| We are also pleased to announce that our new swimming pool will open in February. Members will be able to reserve lanes {133} our mobile app.
+| If you have any questions about your membership, please do not hesitate to contact us. We look forward to {134} you at the club.
+| Sincerely,<br>Member Services
+Q
+A will expire*
+A expired
+A expire
+A has expired
+= 正解 (A)。信是 1 月 14 日寫的，會員資格在 1 月 31 日到期，是未來的事，用 will expire。expired 和 has expired 表示已經到期；expire 和主詞 membership（單數）不一致。
+Q
+A Our trainers recently completed a marathon
+A These sessions can be scheduled at any time that suits you*
+A The front desk will be closed during renovations
+A Unfortunately, the swimming pool is not yet available
+= 正解 (B)。前一句說提早續約送兩堂私人教練課，接「這些課程可以安排在您方便的時間」最順。(A) 與續約無關；(C) 和前一句說可以到櫃台續約矛盾；(D) 游泳池是下一段的內容，放在這裡接不上。
+Q
+A over
+A behind
+A among
+A through*
+= 正解 (D)。through our mobile app 表示「透過我們的手機 App」預約。over 雖然有 over the phone 的說法，但不和 app 搭配；among 是「在…之中」；behind 是「在…後面」。
+Q
+A see
+A seen
+A seeing*
+A be seen
+= 正解 (C)。look forward to 的 to 是介係詞，後面接動名詞 V-ing，用 seeing。see、be seen 是原形；seen 是過去分詞。
+
+# notice
+| @doc Notice
+| <b>Attention: Riverside Apartments Residents</b>
+| The building's water supply will be {135} shut off on Thursday, 8 August, from 9:00 A.M. to 1:00 P.M. During this time, workers will replace the main water pipe in the basement.
+| We recommend that residents fill containers with water the night before for drinking and cooking. {136}.
+| We understand that this work may be {137} for residents who work from home. The building's management office will provide bottled water in the lobby throughout the morning.
+| Thank you for your cooperation. Questions may be directed to the management office, {138} is open weekdays from 8:00 A.M. to 6:00 P.M.
+Q
+A temporary
+A temporarily*
+A temporariness
+A temporaries
+= 正解 (B)。will be ____ shut off 修飾動詞 shut off，要用副詞 temporarily（暫時地）。temporary 是形容詞；temporariness 和 temporaries 是名詞。
+Q
+A The new pipe was manufactured in Canada
+A Rent payments are due on the first of each month
+A The elevators will not be affected by this work*
+A The basement will be converted into a gym
+= 正解 (C)。前面在講停水的影響和準備，接「電梯不會受到這次工程影響」讓住戶知道哪些設施照常，最順。(A) 是無關的細節；(B) 和停水無關；(D) 和換水管的工程無關。
+Q
+A disruptive*
+A disrupt
+A disruptively
+A disruption
+= 正解 (A)。may be ____ 的 be 動詞後面要接形容詞當補語，disruptive（造成干擾的）。disruption 是名詞，「工程是一種干擾」的說法不自然；disruptively 是副詞；disrupt 是動詞，不能接在 be 後面。
+Q
+A which*
+A where
+A who
+A what
+= 正解 (A)。先行詞 the management office 是物（地方當主詞），逗號後的非限定子句缺主詞，用 which。who 用在人；where 後面要接完整子句；what 不能用在逗號後的關係子句。
+
+# article
+| @doc Article
+| <b>Local Bakery Wins National Award</b>
+| PORTMAN (12 March) — Crumb &amp; Crust, a family-owned bakery on Wellington Street, has been named Best Independent Bakery by <i>National Food Review</i> magazine. The award is given each year to a bakery that {139} excellent quality and service.
+| Owner Simon Archer started the business in 2015 with his sister, Clara. {140}, it has grown to employ fifteen people and supplies bread to more than twenty local cafés.
+| "We were thrilled to hear the news," said Mr. Archer. "Our team works very hard, and this award belongs to all of them." {141}.
+| To celebrate, Crumb &amp; Crust will offer free coffee with any purchase {142} the rest of the month.
+Q
+A demonstrates*
+A demonstrating
+A demonstration
+A to demonstrate
+= 正解 (A)。that 引導的關係子句需要主要動詞，先行詞 a bakery 是單數，用 demonstrates。demonstrating 和 to demonstrate 不能當主要動詞；demonstration 是名詞。
+Q
+A Instead
+A Since then*
+A Otherwise
+A In contrast
+= 正解 (B)。前一句說 2015 年創業，後一句說已經成長到十五名員工（現在完成式 has grown），用 Since then（從那時起）銜接最合適。Instead、Otherwise、In contrast 都不符合時間發展的語意。
+Q
+A The magazine is published every month
+A He added that the bakery plans to open a second location next year*
+A Wellington Street is closed to traffic on Sundays
+A Many bakeries in Portman have closed recently
+= 正解 (B)。前面是老闆受訪的內容，接「他補充說明年計畫開第二家店」延續報導最順。(A)、(C) 和得獎新聞無關；(D) 雖然和麵包店有關，但和得獎、老闆的談話接不上。
+Q
+A along
+A beside
+A throughout*
+A between
+= 正解 (C)。throughout the rest of the month 表示「這個月剩下的時間都…」。along 是沿著；beside 是在旁邊；between 要配兩個對象。
+
+# letter
+| @doc Letter
+| <span class="hd">Delmar Office Supplies<br>220 Granite Avenue, Fairview<br>5 November</span>
+| Dear Mr. Okonkwo,
+| Thank you for your order of 4 November. Unfortunately, the ergonomic chairs you requested are currently out of stock. Our supplier expects to {143} a new shipment in about three weeks.
+| In the meantime, we can offer you a similar model, the ComfortPlus 200, at the same price. {144}. A product sheet is enclosed for your review.
+| Please let us know {145} you would prefer to wait for the original chairs or receive the ComfortPlus 200 instead. The rest of your order has already been sent and should arrive by Friday.
+| We apologize for the delay and appreciate your {146}.
+| Sincerely,<br>Martina Hale<br>Customer Service, Delmar Office Supplies
+Q
+A deliver
+A refund
+A return
+A receive*
+= 正解 (D)。供應商預計約三週後「收到」新一批貨，用 receive。deliver（送出）的主詞應該是送貨的一方，和「供應商預計…才有貨」的語意不合；return 是退回；refund 是退款。
+Q
+A It also comes with a five-year warranty*
+A The chairs were made by a different company
+A Our store will close for the holidays
+A Your payment was not received
+= 正解 (A)。前一句推薦同價位的替代型號，接「它還附五年保固」補充優點最順。(B) 和推薦替代品無關；(C) 與訂單無關；(D) 和上下文都接不上，下文也說其他商品已寄出。
+Q
+A while
+A that
+A what
+A whether*
+= 正解 (D)。whether A or B 表示「是 A 還是 B」，請對方告知要等原本的椅子還是改收替代品。that、what、while 都不能和 or 配合表達選擇。
+Q
+A understand
+A understood
+A understanding*
+A understandable
+= 正解 (C)。your ____ 所有格後面接名詞，appreciate your understanding（感謝您的諒解）是固定說法。understand 是動詞；understood 是過去分詞；understandable 是形容詞。

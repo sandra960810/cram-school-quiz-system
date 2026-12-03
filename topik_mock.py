@@ -19,6 +19,7 @@
 開哪幾回在審核頁「模考開放的回數」逐回勾選（access 的 mock_open，和日檢共用 exams.open_mock_tests），
 沒有逐回設定過的學生，有開 mock1／mock2 就是該級每一回都能考。
 """
+import hashlib
 import json
 import os
 import re
@@ -193,19 +194,96 @@ def rounds(test_no):
     return sorted(found)
 
 
+def version_of(text):
+    """題庫內容的版本碼（換行統一後的 sha1 前 10 碼）：作答頁送出、作答紀錄存下，題目換過也知道學生當時考的是哪一版。"""
+    return hashlib.sha1(text.replace('\r\n', '\n').encode('utf-8')).hexdigest()[:10]
+
+
+def _read(path, cache_key, rnd, key):
+    mtime = os.path.getmtime(path)
+    if _cache.get(cache_key, (0, None))[0] != mtime:
+        with open(path, encoding='utf-8') as f:
+            raw = f.read()
+        test = parse(raw)
+        test['round'], test['id'], test['ver'] = rnd, key, version_of(raw)
+        _cache[cache_key] = (mtime, test)
+    return _cache[cache_key][1]
+
+
 def load(test_no, rnd=1):
     """讀某一級某一回的模擬考；沒有題庫檔回傳 None。檔案改過會重新讀。"""
     key = tid(test_no, rnd)
     path = os.path.join(BANK_DIR, key + '.txt')
     if not os.path.exists(path):
         return None
+    return _read(path, key, rnd, key)
+
+
+# 題目換過的回數：舊版題庫留在 topik_mock/archive/（代號.版本碼.txt），清單在 archive/versions.json
+ARCHIVE_DIR = os.path.join(BANK_DIR, 'archive')
+
+
+def _archives(key):
+    """某一回的舊版清單 [{file, before(datetime, UTC)}]，由舊到新。"""
+    path = os.path.join(ARCHIVE_DIR, 'versions.json')
+    if not os.path.exists(path):
+        return []
     mtime = os.path.getmtime(path)
-    if _cache.get(key, (0, None))[0] != mtime:
+    if _cache.get('_versions', (0, None))[0] != mtime:
         with open(path, encoding='utf-8') as f:
-            test = parse(f.read())
-        test['round'], test['id'] = rnd, key
-        _cache[key] = (mtime, test)
-    return _cache[key][1]
+            _cache['_versions'] = (mtime, json.load(f))
+    out = []
+    for e in _cache['_versions'][1].get(key, []):
+        out.append({'file': e['file'], 'before': datetime.fromisoformat(e['before'])})
+    return sorted(out, key=lambda e: e['before'])
+
+
+def _load_archive(test_no, rnd, name):
+    path = os.path.join(ARCHIVE_DIR, name)
+    if not os.path.exists(path):
+        return None
+    return _read(path, 'archive:' + name, rnd, tid(test_no, rnd))
+
+
+def load_version(test_no, rnd, ver):
+    """依版本碼找題庫（現行版或舊版），找不到回傳 None。"""
+    test = load(test_no, rnd)
+    if not test or not ver or test['ver'] == ver:
+        return test
+    for e in _archives(tid(test_no, rnd)):
+        if e['file'].split('.')[-2] == ver:
+            return _load_archive(test_no, rnd, e['file'])
+    return None
+
+
+def load_for(attempt):
+    """作答紀錄當時考的那一版題庫：有記版本碼就照版本碼；舊紀錄（沒有版本碼）看交卷時間，
+    在某次換題之前交的卷就用那次換題前的舊版，所以題目換過以後，舊成績的檢討頁照樣對得上學生選的答案。"""
+    test_no, rnd = attempt.test, attempt.rnd or 1
+    ver = getattr(attempt, 'bank_ver', None)
+    if ver:
+        found = load_version(test_no, rnd, ver)
+        if found:
+            return found
+    elif attempt.created_at:
+        for e in _archives(tid(test_no, rnd)):
+            if attempt.created_at < e['before']:
+                found = _load_archive(test_no, rnd, e['file'])
+                if found:
+                    return found
+    return load(test_no, rnd)
+
+
+def _submitted_version(test, form):
+    """交卷時學生作答頁的那一版題庫。作答頁會送版本碼；換題前就打開、換題後才交卷的頁面沒有版本碼，
+    在最新一次換題的 before 之前都算舊版，免得照新題目批改舊題目的答案。"""
+    ver = form.get('bank_ver')
+    if ver:
+        return load_version(test['no'], test['round'], ver) or test
+    olds = _archives(test['id'])
+    if olds and datetime.utcnow() < olds[-1]['before']:
+        return _load_archive(test['no'], test['round'], olds[-1]['file']) or test
+    return test
 
 
 def audio_file(test_no, rnd=1):
@@ -502,12 +580,20 @@ def _section(test_no, rnd, key, allowed):
 def _render(student, test, section, review=None, attempt=None):
     if section['key'] == 'writing':
         import writing_bank
+        import ai_tutor
         essays = json.loads(attempt.answers) if attempt else {}
         ai = json.loads(attempt.ai) if attempt and attempt.ai else None
+        ai_ready = writing_bank.ai_ready()
+        ai_left = ai_tutor.monthly_left(student.id, 'topik_writing')     # None＝工作人員，不限
+        can_grade = ai_ready and ai_left != 0
         return render_template('topik_mock_write.html', student=student, test=test, section=section,
                                attempt=attempt, essays=essays, ai=ai, mk=mk, parts=WRITING_PARTS, lengths=LENGTH,
                                chart=writing_bank.chart_svg, count_chars=count_chars,
-                               ai_ready=writing_bank.ai_ready(), ai_label=writing_bank.ai_label())
+                               ai_ready=ai_ready, ai_label=writing_bank.ai_label(),
+                               ai_left=ai_left, ai_limit=ai_tutor.MONTHLY_LIMIT, can_grade=can_grade,
+                               quota_msg=ai_tutor.monthly_message('topik_writing'),
+                               # 剛交卷（網址帶 grade=1）就直接開始批改：交卷按鈕＝請 AI 老師批改
+                               auto_grade=bool(attempt and not ai and can_grade and request.args.get('grade') == '1'))
     audio = None
     no = test['no']
     rnd = test['round']
@@ -540,12 +626,16 @@ def submit(student_id, test_no, rnd, key):
         a = Attempt(student_id=student.id, test=test_no, rnd=rnd, section=key, answers=json.dumps(essays, ensure_ascii=False),
                     correct=0, total=section['total'], score=None, full=section['full'])
     else:
+        used = _submitted_version(test, request.form)
+        section = next((s for s in used['sections'] if s['key'] == key), section)
         answers, correct, score = grade(section, request.form)
         a = Attempt(student_id=student.id, test=test_no, rnd=rnd, section=key, answers=json.dumps(answers), correct=correct,
-                    total=section['total'], score=score, full=section['full'])
+                    total=section['total'], score=score, full=section['full'], bank_ver=used['ver'])
     _['db'].session.add(a)
     _['db'].session.commit()
-    return redirect(url_for('topik_mock.result', student_id=student.id, attempt_id=a.id))
+    # 寫作：交卷後成績頁直接請 AI 老師批改（次數用完或 AI 沒設定時成績頁會說明，不會送出）
+    return redirect(url_for('topik_mock.result', student_id=student.id, attempt_id=a.id,
+                            grade=1 if key == 'writing' else None))
 
 
 def _attempt(student, attempt_id):
@@ -559,7 +649,9 @@ def _attempt(student, attempt_id):
 def result(student_id, attempt_id):
     student, feats, allowed = _context(student_id)
     a = _attempt(student, attempt_id)
-    test, section = _section(a.test, a.rnd or 1, a.section, allowed)
+    _section(a.test, a.rnd or 1, a.section, allowed)       # 權限檢查
+    test = load_for(a)                                     # 題目換過時，舊成績照當時的題目檢討
+    section = next(s for s in test['sections'] if s['key'] == a.section)
     review = {'answers': {int(k): v for k, v in json.loads(a.answers).items()}, 'attempt': a} \
         if a.section != 'writing' else None
     return _render(student, test, section, review=review, attempt=a)
@@ -609,6 +701,7 @@ def register(app, db, deps):
         score = db.Column(db.Integer)                        # 得分；寫作在 AI 批改前是 None
         full = db.Column(db.Integer, default=100)
         ai = db.Column(db.Text)                              # 寫作的 AI 批改結果（JSON）
+        bank_ver = db.Column(db.String(20))                  # 交卷時題庫的版本碼（version_of），題目換過後舊成績照舊版顯示
         created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     _['Attempt'] = TopikMockAttempt
@@ -619,5 +712,8 @@ def register(app, db, deps):
         cols = {row[1] for row in db.session.execute(text('PRAGMA table_info(topik_mock_attempt)'))}
         if 'rnd' not in cols:
             db.session.execute(text('ALTER TABLE topik_mock_attempt ADD COLUMN rnd INTEGER DEFAULT 1'))
+            db.session.commit()
+        if 'bank_ver' not in cols:
+            db.session.execute(text('ALTER TABLE topik_mock_attempt ADD COLUMN bank_ver VARCHAR(20)'))
             db.session.commit()
     app.register_blueprint(bp)

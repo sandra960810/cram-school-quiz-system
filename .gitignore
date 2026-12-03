@@ -27,6 +27,7 @@ azure_tts.txt
 tools/.tts_cache/
 static/audio/listening/
 listening_audio_log.txt
+mock_audio_check_log.txt
 
 # AI 老師的 API 金鑰（只存在本機，絕對不能上傳）
 ai_key.txt
@@ -35,10 +36,14 @@ ai_key_log.txt
 
 # 口說測驗的錄音檔（學生的聲音，只存在本機）
 instance/speaking_audio/
+instance/toefl_speaking_audio/
 instance/tts_cache/
 
 # 管理員後台的密碼（只存雜湊值）與登入用的金鑰，只存在本機
 instance/admin.json
+instance/admin.json.tmp
+# 工作人員操作紀錄（誰開通了哪個學生）
+instance/staff_log.jsonl
 # 管理員在後台改的題庫（只存在本機，git pull 不會蓋掉）
 instance/bank_edits/
 instance/secret_key.txt
@@ -53,3 +58,4 @@ instance/leads.db
 # 官網通知信的寄件帳號與應用程式密碼（只存在本機）
 instance/mail.json
 instance/mail_log.txt
+word_audio_check_log.txt

@@ -95,7 +95,7 @@
 {% if items %}
 {% set keys = items | map(attribute='key') | list %}
 {% set one = items|length == 1 %}
-{% set names = {'toeic': '多益', 'ielts': '雅思', 'jlpt': '日文', 'topik': '韓文', 'basic': '零基礎'} %}
+{% set names = {'toeic': '多益', 'ielts': '雅思', 'toefl': '托福', 'jlpt': '日文', 'topik': '韓文', 'basic': '零基礎'} %}
 {% set ns = namespace(ai=[], learn=[]) %}
 {% for f in features %}{% set hit = keys | select('in', f.exams) | list %}{% if hit %}
 {% set row = {'f': f, 'hit': hit, 'text': ((f.detail or {}).get(keys[0]) if one and (f.detail or {}).get(keys[0]) else f.text)} %}
@@ -105,7 +105,7 @@
     <div class="wrap">
         <div class="h-sec-head"><p class="s-eyebrow lined">AI LEARNING SYSTEM</p></div>
         <div class="h-sys-head">
-            <h2 class="h-big">{% if one %}{{ items[0].name }}<br>{% endif %}學員專屬 AI 線上學習系統</h2>
+            <h2 class="h-big">{% if one %}{{ items[0].name }}<br>{% endif %}學員專屬 AI學習系統</h2>
             <p>報名後由補習班開通帳號，電腦、手機都能用。課堂之外，背單字、做模考、問 AI 老師，都在同一個地方。</p>
         </div>
         {% set sh_ns = namespace(on=[]) %}

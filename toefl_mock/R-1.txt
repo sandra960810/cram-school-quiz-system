@@ -1,0 +1,260 @@
+@test R｜1
+// 托福模擬考 閱讀 第 1 回（2026 新制）。題目全部原創。
+
+# words
+| Octopuses are among the most intelligent animals in the ocean. Scientists have watched them open jars, escape from tanks, and even use coconut shells as portable shelters. Unlike humans, an octopus keeps most of its neurons in its arms rather than in its brain. This means each arm can react to touch and taste on its own. Researchers believe this unusual design helps the animal explore narrow spaces quickly while its brain focuses on bigger decisions.
+= have｜have（現在完成式 have watched「已經觀察到」）：主詞 Scientists 是複數，後面接過去分詞 watched，要用 have，不是 has。
+= them｜them（受詞「牠們」）：watch + 受詞 + 原形動詞（看某人做某事），指前面的 octopuses，所以是受格 them；they 是主格，放這裡文法不對。
+= jars｜jars（罐子）：open jars「打開罐子」，前面 open 是動詞，要接名詞，而且是泛指很多罐子，用複數 jars。
+= from｜from（從）：escape from「從……逃出」是固定搭配，escape from tanks＝從水族箱逃出來。
+= and｜and（和、而且）：open…, escape…, and even use… 三個動作並列，最後一項前面用 and 連接。
+= use｜use（使用）：even 後面接動詞原形，和前面的 open、escape 平行；use…as…＝把……當作……。
+= shells｜shells（殼）：coconut shells＝椰子殼，前面沒有 a，而且章魚用的不只一個，用複數。
+= portable｜portable（可攜帶的）：修飾 shelters（藏身處），章魚把椰子殼帶著走當作「可攜帶的」庇護所。port 是字根「拿、運」。
+= humans｜humans（人類）：Unlike humans「和人類不同」，下文說章魚的神經元大多在觸手、不在大腦，正是和人類對比。
+= octopus｜octopus（章魚）：an 後面接單數名詞，主角就是章魚，an octopus keeps…。
+
+# words
+| Paper was invented in China about two thousand years ago. Before that time, people wrote on bamboo strips, silk, or animal skins, which were either heavy or very expensive. Early paper makers soaked plant fibers in water, pressed the wet mixture into thin sheets, and dried them in the sun. The new material was light and cheap, so it spread along trade routes to the Middle East and later to Europe.
+= that｜that（那個）：Before that time＝在那個時候之前，指前一句說的「紙發明的時候」；time 是單數，用 that，不用 those。
+= people｜people（人們）：主詞，後面接動詞 wrote。「人們在竹簡、絲綢、獸皮上寫字」。
+= on｜on（在……上面）：write on＝寫在（某個表面）上，後面接 bamboo strips 等書寫材料。
+= strips｜strips（條、片）：bamboo strips＝竹簡（一條一條的竹片），前面沒有冠詞、表示很多條，用複數。
+= or｜or（或）：bamboo strips, silk, or animal skins 三種材料任選，列舉選項用 or。
+= skins｜skins（皮）：animal skins＝獸皮，和前面的 strips 一樣用複數。
+= were｜were（是）：which 指前面的竹簡、絲綢、獸皮（複數），而且整段是過去的事，be 動詞用 were。
+= heavy｜heavy（重的）：either heavy or very expensive「不是很重就是很貴」，竹簡很重、絲綢很貴，和後文紙「又輕又便宜」形成對比。
+= very｜very（非常）：修飾形容詞 expensive，very expensive＝非常貴。
+= paper｜paper（紙）：Early paper makers＝早期造紙的人，paper makers 是「造紙者」，這段的主題就是紙。
+
+# daily｜Text messages
+| @doc Text messages
+| <b>Dana (9:41 AM):</b> Are you still coming to the chemistry review session tonight?
+| <b>Leo (9:43 AM):</b> Planning to. Is it still in Room 204?
+| <b>Dana (9:44 AM):</b> No — they moved it to the lecture hall in the Morris Building because so many people signed up.
+| <b>Leo (9:45 AM):</b> Good to know. I'll grab us seats if I get there first.
+Q Why did the location of the review session change?
+A The original room was being repaired.
+A The chemistry professor requested it.
+A The lecture hall was closer for most students.
+A Too many students planned to attend.*
+= 正解 (D)。Dana 說 they moved it…because so many people signed up（因為報名的人太多所以換地方），選 D。A、C、B 都是常見的換教室理由，但訊息裡完全沒提到，不能自己推測。
+Q What does Leo offer to do?
+A Save places for both of them*
+A Bring his chemistry notes
+A Sign up for the session online
+A Meet Dana outside Room 204
+= 正解 (A)。Leo 說 I'll grab us seats if I get there first，grab us seats＝幫我們兩個佔位子，save places 是同義改寫，選 A。D 是陷阱：Room 204 是原本的教室，已經換地點了。
+
+# daily｜Notice
+| @doc Notice
+| <b>Westbrook Public Library — Laptop Lending</b>
+| Library card holders may now borrow laptops for use inside the building. Laptops are lent for up to three hours at a time and must be returned to the front desk, not the book drop. A laptop that is returned late will block your card from borrowing any items for one week.
+| Laptops cannot be reserved in advance. Please ask at the front desk.
+Q What is the main purpose of the notice?
+A To announce that the library will sell used laptops
+A To describe the library's new opening hours
+A To ask patrons to return overdue books
+A To explain the rules of a new borrowing service*
+= 正解 (D)。標題是 Laptop Lending（筆電出借），內容說明誰可以借、能借多久、要還到哪裡、逾期的處罰，都是「新借用服務的規定」，選 D。A 把借（borrow）誤成賣；C 雖然提到逾期，但說的是筆電，不是書；B 沒提到開放時間。
+Q What will happen if a patron returns a laptop late?
+A The patron will have to pay a fee.
+A The patron will lose library membership permanently.
+A The patron will be unable to borrow anything for a week.*
+A The patron will have to reserve laptops in advance.
+= 正解 (C)。原文 will block your card from borrowing any items for one week（一週內不能借任何東西），選 C。A 罰錢沒提到；B 是永久失去會員資格，太誇張；D 反而和原文相反，筆電不能事先預約。
+" will block your card from borrowing any items for one week
+Q Where should a borrowed laptop be returned?
+A In the book drop outside the library
+A To any library staff member
+A At the front desk*
+A To the computer lab on the second floor
+= 正解 (C)。原文 must be returned to the front desk, not the book drop，選 C。A 是被明確否定的選項（not the book drop），是最典型的陷阱。
+
+# daily｜Email
+| @doc Email
+| <b>From:</b> Professor Alan Reyes<br><b>To:</b> HIST 210 students<br><b>Subject:</b> Paper deadline
+| Hi everyone,
+| Several of you have asked about the research paper. Because the campus archive is closed for renovation until April 15, I am moving the due date from April 18 to April 25. The length requirement (eight to ten pages) has not changed. If you have already finished your paper, you are welcome to submit it early.
+| Best,<br>Professor Reyes
+Q Why is the due date being changed?
+A Students requested more time to write.
+A The professor will be away at a conference.
+A The length requirement was increased.
+A A resource students need is temporarily unavailable.*
+= 正解 (D)。教授說 Because the campus archive is closed for renovation until April 15（校內檔案館整修到 4/15），所以延後截止日，檔案館就是寫報告需要的資源，選 D。A 是陷阱：有學生來問報告的事（asked about），不等於學生要求延期；C 與原文相反，頁數 has not changed。
+Q What is the new due date for the paper?
+A April 15
+A April 18
+A April 25*
+A It has not been decided.
+= 正解 (C)。moving the due date from April 18 to April 25，新的截止日是 4 月 25 日。A 是檔案館重新開放的日子，B 是原本的截止日，都是數字陷阱。
+Q What does the professor say about students who have finished?
+A They should add two more pages.
+A They may turn in their work before the deadline.*
+A They must visit the archive again.
+A They will receive extra credit.
+= 正解 (B)。原文 you are welcome to submit it early（歡迎提早交），turn in＝submit，選 B。A 和「頁數不變」矛盾；D 加分完全沒提到。
+
+# daily｜Menu
+| @doc Menu
+| <table><caption>Green Leaf Café — Lunch Specials (11:00 AM – 2:00 PM)</caption><tr><th>Item</th><th>Price</th></tr><tr><td>Soup of the day with bread</td><td>$5.50</td></tr><tr><td>Grilled vegetable wrap</td><td>$7.25</td></tr><tr><td>Chicken rice bowl</td><td>$8.50</td></tr><tr><td>Add a drink to any item</td><td>+$1.50</td></tr></table>
+| Show a student ID for 10% off. Discount not available on drinks.
+Q How much would a student with an ID pay for a chicken rice bowl without a drink?
+A $7.25
+A $7.65*
+A $8.50
+A $10.00
+= 正解 (B)。雞肉飯 $8.50，出示學生證打九折：8.50 × 0.9 = $7.65，選 B。A 是蔬菜捲餅的價錢；C 是沒有打折的原價；D 是原價加飲料 $1.50。
+Q What is true about the lunch specials?
+A They are offered all day.
+A Drinks are included with every item.
+A Soup is served without bread.
+A The discount does not apply to drinks.*
+= 正解 (D)。原文 Discount not available on drinks（飲料不打折），選 D。A 錯，只有 11:00–2:00；B 錯，飲料要加 $1.50；C 錯，湯附麵包（with bread）。
+
+# daily｜Schedule
+| @doc Schedule
+| <table><caption>Student Orientation — Day One</caption><tr><th>Time</th><th>Event</th><th>Location</th></tr><tr><td>9:00</td><td>Welcome talk</td><td>Main Auditorium</td></tr><tr><td>10:30</td><td>Campus walking tour</td><td>Meet at the Clock Tower</td></tr><tr><td>12:00</td><td>Lunch with faculty advisors</td><td>Dining Hall B</td></tr><tr><td>1:30</td><td>Course registration help</td><td>Computer Center, Room 12</td></tr><tr><td>3:00</td><td>Club fair</td><td>Student Union lawn</td></tr></table>
+| <i>In case of rain, the club fair will move to the Student Union ballroom.</i>
+Q Where should students go to get help signing up for classes?
+A Main Auditorium
+A Dining Hall B
+A Computer Center, Room 12*
+A The Clock Tower
+= 正解 (C)。Course registration help（選課協助）在 Computer Center, Room 12，sign up for classes＝course registration，選 C。其他地點是別的活動。
+Q When will students meet their advisors?
+A At 9:00
+A At 10:30
+A At 12:00*
+A At 1:30
+= 正解 (C)。Lunch with faculty advisors（和指導教授吃午餐）在 12:00，選 C。
+Q What can be inferred about the club fair?
+A It is held outdoors if the weather is good.*
+A It is only for students who have registered for courses.
+A It will be canceled if it rains.
+A It takes place before lunch.
+= 正解 (A)。社團博覽會原本在 Student Union lawn（草坪，戶外），下雨才移到 ballroom（宴會廳，室內），可以推論天氣好時在戶外，選 A。C 是陷阱：下雨是「移到室內」不是「取消」；D 錯，3:00 是午餐之後。
+
+# daily｜Social media post
+| @doc Social media post
+| <b>Riverside Running Club</b> · 2 hours ago
+| Our Saturday morning run is ON despite the forecast! We'll do the short route (5 km) instead of the usual 10 km. Beginners welcome — no need to keep up, we'll wait for you at the bridge. Bring a rain jacket!
+Q What change has the club made for Saturday?
+A The run will start later than usual.
+A The route will be shorter than normal.*
+A The meeting place has moved to the bridge.
+A The run is now for beginners only.
+= 正解 (B)。原文 We'll do the short route (5 km) instead of the usual 10 km，路線比平常短，選 B。C 是陷阱：bridge 是「會在橋那邊等落後的人」，不是集合地點；D 錯，只是說歡迎新手，不是只限新手。
+Q What does "no need to keep up" suggest about the run?
+A Runners must arrive early.
+A Slower runners will not be left behind.*
+A Runners should not bring heavy items.
+A The pace will be very fast.
+= 正解 (B)。keep up 是「跟上」，no need to keep up＝不用跟上大家的速度，後面又說 we'll wait for you at the bridge（會在橋那邊等你），表示跑得慢的人不會被丟下，選 B。D 和原意相反。
+
+# academic｜Coral Bleaching
+| Coral reefs look like colorful rocks, but they are built by tiny animals called coral polyps. Most of the color does not come from the polyps themselves. Instead, it comes from microscopic algae that live inside their tissues. The relationship benefits both partners: the algae receive shelter and nutrients, and in return they produce food through photosynthesis that supplies most of the coral's energy. Because the algae need sunlight, most reef-building corals grow in clear, shallow water.
+| This partnership is surprisingly fragile. When ocean water becomes even slightly warmer than normal for several weeks, the algae start producing harmful chemicals. The coral responds by expelling them, and without the algae, the coral's white skeleton becomes visible through its clear tissue. This process is known as bleaching.
+| A bleached coral is not dead, but it is starving. If temperatures return to normal quickly, the algae can recolonize the coral and the reef may recover. If the heat lasts too long, however, the coral eventually dies, and the fish and other creatures that depend on the reef lose their habitat.
+Q According to the passage, where does most of the color of coral reefs come from?
+A The rocks that the reefs are built on
+A Fish that live around the reef
+A The skeletons of coral polyps
+A Algae living inside the coral*
+= 正解 (D)。第一段 Most of the color does not come from the polyps themselves. Instead, it comes from microscopic algae that live inside their tissues，顏色來自珊瑚組織裡的藻類，選 D。A 是陷阱：珊瑚「看起來像」石頭，但不是石頭；C 珊瑚骨骼是白色的，白化時才看得到。
+" it comes from microscopic algae that live inside their tissues
+Q The word "fragile" in the passage is closest in meaning to
+A easily damaged*
+A very ancient
+A widely known
+A slowly growing
+= 正解 (A)。fragile＝脆弱、容易受損。上下文說海水只要稍微變暖幾週，共生關係就會破裂，正是「容易被破壞」，選 A。
+Q Why does a coral expel its algae?
+A The algae have stopped carrying out photosynthesis completely.
+A The coral needs more space for its skeleton.
+A The algae begin releasing substances that are harmful.*
+A The coral is trying to change its color.
+= 正解 (C)。第二段：水溫偏高時 the algae start producing harmful chemicals. The coral responds by expelling them，珊瑚是因為藻類產生有害物質才把它們排出，選 C。A 太絕對，原文沒說光合作用完全停止；D 顏色改變是結果，不是目的。
+Q What can be inferred about a coral that has been bleached for a short time?
+A It has already lost all its fish.
+A It may survive if conditions improve.*
+A It will soon turn back into rock.
+A It can produce food without algae.
+= 正解 (B)。第三段 A bleached coral is not dead… If temperatures return to normal quickly…the reef may recover，白化不久的珊瑚只要水溫恢復就可能存活，選 B。D 與原文相反，珊瑚沒有藻類就在挨餓（starving）。
+Q Why does the author mention fish and other creatures in the last paragraph?
+A To explain how algae enter the coral
+A To give an example of animals that cause bleaching
+A To compare the colors of fish with the colors of coral
+A To show that the effects of coral death reach beyond the coral*
+= 正解 (D)。最後一句說珊瑚死掉後，依賴珊瑚礁的魚和其他生物會失去棲地，作者是要說明影響不只珊瑚本身，選 D。B 是陷阱：文中魚是受害者，不是造成白化的原因。
+
+# academic｜Sleep and Memory
+| For a long time, sleep was viewed as a period when the brain simply rested. Research over the past few decades has shown that this view is incomplete. During sleep, the brain is busy sorting and storing the information collected during the day.
+| In one type of study, volunteers learn a list of word pairs in the evening. Half of them then sleep normally, while the other half stay awake through the night. When both groups are tested later, after the second group has had a chance to recover, those who slept usually remember noticeably more pairs. Scientists believe that during deep sleep, the brain replays recent experiences and strengthens the connections between brain cells that represent them. Brain recordings support this idea, showing that patterns of activity seen during learning appear again during sleep.
+| Sleep does not strengthen every memory equally, though. Studies suggest that the brain gives priority to information that seems useful for the future. For example, people who are told before sleeping that they will be tested the next day tend to remember more than people who are not told. Sleep, in other words, appears to help the brain decide what is worth keeping.
+Q What is the main idea of the passage?
+A Sleep plays an active role in forming memories.*
+A Most people do not get enough deep sleep.
+A Staying awake at night improves test scores.
+A Memories are lost during deep sleep.
+= 正解 (A)。全文主旨：以前以為睡眠只是休息，研究發現睡覺時大腦在整理、儲存資訊，而且會挑選值得記的東西，選 A。C 與研究結果相反；D 也相反，深層睡眠是強化記憶。
+Q According to the passage, what did the older view of sleep suggest?
+A The brain was mostly inactive during sleep.*
+A Sleep was harmful to learning.
+A Dreams helped people remember word pairs.
+A People needed less sleep as they aged.
+= 正解 (A)。第一段 sleep was viewed as a period when the brain simply rested（以前認為睡眠時大腦只是休息），inactive＝不活動，選 A。B、C、D 文中都沒提到。
+Q Why did the researchers wait before testing the group that stayed awake?
+A To give that group more time to study the word pairs
+A To let that group sleep through the next night
+A Because the test was only available in the afternoon
+A So that tiredness would not affect the results*
+= 正解 (D)。第二段 after the second group has had a chance to recover（等熬夜組恢復之後才測），目的是排除「太累所以考不好」的因素，讓比較公平，選 D。A 是陷阱：等待不是給他們多讀書。
+Q The word "priority" in the passage is closest in meaning to
+A greater importance*
+A less attention
+A equal treatment
+A later timing
+= 正解 (A)。gives priority to＝優先處理、給予較高的重要性。上下文說大腦並非平均強化所有記憶，會優先處理對未來有用的資訊，選 A。
+Q What does the example about being told about a test show?
+A Tests given in the morning are more difficult.
+A Expecting to need information affects what is remembered.*
+A People sleep longer before an important test.
+A Telling people about a test makes them anxious.
+= 正解 (B)。第三段說事先被告知隔天要考試的人記得比較多，用來支持「大腦會優先保留對未來有用的資訊」，也就是「預期會用到」會影響記住什麼，選 B。D 焦慮、C 睡比較久文中都沒提到。
+
+# academic｜The Spread of Printing in Europe
+| Before the middle of the fifteenth century, books in Europe were copied by hand. A single book could take a trained scribe months to complete, so books were rare and owned mostly by churches, universities, and wealthy families. Even a modest library might hold only a few dozen volumes.
+| Around 1450, Johannes Gutenberg developed a printing system that used small metal letters that could be arranged, inked, and pressed onto paper. Once a page was set, hundreds of identical copies could be produced. Within fifty years, printing shops had opened in more than two hundred European cities.
+| The effects went far beyond the book trade. Because printed books were cheaper, more people had a reason to learn to read. Scholars in different countries could now study the exact same text, which made it easier to compare ideas and to notice errors. At the same time, printers often chose to publish in local languages rather than in Latin, since that was what most buyers could read. Over time, this helped standardize the spelling and grammar of languages such as German and English.
+Q According to the passage, why were books rare before the fifteenth century?
+A Paper had not yet been invented.
+A Few people were interested in reading.
+A Churches did not allow people to own books.
+A Making a copy required a great deal of time.*
+= 正解 (D)。第一段 A single book could take a trained scribe months to complete, so books were rare，手抄一本要好幾個月，所以書很少，選 D。C 是陷阱：書多半在教會手中，但文中沒說教會禁止別人擁有。
+Q What was special about Gutenberg's system?
+A It allowed many identical copies to be made from one setup.*
+A It used wooden blocks carved by hand.
+A It printed in color for the first time.
+A It removed the need for paper.
+= 正解 (A)。第二段 Once a page was set, hundreds of identical copies could be produced（排好一頁就能印出幾百份一模一樣的），選 A。B 錯，用的是金屬字（metal letters）。
+Q The phrase "went far beyond" in the passage is closest in meaning to
+A were limited to
+A extended well past*
+A arrived later than
+A were less important than
+= 正解 (B)。go far beyond＝遠遠超過（某個範圍）。下文說印刷的影響擴及識字、學術、語言，不只書籍買賣，extended well past 是同義，選 B。A 意思正好相反。
+Q According to the passage, how did printing help scholars?
+A It allowed them to work with identical versions of a text.*
+A It paid them to translate books into Latin.
+A It let them avoid learning foreign languages.
+A It gave them control of printing shops.
+= 正解 (A)。第三段 Scholars in different countries could now study the exact same text, which made it easier to compare ideas and to notice errors，選 A。B 與原文相反，印刷商反而多用當地語言、不用拉丁文。
+Q Why did printers often publish in local languages?
+A Latin was difficult to print with metal letters.
+A Governments required them to do so.
+A Most of their customers could read only those languages.*
+A Local languages had more standard spelling than Latin.
+= 正解 (C)。原文 since that was what most buyers could read（因為多數買家看得懂的是當地語言），選 C。D 是因果顛倒的陷阱：是印刷「後來」幫助當地語言的拼字文法標準化，不是因為它們本來就比較標準。

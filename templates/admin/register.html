@@ -1,0 +1,30 @@
+{% extends 'admin/base.html' %}
+{% block title %}申請工作人員帳號{% endblock %}
+{% block body %}
+<div class="hero"><h1>{{ icon('users') }} 申請工作人員帳號</h1>
+<p>自己設定帳號和密碼，送出後請任何一位管理者幫你開通，開通後就能登入後台。</p></div>
+<div class="panel" style="max-width:460px">
+{% if done %}
+    <div class="flash ok">已送出申請：帳號「{{ vals.username }}」。<br>請通知管理者到「工作人員帳號」頁幫你開通，開通後用這組帳號密碼登入。</div>
+    <a class="btn ghost" href="{{ url_for('admin.login') }}">回登入頁</a>
+{% else %}
+    {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+    <form method="post">
+        <input type="hidden" name="csrf" value="{{ reg_csrf }}">
+        <div style="position:absolute;left:-9999px" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+        <label class="f">帳號 <span class="tip">英文小寫字母或數字，例如 amy</span></label>
+        <input type="text" name="username" value="{{ vals.username }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+        <label class="f">名字 <span class="tip">管理者看得到，例如 林小姐</span></label>
+        <input type="text" name="name" value="{{ vals.name }}" maxlength="30" required>
+        <label class="f">校區或職務 <span class="tip">選填，方便管理者確認是誰</span></label>
+        <input type="text" name="note" value="{{ vals.note }}" maxlength="100" placeholder="例如 桃園站前 櫃台">
+        <label class="f">密碼 <span class="tip">至少 {{ min_pw }} 個字</span></label>
+        <input type="password" name="password" autocomplete="new-password" required>
+        <label class="f">再輸入一次</label>
+        <input type="password" name="password2" autocomplete="new-password" required>
+        <p></p><button class="btn">送出申請</button>
+    </form>
+    <p class="muted" style="margin-top:14px">已經有帳號：<a href="{{ url_for('admin.login') }}">回登入頁</a></p>
+{% endif %}
+</div>
+{% endblock %}

@@ -12,6 +12,18 @@
     .lead dd { margin: 0; white-space: pre-wrap; }
     .lead form { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .lead form input[type=text] { flex: 1; min-width: 200px; }
+    /* 手機：分頁三格平均、下載鈕整排；名單卡片欄位窄一點、備註框整排、按鈕平均分寬 */
+    @media (max-width: 640px) {
+        .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .tabs a { text-align: center; padding: 9px 4px; font-size: 13px; }
+        .tabs span { display: none; }
+        .tabs a:last-child { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 6px; }
+        .lead { grid-template-columns: 1fr; }
+        .lead dl { grid-template-columns: 72px 1fr; font-size: 14px; }
+        .lead dd { word-break: break-all; }
+        .lead form input[type=text] { min-width: 0; flex-basis: 100%; }
+        .lead form .btn { flex: 1; }
+    }
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('clipboard') }} 官網諮詢名單</h1>
@@ -38,6 +50,8 @@
         {% if r.source and not r.source.startswith('http') %}<dt>來源</dt><dd>{{ r.source }}</dd>{% endif %}
         {% if r.mock %}<dt>模考成績</dt><dd>{{ r.mock }}</dd>{% endif %}
     </dl>
+    {% if staff_readonly() %}{% if r.staff_note %}<p class="muted" style="grid-column:1/-1;margin:0">工作人員備註：{{ r.staff_note }}</p>{% endif %}
+    {% else %}
     <form method="post" action="{{ url_for('admin.lead_update', lead_id=r.id, back=status) }}">
         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
         <input type="text" name="staff_note" value="{{ r.staff_note }}" placeholder="工作人員備註（例如：已約週六試聽）">
@@ -49,6 +63,7 @@
         <button class="btn small ghost" name="status" value="new">只存備註</button>
         {% endif %}
     </form>
+    {% endif %}
 </div>
 {% else %}
 <div class="panel muted">目前沒有資料。</div>

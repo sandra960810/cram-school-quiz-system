@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-exam="{{ exam.key }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多益模擬考 第 {{ sect.round }} 回 {{ sect.info.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='exam.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='toeic_mock.css') }}">
+</head>
+<body>
+{# 正式模考一節：聽力（Part 1～4 錄音連續播完自動交卷）或閱讀（Part 5～7 倒數 75 分鐘自動交卷）。
+   intro＝還沒開始的規則說明頁；按「開始」帶 ?start=1，伺服器才開始計時（記在 session）。 #}
+{% import '_toeic_q.html' as T with context %}
+{% set home = url_for('toeic_mock.home', student_id=student.id) %}
+{% set L = sect.sec == 'L' %}
+<div class="exam-wrap">
+    <div class="nav-row">
+        <a href="{{ home }}" class="nav-back">回多益模擬考</a>
+        {% if not intro %}<span class="timer sec-timer" id="secTimer" data-left="{{ left }}" {% if L and not resumed %}hidden{% endif %}>{{ left // 60 }}:{{ '%02d' % (left % 60) }}</span>{% endif %}
+    </div>
+
+    <div class="exam-head">
+        <span class="exam-tag">TOEIC {{ sect.info.en }}</span>
+        <span class="exam-part">第 {{ sect.round }} 回・{{ sect.info.name }}（Part {{ sect.info.parts[0] }}～{{ sect.info.parts[-1] }}・{{ sect.total }} 題）</span>
+    </div>
+
+    {% if intro %}
+    <div class="sec-intro">
+        <h1>{{ icon(sect.info.icon) }} 正式模考・{{ sect.info.name }}</h1>
+        <ul>
+        {% if L %}
+            <li>Part 1～4 共 {{ sect.total }} 題（第 1～100 題），比照正式多益聽力約 45 分鐘；這一回的錄音約 {{ sect.est_minutes }} 分鐘。</li>
+            <li><b>錄音只播一次，一路連續播到 Part 4 結束，中途不能暫停、倒帶或重播。</b>邊聽邊作答。</li>
+            <li><b>錄音播完會自動交卷</b>，請在最後一題的作答時間內選好答案。</li>
+            <li>請戴上耳機、確認音量。按「開始」後就開始計時，重新整理頁面錄音也不會重播。</li>
+        {% else %}
+            <li>Part 5～7 共 {{ sect.total }} 題（第 101～200 題），比照正式多益閱讀 <b>75 分鐘</b>。</li>
+            <li>可以自己安排作答順序、前後翻看。右上角是剩下的時間。</li>
+            <li><b>時間到會自動交卷</b>，沒作答的題目算錯。重新整理頁面不會重設時間，已選的答案也會留著。</li>
+        {% endif %}
+            <li>交卷後馬上看分數（{{ sect.info.name }} 5～495）、正解與中文解析，這一回的預估總分也會跟著更新。</li>
+        </ul>
+        <a class="btn-submit sec-start" href="?start=1">{{ icon('hourglass') }} 開始{{ sect.info.name }}{{ '（開始播放錄音）' if L else '（開始計時 75 分鐘）' }}</a>
+        <p class="sec-note">想先單獨練某個 Part、不限時，可以回首頁用「分 Part 練習」。</p>
+    </div>
+    {% else %}
+
+    {% if L %}
+    <div class="audio-bar t-player" id="player">
+        <div class="audio-bar-label">{{ icon('headphones') }} 第 {{ sect.round }} 回聽力錄音（Part 1～4）</div>
+        {% if resumed %}
+        <p class="audio-hint"><b>這一節已經開始過，比照正式考試錄音不會重播。</b>請把剩下的題目作答完，時間到會自動交卷。</p>
+        {% else %}
+        <div class="t-player-row">
+            <button type="button" class="btn-submit" id="playBtn">{{ icon('volume') }} 開始播放</button>
+            <span class="t-now" id="now">按下開始播放，錄音會一路播到 Part 4 結束，播完自動交卷。</span>
+        </div>
+        <p class="audio-hint">錄音只播一次，中途不能暫停或倒帶。播放時螢幕會保持亮著；萬一錄音中斷（例如接電話），回到這一頁按「接著播放」會從剛才的地方接著播。</p>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="t-tip">{{ icon('clock') }} 閱讀 75 分鐘，時間到自動交卷。右上角是剩下的時間。</div>
+    {% endif %}
+
+    <form method="post" id="examForm" action="{{ url_for('toeic_mock.submit_section', student_id=student.id, sec=sect.sec, rnd=sect.round) }}"
+          data-base="{{ audio_base }}" data-save="toeic:{{ student.id }}:{{ sect.id }}:{{ started|int }}"
+          data-mode="{{ 'listen' if L and not resumed else 'timed' }}">
+    {% for test in sect.tests %}
+    {% set part = test.part %}
+    <h2 class="sec-part">Part {{ part }} {{ test.info.name }} <small>{{ test.info.en }}・第 {{ test.questions[0].n }}～{{ test.questions[-1].n }} 題</small></h2>
+    {% if part in (1, 2, 5) %}
+    <div class="sheet">
+        {% for g in test.groups %}{% for it in g['items'] %}{{ T.question(g, part, it, 'take') }}{% endfor %}{% endfor %}
+    </div>
+    {% else %}
+    {% for g in test.groups %}
+    <div class="sheet t-set" data-g="{{ part }}-{{ loop.index0 }}">
+        {{ T.passage(g, part) }}
+        {% for it in g['items'] %}{{ T.question(g, part, it, 'take') }}{% endfor %}
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endfor %}
+
+    <div class="submit-bar">
+        <span class="count">已作答 <b id="done">0</b> / {{ sect.total }} 題</span>
+        {% if L and not resumed %}
+        <span class="sec-auto" id="autoNote">錄音播完自動交卷</span>
+        {% else %}
+        <button type="submit" class="btn-submit" id="submitBtn">交卷</button>
+        {% endif %}
+    </div>
+    </form>
+    {% endif %}
+</div>
+<div class="sec-sending" id="sending" hidden><div>{{ icon('clock') }} <b id="sendingMsg">時間到，交卷中…</b></div></div>
+
+<script>window.TOEIC_PLAN = {{ (plan or [])|tojson }};</script>
+{% if not intro %}
+<script src="{{ url_for('static', filename='clip_player.js') }}"></script>
+<script src="{{ url_for('static', filename='toeic_mock.js') }}"></script>
+<script src="{{ url_for('static', filename='toeic_section.js') }}"></script>
+{% endif %}
+</body>
+</html>

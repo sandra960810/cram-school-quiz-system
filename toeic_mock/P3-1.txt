@@ -1,0 +1,344 @@
+@test 3｜1
+// Part 3 簡短對話 第 1 回（32～70 題）。# 種類｜圖表名稱；> 說話者: 台詞；Q 題目（會由旁白唸出來）。題目全部原創。
+
+# conversation
+> W-Am: Hi, I'm calling about the desk I ordered from your online store last week. It was delivered this morning, but one of the drawers is cracked.
+> M-Cn: I'm sorry to hear that. Could you give me your order number, please?
+> W-Am: Sure, it's 4-7-2-9-1. I'd rather not send the whole desk back, though. It took two people to carry it up the stairs.
+> M-Cn: I understand. In that case, we can just ship you a replacement drawer. It should arrive within three business days, and there's no charge.
+> W-Am: That would be great. Should I do anything with the damaged one?
+> M-Cn: Please take a photo of the crack and e-mail it to our support address. That's all we need for our records.
+Q Why is the woman calling?
+A To change a delivery address
+A To order additional furniture
+A To report a damaged item*
+A To ask about store hours
+= 正解 (C)。女子一開始就說訂的書桌今天早上送到，但有一個抽屜裂了（one of the drawers is cracked），是打電話反映商品損壞。
+Q What does the woman say about the desk?
+A It was more expensive than expected.
+A It was the wrong color.
+A It was delivered late.
+A It was difficult to move.*
+= 正解 (D)。女子說不想把整張書桌退回，因為 It took two people to carry it up the stairs（要兩個人才搬得上樓），表示書桌很難搬。
+Q What does the man ask the woman to do?
+A Return a drawer
+A Visit a store
+A Sign a form
+A Send a photograph*
+= 正解 (D)。男子最後請她 take a photo of the crack and e-mail it（把裂痕拍照後寄電子郵件），也就是寄一張照片。他們會寄新的抽屜過去，不需要她退回抽屜，所以 (A) 錯。
+
+# conversation
+> M-Br: Rachel, have you finished the slides for Thursday's presentation to the Kessler Group?
+> W-Au: Almost. I'm just waiting for the updated sales figures from the finance department. They said they'd send them by noon.
+> M-Br: Good. Oh, and I just heard that Kessler's director will be joining the meeting by video instead of in person.
+> W-Au: Really? Then we should test the video equipment in the boardroom beforehand. Last time the sound kept cutting out.
+> M-Br: Good point. I'll ask someone from technical support to check it tomorrow morning.
+Q What are the speakers preparing for?
+A A client presentation*
+A A job interview
+A A product launch
+A A training workshop
+= 正解 (A)。男子問投影片是否準備好要在週四向 Kessler Group 簡報（presentation to the Kessler Group），後面也提到 Kessler 的主管會參加會議，可知是向客戶簡報。
+Q What is the woman waiting for?
+A Approval from a director
+A A room reservation
+A Some sales data*
+A A new computer
+= 正解 (C)。女子說她在等財務部更新後的銷售數字（updated sales figures），sales data 是換句話說。
+Q What will the man most likely do next?
+A Call the Kessler Group
+A Contact technical support*
+A Revise some slides
+A Book a flight
+= 正解 (B)。女子建議先測試會議室的視訊設備，男子說 I'll ask someone from technical support to check it（我會請技術支援的人來檢查），所以他接下來會聯絡技術支援。
+
+# conversation with three speakers
+> W-Br: Welcome to Harbor Point Fitness. How can I help you?
+> M-Am: Hi. My colleague and I work in the office building across the street, and we're interested in a membership.
+> M-Au: Yes, we were wondering whether you offer any discounts for people who work nearby.
+> W-Br: We do. Employees of businesses within two blocks get fifteen percent off the monthly fee. You'd just need to show a company ID card.
+> M-Am: That sounds good. Are the classes included in the monthly fee?
+> W-Br: Most of them are, but the swimming lessons cost extra. Here's a schedule of this month's classes.
+> M-Au: Thanks. Could we take a quick look at the weight room before we decide?
+> W-Br: Of course. Follow me.
+Q Where most likely are the speakers?
+A At a swimming pool
+A At an office building
+A At a fitness center*
+A At a sporting goods store
+= 正解 (C)。女子一開始說 Welcome to Harbor Point Fitness，兩名男子想辦會員、問課程和重訓室，所以是在健身中心。office building 是兩位男子上班的地方，不是對話地點。
+Q What does the woman say the men must do to receive a discount?
+A Sign up for a full year
+A Attend a class
+A Show a company identification card*
+A Pay in advance
+= 正解 (C)。女子說附近兩個街區內公司的員工月費打八五折，只要出示公司識別證（show a company ID card）。
+Q What do the men ask to do?
+A See a part of the facility*
+A Speak with an instructor
+A Try a free class
+A Change a schedule
+= 正解 (A)。最後一位男子問能不能在決定前先看一下重訓室（take a quick look at the weight room），也就是參觀設施的一部分。
+
+# conversation
+> W-Cn: Mr. Novak, the city has approved our request to use Riverside Park for the company picnic on June eighth.
+> M-Br: Excellent. How many employees have signed up so far?
+> W-Cn: About ninety. That's more than we expected, so I think we'll need a bigger catering order.
+> M-Br: Hmm, the budget is already pretty tight.
+> W-Cn: Well, I talked to the caterer this morning. If we choose the buffet instead of boxed lunches, the price per person drops by about four dollars.
+> M-Br: All right. Let's go with the buffet, then. Can you confirm the order with them today?
+Q What event are the speakers discussing?
+A A grand opening
+A A city festival
+A A company picnic*
+A A retirement party
+= 正解 (C)。女子說市政府核准公司六月八日在河濱公園辦 company picnic（公司野餐）。
+Q What does the man imply when he says, "the budget is already pretty tight"?
+A He wants to postpone the event.
+A He thinks fewer people should be invited.
+A He is worried about increasing costs.*
+A He needs to ask for more time.
+= 正解 (C)。女子說報名人數比預期多、外燴要訂更多，男子回「預算已經很緊了」，意思是擔心費用增加。接著女子才提出改成自助餐可以每人省四美元，也印證他在擔心成本。
+Q What does the man ask the woman to do?
+A Count the participants again
+A Reserve a different park
+A Send out invitations
+A Confirm a catering order*
+= 正解 (D)。男子最後說 Can you confirm the order with them today?（妳今天可以跟他們確認訂單嗎？），them 指外燴廠商。
+
+# conversation
+> M-Am: Excuse me, I bought this jacket here on Saturday, and I'd like to exchange it for a larger size.
+> W-Br: Sure. Do you have your receipt?
+> M-Am: Yes, here it is. I'd like the same jacket in the dark blue, if possible.
+> W-Br: Let me check. Hmm, it looks like we're out of the dark blue in large, but our Oakdale branch has two in stock. I could have one sent here by Wednesday.
+> M-Am: Actually, I drive past the Oakdale store on my way to work. I'll just pick it up there.
+> W-Br: All right. I'll call them and ask them to hold one for you under your name.
+Q What does the man want to do?
+A Exchange an item*
+A Get a refund
+A Repair a jacket
+A Apply for a store card
+= 正解 (A)。男子說想把週六買的夾克換成大一號（exchange it for a larger size）。
+Q What problem does the woman mention?
+A A product is not in stock.*
+A A sale has ended.
+A A receipt is missing.
+A A store will close early.
+= 正解 (A)。女子查了之後說深藍色大號缺貨（we're out of the dark blue in large），只有 Oakdale 分店有。
+Q What will the woman most likely do next?
+A Ship a package
+A Call another store*
+A Give the man a discount
+A Look for a receipt
+= 正解 (B)。男子決定自己去 Oakdale 分店拿，女子說 I'll call them and ask them to hold one for you（我會打電話請他們幫你留一件），them 指 Oakdale 分店。
+
+# conversation
+> W-Au: Pedro, I'm reviewing the applications for the graphic designer position. Did you see the one from Lucy Park?
+> M-Cn: Yes, her portfolio is impressive. She's designed packaging for several food companies.
+> W-Au: That's exactly the kind of experience we need for the new snack line. But she's currently living in Toronto.
+> M-Cn: That shouldn't be a problem. The job posting said we'd consider remote work for that position.
+> W-Au: Right. Then let's invite her for a video interview. Could you find a time when the whole design team is available next week?
+> M-Cn: Sure. I'll check everyone's calendar this afternoon.
+Q What are the speakers mainly discussing?
+A A job applicant*
+A A marketing campaign
+A A new snack product
+A A company relocation
+= 正解 (A)。兩人在討論平面設計師職缺的應徵者 Lucy Park 的作品集與經驗。snack line 只是提到她的經驗適合新的零食產品線，不是主要話題。
+Q According to the man, what did the job posting mention?
+A A starting salary
+A An application deadline
+A Required software skills
+A The possibility of working remotely*
+= 正解 (D)。男子說 The job posting said we'd consider remote work（徵才公告說可以考慮遠距工作），所以應徵者住在多倫多不是問題。
+Q What will the man do this afternoon?
+A Call Ms. Park
+A Check employees' schedules*
+A Review a portfolio
+A Post a job advertisement
+= 正解 (B)。女子請他找設計團隊下週都有空的時間，男子說 I'll check everyone's calendar this afternoon（今天下午查大家的行事曆）。
+
+# conversation
+> M-Au: Good morning, Stanton Dental Clinic.
+> W-Am: Hello, this is Grace Liu. I have an appointment at two o'clock tomorrow with Dr. Stanton, but something's come up at work. Is there any chance I could come in later in the day?
+> M-Au: Let me see. Dr. Stanton has an opening at four thirty. Would that work for you?
+> W-Am: Four thirty is perfect.
+> M-Au: Great, I've changed your appointment. Since you're a new patient, please arrive about fifteen minutes early to complete some forms.
+> W-Am: Will do. Thanks.
+Q Why is the woman calling?
+A To ask for directions
+A To reschedule an appointment*
+A To cancel a treatment
+A To pay a bill
+= 正解 (B)。女子說明天兩點有約，但工作上臨時有事，問能不能改到晚一點（come in later in the day），男子幫她改到四點半。
+Q What time will the woman go to the clinic?
+A At 2:00
+A At 2:15
+A At 4:15
+A At 4:30*
+= 正解 (D)。原本約兩點，改到 four thirty（四點半）。男子請她早十五分鐘到，那是「建議提早到」，題目問的是約診時間。
+Q What does the man ask the woman to do?
+A Bring her insurance card
+A Pay a deposit
+A Call back to confirm
+A Arrive early to fill out paperwork*
+= 正解 (D)。男子說她是新病人，請提早約十五分鐘到填一些表格（complete some forms），paperwork 是 forms 的換句話說。
+
+# conversation with three speakers
+> M-Br: Thanks for meeting with us, Ms. Ortega. As you know, Jin and I are planning to open a bakery on Maple Street.
+> W-Cn: Yes, and you're hoping to get a small business loan from our bank.
+> M-Am2: That's right. We've prepared a business plan, but we weren't sure what else you'd need.
+> W-Cn: Well, we'll need two years of personal tax records from each of you, plus a list of the equipment you plan to buy.
+> M-Br: We can get those to you by the end of the week.
+> W-Cn: Good. Once I receive everything, it usually takes about ten days to make a decision.
+Q Who most likely is the woman?
+A A real estate agent
+A A bank employee*
+A A bakery owner
+A An accountant
+= 正解 (B)。女子說兩位男子想向 our bank（我們銀行）申請小企業貸款，可知她在銀行工作。開麵包店的是兩位男子。
+Q What does the woman ask for?
+A Photographs of a building
+A A rental agreement
+A A list of equipment*
+A Letters of recommendation
+= 正解 (C)。女子要兩年的個人報稅紀錄，以及 a list of the equipment you plan to buy（打算買的設備清單）。選項裡只有 (C) 符合。
+Q According to the woman, what will happen in about ten days?
+A A decision will be made.*
+A A store will open.
+A A contract will be signed.
+A Some equipment will arrive.
+= 正解 (A)。女子說收到所有資料後，通常大約十天會做出決定（make a decision），指貸款審核的結果。
+
+# conversation
+> W-Br: Hi, Martin. Are you going to the regional sales conference in Leeds next month?
+> M-Cn: I'd like to, but I haven't registered yet. Is it too late?
+> W-Br: No, but the early registration discount ends this Friday. After that, the fee goes up by sixty pounds.
+> M-Cn: Then I'd better do it today. Are you taking the train there?
+> W-Br: Yes, a few of us are going together on the seven forty from King's Cross. You're welcome to join us.
+> M-Cn: Thanks, I'll book a ticket for the same train.
+Q What event are the speakers discussing?
+A A training course
+A A sales conference*
+A A product demonstration
+A A shareholders' meeting
+= 正解 (B)。女子問男子下個月會不會去里茲的 regional sales conference（地區業務研討會）。
+Q What does the woman say will happen after Friday?
+A A train schedule will change.
+A A hotel will be fully booked.
+A A registration fee will increase.*
+A A program will be announced.
+= 正解 (C)。女子說早鳥優惠這週五結束，之後費用會多六十英鎊（the fee goes up by sixty pounds）。
+Q What does the man say he will do?
+A Ask his manager for permission
+A Give a presentation
+A Rent a car
+A Buy a train ticket*
+= 正解 (D)。女子說他們幾個人要一起搭七點四十分的火車，男子說 I'll book a ticket for the same train（我會訂同一班火車的票）。
+
+# conversation
+> M-Am: Lisa, the printer on our floor isn't working again. I need to print forty copies of the training manual for this afternoon's session.
+> W-Au: Have you tried the one in the marketing department? Theirs was just replaced.
+> M-Am: I did, but it's being used for a big job right now. It'll be busy for at least an hour.
+> W-Au: Well, there's a print shop on the ground floor of this building. They're usually pretty quick.
+> M-Am: Oh, I forgot about that place. I'll send them the file right now.
+Q What problem does the man mention?
+A A training session was canceled.
+A A printer is not working.*
+A A manual contains errors.
+A A file has been deleted.
+= 正解 (B)。男子說 the printer on our floor isn't working again（我們這層的印表機又壞了）。
+Q Why is the man unable to use the marketing department's printer?
+A It is out of paper.
+A It is being used by someone else.*
+A It needs to be repaired.
+A It is in a locked room.
+= 正解 (B)。男子說行銷部的印表機 is being used for a big job right now（正在印一個大工作），至少還要忙一小時。剛換新的是行銷部的機器，不是要修。
+Q What will the man most likely do next?
+A Go to the marketing department
+A Postpone a session
+A Call a repair service
+A Send a file to a print shop*
+= 正解 (D)。女子提到大樓一樓有一家影印店，男子說 I'll send them the file right now（我現在就把檔案寄給他們）。
+
+# conversation｜floor plan
+~ <table><caption>Westbrook Business Center — Third Floor</caption><tr><td>Room 301<br>Wexford Consulting</td><td>Room 302<br>Vacant</td></tr><tr><td colspan="2" style="text-align:center">— Hallway —&nbsp;&nbsp;Elevators</td></tr><tr><td>Room 303<br>Vacant</td><td>Room 304<br>Pine Legal Services</td></tr></table><p style="text-align:center;font-size:13px">Room 302 and Room 304 face Elm Street. Room 301 and Room 303 face the parking lot.</p>
+> W-Am: Thanks for showing me around, Mr. Brandt. Our company needs a small office for our accounting team, and this building is very convenient.
+> M-Br: My pleasure. On this floor, there are two offices available, and they're the same size.
+> W-Am: I'd prefer one that faces the street. Our clients will be able to see our sign from the sidewalk.
+> M-Br: Then this is the one for you. It's right next to the elevators.
+> W-Am: Perfect. When would it be available?
+> M-Br: The previous tenant moved out last week, so the painters are coming on Monday. You could move in the following week.
+Q What type of business does the woman work for?
+A An accounting firm*
+A A painting company
+A A law office
+A A real estate agency
+= 正解 (A)。女子說 Our company needs a small office for our accounting team（公司要給會計團隊找辦公室）。律師事務所是 304 號房的租戶，不是她的公司。
+Q Look at the graphic. Which office will the woman most likely rent?
+A Room 301
+A Room 302*
+A Room 303
+A Room 304
+= 正解 (B)。空的辦公室是 302 和 303，女子想要面向街道的，圖上 302 和 304 面向 Elm Street，所以是空著又面街的 302。304 雖然面街但已經有 Pine Legal Services 租用。
+Q What will happen on Monday?
+A Some furniture will be delivered.
+A A sign will be installed.
+A A contract will be signed.
+A An office will be painted.*
+= 正解 (D)。男子說 the painters are coming on Monday（油漆工人週一會來），也就是辦公室要重新油漆。
+
+# conversation｜price list
+~ <table><caption>Bloom &amp; Branch Florist — Delivery Arrangements</caption><tr><th>Size</th><th>Price</th></tr><tr><td>Small</td><td>$35</td></tr><tr><td>Medium</td><td>$50</td></tr><tr><td>Large</td><td>$65</td></tr><tr><td>Deluxe</td><td>$80</td></tr></table>
+> M-Cn: Hi, I'd like to order flowers for my office's reception desk. We're having some important visitors next week.
+> W-Br: Certainly. Do you have a size in mind?
+> M-Cn: Well, I was thinking of the medium arrangement, but the desk is fairly wide. Maybe the next size up would look better.
+> W-Br: I think so too. The medium ones can look a little small in a large space.
+> M-Cn: OK, I'll go with that. Could you deliver it on Monday morning before nine?
+> W-Br: Our drivers start at ten, but I can have it delivered on Sunday afternoon if someone can receive it.
+> M-Cn: Hmm, the office is closed on weekends. I'll just come pick it up myself on Monday.
+Q Why is the man ordering flowers?
+A To decorate an office area*
+A To celebrate an anniversary
+A To thank a client
+A To congratulate a coworker
+= 正解 (A)。男子說要訂花放在辦公室的接待櫃台（for my office's reception desk），因為下週有重要訪客，所以是裝飾辦公區。
+Q Look at the graphic. How much will the man most likely pay?
+A $35
+A $50
+A $65*
+A $80
+= 正解 (C)。男子原本想要 medium，但覺得櫃台很寬，決定選大一號（the next size up），medium 的下一個是 Large，價目表上是 65 美元。
+Q What will the man do on Monday?
+A Visit some clients
+A Meet with a driver
+A Pick up an order*
+A Change an order
+= 正解 (C)。花店司機十點才上班，週日送貨辦公室又沒人，男子說 I'll just come pick it up myself on Monday（我週一自己來拿）。
+
+# conversation｜schedule
+~ <table><caption>Lakeview Community Center — Saturday Workshops</caption><tr><th>Time</th><th>Workshop</th></tr><tr><td>9:00 A.M.</td><td>Basic Photography</td></tr><tr><td>11:00 A.M.</td><td>Watercolor Painting</td></tr><tr><td>1:00 P.M.</td><td>Introduction to Pottery</td></tr><tr><td>3:00 P.M.</td><td>Digital Photo Editing</td></tr></table>
+> W-Au: Hi, I'm interested in signing up for one of your Saturday workshops. I just bought a new camera and I'd like to learn how to use it properly.
+> M-Am: Then the basic photography class would be ideal. But I'm afraid it's full this week.
+> W-Au: Oh, that's too bad. Is there anything similar later in the day?
+> M-Am: There's a workshop on editing digital photos in the afternoon. Several people from the morning class usually attend that one, too.
+> W-Au: That could be useful. I'll sign up for that one.
+> M-Am: Great. Please bring your camera's memory card so you can practice with your own pictures.
+Q What did the woman recently do?
+A She moved to a new area.
+A She bought a camera.*
+A She took a painting class.
+A She started a new job.
+= 正解 (B)。女子說 I just bought a new camera（我剛買了一台新相機），想學怎麼好好使用。
+Q Look at the graphic. What time will the woman's workshop begin?
+A At 9:00 A.M.
+A At 11:00 A.M.
+A At 1:00 P.M.
+A At 3:00 P.M.*
+= 正解 (D)。基礎攝影課額滿，男子推薦下午的數位照片編修課（editing digital photos），女子決定報名。表上 Digital Photo Editing 是下午三點。
+Q What does the man ask the woman to bring?
+A A memory card*
+A A registration form
+A Some printed photos
+A A payment receipt
+= 正解 (A)。男子最後請她帶相機的記憶卡（bring your camera's memory card），才能用自己的照片練習。

@@ -1,0 +1,56 @@
+@test 1｜10
+// Part 1 照片描述 第 10 回（1～6 題）。照片是 CC0／公眾領域，來源見 static/images/toeic_mock/README.md。
+
+Q
+@img P1-10-1.jpg
+V W-Am
+A Some boards are being nailed to a walkway.
+A A man is fishing over a railing.
+A Some flags are being taken down.
+A A man is carrying a bag along a pier.*
+= 正解 (D)。一個男子提著塑膠袋走在木頭碼頭步道上。(B) 他沒有在釣魚；(C) 旗子掛在旗桿上，沒有人在降旗；(A) 沒有人在釘木板。
+
+Q
+@img P1-10-2.jpg
+V M-Br
+A Chairs have been placed around a circular table.*
+A Some people are having a meeting.
+A A television is being mounted on a wall.
+A Some curtains have been closed.
+= 正解 (A)。一張圓形會議桌周圍擺著椅子。(B) 會議室裡沒有人；(C) 電視已經掛在牆上，沒有人在安裝；(D) 窗戶沒有拉上窗簾。
+
+Q
+@img P1-10-3.jpg
+V W-Au
+A Some people are swimming in the sea.
+A Waves are crashing against some rocks.*
+A A boat is approaching the shore.
+A Some people are climbing down a cliff.
+= 正解 (B)。海浪拍打著懸崖下的岩石，濺起浪花。(A) 海裡沒有人；(C) 看不到船；(D) 遠處的人在懸崖上的路走，沒有在爬下懸崖。
+
+Q
+@img P1-10-4.jpg
+V M-Cn
+A A plane is landing at an airport.
+A Some trees are being cut down.
+A Rows of vehicles are parked in front of a building.*
+A Some roads are crowded with traffic.
+= 正解 (C)。從高處看，一棟大建築前面的停車場停滿了一排排的車。(A) 看不到飛機；(B) 沒有人在砍樹；(D) 路上幾乎沒有車，並不擁擠。
+
+Q
+@img P1-10-5.jpg
+V W-Br2
+A Some lights are being hung from the ceiling.
+A Some people are standing near a counter.*
+A A woman is wiping a table.
+A The store is closed for the night.
+= 正解 (B)。幾個人站在店裡的櫃台附近，牆上是菜單。(A) 燈已經掛好，沒有人在掛；(C) 沒有人在擦桌子；(D) 店裡還有客人和店員，看起來正在營業。
+
+Q
+@img P1-10-6.jpg
+V M-Am2
+A A woman is sitting in a booth.*
+A A woman is brushing her hair.
+A A woman is standing by a window.
+A A woman is talking on the phone.
+= 正解 (A)。一位女子坐在雅座的沙發椅上，低頭看著下方。(B) 她沒有在梳頭；(C) 她是坐著，不是站著；(D) 她沒有在講電話。

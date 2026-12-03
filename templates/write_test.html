@@ -64,7 +64,7 @@
                         border-radius: 4px; padding: 7px 14px; cursor: pointer; color: var(--ink); }
         .navbar .ptab.on { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: bold; }
         .navbar .ptab .n { font-size: 12px; opacity: .8; margin-left: 6px; }
-        .navbar .arrow { font-family: inherit; font-size: 18px; width: 40px; height: 36px; border: 1px solid var(--line-strong);
+        .navbar .arrow { font-family: inherit; font-size: 14px; padding: 0 12px; height: 36px; border: 1px solid var(--line-strong);
                          background: #fff; border-radius: 4px; cursor: pointer; }
         .navbar .spacer { flex: 1; }
         .navbar .submit { font-family: inherit; font-size: 15px; font-weight: bold; background: var(--ok-ink); color: #fff;
@@ -124,7 +124,7 @@
 <body>
 <header class="topbar">
     <span class="brand">IELTS Writing</span>
-    <span class="who">Candidate: {{ student.name }}</span>
+    <span class="who">Candidate: {{ student.display_name }}</span>
     <span class="clock" id="clock">{{ icon('clock') }} <span id="timeText">{{ test.minutes }} minutes left</span></span>
     <button type="button" id="hideTime" title="考場也可以把時間隱藏起來">Hide time</button>
     <a class="leave" href="{{ url_for('writing_home', student_id=student.id) }}" id="leave">離開</a>
@@ -154,7 +154,7 @@
             </div>
             {% if t.chart_svg %}{{ t.chart_svg }}{% endif %}
             <p class="tail" style="margin-top:14px">Write at least {{ t.min_words }} words.</p>
-            <button type="button" class="to-a">開始作答 →</button>
+            <button type="button" class="to-a">開始作答</button>
         </section>
         <div class="divider" title="拖曳調整左右寬度"></div>
         <section class="pane a">
@@ -172,8 +172,8 @@
     <button type="button" class="ptab {{ 'on' if loop.first }}" data-go="{{ t.no }}">Part {{ t.no }}<span class="n" id="tabwc{{ t.no }}">0 words</span></button>
     {% endfor %}
     <span class="spacer"></span>
-    <button type="button" class="arrow" id="prev" title="上一部分">‹</button>
-    <button type="button" class="arrow" id="next" title="下一部分">›</button>
+    <button type="button" class="arrow" id="prev" title="上一部分">上一部分</button>
+    <button type="button" class="arrow" id="next" title="下一部分">下一部分</button>
     <button type="button" class="submit" id="submitBtn">✓ 交卷 Submit</button>
 </nav>
 </form>

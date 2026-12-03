@@ -1,0 +1,129 @@
+@test 6｜8
+// Part 6 段落填空 第 8 回（131～146 題）。題目全部原創。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Ardent Bank customers<br>From: Ardent Bank Customer Service<br>Date: 2 October<br>Subject: Scheduled maintenance</span>
+| Dear Customer,
+| To improve the security of our services, Ardent Bank will carry out maintenance on its online banking system on Saturday, 7 October, from 11:00 P.M. to 5:00 A.M. the {131} morning.
+| During this time, you will not be able to log in to online banking or use our mobile app. {132}. Card payments in shops and cash withdrawals from our machines will not be affected.
+| We recommend that you complete any urgent transfers {133} Saturday evening. We apologize for any inconvenience this may cause and thank you for your {134}.
+| Ardent Bank Customer Service
+Q
+A last
+A next*
+A previous
+A before
+= 正解 (B)。從週六晚上 11 點到「隔天」早上 5 點，用 the next morning。last、previous 是前一個；before 不能這樣修飾 morning。
+Q
+A Interest rates will change next month
+A Our branches will be closed for the holidays
+A New customers can open an account in ten minutes
+A Scheduled payments will be processed as usual once the system is back online*
+= 正解 (D)。前一句說維修期間不能登入網銀和 app，接「系統恢復後預約付款照常處理」補充說明最順。(B) 和網路維修無關；(C) 和既有客戶的維修通知無關；(A) 利率和維修接不上。
+Q
+A among
+A between
+A before*
+A along
+= 正解 (C)。建議在週六晚上「之前」完成緊急轉帳，用 before。among、between、along 意思都不通。
+Q
+A patient
+A patiently
+A patience*
+A patients
+= 正解 (C)。所有格 your 後面接名詞 patience（耐心）。patient 是形容詞（也可當名詞「病人」）；patiently 是副詞；patients 是「病人」的複數，意思不對。
+
+# notice
+| @doc Notice
+| <b>Pinecrest Community Center — Yoga Classes</b>
+| Starting in November, our Tuesday and Thursday evening yoga classes will move from the main hall to Studio B on the second floor. The new room is quieter and has better heating, {135} is important during the winter months.
+| Classes will still begin at 7:00 P.M. {136}, they will now last 75 minutes instead of 60.
+| Please bring your own mat if possible. {137}. Places are limited to fifteen people per class, so we encourage you to {138} in advance at the front desk.
+Q
+A what
+A who
+A where
+A which*
+= 正解 (D)。非限定關係子句, which… 指前面整件事（新教室更安靜、暖氣更好），這點在冬天很重要。what 不能放在逗號後當關係代名詞；who 指人；where 指地點。
+Q
+A However*
+A Therefore
+A For example
+A Similarly
+= 正解 (A)。前一句說開始時間不變，這句說時間變長，前後是對比，用 However。Therefore 表結果；For example 舉例；Similarly 表相似，都不合。
+Q
+A Our swimming pool reopens in March
+A The center's café serves light meals
+A A limited number of mats are available to borrow*
+A The main hall will be used for concerts
+= 正解 (C)。前一句請大家盡量自備瑜伽墊，接「中心也有少量墊子可以借」最順。(B)(A) 和瑜伽課無關；(D) 雖然提到大廳，但和自備墊子接不上。
+Q
+A register*
+A registered
+A registration
+A registrar
+= 正解 (A)。encourage you to + 原形動詞，所以用 register（報名）。registration 是名詞；registered 是過去式或分詞；registrar 是名詞（註冊人員）。
+
+# article
+| @doc Article
+| <b>Collector Donates Paintings to Merriton Museum</b>
+| MERRITON (18 June) — The Merriton Museum of Art has received a donation of 42 paintings from local collector Agnes Whitlow. The works, {139} were created by artists from the region between 1880 and 1950, are valued at more than $3 million.
+| Ms. Whitlow, who is 91, began collecting art in her twenties. "I want these paintings to be enjoyed by everyone, not just by me," she said. {140}.
+| The museum plans to show the collection in a new gallery that will open next spring. Until then, the paintings will be cleaned and {141} examined by the museum's experts.
+| Museum director Paul Kendrick called the donation "the most {142} gift in the museum's history."
+Q
+A that
+A whose
+A which*
+A what
+= 正解 (C)。逗號後面的非限定關係子句，指事物 the works，用 which。that 不能用在逗號後；whose 後面要接名詞；what 不當關係代名詞。
+Q
+A The museum is open every day except Monday
+A Some of the paintings once hung in her family's home for decades*
+A Ticket prices will increase next year
+A Many artists today prefer to work with digital tools
+= 正解 (B)。前面說她二十多歲開始收藏、希望大家都能欣賞，接「有些畫在她家掛了幾十年」延續介紹這批收藏最順。(A)(C) 是博物館資訊，和她的話接不上；(D) 和這批 1880～1950 年的畫無關。
+Q
+A care
+A careful
+A carefulness
+A carefully*
+= 正解 (D)。修飾過去分詞 examined 要用副詞 carefully。care 是名詞或動詞；careful 是形容詞；carefulness 是名詞。
+Q
+A generosity
+A generate
+A generously
+A generous*
+= 正解 (D)。the most + 形容詞 + 名詞，修飾 gift 用形容詞 generous（慷慨的）。generosity 是名詞；generously 是副詞；generate 是動詞，字形相近是陷阱。
+
+# memo
+| @doc Memo
+| <span class="hd">To: All staff<br>From: Office Services<br>Date: 14 January<br>Re: New printing system</span>
+| From 1 February, all printers in the building will require you to tap your staff ID card before your documents are printed. This system will help us reduce paper waste, {143} many printed pages are never collected.
+| Each department will receive a monthly printing {144} based on last year's usage. Department heads will receive a report at the end of each month.
+| {145}. If your card does not work with the printers, please visit the Office Services desk on the ground floor. We will be happy to {146} it for you.
+Q
+A unless
+A as*
+A although
+A so that
+= 正解 (B)。as 在這裡是「因為」：因為很多印出來的紙沒人拿，這個系統可以減少浪費。unless 是除非；although 是雖然；so that 表目的，意思都不對。
+Q
+A allow
+A allowance*
+A allowed
+A allowing
+= 正解 (B)。冠詞 a 和形容詞 monthly printing 後面要接名詞 allowance（配額）。allow 是動詞；allowed、allowing 是分詞。
+Q
+A Most staff ID cards already work with the new system*
+A The printers were bought in 2015
+A Paper is delivered every Tuesday
+A Department heads meet every month
+= 正解 (A)。後一句說「如果你的卡不能用」，前面先說「大部分員工證已經可以用新系統」最順。(B)(C) 和員工證無關；(D) 和卡片接不上。
+Q
+A update*
+A updated
+A updating
+A updates
+= 正解 (A)。be happy to + 原形動詞，所以用 update（更新卡片設定）。updating、updated、updates 都不能接在 to 後面當原形。

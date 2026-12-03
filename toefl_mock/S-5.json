@@ -1,0 +1,26 @@
+{
+ "_說明": "托福模擬考口說第 5 回（題目原創，格式見 README.md）",
+ "repeat": {
+  "voice": "W3",
+  "setting": "You are helping at the welcome desk of an orientation day for international students. Listen to the coordinator and repeat each sentence exactly.",
+  "sentences": [
+   "Name tags are on the table.",
+   "Lunch will be served at noon.",
+   "The campus tour starts outside this building.",
+   "Please fill out the health form before Friday.",
+   "Your student card also works as a bus pass in the city.",
+   "There is a free shuttle to the shopping center every Saturday morning.",
+   "If you have any questions about housing, the office on the third floor can help you."
+  ]
+ },
+ "interview": {
+  "voice": "M2",
+  "intro": "You are taking part in a study about food and health. The researcher will ask you some questions. Answer each one as fully as you can.",
+  "questions": [
+   "What did you eat for breakfast this morning? Is that a typical breakfast for you?",
+   "Do you enjoy cooking? Why or why not?",
+   "Do you think people today eat more healthily than people did in the past? Explain.",
+   "Some people believe schools should teach cooking as a required subject. Do you agree? Why or why not?"
+  ]
+ }
+}

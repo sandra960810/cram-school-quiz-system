@@ -1,0 +1,329 @@
+@test 3｜6
+// Part 3 簡短對話 第 6 回（32～70 題）。題目全部原創。
+
+# conversation
+> W-Br: Hi, Martin. I just got an e-mail saying our design software license expires next Friday. Have you renewed it yet?
+> M-Cn: Not yet. The supplier raised the price, so I wanted to compare a couple of other programs first.
+> W-Br: That makes sense, but the whole team uses it every day. We can't have it stop working in the middle of a project.
+> M-Cn: You're right. I'll renew it for one more month today. That will give me time to look at the alternatives.
+Q What are the speakers discussing?
+A A computer repair
+A A design contest
+A A new project manager
+A A software license*
+= 正解 (D)。女子說收到信，設計軟體的授權（design software license）下週五到期，兩人在討論續約。
+Q Why has the man not renewed yet?
+A He forgot the deadline.
+A The supplier is closed.
+A The price has increased.*
+A The team rarely uses it.
+= 正解 (C)。他說 The supplier raised the price（供應商漲價了），所以想先比較其他軟體。
+Q What will the man do today?
+A Extend a license for a short time*
+A Contact a different supplier
+A Cancel a subscription
+A Train the team on a new program
+= 正解 (A)。他說 I'll renew it for one more month today（今天先續一個月），也就是短期延長授權。
+
+# conversation
+> M-Am2: Hello, I placed an order with your online grocery service this morning, and it just arrived. But I received two bags of brown rice instead of the white rice I ordered.
+> W-Au: I apologize for the mix-up. May I have the number on your receipt?
+> M-Am2: Sure, it's 4-8-2-7-1.
+> W-Au: Thank you. I've issued a refund for the rice, and you can keep the brown rice at no charge. Would you like us to deliver the white rice tomorrow?
+> M-Am2: Yes, please. In the afternoon would be best, since I'm out in the morning.
+Q What problem does the man mention?
+A An order arrived late.
+A He was charged twice.
+A A bag was damaged.
+A He received the wrong item.*
+= 正解 (D)。他說訂的是白米，收到的卻是糙米，收到錯的商品。
+Q What does the woman say the man can do?
+A Keep an item for free*
+A Pick up an order at a store
+A Use a discount code
+A Return the rice by mail
+= 正解 (A)。她說已經退款，而且 you can keep the brown rice at no charge（糙米可以免費留著）。
+Q When does the man want the delivery?
+A This evening
+A Tomorrow morning
+A Tomorrow afternoon*
+A Next week
+= 正解 (C)。女子問要不要明天送，他說下午最好，因為早上不在家。
+
+# conversation with three speakers
+> W-Cn: Thanks for coming, both of you. The design agency sent us three options for our new logo. I've put them up on the screen.
+> M-Br: I like the second one. The colors are bright, and it would look great on our delivery trucks.
+> W-Am2: I agree it's eye-catching, but I'm worried it won't be clear when it's printed small, like on business cards.
+> W-Cn: Good point. Why don't we ask the agency to send us a sample of each design at a few different sizes?
+> M-Br: That's a good idea. Then we can decide at next week's meeting.
+Q What are the speakers reviewing?
+A Delivery schedules
+A Business card prices
+A Logo designs*
+A Job applications
+= 正解 (C)。女子說設計公司寄來新 logo 的三個選項（three options for our new logo），大家在看設計。
+Q What concern does the second woman raise?
+A A design may be hard to see at a small size.*
+A The colors are too dark.
+A The agency is too expensive.
+A The trucks need to be repainted.
+= 正解 (A)。她擔心印得很小時（例如名片上）會看不清楚（won't be clear when it's printed small）。
+Q What will the speakers ask the agency to do?
+A Lower its fee
+A Create a new option
+A Attend a meeting
+A Provide samples in various sizes*
+= 正解 (D)。第一位女子建議請設計公司把每個設計都用幾種不同尺寸寄樣本（a sample of each design at a few different sizes）。
+
+# conversation
+> W-Am: Hi, I'd like to pick up a prescription for Laura Chen. My doctor said she sent it over this morning.
+> M-Au: Let me check. Yes, we received it, but we're currently out of that medicine. We're expecting a delivery at four o'clock.
+> W-Am: Oh, I see. I work nearby, so I could come back after five.
+> M-Au: That would be fine. I'll have it ready for you. And since you're waiting, I'll take ten percent off the price.
+Q Where most likely are the speakers?
+A At a doctor's office
+A At a post office
+A At a pharmacy*
+A At a hospital cafeteria
+= 正解 (C)。女子來拿處方藥（pick up a prescription），男子說藥目前缺貨，可知是在藥局。
+Q Why can't the woman get the medicine now?
+A Her doctor has not sent the prescription.
+A The store is about to close.
+A The item is not in stock.*
+A She forgot her insurance card.
+= 正解 (C)。男子說 we're currently out of that medicine（那種藥目前缺貨），四點才會到貨。
+Q What does the man offer the woman?
+A A discount*
+A A free delivery
+A A different medicine
+A A phone call
+= 正解 (A)。他說 I'll take ten percent off the price（打九折），因為讓她多等。
+
+# conversation
+> M-Br2: So, this is the apartment. As you can see, the living room gets plenty of sunlight, and the kitchen was remodeled last year.
+> W-Br2: It's lovely. I especially like the large windows. Is there any storage space?
+> M-Br2: There's a storage unit in the basement for each apartment. And the building has a laundry room on the ground floor.
+> W-Br2: That's convenient. What about pets? I have a small cat.
+> M-Br2: Cats are allowed, but you'd need to pay a two-hundred-dollar deposit.
+Q Who most likely is the man?
+A A building cleaner
+A A real estate agent*
+A A kitchen designer
+A A moving company employee
+= 正解 (B)。他帶女子看公寓，介紹客廳、廚房、儲藏室和養寵物規定，最可能是房屋仲介。
+Q What does the woman like about the apartment?
+A The large windows*
+A The new kitchen
+A The basement
+A The quiet neighborhood
+= 正解 (A)。她說 I especially like the large windows（特別喜歡大窗戶）。
+Q What does the man say the woman would need to do?
+A Sign a two-year lease
+A Pay a deposit*
+A Use the laundry room at night
+A Keep her cat indoors
+= 正解 (B)。他說可以養貓，但要付兩百美元的押金（a two-hundred-dollar deposit）。
+
+# conversation
+> W-Au: Excuse me, I just arrived on flight 207 from Melbourne, but my suitcase didn't come out on the baggage carousel.
+> M-Am: I'm sorry to hear that. Let me look it up. Ah, it seems your bag was put on the next flight by mistake. It'll arrive here at six this evening.
+> W-Au: Six? I'm going straight to a conference in the city.
+> M-Am: Don't worry. Just fill out this form with your hotel address, and we'll deliver the bag there tonight at no cost.
+Q Where most likely are the speakers?
+A At a train station
+A At a conference center
+A At a hotel
+A At an airport*
+= 正解 (D)。女子剛搭班機抵達，行李沒有出現在行李轉盤（baggage carousel）上，可知是在機場。
+Q What happened to the woman's suitcase?
+A It was damaged.
+A It was sent to the wrong city.
+A It was put on a later flight.*
+A It was taken by another passenger.
+= 正解 (C)。男子說行李被誤放到下一班飛機（put on the next flight by mistake），晚上六點才會到。
+Q What does the man ask the woman to do?
+A Wait at the airport
+A Show her boarding pass
+A Call her hotel
+A Complete a form*
+= 正解 (D)。他請她 fill out this form with your hotel address（填這張表，寫飯店地址），好把行李送過去。
+
+# conversation
+> M-Cn: Hi, Grace. I'm writing an article for the company newsletter about our new recycling program. Could I ask you a few questions?
+> W-Br: Sure. I'm happy to help. What would you like to know?
+> M-Cn: Well, first, how much waste have we reduced since the program started?
+> W-Br: About thirty percent in the first three months. I'll send you the exact figures this afternoon.
+> M-Cn: Great. And could you suggest a photo to go with the article?
+> W-Br: How about one of the new sorting bins in the cafeteria? Everyone sees them every day.
+Q Why is the man talking to the woman?
+A To gather information for an article*
+A To request a budget
+A To report a problem with a bin
+A To invite her to a meeting
+= 正解 (A)。他說正在為公司內部刊物寫一篇關於回收計畫的文章，想問她幾個問題。
+Q What will the woman send this afternoon?
+A A photograph
+A A list of employees
+A A schedule
+A Some statistics*
+= 正解 (D)。她說 I'll send you the exact figures this afternoon（下午把確切的數字寄給你），也就是統計資料。
+Q What does the woman suggest including in the article?
+A A photo of some bins*
+A A quote from the CEO
+A A map of the cafeteria
+A A recycling guide
+= 正解 (A)。她建議放一張餐廳新的分類回收桶的照片（one of the new sorting bins）。
+
+# conversation
+> M-Am2: Hi, this is Aaron Wells. I'm calling about the damage to my car from yesterday's hailstorm. I'd like to make an insurance claim.
+> W-Cn: Of course, Mr. Wells. Is the car still safe to drive?
+> M-Am2: Yes, it's only dents on the roof and hood. The windows are fine.
+> W-Cn: All right. You'll need to take it to one of our approved repair shops for an estimate. I'll e-mail you a list of the ones near you.
+> M-Am2: Thanks. Is there one open on weekends? I work Monday through Friday.
+Q Why is the man calling?
+A To buy a new car
+A To file an insurance claim*
+A To report an accident on the road
+A To book a driving lesson
+= 正解 (B)。他說想申請保險理賠（make an insurance claim），車子被冰雹砸凹。
+Q What does the woman tell the man to do?
+A Replace the windows
+A Take photos of the roof
+A Get an estimate at a repair shop*
+A Rent a car
+= 正解 (C)。她說要把車開到保險公司認可的修車廠估價（for an estimate）。
+Q What does the man ask about?
+A The cost of repairs
+A Weekend opening hours*
+A The location of an office
+A A rental car policy
+= 正解 (B)。他問 Is there one open on weekends?（有沒有週末營業的修車廠？），因為他平日上班。
+
+# conversation with three speakers
+> M-Br: Joanna, Ravi, our receptionist is going on leave next month for six weeks. We need to find someone to cover for her.
+> W-Am2: Should we hire someone from a staffing agency? We did that two years ago and it worked out well.
+> M-Au: That's one option. But my assistant, Kim, has said she'd like more experience working with clients. Maybe she could fill in.
+> M-Br: That's worth considering. Who would do Kim's work, though?
+> M-Au: Her workload is lighter in the summer, so I think we could manage.
+> W-Am2: Then let's ask Kim if she's interested before we contact an agency.
+Q What problem are the speakers discussing?
+A A summer project is delayed.
+A A client has complained.
+A A staffing agency closed.
+A A receptionist will be away.*
+= 正解 (D)。男子說櫃台人員下個月要休假六週（going on leave），要找人代班。
+Q What does Ravi say about Kim?
+A She wants more experience with clients.*
+A She has worked at a staffing agency.
+A She will go on leave in the summer.
+A She is too busy to help.
+= 正解 (A)。Ravi 說他的助理 Kim 想多累積和客戶接觸的經驗（more experience working with clients）。
+Q What will the speakers most likely do first?
+A Contact an agency
+A Post a job advertisement
+A Reduce Kim's workload
+A Talk to Kim*
+= 正解 (D)。Joanna 說在聯絡人力派遣公司之前，先問 Kim 有沒有興趣（ask Kim if she's interested before we contact an agency）。
+
+# conversation
+> W-Br2: Hi, Jonas. The courier just called. The package with the signed contracts for Delmont Industries won't reach their office until tomorrow morning.
+> M-Am: Oh, no. Their legal team wanted to review the documents today.
+> W-Br2: I know. I was thinking we could e-mail them scanned copies now, so they can start reviewing, and the originals will arrive tomorrow.
+> M-Am: Good idea. Do you have the scans?
+> W-Br2: Yes, I made copies before the package was sent. I'll forward them to their legal team right away.
+Q What did the courier report?
+A A package was lost.
+A A delivery will be late.*
+A An address was incorrect.
+A A fee has increased.
+= 正解 (B)。女子說快遞打來，合約要明天早上才會送到對方公司，比預期晚。
+Q What does the woman suggest?
+A Driving to the client's office
+A Sending documents electronically*
+A Changing the meeting date
+A Using a different courier
+= 正解 (B)。她建議現在先用電子郵件寄掃描檔（e-mail them scanned copies），讓對方先開始看。
+Q What does the woman say she did earlier?
+A She called the legal team.
+A She signed the contracts.
+A She tracked the package online.
+A She made copies of the documents.*
+= 正解 (D)。她說 I made copies before the package was sent（寄出前就先掃描存了副本）。
+
+# conversation｜coupon
+~ <table><caption>Greenway Garden Center — Spring Coupon</caption><tr><th>Purchase amount</th><th>Discount</th></tr><tr><td>$50–$99</td><td>$5 off</td></tr><tr><td>$100–$149</td><td>$15 off</td></tr><tr><td>$150–$199</td><td>$25 off</td></tr><tr><td>$200 or more</td><td>$40 off</td></tr></table>
+> M-Br2: Hi, I'd like to buy these three rose bushes and this bag of soil.
+> W-Am2: Sure. The roses are forty-five dollars each, and the soil is fifteen, so that comes to one hundred and fifty dollars.
+> M-Br2: Great. I have this coupon from your newsletter. Can I use it today?
+> W-Am2: Yes, it's valid until the end of the month. By the way, would you like us to deliver these? It's free for orders over one hundred dollars.
+> M-Br2: That would be great. My car's too small for the bushes.
+Q What is the man buying?
+A Gardening tools
+A Plants and soil*
+A Flower seeds
+A A garden bench
+= 正解 (B)。他說要買三株玫瑰和一袋土（three rose bushes and this bag of soil）。
+Q Look at the graphic. How much of a discount will the man receive?
+A $5
+A $15
+A $25*
+A $40
+= 正解 (C)。三株玫瑰各 45 美元加上 15 美元的土，總共 150 美元。對照優惠券，$150–$199 是折 $25。
+Q Why does the man accept the woman's offer?
+A He wants to save time.
+A His vehicle is not large enough.*
+A He lives far away.
+A He has to go back to work.
+= 正解 (B)。他說 My car's too small for the bushes（我的車太小，放不下玫瑰），所以接受免費送貨。
+
+# conversation｜bar graph
+~ <table><caption>Online Orders by Region (This Quarter)</caption><tr><th>Region</th><th>Orders</th></tr><tr><td>North</td><td>4,200</td></tr><tr><td>South</td><td>3,100</td></tr><tr><td>East</td><td>5,600</td></tr><tr><td>West</td><td>1,900</td></tr></table>
+> W-Au: Kevin, have you seen this quarter's online order numbers?
+> M-Cn: Yes. The East region is doing really well, as usual.
+> W-Au: It is. But I'm more concerned about the region with the fewest orders. We opened a new warehouse there in the spring, so I expected more growth.
+> M-Cn: Customers there may not know that delivery times are faster now. Maybe we should run an advertising campaign that focuses on fast delivery.
+> W-Au: Let's do that. Could you draft a budget for the campaign by Friday?
+Q Look at the graphic. Which region is the woman concerned about?
+A North
+A South
+A West*
+A East
+= 正解 (C)。她擔心的是訂單最少的地區（the region with the fewest orders）。對照圖表，West 只有 1,900 筆，最少。
+Q What does the man suggest?
+A Closing a warehouse
+A Running an advertising campaign*
+A Hiring more drivers
+A Lowering prices
+= 正解 (B)。他建議做一個強調快速到貨的廣告活動（run an advertising campaign）。
+Q What does the woman ask the man to do by Friday?
+A Visit a warehouse
+A Contact customers
+A Prepare a budget*
+A Write a press release
+= 正解 (C)。她說 Could you draft a budget for the campaign by Friday?（週五前擬好活動預算）。
+
+# conversation｜room schedule
+~ <table><caption>Conference Room Bookings — Thursday</caption><tr><th>Room</th><th>Available</th></tr><tr><td>Maple Room</td><td>9:00–10:00</td></tr><tr><td>Cedar Room</td><td>10:00–12:00</td></tr><tr><td>Pine Room</td><td>1:00–2:00</td></tr><tr><td>Oak Room</td><td>3:00–5:00</td></tr></table>
+> M-Am: Liz, I need to book a room on Thursday for a meeting with the Hanley Group. We'll need about two hours.
+> W-Cn: Let's see. Do you have a preference for morning or afternoon?
+> M-Am: The clients are flying in that morning, so their flight won't land until eleven. It'll have to be the afternoon.
+> W-Cn: OK. There's only one room free long enough then. I'll book it for you now.
+> M-Am: Thanks. Could you also order some coffee and snacks for the meeting?
+Q Why does the man need a room?
+A To meet with clients*
+A To interview a job applicant
+A To hold a training session
+A To give a presentation to staff
+= 正解 (A)。他要訂房間和 Hanley Group 開會，後面也說 The clients are flying in（客戶搭飛機來），是客戶會議。
+Q Look at the graphic. Which room will the woman most likely book?
+A Maple Room
+A Oak Room*
+A Pine Room
+A Cedar Room
+= 正解 (B)。會議要兩小時，而且只能排下午。對照表格，下午有兩小時空檔的只有 Oak Room（3:00–5:00）；Pine Room 只有一小時。
+Q What does the man ask the woman to order?
+A Lunch
+A A taxi
+A Refreshments*
+A Some equipment
+= 正解 (C)。他請她訂一些咖啡和點心（coffee and snacks），也就是茶點。

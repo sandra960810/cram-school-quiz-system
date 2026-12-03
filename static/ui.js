@@ -3,10 +3,9 @@
  * 其他頁面可以呼叫 UI.play('tap' | 'right' | 'left' | 'star' | 'unstar' | 'done' | 'error')。
  */
 (function () {
-    const STORE_KEY = 'quiz-sound-on';
     let ctx = null;
     let soundOn = true;
-    try { soundOn = localStorage.getItem(STORE_KEY) !== '0'; } catch (e) { /* 無痕模式等情況 */ }
+    // 以前在「聲音」面板關掉的音效不再採用（面板已拿掉，學生沒地方再打開）
 
     function audio() {
         if (!ctx) {
@@ -103,7 +102,8 @@
     // 發音：一律自動挑最像真人的語音（Natural / Neural 神經語音優先），不讓學生自己選語音
     // ------------------------------------------------------------------
     // 2026-11 起拿掉「口音、語音」選單：學生選到機械語音反而唸得更差，所以統一自動挑；
-    // 英文固定英國腔（雅思常用，伺服器音檔也是 en-GB-SoniaNeural），只留語速可以調。
+    // 英文固定美式發音（2026-12 使用者反映單字「太英國腔」）：Edge 挑 Jenny（咬字清楚，Ava 太口語、使用者覺得不清楚），
+    // 伺服器音檔也是 en-US-JennyNeural（word_audio.py 的 EN）；單一個單字放慢到 0.9 倍。雅思口說考官（speak_test.html）呼叫時帶 accent: 'GB'，維持英國腔。
     // 韓檢頁面（<html data-exam="topik">）唸韓文、日檢（jlpt）唸日文，其他頁面唸英文；各語言的語速設定分開存
     const FOREIGN = {
         topik: { name: '韓文', re: /^ko[-_]/i, store: '-ko', bcp: 'ko-KR', accent: 'KR', test: '안녕하세요? 한국어 공부를 시작해 볼까요?' },
@@ -111,20 +111,23 @@
     }[document.documentElement.dataset.exam] || null;
     const LANG_RE = FOREIGN ? FOREIGN.re : /^en[-_]/i;
     const VOICE_KEY = 'quiz-voice-settings' + (FOREIGN ? FOREIGN.store : '');
-    let voiceSettings = { accent: 'GB', rate: 'normal', voiceName: '' };
+    let voiceSettings = { accent: 'US', rate: 'normal', voiceName: '' };
     try { Object.assign(voiceSettings, JSON.parse(localStorage.getItem(VOICE_KEY) || '{}')); } catch (e) { /* ignore */ }
     // 以前存下來的語音與口音選擇一律不再採用，改成自動挑
     voiceSettings.voiceName = '';
-    voiceSettings.accent = 'GB';
+    voiceSettings.accent = 'US';
+    voiceSettings.rate = 'normal';     // 語速設定也跟著面板拿掉；需要慢速的地方由呼叫端指定 rate
     // 同樣是神經語音時，優先挑發音清楚的成人標準聲（Maisie、Ana 是兒童聲，不適合當單字示範）
     const PREFERRED = FOREIGN
         ? { KR: ['sunhi', 'injoon', 'hyunsu'], JP: ['nanami', 'keita', 'aoi'] }[FOREIGN.accent]
-        : ['sonia', 'ryan', 'libby', 'thomas', 'aria', 'jenny', 'guy', 'andrew', 'emma', 'ava', 'brian', 'natasha', 'william'];
+        : { US: ['jenny', 'guy', 'aria', 'michelle', 'christopher', 'eric', 'emma', 'andrew', 'brian', 'ava', 'samantha'],
+            GB: ['sonia', 'ryan', 'libby', 'thomas'] };
     const CHILD_VOICES = /\b(maisie|ana)\b/;
     const RATES = { slow: 0.75, normal: 0.95 };
 
-    // 分數越高越像真人；accent 是 'GB'（英國，雅思常用）或 'US'
+    // 分數越高越像真人；accent 是 'US'（美式，單字發音預設）或 'GB'（英國，雅思口說考官）
     function voiceScore(v, accent) {
+        accent = accent === 'GB' ? 'GB' : 'US';
         if (!LANG_RE.test(v.lang)) return -1;
         const n = v.name.toLowerCase();
         let score = 10;
@@ -136,28 +139,27 @@
         if (n.includes('siri')) score += 35;
         if (/(desktop|espeak|robot|compact)/.test(n)) score -= 30;
         if (CHILD_VOICES.test(n)) score -= 60;
-        const pref = PREFERRED.findIndex(p => n.includes(p));
+        if (!FOREIGN && n.includes('multilingual')) score -= 15;
+        // 用完整的字比對：「Ava」不能配到「AvaMultilingual」（多語版偶爾會用別的語言的腔調唸英文單字）
+        const pref = (FOREIGN ? PREFERRED : PREFERRED[accent]).findIndex(p => new RegExp('\\b' + p + '\\b').test(n));
         if (pref >= 0) score += 20 - pref;          // 名單越前面越優先（只在同等級語音之間分高下）
         const lang = v.lang.replace('_', '-').toUpperCase();
         if (FOREIGN) score += 0;
-        else if (lang === 'EN-' + accent) score += 25;
+        else if (lang === 'EN-' + accent) score += 60;     // 口音優先於語音名單：寧可挑同口音的其他神經語音
         else if (lang === 'EN-AU' || lang === 'EN-GB' || lang === 'EN-US') score += 5;
         if (!v.localService) score += 3;
         return score;
     }
 
-    function englishVoices() {
+    function englishVoices(accent) {
         if (!window.speechSynthesis) return [];
-        return speechSynthesis.getVoices().filter(v => voiceScore(v, voiceSettings.accent) >= 0);
+        return speechSynthesis.getVoices().filter(v => voiceScore(v, accent) >= 0);
     }
 
-    function pickVoice() {
-        const voices = englishVoices();
-        return voices.sort((a, b) => voiceScore(b, voiceSettings.accent) - voiceScore(a, voiceSettings.accent))[0] || null;
-    }
-
-    function saveVoiceSettings() {
-        try { localStorage.setItem(VOICE_KEY, JSON.stringify(voiceSettings)); } catch (e) { /* ignore */ }
+    function pickVoice(accent) {
+        accent = accent || voiceSettings.accent;
+        const voices = englishVoices(accent);
+        return voices.sort((a, b) => voiceScore(b, accent) - voiceScore(a, accent))[0] || null;
     }
 
     // ---------- 發音 ----------
@@ -169,10 +171,14 @@
     let speakSeq = 0;        // 每次發音的編號，舊的回呼不會干擾新的發音
     let serverTtsOk = true;  // 伺服器產生失敗過一次，這個分頁就不再試
 
-    function useServerAudio() {
+    function useServerAudio(opts) {
         if (!serverTtsOk || !window.Audio) return false;
         if (IS_ANDROID) return true;
-        return voiceQuality() !== 'neural';
+        const v = pickVoice(opts.accent);
+        if (voiceTier(v) !== 'neural') return true;
+        // 英文：瀏覽器只有別的口音的神經語音（例如只有英國的 Sonia）時，改播伺服器的美式音檔，口音才會一致
+        if (!FOREIGN && v.lang.replace('_', '-').toUpperCase() !== (opts.accent === 'GB' ? 'EN-GB' : 'EN-US')) return true;
+        return false;
     }
 
     function stopSpeaking() {
@@ -185,9 +191,11 @@
         opts = opts || {};
         const done = opts.onend || (() => {});
         if (!text) { done(); return; }
+        // 英文單一個單字稍微放慢（0.9 倍），每個音比較聽得清楚；例句、指定速度（慢慢聽）的照原本
+        if (!FOREIGN && opts.accent !== 'GB' && !opts.rate && !/\s/.test(String(text).trim())) opts = Object.assign({}, opts, { rate: 0.9 });
         stopSpeaking();
         const seq = speakSeq;
-        if (useServerAudio()) {
+        if (useServerAudio(opts)) {
             speakServer(text, opts, seq).catch(() => {
                 if (seq !== speakSeq) return;       // 已經換下一個字了
                 serverTtsOk = false;
@@ -201,7 +209,8 @@
     function speakServer(text, opts, seq) {
         return new Promise((resolve, reject) => {
             if (!player) { player = new Audio(); player.preload = 'auto'; }
-            const accent = FOREIGN ? FOREIGN.accent : (voiceSettings.accent === 'US' ? 'US' : 'GB');
+            // EN＝英文單字美式（Jenny）；雅思口說考官帶 accent: 'GB'（Sonia）
+            const accent = FOREIGN ? FOREIGN.accent : (opts.accent === 'GB' ? 'GB' : 'EN');
             player.onended = () => { if (seq === speakSeq && opts.onend) opts.onend(); };
             player.onerror = () => reject(new Error('音檔載入失敗'));
             player.src = `/tts?accent=${accent}&text=${encodeURIComponent(text)}`;
@@ -221,9 +230,9 @@
     function speakBrowser(text, opts, seq) {
         if (!window.speechSynthesis) { if (opts.onend) opts.onend(); return; }
         const u = new SpeechSynthesisUtterance(text);
-        const voice = pickVoice();
+        const voice = pickVoice(opts.accent);
         // Android 的 Chrome 指定 voice 時常常出錯，只指定語言比較穩
-        if (voice && !IS_ANDROID) { u.voice = voice; u.lang = voice.lang; } else { u.lang = voice ? voice.lang : (FOREIGN ? FOREIGN.bcp : 'en-GB'); }
+        if (voice && !IS_ANDROID) { u.voice = voice; u.lang = voice.lang; } else { u.lang = voice ? voice.lang : (FOREIGN ? FOREIGN.bcp : (opts.accent === 'GB' ? 'en-GB' : 'en-US')); }
         voiceQualityWarning();
         // 神經語音本來就唸得自然，用正常速度；機械語音放慢一點比較聽得懂
         let rate = opts.rate || RATES[voiceSettings.rate] || 0.95;
@@ -276,68 +285,10 @@
         setTimeout(() => t.remove(), 9000);
     }
 
-    // 語音設定面板（右下角的說話圖示）
-    function buildVoicePanel() {
-        const btn = document.createElement('button');
-        btn.className = 'ui-voice-toggle';
-        btn.dataset.sound = 'tap';
-        // 一顆有字的按鈕就好：以前右下角兩顆沒字的圓鈕，學生看不懂是什麼
-        btn.innerHTML = icon('volume') + '<span>聲音</span>';
-        btn.title = '聲音設定（音效、發音）';
-        btn.setAttribute('aria-label', '聲音設定');
-        const panel = document.createElement('div');
-        panel.className = 'ui-voice-panel';
-        panel.hidden = true;
-        document.body.append(btn, panel);
-
-        function render() {
-            const voices = englishVoices();
-            const current = pickVoice();
-            // 實際會用到的聲音：瀏覽器沒有神經語音時改播伺服器的真人級音檔
-            const server = useServerAudio();
-            const shortName = (v) => v.name.replace(/^Microsoft\s+/i, '').replace(/\s*-\s*.*$/, '').replace(/</g, '&lt;');
-            panel.innerHTML = `
-                <div class="vp-title">${icon('volume')} 聲音設定</div>
-                <label>按鈕音效
-                    <select data-k="sfx">
-                        <option value="1" ${soundOn ? 'selected' : ''}>開</option>
-                        <option value="0" ${soundOn ? '' : 'selected'}>關</option>
-                    </select></label>
-                <label>語速
-                    <select data-k="rate">
-                        <option value="normal" ${voiceSettings.rate === 'normal' ? 'selected' : ''}>正常</option>
-                        <option value="slow" ${voiceSettings.rate === 'slow' ? 'selected' : ''}>慢速</option>
-                    </select></label>
-                <div class="vp-note">${icon('check-circle')} 發音已自動選用最接近真人的聲音${
-                    server ? '（線上真人級語音）'
-                    : current ? '：' + shortName(current)
-                    : voices.length ? '' : `<br><span class="vp-bad">這個瀏覽器沒有${FOREIGN ? FOREIGN.name : '英文'}語音，請改用 <b>Edge</b> 開啟。</span>`}</div>
-                <button class="vp-test" data-sound="none">${icon('volume')} 試聽</button>`;
-            panel.querySelectorAll('select').forEach(sel => sel.addEventListener('change', () => {
-                if (sel.dataset.k === 'sfx') {
-                    soundOn = sel.value === '1';
-                    try { localStorage.setItem(STORE_KEY, soundOn ? '1' : '0'); } catch (e) { /* ignore */ }
-                    play('tap');
-                    return;
-                }
-                voiceSettings[sel.dataset.k] = sel.value;
-                saveVoiceSettings();
-                render();
-            }));
-            panel.querySelector('.vp-test').addEventListener('click', () =>
-                speak(FOREIGN ? FOREIGN.test : 'The climate is becoming warmer. Welcome to your IELTS practice.'));
-        }
-        btn.addEventListener('click', () => { panel.hidden = !panel.hidden; if (!panel.hidden) render(); });
-        document.addEventListener('click', (e) => {
-            if (!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) panel.hidden = true;
-        });
-        if (window.speechSynthesis) speechSynthesis.addEventListener('voiceschanged', () => { if (!panel.hidden) render(); });
-    }
     // 有些瀏覽器要先呼叫一次才會開始載入語音清單
     if (window.speechSynthesis) speechSynthesis.getVoices();
 
-    // 音效開關併進「聲音」面板（右下角只留一顆按鈕）
-    document.addEventListener('DOMContentLoaded', buildVoicePanel);
+    // 右下角的「聲音」按鈕與設定面板 2026-12 使用者要求刪掉：按鈕音效固定開、語速固定正常
 
     // 長單字（administrative、authorization…）在手機上會被硬切成兩行。
     // fitText 讓文字維持一行、依可用寬度自動縮小字級；縮到 min 還放不下才在空白處換行（片語），

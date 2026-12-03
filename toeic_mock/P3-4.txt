@@ -1,0 +1,331 @@
+@test 3｜4
+// Part 3 簡短對話 第 4 回（32～70 題）。題目全部原創。
+
+# conversation
+> M-Am: Hi, I'm here for a job interview with Ms. Fournier at ten o'clock. My name is Kenji Mori.
+> W-Br: Welcome, Mr. Mori. Ms. Fournier is finishing a phone call, so she'll be with you in a few minutes. Can I get you some water while you wait?
+> M-Am: No, thank you. I'm fine. Is it all right if I leave my umbrella here?
+> W-Br: Of course. There's a stand by the door. Oh, and please fill out this visitor form. You'll need to show the badge to the security guard on the fourth floor.
+Q Why is the man at the office?
+A To deliver a package
+A To fix some equipment
+A To attend an interview*
+A To meet a client
+= 正解 (C)。男子說 I'm here for a job interview with Ms. Fournier（來和 Fournier 女士面試）。
+Q What is Ms. Fournier doing now?
+A Eating lunch
+A Leading a meeting
+A Driving to the office
+A Talking on the phone*
+= 正解 (D)。女子說 Ms. Fournier is finishing a phone call（正在講完一通電話）。
+Q What does the woman ask the man to do?
+A Wait in the lobby
+A Turn off his phone
+A Show his ID card
+A Complete a form*
+= 正解 (D)。她請男子 fill out this visitor form（填這張訪客單）。要給警衛看的是訪客證，不是身分證。
+
+# conversation
+> W-Au: Ivan, have you seen the feedback from last month's customer survey?
+> M-Cn: Yes. Most of the comments were positive, but a lot of people said our checkout process online takes too long.
+> W-Au: I noticed that, too. Customers have to fill in their address twice, once for billing and once for shipping.
+> M-Cn: We could add a box they can tick if the two addresses are the same. That should be a quick change.
+> W-Au: Good idea. Can you ask the Web developer how long it would take?
+Q What are the speakers discussing?
+A Product prices
+A Delivery delays
+A Survey results*
+A Staff schedules
+= 正解 (C)。女子問男子有沒有看上個月顧客調查的回饋（feedback from last month's customer survey），兩人在討論調查結果。
+Q What problem do customers mention?
+A Items are often out of stock.
+A Customer service is hard to reach.
+A Shipping costs are too high.
+A Online payment takes too long.*
+= 正解 (D)。很多人說網路結帳流程太花時間（our checkout process online takes too long）。
+Q What will the man most likely do next?
+A Update a mailing list
+A Send a survey
+A Contact a Web developer*
+A Call some customers
+= 正解 (C)。女子請他問網頁工程師要花多久（ask the Web developer），所以他接下來會聯絡工程師。
+
+# conversation
+> M-Br2: Good afternoon, Alba Car Rentals. How can I help you?
+> W-Am: Hi, I rented a car from your airport branch this morning, and one of the tires seems to be losing air. There's a warning light on the dashboard.
+> M-Br2: I'm sorry about that. Where are you right now?
+> W-Am: I'm at a gas station about ten kilometers north of the airport, on Highway 2.
+> M-Br2: Please stay there. I'll send a service vehicle with a replacement car. It should arrive within forty minutes.
+Q Why is the woman calling?
+A To extend a rental period
+A To change a reservation
+A To report a problem with a vehicle*
+A To ask for directions to the airport
+= 正解 (C)。她說租來的車有個輪胎在漏氣，儀表板警示燈亮了，是回報車子的問題。
+Q Where is the woman now?
+A At an airport
+A At a repair shop
+A At a gas station*
+A At a hotel
+= 正解 (C)。她說 I'm at a gas station about ten kilometers north of the airport（在機場北邊十公里的加油站）。
+Q What does the man say he will do?
+A Give the woman a refund
+A Send another car*
+A Call a taxi for the woman
+A Tell her where to buy a tire
+= 正解 (B)。他說會派一輛服務車帶替代車過去（with a replacement car）。
+
+# conversation with three speakers
+> W-Cn: Thanks for coming in on short notice, Juan and Lucas. As you know, the store is reopening on Saturday after the remodeling, and we still have a lot of products to put on the shelves.
+> M-Am2: How many boxes are left?
+> W-Cn: About sixty. Most of them are in the storage room.
+> M-Au: I can start on those now. Do you want me to price them as well?
+> W-Cn: No, all of the items already have price labels. Just make sure they match the shelf signs.
+> M-Am2: I'll work on the display near the entrance, then.
+Q What will happen on Saturday?
+A A sale will end.
+A A store will reopen.*
+A A delivery will arrive.
+A A new manager will start.
+= 正解 (B)。女子說 the store is reopening on Saturday after the remodeling（店面改裝完週六重新開幕）。
+Q Where are most of the boxes?
+A In a storage room*
+A In a delivery truck
+A Near the entrance
+A Behind the counter
+= 正解 (A)。她說 Most of them are in the storage room（大部分在倉庫）。
+Q What does the woman tell Lucas?
+A The items have already been priced.*
+A The shelves need to be cleaned.
+A Some boxes are missing.
+A The signs will be delivered later.
+= 正解 (A)。Lucas 問要不要幫商品標價，她說 all of the items already have price labels（商品都已經有標價了）。
+
+# conversation
+> W-Br2: Mr. Haines, I've finished reviewing the contract with Tolliver Shipping. There's one thing I'd like to check with you.
+> M-Br: Sure. What is it?
+> W-Br2: Section four says they'll deliver within five business days, but in our meeting, they promised three.
+> M-Br: You're right. That's what they told us. I'll call their sales manager this afternoon and ask them to correct it before we sign.
+> W-Br2: Great. In the meantime, I'll finish reviewing the payment terms.
+Q What is the woman reviewing?
+A A job application
+A A contract*
+A A shipping label
+A A meeting agenda
+= 正解 (B)。她說 I've finished reviewing the contract with Tolliver Shipping（看完了和 Tolliver 物流的合約）。
+Q What problem does the woman mention?
+A A meeting was cancelled.
+A A price has increased.
+A A signature is missing.
+A A delivery time is incorrect.*
+= 正解 (D)。合約寫五個工作天內送達，但開會時對方承諾三天，送貨時間寫錯了。
+Q What will the man do this afternoon?
+A Make a phone call*
+A Sign the contract
+A Visit a warehouse
+A Prepare a payment
+= 正解 (A)。他說 I'll call their sales manager this afternoon（今天下午打給對方的業務經理）。
+
+# conversation
+> M-Cn: Hello, I'd like to sign up for the beginner pottery class that starts next week.
+> W-Am2: I'm afraid that class is already full. But we're adding a second beginner class on Thursday evenings, starting the week after.
+> M-Cn: Hmm, Thursdays are tricky. I have a standing meeting every Thursday until six thirty.
+> W-Am2: The class doesn't start until seven, and we're only a few minutes from the business district.
+> M-Cn: Oh, then that might work. Can I pay for it now?
+Q What does the man want to do?
+A Buy some pottery
+A Rent a studio
+A Teach a workshop
+A Register for a class*
+= 正解 (D)。他說 I'd like to sign up for the beginner pottery class（想報名初級陶藝課）。
+Q Why does the woman say, "The class doesn't start until seven"?
+A To suggest that the man can still attend*
+A To explain why a class is full
+A To correct an error on a Web site
+A To recommend a different class
+= 正解 (A)。男子說週四開會到六點半，她回答課程七點才開始，而且離商業區很近，意思是他開完會還來得及上課。
+Q What will the man most likely do next?
+A Call his manager
+A Attend a meeting
+A Look at a schedule
+A Make a payment*
+= 正解 (D)。男子最後說 Can I pay for it now?（我現在可以付錢嗎？），接下來會付款。
+
+# conversation
+> W-Br: Hi, Doug. I'm putting together the welcome packets for the new interns who start on Monday. Do you know if their laptops are ready?
+> M-Am2: The IT department said they'd be ready by Friday. But the interns' e-mail accounts won't be set up until Monday afternoon.
+> W-Br: Then they won't be able to log in to the training system in the morning.
+> M-Am2: Why don't we change the schedule? They could do the office tour and meet their teams in the morning, and start the online training after lunch.
+> W-Br: That makes sense. I'll update the schedule in the packets.
+Q Who are the speakers preparing for?
+A New interns*
+A Visiting clients
+A IT technicians
+A Conference speakers
+= 正解 (A)。女子說在準備週一報到的新實習生（the new interns）的迎新資料袋。
+Q What problem does the woman mention?
+A Some laptops are broken.
+A A training room is unavailable.
+A Some accounts will not be ready in time.*
+A An office tour has been cancelled.
+= 正解 (C)。電子郵件帳號週一下午才會設好，她說這樣早上就沒辦法登入訓練系統，表示帳號來不及準備好。
+Q What does the man suggest?
+A Postponing the interns' start date
+A Buying new laptops
+A Changing the order of activities*
+A Calling the IT department
+= 正解 (C)。他建議早上先參觀辦公室、認識團隊，下午再上線上訓練，也就是調換活動順序。
+
+# conversation
+> M-Br2: Excuse me, I'm looking for a book called <i>The Silent Coast</i>. The computer says you have one copy, but I couldn't find it on the shelf.
+> W-Cn: Let me check. Ah, it was returned this morning, so it might still be on the cart waiting to be put back. Just a moment.
+> M-Br2: Thanks. I need it for my book club meeting next Tuesday.
+> W-Cn: Here it is. You can borrow it for three weeks. And if you're in a book club, you might be interested in our discussion room. Groups can reserve it for free.
+Q Where most likely are the speakers?
+A At a bookstore
+A At a coffee shop
+A At a library*
+A At a publishing company
+= 正解 (C)。男子找的書剛被歸還（it was returned this morning），還能借三週（borrow it for three weeks），可知是在圖書館。
+Q Why couldn't the man find the book?
+A It was checked out by someone else.
+A It was not put back on the shelf yet.*
+A It was in a different section.
+A It had been sold.
+= 正解 (B)。女子說書今天早上才還回來，可能還在推車上等著上架（still be on the cart waiting to be put back）。
+Q What does the woman tell the man about?
+A A book signing
+A A room that groups can use*
+A A new membership card
+A A late fee
+= 正解 (B)。她說讀書會可以免費預約討論室（our discussion room. Groups can reserve it for free）。
+
+# conversation
+> W-Au: Marcus, did you hear that the Lisbon office wants us to send someone to help with their new accounting system?
+> M-Br: I did. They asked for someone for two weeks in April. Are you thinking of going?
+> W-Au: I'd love to, but my daughter's school holidays are in April. I'd rather not be away then.
+> M-Br: I understand. I could go. I helped set up the same system here last year.
+> W-Au: That's perfect. I'll tell our manager you're interested.
+Q What does the Lisbon office need help with?
+A Hiring staff
+A A new accounting system*
+A Finding a new office
+A A marketing campaign
+= 正解 (B)。女子說里斯本辦公室要派人去協助 their new accounting system（新的會計系統）。
+Q Why does the woman decline the opportunity?
+A She has never been to Lisbon.
+A She has family plans.*
+A She is not familiar with the system.
+A She is starting a new job.
+= 正解 (B)。她說女兒四月放學校假期，不想那時候離開，是因為家庭因素。
+Q Why is the man a good choice?
+A He has experience with the system.*
+A He speaks Portuguese.
+A He used to work in Lisbon.
+A He has fewer projects.
+= 正解 (A)。他說 I helped set up the same system here last year（去年幫忙在這裡設置過同一套系統），有相關經驗。
+
+# conversation with three speakers
+> M-Cn: Welcome to Harbor Lights Restaurant. Do you have a reservation?
+> W-Am2: Yes, under Kimura, for four people. Our two colleagues will be here in a few minutes.
+> M-Cn: Thank you, Ms. Kimura. Your table is ready. My colleague Sophie will show you to it.
+> W-Br2: Right this way. You requested a table by the window, so I've seated you with a view of the harbor. Would you like to see the drinks menu while you wait?
+> W-Am2: Yes, please. And could you let us know when the kitchen closes? Our colleagues are coming from the airport.
+> W-Br2: The kitchen is open until ten thirty, so there's plenty of time.
+Q What did Ms. Kimura request?
+A A window table*
+A A private room
+A A birthday cake
+A A vegetarian menu
+= 正解 (A)。Sophie 說 You requested a table by the window（您要求靠窗的桌位）。
+Q Why have some of Ms. Kimura's colleagues not arrived yet?
+A They had a meeting.
+A They are parking their car.
+A They went to the wrong restaurant.
+A They are traveling from the airport.*
+= 正解 (D)。Ms. Kimura 說 Our colleagues are coming from the airport（同事從機場過來）。
+Q What does Ms. Kimura ask about?
+A The price of a meal
+A The location of the restrooms
+A The opening hours of the kitchen*
+A The parking fee
+= 正解 (C)。她問 could you let us know when the kitchen closes?（廚房幾點關？）。
+
+# conversation｜price list
+~ <table><caption>Clearview Window Cleaning — Prices</caption><tr><th>Building</th><th>Price</th></tr><tr><td>1 floor</td><td>$150</td></tr><tr><td>2 floors</td><td>$250</td></tr><tr><td>3 floors</td><td>$340</td></tr><tr><td>4 floors</td><td>$420</td></tr></table>
+> W-Cn: Hi, I'm calling to get a price for cleaning the windows of our office building. It's on Ridley Street.
+> M-Am: Sure. How many floors does the building have?
+> W-Cn: There are four floors, but we only use the bottom three. The top floor is empty right now, so it doesn't need to be cleaned.
+> M-Am: OK. We're quite busy this month, but I have an opening next Tuesday morning.
+> W-Cn: That's fine. Will we need to move anything away from the windows?
+> M-Am: Yes, please clear any items from the windowsills inside the building before we arrive.
+Q Look at the graphic. How much will the woman most likely pay?
+A $150
+A $250
+A $340*
+A $420
+= 正解 (C)。大樓有四層，但最上層空著不用清，只清下面三層。對照價目表，3 floors 是 $340。
+Q When will the service take place?
+A Next Tuesday*
+A This afternoon
+A Next weekend
+A Next month
+= 正解 (A)。男子說 I have an opening next Tuesday morning（下週二早上有空檔）。
+Q What does the man ask the woman to do?
+A Pay in advance
+A Unlock the top floor
+A Provide a parking space
+A Remove items from windowsills*
+= 正解 (D)。他請她 clear any items from the windowsills（把窗台上的東西清開）。
+
+# conversation｜train schedule
+~ <table><caption>Departures to Brighton</caption><tr><th>Train</th><th>Departs</th><th>Arrives</th></tr><tr><td>Express 104</td><td>8:05</td><td>9:10</td></tr><tr><td>Local 216</td><td>8:20</td><td>9:40</td></tr><tr><td>Express 108</td><td>8:50</td><td>9:55</td></tr><tr><td>Local 220</td><td>9:15</td><td>10:50</td></tr></table>
+> M-Au: Haruka, we need to be at the client's office in Brighton by ten. Which train should we take?
+> W-Br: The office is about a fifteen-minute walk from the station, so we should arrive by nine forty-five at the latest.
+> M-Au: Then let's take the first train. It's an express, and we'll have time to get coffee before the meeting.
+> W-Br: Actually, I won't be able to make that one. I have to drop off some documents at the post office first.
+> M-Au: OK, then let's take the next one that gets us there in time. I'll buy the tickets online now.
+Q Where are the speakers going?
+A To a post office
+A To a train station
+A To a coffee shop
+A To a client's office*
+= 正解 (D)。男子說 we need to be at the client's office in Brighton by ten（十點前要到 Brighton 的客戶辦公室）。
+Q Why can't the woman take the first train?
+A She has an errand to do.*
+A She has to attend a meeting.
+A She forgot her ticket.
+A She needs to buy coffee.
+= 正解 (A)。她說要先去郵局寄文件（drop off some documents at the post office），有事要辦。
+Q Look at the graphic. Which train will the speakers most likely take?
+A Express 104
+A Local 216*
+A Express 108
+A Local 220
+= 正解 (B)。辦公室離車站走路十五分鐘，所以最晚 9:45 要到站。女子趕不上第一班 Express 104，下一班能在 9:45 前到的是 Local 216（9:40 到）。Express 108 雖然是快車，但 9:55 才到，來不及。
+
+# conversation｜seating chart
+~ <table><caption>Grandview Concert Hall — Seating</caption><tr><th>Section</th><th>Price per ticket</th></tr><tr><td>Orchestra</td><td>$95</td></tr><tr><td>Front Balcony</td><td>$70</td></tr><tr><td>Rear Balcony</td><td>$45</td></tr><tr><td>Side Boxes</td><td>$120</td></tr></table>
+> W-Am2: Hi, I'd like two tickets for the jazz concert on Friday night.
+> M-Br2: Certainly. Unfortunately, the orchestra section is sold out, but we still have seats in the other sections.
+> W-Am2: I'd like to be as close to the stage as possible, but I don't want to spend more than eighty dollars per ticket.
+> M-Br2: Then I'd recommend the front balcony. The view is excellent from there. Would you like me to print the tickets, or should I send them to your phone?
+> W-Am2: My phone, please. I'll give you my number.
+Q What event will the woman attend?
+A A play
+A A jazz concert*
+A A dance performance
+A A film festival
+= 正解 (B)。女子說要買星期五晚上 jazz concert（爵士音樂會）的票。
+Q Look at the graphic. How much will the woman most likely pay for each ticket?
+A $45
+A $70*
+A $95
+A $120
+= 正解 (B)。她想坐得離舞台近，但每張不超過八十美元，男子推薦 front balcony。對照表格，Front Balcony 是 $70。
+Q How will the woman receive her tickets?
+A By mail
+A At the box office
+A On her phone*
+A From a friend
+= 正解 (C)。男子問要印票還是傳到手機，她說 My phone, please（傳到我的手機）。

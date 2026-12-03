@@ -1,0 +1,214 @@
+@test 4｜3
+// Part 4 簡短獨白 第 3 回（71～100 題）。題目全部原創。
+
+# telephone message
+> W-Br: Hello, this is a message for Mr. Hamid Rahimi. I'm calling from Pageturner Books on Clifton Street. The cookbook you ordered last month has finally arrived from the publisher. We'll keep it at the front counter for you until the end of next week. When you come in, please bring the order slip we gave you, since it shows that you've already paid a deposit. Also, I wanted to let you know that the author of the book will be signing copies at our store on Saturday the twelfth. If you'd like your copy signed, you're welcome to pick it up that day. Our store is open from ten A.M. to eight P.M. every day.
+Q Where does the speaker work?
+A At a publishing company
+A At a bookstore*
+A At a restaurant
+A At a library
+= 正解 (B)。她說 I'm calling from Pageturner Books（我是 Pageturner 書店），通知客人訂的書到了。
+Q What should the listener bring to the store?
+A A photo ID
+A An order slip*
+A A credit card
+A A gift certificate
+= 正解 (B)。她說 please bring the order slip we gave you（請帶我們給您的訂購單），因為上面有已付訂金的紀錄。
+Q What will happen on Saturday the twelfth?
+A A store will open later than usual.
+A An author will sign books.*
+A A new location will open.
+A A cooking class will be held.
+= 正解 (B)。她說作者 will be signing copies at our store on Saturday the twelfth（十二號星期六會在店裡簽書）。
+
+# announcement
+> M-Br2: Attention, library visitors. The library will be closing in thirty minutes, at eight o'clock. If you'd like to borrow any materials today, please bring them to the front desk by seven forty-five. The self-checkout machines on the second floor are currently not working, so all items must be checked out at the front desk. We apologize for the inconvenience. Also, a reminder that the library will be closed this Monday for a national holiday. Items due on Monday can be returned on Tuesday without a late fee. Thank you, and have a good evening.
+Q When should listeners bring items to the front desk?
+A By seven forty-five*
+A By seven thirty
+A By eight o'clock
+A By eight fifteen
+= 正解 (A)。廣播說 please bring them to the front desk by seven forty-five（請在七點四十五分前拿到服務台），八點是閉館時間。
+Q What problem does the speaker mention?
+A Some books are missing.
+A The second floor is closed.
+A Some machines are out of order.*
+A The parking lot is full.
+= 正解 (C)。他說二樓的自助借書機目前故障（are currently not working）。
+Q According to the speaker, what will happen on Monday?
+A Late fees will increase.
+A The library will be closed.*
+A New books will arrive.
+A Hours will be extended.
+= 正解 (B)。他說 the library will be closed this Monday for a national holiday（週一國定假日閉館）。
+
+# excerpt from a meeting
+> W-Cn: Before we open for dinner tonight, I want to talk about our new online reservation system. Starting tomorrow, customers will be able to book tables through our Web site instead of calling. This should mean fewer phone calls during busy hours, so the host staff can focus on greeting guests. Every reservation will appear on the tablet at the host stand. Please check it at the start of each shift. I know some of you have questions about how it works, so the software company is sending someone here on Thursday afternoon to train everyone. I'll post the training schedule in the staff room.
+Q Where does the meeting most likely take place?
+A At a travel agency
+A At a hotel front desk
+A At a software company
+A At a restaurant*
+= 正解 (D)。她說 Before we open for dinner tonight（今晚開門做晚餐前），也提到訂位、帶位員（host staff），可知是餐廳。
+Q What benefit of the new system does the speaker mention?
+A Staff will receive fewer calls.*
+A Menus can be updated easily.
+A Customers can pay online.
+A Tables can be shared.
+= 正解 (A)。她說 This should mean fewer phone calls during busy hours（尖峰時段電話會變少），帶位員可以專心招呼客人。
+Q What will happen on Thursday?
+A A new menu will be introduced.
+A The restaurant will be closed.
+A A tablet will be replaced.
+A A training session will be held.*
+= 正解 (D)。軟體公司週四下午會派人來教大家使用（to train everyone），也就是舉辦訓練。
+
+# tour
+> M-Au: Welcome to the Ridgemont Botanical Gardens. I'm Liam, and I'll be your guide this morning. We'll begin in the tropical greenhouse, where you'll see more than two hundred species of plants from around the world. After that, we'll walk through the rose garden, which is at its best this time of year. Please stay on the paths, as some of the plants are very delicate. The tour will take about an hour and a half. Afterward, I recommend visiting our gift shop near the main entrance. Everything there is made from plants grown here, including teas and soaps. And if you show your tour ticket, you'll get ten percent off.
+Q Where will the tour begin?
+A At a gift shop
+A At a rose garden
+A At a parking area
+A At a greenhouse*
+= 正解 (D)。導覽員說 We'll begin in the tropical greenhouse（從熱帶溫室開始）。
+Q What does the speaker ask listeners to do?
+A Keep their tickets ready
+A Avoid taking photos
+A Stay on the paths*
+A Speak quietly
+= 正解 (C)。他說 Please stay on the paths（請走在步道上），因為有些植物很脆弱。
+Q How can listeners receive a discount?
+A By becoming members
+A By buying two items
+A By showing a ticket*
+A By completing a survey
+= 正解 (C)。他說 if you show your tour ticket, you'll get ten percent off（出示導覽票可打九折）。
+
+# radio broadcast
+> W-Am2: Welcome back to Small Business Today. Many of our listeners have written in asking how to find funding for a new business. Well, the city's Economic Development Office has just announced a grant program for local start-ups. Businesses that have been operating for less than two years can apply for up to fifteen thousand dollars. Now, I've read the application guidelines, and I'll be honest, they're long. But the office is holding free information sessions every Wednesday evening this month to help applicants. After the break, I'll be talking with a bakery owner who received a similar grant last year.
+Q What is the main topic of the broadcast?
+A A new grant program*
+A A tax increase
+A A business conference
+A A bank loan
+= 正解 (A)。主持人說市政府經濟發展處宣布了一個給新創的補助計畫（a grant program），整段介紹這個計畫。
+Q Why does the speaker say, "I'll be honest, they're long"?
+A To suggest that listeners may need some help*
+A To recommend that listeners hire a lawyer
+A To explain why she has not finished reading
+A To complain about a government office
+= 正解 (A)。她說申請說明很長，接著馬上提到每週三有免費說明會幫助申請者，意思是聽眾可能需要協助才能完成申請。
+Q What will the listeners hear after the break?
+A A weather update
+A An interview with a business owner*
+A Advice from a lawyer
+A A list of requirements
+= 正解 (B)。她說 After the break, I'll be talking with a bakery owner（廣告後會訪問一位麵包店老闆）。
+
+# advertisement
+> M-Am: Is your home too busy for housework? Let Sparkle Home Services help. Our trained cleaners can visit your home weekly, every two weeks, or just once before a special event. We bring all our own supplies, and we only use products that are safe for children and pets. Every visit is covered by our satisfaction guarantee. If you're not happy with any area we've cleaned, call us within twenty-four hours, and we'll come back and clean it again for free. Book your first visit online this month and receive a free carpet cleaning.
+Q What is being advertised?
+A A pet store
+A A furniture store
+A A cleaning service*
+A A moving company
+= 正解 (C)。廣告是 Sparkle Home Services，提供到府打掃（trained cleaners can visit your home）。
+Q What does the speaker say about the products the company uses?
+A They are imported.
+A They are sold online.
+A They have a pleasant smell.
+A They are safe for animals.*
+= 正解 (D)。他說 we only use products that are safe for children and pets（只用對小孩和寵物安全的產品）。
+Q What is offered to customers who book this month?
+A An extra visit
+A A discount on supplies
+A A free carpet cleaning*
+A A gift card
+= 正解 (C)。他說這個月上網預約第一次服務，就送 a free carpet cleaning（免費清洗地毯）。
+
+# news report
+> W-Au: In local news, Corvell Industries officially opened its new solar panel factory in Glenwood this morning. The factory will employ about four hundred workers, making it one of the largest employers in the area. At the opening ceremony, Mayor Ruth Adler said the factory would bring much-needed jobs to the region. Corvell chose Glenwood because of its location near the highway and the rail line, which will make it easier to ship products across the country. The company is still hiring and will hold a job fair at the Glenwood Community Center next Saturday.
+Q What is the news report mainly about?
+A A highway expansion
+A A new mayor
+A A factory opening*
+A A rail line closure
+= 正解 (C)。報導開頭說 Corvell Industries 今天早上正式啟用了 Glenwood 的太陽能板新工廠（opened its new solar panel factory）。
+Q Why did the company choose Glenwood?
+A Because of its skilled workers
+A Because land prices are low
+A Because the mayor offered tax breaks
+A Because of its transportation links*
+= 正解 (D)。報導說選 Glenwood 是因為靠近高速公路和鐵路（near the highway and the rail line），方便運送產品。
+Q What will take place next Saturday?
+A A job fair*
+A A ribbon-cutting ceremony
+A A factory tour
+A A town meeting
+= 正解 (A)。公司還在招人，下週六會在社區中心舉辦 a job fair（徵才博覽會）。
+
+# introduction
+> M-Cn: Good afternoon, and welcome to the third session of our workshop on customer communication. I'm happy to introduce our next speaker, Ms. Harriet Olsen. Ms. Olsen has spent fifteen years managing call centers for some of the country's biggest airlines. She's also the author of a popular guide to handling difficult customer calls. Today, she'll be sharing some simple techniques for staying calm and helpful when customers are upset. At the end of her talk, she'll take questions from the audience, so please write down anything you'd like to ask. Please join me in welcoming Ms. Olsen.
+Q What is the workshop about?
+A Airline safety
+A Customer communication*
+A Writing for publication
+A Hiring call center staff
+= 正解 (B)。他說 welcome to the third session of our workshop on customer communication（歡迎參加顧客溝通工作坊）。
+Q What has Ms. Olsen done?
+A Written a book*
+A Trained flight attendants
+A Started an airline
+A Designed a phone system
+= 正解 (A)。介紹說她是 the author of a popular guide（一本暢銷指南的作者），也就是寫過書。
+Q What are listeners encouraged to do?
+A Write down their questions*
+A Fill out an evaluation form
+A Move to the front rows
+A Turn off their phones
+= 正解 (A)。他說演講結束會開放提問，所以 please write down anything you'd like to ask（請把想問的寫下來）。
+
+# talk｜floor plan
+~ <table><caption>Hall C — Exhibitor Booths</caption><tr><td>Booth 1<br>(next to Entrance)</td><td>Booth 2<br>(next to Café)</td></tr><tr><td>Booth 3<br>(next to Stage)</td><td>Booth 4<br>(next to Restrooms)</td></tr></table>
+> W-Br2: OK, team, thanks for helping set up for tomorrow's trade show. As you know, we were originally assigned the booth next to the restrooms, but I asked the organizers if we could move, and they agreed. We're now in the booth beside the stage. That's good news, because the product demonstrations on the stage will draw large crowds. Since we'll have more visitors, I've ordered an extra five hundred brochures. They should arrive tonight. Mario, could you come back early tomorrow morning to set them out before the doors open at nine?
+Q Look at the graphic. Which booth will the speaker's company use?
+A Booth 1
+A Booth 2
+A Booth 4
+A Booth 3*
+= 正解 (D)。她說原本分到廁所旁的攤位，後來換到舞台旁（the booth beside the stage）。對照圖表，舞台旁是 Booth 3。
+Q Why is the speaker pleased about the new location?
+A It is larger than the old one.
+A It will attract more visitors.*
+A It has better lighting.
+A It is close to the café.
+= 正解 (B)。她說舞台上的產品示範會吸引大批人潮（will draw large crowds），攤位就在旁邊，訪客會比較多。
+Q What does the speaker ask Mario to do?
+A Arrive early to set out brochures*
+A Pick up some brochures tonight
+A Give a product demonstration
+A Talk to the organizers
+= 正解 (A)。她請 Mario 明天早上早點來，在九點開門前把手冊擺好（set them out）。
+
+# telephone message｜invoice
+~ <table><caption>Greenleaf Office Furniture — Invoice</caption><tr><th>Item</th><th>Price</th></tr><tr><td>Desk chairs (×6)</td><td>$900</td></tr><tr><td>Filing cabinet</td><td>$250</td></tr><tr><td>Bookshelf</td><td>$180</td></tr><tr><td>Delivery</td><td>$60</td></tr></table>
+> M-Br: Hi, Ms. Lindgren. This is Alan from Greenleaf Office Furniture. I'm calling about the invoice we sent you yesterday. I'm afraid there's a mistake on it. Because your order was over one thousand dollars, the delivery should have been free. I've removed that charge and e-mailed you a corrected invoice. Also, the filing cabinet you ordered is currently out of stock at our warehouse. We expect to receive more next week. If you'd prefer not to wait, we have a similar model in gray that we could deliver with the rest of your order on Friday. Please let me know which you'd prefer.
+Q Look at the graphic. Which amount has been removed from the invoice?
+A $60*
+A $180
+A $250
+A $900
+= 正解 (A)。他說訂單超過一千美元應該免運費，已經把那筆費用拿掉。對照發票，Delivery（運費）是 $60。
+Q What does the speaker say about the filing cabinet?
+A It was damaged in delivery.
+A It costs more than expected.
+A It comes only in gray.
+A It is temporarily unavailable.*
+= 正解 (D)。他說 the filing cabinet you ordered is currently out of stock（目前缺貨），下週才會進貨。
+Q What does the speaker ask the listener to do?
+A Pay the invoice by Friday
+A Tell him her preference*
+A Visit the warehouse
+A Return a chair
+= 正解 (B)。他最後說 Please let me know which you'd prefer（請告訴我您想等還是換灰色款）。

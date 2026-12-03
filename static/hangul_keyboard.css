@@ -1,0 +1,44 @@
+/* 韓文螢幕鍵盤（static/hangul_keyboard.js）。顏色一律用 theme.css 的變數 */
+.hkb-panel { margin-top: 10px; -webkit-user-select: none; user-select: none; }
+.hkb-head { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.hkb-mode { display: inline-flex; border-radius: 999px; box-shadow: var(--edge); overflow: hidden; flex: none; }
+.hkb-mode-btn { border: none; background: #fff; color: var(--muted); font-family: inherit; font-size: 14px; font-weight: bold;
+                padding: 8px 14px; cursor: pointer; min-height: 36px; }
+.hkb-mode-btn.on { background: var(--primary); color: #fff; }
+.hkb-note { flex: 1 1 200px; line-height: 1.5; }
+.hkb-touch { display: none; }
+.hkb-fold { border: none; background: none; color: var(--primary); font-family: inherit; font-size: 13px; font-weight: bold;
+            text-decoration: underline; cursor: pointer; padding: 8px 4px; flex: none; }
+.hkb-keys { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.hkb-row { display: flex; justify-content: center; gap: 5px; }
+.hkb-key { position: relative; flex: 1 1 0; max-width: 56px; min-width: 0; height: 48px; border: none; border-radius: 8px;
+           background: var(--surface-2); box-shadow: var(--edge); font-size: 21px; color: var(--ink); cursor: pointer;
+           font-family: inherit; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.hkb-key:hover { background: var(--primary-50); }
+.hkb-key:active, .hkb-key.hit { background: var(--primary); color: #fff; }
+.hkb-key:active i, .hkb-key.hit i { color: #fff; }
+.hkb-key i { position: absolute; font-style: normal; line-height: 1; color: var(--muted); pointer-events: none; }
+.hkb-alt { top: 4px; right: 5px; font-size: 12px; }
+.hkb-lat { bottom: 4px; left: 6px; font-size: 11px; font-family: Arial, sans-serif; }
+.hkb-key.fn { flex-grow: 1.6; max-width: 92px; font-size: 14px; font-weight: bold; color: var(--ink); white-space: nowrap; }
+.hkb-key.fn.on { background: var(--primary); color: #fff; }
+.hkb-key.space { flex-grow: 5; max-width: 300px; font-size: 14px; color: var(--muted); }
+/* 刪除鍵按住連續刪：手指稍微滑動也不要被當成捲動而中斷 */
+.hkb-key[data-k="back"] { touch-action: none; -webkit-touch-callout: none; }
+/* 第二排比第一排往右半個鍵，和實體鍵盤一樣 */
+.hkb-row.half { padding: 0 calc((100% - min(100%, 605px)) / 2 + min(100%, 605px) / 20); }
+
+/* 手機、平板：按鍵佔滿寬度、加高，不顯示英文字母對照 */
+@media (pointer: coarse), (max-width: 640px) {
+    .hkb-pc { display: none; }
+    .hkb-touch { display: inline; }
+    .hkb-lat { display: none; }
+    .hkb-keys { gap: 7px; }
+    .hkb-row { gap: 4px; }
+    .hkb-key { max-width: none; height: 50px; font-size: 22px; border-radius: 7px; }
+    .hkb-key.fn { max-width: none; font-size: 12px; letter-spacing: -0.5px; }
+    .hkb-key.space { max-width: none; }
+    .hkb-row.half { padding: 0 5%; }
+    .hkb-note { flex-basis: 100%; order: 3; font-size: 12px; }
+    .hkb-fold { margin-left: auto; }
+}

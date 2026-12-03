@@ -1,0 +1,423 @@
+@test L｜1
+// 托福模擬考 聽力 第 1 回（2026 新制）。題目全部原創。
+// 錄音不能有阿拉伯數字、縮寫、符號；每題的 " 根據要逐字出現在錄音裡。
+
+# response
+> W1: Have you picked up your new student ID card yet?
+A Yes, I got it from the office this morning.*
+A I'd rather pick a different seat.
+A No, my student number is on the form.
+A The card shop closes early on Fridays.
+" Have you picked up your new student ID card yet
+= 正解 (A)。錄音：Have you picked up your new student ID card yet?（你拿新的學生證了嗎？）A「拿了，今天早上去辦公室拿的」直接回答。B 把 picked up 聯想成 pick（挑選）；C 答非所問；D 用 card 製造同字陷阱。
+
+# response
+> M1: Would you mind if I borrowed your notes from Tuesday's lecture?
+A I didn't mind the lecture at all.
+A Not at all. I'll bring them tomorrow.*
+A He borrowed them last week.
+A Tuesday is fine for the exam.
+" Would you mind if I borrowed your notes
+= 正解 (B)。Would you mind if…? 是客氣地請求，回答 Not at all（一點也不介意）表示同意，B 再說明天帶來，最自然。A 重複 mind 但意思不對；C 主詞 He 不知道是誰；D 答非所問。
+
+# response
+> W2: The biology lab is so crowded this semester.
+A I'll check the lab results later.
+A Biology was my favorite subject in high school.
+A Maybe we should go early to get a station.*
+A The semester ends in May.
+" The biology lab is so crowded this semester
+= 正解 (C)。說話者抱怨生物實驗室這學期好擠，C「也許我們該早點去才佔得到位子」針對擁擠提出辦法。A、B、D 只是重複 lab、biology、semester 這些字，沒有回應「擁擠」。
+
+# response
+> M2: Why didn't you come to the career workshop yesterday?
+A Because the workshop is next door.
+A I'm planning a career in marketing.
+A Yes, it was very helpful.
+A I had a dentist appointment I couldn't move.*
+" Why didn't you come to the career workshop yesterday
+= 正解 (D)。問「你昨天為什麼沒來職涯工作坊？」D「我有一個不能改時間的牙醫預約」說明原因。A 雖然用 Because 開頭但內容不合理；B 重複 career；C 用 Yes 回答 Why 問句，文法上就不對。
+
+# response
+> W3: I can't believe the bookstore is out of the course reader again.
+A I know. Maybe the professor can post it online.*
+A The reader was written by three authors.
+A I believe it's on the second floor.
+A Again? I've already read that novel.
+" the bookstore is out of the course reader again
+= 正解 (A)。說話者抱怨書店的課程講義又賣完了，A「是啊，也許教授可以放到網路上」表示同感並提出辦法。C 用 believe 做同字陷阱；D 把 reader 誤會成小說。
+
+# response
+> M3: Do you want to grab lunch before or after the seminar?
+A The seminar is about climate policy.
+A After would be better. I'm not hungry yet.*
+A I grabbed it from the shelf.
+A Yes, I'd love to.
+" before or after the seminar
+= 正解 (B)。這是「前或後」的選擇疑問句，要選一個；B「之後比較好，我還不餓」。D 用 Yes 回答選擇疑問句是常見陷阱；C 把 grab 當成「拿」。
+
+# response
+> W1: Professor Hill said the midterm will cover the first six chapters.
+A Really? I thought it was only the first four.*
+A She covered the chairs with a cloth.
+A The midterm grade was posted online.
+A Six students missed the class.
+" the midterm will cover the first six chapters
+= 正解 (A)。說話者轉述期中考範圍是前六章，A「真的？我以為只有前四章」是自然的驚訝回應。B 把 cover（涵蓋）當成「蓋住」；C、D 重複 midterm、six 這些字。
+
+# response
+> M1: Weren't you going to change your major to economics?
+A The major cities are on the coast.
+A I'll change trains at the next stop.
+A I'm still deciding. I want to take one more class first.*
+A Economics is a popular subject.
+" Weren't you going to change your major to economics
+= 正解 (C)。否定疑問句表示驚訝：「你不是要轉經濟系嗎？」C「我還在考慮，想先再修一門課」回應最自然。A 把 major 當形容詞「主要的」；B 把 change 用在換車；D 只是一句不相關的事實。
+
+# response
+> W2: The printer in the computer lab isn't working again.
+A I'll print my essay tonight.
+A Let's tell the technician at the front desk.*
+A She's been working there for years.
+A The lab opens at eight.
+" The printer in the computer lab isn't working again
+= 正解 (B)。說話者說電腦教室的印表機又壞了，B「我們去告訴櫃台的技術人員」提出解決辦法。C 把 working（運作）誤用成「工作」；A、D 沒有回應印表機壞掉。
+
+# response
+> M2: How long did it take you to finish the reading assignment?
+A About two hours, but it was worth it.*
+A It's a long book about rivers.
+A I read it in the library.
+A The assignment is due Friday.
+" How long did it take you to finish the reading assignment
+= 正解 (A)。How long 問「花多久時間」，A「大約兩個小時，但很值得」直接回答。B 用 long 製造同字陷阱；C 回答地點；D 回答截止日。
+
+# response
+> W3: I'm thinking about joining the volunteer program at the hospital.
+A The hospital is across from the park.
+A I joined the two pieces together.
+A Thank you, but I'm feeling better now.
+A That sounds great. You'd learn a lot there.*
+" joining the volunteer program at the hospital
+= 正解 (D)。說話者說在考慮加入醫院的志工計畫，D「聽起來很棒，你會學到很多」是給予鼓勵的回應。A 只說醫院位置；B 把 joining 當「接合」；C 以為對方生病。
+
+# response
+> M3: Could you tell me where the financial aid office is?
+A I'm sorry, I don't have any cash with me.
+A It's on the third floor of Baker Hall.*
+A The office closes at noon.
+A Yes, I applied for aid last year.
+" where the financial aid office is
+= 正解 (B)。問「助學貸款（獎助學金）辦公室在哪裡？」B「在貝克大樓三樓」回答地點。A 把 financial 聯想成現金；C 回答時間；D 用 Yes 回答 where 問句，也答非所問。
+
+# response
+> W1: Didn't the field trip get canceled because of the storm?
+A Only the morning part. We're still going after lunch.*
+A The storm was on the news.
+A We'll trip over those cables.
+A I'll cancel my subscription.
+" Didn't the field trip get canceled because of the storm
+= 正解 (A)。問「戶外教學不是因為暴風雨取消了嗎？」A「只取消早上的部分，午餐後還是要去」更正對方的資訊。B 只重複 storm；C 把 trip 當動詞「絆倒」；D 重複 cancel。
+
+# conversation｜A student talks with an academic advisor.
+> W2: Hi, Professor Grant. Thanks for seeing me. I'm thinking about adding a minor in computer science.
+> M1: That's a great idea. Have you looked at the requirements yet?
+> W2: I have. It's six courses, and I've already taken the introduction class. My problem is that two of the required courses are only offered in the spring, and next spring I'm planning to study abroad.
+> M1: I see. Well, one option is to take those courses during the summer session. The summer versions move faster, but they count exactly the same.
+> W2: Oh, I didn't know they were offered in the summer.
+> M1: They are, but they fill up quickly. Registration opens in March, so put a reminder in your calendar.
+Q What is the student's problem?
+A She has not taken the introductory course.
+A Some courses she needs conflict with her study abroad plans.*
+A She does not know which minor to choose.
+A The computer science department has closed its minor.
+" two of the required courses are only offered in the spring, and next spring I'm planning to study abroad
+= 正解 (B)。學生說兩門必修課只在春季開，而她明年春天要出國交換，時間衝突，選 B。A 錯，她已經修過入門課；C 錯，她已經決定要輔修資工。
+Q What does the advisor suggest?
+A Taking the courses in a shorter summer term*
+A Delaying her study abroad program
+A Choosing a different minor
+A Asking the department to change the schedule
+" take those courses during the summer session
+= 正解 (A)。指導老師說 take those courses during the summer session，暑修課程進度比較快（move faster），也就是較短的暑期學期，選 A。B 是常見的直覺答案，但老師沒有這樣建議。
+
+# conversation｜A student talks with a housing office employee.
+> M2: Hi. I live in Carver Hall, and I was wondering if I could switch to a different room.
+> W1: Is there a problem with your roommate?
+> M2: No, he's great. It's the location. My room is right above the laundry room, and the machines run until midnight. I have early classes, so I'm not getting enough sleep.
+> W1: I understand. Room changes usually happen at the end of the semester, but we do have one opening on the fourth floor of your building right now.
+> M2: Really? That would be perfect.
+> W1: The only thing is that it's a single room, so it costs a bit more each month. Would that be okay?
+> M2: Hmm, let me check with my parents tonight and come back tomorrow.
+Q Why does the student want to change rooms?
+A He does not get along with his roommate.
+A His room is too far from his classes.
+A Noise from below keeps him awake.*
+A His room is too expensive.
+" the machines run until midnight
+= 正解 (C)。學生說房間在洗衣間正上方，洗衣機運轉到半夜，他睡不夠，也就是樓下的噪音讓他睡不著，選 C。A 是陷阱：他說室友很好；D 是後來提到新房間比較貴，不是原因。
+Q What will the student probably do next?
+A Move into the fourth floor room tonight
+A Wait until the end of the semester
+A Ask his roommate to move with him
+A Talk with his parents about the cost*
+" let me check with my parents tonight
+= 正解 (D)。員工說單人房每個月比較貴，學生說 let me check with my parents tonight，他會先和父母討論費用，選 D。A 太快，他還沒決定；B 是一般換房的時間，但現在正好有空房，不用等。
+
+# conversation｜Two students talk about a group project.
+> W3: Hey, Marcus. Have you heard from Kevin? We need his part of the presentation by Thursday.
+> M3: I sent him two messages, but he hasn't answered. I think he's been sick this week.
+> W3: Oh, I didn't know that. I hope he's okay. But we still have to be ready.
+> M3: Right. Why don't we split his section between the two of us? It's only the part about survey results, and I already have the data.
+> W3: That works. I can make the charts if you write the explanation.
+> M3: Deal. And if Kevin feels better, he can present the conclusion instead.
+Q What are the students mainly discussing?
+A How to finish a project when a group member is unavailable*
+A Which topic to choose for their presentation
+A Why their survey results were surprising
+A Whether to ask the professor for more time
+" we still have to be ready
+= 正解 (A)。組員 Kevin 生病沒回訊息，兩人討論怎麼分掉他的部分、照樣準時完成，選 A。D 是一般人可能的做法，但對話完全沒提到要延期。
+Q What does the woman offer to do?
+A Contact Kevin again
+A Collect more survey data
+A Create the charts for the presentation*
+A Present the conclusion
+" I can make the charts if you write the explanation
+= 正解 (C)。女生說 I can make the charts if you write the explanation（我來做圖表，你寫說明），選 C。D 是陷阱：結論是建議等 Kevin 好了由他來報告。
+
+# conversation｜A student talks with a dining services employee.
+> M1: Excuse me. I think there's a mistake on my meal card. It says I only have three meals left this week, but I've only eaten here twice.
+> W2: Let me take a look. Ah, I see. You were charged for breakfast on Monday, but there's a note that says the card reader was broken that morning.
+> M1: That's right. I wasn't even on campus on Monday.
+> W2: Then the charge must have been an error. I'll add the meal back to your card now. You should see it within an hour.
+> M1: Thanks. Should I do anything else?
+> W2: No, that's all. But if it doesn't show up by tonight, just come back and ask for the manager.
+Q Why does the man go to see the employee?
+A He wants to buy a new meal plan.
+A He lost his meal card on Monday.
+A His card shows fewer meals than it should.*
+A He wants to complain about the breakfast menu.
+" It says I only have three meals left this week, but I've only eaten here twice
+= 正解 (C)。男生說卡上顯示這週只剩三餐，但他只吃過兩次，餐數被多扣了，選 C。B 是陷阱：星期一是讀卡機壞掉的日子，他沒有弄丟卡。
+Q What does the woman say she will do?
+A Replace the broken card reader
+A Call the manager right away
+A Return the missing meal to his account*
+A Give him a free breakfast tomorrow
+" I'll add the meal back to your card now
+= 正解 (C)。員工說 I'll add the meal back to your card now（現在把那一餐加回卡裡），選 C。B 是陷阱：只有到晚上還沒顯示時，男生才要回來找經理。
+
+# conversation｜A student talks with a biology professor.
+> W1: Professor Adams, I missed the lab on Wednesday because I had a fever. Is there any way I can make it up?
+> M2: I'm sorry to hear that. Are you feeling better now?
+> W1: Much better, thanks.
+> M2: Good. We can't repeat the whole experiment, since the plant samples only grow for one week. But the teaching assistant recorded all the measurements.
+> W1: So I could use the class data?
+> M2: Exactly. Get the data from her, write up the lab report on your own, and bring me a note from the health center. Then it won't count as an absence.
+Q Why can't the student repeat the experiment?
+A The teaching assistant is too busy.
+A The lab room is closed for the week.
+A The materials needed are no longer usable.*
+A The professor does not allow makeup labs.
+" the plant samples only grow for one week
+= 正解 (C)。教授說植物樣本只長一個星期，所以沒辦法重做整個實驗，也就是材料已經不能用了，選 C。D 是陷阱：教授其實給了補救方法，不是不准補。
+Q What must the student do so the absence is not counted?
+A Write a report and provide a note from a clinic*
+A Repeat the experiment with another class
+A Take a short quiz in the professor's office
+A Help the teaching assistant measure plants
+" bring me a note from the health center
+= 正解 (A)。教授說要拿助教的數據自己寫實驗報告，再帶健康中心的證明，就不算缺席，health center 的證明＝a note from a clinic，選 A。
+
+# announcement｜Listen to an announcement at a university.
+> M3: Attention, students. The spring career fair, which was scheduled for this Friday in the gym, has been moved to next Tuesday because the gym floor is being refinished. The fair will now take place in the Student Center ballroom from ten in the morning until three in the afternoon. More than forty companies will attend, so please bring several copies of your resume.
+Q Why has the career fair been moved?
+A More companies wanted to attend.
+A Work is being done on the original location.*
+A Friday is a school holiday.
+A The Student Center was not available on Friday.
+" because the gym floor is being refinished
+= 正解 (B)。廣播說體育館的地板正在重新整修（the gym floor is being refinished），所以延期換地點，選 B。A 是陷阱：有四十多家公司參加，但不是延期原因。
+Q What are students advised to do?
+A Register online before Tuesday
+A Meet in the gym first
+A Arrive before ten in the morning
+A Bring more than one copy of their resume*
+" please bring several copies of your resume
+= 正解 (D)。廣播最後說 please bring several copies of your resume（請帶幾份履歷），選 D。C 是陷阱：十點是開始時間，廣播沒說要提早到。
+
+# announcement｜Listen to an announcement in a library.
+> W3: Good evening. This is a reminder that the third floor of the library is a silent study area. Phone calls and group discussions are not permitted there. If you need to work with classmates, group study rooms are available on the second floor and can be reserved at the front desk. Also, please remember that the library will close one hour early tonight for maintenance.
+Q What is the main purpose of the announcement?
+A To explain the rules for one part of the library*
+A To announce the opening of new study rooms
+A To ask students to return books
+A To introduce new library staff
+" the third floor of the library is a silent study area
+= 正解 (A)。廣播主要在提醒三樓是安靜自習區、不能講電話或討論，也就是說明圖書館某個區域的規定，選 A。B 是陷阱：討論室本來就有，不是新開的。
+Q What does the speaker say about tonight?
+A Group study rooms will be closed.
+A The third floor will be used for maintenance.
+A The library will close earlier than usual.*
+A Phone calls will be allowed on the third floor.
+" the library will close one hour early tonight
+= 正解 (C)。廣播最後說 the library will close one hour early tonight for maintenance，今晚提早一小時關門，選 C。B 是陷阱：維修是提早關館的原因，沒說三樓要拿來維修。
+
+# announcement｜Listen to an announcement before a class.
+> W1: Before we begin, I have an announcement. Next Thursday, the novelist Maria Lopez will give a public talk about how she researches the historical settings of her books. Because the talk is during our usual class time, our class will meet in the auditorium instead of this room. Please read the first chapter of her latest novel before then.
+Q What will the guest speaker talk about?
+A How to publish a first novel
+A How she studies the time periods her books are set in*
+A The history of the university auditorium
+A Her childhood as a student
+" how she researches the historical settings of her books
+= 正解 (B)。廣播說作家要談 how she researches the historical settings of her books（她如何研究小說裡的歷史背景），也就是小說發生的年代，選 B。
+Q What should students do before next Thursday?
+A Buy a ticket for the talk
+A Read part of a book*
+A Write questions for the speaker
+A Go to the auditorium to reserve a seat
+" Please read the first chapter of her latest novel
+= 正解 (B)。老師請大家先讀她最新小說的第一章，第一章是書的一部分，選 B。D 是陷阱：上課會改到禮堂，但不用先去佔位。
+
+# announcement｜Listen to an announcement on a university radio station.
+> M1: And now some campus news. Congratulations to our debate team, which won first place at the regional championship last weekend. This is the first time the team has won the title in over twenty years. The team will compete in the national tournament next month, and members are hoping students will come to a fundraising dinner this Saturday to help pay for travel costs.
+Q What did the debate team recently do?
+A Recruited new members for next year
+A Hosted a national tournament on campus
+A Lost in the final round of a championship
+A Won a competition for the first time in many years*
+" the first time the team has won the title in over twenty years
+= 正解 (D)。廣播說辯論隊在區域賽拿第一，而且是二十多年來第一次拿冠軍，選 D。B 是陷阱：全國賽是下個月要去參加，不是在學校舉辦。
+Q Why is the team holding a dinner?
+A To celebrate with former members
+A To raise money for a trip*
+A To thank the university president
+A To choose new team leaders
+" to help pay for travel costs
+= 正解 (B)。募款晚會（fundraising dinner）是為了 help pay for travel costs（籌參加全國賽的旅費），選 B。
+
+# talk｜Listen to part of a talk in a biology class.
+> M2: Today let's talk about one of the ocean's best masters of disguise, the cuttlefish. Cuttlefish can change the color and pattern of their skin in less than a second. They do this using thousands of tiny sacs of pigment, called chromatophores, just under the skin. Each sac is surrounded by muscles. When the muscles pull, the sac stretches and the color spreads out. When they relax, the color shrinks back to a tiny dot. Now, here's the puzzling part. Studies suggest that cuttlefish are color blind. Their eyes seem to have only one type of light receptor. So how do they match colors they apparently can't see? One idea is that their skin itself may detect light. Researchers have found light sensitive proteins in cuttlefish skin, the same kind found in eyes. It's not proven yet, but it would mean the skin could help sense the surroundings directly.
+Q What is the talk mainly about?
+A How cuttlefish change their appearance and a mystery about it*
+A How cuttlefish find food in the ocean
+A Why cuttlefish have better eyesight than other animals
+A How muscles in the human body work
+" how do they match colors they apparently can't see
+= 正解 (A)。講課先說明烏賊怎麼快速改變膚色，再提出一個謎題：烏賊色盲卻能配合顏色，選 A。C 和內容相反，烏賊似乎是色盲。
+Q What happens when the muscles around a pigment sac relax?
+A The color spreads across the skin.
+A The sac becomes a small dot.*
+A The sac sends a signal to the eyes.
+A The skin turns completely white.
+" When they relax, the color shrinks back to a tiny dot
+= 正解 (B)。原文 When the muscles pull, the sac stretches… When they relax, the color shrinks back to a tiny dot，肌肉放鬆時色素縮回一個小點，選 B。A 是肌肉拉開（pull）時的情況，剛好相反。
+Q Why does the professor say "here's the puzzling part"?
+A To give students a homework question
+A To admit that he made a mistake
+A To change the topic to a different animal
+A To introduce a fact that seems hard to explain*
+" Studies suggest that cuttlefish are color blind
+= 正解 (D)。here's the puzzling part（令人困惑的地方來了）後面接「烏賊似乎是色盲」，這和牠們會配合顏色互相矛盾，教授是要引出一個難以解釋的事實，選 D。
+Q What does the professor say about the idea that cuttlefish skin detects light?
+A It has been fully proven.
+A It was rejected by most scientists.
+A It is supported by some evidence but not confirmed.*
+A It applies only to young cuttlefish.
+" It's not proven yet
+= 正解 (C)。教授說研究人員在烏賊皮膚裡找到感光蛋白（有證據），但 It's not proven yet（還沒證實），選 C。A 和原文相反；B 文中沒說被否定。
+
+# talk｜Listen to part of a talk in an art history class.
+> W2: When we look at Impressionist paintings, we often notice how bright and quick they feel. Part of the reason is technical. Before the eighteen forties, painters had to grind their own pigments and mix them with oil in the studio. Paint didn't travel well, so most landscapes were sketched outdoors and finished inside. Then a simple invention changed things, the metal paint tube. Paint could now be carried, kept fresh, and opened anywhere. The Impressionists took full advantage of this. They worked outside, right in front of their subject, and they had to paint fast because the light kept changing. That's why their brushstrokes are loose and visible. Some critics at the time thought the paintings looked unfinished. But the artists weren't being careless. They were trying to capture a single moment of light before it disappeared.
+Q What is the main topic of the talk?
+A How a new tool influenced the way Impressionists painted*
+A Why Impressionist paintings are so expensive today
+A How painters made pigments in the eighteenth century
+A The lives of famous Impressionist painters
+" a simple invention changed things, the metal paint tube
+= 正解 (A)。講課重點是金屬顏料管讓畫家能帶顏料到戶外，因而影響印象派的畫法，選 A。C 只是背景，不是主題。
+Q What was true about painting landscapes before paint tubes existed?
+A Painters worked entirely outdoors.
+A Painters used only a few colors.
+A Paintings were usually completed in the studio.*
+A Landscapes were not a popular subject.
+" most landscapes were sketched outdoors and finished inside
+= 正解 (C)。原文 most landscapes were sketched outdoors and finished inside，在戶外打草稿、回畫室完成，選 C。A 是陷阱：只有草稿在戶外。
+Q According to the professor, why did the Impressionists paint quickly?
+A They wanted to sell many paintings.
+A Their paint dried too fast.
+A Critics asked them to work faster.
+A The light they were painting kept changing.*
+" they had to paint fast because the light kept changing
+= 正解 (D)。原文 they had to paint fast because the light kept changing，選 D。B 是陷阱：顏料管反而讓顏料保持新鮮（kept fresh）。
+Q What is the professor's opinion of the criticism that the paintings looked unfinished?
+A She agrees that the artists were careless.
+A She thinks the critics misunderstood the artists' goal.*
+A She believes the paintings were finished later.
+A She says the critics were mostly painters themselves.
+" But the artists weren't being careless
+= 正解 (B)。教授說 the artists weren't being careless，他們是想捕捉光線的一瞬間，表示評論家誤會了畫家的目的，選 B。A 剛好相反。
+
+# talk｜Listen to part of a talk in a business class.
+> M3: Have you ever noticed that some stores sell certain items at a very low price, sometimes even below what the item cost the store? Milk at the back of a grocery store is a classic example. This strategy is called a loss leader. The store accepts a small loss on one product because it expects customers to buy other things while they're there. Notice where the milk is placed. To reach it, you have to walk past bread, snacks, and many other products with higher profits. Now, loss leaders don't always work. If shoppers buy only the cheap item and leave, the store simply loses money. Some shoppers do exactly that. They visit several stores and buy only the bargains. Stores sometimes respond by limiting how many discounted items one person can buy.
+Q What is a loss leader?
+A A product with the highest profit in a store
+A A manager who loses money for a company
+A An item that is removed from a store because it does not sell
+A A product sold cheaply to bring customers into a store*
+" This strategy is called a loss leader
+= 正解 (D)。講者說商店故意把某樣商品賣得很便宜，甚至賠錢，期待顧客進來順便買別的，這叫 loss leader，選 D。A 剛好相反。
+Q Why does the speaker mention where milk is placed?
+A To show that milk needs to be kept cold
+A To explain how stores lead customers past other products*
+A To suggest that milk is the most popular product
+A To compare different grocery stores
+" you have to walk past bread, snacks, and many other products with higher profits
+= 正解 (B)。牛奶放在店的最後面，顧客要走過麵包、零食等利潤較高的商品才拿得到，用來說明商店如何引導顧客經過其他商品，選 B。
+Q What problem with loss leaders does the speaker mention?
+A Products sold at a loss are often low in quality.
+A The strategy is illegal in some places.
+A Stores cannot find suppliers for cheap products.
+A Some customers buy only the cheap items.*
+" If shoppers buy only the cheap item and leave, the store simply loses money
+= 正解 (D)。講者說如果顧客只買便宜的東西就走，商店就純賠錢，有些人正是這樣，選 D。
+Q How do stores sometimes deal with this problem?
+A By raising the price of milk
+A By moving discounted items to the front
+A By restricting the quantity of sale items per customer*
+A By offering discounts only to members
+" limiting how many discounted items one person can buy
+= 正解 (C)。原文 limiting how many discounted items one person can buy（限制每人可買的特價品數量），選 C。
+
+# talk｜Listen to part of a talk in a geology class.
+> W3: Sand dunes may look still, but many of them are actually moving. Here's how it works. Wind blows sand grains up the gentle side of the dune, the side facing the wind. When the grains reach the top, they pile up until the slope becomes too steep. Then the sand slides down the other side, which is much steeper. Grain by grain, the whole dune shifts in the direction the wind is blowing. Smaller dunes move faster than large ones, since there's less sand to carry over the top. Some small dunes travel more than thirty meters in a year. That can be a real problem for people. In some desert regions, moving dunes bury roads and even farm fields. One common solution is planting grasses and shrubs, because their roots hold the sand in place.
+Q What causes a sand dune to move?
+A Water flowing beneath the sand
+A The ground shaking during earthquakes
+A Animals digging into the steep side
+A Sand being blown over its top and sliding down the other side*
+" Wind blows sand grains up the gentle side of the dune
+= 正解 (D)。風把沙吹上平緩的那一面，堆到頂端太陡時從另一面滑下去，一粒一粒讓整座沙丘移動，選 D。
+Q Which side of a dune faces the wind?
+A The gentle side*
+A The steep side
+A Both sides equally
+A Neither side
+" the gentle side of the dune, the side facing the wind
+= 正解 (A)。原文 the gentle side of the dune, the side facing the wind，迎風面是平緩的那一面，選 A。B 是背風面，比較陡。
+Q Why do smaller dunes move faster than larger ones?
+A They are found in windier places.
+A Plants do not grow on them.
+A Their slopes are not as steep.
+A Less sand has to be carried over their tops.*
+" since there's less sand to carry over the top
+= 正解 (D)。原文 Smaller dunes move faster than large ones, since there's less sand to carry over the top，選 D。
+Q How do people try to stop dunes from moving?
+A By building walls around them
+A By removing sand with machines
+A By growing plants whose roots hold the sand*
+A By watering the sand regularly
+" planting grasses and shrubs, because their roots hold the sand in place
+= 正解 (C)。講者說常見的做法是種草和灌木，因為根可以固定沙子，選 C。

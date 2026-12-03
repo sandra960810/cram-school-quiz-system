@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-exam="{{ exam.key }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>托福寫作第 {{ test.round }} 回{% if review %}・檢討{% endif %}｜AI學習系統</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='exam.css') }}">
+    <style>
+        /* 托福 2026 新制寫作：Build a Sentence 10 題 → Write an Email（7 分鐘）→ Academic Discussion（10 分鐘）。
+           比照正式考試一個題型一個計時、做完往下，不能回頭 */
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, "Microsoft JhengHei", sans-serif; color: var(--ink); background: var(--bg); }
+        .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; background: var(--ink); color: #fff;
+                  padding: 0 18px; height: 52px; }
+        .topbar .brand { font-weight: bold; font-size: 18px; }
+        .topbar .who { font-size: 14px; opacity: .85; }
+        .topbar .clock { margin-left: auto; font-size: 17px; font-weight: bold; font-variant-numeric: tabular-nums; }
+        .topbar .clock.warn { color: var(--bad-300); }
+        .topbar a.leave { color: var(--line-strong); font-size: 13px; text-decoration: none; }
+        .notice { background: var(--star-50); color: var(--warn-ink); font-size: 12.5px; padding: 6px 18px; line-height: 1.6; }
+        .steps { display: flex; gap: 6px; padding: 10px 18px; background: #fff; border-bottom: 1px solid var(--line-strong); }
+        .steps span { flex: 1; text-align: center; font-size: 14px; padding: 7px 4px; border-radius: 4px; background: var(--line); color: var(--muted); }
+        .steps span.on { background: var(--ink); color: #fff; font-weight: bold; }
+        .steps span.done { background: var(--ok-50); color: var(--ok); }
+        main { max-width: 900px; margin: 0 auto; padding: 20px 16px 110px; }
+        .stage { display: none; } .stage.on { display: block; }
+        .box { background: #fff; border-radius: 12px; padding: 18px 22px; box-shadow: var(--edge); margin-bottom: 14px; line-height: 1.75; }
+        .box h2 { margin: 0 0 8px; font-size: 19px; }
+        .dir { color: var(--muted); font-size: 14px; }
+        .bq { border-bottom: 1px solid var(--line); padding: 14px 0; }
+        .bq:last-child { border-bottom: none; }
+        .bq .no { font-weight: bold; color: var(--bar-ink, var(--muted)); font-size: 13px; }
+        .bq .ctx { font-size: 15.5px; margin: 4px 0 8px; }
+        .bq .ctx b { color: var(--muted); font-weight: normal; margin-right: 6px; }
+        .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px; border: 1.5px dashed var(--line-strong);
+                border-radius: 10px; background: var(--surface-2, #fafafa); font-size: 15.5px; }
+        .line .fix { color: var(--ink); }
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .chip { font-family: inherit; font-size: 15px; padding: 7px 13px; border-radius: 18px; border: 1px solid var(--line-strong);
+                background: #fff; cursor: pointer; color: var(--ink); }
+        .chip:hover { border-color: var(--primary); }
+        .chip.used { display: none; }
+        .line .chip { background: var(--accent-50, #eef3f8); border-color: transparent; }
+        .clear { font-family: inherit; font-size: 12.5px; border: none; background: none; color: var(--muted); cursor: pointer; margin-left: auto; }
+        .prompt p { margin: 6px 0; }
+        .prompt ul { margin: 6px 0; padding-left: 22px; }
+        .post { display: flex; gap: 12px; margin: 10px 0; }
+        .post .av { width: 38px; height: 38px; border-radius: 50%; background: var(--line); display: flex; align-items: center; justify-content: center;
+                    font-weight: bold; flex: none; color: var(--ink); }
+        .post .tx { flex: 1; background: var(--bg); border-radius: 10px; padding: 10px 14px; font-size: 15px; line-height: 1.7; }
+        .post .tx b { display: block; font-size: 13px; color: var(--muted); }
+        textarea { width: 100%; min-height: 260px; font-family: inherit; font-size: 16px; line-height: 1.7; padding: 12px 14px;
+                   border: 1px solid var(--line-strong); border-radius: 10px; resize: vertical; }
+        .wc { text-align: right; font-size: 13px; color: var(--muted); margin-top: 4px; }
+        .actionbar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line-strong);
+                     padding: 10px 18px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 10px; justify-content: center; z-index: 5; }
+        .actionbar button { font-family: inherit; font-size: 16px; font-weight: bold; border-radius: 22px; padding: 12px 26px; cursor: pointer; border: none;
+                            background: var(--cta, var(--ok-ink)); color: var(--ink); min-width: 220px; }
+        /* 檢討 */
+        .res { padding: 10px 0; border-bottom: 1px solid var(--line); }
+        .res:last-child { border-bottom: none; }
+        .res .me { font-size: 15px; }
+        .res .ok { color: var(--ok); font-weight: bold; }
+        .res .bad { color: var(--bad); font-weight: bold; }
+        .res .ans { font-size: 15px; color: var(--ok-ink); margin-top: 2px; }
+        .res .ex { font-size: 13.5px; color: var(--muted); margin-top: 4px; line-height: 1.7; }
+        .mine { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padding: 12px 14px; font-size: 15px; line-height: 1.75; }
+        .score-big { font-size: 30px; font-weight: bold; color: var(--deep, var(--ink)); }
+        .bandbox { display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline; }
+        .tag { display: inline-block; font-size: 13px; padding: 2px 10px; border-radius: 10px; background: var(--ok-50); color: var(--ok-ink); font-weight: bold; }
+        .tag.mid { background: var(--warn-50); color: var(--warn-ink); }
+        .tag.low { background: var(--bad-50); color: var(--bad-ink); }
+        .fix-row { padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 14.5px; line-height: 1.7; }
+        .fix-row:last-child { border-bottom: none; }
+        .fix-row s { color: var(--bad); }
+        .fix-row ins { color: var(--ok-ink); text-decoration: none; font-weight: bold; }
+        .model { background: var(--ok-50); border-radius: 10px; padding: 12px 14px; font-size: 15px; line-height: 1.75; white-space: pre-wrap; }
+        .gradebtn { font-family: inherit; font-size: 16px; font-weight: bold; border-radius: 22px; padding: 12px 26px; cursor: pointer; border: none;
+                    background: var(--cta, var(--ok-ink)); color: var(--ink); }
+        .gradebtn:disabled { opacity: .6; cursor: wait; }
+        .errbox { background: var(--bad-50); color: var(--bad-ink); border-radius: 10px; padding: 12px 16px; margin: 12px 0; line-height: 1.7; }
+        .quota-note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+        .links { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin: 18px 0; }
+        .links a { color: var(--primary); }
+        @media (max-width: 640px) {
+            .topbar { padding: 0 10px; gap: 8px; height: 46px; }
+            .topbar .brand { font-size: 15px; }
+            .topbar .who { display: none; }
+            .steps span { font-size: 12px; padding: 6px 2px; }
+            .box { padding: 14px; }
+            .actionbar button { flex: 1; min-width: 0; }
+        }
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <span class="brand">TOEFL iBT Writing</span>
+    <span class="who">第 {{ test.round }} 回　{{ student.display_name }}</span>
+    {% if not review %}<span class="clock" id="clock">--:--</span>{% else %}<span class="clock">檢討</span>{% endif %}
+    <a class="leave" href="{{ url_for('toefl_mock.home', student_id=student.id, sel='W') }}" id="leave">離開</a>
+</header>
+<div class="notice">{{ icon('flask') }} <b>AI 老師的評分不等於真實考試，只是模擬。</b>排句子由程式批改；電子郵件與學術討論由 AI 老師依 ETS 的 0～5 分標準評分。</div>
+
+{% if not review %}
+{# ================= 作答 ================= #}
+<div class="steps" id="steps"><span data-s="0" class="on">1 Build a Sentence</span><span data-s="1">2 Write an Email</span><span data-s="2">3 Academic Discussion</span></div>
+<form method="post" action="{{ url_for('toefl_ws.submit_writing', student_id=student.id, rnd=test.round) }}" id="form">
+<main>
+    <section class="stage on" data-min="{{ info.minutes - email_min - disc_min }}">
+        <div class="box">
+            <h2>Build a Sentence</h2>
+            <div class="dir">Make an appropriate sentence. 依對話情境，把下面的詞組點成一個正確的句子。每題有一個<b>多出來的詞組用不到</b>。點錯可以再點一次拿掉。
+                共 {{ test.build|length }} 題，約 {{ info.minutes - email_min - disc_min }} 分鐘。</div>
+        </div>
+        <div class="box">
+        {% for b in test.build %}
+            <div class="bq" data-n="{{ b.n }}">
+                <div class="no">{{ b.n }} / {{ test.build|length }}</div>
+                <div class="ctx"><b>A:</b>{{ b.ctx }}</div>
+                <div class="line"><b style="color:var(--muted);font-weight:normal">B:</b>{% if b.pre %}<span class="fix">{{ b.pre }}</span>{% endif %}<span class="slots"></span>{% if b.post %}<span class="fix">{{ b.post }}</span>{% endif %}
+                    <button type="button" class="clear">清除</button></div>
+                <div class="chips">{% for c in b.shuffled %}<button type="button" class="chip" data-i="{{ loop.index0 }}">{{ c }}</button>{% endfor %}</div>
+                <input type="hidden" name="b{{ b.n }}" value="">
+            </div>
+        {% endfor %}
+        </div>
+    </section>
+
+    <section class="stage" data-min="{{ email_min }}">
+        <div class="box prompt">
+            <h2>Write an Email</h2>
+            <p>{{ test.email.situation }}</p>
+            <p>Write an email to {{ test.email.to }}. In your email, do the following:</p>
+            <ul>{% for p in test.email.points %}<li>{{ p }}</li>{% endfor %}</ul>
+            <p class="dir">Write as much as you can and in complete sentences. 建議 100 字以上，{{ email_min }} 分鐘。</p>
+        </div>
+        <div class="box">
+            <div class="dir">To: {{ test.email.to }}<br>Subject: {{ test.email.subject }}</div>
+            <textarea name="email" id="email" spellcheck="false" autocomplete="off" placeholder="Dear …"></textarea>
+            <div class="wc"><span id="wc_email">0</span> words</div>
+        </div>
+    </section>
+
+    <section class="stage" data-min="{{ disc_min }}">
+        <div class="box prompt">
+            <h2>Write for an Academic Discussion</h2>
+            <p class="dir">Your professor is teaching a class on {{ test.discussion.course }}. Write a post responding to the professor's question.
+                In your response, express and support your opinion and make a contribution to the discussion in your own words. An effective response will contain at least 100 words. {{ disc_min }} 分鐘。</p>
+            <div class="post"><div class="av">{{ icon('teacher') }}</div><div class="tx"><b>{{ test.discussion.professor.name }}</b>{{ test.discussion.professor.text }}</div></div>
+            {% for p in test.discussion.posts %}
+            <div class="post"><div class="av">{{ p.name[0] }}</div><div class="tx"><b>{{ p.name }}</b>{{ p.text }}</div></div>
+            {% endfor %}
+        </div>
+        <div class="box">
+            <textarea name="discussion" id="discussion" spellcheck="false" autocomplete="off"></textarea>
+            <div class="wc"><span id="wc_discussion">0</span> words</div>
+        </div>
+    </section>
+</main>
+</form>
+<div class="actionbar"><button type="button" id="nextBtn">做完了，下一個題型 ▶</button></div>
+
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+<script>
+(function () {
+    const $ = (id) => document.getElementById(id);
+    const KEY = 'toefl-w-{{ student.id }}-{{ test.round }}';
+    const stages = [...document.querySelectorAll('.stage')];
+    let cur = 0, left = 0, timer = null, submitting = false;
+
+    // ---------- 排句子：點詞組放進句子、點句子裡的詞組拿回去
+    document.querySelectorAll('.bq').forEach(q => {
+        const slots = q.querySelector('.slots'), input = q.querySelector('input');
+        const sync = () => { input.value = [...slots.children].map(c => c.dataset.i).join(','); save(); };
+        q.querySelectorAll('.chips .chip').forEach(chip => chip.addEventListener('click', () => {
+            if (chip.classList.contains('used')) return;
+            chip.classList.add('used');
+            const c = document.createElement('button');
+            c.type = 'button'; c.className = 'chip'; c.dataset.i = chip.dataset.i; c.textContent = chip.textContent;
+            c.addEventListener('click', () => { c.remove(); chip.classList.remove('used'); sync(); });
+            slots.appendChild(c);
+            sync();
+        }));
+        q.querySelector('.clear').addEventListener('click', () => {
+            [...slots.children].forEach(c => c.click());
+        });
+    });
+
+    // ---------- 字數與暫存（重新整理不會不見）
+    function wc(t) { return (t.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g) || []).length; }
+    ['email', 'discussion'].forEach(k => $(k).addEventListener('input', () => { $('wc_' + k).innerText = wc($(k).value); save(); }));
+    function save() {
+        const data = { cur, email: $('email').value, discussion: $('discussion').value, b: {} };
+        document.querySelectorAll('.bq input').forEach(i => data.b[i.name] = i.value);
+        try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
+    }
+    function restore() {
+        let d = null;
+        try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* ignore */ }
+        if (!d) return 0;
+        $('email').value = d.email || ''; $('discussion').value = d.discussion || '';
+        ['email', 'discussion'].forEach(k => $('wc_' + k).innerText = wc($(k).value));
+        document.querySelectorAll('.bq').forEach(q => {
+            const v = (d.b || {})['b' + q.dataset.n];
+            if (v) v.split(',').forEach(i => { const c = q.querySelector('.chips .chip[data-i="' + i + '"]'); c && c.click(); });
+        });
+        return d.cur || 0;
+    }
+
+    // ---------- 一個題型一個計時，時間到自動往下；最後一個時間到自動交卷
+    function fmt(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+    function go(i) {
+        cur = i;
+        stages.forEach((s, k) => s.classList.toggle('on', k === i));
+        document.querySelectorAll('#steps span').forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('done', k < i); });
+        $('nextBtn').innerText = i === stages.length - 1 ? '交卷 ✓' : '做完了，下一個題型 ▶';
+        left = +stages[i].dataset.min * 60;
+        clearInterval(timer);
+        timer = setInterval(() => {
+            left--;
+            $('clock').innerText = fmt(Math.max(0, left));
+            $('clock').classList.toggle('warn', left <= 60);
+            if (left <= 0) { clearInterval(timer); next(true); }
+        }, 1000);
+        $('clock').innerText = fmt(left);
+        window.scrollTo(0, 0);
+        const ta = stages[i].querySelector('textarea');
+        if (ta) ta.focus({ preventScroll: true });
+        save();
+    }
+    function next(auto) {
+        if (!auto) {
+            const msg = cur === stages.length - 1 ? '確定要交卷嗎？' : '進到下一個題型後就不能回來改，確定嗎？';
+            if (!confirm(msg)) return;
+        }
+        if (cur < stages.length - 1) return go(cur + 1);
+        submitting = true;
+        try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+        $('form').submit();
+    }
+    $('nextBtn').addEventListener('click', () => next(false));
+    window.addEventListener('beforeunload', (e) => { if (!submitting) { e.preventDefault(); e.returnValue = ''; } });
+    go(Math.min(restore(), stages.length - 1));
+})();
+</script>
+
+{% else %}
+{# ================= 檢討 ================= #}
+{% set rate = review.build_correct * 100 // review.build_total if review.build_total else 0 %}
+<main>
+    <div class="nav-row" style="margin-bottom:10px"><a href="{{ url_for('toefl_mock.home', student_id=student.id, sel='W') }}" class="nav-back">回托福寫作</a></div>
+    <div class="box">
+        <h2>寫作第 {{ test.round }} 回・成績</h2>
+        <div class="bandbox">
+            {% if review.band is not none %}<span class="score-big">參考 {{ '%g'|format(review.band) }} 級</span>{% endif %}
+            <span>排句子答對 <b>{{ review.build_correct }} / {{ review.build_total }}</b> 題</span>
+            {% if res %}<span>電子郵件 <b>{{ res.email.score }} / 5</b></span><span>學術討論 <b>{{ res.discussion.score }} / 5</b></span>{% endif %}
+        </div>
+        <div class="dir" style="margin-top:6px">交卷時間 {{ review.created_at|twtime }}。級數由排句子答對率與 AI 老師的兩題分數平均，近似換算新制 1～6 級，只是參考。</div>
+    </div>
+
+    <div class="box" id="aiBox">
+        <h2>{{ icon('teacher') }} AI 老師評分</h2>
+        {% if res %}
+            {% if res.summary %}<p>{{ res.summary }}</p>{% endif %}
+            {% if res.next_steps %}<b>接下來最該練的：</b><ol>{% for x in res.next_steps %}<li>{{ x }}</li>{% endfor %}</ol>{% endif %}
+        {% elif not ai_ready %}
+            <div class="errbox">AI 老師還沒設定（櫃台電腦雙擊 set_ai_key.bat）。作答已經存好，設定後回到這一頁就能評分。</div>
+        {% else %}
+            {% if review.ai_status == 'error' and review.ai_error %}<div class="errbox" id="gradeErr">{{ review.ai_error }}</div>{% else %}<div class="errbox" id="gradeErr" hidden></div>{% endif %}
+            <p class="dir">AI 老師會依 ETS 的 0～5 分標準評電子郵件和學術討論，指出文法用字問題並給示範，約需 1 分鐘。</p>
+            <button type="button" class="gradebtn" id="gradeBtn">{{ icon('sparkle') }} 請 AI 老師評分</button>
+            {{ ai_quota_note(student.id, 'toefl_writing') }}
+        {% endif %}
+    </div>
+
+    <div class="box">
+        <h2>Build a Sentence　{{ review.build_correct }} / {{ review.build_total }}</h2>
+        {% for b in test.build %}
+        {% set mine = ans.build[b.n|string] if ans.build else '' %}
+        <div class="res">
+            <div class="dir">{{ b.n }}. A: {{ b.ctx }}</div>
+            <div class="me">{% if mine == b.answer %}<span class="ok">✓</span>{% else %}<span class="bad">✗</span>{% endif %}
+                你的句子：{{ b.pre }}{{ mine or '（沒有作答）' }}{{ b.post }}</div>
+            {% if mine != b.answer %}<div class="ans">正確：{{ b.pre }}{{ b.answer }}{{ b.post }}</div>{% endif %}
+            <div class="ex">{% if b.extra %}多出來的詞組：{{ b.extra }}。{% endif %}{{ b.explain }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% for key, title in [('email', 'Write an Email'), ('discussion', 'Academic Discussion')] %}
+    <div class="box">
+        <h2>{{ title }}{% if res %}　<span class="tag {{ '' if res[key].score >= 4 else ('mid' if res[key].score >= 3 else 'low') }}">{{ res[key].score }} / 5</span>{% endif %}</h2>
+        {% if key == 'email' %}
+            <div class="dir">{{ test.email.situation }}<br>{% for p in test.email.points %}・{{ p }}<br>{% endfor %}</div>
+        {% else %}
+            <div class="dir">{{ test.discussion.professor.name }}：{{ test.discussion.professor.text }}</div>
+        {% endif %}
+        <p><b>你寫的（{{ count_words(ans[key]) }} 字）</b></p>
+        <div class="mine">{{ ans[key] or '（沒有作答）' }}</div>
+        {% if res %}
+            {% set r = res[key] %}
+            {% if r.reason %}<p><b>評分理由：</b>{{ r.reason }}</p>{% endif %}
+            {% if r.strengths %}<p><b>做得好的地方：</b></p><ul>{% for x in r.strengths %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+            {% if r.fixes %}<p><b>要修正的地方：</b></p>
+                {% for f in r.fixes %}<div class="fix-row"><s>{{ f.original }}</s> → <ins>{{ f.correction }}</ins><br><span class="dir">{{ f.explain }}</span></div>{% endfor %}
+            {% endif %}
+            {% if r.model %}<p><b>5 分示範：</b></p><div class="model">{{ r.model }}</div>{% endif %}
+        {% endif %}
+    </div>
+    {% endfor %}
+
+    <div class="links">
+        <a href="{{ url_for('toefl_ws.take', student_id=student.id, sec='W', rnd=test.round) }}">再考一次這一回</a>
+        <a href="{{ url_for('toefl_mock.home', student_id=student.id) }}">回托福模擬考</a>
+    </div>
+    <p class="dir" style="text-align:center">AI 產生的內容可能有錯，以老師講解為準。</p>
+</main>
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+{% if ai_ready and not res %}
+<script>
+(function () {
+    const btn = document.getElementById('gradeBtn'), err = document.getElementById('gradeErr');
+    function grade() {
+        btn.disabled = true; btn.innerText = 'AI 老師評分中，約 1 分鐘…'; err.hidden = true;
+        fetch({{ url_for('toefl_ws.grade', student_id=student.id, sub_id=review.id)|tojson }}, { method: 'POST' })
+            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器沒有回應正確的資料。' })))
+            .then(d => { if (d.ok) location.reload(); else throw new Error(d.error || '評分失敗'); })
+            .catch(e => { btn.disabled = false; btn.innerText = '再試一次'; err.hidden = false; err.innerText = e.message; });
+    }
+    btn.addEventListener('click', grade);
+    {% if not review.ai_status %}grade();{% endif %}
+})();
+</script>
+{% endif %}
+{% endif %}
+</body>
+</html>

@@ -18,6 +18,8 @@
             <h2>{{ ai_chip() }} 免費 AI {{ c.exam or c.name }}迷你模考</h2>
             {% if c.key in mocks_ready %}
             <p>{{ mock_blurb[c.key] }}。留下聯絡資料，AI 會依你的錯題寫弱點診斷與進步建議。</p>
+            {% if mock_variants.get(c.key) %}<div class="mk-levels"><span class="mk-levels-label">不知道該考哪一級？分級版兩級各 10 題，交卷告訴你該報哪一級：</span>
+                {% for v, t in mock_variants[c.key] %}<a href="{{ url_for('site.mock_take', key=v) }}">{{ t }}</a>{% endfor %}</div>{% endif %}
             {% else %}
             <p>約 10 分鐘測出你的程度。<span class="s-badge soon">即將開放</span></p>
             {% endif %}

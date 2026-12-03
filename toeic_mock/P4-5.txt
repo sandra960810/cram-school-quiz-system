@@ -1,0 +1,214 @@
+@test 4｜5
+// Part 4 簡短獨白 第 5 回（71～100 題）。題目全部原創。
+
+# telephone message
+> W-Am2: Hi, Mr. Castillo. This is Rebecca from Northline Internet. I'm returning your call about the slow connection at your home. I checked your account, and it looks like your router is more than six years old. Older routers often can't handle today's faster speeds. The good news is that we can send you a new one free of charge, since you've been a customer for so long. It should arrive within three business days, and the instructions for installing it are very simple. But if you'd like a technician to install it for you, just call us back at 555-0145 to make an appointment.
+Q Why did Mr. Castillo call the company?
+A His Internet connection was slow.*
+A His bill was incorrect.
+A He wanted to cancel his service.
+A He was moving to a new address.
+= 正解 (A)。她說 I'm returning your call about the slow connection at your home（回覆您家網路很慢的來電）。
+Q What does the speaker say about the router?
+A It was installed incorrectly.
+A It is out of date.*
+A It needs a new password.
+A It is still under warranty.
+= 正解 (B)。她說路由器已經用了六年多，舊的路由器跟不上現在的速度，也就是太舊了。
+Q Why should the listener call back?
+A To schedule an installation*
+A To pay for a new router
+A To confirm his address
+A To upgrade his plan
+= 正解 (A)。她說如果想請技術人員來安裝，just call us back ... to make an appointment（回電預約）。
+
+# announcement
+> M-Br: Good morning, passengers. This is your captain speaking. We've just reached our cruising altitude, and the flight to Vancouver should take about four hours and twenty minutes. The weather in Vancouver is cloudy with light rain, and the temperature is around twelve degrees. In a few minutes, our flight attendants will begin serving drinks and snacks. Passengers who pre-ordered a hot meal will receive it shortly after that. We may experience some bumpy air over the mountains about two hours from now, so please keep your seat belts fastened whenever you're seated.
+Q Who is the speaker?
+A A flight attendant
+A A pilot*
+A A travel agent
+A A weather reporter
+= 正解 (B)。他說 This is your captain speaking（我是機長），所以是飛行員。
+Q What will happen in a few minutes?
+A Passengers will fill out forms.
+A The plane will land.
+A A movie will begin.
+A Drinks will be served.*
+= 正解 (D)。他說幾分鐘後空服員會開始提供飲料和點心（begin serving drinks and snacks）。
+Q What does the speaker ask listeners to do?
+A Turn off their phones
+A Stay in their seats
+A Close the window shades
+A Keep their seat belts on*
+= 正解 (D)。他說 please keep your seat belts fastened whenever you're seated（坐著時請繫好安全帶）。
+
+# excerpt from a meeting
+> W-Au: Before we wrap up, I have an update on the company's health program. Since we started offering free yoga classes at lunchtime, more than sixty employees have signed up. That's twice as many as we expected. Because of this, the classes are getting crowded, so starting next month we'll be adding a second session on Thursdays. We're also planning to offer a nutrition workshop in the spring. We haven't chosen a date yet, so I'll be sending around a short survey to find out which days work best for most of you. Please respond by Friday.
+Q What is the main topic of the talk?
+A A new office cafeteria
+A A company health program*
+A A staff training session
+A A change in lunch hours
+= 正解 (B)。她說 I have an update on the company's health program（報告公司健康計畫的最新消息）。
+Q What problem does the speaker mention?
+A Some classes are too crowded.*
+A An instructor has quit.
+A A room is being repaired.
+A Not enough people have signed up.
+= 正解 (A)。報名人數是預期的兩倍，所以 the classes are getting crowded（課堂變得很擠）。
+Q What are listeners asked to do by Friday?
+A Sign up for a class
+A Attend a workshop
+A Submit a meal plan
+A Complete a survey*
+= 正解 (D)。她說會發一份簡短問卷調查大家方便的日期，Please respond by Friday（週五前回覆）。
+
+# podcast
+> M-Cn: Welcome to Green Living, the podcast about simple ways to live more sustainably. I'm Daniel Park. Today's topic is reducing food waste at home. Did you know that the average household throws away about a third of the food it buys? One easy solution is to plan your meals for the week before you go shopping, and then buy only what's on your list. Another tip is to store fruits and vegetables properly so they last longer. Later in the show, I'll be speaking with chef Maria Lopez, who runs a restaurant that hasn't thrown away any food in two years.
+Q What is the podcast mainly about?
+A Healthy recipes
+A Reducing food waste*
+A Saving money on groceries
+A Growing vegetables at home
+= 正解 (B)。主持人說 Today's topic is reducing food waste at home（今天的主題是減少家中的食物浪費）。
+Q What does the speaker recommend doing before shopping?
+A Planning meals*
+A Cleaning the refrigerator
+A Checking prices online
+A Making a budget
+= 正解 (A)。他建議購物前先 plan your meals for the week（規劃一週的餐點），只買清單上的東西。
+Q What is mentioned about Maria Lopez's restaurant?
+A It recently opened.
+A It serves only vegetables.
+A It does not waste food.*
+A It sponsors the podcast.
+= 正解 (C)。他說她的餐廳兩年來都沒有丟掉任何食物（hasn't thrown away any food in two years）。
+
+# tour
+> W-Br2: Welcome to Kessler Chocolate Factory. My name is Fiona, and I'll be taking you through the production area today. Before we go in, please put on the hairnets and coats you'll find in the basket by the door. They help keep our products clean. Our first stop will be the room where the cocoa beans are roasted. You'll notice it gets quite warm in there. Then we'll see how the chocolate is shaped and packaged. At the end of the tour, everyone will receive a free bar of our newest flavor, orange and sea salt. Photos are allowed, but please don't use the flash.
+Q Where most likely are the listeners?
+A At a factory*
+A At a bakery
+A At a coffee shop
+A At a farm
+= 正解 (A)。導覽員說 Welcome to Kessler Chocolate Factory（歡迎來到 Kessler 巧克力工廠）。
+Q What are listeners asked to put on?
+A Gloves
+A Safety glasses
+A Name tags
+A Hairnets and coats*
+= 正解 (D)。她請大家先戴上門邊籃子裡的髮網和外套（the hairnets and coats）。
+Q What will listeners receive at the end of the tour?
+A A discount coupon
+A A recipe book
+A A free product*
+A A photograph
+= 正解 (C)。她說導覽結束每人會拿到一條新口味的巧克力（a free bar of our newest flavor）。
+
+# broadcast
+> M-Am: And now for the business news. Shares of the electric car maker Voltra Motors rose sharply today after the company announced a partnership with Sendai Battery Works. Under the agreement, Sendai will supply batteries for Voltra's new compact model, which is expected to go on sale next spring. Industry experts say the deal could help Voltra lower its production costs. The company's CEO, Laura Benning, will discuss the partnership in more detail at a press conference tomorrow morning. Stay with us for the weather after this short break.
+Q What did Voltra Motors announce?
+A A new factory
+A A change in leadership
+A A business partnership*
+A A product recall
+= 正解 (C)。報導說 Voltra 宣布和 Sendai Battery Works 合作（a partnership）。
+Q According to experts, what might the agreement do?
+A Increase sales overseas
+A Create new jobs
+A Improve safety
+A Reduce costs*
+= 正解 (D)。專家說這項合作 could help Voltra lower its production costs（可能幫 Voltra 降低生產成本）。
+Q What will happen tomorrow morning?
+A A new car will be launched.
+A A factory will open.
+A A press conference will be held.*
+A The weather will improve.
+= 正解 (C)。報導說執行長明天早上會在記者會上說明（at a press conference tomorrow morning）。
+
+# advertisement
+> W-Cn: Are you thinking about learning to play a musical instrument? Harmony Music School offers private lessons in piano, guitar, violin, and drums for students of all ages. All of our teachers are professional musicians with years of teaching experience. Lessons can be scheduled at times that suit you, including evenings and weekends. And this month only, new students who sign up for a ten-lesson package will receive their first lesson free. Not sure which instrument is right for you? Visit our open house on Saturday, when you can try them all.
+Q What is being advertised?
+A A music school*
+A A concert hall
+A A musical instrument store
+A A recording studio
+= 正解 (A)。廣告的是 Harmony Music School，提供各種樂器的私人課程。
+Q What does the speaker say about the teachers?
+A They also give concerts at the school.
+A They teach only children.
+A They are professional musicians.*
+A They speak several languages.
+= 正解 (C)。她說 All of our teachers are professional musicians（老師都是專業音樂家）。
+Q What can listeners do on Saturday?
+A Try different instruments*
+A Buy instruments at a discount
+A Meet famous musicians
+A Attend a concert
+= 正解 (A)。她說週六的開放日 you can try them all（可以試玩所有樂器）。
+
+# talk
+> M-Br2: Good afternoon, everyone, and thank you for coming to this information session about our new mobile banking app. Starting next month, customers will be able to deposit checks simply by taking a photo with their phone. As branch staff, you'll probably get a lot of questions about this feature. I know some of you aren't very comfortable with smartphones. That's why we've prepared a short video that shows each step. Please watch it before next week, and try the app yourself using the test account we've set up for you.
+Q Who most likely are the listeners?
+A Bank customers
+A Bank employees*
+A App developers
+A Phone salespeople
+= 正解 (B)。他說 As branch staff, you'll probably get a lot of questions（身為分行員工，你們可能會被問很多問題），聽眾是銀行員工。
+Q What new feature does the speaker describe?
+A Depositing checks with a photo*
+A Paying bills by text message
+A Opening an account online
+A Transferring money abroad
+= 正解 (A)。他說顧客可以用手機拍照來存支票（deposit checks simply by taking a photo）。
+Q Why does the speaker say, "I know some of you aren't very comfortable with smartphones"?
+A To apologize for a delay
+A To suggest that staff buy new phones
+A To explain why a video was made*
+A To ask for volunteers
+= 正解 (C)。他接著說 That's why we've prepared a short video that shows each step（所以準備了一支示範影片），是在說明為什麼做了影片。
+
+# telephone message｜parking map
+~ <table><caption>Westlake Medical Center — Parking</caption><tr><td>Lot A<br>(next to Emergency)</td><td>Lot B<br>(next to the Main Entrance)</td></tr><tr><td>Lot C<br>(next to the Clinic Building)</td><td>Lot D<br>(Staff only)</td></tr></table>
+> W-Br: Hello, Mr. Novak. This is Hannah from the Westlake Medical Center. I'm calling about your appointment for an eye exam tomorrow at nine fifteen. Your appointment is in our clinic building, which is separate from the main hospital. The closest parking area is the lot right next to it. Please arrive fifteen minutes early to fill out some forms. Also, because we'll be using eye drops during the exam, your vision may be blurry for a few hours afterward. We suggest that you arrange for someone to drive you home.
+Q Look at the graphic. Where should Mr. Novak park?
+A Lot A
+A Lot B
+A Lot C*
+A Lot D
+= 正解 (C)。她說預約在診所大樓（clinic building），最近的是旁邊那個停車場。對照停車圖，Clinic Building 旁邊是 Lot C。
+Q Why should Mr. Novak arrive early?
+A To pay a fee
+A To pick up a prescription
+A To meet a new doctor
+A To complete some paperwork*
+= 正解 (D)。她說 Please arrive fifteen minutes early to fill out some forms（提早十五分鐘到填表）。
+Q What does the speaker recommend?
+A Bringing his glasses
+A Avoiding food before the exam
+A Taking a bus
+A Having someone drive him home*
+= 正解 (D)。因為檢查會點眼藥，之後視線會模糊，她建議 arrange for someone to drive you home（安排人載他回家）。
+
+# talk｜agenda
+~ <table><caption>Volunteer Orientation — Agenda</caption><tr><th>Time</th><th>Activity</th></tr><tr><td>9:00</td><td>Welcome</td></tr><tr><td>9:30</td><td>Safety Training</td></tr><tr><td>10:30</td><td>Tour of the Shelter</td></tr><tr><td>11:30</td><td>Questions and Answers</td></tr></table>
+> W-Am: Good morning, and thank you all for volunteering at the Brookside Animal Shelter. We have a busy morning planned, but there's been one change to the agenda. Our safety trainer, Dr. Chen, has been delayed in traffic, so we're going to switch the two activities after the welcome. That means we'll do the tour of the shelter first. Please stay with the group during the tour, as some of the animals get nervous around strangers. And before we start, please make sure you've picked up your volunteer T-shirt from the table by the door.
+Q Look at the graphic. What time will the safety training most likely begin?
+A 9:00
+A 9:30
+A 10:30*
+A 11:30
+= 正解 (C)。歡迎之後的兩個活動要對調，先參觀收容所，再上安全訓練。對照議程，兩個活動都是一小時，原本參觀在 10:30，對調後安全訓練就改到 10:30 開始。
+Q Why does the speaker ask listeners to stay with the group?
+A The building is large.
+A Some animals may become nervous.*
+A The tour has a time limit.
+A Some areas are being cleaned.
+= 正解 (B)。她說 some of the animals get nervous around strangers（有些動物看到陌生人會緊張）。
+Q What should listeners pick up?
+A A name tag
+A A map
+A A shirt*
+A A schedule
+= 正解 (C)。她說 make sure you've picked up your volunteer T-shirt（記得拿志工 T 恤）。

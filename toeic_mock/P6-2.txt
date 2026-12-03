@@ -1,0 +1,132 @@
+@test 6｜2
+// Part 6 段落填空 第 2 回（131～146 題）。題目全部原創。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Kevin Albright<br>From: Customer Care, Nordvik Appliances<br>Date: 22 June<br>Subject: Your recent order</span>
+| Dear Mr. Albright,
+| Thank you for purchasing a Nordvik dishwasher from our online store. We are writing to let you know that your order {131} by a few days. Our supplier has informed us that the model you selected will not arrive at our warehouse until 28 June.
+| We now expect your dishwasher to be delivered on 2 July. {132}. If this new date is not convenient, you may cancel your order at no cost and receive a full refund.
+| As an apology for the {133}, we have added a free two-year extended warranty to your purchase. {134} you have any questions, please reply to this e-mail or call us at 555-0124.
+| Sincerely,<br>Nordvik Appliances Customer Care
+Q
+A has delayed
+A to delay
+A delaying
+A will be delayed*
+= 正解 (D)。訂單「會被延遲」幾天，訂單是被延遲的一方，要用被動；從下文供應商 6 月 28 日才到貨、預計 7 月 2 日送達，可知是未來的事，用 will be delayed。has delayed 是主動；delaying、to delay 不能當主要動詞。
+Q
+A Our warehouse is closed on weekends
+A The dishwasher has been delivered
+A Thank you for your recent review
+A Our technicians will install it the same day*
+= 正解 (D)。前一句說預計 7 月 2 日送達，接「技術人員當天會幫您安裝」最順。(B) 和「延遲送達」矛盾；(C) 客人沒有寫評論；(A) 和送貨日期、取消訂單的內容都接不上。
+Q
+A inconvenience*
+A inconvenient
+A inconveniently
+A inconvenienced
+= 正解 (A)。冠詞 the 後面要接名詞，as an apology for the inconvenience（為造成的不便致歉）是固定說法。inconvenient 是形容詞、inconveniently 是副詞、inconvenienced 是過去分詞。
+Q
+A Whether
+A Unless
+A Should*
+A Although
+= 正解 (C)。Should you have any questions＝If you should have any questions（如果您有任何問題），是省略 if 的倒裝。Unless（除非）、Although（雖然）語意不合；Whether 後面要有 or (not) 的選擇。
+
+# notice
+| @doc Notice
+| <b>Notice to All Residents of Linden Court</b>
+| Starting on Monday, 4 September, the building's recycling collection day will change from Thursday to Tuesday. This change is {135} the city's new waste collection schedule.
+| Please place your recycling bins at the curb no {136} than 7:00 A.M. on Tuesdays. Bins should be returned to the storage area by the end of the day.
+| {137}. Plastic bags, food containers that have not been rinsed, and broken glass cannot be recycled and will be left in the bin.
+| Thank you for your {138} in keeping Linden Court clean.
+| — Building Management
+Q
+A instead of
+A due to*
+A in spite of
+A apart from
+= 正解 (B)。回收日更改「是因為」市政府新的垃圾收集時間表，due to 表示原因。instead of（而不是）、in spite of（儘管）、apart from（除了）語意都不合。
+Q
+A late
+A latest
+A later*
+A lately
+= 正解 (C)。no later than 7:00 A.M.＝最晚 7 點以前，是固定說法，要用比較級 later 和 than 搭配。
+Q
+A The storage area will be painted next month
+A Please make sure that only accepted items are placed in your bins*
+A The city has hired more workers this year
+A Residents may park on the street on Tuesdays
+= 正解 (B)。下一句列出不能回收的東西（塑膠袋、沒沖洗的食物容器、碎玻璃），前面接「請確定回收桶裡只放可回收的東西」最順。其他句子都和下一句的回收規定無關。
+Q
+A cooperate
+A cooperation*
+A cooperative
+A cooperatively
+= 正解 (B)。所有格 your 後面接名詞，thank you for your cooperation（感謝您的配合）。cooperate 是動詞、cooperative 是形容詞、cooperatively 是副詞。
+
+# article
+| @doc Article
+| <b>Tech Firm Opens Training Center for Young Workers</b>
+| MILLBROOK (5 May) — Software developer Quantis Labs has opened a free training center for young people who are interested in careers in technology. The center, located on the ground floor of the company's headquarters, offers twelve-week courses in programming, data analysis, and Web design.
+| "Many talented young people here {139} the opportunity to learn these skills," said Quantis Labs CEO Daniela Ruiz. "We want to change that."
+| Courses are open to residents of Millbrook aged 18 to 25. Classes are held in the evenings, {140} students can attend them while working or studying during the day. {141}.
+| Quantis Labs plans to hire some of the program's {142} graduates. The first group of students will finish their courses in August.
+Q
+A lacked
+A lacks
+A lacking
+A lack*
+= 正解 (D)。主詞是複數的 Many talented young people，引言講的是現在的情況，動詞用現在式複數 lack（缺乏）。lacks 是第三人稱單數；lacking 不能當主要動詞；lacked 是過去式，和 CEO 想「改變現況」的語意不合。
+Q
+A nor
+A but
+A or
+A so*
+= 正解 (D)。課程在晚上上，「所以」學生白天可以工作或讀書，so 表示結果。but 表示轉折、or 表示選擇、nor 表示否定的並列，都不合。
+Q
+A Applications for the next session are due on 1 June*
+A Several students have already moved to other cities
+A Quantis Labs was founded fifteen years ago
+A The headquarters building will be renovated next year
+= 正解 (A)。前文說明課程對象與上課時間，接著說「下一期的申請截止日是 6 月 1 日」，給讀者報名資訊最自然。(C) 公司成立的時間和課程說明接不上；(B) 第一批學生 8 月才結業，不可能已經有學生搬走的說法；(D) 和課程無關。
+Q
+A success
+A successfully
+A successful*
+A succeed
+= 正解 (C)。所有格 program's 和名詞 graduates 之間要用形容詞，successful graduates（表現優秀的結業學員）。success 是名詞、successfully 是副詞、succeed 是動詞。
+
+# memo
+| @doc Memo
+| <span class="hd">To: All staff<br>From: Gareth Pryce, Facilities Manager<br>Date: 11 October<br>Re: Heating system maintenance</span>
+| The heating system in our building will be inspected and serviced on Saturday, 15 October. The work is part of our regular maintenance and {143} to take about six hours.
+| During the inspection, the heating will be turned off throughout the building. {144}, anyone planning to work on Saturday should dress warmly or consider working from home that day.
+| The technicians will also need access to the small storage room next to the second-floor kitchen. {145}.
+| We expect the heating to be working {146} by Monday morning. Thank you for your understanding.
+Q
+A expected
+A is expected*
+A expecting
+A has expected
+= 正解 (B)。工程「預計」要花六小時，工程是被預期的對象，用被動 is expected to。和前面的 will be inspected and serviced 由 and 連接，主詞都是 The work。expected 少了 be 動詞；expecting、has expected 是主動。
+Q
+A Otherwise
+A Moreover
+A Therefore*
+A Nevertheless
+= 正解 (C)。前一句說檢修時整棟暖氣會關掉，「因此」週六要上班的人要穿暖一點或在家工作，Therefore 表示結果。Moreover（而且）、Otherwise（否則）、Nevertheless（然而）語意都不合。
+Q
+A Please remove any personal items you have stored there by Friday*
+A The kitchen will be cleaned every evening
+A New heaters have been ordered for the lobby
+A The second floor will be closed for a week
+= 正解 (A)。前一句說技術人員要進二樓廚房旁的儲藏室，接「請在週五前把你放在那裡的私人物品拿走」最合理。(B)、(C) 和儲藏室無關；(D) 檢修只有週六一天，不會封閉二樓一週。
+Q
+A normally*
+A normal
+A normality
+A normalize
+= 正解 (A)。修飾動詞 working（運作），要用副詞 normally：暖氣週一早上前恢復正常運作。normal 是形容詞、normality 是名詞、normalize 是動詞。

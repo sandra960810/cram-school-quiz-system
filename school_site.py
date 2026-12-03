@@ -36,10 +36,11 @@ COURSES = [
     {"key": "toeic", "name": "多益", "en": "TOEIC", "title": "多益補習班｜多益全方位課程",
      "lead": "從職場情境單字到聽力閱讀，一步步把多益分數往上拉。",
      "kw": ["多益補習班", "多益課程", "TOEIC 補習", "多益單字"],
-     "sys": ["單字 5,005 字", "背單字神器 5 種題型", "AI 記憶法", "AI 錯題解釋"],
+     "sys": ["單字 5,005 字", "Part 1～7 模考各 5 回", "背單字神器 5 種題型", "AI 錯題解釋"],
      "points": ["5,005 個多益職場單字，依主題分類，滑卡就能背",
                 "「背單字神器」拼寫、聽寫、例句填空、選擇題輪流練",
-                "答錯的字自動回到不熟區，下次優先複習"]},
+                "答錯的字自動回到不熟區，下次優先複習",
+                "多益模擬考 Part 1～7 各 5 回、共 1,000 題，交卷看解析，錯題自動收進錯題本"]},
     {"key": "ielts", "name": "雅思", "en": "IELTS", "title": "雅思補習班｜雅思全方位課程",
      "lead": "聽說讀寫四科完整備考，比照電腦考介面練習。",
      "kw": ["雅思補習班", "雅思課程", "IELTS 補習", "雅思口說", "雅思寫作"],
@@ -50,7 +51,7 @@ COURSES = [
     {"key": "toefl", "name": "托福", "en": "TOEFL", "title": "托福補習班｜托福全方位課程",
      "lead": "托福全方位課程。",
      "kw": ["托福補習班", "托福課程", "TOEFL 補習"],
-     "sys": [],
+     "sys": ["單字 7,973 字", "新制閱讀・聽力模考各 5 回", "AI 錯題解釋", "AI 記憶法"],
      "points": []},
     {"key": "jlpt", "name": "日文", "exam": "日檢", "form": "日文", "en": "JLPT", "title": "日文補習班｜日檢 N5～N1 課程",
      "lead": "從五十音到 N1，依等級學單字、做模擬考。",
@@ -84,7 +85,7 @@ COURSE_MAP = {c['key']: c for c in COURSES}
 PROGRAMS = {
     "toeic": {
         "title": "多益 TOEIC 700-900 高分攻略",
-        "tags": ["實體課", "線上直播", "專屬AI 學習系統"],
+        "tags": ["實體課", "線上直播", "專屬 AI學習系統"],
         "sub": "從英文基礎建立到多益高分，打造完整的多益學習計畫！",
         "intro": "驅勢英日韓結合專業師資、系統化教學、線上單字庫及 AI 多益模考系統，讓學員不只學會解題技巧，更能有效提升英文實力，朝多益 650、750、900 分的目標邁進！",
         "feat_title": "八大多益課程特色",
@@ -101,17 +102,17 @@ PROGRAMS = {
             ("實體課程＋真人線上直播，彈性學習", "提供實體教室及真人線上直播課程，配合上班族與學生的生活時間，讓學習不受地點限制，兼顧工作、生活與英文進修。", [], "monitor"),
         ],
         "close_title": "不只是多益補習，更是完整的多益高分學習方案",
-        "close_tags": ["英文實力提升", "多益核心題型解析", "專屬 AI 智慧學習系統"],
+        "close_tags": ["英文實力提升", "多益核心題型解析", "專屬 AI學習系統"],
         "close": ["從課堂上的英文實力養成、多益核心題型解析與高分解題技巧，到課後自主複習、AI 智慧刷題及考前實戰模擬，打造完整且系統化的學習計畫。",
                   "不只掌握多益應試技巧，更能全面提升英文實力，讓每一次學習都有效累積，穩步邁向多益高分目標！"],
     },
     # 雅思：2026-11 使用者提供的課程文案，照原文放（不要改寫）
     "ielts": {
         "title": "雅思 IELTS 課程｜邁向雅思6.5-8分",
-        "tags": ["全面英文實力提升", "雅思核心題型解析", "專屬 AI 智慧學習系統"],
+        "tags": ["全面英文實力提升", "雅思核心題型解析", "專屬 AI學習系統"],
         "tag_sep": "×",
         "sub": "",
-        "intro": "無論是出國留學、海外工作、移民申請，或提升國際英語競爭力，驅勢英日韓結合專業師資、系統化教學、AI 智慧學習系統及知識背景單字庫，全面強化聽、說、讀、寫四大能力，協助學員朝 IELTS 6.5-8分的目標邁進！",
+        "intro": "無論是出國留學、海外工作、移民申請，或提升國際英語競爭力，驅勢英日韓結合專業師資、系統化教學、AI學習系統及知識背景單字庫，全面強化聽、說、讀、寫四大能力，協助學員朝 IELTS 6.5-8分的目標邁進！",
         "feat_title": "八大雅思課程特色",
         "features": [
             {"t": "完整分級教學，建立英文核心實力", "icon": "layers",
@@ -123,7 +124,7 @@ PROGRAMS = {
                        ("Speaking 口說", "針對 Part 1～3 進行主題式口說訓練，提升流暢度、邏輯表達、字彙運用及發音能力。"),
                        ("Reading 閱讀", "掌握文章架構、快速定位、長篇閱讀理解及各類題型解題技巧。"),
                        ("Writing 寫作", "針對 Academic Task 1 圖表分析及 Task 2 議論文寫作，強化文章架構、論點發展及進階句型應用。")]},
-            {"t": "專屬 AI 智慧學習系統", "icon": "bot", "wide": True, "list": True,
+            {"t": "專屬 AI學習系統", "icon": "bot", "wide": True, "list": True,
              "d": ["突破傳統課堂學習限制，結合 AI 科技與自主學習，讓學員在課後也能持續強化英文實力。"],
              "parts": [("AI 聽寫訓練", "透過單字、句型及聽寫題練習，強化聽力辨識、拼字正確率及語音理解能力。"),
                        ("AI 口說練習", "結合雅思常考主題，反覆練習英文口說，提升表達流暢度及語言組織能力。"),
@@ -137,7 +138,7 @@ PROGRAMS = {
             {"t": "口說與寫作實戰訓練", "icon": "mic",
              "d": ["結合專業教師指導與 AI 自主練習，透過主題式口說、寫作架構分析及實戰演練，改善文法錯誤、字彙運用及表達方式，逐步提升口說與寫作表現。"]},
             {"t": "實體課程×真人線上直播×專屬AI 智慧學習", "icon": "monitor", "full": True,
-             "d": ["提供實體教室與真人線上直播課程，搭配專屬 AI 智慧學習系統及線上知識背景單字庫，打造不受時間與地點限制的多元學習環境。"]},
+             "d": ["提供實體教室與真人線上直播課程，搭配專屬 AI學習系統及線上知識背景單字庫，打造不受時間與地點限制的多元學習環境。"]},
         ],
         "close_title": "不只是雅思補習，更是完整的國際英語學習方案",
         "close_tags": ["專業師資授課", "雅思核心題型解析", "專屬AI 智慧學習", "知識背景單字庫"],
@@ -149,10 +150,10 @@ PROGRAMS = {
     # 韓文：2026-11 使用者提供的課程文案，照原文放（不要改寫；只拿掉原文裡多出來的 ** 記號）
     "topik": {
         "title": "韓文課程｜從零基礎到 TOPIK 韓檢 6 級，完整韓語學習計畫",
-        "tags": ["實體課程", "真人線上直播課程", "專屬 AI 智慧學習系統"],
+        "tags": ["實體課程", "真人線上直播課程", "專屬 AI學習系統"],
         "tag_sep": "×",
         "sub": "",
-        "intro": ["無論是喜歡韓國文化、韓劇、K-POP，想赴韓旅遊、留學、工作，或取得 TOPIK 韓國語能力檢定證照，驅勢英日韓提供從零基礎到高階的完整分級課程，結合專業韓文師資、系統化教材及專屬 AI 智慧學習系統，打造全方位的韓語學習環境。",
+        "intro": ["無論是喜歡韓國文化、韓劇、K-POP，想赴韓旅遊、留學、工作，或取得 TOPIK 韓國語能力檢定證照，驅勢英日韓提供從零基礎到高階的完整分級課程，結合專業韓文師資、系統化教材及專屬 AI學習系統，打造全方位的韓語學習環境。",
                   "從基礎發音、文法、字彙、生活會話，到進階閱讀、主題討論及韓檢題型解析，搭配線上韓文單字庫、韓檢模考、題庫刷題及 AI 寫作批改，讓學員不只學會韓文，更能真正運用韓文！"],
         "feat_title": "6大韓文課程特色",
         "features": [
@@ -173,7 +174,7 @@ PROGRAMS = {
                    "讓已取得韓檢證照的學員，也能持續突破語言學習瓶頸，進一步提升高階韓語應用能力。"]},
             {"t": "精緻小班制，增加口說互動機會", "icon": "mic",
              "d": ["採用小班制教學，讓老師能掌握每位學員的學習狀況，透過課堂問答、情境演練及口說互動，增加實際開口練習的機會，建立使用韓文的自信。"]},
-            {"t": "專屬 AI 智慧韓文學習系統", "icon": "bot", "full": True, "list": True,
+            {"t": "專屬 AI學習系統", "icon": "bot", "full": True, "list": True,
              "d": ["結合專業教師授課與 AI 智慧科技，打造專屬韓語自主學習平台，讓學員從課堂學習延伸至課後複習及考前實戰演練。"],
              "parts": [("韓文核心單字庫｜系統化累積字彙實力", "涵蓋韓檢初級、中級及高級核心字彙，搭配日常生活常用單字，隨時隨地進行單字學習與複習。"),
                        ("TOPIK I／TOPIK II 線上韓檢模考｜考前實戰演練", "提供 TOPIK I（1～2 級）及 TOPIK II（3～6 級）線上模擬測驗，熟悉考試架構、題型及時間分配，掌握自身應試實力。"),
@@ -190,16 +191,16 @@ PROGRAMS = {
         ],
         "close_parts": [("實體課程", "面對面專業教學，增加師生互動與口說練習機會。"),
                         ("真人線上直播課程", "不受地點限制，即時與老師及同學互動學習。"),
-                        ("專屬 AI 學習系統", "善用零碎時間進行單字複習、韓檢刷題、線上模考及 AI 寫作練習。")],
+                        ("專屬 AI學習系統", "善用零碎時間進行單字複習、韓檢刷題、線上模考及 AI 寫作練習。")],
     },
     # 日文：2026-11 使用者提供的課程文案，照原文放（不要改寫；只拿掉原文裡多出來的 ** 記號與空白條列）。使用者附的長條圖「圖片參考就好」，沒放；
     # 使用者同意：標題「九大」改「六大」（實際六點），拿掉系統還沒有的「AI 日語口說練習」「AI 日文造句與文法修改」
     "jlpt": {
         "title": "從零基礎到 JLPT 日檢 N1，完整日語學習計畫",
-        "tags": ["實體課程", "真人線上直播課程", "專屬 AI 智慧學習系統"],
+        "tags": ["實體課程", "真人線上直播課程", "專屬 AI學習系統"],
         "tag_sep": "×",
         "sub": "日語實力提升 × 文法與會話整合式教學 × JLPT 日檢高分攻略",
-        "intro": ["無論是喜歡日本文化、動漫、日劇，想赴日旅遊、留學、工作，或取得 JLPT 日本語能力試驗證照，驅勢英日韓提供從零基礎到高階的完整分級課程，結合專業日文師資、系統化教材及專屬 AI 智慧學習系統，打造全方位的日語學習環境。",
+        "intro": ["無論是喜歡日本文化、動漫、日劇，想赴日旅遊、留學、工作，或取得 JLPT 日本語能力試驗證照，驅勢英日韓提供從零基礎到高階的完整分級課程，結合專業日文師資、系統化教材及專屬 AI學習系統，打造全方位的日語學習環境。",
                   "透過文法與會話整合式教學，從日文 50 音、基礎文法、核心字彙、生活會話，到進階閱讀、主題討論及日檢題型解析，讓學員不只學會日文文法，更能自然開口說日文，真正將日語運用於生活與職場！"],
         "feat_title": "六大日文課程特色",
         "features": [
@@ -228,7 +229,7 @@ PROGRAMS = {
                    "讓已取得日檢證照的學員，也能持續突破語言學習瓶頸，進一步提升高階日語應用能力。"]},
             {"t": "精緻小班制，增加口說互動機會", "icon": "mic",
              "d": ["採用小班制教學，讓老師能掌握每位學員的學習狀況，透過課堂問答、文法應用、情境演練及口說互動，增加實際開口練習的機會，建立使用日文的自信。"]},
-            {"t": "專屬 AI 智慧日文學習系統", "icon": "bot", "full": True, "list": True,
+            {"t": "專屬 AI學習系統", "icon": "bot", "full": True, "list": True,
              "d": ["結合專業教師授課與 AI 智慧科技，打造專屬日語自主學習平台，讓學員從課堂學習延伸至課後複習及考前實戰演練。"],
              "parts": [("日文核心單字庫｜N5～N1 分級字彙學習", "系統化累積各級日檢核心字彙、常用漢字及生活實用單字，強化課前預習與課後複習。"),
                        ("JLPT 日檢線上模考｜考前實戰演練", "透過 N5～N1 分級模擬測驗，熟悉日檢考試架構、題型及時間分配，掌握自身應試實力。"),
@@ -244,7 +245,7 @@ PROGRAMS = {
         ],
         "close_parts": [("實體課程", "面對面專業教學，增加師生互動及文法、會話練習機會。"),
                         ("真人線上直播課程", "不受地點限制，即時與老師及同學互動學習。"),
-                        ("專屬 AI 學習系統", "善用零碎時間進行單字複習、日檢刷題、線上模考及日語應用練習。")],
+                        ("專屬 AI學習系統", "善用零碎時間進行單字複習、日檢刷題、線上模考及日語應用練習。")],
     },
 }
 # 特色卡統一成 dict：t 標題、d 段落（list）、parts 小項目、icon 圖示、after 小項目後面的段落、wide 佔兩列、list 小項目排成條列
@@ -261,11 +262,19 @@ SYSTEM_SHOTS = [
     {"file": "toeic-quiz.webp", "kind": "phone", "title": "背單字神器", "sub": "闖關測驗", "exams": {"toeic"}},
     {"file": "toeic-theme.webp", "kind": "phone", "title": "主題圖鑑", "sub": "熟／不熟分區", "exams": {"toeic"}},
     {"file": "toeic-roots.webp", "kind": "desk", "title": "字根字首", "sub": "一次記住一整組字", "exams": {"toeic"}},
+    # 2026-12 使用者要求多益區也要介紹模擬考（比照雅思、托福）：示範帳號的多益模擬考首頁
+    {"file": "toeic-mock.webp", "kind": "desk", "title": "多益模擬考", "sub": "Part 1～7 各 5 回・1,000 題", "exams": {"toeic"}},
     {"file": "ielts-learn.webp", "kind": "phone", "title": "單字庫", "sub": "雅思 7,037 字滑卡", "exams": {"ielts"}},
     {"file": "ielts-quiz.webp", "kind": "phone", "title": "背單字神器", "sub": "闖關測驗", "exams": {"ielts"}},
     {"file": "ielts-theme.webp", "kind": "phone", "title": "主題圖鑑", "sub": "熟／不熟分區", "exams": {"ielts"}},
     {"file": "ielts-reading.webp", "kind": "desk", "title": "雅思閱讀模考", "sub": "比照電腦考介面", "exams": {"ielts", "main"}},
     {"file": "ielts-writing.webp", "kind": "desk", "title": "雅思寫作模考", "sub": "交卷後 AI 老師批改", "exams": {"ielts"}},
+    # 托福（2026-12 使用者要求官網托福也要有 AI學習系統說明）：示範帳號在托福區截的畫面
+    {"file": "toefl-learn.webp", "kind": "phone", "title": "單字庫", "sub": "托福 7,973 字滑卡", "exams": {"toefl"}},
+    {"file": "toefl-quiz.webp", "kind": "phone", "title": "背單字神器", "sub": "闖關測驗", "exams": {"toefl"}},
+    {"file": "toefl-theme.webp", "kind": "phone", "title": "學科主題圖鑑", "sub": "16 個學科主題", "exams": {"toefl"}},
+    {"file": "toefl-reading.webp", "kind": "desk", "title": "托福閱讀模考", "sub": "2026 新制補完單字題", "exams": {"toefl", "main"}},
+    {"file": "toefl-mock.webp", "kind": "desk", "title": "托福模擬考", "sub": "閱讀、聽力各 5 回", "exams": {"toefl"}},
     {"file": "jlpt-learn.webp", "kind": "phone", "title": "單字庫", "sub": "N5～N1 讀音＋發音", "exams": {"jlpt", "main"}},
     {"file": "jlpt-quiz.webp", "kind": "phone", "title": "背單字神器", "sub": "羅馬拼音打假名", "exams": {"jlpt"}},
     {"file": "jlpt-theme.webp", "kind": "phone", "title": "等級圖鑑", "sub": "依五十音分頁", "exams": {"jlpt"}},
@@ -397,24 +406,27 @@ CEFR_BY_EXAM = {
 # 各科的 sys 是短標籤，「AI」開頭的標籤會標成霧藍色
 # 學員線上學習系統的功能（2026-11 使用者要求「每個功能都要寫清楚、排版要融合」）。只寫系統真的有的功能。
 # exams：哪些科目有這個功能（basic＝英文基礎）；detail：各科專屬頁面改用的說明（沒寫就用 text）
-ALL_SYS = {"toeic", "ielts", "jlpt", "topik", "basic"}
+ALL_SYS = {"toeic", "ielts", "toefl", "jlpt", "topik", "basic"}
 SYSTEM_FEATURES = [
     {"title": "單字庫", "ai": False, "exams": ALL_SYS,
-     "text": "依主題分類，像滑卡一樣背：右滑熟、左滑不熟，自動分成熟／不熟兩區，可以收藏、跨主題搜尋。多益 5,005、雅思 7,037、日檢 10,097、韓檢 6,630 字。",
+     "text": "依主題分類，像滑卡一樣背：右滑熟、左滑不熟，自動分成熟／不熟兩區，可以收藏、跨主題搜尋。多益 5,005、雅思 7,037、托福 7,973、日檢 10,097、韓檢 6,630 字。",
      "detail": {"toeic": "5,005 個多益職場單字依主題分類，像滑卡一樣背：右滑熟、左滑不熟，自動分成熟／不熟兩區，可以收藏、跨主題搜尋。",
                 "ielts": "7,037 個雅思不重複單字分 14 個主題，像滑卡一樣背：右滑熟、左滑不熟，自動分成熟／不熟兩區，可以收藏、跨主題搜尋。",
+                "toefl": "7,973 個托福單字分 16 個學科主題（校園生活、生物、地球科學、天文物化、歷史、心理…），像滑卡一樣背：右滑熟、左滑不熟，自動分成熟／不熟兩區，可以收藏、跨主題搜尋。",
                 "jlpt": "N5～N1 分級共 10,097 字，附假名讀音與動詞變化，點一下就唸；右滑熟、左滑不熟，平假名、片假名、羅馬拼音都搜得到。",
                 "topik": "1～6 級分級共 6,630 字，韓語發音、附漢字；右滑熟、左滑不熟，自動分成熟／不熟兩區，可以收藏、搜尋。",
                 "basic": "英文零基礎 2,006 字、一般英文 4,032 個日常生活字，右滑熟、左滑不熟，自動分成熟／不熟兩區。"}},
-    {"title": "字根字首", "ai": False, "exams": {"toeic", "ielts", "basic"},
+    {"title": "字根字首", "ai": False, "exams": {"toeic", "ielts", "toefl", "basic"},
      "text": "英文單字拆成字首、字根、字尾，看懂一個字就認得同家族的字，系統還會推薦整組一起背。"},
     {"title": "背單字神器", "ai": False, "exams": ALL_SYS,
      "text": "只考學過的字，不熟的優先：拼寫、聽寫、例句填空、選意思、選單字五種題型輪流考，答錯的字自動回到不熟區。",
      "detail": {"jlpt": "只考學過的字，不熟的優先：拼寫、聽寫、例句填空、選擇題輪流考，漢字或假名都算對；沒有日文輸入法也能用羅馬拼音打。",
                 "topik": "只考學過的字，不熟的優先：拼寫、聽寫、例句填空、選擇題輪流考，螢幕上有韓文鍵盤，答錯的字自動回到不熟區。"}},
-    {"title": "線上模擬考", "ai": False, "exams": {"ielts", "jlpt", "topik"},
-     "text": "雅思聽說讀寫各 10 回、日檢 N5～N1 各 10 回、韓檢 TOPIK I／II 各 10 回，題目原創，交卷看正解、中文解析與估計分數。",
-     "detail": {"ielts": "聽力、閱讀、寫作、口說各 10 回原創題，比照雅思電腦考版面；交卷看正解與中文解析，錯題自動收進錯題本。",
+    {"title": "線上模擬考", "ai": False, "exams": {"toeic", "ielts", "toefl", "jlpt", "topik"},
+     "text": "多益 Part 1～7 各 5 回、雅思聽說讀寫各 10 回、托福新制閱讀與聽力各 5 回、日檢 N5～N1 各 10 回、韓檢 TOPIK I／II 各 10 回，題目原創，交卷看正解、中文解析與估計分數。",
+     "detail": {"toeic": "比照正式多益的七大題型，Part 1～7 各 5 回、共 1,000 題原創題，一個 Part 一張大卡片分開練；聽力用美、英、澳、加四種口音真人語音、只播一次，交卷看正解、中文解析與錄音原文，答錯的題目自動收進錯題本，Part 1～7 都考完換算參考分數。",
+                "ielts": "聽力、閱讀、寫作、口說各 10 回原創題，比照雅思電腦考版面；交卷看正解與中文解析，錯題自動收進錯題本。",
+                "toefl": "比照托福 2026 年 1 月起的新制，閱讀、聽力各 5 回原創模考：補完單字打字題、生活短文、學術短文，聽力是美國口音真人語音、每組只播一次；交卷看正解、中文解析與錄音原文，換算新制 1～6 級，錯題自動收進錯題本。",
                 "jlpt": "N5～N1 各 10 回原創模考，題型比照正式考試；交卷看正解、中文解析、聽解台詞，算出 180 分制估計分數。",
                 "topik": "TOPIK I、TOPIK II 各 10 回原創模考，題型、配分比照正式考試；交卷看正解、中文解析、聽力原文，算總分與級數。"}},
     {"title": "學發音", "ai": False, "exams": {"basic"},
@@ -434,13 +446,18 @@ SYSTEM_FEATURES = [
     {"title": "AI 單字記憶法", "ai": True, "viz": "memory", "exams": ALL_SYS,
      "text": "單字卡上按一下，AI 給你口訣、字根拆解、更多例句、常用搭配和容易混淆的字。"},
 ]
-# 迷你模考：多益、雅思、日檢、韓檢（日檢、韓檢不分級，測完給預估級數）
-MOCKS = [("toeic", "多益"), ("ielts", "雅思"), ("jlpt", "日檢"), ("topik", "韓檢")]
-MOCKS_READY = {"toeic", "ielts", "jlpt", "topik"}   # 已經有題目的迷你模考（school_mock.py、public_site/mock/<考試>.json）
+# 迷你模考：多益、雅思、托福、日檢、韓檢（日檢、韓檢不分級，測完給預估級數；托福 2026-12 加入，照新制給 1–6 級）
+MOCKS = [("toeic", "多益"), ("ielts", "雅思"), ("toefl", "托福"), ("jlpt", "日檢"), ("topik", "韓檢")]
+MOCKS_READY = {"toeic", "ielts", "toefl", "jlpt", "topik"}   # 已經有題目的迷你模考（school_mock.py、public_site/mock/<考試>.json）
 MOCK_BLURB = {"toeic": "聽力＋閱讀 22 題，約 12 分鐘，留資料看預估分數",
               "ielts": "聽力＋閱讀 20 題，約 15 分鐘，留資料看預估 Band",
+              "toefl": "比照 2026 新制，聽力＋閱讀 21 題，約 15 分鐘，留資料看預估級數",
               "jlpt": "不用選級數，N5～N1 共 25 題，留資料看預估級數",
               "topik": "不用選級數，1～6 級共 24 題，留資料看預估級數"}
+# 日檢、韓檢的分級版迷你模考（2026-12 使用者要求：「測 N5 還是 N4、N3 還是 N2、N2 還是 N1」各一份，韓檢照樣分三份）。
+# 兩個級數各 10 題，交卷給建議報考的級數；題目由 tools/make_placement_mocks.py 產生（public_site/mock/jlpt54.json…）
+MOCK_VARIANTS = {"jlpt": [("jlpt54", "N5 還是 N4？"), ("jlpt32", "N3 還是 N2？"), ("jlpt21", "N2 還是 N1？")],
+                 "topik": [("topik12", "1 級還是 2 級？"), ("topik34", "3 級還是 4 級？"), ("topik56", "5 級還是 6 級？")]}
 IDENTITIES = ['學生', '上班族', '家長（幫孩子詢問）', '其他']
 CONTACT_TIMES = ['都可以', '平日白天', '平日晚上', '週末']
 PUBLIC_PREFIXES = ('/courses', '/campus', '/contact', '/mock-test', '/privacy', '/thanks')
@@ -530,7 +547,7 @@ def breadcrumb(*items):
 def page(template, *, title, description, keywords=(), jsonld=(), **kw):
     d = info()
     full_title = title if d['name'] in title else f"{title}｜{d['name']}"
-    return render_template(template, s=d, courses=COURSES, mocks=MOCKS, mocks_ready=MOCKS_READY, system_features=SYSTEM_FEATURES, system_shots=SYSTEM_SHOTS, cefr_by_exam=CEFR_BY_EXAM, why=WHY, programs=PROGRAMS, cefr_levels=CEFR_LEVELS, cefr_exams=CEFR_EXAMS, mock_blurb=MOCK_BLURB, page_title=full_title,
+    return render_template(template, s=d, courses=COURSES, mocks=MOCKS, mocks_ready=MOCKS_READY, system_features=SYSTEM_FEATURES, system_shots=SYSTEM_SHOTS, cefr_by_exam=CEFR_BY_EXAM, why=WHY, programs=PROGRAMS, cefr_levels=CEFR_LEVELS, cefr_exams=CEFR_EXAMS, mock_blurb=MOCK_BLURB, mock_variants=MOCK_VARIANTS, page_title=full_title,
                            description=description, keywords=', '.join(keywords),
                            canonical=base_url() + request.path,
                            jsonld=[json.dumps(j, ensure_ascii=False).replace('<', '\\u003c') for j in jsonld], **kw)
@@ -687,6 +704,7 @@ def sitemap():
     urls += [(abs_url('site.course', key=c['key']), '0.9') for c in COURSES]
     urls += [(abs_url('site.campus', slug=c['slug']), '0.8') for c in info()['campuses']]
     urls += [(abs_url('site.mock_take', key=k), '0.8') for k, _n in MOCKS if k in MOCKS_READY]
+    urls += [(abs_url('site.mock_take', key=v), '0.7') for k, _n in MOCKS if k in MOCKS_READY for v, _t in MOCK_VARIANTS.get(k, [])]
     urls += [(abs_url('site.mock_test'), '0.7'), (abs_url('site.contact'), '0.8'), (abs_url('site.privacy'), '0.2')]
     body = ''.join(f'<url><loc>{u}</loc><lastmod>{today}</lastmod><priority>{p}</priority></url>' for u, p in urls)
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
@@ -800,7 +818,7 @@ def lead_rows(status=None):
 
 
 @admin.bp.route('/leads')
-@admin.login_required
+@admin.leads_required
 def leads():
     status = request.args.get('status', 'new')
     with conn() as c:
@@ -809,12 +827,13 @@ def leads():
 
 
 @admin.bp.route('/leads/<int:lead_id>', methods=['POST'])
-@admin.login_required
+@admin.leads_required
 def lead_update(lead_id):
     status = 'done' if request.form.get('status') == 'done' else 'new'
     with conn() as c:
         c.execute('UPDATE leads SET status=?, staff_note=? WHERE id=?',
                   (status, (request.form.get('staff_note') or '').strip()[:500], lead_id))
+    admin.log_action('諮詢名單標成已聯絡' if status == 'done' else '修改諮詢名單', f'名單#{lead_id}')
     return redirect(url_for('admin.leads', status=request.args.get('back', 'new')))
 
 
@@ -825,7 +844,7 @@ def _cell(x):
 
 
 @admin.bp.route('/leads.csv')
-@admin.login_required
+@admin.leads_required
 def leads_csv():
     out = io.StringIO()
     w = csv.writer(out)

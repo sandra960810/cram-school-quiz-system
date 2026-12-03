@@ -1,0 +1,337 @@
+@test 3｜2
+// Part 3 簡短對話 第 2 回（32～70 題）。題目全部原創。
+
+# conversation
+> M-Br: Good evening. I have a reservation under the name Torres. I'm sorry I'm so late. My flight from Madrid was delayed by four hours.
+> W-Am: No problem, Mr. Torres. We kept your room for you. It's a standard room with one bed for three nights, is that right?
+> M-Br: Yes. Oh, and is the hotel restaurant still open? I haven't eaten since lunch.
+> W-Am: I'm afraid the kitchen closed at ten, but we have a twenty-four-hour room service menu. It's on the desk in your room.
+> M-Br: That's fine. I'll order something when I get upstairs.
+Q Why does the man apologize?
+A He lost his room key.
+A He arrived later than expected.*
+A He booked the wrong type of room.
+A He forgot his reservation number.
+= 正解 (B)。男子說 I'm sorry I'm so late，因為馬德里的班機延誤四小時，所以比預期晚到。
+Q What does the man ask about?
+A The location of a restaurant
+A The cost of a room
+A Whether a restaurant is open*
+A Whether breakfast is included
+= 正解 (C)。他問 is the hotel restaurant still open?（飯店餐廳還開著嗎？），因為午餐後就沒吃東西。
+Q What does the woman suggest?
+A Visiting a nearby café
+A Changing rooms
+A Ordering room service*
+A Calling a taxi
+= 正解 (C)。餐廳十點就關了，女子說有二十四小時的客房餐點（room service menu），男子也說上樓後會點，所以她的建議是叫客房餐點。
+
+# conversation
+> W-Cn: Arjun, have you had a chance to try the new project management software yet?
+> M-Am: Only briefly. I logged in yesterday, but I couldn't figure out how to assign tasks to other team members.
+> W-Cn: I had the same problem at first. There's a short video tutorial on the company intranet that explains it really clearly.
+> M-Am: Oh, I didn't know that. Is it long?
+> W-Cn: Just about eight minutes. And the vendor is holding a live online question-and-answer session on Thursday if you still have questions afterward.
+> M-Am: Great, I'll watch the video during my lunch break.
+Q What are the speakers mainly discussing?
+A A client's complaint
+A A company merger
+A A new computer program*
+A A training budget
+= 正解 (C)。兩人在談新的專案管理軟體（new project management software）怎麼使用。
+Q What problem does the man mention?
+A He could not assign tasks.*
+A He missed a meeting.
+A His computer is too slow.
+A He forgot his password.
+= 正解 (A)。男子說他登入了，但 couldn't figure out how to assign tasks to other team members（不知道怎麼把工作指派給組員）。
+Q What will the man do during his lunch break?
+A Attend a question-and-answer session
+A Contact the vendor
+A Watch a video*
+A Update a project schedule
+= 正解 (C)。男子最後說 I'll watch the video during my lunch break（午休時看影片）。線上問答是週四，不是午休。
+
+# conversation with three speakers
+> W-Br: Thanks for coming, both of you. I want to plan this year's team outing. Last year's bowling night was fun, but some people said it ended too late.
+> M-Cn: What about a daytime activity this time? There's a cooking school downtown that offers group classes on Saturday afternoons.
+> W-Au: Or we could do it on a weekday so people don't lose part of their weekend.
+> W-Br: That's a good point, Hannah. Kevin, could you call the cooking school and ask if they have weekday classes for groups of about twenty?
+> M-Cn: Sure. I'll call them after this meeting.
+Q What are the speakers planning?
+A A product launch
+A A client dinner
+A A cooking competition
+A A team activity*
+= 正解 (D)。女子說想規劃今年的 team outing（團隊出遊），三人在討論要做什麼活動。
+Q Why does the woman named Hannah suggest a weekday?
+A Prices are lower on weekdays.
+A Employees could keep their weekends free.*
+A The cooking school is closed on weekends.
+A Fewer people attend on weekends.
+= 正解 (B)。Hannah 說 so people don't lose part of their weekend（大家才不會少掉一部分週末），也就是讓員工保有週末。
+Q What will the man most likely do next?
+A Send a survey
+A Book a bowling lane
+A Make a phone call*
+A Visit a restaurant
+= 正解 (C)。女子請 Kevin 打給烹飪學校問平日有沒有團體課，他說 I'll call them after this meeting。
+
+# conversation
+> M-Au: Hi, I took one of your company's taxis from the airport about an hour ago, and I think I left my laptop charger in the back seat.
+> W-Am: I'm sorry to hear that. Do you remember the cab number? It's printed on a sticker inside the door.
+> M-Au: I'm not sure, but the driver's name was Felipe, and I paid with a credit card at about two thirty.
+> W-Am: That's helpful. I can find the trip using your card payment. I'll contact the driver and call you back within thirty minutes.
+> M-Au: Thank you. I'm staying at the Harrington Hotel, so the driver could drop it off there if he finds it.
+Q Why is the man calling?
+A To complain about a driver
+A To report a lost item*
+A To book a ride to the airport
+A To ask for a receipt
+= 正解 (B)。男子說他把筆電充電器忘在計程車後座（left my laptop charger in the back seat），是打來找遺失物品。
+Q How will the woman identify the taxi?
+A By checking a sticker
+A By using a payment record*
+A By asking the hotel
+A By reviewing a security video
+= 正解 (B)。男子不記得車號，但說用信用卡付款，女子說 I can find the trip using your card payment（我可以用你的刷卡紀錄找到那趟車）。
+Q What does the man say about the Harrington Hotel?
+A He works there.
+A It has a lost and found office.
+A He is staying there.*
+A It is near the airport.
+= 正解 (C)。男子說 I'm staying at the Harrington Hotel（我住在 Harrington 飯店），司機找到可以送過去。
+
+# conversation
+> W-Au: Mr. Lin, your lease on the apartment ends next month. Have you decided whether you'd like to renew it for another year?
+> M-Br: I'd like to, but I saw that the rent is going up by seventy dollars a month.
+> W-Au: That's right. The building's heating system was replaced this year, and the increase helps cover the cost.
+> M-Br: I understand. Would it be possible to sign a two-year lease and keep the increase smaller?
+> W-Au: Let me ask the owner. She's usually willing to offer a discount for longer leases. I'll let you know by Friday.
+Q Who most likely is the woman?
+A A bank employee
+A A real estate lawyer
+A A heating technician
+A A building manager*
+= 正解 (D)。女子提醒男子租約下個月到期、問要不要續約、說明房租調漲原因，還要去問屋主，可推測是大樓管理人員。屋主是另一個人（the owner），所以不是她本人。
+Q According to the woman, why is the rent increasing?
+A A heating system was replaced.*
+A More parking spaces were added.
+A The apartment was redecorated.
+A Property taxes have risen.
+= 正解 (A)。女子說今年大樓換了新的暖氣系統（the heating system was replaced），漲價是為了負擔這筆費用。
+Q What does the man propose?
+A Signing a longer lease*
+A Moving to a smaller apartment
+A Paying the rent in advance
+A Delaying his move
+= 正解 (A)。男子問能不能 sign a two-year lease and keep the increase smaller（簽兩年約、漲少一點），也就是簽比較長的租約。
+
+# conversation
+> M-Cn: Hi, Ms. Abbott. This is Daniel Reyes from Coastline Magazine. We're doing a feature on small businesses that have grown during the past year, and we'd love to include your company.
+> W-Br: Oh, how nice. We'd be happy to take part. What would you need from us?
+> M-Cn: I'd like to do a thirty-minute interview with you, and our photographer would take a few pictures of your workshop.
+> W-Br: Sure. But next week we're installing new equipment in the workshop, so it'll be a mess.
+> M-Cn: That's fine. Our deadline isn't until the end of the month. How about the week after?
+Q Why is the man calling?
+A To sell an advertisement
+A To order some products
+A To request an interview*
+A To apply for a job
+= 正解 (C)。男子是雜誌的人，說要做小企業的專題，想訪問她三十分鐘並拍照，是邀請受訪。
+Q Why does the woman say, "next week we're installing new equipment in the workshop, so it'll be a mess"?
+A To suggest a different location for a meeting
+A To indicate that next week is not a good time for photos*
+A To explain why prices have increased
+A To ask for help moving equipment
+= 正解 (B)。男子說攝影師要拍工作室的照片，她回答下週要裝新設備、會很亂，意思是下週不適合拍照。男子也接著提議再下一週。
+Q What does the man say about his deadline?
+A It is at the end of the month.*
+A It has been moved earlier.
+A It is next week.
+A It depends on the photographer.
+= 正解 (A)。男子說 Our deadline isn't until the end of the month（我們月底才截稿）。
+
+# conversation
+> W-Am: Carlos, the labeling machine on line three stopped again. That's the second time this morning.
+> M-Au: Did it show an error code this time?
+> W-Am: Yes, E-forty-two. I checked the manual, and it says the sensor might be dirty.
+> M-Au: OK, let's clean the sensor first. If that doesn't work, we'll have to call the manufacturer's technician, and that could take a day or two.
+> W-Am: In the meantime, should we move the bottles to line two? It's running at half capacity today.
+> M-Au: Good idea. Let's do that while we clean it.
+Q Where do the speakers most likely work?
+A At a bottling plant*
+A At a print shop
+A At a shipping company
+A At an electronics store
+= 正解 (A)。他們在談生產線（line three、line two）上的貼標機，以及把瓶子（bottles）移到別條生產線，所以是在裝瓶工廠工作。
+Q According to the woman, what does the manual say?
+A A part should be replaced.
+A The error code is unknown.
+A The machine is too old.
+A A sensor may need cleaning.*
+= 正解 (D)。女子查了說明書，上面說 the sensor might be dirty（感應器可能髒了），所以要清潔感應器。
+Q What do the speakers decide to do?
+A Use a different production line*
+A Buy a new machine
+A Wait for a technician
+A Shut down the factory
+= 正解 (A)。女子提議先把瓶子移到只開一半產能的二號線，男子說 Good idea，所以他們決定改用另一條生產線。技師是清潔無效才要叫的，(C) 錯。
+
+# conversation
+> M-Am: Hello, I'm calling about my reservation at your restaurant for Saturday evening. It's under the name Becker, a table for six at seven o'clock.
+> W-Cn: Yes, I see it here, Mr. Becker. How can I help?
+> M-Am: Two more colleagues have decided to join us. Is it possible to change the reservation to eight people?
+> W-Cn: Let me check. We don't have a table for eight at seven, but we could seat you on the patio at seven thirty.
+> M-Am: The patio sounds nice, as long as it isn't too cold.
+> W-Cn: Don't worry, we have outdoor heaters, and the patio is covered.
+Q Why is the man calling?
+A To cancel a reservation
+A To complain about a meal
+A To change the size of a group*
+A To ask about menu prices
+= 正解 (C)。男子說又有兩位同事要來，想把訂位從六人改成八人。
+Q What does the woman offer?
+A A table at a later time*
+A A free dessert
+A A private room
+A A different date
+= 正解 (A)。七點沒有八人桌，女子說七點半可以坐露台（on the patio at seven thirty），也就是晚一點的時間。
+Q What does the woman say about the patio?
+A It has heaters.*
+A It is being repaired.
+A It is reserved for large groups.
+A It has a view of the river.
+= 正解 (A)。男子擔心太冷，女子說 we have outdoor heaters, and the patio is covered（有戶外暖爐，而且有屋頂）。
+
+# conversation with three speakers
+> M-Br: Lena, Ahmed, before we finish, I wanted to check on the product samples for the Tokyo distributor. Have they been shipped?
+> W-Cn: Not yet. We were waiting for the final packaging from the printer, and it arrived only this morning.
+> M-Am2: I can pack them this afternoon. If I send them by express service, they'll reach Tokyo by Wednesday.
+> M-Br: That's cutting it close. The distributor's meeting is on Thursday morning.
+> W-Cn: Ahmed, why don't you include a tracking number in an e-mail to them? That way they'll know exactly when to expect the package.
+> M-Am2: Will do.
+Q What are the speakers discussing?
+A A new distributor
+A Product samples*
+A A printing error
+A A shipping fee
+= 正解 (B)。男子一開始就問要寄給東京經銷商的產品樣品（product samples）寄出了沒，整段都在談寄樣品。
+Q Why have the items not been sent yet?
+A Some samples were damaged.
+A A distributor changed an order.
+A A courier did not show up.
+A Some packaging arrived late.*
+= 正解 (D)。Lena 說他們在等印刷廠的最終包裝，今天早上才到（arrived only this morning），所以還沒寄。
+Q What does the woman suggest Ahmed do?
+A Pack the samples tomorrow
+A Send a tracking number*
+A Change the meeting date
+A Call the distributor
+= 正解 (B)。她說 why don't you include a tracking number in an e-mail to them?（何不在給他們的信裡附上追蹤號碼？）。
+
+# conversation
+> W-Br2: Hi, this is Natalie Shaw from Orbis Engineering. I'd like to order lunch for a training session we're holding next Tuesday.
+> M-Cn: Certainly. How many people will be attending?
+> W-Br2: Twenty-five. Most of them are fine with sandwiches, but four participants have asked for vegetarian meals.
+> M-Cn: No problem. Our vegetable wraps are very popular. What time should we deliver the food?
+> W-Br2: The session breaks for lunch at twelve thirty, so could you arrive about fifteen minutes before that?
+> M-Cn: Sure. I'll e-mail you a confirmation with the total price this afternoon. Please reply to it to finalize the order.
+Q What is the woman planning?
+A A training session*
+A A company anniversary
+A A product launch
+A A client dinner
+= 正解 (A)。女子說要為下週二舉辦的訓練課程（a training session）訂午餐。
+Q What does the woman say about some participants?
+A They will arrive late.
+A They have not registered yet.
+A They are visiting from abroad.
+A They need vegetarian meals.*
+= 正解 (D)。她說 four participants have asked for vegetarian meals（有四位要素食）。
+Q What does the man ask the woman to do?
+A Reply to an e-mail*
+A Pay a deposit
+A Choose a dessert
+A Pick up the order
+= 正解 (A)。男子說下午會寄確認信，請她 reply to it to finalize the order（回覆信件以確認訂單）。
+
+# conversation｜map
+~ <table><caption>Route 8 Bus — Stops</caption><tr><th>Stop</th><th>Nearby</th></tr><tr><td>1. Central Station</td><td>Train station</td></tr><tr><td>2. Elm Square</td><td>City Hall</td></tr><tr><td>3. Mercer Avenue</td><td>Public library</td></tr><tr><td>4. Harbor Park</td><td>Maritime Museum</td></tr></table>
+> W-Br: Excuse me, does this bus go to the Maritime Museum? I'm meeting some friends there at eleven.
+> M-Cn: Yes, it does. You'll want to get off at the last stop on the route.
+> W-Br: Great. How long does it take from here?
+> M-Cn: Usually about twenty minutes, but there's a parade downtown this morning, so it might take longer.
+> W-Br: Oh, I didn't know that. Should I take a taxi instead?
+> M-Cn: Taxis will have the same problem. You should be fine, though. It's only ten fifteen now.
+Q Why is the woman going to the museum?
+A To buy tickets for a tour
+A To meet some friends*
+A To start a new job
+A To attend a lecture
+= 正解 (B)。女子說 I'm meeting some friends there at eleven（我十一點要在那裡和朋友碰面）。
+Q Look at the graphic. Where should the woman get off the bus?
+A Central Station
+A Elm Square
+A Mercer Avenue
+A Harbor Park*
+= 正解 (D)。男子說在路線的最後一站下車（the last stop on the route），表上最後一站是第 4 站 Harbor Park，旁邊就是海事博物館。
+Q What does the man say might cause a delay?
+A Road construction
+A A parade*
+A Bad weather
+A A train strike
+= 正解 (B)。男子說今天早上市區有遊行（there's a parade downtown），可能會比較久。
+
+# conversation｜rate table
+~ <table><caption>Pacific Parcel — Shipping Rates (packages up to 5 kg)</caption><tr><th>Service</th><th>Delivery time</th><th>Price</th></tr><tr><td>Economy</td><td>5–7 days</td><td>$12</td></tr><tr><td>Standard</td><td>3–4 days</td><td>$18</td></tr><tr><td>Priority</td><td>2 days</td><td>$27</td></tr><tr><td>Overnight</td><td>Next day</td><td>$45</td></tr></table>
+> M-Am: Hi, I need to send this package to our office in Vancouver. It's a set of contracts that need to be signed.
+> W-Au: Sure. When do they need to arrive?
+> M-Am: The meeting is on Friday, and today's Tuesday, so it has to be there by Thursday at the latest.
+> W-Au: Then you could choose overnight, but the two-day service would also get there by Thursday, and it's much cheaper.
+> M-Am: Let's do the two-day service then. Can I get a receipt? My company will reimburse me.
+> W-Au: Of course. I'll print it out for you.
+Q What is in the package?
+A Product samples
+A Brochures
+A Computer equipment
+A Contracts*
+= 正解 (D)。男子說包裹裡是 a set of contracts that need to be signed（一套要簽名的合約）。
+Q Look at the graphic. How much will the man pay?
+A $12
+A $18
+A $27*
+A $45
+= 正解 (C)。男子選了兩天到的服務（the two-day service），表上 2 days 是 Priority，價格 27 美元。隔天到的 Overnight 要 45 美元。
+Q Why does the man ask for a receipt?
+A To track the package
+A To return an item
+A To check a price
+A To get reimbursed*
+= 正解 (D)。他說 My company will reimburse me（公司會把錢還我），需要收據報帳。
+
+# conversation｜survey results
+~ <table><caption>Employee Survey: Preferred New Benefit</caption><tr><th>Benefit</th><th>Votes</th></tr><tr><td>Gym membership</td><td>42</td></tr><tr><td>Extra vacation day</td><td>88</td></tr><tr><td>Free parking</td><td>65</td></tr><tr><td>Language classes</td><td>23</td></tr></table>
+> W-Am: Patrick, the employee survey results are in. Did you get a chance to look at them?
+> M-Br: I did. The top choice is no surprise, but unfortunately it's the one we can't offer this year. The vacation policy is set by our head office.
+> W-Am: Right. So should we go with the second most popular option?
+> M-Br: I think so. And it shouldn't be too expensive. The parking garage next door offers monthly passes at a discount for businesses.
+> W-Am: Great. I'll contact the garage this week and ask about their rates.
+Q What did the speakers recently receive?
+A A parking permit
+A A budget report
+A A list of applicants
+A Survey results*
+= 正解 (D)。女子說 the employee survey results are in（員工調查結果出來了），兩人在討論結果。
+Q Look at the graphic. Which benefit will the company most likely offer?
+A Gym membership
+A Extra vacation day
+A Free parking*
+A Language classes
+= 正解 (C)。第一名的多一天假今年無法提供，所以選第二受歡迎的。表上第二高的是 Free parking（65 票），男子也提到隔壁停車場有月票。
+Q What will the woman do this week?
+A Announce a new policy
+A Contact a parking garage*
+A Meet with the head office
+A Send another survey
+= 正解 (B)。女子最後說 I'll contact the garage this week and ask about their rates（這週聯絡停車場問價錢）。

@@ -1,0 +1,255 @@
+@test R｜4
+// 托福模擬考 閱讀 第 4 回（2026 新制）。題目全部原創。
+
+# words
+| Young children learn their first language with surprising speed. By the age of five, most of them can understand thousands of words and form complex sentences without any formal lessons. Researchers once believed that children simply copied adults, but this cannot explain everything. Children often produce forms they have never heard, such as saying goed instead of went, which shows they are discovering rules on their own.
+= the｜the（這個）：By the age of five＝到五歲的時候，the age of… 是固定說法。
+= of｜of（……之中的）：most of them＝他們之中大多數。
+= most｜most（大多數）：most of them＝大多數孩子；more of them 需要比較的對象，這裡沒有，所以是 most。
+= them｜them（他們）：介系詞 of 後面接受格 them，指 young children。
+= understand｜understand（理解）：can 後面接原形動詞，can understand thousands of words＝能聽懂幾千個字。
+= of｜of（……的）：thousands of words＝成千上萬個字，thousands of 是固定用法。
+= and｜and（而且）：can understand… and form…，兩個動作並列。
+= complex｜complex（複雜的）：complex sentences＝複雜的句子；com 後面剛好 4 個字母，complete 字母數不合。
+= without｜without（沒有）：without any formal lessons＝不需要任何正式課程，強調孩子是自然學會的。
+= formal｜formal（正式的）：formal lessons＝正式的課程。
+
+# words
+| The canopy is the upper layer of a rainforest, formed by the crowns of tall trees. It receives most of the sunlight, so it is full of leaves, flowers, and fruit. Many animals spend their entire lives there and never touch the ground. Because the canopy is so high, scientists once found it very difficult to study. Today they use cranes, rope systems, and even drones to observe life among the treetops.
+= receives｜receives（接收）：主詞 It（樹冠層）是單數，現在式加 s，receives most of the sunlight＝接收大部分陽光。
+= of｜of（……之中的）：most of the sunlight＝大部分的陽光。
+= sunlight｜sunlight（陽光）：樹冠層在最上面，所以接收大部分陽光，也因此長滿葉子和花果。
+= it｜it（它）：so it is full of…，it 指樹冠層。
+= full｜full（充滿的）：be full of＝充滿。
+= leaves｜leaves（葉子）：leaf 的複數是 leaves，和後面的 flowers、fruit 一起列舉。
+= and｜and（和）：leaves, flowers, and fruit，列舉最後一項前用 and。
+= animals｜animals（動物）：Many 後面接複數名詞，Many animals＝許多動物。
+= their｜their（他們的）：spend their entire lives＝度過牠們的一生，所有格 their 修飾 lives。
+= lives｜lives（一生）：life 的複數是 lives，their entire lives＝牠們的一輩子。
+
+# daily｜Text messages
+| @doc Text messages
+| <b>Ana (5:02 PM):</b> I'm at the grocery store. Do we need anything?
+| <b>Mei (5:05 PM):</b> We're out of rice and eggs. Oh, and could you get dish soap?
+| <b>Ana (5:06 PM):</b> They don't have the brand we usually buy.
+| <b>Mei (5:07 PM):</b> Any kind is fine. I'll pay you back tonight.
+Q What does Mei ask Ana to buy?
+A Rice, eggs, and dish soap*
+A Rice and bread
+A Eggs and laundry soap
+A Only dish soap
+= 正解 (A)。Mei 說 We're out of rice and eggs. Oh, and could you get dish soap?，要買米、蛋和洗碗精，選 A。C 把 dish soap 換成洗衣皂；D 漏了米和蛋。
+Q What does Mei mean by "Any kind is fine"?
+A She does not need dish soap after all.
+A Ana should choose the cheapest store.
+A She will buy the soap herself later.
+A Ana can buy a different brand of soap.*
+= 正解 (D)。Ana 說店裡沒有平常買的牌子，Mei 回 Any kind is fine（哪一種都可以），意思是買別的牌子也行，選 D。A 是陷阱：她沒有說不要了。
+Q What will Mei probably do tonight?
+A Go to the grocery store
+A Give Ana money for the items*
+A Cook dinner for Ana
+A Buy a different brand of rice
+= 正解 (B)。Mei 說 I'll pay you back tonight（今晚還你錢），選 B。A 是陷阱：去超市的是 Ana，而且她現在就在店裡。
+
+# daily｜Notice
+| @doc Notice
+| <b>PARKING LOT C CLOSED</b>
+| Lot C will be closed from June 10 to August 20 for resurfacing. Permit holders for Lot C may park in Lot E (behind the stadium) at no extra charge during this period. A free shuttle will run between Lot E and the main campus every 15 minutes from 7:00 a.m. to 7:00 p.m.
+Q Why will Lot C be closed?
+A A new building will be constructed there.
+A The surface of the lot will be redone.*
+A It will be used for a summer event.
+A Too few people use it.
+= 正解 (B)。原文 for resurfacing（重新鋪路面），選 B。A、C、D 都是停車場可能關閉的理由，但公告沒有提到。
+Q What is true about Lot E during the closure?
+A Lot C permit holders must buy a new permit.
+A It will be open only on weekends.
+A Lot C permit holders can use it for free.*
+A It is located next to the main campus.
+= 正解 (C)。原文 Permit holders for Lot C may park in Lot E… at no extra charge，C 停車場的持證者可以免費停 E，選 C。D 是陷阱：E 在體育場後面，所以才需要接駁車。
+Q How often does the shuttle run?
+A Every 7 minutes
+A Every 15 minutes*
+A Every hour
+A Only in the morning
+= 正解 (B)。原文 every 15 minutes from 7:00 a.m. to 7:00 p.m.，選 B。A 把開始時間 7 點當成班距。
+
+# daily｜Email
+| @doc Email
+| <b>From:</b> Riverside Food Bank<br><b>To:</b> New volunteers<br><b>Subject:</b> Your first shift
+| Thank you for signing up! Your first shift is on Saturday, 9:00 a.m.–12:00 p.m. Please arrive 15 minutes early for a short safety talk. Wear closed-toe shoes, since you may be moving heavy boxes. Gloves and aprons will be provided. Parking is available on Elm Street.
+Q Why should volunteers arrive early?
+A To choose their tasks
+A To park on Elm Street
+A To attend a brief safety talk*
+A To pick up their gloves at the store
+= 正解 (C)。原文 Please arrive 15 minutes early for a short safety talk，選 C。D 是陷阱：手套由食物銀行提供，不用去買。
+Q What are volunteers asked to wear?
+A Shoes that cover their toes*
+A Gloves and aprons
+A A volunteer T-shirt
+A Comfortable sandals
+= 正解 (A)。原文 Wear closed-toe shoes（穿包頭鞋），選 A。B 是陷阱：手套、圍裙是現場提供，不是要自己穿來；D 涼鞋正好不行。
+Q What can be inferred about the volunteers' work?
+A It will take place on Elm Street.
+A It may involve physical activity.*
+A It requires previous experience.
+A It lasts the whole day.
+= 正解 (B)。信裡說要穿包頭鞋，since you may be moving heavy boxes（可能要搬重箱子），可以推論工作需要體力，選 B。A 是陷阱：Elm Street 是停車的地方；D 錯，只有早上 9 點到 12 點。
+
+# daily｜Price list
+| @doc Price list
+| <table><caption>Campus Copy Center</caption><tr><th>Service</th><th>Price</th></tr><tr><td>Black-and-white copy</td><td>$0.10 per page</td></tr><tr><td>Color copy</td><td>$0.50 per page</td></tr><tr><td>Poster printing</td><td>$12.00 each</td></tr><tr><td>Binding</td><td>$3.00 per document</td></tr></table>
+| Orders over $20 can be paid with your student account. Same-day service for orders placed before noon.
+Q How much would it cost to print a 40-page report in black and white and have it bound?
+A $4.00
+A $7.00*
+A $20.00
+A $23.00
+= 正解 (B)。黑白影印 40 頁 × $0.10 = $4.00，加裝訂 $3.00，共 $7.00，選 B。A 漏了裝訂費；C 是把 40 頁誤算成彩色（$0.50 × 40）；D 是彩色加裝訂。
+Q What can be inferred about an order placed at 3:00 p.m.?
+A It cannot include color pages.
+A It must be paid with a student account.
+A It may not be ready the same day.*
+A It will be printed for free.
+= 正解 (C)。原文 Same-day service for orders placed before noon，下午三點才下單就不保證當天完成，選 C。B 是陷阱：學生帳戶付款和金額超過 $20 有關，和下單時間無關。
+
+# daily｜Workshop schedule
+| @doc Schedule
+| <table><caption>Career Center Workshops — October</caption><tr><th>Date</th><th>Workshop</th><th>Room</th></tr><tr><td>Oct 3</td><td>Writing a Strong Resume</td><td>B12</td></tr><tr><td>Oct 10</td><td>Interview Practice</td><td>B14</td></tr><tr><td>Oct 17</td><td>Finding Internships</td><td>B12</td></tr><tr><td>Oct 24</td><td>Networking for Beginners</td><td>Online</td></tr></table>
+| All workshops start at 4:00 p.m. Interview Practice is limited to 12 students; register by Oct 8.
+Q Which workshop would be most useful for a student preparing to meet employers in person for a job?
+A Writing a Strong Resume
+A Interview Practice*
+A Finding Internships
+A Networking for Beginners
+= 正解 (B)。要和雇主面對面「面試」最需要的是 Interview Practice（模擬面試），選 B。
+Q What is true about the workshop on October 24?
+A It will not be held in a classroom.*
+A It requires registration by October 8.
+A It starts earlier than the others.
+A It is limited to 12 students.
+= 正解 (A)。10/24 的 Networking for Beginners 地點是 Online，不在教室，選 A。B、D 都是 Interview Practice 的規定，不是這一場。
+
+# daily｜Poster
+| @doc Poster
+| <b>FOUND: Gray cat near Oak Street dorms</b>
+| Friendly, wearing a blue collar but no name tag. Found Tuesday evening, now staying safely with a student volunteer. If this is your cat, contact Campus Animal Rescue and describe any special markings. We will hold the cat for one week before taking it to the city shelter.
+Q What is the purpose of the poster?
+A To ask for help finding a missing cat
+A To warn students about stray animals
+A To advertise cats for adoption
+A To find the owner of a cat that was found*
+= 正解 (D)。標題 FOUND（撿到），內容請主人聯絡並描述特徵，目的是找到貓的主人，選 D。A 是陷阱：那是 LOST（走失）海報的目的，方向相反。
+Q How will the owner prove the cat belongs to them?
+A By showing the cat's name tag
+A By paying a small fee
+A By describing distinctive features of the cat*
+A By bringing the cat's blue collar
+= 正解 (C)。原文 contact Campus Animal Rescue and describe any special markings（描述特殊的花紋或記號），選 C。A 錯，貓沒有名牌；D 項圈已經在貓身上。
+
+# academic｜Evidence for Moving Continents
+| In the early twentieth century, the German scientist Alfred Wegener proposed that the continents had once been joined together and had slowly drifted apart. He pointed to several kinds of evidence. The coastlines of South America and Africa fit together like pieces of a puzzle. Fossils of the same land reptile were found on both continents, even though the animal could not have swum across an ocean. Rock layers in the two regions also matched closely.
+| Despite this evidence, most geologists rejected Wegener's idea. Their main objection was that he could not explain what force could possibly move entire continents. Without a convincing mechanism, the theory seemed impossible.
+| The situation changed in the 1950s and 1960s, when scientists began mapping the ocean floor. They discovered long underwater mountain ranges where new crust was forming and spreading outward. This process, called seafloor spreading, provided the missing mechanism: the continents ride on large plates that move as new crust is created. Wegener's basic idea, once dismissed, became the foundation of the modern theory of plate tectonics.
+Q What did Wegener propose?
+A The oceans were once much smaller.
+A The continents were once connected and have moved apart.*
+A Reptiles could swim across oceans.
+A Mountains form when continents collide.
+= 正解 (B)。第一段 the continents had once been joined together and had slowly drifted apart，選 B。C 剛好相反，文中說那種爬蟲類不可能游過海洋。
+Q Why does the author mention fossils of the same reptile?
+A To show that the animal lived for a very long time
+A To describe how fossils form in rock layers
+A To explain why the reptile became extinct
+A To give evidence that the continents were once joined*
+= 正解 (D)。同一種陸生爬蟲的化石出現在兩塊大陸，而牠不可能游過大海，是大陸曾經相連的證據，選 D。
+Q According to the passage, why did most geologists reject Wegener's theory?
+A His fossil evidence was false.
+A The coastlines did not actually match.
+A He could not explain how continents could move.*
+A He was not trained as a scientist.
+= 正解 (C)。第二段 Their main objection was that he could not explain what force could possibly move entire continents，選 C。A、B 都和第一段矛盾。
+Q The word "mechanism" in the passage is closest in meaning to
+A a way that something works*
+A a piece of evidence
+A a famous scientist
+A a type of rock
+= 正解 (A)。mechanism＝機制、運作方式。地質學家反對的理由是 Wegener 解釋不了「什麼力量、怎麼」推動大陸，選 A。B 是陷阱：證據 Wegener 有，缺的是機制。
+Q What can be inferred about seafloor spreading?
+A It disproved Wegener's idea completely.
+A It was discovered before Wegener's time.
+A It helped explain how continents could move.*
+A It happens only near the coast of Africa.
+= 正解 (C)。第三段 This process… provided the missing mechanism，海底擴張補上了大陸怎麼移動的解釋，選 C。A 剛好相反，它讓 Wegener 的想法成為板塊構造學說的基礎。
+
+# academic｜The Waggle Dance of Honeybees
+| When a honeybee finds a good source of nectar, it does not keep the discovery to itself. It returns to the hive and performs a special movement known as the waggle dance. Other bees gather around the dancer, following its movements in the darkness of the hive by touch and vibration.
+| The dance contains surprisingly precise information. The bee runs in a straight line while shaking its body from side to side, then circles back and repeats the run. The direction of the straight run indicates the direction of the food relative to the sun. If the bee runs straight up the vertical surface of the honeycomb, the food lies in the same direction as the sun. A run angled to the right means the food is to the right of the sun by the same angle. The length of the run signals distance: the longer the waggling lasts, the farther away the flowers are.
+| Researchers have tested this interpretation by moving food sources and watching how the dances change. They have even built small robot bees that perform the dance. When the robot danced, real bees flew toward the location it indicated, strong evidence that the dance really does communicate directions.
+Q What is the main purpose of the waggle dance?
+A To attract a mate
+A To keep the hive warm
+A To warn the hive about predators
+A To share the location of food with other bees*
+= 正解 (D)。第一段：蜜蜂找到花蜜後回巢跳搖擺舞，不把發現藏起來，第二段說明舞蹈傳達食物的方向和距離，選 D。
+Q How do bees follow the dance inside the hive?
+A By watching it in the light
+A By listening to the dancer's song
+A By using touch and vibration*
+A By smelling the flowers the dancer visited
+= 正解 (C)。原文 following its movements in the darkness of the hive by touch and vibration，蜂巢裡是暗的，靠觸碰和振動，選 C。A 是陷阱：蜂巢裡很暗（darkness）。
+Q If a bee's straight run points directly up the honeycomb, where is the food?
+A In the same direction as the sun*
+A Directly below the hive
+A In the opposite direction from the sun
+A Very close to the hive
+= 正解 (A)。原文 If the bee runs straight up the vertical surface of the honeycomb, the food lies in the same direction as the sun，選 A。D 是陷阱：距離是看搖擺的時間長短，不是看方向。
+Q According to the passage, what does a longer waggle run indicate?
+A Flowers that are farther away*
+A A more dangerous route
+A A larger amount of nectar
+A Food to the right of the sun
+= 正解 (A)。原文 the longer the waggling lasts, the farther away the flowers are，選 A。D 是用角度表示的，不是長度。
+Q Why does the author mention robot bees?
+A To show that robots can collect nectar
+A To describe a new way to protect bees
+A To provide strong evidence for how the dance is understood*
+A To explain why some bees do not dance
+= 正解 (C)。機器蜂跳舞後，真的蜜蜂飛向它指的地點，作者說這是 strong evidence that the dance really does communicate directions，選 C。
+
+# academic｜The Placebo Effect
+| In medical research, a placebo is a treatment that has no active ingredient, such as a sugar pill. Surprisingly, patients who receive placebos often report real improvements in their symptoms, especially for conditions like pain, nausea, and anxiety. This is known as the placebo effect.
+| Researchers believe expectations play a major role. When people expect a treatment to help, the brain can release natural chemicals that reduce pain. Even details that seem unimportant matter. In some studies, larger pills worked better than smaller ones, and two pills worked better than one. Treatments that look more serious, such as injections, tend to produce stronger placebo effects than pills.
+| Because of this effect, new medicines are usually tested against a placebo rather than against no treatment at all. Patients are randomly divided into two groups, and neither the patients nor the doctors know who is receiving the real drug. Only if the drug performs clearly better than the placebo is it considered effective. Without such comparisons, a medicine might appear to work simply because people believed it would.
+Q What is a placebo, according to the passage?
+A A medicine that works faster than others
+A A pill that is only given to children
+A A natural chemical produced by the brain
+A A treatment without any active ingredient*
+= 正解 (D)。第一段 a placebo is a treatment that has no active ingredient, such as a sugar pill，選 D。C 是陷阱：腦內天然化學物質是安慰劑「引發」的，不是安慰劑本身。
+Q According to the passage, what is believed to cause the placebo effect?
+A The sugar in the pills
+A The color of hospital rooms
+A Doctors' advice about diet
+A Patients' expectations*
+= 正解 (D)。第二段 Researchers believe expectations play a major role，選 D。A 是陷阱：糖丸沒有有效成分，作用來自期待。
+Q What does the example of larger pills and injections suggest?
+A More serious looking treatments can increase the effect.*
+A Patients prefer small pills to injections.
+A Injections always contain real medicine.
+A Larger pills contain more active ingredients.
+= 正解 (A)。比較大的藥丸、兩顆比一顆、打針比吃藥效果更強，說明看起來越「認真」的治療安慰劑效應越強，選 A。D 錯，安慰劑本來就沒有有效成分。
+Q Why are new medicines usually compared with a placebo?
+A Because placebos are cheaper to produce
+A To make sure the drug works better than belief alone*
+A Because doctors prefer not to use real drugs
+A To reduce the number of patients needed
+= 正解 (B)。第三段：只有比安慰劑明顯更有效才算有效，否則藥可能只是因為大家相信它才看起來有用，選 B。
+Q In the tests described in the passage, who knows which patients receive the real drug?
+A Only the doctors
+A Only the patients
+A Both the doctors and the patients
+A Neither the doctors nor the patients*
+= 正解 (D)。原文 neither the patients nor the doctors know who is receiving the real drug，選 D。

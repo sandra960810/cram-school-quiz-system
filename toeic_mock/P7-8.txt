@@ -1,0 +1,477 @@
+@test 7｜8
+// Part 7 閱讀理解 第 8 回（147～200 題）。文中的公司、人名、數字都是虛構的。
+
+# notice
+| @doc Notice
+| <b>Important Safety Notice — Volta 1.7-Liter Electric Kettle</b>
+| Volta Home has found that the lid of some kettles may open unexpectedly while the water is boiling. This affects only kettles with serial numbers beginning with K21, sold between March and July of this year.
+| If you own one of these kettles, please stop using it immediately. Return it to any store where Volta products are sold for a full refund or a free replacement. A receipt is not required. For more information, call 1-800-555-0166.
+Q What problem is mentioned in the notice?
+A Some kettles do not heat water.
+A Some kettles were sold at the wrong price.
+A Some kettles are missing their power cords.
+A Some kettle lids may open by themselves.*
+= 正解 (D)。告示說部分水壺在水滾時蓋子可能會自己打開（may open unexpectedly）。
+Q What are customers with affected kettles asked to do?
+A Send them back by mail
+A Replace the lid themselves
+A Show a receipt
+A Bring them to a store*
+= 正解 (D)。請客人停止使用，拿到任何有賣 Volta 產品的商店退款或換新。告示說不需要收據，(C) 相反。
+
+# text-message chain
+| @doc Text messages
+| <span class="chat"><b>Dana Price [8:05 A.M.]</b><br>Hi, Marcus. I left my ID badge at home, and security won't let me in without it. Are you at the office yet?</span>
+| <span class="chat"><b>Marcus Lee [8:07 A.M.]</b><br>I'm on the third floor. Do you want me to come down?</span>
+| <span class="chat"><b>Dana Price [8:08 A.M.]</b><br>That would help. They said an employee can sign me in as a visitor for the day.</span>
+| <span class="chat"><b>Marcus Lee [8:09 A.M.]</b><br>Be right there.</span>
+| <span class="chat"><b>Dana Price [8:09 A.M.]</b><br>Thanks! I owe you a coffee.</span>
+Q Why did Ms. Price contact Mr. Lee?
+A She is running late for a meeting.
+A She wants to borrow his badge.
+A She cannot find the third floor.
+A She needs help entering the building.*
+= 正解 (D)。她把員工證忘在家，警衛不讓她進去，需要同事下來幫她登記成訪客。
+Q At 8:09 A.M., what does Mr. Lee mean when he writes, "Be right there"?
+A He will bring her badge from home.
+A He will come to the entrance soon.*
+A He will call security for her.
+A He is already in the lobby.
+= 正解 (B)。她說員工可以幫她登記成訪客，他回「馬上到」，表示他很快就會下樓到門口。
+
+# ticket
+| @doc Ticket
+| <b>The Harbor Strings — Summer Evening Concert</b><br>Larkspur Amphitheater — Saturday, 19 July, 8:00 P.M.
+| Section C, Row 12, Seat 7 — Price: $38.00
+| Gates open at 6:30 P.M. Picnic baskets are welcome, but glass containers are not permitted. If the concert is canceled because of bad weather, this ticket will be valid for the rescheduled date. Ticket holders who cannot attend the new date may request a refund within 30 days.
+Q What is true about the concert?
+A Food may be brought in.*
+A Glass bottles are allowed.
+A It starts at 6:30 P.M.
+A It will take place indoors.
+= 正解 (A)。票上寫歡迎帶野餐籃（Picnic baskets are welcome）。6:30 是開門時間，音樂會 8 點開始，(C) 是陷阱。
+Q What will happen if the concert is canceled because of the weather?
+A All tickets will be refunded automatically.
+A Ticket holders will receive a free CD.
+A The ticket can be used on another date.*
+A The concert will move to a different city.
+= 正解 (C)。因天氣取消的話，這張票可以用在改期的那天。退款要自己在 30 天內申請，不是自動退，(A) 錯。
+
+# e-mail
+| @doc E-mail
+| <span class="hd">To: Joanne Fairley<br>From: Petal &amp; Stem Florists<br>Date: 11 September<br>Subject: Your order for 15 September</span>
+| Dear Ms. Fairley,
+| Thank you for your order. We will deliver twelve table arrangements of white roses and green hydrangeas to the Calloway Hotel ballroom on Monday, 15 September, between 9:00 and 10:00 A.M. Our staff will place the arrangements on the tables according to the floor plan you sent us.
+| Please note that white hydrangeas are currently hard to find, so we have used green ones, as we discussed by phone. The balance of $480 is due on delivery.
+| Petal &amp; Stem Florists
+Q What is the purpose of the e-mail?
+A To advertise a new flower shop
+A To confirm details of a flower delivery*
+A To apologize for a late delivery
+A To request a floor plan
+= 正解 (B)。花店感謝訂購，說明送花的時間地點和花的內容，是確認訂單細節。平面圖她已經寄過了，(D) 錯。
+Q What is indicated about the hydrangeas?
+A They were Ms. Fairley's first choice.
+A They are a different color than originally planned.*
+A They will be delivered on a different day.
+A They have been removed from the order.
+= 正解 (B)。白色繡球花很難買到，所以改用綠色的，和原本規劃的顏色不同；信上說已經在電話裡討論過。
+
+# article
+| @doc Article
+| <b>Farmers' Market Moves Indoors for Winter</b>
+| GLENHAVEN (25 October) — The Glenhaven Farmers' Market, which is held every Saturday morning in Riverside Square, will move indoors to the Old Grain Hall from 1 November until the end of March. — [1] —
+| Market manager Felipe Arroyo said the move would allow more farmers to keep selling during the cold months. "Last winter, many vendors stayed home because of the snow and wind," he said. — [2] — The hall can hold up to forty stalls, about the same number as the outdoor market.
+| The market's hours will remain 8:00 A.M. to 1:00 P.M. — [3] — Shoppers can park for free in the lot behind the hall. — [4] —
+Q What is the article mainly about?
+A A new grain-processing plant
+A A change in a market's location*
+A The opening of a parking lot
+A A farm that is closing
+= 正解 (B)。文章說農夫市集冬天要從廣場搬到室內的 Old Grain Hall。
+Q Why is the market moving?
+A Bad weather kept vendors away last year.*
+A The outdoor market has become too crowded.
+A Riverside Square is being repaired.
+A The city has raised the rent.
+= 正解 (A)。經理說去年冬天很多攤商因為下雪颳風待在家裡，搬進室內可以讓更多農夫繼續賣。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "This year, he expects nearly all of them to take part."
+A [1]
+A [2]*
+A [3]
+A [4]
+= 正解 (B)。句子說「今年他預期幾乎全部都會參加」，he 指經理 Arroyo，them 指前一句提到的攤商（vendors），對照「去年很多人沒來」，放在 [2] 最順。
+
+# memo
+| @doc Memo
+| <span class="hd">To: All department managers<br>From: Grace Mbeki, Human Resources<br>Date: 3 November<br>Re: Annual performance reviews</span>
+| This year's performance reviews must be completed between 1 and 19 December. Each review meeting should last about 45 minutes and take place in a private room.
+| Before the meeting, please ask each employee to fill out the self-evaluation form, which is now available on the company intranet. The completed forms should be returned to you at least three days before the meeting.
+| Reviews for employees who joined the company after 1 September will take place in March instead.
+Q What is the purpose of the memo?
+A To announce salary increases
+A To schedule a training course
+A To introduce a new manager
+A To explain the review process*
+= 正解 (D)。備忘錄說明今年績效考核的時間、會談方式與事前要填的表，是在說明考核流程。
+Q What are employees asked to do before their meeting?
+A Book a private room
+A Complete a form about their own work*
+A Meet with Ms. Mbeki
+A Set goals for next year
+= 正解 (B)。會談前請員工填自我評估表（self-evaluation form），至少提前三天交回。
+Q What is indicated about some new employees?
+A They do not need a review.
+A They must complete two forms.
+A Their reviews will be held at a later time.*
+A They will be reviewed by Ms. Mbeki.
+= 正解 (C)。9 月 1 日以後到職的員工，考核改到明年 3 月。
+
+# Web page
+| @doc Web page
+| <b>Corvin City Pass</b>
+| See more and spend less with the Corvin City Pass! The pass gives you free entry to eleven of the city's most popular attractions, including the Science Museum, the Botanical Gardens, and the Old Fort.
+| The pass is valid for 24, 48, or 72 hours from the time it is first used, and it also includes unlimited travel on city buses and trams. Holders also receive 10 percent off at participating restaurants.
+| Passes can be bought online or at the tourist information center at Central Station. Children under six do not need a pass.
+Q What is included with the pass?
+A Free public transportation*
+A Free meals at restaurants
+A A guided city tour
+A Hotel discounts
+= 正解 (A)。通行證包含市區公車與電車無限搭乘。餐廳只是打九折，不是免費，(B) 是陷阱。
+Q When does the pass begin to count?
+A When the holder arrives at Central Station
+A On the date it is bought
+A At the start of the next day
+A When it is used for the first time*
+= 正解 (D)。網頁說有效時間從第一次使用時開始算（from the time it is first used）。
+Q The word "participating" in paragraph 2, line 2, is closest in meaning to
+A sharing
+A competing
+A taking part*
+A crowded
+= 正解 (C)。participating restaurants 是「有參加這個方案的餐廳」，意思最接近 taking part。
+
+# letter
+| @doc Letter
+| Dear Mr. Okonkwo,
+| On behalf of the Alumni Office at Wexford University, I am pleased to invite you to the twentieth reunion of the class that graduated with you. — [1] — The event will take place on campus on Saturday, 10 May, beginning with a welcome lunch in Halden Hall at noon.
+| In the afternoon, guests can join tours of the new science building or attend short talks by current professors. — [2] — The day will end with a dinner and live music in the Student Center.
+| Tickets cost $65 per person and include both meals. — [3] — Please register by 15 April at www.wexford.edu/reunion. — [4] — We hope to see you there!
+| Sincerely,<br>Clara Ndiaye, Alumni Office
+Q What is the purpose of the letter?
+A To invite a former student to an event*
+A To offer a teaching position
+A To ask for a donation
+A To announce a new science course
+= 正解 (A)。校友會邀請他參加畢業二十週年同學會（reunion）。
+Q What will happen in Halden Hall?
+A A dinner with live music
+A A lunch to welcome guests*
+A A tour of a new building
+A A talk by a professor
+= 正解 (B)。中午在 Halden Hall 有歡迎午餐（a welcome lunch）。晚餐和音樂在 Student Center，這是陷阱。
+Q What is included in the ticket price?
+A A souvenir book
+A Overnight accommodation
+A Two meals*
+A A parking pass
+= 正解 (C)。票價 65 美元，包含兩餐（include both meals）。
+Q In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? "Guests are welcome to bring a family member or friend at the same price."
+A [1]
+A [2]
+A [3]*
+A [4]
+= 正解 (C)。句子說「可以帶家人或朋友，價錢一樣」，at the same price 呼應前一句的票價 65 美元，所以放在 [3]。
+
+# online chat discussion
+| @doc Online chat
+| <span class="chat"><b>Victor Hale [1:12 P.M.]</b><br>Customers are reporting that they can't complete purchases on our Web site. The payment page keeps showing an error.</span>
+| <span class="chat"><b>Mina Cho [1:14 P.M.]</b><br>I just checked. It started about twenty minutes ago, right after the payment provider updated its system.</span>
+| <span class="chat"><b>Victor Hale [1:15 P.M.]</b><br>Can we fix it on our end?</span>
+| <span class="chat"><b>Mina Cho [1:16 P.M.]</b><br>Not really. It's their update. I've already opened an urgent support request with them.</span>
+| <span class="chat"><b>Ruth Adler [1:18 P.M.]</b><br>Should we post something? People are starting to complain on social media.</span>
+| <span class="chat"><b>Victor Hale [1:19 P.M.]</b><br>Yes, please. Say we're aware of the problem and that orders can still be placed by phone.</span>
+| <span class="chat"><b>Ruth Adler [1:20 P.M.]</b><br>Done. I've also added a banner to the home page.</span>
+| <span class="chat"><b>Mina Cho [1:31 P.M.]</b><br>Good news. The provider says the error has been corrected. Payments are going through again.</span>
+Q What problem are the writers discussing?
+A Some orders were delivered late.
+A The Web site is too slow.
+A Customers cannot pay online.*
+A A product is out of stock.
+= 正解 (C)。顧客在網站上沒辦法完成購買，付款頁面一直出錯。
+Q What caused the problem?
+A An error by a new employee
+A A power failure
+A A change made by another company*
+A Too many visitors
+= 正解 (C)。Ms. Cho 說問題在金流業者更新系統之後出現，是對方的更新造成的。
+Q At 1:16 P.M., what does Ms. Cho imply when she writes, "Not really"?
+A The company cannot solve the problem by itself.*
+A She does not know what caused the problem.
+A The problem is not serious.
+A She has not contacted the provider yet.
+= 正解 (A)。Mr. Hale 問能不能自己修，她回「其實不行」，因為是對方的更新，所以公司自己沒辦法解決，只能請業者處理。她說已經提出緊急支援請求，(D) 相反。
+Q What does Ms. Adler do?
+A She processes phone orders.
+A She calls the payment provider.
+A She informs customers about the problem.*
+A She updates the payment page.
+= 正解 (C)。她在社群上發文，並在首頁加了橫幅，告訴顧客公司知道問題、可以打電話下單。
+
+# article
+| @doc Article
+| <b>Hardware Store Celebrates 75 Years</b>
+| ELDON SPRINGS — When Walter Brandt opened a small hardware shop on Main Street in 1950, he sold nails, paint, and garden tools to local farmers. Seventy-five years later, Brandt's Hardware is run by his granddaughter, Sylvie Brandt, and has grown to three times its original size.
+| The store has survived the arrival of two large home-improvement chains on the edge of town. Ms. Brandt believes the secret is personal service. "Our staff will spend twenty minutes explaining how to fix a leaking pipe," she said. "You won't get that at a big store."
+| Last year, the store began selling online for the first time, and internet sales now make up about 15 percent of its business. To celebrate the anniversary, Brandt's will hold free workshops every Saturday in June, covering topics such as basic plumbing and garden care.
+Q What is indicated about Brandt's Hardware?
+A It was founded by Ms. Brandt's father.
+A It recently moved to Main Street.
+A It sells only to farmers.
+A It has expanded since it opened.*
+= 正解 (D)。文章說店面已經長到原本的三倍大（three times its original size）。創辦人是她的祖父，(A) 是陷阱。
+Q According to Ms. Brandt, why has the store been successful?
+A Its prices are low.
+A Its employees give customers help and advice.*
+A It is open twenty-four hours a day.
+A It is located near large chains.
+= 正解 (B)。她認為秘訣是親切的服務，員工會花二十分鐘教客人怎麼修漏水的水管。
+Q What did the store start doing last year?
+A Selling products on the Internet*
+A Offering home repairs
+A Opening on Sundays
+A Hiring more staff
+= 正解 (A)。去年第一次開始網路銷售，現在約占營業額 15%。
+Q What is NOT mentioned about Brandt's Hardware?
+A The share of sales made online
+A Competition from larger stores
+A The number of people it employs*
+A The products it first sold
+= 正解 (C)。文章提到創店時賣釘子、油漆、園藝工具，鎮外開了兩家大型連鎖店，網路銷售約占 15%，沒有提到員工人數。
+
+# e-mails
+| @doc E-mail
+| <span class="hd">To: orders@oakleafjoinery.com<br>From: Henrik Sund<br>Date: 4 March<br>Subject: Custom bookshelf</span>
+| Hello,
+| I saw the built-in bookshelves on your Web site and would like a quote for a similar one for my home office. The wall is 3.2 meters wide and 2.4 meters high. I would prefer oak, with a dark finish, and I'd like the bottom section to have doors so that I can store files out of sight.
+| I'm hoping to have it installed before the end of April, when I start working from home full-time.
+| Henrik Sund
+| @doc E-mail
+| <span class="hd">To: Henrik Sund<br>From: Lydia Marsh, Oakleaf Joinery<br>Date: 6 March<br>Subject: RE: Custom bookshelf</span>
+| Dear Mr. Sund,
+| Thank you for your inquiry. Based on your measurements, a bookshelf in solid oak with a dark finish and cabinet doors on the bottom section would cost approximately $3,400, including installation.
+| Before we can give you a final price, one of our designers will need to visit your home to confirm the measurements. Our current waiting time from order to installation is about seven weeks, so to meet your deadline, we would need to confirm your order by 10 March. Would you be available for a visit this Friday or Saturday?
+| Lydia Marsh
+Q Why did Mr. Sund write to Oakleaf Joinery?
+A To complain about a product
+A To cancel an order
+A To ask for a price estimate*
+A To apply for a job
+= 正解 (C)。他說想為類似的書櫃要一份報價（a quote）。
+Q What does Mr. Sund want in the bottom section of the bookshelf?
+A Lights
+A Doors*
+A Glass shelves
+A Drawers
+= 正解 (B)。他希望下層有門（have doors），可以把文件收起來。
+Q Why does Mr. Sund want the work completed by the end of April?
+A He is hosting a party.
+A He is moving to a new house.
+A He will begin working at home.*
+A His current shelves will be removed.
+= 正解 (C)。他說四月底開始全職在家工作，希望之前裝好。
+Q What must happen before a final price is given?
+A Mr. Sund must pay a deposit.
+A The shop must order materials.
+A Mr. Sund must choose a different wood.
+A A designer must measure the space.*
+= 正解 (D)。Ms. Marsh 說要先派設計師到他家確認尺寸，才能給最終價格。
+Q What is suggested about Mr. Sund's deadline?
+A It can be met if he orders soon.*
+A It cannot be met.
+A It has been moved to May.
+A It does not matter to Oakleaf Joinery.
+= 正解 (A)。製作安裝要七週左右，要趕在四月底前，需要 3 月 10 日前確認訂單。對照第一封信，及早下單就趕得上。
+
+# Web page and e-mail
+| @doc Web page
+| <b>Larch Street Photography School — Spring Courses</b>
+| <table><tr><th>Course</th><th>Day</th><th>Length</th><th>Fee</th></tr><tr><td>Camera Basics</td><td>Monday evenings</td><td>6 weeks</td><td>$180</td></tr><tr><td>Portrait Lighting</td><td>Wednesday evenings</td><td>5 weeks</td><td>$210</td></tr><tr><td>Photo Editing</td><td>Thursday evenings</td><td>4 weeks</td><td>$150</td></tr><tr><td>Street Photography</td><td>Saturday mornings</td><td>4 weeks</td><td>$160</td></tr></table>
+| All courses begin the week of 7 April. Students who sign up for two courses receive $30 off the total fee. Cameras can be borrowed for Camera Basics only.
+| @doc E-mail
+| <span class="hd">To: info@larchstreetphoto.com<br>From: Amira Haddad<br>Date: 20 March<br>Subject: Spring courses</span>
+| Hello,
+| I'd like to sign up for the Monday course this spring. I don't own a camera yet, so I'm glad to see that I can borrow one. I'm also interested in learning how to edit my photos, but I have a dance class on Thursday evenings until May.
+| Is there any chance that the editing course will be offered on a different evening later in the year? If so, I'd like to be added to the list.
+| Amira Haddad
+Q What is indicated about the courses?
+A They are taught online.
+A They all take place in the evening.
+A They all cost the same amount.
+A They start in the same week.*
+= 正解 (D)。網頁說所有課程都在 4 月 7 日那週開始。週六的街拍課是早上，(B) 錯。
+Q Which course does Ms. Haddad want to take this spring?
+A Camera Basics*
+A Portrait Lighting
+A Photo Editing
+A Street Photography
+= 正解 (A)。她說要報週一的課，對照課表，週一晚上是 Camera Basics。
+Q Why is Ms. Haddad able to borrow a camera?
+A Cameras are available for her course.*
+A She paid an extra fee.
+A She is a returning student.
+A She is taking two courses.
+= 正解 (A)。網頁說只有 Camera Basics 可以借相機，她報的正是這門課。
+Q Why can Ms. Haddad not take Photo Editing?
+A It is too expensive.
+A It is already full.
+A It is for advanced students only.
+A It conflicts with another class.*
+= 正解 (D)。修圖課在週四晚上，她週四晚上有舞蹈課到五月，時間衝突。
+Q In the e-mail, the word "list" in paragraph 2, line 2, refers to a list of
+A course fees
+A people interested in a future course*
+A camera models
+A dance classes
+= 正解 (B)。她問修圖課之後會不會在別的晚上開，如果會就把她加進 list，也就是對之後開課有興趣的人的名單。
+
+# flyer, confirmation, and e-mail
+| @doc Flyer
+| <b>Run for the River — 5K and 10K Charity Run</b>
+| Sunday, 14 September, Westbrook Riverside Park
+| 10K start: 8:00 A.M. — 5K start: 9:00 A.M.
+| Registration: $25 for the 5K, $35 for the 10K. All money raised will go to the Westbrook River Cleanup Project. Every runner receives a T-shirt. Runners who raise an extra $100 or more from sponsors will also receive a medal.
+| Race packets (with numbers and T-shirts) can be collected at Pace Sports, 9 Bridge Street, on 12 or 13 September.
+| @doc Registration confirmation
+| <b>Run for the River — Registration Confirmed</b>
+| Name: Leo Martins<br>Race: 10K<br>T-shirt size: Medium<br>Amount paid: $35<br>Sponsorship raised so far: $120
+| @doc E-mail
+| <span class="hd">To: info@runfortheriver.org<br>From: Leo Martins<br>Date: 10 September<br>Subject: Race packet</span>
+| Hello,
+| I'm registered for the race on Sunday, but I'll be away on a business trip until late on the thirteenth, so I won't be able to collect my packet at Pace Sports. Could I pick it up at the park on the morning of the race instead?
+| Also, my company has offered to match the money I've raised. How should they send it?
+| Leo Martins
+Q What is the purpose of the event?
+A To raise money for a river project*
+A To open a new park
+A To promote a sports store
+A To train runners for a competition
+= 正解 (A)。傳單說募到的錢全部捐給 Westbrook River Cleanup Project（河川清理計畫）。
+Q What time will Mr. Martins's race start?
+A At 8:00 A.M.*
+A At 9:00 A.M.
+A At 10:00 A.M.
+A At 12:00 P.M.
+= 正解 (A)。確認單寫他報名 10K，對照傳單，10K 早上 8 點起跑。9 點是 5K，這是陷阱。
+Q What will Mr. Martins most likely receive?
+A A T-shirt and a medal*
+A A T-shirt only
+A A refund
+A A free entry for next year
+= 正解 (A)。每位跑者都有 T 恤，額外募到 100 美元以上的還有獎牌。他已經募到 120 美元，所以兩樣都拿得到。
+Q Why is Mr. Martins unable to go to Pace Sports?
+A He does not know where it is.
+A He has not paid his fee.
+A The store will be closed.
+A He will be traveling for work.*
+= 正解 (D)。他說出差到 13 號晚上才回來，領物資的日子是 12、13 號，所以沒辦法去。
+Q What does Mr. Martins say about his company?
+A It will sponsor the T-shirts.
+A It will provide water for the race.
+A It will send a team of runners.
+A It will give an amount equal to his donations.*
+= 正解 (D)。他說公司願意配捐他募到的金額（match the money I've raised）。
+
+# announcement, coupon, and e-mail
+| @doc Announcement
+| <b>Greenfield Books &amp; Café — Now Open in Ridgemont!</b>
+| Our third store opens on Friday, 6 June, at 24 Hollis Avenue. Along with more than 20,000 new and used books, the store has a café serving coffee, sandwiches, and cakes, and a children's reading corner.
+| Join us on opening weekend for a talk by local author Maya Chen on Saturday at 2:00 P.M. Space is limited, so please reserve a seat at the front counter.
+| @doc Coupon
+| <b>Greenfield Books &amp; Café — Opening Offer</b>
+| 20% off any one book. Valid at the Ridgemont store only, 6–15 June. Cannot be used for café purchases or with other discounts.
+| @doc E-mail
+| <span class="hd">To: ridgemont@greenfieldbooks.com<br>From: Paul Wexler<br>Date: 16 June<br>Subject: Coupon</span>
+| Hello,
+| I visited your new store today and enjoyed it very much. I tried to use your opening coupon to buy a cookbook, but the cashier said it could no longer be used. I received the coupon in the mail only yesterday, so I didn't have a chance to use it in time.
+| Would you be willing to accept it anyway? I'd also like to know whether Maya Chen will be giving any more talks.
+| Paul Wexler
+Q What is NOT mentioned about the new store?
+A It has free parking.*
+A It has a place for children.
+A It sells used books.
+A It serves food.
+= 正解 (A)。公告提到賣二手書、兒童閱讀角、咖啡館有三明治和蛋糕，沒有提到免費停車。
+Q What should people do to attend the talk?
+A Buy a book by Maya Chen
+A Arrive at the store before noon
+A Book a seat in advance*
+A Register on the store's Web site
+= 正解 (C)。公告說名額有限，請在櫃台預約座位（reserve a seat at the front counter）。
+Q Why was Mr. Wexler unable to use his coupon?
+A It was for a different store.
+A It had expired.*
+A It could not be used for cookbooks.
+A He tried to use it in the café.
+= 正解 (B)。優惠券期限是 6 月 6 日到 15 日，他 16 日才去店裡，已經過期了。要對照優惠券和電子郵件的日期。
+Q What does Mr. Wexler say about the coupon?
+A It was for the wrong amount.
+A It arrived late.*
+A It was given to him by a friend.
+A It was damaged.
+= 正解 (B)。他說昨天（15 日）才收到郵寄的優惠券，來不及使用。
+Q What does Mr. Wexler want to know?
+A When the store opens
+A Whether an author will speak again*
+A How much the cookbook costs
+A Where the third store is located
+= 正解 (B)。他問 Maya Chen 之後還會不會有演講。
+
+# Web page and e-mails
+| @doc Web page
+| <b>Thornfield Business Centre — Office Suites Available</b>
+| <table><tr><th>Suite</th><th>Size</th><th>Desks</th><th>Monthly rent</th></tr><tr><td>2A</td><td>25 m²</td><td>up to 4</td><td>$1,100</td></tr><tr><td>3C</td><td>40 m²</td><td>up to 6</td><td>$1,650</td></tr><tr><td>4B</td><td>55 m²</td><td>up to 9</td><td>$2,200</td></tr><tr><td>5D</td><td>70 m²</td><td>up to 12</td><td>$2,750</td></tr></table>
+| Rent includes Internet, cleaning, and use of shared meeting rooms. Suites on the fourth and fifth floors have a private kitchen.
+| @doc E-mail
+| <span class="hd">To: lettings@thornfieldbc.com<br>From: Oskar Lind, Brightloop Design<br>Date: 2 June<br>Subject: Office space</span>
+| Hello,
+| Our design studio is growing, and we need a new office by 1 August. We currently have seven employees and plan to hire one more this year. We would also like a kitchen of our own, as our team often eats lunch together.
+| Our budget is about $2,300 per month. Could I visit next week to see the most suitable suite?
+| Oskar Lind
+| @doc E-mail
+| <span class="hd">To: Oskar Lind<br>From: Mei Tanaka, Thornfield Business Centre<br>Date: 3 June<br>Subject: RE: Office space</span>
+| Dear Mr. Lind,
+| Thank you for your interest. Based on your needs, I think the suite on the fourth floor would be the best choice. It is available from 15 July, so you could move in before your deadline.
+| I can show it to you on Tuesday or Wednesday next week at any time after 10:00 A.M. Please also note that a deposit of one month's rent is required when the lease is signed.
+| Mei Tanaka
+Q What is included in the rent at Thornfield Business Centre?
+A Parking spaces
+A Office furniture
+A Use of meeting rooms*
+A Telephone service
+= 正解 (C)。網頁說租金包含網路、清潔和共用會議室的使用（use of shared meeting rooms）。
+Q Why is Mr. Lind looking for a new office?
+A His lease is ending.
+A His current office is being renovated.
+A His company is expanding.*
+A He wants to move closer to clients.
+= 正解 (C)。他說設計工作室在成長（is growing），需要新的辦公室。
+Q Which suite does Ms. Tanaka recommend?
+A 2A
+A 3C
+A 4B*
+A 5D
+= 正解 (C)。她推薦四樓的辦公室，對照表格是 4B：最多 9 個座位，夠他們 8 個人用，有自己的廚房，月租 2,200 美元也在預算內。5D 超出預算，這是陷阱。
+Q What is suggested about the suite Ms. Tanaka recommends?
+A It costs more than Mr. Lind's budget.
+A It is available immediately.
+A It does not have a kitchen.
+A It will be ready before Mr. Lind's deadline.*
+= 正解 (D)。她說 7 月 15 日就能入住，早於他要的 8 月 1 日。
+Q How much will Mr. Lind most likely need to pay as a deposit?
+A $1,100
+A $1,650
+A $2,200*
+A $2,750
+= 正解 (C)。簽約時要付一個月租金當押金，4B 的月租是 2,200 美元。

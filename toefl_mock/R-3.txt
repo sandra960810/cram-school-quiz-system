@@ -1,0 +1,255 @@
+@test R｜3
+// 托福模擬考 閱讀 第 3 回（2026 新制）。題目全部原創。
+
+# words
+| Glaciers are huge masses of ice that move slowly over land. As a glacier flows downhill, it picks up rocks and pushes them along its bottom. These rocks act like sandpaper, scraping the ground below and wearing it away. Over thousands of years, this process can turn a narrow river valley into a wide valley shaped like the letter U. Many famous lakes and fjords were formed in exactly this way.
+= glacier｜glacier（冰河）：a 後面接單數名詞，第一句講 Glaciers，這裡說「當一條冰河往下坡流動時」。
+= downhill｜downhill（往下坡）：flows downhill＝往山下流動，冰河受重力往低處移動。
+= picks｜picks（撿起、帶起）：pick up＝撿起、帶走；主詞 it（冰河）是第三人稱單數，現在式加 s。
+= rocks｜rocks（岩石）：picks up rocks＝把岩石帶起來；下一句 These rocks 也是指這些岩石。
+= pushes｜pushes（推）：picks up…and pushes…，兩個動詞並列，主詞都是 it，所以也加 es。
+= along｜along（沿著）：push them along its bottom＝沿著冰河底部推著岩石走。
+= bottom｜bottom（底部）：its bottom＝冰河的底部，岩石在冰河下面磨地面，下一句 the ground below 呼應。
+= rocks｜rocks（岩石）：These rocks＝這些（被冰河帶著的）岩石，These 後面接複數名詞。
+= like｜like（像）：act like sandpaper＝像砂紙一樣作用。
+= scraping｜scraping（刮）：現在分詞 scraping…and wearing…，說明岩石像砂紙一樣刮磨地面、把它磨掉。
+
+# words
+| Chocolate began as a bitter drink rather than a sweet snack. People in Central America ground roasted cacao seeds into a paste and mixed it with water and spices. The drink was often served cold and foamy, and it was valued so highly that cacao seeds were sometimes used as money. When the drink reached Europe, cooks added sugar and served it hot, creating something much closer to the hot chocolate we know today.
+= in｜in（在）：in Central America＝在中美洲，地區前面用 in。
+= ground｜ground（磨碎）：grind（磨碎）的過去式是 ground，和後面的 mixed 一樣是過去式；ground 在這裡不是「地面」。
+= cacao｜cacao（可可）：roasted cacao seeds＝烘烤過的可可豆，後文 cacao seeds 再出現一次。
+= into｜into（變成）：grind A into B＝把 A 磨成 B，into 表示變成另一種形態。
+= paste｜paste（糊、醬）：a paste＝一團糊狀物，可可豆磨成的糊。
+= mixed｜mixed（混合）：和前面的 ground 並列、都是過去式；mixes 是現在式，時態不合。
+= with｜with（和）：mix A with B＝把 A 和 B 混在一起。
+= and｜and（和）：water and spices＝水和香料。
+= drink｜drink（飲料）：The drink＝這種飲料，第一句就說巧克力一開始是一種苦的飲料。
+= often｜often（常常）：was often served cold＝常常冷著喝，頻率副詞放在 be 動詞後面。
+
+# daily｜Text messages
+| @doc Text messages
+| <b>Omar (2:15 PM):</b> Hey, could I borrow your camera this weekend? Our film project is due Monday.
+| <b>Jess (2:20 PM):</b> Sure, but the battery doesn't hold a charge very long. Bring the spare from the media lab if you can.
+| <b>Omar (2:21 PM):</b> Will do. Can I pick it up after my 4 o'clock class?
+| <b>Jess (2:22 PM):</b> I'll be at practice until 6. Come by my room after that.
+Q Why does Omar want to borrow the camera?
+A His own camera is broken.
+A He needs it for a school assignment.*
+A He wants to take photos at a sports practice.
+A He is going on a weekend trip.
+= 正解 (B)。Omar 說 Our film project is due Monday（我們的影片作業週一要交），選 B。C 是陷阱：練習（practice）是 Jess 下午的行程，和借相機無關。
+Q When will Omar most likely pick up the camera?
+A Before his 4 o'clock class
+A Right after his 4 o'clock class
+A Sometime after 6 o'clock*
+A On Monday morning
+= 正解 (C)。Omar 想下課後去拿，但 Jess 說她練習到 6 點，之後再來她房間，所以會是 6 點以後，選 C。B 是 Omar 原本的提議，被 Jess 改掉了。
+
+# daily｜Notice
+| @doc Notice
+| <b>NOTICE TO RESIDENTS — Elm Hall</b>
+| The east elevator will be out of service from Monday, March 3 through Friday, March 7 for scheduled maintenance. The west elevator will remain in operation. Residents who need assistance carrying heavy items during this time may request help from the front desk. We expect longer wait times for the west elevator in the mornings.
+Q What is the main purpose of the notice?
+A To inform residents that one elevator will be unavailable*
+A To announce that Elm Hall will close for a week
+A To ask residents to avoid using the stairs
+A To explain how to report a broken elevator
+= 正解 (A)。公告說東側電梯 3/3 到 3/7 停用維修，主旨是通知有一台電梯不能用，選 A。B 太誇張，宿舍沒有關閉。
+Q What can residents do if they need to move something heavy?
+A Use the east elevator after 5 p.m.
+A Ask the front desk for help*
+A Wait until the following week
+A Request a key to the service elevator
+= 正解 (B)。原文 Residents who need assistance carrying heavy items… may request help from the front desk，選 B。
+Q What does the notice suggest about the west elevator?
+A It will also be repaired soon.
+A It is faster than the east elevator.
+A It is only for staff members.
+A It may be crowded in the mornings.*
+= 正解 (D)。原文 We expect longer wait times for the west elevator in the mornings（早上西側電梯可能要等比較久），也就是早上可能很擠，選 D。
+
+# daily｜Email
+| @doc Email
+| <b>From:</b> Office of Global Programs<br><b>To:</b> Undergraduate students<br><b>Subject:</b> Study abroad information session
+| Thinking about studying abroad next year? Join us on Thursday at 5:00 p.m. in Hart Hall, Room 210. Returning students will share their experiences in Spain, Japan, and Kenya, and advisors will explain how to transfer credits. Applications for fall programs are due November 1. Can't attend? Slides will be posted on our website the following day.
+Q Who will speak at the information session?
+A Professors from universities in other countries
+A Students who have already studied abroad, and advisors*
+A Representatives from foreign governments
+A Students who are applying this year
+= 正解 (B)。原文 Returning students will share their experiences… and advisors will explain how to transfer credits，已經出國回來的學生和輔導老師，選 B。D 是陷阱：今年要申請的是聽眾。
+Q What will be available for students who cannot attend?
+A A video recording of the session
+A A second session the following week
+A Presentation slides online*
+A Individual meetings with advisors
+= 正解 (C)。原文 Slides will be posted on our website the following day，選 C。A 錄影沒有提到。
+Q What is the deadline for fall program applications?
+A The day after the session
+A Thursday at 5:00 p.m.
+A The end of next year
+A November 1*
+= 正解 (D)。原文 Applications for fall programs are due November 1，選 D。B 是說明會的時間，不是截止時間。
+
+# daily｜Bus timetable
+| @doc Timetable
+| <table><caption>Route 14 — Weekday Departures</caption><tr><th>Downtown</th><th>Main Library</th><th>University Gate</th></tr><tr><td>7:10</td><td>7:25</td><td>7:40</td></tr><tr><td>7:45</td><td>8:00</td><td>8:15</td></tr><tr><td>8:20</td><td>8:35</td><td>8:50</td></tr><tr><td>9:00</td><td>9:15</td><td>9:30</td></tr></table>
+| Route 14 does not run on weekends. Buses may be up to 5 minutes late during rain.
+Q A student must be at University Gate by 8:30. What is the latest bus the student can take from Downtown?
+A 7:10
+A 7:45*
+A 8:20
+A 9:00
+= 正解 (B)。要在 8:30 前到 University Gate：7:45 從市區出發的車 8:15 到；8:20 那班 8:50 才到，太晚了，選 B。C 是只看出發時間沒看抵達時間的陷阱。
+Q How long does it take the bus to travel from Downtown to University Gate?
+A 15 minutes
+A 25 minutes
+A 30 minutes*
+A 45 minutes
+= 正解 (C)。每一班從 Downtown 到 University Gate 都是 30 分鐘（例如 7:10 → 7:40），選 C。A 是相鄰兩站之間的時間。
+Q What is true about Route 14?
+A It operates only from Monday to Friday.*
+A It always arrives exactly on time.
+A It stops at the Main Library only in the morning.
+A It runs every 15 minutes.
+= 正解 (A)。時刻表寫 Weekday Departures，還註明 Route 14 does not run on weekends，只有平日行駛，選 A。B 錯，下雨可能晚 5 分鐘；D 錯，班距是 35、35、40 分鐘不等。
+
+# daily｜Notice
+| @doc Notice
+| <b>Campus Bookstore — Textbook Buyback Week</b>
+| Sell your used textbooks back to us from December 9 to 13. We pay up to 50% of the original price for books that will be used again next semester. Books with heavy highlighting, missing pages, or water damage cannot be accepted. Bring your student ID.
+Q Which book would the bookstore most likely refuse?
+A A book that will be used next semester
+A A book with a few pencil notes
+A A book bought at another store
+A A book with pages missing*
+= 正解 (D)。原文 Books with heavy highlighting, missing pages, or water damage cannot be accepted，缺頁的書不收，選 D。B 是陷阱：不收的是「大量螢光筆劃記」，少量鉛筆筆記沒提到不收。
+Q What determines whether a student can get up to half the original price?
+A Whether the book is needed for courses next semester*
+A How many books the student sells
+A Whether the student has a receipt
+A How old the book is
+= 正解 (A)。原文 We pay up to 50% of the original price for books that will be used again next semester，下學期還會用到的書才有五成，選 A。
+
+# daily｜Flyer
+| @doc Flyer
+| <b>Friday Film Night</b> — Outdoor screening on the Quad
+| This week: a classic comedy from 1959. Bring a blanket; chairs are limited. Free popcorn for the first 100 guests. If it rains, the screening moves to the Fine Arts Theater, where seating is limited to 80 people.
+Q What should guests bring?
+A Their own chairs
+A Something to sit on*
+A A ticket purchased in advance
+A Their own popcorn
+= 正解 (B)。原文 Bring a blanket; chairs are limited（帶毯子，椅子不多），毯子就是坐的東西，選 B。A 是陷阱：說的是椅子有限，不是叫大家帶椅子。D 前一百人免費送爆米花。
+Q What would happen if it rains on Friday?
+A The film would be shown indoors to a smaller audience.*
+A The screening would be canceled.
+A Popcorn would not be served.
+A The event would move to Saturday.
+= 正解 (A)。下雨時改到藝術劇院，座位只有 80 人，也就是改在室內、容納人數變少，選 A。B 是常見的陷阱：是改地點，不是取消。
+
+# academic｜How Bats Use Echolocation
+| Many bats hunt at night, when there is little light to see by. To find their way and locate prey, they rely on echolocation. A bat produces short, high-pitched calls, most of them too high for humans to hear. When the sound waves hit an object, such as a moth or a branch, they bounce back to the bat's ears.
+| By comparing the time it takes for echoes to return, a bat can tell how far away an object is. Differences between the echoes reaching its left and right ears tell it the object's direction. Bats can even judge the size and texture of an insect from the details of the returning sound.
+| As a bat closes in on its prey, it changes its behavior. It calls faster and faster, sometimes reaching nearly two hundred calls per second just before a capture. This rapid series of calls, known as the feeding buzz, gives the bat frequent updates on the insect's exact position. Some moths have evolved a defense: they can hear bat calls and suddenly drop toward the ground when a bat approaches, escaping before it can strike.
+Q According to the passage, why do humans usually not hear bat calls?
+A The calls are very quiet.
+A The calls are made only far from cities.
+A The pitch of most calls is too high.*
+A Bats call only when people are asleep.
+= 正解 (C)。第一段 most of them too high for humans to hear，大部分叫聲頻率太高，人聽不到，選 C。A 是陷阱：文中說的是音調高，不是音量小。
+Q How does a bat determine how far away an object is?
+A By flying close enough to touch the object
+A By comparing sounds in its left and right ears
+A By listening to sounds the object makes
+A By measuring how long echoes take to return*
+= 正解 (D)。第二段 By comparing the time it takes for echoes to return, a bat can tell how far away an object is，選 D。B 是陷阱：左右耳的差異是判斷方向，不是距離。
+Q The word "texture" in the passage is closest in meaning to
+A how something feels on its surface*
+A how fast something moves
+A how something smells
+A how old something is
+= 正解 (A)。texture＝質地、表面摸起來的感覺。蝙蝠能從回音分辨昆蟲的大小和質地，選 A。
+Q What is the purpose of the "feeding buzz"?
+A To frighten insects into the open
+A To warn other bats away from its prey
+A To track the exact location of prey as the bat approaches*
+A To communicate with young bats
+= 正解 (C)。第三段 This rapid series of calls… gives the bat frequent updates on the insect's exact position，快速連續的叫聲讓蝙蝠隨時掌握獵物位置，選 C。
+Q How do some moths escape bats?
+A By flying higher than bats can go
+A By making sounds that confuse bats
+A By hiding inside flowers
+A By dropping quickly when they hear a bat coming*
+= 正解 (D)。原文 they can hear bat calls and suddenly drop toward the ground when a bat approaches，選 D。B 文中沒有提到。
+
+# academic｜Energy from the Tides
+| Twice a day, the oceans rise and fall as the Moon's gravity pulls on the Earth. These tides carry enormous amounts of moving water, and engineers have long looked for ways to turn that movement into electricity.
+| One approach is the tidal barrage, a dam built across the mouth of a bay or river. Gates in the dam let water flow in as the tide rises and then trap it. When the tide falls, the trapped water is released through turbines, which spin to generate power. A newer approach uses underwater turbines that look somewhat like wind turbines. Placed where tidal currents are strong, they turn as the water flows past in either direction.
+| Tidal power has one major advantage over wind and solar power: it is predictable. Tides can be calculated years in advance, so power companies know exactly when electricity will be produced. However, suitable sites are rare, because a large difference between high and low tide or a very strong current is needed. Barrages can also change water levels in bays, affecting birds and fish that depend on mudflats exposed at low tide.
+Q What causes the tides, according to the passage?
+A Strong winds over the ocean
+A The pull of the Moon's gravity*
+A Water flowing from large rivers
+A Changes in ocean temperature
+= 正解 (B)。第一段 the oceans rise and fall as the Moon's gravity pulls on the Earth，選 B。
+Q How does a tidal barrage produce electricity?
+A Turbines spin when trapped water is let out.*
+A Waves hit the front of the dam.
+A Wind blows across the surface of the bay.
+A Sunlight heats the water behind the dam.
+= 正解 (A)。第二段 When the tide falls, the trapped water is released through turbines, which spin to generate power，選 A。
+Q What is one way underwater turbines differ from barrages?
+A They are built on land.
+A They require a dam across a bay.
+A They work only at high tide.
+A They work in both directions of water flow.*
+= 正解 (D)。原文說水下渦輪 turn as the water flows past in either direction（水往哪個方向流都會轉）；B 是攔潮壩的特點，不是水下渦輪，選 D。
+Q According to the passage, what is the main advantage of tidal power?
+A It is cheaper than all other energy sources.
+A It can be used anywhere along the coast.
+A It has no effect on wildlife.
+A Its output can be predicted far in advance.*
+= 正解 (D)。第三段 it is predictable. Tides can be calculated years in advance，選 D。B、C 都和原文相反：合適地點很少、攔潮壩會影響鳥類和魚。
+Q Why does the author mention mudflats?
+A To describe where turbines are usually placed
+A To give an example of how barrages may harm wildlife*
+A To explain why tides are stronger in some bays
+A To show where engineers test new designs
+= 正解 (B)。最後一句說攔潮壩會改變海灣水位，影響依賴退潮時露出的泥灘生活的鳥和魚，提到泥灘是在舉例說明對生態的影響，選 B。
+
+# academic｜Railroads and Standard Time
+| Until the late nineteenth century, most towns kept their own local time, set by the position of the sun. When it was noon in one town, it might be a few minutes earlier or later in a town just fifty kilometers away. For most people, this caused few problems, because they rarely traveled far in a single day.
+| The spread of railroads changed this. Trains moved quickly between dozens of towns, each with its own clock. Railroad companies had to print timetables listing many different local times, and passengers often missed trains because they misunderstood which time was being used. Worse, confusion over schedules occasionally contributed to accidents on single tracks.
+| In 1883, railroads in the United States and Canada adopted a system of standard time zones. Within each zone, every clock showed the same time, and neighboring zones differed by exactly one hour. Many towns resisted at first, arguing that the sun, not a business, should decide the time. Gradually, however, the convenience of a shared system won out, and standard time zones eventually spread around the world.
+Q Why did local time differ from town to town before the late nineteenth century?
+A Each town set its time by the sun's position.*
+A Clocks were not accurate enough.
+A Railroad companies set different times.
+A Governments assigned each town a time.
+= 正解 (A)。第一段 most towns kept their own local time, set by the position of the sun，選 A。C 是陷阱：鐵路是後來才帶來改變。
+Q According to the passage, why did local time cause few problems for most people at first?
+A Most people did not own clocks.
+A Train schedules were simple.
+A Towns were very far apart.
+A People seldom traveled long distances in a day.*
+= 正解 (D)。原文 because they rarely traveled far in a single day，選 D。
+Q What problem did passengers face before standard time?
+A Tickets were too expensive.
+A Trains did not stop in small towns.
+A They were confused about which time a schedule used.*
+A There were not enough trains.
+= 正解 (C)。第二段 passengers often missed trains because they misunderstood which time was being used，選 C。
+Q The word "resisted" in the passage is closest in meaning to
+A supported
+A opposed*
+A ignored
+A requested
+= 正解 (B)。resist＝抗拒、反對。後面說這些城鎮主張「應該由太陽、不是由公司決定時間」，就是反對，選 B。A 意思相反。
+Q What can be inferred about standard time zones?
+A They were first created by governments.
+A They were accepted everywhere immediately.
+A They began as a solution to a business problem.*
+A They made clocks within a zone show different times.
+= 正解 (C)。標準時區是鐵路公司為了解決時刻表混亂而採用，鎮民還抱怨「時間不該由企業決定」，可以推論它源自商業上的需要，選 C。B 錯，一開始有很多城鎮抗拒；D 剛好相反。

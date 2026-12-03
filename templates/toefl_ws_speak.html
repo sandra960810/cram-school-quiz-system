@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-exam="{{ exam.key }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>托福口說第 {{ test.round }} 回｜AI學習系統</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <style>
+        /* 托福 2026 新制口說：Listen and Repeat 7 句（聽一句、照著說）、Take an Interview 4 題（每題 45 秒）。
+           版面沿用雅思口說作答頁（speak_test.html），錄音只播一次、不能重聽，比照正式考試 */
+        /* 比照正式口說考試：考官逐題發問（語音），考生用麥克風作答；
+           Part 2 有題卡、1 分鐘準備（可寫筆記）、最多說 2 分鐘 */
+        * { box-sizing: border-box; }
+        html, body { height: 100%; }
+        body { margin: 0; font-family: Arial, "Microsoft JhengHei", sans-serif; color: var(--ink); background: var(--bg);
+               display: flex; flex-direction: column; }
+        @supports (height: 100dvh) { html, body { height: 100dvh; } }
+        .topbar { display: flex; align-items: center; gap: 14px; background: var(--ink); color: #fff; padding: 0 18px;
+                  height: 52px; flex: none; }
+        .topbar .brand { font-weight: bold; font-size: 18px; }
+        .topbar .who { font-size: 14px; opacity: .85; }
+        .topbar .clock { margin-left: auto; font-size: 15px; font-weight: bold; font-variant-numeric: tabular-nums; }
+        .topbar a.leave { color: var(--line-strong); font-size: 13px; text-decoration: none; }
+        .notice { background: var(--star-50); color: var(--warn-ink); font-size: 12.5px; padding: 6px 18px; border-bottom: 1px solid var(--star-50); flex: none; line-height: 1.6; }
+        .parts { display: flex; gap: 6px; padding: 10px 18px; background: #fff; border-bottom: 1px solid var(--line-strong); flex: none; }
+        .parts span { flex: 1; text-align: center; font-size: 14px; padding: 7px 4px; border-radius: 4px; background: var(--line); color: var(--muted); }
+        .parts span.on { background: var(--ink); color: #fff; font-weight: bold; }
+        .parts span.done { background: var(--ok-50); color: var(--ok); }
+        main { flex: 1; overflow-y: auto; padding: 22px 18px 120px; }
+        .stage { max-width: 760px; margin: 0 auto; }
+        .screen { display: none; } .screen.on { display: block; }
+        .box { background: #fff; border-radius: 10px; padding: 20px 24px; box-shadow: var(--edge); margin-bottom: 16px; line-height: 1.75; }
+        .box h2 { margin: 0 0 10px; font-size: 19px; }
+        .box ul { margin: 6px 0; padding-left: 22px; }
+        .privacy { background: var(--warn-50); border: 2px solid var(--warn-300); color: var(--warn-ink); }
+        .privacy.red { background: var(--bad-50); border-color: var(--bad-300); color: var(--bad-ink); }
+        .check { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--bg); }
+        .check:last-child { border-bottom: none; }
+        .check .st { width: 26px; text-align: center; font-size: 18px; }
+        .check .txt { flex: 1; font-size: 15px; }
+        .check button { font-family: inherit; font-size: 14px; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line-strong); background: #fff; cursor: pointer; }
+        .meter { height: 12px; background: var(--line); border-radius: 6px; overflow: hidden; margin-top: 6px; }
+        .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #58d68d, var(--star), var(--bad)); transition: width .08s; }
+        label.agree { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; margin: 6px 0 0; cursor: pointer; }
+        label.agree input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
+        .big { font-family: inherit; font-size: 17px; font-weight: bold; padding: 13px 28px; border-radius: 8px; border: none;
+               background: var(--ok-ink); color: #fff; cursor: pointer; }
+        .big:disabled { background: var(--line-strong); cursor: not-allowed; }
+
+        .examiner { display: flex; gap: 16px; align-items: flex-start; }
+        .avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 34px;
+                  display: flex; align-items: center; justify-content: center; flex: none; position: relative; }
+        .avatar.talking::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--primary-300);
+                                 animation: pulse 1.2s ease-out infinite; }
+        @keyframes pulse { from { opacity: 1; transform: scale(.92); } to { opacity: 0; transform: scale(1.18); } }
+        .bubble { flex: 1; background: #fff; border-radius: 10px; padding: 14px 18px; box-shadow: var(--edge); min-height: 64px; }
+        .bubble .who { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+        .bubble .q { font-size: 18px; line-height: 1.6; }
+        .bubble .q.masked { color: transparent; text-shadow: 0 0 9px rgba(0,0,0,.45); user-select: none; }
+        .tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0 80px; }
+        .tools button { font-family: inherit; font-size: 13px; padding: 6px 12px; border-radius: 16px; border: 1px solid var(--line-strong); background: #fff; cursor: pointer; }
+
+        .status { text-align: center; margin: 26px 0 10px; }
+        .mic { width: 92px; height: 92px; border-radius: 50%; margin: 0 auto 10px; background: var(--line); color: #fff; font-size: 40px;
+               display: flex; align-items: center; justify-content: center; transition: background .2s; }
+        .mic.rec { background: var(--bad); box-shadow: 0 0 0 0 rgba(231,76,60,.5); animation: rec 1.4s infinite; }
+        @keyframes rec { 70% { box-shadow: 0 0 0 18px rgba(231,76,60,0); } 100% { box-shadow: 0 0 0 0 rgba(231,76,60,0); } }
+        .status .label { font-size: 17px; font-weight: bold; }
+        .status .sub { font-size: 14px; color: var(--muted); margin-top: 4px; min-height: 20px; }
+        .status .meter { max-width: 260px; margin: 10px auto 0; }
+        .live { max-width: 560px; margin: 10px auto 0; font-size: 13px; color: var(--muted-2); font-style: italic; min-height: 18px; }
+
+        .card { border: 2px solid var(--ink); background: var(--star-50); padding: 18px 22px; margin: 4px 0 14px; }
+        .card .cue { font-weight: bold; font-size: 17px; margin-bottom: 8px; }
+        .card ul { margin: 4px 0 6px; padding-left: 22px; line-height: 1.8; }
+        textarea.notes { width: 100%; min-height: 120px; font-family: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 6px; resize: vertical; }
+        .countdown { font-size: 30px; font-weight: bold; text-align: center; color: var(--warn); font-variant-numeric: tabular-nums; }
+
+        .actionbar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line-strong);
+                     padding: 10px 18px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 10px; justify-content: center; z-index: 5; }
+        .actionbar button { font-family: inherit; font-size: 16px; font-weight: bold; border-radius: 8px; padding: 12px 22px; cursor: pointer; border: none; }
+        .actionbar .next { background: var(--ok-ink); color: #fff; min-width: 220px; }
+        .actionbar .next:disabled { background: var(--line-strong); cursor: not-allowed; }
+        .actionbar[hidden] { display: none; }
+        /* 下方有固定的「下一題」列：把右下角的音效／發音按鈕往上移，避免蓋住 */
+        .errbox { background: var(--bad-50); color: var(--bad-ink); border-radius: 10px; padding: 12px 16px; margin: 12px 0; line-height: 1.7; }
+        .spinner { width: 46px; height: 46px; border: 5px solid var(--primary-50); border-top-color: var(--primary); border-radius: 50%;
+                   animation: spin 1s linear infinite; margin: 0 auto 14px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 640px) {
+            .topbar { padding: 0 10px; gap: 8px; height: 46px; }
+            .topbar .brand { font-size: 15px; }
+            .topbar .who { display: none; }
+            .notice { font-size: 11.5px; padding: 5px 10px; }
+            .parts { padding: 6px 8px; gap: 4px; }
+            .parts span { font-size: 12.5px; padding: 6px 2px; }
+            main { padding: 14px 10px 110px; }
+            .box { padding: 16px; }
+            .avatar { width: 48px; height: 48px; font-size: 26px; }
+            .examiner { gap: 10px; }
+            .bubble .q { font-size: 16.5px; }
+            .tools { margin-left: 0; }
+            .mic { width: 76px; height: 76px; font-size: 32px; }
+            .card { padding: 14px 16px; }
+            .actionbar { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+            .actionbar button { flex: 1; min-width: 0; padding: 13px 10px; }
+        }
+    
+        .tools[hidden], .bar-wrap[hidden], .errbox[hidden], .big[hidden] { display: none; }
+        .scene { font-size: 15px; line-height: 1.7; color: var(--muted); }
+        .bar-wrap { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; max-width: 320px; margin: 10px auto 0; }
+        .bar-wrap i { display: block; height: 100%; width: 0; background: var(--bad); }
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <span class="brand">TOEFL iBT Speaking</span>
+    <span class="who">第 {{ test.round }} 回　{{ student.display_name }}</span>
+    <span class="clock" id="clock">00:00</span>
+    <a class="leave" href="{{ url_for('toefl_mock.home', student_id=student.id, sel='S') }}" id="leave">離開</a>
+</header>
+<div class="notice">{{ icon('flask') }} <b>AI 老師的評分不等於真實考試，只是模擬。</b>錄音只播一次，比照正式考試不能重聽。</div>
+<div class="parts" id="parts"><span data-p="1">Listen and Repeat 跟讀</span><span data-p="2">Take an Interview 面試</span></div>
+
+<main><div class="stage">
+
+    <section class="screen on" id="scrCheck">
+        <div class="box">
+            <h2>開始前的準備</h2>
+            <div>全程約 8 分鐘，兩個題型：</div>
+            <ul>
+                <li><b>Listen and Repeat</b>（{{ test.repeat.sentences|length }} 句）：聽一句話，<b>一字不差照著說一次</b>。句子會越來越長，每句有固定的作答時間。</li>
+                <li><b>Take an Interview</b>（{{ test.interview.questions|length }} 題）：面試官問一題，<b>馬上回答，每題 45 秒</b>，沒有準備時間。</li>
+            </ul>
+            <div>每段錄音只播一次。說完可以按「說完了，下一題」，時間到也會自動換下一題。請戴耳機，在安靜的地方作答。</div>
+        </div>
+        <div class="box">
+            <div class="check"><span class="st" id="stMic">{{ icon('circle') }}</span>
+                <div class="txt">麥克風<div class="meter"><i id="checkMeter"></i></div>
+                    <div style="font-size:13px;color:var(--muted)" id="micHint">按「測試」說幾句，綠條會跳動即可。</div></div>
+                <button type="button" id="micTest">{{ icon('mic') }} 測試</button></div>
+            <div class="check"><span class="st" id="stVoice">{{ icon('circle') }}</span>
+                <div class="txt">喇叭或耳機<div style="font-size:13px;color:var(--muted)" id="voiceHint">試聽一段開場白，聽得到就可以。</div></div>
+                <button type="button" id="voiceTest">{{ icon('volume') }} 試聽</button></div>
+        </div>
+        {% if provider == 'gemini' %}
+        <div class="box privacy red">
+            <b>{{ icon('lock') }} 錄音隱私提醒</b><br>
+            錄音會傳給 <b>Google Gemini</b> 評分，<b>免費方案的內容可能被 Google 使用</b>。請勿說出個資，提到姓名時用英文名或化名。{% if paid == 'claude' %}<br>
+            免費額度用完時改由 Claude 評分：語音會先由瀏覽器辨識成文字（Edge 送微軟、Chrome 送 Google），發音分數為推估。{% endif %}
+        </div>
+        {% elif provider == 'claude' %}
+        <div class="box privacy">
+            <b>{{ icon('lock') }} 錄音隱私提醒</b><br>
+            語音會由<b>瀏覽器辨識</b>成文字（Edge 送微軟、Chrome 送 Google）再交給 Claude 評分，錄音只存在補習班的電腦；發音分數為推估。請勿說出個資，提到姓名時用英文名或化名。
+        </div>
+        {% else %}
+        <div class="box privacy red">{{ icon('key') }} AI 老師還沒設定，交卷後先存著，設定好之後可以補評分。</div>
+        {% endif %}
+        <div class="errbox" id="checkErr" hidden></div>
+        <label class="agree"><input type="checkbox" id="agree"> 我了解 AI 評分只是模擬{% if provider %}，並已讀過隱私提醒{% endif %}。</label>
+        <div style="text-align:center;margin-top:18px"><button type="button" class="big" id="startBtn" disabled>開始測驗 ▶</button></div>
+    </section>
+
+    <section class="screen" id="scrExam">
+        <div class="box"><div class="scene" id="scene"></div></div>
+        <div class="examiner">
+            <div class="avatar" id="avatar">{{ icon('teacher') }}</div>
+            <div class="bubble"><div class="who" id="who">Speaker</div><div class="q" id="qText"></div></div>
+        </div>
+        <div class="tools" id="toolsBox" hidden>
+            <button type="button" id="showText">{{ icon('eye') }} 顯示題目文字</button>
+        </div>
+        <div class="status" id="statusBox">
+            <div class="mic" id="micIcon">{{ icon('headphones') }}</div>
+            <div class="label" id="stLabel">請聽…</div>
+            <div class="sub" id="stSub"></div>
+            <div class="bar-wrap" id="limitBar" hidden><i id="limitFill"></i></div>
+            <div class="meter"><i id="examMeter"></i></div>
+            <div class="live" id="live"></div>
+            <div class="errbox" id="clipErr" hidden></div>
+            <button type="button" class="big" id="clipRetry" hidden>{{ icon('refresh') }} 再播一次</button>
+        </div>
+    </section>
+
+    <section class="screen" id="scrUpload">
+        <div class="box" style="text-align:center">
+            <div class="spinner" id="upSpin"></div>
+            <b id="upText">正在上傳錄音並交卷…</b>
+            <div class="errbox" id="upErr" hidden></div>
+            <div style="margin-top:12px"><button type="button" class="big" id="retryUpload" hidden>{{ icon('refresh') }} 再上傳一次</button></div>
+        </div>
+    </section>
+</div></main>
+
+<div class="actionbar" id="actionbar" hidden>
+    <button type="button" class="next" id="nextBtn" disabled>✓ 說完了，下一題</button>
+</div>
+
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+<script>
+(function () {
+    // 題目文字不放進頁面（跟讀句要用聽的）：只放每一步的種類、錄音編號、作答秒數；面試題目文字可以按鈕顯示
+    const STEPS = {{ steps_js|tojson }};
+    const CLIP_BASE = {{ clip_base|tojson }};
+    const PROVIDER = {{ provider|tojson }};
+    const SUBMIT_URL = {{ url_for('toefl_ws.submit_speaking', student_id=student.id, rnd=test.round)|tojson }};
+    const SCENE = {{ test.repeat.setting|tojson }};
+    const $ = (id) => document.getElementById(id);
+    const useRecognition = PROVIDER === 'claude' || {{ (paid == 'claude')|tojson }};
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    let stream = null, ctx = null, analyser = null, meterEl = null, mime = '';
+    const answers = {};
+    let startedAt = 0, finished = false, uploading = false, done = false;
+
+    function pickMime() {
+        if (!window.MediaRecorder) return '';
+        for (const m of ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm']) {
+            if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+        }
+        return '';
+    }
+    async function openMic() {
+        if (stream) return stream;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+            throw new Error(location.protocol === 'http:' && !/^(localhost|127\.)/.test(location.hostname)
+                ? '此網址不能用麥克風，請改用 https 的網址。'
+                : '這個瀏覽器不支援錄音，請改用 Edge 或 Chrome。');
+        }
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        mime = pickMime();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        ctx = new AC();
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        const buf = new Uint8Array(analyser.fftSize);
+        (function loop() {
+            analyser.getByteTimeDomainData(buf);
+            let peak = 0;
+            for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+            if (meterEl) meterEl.style.width = Math.min(100, peak * 1.6) + '%';
+            requestAnimationFrame(loop);
+        })();
+        return stream;
+    }
+
+    let micOk = false;
+    $('micTest').addEventListener('click', async () => {
+        $('checkErr').hidden = true;
+        try {
+            await openMic();
+            if (ctx.state === 'suspended') await ctx.resume();
+            meterEl = $('checkMeter');
+            micOk = true;
+            $('stMic').innerHTML = '{{ icon('check-circle') }}';
+            $('micHint').innerText = '麥克風已開啟，綠條有跳動即可。';
+        } catch (e) {
+            $('stMic').innerHTML = '{{ icon('x-circle') }}';
+            $('checkErr').hidden = false;
+            $('checkErr').innerText = e.name === 'NotAllowedError'
+                ? '麥克風被拒絕。請按網址列左邊的鎖頭改成允許，再重新整理。'
+                : (e.message || '打不開麥克風，請確認有接上麥克風。');
+        }
+        refreshStart();
+    });
+    // 試聽：播第一段（情境說明）；正式開始時這段會再播一次
+    $('voiceTest').addEventListener('click', () => {
+        const a = new Audio(CLIP_BASE + STEPS[0].clip);
+        $('voiceHint').innerText = '載入中…';
+        a.onplaying = () => { $('voiceHint').innerText = '播放中，聽得到就可以。'; $('stVoice').innerHTML = '{{ icon('check-circle') }}'; };
+        a.onerror = () => { $('voiceHint').innerText = '錄音載不到，請稍等幾秒再按一次（第一次要先產生錄音）。'; };
+        a.play().catch(() => {});
+        setTimeout(() => a.pause(), 6000);
+    });
+    $('agree').addEventListener('change', refreshStart);
+    function refreshStart() { $('startBtn').disabled = !($('agree').checked && micOk); }
+
+    // ---------- 錄音
+    let rec = null, recChunks = [], recStart = 0, recog = null, recogText = '', recogLive = '';
+    function startRecording() {
+        recChunks = [];
+        rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 });
+        rec.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+        rec.start(1000);
+        recStart = Date.now();
+        recogText = ''; recogLive = '';
+        if (useRecognition && SR) startRecognition();
+    }
+    function startRecognition() {
+        recog = new SR();
+        recog.lang = 'en-US';
+        recog.continuous = true;
+        recog.interimResults = true;
+        recog.onresult = (e) => {
+            let interim = '';
+            for (let i = e.resultIndex; i < e.results.length; i++) {
+                if (e.results[i].isFinal) recogText += e.results[i][0].transcript.trim() + ' ';
+                else interim += e.results[i][0].transcript;
+            }
+            recogLive = interim;
+            $('live').innerText = (recogText + interim).slice(-160);
+        };
+        recog.onend = () => { if (rec && rec.state === 'recording' && recog) { try { recog.start(); } catch (e) { /* ignore */ } } };
+        recog.onerror = () => {};
+        try { recog.start(); } catch (e) { /* ignore */ }
+    }
+    function stopRecording(qid) {
+        return new Promise((resolve) => {
+            if (!rec) return resolve();
+            const r = rec, seconds = Math.round((Date.now() - recStart) / 1000);
+            rec = null;
+            if (recog) { const g = recog; recog = null; try { g.stop(); } catch (e) { /* ignore */ } }
+            r.onstop = () => {
+                const type = (r.mimeType || mime || 'audio/webm').split(';')[0];
+                answers[qid] = { blob: new Blob(recChunks, { type }), seconds, mime: type,
+                                 transcript: (recogText + ' ' + recogLive).trim() };
+                $('live').innerText = '';
+                resolve();
+            };
+            try { r.stop(); } catch (e) { resolve(); }
+        });
+    }
+
+    // ---------- 播放題目錄音（只播一次；載不到自動重試兩次，仍失敗讓學生按「再播一次」，不算重聽）
+    let player = null;
+    function playClip(i, then) {
+        $('clipErr').hidden = true; $('clipRetry').hidden = true;
+        $('avatar').classList.add('talking');
+        setStatus('talk');
+        let tries = 0, ended = false;
+        const go = () => {
+            tries++;
+            player = new Audio(CLIP_BASE + i + (tries > 1 ? '?r=' + tries : ''));
+            player.onended = () => {
+                if (ended) return;
+                ended = true;
+                $('avatar').classList.remove('talking');
+                setTimeout(then, 400);
+            };
+            player.onerror = () => {
+                if (ended) return;
+                if (tries < 3) return setTimeout(go, 1500 * tries);
+                $('avatar').classList.remove('talking');
+                $('clipErr').hidden = false;
+                $('clipErr').innerText = '這段錄音載不到（可能是網路不穩），請按「再播一次」。';
+                $('clipRetry').hidden = false;
+                $('clipRetry').onclick = () => playClip(i, then);
+            };
+            player.play().catch(() => {});
+        };
+        go();
+    }
+
+    let tickTimer = null;
+    function setStatus(mode, extra) {
+        const mic = $('micIcon');
+        mic.classList.toggle('rec', mode === 'rec');
+        $('nextBtn').disabled = mode !== 'rec';
+        $('limitBar').hidden = mode !== 'rec';
+        if (mode === 'talk') { $('stLabel').innerText = '請仔細聽（只播一次）'; $('stSub').innerText = ''; mic.innerHTML = '{{ icon('headphones') }}'; }
+        if (mode === 'rec') { $('stLabel').innerText = extra || '● 錄音中，請回答'; mic.innerHTML = '{{ icon('mic') }}'; }
+        if (mode === 'wait') { $('stLabel').innerText = extra || ''; $('stSub').innerText = ''; mic.innerHTML = '{{ icon('hourglass') }}'; }
+    }
+    function fmt(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
+    let idx = -1;
+    function partOn(p) {
+        document.querySelectorAll('#parts span').forEach(s => {
+            s.classList.toggle('on', +s.dataset.p === p);
+            s.classList.toggle('done', +s.dataset.p < p);
+        });
+    }
+    function nextStep() {
+        clearInterval(tickTimer);
+        idx++;
+        const step = STEPS[idx];
+        if (!step) return finishExam();
+        partOn(step.part);
+        $('toolsBox').hidden = step.kind !== 'interview';
+        $('qText').classList.toggle('masked', step.kind === 'interview');
+        $('showText').innerHTML = '{{ icon('eye') }} 顯示題目文字';
+        if (step.kind === 'intro') {
+            $('scene').innerText = step.part === 1 ? 'Listen and Repeat' : 'Take an Interview';
+            $('who').innerText = step.part === 1 ? 'Directions' : 'Directions';
+            $('qText').innerText = step.text;
+            return playClip(step.clip, nextStep);
+        }
+        if (step.kind === 'repeat') {
+            $('scene').innerText = SCENE;
+            $('who').innerText = 'Listen and Repeat · ' + step.n + ' / ' + {{ test.repeat.sentences|length }};
+            $('qText').innerText = '（聽完照著說一次）';
+        } else {
+            $('scene').innerText = {{ test.interview.intro|tojson }};
+            $('who').innerText = 'Interviewer · ' + step.n + ' / ' + {{ test.interview.questions|length }};
+            $('qText').innerText = step.text;
+        }
+        playClip(step.clip, () => answerStep(step));
+    }
+    function answerStep(step) {
+        startRecording();
+        setStatus('rec', step.kind === 'repeat' ? '● 錄音中，照著說一次' : '● 錄音中，請回答');
+        const t0 = Date.now(), limit = step.limit;
+        const draw = () => {
+            const s = (Date.now() - t0) / 1000;
+            $('stSub').innerText = '還有 ' + Math.max(0, Math.ceil(limit - s)) + ' 秒';
+            $('limitFill').style.width = Math.min(100, s * 100 / limit) + '%';
+            if (s >= limit) endAnswer(step);
+        };
+        draw();
+        tickTimer = setInterval(draw, 200);
+    }
+    let ending = false;
+    async function endAnswer(step) {
+        if (ending) return;
+        ending = true;
+        clearInterval(tickTimer);
+        setStatus('wait', '儲存這一題的錄音…');
+        await stopRecording(step.qid);
+        ending = false;
+        nextStep();
+    }
+    $('nextBtn').addEventListener('click', () => { const step = STEPS[idx]; if (step && rec) endAnswer(step); });
+    $('showText').addEventListener('click', (e) => {
+        const masked = $('qText').classList.toggle('masked');
+        e.currentTarget.innerHTML = masked ? '{{ icon('eye') }} 顯示題目文字' : '{{ icon('eye-off') }} 隱藏題目文字';
+    });
+
+    $('startBtn').addEventListener('click', () => {
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        meterEl = $('examMeter');
+        $('scrCheck').classList.remove('on');
+        $('scrExam').classList.add('on');
+        $('actionbar').hidden = false;
+        startedAt = Date.now();
+        setInterval(() => { if (!finished) $('clock').innerText = fmt(Math.floor((Date.now() - startedAt) / 1000)); }, 1000);
+        nextStep();
+    });
+
+    function finishExam() {
+        if (finished) return;
+        finished = true;
+        clearInterval(tickTimer);
+        partOn(3);
+        $('actionbar').hidden = true;
+        $('scrExam').classList.remove('on');
+        $('scrUpload').classList.add('on');
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        upload();
+    }
+    function upload() {
+        if (uploading) return;
+        uploading = true;
+        $('upErr').hidden = true; $('retryUpload').hidden = true; $('upSpin').hidden = false;
+        $('upText').innerText = '正在上傳錄音並交卷…';
+        const fd = new FormData(), meta = {};
+        Object.entries(answers).forEach(([qid, a]) => {
+            meta[qid] = { seconds: a.seconds, transcript: a.transcript, mime: a.mime };
+            if (a.blob && a.blob.size) fd.append('audio_' + qid, a.blob, qid + '.' + (a.mime.includes('mp4') ? 'm4a' : a.mime.split('/')[1]));
+        });
+        fd.append('meta', JSON.stringify(meta));
+        fetch(SUBMIT_URL, { method: 'POST', body: fd })
+            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器沒有回應正確的資料。' })))
+            .then(d => {
+                if (d.ok) { done = true; location.href = d.url; return; }
+                throw new Error(d.error || '交卷失敗');
+            })
+            .catch(e => {
+                uploading = false;
+                $('upSpin').hidden = true;
+                $('upText').innerText = '交卷失敗，錄音還在，請勿關閉此頁。';
+                $('upErr').hidden = false;
+                $('upErr').innerText = (e && e.message && e.message !== 'Failed to fetch') ? e.message : '連不上伺服器，請稍後再按一次。';
+                $('retryUpload').hidden = false;
+            });
+    }
+    $('retryUpload').addEventListener('click', upload);
+    window.addEventListener('beforeunload', (e) => { if (startedAt && !done) { e.preventDefault(); e.returnValue = ''; } });
+})();
+</script>
+</body>
+</html>

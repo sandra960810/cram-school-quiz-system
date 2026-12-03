@@ -33,6 +33,23 @@
 .actions { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); }
 .actions .sp { flex: 1; }
 @media (max-width: 600px) { .dates { grid-template-columns: 1fr; } }
+/* 手機：勾選格子排整齊（功能兩欄、等級與模考回數三欄），按鈕列平均分寬 */
+@media (max-width: 640px) {
+    .exam { padding: 14px 14px; }
+    .exam .nm { font-size: 17px; }
+    .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .checks label { padding: 9px 10px; min-height: 42px; box-sizing: border-box; }
+    .checks.lvl, .mock-row .checks { grid-template-columns: repeat(3, 1fr); }
+    .checks.lvl label, .mock-row .checks label { padding: 8px 6px; gap: 5px; white-space: nowrap; font-size: 13px; justify-content: center; }
+    .mock-row { display: block; }
+    .mock-lv { display: block; margin: 8px 0 4px; }
+    .sub { font-size: 13px; line-height: 1.6; }
+    .actions { gap: 8px; padding: 10px 0; }
+    .actions .sp { display: none; }
+    .actions > .btn, .actions > a.btn { flex: 1 1 40%; }
+    .actions > .btn.danger { flex-basis: 100%; }
+    .actions > .muted { flex-basis: 100%; }
+}
 </style>{% endblock %}
 {% block body %}
 <p><a href="{{ url_for('admin.students', tab=('pending' if st.status == 'pending' else ('active' if st.status == 'active' else 'other'))) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 回學生列表</a></p>
@@ -43,8 +60,10 @@
 </div>
 {% if errors %}<div class="err"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 
+{% set ro = staff_readonly() %}
 <form method="post">
 <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+<fieldset {{ 'disabled' if ro }} style="border:0;padding:0;margin:0;min-width:0">
 {% if st.status != 'demo' %}
 <div class="panel">
     <h2>學生資料</h2>
@@ -52,7 +71,7 @@
     <div class="row2">
         <div><label class="f">學號</label><input type="text" name="student_no" value="{{ v.student_no }}" required></div>
         <div><label class="f">名字</label><input type="text" name="name" value="{{ v.name }}" required></div>
-        <div><label class="f">電子郵件 <span class="tip">要和報名選課系統的一樣</span></label><input type="email" name="email" value="{{ v.email }}" required></div>
+        <div><label class="f">電子郵件 <span class="tip">學生用這個登入；要和報名選課系統的一樣</span></label><input type="email" name="email" value="{{ v.email }}" required></div>
         <div><label class="f">電話</label><input type="tel" name="phone" value="{{ v.phone }}" required></div>
         <div><label class="f">校區</label><select name="campus">{% for c in campuses %}<option {% if v.campus == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
         <div><label class="f">重設密碼 <span class="tip">學生忘記密碼時填，不改就留空</span></label><input type="text" name="new_password" autocomplete="off" placeholder="至少 6 個字"></div>
@@ -79,7 +98,7 @@
         {% for o in s.options if o.desc %}<p class="opt-desc">{{ o.name }}：{{ o.desc }}</p>{% endfor %}
         {% if s.levels %}
         <div class="sub">單字學習區開放的等級</div>
-        <div class="checks">{% for lv in s.levels %}<label><input type="checkbox" name="{{ k }}__lv__{{ lv.n }}" value="1" {% if lv.checked %}checked{% endif %}> {{ lv.label }}</label>{% endfor %}</div>
+        <div class="checks lvl">{% for lv in s.levels %}<label><input type="checkbox" name="{{ k }}__lv__{{ lv.n }}" value="1" {% if lv.checked %}checked{% endif %}> {{ lv.label }}</label>{% endfor %}</div>
         {% endif %}
         {% if s.mock %}
         <div class="sub">模考開放的回數 <span style="font-weight:normal">（{{ s.mock_hint }}）</span>
@@ -106,8 +125,12 @@
     <textarea name="staff_note">{{ st.staff_note or '' }}</textarea>
 </div>
 
+</fieldset>
 <div class="actions">
-    {% if st.status == 'pending' %}
+    {% if ro %}
+        <span class="muted">唯讀帳號只能瀏覽，不能開通或修改。</span>
+        {% if st.status in ('active', 'demo') %}<a class="btn ghost" href="{{ url_for('dashboard', student_id=st.id) }}" target="_blank">{{ icon('eye') }} 預覽學生畫面</a>{% endif %}
+    {% elif st.status == 'pending' %}
         <button class="btn" name="action" value="approve">{{ icon('check-circle') }} 開通</button>
         <button class="btn ghost" name="action" value="save">先儲存</button>
         <span class="sp"></span>
@@ -128,6 +151,15 @@
     {% endif %}
 </div>
 </form>
+
+{% if history %}
+<div class="panel">
+    <h2>處理紀錄</h2>
+    <div class="muted" style="line-height:1.9">
+    {% for r in history %}<div>{{ r.at }}　{{ r.name or r.user }}　{{ r.action }}</div>{% endfor %}
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 {% block scripts %}<script>
 document.querySelectorAll('[data-toggle]').forEach(cb => cb.addEventListener('change', () => {

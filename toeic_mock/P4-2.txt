@@ -1,0 +1,214 @@
+@test 4｜2
+// Part 4 簡短獨白 第 2 回（71～100 題）。題目全部原創。
+
+# telephone message
+> M-Cn: Good afternoon, Ms. Varga. This is Peter from Allbright Movers calling about your move on Saturday. Our truck is scheduled to arrive at your current apartment between eight and nine A.M. Our crew will need about three hours to load everything. Since your new building has a freight elevator, please check with the building manager that it's reserved for us from around one o'clock. If the elevator isn't available, the move could take much longer. Also, please label any boxes with fragile items so our team can handle them carefully. Call me at 555-0193 if you have any questions.
+Q What is the purpose of the call?
+A To request a payment
+A To offer a discount on packing boxes
+A To apologize for a delay
+A To confirm details of a move*
+= 正解 (D)。搬家公司打來說明週六搬家的時間、裝車要多久、電梯和標示易碎品，是確認搬家細節。
+Q What does the speaker ask the listener to check?
+A The size of a truck
+A The number of boxes
+A The address of a building
+A The reservation of an elevator*
+= 正解 (D)。他請對方向大樓管理員確認貨梯一點左右保留給他們（check with the building manager that it's reserved for us），也就是確認電梯的預約。
+Q What should the listener do with some boxes?
+A Seal them with tape
+A Put them in the elevator
+A Mark them as fragile*
+A Leave them at the old apartment
+= 正解 (C)。他請對方把裝易碎品的箱子貼上標示（label any boxes with fragile items），mark them as fragile 是換句話說。
+
+# announcement
+> W-Br: Attention, passengers on Coastal Airways flight 618 to Lisbon. The departure gate for this flight has been changed from Gate twelve to Gate twenty-seven. Gate twenty-seven is located in the east wing of the terminal, about a ten-minute walk from here. Please follow the signs for the east wing. Boarding will begin at four fifty, which is twenty minutes later than originally scheduled. We apologize for any inconvenience. Passengers who need assistance getting to the new gate should speak with an airline employee at the information desk.
+Q Where is the announcement being made?
+A At a train station
+A At a bus terminal
+A At an airport*
+A On an airplane
+= 正解 (C)。廣播對象是 Coastal Airways 618 班機的乘客，說登機門改了，地點在航廈（terminal），所以是在機場。
+Q What has changed?
+A A destination
+A A departure gate*
+A A seat assignment
+A A baggage policy
+= 正解 (B)。廣播說登機門從 12 號改到 27 號（The departure gate … has been changed），登機時間也延後二十分鐘，但選項中只有登機門。
+Q According to the speaker, what can passengers do at the information desk?
+A Change their tickets
+A Get help reaching the gate*
+A Receive a meal voucher
+A Check their bags
+= 正解 (B)。需要協助才能到新登機門的乘客，可以到服務台找航空公司人員（need assistance getting to the new gate）。
+
+# excerpt from a meeting
+> M-Am: Let's start with the good news. Our third-quarter sales were up eleven percent compared with last year, mainly because of strong demand for our outdoor furniture line. We also signed a contract with Hollis Hotels to supply chairs and tables for their twelve new locations. That's a big deal for us. Now, the challenge is that our factory is already working at full capacity. So I've asked Gloria from operations to look into hiring temporary workers for the next six months. She'll present some options at next week's meeting.
+Q What does the speaker say caused the increase in sales?
+A Lower prices
+A A new advertising campaign
+A Demand for outdoor furniture*
+A Online orders
+= 正解 (C)。銷售成長主要是因為戶外家具系列需求強（strong demand for our outdoor furniture line）。
+Q What does the speaker mean when he says, "That's a big deal for us"?
+A The negotiations were difficult.
+A The contract is very important.*
+A The price was too high.
+A The company needs a lawyer.
+= 正解 (B)。前一句說和 Hollis Hotels 簽約、要供應十二間新分店的桌椅，接著說「這對我們來說是件大事」，意思是這份合約很重要。
+Q What has Gloria been asked to do?
+A Explore hiring temporary staff*
+A Prepare a sales report
+A Visit a hotel
+A Repair factory equipment
+= 正解 (A)。工廠產能已經滿載，所以他請營運部的 Gloria 研究聘請臨時工（look into hiring temporary workers）。
+
+# radio broadcast
+> W-Au: Welcome back to Business Hour on Radio Six. My guest today is Marcus Bell, whose new book, The Home Office Advantage, has been on the best-seller list for eight weeks. Mr. Bell spent two years interviewing managers at more than fifty companies about how they lead teams that work remotely. In today's interview, he'll share some practical tips for keeping remote employees connected and motivated. Later in the program, we'll be taking calls from listeners, so if you have a question for Mr. Bell, call us at 555-0176.
+Q Who is Marcus Bell?
+A An author*
+A A radio host
+A A company president
+A A software developer
+= 正解 (A)。主持人說 Marcus Bell 的新書 The Home Office Advantage 在暢銷榜上八週，他是作者。
+Q What is Mr. Bell's book about?
+A Managing remote teams*
+A Starting a business
+A Designing home offices
+A Hiring new employees
+= 正解 (A)。他訪問五十多家公司的主管，談怎麼帶領遠距工作的團隊（lead teams that work remotely）。書名雖然有 Home Office，但內容不是居家辦公室設計，(C) 是陷阱。
+Q What are listeners invited to do?
+A Buy a book
+A Attend a book signing
+A Visit a Web site
+A Call in with questions*
+= 正解 (D)。節目後段會接聽眾電話，有問題可以打 555-0176（call us）。
+
+# talk
+> M-Br: Welcome to the Halden Art Museum. Before we begin, I'd like to tell you about our newest gallery, the Riverside Wing, which opened just last month. It features works by artists from the local region, including several paintings that have never been shown to the public before. Today's tour will end in the Riverside Wing, so you'll have plenty of time to explore it. Please remember that photography with a flash is not allowed anywhere in the museum, as it can damage the artwork. All right, if everyone is ready, please follow me up the stairs to the second floor.
+Q What does the speaker say about the Riverside Wing?
+A It opened recently.*
+A It is closed for repairs.
+A It requires a separate ticket.
+A It displays only photographs.
+= 正解 (A)。導覽員說 Riverside Wing 上個月才開幕（opened just last month），也就是最近開的。
+Q Why is flash photography not allowed?
+A It disturbs other visitors.
+A It can damage the artwork.*
+A It is against the artists' wishes.
+A It affects the security cameras.
+= 正解 (B)。他說使用閃光燈拍照可能損壞作品（as it can damage the artwork）。
+Q What will the listeners do next?
+A Watch a short film
+A Enter the Riverside Wing
+A Visit the gift shop
+A Go to the second floor*
+= 正解 (D)。最後他說請大家跟他上樓梯到二樓（follow me up the stairs to the second floor）。Riverside Wing 是導覽的最後一站，不是下一步。
+
+# advertisement
+> W-Am: Tired of deciding what to cook every night? With FreshBox, you'll receive fresh ingredients and easy-to-follow recipes delivered right to your door each week. Choose from over thirty meals, including vegetarian and low-calorie options. Every recipe can be prepared in thirty minutes or less. And unlike some other services, you can skip a week or cancel at any time with no extra fees. Right now, new customers get fifty percent off their first two boxes. Just enter the code FRESH50 when you sign up on our Web site.
+Q What is being advertised?
+A A cooking school
+A A grocery store
+A A meal kit delivery service*
+A A restaurant
+= 正解 (C)。FreshBox 每週把新鮮食材和簡單食譜送到家，是餐盒食材配送服務。
+Q What does the speaker emphasize about the recipes?
+A They are written by famous chefs.
+A They use local ingredients.
+A They take little time to prepare.*
+A They are only vegetarian.
+= 正解 (C)。每道菜都能在三十分鐘以內完成（prepared in thirty minutes or less），強調準備時間短。素食只是其中一種選擇，(D) 錯。
+Q How can new customers receive a discount?
+A By calling a phone number
+A By ordering two boxes at once
+A By referring a friend
+A By using a code online*
+= 正解 (D)。新客戶在網站註冊時輸入 FRESH50 代碼，前兩箱半價。
+
+# news report
+> M-Au: In city news, Brookfield's new bike-sharing program will launch on the first of next month. Two hundred bicycles will be available at twenty stations across the downtown area. Riders will be able to unlock a bike using a mobile app and return it to any station. A single ride will cost two dollars for the first thirty minutes. City officials hope the program will reduce traffic and make it easier for commuters to travel between the train station and their offices. The city plans to add more stations in residential neighborhoods next year if the program is successful.
+Q What is the news report mainly about?
+A A bike-sharing program*
+A A new train line
+A A road repair project
+A A cycling race
+= 正解 (A)。報導說 Brookfield 的新共享單車計畫下個月一號開始（bike-sharing program will launch）。
+Q How can riders unlock a bicycle?
+A By showing a train ticket
+A By inserting a credit card
+A By using a mobile app*
+A By calling a service center
+= 正解 (C)。騎乘者可以用手機應用程式解鎖（unlock a bike using a mobile app）。
+Q What does the city plan to do next year?
+A Add stations in residential areas*
+A Lower the price of rides
+A Build new bike lanes downtown
+A Replace the bicycles
+= 正解 (A)。如果計畫成功，市府明年打算在住宅區增設站點（add more stations in residential neighborhoods）。
+
+# instructions
+> W-Cn: Good morning, everyone, and thanks for signing up for today's first aid course. By the end of the day, you'll know how to respond to the most common workplace injuries, such as cuts, burns, and falls. This morning, we'll focus on the theory, and after lunch, you'll practice the techniques in pairs using training equipment. Please make sure you're back from lunch by one fifteen. Anyone who completes both parts of the course will receive a certificate that's valid for three years. I'll hand out the course booklets now, so please write your name on the front cover.
+Q What is the topic of the course?
+A Fire safety
+A Workplace security
+A First aid*
+A Healthy eating
+= 正解 (C)。她感謝大家報名今天的急救課程（first aid course），學習處理割傷、燙傷、跌倒。
+Q What will the listeners do in the afternoon?
+A Take a written test
+A Watch a video
+A Visit a hospital
+A Practice with a partner*
+= 正解 (D)。下午會兩人一組，用訓練器材練習技巧（practice the techniques in pairs）。
+Q What does the speaker ask the listeners to do now?
+A Write their names on a booklet*
+A Find a partner
+A Fill out an evaluation
+A Turn off their phones
+= 正解 (A)。她說要發課程手冊，請大家在封面寫名字（write your name on the front cover）。
+
+# talk｜weather forecast
+~ <table><caption>Five-Day Forecast</caption><tr><th>Wednesday</th><th>Thursday</th><th>Friday</th><th>Saturday</th><th>Sunday</th></tr><tr><td>Sunny<br>24°C</td><td>Cloudy<br>21°C</td><td>Heavy rain<br>17°C</td><td>Light showers<br>18°C</td><td>Sunny<br>23°C</td></tr></table>
+> M-Am: Hi, everyone. This is a quick update about the community garden cleanup that was planned for Saturday. As you can see from the forecast, it's going to be wet for a couple of days at the end of the week, and working in muddy soil isn't much fun. So we've decided to move the cleanup to the first sunny day after Saturday. The start time will stay the same, nine A.M. We'll still provide gloves and tools, but please bring your own water bottle, since the café next to the garden will be closed that day.
+Q What event is the speaker discussing?
+A A farmers market
+A A garden cleanup*
+A A cooking class
+A A sports competition
+= 正解 (B)。他說要更新原本週六的社區花園清理活動（community garden cleanup）。
+Q Look at the graphic. On which day will the event most likely take place?
+A Wednesday
+A Thursday
+A Saturday
+A Sunday*
+= 正解 (D)。活動改到週六之後的第一個晴天（the first sunny day after Saturday），預報中週六之後是週日，Sunny 23°C。週三也是晴天，但在週六之前。
+Q Why are listeners asked to bring water bottles?
+A The event will be long.
+A The weather will be hot.
+A Bottles will not be sold.
+A A nearby café will be closed.*
+= 正解 (D)。因為花園旁邊的咖啡店那天沒開（the café next to the garden will be closed），所以請大家自備水瓶。
+
+# announcement｜program
+~ <table><caption>Regional Marketing Summit — Afternoon Sessions (Room B)</caption><tr><th>Time</th><th>Session</th></tr><tr><td>1:00</td><td>Social Media Trends</td></tr><tr><td>2:00</td><td>Writing Effective E-mails</td></tr><tr><td>3:00</td><td>Video Advertising on a Budget</td></tr><tr><td>4:00</td><td>Measuring Customer Loyalty</td></tr></table>
+> W-Br: Good afternoon, and welcome back from lunch. I have one change to today's program. The speaker for the three o'clock session, Dr. Ito, was unable to travel here because of a flight cancellation. Instead, she has kindly agreed to give her talk by video next month as part of our online seminar series, and everyone attending today will receive a free link. The four o'clock session will now begin at three, so we expect to finish an hour earlier than planned. Coffee will be served in the lobby during the break.
+Q Why is a session canceled?
+A A room is unavailable.
+A A speaker's flight was canceled.*
+A Too few people registered.
+A Some equipment is broken.
+= 正解 (B)。三點的講者 Dr. Ito 因為班機取消無法前來（because of a flight cancellation）。
+Q Look at the graphic. Which session will be given online next month?
+A Social Media Trends
+A Video Advertising on a Budget*
+A Writing Effective E-mails
+A Measuring Customer Loyalty
+= 正解 (B)。三點的講者改成下個月用視訊上課，表上三點是 Video Advertising on a Budget。四點的場次會提前到三點，不是改線上。
+Q What does the speaker say attendees will receive?
+A A free link*
+A A refund
+A A printed handout
+A A lunch voucher
+= 正解 (A)。今天參加的人都會收到免費的連結（receive a free link），可以看下個月的線上講座。

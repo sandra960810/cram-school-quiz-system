@@ -1,0 +1,26 @@
+{
+ "_說明": "托福模擬考口說第 4 回（題目原創，格式見 README.md）",
+ "repeat": {
+  "voice": "M2",
+  "setting": "You are a new assistant in a university science lab. Listen to the lab manager and repeat each sentence exactly.",
+  "sentences": [
+   "Always wear your safety glasses.",
+   "Wash your hands before you leave.",
+   "Label every sample with today's date.",
+   "The fire exit is next to the large window.",
+   "Never leave a hot plate on without watching it.",
+   "Broken glass goes in the yellow box, not in the regular trash.",
+   "If a chemical touches your skin, rinse it with water and tell me right away."
+  ]
+ },
+ "interview": {
+  "voice": "W3",
+  "intro": "You are taking part in a study about work and career plans. The researcher will ask you some questions. Answer each one as fully as you can.",
+  "questions": [
+   "What kind of job would you like to have in the future, and why?",
+   "Would you rather work for a large company or a small one? Explain.",
+   "What is the most important thing a person should think about when choosing a career?",
+   "Many people now change jobs several times during their working lives. Do you think this is a good trend? Why or why not?"
+  ]
+ }
+}

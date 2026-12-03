@@ -1,0 +1,332 @@
+@test 3｜5
+// Part 3 簡短對話 第 5 回（32～70 題）。題目全部原創。
+
+# conversation
+> W-Cn: Hi, I'd like to have this suit dry-cleaned. I need it for a wedding on Saturday.
+> M-Br: No problem. Our regular service takes three days, so it would be ready on Friday afternoon.
+> W-Cn: That should be fine. Oh, and there's a small stain on the sleeve. I think it's coffee.
+> M-Br: I'll mark it so our staff can treat it. Could I have your phone number? We'll send you a text message when it's ready.
+Q Where most likely are the speakers?
+A At a clothing store
+A At a wedding venue
+A At a dry cleaner*
+A At a coffee shop
+= 正解 (C)。女子說 I'd like to have this suit dry-cleaned（想把這套西裝送乾洗），可知在乾洗店。
+Q What does the woman point out?
+A A torn pocket
+A A mark on a sleeve*
+A A missing button
+A A broken zipper
+= 正解 (B)。她說袖子上有一小塊污漬（a small stain on the sleeve），可能是咖啡。
+Q What does the man ask for?
+A A phone number*
+A A receipt
+A A deposit
+A An e-mail address
+= 正解 (A)。他說 Could I have your phone number?（可以給我你的電話嗎？），好在完成時傳簡訊通知。
+
+# conversation
+> M-Am: Diane, have you booked the hotel rooms for the sales team's trip to Chicago?
+> W-Am2: Not yet. The hotel we usually use is fully booked that week because of a medical conference.
+> M-Am: Hmm. What about the one near the train station? It's a bit farther from the client's office, though.
+> W-Am2: I checked. It has rooms, and it's only a ten-minute taxi ride away. It's also cheaper.
+> M-Am: Then go ahead and book it. Please get rooms for five people.
+Q What are the speakers discussing?
+A A training course
+A Hotel arrangements*
+A A client meeting
+A A train schedule
+= 正解 (B)。男子問有沒有幫業務團隊訂好芝加哥出差的飯店，兩人在討論住宿安排。
+Q Why is the usual hotel unavailable?
+A It has closed.
+A It has no rooms left.*
+A It is being renovated.
+A It is too expensive.
+= 正解 (B)。女子說常住的飯店那週因為醫學研討會已經客滿（fully booked）。
+Q What does the woman say about the hotel near the train station?
+A It is less expensive.*
+A It offers free breakfast.
+A It is next to the client's office.
+A It has a meeting room.
+= 正解 (A)。她說那家有空房，計程車只要十分鐘，而且 It's also cheaper（也比較便宜）。
+
+# conversation
+> W-Br: Excuse me, I'm looking for the conference on renewable energy. I was told it was in the Grand Ballroom.
+> M-Au: It was originally, but it's been moved to the Orchid Room on the second floor because of the number of people who registered.
+> W-Br: Oh, did fewer people sign up than expected?
+> M-Au: Actually, more. The Orchid Room is larger. Take the escalator on your right, and you'll see the registration table at the top.
+Q What is the woman looking for?
+A A hotel room
+A A registration form
+A A ballroom dance class
+A A conference*
+= 正解 (D)。她說 I'm looking for the conference on renewable energy（在找再生能源研討會）。
+Q Why was the event moved?
+A The speaker requested a different room.
+A More people registered than expected.*
+A The ballroom is being cleaned.
+A Fewer people registered than expected.
+= 正解 (B)。女子猜是報名人數變少，男子說 Actually, more. The Orchid Room is larger（其實是變多，Orchid 廳比較大）。
+Q What does the man tell the woman to do?
+A Call the organizer
+A Wait in the lobby
+A Show her ticket
+A Use an escalator*
+= 正解 (D)。他說 Take the escalator on your right（搭右邊的手扶梯）。
+
+# conversation with three speakers
+> M-Cn: Thanks for joining the call, Priya and Erin. I wanted to talk about the new store opening in Hamilton.
+> W-Au: Sure. The construction is finished, and the shelves were installed yesterday.
+> W-Br2: The only thing we're waiting for is the sign for the front of the store. The company that's making it said it would be delivered next Wednesday.
+> M-Cn: That's cutting it close. The opening is on Friday.
+> W-Au: I know. But they've promised to install it the same day it arrives.
+> M-Cn: All right. Erin, please call them on Monday to make sure everything is still on schedule.
+Q What are the speakers mainly discussing?
+A A shelf design
+A A store opening*
+A A construction delay
+A A new product
+= 正解 (B)。男子說想談 Hamilton 新店開幕（the new store opening）的事。
+Q What are the speakers waiting for?
+A A sign*
+A A permit
+A Some employees
+A Some shelves
+= 正解 (A)。Erin 說唯一在等的是店門口的招牌（the sign for the front of the store）。
+Q What does the man ask Erin to do?
+A Visit the store
+A Install some equipment
+A Change the opening date
+A Contact a company*
+= 正解 (D)。他說 Erin, please call them on Monday（Erin 週一打給他們），確認進度沒問題。
+
+# conversation
+> W-Am: Mr. Sorensen, this is Paula from Oakfield Animal Clinic. I'm calling because Dr. Kahn has had to cancel her appointments tomorrow afternoon.
+> M-Br2: Oh, I see. My dog's checkup was at three.
+> W-Am: Yes. We can offer you Thursday at the same time, or Friday morning at nine.
+> M-Br2: Friday morning works better. I have a meeting on Thursday afternoon.
+> W-Am: All right, I've changed it. We'll also send you a reminder by text message the day before.
+Q Why is the woman calling?
+A To confirm a payment
+A To ask about insurance
+A To introduce a new doctor
+A To reschedule an appointment*
+= 正解 (D)。她說醫生明天下午的預約都要取消，打來是要改約時間。
+Q When will the man's new appointment be?
+A Friday at three
+A Thursday at three
+A Tomorrow at three
+A Friday at nine*
+= 正解 (D)。男子說 Friday morning works better（週五早上比較好），也就是週五早上九點。
+Q What will the man receive the day before his appointment?
+A A text message*
+A A phone call
+A A letter
+A An e-mail
+= 正解 (A)。女子說 We'll also send you a reminder by text message the day before（前一天會傳簡訊提醒）。
+
+# conversation
+> M-Am2: Hi, Grace. I just saw the cost estimate for the office renovation. It's much higher than we budgeted for.
+> W-Cn: I know. The price of building materials has gone up a lot this year.
+> M-Am2: Is there anything we could do to reduce the cost?
+> W-Cn: Well, we could keep the existing carpet instead of replacing it. It's only three years old and still in good condition.
+> M-Am2: That makes sense. Let's do that. Could you ask the contractor to send us a revised estimate?
+Q What problem does the man mention?
+A A project is behind schedule.
+A A cost estimate is too high.*
+A A contractor is unavailable.
+A Some materials are damaged.
+= 正解 (B)。男子說辦公室整修的估價比預算高很多（much higher than we budgeted for）。
+Q What does the woman suggest?
+A Keeping the current carpet*
+A Postponing the renovation
+A Hiring a different contractor
+A Buying cheaper furniture
+= 正解 (A)。她建議 keep the existing carpet instead of replacing it（保留現在的地毯，不要換新）。
+Q What does the man ask the woman to do?
+A Measure the office
+A Contact the building owner
+A Request a new estimate*
+A Clean the carpet
+= 正解 (C)。他說 Could you ask the contractor to send us a revised estimate?（請包商寄修改後的估價給我們）。
+
+# conversation
+> W-Br2: Hi, Owen. Are you coming to the product launch event tonight?
+> M-Au: I'd like to, but I'm still working on the presentation for tomorrow's board meeting.
+> W-Br2: Oh, I heard the board wants to see the third-quarter sales figures. Do you have them yet?
+> M-Au: Most of them. I'm just waiting for the numbers from the Asian offices. They're eight hours ahead, so they should be here by morning.
+> W-Br2: Well, if you finish early, stop by. There'll be food and music until ten.
+Q What event will take place tonight?
+A A board meeting
+A A retirement party
+A A sales training
+A A product launch*
+= 正解 (D)。女子問他晚上會不會去 product launch event（產品發表會）。
+Q Why does the man say, "They're eight hours ahead"?
+A To explain why he will receive information later*
+A To suggest changing a meeting time
+A To recommend calling the Asian offices now
+A To complain about a time difference
+= 正解 (A)。他在等亞洲辦公室的數字，接著說「他們快八小時」，所以早上才會收到，是在解釋為什麼資料晚一點才會到。
+Q What does the woman say about the event?
+A It will be held outdoors.
+A It has been postponed.
+A It requires a ticket.
+A It will end at ten o'clock.*
+= 正解 (D)。她說 There'll be food and music until ten（會有食物和音樂到十點）。
+
+# conversation
+> M-Br: Excuse me, are you the person in charge of the volunteer program here at the museum?
+> W-Am2: Yes, I'm Janet Moss. How can I help you?
+> M-Br: I recently retired from teaching, and I'm interested in volunteering as a tour guide. I taught history for thirty years.
+> W-Am2: That's wonderful. Our volunteers usually work one or two days a week. You'd need to complete a four-week training program first, though.
+> M-Br: That's no problem. When does the next one start?
+> W-Am2: On the first of next month. Here's an application form. You can return it to me at the information desk.
+Q Who most likely is the woman?
+A A tour guide
+A A history teacher
+A A museum volunteer coordinator*
+A A school principal
+= 正解 (C)。男子問她是不是負責博物館志工計畫的人，她說是，所以她是志工負責人。
+Q What does the man say about himself?
+A He has visited the museum many times.
+A He works part-time at the museum.
+A He used to be a teacher.*
+A He studied art history.
+= 正解 (C)。他說最近從教職退休（retired from teaching），教了三十年歷史。
+Q What must the man do before working as a volunteer?
+A Pass a history exam
+A Pay a membership fee
+A Complete a training program*
+A Attend an interview
+= 正解 (C)。女子說要先完成四週的訓練課程（complete a four-week training program first）。
+
+# conversation with three speakers
+> W-Cn: Good morning. I'd like to return this coffee maker. It stopped working after only two weeks.
+> M-Am: I'm sorry to hear that. Do you have the receipt?
+> W-Cn: Yes, here it is.
+> M-Am: Thank you. Since it's still under warranty, you can exchange it or get a refund. Let me ask my manager. Mr. Ruiz?
+> M-Br2: Hello. I can help with that. We actually have a newer model of this coffee maker for the same price. It also has a timer.
+> W-Cn: Oh, a timer would be useful. I'll take that one, then.
+Q Why is the woman returning the item?
+A It is the wrong color.
+A It was too expensive.
+A It does not work.*
+A It was a duplicate gift.
+= 正解 (C)。她說咖啡機才用兩週就壞了（It stopped working）。
+Q What does the first man ask for?
+A A product number
+A A credit card
+A A receipt*
+A A phone number
+= 正解 (C)。第一位男店員問 Do you have the receipt?（有收據嗎？）。
+Q What will the woman most likely do?
+A Get a refund
+A Repair the coffee maker
+A Return the item later
+A Exchange the item for a newer model*
+= 正解 (D)。經理介紹同價錢、有定時功能的新款，她說 I'll take that one（那我就換那台）。
+
+# conversation
+> W-Br2: Hi, I'm calling from Lambert Architects. We're holding a seminar next Thursday, and we'd like to rent some audio equipment from you.
+> M-Am2: Of course. What do you need?
+> W-Br2: Two wireless microphones and a pair of speakers. The room holds about a hundred people.
+> M-Am2: No problem. Would you like one of our technicians to set everything up? It's an extra fifty dollars.
+> W-Br2: Yes, please. None of us are very good with that kind of equipment. Could the technician arrive by eight thirty?
+Q What is the woman planning?
+A A product launch
+A A job fair
+A A concert
+A A seminar*
+= 正解 (D)。她說 We're holding a seminar next Thursday（下週四要辦研討會）。
+Q What does the woman want to rent?
+A Projectors
+A Audio equipment*
+A Chairs
+A Lighting
+= 正解 (B)。她要租兩支無線麥克風和一對喇叭，是音響設備（audio equipment）。
+Q What does the woman agree to pay extra for?
+A Express delivery
+A Additional microphones
+A Help with setting up*
+A A larger room
+= 正解 (C)。男子說派技術人員來架設要多收五十美元，她說 Yes, please，也就是付費請人幫忙架設。
+
+# conversation｜class schedule
+~ <table><caption>Riverside Community College — Evening Courses</caption><tr><th>Course</th><th>Day</th></tr><tr><td>Business Writing</td><td>Monday</td></tr><tr><td>Introduction to Accounting</td><td>Tuesday</td></tr><tr><td>Public Speaking</td><td>Wednesday</td></tr><tr><td>Basic Web Design</td><td>Thursday</td></tr></table>
+> M-Au: Hi, Sarah. I heard you're thinking about taking an evening class at the community college.
+> W-Br: Yes. My manager wants me to give more presentations to clients, so I thought a course would help my confidence.
+> M-Au: That sounds useful. I took a class there last year, and the instructors were excellent.
+> W-Br: The only problem is the parking. I heard it's hard to find a space in the evening.
+> M-Au: That's true, but there's a bus that stops right in front of the main building. I'll send you the route number.
+Q Why does the woman want to take a class?
+A To improve her presentation skills*
+A To change careers
+A To get a promotion
+A To meet new people
+= 正解 (A)。她說經理希望她多對客戶做簡報，想上課增加自信，也就是加強簡報能力。
+Q Look at the graphic. On which day will the woman most likely attend class?
+A Monday
+A Tuesday
+A Wednesday*
+A Thursday
+= 正解 (C)。她想加強簡報（presentations），最符合的課是 Public Speaking（公開演說）。對照課表，這門課在星期三。
+Q What will the man send to the woman?
+A A course catalog
+A A parking permit
+A Some bus information*
+A An instructor's name
+= 正解 (C)。他說主建築前面有公車站，I'll send you the route number（我傳公車路線號碼給你）。
+
+# conversation｜receipt
+~ <table><caption>Halden Hardware — Receipt</caption><tr><th>Item</th><th>Price</th></tr><tr><td>Paint (2 cans)</td><td>$48.00</td></tr><tr><td>Paintbrushes</td><td>$12.50</td></tr><tr><td>Ladder</td><td>$89.00</td></tr><tr><td>Drop cloth</td><td>$9.75</td></tr></table>
+> W-Am2: Hi, I bought some things here yesterday, and I'd like to return one of them.
+> M-Br2: Sure. Is there a problem with it?
+> W-Am2: Not really. It turns out my neighbor has one I can borrow, and it's tall enough to reach our second-floor windows. So I don't need my own. It hasn't been used.
+> M-Br2: OK. I'll just need to check that it's in good condition. While I do that, could you sign this return form?
+> W-Am2: Of course. Will the refund go back on my credit card?
+> M-Br2: Yes, it should appear on your account within three business days.
+Q Why does the woman want to return an item?
+A It is damaged.
+A She can borrow one instead.*
+A It is the wrong size.
+A She found it cheaper elsewhere.
+= 正解 (B)。她說鄰居有一個可以借她（my neighbor has one I can borrow），所以不需要自己買。
+Q Look at the graphic. How much will the woman most likely be refunded?
+A $9.75
+A $12.50
+A $48.00
+A $89.00*
+= 正解 (D)。她說鄰居的那個「高到可以碰到二樓窗戶」，指的是梯子（ladder）。對照收據，Ladder 是 $89.00。
+Q What does the man ask the woman to do?
+A Return tomorrow
+A Show her ID
+A Sign a form*
+A Call her bank
+= 正解 (C)。他說 could you sign this return form?（可以簽這張退貨單嗎？）。
+
+# conversation｜floor plan
+~ <table><caption>Lindell Tower — 6th Floor</caption><tr><td>Room 601<br>(beside the elevators)</td><td>Room 602<br>(beside the kitchen)</td></tr><tr><td>Room 603<br>(corner, with windows on two sides)</td><td>Room 604<br>(beside the copy room)</td></tr></table>
+> M-Am: Lina, now that Dmitri has joined the team, we need to give him an office. Which room is still free on our floor?
+> W-Au: Two rooms are empty: the corner office and the one next to the elevators.
+> M-Am: Dmitri mentioned that he gets a lot of client calls, so he'll need somewhere quiet. The elevator area is pretty noisy.
+> W-Au: Then let's give him the other one. I'll ask the facilities team to put in a desk and chair this week.
+> M-Am: Thanks. And could you order him a new laptop too?
+Q Who most likely is Dmitri?
+A A new employee*
+A A client
+A A facilities worker
+A An elevator technician
+= 正解 (A)。男子說 now that Dmitri has joined the team（Dmitri 加入了團隊），他是新同事。
+Q Look at the graphic. Which room will Dmitri use?
+A Room 601
+A Room 602
+A Room 603*
+A Room 604
+= 正解 (C)。空的是轉角辦公室和電梯旁那間。電梯旁很吵，所以給他另一間，也就是轉角那間。對照樓層圖，轉角的是 Room 603。
+Q What does the man ask the woman to order?
+A A desk
+A A computer*
+A A phone
+A A chair
+= 正解 (B)。他說 could you order him a new laptop too?（也幫他訂一台新筆電），桌椅是請設施部門放。

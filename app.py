@@ -58,6 +58,12 @@ class Student(db.Model):
     approved_at = db.Column(db.DateTime)
     staff_note = db.Column(db.Text)            # 工作人員備註（學生看不到）
 
+    @property
+    def display_name(self):
+        """學生頁面上顯示的名字。示範帳號（給主管的分享連結）一律顯示「測試帳號」
+        （2026-12 使用者要求「測試帳號的連結要顯示測試帳號」），資料庫裡的名字不動。"""
+        return '測試帳號' if self.status == 'demo' else self.name
+
 
 class Vocabulary(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -232,6 +238,23 @@ OFFICIAL_THEMES = [
     {"course": "TOEIC", "id": "T10", "name": "科技與通訊", "desc": "電腦、網路、軟體、媒體與出版", "icon": "monitor"},
     {"course": "TOEIC", "id": "T11", "name": "生活與健康", "desc": "居家、醫療、天氣、休閒與運動", "icon": "heart"},
     {"course": "TOEIC", "id": "T12", "name": "通用商務字彙", "desc": "各種情境都會用到的動詞、形容詞與副詞", "icon": "book-open"},
+    # 托福（TOEFL）：依托福閱讀、聽力常考的學科分 16 個主題，編號 F01–F16（字庫由 tools/make_toefl_vocab.py 產生）
+    {"course": "TOEFL", "id": "F01", "name": "校園生活", "desc": "選課、宿舍、圖書館、教授辦公室時間等托福聽力校園對話", "icon": "cap"},
+    {"course": "TOEFL", "id": "F02", "name": "生物與生命科學", "desc": "細胞、遺傳、演化、動植物與生態關係", "icon": "microscope"},
+    {"course": "TOEFL", "id": "F03", "name": "地球科學與地理", "desc": "地質、火山地震、冰河、河流海洋與氣象", "icon": "globe"},
+    {"course": "TOEFL", "id": "F04", "name": "天文、物理與化學", "desc": "行星恆星、力與能量、元素與化學反應", "icon": "sparkle"},
+    {"course": "TOEFL", "id": "F05", "name": "自然、環境與農業", "desc": "生態系、污染與保育、能源、農業與畜牧", "icon": "home"},
+    {"course": "TOEFL", "id": "F06", "name": "歷史與考古", "desc": "古文明、考古、殖民與美國歷史、工業革命", "icon": "library"},
+    {"course": "TOEFL", "id": "F07", "name": "人類學與社會", "desc": "文化習俗、親屬、族群、人口與社會結構", "icon": "users"},
+    {"course": "TOEFL", "id": "F08", "name": "心理與教育", "desc": "記憶、認知、行為、兒童發展與教學", "icon": "bulb"},
+    {"course": "TOEFL", "id": "F09", "name": "藝術、文學與媒體", "desc": "繪畫雕塑、建築、音樂、文學與電影", "icon": "palette"},
+    {"course": "TOEFL", "id": "F10", "name": "經濟、商業與職場", "desc": "市場、貿易、金融、企業與工作", "icon": "coins"},
+    {"course": "TOEFL", "id": "F11", "name": "政治與法律", "desc": "政府、政策、法律與國際關係", "icon": "scale"},
+    {"course": "TOEFL", "id": "F12", "name": "醫學與健康", "desc": "人體、疾病、醫療與公共衛生", "icon": "heart"},
+    {"course": "TOEFL", "id": "F13", "name": "科技、工程與城市", "desc": "發明、工程、能源設施、交通與都市", "icon": "wrench"},
+    {"course": "TOEFL", "id": "F14", "name": "學術寫作與論證", "desc": "整合寫作與學術討論常用的論證、轉折與因果字", "icon": "pen"},
+    {"course": "TOEFL", "id": "F15", "name": "人物、情緒與日常", "desc": "個性、情緒、日常生活與物品", "icon": "smile"},
+    {"course": "TOEFL", "id": "F16", "name": "通用核心字彙", "desc": "不限主題、托福閱讀常考的學術形容詞與動詞", "icon": "book-open"},
     # 英文零基礎（BASIC）：國中小程度約 2,000 字，編號 B01–B13
     {"course": "BASIC", "id": "B01", "name": "數字與時間", "desc": "數字、星期、月份、時間與季節", "icon": "clock"},
     {"course": "BASIC", "id": "B02", "name": "家人與人物", "desc": "家人、朋友、職業與稱呼", "icon": "users"},
@@ -1574,7 +1597,7 @@ def speaking_grade(student_id, sub_id):
 
 
 # ---------------------------------------------------------------------------
-# 單字測驗區（程式在 vocab_quiz.py）：只考學生在單字學習區學過的字
+# 單字測驗區「背單字神器」（程式在 vocab_quiz.py）：學生自選範圍，沒背過的字也能考
 # ---------------------------------------------------------------------------
 import vocab_quiz  # noqa: E402  放在最後，等上面的模型與輔助函式都定義好
 vocab_quiz.register(app, db, dict(
@@ -1600,6 +1623,17 @@ jlpt_mock.register(app, db, dict(get_student=get_student, exams=exams))
 import topik_mock  # noqa: E402
 topik_mock.register(app, db, dict(get_student=get_student, exams=exams))
 
+# 多益模擬考 Part 1～7（程式在 toeic_mock.py，題庫在 toeic_mock/）
+import toeic_mock  # noqa: E402
+toeic_mock.register(app, db, dict(get_student=get_student, exams=exams))
+
+# 托福模擬考（2026 新制閱讀、聽力；程式在 toefl_mock.py，題庫在 toefl_mock/）
+import toefl_mock  # noqa: E402
+toefl_mock.register(app, db, dict(get_student=get_student, exams=exams))
+# 托福模擬考的寫作、口說（AI 老師評分；程式在 toefl_ws.py，題庫 toefl_mock/W-1.json、S-1.json…）
+import toefl_ws  # noqa: E402
+toefl_ws.register(app, db, dict(get_student=get_student, exams=exams))
+
 
 # 學生註冊、登入，與每個頁面的權限檢查（程式在 accounts.py；工作人員審核頁也在裡面，掛在後台底下）
 import accounts  # noqa: E402
@@ -1612,7 +1646,8 @@ ai_tutor.register(app, db, dict(
     TestAttempt=TestAttempt, TestAnswer=TestAnswer, TestMistake=TestMistake,
     WritingSubmission=WritingSubmission, SpeakingSubmission=SpeakingSubmission,
     RETIRED_TEST_KEYS=RETIRED_TEST_KEYS, clean_sentence=clean_sentence,
-    vocab_quiz=vocab_quiz, jlpt_mock=jlpt_mock, topik_mock=topik_mock))
+    vocab_quiz=vocab_quiz, jlpt_mock=jlpt_mock, topik_mock=topik_mock, toeic_mock=toeic_mock,
+    toefl_mock=toefl_mock))
 
 # 管理員後台（程式在 admin.py）：新增、編輯、刪除單字，要先輸入管理員密碼
 # 建構式字彙（程式在 word_roots.py）：英文單字卡顯示同字根、字首、字尾的字並推薦一起背
@@ -1621,11 +1656,13 @@ word_roots.register(app, db, dict(
     Vocabulary=Vocabulary, get_student=get_student, exams=exams, status_of=status_of,
     word_payload=word_payload, favorite_words=favorite_words, pick_swipe_words=pick_swipe_words,
     locked_theme_ids=locked_theme_ids, official_id_of=official_id_of, theme_key_of=theme_key_of,
-    STUDY_BATCH_SIZE=STUDY_BATCH_SIZE))
+    clean_sentence=clean_sentence, STUDY_BATCH_SIZE=STUDY_BATCH_SIZE))
 
 # 趨勢補習班公開官網（程式在 school_site.py）：首頁、課程、校區、免費諮詢表單、SEO。諮詢名單頁掛在後台底下，要在 admin.register 之前
 import school_site  # noqa: E402
 school_site.register(app, dict(current_student=accounts.current_student))
+# 學生系統頁的 LINE／Facebook 連結預覽（templates/_og.html）要用正式網址
+app.jinja_env.globals['site_base_url'] = school_site.base_url
 
 import admin  # noqa: E402
 admin.register(app, db, dict(

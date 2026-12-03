@@ -1,0 +1,26 @@
+{
+ "_說明": "托福模擬考口說第 3 回（題目原創，格式見 README.md）",
+ "repeat": {
+  "voice": "W1",
+  "setting": "You are learning to lead walking tours in a city park. Listen to the head guide and repeat each sentence exactly.",
+  "sentences": [
+   "Please stay on the path.",
+   "The garden first opened a century ago.",
+   "Feeding the ducks is not allowed here.",
+   "The rose garden looks its best in early summer.",
+   "On your left is the oldest tree in the whole city.",
+   "Bicycles can be rented next to the main gate until sunset.",
+   "We will stop at the lake for twenty minutes before walking back to the entrance."
+  ]
+ },
+ "interview": {
+  "voice": "M1",
+  "intro": "You are taking part in a survey about travel and holidays. The interviewer will ask you some questions. Answer each one as fully as you can.",
+  "questions": [
+   "What kind of place do you like to visit on holiday?",
+   "Do you prefer to plan every detail of a trip, or decide things as you go? Why?",
+   "How has tourism changed the place where you live?",
+   "Some people think it is better to travel within your own country than to go abroad. What do you think, and why?"
+  ]
+ }
+}

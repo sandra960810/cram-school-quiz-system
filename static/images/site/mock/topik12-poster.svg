@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" role="img" aria-label="외국인 한국어 말하기 대회 안내" font-family="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR',sans-serif">
+<rect width="560" height="420" fill="#eef2f5"/>
+<rect x="14" y="14" width="532" height="392" rx="14" fill="#fff" stroke="#3d5a73" stroke-width="3"/>
+<rect x="14" y="14" width="532" height="112" rx="14" fill="#3d5a73"/>
+<rect x="14" y="90" width="532" height="36" fill="#3d5a73"/>
+<text x="280" y="56" text-anchor="middle" font-size="22" fill="#f3d58a" font-weight="700">제5회</text>
+<text x="280" y="102" text-anchor="middle" font-size="34" font-weight="700" fill="#fff">외국인 한국어 말하기 대회</text>
+<g fill="none" stroke="#3d5a73" stroke-width="2.5"><rect x="462" y="150" width="22" height="38" rx="11"/><path d="M454 172a19 19 0 0 0 38 0M473 191v14M461 205h24"/></g>
+<g font-size="24" fill="#1f2328">
+<text x="50" y="172" font-weight="700" fill="#3d5a73">일시</text><text x="140" y="172">10월 9일(토) 오후 2시</text>
+<text x="50" y="220" font-weight="700" fill="#3d5a73">장소</text><text x="140" y="220">한빛대학교 대강당</text>
+<text x="50" y="268" font-weight="700" fill="#3d5a73">신청</text><text x="140" y="268">9월 30일까지 홈페이지에서</text>
+<text x="50" y="316" font-weight="700" fill="#3d5a73">참가비</text><text x="140" y="316">무료</text>
+</g>
+<path d="M40 340h480" stroke="#3d5a73" stroke-width="2"/>
+<text x="280" y="378" text-anchor="middle" font-size="21" fill="#1f2328">※ 참가자 모두에게 기념품을 드립니다.</text>
+</svg>

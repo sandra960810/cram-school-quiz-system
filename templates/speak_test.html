@@ -82,8 +82,6 @@
         .actionbar .next:disabled { background: var(--line-strong); cursor: not-allowed; }
         .actionbar[hidden] { display: none; }
         /* 下方有固定的「下一題」列：把右下角的音效／發音按鈕往上移，避免蓋住 */
-        body:has(.actionbar:not([hidden])) .ui-voice-toggle { bottom: 84px; }
-        body:has(.actionbar:not([hidden])) .ui-voice-panel { bottom: 138px; }
         .errbox { background: var(--bad-50); color: var(--bad-ink); border-radius: 10px; padding: 12px 16px; margin: 12px 0; line-height: 1.7; }
         .spinner { width: 46px; height: 46px; border: 5px solid var(--primary-50); border-top-color: var(--primary); border-radius: 50%;
                    animation: spin 1s linear infinite; margin: 0 auto 14px; }
@@ -112,7 +110,7 @@
 <body>
 <header class="topbar">
     <span class="brand">IELTS Speaking</span>
-    <span class="who">Candidate: {{ student.name }}</span>
+    <span class="who">Candidate: {{ student.display_name }}</span>
     <span class="clock" id="clock">00:00</span>
     <a class="leave" href="{{ url_for('speaking_home', student_id=student.id) }}" id="leave">離開</a>
 </header>
@@ -282,7 +280,7 @@
         refreshStart();
     });
     $('voiceTest').addEventListener('click', () => {
-        UI.speak("Good morning. This is a practice IELTS Speaking test.", { onend: () => { $('stVoice').innerHTML = '{{ icon('check-circle') }}'; } });
+        UI.speak("Good morning. This is a practice IELTS Speaking test.", { accent: 'GB', onend: () => { $('stVoice').innerHTML = '{{ icon('check-circle') }}'; } });
     });
     $('agree').addEventListener('change', refreshStart);
     function refreshStart() { $('startBtn').disabled = !($('agree').checked && micOk); }
@@ -350,7 +348,7 @@
         // 有些瀏覽器唸完不會觸發 onend：依字數估計時間當保險
         const words = text.split(/\s+/).length;
         setTimeout(finish, (words / 2.3 + 2.5) * 1000);
-        UI.speak(text, { onend: () => setTimeout(finish, 250) });
+        UI.speak(text, { accent: 'GB', onend: () => setTimeout(finish, 250) });
     }
 
     // ---------- 狀態顯示
@@ -458,7 +456,7 @@
         const step = STEPS[idx];
         if (!step) return;
         // 正式考試可以請考官重複題目：錄音照常進行，只是重唸一次
-        UI.speak(step.kind === 'card' ? step.say : (step.text || step.say));
+        UI.speak(step.kind === 'card' ? step.say : (step.text || step.say), { accent: 'GB' });   // 雅思考官維持英國腔
     });
     $('showText').addEventListener('click', (e) => {
         const masked = $('qText').classList.toggle('masked');

@@ -1,0 +1,214 @@
+@test 4｜9
+// Part 4 簡短獨白 第 9 回（71～100 題）。題目全部原創。
+
+# telephone message
+> W-Br: Hi, Mr. Castillo. This is Renée from Atlas Travel. I'm calling about your trip to Singapore next month. Unfortunately, the hotel you chose is fully booked for the night of the fourteenth. I've found two other hotels near the convention center with rooms available that night, and both are within your company's price limit. I've just e-mailed you the details. Could you let me know which one you prefer by tomorrow afternoon? Rooms are filling up quickly because of the trade fair.
+Q Why is the speaker calling?
+A To confirm a flight time
+A To offer a travel discount
+A To report a problem with a hotel booking*
+A To change a meeting location
+= 正解 (C)。她說他選的飯店十四號晚上已經客滿，是飯店訂房出了問題。
+Q What has the speaker sent to the listener?
+A Information about other hotels*
+A A flight ticket
+A A conference schedule
+A An invoice
+= 正解 (A)。她說找到兩間會議中心附近的飯店，已經把資料用電子郵件寄過去了。
+Q Why does the speaker ask for a quick reply?
+A Her office is closing.
+A Rooms may soon be unavailable.*
+A Prices will go up tomorrow.
+A The listener's flight has changed.
+= 正解 (B)。她說因為商展，房間很快就會被訂光（filling up quickly）。
+
+# announcement
+> M-Am: Good morning, shoppers, and welcome to Fairmont Home Center. Today only, all outdoor furniture is thirty percent off, and our garden experts will be giving free advice on choosing plants for small spaces at eleven and two o'clock in the garden department. Also, please note that our north entrance is closed today while we repair the automatic doors. Please use the main entrance on Fulton Street. Thank you for shopping with us.
+Q What is on sale today?
+A Kitchen appliances
+A Garden plants
+A Outdoor furniture*
+A Paint supplies
+= 正解 (C)。廣播說今天限定，所有戶外家具打七折。
+Q What will happen at eleven and two o'clock?
+A The store will close.
+A Advice sessions will be held.*
+A Prizes will be given away.
+A New products will arrive.
+= 正解 (B)。園藝專家會在十一點和兩點提供挑選植物的免費建議。
+Q Why is the north entrance closed?
+A Some doors are being repaired.*
+A It is being painted.
+A It is too crowded.
+A A delivery is being unloaded.
+= 正解 (A)。北門的自動門正在維修（repair the automatic doors）。
+
+# excerpt from a meeting
+> W-Am2: Before we finish, I want to talk about the new customer feedback we received about our mobile banking app. Many users said the login process takes too long. Our developers have suggested adding fingerprint login, which would make it much faster. They estimate it will take about six weeks to build and test. I'd like to have it ready before the holiday season, when app use is highest. Jordan, please work with the developers to prepare a detailed schedule and send it to me by Friday.
+Q What problem do customers mention?
+A Logging in is slow.*
+A The app crashes often.
+A Fees are too high.
+A The app is hard to download.
+= 正解 (A)。很多使用者說登入流程太花時間（takes too long）。
+Q Why does the speaker want the feature ready before the holidays?
+A Staff will be on vacation.
+A A competitor is launching an app.
+A The bank is opening new branches.
+A The app is used most at that time.*
+= 正解 (D)。她說節慶季是 app 使用量最高的時候（when app use is highest）。
+Q What is Jordan asked to do?
+A Test the app
+A Contact customers
+A Create a schedule*
+A Hire developers
+= 正解 (C)。她請 Jordan 和開發人員一起擬詳細時程，週五前交給她。
+
+# radio broadcast
+> M-Au: And now for some good news for music lovers. The Riverside Jazz Festival returns this weekend for its twentieth year. Performances will take place on three outdoor stages along the river, from noon until ten each night. This year, the festival is also offering free music workshops for children on Saturday morning. Organizers recommend taking public transportation, since parking near the river will be limited. Single-day passes are thirty-five dollars and are available on the festival's Web site.
+Q What is being announced?
+A A new radio program
+A A theater opening
+A A boat race
+A A music festival*
+= 正解 (D)。廣播說 Riverside Jazz Festival 這週末回來了，是爵士音樂節。
+Q What is offered on Saturday morning?
+A Workshops for children*
+A Discounted tickets
+A A parade
+A Free parking
+= 正解 (A)。週六早上有給兒童的免費音樂工作坊。
+Q Why are listeners encouraged to use public transportation?
+A Bus tickets are free.
+A Some roads will be closed.
+A Parking spaces will be limited.*
+A The weather will be bad.
+= 正解 (C)。主辦單位說河邊停車位有限（parking near the river will be limited）。
+
+# advertisement
+> W-Cn: Is your office printer always breaking down? At PrintEase, we lease high-quality printers and copiers to businesses of every size. For one low monthly payment, you get the machine, regular maintenance, and same-day repairs. And if your business grows, you can upgrade to a larger machine at any time. Call us this month to schedule a free consultation, and we'll waive the installation fee.
+Q What does PrintEase provide?
+A Office furniture
+A Computer training
+A Graphic design services
+A Printing equipment for rent*
+= 正解 (D)。PrintEase 出租印表機和影印機給企業（lease high-quality printers and copiers）。
+Q What is included in the monthly payment?
+A Maintenance and repairs*
+A Free ink for a year
+A Paper supplies
+A Delivery of documents
+= 正解 (A)。月付包含機器、定期保養和當天維修。
+Q What is offered to customers who call this month?
+A A free upgrade
+A A second printer
+A No installation charge*
+A A one-month free trial
+= 正解 (C)。本月打來預約免費諮詢，免收安裝費（waive the installation fee）。
+
+# tour
+> M-Br2: Good afternoon, everyone, and welcome to Carver Brothers Paper Mill. I'm Leon, and I'll be showing you how we turn recycled cardboard into new paper products. Before we begin, please put on the safety glasses that were handed out at the door. We'll start at the sorting area, then see the large drying machines, which are very hot, so please don't touch them. The tour ends in our visitor center, where you can watch a short film about the history of the mill.
+Q What does the company produce?
+A Cardboard boxes
+A Safety glasses
+A Paper products*
+A Films
+= 正解 (C)。他說會帶大家看如何把回收紙箱做成新的紙製品。
+Q What are listeners asked to do before the tour begins?
+A Sign a form
+A Put on safety glasses*
+A Turn off their phones
+A Watch a film
+= 正解 (B)。開始前請戴上門口發的護目鏡。看影片是最後在遊客中心，這是陷阱。
+Q What does the speaker warn listeners about?
+A Photos are not allowed.
+A The floor is slippery.
+A The tour is long.
+A Some machines are hot.*
+= 正解 (D)。他說乾燥機很燙，請不要碰。
+
+# news report
+> W-Au: In city news, Hollis Bay will open its first public charging station for electric cars next month in the parking lot of the central library. The station will have twelve chargers, and drivers will be able to pay with an app. The city plans to add five more stations over the next two years. Mayor Clara Jensen said the project was paid for in part by a national grant. She also noted that the city's own fleet of service vehicles will switch to electric models by 2030.
+Q What is the news report mainly about?
+A A charging station for electric vehicles*
+A A new library
+A A car-sharing program
+A A national election
+= 正解 (A)。報導說 Hollis Bay 下個月要在圖書館停車場開第一座電動車公共充電站。
+Q How will drivers pay?
+A With cash
+A With a monthly pass
+A At the library desk
+A By using an app*
+= 正解 (D)。駕駛可以用 app 付費。
+Q What did the mayor say about the city's service vehicles?
+A They will be sold.
+A They were paid for by a grant.
+A They will use the library parking lot.
+A They will be replaced with electric models.*
+= 正解 (D)。市長說市府的公務車隊會在 2030 年前換成電動車。補助金是用在充電站，這是陷阱。
+
+# talk
+> M-Cn: Thank you all for coming to this information session about our company's new mentoring program. Starting in January, every employee in their first year will be paired with an experienced colleague from a different department. Mentors and new staff will meet for one hour every two weeks. We think working with someone outside your own team will help you understand how the whole company works. If you'd like to become a mentor, please fill out the form on the table by the door before you leave today.
+Q What is the purpose of the talk?
+A To announce new job openings
+A To introduce a mentoring program*
+A To explain a change in salary
+A To welcome a new department head
+= 正解 (B)。他說這是新導師制度的說明會（new mentoring program）。
+Q What is unusual about the program?
+A Pairs come from different departments.*
+A Mentors are from outside the company.
+A Meetings are held online.
+A It lasts only one week.
+= 正解 (A)。新人會和不同部門的資深同事配對。
+Q What should people who want to be mentors do?
+A Send an e-mail
+A Complete a form*
+A Talk to their manager
+A Attend another meeting
+= 正解 (B)。想當導師的人請在離開前填寫門邊桌上的表格。
+
+# announcement｜weather forecast
+~ <table><caption>Four-Day Forecast</caption><tr><th>Day</th><th>Weather</th></tr><tr><td>Thursday</td><td>Sunny</td></tr><tr><td>Friday</td><td>Heavy rain</td></tr><tr><td>Saturday</td><td>Cloudy</td></tr><tr><td>Sunday</td><td>Windy</td></tr></table>
+> W-Br2: Attention, all staff. As you know, our annual company picnic was planned for Friday at Willow Park. However, because of the forecast, we've decided to move it to the following day. The park is still available, and the catering company has agreed to the change. Please note that this means the picnic will be on a weekend, so family members are welcome to join. Please let Kevin in human resources know by Wednesday how many guests you will be bringing.
+Q Look at the graphic. What day will the picnic be held?
+A Thursday
+A Friday
+A Saturday*
+A Sunday
+= 正解 (C)。因為天氣預報（週五大雨），野餐改到隔一天。對照預報，是週六（多雲）。
+Q What does the speaker say about family members?
+A They are welcome to attend.*
+A They must pay for their meals.
+A They should arrive early.
+A They cannot come this year.
+= 正解 (A)。因為改到週末，家人也歡迎參加。
+Q What are listeners asked to do by Wednesday?
+A Choose a meal
+A Reserve a place at the park
+A Tell a colleague the number of guests*
+A Pay a fee
+= 正解 (C)。請大家週三前告訴人資部的 Kevin 會帶幾位家人來。
+
+# talk｜price list
+~ <table><caption>Speedy Wash — Price List</caption><tr><th>Service</th><th>Price</th></tr><tr><td>Basic wash</td><td>$12</td></tr><tr><td>Wash and wax</td><td>$20</td></tr><tr><td>Interior cleaning</td><td>$25</td></tr><tr><td>Full service</td><td>$40</td></tr></table>
+> M-Am2: Good morning, team. Before we open, a few updates. First, our new machine for waxing is broken, and the repair person can't come until Thursday. So until then, we won't be able to offer the service that's eight dollars more than a basic wash. Please explain this to customers and suggest the basic wash instead. Second, we've had complaints about long waits on Saturday mornings, so starting this weekend, two more workers will be on the Saturday morning shift.
+Q Look at the graphic. Which service is temporarily unavailable?
+A Basic wash
+A Full service
+A Interior cleaning
+A Wash and wax*
+= 正解 (D)。他說暫停比基本洗車貴八美元的服務。對照價目表，12 加 8 是 20 美元的 Wash and wax，也就是需要打蠟機的那項。
+Q When will the machine be repaired?
+A Today
+A On Thursday*
+A On Saturday
+A Next week
+= 正解 (B)。維修人員週四才能來。
+Q What will happen starting this weekend?
+A Prices will increase.
+A More staff will work on Saturday mornings.*
+A The business will open earlier.
+A A new service will be offered.
+= 正解 (B)。週六早上等太久有人抱怨，這週末起週六早班多兩個人。

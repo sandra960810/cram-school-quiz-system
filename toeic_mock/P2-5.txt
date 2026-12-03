@@ -1,0 +1,202 @@
+@test 2｜5
+// Part 2 應答問題 第 5 回（7～31 題）。題目全部原創。
+
+Q
+V W-Br M-Cn
+S Who approved the travel budget for the sales trip?
+A It's a three-day trip.
+A The director signed off on it yesterday.*
+A I'd like a window seat.
+= 正解 (B)。Who 問誰核准，「總監昨天批准了」直接回答。(A) 回答天數；(C) 由 trip 聯想到座位。
+
+Q
+V M-Am W-Au
+S Where did you park this morning?
+A In the garage across the street.*
+A Around eight thirty.
+A Yes, it's a nice park.
+= 正解 (A)。Where 問地點，「對街的停車場」直接回答。(B) 回答時間；(C) park 是一字多義陷阱，且 Wh- 問句不用 Yes 回答。
+
+Q
+V W-Am2 M-Br
+S When are you moving into your new apartment?
+A It has two bedrooms.
+A At the end of the month.*
+A The movers were very careful.
+= 正解 (B)。When 問時間，「月底」直接回答。(A) 描述公寓；(C) movers 與 moving 是相似字陷阱，且用過去式。
+
+Q
+V M-Au W-Cn
+S Why is the café closed today?
+A It opens at seven.
+A A cup of tea, please.
+A The owners are on vacation.*
+= 正解 (C)。Why 問原因，「老闆去度假了」說明原因。(B) 由 café 聯想到點餐；(A) 回答營業時間，沒有說原因。
+
+Q
+V W-Cn M-Am2
+S How often does the shuttle bus run to the airport?
+A About twenty dollars.
+A Every half hour.*
+A From Terminal 2.
+= 正解 (B)。How often 問頻率，「每半小時一班」直接回答。(A) 回答價錢；(C) 回答地點。
+
+Q
+V M-Br2 W-Am
+S Would you mind turning off the lights when you leave?
+A I left it on your desk.
+A The light bulbs are in the cabinet.
+A Not at all.*
+= 正解 (C)。Would you mind...? 是請求，「Not at all」表示不介意、會照做。(A) left 與 leave 是相似字陷阱；(B) 由 lights 聯想到燈泡。
+
+Q
+V W-Au M-Br2
+S Are the sales figures ready for the meeting?
+A I'm adding the last few numbers now.*
+A The meeting room is on the left.
+A She's ready to go.
+= 正解 (A)。問銷售數字準備好了沒，「我正在加最後幾個數字」表示快好了。(B) 重複 meeting；(C) 重複 ready，說的是別人。
+
+Q
+V M-Cn W-Br2
+S Which bus goes to the convention center?
+A I'll take the next one.
+A The convention starts tomorrow.
+A Number 14, I think.*
+= 正解 (C)。Which 問哪一班，「我想是 14 號」直接回答。(A) 答非所問；(B) convention 是重複字陷阱。
+
+Q
+V W-Am M-Au
+S Didn't you receive my e-mail about the schedule change?
+A No, I'll check my inbox again.*
+A A new schedule for the trains.
+A I sent it to the printer.
+= 正解 (A)。否定問句問「你沒收到我那封改時間的信嗎」，「沒有，我再看一次收件匣」直接回答。(B) 重複 schedule；(C) 與問題無關。
+
+Q
+V M-Br W-Am2
+S Do you want to meet in my office or in the conference room?
+A Yes, I met her last week.
+A Your office is closer for me.*
+A It's a large conference.
+= 正解 (B)。選擇疑問句，「你的辦公室離我比較近」選了其中一個。(A) met 與 meet 是相似字陷阱；(C) conference 與 conference room 是重複字陷阱。
+
+Q
+V W-Br M-Am
+S The new employees will need laptops on Monday.
+A Every Monday morning.
+A Yes, they're very light.
+A I've already ordered them.*
+= 正解 (C)。直述句說新員工週一需要筆電，「我已經訂了」是適當回應。(B) 與需求無關；(A) 重複 Monday。
+
+Q
+V M-Am2 W-Cn
+S Who's going to lead the safety inspection?
+A Mr. Haddad is in charge of it this year.*
+A The inspector arrives at noon.
+A It's a safe neighborhood.
+= 正解 (A)。Who 問誰負責，「今年由 Haddad 先生負責」直接回答。(B) inspector 與 inspection 是相似字陷阱，且只說時間；(C) safe 與 safety 是相似字陷阱。
+
+Q
+V W-Au M-Br
+S What did the client think of our proposal?
+A She wants a few more details.*
+A I proposed it last week.
+A On the client's Web site.
+= 正解 (A)。問客戶對提案的看法，「她想要多一些細節」表示還需要補充。(B) proposed 與 proposal 是相似字陷阱；(C) 重複 client，回答地點。
+
+Q
+V M-Cn W-Am
+S Haven't we already paid this invoice?
+A I'll double-check with accounting.*
+A A paid vacation.
+A Thirty days after delivery.
+= 正解 (A)。否定問句確認「這張發票不是已經付了嗎」，「我跟會計再確認一次」是常見的「不確定」型回答。(B) 重複 paid；(C) 回答付款期限，不是回答有沒有付。
+
+Q
+V W-Cn M-Au
+S Why don't we order lunch for the workshop participants?
+A I worked there for two years.
+A The workshop was cancelled last year.
+A That's a great idea.*
+= 正解 (C)。Why don't we 是提議，「好主意」表示贊成。(A) worked 與 workshop 是相似音陷阱；(B) 重複 workshop，時間也不對。
+
+Q
+V M-Br2 W-Br
+S How much longer will the meeting last?
+A Only about ten more minutes.*
+A It started late.
+A It was very productive.
+= 正解 (A)。How much longer 問還要多久，「大概再十分鐘」直接回答。(C) 是評論會議；(B) 說開始得晚，沒有回答還要多久。
+
+Q
+V W-Am2 M-Cn
+S Is there a pharmacy near the hotel?
+A Please take one tablet a day.
+A I'll book two rooms.
+A There's one on the next block.*
+= 正解 (C)。問飯店附近有沒有藥局，「下一個街區就有一家」直接回答。(B) 由飯店聯想到訂房；(A) 由藥局聯想到服藥方式。
+
+Q
+V M-Au W-Br2
+S You're coming to the retirement party for Ms. Lang, aren't you?
+A She worked here for thirty years.
+A The party room is upstairs.
+A I wouldn't miss it.*
+= 正解 (C)。附加問句確認對方會不會來，「我一定不會錯過」表示會來。(A) 說的是 Lang 女士的資歷；(B) 重複 party。
+
+Q
+V W-Br2 M-Am2
+S Should I send the package by express mail?
+A Yes, it needs to arrive by Friday.*
+A It weighs about two kilograms.
+A I'll express my concerns.
+= 正解 (A)。問要不要用快遞，「要，週五前得送到」直接回答並說明原因。(B) 回答重量；(C) express 是一字多義陷阱（表達）。
+
+Q
+V M-Am W-Au
+S Where can I buy a ticket for the museum?
+A It's a modern art exhibit.
+A At the booth by the entrance.*
+A Before five o'clock.
+= 正解 (B)。Where 問在哪裡買票，「入口旁的售票亭」直接回答。(A) 描述展覽；(C) 回答時間。
+
+Q
+V W-Cn M-Br2
+S I'm having trouble opening this file.
+A It's a big trouble.
+A The cabinet is open.
+A I'll send you a different version.*
+= 正解 (C)。直述句說打不開檔案，「我寄另一個版本給你」是解決辦法。(B) file 一字多義，由檔案櫃聯想；(A) 重複 trouble，用法也不自然。
+
+Q
+V M-Cn W-Am2
+S When will the repairs on the roof be completed?
+A By the end of next week.*
+A The roof is made of metal.
+A A local construction company.
+= 正解 (A)。When 問何時完工，「下週末之前」直接回答。(B) 重複 roof；(C) 回答由誰施工。
+
+Q
+V W-Am M-Br
+S Can you recommend a good place to stay in Kyoto?
+A I stayed late at the office.
+A My sister runs a small inn there.*
+A Yes, I can lend you one.
+= 正解 (B)。請對方推薦京都的住宿，「我姊妹在那裡開了一間小旅館」是間接推薦。(A) stayed 是重複字陷阱；(C) 答非所問。
+
+Q
+V M-Br W-Cn
+S Has the marketing team finished the new brochure?
+A A list of new clients.
+A They're printing it now.*
+A I'll finish my lunch first.
+= 正解 (B)。問行銷團隊做好手冊了沒，「他們正在印」表示已完成設計。(A) 與手冊無關；(C) 重複 finish，說的是自己。
+
+Q
+V W-Au M-Am2
+S Do you know why the elevator is making that noise?
+A On the fifth floor.
+A Maintenance is coming to look at it this afternoon.*
+A It's not my favorite song.
+= 正解 (B)。問電梯為什麼發出聲音，「維修人員今天下午會來看」是常見的間接回答。(A) 回答樓層；(C) 由 noise 聯想到歌。

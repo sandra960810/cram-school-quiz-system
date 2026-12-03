@@ -52,8 +52,8 @@
 <body>
 <div class="exam-wrap wide">
     <div class="nav-row">
-        <a href="{{ url_for('writing_home', student_id=student.id) }}" class="nav-back"><span class="arrow">←</span>寫作題庫</a>
-        <a href="{{ url_for('writing_test', student_id=student.id, test_key=test.key) }}" class="nav-next">再寫一次<span class="arrow">→</span></a>
+        <a href="{{ url_for('writing_home', student_id=student.id) }}" class="nav-back">回寫作題庫</a>
+        <a href="{{ url_for('writing_test', student_id=student.id, test_key=test.key) }}" class="nav-next">再寫一次</a>
     </div>
 
     <div class="exam-head">
@@ -159,7 +159,7 @@
         document.querySelectorAll('.ttabs button').forEach(x => x.classList.toggle('on', x === b));
         document.querySelectorAll('.tpanel').forEach(p => p.classList.toggle('on', p.dataset.panel === b.dataset.t));
     }));
-    if (window.WritingExport) WritingExport.init({ student: {{ student.name|tojson }}, title: {{ test.title|tojson }} });
+    if (window.WritingExport) WritingExport.init({ student: {{ student.display_name|tojson }}, title: {{ test.title|tojson }} });
 
     const btn = document.getElementById('gradeBtn');
     if (!btn) return;

@@ -1,0 +1,212 @@
+@test 5｜9
+// Part 5 句子填空 第 9 回（101～130 題）。題目全部原創。
+
+Q Mr. Haddad prefers to review all contracts ____ before sending them to clients.
+A he
+A his
+A him
+A himself*
+= 正解 (D)。句子已經完整，反身代名詞 himself 強調「親自」審閱。he 是主格；his 是所有格；him 是受格，放在句尾意思不通。
+
+Q The factory's new packaging machine is ____ faster than the old one.
+A substantial
+A substantiate
+A substance
+A substantially*
+= 正解 (D)。修飾比較級 faster 要用副詞 substantially（大幅地）。substantial 是形容詞；substance 是名詞；substantiate 是動詞（證實）。
+
+Q Ms. Novak will be ____ for approving all travel expenses starting next month.
+A accountable*
+A responsibility
+A responsive
+A account
+= 正解 (A)。be accountable for 是「負責…」。responsive 是「反應快的」，後面接 to；responsibility 是名詞；account 是名詞或動詞。
+
+Q The store will remain open ____ the renovation of the second floor.
+A while
+A during*
+A when
+A as
+= 正解 (B)。the renovation 是名詞片語，前面要用介系詞 during。while、when、as 是連接詞，後面要接子句。
+
+Q Please ____ the attached form and return it to the front desk by Friday.
+A completely
+A completion
+A complete*
+A completeness
+= 正解 (C)。祈使句 Please 後面接原形動詞 complete（填寫完成）。completion、completeness 是名詞；completely 是副詞。
+
+Q The airline has introduced several new routes to meet ____ demand for travel to Asia.
+A grow
+A grown
+A growing*
+A growth
+= 正解 (C)。growing demand 是「成長中的需求」，現在分詞當形容詞修飾 demand。grow 是動詞；grown 是「已長成的」，意思不對；growth 是名詞，不能直接放在 demand 前面這樣用。
+
+Q None of the applicants had ____ experience in international marketing.
+A enough*
+A many
+A few
+A every
+= 正解 (A)。experience（經驗）是不可數名詞，用 enough 修飾。many、few 修飾可數複數名詞；every 接單數可數名詞。
+
+Q The board approved the budget ____ several members raised concerns about costs.
+A in spite of
+A even though*
+A because of
+A rather than
+= 正解 (B)。後面是完整子句 several members raised concerns，要用連接詞 even though（即使）。in spite of、because of 是介系詞片語，後面接名詞；rather than 意思不通。
+
+Q Our technicians are available ____ answer your questions 24 hours a day.
+A for
+A to*
+A at
+A with
+= 正解 (B)。be available to + 原形動詞是「可以做…」。for 後面接名詞（available for questions）；at、with 不接原形動詞。
+
+Q The new office building was designed to be as energy-efficient as ____.
+A possibility
+A possibly
+A possible*
+A possibilities
+= 正解 (C)。as … as possible 是固定用法「盡可能…」。possibly 是副詞；possibility、possibilities 是名詞。
+
+Q By the time the manager arrived, the team ____ the presentation slides.
+A finishes
+A has finished
+A will finish
+A had finished*
+= 正解 (D)。by the time + 過去式（arrived），主要子句用過去完成式 had finished，表示在經理到之前就已經完成。finishes 是現在式；has finished 是現在完成式；will finish 是未來式。
+
+Q Mr. Kwon's proposal was ____ by the committee because it lacked supporting data.
+A rejecting
+A rejects
+A rejected*
+A rejection
+= 正解 (C)。提案是「被」委員會否決，was 後面接過去分詞構成被動語態 rejected。rejecting 是主動進行；rejects 是現在式動詞；rejection 是名詞。
+
+Q The hotel is located ____ walking distance of the convention center.
+A on
+A within*
+A by
+A along
+= 正解 (B)。within walking distance of 是「在…走路可到的距離內」，固定說法。on、by、along 不這樣用。
+
+Q Each employee is ____ to fifteen days of paid vacation per year.
+A qualified
+A allowed
+A permitted
+A entitled*
+= 正解 (D)。be entitled to + 名詞是「有權享有…」。allowed、permitted 後面接 to + 原形動詞；qualified 是「有資格的」，後面通常接 for。
+
+Q Due to high demand, orders placed after 3:00 P.M. will be shipped the ____ business day.
+A follow
+A following*
+A followed
+A follower
+= 正解 (B)。the following business day 是「下一個工作天」，following 當形容詞。follow 是動詞；followed 是過去式；follower 是名詞。
+
+Q Ms. Yamada has ____ to give the opening speech at the annual conference.
+A accepted
+A agreed*
+A approved
+A admitted
+= 正解 (B)。agree to + 原形動詞是「同意做…」。accepted 後面接名詞（accepted the invitation）；approved 是核准；admitted to 後面接動名詞，意思是承認。
+
+Q The manager asked the team to use the remaining time more ____.
+A productive
+A productivity
+A productively*
+A produce
+= 正解 (C)。修飾動詞 use 要用副詞，more productively 是「更有生產力地」。productive 是形容詞；productivity 是名詞；produce 是動詞。
+
+Q ____ who wishes to attend the workshop must register by Wednesday.
+A Anyone*
+A Those
+A They
+A Whoever
+= 正解 (A)。Anyone who wishes… must register 是「任何想參加的人都要報名」，動詞 wishes 是單數，主詞要用 anyone。Those 是複數，後面要用 wish；They 不能接 who 這樣用；Whoever 已經包含 who，不能再接 who。
+
+Q The museum's collection includes paintings, sculptures, ____ rare photographs.
+A or
+A but
+A and*
+A nor
+= 正解 (C)。列舉三樣東西用 A, B, and C。or 表示選擇；but 表示轉折；nor 用在否定句。
+
+Q Customers are reminded that refunds cannot be issued ____ a receipt.
+A beyond
+A unless
+A except
+A without*
+= 正解 (D)。without a receipt 是「沒有收據」，without 是介系詞，後面接名詞。unless 是連接詞，後面要接子句；except 意思是「除了」，不通；beyond 是超出。
+
+Q The sales team exceeded ____ target for the third quarter in a row.
+A it
+A itself
+A its*
+A theirs
+= 正解 (C)。名詞 target 前面要用所有格 its（team 視為一個單位）。it 是主格或受格；itself 是反身代名詞；theirs 是所有格代名詞，後面不接名詞。
+
+Q The marketing campaign was so ____ that sales doubled within a month.
+A succeed
+A successful*
+A success
+A successfully
+= 正解 (B)。so + 形容詞 + that 子句，be 動詞後面用形容詞 successful。succeed 是動詞；success 是名詞；successfully 是副詞。
+
+Q The conference schedule will be posted online as soon as it ____ finalized.
+A has been*
+A will be
+A being
+A to be
+= 正解 (A)。as soon as 引導的時間子句要用現在式或現在完成式代替未來式，所以是 has been finalized。will be 不能用在時間子句裡表示未來；being、to be 不能當子句的動詞。
+
+Q Visitors must show a valid photo ID ____ entering the laboratory.
+A toward
+A onto
+A into
+A upon*
+= 正解 (D)。upon + 動名詞是「一…就…、在…的時候」：進入實驗室時要出示證件。onto、into、toward 表示方向，不接 entering 這樣用。
+
+Q The company's profits have increased ____ since the new manager was hired.
+A sharply*
+A sharpen
+A sharp
+A sharpness
+= 正解 (A)。修飾動詞 have increased 要用副詞 sharply（大幅地）。sharp 是形容詞；sharpen 是動詞；sharpness 是名詞。
+
+Q The repair crew worked overnight so that the road ____ reopen by morning.
+A could*
+A can
+A has
+A was
+= 正解 (A)。so that 後面表示目的，主要子句是過去式 worked，所以用過去式助動詞 could。can 時態不一致；has、was 後面不能直接接原形動詞 reopen。
+
+Q Ms. Ferreira was chosen to lead the project because of her ____ knowledge of the local market.
+A extend
+A extension
+A extensively
+A extensive*
+= 正解 (D)。所有格 her 和名詞 knowledge 之間要放形容詞 extensive（廣泛的）。extend 是動詞；extensively 是副詞；extension 是名詞。
+
+Q All packages must be ____ labeled with the recipient's full address.
+A clearly*
+A clear
+A clearing
+A clearance
+= 正解 (A)。修飾過去分詞 labeled 要用副詞 clearly。clear 是形容詞；clearing 是分詞或名詞；clearance 是名詞。
+
+Q The seminar was canceled ____ a lack of registrations.
+A because
+A due to*
+A since
+A so
+= 正解 (B)。a lack of registrations 是名詞片語，要用介系詞片語 due to（由於）。because、since 是連接詞，後面要接子句；so 表示結果。
+
+Q The training manual explains ____ to handle customer complaints effectively.
+A how*
+A what
+A which
+A whether
+= 正解 (A)。how to handle 是「如何處理」。what to handle 意思是「要處理什麼」，後面不能再接 customer complaints；which 後面要接名詞；whether to handle 是「是否處理」，意思不通。

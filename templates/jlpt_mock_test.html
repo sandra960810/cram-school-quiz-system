@@ -53,7 +53,7 @@
 {% set home = url_for('jlpt_mock.home', student_id=student.id) %}
 <div class="exam-wrap">
     <div class="nav-row">
-        <a href="{{ home }}" class="nav-back"><span class="arrow">←</span>日檢模擬考</a>
+        <a href="{{ home }}" class="nav-back">回日檢模擬考</a>
         {% if not review and not is_listening %}<span class="timer" id="timer" data-limit="{{ section.minutes }}">{{ section.minutes }}:00</span>{% endif %}
     </div>
 

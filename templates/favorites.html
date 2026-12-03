@@ -26,8 +26,8 @@
         .dex-card .word { font-size: 20px; font-weight: bold; color: var(--ink); margin-bottom: 5px; word-break: break-word; }
         .dex-card .word .reading { font-size: 13px; font-weight: normal; color: var(--muted); }
         .dex-card .meaning { font-size: 14px; color: var(--ink-2); }
-        .dex-card.familiar { background: var(--ok-50); } .dex-card.familiar .word { color: var(--ok); } .dex-card.familiar .tag { background: var(--ok-50); color: var(--ok); }
-        .dex-card.unfamiliar { background: var(--warn-50); } .dex-card.unfamiliar .word { color: var(--warn); } .dex-card.unfamiliar .tag { background: var(--warn-50); color: var(--warn); }
+        .dex-card.familiar { background: var(--dex-ok-50); } .dex-card.familiar .word { color: var(--dex-ok); } .dex-card.familiar .tag { background: var(--dex-ok-50); color: var(--dex-ok); }
+        .dex-card.unfamiliar { background: var(--dex-weak-50); } .dex-card.unfamiliar .word { color: var(--dex-weak); } .dex-card.unfamiliar .tag { background: var(--dex-weak-50); color: var(--dex-weak); }
         .dex-card .tag { display: inline-block; margin-top: 8px; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--primary-50); color: var(--primary); }
         .unfav { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border: none; border-radius: 50%; background: transparent; color: var(--star); font-size: 20px; cursor: pointer; padding: 0; line-height: 28px; }
         .unfav:hover { background: var(--star-50); }
@@ -37,7 +37,7 @@
 <body>
 <div class="container">
     <div class="nav-row">
-        <a href="{{ url_for('learn_home', student_id=student.id) }}" class="nav-back"><span class="arrow">←</span>所有主題</a>
+        <a href="{{ url_for('learn_home', student_id=student.id) }}" class="nav-back">回所有主題</a>
     </div>
     <div class="header">
         <div class="header-top">
@@ -49,7 +49,7 @@
         <div class="actions">
             <a class="btn {% if not swipe_count %}disabled{% endif %}" id="study-btn"
                href="{{ url_for('learn_favorites_study', student_id=student.id) }}">
-                {{ icon('swipe') }} 滑卡練習收藏的字（{{ [swipe_count, batch]|min }} 個）<span class="go-arrow">→</span>
+                {{ icon('swipe') }} 滑卡練習收藏的字（{{ [swipe_count, batch]|min }} 個）
             </a>
         </div>
     </div>

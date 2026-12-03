@@ -240,8 +240,31 @@ if not REAL:
 check(r.status_code == 200, '產生報告成功')
 html = client.get(f'/ai/{SID}/report?exam=ielts').get_data(as_text=True)
 if not REAL:
-    check('穩定進步中' in html and '請多鼓勵' in html and '第 1–3 天' in html, '報告頁顯示 AI 寫的內容')
+    check('穩定進步中' in html and '第 1–3 天' in html, '報告頁顯示 AI 寫的內容')
+    check('給家長的話' not in html and '請多鼓勵' not in html and 'parent_note' not in json.dumps(calls[-1]['schema']),
+          '報告不再有「給家長的話」（舊報告存的也不顯示）')
 check('學過的單字' in html and '列印' in html, '報告頁有程式算的數據與列印按鈕')
+check('單字進度' in html and '各題型答對率' in html and '歷次答對率變化' in html and '最近 8 週學習量' in html,
+      '報告頁有四張圖表（或沒資料時的說明）')
+check(html.count('<svg class="donut"') + html.count('ch-empty') >= 1 and 'class="trend"' in html,
+      '有作答紀錄時畫出折線圖')
+if not REAL:
+    with site.app.app_context():
+        dn = site.db.session.get(site.Student, SID).display_name
+    check('學生：' + dn in calls[-1]['message'],
+          '送給 AI 的是學生現在的顯示名稱')
+    check('concise' in calls[-1]['system'], '報告要求 AI 簡潔、引用數據')
+# 以前用舊名字產生的報告，顯示時換成現在的顯示名稱
+import report_charts  # noqa: E402
+check(ai_tutor._fix_name({'a': ['王小明同學很棒']}, '王小明', '測試帳號') == {'a': ['測試帳號同學很棒']},
+      '舊報告裡的舊名字顯示時換成現在的名稱')
+empty = report_charts.render_all({})
+check(all(v is None for v in empty.values()), '沒有資料時四張圖都顯示空白說明')
+demo = report_charts.render_all({'vocab': {'fam': 3, 'unf': 1, 'total': 10},
+                                 'trend': [{'name': '模考聽力', 'points': [{'at': '12/01', 'ts': 1, 'pct': 50, 'r': 5, 'n': 10}]}],
+                                 'skills': [{'label': '聽力・填空', 'r': 1, 'n': 2, 'pct': 50}],
+                                 'activity': {'weeks': ['11/30'] * 8, 'words': [0] * 7 + [4], 'tests': [1] + [0] * 7}})
+check(all(demo.values()) and '75%' in demo['vocab'] and '40%' in demo['vocab'] and '50%' in demo['trend'], '圖表畫得出來、數字正確')
 
 print('8. AI 單字記憶法')
 calls.clear()
@@ -253,8 +276,8 @@ html = client.get(f'/learn/{SID}/theme/{site.theme_key_of(words[0])}/word/{wids[
 check('AI 記憶法' in html and 'ai_tutor.js' in html, '單字卡有 AI 記憶法按鈕')
 
 print('9. 主選單、沒有金鑰、次數上限')
-html = client.get(f'/dashboard/{SID}/ielts').get_data(as_text=True)
-check('學習報告' in html and 'AI 學習教練' not in html, '主選單上方有學習報告，不另開 AI 區')
+html = client.get(f'/dashboard/{SID}').get_data(as_text=True)
+check('學習報告' in html and 'AI 學習教練' not in html, '選擇考試頁（主頁）有學習報告，不另開 AI 區')
 for url in (f'/vocab-quiz/{SID}', f'/exam/{SID}', f'/jlpt-mock/{SID}', f'/topik-mock/{SID}'):
     page = client.get(url).get_data(as_text=True)
     check('/ai/%d/practice' % SID in page, f'{url} 裡有 AI 弱點練習入口')
@@ -316,11 +339,11 @@ if not REAL:
         db.session.commit()
         check(ai_tutor.monthly_left(SID, 'report') == L, '上個月的次數不算（每月 1 號恢復）')
     import admin
-    real_logged_in = admin.logged_in
-    admin.logged_in = lambda: True
+    real_can_write = admin.staff_can_write
+    admin.staff_can_write = lambda: True
     with app.test_request_context():
         staff_left = ai_tutor.monthly_left(SID, 'writing')
-    admin.logged_in = real_logged_in
+    admin.staff_can_write = real_can_write
     check(staff_left is None, '工作人員不限次數')
     writing_bank.grade_all = real_grade_all
 

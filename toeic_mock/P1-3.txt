@@ -1,0 +1,56 @@
+@test 1｜3
+// Part 1 照片描述 第 3 回（1～6 題）。照片是 CC0／公眾領域，來源見 static/images/toeic_mock/README.md。
+
+Q
+@img P1-3-1.jpg
+V M-Br
+A A woman is erasing a whiteboard.
+A A woman is drawing on a board.*
+A A woman is handing out markers.
+A A woman is taking down a poster.
+= 正解 (B)。女子拿著麥克筆在白板上畫圖。(A) 她是在畫，不是在擦；(C) 沒有在發麥克筆給別人；(D) 牆上沒有海報，也沒有在拆東西。
+
+Q
+@img P1-3-2.jpg
+V W-Au
+A Some passengers are boarding a ship.
+A A sail is being raised.
+A A boat is being pulled onto the shore.
+A A boat is floating near a larger vessel.*
+= 正解 (D)。近處停著一艘大帆船，遠方水面上漂著一艘小船。(A) 照片裡沒有乘客；(B) 帆沒有升起，也沒人在操作；(C) 沒有人把船拖上岸。
+
+Q
+@img P1-3-3.jpg
+V M-Cn
+A A woman is looking through some clothing.*
+A A woman is folding sweaters on a counter.
+A A woman is trying on a hat.
+A A woman is hanging a picture on the wall.
+= 正解 (A)。女子站在一長排掛著的衣服後面翻看衣服。(B) 沒有櫃檯，也沒有在摺毛衣；(C) 帽子放在上方架子上，她沒有在試戴；(D) 牆上的畫已經掛好，她沒有在掛畫。
+
+Q
+@img P1-3-4.jpg
+V W-Br
+A Passengers are waiting on the platform.
+A A train is pulling into the station.
+A A clock is hanging from the roof.*
+A Workers are repairing the tracks.
+= 正解 (C)。月台頂棚下吊著一個圓形時鐘。(A) 月台上空無一人；(B) 軌道上沒有火車；(D) 沒有人在修鐵軌。
+
+Q
+@img P1-3-5.jpg
+V M-Am2
+A The man is sweeping the sidewalk.
+A Some women are carrying flowerpots.
+A Some people are sitting on a bench.
+A The man is using a measuring tape.*
+= 正解 (D)。戴帽子的男子拉著捲尺在量木框的長度。(A) 他沒有在掃地；(B) 旁邊的女子只是站著看，沒有搬花盆；(C) 大家都站著，沒有人坐在長椅上。
+
+Q
+@img P1-3-6.jpg
+V W-Am2
+A Diners are being served at a café.
+A Tables have been set up outside a building.*
+A A bicycle is being repaired.
+A A menu is being written on a wall.
+= 正解 (B)。建築物外的露天座位區擺好了桌椅。(A) 座位上沒有客人，也沒人在送餐；(C) 腳踏車停在一旁，沒人在修；(D) 菜單已經寫在牆上了，沒人在寫（is being written 表示正在進行）。

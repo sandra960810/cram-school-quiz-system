@@ -61,7 +61,7 @@
 {% set who = {'n': '旁白', 'f1': '여자', 'f2': '여자 2', 'm1': '남자', 'm2': '남자 2'} %}
 <div class="exam-wrap">
     <div class="nav-row">
-        <a href="{{ home }}" class="nav-back"><span class="arrow">←</span>韓檢模擬考</a>
+        <a href="{{ home }}" class="nav-back">回韓檢模擬考</a>
         {% if not review and not is_listening %}<span class="timer" id="timer" data-limit="{{ section.minutes }}">{{ section.minutes }}:00</span>{% endif %}
     </div>
 
@@ -90,6 +90,7 @@
     {% endif %}
 
     <form method="post" id="examForm" action="{{ url_for('topik_mock.submit', student_id=student.id, test_no=test.no, rnd=test.round, key=section.key) }}">
+    <input type="hidden" name="bank_ver" value="{{ test.ver }}">
     {% for g in section.groups %}
     <div class="sheet">
         <p class="qtitle ko" lang="ko">{{ mk(g.title) }}</p>

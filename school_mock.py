@@ -1,4 +1,4 @@
-"""官網的免費迷你模考（10～15 分鐘）：多益、雅思、日檢、韓檢（2026-11 使用者要求；日檢、韓檢不分級，測完給預估級數）。
+"""官網的免費迷你模考（10～15 分鐘）：多益、雅思、托福、日檢、韓檢（2026-11 使用者要求；日檢、韓檢不分級，測完給預估級數）。
 
 流程：/mock-test/<考試> 作答（聽力用伺服器產生的音檔，題目文字不給前端）→ 交卷由伺服器批改
 → /mock-test/result/<代碼> 先只顯示正確率和前幾題解析 → 填姓名、電話、Email 才看得到全部解析、各題型正確率與弱點分析。
@@ -22,15 +22,19 @@ MAX_PLAYS = 2
 WEAK_BELOW = 0.7   # 某題型正確率低於 70% 列為弱點
 
 
-def load(key):
-    """讀題庫，題號從 1 往下編，聽力每一組有全域編號 gi（音檔網址用）。"""
+def load(key, archive=None):
+    """讀題庫，題號從 1 往下編，聽力每一組有全域編號 gi（音檔網址用）。archive：讀 archive/ 裡換題前的舊題目。"""
     if not re.fullmatch(r'[a-z0-9]+', key or ''):
         return None
     path = os.path.join(MOCK_DIR, f'{key}.json')
+    if archive:
+        path = os.path.join(MOCK_DIR, 'archive', f'{archive}.json')
     if not os.path.exists(path):
         return None
     with open(path, encoding='utf-8') as f:
         data = json.load(f)
+    # 分級版（jlpt54、topik34…）的 exam 是原本的考試代號；不分級版就是 key 本身
+    data.setdefault('exam', data['key'])
     n, gi = 0, 0
     for part in data['parts']:
         for g in part['groups']:
@@ -78,6 +82,28 @@ def attempt_of(token):
         return c.execute('SELECT * FROM mock_attempts WHERE token=?', (token,)).fetchone()
 
 
+def load_for(att):
+    """成績頁用：整份題目換過的模考（json 的 previous：[{"before": 換題時間, "file": archive/ 裡的舊題目檔名}]），
+    換題前交的卷要照當時的舊題目批改與顯示，不然對錯和解析都會對不上。"""
+    data = load(att['exam'])
+    for old in (data or {}).get('previous', []):
+        if (att['created_at'] or '') < old['before'] and re.fullmatch(r'[a-z0-9-]+', old['file']):
+            return load(att['exam'], archive=old['file']) or data
+    return data
+
+
+def answers_of(data, att):
+    """讀一份作答的答案。題目的選項順序後來調整過（題目有 moved：{"at": 調整的時間, "map": {舊字母: 新字母}}）時，
+    調整前交的卷把學生選的字母換成新順序裡同一個選項，舊成績頁才不會對錯顛倒。"""
+    answers = json.loads(att['answers'])
+    for _part, _g, q in questions(data):
+        mv = q.get('moved')
+        mine = answers.get(str(q['n']))
+        if mv and mine and (att['created_at'] or '') < mv['at']:
+            answers[str(q['n'])] = mv['map'].get(mine, mine)
+    return answers
+
+
 def grade(data, answers):
     """回傳每題的結果與各題型統計。answers：{題號字串: 'A'}"""
     rows, parts = [], {}
@@ -104,6 +130,8 @@ def _half(x):
 # （依總分，同一級可能跨兩個等級，所以寫範圍）。韓檢官方沒有公布 CEFR 對照，不給
 CEFR_TOEIC = [(850, 'C2'), (750, 'C1'), (650, 'B2'), (550, 'B1')]
 CEFR_IELTS = [(7, 'C2'), (5.5, 'C1'), (4.5, 'B2'), (4, 'B1')]
+# 托福照 ETS 2026 新計分：級數直接對齊 CEFR（1 A1、2 A2、3 B1、4 B2、5 C1、6 C2，半級算下面那一級），和官網 CEFR 對照一致
+CEFR_TOEFL = [(6, 'C2'), (5, 'C1'), (4, 'B2'), (3, 'B1'), (2, 'A2'), (1, 'A1')]
 CEFR_JLPT = {'N5': 'A1', 'N4': 'A2', 'N3': 'A2～B1', 'N2': 'B1～B2', 'N1': 'B2～C1'}
 
 
@@ -113,6 +141,8 @@ def cefr_of(key, value):
         return next((c for lo, c in CEFR_TOEIC if value >= lo), 'B1 以下')
     if key == 'ielts':
         return next((c for lo, c in CEFR_IELTS if value >= lo), 'B1 以下')
+    if key == 'toefl':
+        return next((c for lo, c in CEFR_TOEFL if value >= lo), 'A1')
     if key == 'jlpt':
         return CEFR_JLPT.get(value or '', '')
     return ''
@@ -137,16 +167,20 @@ def estimate(data, parts, rows=()):
         sk = [dict(name=k, score=int(round((lo + rate.get(k, 0) * (hi - lo)) / 5) * 5), hi=hi)
               for k, (lo, hi) in data['score_scale'].items()]
         total = sum(x['score'] for x in sk)
-        return dict(cefr=cefr_of(data.get('key'), total), label=f'預估{name}分數', big=str(total), small=f" / {sum(x['hi'] for x in sk)}",
+        return dict(cefr=cefr_of(data.get('exam'), total), label=f'預估{name}分數', big=str(total), small=f" / {sum(x['hi'] for x in sk)}",
                     chips=[f"{x['name']} {x['score']}" for x in sk], brief=f'預估 {total} 分', levels=[],
                     note='預估分數依各部分答對率換算，迷你模考題數少，只是程度參考，不代表正式考試成績。')
     if data.get('band_scale'):
         table = data['band_scale']
         bands = {k: next((b for lo, b in table if r >= lo), table[-1][1]) for k, r in rate.items()}
         overall = _half(sum(bands.values()) / len(bands)) if bands else 0
-        return dict(cefr=cefr_of(data.get('key'), overall), label=f'預估{name} Band', big=f'{overall:.1f}', small=' / 9',
-                    chips=[f'{k} {b:.1f}' for k, b in bands.items()], brief=f'預估 Band {overall:.1f}', levels=[],
-                    note='預估 Band 依聽力、閱讀的答對率換算，不含寫作與口說；迷你模考題數少，只是程度參考，不代表正式考試成績。')
+        # 托福 2026 新制也是 1–6 級、每 0.5 一格，同一套算法；文字由 json 的 band_* 換掉（沒寫就是雅思的 Band）
+        b = f'{overall:.1f}'
+        return dict(cefr=cefr_of(data.get('exam'), overall), label=data.get('band_label', f'預估{name} Band'), big=b,
+                    small=f" / {data.get('band_max', 9)}",
+                    chips=[data.get('band_chip', '{k} {b}').format(k=k, b=f'{x:.1f}') for k, x in bands.items()],
+                    brief=data.get('band_brief', '預估 Band {b}').format(b=b), levels=[],
+                    note=data.get('band_note', '預估 Band 依聽力、閱讀的答對率換算，不含寫作與口說；迷你模考題數少，只是程度參考，不代表正式考試成績。'))
     cfg = data.get('level_scale')
     if cfg:
         per = {}
@@ -170,8 +204,10 @@ def estimate(data, parts, rows=()):
         total = sum(t for _c, t in per.values())
         score = round(sum(c for c, _t in per.values()) * 100 / total) if total else 0
         big = got['name'] if got else cfg.get('below', '入門')
-        return dict(cefr=cefr_of(data.get('key'), (got or {}).get('key')), label=cfg.get('label', f'預估{name}程度'), big=big, small=(got or {}).get('note', ''),
-                    chips=[f'得分 {score} / 100'], brief=f'預估程度 {big}、得分 {score}/100', levels=levels,
+        # 分級版（例如「N5 還是 N4？」）依結果給一句建議報考的級數（json 的 verdicts，空字串＝兩級都沒過）
+        verdict = (cfg.get('verdicts') or {}).get(str(got['key']) if got else '', '')
+        return dict(verdict=verdict, cefr=cefr_of(data.get('exam'), (got or {}).get('key')), label=cfg.get('label', f'預估{name}程度'), big=big, small=(got or {}).get('note', ''),
+                    chips=[f'得分 {score} / 100'], brief=(f'建議報考 {big}' if verdict and got else f'預估程度 {big}') + f'、得分 {score}/100', levels=levels,
                     note=cfg.get('note', '預估級數是由簡單到難，看每一級的題目有沒有答對六成；迷你模考題數少，只是程度參考，不代表正式考試成績。'))
     return None
 
@@ -196,6 +232,7 @@ def mock_take(key):
         abort(404)
     if not session.get('site_csrf'):
         session['site_csrf'] = secrets.token_hex(16)
+    warm_audio(key, data)
     name, skills = data['name'], data.get('skills_text', '聽力加閱讀')
     return site.page('site/mock_take.html', title=f"免費{data['title']}｜{data['minutes']} 分鐘測{name}程度",
                      description=f"免費{data['title']}：{skills}共 {data['total']} 題、約 {data['minutes']} 分鐘，"
@@ -216,6 +253,31 @@ def speaker(data, line):
     return line, voice
 
 
+_warmed = set()
+
+
+def warm_audio(key, data):
+    """有人打開模考頁就在背景把整份的聽力音檔先產生好（每個考試、每次開機只跑一次），
+    學生按播放時直接從快取播，不用等、也不會因為產生太慢而中斷。"""
+    if key in _warmed:
+        return
+    _warmed.add(key)
+    import threading
+    import word_audio
+
+    def run():
+        for p in data['parts']:
+            for g in p['groups']:
+                for line in g.get('audio', []):
+                    text, voice = speaker(data, line)
+                    try:
+                        word_audio.ensure_audio(text, voice, tries=2)
+                    except Exception as e:
+                        print(f'[迷你模考] 預先產生音檔失敗：{e!r}')
+                        _warmed.discard(key)   # 下次有人開頁面再試
+    threading.Thread(target=run, daemon=True).start()
+
+
 @site.bp.route('/mock-test/<key>/audio/<int:gi>/<int:si>')
 def mock_audio(key, gi, si):
     """聽力音檔：文字只在伺服器上，由 edge-tts 產生（和單字發音共用 word_audio 的快取）。"""
@@ -226,7 +288,7 @@ def mock_audio(key, gi, si):
     import word_audio
     text, voice = speaker(data, group['audio'][si])
     try:
-        path = word_audio.ensure_audio(text, voice)
+        path = word_audio.ensure_audio(text, voice, tries=2)
     except Exception as e:   # 沒裝 edge-tts 或沒網路
         print(f'[迷你模考] 產生音檔失敗：{e!r}')
         return ('', 503)
@@ -259,10 +321,10 @@ def mock_submit(key):
 @site.bp.route('/mock-test/result/<token>', methods=['GET', 'POST'])
 def mock_result(token):
     att = attempt_of(token)
-    data = load(att['exam']) if att else None
+    data = load_for(att) if att else None
     if not data:
         abort(404)
-    rows, parts = grade(data, json.loads(att['answers']))
+    rows, parts = grade(data, answers_of(data, att))
     unlocked = bool(att['lead_id'])
     v, errors = {}, []
     if request.method == 'POST' and not unlocked:
@@ -277,7 +339,7 @@ def mock_result(token):
             if not errors:
                 lead_id = site.save_lead(dict(
                     name=v['name'], phone=v['phone'], email=v['email'], line_id='', identity='',
-                    courses=[att['exam']] if att['exam'] in site.COURSE_MAP else [], campus=v['campus'],
+                    courses=[data['exam']] if data['exam'] in site.COURSE_MAP else [], campus=v['campus'],
                     contact_time='', message='', source=data['title']), mock=summary(data, att, parts, rows))
                 with conn() as c:
                     c.execute('UPDATE mock_attempts SET lead_id=? WHERE id=?', (lead_id, att['id']))
@@ -361,8 +423,10 @@ def ai_message(data, att, rows, parts):
             stem += '（錄音：' + ' '.join(r['group']['audio'])[:200] + '）'
             mine = f"({r['mine']})" if r['mine'] else mine
             right = f"({q['answer']})"
+        if r['group'].get('image_text'):   # 圖片題：把圖上的字交給 AI
+            stem += '（圖：' + r['group']['image_text'][:200] + '）'
         lv = (f"［{q['lv']}級］" if str(q['lv']).isdigit() else f"［{q['lv']}］") if q.get('lv') else ''
-        lines.append(f"- 第 {q['n']} 題{lv}{r['part']['name']}：{stem[:160]}｜考生選：{mine[:60]}｜正解：{right[:60]}｜解析：{q['explain'][:160]}")
+        lines.append(f"- 第 {q['n']} 題{lv}{r['part']['name']}：{stem[:380]}｜考生選：{mine[:60]}｜正解：{right[:60]}｜解析：{q['explain'][:160]}")
     return '\n'.join(lines)
 
 
@@ -375,7 +439,7 @@ def ai_used_today():
 @site.bp.route('/mock-test/result/<token>/ai', methods=['POST'])
 def mock_ai(token):
     att = attempt_of(token)
-    data = load(att['exam']) if att else None
+    data = load_for(att) if att else None
     if not data or not att['lead_id']:
         abort(404)
     if att['ai_report']:
@@ -385,7 +449,7 @@ def mock_ai(token):
         return jsonify(ok=False, reason='AI 診斷暫時無法使用')
     if site.too_many('mockai:' + site.client_ip(), limit=10) or ai_used_today() >= AI_DAILY_CAP:
         return jsonify(ok=False, reason='使用的人太多了，請稍後再重新整理頁面')
-    rows, parts = grade(data, json.loads(att['answers']))
+    rows, parts = grade(data, answers_of(data, att))
     try:
         report, model = writing_bank.ask_json(AI_SYSTEM, ai_message(data, att, rows, parts), AI_SCHEMA,
                                               effort='low', light=True)

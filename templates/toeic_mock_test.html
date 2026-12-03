@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-exam="{{ exam.key }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多益模擬考 Part {{ test.part }} 第 {{ test.round }} 回</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='exam.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='toeic_mock.css') }}">
+    {% if review %}<link rel="stylesheet" href="{{ url_for('static', filename='ai_tutor.css') }}">{% endif %}
+</head>
+<body>
+{% import '_toeic_q.html' as T with context %}
+{% import '_toeic_score.html' as S with context %}
+{% set home = url_for('toeic_mock.home', student_id=student.id) %}
+{% set part = test.part %}
+<div class="exam-wrap">
+    <div class="nav-row">
+        <a href="{{ home }}" class="nav-back">回多益模擬考</a>
+        {% if not review and info.minutes %}<span class="timer" id="timer" data-limit="{{ info.minutes }}">{{ info.minutes }}:00</span>{% endif %}
+    </div>
+
+    <div class="exam-head">
+        <span class="exam-tag">TOEIC Part {{ part }}</span>
+        <span class="exam-part">{{ info.name }}・第 {{ test.round }} 回（{{ test.total }} 題・第 {{ test.questions[0].n }}～{{ test.questions[-1].n }} 題）</span>
+    </div>
+
+    {% if review %}
+    {% set a = review.attempt %}
+    <div class="t-summary">
+        答對 <b>{{ a.correct }} / {{ a.total }}</b> 題（{{ (a.correct * 100 / a.total)|round|int }}%）。
+        下面每一題都標出正解（綠色）和你選的答案，附中文解析{% if info.skill == 'listening' %}與錄音原文，按「重聽這題」可以再聽一次{% endif %}；
+        答錯的題目可以問 AI 老師。答錯的題目也會收進<a href="{{ url_for('toeic_mock.mistakes', student_id=student.id) }}">錯題本</a>。
+    </div>
+    {% if review.estimate %}
+    <div class="t-score-wrap">{{ S.card(review.estimate, student, highlight=part if review.estimate.is_latest else None) }}</div>
+    {% endif %}
+    {% elif info.skill == 'listening' %}
+    <div class="audio-bar t-player" id="player">
+        <div class="audio-bar-label">{{ icon('headphones') }} Part {{ part }} 錄音</div>
+        <div class="t-player-row">
+            <button type="button" class="btn-submit" id="playBtn">{{ icon('volume') }} 開始播放</button>
+            <span class="t-now" id="now">準備好就按開始，錄音會一路播到最後。</span>
+        </div>
+        <p class="audio-hint">比照正式考試：錄音只播一次，中途不能暫停或倒帶，邊聽邊作答。
+            {% if part == 1 %}每題看照片，聽四個敘述，選最符合照片的一個。{% elif part == 2 %}題目和選項都不會印出來，聽問句和三個回應，選最適當的回應。{% else %}每段{{ '對話' if part == 3 else '獨白' }}後面有三題，題目會唸出來，選項印在下面，可以先看題目。{% endif %}</p>
+    </div>
+    {% else %}
+    <div class="t-tip">{{ icon('clock') }} 建議時間 {{ info.minutes }} 分鐘（比照正式閱讀 75 分鐘 100 題的節奏）。時間到不會自動交卷，只是提醒你控制速度。</div>
+    {% endif %}
+
+    <form method="post" id="examForm" action="{{ url_for('toeic_mock.submit', student_id=student.id, part=part, rnd=test.round) }}"
+          data-base="{{ audio_base }}">
+    {% if part in (1, 2, 5) %}
+    <div class="sheet">
+        {% for g in test.groups %}{% for it in g['items'] %}
+            {% set given = review.answers.get(it.n, 0) if review else 0 %}
+            {{ T.question(g, part, it, 'review' if review else 'take', given, review.attempt if review else None, show_script=True) }}
+        {% endfor %}{% endfor %}
+    </div>
+    {% else %}
+    {% for g in test.groups %}
+    <div class="sheet t-set" data-g="{{ loop.index0 }}">
+        {{ T.passage(g, part) }}
+        {% if review and part in (3, 4) %}{{ T.script(g, part, None) }}{% endif %}
+        {% for it in g['items'] %}
+            {% set given = review.answers.get(it.n, 0) if review else 0 %}
+            {{ T.question(g, part, it, 'review' if review else 'take', given, review.attempt if review else None) }}
+        {% endfor %}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if not review %}
+    <div class="submit-bar">
+        <span class="count">已作答 <b id="done">0</b> / {{ test.total }} 題</span>
+        <button type="submit" class="btn-submit" id="submitBtn">交卷看正解</button>
+    </div>
+    {% else %}
+    <div class="submit-bar">
+        <span class="count">答對 <b>{{ review.attempt.correct }}</b> / {{ test.total }}</span>
+        <a class="btn-submit" style="text-decoration:none" href="{{ url_for('toeic_mock.take', student_id=student.id, part=part, rnd=test.round) }}">再考一次</a>
+        <a class="btn-submit ghost" style="text-decoration:none" href="{{ home }}">回模擬考首頁</a>
+    </div>
+    {% endif %}
+    </form>
+</div>
+
+<script>window.TOEIC_PLAN = {{ plan|tojson if not review else '[]' }};</script>
+<script src="{{ url_for('static', filename='clip_player.js') }}"></script>
+<script src="{{ url_for('static', filename='toeic_mock.js') }}"></script>
+{% if review %}<script src="{{ url_for('static', filename='ai_tutor.js') }}"></script>{{ S.script() }}{% endif %}
+</body>
+</html>

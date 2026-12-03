@@ -10,7 +10,16 @@
 <section class="s-sec"><div class="wrap">
     <div class="s-grid">
         {% for key, name in mocks %}
-        {% if key in mocks_ready %}
+        {% if key in mocks_ready and mock_variants.get(key) %}
+        {# 日檢、韓檢：不分級版＋分級版（兩個級數選一個） #}
+        <div class="s-card tone exam-tone-{{ key }}">
+            <h3>{{ name }}迷你模考</h3>
+            <p>{{ mock_blurb[key] }}</p>
+            <a class="more" href="{{ url_for('site.mock_take', key=key) }}">不分級版・開始測驗 →</a>
+            <div class="mk-levels"><span class="mk-levels-label">不知道該考哪一級？選分級版（兩級各 10 題，交卷告訴你該報哪一級）</span>
+                {% for v, t in mock_variants[key] %}<a href="{{ url_for('site.mock_take', key=v) }}">{{ t }}</a>{% endfor %}</div>
+        </div>
+        {% elif key in mocks_ready %}
         <a class="s-card tone exam-tone-{{ key }}" href="{{ url_for('site.mock_take', key=key) }}">
             <h3>{{ name }}迷你模考</h3>
             <p>{{ mock_blurb[key] }}</p>
@@ -30,7 +39,7 @@
     <h2>怎麼進行</h2>
     <ol class="s-steps">
         <li><b>選考試</b><br>多益、雅思、日檢或韓檢。</li>
-        <li><b>作答 10～15 分鐘</b><br>題型比照正式考試；日檢、韓檢不用先選級數。</li>
+        <li><b>作答 10～15 分鐘</b><br>題型比照正式考試；日檢、韓檢可以不分級，也可以選分級版（例如「N5 還是 N4？」）確認該報哪一級。</li>
         <li><b>看成績</b><br>交卷馬上知道正確率，還有第 1 題的解析；留下資料再看預估分數（日檢、韓檢是預估級數）。</li>
         <li><b>AI 弱點診斷</b><br>填姓名、電話、Email，解鎖全部解析、各題型正確率，AI 依錯題寫弱點診斷與兩週讀書建議。</li>
     </ol>

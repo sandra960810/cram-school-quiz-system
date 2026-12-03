@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ exam.name }}｜測驗系統主介面</title>
+    <title>{{ exam.name }}｜AI學習系統主介面</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
     <style>
@@ -27,11 +27,14 @@
         .menu-desc { font-size: 14px; color: var(--muted); line-height: 1.6; }
         /* 建議順序：卡片左上角的 1、2、3 */
         .step { position: absolute; top: 14px; left: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--primary-50); color: var(--primary); font-weight: bold; font-size: 15px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--primary-300); }
-        /* 看板右上角的「學習報告」（AI 學習報告，給家長與老師看） */
         .welcome-banner { position: relative; }
-        .report-btn { position: absolute; top: 24px; right: 24px; display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--primary); border-radius: 10px; padding: 8px 14px; font-size: 15px; font-weight: bold; text-decoration: none; box-shadow: 0 0 0 1px var(--primary-300); transition: box-shadow .15s; }
-        .report-btn:hover { box-shadow: var(--edge-raised); }
-        @media (max-width: 560px) { .report-btn { position: static; margin-top: 16px; } }
+        /* 內容準備中（托福等還沒有內容的考試） */
+        .soon-box { background: #fff; border-radius: 15px; padding: 40px 26px; box-shadow: var(--edge); text-align: center; color: var(--muted); }
+        .soon-icon { width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 16px; background: var(--surface-2); color: var(--muted); display: flex; align-items: center; justify-content: center; font-size: 30px; }
+        .soon-title { font-size: 22px; font-weight: bold; color: var(--ink); margin-bottom: 8px; }
+        .soon-box p { margin: 0 0 20px; line-height: 1.7; }
+        .soon-back { display: inline-block; color: var(--primary); text-decoration: none; font-weight: bold; border-radius: 999px; padding: 8px 18px; box-shadow: 0 0 0 1px var(--line); }
+        .soon-back:hover { box-shadow: var(--edge-raised); }
     </style>
 </head>
 <body>
@@ -39,15 +42,25 @@
 <div class="dashboard-container">
     {% include '_brand.html' %}
     <div class="nav-row">
-        <a href="/dashboard/{{ student.id }}" class="nav-back"><span class="arrow">←</span>選擇考試</a>
+        <a href="/dashboard/{{ student.id }}" class="nav-back">回選擇考試</a>
     </div>
     <!-- 歡迎看板 -->
     <div class="welcome-banner">
         <div class="exam-chip">{{ icon(exam.icon) }} {{ exam.name }} {{ exam.en }}</div>
-        <h1>歡迎回來，{{ student.name }}</h1>
-        <p>照 1、2、3 的順序練習就對了。</p>
-        <a class="report-btn" href="{{ url_for('ai_tutor.report_page', student_id=student.id, exam=exam.key) }}">{{ icon('chart') }} 學習報告</a>
+        <h1>歡迎回來，{{ student.display_name }}</h1>
+        {% if exam.placeholder %}<p>{{ exam.name }}區正在準備內容，完成後就會出現在這裡。</p>{% else %}
+        <p>照 1、2、3 的順序練習就對了。</p>{% endif %}
     </div>
+
+    {% if exam.placeholder %}
+    <!-- 還沒有內容的考試（exams.py 的 placeholder，例如托福）：只顯示準備中 -->
+    <div class="soon-box">
+        <div class="soon-icon">{{ icon('hourglass') }}</div>
+        <div class="soon-title">內容準備中</div>
+        <p>{{ exam.name }}的單字庫、背單字神器與模擬考正在製作，完成後會在這裡開放。</p>
+        <a href="/dashboard/{{ student.id }}" class="soon-back">回到選擇考試</a>
+    </div>
+    {% endif %}
 
     <!-- 功能選單：依考試開放的功能顯示（exams.py 的 features）。
          標題用白話動詞、卡片上標 1、2、3 告訴學生建議的順序 -->
@@ -57,7 +70,7 @@
         <a href="/phonics/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('volume') }}</div>
-            <div class="menu-title">學發音<span class="go-arrow">→</span></div>
+            <div class="menu-title">學發音</div>
             <div class="menu-desc">看 KK 音標，聽單字怎麼唸</div>
         </a>
         {% endif %}
@@ -66,7 +79,7 @@
         <a href="/learn/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('library') }}</div>
-            <div class="menu-title">單字庫<span class="go-arrow">→</span></div>
+            <div class="menu-title">單字庫</div>
             <div class="menu-desc">一張一張滑卡背<br>已熟 {{ unlocked_count }} / {{ total_count }} 字</div>
         </a>
         {% endif %}
@@ -75,16 +88,30 @@
         <a href="/vocab-quiz/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('quiz') }}</div>
-            <div class="menu-title">背單字神器<span class="go-arrow">→</span></div>
+            <div class="menu-title">背單字神器</div>
             <div class="menu-desc">一關一關闖，背過的字越練越熟</div>
         </a>
         {% endif %}
 
-        {% if 'mock' in features %}{% set ns.n = ns.n + 1 %}
+        {% if 'mock' in features and exam.key == 'toeic' %}{% set ns.n = ns.n + 1 %}
+        <a href="/toeic-mock/{{ student.id }}" class="menu-card">
+            <span class="step">{{ ns.n }}</span>
+            <div class="menu-icon">{{ icon('exam') }}</div>
+            <div class="menu-title">模擬考</div>
+            <div class="menu-desc">Part 1～7 分開練，美英澳加口音<br>交卷看解析、錯題本</div>
+        </a>
+        {% elif 'mock' in features and exam.key == 'toefl' %}{% set ns.n = ns.n + 1 %}
+        <a href="/toefl-mock/{{ student.id }}" class="menu-card">
+            <span class="step">{{ ns.n }}</span>
+            <div class="menu-icon">{{ icon('exam') }}</div>
+            <div class="menu-title">模擬考</div>
+            <div class="menu-desc">2026 新制閱讀、聽力，美國口音<br>交卷看解析、錯題本</div>
+        </a>
+        {% elif 'mock' in features %}{% set ns.n = ns.n + 1 %}
         <a href="/jlpt-mock/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('exam') }}</div>
-            <div class="menu-title">模擬考<span class="go-arrow">→</span></div>
+            <div class="menu-title">模擬考</div>
             <div class="menu-desc">N5～N1 各一回<br>交卷馬上看正解</div>
         </a>
         {% endif %}
@@ -93,7 +120,7 @@
         <a href="/topik-mock/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('exam') }}</div>
-            <div class="menu-title">模擬考<span class="go-arrow">→</span></div>
+            <div class="menu-title">模擬考</div>
             <div class="menu-desc">TOPIK I・TOPIK II 各一回<br>交卷看正解、算出級數</div>
         </a>
         {% endif %}
@@ -102,11 +129,12 @@
         <a href="/exam/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('exam') }}</div>
-            <div class="menu-title">模擬考<span class="go-arrow">→</span></div>
+            <div class="menu-title">模擬考</div>
             <div class="menu-desc">聽、讀、寫、說，交卷自動改</div>
         </a>
         {% endif %}
     </div>
+
 
 </div>
 

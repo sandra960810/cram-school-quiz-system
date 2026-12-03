@@ -65,7 +65,7 @@
 <body>
 <div class="exam-wrap reading">
     <div class="nav-row">
-        <a href="{{ url_for('read_home', student_id=student.id) }}" class="nav-back"><span class="arrow">←</span>選擇試卷</a>
+        <a href="{{ url_for('read_home', student_id=student.id) }}" class="nav-back">回選擇試卷</a>
         <span class="timer" id="timer" data-limit="60">00:00</span>
     </div>
 
@@ -98,7 +98,7 @@
                 {% for para in p.paragraphs %}
                 <p class="para">{% if para.label %}<span class="lab">{{ para.label }}</span>{% endif %}<span>{{ para.text }}</span></p>
                 {% endfor %}
-                <button type="button" class="to-q">作答 Q{{ p.first }}–{{ p.last }} →</button>
+                <button type="button" class="to-q">作答 Q{{ p.first }}–{{ p.last }}</button>
             </article>
 
             <section class="sheet">
@@ -192,8 +192,8 @@
             {% endfor %}
 
             <div class="pnav">
-                {% if not loop.first %}<button type="button" data-go="{{ p.no - 1 }}">← Passage {{ p.no - 1 }}</button>{% else %}<span></span>{% endif %}
-                {% if not loop.last %}<button type="button" data-go="{{ p.no + 1 }}">Passage {{ p.no + 1 }} →</button>{% endif %}
+                {% if not loop.first %}<button type="button" data-go="{{ p.no - 1 }}">Passage {{ p.no - 1 }}</button>{% else %}<span></span>{% endif %}
+                {% if not loop.last %}<button type="button" data-go="{{ p.no + 1 }}">Passage {{ p.no + 1 }}</button>{% endif %}
             </div>
             </section>
         </div>
@@ -202,7 +202,7 @@
 
     <div class="submit-bar">
         <span class="count">已作答 <b id="done">0</b> / {{ test.total }} 題</span>
-        <button type="submit" class="btn-submit" data-sound="done">交卷 →</button>
+        <button type="submit" class="btn-submit" data-sound="done">交卷</button>
     </div>
     </form>
 </div>

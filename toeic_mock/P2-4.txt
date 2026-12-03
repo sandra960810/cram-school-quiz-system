@@ -1,0 +1,202 @@
+@test 2｜4
+// Part 2 應答問題 第 4 回（7～31 題）。題目全部原創。
+
+Q
+V M-Br W-Am
+S Who's responsible for updating the company Web site?
+A A new online store.
+A It was updated last night.
+A Someone in the marketing department.*
+= 正解 (C)。Who 問誰負責，「行銷部的人」直接回答。(B) 重複 update，回答時間；(A) 由 Web site 聯想到網路商店。
+
+Q
+V W-Cn M-Am
+S When did you last have your car serviced?
+A Sometime in March, I believe.*
+A At the garage on Fifth Street.
+A No, I usually take the bus.
+= 正解 (A)。When 問時間，「我想是三月某個時候」直接回答。(B) 回答地點；(C) Wh- 問句不能用 No 回答。
+
+Q
+V M-Au W-Br
+S Where are the new employee handbooks?
+A Yes, they're very helpful.
+A I left a box of them at reception.*
+A About fifty pages.
+= 正解 (B)。Where 問位置，「我把一箱放在櫃台了」說明在哪裡。(A) Wh- 問句不能用 Yes 回答；(C) 回答頁數。
+
+Q
+V W-Br2 M-Cn
+S Why are there so many people in the lobby?
+A There's a fire drill this morning.*
+A On the ground floor.
+A I'll call them later.
+= 正解 (A)。Why 問原因，「今天早上有消防演習」說明大廳人多的原因。(B) 回答位置；(C) 與問題無關。
+
+Q
+V M-Am2 W-Au
+S How long have you lived in this neighborhood?
+A It's a very quiet area.
+A Since I graduated from college.*
+A About three kilometers.
+= 正解 (B)。How long 問多久，「從大學畢業就住這裡了」用 since 回答期間。(A) 描述社區；(C) 回答距離。
+
+Q
+V W-Am M-Br2
+S Could you sign this delivery form, please?
+A A signature on the last page.
+A Of course. Do you have a pen?*
+A It was delivered yesterday.
+= 正解 (B)。Could you 是請求，「當然，你有筆嗎？」答應並準備簽名。(A) sign 與 signature 是相似字陷阱；(C) 重複 deliver。
+
+Q
+V M-Cn W-Am2
+S Is the bank open on Saturdays?
+A Only until noon.*
+A I opened a new account.
+A It's next to the post office.
+= 正解 (A)。問銀行週六有沒有開，「只開到中午」間接表示有開。(B) 重複 open，意思不同；(C) 回答位置。
+
+Q
+V W-Au M-Am
+S Which of these chairs is the most comfortable?
+A I'll take a seat.
+A The one with the leather cushion.*
+A In the waiting room.
+= 正解 (B)。Which 問哪一張，「有皮革坐墊的那張」直接指出。(A) 由 chair 聯想到坐下；(C) 回答地點。
+
+Q
+V M-Br W-Cn
+S Didn't the movers say they'd be here by nine?
+A I really enjoyed that movie.
+A They called to say they're stuck in traffic.*
+A Nine people in total.
+= 正解 (B)。否定問句確認「搬家公司不是說九點前會到嗎」，「他們打來說塞車了」解釋為什麼還沒到。(A) movie 與 movers 發音相近；(C) 重複 nine。
+
+Q
+V W-Br M-Au
+S Should we take the highway or the coast road?
+A I'd like a room with an ocean view.
+A Yes, it's a long drive.
+A The coast road has better views.*
+= 正解 (C)。選擇疑問句，「沿海公路風景比較好」選了其中一條。(B) 選擇疑問句不用 Yes 回答；(A) 由 coast 聯想到海景房。
+
+Q
+V M-Am W-Br2
+S The printer on the third floor is jammed again.
+A I'll call the repair technician.*
+A Three copies, please.
+A It prints in color.
+= 正解 (A)。直述句說印表機又卡紙了，「我來打給維修技師」是解決辦法。(B) three 與 third 是相似字陷阱；(C) 描述印表機功能，沒有回應問題。
+
+Q
+V W-Am2 M-Br
+S Who's going to replace Mr. Sutton when he retires?
+A He's retiring in June.
+A A replacement part.
+A That hasn't been decided yet.*
+= 正解 (C)。Who 問接替人選，「還沒決定」是常見的「不知道」型回答。(A) 回答時間；(B) replace 與 replacement 是相似字陷阱。
+
+Q
+V M-Cn W-Br
+S How do you like the new office layout?
+A He's in the office next door.
+A I like it with milk and sugar.
+A It's much more open than before.*
+= 正解 (C)。How do you like 問感想，「比以前開放多了」直接回答。(B) 重複 like，回答咖啡怎麼喝；(A) 重複 office。
+
+Q
+V W-Cn M-Am2
+S Have the job applicants been notified about the interview dates?
+A Ms. Rossi sent the e-mails this morning.*
+A Some interesting applications.
+A A two-year contract.
+= 正解 (A)。問「應徵者都收到面試日期通知了嗎」，「Rossi 小姐今天早上寄信了」表示已通知。(B) applications 與 applicants 是相似字陷阱；(C) 與通知無關。
+
+Q
+V M-Au W-Am
+S Why don't we hold the reception in the garden?
+A I received it yesterday.
+A The garden center closes at six.
+A That would be lovely if the weather's nice.*
+= 正解 (C)。Why don't we 是提議，「如果天氣好會很棒」表示同意但有條件。(A) receive 與 reception 是相似字陷阱；(B) 重複 garden。
+
+Q
+V W-Br2 M-Br2
+S Where should we go for the team dinner?
+A How about the new Thai place downtown?*
+A At seven o'clock.
+A Five people from my team.
+= 正解 (A)。Where 問去哪裡，「市中心新開的泰式餐廳如何？」用建議回答。(B) 回答時間；(C) 重複 team，回答人數。
+
+Q
+V M-Br W-Au
+S You'll be at the board meeting this afternoon, won't you?
+A Yes, I'll be presenting the sales figures.*
+A The board on the wall.
+A It was a long meeting.
+= 正解 (A)。附加問句確認「你會出席下午的董事會吧」，「會，我要報告銷售數字」直接回答。(B) board 是一字多義陷阱（布告板）；(C) 用過去式，時間不對。
+
+Q
+V W-Am M-Cn
+S What's the fastest way to get to the stadium?
+A Tickets are still available.
+A The game starts at eight.
+A Take the subway to Park Station.*
+= 正解 (C)。What's the fastest way 問怎麼去最快，「搭地鐵到 Park 站」直接回答。(A)、(B) 由體育場聯想到門票和比賽時間。
+
+Q
+V M-Am W-Cn
+S Can I park my car here overnight?
+A You'll need a permit from the front desk.*
+A Yes, the park is beautiful.
+A About ten minutes.
+= 正解 (A)。問能不能在這裡停車過夜，「你需要到櫃台拿停車證」是間接回答。(B) park 是一字多義陷阱（公園）；(C) 回答時間長度。
+
+Q
+V W-Au M-Br2
+S I think we should hire more part-time staff for the holidays.
+A I had a great holiday, thanks.
+A He works part-time at the library.
+A The budget might not allow it.*
+= 正解 (C)。直述句提出建議，「預算可能不允許」是對建議的回應。(A) 重複 holiday；(B) 重複 part-time，說的是別人。
+
+Q
+V M-Am2 W-Br
+S Are these vegetables organic?
+A In the produce section.
+A No, I prefer fruit.
+A Yes, they're from a local farm.*
+= 正解 (C)。問蔬菜是不是有機的，「是的，來自本地農場」直接回答。(B) 答非所問；(A) 回答位置。
+
+Q
+V W-Br M-Am
+S Whose turn is it to clean the break room?
+A On the second floor.
+A I think it's Hiro's.*
+A It's broken again.
+= 正解 (B)。Whose 問輪到誰，「我想是 Hiro」直接回答。(A) 回答位置；(C) broken 與 break 是相似字陷阱。
+
+Q
+V M-Br2 W-Cn
+S How many guests are you expecting at the party?
+A At my parents' house.
+A Around sixty, if everyone comes.*
+A I'm expecting a package.
+= 正解 (B)。How many 問人數，「如果大家都來，大約六十位」直接回答。(A) 回答地點；(C) 重複 expecting，意思不同。
+
+Q
+V W-Am2 M-Au
+S Wasn't the conference supposed to be in Rome this year?
+A It was moved to Milan at the last minute.*
+A I'd like a window seat.
+A A five-day conference.
+= 正解 (A)。否定問句確認「今年會議不是在羅馬嗎」，「臨時改到米蘭了」解釋了變動。(B) 與問題無關；(C) 重複 conference，回答天數。
+
+Q
+V M-Cn W-Am
+S Would you like a printed receipt or an e-mailed one?
+A No, I don't need any help.
+A E-mail is fine, thanks.*
+A It's on the receipt.
+= 正解 (B)。選擇疑問句，「寄電子郵件就好」選了其中一個。(A) 答非所問；(C) 重複 receipt。

@@ -45,8 +45,8 @@
 <body>
 <div class="exam-wrap">
     <div class="nav-row">
-        <a href="{{ url_for('listen_home', student_id=student.id) }}" class="nav-back"><span class="arrow">←</span>聽力題庫</a>
-        <a href="{{ url_for('listen_test', student_id=student.id, test_key=test.key) }}" class="nav-next">重考這份<span class="arrow">→</span></a>
+        <a href="{{ url_for('listen_home', student_id=student.id) }}" class="nav-back">回聽力題庫</a>
+        <a href="{{ url_for('listen_test', student_id=student.id, test_key=test.key) }}" class="nav-next">重考這份</a>
     </div>
 
     <div class="exam-head">

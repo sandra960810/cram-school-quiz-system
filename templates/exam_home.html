@@ -50,7 +50,7 @@
 <body>
 <div class="container">
     <div class="nav-row">
-        <a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back"><span class="arrow">←</span>主介面</a>
+        <a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back">回主介面</a>
     </div>
 
     <div class="banner">
@@ -63,7 +63,7 @@
             {% if s.available %}
             <a class="skill" href="{{ url_for(s.endpoint, student_id=student.id) }}">
                 <div class="icon">{{ icon(s.icon) }}</div>
-                <div class="name">{{ s.name }} <span class="go-arrow">→</span></div>
+                <div class="name">{{ s.name }}</div>
                 <div class="desc">{{ s.desc }}</div>
                 <span class="state on">{% if s.ready_count %}{{ s.ready_count }} 回可以考{% else %}準備中{% endif %}</span>
             </a>
@@ -84,12 +84,10 @@
             <a class="mistake-cta" href="{{ url_for('exam_mistakes', student_id=student.id) }}">
                 <span class="n">{{ pending }}</span>
                 <span class="t"><b>題要訂正</b>再答對一次就訂正好了</span>
-                <span style="font-size:20px;color:var(--warn)">→</span>
             </a>
             <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='ielts') }}">
             <span class="ai-cta-ic">{{ icon('target') }}</span>
             <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本和各題型的錯誤率出題，練你最常錯的</span>
-            <span class="arrow" style="color:var(--primary)">→</span>
         </a>
         </div>
 

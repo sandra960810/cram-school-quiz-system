@@ -1,0 +1,325 @@
+@test 3｜8
+// Part 3 簡短對話 第 8 回（32～70 題）。題目全部原創。
+
+# conversation
+> W-Am: Hi, I'd like to order a cake for a colleague's birthday party at our office next Wednesday. There'll be about thirty people.
+> M-Br: Certainly. For thirty guests, I'd suggest our large rectangular cake. Would you like any writing on it?
+> W-Am: Yes, "Happy Birthday, Tomás." And could you make it without nuts? A couple of people on our team have allergies.
+> M-Br: No problem. We can deliver it to your office on Wednesday morning for an extra ten dollars, or you can pick it up here.
+> W-Am: Delivery would be great. Our office is just a few blocks away, on Hayward Street.
+Q Why is the woman ordering a cake?
+A For a wedding
+A For a store opening
+A For a coworker's birthday*
+A For a retirement party
+= 正解 (C)。她說要訂蛋糕給同事的生日派對（a colleague's birthday party）。
+Q What does the woman ask for?
+A A chocolate cake
+A A cake without nuts*
+A Thirty small cakes
+A A discount
+= 正解 (B)。她請店家不要放堅果（without nuts），因為有同事過敏。
+Q What does the woman decide to do?
+A Pick up the cake herself
+A Pay for delivery*
+A Change the date of the party
+A Order more food
+= 正解 (B)。男子說週三早上送到辦公室要加 10 美元，她說外送很好，選擇付費外送。
+
+# conversation
+> M-Am2: Rita, have you seen the new coffee machine in the break room? It uses those single-serve pods.
+> W-Cn: I have. The coffee is much better, but the pods are expensive. If everyone has three cups a day, we'll go over our kitchen budget by the end of the month.
+> M-Am2: Hmm, I hadn't thought of that. Maybe we could ask staff to contribute a little each month for pods.
+> W-Cn: Or we could keep the old machine for regular coffee and use the new one for special drinks. I'll bring it up at Monday's staff meeting.
+Q What are the speakers mainly discussing?
+A A repair to the break room
+A A staff lunch
+A A coffee shop that just opened
+A A new piece of equipment*
+= 正解 (D)。兩人在談休息室新的膠囊咖啡機（the new coffee machine）。
+Q What concern does the woman have?
+A Spending may exceed a budget.*
+A The coffee tastes bad.
+A The machine is hard to use.
+A The break room is too small.
+= 正解 (A)。她說膠囊很貴，月底前會超出茶水預算（go over our kitchen budget）。她說咖啡比較好喝，(B) 相反。
+Q What will the woman do on Monday?
+A Return the new machine
+A Buy more coffee pods
+A Raise an idea at a meeting*
+A Collect money from staff
+= 正解 (C)。她說週一員工會議會提出來（bring it up）。向員工收錢是男子的想法，還沒決定。
+
+# conversation with three speakers
+> W-Br: Patrick, Aisha, thanks for staying a few minutes. As you know, Gordon is retiring at the end of next month after twenty-five years with the company. I'd like us to plan something special.
+> M-Cn: How about a dinner at Marlowe's? It was his favorite place for team celebrations.
+> W-Am2: That's a nice idea, but some people from the Leeds office want to come too, and they'd have to travel back the same night. A lunch might be easier.
+> W-Br: Good point. Let's do lunch at Marlowe's, then. Aisha, could you check whether they have a private room on the twenty-eighth?
+> W-Am2: Sure, I'll call them this afternoon.
+Q What are the speakers planning?
+A A sales conference
+A A visit to the Leeds office
+A A training session
+A A retirement event*
+= 正解 (D)。Gordon 下個月底退休，他們在規劃特別的歡送活動。
+Q Why does Aisha prefer a lunch?
+A It is cheaper.
+A Gordon does not like dinners.
+A The restaurant is closed in the evening.
+A Some guests will need to travel home.*
+= 正解 (D)。她說 Leeds 辦公室的人想來，當晚要趕回去，所以午餐比較方便。
+Q What will Aisha do this afternoon?
+A Book a train ticket
+A Buy a gift
+A Write a speech
+A Contact a restaurant*
+= 正解 (D)。主持人請 Aisha 問 Marlowe's 二十八號有沒有包廂，她說下午會打電話給他們。
+
+# conversation
+> M-Au: Good morning, Studio Nine Hair Salon. How can I help you?
+> W-Br2: Hi, this is Nadia Ferris. I have an appointment with Jun at four o'clock today, but I'm stuck at work. Could I come in a bit later?
+> M-Au: Let me look. Jun is fully booked after four, I'm afraid. But Carla has an opening at six thirty, or Jun has time tomorrow at eleven.
+> W-Br2: Tomorrow at eleven, please. I'd really prefer to see Jun. She knows exactly how I like my hair.
+> M-Au: All right, you're booked for tomorrow at eleven.
+Q Why is the woman calling?
+A To cancel a service permanently
+A To ask about prices
+A To change an appointment time*
+A To complain about a haircut
+= 正解 (C)。她今天四點有預約，但工作走不開，問能不能晚一點，是要改時間。
+Q What does the man offer?
+A An appointment with a different stylist*
+A A free hair product
+A An appointment at four
+A A discount on her next visit
+= 正解 (A)。他說 Jun 四點後都滿了，但 Carla 六點半有空，或 Jun 明天十一點有空，提供了別的設計師。
+Q Why does the woman choose tomorrow?
+A She is busy this evening.
+A The salon is closer to her home.
+A She wants to see a particular stylist.*
+A Carla is on vacation.
+= 正解 (C)。她說比較想給 Jun 做，因為 Jun 很清楚她喜歡的髮型。
+
+# conversation
+> W-Au: Hi, I dropped my phone yesterday, and now the screen is cracked. Can you repair it?
+> M-Am: Let me take a look. ... Yes, we can replace the screen. It'll cost a hundred and twenty dollars, and it'll take about two hours.
+> W-Au: Two hours? I was hoping to have it back sooner. I'm waiting for an important call from a client.
+> M-Am: If you like, we can lend you a basic phone while you wait. You'd just need to move your SIM card into it.
+> W-Au: That would be perfect. Thank you.
+Q What is the problem with the woman's phone?
+A Its screen is broken.*
+A It will not charge.
+A Its battery is old.
+A It cannot connect to the Internet.
+= 正解 (A)。她說手機掉了，螢幕裂了（the screen is cracked）。
+Q Why is the woman concerned about the repair time?
+A She is expecting a business call.*
+A She has a train to catch.
+A Her store closes soon.
+A She needs to take photos.
+= 正解 (A)。她說在等客戶一通重要的電話（an important call from a client）。
+Q What does the man offer to do?
+A Lend the woman a phone*
+A Repair the phone for free
+A Call the woman's client
+A Sell her a new phone
+= 正解 (A)。他說等待時可以借她一支基本款手機。
+
+# conversation
+> M-Br2: Sophie, the delegation from Osaka arrives on Tuesday. I just found out that two of the visitors don't speak much English.
+> W-Am: Then we should hire an interpreter for the factory tour and the meetings. I know an agency that we used for the Kyoto trade fair last year.
+> M-Br2: That's a relief. Can you contact them today? Most agencies need at least a few days' notice.
+> W-Am: Of course. I'll also ask them to translate the safety instructions for the tour into Japanese.
+Q Who will visit next week?
+A Some new employees
+A A group from Japan*
+A A safety inspector
+A A team from a translation agency
+= 正解 (B)。男子說大阪來的訪問團週二到（the delegation from Osaka）。
+Q What does the woman suggest?
+A Canceling the factory tour
+A Visiting a trade fair
+A Hiring a language professional*
+A Learning some Japanese
+= 正解 (C)。她建議為工廠參觀和會議請一位口譯（an interpreter）。
+Q What will the woman also ask the agency to do?
+A Provide a tour guide
+A Teach a language class
+A Book hotel rooms
+A Translate some documents*
+= 正解 (D)。她說也會請他們把參觀的安全須知翻成日文。
+
+# conversation
+> W-Cn: Thanks for showing me the ballroom, Mr. Fischer. It's lovely. My fiancé and I are planning our wedding reception for next September.
+> M-Am2: My pleasure. The room holds up to a hundred and eighty guests. How many people are you expecting?
+> W-Cn: About a hundred and fifty. Does the price include food?
+> M-Am2: Yes, our packages include a three-course dinner and the use of the dance floor. Guests who stay overnight also get twenty percent off their rooms.
+> W-Cn: That's great. Many of our relatives are coming from abroad. Could you e-mail me the package prices?
+Q What event is the woman planning?
+A A business conference
+A A charity dinner
+A A birthday party
+A A wedding reception*
+= 正解 (D)。她說她和未婚夫在規劃明年九月的婚宴（wedding reception）。
+Q What is included in the packages?
+A Flowers
+A Live music
+A A dinner*
+A Photography
+= 正解 (C)。男子說套裝含三道菜晚餐和使用舞池。
+Q Why is the woman pleased about the room discount?
+A She wants to stay for a week.
+A Many guests are traveling from other countries.*
+A Her budget is very small.
+A The hotel is far from the airport.
+= 正解 (B)。她說很多親戚會從國外來，所以過夜房價打八折對她很有用。
+
+# conversation
+> M-Cn: Jessica, the fire safety inspector is coming next Thursday. I walked through the warehouse this morning, and three of the fire extinguishers are past their service date.
+> W-Br: That's not good. We could fail the inspection because of that. Can a service company check them before Thursday?
+> M-Cn: I called Redline Safety. They can come on Monday, but only in the afternoon.
+> W-Br: That's fine. And while they're here, ask them to look at the emergency lights near the loading dock. A couple of them seemed dim last week.
+Q What will happen next Thursday?
+A An inspection will take place.*
+A A shipment will arrive.
+A The warehouse will close.
+A A training session will be held.
+= 正解 (A)。男子說消防安全檢查員下週四要來。
+Q What problem does the man mention?
+A Some boxes are stored incorrectly.
+A The loading dock is blocked.
+A An inspector canceled.
+A Some equipment needs servicing.*
+= 正解 (D)。他說有三支滅火器已經過了保養日期。
+Q What does the woman ask the man to do?
+A Have some lights checked*
+A Buy new fire extinguishers
+A Reschedule the inspection
+A Clean the loading dock
+= 正解 (A)。她請他順便讓廠商檢查卸貨區旁的緊急照明燈。
+
+# conversation with three speakers
+> M-Am: Next month we're launching the Brightway rewards app. Customers will earn points every time they shop, and they can use them for discounts.
+> W-Au: That sounds great. But many of our regular customers are older. Some of them might find an app difficult to use.
+> M-Br: I had the same thought. Maybe we could keep the paper cards for a while, too.
+> M-Am: Good idea, Kevin. And Lauren, could you put together a short guide for staff, so they can help customers download the app?
+> W-Au: Sure. I'll have a draft ready by next Friday.
+Q What will the business launch next month?
+A A delivery service
+A A new store
+A A mobile application*
+A A cooking class
+= 正解 (C)。男子說下個月要推出 Brightway 集點 app。
+Q What concern does the woman raise?
+A The discounts are too small.
+A Some customers may have trouble using the app.*
+A The app will cost too much.
+A Staff will not have time to learn it.
+= 正解 (B)。她說很多老顧客年紀比較大，可能覺得 app 不好用。
+Q What does Lauren agree to do?
+A Print new paper cards
+A Contact older customers
+A Write instructions for employees*
+A Design the app
+= 正解 (C)。男子請 Lauren 準備一份給員工的簡短說明，她說下週五前交初稿。
+
+# conversation
+> W-Am2: Excuse me, I'm visiting for ten days and want to travel around the region by train. Is there a pass I can buy?
+> M-Au: Yes. We have a seven-day pass for a hundred and forty dollars, which covers all regional trains. Since you're here for ten days, you could buy single tickets for the other days.
+> W-Am2: That sounds good. Do I need to reserve seats?
+> M-Au: Not on regional trains. But if you take the express to the coast, you'll need a seat reservation. It's five dollars, and you can make it at any ticket machine.
+Q Where most likely are the speakers?
+A At a bus stop
+A At a train station*
+A At an airport
+A At a car rental office
+= 正解 (B)。女子想搭火車在當地旅行，男子介紹火車通行證和訂位，是在火車站售票處。
+Q How long is the pass valid?
+A For three days
+A For seven days*
+A For ten days
+A For fourteen days
+= 正解 (B)。男子說有七日通行證。十天是她停留的時間，這是陷阱。
+Q According to the man, when is a seat reservation required?
+A On an express train*
+A On weekends
+A On all regional trains
+A For travel after six P.M.
+= 正解 (A)。他說區域火車不用訂位，但搭往海岸的快車要訂位。
+
+# conversation｜shipping rates
+~ <table><caption>Parcel Rates to Canada</caption><tr><th>Service</th><th>Delivery time</th><th>Price</th></tr><tr><td>Economy</td><td>10–14 days</td><td>$18</td></tr><tr><td>Standard</td><td>5–7 days</td><td>$29</td></tr><tr><td>Priority</td><td>2–3 days</td><td>$46</td></tr><tr><td>Express</td><td>Next day</td><td>$75</td></tr></table>
+> M-Br: Hi, I'd like to send this package to my sister in Montreal. It's a birthday present, and her birthday is a week from today.
+> W-Cn: All right. With Economy it wouldn't get there in time. Standard should arrive within a week, but it's not guaranteed.
+> M-Br: I don't want to take that chance. I'll pay a bit more for the next faster option. Do you sell gift cards?
+> W-Cn: We sell birthday cards over there, next to the envelopes.
+Q Why is the man sending a package?
+A To return an item
+A To deliver documents
+A To send a gift*
+A To send a sample
+= 正解 (C)。他說是送給姊妹的生日禮物（a birthday present）。
+Q Look at the graphic. How much will the man most likely pay?
+A $18
+A $29
+A $46*
+A $75
+= 正解 (C)。他不想冒 Standard 不保證準時的風險，要選再快一級的（the next faster option）。對照表格，是 Priority，46 美元。
+Q What does the man ask about?
+A A delivery address
+A Packaging materials
+A Insurance
+A Gift cards*
+= 正解 (D)。他問有沒有賣禮物卡（Do you sell gift cards?）。
+
+# conversation｜training schedule
+~ <table><caption>Spreadsheet Training — Available Sessions</caption><tr><th>Day</th><th>Time</th><th>Room</th></tr><tr><td>Monday</td><td>9:00 A.M.</td><td>201</td></tr><tr><td>Tuesday</td><td>2:00 P.M.</td><td>305</td></tr><tr><td>Wednesday</td><td>10:00 A.M.</td><td>201</td></tr><tr><td>Thursday</td><td>3:00 P.M.</td><td>305</td></tr></table>
+> W-Br2: Raj, have you signed up for the spreadsheet training yet? It's required for everyone in the department.
+> M-Am2: Not yet. I'm meeting clients on Monday and Tuesday, and on Thursday afternoon I'm flying to Madrid.
+> W-Br2: Then there's only one session that works for you. You should sign up soon, though. Each session takes only twelve people.
+> M-Am2: I'll do it right now. Is there anything I need to bring?
+> W-Br2: Just your laptop. The trainer will give you the practice files.
+Q Why does the man have to attend the training?
+A He is a new employee.
+A His manager asked him to lead it.
+A It is required for his department.*
+A He failed a test.
+= 正解 (C)。女子說這個訓練部門每個人都要參加（required for everyone in the department）。
+Q Look at the graphic. In which room will the man most likely take the training?
+A 201*
+A 305
+A The trainer's office
+A A hotel in Madrid
+= 正解 (A)。他週一、週二要見客戶，週四下午飛馬德里，只剩週三上午 10 點那場。對照表格，在 201 室。
+Q What should the man bring?
+A His laptop*
+A A notebook
+A Practice files
+A A registration form
+= 正解 (A)。女子說只要帶筆電，練習檔案講師會給。
+
+# conversation｜order form
+~ <table><caption>Order Form — Canfield Office Supply</caption><tr><th>Item</th><th>Quantity</th></tr><tr><td>Printer paper (box)</td><td>10</td></tr><tr><td>Blue pens (pack)</td><td>20</td></tr><tr><td>Staplers</td><td>5</td></tr><tr><td>Sticky notes (pack)</td><td>15</td></tr></table>
+> W-Au: Martin, before I send this supply order, can you look it over?
+> M-Cn: Sure. Hmm, I think we need to change one thing. We only have five new employees starting this month, so we don't need twenty packs of pens. Five packs would be enough.
+> W-Au: You're right. I copied that number from last year's order, when we hired twenty people.
+> M-Cn: Everything else looks fine. Can we get the order before the new staff start on the fifteenth?
+> W-Au: Canfield delivers within three days, so it should be no problem.
+Q Look at the graphic. Which quantity will the woman change?
+A 5
+A 10
+A 15
+A 20*
+= 正解 (D)。男子說新人只有五位，不用 20 包筆，5 包就夠了。對照表格，要改的是藍筆的 20。
+Q Why did the woman make the mistake?
+A She misread a catalog.
+A She used an old order as a model.*
+A The supplier changed its prices.
+A She was given the wrong information.
+= 正解 (B)。她說是照抄去年的訂單數字（copied that number from last year's order）。
+Q What does the woman say about Canfield Office Supply?
+A It sells only paper products.
+A It is closing soon.
+A It offers discounts on large orders.
+A It delivers quickly.*
+= 正解 (D)。她說 Canfield 三天內送到，所以來得及。
