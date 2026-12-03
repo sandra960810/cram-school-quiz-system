@@ -17,17 +17,9 @@ if ! command -v caddy >/dev/null; then
 fi
 
 echo "[3/7] 取得程式碼..."
-# 第一次由 GitHub 唯讀 deploy key 拉下來；金鑰在安裝時產生，公鑰加到 GitHub 的 Deploy keys
-if [ ! -f /root/.ssh/id_ed25519 ]; then
-  ssh-keygen -t ed25519 -N "" -f /root/.ssh/id_ed25519 -C "quiz-cloud-deploy"
-  echo "===== 把下面這行加到 GitHub repo 的 Settings > Deploy keys（唯讀）====="
-  cat /root/.ssh/id_ed25519.pub
-  echo "====================================================================="
-fi
-ssh-keyscan github.com >> /root/.ssh/known_hosts 2>/dev/null || true
+# repo 是公開的，直接用 https 拉，不需要金鑰
 if [ ! -d /opt/quiz-system ]; then
-  git clone git@github.com:sandra960810/cram-school-quiz-system.git /opt/quiz-system || {
-    echo "還拉不下來（deploy key 還沒加到 GitHub），加好後重跑這個腳本"; exit 1; }
+  git clone https://github.com/sandra960810/cram-school-quiz-system.git /opt/quiz-system
 fi
 cd /opt/quiz-system
 

@@ -1,9 +1,16 @@
 # 網站前端：對外 https、轉給本機 5000 埠的網站
 # tlc.tw 的區塊等網址切換那天再打開（憑證要等 DNS 指過來才申請得到）
 
-www.trinity413.com {
+# 網站用 Cf-Connecting-Ip 認訪客 IP（諮詢表單、登入次數限制）；這裡一律換成真正連線的 IP，訪客自己帶的不算
+(site) {
     encode gzip
-    reverse_proxy 127.0.0.1:5000
+    reverse_proxy 127.0.0.1:5000 {
+        header_up Cf-Connecting-Ip {remote_host}
+    }
+}
+
+www.trinity413.com {
+    import site
 }
 
 trinity413.com {
@@ -12,8 +19,7 @@ trinity413.com {
 
 # ── 網址切換那天，把下面整段的 # 拿掉，並把上面 trinity413 的兩段改成轉址到 www.tlc.tw ──
 # www.tlc.tw {
-#     encode gzip
-#     reverse_proxy 127.0.0.1:5000
+#     import site
 # }
 # tlc.tw {
 #     redir https://www.tlc.tw{uri} permanent

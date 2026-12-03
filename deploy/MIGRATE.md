@@ -1,7 +1,7 @@
 # 搬到雲端主機的流程（給 Claude 的筆記）
 
 1. 主機：Vultr 東京 Ubuntu 24.04，使用者在網頁上開（帶著點）。開之前在 Vultr「SSH Keys」加入從櫃台電腦產生的公鑰，開機器時勾選，之後全程免密碼。
-2. 在主機上跑 `deploy/cloud_setup.sh`（第一次會印出 deploy key 公鑰 → 用 gh api 加到 repo 的 deploy keys → 重跑）。
+2. 在主機上跑 `deploy/cloud_setup.sh`（repo 是公開的，直接用 https 拉程式碼，不需要金鑰）。
 3. 從櫃台電腦複製資料（Remote Control，用 scp／rsync）：
    - `instance/` 整個資料夾：quiz.db、leads.db、admin.json、secret_key.txt、mail.json、tts_cache/、speaking_audio/、bank_edits/
    - `ai_key.txt`、`ai_key_paid.txt`（只複製，不讀內容）
