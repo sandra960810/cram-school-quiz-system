@@ -4,12 +4,22 @@
 
 ## 這是什麼
 
-一套給補習班學生用的雅思練習網站，用 Flask + SQLite 寫成，跑在補習班櫃台那台
-Windows 電腦上（`C:\Users\TLC-5\Desktop\quiz-system`），需要給主管或遠端學生看時，
-用 `share.bat` 開 Cloudflare 臨時通道產生公開網址。
-官網的正式網址是 **https://www.trinity413.com**（2026-11 使用者在 Cloudflare 買的；tlc.tw 不動、不放新官網），
-由 `site_tunnel.bat` 開 Cloudflare 具名通道 `trinity-site`（設定在櫃台電腦 `%USERPROFILE%\.cloudflared\config.yml`），
-開機自動執行（啟動資料夾捷徑）。通道程式刻意叫 `site-tunnel.exe`：`share.bat` 會 `taskkill cloudflared.exe`，換名字才不會把官網一起關掉。
+一套給補習班學生用的雅思練習網站，用 Flask + SQLite 寫成。官網和 AI學習系統是同一個程式。
+
+**2026-12-03 起跑在雲端主機**（Vultr 東京，Ubuntu 24.04，IP `167.179.111.28`，程式在 `/opt/quiz-system`）：
+gunicorn（systemd 服務 `quiz-web`，開機自動啟動、掛了自動重啟）＋Caddy（自動 https，設定 `deploy/Caddyfile`），
+每天自動備份資料庫到 `/opt/quiz-backups`（留 30 天），Vultr 也開了整台自動備份。
+官網正式網址 **https://www.trinity413.com**（使用者在 Cloudflare 買的，DNS 的 `@` 與 `www` 都是 A 紀錄指向主機、灰色雲朵 DNS only，Caddy 才能自己拿憑證）。
+之後要換成補習班原本的 **www.tlc.tw**（DNS 在台灣大哥大 cyberdns.tw、由別的同事管理，交接文件「tlc.tw 網址切換說明」已填好主機 IP；
+**MX、TXT 是 Google Workspace 信箱，一律不能動**）。同事改好後：打開 Caddyfile 的 tlc.tw 區塊、trinity413 改成轉址、`site_info.json` 的 `site_url` 改成 https://www.tlc.tw，Search Console 加新資源並做網址異動。
+
+- **雲端的資料庫是正本**（學生紀錄、諮詢名單）。`instance/quiz.db` 雖然有進 git，**絕對不要把別處的 quiz.db 複製到主機上**，也不要從主機以外的地方改資料
+- **部署**：PR 合併進 main 後，在主機上跑 `bash /opt/quiz-system/deploy/update.sh`（備份 → 拉程式（會保護主機上的 quiz.db）→ 裝套件 → 匯入單字 → 重啟）。
+  從櫃台電腦用 SSH 金鑰連：`ssh -i %USERPROFILE%\.ssh\id_ed25519 root@167.179.111.28`（使用者不用給密碼；金鑰只在櫃台電腦）
+- 以前在櫃台電腦跑的 `run.bat`、`share.bat`、`site_tunnel.bat`、`site_guard.bat` 已刪除（使用者要求）。文件裡其他寫「在櫃台電腦雙擊 xxx.bat」的工作
+  （產生音檔、設定金鑰、寄信帳號、錄音檢查），現在都要改在主機上跑對應的 python（`/opt/quiz-system/venv/bin/python tools/…`），由 Claude 代做，**不要再請使用者雙擊 .bat**；
+  下文說「`run.bat` 會匯入」的，現在是 `deploy/update.sh` 會匯入
+- 主機可以連微軟語音服務（edge-tts），所以 `--audio` 檢查、產生音檔都在主機上跑
 
 兩大功能：
 
@@ -27,8 +37,7 @@ Windows 電腦上（`C:\Users\TLC-5\Desktop\quiz-system`），需要給主管或
 
 ## 怎麼跑起來
 
-雙擊 `run.bat`。它會依序：備份資料庫 → `git pull` → 裝套件 → 匯入單字 →
-關掉舊的 5000 埠程式 → 啟動網站 → **用 Edge 開啟**。
+網站在雲端主機上一直開著（見上面）。開發時本機跑 `python app.py`。
 
 用 Edge 是刻意的：這台電腦沒有安裝任何英文系統語音，Chrome 只有 3 個 Google
 語音，而 Edge 內建 46 個微軟神經語音（Sonia、Ryan、Libby…），單字發音自然得多。
@@ -72,9 +81,7 @@ toefl_mock.py       托福模擬考 /toefl-mock/<學生id>：2026 新制閱讀�
 toefl_mock/         托福模擬考題庫 R-1.txt、L-1.txt…（純文字格式）、寫作 W-1.json、口說 S-1.json…（見 README.md）
 toefl_ws.py         托福模擬考的寫作、口說：作答、錄音、AI 老師評分（Blueprint，掛在 /toefl-mock 底下）
 set_ai_key.bat      在櫃台電腦設定 AI 老師的 API 金鑰（存進 ai_key.txt，不進 git）
-site_tunnel.bat     官網固定網址 www.trinity413.com 的 Cloudflare 具名通道（開機自動執行，log 在 site_tunnel_log.txt）
 set_mail.bat        設定官網諮詢通知信的寄件帳號（instance/mail.json，不進 git）
-site_guard.bat     網站守護程式（雙擊一次即可）：每 2 分鐘檢查網站（5000 埠）與官網通道，掛了自動重啟；會把捷徑加進「啟動」資料夾開機自動跑；run.bat 準備中不出手；log 在 site_guard_log.txt（程式在 tools/site_guard.ps1）
 set_ai_paid_key.bat 設定備用付費金鑰（ai_key_paid.txt，不進 git）：免費 Gemini 額度用完時自動改用
 ai_tutor.py         AI 學習教練（Blueprint）：錯題解釋、弱點練習 /ai/<id>/practice、學習報告 /ai/<id>/report、單字記憶法；前端 static/ai_tutor.js／ai_tutor.css
 templates/          Jinja 樣板
@@ -98,7 +105,7 @@ admin_bank.py       管理員後台 /admin/bank：聽說讀寫題庫的新增、
 bank_store.py       題庫存取層：原始題庫＋後台改動（instance/bank_edits/，不進 git）
 reset_admin_password.bat  忘記管理者密碼時移除管理者帳號（工作人員帳號保留），回到本機重新建立（tools/reset_admin.py）
 deploy/             雲端主機（Vultr Ubuntu 24.04）部署工具：cloud_setup.sh 一鍵安裝（gunicorn＋Caddy＋systemd＋每日備份）、
-                    Caddyfile（自動 https；tlc.tw 區塊切換日再打開）、update.sh（雲端版 run.bat）、MIGRATE.md（完整搬家步驟）
+                    Caddyfile（自動 https；tlc.tw 區塊切換日再打開）、update.sh（部署：拉最新程式並重啟）、MIGRATE.md（完整搬家步驟）
 topik/              韓檢 1～6 級單字 CSV 與來源說明（README.md）
 static/hangul_keyboard.js  韓文鍵盤（樣式 hangul_keyboard.css）：韓檢單字測驗的打字題、模擬考寫作用（沒有韓文輸入法的電腦、手機也能打）
 jlpt/               日檢 N5～N1 單字 CSV（含「讀音」欄）與來源說明（README.md）
@@ -559,7 +566,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 四項標準 FC／LR／GRA／P 由 AI 給整數 Band，總分在 Python 端平均後進位
 - 頁面一定要保留「AI 評分不等於真實考試，只是模擬」；用 Gemini 時要提醒「免費方案的內容可能被 Google 使用」，
   並請學生不要在錄音裡說個資（問姓名時用英文名或化名）
-- 麥克風只能在 https 或本機網址（127.0.0.1）使用：手機要用 `share.bat` 的 https 網址
+- 麥克風只能在 https 或本機網址（127.0.0.1）使用：正式網站都是 https，手機直接用 www.trinity413.com
 
 ## 出題要求
 
@@ -661,5 +668,5 @@ python tools/make_toeic_audio.py         # 一次產生多益模擬考全部聽�
 python tools/check_mock_audio.py --fix   # 全科模擬考錄音逐句重新產生並比對（櫃台電腦跑，約 1 小時；雙擊 mock_audio_check.bat）
 python tools/check_ai_tutor.py           # 檢查 AI 學習教練（假 AI，不花錢；--real 用真金鑰）
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
-python app.py                            # 直接起 server（平常用 run.bat）
+python app.py                            # 開發時本機起 server（正式網站在雲端主機，部署用 deploy/update.sh）
 ```
