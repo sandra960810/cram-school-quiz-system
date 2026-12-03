@@ -163,7 +163,7 @@ body:not(.site) :is(.bar > div, .progress-bar div) { background: var(--accent); 
 /* 輸入框圓角、聚焦時近黑框 */
 body:not(.site) :is(input[type=text], input[type=password], input[type=email], input[type=tel], input[type=search], select, textarea) { border-radius: 12px; }
 /* 還沒學、還沒開放的卡片：淺一點的米灰，不要比底色重太多 */
-body:not(.site) .dex-card.new { background: var(--surface-2); border-top: 3px solid var(--line-strong); }
+body:not(.site) .dex-card.new { background: var(--surface-2); }
 body:not(.site) .theme-card.empty { background: var(--surface-2); }
 body:not(.site) :is(.dex-card, .fav-card) { border-radius: 14px; }
 
