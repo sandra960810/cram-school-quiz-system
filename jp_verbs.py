@@ -128,7 +128,19 @@ def _forms(word, kind):
     is_iku = word.endswith(('行く', 'いく', '逝く', 'ゆく')) and end == 'く'
     is_aru = word in ('ある', '有る', '在る')
     f = _godan(stem, end, is_iku=is_iku, is_aru=is_aru)
+    if word.endswith(_HONORIFIC_ARU):
+        # いらっしゃる、おっしゃる、くださる、なさる、ござる：ます形是「〜います」、命令形是「〜い」
+        # （不是いらっしゃります、くだされ）
+        f['masu'] = stem + 'います'
+        f['imperative'] = stem + 'い'
+    if word.endswith(_U_TE) and end == 'う':
+        # 問う、請う、乞う：て形是「問うて」、た形是「問うた」（不是問って）
+        f['te'], f['ta'] = stem + 'うて', stem + 'うた'
     return _drop_aru(f) if is_aru else f
+
+
+_U_TE = ('問う', 'とう', '請う', '乞う', 'こう')
+_HONORIFIC_ARU = ('いらっしゃる', 'おっしゃる', '仰る', 'くださる', '下さる', 'なさる', 'ござる')
 
 
 def conjugations(word, reading, pos):

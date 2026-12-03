@@ -12,6 +12,7 @@ cp /opt/quiz-backups/quiz_$d.db instance/quiz.db
 [ $pull_ok = 1 ] || { echo "git pull 失敗，資料庫已換回正本，網站沒動"; exit 1; }
 venv/bin/pip install -q --disable-pip-version-check flask flask_sqlalchemy openpyxl anthropic google-genai edge-tts gunicorn
 export PYTHONUTF8=1
+venv/bin/python tools/vocab_renames.py
 venv/bin/python import_sheet.py
 venv/bin/python tools/dedupe_vocab.py
 for f in toeic/toeic_vocab.csv toefl/toefl_vocab.csv basic/basic_vocab.csv general/general_vocab.csv topik/topik_vocab.csv jlpt/jlpt_vocab.csv; do
