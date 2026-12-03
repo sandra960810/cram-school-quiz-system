@@ -119,6 +119,14 @@
         .root-rec { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--primary-50); color: var(--ink); text-decoration: none; margin-top: 6px; font-size: 15px; }
         .root-rec b { color: var(--primary); }
         .root-rec .go { margin-left: auto; color: var(--primary); font-weight: bold; white-space: nowrap; font-size: 14px; }
+        /* 同一家族的字：卡片上一顆醒目的按鈕（列出前幾個字），按了直接看，不用記得往下滑（2026-12 使用者反映不直觀） */
+        .fam-btn { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 10px 12px;
+            border: none; border-radius: 12px; background: var(--primary-50); color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; }
+        .fam-btn:hover { box-shadow: var(--edge-raised); }
+        .fam-btn .fam-text { flex: 1; min-width: 0; }
+        .fam-btn b { display: block; font-size: 15px; color: var(--primary); }
+        .fam-btn small { display: block; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .fam-btn .fam-go { flex: none; font-size: 14px; font-weight: bold; color: #fff; background: var(--primary); border-radius: 999px; padding: 6px 12px; }
         .sentence-zh { display: block; font-style: normal; color: var(--muted); font-size: 14px; margin-top: 6px; }
 
         .fav-btn { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; border: none; background: transparent; font-size: 26px; line-height: 40px; color: var(--line-strong); cursor: pointer; padding: 0; z-index: 2; }
@@ -174,17 +182,14 @@
         html.fixed-ui #stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
         html.fixed-ui .deck { flex: 1; min-height: 0; }
         html.fixed-ui .card-ghost { inset: 8px 12px -6px 12px; }
-        html.fixed-ui .card { --k: 1; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start;
+        html.fixed-ui .card { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start;
             overflow: hidden; touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 44px 18px 14px; }
-        /* 上下各一個會縮的空白：放得下時內容置中，放不下時從上面排（不會把單字切掉） */
+        /* 上下各一個會縮的空白：放得下時內容置中，放不下時從上面排 */
         html.fixed-ui .card::before, html.fixed-ui .card::after { content: ""; flex: 1 1 0; min-height: 0; }
-        html.fixed-ui .card .word-row, html.fixed-ui .card .sentence, html.fixed-ui .card .more-btn { flex: none; }
-        html.fixed-ui .card .pos { font-size: calc(14px * var(--k)); }
-        html.fixed-ui .card .reading { font-size: calc(18px * var(--k)); }
-        html.fixed-ui .card .meaning { font-size: calc(20px * var(--k)); }
-        html.fixed-ui .card .meaning-en { font-size: calc(14px * var(--k)); margin-bottom: calc(14px * var(--k)); }
-        html.fixed-ui .card .sentence { font-size: calc(16px * var(--k)); padding: calc(12px * var(--k)); }
-        html.fixed-ui .card .sentence-zh { font-size: calc(14px * var(--k)); }
+        /* 整張卡的內容放不下一個畫面時，fitCard() 用 zoom 把整體（單字、意思、例句、字根）一起等比例縮小 */
+        html.fixed-ui .card-inner { flex: none; }
+        html.fixed-ui .card .meaning-en { margin-bottom: 14px; }
+        html.fixed-ui .card .sentence { padding: 12px; }
         html.fixed-ui .card .toast { margin-top: 6px; min-height: 0; }
         html.fixed-ui .more-btn { display: inline-flex; align-self: center; align-items: center; gap: 6px; margin-top: 14px; padding: 8px 16px;
             border: 1px solid var(--line-strong); background: #fff; color: var(--primary); border-radius: 999px; font-size: 14px; font-weight: bold;
@@ -208,6 +213,9 @@
         .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
             padding: 4px 16px calc(20px + env(safe-area-inset-bottom)); }
         .sheet-body .roots, .sheet-body .conj, .sheet-body .ai-word { margin-top: 14px; }
+        .sheet-body .root-cards { margin-top: 18px; }
+        html.fixed-ui .card .roots { margin-top: 12px; }
+        html.fixed-ui .card .more-btn { margin-top: 10px; }
     </style>
 </head>
 <body>
@@ -236,6 +244,7 @@
                 <div class="stamp know">熟 ✓</div>
                 <div class="stamp dont">不熟 ✗</div>
                 <button class="fav-btn" id="fav-btn" data-sound="none" onclick="toggleFavorite()" title="加入收藏" aria-label="加入收藏" aria-pressed="false">☆</button>
+                <div class="card-inner" id="card-inner">
                 <div id="status-chip" class="status-chip"></div>
                 <div class="word-row">
                     <span id="word-display" class="word"{% if exam.lang %} lang="{{ exam.lang }}"{% endif %}>載入中...</span>
@@ -249,8 +258,8 @@
                     <div class="sentence-body"><span id="sentence-text"{% if exam.lang %} lang="{{ exam.lang }}"{% endif %}></span><span id="sentence-zh" class="sentence-zh"></span></div>
                     <button class="play-btn small" data-sound="none" onclick="playSentence()" title="播放例句" aria-label="播放例句">{{ PLAY_ICON }}</button>
                 </div>
-                <button class="more-btn" id="more-btn" data-sound="tap" onclick="openMore()">{{ icon('layers') }} <span id="more-label">更多</span></button>
                 {% if roots_enabled() %}<div class="roots" id="roots-box" hidden></div>{% endif %}
+                <button class="more-btn" id="more-btn" data-sound="tap" onclick="openMore()">{{ icon('bot') }} <span id="more-label">更多</span></button>
                 {% if exam.lang == 'ja' %}
                 <div class="conj" id="conj-box" style="display:none">
                     <button class="conj-toggle" data-sound="none" onclick="toggleConj()"><span id="conj-title">動詞變化</span></button>
@@ -263,6 +272,7 @@
                     <div id="ai-word-out"></div>
                 </div>
                 <div id="fav-toast" class="toast"></div>
+                </div>
             </div>
         </div>
 
@@ -329,18 +339,18 @@
     // ---------- 手機滑卡：固定一頁、不捲動 ----------
     // 滑卡模式在手機（窄螢幕或觸控螢幕）整頁不捲，手指的動作全部給卡片，才不會被當成往下捲。
     // 字的組成、動詞變化、AI 記憶法、同家族的字搬進「更多」面板。點開的單字卡（view）維持原本可以捲的版面。
-    const FIXED = !isView && !!(window.matchMedia && matchMedia('(max-width: 760px), (pointer: coarse)').matches);
+    const FIXED = !!(window.matchMedia && matchMedia('(max-width: 760px), (pointer: coarse)').matches);
     let sheetOpen = false;
     if (FIXED) {
         document.documentElement.classList.add('fixed-ui');
         const body = document.getElementById('sheet-body');
-        ['roots-box', 'conj-box', 'ai-word', 'root-cards'].forEach(id => {
+        // 字的組成留在卡片上；動詞變化、AI 記憶法、同家族的字卡放進面板
+        ['conj-box', 'ai-word', 'root-cards'].forEach(id => {
             const el = document.getElementById(id);
             if (el) body.appendChild(el);
         });
         // 按鈕上寫面板裡有什麼
         const parts = [];
-        if (document.getElementById('roots-box')) parts.push('字的組成');
         if (document.getElementById('conj-box')) parts.push('動詞變化');
         parts.push('AI 記憶法');
         document.getElementById('more-label').innerText = parts.join('・');
@@ -348,24 +358,42 @@
         document.addEventListener('touchmove', (e) => {
             if (!e.target.closest('.sheet-body')) e.preventDefault();
         }, { passive: false });
-        window.addEventListener('resize', () => fitCard());
+        window.addEventListener('resize', () => refit());
     }
-    // 內容太多放不下一個畫面時，把卡片上的字縮小一點（最小 0.68 倍），整張卡還是一眼看完
+    // 內容放不下一個手機畫面時，整張卡的內容（單字、意思、例句、字的組成）一起等比例縮小（最小 0.55 倍），一眼看完
     function fitCard() {
         if (!FIXED) return;
-        let k = 1;
-        card.style.setProperty('--k', k);
-        while (k > 0.68 && card.scrollHeight > card.clientHeight + 1) {
-            k = Math.round((k - 0.08) * 100) / 100;
-            card.style.setProperty('--k', k);
+        const inner = document.getElementById('card-inner');
+        inner.style.zoom = '';
+        if (UI.fitText) UI.fitText(document.getElementById('word-display'));
+        const cs = getComputedStyle(card);
+        const avail = card.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        const h = inner.offsetHeight;
+        if (!avail || !h || h <= avail) return;
+        let z = Math.max(0.55, Math.floor(avail / h * 100) / 100);
+        inner.style.zoom = z;
+        for (let i = 0; i < 12 && z > 0.55 && card.scrollHeight > card.clientHeight + 1; i++) {
+            z = Math.round((z - 0.03) * 100) / 100;
+            inner.style.zoom = z;
         }
     }
-    function openMore() {
+    let fitTimer = null;
+    const refit = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitCard, 30); };
+    function openMore(target) {
         if (!currentWord) return;
         document.getElementById('sheet-title').innerText = currentWord.word;
         document.getElementById('more-sheet').hidden = false;
-        document.getElementById('sheet-body').scrollTop = 0;
+        const body = document.getElementById('sheet-body');
+        body.scrollTop = 0;
+        const t = target && document.getElementById(target);
+        if (t && !t.hidden) body.scrollTop = t.offsetTop - body.offsetTop - 8;
         sheetOpen = true;
+    }
+    // 同一家族的字：手機打開面板直接看；電腦捲到卡片下方
+    function showFamily() {
+        if (FIXED) return openMore('root-cards');
+        const rc = document.getElementById('root-cards');
+        if (rc) rc.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     function closeMore() {
         document.getElementById('more-sheet').hidden = true;
@@ -552,7 +580,7 @@
         const THRESHOLD = 100;
 
         card.addEventListener('pointerdown', (e) => {
-            if (busy || sheetOpen || e.target.closest('button, a, .conj, .ai-word, .roots')) return;
+            if (busy || sheetOpen || e.target.closest('button, a, .conj, .ai-word')) return;
             dragging = true; pid = e.pointerId; startX = e.clientX; startY = e.clientY; dx = 0;
             card.setPointerCapture(pid);
             card.classList.remove('back', 'enter');
@@ -709,7 +737,13 @@
         }).join('');
         const withWords = fams.filter(f => f.words.length);
         box.innerHTML = `<div class="root-parts"><div class="roots-title">${UI.icon ? UI.icon('puzzle') : ''} 字的組成</div>${sums}<div class="root-part-row">${parts}</div></div>`
-            + (withWords.length ? `<div class="roots-title">同一家族的字在下方，往下滑就看得到 ↓</div>` : '');
+            + (withWords.length ? (() => {
+                const total = withWords.reduce((n, f) => n + f.words.length, 0);
+                const peek = withWords.flatMap(f => f.words.map(x => x.word)).slice(0, 4).join('、');
+                return `<button class="fam-btn" data-sound="tap" onclick="showFamily()">${UI.icon ? UI.icon('puzzle') : ''}
+                    <span class="fam-text"><b>同一家族的字 ${total} 個，一起記更快</b><small>${escH(peek)}${total > 4 ? '…' : ''}</small></span>
+                    <span class="fam-go">看字卡</span></button>`;
+            })() : '');
         // 同一家族的字：在單字卡下方畫成大字卡（單字、詞性、中文、例句），單字卡模式點卡片可以打開
         const STATUS_NAME = { familiar: '熟', unfamiliar: '不熟', new: '還沒學' };
         const playSvg = {{ PLAY_ICON | tojson }};
@@ -736,6 +770,7 @@
             below.hidden = !withWords.length;
         }
         box.hidden = false;
+        fitCard();
     }
     async function showRootRecs() {
         const el = document.getElementById('root-recs');
