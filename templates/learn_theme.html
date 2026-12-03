@@ -24,7 +24,6 @@
         body:not(.site) .header .actions .btn { padding: 0 20px; font-size: 16px; }   /* 蓋過 theme.css 手機版 .header .btn 的大內距 */
         .btn { padding: 0 20px; height: 50px; box-sizing: border-box; font-size: 16px; border-radius: 999px; font-weight: bold; text-decoration: none;
                display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
-        .btn .ui-ic { width: 18px; height: 18px; }
         .btn-learn { color: var(--cta-ink); }
         .how { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
         .dex-title { font-size: 18px; margin: 26px 0 10px; color: var(--ink); }
@@ -33,9 +32,7 @@
         .btn-weak .cnt { font-weight: normal; color: var(--muted); font-size: 14px; }
         .btn-weak:hover { background: var(--brand-paper); box-shadow: inset 0 0 0 1px var(--brand-ink); }
         .btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-        @media (max-width: 480px) { .actions { gap: 10px; } .actions .btn { flex: 1 1 0; gap: 6px; } body:not(.site) .header .actions .btn { padding: 0 10px; font-size: 15px; } .actions .btn-weak { flex-grow: 1.4; }
-            .btn-weak .ui-ic { display: none; } }
-        @media (max-width: 360px) { .actions { flex-direction: column; } .actions .btn { flex: none; width: 100%; } .btn-weak .ui-ic { display: inline-block; } }
+        @media (max-width: 480px) { .actions { gap: 10px; } .actions .btn { flex: 1 1 0; gap: 6px; } body:not(.site) .header .actions .btn { padding: 0 10px; font-size: 15px; } .actions .btn-weak { flex-grow: 1.4; } }
         .btn.disabled { background: var(--line); color: var(--muted); pointer-events: none; }
 
         .letters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; }
@@ -107,13 +104,13 @@
         <div class="actions">
             <a class="btn btn-learn {% if not swipe_count %}disabled{% endif %}"
                href="{{ url_for('learn_study', student_id=student.id, theme_key=theme.key, mode='swipe', letter=letter) }}">
-                {{ icon('swipe') }}<span>開始</span>
+                <span>開始</span>
             </a>
             {# 沒有不熟的字時不顯示，免得多一顆按不下去的灰按鈕 #}
             {% if weak_count %}
             <a class="btn btn-weak"
                href="{{ url_for('learn_study', student_id=student.id, theme_key=theme.key, mode='weak', letter=letter) }}">
-                {{ icon('refresh') }}<span>只練不熟區{{ scope }}</span><span class="cnt">{{ [weak_count, batch]|min }} 個</span>
+                <span>只練不熟區{{ scope }}</span><span class="cnt">{{ [weak_count, batch]|min }} 個</span>
             </a>
             {% endif %}
         </div>
