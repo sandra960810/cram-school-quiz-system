@@ -97,6 +97,8 @@ admin.py            工作人員後台 /admin：帳號密碼登入、工作人�
 admin_bank.py       管理員後台 /admin/bank：聽說讀寫題庫的新增、編輯、刪除（編輯頁的前端在 static/admin_bank.js）
 bank_store.py       題庫存取層：原始題庫＋後台改動（instance/bank_edits/，不進 git）
 reset_admin_password.bat  忘記管理者密碼時移除管理者帳號（工作人員帳號保留），回到本機重新建立（tools/reset_admin.py）
+deploy/             雲端主機（Vultr Ubuntu 24.04）部署工具：cloud_setup.sh 一鍵安裝（gunicorn＋Caddy＋systemd＋每日備份）、
+                    Caddyfile（自動 https；tlc.tw 區塊切換日再打開）、update.sh（雲端版 run.bat）、MIGRATE.md（完整搬家步驟）
 topik/              韓檢 1～6 級單字 CSV 與來源說明（README.md）
 static/hangul_keyboard.js  韓文鍵盤（樣式 hangul_keyboard.css）：韓檢單字測驗的打字題、模擬考寫作用（沒有韓文輸入法的電腦、手機也能打）
 jlpt/               日檢 N5～N1 單字 CSV（含「讀音」欄）與來源說明（README.md）
