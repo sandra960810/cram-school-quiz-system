@@ -1,0 +1,20 @@
+# 網站前端：對外 https、轉給本機 5000 埠的網站
+# tlc.tw 的區塊等網址切換那天再打開（憑證要等 DNS 指過來才申請得到）
+
+www.trinity413.com {
+    encode gzip
+    reverse_proxy 127.0.0.1:5000
+}
+
+trinity413.com {
+    redir https://www.trinity413.com{uri} permanent
+}
+
+# ── 網址切換那天，把下面整段的 # 拿掉，並把上面 trinity413 的兩段改成轉址到 www.tlc.tw ──
+# www.tlc.tw {
+#     encode gzip
+#     reverse_proxy 127.0.0.1:5000
+# }
+# tlc.tw {
+#     redir https://www.tlc.tw{uri} permanent
+# }
