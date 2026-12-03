@@ -58,6 +58,9 @@
     --ok: #1f8a4c;     --ok-ink: #176b3a;   --ok-300: #9fd5b4;  --ok-50: #e3f4ea;
     --bad: #c23b2e;    --bad-ink: #93281e;  --bad-300: #f0a49b; --bad-50: #fbe6e3;
     --warn: #c46a12;   --warn-ink: #8a4a0c; --warn-300: #f2c48f; --warn-50: #fdf1e2;
+    /* 單字圖鑑卡片的熟／不熟（2026-12 使用者反映 --ok／--warn 的綠、橘整張上色太突兀）：同色相、低彩度，和米白底、芥末黃協調 */
+    --dex-ok: #5e8a6e;    --dex-ok-50: #edf2ec;
+    --dex-weak: #b07d3c;  --dex-weak-50: #f6eee0;
     --star: #f2b705;   --star-ink: #a87d00; --star-50: #fff8e0;
     /* 圖表的系列色（AI 學習報告）：依序使用，不循環；已用色盲檢查工具驗過（白底、相鄰兩色色盲也分得出來） */
     --chart-1: #3a6ea5; --chart-2: #d07b35; --chart-3: #7a5aa6; --chart-4: #2b9470;
@@ -163,7 +166,7 @@ body:not(.site) :is(.bar > div, .progress-bar div) { background: var(--accent); 
 /* 輸入框圓角、聚焦時近黑框 */
 body:not(.site) :is(input[type=text], input[type=password], input[type=email], input[type=tel], input[type=search], select, textarea) { border-radius: 12px; }
 /* 還沒學、還沒開放的卡片：淺一點的米灰，不要比底色重太多 */
-body:not(.site) .dex-card.new { background: var(--surface-2); }
+body:not(.site) .dex-card.new { background: var(--surface-2); border-top: 3px solid var(--line-strong); }
 body:not(.site) .theme-card.empty { background: var(--surface-2); }
 body:not(.site) :is(.dex-card, .fav-card) { border-radius: 14px; }
 
