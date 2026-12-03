@@ -49,8 +49,8 @@
         .zone .cnt { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 6px; border-radius: 10px; background: var(--surface-2); font-size: 12px; }
         .zone.active { color: white; }
         .zone.active[data-zone="all"] { background: var(--ink); }
-        .zone.active[data-zone="familiar"] { background: var(--ok); }
-        .zone.active[data-zone="unfamiliar"] { background: var(--warn); }
+        .zone.active[data-zone="familiar"] { background: var(--dex-ok); }
+        .zone.active[data-zone="unfamiliar"] { background: var(--dex-weak); }
         .zone.active[data-zone="new"] { background: var(--muted-2); }
         .zone.active .cnt { background: rgba(255,255,255,0.3); }
 
@@ -63,22 +63,22 @@
         .dex-card .reading { font-size: 13px; color: var(--muted); margin: -3px 0 4px; }
         a.dex-card:hover { transform: translateY(-3px); box-shadow: var(--edge-raised); }
         .tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
-        /* 熟／不熟／還沒學（2026-12 使用者反映整張染橘、染綠「怪怪的」）：
-           卡片一律白底、單字近黑字，狀態只用右上角的小標籤和單字前的小圓點表示，不整張上色、不加彎曲的色條 */
-        .dex-card { background: #fff; }
-        .dex-card .word::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: middle; position: relative; top: -2px; background: var(--line-strong); }
-        .dex-card.familiar .word::before { background: var(--ok); }
-        .dex-card.unfamiliar .word::before { background: var(--warn); }
-        .dex-card .word { color: var(--ink); }
-        .dex-card.familiar .tag { background: var(--ok-50); color: var(--ok); }
-        .dex-card.unfamiliar .tag { background: var(--warn-50); color: var(--warn); }
-        /* 還沒學：淡淡的米灰底、字顏色淡一點 */
-        .dex-card.new { background: var(--surface-2); }
+        /* 熟（綠）、不熟（橘）用低彩度的 --dex-ok／--dex-weak（2026-12 使用者反映原本的橘綠太突兀，保留整張上色的樣式只調顏色） */
+        /* 從單字卡回來時瀏覽器把焦點放回卡片：用淡霧藍框，不要黑框 */
+        .dex-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        /* 熟：綠色 */
+        .dex-card.familiar { background: var(--dex-ok-50); border-top: 4px solid var(--dex-ok); }
+        .dex-card.familiar .word { color: var(--dex-ok); }
+        .dex-card.familiar .tag { background: var(--dex-ok-50); color: var(--dex-ok); }
+        /* 不熟：橘色 */
+        .dex-card.unfamiliar { background: var(--dex-weak-50); border-top: 4px solid var(--dex-weak); }
+        .dex-card.unfamiliar .word { color: var(--dex-weak); }
+        .dex-card.unfamiliar .tag { background: var(--dex-weak-50); color: var(--dex-weak); }
+        /* 還沒學：灰色 */
+        .dex-card.new { background: var(--line); border-top: 4px solid var(--muted-2); color: var(--muted); }
         .dex-card.new .word { color: var(--muted); }
         .dex-card.new .meaning { color: var(--muted); }
-        .dex-card.new .tag { background: #fff; color: var(--muted); }
-        /* 從單字卡回來時瀏覽器會把焦點放回卡片：用淡淡的霧藍框，不要黑框 */
-        .dex-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .dex-card.new .tag { background: var(--surface-2); color: var(--muted); }
         .fav-mark { color: var(--star); font-size: 16px; line-height: 1; margin-left: 4px; }
         .empty-msg { text-align: center; color: var(--muted); padding: 40px; }
     </style>

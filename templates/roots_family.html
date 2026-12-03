@@ -28,14 +28,12 @@
         .dex-card .word { font-size: 20px; font-weight: bold; margin-bottom: 5px; word-break: break-word; }
         .dex-card .meaning { font-size: 14px; color: var(--ink-2); }
         .dex-card .tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: bold; display: inline-block; margin-bottom: 6px; }
-        /* 熟／不熟只用小標籤表示，卡片白底、單字近黑字（2026-12 使用者反映整張橘色綠色怪怪的） */
-        .dex-card { background: #fff; }
-        .dex-card .word { color: var(--ink); }
-        .dex-card.familiar .tag { background: var(--ok-50); color: var(--ok); }
-        .dex-card.unfamiliar .tag { background: var(--warn-50); color: var(--warn); }
-        .dex-card.new { background: var(--surface-2); }
+        .dex-card.familiar { background: var(--dex-ok-50); border-top: 4px solid var(--dex-ok); }
+        .dex-card.familiar .word, .dex-card.familiar .tag { color: var(--dex-ok); }
+        .dex-card.unfamiliar { background: var(--dex-weak-50); border-top: 4px solid var(--dex-weak); }
+        .dex-card.unfamiliar .word, .dex-card.unfamiliar .tag { color: var(--dex-weak); }
+        .dex-card.new { background: var(--line); border-top: 4px solid var(--muted-2); color: var(--muted); }
         .dex-card.new .word, .dex-card.new .meaning { color: var(--muted); }
-        .dex-card.new .tag { background: #fff; color: var(--muted); }
         .word .hl { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; }
     </style>
 </head>
