@@ -9,16 +9,7 @@
     }
 }
 
-www.trinity413.com {
-    import site
-}
-
-trinity413.com {
-    redir https://www.trinity413.com{uri} permanent
-}
-
-# 補習班原本的網址 tlc.tw（2026-12-04 在 PChome 把 @、www、m 改指到這台主機）
-# 先和 trinity413 並存；確認 tlc.tw 的鎖頭正常後，site_url 改成 https://www.tlc.tw，trinity413 再改成轉址
+# 正式網址 www.tlc.tw（2026-12-04 在 PChome 把 @、www、m 改指到這台主機；site_info.json 的 site_url 也是這個）
 www.tlc.tw {
     import site
 }
@@ -27,14 +18,18 @@ tlc.tw, m.tlc.tw {
     redir https://www.tlc.tw{uri} permanent
 }
 
+# trinity413 是過渡期的網址：全部轉到 www.tlc.tw，路徑照留，所以以前發出去的連結（登入頁、示範帳號）都還能用
+www.trinity413.com, trinity413.com {
+    redir https://www.tlc.tw{uri} permanent
+}
+
 # ── 補習班以前的各科網址：DNS 改指到這台主機後，把那一行的 # 拿掉再 systemctl reload caddy ──
 # 每個網址直接轉到對應的科目頁；還沒指過來的不要打開（Caddy 會一直申請憑證失敗）
-# 官網正式網址換成 www.tlc.tw 那天，把下面的 www.trinity413.com 也一起換掉
-# trinityedu.com.tw, www.trinityedu.com.tw { redir https://www.trinity413.com/ permanent }
-# edutrinity.com.tw, www.edutrinity.com.tw { redir https://www.trinity413.com/ permanent }
-# tlctoeic.tw, www.tlctoeic.tw { redir https://www.trinity413.com/?exam=toeic permanent }
-# tlcielts.tw, www.tlcielts.tw { redir https://www.trinity413.com/?exam=ielts permanent }
-# tlctoelf.tw, www.tlctoelf.tw { redir https://www.trinity413.com/?exam=toefl permanent }
-# tlcjapan.tw, www.tlcjapan.tw { redir https://www.trinity413.com/?exam=jlpt permanent }
-# tlckorea.tw, www.tlckorea.tw { redir https://www.trinity413.com/?exam=topik permanent }
+# trinityedu.com.tw, www.trinityedu.com.tw { redir https://www.tlc.tw/ permanent }
+# edutrinity.com.tw, www.edutrinity.com.tw { redir https://www.tlc.tw/ permanent }
+# tlctoeic.tw, www.tlctoeic.tw { redir https://www.tlc.tw/?exam=toeic permanent }
+# tlcielts.tw, www.tlcielts.tw { redir https://www.tlc.tw/?exam=ielts permanent }
+# tlctoelf.tw, www.tlctoelf.tw { redir https://www.tlc.tw/?exam=toefl permanent }
+# tlcjapan.tw, www.tlcjapan.tw { redir https://www.tlc.tw/?exam=jlpt permanent }
+# tlckorea.tw, www.tlckorea.tw { redir https://www.tlc.tw/?exam=topik permanent }
 # wkedu.com.tw 是補習班信箱（service@wkedu.com.tw），DNS 一律不動、不放在這裡
