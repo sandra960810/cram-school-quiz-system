@@ -225,7 +225,7 @@
     if (!box) return;
     var track = box.querySelector('.h-track'), slides = box.querySelectorAll('[data-slide]'),
         dotBox = box.querySelector('.h-dots'), dots = box.querySelectorAll('[data-dot]');
-    var MS = 4000, i = 0, timer = null, held = false;
+    var MS = 2000, i = 0, timer = null, held = false;
     box.style.setProperty('--slide-ms', MS + 'ms');
     function show(n) {
         i = (n + slides.length) % slides.length;
