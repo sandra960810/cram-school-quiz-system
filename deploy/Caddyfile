@@ -24,3 +24,15 @@ trinity413.com {
 # tlc.tw {
 #     redir https://www.tlc.tw{uri} permanent
 # }
+
+# ── 補習班以前的各科網址：DNS 改指到這台主機後，把那一行的 # 拿掉再 systemctl reload caddy ──
+# 每個網址直接轉到對應的科目頁；還沒指過來的不要打開（Caddy 會一直申請憑證失敗）
+# 官網正式網址換成 www.tlc.tw 那天，把下面的 www.trinity413.com 也一起換掉
+# trinityedu.com.tw, www.trinityedu.com.tw { redir https://www.trinity413.com/ permanent }
+# edutrinity.com.tw, www.edutrinity.com.tw { redir https://www.trinity413.com/ permanent }
+# tlctoeic.tw, www.tlctoeic.tw { redir https://www.trinity413.com/?exam=toeic permanent }
+# tlcielts.tw, www.tlcielts.tw { redir https://www.trinity413.com/?exam=ielts permanent }
+# tlctoelf.tw, www.tlctoelf.tw { redir https://www.trinity413.com/?exam=toefl permanent }
+# tlcjapan.tw, www.tlcjapan.tw { redir https://www.trinity413.com/?exam=jlpt permanent }
+# tlckorea.tw, www.tlckorea.tw { redir https://www.trinity413.com/?exam=topik permanent }
+# wkedu.com.tw 是補習班信箱（service@wkedu.com.tw），DNS 一律不動、不放在這裡
