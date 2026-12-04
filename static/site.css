@@ -1250,15 +1250,15 @@ html { scroll-behavior: smooth; }
    週年慶那張：咖啡色底（使用者要求咖啡色、但不要照 FB 例圖）＋細格線、背後大字浮水印、一道斜向流光；
    左上「限時優惠・倒數 N 天」標籤、超大粗體「週年慶」、右上超大「85 折」、四項加碼編號卡片、橘色大按鈕 */
 .h-slides { position: absolute; inset: 0; overflow: hidden; clip-path: inset(0); }
-.h-track { display: flex; height: 100%; transition: transform .8s cubic-bezier(.77, 0, .18, 1); will-change: transform; }
+.h-track { display: flex; height: 100%; transition: transform .5s cubic-bezier(.77, 0, .18, 1); will-change: transform; }
 .h-slides { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .h-slides.is-dragging { cursor: grabbing; }
 .h-slides a, .h-slides button { cursor: pointer; }
 .h-slide { position: relative; flex: 0 0 100%; width: 100%; height: 100%; overflow: hidden; box-sizing: border-box; min-width: 0; }
 .h-slide > .h-hero-tech { position: absolute; inset: 0; margin: 0; aspect-ratio: auto; }
-.h-slide .h-promo-head, .h-slide .h-promo-off, .h-slide .h-promo-list, .h-slide .h-promo-cta { transition: opacity .7s ease .35s, transform .9s cubic-bezier(.2, .8, .2, 1) .35s; }
+.h-slide .h-promo-head, .h-slide .h-promo-off, .h-slide .h-promo-list, .h-slide .h-promo-cta { transition: opacity .35s ease .15s, transform .45s cubic-bezier(.2, .8, .2, 1) .15s; }
 .h-slide:not(.is-on) .h-promo-head, .h-slide:not(.is-on) .h-promo-list, .h-slide:not(.is-on) .h-promo-cta { opacity: 0; transform: translateY(18px); }
-.h-slide:not(.is-on) .h-promo-off { opacity: 0; transform: scale(.7) rotate(-8deg); }
+.h-slide:not(.is-on) .h-promo-off { opacity: 0; transform: scale(.7); }
 .h-promo { background-color: var(--promo-brown); color: var(--promo-cream);
     background-image: radial-gradient(120% 90% at 85% 10%, color-mix(in srgb, var(--brand-gold) 22%, transparent), transparent 60%),
                       linear-gradient(color-mix(in srgb, var(--promo-brown-2) 50%, transparent) 1px, transparent 1px),
@@ -1284,11 +1284,12 @@ html { scroll-behavior: smooth; }
 .h-promo-date i { font-style: normal; font-size: 13.5px; font-weight: 700; letter-spacing: .08em; color: color-mix(in srgb, var(--promo-cream) 80%, transparent); }
 /* 折扣：超大數字、外圈芥末黃虛線圓 */
 .h-promo-off { grid-column: 2; grid-row: 1; align-self: start; position: relative; width: 168px; height: 168px; border-radius: 50%;
-    background: var(--promo-cream); color: var(--promo-brown); display: grid; place-content: center; text-align: center;
-    box-shadow: 0 0 0 6px var(--promo-brown), 0 0 0 7px var(--brand-gold); transform: rotate(-8deg); }
+    background: var(--promo-cream); color: var(--promo-brown); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+    box-shadow: 0 0 0 6px var(--promo-brown), 0 0 0 7px var(--brand-gold); }
+.h-promo-off .o-n { display: flex; align-items: baseline; justify-content: center; gap: 3px; }
 .h-promo-off .o-a { font-size: 14px; font-weight: 900; letter-spacing: .12em; }
 .h-promo-off b { font: 900 74px/.9 Arial, sans-serif; letter-spacing: -.03em; color: var(--promo-brown); }
-.h-promo-off small { position: absolute; right: 22px; bottom: 40px; font-size: 22px; font-weight: 900; }
+.h-promo-off small { font-size: 24px; font-weight: 900; line-height: 1; }
 /* 四項加碼：兩欄編號卡片 */
 .h-promo-list { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: relative; }
 .h-promo-list li { min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px; font-size: 16.5px; font-weight: 900; letter-spacing: .02em;
@@ -1304,12 +1305,12 @@ html { scroll-behavior: smooth; }
 .h-promo a.h-promo-line:hover { color: var(--brand-gold); }
 @media (prefers-reduced-motion: no-preference) {
     .h-promo.is-on .h-promo-shine { animation: promo-shine 4.5s ease-in-out .9s infinite; }
-    .h-promo.is-on .h-promo-off { animation: promo-pop 2.4s ease-in-out 1.4s infinite; }
+    .h-promo.is-on .h-promo-off { animation: promo-pop 1.6s ease-in-out .6s infinite; }
 }
 @keyframes promo-shine { 0% { left: -50%; } 45%, 100% { left: 130%; } }
-@keyframes promo-pop { 0%, 100% { transform: rotate(-8deg) scale(1); } 50% { transform: rotate(-8deg) scale(1.05); } }
+@keyframes promo-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .h-track { transition: none; } }
-/* 輪播進度條：目前那張的短線 6 秒填滿 */
+/* 輪播進度條：目前那張的短線填滿就換張 */
 .h-dots { position: absolute; right: 24px; bottom: 20px; display: flex; gap: 8px; z-index: 3; }
 .h-dots button { position: relative; width: 34px; height: 4px; padding: 0; border: 0; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, #fff 32%, transparent); cursor: pointer; }
 .h-dots button i { position: absolute; inset: 0; width: 0; background: var(--brand-gold); }
@@ -1322,7 +1323,7 @@ html { scroll-behavior: smooth; }
     .h-promo-title { font-size: 76px; }
     .h-promo-off { width: 128px; height: 128px; }
     .h-promo-off b { font-size: 56px; }
-    .h-promo-off small { right: 14px; bottom: 30px; font-size: 18px; }
+    .h-promo-off small { font-size: 19px; }
     .h-promo-list { grid-template-columns: 1fr; gap: 7px; }
     .h-promo-list li { font-size: 15px; padding: 9px 12px; }
 }
@@ -1337,7 +1338,8 @@ html { scroll-behavior: smooth; }
     .h-promo-off { width: 104px; height: 104px; box-shadow: 0 0 0 4px var(--promo-brown), 0 0 0 5px var(--brand-gold); }
     .h-promo-off .o-a { font-size: 11px; }
     .h-promo-off b { font-size: 44px; }
-    .h-promo-off small { right: 10px; bottom: 24px; font-size: 15px; }
+    .h-promo-off small { font-size: 16px; }
+    .h-promo-off { gap: 3px; }
     .h-promo-list { grid-template-columns: 1fr 1fr; gap: 6px; }
     .h-promo-list li { font-size: 12.5px; padding: 7px 8px; gap: 6px; border-radius: 8px; }
     .h-promo-list li em { font-size: 11px; }

@@ -52,7 +52,7 @@
             </div>
             <div class="h-promo-off" aria-label="{{ promo.discount|join('') }}">
                 <span class="o-a">{{ promo.discount[0] }}</span>
-                <b>{{ promo.discount[1] }}</b><small>{{ promo.discount[2] }}</small>
+                <span class="o-n"><b>{{ promo.discount[1] }}</b><small>{{ promo.discount[2] }}</small></span>
             </div>
             <ol class="h-promo-list">{% for x in promo.benefits %}<li><em>{{ '%02d'|format(loop.index) }}</em>{{ x }}</li>{% endfor %}</ol>
             <div class="h-promo-cta">
