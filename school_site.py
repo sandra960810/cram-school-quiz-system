@@ -571,7 +571,32 @@ def home():
                             f"專屬學習規劃、免費多益程度測驗。免費諮詢、加 LINE 了解課程。",
                 keywords=[f"{c['name']}{k}" for c in d['campuses'][:5] for k in ('補習班', '多益補習班', '英文補習班')]
                          + ['多益補習班', '雅思補習班', '日文補習班', '韓文補習班', '托福補習班'],
-                jsonld=[org_jsonld()], hero=hero, reviews=reviews_for(d, hero['c']['key']))
+                jsonld=[org_jsonld()], hero=hero, reviews=reviews_for(d, hero['c']['key']), promo=current_promo())
+
+
+# 首頁主視覺的活動輪播（2026-12 使用者要求：主視覺那塊和週年慶訊息輪播，內容參考 FB 封面、排版照官網風格）。
+# 只在 start～end（台灣日期，含頭尾）顯示，過了自動消失、主視覺回到只有科技感面板；下次活動改這裡即可
+PROMO = {
+    'start': '2026-12-03', 'end': '2026-12-25',
+    'eyebrow': 'DECEMBER ANNIVERSARY',
+    'title': '週年慶',
+    'dates': '12/3 – 12/25',
+    'tags': ['實體課', '線上直播課', 'AI學習系統'],
+    'discount': ('最高享', '85', '折'),
+    'benefits': ['加碼送 英日韓課程', '加碼送 專屬 AI學習系統', '第 2 套再享 5 折', '分期付款 0 利率'],
+    'line_id': '@qty24085h',
+}
+
+
+def current_promo():
+    from datetime import date
+    from exams import today_tw
+    p = PROMO
+    if not p:
+        return None
+    if date.fromisoformat(p['start']) <= today_tw() <= date.fromisoformat(p['end']):
+        return p
+    return None
 
 
 def reviews_for(d, key, n=9):

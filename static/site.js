@@ -214,3 +214,33 @@
     window.addEventListener('resize', end);
     end();
 })();
+
+
+// 首頁主視覺輪播（2026-12 使用者要求：科技感面板和週年慶訊息輪流出現）：每 6 秒換一張，
+// 滑鼠停在上面或用鍵盤操作時暫停，點下面的短線或手機左右滑可以切換；切到別的分頁不跑
+(function heroSlides() {
+    var box = document.querySelector('[data-hero-slides]');
+    if (!box) return;
+    var slides = box.querySelectorAll('[data-slide]'), dots = box.querySelectorAll('[data-dot]');
+    var i = 0, timer = null, hold = false;
+    function show(n) {
+        i = (n + slides.length) % slides.length;
+        slides.forEach(function (s, k) { s.classList.toggle('is-on', k === i); s.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
+        dots.forEach(function (d, k) { d.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+    }
+    function start() { stop(); timer = setInterval(function () { if (!hold && !document.hidden) show(i + 1); }, 6000); }
+    function stop() { if (timer) clearInterval(timer); timer = null; }
+    dots.forEach(function (d) { d.addEventListener('click', function () { show(+d.dataset.dot); start(); }); });
+    box.addEventListener('mouseenter', function () { hold = true; });
+    box.addEventListener('mouseleave', function () { hold = false; });
+    box.addEventListener('focusin', function () { hold = true; });
+    box.addEventListener('focusout', function () { hold = false; });
+    var x0 = null;
+    box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchend', function (e) {
+        if (x0 === null) return;
+        var dx = e.changedTouches[0].clientX - x0; x0 = null;
+        if (Math.abs(dx) > 40) { show(i + (dx < 0 ? 1 : -1)); start(); }
+    }, { passive: true });
+    show(0); start();
+})();
