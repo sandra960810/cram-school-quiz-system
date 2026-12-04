@@ -594,8 +594,9 @@ def current_promo():
     p = PROMO
     if not p:
         return None
-    if date.fromisoformat(p['start']) <= today_tw() <= date.fromisoformat(p['end']):
-        return p
+    today, end = today_tw(), date.fromisoformat(p['end'])
+    if date.fromisoformat(p['start']) <= today <= end:
+        return dict(p, days_left=(end - today).days)   # 倒數天數（最後一天是 0，顯示「最後一天」）
     return None
 
 
