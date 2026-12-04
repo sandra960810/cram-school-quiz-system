@@ -671,9 +671,9 @@ def contact():
                 return redirect(url_for('site.thanks'))
     if not session.get('site_csrf'):
         session['site_csrf'] = secrets.token_hex(16)
-    return page('site/contact.html', title='免費諮詢・預約試聽',
+    return page('site/contact.html', title='免費諮詢',
                 description=f"填寫資料預約{d['name']}免費諮詢，或加 LINE 直接詢問多益、雅思、托福、日文、韓文課程。",
-                keywords=['補習班諮詢', '預約試聽', '多益課程諮詢', '雅思課程諮詢'],
+                keywords=['補習班諮詢', '多益課程諮詢', '雅思課程諮詢'],
                 jsonld=[breadcrumb(('免費諮詢', abs_url('site.contact')))],
                 v=values, errors=errors, csrf=session['site_csrf'],
                 identities=IDENTITIES, contact_times=CONTACT_TIMES)
