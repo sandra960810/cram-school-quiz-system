@@ -225,12 +225,33 @@
     if (!box) return;
     var track = box.querySelector('.h-track'), slides = box.querySelectorAll('[data-slide]'),
         dotBox = box.querySelector('.h-dots'), dots = box.querySelectorAll('[data-dot]');
-    var MS = 1200, i = 0, timer = null, held = false;
+    var MS = 1800, i = 0, timer = null, held = false;
     box.style.setProperty('--slide-ms', MS + 'ms');
+    // 一直往同一個方向輪（使用者要求「不要來回，要下一張下一張」）：頭尾各放一張複製的，
+    // 最後一張往前滑到「第一張的複製」，滑完瞬間換回真的第一張，看起來就是無限往前
+    var N = slides.length, pos = 1, settleT = null;
+    function ghost(el) {
+        var c = el.cloneNode(true);
+        c.removeAttribute('data-slide'); c.classList.add('is-on', 'is-ghost'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
+        c.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); });
+        return c;
+    }
+    track.appendChild(ghost(slides[0]));
+    track.insertBefore(ghost(slides[N - 1]), slides[0]);
+    function place(px) { track.style.transform = 'translateX(calc(' + (-100 * pos) + '% + ' + (px || 0) + 'px))'; }
+    function settle() {   // 停在複製的那張時，瞬間換回真的那張
+        clearTimeout(settleT);
+        if (pos === i + 1) return;
+        pos = i + 1; track.style.transition = 'none'; place(); void track.offsetWidth; track.style.transition = '';
+    }
+    track.addEventListener('transitionend', function (e) { if (e.target === track) settle(); });
     function show(n) {
-        i = (n + slides.length) % slides.length;
+        settle();
+        i = (n + N) % N;
+        pos = n >= N ? N + 1 : n < 0 ? 0 : i + 1;
         track.style.transition = '';
-        track.style.transform = 'translateX(' + (-100 * i) + '%)';
+        place();
+        if (pos !== i + 1) settleT = setTimeout(settle, 700);
         slides.forEach(function (s, k) { s.classList.toggle('is-on', k === i); s.setAttribute('aria-hidden', k === i ? 'false' : 'true'); s.inert = k !== i; });
         dots.forEach(function (d, k) {
             d.setAttribute('aria-selected', k === i ? 'true' : 'false');
@@ -250,7 +271,7 @@
     box.addEventListener('pointerdown', function (e) {
         if (e.button !== 0 || e.target.closest('.h-dots')) return;
         drag = { x: e.clientX, y: e.clientY, t: Date.now(), w: box.clientWidth, dx: 0, on: false, id: e.pointerId };
-        moved = false; clearTimeout(timer);
+        moved = false; clearTimeout(timer); settle();
     });
     box.addEventListener('pointermove', function (e) {
         if (!drag || e.pointerId !== drag.id) return;
@@ -261,11 +282,9 @@
             drag.on = true; moved = true; box.classList.add('is-dragging');
             try { box.setPointerCapture(e.pointerId); } catch (err) {}
         }
-        // 兩端多拖只走一點點（像有彈性）
-        if ((i === 0 && dx > 0) || (i === slides.length - 1 && dx < 0)) dx = dx / 3;
         drag.dx = dx;
         track.style.transition = 'none';
-        track.style.transform = 'translateX(calc(' + (-100 * i) + '% + ' + dx + 'px))';
+        place(dx);
     });
     function end(e) {
         if (!drag) return;
@@ -274,11 +293,12 @@
         var fast = Math.abs(d.dx) / Math.max(1, Date.now() - d.t) > 0.5;
         var n = i;
         if (Math.abs(d.dx) > d.w / 6 || (fast && Math.abs(d.dx) > 20)) n = i + (d.dx < 0 ? 1 : -1);
-        show(Math.max(0, Math.min(slides.length - 1, n)));
+        show(n);
     }
     box.addEventListener('pointerup', end);
     box.addEventListener('pointercancel', end);
     box.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);   // 拖完不要誤點到按鈕
     box.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    track.style.transition = 'none'; place(); void track.offsetWidth;   // 一開始直接就位，不要從複製的那張滑進來
     show(0);
 })();
