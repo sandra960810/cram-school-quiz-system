@@ -1,5 +1,5 @@
 # 網站前端：對外 https、轉給本機 5000 埠的網站
-# tlc.tw 的區塊等網址切換那天再打開（憑證要等 DNS 指過來才申請得到）
+# 新網址要等 DNS 指到這台主機後才加進來（憑證要等 DNS 指過來才申請得到）
 
 # 網站用 Cf-Connecting-Ip 認訪客 IP（諮詢表單、登入次數限制）；這裡一律換成真正連線的 IP，訪客自己帶的不算
 (site) {
@@ -17,13 +17,15 @@ trinity413.com {
     redir https://www.trinity413.com{uri} permanent
 }
 
-# ── 網址切換那天，把下面整段的 # 拿掉，並把上面 trinity413 的兩段改成轉址到 www.tlc.tw ──
-# www.tlc.tw {
-#     import site
-# }
-# tlc.tw {
-#     redir https://www.tlc.tw{uri} permanent
-# }
+# 補習班原本的網址 tlc.tw（2026-12-04 在 PChome 把 @、www、m 改指到這台主機）
+# 先和 trinity413 並存；確認 tlc.tw 的鎖頭正常後，site_url 改成 https://www.tlc.tw，trinity413 再改成轉址
+www.tlc.tw {
+    import site
+}
+
+tlc.tw, m.tlc.tw {
+    redir https://www.tlc.tw{uri} permanent
+}
 
 # ── 補習班以前的各科網址：DNS 改指到這台主機後，把那一行的 # 拿掉再 systemctl reload caddy ──
 # 每個網址直接轉到對應的科目頁；還沒指過來的不要打開（Caddy 會一直申請憑證失敗）
