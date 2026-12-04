@@ -9,9 +9,10 @@
 **2026-12-03 起跑在雲端主機**（Vultr 東京，Ubuntu 24.04，IP `167.179.111.28`，程式在 `/opt/quiz-system`）：
 gunicorn（systemd 服務 `quiz-web`，開機自動啟動、掛了自動重啟）＋Caddy（自動 https，設定 `deploy/Caddyfile`），
 每天自動備份資料庫到 `/opt/quiz-backups`（留 30 天），Vultr 也開了整台自動備份。
-官網正式網址 **https://www.trinity413.com**（使用者在 Cloudflare 買的，DNS 的 `@` 與 `www` 都是 A 紀錄指向主機、灰色雲朵 DNS only，Caddy 才能自己拿憑證）。
-之後要換成補習班原本的 **www.tlc.tw**（DNS 在台灣大哥大 cyberdns.tw、由別的同事管理，交接文件「tlc.tw 網址切換說明」已填好主機 IP；
-**MX、TXT 是 Google Workspace 信箱，一律不能動**）。同事改好後：打開 Caddyfile 的 tlc.tw 區塊、trinity413 改成轉址、`site_info.json` 的 `site_url` 改成 https://www.tlc.tw，Search Console 加新資源並做網址異動。
+官網正式網址 **https://www.tlc.tw**（2026-12-04 切換）：tlc.tw 註冊在 **PChome 買網址**（myname.pchome.com.tw，DNS 是 PChome 代管 ns1/ns2.cyberdns.tw，2027-06 到期），
+`@`、`www`、`m` 三筆 A 紀錄指向主機，tlc.tw、m.tlc.tw 轉到 www；**MX、TXT、mail、google… 是 Google Workspace 信箱，一律不能動**（sys、edm、learning 是別的系統，也不要動）。
+過渡期用的 **trinity413.com**（Cloudflare，A 紀錄、灰色雲朵 DNS only）照樣指著主機，Caddy 把整站轉到 www.tlc.tw（路徑照留，舊連結都能用）。Search Console 要加 https://www.tlc.tw/ 資源並做網址異動。
+補習班以前的各科網址（tlctoeic.tw、tlcielts.tw、tlctoelf.tw、tlcjapan.tw、tlckorea.tw）2026-12 查過已過期沒人註冊；重新買回來後 DNS 指到主機、把 Caddyfile 那一行打開即可
 
 - **雲端的資料庫是正本**（學生紀錄、諮詢名單）。`instance/quiz.db` 雖然有進 git，**絕對不要把別處的 quiz.db 複製到主機上**，也不要從主機以外的地方改資料
 - **部署**：PR 合併進 main 後，在主機上跑 `bash /opt/quiz-system/deploy/update.sh`（備份 → 拉程式（會保護主機上的 quiz.db）→ 裝套件 → 匯入單字 → 重啟）。
@@ -105,7 +106,7 @@ admin_bank.py       管理員後台 /admin/bank：聽說讀寫題庫的新增、
 bank_store.py       題庫存取層：原始題庫＋後台改動（instance/bank_edits/，不進 git）
 reset_admin_password.bat  忘記管理者密碼時移除管理者帳號（工作人員帳號保留），回到本機重新建立（tools/reset_admin.py）
 deploy/             雲端主機（Vultr Ubuntu 24.04）部署工具：cloud_setup.sh 一鍵安裝（gunicorn＋Caddy＋systemd＋每日備份）、
-                    Caddyfile（自動 https；tlc.tw 區塊切換日再打開）、update.sh（部署：拉最新程式並重啟）、MIGRATE.md（完整搬家步驟）
+                    Caddyfile（自動 https；正式網址 www.tlc.tw，trinity413 轉址過去）、update.sh（部署：拉最新程式並重啟）、MIGRATE.md（完整搬家步驟）
 topik/              韓檢 1～6 級單字 CSV 與來源說明（README.md）
 static/hangul_keyboard.js  韓文鍵盤（樣式 hangul_keyboard.css）：韓檢單字測驗的打字題、模擬考寫作用（沒有韓文輸入法的電腦、手機也能打）
 jlpt/               日檢 N5～N1 單字 CSV（含「讀音」欄）與來源說明（README.md）
@@ -566,7 +567,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 四項標準 FC／LR／GRA／P 由 AI 給整數 Band，總分在 Python 端平均後進位
 - 頁面一定要保留「AI 評分不等於真實考試，只是模擬」；用 Gemini 時要提醒「免費方案的內容可能被 Google 使用」，
   並請學生不要在錄音裡說個資（問姓名時用英文名或化名）
-- 麥克風只能在 https 或本機網址（127.0.0.1）使用：正式網站都是 https，手機直接用 www.trinity413.com
+- 麥克風只能在 https 或本機網址（127.0.0.1）使用：正式網站都是 https，手機直接用 www.tlc.tw
 
 ## 出題要求
 
