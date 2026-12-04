@@ -35,36 +35,36 @@
     <div class="h-hero-art is-tech{{ " has-slides" if promo }}">
         {# 小字（使用者要求）：實體課・線上課・專屬 AI學習系統，各科都一樣 #}
         {# 2026-12 使用者要求：這塊和週年慶訊息輪播（school_site.PROMO，活動期間才有；site.js 的 heroSlides 每 6 秒換一張） #}
-        {% if promo %}<div class="h-slides" data-hero-slides>
-        <div class="h-slide is-on" data-slide>{% endif %}
+        {# 2026-12 使用者要求：這塊和週年慶訊息自動輪播（school_site.PROMO，活動期間才有）；
+           兩張排成一列左右滑動切換（site.js 的 heroSlides，每 6 秒，下方短線是進度條），週年慶那張要有廣告感 #}
+        {% if promo %}<div class="h-slides" data-hero-slides><div class="h-track">
+        <div class="h-slide" data-slide>{% endif %}
         {{ tech_panel(hc.en, 'AI MOCK TEST · INSTANT SCORE' if hc.key in mocks_ready else 'AI LEARNING SYSTEM', 7, 270, 'h-hero-tech', 44, ['實體課', '線上課', '專屬 AI學習系統']) }}
         {% if promo %}</div>
         <div class="h-slide h-promo" data-slide>
-            <div class="h-promo-main">
+            <span class="h-promo-mark" aria-hidden="true">ANNIVERSARY</span>
+            <span class="h-promo-shine" aria-hidden="true"></span>
+            <div class="h-promo-head">
+                <p class="h-promo-flag"><b>限時優惠</b>{% if promo.days_left %}<span>倒數 <em>{{ promo.days_left }}</em> 天</span>{% else %}<span>最後一天</span>{% endif %}</p>
                 <p class="h-promo-eye">{{ promo.eyebrow }}</p>
                 <p class="h-promo-title">{{ promo.title }}</p>
-                <p class="h-promo-tags">{% for t in promo.tags %}<span{% if loop.last %} class="is-ai"{% endif %}>{{ t }}</span>{% endfor %}</p>
-                <div class="h-promo-row">
-                    <p class="h-promo-date">{{ promo.dates }}</p>
-                    <div class="h-promo-off" aria-label="{{ promo.discount|join('') }}">
-                        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="o-bg"/><circle cx="50" cy="50" r="44" class="o-ring" pathLength="100"/><circle cx="50" cy="50" r="36" class="o-in"/></svg>
-                        <span class="o-a">{{ promo.discount[0] }}</span><b>{{ promo.discount[1] }}<small>{{ promo.discount[2] }}</small></b>
-                    </div>
-                </div>
+                <p class="h-promo-date"><span>{{ promo.dates }}</span><i>{% for t in promo.tags %}{% if not loop.first %} · {% endif %}{{ t }}{% endfor %}</i></p>
             </div>
-            <div class="h-promo-side">
-                <p class="h-promo-eye">BENEFITS</p>
-                <ul>{% for b in promo.benefits %}<li>{{ b }}</li>{% endfor %}</ul>
-                <div class="h-promo-cta">
-                    <a class="h-promo-btn" href="#consult">立即諮詢 <i aria-hidden="true">→</i></a>
-                    {% if s.line_url %}<a class="h-promo-line" href="{{ s.line_url }}" target="_blank" rel="noopener"><em>LINE ID</em>{{ promo.line_id }}</a>
-                    {% else %}<span class="h-promo-line"><em>LINE ID</em>{{ promo.line_id }}</span>{% endif %}
-                </div>
+            <div class="h-promo-off" aria-label="{{ promo.discount|join('') }}">
+                <span class="o-a">{{ promo.discount[0] }}</span>
+                <b>{{ promo.discount[1] }}</b><small>{{ promo.discount[2] }}</small>
+            </div>
+            <ol class="h-promo-list">{% for x in promo.benefits %}<li><em>{{ '%02d'|format(loop.index) }}</em>{{ x }}</li>{% endfor %}</ol>
+            <div class="h-promo-cta">
+                <a class="h-promo-btn" href="#consult">立即諮詢 <i aria-hidden="true">→</i></a>
+                {% if s.line_url %}<a class="h-promo-line" href="{{ s.line_url }}" target="_blank" rel="noopener"><em>LINE ID</em>{{ promo.line_id }}</a>
+                {% else %}<span class="h-promo-line"><em>LINE ID</em>{{ promo.line_id }}</span>{% endif %}
             </div>
         </div>
+        </div>
         <div class="h-dots" role="tablist" aria-label="主視覺輪播">
-            <button type="button" role="tab" aria-selected="true" aria-label="AI學習系統" data-dot="0"></button>
-            <button type="button" role="tab" aria-selected="false" aria-label="週年慶" data-dot="1"></button>
+            <button type="button" role="tab" aria-selected="true" aria-label="AI學習系統" data-dot="0"><i></i></button>
+            <button type="button" role="tab" aria-selected="false" aria-label="週年慶" data-dot="1"><i></i></button>
         </div>
         </div>{% endif %}
         <span class="t-hud t-hud-corners" aria-hidden="true"></span>
