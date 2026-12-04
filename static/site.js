@@ -216,18 +216,20 @@
 })();
 
 
-// 首頁主視覺輪播（2026-12 使用者要求：科技感面板和週年慶訊息自動輪播、切換要絲滑）：
-// 兩張排成一列，整列滑過去（CSS transition）；每 6 秒自動換、下方短線是進度條。
-// 用鍵盤操作時暫停；點短線或手機左右滑可以切換；切到別的分頁不跑，回來從頭計時
+// 首頁主視覺輪播（2026-12 使用者要求：科技感面板和週年慶訊息自動輪播、切換要絲滑、速度快一點、使用者可以自己滑）：
+// 兩張排成一列，整列滑過去（CSS transition）；每 4 秒自動換、下方短線是進度條。
+// 手機用手指、電腦用滑鼠按住左右拖都能切換（拖的時候畫面跟著手走，放開超過 1/6 寬或甩得快就換張）；
+// 點短線也能切換。用鍵盤操作時暫停；切到別的分頁不跑，回來從頭計時
 (function heroSlides() {
     var box = document.querySelector('[data-hero-slides]');
     if (!box) return;
     var track = box.querySelector('.h-track'), slides = box.querySelectorAll('[data-slide]'),
         dotBox = box.querySelector('.h-dots'), dots = box.querySelectorAll('[data-dot]');
-    var MS = 6000, i = 0, timer = null, held = false;
+    var MS = 4000, i = 0, timer = null, held = false;
     box.style.setProperty('--slide-ms', MS + 'ms');
     function show(n) {
         i = (n + slides.length) % slides.length;
+        track.style.transition = '';
         track.style.transform = 'translateX(' + (-100 * i) + '%)';
         slides.forEach(function (s, k) { s.classList.toggle('is-on', k === i); s.setAttribute('aria-hidden', k === i ? 'false' : 'true'); s.inert = k !== i; });
         dots.forEach(function (d, k) {
@@ -236,18 +238,47 @@
         });
         start();
     }
-    function start() { clearTimeout(timer); if (!held && !document.hidden) timer = setTimeout(function () { show(i + 1); }, MS); }
+    function start() { clearTimeout(timer); if (!held && !drag && !document.hidden) timer = setTimeout(function () { show(i + 1); }, MS); }
     function hold(on) { held = on; dotBox.classList.toggle('is-held', on); if (on) clearTimeout(timer); else show(i); }
     dots.forEach(function (d) { d.addEventListener('click', function () { show(+d.dataset.dot); }); });
     box.addEventListener('focusin', function (e) { if (e.target.matches(':focus-visible')) hold(true); });
     box.addEventListener('focusout', function () { if (held) hold(false); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) clearTimeout(timer); else show(i); });
-    var x0 = null;
-    box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
-    box.addEventListener('touchend', function (e) {
-        if (x0 === null) return;
-        var dx = e.changedTouches[0].clientX - x0; x0 = null;
-        if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1));
-    }, { passive: true });
+
+    // 拖曳切換（滑鼠、手指、觸控筆都走 pointer 事件；上下滑照樣捲頁面）
+    var drag = null, moved = false;
+    box.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 || e.target.closest('.h-dots')) return;
+        drag = { x: e.clientX, y: e.clientY, t: Date.now(), w: box.clientWidth, dx: 0, on: false, id: e.pointerId };
+        moved = false; clearTimeout(timer);
+    });
+    box.addEventListener('pointermove', function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.on) {
+            if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) { drag = null; start(); return; }   // 其實是上下捲
+            if (Math.abs(dx) < 8) return;
+            drag.on = true; moved = true; box.classList.add('is-dragging');
+            try { box.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        // 兩端多拖只走一點點（像有彈性）
+        if ((i === 0 && dx > 0) || (i === slides.length - 1 && dx < 0)) dx = dx / 3;
+        drag.dx = dx;
+        track.style.transition = 'none';
+        track.style.transform = 'translateX(calc(' + (-100 * i) + '% + ' + dx + 'px))';
+    });
+    function end(e) {
+        if (!drag) return;
+        var d = drag; drag = null; box.classList.remove('is-dragging');
+        if (!d.on) { start(); return; }
+        var fast = Math.abs(d.dx) / Math.max(1, Date.now() - d.t) > 0.5;
+        var n = i;
+        if (Math.abs(d.dx) > d.w / 6 || (fast && Math.abs(d.dx) > 20)) n = i + (d.dx < 0 ? 1 : -1);
+        show(Math.max(0, Math.min(slides.length - 1, n)));
+    }
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+    box.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);   // 拖完不要誤點到按鈕
+    box.addEventListener('dragstart', function (e) { e.preventDefault(); });
     show(0);
 })();
