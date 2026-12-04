@@ -1250,7 +1250,10 @@ html { scroll-behavior: smooth; }
    週年慶那張：咖啡色底（使用者要求咖啡色、但不要照 FB 例圖）＋細格線、背後大字浮水印、一道斜向流光；
    左上「限時優惠・倒數 N 天」標籤、超大粗體「週年慶」、右上超大「85 折」、四項加碼編號卡片、橘色大按鈕 */
 .h-slides { position: absolute; inset: 0; overflow: hidden; clip-path: inset(0); }
-.h-track { display: flex; height: 100%; transition: transform 1.05s cubic-bezier(.77, 0, .18, 1); will-change: transform; }
+.h-track { display: flex; height: 100%; transition: transform .8s cubic-bezier(.77, 0, .18, 1); will-change: transform; }
+.h-slides { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.h-slides.is-dragging { cursor: grabbing; }
+.h-slides a, .h-slides button { cursor: pointer; }
 .h-slide { position: relative; flex: 0 0 100%; width: 100%; height: 100%; overflow: hidden; box-sizing: border-box; min-width: 0; }
 .h-slide > .h-hero-tech { position: absolute; inset: 0; margin: 0; aspect-ratio: auto; }
 .h-slide .h-promo-head, .h-slide .h-promo-off, .h-slide .h-promo-list, .h-slide .h-promo-cta { transition: opacity .7s ease .35s, transform .9s cubic-bezier(.2, .8, .2, 1) .35s; }
