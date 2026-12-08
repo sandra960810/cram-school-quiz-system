@@ -1636,6 +1636,25 @@ def notify_request(name, kind, row):
     return t
 
 
+
+@bp.route('/myip')
+@hr_login
+def my_ip():
+    """查我的網路位址：員工人在校區、連著辦公室 Wi-Fi 打開這頁，把位址傳給管理者手動登記（2026-12 使用者要求，不用管理者親自跑一趟）。"""
+    ip = client_ip()
+    try:
+        ok = ipaddress.ip_address(ip).is_global
+    except ValueError:
+        ok = False
+    c = conn()
+    try:
+        hits = [campus_of(r['campus'], c)['label'] for r in c.execute('SELECT DISTINCT campus FROM campus_networks').fetchall()
+                if campus_of(r['campus'], c) and any(same_network(ip, n['ip']) for n in campus_networks(c, r['campus']))]
+    finally:
+        c.close()
+    return render_template('hr/myip.html', ip=ip, ok=ok, hits=hits)
+
+
 @bp.route('/manage/settings', methods=['GET', 'POST'])
 @hr_admin_required
 def manage_settings():
@@ -1672,12 +1691,19 @@ def manage_settings():
             c = conn()
             try:
                 if action == 'net_add':
-                    ip = client_ip()
+                    typed = (request.form.get('ip') or '').strip()
+                    ip = typed or client_ip()
                     try:
-                        ipaddress.ip_address(ip)
+                        addr = ipaddress.ip_address(ip)
                     except ValueError:
-                        flash('讀不到你現在的網路位址，請重新整理再試', 'warn')
+                        flash('網路位址格式不對，請照「查我的網路位址」頁面上的整串複製貼上' if typed
+                              else '讀不到你現在的網路位址，請重新整理再試', 'warn')
                         return redirect(url_for('hr.manage_settings'))
+                    if typed and not addr.is_global:
+                        flash('這是區域網路內部的位址（例如 192.168 開頭），不能用來分辨校區；'
+                              '請在校區打開「查我的網路位址」頁面，照上面顯示的位址填', 'warn')
+                        return redirect(url_for('hr.manage_settings'))
+                    ip = str(addr)
                     if any(same_network(ip, n['ip']) for n in campus_networks(c, slug)):
                         flash(f"你現在的網路已經登記在{camp['label']}了")
                     else:
@@ -1685,7 +1711,7 @@ def manage_settings():
                         c.execute('INSERT INTO campus_networks (campus, ip, label, added_by, added_at) VALUES (?, ?, ?, ?, ?)',
                                   (slug, ip, label, admin.staff_name(), admin._now()))
                         c.commit()
-                        admin.log_action(f"登記辦公室網路（{camp['label']}：{ip}）")
+                        admin.log_action(f"登記辦公室網路（{camp['label']}：{ip}{'，手動輸入' if typed else ''}）")
                         flash(f"已登記：之後{camp['label']}的員工要連著這個網路（{ip}）才能上下班打卡")
                 else:
                     nid = int(request.form.get('id') or 0)

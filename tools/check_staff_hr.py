@@ -540,6 +540,22 @@ fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 
 check(db.execute('SELECT COUNT(*) FROM campus_networks').fetchone()[0] == 0, '管理者可以移除登記的網路')
 check(clock(amy, 'in', TP[0], TP[1], ip=HOME)['ok'] and clock(amy, 'out', TP[0], TP[1], ip=HOME)['ok'], '移除後又只看定位')
 check('登記我現在連的網路' in fel.get('/admin/hr/manage/settings').get_data(as_text=True), '設定頁有登記網路的按鈕')
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'net_add', 'slug': camp_slug, 'ip': '192.168.1.5'},
+         headers={'Cf-Connecting-Ip': HOME})
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'net_add', 'slug': camp_slug, 'ip': '不是位址'},
+         headers={'Cf-Connecting-Ip': HOME})
+check(db.execute('SELECT COUNT(*) FROM campus_networks').fetchone()[0] == 0, '手動輸入擋掉區域網路內部位址與格式不對的字')
+MANUAL = '61.216.20.30'
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'net_add', 'slug': camp_slug, 'ip': ' 61.216.20.30 '},
+         headers={'Cf-Connecting-Ip': HOME})
+check([r[0] for r in db.execute('SELECT ip FROM campus_networks')] == [MANUAL], '管理者人不在校區也能手動輸入同事傳來的位址登記')
+check(clock(amy, 'in', TP[0], TP[1], ip=MANUAL)['ok'] and clock(amy, 'out', TP[0], TP[1], ip=MANUAL)['ok'], '手動登記的網路可以打卡')
+check(amy.post('/admin/hr/manage/settings', data={'csrf': 'tok-amy', 'action': 'net_add', 'slug': camp_slug, 'ip': '8.8.8.8'}).status_code == 403,
+      '一般員工不能手動登記')
+h_ = amy.get('/admin/hr/myip', headers={'Cf-Connecting-Ip': MANUAL}).get_data(as_text=True)
+check(MANUAL in h_ and '已登記' in h_, '員工可以打開「查我的網路位址」，已登記的會標出校區')
+check(app.test_client().get('/admin/hr/myip').status_code == 302, '沒登入看不到網路位址頁')
+db.execute('DELETE FROM campus_networks'); db.commit()
 
 print('各頁都打得開')
 for path in ['/admin/', '/admin/hr/', '/admin/hr/announcements', '/admin/hr/manage/people', '/admin/hr/manage/announcements',
