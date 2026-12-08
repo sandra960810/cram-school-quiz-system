@@ -1,6 +1,11 @@
 {% extends 'hr/_base.html' %}
 {% block title %}工時日曆{% endblock %}
-{% block hrhead %}<style>
+{% block hrhead %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<style>
+.hrmap { height: 240px; border-radius: 12px; overflow: hidden; box-shadow: var(--edge); margin: 6px 0 4px; z-index: 0; }
+.mapkey { font-size: 12px; margin: 0 0 6px; }
+.mapkey i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin: 0 3px 0 8px; vertical-align: -1px; }
+.mapkey i:first-child { margin-left: 0; }
 .cal-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .cal-head h2 { margin: 0; font-size: 20px; flex: 1; }
 .cal-head .sum { font-size: 15px; }
@@ -54,6 +59,9 @@
 {% for d, info in days.items() %}
 <section data-for="{{ d.isoformat() }}">
   <h2>{{ d.month }}/{{ d.day }}（{{ hr_weekdays[d.weekday()] }}）工作 {{ hr_hm(info.work) }}</h2>
+  {% set pts = shift_points(info.shifts) %}{% set cp = camp_map.get(info.shifts[0].campus) %}
+  {% if pts and cp %}<div class="hrmap" data-campus='{{ cp|tojson }}' data-points='{{ pts|tojson }}'></div>
+  <p class="muted mapkey"><i style="background:var(--ok)"></i>上班打卡 <i style="background:var(--primary)"></i>下班打卡 <i style="background:var(--accent)"></i>校區範圍</p>{% endif %}
   {% for s in info.shifts %}
   <div class="shift">
     <b>{{ hr_fmt(s.start_at, '%H:%M') }} – {{ hr_fmt(s.end_at, '%m/%d %H:%M' if s.end_at and hr_fmt(s.end_at, '%d') != hr_fmt(s.start_at, '%d') else '%H:%M') if s.end_at else '還沒下班打卡' }}</b>
@@ -78,11 +86,14 @@
 </template>
 {% endblock %}
 {% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='hr_map.js') }}"></script>
 <script>
 document.querySelectorAll('.day[data-day]').forEach(el => el.addEventListener('click', () => {
   const sec = document.getElementById('tpl').content.querySelector(`section[data-for="${el.dataset.day}"]`);
   const box = document.getElementById('detail');
   box.innerHTML = ''; box.appendChild(sec.cloneNode(true)); box.hidden = false;
+  box.querySelectorAll('.hrmap').forEach(m => HRMap.make(m, {campus: JSON.parse(m.dataset.campus), points: JSON.parse(m.dataset.points)}));
   box.scrollIntoView({behavior: 'smooth', block: 'start'});
 }));
 </script>

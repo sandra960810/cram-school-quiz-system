@@ -244,6 +244,11 @@ check(r.status_code == 403, '一般員工不能發公告')
 fel.post('/admin/hr/manage/announcements', data={'csrf': 'tok-felicity.e', 'title': '年終聚餐', 'body': '12/20 晚上七點'})
 r = amy.get('/admin/hr/')
 check('年終聚餐' in r.get_data(as_text=True) and '待簽名' in r.get_data(as_text=True), '員工打卡區首頁看到待簽名公告')
+_h = r.get_data(as_text=True)
+check('id="hrmap"' in _h and 'leaflet.js' in _h and '&#34;kind&#34;: &#34;in&#34;' in _h.replace('"kind": "in"', '&#34;kind&#34;: &#34;in&#34;'),
+      '打卡頁有地圖，標出今天上班打卡的位置')
+_h = amy.get('/admin/hr/calendar').get_data(as_text=True)
+check('class="hrmap"' in _h and 'hr_map.js' in _h, '工時日曆的打卡明細有地圖')
 aid = db.execute('SELECT id FROM announcements').fetchone()[0]
 r = amy.post(f'/admin/hr/announcements/{aid}', data={'csrf': 'tok-amy', 'signature': ''})
 check(db.execute('SELECT COUNT(*) FROM ann_signs').fetchone()[0] == 0, '沒簽名送不出去')
@@ -322,5 +327,14 @@ check(fel.get('/admin/students').status_code == 200, 'AI學習系統管理後台
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()
+# 打卡頁有地圖、標出校區範圍與今天打卡的位置
+print('打卡地圖')
+staff_hr.shift_points([{'start_lat': 25.0, 'start_lng': 121.5, 'start_at': 1, 'start_dist': 10, 'end_lat': None, 'end_lng': None, 'end_at': None}])
+_pts = staff_hr.shift_points([{'start_lat': 25.0, 'start_lng': 121.5, 'start_at': 1, 'start_dist': 10,
+                               'end_lat': 25.001, 'end_lng': 121.5, 'end_at': 2, 'end_dist': 20}])
+check([p['kind'] for p in _pts] == ['in', 'out'] and '離校區 10 公尺' in _pts[0]['label'], '打卡位置轉成地圖點（上班、下班）')
+check(staff_hr.shift_points([{'start_lat': None, 'start_lng': None, 'start_at': 1, 'end_lat': None, 'end_lng': None, 'end_at': 2}]) == [],
+      '管理者修正、沒有定位的紀錄不畫點')
+
 print('全部通過' if not failures else f'有 {len(failures)} 項失敗：\n' + '\n'.join(failures))
 sys.exit(1 if failures else 0)

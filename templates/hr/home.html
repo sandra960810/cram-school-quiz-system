@@ -1,6 +1,14 @@
 {% extends 'hr/_base.html' %}
 {% block title %}打卡區{% endblock %}
-{% block hrhead %}<style>
+{% block hrhead %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<style>
+.hrmap { height: 280px; max-width: 560px; margin: 16px auto 0; border-radius: 14px; overflow: hidden; box-shadow: var(--edge); z-index: 0; }
+.mapnote { max-width: 560px; margin: 8px auto 0; font-size: 14px; color: var(--muted); display: flex; gap: 6px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.mapnote b.in { color: var(--ok-ink); } .mapnote b.out { color: var(--bad-ink); }
+.mapnote .lg { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.mapnote .lg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+.hrmap-tip { font-weight: bold; }
+@media (max-width: 700px) { .hrmap { height: 240px; } }
 .clock { text-align: center; padding: 26px 20px; }
 .clock .now { color: var(--muted); font-size: 14px; }
 .clock .state { font-size: 15px; font-weight: bold; margin: 10px 0 4px; }
@@ -54,6 +62,12 @@
   <div class="sub" id="sub"></div>
   <div class="btns" id="btns"></div>
   <div class="msg" id="msg"></div>
+  {% if camp and camp.lat is not none %}
+  <div class="hrmap" id="hrmap" data-campus='{{ {"lat": camp.lat, "lng": camp.lng, "radius": camp.radius, "label": camp.label}|tojson }}'
+       data-points='{{ map_points|tojson }}'></div>
+  <div class="mapnote"><span id="mapnote">正在找你現在的位置…</span>
+    <span class="lg"><i style="background:#2b7de9"></i>你現在</span><span class="lg"><i style="background:var(--ok)"></i>上班打卡</span><span class="lg"><i style="background:var(--primary)"></i>下班打卡</span><span class="lg"><i style="background:var(--accent)"></i>校區範圍</span></div>
+  {% endif %}
   <div class="where">{{ icon('building') }} 任職校區：{{ camp.label if camp else '未設定' }}{% if camp and camp.lat is not none %}（距離 {{ camp.radius }} 公尺內才能上下班打卡）{% endif %}</div>
 </div>
 
@@ -88,6 +102,8 @@
 {% endblock %}
 {% block scripts %}
 {% if prof %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='hr_map.js') }}"></script>
 <script>
 (function () {
   const box = document.getElementById('clock');
@@ -121,6 +137,27 @@
     $('timer').textContent = f(st.on_break ? now - st.break_start : total - rest);
     $('sub').textContent = st.on_break ? ('這次休息計時・已工作 ' + f(total - rest)) : ('工作時數' + (rest > 0 ? '・休息共 ' + f(rest) : ''));
   }
+  // 地圖：校區範圍、今天打卡的位置、你現在的位置（2026-12 使用者要求）
+  const mapEl = $('hrmap');
+  const camp = mapEl ? JSON.parse(mapEl.dataset.campus) : null;
+  let hm = null;
+  try { hm = mapEl && window.HRMap ? HRMap.make(mapEl, {campus: camp, points: JSON.parse(mapEl.dataset.points)}) : null; }
+  catch (e) { console.error(e); }   // 地圖壞了也不能影響打卡
+  function showMe(pos) {
+    if (!hm) return;
+    const c = pos.coords;
+    hm.setMe(c.latitude, c.longitude, c.accuracy);
+    const d = Math.round(HRMap.dist(c.latitude, c.longitude, camp.lat, camp.lng));
+    const inside = d - Math.min(c.accuracy || 0, {{ accuracy_allow }}) <= camp.radius;
+    $('mapnote').innerHTML = `你離${camp.label}約 <b class="${inside ? 'in' : 'out'}">${d} 公尺</b>`
+      + (inside ? '・<b class="in">在打卡範圍內</b>' : '・<b class="out">不在打卡範圍內</b>')
+      + `<span>（定位誤差約 ${Math.round(c.accuracy || 0)} 公尺）</span>`;
+  }
+  if (hm && navigator.geolocation) {
+    navigator.geolocation.watchPosition(showMe,
+      err => { $('mapnote').textContent = err.code === 1 ? '沒有允許使用位置，地圖上看不到你在哪（打卡時要允許）' : '暫時找不到你的位置，到窗邊試試'; },
+      {enableHighAccuracy: true, timeout: 20000, maximumAge: 10000});
+  } else if (hm) { $('mapnote').textContent = '這個瀏覽器不能定位，請用手機開啟'; }
   function say(ok, text) { const m = $('msg'); m.className = 'msg ' + (ok ? 'ok' : 'bad'); m.textContent = text; }
   async function send(action, pos) {
     const body = {action};
@@ -142,7 +179,7 @@
       if (!navigator.geolocation) { say(false, '這個瀏覽器不能定位，請用手機開啟'); done(); return; }
       say(true, '定位中…（第一次會問你要不要允許使用位置，請按「允許」）');
       navigator.geolocation.getCurrentPosition(
-        pos => send(action, pos).finally(done),
+        pos => { showMe(pos); send(action, pos).finally(done); },
         err => { say(false, err.code === 1 ? '你沒有允許使用位置。請到瀏覽器設定裡允許這個網站使用位置，再按一次。' : '定位失敗，請到窗邊或開啟手機定位後再按一次。'); done(); },
         {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
     } else {
