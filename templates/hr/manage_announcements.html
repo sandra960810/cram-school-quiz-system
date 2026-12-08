@@ -1,0 +1,31 @@
+{% extends 'hr/_base.html' %}
+{% block title %}發公告{% endblock %}
+{% block hrbody %}
+<div class="panel">
+  <h2>{{ icon('megaphone') }} 發布內部公告</h2>
+  <p class="muted">發布後，每位已建檔的員工進打卡區都會先看到，要簽名確認。</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+    <label class="f">標題</label><input type="text" name="title" maxlength="100" required>
+    <label class="f">內容</label><textarea name="body" rows="7" maxlength="5000" required></textarea>
+    <p><button class="btn">{{ icon('megaphone') }} 發布</button></p>
+  </form>
+</div>
+<div class="panel">
+  <h2>公告與簽收狀況</h2>
+  <table class="t cards">
+    <thead><tr><th>公告</th><th>發布</th><th>簽名</th><th></th></tr></thead>
+    <tbody>
+    {% for a in rows %}
+    <tr>
+      <td><a class="linkbtn" href="{{ url_for('hr.manage_announcement', ann_id=a.id) }}">{{ a.title }}</a>{% if a.archived %} <span class="chip">已下架</span>{% endif %}</td>
+      <td data-label="發布" class="muted">{{ a.author_name }}・{{ hr_fmt(a.created_at, '%Y/%m/%d') }}</td>
+      <td data-label="簽名"><span class="chip {{ 'ok' if a.signed >= a.total else 'warn' }}">{{ a.signed }} / {{ a.total }}</span></td>
+      <td><form method="post" style="margin:0"><input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="id" value="{{ a.id }}">
+        {% if a.archived %}<button class="btn small ghost" name="action" value="restore">恢復</button>{% else %}<button class="btn small ghost" name="action" value="archive" onclick="return confirm('下架後員工就看不到這則公告，簽名紀錄會保留。確定？')">下架</button>{% endif %}</form></td>
+    </tr>
+    {% else %}<tr><td colspan="4" class="muted">還沒有公告。</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends 'hr/_base.html' %}
+{% block title %}打卡區{% endblock %}
+{% block hrhead %}<style>
+.clock { text-align: center; padding: 26px 20px; }
+.clock .now { color: var(--muted); font-size: 14px; }
+.clock .state { font-size: 15px; font-weight: bold; margin: 10px 0 4px; }
+.clock .timer { font-size: 54px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1.1; }
+.clock .sub { color: var(--muted); font-size: 14px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.clock .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px auto 6px; max-width: 460px; }
+.clock .big { padding: 18px 10px; font-size: 18px; border-radius: 14px; border: none; font: inherit; font-weight: 800; cursor: pointer; }
+.clock .big.in { background: var(--cta, var(--primary)); color: var(--cta-ink, #111); grid-column: 1 / -1; font-size: 21px; padding: 22px; }
+.clock .big.out { background: var(--primary); color: #fff; }
+.clock .big.rest { background: #fff; color: var(--ink); box-shadow: 0 0 0 2px var(--line); }
+.clock .big.rest.on { background: var(--warn-50); color: var(--warn-ink); box-shadow: 0 0 0 2px var(--warn); }
+.clock .big:disabled { opacity: .5; cursor: wait; }
+.msg { margin: 12px auto 0; max-width: 460px; padding: 12px 14px; border-radius: 12px; font-size: 15px; line-height: 1.5; display: none; }
+.msg.ok { display: block; background: var(--ok-50); color: var(--ok-ink); }
+.msg.bad { display: block; background: var(--bad-50); color: var(--bad-ink); }
+.where { font-size: 13px; color: var(--muted); margin-top: 10px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.grid2 .panel { margin-bottom: 0; }
+@media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } .clock .timer { font-size: 46px; } }
+.ann { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+.ann:last-child { border-bottom: none; }
+.ann b { flex: 1; }
+.list-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; gap: 8px; }
+.list-row:last-child { border-bottom: none; }
+.alert-box { box-shadow: 0 0 0 2px var(--warn); }
+</style>{% endblock %}
+{% block hrbody %}
+{% if alerts %}
+{% if alerts.pending or alerts.long_open or alerts.camp_unset %}
+<div class="panel alert-box">
+  <h2>{{ icon('alert') }} 要處理的事</h2>
+  {% if alerts.pending %}<p style="margin:6px 0"><a class="linkbtn" href="{{ url_for('hr.manage_schedules') }}">{{ alerts.pending }} 件排班申請等審核 →</a></p>{% endif %}
+  {% for s in alerts.long_open %}<p style="margin:6px 0"><a class="linkbtn" href="{{ url_for('hr.calendar', user=s.username) }}">{{ s.username }} 從 {{ hr_fmt(s.start_at) }} 上班後還沒下班打卡，可能忘了 →</a></p>{% endfor %}
+  {% if alerts.camp_unset %}<p style="margin:6px 0"><a class="linkbtn" href="{{ url_for('hr.manage_settings') }}">{{ alerts.camp_unset|join('、') }} 還沒設定打卡位置 →</a></p>{% endif %}
+</div>
+{% endif %}
+{% endif %}
+
+{% if prof %}
+{% if unsigned %}
+<div class="panel alert-box">
+  <h2>{{ icon('megaphone') }} 有 {{ unsigned|length }} 則公告要看並簽名</h2>
+  {% for a in unsigned %}<a class="ann" href="{{ url_for('hr.announcement', ann_id=a.id) }}"><span class="chip warn">待簽名</span><b>{{ a.title }}</b><span class="muted">{{ hr_fmt(a.created_at, '%m/%d') }} →</span></a>{% endfor %}
+</div>
+{% endif %}
+
+<div class="panel clock" id="clock" data-state='{{ st|tojson }}'>
+  <div class="now" id="now"></div>
+  <div class="state" id="state"></div>
+  <div class="timer" id="timer">0:00:00</div>
+  <div class="sub" id="sub"></div>
+  <div class="btns" id="btns"></div>
+  <div class="msg" id="msg"></div>
+  <div class="where">{{ icon('building') }} 任職校區：{{ camp.label if camp else '未設定' }}{% if camp and camp.lat is not none %}（距離 {{ camp.radius }} 公尺內才能上下班打卡）{% endif %}</div>
+</div>
+
+<div class="grid2">
+  <div class="panel">
+    <h2>今天的班</h2>
+    {% if sched %}
+      {% for x in sched['items'] %}<div class="list-row"><span>{{ x.start }}–{{ x.end }}</span>{% if sched.temp %}<span class="chip warn">臨時變動</span>{% endif %}</div>{% else %}<p class="muted">今天排休{% if sched.reason %}（{{ sched.reason }}）{% endif %}</p>{% endfor %}
+    {% else %}<p class="muted">今天沒有排班。{% if not sched %}<a class="linkbtn" href="{{ url_for('hr.schedule') }}">看我的排班 →</a>{% endif %}</p>{% endif %}
+  </div>
+  <div class="panel">
+    <h2>今天的打卡</h2>
+    {% for s in today_rows %}
+      <div class="list-row"><span>{{ hr_fmt(s.start_at, '%H:%M') }} – {{ hr_fmt(s.end_at, '%H:%M') if s.end_at else '上班中' }}</span><span>工作 {{ hr_hm(s.work) }}{% if s.rest %}・休息 {{ hr_hm(s.rest) }}{% endif %}</span></div>
+    {% else %}<p class="muted">今天還沒有打卡紀錄。</p>{% endfor %}
+    {% if today_rows %}<p class="muted" style="margin:8px 0 0">今天合計工作 <b>{{ hr_hm(today_work) }}</b>・<a class="linkbtn" href="{{ url_for('hr.calendar') }}">看日曆 →</a></p>{% endif %}
+  </div>
+</div>
+{% else %}
+<div class="panel">
+  <h2>你是打卡區管理者</h2>
+  <p class="muted">管理功能在上面「管理」那一排。如果你自己也要打卡，請先 <a class="linkbtn" href="{{ url_for('hr.onboarding') }}">填寫員工資料（建檔）</a>。</p>
+</div>
+{% endif %}
+{% if alerts %}
+<div class="panel">
+  <h2>{{ icon('users') }} 現在上班中（{{ alerts.working|length }}）</h2>
+  {% for w in alerts.working %}<div class="list-row"><span>{{ w.name }}</span><span class="muted">{{ hr_fmt(w.start_at) }} 起</span></div>{% else %}<p class="muted">目前沒有人上班打卡。</p>{% endfor %}
+  {% if alerts.no_profile %}<p class="muted" style="margin-top:10px">還沒建檔：{{ alerts.no_profile|join('、') }}</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if prof %}
+<script>
+(function () {
+  const box = document.getElementById('clock');
+  let st = JSON.parse(box.dataset.state), offset = 0;
+  const csrf = {{ admin_csrf|tojson }}, url = {{ url_for('hr.clock')|tojson }};
+  const $ = id => document.getElementById(id);
+  function sync(s) { st = s; offset = s.server_now ? s.server_now - Date.now() / 1000 : 0; render(); }
+  function t() { return Date.now() / 1000 + offset; }
+  function f(sec) { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
+  function hhmm(ts) { return new Date(ts * 1000).toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Taipei'}); }
+  function btn(cls, label, action) { return `<button class="big ${cls}" data-a="${action}">${label}</button>`; }
+  function render() {
+    if (!st.on) {
+      $('state').textContent = '還沒上班';
+      $('btns').innerHTML = btn('in', '上班打卡', 'in');
+    } else if (st.on_break) {
+      $('state').textContent = '休息中（' + hhmm(st.break_start) + ' 開始）';
+      $('btns').innerHTML = btn('rest on', '休息結束', 'break_end') + btn('out', '下班打卡', 'out');
+    } else {
+      $('state').textContent = '上班中（' + hhmm(st.start_at) + ' 打卡）';
+      $('btns').innerHTML = btn('rest', '開始休息', 'break_start') + btn('out', '下班打卡', 'out');
+    }
+    tick();
+  }
+  function tick() {
+    $('now').textContent = new Date().toLocaleString('zh-TW', {month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Taipei'});
+    if (!st.on) { $('timer').textContent = '0:00:00'; $('sub').textContent = ''; return; }
+    const now = t(), total = now - st.start_at;
+    const rest = st.on_break ? st.rest_done + (now - st.break_start) : st.rest;
+    $('timer').textContent = f(st.on_break ? now - st.break_start : total - rest);
+    $('sub').textContent = st.on_break ? ('這次休息計時・已工作 ' + f(total - rest)) : ('工作時數' + (rest > 0 ? '・休息共 ' + f(rest) : ''));
+  }
+  function say(ok, text) { const m = $('msg'); m.className = 'msg ' + (ok ? 'ok' : 'bad'); m.textContent = text; }
+  async function send(action, pos) {
+    const body = {action};
+    if (pos) Object.assign(body, {lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy});
+    const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF': csrf}, body: JSON.stringify(body)});
+    const j = await r.json().catch(() => ({ok: false, msg: '連線失敗，請再按一次'}));
+    say(j.ok, j.msg);
+    if (j.state) sync(j.state);
+    if (j.ok && (action === 'in' || action === 'out')) setTimeout(() => location.reload(), 1600);   // 更新今天的打卡紀錄
+  }
+  $('btns').addEventListener('click', e => {
+    const b = e.target.closest('button[data-a]');
+    if (!b) return;
+    const action = b.dataset.a;
+    if (action === 'out' && !confirm('確定要下班打卡？')) return;
+    document.querySelectorAll('#btns button').forEach(x => x.disabled = true);
+    const done = () => document.querySelectorAll('#btns button').forEach(x => x.disabled = false);
+    if (action === 'in' || action === 'out') {
+      if (!navigator.geolocation) { say(false, '這個瀏覽器不能定位，請用手機開啟'); done(); return; }
+      say(true, '定位中…（第一次會問你要不要允許使用位置，請按「允許」）');
+      navigator.geolocation.getCurrentPosition(
+        pos => send(action, pos).finally(done),
+        err => { say(false, err.code === 1 ? '你沒有允許使用位置。請到瀏覽器設定裡允許這個網站使用位置，再按一次。' : '定位失敗，請到窗邊或開啟手機定位後再按一次。'); done(); },
+        {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
+    } else {
+      send(action).finally(done);
+    }
+  });
+  sync(st);
+  setInterval(tick, 1000);
+})();
+</script>
+{% endif %}
+{% endblock %}

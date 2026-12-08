@@ -25,7 +25,7 @@ cd /opt/quiz-system
 
 echo "[4/7] Python 環境與套件..."
 [ -d venv ] || python3 -m venv venv
-venv/bin/pip install -q --disable-pip-version-check flask flask_sqlalchemy openpyxl anthropic google-genai edge-tts gunicorn
+venv/bin/pip install -q --disable-pip-version-check flask flask_sqlalchemy openpyxl anthropic google-genai edge-tts gunicorn cryptography
 
 echo "[5/7] quiz-web 服務（gunicorn，開機自動啟動、掛了自動重啟）..."
 cat > /etc/systemd/system/quiz-web.service <<'UNIT'
@@ -59,6 +59,7 @@ cat > /etc/cron.daily/quiz-backup <<'CRON'
 d=$(date +%Y%m%d)
 cp /opt/quiz-system/instance/quiz.db /opt/quiz-backups/quiz_$d.db 2>/dev/null
 cp /opt/quiz-system/instance/leads.db /opt/quiz-backups/leads_$d.db 2>/dev/null
+cp /opt/quiz-system/instance/hr.db /opt/quiz-backups/hr_$d.db 2>/dev/null
 find /opt/quiz-backups -name '*.db' -mtime +30 -delete
 CRON
 chmod +x /etc/cron.daily/quiz-backup

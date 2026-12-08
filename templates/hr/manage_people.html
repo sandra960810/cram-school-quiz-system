@@ -1,0 +1,29 @@
+{% extends 'hr/_base.html' %}
+{% block title %}員工與工時{% endblock %}
+{% block hrbody %}
+{% set prev = (year if month > 1 else year - 1, month - 1 if month > 1 else 12) %}
+{% set nxt = (year if month < 12 else year + 1, month + 1 if month < 12 else 1) %}
+<div class="panel">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <h2 style="flex:1;margin:0">{{ icon('users') }} 員工與 {{ year }} 年 {{ month }} 月工時</h2>
+    <a class="btn small ghost" href="?month={{ '%04d-%02d'|format(*prev) }}">‹ 上個月</a>
+    <a class="btn small ghost" href="?month={{ '%04d-%02d'|format(*nxt) }}">下個月 ›</a>
+  </div>
+  <p class="muted">點名字看員工資料（含證件照片）；點工時看日曆與每天的打卡明細，可以修正忘記打卡。</p>
+  <table class="t cards">
+    <thead><tr><th>員工</th><th>身分</th><th>校區</th><th>到職</th><th>本月工時</th></tr></thead>
+    <tbody>
+    {% for p in people %}
+    <tr>
+      <td><a class="linkbtn" href="{{ url_for('hr.manage_person', username=p.username) }}">{{ p.name }}</a> <span class="muted">{{ p.username }}</span>
+        {% if not p.profile %}<span class="chip warn">還沒建檔</span>{% endif %}</td>
+      <td data-label="身分">{{ hr_emp_types.get(p.profile.emp_type, '') if p.profile else '—' }}</td>
+      <td data-label="校區">{{ camp_names.get(p.profile.campus, '') if p.profile else '—' }}</td>
+      <td data-label="到職">{{ p.profile.start_date if p.profile else '—' }}</td>
+      <td data-label="本月工時">{% if p.profile %}<a class="linkbtn" href="{{ url_for('hr.calendar', user=p.username, month='%04d-%02d'|format(year, month)) }}">{{ hours(p.month_work) }} 小時・{{ p.month_days }} 天</a>{% else %}—{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="muted">還沒有工作人員帳號。</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

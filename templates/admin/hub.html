@@ -1,0 +1,42 @@
+{% extends 'admin/base.html' %}
+{% block title %}首頁{% endblock %}
+{% block head %}<style>
+.hub { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.hub a { background: #fff; border-radius: 16px; box-shadow: var(--edge); padding: 26px 24px; text-decoration: none; color: var(--ink);
+         display: flex; flex-direction: column; gap: 10px; border-top: 6px solid var(--bar); min-height: 190px; }
+.hub a:hover { box-shadow: var(--edge-raised); }
+.hub .ic { width: 52px; height: 52px; border-radius: 14px; background: var(--surface-2); display: grid; place-items: center; }
+.hub .ic svg { width: 28px; height: 28px; }
+.hub h2 { margin: 0; font-size: 22px; }
+.hub p { margin: 0; color: var(--muted); line-height: 1.6; font-size: 14px; }
+.hub .st { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 13px; font-weight: bold; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); }
+.chip.ok { background: var(--ok-50); color: var(--ok-ink); }
+.chip.warn { background: var(--warn-50); color: var(--warn-ink); }
+.hub .hub-go { font-weight: bold; color: var(--primary); }
+@media (max-width: 640px) { .hub { grid-template-columns: 1fr; } .hub a { min-height: 0; padding: 20px 18px; } }
+</style>{% endblock %}
+{% block body %}
+<div class="hub">
+    <a href="{{ url_for('hr.home') }}">
+        <span class="ic">{{ icon('clock') }}</span>
+        <h2>1. 打卡區</h2>
+        <p>上下班 GPS 打卡、休息計時、工時日曆、內部公告簽名、排班與更改申請、員工建檔。</p>
+        <span class="st">
+            {% if not prof %}<span class="chip warn">第一次使用要先建檔</span>
+            {% elif st.on %}<span class="chip ok">上班中{{ '・休息中' if st.on_break }}</span>
+            {% else %}<span class="chip">還沒上班打卡</span>{% endif %}
+            {% if unsigned %}<span class="chip warn">{{ unsigned }} 則公告待簽名</span>{% endif %}
+            {% if hr_pending %}<span class="chip warn">{{ hr_pending }} 件排班待審核</span>{% endif %}
+        </span>
+        <span class="hub-go">進入打卡區 →</span>
+    </a>
+    <a href="{{ url_for('admin.students') }}">
+        <span class="ic">{{ icon('library') }}</span>
+        <h2>2. AI學習系統管理後台</h2>
+        <p>學生審核開通、功能與模考權限{% if can_view_leads(staff_user()) %}、官網諮詢名單{% endif %}{% if staff_user().role == 'admin' %}、工作人員帳號{% endif %}。</p>
+        <span class="st">{% if pending_students %}<span class="chip warn">{{ pending_students }} 位學生等開通</span>{% endif %}</span>
+        <span class="hub-go">進入管理後台 →</span>
+    </a>
+</div>
+{% endblock %}

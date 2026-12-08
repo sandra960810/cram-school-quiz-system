@@ -59,3 +59,7 @@ instance/leads.db
 instance/mail.json
 instance/mail_log.txt
 word_audio_check_log.txt
+# 打卡區的員工個資（staff_hr.py）：資料庫、加密後的證件照片、加密金鑰，只存在主機
+instance/hr.db
+instance/hr_files/
+instance/hr_key.txt
