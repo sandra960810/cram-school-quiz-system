@@ -559,6 +559,33 @@ _h = _r.get_data(as_text=True)
 check(_r.status_code == 200 and MANUAL in _h and '已登記' not in _h, '沒登入也能查網路位址，但不顯示是哪個校區登記的')
 db.execute('DELETE FROM campus_networks'); db.commit()
 
+print('即時打卡狀態')
+db.execute("DELETE FROM breaks WHERE shift_id IN (SELECT id FROM shifts WHERE username = 'amy' AND end_at IS NULL)")
+db.execute("DELETE FROM shifts WHERE username = 'amy' AND end_at IS NULL"); db.commit()
+def live_of(name='amy'):
+    c_ = staff_hr.conn()
+    try:
+        return next(r for r in staff_hr.live_board(c_)['rows'] if r['username'] == name)
+    finally:
+        c_.close()
+check(clock(amy, 'in', TP[0], TP[1])['ok'] and live_of()['status'] == 'on', '上班打卡後即時狀態是上班中')
+clock(amy, 'break_start')
+r_ = live_of()
+check(r_['status'] == 'break' and any(not b['end'] for b in r_['breaks']), '休息開始後是休息中，列出休息開始時間')
+db.execute("UPDATE shifts SET start_at = start_at - 1800 WHERE username = 'amy' AND end_at IS NULL")
+db.execute("UPDATE breaks SET start_at = start_at - 900 WHERE end_at IS NULL"); db.commit()
+clock(amy, 'break_end')
+r_ = live_of()
+check(r_['status'] == 'on' and any(b['end'] and b['minutes'] == 15 for b in r_['breaks']) and 890 <= r_['rest'] <= 910,
+      '休息結束後回到上班中，休息時間算對（15 分）')
+h_ = fel.get('/admin/hr/manage/live').get_data(as_text=True)
+check('上班中' in h_ and '15 分' in h_ and '合計' in h_, '管理者的即時狀態區塊顯示休息時間')
+check('今天的即時打卡狀態' in fel.get('/admin/hr/manage/people').get_data(as_text=True), '員工與工時頁最上面有即時打卡狀態')
+check(amy.get('/admin/hr/manage/live').status_code == 403, '一般員工看不到別人的即時狀態')
+check(app.test_client().get('/admin/hr/manage/live').status_code == 302, '沒登入看不到即時狀態')
+clock(amy, 'out', TP[0], TP[1])
+check(live_of()['status'] == 'done', '下班打卡後是已下班')
+
 print('各頁都打得開')
 for path in ['/admin/', '/admin/hr/', '/admin/hr/announcements', '/admin/hr/manage/people', '/admin/hr/manage/announcements',
              '/admin/hr/manage/settings', '/admin/hr/onboarding', f'/admin/hr/announcements/{aid}']:

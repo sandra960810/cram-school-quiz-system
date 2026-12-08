@@ -1479,6 +1479,75 @@ def admin_alerts(c):
     return dict(pending=pending, long_open=long_open, no_profile=no_profile, working=working, camp_unset=camp_unset)
 
 
+LIVE_ORDER = {'break': 0, 'on': 1, 'late': 2, 'wait': 3, 'done': 4, 'leave': 5, 'off': 6}
+LIVE_LABEL = {'break': '休息中', 'on': '上班中', 'late': '還沒打卡', 'wait': '還沒到上班時間', 'done': '已下班',
+              'leave': '今天請假', 'off': '今天沒排班'}
+
+
+def live_board(c, people=None):
+    """今天每位員工的即時打卡狀態（2026-12 使用者要求「管理者要看到員工即時打卡狀態以及休息時間」）。
+    每人：狀態、今天的班、上下班時間、每一段休息、休息合計、目前工時；跨夜還沒下班的班也算進來。"""
+    today, now = today_tw(), now_ts()
+    now_hm = tw(now).strftime('%H:%M')
+    camps = {x['slug']: x['label'] for x in campuses(c)}
+    rows = []
+    for p in (people if people is not None else people_list()):
+        if not p['profile']:
+            continue
+        u = p['username']
+        shifts = day_shifts(c, u, today)
+        op = open_shift(c, u)
+        if op and not any(x['id'] == op['id'] for x in shifts):     # 昨天上班、到現在還沒下班
+            op = dict(op)
+            op['breaks'] = breaks_of(c, op['id'])
+            op['total'], op['rest'], op['work'] = shift_seconds(op, op['breaks'])
+            shifts.insert(0, op)
+        sched = schedule_for_day(c, u, today)
+        items = (sched or {}).get('items') or []
+        on_break = next((b for x in shifts if not x['end_at'] for b in x['breaks'] if not b['end_at']), None)
+        if on_break:
+            status = 'break'
+        elif any(not x['end_at'] for x in shifts):
+            status = 'on'
+        elif shifts:
+            status = 'done'
+        elif sched and sched.get('leave_type') and not items:
+            status = 'leave'
+        elif items:
+            status = 'late' if now_hm >= min(x['start'] for x in items) else 'wait'
+        else:
+            status = 'off'
+        brks = [dict(start=fmt(b['start_at'], '%H:%M'), end=fmt(b['end_at'], '%H:%M') if b['end_at'] else '',
+                     minutes=int(((b['end_at'] or now) - b['start_at']) // 60))
+                for x in shifts for b in x['breaks']]
+        rows.append(dict(
+            username=u, name=p['name'], campus=camps.get(p['profile']['campus'], ''), status=status, label=LIVE_LABEL[status],
+            sched=[f"{x['start']}–{x['end']}" for x in items], leave_type=(sched or {}).get('leave_type') or '',
+            overtime=bool((sched or {}).get('overtime')),
+            shifts=[dict(start=fmt(x['start_at'], '%H:%M' if tw(x['start_at']).date() == today else '%m/%d %H:%M'),
+                         end=fmt(x['end_at'], '%H:%M') if x['end_at'] else '',
+                         manual=x.get('start_lat') is None) for x in shifts],
+            breaks=brks, break_since=on_break['start_at'] if on_break else None,
+            rest=sum(x['rest'] for x in shifts), work=sum(x['work'] for x in shifts)))
+    rows.sort(key=lambda r: (LIVE_ORDER[r['status']], r['name']))
+    counts = {k: sum(1 for r in rows if r['status'] == k) for k in LIVE_ORDER}
+    return dict(rows=rows, counts=counts, at=fmt(now, '%H:%M:%S'))
+
+
+@bp.route('/manage/live')
+@hr_admin_required
+def manage_live():
+    """即時狀態那一塊的 HTML，員工與工時頁每 30 秒抓一次換掉。"""
+    c = conn()
+    try:
+        live = live_board(c)
+    finally:
+        c.close()
+    resp = make_response(render_template('hr/_live.html', live=live, hm=hm))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
 @bp.route('/manage/people')
 @hr_admin_required
 def manage_people():
@@ -1494,11 +1563,12 @@ def manage_people():
                 p['ot_days'], p['ot_hours'] = overtime_month(c, p['username'], year, month)
                 bal = leave_balance(c, p['username'], p['profile'])
                 p['leave_left'] = bal['left'] if bal else 0
+        live = live_board(c, people)
     finally:
         c.close()
     camp_names = {x['slug']: x['label'] for x in campuses()}
     return render_template('hr/manage_people.html', people=people, year=year, month=month, camp_names=camp_names,
-                           hours=hours)
+                           hours=hours, live=live, hm=hm)
 
 
 @bp.route('/manage/people/<username>', methods=['GET', 'POST'])

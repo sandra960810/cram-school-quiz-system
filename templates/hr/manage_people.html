@@ -1,6 +1,31 @@
 {% extends 'hr/_base.html' %}
 {% block title %}員工與工時{% endblock %}
+{% block hrhead %}<style>
+.live-sum { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0 4px; }
+.live-sum .live-at { margin-left: auto; font-size: 12px; }
+.live-row { border-top: 1px solid var(--line); padding: 10px 0; display: grid; grid-template-columns: 220px 1fr; gap: 6px 14px; }
+.live-who { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; align-content: flex-start; }
+.live-info { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; font-size: 14px; }
+.live-info i { font-style: normal; color: var(--muted); font-size: 12px; margin-right: 6px; }
+.live-row.st-off, .live-row.st-wait { opacity: .7; }
+@media (max-width: 640px) { .live-row { grid-template-columns: 1fr; } .live-info { grid-template-columns: 1fr; } }
+</style>{% endblock %}
 {% block hrbody %}
+<div class="panel">
+  <h2>{{ icon('clock') }} 今天的即時打卡狀態</h2>
+  <p class="muted">誰在上班、誰在休息、休息了多久，每 30 秒自動更新。點名字看他的工時日曆。</p>
+  <div id="live" data-url="{{ url_for('hr.manage_live') }}">{% include 'hr/_live.html' %}</div>
+</div>
+<script>
+(function () {
+  var box = document.getElementById('live');
+  setInterval(function () {
+    if (document.hidden) return;
+    fetch(box.dataset.url, {credentials: 'same-origin'}).then(function (r) { return r.ok && !r.redirected ? r.text() : null; })
+      .then(function (h) { if (h) box.innerHTML = h; }).catch(function () {});
+  }, 30000);
+})();
+</script>
 {% set prev = (year if month > 1 else year - 1, month - 1 if month > 1 else 12) %}
 {% set nxt = (year if month < 12 else year + 1, month + 1 if month < 12 else 1) %}
 <div class="panel">
