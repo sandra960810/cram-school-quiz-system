@@ -1,0 +1,131 @@
+/* 日文五十音（/kana）與韓文 40 音（/hangul）共用樣式。版面照英文「學發音」（phonics.html） */
+body { font-family: var(--font); background: var(--bg); margin: 0; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; }
+.container { width: 100%; max-width: 1000px; }
+[hidden] { display: none !important; }
+.summary { background: var(--hero); color: var(--hero-ink); padding: 25px 30px; border-radius: 15px; box-shadow: var(--edge-hero); margin-bottom: 20px; }
+.summary h1 { margin: 0 0 6px; font-size: 26px; }
+.summary p { margin: 0; opacity: .9; line-height: 1.6; }
+
+/* 分頁、切換鈕（膠囊） */
+.seg { display: inline-flex; background: #fff; border-radius: 999px; box-shadow: var(--edge); padding: 4px; gap: 4px; flex-wrap: wrap; }
+.seg button { border: none; background: none; border-radius: 999px; padding: 9px 16px; font-size: 15px; font-weight: bold; color: var(--ink-2); cursor: pointer; font-family: inherit; }
+.seg button.on { background: var(--primary); color: #fff; }
+.tabs { display: flex; justify-content: center; margin-bottom: 18px; }
+.tabs .seg button { font-size: 16px; padding: 10px 22px; }
+.ab-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.ab-bar .lbl { font-weight: bold; color: var(--ink-2); font-size: 14px; }
+
+.btn { border: none; background: var(--primary); color: #fff; border-radius: 999px; padding: 10px 20px; font-size: 16px; font-weight: bold; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; }
+.btn.cta { background: var(--cta); color: var(--cta-ink); }
+.btn.ghost { background: #fff; color: var(--primary); box-shadow: 0 0 0 1px var(--line-strong); }
+.btn:disabled { opacity: .4; cursor: default; }
+
+/* 目前這個字的大卡片 */
+.card { background: #fff; border-radius: 16px; box-shadow: var(--edge); padding: 24px 20px; text-align: center; margin-bottom: 18px; }
+.big { font-size: 96px; font-weight: bold; color: var(--ink); line-height: 1.1; }
+.big .pair { color: var(--muted); font-weight: normal; margin-left: 16px; }
+.roma { font-size: 26px; color: var(--primary-600); margin-top: 4px; font-family: Arial, sans-serif; letter-spacing: 1px; }
+.sub { color: var(--muted); font-size: 16px; margin-top: 6px; }
+.ex { display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; background: var(--surface-2, var(--bg)); border-radius: 12px; padding: 8px 14px; border: none; cursor: pointer; font-family: inherit; color: var(--ink); font-size: 18px; }
+.ex b { font-size: 24px; }
+.ex mark { background: none; color: var(--primary); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
+.ex small { color: var(--muted); font-size: 15px; }
+.tip { color: var(--ink-2); background: var(--primary-50); border-radius: 10px; padding: 8px 12px; margin: 12px auto 0; max-width: 560px; font-size: 15px; line-height: 1.6; }
+.play-row { display: flex; gap: 16px; justify-content: center; margin: 18px 0 12px; flex-wrap: wrap; }
+.round-btn { border: none; width: 84px; height: 84px; border-radius: 50%; font-size: 30px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-direction: column; font-family: inherit; }
+.round-btn small { font-size: 14px; margin-top: 2px; font-weight: bold; }
+.round-btn.main { background: var(--primary); color: #fff; }
+.round-btn.slow { background: var(--primary-50); color: var(--primary); box-shadow: 0 0 0 1px var(--primary-300); }
+.round-btn.speaking { animation: pulse 0.9s infinite; }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+.nav { display: flex; gap: 10px; justify-content: center; }
+
+/* 字母表 */
+.note { color: var(--muted); font-size: 14px; margin: 0 0 10px; line-height: 1.6; }
+.table { display: grid; gap: 8px; }
+.trow { display: grid; grid-template-columns: 54px repeat(var(--cols, 5), minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.trow .rname { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; font-weight: bold; }
+.cell { border: none; background: #fff; box-shadow: var(--edge); border-radius: 12px; padding: 8px 4px; cursor: pointer; font-family: inherit; color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
+.cell:hover { box-shadow: var(--edge-raised); }
+.cell.on { box-shadow: 0 0 0 2px var(--primary); background: var(--primary-50); }
+.cell b { font-size: 28px; line-height: 1.2; font-weight: bold; }
+.cell .alt { font-size: 15px; color: var(--muted); }
+.cell small { font-size: 13px; color: var(--primary-600); font-family: Arial, sans-serif; }
+.cell.empty { background: transparent; box-shadow: none; cursor: default; }
+.hdr { color: var(--muted); font-size: 13px; text-align: center; font-weight: bold; }
+
+/* 小測驗 */
+.quiz-set { background: #fff; border-radius: 16px; box-shadow: var(--edge); padding: 20px; margin-bottom: 18px; }
+.quiz-set h3 { margin: 0 0 12px; font-size: 18px; }
+.chk { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.chk label { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 15px; box-shadow: 0 0 0 1px var(--line); }
+.chk input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.best { color: var(--muted); font-size: 14px; margin-top: 10px; }
+.q-card { background: #fff; border-radius: 16px; box-shadow: var(--edge); padding: 22px 20px; text-align: center; }
+.q-progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 14px; }
+.q-progress i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.q-head { color: var(--muted); font-size: 15px; margin-bottom: 8px; }
+.q-prompt { font-size: 84px; font-weight: bold; line-height: 1.15; min-height: 100px; display: flex; align-items: center; justify-content: center; }
+.q-prompt .round-btn { width: 96px; height: 96px; font-size: 36px; }
+.opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.opt { border: none; background: var(--bg); box-shadow: 0 0 0 1px var(--line-strong); border-radius: 14px; padding: 14px 8px; font-size: 30px; font-weight: bold; cursor: pointer; font-family: inherit; color: var(--ink); min-height: 66px; }
+.opt.roma { font-family: Arial, sans-serif; font-size: 24px; }
+.opt:disabled { cursor: default; }
+.opt.right { background: var(--ok-50); box-shadow: 0 0 0 2px var(--ok); }
+.opt.wrong { background: var(--bad-50); box-shadow: 0 0 0 2px var(--bad); }
+.q-fb { min-height: 28px; margin-top: 12px; font-size: 17px; font-weight: bold; }
+.q-fb.ok { color: var(--ok); }
+.q-fb.bad { color: var(--bad); }
+.result { text-align: center; }
+.result .score { font-size: 56px; font-weight: bold; color: var(--ink); }
+.miss { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0; }
+.miss button { border: none; background: var(--bad-50); color: var(--ink); border-radius: 12px; padding: 8px 12px; cursor: pointer; font-family: inherit; font-size: 22px; font-weight: bold; }
+.miss button small { display: block; font-size: 13px; color: var(--muted); font-weight: normal; font-family: Arial, sans-serif; }
+
+/* 韓文：拼拼看 */
+.build { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: start; }
+.picker { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.picker button { border: none; background: #fff; box-shadow: var(--edge); border-radius: 10px; width: 44px; height: 44px; font-size: 22px; font-weight: bold; cursor: pointer; font-family: inherit; color: var(--ink); }
+.picker button.on { background: var(--primary); color: #fff; }
+.build .eq { text-align: center; padding-top: 10px; }
+.build .eq .syl { font-size: 92px; font-weight: bold; line-height: 1.1; }
+.build .eq .parts { color: var(--muted); font-size: 18px; }
+.build h4 { margin: 0 0 8px; text-align: center; color: var(--ink-2); font-size: 15px; }
+.chart-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 2px; }
+.chart { border-collapse: separate; border-spacing: 5px; margin: 0 auto; }
+.chart th { color: var(--primary-600); font-size: 20px; padding: 2px 6px; }
+.chart td button { border: none; background: #fff; box-shadow: var(--edge); border-radius: 10px; width: 50px; height: 46px; font-size: 22px; cursor: pointer; font-family: inherit; color: var(--ink); }
+.chart td button:hover, .chart td button.on { background: var(--primary-50); box-shadow: 0 0 0 2px var(--primary); }
+.section-title { font-weight: bold; color: var(--ink-2); margin: 22px 0 8px; font-size: 17px; }
+
+@media (max-width: 600px) {
+    body { padding: 20px 12px; }
+    .summary { padding: 20px; }
+    .summary h1 { font-size: 22px; }
+    .card { padding: 18px 14px; }
+    .big { font-size: 64px; }
+    .ab-bar { gap: 8px; }
+    .ab-bar .seg { width: 100%; justify-content: space-between; }
+    .ab-bar .seg button { flex: 1; padding: 8px 6px; }
+    .ex { font-size: 16px; margin-top: 10px; }
+    .ex b { font-size: 21px; }
+    .play-row { margin: 14px 0 10px; }
+    .roma { font-size: 22px; }
+    .round-btn { width: 66px; height: 66px; font-size: 24px; }
+    .round-btn small { font-size: 12px; }
+    .trow { grid-template-columns: 36px repeat(var(--cols, 5), minmax(0, 1fr)); gap: 5px; }
+    .table { gap: 5px; }
+    .trow .rname { font-size: 11px; }
+    .cell { padding: 6px 2px; border-radius: 10px; }
+    .cell b { font-size: 24px; }
+    .cell .alt { font-size: 13px; }
+    .cell small { font-size: 11px; }
+    .tabs .seg button { padding: 9px 16px; font-size: 15px; }
+    .seg button { padding: 8px 12px; font-size: 14px; }
+    .q-prompt { font-size: 70px; }
+    .opt { font-size: 26px; }
+    .build { grid-template-columns: 1fr; }
+    .build .eq { order: -1; }
+    .chart td button { width: 42px; height: 42px; font-size: 19px; }
+    .chart th { font-size: 17px; padding: 2px; }
+}

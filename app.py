@@ -1614,6 +1614,10 @@ app.register_blueprint(word_audio.bp)
 import phonics  # noqa: E402
 phonics.register(app, get_student, Vocabulary, theme_condition, OFFICIAL_THEMES)
 
+# 日文五十音（/kana）、韓文 40 音（/hangul）入門教學（程式在 alphabet.py）
+import alphabet  # noqa: E402
+alphabet.register(app, get_student)
+
 
 # 日檢模擬考（程式在 jlpt_mock.py，題庫在 jlpt_mock/）
 import jlpt_mock  # noqa: E402

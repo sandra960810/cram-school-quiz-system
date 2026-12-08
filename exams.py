@@ -49,7 +49,8 @@ DEFAULT_EXAM = "ielts"
 
 # 這些網址只屬於某個考試：進到這裡一律算那個考試（例如模擬測驗區是雅思的）
 PATH_EXAM = [("/exam/", "ielts"), ("/phonics/", "basic"), ("/jlpt-mock/", "jlpt"), ("/topik-mock/", "topik"),
-             ("/toeic-mock/", "toeic"), ("/toefl-mock/", "toefl")]
+             ("/toeic-mock/", "toeic"), ("/toefl-mock/", "toefl"),
+             ("/kana/", "jlpt"), ("/hangul/", "topik")]   # 五十音、40 音（alphabet.py）
 
 
 # ---------------------------------------------------------------------------
