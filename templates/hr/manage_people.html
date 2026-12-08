@@ -1,6 +1,13 @@
 {% extends 'hr/_base.html' %}
 {% block title %}員工與工時{% endblock %}
-{% block hrhead %}<style>
+{% block hrhead %}
+<style>
+.pname { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font-size: 16px; }
+.pname b { font-weight: 800; border-bottom: 2px solid var(--bar); }
+.pname .pgo { font-size: 12px; font-weight: bold; padding: 3px 9px; border-radius: 999px; background: var(--primary); color: #fff; white-space: nowrap; }
+.pname:hover .pgo { filter: brightness(1.2); }
+.pname.off { color: var(--muted); font-weight: normal; }
+</style><style>
 .live-sum { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0 4px; }
 .live-sum .live-at { margin-left: auto; font-size: 12px; }
 .live-row { border-top: 1px solid var(--line); padding: 10px 0; display: grid; grid-template-columns: 220px 1fr; gap: 6px 14px; }
@@ -34,14 +41,14 @@
     <a class="btn small ghost" href="?month={{ '%04d-%02d'|format(*prev) }}">‹ 上個月</a>
     <a class="btn small ghost" href="?month={{ '%04d-%02d'|format(*nxt) }}">下個月 ›</a>
   </div>
-  <p class="muted">點名字看員工資料（含證件照片）；點工時看日曆與每天的打卡明細，可以修正忘記打卡。</p>
+  <p class="muted"><b>粗體</b>的名字是已經建檔的員工，點了看員工資料（含證件照片）；灰色的還沒建檔、沒有資料可以看；點工時看日曆與每天的打卡明細，可以修正忘記打卡。</p>
   <table class="t cards">
     <thead><tr><th>員工</th><th>身分</th><th>校區</th><th>到職</th><th>特休</th><th>本月工時</th><th>本月加班</th></tr></thead>
     <tbody>
     {% for p in people %}
     <tr>
-      <td><a class="linkbtn" href="{{ url_for('hr.manage_person', username=p.username) }}">{{ p.name }}</a> <span class="muted">{{ p.username }}</span>
-        {% if not p.profile %}<span class="chip warn">還沒建檔</span>{% endif %}</td>
+      <td>{% if p.profile %}<a class="pname" href="{{ url_for('hr.manage_person', username=p.username) }}"><b>{{ p.name }}</b><span class="pgo">看資料 ›</span></a> <span class="muted">{{ p.username }}</span>
+        {% else %}<span class="pname off">{{ p.name }}</span> <span class="muted">{{ p.username }}</span> <span class="chip warn">還沒建檔</span>{% endif %}</td>
       <td data-label="身分">{{ hr_emp_types.get(p.profile.emp_type, '') if p.profile else '—' }}</td>
       <td data-label="校區">{{ camp_names.get(p.profile.campus, '') if p.profile else '—' }}</td>
       <td data-label="到職">{{ p.profile.start_date if p.profile else '—' }}</td>
