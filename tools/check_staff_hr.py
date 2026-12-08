@@ -168,6 +168,14 @@ check(r.status_code == 200 and r.data.startswith(b'\x89PNG') and 'no-store' in r
       'felicity.e（預設打卡區管理者）看得到照片、不讓瀏覽器快取')
 boss = client_as('boss')
 check(boss.get(f'/admin/hr/manage/file/{fid}').status_code == 200, '擁有者看得到照片')
+# 擁有者有「員工畫面／管理者畫面」切換，一次一排選單；其他管理者沒有切換、兩排都顯示
+h = boss.get('/admin/hr/manage/people').get_data(as_text=True)
+check('切換畫面' in h and '員工與工時' in h and '我的排班' not in h, '擁有者在管理者畫面只看到管理選單')
+h = boss.get('/admin/hr/manage/settings').get_data(as_text=True)
+check('切換畫面' in h and '我的排班' not in h, '擁有者在校區與設定也是管理者畫面')
+h = fel.get('/admin/hr/manage/people').get_data(as_text=True)
+check('切換畫面' not in h and '我的排班' in h and '員工與工時' in h, '其他管理者沒有切換按鈕、兩排選單照舊')
+
 other = client_as('other')
 check(other.get(f'/admin/hr/manage/file/{fid}').status_code == 403, '沒被指定的其他後台管理者看不到')
 check(staff_hr.is_hr_admin(dict(user('staff'), username='admin', hr_admin=False)), '帳號 admin 一定是打卡區管理者（關不掉）')
