@@ -337,6 +337,20 @@ check('請假／某一天改班' in h and 'name="leave_type"' in h and '特休 1
 check('特休' in fel.get('/admin/hr/manage/schedules').get_data(as_text=True), '審核頁看得到假別與時數')
 check('剩 ' in fel.get('/admin/hr/manage/people').get_data(as_text=True), '員工列表顯示剩餘特休')
 check('我的特休' in amy.get('/admin/hr/').get_data(as_text=True), '正職員工打卡區首頁有「我的特休」')
+# 排班表標出請假與改班（2026-12 使用者要求「排班表那邊要標示改動、請假」）
+c2 = staff_hr.conn()
+w2 = {d['day']: d for d in staff_hr.two_weeks(c2, 'amy', lday)}
+w3 = {d['day']: d for d in staff_hr.two_weeks(c2, 'amy', tday)}
+c2.close()
+check(len(w2) == 14 and min(w2).weekday() == 0, '排班表從週一起排兩週')
+check(w2[lday]['mark'] == 'leave' and w2[lday]['leave_type'] == '特休', '核准的請假在排班表標成請假、寫出假別')
+check(w2[lday]['pending'] and w2[lday]['pending']['leave_type'] == '病假', '還在等審核的請假也標出來')
+check(w3[tday]['mark'] == 'change', '某一天改班（不是請假）標成改班')
+check(all(d['mark'] == '' for k, d in w2.items() if k != lday and not w3.get(k, {}).get('mark')), '照固定班表的日子不標')
+h = amy.get('/admin/hr/schedule').get_data(as_text=True)
+check('這兩週的班' in h and 'dw-key' in h, '我的排班有標出請假與改班的兩週班表')
+h = fel.get('/admin/hr/manage/schedules').get_data(as_text=True)
+check('大家的班表（這週＋下週）' in h and 'class="dw"' in h, '排班審核的大家班表標出請假與改班')
 db.execute("UPDATE profiles SET start_date = '2026-12-01' WHERE username = 'amy'"); db.commit()
 
 print('打卡區管理者')

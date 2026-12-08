@@ -1,5 +1,5 @@
 {% extends 'hr/_base.html' %}
-{% from 'hr/_week.html' import week_table with context %}
+{% from 'hr/_week.html' import week_table, dated_weeks with context %}
 {% block title %}排班審核{% endblock %}
 {% block hrhead %}{% include 'hr/_week_css.html' %}{% endblock %}
 {% block hrbody %}
@@ -27,11 +27,13 @@
   {% else %}<p class="muted">沒有要審核的申請。</p>{% endfor %}
 </div>
 <div class="panel">
-  <h2>{{ icon('layers') }} 大家的固定班表</h2>
+  <h2>{{ icon('layers') }} 大家的班表（這週＋下週）</h2>
+  <p class="muted" style="margin:0 0 4px">有請假或某一天改班的日子會標出來（深框＝請假並寫假別、橘框＝改班、虛線＝申請還在等審核）；固定班表點「看固定班表」。</p>
   {% for b in board %}
   <div style="border-top:1px solid var(--line);padding:12px 0">
     <p style="margin:0 0 6px"><b>{{ b.name }}</b> <span class="muted">{% if b.weekly %}每週 {{ hm(b.week_sec) }}・{{ b.weekly.effective }} 起{% else %}還沒填固定班表{% endif %}</span></p>
-    {% if b.weekly %}{{ week_table(b.weekly['items']) }}{% endif %}
+    {% if b.weekly or b.weeks2|selectattr('mark')|list or b.weeks2|selectattr('pending')|list %}{{ dated_weeks(b.weeks2, today) }}{% endif %}
+    {% if b.weekly %}<details style="margin-top:6px"><summary class="muted" style="cursor:pointer">看固定班表</summary>{{ week_table(b.weekly['items']) }}</details>{% endif %}
   </div>
   {% else %}<p class="muted">還沒有員工建檔。</p>{% endfor %}
 </div>
