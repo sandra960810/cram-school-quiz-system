@@ -38,7 +38,11 @@ LEVELS = ['不分級', '基礎級', '中級', '中高級', '進階級', '1級', 
           'N5', 'N4', 'N3', 'N2', 'N1']   # 日檢
 PAGE_SIZE = 50
 MAX_FAILS, LOCK_SECONDS = 5, 600
-_fails = {}   # 來源 IP → [連續失敗次數, 鎖到什麼時候]
+# 鎖的單位是「來源 IP＋帳號」：搬到雲端後補習班裡所有電腦對外是同一個 IP，
+# 以前只看 IP，一個人輸錯 5 次全部員工一起被鎖 10 分鐘（2026-12 員工反映登不進去）。
+# 同一個 IP 不分帳號另外有比較寬的上限，擋大量亂猜。
+MAX_IP_FAILS = 30
+_fails = {}   # 'ip:…'、'ipuser:…'、'user:…' → [連續失敗次數, 鎖到什麼時候]
 
 
 # ---------------------------------------------------------------------------
@@ -399,15 +403,20 @@ def login():
     username = ''
     if request.method == 'POST':
         username = (request.form.get('username') or '').strip().lower()[:30]
-        ip_key, user_key = 'ip:' + client_ip(), 'user:' + username
-        until = _locked(ip_key) or _locked(user_key)
+        if '@' in username:
+            # 打電子郵件的多半是學生走錯入口：提示改去學生登入，不算輸錯
+            return render_template('admin/login.html', username=username, can_setup=False,
+                                   error='工作人員登入要用帳號（不是電子郵件）。學生請改到學生登入頁 /login')
+        ip = client_ip()
+        ip_key, pair_key, user_key = 'ip:' + ip, f'ipuser:{ip}|{username}', 'user:' + username
+        until = _locked(ip_key) or _locked(pair_key) or _locked(user_key)
         if until:
             error = f'輸錯太多次，請 {int((until - time.time()) // 60) + 1} 分鐘後再試'
         else:
             u = _load_users().get(username)
             ok = check_password_hash(u['password_hash'] if u else _DUMMY_HASH, request.form.get('password', ''))
             if u and ok and u.get('active'):
-                _fails.pop(ip_key, None)
+                _fails.pop(pair_key, None)
                 _fails.pop(user_key, None)
 
                 def touch(users):
@@ -421,7 +430,8 @@ def login():
             elif u and ok:
                 error = '這個帳號已經停用，請找管理者'
             else:
-                locked = _fail(ip_key, MAX_FAILS) | _fail(user_key, MAX_USER_FAILS)
+                locked = (_fail(pair_key, MAX_FAILS) | _fail(user_key, MAX_USER_FAILS)
+                          | _fail(ip_key, MAX_IP_FAILS))
                 error = '輸錯太多次，先鎖 10 分鐘' if locked else '帳號或密碼不對'
     return render_template('admin/login.html', error=error, username=username,
                            can_setup=not has_admin() and is_local_request())

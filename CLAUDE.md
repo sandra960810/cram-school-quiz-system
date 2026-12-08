@@ -401,6 +401,10 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   還沒設定寄件帳號時請學生洽櫃台。工作人員在後台審核頁照樣可以重設學生密碼
 - 工作人員登入時可以預覽任何學生的畫面；工作人員登入 8 小時失效，學生登入維持 30 天，重設密碼後學生其他裝置的登入失效
 - 舊的 `/login?token=…` 照樣可以用（會順便記住登入）
+- **輸錯鎖定看「IP＋帳號」，不只看 IP**（2026-12 員工反映登不進去：搬到雲端後補習班裡所有電腦對外是同一個 IP，以前一個人輸錯 5 次（學生 8 次）整間一起鎖 10 分鐘）：
+  `admin.login` 鎖 `ipuser:IP|帳號`（5 次）、`user:帳號`（10 次）、同 IP 不分帳號 `MAX_IP_FAILS`（30 次）；`accounts.login` 鎖（IP, 信箱）8 次、同 IP `MAX_IP_FAILS`（40 次）。
+  **走錯入口要給提示**：學生登入頁打工作人員帳號 → 提示並連到工作人員登入（所以登入欄是 `type="text"`＋`inputmode="email"`，用 `type="email"` 瀏覽器會直接擋下沒有 @ 的字、員工看不到任何說明）；
+  工作人員登入頁打電子郵件 → 提示學生改去 /login。兩者都不算輸錯。檢查程式 `tools/check_login_lock.py`
 
 ## 後台題庫編輯（admin_bank.py、bank_store.py）—— 目前暫停
 
@@ -672,5 +676,6 @@ python tools/make_toeic_audio.py         # 一次產生多益模擬考全部聽�
 python tools/check_mock_audio.py --fix   # 全科模擬考錄音逐句重新產生並比對（櫃台電腦跑，約 1 小時；雙擊 mock_audio_check.bat）
 python tools/check_ai_tutor.py           # 檢查 AI 學習教練（假 AI，不花錢；--real 用真金鑰）
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
+python tools/check_login_lock.py         # 檢查輸錯鎖定不會同一個網路一起被鎖、走錯入口的提示
 python app.py                            # 開發時本機起 server（正式網站在雲端主機，部署用 deploy/update.sh）
 ```

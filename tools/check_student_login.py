@@ -82,7 +82,8 @@ with app.app_context():
 print('登入頁')
 c = app.test_client()
 html = c.get('/login').get_data(as_text=True)
-check('type="email" name="account"' in html, '登入欄位是電子郵件')
+check('name="account"' in html and 'inputmode="email"' in html and '電子郵件' in html,
+      '登入欄位是電子郵件（type=text＋email 鍵盤，工作人員走錯入口才看得到提示）')
 check('學號或電子郵件' not in html, '登入頁不再寫「學號或電子郵件」')
 
 print('電子郵件登入')
