@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-exam="{{ exam.key }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>學韓文 40 音｜AI學習系統</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='alphabet.css') }}">
+</head>
+<body>
+<div class="container">
+    <div class="nav-row">
+        <a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back">回主介面</a>
+        <a href="/learn/{{ student.id }}" class="nav-next">{{ icon('library') }} 單字庫</a>
+    </div>
+    <div class="summary">
+        <h1>{{ icon('volume') }} 學韓文 40 音</h1>
+        <p>韓文字是「子音＋母音」拼起來的：19 個子音、21 個母音，一共 40 個。點一個字聽發音、看例字，再到「拼拼看」組字、用「小測驗」檢查自己。</p>
+    </div>
+
+    <div class="tabs"><div class="seg" id="mode">
+        <button data-v="learn" class="on">認識 40 音</button>
+        <button data-v="build">拼拼看</button>
+        <button data-v="quiz">小測驗</button>
+    </div></div>
+
+    <!-- 認識 40 音 -->
+    <div id="learn">
+        <div class="card">
+            <div class="big" lang="ko" id="big"></div>
+            <div class="roma" id="roma"></div>
+            <div class="sub" id="sub"></div>
+            <button class="ex" id="ex"></button>
+            <div class="tip" id="tip" hidden></div>
+            <div class="play-row">
+                <button class="round-btn main" id="play">{{ icon('volume') }}<small>聽發音</small></button>
+                <button class="round-btn slow" id="slow">{{ icon('slow') }}<small>慢慢聽</small></button>
+                <button class="round-btn slow" id="name" hidden>{{ icon('speech') }}<small>聽名稱</small></button>
+            </div>
+            <div class="nav">
+                <button class="btn ghost" id="prev">上一個</button>
+                <button class="btn" id="next">下一個</button>
+            </div>
+        </div>
+        <div id="groups"></div>
+    </div>
+
+    <!-- 拼拼看 -->
+    <div id="build" hidden>
+        <div class="card">
+            <div class="build">
+                <div><h4>選一個子音</h4><div class="picker" id="pick-c" lang="ko"></div></div>
+                <div class="eq">
+                    <div class="syl" lang="ko" id="syl"></div>
+                    <div class="parts" lang="ko" id="parts"></div>
+                    <div class="play-row">
+                        <button class="round-btn main" id="b-play">{{ icon('volume') }}<small>聽</small></button>
+                        <button class="round-btn slow" id="b-slow">{{ icon('slow') }}<small>慢慢聽</small></button>
+                    </div>
+                </div>
+                <div><h4>選一個母音</h4><div class="picker" id="pick-v" lang="ko"></div></div>
+            </div>
+        </div>
+        <p class="section-title">反切表：基本子音 × 基本母音（點一下就唸）</p>
+        <p class="note">直的一行是同一個母音、橫的一列是同一個子音。韓國小朋友就是照這張表一列一列念熟的。手機可以左右滑。</p>
+        <div class="chart-wrap"><table class="chart" lang="ko" id="chart"></table></div>
+    </div>
+
+    <!-- 小測驗 -->
+    <div id="quiz" hidden>
+        <div class="quiz-set" id="quiz-set">
+            <h3>範圍</h3>
+            <div class="chk" id="q-range">
+                <label><input type="checkbox" value="cons" checked> 基本子音 14</label>
+                <label><input type="checkbox" value="double"> 雙子音 5</label>
+                <label><input type="checkbox" value="vowel" checked> 基本母音 10</label>
+                <label><input type="checkbox" value="compound"> 複合母音 11</label>
+            </div>
+            <h3>題型</h3>
+            <div class="chk" id="q-type">
+                <label><input type="checkbox" value="listen" checked> 聽音選字</label>
+                <label><input type="checkbox" value="read" checked> 看字選讀音</label>
+            </div>
+            <p class="note">聽音選字時，子音會配上母音 ㅏ 一起念（ㄱ 念「가」），母音配上不發音的 ㅇ（ㅏ 念「아」）。</p>
+            <button class="btn cta" id="q-start">開始（10 題）</button>
+            <div class="best" id="q-best"></div>
+        </div>
+        <div id="q-box"></div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+<script src="{{ url_for('static', filename='alphabet.js') }}"></script>
+<script>
+const $ = id => document.getElementById(id);
+const DATA = {{ data | tojson }};
+const KEY = 'hangul-pos-{{ student.id }}';
+const esc = Alpha.esc;
+const ALL = DATA.consonants.concat(DATA.vowels);
+const GROUPS = [
+    ['cons', '基本子音 14 個'], ['double', '雙子音（緊音）5 個'], ['vowel', '基本母音 10 個'], ['compound', '複合母音 11 個'],
+];
+const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })();
+const st = { idx: Math.min(+saved.idx || 0, ALL.length - 1), c: saved.c || 'ㄱ', v: saved.v || 'ㅏ' };
+let userActed = false;
+document.addEventListener('pointerdown', () => { userActed = true; }, { once: true });
+function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+function setSeg(id, v) { $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+const isCons = x => x.g === 'cons' || x.g === 'double';
+
+// ---- 認識 40 音 ----
+$('groups').innerHTML = GROUPS.map(([g, title]) => {
+    const items = ALL.map((x, i) => [x, i]).filter(([x]) => x.g === g);
+    return `<p class="section-title">${title}</p>
+        <div class="table"><div class="trow" style="grid-template-columns:repeat(auto-fill,minmax(74px,1fr))">` +
+        items.map(([x, i]) => `<button class="cell" data-i="${i}" lang="ko"><b>${esc(x.c)}</b><span class="alt">${esc(x.say)}</span><small>${esc(x.r)}</small></button>`).join('') +
+        '</div></div>';
+}).join('');
+
+function show(autoPlay) {
+    const x = ALL[st.idx];
+    $('big').textContent = x.c;
+    $('roma').textContent = x.r;
+    $('sub').innerHTML = isCons(x)
+        ? `名稱 <b lang="ko">${esc(x.name)}</b>　配上 ㅏ 念 <b lang="ko">${esc(x.say)}</b>`
+        : `配上不發音的 ㅇ 寫成 <b lang="ko">${esc(x.say)}</b>`;
+    // 例字裡標出含這個字母的那個字
+    const hit = [...x.ex].find(ch => decompose(ch).includes(x.c));
+    const word = hit ? esc(x.ex).replace(hit, `<mark>${hit}</mark>`) : esc(x.ex);
+    $('ex').innerHTML = `${UI.icon('volume')}<b lang="ko">${word}</b><small>${esc(x.zh)}</small>`;
+    $('tip').hidden = !x.tip;
+    $('tip').textContent = x.tip;
+    $('name').hidden = !isCons(x);
+    $('prev').disabled = st.idx === 0;
+    $('next').disabled = st.idx === ALL.length - 1;
+    document.querySelectorAll('#groups .cell').forEach(b => b.classList.toggle('on', +b.dataset.i === st.idx));
+    save();
+    if (autoPlay && userActed) Alpha.say(x.say, $('play'));
+}
+// 一個韓文字拆成初聲、中聲（例字標記用）
+function decompose(ch) {
+    const code = ch.charCodeAt(0) - 0xAC00;
+    if (code < 0 || code > 11171) return [];
+    const cho = Math.floor(code / 588), jung = Math.floor((code % 588) / 28);
+    return [DATA.cho[cho], DATA.jung[jung]];
+}
+$('groups').addEventListener('click', e => {
+    const b = e.target.closest('.cell'); if (!b) return;
+    st.idx = +b.dataset.i; show(true);
+    if (window.innerWidth < 700) $('big').scrollIntoView({ block: 'center', behavior: 'smooth' });
+});
+$('ex').addEventListener('click', () => Alpha.say(ALL[st.idx].ex));
+$('play').addEventListener('click', () => Alpha.say(ALL[st.idx].say, $('play')));
+$('slow').addEventListener('click', () => Alpha.say(ALL[st.idx].say, $('slow'), 0.6));
+$('name').addEventListener('click', () => Alpha.say(ALL[st.idx].name, $('name')));
+$('next').addEventListener('click', () => { st.idx++; show(true); });
+$('prev').addEventListener('click', () => { st.idx--; show(true); });
+
+// ---- 拼拼看 ----
+function compose(c, v) { return String.fromCharCode(0xAC00 + (DATA.cho.indexOf(c) * 21 + DATA.jung.indexOf(v)) * 28); }
+$('pick-c').innerHTML = DATA.consonants.map(x => `<button data-v="${x.c}">${x.c}</button>`).join('');
+$('pick-v').innerHTML = DATA.vowels.map(x => `<button data-v="${x.c}">${x.c}</button>`).join('');
+$('chart').innerHTML = '<tr><th></th>' + DATA.basic_v.map(v => `<th>${v}</th>`).join('') + '</tr>' +
+    DATA.chart.map((row, i) => `<tr><th>${DATA.basic_c[i]}</th>` + row.map(s => `<td><button>${s}</button></td>`).join('') + '</tr>').join('');
+function showBuild(play) {
+    const s = compose(st.c, st.v);
+    $('syl').textContent = s;
+    $('parts').textContent = `${st.c} ＋ ${st.v}`;
+    setSeg('pick-c', st.c); setSeg('pick-v', st.v);
+    save();
+    if (play) Alpha.say(s, $('b-play'));
+}
+$('pick-c').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.c = b.dataset.v; showBuild(true); });
+$('pick-v').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.v = b.dataset.v; showBuild(true); });
+$('b-play').addEventListener('click', () => Alpha.say(compose(st.c, st.v), $('b-play')));
+$('b-slow').addEventListener('click', () => Alpha.say(compose(st.c, st.v), $('b-slow'), 0.6));
+$('chart').addEventListener('click', e => {
+    const b = e.target.closest('td button'); if (!b) return;
+    document.querySelectorAll('#chart button.on').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    Alpha.say(b.textContent);
+});
+
+// ---- 小測驗 ----
+const BEST = 'hangul-best-{{ student.id }}';
+function showBest() { let b = 0; try { b = +localStorage.getItem(BEST) || 0; } catch (e) {} $('q-best').textContent = b ? `最佳成績：${b} 分` : ''; }
+$('mode').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    setSeg('mode', b.dataset.v);
+    ['learn', 'build', 'quiz'].forEach(k => { $(k).hidden = k !== b.dataset.v; });
+    $('quiz-set').hidden = false; $('q-box').innerHTML = ''; showBest();
+});
+$('q-start').addEventListener('click', () => {
+    const ranges = [...$('q-range').querySelectorAll('input:checked')].map(x => x.value);
+    const types = [...$('q-type').querySelectorAll('input:checked')].map(x => x.value);
+    if (!ranges.length || !types.length) { UI.play('error'); return; }
+    const pool = ALL.filter(x => ranges.includes(x.g)).map(x => ({ txt: x.c, roma: x.r, say: x.qsay || x.say, sound: x.sound }));
+    $('quiz-set').hidden = true;
+    Alpha.run($('q-box'), pool, { n: 10, types, lang: 'ko', storeKey: BEST,
+        onExit: () => { $('q-box').innerHTML = ''; $('quiz-set').hidden = false; showBest(); } });
+});
+
+show(false);
+showBuild(false);
+</script>
+</body>
+</html>

@@ -71,7 +71,8 @@ FEATURE_PATHS = [('/learn/', 'learn'), ('/vocab/', 'learn'), ('/vocab_themes/', 
                  ('/vocab-quiz/', 'vocab_quiz'), ('/api/vocab-quiz/', 'vocab_quiz'),
                  ('/exam/', 'exam'), ('/phonics/', 'phonics'), ('/jlpt-mock/', 'mock'),
                  ('/topik-mock/', ('mock1', 'mock2')), ('/toeic-mock/', 'mock'),
-                 ('/toefl-mock/', 'mock')]   # 功能是一組時，開了其中一個就能進（細節在 topik_mock.py 判斷）
+                 ('/toefl-mock/', 'mock'),
+                 ('/kana/', 'learn'), ('/hangul/', 'learn')]   # 五十音、40 音跟著單字庫開通（alphabet.py）   # 功能是一組時，開了其中一個就能進（細節在 topik_mock.py 判斷）
 
 MAX_FAILS, LOCK_SECONDS = 8, 600
 # 鎖「來源 IP＋電子郵件」：教室、櫃台的電腦對外是同一個 IP，只看 IP 會一個人輸錯就整間一起被鎖。

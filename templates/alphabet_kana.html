@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-exam="{{ exam.key }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>學五十音｜AI學習系統</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='alphabet.css') }}">
+</head>
+<body>
+<div class="container">
+    <div class="nav-row">
+        <a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back">回主介面</a>
+        <a href="/learn/{{ student.id }}" class="nav-next">{{ icon('library') }} 單字庫</a>
+    </div>
+    <div class="summary">
+        <h1>{{ icon('volume') }} 學五十音</h1>
+        <p>平假名、片假名一起學：點一個字聽發音、看例字，學完用「小測驗」檢查自己記住了沒有。</p>
+    </div>
+
+    <div class="tabs"><div class="seg" id="mode">
+        <button data-v="learn" class="on">認識假名</button>
+        <button data-v="quiz">小測驗</button>
+    </div></div>
+
+    <!-- 認識假名 -->
+    <div id="learn">
+        <div class="ab-bar">
+            <div class="seg" id="table">
+                {% for t in data.tables %}<button data-v="{{ t.key }}">{{ t.name }}</button>{% endfor %}
+            </div>
+            <div class="seg" id="script">
+                <button data-v="h" lang="ja">ひらがな</button>
+                <button data-v="k" lang="ja">カタカナ</button>
+                <button data-v="both">對照</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="big" lang="ja" id="big"></div>
+            <div class="roma" id="roma"></div>
+            <div class="sub" id="sub"></div>
+            <button class="ex" id="ex" hidden></button>
+            <div class="tip" id="tip" hidden></div>
+            <div class="play-row">
+                <button class="round-btn main" id="play">{{ icon('volume') }}<small>聽</small></button>
+                <button class="round-btn slow" id="slow">{{ icon('slow') }}<small>慢慢聽</small></button>
+            </div>
+            <div class="nav">
+                <button class="btn ghost" id="prev">上一個</button>
+                <button class="btn" id="next">下一個</button>
+            </div>
+        </div>
+
+        <p class="note" id="note"></p>
+        <div class="table" id="grid"></div>
+    </div>
+
+    <!-- 小測驗 -->
+    <div id="quiz" hidden>
+        <div class="quiz-set" id="quiz-set">
+            <h3>範圍</h3>
+            <div class="chk" id="q-range">
+                {% for t in data.tables %}<label><input type="checkbox" value="{{ t.key }}" {% if loop.first %}checked{% endif %}> {{ t.name }}</label>{% endfor %}
+            </div>
+            <h3>文字</h3>
+            <div class="chk" id="q-script">
+                <label><input type="radio" name="qs" value="h" checked> <span lang="ja">ひらがな</span></label>
+                <label><input type="radio" name="qs" value="k"> <span lang="ja">カタカナ</span></label>
+                <label><input type="radio" name="qs" value="mix"> 兩種混合</label>
+            </div>
+            <h3>題型</h3>
+            <div class="chk" id="q-type">
+                <label><input type="checkbox" value="listen" checked> 聽音選字</label>
+                <label><input type="checkbox" value="read" checked> 看字選讀音</label>
+            </div>
+            <button class="btn cta" id="q-start">開始（10 題）</button>
+            <div class="best" id="q-best"></div>
+        </div>
+        <div id="q-box"></div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+<script src="{{ url_for('static', filename='alphabet.js') }}"></script>
+<script>
+const $ = id => document.getElementById(id);
+const DATA = {{ data | tojson }};
+const KEY = 'kana-pos-{{ student.id }}';
+const esc = Alpha.esc;
+// 平假名 → 片假名（Unicode 差 0x60）
+const toKata = s => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+const st = Object.assign({ table: 'basic', script: 'h', idx: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })());
+let userActed = false;
+document.addEventListener('pointerdown', () => { userActed = true; }, { once: true });
+
+const tableOf = k => DATA.tables.find(t => t.key === k) || DATA.tables[0];
+const cellsOf = t => t.rows.flatMap(r => r.cells).filter(Boolean);
+const shown = (h, script) => script === 'k' ? toKata(h) : h;
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+function setSeg(id, v) { $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+
+function renderGrid() {
+    const t = tableOf(st.table);
+    setSeg('table', t.key); setSeg('script', st.script);
+    $('note').textContent = t.note;
+    const cols = t.rows[0].cells.length;
+    const vowels = cols === 5 ? ['a', 'i', 'u', 'e', 'o'] : ['ya', 'yu', 'yo'];
+    let n = 0;
+    $('grid').style.setProperty('--cols', cols);
+    $('grid').innerHTML =
+        `<div class="trow" style="--cols:${cols}"><span></span>${vowels.map(v => `<span class="hdr">${v}</span>`).join('')}</div>` +
+        t.rows.map(r => `<div class="trow" style="--cols:${cols}"><span class="rname" lang="ja">${esc(st.script === 'k' ? toKata(r.row.replace('行', '')) + (r.row.endsWith('行') ? '行' : '') : r.row)}</span>` +
+            r.cells.map(c => {
+                if (!c) return '<span class="cell empty"></span>';
+                const i = n++;
+                const main = st.script === 'k' ? toKata(c.h) : c.h;
+                const alt = st.script === 'both' ? `<span class="alt">${esc(toKata(c.h))}</span>` : '';
+                return `<button class="cell" data-i="${i}" lang="ja"><b>${esc(main)}</b>${alt}<small>${esc(c.r)}</small></button>`;
+            }).join('') + '</div>').join('');
+}
+
+function show(autoPlay) {
+    const list = cellsOf(tableOf(st.table));
+    st.idx = Math.min(Math.max(st.idx, 0), list.length - 1);
+    const c = list[st.idx];
+    const kata = toKata(c.h);
+    $('big').innerHTML = st.script === 'both' ? `${esc(c.h)}<span class="pair">${esc(kata)}</span>` : esc(shown(c.h, st.script));
+    $('roma').textContent = c.r;
+    $('sub').textContent = st.script === 'both' ? '左邊平假名・右邊片假名' : (st.script === 'k' ? `平假名：${c.h}` : `片假名：${kata}`);
+    // 例字：片假名模式給外來語例字，其他給平假名例字
+    const ex = DATA.examples[c.h];
+    const pair = ex && (st.script === 'k' ? ex.k : ex.h);
+    $('ex').hidden = !pair;
+    if (pair) {
+        const target = st.script === 'k' ? kata : c.h;
+        const word = esc(pair[0]).replace(target, `<mark>${esc(target)}</mark>`);
+        $('ex').innerHTML = `${UI.icon('volume')}<b lang="ja">${word}</b><small>${esc(pair[1])}</small>`;
+        $('ex').onclick = () => Alpha.say(pair[0]);
+    }
+    const tip = (st.script === 'k' && DATA.tips[kata]) || DATA.tips[c.h];
+    $('tip').hidden = !tip;
+    $('tip').textContent = tip || '';
+    $('prev').disabled = st.idx === 0;
+    $('next').disabled = st.idx === list.length - 1;
+    document.querySelectorAll('.cell[data-i]').forEach(b => b.classList.toggle('on', +b.dataset.i === st.idx));
+    save();
+    if (autoPlay && userActed) Alpha.say(c.h, $('play'));
+}
+const current = () => cellsOf(tableOf(st.table))[st.idx];
+
+$('grid').addEventListener('click', e => {
+    const b = e.target.closest('.cell[data-i]');
+    if (!b) return;
+    st.idx = +b.dataset.i;
+    show(true);
+    if (window.innerWidth < 700) $('big').scrollIntoView({ block: 'center', behavior: 'smooth' });
+});
+$('table').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.table = b.dataset.v; st.idx = 0; renderGrid(); show(false); });
+$('script').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.script = b.dataset.v; renderGrid(); show(false); });
+$('play').addEventListener('click', () => Alpha.say(current().h, $('play')));
+$('slow').addEventListener('click', () => Alpha.say(current().h, $('slow'), 0.6));
+$('next').addEventListener('click', () => { st.idx++; show(true); });
+$('prev').addEventListener('click', () => { st.idx--; show(true); });
+document.addEventListener('keydown', e => {
+    if ($('learn').hidden || /INPUT|SELECT/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight' && !$('next').disabled) $('next').click();
+    else if (e.key === 'ArrowLeft' && !$('prev').disabled) $('prev').click();
+});
+
+// ---- 小測驗 ----
+const BEST = 'kana-best-{{ student.id }}';
+function showBest() { let b = 0; try { b = +localStorage.getItem(BEST) || 0; } catch (e) {} $('q-best').textContent = b ? `最佳成績：${b} 分` : ''; }
+$('mode').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    setSeg('mode', b.dataset.v);
+    $('learn').hidden = b.dataset.v !== 'learn';
+    $('quiz').hidden = b.dataset.v !== 'quiz';
+    $('quiz-set').hidden = false; $('q-box').innerHTML = ''; showBest();
+});
+$('q-start').addEventListener('click', () => {
+    const ranges = [...$('q-range').querySelectorAll('input:checked')].map(x => x.value);
+    const types = [...$('q-type').querySelectorAll('input:checked')].map(x => x.value);
+    const script = $('q-script').querySelector('input:checked').value;
+    if (!ranges.length || !types.length) { UI.play('error'); return; }
+    const pool = [];
+    ranges.forEach(k => cellsOf(tableOf(k)).forEach(c => {
+        const s = script === 'mix' ? (Math.random() < .5 ? 'h' : 'k') : script;
+        pool.push({ txt: shown(c.h, s), roma: c.r, say: c.h });
+    }));
+    $('quiz-set').hidden = true;
+    Alpha.run($('q-box'), pool, { n: 10, types, lang: 'ja', storeKey: BEST,
+        onExit: () => { $('q-box').innerHTML = ''; $('quiz-set').hidden = false; showBest(); } });
+});
+
+renderGrid();
+show(false);
+</script>
+</body>
+</html>

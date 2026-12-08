@@ -98,6 +98,7 @@ vocab_quiz.py       單字測驗區：出題、批改、交卷（Blueprint，由
 word_roots.py       建構式字彙：英文單字的字根／字首／字尾家族、單字卡上的同家族字、推薦整組背（Blueprint）
 morphology/roots.txt  字根字首資料（一行一組，字依字源人工挑選）；改完跑 tools/check_word_roots.py
 phonics.py          英文零基礎的「學發音」頁 /phonics/<學生id>：只有單字＋KK 音標＋聽／慢慢聽（2026-11 簡化）
+alphabet.py         日文五十音 /kana/<學生id>、韓文 40 音 /hangul/<學生id> 入門教學（前端 static/alphabet.js／alphabet.css，樣板 alphabet_kana.html、alphabet_hangul.html；檢查 tools/check_alphabet.py）
 pronunciation/      單字 KK 音標 kk.json（tools/make_pronunciation.py 由 CMU 發音字典產生，見 README）
 basic/、general/    英文零基礎、一般英文的單字 CSV 與來源授權說明（README.md）
 accounts.py         學生註冊／登入（/register、/login）、每個請求前的權限檢查 guard()、工作人員審核開通頁 /admin/students
@@ -169,6 +170,14 @@ static/kana_keyboard.js    日文輸入：羅馬拼音自動轉假名＋五十�
   `/phonics/<id>/words?suffix=tion` 回 `{suffix, words}`；畫面把單字結尾的字尾和 KK 結尾的念法標顏色，所以**例字的 KK 一定要以該念法結尾**
   （kk.json 沒有的變化形如 jumped、boxes，KK 直接寫在 SUFFIXES 裡）
   加新單字後要重跑 `python tools/make_pronunciation.py cmudict.dict`
+
+- **日文五十音、韓文 40 音**（`alphabet.py`，2026-12 使用者要求「AI學習系統的日文要加入 50 音（平假片假），韓文要加入 40 音教學」）：
+  日檢、韓檢功能選單第一張卡片「學五十音」「學 40 音」，**跟著單字庫（learn）開通**（`FEATURE_PATHS` 的 `/kana/`、`/hangul/`，不另外加功能代號，已開通單字庫的學生直接看得到）。
+  版面照英文「學發音」：大卡片（字、羅馬拼音、例字、提示、聽／慢慢聽）＋點一下就唸的字表。
+  日文：清音 46、濁音・半濁音 25、拗音 33 三張表，可切換平假名／片假名／對照，片假名模式給外來語例字；發音一律送平假名（快取共用）。
+  韓文：子音 19（基本 14＋雙子音 5）、母音 21（基本 10＋複合 11），子音可聽名稱（기역）與配 ㅏ 的字（가），**子音不單獨送給語音唸**；「拼拼看」子音＋母音組字、14×10 反切表。
+  兩頁都有「小測驗」（聽音選字、看字選讀音，10 題，答錯的可以重練，最佳成績存 localStorage）；同音的字（じ／ぢ、ㅐ／ㅔ、ㅙ／ㅚ／ㅞ）不會同時當選項。
+  改資料後跑 `python tools/check_alphabet.py`，主機上加 `--audio` 先把每個會唸的字產生好
 
 ## 驅勢英日韓公開官網（school_site.py）
 
