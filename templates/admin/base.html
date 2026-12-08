@@ -101,8 +101,13 @@
             font: inherit; font-size: 15px; background: #fff; color: var(--ink); }
         input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
         textarea { min-height: 70px; resize: vertical; line-height: 1.5; }
-        .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
-        @media (max-width: 600px) { .row2 { grid-template-columns: 1fr; } .hero { padding: 18px; } .hero h1 { font-size: 20px; } .panel { padding: 16px; } }
+        .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; }
+        .row2 > * { min-width: 0; }
+        /* iPhone 的日期欄有自己的最小寬度，會撐出格子外：拿掉原生外觀、固定高度 */
+        input[type=date] { display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; min-height: 44px;
+            -webkit-appearance: none; appearance: none; text-align: left; }
+        input[type=date]::-webkit-date-and-time-value { text-align: left; }
+        @media (max-width: 600px) { .row2 { grid-template-columns: minmax(0, 1fr); } .hero { padding: 18px; } .hero h1 { font-size: 20px; } .panel { padding: 16px; } }
     </style>
     {% block head %}{% endblock %}
 </head>
