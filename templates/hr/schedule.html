@@ -1,5 +1,5 @@
 {% extends 'hr/_base.html' %}
-{% from 'hr/_week.html' import week_table, week_form with context %}
+{% from 'hr/_week.html' import week_table, week_form, dated_weeks with context %}
 {% block title %}我的排班{% endblock %}
 {% block hrhead %}{% include 'hr/_week_css.html' %}<style>input[type=number] { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }</style>{% endblock %}
 {% block hrbody %}
@@ -10,6 +10,12 @@
   <h2>{{ icon('layers') }} 我的固定班表</h2>
   <p class="muted">每週約 {{ hm(item_seconds(weekly['items'])) }}・{{ weekly.effective }} 起生效・核准：{{ weekly.reviewed_by }}</p>
   {{ week_table(weekly['items']) }}
+</div>
+{% endif %}
+{% if weekly or weeks2|selectattr('mark')|list or weeks2|selectattr('pending')|list %}
+<div class="panel">
+  <h2>{{ icon('calendar') }} 這兩週的班（標出請假與改班）</h2>
+  {{ dated_weeks(weeks2, today) }}
 </div>
 {% endif %}
 {% if pending %}

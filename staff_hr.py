@@ -1016,6 +1016,30 @@ def schedule_for_day(c, username, d):
     return {'items': items, 'temp': False} if items else None
 
 
+def two_weeks(c, username, start=None):
+    """排班表上標出請假與改班（2026-12 使用者要求「排班表要標示改動、請假」）：
+    從這週一起 14 天，每天 {day, items, mark}；mark 是 'leave'（請假）、'change'（某一天改班）或 ''（照固定班表），
+    pending 是那天還在等審核的請假／改班申請。"""
+    start = start or today_tw()
+    start -= timedelta(days=start.weekday())
+    end = start + timedelta(days=13)
+    pend = {}
+    for r in c.execute("SELECT * FROM schedules WHERE username = ? AND kind = 'temp' AND status = 'pending' "
+                       "AND day BETWEEN ? AND ? ORDER BY id", (username, start.isoformat(), end.isoformat())):
+        pend[r['day']] = dict(r)
+    out = []
+    for i in range(14):
+        d = start + timedelta(days=i)
+        sd = schedule_for_day(c, username, d)
+        mark = ''
+        if sd and sd['temp']:
+            mark = 'leave' if sd.get('leave_type') else 'change'
+        out.append(dict(day=d, items=(sd or {}).get('items', []), mark=mark,
+                        leave_type=(sd or {}).get('leave_type', ''), leave_hours=(sd or {}).get('leave_hours', 0),
+                        reason=(sd or {}).get('reason', ''), pending=pend.get(d.isoformat())))
+    return out
+
+
 def requests_of(c, username):
     return [dict(r, items=json.loads(r['items'])) for r in c.execute(
         'SELECT * FROM schedules WHERE username = ? ORDER BY id DESC LIMIT 30', (username,))]
@@ -1028,6 +1052,7 @@ def schedule():
     c = conn()
     try:
         weekly = current_weekly(c, u['username'])
+        weeks2 = two_weeks(c, u['username'])
         pending = c.execute("SELECT * FROM schedules WHERE username = ? AND status = 'pending' AND kind IN ('initial', 'change')",
                             (u['username'],)).fetchone()
         if request.method == 'POST':
@@ -1106,7 +1131,7 @@ def schedule():
     finally:
         c.close()
     return render_template('hr/schedule.html', weekly=weekly, pending=dict(pending, items=json.loads(pending['items'])) if pending else None,
-                           reqs=reqs, bal=bal, today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
+                           reqs=reqs, bal=bal, weeks2=weeks2, today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
 
 
 @bp.route('/manage/schedules', methods=['GET', 'POST'])
@@ -1139,13 +1164,13 @@ def manage_schedules():
             if k in names:
                 w = current_weekly(c, k)
                 board.append(dict(username=k, name=names[k], weekly=w,
-                                  week_sec=item_seconds(w['items']) if w else 0))
+                                  week_sec=item_seconds(w['items']) if w else 0, weeks2=two_weeks(c, k)))
         recent = [dict(r, items=json.loads(r['items']), name=names.get(r['username'], r['username'])) for r in c.execute(
             "SELECT * FROM schedules WHERE status IN ('approved', 'rejected') ORDER BY reviewed_at DESC LIMIT 20")]
     finally:
         c.close()
     return render_template('hr/manage_schedules.html', pending=pending, board=board, recent=recent,
-                           item_seconds=item_seconds, hm=hm)
+                           item_seconds=item_seconds, hm=hm, today=today_tw())
 
 
 # ---------------------------------------------------------------------------
