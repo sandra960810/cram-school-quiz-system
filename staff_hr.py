@@ -551,6 +551,7 @@ def home():
     finally:
         c.close()
     return render_template('hr/home.html', prof=prof, st=st, unsigned=unsigned, today_rows=today_rows,
+                           map_points=shift_points(today_rows), accuracy_allow=ACCURACY_ALLOW,
                            today_work=sum(r['work'] for r in today_rows), sched=sched, camp=camp, alerts=alerts)
 
 
@@ -615,6 +616,19 @@ def clock():
 def day_bounds(d):
     start = int(datetime(d.year, d.month, d.day, tzinfo=TW).timestamp())
     return start, start + 86400
+
+
+def shift_points(shifts):
+    """打卡位置給地圖用：[{lat, lng, kind: in/out, label}]（管理者修正的紀錄沒有位置就略過）。"""
+    pts = []
+    for s in shifts:
+        for kind, word in (('start', 'in'), ('end', 'out')):
+            lat, lng, at = s.get(kind + '_lat'), s.get(kind + '_lng'), s.get(kind + '_at')
+            if lat is not None and lng is not None and at:
+                pts.append({'lat': lat, 'lng': lng, 'kind': word,
+                            'label': ('上班 ' if word == 'in' else '下班 ') + fmt(at, '%H:%M') +
+                                     (f"・離校區 {s.get(kind + '_dist')} 公尺" if s.get(kind + '_dist') is not None else '')})
+    return pts
 
 
 def day_shifts(c, username, d):
@@ -697,7 +711,10 @@ def calendar():
     next_m = (date(year, month, monthrange(year, month)[1]) + timedelta(days=1)).strftime('%Y-%m')
     return render_template('hr/calendar.html', prof=prof, who=who, year=year, month=month, days=days, weeks=weeks,
                            plan=plan, total=sum(v['work'] for v in days.values()), prev_m=prev_m, next_m=next_m,
-                           today=today_tw(), people=people_list() if is_hr_admin(u) else None, hours=hours)
+                           today=today_tw(), people=people_list() if is_hr_admin(u) else None, hours=hours,
+                           shift_points=shift_points,
+                           camp_map={x['slug']: {'lat': x['lat'], 'lng': x['lng'], 'radius': x['radius'], 'label': x['label']}
+                                     for x in campuses() if x['lat'] is not None})
 
 
 @bp.route('/shift/<int:shift_id>', methods=['POST'])
