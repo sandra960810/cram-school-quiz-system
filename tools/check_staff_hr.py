@@ -188,11 +188,14 @@ check(amy.get('/admin/hr/manage/people/amy').status_code == 403, '一般員工�
 print('GPS 打卡與計時')
 
 
-def clock(c, action, lat=None, lng=None, acc=20, csrf=None, name='amy'):
+def clock(c, action, lat=None, lng=None, acc=20, csrf=None, name='amy', ip=None):
     body = {'action': action}
     if lat is not None:
         body.update(lat=lat, lng=lng, acc=acc)
-    return c.post('/admin/hr/clock', json=body, headers={'X-CSRF': csrf or 'tok-' + name}).get_json()
+    h = {'X-CSRF': csrf or 'tok-' + name}
+    if ip:
+        h['Cf-Connecting-Ip'] = ip
+    return c.post('/admin/hr/clock', json=body, headers=h).get_json()
 
 
 j = clock(amy, 'in', TP[0] + 0.01, TP[1])   # 約 1.1 公里外
@@ -503,6 +506,40 @@ check(amy.get(f'/admin/hr/manage/file/{fid}').status_code == 200, 'admin 帳號�
 adm.post('/admin/hr/manage/settings', data={'csrf': 'tok-admin', 'action': 'hr_off', 'username': 'amy'})
 boss.post('/admin/hr/manage/settings', data={'csrf': 'tok-boss', 'action': 'hr_off', 'username': 'admin'})
 check(adm.get(f'/admin/hr/manage/file/{fid}').status_code == 200, '帳號 admin 的打卡區管理權限關不掉')
+
+print('辦公室網路')
+OFFICE, HOME = '203.0.113.7', '198.51.100.9'
+camp_slug = db.execute("SELECT campus FROM profiles WHERE username = 'amy'").fetchone()[0]
+TP = tuple(db.execute('SELECT lat, lng FROM campuses WHERE slug = ?', (camp_slug,)).fetchone())   # 前面的測試可能改過校區座標
+db.execute("UPDATE shifts SET end_at = start_at + 60 WHERE username = 'amy' AND end_at IS NULL"); db.commit()
+check(clock(amy, 'in', TP[0], TP[1], ip=HOME)['ok'] and clock(amy, 'out', TP[0], TP[1], ip=HOME)['ok'], '校區沒登記網路時照舊只看定位')
+check(amy.post('/admin/hr/manage/settings', data={'csrf': 'tok-amy', 'action': 'net_add', 'slug': camp_slug},
+               headers={'Cf-Connecting-Ip': HOME}).status_code == 403, '一般員工不能登記網路')
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'net_add', 'slug': camp_slug, 'label': '櫃台'},
+         headers={'Cf-Connecting-Ip': OFFICE})
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'net_add', 'slug': camp_slug},
+         headers={'Cf-Connecting-Ip': OFFICE})
+check(db.execute('SELECT COUNT(*) FROM campus_networks').fetchone()[0] == 1, '管理者登記現在連的網路（同一個不重複登記）')
+j = clock(amy, 'in', TP[0], TP[1], ip=HOME)
+check(not j['ok'] and 'Wi-Fi' in j['msg'], '沒連辦公室網路不能上班打卡（定位在範圍內也不行）')
+j = clock(amy, 'in', TP[0] + 0.02, TP[1], ip=OFFICE)
+check(not j['ok'] and '公尺' in j['msg'], '連著辦公室網路但定位不在範圍內也不能打卡')
+j = clock(amy, 'in', TP[0], TP[1], ip=OFFICE)
+check(j['ok'], '連著辦公室網路＋定位在範圍內才能上班打卡')
+check(db.execute("SELECT start_ip FROM shifts WHERE username = 'amy' AND end_at IS NULL").fetchone()[0] == OFFICE, '打卡紀錄記下當時的網路')
+check(not clock(amy, 'out', TP[0], TP[1], ip=HOME)['ok'], '下班也要連辦公室網路')
+check(clock(amy, 'break_start', ip=HOME)['ok'] and clock(amy, 'break_end', ip=HOME)['ok'], '休息開始／結束不檢查網路')
+check(clock(amy, 'out', TP[0], TP[1], ip=OFFICE)['ok'], '連著辦公室網路下班打卡成功')
+h_ = amy.get('/admin/hr/', headers={'Cf-Connecting-Ip': HOME}).get_data(as_text=True)
+check('沒有連上辦公室網路' in h_, '打卡頁提醒沒有連上辦公室網路')
+check('已連上辦公室網路' in amy.get('/admin/hr/', headers={'Cf-Connecting-Ip': OFFICE}).get_data(as_text=True), '打卡頁顯示已連上辦公室網路')
+check(staff_hr.same_network('2001:db8:1:2::5', '2001:db8:1:2:aaaa::9') and not staff_hr.same_network('2001:db8:1:3::5', '2001:db8:1:2::5')
+      and not staff_hr.same_network('203.0.113.7', '203.0.113.8'), 'IPv4 要完全一樣、IPv6 看同一個網段')
+nid = db.execute('SELECT id FROM campus_networks').fetchone()[0]
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'net_del', 'slug': camp_slug, 'id': nid})
+check(db.execute('SELECT COUNT(*) FROM campus_networks').fetchone()[0] == 0, '管理者可以移除登記的網路')
+check(clock(amy, 'in', TP[0], TP[1], ip=HOME)['ok'] and clock(amy, 'out', TP[0], TP[1], ip=HOME)['ok'], '移除後又只看定位')
+check('登記我現在連的網路' in fel.get('/admin/hr/manage/settings').get_data(as_text=True), '設定頁有登記網路的按鈕')
 
 print('各頁都打得開')
 for path in ['/admin/', '/admin/hr/', '/admin/hr/announcements', '/admin/hr/manage/people', '/admin/hr/manage/announcements',

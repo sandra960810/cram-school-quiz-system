@@ -14,6 +14,7 @@
 """
 import base64
 import json
+import ipaddress
 import math
 import os
 import re
@@ -128,6 +129,8 @@ CREATE TABLE IF NOT EXISTS shifts (id INTEGER PRIMARY KEY AUTOINCREMENT, usernam
     start_at INTEGER, end_at INTEGER, start_lat REAL, start_lng REAL, start_dist INTEGER,
     end_lat REAL, end_lng REAL, end_dist INTEGER, note TEXT DEFAULT '', edited_by TEXT DEFAULT '');
 CREATE INDEX IF NOT EXISTS shifts_user ON shifts (username, start_at);
+CREATE TABLE IF NOT EXISTS campus_networks (id INTEGER PRIMARY KEY AUTOINCREMENT, campus TEXT, ip TEXT, label TEXT DEFAULT '',
+    added_by TEXT DEFAULT '', added_at TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS breaks (id INTEGER PRIMARY KEY AUTOINCREMENT, shift_id INTEGER, start_at INTEGER, end_at INTEGER);
 CREATE TABLE IF NOT EXISTS schedules (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, kind TEXT, status TEXT,
     items TEXT, day TEXT DEFAULT '', effective TEXT DEFAULT '', reason TEXT DEFAULT '', submitted_at INTEGER,
@@ -146,6 +149,10 @@ def conn():
                      ('overtime', 'INTEGER DEFAULT 0'), ('ot_hours', 'REAL DEFAULT 0')):
         if col not in cols:     # 假別、請假時數、加班與加班時數（2026-12 加上）
             c.execute(f'ALTER TABLE schedules ADD COLUMN {col} {typ}')
+    scols = {r['name'] for r in c.execute('PRAGMA table_info(shifts)')}
+    for col in ('start_ip', 'end_ip'):
+        if col not in scols:    # 打卡時連的網路（2026-12 加上，辦公室網路驗證用）
+            c.execute(f"ALTER TABLE shifts ADD COLUMN {col} TEXT DEFAULT ''")
     have = {r['slug'] for r in c.execute('SELECT slug FROM campuses')}
     for slug, (lat, lng) in CAMPUS_COORDS.items():
         if slug not in have:
@@ -235,6 +242,42 @@ def distance_m(lat1, lng1, lat2, lng2):
     dp, dl = p2 - p1, math.radians(lng2 - lng1)
     a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
     return 2 * r * math.asin(math.sqrt(a))
+
+
+def client_ip():
+    """員工手機對外的網路位址（Caddy 會把真正連線的 IP 放進 Cf-Connecting-Ip，訪客自己帶的會被蓋掉）。"""
+    return admin.client_ip()
+
+
+def same_network(a, b):
+    """IPv4 要完全一樣；IPv6 看前 64 位元（同一個網路裡每台手機後半段不同）。"""
+    try:
+        x, y = ipaddress.ip_address(a), ipaddress.ip_address(b)
+    except ValueError:
+        return False
+    if x.version != y.version:
+        return False
+    if x.version == 4:
+        return x == y
+    return int(x) >> 64 == int(y) >> 64
+
+
+def campus_networks(c, slug=None):
+    q = 'SELECT * FROM campus_networks' + (' WHERE campus = ?' if slug else '') + ' ORDER BY id'
+    return [dict(r) for r in c.execute(q, (slug,) if slug else ())]
+
+
+def check_network(c, campus, ip=None):
+    """辦公室網路驗證（2026-12 主管要求「進到辦公室才能打卡」）：校區登記過網路就要連著其中一個；沒登記過的校區不檢查。
+    回傳 (成功?, 訊息)。"""
+    nets = campus_networks(c, campus['slug'])
+    if not nets:
+        return True, ''
+    ip = ip or client_ip()
+    if any(same_network(ip, n['ip']) for n in nets):
+        return True, ''
+    return False, (f"請先連上{campus['label']}的辦公室 Wi-Fi 再打卡（現在的網路不是辦公室的，行動網路不行）。"
+                   "已經連著辦公室 Wi-Fi 還是不行，請管理者到「校區與設定」重新登記網路")
 
 
 def check_location(campus, data):
@@ -553,13 +596,16 @@ def home():
         today_rows = day_shifts(c, u['username'], today) if prof else []
         sched = schedule_for_day(c, u['username'], today) if prof else None
         camp = campus_of(prof['campus'], c) if prof else None
+        net = None      # None＝這個校區沒登記網路；True／False＝現在有沒有連著辦公室網路
+        if camp and campus_networks(c, camp['slug']):
+            net = check_network(c, camp)[0]
         alerts = admin_alerts(c) if is_hr_admin(u) else None
         bal = leave_balance(c, u['username'], prof)
     finally:
         c.close()
     return render_template('hr/home.html', prof=prof, st=st, unsigned=unsigned, today_rows=today_rows,
                            map_points=shift_points(today_rows), bal=bal, accuracy_allow=ACCURACY_ALLOW,
-                           today_work=sum(r['work'] for r in today_rows), sched=sched, camp=camp, alerts=alerts)
+                           today_work=sum(r['work'] for r in today_rows), sched=sched, camp=camp, alerts=alerts, net=net)
 
 
 @bp.route('/clock', methods=['POST'])
@@ -576,21 +622,25 @@ def clock():
         now = now_ts()
         if action in ('in', 'out'):
             camp = campus_of((s['campus'] if s and action == 'out' else prof['campus']), c)
+            ok, msg = check_network(c, camp)
+            if not ok:
+                return jsonify(ok=False, msg=msg, net=False)
             ok, dist, msg, lat, lng = check_location(camp, data)
             if not ok:
                 return jsonify(ok=False, msg=msg, dist=dist)
+            ip = client_ip()
             if action == 'in':
                 if s:
                     return jsonify(ok=False, msg='你已經在上班中了')
-                c.execute('INSERT INTO shifts (username, campus, start_at, start_lat, start_lng, start_dist) '
-                          'VALUES (?, ?, ?, ?, ?, ?)', (u['username'], camp['slug'], now, lat, lng, dist))
+                c.execute('INSERT INTO shifts (username, campus, start_at, start_lat, start_lng, start_dist, start_ip) '
+                          'VALUES (?, ?, ?, ?, ?, ?, ?)', (u['username'], camp['slug'], now, lat, lng, dist, ip))
                 msg = f"上班打卡成功（{fmt(now, '%H:%M')}，{camp['label']}）"
             else:
                 if not s:
                     return jsonify(ok=False, msg='你還沒有上班打卡')
                 c.execute('UPDATE breaks SET end_at = ? WHERE shift_id = ? AND end_at IS NULL', (now, s['id']))
-                c.execute('UPDATE shifts SET end_at = ?, end_lat = ?, end_lng = ?, end_dist = ? WHERE id = ?',
-                          (now, lat, lng, dist, s['id']))
+                c.execute('UPDATE shifts SET end_at = ?, end_lat = ?, end_lng = ?, end_dist = ?, end_ip = ? WHERE id = ?',
+                          (now, lat, lng, dist, ip, s['id']))
                 c.commit()
                 _t, _r, work = shift_seconds(dict(s, end_at=now), breaks_of(c, s['id']))
                 msg = f"下班打卡成功（{fmt(now, '%H:%M')}），今天這段工作 {hm(work)}"
@@ -1612,6 +1662,40 @@ def manage_settings():
             c.close()
             admin.log_action(f"設定校區打卡位置（{camp['label']}，範圍 {radius} 公尺）")
             flash(f"{camp['label']}的打卡位置已更新")
+        elif action in ('net_add', 'net_del'):
+            slug = request.form.get('slug')
+            camp = campus_of(slug)
+            if not camp:
+                abort(404)
+            c = conn()
+            try:
+                if action == 'net_add':
+                    ip = client_ip()
+                    try:
+                        ipaddress.ip_address(ip)
+                    except ValueError:
+                        flash('讀不到你現在的網路位址，請重新整理再試', 'warn')
+                        return redirect(url_for('hr.manage_settings'))
+                    if any(same_network(ip, n['ip']) for n in campus_networks(c, slug)):
+                        flash(f"你現在的網路已經登記在{camp['label']}了")
+                    else:
+                        label = (request.form.get('label') or '').strip()[:40]
+                        c.execute('INSERT INTO campus_networks (campus, ip, label, added_by, added_at) VALUES (?, ?, ?, ?, ?)',
+                                  (slug, ip, label, admin.staff_name(), admin._now()))
+                        c.commit()
+                        admin.log_action(f"登記辦公室網路（{camp['label']}：{ip}）")
+                        flash(f"已登記：之後{camp['label']}的員工要連著這個網路（{ip}）才能上下班打卡")
+                else:
+                    nid = int(request.form.get('id') or 0)
+                    row = c.execute('SELECT * FROM campus_networks WHERE id = ? AND campus = ?', (nid, slug)).fetchone()
+                    if row:
+                        c.execute('DELETE FROM campus_networks WHERE id = ?', (nid,))
+                        c.commit()
+                        admin.log_action(f"移除辦公室網路（{camp['label']}：{row['ip']}）")
+                        left = campus_networks(c, slug)
+                        flash(f"已移除 {row['ip']}" + ('' if left else f"；{camp['label']}現在不檢查網路，只看定位"))
+            finally:
+                c.close()
         elif action == 'notify':
             raw = request.form.get('notify_email') or ''
             mails = [x.strip() for x in re.split(r'[,，;；\s]+', raw) if x.strip()]
@@ -1654,7 +1738,13 @@ def manage_settings():
     accounts = [dict(a, hr=is_hr_admin(a), full=is_hr_full(a)) for a in staff_accounts().values()]
     accounts.sort(key=lambda a: (not a['hr'], a['username']))
     import lead_mail
-    return render_template('hr/manage_settings.html', campuses=campuses(), accounts=accounts, owner=owner,
+    c = conn()
+    nets = {}
+    for n in campus_networks(c):
+        nets.setdefault(n['campus'], []).append(n)
+    c.close()
+    return render_template('hr/manage_settings.html', campuses=campuses(), accounts=accounts, owner=owner, nets=nets,
+                           my_ip=client_ip(), same_network=same_network,
                            owner_name=admin.owner_name(), notify_to=notify_emails(),
                            mail_ready=bool(lead_mail.load_config()))
 
