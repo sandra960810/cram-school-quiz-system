@@ -1353,13 +1353,16 @@ def manage_schedules():
         pending = [dict(r, items=json.loads(r['items']), name=names.get(r['username'], r['username']),
                         current=current_weekly(c, r['username']))
                    for r in c.execute("SELECT * FROM schedules WHERE status = 'pending' ORDER BY submitted_at")]
-        staff = staff_accounts()
+        # 大家的班表：建了檔的人（擁有者建了檔也列）照常顯示，還沒建檔的也列出名字，才不會以為班表不見了
         board = []
-        for k in staff:
-            if k in names:
-                w = current_weekly(c, k)
-                board.append(dict(username=k, name=names[k], weekly=w,
-                                  week_sec=item_seconds(w['items']) if w else 0, weeks2=two_weeks(c, k)))
+        for p in people_list():
+            k = p['username']
+            if not p['profile']:
+                board.append(dict(username=k, name=p['name'], no_profile=True))
+                continue
+            w = current_weekly(c, k)
+            board.append(dict(username=k, name=names.get(k, p['name']), weekly=w,
+                              week_sec=item_seconds(w['items']) if w else 0, weeks2=two_weeks(c, k)))
         recent = [dict(r, items=json.loads(r['items']), name=names.get(r['username'], r['username'])) for r in c.execute(
             "SELECT * FROM schedules WHERE status IN ('approved', 'rejected') ORDER BY reviewed_at DESC LIMIT 20")]
     finally:

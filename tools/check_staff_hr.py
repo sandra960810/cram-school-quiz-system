@@ -316,6 +316,8 @@ check(w['items'] == [{'wd': 1, 'start': '10:00', 'end': '19:00'}], '長期更改
 check(tmp_day and tmp_day['temp'] and tmp_day['items'] == [], '臨時變動核准後那天排休')
 check(fel.get('/admin/hr/manage/schedules').status_code == 200 and amy.get('/admin/hr/schedule').status_code == 200,
       '排班頁與審核頁正常')
+_pg = fel.get('/admin/hr/manage/schedules').get_data(as_text=True)
+check('還沒建檔' in _pg and '還沒有員工建檔' not in _pg, '大家的班表也列出還沒建檔的人（不會整個空白）')
 
 # 管理者直接調整班表（不用員工申請、直接生效）
 check(amy.get('/admin/hr/manage/schedule/amy').status_code == 403, '員工不能進調整班表頁')

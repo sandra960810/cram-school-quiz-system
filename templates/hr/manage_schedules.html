@@ -30,12 +30,18 @@
   <h2>{{ icon('layers') }} 大家的班表（這週＋下週）</h2>
   <p class="muted" style="margin:0 0 4px">有請假或某一天改班的日子會標出來（深框＝請假並寫假別、橘框＝改班、虛線＝申請還在等審核）；固定班表點「看固定班表」。</p>
   {% for b in board %}
+  {% if b.no_profile %}
+  <div style="border-top:1px solid var(--line);padding:12px 0">
+    <p style="margin:0"><b>{{ b.name }}</b> <span class="muted">還沒建檔：本人進打卡區填完員工資料、再到「我的排班」填固定班表後，班表就會出現在這裡</span></p>
+  </div>
+  {% else %}
   <div style="border-top:1px solid var(--line);padding:12px 0">
     <p style="margin:0 0 6px"><b>{{ b.name }}</b> <a class="btn small ghost" style="float:right" href="{{ url_for('hr.manage_schedule_edit', username=b.username) }}">調整班表</a> <span class="muted">{% if b.weekly %}每週 {{ hm(b.week_sec) }}・{{ b.weekly.effective }} 起{% else %}還沒填固定班表{% endif %}</span></p>
     {% if b.weekly or b.weeks2|selectattr('mark')|list or b.weeks2|selectattr('pending')|list %}{{ dated_weeks(b.weeks2, today) }}{% endif %}
     {% if b.weekly %}<details style="margin-top:6px"><summary class="muted" style="cursor:pointer">看固定班表</summary>{{ week_table(b.weekly['items']) }}</details>{% endif %}
   </div>
-  {% else %}<p class="muted">還沒有員工建檔。</p>{% endfor %}
+  {% endif %}
+  {% else %}<p class="muted">還沒有工作人員帳號。</p>{% endfor %}
 </div>
 {% if recent %}
 <div class="panel">
