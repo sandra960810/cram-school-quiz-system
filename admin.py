@@ -401,6 +401,9 @@ def login():
         nxt = url_for('admin.home')
     error = None
     username = ''
+    if request.method == 'GET' and current_user():
+        # 已經登入的人開登入頁：直接進後台。原本會在選單下面再顯示登入表單，看起來像「沒登入也看得到後台」（2026-12 使用者反映）
+        return redirect(nxt)
     if request.method == 'POST':
         username = (request.form.get('username') or '').strip().lower()[:30]
         if '@' in username:
