@@ -6,12 +6,19 @@
 .camp label { font-size: 12px; color: var(--muted); }
 .camp .tools { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; margin-top: 6px; }
 form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; color: var(--muted); } form.notify .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.nets { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.nets .nt { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.nets form { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 6px 0 0; grid-template-columns: none; }
+.nets .net-row { border-top: 1px solid var(--line); padding-top: 6px; }
+.nets .net-add input { flex: 1; min-width: 0; }
+.nets code { font-size: 14px; }
+@media (max-width: 640px) { .nets .net-add { flex-direction: column; align-items: stretch; } }
 @media (max-width: 640px) { .camp form { grid-template-columns: 1fr 1fr; } .camp form .btn { grid-column: 1 / -1; } }
 </style>{% endblock %}
 {% block hrbody %}
 <div class="panel">
   <h2>{{ icon('building') }} 校區打卡位置</h2>
-  <p class="muted">員工要在自己任職校區的範圍內才能上下班打卡。座標已依地址先從 Google 地圖查好；如果大家在校區裡常打卡失敗，可以把範圍調大，
+  <p class="muted">員工要在自己任職校區的範圍內才能上下班打卡；校區登記了辦公室網路的話，還要連著辦公室 Wi-Fi（登記方法：人在校區、連著辦公室 Wi-Fi，按該校區的「登記我現在連的網路」；辦公室網路換了要重新登記）。座標已依地址先從 Google 地圖查好；如果大家在校區裡常打卡失敗，可以把範圍調大，
     或人站在校區時按「用我現在的位置」。</p>
   {% for c in campuses %}
   <div class="camp">
@@ -27,6 +34,22 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
       <button type="button" class="linkbtn here">{{ icon('target') }} 用我現在的位置</button>
       {% if c.lat is not none %}<a class="linkbtn" target="_blank" rel="noopener" href="https://www.google.com/maps?q={{ c.lat }},{{ c.lng }}">在地圖上確認 →</a>{% endif %}
       {% if c.updated_by %}<span class="muted">上次修改：{{ c.updated_by }} {{ c.updated_at }}</span>{% endif %}
+    </div>
+    {% set cn = nets.get(c.slug, []) %}
+    <div class="nets">
+      <p class="nt">{{ icon('wifi') }} 辦公室網路：{% if cn %}<b>要連著下面的網路才能上下班打卡</b>{% else %}<span class="muted">還沒登記（只看定位）</span>{% endif %}</p>
+      {% for n in cn %}
+      <form method="post" class="net-row">
+        <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="net_del"><input type="hidden" name="slug" value="{{ c.slug }}"><input type="hidden" name="id" value="{{ n.id }}">
+        <span><code>{{ n.ip }}</code>{% if n.label %}・{{ n.label }}{% endif %}{% if same_network(my_ip, n.ip) %} <span class="chip ok">你現在連的就是這個</span>{% endif %}<br><span class="muted">{{ n.added_by }} {{ n.added_at }} 登記</span></span>
+        <button class="btn small ghost" onclick="return confirm('移除後{{ c.label }}{{ '只剩其他登記的網路能打卡' if cn|length > 1 else '就不檢查網路、只看定位' }}，確定？')">移除</button>
+      </form>
+      {% endfor %}
+      <form method="post" class="net-add">
+        <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="net_add"><input type="hidden" name="slug" value="{{ c.slug }}">
+        <input type="text" name="label" maxlength="40" placeholder="備註（例如 櫃台 Wi-Fi）">
+        <button class="btn small" onclick="return confirm('請確認你人在{{ c.label }}、手機或電腦連著辦公室 Wi-Fi（不是行動網路）。現在的網路位址：{{ my_ip }}。登記後這個校區的員工要連著這個網路才能打卡。')">登記我現在連的網路</button>
+      </form>
     </div>
   </div>
   {% endfor %}

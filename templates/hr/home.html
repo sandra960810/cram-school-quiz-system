@@ -8,6 +8,7 @@
 .mapnote .lg { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
 .mapnote .lg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
 .hrmap-tip { font-weight: bold; }
+.where.net.ok { color: var(--ok-ink); } .where.net.bad { color: var(--bad-ink); }
 @media (max-width: 700px) { .hrmap { height: 240px; } }
 .clock { text-align: center; padding: 26px 20px; }
 .clock .now { color: var(--muted); font-size: 14px; }
@@ -69,6 +70,7 @@
   <div class="mapnote"><span id="mapnote">正在找你現在的位置…</span>
     <span class="lg"><i style="background:#2b7de9"></i>你現在</span><span class="lg"><i style="background:var(--ok)"></i>上班打卡</span><span class="lg"><i style="background:var(--primary)"></i>下班打卡</span><span class="lg"><i style="background:var(--accent)"></i>校區範圍</span></div>
   {% endif %}
+  {% if net is not none %}<div class="where net {{ 'ok' if net else 'bad' }}">{{ icon('wifi') }} {% if net %}已連上辦公室網路{% else %}<b>沒有連上辦公室網路</b>：請連辦公室 Wi-Fi 再打卡{% endif %}</div>{% endif %}
   <div class="where">{{ icon('building') }} 任職校區：{{ camp.label if camp else '未設定' }}{% if camp and camp.lat is not none %}（距離 {{ camp.radius }} 公尺內才能上下班打卡）{% endif %}</div>
 </div>
 
