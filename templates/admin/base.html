@@ -123,6 +123,7 @@
             </div>
         </div>
         {# 兩個區塊做成兩張卡片（2026-12 使用者要求）：打卡區、AI學習系統管理後台；在管理後台裡才顯示它的分頁 #}
+        {% if tab != 'hub' %}{# 首頁本身就是兩張大卡片，上面不重複放（2026-12 使用者要求） #}
         <div class="tb-areas">
             <a class="tb-area {{ 'on' if tab == 'hr' }}" href="{{ url_for('hr.home') }}">
                 <span class="tb-area-ic">{{ icon('clock') }}</span>
@@ -131,6 +132,7 @@
                 <span class="tb-area-ic">{{ icon('library') }}</span>
                 <span class="tb-area-tx"><b>AI學習系統管理後台</b><small>學生審核開通{{ '・諮詢名單' if can_view_leads(me) }}{{ '・帳號' if me.role == 'admin' }}</small></span></a>
         </div>
+        {% endif %}
         {% if tab not in ('hr', 'hub', 'pw') %}
         <div class="tb-tabs">
             <a class="tb-tab {{ 'on' if tab == 'students' }}" href="{{ url_for('admin.students') }}">{{ icon('users') }} <span class="tb-long">學生審核開通</span><span class="tb-short">學生</span></a>
