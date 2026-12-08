@@ -36,7 +36,8 @@ TW = timezone(timedelta(hours=8))
 _lock = threading.Lock()
 
 # 打卡區管理者的預設名單（擁有者一定是，不用列）。之後由擁有者在「打卡區設定」開關，存在 admin.json 帳號的 hr_admin
-DEFAULT_HR_ADMINS = ('felicity.e',)
+# admin＝原本共用密碼轉來的帳號（2026-12 使用者要求「admin 帳號也能當打卡區管理員」）
+DEFAULT_HR_ADMINS = ('felicity.e', 'admin')
 
 # 校區座標：2026-12 用 Google 地圖查 site_info.json 的地址得到的建築物位置。管理者可在「校區設定」修改
 CAMPUS_COORDS = {
