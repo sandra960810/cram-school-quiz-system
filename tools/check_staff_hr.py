@@ -333,6 +333,32 @@ fel.post('/admin/hr/manage/schedule/amy', data=wk)
 c2 = staff_hr.conn(); w = staff_hr.current_weekly(c2, 'amy'); c2.close()
 check(w and w['items'] == [{'wd': 0, 'start': '10:00', 'end': '16:00'}] and w['review_note'] == '管理者直接調整', '管理者直接改固定班表，立即生效')
 
+# 加班：管理者把某一天標成加班，時數＝那天排的－固定班表那天的
+td_ = staff_hr.today_tw()
+sat = td_ + staff_hr.timedelta(days=(5 - td_.weekday()) % 7 + 35)     # 五週後的週六（固定班表沒排）
+mon = td_ + staff_hr.timedelta(days=(0 - td_.weekday()) % 7 + 35)     # 五週後的週一（固定 10:00–16:00）
+ot = {'csrf': 'tok-felicity.e', 'kind': 'temp', 'day_type': 'overtime'}
+fel.post('/admin/hr/manage/schedule/amy', data=dict(ot, day=str(sat), s_d_0='10:00', e_d_0='14:00', reason='主管請加班'))
+fel.post('/admin/hr/manage/schedule/amy', data=dict(ot, day=str(mon), s_d_0='10:00', e_d_0='18:00'))
+c2 = staff_hr.conn()
+s1, s2 = staff_hr.schedule_for_day(c2, 'amy', sat), staff_hr.schedule_for_day(c2, 'amy', mon)
+check(s1 and s1['overtime'] and s1['ot_hours'] == 4, '休假日加班 10:00–14:00 算 4 小時')
+check(s2 and s2['overtime'] and s2['ot_hours'] == 2, '固定 10–16 改成 10–18，加班 2 小時')
+n_before = c2.execute('SELECT COUNT(*) FROM schedules').fetchone()[0]
+c2.close()
+fel.post('/admin/hr/manage/schedule/amy', data=dict(ot, day=str(mon + staff_hr.timedelta(days=7)), s_d_0='11:00', e_d_0='15:00'))
+fel.post('/admin/hr/manage/schedule/amy', data=dict(ot, day=str(sat + staff_hr.timedelta(days=7))))
+fel.post('/admin/hr/manage/schedule/amy', data={'csrf': 'tok-felicity.e', 'kind': 'temp', 'day_type': 'leave', 'day': str(sat + staff_hr.timedelta(days=14))})
+c2 = staff_hr.conn()
+check(c2.execute('SELECT COUNT(*) FROM schedules').fetchone()[0] == n_before, '沒有比固定班表多、沒填時間、請假沒選假別都擋下')
+wk2 = staff_hr.two_weeks(c2, 'amy', sat)
+check([x['mark'] for x in wk2 if x['day'] in (sat, mon)].count('overtime') >= 1, '排班表標成「加班」')
+check(staff_hr.overtime_month(c2, 'amy', sat.year, sat.month)[1] >= 2, '每月加班時數有算')
+c2.close()
+page = fel.get('/admin/hr/manage/schedule/amy').get_data(as_text=True)
+check('加班' in page and 'day_type' in page, '調整班表頁有「加班」選項與標示')
+check('本月加班' in fel.get('/admin/hr/manage/people').get_data(as_text=True), '員工工時列表有「本月加班」')
+
 print('特休與假別')
 D = staff_hr.date
 al = staff_hr.annual_leave

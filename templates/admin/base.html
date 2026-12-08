@@ -2,7 +2,7 @@
 <html lang="zh-TW" data-exam="{{ admin_exam or 'ielts' }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex">
     <title>{% block title %}工作人員後台{% endblock %}｜AI學習系統</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
@@ -55,7 +55,9 @@
             .tb-act { padding: 6px 10px; }
             /* 手機：分頁平均分寬、圖示在上字在下、用短名稱，一眼看完不用左右滑 */
             .tb-areas { padding: 8px; gap: 8px; }
-            .tb-area { flex-direction: column; text-align: center; gap: 6px; padding: 12px 8px; }
+            .tb-area { flex-direction: row; justify-content: center; text-align: left; gap: 8px; padding: 9px 8px; }
+            .tb-area-ic { width: 28px; height: 28px; flex-basis: 28px; border-radius: 8px; }
+            .tb-area-ic svg { width: 17px; height: 17px; }
             .tb-area-tx b { font-size: 14px; }
             .tb-area-tx small { display: none; }
             .tb-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px; }

@@ -14,7 +14,7 @@
 {% endif %}
 {% if weekly or weeks2|selectattr('mark')|list or weeks2|selectattr('pending')|list %}
 <div class="panel">
-  <h2>{{ icon('calendar') }} 這兩週的班（標出請假與改班）</h2>
+  <h2>{{ icon('calendar') }} 這兩週的班（標出請假、加班與改班）</h2>
   {{ dated_weeks(weeks2, today) }}
 </div>
 {% endif %}
@@ -73,7 +73,7 @@
   <h2>申請紀錄</h2>
   <table class="t cards"><thead><tr><th>種類</th><th>內容</th><th>狀態</th></tr></thead><tbody>
   {% for r in reqs %}<tr>
-    <td><b>{{ kind_names[r.kind] }}</b><br><span class="muted">{{ hr_fmt(r.submitted_at, '%Y/%m/%d') }}</span></td>
+    <td><b>{{ '加班' if r.overtime else kind_names[r.kind] }}</b><br><span class="muted">{{ hr_fmt(r.submitted_at, '%Y/%m/%d') }}</span></td>
     <td data-label="內容">{% if r.kind == 'temp' %}{% if r.leave_type %}<span class="chip leave">{{ r.leave_type }} {{ hr_fmt_hours(r.leave_hours) }}</span> {% endif %}{{ r.day }}：{% for x in r['items'] %}{{ x.start }}–{{ x.end }} {% else %}不上班{% endfor %}{% else %}每週 {{ hm(item_seconds(r['items'])) }}{% if r.kind == 'change' %}，{{ r.effective }} 起{% endif %}{% endif %}{% if r.reason %}<br><span class="muted">{{ r.reason }}</span>{% endif %}</td>
     <td data-label="狀態"><span class="chip {{ {'approved': 'ok', 'pending': 'warn', 'rejected': 'bad'}.get(r.status, '') }}">{{ st_names[r.status] }}</span>{% if r.review_note %}<br><span class="muted">{{ r.review_note }}</span>{% endif %}</td>
   </tr>{% endfor %}

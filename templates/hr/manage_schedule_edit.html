@@ -21,8 +21,11 @@
   <form method="post" data-pane="temp">
     <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="temp">
     <div class="row2"><div><label class="f">日期</label><input type="date" name="day" required></div>
-    <div><label class="f">假別</label><select name="leave_type" id="leave_type"><option value="">不是請假（改班、代班…）</option>{% for t in hr_leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div></div>
-    <div class="row2" id="leave_row" hidden><div><label class="f">請假時數</label><input type="number" name="leave_hours" min="0.5" max="24" step="0.5" placeholder="例如 8（一天）、4（半天）"></div><div></div></div>
+    <div><label class="f">這一天是</label><select name="day_type" id="day_type">
+      <option value="change">改班（換時段、代班）</option><option value="overtime">加班</option><option value="leave">請假</option></select></div></div>
+    <div class="row2" id="leave_row" hidden><div><label class="f">假別</label><select name="leave_type" id="leave_type"><option value="">請選假別</option>{% for t in hr_leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div>
+    <div><label class="f">請假時數</label><input type="number" name="leave_hours" min="0.5" max="24" step="0.5" placeholder="例如 8（一天）、4（半天）"></div></div>
+    <p class="muted" id="ot_note" hidden>加班時數由系統算：那天填的上班時數減掉固定班表那天的時數（原本休假的日子整段都算加班）。例如固定上二三四、星期六加班 10:00–14:00，就是加班 4 小時。</p>
     <label class="f">原因（可空白）</label><input type="text" name="reason" maxlength="300" placeholder="例如 和小美換班">
     <label class="f">那天的上班時間（整天不上班就空著）</label>
     <div class="wf-seg"><input type="time" name="s_d_0" step="300"> – <input type="time" name="e_d_0" step="300"></div>
@@ -42,9 +45,14 @@
 {% block scripts %}
 <script>
 (function () {
-  const sel = document.getElementById('leave_type'), row = document.getElementById('leave_row');
-  const sync = () => { row.hidden = !sel.value; row.querySelector('input').required = !!sel.value; };
-  sel.addEventListener('change', sync); sync();
+  const dt = document.getElementById('day_type'), row = document.getElementById('leave_row'), note = document.getElementById('ot_note');
+  const sync = () => {
+    const lv = dt.value === 'leave';
+    row.hidden = !lv; row.querySelectorAll('select, input').forEach(x => x.required = lv);
+    note.hidden = dt.value !== 'overtime';
+    document.querySelector('[name=s_d_0]').required = document.querySelector('[name=e_d_0]').required = dt.value === 'overtime';
+  };
+  dt.addEventListener('change', sync); sync();
 })();
 document.querySelectorAll('[data-tab]').forEach(a => a.addEventListener('click', e => {
   e.preventDefault();

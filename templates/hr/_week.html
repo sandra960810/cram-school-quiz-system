@@ -18,19 +18,20 @@
 <p class="muted">沒上班的日子空白就好。同一天分兩段（例如早上和晚上）按「＋一段」。</p>
 </div>
 {% endmacro %}
-{# 這週＋下週的實際班表，標出請假（深色）、改班（橘色）、等審核（虛線）：days 由 staff_hr.two_weeks() 產生 #}
+{# 這週＋下週的實際班表，標出請假（深色）、加班（藍色）、改班（橘色）、等審核（虛線）：days 由 staff_hr.two_weeks() 產生 #}
 {% macro dated_weeks(days, today) %}
 <div class="dw">
 {% for d in days %}
   <div class="dw-d {{ 'off' if not d['items'] }} {{ d.mark }} {{ 'pend' if d.pending }} {{ 'today' if d.day == today }} {{ 'past' if d.day < today }}"
-       title="{% if d.mark == 'leave' %}{{ d.leave_type }}{% elif d.mark == 'change' %}改班{% endif %}{% if d.reason %}：{{ d.reason }}{% endif %}">
+       title="{% if d.mark == 'leave' %}{{ d.leave_type }}{% elif d.mark == 'overtime' %}加班 {{ '%g'|format(d.ot_hours) }} 小時{% elif d.mark == 'change' %}改班{% endif %}{% if d.reason %}：{{ d.reason }}{% endif %}">
     <b>{{ d.day.month }}/{{ d.day.day }} {{ hr_weekdays[d.day.weekday()] }}</b>
     {% if d.mark == 'leave' %}<i class="tag leave">{{ d.leave_type }}{% if d.leave_hours %} {{ hr_fmt_hours(d.leave_hours) }}{% endif %}</i>
+    {% elif d.mark == 'overtime' %}<i class="tag ot">加班 {{ '%g'|format(d.ot_hours) }}h</i>
     {% elif d.mark == 'change' %}<i class="tag change">改班</i>{% endif %}
     <span>{% for x in d['items'] %}{{ x.start }}–{{ x.end }}{{ '<br>'|safe if not loop.last }}{% else %}{{ '請假' if d.mark == 'leave' else '休' }}{% endfor %}</span>
     {% if d.pending %}<i class="tag pend">{{ d.pending.leave_type or '改班' }}等審核</i>{% endif %}
   </div>
 {% endfor %}
 </div>
-<p class="dw-key"><span><i class="k leave"></i>請假</span><span><i class="k change"></i>某一天改班</span><span><i class="k pend"></i>申請等審核</span><span><i class="k"></i>照固定班表</span></p>
+<p class="dw-key"><span><i class="k leave"></i>請假</span><span><i class="k ot"></i>加班</span><span><i class="k change"></i>某一天改班</span><span><i class="k pend"></i>申請等審核</span><span><i class="k"></i>照固定班表</span></p>
 {% endmacro %}

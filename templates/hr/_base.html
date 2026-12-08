@@ -13,11 +13,28 @@
 .hrview a.on { background: var(--primary); color: #fff; }
 @media (max-width: 640px) { .hrview { display: flex; } .hrview a { flex: 1; justify-content: center; } }
 .hrnav .n { background: var(--bad); color: #fff; border-radius: 999px; font-size: 11px; padding: 0 6px; }
+/* 手機版（2026-12 使用者要求「切換到手機介面要符合手機介面的設計」）：
+   員工選單變成畫面最下面固定的分頁列（像 App），管理選單排成一整排平均分寬、圖示在上；表單欄位與送出鈕撐滿整排 */
+.hrnav .t-s { display: none; }
 @media (max-width: 640px) {
-  .hrnav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-  .hrnav::-webkit-scrollbar { display: none; }
-  .hrnav a { flex: 0 0 auto; padding: 9px 13px; }
-  .hrnav .lbl { flex: 0 0 auto; }
+  body { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .hrnav.me { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; margin: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+    background: #fff; border-top: 1px solid var(--line); padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); }
+  .hrnav.me a { flex-direction: column; gap: 3px; padding: 7px 2px; font-size: 11px; box-shadow: none; background: transparent; color: var(--muted); border-radius: 12px; justify-content: center; }
+  .hrnav.me a svg { width: 22px; height: 22px; }
+  .hrnav.me a.on { color: var(--ink); background: var(--surface-2); }
+  .hrnav.admin { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 14px; }
+  .hrnav.admin .lbl { display: none; }
+  .hrnav.admin a { flex-direction: column; gap: 4px; padding: 9px 2px; font-size: 12px; justify-content: center; border-radius: 14px; position: relative; }
+  .hrnav.admin a svg { width: 20px; height: 20px; }
+  .hrnav.admin .n { position: absolute; top: 3px; right: 6px; }
+  .hrnav .t-l { display: none; } .hrnav .t-s { display: inline; }
+  .panel h2 { font-size: 18px; }
+  .wf-seg { flex-wrap: nowrap; }
+  .wf-seg input[type=time] { flex: 1 1 0; min-width: 0; width: auto; }
+  .panel form > .btn, .panel form > p > .btn:only-child, .panel form > p > button.btn { width: 100%; min-height: 48px; justify-content: center; }
+  input[type=file] { width: 100%; font-size: 14px; }
+  input[type=file]::file-selector-button { padding: 10px 16px; margin-right: 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: inherit; font-weight: bold; }
 }
 .chip { display: inline-block; font-size: 12px; font-weight: bold; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); }
 .chip.ok { background: var(--ok-50); color: var(--ok-ink); }
@@ -46,20 +63,20 @@ table.t th { color: var(--muted); font-weight: normal; font-size: 13px; }
 </nav>
 {% endif %}
 {% if not (can_switch and on_admin) %}
-<nav class="hrnav">
+<nav class="hrnav me" aria-label="員工選單">
   <a class="{{ 'on' if ep == 'hr.home' }}" href="{{ url_for('hr.home') }}">{{ icon('clock') }}打卡</a>
   <a class="{{ 'on' if ep in ('hr.announcements', 'hr.announcement') }}" href="{{ url_for('hr.announcements') }}">{{ icon('megaphone') }}公告</a>
-  <a class="{{ 'on' if ep == 'hr.calendar' and not on_admin }}" href="{{ url_for('hr.calendar') }}">{{ icon('calendar') }}工時日曆</a>
-  <a class="{{ 'on' if ep == 'hr.schedule' }}" href="{{ url_for('hr.schedule') }}">{{ icon('layers') }}我的排班</a>
-  <a class="{{ 'on' if ep == 'hr.onboarding' }}" href="{{ url_for('hr.onboarding') }}">{{ icon('user') }}我的資料</a>
+  <a class="{{ 'on' if ep == 'hr.calendar' and not on_admin }}" href="{{ url_for('hr.calendar') }}">{{ icon('calendar') }}<span class="t-l">工時日曆</span><span class="t-s">日曆</span></a>
+  <a class="{{ 'on' if ep == 'hr.schedule' }}" href="{{ url_for('hr.schedule') }}">{{ icon('layers') }}<span class="t-l">我的排班</span><span class="t-s">排班</span></a>
+  <a class="{{ 'on' if ep == 'hr.onboarding' }}" href="{{ url_for('hr.onboarding') }}">{{ icon('user') }}<span class="t-l">我的資料</span><span class="t-s">我的</span></a>
 </nav>
 {% endif %}
 {% if hr_is_admin() and (on_admin or not can_switch) %}
 <nav class="hrnav admin">{% if not can_switch %}<span class="lbl">管理</span>{% endif %}
-  <a class="{{ 'on' if ep in ('hr.manage_people', 'hr.manage_person') or (ep == 'hr.calendar' and on_admin) }}" href="{{ url_for('hr.manage_people') }}">{{ icon('users') }}員工與工時</a>
+  <a class="{{ 'on' if ep in ('hr.manage_people', 'hr.manage_person') or (ep == 'hr.calendar' and on_admin) }}" href="{{ url_for('hr.manage_people') }}">{{ icon('users') }}<span class="t-l">員工與工時</span><span class="t-s">員工工時</span></a>
   <a class="{{ 'on' if ep in ('hr.manage_announcements', 'hr.manage_announcement') }}" href="{{ url_for('hr.manage_announcements') }}">{{ icon('megaphone') }}發公告</a>
-  <a class="{{ 'on' if ep == 'hr.manage_schedules' }}" href="{{ url_for('hr.manage_schedules') }}">{{ icon('check-circle') }}排班審核</a>
-  <a class="{{ 'on' if ep == 'hr.manage_settings' }}" href="{{ url_for('hr.manage_settings') }}">{{ icon('building') }}校區與設定</a>
+  <a class="{{ 'on' if ep == 'hr.manage_schedules' }}" href="{{ url_for('hr.manage_schedules') }}">{{ icon('check-circle') }}<span class="t-l">排班審核</span><span class="t-s">排班審核</span></a>
+  <a class="{{ 'on' if ep == 'hr.manage_settings' }}" href="{{ url_for('hr.manage_settings') }}">{{ icon('building') }}<span class="t-l">校區與設定</span><span class="t-s">設定</span></a>
 </nav>
 {% endif %}
 {% block hrbody %}{% endblock %}

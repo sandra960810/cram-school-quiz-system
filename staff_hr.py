@@ -142,8 +142,9 @@ def conn():
     c.row_factory = sqlite3.Row
     c.executescript(SCHEMA)
     cols = {r['name'] for r in c.execute('PRAGMA table_info(schedules)')}
-    for col, typ in (('leave_type', "TEXT DEFAULT ''"), ('leave_hours', 'REAL DEFAULT 0')):
-        if col not in cols:     # 假別、請假時數（2026-12 加上）
+    for col, typ in (('leave_type', "TEXT DEFAULT ''"), ('leave_hours', 'REAL DEFAULT 0'),
+                     ('overtime', 'INTEGER DEFAULT 0'), ('ot_hours', 'REAL DEFAULT 0')):
+        if col not in cols:     # 假別、請假時數、加班與加班時數（2026-12 加上）
             c.execute(f'ALTER TABLE schedules ADD COLUMN {col} {typ}')
     have = {r['slug'] for r in c.execute('SELECT slug FROM campuses')}
     for slug, (lat, lng) in CAMPUS_COORDS.items():
@@ -1090,7 +1091,8 @@ def schedule_for_day(c, username, d):
                   "ORDER BY id DESC LIMIT 1", (username, d.isoformat())).fetchone()
     if t:
         return {'items': json.loads(t['items']), 'temp': True, 'reason': t['reason'],
-                'leave_type': t['leave_type'] or '', 'leave_hours': t['leave_hours'] or 0}
+                'leave_type': t['leave_type'] or '', 'leave_hours': t['leave_hours'] or 0,
+                'overtime': bool(t['overtime']), 'ot_hours': t['ot_hours'] or 0}
     w = current_weekly(c, username, d)
     if not w:
         return None
@@ -1098,9 +1100,27 @@ def schedule_for_day(c, username, d):
     return {'items': items, 'temp': False} if items else None
 
 
+def overtime_hours(c, username, d, items):
+    """加班時數＝那天排的時數－固定班表那天的時數（沒排班的日子整天都算），以半小時為單位。"""
+    w = current_weekly(c, username, d)
+    base = [x for x in (w['items'] if w else []) if x['wd'] == d.weekday()]
+    extra = (item_seconds(items) - item_seconds(base)) / 3600
+    return max(0, round(extra * 2) / 2)
+
+
+def overtime_month(c, username, year, month):
+    """那個月管理者標成加班的天數與時數：(天數, 時數)。同一天改過多次只算最後一次。"""
+    days = {}
+    for r in c.execute("SELECT day, overtime, ot_hours FROM schedules WHERE username = ? AND kind = 'temp' AND status = 'approved' "
+                       "AND day LIKE ? ORDER BY id", (username, f'{year:04d}-{month:02d}-%')):
+        days[r['day']] = r['ot_hours'] if r['overtime'] else 0
+    hrs = [h for h in days.values() if h]
+    return len(hrs), sum(hrs)
+
+
 def two_weeks(c, username, start=None):
     """排班表上標出請假與改班（2026-12 使用者要求「排班表要標示改動、請假」）：
-    從這週一起 14 天，每天 {day, items, mark}；mark 是 'leave'（請假）、'change'（某一天改班）或 ''（照固定班表），
+    從這週一起 14 天，每天 {day, items, mark}；mark 是 'leave'（請假）、'overtime'（加班）、'change'（某一天改班）或 ''（照固定班表），
     pending 是那天還在等審核的請假／改班申請。"""
     start = start or today_tw()
     start -= timedelta(days=start.weekday())
@@ -1115,8 +1135,8 @@ def two_weeks(c, username, start=None):
         sd = schedule_for_day(c, username, d)
         mark = ''
         if sd and sd['temp']:
-            mark = 'leave' if sd.get('leave_type') else 'change'
-        out.append(dict(day=d, items=(sd or {}).get('items', []), mark=mark,
+            mark = 'leave' if sd.get('leave_type') else ('overtime' if sd.get('overtime') else 'change')
+        out.append(dict(day=d, items=(sd or {}).get('items', []), mark=mark, ot_hours=(sd or {}).get('ot_hours', 0),
                         leave_type=(sd or {}).get('leave_type', ''), leave_hours=(sd or {}).get('leave_hours', 0),
                         reason=(sd or {}).get('reason', ''), pending=pend.get(d.isoformat())))
     return out
@@ -1240,14 +1260,26 @@ def manage_schedule_edit(username):
             reason = (request.form.get('reason') or '').strip()[:300]
             error, items = parse_items(weekly=kind == 'weekly')
             day = effective = leave_type = ''
-            leave_hours = 0
+            leave_hours = ot_hours = 0
+            overtime = 0
             if kind == 'temp':
                 day = request.form.get('day') or ''
                 try:
                     datetime.strptime(day, '%Y-%m-%d')
                 except ValueError:
                     error = error or '請選擇日期'
-                leave_type = (request.form.get('leave_type') or '').strip()
+                day_type = request.form.get('day_type') or 'change'
+                leave_type = (request.form.get('leave_type') or '').strip() if day_type == 'leave' else ''
+                if day_type == 'leave' and not leave_type:
+                    error = error or '請選假別'
+                if day_type == 'overtime':
+                    overtime = 1
+                    if not items:
+                        error = error or '加班請填那天的上班時間'
+                    elif not error:
+                        ot_hours = overtime_hours(c, username, datetime.strptime(day, '%Y-%m-%d').date(), items)
+                        if ot_hours <= 0:
+                            error = '這段時間沒有比固定班表多，不算加班；只是換時段請選「改班」'
                 if leave_type and leave_type not in LEAVE_TYPES:
                     error = error or '假別不正確'
                 if leave_type and not error:
@@ -1271,9 +1303,10 @@ def manage_schedule_edit(username):
             db_kind = 'temp' if kind == 'temp' else ('change' if weekly else 'initial')
             ts = now_ts()
             c.execute('INSERT INTO schedules (username, kind, status, items, day, effective, reason, submitted_at, reviewed_by, '
-                      "reviewed_at, review_note, leave_type, leave_hours) VALUES (?, ?, 'approved', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                      "reviewed_at, review_note, leave_type, leave_hours, overtime, ot_hours) "
+                      "VALUES (?, ?, 'approved', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                       (username, db_kind, json.dumps(items), day, effective, reason, ts, admin.staff_name(), ts,
-                       '管理者直接調整', leave_type, leave_hours))
+                       '管理者直接調整', leave_type, leave_hours, overtime, ot_hours))
             # 同一天（或同一份固定班表）還在等審核的申請，已經由管理者決定了，一併結案
             if kind == 'temp':
                 c.execute("UPDATE schedules SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = ? "
@@ -1284,7 +1317,8 @@ def manage_schedule_edit(username):
                           "WHERE username = ? AND kind IN ('initial', 'change') AND status = 'pending'",
                           (admin.staff_name(), ts, '管理者已直接調整固定班表', username))
             c.commit()
-            admin.log_action((f'直接調整某一天的班（{day}）' + (f'・{leave_type}' if leave_type else '')) if kind == 'temp'
+            admin.log_action((f'直接調整某一天的班（{day}）' + (f'・{leave_type}' if leave_type else '')
+                              + (f'・加班 {ot_hours:g} 小時' if overtime else '')) if kind == 'temp'
                              else f'直接調整固定班表（{effective} 起）', username)
             flash('班表已調整，立即生效')
             return redirect(url_for('hr.manage_schedule_edit', username=username))
@@ -1381,6 +1415,7 @@ def manage_people():
                 days = month_data(c, p['username'], year, month)
                 p['month_work'] = sum(v['work'] for v in days.values())
                 p['month_days'] = len(days)
+                p['ot_days'], p['ot_hours'] = overtime_month(c, p['username'], year, month)
                 bal = leave_balance(c, p['username'], p['profile'])
                 p['leave_left'] = bal['left'] if bal else 0
     finally:
