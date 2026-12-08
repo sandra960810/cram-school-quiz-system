@@ -74,7 +74,10 @@ FEATURE_PATHS = [('/learn/', 'learn'), ('/vocab/', 'learn'), ('/vocab_themes/', 
                  ('/toefl-mock/', 'mock')]   # 功能是一組時，開了其中一個就能進（細節在 topik_mock.py 判斷）
 
 MAX_FAILS, LOCK_SECONDS = 8, 600
-_fails = {}
+# 鎖「來源 IP＋電子郵件」：教室、櫃台的電腦對外是同一個 IP，只看 IP 會一個人輸錯就整間一起被鎖。
+# 同一個 IP 不分帳號另外有比較寬的上限，擋大量亂猜。
+MAX_IP_FAILS = 40
+_fails = {}   # (ip, 電子郵件) 或 (ip, '*') → [連續失敗次數, 鎖到什麼時候]
 
 
 # ---------------------------------------------------------------------------
@@ -316,26 +319,33 @@ def login():
         return redirect(home_url(st))
 
     nxt = _safe_next(request.values.get('next'))
-    error, account = None, ''
+    error, account, staff_hint = None, '', False
     if request.method == 'POST':
         _check_csrf()
         account = (request.form.get('account') or '').strip()
         password = request.form.get('password') or ''
         ip = _client_ip()
-        count, until = _fails.get(ip, [0, 0])
-        st = None
         email = _norm_email(account)
+        pair_key, ip_key = (ip, email), (ip, '*')
+        count, until = _fails.get(pair_key, [0, 0])
+        ip_count, ip_until = _fails.get(ip_key, [0, 0])
+        until = max(until, ip_until)
+        st = None
         if until > time.time():
             error = f'輸錯太多次，請 {int((until - time.time()) // 60) + 1} 分鐘後再試'
         elif email and '@' not in email:
             # 2026-12 起只能用電子郵件登入；打學號的給明確提示，不算輸錯
-            error = '請改用註冊時填的電子郵件登入（學號已不能登入）'
+            if email in admin._load_users():
+                # 工作人員走錯入口（2026-12 員工反映登不進去）：指到工作人員登入
+                error, staff_hint = '這是工作人員帳號，請改從下面的「工作人員登入」進入', True
+            else:
+                error = '請改用註冊時填的電子郵件登入（學號已不能登入）'
         else:
             st = login_match(email, password)
         if error:
             pass
         elif st:
-            _fails.pop(ip, None)
+            _fails.pop(pair_key, None)
             session['student_id'], session['student_pw'] = st.id, pw_tag(st)
             session.permanent = True
             g.pop('login_student', None)
@@ -345,10 +355,13 @@ def login():
                 return redirect(nxt)
             return redirect(home_url(st))
         else:
-            count += 1
-            _fails[ip] = [0, time.time() + LOCK_SECONDS] if count >= MAX_FAILS else [count, 0]
-            error = '電子郵件或密碼不對' if count < MAX_FAILS else '輸錯太多次，先鎖 10 分鐘'
-    return render_template('account_login.html', error=error, csrf=_csrf(), next=nxt, account=account)
+            count, ip_count = count + 1, ip_count + 1
+            _fails[pair_key] = [0, time.time() + LOCK_SECONDS] if count >= MAX_FAILS else [count, 0]
+            _fails[ip_key] = [0, time.time() + LOCK_SECONDS] if ip_count >= MAX_IP_FAILS else [ip_count, 0]
+            locked = count >= MAX_FAILS or ip_count >= MAX_IP_FAILS
+            error = '輸錯太多次，先鎖 10 分鐘' if locked else '電子郵件或密碼不對'
+    return render_template('account_login.html', error=error, csrf=_csrf(), next=nxt, account=account,
+                           staff_hint=staff_hint)
 
 
 @bp.route('/logout', methods=['POST'])
