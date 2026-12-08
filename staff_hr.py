@@ -26,7 +26,7 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 
-from flask import (Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, session,
+from flask import (Blueprint, Response, make_response, abort, flash, jsonify, redirect, render_template, request, session,
                    url_for)
 
 import admin
@@ -1638,21 +1638,25 @@ def notify_request(name, kind, row):
 
 
 @bp.route('/myip')
-@hr_login
 def my_ip():
-    """查我的網路位址：員工人在校區、連著辦公室 Wi-Fi 打開這頁，把位址傳給管理者手動登記（2026-12 使用者要求，不用管理者親自跑一趟）。"""
+    """查我的網路位址：人在校區、連著辦公室 Wi-Fi 打開這頁，把位址傳給管理者手動登記（2026-12 使用者要求，不用管理者親自跑一趟）。
+    不用登入（使用者要求，誰都能幫忙查）；只顯示對方自己的位址，「是哪個校區登記過的」只給登入的工作人員看。"""
     ip = client_ip()
     try:
         ok = ipaddress.ip_address(ip).is_global
     except ValueError:
         ok = False
-    c = conn()
+    hits = []
+    c = conn() if me() else None
     try:
-        hits = [campus_of(r['campus'], c)['label'] for r in c.execute('SELECT DISTINCT campus FROM campus_networks').fetchall()
+        hits = c and [campus_of(r['campus'], c)['label'] for r in c.execute('SELECT DISTINCT campus FROM campus_networks').fetchall()
                 if campus_of(r['campus'], c) and any(same_network(ip, n['ip']) for n in campus_networks(c, r['campus']))]
     finally:
-        c.close()
-    return render_template('hr/myip.html', ip=ip, ok=ok, hits=hits)
+        if c:
+            c.close()
+    resp = make_response(render_template('hr/myip.html', ip=ip, ok=ok, hits=hits or [], logged_in=bool(me())))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 
 @bp.route('/manage/settings', methods=['GET', 'POST'])

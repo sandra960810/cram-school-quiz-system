@@ -554,7 +554,9 @@ check(amy.post('/admin/hr/manage/settings', data={'csrf': 'tok-amy', 'action': '
       '一般員工不能手動登記')
 h_ = amy.get('/admin/hr/myip', headers={'Cf-Connecting-Ip': MANUAL}).get_data(as_text=True)
 check(MANUAL in h_ and '已登記' in h_, '員工可以打開「查我的網路位址」，已登記的會標出校區')
-check(app.test_client().get('/admin/hr/myip').status_code == 302, '沒登入看不到網路位址頁')
+_r = app.test_client().get('/admin/hr/myip', headers={'Cf-Connecting-Ip': MANUAL})
+_h = _r.get_data(as_text=True)
+check(_r.status_code == 200 and MANUAL in _h and '已登記' not in _h, '沒登入也能查網路位址，但不顯示是哪個校區登記的')
 db.execute('DELETE FROM campus_networks'); db.commit()
 
 print('各頁都打得開')
