@@ -91,7 +91,7 @@
     <h2>今天的班</h2>
     {% if sched %}
       {% if sched.leave_type %}<p style="margin:0 0 6px"><span class="chip leave">{{ sched.leave_type }} {{ hr_fmt_hours(sched.leave_hours) }}</span></p>{% endif %}
-      {% for x in sched['items'] %}<div class="list-row"><span>{{ x.start }}–{{ x.end }}</span>{% if sched.temp %}<span class="chip warn">請假／改班</span>{% endif %}</div>{% else %}<p class="muted">今天{{ '請假' if sched.leave_type else '排休' }}{% if sched.reason %}（{{ sched.reason }}）{% endif %}</p>{% endfor %}
+      {% for x in sched['items'] %}<div class="list-row"><span>{{ x.start }}–{{ x.end }}</span>{% if sched.overtime %}<span class="chip warn">加班</span>{% elif sched.temp %}<span class="chip warn">請假／改班</span>{% endif %}</div>{% else %}<p class="muted">今天{{ '請假' if sched.leave_type else '排休' }}{% if sched.reason %}（{{ sched.reason }}）{% endif %}</p>{% endfor %}
     {% else %}<p class="muted">今天沒有排班。{% if not sched %}<a class="linkbtn" href="{{ url_for('hr.schedule') }}">看我的排班 →</a>{% endif %}</p>{% endif %}
   </div>
   <div class="panel">

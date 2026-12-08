@@ -9,7 +9,7 @@
 .cal-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .cal-head h2 { margin: 0; font-size: 20px; flex: 1; }
 .cal-head .sum { font-size: 15px; }
-.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .cal .wd { text-align: center; font-size: 12px; color: var(--muted); padding: 4px 0; }
 .day { min-height: 84px; border-radius: 10px; background: var(--surface-2); padding: 6px 7px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; cursor: default; border: 2px solid transparent; }
 .day.out { opacity: .35; }
@@ -21,7 +21,10 @@
 .day .h { font-size: 17px; font-weight: 800; color: var(--ok-ink); }
 .day .p { color: var(--muted); font-size: 11px; line-height: 1.3; }
 .day .p.temp { color: var(--warn-ink); }
-.day .lv { display: inline-block; font-size: 11px; font-weight: bold; background: var(--primary); color: #fff; border-radius: 999px; padding: 0 6px; margin-top: 2px; }
+.day .ctag { display: inline-block; font-size: 11px; font-weight: bold; background: var(--primary); color: #fff; border-radius: 999px; padding: 0 6px; margin-top: 2px; }
+.day .ctag.ot { background: var(--accent); }
+.day .ctag { white-space: nowrap; max-width: 100%; overflow: hidden; align-self: flex-start; line-height: 1.6; min-height: 0; }
+@media (max-width: 640px) { .day .ctag { font-size: 10px; padding: 0 4px; } .day .ctag .h-ot { display: none; } }
 .day .open { color: var(--warn-ink); font-weight: bold; }
 .detail { margin-top: 14px; }
 .shift { border-top: 1px solid var(--line); padding: 10px 0; font-size: 14px; }
@@ -53,7 +56,8 @@
       <div class="day {{ 'out' if d.month != month }} {{ 'today' if d == today }} {{ 'has' if info }}" {% if info or (hr_is_admin() and d.month == month) %}data-day="{{ d.isoformat() }}"{% endif %}>
         <span class="d">{{ d.day }}</span>
         {% if info %}<span class="h">{{ hours(info.work) }}h</span>{% if info.shifts|selectattr('end_at', 'none')|list %}<span class="open">上班中</span>{% endif %}{% endif %}
-        {% if pl and pl.leave_type and d.month == month %}<span class="lv">{{ pl.leave_type }}</span>{% endif %}
+        {% if pl and pl.leave_type and d.month == month %}<span class="ctag">{{ pl.leave_type }}</span>{% endif %}
+        {% if pl and pl.overtime and d.month == month %}<span class="ctag ot">加班<span class="h-ot"> {{ '%g'|format(pl.ot_hours) }}h</span></span>{% endif %}
         {% if pl and d.month == month %}<span class="p {{ 'temp' if pl.temp }}">{% for x in pl['items'] %}{{ x.start }}–{{ x.end }}<br>{% else %}排休{% endfor %}</span>{% endif %}
       </div>
     {% endfor %}{% endfor %}

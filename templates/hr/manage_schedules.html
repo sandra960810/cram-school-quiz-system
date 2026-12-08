@@ -41,7 +41,7 @@
 <div class="panel">
   <h2>最近審核</h2>
   <table class="t cards"><thead><tr><th>員工</th><th>種類</th><th>結果</th></tr></thead><tbody>
-  {% for r in recent %}<tr><td><b>{{ r.name }}</b></td><td data-label="種類">{{ kind_names[r.kind] }}{% if r.kind == 'temp' %}（{{ r.day }}{% if r.leave_type %}・{{ r.leave_type }} {{ hr_fmt_hours(r.leave_hours) }}{% endif %}）{% endif %}</td>
+  {% for r in recent %}<tr><td><b>{{ r.name }}</b></td><td data-label="種類">{{ kind_names[r.kind] }}{% if r.kind == 'temp' %}（{{ r.day }}{% if r.leave_type %}・{{ r.leave_type }} {{ hr_fmt_hours(r.leave_hours) }}{% endif %}{% if r.overtime %}・加班 {{ '%g'|format(r.ot_hours) }} 小時{% endif %}）{% endif %}</td>
   <td data-label="結果"><span class="chip {{ 'ok' if r.status == 'approved' else 'bad' }}">{{ '核准' if r.status == 'approved' else '退回' }}</span> <span class="muted">{{ r.reviewed_by }}・{{ hr_fmt(r.reviewed_at, '%m/%d') }}</span></td></tr>{% endfor %}
   </tbody></table>
 </div>
