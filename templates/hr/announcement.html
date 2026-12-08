@@ -1,0 +1,63 @@
+{% extends 'hr/_base.html' %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block hrhead %}<style>
+.body { white-space: pre-wrap; line-height: 1.8; font-size: 16px; margin: 14px 0; }
+.pad { border: 2px dashed var(--line); border-radius: 12px; background: #fff; touch-action: none; width: 100%; height: 180px; display: block; }
+.sig-img { max-width: 280px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.sig-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+</style>{% endblock %}
+{% block hrbody %}
+<div class="panel">
+  <p class="muted" style="margin:0">{{ a.author_name }}・{{ hr_fmt(a.created_at, '%Y/%m/%d %H:%M') }}</p>
+  <h2 style="font-size:22px;margin-top:6px">{{ a.title }}</h2>
+  <div class="body">{{ a.body }}</div>
+</div>
+<div class="panel">
+  {% if mine %}
+    <h2>{{ icon('check-circle') }} 你已經簽名確認</h2>
+    <p class="muted">{{ hr_fmt(mine.signed_at, '%Y/%m/%d %H:%M') }}</p>
+    <img class="sig-img" src="{{ mine.signature }}" alt="簽名">
+  {% else %}
+    <h2>{{ icon('pen') }} 看完請簽名確認</h2>
+    <p class="muted">用手指（或滑鼠）在框框裡簽你的名字。</p>
+    <form method="post" id="sf">
+      <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+      <input type="hidden" name="signature" id="sig">
+      <canvas class="pad" id="pad"></canvas>
+      <div class="sig-btns"><button type="button" class="btn ghost" id="clear">重簽</button><button class="btn" id="ok">{{ icon('check-circle') }} 我已閱讀，送出簽名</button></div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if not mine %}
+<script>
+(function () {
+  const pad = document.getElementById('pad'), ctx = pad.getContext('2d');
+  let drawing = false, strokes = 0, last = null;
+  function size() {
+    const r = pad.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+    pad.width = r.width * k; pad.height = r.height * k;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+    strokes = 0;
+  }
+  size();
+  function pos(e) { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  pad.addEventListener('pointerdown', e => { drawing = true; last = pos(e); pad.setPointerCapture(e.pointerId); });
+  pad.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    const p = pos(e);
+    ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+    last = p; strokes++;
+  });
+  ['pointerup', 'pointercancel'].forEach(t => pad.addEventListener(t, () => drawing = false));
+  document.getElementById('clear').onclick = () => { ctx.clearRect(0, 0, pad.width, pad.height); strokes = 0; };
+  document.getElementById('sf').addEventListener('submit', e => {
+    if (strokes < 8) { e.preventDefault(); alert('請先在框框裡簽名'); return; }
+    document.getElementById('sig').value = pad.toDataURL('image/png');
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

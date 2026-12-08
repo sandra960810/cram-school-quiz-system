@@ -1,0 +1,305 @@
+"""檢查打卡區（staff_hr.py，2026-12 使用者要求）。
+
+用法：python tools/check_staff_hr.py
+
+- 資料庫、工作人員帳號檔、打卡區資料（hr.db、加密照片、金鑰）全部用暫存資料夾，不會動到真的資料
+- 檢查：登入後首頁有「打卡區」「AI學習系統管理後台」兩個區塊；第一次進打卡區要先建檔（正職要學歷與畢業證書、兼職不用；
+  身分證字號檢查碼）；身分證字號與證件照片加密存檔，只有打卡區管理者看得到；GPS 不在校區範圍內打卡失敗、在範圍內成功；
+  休息計時扣掉；公告簽名；排班第一次填寫→審核→之後要申請更改；只有擁有者能指定打卡區管理者；唯讀人員也能打卡；
+  管理者修正打卡；沒有 csrf 的送出被擋；給主管的分享連結 /dashboard/1 照常
+全部通過會印出「全部通過」。
+"""
+import base64
+import io
+import json
+import os
+import shutil
+import sqlite3
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+os.chdir(ROOT)
+
+tmp = tempfile.mkdtemp(prefix='hr_check_')
+src = os.path.join(ROOT, 'instance', 'quiz.db')
+if os.path.exists(src):
+    shutil.copy(src, os.path.join(tmp, 'quiz.db'))
+os.environ['QUIZ_DB_URI'] = 'sqlite:///' + os.path.join(tmp, 'quiz.db').replace('\\', '/')
+
+import app as site  # noqa: E402
+import admin  # noqa: E402
+import staff_hr  # noqa: E402
+from werkzeug.security import generate_password_hash  # noqa: E402
+
+failures = []
+
+
+def check(cond, what):
+    print(('  ✓ ' if cond else '  ✗ ') + what)
+    if not cond:
+        failures.append(what)
+
+
+app = site.app
+app.config['TESTING'] = True
+admin_file = os.path.join(tmp, 'admin.json')
+admin._admin_file = lambda: admin_file
+admin.log_action = lambda action, target='': None
+hr_dir = os.path.join(tmp, 'inst')
+os.makedirs(hr_dir)
+staff_hr.db_path = lambda: os.path.join(hr_dir, 'hr.db')
+staff_hr.files_dir = lambda: os.path.join(hr_dir, 'hr_files')
+staff_hr._fernet = None
+_orig_instance = app.instance_path
+
+
+def _fernet():
+    from cryptography.fernet import Fernet
+    if staff_hr._fernet is None:
+        staff_hr._fernet = Fernet(Fernet.generate_key())
+    return staff_hr._fernet
+
+
+staff_hr.fernet = _fernet
+
+
+def user(role, **kw):
+    return dict(name=kw.pop('name', role), role=role, password_hash=generate_password_hash('x' * 10), active=True,
+                version='v-' + role + kw.get('tag', ''), must_change=False, created_at=kw.pop('created_at', '2026-12-02'),
+                last_login='', **{k: v for k, v in kw.items() if k != 'tag'})
+
+
+users = {'boss': user('admin', name='老闆', owner=True, created_at='2026-12-01'),
+         'felicity.e': user('admin', name='Felicity', tag='f'),
+         'amy': user('staff', name='Amy'), 'ro': user('viewer', name='唯讀'),
+         'other': user('admin', name='另一位', tag='o')}
+for k, u in users.items():
+    u['version'] = 'v-' + k
+with open(admin_file, 'w', encoding='utf-8') as f:
+    json.dump({'users': users}, f)
+
+
+def client_as(name):
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s['admin_user'] = name
+        s['admin'] = 'v-' + name
+        s['admin_at'] = time.time()
+        s['admin_csrf'] = 'tok-' + name
+    return c
+
+
+def png(w=40, h=30):
+    import struct
+    import zlib
+    raw = b''.join(b'\x00' + bytes([(x * 7 + y * 3) % 256 for x in range(w * 3)]) for y in range(h))
+
+    def chunk(t, d):
+        return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+
+
+TP = staff_hr.CAMPUS_COORDS['taipei']
+FORM = dict(name='王小美', gender='女', birthday='1995-05-05', phone='0912345678', national_id='A123456789',
+            address='台北市中正區館前路 1 號', emergency_name='王大明（父）', emergency_phone='0922333444',
+            start_date='2026-12-01', campus='taipei', education='大學', school='師大 英語系', consent='1')
+
+print('首頁兩個區塊')
+amy = client_as('amy')
+r = amy.get('/admin/')
+html = r.get_data(as_text=True)
+check(r.status_code == 200 and '打卡區' in html and 'AI學習系統管理後台' in html, '登入後首頁有打卡區與 AI學習系統管理後台兩個區塊')
+check('第一次使用要先建檔' in html, '還沒建檔時首頁提醒要先建檔')
+
+print('建檔')
+r = amy.get('/admin/hr/')
+check(r.status_code == 302 and '/onboarding' in r.headers['Location'], '還沒建檔進打卡區會被導去建檔')
+r = amy.get('/admin/hr/calendar')
+check(r.status_code == 302 and '/onboarding' in r.headers['Location'], '還沒建檔不能看日曆')
+
+
+def post_profile(c, extra=None, files=None, csrf=None):
+    data = dict(FORM, csrf=csrf or 'tok-amy', emp_type='full')
+    data.update(extra or {})
+    for k, v in (files or {}).items():
+        data[k] = (io.BytesIO(v), k + '.png')
+    return c.post('/admin/hr/onboarding', data=data, content_type='multipart/form-data')
+
+
+r = post_profile(amy, {'national_id': 'A123456788'}, {'id_front': png(), 'id_back': png(), 'diploma': png()})
+check('身分證字號格式不對' in r.get_data(as_text=True), '身分證字號檢查碼錯誤會擋下')
+r = post_profile(amy, files={'id_front': png(), 'id_back': png()})
+check('畢業證書' in r.get_data(as_text=True), '正職沒上傳畢業證書會擋下')
+r = post_profile(amy, {'education': ''}, {'id_front': png(), 'id_back': png(), 'diploma': png()})
+check('最高學歷' in r.get_data(as_text=True), '正職沒填學歷會擋下')
+r = post_profile(amy, {'emp_type': 'part', 'education': '', 'school': ''}, {'id_front': b'not an image', 'id_back': png()})
+check('JPG、PNG' in r.get_data(as_text=True), '不是圖片的檔案擋下')
+r = post_profile(amy, files={'id_front': png(), 'id_back': png(), 'diploma': png()}, csrf='wrong')
+check(r.status_code == 400, '沒有正確 csrf 的建檔表單被擋')
+r = post_profile(amy, files={'id_front': png(), 'id_back': png(), 'diploma': png()})
+check(r.status_code == 302, '正職資料齊全建檔成功')
+db = sqlite3.connect(staff_hr.db_path())
+db.row_factory = sqlite3.Row
+row = db.execute("SELECT * FROM profiles WHERE username = 'amy'").fetchone()
+check(row and 'A123456789' not in row['national_id'] and staff_hr.dec(row['national_id']) == 'A123456789', '身分證字號加密存檔')
+files = db.execute("SELECT * FROM files WHERE username = 'amy'").fetchall()
+check(len(files) == 3, '三張證件照片都存了')
+blob = open(os.path.join(staff_hr.files_dir(), files[0]['path']), 'rb').read()
+check(not blob.startswith(b'\x89PNG') and b'IHDR' not in blob, '照片在硬碟上是加密的')
+check(os.path.dirname(staff_hr.files_dir()) != os.path.join(ROOT, 'static'), '照片不在 static 公開資料夾')
+
+ro = client_as('ro')
+r = ro.post('/admin/hr/onboarding', data=dict(FORM, csrf='tok-ro', emp_type='part', national_id='B223456782', education='', school='',
+                                               id_front=(io.BytesIO(png()), 'a.png'), id_back=(io.BytesIO(png()), 'b.png')),
+            content_type='multipart/form-data')
+check(r.status_code == 302, '兼職不用學歷與畢業證書就能建檔（唯讀人員也能用打卡區）')
+
+print('證件照片只有打卡區管理者能看')
+fid = files[0]['id']
+check(amy.get(f'/admin/hr/manage/file/{fid}').status_code == 403, '一般員工看不到證件照片')
+check(ro.get(f'/admin/hr/manage/file/{fid}').status_code == 403, '唯讀人員看不到證件照片')
+fel = client_as('felicity.e')
+r = fel.get(f'/admin/hr/manage/file/{fid}')
+check(r.status_code == 200 and r.data.startswith(b'\x89PNG') and 'no-store' in r.headers.get('Cache-Control', ''),
+      'felicity.e（預設打卡區管理者）看得到照片、不讓瀏覽器快取')
+boss = client_as('boss')
+check(boss.get(f'/admin/hr/manage/file/{fid}').status_code == 200, '擁有者看得到照片')
+other = client_as('other')
+check(other.get(f'/admin/hr/manage/file/{fid}').status_code == 403, '沒被指定的其他後台管理者看不到')
+r = fel.get('/admin/hr/manage/people/amy')
+check(r.status_code == 200 and 'A123456789' in r.get_data(as_text=True), '打卡區管理者看得到員工資料')
+check(amy.get('/admin/hr/manage/people/amy').status_code == 403, '一般員工不能進員工資料管理頁')
+
+print('GPS 打卡與計時')
+
+
+def clock(c, action, lat=None, lng=None, acc=20, csrf=None, name='amy'):
+    body = {'action': action}
+    if lat is not None:
+        body.update(lat=lat, lng=lng, acc=acc)
+    return c.post('/admin/hr/clock', json=body, headers={'X-CSRF': csrf or 'tok-' + name}).get_json()
+
+
+j = clock(amy, 'in', TP[0] + 0.01, TP[1])   # 約 1.1 公里外
+check(j and not j['ok'] and '公尺' in j['msg'], '離校區 1 公里打卡失敗並說距離')
+j = clock(amy, 'in', TP[0], TP[1], acc=2000)
+check(not j['ok'] and '誤差' in j['msg'], '定位誤差太大不收')
+j = clock(amy, 'in')
+check(not j['ok'], '沒有定位不能打卡')
+r = amy.post('/admin/hr/clock', json={'action': 'in', 'lat': TP[0], 'lng': TP[1], 'acc': 10})
+check(r.status_code == 400, '沒有 csrf 的打卡被擋')
+j = clock(amy, 'in', TP[0] + 0.0005, TP[1])   # 約 55 公尺
+check(j['ok'] and j['state']['on'], '在校區範圍內上班打卡成功')
+j = clock(amy, 'in', TP[0], TP[1])
+check(not j['ok'], '重複上班打卡被擋')
+check(clock(amy, 'break_start')['ok'], '開始休息')
+check(not clock(amy, 'break_start')['ok'], '休息中不能再開始休息')
+check(clock(amy, 'break_end')['ok'], '休息結束')
+check(not clock(amy, 'out', TP[0] + 0.02, TP[1])['ok'], '不在校區不能下班打卡')
+j = clock(amy, 'out', TP[0], TP[1])
+check(j['ok'] and not j['state']['on'], '在校區下班打卡成功')
+j = clock(ro, 'in', TP[0], TP[1], name='ro')
+check(j['ok'], '唯讀人員也能打卡')
+
+# 用假時間做一段：上班 09:00–18:00、休息 12:00–13:00 → 工作 8 小時
+day = staff_hr.today_tw() - staff_hr.timedelta(days=1)
+a, _b = staff_hr.day_bounds(day)
+cur = db.execute("INSERT INTO shifts (username, campus, start_at, end_at, start_dist) VALUES ('amy', 'taipei', ?, ?, 10)",
+                 (a + 9 * 3600, a + 18 * 3600))
+db.execute('INSERT INTO breaks (shift_id, start_at, end_at) VALUES (?, ?, ?)', (cur.lastrowid, a + 12 * 3600, a + 13 * 3600))
+db.commit()
+c2 = staff_hr.conn()
+data = staff_hr.month_data(c2, 'amy', day.year, day.month)
+c2.close()
+check(data[day]['work'] == 8 * 3600 and data[day]['rest'] == 3600, '09:00–18:00 扣掉休息 1 小時＝工作 8 小時')
+r = amy.get(f'/admin/hr/calendar?month={day:%Y-%m}')
+check(r.status_code == 200 and '8.0h' in r.get_data(as_text=True), '工時日曆顯示 8.0 小時')
+check(amy.get('/admin/hr/calendar?user=ro').status_code == 403, '員工不能看別人的日曆')
+check(fel.get('/admin/hr/calendar?user=amy').status_code == 200, '打卡區管理者看得到員工日曆')
+sid = cur.lastrowid
+r = amy.post(f'/admin/hr/shift/{sid}', data={'csrf': 'tok-amy', 'start': f'{day}T09:00', 'end': f'{day}T19:00'})
+check(r.status_code == 403, '員工不能改打卡紀錄')
+fel.post(f'/admin/hr/shift/{sid}', data={'csrf': 'tok-felicity.e', 'start': f'{day}T09:00', 'end': f'{day}T19:00', 'note': '忘記打卡'})
+end = db.execute('SELECT end_at, note FROM shifts WHERE id = ?', (sid,)).fetchone()
+check(end['end_at'] == a + 19 * 3600 and end['note'] == '忘記打卡', '管理者可以修正打卡並留原因')
+
+print('公告與簽名')
+r = amy.post('/admin/hr/manage/announcements', data={'csrf': 'tok-amy', 'title': 'x', 'body': 'y'})
+check(r.status_code == 403, '一般員工不能發公告')
+fel.post('/admin/hr/manage/announcements', data={'csrf': 'tok-felicity.e', 'title': '年終聚餐', 'body': '12/20 晚上七點'})
+r = amy.get('/admin/hr/')
+check('年終聚餐' in r.get_data(as_text=True) and '待簽名' in r.get_data(as_text=True), '員工打卡區首頁看到待簽名公告')
+aid = db.execute('SELECT id FROM announcements').fetchone()[0]
+r = amy.post(f'/admin/hr/announcements/{aid}', data={'csrf': 'tok-amy', 'signature': ''})
+check(db.execute('SELECT COUNT(*) FROM ann_signs').fetchone()[0] == 0, '沒簽名送不出去')
+sig = 'data:image/png;base64,' + base64.b64encode(png(300, 120)).decode()
+amy.post(f'/admin/hr/announcements/{aid}', data={'csrf': 'tok-amy', 'signature': sig})
+check(db.execute('SELECT COUNT(*) FROM ann_signs WHERE username = ?', ('amy',)).fetchone()[0] == 1, '簽名後記錄已簽')
+r = fel.get(f'/admin/hr/manage/announcements/{aid}')
+html = r.get_data(as_text=True)
+check('王小美' in html and '還沒簽名（' in html, '管理者看得到誰簽了、誰還沒簽')
+
+print('排班')
+week = {'csrf': 'tok-amy', 'kind': 'initial', 's_0_0': '09:00', 'e_0_0': '18:00', 's_2_0': '13:00', 'e_2_0': '21:00'}
+amy.post('/admin/hr/schedule', data=dict(week, e_0_0='08:00'))
+check(db.execute('SELECT COUNT(*) FROM schedules').fetchone()[0] == 0, '下班早於上班的班表擋下')
+amy.post('/admin/hr/schedule', data=week)
+check(db.execute("SELECT status FROM schedules WHERE username = 'amy'").fetchone()[0] == 'pending', '第一次固定班表送出等審核')
+amy.post('/admin/hr/schedule', data=week)
+check(db.execute("SELECT COUNT(*) FROM schedules WHERE username = 'amy'").fetchone()[0] == 1, '已填過不能再送第一次班表')
+check(amy.post('/admin/hr/manage/schedules', data={'csrf': 'tok-amy', 'id': 1, 'action': 'approve'}).status_code == 403,
+      '員工不能自己核准')
+fel.post('/admin/hr/manage/schedules', data={'csrf': 'tok-felicity.e', 'id': 1, 'action': 'approve'})
+c2 = staff_hr.conn()
+w = staff_hr.current_weekly(c2, 'amy')
+c2.close()
+check(w and len(w['items']) == 2, '核准後成為固定班表')
+amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'change', 'effective': str(staff_hr.today_tw()),
+                                     's_1_0': '10:00', 'e_1_0': '19:00'})
+check(db.execute("SELECT COUNT(*) FROM schedules WHERE kind = 'change'").fetchone()[0] == 0, '長期更改沒寫原因擋下')
+amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'change', 'effective': str(staff_hr.today_tw()),
+                                     'reason': '課表調整', 's_1_0': '10:00', 'e_1_0': '19:00'})
+tday = staff_hr.today_tw() + staff_hr.timedelta(days=3)
+amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'temp', 'day': str(tday), 'reason': '請事假'})
+reqs = db.execute("SELECT id, kind FROM schedules WHERE status = 'pending' ORDER BY id").fetchall()
+check([r_['kind'] for r_ in reqs] == ['change', 'temp'], '之後要改班要送申請（長期與臨時）')
+for r_ in reqs:
+    fel.post('/admin/hr/manage/schedules', data={'csrf': 'tok-felicity.e', 'id': r_['id'], 'action': 'approve'})
+c2 = staff_hr.conn()
+w = staff_hr.current_weekly(c2, 'amy')
+tmp_day = staff_hr.schedule_for_day(c2, 'amy', tday)
+c2.close()
+check(w['items'] == [{'wd': 1, 'start': '10:00', 'end': '19:00'}], '長期更改核准後換成新班表')
+check(tmp_day and tmp_day['temp'] and tmp_day['items'] == [], '臨時變動核准後那天排休')
+check(fel.get('/admin/hr/manage/schedules').status_code == 200 and amy.get('/admin/hr/schedule').status_code == 200,
+      '排班頁與審核頁正常')
+
+print('打卡區管理者')
+r = fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'hr_on', 'username': 'amy'})
+check(r.status_code == 403, '非擁有者不能指定打卡區管理者')
+boss.post('/admin/hr/manage/settings', data={'csrf': 'tok-boss', 'action': 'hr_on', 'username': 'other'})
+check(other.get(f'/admin/hr/manage/file/{fid}').status_code == 200, '擁有者指定後，另一位管理者可以進管理功能')
+boss.post('/admin/hr/manage/settings', data={'csrf': 'tok-boss', 'action': 'campus', 'slug': 'taipei',
+                                              'lat': '25.05', 'lng': '121.51', 'radius': '300'})
+check(staff_hr.campus_of('taipei')['radius'] == 300, '管理者可以改校區座標與範圍')
+boss.post('/admin/hr/manage/settings', data={'csrf': 'tok-boss', 'action': 'campus', 'slug': 'taipei',
+                                              'lat': '40', 'lng': '121.51', 'radius': '300'})
+check(staff_hr.campus_of('taipei')['lat'] == 25.05, '台灣以外的座標擋下')
+
+print('各頁都打得開')
+for path in ['/admin/', '/admin/hr/', '/admin/hr/announcements', '/admin/hr/manage/people', '/admin/hr/manage/announcements',
+             '/admin/hr/manage/settings', '/admin/hr/onboarding', f'/admin/hr/announcements/{aid}']:
+    check(fel.get(path).status_code in (200, 302), f'管理者 {path}')
+check(boss.get('/admin/hr/').status_code == 200, '擁有者沒建檔也能進打卡區（管理）')
+check(app.test_client().get('/admin/hr/').status_code == 302, '沒登入的人會被導去登入')
+check(app.test_client().get('/dashboard/1').status_code == 200, '給主管的分享連結 /dashboard/1 照常')
+check(fel.get('/admin/students').status_code == 200, 'AI學習系統管理後台（學生審核）照常')
+
+shutil.rmtree(tmp, ignore_errors=True)
+print()
+print('全部通過' if not failures else f'有 {len(failures)} 項失敗：\n' + '\n'.join(failures))
+sys.exit(1 if failures else 0)

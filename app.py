@@ -1670,6 +1670,10 @@ admin.register(app, db, dict(
     OFFICIAL_THEMES=OFFICIAL_THEMES, official_id_of=official_id_of, theme_condition=theme_condition,
     find_cloze=vocab_quiz.find_cloze))
 
+# 打卡區（staff_hr.py）：員工建檔、公告簽名、GPS 打卡、工時日曆、排班審核，網址在 /admin/hr，資料在 instance/hr.db（不進 git）
+import staff_hr  # noqa: E402
+staff_hr.register(app)
+
 
 if __name__ == '__main__':
     app.run(debug=True)

@@ -1,0 +1,19 @@
+{% extends 'hr/_base.html' %}
+{% block title %}簽收狀況{% endblock %}
+{% block hrbody %}
+<div class="panel">
+  <p class="muted" style="margin:0"><a class="linkbtn" href="{{ url_for('hr.manage_announcements') }}">← 公告列表</a>・{{ a.author_name }}・{{ hr_fmt(a.created_at, '%Y/%m/%d %H:%M') }}</p>
+  <h2 style="margin-top:8px">{{ a.title }}</h2>
+  <div style="white-space:pre-wrap;line-height:1.8">{{ a.body }}</div>
+</div>
+<div class="panel">
+  <h2>還沒簽名（{{ unsigned|length }}）</h2>
+  {% for u in unsigned %}<span class="chip warn" style="margin:3px">{{ u.name }}{% if not u.profiled %}（還沒建檔）{% endif %}</span>{% else %}<p class="muted">全部都簽了。</p>{% endfor %}
+</div>
+<div class="panel">
+  <h2>已簽名（{{ signs|length }}）</h2>
+  <table class="t cards"><thead><tr><th>員工</th><th>時間</th><th>簽名</th></tr></thead><tbody>
+  {% for s in signs %}<tr><td><b>{{ s.name }}</b></td><td data-label="時間" class="muted">{{ hr_fmt(s.signed_at, '%Y/%m/%d %H:%M') }}</td><td><img src="{{ s.signature }}" alt="簽名" style="height:56px;border:1px solid var(--line);border-radius:6px;background:#fff"></td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}

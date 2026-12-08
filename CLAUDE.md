@@ -101,6 +101,7 @@ phonics.py          英文零基礎的「學發音」頁 /phonics/<學生id>：�
 pronunciation/      單字 KK 音標 kk.json（tools/make_pronunciation.py 由 CMU 發音字典產生，見 README）
 basic/、general/    英文零基礎、一般英文的單字 CSV 與來源授權說明（README.md）
 accounts.py         學生註冊／登入（/register、/login）、每個請求前的權限檢查 guard()、工作人員審核開通頁 /admin/students
+staff_hr.py         打卡區 /admin/hr：員工建檔、內部公告簽名、GPS 打卡與休息計時、工時日曆、排班審核（資料 instance/hr.db）
 admin.py            工作人員後台 /admin：帳號密碼登入、工作人員帳號管理 /admin/staff（只有管理者）；單字編輯目前暫停（EDITOR_ENABLED=False，程式保留）
 admin_bank.py       管理員後台 /admin/bank：聽說讀寫題庫的新增、編輯、刪除（編輯頁的前端在 static/admin_bank.js）
 bank_store.py       題庫存取層：原始題庫＋後台改動（instance/bank_edits/，不進 git）
@@ -406,6 +407,23 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   **走錯入口要給提示**：學生登入頁打工作人員帳號 → 提示並連到工作人員登入（所以登入欄是 `type="text"`＋`inputmode="email"`，用 `type="email"` 瀏覽器會直接擋下沒有 @ 的字、員工看不到任何說明）；
   工作人員登入頁打電子郵件 → 提示學生改去 /login。兩者都不算輸錯。檢查程式 `tools/check_login_lock.py`
 
+## 打卡區（staff_hr.py）
+
+2026-12 使用者要求：工作人員登入後台後先看到兩個區塊（`/admin` 首頁 `templates/admin/hub.html`）：**①打卡區 ②AI學習系統管理後台**（原本的學生審核開通等）。後台頂端選單第一個分頁也是「打卡區」。
+
+- 網址 `/admin/hr`，樣板 `templates/hr/`；資料在 **`instance/hr.db`（不進 git，每日備份與 `deploy/update.sh` 都會備份）**
+- **建檔**（`/onboarding`）：第一次進打卡區一定要先填，依勞基法第 7 條工人名卡：姓名、性別、出生日期、身分證字號（檢查碼）、手機、地址、緊急聯絡人、到職日期、任職校區、身分證正反面照片；
+  **正職**另外要最高學歷、學校科系、畢業證書照片，**兼職（PT）不用**。之後本人可以在「我的資料」更新
+- **個資**：身分證字號與證件照片用 Fernet 加密（`cryptography` 套件，金鑰 `instance/hr_key.txt`，不進 git、**金鑰掉了照片就打不開，主機備份要一起留**），照片存在 `instance/hr_files/`（不進 git），
+  **只有打卡區管理者能看**（`/manage/file/<id>`，每次看都記操作紀錄、no-store）
+- **打卡區管理者**：擁有者一定是；其他人由**擁有者**在「校區與設定」指定（帳號的 `hr_admin`，沒設定時 `DEFAULT_HR_ADMINS`＝felicity.e）。使用者說還有一位管理者還沒註冊：他先自己申請工作人員帳號、在帳號管理開通後，擁有者再按「設為打卡區管理者」
+- **GPS 打卡**（`/clock`，JSON＋`X-CSRF` 標頭）：上下班都要在任職校區 `radius`（預設 150 公尺，定位誤差最多抵 50 公尺；誤差超過 300 公尺不收）內；休息開始／結束不用定位，工時＝上班到下班扣休息。
+  校區座標 `CAMPUS_COORDS` 是 2026-12 用 Google 地圖查 `site_info.json` 地址得到的，管理者可在「校區與設定」改座標、範圍或「用我現在的位置」。唯讀人員也能打卡（打卡區不套唯讀規則）
+- **工時日曆**（`/calendar`）：一個月一格一天，綠色數字是實際工時、灰色小字是排班；管理者可以看每個人並修正打卡（忘記下班打卡等，要寫原因）
+- **公告**：管理者發布（`/manage/announcements`），員工要手寫簽名（canvas PNG）確認；管理者看得到誰簽了、誰還沒簽
+- **排班**：員工第一次填每週固定班表（一天最多三段）→ 管理者審核；之後要改都要申請：長期更改（從哪天起＋原因）或某一天臨時變動（請假、代班）。核准的臨時變動優先於固定班表（`schedule_for_day`）
+- 改完跑 `python tools/check_staff_hr.py`（暫存資料、不動真的資料）
+
 ## 後台題庫編輯（admin_bank.py、bank_store.py）—— 目前暫停
 
 - 2026-11 起後台改成學生審核開通，單字與題庫編輯的網址會導回審核頁（`admin.EDITOR_ENABLED = False`）。程式與 `instance/bank_edits/` 都保留，改成 True 就恢復
@@ -677,5 +695,6 @@ python tools/check_mock_audio.py --fix   # 全科模擬考錄音逐句重新產�
 python tools/check_ai_tutor.py           # 檢查 AI 學習教練（假 AI，不花錢；--real 用真金鑰）
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
 python tools/check_login_lock.py         # 檢查輸錯鎖定不會同一個網路一起被鎖、走錯入口的提示
+python tools/check_staff_hr.py           # 檢查打卡區（建檔、加密、GPS 打卡、公告簽名、排班審核、權限）
 python app.py                            # 開發時本機起 server（正式網站在雲端主機，部署用 deploy/update.sh）
 ```

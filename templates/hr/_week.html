@@ -1,0 +1,20 @@
+{# 一週班表顯示：items=[{wd,start,end}] #}
+{% macro week_table(items) %}
+<div class="wk">
+{% for wd in range(7) %}{% set segs = items|selectattr('wd', 'equalto', wd)|list %}
+  <div class="wk-d {{ 'off' if not segs }}"><b>{{ hr_weekdays[wd] }}</b><span>{% for x in segs %}{{ x.start }}–{{ x.end }}{{ '<br>'|safe if not loop.last }}{% else %}休{% endfor %}</span></div>
+{% endfor %}
+</div>
+{% endmacro %}
+{% macro week_form(items) %}
+<div class="wf">
+{% for wd in range(7) %}{% set segs = items|selectattr('wd', 'equalto', wd)|list %}
+  <div class="wf-row"><b>星期{{ hr_weekdays[wd] }}</b><div class="wf-segs">
+  {% for i in range(3) %}{% set x = segs[i] if segs|length > i else None %}
+    <div class="wf-seg" {{ 'hidden' if i > 0 and not x }}><input type="time" name="s_{{ wd }}_{{ i }}" value="{{ x.start if x else '' }}" step="300"> – <input type="time" name="e_{{ wd }}_{{ i }}" value="{{ x.end if x else '' }}" step="300">{% if i == 0 %}<button type="button" class="linkbtn wf-add">＋一段</button>{% endif %}</div>
+  {% endfor %}
+  </div></div>
+{% endfor %}
+<p class="muted">沒上班的日子空白就好。同一天分兩段（例如早上和晚上）按「＋一段」。</p>
+</div>
+{% endmacro %}

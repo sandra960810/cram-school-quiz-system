@@ -1,0 +1,133 @@
+{% extends 'hr/_base.html' %}
+{% block title %}{{ '員工資料' if existing else '員工建檔' }}{% endblock %}
+{% block hrhead %}<style>
+.types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.types label { border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; }
+.types label:has(input:checked) { border-color: var(--primary); background: var(--surface-2); }
+.types small { display: block; color: var(--muted); font-weight: normal; margin-top: 2px; }
+.photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.photo { border: 2px dashed var(--line); border-radius: 12px; padding: 12px; text-align: center; font-size: 14px; }
+.photo b { display: block; margin-bottom: 6px; }
+.photo img.prev { width: 100%; max-height: 150px; object-fit: contain; border-radius: 8px; margin-top: 8px; display: none; }
+.photo .have { color: var(--ok-ink); font-size: 13px; margin: 4px 0; }
+.photo input { width: 100%; font-size: 13px; }
+.photo .admin-view img { width: 100%; border-radius: 8px; margin-top: 6px; }
+.full-only[hidden] { display: none !important; }
+.sec { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--line); }
+.sec h3 { margin: 10px 0 0; font-size: 16px; }
+.consent { display: flex; gap: 8px; align-items: flex-start; margin-top: 16px; font-size: 14px; line-height: 1.6; }
+.lock-note { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+@media (max-width: 640px) { .photos { grid-template-columns: 1fr; } .types { grid-template-columns: 1fr; } }
+</style>{% endblock %}
+{% block hrbody %}
+<div class="hero">
+  <h1>{{ icon('user') }} {% if by_admin %}員工資料：{{ vals.name or target }}{% elif existing %}我的員工資料{% else %}員工建檔{% endif %}</h1>
+  <p>{% if by_admin %}帳號 {{ target }}{% if acct %}（{{ staff_roles[acct.role] }}）{% endif %}。{% if not existing %}這位員工還沒建檔。{% endif %}
+  {% elif existing %}資料有變更（電話、地址、學歷…）請在這裡更新。證件照片只有打卡區管理者看得到。
+  {% else %}第一次使用打卡區，請先填寫依勞動基準法需要建立的員工資料。正職要填完整；兼職（PT）不用填學歷與畢業證書。{% endif %}</p>
+</div>
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+{% if by_admin and not existing %}
+<div class="panel"><p class="muted" style="margin:0">員工第一次進打卡區時會被要求自己建檔。你也可以先幫他填（證件照片之後由本人上傳）。</p></div>
+{% endif %}
+<form class="panel" method="post" enctype="multipart/form-data" id="pf">
+  <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+  <label class="f">身分 <span class="req">*</span></label>
+  <div class="types">
+    <label><input type="radio" name="emp_type" value="full" {{ 'checked' if vals.emp_type == 'full' }} required> <span><b>正職</b><small>要填學歷、上傳畢業證書</small></span></label>
+    <label><input type="radio" name="emp_type" value="part" {{ 'checked' if vals.emp_type == 'part' }}> <span><b>兼職（PT）</b><small>不用填學歷與畢業證書</small></span></label>
+  </div>
+
+  <div class="sec"><h3>基本資料</h3>
+  <div class="row2">
+    <div><label class="f">姓名 <span class="req">*</span><span class="tip">和身分證一樣</span></label><input type="text" name="name" value="{{ vals.name or '' }}" maxlength="30" required autocomplete="name"></div>
+    <div><label class="f">性別 <span class="req">*</span></label><select name="gender" required><option value="">請選擇</option>{% for g in genders %}<option {{ 'selected' if vals.gender == g }}>{{ g }}</option>{% endfor %}</select></div>
+    <div><label class="f">出生日期 <span class="req">*</span></label><input type="date" name="birthday" value="{{ vals.birthday or '' }}" required></div>
+    <div><label class="f">身分證字號 <span class="req">*</span><span class="tip">外籍請填居留證號</span></label><input type="text" name="national_id" value="{{ vals.national_id or '' }}" maxlength="10" required autocapitalize="characters" autocomplete="off" style="text-transform:uppercase"></div>
+    <div><label class="f">手機 <span class="req">*</span></label><input type="tel" name="phone" value="{{ vals.phone or '' }}" maxlength="20" required inputmode="tel" placeholder="0912345678"></div>
+  </div>
+  <label class="f">戶籍／通訊地址 <span class="req">*</span></label><input type="text" name="address" value="{{ vals.address or '' }}" maxlength="120" required autocomplete="street-address">
+  <div class="row2">
+    <div><label class="f">緊急聯絡人 <span class="req">*</span><span class="tip">姓名與關係，例如 王大明（父）</span></label><input type="text" name="emergency_name" value="{{ vals.emergency_name or '' }}" maxlength="40" required></div>
+    <div><label class="f">緊急聯絡人電話 <span class="req">*</span></label><input type="tel" name="emergency_phone" value="{{ vals.emergency_phone or '' }}" maxlength="20" required inputmode="tel"></div>
+  </div>
+  </div>
+
+  <div class="sec full-only"><h3>學歷</h3>
+  <div class="row2">
+    <div><label class="f">最高學歷 <span class="req">*</span></label><select name="education" data-full-req><option value="">請選擇</option>{% for e in education %}<option {{ 'selected' if vals.education == e }}>{{ e }}</option>{% endfor %}</select></div>
+    <div><label class="f">學校與科系 <span class="req">*</span></label><input type="text" name="school" value="{{ vals.school or '' }}" maxlength="80" data-full-req placeholder="例如 國立台灣師範大學 英語學系"></div>
+  </div>
+  </div>
+
+  <div class="sec"><h3>任職</h3>
+  <div class="row2">
+    <div><label class="f">到職日期 <span class="req">*</span></label><input type="date" name="start_date" value="{{ vals.start_date or '' }}" required></div>
+    <div><label class="f">任職校區 <span class="req">*</span><span class="tip">上下班打卡要在這個校區</span></label><select name="campus" required><option value="">請選擇</option>{% for c in campuses %}<option value="{{ c.slug }}" {{ 'selected' if vals.campus == c.slug }}>{{ c.label }}</option>{% endfor %}</select></div>
+  </div>
+  </div>
+
+  <div class="sec"><h3>證件照片</h3>
+  <p class="lock-note">{{ icon('lock') }} 照片加密保存，只有打卡區管理者看得到。手機可以直接拍照。</p>
+  <div class="photos">
+    {% for k, label in file_kinds.items() %}
+    <div class="photo {{ 'full-only' if k == 'diploma' }}">
+      <b>{{ label }} {% if not by_admin %}<span class="req" style="color:var(--bad)">*</span>{% endif %}</b>
+      {% set f = existing.files.get(k) if existing else None %}
+      {% if f %}<div class="have">✓ 已上傳（{{ f.uploaded_at }}）{% if not by_admin %}・要換再選一張{% endif %}</div>
+        {% if by_admin %}<a class="admin-view" href="{{ url_for('hr.manage_file', file_id=f.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('hr.manage_file', file_id=f.id) }}" alt="{{ label }}" loading="lazy"></a>{% endif %}
+      {% elif by_admin %}<div class="muted">還沒上傳</div>{% endif %}
+      <input type="file" name="{{ k }}" accept="image/*" data-label="{{ label }}" {{ 'data-need' if not f and not by_admin }}>
+      <img class="prev" alt="">
+    </div>
+    {% endfor %}
+  </div>
+  </div>
+
+  {% if not by_admin %}
+  <label class="consent"><input type="checkbox" name="consent" value="1" {{ 'checked' if existing }} required>
+    <span>我同意補習班依《勞動基準法》與《個人資料保護法》蒐集上述資料，用於人事、薪資、勞健保與緊急聯絡；資料加密保存，只有管理者能看。</span></label>
+  {% endif %}
+  <p style="margin-top:18px"><button class="btn" id="save">{{ icon('check-circle') }} {{ '儲存' if existing or by_admin else '完成建檔' }}</button></p>
+</form>
+{% if by_admin and existing %}
+<div class="panel"><a class="btn ghost" href="{{ url_for('hr.calendar', user=target) }}">{{ icon('calendar') }} 看 {{ vals.name }} 的工時日曆</a></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const form = document.getElementById('pf');
+  const byAdmin = {{ by_admin|tojson }};
+  function applyType() {
+    const full = (form.querySelector('input[name=emp_type]:checked') || {}).value !== 'part';
+    form.querySelectorAll('.full-only').forEach(el => el.hidden = !full);
+    form.querySelectorAll('[data-full-req]').forEach(el => el.required = full);
+    form.querySelectorAll('input[type=file]').forEach(el => {
+      const isDiploma = el.name === 'diploma';
+      el.required = !byAdmin && el.hasAttribute('data-need') && (!isDiploma || full);
+    });
+  }
+  form.querySelectorAll('input[name=emp_type]').forEach(r => r.addEventListener('change', applyType));
+  applyType();
+  // 照片先在手機上縮小（最長邊 1800px、JPEG），上傳快、也不會超過大小限制
+  form.querySelectorAll('input[type=file]').forEach(input => input.addEventListener('change', async () => {
+    const file = input.files[0], prev = input.parentElement.querySelector('img.prev');
+    if (!file) return;
+    try {
+      const bmp = await createImageBitmap(file, {imageOrientation: 'from-image'});
+      const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], input.name + '.jpg', {type: 'image/jpeg'}));
+      input.files = dt.files;
+      prev.src = URL.createObjectURL(blob);
+    } catch (e) { prev.src = URL.createObjectURL(file); }
+    prev.style.display = 'block';
+  }));
+})();
+</script>
+{% endblock %}

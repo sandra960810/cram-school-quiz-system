@@ -1,0 +1,83 @@
+{% extends 'hr/_base.html' %}
+{% from 'hr/_week.html' import week_table, week_form with context %}
+{% block title %}我的排班{% endblock %}
+{% block hrhead %}{% include 'hr/_week_css.html' %}{% endblock %}
+{% block hrbody %}
+{% set st_names = {'pending': '等審核', 'approved': '已核准', 'rejected': '退回', 'cancelled': '已撤回'} %}
+{% set kind_names = {'initial': '固定班表', 'change': '長期更改', 'temp': '臨時變動'} %}
+{% if weekly %}
+<div class="panel">
+  <h2>{{ icon('layers') }} 我的固定班表</h2>
+  <p class="muted">每週約 {{ hm(item_seconds(weekly['items'])) }}・{{ weekly.effective }} 起生效・核准：{{ weekly.reviewed_by }}</p>
+  {{ week_table(weekly['items']) }}
+</div>
+{% endif %}
+{% if pending %}
+<div class="panel" style="box-shadow:0 0 0 2px var(--warn)">
+  <h2>{{ kind_names[pending.kind] }}等主管審核中</h2>
+  <p class="muted">{{ hr_fmt(pending.submitted_at, '%Y/%m/%d %H:%M') }} 送出{% if pending.effective and pending.kind == 'change' %}・希望 {{ pending.effective }} 起{% endif %}{% if pending.reason %}・原因：{{ pending.reason }}{% endif %}</p>
+  {{ week_table(pending['items']) }}
+  <form method="post" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="cancel"><input type="hidden" name="id" value="{{ pending.id }}">
+    <button class="btn small ghost" onclick="return confirm('確定撤回這份申請？')">撤回申請</button></form>
+</div>
+{% endif %}
+
+{% if not weekly and not pending %}
+<form class="panel" method="post">
+  <h2>{{ icon('pen') }} 第一次填寫固定班表</h2>
+  <p class="muted">正職和 PT 的班大多是固定的，先填一次每週固定的上班時間，送出後由主管審核。之後要改，再向主管提出申請。</p>
+  <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="initial">
+  {{ week_form([]) }}
+  <button class="btn">送出給主管審核</button>
+</form>
+{% elif weekly %}
+<div class="panel">
+  <h2>{{ icon('refresh') }} 要改班？向主管申請</h2>
+  <div class="hrnav" style="margin:8px 0 4px">
+    <a href="#" data-tab="temp" class="{{ 'on' if tab != 'change' }}">某一天臨時變動</a>
+    <a href="#" data-tab="change" class="{{ 'on' if tab == 'change' }}">長期更改固定班表</a>
+  </div>
+  <form method="post" data-pane="temp" {{ 'hidden' if tab == 'change' }}>
+    <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="temp">
+    <p class="muted">請假、代班、調課等只影響某一天的變動。那天不上班就把時間空著。</p>
+    <div class="row2"><div><label class="f">日期</label><input type="date" name="day" min="{{ today.isoformat() }}" required></div>
+    <div><label class="f">原因</label><input type="text" name="reason" maxlength="300" required placeholder="例如 請事假、和小美換班"></div></div>
+    <label class="f">那天的上班時間</label>
+    <div class="wf-seg"><input type="time" name="s_d_0" step="300"> – <input type="time" name="e_d_0" step="300"></div>
+    <div class="wf-seg" style="margin-top:6px"><input type="time" name="s_d_1" step="300"> – <input type="time" name="e_d_1" step="300"> <span class="muted">（第二段，可空白）</span></div>
+    <p><button class="btn">送出申請</button></p>
+  </form>
+  <form method="post" data-pane="change" {{ 'hidden' if tab != 'change' }}>
+    <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="change">
+    {% if pending %}<p class="flash warn">已經有一份申請在等審核，要先等審核完或撤回。</p>{% endif %}
+    <div class="row2"><div><label class="f">從哪一天開始</label><input type="date" name="effective" min="{{ today.isoformat() }}" required></div>
+    <div><label class="f">原因</label><input type="text" name="reason" maxlength="300" required placeholder="例如 學期課表調整"></div></div>
+    <label class="f">新的每週班表</label>
+    {{ week_form(weekly['items']) }}
+    <button class="btn">送出申請</button>
+  </form>
+</div>
+{% endif %}
+
+{% if reqs %}
+<div class="panel">
+  <h2>申請紀錄</h2>
+  <table class="t cards"><thead><tr><th>種類</th><th>內容</th><th>狀態</th></tr></thead><tbody>
+  {% for r in reqs %}<tr>
+    <td><b>{{ kind_names[r.kind] }}</b><br><span class="muted">{{ hr_fmt(r.submitted_at, '%Y/%m/%d') }}</span></td>
+    <td data-label="內容">{% if r.kind == 'temp' %}{{ r.day }}：{% for x in r['items'] %}{{ x.start }}–{{ x.end }} {% else %}不上班{% endfor %}{% else %}每週 {{ hm(item_seconds(r['items'])) }}{% if r.kind == 'change' %}，{{ r.effective }} 起{% endif %}{% endif %}{% if r.reason %}<br><span class="muted">{{ r.reason }}</span>{% endif %}</td>
+    <td data-label="狀態"><span class="chip {{ {'approved': 'ok', 'pending': 'warn', 'rejected': 'bad'}.get(r.status, '') }}">{{ st_names[r.status] }}</span>{% if r.review_note %}<br><span class="muted">{{ r.review_note }}</span>{% endif %}</td>
+  </tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('[data-tab]').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault();
+  document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === a));
+  document.querySelectorAll('[data-pane]').forEach(f => f.hidden = f.dataset.pane !== a.dataset.tab);
+}));
+</script>
+{% endblock %}

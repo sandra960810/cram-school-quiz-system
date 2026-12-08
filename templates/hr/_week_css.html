@@ -1,0 +1,12 @@
+<style>
+.wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.wk-d { background: var(--ok-50); border-radius: 10px; padding: 8px 6px; text-align: center; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.wk-d.off { background: var(--surface-2); color: var(--muted); }
+.wf-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.wf-row > b { width: 64px; flex: 0 0 64px; padding-top: 9px; }
+.wf-segs { display: flex; flex-direction: column; gap: 6px; }
+.wf-seg { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.wf-seg input[type=time] { width: 120px; padding: 7px 8px; }
+@media (max-width: 640px) { .wk { grid-template-columns: repeat(4, 1fr); } .wf-seg input[type=time] { width: 112px; } .wf-row > b { width: 54px; flex-basis: 54px; } }
+</style>
+<script>document.addEventListener('click', e => { const b = e.target.closest('.wf-add'); if (!b) return; const h = b.closest('.wf-segs').querySelector('.wf-seg[hidden]'); if (h) h.hidden = false; else b.hidden = true; });</script>

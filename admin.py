@@ -655,8 +655,23 @@ def course_name(code):
 @bp.route('/')
 @login_required
 def home():
-    """後台首頁＝學生審核開通（accounts.py）。"""
-    return redirect(url_for('admin.students'))
+    """後台首頁：登入後先看到兩個區塊（2026-12 使用者要求）：①打卡區（staff_hr.py）②AI學習系統管理後台（學生審核開通）。"""
+    import staff_hr
+    me = current_user()
+    c = staff_hr.conn()
+    try:
+        prof = staff_hr.profile_of(me['username'], c)
+        st = staff_hr.state_of(c, me['username']) if prof else {'on': False}
+        unsigned = len(staff_hr.unsigned_announcements(c, me['username'])) if prof else 0
+        hr_pending = (c.execute("SELECT COUNT(*) FROM schedules WHERE status = 'pending'").fetchone()[0]
+                      if staff_hr.is_hr_admin(me) else 0)
+    finally:
+        c.close()
+    import accounts
+    Student = accounts._['Student']
+    pending_students = Student.query.filter_by(status='pending').count()
+    return render_template('admin/hub.html', prof=prof, st=st, unsigned=unsigned, hr_pending=hr_pending,
+                           pending_students=pending_students)
 
 
 @bp.before_request

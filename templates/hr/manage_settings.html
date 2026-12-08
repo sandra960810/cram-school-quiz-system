@@ -1,0 +1,60 @@
+{% extends 'hr/_base.html' %}
+{% block title %}校區與設定{% endblock %}
+{% block hrhead %}<style>
+.camp { border-top: 1px solid var(--line); padding: 14px 0; }
+.camp form { display: grid; grid-template-columns: 1.3fr 1.3fr .8fr auto; gap: 8px; align-items: end; }
+.camp label { font-size: 12px; color: var(--muted); }
+.camp .tools { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; margin-top: 6px; }
+@media (max-width: 640px) { .camp form { grid-template-columns: 1fr 1fr; } .camp form .btn { grid-column: 1 / -1; } }
+</style>{% endblock %}
+{% block hrbody %}
+<div class="panel">
+  <h2>{{ icon('building') }} 校區打卡位置</h2>
+  <p class="muted">員工要在自己任職校區的範圍內才能上下班打卡。座標已依地址先從 Google 地圖查好；如果大家在校區裡常打卡失敗，可以把範圍調大，
+    或人站在校區時按「用我現在的位置」。</p>
+  {% for c in campuses %}
+  <div class="camp">
+    <b>{{ c.label }}</b> <span class="muted">{{ c.address }}</span>
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="campus"><input type="hidden" name="slug" value="{{ c.slug }}">
+      <label>緯度<input type="text" name="lat" value="{{ c.lat if c.lat is not none else '' }}" inputmode="decimal" required></label>
+      <label>經度<input type="text" name="lng" value="{{ c.lng if c.lng is not none else '' }}" inputmode="decimal" required></label>
+      <label>範圍（公尺）<input type="text" name="radius" value="{{ c.radius }}" inputmode="numeric" required></label>
+      <button class="btn small">儲存</button>
+    </form>
+    <div class="tools">
+      <button type="button" class="linkbtn here">{{ icon('target') }} 用我現在的位置</button>
+      {% if c.lat is not none %}<a class="linkbtn" target="_blank" rel="noopener" href="https://www.google.com/maps?q={{ c.lat }},{{ c.lng }}">在地圖上確認 →</a>{% endif %}
+      {% if c.updated_by %}<span class="muted">上次修改：{{ c.updated_by }} {{ c.updated_at }}</span>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="panel">
+  <h2>{{ icon('shield') }} 打卡區管理者</h2>
+  <p class="muted">打卡區管理者可以發公告、看所有人的工時與修正打卡、審核排班、看員工資料與證件照片。
+    {{ owner_name }}（擁有者）一定是管理者。{% if owner %}新同事先到登入頁「申請工作人員帳號」，在「工作人員帳號」開通後，就會出現在下面，按「設為打卡區管理者」。{% else %}只有擁有者能更改。{% endif %}</p>
+  <table class="t cards"><thead><tr><th>帳號</th><th>後台身分</th><th>打卡區</th><th></th></tr></thead><tbody>
+  {% for a in accounts %}
+  <tr><td><b>{{ a.name }}</b> <span class="muted">{{ a.username }}</span></td>
+    <td data-label="後台身分">{{ staff_roles[a.role] }}</td>
+    <td data-label="打卡區">{% if a.hr %}<span class="chip ok">管理者</span>{% else %}<span class="chip">員工</span>{% endif %}</td>
+    <td>{% if owner %}<form method="post" style="margin:0"><input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="username" value="{{ a.username }}">
+      {% if a.hr %}<button class="btn small ghost" name="action" value="hr_off">取消管理者</button>{% else %}<button class="btn small" name="action" value="hr_on" onclick="return confirm('打卡區管理者看得到所有員工的個資與證件照片。確定？')">設為打卡區管理者</button>{% endif %}</form>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.here').forEach(b => b.addEventListener('click', () => {
+  const form = b.closest('.camp').querySelector('form');
+  if (!navigator.geolocation) return alert('這個瀏覽器不能定位');
+  b.textContent = '定位中…';
+  navigator.geolocation.getCurrentPosition(p => {
+    form.lat.value = p.coords.latitude.toFixed(7); form.lng.value = p.coords.longitude.toFixed(7);
+    b.textContent = `已填入（誤差約 ${Math.round(p.coords.accuracy)} 公尺），按「儲存」`;
+  }, () => { b.textContent = '定位失敗，請允許使用位置'; }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
+}));
+</script>
+{% endblock %}

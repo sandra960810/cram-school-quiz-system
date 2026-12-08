@@ -5,12 +5,13 @@ cd /opt/quiz-system
 mkdir -p /opt/quiz-backups
 d=$(date +%Y%m%d_%H%M%S)
 cp instance/quiz.db /opt/quiz-backups/quiz_$d.db
+[ -f instance/hr.db ] && cp instance/hr.db /opt/quiz-backups/hr_$d.db   # 打卡區（員工個資，不進 git）
 # quiz.db 有進 git，但主機上這份才是正本（學生紀錄）：先放回 git 的版本讓 pull 不衝突，拉完再換回正本
 git checkout -- instance/quiz.db
 pull_ok=1; git pull --ff-only || pull_ok=0
 cp /opt/quiz-backups/quiz_$d.db instance/quiz.db
 [ $pull_ok = 1 ] || { echo "git pull 失敗，資料庫已換回正本，網站沒動"; exit 1; }
-venv/bin/pip install -q --disable-pip-version-check flask flask_sqlalchemy openpyxl anthropic google-genai edge-tts gunicorn
+venv/bin/pip install -q --disable-pip-version-check flask flask_sqlalchemy openpyxl anthropic google-genai edge-tts gunicorn cryptography
 export PYTHONUTF8=1
 venv/bin/python tools/vocab_renames.py
 venv/bin/python import_sheet.py

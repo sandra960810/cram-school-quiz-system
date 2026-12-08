@@ -1,0 +1,1169 @@
+"""打卡區（2026-12 使用者要求）：工作人員登入後台後，和「AI學習系統管理後台」並排的另一個區塊。
+
+網址都在 /admin/hr 底下，要先用工作人員帳號登入（admin.py 的帳號）。
+- 員工：第一次進來先「建檔」（依勞基法第 7 條工人名卡需要的資料；正職填完整、兼職少填學歷與畢業證書）→
+  看內部公告並簽名 → GPS 打卡（要在自己任職校區的範圍內才算成功）、上班計時、休息開始／結束也計時 →
+  日曆看每天工時 → 第一次填固定班表給管理者審核，之後要改（長期或某一天臨時）都要提出申請、管理者核准
+- 打卡區管理者：擁有者（補習班經營者）一定是；其他帳號由擁有者在「打卡區設定」指定（預設 felicity.e）。
+  管理者可以發公告、看誰簽了、看所有人的工時與修正打卡、審核排班、看員工資料（含證件照片）、設定校區座標與範圍
+
+個資：
+- 全部存在 instance/hr.db（獨立檔、不進 git；quiz.db 有進 git 所以不能放那裡），每日備份照 leads.db 的做法
+- 身分證字號、身分證與畢業證書照片用 Fernet（AES）加密後才寫進硬碟，金鑰在 instance/hr_key.txt（不進 git，權限 600）
+- 照片只有打卡區管理者能看，每次看都寫進操作紀錄（admin.log_action）；回應帶 no-store 不讓瀏覽器快取
+"""
+import base64
+import json
+import math
+import os
+import re
+import secrets
+import sqlite3
+import threading
+import time
+from calendar import monthrange
+from datetime import date, datetime, timedelta, timezone
+from functools import wraps
+
+from flask import (Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, session,
+                   url_for)
+
+import admin
+
+bp = Blueprint('hr', __name__, url_prefix='/admin/hr')
+_ = {}
+TW = timezone(timedelta(hours=8))
+_lock = threading.Lock()
+
+# 打卡區管理者的預設名單（擁有者一定是，不用列）。之後由擁有者在「打卡區設定」開關，存在 admin.json 帳號的 hr_admin
+DEFAULT_HR_ADMINS = ('felicity.e',)
+
+# 校區座標：2026-12 用 Google 地圖查 site_info.json 的地址得到的建築物位置。管理者可在「校區設定」修改
+CAMPUS_COORDS = {
+    'taipei': (25.0445831, 121.5148277),
+    'taoyuan': (24.9902803, 121.3149936),
+    'nankan': (25.0509093, 121.288831),
+    'zhongli': (24.9554285, 121.2264626),
+    'hsinchu': (24.8021608, 120.9720264),
+}
+DEFAULT_RADIUS = 150        # 公尺：離校區座標多遠以內算在校區
+MAX_ACCURACY = 300          # 手機回報的定位誤差超過這個就不收（多半是用網路粗略定位）
+ACCURACY_ALLOW = 50         # 定位誤差最多抵掉多少公尺（室內 GPS 會飄）
+LONG_SHIFT = 16 * 3600      # 上班超過 16 小時還沒下班打卡，提醒管理者
+WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
+EMP_TYPES = {'full': '正職', 'part': '兼職（PT）'}
+GENDERS = ['女', '男', '其他']
+EDUCATION = ['國中', '高中職', '專科', '大學', '碩士', '博士']
+FILE_KINDS = {'id_front': '身分證正面', 'id_back': '身分證反面', 'diploma': '最高學歷畢業證書'}
+MAX_PHOTO = 8 * 1024 * 1024
+
+
+# ---------------------------------------------------------------------------
+# 時間
+# ---------------------------------------------------------------------------
+
+def now_ts():
+    return int(time.time())
+
+
+def tw(ts):
+    return datetime.fromtimestamp(ts, TW)
+
+
+def fmt(ts, f='%m/%d %H:%M'):
+    return tw(ts).strftime(f) if ts else ''
+
+
+def today_tw():
+    return datetime.now(TW).date()
+
+
+def hm(seconds):
+    """秒數 → 「7 小時 30 分」"""
+    seconds = max(0, int(seconds or 0))
+    h, m = seconds // 3600, seconds % 3600 // 60
+    return f'{h} 小時 {m} 分' if h else f'{m} 分'
+
+
+def hours(seconds):
+    return f'{max(0, seconds or 0) / 3600:.1f}'
+
+
+def parse_local(value):
+    """datetime-local 的值（台灣時間）→ epoch 秒"""
+    try:
+        return int(datetime.strptime(value, '%Y-%m-%dT%H:%M').replace(tzinfo=TW).timestamp())
+    except (TypeError, ValueError):
+        return None
+
+
+# ---------------------------------------------------------------------------
+# 資料庫與加密
+# ---------------------------------------------------------------------------
+
+def db_path():
+    return os.path.join(_['app'].instance_path, 'hr.db')
+
+
+def files_dir():
+    return os.path.join(_['app'].instance_path, 'hr_files')
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS campuses (slug TEXT PRIMARY KEY, lat REAL, lng REAL, radius INTEGER,
+    address TEXT DEFAULT '', updated_by TEXT DEFAULT '', updated_at TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS profiles (username TEXT PRIMARY KEY, emp_type TEXT, name TEXT, gender TEXT, birthday TEXT,
+    phone TEXT, national_id TEXT, address TEXT, education TEXT, school TEXT, emergency_name TEXT, emergency_phone TEXT,
+    start_date TEXT, campus TEXT, created_at TEXT, updated_at TEXT, updated_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS files (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, kind TEXT, path TEXT,
+    mime TEXT, size INTEGER, uploaded_at TEXT);
+CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, body TEXT,
+    author TEXT, author_name TEXT, created_at INTEGER, archived INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS ann_signs (ann_id INTEGER, username TEXT, name TEXT, signed_at INTEGER, signature TEXT,
+    PRIMARY KEY (ann_id, username));
+CREATE TABLE IF NOT EXISTS shifts (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, campus TEXT,
+    start_at INTEGER, end_at INTEGER, start_lat REAL, start_lng REAL, start_dist INTEGER,
+    end_lat REAL, end_lng REAL, end_dist INTEGER, note TEXT DEFAULT '', edited_by TEXT DEFAULT '');
+CREATE INDEX IF NOT EXISTS shifts_user ON shifts (username, start_at);
+CREATE TABLE IF NOT EXISTS breaks (id INTEGER PRIMARY KEY AUTOINCREMENT, shift_id INTEGER, start_at INTEGER, end_at INTEGER);
+CREATE TABLE IF NOT EXISTS schedules (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, kind TEXT, status TEXT,
+    items TEXT, day TEXT DEFAULT '', effective TEXT DEFAULT '', reason TEXT DEFAULT '', submitted_at INTEGER,
+    reviewed_by TEXT DEFAULT '', reviewed_at INTEGER, review_note TEXT DEFAULT '');
+"""
+
+
+def conn():
+    os.makedirs(_['app'].instance_path, exist_ok=True)
+    c = sqlite3.connect(db_path(), timeout=10)
+    c.row_factory = sqlite3.Row
+    c.executescript(SCHEMA)
+    have = {r['slug'] for r in c.execute('SELECT slug FROM campuses')}
+    for slug, (lat, lng) in CAMPUS_COORDS.items():
+        if slug not in have:
+            c.execute('INSERT INTO campuses (slug, lat, lng, radius) VALUES (?, ?, ?, ?)', (slug, lat, lng, DEFAULT_RADIUS))
+    c.commit()
+    return c
+
+
+_fernet = None
+
+
+def fernet():
+    """個資加密用的金鑰（instance/hr_key.txt，不進 git）。第一次用時產生。"""
+    global _fernet
+    if _fernet is None:
+        from cryptography.fernet import Fernet
+        path = os.path.join(_['app'].instance_path, 'hr_key.txt')
+        with _lock:
+            try:
+                with open(path, 'rb') as f:
+                    key = f.read().strip()
+            except OSError:
+                key = b''
+            if not key:
+                key = Fernet.generate_key()
+                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, 'wb') as f:
+                    f.write(key)
+        _fernet = Fernet(key)
+    return _fernet
+
+
+def enc(text):
+    return fernet().encrypt(text.encode('utf-8')).decode('ascii') if text else ''
+
+
+def dec(token):
+    if not token:
+        return ''
+    try:
+        return fernet().decrypt(token.encode('ascii')).decode('utf-8')
+    except Exception:   # 金鑰不對或資料壞掉：不要讓整頁掛掉
+        return '（無法解密）'
+
+
+def mask_id(nid):
+    return nid[:2] + '＊' * 5 + nid[-3:] if len(nid) >= 6 else nid
+
+
+# ---------------------------------------------------------------------------
+# 校區
+# ---------------------------------------------------------------------------
+
+def site_campuses():
+    path = os.path.join(_['app'].root_path, 'public_site', 'site_info.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f).get('campuses') or []
+    except (OSError, ValueError):
+        return []
+
+
+def campuses(c=None):
+    """[{slug, name, label, address, lat, lng, radius}]，依官網校區順序。"""
+    own = c is None
+    c = c or conn()
+    rows = {r['slug']: dict(r) for r in c.execute('SELECT * FROM campuses')}
+    if own:
+        c.close()
+    out = []
+    for s in site_campuses():
+        r = rows.get(s['slug'], {})
+        out.append(dict(slug=s['slug'], name=s.get('name', s['slug']), label=s.get('label') or s.get('name'),
+                        address=r.get('address') or s.get('address', ''), lat=r.get('lat'), lng=r.get('lng'),
+                        radius=r.get('radius') or DEFAULT_RADIUS, updated_by=r.get('updated_by', ''),
+                        updated_at=r.get('updated_at', '')))
+    return out
+
+
+def campus_of(slug, c=None):
+    return next((x for x in campuses(c) if x['slug'] == slug), None)
+
+
+def distance_m(lat1, lng1, lat2, lng2):
+    r = 6371000
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def check_location(campus, data):
+    """回傳 (成功?, 距離公尺, 訊息, lat, lng)。"""
+    try:
+        lat, lng = float(data.get('lat')), float(data.get('lng'))
+        acc = float(data.get('acc') or 0)
+    except (TypeError, ValueError):
+        return False, None, '沒有收到定位，請允許瀏覽器使用位置後再按一次', None, None
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return False, None, '定位資料不正確', None, None
+    if campus is None or campus['lat'] is None:
+        return False, None, '你的任職校區還沒設定位置，請找打卡區管理者在「校區設定」設定', lat, lng
+    if acc > MAX_ACCURACY:
+        return False, None, f'定位誤差太大（約 {int(acc)} 公尺），請開啟手機的「精確位置」、到窗邊再試一次', lat, lng
+    dist = distance_m(lat, lng, campus['lat'], campus['lng'])
+    if dist - min(acc, ACCURACY_ALLOW) > campus['radius']:
+        return False, int(dist), (f"你現在離{campus['label']}約 {int(dist)} 公尺，要在 {campus['radius']} 公尺內才能打卡。"
+                                  f"請到校區再打卡"), lat, lng
+    return True, int(dist), '', lat, lng
+
+
+# ---------------------------------------------------------------------------
+# 權限
+# ---------------------------------------------------------------------------
+
+def me():
+    return admin.current_user()
+
+
+def is_hr_admin(u=None):
+    u = me() if u is None else u
+    if not u or not u.get('active') or u.get('status') == 'pending':
+        return False
+    if admin.is_owner(u):
+        return True
+    if 'hr_admin' in u:
+        return bool(u['hr_admin'])
+    return u.get('username') in DEFAULT_HR_ADMINS
+
+
+def staff_accounts():
+    """可以打卡的人：所有已開通、沒停用的工作人員帳號（擁有者除外，除非他也建了檔）。"""
+    users = admin._load_users()
+    owner = admin.owner_of(users)
+    return {k: dict(u, username=k) for k, u in users.items()
+            if u.get('active') and u.get('status') != 'pending' and k != owner}
+
+
+def hr_login(view):
+    """登入的工作人員都能用打卡區（唯讀人員也要打卡，所以這裡不擋他們送出表單）。"""
+    @wraps(view)
+    def wrapper(*a, **kw):
+        u = me()
+        if not u:
+            return redirect(url_for('admin.login', next=request.full_path.rstrip('?')))
+        if request.method == 'POST':
+            token = request.form.get('csrf') or request.headers.get('X-CSRF')
+            if not token or token != session.get('admin_csrf'):
+                if request.is_json:
+                    return jsonify(ok=False, msg='頁面已過期，請重新整理'), 400
+                abort(400, description='表單已過期，請重新整理頁面再送出一次')
+        if u.get('must_change'):
+            return redirect(url_for('admin.change_password'))
+        return view(*a, **kw)
+    return wrapper
+
+
+def hr_admin_required(view):
+    @wraps(view)
+    @hr_login
+    def wrapper(*a, **kw):
+        if not is_hr_admin():
+            abort(403, description='這個頁面只有打卡區管理者能使用')
+        return view(*a, **kw)
+    return wrapper
+
+
+def profile_of(username, c=None):
+    own = c is None
+    c = c or conn()
+    r = c.execute('SELECT * FROM profiles WHERE username = ?', (username,)).fetchone()
+    files = {f['kind']: dict(f) for f in c.execute(
+        'SELECT * FROM files WHERE username = ? ORDER BY id', (username,))}
+    if own:
+        c.close()
+    if not r:
+        return None
+    p = dict(r)
+    p['national_id'] = dec(p.get('national_id'))
+    p['files'] = files
+    return p
+
+
+def profile_required(view):
+    """員工功能要先建檔。"""
+    @wraps(view)
+    @hr_login
+    def wrapper(*a, **kw):
+        if not profile_of(me()['username']):
+            flash('第一次使用打卡區，請先填寫員工資料（建檔）。', 'warn')
+            return redirect(url_for('hr.onboarding'))
+        return view(*a, **kw)
+    return wrapper
+
+
+@bp.app_context_processor
+def _inject():
+    return {'hr_is_admin': is_hr_admin, 'hr_hm': hm, 'hr_fmt': fmt, 'hr_weekdays': WEEKDAYS, 'hr_emp_types': EMP_TYPES}
+
+
+# ---------------------------------------------------------------------------
+# 建檔
+# ---------------------------------------------------------------------------
+
+TW_ID_RE = re.compile(r'^[A-Z][12890]\d{8}$')   # 身分證與新式居留證（第二碼 8、9）
+TW_LETTERS = 'ABCDEFGHJKLMNPQRSTUVXYWZIO'        # 對應 10～35
+
+
+def national_id_ok(nid):
+    if not TW_ID_RE.match(nid):
+        return False
+    n = TW_LETTERS.index(nid[0]) + 10
+    digits = [n // 10, n % 10] + [int(x) for x in nid[1:]]
+    weights = [1, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1]
+    return sum(d * w for d, w in zip(digits, weights)) % 10 == 0
+
+
+PHONE_RE = re.compile(r'^(09\d{8}|0\d{1,3}-?\d{6,8}(#\d+)?)$')
+
+
+def required_fields(emp_type):
+    base = ['name', 'gender', 'birthday', 'phone', 'national_id', 'address', 'emergency_name', 'emergency_phone',
+            'start_date', 'campus']
+    return base + (['education', 'school'] if emp_type == 'full' else [])
+
+
+def required_files(emp_type):
+    return ['id_front', 'id_back'] + (['diploma'] if emp_type == 'full' else [])
+
+
+FIELD_NAMES = dict(name='姓名', gender='性別', birthday='出生日期', phone='手機', national_id='身分證字號', address='戶籍／通訊地址',
+                   emergency_name='緊急聯絡人', emergency_phone='緊急聯絡人電話', start_date='到職日期', campus='任職校區',
+                   education='最高學歷', school='學校與科系')
+
+
+def sniff_image(data):
+    if data[:3] == b'\xff\xd8\xff':
+        return 'image/jpeg'
+    if data[:8] == b'\x89PNG\r\n\x1a\n':
+        return 'image/png'
+    if data[:4] == b'RIFF' and data[8:12] == b'WEBP':
+        return 'image/webp'
+    return None
+
+
+def save_photo(c, username, kind, storage):
+    data = storage.read(MAX_PHOTO + 1)
+    if len(data) > MAX_PHOTO:
+        return f'{FILE_KINDS[kind]}的照片太大（上限 8MB）'
+    mime = sniff_image(data)
+    if not mime:
+        return f'{FILE_KINDS[kind]}請上傳 JPG、PNG 或 WEBP 照片'
+    os.makedirs(files_dir(), exist_ok=True)
+    name = secrets.token_hex(16) + '.bin'
+    fd = os.open(os.path.join(files_dir(), name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, 'wb') as f:
+        f.write(fernet().encrypt(data))
+    old = c.execute('SELECT path FROM files WHERE username = ? AND kind = ?', (username, kind)).fetchall()
+    c.execute('DELETE FROM files WHERE username = ? AND kind = ?', (username, kind))
+    c.execute('INSERT INTO files (username, kind, path, mime, size, uploaded_at) VALUES (?, ?, ?, ?, ?, ?)',
+              (username, kind, name, mime, len(data), admin._now()))
+    for o in old:   # 換照片時舊檔刪掉，不留個資
+        try:
+            os.remove(os.path.join(files_dir(), o['path']))
+        except OSError:
+            pass
+    return None
+
+
+def profile_form(username, existing, by_admin=False):
+    """處理建檔表單（員工自己或管理者修改）。回傳 (錯誤, 表單值)。"""
+    f = request.form
+    vals = {k: (f.get(k) or '').strip()[:120] for k in FIELD_NAMES}
+    vals['emp_type'] = f.get('emp_type') if f.get('emp_type') in EMP_TYPES else ''
+    vals['national_id'] = vals['national_id'].upper()
+    vals['phone'] = vals['phone'].replace(' ', '')
+    vals['emergency_phone'] = vals['emergency_phone'].replace(' ', '')
+    if not vals['emp_type']:
+        return '請選擇正職或兼職', vals
+    missing = [FIELD_NAMES[k] for k in required_fields(vals['emp_type']) if not vals[k]]
+    if missing:
+        return '請填寫：' + '、'.join(missing), vals
+    if vals['gender'] not in GENDERS:
+        return '請選擇性別', vals
+    if vals['education'] and vals['education'] not in EDUCATION:
+        return '請選擇最高學歷', vals
+    if not national_id_ok(vals['national_id']):
+        return '身分證字號格式不對（例如 A123456789），請再檢查一次', vals
+    for k in ('phone', 'emergency_phone'):
+        if not PHONE_RE.match(vals[k]):
+            return f'{FIELD_NAMES[k]}格式不對（手機 09 開頭 10 碼，市話請加區碼）', vals
+    for k in ('birthday', 'start_date'):
+        try:
+            datetime.strptime(vals[k], '%Y-%m-%d')
+        except ValueError:
+            return f'{FIELD_NAMES[k]}格式不對', vals
+    if vals['campus'] not in {x['slug'] for x in campuses()}:
+        return '請選擇任職校區', vals
+    have = (existing or {}).get('files', {})
+    uploads = {k: request.files.get(k) for k in FILE_KINDS}
+    if not by_admin:
+        lack = [FILE_KINDS[k] for k in required_files(vals['emp_type'])
+                if k not in have and not (uploads[k] and uploads[k].filename)]
+        if lack:
+            return '請上傳照片：' + '、'.join(lack), vals
+    if not by_admin and not f.get('consent'):
+        return '請勾選同意個人資料蒐集說明', vals
+    c = conn()
+    try:
+        for k, st in uploads.items():
+            if st and st.filename:
+                problem = save_photo(c, username, k, st)
+                if problem:
+                    c.rollback()
+                    return problem, vals
+        now = admin._now()
+        row = dict(vals, national_id=enc(vals['national_id']), updated_at=now, updated_by=me()['username'])
+        if existing:
+            sets = ', '.join(f'{k} = ?' for k in row)
+            c.execute(f'UPDATE profiles SET {sets} WHERE username = ?', list(row.values()) + [username])
+        else:
+            row.update(username=username, created_at=now)
+            c.execute(f"INSERT INTO profiles ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})", list(row.values()))
+        c.commit()
+    finally:
+        c.close()
+    return None, vals
+
+
+@bp.route('/onboarding', methods=['GET', 'POST'])
+@hr_login
+def onboarding():
+    u = me()
+    existing = profile_of(u['username'])
+    error = None
+    vals = dict(existing or {}, name=(existing or {}).get('name') or u.get('name', ''))
+    if request.method == 'POST':
+        error, vals = profile_form(u['username'], existing)
+        if not error:
+            admin.log_action('打卡區建檔' if not existing else '修改自己的員工資料', u['username'])
+            flash('員工資料已儲存。' if existing else '建檔完成！以後就可以打卡了。')
+            return redirect(url_for('hr.home'))
+    return render_template('hr/onboarding.html', vals=vals, existing=existing, error=error, by_admin=False,
+                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS,
+                           target=u['username'])
+
+
+# ---------------------------------------------------------------------------
+# 打卡
+# ---------------------------------------------------------------------------
+
+def open_shift(c, username):
+    return c.execute('SELECT * FROM shifts WHERE username = ? AND end_at IS NULL ORDER BY id DESC LIMIT 1',
+                     (username,)).fetchone()
+
+
+def breaks_of(c, shift_id):
+    return [dict(b) for b in c.execute('SELECT * FROM breaks WHERE shift_id = ? ORDER BY start_at', (shift_id,))]
+
+
+def shift_seconds(shift, brks, at=None):
+    """(上班總秒數, 休息秒數, 實際工時秒數)"""
+    end = shift['end_at'] or at or now_ts()
+    total = max(0, end - shift['start_at'])
+    rest = 0
+    for b in brks:
+        b_end = min(b['end_at'] or end, end)
+        rest += max(0, b_end - max(b['start_at'], shift['start_at']))
+    return total, rest, max(0, total - rest)
+
+
+def state_of(c, username):
+    s = open_shift(c, username)
+    if not s:
+        return {'on': False}
+    brks = breaks_of(c, s['id'])
+    on_break = next((b for b in brks if not b['end_at']), None)
+    total, rest, work = shift_seconds(s, brks)
+    return {'on': True, 'shift_id': s['id'], 'start_at': s['start_at'], 'campus': s['campus'],
+            'on_break': bool(on_break), 'break_start': on_break['start_at'] if on_break else None,
+            'rest_done': rest - (now_ts() - on_break['start_at'] if on_break else 0),
+            'total': total, 'rest': rest, 'work': work, 'server_now': now_ts()}
+
+
+@bp.route('/')
+@hr_login
+def home():
+    u = me()
+    prof = profile_of(u['username'])
+    if not prof and not is_hr_admin(u):
+        return redirect(url_for('hr.onboarding'))
+    c = conn()
+    try:
+        st = state_of(c, u['username']) if prof else {'on': False}
+        unsigned = unsigned_announcements(c, u['username']) if prof else []
+        today = today_tw()
+        today_rows = day_shifts(c, u['username'], today) if prof else []
+        sched = schedule_for_day(c, u['username'], today) if prof else None
+        camp = campus_of(prof['campus'], c) if prof else None
+        alerts = admin_alerts(c) if is_hr_admin(u) else None
+    finally:
+        c.close()
+    return render_template('hr/home.html', prof=prof, st=st, unsigned=unsigned, today_rows=today_rows,
+                           today_work=sum(r['work'] for r in today_rows), sched=sched, camp=camp, alerts=alerts)
+
+
+@bp.route('/clock', methods=['POST'])
+@profile_required
+def clock():
+    """打卡 API：action＝in（上班）、out（下班）、break_start、break_end。上下班要 GPS 在校區範圍內。"""
+    u = me()
+    data = request.get_json(silent=True) or {}
+    action = data.get('action')
+    prof = profile_of(u['username'])
+    c = conn()
+    try:
+        s = open_shift(c, u['username'])
+        now = now_ts()
+        if action in ('in', 'out'):
+            camp = campus_of((s['campus'] if s and action == 'out' else prof['campus']), c)
+            ok, dist, msg, lat, lng = check_location(camp, data)
+            if not ok:
+                return jsonify(ok=False, msg=msg, dist=dist)
+            if action == 'in':
+                if s:
+                    return jsonify(ok=False, msg='你已經在上班中了')
+                c.execute('INSERT INTO shifts (username, campus, start_at, start_lat, start_lng, start_dist) '
+                          'VALUES (?, ?, ?, ?, ?, ?)', (u['username'], camp['slug'], now, lat, lng, dist))
+                msg = f"上班打卡成功（{fmt(now, '%H:%M')}，{camp['label']}）"
+            else:
+                if not s:
+                    return jsonify(ok=False, msg='你還沒有上班打卡')
+                c.execute('UPDATE breaks SET end_at = ? WHERE shift_id = ? AND end_at IS NULL', (now, s['id']))
+                c.execute('UPDATE shifts SET end_at = ?, end_lat = ?, end_lng = ?, end_dist = ? WHERE id = ?',
+                          (now, lat, lng, dist, s['id']))
+                c.commit()
+                _t, _r, work = shift_seconds(dict(s, end_at=now), breaks_of(c, s['id']))
+                msg = f"下班打卡成功（{fmt(now, '%H:%M')}），今天這段工作 {hm(work)}"
+        elif action in ('break_start', 'break_end'):
+            if not s:
+                return jsonify(ok=False, msg='要先上班打卡才能休息')
+            opened = c.execute('SELECT id FROM breaks WHERE shift_id = ? AND end_at IS NULL', (s['id'],)).fetchone()
+            if action == 'break_start':
+                if opened:
+                    return jsonify(ok=False, msg='已經在休息中了')
+                c.execute('INSERT INTO breaks (shift_id, start_at) VALUES (?, ?)', (s['id'], now))
+                msg = f"休息開始（{fmt(now, '%H:%M')}）"
+            else:
+                if not opened:
+                    return jsonify(ok=False, msg='目前沒有在休息')
+                c.execute('UPDATE breaks SET end_at = ? WHERE id = ?', (now, opened['id']))
+                msg = f"休息結束（{fmt(now, '%H:%M')}），繼續計時"
+        else:
+            return jsonify(ok=False, msg='不認得的操作'), 400
+        c.commit()
+        return jsonify(ok=True, msg=msg, state=state_of(c, u['username']))
+    finally:
+        c.close()
+
+
+# ---------------------------------------------------------------------------
+# 工時日曆
+# ---------------------------------------------------------------------------
+
+def day_bounds(d):
+    start = int(datetime(d.year, d.month, d.day, tzinfo=TW).timestamp())
+    return start, start + 86400
+
+
+def day_shifts(c, username, d):
+    a, b = day_bounds(d)
+    out = []
+    for s in c.execute('SELECT * FROM shifts WHERE username = ? AND start_at >= ? AND start_at < ? ORDER BY start_at',
+                       (username, a, b)):
+        s = dict(s)
+        s['breaks'] = breaks_of(c, s['id'])
+        s['total'], s['rest'], s['work'] = shift_seconds(s, s['breaks'])
+        out.append(s)
+    return out
+
+
+def month_data(c, username, year, month):
+    """{日期: {work, rest, shifts:[…]}}，班別依上班打卡那天算。"""
+    first = date(year, month, 1)
+    last = date(year, month, monthrange(year, month)[1])
+    a, _x = day_bounds(first)
+    _y, b = day_bounds(last)
+    days = {}
+    for s in c.execute('SELECT * FROM shifts WHERE username = ? AND start_at >= ? AND start_at < ? ORDER BY start_at',
+                       (username, a, b)):
+        s = dict(s)
+        s['breaks'] = breaks_of(c, s['id'])
+        s['total'], s['rest'], s['work'] = shift_seconds(s, s['breaks'])
+        d = tw(s['start_at']).date()
+        e = days.setdefault(d, {'work': 0, 'rest': 0, 'shifts': []})
+        e['work'] += s['work']
+        e['rest'] += s['rest']
+        e['shifts'].append(s)
+    return days
+
+
+def month_arg():
+    m = request.args.get('month', '')
+    try:
+        y, mo = (int(x) for x in m.split('-'))
+        date(y, mo, 1)
+        return y, mo
+    except ValueError:
+        t = today_tw()
+        return t.year, t.month
+
+
+def calendar_weeks(year, month):
+    first = date(year, month, 1)
+    start = first - timedelta(days=first.weekday())
+    weeks = []
+    d = start
+    while True:
+        weeks.append([d + timedelta(days=i) for i in range(7)])
+        d += timedelta(days=7)
+        if d.month != month and d > first:
+            break
+    return weeks
+
+
+@bp.route('/calendar')
+@hr_login
+def calendar():
+    u = me()
+    who = request.args.get('user') or u['username']
+    if who != u['username'] and not is_hr_admin(u):
+        abort(403)
+    prof = profile_of(who)
+    if not prof:
+        if who == u['username']:
+            return redirect(url_for('hr.onboarding'))
+        abort(404)
+    year, month = month_arg()
+    c = conn()
+    try:
+        days = month_data(c, who, year, month)
+        weeks = calendar_weeks(year, month)
+        plan = {d: schedule_for_day(c, who, d) for w in weeks for d in w if d.month == month}
+    finally:
+        c.close()
+    prev_m = (date(year, month, 1) - timedelta(days=1)).strftime('%Y-%m')
+    next_m = (date(year, month, monthrange(year, month)[1]) + timedelta(days=1)).strftime('%Y-%m')
+    return render_template('hr/calendar.html', prof=prof, who=who, year=year, month=month, days=days, weeks=weeks,
+                           plan=plan, total=sum(v['work'] for v in days.values()), prev_m=prev_m, next_m=next_m,
+                           today=today_tw(), people=people_list() if is_hr_admin(u) else None, hours=hours)
+
+
+@bp.route('/shift/<int:shift_id>', methods=['POST'])
+@hr_admin_required
+def shift_edit(shift_id):
+    """管理者修正打卡（忘記下班打卡等）。"""
+    c = conn()
+    try:
+        s = c.execute('SELECT * FROM shifts WHERE id = ?', (shift_id,)).fetchone()
+        if not s:
+            abort(404)
+        back = url_for('hr.calendar', user=s['username'], month=tw(s['start_at']).strftime('%Y-%m'))
+        if request.form.get('action') == 'delete':
+            c.execute('DELETE FROM breaks WHERE shift_id = ?', (shift_id,))
+            c.execute('DELETE FROM shifts WHERE id = ?', (shift_id,))
+            c.commit()
+            admin.log_action(f"刪除打卡紀錄（{fmt(s['start_at'], '%Y-%m-%d %H:%M')}）", s['username'])
+            flash('已刪除這筆打卡紀錄')
+            return redirect(back)
+        start = parse_local(request.form.get('start'))
+        end = parse_local(request.form.get('end')) if request.form.get('end') else None
+        note = (request.form.get('note') or '').strip()[:200]
+        if not start or (end is not None and end <= start) or (end and end - start > 24 * 3600):
+            flash('時間不對：下班要晚於上班，而且一段不能超過 24 小時', 'warn')
+            return redirect(back)
+        c.execute('UPDATE shifts SET start_at = ?, end_at = ?, note = ?, edited_by = ? WHERE id = ?',
+                  (start, end, note, admin.staff_name(), shift_id))
+        if end:
+            c.execute('UPDATE breaks SET end_at = ? WHERE shift_id = ? AND (end_at IS NULL OR end_at > ?)',
+                      (end, shift_id, end))
+        c.commit()
+        admin.log_action(f"修正打卡（{fmt(start, '%Y-%m-%d %H:%M')}～{fmt(end, '%H:%M') if end else '未下班'}）",
+                         s['username'])
+        flash('打卡紀錄已修正')
+        return redirect(back)
+    finally:
+        c.close()
+
+
+# ---------------------------------------------------------------------------
+# 公告
+# ---------------------------------------------------------------------------
+
+def unsigned_announcements(c, username):
+    return [dict(r) for r in c.execute(
+        'SELECT * FROM announcements a WHERE archived = 0 AND NOT EXISTS '
+        '(SELECT 1 FROM ann_signs s WHERE s.ann_id = a.id AND s.username = ?) ORDER BY created_at DESC', (username,))]
+
+
+@bp.route('/announcements')
+@profile_required
+def announcements():
+    u = me()
+    c = conn()
+    try:
+        rows = [dict(r) for r in c.execute(
+            'SELECT a.*, s.signed_at FROM announcements a LEFT JOIN ann_signs s ON s.ann_id = a.id AND s.username = ? '
+            'WHERE a.archived = 0 ORDER BY a.created_at DESC', (u['username'],))]
+    finally:
+        c.close()
+    return render_template('hr/announcements.html', rows=rows)
+
+
+@bp.route('/announcements/<int:ann_id>', methods=['GET', 'POST'])
+@profile_required
+def announcement(ann_id):
+    u = me()
+    c = conn()
+    try:
+        a = c.execute('SELECT * FROM announcements WHERE id = ?', (ann_id,)).fetchone()
+        if not a or (a['archived'] and not is_hr_admin(u)):
+            abort(404)
+        mine = c.execute('SELECT * FROM ann_signs WHERE ann_id = ? AND username = ?', (ann_id, u['username'])).fetchone()
+        if request.method == 'POST':
+            sig = request.form.get('signature') or ''
+            if mine:
+                flash('你已經簽過了')
+            elif not sig.startswith('data:image/png;base64,') or len(sig) > 300_000:
+                flash('請先在框框裡簽名', 'warn')
+            else:
+                try:
+                    raw = base64.b64decode(sig.split(',', 1)[1], validate=True)
+                except ValueError:
+                    raw = b''
+                if sniff_image(raw) != 'image/png' or len(raw) < 500:
+                    flash('請先在框框裡簽名', 'warn')
+                else:
+                    prof = profile_of(u['username'], c)
+                    c.execute('INSERT INTO ann_signs (ann_id, username, name, signed_at, signature) VALUES (?, ?, ?, ?, ?)',
+                              (ann_id, u['username'], prof['name'] if prof else u.get('name'), now_ts(), sig))
+                    c.commit()
+                    admin.log_action(f'簽收公告「{a["title"]}」', u['username'])
+                    flash('已簽名確認，謝謝！')
+                    nxt = unsigned_announcements(c, u['username'])
+                    return redirect(url_for('hr.announcement', ann_id=nxt[0]['id']) if nxt else url_for('hr.home'))
+            return redirect(url_for('hr.announcement', ann_id=ann_id))
+    finally:
+        c.close()
+    return render_template('hr/announcement.html', a=dict(a), mine=dict(mine) if mine else None)
+
+
+@bp.route('/manage/announcements', methods=['GET', 'POST'])
+@hr_admin_required
+def manage_announcements():
+    u = me()
+    c = conn()
+    try:
+        if request.method == 'POST':
+            action = request.form.get('action', 'new')
+            if action == 'new':
+                title = (request.form.get('title') or '').strip()[:100]
+                body = (request.form.get('body') or '').strip()[:5000]
+                if not title or not body:
+                    flash('公告要有標題和內容', 'warn')
+                else:
+                    c.execute('INSERT INTO announcements (title, body, author, author_name, created_at) VALUES (?, ?, ?, ?, ?)',
+                              (title, body, u['username'], u.get('name') or u['username'], now_ts()))
+                    c.commit()
+                    admin.log_action(f'發布內部公告「{title}」')
+                    flash('公告已發布，員工進打卡區就會看到，要簽名確認')
+            elif action in ('archive', 'restore'):
+                aid = int(request.form.get('id') or 0)
+                c.execute('UPDATE announcements SET archived = ? WHERE id = ?', (1 if action == 'archive' else 0, aid))
+                c.commit()
+                admin.log_action(('下架' if action == 'archive' else '恢復') + f'內部公告 #{aid}')
+            return redirect(url_for('hr.manage_announcements'))
+        staff = staff_accounts()
+        profiled = {r['username'] for r in c.execute('SELECT username FROM profiles')}
+        target = [k for k in staff if k in profiled]
+        rows = []
+        for a in c.execute('SELECT * FROM announcements ORDER BY archived, created_at DESC'):
+            signed = {s['username'] for s in c.execute('SELECT username FROM ann_signs WHERE ann_id = ?', (a['id'],))}
+            rows.append(dict(a, signed=len([k for k in target if k in signed]), total=len(target)))
+    finally:
+        c.close()
+    return render_template('hr/manage_announcements.html', rows=rows)
+
+
+@bp.route('/manage/announcements/<int:ann_id>')
+@hr_admin_required
+def manage_announcement(ann_id):
+    c = conn()
+    try:
+        a = c.execute('SELECT * FROM announcements WHERE id = ?', (ann_id,)).fetchone()
+        if not a:
+            abort(404)
+        signs = {s['username']: dict(s) for s in c.execute('SELECT * FROM ann_signs WHERE ann_id = ? ORDER BY signed_at',
+                                                            (ann_id,))}
+        names = {r['username']: r['name'] for r in c.execute('SELECT username, name FROM profiles')}
+    finally:
+        c.close()
+    staff = staff_accounts()
+    unsigned = [dict(username=k, name=names.get(k) or v.get('name'), profiled=k in names)
+                for k, v in staff.items() if k not in signs]
+    return render_template('hr/manage_announcement.html', a=dict(a), signs=list(signs.values()), unsigned=unsigned)
+
+
+# ---------------------------------------------------------------------------
+# 排班
+# ---------------------------------------------------------------------------
+
+TIME_RE = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
+
+
+def parse_items(weekly=True):
+    """表單的班表 → [{wd, start, end}]（weekly）或 [{start, end}]（某一天）。回傳 (錯誤, items)。"""
+    items = []
+    rows = range(7) if weekly else [None]
+    for wd in rows:
+        for i in range(3):   # 一天最多三段（例如早上一段、晚上一段）
+            key = f'{wd}_{i}' if weekly else f'd_{i}'
+            s, e = (request.form.get(f's_{key}') or '').strip(), (request.form.get(f'e_{key}') or '').strip()
+            if not s and not e:
+                continue
+            if not (TIME_RE.match(s) and TIME_RE.match(e)):
+                return '時間格式不對', items
+            if e <= s:
+                return f"{('星期' + WEEKDAYS[wd]) if weekly else '這天'}的下班時間要晚於上班時間", items
+            items.append(dict(wd=wd, start=s, end=e) if weekly else dict(start=s, end=e))
+    items.sort(key=lambda x: (x.get('wd', 0), x['start']))
+    return None, items
+
+
+def item_seconds(items):
+    def sec(t):
+        h, m = t.split(':')
+        return int(h) * 3600 + int(m) * 60
+    return sum(sec(x['end']) - sec(x['start']) for x in items)
+
+
+def current_weekly(c, username, on=None):
+    on = (on or today_tw()).isoformat()
+    r = c.execute("SELECT * FROM schedules WHERE username = ? AND kind IN ('initial', 'change') AND status = 'approved' "
+                  "AND effective <= ? ORDER BY effective DESC, id DESC LIMIT 1", (username, on)).fetchone()
+    if not r:   # 生效日還沒到時，先用最早核准的那份
+        r = c.execute("SELECT * FROM schedules WHERE username = ? AND kind IN ('initial', 'change') AND status = 'approved' "
+                      "ORDER BY effective, id LIMIT 1", (username,)).fetchone()
+    return dict(r, items=json.loads(r['items'])) if r else None
+
+
+def schedule_for_day(c, username, d):
+    """那天的班：{items:[{start,end}], temp:bool}；沒排班回 None。"""
+    t = c.execute("SELECT * FROM schedules WHERE username = ? AND kind = 'temp' AND status = 'approved' AND day = ? "
+                  "ORDER BY id DESC LIMIT 1", (username, d.isoformat())).fetchone()
+    if t:
+        return {'items': json.loads(t['items']), 'temp': True, 'reason': t['reason']}
+    w = current_weekly(c, username, d)
+    if not w:
+        return None
+    items = [x for x in w['items'] if x['wd'] == d.weekday()]
+    return {'items': items, 'temp': False} if items else None
+
+
+def requests_of(c, username):
+    return [dict(r, items=json.loads(r['items'])) for r in c.execute(
+        'SELECT * FROM schedules WHERE username = ? ORDER BY id DESC LIMIT 30', (username,))]
+
+
+@bp.route('/schedule', methods=['GET', 'POST'])
+@profile_required
+def schedule():
+    u = me()
+    c = conn()
+    try:
+        weekly = current_weekly(c, u['username'])
+        pending = c.execute("SELECT * FROM schedules WHERE username = ? AND status = 'pending' AND kind IN ('initial', 'change')",
+                            (u['username'],)).fetchone()
+        if request.method == 'POST':
+            kind = request.form.get('kind')
+            reason = (request.form.get('reason') or '').strip()[:300]
+            if kind == 'cancel':
+                c.execute("UPDATE schedules SET status = 'cancelled' WHERE id = ? AND username = ? AND status = 'pending'",
+                          (int(request.form.get('id') or 0), u['username']))
+                c.commit()
+                flash('已撤回申請')
+                return redirect(url_for('hr.schedule'))
+            if kind not in ('initial', 'change', 'temp'):
+                abort(400)
+            if kind == 'initial' and (weekly or pending):
+                flash('你已經填過固定班表了，要改請用「申請更改」', 'warn')
+                return redirect(url_for('hr.schedule'))
+            if kind == 'change' and pending:
+                flash('你已經有一份更改申請在等審核，請先等主管審核或撤回', 'warn')
+                return redirect(url_for('hr.schedule'))
+            if kind == 'change' and not weekly:
+                kind = 'initial'
+            error, items = parse_items(weekly=kind != 'temp')
+            day = effective = ''
+            if not error and kind == 'temp':
+                day = request.form.get('day') or ''
+                try:
+                    if datetime.strptime(day, '%Y-%m-%d').date() < today_tw() - timedelta(days=7):
+                        error = '臨時變動只能申請最近一週以後的日期'
+                except ValueError:
+                    error = '請選擇日期'
+                if not reason and not error:
+                    error = '請寫原因（例如請假、代班、調課）'
+            elif not error:
+                if not items:
+                    error = '請至少填一個時段'
+                effective = request.form.get('effective') or ''
+                if kind == 'initial':
+                    effective = (profile_of(u['username'], c) or {}).get('start_date') or today_tw().isoformat()
+                else:
+                    try:
+                        datetime.strptime(effective, '%Y-%m-%d')
+                    except ValueError:
+                        error = error or '請選擇從哪一天開始'
+                    if not reason and not error:
+                        error = '請寫更改的原因'
+            if error:
+                flash(error, 'warn')
+                return redirect(url_for('hr.schedule', tab=kind))
+            c.execute('INSERT INTO schedules (username, kind, status, items, day, effective, reason, submitted_at) '
+                      "VALUES (?, ?, 'pending', ?, ?, ?, ?, ?)",
+                      (u['username'], kind, json.dumps(items), day, effective, reason, now_ts()))
+            c.commit()
+            admin.log_action({'initial': '送出固定班表', 'change': '申請更改班表', 'temp': f'申請臨時變動（{day}）'}[kind],
+                             u['username'])
+            flash('已送出，等主管審核。審核結果會顯示在這一頁。')
+            return redirect(url_for('hr.schedule'))
+        reqs = requests_of(c, u['username'])
+    finally:
+        c.close()
+    return render_template('hr/schedule.html', weekly=weekly, pending=dict(pending, items=json.loads(pending['items'])) if pending else None,
+                           reqs=reqs, today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
+
+
+@bp.route('/manage/schedules', methods=['GET', 'POST'])
+@hr_admin_required
+def manage_schedules():
+    c = conn()
+    try:
+        if request.method == 'POST':
+            sid = int(request.form.get('id') or 0)
+            action = request.form.get('action')
+            r = c.execute("SELECT * FROM schedules WHERE id = ? AND status = 'pending'", (sid,)).fetchone()
+            if not r:
+                flash('這個申請已經處理過了', 'warn')
+            elif action in ('approve', 'reject'):
+                c.execute('UPDATE schedules SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ?',
+                          ('approved' if action == 'approve' else 'rejected', admin.staff_name(), now_ts(),
+                           (request.form.get('note') or '').strip()[:200], sid))
+                c.commit()
+                kind = {'initial': '固定班表', 'change': '班表更改', 'temp': f"臨時變動（{r['day']}）"}[r['kind']]
+                admin.log_action(('核准' if action == 'approve' else '退回') + kind, r['username'])
+                flash(('已核准' if action == 'approve' else '已退回') + f"{kind}")
+            return redirect(url_for('hr.manage_schedules'))
+        names = {r['username']: r['name'] for r in c.execute('SELECT username, name FROM profiles')}
+        pending = [dict(r, items=json.loads(r['items']), name=names.get(r['username'], r['username']),
+                        current=current_weekly(c, r['username']))
+                   for r in c.execute("SELECT * FROM schedules WHERE status = 'pending' ORDER BY submitted_at")]
+        staff = staff_accounts()
+        board = []
+        for k in staff:
+            if k in names:
+                w = current_weekly(c, k)
+                board.append(dict(username=k, name=names[k], weekly=w,
+                                  week_sec=item_seconds(w['items']) if w else 0))
+        recent = [dict(r, items=json.loads(r['items']), name=names.get(r['username'], r['username'])) for r in c.execute(
+            "SELECT * FROM schedules WHERE status IN ('approved', 'rejected') ORDER BY reviewed_at DESC LIMIT 20")]
+    finally:
+        c.close()
+    return render_template('hr/manage_schedules.html', pending=pending, board=board, recent=recent,
+                           item_seconds=item_seconds, hm=hm)
+
+
+# ---------------------------------------------------------------------------
+# 管理者：員工資料、工時統計、校區設定
+# ---------------------------------------------------------------------------
+
+def people_list():
+    c = conn()
+    try:
+        profs = {r['username']: dict(r) for r in c.execute('SELECT username, name, emp_type, campus, start_date FROM profiles')}
+    finally:
+        c.close()
+    out = []
+    for k, u in staff_accounts().items():
+        p = profs.get(k)
+        out.append(dict(username=k, name=(p or {}).get('name') or u.get('name') or k, profile=p, role=u.get('role')))
+    owner = admin.owner_name()
+    if owner in profs:
+        out.append(dict(username=owner, name=profs[owner]['name'], profile=profs[owner], role='admin'))
+    return sorted(out, key=lambda x: (x['profile'] is None, x['name']))
+
+
+def admin_alerts(c):
+    pending = c.execute("SELECT COUNT(*) FROM schedules WHERE status = 'pending'").fetchone()[0]
+    long_open = [dict(r) for r in c.execute('SELECT * FROM shifts WHERE end_at IS NULL AND start_at < ?',
+                                            (now_ts() - LONG_SHIFT,))]
+    staff = staff_accounts()
+    profiled = {r['username'] for r in c.execute('SELECT username FROM profiles')}
+    no_profile = [u.get('name') or k for k, u in staff.items() if k not in profiled]
+    working = [dict(r) for r in c.execute('SELECT * FROM shifts WHERE end_at IS NULL ORDER BY start_at')]
+    names = {r['username']: r['name'] for r in c.execute('SELECT username, name FROM profiles')}
+    for w in working:
+        w['name'] = names.get(w['username'], w['username'])
+    camp_unset = [x['label'] for x in campuses(c) if x['lat'] is None]
+    return dict(pending=pending, long_open=long_open, no_profile=no_profile, working=working, camp_unset=camp_unset)
+
+
+@bp.route('/manage/people')
+@hr_admin_required
+def manage_people():
+    year, month = month_arg()
+    people = people_list()
+    c = conn()
+    try:
+        for p in people:
+            if p['profile']:
+                days = month_data(c, p['username'], year, month)
+                p['month_work'] = sum(v['work'] for v in days.values())
+                p['month_days'] = len(days)
+    finally:
+        c.close()
+    camp_names = {x['slug']: x['label'] for x in campuses()}
+    return render_template('hr/manage_people.html', people=people, year=year, month=month, camp_names=camp_names,
+                           hours=hours)
+
+
+@bp.route('/manage/people/<username>', methods=['GET', 'POST'])
+@hr_admin_required
+def manage_person(username):
+    prof = profile_of(username)
+    acct = admin._load_users().get(username)
+    if not acct and not prof:
+        abort(404)
+    error = None
+    vals = prof or {}
+    if request.method == 'POST':
+        error, vals = profile_form(username, prof, by_admin=True)
+        if not error:
+            admin.log_action('修改員工資料', username)
+            flash('員工資料已更新')
+            return redirect(url_for('hr.manage_person', username=username))
+        vals = dict(prof or {}, **vals)
+    if prof:
+        admin.log_action('查看員工資料', username)
+    return render_template('hr/onboarding.html', vals=vals, existing=prof, error=error, by_admin=True,
+                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS,
+                           target=username, acct=acct)
+
+
+@bp.route('/manage/file/<int:file_id>')
+@hr_admin_required
+def manage_file(file_id):
+    """證件照片：只有打卡區管理者能看，每次看都記錄。"""
+    c = conn()
+    try:
+        f = c.execute('SELECT * FROM files WHERE id = ?', (file_id,)).fetchone()
+    finally:
+        c.close()
+    if not f:
+        abort(404)
+    try:
+        with open(os.path.join(files_dir(), f['path']), 'rb') as fh:
+            data = fernet().decrypt(fh.read())
+    except Exception:
+        abort(404)
+    admin.log_action(f"查看{FILE_KINDS.get(f['kind'], '證件')}照片", f['username'])
+    resp = Response(data, mimetype=f['mime'])
+    resp.headers['Cache-Control'] = 'no-store, private'
+    resp.headers['X-Content-Type-Options'] = 'nosniff'
+    resp.headers['Content-Disposition'] = 'inline'
+    return resp
+
+
+@bp.route('/manage/settings', methods=['GET', 'POST'])
+@hr_admin_required
+def manage_settings():
+    u = me()
+    owner = admin.is_owner(u)
+    if request.method == 'POST':
+        action = request.form.get('action')
+        if action == 'campus':
+            slug = request.form.get('slug')
+            camp = campus_of(slug)
+            if not camp:
+                abort(404)
+            try:
+                lat = float(request.form.get('lat'))
+                lng = float(request.form.get('lng'))
+                radius = int(request.form.get('radius') or DEFAULT_RADIUS)
+                if not (21 <= lat <= 27 and 118 <= lng <= 123) or not (30 <= radius <= 2000):
+                    raise ValueError
+            except (TypeError, ValueError):
+                flash('座標或範圍不對：座標要在台灣（例如 25.0445, 121.5148），範圍 30～2000 公尺', 'warn')
+                return redirect(url_for('hr.manage_settings'))
+            c = conn()
+            c.execute('UPDATE campuses SET lat = ?, lng = ?, radius = ?, updated_by = ?, updated_at = ? WHERE slug = ?',
+                      (lat, lng, radius, admin.staff_name(), admin._now(), slug))
+            c.commit()
+            c.close()
+            admin.log_action(f"設定校區打卡位置（{camp['label']}，範圍 {radius} 公尺）")
+            flash(f"{camp['label']}的打卡位置已更新")
+        elif action in ('hr_on', 'hr_off'):
+            if not owner:
+                abort(403, description='只有擁有者能指定打卡區管理者')
+            target = request.form.get('username')
+
+            def change(users):
+                if target not in users or target == admin.owner_of(users):
+                    return False
+                users[target]['hr_admin'] = action == 'hr_on'
+                return True
+            if admin._update(change):
+                admin.log_action('設為打卡區管理者' if action == 'hr_on' else '取消打卡區管理者', target)
+                flash('已更新打卡區管理者')
+        return redirect(url_for('hr.manage_settings'))
+    accounts = [dict(a, hr=is_hr_admin(a)) for a in staff_accounts().values()]
+    accounts.sort(key=lambda a: (not a['hr'], a['username']))
+    return render_template('hr/manage_settings.html', campuses=campuses(), accounts=accounts, owner=owner,
+                           owner_name=admin.owner_name())
+
+
+def register(app):
+    """由 app.py 在 admin.register 之後呼叫。"""
+    _['app'] = app
+    app.register_blueprint(bp)

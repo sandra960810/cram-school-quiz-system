@@ -1,0 +1,13 @@
+{% extends 'hr/_base.html' %}
+{% block title %}內部公告{% endblock %}
+{% block hrbody %}
+<div class="panel">
+  <h2>{{ icon('megaphone') }} 內部公告</h2>
+  <p class="muted">管理者發的公告，看完要簽名確認。</p>
+  {% for a in rows %}
+  <a class="list-row" style="display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)" href="{{ url_for('hr.announcement', ann_id=a.id) }}">
+    {% if a.signed_at %}<span class="chip ok">已簽名</span>{% else %}<span class="chip warn">待簽名</span>{% endif %}
+    <b style="flex:1">{{ a.title }}</b><span class="muted">{{ hr_fmt(a.created_at, '%Y/%m/%d') }}</span></a>
+  {% else %}<p class="muted">目前沒有公告。</p>{% endfor %}
+</div>
+{% endblock %}
