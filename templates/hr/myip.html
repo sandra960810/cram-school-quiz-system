@@ -1,29 +1,37 @@
-{% extends 'hr/_base.html' %}
-{% block title %}查我的網路位址{% endblock %}
-{% block hrhead %}<style>
-.ipbox { text-align: center; padding: 18px 10px; }
-.ipbox .ip { font: 700 28px/1.3 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; margin: 10px 0 14px; user-select: all; }
-.ipbox .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-.steps { margin: 0; padding-left: 20px; line-height: 1.8; }
-</style>{% endblock %}
-{% block hrbody %}
-<div class="panel ipbox">
-  <h2>{{ icon('wifi') }} 你現在的網路位址</h2>
-  <div class="ip" id="ip">{{ ip }}</div>
-  {% if hits %}<p class="chip ok">這是已登記的{{ hits|join('、') }}辦公室網路</p>
-  {% elif not ok %}<p class="chip warn">讀不到可以用來分辨校區的位址，請重新整理再試</p>{% endif %}
-  <div class="row">
-    <button class="btn small" type="button" id="copy">複製位址</button>
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>查我的網路位址｜驅勢英日韓</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+<style>
+body { font-family: var(--font); background: var(--bg); margin: 0; padding: 24px 16px 60px; color: var(--ink); }
+.wrap { max-width: 560px; margin: 18vh auto 0; }
+.card { background: #fff; border-radius: 16px; box-shadow: var(--edge); padding: 20px; margin-bottom: 14px; }
+.ipbox { text-align: center; }
+.ipbox h1 { font-size: 20px; margin: 0; display: flex; gap: 8px; justify-content: center; align-items: center; }
+.ipbox h1 svg { width: 22px; height: 22px; }
+.ip { font: 700 30px/1.3 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; margin: 14px 0 16px; user-select: all; }
+.chip { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; margin-bottom: 12px; }
+.chip.ok { background: var(--ok-50); color: var(--ok-ink); } .chip.warn { background: var(--warn-50); color: var(--warn-ink); }
+.btn { border: 0; border-radius: 999px; padding: 12px 28px; font-size: 16px; font-weight: bold; background: var(--primary); color: #fff; cursor: pointer; }
+h2 { font-size: 16px; margin: 0 0 8px; }
+ol { margin: 0; padding-left: 20px; line-height: 1.8; }
+.muted { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card ipbox">
+    <h1>{{ icon('wifi') }} 網路位址</h1>
+    <div class="ip" id="ip">{{ ip }}</div>
+    {% if hits %}<div class="chip ok">這是已登記的{{ hits|join('、') }}辦公室網路</div>
+    {% elif not ok %}<div class="chip warn">讀不到可以用來分辨校區的位址，請重新整理再試</div>{% endif %}
+    <div><button class="btn" type="button" id="copy">複製位址</button></div>
   </div>
-</div>
-<div class="panel">
-  <h2>這頁怎麼用</h2>
-  <ol class="steps">
-    <li>人在校區，手機或電腦<b>連著辦公室 Wi-Fi</b>（行動網路不用關），<b>VPN 要先關掉</b>。</li>
-    <li>打開這一頁，按「複製位址」，用 LINE 傳給打卡區管理者，並說明是哪個校區。</li>
-    <li>管理者在「校區與設定」該校區的「手動輸入」貼上，按「手動登記」。</li>
-  </ol>
-  <p class="muted">如果手機沒連 Wi-Fi、用的是行動網路，這裡顯示的就不是辦公室的位址，請不要拿去登記。</p>
 </div>
 <script>
 document.getElementById('copy').addEventListener('click', function () {
@@ -32,4 +40,5 @@ document.getElementById('copy').addEventListener('click', function () {
     .catch(function () { var r = document.createRange(); r.selectNodeContents(document.getElementById('ip')); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = '已選取，請長按複製'; });
 });
 </script>
-{% endblock %}
+</body>
+</html>
