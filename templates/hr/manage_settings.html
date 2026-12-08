@@ -33,13 +33,13 @@
 <div class="panel">
   <h2>{{ icon('shield') }} 打卡區管理者</h2>
   <p class="muted">打卡區管理者可以發公告、看所有人的工時與修正打卡、審核排班、看員工資料與證件照片。
-    {{ owner_name }}（擁有者）一定是管理者。{% if owner %}新同事先到登入頁「申請工作人員帳號」，在「工作人員帳號」開通後，就會出現在下面，按「設為打卡區管理者」。{% else %}只有擁有者能更改。{% endif %}</p>
+    {{ owner_name }}（擁有者）和 admin 帳號有全部權限，一定是管理者。{% if owner %}新同事先到登入頁「申請工作人員帳號」，在「工作人員帳號」開通後，就會出現在下面，按「設為打卡區管理者」。{% else %}只有擁有者或 admin 帳號能更改。{% endif %}</p>
   <table class="t cards"><thead><tr><th>帳號</th><th>後台身分</th><th>打卡區</th><th></th></tr></thead><tbody>
   {% for a in accounts %}
   <tr><td><b>{{ a.name }}</b> <span class="muted">{{ a.username }}</span></td>
     <td data-label="後台身分">{{ staff_roles[a.role] }}</td>
-    <td data-label="打卡區">{% if a.hr %}<span class="chip ok">管理者</span>{% else %}<span class="chip">員工</span>{% endif %}</td>
-    <td>{% if owner %}<form method="post" style="margin:0"><input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="username" value="{{ a.username }}">
+    <td data-label="打卡區">{% if a.full %}<span class="chip ok">管理者・全部權限</span>{% elif a.hr %}<span class="chip ok">管理者</span>{% else %}<span class="chip">員工</span>{% endif %}</td>
+    <td>{% if owner and not a.full %}<form method="post" style="margin:0"><input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="username" value="{{ a.username }}">
       {% if a.hr %}<button class="btn small ghost" name="action" value="hr_off">取消管理者</button>{% else %}<button class="btn small" name="action" value="hr_on" onclick="return confirm('打卡區管理者看得到所有員工的個資與證件照片。確定？')">設為打卡區管理者</button>{% endif %}</form>{% endif %}</td></tr>
   {% endfor %}
   </tbody></table>

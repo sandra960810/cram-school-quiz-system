@@ -170,7 +170,9 @@ boss = client_as('boss')
 check(boss.get(f'/admin/hr/manage/file/{fid}').status_code == 200, '擁有者看得到照片')
 other = client_as('other')
 check(other.get(f'/admin/hr/manage/file/{fid}').status_code == 403, '沒被指定的其他後台管理者看不到')
-check(staff_hr.is_hr_admin(dict(user('admin'), username='admin')), '帳號 admin 預設也是打卡區管理者')
+check(staff_hr.is_hr_admin(dict(user('staff'), username='admin', hr_admin=False)), '帳號 admin 一定是打卡區管理者（關不掉）')
+check(staff_hr.is_hr_full(dict(user('admin'), username='admin')) and not staff_hr.is_hr_full(dict(user('admin'), username='felicity.e')),
+      '帳號 admin 有全部權限、felicity.e 沒有')
 r = fel.get('/admin/hr/manage/people/amy')
 check(r.status_code == 200 and 'A123456789' in r.get_data(as_text=True), '打卡區管理者看得到員工資料')
 check(amy.get('/admin/hr/manage/people/amy').status_code == 403, '一般員工不能進員工資料管理頁')
@@ -290,6 +292,16 @@ check(staff_hr.campus_of('taipei')['radius'] == 300, '管理者可以改校區�
 boss.post('/admin/hr/manage/settings', data={'csrf': 'tok-boss', 'action': 'campus', 'slug': 'taipei',
                                               'lat': '40', 'lng': '121.51', 'radius': '300'})
 check(staff_hr.campus_of('taipei')['lat'] == 25.05, '台灣以外的座標擋下')
+
+users2 = json.load(open(admin_file, encoding='utf-8'))
+users2['users']['admin'] = dict(user('admin', name='admin帳號'), version='v-admin')
+json.dump(users2, open(admin_file, 'w', encoding='utf-8'))
+adm = client_as('admin')
+adm.post('/admin/hr/manage/settings', data={'csrf': 'tok-admin', 'action': 'hr_on', 'username': 'amy'})
+check(amy.get(f'/admin/hr/manage/file/{fid}').status_code == 200, 'admin 帳號可以指定打卡區管理者')
+adm.post('/admin/hr/manage/settings', data={'csrf': 'tok-admin', 'action': 'hr_off', 'username': 'amy'})
+boss.post('/admin/hr/manage/settings', data={'csrf': 'tok-boss', 'action': 'hr_off', 'username': 'admin'})
+check(adm.get(f'/admin/hr/manage/file/{fid}').status_code == 200, '帳號 admin 的打卡區管理權限關不掉')
 
 print('各頁都打得開')
 for path in ['/admin/', '/admin/hr/', '/admin/hr/announcements', '/admin/hr/manage/people', '/admin/hr/manage/announcements',
