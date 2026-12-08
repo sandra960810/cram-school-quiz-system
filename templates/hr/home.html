@@ -22,7 +22,7 @@
 .clock .big.rest { background: #fff; color: var(--ink); box-shadow: 0 0 0 2px var(--line); }
 .clock .big.rest.on { background: var(--warn-50); color: var(--warn-ink); box-shadow: 0 0 0 2px var(--warn); }
 .clock .big:disabled { opacity: .5; cursor: wait; }
-.msg { margin: 12px auto 0; max-width: 460px; padding: 12px 14px; border-radius: 12px; font-size: 15px; line-height: 1.5; display: none; }
+.msg { white-space: pre-line; text-align: left; margin: 12px auto 0; max-width: 460px; padding: 12px 14px; border-radius: 12px; font-size: 15px; line-height: 1.5; display: none; }
 .msg.ok { display: block; background: var(--ok-50); color: var(--ok-ink); }
 .msg.bad { display: block; background: var(--bad-50); color: var(--bad-ink); }
 .where { font-size: 13px; color: var(--muted); margin-top: 10px; }
@@ -176,6 +176,17 @@
       err => { $('mapnote').textContent = err.code === 1 ? '沒有允許使用位置，地圖上看不到你在哪（打卡時要允許）' : '暫時找不到你的位置，到窗邊試試'; },
       {enableHighAccuracy: true, timeout: 20000, maximumAge: 10000});
   } else if (hm) { $('mapnote').textContent = '這個瀏覽器不能定位，請用手機開啟'; }
+  // 位置權限被拒絕過，瀏覽器不會再跳出詢問（網站沒辦法強迫它問），所以依手機種類教怎麼重新允許
+  function geoHelp() {
+    const ua = navigator.userAgent || '';
+    if (/Line\/|FBAN|FBAV|Instagram/i.test(ua))
+      return '你是在 LINE／FB 裡面開的網頁，這裡常常不能定位。\n請點右上角的選單，選「用預設瀏覽器開啟」（Safari 或 Chrome），再打卡一次。';
+    if (/iPhone|iPad/i.test(ua))
+      return '這支 iPhone 之前按過「不允許」，所以不會再跳出詢問。請照下面做：\n① 手機「設定」→ 隱私權與安全性 → 定位服務 → 打開，再點「Safari 網站」（用 Chrome 就點 Chrome）→ 選「使用 App 期間」\n② 回到這一頁，點網址列左邊的「大小」或拼圖圖示 → 網站設定 → 位置 → 允許\n③ 重新整理，再按一次打卡，跳出詢問時按「允許」';
+    if (/Android/i.test(ua))
+      return '這支手機之前按過「封鎖」，所以不會再跳出詢問。請照下面做：\n① 點網址列左邊的鎖頭（或圖示）→ 權限 → 位置 → 允許\n② 手機的定位（GPS）要打開\n③ 重新整理，再按一次打卡';
+    return '這個瀏覽器之前按過「封鎖」，所以不會再跳出詢問。請點網址列左邊的鎖頭 → 位置 → 允許，重新整理後再按一次打卡。';
+  }
   function say(ok, text) { const m = $('msg'); m.className = 'msg ' + (ok ? 'ok' : 'bad'); m.textContent = text; }
   async function send(action, pos) {
     const body = {action};
@@ -198,7 +209,7 @@
       say(true, '定位中…（第一次會問你要不要允許使用位置，請按「允許」）');
       navigator.geolocation.getCurrentPosition(
         pos => { showMe(pos); send(action, pos).finally(done); },
-        err => { say(false, err.code === 1 ? '你沒有允許使用位置。請到瀏覽器設定裡允許這個網站使用位置，再按一次。' : '定位失敗，請到窗邊或開啟手機定位後再按一次。'); done(); },
+        err => { say(false, err.code === 1 ? geoHelp() : '定位失敗，請到窗邊或開啟手機定位後再按一次。'); done(); },
         {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
     } else {
       send(action).finally(done);
