@@ -1,12 +1,12 @@
 {% extends 'hr/_base.html' %}
-{% from 'hr/_week.html' import week_table, week_form, dated_weeks with context %}
+{% from 'hr/_week.html' import week_table, week_form, dated_weeks, day_editor with context %}
 {% block title %}調整班表・{{ prof.name }}{% endblock %}
 {% block hrhead %}{% include 'hr/_week_css.html' %}<style>input[type=number] { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }</style>{% endblock %}
 {% block hrbody %}
 <p><a class="linkbtn" href="{{ url_for('hr.manage_schedules') }}">‹ 回排班審核</a></p>
 <div class="panel">
   <h2>{{ icon('calendar') }} {{ prof.name }} 這兩週的班</h2>
-  {{ dated_weeks(weeks2, today) }}
+  {{ dated_weeks(weeks2, today, username, prof.name) }}
   {% if weekly %}<p class="muted" style="margin:12px 0 4px">目前的固定班表（每週 {{ hm(item_seconds(weekly['items'])) }}・{{ weekly.effective }} 起）</p>{{ week_table(weekly['items']) }}
   {% else %}<p class="muted">還沒有固定班表。</p>{% endif %}
 </div>
@@ -41,6 +41,7 @@
     <button class="btn">存檔並生效</button>
   </form>
 </div>
+{{ day_editor() }}
 {% endblock %}
 {% block scripts %}
 <script>

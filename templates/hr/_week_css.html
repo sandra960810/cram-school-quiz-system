@@ -32,5 +32,21 @@
 .dw-key .k.pend { background: #fff; outline: 2px dashed var(--warn); outline-offset: -2px; }
 @media (max-width: 640px) { .dw { gap: 4px; } .dw-d { padding: 6px 2px; font-size: 11px; } .dw-d b { font-size: 11px; } .dw-d .tag { font-size: 10px; padding: 1px 4px; } }
 @media (max-width: 640px) { .wk { grid-template-columns: repeat(4, 1fr); } .wf-seg input[type=time] { width: 112px; } .wf-row > b { width: 54px; flex-basis: 54px; } }
+/* 管理者點方塊修改（2026-12 使用者要求「按下方塊就跑出改資訊的視窗」） */
+.dw.editable .dw-d { cursor: pointer; transition: box-shadow .12s, transform .12s; }
+.dw.editable .dw-d:hover, .dw.editable .dw-d:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); transform: translateY(-1px); outline: none; }
+.dw.editable .dw-d.past { opacity: .7; }
+.dw-key .dw-hint { color: var(--accent); font-weight: bold; }
+.day-ed { border: 0; border-radius: 18px; padding: 0; width: min(440px, calc(100vw - 24px)); box-shadow: var(--edge-pop); }
+.day-ed::backdrop { background: rgba(0, 0, 0, .35); }
+.day-ed form { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 4px; }
+.day-ed .de-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.day-ed h3 { margin: 0; font-size: 18px; }
+.day-ed .de-x:not(.btn) { border: 0; background: none; font-size: 18px; cursor: pointer; color: var(--muted); padding: 6px; }
+.day-ed select, .day-ed input[type=text], .day-ed input[type=number] { width: 100%; box-sizing: border-box; }
+.day-ed .de-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.day-ed .de-two[hidden], .day-ed [hidden] { display: none !important; }
+.day-ed .de-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+@media (max-width: 640px) { .day-ed { margin: auto auto 0; border-radius: 18px 18px 0 0; width: 100vw; max-width: 100vw; } .day-ed .de-btns .btn { flex: 1; } }
 </style>
 <script>document.addEventListener('click', e => { const b = e.target.closest('.wf-add'); if (!b) return; const h = b.closest('.wf-segs').querySelector('.wf-seg[hidden]'); if (h) h.hidden = false; else b.hidden = true; });</script>
