@@ -1,0 +1,55 @@
+{% extends 'hr/_base.html' %}
+{% from 'hr/_week.html' import week_table, week_form, dated_weeks with context %}
+{% block title %}調整班表・{{ prof.name }}{% endblock %}
+{% block hrhead %}{% include 'hr/_week_css.html' %}<style>input[type=number] { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }</style>{% endblock %}
+{% block hrbody %}
+<p><a class="linkbtn" href="{{ url_for('hr.manage_schedules') }}">‹ 回排班審核</a></p>
+<div class="panel">
+  <h2>{{ icon('calendar') }} {{ prof.name }} 這兩週的班</h2>
+  {{ dated_weeks(weeks2, today) }}
+  {% if weekly %}<p class="muted" style="margin:12px 0 4px">目前的固定班表（每週 {{ hm(item_seconds(weekly['items'])) }}・{{ weekly.effective }} 起）</p>{{ week_table(weekly['items']) }}
+  {% else %}<p class="muted">還沒有固定班表。</p>{% endif %}
+</div>
+<div class="panel">
+  <h2>{{ icon('pencil') }} 管理者直接調整</h2>
+  <p class="muted">這裡改的班表不用員工申請、存檔就生效，員工在「我的排班」會看到。同一天或同一份班表還在等審核的申請會一併結案。
+    實際上下班時間（打卡紀錄）要改，請到 <a href="{{ url_for('hr.calendar', user=username) }}">工時日曆</a>。</p>
+  <div class="hrnav" style="margin:8px 0 4px">
+    <a href="#" data-tab="temp" class="on">某一天的班／請假</a>
+    <a href="#" data-tab="weekly">固定班表</a>
+  </div>
+  <form method="post" data-pane="temp">
+    <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="temp">
+    <div class="row2"><div><label class="f">日期</label><input type="date" name="day" required></div>
+    <div><label class="f">假別</label><select name="leave_type" id="leave_type"><option value="">不是請假（改班、代班…）</option>{% for t in hr_leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div></div>
+    <div class="row2" id="leave_row" hidden><div><label class="f">請假時數</label><input type="number" name="leave_hours" min="0.5" max="24" step="0.5" placeholder="例如 8（一天）、4（半天）"></div><div></div></div>
+    <label class="f">原因（可空白）</label><input type="text" name="reason" maxlength="300" placeholder="例如 和小美換班">
+    <label class="f">那天的上班時間（整天不上班就空著）</label>
+    <div class="wf-seg"><input type="time" name="s_d_0" step="300"> – <input type="time" name="e_d_0" step="300"></div>
+    <div class="wf-seg" style="margin-top:6px"><input type="time" name="s_d_1" step="300"> – <input type="time" name="e_d_1" step="300"> <span class="muted">（第二段，可空白）</span></div>
+    <p><button class="btn">存檔並生效</button></p>
+  </form>
+  <form method="post" data-pane="weekly" hidden>
+    <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="weekly">
+    <div class="row2"><div><label class="f">從哪一天開始</label><input type="date" name="effective" value="{{ today.isoformat() }}" required></div>
+    <div><label class="f">原因（可空白）</label><input type="text" name="reason" maxlength="300" placeholder="例如 學期課表調整"></div></div>
+    <label class="f">每週班表</label>
+    {{ week_form(weekly['items'] if weekly else []) }}
+    <button class="btn">存檔並生效</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const sel = document.getElementById('leave_type'), row = document.getElementById('leave_row');
+  const sync = () => { row.hidden = !sel.value; row.querySelector('input').required = !!sel.value; };
+  sel.addEventListener('change', sync); sync();
+})();
+document.querySelectorAll('[data-tab]').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault();
+  document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === a));
+  document.querySelectorAll('[data-pane]').forEach(f => f.hidden = f.dataset.pane !== a.dataset.tab);
+}));
+</script>
+{% endblock %}

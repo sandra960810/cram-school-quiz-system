@@ -238,6 +238,29 @@ fel.post(f'/admin/hr/shift/{sid}', data={'csrf': 'tok-felicity.e', 'start': f'{d
 end = db.execute('SELECT end_at, note FROM shifts WHERE id = ?', (sid,)).fetchone()
 check(end['end_at'] == a + 19 * 3600 and end['note'] == '忘記打卡', '管理者可以修正打卡並留原因')
 
+# 管理者手動調整上班時間（2026-12 使用者要求）：改休息、補登、直接改班表
+fel.post(f'/admin/hr/shift/{sid}', data={'csrf': 'tok-felicity.e', 'start': f'{day}T09:00', 'end': f'{day}T19:00', 'note': '', 'rest': '30'})
+check(db.execute('SELECT SUM(end_at - start_at) FROM breaks WHERE shift_id = ?', (sid,)).fetchone()[0] == 3600, '修正打卡沒寫原因擋下')
+fel.post(f'/admin/hr/shift/{sid}', data={'csrf': 'tok-felicity.e', 'start': f'{day}T09:00', 'end': f'{day}T19:00', 'note': '午休只有半小時', 'rest': '30'})
+c2 = staff_hr.conn(); data = staff_hr.month_data(c2, 'amy', day.year, day.month); c2.close()
+check(data[day]['rest'] == 1800 and data[day]['work'] == 9.5 * 3600, '管理者可以直接改休息時間（工時跟著變）')
+day2 = staff_hr.today_tw() - staff_hr.timedelta(days=2)
+r = amy.post('/admin/hr/shift/new', data={'csrf': 'tok-amy', 'user': 'amy', 'start': f'{day2}T10:00', 'end': f'{day2}T15:00', 'note': 'x'})
+check(r.status_code == 403, '員工不能自己補登打卡')
+fel.post('/admin/hr/shift/new', data={'csrf': 'tok-felicity.e', 'user': 'amy', 'start': f'{day2}T10:00', 'end': f'{day2}T15:00', 'rest': '60'})
+check(not db.execute("SELECT 1 FROM shifts WHERE username = 'amy' AND note = '外出上課'").fetchone(), '補登沒寫原因擋下')
+fel.post('/admin/hr/shift/new', data={'csrf': 'tok-felicity.e', 'user': 'amy', 'start': f'{day2}T10:00', 'end': f'{day2}T15:00', 'rest': '60', 'note': '外出上課'})
+c2 = staff_hr.conn(); data = staff_hr.month_data(c2, 'amy', day2.year, day2.month); c2.close()
+check(day2 in data and data[day2]['work'] == 4 * 3600, '管理者可以補登一整段上班（扣休息）')
+fel.post('/admin/hr/shift/new', data={'csrf': 'tok-felicity.e', 'user': 'amy', 'start': f'{day2}T14:00', 'end': f'{day2}T16:00', 'note': '重疊'})
+check(not db.execute("SELECT 1 FROM shifts WHERE note = '重疊'").fetchone(), '補登和已有紀錄重疊擋下')
+fut = staff_hr.today_tw() + staff_hr.timedelta(days=3)
+fel.post('/admin/hr/shift/new', data={'csrf': 'tok-felicity.e', 'user': 'amy', 'start': f'{fut}T10:00', 'end': f'{fut}T12:00', 'note': '未來'})
+check(not db.execute("SELECT 1 FROM shifts WHERE note = '未來'").fetchone(), '不能補登還沒到的時間')
+h = fel.get(f'/admin/hr/calendar?user=amy&month={day2:%Y-%m}').get_data(as_text=True)
+check('補登一段上班' in h and '管理者補登' in h, '管理者在工時日曆每一天都能補登、補登的紀錄有標示')
+check('補登一段上班' not in amy.get('/admin/hr/calendar').get_data(as_text=True), '員工看不到補登表單')
+
 print('公告與簽名')
 r = amy.post('/admin/hr/manage/announcements', data={'csrf': 'tok-amy', 'title': 'x', 'body': 'y'})
 check(r.status_code == 403, '一般員工不能發公告')
@@ -293,6 +316,22 @@ check(w['items'] == [{'wd': 1, 'start': '10:00', 'end': '19:00'}], '長期更改
 check(tmp_day and tmp_day['temp'] and tmp_day['items'] == [], '臨時變動核准後那天排休')
 check(fel.get('/admin/hr/manage/schedules').status_code == 200 and amy.get('/admin/hr/schedule').status_code == 200,
       '排班頁與審核頁正常')
+
+# 管理者直接調整班表（不用員工申請、直接生效）
+check(amy.get('/admin/hr/manage/schedule/amy').status_code == 403, '員工不能進調整班表頁')
+check(fel.get('/admin/hr/manage/schedule/amy').status_code == 200, '管理者可以開調整班表頁')
+check('調整班表' in fel.get('/admin/hr/manage/schedules').get_data(as_text=True), '排班審核頁每個人有「調整班表」')
+xday = staff_hr.today_tw() + staff_hr.timedelta(days=9)
+amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'temp', 'day': str(xday), 'reason': '想換班'})
+fel.post('/admin/hr/manage/schedule/amy', data={'csrf': 'tok-felicity.e', 'kind': 'temp', 'day': str(xday), 's_d_0': '13:00', 'e_d_0': '17:00'})
+c2 = staff_hr.conn(); sd = staff_hr.schedule_for_day(c2, 'amy', xday); c2.close()
+check(sd and sd['temp'] and sd['items'] == [{'start': '13:00', 'end': '17:00'}], '管理者直接改某一天的班，立即生效')
+check(db.execute("SELECT status FROM schedules WHERE username = 'amy' AND day = ? AND reason = '想換班'", (str(xday),)).fetchone()[0] == 'rejected',
+      '同一天還在等審核的申請一併結案')
+wk = {'csrf': 'tok-felicity.e', 'kind': 'weekly', 'effective': str(staff_hr.today_tw()), 's_0_0': '10:00', 'e_0_0': '16:00'}
+fel.post('/admin/hr/manage/schedule/amy', data=wk)
+c2 = staff_hr.conn(); w = staff_hr.current_weekly(c2, 'amy'); c2.close()
+check(w and w['items'] == [{'wd': 0, 'start': '10:00', 'end': '16:00'}] and w['review_note'] == '管理者直接調整', '管理者直接改固定班表，立即生效')
 
 print('特休與假別')
 D = staff_hr.date
