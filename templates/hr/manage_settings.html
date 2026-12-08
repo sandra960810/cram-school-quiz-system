@@ -48,7 +48,7 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
       <form method="post" class="net-add">
         <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="net_add"><input type="hidden" name="slug" value="{{ c.slug }}">
         <input type="text" name="label" maxlength="40" placeholder="備註（例如 櫃台 Wi-Fi）">
-        <button class="btn small" onclick="return confirm('請確認你人在{{ c.label }}、手機或電腦連著辦公室 Wi-Fi（不是行動網路）。現在的網路位址：{{ my_ip }}。登記後這個校區的員工要連著這個網路才能打卡。')">登記我現在連的網路</button>
+        <button class="btn small" onclick="return confirm('請確認你人在{{ c.label }}、手機或電腦連著辦公室 Wi-Fi（行動網路不用關），而且沒開 VPN。現在的網路位址：{{ my_ip }}。登記後這個校區的員工要連著這個網路才能打卡。')">登記我現在連的網路</button>
       </form>
     </div>
   </div>

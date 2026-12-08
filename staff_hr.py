@@ -276,8 +276,10 @@ def check_network(c, campus, ip=None):
     ip = ip or client_ip()
     if any(same_network(ip, n['ip']) for n in nets):
         return True, ''
-    return False, (f"請先連上{campus['label']}的辦公室 Wi-Fi 再打卡（現在的網路不是辦公室的，行動網路不行；有開 VPN 或 iPhone 的「iCloud 私密轉送」請先關掉）。"
-                   "已經連著辦公室 Wi-Fi 還是不行，請管理者到「校區與設定」重新登記網路")
+    return False, (f"請先連上{campus['label']}的辦公室 Wi-Fi 再打卡（手機連上 Wi-Fi 就好，行動網路不用關）。"
+                   "有開 VPN：在 VPN App 裡把 www.tlc.tw 設成「不走 VPN／排除」就不用每次關；"
+                   "iPhone 的「iCloud 私密轉送」不用整個關，到 設定 → Wi‑Fi → 辦公室網路旁的 ⓘ → 關掉「限制 IP 位址追蹤」即可。"
+                   "都試過還是不行，請管理者到「校區與設定」重新登記網路")
 
 
 def check_location(campus, data):
