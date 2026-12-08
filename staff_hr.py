@@ -36,8 +36,10 @@ TW = timezone(timedelta(hours=8))
 _lock = threading.Lock()
 
 # 打卡區管理者的預設名單（擁有者一定是，不用列）。之後由擁有者在「打卡區設定」開關，存在 admin.json 帳號的 hr_admin
-# admin＝原本共用密碼轉來的帳號（2026-12 使用者要求「admin 帳號也能當打卡區管理員」）
-DEFAULT_HR_ADMINS = ('felicity.e', 'admin')
+DEFAULT_HR_ADMINS = ('felicity.e',)
+# 打卡區「全部權限」的帳號：和擁有者一樣一定是管理者，也能指定別人當打卡區管理者
+# （2026-12 使用者要求「admin 帳號也能當打卡區管理員、有全部權限」）
+HR_FULL_ACCOUNTS = ('admin',)
 
 # 校區座標：2026-12 用 Google 地圖查 site_info.json 的地址得到的建築物位置。管理者可在「校區設定」修改
 CAMPUS_COORDS = {
@@ -257,11 +259,19 @@ def me():
     return admin.current_user()
 
 
+def is_hr_full(u=None):
+    """打卡區全部權限：擁有者，以及 HR_FULL_ACCOUNTS 裡的帳號。"""
+    u = me() if u is None else u
+    if not u or not u.get('active') or u.get('status') == 'pending':
+        return False
+    return admin.is_owner(u) or u.get('username') in HR_FULL_ACCOUNTS
+
+
 def is_hr_admin(u=None):
     u = me() if u is None else u
     if not u or not u.get('active') or u.get('status') == 'pending':
         return False
-    if admin.is_owner(u):
+    if is_hr_full(u):
         return True
     if 'hr_admin' in u:
         return bool(u['hr_admin'])
@@ -1120,7 +1130,7 @@ def manage_file(file_id):
 @hr_admin_required
 def manage_settings():
     u = me()
-    owner = admin.is_owner(u)
+    owner = is_hr_full(u)
     if request.method == 'POST':
         action = request.form.get('action')
         if action == 'campus':
@@ -1146,11 +1156,11 @@ def manage_settings():
             flash(f"{camp['label']}的打卡位置已更新")
         elif action in ('hr_on', 'hr_off'):
             if not owner:
-                abort(403, description='只有擁有者能指定打卡區管理者')
+                abort(403, description='只有擁有者或 admin 帳號能指定打卡區管理者')
             target = request.form.get('username')
 
             def change(users):
-                if target not in users or target == admin.owner_of(users):
+                if target not in users or target == admin.owner_of(users) or target in HR_FULL_ACCOUNTS:
                     return False
                 users[target]['hr_admin'] = action == 'hr_on'
                 return True
@@ -1158,7 +1168,7 @@ def manage_settings():
                 admin.log_action('設為打卡區管理者' if action == 'hr_on' else '取消打卡區管理者', target)
                 flash('已更新打卡區管理者')
         return redirect(url_for('hr.manage_settings'))
-    accounts = [dict(a, hr=is_hr_admin(a)) for a in staff_accounts().values()]
+    accounts = [dict(a, hr=is_hr_admin(a), full=is_hr_full(a)) for a in staff_accounts().values()]
     accounts.sort(key=lambda a: (not a['hr'], a['username']))
     return render_template('hr/manage_settings.html', campuses=campuses(), accounts=accounts, owner=owner,
                            owner_name=admin.owner_name())
