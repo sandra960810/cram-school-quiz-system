@@ -1,0 +1,26 @@
+{# 今天的即時打卡狀態（員工與工時頁最上面；/manage/live 每 30 秒重抓這一塊） #}
+<div class="live-sum">
+  <span class="chip ok">上班中 {{ live.counts.on }}</span>
+  <span class="chip warn">休息中 {{ live.counts.break }}</span>
+  <span class="chip bad">還沒打卡 {{ live.counts.late }}</span>
+  <span class="chip">已下班 {{ live.counts.done }}</span>
+  {% if live.counts.leave %}<span class="chip leave">請假 {{ live.counts.leave }}</span>{% endif %}
+  <span class="muted live-at">{{ live.at }} 更新</span>
+</div>
+<div class="live-list">
+{% for r in live.rows %}
+  <div class="live-row st-{{ r.status }}">
+    <div class="live-who">
+      <a class="linkbtn" href="{{ url_for('hr.calendar', user=r.username) }}">{{ r.name }}</a>
+      <span class="chip {{ {'on': 'ok', 'break': 'warn', 'late': 'bad', 'leave': 'leave'}.get(r.status, '') }}">{{ r.label }}{% if r.status == 'leave' and r.leave_type %}・{{ r.leave_type }}{% endif %}</span>
+      <span class="muted">{{ r.campus }}</span>
+    </div>
+    <div class="live-info">
+      <span><i>今天的班</i>{% if r.sched %}{{ r.sched|join('、') }}{% if r.overtime %}（加班）{% endif %}{% elif r.leave_type %}請假{% else %}沒排班{% endif %}</span>
+      <span><i>打卡</i>{% for x in r.shifts %}{{ x.start }}–{{ x.end or '還在上班' }}{% if x.manual %}（補登）{% endif %}{% if not loop.last %}、{% endif %}{% else %}—{% endfor %}</span>
+      <span><i>休息</i>{% if r.breaks %}{% for b in r.breaks %}{{ b.start }}–{{ b.end or '休息中' }}（{{ b.minutes }} 分）{% if not loop.last %}、{% endif %}{% endfor %}，合計 <b>{{ hm(r.rest) }}</b>{% elif r.shifts %}還沒休息{% else %}—{% endif %}</span>
+      <span><i>工時</i>{% if r.shifts %}<b>{{ hm(r.work) }}</b>（已扣休息）{% else %}—{% endif %}</span>
+    </div>
+  </div>
+{% else %}<p class="muted">還沒有員工建檔。</p>{% endfor %}
+</div>
