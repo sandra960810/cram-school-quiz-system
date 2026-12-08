@@ -19,11 +19,12 @@
 </div>
 {% endmacro %}
 {# 這週＋下週的實際班表，標出請假（深色）、加班（藍色）、改班（橘色）、等審核（虛線）：days 由 staff_hr.two_weeks() 產生 #}
-{% macro dated_weeks(days, today) %}
-<div class="dw">
+{% macro dated_weeks(days, today, edit_user=None, edit_name='') %}
+<div class="dw {{ 'editable' if edit_user }}">
 {% for d in days %}
-  <div class="dw-d {{ 'off' if not d['items'] }} {{ d.mark }} {{ 'pend' if d.pending }} {{ 'today' if d.day == today }} {{ 'past' if d.day < today }}"
-       title="{% if d.mark == 'leave' %}{{ d.leave_type }}{% elif d.mark == 'overtime' %}加班 {{ '%g'|format(d.ot_hours) }} 小時{% elif d.mark == 'change' %}改班{% endif %}{% if d.reason %}：{{ d.reason }}{% endif %}">
+  {% set attrs %}{% if edit_user %} role="button" tabindex="0" data-user="{{ edit_user }}" data-name="{{ edit_name }}" data-day="{{ d.day.isoformat() }}" data-label="{{ d.day.month }}/{{ d.day.day }}（{{ hr_weekdays[d.day.weekday()] }}）" data-items='{{ d['items']|tojson }}' data-mark="{{ d.mark }}" data-leave="{{ d.leave_type }}" data-hours="{{ '%g'|format(d.leave_hours or 0) }}" data-reason="{{ d.reason }}"{% endif %}{% endset %}
+  <div class="dw-d {{ 'off' if not d['items'] }} {{ d.mark }} {{ 'pend' if d.pending }} {{ 'today' if d.day == today }} {{ 'past' if d.day < today }}"{{ attrs }}
+       title="{% if d.mark == 'leave' %}{{ d.leave_type }}{% elif d.mark == 'overtime' %}加班 {{ '%g'|format(d.ot_hours) }} 小時{% elif d.mark == 'change' %}改班{% endif %}{% if d.reason %}：{{ d.reason }}{% endif %}{% if edit_user %}（點一下修改）{% endif %}">
     <b>{{ d.day.month }}/{{ d.day.day }} {{ hr_weekdays[d.day.weekday()] }}</b>
     {% if d.mark == 'leave' %}<i class="tag leave">{{ d.leave_type }}{% if d.leave_hours %} {{ hr_fmt_hours(d.leave_hours) }}{% endif %}</i>
     {% elif d.mark == 'overtime' %}<i class="tag ot">加班 {{ '%g'|format(d.ot_hours) }}h</i>
@@ -33,5 +34,77 @@
   </div>
 {% endfor %}
 </div>
-<p class="dw-key"><span><i class="k leave"></i>請假</span><span><i class="k ot"></i>加班</span><span><i class="k change"></i>某一天改班</span><span><i class="k pend"></i>申請等審核</span><span><i class="k"></i>照固定班表</span></p>
+<p class="dw-key"><span><i class="k leave"></i>請假</span><span><i class="k ot"></i>加班</span><span><i class="k change"></i>某一天改班</span><span><i class="k pend"></i>申請等審核</span><span><i class="k"></i>照固定班表</span>{% if edit_user %}<span class="dw-hint">點任何一天就能直接修改</span>{% endif %}</p>
+{% endmacro %}
+{# 管理者點排班表方塊時跳出的修改視窗（頁面放一次）：送到 hr.manage_schedule_edit，改完回到原本那頁 #}
+{% macro day_editor() %}
+<dialog id="day-ed" class="day-ed">
+  <form method="post" id="day-ed-form" data-action="{{ url_for('hr.manage_schedule_edit', username='__U__') }}">
+    <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="temp">
+    <input type="hidden" name="day"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+    <div class="de-head"><h3 id="de-title">修改這一天</h3><button type="button" class="de-x" aria-label="關閉">✕</button></div>
+    <p class="muted" id="de-now"></p>
+    <label class="f">這一天是</label>
+    <select name="day_type" id="de-type">
+      <option value="change">改班（換時段、代班）</option><option value="overtime">加班</option><option value="leave">請假</option><option value="reset">恢復照固定班表</option>
+    </select>
+    <div id="de-leave" class="de-two" hidden><div><label class="f">假別</label><select name="leave_type"><option value="">請選假別</option>{% for t in hr_leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div>
+      <div><label class="f">請假時數</label><input type="number" name="leave_hours" min="0.5" max="24" step="0.5" placeholder="8＝一天"></div></div>
+    <div id="de-times">
+      <label class="f" id="de-times-label">上班時間（整天不上班就清空）</label>
+      <div class="wf-seg"><input type="time" name="s_d_0" step="300"> – <input type="time" name="e_d_0" step="300"></div>
+      <div class="wf-seg" style="margin-top:6px"><input type="time" name="s_d_1" step="300"> – <input type="time" name="e_d_1" step="300"> <span class="muted">第二段</span></div>
+    </div>
+    <p class="muted" id="de-ot" hidden>加班時數由系統算：這天的時數減掉固定班表那天的時數。</p>
+    <p class="muted" id="de-reset" hidden>撤掉這一天的改班、加班或請假，回到固定班表（會留紀錄）。</p>
+    <div id="de-reason"><label class="f">原因（可空白）</label><input type="text" name="reason" maxlength="300" placeholder="例如 主管請加班"></div>
+    <div class="de-btns"><button type="button" class="btn ghost de-x">取消</button><button class="btn">存檔並生效</button></div>
+  </form>
+</dialog>
+<script>
+(function () {
+  const dlg = document.getElementById('day-ed'); if (!dlg) return;
+  const f = document.getElementById('day-ed-form'), typ = document.getElementById('de-type');
+  const $ = n => f.querySelector('[name=' + n + ']');
+  const sync = () => {
+    const t = typ.value;
+    document.getElementById('de-leave').hidden = t !== 'leave';
+    document.getElementById('de-times').hidden = t === 'reset';
+    document.getElementById('de-reason').hidden = t === 'reset';
+    document.getElementById('de-ot').hidden = t !== 'overtime';
+    document.getElementById('de-reset').hidden = t !== 'reset';
+    $('leave_type').required = $('leave_hours').required = t === 'leave';
+    $('s_d_0').required = $('e_d_0').required = t === 'overtime';
+    document.getElementById('de-times-label').textContent = t === 'leave' ? '請假以外還要上班的時間（整天請假就清空）' : '上班時間（整天不上班就清空）';
+  };
+  typ.addEventListener('change', sync);
+  const open = el => {
+    const d = el.dataset, items = JSON.parse(d.items || '[]');
+    f.action = f.dataset.action.replace('__U__', encodeURIComponent(d.user));
+    $('day').value = d.day;
+    $('next').value = location.pathname + location.search + (document.getElementById('p-' + d.user) ? '#p-' + d.user : '');
+    document.getElementById('de-title').textContent = (d.name ? d.name + '・' : '') + d.label;
+    const now = items.map(x => x.start + '–' + x.end).join('、') || (d.mark === 'leave' ? '請假' : '休');
+    const tag = {leave: d.leave + ' ' + d.hours + ' 小時', overtime: '加班', change: '改班'}[d.mark];
+    document.getElementById('de-now').textContent = '目前：' + now + (tag ? '（' + tag + '）' : '（照固定班表）');
+    typ.value = d.mark || 'change';
+    for (let i = 0; i < 2; i++) { $('s_d_' + i).value = (items[i] || {}).start || ''; $('e_d_' + i).value = (items[i] || {}).end || ''; }
+    $('leave_type').value = d.mark === 'leave' ? d.leave : '';
+    $('leave_hours').value = d.mark === 'leave' ? d.hours : '';
+    $('reason').value = d.reason || '';
+    typ.querySelector('[value=reset]').disabled = !d.mark;
+    sync();
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  };
+  document.addEventListener('click', e => {
+    const el = e.target.closest('.dw.editable .dw-d'); if (el) open(el);
+    if (e.target.closest('.de-x')) dlg.close();
+  });
+  document.addEventListener('keydown', e => {
+    const el = e.target.closest && e.target.closest('.dw.editable .dw-d');
+    if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(el); }
+  });
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+})();
+</script>
 {% endmacro %}

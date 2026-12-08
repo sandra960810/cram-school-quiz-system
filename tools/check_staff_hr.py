@@ -360,6 +360,19 @@ c2.close()
 page = fel.get('/admin/hr/manage/schedule/amy').get_data(as_text=True)
 check('加班' in page and 'day_type' in page, '調整班表頁有「加班」選項與標示')
 check('本月加班' in fel.get('/admin/hr/manage/people').get_data(as_text=True), '員工工時列表有「本月加班」')
+# 點排班表方塊修改：改完回到原本那頁、可以恢復照固定班表
+_pg = fel.get('/admin/hr/manage/schedules').get_data(as_text=True)
+check('day-ed' in _pg and 'data-day=' in _pg, '排班審核的大家班表可以點方塊修改')
+check('data-day=' not in amy.get('/admin/hr/schedule').get_data(as_text=True), '員工自己的班表不能點方塊修改')
+r_ = fel.post('/admin/hr/manage/schedule/amy', data=dict(ot, day=str(sat), s_d_0='10:00', e_d_0='15:00', next='/admin/hr/manage/schedules'))
+check(r_.status_code == 302 and r_.headers['Location'].endswith('/admin/hr/manage/schedules'), '改完回到排班審核頁')
+r_ = fel.post('/admin/hr/manage/schedule/amy', data=dict(ot, day=str(sat), s_d_0='10:00', e_d_0='15:00', next='//evil.example/x'))
+check(r_.headers['Location'].endswith('/admin/hr/manage/schedule/amy'), '外部網址不會被當成回去的頁面')
+fel.post('/admin/hr/manage/schedule/amy', data={'csrf': 'tok-felicity.e', 'kind': 'temp', 'day_type': 'reset', 'day': str(sat)})
+c2 = staff_hr.conn(); s3 = staff_hr.schedule_for_day(c2, 'amy', sat); c2.close()
+check(s3 is None or not s3['temp'], '恢復照固定班表後那天不再是加班')
+check(amy.post('/admin/hr/manage/schedule/amy', data={'csrf': 'tok-amy', 'kind': 'temp', 'day_type': 'reset', 'day': str(mon)}).status_code == 403,
+      '員工不能用修改視窗改班')
 
 print('特休與假別')
 D = staff_hr.date
@@ -417,7 +430,7 @@ check(all(d['mark'] == '' for k, d in w2.items() if k != lday and not w3.get(k, 
 h = amy.get('/admin/hr/schedule').get_data(as_text=True)
 check('這兩週的班' in h and 'dw-key' in h, '我的排班有標出請假與改班的兩週班表')
 h = fel.get('/admin/hr/manage/schedules').get_data(as_text=True)
-check('大家的班表（這週＋下週）' in h and 'class="dw"' in h, '排班審核的大家班表標出請假與改班')
+check('大家的班表（這週＋下週）' in h and 'class="dw editable"' in h, '排班審核的大家班表標出請假與改班')
 db.execute("UPDATE profiles SET start_date = '2026-12-01' WHERE username = 'amy'"); db.commit()
 
 print('請假／排班申請寄信通知')

@@ -1243,6 +1243,14 @@ def schedule():
                            reqs=reqs, bal=bal, weeks2=weeks2, today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
 
 
+def back_to(username):
+    """管理者在排班表點方塊改完後回到原本那頁（只接受打卡區內的網址）。"""
+    nxt = request.form.get('next') or ''
+    if nxt.startswith('/admin/hr/') and '//' not in nxt and '\\' not in nxt:
+        return nxt
+    return url_for('hr.manage_schedule_edit', username=username)
+
+
 @bp.route('/manage/schedule/<username>', methods=['GET', 'POST'])
 @hr_admin_required
 def manage_schedule_edit(username):
@@ -1269,6 +1277,19 @@ def manage_schedule_edit(username):
                 except ValueError:
                     error = error or '請選擇日期'
                 day_type = request.form.get('day_type') or 'change'
+                if day_type == 'reset' and not error:
+                    # 恢復照固定班表：那天管理者或員工改過的班、請假都撤掉（留紀錄），等審核的也一併結案
+                    ts = now_ts()
+                    n = c.execute("UPDATE schedules SET status = 'cancelled', reviewed_by = ?, reviewed_at = ?, review_note = ? "
+                                  "WHERE username = ? AND kind = 'temp' AND status = 'approved' AND day = ?",
+                                  (admin.staff_name(), ts, '管理者恢復照固定班表', username, day)).rowcount
+                    c.execute("UPDATE schedules SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = ? "
+                              "WHERE username = ? AND kind = 'temp' AND status = 'pending' AND day = ?",
+                              (admin.staff_name(), ts, '管理者已直接調整這一天', username, day))
+                    c.commit()
+                    admin.log_action(f'恢復照固定班表（{day}）', username)
+                    flash(f'{day} 已恢復照固定班表' if n else f'{day} 本來就是照固定班表')
+                    return redirect(back_to(username))
                 leave_type = (request.form.get('leave_type') or '').strip() if day_type == 'leave' else ''
                 if day_type == 'leave' and not leave_type:
                     error = error or '請選假別'
@@ -1299,7 +1320,7 @@ def manage_schedule_edit(username):
                     error = '請至少填一個時段'
             if error:
                 flash(error, 'warn')
-                return redirect(url_for('hr.manage_schedule_edit', username=username))
+                return redirect(back_to(username))
             db_kind = 'temp' if kind == 'temp' else ('change' if weekly else 'initial')
             ts = now_ts()
             c.execute('INSERT INTO schedules (username, kind, status, items, day, effective, reason, submitted_at, reviewed_by, '
@@ -1321,7 +1342,7 @@ def manage_schedule_edit(username):
                               + (f'・加班 {ot_hours:g} 小時' if overtime else '')) if kind == 'temp'
                              else f'直接調整固定班表（{effective} 起）', username)
             flash('班表已調整，立即生效')
-            return redirect(url_for('hr.manage_schedule_edit', username=username))
+            return redirect(back_to(username))
         weeks2 = two_weeks(c, username)
     finally:
         c.close()
