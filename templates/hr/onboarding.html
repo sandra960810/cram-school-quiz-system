@@ -17,6 +17,10 @@
 .sec h3 { margin: 10px 0 0; font-size: 16px; }
 .consent { display: flex; gap: 8px; align-items: flex-start; margin-top: 16px; font-size: 14px; line-height: 1.6; }
 .lock-note { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.pfold > summary { list-style: none; cursor: pointer; }
+.pfold > summary::-webkit-details-marker { display: none; }
+.pfold > summary .pf-open, .pfold > summary .pf-close { font-weight: normal; color: var(--muted); font-size: 13px; }
+.pfold[open] > summary .pf-open, .pfold:not([open]) > summary .pf-close { display: none; }
 @media (max-width: 640px) { .photos { grid-template-columns: 1fr; } .types { grid-template-columns: 1fr; } }
 </style>{% endblock %}
 {% block hrbody %}
@@ -29,6 +33,14 @@
 {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
 {% if by_admin and not existing %}
 <div class="panel"><p class="muted" style="margin:0">員工第一次進打卡區時會被要求自己建檔。你也可以先幫他填（證件照片之後由本人上傳）。</p></div>
+{% endif %}
+{% set fold = by_admin and existing %}
+{% if fold %}
+<div class="panel pfold-bar">
+  <a class="btn ghost" href="{{ url_for('hr.calendar', user=target) }}">{{ icon('calendar') }} 看 {{ vals.name }} 的工時日曆</a>
+</div>
+<details class="pfold" {{ 'open' if error }}>
+<summary class="panel"><span class="btn ghost">{{ icon('user') }} 看 {{ vals.name }} 的員工資料<span class="pf-open">（點一下展開）</span><span class="pf-close">（點一下收起來）</span></span></summary>
 {% endif %}
 <form class="panel" method="post" enctype="multipart/form-data" id="pf">
   <input type="hidden" name="csrf" value="{{ admin_csrf }}">
@@ -90,9 +102,7 @@
   {% endif %}
   <p style="margin-top:18px"><button class="btn" id="save">{{ icon('check-circle') }} {{ '儲存' if existing or by_admin else '完成建檔' }}</button></p>
 </form>
-{% if by_admin and existing %}
-<div class="panel"><a class="btn ghost" href="{{ url_for('hr.calendar', user=target) }}">{{ icon('calendar') }} 看 {{ vals.name }} 的工時日曆</a></div>
-{% endif %}
+{% if fold %}</details>{% endif %}
 {% endblock %}
 {% block scripts %}
 <script>
