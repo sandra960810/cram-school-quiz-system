@@ -25,6 +25,19 @@
         .tb-act:hover { border-color: var(--primary); }
         .tb-act svg { width: 15px; height: 15px; }
         .tb-me form { margin: 0; }
+.tb-areas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 14px; }
+        .tb-area { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: #fff; color: var(--ink); text-decoration: none;
+                   box-shadow: 0 0 0 1px var(--line); border-top: 4px solid var(--bar); min-width: 0; }
+        .tb-area:hover { box-shadow: 0 0 0 1px var(--primary); }
+        .tb-area.on { background: var(--primary); color: #fff; box-shadow: none; }
+        .tb-area-ic { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 11px; background: var(--surface-2); display: grid; place-items: center; color: var(--ink); }
+        .tb-area.on .tb-area-ic { background: rgba(255,255,255,.14); color: #fff; }
+        .tb-area-ic svg { width: 22px; height: 22px; }
+        .tb-area-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .tb-area-tx b { font-size: 16px; line-height: 1.3; }
+        .tb-area-tx small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tb-area.on .tb-area-tx small { color: rgba(255,255,255,.75); }
+        .tb-areas + .tb-tabs { border-top: 1px solid var(--line); }
         .tb-tabs { display: flex; gap: 4px; padding: 8px 10px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
         .tb-tabs::-webkit-scrollbar { display: none; }
         .tb-tab { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 10px; color: var(--muted); text-decoration: none;
@@ -41,6 +54,10 @@
             .tb-me { width: 100%; justify-content: space-between; }
             .tb-act { padding: 6px 10px; }
             /* 手機：分頁平均分寬、圖示在上字在下、用短名稱，一眼看完不用左右滑 */
+            .tb-areas { padding: 8px; gap: 8px; }
+            .tb-area { flex-direction: column; text-align: center; gap: 6px; padding: 12px 8px; }
+            .tb-area-tx b { font-size: 14px; }
+            .tb-area-tx small { display: none; }
             .tb-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px; }
             .tb-tab { flex-direction: column; gap: 3px; padding: 8px 4px; font-size: 13px; justify-content: center; position: relative; }
             .tb-tab svg { width: 20px; height: 20px; }
@@ -105,12 +122,22 @@
                 </span>
             </div>
         </div>
+        {# 兩個區塊做成兩張卡片（2026-12 使用者要求）：打卡區、AI學習系統管理後台；在管理後台裡才顯示它的分頁 #}
+        <div class="tb-areas">
+            <a class="tb-area {{ 'on' if tab == 'hr' }}" href="{{ url_for('hr.home') }}">
+                <span class="tb-area-ic">{{ icon('clock') }}</span>
+                <span class="tb-area-tx"><b>打卡區</b><small>打卡・公告・排班・工時</small></span></a>
+            <a class="tb-area {{ 'on' if tab not in ('hr', 'hub', 'pw') }}" href="{{ url_for('admin.students') }}">
+                <span class="tb-area-ic">{{ icon('library') }}</span>
+                <span class="tb-area-tx"><b>AI學習系統管理後台</b><small>學生審核開通{{ '・諮詢名單' if can_view_leads(me) }}{{ '・帳號' if me.role == 'admin' }}</small></span></a>
+        </div>
+        {% if tab not in ('hr', 'hub', 'pw') %}
         <div class="tb-tabs">
-            <a class="tb-tab {{ 'on' if tab == 'hr' }}" href="{{ url_for('hr.home') }}">{{ icon('clock') }} <span class="tb-long">打卡區</span><span class="tb-short">打卡</span></a>
             <a class="tb-tab {{ 'on' if tab == 'students' }}" href="{{ url_for('admin.students') }}">{{ icon('users') }} <span class="tb-long">學生審核開通</span><span class="tb-short">學生</span></a>
             {% if can_view_leads(me) %}<a class="tb-tab {{ 'on' if tab == 'leads' }}" href="{{ url_for('admin.leads') }}">{{ icon('clipboard') }} <span class="tb-long">官網諮詢名單</span><span class="tb-short">諮詢名單</span></a>{% endif %}
             {% if me.role == 'admin' %}{% set np = pending_staff_count() %}<a class="tb-tab {{ 'on' if tab == 'staff' }}" href="{{ url_for('admin.staff') }}">{{ icon('shield') }} <span class="tb-long">工作人員帳號</span><span class="tb-short">帳號管理</span>{% if np %} <span class="tb-badge" title="{{ np }} 人等開通">{{ np }}</span>{% endif %}</a>{% endif %}
         </div>
+        {% endif %}
     </nav>
     {% if me.role == 'viewer' and tab not in ('hr', 'hub') %}<div class="flash warn">你的帳號是「唯讀人員」：可以瀏覽學生資料{{ '和官網諮詢名單' if can_view_leads(me) }}，不能開通、修改或停用任何東西。</div>{% endif %}
     {% endif %}
