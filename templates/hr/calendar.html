@@ -15,6 +15,8 @@
 .day.out { opacity: .35; }
 .day.today { border-color: var(--primary); }
 .day.has { background: var(--ok-50); cursor: pointer; }
+.day[data-day] { cursor: pointer; }
+.addform { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 10px; }
 .day .d { font-weight: bold; font-size: 13px; }
 .day .h { font-size: 17px; font-weight: 800; color: var(--ok-ink); }
 .day .p { color: var(--muted); font-size: 11px; line-height: 1.3; }
@@ -23,11 +25,13 @@
 .day .open { color: var(--warn-ink); font-weight: bold; }
 .detail { margin-top: 14px; }
 .shift { border-top: 1px solid var(--line); padding: 10px 0; font-size: 14px; }
-.shift .edit { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr 1.4fr auto auto; gap: 6px; align-items: end; }
-.shift .edit input { padding: 7px 8px; font-size: 14px; }
+.shift .edit, .addform form { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr .7fr 1.4fr auto auto; gap: 6px; align-items: end; }
+.shift .edit input[type=number], .addform input[type=number] { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; }
+.shift .edit label, .addform label { display: flex; flex-direction: column; gap: 4px; }
+.shift .edit input, .addform input { padding: 7px 8px; font-size: 14px; }
 @media (max-width: 640px) {
   .cal { gap: 3px; } .day { min-height: 62px; padding: 4px; } .day .h { font-size: 14px; } .day .p { display: none; }
-  .shift .edit { grid-template-columns: 1fr; }
+  .shift .edit, .addform form { grid-template-columns: 1fr; }
 }
 </style>{% endblock %}
 {% block hrbody %}
@@ -46,7 +50,7 @@
     {% for w in hr_weekdays %}<div class="wd">{{ w }}</div>{% endfor %}
     {% for week in weeks %}{% for d in week %}
       {% set info = days.get(d) %}{% set pl = plan.get(d) %}
-      <div class="day {{ 'out' if d.month != month }} {{ 'today' if d == today }} {{ 'has' if info }}" {% if info %}data-day="{{ d.isoformat() }}"{% endif %}>
+      <div class="day {{ 'out' if d.month != month }} {{ 'today' if d == today }} {{ 'has' if info }}" {% if info or (hr_is_admin() and d.month == month) %}data-day="{{ d.isoformat() }}"{% endif %}>
         <span class="d">{{ d.day }}</span>
         {% if info %}<span class="h">{{ hours(info.work) }}h</span>{% if info.shifts|selectattr('end_at', 'none')|list %}<span class="open">上班中</span>{% endif %}{% endif %}
         {% if pl and pl.leave_type and d.month == month %}<span class="lv">{{ pl.leave_type }}</span>{% endif %}
@@ -54,20 +58,21 @@
       </div>
     {% endfor %}{% endfor %}
   </div>
-  <p class="muted" style="margin:10px 0 0">綠色數字是實際工作時數（上班到下班扣掉休息），灰色小字是排班。點有打卡的日子看明細。</p>
+  <p class="muted" style="margin:10px 0 0">綠色數字是實際工作時數（上班到下班扣掉休息），灰色小字是排班。點有打卡的日子看明細{% if hr_is_admin() %}；管理者點任何一天都可以修正或補登上班時間{% endif %}。</p>
 </div>
 <div class="panel detail" id="detail" hidden></div>
 <template id="tpl">
-{% for d, info in days.items() %}
+{% for week in weeks %}{% for d in week if d.month == month and (days.get(d) or hr_is_admin()) %}{% set info = days.get(d) or {'work': 0, 'shifts': []} %}
 <section data-for="{{ d.isoformat() }}">
   <h2>{{ d.month }}/{{ d.day }}（{{ hr_weekdays[d.weekday()] }}）工作 {{ hr_hm(info.work) }}</h2>
-  {% set pts = shift_points(info.shifts) %}{% set cp = camp_map.get(info.shifts[0].campus) %}
+  {% if not info.shifts %}<p class="muted">這天沒有打卡紀錄。</p>{% endif %}
+  {% set pts = shift_points(info.shifts) %}{% set cp = camp_map.get(info.shifts[0].campus) if info.shifts else None %}
   {% if pts and cp %}<div class="hrmap" data-campus='{{ cp|tojson }}' data-points='{{ pts|tojson }}'></div>
   <p class="muted mapkey"><i style="background:var(--ok)"></i>上班打卡 <i style="background:var(--primary)"></i>下班打卡 <i style="background:var(--accent)"></i>校區範圍</p>{% endif %}
   {% for s in info.shifts %}
   <div class="shift">
     <b>{{ hr_fmt(s.start_at, '%H:%M') }} – {{ hr_fmt(s.end_at, '%m/%d %H:%M' if s.end_at and hr_fmt(s.end_at, '%d') != hr_fmt(s.start_at, '%d') else '%H:%M') if s.end_at else '還沒下班打卡' }}</b>
-    ・在校區打卡（距離 {{ s.start_dist if s.start_dist is not none else '—' }} 公尺{% if s.end_dist is not none %}／下班 {{ s.end_dist }} 公尺{% endif %}）
+    {% if s.start_dist is none and s.end_dist is none and s.edited_by %}・管理者補登{% else %}・在校區打卡（距離 {{ s.start_dist if s.start_dist is not none else '—' }} 公尺{% if s.end_dist is not none %}／下班 {{ s.end_dist }} 公尺{% endif %}）{% endif %}
     <br><span class="muted">上班 {{ hr_hm(s.total) }}・休息 {{ hr_hm(s.rest) }}・實際工作 {{ hr_hm(s.work) }}</span>
     {% for b in s.breaks %}<br><span class="muted">休息 {{ hr_fmt(b.start_at, '%H:%M') }}–{{ hr_fmt(b.end_at, '%H:%M') if b.end_at else '中' }}</span>{% endfor %}
     {% if s.note or s.edited_by %}<br><span class="chip warn">管理者修正</span> <span class="muted">{{ s.note }}{% if s.edited_by %}（{{ s.edited_by }}）{% endif %}</span>{% endif %}
@@ -76,15 +81,29 @@
       <input type="hidden" name="csrf" value="{{ admin_csrf }}">
       <label class="muted">上班<input type="datetime-local" name="start" value="{{ hr_fmt(s.start_at, '%Y-%m-%dT%H:%M') }}" required></label>
       <label class="muted">下班<input type="datetime-local" name="end" value="{{ hr_fmt(s.end_at, '%Y-%m-%dT%H:%M') if s.end_at else '' }}"></label>
-      <label class="muted">修正原因<input type="text" name="note" value="{{ s.note }}" placeholder="例如 忘記下班打卡" maxlength="200"></label>
+      <label class="muted">休息（分鐘）<input type="number" name="rest" min="0" max="720" step="5" placeholder="{{ (s.rest // 60) }}"></label>
+      <label class="muted">修正原因<input type="text" name="note" value="{{ s.note }}" placeholder="例如 忘記下班打卡" maxlength="200" required></label>
       <button class="btn small">修正</button>
       <button class="btn small danger" name="action" value="delete" onclick="return confirm('確定刪除這筆打卡紀錄？')">刪除</button>
     </form>
     {% endif %}
   </div>
   {% endfor %}
+  {% if hr_is_admin() %}
+  <div class="addform">
+    <b>補登一段上班</b> <span class="muted">（忘了打卡、在校外上班時用；和已有的紀錄不能重疊）</span>
+    <form method="post" action="{{ url_for('hr.shift_new') }}">
+      <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="user" value="{{ who }}">
+      <label class="muted">上班<input type="datetime-local" name="start" value="{{ d.isoformat() }}T09:00" required></label>
+      <label class="muted">下班<input type="datetime-local" name="end" value="{{ d.isoformat() }}T18:00" required></label>
+      <label class="muted">休息（分鐘）<input type="number" name="rest" min="0" max="720" step="5" value="0"></label>
+      <label class="muted">補登原因<input type="text" name="note" placeholder="例如 忘記打卡" maxlength="200" required></label>
+      <button class="btn small">補登</button>
+    </form>
+  </div>
+  {% endif %}
 </section>
-{% endfor %}
+{% endfor %}{% endfor %}
 </template>
 {% endblock %}
 {% block scripts %}

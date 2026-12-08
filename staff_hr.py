@@ -805,6 +805,81 @@ def calendar():
                                      for x in campuses() if x['lat'] is not None})
 
 
+def rest_minutes_arg():
+    """表單的「休息（分鐘）」：空白＝不改，回傳 None；否則 0～720 的整數（格式不對回 -1）。"""
+    v = (request.form.get('rest') or '').strip()
+    if v == '':
+        return None
+    try:
+        n = int(float(v))
+    except ValueError:
+        return -1
+    return n if 0 <= n <= 720 else -1
+
+
+def check_manual_times(start, end, rest):
+    if not start:
+        return '請填上班時間'
+    if end is not None and end <= start:
+        return '時間不對：下班要晚於上班'
+    if end and end - start > 24 * 3600:
+        return '時間不對：一段不能超過 24 小時'
+    if rest is not None and rest < 0:
+        return '休息時間請填 0～720 分鐘'
+    if rest and end and rest * 60 >= end - start:
+        return '休息時間不能比上班時間長'
+    if rest and not end:
+        return '要先填下班時間才能設定休息'
+    if start > now_ts() + 3600:
+        return '不能登記還沒到的時間'
+    return ''
+
+
+def set_rest(c, shift_id, start, end, rest):
+    """把這段班的休息換成一段 rest 分鐘（放在上班時間中間）。"""
+    c.execute('DELETE FROM breaks WHERE shift_id = ?', (shift_id,))
+    if rest and end:
+        b0 = start + ((end - start) - rest * 60) // 2
+        c.execute('INSERT INTO breaks (shift_id, start_at, end_at) VALUES (?, ?, ?)', (shift_id, b0, b0 + rest * 60))
+
+
+@bp.route('/shift/new', methods=['POST'])
+@hr_admin_required
+def shift_new():
+    """管理者補登打卡（整天忘了打卡、或在校區外上班等）。2026-12 使用者要求「管理者可以手動調整員工上班時間」"""
+    who = request.form.get('user') or ''
+    prof = profile_of(who)
+    if not prof:
+        abort(404)
+    start = parse_local(request.form.get('start'))
+    end = parse_local(request.form.get('end')) if request.form.get('end') else None
+    note = (request.form.get('note') or '').strip()[:200]
+    rest = rest_minutes_arg()
+    back = url_for('hr.calendar', user=who, month=(tw(start).strftime('%Y-%m') if start else None))
+    error = check_manual_times(start, end, rest)
+    if not error and not end:
+        error = '補登要填下班時間'
+    if not error and not note:
+        error = '請寫補登原因（例如 忘記打卡、外出上課）'
+    c = conn()
+    try:
+        if not error and c.execute('SELECT 1 FROM shifts WHERE username = ? AND start_at < ? AND (end_at IS NULL OR end_at > ?)',
+                                   (who, end, start)).fetchone():
+            error = '這段時間和已經有的打卡紀錄重疊，請直接修正那一筆'
+        if error:
+            flash(error, 'warn')
+            return redirect(back)
+        cur = c.execute("INSERT INTO shifts (username, campus, start_at, end_at, note, edited_by) VALUES (?, ?, ?, ?, ?, ?)",
+                        (who, prof.get('campus') or '', start, end, note, admin.staff_name()))
+        set_rest(c, cur.lastrowid, start, end, rest or 0)
+        c.commit()
+    finally:
+        c.close()
+    admin.log_action(f"補登打卡（{fmt(start, '%Y-%m-%d %H:%M')}～{fmt(end, '%H:%M')}）", who)
+    flash('已補登打卡')
+    return redirect(back)
+
+
 @bp.route('/shift/<int:shift_id>', methods=['POST'])
 @hr_admin_required
 def shift_edit(shift_id):
@@ -825,12 +900,18 @@ def shift_edit(shift_id):
         start = parse_local(request.form.get('start'))
         end = parse_local(request.form.get('end')) if request.form.get('end') else None
         note = (request.form.get('note') or '').strip()[:200]
-        if not start or (end is not None and end <= start) or (end and end - start > 24 * 3600):
-            flash('時間不對：下班要晚於上班，而且一段不能超過 24 小時', 'warn')
+        rest = rest_minutes_arg()
+        error = check_manual_times(start, end, rest)
+        if not error and not note:
+            error = '請寫修正原因（例如 忘記下班打卡）'
+        if error:
+            flash(error, 'warn')
             return redirect(back)
         c.execute('UPDATE shifts SET start_at = ?, end_at = ?, note = ?, edited_by = ? WHERE id = ?',
                   (start, end, note, admin.staff_name(), shift_id))
-        if end:
+        if rest is not None:        # 管理者直接改休息時間：換成一段休息
+            set_rest(c, shift_id, start, end, rest)
+        elif end:
             c.execute('UPDATE breaks SET end_at = ? WHERE shift_id = ? AND (end_at IS NULL OR end_at > ?)',
                       (end, shift_id, end))
         c.commit()
@@ -1140,6 +1221,78 @@ def schedule():
         c.close()
     return render_template('hr/schedule.html', weekly=weekly, pending=dict(pending, items=json.loads(pending['items'])) if pending else None,
                            reqs=reqs, bal=bal, weeks2=weeks2, today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
+
+
+@bp.route('/manage/schedule/<username>', methods=['GET', 'POST'])
+@hr_admin_required
+def manage_schedule_edit(username):
+    """管理者直接調整員工的班表，不用員工申請、直接生效（2026-12 使用者要求「管理者可以手動調整員工上班時間」）。"""
+    prof = profile_of(username)
+    if not prof:
+        abort(404)
+    c = conn()
+    try:
+        weekly = current_weekly(c, username)
+        if request.method == 'POST':
+            kind = request.form.get('kind')
+            if kind not in ('weekly', 'temp'):
+                abort(400)
+            reason = (request.form.get('reason') or '').strip()[:300]
+            error, items = parse_items(weekly=kind == 'weekly')
+            day = effective = leave_type = ''
+            leave_hours = 0
+            if kind == 'temp':
+                day = request.form.get('day') or ''
+                try:
+                    datetime.strptime(day, '%Y-%m-%d')
+                except ValueError:
+                    error = error or '請選擇日期'
+                leave_type = (request.form.get('leave_type') or '').strip()
+                if leave_type and leave_type not in LEAVE_TYPES:
+                    error = error or '假別不正確'
+                if leave_type and not error:
+                    try:
+                        leave_hours = round(float(request.form.get('leave_hours') or 0) * 2) / 2
+                    except ValueError:
+                        leave_hours = 0
+                    if not (0.5 <= leave_hours <= 24):
+                        error = '請填請假時數（半小時為單位）'
+            else:
+                effective = request.form.get('effective') or ''
+                try:
+                    datetime.strptime(effective, '%Y-%m-%d')
+                except ValueError:
+                    error = error or '請選擇從哪一天開始'
+                if not items and not error:
+                    error = '請至少填一個時段'
+            if error:
+                flash(error, 'warn')
+                return redirect(url_for('hr.manage_schedule_edit', username=username))
+            db_kind = 'temp' if kind == 'temp' else ('change' if weekly else 'initial')
+            ts = now_ts()
+            c.execute('INSERT INTO schedules (username, kind, status, items, day, effective, reason, submitted_at, reviewed_by, '
+                      "reviewed_at, review_note, leave_type, leave_hours) VALUES (?, ?, 'approved', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                      (username, db_kind, json.dumps(items), day, effective, reason, ts, admin.staff_name(), ts,
+                       '管理者直接調整', leave_type, leave_hours))
+            # 同一天（或同一份固定班表）還在等審核的申請，已經由管理者決定了，一併結案
+            if kind == 'temp':
+                c.execute("UPDATE schedules SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = ? "
+                          "WHERE username = ? AND kind = 'temp' AND status = 'pending' AND day = ?",
+                          (admin.staff_name(), ts, '管理者已直接調整這一天', username, day))
+            else:
+                c.execute("UPDATE schedules SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = ? "
+                          "WHERE username = ? AND kind IN ('initial', 'change') AND status = 'pending'",
+                          (admin.staff_name(), ts, '管理者已直接調整固定班表', username))
+            c.commit()
+            admin.log_action((f'直接調整某一天的班（{day}）' + (f'・{leave_type}' if leave_type else '')) if kind == 'temp'
+                             else f'直接調整固定班表（{effective} 起）', username)
+            flash('班表已調整，立即生效')
+            return redirect(url_for('hr.manage_schedule_edit', username=username))
+        weeks2 = two_weeks(c, username)
+    finally:
+        c.close()
+    return render_template('hr/manage_schedule_edit.html', prof=prof, username=username, weekly=weekly, weeks2=weeks2,
+                           today=today_tw(), item_seconds=item_seconds, hm=hm)
 
 
 @bp.route('/manage/schedules', methods=['GET', 'POST'])
