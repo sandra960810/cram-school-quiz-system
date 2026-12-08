@@ -6,6 +6,12 @@
 .hrnav a.on { background: var(--primary); color: #fff; }
 .hrnav.admin { margin-top: -8px; }
 .hrnav .lbl { font-size: 12px; color: var(--muted); align-self: center; margin-left: 4px; }
+.hrview { display: inline-flex; background: #fff; box-shadow: var(--edge); border-radius: 999px; padding: 4px; gap: 4px; margin: 0 0 14px; }
+.hrview + .hrnav, .hrview + .hrnav.admin { margin-top: 0; }
+.hrview a { padding: 7px 16px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: bold; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.hrview a svg { width: 16px; height: 16px; }
+.hrview a.on { background: var(--primary); color: #fff; }
+@media (max-width: 640px) { .hrview { display: flex; } .hrview a { flex: 1; justify-content: center; } }
 .hrnav .n { background: var(--bad); color: #fff; border-radius: 999px; font-size: 11px; padding: 0 6px; }
 @media (max-width: 640px) {
   .hrnav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
@@ -29,20 +35,31 @@ table.t th { color: var(--muted); font-weight: normal; font-size: 13px; }
 </style>{% block hrhead %}{% endblock %}{% endblock %}
 {% block body %}
 {% set ep = request.endpoint %}
+{# 擁有者（開發者）可以切換「員工畫面」與「管理者畫面」，一次只顯示一排選單；其他管理者兩排都顯示（2026-12 使用者要求「只有我」） #}
+{% set can_switch = hr_is_owner() %}
+{% set on_admin = ep.startswith('hr.manage') or (ep == 'hr.calendar' and request.args.get('user') not in (None, staff_user().username)) %}
+{% if can_switch %}
+<nav class="hrview" aria-label="切換畫面">
+  <a class="{{ 'on' if not on_admin }}" href="{{ url_for('hr.home') }}">{{ icon('user') }}員工畫面</a>
+  <a class="{{ 'on' if on_admin }}" href="{{ url_for('hr.manage_people') }}">{{ icon('users') }}管理者畫面</a>
+</nav>
+{% endif %}
+{% if not (can_switch and on_admin) %}
 <nav class="hrnav">
   <a class="{{ 'on' if ep == 'hr.home' }}" href="{{ url_for('hr.home') }}">{{ icon('clock') }}打卡</a>
   <a class="{{ 'on' if ep in ('hr.announcements', 'hr.announcement') }}" href="{{ url_for('hr.announcements') }}">{{ icon('megaphone') }}公告</a>
-  <a class="{{ 'on' if ep == 'hr.calendar' and (request.args.get('user') in (None, staff_user().username)) }}" href="{{ url_for('hr.calendar') }}">{{ icon('calendar') }}工時日曆</a>
+  <a class="{{ 'on' if ep == 'hr.calendar' and not on_admin }}" href="{{ url_for('hr.calendar') }}">{{ icon('calendar') }}工時日曆</a>
   <a class="{{ 'on' if ep == 'hr.schedule' }}" href="{{ url_for('hr.schedule') }}">{{ icon('layers') }}我的排班</a>
   <a class="{{ 'on' if ep == 'hr.onboarding' }}" href="{{ url_for('hr.onboarding') }}">{{ icon('user') }}我的資料</a>
 </nav>
-  {% if hr_is_admin() %}
-<nav class="hrnav admin"><span class="lbl">管理</span>
-  <a class="{{ 'on' if ep in ('hr.manage_people', 'hr.manage_person') or (ep == 'hr.calendar' and request.args.get('user') not in (None, staff_user().username)) }}" href="{{ url_for('hr.manage_people') }}">{{ icon('users') }}員工與工時</a>
+{% endif %}
+{% if hr_is_admin() and (on_admin or not can_switch) %}
+<nav class="hrnav admin">{% if not can_switch %}<span class="lbl">管理</span>{% endif %}
+  <a class="{{ 'on' if ep in ('hr.manage_people', 'hr.manage_person') or (ep == 'hr.calendar' and on_admin) }}" href="{{ url_for('hr.manage_people') }}">{{ icon('users') }}員工與工時</a>
   <a class="{{ 'on' if ep in ('hr.manage_announcements', 'hr.manage_announcement') }}" href="{{ url_for('hr.manage_announcements') }}">{{ icon('megaphone') }}發公告</a>
   <a class="{{ 'on' if ep == 'hr.manage_schedules' }}" href="{{ url_for('hr.manage_schedules') }}">{{ icon('check-circle') }}排班審核</a>
   <a class="{{ 'on' if ep == 'hr.manage_settings' }}" href="{{ url_for('hr.manage_settings') }}">{{ icon('building') }}校區與設定</a>
 </nav>
-  {% endif %}
+{% endif %}
 {% block hrbody %}{% endblock %}
 {% endblock %}

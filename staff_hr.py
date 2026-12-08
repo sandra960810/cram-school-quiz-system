@@ -345,7 +345,7 @@ def profile_required(view):
 
 @bp.app_context_processor
 def _inject():
-    return {'hr_is_admin': is_hr_admin, 'hr_hm': hm, 'hr_fmt': fmt, 'hr_weekdays': WEEKDAYS, 'hr_emp_types': EMP_TYPES}
+    return {'hr_is_admin': is_hr_admin, 'hr_is_owner': lambda: bool(me()) and admin.is_owner(me()), 'hr_hm': hm, 'hr_fmt': fmt, 'hr_weekdays': WEEKDAYS, 'hr_emp_types': EMP_TYPES}
 
 
 # ---------------------------------------------------------------------------
