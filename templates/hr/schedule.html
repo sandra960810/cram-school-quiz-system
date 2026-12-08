@@ -1,10 +1,10 @@
 {% extends 'hr/_base.html' %}
 {% from 'hr/_week.html' import week_table, week_form with context %}
 {% block title %}我的排班{% endblock %}
-{% block hrhead %}{% include 'hr/_week_css.html' %}{% endblock %}
+{% block hrhead %}{% include 'hr/_week_css.html' %}<style>input[type=number] { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }</style>{% endblock %}
 {% block hrbody %}
 {% set st_names = {'pending': '等審核', 'approved': '已核准', 'rejected': '退回', 'cancelled': '已撤回'} %}
-{% set kind_names = {'initial': '固定班表', 'change': '長期更改', 'temp': '臨時變動'} %}
+{% set kind_names = {'initial': '固定班表', 'change': '長期更改', 'temp': '請假／改班'} %}
 {% if weekly %}
 <div class="panel">
   <h2>{{ icon('layers') }} 我的固定班表</h2>
@@ -34,14 +34,17 @@
 <div class="panel">
   <h2>{{ icon('refresh') }} 要改班？向主管申請</h2>
   <div class="hrnav" style="margin:8px 0 4px">
-    <a href="#" data-tab="temp" class="{{ 'on' if tab != 'change' }}">某一天臨時變動</a>
+    <a href="#" data-tab="temp" class="{{ 'on' if tab != 'change' }}">請假／某一天改班</a>
     <a href="#" data-tab="change" class="{{ 'on' if tab == 'change' }}">長期更改固定班表</a>
   </div>
   <form method="post" data-pane="temp" {{ 'hidden' if tab == 'change' }}>
     <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="temp">
-    <p class="muted">請假、代班、調課等只影響某一天的變動。那天不上班就把時間空著。</p>
+    <p class="muted">請假、代班、調課等只影響某一天的變動。請假要選假別、填請假時數；那天整天不上班就把上班時間空著。</p>
     <div class="row2"><div><label class="f">日期</label><input type="date" name="day" min="{{ today.isoformat() }}" required></div>
-    <div><label class="f">原因</label><input type="text" name="reason" maxlength="300" required placeholder="例如 請事假、和小美換班"></div></div>
+    <div><label class="f">假別</label><select name="leave_type" id="leave_type"><option value="">不是請假（代班、調課…）</option>{% for t in hr_leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div></div>
+    <div class="row2" id="leave_row" hidden><div><label class="f">請假時數</label><input type="number" name="leave_hours" min="0.5" max="24" step="0.5" placeholder="例如 8（一天）、4（半天）"></div>
+    <div>{% if bal %}<label class="f">我的特休</label><p class="muted" style="margin:6px 0 0">這一年度剩 <b>{{ hr_fmt_hours(bal.left) }}</b>（共 {{ bal.days }} 天，到 {{ bal.to.strftime('%Y/%m/%d') }}）</p>{% endif %}</div></div>
+    <label class="f">原因</label><input type="text" name="reason" maxlength="300" placeholder="例如 看醫生、和小美換班（請假可以空白）">
     <label class="f">那天的上班時間</label>
     <div class="wf-seg"><input type="time" name="s_d_0" step="300"> – <input type="time" name="e_d_0" step="300"></div>
     <div class="wf-seg" style="margin-top:6px"><input type="time" name="s_d_1" step="300"> – <input type="time" name="e_d_1" step="300"> <span class="muted">（第二段，可空白）</span></div>
@@ -65,7 +68,7 @@
   <table class="t cards"><thead><tr><th>種類</th><th>內容</th><th>狀態</th></tr></thead><tbody>
   {% for r in reqs %}<tr>
     <td><b>{{ kind_names[r.kind] }}</b><br><span class="muted">{{ hr_fmt(r.submitted_at, '%Y/%m/%d') }}</span></td>
-    <td data-label="內容">{% if r.kind == 'temp' %}{{ r.day }}：{% for x in r['items'] %}{{ x.start }}–{{ x.end }} {% else %}不上班{% endfor %}{% else %}每週 {{ hm(item_seconds(r['items'])) }}{% if r.kind == 'change' %}，{{ r.effective }} 起{% endif %}{% endif %}{% if r.reason %}<br><span class="muted">{{ r.reason }}</span>{% endif %}</td>
+    <td data-label="內容">{% if r.kind == 'temp' %}{% if r.leave_type %}<span class="chip leave">{{ r.leave_type }} {{ hr_fmt_hours(r.leave_hours) }}</span> {% endif %}{{ r.day }}：{% for x in r['items'] %}{{ x.start }}–{{ x.end }} {% else %}不上班{% endfor %}{% else %}每週 {{ hm(item_seconds(r['items'])) }}{% if r.kind == 'change' %}，{{ r.effective }} 起{% endif %}{% endif %}{% if r.reason %}<br><span class="muted">{{ r.reason }}</span>{% endif %}</td>
     <td data-label="狀態"><span class="chip {{ {'approved': 'ok', 'pending': 'warn', 'rejected': 'bad'}.get(r.status, '') }}">{{ st_names[r.status] }}</span>{% if r.review_note %}<br><span class="muted">{{ r.review_note }}</span>{% endif %}</td>
   </tr>{% endfor %}
   </tbody></table>
@@ -73,6 +76,14 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
+<script>
+(function () {
+  const sel = document.getElementById('leave_type'), row = document.getElementById('leave_row');
+  if (!sel) return;
+  const sync = () => { row.hidden = !sel.value; row.querySelector('input').required = !!sel.value; };
+  sel.addEventListener('change', sync); sync();
+})();
+</script>
 <script>
 document.querySelectorAll('[data-tab]').forEach(a => a.addEventListener('click', e => {
   e.preventDefault();

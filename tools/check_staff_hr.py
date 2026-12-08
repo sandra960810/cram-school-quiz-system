@@ -294,6 +294,51 @@ check(tmp_day and tmp_day['temp'] and tmp_day['items'] == [], '臨時變動核�
 check(fel.get('/admin/hr/manage/schedules').status_code == 200 and amy.get('/admin/hr/schedule').status_code == 200,
       '排班頁與審核頁正常')
 
+print('特休與假別')
+D = staff_hr.date
+al = staff_hr.annual_leave
+check([staff_hr.leave_days_for(m) for m in (5, 6, 12, 24, 36, 48, 60, 108, 120, 132, 240, 300)] ==
+      [0, 3, 7, 10, 14, 14, 15, 15, 16, 17, 26, 30], '勞基法第 38 條各年資的特休天數')
+x = al('2025-03-15', D(2026, 12, 8))
+check(x['days'] == 7 and x['from'] == D(2026, 3, 15) and x['to'] == D(2027, 3, 14) and x['next_days'] == 10,
+      '滿 1 年 7 天，年度從到職週年起算')
+x = al('2026-07-01', D(2026, 12, 8))
+check(x['days'] == 0 and x['next_from'] == D(2027, 1, 1) and x['next_days'] == 3, '未滿 6 個月沒有特休，顯示幾號起有 3 天')
+x = al('2026-01-31', D(2026, 7, 31))
+check(x['days'] == 3 and x['from'] == D(2026, 7, 31), '月底到職：滿 6 個月算到同一天（7/31）')
+check(staff_hr.fmt_hours(20) == '2 天 4 小時' and staff_hr.fmt_hours(0) == '0 小時', '時數顯示成幾天幾小時')
+lday = staff_hr.today_tw() + staff_hr.timedelta(days=10)
+amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'temp', 'day': str(lday), 'leave_type': '特休', 'leave_hours': '8'})
+check(db.execute("SELECT COUNT(*) FROM schedules WHERE leave_type = '特休'").fetchone()[0] == 0, '到職未滿 6 個月不能請特休')
+db.execute("UPDATE profiles SET start_date = '2023-01-01' WHERE username = 'amy'"); db.commit()
+amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'temp', 'day': str(lday), 'leave_type': '特休', 'leave_hours': '8'})
+row = db.execute("SELECT id, leave_hours, status FROM schedules WHERE leave_type = '特休'").fetchone()
+check(row and row['leave_hours'] == 8 and row['status'] == 'pending', '年資 3 年可以請特休（不用寫原因）')
+c2 = staff_hr.conn()
+b = staff_hr.leave_balance(c2, 'amy', staff_hr.profile_of('amy', c2))
+c2.close()
+check(b['days'] == 14 and b['left'] == 14 * 8 - 8, '等審核的特休先從剩餘時數扣掉')
+amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'temp', 'day': str(lday + staff_hr.timedelta(days=1)), 'leave_type': '特休', 'leave_hours': '23'})
+for i in range(5):
+    amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'temp', 'day': str(lday + staff_hr.timedelta(days=2 + i)),
+                                         'leave_type': '特休', 'leave_hours': '24'})
+check(db.execute("SELECT SUM(leave_hours) FROM schedules WHERE leave_type = '特休'").fetchone()[0] <= 14 * 8, '超過剩餘特休擋下')
+amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'temp', 'day': str(lday), 'leave_type': '病假', 'leave_hours': '4',
+                                     's_d_0': '14:00', 'e_d_0': '18:00'})
+amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'temp', 'day': str(lday), 'leave_type': '颱風假', 'leave_hours': '4'})
+check(db.execute("SELECT COUNT(*) FROM schedules WHERE leave_type = '病假'").fetchone()[0] == 1 and
+      db.execute("SELECT COUNT(*) FROM schedules WHERE leave_type = '颱風假'").fetchone()[0] == 0, '可以選其他假別，不在清單的假別擋下')
+fel.post('/admin/hr/manage/schedules', data={'csrf': 'tok-felicity.e', 'id': row['id'], 'action': 'approve'})
+c2 = staff_hr.conn()
+pl = staff_hr.schedule_for_day(c2, 'amy', lday)
+c2.close()
+h = amy.get('/admin/hr/schedule').get_data(as_text=True)
+check('請假／某一天改班' in h and 'name="leave_type"' in h and '特休 1 天' in h, '排班頁標明「請假／改班」區、有假別、紀錄顯示假別')
+check('特休' in fel.get('/admin/hr/manage/schedules').get_data(as_text=True), '審核頁看得到假別與時數')
+check('剩 ' in fel.get('/admin/hr/manage/people').get_data(as_text=True), '員工列表顯示剩餘特休')
+check('我的特休' in amy.get('/admin/hr/').get_data(as_text=True), '正職員工打卡區首頁有「我的特休」')
+db.execute("UPDATE profiles SET start_date = '2026-12-01' WHERE username = 'amy'"); db.commit()
+
 print('打卡區管理者')
 r = fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'hr_on', 'username': 'amy'})
 check(r.status_code == 403, '非擁有者不能指定打卡區管理者')
