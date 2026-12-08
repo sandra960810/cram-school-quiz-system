@@ -5,6 +5,7 @@
 .camp form { display: grid; grid-template-columns: 1.3fr 1.3fr .8fr auto; gap: 8px; align-items: end; }
 .camp label { font-size: 12px; color: var(--muted); }
 .camp .tools { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; margin-top: 6px; }
+form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; color: var(--muted); } form.notify .row { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 640px) { .camp form { grid-template-columns: 1fr 1fr; } .camp form .btn { grid-column: 1 / -1; } }
 </style>{% endblock %}
 {% block hrbody %}
@@ -29,6 +30,17 @@
     </div>
   </div>
   {% endfor %}
+</div>
+<div class="panel">
+  <h2>{{ icon('mail') }} 請假／排班申請通知信</h2>
+  <p class="muted">有人送出請假、某一天改班或固定班表申請時，網站會寄信到下面的信箱，不用每天上來看。可以填好幾個，用逗號隔開；清空就不寄。</p>
+  {% if not mail_ready %}<p class="chip warn">網站還沒設定寄件帳號，暫時寄不出去</p>{% endif %}
+  <form method="post" class="notify">
+    <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+    <label>通知信箱<input type="text" name="notify_email" value="{{ notify_to|join(', ') }}" inputmode="email" placeholder="例如 boss@example.com"></label>
+    <div class="row"><button class="btn small" name="action" value="notify">儲存</button>
+      <button class="btn small ghost" name="action" value="notify_test">寄一封測試信</button></div>
+  </form>
 </div>
 <div class="panel">
   <h2>{{ icon('shield') }} 打卡區管理者</h2>

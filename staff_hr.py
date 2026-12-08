@@ -132,6 +132,7 @@ CREATE TABLE IF NOT EXISTS breaks (id INTEGER PRIMARY KEY AUTOINCREMENT, shift_i
 CREATE TABLE IF NOT EXISTS schedules (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, kind TEXT, status TEXT,
     items TEXT, day TEXT DEFAULT '', effective TEXT DEFAULT '', reason TEXT DEFAULT '', submitted_at INTEGER,
     reviewed_by TEXT DEFAULT '', reviewed_at INTEGER, review_note TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 """
 
 
@@ -1122,6 +1123,13 @@ def schedule():
                       "leave_type, leave_hours) VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)",
                       (u['username'], kind, json.dumps(items), day, effective, reason, now_ts(), leave_type, leave_hours))
             c.commit()
+            try:
+                prof = profile_of(u['username'], c) or {}
+                notify_request(prof.get('name') or u.get('name') or u['username'], kind,
+                               dict(items=items, day=day, effective=effective, reason=reason,
+                                    leave_type=leave_type, leave_hours=leave_hours))
+            except Exception:
+                pass        # 通知信出錯不能影響申請
             admin.log_action({'initial': '送出固定班表', 'change': '申請更改班表', 'temp': f'申請請假／改班（{day}）' + (f'・{leave_type} {leave_hours:g} 小時' if leave_type else '')}[kind],
                              u['username'])
             flash('已送出，等主管審核。審核結果會顯示在這一頁。')
@@ -1276,6 +1284,94 @@ def manage_file(file_id):
     return resp
 
 
+# ---------------------------------------------------------------------------
+# 新的排班／請假申請寄信通知管理者（2026-12 使用者要求「有新的請假或排班申請時寄信通知管理者，不用每天上去看」）
+# 寄件帳號沿用官網諮詢通知的 instance/mail.json（lead_mail）；收件人在「校區與設定」填，
+# 沒填過就不寄（使用者說信箱另外定）。在背景寄，寄失敗不影響申請，結果記在 instance/mail_log.txt
+# ---------------------------------------------------------------------------
+
+REQ_KIND_NAMES = {'initial': '第一次固定班表', 'change': '長期更改班表', 'temp': '請假／某一天改班'}
+EMAIL_RE = re.compile(r'^[^@\s,]+@[^@\s,]+\.[^@\s,]+$')
+
+
+def get_setting(key, default=None, c=None):
+    own = c is None
+    c = c or conn()
+    try:
+        r = c.execute('SELECT value FROM settings WHERE key = ?', (key,)).fetchone()
+    finally:
+        if own:
+            c.close()
+    return r['value'] if r else default
+
+
+def set_setting(key, value):
+    c = conn()
+    try:
+        c.execute('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', (key, value))
+        c.commit()
+    finally:
+        c.close()
+
+
+def notify_emails(c=None):
+    """排班／請假通知要寄給誰（list）。使用者要求「信箱另外定」：沒設定過就不寄。"""
+    v = get_setting('notify_email', '', c) or ''
+    return [x.strip() for x in v.split(',') if x.strip()]
+
+
+def request_mail(name, kind, row):
+    """組出通知信的主旨與內文（只寫審核需要的內容，不放個資）。"""
+    kn = REQ_KIND_NAMES.get(kind, kind)
+    lines = [f'申請人：{name}', f'種類：{kn}']
+    if kind == 'temp':
+        lines.append(f"日期：{row.get('day')}")
+        if row.get('leave_type'):
+            lines.append(f"假別：{row['leave_type']}　{fmt_hours(row.get('leave_hours') or 0)}")
+        segs = '、'.join(f"{x['start']}–{x['end']}" for x in row.get('items') or [])
+        lines.append('那天的班：' + (segs or '整天不上班'))
+    else:
+        if row.get('effective'):
+            lines.append(f"從哪天開始：{row['effective']}")
+        by_day = {}
+        for x in row.get('items') or []:
+            by_day.setdefault(x.get('wd'), []).append(f"{x['start']}–{x['end']}")
+        if by_day:
+            lines.append('每週班表：' + '；'.join(f"週{WEEKDAYS[int(d)]} {'、'.join(v)}" for d, v in sorted(by_day.items(), key=lambda t: int(t[0]))))
+    if row.get('reason'):
+        lines.append(f"原因：{row['reason']}")
+    import school_site
+    link = (school_site.base_url() or 'https://www.tlc.tw').rstrip('/') + '/admin/hr/manage/schedules'
+    subject = f"【排班申請】{name} {kn}" + (f"（{row.get('day')}{'・' + row['leave_type'] if row.get('leave_type') else ''}）" if kind == 'temp' else '')
+    body = ('打卡區有一筆新的申請等你審核：\n\n' + '\n'.join(lines) +
+            f'\n\n到這裡審核：{link}\n（要先登入工作人員後台）\n\n這封信是打卡區自動寄出的，不用回覆。')
+    return subject, body
+
+
+def notify_request(name, kind, row):
+    """在背景寄通知信；沒設定寄件帳號或收件人就略過（記在 mail_log）。"""
+    import lead_mail
+    try:
+        to = notify_emails()
+    except Exception:
+        to = []
+    cfg = lead_mail.load_config()
+    if not to or not cfg:
+        lead_mail.log(f"排班申請通知沒寄：{'還沒設定寄件帳號' if not cfg else '沒有收件人'}（{name} {REQ_KIND_NAMES.get(kind, kind)}）")
+        return None
+    subject, body = request_mail(name, kind, row)
+
+    def run():
+        try:
+            lead_mail.send(cfg, to, subject, body)
+            lead_mail.log(f'排班申請通知已寄給 {len(to)} 人：{subject}')
+        except Exception as e:
+            lead_mail.log(f'排班申請通知寄送失敗：{subject}：{type(e).__name__}: {e}')
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    return t
+
+
 @bp.route('/manage/settings', methods=['GET', 'POST'])
 @hr_admin_required
 def manage_settings():
@@ -1304,6 +1400,31 @@ def manage_settings():
             c.close()
             admin.log_action(f"設定校區打卡位置（{camp['label']}，範圍 {radius} 公尺）")
             flash(f"{camp['label']}的打卡位置已更新")
+        elif action == 'notify':
+            raw = request.form.get('notify_email') or ''
+            mails = [x.strip() for x in re.split(r'[,，;；\s]+', raw) if x.strip()]
+            bad = [m for m in mails if not EMAIL_RE.match(m)]
+            if bad or len(mails) > 10:
+                flash('電子郵件格式不對：' + '、'.join(bad[:3]) if bad else '最多 10 個信箱', 'warn')
+                return redirect(url_for('hr.manage_settings'))
+            set_setting('notify_email', ', '.join(mails))
+            admin.log_action('設定排班／請假通知信箱：' + (', '.join(mails) or '不寄'))
+            flash('通知信箱已更新' if mails else '已關閉排班／請假通知信')
+        elif action == 'notify_test':
+            import lead_mail
+            to, cfg = notify_emails(), lead_mail.load_config()
+            if not cfg:
+                flash('網站還沒設定寄件帳號，寄不出去', 'warn')
+            elif not to:
+                flash('還沒有填通知信箱', 'warn')
+            else:
+                try:
+                    lead_mail.send(cfg, to, '【排班申請】測試信', '這是打卡區的測試信。之後有新的請假或排班申請，會寄到這個信箱。')
+                    lead_mail.log('排班申請通知測試信已寄出')
+                    flash('測試信已寄到：' + ', '.join(to))
+                except Exception as e:
+                    lead_mail.log(f'排班申請通知測試信失敗：{type(e).__name__}: {e}')
+                    flash('寄送失敗，請稍後再試', 'warn')
         elif action in ('hr_on', 'hr_off'):
             if not owner:
                 abort(403, description='只有擁有者或 admin 帳號能指定打卡區管理者')
@@ -1320,8 +1441,10 @@ def manage_settings():
         return redirect(url_for('hr.manage_settings'))
     accounts = [dict(a, hr=is_hr_admin(a), full=is_hr_full(a)) for a in staff_accounts().values()]
     accounts.sort(key=lambda a: (not a['hr'], a['username']))
+    import lead_mail
     return render_template('hr/manage_settings.html', campuses=campuses(), accounts=accounts, owner=owner,
-                           owner_name=admin.owner_name())
+                           owner_name=admin.owner_name(), notify_to=notify_emails(),
+                           mail_ready=bool(lead_mail.load_config()))
 
 
 def register(app):
