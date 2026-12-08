@@ -140,6 +140,10 @@ def conn():
     c = sqlite3.connect(db_path(), timeout=10)
     c.row_factory = sqlite3.Row
     c.executescript(SCHEMA)
+    cols = {r['name'] for r in c.execute('PRAGMA table_info(schedules)')}
+    for col, typ in (('leave_type', "TEXT DEFAULT ''"), ('leave_hours', 'REAL DEFAULT 0')):
+        if col not in cols:     # 假別、請假時數（2026-12 加上）
+            c.execute(f'ALTER TABLE schedules ADD COLUMN {col} {typ}')
     have = {r['slug'] for r in c.execute('SELECT slug FROM campuses')}
     for slug, (lat, lng) in CAMPUS_COORDS.items():
         if slug not in have:
@@ -345,7 +349,7 @@ def profile_required(view):
 
 @bp.app_context_processor
 def _inject():
-    return {'hr_is_admin': is_hr_admin, 'hr_is_owner': lambda: bool(me()) and admin.is_owner(me()), 'hr_hm': hm, 'hr_fmt': fmt, 'hr_weekdays': WEEKDAYS, 'hr_emp_types': EMP_TYPES}
+    return {'hr_annual_leave': annual_leave, 'hr_fmt_hours': fmt_hours, 'hr_leave_types': LEAVE_TYPES, 'hr_is_admin': is_hr_admin, 'hr_is_owner': lambda: bool(me()) and admin.is_owner(me()), 'hr_hm': hm, 'hr_fmt': fmt, 'hr_weekdays': WEEKDAYS, 'hr_emp_types': EMP_TYPES}
 
 
 # ---------------------------------------------------------------------------
@@ -548,10 +552,11 @@ def home():
         sched = schedule_for_day(c, u['username'], today) if prof else None
         camp = campus_of(prof['campus'], c) if prof else None
         alerts = admin_alerts(c) if is_hr_admin(u) else None
+        bal = leave_balance(c, u['username'], prof)
     finally:
         c.close()
     return render_template('hr/home.html', prof=prof, st=st, unsigned=unsigned, today_rows=today_rows,
-                           map_points=shift_points(today_rows), accuracy_allow=ACCURACY_ALLOW,
+                           map_points=shift_points(today_rows), bal=bal, accuracy_allow=ACCURACY_ALLOW,
                            today_work=sum(r['work'] for r in today_rows), sched=sched, camp=camp, alerts=alerts)
 
 
@@ -616,6 +621,88 @@ def clock():
 def day_bounds(d):
     start = int(datetime(d.year, d.month, d.day, tzinfo=TW).timestamp())
     return start, start + 86400
+
+
+# 假別（勞動基準法、性別平等工作法、勞工請假規則）；請假時在「請假／改班」選（2026-12 使用者要求「請假可以選擇特休或其他假別」）
+LEAVE_TYPES = ['特休', '事假', '病假', '生理假', '婚假', '喪假', '公假', '公傷病假', '產假', '陪產檢及陪產假', '家庭照顧假', '補休', '其他']
+DAY_HOURS = 8    # 特休一天以 8 小時計
+
+
+def leave_used(c, username, start, end):
+    """[start, end] 期間已核准＋等審核的特休時數。"""
+    return float(c.execute(
+        "SELECT COALESCE(SUM(leave_hours), 0) FROM schedules WHERE username = ? AND kind = 'temp' AND leave_type = '特休' "
+        "AND status IN ('approved', 'pending') AND day >= ? AND day <= ?",
+        (username, start.isoformat(), end.isoformat())).fetchone()[0] or 0)
+
+
+def leave_balance(c, username, prof, day=None):
+    """那一天所在年度的特休：annual_leave 再加 {hours, used, left}（時數）；兼職或還沒有特休回 None。"""
+    if not prof or prof.get('emp_type') != 'full':
+        return None
+    al = annual_leave(prof.get('start_date'), day)
+    if not al or not al['days']:
+        return None
+    used = leave_used(c, username, al['from'], al['to'])
+    return dict(al, hours=al['days'] * DAY_HOURS, used=used, left=al['days'] * DAY_HOURS - used)
+
+
+def fmt_hours(h):
+    """時數 → 「2 天 4 小時」（一天 8 小時）。"""
+    h = round(float(h or 0) * 2) / 2
+    d, r = divmod(h, DAY_HOURS)
+    out = (f'{int(d)} 天' if d else '') + (f' {r:g} 小時' if r else '')
+    return out.strip() or '0 小時'
+
+
+def _add_months(d, n):
+    y, m = divmod(d.month - 1 + n, 12)
+    y += d.year
+    m += 1
+    return date(y, m, min(d.day, monthrange(y, m)[1]))
+
+
+def leave_days_for(months):
+    """勞基法第 38 條：工作滿 months 個月時，這一年度的特休天數。"""
+    if months < 6:
+        return 0
+    if months < 12:
+        return 3
+    years = months // 12
+    if years < 2:
+        return 7
+    if years < 3:
+        return 10
+    if years < 5:
+        return 14
+    if years < 10:
+        return 15
+    return min(30, 15 + years - 9)      # 滿 10 年起每年加 1 天，最多 30 天
+
+
+def annual_leave(start_date, today=None):
+    """依到職日期算特休（週年制，2026-12 使用者要求「正職員工依勞基法根據年資拿特休」）。
+    回傳 {days, from, to, next_from, next_days, seniority}；還沒滿 6 個月 days＝0。"""
+    try:
+        hire = date.fromisoformat(str(start_date))
+    except (TypeError, ValueError):
+        return None
+    today = today or today_tw()
+    if hire > today:
+        return {'days': 0, 'from': None, 'to': None, 'next_from': _add_months(hire, 6), 'next_days': 3, 'seniority': '尚未到職'}
+    months = (today.year - hire.year) * 12 + today.month - hire.month - (1 if today.day < hire.day else 0)
+    # 這一年度從哪天開始：滿 6 個月、滿 1 年、滿 2 年…
+    marks = [6] + [12 * k for k in range(1, 60)]
+    cur = max([m for m in marks if m <= months], default=None)
+    nxt = min(m for m in marks if m > months)
+    y, mo = divmod(months, 12)
+    seniority = (f'{y} 年 ' if y else '') + f'{mo} 個月'
+    out = {'days': leave_days_for(months), 'next_from': _add_months(hire, nxt), 'next_days': leave_days_for(nxt),
+           'seniority': seniority, 'from': None, 'to': None}
+    if cur is not None:
+        out['from'] = _add_months(hire, cur)
+        out['to'] = _add_months(hire, nxt) - timedelta(days=1)
+    return out
 
 
 def shift_points(shifts):
@@ -920,7 +1007,8 @@ def schedule_for_day(c, username, d):
     t = c.execute("SELECT * FROM schedules WHERE username = ? AND kind = 'temp' AND status = 'approved' AND day = ? "
                   "ORDER BY id DESC LIMIT 1", (username, d.isoformat())).fetchone()
     if t:
-        return {'items': json.loads(t['items']), 'temp': True, 'reason': t['reason']}
+        return {'items': json.loads(t['items']), 'temp': True, 'reason': t['reason'],
+                'leave_type': t['leave_type'] or '', 'leave_hours': t['leave_hours'] or 0}
     w = current_weekly(c, username, d)
     if not w:
         return None
@@ -962,7 +1050,8 @@ def schedule():
             if kind == 'change' and not weekly:
                 kind = 'initial'
             error, items = parse_items(weekly=kind != 'temp')
-            day = effective = ''
+            day = effective = leave_type = ''
+            leave_hours = 0
             if not error and kind == 'temp':
                 day = request.form.get('day') or ''
                 try:
@@ -970,8 +1059,24 @@ def schedule():
                         error = '臨時變動只能申請最近一週以後的日期'
                 except ValueError:
                     error = '請選擇日期'
-                if not reason and not error:
-                    error = '請寫原因（例如請假、代班、調課）'
+                leave_type = (request.form.get('leave_type') or '').strip()
+                if not reason and not error and not leave_type:
+                    error = '請寫原因（例如代班、調課）'
+                if leave_type and leave_type not in LEAVE_TYPES:
+                    error = error or '假別不正確'
+                if leave_type and not error:
+                    try:
+                        leave_hours = round(float(request.form.get('leave_hours') or 0) * 2) / 2
+                    except ValueError:
+                        leave_hours = 0
+                    if not (0.5 <= leave_hours <= 24):
+                        error = '請填請假時數（半小時為單位）'
+                if leave_type == '特休' and not error:
+                    bal = leave_balance(c, u['username'], profile_of(u['username'], c), date.fromisoformat(day))
+                    if not bal:
+                        error = '你那天還沒有特休可以請（正職到職滿 6 個月才有）'
+                    elif leave_hours > bal['left']:
+                        error = '特休不夠：那個年度只剩 ' + fmt_hours(bal['left'])
             elif not error:
                 if not items:
                     error = '請至少填一個時段'
@@ -988,19 +1093,20 @@ def schedule():
             if error:
                 flash(error, 'warn')
                 return redirect(url_for('hr.schedule', tab=kind))
-            c.execute('INSERT INTO schedules (username, kind, status, items, day, effective, reason, submitted_at) '
-                      "VALUES (?, ?, 'pending', ?, ?, ?, ?, ?)",
-                      (u['username'], kind, json.dumps(items), day, effective, reason, now_ts()))
+            c.execute('INSERT INTO schedules (username, kind, status, items, day, effective, reason, submitted_at, '
+                      "leave_type, leave_hours) VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)",
+                      (u['username'], kind, json.dumps(items), day, effective, reason, now_ts(), leave_type, leave_hours))
             c.commit()
-            admin.log_action({'initial': '送出固定班表', 'change': '申請更改班表', 'temp': f'申請臨時變動（{day}）'}[kind],
+            admin.log_action({'initial': '送出固定班表', 'change': '申請更改班表', 'temp': f'申請請假／改班（{day}）' + (f'・{leave_type} {leave_hours:g} 小時' if leave_type else '')}[kind],
                              u['username'])
             flash('已送出，等主管審核。審核結果會顯示在這一頁。')
             return redirect(url_for('hr.schedule'))
         reqs = requests_of(c, u['username'])
+        bal = leave_balance(c, u['username'], profile_of(u['username'], c))
     finally:
         c.close()
     return render_template('hr/schedule.html', weekly=weekly, pending=dict(pending, items=json.loads(pending['items'])) if pending else None,
-                           reqs=reqs, today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
+                           reqs=reqs, bal=bal, today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
 
 
 @bp.route('/manage/schedules', methods=['GET', 'POST'])
@@ -1019,7 +1125,7 @@ def manage_schedules():
                           ('approved' if action == 'approve' else 'rejected', admin.staff_name(), now_ts(),
                            (request.form.get('note') or '').strip()[:200], sid))
                 c.commit()
-                kind = {'initial': '固定班表', 'change': '班表更改', 'temp': f"臨時變動（{r['day']}）"}[r['kind']]
+                kind = {'initial': '固定班表', 'change': '班表更改', 'temp': f"請假／改班（{r['day']}）"}[r['kind']]
                 admin.log_action(('核准' if action == 'approve' else '退回') + kind, r['username'])
                 flash(('已核准' if action == 'approve' else '已退回') + f"{kind}")
             return redirect(url_for('hr.manage_schedules'))
@@ -1089,6 +1195,8 @@ def manage_people():
                 days = month_data(c, p['username'], year, month)
                 p['month_work'] = sum(v['work'] for v in days.values())
                 p['month_days'] = len(days)
+                bal = leave_balance(c, p['username'], p['profile'])
+                p['leave_left'] = bal['left'] if bal else 0
     finally:
         c.close()
     camp_names = {x['slug']: x['label'] for x in campuses()}

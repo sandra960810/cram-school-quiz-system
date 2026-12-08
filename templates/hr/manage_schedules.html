@@ -3,7 +3,7 @@
 {% block title %}排班審核{% endblock %}
 {% block hrhead %}{% include 'hr/_week_css.html' %}{% endblock %}
 {% block hrbody %}
-{% set kind_names = {'initial': '第一次固定班表', 'change': '長期更改', 'temp': '臨時變動'} %}
+{% set kind_names = {'initial': '第一次固定班表', 'change': '長期更改', 'temp': '請假／改班'} %}
 <div class="panel" {% if pending %}style="box-shadow:0 0 0 2px var(--warn)"{% endif %}>
   <h2>{{ icon('check-circle') }} 等審核（{{ pending|length }}）</h2>
   {% for r in pending %}
@@ -12,7 +12,7 @@
       <span class="muted">{{ hr_fmt(r.submitted_at, '%Y/%m/%d %H:%M') }} 送出{% if r.kind == 'change' %}・{{ r.effective }} 起{% endif %}</span></p>
     {% if r.reason %}<p class="muted" style="margin:0 0 8px">原因：{{ r.reason }}</p>{% endif %}
     {% if r.kind == 'temp' %}
-      <p style="margin:0 0 8px">{{ r.day }}：{% for x in r['items'] %}{{ x.start }}–{{ x.end }} {% else %}<b>不上班</b>{% endfor %}</p>
+      <p style="margin:0 0 8px">{% if r.leave_type %}<span class="chip leave">{{ r.leave_type }} {{ hr_fmt_hours(r.leave_hours) }}</span> {% endif %}{{ r.day }}：{% for x in r['items'] %}{{ x.start }}–{{ x.end }} {% else %}<b>不上班</b>{% endfor %}</p>
     {% else %}
       {% if r.current %}<p class="muted" style="margin:0 0 4px">目前的班表（每週 {{ hm(item_seconds(r.current['items'])) }}）</p>{{ week_table(r.current['items']) }}<p class="muted" style="margin:8px 0 4px">申請的新班表（每週 {{ hm(item_seconds(r['items'])) }}）</p>{% else %}<p class="muted" style="margin:0 0 4px">每週 {{ hm(item_seconds(r['items'])) }}</p>{% endif %}
       {{ week_table(r['items']) }}
@@ -39,7 +39,7 @@
 <div class="panel">
   <h2>最近審核</h2>
   <table class="t cards"><thead><tr><th>員工</th><th>種類</th><th>結果</th></tr></thead><tbody>
-  {% for r in recent %}<tr><td><b>{{ r.name }}</b></td><td data-label="種類">{{ kind_names[r.kind] }}{% if r.kind == 'temp' %}（{{ r.day }}）{% endif %}</td>
+  {% for r in recent %}<tr><td><b>{{ r.name }}</b></td><td data-label="種類">{{ kind_names[r.kind] }}{% if r.kind == 'temp' %}（{{ r.day }}{% if r.leave_type %}・{{ r.leave_type }} {{ hr_fmt_hours(r.leave_hours) }}{% endif %}）{% endif %}</td>
   <td data-label="結果"><span class="chip {{ 'ok' if r.status == 'approved' else 'bad' }}">{{ '核准' if r.status == 'approved' else '退回' }}</span> <span class="muted">{{ r.reviewed_by }}・{{ hr_fmt(r.reviewed_at, '%m/%d') }}</span></td></tr>{% endfor %}
   </tbody></table>
 </div>

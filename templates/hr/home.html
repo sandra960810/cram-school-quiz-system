@@ -33,6 +33,7 @@
 .ann b { flex: 1; }
 .list-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; gap: 8px; }
 .list-row:last-child { border-bottom: none; }
+.leave .lv-num { font-size: 15px; } .leave .lv-num b { font-size: 34px; font-weight: 800; }
 .alert-box { box-shadow: 0 0 0 2px var(--warn); }
 </style>{% endblock %}
 {% block hrbody %}
@@ -71,11 +72,26 @@
   <div class="where">{{ icon('building') }} 任職校區：{{ camp.label if camp else '未設定' }}{% if camp and camp.lat is not none %}（距離 {{ camp.radius }} 公尺內才能上下班打卡）{% endif %}</div>
 </div>
 
+{% if prof.emp_type == 'full' %}{% set al = hr_annual_leave(prof.start_date) %}{% if al %}
+<div class="panel leave">
+  <h2>{{ icon('calendar') }} 我的特休</h2>
+  {% if al.days %}
+  <div class="lv-num">剩 <b>{{ hr_fmt_hours(bal.left) if bal else al.days ~ ' 天' }}</b>{% if bal and bal.used %} <span class="muted">（共 {{ al.days }} 天，已請 {{ hr_fmt_hours(bal.used) }}）</span>{% else %} <span class="muted">（共 {{ al.days }} 天）</span>{% endif %}</div>
+  <p class="muted" style="margin:4px 0 0">這一年度：{{ al.from.strftime('%Y/%m/%d') }}～{{ al.to.strftime('%Y/%m/%d') }}・年資 {{ al.seniority }}</p>
+  <p class="muted" style="margin:4px 0 0">{{ al.next_from.strftime('%Y/%m/%d') }} 起，下一年度有 {{ al.next_days }} 天</p>
+  {% else %}
+  <p style="margin:4px 0 0">到職滿 6 個月（{{ al.next_from.strftime('%Y/%m/%d') }}）起有 <b>{{ al.next_days }} 天</b>特休。</p>
+  {% endif %}
+  <p style="margin:8px 0 0"><a class="linkbtn" href="{{ url_for('hr.schedule') }}">請特休或其他假 →</a></p>
+  <p class="muted" style="margin:8px 0 0;font-size:12px">依勞動基準法第 38 條、以到職日起算（週年制）。年度結束沒休完的天數依法要折算工資或經雙方同意遞延一年。</p>
+</div>
+{% endif %}{% endif %}
 <div class="grid2">
   <div class="panel">
     <h2>今天的班</h2>
     {% if sched %}
-      {% for x in sched['items'] %}<div class="list-row"><span>{{ x.start }}–{{ x.end }}</span>{% if sched.temp %}<span class="chip warn">臨時變動</span>{% endif %}</div>{% else %}<p class="muted">今天排休{% if sched.reason %}（{{ sched.reason }}）{% endif %}</p>{% endfor %}
+      {% if sched.leave_type %}<p style="margin:0 0 6px"><span class="chip leave">{{ sched.leave_type }} {{ hr_fmt_hours(sched.leave_hours) }}</span></p>{% endif %}
+      {% for x in sched['items'] %}<div class="list-row"><span>{{ x.start }}–{{ x.end }}</span>{% if sched.temp %}<span class="chip warn">請假／改班</span>{% endif %}</div>{% else %}<p class="muted">今天{{ '請假' if sched.leave_type else '排休' }}{% if sched.reason %}（{{ sched.reason }}）{% endif %}</p>{% endfor %}
     {% else %}<p class="muted">今天沒有排班。{% if not sched %}<a class="linkbtn" href="{{ url_for('hr.schedule') }}">看我的排班 →</a>{% endif %}</p>{% endif %}
   </div>
   <div class="panel">
