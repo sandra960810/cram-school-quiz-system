@@ -353,6 +353,55 @@ h = fel.get('/admin/hr/manage/schedules').get_data(as_text=True)
 check('大家的班表（這週＋下週）' in h and 'class="dw"' in h, '排班審核的大家班表標出請假與改班')
 db.execute("UPDATE profiles SET start_date = '2026-12-01' WHERE username = 'amy'"); db.commit()
 
+print('請假／排班申請寄信通知')
+import lead_mail  # noqa: E402
+sent = []
+lead_mail.log = lambda msg: None
+lead_mail.send = lambda cfg, to, subject, body: sent.append((list(to), subject, body))
+lead_mail.load_config = lambda: {'user': 'x@example.com', 'password': 'p'}
+
+
+def post_and_wait(data):
+    th = []
+    orig = staff_hr.notify_request
+
+    def spy(*a, **kw):
+        t = orig(*a, **kw)
+        th.append(t)
+        return t
+    staff_hr.notify_request = spy
+    try:
+        amy.post('/admin/hr/schedule', data=data)
+    finally:
+        staff_hr.notify_request = orig
+    for t in th:
+        if t:
+            t.join(5)
+
+
+nday = staff_hr.today_tw() + staff_hr.timedelta(days=20)
+post_and_wait({'csrf': 'tok-amy', 'kind': 'temp', 'day': str(nday), 'leave_type': '事假', 'leave_hours': '3', 'reason': '家裡有事'})
+check(not sent, '還沒填通知信箱就不寄（信箱另外定）')
+r = amy.post('/admin/hr/manage/settings', data={'csrf': 'tok-amy', 'action': 'notify', 'notify_email': 'a@b.com'})
+check(r.status_code in (302, 403) and staff_hr.notify_emails() == [], '員工不能改通知信箱')
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'notify', 'notify_email': 'bad-mail'})
+check(staff_hr.notify_emails() == [], '信箱格式不對擋下')
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'notify', 'notify_email': 'boss@example.com，hr@example.com'})
+check(staff_hr.notify_emails() == ['boss@example.com', 'hr@example.com'], '管理者可以填通知信箱（多個）')
+post_and_wait({'csrf': 'tok-amy', 'kind': 'temp', 'day': str(nday + staff_hr.timedelta(days=1)), 'leave_type': '事假', 'leave_hours': '3', 'reason': '家裡有事'})
+check(len(sent) == 1 and sent[0][0] == ['boss@example.com', 'hr@example.com'] and '事假' in sent[0][1]
+      and '/admin/hr/manage/schedules' in sent[0][2] and '家裡有事' in sent[0][2], '新的請假申請寄信給通知信箱，信裡有假別、原因、審核連結')
+check(all(k not in sent[0][2] for k in ('A123', '身分證')), '通知信不放個資')
+h = fel.get('/admin/hr/manage/settings').get_data(as_text=True)
+check('請假／排班申請通知信' in h and 'boss@example.com' in h, '設定頁有通知信箱')
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'notify_test'})
+check(len(sent) == 2 and '測試信' in sent[1][1], '可以寄測試信')
+lead_mail.send = lambda *a: (_ for _ in ()).throw(OSError('smtp down'))
+post_and_wait({'csrf': 'tok-amy', 'kind': 'temp', 'day': str(nday + staff_hr.timedelta(days=2)), 'reason': '代班'})
+check(db.execute("SELECT COUNT(*) FROM schedules WHERE reason = '代班'").fetchone()[0] == 1, '寄信失敗也不影響申請')
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'notify', 'notify_email': ''})
+check(staff_hr.notify_emails() == [], '清空就不寄')
+
 print('打卡區管理者')
 r = fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'hr_on', 'username': 'amy'})
 check(r.status_code == 403, '非擁有者不能指定打卡區管理者')
