@@ -476,7 +476,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   **工作人員自己註冊**（2026-12 使用者要求）：登入頁「申請工作人員帳號」`/admin/register`，自己設帳號密碼，送出後 `status='pending'`、`active=False`，
   不能登入；**任何一位管理者**（不只帳號 admin）在 `/admin/staff` 的「等待開通」選「開通為工作人員」或「開通為管理者」，或退回（刪掉申請）。
   申請一律是工作人員身分，不能自己變管理者；同來源一小時最多申請 5 次，有 csrf 與隱藏欄位擋機器人。
-  **修改名稱、更改登入帳號**（2026-12-09 使用者要求改 felicity.e 的帳號）：`/admin/staff` 每個帳號操作區「名稱」改畫面上顯示的名字（`action=rename`，不登出）；「登入帳號」改帳號本身（`action=rename_user`，照樣要小寫、不能有空格；本人要用新帳號重新登入、密碼不變），打卡區綁在帳號上的資料由 `staff_hr.rename_user` 轉到新帳號，預設的打卡區管理者（`DEFAULT_HR_ADMINS`）換帳號時寫進 `hr_admin` 保留身分。
+  **修改名稱、更改登入帳號**（2026-12-09 使用者要求改 felicity.e 的帳號）：`/admin/staff` 每個帳號操作區「名稱」改畫面上顯示的名字（`action=rename`，不登出）；「登入帳號」改帳號本身（`action=rename_user`；**更改時可以用大寫、中間的空格與句點**（`admin.RENAME_RE`，使用者堅持帳號要「felicity E.」），自己申請、新增帳號仍是小寫不含空格的 `USERNAME_RE`；登入一律不分大小寫、空格多打少打都找得到（`admin.find_username`），只差大小寫的帳號算重複；本人要用新帳號重新登入、密碼不變），打卡區綁在帳號上的資料由 `staff_hr.rename_user` 轉到新帳號，預設的打卡區管理者（`DEFAULT_HR_ADMINS`）換帳號時寫進 `hr_admin` 保留身分。
   **介面文字用正式書面語**（2026-12-09 使用者要求「整個系統的文字都要去口語化」）：尚未、無須、僅、方可、點選、查看、您…，不要寫「還沒、不用、就好、看得到、點一下、你」；新文字照這個風格。
   管理者也能直接新增帳號：給臨時密碼，本人第一次登入會被導去改密碼（`must_change`）。不能停用或降級自己，至少留一個可用的管理者。
   帳號存在 `instance/admin.json` 的 `users`（只存 werkzeug 雜湊，不進 git；**不要放進 quiz.db，它有進 git**）；

@@ -749,14 +749,19 @@ _db = staff_hr.conn(); _n0 = _db.execute("SELECT COUNT(*) FROM shifts WHERE user
 _boss = app.test_client()
 with _boss.session_transaction() as _s:
     _o = admin.owner_of(admin._load_users()); _s['admin'] = admin._load_users()[_o]['version']; _s['admin_user'] = _o; _s['admin_at'] = time.time(); _s['admin_csrf'] = 'tok'
-_r = _boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'rename_user', 'new_username': 'Amy E.'}, follow_redirects=True)
-check('amy' in admin._load_users(), '有空格的帳號擋下')
-_r = _boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'rename_user', 'new_username': 'amy-e'}, follow_redirects=True)
+_r = _boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'rename_user', 'new_username': 'Amy@E'}, follow_redirects=True)
+check('amy' in admin._load_users(), '格式不對的帳號擋下')
+_r = _boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'rename_user', 'new_username': '  Amy   E. '}, follow_redirects=True)
 _us = admin._load_users()
-check('amy' not in _us and 'amy-e' in _us, '登入帳號改成新的')
+check('amy' not in _us and 'Amy E.' in _us, '登入帳號改成新的（可以有大寫、空格、句點）')
+check(admin.find_username(_us, 'amy e.') == 'Amy E.' and admin.find_username(_us, ' AMY  E. ') == 'Amy E.' and admin.find_username(_us, 'amye.') is None, '登入時不分大小寫、空格多打也找得到')
+_boss.post('/admin/staff/felicity.e', data={'csrf': 'tok', 'action': 'rename_user', 'new_username': 'amy e.'})
+check('felicity.e' in admin._load_users(), '只差大小寫的帳號算重複')
+_boss.post('/admin/staff/Amy E.', data={'csrf': 'tok', 'action': 'rename', 'name': '林小美'})
+check(admin._load_users()['Amy E.']['name'] == '林小美' and _boss.get('/admin/hr/manage/people/Amy E.').status_code == 200, '有空格的帳號在後台各頁照常操作')
 _db = staff_hr.conn()
-check(_db.execute("SELECT COUNT(*) FROM shifts WHERE username = 'amy-e'").fetchone()[0] == _n0 and _n0 > 0
-      and _db.execute("SELECT COUNT(*) FROM profiles WHERE username = 'amy-e'").fetchone()[0] == 1
+check(_db.execute("SELECT COUNT(*) FROM shifts WHERE username = 'Amy E.'").fetchone()[0] == _n0 and _n0 > 0
+      and _db.execute("SELECT COUNT(*) FROM profiles WHERE username = 'Amy E.'").fetchone()[0] == 1
       and not staff_hr.has_user_data('amy'), '打卡紀錄與員工資料轉到新帳號')
 _db.close()
 check(amy.get('/admin/hr/').status_code == 302, '本人要用新帳號重新登入')
