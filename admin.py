@@ -261,6 +261,25 @@ def can_view_leads(u=None):
     return u.get('role') in ('admin', 'staff')
 
 
+def lead_campus_names():
+    """官網諮詢表單可以選的校區（site_info.json 的 campuses 的 name，例如「新竹」）。"""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'public_site', 'site_info.json'), encoding='utf-8') as f:
+            return [c['name'] for c in json.load(f).get('campuses') or [] if c.get('name')]
+    except (OSError, ValueError):
+        return []
+
+
+def leads_campuses(u=None):
+    """這個帳號只能看哪些校區的諮詢名單（2026-12-09 使用者要求「BELLA 只能看到新竹的諮詢名單」）。
+    回傳 None＝全部校區都看得到；list＝只看這些校區（校區空白的名單也看不到）。擁有者一定全部看得到。"""
+    u = current_user() if u is None else u
+    if not u or is_owner(u):
+        return None
+    v = u.get('leads_campuses')
+    return list(v) if isinstance(v, list) and v else None
+
+
 def leads_required(view):
     """官網諮詢名單：要有「可看諮詢名單」權限。唯讀人員就算開了也只能看（POST 由 login_required 擋）。"""
     @wraps(view)
@@ -330,7 +349,7 @@ def read_log(target=None, user=None, limit=20):
 @bp.app_context_processor
 def _inject():
     return {'admin_csrf': session.get('admin_csrf', ''), 'staff_user': current_user, 'staff_roles': ROLES,
-            'staff_readonly': is_readonly, 'can_view_leads': can_view_leads, 'is_owner': is_owner, 'owner_name': owner_name,
+            'staff_readonly': is_readonly, 'can_view_leads': can_view_leads, 'leads_campuses': leads_campuses, 'lead_campus_names': lead_campus_names, 'is_owner': is_owner, 'owner_name': owner_name,
             'pending_staff_count': lambda: sum(u.get('status') == 'pending' for u in _load_users().values())}
 
 
@@ -620,6 +639,18 @@ def staff_update(username):
                 return '擁有者一定看得到諮詢名單'
             u['leads'] = action == 'leads_on'
             return None   # 只改權限，不用讓對方重新登入
+        elif action == 'leads_scope':
+            if me != owner:
+                return '只有擁有者能設定看哪些校區的諮詢名單'
+            if username == me:
+                return '擁有者一定看得到全部校區'
+            names = lead_campus_names()
+            pick = [x for x in names if x in request.form.getlist('campus')]
+            if pick and len(pick) < len(names):
+                u['leads_campuses'] = pick
+            else:
+                u.pop('leads_campuses', None)     # 都不勾或全勾＝全部校區
+            return None
         elif action == 'reset':
             if username == me:
                 return '自己的密碼請用「改密碼」'
@@ -636,7 +667,11 @@ def staff_update(username):
         label = {'approve_staff': '開通為工作人員', 'approve_admin': '開通為管理者', 'approve_viewer': '開通為唯讀人員',
                  'reject': '退回帳號申請', 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '改成管理者',
                  'make_staff': '改成工作人員', 'make_viewer': '改成唯讀人員', 'reset': '重設密碼',
-                 'leads_on': '開放看官網諮詢名單', 'leads_off': '關閉看官網諮詢名單'}[action]
+                 'leads_on': '開放看官網諮詢名單', 'leads_off': '關閉看官網諮詢名單',
+                 'leads_scope': '設定可看諮詢名單的校區'}[action]
+        if action == 'leads_scope':
+            scope = leads_campuses(_load_users().get(username) or {})
+            label += '：' + ('、'.join(scope) if scope else '全部校區')
         log_action(label, username)
         flash(f'「{username}」已{label}' + ('，請把臨時密碼私下交給本人，登入後會要求改密碼' if action == 'reset' else ''))
     return redirect(url_for('admin.staff'))
