@@ -627,6 +627,7 @@ def required_fields(emp_type):
 # 現職員工（到職日期在 NEW_HIRE_FROM 之前）免上傳，要上傳也可以。PHOTO_UPLOAD 改成 False 就完全不收照片
 PHOTO_UPLOAD = True
 NEW_HIRE_FROM = '2026-12-10'    # 到職日期在這天（含）以後＝新進員工
+PHOTO_REQUIRED = False          # 2026-12-09 使用者再改：新進員工上傳證件也不是必填（可以傳、不強制）；改回 True 新進員工就必傳
 
 
 def is_new_hire(start_date):
@@ -634,7 +635,7 @@ def is_new_hire(start_date):
 
 
 def required_files(emp_type, start_date=''):
-    if not PHOTO_UPLOAD or not is_new_hire(start_date):
+    if not PHOTO_UPLOAD or not PHOTO_REQUIRED or not is_new_hire(start_date):
         return []
     return ['id_front', 'id_back'] + (['diploma'] if emp_type == 'full' else [])
 
@@ -758,7 +759,7 @@ def onboarding():
             flash('員工資料已儲存。' if existing else '建檔完成！以後就可以打卡了。')
             return redirect(url_for('hr.home'))
     return render_template('hr/onboarding.html', vals=vals, existing=existing, error=error, by_admin=False,
-                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD, new_hire_from=NEW_HIRE_FROM, extra=extra_slugs(vals),
+                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD, new_hire_from=NEW_HIRE_FROM if PHOTO_REQUIRED else '9999-12-31', photo_required=PHOTO_REQUIRED, extra=extra_slugs(vals),
                            target=u['username'])
 
 
@@ -1820,7 +1821,7 @@ def manage_person(username):
     if prof:
         admin.log_action('查看員工資料', username)
     return render_template('hr/onboarding.html', vals=vals, existing=prof, error=error, by_admin=True,
-                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD, new_hire_from=NEW_HIRE_FROM, extra=extra_slugs(vals),
+                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD, new_hire_from=NEW_HIRE_FROM if PHOTO_REQUIRED else '9999-12-31', photo_required=PHOTO_REQUIRED, extra=extra_slugs(vals),
                            target=username, acct=acct)
 
 
