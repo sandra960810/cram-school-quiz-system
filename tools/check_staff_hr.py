@@ -122,7 +122,8 @@ r = amy.get('/admin/hr/calendar')
 check(r.status_code == 302 and '/onboarding' in r.headers['Location'], '還沒建檔不能看日曆')
 
 
-staff_hr.PHOTO_UPLOAD = True      # 先照舊檢查照片上傳（加密、權限）；最後再檢查現在的設定（不收照片）
+staff_hr.PHOTO_UPLOAD = True      # 先把大家都當新進員工檢查照片上傳（加密、權限）；後面再檢查現職員工免上傳
+staff_hr.NEW_HIRE_FROM = '2000-01-01'
 
 
 def post_profile(c, extra=None, files=None, csrf=None):
@@ -510,7 +511,24 @@ adm.post('/admin/hr/manage/settings', data={'csrf': 'tok-admin', 'action': 'hr_o
 boss.post('/admin/hr/manage/settings', data={'csrf': 'tok-boss', 'action': 'hr_off', 'username': 'admin'})
 check(adm.get(f'/admin/hr/manage/file/{fid}').status_code == 200, '帳號 admin 的打卡區管理權限關不掉')
 
-print('建檔不再上傳證件照片')
+print('新進員工要上傳證件、現職員工免上傳')
+staff_hr.NEW_HIRE_FROM = '2026-12-10'
+check(staff_hr.required_files('full', '2026-12-01') == [] and staff_hr.required_files('full', '2026-12-10') == ['id_front', 'id_back', 'diploma']
+      and staff_hr.required_files('part', '2027-01-05') == ['id_front', 'id_back'], '到職日期決定要不要上傳（正職另加畢業證書）')
+db.execute("DELETE FROM files WHERE username = 'amy'"); db.commit()
+r = post_profile(amy, {'start_date': '2026-12-15'})
+check(r.status_code == 200 and '請上傳照片' in r.get_data(as_text=True), '新進員工沒上傳身分證、畢業證書不能完成建檔')
+r = post_profile(amy, {'start_date': '2026-12-15'}, {'id_front': png(), 'id_back': png(), 'diploma': png()})
+check(r.status_code == 302 and db.execute("SELECT COUNT(*) FROM files WHERE username = 'amy'").fetchone()[0] == 3, '新進員工上傳齊全就能建檔')
+db.execute("DELETE FROM files WHERE username = 'amy'"); db.commit()
+r = post_profile(amy, {'start_date': '2025-03-01'})
+check(r.status_code == 302, '現職員工不用上傳證件就能建檔')
+_h = amy.get('/admin/hr/onboarding').get_data(as_text=True)
+check('現職員工免上傳' in _h and 'type="file"' in _h, '表單說明新進員工要上傳、現職員工免上傳')
+post_profile(amy, files={'id_front': png(), 'id_back': png(), 'diploma': png()})   # 後面的檢查要用到之前上傳的照片
+staff_hr.NEW_HIRE_FROM = '2000-01-01'
+
+print('建檔不再上傳證件照片（PHOTO_UPLOAD 關掉時）')
 staff_hr.PHOTO_UPLOAD = False
 _n = db.execute('SELECT COUNT(*) FROM files').fetchone()[0]
 _h = amy.get('/admin/hr/onboarding').get_data(as_text=True)

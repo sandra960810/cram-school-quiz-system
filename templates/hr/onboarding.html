@@ -1,6 +1,7 @@
 {% extends 'hr/_base.html' %}
 {% block title %}{{ '員工資料' if existing else '員工建檔' }}{% endblock %}
 {% block hrhead %}<style>
+.newhire-note { background: var(--warn-50); color: var(--warn-ink); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; line-height: 1.6; }
 .xcamps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .xcamps label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 44px; box-sizing: border-box; }
 .xcamps label:has(input:checked) { border-color: var(--primary); background: var(--surface-2); font-weight: 700; }
@@ -90,11 +91,12 @@
 
   {% if photo_upload %}
   <div class="sec"><h3>證件照片</h3>
+  <p class="newhire-note"><b>新進員工</b>（到職日期 {{ new_hire_from }} 以後）必須上傳身分證正反面，正職另加畢業證書，才能完成建檔。<b>現職員工免上傳</b>，這一區可以不填。</p>
   <p class="lock-note">{{ icon('lock') }} 照片加密保存，只有打卡區管理者看得到。手機可以直接拍照。</p>
   <div class="photos">
     {% for k, label in file_kinds.items() %}
     <div class="photo {{ 'full-only' if k == 'diploma' }}">
-      <b>{{ label }} {% if not by_admin %}<span class="req" style="color:var(--bad)">*</span>{% endif %}</b>
+      <b>{{ label }} {% if not by_admin %}<span class="req nh-req" style="color:var(--bad)" hidden>*</span>{% endif %}</b>
       {% set f = existing.files.get(k) if existing else None %}
       {% if f %}<div class="have">✓ 已上傳（{{ f.uploaded_at }}）{% if not by_admin %}・要換再選一張{% endif %}</div>
         {% if by_admin %}<a class="admin-view" href="{{ url_for('hr.manage_file', file_id=f.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('hr.manage_file', file_id=f.id) }}" alt="{{ label }}" loading="lazy"></a>{% endif %}
@@ -130,16 +132,22 @@
 (function () {
   const form = document.getElementById('pf');
   const byAdmin = {{ by_admin|tojson }};
+  const newFrom = {{ new_hire_from|tojson }};
   function applyType() {
     const full = (form.querySelector('input[name=emp_type]:checked') || {}).value !== 'part';
+    const sd = (form.querySelector('input[name=start_date]') || {}).value || '';
+    const isNew = !!sd && sd >= newFrom;   // 新進員工才一定要上傳證件
+    form.querySelectorAll('.nh-req').forEach(el => el.hidden = !isNew);
     form.querySelectorAll('.full-only').forEach(el => el.hidden = !full);
     form.querySelectorAll('[data-full-req]').forEach(el => el.required = full);
     form.querySelectorAll('input[type=file]').forEach(el => {
       const isDiploma = el.name === 'diploma';
-      el.required = !byAdmin && el.hasAttribute('data-need') && (!isDiploma || full);
+      el.required = !byAdmin && isNew && el.hasAttribute('data-need') && (!isDiploma || full);
     });
   }
   form.querySelectorAll('input[name=emp_type]').forEach(r => r.addEventListener('change', applyType));
+  const sdEl = form.querySelector('input[name=start_date]');
+  if (sdEl) { sdEl.addEventListener('change', applyType); sdEl.addEventListener('input', applyType); }
   applyType();
   // 照片先在手機上縮小（最長邊 1800px、JPEG），上傳快、也不會超過大小限制
   form.querySelectorAll('input[type=file]').forEach(input => input.addEventListener('change', async () => {

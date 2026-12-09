@@ -623,13 +623,18 @@ def required_fields(emp_type):
     return base + (['education', 'school'] if emp_type == 'full' else [])
 
 
-# 2026-12-09 使用者要求「身分證、畢業證書上傳拿掉」：建檔不再收照片（表單沒有上傳欄、伺服器也不存）。
-# 之前已經上傳的照片留著，打卡區管理者在員工資料頁照樣看得到。要恢復上傳改成 True
-PHOTO_UPLOAD = False
+# 證件照片（2026-12-09 使用者公告）：新進員工必須上傳身分證正反面（正職另加畢業證書）才能完成建檔；
+# 現職員工（到職日期在 NEW_HIRE_FROM 之前）免上傳，要上傳也可以。PHOTO_UPLOAD 改成 False 就完全不收照片
+PHOTO_UPLOAD = True
+NEW_HIRE_FROM = '2026-12-10'    # 到職日期在這天（含）以後＝新進員工
 
 
-def required_files(emp_type):
-    if not PHOTO_UPLOAD:
+def is_new_hire(start_date):
+    return bool(start_date) and start_date >= NEW_HIRE_FROM
+
+
+def required_files(emp_type, start_date=''):
+    if not PHOTO_UPLOAD or not is_new_hire(start_date):
         return []
     return ['id_front', 'id_back'] + (['diploma'] if emp_type == 'full' else [])
 
@@ -709,7 +714,7 @@ def profile_form(username, existing, by_admin=False):
     have = (existing or {}).get('files', {})
     uploads = {k: (request.files.get(k) if PHOTO_UPLOAD else None) for k in FILE_KINDS}
     if not by_admin:
-        lack = [FILE_KINDS[k] for k in required_files(vals['emp_type'])
+        lack = [FILE_KINDS[k] for k in required_files(vals['emp_type'], vals['start_date'])
                 if k not in have and not (uploads[k] and uploads[k].filename)]
         if lack:
             return '請上傳照片：' + '、'.join(lack), vals
@@ -751,7 +756,7 @@ def onboarding():
             flash('員工資料已儲存。' if existing else '建檔完成！以後就可以打卡了。')
             return redirect(url_for('hr.home'))
     return render_template('hr/onboarding.html', vals=vals, existing=existing, error=error, by_admin=False,
-                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD, extra=extra_slugs(vals),
+                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD, new_hire_from=NEW_HIRE_FROM, extra=extra_slugs(vals),
                            target=u['username'])
 
 
@@ -1813,7 +1818,7 @@ def manage_person(username):
     if prof:
         admin.log_action('查看員工資料', username)
     return render_template('hr/onboarding.html', vals=vals, existing=prof, error=error, by_admin=True,
-                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD, extra=extra_slugs(vals),
+                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD, new_hire_from=NEW_HIRE_FROM, extra=extra_slugs(vals),
                            target=username, acct=acct)
 
 
