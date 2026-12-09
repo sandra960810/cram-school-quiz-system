@@ -64,14 +64,15 @@
   <div class="sub" id="sub"></div>
   <div class="btns" id="btns"></div>
   <div class="msg" id="msg"></div>
-  {% if camp and camp.lat is not none %}
-  <div class="hrmap" id="hrmap" data-campus='{{ {"lat": camp.lat, "lng": camp.lng, "radius": camp.radius, "label": camp.label}|tojson }}'
+  {% set map_camps = [] %}{% for x in camps if x.lat is not none %}{% set _ = map_camps.append({"lat": x.lat, "lng": x.lng, "radius": x.radius, "label": x.label}) %}{% endfor %}
+  {% if map_camps %}
+  <div class="hrmap" id="hrmap" data-campuses='{{ map_camps|tojson }}'
        data-points='{{ map_points|tojson }}'></div>
   <div class="mapnote"><span id="mapnote">正在找你現在的位置…</span>
     <span class="lg"><i style="background:#2b7de9"></i>你現在</span><span class="lg"><i style="background:var(--ok)"></i>上班打卡</span><span class="lg"><i style="background:var(--primary)"></i>下班打卡</span><span class="lg"><i style="background:var(--accent)"></i>校區範圍</span></div>
   {% endif %}
   {% if net is not none %}<div class="where net {{ 'ok' if net else 'bad' }}">{{ icon('wifi') }} {% if net %}已連上辦公室網路{% else %}{% if net_strict %}<b>沒有連上辦公室網路</b>：請連辦公室 Wi-Fi 再打卡（行動網路不用關）；已經連著的話，請先用辦公室電腦打開這個網站一次再試{% else %}現在的網路和登記的辦公室網路不同：人在校區定位範圍內照樣可以打卡{% endif %}{% endif %}</div>{% endif %}
-  <div class="where">{{ icon('building') }} 任職校區：{{ camp.label if camp else '未設定' }}{% if camp and camp.lat is not none %}（距離 {{ camp.radius }} 公尺內才能上下班打卡）{% endif %}</div>
+  <div class="where">{{ icon('building') }} {% if camps|length > 1 %}可以打卡的校區：{% for x in camps %}{{ x.label }}{{ '、' if not loop.last }}{% endfor %}（人在其中一個校區範圍內就能上下班打卡）{% else %}任職校區：{{ camp.label if camp else '未設定' }}{% if camp and camp.lat is not none %}（距離 {{ camp.radius }} 公尺內才能上下班打卡）{% endif %}{% endif %}</div>
 </div>
 
 {% if prof.emp_type == 'full' %}{% set al = hr_annual_leave(prof.start_date) %}{% if al %}
@@ -157,14 +158,15 @@
   }
   // 地圖：校區範圍、今天打卡的位置、你現在的位置（2026-12 使用者要求）
   const mapEl = $('hrmap');
-  const camp = mapEl ? JSON.parse(mapEl.dataset.campus) : null;
+  const camps = mapEl ? JSON.parse(mapEl.dataset.campuses) : [];   // 可以打卡的校區（有的員工不只一個）
   let hm = null;
-  try { hm = mapEl && window.HRMap ? HRMap.make(mapEl, {campus: camp, points: JSON.parse(mapEl.dataset.points)}) : null; }
+  try { hm = mapEl && window.HRMap ? HRMap.make(mapEl, {campuses: camps, points: JSON.parse(mapEl.dataset.points)}) : null; }
   catch (e) { console.error(e); }   // 地圖壞了也不能影響打卡
   function showMe(pos) {
     if (!hm) return;
     const c = pos.coords;
     hm.setMe(c.latitude, c.longitude, c.accuracy);
+    const camp = camps.slice().sort((a, z) => HRMap.dist(c.latitude, c.longitude, a.lat, a.lng) - HRMap.dist(c.latitude, c.longitude, z.lat, z.lng))[0];   // 離你最近的校區
     const d = Math.round(HRMap.dist(c.latitude, c.longitude, camp.lat, camp.lng));
     const inside = d - Math.min(c.accuracy || 0, {{ accuracy_allow }}) <= camp.radius;
     $('mapnote').innerHTML = `你離${camp.label}約 <b class="${inside ? 'in' : 'out'}">${d} 公尺</b>`

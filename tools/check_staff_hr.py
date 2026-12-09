@@ -610,6 +610,35 @@ check(not clock(amy, 'in', TP[0], TP[1], ip=PHONE)['ok'], '用連結設定後該
 check('已經失效' in app.test_client().get('/admin/hr/office/setup/abc').get_data(as_text=True), '亂打的連結顯示失效')
 db.execute('DELETE FROM campus_beacons'); db.commit()
 
+print('多個校區打卡')
+db.execute("UPDATE shifts SET end_at = start_at + 60 WHERE username = 'amy' AND end_at IS NULL"); db.commit()
+TY = tuple(db.execute("SELECT lat, lng FROM campuses WHERE slug = 'taoyuan'").fetchone())
+other = 'taoyuan' if camp_slug != 'taoyuan' else 'taipei'
+TY = tuple(db.execute('SELECT lat, lng FROM campuses WHERE slug = ?', (other,)).fetchone())
+j = clock(amy, 'in', TY[0], TY[1])
+check(not j['ok'], '沒勾其他校區時，在別的校區不能打卡')
+form = dict(staff_hr.profile_of('amy'), csrf='tok-felicity.e', emp_type='full', extra_campuses=[other, 'nowhere'])
+form = {k: v for k, v in form.items() if isinstance(v, (str, list))}
+form.pop('national_id', None); form['national_id'] = 'A123456789'
+r_ = fel.post('/admin/hr/manage/people/amy', data=form)
+check(r_.status_code == 302 and staff_hr.extra_slugs(staff_hr.profile_of('amy')) == [other], '管理者在員工資料勾其他可以打卡的校區（亂填的校區不收）')
+check('其他可以打卡的校區' in fel.get('/admin/hr/manage/people/amy').get_data(as_text=True), '員工資料頁有其他校區的勾選')
+j = clock(amy, 'in', TY[0], TY[1])
+check(j['ok'] and db.execute("SELECT campus FROM shifts WHERE username = 'amy' AND end_at IS NULL").fetchone()[0] == other, '勾了之後在那個校區可以打卡，紀錄記在那個校區')
+h_ = amy.get('/admin/hr/').get_data(as_text=True)
+check('可以打卡的校區' in h_ and 'data-campuses' in h_, '打卡頁列出可以打卡的校區，地圖畫出每個校區')
+check(clock(amy, 'out', TY[0], TY[1])['ok'], '在那個校區下班打卡')
+check(clock(amy, 'in', TP[0], TP[1])['ok'] and clock(amy, 'out', TP[0], TP[1])['ok'], '任職校區照樣可以打卡')
+j = clock(amy, 'in', TP[0] + 0.05, TP[1])
+check(not j['ok'] and '可以打卡的校區' in j['msg'], '兩個校區都不在範圍內：說明可以打卡的校區與最近的距離')
+own = dict(FORM, csrf='tok-amy', emp_type='full'); own.pop('consent')
+own['consent'] = '1'; own['campus'] = camp_slug; own['extra_campuses'] = ['hsinchu']
+amy.post('/admin/hr/onboarding', data=own)
+check(staff_hr.extra_slugs(staff_hr.profile_of('amy')) == [other], '員工自己存資料不能改其他校區，也不會清掉管理者勾的')
+form['extra_campuses'] = []
+fel.post('/admin/hr/manage/people/amy', data=form)
+check(staff_hr.extra_slugs(staff_hr.profile_of('amy')) == [], '管理者取消勾選後只剩任職校區')
+
 print('即時打卡狀態')
 db.execute("DELETE FROM breaks WHERE shift_id IN (SELECT id FROM shifts WHERE username = 'amy' AND end_at IS NULL)")
 db.execute("DELETE FROM shifts WHERE username = 'amy' AND end_at IS NULL"); db.commit()

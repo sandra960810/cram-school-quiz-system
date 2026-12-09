@@ -1,6 +1,9 @@
 {% extends 'hr/_base.html' %}
 {% block title %}{{ '員工資料' if existing else '員工建檔' }}{% endblock %}
 {% block hrhead %}<style>
+.xcamps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.xcamps label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 44px; box-sizing: border-box; }
+.xcamps label:has(input:checked) { border-color: var(--primary); background: var(--surface-2); font-weight: 700; }
 .types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .types label { border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; }
 .types label:has(input:checked) { border-color: var(--primary); background: var(--surface-2); }
@@ -77,6 +80,12 @@
     <div><label class="f">到職日期 <span class="req">*</span></label><input type="date" name="start_date" value="{{ vals.start_date or '' }}" required></div>
     <div><label class="f">任職校區 <span class="req">*</span><span class="tip">上下班打卡要在這個校區</span></label><select name="campus" required><option value="">請選擇</option>{% for c in campuses %}<option value="{{ c.slug }}" {{ 'selected' if vals.campus == c.slug }}>{{ c.label }}</option>{% endfor %}</select></div>
   </div>
+  {% if by_admin %}
+  <label class="f" style="margin-top:14px">其他可以打卡的校區<span class="tip">有時候到別的校區上班的員工才要勾；人在勾選的校區範圍內也能上下班打卡</span></label>
+  <div class="xcamps">{% for c in campuses %}<label><input type="checkbox" name="extra_campuses" value="{{ c.slug }}" {{ 'checked' if c.slug in extra }}> {{ c.label }}</label>{% endfor %}</div>
+  {% elif extra %}
+  <p class="muted" style="margin:12px 0 0">其他可以打卡的校區：{% for c in campuses if c.slug in extra %}{{ c.label }}{{ '、' if not loop.last }}{% endfor %}（由管理者設定）</p>
+  {% endif %}
   </div>
 
   {% if photo_upload %}

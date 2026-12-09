@@ -155,6 +155,9 @@ def conn():
     for col in ('start_ip', 'end_ip'):
         if col not in scols:    # 打卡時連的網路（2026-12 加上，辦公室網路驗證用）
             c.execute(f"ALTER TABLE shifts ADD COLUMN {col} TEXT DEFAULT ''")
+    if 'extra_campuses' not in {r['name'] for r in c.execute('PRAGMA table_info(profiles)')}:
+        # 其他可以打卡的校區（2026-12 使用者要求：有的員工有時在台北、有時在桃園），JSON 陣列
+        c.execute("ALTER TABLE profiles ADD COLUMN extra_campuses TEXT DEFAULT ''")
     have = {r['slug'] for r in c.execute('SELECT slug FROM campuses')}
     for slug, (lat, lng) in CAMPUS_COORDS.items():
         if slug not in have:
@@ -440,6 +443,43 @@ def remember_network(c, campus, ip, user):
     admin.log_action('自動記下辦公室網路', f"{campus['label']} {ip}（{user['username']} 定位在範圍內打卡）")
 
 
+def extra_slugs(prof):
+    """員工資料裡「其他可以打卡的校區」的代號（不含任職校區）。"""
+    try:
+        v = json.loads((prof or {}).get('extra_campuses') or '[]')
+    except ValueError:
+        v = []
+    return [x for x in v if isinstance(x, str) and x != (prof or {}).get('campus')] if isinstance(v, list) else []
+
+
+def staff_campuses(prof, c=None, first=None):
+    """這位員工可以打卡的校區（任職校區在最前面，再來是管理者另外勾的）。first：要排最前面的校區代號（下班時是上班打卡的那個校區）。"""
+    if not prof:
+        return []
+    slugs = []
+    for x in [first, prof.get('campus')] + extra_slugs(prof):
+        if x and x not in slugs:
+            slugs.append(x)
+    return [x for x in (campus_of(sl, c) for sl in slugs) if x]
+
+
+def locate_campus(camps, data):
+    """在可以打卡的校區裡找定位符合的那一個。回傳 (校區, 成功?, 距離, 訊息, lat, lng)；都不符合時回最近的那個校區的訊息。"""
+    if not camps:
+        return (None,) + check_location(None, data)
+    tries = [(x,) + check_location(x, data) for x in camps]
+    good = [t for t in tries if t[1]]
+    if good:
+        return min(good, key=lambda t: t[2])
+    far = [t for t in tries if t[2] is not None]
+    if far and len(camps) > 1:
+        t = min(far, key=lambda t: t[2])
+        names = '、'.join(x['label'] for x in camps)
+        return (t[0], False, t[2], f"你現在不在可以打卡的校區範圍內（{names}）。最近的是{t[0]['label']}，約 {t[2]} 公尺，"
+                                   f"要在 {t[0]['radius']} 公尺內才能打卡。請到校區再打卡", t[4], t[5])
+    return (far or tries)[0]
+
+
 def check_location(campus, data):
     """回傳 (成功?, 距離公尺, 訊息, lat, lng)。"""
     try:
@@ -660,8 +700,12 @@ def profile_form(username, existing, by_admin=False):
             datetime.strptime(vals[k], '%Y-%m-%d')
         except ValueError:
             return f'{FIELD_NAMES[k]}格式不對', vals
-    if vals['campus'] not in {x['slug'] for x in campuses()}:
+    slugs = {x['slug'] for x in campuses()}
+    if vals['campus'] not in slugs:
         return '請選擇任職校區', vals
+    if by_admin:    # 其他可以打卡的校區只有管理者能勾；員工自己存資料時不動
+        vals['extra_campuses'] = json.dumps([x for x in dict.fromkeys(f.getlist('extra_campuses'))
+                                             if x in slugs and x != vals['campus']])
     have = (existing or {}).get('files', {})
     uploads = {k: (request.files.get(k) if PHOTO_UPLOAD else None) for k in FILE_KINDS}
     if not by_admin:
@@ -707,7 +751,7 @@ def onboarding():
             flash('員工資料已儲存。' if existing else '建檔完成！以後就可以打卡了。')
             return redirect(url_for('hr.home'))
     return render_template('hr/onboarding.html', vals=vals, existing=existing, error=error, by_admin=False,
-                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD,
+                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD, extra=extra_slugs(vals),
                            target=u['username'])
 
 
@@ -762,18 +806,21 @@ def home():
         today = today_tw()
         today_rows = day_shifts(c, u['username'], today) if prof else []
         sched = schedule_for_day(c, u['username'], today) if prof else None
-        camp = campus_of(prof['campus'], c) if prof else None
-        net = None      # None＝這個校區沒登記網路；True／False＝現在有沒有連著辦公室網路
-        strict = bool(camp and campus_beacons(c, camp['slug']))
-        if camp and (strict or campus_networks(c, camp['slug'])):
-            net = check_network(c, camp)[0]
+        camps = staff_campuses(prof, c, first=st.get('campus') if st.get('on') else None)
+        camp = camps[0] if camps else None
+        net = None      # None＝校區都沒登記網路；True／False＝現在有沒有連著（其中一個校區的）辦公室網路
+        checked = [x for x in camps if campus_beacons(c, x['slug']) or campus_networks(c, x['slug'])]
+        if checked:
+            net = any(check_network(c, x)[0] for x in checked)
+        # 可以打卡的校區都以辦公室電腦為準時才顯示「不能打卡」；有一個放寬就照放寬的說明
+        strict = bool(camps) and all(campus_beacons(c, x['slug']) for x in camps)
         alerts = admin_alerts(c) if is_hr_admin(u) else None
         bal = leave_balance(c, u['username'], prof)
     finally:
         c.close()
     return render_template('hr/home.html', prof=prof, st=st, unsigned=unsigned, today_rows=today_rows,
                            map_points=shift_points(today_rows), bal=bal, accuracy_allow=ACCURACY_ALLOW,
-                           today_work=sum(r['work'] for r in today_rows), sched=sched, camp=camp, alerts=alerts, net=net, net_strict=strict)
+                           today_work=sum(r['work'] for r in today_rows), sched=sched, camp=camp, camps=camps, alerts=alerts, net=net, net_strict=strict)
 
 
 @bp.route('/clock', methods=['POST'])
@@ -789,13 +836,14 @@ def clock():
         s = open_shift(c, u['username'])
         now = now_ts()
         if action in ('in', 'out'):
-            camp = campus_of((s['campus'] if s and action == 'out' else prof['campus']), c)
+            # 可以打卡的校區不只一個的員工（管理者在員工資料勾的）：定位符合哪個校區就算在那個校區打卡
+            camp, ok, dist, msg, lat, lng = locate_campus(
+                staff_campuses(prof, c, first=s['campus'] if s and action == 'out' else None), data)
+            if not ok:
+                return jsonify(ok=False, msg=msg, dist=dist)
             # 2026-12 使用者決定放寬：辦公室是浮動 IP、隔天位址就換了。位址對不上但定位在校區範圍內照樣可以打卡，
             # 並把新位址自動記下來（主要靠定位把關）
             net_ok = check_network(c, camp)[0]
-            ok, dist, msg, lat, lng = check_location(camp, data)
-            if not ok:
-                return jsonify(ok=False, msg=msg, dist=dist)
             ip = client_ip()
             if not net_ok:
                 if campus_beacons(c, camp['slug']):     # 有設辦公室電腦的校區以網路為準，不放寬
@@ -1691,7 +1739,9 @@ def live_board(c, people=None):
                      minutes=int(((b['end_at'] or now) - b['start_at']) // 60))
                 for x in shifts for b in x['breaks']]
         rows.append(dict(
-            username=u, name=p['name'], campus=camps.get(p['profile']['campus'], ''), status=status, label=LIVE_LABEL[status],
+            username=u, name=p['name'], status=status,
+            campus=(camps.get(next((x['campus'] for x in shifts if not x['end_at']), ''), '')     # 上班中：現在在哪個校區
+                    or '・'.join(camps[x] for x in [p['profile']['campus']] + extra_slugs(p['profile']) if x in camps)), label=LIVE_LABEL[status],
             sched=[f"{x['start']}–{x['end']}" for x in items], leave_type=(sched or {}).get('leave_type') or '',
             overtime=bool((sched or {}).get('overtime')),
             shifts=[dict(start=fmt(x['start_at'], '%H:%M' if tw(x['start_at']).date() == today else '%m/%d %H:%M'),
@@ -1737,6 +1787,9 @@ def manage_people():
     finally:
         c.close()
     camp_names = {x['slug']: x['label'] for x in campuses()}
+    for p in people:
+        if p['profile']:
+            p['campus_label'] = '・'.join(camp_names[x] for x in [p['profile']['campus']] + extra_slugs(p['profile']) if x in camp_names)
     return render_template('hr/manage_people.html', people=people, year=year, month=month, camp_names=camp_names,
                            hours=hours, live=live, hm=hm)
 
@@ -1760,7 +1813,7 @@ def manage_person(username):
     if prof:
         admin.log_action('查看員工資料', username)
     return render_template('hr/onboarding.html', vals=vals, existing=prof, error=error, by_admin=True,
-                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD,
+                           campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD, extra=extra_slugs(vals),
                            target=username, acct=acct)
 
 

@@ -50,7 +50,7 @@
       <td>{% if p.profile %}<a class="pname" href="{{ url_for('hr.manage_person', username=p.username) }}"><b>{{ p.name }}</b><span class="pgo">看資料 ›</span></a> <span class="muted">{{ p.username }}</span>
         {% else %}<span class="pname off">{{ p.name }}</span> <span class="muted">{{ p.username }}</span> <span class="chip warn">還沒建檔</span>{% endif %}</td>
       <td data-label="身分">{{ hr_emp_types.get(p.profile.emp_type, '') if p.profile else '—' }}</td>
-      <td data-label="校區">{{ camp_names.get(p.profile.campus, '') if p.profile else '—' }}</td>
+      <td data-label="校區">{{ p.campus_label if p.profile else '—' }}</td>
       <td data-label="到職">{{ p.profile.start_date if p.profile else '—' }}</td>
       <td data-label="特休">{% if p.profile and p.profile.emp_type == 'full' %}{% set al = hr_annual_leave(p.profile.start_date) %}{% if al and al.days %}<b>剩 {{ hr_fmt_hours(p.leave_left) }}</b> <span class="muted">／{{ al.days }} 天（到 {{ al.to.strftime('%Y/%m/%d') }}）</span>{% elif al %}<span class="muted">{{ al.next_from.strftime('%Y/%m/%d') }} 起 {{ al.next_days }} 天</span>{% endif %}{% elif p.profile %}<span class="muted">兼職依工時比例</span>{% else %}—{% endif %}</td>
       <td data-label="本月工時">{% if p.profile %}<a class="linkbtn" href="{{ url_for('hr.calendar', user=p.username, month='%04d-%02d'|format(year, month)) }}">{{ hours(p.month_work) }} 小時・{{ p.month_days }} 天</a>{% else %}—{% endif %}</td>
