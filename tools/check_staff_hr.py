@@ -140,7 +140,7 @@ r = post_profile(amy, files={'id_front': png(), 'id_back': png()})
 check('畢業證書' in r.get_data(as_text=True), '正職沒上傳畢業證書會擋下')
 r = post_profile(amy, {'education': ''}, {'id_front': png(), 'id_back': png(), 'diploma': png()})
 check('最高學歷' in r.get_data(as_text=True), '正職沒填學歷會擋下')
-r = post_profile(amy, {'emp_type': 'part', 'education': '', 'school': ''}, {'id_front': b'not an image', 'id_back': png()})
+r = post_profile(amy, {'emp_type': 'part'}, {'id_front': b'not an image', 'id_back': png()})
 check('JPG、PNG' in r.get_data(as_text=True), '不是圖片的檔案擋下')
 r = post_profile(amy, files={'id_front': png(), 'id_back': png(), 'diploma': png()}, csrf='wrong')
 check(r.status_code == 400, '沒有正確 csrf 的建檔表單被擋')
@@ -157,10 +157,12 @@ check(not blob.startswith(b'\x89PNG') and b'IHDR' not in blob, '照片在硬碟�
 check(os.path.dirname(staff_hr.files_dir()) != os.path.join(ROOT, 'static'), '照片不在 static 公開資料夾')
 
 ro = client_as('ro')
-r = ro.post('/admin/hr/onboarding', data=dict(FORM, csrf='tok-ro', emp_type='part', national_id='B223456782', education='', school='',
+r = ro.post('/admin/hr/onboarding', data=dict(FORM, csrf='tok-ro', emp_type='part', national_id='B223456782',
                                                id_front=(io.BytesIO(png()), 'a.png'), id_back=(io.BytesIO(png()), 'b.png')),
             content_type='multipart/form-data')
-check(r.status_code == 302, '兼職不用學歷與畢業證書就能建檔（唯讀人員也能用打卡區）')
+check(r.status_code == 302, '兼職不用畢業證書就能建檔（唯讀人員也能用打卡區）')
+_r = client_as('ro').post('/admin/hr/onboarding', data=dict(FORM, csrf='tok-ro', emp_type='part', national_id='B223456782', education='', school=''), content_type='multipart/form-data')
+check('最高學歷' in _r.get_data(as_text=True), '兼職沒填學歷也會擋下（2026-12-09 都要填學歷）')
 
 print('證件照片只有打卡區管理者能看')
 fid = files[0]['id']
@@ -705,6 +707,28 @@ check(boss.get('/admin/hr/').status_code == 200, '擁有者沒建檔也能進打
 check(app.test_client().get('/admin/hr/').status_code == 302, '沒登入的人會被導去登入')
 check(app.test_client().get('/dashboard/1').status_code == 200, '給主管的分享連結 /dashboard/1 照常')
 check(fel.get('/admin/students').status_code == 200, 'AI學習系統管理後台（學生審核）照常')
+
+# 更改登入帳號：打卡區資料與管理者身分一併轉移，本人改以新帳號登入
+print('更改登入帳號')
+_db = staff_hr.conn(); _n0 = _db.execute("SELECT COUNT(*) FROM shifts WHERE username = 'amy'").fetchone()[0]; _db.close()
+_boss = app.test_client()
+with _boss.session_transaction() as _s:
+    _o = admin.owner_of(admin._load_users()); _s['admin'] = admin._load_users()[_o]['version']; _s['admin_user'] = _o; _s['admin_at'] = time.time(); _s['admin_csrf'] = 'tok'
+_r = _boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'rename_user', 'new_username': 'Amy E.'}, follow_redirects=True)
+check('amy' in admin._load_users(), '有空格的帳號擋下')
+_r = _boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'rename_user', 'new_username': 'amy-e'}, follow_redirects=True)
+_us = admin._load_users()
+check('amy' not in _us and 'amy-e' in _us, '登入帳號改成新的')
+_db = staff_hr.conn()
+check(_db.execute("SELECT COUNT(*) FROM shifts WHERE username = 'amy-e'").fetchone()[0] == _n0 and _n0 > 0
+      and _db.execute("SELECT COUNT(*) FROM profiles WHERE username = 'amy-e'").fetchone()[0] == 1
+      and not staff_hr.has_user_data('amy'), '打卡紀錄與員工資料轉到新帳號')
+_db.close()
+check(amy.get('/admin/hr/').status_code == 302, '本人要用新帳號重新登入')
+if 'felicity.e' in _us and 'hr_admin' not in _us['felicity.e'] and _o != 'felicity.e':
+    _boss.post('/admin/staff/felicity.e', data={'csrf': 'tok', 'action': 'rename_user', 'new_username': 'felicity-e'})
+    _u2 = dict(admin._load_users()['felicity-e'], username='felicity-e')
+    check(staff_hr.is_hr_admin(_u2), '預設的打卡區管理者換帳號後仍是管理者')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

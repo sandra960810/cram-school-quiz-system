@@ -527,6 +527,27 @@ def is_hr_admin(u=None):
     return u.get('username') in DEFAULT_HR_ADMINS
 
 
+def has_user_data(username):
+    """打卡區有沒有綁在這個帳號上的資料（更改登入帳號前檢查新帳號是乾淨的）。"""
+    c = conn()
+    try:
+        return any(c.execute(f'SELECT 1 FROM {t} WHERE username = ? LIMIT 1', (username,)).fetchone()
+                   for t in ('profiles', 'files', 'ann_signs', 'shifts', 'schedules'))
+    finally:
+        c.close()
+
+
+def rename_user(old, new):
+    """工作人員更改登入帳號時，把打卡區綁在舊帳號上的資料（員工資料、證件、打卡、排班、公告簽名）轉到新帳號。"""
+    c = conn()
+    try:
+        for table in ('profiles', 'files', 'ann_signs', 'shifts', 'schedules'):
+            c.execute(f'UPDATE {table} SET username = ? WHERE username = ?', (new, old))
+        c.commit()
+    finally:
+        c.close()
+
+
 def staff_accounts():
     """可以打卡的人：所有已開通、沒停用的工作人員帳號（擁有者除外，除非他也建了檔）。"""
     users = admin._load_users()
@@ -620,7 +641,7 @@ PHONE_RE = re.compile(r'^(09\d{8}|0\d{1,3}-?\d{6,8}(#\d+)?)$')
 def required_fields(emp_type):
     base = ['name', 'gender', 'birthday', 'phone', 'national_id', 'address', 'emergency_name', 'emergency_phone',
             'campus']       # 到職日期不必填（2026-12-09 使用者要求）：沒填＝當現職員工、免上傳證件，特休等填了才算
-    return base + (['education', 'school'] if emp_type == 'full' else [])
+    return base + ['education', 'school']   # 正職、兼職都要填學歷（2026-12-09 使用者要求「都要填學歷」）；畢業證書照片仍只有正職
 
 
 # 證件照片（2026-12-09 使用者公告）：新進員工必須上傳身分證正反面（正職另加畢業證書）才能完成建檔；

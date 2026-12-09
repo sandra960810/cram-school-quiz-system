@@ -594,6 +594,12 @@ def staff_update(username):
     action = request.form.get('action')
     pw = request.form.get('password', '')
     new_name = ' '.join((request.form.get('name') or '').split())[:30]
+    new_user = (request.form.get('new_username') or '').strip().lower()
+    if action == 'rename_user':
+        problem = username_problem(new_user)
+        if problem:
+            flash(problem, 'warn')
+            return redirect(url_for('admin.staff'))
     if action == 'reset':
         problem = password_problem(pw, username)
         if problem:
@@ -606,7 +612,7 @@ def staff_update(username):
             return '查無此帳號'
         others_admin = any(k != username and v.get('role') == 'admin' and v.get('active') for k, v in users.items())
         owner = owner_of(users)
-        if username == owner and username != me and action in ('disable', 'make_staff', 'make_viewer', 'reset', 'rename'):
+        if username == owner and username != me and action in ('disable', 'make_staff', 'make_viewer', 'reset', 'rename', 'rename_user'):
             return '擁有者帳號僅限本人管理（不得停用、降級或重設密碼）'
         if action in ('disable', 'make_staff', 'make_viewer') and username == me:
             return '不得停用或降級本人帳號'
@@ -658,6 +664,22 @@ def staff_update(username):
                 return '請填寫名稱'
             u['name'] = new_name
             return None
+        elif action == 'rename_user':
+            # 更改登入帳號：帳號資料整筆搬到新帳號底下，打卡區的資料在存檔後由 staff_hr.rename_user 轉過去
+            if username == me:
+                return '不得更改本人的登入帳號'
+            if new_user == username:
+                return '新帳號與目前帳號相同'
+            if new_user in users:
+                return '此帳號已有人使用，請更換帳號'
+            import staff_hr
+            if staff_hr.has_user_data(new_user):
+                return '此帳號名稱留有先前的打卡區資料，請更換帳號'
+            if 'hr_admin' not in u and username in staff_hr.DEFAULT_HR_ADMINS:
+                u['hr_admin'] = True          # 原本靠預設名單當打卡區管理者的，換帳號後照樣是
+            u['version'] = secrets.token_hex(8)   # 本人要用新帳號重新登入
+            users[new_user] = users.pop(username)
+            return None
         elif action == 'reset':
             if username == me:
                 return '本人密碼請使用「修改密碼」'
@@ -680,14 +702,18 @@ def staff_update(username):
                  'reject': '退回帳號申請', 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '變更為管理者',
                  'make_staff': '變更為工作人員', 'make_viewer': '變更為唯讀人員', 'reset': '重設密碼',
                  'leads_on': '開放查看官網諮詢名單', 'leads_off': '關閉查看官網諮詢名單',
-                 'leads_scope': '設定可查看諮詢名單的校區', 'rename': '修改名稱'}[action]
+                 'leads_scope': '設定可查看諮詢名單的校區', 'rename': '修改名稱', 'rename_user': '更改登入帳號'}[action]
         if action == 'rename':
             label += '為「' + new_name + '」'
+        if action == 'rename_user':
+            import staff_hr
+            staff_hr.rename_user(username, new_user)
+            label += '為「' + new_user + '」'
         if action == 'leads_scope':
             scope = leads_campuses(_load_users().get(username) or {})
             label += '：' + ('、'.join(scope) if scope else '全部校區')
         log_action(label, username)
-        flash(f'「{username}」已{label}' + ('，請將臨時密碼私下交付本人，登入後須修改密碼' if action == 'reset' else ''))
+        flash(f'「{username}」已{label}' + ('，請通知本人改以新帳號登入（密碼不變）' if action == 'rename_user' else '') + ('，請將臨時密碼私下交付本人，登入後須修改密碼' if action == 'reset' else ''))
     return redirect(url_for('admin.staff'))
 
 

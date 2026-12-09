@@ -32,7 +32,7 @@
   <h1>{{ icon('user') }} {% if by_admin %}員工資料：{{ vals.name or target }}{% elif existing %}我的員工資料{% else %}員工建檔{% endif %}</h1>
   <p>{% if by_admin %}帳號 {{ target }}{% if acct %}（{{ staff_roles[acct.role] }}）{% endif %}。{% if not existing %}此員工尚未建檔。{% endif %}
   {% elif existing %}資料如有異動（電話、地址、學歷等），請於此更新。身分證字號採加密保存，僅打卡區管理者可查閱。
-  {% else %}首次使用打卡區，請先填寫依勞動基準法應建立之員工資料。正職須完整填寫；兼職（PT）無須填寫學歷。{% endif %}</p>
+  {% else %}首次使用打卡區，請先填寫依勞動基準法應建立之員工資料。正職與兼職（PT）皆須填寫學歷。{% endif %}</p>
 </div>
 {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
 {% if by_admin and not existing %}
@@ -50,8 +50,8 @@
   <input type="hidden" name="csrf" value="{{ admin_csrf }}">
   <label class="f">身分 <span class="req">*</span></label>
   <div class="types">
-    <label><input type="radio" name="emp_type" value="full" {{ 'checked' if vals.emp_type == 'full' }} required> <span><b>正職</b><small>須填寫學歷</small></span></label>
-    <label><input type="radio" name="emp_type" value="part" {{ 'checked' if vals.emp_type == 'part' }}> <span><b>兼職（PT）</b><small>無須填寫學歷</small></span></label>
+    <label><input type="radio" name="emp_type" value="full" {{ 'checked' if vals.emp_type == 'full' }} required> <span><b>正職</b></span></label>
+    <label><input type="radio" name="emp_type" value="part" {{ 'checked' if vals.emp_type == 'part' }}> <span><b>兼職（PT）</b></span></label>
   </div>
 
   <div class="sec"><h3>基本資料</h3>
@@ -69,10 +69,10 @@
   </div>
   </div>
 
-  <div class="sec full-only"><h3>學歷</h3>
+  <div class="sec"><h3>學歷</h3>
   <div class="row2">
-    <div><label class="f">最高學歷 <span class="req">*</span></label><select name="education" data-full-req><option value="">請選擇</option>{% for e in education %}<option {{ 'selected' if vals.education == e }}>{{ e }}</option>{% endfor %}</select></div>
-    <div><label class="f">學校與科系 <span class="req">*</span></label><input type="text" name="school" value="{{ vals.school or '' }}" maxlength="80" data-full-req placeholder="例如 國立台灣師範大學 英語學系"></div>
+    <div><label class="f">最高學歷 <span class="req">*</span></label><select name="education" required><option value="">請選擇</option>{% for e in education %}<option {{ 'selected' if vals.education == e }}>{{ e }}</option>{% endfor %}</select></div>
+    <div><label class="f">學校與科系 <span class="req">*</span></label><input type="text" name="school" value="{{ vals.school or '' }}" maxlength="80" required placeholder="例如 國立台灣師範大學 英語學系"></div>
   </div>
   </div>
 
