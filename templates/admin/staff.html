@@ -12,15 +12,17 @@
     .ops { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .ops form { margin: 0; display: flex; gap: 6px; align-items: center; }
     .ops .btn { white-space: nowrap; }
-    .ops select.opsel { width: 180px; padding: 6px 10px; font-size: 14px; border-radius: 99px; min-height: 34px; }
-    .ops form.scope { flex-wrap: wrap; flex-basis: 100%; gap: 4px 10px; font-size: 13px; }
-    .ops form.scope label { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; cursor: pointer; }
+    .ops { flex-direction: column; align-items: stretch; gap: 8px; }
+    .ops form.oprow { display: grid; grid-template-columns: 96px minmax(0, 220px) auto; gap: 8px; align-items: center; }
+    .ops .opl { font-size: 13px; font-weight: bold; color: var(--muted); }
+    .ops form.oprow input[type=text], .ops select.opsel { width: 100%; padding: 6px 10px; font-size: 14px; border-radius: 99px; min-height: 34px; box-sizing: border-box; }
+    .ops form.oprow .btn { justify-self: start; }
     .ops input[type=text] { width: 150px; padding: 6px 8px; font-size: 13px; }
     .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0 12px; }
     @media (max-width: 760px) { .row3 { grid-template-columns: 1fr 1fr; } table.st thead { display: none; } table.st td { display: block; border: none; padding: 4px 0; } table.st tr { display: block; border-bottom: 1px solid var(--line); padding: 10px 0; } }
     .log { font-size: 13px; line-height: 1.8; color: var(--muted); }
     .log b { color: var(--ink); font-weight: normal; }
-    @media (max-width: 480px) { .row3 { grid-template-columns: 1fr; } .ops input[type=text] { width: 100%; } .ops form { flex-wrap: wrap; } }
+    @media (max-width: 480px) { .row3 { grid-template-columns: 1fr; } .ops form.oprow { grid-template-columns: minmax(0, 1fr) auto; } .ops .opl { grid-column: 1 / -1; } .ops form.oprow input[type=text], .ops select.opsel { font-size: 16px; } }
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 工作人員帳號</h1>
@@ -95,39 +97,45 @@
                 <span class="muted">擁有者的帳號只有本人能管理</span>
             {% else %}
                 <div class="ops">
-                    <form method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
+                    <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+                        <span class="opl">重設密碼</span>
                         <input type="text" name="password" placeholder="新的臨時密碼" autocomplete="off" spellcheck="false" required minlength="{{ min_pw }}">
-                        <button class="btn small ghost" name="action" value="reset">重設密碼</button>
+                        <button class="btn small ghost" name="action" value="reset">重設</button>
                     </form>
-                    <form method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
+                    <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+                        <span class="opl">身分／權限</span>
                         <select name="action" class="opsel" required aria-label="變更 {{ u.name }} 的身分或權限">
-                            <option value="">變更身分／權限…</option>
+                            <option value="">請選擇…</option>
                             {% if u.role != 'staff' %}<option value="make_staff">改成工作人員</option>{% endif %}
                             {% if u.role != 'viewer' %}<option value="make_viewer" data-confirm="改成唯讀人員後，{{ u.name }} 只能瀏覽學生資料，不能開通或修改。確定？">改成唯讀</option>{% endif %}
                             {% if u.role != 'admin' %}<option value="make_admin" data-confirm="改成管理者後，{{ u.name }} 也能新增、停用帳號。確定？">改成管理者</option>{% endif %}
                             {% if i_own %}{% if can_view_leads(u) %}<option value="leads_off">關閉諮詢名單</option>{% else %}<option value="leads_on" data-confirm="諮詢名單有來諮詢的人的姓名、電話。確定讓 {{ u.name }} 看？">開放諮詢名單</option>{% endif %}{% endif %}
                         </select>
-                        <button class="btn small ghost opgo" type="submit">確定</button>
-                    </form>
-                    <form method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
-                        <input type="hidden" name="csrf" value="{{ admin_csrf }}">
-                        {% if u.active %}
-                        <button class="btn small danger" name="action" value="disable" onclick="return confirm('停用後 {{ u.name }} 會馬上被登出、不能再登入。確定？')">停用</button>
-                        {% else %}
-                        <button class="btn small" name="action" value="enable">恢復</button>
-                        {% endif %}
+                        <button class="btn small ghost" type="submit">確定</button>
                     </form>
                     {% if i_own and can_view_leads(u) %}{% set sc = leads_campuses(u) or [] %}
-                    <form method="post" action="{{ url_for('admin.staff_update', username=u.username) }}" class="scope">
+                    <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
-                        <span class="muted">諮詢名單看得到的校區：</span>
-                        {% for n in lead_campus_names() %}<label><input type="checkbox" name="campus" value="{{ n }}" {{ 'checked' if n in sc }}> {{ n }}</label>{% endfor %}
-                        <button class="btn small ghost" name="action" value="leads_scope">儲存校區</button>
-                        <span class="muted">（都不勾＝全部校區）</span>
+                        <span class="opl">諮詢名單校區</span>
+                        <select name="campus" class="opsel" aria-label="{{ u.name }} 看得到哪個校區的諮詢名單">
+                            <option value="" {{ 'selected' if not sc }}>全部校區</option>
+                            {% for n in lead_campus_names() %}<option value="{{ n }}" {{ 'selected' if sc == [n] }}>只看{{ n }}</option>{% endfor %}
+                            {% if sc|length > 1 %}<option value="" selected disabled>只看{{ sc|join('、') }}</option>{% endif %}
+                        </select>
+                        <button class="btn small ghost" name="action" value="leads_scope">儲存</button>
                     </form>
                     {% endif %}
+                    <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
+                        <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+                        <span class="opl">帳號</span>
+                        {% if u.active %}
+                        <button class="btn small danger" name="action" value="disable" onclick="return confirm('停用後 {{ u.name }} 會馬上被登出、不能再登入。確定？')">停用這個帳號</button>
+                        {% else %}
+                        <button class="btn small" name="action" value="enable">恢復這個帳號</button>
+                        {% endif %}
+                    </form>
                 </div>
             {% endif %}
             </td>
@@ -147,7 +155,7 @@
 </div>
 <script>
 // 變更身分／權限的下拉選單：要先選一項；有些選項按確定前再問一次
-document.querySelectorAll('select.opsel').forEach(sel => {
+document.querySelectorAll('select.opsel[name=action]').forEach(sel => {
     sel.form.addEventListener('submit', e => {
         const o = sel.selectedOptions[0];
         if (!sel.value) { e.preventDefault(); sel.focus(); return; }
