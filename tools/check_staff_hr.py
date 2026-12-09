@@ -576,6 +576,8 @@ check(_r.status_code == 200 and MANUAL in _h and '已登記' not in _h, '沒登�
 db.execute('DELETE FROM campus_networks'); db.commit()
 
 print('辦公室電腦')
+check('辦公室電腦' not in fel.get('/admin/hr/manage/settings').get_data(as_text=True), '辦公室電腦先關著：設定頁不顯示')
+staff_hr.OFFICE_PC_ENABLED = True
 db.execute('DELETE FROM campus_networks'); db.commit()
 PC1, PC2, PHONE = '61.216.50.1', '61.216.50.2', '61.230.9.9'
 check(amy.post('/admin/hr/manage/settings', data={'csrf': 'tok-amy', 'action': 'pc_set', 'slug': camp_slug},
