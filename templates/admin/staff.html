@@ -12,6 +12,7 @@
     .ops { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .ops form { margin: 0; display: flex; gap: 6px; align-items: center; }
     .ops .btn { white-space: nowrap; }
+    .ops select.opsel { width: 180px; padding: 6px 10px; font-size: 14px; border-radius: 99px; min-height: 34px; }
     .ops form.scope { flex-wrap: wrap; flex-basis: 100%; gap: 4px 10px; font-size: 13px; }
     .ops form.scope label { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; cursor: pointer; }
     .ops input[type=text] { width: 150px; padding: 6px 8px; font-size: 13px; }
@@ -101,20 +102,17 @@
                     </form>
                     <form method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
-                        {% if u.role != 'staff' %}
-                        <button class="btn small ghost" name="action" value="make_staff">改成工作人員</button>
-                        {% endif %}
-                        {% if u.role != 'viewer' %}
-                        <button class="btn small ghost" name="action" value="make_viewer" onclick="return confirm('改成唯讀人員後，{{ u.name }} 只能瀏覽學生資料，不能開通或修改。確定？')">改成唯讀</button>
-                        {% endif %}
-                        {% if u.role != 'admin' %}
-                        <button class="btn small ghost" name="action" value="make_admin" onclick="return confirm('改成管理者後，他也能新增、停用帳號。確定？')">改成管理者</button>
-                        {% endif %}
-                        {% if i_own %}{% if can_view_leads(u) %}
-                        <button class="btn small ghost" name="action" value="leads_off">關閉諮詢名單</button>
-                        {% else %}
-                        <button class="btn small ghost" name="action" value="leads_on" onclick="return confirm('諮詢名單有來諮詢的人的姓名、電話。確定讓 {{ u.name }} 看？')">開放諮詢名單</button>
-                        {% endif %}{% endif %}
+                        <select name="action" class="opsel" required aria-label="變更 {{ u.name }} 的身分或權限">
+                            <option value="">變更身分／權限…</option>
+                            {% if u.role != 'staff' %}<option value="make_staff">改成工作人員</option>{% endif %}
+                            {% if u.role != 'viewer' %}<option value="make_viewer" data-confirm="改成唯讀人員後，{{ u.name }} 只能瀏覽學生資料，不能開通或修改。確定？">改成唯讀</option>{% endif %}
+                            {% if u.role != 'admin' %}<option value="make_admin" data-confirm="改成管理者後，{{ u.name }} 也能新增、停用帳號。確定？">改成管理者</option>{% endif %}
+                            {% if i_own %}{% if can_view_leads(u) %}<option value="leads_off">關閉諮詢名單</option>{% else %}<option value="leads_on" data-confirm="諮詢名單有來諮詢的人的姓名、電話。確定讓 {{ u.name }} 看？">開放諮詢名單</option>{% endif %}{% endif %}
+                        </select>
+                        <button class="btn small ghost opgo" type="submit">確定</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
+                        <input type="hidden" name="csrf" value="{{ admin_csrf }}">
                         {% if u.active %}
                         <button class="btn small danger" name="action" value="disable" onclick="return confirm('停用後 {{ u.name }} 會馬上被登出、不能再登入。確定？')">停用</button>
                         {% else %}
@@ -147,4 +145,14 @@
     {% else %}<div>還沒有紀錄</div>{% endfor %}
     </div>
 </div>
+<script>
+// 變更身分／權限的下拉選單：要先選一項；有些選項按確定前再問一次
+document.querySelectorAll('select.opsel').forEach(sel => {
+    sel.form.addEventListener('submit', e => {
+        const o = sel.selectedOptions[0];
+        if (!sel.value) { e.preventDefault(); sel.focus(); return; }
+        if (o && o.dataset.confirm && !confirm(o.dataset.confirm)) e.preventDefault();
+    });
+});
+</script>
 {% endblock %}
