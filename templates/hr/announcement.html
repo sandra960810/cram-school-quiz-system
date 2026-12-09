@@ -14,17 +14,17 @@
 </div>
 <div class="panel">
   {% if mine %}
-    <h2>{{ icon('check-circle') }} 你已經簽名確認</h2>
+    <h2>{{ icon('check-circle') }} 您已簽名確認</h2>
     <p class="muted">{{ hr_fmt(mine.signed_at, '%Y/%m/%d %H:%M') }}</p>
     <img class="sig-img" src="{{ mine.signature }}" alt="簽名">
   {% else %}
-    <h2>{{ icon('pen') }} 看完請簽名確認</h2>
-    <p class="muted">用手指（或滑鼠）在框框裡簽你的名字。</p>
+    <h2>{{ icon('pen') }} 閱讀後請簽名確認</h2>
+    <p class="muted">請以手指（或滑鼠）於框內簽名。</p>
     <form method="post" id="sf">
       <input type="hidden" name="csrf" value="{{ admin_csrf }}">
       <input type="hidden" name="signature" id="sig">
       <canvas class="pad" id="pad"></canvas>
-      <div class="sig-btns"><button type="button" class="btn ghost" id="clear">重簽</button><button class="btn" id="ok">{{ icon('check-circle') }} 我已閱讀，送出簽名</button></div>
+      <div class="sig-btns"><button type="button" class="btn ghost" id="clear">重新簽名</button><button class="btn" id="ok">{{ icon('check-circle') }} 我已閱讀，送出簽名</button></div>
     </form>
   {% endif %}
 </div>
@@ -54,7 +54,7 @@
   ['pointerup', 'pointercancel'].forEach(t => pad.addEventListener(t, () => drawing = false));
   document.getElementById('clear').onclick = () => { ctx.clearRect(0, 0, pad.width, pad.height); strokes = 0; };
   document.getElementById('sf').addEventListener('submit', e => {
-    if (strokes < 8) { e.preventDefault(); alert('請先在框框裡簽名'); return; }
+    if (strokes < 8) { e.preventDefault(); alert('請先於框內簽名'); return; }
     document.getElementById('sig').value = pad.toDataURL('image/png');
   });
 })();

@@ -3,7 +3,7 @@
 {% block title %}我的排班{% endblock %}
 {% block hrhead %}{% include 'hr/_week_css.html' %}<style>input[type=number] { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }</style>{% endblock %}
 {% block hrbody %}
-{% set st_names = {'pending': '等審核', 'approved': '已核准', 'rejected': '退回', 'cancelled': '已撤回'} %}
+{% set st_names = {'pending': '待審核', 'approved': '已核准', 'rejected': '已退回', 'cancelled': '已撤回'} %}
 {% set kind_names = {'initial': '固定班表', 'change': '長期更改', 'temp': '請假／改班'} %}
 {% if weekly %}
 <div class="panel">
@@ -14,52 +14,52 @@
 {% endif %}
 {% if weekly or weeks2|selectattr('mark')|list or weeks2|selectattr('pending')|list %}
 <div class="panel">
-  <h2>{{ icon('calendar') }} 這兩週的班（標出請假、加班與改班）</h2>
+  <h2>{{ icon('calendar') }} 近兩週班表（含請假、加班與改班標示）</h2>
   {{ dated_weeks(weeks2, today) }}
 </div>
 {% endif %}
 {% if pending %}
 <div class="panel" style="box-shadow:0 0 0 2px var(--warn)">
-  <h2>{{ kind_names[pending.kind] }}等主管審核中</h2>
-  <p class="muted">{{ hr_fmt(pending.submitted_at, '%Y/%m/%d %H:%M') }} 送出{% if pending.effective and pending.kind == 'change' %}・希望 {{ pending.effective }} 起{% endif %}{% if pending.reason %}・原因：{{ pending.reason }}{% endif %}</p>
+  <h2>{{ kind_names[pending.kind] }}待主管審核</h2>
+  <p class="muted">{{ hr_fmt(pending.submitted_at, '%Y/%m/%d %H:%M') }} 送出{% if pending.effective and pending.kind == 'change' %}・預計自 {{ pending.effective }} 起生效{% endif %}{% if pending.reason %}・原因：{{ pending.reason }}{% endif %}</p>
   {{ week_table(pending['items']) }}
   <form method="post" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="cancel"><input type="hidden" name="id" value="{{ pending.id }}">
-    <button class="btn small ghost" onclick="return confirm('確定撤回這份申請？')">撤回申請</button></form>
+    <button class="btn small ghost" onclick="return confirm('確定撤回此申請？')">撤回申請</button></form>
 </div>
 {% endif %}
 
 {% if not weekly and not pending %}
 <form class="panel" method="post">
-  <h2>{{ icon('pen') }} 第一次填寫固定班表</h2>
-  <p class="muted">正職和 PT 的班大多是固定的，先填一次每週固定的上班時間，送出後由主管審核。之後要改，再向主管提出申請。</p>
+  <h2>{{ icon('pen') }} 首次填寫固定班表</h2>
+  <p class="muted">正職與兼職（PT）的班表多為固定，請先填寫每週固定上班時間，送出後由主管審核。日後如需變更，請另向主管提出申請。</p>
   <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="initial">
   {{ week_form([]) }}
-  <button class="btn">送出給主管審核</button>
+  <button class="btn">送交主管審核</button>
 </form>
 {% elif weekly %}
 <div class="panel">
-  <h2>{{ icon('refresh') }} 要改班？向主管申請</h2>
+  <h2>{{ icon('refresh') }} 申請變更班表</h2>
   <div class="hrnav" style="margin:8px 0 4px">
-    <a href="#" data-tab="temp" class="{{ 'on' if tab != 'change' }}">請假／某一天改班</a>
+    <a href="#" data-tab="temp" class="{{ 'on' if tab != 'change' }}">請假／單日改班</a>
     <a href="#" data-tab="change" class="{{ 'on' if tab == 'change' }}">長期更改固定班表</a>
   </div>
   <form method="post" data-pane="temp" {{ 'hidden' if tab == 'change' }}>
     <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="temp">
-    <p class="muted">請假、代班、調課等只影響某一天的變動。請假要選假別、填請假時數；那天整天不上班就把上班時間空著。</p>
+    <p class="muted">適用於請假、代班、調課等僅影響單日的變動。請假須選擇假別並填寫請假時數；當日全天不上班者，上班時間請留空。</p>
     <div class="row2"><div><label class="f">日期</label><input type="date" name="day" min="{{ today.isoformat() }}" required></div>
-    <div><label class="f">假別</label><select name="leave_type" id="leave_type"><option value="">不是請假（代班、調課…）</option>{% for t in hr_leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div></div>
+    <div><label class="f">假別</label><select name="leave_type" id="leave_type"><option value="">非請假（代班、調課等）</option>{% for t in hr_leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div></div>
     <div class="row2" id="leave_row" hidden><div><label class="f">請假時數</label><input type="number" name="leave_hours" min="0.5" max="24" step="0.5" placeholder="例如 8（一天）、4（半天）"></div>
-    <div>{% if bal %}<label class="f">我的特休</label><p class="muted" style="margin:6px 0 0">這一年度剩 <b>{{ hr_fmt_hours(bal.left) }}</b>（共 {{ bal.days }} 天，到 {{ bal.to.strftime('%Y/%m/%d') }}）</p>{% endif %}</div></div>
-    <label class="f">原因</label><input type="text" name="reason" maxlength="300" placeholder="例如 看醫生、和小美換班（請假可以空白）">
-    <label class="f">那天的上班時間</label>
+    <div>{% if bal %}<label class="f">我的特休</label><p class="muted" style="margin:6px 0 0">本年度剩餘 <b>{{ hr_fmt_hours(bal.left) }}</b>（共 {{ bal.days }} 天，至 {{ bal.to.strftime('%Y/%m/%d') }}）</p>{% endif %}</div></div>
+    <label class="f">原因</label><input type="text" name="reason" maxlength="300" placeholder="例如 就醫、與同事換班（請假可留空）">
+    <label class="f">當日上班時間</label>
     <div class="wf-seg"><input type="time" name="s_d_0" step="300"> – <input type="time" name="e_d_0" step="300"></div>
-    <div class="wf-seg" style="margin-top:6px"><input type="time" name="s_d_1" step="300"> – <input type="time" name="e_d_1" step="300"> <span class="muted">（第二段，可空白）</span></div>
+    <div class="wf-seg" style="margin-top:6px"><input type="time" name="s_d_1" step="300"> – <input type="time" name="e_d_1" step="300"> <span class="muted">（第二段，可留空）</span></div>
     <p><button class="btn">送出申請</button></p>
   </form>
   <form method="post" data-pane="change" {{ 'hidden' if tab != 'change' }}>
     <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="change">
-    {% if pending %}<p class="flash warn">已經有一份申請在等審核，要先等審核完或撤回。</p>{% endif %}
-    <div class="row2"><div><label class="f">從哪一天開始</label><input type="date" name="effective" min="{{ today.isoformat() }}" required></div>
+    {% if pending %}<p class="flash warn">已有一份申請待審核，須待審核完成或撤回後方可再次申請。</p>{% endif %}
+    <div class="row2"><div><label class="f">生效日期</label><input type="date" name="effective" min="{{ today.isoformat() }}" required></div>
     <div><label class="f">原因</label><input type="text" name="reason" maxlength="300" required placeholder="例如 學期課表調整"></div></div>
     <label class="f">新的每週班表</label>
     {{ week_form(weekly['items']) }}
