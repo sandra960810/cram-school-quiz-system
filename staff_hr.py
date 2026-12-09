@@ -27,7 +27,7 @@ from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 
 from flask import (Blueprint, Response, make_response, abort, flash, jsonify, redirect, render_template, request, session,
-                   url_for)
+                   url_for, current_app)
 
 import admin
 
@@ -269,8 +269,8 @@ def campus_networks(c, slug=None):
     return [dict(r) for r in c.execute(q, (slug,) if slug else ())]
 
 
-# 2026-12-09 使用者說「電腦這個晚點說，先不要用」：設定頁先不顯示、也不能設定；要開改成 True
-OFFICE_PC_ENABLED = False
+# 2026-12-09 使用者先說「晚點說，先不要用」，同一天又要「簡單的方法設定電腦」，所以開著；要關改成 False（設定頁不顯示、不能設定）
+OFFICE_PC_ENABLED = True
 BEACON_COOKIE = 'hr_office'
 BEACON_EVERY = 120      # 辦公室電腦位址沒變時，隔幾秒才再寫一次資料庫
 
@@ -332,6 +332,70 @@ def office_pc():
         return jsonify(ok=bool(b), ip=b['last_ip'] if b else '', at=fmt(b['last_at'], '%H:%M') if b and b['last_at'] else '')
     resp = make_response(render_template('hr/office.html', b=b, camp=camp,
                                          at=fmt(b['last_at'], '%H:%M') if b and b['last_at'] else ''))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+OFFICE_LINK_DAYS = 7
+
+
+def _office_signer():
+    from itsdangerous import URLSafeTimedSerializer
+    return URLSafeTimedSerializer(current_app.secret_key, salt='hr-office-pc')
+
+
+def office_link(slug):
+    """設定連結（2026-12 使用者要求「簡單的方法設定電腦」）：管理者把連結傳給校區，同事在辦公室電腦點開、按一個按鈕就設定好，不用登入。7 天內有效。"""
+    import school_site
+    return (school_site.base_url() or 'https://www.tlc.tw').rstrip('/') + url_for('hr.office_setup', token=_office_signer().dumps(slug))
+
+
+def add_beacon(c, camp, label, by):
+    """把目前這個瀏覽器設成校區的辦公室電腦。回傳 (cookie 值, 錯誤訊息)。"""
+    ip = client_ip()
+    try:
+        if not ipaddress.ip_address((ip or '').strip()).is_global:
+            raise ValueError
+    except ValueError:
+        return None, '讀不到這台電腦的網路位址，請重新整理再試'
+    token = secrets.token_urlsafe(32)
+    old = request.cookies.get(BEACON_COOKIE)
+    if old:     # 這台電腦原本設成別的校區：換掉
+        c.execute('DELETE FROM campus_beacons WHERE token_hash = ?', (_beacon_hash(old),))
+    c.execute('INSERT INTO campus_beacons (campus, token_hash, label, added_by, added_at, last_ip, last_at) '
+              'VALUES (?, ?, ?, ?, ?, ?, ?)', (camp['slug'], _beacon_hash(token), label, by, admin._now(), ip, now_ts()))
+    c.commit()
+    admin.log_action(f"設定辦公室電腦（{camp['label']}：{ip}，{by}）")
+    return token, ''
+
+
+def set_beacon_cookie(resp, token):
+    resp.set_cookie(BEACON_COOKIE, token, max_age=3 * 365 * 86400, httponly=True, samesite='Lax',
+                    secure=request.is_secure or request.headers.get('X-Forwarded-Proto') == 'https')
+    return resp
+
+
+@bp.route('/office/setup/<token>', methods=['GET', 'POST'])
+def office_setup(token):
+    """設定連結點開的頁面：GET 只顯示確認（LINE 預覽抓連結不會誤設），按按鈕 POST 才設定。"""
+    from itsdangerous import BadData
+    if not OFFICE_PC_ENABLED:
+        abort(404)
+    try:
+        slug = _office_signer().loads(token, max_age=OFFICE_LINK_DAYS * 86400)
+    except BadData:
+        slug = None
+    camp = campus_of(slug) if slug else None
+    error = ''
+    if camp and request.method == 'POST':
+        c = conn()
+        try:
+            cookie, error = add_beacon(c, camp, '用設定連結設定', '設定連結')
+        finally:
+            c.close()
+        if cookie:
+            return set_beacon_cookie(redirect(url_for('hr.office_pc')), cookie)
+    resp = make_response(render_template('hr/office.html', b=None, camp=camp, setup=True, error=error, at=''))
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -1914,28 +1978,13 @@ def manage_settings():
                 if action == 'pc_set' and not OFFICE_PC_ENABLED:
                     abort(404)
                 if action == 'pc_set':
-                    ip = client_ip()
-                    try:
-                        if not ipaddress.ip_address((ip or '').strip()).is_global:
-                            raise ValueError
-                    except ValueError:
-                        flash('讀不到這台電腦的網路位址，請重新整理再試', 'warn')
+                    cookie, err = add_beacon(c, camp, (request.form.get('label') or '').strip()[:40], admin.staff_name())
+                    if not cookie:
+                        flash(err, 'warn')
                         return redirect(url_for('hr.manage_settings'))
-                    token = secrets.token_urlsafe(32)
-                    old = request.cookies.get(BEACON_COOKIE)
-                    if old:     # 這台電腦原本設成別的校區：換掉
-                        c.execute('DELETE FROM campus_beacons WHERE token_hash = ?', (_beacon_hash(old),))
-                    label = (request.form.get('label') or '').strip()[:40]
-                    c.execute('INSERT INTO campus_beacons (campus, token_hash, label, added_by, added_at, last_ip, last_at) '
-                              'VALUES (?, ?, ?, ?, ?, ?, ?)', (slug, _beacon_hash(token), label, admin.staff_name(), admin._now(), ip, now_ts()))
-                    c.commit()
-                    admin.log_action(f"設定辦公室電腦（{camp['label']}：{ip}）")
                     flash(f"這台電腦已設成{camp['label']}的辦公室電腦：之後它開著這個網站就會自動回報辦公室的網路位址，"
                           f"{camp['label']}的員工要連著辦公室網路才能上下班打卡")
-                    resp = redirect(url_for('hr.manage_settings'))
-                    resp.set_cookie(BEACON_COOKIE, token, max_age=3 * 365 * 86400, httponly=True, samesite='Lax',
-                                    secure=request.is_secure or request.headers.get('X-Forwarded-Proto') == 'https')
-                    return resp
+                    return set_beacon_cookie(redirect(url_for('hr.manage_settings')), cookie)
                 else:
                     bid = int(request.form.get('id') or 0)
                     row = c.execute('SELECT * FROM campus_beacons WHERE id = ? AND campus = ?', (bid, slug)).fetchone()
@@ -1998,6 +2047,7 @@ def manage_settings():
                                                     mine=b['token_hash'] == _beacon_hash(request.cookies.get(BEACON_COOKIE) or '')))
     c.close()
     return render_template('hr/manage_settings.html', campuses=campuses(), accounts=accounts, owner=owner, nets=nets, pcs=pcs, office_pc=OFFICE_PC_ENABLED,
+                           office_links={x['slug']: office_link(x['slug']) for x in campuses()} if OFFICE_PC_ENABLED else {},
                            my_ip=client_ip(), same_network=same_network,
                            owner_name=admin.owner_name(), notify_to=notify_emails(),
                            mail_ready=bool(lead_mail.load_config()))

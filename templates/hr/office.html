@@ -13,6 +13,7 @@ h1 { font-size: 22px; margin: 0 0 10px; }
 .ip { font: 700 30px/1.3 ui-monospace, Consolas, monospace; margin: 14px 0 6px; word-break: break-all; }
 p { color: var(--muted); line-height: 1.7; margin: 6px 0; }
 .ok { color: var(--ok-ink); font-weight: bold; }
+.go { font: inherit; font-size: 18px; font-weight: bold; padding: 14px 26px; border: none; border-radius: 999px; background: var(--cta); color: var(--primary); cursor: pointer; margin: 14px 0; }
 </style>
 </head>
 <body>
@@ -23,6 +24,15 @@ p { color: var(--muted); line-height: 1.7; margin: 6px 0; }
   <div class="ip" id="ip">{{ b.last_ip }}</div>
   <p>最後回報 <span id="at">{{ at }}</span></p>
   <p>請讓這一頁開著（縮小沒關係）。辦公室的網路位址換了，這裡會自動更新，同事才能照常打卡。</p>
+{% elif setup and camp %}
+  <h1>把這台電腦設成{{ camp.label }}的辦公室電腦</h1>
+  {% if error %}<p style="color:var(--bad-ink)">{{ error }}</p>{% endif %}
+  <p>請確認：這台電腦放在{{ camp.label }}辦公室、連著辦公室網路、不會帶回家，而且沒開 VPN。</p>
+  <form method="post"><button class="go">確認，設定這台電腦</button></form>
+  <p>設定後，{{ camp.label }}的同事要連著辦公室網路才能上下班打卡。</p>
+{% elif setup %}
+  <h1>這條設定連結已經失效</h1>
+  <p>請向打卡區管理者要一條新的連結（在「校區與設定」複製）。</p>
 {% else %}
   <h1>這台電腦還沒設成辦公室電腦</h1>
   <p>請打卡區管理者在這台電腦登入，到「校區與設定」按「把這台電腦設成辦公室電腦」。</p>
