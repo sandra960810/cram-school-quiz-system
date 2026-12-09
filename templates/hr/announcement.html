@@ -2,7 +2,10 @@
 {% block title %}{{ a.title }}{% endblock %}
 {% block hrhead %}<style>
 .body { white-space: pre-wrap; line-height: 1.8; font-size: 16px; margin: 14px 0; }
-.pad { border: 2px dashed var(--line); border-radius: 12px; background: #fff; touch-action: none; width: 100%; height: 180px; display: block; }
+.pad { border: 2px dashed var(--line); border-radius: 12px; background: #fff; touch-action: none; width: 100%; height: 200px; display: block;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: contain; }
+/* 簽名時整頁不捲動（有些手機與 LINE 內建瀏覽器不理 touch-action，畫面會跟著手指跑，很難簽） */
+html.signing, html.signing body { overflow: hidden; overscroll-behavior: none; }
 .sig-img { max-width: 280px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .sig-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 </style>{% endblock %}
@@ -44,14 +47,17 @@
   }
   size();
   function pos(e) { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
-  pad.addEventListener('pointerdown', e => { drawing = true; last = pos(e); pad.setPointerCapture(e.pointerId); });
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); drawing = true; last = pos(e); document.documentElement.classList.add('signing'); try { pad.setPointerCapture(e.pointerId); } catch (err) {} });
   pad.addEventListener('pointermove', e => {
     if (!drawing) return;
     const p = pos(e);
     ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
     last = p; strokes++;
   });
-  ['pointerup', 'pointercancel'].forEach(t => pad.addEventListener(t, () => drawing = false));
+  ['pointerup', 'pointercancel'].forEach(t => pad.addEventListener(t, () => { drawing = false; document.documentElement.classList.remove('signing'); }));
+  // 手指在簽名框裡時不讓頁面跟著捲、不讓瀏覽器把它當成下拉重新整理或上一頁手勢
+  ['touchstart', 'touchmove', 'touchend'].forEach(t => pad.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, {passive: false}));
+  ['gesturestart', 'contextmenu', 'selectstart'].forEach(t => pad.addEventListener(t, e => e.preventDefault()));
   document.getElementById('clear').onclick = () => { ctx.clearRect(0, 0, pad.width, pad.height); strokes = 0; };
   document.getElementById('sf').addEventListener('submit', e => {
     if (strokes < 8) { e.preventDefault(); alert('請先於框內簽名'); return; }
