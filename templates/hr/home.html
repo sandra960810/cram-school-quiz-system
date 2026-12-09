@@ -202,8 +202,11 @@
   async function send(action, pos) {
     const body = {action};
     if (pos) Object.assign(body, {lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy});
-    const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF': csrf}, body: JSON.stringify(body)});
-    const j = await r.json().catch(() => ({ok: false, msg: '連線失敗，請再試一次'}));
+    let j;
+    try {
+      const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF': csrf}, body: JSON.stringify(body)});
+      j = await r.json().catch(() => ({ok: false, msg: r.status === 401 || r.redirected ? '登入已逾時，請重新整理頁面並登入後再打卡' : '連線失敗，請再試一次'}));
+    } catch (e) { j = {ok: false, msg: '網路連線失敗，請確認網路後再試一次'}; }
     say(j.ok, j.msg + (!j.ok && isPC && pos ? PC_HINT : ''));
     if (j.state) sync(j.state);
     if (j.ok && (action === 'in' || action === 'out')) setTimeout(() => location.reload(), 1600);   // 更新今天的打卡紀錄
@@ -212,7 +215,15 @@
     const b = e.target.closest('button[data-a]');
     if (!b) return;
     const action = b.dataset.a;
-    if (action === 'out' && !confirm('確定要下班打卡？')) return;
+    // 下班打卡的確認不用瀏覽器的 confirm()：LINE 等內建瀏覽器或關掉對話框的手機會直接當成取消，按了沒反應。
+    // 改成按鈕本身再按一次確認（6 秒內），不會被瀏覽器擋掉
+    if (action === 'out' && b.dataset.armed !== '1') {
+      b.dataset.armed = '1'; b.dataset.label = b.textContent; b.textContent = '再按一次確認下班';
+      say(true, '請再按一次按鈕確認下班打卡。');
+      setTimeout(() => { if (b.dataset.armed === '1') { b.dataset.armed = ''; b.textContent = b.dataset.label; } }, 6000);
+      return;
+    }
+    if (b.dataset.armed === '1') { b.dataset.armed = ''; b.textContent = b.dataset.label; }
     document.querySelectorAll('#btns button').forEach(x => x.disabled = true);
     const done = () => document.querySelectorAll('#btns button').forEach(x => x.disabled = false);
     if (action === 'in' || action === 'out') {
