@@ -576,8 +576,6 @@ check(_r.status_code == 200 and MANUAL in _h and '已登記' not in _h, '沒登�
 db.execute('DELETE FROM campus_networks'); db.commit()
 
 print('辦公室電腦')
-check('辦公室電腦' not in fel.get('/admin/hr/manage/settings').get_data(as_text=True), '辦公室電腦先關著：設定頁不顯示')
-staff_hr.OFFICE_PC_ENABLED = True
 db.execute('DELETE FROM campus_networks'); db.commit()
 PC1, PC2, PHONE = '61.216.50.1', '61.216.50.2', '61.230.9.9'
 check(amy.post('/admin/hr/manage/settings', data={'csrf': 'tok-amy', 'action': 'pc_set', 'slug': camp_slug},
@@ -599,6 +597,18 @@ bid = db.execute('SELECT id FROM campus_beacons').fetchone()[0]
 fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'pc_del', 'slug': camp_slug, 'id': bid})
 check(db.execute('SELECT COUNT(*) FROM campus_beacons').fetchone()[0] == 0 and clock(amy, 'in', TP[0], TP[1], ip=PHONE)['ok'] and clock(amy, 'out', TP[0], TP[1], ip=PHONE)['ok'], '取消辦公室電腦後回到只看定位')
 fel.delete_cookie('hr_office')
+import re as _re
+_link = _re.search(r'value="(https?://[^"]+/office/setup/[^"]+)"', fel.get('/admin/hr/manage/settings').get_data(as_text=True)).group(1)
+_path = _link.split('://', 1)[1].split('/', 1)[1]
+pc = app.test_client()
+_h = pc.get('/' + _path, headers={'Cf-Connecting-Ip': PC1}).get_data(as_text=True)
+check('確認，設定這台電腦' in _h and db.execute('SELECT COUNT(*) FROM campus_beacons').fetchone()[0] == 0, '設定連結不用登入就能開；只是打開不會設定（LINE 預覽不誤觸）')
+r_ = pc.post('/' + _path, headers={'Cf-Connecting-Ip': PC1})
+check(r_.status_code == 302 and 'hr_office=' in (r_.headers.get('Set-Cookie') or '') and db.execute('SELECT last_ip FROM campus_beacons').fetchone()[0] == PC1, '按下按鈕就設成辦公室電腦')
+check('正在自動回報' in pc.get('/admin/hr/office', headers={'Cf-Connecting-Ip': PC1}).get_data(as_text=True), '設定完看到回報中的頁面')
+check(not clock(amy, 'in', TP[0], TP[1], ip=PHONE)['ok'], '用連結設定後該校區以網路為準')
+check('已經失效' in app.test_client().get('/admin/hr/office/setup/abc').get_data(as_text=True), '亂打的連結顯示失效')
+db.execute('DELETE FROM campus_beacons'); db.commit()
 
 print('即時打卡狀態')
 db.execute("DELETE FROM breaks WHERE shift_id IN (SELECT id FROM shifts WHERE username = 'amy' AND end_at IS NULL)")

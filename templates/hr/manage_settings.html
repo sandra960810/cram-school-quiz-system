@@ -39,7 +39,11 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
     {% set cp = pcs.get(c.slug, []) %}
     <div class="nets">
       <p class="nt">{{ icon('wifi') }} 辦公室電腦：{% if cp %}<b>以辦公室網路為準，位址換了會自動跟上</b>{% else %}<span class="muted">還沒設定</span>{% endif %}</p>
-      <p class="muted" style="margin:0 0 6px">在這個校區一台固定放在辦公室、不會帶回家的電腦上登入，按下面的按鈕設定一次。之後那台電腦只要開著這個網站，就會自動回報辦公室現在的網路位址，員工要連著辦公室網路才能上下班打卡。</p>
+      <p class="muted" style="margin:0 0 6px"><b>最簡單的設定方法</b>：複製下面這條連結，傳給{{ c.label }}的同事，請他在辦公室一台固定、不會帶回家的電腦上點開，按一下畫面上的按鈕就完成（不用登入，連結 7 天內有效）。設好之後，{{ c.label }}的員工要連著辦公室網路才能上下班打卡，位址換了那台電腦會自動回報。</p>
+      <div class="net-add" style="display:flex;gap:8px;margin:0 0 8px">
+        <input type="text" readonly value="{{ office_links.get(c.slug, '') }}" onclick="this.select()" style="flex:1;min-width:0">
+        <button type="button" class="btn small" onclick="var i=this.previousElementSibling;i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).catch(function(){document.execCommand('copy')});this.textContent='已複製'">複製設定連結</button>
+      </div>
       {% for b in cp %}
       <form method="post" class="net-row">
         <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="pc_del"><input type="hidden" name="slug" value="{{ c.slug }}"><input type="hidden" name="id" value="{{ b.id }}">
@@ -50,7 +54,7 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
       <form method="post" class="net-add">
         <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="pc_set"><input type="hidden" name="slug" value="{{ c.slug }}">
         <input type="text" name="label" maxlength="40" placeholder="備註（例如 櫃台電腦）">
-        <button class="btn small" onclick="return confirm('請確認：你現在用的是{{ c.label }}辦公室裡的電腦，它連著辦公室網路、不會帶回家，而且沒開 VPN。設定後{{ c.label }}的員工要連著辦公室網路才能打卡。')">把這台電腦設成{{ c.label }}的辦公室電腦</button>
+        <button class="btn small ghost" onclick="return confirm('請確認：你現在用的是{{ c.label }}辦公室裡的電腦，它連著辦公室網路、不會帶回家，而且沒開 VPN。設定後{{ c.label }}的員工要連著辦公室網路才能打卡。')">或是直接把我現在這台設成辦公室電腦</button>
       </form>
       {% if cp %}<p class="muted" style="margin:6px 0 0">建議在那台電腦把 <a href="{{ url_for('hr.office_pc') }}" target="_blank" rel="noopener">辦公室電腦頁面</a> 設成瀏覽器一開就打開的首頁，每天開機就會自動回報。</p>{% endif %}
     </div>
