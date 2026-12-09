@@ -70,7 +70,7 @@
   <div class="mapnote"><span id="mapnote">正在找你現在的位置…</span>
     <span class="lg"><i style="background:#2b7de9"></i>你現在</span><span class="lg"><i style="background:var(--ok)"></i>上班打卡</span><span class="lg"><i style="background:var(--primary)"></i>下班打卡</span><span class="lg"><i style="background:var(--accent)"></i>校區範圍</span></div>
   {% endif %}
-  {% if net is not none %}<div class="where net {{ 'ok' if net else 'bad' }}">{{ icon('wifi') }} {% if net %}已連上辦公室網路{% else %}現在的網路和登記的辦公室網路不同：人在校區定位範圍內照樣可以打卡{% endif %}</div>{% endif %}
+  {% if net is not none %}<div class="where net {{ 'ok' if net else 'bad' }}">{{ icon('wifi') }} {% if net %}已連上辦公室網路{% else %}{% if net_strict %}<b>沒有連上辦公室網路</b>：請連辦公室 Wi-Fi 再打卡（行動網路不用關）；已經連著的話，請先用辦公室電腦打開這個網站一次再試{% else %}現在的網路和登記的辦公室網路不同：人在校區定位範圍內照樣可以打卡{% endif %}{% endif %}</div>{% endif %}
   <div class="where">{{ icon('building') }} 任職校區：{{ camp.label if camp else '未設定' }}{% if camp and camp.lat is not none %}（距離 {{ camp.radius }} 公尺內才能上下班打卡）{% endif %}</div>
 </div>
 

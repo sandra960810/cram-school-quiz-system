@@ -131,6 +131,8 @@ CREATE TABLE IF NOT EXISTS shifts (id INTEGER PRIMARY KEY AUTOINCREMENT, usernam
 CREATE INDEX IF NOT EXISTS shifts_user ON shifts (username, start_at);
 CREATE TABLE IF NOT EXISTS campus_networks (id INTEGER PRIMARY KEY AUTOINCREMENT, campus TEXT, ip TEXT, label TEXT DEFAULT '',
     added_by TEXT DEFAULT '', added_at TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS campus_beacons (id INTEGER PRIMARY KEY AUTOINCREMENT, campus TEXT, token_hash TEXT, label TEXT DEFAULT '',
+    added_by TEXT DEFAULT '', added_at TEXT DEFAULT '', last_ip TEXT DEFAULT '', last_at INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS breaks (id INTEGER PRIMARY KEY AUTOINCREMENT, shift_id INTEGER, start_at INTEGER, end_at INTEGER);
 CREATE TABLE IF NOT EXISTS schedules (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, kind TEXT, status TEXT,
     items TEXT, day TEXT DEFAULT '', effective TEXT DEFAULT '', reason TEXT DEFAULT '', submitted_at INTEGER,
@@ -267,15 +269,85 @@ def campus_networks(c, slug=None):
     return [dict(r) for r in c.execute(q, (slug,) if slug else ())]
 
 
+BEACON_COOKIE = 'hr_office'
+BEACON_EVERY = 120      # 辦公室電腦位址沒變時，隔幾秒才再寫一次資料庫
+
+
+def campus_beacons(c, slug=None):
+    """辦公室電腦（2026-12 主管要求「以連接網路為準」，但辦公室是浮動 IP）：管理者在校區一台不會帶走的電腦上按一次設定，
+    那個瀏覽器存一個長期 cookie，之後它每次開網站就回報現在的對外位址，位址換了自動跟上。"""
+    q = 'SELECT * FROM campus_beacons' + (' WHERE campus = ?' if slug else '') + ' ORDER BY id'
+    return [dict(r) for r in c.execute(q, (slug,) if slug else ())]
+
+
+def _beacon_hash(token):
+    import hashlib
+    return hashlib.sha256((token or '').encode()).hexdigest()
+
+
+def beacon_ping():
+    """帶著辦公室電腦 cookie 的請求：更新該校區辦公室現在的網路位址。回傳那筆設定（沒有就 None）。出錯不能影響網站。"""
+    token = request.cookies.get(BEACON_COOKIE)
+    if not token or len(token) > 100:
+        return None
+    try:
+        c = conn()
+        try:
+            row = c.execute('SELECT * FROM campus_beacons WHERE token_hash = ?', (_beacon_hash(token),)).fetchone()
+            if not row:
+                return None
+            ip, now = client_ip(), now_ts()
+            try:
+                if not ipaddress.ip_address((ip or '').strip()).is_global:
+                    return dict(row)
+            except ValueError:
+                return dict(row)
+            if ip != row['last_ip'] or now - (row['last_at'] or 0) >= BEACON_EVERY:
+                c.execute('UPDATE campus_beacons SET last_ip = ?, last_at = ? WHERE id = ?', (ip, now, row['id']))
+                c.commit()
+                if ip != row['last_ip'] and row['last_ip']:
+                    camp = campus_of(row['campus'], c)
+                    admin.log_action('辦公室網路位址更新', f"{camp['label'] if camp else row['campus']}：{row['last_ip']} → {ip}（辦公室電腦自動回報）")
+            return dict(row, last_ip=ip, last_at=now)
+        finally:
+            c.close()
+    except Exception:
+        return None
+
+
+@bp.before_app_request
+def _beacon_before():
+    if request.cookies.get(BEACON_COOKIE) and not request.path.startswith('/static/'):
+        beacon_ping()
+
+
+@bp.route('/office')
+def office_pc():
+    """辦公室電腦開著的頁面：每 3 分鐘回報一次（頁面自己重新抓）。不用登入，只認 cookie。"""
+    b = beacon_ping()
+    camp = campus_of(b['campus']) if b else None
+    if request.args.get('ping'):
+        return jsonify(ok=bool(b), ip=b['last_ip'] if b else '', at=fmt(b['last_at'], '%H:%M') if b and b['last_at'] else '')
+    resp = make_response(render_template('hr/office.html', b=b, camp=camp,
+                                         at=fmt(b['last_at'], '%H:%M') if b and b['last_at'] else ''))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
 def check_network(c, campus, ip=None):
     """辦公室網路驗證（2026-12 主管要求「進到辦公室才能打卡」）：校區登記過網路就要連著其中一個；沒登記過的校區不檢查。
     回傳 (成功?, 訊息)。"""
     nets = campus_networks(c, campus['slug'])
-    if not nets:
+    pcs = campus_beacons(c, campus['slug'])
+    if not nets and not pcs:
         return True, ''
     ip = ip or client_ip()
-    if any(same_network(ip, n['ip']) for n in nets):
+    if any(same_network(ip, n['ip']) for n in nets) or any(b['last_ip'] and same_network(ip, b['last_ip']) for b in pcs):
         return True, ''
+    if pcs:
+        return False, (f"請先連上{campus['label']}的辦公室 Wi-Fi 再打卡（手機連上 Wi-Fi 就好，行動網路不用關）。"
+                       "已經連著還是不行：請先用辦公室電腦打開這個網站一次（辦公室的網路位址換了，辦公室電腦一開網站就會自動更新），再回來按打卡。"
+                       "有開 VPN 請把 www.tlc.tw 設成不走 VPN；iPhone 到 設定 → Wi‑Fi → 辦公室網路旁的 ⓘ → 關掉「限制 IP 位址追蹤」")
     return False, (f"請先連上{campus['label']}的辦公室 Wi-Fi 再打卡（手機連上 Wi-Fi 就好，行動網路不用關）。"
                    "有開 VPN：在 VPN App 裡把 www.tlc.tw 設成「不走 VPN／排除」就不用每次關；"
                    "iPhone 的「iCloud 私密轉送」不用整個關，到 設定 → Wi‑Fi → 辦公室網路旁的 ⓘ → 關掉「限制 IP 位址追蹤」即可。"
@@ -626,7 +698,8 @@ def home():
         sched = schedule_for_day(c, u['username'], today) if prof else None
         camp = campus_of(prof['campus'], c) if prof else None
         net = None      # None＝這個校區沒登記網路；True／False＝現在有沒有連著辦公室網路
-        if camp and campus_networks(c, camp['slug']):
+        strict = bool(camp and campus_beacons(c, camp['slug']))
+        if camp and (strict or campus_networks(c, camp['slug'])):
             net = check_network(c, camp)[0]
         alerts = admin_alerts(c) if is_hr_admin(u) else None
         bal = leave_balance(c, u['username'], prof)
@@ -634,7 +707,7 @@ def home():
         c.close()
     return render_template('hr/home.html', prof=prof, st=st, unsigned=unsigned, today_rows=today_rows,
                            map_points=shift_points(today_rows), bal=bal, accuracy_allow=ACCURACY_ALLOW,
-                           today_work=sum(r['work'] for r in today_rows), sched=sched, camp=camp, alerts=alerts, net=net)
+                           today_work=sum(r['work'] for r in today_rows), sched=sched, camp=camp, alerts=alerts, net=net, net_strict=strict)
 
 
 @bp.route('/clock', methods=['POST'])
@@ -659,6 +732,8 @@ def clock():
                 return jsonify(ok=False, msg=msg, dist=dist)
             ip = client_ip()
             if not net_ok:
+                if campus_beacons(c, camp['slug']):     # 有設辦公室電腦的校區以網路為準，不放寬
+                    return jsonify(ok=False, msg=check_network(c, camp)[1], net=False)
                 remember_network(c, camp, ip, u)
             if action == 'in':
                 if s:
@@ -1827,6 +1902,46 @@ def manage_settings():
                         flash(f"已移除 {row['ip']}" + ('' if left else f"；{camp['label']}現在不檢查網路，只看定位"))
             finally:
                 c.close()
+        elif action in ('pc_set', 'pc_del'):
+            slug = request.form.get('slug')
+            camp = campus_of(slug)
+            if not camp:
+                abort(404)
+            c = conn()
+            try:
+                if action == 'pc_set':
+                    ip = client_ip()
+                    try:
+                        if not ipaddress.ip_address((ip or '').strip()).is_global:
+                            raise ValueError
+                    except ValueError:
+                        flash('讀不到這台電腦的網路位址，請重新整理再試', 'warn')
+                        return redirect(url_for('hr.manage_settings'))
+                    token = secrets.token_urlsafe(32)
+                    old = request.cookies.get(BEACON_COOKIE)
+                    if old:     # 這台電腦原本設成別的校區：換掉
+                        c.execute('DELETE FROM campus_beacons WHERE token_hash = ?', (_beacon_hash(old),))
+                    label = (request.form.get('label') or '').strip()[:40]
+                    c.execute('INSERT INTO campus_beacons (campus, token_hash, label, added_by, added_at, last_ip, last_at) '
+                              'VALUES (?, ?, ?, ?, ?, ?, ?)', (slug, _beacon_hash(token), label, admin.staff_name(), admin._now(), ip, now_ts()))
+                    c.commit()
+                    admin.log_action(f"設定辦公室電腦（{camp['label']}：{ip}）")
+                    flash(f"這台電腦已設成{camp['label']}的辦公室電腦：之後它開著這個網站就會自動回報辦公室的網路位址，"
+                          f"{camp['label']}的員工要連著辦公室網路才能上下班打卡")
+                    resp = redirect(url_for('hr.manage_settings'))
+                    resp.set_cookie(BEACON_COOKIE, token, max_age=3 * 365 * 86400, httponly=True, samesite='Lax',
+                                    secure=request.is_secure or request.headers.get('X-Forwarded-Proto') == 'https')
+                    return resp
+                else:
+                    bid = int(request.form.get('id') or 0)
+                    row = c.execute('SELECT * FROM campus_beacons WHERE id = ? AND campus = ?', (bid, slug)).fetchone()
+                    if row:
+                        c.execute('DELETE FROM campus_beacons WHERE id = ?', (bid,))
+                        c.commit()
+                        admin.log_action(f"取消辦公室電腦（{camp['label']}）")
+                        flash(f"已取消{camp['label']}的一台辦公室電腦")
+            finally:
+                c.close()
         elif action == 'notify':
             raw = request.form.get('notify_email') or ''
             mails = [x.strip() for x in re.split(r'[,，;；\s]+', raw) if x.strip()]
@@ -1873,8 +1988,12 @@ def manage_settings():
     nets = {}
     for n in campus_networks(c):
         nets.setdefault(n['campus'], []).append(n)
+    pcs = {}
+    for b in campus_beacons(c):
+        pcs.setdefault(b['campus'], []).append(dict(b, at=fmt(b['last_at'], '%m/%d %H:%M') if b['last_at'] else '',
+                                                    mine=b['token_hash'] == _beacon_hash(request.cookies.get(BEACON_COOKIE) or '')))
     c.close()
-    return render_template('hr/manage_settings.html', campuses=campuses(), accounts=accounts, owner=owner, nets=nets,
+    return render_template('hr/manage_settings.html', campuses=campuses(), accounts=accounts, owner=owner, nets=nets, pcs=pcs,
                            my_ip=client_ip(), same_network=same_network,
                            owner_name=admin.owner_name(), notify_to=notify_emails(),
                            mail_ready=bool(lead_mail.load_config()))

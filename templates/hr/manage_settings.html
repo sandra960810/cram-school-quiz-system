@@ -35,6 +35,24 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
       {% if c.lat is not none %}<a class="linkbtn" target="_blank" rel="noopener" href="https://www.google.com/maps?q={{ c.lat }},{{ c.lng }}">在地圖上確認 →</a>{% endif %}
       {% if c.updated_by %}<span class="muted">上次修改：{{ c.updated_by }} {{ c.updated_at }}</span>{% endif %}
     </div>
+    {% set cp = pcs.get(c.slug, []) %}
+    <div class="nets">
+      <p class="nt">{{ icon('wifi') }} 辦公室電腦：{% if cp %}<b>以辦公室網路為準，位址換了會自動跟上</b>{% else %}<span class="muted">還沒設定</span>{% endif %}</p>
+      <p class="muted" style="margin:0 0 6px">在這個校區一台固定放在辦公室、不會帶回家的電腦上登入，按下面的按鈕設定一次。之後那台電腦只要開著這個網站，就會自動回報辦公室現在的網路位址，員工要連著辦公室網路才能上下班打卡。</p>
+      {% for b in cp %}
+      <form method="post" class="net-row">
+        <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="pc_del"><input type="hidden" name="slug" value="{{ c.slug }}"><input type="hidden" name="id" value="{{ b.id }}">
+        <span><code>{{ b.last_ip or '還沒回報' }}</code>{% if b.label %}・{{ b.label }}{% endif %}{% if b.mine %} <span class="chip ok">就是這台電腦</span>{% endif %}<br><span class="muted">最後回報 {{ b.at or '—' }}・{{ b.added_by }} {{ b.added_at }} 設定</span></span>
+        <button class="btn small ghost" onclick="return confirm('取消後這台電腦不再回報{{ c.label }}的網路位址，確定？')">取消</button>
+      </form>
+      {% endfor %}
+      <form method="post" class="net-add">
+        <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="pc_set"><input type="hidden" name="slug" value="{{ c.slug }}">
+        <input type="text" name="label" maxlength="40" placeholder="備註（例如 櫃台電腦）">
+        <button class="btn small" onclick="return confirm('請確認：你現在用的是{{ c.label }}辦公室裡的電腦，它連著辦公室網路、不會帶回家，而且沒開 VPN。設定後{{ c.label }}的員工要連著辦公室網路才能打卡。')">把這台電腦設成{{ c.label }}的辦公室電腦</button>
+      </form>
+      {% if cp %}<p class="muted" style="margin:6px 0 0">建議在那台電腦把 <a href="{{ url_for('hr.office_pc') }}" target="_blank" rel="noopener">辦公室電腦頁面</a> 設成瀏覽器一開就打開的首頁，每天開機就會自動回報。</p>{% endif %}
+    </div>
     {% set cn = nets.get(c.slug, []) %}
     <div class="nets">
       <p class="nt">{{ icon('wifi') }} 辦公室網路：{% if cn %}<b>要連著下面的網路才能上下班打卡</b>{% else %}<span class="muted">還沒登記（只看定位）</span>{% endif %}</p>

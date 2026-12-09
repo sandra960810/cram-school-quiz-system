@@ -510,6 +510,17 @@ adm.post('/admin/hr/manage/settings', data={'csrf': 'tok-admin', 'action': 'hr_o
 boss.post('/admin/hr/manage/settings', data={'csrf': 'tok-boss', 'action': 'hr_off', 'username': 'admin'})
 check(adm.get(f'/admin/hr/manage/file/{fid}').status_code == 200, '帳號 admin 的打卡區管理權限關不掉')
 
+print('建檔不再上傳證件照片')
+staff_hr.PHOTO_UPLOAD = False
+_n = db.execute('SELECT COUNT(*) FROM files').fetchone()[0]
+_h = amy.get('/admin/hr/onboarding').get_data(as_text=True)
+check('type="file"' not in _h and '證件照片' not in _h, '建檔表單沒有上傳照片的欄位')
+check(staff_hr.required_files('full') == [] and staff_hr.required_files('part') == [], '正職、兼職都不用上傳照片')
+r = post_profile(amy, files={'id_front': png()})
+check(r.status_code == 302 and db.execute('SELECT COUNT(*) FROM files').fetchone()[0] == _n, '不帶照片也能存檔；硬送照片也不會存')
+check('之前上傳的證件照片' in fel.get('/admin/hr/manage/people/amy').get_data(as_text=True), '之前上傳的照片管理者照樣看得到')
+staff_hr.PHOTO_UPLOAD = True
+
 print('辦公室網路')
 OFFICE, HOME = '203.0.113.7', '198.51.100.9'
 camp_slug = db.execute("SELECT campus FROM profiles WHERE username = 'amy'").fetchone()[0]
@@ -564,6 +575,29 @@ _h = _r.get_data(as_text=True)
 check(_r.status_code == 200 and MANUAL in _h and '已登記' not in _h, '沒登入也能查網路位址，但不顯示是哪個校區登記的')
 db.execute('DELETE FROM campus_networks'); db.commit()
 
+print('辦公室電腦')
+db.execute('DELETE FROM campus_networks'); db.commit()
+PC1, PC2, PHONE = '61.216.50.1', '61.216.50.2', '61.230.9.9'
+check(amy.post('/admin/hr/manage/settings', data={'csrf': 'tok-amy', 'action': 'pc_set', 'slug': camp_slug},
+               headers={'Cf-Connecting-Ip': PC1}).status_code == 403, '一般員工不能設定辦公室電腦')
+r_ = fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'pc_set', 'slug': camp_slug}, headers={'Cf-Connecting-Ip': PC1})
+check('hr_office=' in (r_.headers.get('Set-Cookie') or '') and db.execute('SELECT last_ip FROM campus_beacons').fetchone()[0] == PC1, '管理者把這台電腦設成辦公室電腦（存 cookie、記下位址）')
+j = clock(amy, 'in', TP[0], TP[1], ip=PHONE)
+check(not j['ok'] and '辦公室電腦' in j['msg'] and db.execute('SELECT COUNT(*) FROM campus_networks').fetchone()[0] == 0, '有辦公室電腦的校區以網路為準：位址不同、定位在範圍內也不能打卡，不自動記下')
+check(clock(amy, 'in', TP[0], TP[1], ip=PC1)['ok'] and clock(amy, 'out', TP[0], TP[1], ip=PC1)['ok'], '和辦公室電腦同一個網路可以打卡')
+h_ = fel.get('/admin/hr/office', headers={'Cf-Connecting-Ip': PC2}).get_data(as_text=True)
+check(PC2 in h_ and db.execute('SELECT last_ip FROM campus_beacons').fetchone()[0] == PC2, '辦公室位址換了：辦公室電腦一開網站就自動更新')
+check(not clock(amy, 'in', TP[0], TP[1], ip=PC1)['ok'] and clock(amy, 'in', TP[0], TP[1], ip=PC2)['ok'] and clock(amy, 'out', TP[0], TP[1], ip=PC2)['ok'], '之後照新位址檢查')
+amy.get('/admin/hr/', headers={'Cf-Connecting-Ip': PHONE})
+check(db.execute('SELECT last_ip FROM campus_beacons').fetchone()[0] == PC2, '沒有 cookie 的裝置不會改到辦公室位址')
+check('還沒設成辦公室電腦' in app.test_client().get('/admin/hr/office').get_data(as_text=True), '別台電腦打開辦公室電腦頁面只看到說明')
+h_ = fel.get('/admin/hr/manage/settings', headers={'Cf-Connecting-Ip': PC2}).get_data(as_text=True)
+check('就是這台電腦' in h_, '設定頁標出目前這台就是辦公室電腦')
+bid = db.execute('SELECT id FROM campus_beacons').fetchone()[0]
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'pc_del', 'slug': camp_slug, 'id': bid})
+check(db.execute('SELECT COUNT(*) FROM campus_beacons').fetchone()[0] == 0 and clock(amy, 'in', TP[0], TP[1], ip=PHONE)['ok'] and clock(amy, 'out', TP[0], TP[1], ip=PHONE)['ok'], '取消辦公室電腦後回到只看定位')
+fel.delete_cookie('hr_office')
+
 print('即時打卡狀態')
 db.execute("DELETE FROM breaks WHERE shift_id IN (SELECT id FROM shifts WHERE username = 'amy' AND end_at IS NULL)")
 db.execute("DELETE FROM shifts WHERE username = 'amy' AND end_at IS NULL"); db.commit()
@@ -610,17 +644,6 @@ _pts = staff_hr.shift_points([{'start_lat': 25.0, 'start_lng': 121.5, 'start_at'
 check([p['kind'] for p in _pts] == ['in', 'out'] and '離校區 10 公尺' in _pts[0]['label'], '打卡位置轉成地圖點（上班、下班）')
 check(staff_hr.shift_points([{'start_lat': None, 'start_lng': None, 'start_at': 1, 'end_lat': None, 'end_lng': None, 'end_at': 2}]) == [],
       '管理者修正、沒有定位的紀錄不畫點')
-
-print()
-print('建檔不再上傳證件照片')
-staff_hr.PHOTO_UPLOAD = False
-_n = db.execute('SELECT COUNT(*) FROM files').fetchone()[0]
-_h = amy.get('/admin/hr/onboarding').get_data(as_text=True)
-check('type="file"' not in _h and '證件照片' not in _h, '建檔表單沒有上傳照片的欄位')
-check(staff_hr.required_files('full') == [] and staff_hr.required_files('part') == [], '正職、兼職都不用上傳照片')
-r = post_profile(amy, files={'id_front': png()})
-check(r.status_code == 302 and db.execute('SELECT COUNT(*) FROM files').fetchone()[0] == _n, '不帶照片也能存檔；硬送照片也不會存')
-check('之前上傳的證件照片' in fel.get('/admin/hr/manage/people/amy').get_data(as_text=True), '之前上傳的照片管理者照樣看得到')
 
 print('全部通過' if not failures else f'有 {len(failures)} 項失敗：\n' + '\n'.join(failures))
 sys.exit(1 if failures else 0)
