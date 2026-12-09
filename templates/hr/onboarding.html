@@ -27,12 +27,12 @@
 <div class="hero">
   <h1>{{ icon('user') }} {% if by_admin %}員工資料：{{ vals.name or target }}{% elif existing %}我的員工資料{% else %}員工建檔{% endif %}</h1>
   <p>{% if by_admin %}帳號 {{ target }}{% if acct %}（{{ staff_roles[acct.role] }}）{% endif %}。{% if not existing %}這位員工還沒建檔。{% endif %}
-  {% elif existing %}資料有變更（電話、地址、學歷…）請在這裡更新。證件照片只有打卡區管理者看得到。
-  {% else %}第一次使用打卡區，請先填寫依勞動基準法需要建立的員工資料。正職要填完整；兼職（PT）不用填學歷與畢業證書。{% endif %}</p>
+  {% elif existing %}資料有變更（電話、地址、學歷…）請在這裡更新。身分證字號加密保存，只有打卡區管理者看得到。
+  {% else %}第一次使用打卡區，請先填寫依勞動基準法需要建立的員工資料。正職要填完整；兼職（PT）不用填學歷。{% endif %}</p>
 </div>
 {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
 {% if by_admin and not existing %}
-<div class="panel"><p class="muted" style="margin:0">員工第一次進打卡區時會被要求自己建檔。你也可以先幫他填（證件照片之後由本人上傳）。</p></div>
+<div class="panel"><p class="muted" style="margin:0">員工第一次進打卡區時會被要求自己建檔。你也可以先幫他填。</p></div>
 {% endif %}
 {% set fold = by_admin and existing %}
 {% if fold %}
@@ -46,8 +46,8 @@
   <input type="hidden" name="csrf" value="{{ admin_csrf }}">
   <label class="f">身分 <span class="req">*</span></label>
   <div class="types">
-    <label><input type="radio" name="emp_type" value="full" {{ 'checked' if vals.emp_type == 'full' }} required> <span><b>正職</b><small>要填學歷、上傳畢業證書</small></span></label>
-    <label><input type="radio" name="emp_type" value="part" {{ 'checked' if vals.emp_type == 'part' }}> <span><b>兼職（PT）</b><small>不用填學歷與畢業證書</small></span></label>
+    <label><input type="radio" name="emp_type" value="full" {{ 'checked' if vals.emp_type == 'full' }} required> <span><b>正職</b><small>要填學歷</small></span></label>
+    <label><input type="radio" name="emp_type" value="part" {{ 'checked' if vals.emp_type == 'part' }}> <span><b>兼職（PT）</b><small>不用填學歷</small></span></label>
   </div>
 
   <div class="sec"><h3>基本資料</h3>
@@ -79,6 +79,7 @@
   </div>
   </div>
 
+  {% if photo_upload %}
   <div class="sec"><h3>證件照片</h3>
   <p class="lock-note">{{ icon('lock') }} 照片加密保存，只有打卡區管理者看得到。手機可以直接拍照。</p>
   <div class="photos">
@@ -96,6 +97,17 @@
   </div>
   </div>
 
+  {% elif by_admin and existing and existing.files %}
+  <div class="sec"><h3>之前上傳的證件照片</h3>
+  <p class="lock-note">{{ icon('lock') }} 現在建檔已經不用上傳照片；這些是之前上傳的，只有打卡區管理者看得到。</p>
+  <div class="photos">
+    {% for k, label in file_kinds.items() %}{% set f = existing.files.get(k) %}{% if f %}
+    <div class="photo"><b>{{ label }}</b><div class="have">✓ 已上傳（{{ f.uploaded_at }}）</div>
+      <a class="admin-view" href="{{ url_for('hr.manage_file', file_id=f.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('hr.manage_file', file_id=f.id) }}" alt="{{ label }}" loading="lazy"></a></div>
+    {% endif %}{% endfor %}
+  </div>
+  </div>
+  {% endif %}
   {% if not by_admin %}
   <label class="consent"><input type="checkbox" name="consent" value="1" {{ 'checked' if existing }} required>
     <span>我同意補習班依《勞動基準法》與《個人資料保護法》蒐集上述資料，用於人事、薪資、勞健保與緊急聯絡；資料加密保存，只有管理者能看。</span></label>
