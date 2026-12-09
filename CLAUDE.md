@@ -477,7 +477,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   申請一律是工作人員身分，不能自己變管理者；同來源一小時最多申請 5 次，有 csrf 與隱藏欄位擋機器人。
   管理者也能直接新增帳號：給臨時密碼，本人第一次登入會被導去改密碼（`must_change`）。不能停用或降級自己，至少留一個可用的管理者。
   帳號存在 `instance/admin.json` 的 `users`（只存 werkzeug 雜湊，不進 git；**不要放進 quiz.db，它有進 git**）；
-  舊版的共用密碼會自動轉成帳號 `admin`（密碼不變）。每個帳號有自己的 `version`，停用、重設、改密碼後該帳號所有裝置登出。
+  舊版的共用密碼會自動轉成帳號 `admin`（密碼不變）。每個帳號有自己的 `version`，停用、重設、改密碼後該帳號所有裝置登出。**改身分、開通、恢復不登出**（身分每個請求重新讀、馬上生效；2026-12-09 員工建檔填到一半按確認跳回登入頁，以前改身分也會登出）。
   第一個管理者帳號只能在櫃台電腦本機建立（`/admin/setup`，看 `Cf-Connecting-Ip` 等標頭分辨是不是經過 Cloudflare 通道）；
   session 金鑰存 `instance/secret_key.txt`；同來源輸錯 5 次、同帳號輸錯 10 次鎖 10 分鐘；表單都帶 csrf
 - **操作紀錄**：`admin.log_action()` 寫進 `instance/staff_log.jsonl`（不進 git）：登入、開通／修改／退回／停用學生、諮詢名單、帳號管理。

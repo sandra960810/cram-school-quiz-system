@@ -241,6 +241,14 @@ check('只看新竹' in boss.get('/admin/staff').get_data(as_text=True), '帳號
 boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'leads_scope'})
 check('台北乙' in amy.get('/admin/leads?status=all').get_data(as_text=True), '都不勾＝恢復全部校區')
 
+# 改身分不把對方登出（建檔填到一半被改身分，按確認跳回登入頁），但新身分馬上生效；重設密碼、停用才登出
+r0 = role_of('amy')
+boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'make_viewer' if r0 != 'viewer' else 'make_staff'})
+check(amy.get('/admin/students').status_code == 200, '被改身分後不用重新登入')
+check(role_of('amy') != r0, '新身分馬上生效')
+boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'reset', 'password': 'newpass123'})
+check(amy.get('/admin/students').status_code == 302, '被重設密碼後要重新登入')
+
 data = json.load(open(admin_file, encoding='utf-8'))
 data['users']['boss2']['owner'] = True
 json.dump(data, open(admin_file, 'w', encoding='utf-8'))

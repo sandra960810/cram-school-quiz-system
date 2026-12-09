@@ -658,7 +658,12 @@ def staff_update(username):
             u['must_change'] = True
         else:
             return '不認得的操作'
-        u['version'] = secrets.token_hex(8)   # 停用、重設、改角色後，那個人要重新登入
+        if action in ('disable', 'reset'):
+            # 只有停用、重設密碼才把對方登出。改身分、開通、恢復不登出：身分每個請求都重新讀，馬上生效；
+            # 以前改身分也登出，員工建檔填到一半被改身分，按確認就跳回登入頁、填的資料全沒了（2026-12-09 使用者反映）
+            u['version'] = secrets.token_hex(8)
+        elif not u.get('version'):
+            u['version'] = secrets.token_hex(8)
         return None
     problem = _update(change)
     if problem:
