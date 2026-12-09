@@ -593,6 +593,7 @@ def staff_update(username):
     me = current_user()['username']
     action = request.form.get('action')
     pw = request.form.get('password', '')
+    new_name = ' '.join((request.form.get('name') or '').split())[:30]
     if action == 'reset':
         problem = password_problem(pw, username)
         if problem:
@@ -605,7 +606,7 @@ def staff_update(username):
             return '找不到這個帳號'
         others_admin = any(k != username and v.get('role') == 'admin' and v.get('active') for k, v in users.items())
         owner = owner_of(users)
-        if username == owner and username != me and action in ('disable', 'make_staff', 'make_viewer', 'reset'):
+        if username == owner and username != me and action in ('disable', 'make_staff', 'make_viewer', 'reset', 'rename'):
             return '擁有者的帳號只有本人能管理（停用、降級、重設密碼都不行）'
         if action in ('disable', 'make_staff', 'make_viewer') and username == me:
             return '不能停用或降級自己的帳號'
@@ -651,6 +652,12 @@ def staff_update(username):
             else:
                 u.pop('leads_campuses', None)     # 都不勾或全勾＝全部校區
             return None
+        elif action == 'rename':
+            # 只改畫面上顯示的名稱；登入帳號不變，所以登入、打卡紀錄、權限都不受影響
+            if not new_name:
+                return '請填寫名稱'
+            u['name'] = new_name
+            return None
         elif action == 'reset':
             if username == me:
                 return '自己的密碼請用「改密碼」'
@@ -673,7 +680,9 @@ def staff_update(username):
                  'reject': '退回帳號申請', 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '改成管理者',
                  'make_staff': '改成工作人員', 'make_viewer': '改成唯讀人員', 'reset': '重設密碼',
                  'leads_on': '開放看官網諮詢名單', 'leads_off': '關閉看官網諮詢名單',
-                 'leads_scope': '設定可看諮詢名單的校區'}[action]
+                 'leads_scope': '設定可看諮詢名單的校區', 'rename': '修改名稱'}[action]
+        if action == 'rename':
+            label += '為「' + new_name + '」'
         if action == 'leads_scope':
             scope = leads_campuses(_load_users().get(username) or {})
             label += '：' + ('、'.join(scope) if scope else '全部校區')
