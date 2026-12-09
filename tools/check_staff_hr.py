@@ -122,6 +122,9 @@ r = amy.get('/admin/hr/calendar')
 check(r.status_code == 302 and '/onboarding' in r.headers['Location'], '還沒建檔不能看日曆')
 
 
+staff_hr.PHOTO_UPLOAD = True      # 先照舊檢查照片上傳（加密、權限）；最後再檢查現在的設定（不收照片）
+
+
 def post_profile(c, extra=None, files=None, csrf=None):
     data = dict(FORM, csrf=csrf or 'tok-amy', emp_type='full')
     data.update(extra or {})
@@ -607,6 +610,17 @@ _pts = staff_hr.shift_points([{'start_lat': 25.0, 'start_lng': 121.5, 'start_at'
 check([p['kind'] for p in _pts] == ['in', 'out'] and '離校區 10 公尺' in _pts[0]['label'], '打卡位置轉成地圖點（上班、下班）')
 check(staff_hr.shift_points([{'start_lat': None, 'start_lng': None, 'start_at': 1, 'end_lat': None, 'end_lng': None, 'end_at': 2}]) == [],
       '管理者修正、沒有定位的紀錄不畫點')
+
+print()
+print('建檔不再上傳證件照片')
+staff_hr.PHOTO_UPLOAD = False
+_n = db.execute('SELECT COUNT(*) FROM files').fetchone()[0]
+_h = amy.get('/admin/hr/onboarding').get_data(as_text=True)
+check('type="file"' not in _h and '證件照片' not in _h, '建檔表單沒有上傳照片的欄位')
+check(staff_hr.required_files('full') == [] and staff_hr.required_files('part') == [], '正職、兼職都不用上傳照片')
+r = post_profile(amy, files={'id_front': png()})
+check(r.status_code == 302 and db.execute('SELECT COUNT(*) FROM files').fetchone()[0] == _n, '不帶照片也能存檔；硬送照片也不會存')
+check('之前上傳的證件照片' in fel.get('/admin/hr/manage/people/amy').get_data(as_text=True), '之前上傳的照片管理者照樣看得到')
 
 print('全部通過' if not failures else f'有 {len(failures)} 項失敗：\n' + '\n'.join(failures))
 sys.exit(1 if failures else 0)
