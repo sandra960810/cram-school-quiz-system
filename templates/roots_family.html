@@ -45,20 +45,20 @@
     <div class="header">
         <h1>{{ fam.form }}<span class="kind">{{ fam.kind_name }}</span></h1>
         <div class="mean">意思：{{ fam.meaning }}</div>
-        <div class="stats">共 {{ fam.total }} 字・已熟 {{ fam.familiar }}・不熟 {{ fam.unfamiliar }}・還沒學 {{ fam.new }}</div>
+        <div class="stats">共 {{ fam.total }} 字・已熟 {{ fam.familiar }}・不熟 {{ fam.unfamiliar }}・尚未學習 {{ fam.new }}</div>
         <div class="bar"><div class="k" style="width: {{ fam.familiar * 100 / fam.total }}%"></div><div class="u" style="width: {{ fam.unfamiliar * 100 / fam.total }}%"></div></div>
         {% set todo = fam.new + fam.unfamiliar %}
         <div class="actions">
             <a class="btn {% if not todo %}disabled{% endif %}" href="{{ fam.study_url }}">{{ icon('swipe') }} 一起背這組字</a>
         </div>
-        <p class="how">{% if todo %}一次背 {{ [todo, batch]|min }} 個：不熟的先出，再來是還沒學的。{% else %}這一組的字都熟了！{% endif %}</p>
+        <p class="how">{% if todo %}一次背 {{ [todo, batch]|min }} 個：不熟的先出，再來是尚未學習的。{% else %}這一組的字都熟了！{% endif %}</p>
     </div>
 
-    <h2 class="dex-title">這一組的單字<small>綠色＝熟、橘色＝不熟、灰色＝還沒背；點卡片看詳細</small></h2>
+    <h2 class="dex-title">這一組的單字<small>綠色＝熟、橘色＝不熟、灰色＝尚未背誦；點卡片看詳細</small></h2>
     <div class="dex-grid ui-stagger">
         {% for c in cards %}
         <a class="dex-card {{ c.status }}" href="{{ c.url }}">
-            <span class="tag">{{ {'familiar': '熟', 'unfamiliar': '不熟'}.get(c.status, '還沒學') }}</span>
+            <span class="tag">{{ {'familiar': '熟', 'unfamiliar': '不熟'}.get(c.status, '尚未學習') }}</span>
             <div class="word" data-word="{{ c.word }}">{{ c.word }}</div>
             <div class="meaning">{% if c.pos %}<i>{{ c.pos }}</i> {% endif %}{{ c.meaning }}</div>
         </a>

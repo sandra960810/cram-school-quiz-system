@@ -132,9 +132,9 @@
             <div>全程約 8 分鐘，兩個題型：</div>
             <ul>
                 <li><b>Listen and Repeat</b>（{{ test.repeat.sentences|length }} 句）：聽一句話，<b>一字不差照著說一次</b>。句子會越來越長，每句有固定的作答時間。</li>
-                <li><b>Take an Interview</b>（{{ test.interview.questions|length }} 題）：面試官問一題，<b>馬上回答，每題 45 秒</b>，沒有準備時間。</li>
+                <li><b>Take an Interview</b>（{{ test.interview.questions|length }} 題）：面試官問一題，<b>立即回答，每題 45 秒</b>，沒有準備時間。</li>
             </ul>
-            <div>每段錄音只播一次。說完可以按「說完了，下一題」，時間到也會自動換下一題。請戴耳機，在安靜的地方作答。</div>
+            <div>每段錄音只播一次。說完可按「說完了，下一題」，時間到也會自動換下一題。請戴耳機，在安靜的地方作答。</div>
         </div>
         <div class="box">
             <div class="check"><span class="st" id="stMic">{{ icon('circle') }}</span>
@@ -142,7 +142,7 @@
                     <div style="font-size:13px;color:var(--muted)" id="micHint">按「測試」說幾句，綠條會跳動即可。</div></div>
                 <button type="button" id="micTest">{{ icon('mic') }} 測試</button></div>
             <div class="check"><span class="st" id="stVoice">{{ icon('circle') }}</span>
-                <div class="txt">喇叭或耳機<div style="font-size:13px;color:var(--muted)" id="voiceHint">試聽一段開場白，聽得到就可以。</div></div>
+                <div class="txt">喇叭或耳機<div style="font-size:13px;color:var(--muted)" id="voiceHint">試聽一段開場白，聽得到即可。</div></div>
                 <button type="button" id="voiceTest">{{ icon('volume') }} 試聽</button></div>
         </div>
         {% if provider == 'gemini' %}
@@ -157,7 +157,7 @@
             語音會由<b>瀏覽器辨識</b>成文字（Edge 送微軟、Chrome 送 Google）再交給 Claude 評分，錄音只存在補習班的電腦；發音分數為推估。請勿說出個資，提到姓名時用英文名或化名。
         </div>
         {% else %}
-        <div class="box privacy red">{{ icon('key') }} AI 老師還沒設定，交卷後先存著，設定好之後可以補評分。</div>
+        <div class="box privacy red">{{ icon('key') }} AI 老師尚未設定，交卷後先存著，設定好之後可補評分。</div>
         {% endif %}
         <div class="errbox" id="checkErr" hidden></div>
         <label class="agree"><input type="checkbox" id="agree"> 我了解 AI 評分只是模擬{% if provider %}，並已讀過隱私提醒{% endif %}。</label>
@@ -271,7 +271,7 @@
     $('voiceTest').addEventListener('click', () => {
         const a = new Audio(CLIP_BASE + STEPS[0].clip);
         $('voiceHint').innerText = '載入中…';
-        a.onplaying = () => { $('voiceHint').innerText = '播放中，聽得到就可以。'; $('stVoice').innerHTML = '{{ icon('check-circle') }}'; };
+        a.onplaying = () => { $('voiceHint').innerText = '播放中，聽得到即可。'; $('stVoice').innerHTML = '{{ icon('check-circle') }}'; };
         a.onerror = () => { $('voiceHint').innerText = '錄音載不到，請稍等幾秒再按一次（第一次要先產生錄音）。'; };
         a.play().catch(() => {});
         setTimeout(() => a.pause(), 6000);
@@ -463,7 +463,7 @@
         });
         fd.append('meta', JSON.stringify(meta));
         fetch(SUBMIT_URL, { method: 'POST', body: fd })
-            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器沒有回應正確的資料。' })))
+            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器回應的資料有誤。' })))
             .then(d => {
                 if (d.ok) { done = true; location.href = d.url; return; }
                 throw new Error(d.error || '交卷失敗');

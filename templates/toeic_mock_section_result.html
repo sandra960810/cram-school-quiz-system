@@ -32,8 +32,8 @@
     <div class="t-score-wrap">{{ S.card(est, student, gain_label=(sect.info.name if is_latest else None), parts_now=(sect.info.parts if is_latest else ())) }}</div>
 
     <div class="t-summary">
-        下面每一題都標出正解（綠色）和你選的答案，附中文解析{% if sect.sec == 'L' %}與錄音原文，按「重聽這題」可以再聽一次{% endif %}；
-        答錯的題目可以問 AI 老師，也會收進<a href="{{ url_for('toeic_mock.mistakes', student_id=student.id) }}">錯題本</a>。
+        下面每一題都標出正解（綠色）和您選的答案，附中文解析{% if sect.sec == 'L' %}與錄音原文，按「重聽這題」可再聽一次{% endif %}；
+        答錯的題目可問 AI 老師，也會收進<a href="{{ url_for('toeic_mock.mistakes', student_id=student.id) }}">錯題本</a>。
     </div>
     <div class="sec-jump">
         {% for r in reviews %}<a href="#part{{ r.test.part }}">Part {{ r.test.part }} {{ r.test.info.name }}（{{ r.attempt.correct }}/{{ r.attempt.total }}）</a>{% endfor %}

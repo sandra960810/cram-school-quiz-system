@@ -67,7 +67,7 @@
     </div>
     <div class="summary">
         <h1>{{ icon('volume') }} 學發音</h1>
-        <p>看單字和 KK 音標，按「聽」學這個字怎麼唸，聽不清楚就按「慢慢聽」。選單最下面有「常見字尾」可以練。</p>
+        <p>看單字和 KK 音標，按「聽」學這個字如何發音，聽不清楚就按「慢慢聽」。選單最下面有「常見字尾」可練。</p>
     </div>
 
     <div class="pick">
@@ -100,7 +100,7 @@
             <button class="btn ghost" id="prev">上一個</button>
             <button class="btn" id="next">下一個</button>
         </div>
-        <div class="tip">KK 音標裡的 <b class="kk">ˈ</b> 表示後面那一段要唸得比較重。聽完跟著唸幾次就會了。</div>
+        <div class="tip">KK 音標裡的 <b class="kk">ˈ</b> 表示後面那一段要唸得比較重。聽完後跟著唸幾次即可熟悉。</div>
     </div>
 
     <p class="list-title" id="list-title"></p>
@@ -136,7 +136,7 @@ function say(rate, btn) {
 
 function show(autoPlay) {
     const w = st.list[st.idx];
-    if (!w) { $('word').textContent = '這裡還沒有單字'; $('kk').textContent = ''; $('zh').textContent = ''; $('progress').textContent = ''; return; }
+    if (!w) { $('word').textContent = '這裡尚無單字'; $('kk').textContent = ''; $('zh').textContent = ''; $('progress').textContent = ''; return; }
     $('progress').textContent = `第 ${st.idx + 1} / ${st.list.length} 個`;
     $('word').innerHTML = wordHtml(w);
     $('kk').innerHTML = kkHtml(w);
@@ -161,7 +161,7 @@ async function load(startIdx) {
     if (st.suffix) $('suf-box').innerHTML = `字尾 <b>-${esc(st.suffix.suf)}</b> 念 <b class="kk">/${esc(st.suffix.kk)}/</b>：${esc(st.suffix.hint)}`;
     st.idx = Math.min(Math.max(startIdx || 0, 0), Math.max(st.list.length - 1, 0));
     const opt = $('src').selectedOptions[0];
-    $('list-title').textContent = st.list.length ? `${opt ? opt.textContent.trim() : ''}：共 ${st.list.length} 個字，點一下就唸` : '';
+    $('list-title').textContent = st.list.length ? `${opt ? opt.textContent.trim() : ''}：共 ${st.list.length} 個字，點選即可聆聽發音` : '';
     $('grid').innerHTML = st.list.map((w, i) =>
         `<button class="w" data-i="${i}"><b>${wordHtml(w)}</b><span class="kk">${kkHtml(w)}</span><small>${esc(w.zh)}</small></button>`).join('');
     show(false);

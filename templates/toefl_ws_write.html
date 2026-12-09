@@ -111,7 +111,7 @@
     <section class="stage on" data-min="{{ info.minutes - email_min - disc_min }}">
         <div class="box">
             <h2>Build a Sentence</h2>
-            <div class="dir">Make an appropriate sentence. 依對話情境，把下面的詞組點成一個正確的句子。每題有一個<b>多出來的詞組用不到</b>。點錯可以再點一次拿掉。
+            <div class="dir">Make an appropriate sentence. 依對話情境，把下面的詞組點成一個正確的句子。每題有一個<b>多出來的詞組用不到</b>。點錯可再點一次拿掉。
                 共 {{ test.build|length }} 題，約 {{ info.minutes - email_min - disc_min }} 分鐘。</div>
         </div>
         <div class="box">
@@ -232,7 +232,7 @@
     }
     function next(auto) {
         if (!auto) {
-            const msg = cur === stages.length - 1 ? '確定要交卷嗎？' : '進到下一個題型後就不能回來改，確定嗎？';
+            const msg = cur === stages.length - 1 ? '確定交卷？' : '進入下一個題型後無法返回修改，是否確定？';
             if (!confirm(msg)) return;
         }
         if (cur < stages.length - 1) return go(cur + 1);
@@ -267,7 +267,7 @@
             {% if res.summary %}<p>{{ res.summary }}</p>{% endif %}
             {% if res.next_steps %}<b>接下來最該練的：</b><ol>{% for x in res.next_steps %}<li>{{ x }}</li>{% endfor %}</ol>{% endif %}
         {% elif not ai_ready %}
-            <div class="errbox">AI 老師還沒設定（櫃台電腦雙擊 set_ai_key.bat）。作答已經存好，設定後回到這一頁就能評分。</div>
+            <div class="errbox">AI 老師尚未設定。作答已經存好，設定後回到這一頁即可評分。</div>
         {% else %}
             {% if review.ai_status == 'error' and review.ai_error %}<div class="errbox" id="gradeErr">{{ review.ai_error }}</div>{% else %}<div class="errbox" id="gradeErr" hidden></div>{% endif %}
             <p class="dir">AI 老師會依 ETS 的 0～5 分標準評電子郵件和學術討論，指出文法用字問題並給示範，約需 1 分鐘。</p>
@@ -283,7 +283,7 @@
         <div class="res">
             <div class="dir">{{ b.n }}. A: {{ b.ctx }}</div>
             <div class="me">{% if mine == b.answer %}<span class="ok">✓</span>{% else %}<span class="bad">✗</span>{% endif %}
-                你的句子：{{ b.pre }}{{ mine or '（沒有作答）' }}{{ b.post }}</div>
+                您的句子：{{ b.pre }}{{ mine or '（未作答）' }}{{ b.post }}</div>
             {% if mine != b.answer %}<div class="ans">正確：{{ b.pre }}{{ b.answer }}{{ b.post }}</div>{% endif %}
             <div class="ex">{% if b.extra %}多出來的詞組：{{ b.extra }}。{% endif %}{{ b.explain }}</div>
         </div>
@@ -298,8 +298,8 @@
         {% else %}
             <div class="dir">{{ test.discussion.professor.name }}：{{ test.discussion.professor.text }}</div>
         {% endif %}
-        <p><b>你寫的（{{ count_words(ans[key]) }} 字）</b></p>
-        <div class="mine">{{ ans[key] or '（沒有作答）' }}</div>
+        <p><b>您寫的（{{ count_words(ans[key]) }} 字）</b></p>
+        <div class="mine">{{ ans[key] or '（未作答）' }}</div>
         {% if res %}
             {% set r = res[key] %}
             {% if r.reason %}<p><b>評分理由：</b>{{ r.reason }}</p>{% endif %}
@@ -326,7 +326,7 @@
     function grade() {
         btn.disabled = true; btn.innerText = 'AI 老師評分中，約 1 分鐘…'; err.hidden = true;
         fetch({{ url_for('toefl_ws.grade', student_id=student.id, sub_id=review.id)|tojson }}, { method: 'POST' })
-            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器沒有回應正確的資料。' })))
+            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器回應的資料有誤。' })))
             .then(d => { if (d.ok) location.reload(); else throw new Error(d.error || '評分失敗'); })
             .catch(e => { btn.disabled = false; btn.innerText = '再試一次'; err.hidden = false; err.innerText = e.message; });
     }

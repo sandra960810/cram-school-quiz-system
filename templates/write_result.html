@@ -106,8 +106,8 @@
             <p class="qtitle">Writing Task {{ n }}</p>
             <div id="prompt{{ n }}" class="prompt">{% for p in t.paragraphs %}<div>{{ p }}</div>{% endfor %}<div>{{ t.instruction }}</div></div>
             {% if t.chart_svg %}<div style="max-width:560px">{{ t.chart_svg }}</div>{% endif %}
-            <p class="wc {{ 'good' if words[n] >= t.min_words else 'bad' }}">你的作答：{{ words[n] }} 字（至少 {{ t.min_words }} 字）</p>
-            <div class="essay">{{ essays[n] or '（沒有作答）' }}</div>
+            <p class="wc {{ 'good' if words[n] >= t.min_words else 'bad' }}">您的作答：{{ words[n] }} 字（至少 {{ t.min_words }} 字）</p>
+            <div class="essay">{{ essays[n] or '（未作答）' }}</div>
             <textarea id="task{{ n }}" hidden>{{ essays[n] }}</textarea>
         </div>
 
@@ -167,7 +167,7 @@
     function grade() {
         wait.hidden = false; err.hidden = true; btn.hidden = true;
         fetch({{ url_for('writing_grade', student_id=student.id, sub_id=sub.id)|tojson }}, { method: 'POST' })
-            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器沒有回應正確的資料。' })))
+            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器回應的資料有誤。' })))
             .then(d => {
                 if (d.ok) { location.reload(); return; }
                 wait.hidden = true; err.hidden = false; btn.hidden = false;

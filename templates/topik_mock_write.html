@@ -101,15 +101,15 @@
         <b class="big">已交卷</b><br>
         {% if not ai_ready %}
         下面有每一題的參考答案與說明。
-        <div class="errbox">AI 老師還沒設定：請在櫃台電腦雙擊 set_ai_key.bat 輸入 API 金鑰。</div>
+        <div class="errbox">AI 老師尚未設定，請洽櫃台人員。</div>
         {% elif ai_left == 0 %}
         下面有每一題的參考答案與說明。
-        <div class="quota-out"><b>這份還沒有請 AI 老師批改。</b>{{ quota_msg }}</div>
+        <div class="quota-out"><b>這份尚未請 AI 老師批改。</b>{{ quota_msg }}</div>
         {% else %}
         AI 老師（{{ ai_label }}）會依 TOPIK 評分標準批改四題，算出寫作分數；下面也有每一題的參考答案與說明。
         <div class="grading" id="grading" role="status" {% if not auto_grade %}hidden{% endif %}>
             <span class="spin"></span>
-            <span><b>AI 老師批改中…<span id="gradeSec"></span></b><small>大約 30 秒到 1 分鐘，請不要關掉這一頁，批改好會自動顯示分數與評語。</small></span>
+            <span><b>AI 老師批改中…<span id="gradeSec"></span></b><small>大約 30 秒到 1 分鐘，請勿關閉本頁，批改好會自動顯示分數與評語。</small></span>
         </div>
         <button type="button" class="grade-big" id="gradeBtn" {% if auto_grade %}hidden{% endif %}>{{ icon('sparkle') }} 請 AI 老師批改</button>
         <div class="errbox" id="gradeErr" hidden></div>
@@ -122,7 +122,7 @@
     <div class="summary">
         比照正式 TOPIK II 寫作：51、52 題各填兩句（各 10 分）、53 題 200～300 字（30 分）、54 題 600～700 字（50 分），共 50 分鐘，時間到自動交卷。
         字數含空格。請用書面語作答（51 題用「-습니다」，52～54 題用「-ㄴ다／-다」）。
-        {% if can_grade %}<b>寫完按最下面的「交卷並請 AI 老師批改」，AI 老師會馬上批改</b>，並顯示參考答案。{% else %}交卷後可以看參考答案。{% endif %}
+        {% if can_grade %}<b>寫完按最下面的「交卷並請 AI 老師批改」，AI 老師會立即批改</b>，並顯示參考答案。{% else %}交卷後可看參考答案。{% endif %}
     </div>
     {% endif %}
 
@@ -178,15 +178,15 @@
         <span class="count">寫完的題目 <b id="done">0</b> / 4</span>
         {% if can_grade %}
         <button type="submit" class="btn-submit go-grade" id="submitBtn">{{ icon('sparkle') }} 交卷並請 AI 老師批改</button>
-        <span class="sub">交卷後 AI 老師馬上批改四題並給分數。{% if ai_left is not none %}本月還可以批改 <b>{{ ai_left }}</b> 次（每月 {{ ai_limit }} 次），寫完再交。{% endif %}</span>
+        <span class="sub">交卷後 AI 老師立即批改四題並給分數。{% if ai_left is not none %}本月還可批改 <b>{{ ai_left }}</b> 次（每月 {{ ai_limit }} 次），寫完再交。{% endif %}</span>
         {% else %}
         <button type="submit" class="btn-submit" id="submitBtn">交卷</button>
-        <span class="sub warn">{% if not ai_ready %}AI 老師還沒設定，交卷後只能看參考答案。{% else %}{{ quota_msg }}交卷後可以看參考答案。{% endif %}</span>
+        <span class="sub warn">{% if not ai_ready %}AI 老師尚未設定，交卷後只能看參考答案。{% else %}{{ quota_msg }}交卷後可看參考答案。{% endif %}</span>
         {% endif %}
     </div>
     {% else %}
     <div class="submit-bar">
-        <span class="count">{% if ai %}寫作 <b>{{ ai.total }}</b> / 100{% else %}還沒批改{% endif %}</span>
+        <span class="count">{% if ai %}寫作 <b>{{ ai.total }}</b> / 100{% else %}尚未批改{% endif %}</span>
         <a class="btn-submit" style="text-decoration:none" href="{{ home }}">回模擬考首頁</a>
     </div>
     {% endif %}
@@ -227,10 +227,10 @@
         if (sent) return;
         var empty = fields.filter(function (f) { return !f.value.trim(); }).length;
         var grade = {{ 'true' if can_grade else 'false' }}, left = {{ ai_left if ai_left is not none else 'null' }};
-        var msg = empty ? '還有 ' + empty + ' 格沒寫，確定要交卷嗎？' : '確定要交卷嗎？';
-        if (grade) msg += '\n交卷後 AI 老師會馬上批改' + (left === null ? '。' : '，會用掉本月 ' + left + ' 次中的 1 次。');
+        var msg = empty ? '還有 ' + empty + ' 格未填寫，確定交卷？' : '確定交卷？';
+        if (grade) msg += '\n交卷後 AI 老師會立即批改' + (left === null ? '。' : '，會用掉本月 ' + left + ' 次中的 1 次。');
         if (!form.dataset.timeup && !confirm(msg)) { e.preventDefault(); return; }
-        var sb = document.getElementById('submitBtn'); sb.disabled = true; sb.textContent = grade ? '交卷中，馬上請 AI 老師批改…' : '交卷中…';
+        var sb = document.getElementById('submitBtn'); sb.disabled = true; sb.textContent = grade ? '交卷中，立即請 AI 老師批改…' : '交卷中…';
         sent = true;
         try { localStorage.removeItem(KEY); } catch (err) {}
     });

@@ -72,7 +72,7 @@
     </div>
     <div class="banner">
         <h1>{{ icon(sel.icon) }} Part {{ sel.part }} {{ sel.name }}</h1>
-        <p>{{ sel.en }}・每回 {{ sel.count }} 題（第 {{ sel.start }}～{{ sel.start + sel.count - 1 }} 題）{% if sel.minutes %}・建議 {{ sel.minutes }} 分鐘{% endif %}。{{ sel.desc }}。選一回開始作答，考過的回數可以看檢討或再考一次。</p>
+        <p>{{ sel.en }}・每回 {{ sel.count }} 題（第 {{ sel.start }}～{{ sel.start + sel.count - 1 }} 題）{% if sel.minutes %}・建議 {{ sel.minutes }} 分鐘{% endif %}。{{ sel.desc }}。選一回開始作答，考過的回數可看檢討或再考一次。</p>
     </div>
     <div class="sk-grid ui-stagger">
         {% for c in sel.cells %}
@@ -102,7 +102,7 @@
     <div class="banner">
         <h1>{{ icon('exam') }} 多益模擬考</h1>
         <p>比照正式多益 TOEIC Listening &amp; Reading 的題型、題數與時間。<b>正式模考</b>把聽力（Part 1～4，錄音連續播完自動交卷）、
-            閱讀（Part 5～7，75 分鐘時間到自動交卷）分開考，照正式考試限時；想單獨加強某個 Part，可以用下面的<b>分 Part 練習</b>（不限時）。
+            閱讀（Part 5～7，75 分鐘時間到自動交卷）分開考，照正式考試限時；想單獨加強某個 Part，可用下面的<b>分 Part 練習</b>（不限時）。
             每考完一節或一個 Part，那一回的預估分數就往上加，聽力、閱讀都考完就是完整 200 題的預估總分。</p>
     </div>
 
@@ -112,7 +112,7 @@
         {% for f in full %}{{ S.card(f.est, student) }}{% endfor %}
     </div>
     {% else %}
-    <div class="ts-empty">還沒有分數。任選一回考完一個 Part，這裡就會出現那一回的預估分數，之後每考完一個 Part 就往上加，
+    <div class="ts-empty">尚無分數。任選一回考完一個 Part，這裡就會出現那一回的預估分數，之後每考完一個 Part 就往上加，
         7 個 Part 都考完就是完整的預估總分（聽力 5～495＋閱讀 5～495，滿分 990）。</div>
     {% endif %}
 
@@ -153,7 +153,7 @@
             <div class="name">Part {{ p.part }} {{ p.name }} <small>{{ p.en }}</small></div>
             <div class="desc">{{ p.desc }}<br>每回 {{ p.count }} 題（第 {{ p.start }}～{{ p.start + p.count - 1 }} 題）</div>
             {% set done = p.cells|selectattr('attempt')|list|length %}
-            <span class="state{{ '' if p.cells else ' todo' }}">{% if p.cells %}{{ p.cells|length }} 回可以考{% if done %}・考過 {{ done }} 回{% endif %}{% else %}題目準備中{% endif %}</span>
+            <span class="state{{ '' if p.cells else ' todo' }}">{% if p.cells %}{{ p.cells|length }} 回可考{% if done %}・考過 {{ done }} 回{% endif %}{% else %}題目準備中{% endif %}</span>
         {% if p.cells %}</a>{% else %}</div>{% endif %}
     {% if loop.last %}</div>{% endif %}
     {% endfor %}
@@ -168,7 +168,7 @@
             </a>
             <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='toeic') }}">
                 <span class="ai-cta-ic">{{ icon('target') }}</span>
-                <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本和各 Part 的答對率出題，練你最常錯的</span>
+                <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本和各 Part 的答對率出題，練您最常錯的</span>
             </a>
         </div>
         <div class="panel">
@@ -180,7 +180,7 @@
                 <span class="score {{ 'good' if pct >= 75 else ('mid' if pct >= 50 else 'bad') }}">{{ a.correct }} / {{ a.total }}</span>
             </a>
             {% else %}
-            <div class="empty">還沒有成績紀錄。</div>
+            <div class="empty">尚無成績紀錄。</div>
             {% endfor %}
         </div>
     </div>

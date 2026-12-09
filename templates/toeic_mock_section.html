@@ -11,7 +11,7 @@
 </head>
 <body>
 {# 正式模考一節：聽力（Part 1～4 錄音連續播完自動交卷）或閱讀（Part 5～7 倒數 75 分鐘自動交卷）。
-   intro＝還沒開始的規則說明頁；按「開始」帶 ?start=1，伺服器才開始計時（記在 session）。 #}
+   intro＝尚未開始的規則說明頁；按「開始」帶 ?start=1，伺服器才開始計時（記在 session）。 #}
 {% import '_toeic_q.html' as T with context %}
 {% set home = url_for('toeic_mock.home', student_id=student.id) %}
 {% set L = sect.sec == 'L' %}
@@ -37,13 +37,13 @@
             <li>請戴上耳機、確認音量。按「開始」後就開始計時，重新整理頁面錄音也不會重播。</li>
         {% else %}
             <li>Part 5～7 共 {{ sect.total }} 題（第 101～200 題），比照正式多益閱讀 <b>75 分鐘</b>。</li>
-            <li>可以自己安排作答順序、前後翻看。右上角是剩下的時間。</li>
-            <li><b>時間到會自動交卷</b>，沒作答的題目算錯。重新整理頁面不會重設時間，已選的答案也會留著。</li>
+            <li>可自己安排作答順序、前後翻看。右上角是剩下的時間。</li>
+            <li><b>時間到會自動交卷</b>，未作答的題目算錯。重新整理頁面不會重設時間，已選的答案也會留著。</li>
         {% endif %}
-            <li>交卷後馬上看分數（{{ sect.info.name }} 5～495）、正解與中文解析，這一回的預估總分也會跟著更新。</li>
+            <li>交卷後立即看分數（{{ sect.info.name }} 5～495）、正解與中文解析，這一回的預估總分也會跟著更新。</li>
         </ul>
         <a class="btn-submit sec-start" href="?start=1">{{ icon('hourglass') }} 開始{{ sect.info.name }}{{ '（開始播放錄音）' if L else '（開始計時 75 分鐘）' }}</a>
-        <p class="sec-note">想先單獨練某個 Part、不限時，可以回首頁用「分 Part 練習」。</p>
+        <p class="sec-note">想先單獨練某個 Part、不限時，可回首頁用「分 Part 練習」。</p>
     </div>
     {% else %}
 

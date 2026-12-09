@@ -204,7 +204,7 @@ check(prof['has_data'] and any('不熟的單字' in a for a in areas), '弱點�
 check(any(s['label'] == '最近一次閱讀' and s['value'] == f'{len(key) - 2}/{len(key)}' for s in prof['stats']),
       '最近一次閱讀分數由程式算出')
 html = client.get(f'/ai/{SID}/practice?exam=ielts').get_data(as_text=True)
-check('你的弱點分析' in html and '依我的弱點出 8 題' in html, '練習首頁顯示弱點與出題按鈕')
+check('您的弱點分析' in html and '依我的弱點出 8 題' in html, '練習首頁顯示弱點與出題按鈕')
 calls.clear()
 r = post(f'/api/ai/{SID}/practice/new?exam=ielts')
 d = r.get_json()
@@ -288,12 +288,12 @@ for ek in ('toeic', 'jlpt', 'topik', 'basic', 'general'):
 if not REAL:
     writing_bank.ai_ready = lambda: False
     r = post(f'/api/ai/{SID}/word/{wids[1]}')
-    check(r.status_code == 503 and 'set_ai_key.bat' in r.get_json()['error'], '沒有金鑰時說明要設定金鑰')
-    check('AI 老師還沒設定' in client.get(f'/ai/{SID}/practice').get_data(as_text=True), '練習頁提示還沒設定')
+    check(r.status_code == 503 and '尚未設定' in r.get_json()['error'], '沒有金鑰時說明要設定金鑰')
+    check('AI 老師尚未設定' in client.get(f'/ai/{SID}/practice').get_data(as_text=True), '練習頁提示還沒設定')
     writing_bank.ai_ready = lambda: True
     ai_tutor.DAILY_LIMIT = 1
     r = post(f'/api/ai/{SID}/word/{wids[2]}')
-    check(r.status_code == 503 and '明天再來' in r.get_json()['error'], '超過每日次數會擋下')
+    check(r.status_code == 503 and '明天再使用' in r.get_json()['error'], '超過每日次數會擋下')
     r = post(f'/api/ai/{SID}/word/{wids[0]}')
     check(r.status_code == 200, '已經有快取的不受次數限制')
     ai_tutor.DAILY_LIMIT = 60

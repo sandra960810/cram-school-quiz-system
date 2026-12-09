@@ -46,10 +46,10 @@
     </div>
     <div class="banner">
         <h1>{{ icon('exam') }} 日檢模擬考</h1>
-        <p>比照正式日檢的題型與時間，每一級有多回可以練習。一節一節作答，交卷馬上看正解與中文解析。</p>
+        <p>比照正式日檢的題型與時間，每一級有多回可練習。一節一節作答，交卷立即看正解與中文解析。</p>
         <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='jlpt') }}">
             <span class="ai-cta-ic">{{ icon('target') }}</span>
-            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依你各科的答對率和不熟的字出題</span>
+            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依您各科的答對率和不熟的字出題</span>
         </a>
     </div>
 
@@ -61,13 +61,13 @@
         {% elif not c.ready %}
             <div class="sub">題目準備中</div>
         {% else %}
-            <div class="sub">共 {{ c.rounds|length }} 回，每回 {{ c.rounds[0].sections|length }} 節，可以分開考{% if c.hidden_rounds %}（另有 {{ c.hidden_rounds }} 回尚未開通）{% endif %}</div>
+            <div class="sub">共 {{ c.rounds|length }} 回，每回 {{ c.rounds[0].sections|length }} 節，可分開考{% if c.hidden_rounds %}（另有 {{ c.hidden_rounds }} 回尚未開通）{% endif %}</div>
             {% for r in c.rounds %}
             <details class="round"{% if r.open %} open{% endif %}>
                 <summary>第 {{ r.round }} 回
                     {% if r.estimate %}<span class="pill{{ '' if r.estimate.passed else ' warn' }}">推估 {{ r.estimate.total }} 分</span>
                     {% elif r.started %}<span class="pill">作答中</span>
-                    {% else %}<span class="pill none">還沒考</span>{% endif %}
+                    {% else %}<span class="pill none">尚未作答</span>{% endif %}
                 </summary>
                 {% for s in r.sections %}
                 <div class="sec">
@@ -85,7 +85,7 @@
                 {% endfor %}
                 {% if r.estimate %}
                 <div class="score">
-                    <span class="big {{ 'ok' if r.estimate.passed else 'bad' }}">推估 {{ r.estimate.total }} / 180 分・{{ '達到合格標準' if r.estimate.passed else '還沒達到合格標準' }}</span>
+                    <span class="big {{ 'ok' if r.estimate.passed else 'bad' }}">推估 {{ r.estimate.total }} / 180 分・{{ '達到合格標準' if r.estimate.passed else '尚未達到合格標準' }}</span>
                     （合格 {{ r.estimate.pass_total }} 分，而且每一科都要過門檻）<br>
                     {% for p in r.estimate.parts %}
                     <span lang="ja">{{ p.name }}</span>：<b class="{{ 'ok' if p.ok else 'bad' }}">{{ p.score }}</b> / {{ p.full }}（門檻 {{ p.floor }}）{% if not loop.last %}<br>{% endif %}

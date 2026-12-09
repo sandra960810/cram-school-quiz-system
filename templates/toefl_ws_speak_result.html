@@ -138,10 +138,10 @@
             {% endif %}
             {% if res.next_steps %}<p><b>接下來最該練的：</b></p><ol>{% for x in res.next_steps %}<li>{{ x }}</li>{% endfor %}</ol>{% endif %}
         {% elif not ai_ready %}
-            <div class="errbox">AI 老師還沒設定（櫃台電腦雙擊 set_ai_key.bat）。錄音已經存好，設定後回到這一頁就能評分。</div>
+            <div class="errbox">AI 老師尚未設定。錄音已經存好，設定後回到這一頁即可評分。</div>
         {% else %}
             {% if sub.ai_status == 'error' and sub.ai_error %}<div class="errbox" id="gradeErr">{{ sub.ai_error }}</div>{% else %}<div class="errbox" id="gradeErr" hidden></div>{% endif %}
-            <p class="dir">AI 老師會聽你的錄音（或讀瀏覽器辨識的逐字稿），依 0～5 分標準評每一題，約需 1 分鐘。</p>
+            <p class="dir">AI 老師會聽您的錄音（或讀瀏覽器辨識的逐字稿），依 0～5 分標準評每一題，約需 1 分鐘。</p>
             <button type="button" class="gradebtn" id="gradeBtn">{{ icon('sparkle') }} 請 AI 老師評分</button>
             {{ ai_quota_note(student.id, 'toefl_speaking') }}
         {% endif %}
@@ -158,11 +158,11 @@
             <div class="sq-hd"><b>{{ q.n }}.</b><span class="sq-tgt">{{ q.text }}</span>
                 {% if sc %}<span class="tag {{ '' if sc.score >= 4 else ('mid' if sc.score >= 3 else 'low') }}">{{ sc.score }} / 5</span>{% endif %}
                 {% if q.qid in match %}<span class="dir">字對了 {{ match[q.qid] }}%</span>{% endif %}</div>
-            <div class="sq-said">{% if trans.get(q.qid) %}你說的：{{ trans[q.qid] }}{% elif a and a.file %}<i>（有錄音，評分後會顯示逐字稿）</i>{% else %}<i>（沒有錄到聲音）</i>{% endif %}</div>
+            <div class="sq-said">{% if trans.get(q.qid) %}您說的：{{ trans[q.qid] }}{% elif a and a.file %}<i>（有錄音，評分後會顯示逐字稿）</i>{% else %}<i>（未錄到聲音）</i>{% endif %}</div>
             {% if sc and sc.note %}<div class="sq-note">{{ sc.note }}</div>{% endif %}
             <div class="sq-pl">
                 <button type="button" class="playq" data-src="{{ clip_base }}{{ q.clip }}">{{ icon('volume') }} 聽題目</button>
-                {% if a and a.file %}你的錄音（{{ a.seconds }} 秒）<audio controls preload="none" src="{{ url_for('toefl_ws.recording', student_id=student.id, sub_id=sub.id, filename=a.file) }}"></audio>{% endif %}
+                {% if a and a.file %}您的錄音（{{ a.seconds }} 秒）<audio controls preload="none" src="{{ url_for('toefl_ws.recording', student_id=student.id, sub_id=sub.id, filename=a.file) }}"></audio>{% endif %}
             </div>
             {% if res and res.model_answer and res.model_answer.qid == q.qid and res.model_answer.text %}
                 <p><b>5 分示範：</b></p><div class="model">{{ res.model_answer.text }}</div>
@@ -192,7 +192,7 @@
     function grade() {
         btn.disabled = true; btn.innerText = 'AI 老師評分中，約 1 分鐘…'; err.hidden = true;
         fetch({{ url_for('toefl_ws.grade', student_id=student.id, sub_id=sub.id)|tojson }}, { method: 'POST' })
-            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器沒有回應正確的資料。' })))
+            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器回應的資料有誤。' })))
             .then(d => { if (d.ok) location.reload(); else throw new Error(d.error || '評分失敗'); })
             .catch(e => { btn.disabled = false; btn.innerText = '再試一次'; err.hidden = false; err.innerText = e.message; });
     }

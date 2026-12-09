@@ -114,7 +114,7 @@
             </a>
             {% endif %}
         </div>
-        <p class="how">{% if swipe_count %}按「開始」，一次背 {{ [swipe_count, batch]|min }} 個字：會的按「熟」，不會的按「不熟」。{% else %}這個主題的字都熟了！可以按上面的「只練不熟區」複習，或回去選別的主題。{% endif %}</p>
+        <p class="how">{% if swipe_count %}按「開始」，一次背 {{ [swipe_count, batch]|min }} 個字：會的按「熟」，不會的按「不熟」。{% else %}這個主題的字都熟了！可按上面的「只練不熟區」複習，或回去選別的主題。{% endif %}</p>
     </div>
 
     {% if paged %}
@@ -129,12 +129,12 @@
     </div>
     {% endif %}
 
-    <h2 class="dex-title">這個主題的單字<small>綠色＝熟、橘色＝不熟、灰色＝還沒背；點卡片可以看詳細</small></h2>
+    <h2 class="dex-title">這個主題的單字<small>綠色＝熟、橘色＝不熟、灰色＝尚未背誦；點卡片可看詳細</small></h2>
     <div class="zones" role="tablist">
         <button class="zone active" data-zone="all" data-sound="tap" role="tab">全部<span class="cnt">{{ cards|length }}</span></button>
         <button class="zone" data-zone="familiar" data-sound="tap" role="tab">✓ 熟區<span class="cnt">{{ zone_counts.familiar }}</span></button>
         <button class="zone" data-zone="unfamiliar" data-sound="tap" role="tab">✗ 不熟區<span class="cnt">{{ zone_counts.unfamiliar }}</span></button>
-        <button class="zone" data-zone="new" data-sound="tap" role="tab">○ 還沒學<span class="cnt">{{ zone_counts.new }}</span></button>
+        <button class="zone" data-zone="new" data-sound="tap" role="tab">○ 尚未學習<span class="cnt">{{ zone_counts.new }}</span></button>
     </div>
 
 
@@ -145,7 +145,7 @@
             <a class="dex-card {{ item.status }}" data-status="{{ item.status }}"
                href="{{ url_for('learn_word', student_id=student.id, theme_key=theme.key, vocab_id=item.id) }}" title="打開單字卡">
                 <div class="number"><span># {{ item.number }}{% if item.is_favorite %}<span class="fav-mark" title="已收藏">★</span>{% endif %}</span>
-                    <span class="tag">{{ {'familiar': '熟', 'unfamiliar': '不熟'}.get(item.status, '還沒學') }}</span></div>
+                    <span class="tag">{{ {'familiar': '熟', 'unfamiliar': '不熟'}.get(item.status, '尚未學習') }}</span></div>
                 <div class="word"{% if exam.lang %} lang="{{ exam.lang }}"{% endif %}>{{ item.word }}</div>
                 {% if item.reading %}<div class="reading" lang="ja">{{ item.reading }}</div>{% endif %}
                 <div class="meaning">{% if item.pos %}<i>{{ item.pos }}</i> {% endif %}{{ item.meaning }}</div>
@@ -154,7 +154,7 @@
     </div>
     {% endif %}
     <div class="empty-msg" id="emptyMsg" {% if cards %}style="display:none"{% endif %}>
-        這一區還沒有單字。
+        這一區尚無單字。
     </div>
 </div>
 

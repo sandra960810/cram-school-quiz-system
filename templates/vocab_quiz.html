@@ -147,8 +147,8 @@
 
     {% if empty %}
     <div class="card">
-        <h2 style="margin-top:0">這個範圍裡沒有可以考的字</h2>
-        <p style="color:var(--muted); line-height:1.7">換一個範圍，或改選「範圍內全部的字」就能考。</p>
+        <h2 style="margin-top:0">此範圍內無可測驗的單字</h2>
+        <p style="color:var(--muted); line-height:1.7">換一個範圍，或改選「範圍內全部的字」即可作答。</p>
         <a href="{{ learn_url }}" class="big-btn primary">{{ icon('library') }} 去單字庫背單字</a>
         <a href="{{ back_url }}" class="big-btn secondary">換一個範圍</a>
     </div>
@@ -228,7 +228,7 @@
         QUESTIONS.forEach(q => { counts[q.type] = (counts[q.type] || 0) + 1; });
         stage.innerHTML = `
             <div class="card enter">
-                <h2 style="margin:0 0 6px">準備好了嗎？</h2>
+                <h2 style="margin:0 0 6px">準備開始</h2>
                 <div style="color:var(--muted)">共 ${QUESTIONS.length} 題</div>
                 <div class="intro-types">${Object.keys(counts).map(t => `<span class="qtype ${t}">${TYPE_ICON[t]} ${TYPE_NAMES[t]} ${counts[t]}</span>`).join('')}</div>
                 ${counts.dictate ? '<p style="color:var(--muted);font-size:14px;margin:0 0 14px">{{ icon('headphones') }} 有聽寫題，請開聲音</p>' : ''}
@@ -393,7 +393,7 @@
         updateProgress();
         UI.play(ok ? 'right' : 'error');
         const typed = !q.choices;
-        const yours = (!ok && typed) ? (given ? `<div>你寫的：<span class="yours">${esc(given)}</span></div>` : '<div>正確答案是：</div>') : '';
+        const yours = (!ok && typed) ? (given ? `<div>您寫的：<span class="yours">${esc(given)}</span></div>` : '<div>正確答案是：</div>') : '';
         const shownAnswer = q.type === 'cloze' ? q.answer : q.word;
         // 日文：答案旁邊附讀音（填空題是例句裡那一段的讀音）
         const shownReading = !q.ja ? '' : q.type === 'cloze' ? (normJa(q.say) !== normJa(q.answer) ? q.say : '') : q.reading;
@@ -448,7 +448,7 @@
         document.getElementById('progress-count').innerText = `${QUESTIONS.length} / ${QUESTIONS.length} 題`;
         const pct = Math.round(nRight * 100 / QUESTIONS.length);
         const wrong = QUESTIONS.map((q, i) => ({ q, i })).filter(x => !results[x.i]);
-        const title = pct === 100 ? '{{ icon('sparkle') }} 全對！太厲害了' : pct >= 80 ? '{{ icon('thumb') }} 很不錯！' : pct >= 60 ? '{{ icon('trend') }} 再加把勁' : '{{ icon('library') }} 多複習幾次就會了';
+        const title = pct === 100 ? '{{ icon('sparkle') }} 全部答對，表現優異' : pct >= 80 ? '{{ icon('thumb') }} 表現良好' : pct >= 60 ? '{{ icon('trend') }} 尚有進步空間' : '{{ icon('library') }} 建議多加複習';
         UI.play('done');
         stage.innerHTML = `
             <div class="card enter result">
@@ -461,7 +461,7 @@
                         <button class="play-sm" data-say="${esc(q.type === 'cloze' && q.ja ? (q.reading || q.word).split('／')[0] : sayOf(q))}" data-sound="none" aria-label="播放發音">{{ icon('volume') }}</button>
                         <div class="body"><div class="w"${q.ja ? ' lang="ja"' : ''}>${esc(q.word)}${q.reading ? ' <span class="m">' + esc(q.reading) + '</span>' : ''} <span class="m">${esc(q.pos)}</span></div>
                             <div class="m">${esc(q.meaning)}</div>
-                            <div class="g">${TYPE_ICON[q.type]} ${TYPE_NAMES[q.type]}・你答：${esc(answers[i]) || '（看答案）'}</div>
+                            <div class="g">${TYPE_ICON[q.type]} ${TYPE_NAMES[q.type]}・您答：${esc(answers[i]) || '（看答案）'}</div>
                             ${AITutor.slot(STUDENT_ID, { kind: 'vocab', attempt_id: ATTEMPT_ID, index: i, given: answers[i], lang: q.ja ? 'ja' : {{ (exam.lang or '') | tojson }} })}</div>
                     </div>`).join('')}</div>` : ''}
                 <div class="error" id="err"></div>

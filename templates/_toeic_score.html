@@ -22,7 +22,7 @@
             <div class="ts-skill">
                 <div class="ts-skill-top">
                     <span>{{ icon('headphones' if key == 'listening' else 'book-open') }} {{ name }}</span>
-                    {% if sk.score is not none %}<b>{{ sk.score }}<small> / 495</small></b>{% else %}<span class="ts-wait">還沒考</span>{% endif %}
+                    {% if sk.score is not none %}<b>{{ sk.score }}<small> / 495</small></b>{% else %}<span class="ts-wait">尚未作答</span>{% endif %}
                 </div>
                 <div class="ts-bar"><i style="width: {{ ((sk.score or 0) * 100 / 495)|round(1) }}%"></i></div>
                 <div class="ts-skill-sub">{{ rng }} 完成 {{ sk.done }}/{{ sk.parts }}{% if sk.done %}・答對 {{ sk.raw }}/{{ sk.total }} 題{% endif %}</div>

@@ -31,8 +31,8 @@
                 <span class="no">{{ it.n }}.</span>
                 <span class="f-word">{{ it.shown }}<b>{{ it.missing }}</b></span>
                 {% if is_right(it, gv) %}<span class="t-markline ok">✓ 答對了</span>
-                {% elif gv %}<span class="t-markline bad">✗ 你寫 {{ it.shown }}{{ gv }}</span>
-                {% else %}<span class="t-markline bad">✗ 沒有作答</span>{% endif %}
+                {% elif gv %}<span class="t-markline bad">✗ 您寫 {{ it.shown }}{{ gv }}</span>
+                {% else %}<span class="t-markline bad">✗ 未作答</span>{% endif %}
             </div>
             {% if it.explain %}<div class="t-explain">{{ mk(it.explain|join('<br>')) }}</div>{% endif %}
             {% if attempt and not is_right(it, gv) %}{{ ai_slot('toefl', attempt_id=attempt.id, n=it.n) }}{% endif %}
@@ -65,8 +65,8 @@
         </div>
         {% if mode == 'review' %}
             {% if given == it.answer %}<div class="t-markline ok">✓ 答對了</div>
-            {% elif given %}<div class="t-markline bad">✗ 你選 ({{ letters[given - 1] }})，正解是 ({{ letters[it.answer - 1] }})</div>
-            {% else %}<div class="t-markline bad">✗ 沒有作答，正解是 ({{ letters[it.answer - 1] }})</div>{% endif %}
+            {% elif given %}<div class="t-markline bad">✗ 您選 ({{ letters[given - 1] }})，正解是 ({{ letters[it.answer - 1] }})</div>
+            {% else %}<div class="t-markline bad">✗ 未作答，正解是 ({{ letters[it.answer - 1] }})</div>{% endif %}
             {% if it.explain %}<div class="t-explain">{{ mk(it.explain|join('<br>')) }}</div>{% endif %}
             {% if attempt and given != it.answer %}{{ ai_slot('toefl', attempt_id=attempt.id, n=it.n) }}{% endif %}
         {% endif %}

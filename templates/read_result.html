@@ -76,7 +76,7 @@
         <div class="top">
             <span class="n">{{ r.qno }}</span>
             <span class="mark">{{ '✓' if r.is_correct else '✗' }}</span>
-            <span class="given">你的答案：<b>{{ r.given or '（空白）' }}</b></span>
+            <span class="given">您的答案：<b>{{ r.given or '（空白）' }}</b></span>
             {% if not r.is_correct %}<span class="ans">正解：{{ r.answer }}</span>{% endif %}
             <button class="star" data-qno="{{ r.qno }}" data-on="{{ 1 if r.starred else 0 }}"
                     title="收藏這一題">{{ '★' if r.starred else '☆' }}</button>

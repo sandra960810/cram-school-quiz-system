@@ -94,7 +94,7 @@
                     <div class="q-head">答對 ${right} / ${n} 題</div>
                     <div class="score">${score} 分</div>
                     ${score > best ? '<div class="best">新的最佳成績！</div>' : ''}
-                    ${miss.length ? `<p class="note" style="margin-top:12px">答錯的字，點一下聽發音：</p>
+                    ${miss.length ? `<p class="note" style="margin-top:12px">答錯的字，點選聆聽發音：</p>
                         <div class="miss">${miss.map((m, k) => `<button data-k="${k}"><span lang="${opts.lang}">${esc(m.txt)}</span><small>${esc(m.roma)}</small></button>`).join('')}</div>`
                         : '<p class="note" style="margin-top:12px">全部答對，太厲害了！</p>'}
                     <div class="nav">

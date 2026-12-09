@@ -74,7 +74,7 @@
         form.addEventListener('submit', e => {
             if (sent) return;
             const left = total - answered();
-            if (left > 0 && !confirm(`還有 ${left} 題沒作答，確定要交卷嗎？`)) { e.preventDefault(); return; }
+            if (left > 0 && !confirm(`還有 ${left} 題未作答，確定交卷？`)) { e.preventDefault(); return; }
             sent = true;
         });
         window.addEventListener('beforeunload', e => {

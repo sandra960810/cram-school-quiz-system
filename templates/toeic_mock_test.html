@@ -30,8 +30,8 @@
     {% set a = review.attempt %}
     <div class="t-summary">
         答對 <b>{{ a.correct }} / {{ a.total }}</b> 題（{{ (a.correct * 100 / a.total)|round|int }}%）。
-        下面每一題都標出正解（綠色）和你選的答案，附中文解析{% if info.skill == 'listening' %}與錄音原文，按「重聽這題」可以再聽一次{% endif %}；
-        答錯的題目可以問 AI 老師。答錯的題目也會收進<a href="{{ url_for('toeic_mock.mistakes', student_id=student.id) }}">錯題本</a>。
+        下面每一題都標出正解（綠色）和您選的答案，附中文解析{% if info.skill == 'listening' %}與錄音原文，按「重聽這題」可再聽一次{% endif %}；
+        答錯的題目可問 AI 老師。答錯的題目也會收進<a href="{{ url_for('toeic_mock.mistakes', student_id=student.id) }}">錯題本</a>。
     </div>
     {% if review.estimate %}
     <div class="t-score-wrap">{{ S.card(review.estimate, student, highlight=part if review.estimate.is_latest else None) }}</div>
@@ -44,10 +44,10 @@
             <span class="t-now" id="now">準備好就按開始，錄音會一路播到最後。</span>
         </div>
         <p class="audio-hint">比照正式考試：錄音只播一次，中途不能暫停或倒帶，邊聽邊作答。
-            {% if part == 1 %}每題看照片，聽四個敘述，選最符合照片的一個。{% elif part == 2 %}題目和選項都不會印出來，聽問句和三個回應，選最適當的回應。{% else %}每段{{ '對話' if part == 3 else '獨白' }}後面有三題，題目會唸出來，選項印在下面，可以先看題目。{% endif %}</p>
+            {% if part == 1 %}每題看照片，聽四個敘述，選最符合照片的一個。{% elif part == 2 %}題目和選項都不會印出來，聽問句和三個回應，選最適當的回應。{% else %}每段{{ '對話' if part == 3 else '獨白' }}後面有三題，題目會唸出來，選項印在下面，可先看題目。{% endif %}</p>
     </div>
     {% else %}
-    <div class="t-tip">{{ icon('clock') }} 建議時間 {{ info.minutes }} 分鐘（比照正式閱讀 75 分鐘 100 題的節奏）。時間到不會自動交卷，只是提醒你控制速度。</div>
+    <div class="t-tip">{{ icon('clock') }} 建議時間 {{ info.minutes }} 分鐘（比照正式閱讀 75 分鐘 100 題的節奏）。時間到不會自動交卷，只是提醒您控制速度。</div>
     {% endif %}
 
     <form method="post" id="examForm" action="{{ url_for('toeic_mock.submit', student_id=student.id, part=part, rnd=test.round) }}"

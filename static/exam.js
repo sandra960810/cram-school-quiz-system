@@ -70,7 +70,7 @@
             form.querySelectorAll('[data-q]').forEach(el => {
                 if (!done.has(el.dataset.q) && !miss.includes(el.dataset.q)) miss.push(el.dataset.q);
             });
-            if (!confirm(`還有 ${total - done.size} 題沒作答（第 ${miss.slice(0, 8).join('、')}${miss.length > 8 ? '…' : ''} 題）。\n確定要交卷嗎？`)) {
+            if (!confirm(`還有 ${total - done.size} 題未作答（第 ${miss.slice(0, 8).join('、')}${miss.length > 8 ? '…' : ''} 題）。\n確定交卷？`)) {
                 e.preventDefault();
                 return;
             }

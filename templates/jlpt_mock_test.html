@@ -65,7 +65,7 @@
     {% if review %}
     <div class="summary">
         這一節答對 <b>{{ review.attempt.correct }} / {{ review.attempt.total }}</b> 題。
-        下面每一題都標出正解（綠色）和你選的答案，並附中文解析。
+        下面每一題都標出正解（綠色）和您選的答案，並附中文解析。
         <a href="{{ home }}">回模擬考首頁</a>看其他節與推估總分。
     </div>
     {% elif is_listening %}
@@ -73,10 +73,10 @@
         <div class="audio-bar sticky-audio">
             <div class="audio-bar-label">{{ icon('headphones') }} 聽解音檔（{{ section.minutes }} 分鐘左右）</div>
             <audio controls preload="none" class="audio-player" src="{{ audio }}"></audio>
-            <p class="audio-hint">按播放後一路聽到最後，邊聽邊作答。正式考試每題只播一次，中途不要暫停或倒帶。</p>
+            <p class="audio-hint">按播放後一路聽到最後，邊聽邊作答。正式考試每題只播一次，中途請勿暫停或倒帶。</p>
         </div>
         {% else %}
-        <div class="no-audio">{{ icon('alert') }} 聽解音檔還沒產生，現在沒有聲音。請在櫃台電腦雙擊 <b>jlpt_audio.bat</b>。</div>
+        <div class="no-audio">{{ icon('alert') }} 聽解音檔尚未產生，現在沒有聲音。請洽櫃台人員。</div>
         {% endif %}
     {% endif %}
 
@@ -114,8 +114,8 @@
                 </div>
                 {% if review %}
                     {% if given == it.answer %}<div class="mark ok">✓ 答對了</div>
-                    {% elif given %}<div class="mark bad">✗ 你選 {{ given }}，正解是 {{ it.answer }}</div>
-                    {% else %}<div class="mark bad">✗ 沒有作答，正解是 {{ it.answer }}</div>{% endif %}
+                    {% elif given %}<div class="mark bad">✗ 您選 {{ given }}，正解是 {{ it.answer }}</div>
+                    {% else %}<div class="mark bad">✗ 未作答，正解是 {{ it.answer }}</div>{% endif %}
                     {% if it.explain %}<div class="explain">{{ mk(it.explain|join('<br>')) }}</div>{% endif %}
                     {% if given != it.answer %}{{ ai_slot('jlpt', attempt_id=review.attempt.id, n=it.n) }}{% endif %}
                 {% endif %}
@@ -149,7 +149,7 @@
     form.addEventListener('submit', function (e) {
         if (sent) return;
         var left = total - form.querySelectorAll('input[type=radio]:checked').length;
-        if (left > 0 && !form.dataset.timeup && !confirm('還有 ' + left + ' 題沒作答，確定要交卷嗎？')) { e.preventDefault(); return; }
+        if (left > 0 && !form.dataset.timeup && !confirm('還有 ' + left + ' 題未作答，確定交卷？')) { e.preventDefault(); return; }
         sent = true;
     });
     // 倒數計時：時間到自動交卷（聽解跟著音檔走，不計時）

@@ -39,12 +39,12 @@
     </div>
     <div class="summary">
         <h1>{{ icon('puzzle') }} 字根字首</h1>
-        <p>很多英文字是用「字首＋字根＋字尾」組起來的。認得一個字根，就能一次記住一整組字。背單字時，單字卡下面也會跳出同字根、同字首的字。</p>
+        <p>很多英文字是用「字首＋字根＋字尾」組起來的。認得一個字根，即可一次記住一整組字。背單字時，單字卡下面也會跳出同字根、同字首的字。</p>
         <p class="eg">例：<b>in</b>（進）＋<b>spect</b>（看）＝ inspect 檢查；<b>re</b>（回）＋<b>spect</b>（看）＝ respect 尊敬</p>
     </div>
 
     {% if recommend %}
-    <h2>推薦你接著背<small>你已經學過這幾組裡的字，把同一組的其他字也背起來</small></h2>
+    <h2>推薦您接著背<small>您已經學過這幾組裡的字，把同一組的其他字也背起來</small></h2>
     <div class="grid rec">
         {% for f in recommend %}{% include '_root_card.html' %}{% endfor %}
     </div>

@@ -50,7 +50,7 @@
     {% endfor %}
     </div>
     {% else %}
-    <div class="empty">{{ '這個 Part 目前沒有錯題。' if want else '目前沒有錯題。考完模擬考後，答錯的題目會自動收進這裡。' }}</div>
+    <div class="empty">{{ '這個 Part 目前無錯題。' if want else '目前無錯題。考完模擬考後，答錯的題目會自動收進這裡。' }}</div>
     {% endfor %}
 </div>
 <script src="{{ url_for('static', filename='clip_player.js') }}"></script>
