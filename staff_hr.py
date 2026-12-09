@@ -282,6 +282,26 @@ def check_network(c, campus, ip=None):
                    "都試過還是不行，請管理者到「校區與設定」重新登記網路")
 
 
+AUTO_NET_LABEL = '自動記下'
+AUTO_NET_KEEP = 10      # 每個校區自動記下的位址最多留幾個（舊的刪掉；管理者自己登記的不動）
+
+
+def remember_network(c, campus, ip, user):
+    """位址和登記的不同、但定位在校區範圍內打卡成功時，把這個位址記成該校區的網路。"""
+    try:
+        if not ipaddress.ip_address((ip or '').strip()).is_global:
+            return
+    except ValueError:
+        return
+    c.execute('INSERT INTO campus_networks (campus, ip, label, added_by, added_at) VALUES (?, ?, ?, ?, ?)',
+              (campus['slug'], ip, AUTO_NET_LABEL, user['username'], now_ts()))
+    old = c.execute('SELECT id FROM campus_networks WHERE campus = ? AND label = ? ORDER BY id DESC LIMIT -1 OFFSET ?',
+                    (campus['slug'], AUTO_NET_LABEL, AUTO_NET_KEEP)).fetchall()
+    for r in old:
+        c.execute('DELETE FROM campus_networks WHERE id = ?', (r['id'],))
+    admin.log_action('自動記下辦公室網路', f"{campus['label']} {ip}（{user['username']} 定位在範圍內打卡）")
+
+
 def check_location(campus, data):
     """回傳 (成功?, 距離公尺, 訊息, lat, lng)。"""
     try:
@@ -624,13 +644,15 @@ def clock():
         now = now_ts()
         if action in ('in', 'out'):
             camp = campus_of((s['campus'] if s and action == 'out' else prof['campus']), c)
-            ok, msg = check_network(c, camp)
-            if not ok:
-                return jsonify(ok=False, msg=msg, net=False)
+            # 2026-12 使用者決定放寬：辦公室是浮動 IP、隔天位址就換了。位址對不上但定位在校區範圍內照樣可以打卡，
+            # 並把新位址自動記下來（主要靠定位把關）
+            net_ok = check_network(c, camp)[0]
             ok, dist, msg, lat, lng = check_location(camp, data)
             if not ok:
                 return jsonify(ok=False, msg=msg, dist=dist)
             ip = client_ip()
+            if not net_ok:
+                remember_network(c, camp, ip, u)
             if action == 'in':
                 if s:
                     return jsonify(ok=False, msg='你已經在上班中了')
