@@ -110,9 +110,23 @@
         @media (max-width: 600px) { .row2 { grid-template-columns: minmax(0, 1fr); } .hero { padding: 18px; } .hero h1 { font-size: 20px; } .panel { padding: 16px; } }
     </style>
     {% block head %}{% endblock %}
+    <script>
+    // LINE／FB／IG 裡面開的網頁留不住登入（員工建檔按確認被踢回登入頁，2026-12-09）、也常常不能定位：
+    // LINE 支援 openExternalBrowser=1，自動改用手機的瀏覽器開；開不了的顯示提示
+    (function () {
+        var ua = navigator.userAgent || '';
+        if (!/Line\/|FBAN|FBAV|Instagram/i.test(ua)) return;
+        document.documentElement.className += ' in-app';
+        if (/Line\//i.test(ua) && location.search.indexOf('openExternalBrowser=1') < 0) {
+            location.replace(location.pathname + location.search + (location.search ? '&' : '?') + 'openExternalBrowser=1' + location.hash);
+        }
+    })();
+    </script>
+    <style>.inapp-note { display: none; } html.in-app .inapp-note { display: block; }</style>
 </head>
 <body>
 <div class="wrap">
+    <div class="flash warn inapp-note"><b>請改用 Safari 或 Chrome 開啟</b><br>你現在是在 LINE／FB 裡面開的網頁，這裡會一直被登出、資料存不進去，也不能定位打卡。請點右上角的選單，選「用預設瀏覽器開啟」，再登入一次。</div>
     {% set me = staff_user() %}
     {% if me %}
     {% set ep = request.endpoint or '' %}
