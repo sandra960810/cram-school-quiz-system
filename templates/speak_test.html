@@ -501,7 +501,7 @@
         fd.append('notes', $('notes').value);
         fd.append('seconds_used', String(Math.floor((Date.now() - startedAt) / 1000)));
         fetch(SUBMIT_URL, { method: 'POST', body: fd })
-            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器沒有回應正確的資料。' })))
+            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器回應的資料有誤。' })))
             .then(d => {
                 if (d.ok) { done = true; location.href = d.url; return; }
                 throw new Error(d.error || '交卷失敗');

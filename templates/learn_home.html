@@ -64,13 +64,13 @@
     </div>
     <div class="summary">
         <h1>{{ icon('library') }} 單字庫</h1>
-        <p>選下面一個主題，按「開始」就能背。已熟 {{ unlocked_count }} / {{ total_count }} 字</p>
+        <p>選下面一個主題，點選「開始」即可開始背誦。已熟 {{ unlocked_count }} / {{ total_count }} 字</p>
         <div class="bar"><div style="width: {{ (unlocked_count * 100 / total_count) if total_count else 0 }}%"></div><div class="weak" style="width: {{ (weak_count * 100 / total_count) if total_count else 0 }}%"></div></div>
     </div>
 
     <div class="search-box">
         <input type="search" id="searchInput" class="search-bar" autocomplete="off"
-               value="{{ request.args.get('q', '') }}" placeholder="{{ {'ja': '找單字：打日文（漢字、假名都可以）或中文', 'ko': '找單字：打韓文或中文都可以'}.get(exam.lang, '找單字：打英文或中文都可以') }}">
+               value="{{ request.args.get('q', '') }}" placeholder="{{ {'ja': '找單字：打日文（漢字、假名皆可）或中文', 'ko': '找單字：打韓文或中文皆可'}.get(exam.lang, '找單字：打英文或中文皆可') }}">
         <p class="search-info" id="searchInfo" hidden></p>
         <div class="search-results" id="searchResults"></div>
     </div>
@@ -91,9 +91,9 @@
             <a href="{{ url_for('learn_theme', student_id=student.id, theme_key=t.key) }}"
                class="theme-card {% if t.unlocked == t.total %}done{% endif %}">
             {% elif t.locked %}
-            <div class="theme-card empty locked" title="這個等級還沒有開通">
+            <div class="theme-card empty locked" title="這個等級尚未開通">
             {% else %}
-            <div class="theme-card empty" title="這個主題還沒有單字">
+            <div class="theme-card empty" title="這個主題尚無單字">
             {% endif %}
                 <div class="theme-icon">{{ icon(t.icon) }}</div>
                 <div class="theme-content">
@@ -121,7 +121,7 @@
         const info = document.getElementById('searchInfo');
         const box = document.getElementById('searchResults');
         const url = {{ url_for('learn_search', student_id=student.id) | tojson }};
-        const TAG = { familiar: '✓ 熟', unfamiliar: '✗ 不熟', new: '○ 還沒學' };
+        const TAG = { familiar: '✓ 熟', unfamiliar: '✗ 不熟', new: '○ 尚未學習' };
         const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         let timer = null, seq = 0;
         input.addEventListener('input', () => {
@@ -141,7 +141,7 @@
             if (my !== seq) return;   // 已經有更新的搜尋
             const r = data.results || [];
             info.hidden = false;
-            info.textContent = r.length ? `「${q}」找到 ${r.length} 個相近的單字` : `「${q}」沒有找到相近的單字`;
+            info.textContent = r.length ? `「${q}」找到 ${r.length} 個相近的單字` : `「${q}」查無相近的單字`;
             box.innerHTML = r.map(w => `
                 <a class="s-card ${w.status}" href="${esc(w.url)}">
                     <div class="s-word"{% if exam.lang %} lang="{{ exam.lang }}"{% endif %}>${esc(w.word)}${w.reading ? `<span class="s-reading">${esc(w.reading)}</span>` : ''}</div>

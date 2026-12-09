@@ -472,10 +472,10 @@ def grade_writing(section, essays):
     """請 AI 老師批改四題寫作，回傳 dict（各題分數、評語、total）。全部空白時直接給 0 分不呼叫 AI。"""
     import writing_bank
     if not any((essays.get(f) or '').strip() for f in writing_fields(section)):
-        blank = {'score': 0, 'comment': '沒有作答。'}
-        empty = lambda kind: {**{k: 0 for k, _, _ in WRITING_PARTS[kind]}, 'comment': '沒有作答。'}
+        blank = {'score': 0, 'comment': '未作答。'}
+        empty = lambda kind: {**{k: 0 for k, _, _ in WRITING_PARTS[kind]}, 'comment': '未作答。'}
         result = {'q51': {'a': dict(blank), 'b': dict(blank)}, 'q52': {'a': dict(blank), 'b': dict(blank)},
-                  'q53': empty('graph'), 'q54': empty('essay'), 'summary': '四題都沒有作答，正式考試寫作是 0 分。',
+                  'q53': empty('graph'), 'q54': empty('essay'), 'summary': '四題皆未作答，正式考試寫作是 0 分。',
                   'errors': [], 'next_steps': [], 'model': ''}
         total_from(result)
         return result
@@ -483,7 +483,7 @@ def grade_writing(section, essays):
     try:
         total_from(data)
     except (KeyError, TypeError, ValueError):
-        raise RuntimeError('AI 回覆的格式不正確，請再按一次批改。')
+        raise RuntimeError('AI 回覆的格式不正確，請再點選一次批改。')
     data.setdefault('errors', [])
     data.setdefault('next_steps', [])
     data['model'] = model
@@ -569,7 +569,7 @@ def _section(test_no, rnd, key, allowed):
     if test_no not in TESTS:
         abort(404)
     if not allowed(test_no, rnd):
-        abort(403, description='這一回模擬考還沒開通')
+        abort(403, description='這一回模擬考尚未開通')
     test = load(test_no, rnd)
     section = next((s for s in (test or {}).get('sections', []) if s['key'] == key), None)
     if not section:

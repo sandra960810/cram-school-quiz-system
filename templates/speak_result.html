@@ -100,7 +100,7 @@
             {% if ai_ready %}
                 <div id="gradingWait" {% if sub.ai_status == 'error' %}hidden{% endif %}>
                     <div class="spinner"></div>
-                    <b>AI 老師正在聽你的錄音並評分…</b>
+                    <b>AI 老師正在聽您的錄音並評分…</b>
                     <p style="color:var(--muted);font-size:14px">約 1–2 分鐘，請勿關閉此頁。</p>
                 </div>
                 <div class="errbox" id="gradingErr" {% if sub.ai_status != 'error' %}hidden{% endif %}>{{ sub.ai_error or '' }}</div>
@@ -135,7 +135,7 @@
         {% if result.pronunciation %}
         <h2 class="sec">{{ icon('volume') }} 發音要加強的地方</h2>
         <table class="err">
-            <tr><th style="width:24%">字或片語</th><th style="width:38%">問題</th><th>怎麼練</th></tr>
+            <tr><th style="width:24%">字或片語</th><th style="width:38%">問題</th><th>練習方式</th></tr>
             {% for e in result.pronunciation %}<tr><td class="c">{{ e.item }}</td><td>{{ e.issue }}</td><td>{{ e.tip }}</td></tr>{% endfor %}
         </table>
         {% endif %}
@@ -143,7 +143,7 @@
         {% if result.errors %}
         <h2 class="sec">{{ icon('pencil') }} 文法與用字訂正</h2>
         <table class="err">
-            <tr><th style="width:32%">你說的</th><th style="width:32%">建議改法</th><th>說明</th></tr>
+            <tr><th style="width:32%">您說的</th><th style="width:32%">建議改法</th><th>說明</th></tr>
             {% for e in result.errors %}<tr><td class="o">{{ e.original }}</td><td class="c">{{ e.correction }}</td><td>{{ e.explain }}</td></tr>{% endfor %}
         </table>
         {% endif %}
@@ -157,14 +157,14 @@
     {% endif %}
 
     <div class="sheet">
-        <h2 class="sec" style="margin-top:0">{{ icon('headphones') }} 你的錄音與逐字稿</h2>
+        <h2 class="sec" style="margin-top:0">{{ icon('headphones') }} 您的錄音與逐字稿</h2>
         {% if not result %}<p class="note">逐字稿會在 AI 老師評分後出現。</p>{% endif %}
         {% for part in (1, 2, 3) %}
         <h3 style="margin:16px 0 4px">Part {{ part }}</h3>
         {% if part == 2 %}
         <div class="card2"><b>{{ test.part2.cue }}</b><br>You should say:
             <ul style="margin:2px 0">{% for p in test.part2.points %}<li>{{ p }}</li>{% endfor %}</ul>{{ test.part2.final }}</div>
-        {% if sub.notes %}<div class="note">你的準備筆記：{{ sub.notes }}</div>{% endif %}
+        {% if sub.notes %}<div class="note">您的準備筆記：{{ sub.notes }}</div>{% endif %}
         {% endif %}
         {% for s in test.steps if s.qid and s.part == part %}{% set a = answers.get(s.qid) %}
         <div class="qa {{ 'best' if result and result.model_answer and result.model_answer.qid == s.qid }}">
@@ -172,8 +172,8 @@
                 {% if a %}<span class="dur">{{ a.seconds }} 秒</span>{% endif %}</div>
             {% if a and a.file %}<audio controls preload="none" src="{{ url_for('speaking_audio', student_id=student.id, sub_id=sub.id, filename=a.file) }}"></audio>{% endif %}
             {% if result %}{% set tr = result.transcripts.get(s.qid, '') %}
-            <div class="tr {{ 'none' if not tr }}">{{ tr or '（沒有辨識到內容）' }}</div>
-            {% elif not a %}<div class="tr none">（沒有作答）</div>{% endif %}
+            <div class="tr {{ 'none' if not tr }}">{{ tr or '（未辨識到內容）' }}</div>
+            {% elif not a %}<div class="tr none">（未作答）</div>{% endif %}
         </div>
         {% endfor %}
         {% endfor %}
@@ -191,7 +191,7 @@
     function grade() {
         wait.hidden = false; err.hidden = true; btn.hidden = true;
         fetch({{ url_for('speaking_grade', student_id=student.id, sub_id=sub.id)|tojson }}, { method: 'POST' })
-            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器沒有回應正確的資料。' })))
+            .then(r => r.json().catch(() => ({ ok: false, error: '伺服器回應的資料有誤。' })))
             .then(d => {
                 if (d.ok) { location.reload(); return; }
                 wait.hidden = true; err.hidden = false; btn.hidden = false;

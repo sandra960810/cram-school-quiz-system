@@ -72,12 +72,12 @@
 
     <div class="banner">
         <h1>{{ icon('target') }} AI 弱點練習</h1>
-        <p>AI 老師看你在{{ exam.name }}的作答紀錄，找出最常錯的地方，出一份只屬於你的練習題。</p>
+        <p>AI 老師看您在{{ exam.name }}的作答紀錄，找出最常錯的地方，出一份只屬於您的練習題。</p>
     </div>
 
 {% if not practice %}
     <div class="panel">
-        <h2>{{ icon('chart') }} 你的弱點分析</h2>
+        <h2>{{ icon('chart') }} 您的弱點分析</h2>
         {% if prof.stats %}
         <div class="stats">
             {% for s in prof.stats %}
@@ -90,20 +90,20 @@
             {% for w in prof.weak %}<li><span class="a">{{ w.area }}</span><span class="d">{{ w.detail }}</span></li>{% endfor %}
         </ul>
         {% elif prof.has_data %}
-        <p class="empty">目前沒有特別弱的地方，做得很好！AI 會出一份綜合挑戰題。</p>
+        <p class="empty">目前沒有特別弱的地方，表現良好。AI 會出一份綜合挑戰題。</p>
         {% else %}
-        <p class="empty">還沒有作答紀錄。先去滑單字卡、闖關或考一回模擬考，AI 才能找出你的弱點；現在按下去會先出一份程度診斷題。</p>
+        <p class="empty">尚無作答紀錄。先去滑單字卡、闖關或考一回模擬考，AI 方可找出您的弱點；現在點選會先出一份程度診斷題。</p>
         {% endif %}
-        <p class="note">這些數字是系統依你的作答紀錄算出來的；AI 只負責依這些弱點出題。</p>
+        <p class="note">這些數字是系統依您的作答紀錄算出來的；AI 只負責依這些弱點出題。</p>
     </div>
 
     <div class="panel" style="text-align:center">
         {% if ai_ready %}
         <button class="go" id="go" data-sound="tap">{{ icon('sparkle') }} 依我的弱點出 8 題</button>
         <div id="go-msg"></div>
-        <p class="note">AI 老師：{{ ai_label }}・今天還可以問 {{ left }} 次・AI 出的題目可能有錯，有疑問請問老師。</p>
+        <p class="note">AI 老師：{{ ai_label }}・今天還可問 {{ left }} 次・AI 出的題目可能有錯，有疑問請問老師。</p>
         {% else %}
-        <div class="warn">{{ icon('alert') }} AI 老師還沒設定：請在櫃台電腦雙擊 set_ai_key.bat 輸入 API 金鑰。</div>
+        <div class="warn">{{ icon('alert') }} AI 老師尚未設定，請洽櫃台人員。</div>
         {% endif %}
     </div>
 
@@ -113,7 +113,7 @@
         {% for h in history %}
         <a href="{{ url_for('ai_tutor.practice_take', student_id=student.id, pid=h.id) }}">
             <span>{{ h.created_at|twtime }}　{{ (h.focus or '')[:40] }}{{ '…' if h.focus and h.focus|length > 40 }}</span>
-            <span class="sc">{% if h.finished_at %}{{ h.correct }} / {{ h.total }}{% else %}還沒作答{% endif %}</span>
+            <span class="sc">{% if h.finished_at %}{{ h.correct }} / {{ h.total }}{% else %}尚未作答{% endif %}</span>
         </a>
         {% endfor %}
     </div>
@@ -137,7 +137,7 @@
     if (go) go.addEventListener('click', async () => {
         go.disabled = true;
         const msg = document.getElementById('go-msg');
-        msg.innerHTML = AITutor.waiting('AI 老師正在依你的弱點出題，大約 20–60 秒…');
+        msg.innerHTML = AITutor.waiting('AI 老師正在依您的弱點出題，大約 20–60 秒…');
         try {
             const data = await AITutor.post(`/api/ai/${SID}/practice/new?exam={{ exam.key }}`);
             location.href = data.url;
@@ -180,7 +180,7 @@
             });
             const exp = document.querySelector(`#pq${i} .exp`);
             exp.hidden = false;
-            exp.innerHTML = (mine === k.answer ? '<b class="ok">✓ 答對</b>　' : `<b class="bad">✗ ${mine < 0 ? '沒有作答' : '答錯'}，正解是 ${'ABCDE'[k.answer]}</b>　`) + esc(k.explain);
+            exp.innerHTML = (mine === k.answer ? '<b class="ok">✓ 答對</b>　' : `<b class="bad">✗ ${mine < 0 ? '未作答' : '答錯'}，正解是 ${'ABCDE'[k.answer]}</b>　`) + esc(k.explain);
         });
         const pct = Math.round(res.correct * 100 / res.total);
         document.getElementById('score').innerHTML = `<div class="panel score">

@@ -250,8 +250,8 @@ def _ask_gemini(key, test, answers):
         if not text:
             reason = str(resp.candidates[0].finish_reason or '') if resp.candidates else ''
             if 'MAX_TOKENS' in reason:
-                raise RuntimeError('AI 回覆太長被截斷，請再按一次批改。')
-            raise RuntimeError('Gemini 沒有回覆批改內容（可能被安全機制擋下），請再按一次批改。')
+                raise RuntimeError('AI 回覆太長被截斷，請再點選一次批改。')
+            raise RuntimeError('Gemini 沒有回覆批改內容（可能被安全機制擋下），請再點選一次批改。')
         return text, model
     raise RuntimeError(_no_model_error(last))
 
@@ -278,7 +278,7 @@ def _ask_claude(key, test, answers):
             messages=[{'role': 'user', 'content': '\n'.join(lines)}],
         )
     except anthropic.AuthenticationError:
-        raise RuntimeError('API 金鑰無效，請重新雙擊 set_ai_key.bat 設定正確的金鑰。')
+        raise RuntimeError('API 金鑰無效，請洽櫃台人員重新設定。')
     except anthropic.PermissionDeniedError:
         raise RuntimeError('這把金鑰沒有使用權限（可能帳戶尚未儲值）。')
     except anthropic.RateLimitError:
@@ -290,7 +290,7 @@ def _ask_claude(key, test, answers):
     if resp.stop_reason == 'refusal':
         raise RuntimeError('AI 老師無法批改這次的內容。')
     if resp.stop_reason == 'max_tokens':
-        raise RuntimeError('AI 回覆太長被截斷，請再按一次批改。')
+        raise RuntimeError('AI 回覆太長被截斷，請再點選一次批改。')
     return next((b.text for b in resp.content if b.type == 'text'), ''), writing_bank.CLAUDE_MODEL
 
 
@@ -298,7 +298,7 @@ def grade(test, answers):
     """批改一次口說測驗。answers：[{qid, seconds, path?, transcript?}]。
     回傳 dict（criteria、summary…，再加上 transcripts、overall、model、provider）。失敗丟 RuntimeError。"""
     if not ai_config()[1]:
-        raise RuntimeError('AI 老師還沒設定：請在櫃台電腦雙擊 set_ai_key.bat 輸入 API 金鑰。')
+        raise RuntimeError('AI 老師尚未設定，請洽櫃台人員。')
     if _blank_answers(answers):
         raise RuntimeError('這次沒有任何錄音或辨識到的內容，無法批改。請確認麥克風有收到聲音後再考一次。')
     used = {}
@@ -306,7 +306,7 @@ def grade(test, answers):
     def run(provider, key):
         if provider == 'claude' and not any((a.get('transcript') or '').strip() for a in answers):
             raise RuntimeError('目前的 AI 老師是 Claude，它聽不到錄音，需要瀏覽器的語音辨識逐字稿；'
-                               '這次沒有辨識到文字。請改用 Edge 重新考一次，或改設定 Gemini 金鑰（可以直接聽錄音）。')
+                               '這次沒有辨識到文字。請改用 Edge 重新考一次，或改設定 Gemini 金鑰（可直接聽錄音）。')
         used['provider'] = provider     # 免費額度用完改用付費金鑰時，可能換成另一家
         ask = _ask_gemini if provider == 'gemini' else _ask_claude
         return ask(key, test, answers)
@@ -317,7 +317,7 @@ def grade(test, answers):
         for k, _, _ in CRITERIA:
             data['criteria'][k]['band'] = max(0, min(9, int(data['criteria'][k]['band'])))
     except (ValueError, KeyError, TypeError):
-        raise RuntimeError('AI 回覆的格式不正確，請再按一次批改。')
+        raise RuntimeError('AI 回覆的格式不正確，請再點選一次批改。')
     for k in ('errors', 'pronunciation', 'next_steps'):
         data.setdefault(k, [])
     data.setdefault('summary', '')

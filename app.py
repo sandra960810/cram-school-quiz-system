@@ -397,7 +397,7 @@ def theme_info(student, theme_key):
     for t in build_theme_list(student):
         if t["key"] == theme_key:
             if t.get("locked"):
-                abort(403, description="這個等級還沒有開通")
+                abort(403, description="這個等級尚未開通")
             return t
     abort(404, description="找不到這個主題")
 
@@ -943,7 +943,7 @@ SKILLS = [
     {'key': 'reading', 'name': '閱讀', 'icon': 'book-open', 'endpoint': 'read_home',
      'desc': '讀 3 篇文章，60 分鐘'},
     {'key': 'writing', 'name': '寫作', 'icon': 'pen', 'endpoint': 'writing_home',
-     'desc': '寫 2 篇，AI 老師幫你改'},
+     'desc': '寫 2 篇，由 AI 老師批改'},
     {'key': 'speaking', 'name': '口說', 'icon': 'speech', 'endpoint': 'speaking_home',
      'desc': '對著麥克風說，AI 老師評分'},
 ]
@@ -1418,7 +1418,7 @@ def writing_grade(student_id, sub_id):
     if sub.ai_status == 'done' and request.args.get('again') != '1':
         return jsonify({'ok': True})
     if not writing_bank.ai_ready():
-        return jsonify({'ok': False, 'error': 'AI 老師還沒設定：請在櫃台電腦雙擊 set_ai_key.bat 輸入 API 金鑰。'}), 400
+        return jsonify({'ok': False, 'error': 'AI 老師尚未設定，請洽櫃台人員。'}), 400
     quota = _quota_block(sub, student_id, 'writing')
     if quota:
         return quota
@@ -1565,7 +1565,7 @@ def speaking_grade(student_id, sub_id):
     if sub.ai_status == 'done' and request.args.get('again') != '1':
         return jsonify({'ok': True})
     if not speaking_bank.ai_ready():
-        return jsonify({'ok': False, 'error': 'AI 老師還沒設定：請在櫃台電腦雙擊 set_ai_key.bat 輸入 API 金鑰。'}), 400
+        return jsonify({'ok': False, 'error': 'AI 老師尚未設定，請洽櫃台人員。'}), 400
     quota = _quota_block(sub, student_id, 'speaking')
     if quota:
         return quota

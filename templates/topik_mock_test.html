@@ -73,7 +73,7 @@
     {% if review %}
     <div class="summary">
         這一節得分 <b>{{ review.attempt.score }} / {{ section.full }}</b> 分（答對 {{ review.attempt.correct }} / {{ review.attempt.total }} 題）。
-        下面每一題都標出正解（綠色）和你選的答案，並附中文解析{% if is_listening %}與聽力原文{% endif %}。
+        下面每一題都標出正解（綠色）和您選的答案，並附中文解析{% if is_listening %}與聽力原文{% endif %}。
         <a href="{{ home }}">回模擬考首頁</a>看其他科目與總分級數。
     </div>
     {% elif is_listening %}
@@ -81,11 +81,11 @@
         <div class="audio-bar sticky-audio">
             <div class="audio-bar-label">{{ icon('headphones') }} 듣기 音檔</div>
             <audio controls preload="none" class="audio-player" src="{{ audio }}"></audio>
-            <p class="audio-hint">按播放後一路聽到最後，邊聽邊作答，中途不要暫停或倒帶。
+            <p class="audio-hint">按播放後一路聽到最後，邊聽邊作答，中途請勿暫停或倒帶。
                 {% if test.no == 1 %}比照正式考試，每一題都播兩次。{% else %}比照正式考試，1～20 題播一次，21～50 題播兩次。{% endif %}</p>
         </div>
         {% else %}
-        <div class="no-audio">{{ icon('alert') }} 聽力音檔還沒產生，現在沒有聲音。請在櫃台電腦雙擊 <b>topik_audio.bat</b>。</div>
+        <div class="no-audio">{{ icon('alert') }} 聽力音檔尚未產生，現在沒有聲音。請洽櫃台人員。</div>
         {% endif %}
     {% endif %}
 
@@ -130,8 +130,8 @@
                 </div>
                 {% if review %}
                     {% if given == it.answer %}<div class="mark ok">✓ 答對了（+{{ it.points }} 分）</div>
-                    {% elif given %}<div class="mark bad">✗ 你選 {{ '①②③④'[given - 1] }}，正解是 {{ '①②③④'[it.answer - 1] }}</div>
-                    {% else %}<div class="mark bad">✗ 沒有作答，正解是 {{ '①②③④'[it.answer - 1] }}</div>{% endif %}
+                    {% elif given %}<div class="mark bad">✗ 您選 {{ '①②③④'[given - 1] }}，正解是 {{ '①②③④'[it.answer - 1] }}</div>
+                    {% else %}<div class="mark bad">✗ 未作答，正解是 {{ '①②③④'[it.answer - 1] }}</div>{% endif %}
                     {% if it.explain %}<div class="explain">{{ mk(it.explain|join('<br>')) }}</div>{% endif %}
                     {% if given != it.answer %}{{ ai_slot('topik', attempt_id=review.attempt.id, n=it.n) }}{% endif %}
                 {% endif %}
@@ -165,7 +165,7 @@
     form.addEventListener('submit', function (e) {
         if (sent) return;
         var left = total - form.querySelectorAll('input[type=radio]:checked').length;
-        if (left > 0 && !form.dataset.timeup && !confirm('還有 ' + left + ' 題沒作答，確定要交卷嗎？')) { e.preventDefault(); return; }
+        if (left > 0 && !form.dataset.timeup && !confirm('還有 ' + left + ' 題未作答，確定交卷？')) { e.preventDefault(); return; }
         sent = true;
     });
     // 倒數計時：時間到自動交卷（聽力跟著音檔走，不計時）

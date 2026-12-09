@@ -56,7 +56,7 @@
             }
             pos = plan.length;
             btn.lastChild.textContent = ' 已播放完畢';
-            now.textContent = '錄音播完了，檢查一下答案就可以交卷。';
+            now.textContent = '錄音播完了，請檢查答案後交卷。';
             document.querySelectorAll('.playing').forEach(e => e.classList.remove('playing'));
             document.dispatchEvent(new Event('toeic:ended'));    // 正式模考聽力：播完自動交卷（toeic_section.js）
         });
@@ -71,7 +71,7 @@
         form.addEventListener('submit', e => {
             if (sent) return;
             const left = form.querySelectorAll('.t-q').length - answered();
-            if (left > 0 && !confirm(`還有 ${left} 題沒作答，確定要交卷嗎？`)) { e.preventDefault(); return; }
+            if (left > 0 && !confirm(`還有 ${left} 題未作答，確定交卷？`)) { e.preventDefault(); return; }
             sent = true;
         });
         window.addEventListener('beforeunload', e => {

@@ -71,7 +71,7 @@
     </div>
     <div class="banner">
         <h1>{{ icon(sel.icon) }} {{ sel.name }}</h1>
-        <p>{{ sel.en }}・每回 {{ sel.count }} 題、約 {{ sel.minutes }} 分鐘。{{ sel.desc }}。選一回開始作答，考過的回數可以看檢討或再考一次。</p>
+        <p>{{ sel.en }}・每回 {{ sel.count }} 題、約 {{ sel.minutes }} 分鐘。{{ sel.desc }}。選一回開始作答，考過的回數可看檢討或再考一次。</p>
     </div>
     <div class="sk-grid ui-stagger">
         {% for c in sel.cells %}
@@ -105,7 +105,7 @@
         <h1>{{ icon('exam') }} 托福模擬考</h1>
         <p>比照托福 TOEFL iBT 2026 年 1 月起的新制題型：閱讀有補完單字、生活短文、學術短文，聽力有選出回應、校園對話、校園廣播、學術講課；
             寫作有排句子、寫電子郵件、學術討論，口說有聽完跟讀、模擬面試。
-            每一回題目都不一樣，聽力是美國口音的真人語音，每組錄音只播一次；閱讀、聽力交卷馬上看正解與中文解析，寫作、口說由 AI 老師評分，都換算新制 1～6 級（參考）。</p>
+            每一回題目都不一樣，聽力是美國口音的真人語音，每組錄音只播一次；閱讀、聽力交卷立即看正解與中文解析，寫作、口說由 AI 老師評分，都換算新制 1～6 級（參考）。</p>
     </div>
 
     <div class="sk-grid ui-stagger">
@@ -119,7 +119,7 @@
             <div class="name">{{ p.name }} <small>{{ p.en }}</small></div>
             <div class="desc">{{ p.desc }}<br>每回 {{ p.count }} 題、約 {{ p.minutes }} 分鐘</div>
             {% set done = p.cells|selectattr('attempt')|list|length %}
-            <span class="state{{ '' if p.cells else ' todo' }}">{% if p.cells %}{{ p.cells|length }} 回可以考{% if done %}・考過 {{ done }} 回{% endif %}{% else %}題目準備中{% endif %}</span>
+            <span class="state{{ '' if p.cells else ' todo' }}">{% if p.cells %}{{ p.cells|length }} 回可考{% if done %}・考過 {{ done }} 回{% endif %}{% else %}題目準備中{% endif %}</span>
         {% if p.cells %}</a>{% else %}</div>{% endif %}
     {% endfor %}
     </div>
@@ -150,7 +150,7 @@
             </a>
             <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='toefl') }}">
                 <span class="ai-cta-ic">{{ icon('target') }}</span>
-                <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本和各題型的答對率出題，練你最常錯的</span>
+                <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本和各題型的答對率出題，練您最常錯的</span>
             </a>
         </div>
         <div class="panel">
@@ -161,7 +161,7 @@
                 <span class="score {{ 'mid' if a.pct is none else ('good' if a.pct >= 75 else ('mid' if a.pct >= 50 else 'bad')) }}">{{ a.label }}</span>
             </a>
             {% else %}
-            <div class="empty">還沒有成績紀錄。</div>
+            <div class="empty">尚無成績紀錄。</div>
             {% endfor %}
         </div>
     </div>

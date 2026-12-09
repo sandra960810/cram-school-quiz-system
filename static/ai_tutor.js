@@ -57,7 +57,7 @@
         const sec = (iconName, title, text) => text ? `<div class="ai-sec"><div class="ai-h">${ic(iconName)} ${title}</div><div class="ai-t">${esc(text)}</div></div>` : '';
         box.innerHTML = `<div class="ai-card">
             <div class="ai-top">${ic('bot')} <b>AI 老師解釋</b></div>
-            ${sec('x-circle', '你的答案為什麼不對', r.why_wrong)}
+            ${sec('x-circle', '您的答案為什麼不對', r.why_wrong)}
             ${sec('check-circle', '正解的根據', r.why_right)}
             ${sec('alert', '這題的陷阱', r.trap)}
             ${sec('bulb', '下次這樣判斷', r.tip)}

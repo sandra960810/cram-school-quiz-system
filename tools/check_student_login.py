@@ -109,13 +109,13 @@ r = login(c, f'T{tag}', 'secret123')
 body = r.get_data(as_text=True)
 with c.session_transaction() as s:
     check(not s.get('student_id'), '用學號＋正確密碼不能登入')
-check('請改用註冊時填的電子郵件登入' in body, '打學號時提示改用電子郵件')
+check('請改以註冊時填寫的電子郵件登入' in body, '打學號時提示改用電子郵件')
 check(not accounts._fails, '打學號不算輸錯次數')
 
 print('密碼錯誤')
 c = app.test_client()
 r = login(c, EMAIL, 'wrong-pass')
-check('電子郵件或密碼不對' in r.get_data(as_text=True), '密碼錯顯示「電子郵件或密碼不對」')
+check('電子郵件或密碼不正確' in r.get_data(as_text=True), '密碼錯顯示「電子郵件或密碼不對」')
 accounts._fails.clear()
 
 print('註冊：電子郵件必填、不能重複')
@@ -124,10 +124,10 @@ base = dict(student_no=f'R{tag}', name='新同學', phone='0911222333', campus='
             password='abcdef1', password2='abcdef1')
 token = csrf_of(c, '/register')
 r = c.post('/register', data=dict(base, csrf=token, email=''))
-check('電子郵件格式不對' in r.get_data(as_text=True), '沒填電子郵件擋下來')
+check('電子郵件格式不正確' in r.get_data(as_text=True), '沒填電子郵件擋下來')
 r = c.post('/register', data=dict(base, csrf=token, email=EMAIL.upper()))
-check('這個電子郵件已經註冊過了' in r.get_data(as_text=True), '和別人一樣的電子郵件（不分大小寫）擋下來')
-check('之後登入也是用這個電子郵件' in c.get('/register').get_data(as_text=True), '註冊頁提醒之後用電子郵件登入')
+check('此電子郵件已註冊' in r.get_data(as_text=True), '和別人一樣的電子郵件（不分大小寫）擋下來')
+check('日後亦以此電子郵件登入' in c.get('/register').get_data(as_text=True), '註冊頁提醒之後用電子郵件登入')
 new_email = f'new.{tag}@example.com'
 r = c.post('/register', data=dict(base, csrf=token, email=new_email))
 check(r.status_code == 302, '新的電子郵件可以註冊')
@@ -183,12 +183,12 @@ try:
     check('忘記密碼？' in html and '請洽櫃台' not in html, '登入頁有「忘記密碼？」、拿掉「請洽櫃台」')
     token = csrf_of(c, '/forgot')
     r = c.post('/forgot', data={'csrf': token, 'email': EMAIL.upper()})
-    check('重設密碼的信已經寄出了' in r.get_data(as_text=True), '填電子郵件後顯示已寄出')
+    check('重設密碼信件已寄出' in r.get_data(as_text=True), '填電子郵件後顯示已寄出')
     check(len(sent_mail) == 1 and sent_mail[0][0] == [EMAIL], '重設信寄到學生自己的信箱')
     link = re.search(r'(http\S+/reset/\S+)', sent_mail[0][2]).group(1) if sent_mail else ''
     path = '/reset/' + link.split('/reset/', 1)[1] if link else '/reset/x'
     r = c.post('/forgot', data={'csrf': token, 'email': 'nobody.' + tag + '@example.com'})
-    check('重設密碼的信已經寄出了' in r.get_data(as_text=True) and len(sent_mail) == 1,
+    check('重設密碼信件已寄出' in r.get_data(as_text=True) and len(sent_mail) == 1,
           '沒註冊的信箱：顯示一樣的訊息但不寄信（查不出誰有註冊）')
     c2 = app.test_client()
     html = c2.get(path).get_data(as_text=True)
@@ -206,7 +206,7 @@ try:
     with c3.session_transaction() as s:
         check(not s.get('student_id'), '舊密碼不能登入')
     accounts._fails.clear()
-    check('已經用過或失效' in app.test_client().get(path).get_data(as_text=True), '同一個連結用過就失效')
+    check('已使用或已失效' in app.test_client().get(path).get_data(as_text=True), '同一個連結用過就失效')
     check('不正確' in app.test_client().get('/reset/abc').get_data(as_text=True), '亂打的連結不能用')
     lead_mail.load_config = lambda: None
     c4 = app.test_client()

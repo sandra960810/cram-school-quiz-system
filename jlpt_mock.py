@@ -296,7 +296,7 @@ def _section(level, rnd, key, allowed):
     if level not in LEVELS:
         abort(404)
     if not allowed(level, rnd):
-        abort(403, description='這一回模擬考還沒開通')
+        abort(403, description='這一回模擬考尚未開通')
     test = load(level, rnd)
     section = next((s for s in (test or {}).get('sections', []) if s['key'] == key), None)
     if not section:

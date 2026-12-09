@@ -630,7 +630,7 @@ def _test(part, rnd, allowed):
     if part not in PARTS:
         abort(404)
     if not allowed(part, rnd):
-        abort(403, description='這一回模擬考還沒開通')
+        abort(403, description='這一回模擬考尚未開通')
     test = load(part, rnd)
     if not test:
         abort(404)
@@ -666,7 +666,7 @@ def submit(student_id, part, rnd):
 
 def _section(sec, rnd, allowed):
     if not section_allowed(allowed, sec, rnd):
-        abort(403, description='這一回模擬考還沒開通')
+        abort(403, description='這一回模擬考尚未開通')
     sect = load_section(sec, rnd)
     if not sect:
         abort(404)

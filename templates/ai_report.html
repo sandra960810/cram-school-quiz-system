@@ -125,17 +125,17 @@
         <div class="panel">
             <h2>{{ icon('book-open') }} 單字進度</h2>
             <p class="ch-sub">單字庫滑卡標記的熟／不熟</p>
-            {% if charts.vocab %}{{ charts.vocab }}{% else %}<div class="ch-empty">還沒有滑過單字卡。<br>到「單字庫」滑卡後，這裡會顯示熟與不熟的比例。</div>{% endif %}
+            {% if charts.vocab %}{{ charts.vocab }}{% else %}<div class="ch-empty">尚未滑過單字卡。<br>到「單字庫」滑卡後，這裡會顯示熟與不熟的比例。</div>{% endif %}
         </div>
         <div class="panel">
             <h2>{{ icon('target') }} 各題型答對率</h2>
             <p class="ch-sub">背單字神器與模擬考，答對率低的排前面</p>
-            {% if charts.skills %}{{ charts.skills }}{% else %}<div class="ch-empty">還沒有作答紀錄。<br>做過背單字神器或模擬考後，這裡會比較各題型的表現。</div>{% endif %}
+            {% if charts.skills %}{{ charts.skills }}{% else %}<div class="ch-empty">尚無作答紀錄。<br>做過背單字神器或模擬考後，這裡會比較各題型的表現。</div>{% endif %}
         </div>
         <div class="panel wide">
             <h2>{{ icon('chart') }} 歷次答對率變化</h2>
             <p class="ch-sub">每一點是一次交卷的答對率（各科最近 12 次）</p>
-            {% if charts.trend %}{{ charts.trend }}{% else %}<div class="ch-empty">還沒有交過卷。<br>完成模擬考或背單字神器後，這裡會畫出每次的成績變化。</div>{% endif %}
+            {% if charts.trend %}{{ charts.trend }}{% else %}<div class="ch-empty">尚無交卷紀錄。<br>完成模擬考或背單字神器後，這裡會畫出每次的成績變化。</div>{% endif %}
         </div>
         <div class="panel wide">
             <h2>{{ icon('clock') }} 最近 8 週學習量</h2>
@@ -157,9 +157,9 @@
         {% if ai_ready %}
         <button class="go" id="make" data-sound="tap">{{ icon('sparkle') }} {{ '重新產生今天的報告' if report else '產生學習報告' }}</button>
         {% else %}
-        <div class="warn">{{ icon('alert') }} AI 老師還沒設定：請在櫃台電腦雙擊 set_ai_key.bat 輸入 API 金鑰。</div>
+        <div class="warn">{{ icon('alert') }} AI 老師尚未設定，請洽櫃台人員。</div>
         {% endif %}
-        {% if left is not none %}<span class="meta">本月還可以產生 <b>{{ left }}</b> 次報告（每月 {{ monthly_limit }} 次，1 號恢復）</span>{% endif %}
+        {% if left is not none %}<span class="meta">本月還可產生 <b>{{ left }}</b> 次報告（每月 {{ monthly_limit }} 次，1 號恢復）</span>{% endif %}
         {% if report %}<button class="go light" onclick="window.print()" data-sound="tap">{{ icon('file') }} 列印／存成 PDF</button>{% endif %}
         <div id="msg" style="flex-basis:100%"></div>
     </div>
@@ -170,7 +170,7 @@
         <div class="stats">
             {% for s in prof.stats %}<div class="stat"><div class="v">{{ s.value }}<small>{{ s.unit }}</small></div><div class="l">{{ s.label }}</div></div>{% endfor %}
         </div>
-        {% else %}<p class="empty">還沒有學習紀錄。</p>{% endif %}
+        {% else %}<p class="empty">尚無學習紀錄。</p>{% endif %}
         <p class="meta">數據由系統依作答紀錄即時計算（不是 AI 產生的）。</p>
     </div>
 
@@ -199,7 +199,7 @@
         <ul class="weak">{% for w in prof.weak %}<li><b>{{ w.area }}</b>{{ w.detail }}</li>{% endfor %}</ul>
     </div>
     {% endif %}
-    <p class="meta no-print">按「產生學習報告」，AI 老師會依這些數據寫出總評、強弱項與兩週計畫，可以列印給家長。</p>
+    <p class="meta no-print">按「產生學習報告」，AI 老師會依這些數據寫出總評、強弱項與兩週計畫，可列印給家長。</p>
     {% endif %}
 </div>
 

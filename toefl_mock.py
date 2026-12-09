@@ -483,7 +483,7 @@ def _test(sec, rnd, allowed):
     if sec not in SECTIONS:
         abort(404)
     if not allowed(sec, rnd):
-        abort(403, description='這一回模擬考還沒開通')
+        abort(403, description='這一回模擬考尚未開通')
     test = load(sec, rnd)
     if not test:
         abort(404)

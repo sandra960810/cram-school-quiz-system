@@ -54,8 +54,8 @@
         </div>
         {% if mode == 'review' %}
             {% if given == it.answer %}<div class="t-markline ok">✓ 答對了</div>
-            {% elif given %}<div class="t-markline bad">✗ 你選 ({{ letters[given - 1] }})，正解是 ({{ letters[it.answer - 1] }})</div>
-            {% else %}<div class="t-markline bad">✗ 沒有作答，正解是 ({{ letters[it.answer - 1] }})</div>{% endif %}
+            {% elif given %}<div class="t-markline bad">✗ 您選 ({{ letters[given - 1] }})，正解是 ({{ letters[it.answer - 1] }})</div>
+            {% else %}<div class="t-markline bad">✗ 未作答，正解是 ({{ letters[it.answer - 1] }})</div>{% endif %}
             {% if it.clips %}<button type="button" class="t-replay" data-clips="{{ it.clips|tojson }}">{{ icon('volume') }} 重聽這題</button>{% endif %}
             {% if it.explain %}<div class="t-explain">{{ mk(it.explain|join('<br>')) }}</div>{% endif %}
             {% if attempt and given != it.answer %}{{ ai_slot('toeic', attempt_id=attempt.id, n=it.n) }}{% endif %}

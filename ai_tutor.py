@@ -125,7 +125,7 @@ def monthly_left(student_id, feature):
 
 def monthly_message(feature):
     return (f'這個月的{MONTHLY_FEATURES[feature]}（每月 {MONTHLY_LIMIT} 次）已經用完了，'
-            '下個月 1 號會恢復；需要的話請老師幫你看。')
+            '下個月 1 號會恢復；需要的話請洽老師協助。')
 
 
 def check_monthly(student_id, feature):
@@ -147,14 +147,14 @@ class QuotaError(RuntimeError):
 def check_quota(student_id):
     """超過今天的次數上限就丟 RuntimeError。"""
     if not _staff() and used_today(student_id) >= DAILY_LIMIT:
-        raise RuntimeError(f'今天已經問 AI 老師 {DAILY_LIMIT} 次了，明天再來，或請老師幫你看。')
+        raise RuntimeError(f'今天已經問 AI 老師 {DAILY_LIMIT} 次了，請明天再使用，或請洽老師協助。')
 
 
 def ask(student_id, system, message, schema, light=True):
     """呼叫 AI（數次限制、金鑰檢查都在這裡）。回傳 (dict, 模型名稱)，失敗丟 RuntimeError。
     light：付費的 Claude 用最便宜的 Haiku（錯題解釋、練習題、記憶法）；學習報告傳 False 用 Sonnet。"""
     if not writing_bank.ai_ready():
-        raise RuntimeError('AI 老師還沒設定：請在櫃台電腦雙擊 set_ai_key.bat 輸入 API 金鑰。')
+        raise RuntimeError('AI 老師尚未設定，請洽櫃台人員。')
     check_quota(student_id)
     return writing_bank.ask_json(system, message, schema, effort=EFFORT, light=light)
 
@@ -997,7 +997,7 @@ def _exam_for(student):
     if not exams.can_use(student, exam['key']):
         usable = exams.exams_for(student)
         if not usable:
-            abort(403, description='還沒有開通任何考試')
+            abort(403, description='尚未開通任何考試')
         exam = exams.use_exam(usable[0]['key'])
     return exam
 
@@ -1295,7 +1295,7 @@ def ai_quota_note(student_id, feature):
     left = monthly_left(student_id, feature)
     if left is None:
         return Markup('<div class="quota-note">工作人員登入中：AI 批改次數不限</div>')
-    return Markup('<div class="quota-note">本月還可以用 <b>%d</b> 次%s（每月 %d 次，1 號恢復）</div>') % (
+    return Markup('<div class="quota-note">本月還可使用 <b>%d</b> 次%s（每月 %d 次，1 號恢復）</div>') % (
         left, MONTHLY_FEATURES[feature], MONTHLY_LIMIT)
 
 

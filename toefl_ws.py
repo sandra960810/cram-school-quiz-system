@@ -233,13 +233,13 @@ def writing_message(test, email, discussion):
 
 
 def blank_task():
-    return {'score': 0, 'reason': '沒有作答（空白），以 0 分計。', 'strengths': [], 'fixes': [], 'model': ''}
+    return {'score': 0, 'reason': '未作答（空白），以 0 分計。', 'strengths': [], 'fixes': [], 'model': ''}
 
 
 def grade_writing(test, email, discussion):
     """請 AI 老師評電子郵件與學術討論。兩篇都空白不呼叫 AI。回傳 dict（多 model 欄位）。失敗丟 RuntimeError。"""
     if not email.strip() and not discussion.strip():
-        return {'email': blank_task(), 'discussion': blank_task(), 'summary': '兩篇都沒有作答。',
+        return {'email': blank_task(), 'discussion': blank_task(), 'summary': '兩篇皆未作答。',
                 'next_steps': [], 'model': ''}
     data, model = writing_bank.ask_json(WRITING_SYSTEM, writing_message(test, email, discussion), WRITING_SCHEMA,
                                         effort='high')
@@ -252,7 +252,7 @@ def grade_writing(test, email, discussion):
             data[k].setdefault('strengths', [])
             data[k].setdefault('model', '')
     except (KeyError, TypeError, ValueError):
-        raise RuntimeError('AI 回覆的格式不正確，請再按一次批改。')
+        raise RuntimeError('AI 回覆的格式不正確，請再點選一次批改。')
     data.setdefault('summary', '')
     data.setdefault('next_steps', [])
     data['model'] = model
@@ -371,7 +371,7 @@ def _ask_gemini(key, test, answers):
             raise RuntimeError(f'連不上 Gemini，請確認這台電腦有網路。（{type(e).__name__}）')
         text = resp.text or ''
         if not text:
-            raise RuntimeError('Gemini 沒有回覆評分內容，請再按一次評分。')
+            raise RuntimeError('Gemini 沒有回覆評分內容，請再點選一次評分。')
         return text, model
     raise RuntimeError(speaking_bank._no_model_error(last))
 
@@ -393,7 +393,7 @@ def _ask_claude(key, test, answers):
 def grade_speaking(test, answers):
     """請 AI 老師評口說。answers：[{qid, seconds, path?, transcript?}]。回傳 dict。失敗丟 RuntimeError。"""
     if not writing_bank.ai_config()[1]:
-        raise RuntimeError('AI 老師還沒設定：請在櫃台電腦雙擊 set_ai_key.bat 輸入 API 金鑰。')
+        raise RuntimeError('AI 老師尚未設定，請洽櫃台人員。')
     if all(not a.get('path') and not (a.get('transcript') or '').strip() for a in answers):
         raise RuntimeError('這次沒有任何錄音或辨識到的內容，無法評分。請確認麥克風有收到聲音後再考一次。')
     used = {}
@@ -401,7 +401,7 @@ def grade_speaking(test, answers):
     def run(provider, key):
         if provider == 'claude' and not any((a.get('transcript') or '').strip() for a in answers):
             raise RuntimeError('目前的 AI 老師是 Claude，它聽不到錄音，需要瀏覽器的語音辨識逐字稿；'
-                               '這次沒有辨識到文字。請改用 Edge 重新考一次，或改設定 Gemini 金鑰（可以直接聽錄音）。')
+                               '這次沒有辨識到文字。請改用 Edge 重新考一次，或改設定 Gemini 金鑰（可直接聽錄音）。')
         used['provider'] = provider
         return (_ask_gemini if provider == 'gemini' else _ask_claude)(key, test, answers)
     text, model = writing_bank.run_ai(run, '托福口說')
@@ -414,7 +414,7 @@ def grade_speaking(test, answers):
             out[kind] = [{'qid': f'{prefix}{i}', 'score': max(0, min(5, int(got.get(f'{prefix}{i}', {}).get('score', 0)))),
                           'note': str(got.get(f'{prefix}{i}', {}).get('note', ''))} for i in range(1, n + 1)]
     except (ValueError, TypeError, AttributeError):
-        raise RuntimeError('AI 回覆的格式不正確，請再按一次評分。')
+        raise RuntimeError('AI 回覆的格式不正確，請再點選一次評分。')
     for k in ('summary', 'pronunciation', 'next_steps', 'model_answer'):
         out[k] = data.get(k) or ({} if k == 'model_answer' else ([] if k != 'summary' else ''))
     if used['provider'] == 'gemini':
@@ -440,7 +440,7 @@ def _test(sec, rnd, allowed):
     if sec not in SECTIONS:
         abort(404)
     if not allowed(sec, rnd):
-        abort(403, description='這一回模擬考還沒開通')
+        abort(403, description='這一回模擬考尚未開通')
     test = load(sec, rnd)
     if not test:
         abort(404)
@@ -609,7 +609,7 @@ def grade(student_id, sub_id):
     if s.ai_status == 'done':
         return jsonify({'ok': True})
     if not writing_bank.ai_ready():
-        return jsonify({'ok': False, 'error': 'AI 老師還沒設定：請在櫃台電腦雙擊 set_ai_key.bat 輸入 API 金鑰。'}), 400
+        return jsonify({'ok': False, 'error': 'AI 老師尚未設定，請洽櫃台人員。'}), 400
     feature = 'toefl_writing' if s.section == 'W' else 'toefl_speaking'
     try:
         ai_tutor.check_monthly(student.id, feature)

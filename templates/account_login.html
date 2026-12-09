@@ -1,9 +1,9 @@
 {% extends 'account_base.html' %}
 {% block fulltitle %}驅勢英日韓 AI學習系統學生登入{% endblock %}
-{% block og %}{% with og_title='驅勢英日韓 AI學習系統學生登入', og_desc='驅勢英日韓學員專用的 AI學習系統，用註冊時填的電子郵件登入。' %}{% include '_og.html' %}{% endwith %}{% endblock %}
+{% block og %}{% with og_title='驅勢英日韓 AI學習系統學生登入', og_desc='驅勢英日韓學員專用的 AI學習系統，請以註冊時填寫的電子郵件登入。' %}{% include '_og.html' %}{% endwith %}{% endblock %}
 {% block body %}
 <div class="panel joined">
-<div class="panel-head"><h1>{{ icon('user') }} 驅勢英日韓 AI學習系統學生登入</h1><p>用註冊時填的電子郵件登入。</p></div>
+<div class="panel-head"><h1>{{ icon('user') }} 驅勢英日韓 AI學習系統學生登入</h1><p>請以註冊時填寫的電子郵件登入。</p></div>
 <div class="panel-body">
     {% if error %}<div class="err">{{ error }}{% if staff_hint %}
         <a href="{{ url_for('admin.login', next='/admin/students') }}" style="color:inherit;font-weight:700">→ 前往工作人員登入</a>{% endif %}</div>{% endif %}
@@ -12,7 +12,7 @@
         <input type="hidden" name="next" value="{{ next }}">
         <label class="f">電子郵件</label>
         <input type="text" name="account" value="{{ account }}" autocomplete="email" inputmode="email" required autofocus
-               placeholder="註冊時填的電子郵件">
+               placeholder="註冊時填寫的電子郵件">
         <label class="f">密碼</label>
         <input type="password" name="password" autocomplete="current-password" required>
         <p class="tip" style="text-align:right"><a href="{{ url_for('accounts.forgot') }}" style="color:var(--primary)">忘記密碼？</a></p>
@@ -21,5 +21,5 @@
     <p class="links">首次開通AI學習系統需先註冊：<a href="{{ url_for('accounts.register_page') }}">註冊</a></p>
 </div>
 </div>
-<p class="small-links"><a href="{{ url_for('admin.login', next='/admin/students') }}">{{ icon('key') }} 工作人員登入（補習班員工用自己的帳號，不是電子郵件）</a></p>
+<p class="small-links"><a href="{{ url_for('admin.login', next='/admin/students') }}">{{ icon('key') }} 工作人員登入（本班員工請使用個人帳號，非電子郵件）</a></p>
 {% endblock %}

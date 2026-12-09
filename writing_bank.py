@@ -254,7 +254,7 @@ def run_ai(run, what=''):
     run 的回傳值要是 (結果, 模型名稱)。"""
     provider, key = ai_config()
     if not key:
-        raise RuntimeError('AI 老師還沒設定：請在櫃台電腦雙擊 set_ai_key.bat 輸入 API 金鑰。')
+        raise RuntimeError('AI 老師尚未設定，請洽櫃台人員。')
     try:
         return run(provider, key)
     except FreeQuotaError:
@@ -375,8 +375,8 @@ def _user_message(task, essay):
 
 def _blank_result(task):
     keys = [k for k, _, _ in CRITERIA[task['no']]]
-    return {'criteria': {k: {'band': 0, 'reason': '沒有作答。', 'strengths': [], 'weaknesses': []} for k in keys},
-            'summary': '這個 Task 沒有作答，正式考試會是 0 分。', 'errors': [], 'next_steps': [],
+    return {'criteria': {k: {'band': 0, 'reason': '未作答。', 'strengths': [], 'weaknesses': []} for k in keys},
+            'summary': '這個 Task 未作答，正式考試會是 0 分。', 'errors': [], 'next_steps': [],
             'model_paragraph': '', 'band': 0.0}
 
 
@@ -401,7 +401,7 @@ def _claude_json(key, system, message, schema, effort='high', model=None):
             resp = client.beta.messages.create(betas=['server-side-fallback-2026-07-01'], fallbacks='default',
                                                **kwargs)
     except anthropic.AuthenticationError:
-        raise RuntimeError('API 金鑰無效，請重新雙擊 set_ai_key.bat 設定正確的金鑰。')
+        raise RuntimeError('API 金鑰無效，請洽櫃台人員重新設定。')
     except anthropic.PermissionDeniedError:
         raise RuntimeError('這把金鑰沒有使用權限（可能帳戶尚未儲值）。')
     except anthropic.RateLimitError:
@@ -413,7 +413,7 @@ def _claude_json(key, system, message, schema, effort='high', model=None):
     if resp.stop_reason == 'refusal':
         raise RuntimeError('AI 老師無法批改這篇內容。')
     if resp.stop_reason == 'max_tokens':
-        raise RuntimeError('AI 回覆太長被截斷，請再按一次批改。')
+        raise RuntimeError('AI 回覆太長被截斷，請再點選一次批改。')
     return next((b.text for b in resp.content if b.type == 'text'), ''), model
 
 
@@ -437,11 +437,11 @@ def _gemini_error(e):
     msg = str(e)
     if code == 401 and 'ACCESS_TOKEN_TYPE_UNSUPPORTED' in msg:
         return ('Google 不接受這把 AQ. 開頭的新格式金鑰（ACCESS_TOKEN_TYPE_UNSUPPORTED）。'
-                '請到 Google AI Studio 重新建立一把 AIza 開頭的金鑰，再雙擊 set_ai_key.bat 設定。')
+                '請到 Google AI Studio 重新建立一把 AIza 開頭的金鑰，再洽櫃台人員重新設定。')
     if code == 429:
         return 'Gemini 免費額度暫時用完了（每分鐘或每天有次數上限），請過一下再按一次批改。'
     if code in (400, 401, 403) and ('API key' in msg or 'API_KEY' in msg or code in (401, 403)):
-        return 'Gemini 金鑰無效或沒有權限，請重新雙擊 set_ai_key.bat 設定正確的金鑰。'
+        return 'Gemini 金鑰無效或沒有權限，請洽櫃台人員重新設定。'
     if code and code >= 500:
         return 'Gemini 伺服器暫時有問題，請稍後再按一次批改。'
     return f'Gemini 回報錯誤（{code}）：{msg[:120]}'
@@ -500,8 +500,8 @@ def _gemini_json(key, system, message, schema, effort=None):
             if resp.candidates:
                 reason = str(resp.candidates[0].finish_reason or '')
             if 'MAX_TOKENS' in reason:
-                raise RuntimeError('AI 回覆太長被截斷，請再按一次批改。')
-            raise RuntimeError('Gemini 沒有回覆批改內容（可能被安全機制擋下），請再按一次批改。')
+                raise RuntimeError('AI 回覆太長被截斷，請再點選一次批改。')
+            raise RuntimeError('Gemini 沒有回覆批改內容（可能被安全機制擋下），請再點選一次批改。')
         return text, model
     raise RuntimeError(_no_model_error(last))
 
@@ -518,7 +518,7 @@ def ask_json(system, message, schema, effort='high', light=False):
     try:
         return json.loads(text), model
     except ValueError:
-        raise RuntimeError('AI 回覆的格式不正確，請再按一次批改。')
+        raise RuntimeError('AI 回覆的格式不正確，請再點選一次批改。')
 
 
 def grade_task(task, essay):
@@ -535,7 +535,7 @@ def grade_task(task, essay):
         for k, _, _ in CRITERIA[task['no']]:      # 保險：四項都要有、分數一定是 0–9 的整數
             crit[k]['band'] = max(0, min(9, int(crit[k]['band'])))
     except (ValueError, KeyError, TypeError):
-        raise RuntimeError('AI 回覆的格式不正確，請再按一次批改。')
+        raise RuntimeError('AI 回覆的格式不正確，請再點選一次批改。')
     for k in ('summary', 'model_paragraph'):
         data.setdefault(k, '')
     for k in ('errors', 'next_steps'):

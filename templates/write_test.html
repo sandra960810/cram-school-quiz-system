@@ -83,7 +83,7 @@
         .modal button.go { background: var(--ok-ink); color: #fff; border-color: var(--ok-ink); font-weight: bold; }
 
         /* 手機／窄螢幕：維持「整頁一個畫面」的考場版面，但左右兩欄改成用「題目／作答」切換，
-           作答框可以佔滿整個畫面，不用在小螢幕上擠成兩半 */
+           作答框可佔滿整個畫面，不用在小螢幕上擠成兩半 */
         .vswitch, .to-a { display: none; }
         @media (max-width: 820px) {
             html, body { height: 100%; }
@@ -126,7 +126,7 @@
     <span class="brand">IELTS Writing</span>
     <span class="who">Candidate: {{ student.display_name }}</span>
     <span class="clock" id="clock">{{ icon('clock') }} <span id="timeText">{{ test.minutes }} minutes left</span></span>
-    <button type="button" id="hideTime" title="考場也可以把時間隱藏起來">Hide time</button>
+    <button type="button" id="hideTime" title="考場亦可把時間隱藏起來">Hide time</button>
     <a class="leave" href="{{ url_for('writing_home', student_id=student.id) }}" id="leave">離開</a>
 </header>
 <div class="notice">{{ icon('flask') }} 無拼字檢查，時間到自動交卷。<b>AI 評分只是模擬</b>，不等於真實考試。</div>
@@ -180,7 +180,7 @@
 
 <div class="modal" id="confirmBox">
     <div class="box">
-        <h3>確定要交卷嗎？</h3>
+        <h3>確定交卷？</h3>
         <div id="confirmText"></div>
         <div class="row">
             <button type="button" id="cancelSubmit">繼續寫</button>

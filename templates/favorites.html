@@ -64,13 +64,13 @@
                 <div class="theme">{{ item.theme }}</div>
                 <div class="word"{% if exam.lang %} lang="{{ exam.lang }}"{% endif %}>{{ item.word }}{% if item.reading %} <small class="reading" lang="ja">{{ item.reading }}</small>{% endif %}</div>
                 <div class="meaning">{% if item.pos %}<i>{{ item.pos }}</i> {% endif %}{{ item.meaning }}</div>
-                <span class="tag">{{ {'familiar': '✓ 熟', 'unfamiliar': '✗ 不熟'}.get(item.status, '還沒學過') }}</span>
+                <span class="tag">{{ {'familiar': '✓ 熟', 'unfamiliar': '✗ 不熟'}.get(item.status, '尚未學習') }}</span>
             </a>
         {% endfor %}
     </div>
     {% endif %}
     <div class="empty-msg" id="empty-msg" {% if cards %}style="display: none"{% endif %}>
-        還沒有收藏。按單字卡上的 ☆ 即可收藏。
+        尚無收藏。按單字卡上的 ☆ 即可收藏。
     </div>
 </div>
 

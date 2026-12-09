@@ -67,7 +67,7 @@
                 <span class="tag">{{ icon(r.icon) }} {{ r.name }}　{{ r.test_key }}{% if r.part %}　{{ 'Passage' if r.section == 'reading' else 'Part' }} {{ r.part }}{% endif %}</span>
                 <span class="n">第 {{ r.qno }} 題</span>
                 {% if r.starred %}<span>★</span>{% endif %}
-                <span class="given">你的答案：<b>{{ r.given or '（空白）' }}</b></span>
+                <span class="given">您的答案：<b>{{ r.given or '（空白）' }}</b></span>
                 {% if r.answer %}<span class="ans">正解：{{ r.answer }}</span>{% endif %}
                 <span class="badge {{ 'fixed' if r.corrected else 'open' }}">
                     {{ '已訂正' if r.corrected else '答錯 %d 次' % r.wrong_count }}</span>
@@ -80,9 +80,9 @@
     {% else %}
         <div class="empty">
             {% if only or show_starred %}
-                沒有符合的題目。
+                查無符合的題目。
             {% else %}
-                還沒有錯題。
+                尚無錯題。
             {% endif %}
         </div>
     {% endif %}

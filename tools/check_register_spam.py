@@ -47,7 +47,7 @@ tag = secrets.token_hex(3)
 print('判斷規則')
 sr = accounts.spam_reasons
 check(sr('vuMICvDbJRlxDCJvKiaaQ', 'ggEJSicyBSszEFKIJcXik', 'imu.t.al.a.n338@gmail.com') ==
-      ['名字是亂碼', '學號是亂碼', 'Gmail 中間插了很多點'], '截圖裡的垃圾註冊三項都抓到')
+      ['姓名為亂碼', '學號為亂碼', 'Gmail 帳號含多個句點'], '截圖裡的垃圾註冊三項都抓到')
 check(sr('ijgPExRtpbjMepZiGkr', 'HLLoLurUepTpjGhVDyJS', 'f.amu.m.u.n.od.o0.7@gmail.com') != [], '第三筆也抓到')
 for name, no, mail in [('王小明', 'A12345', 'wang.xm@gmail.com'), ('陳 Amy', '1130021', 'amy.chen.tw@gmail.com'),
                        ('Kevin Lin', 'TLC2024001', 'kevin@yahoo.com.tw'), ('McDonald', 'S001', 'a.b@hotmail.com'),
@@ -83,22 +83,22 @@ accounts.MIN_FILL_SECONDS = 0
 r = c.post('/register', data=dict(base, csrf=token, website='http://x'))
 check('申請已送出' in r.get_data(as_text=True) and count() == n0, '隱藏欄位有填：假裝成功、不存資料')
 r = c.post('/register', data=dict(base, csrf=token, name='cszYwwMaKpHFoulKbujfG'))
-check('資料看起來不像真的' in r.get_data(as_text=True) and count() == n0, '亂碼名字擋下並說明')
+check('資料疑似有誤' in r.get_data(as_text=True) and count() == n0, '亂碼名字擋下並說明')
 r = c.post('/register', data=dict(base, csrf=token, email=f'q.t.{tag}.sv.1owe@gmail.com'))
-check('資料看起來不像真的' in r.get_data(as_text=True) and count() == n0, 'Gmail 插很多點擋下並說明')
+check('資料疑似有誤' in r.get_data(as_text=True) and count() == n0, 'Gmail 插很多點擋下並說明')
 r = c.post('/register', data=dict(base, csrf=token))
 check(r.status_code == 302 and count() == n0 + 1, '真實學生（中文名字、一個點的 Gmail）可以註冊')
 
 c = app.test_client()
 token = csrf_of(c, '/register')
 r = c.post('/register', data=dict(base, csrf=token, student_no=f'X{tag}', email=f'l.in{tag}+abc@gmail.com'))
-check('這個電子郵件已經註冊過了' in r.get_data(as_text=True), 'Gmail 換點、加 +abc 算重複')
+check('此電子郵件已註冊' in r.get_data(as_text=True), 'Gmail 換點、加 +abc 算重複')
 
 print('同一個網路一小時的申請上限')
 accounts._reg_hits.clear()
 accounts._reg_hits['127.0.0.1'] = [time.time()] * accounts.REG_PER_IP
 r = c.post('/register', data=dict(base, csrf=token, student_no=f'Y{tag}', email=f'y{tag}@example.com'))
-check('一小時內的申請太多了' in r.get_data(as_text=True), '超過上限擋下')
+check('一小時內的申請次數過多' in r.get_data(as_text=True), '超過上限擋下')
 accounts._reg_hits.clear()
 
 print('後台刪除垃圾註冊')
