@@ -7,8 +7,8 @@
   <div style="white-space:pre-wrap;line-height:1.8">{{ a.body }}</div>
 </div>
 <div class="panel">
-  <h2>還沒簽名（{{ unsigned|length }}）</h2>
-  {% for u in unsigned %}<span class="chip warn" style="margin:3px">{{ u.name }}{% if not u.profiled %}（還沒建檔）{% endif %}</span>{% else %}<p class="muted">全部都簽了。</p>{% endfor %}
+  <h2>尚未簽名（{{ unsigned|length }}）</h2>
+  {% for u in unsigned %}<span class="chip warn" style="margin:3px">{{ u.name }}{% if not u.profiled %}（尚未建檔）{% endif %}</span>{% else %}<p class="muted">全員已簽名。</p>{% endfor %}
 </div>
 <div class="panel">
   <h2>已簽名（{{ signs|length }}）</h2>

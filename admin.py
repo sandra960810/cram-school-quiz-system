@@ -131,17 +131,17 @@ def has_password():   # 舊名稱，保留給其他程式用
 
 def password_problem(pw, username=''):
     if len(pw) < MIN_PASSWORD:
-        return f'密碼至少 {MIN_PASSWORD} 個字'
+        return f'密碼至少須 {MIN_PASSWORD} 個字元'
     if len(pw) > 128:
-        return '密碼太長了'
+        return '密碼長度過長'
     if username and pw.lower() == username.lower():
-        return '密碼不能和帳號一樣'
+        return '密碼不得與帳號相同'
     return None
 
 
 def username_problem(name):
     if not USERNAME_RE.fullmatch(name or ''):
-        return '帳號請用 3～30 個英文小寫字母、數字或 . _ -（第一個字要是英文或數字）'
+        return '帳號請使用 3～30 個英文小寫字母、數字或 . _ -（首字須為英文或數字）'
     return None
 
 
@@ -199,7 +199,7 @@ def staff_can_write():
     return bool(u and u.get('role') in ('admin', 'staff'))
 
 
-READONLY_MESSAGE = '唯讀帳號只能瀏覽，不能修改資料'
+READONLY_MESSAGE = '唯讀帳號僅可瀏覽，無法修改資料'
 # 唯讀人員也能送出的表單：改自己的密碼、登出
 READONLY_POST_OK = ('admin.change_password', 'admin.logout')
 
@@ -217,9 +217,9 @@ def login_required(view):
         if not u:
             return redirect(url_for('admin.login', next=request.full_path))
         if request.method == 'POST' and request.form.get('csrf') != session.get('admin_csrf'):
-            abort(400, description='表單已過期，請重新整理頁面再送出一次')
+            abort(400, description='表單已過期，請重新整理頁面後再次送出')
         if u.get('must_change') and request.endpoint not in ('admin.change_password', 'admin.logout'):
-            flash('第一次登入（或密碼剛被重設），請先改成只有你自己知道的密碼。', 'warn')
+            flash('首次登入（或密碼已重設），請先改為自訂密碼。', 'warn')
             return redirect(url_for('admin.change_password'))
         if (u.get('role') == 'viewer' and request.method not in ('GET', 'HEAD')
                 and request.endpoint not in READONLY_POST_OK):
@@ -286,7 +286,7 @@ def leads_required(view):
     @login_required
     def wrapper(*a, **kw):
         if not can_view_leads():
-            abort(403, description='你的帳號沒有開「官網諮詢名單」權限，請找管理者開通')
+            abort(403, description='您的帳號未開通「官網諮詢名單」權限，請洽管理者開通')
         return view(*a, **kw)
     return wrapper
 
@@ -297,7 +297,7 @@ def admin_required(view):
     @login_required
     def wrapper(*a, **kw):
         if not is_admin():
-            abort(403, description='這個頁面只有管理者能使用')
+            abort(403, description='此頁面僅限管理者使用')
         return view(*a, **kw)
     return wrapper
 
@@ -367,7 +367,7 @@ def setup():
         pw, pw2 = request.form.get('password', ''), request.form.get('password2', '')
         error = username_problem(vals['username']) or password_problem(pw, vals['username'])
         if not error and pw != pw2:
-            error = '兩次輸入的密碼不一樣'
+            error = '兩次輸入的密碼不一致'
 
         def add(users):
             if has_admin_in(users):
@@ -384,7 +384,7 @@ def setup():
         if not error:
             version = _update(add)
             if version == 'taken':
-                error = '這個帳號已經是工作人員在用，請換一個'
+                error = '此帳號已由工作人員使用，請更換帳號'
             elif version:
                 _start_session(vals['username'], version)
                 log_action('建立管理者帳號', vals['username'])
@@ -428,12 +428,12 @@ def login():
         if '@' in username:
             # 打電子郵件的多半是學生走錯入口：提示改去學生登入，不算輸錯
             return render_template('admin/login.html', username=username, can_setup=False,
-                                   error='工作人員登入要用帳號（不是電子郵件）。學生請改到學生登入頁 /login')
+                                   error='工作人員請以帳號登入（非電子郵件）。學生請改至學生登入頁 /login')
         ip = client_ip()
         ip_key, pair_key, user_key = 'ip:' + ip, f'ipuser:{ip}|{username}', 'user:' + username
         until = _locked(ip_key) or _locked(pair_key) or _locked(user_key)
         if until:
-            error = f'輸錯太多次，請 {int((until - time.time()) // 60) + 1} 分鐘後再試'
+            error = f'輸入錯誤次數過多，請 {int((until - time.time()) // 60) + 1} 分鐘後再試'
         else:
             u = _load_users().get(username)
             ok = check_password_hash(u['password_hash'] if u else _DUMMY_HASH, request.form.get('password', ''))
@@ -448,13 +448,13 @@ def login():
                 log_action('登入', username)
                 return redirect(nxt)
             if u and ok and u.get('status') == 'pending':
-                error = '帳號還在等管理者開通，開通後就能登入'
+                error = '帳號尚待管理者開通，開通後即可登入'
             elif u and ok:
-                error = '這個帳號已經停用，請找管理者'
+                error = '此帳號已停用，請洽管理者'
             else:
                 locked = (_fail(pair_key, MAX_FAILS) | _fail(user_key, MAX_USER_FAILS)
                           | _fail(ip_key, MAX_IP_FAILS))
-                error = '輸錯太多次，先鎖 10 分鐘' if locked else '帳號或密碼不對'
+                error = '輸入錯誤次數過多，帳號暫時鎖定 10 分鐘' if locked else '帳號或密碼不正確'
     return render_template('admin/login.html', error=error, username=username,
                            can_setup=not has_admin() and is_local_request())
 
@@ -474,13 +474,13 @@ def change_password():
     if request.method == 'POST':
         old, pw, pw2 = (request.form.get(k, '') for k in ('old', 'password', 'password2'))
         if not check_password_hash(me['password_hash'], old):
-            error = '目前的密碼不對'
+            error = '目前密碼不正確'
         elif password_problem(pw, me['username']):
             error = password_problem(pw, me['username'])
         elif pw == old:
-            error = '新密碼要和目前的不一樣'
+            error = '新密碼不得與目前密碼相同'
         elif pw != pw2:
-            error = '兩次輸入的新密碼不一樣'
+            error = '兩次輸入的新密碼不一致'
         else:
             def change(users):
                 u = users[me['username']]
@@ -517,14 +517,14 @@ def register_staff():
         ip = client_ip()
         hits = [t for t in _register_hits.get(ip, []) if t > time.time() - 3600]
         if request.form.get('csrf') != session.get('staff_reg_csrf'):
-            error = '表單已過期，請重新整理頁面再送出一次'
+            error = '表單已過期，請重新整理頁面後再次送出'
         elif request.form.get('website'):   # 隱藏欄位：機器人才會填
             error = '送出失敗'
         elif len(hits) >= REGISTER_PER_HOUR:
-            error = '申請太多次了，請一小時後再試'
+            error = '申請次數過多，請於一小時後再試'
         else:
-            error = (username_problem(vals['username']) or (None if vals['name'] else '請填名字')
-                     or password_problem(pw, vals['username']) or (None if pw == pw2 else '兩次輸入的密碼不一樣'))
+            error = (username_problem(vals['username']) or (None if vals['name'] else '請填寫名稱')
+                     or password_problem(pw, vals['username']) or (None if pw == pw2 else '兩次輸入的密碼不一致'))
         if not error:
             def add(users):
                 if vals['username'] in users:
@@ -539,7 +539,7 @@ def register_staff():
                 log_action('申請工作人員帳號', vals['username'])
                 done = True
             else:
-                error = '這個帳號已經有人用了，請換一個'
+                error = '此帳號已有人使用，請更換帳號'
     return render_template('admin/register.html', error=error, vals=vals, done=done,
                            reg_csrf=session['staff_reg_csrf'], min_pw=MIN_PASSWORD)
 
@@ -557,7 +557,7 @@ def staff():
                 'name': (request.form.get('name') or '').strip()[:30],
                 'role': request.form.get('role') if request.form.get('role') in ROLES else 'staff'}
         pw = request.form.get('password', '')
-        error = (username_problem(vals['username']) or (None if vals['name'] else '請填名字')
+        error = (username_problem(vals['username']) or (None if vals['name'] else '請填寫名稱')
                  or password_problem(pw, vals['username']))
 
         def add(users):
@@ -571,10 +571,10 @@ def staff():
         if not error:
             if _update(add):
                 log_action(f"新增{ROLES[vals['role']]}帳號", vals['username'])
-                flash(f"已新增 {vals['name']} 的帳號「{vals['username']}」。請把帳號和臨時密碼當面或私訊交給本人，"
-                      f"第一次登入會要求改密碼。")
+                flash(f"已新增 {vals['name']} 的帳號「{vals['username']}」。請將帳號與臨時密碼當面或以私訊交付本人，"
+                      f"首次登入時須修改密碼。")
                 return redirect(url_for('admin.staff'))
-            error = '這個帳號已經有人用了，請換一個'
+            error = '此帳號已有人使用，請更換帳號'
     users = _load_users()
     rows = sorted(({**u, 'username': k} for k, u in users.items() if u.get('status') != 'pending'),
                   key=lambda u: (not u.get('active'), u.get('role') != 'admin', u['username']))
@@ -594,6 +594,12 @@ def staff_update(username):
     action = request.form.get('action')
     pw = request.form.get('password', '')
     new_name = ' '.join((request.form.get('name') or '').split())[:30]
+    new_user = (request.form.get('new_username') or '').strip().lower()
+    if action == 'rename_user':
+        problem = username_problem(new_user)
+        if problem:
+            flash(problem, 'warn')
+            return redirect(url_for('admin.staff'))
     if action == 'reset':
         problem = password_problem(pw, username)
         if problem:
@@ -603,17 +609,17 @@ def staff_update(username):
     def change(users):
         u = users.get(username)
         if not u:
-            return '找不到這個帳號'
+            return '查無此帳號'
         others_admin = any(k != username and v.get('role') == 'admin' and v.get('active') for k, v in users.items())
         owner = owner_of(users)
-        if username == owner and username != me and action in ('disable', 'make_staff', 'make_viewer', 'reset', 'rename'):
-            return '擁有者的帳號只有本人能管理（停用、降級、重設密碼都不行）'
+        if username == owner and username != me and action in ('disable', 'make_staff', 'make_viewer', 'reset', 'rename', 'rename_user'):
+            return '擁有者帳號僅限本人管理（不得停用、降級或重設密碼）'
         if action in ('disable', 'make_staff', 'make_viewer') and username == me:
-            return '不能停用或降級自己的帳號'
+            return '不得停用或降級本人帳號'
         if action in ('disable', 'make_staff', 'make_viewer') and u.get('role') == 'admin' and not others_admin:
-            return '至少要留一個可以用的管理者帳號'
+            return '須至少保留一個可用的管理者帳號'
         if (u.get('status') == 'pending') != (action in APPROVE_ROLE or action == 'reject'):
-            return '這個帳號的狀態已經變了，請重新整理頁面'
+            return '此帳號的狀態已變更，請重新整理頁面'
         if action in APPROVE_ROLE:
             u.pop('status', None)
             u['active'] = True
@@ -635,16 +641,16 @@ def staff_update(username):
             u['role'] = 'viewer'
         elif action in ('leads_on', 'leads_off'):
             if me != owner:
-                return '只有擁有者能開放或關閉諮詢名單'
+                return '僅擁有者可開放或關閉諮詢名單'
             if username == me:
-                return '擁有者一定看得到諮詢名單'
+                return '擁有者固定可查看諮詢名單'
             u['leads'] = action == 'leads_on'
             return None   # 只改權限，不用讓對方重新登入
         elif action == 'leads_scope':
             if me != owner:
-                return '只有擁有者能設定看哪些校區的諮詢名單'
+                return '僅擁有者可設定可查看的諮詢名單校區'
             if username == me:
-                return '擁有者一定看得到全部校區'
+                return '擁有者固定可查看全部校區'
             names = lead_campus_names()
             pick = [x for x in names if x in request.form.getlist('campus')]
             if pick and len(pick) < len(names):
@@ -658,13 +664,29 @@ def staff_update(username):
                 return '請填寫名稱'
             u['name'] = new_name
             return None
+        elif action == 'rename_user':
+            # 更改登入帳號：帳號資料整筆搬到新帳號底下，打卡區的資料在存檔後由 staff_hr.rename_user 轉過去
+            if username == me:
+                return '不得更改本人的登入帳號'
+            if new_user == username:
+                return '新帳號與目前帳號相同'
+            if new_user in users:
+                return '此帳號已有人使用，請更換帳號'
+            import staff_hr
+            if staff_hr.has_user_data(new_user):
+                return '此帳號名稱留有先前的打卡區資料，請更換帳號'
+            if 'hr_admin' not in u and username in staff_hr.DEFAULT_HR_ADMINS:
+                u['hr_admin'] = True          # 原本靠預設名單當打卡區管理者的，換帳號後照樣是
+            u['version'] = secrets.token_hex(8)   # 本人要用新帳號重新登入
+            users[new_user] = users.pop(username)
+            return None
         elif action == 'reset':
             if username == me:
-                return '自己的密碼請用「改密碼」'
+                return '本人密碼請使用「修改密碼」'
             u['password_hash'] = generate_password_hash(pw)
             u['must_change'] = True
         else:
-            return '不認得的操作'
+            return '無法辨識的操作'
         if action in ('disable', 'reset'):
             # 只有停用、重設密碼才把對方登出。改身分、開通、恢復不登出：身分每個請求都重新讀，馬上生效；
             # 以前改身分也登出，員工建檔填到一半被改身分，按確認就跳回登入頁、填的資料全沒了（2026-12-09 使用者反映）
@@ -677,17 +699,21 @@ def staff_update(username):
         flash(problem, 'warn')
     else:
         label = {'approve_staff': '開通為工作人員', 'approve_admin': '開通為管理者', 'approve_viewer': '開通為唯讀人員',
-                 'reject': '退回帳號申請', 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '改成管理者',
-                 'make_staff': '改成工作人員', 'make_viewer': '改成唯讀人員', 'reset': '重設密碼',
-                 'leads_on': '開放看官網諮詢名單', 'leads_off': '關閉看官網諮詢名單',
-                 'leads_scope': '設定可看諮詢名單的校區', 'rename': '修改名稱'}[action]
+                 'reject': '退回帳號申請', 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '變更為管理者',
+                 'make_staff': '變更為工作人員', 'make_viewer': '變更為唯讀人員', 'reset': '重設密碼',
+                 'leads_on': '開放查看官網諮詢名單', 'leads_off': '關閉查看官網諮詢名單',
+                 'leads_scope': '設定可查看諮詢名單的校區', 'rename': '修改名稱', 'rename_user': '更改登入帳號'}[action]
         if action == 'rename':
             label += '為「' + new_name + '」'
+        if action == 'rename_user':
+            import staff_hr
+            staff_hr.rename_user(username, new_user)
+            label += '為「' + new_user + '」'
         if action == 'leads_scope':
             scope = leads_campuses(_load_users().get(username) or {})
             label += '：' + ('、'.join(scope) if scope else '全部校區')
         log_action(label, username)
-        flash(f'「{username}」已{label}' + ('，請把臨時密碼私下交給本人，登入後會要求改密碼' if action == 'reset' else ''))
+        flash(f'「{username}」已{label}' + ('，請通知本人改以新帳號登入（密碼不變）' if action == 'rename_user' else '') + ('，請將臨時密碼私下交付本人，登入後須修改密碼' if action == 'reset' else ''))
     return redirect(url_for('admin.staff'))
 
 

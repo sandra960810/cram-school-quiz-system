@@ -19,8 +19,8 @@
 </style>{% endblock %}
 {% block hrbody %}
 <div class="panel">
-  <h2>{{ icon('clock') }} 今天的即時打卡狀態</h2>
-  <p class="muted">誰在上班、誰在休息、休息了多久，每 30 秒自動更新。點名字看他的工時日曆。</p>
+  <h2>{{ icon('clock') }} 今日即時打卡狀態</h2>
+  <p class="muted">顯示各員工的上班、休息狀態與休息時間，每 30 秒自動更新。點選姓名可查看其工時日曆。</p>
   <div id="live" data-url="{{ url_for('hr.manage_live') }}">{% include 'hr/_live.html' %}</div>
 </div>
 <script>
@@ -41,22 +41,22 @@
     <a class="btn small ghost" href="?month={{ '%04d-%02d'|format(*prev) }}">‹ 上個月</a>
     <a class="btn small ghost" href="?month={{ '%04d-%02d'|format(*nxt) }}">下個月 ›</a>
   </div>
-  <p class="muted"><b>粗體</b>的名字是已經建檔的員工，點了看員工資料；灰色的還沒建檔、沒有資料可以看；點工時看日曆與每天的打卡明細，可以修正忘記打卡。</p>
+  <p class="muted"><b>粗體</b>姓名為已建檔員工，點選可查看員工資料；灰色為尚未建檔，無資料可查看；點選工時可查看日曆與每日打卡明細，並可修正遺漏的打卡。</p>
   <table class="t cards">
     <thead><tr><th>員工</th><th>身分</th><th>校區</th><th>到職</th><th>特休</th><th>本月工時</th><th>本月加班</th></tr></thead>
     <tbody>
     {% for p in people %}
     <tr>
-      <td>{% if p.profile %}<a class="pname" href="{{ url_for('hr.manage_person', username=p.username) }}"><b>{{ p.name }}</b><span class="pgo">看資料 ›</span></a> <span class="muted">{{ p.username }}</span>
-        {% else %}<span class="pname off">{{ p.name }}</span> <span class="muted">{{ p.username }}</span> <span class="chip warn">還沒建檔</span>{% endif %}</td>
+      <td>{% if p.profile %}<a class="pname" href="{{ url_for('hr.manage_person', username=p.username) }}"><b>{{ p.name }}</b><span class="pgo">查看資料 ›</span></a> <span class="muted">{{ p.username }}</span>
+        {% else %}<span class="pname off">{{ p.name }}</span> <span class="muted">{{ p.username }}</span> <span class="chip warn">尚未建檔</span>{% endif %}</td>
       <td data-label="身分">{{ hr_emp_types.get(p.profile.emp_type, '') if p.profile else '—' }}</td>
       <td data-label="校區">{{ p.campus_label if p.profile else '—' }}</td>
       <td data-label="到職">{{ p.profile.start_date if p.profile else '—' }}</td>
-      <td data-label="特休">{% if p.profile and p.profile.emp_type == 'full' %}{% set al = hr_annual_leave(p.profile.start_date) %}{% if al and al.days %}<b>剩 {{ hr_fmt_hours(p.leave_left) }}</b> <span class="muted">／{{ al.days }} 天（到 {{ al.to.strftime('%Y/%m/%d') }}）</span>{% elif al %}<span class="muted">{{ al.next_from.strftime('%Y/%m/%d') }} 起 {{ al.next_days }} 天</span>{% endif %}{% elif p.profile %}<span class="muted">兼職依工時比例</span>{% else %}—{% endif %}</td>
+      <td data-label="特休">{% if p.profile and p.profile.emp_type == 'full' %}{% set al = hr_annual_leave(p.profile.start_date) %}{% if al and al.days %}<b>剩餘 {{ hr_fmt_hours(p.leave_left) }}</b> <span class="muted">／{{ al.days }} 天（至 {{ al.to.strftime('%Y/%m/%d') }}）</span>{% elif al %}<span class="muted">{{ al.next_from.strftime('%Y/%m/%d') }} 起 {{ al.next_days }} 天</span>{% endif %}{% elif p.profile %}<span class="muted">兼職依工時比例</span>{% else %}—{% endif %}</td>
       <td data-label="本月工時">{% if p.profile %}<a class="linkbtn" href="{{ url_for('hr.calendar', user=p.username, month='%04d-%02d'|format(year, month)) }}">{{ hours(p.month_work) }} 小時・{{ p.month_days }} 天</a>{% else %}—{% endif %}</td>
       <td data-label="本月加班">{% if p.profile and p.ot_days %}{{ '%g'|format(p.ot_hours) }} 小時・{{ p.ot_days }} 天{% elif p.profile %}<span class="muted">0</span>{% else %}—{% endif %}</td>
     </tr>
-    {% else %}<tr><td colspan="6" class="muted">還沒有工作人員帳號。</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="6" class="muted">尚無工作人員帳號。</td></tr>{% endfor %}
     </tbody>
   </table>
 </div>

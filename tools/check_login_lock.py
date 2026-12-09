@@ -65,7 +65,7 @@ admin._fails.clear()
 with app.test_client() as c:
     for _ in range(6):
         r = staff_login(c, 'amy', 'wrong')
-    check('輸錯太多次' in r.get_data(as_text=True), 'amy 連續輸錯會被鎖')
+    check('輸入錯誤次數過多' in r.get_data(as_text=True), 'amy 連續輸錯會被鎖')
 with app.test_client() as c:
     r = staff_login(c, 'bob', 'good-pass-1')
     check(r.status_code == 302, '同一個辦公室網路的 bob 照樣登得進去（不會被 amy 連累）')

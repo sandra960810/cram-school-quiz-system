@@ -74,7 +74,7 @@ table.t th { color: var(--muted); font-weight: normal; font-size: 13px; }
 {% if hr_is_admin() and (on_admin or not can_switch) %}
 <nav class="hrnav admin">{% if not can_switch %}<span class="lbl">管理</span>{% endif %}
   <a class="{{ 'on' if ep in ('hr.manage_people', 'hr.manage_person') or (ep == 'hr.calendar' and on_admin) }}" href="{{ url_for('hr.manage_people') }}">{{ icon('users') }}<span class="t-l">員工與工時</span><span class="t-s">員工工時</span></a>
-  <a class="{{ 'on' if ep in ('hr.manage_announcements', 'hr.manage_announcement') }}" href="{{ url_for('hr.manage_announcements') }}">{{ icon('megaphone') }}發公告</a>
+  <a class="{{ 'on' if ep in ('hr.manage_announcements', 'hr.manage_announcement') }}" href="{{ url_for('hr.manage_announcements') }}">{{ icon('megaphone') }}發布公告</a>
   <a class="{{ 'on' if ep == 'hr.manage_schedules' }}" href="{{ url_for('hr.manage_schedules') }}">{{ icon('check-circle') }}<span class="t-l">排班審核</span><span class="t-s">排班審核</span></a>
   <a class="{{ 'on' if ep == 'hr.manage_settings' }}" href="{{ url_for('hr.manage_settings') }}">{{ icon('building') }}<span class="t-l">校區與設定</span><span class="t-s">設定</span></a>
 </nav>

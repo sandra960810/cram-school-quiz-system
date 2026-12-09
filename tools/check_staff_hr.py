@@ -113,7 +113,7 @@ amy = client_as('amy')
 r = amy.get('/admin/')
 html = r.get_data(as_text=True)
 check(r.status_code == 200 and '打卡區' in html and 'AI學習系統管理後台' in html, '登入後首頁有打卡區與 AI學習系統管理後台兩個區塊')
-check('第一次使用要先建檔' in html, '還沒建檔時首頁提醒要先建檔')
+check('首次使用須先建檔' in html, '還沒建檔時首頁提醒要先建檔')
 
 print('建檔')
 r = amy.get('/admin/hr/')
@@ -135,12 +135,12 @@ def post_profile(c, extra=None, files=None, csrf=None):
 
 
 r = post_profile(amy, {'national_id': 'A123456788'}, {'id_front': png(), 'id_back': png(), 'diploma': png()})
-check('身分證字號格式不對' in r.get_data(as_text=True), '身分證字號檢查碼錯誤會擋下')
+check('身分證字號格式不正確' in r.get_data(as_text=True), '身分證字號檢查碼錯誤會擋下')
 r = post_profile(amy, files={'id_front': png(), 'id_back': png()})
 check('畢業證書' in r.get_data(as_text=True), '正職沒上傳畢業證書會擋下')
 r = post_profile(amy, {'education': ''}, {'id_front': png(), 'id_back': png(), 'diploma': png()})
 check('最高學歷' in r.get_data(as_text=True), '正職沒填學歷會擋下')
-r = post_profile(amy, {'emp_type': 'part', 'education': '', 'school': ''}, {'id_front': b'not an image', 'id_back': png()})
+r = post_profile(amy, {'emp_type': 'part'}, {'id_front': b'not an image', 'id_back': png()})
 check('JPG、PNG' in r.get_data(as_text=True), '不是圖片的檔案擋下')
 r = post_profile(amy, files={'id_front': png(), 'id_back': png(), 'diploma': png()}, csrf='wrong')
 check(r.status_code == 400, '沒有正確 csrf 的建檔表單被擋')
@@ -157,10 +157,12 @@ check(not blob.startswith(b'\x89PNG') and b'IHDR' not in blob, '照片在硬碟�
 check(os.path.dirname(staff_hr.files_dir()) != os.path.join(ROOT, 'static'), '照片不在 static 公開資料夾')
 
 ro = client_as('ro')
-r = ro.post('/admin/hr/onboarding', data=dict(FORM, csrf='tok-ro', emp_type='part', national_id='B223456782', education='', school='',
+r = ro.post('/admin/hr/onboarding', data=dict(FORM, csrf='tok-ro', emp_type='part', national_id='B223456782',
                                                id_front=(io.BytesIO(png()), 'a.png'), id_back=(io.BytesIO(png()), 'b.png')),
             content_type='multipart/form-data')
-check(r.status_code == 302, '兼職不用學歷與畢業證書就能建檔（唯讀人員也能用打卡區）')
+check(r.status_code == 302, '兼職不用畢業證書就能建檔（唯讀人員也能用打卡區）')
+_r = client_as('ro').post('/admin/hr/onboarding', data=dict(FORM, csrf='tok-ro', emp_type='part', national_id='B223456782', education='', school=''), content_type='multipart/form-data')
+check('最高學歷' in _r.get_data(as_text=True), '兼職沒填學歷也會擋下（2026-12-09 都要填學歷）')
 
 print('證件照片只有打卡區管理者能看')
 fid = files[0]['id']
@@ -265,7 +267,7 @@ fut = staff_hr.today_tw() + staff_hr.timedelta(days=3)
 fel.post('/admin/hr/shift/new', data={'csrf': 'tok-felicity.e', 'user': 'amy', 'start': f'{fut}T10:00', 'end': f'{fut}T12:00', 'note': '未來'})
 check(not db.execute("SELECT 1 FROM shifts WHERE note = '未來'").fetchone(), '不能補登還沒到的時間')
 h = fel.get(f'/admin/hr/calendar?user=amy&month={day2:%Y-%m}').get_data(as_text=True)
-check('補登一段上班' in h and '管理者補登' in h, '管理者在工時日曆每一天都能補登、補登的紀錄有標示')
+check('補登上班紀錄' in h and '管理者補登' in h, '管理者在工時日曆每一天都能補登、補登的紀錄有標示')
 check('補登一段上班' not in amy.get('/admin/hr/calendar').get_data(as_text=True), '員工看不到補登表單')
 
 print('公告與簽名')
@@ -287,7 +289,7 @@ amy.post(f'/admin/hr/announcements/{aid}', data={'csrf': 'tok-amy', 'signature':
 check(db.execute('SELECT COUNT(*) FROM ann_signs WHERE username = ?', ('amy',)).fetchone()[0] == 1, '簽名後記錄已簽')
 r = fel.get(f'/admin/hr/manage/announcements/{aid}')
 html = r.get_data(as_text=True)
-check('王小美' in html and '還沒簽名（' in html, '管理者看得到誰簽了、誰還沒簽')
+check('王小美' in html and '尚未簽名（' in html, '管理者看得到誰簽了、誰還沒簽')
 
 print('排班')
 week = {'csrf': 'tok-amy', 'kind': 'initial', 's_0_0': '09:00', 'e_0_0': '18:00', 's_2_0': '13:00', 'e_2_0': '21:00'}
@@ -324,7 +326,7 @@ check(tmp_day and tmp_day['temp'] and tmp_day['items'] == [], '臨時變動核�
 check(fel.get('/admin/hr/manage/schedules').status_code == 200 and amy.get('/admin/hr/schedule').status_code == 200,
       '排班頁與審核頁正常')
 _pg = fel.get('/admin/hr/manage/schedules').get_data(as_text=True)
-check('還沒建檔' in _pg and '還沒有員工建檔' not in _pg, '大家的班表也列出還沒建檔的人（不會整個空白）')
+check('尚未建檔' in _pg and '尚無員工建檔' not in _pg, '大家的班表也列出還沒建檔的人（不會整個空白）')
 
 # 管理者直接調整班表（不用員工申請、直接生效）
 check(amy.get('/admin/hr/manage/schedule/amy').status_code == 403, '員工不能進調整班表頁')
@@ -420,9 +422,9 @@ c2 = staff_hr.conn()
 pl = staff_hr.schedule_for_day(c2, 'amy', lday)
 c2.close()
 h = amy.get('/admin/hr/schedule').get_data(as_text=True)
-check('請假／某一天改班' in h and 'name="leave_type"' in h and '特休 1 天' in h, '排班頁標明「請假／改班」區、有假別、紀錄顯示假別')
+check('請假／單日改班' in h and 'name="leave_type"' in h and '特休 1 天' in h, '排班頁標明「請假／改班」區、有假別、紀錄顯示假別')
 check('特休' in fel.get('/admin/hr/manage/schedules').get_data(as_text=True), '審核頁看得到假別與時數')
-check('剩 ' in fel.get('/admin/hr/manage/people').get_data(as_text=True), '員工列表顯示剩餘特休')
+check('剩餘 ' in fel.get('/admin/hr/manage/people').get_data(as_text=True), '員工列表顯示剩餘特休')
 check('我的特休' in amy.get('/admin/hr/').get_data(as_text=True), '正職員工打卡區首頁有「我的特休」')
 # 排班表標出請假與改班（2026-12 使用者要求「排班表那邊要標示改動、請假」）
 c2 = staff_hr.conn()
@@ -435,9 +437,9 @@ check(w2[lday]['pending'] and w2[lday]['pending']['leave_type'] == '病假', '�
 check(w3[tday]['mark'] == 'change', '某一天改班（不是請假）標成改班')
 check(all(d['mark'] == '' for k, d in w2.items() if k != lday and not w3.get(k, {}).get('mark')), '照固定班表的日子不標')
 h = amy.get('/admin/hr/schedule').get_data(as_text=True)
-check('這兩週的班' in h and 'dw-key' in h, '我的排班有標出請假與改班的兩週班表')
+check('近兩週班表' in h and 'dw-key' in h, '我的排班有標出請假與改班的兩週班表')
 h = fel.get('/admin/hr/manage/schedules').get_data(as_text=True)
-check('大家的班表（這週＋下週）' in h and 'class="dw editable"' in h, '排班審核的大家班表標出請假與改班')
+check('全體班表（本週＋下週）' in h and 'class="dw editable"' in h, '排班審核的大家班表標出請假與改班')
 db.execute("UPDATE profiles SET start_date = '2026-12-01' WHERE username = 'amy'"); db.commit()
 
 print('請假／排班申請寄信通知')
@@ -536,7 +538,7 @@ check(staff_hr.required_files('full', '2027-01-05') == [], '不強制時誰都�
 r = post_profile(amy, {'start_date': '2026-12-15'})
 check(r.status_code == 302, '新進員工沒上傳證件也能建檔')
 _h = amy.get('/admin/hr/onboarding').get_data(as_text=True)
-check('可以不傳' in _h and 'type="file"' in _h and '必須上傳' not in _h, '表單寫可以不傳、仍可自願上傳')
+check('非必填' in _h and 'type="file"' in _h and '必須上傳' not in _h, '表單寫可以不傳、仍可自願上傳')
 post_profile(amy, {'start_date': '2025-03-01'})
 staff_hr.PHOTO_REQUIRED = True
 staff_hr.NEW_HIRE_FROM = '2000-01-01'
@@ -549,7 +551,7 @@ check('type="file"' not in _h and '證件照片' not in _h, '建檔表單沒有�
 check(staff_hr.required_files('full') == [] and staff_hr.required_files('part') == [], '正職、兼職都不用上傳照片')
 r = post_profile(amy, files={'id_front': png()})
 check(r.status_code == 302 and db.execute('SELECT COUNT(*) FROM files').fetchone()[0] == _n, '不帶照片也能存檔；硬送照片也不會存')
-check('之前上傳的證件照片' in fel.get('/admin/hr/manage/people/amy').get_data(as_text=True), '之前上傳的照片管理者照樣看得到')
+check('先前上傳的證件照片' in fel.get('/admin/hr/manage/people/amy').get_data(as_text=True), '之前上傳的照片管理者照樣看得到')
 staff_hr.PHOTO_UPLOAD = True
 
 print('辦公室網路')
@@ -577,7 +579,7 @@ check(db.execute("SELECT COUNT(*) FROM campus_networks WHERE ip = ? AND label = 
 check(clock(amy, 'break_start', ip=HOME)['ok'] and clock(amy, 'break_end', ip=HOME)['ok'], '休息開始／結束不檢查網路')
 check(clock(amy, 'out', TP[0], TP[1], ip=NEWIP)['ok'] and db.execute('SELECT COUNT(*) FROM campus_networks').fetchone()[0] == 2, '同一個位址不重複記')
 h_ = amy.get('/admin/hr/', headers={'Cf-Connecting-Ip': HOME}).get_data(as_text=True)
-check('和登記的辦公室網路不同' in h_, '打卡頁說明網路不同、定位在範圍內照樣可以打卡')
+check('與登記的辦公室網路不同' in h_, '打卡頁說明網路不同、定位在範圍內照樣可以打卡')
 check('已連上辦公室網路' in amy.get('/admin/hr/', headers={'Cf-Connecting-Ip': OFFICE}).get_data(as_text=True), '打卡頁顯示已連上辦公室網路')
 db.execute("DELETE FROM campus_networks WHERE label = '自動記下'"); db.commit()
 check(staff_hr.same_network('2001:db8:1:2::5', '2001:db8:1:2:aaaa::9') and not staff_hr.same_network('2001:db8:1:3::5', '2001:db8:1:2::5')
@@ -586,7 +588,7 @@ nid = db.execute('SELECT id FROM campus_networks').fetchone()[0]
 fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'net_del', 'slug': camp_slug, 'id': nid})
 check(db.execute('SELECT COUNT(*) FROM campus_networks').fetchone()[0] == 0, '管理者可以移除登記的網路')
 check(clock(amy, 'in', TP[0], TP[1], ip=HOME)['ok'] and clock(amy, 'out', TP[0], TP[1], ip=HOME)['ok'], '移除後又只看定位')
-check('登記我現在連的網路' in fel.get('/admin/hr/manage/settings').get_data(as_text=True), '設定頁有登記網路的按鈕')
+check('登記目前連線的網路' in fel.get('/admin/hr/manage/settings').get_data(as_text=True), '設定頁有登記網路的按鈕')
 fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'net_add', 'slug': camp_slug, 'ip': '192.168.1.5'},
          headers={'Cf-Connecting-Ip': HOME})
 fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'net_add', 'slug': camp_slug, 'ip': '不是位址'},
@@ -621,9 +623,9 @@ check(PC2 in h_ and db.execute('SELECT last_ip FROM campus_beacons').fetchone()[
 check(not clock(amy, 'in', TP[0], TP[1], ip=PC1)['ok'] and clock(amy, 'in', TP[0], TP[1], ip=PC2)['ok'] and clock(amy, 'out', TP[0], TP[1], ip=PC2)['ok'], '之後照新位址檢查')
 amy.get('/admin/hr/', headers={'Cf-Connecting-Ip': PHONE})
 check(db.execute('SELECT last_ip FROM campus_beacons').fetchone()[0] == PC2, '沒有 cookie 的裝置不會改到辦公室位址')
-check('還沒設成辦公室電腦' in app.test_client().get('/admin/hr/office').get_data(as_text=True), '別台電腦打開辦公室電腦頁面只看到說明')
+check('尚未設為辦公室電腦' in app.test_client().get('/admin/hr/office').get_data(as_text=True), '別台電腦打開辦公室電腦頁面只看到說明')
 h_ = fel.get('/admin/hr/manage/settings', headers={'Cf-Connecting-Ip': PC2}).get_data(as_text=True)
-check('就是這台電腦' in h_, '設定頁標出目前這台就是辦公室電腦')
+check('即本機' in h_, '設定頁標出目前這台就是辦公室電腦')
 bid = db.execute('SELECT id FROM campus_beacons').fetchone()[0]
 fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'pc_del', 'slug': camp_slug, 'id': bid})
 check(db.execute('SELECT COUNT(*) FROM campus_beacons').fetchone()[0] == 0 and clock(amy, 'in', TP[0], TP[1], ip=PHONE)['ok'] and clock(amy, 'out', TP[0], TP[1], ip=PHONE)['ok'], '取消辦公室電腦後回到只看定位')
@@ -633,12 +635,12 @@ _link = _re.search(r'value="(https?://[^"]+/office/setup/[^"]+)"', fel.get('/adm
 _path = _link.split('://', 1)[1].split('/', 1)[1]
 pc = app.test_client()
 _h = pc.get('/' + _path, headers={'Cf-Connecting-Ip': PC1}).get_data(as_text=True)
-check('確認，設定這台電腦' in _h and db.execute('SELECT COUNT(*) FROM campus_beacons').fetchone()[0] == 0, '設定連結不用登入就能開；只是打開不會設定（LINE 預覽不誤觸）')
+check('確認並設定此電腦' in _h and db.execute('SELECT COUNT(*) FROM campus_beacons').fetchone()[0] == 0, '設定連結不用登入就能開；只是打開不會設定（LINE 預覽不誤觸）')
 r_ = pc.post('/' + _path, headers={'Cf-Connecting-Ip': PC1})
 check(r_.status_code == 302 and 'hr_office=' in (r_.headers.get('Set-Cookie') or '') and db.execute('SELECT last_ip FROM campus_beacons').fetchone()[0] == PC1, '按下按鈕就設成辦公室電腦')
 check('正在自動回報' in pc.get('/admin/hr/office', headers={'Cf-Connecting-Ip': PC1}).get_data(as_text=True), '設定完看到回報中的頁面')
 check(not clock(amy, 'in', TP[0], TP[1], ip=PHONE)['ok'], '用連結設定後該校區以網路為準')
-check('已經失效' in app.test_client().get('/admin/hr/office/setup/abc').get_data(as_text=True), '亂打的連結顯示失效')
+check('已失效' in app.test_client().get('/admin/hr/office/setup/abc').get_data(as_text=True), '亂打的連結顯示失效')
 db.execute('DELETE FROM campus_beacons'); db.commit()
 
 print('多個校區打卡')
@@ -653,7 +655,7 @@ form = {k: v for k, v in form.items() if isinstance(v, (str, list))}
 form.pop('national_id', None); form['national_id'] = 'A123456789'
 r_ = fel.post('/admin/hr/manage/people/amy', data=form)
 check(r_.status_code == 302 and staff_hr.extra_slugs(staff_hr.profile_of('amy')) == [other], '管理者在員工資料勾其他可以打卡的校區（亂填的校區不收）')
-check('其他可以打卡的校區' in fel.get('/admin/hr/manage/people/amy').get_data(as_text=True), '員工資料頁有其他校區的勾選')
+check('其他可打卡校區' in fel.get('/admin/hr/manage/people/amy').get_data(as_text=True), '員工資料頁有其他校區的勾選')
 j = clock(amy, 'in', TY[0], TY[1])
 check(j['ok'] and db.execute("SELECT campus FROM shifts WHERE username = 'amy' AND end_at IS NULL").fetchone()[0] == other, '勾了之後在那個校區可以打卡，紀錄記在那個校區')
 h_ = amy.get('/admin/hr/').get_data(as_text=True)
@@ -661,7 +663,7 @@ check('可以打卡的校區' in h_ and 'data-campuses' in h_, '打卡頁列出�
 check(clock(amy, 'out', TY[0], TY[1])['ok'], '在那個校區下班打卡')
 check(clock(amy, 'in', TP[0], TP[1])['ok'] and clock(amy, 'out', TP[0], TP[1])['ok'], '任職校區照樣可以打卡')
 j = clock(amy, 'in', TP[0] + 0.05, TP[1])
-check(not j['ok'] and '可以打卡的校區' in j['msg'], '兩個校區都不在範圍內：說明可以打卡的校區與最近的距離')
+check(not j['ok'] and '可打卡的校區' in j['msg'], '兩個校區都不在範圍內：說明可以打卡的校區與最近的距離')
 own = dict(FORM, csrf='tok-amy', emp_type='full'); own.pop('consent')
 own['consent'] = '1'; own['campus'] = camp_slug; own['extra_campuses'] = ['hsinchu']
 amy.post('/admin/hr/onboarding', data=own)
@@ -691,7 +693,7 @@ check(r_['status'] == 'on' and any(b['end'] and b['minutes'] == 15 for b in r_['
       '休息結束後回到上班中，休息時間算對（15 分）')
 h_ = fel.get('/admin/hr/manage/live').get_data(as_text=True)
 check('上班中' in h_ and '15 分' in h_ and '合計' in h_, '管理者的即時狀態區塊顯示休息時間')
-check('今天的即時打卡狀態' in fel.get('/admin/hr/manage/people').get_data(as_text=True), '員工與工時頁最上面有即時打卡狀態')
+check('今日即時打卡狀態' in fel.get('/admin/hr/manage/people').get_data(as_text=True), '員工與工時頁最上面有即時打卡狀態')
 check(amy.get('/admin/hr/manage/live').status_code == 403, '一般員工看不到別人的即時狀態')
 check(app.test_client().get('/admin/hr/manage/live').status_code == 302, '沒登入看不到即時狀態')
 clock(amy, 'out', TP[0], TP[1])
@@ -705,6 +707,28 @@ check(boss.get('/admin/hr/').status_code == 200, '擁有者沒建檔也能進打
 check(app.test_client().get('/admin/hr/').status_code == 302, '沒登入的人會被導去登入')
 check(app.test_client().get('/dashboard/1').status_code == 200, '給主管的分享連結 /dashboard/1 照常')
 check(fel.get('/admin/students').status_code == 200, 'AI學習系統管理後台（學生審核）照常')
+
+# 更改登入帳號：打卡區資料與管理者身分一併轉移，本人改以新帳號登入
+print('更改登入帳號')
+_db = staff_hr.conn(); _n0 = _db.execute("SELECT COUNT(*) FROM shifts WHERE username = 'amy'").fetchone()[0]; _db.close()
+_boss = app.test_client()
+with _boss.session_transaction() as _s:
+    _o = admin.owner_of(admin._load_users()); _s['admin'] = admin._load_users()[_o]['version']; _s['admin_user'] = _o; _s['admin_at'] = time.time(); _s['admin_csrf'] = 'tok'
+_r = _boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'rename_user', 'new_username': 'Amy E.'}, follow_redirects=True)
+check('amy' in admin._load_users(), '有空格的帳號擋下')
+_r = _boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'rename_user', 'new_username': 'amy-e'}, follow_redirects=True)
+_us = admin._load_users()
+check('amy' not in _us and 'amy-e' in _us, '登入帳號改成新的')
+_db = staff_hr.conn()
+check(_db.execute("SELECT COUNT(*) FROM shifts WHERE username = 'amy-e'").fetchone()[0] == _n0 and _n0 > 0
+      and _db.execute("SELECT COUNT(*) FROM profiles WHERE username = 'amy-e'").fetchone()[0] == 1
+      and not staff_hr.has_user_data('amy'), '打卡紀錄與員工資料轉到新帳號')
+_db.close()
+check(amy.get('/admin/hr/').status_code == 302, '本人要用新帳號重新登入')
+if 'felicity.e' in _us and 'hr_admin' not in _us['felicity.e'] and _o != 'felicity.e':
+    _boss.post('/admin/staff/felicity.e', data={'csrf': 'tok', 'action': 'rename_user', 'new_username': 'felicity-e'})
+    _u2 = dict(admin._load_users()['felicity-e'], username='felicity-e')
+    check(staff_hr.is_hr_admin(_u2), '預設的打卡區管理者換帳號後仍是管理者')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

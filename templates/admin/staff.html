@@ -26,14 +26,14 @@
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 工作人員帳號</h1>
-<p>每個人用自己的帳號登入，後台會記下是誰開通、修改了哪個學生。工作人員可以審核開通學生、看諮詢名單；唯讀人員只能瀏覽學生資料，不能開通、修改任何東西；「官網諮詢名單」可以每個人分開開放或關閉（只有擁有者能設定，擁有者一定看得到）；所有管理者都能管理這一頁的帳號（開通申請、新增、停用、重設密碼、改身分）。</p></div>
+<p>每位人員使用個人帳號登入，後台將記錄各項開通與修改的操作人員。工作人員可審核開通學生、查看諮詢名單；唯讀人員僅可瀏覽學生資料，無法開通或修改任何項目；「官網諮詢名單」可依人員個別開放或關閉（僅擁有者可設定，擁有者固定可查看）；所有管理者皆可管理本頁帳號（開通申請、新增、停用、重設密碼、變更身分）。</p></div>
 
 {% if pending %}
 <div class="panel" style="box-shadow: 0 0 0 2px var(--warn)">
     <h2>等待開通（{{ pending|length }}）</h2>
-    <p class="muted">這些人自己在「申請工作人員帳號」註冊。確認是補習班的人之後，選擇要開成工作人員、唯讀人員（只能看學生資料）或管理者；不認識的請退回。</p>
+    <p class="muted">以下人員已自行於「申請工作人員帳號」註冊。確認為本班人員後，請選擇開通為工作人員、唯讀人員（僅可查看學生資料）或管理者；身分不明者請退回。</p>
     <table class="st">
-        <thead><tr><th>帳號</th><th>名字</th><th>申請時間</th><th>操作</th></tr></thead>
+        <thead><tr><th>帳號</th><th>名稱</th><th>申請時間</th><th>操作</th></tr></thead>
         <tbody>
         {% for u in pending %}
         <tr>
@@ -44,7 +44,7 @@
                 <input type="hidden" name="csrf" value="{{ admin_csrf }}">
                 <button class="btn small" name="action" value="approve_staff">開通為工作人員</button>
                 <button class="btn small ghost" name="action" value="approve_viewer">開通為唯讀人員</button>
-                <button class="btn small ghost" name="action" value="approve_admin" onclick="return confirm('管理者也能開通、停用其他人的帳號。確定開成管理者？')">開通為管理者</button>
+                <button class="btn small ghost" name="action" value="approve_admin" onclick="return confirm('管理者亦可開通、停用其他人員的帳號。確定開通為管理者？')">開通為管理者</button>
                 <button class="btn small danger" name="action" value="reject" onclick="return confirm('確定退回 {{ u.name }} 的申請？')">退回</button>
             </form></td>
         </tr>
@@ -56,19 +56,19 @@
 
 <div class="panel">
     <h2>直接新增帳號</h2>
-    <p class="muted">工作人員也可以自己到登入頁的「申請工作人員帳號」註冊，再由你在上面開通，這樣你就不用知道他的密碼。</p>
-    <p class="muted">先給一組臨時密碼，請當面或私訊交給本人（不要貼在群組）。本人第一次登入時會被要求改成自己的密碼。</p>
+    <p class="muted">工作人員亦可自行至登入頁「申請工作人員帳號」註冊，再由您於上方開通，如此您無須得知其密碼。</p>
+    <p class="muted">請先設定一組臨時密碼，並當面或以私訊交付本人（請勿張貼於群組）。本人首次登入時須改為自訂密碼。</p>
     {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
     <form method="post">
         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
         <div class="row3">
             <div><label class="f">帳號 <span class="tip">英文小寫或數字</span></label>
                 <input type="text" name="username" value="{{ vals.username }}" placeholder="例如 amy" autocapitalize="none" spellcheck="false" autocomplete="off" required></div>
-            <div><label class="f">名字</label>
+            <div><label class="f">名稱</label>
                 <input type="text" name="name" value="{{ vals.name }}" placeholder="例如 林小姐（桃園）" maxlength="30" required></div>
             <div><label class="f">身分</label>
                 <select name="role">{% for k, n in staff_roles.items() %}<option value="{{ k }}" {{ 'selected' if vals.role == k }}>{{ n }}</option>{% endfor %}</select></div>
-            <div><label class="f">臨時密碼 <span class="tip">至少 {{ min_pw }} 個字</span></label>
+            <div><label class="f">臨時密碼 <span class="tip">至少 {{ min_pw }} 個字元</span></label>
                 <input type="text" name="password" autocomplete="off" spellcheck="false" required></div>
         </div>
         <p></p><button class="btn">新增帳號</button>
@@ -79,22 +79,22 @@
     <h2>所有帳號</h2>
     {% set own = owner_name() %}{% set i_own = (my_name == own) %}
     <table class="st">
-        <thead><tr><th>帳號</th><th>名字／身分</th><th>最後登入</th><th>操作</th></tr></thead>
+        <thead><tr><th>帳號</th><th>名稱／身分</th><th>最後登入</th><th>操作</th></tr></thead>
         <tbody>
         {% for u in rows %}
         <tr>
-            <td><b>{{ u.username }}</b>{% if u.username == my_name %} <span class="muted">（我）</span>{% endif %}
+            <td><b>{{ u.username }}</b>{% if u.username == my_name %} <span class="muted">（本人）</span>{% endif %}
                 {% if u.username == own %}<br><span class="tag admin">擁有者</span>{% endif %}</td>
             <td>{{ u.name }}<br>
                 <span class="tag {{ u.role if u.role in ('admin', 'viewer') }}">{{ staff_roles[u.role] }}</span>
-                {% if can_view_leads(u) %}<span class="tag new">可看諮詢名單{% set sc = leads_campuses(u) %}{% if sc %}：只看{{ sc|join('、') }}{% endif %}</span>{% else %}<span class="tag">不能看諮詢名單</span>{% endif %}
-                {% if not u.active %}<span class="tag off">已停用</span>{% elif u.must_change %}<span class="tag new">等本人改密碼</span>{% endif %}</td>
-            <td class="muted">{{ u.last_login or '還沒登入過' }}<br>建立：{{ u.created_at }}</td>
+                {% if can_view_leads(u) %}<span class="tag new">可查看諮詢名單{% set sc = leads_campuses(u) %}{% if sc %}：僅限{{ sc|join('、') }}{% endif %}</span>{% else %}<span class="tag">不可查看諮詢名單</span>{% endif %}
+                {% if not u.active %}<span class="tag off">已停用</span>{% elif u.must_change %}<span class="tag new">待本人修改密碼</span>{% endif %}</td>
+            <td class="muted">{{ u.last_login or '尚未登入' }}<br>建立：{{ u.created_at }}</td>
             <td>
             {% if u.username == my_name %}
-                <a href="{{ url_for('admin.change_password') }}">改我的密碼</a>
+                <a href="{{ url_for('admin.change_password') }}">修改我的密碼</a>
             {% elif u.username == own %}
-                <span class="muted">擁有者的帳號只有本人能管理</span>
+                <span class="muted">擁有者帳號僅限本人管理</span>
             {% else %}
                 <div class="ops">
                     <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
@@ -102,6 +102,12 @@
                         <span class="opl">名稱</span>
                         <input type="text" name="name" value="{{ u.name }}" maxlength="30" autocomplete="off" required>
                         <button class="btn small ghost" name="action" value="rename">修改</button>
+                    </form>
+                    <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
+                        <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+                        <span class="opl">登入帳號</span>
+                        <input type="text" name="new_username" value="{{ u.username }}" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" required pattern="[a-z0-9][a-z0-9._-]{2,29}" title="3～30 個英文小寫字母、數字或 . _ -">
+                        <button class="btn small ghost" name="action" value="rename_user" onclick="return confirm('更改後 {{ u.name }} 須改以新帳號登入（密碼不變），打卡紀錄與權限將一併轉移。確定更改？')">更改</button>
                     </form>
                     <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
@@ -114,10 +120,10 @@
                         <span class="opl">身分／權限</span>
                         <select name="action" class="opsel" required aria-label="變更 {{ u.name }} 的身分或權限">
                             <option value="">請選擇…</option>
-                            {% if u.role != 'staff' %}<option value="make_staff">改成工作人員</option>{% endif %}
-                            {% if u.role != 'viewer' %}<option value="make_viewer" data-confirm="改成唯讀人員後，{{ u.name }} 只能瀏覽學生資料，不能開通或修改。確定？">改成唯讀</option>{% endif %}
-                            {% if u.role != 'admin' %}<option value="make_admin" data-confirm="改成管理者後，{{ u.name }} 也能新增、停用帳號。確定？">改成管理者</option>{% endif %}
-                            {% if i_own %}{% if can_view_leads(u) %}<option value="leads_off">關閉諮詢名單</option>{% else %}<option value="leads_on" data-confirm="諮詢名單有來諮詢的人的姓名、電話。確定讓 {{ u.name }} 看？">開放諮詢名單</option>{% endif %}{% endif %}
+                            {% if u.role != 'staff' %}<option value="make_staff">變更為工作人員</option>{% endif %}
+                            {% if u.role != 'viewer' %}<option value="make_viewer" data-confirm="變更為唯讀人員後，{{ u.name }} 僅可瀏覽學生資料，無法開通或修改。確定變更？">變更為唯讀人員</option>{% endif %}
+                            {% if u.role != 'admin' %}<option value="make_admin" data-confirm="變更為管理者後，{{ u.name }} 亦可新增、停用帳號。確定變更？">變更為管理者</option>{% endif %}
+                            {% if i_own %}{% if can_view_leads(u) %}<option value="leads_off">關閉諮詢名單</option>{% else %}<option value="leads_on" data-confirm="諮詢名單含諮詢者的姓名與電話。確定開放 {{ u.name }} 查看？">開放諮詢名單</option>{% endif %}{% endif %}
                         </select>
                         <button class="btn small ghost" type="submit">確定</button>
                     </form>
@@ -125,10 +131,10 @@
                     <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
                         <span class="opl">諮詢名單校區</span>
-                        <select name="campus" class="opsel" aria-label="{{ u.name }} 看得到哪個校區的諮詢名單">
+                        <select name="campus" class="opsel" aria-label="{{ u.name }} 可查看的諮詢名單校區">
                             <option value="" {{ 'selected' if not sc }}>全部校區</option>
-                            {% for n in lead_campus_names() %}<option value="{{ n }}" {{ 'selected' if sc == [n] }}>只看{{ n }}</option>{% endfor %}
-                            {% if sc|length > 1 %}<option value="" selected disabled>只看{{ sc|join('、') }}</option>{% endif %}
+                            {% for n in lead_campus_names() %}<option value="{{ n }}" {{ 'selected' if sc == [n] }}>僅限{{ n }}</option>{% endfor %}
+                            {% if sc|length > 1 %}<option value="" selected disabled>僅限{{ sc|join('、') }}</option>{% endif %}
                         </select>
                         <button class="btn small ghost" name="action" value="leads_scope">儲存</button>
                     </form>
@@ -137,9 +143,9 @@
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
                         <span class="opl">帳號</span>
                         {% if u.active %}
-                        <button class="btn small danger" name="action" value="disable" onclick="return confirm('停用後 {{ u.name }} 會馬上被登出、不能再登入。確定？')">停用這個帳號</button>
+                        <button class="btn small danger" name="action" value="disable" onclick="return confirm('停用後 {{ u.name }} 將立即被登出且無法再登入。確定停用？')">停用此帳號</button>
                         {% else %}
-                        <button class="btn small" name="action" value="enable">恢復這個帳號</button>
+                        <button class="btn small" name="action" value="enable">恢復此帳號</button>
                         {% endif %}
                     </form>
                 </div>
@@ -149,14 +155,14 @@
         {% endfor %}
         </tbody>
     </table>
-    <p class="muted">離職的人請按「停用」，不要共用帳號。停用、重設密碼、改身分後，那個人在所有裝置上都會被登出。</p>
+    <p class="muted">離職人員請點選「停用」，請勿共用帳號。停用或重設密碼後，該人員於所有裝置皆會被登出。</p>
 </div>
 
 <div class="panel">
-    <h2>最近的操作紀錄</h2>
+    <h2>近期操作紀錄</h2>
     <div class="log">
     {% for r in log %}<div>{{ r.at }}　<b>{{ r.name or r.user }}</b>　{{ r.action }}{% if r.target %}：{{ r.target }}{% endif %}</div>
-    {% else %}<div>還沒有紀錄</div>{% endfor %}
+    {% else %}<div>尚無紀錄</div>{% endfor %}
     </div>
 </div>
 <script>

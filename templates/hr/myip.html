@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>查我的網路位址｜驅勢英日韓</title>
+<title>查詢網路位址｜驅勢英日韓</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
 <style>
@@ -28,8 +28,8 @@ ol { margin: 0; padding-left: 20px; line-height: 1.8; }
   <div class="card ipbox">
     <h1>{{ icon('wifi') }} 網路位址</h1>
     <div class="ip" id="ip">{{ ip }}</div>
-    {% if hits %}<div class="chip ok">這是已登記的{{ hits|join('、') }}辦公室網路</div>
-    {% elif not ok %}<div class="chip warn">讀不到可以用來分辨校區的位址，請重新整理再試</div>{% endif %}
+    {% if hits %}<div class="chip ok">此為已登記的{{ hits|join('、') }}辦公室網路</div>
+    {% elif not ok %}<div class="chip warn">無法取得可辨識校區的位址，請重新整理後再試</div>{% endif %}
     <div><button class="btn" type="button" id="copy">複製位址</button></div>
   </div>
 </div>

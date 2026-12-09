@@ -360,7 +360,7 @@ def add_beacon(c, camp, label, by):
         if not ipaddress.ip_address((ip or '').strip()).is_global:
             raise ValueError
     except ValueError:
-        return None, '讀不到這台電腦的網路位址，請重新整理再試'
+        return None, '無法取得此電腦的網路位址，請重新整理後再試'
     token = secrets.token_urlsafe(32)
     old = request.cookies.get(BEACON_COOKIE)
     if old:     # 這台電腦原本設成別的校區：換掉
@@ -414,13 +414,13 @@ def check_network(c, campus, ip=None):
     if any(same_network(ip, n['ip']) for n in nets) or any(b['last_ip'] and same_network(ip, b['last_ip']) for b in pcs):
         return True, ''
     if pcs:
-        return False, (f"請先連上{campus['label']}的辦公室 Wi-Fi 再打卡（手機連上 Wi-Fi 就好，行動網路不用關）。"
-                       "已經連著還是不行：請先用辦公室電腦打開這個網站一次（辦公室的網路位址換了，辦公室電腦一開網站就會自動更新），再回來按打卡。"
-                       "有開 VPN 請把 www.tlc.tw 設成不走 VPN；iPhone 到 設定 → Wi‑Fi → 辦公室網路旁的 ⓘ → 關掉「限制 IP 位址追蹤」")
-    return False, (f"請先連上{campus['label']}的辦公室 Wi-Fi 再打卡（手機連上 Wi-Fi 就好，行動網路不用關）。"
-                   "有開 VPN：在 VPN App 裡把 www.tlc.tw 設成「不走 VPN／排除」就不用每次關；"
-                   "iPhone 的「iCloud 私密轉送」不用整個關，到 設定 → Wi‑Fi → 辦公室網路旁的 ⓘ → 關掉「限制 IP 位址追蹤」即可。"
-                   "都試過還是不行，請管理者到「校區與設定」重新登記網路")
+        return False, (f"請先連接{campus['label']}的辦公室 Wi-Fi 後再打卡（手機連接 Wi-Fi 即可，無須關閉行動網路）。"
+                       "若已連接仍無法打卡：請先以辦公室電腦開啟本網站一次（辦公室網路位址變更時，辦公室電腦開啟網站後即自動更新），再重新打卡。"
+                       "如有使用 VPN，請將 www.tlc.tw 設為不經 VPN；iPhone 請至 設定 → Wi‑Fi → 辦公室網路旁的 ⓘ → 關閉「限制 IP 位址追蹤」")
+    return False, (f"請先連接{campus['label']}的辦公室 Wi-Fi 後再打卡（手機連接 Wi-Fi 即可，無須關閉行動網路）。"
+                   "如有使用 VPN：請於 VPN App 將 www.tlc.tw 設為「不經 VPN／排除」，即無須每次關閉；"
+                   "iPhone 的「iCloud 私密轉送」無須完全關閉，至 設定 → Wi‑Fi → 辦公室網路旁的 ⓘ → 關閉「限制 IP 位址追蹤」即可。"
+                   "若仍無法打卡，請管理者至「校區與設定」重新登記網路")
 
 
 AUTO_NET_LABEL = '自動記下'
@@ -475,8 +475,8 @@ def locate_campus(camps, data):
     if far and len(camps) > 1:
         t = min(far, key=lambda t: t[2])
         names = '、'.join(x['label'] for x in camps)
-        return (t[0], False, t[2], f"你現在不在可以打卡的校區範圍內（{names}）。最近的是{t[0]['label']}，約 {t[2]} 公尺，"
-                                   f"要在 {t[0]['radius']} 公尺內才能打卡。請到校區再打卡", t[4], t[5])
+        return (t[0], False, t[2], f"您目前不在可打卡的校區範圍內（{names}）。距離最近的是{t[0]['label']}，約 {t[2]} 公尺，"
+                                   f"須在 {t[0]['radius']} 公尺範圍內方可打卡。請抵達校區後再打卡", t[4], t[5])
     return (far or tries)[0]
 
 
@@ -486,17 +486,17 @@ def check_location(campus, data):
         lat, lng = float(data.get('lat')), float(data.get('lng'))
         acc = float(data.get('acc') or 0)
     except (TypeError, ValueError):
-        return False, None, '沒有收到定位，請允許瀏覽器使用位置後再按一次', None, None
+        return False, None, '未取得定位資料，請允許瀏覽器使用位置後再試一次', None, None
     if not (-90 <= lat <= 90 and -180 <= lng <= 180):
         return False, None, '定位資料不正確', None, None
     if campus is None or campus['lat'] is None:
-        return False, None, '你的任職校區還沒設定位置，請找打卡區管理者在「校區設定」設定', lat, lng
+        return False, None, '您的任職校區尚未設定位置，請洽打卡區管理者於「校區與設定」設定', lat, lng
     if acc > MAX_ACCURACY:
-        return False, None, f'定位誤差太大（約 {int(acc)} 公尺），請開啟手機的「精確位置」、到窗邊再試一次', lat, lng
+        return False, None, f'定位誤差過大（約 {int(acc)} 公尺），請開啟手機的「精確位置」並移至窗邊後再試一次', lat, lng
     dist = distance_m(lat, lng, campus['lat'], campus['lng'])
     if dist - min(acc, ACCURACY_ALLOW) > campus['radius']:
-        return False, int(dist), (f"你現在離{campus['label']}約 {int(dist)} 公尺，要在 {campus['radius']} 公尺內才能打卡。"
-                                  f"請到校區再打卡"), lat, lng
+        return False, int(dist), (f"您目前距離{campus['label']}約 {int(dist)} 公尺，須在 {campus['radius']} 公尺範圍內方可打卡。"
+                                  f"請抵達校區後再打卡"), lat, lng
     return True, int(dist), '', lat, lng
 
 
@@ -527,6 +527,27 @@ def is_hr_admin(u=None):
     return u.get('username') in DEFAULT_HR_ADMINS
 
 
+def has_user_data(username):
+    """打卡區有沒有綁在這個帳號上的資料（更改登入帳號前檢查新帳號是乾淨的）。"""
+    c = conn()
+    try:
+        return any(c.execute(f'SELECT 1 FROM {t} WHERE username = ? LIMIT 1', (username,)).fetchone()
+                   for t in ('profiles', 'files', 'ann_signs', 'shifts', 'schedules'))
+    finally:
+        c.close()
+
+
+def rename_user(old, new):
+    """工作人員更改登入帳號時，把打卡區綁在舊帳號上的資料（員工資料、證件、打卡、排班、公告簽名）轉到新帳號。"""
+    c = conn()
+    try:
+        for table in ('profiles', 'files', 'ann_signs', 'shifts', 'schedules'):
+            c.execute(f'UPDATE {table} SET username = ? WHERE username = ?', (new, old))
+        c.commit()
+    finally:
+        c.close()
+
+
 def staff_accounts():
     """可以打卡的人：所有已開通、沒停用的工作人員帳號（擁有者除外，除非他也建了檔）。"""
     users = admin._load_users()
@@ -547,7 +568,7 @@ def hr_login(view):
             if not token or token != session.get('admin_csrf'):
                 if request.is_json:
                     return jsonify(ok=False, msg='頁面已過期，請重新整理'), 400
-                abort(400, description='表單已過期，請重新整理頁面再送出一次')
+                abort(400, description='表單已過期，請重新整理頁面後再次送出')
         if u.get('must_change'):
             return redirect(url_for('admin.change_password'))
         return view(*a, **kw)
@@ -559,7 +580,7 @@ def hr_admin_required(view):
     @hr_login
     def wrapper(*a, **kw):
         if not is_hr_admin():
-            abort(403, description='這個頁面只有打卡區管理者能使用')
+            abort(403, description='此頁面僅限打卡區管理者使用')
         return view(*a, **kw)
     return wrapper
 
@@ -586,7 +607,7 @@ def profile_required(view):
     @hr_login
     def wrapper(*a, **kw):
         if not profile_of(me()['username']):
-            flash('第一次使用打卡區，請先填寫員工資料（建檔）。', 'warn')
+            flash('首次使用打卡區，請先填寫員工資料（建檔）。', 'warn')
             return redirect(url_for('hr.onboarding'))
         return view(*a, **kw)
     return wrapper
@@ -620,7 +641,7 @@ PHONE_RE = re.compile(r'^(09\d{8}|0\d{1,3}-?\d{6,8}(#\d+)?)$')
 def required_fields(emp_type):
     base = ['name', 'gender', 'birthday', 'phone', 'national_id', 'address', 'emergency_name', 'emergency_phone',
             'campus']       # 到職日期不必填（2026-12-09 使用者要求）：沒填＝當現職員工、免上傳證件，特休等填了才算
-    return base + (['education', 'school'] if emp_type == 'full' else [])
+    return base + ['education', 'school']   # 正職、兼職都要填學歷（2026-12-09 使用者要求「都要填學歷」）；畢業證書照片仍只有正職
 
 
 # 證件照片（2026-12-09 使用者公告）：新進員工必須上傳身分證正反面（正職另加畢業證書）才能完成建檔；
@@ -658,7 +679,7 @@ def sniff_image(data):
 def save_photo(c, username, kind, storage):
     data = storage.read(MAX_PHOTO + 1)
     if len(data) > MAX_PHOTO:
-        return f'{FILE_KINDS[kind]}的照片太大（上限 8MB）'
+        return f'{FILE_KINDS[kind]}的照片檔案過大（上限 8MB）'
     mime = sniff_image(data)
     if not mime:
         return f'{FILE_KINDS[kind]}請上傳 JPG、PNG 或 WEBP 照片'
@@ -697,17 +718,17 @@ def profile_form(username, existing, by_admin=False):
     if vals['education'] and vals['education'] not in EDUCATION:
         return '請選擇最高學歷', vals
     if not national_id_ok(vals['national_id']):
-        return '身分證字號格式不對（例如 A123456789），請再檢查一次', vals
+        return '身分證字號格式不正確（例如 A123456789），請再次確認', vals
     for k in ('phone', 'emergency_phone'):
         if not PHONE_RE.match(vals[k]):
-            return f'{FIELD_NAMES[k]}格式不對（手機 09 開頭 10 碼，市話請加區碼）', vals
+            return f'{FIELD_NAMES[k]}格式不正確（手機為 09 開頭 10 碼，市話請加區碼）', vals
     for k in ('birthday', 'start_date'):
         if k == 'start_date' and not vals[k]:
             continue
         try:
             datetime.strptime(vals[k], '%Y-%m-%d')
         except ValueError:
-            return f'{FIELD_NAMES[k]}格式不對', vals
+            return f'{FIELD_NAMES[k]}格式不正確', vals
     slugs = {x['slug'] for x in campuses()}
     if vals['campus'] not in slugs:
         return '請選擇任職校區', vals
@@ -756,7 +777,7 @@ def onboarding():
         error, vals = profile_form(u['username'], existing)
         if not error:
             admin.log_action('打卡區建檔' if not existing else '修改自己的員工資料', u['username'])
-            flash('員工資料已儲存。' if existing else '建檔完成！以後就可以打卡了。')
+            flash('員工資料已儲存。' if existing else '建檔完成，即日起可使用打卡功能。')
             return redirect(url_for('hr.home'))
     return render_template('hr/onboarding.html', vals=vals, existing=existing, error=error, by_admin=False,
                            campuses=campuses(), genders=GENDERS, education=EDUCATION, file_kinds=FILE_KINDS, photo_upload=PHOTO_UPLOAD, new_hire_from=NEW_HIRE_FROM if PHOTO_REQUIRED else '9999-12-31', photo_required=PHOTO_REQUIRED, extra=extra_slugs(vals),
@@ -859,35 +880,35 @@ def clock():
                 remember_network(c, camp, ip, u)
             if action == 'in':
                 if s:
-                    return jsonify(ok=False, msg='你已經在上班中了')
+                    return jsonify(ok=False, msg='您目前已在上班中')
                 c.execute('INSERT INTO shifts (username, campus, start_at, start_lat, start_lng, start_dist, start_ip) '
                           'VALUES (?, ?, ?, ?, ?, ?, ?)', (u['username'], camp['slug'], now, lat, lng, dist, ip))
                 msg = f"上班打卡成功（{fmt(now, '%H:%M')}，{camp['label']}）"
             else:
                 if not s:
-                    return jsonify(ok=False, msg='你還沒有上班打卡')
+                    return jsonify(ok=False, msg='您尚未上班打卡')
                 c.execute('UPDATE breaks SET end_at = ? WHERE shift_id = ? AND end_at IS NULL', (now, s['id']))
                 c.execute('UPDATE shifts SET end_at = ?, end_lat = ?, end_lng = ?, end_dist = ?, end_ip = ? WHERE id = ?',
                           (now, lat, lng, dist, ip, s['id']))
                 c.commit()
                 _t, _r, work = shift_seconds(dict(s, end_at=now), breaks_of(c, s['id']))
-                msg = f"下班打卡成功（{fmt(now, '%H:%M')}），今天這段工作 {hm(work)}"
+                msg = f"下班打卡成功（{fmt(now, '%H:%M')}），本段工時 {hm(work)}"
         elif action in ('break_start', 'break_end'):
             if not s:
-                return jsonify(ok=False, msg='要先上班打卡才能休息')
+                return jsonify(ok=False, msg='須先上班打卡方可開始休息')
             opened = c.execute('SELECT id FROM breaks WHERE shift_id = ? AND end_at IS NULL', (s['id'],)).fetchone()
             if action == 'break_start':
                 if opened:
-                    return jsonify(ok=False, msg='已經在休息中了')
+                    return jsonify(ok=False, msg='目前已在休息中')
                 c.execute('INSERT INTO breaks (shift_id, start_at) VALUES (?, ?)', (s['id'], now))
                 msg = f"休息開始（{fmt(now, '%H:%M')}）"
             else:
                 if not opened:
-                    return jsonify(ok=False, msg='目前沒有在休息')
+                    return jsonify(ok=False, msg='目前不在休息中')
                 c.execute('UPDATE breaks SET end_at = ? WHERE id = ?', (now, opened['id']))
                 msg = f"休息結束（{fmt(now, '%H:%M')}），繼續計時"
         else:
-            return jsonify(ok=False, msg='不認得的操作'), 400
+            return jsonify(ok=False, msg='無法辨識的操作'), 400
         c.commit()
         return jsonify(ok=True, msg=msg, state=state_of(c, u['username']))
     finally:
@@ -1098,19 +1119,19 @@ def rest_minutes_arg():
 
 def check_manual_times(start, end, rest):
     if not start:
-        return '請填上班時間'
+        return '請填寫上班時間'
     if end is not None and end <= start:
-        return '時間不對：下班要晚於上班'
+        return '時間有誤：下班時間須晚於上班時間'
     if end and end - start > 24 * 3600:
-        return '時間不對：一段不能超過 24 小時'
+        return '時間有誤：單段不得超過 24 小時'
     if rest is not None and rest < 0:
         return '休息時間請填 0～720 分鐘'
     if rest and end and rest * 60 >= end - start:
-        return '休息時間不能比上班時間長'
+        return '休息時間不得超過上班時間'
     if rest and not end:
-        return '要先填下班時間才能設定休息'
+        return '須先填寫下班時間方可設定休息'
     if start > now_ts() + 3600:
-        return '不能登記還沒到的時間'
+        return '不得登記尚未到達的時間'
     return ''
 
 
@@ -1137,14 +1158,14 @@ def shift_new():
     back = url_for('hr.calendar', user=who, month=(tw(start).strftime('%Y-%m') if start else None))
     error = check_manual_times(start, end, rest)
     if not error and not end:
-        error = '補登要填下班時間'
+        error = '補登須填寫下班時間'
     if not error and not note:
-        error = '請寫補登原因（例如 忘記打卡、外出上課）'
+        error = '請填寫補登原因（例如 忘記打卡、外出上課）'
     c = conn()
     try:
         if not error and c.execute('SELECT 1 FROM shifts WHERE username = ? AND start_at < ? AND (end_at IS NULL OR end_at > ?)',
                                    (who, end, start)).fetchone():
-            error = '這段時間和已經有的打卡紀錄重疊，請直接修正那一筆'
+            error = '此時段與既有打卡紀錄重疊，請直接修正該筆紀錄'
         if error:
             flash(error, 'warn')
             return redirect(back)
@@ -1174,7 +1195,7 @@ def shift_edit(shift_id):
             c.execute('DELETE FROM shifts WHERE id = ?', (shift_id,))
             c.commit()
             admin.log_action(f"刪除打卡紀錄（{fmt(s['start_at'], '%Y-%m-%d %H:%M')}）", s['username'])
-            flash('已刪除這筆打卡紀錄')
+            flash('已刪除此筆打卡紀錄')
             return redirect(back)
         start = parse_local(request.form.get('start'))
         end = parse_local(request.form.get('end')) if request.form.get('end') else None
@@ -1182,7 +1203,7 @@ def shift_edit(shift_id):
         rest = rest_minutes_arg()
         error = check_manual_times(start, end, rest)
         if not error and not note:
-            error = '請寫修正原因（例如 忘記下班打卡）'
+            error = '請填寫修正原因（例如 忘記下班打卡）'
         if error:
             flash(error, 'warn')
             return redirect(back)
@@ -1239,23 +1260,23 @@ def announcement(ann_id):
         if request.method == 'POST':
             sig = request.form.get('signature') or ''
             if mine:
-                flash('你已經簽過了')
+                flash('您已完成簽名')
             elif not sig.startswith('data:image/png;base64,') or len(sig) > 300_000:
-                flash('請先在框框裡簽名', 'warn')
+                flash('請先於框內簽名', 'warn')
             else:
                 try:
                     raw = base64.b64decode(sig.split(',', 1)[1], validate=True)
                 except ValueError:
                     raw = b''
                 if sniff_image(raw) != 'image/png' or len(raw) < 500:
-                    flash('請先在框框裡簽名', 'warn')
+                    flash('請先於框內簽名', 'warn')
                 else:
                     prof = profile_of(u['username'], c)
                     c.execute('INSERT INTO ann_signs (ann_id, username, name, signed_at, signature) VALUES (?, ?, ?, ?, ?)',
                               (ann_id, u['username'], prof['name'] if prof else u.get('name'), now_ts(), sig))
                     c.commit()
                     admin.log_action(f'簽收公告「{a["title"]}」', u['username'])
-                    flash('已簽名確認，謝謝！')
+                    flash('已完成簽名確認，謝謝。')
                     nxt = unsigned_announcements(c, u['username'])
                     return redirect(url_for('hr.announcement', ann_id=nxt[0]['id']) if nxt else url_for('hr.home'))
             return redirect(url_for('hr.announcement', ann_id=ann_id))
@@ -1276,13 +1297,13 @@ def manage_announcements():
                 title = (request.form.get('title') or '').strip()[:100]
                 body = (request.form.get('body') or '').strip()[:5000]
                 if not title or not body:
-                    flash('公告要有標題和內容', 'warn')
+                    flash('公告須填寫標題與內容', 'warn')
                 else:
                     c.execute('INSERT INTO announcements (title, body, author, author_name, created_at) VALUES (?, ?, ?, ?, ?)',
                               (title, body, u['username'], u.get('name') or u['username'], now_ts()))
                     c.commit()
                     admin.log_action(f'發布內部公告「{title}」')
-                    flash('公告已發布，員工進打卡區就會看到，要簽名確認')
+                    flash('公告已發布，員工進入打卡區時即會看到，並須簽名確認')
             elif action in ('archive', 'restore'):
                 aid = int(request.form.get('id') or 0)
                 c.execute('UPDATE announcements SET archived = ? WHERE id = ?', (1 if action == 'archive' else 0, aid))
@@ -1338,9 +1359,9 @@ def parse_items(weekly=True):
             if not s and not e:
                 continue
             if not (TIME_RE.match(s) and TIME_RE.match(e)):
-                return '時間格式不對', items
+                return '時間格式不正確', items
             if e <= s:
-                return f"{('星期' + WEEKDAYS[wd]) if weekly else '這天'}的下班時間要晚於上班時間", items
+                return f"{('星期' + WEEKDAYS[wd]) if weekly else '當日'}的下班時間須晚於上班時間", items
             items.append(dict(wd=wd, start=s, end=e) if weekly else dict(start=s, end=e))
     items.sort(key=lambda x: (x.get('wd', 0), x['start']))
     return None, items
@@ -1447,10 +1468,10 @@ def schedule():
             if kind not in ('initial', 'change', 'temp'):
                 abort(400)
             if kind == 'initial' and (weekly or pending):
-                flash('你已經填過固定班表了，要改請用「申請更改」', 'warn')
+                flash('您已填寫過固定班表，如需變更請使用「長期更改固定班表」', 'warn')
                 return redirect(url_for('hr.schedule'))
             if kind == 'change' and pending:
-                flash('你已經有一份更改申請在等審核，請先等主管審核或撤回', 'warn')
+                flash('您已有一份更改申請待審核，請待主管審核完成或先行撤回', 'warn')
                 return redirect(url_for('hr.schedule'))
             if kind == 'change' and not weekly:
                 kind = 'initial'
@@ -1461,12 +1482,12 @@ def schedule():
                 day = request.form.get('day') or ''
                 try:
                     if datetime.strptime(day, '%Y-%m-%d').date() < today_tw() - timedelta(days=7):
-                        error = '臨時變動只能申請最近一週以後的日期'
+                        error = '單日變動僅可申請最近一週以後的日期'
                 except ValueError:
                     error = '請選擇日期'
                 leave_type = (request.form.get('leave_type') or '').strip()
                 if not reason and not error and not leave_type:
-                    error = '請寫原因（例如代班、調課）'
+                    error = '請填寫原因（例如代班、調課）'
                 if leave_type and leave_type not in LEAVE_TYPES:
                     error = error or '假別不正確'
                 if leave_type and not error:
@@ -1475,16 +1496,16 @@ def schedule():
                     except ValueError:
                         leave_hours = 0
                     if not (0.5 <= leave_hours <= 24):
-                        error = '請填請假時數（半小時為單位）'
+                        error = '請填寫請假時數（以半小時為單位）'
                 if leave_type == '特休' and not error:
                     bal = leave_balance(c, u['username'], profile_of(u['username'], c), date.fromisoformat(day))
                     if not bal:
-                        error = '你那天還沒有特休可以請（正職到職滿 6 個月才有）'
+                        error = '您於該日尚無特休可申請（正職到職滿 6 個月起方有特休）'
                     elif leave_hours > bal['left']:
-                        error = '特休不夠：那個年度只剩 ' + fmt_hours(bal['left'])
+                        error = '特休時數不足：該年度僅剩 ' + fmt_hours(bal['left'])
             elif not error:
                 if not items:
-                    error = '請至少填一個時段'
+                    error = '請至少填寫一個時段'
                 effective = request.form.get('effective') or ''
                 if kind == 'initial':
                     effective = (profile_of(u['username'], c) or {}).get('start_date') or today_tw().isoformat()
@@ -1492,9 +1513,9 @@ def schedule():
                     try:
                         datetime.strptime(effective, '%Y-%m-%d')
                     except ValueError:
-                        error = error or '請選擇從哪一天開始'
+                        error = error or '請選擇生效日期'
                     if not reason and not error:
-                        error = '請寫更改的原因'
+                        error = '請填寫更改原因'
             if error:
                 flash(error, 'warn')
                 return redirect(url_for('hr.schedule', tab=kind))
@@ -1511,7 +1532,7 @@ def schedule():
                 pass        # 通知信出錯不能影響申請
             admin.log_action({'initial': '送出固定班表', 'change': '申請更改班表', 'temp': f'申請請假／改班（{day}）' + (f'・{leave_type} {leave_hours:g} 小時' if leave_type else '')}[kind],
                              u['username'])
-            flash('已送出，等主管審核。審核結果會顯示在這一頁。')
+            flash('已送出，待主管審核。審核結果將顯示於本頁。')
             return redirect(url_for('hr.schedule'))
         reqs = requests_of(c, u['username'])
         bal = leave_balance(c, u['username'], profile_of(u['username'], c))
@@ -1560,25 +1581,25 @@ def manage_schedule_edit(username):
                     ts = now_ts()
                     n = c.execute("UPDATE schedules SET status = 'cancelled', reviewed_by = ?, reviewed_at = ?, review_note = ? "
                                   "WHERE username = ? AND kind = 'temp' AND status = 'approved' AND day = ?",
-                                  (admin.staff_name(), ts, '管理者恢復照固定班表', username, day)).rowcount
+                                  (admin.staff_name(), ts, '管理者恢復為固定班表', username, day)).rowcount
                     c.execute("UPDATE schedules SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = ? "
                               "WHERE username = ? AND kind = 'temp' AND status = 'pending' AND day = ?",
-                              (admin.staff_name(), ts, '管理者已直接調整這一天', username, day))
+                              (admin.staff_name(), ts, '管理者已直接調整當日班表', username, day))
                     c.commit()
-                    admin.log_action(f'恢復照固定班表（{day}）', username)
-                    flash(f'{day} 已恢復照固定班表' if n else f'{day} 本來就是照固定班表')
+                    admin.log_action(f'恢復為固定班表（{day}）', username)
+                    flash(f'{day} 已恢復為固定班表' if n else f'{day} 原本即依固定班表')
                     return redirect(back_to(username))
                 leave_type = (request.form.get('leave_type') or '').strip() if day_type == 'leave' else ''
                 if day_type == 'leave' and not leave_type:
-                    error = error or '請選假別'
+                    error = error or '請選擇假別'
                 if day_type == 'overtime':
                     overtime = 1
                     if not items:
-                        error = error or '加班請填那天的上班時間'
+                        error = error or '加班請填寫當日上班時間'
                     elif not error:
                         ot_hours = overtime_hours(c, username, datetime.strptime(day, '%Y-%m-%d').date(), items)
                         if ot_hours <= 0:
-                            error = '這段時間沒有比固定班表多，不算加班；只是換時段請選「改班」'
+                            error = '此時段未超出固定班表時數，不計為加班；僅調整時段者請選擇「改班」'
                 if leave_type and leave_type not in LEAVE_TYPES:
                     error = error or '假別不正確'
                 if leave_type and not error:
@@ -1587,15 +1608,15 @@ def manage_schedule_edit(username):
                     except ValueError:
                         leave_hours = 0
                     if not (0.5 <= leave_hours <= 24):
-                        error = '請填請假時數（半小時為單位）'
+                        error = '請填寫請假時數（以半小時為單位）'
             else:
                 effective = request.form.get('effective') or ''
                 try:
                     datetime.strptime(effective, '%Y-%m-%d')
                 except ValueError:
-                    error = error or '請選擇從哪一天開始'
+                    error = error or '請選擇生效日期'
                 if not items and not error:
-                    error = '請至少填一個時段'
+                    error = '請至少填寫一個時段'
             if error:
                 flash(error, 'warn')
                 return redirect(back_to(username))
@@ -1610,7 +1631,7 @@ def manage_schedule_edit(username):
             if kind == 'temp':
                 c.execute("UPDATE schedules SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = ? "
                           "WHERE username = ? AND kind = 'temp' AND status = 'pending' AND day = ?",
-                          (admin.staff_name(), ts, '管理者已直接調整這一天', username, day))
+                          (admin.staff_name(), ts, '管理者已直接調整當日班表', username, day))
             else:
                 c.execute("UPDATE schedules SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = ? "
                           "WHERE username = ? AND kind IN ('initial', 'change') AND status = 'pending'",
@@ -1638,7 +1659,7 @@ def manage_schedules():
             action = request.form.get('action')
             r = c.execute("SELECT * FROM schedules WHERE id = ? AND status = 'pending'", (sid,)).fetchone()
             if not r:
-                flash('這個申請已經處理過了', 'warn')
+                flash('此申請已處理完畢', 'warn')
             elif action in ('approve', 'reject'):
                 c.execute('UPDATE schedules SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ?',
                           ('approved' if action == 'approve' else 'rejected', admin.staff_name(), now_ts(),
@@ -1706,8 +1727,8 @@ def admin_alerts(c):
 
 
 LIVE_ORDER = {'break': 0, 'on': 1, 'late': 2, 'wait': 3, 'done': 4, 'leave': 5, 'off': 6}
-LIVE_LABEL = {'break': '休息中', 'on': '上班中', 'late': '還沒打卡', 'wait': '還沒到上班時間', 'done': '已下班',
-              'leave': '今天請假', 'off': '今天沒排班'}
+LIVE_LABEL = {'break': '休息中', 'on': '上班中', 'late': '尚未打卡', 'wait': '尚未到上班時間', 'done': '已下班',
+              'leave': '今日請假', 'off': '今日無排班'}
 
 
 def live_board(c, people=None):
@@ -1855,7 +1876,7 @@ def manage_file(file_id):
 # 沒填過就不寄（使用者說信箱另外定）。在背景寄，寄失敗不影響申請，結果記在 instance/mail_log.txt
 # ---------------------------------------------------------------------------
 
-REQ_KIND_NAMES = {'initial': '第一次固定班表', 'change': '長期更改班表', 'temp': '請假／某一天改班'}
+REQ_KIND_NAMES = {'initial': '首次固定班表', 'change': '長期更改班表', 'temp': '請假／單日改班'}
 EMAIL_RE = re.compile(r'^[^@\s,]+@[^@\s,]+\.[^@\s,]+$')
 
 
@@ -1894,10 +1915,10 @@ def request_mail(name, kind, row):
         if row.get('leave_type'):
             lines.append(f"假別：{row['leave_type']}　{fmt_hours(row.get('leave_hours') or 0)}")
         segs = '、'.join(f"{x['start']}–{x['end']}" for x in row.get('items') or [])
-        lines.append('那天的班：' + (segs or '整天不上班'))
+        lines.append('當日班表：' + (segs or '全天不上班'))
     else:
         if row.get('effective'):
-            lines.append(f"從哪天開始：{row['effective']}")
+            lines.append(f"生效日期：{row['effective']}")
         by_day = {}
         for x in row.get('items') or []:
             by_day.setdefault(x.get('wd'), []).append(f"{x['start']}–{x['end']}")
@@ -1908,8 +1929,8 @@ def request_mail(name, kind, row):
     import school_site
     link = (school_site.base_url() or 'https://www.tlc.tw').rstrip('/') + '/admin/hr/manage/schedules'
     subject = f"【排班申請】{name} {kn}" + (f"（{row.get('day')}{'・' + row['leave_type'] if row.get('leave_type') else ''}）" if kind == 'temp' else '')
-    body = ('打卡區有一筆新的申請等你審核：\n\n' + '\n'.join(lines) +
-            f'\n\n到這裡審核：{link}\n（要先登入工作人員後台）\n\n這封信是打卡區自動寄出的，不用回覆。')
+    body = ('打卡區有一筆新的申請待您審核：\n\n' + '\n'.join(lines) +
+            f'\n\n審核連結：{link}\n（須先登入工作人員後台）\n\n此信件由打卡區系統自動寄出，請勿直接回覆。')
     return subject, body
 
 
@@ -1979,7 +2000,7 @@ def manage_settings():
                 if not (21 <= lat <= 27 and 118 <= lng <= 123) or not (30 <= radius <= 2000):
                     raise ValueError
             except (TypeError, ValueError):
-                flash('座標或範圍不對：座標要在台灣（例如 25.0445, 121.5148），範圍 30～2000 公尺', 'warn')
+                flash('座標或範圍有誤：座標須位於台灣（例如 25.0445, 121.5148），範圍為 30～2000 公尺', 'warn')
                 return redirect(url_for('hr.manage_settings'))
             c = conn()
             c.execute('UPDATE campuses SET lat = ?, lng = ?, radius = ?, updated_by = ?, updated_at = ? WHERE slug = ?',
@@ -2001,23 +2022,23 @@ def manage_settings():
                     try:
                         addr = ipaddress.ip_address(ip)
                     except ValueError:
-                        flash('網路位址格式不對，請照「查我的網路位址」頁面上的整串複製貼上' if typed
-                              else '讀不到你現在的網路位址，請重新整理再試', 'warn')
+                        flash('網路位址格式不正確，請完整複製「查詢網路位址」頁面顯示的位址後貼上' if typed
+                              else '無法取得您目前的網路位址，請重新整理後再試', 'warn')
                         return redirect(url_for('hr.manage_settings'))
                     if typed and not addr.is_global:
-                        flash('這是區域網路內部的位址（例如 192.168 開頭），不能用來分辨校區；'
-                              '請在校區打開「查我的網路位址」頁面，照上面顯示的位址填', 'warn')
+                        flash('此為區域網路內部位址（例如 192.168 開頭），無法用於辨識校區；'
+                              '請於校區開啟「查詢網路位址」頁面，依頁面顯示的位址填寫', 'warn')
                         return redirect(url_for('hr.manage_settings'))
                     ip = str(addr)
                     if any(same_network(ip, n['ip']) for n in campus_networks(c, slug)):
-                        flash(f"你現在的網路已經登記在{camp['label']}了")
+                        flash(f"您目前的網路已登記於{camp['label']}")
                     else:
                         label = (request.form.get('label') or '').strip()[:40]
                         c.execute('INSERT INTO campus_networks (campus, ip, label, added_by, added_at) VALUES (?, ?, ?, ?, ?)',
                                   (slug, ip, label, admin.staff_name(), admin._now()))
                         c.commit()
                         admin.log_action(f"登記辦公室網路（{camp['label']}：{ip}{'，手動輸入' if typed else ''}）")
-                        flash(f"已登記：之後{camp['label']}的員工要連著這個網路（{ip}）才能上下班打卡")
+                        flash(f"已登記：此後{camp['label']}的員工須連接此網路（{ip}）方可上下班打卡")
                 else:
                     nid = int(request.form.get('id') or 0)
                     row = c.execute('SELECT * FROM campus_networks WHERE id = ? AND campus = ?', (nid, slug)).fetchone()
@@ -2026,7 +2047,7 @@ def manage_settings():
                         c.commit()
                         admin.log_action(f"移除辦公室網路（{camp['label']}：{row['ip']}）")
                         left = campus_networks(c, slug)
-                        flash(f"已移除 {row['ip']}" + ('' if left else f"；{camp['label']}現在不檢查網路，只看定位"))
+                        flash(f"已移除 {row['ip']}" + ('' if left else f"；{camp['label']}目前不檢查網路，僅檢查定位"))
             finally:
                 c.close()
         elif action in ('pc_set', 'pc_del'):
@@ -2043,8 +2064,8 @@ def manage_settings():
                     if not cookie:
                         flash(err, 'warn')
                         return redirect(url_for('hr.manage_settings'))
-                    flash(f"這台電腦已設成{camp['label']}的辦公室電腦：之後它開著這個網站就會自動回報辦公室的網路位址，"
-                          f"{camp['label']}的員工要連著辦公室網路才能上下班打卡")
+                    flash(f"此電腦已設為{camp['label']}的辦公室電腦：此後開啟本網站時將自動回報辦公室網路位址，"
+                          f"{camp['label']}的員工須連接辦公室網路方可上下班打卡")
                     return set_beacon_cookie(redirect(url_for('hr.manage_settings')), cookie)
                 else:
                     bid = int(request.form.get('id') or 0)
@@ -2061,7 +2082,7 @@ def manage_settings():
             mails = [x.strip() for x in re.split(r'[,，;；\s]+', raw) if x.strip()]
             bad = [m for m in mails if not EMAIL_RE.match(m)]
             if bad or len(mails) > 10:
-                flash('電子郵件格式不對：' + '、'.join(bad[:3]) if bad else '最多 10 個信箱', 'warn')
+                flash('電子郵件格式不正確：' + '、'.join(bad[:3]) if bad else '最多 10 個信箱', 'warn')
                 return redirect(url_for('hr.manage_settings'))
             set_setting('notify_email', ', '.join(mails))
             admin.log_action('設定排班／請假通知信箱：' + (', '.join(mails) or '不寄'))
@@ -2070,20 +2091,20 @@ def manage_settings():
             import lead_mail
             to, cfg = notify_emails(), lead_mail.load_config()
             if not cfg:
-                flash('網站還沒設定寄件帳號，寄不出去', 'warn')
+                flash('系統尚未設定寄件帳號，無法寄送', 'warn')
             elif not to:
-                flash('還沒有填通知信箱', 'warn')
+                flash('尚未填寫通知信箱', 'warn')
             else:
                 try:
-                    lead_mail.send(cfg, to, '【排班申請】測試信', '這是打卡區的測試信。之後有新的請假或排班申請，會寄到這個信箱。')
+                    lead_mail.send(cfg, to, '【排班申請】測試信', '此為打卡區測試信。日後如有新的請假或排班申請，將寄送至此信箱。')
                     lead_mail.log('排班申請通知測試信已寄出')
-                    flash('測試信已寄到：' + ', '.join(to))
+                    flash('測試信已寄送至：' + ', '.join(to))
                 except Exception as e:
                     lead_mail.log(f'排班申請通知測試信失敗：{type(e).__name__}: {e}')
                     flash('寄送失敗，請稍後再試', 'warn')
         elif action in ('hr_on', 'hr_off'):
             if not owner:
-                abort(403, description='只有擁有者或 admin 帳號能指定打卡區管理者')
+                abort(403, description='僅擁有者或 admin 帳號可指定打卡區管理者')
             target = request.form.get('username')
 
             def change(users):

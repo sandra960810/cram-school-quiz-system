@@ -2,22 +2,22 @@
 {% block title %}建立管理者帳號{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('lock') }} 建立管理者帳號</h1>
-<p>管理者可以審核開通學生，也能幫其他工作人員開帳號、停用帳號、重設密碼。</p></div>
+<p>管理者可審核開通學生，並可為其他工作人員新增帳號、停用帳號及重設密碼。</p></div>
 <div class="panel" style="max-width:460px">
 {% if not local %}
-    <div class="flash warn">為了安全，管理者帳號只能在櫃台電腦上建立。<br>請在櫃台電腦打開 <b>http://127.0.0.1:5000/admin</b> 設定。</div>
+    <div class="flash warn">基於安全考量，管理者帳號僅能於櫃台電腦建立。<br>請於櫃台電腦開啟 <b>http://127.0.0.1:5000/admin</b> 設定。</div>
 {% else %}
     {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
     <form method="post">
         <label class="f">帳號 <span class="tip">英文小寫字母或數字，例如 admin</span></label>
         <input type="text" name="username" value="{{ vals.username }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
-        <label class="f">名字 <span class="tip">後台會顯示，例如 王主任</span></label>
+        <label class="f">名稱 <span class="tip">將顯示於後台，例如 王主任</span></label>
         <input type="text" name="name" value="{{ vals.name }}" maxlength="30">
-        <label class="f">密碼 <span class="tip">至少 8 個字</span></label>
+        <label class="f">密碼 <span class="tip">至少 8 個字元</span></label>
         <input type="password" name="password" autocomplete="new-password" required>
-        <label class="f">再輸入一次</label>
+        <label class="f">再次輸入密碼</label>
         <input type="password" name="password2" autocomplete="new-password" required>
-        <p class="muted">密碼請自己記好。忘記的話，在櫃台電腦雙擊 <b>reset_admin_password.bat</b> 就能重新建立（工作人員的帳號不受影響）。</p>
+        <p class="muted">請妥善保管密碼。如遺忘密碼，請洽系統管理人員重新建立管理者帳號（工作人員帳號不受影響）。</p>
         <button class="btn">建立並進入後台</button>
     </form>
 {% endif %}
