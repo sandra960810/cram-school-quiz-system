@@ -246,6 +246,12 @@ r0 = role_of('amy')
 boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'make_viewer' if r0 != 'viewer' else 'make_staff'})
 check(amy.get('/admin/students').status_code == 200, '被改身分後不用重新登入')
 check(role_of('amy') != r0, '新身分馬上生效')
+# 修改名稱：只改顯示的名字，登入帳號不變、不登出
+boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'rename', 'name': '  Amy   E. '})
+check(json.load(open(admin_file, encoding='utf-8'))['users']['amy']['name'] == 'Amy E.', '管理者可以修改帳號的顯示名稱')
+check(amy.get('/admin/students').status_code == 200, '被改名稱後不用重新登入')
+boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'rename', 'name': '   '})
+check(json.load(open(admin_file, encoding='utf-8'))['users']['amy']['name'] == 'Amy E.', '名稱不能改成空白')
 boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'reset', 'password': 'newpass123'})
 check(amy.get('/admin/students').status_code == 302, '被重設密碼後要重新登入')
 

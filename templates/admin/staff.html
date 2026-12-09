@@ -99,6 +99,12 @@
                 <div class="ops">
                     <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+                        <span class="opl">名稱</span>
+                        <input type="text" name="name" value="{{ u.name }}" maxlength="30" autocomplete="off" required>
+                        <button class="btn small ghost" name="action" value="rename">修改</button>
+                    </form>
+                    <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
+                        <input type="hidden" name="csrf" value="{{ admin_csrf }}">
                         <span class="opl">重設密碼</span>
                         <input type="text" name="password" placeholder="新的臨時密碼" autocomplete="off" spellcheck="false" required minlength="{{ min_pw }}">
                         <button class="btn small ghost" name="action" value="reset">重設</button>
