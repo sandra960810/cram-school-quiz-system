@@ -194,11 +194,16 @@ check(amy.get('/admin/hr/manage/people/amy').status_code == 403, '一般員工�
 print('GPS 打卡與計時')
 
 
-def clock(c, action, lat=None, lng=None, acc=20, csrf=None, name='amy', ip=None):
+PHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'
+
+
+def clock(c, action, lat=None, lng=None, acc=20, csrf=None, name='amy', ip=None, ua=PHONE_UA):
     body = {'action': action}
     if lat is not None:
         body.update(lat=lat, lng=lng, acc=acc)
     h = {'X-CSRF': csrf or 'tok-' + name}
+    if ua:
+        h['User-Agent'] = ua
     if ip:
         h['Cf-Connecting-Ip'] = ip
     return c.post('/admin/hr/clock', json=body, headers=h).get_json()
@@ -707,6 +712,36 @@ check(boss.get('/admin/hr/').status_code == 200, '擁有者沒建檔也能進打
 check(app.test_client().get('/admin/hr/').status_code == 302, '沒登入的人會被導去登入')
 check(app.test_client().get('/dashboard/1').status_code == 200, '給主管的分享連結 /dashboard/1 照常')
 check(fel.get('/admin/students').status_code == 200, 'AI學習系統管理後台（學生審核）照常')
+
+# 只能用自己的手機打卡：電腦擋下、第一次打卡成功的手機綁定、別的手機與代打卡擋下、管理者可重設與關閉
+print('個人手機打卡')
+_db = staff_hr.conn(); _db.execute('DELETE FROM devices'); _db.execute("UPDATE shifts SET end_at = start_at + 60 WHERE end_at IS NULL"); _db.commit(); _db.close()
+_a1 = client_as('amy')
+j = clock(_a1, 'in', TP[0], TP[1], ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36')
+check(not j['ok'] and '電腦無法打卡' in j['msg'], '電腦打卡擋下')
+j = clock(_a1, 'in', TP[0], TP[1])
+check(j['ok'] and '綁定' in j['msg'] and 'hr_dev' in str(_a1._cookies if hasattr(_a1, '_cookies') else _a1.cookie_jar), '第一次用手機打卡成功並綁定這支手機')
+check(clock(_a1, 'out', TP[0], TP[1])['ok'], '綁定的手機可以繼續打卡')
+_a2 = client_as('amy')
+j = clock(_a2, 'in', TP[0], TP[1])
+check(not j['ok'] and '並非您綁定的打卡手機' in j['msg'], '換另一支手機打卡擋下')
+_tok = _a1.get_cookie('hr_dev').value
+_f2 = client_as('ro'); _f2.set_cookie('hr_dev', _tok)
+_h = {'X-CSRF': 'tok-ro', 'User-Agent': PHONE_UA}
+j = _f2.post('/admin/hr/clock', json={'action': 'in', 'lat': TP[0], 'lng': TP[1], 'acc': 20}, headers=_h).get_json()
+check(not j['ok'] and '已綁定其他員工' in j['msg'], '同一支手機不能替另一個人打卡')
+_pg = fel.get('/admin/hr/manage/settings').get_data(as_text=True)
+check('僅限個人手機打卡' in _pg and '重設綁定' in _pg and 'iPhone' in _pg, '設定頁有開關與綁定名單')
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'device_reset', 'username': 'amy'})
+check(clock(_a2, 'in', TP[0], TP[1])['ok'], '管理者重設後新手機可以打卡並綁定')
+check(not clock(_a1, 'out', TP[0], TP[1])['ok'], '重設後舊手機不能打卡')
+check(clock(_a2, 'break_start')['ok'] and clock(_a2, 'break_end', ua='Mozilla/5.0 (Windows NT 10.0)')['ok'], '休息開始／結束不受限制')
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'device_lock', 'on': '0'})
+check(clock(_a1, 'out', TP[0], TP[1], ua='Mozilla/5.0 (Windows NT 10.0)')['ok'], '關閉限制後任何裝置都能打卡')
+fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'device_lock', 'on': '1'})
+check(not app.test_client().post('/admin/hr/manage/settings', data={'action': 'device_lock', 'on': '0'}).status_code == 200
+      and amy.post('/admin/hr/manage/settings', data={'csrf': 'tok-amy', 'action': 'device_lock', 'on': '0'}).status_code == 403
+      and staff_hr.device_lock_on(), '一般員工不能關閉限制')
 
 # 更改登入帳號：打卡區資料與管理者身分一併轉移，本人改以新帳號登入
 print('更改登入帳號')

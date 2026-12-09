@@ -13,6 +13,7 @@
 - 照片只有打卡區管理者能看，每次看都寫進操作紀錄（admin.log_action）；回應帶 no-store 不讓瀏覽器快取
 """
 import base64
+import hashlib
 import json
 import ipaddress
 import math
@@ -138,6 +139,7 @@ CREATE TABLE IF NOT EXISTS schedules (id INTEGER PRIMARY KEY AUTOINCREMENT, user
     items TEXT, day TEXT DEFAULT '', effective TEXT DEFAULT '', reason TEXT DEFAULT '', submitted_at INTEGER,
     reviewed_by TEXT DEFAULT '', reviewed_at INTEGER, review_note TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS devices (username TEXT PRIMARY KEY, token_hash TEXT, ua TEXT DEFAULT '', bound_at TEXT DEFAULT '');
 """
 
 
@@ -372,6 +374,50 @@ def add_beacon(c, camp, label, by):
     return token, ''
 
 
+# ---------------------------------------------------------------------------
+# 只能用自己的手機打卡（2026-12-09 使用者決定「綁定個人手機＋擋電腦」）
+#   開關在「校區與設定」（settings 的 device_lock，預設開）。上下班打卡：電腦一律擋下；
+#   每位員工第一次打卡成功的手機瀏覽器記下來（長期 cookie hr_dev，資料庫只存雜湊），之後只能用那支手機；
+#   同一支手機不能綁兩個人（防代打卡）。換手機、清過瀏覽器資料時由打卡區管理者在設定頁重設。
+# ---------------------------------------------------------------------------
+DEVICE_COOKIE = 'hr_dev'
+MOBILE_UA_RE = re.compile(r'Android|iPhone|iPad|iPod|Mobile', re.I)
+
+
+def device_lock_on(c=None):
+    return get_setting('device_lock', '1', c) != '0'
+
+
+def _device_hash(token):
+    return hashlib.sha256(('hr-dev|' + (token or '')).encode()).hexdigest()
+
+
+def device_label(ua):
+    ua = ua or ''
+    kind = 'iPhone' if 'iPhone' in ua else 'iPad' if 'iPad' in ua else 'Android 手機' if 'Android' in ua else '手機'
+    app = 'LINE' if 'Line/' in ua else 'Chrome' if ('CriOS' in ua or 'Chrome' in ua) else 'Safari' if 'Safari' in ua else '瀏覽器'
+    return f'{kind}・{app}'
+
+
+def device_check(c, username):
+    """上下班打卡前檢查裝置。回傳 (可以嗎, 訊息, 要綁定的新代碼或 None)。"""
+    if not device_lock_on(c):
+        return True, '', None
+    ua = request.headers.get('User-Agent') or ''
+    if not MOBILE_UA_RE.search(ua):
+        return False, '上下班打卡僅限使用個人手機，電腦無法打卡。請以個人手機開啟本網站後再行打卡。', None
+    token = request.cookies.get(DEVICE_COOKIE) or ''
+    row = c.execute('SELECT token_hash FROM devices WHERE username = ?', (username,)).fetchone()
+    if row:
+        if token and _device_hash(token) == row['token_hash']:
+            return True, '', None
+        return False, ('此裝置並非您綁定的打卡手機。請使用首次打卡時的手機與瀏覽器；'
+                       '若已更換手機或清除瀏覽器資料，請洽打卡區管理者重設綁定。'), None
+    if token and c.execute('SELECT 1 FROM devices WHERE token_hash = ?', (_device_hash(token),)).fetchone():
+        return False, '此手機已綁定其他員工，無法代為打卡。請使用您本人的手機。', None
+    return True, '', (token or secrets.token_urlsafe(32))
+
+
 def set_beacon_cookie(resp, token):
     resp.set_cookie(BEACON_COOKIE, token, max_age=3 * 365 * 86400, httponly=True, samesite='Lax',
                     secure=request.is_secure or request.headers.get('X-Forwarded-Proto') == 'https')
@@ -541,7 +587,7 @@ def rename_user(old, new):
     """工作人員更改登入帳號時，把打卡區綁在舊帳號上的資料（員工資料、證件、打卡、排班、公告簽名）轉到新帳號。"""
     c = conn()
     try:
-        for table in ('profiles', 'files', 'ann_signs', 'shifts', 'schedules'):
+        for table in ('profiles', 'files', 'ann_signs', 'shifts', 'schedules', 'devices'):
             c.execute(f'UPDATE {table} SET username = ? WHERE username = ?', (new, old))
         c.commit()
     finally:
@@ -847,7 +893,13 @@ def home():
         bal = leave_balance(c, u['username'], prof)
     finally:
         c.close()
-    return render_template('hr/home.html', prof=prof, st=st, unsigned=unsigned, today_rows=today_rows,
+    _c = conn()
+    try:
+        dev_lock = device_lock_on(_c)
+        dev_bound = bool(_c.execute('SELECT 1 FROM devices WHERE username = ?', (u['username'],)).fetchone()) if dev_lock else False
+    finally:
+        _c.close()
+    return render_template('hr/home.html', device_lock=dev_lock, device_bound=dev_bound, prof=prof, st=st, unsigned=unsigned, today_rows=today_rows,
                            map_points=shift_points(today_rows), bal=bal, accuracy_allow=ACCURACY_ALLOW,
                            today_work=sum(r['work'] for r in today_rows), sched=sched, camp=camp, camps=camps, alerts=alerts, net=net, net_strict=strict)
 
@@ -864,7 +916,11 @@ def clock():
     try:
         s = open_shift(c, u['username'])
         now = now_ts()
+        bind = None
         if action in ('in', 'out'):
+            dev_ok, dev_msg, bind = device_check(c, u['username'])
+            if not dev_ok:
+                return jsonify(ok=False, msg=dev_msg, device=False)
             # 可以打卡的校區不只一個的員工（管理者在員工資料勾的）：定位符合哪個校區就算在那個校區打卡
             camp, ok, dist, msg, lat, lng = locate_campus(
                 staff_campuses(prof, c, first=s['campus'] if s and action == 'out' else None), data)
@@ -909,8 +965,16 @@ def clock():
                 msg = f"休息結束（{fmt(now, '%H:%M')}），繼續計時"
         else:
             return jsonify(ok=False, msg='無法辨識的操作'), 400
+        if bind:      # 第一次打卡成功：把這支手機記成本人的打卡手機
+            c.execute('INSERT OR REPLACE INTO devices (username, token_hash, ua, bound_at) VALUES (?, ?, ?, ?)',
+                      (u['username'], _device_hash(bind), (request.headers.get('User-Agent') or '')[:300], admin._now()))
+            msg += '。已將此手機綁定為您的打卡手機'
         c.commit()
-        return jsonify(ok=True, msg=msg, state=state_of(c, u['username']))
+        resp = jsonify(ok=True, msg=msg, state=state_of(c, u['username']))
+        if bind:
+            resp.set_cookie(DEVICE_COOKIE, bind, max_age=3 * 365 * 86400, httponly=True, samesite='Lax',
+                            secure=request.is_secure or request.headers.get('X-Forwarded-Proto') == 'https')
+        return resp
     finally:
         c.close()
 
@@ -2077,6 +2141,22 @@ def manage_settings():
                         flash(f"已取消{camp['label']}的一台辦公室電腦")
             finally:
                 c.close()
+        elif action == 'device_lock':
+            on = request.form.get('on') == '1'
+            set_setting('device_lock', '1' if on else '0')
+            admin.log_action('個人手機打卡限制：' + ('開啟' if on else '關閉'))
+            flash('已開啟：上下班打卡僅限已綁定的個人手機' if on else '已關閉個人手機打卡限制')
+        elif action == 'device_reset':
+            target = request.form.get('username') or ''
+            c = conn()
+            try:
+                n = c.execute('DELETE FROM devices WHERE username = ?', (target,)).rowcount
+                c.commit()
+            finally:
+                c.close()
+            if n:
+                admin.log_action('重設打卡手機綁定', target)
+            flash('已重設綁定，該員工下次打卡成功的手機將成為新的打卡手機' if n else '此員工目前未綁定手機')
         elif action == 'notify':
             raw = request.form.get('notify_email') or ''
             mails = [x.strip() for x in re.split(r'[,，;；\s]+', raw) if x.strip()]
@@ -2127,8 +2207,12 @@ def manage_settings():
     for b in campus_beacons(c):
         pcs.setdefault(b['campus'], []).append(dict(b, at=fmt(b['last_at'], '%m/%d %H:%M') if b['last_at'] else '',
                                                     mine=b['token_hash'] == _beacon_hash(request.cookies.get(BEACON_COOKIE) or '')))
+    _names = {p['username']: p['name'] for p in people_list()}
+    devices = [dict(username=r['username'], name=_names.get(r['username'], r['username']), label=device_label(r['ua']), at=r['bound_at'])
+               for r in c.execute('SELECT * FROM devices ORDER BY bound_at DESC')]
+    lock_on = device_lock_on(c)
     c.close()
-    return render_template('hr/manage_settings.html', campuses=campuses(), accounts=accounts, owner=owner, nets=nets, pcs=pcs, office_pc=OFFICE_PC_ENABLED,
+    return render_template('hr/manage_settings.html', device_lock=lock_on, devices=devices, campuses=campuses(), accounts=accounts, owner=owner, nets=nets, pcs=pcs, office_pc=OFFICE_PC_ENABLED,
                            office_links={x['slug']: office_link(x['slug']) for x in campuses()} if OFFICE_PC_ENABLED else {},
                            my_ip=client_ip(), same_network=same_network,
                            owner_name=admin.owner_name(), notify_to=notify_emails(),

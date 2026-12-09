@@ -64,7 +64,7 @@
   <div class="state" id="state"></div>
   <div class="timer" id="timer">0:00:00</div>
   <div class="sub" id="sub"></div>
-  <div class="pcnote" id="pcnote"><b>請使用個人手機打卡</b><br>電腦無 GPS，定位誤差可達數公里，打卡多半無法成功。請以個人手機開啟本網站後再行打卡。</div>
+  <div class="pcnote" id="pcnote"><b>請使用個人手機打卡</b><br>{% if device_lock %}上下班打卡僅限個人手機，電腦無法打卡。{% else %}電腦無 GPS，定位誤差可達數公里，打卡多半無法成功。{% endif %}請以個人手機開啟本網站後再行打卡。</div>
   <div class="btns" id="btns"></div>
   <div class="msg" id="msg"></div>
   {% set map_camps = [] %}{% for x in camps if x.lat is not none %}{% set _ = map_camps.append({"lat": x.lat, "lng": x.lng, "radius": x.radius, "label": x.label}) %}{% endfor %}
@@ -75,6 +75,7 @@
     <span class="lg"><i style="background:#2b7de9"></i>目前位置</span><span class="lg"><i style="background:var(--ok)"></i>上班打卡</span><span class="lg"><i style="background:var(--primary)"></i>下班打卡</span><span class="lg"><i style="background:var(--accent)"></i>校區範圍</span></div>
   {% endif %}
   {% if net is not none %}<div class="where net {{ 'ok' if net else 'bad' }}">{{ icon('wifi') }} {% if net %}已連上辦公室網路{% else %}{% if net_strict %}<b>未連上辦公室網路</b>：請連接辦公室 Wi-Fi 後再打卡（無須關閉行動網路）；若已連接，請先以辦公室電腦開啟本網站一次後再試{% else %}目前的網路與登記的辦公室網路不同：位於校區定位範圍內仍可打卡{% endif %}{% endif %}</div>{% endif %}
+  {% if device_lock %}<div class="where">{{ icon('lock') }} 上下班打卡僅限個人手機：{% if device_bound %}已綁定您的打卡手機，請以該手機打卡（更換手機請洽管理者重設）{% else %}首次打卡成功的手機將綁定為您的打卡手機{% endif %}</div>{% endif %}
   <div class="where">{{ icon('building') }} {% if camps|length > 1 %}可打卡校區：{% for x in camps %}{{ x.label }}{{ '、' if not loop.last }}{% endfor %}（位於任一校區範圍內即可上下班打卡）{% else %}任職校區：{{ camp.label if camp else '未設定' }}{% if camp and camp.lat is not none %}（須在 {{ camp.radius }} 公尺範圍內方可上下班打卡）{% endif %}{% endif %}</div>
 </div>
 
