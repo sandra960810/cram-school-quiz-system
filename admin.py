@@ -139,6 +139,23 @@ def password_problem(pw, username=''):
     return None
 
 
+# 更改登入帳號時可以用的格式（2026-12-09 使用者要求帳號「felicity E.」）：英文大小寫、數字、. _ - 與中間的空格。
+# 自己申請、新增帳號仍用上面較嚴格的 USERNAME_RE；登入時不分大小寫、空格多打少打都找得到（find_username）
+RENAME_RE = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9._-]| (?! )){1,28}[A-Za-z0-9._-]')
+
+
+def _fold(name):
+    return ' '.join((name or '').split()).lower()
+
+
+def find_username(users, typed):
+    """登入時打的帳號對到實際的帳號：不分大小寫、前後與連續空格不計。找不到回 None。"""
+    if typed in users:
+        return typed
+    t = _fold(typed)
+    return next((k for k in users if _fold(k) == t), None)
+
+
 def username_problem(name):
     if not USERNAME_RE.fullmatch(name or ''):
         return '帳號請使用 3～30 個英文小寫字母、數字或 . _ -（首字須為英文或數字）'
@@ -435,17 +452,19 @@ def login():
         if until:
             error = f'輸入錯誤次數過多，請 {int((until - time.time()) // 60) + 1} 分鐘後再試'
         else:
-            u = _load_users().get(username)
+            _users = _load_users()
+            real = find_username(_users, username)      # 帳號可能有大寫或空格（例如 felicity E.），登入不分大小寫
+            u = _users.get(real) if real else None
             ok = check_password_hash(u['password_hash'] if u else _DUMMY_HASH, request.form.get('password', ''))
             if u and ok and u.get('active'):
                 _fails.pop(pair_key, None)
                 _fails.pop(user_key, None)
 
                 def touch(users):
-                    users[username]['last_login'] = _now()
-                    return users[username]['version']
-                _start_session(username, _update(touch))
-                log_action('登入', username)
+                    users[real]['last_login'] = _now()
+                    return users[real]['version']
+                _start_session(real, _update(touch))
+                log_action('登入', real)
                 return redirect(nxt)
             if u and ok and u.get('status') == 'pending':
                 error = '帳號尚待管理者開通，開通後即可登入'
@@ -594,9 +613,9 @@ def staff_update(username):
     action = request.form.get('action')
     pw = request.form.get('password', '')
     new_name = ' '.join((request.form.get('name') or '').split())[:30]
-    new_user = (request.form.get('new_username') or '').strip().lower()
+    new_user = ' '.join((request.form.get('new_username') or '').split())
     if action == 'rename_user':
-        problem = username_problem(new_user)
+        problem = None if RENAME_RE.fullmatch(new_user) else '帳號請使用 3～30 個英文字母、數字或 . _ -，中間可含空格（首字須為英文或數字）'
         if problem:
             flash(problem, 'warn')
             return redirect(url_for('admin.staff'))
@@ -670,7 +689,7 @@ def staff_update(username):
                 return '不得更改本人的登入帳號'
             if new_user == username:
                 return '新帳號與目前帳號相同'
-            if new_user in users:
+            if any(k != username and _fold(k) == _fold(new_user) for k in users):
                 return '此帳號已有人使用，請更換帳號'
             import staff_hr
             if staff_hr.has_user_data(new_user):

@@ -106,7 +106,7 @@
                     <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
                         <span class="opl">登入帳號</span>
-                        <input type="text" name="new_username" value="{{ u.username }}" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" required pattern="[a-z0-9][a-z0-9._-]{2,29}" title="3～30 個英文小寫字母、數字或 . _ -">
+                        <input type="text" name="new_username" value="{{ u.username }}" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" required title="3～30 個英文字母、數字或 . _ -，中間可含空格；登入時不分大小寫">
                         <button class="btn small ghost" name="action" value="rename_user" onclick="return confirm('更改後 {{ u.name }} 須改以新帳號登入（密碼不變），打卡紀錄與權限將一併轉移。確定更改？')">更改</button>
                     </form>
                     <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
