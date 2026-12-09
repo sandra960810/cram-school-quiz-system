@@ -1,0 +1,7 @@
+{% extends 'account_base.html' %}
+{% block title %}申請已送出{% endblock %}
+{% block body %}
+{# 給被擋下的機器人看的假「成功」頁：不存資料、不透露被擋的原因 #}
+<div class="hero"><h1>{{ icon('hourglass') }} 申請已送出</h1><p>工作人員確認你的課程後就會幫你開通。</p></div>
+<div class="panel"><a class="btn" href="{{ url_for('accounts.login') }}">回登入頁</a></div>
+{% endblock %}

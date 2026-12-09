@@ -409,6 +409,11 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   寄重設信（寄件帳號沿用官網諮詢通知的 `instance/mail.json`，`set_mail.bat` 設定；寄信結果記在 `instance/mail_log.txt`）→ `/reset/<代碼>` 設新密碼並自動登入。
   代碼用 itsdangerous 簽章、1 小時有效、帶密碼雜湊尾巴所以用過或被重設就失效；不管信箱有沒有註冊都顯示一樣的訊息；同來源一小時 5 次、同信箱 3 次；
   還沒設定寄件帳號時請學生洽櫃台。工作人員在後台審核頁照樣可以重設學生密碼
+- **擋機器人註冊**（2026-12-09 使用者反映「常常有怪怪的人註冊」：名字、學號是大小寫亂跳的亂碼、Gmail 中間插很多點、五個課全勾）：`/register` 有隱藏欄位 `website`、
+  打開頁面不到 `MIN_FILL_SECONDS`（4 秒）就送出 → 假裝成功（`account_register_done.html`）、不存資料；`accounts.spam_reasons()`（名字／學號亂碼、Gmail 帳號有 3 個以上的點）擋下並請學生填真實資料或洽櫃台；
+  同 IP 一小時最多 `REG_PER_IP`（10）筆（補習班電腦對外同一個 IP，不要設太低）；Gmail 比對重複時去點、去 +xxx（`canonical_email`）。
+  後台「等待審核」用同一套規則標紅色「疑似垃圾註冊」，上方「一次刪除這 N 筆」、每列可勾選再「刪除勾選的申請」（`/admin/students/purge`，只刪 pending 且從沒開通過的，真的刪除、記操作紀錄；唯讀人員不能刪）。
+  規則改了跑 `python tools/check_register_spam.py`（含真實學生不能被誤判的例子）。後台 `admin/base.html` 的選單變數叫 `nav_tab`（以前叫 `tab` 會蓋掉子頁面自己的 `tab`）
 - 工作人員登入時可以預覽任何學生的畫面；工作人員登入 8 小時失效，學生登入維持 30 天，重設密碼後學生其他裝置的登入失效
 - 舊的 `/login?token=…` 照樣可以用（會順便記住登入）
 - **輸錯鎖定看「IP＋帳號」，不只看 IP**（2026-12 員工反映登不進去：搬到雲端後補習班裡所有電腦對外是同一個 IP，以前一個人輸錯 5 次（學生 8 次）整間一起鎖 10 分鐘）：
@@ -718,6 +723,7 @@ python tools/check_mock_audio.py --fix   # 全科模擬考錄音逐句重新產�
 python tools/check_ai_tutor.py           # 檢查 AI 學習教練（假 AI，不花錢；--real 用真金鑰）
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
 python tools/check_login_lock.py         # 檢查輸錯鎖定不會同一個網路一起被鎖、走錯入口的提示
+python tools/check_register_spam.py      # 檢查擋機器人註冊與後台刪除垃圾註冊（真實學生不能被誤判）
 python tools/check_staff_hr.py           # 檢查打卡區（建檔、加密、GPS 打卡、公告簽名、排班審核、權限）
 python app.py                            # 開發時本機起 server（正式網站在雲端主機，部署用 deploy/update.sh）
 ```
