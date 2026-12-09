@@ -91,7 +91,7 @@
 
   {% if photo_upload %}
   <div class="sec"><h3>證件照片</h3>
-  <p class="newhire-note"><b>新進員工</b>（到職日期 {{ new_hire_from }} 以後）必須上傳身分證正反面，正職另加畢業證書，才能完成建檔。<b>現職員工免上傳</b>，這一區可以不填。</p>
+  {% if photo_required %}<p class="newhire-note"><b>新進員工</b>（到職日期 {{ new_hire_from }} 以後）必須上傳身分證正反面，正職另加畢業證書，才能完成建檔。<b>現職員工免上傳</b>，這一區可以不填。</p>{% else %}<p class="newhire-note">證件照片<b>可以不傳</b>（身分證正反面，正職另有畢業證書）。要上傳的話直接選照片就好。</p>{% endif %}
   <p class="lock-note">{{ icon('lock') }} 照片加密保存，只有打卡區管理者看得到。手機可以直接拍照。</p>
   <div class="photos">
     {% for k, label in file_kinds.items() %}

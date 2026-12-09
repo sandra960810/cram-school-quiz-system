@@ -123,7 +123,7 @@ check(r.status_code == 302 and '/onboarding' in r.headers['Location'], '還沒�
 
 
 staff_hr.PHOTO_UPLOAD = True      # 先把大家都當新進員工檢查照片上傳（加密、權限）；後面再檢查現職員工免上傳
-staff_hr.NEW_HIRE_FROM = '2000-01-01'
+staff_hr.NEW_HIRE_FROM = '2000-01-01'; staff_hr.PHOTO_REQUIRED = True   # 這一段檢查「必傳」的舊行為
 
 
 def post_profile(c, extra=None, files=None, csrf=None):
@@ -530,6 +530,15 @@ check(r.status_code == 302, '現職員工不用上傳證件就能建檔')
 _h = amy.get('/admin/hr/onboarding').get_data(as_text=True)
 check('現職員工免上傳' in _h and 'type="file"' in _h, '表單說明新進員工要上傳、現職員工免上傳')
 post_profile(amy, files={'id_front': png(), 'id_back': png(), 'diploma': png()})   # 後面的檢查要用到之前上傳的照片
+print('新進員工上傳證件也不是必填（現在的設定）')
+staff_hr.PHOTO_REQUIRED = False
+check(staff_hr.required_files('full', '2027-01-05') == [], '不強制時誰都不用上傳')
+r = post_profile(amy, {'start_date': '2026-12-15'})
+check(r.status_code == 302, '新進員工沒上傳證件也能建檔')
+_h = amy.get('/admin/hr/onboarding').get_data(as_text=True)
+check('可以不傳' in _h and 'type="file"' in _h and '必須上傳' not in _h, '表單寫可以不傳、仍可自願上傳')
+post_profile(amy, {'start_date': '2025-03-01'})
+staff_hr.PHOTO_REQUIRED = True
 staff_hr.NEW_HIRE_FROM = '2000-01-01'
 
 print('建檔不再上傳證件照片（PHOTO_UPLOAD 關掉時）')
