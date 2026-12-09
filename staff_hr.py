@@ -619,7 +619,7 @@ PHONE_RE = re.compile(r'^(09\d{8}|0\d{1,3}-?\d{6,8}(#\d+)?)$')
 
 def required_fields(emp_type):
     base = ['name', 'gender', 'birthday', 'phone', 'national_id', 'address', 'emergency_name', 'emergency_phone',
-            'start_date', 'campus']
+            'campus']       # 到職日期不必填（2026-12-09 使用者要求）：沒填＝當現職員工、免上傳證件，特休等填了才算
     return base + (['education', 'school'] if emp_type == 'full' else [])
 
 
@@ -701,6 +701,8 @@ def profile_form(username, existing, by_admin=False):
         if not PHONE_RE.match(vals[k]):
             return f'{FIELD_NAMES[k]}格式不對（手機 09 開頭 10 碼，市話請加區碼）', vals
     for k in ('birthday', 'start_date'):
+        if k == 'start_date' and not vals[k]:
+            continue
         try:
             datetime.strptime(vals[k], '%Y-%m-%d')
         except ValueError:

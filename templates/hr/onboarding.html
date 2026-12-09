@@ -78,7 +78,7 @@
 
   <div class="sec"><h3>任職</h3>
   <div class="row2">
-    <div><label class="f">到職日期 <span class="req">*</span></label><input type="date" name="start_date" value="{{ vals.start_date or '' }}" required></div>
+    <div><label class="f">到職日期 <span class="muted">（可不填）</span></label><input type="date" name="start_date" value="{{ vals.start_date or '' }}"></div>
     <div><label class="f">任職校區 <span class="req">*</span><span class="tip">上下班打卡要在這個校區</span></label><select name="campus" required><option value="">請選擇</option>{% for c in campuses %}<option value="{{ c.slug }}" {{ 'selected' if vals.campus == c.slug }}>{{ c.label }}</option>{% endfor %}</select></div>
   </div>
   {% if by_admin %}
