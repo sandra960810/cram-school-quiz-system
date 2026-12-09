@@ -50,12 +50,12 @@
 <body>
 <div class="container">
     <div class="nav-row">
-        <a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back">回主介面</a>
+        <a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back">返回主介面</a>
     </div>
 
     <div class="banner">
         <h1>{{ icon('exam') }} 模擬考</h1>
-        <p>選一科開始。交卷會自動改，答錯的題目收進下面的錯題本。</p>
+        <p>請選擇科目開始。交卷後自動批改，答錯的題目將收錄於下方錯題本。</p>
     </div>
 
     <div class="skill-grid ui-stagger">
@@ -65,7 +65,7 @@
                 <div class="icon">{{ icon(s.icon) }}</div>
                 <div class="name">{{ s.name }}</div>
                 <div class="desc">{{ s.desc }}</div>
-                <span class="state on">{% if s.ready_count %}{{ s.ready_count }} 回可以考{% else %}準備中{% endif %}</span>
+                <span class="state on">{% if s.ready_count %}{{ s.ready_count }} 回可作答{% else %}準備中{% endif %}</span>
             </a>
             {% else %}
             <div class="skill soon">
@@ -83,16 +83,16 @@
             <h2>{{ icon('notebook') }} 錯題本</h2>
             <a class="mistake-cta" href="{{ url_for('exam_mistakes', student_id=student.id) }}">
                 <span class="n">{{ pending }}</span>
-                <span class="t"><b>題要訂正</b>再答對一次就訂正好了</span>
+                <span class="t"><b>題待訂正</b>再次答對即完成訂正</span>
             </a>
             <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='ielts') }}">
             <span class="ai-cta-ic">{{ icon('target') }}</span>
-            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本和各題型的錯誤率出題，練你最常錯的</span>
+            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本與各題型錯誤率出題，加強最常答錯的題型</span>
         </a>
         </div>
 
         <div class="panel">
-            <h2>{{ icon('clock') }} 最近的成績</h2>
+            <h2>{{ icon('clock') }} 近期成績</h2>
             {% if attempts %}
                 {% for a in attempts %}
                 <a class="attempt" href="{% if a.section == 'listening' %}{{ url_for('listen_result', student_id=student.id, attempt_id=a.id) }}{% elif a.section == 'reading' %}{{ url_for('read_result', student_id=student.id, attempt_id=a.id) }}{% else %}#{% endif %}">
@@ -102,7 +102,7 @@
                 </a>
                 {% endfor %}
             {% else %}
-                <div class="empty">還沒有成績紀錄。</div>
+                <div class="empty">尚無成績紀錄。</div>
             {% endif %}
         </div>
     </div>

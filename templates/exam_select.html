@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% if student.status == 'demo' %}
     <title>測試帳號｜驅勢英日韓 AI學習系統</title>
-    {% with og_title='測試帳號｜驅勢英日韓 AI學習系統', og_desc='驅勢英日韓 AI學習系統的測試帳號，不用登入，可以直接看雅思、多益、托福、日檢、韓檢的單字庫與模擬考。' %}{% include '_og.html' %}{% endwith %}
+    {% with og_title='測試帳號｜驅勢英日韓 AI學習系統', og_desc='驅勢英日韓 AI學習系統的測試帳號，無須登入，可直接瀏覽雅思、多益、托福、日檢、韓檢的單字庫與模擬考。' %}{% include '_og.html' %}{% endwith %}
     {% else %}
     <title>選擇考試｜AI學習系統</title>
     {% endif %}
@@ -62,8 +62,8 @@
     {% include '_brand.html' %}
     <div class="welcome-banner">
         <h1>歡迎回來，{{ student.display_name }}</h1>
-        {% if request.args.get('locked') %}<p class="locked-msg">{{ icon('lock') }} {{ request.args.get('locked') }}的這個功能還沒開通，請洽櫃台。</p>{% endif %}
-        <p>選一科開始練習</p>
+        {% if request.args.get('locked') %}<p class="locked-msg">{{ icon('lock') }} {{ request.args.get('locked') }}的此項功能尚未開通，請洽櫃台。</p>{% endif %}
+        <p>請選擇科目開始練習</p>
     </div>
 
     {% set report_cards = cards | selectattr('allowed') | rejectattr('placeholder') | list %}
@@ -89,7 +89,7 @@
     </div>
 
     {% if not (cards | selectattr('allowed') | list) %}
-    <div class="empty-box">{{ icon('lock') }} 目前還沒有開通的課程。課程開通後，這裡就會出現可以練習的項目；有問題請洽櫃台。</div>
+    <div class="empty-box">{{ icon('lock') }} 目前尚無已開通的課程。課程開通後，此處將顯示可練習的項目；如有疑問請洽櫃台。</div>
     {% endif %}
     {# 還沒開通、還沒到開通日、課程已結束的，只用一行字帶過 #}
     {% for n in notes %}<p class="soon-line">{{ icon('lock') }} {{ n }}</p>{% endfor %}

@@ -2,22 +2,22 @@
 {% block title %}忘記密碼{% endblock %}
 {% block body %}
 <div class="panel joined">
-<div class="panel-head"><h1>{{ icon('key') }} 忘記密碼</h1><p>填註冊時用的電子郵件，我們會寄一封重設密碼的信給你。</p></div>
+<div class="panel-head"><h1>{{ icon('key') }} 忘記密碼</h1><p>請填寫註冊時使用的電子郵件，系統將寄送重設密碼信件。</p></div>
 <div class="panel-body">
     {% if sent %}
-    <p class="tip key" style="font-size:15px">{{ icon('check-circle') }} 如果 <b>{{ email }}</b> 有註冊過，重設密碼的信已經寄出了。請到信箱收信，在 1 小時內點信裡的連結設定新密碼。</p>
-    <p class="tip">沒收到的話，看一下垃圾郵件匣，或過幾分鐘再申請一次。</p>
-    <a class="btn ghost" href="{{ url_for('accounts.login') }}">回到登入</a>
+    <p class="tip key" style="font-size:15px">{{ icon('check-circle') }} 若 <b>{{ email }}</b> 已註冊，重設密碼信件已寄出。請至信箱收信，並於 1 小時內點選信中連結設定新密碼。</p>
+    <p class="tip">若未收到，請檢查垃圾郵件匣，或於數分鐘後重新申請。</p>
+    <a class="btn ghost" href="{{ url_for('accounts.login') }}">返回登入</a>
     {% else %}
     {% if error %}<div class="err">{{ error }}</div>{% endif %}
     <form method="post" action="{{ url_for('accounts.forgot') }}">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
         <label class="f">電子郵件</label>
-        <input type="email" name="email" value="{{ email }}" autocomplete="email" inputmode="email" required autofocus placeholder="註冊時填的電子郵件">
-        <button class="btn">寄重設密碼的信</button>
+        <input type="email" name="email" value="{{ email }}" autocomplete="email" inputmode="email" required autofocus placeholder="註冊時填寫的電子郵件">
+        <button class="btn">寄送重設密碼信件</button>
     </form>
-    <p class="links"><a href="{{ url_for('accounts.login') }}">回到登入</a></p>
+    <p class="links"><a href="{{ url_for('accounts.login') }}">返回登入</a></p>
     {% endif %}
 </div>
 </div>

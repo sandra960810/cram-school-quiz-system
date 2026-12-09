@@ -48,15 +48,15 @@ OPTIONS = {
     "ielts": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
               ("exam", "聽說讀寫模擬考", ["exam"], "")],
     "toeic": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
-              ("mock", "模擬考", ["mock"], "Part 1～7 各多回，在下面「模考開放的回數」逐回勾選")],
+              ("mock", "模擬考", ["mock"], "Part 1～7 各多回，請於下方「模考開放的回數」逐回勾選")],
     "toefl": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
-              ("mock", "模擬考", ["mock"], "2026 新制閱讀、聽力，在下面「模考開放的回數」逐回勾選")],
+              ("mock", "模擬考", ["mock"], "2026 新制閱讀、聽力，請於下方「模考開放的回數」逐回勾選")],
     # 韓檢模考：TOPIK I（初級 1～2 級）、TOPIK II（中高級 3～6 級）分開開通，和下面勾的單字等級無關
     "topik": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
               ("mock1", "TOPIK I 模考", ["mock1"], "初級（1～2 級）：聽力＋閱讀，滿分 200"),
               ("mock2", "TOPIK II 模考", ["mock2"], "中高級（3～6 級）：聽力＋寫作＋閱讀，滿分 300；寫作由 AI 老師批改")],
     "jlpt": [("vocab", "A 單字庫與背單字神器", ["learn", "vocab_quiz"], ""),
-             ("mock", "B 模考", ["mock"], "N5～N1 模擬考，在下面「模考開放的回數」逐回勾選，和單字等級分開設定")],
+             ("mock", "B 模考", ["mock"], "N5～N1 模擬考，請於下方「模考開放的回數」逐回勾選，與單字等級分開設定")],
     "basic": [("phonics", "學發音", ["phonics"], ""), ("learn", "單字庫", ["learn"], ""),
               ("vocab_quiz", "背單字神器", ["vocab_quiz"], "")],
     "general": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], "")],
@@ -160,7 +160,7 @@ def _csrf():
 
 def _check_csrf():
     if request.form.get('csrf') != session.get('form_csrf'):
-        abort(400, description='表單已過期，請重新整理頁面再送出一次')
+        abort(400, description='表單已過期，請重新整理頁面後再次送出')
 
 
 def _client_ip():
@@ -225,12 +225,12 @@ def spam_reasons(name, student_no, email):
     """看起來像機器人註冊的原因（空清單＝正常）。註冊時擋下，後台「等待審核」也用它標出舊的垃圾申請。"""
     reasons = []
     if _looks_random(name, 8):
-        reasons.append('名字是亂碼')
+        reasons.append('姓名為亂碼')
     if _looks_random(student_no, 10):
-        reasons.append('學號是亂碼')
+        reasons.append('學號為亂碼')
     local, _sep, domain = _norm_email(email).rpartition('@')
     if domain in GMAIL_DOMAINS and local.count('.') >= 3:
-        reasons.append('Gmail 中間插了很多點')
+        reasons.append('Gmail 帳號含多個句點')
     return reasons
 
 
@@ -286,7 +286,7 @@ def guard():
         if not me or me.id != student.id:
             return _deny('請先登入', api, url_for('accounts.login', next=request.full_path.rstrip('?')))
         if student.status != 'active':
-            return _deny('帳號還沒開通', api, url_for('accounts.status'))
+            return _deny('帳號尚未開通', api, url_for('accounts.status'))
     # 功能有沒有開通
     feature = next((f for prefix, f in FEATURE_PATHS if path.startswith(prefix)), None)
     if feature:
@@ -295,7 +295,7 @@ def guard():
         allowed = exams.features_for(student, exam)
         wanted = feature if isinstance(feature, tuple) else (feature,)
         if not any(f in allowed for f in wanted):
-            return _deny('這個功能還沒開通', api, url_for('dashboard', student_id=student.id, locked=exam["name"]))
+            return _deny('此功能尚未開通', api, url_for('dashboard', student_id=student.id, locked=exam["name"]))
     return None
 
 
@@ -360,7 +360,7 @@ def login():
     if token:
         st = Student.query.filter_by(token=token).first()
         if not st:
-            return render_template('account_login.html', error='連結無效，請用電子郵件登入。',
+            return render_template('account_login.html', error='連結無效，請以電子郵件登入。',
                                    csrf=_csrf(), next='', account='')
         if not _['exams'].is_open_account(st):
             session['student_id'], session['student_pw'] = st.id, pw_tag(st)
@@ -381,14 +381,14 @@ def login():
         until = max(until, ip_until)
         st = None
         if until > time.time():
-            error = f'輸錯太多次，請 {int((until - time.time()) // 60) + 1} 分鐘後再試'
+            error = f'輸入錯誤次數過多，請 {int((until - time.time()) // 60) + 1} 分鐘後再試'
         elif email and '@' not in email:
             # 2026-12 起只能用電子郵件登入；打學號的給明確提示，不算輸錯
             if email in admin._load_users():
                 # 工作人員走錯入口（2026-12 員工反映登不進去）：指到工作人員登入
-                error, staff_hint = '這是工作人員帳號，請改從下面的「工作人員登入」進入', True
+                error, staff_hint = '此為工作人員帳號，請改由下方「工作人員登入」進入', True
             else:
-                error = '請改用註冊時填的電子郵件登入（學號已不能登入）'
+                error = '請改以註冊時填寫的電子郵件登入（學號已無法登入）'
         else:
             st = login_match(email, password)
         if error:
@@ -408,7 +408,7 @@ def login():
             _fails[pair_key] = [0, time.time() + LOCK_SECONDS] if count >= MAX_FAILS else [count, 0]
             _fails[ip_key] = [0, time.time() + LOCK_SECONDS] if ip_count >= MAX_IP_FAILS else [ip_count, 0]
             locked = count >= MAX_FAILS or ip_count >= MAX_IP_FAILS
-            error = '輸錯太多次，先鎖 10 分鐘' if locked else '電子郵件或密碼不對'
+            error = '輸入錯誤次數過多，帳號暫時鎖定 10 分鐘' if locked else '電子郵件或密碼不正確'
     return render_template('account_login.html', error=error, csrf=_csrf(), next=nxt, account=account,
                            staff_hint=staff_hint)
 
@@ -444,12 +444,12 @@ def read_reset_token(token):
     try:
         data = _reset_serializer().loads(token, max_age=RESET_SECONDS)
     except SignatureExpired:
-        return None, '這個連結已經超過 1 小時，請重新申請一次。'
+        return None, '此連結已逾 1 小時，請重新申請。'
     except BadSignature:
-        return None, '這個連結不正確，請重新申請一次。'
+        return None, '此連結不正確，請重新申請。'
     st = _['db'].session.get(_['Student'], data.get('sid')) if isinstance(data, dict) else None
     if not st or not st.password_hash or st.status == 'rejected' or data.get('pw') != pw_tag(st):
-        return None, '這個連結已經用過或失效了，請重新申請一次。'
+        return None, '此連結已使用或已失效，請重新申請。'
     return st, None
 
 
@@ -473,10 +473,10 @@ def _site_url():
 
 def _send_reset_mail(cfg, email, name, link):
     import lead_mail
-    body = (f"{name} 你好：\n\n"
-            "我們收到你重設「AI學習系統」密碼的申請。請在 1 小時內點下面的連結，設定新的密碼：\n\n"
+    body = (f"{name} 您好：\n\n"
+            "我們已收到您重設「AI學習系統」密碼的申請。請於 1 小時內點選下方連結，設定新密碼：\n\n"
             f"{link}\n\n"
-            "連結只能用一次。如果不是你本人申請的，不用理會這封信，你的密碼不會改變。\n\n"
+            "連結僅限使用一次。若非您本人申請，請忽略此信件，您的密碼不會變更。\n\n"
             "驅勢英日韓")
     try:
         lead_mail.send(dict(cfg, sender_name='驅勢英日韓 AI學習系統'), [email], '【AI學習系統】重設密碼', body)
@@ -496,12 +496,12 @@ def forgot():
         if request.form.get('website'):          # 隱藏欄位：機器人才會填
             sent = True
         elif not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
-            error = '請填註冊時用的電子郵件'
+            error = '請填寫註冊時使用的電子郵件'
         elif not cfg:
             lead_mail.log('沒有寄學生重設密碼信：還沒設定寄件帳號（雙擊 set_mail.bat）')
-            error = '系統暫時沒辦法寄信，請洽櫃台幫你重設密碼。'
+            error = '系統暫時無法寄送信件，請洽櫃台協助重設密碼。'
         elif not _rate_ok('ip:' + _client_ip(), RESET_PER_IP) or not _rate_ok('mail:' + email, RESET_PER_EMAIL):
-            error = '申請太多次了，請 1 小時後再試，或洽櫃台。'
+            error = '申請次數過多，請於 1 小時後再試，或洽櫃台。'
         else:
             Student, db = _['Student'], _['db']
             rows = Student.query.filter(Student.password_hash.isnot(None), Student.status != 'rejected',
@@ -526,9 +526,9 @@ def reset_password(token):
         _check_csrf()
         pw, pw2 = request.form.get('password') or '', request.form.get('password2') or ''
         if len(pw) < 6:
-            errors.append('密碼至少 6 個字')
+            errors.append('密碼至少須 6 個字元')
         elif pw != pw2:
-            errors.append('兩次輸入的密碼不一樣')
+            errors.append('兩次輸入的密碼不一致')
         else:
             st.password_hash = generate_password_hash(pw)   # 舊連結、其他裝置的登入都跟著失效
             _['db'].session.commit()
@@ -552,36 +552,36 @@ def _validate(form, student=None, need_password=True):
     }
     errors = []
     if not re.fullmatch(r'[A-Za-z0-9\-]{2,30}', v['student_no']):
-        errors.append('學號只能有英文字母、數字（2～30 個字）')
+        errors.append('學號僅可使用英文字母與數字（2～30 個字元）')
     if not v['name'] or len(v['name']) > 50:
-        errors.append('請填名字')
+        errors.append('請填寫姓名')
     if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', v['email']) or len(v['email']) > 120:
-        errors.append('電子郵件格式不對')
+        errors.append('電子郵件格式不正確')
     if not re.fullmatch(r'\+?\d{8,15}', v['phone']):
-        errors.append('電話請填 8～15 位數字')
+        errors.append('電話請填寫 8～15 位數字')
     if v['campus'] not in CAMPUSES:
-        errors.append('請選校區')
+        errors.append('請選擇校區')
     if not v['courses']:
-        errors.append('請至少勾一個報名課程')
+        errors.append('請至少勾選一項報名課程')
     others = Student.query.filter(Student.status.notin_(('rejected',)))
     if student is not None:
         others = others.filter(Student.id != student.id)
     if v['student_no'] and others.filter(Student.student_no == v['student_no']).first():
-        errors.append('這個學號已經註冊過了；忘記密碼請洽櫃台')
+        errors.append('此學號已註冊；忘記密碼請使用登入頁的「忘記密碼」或洽櫃台')
     if v['email'] and others.filter(db.func.lower(Student.email) == v['email']).first():
-        errors.append('這個電子郵件已經註冊過了；忘記密碼請洽櫃台')
+        errors.append('此電子郵件已註冊；忘記密碼請使用登入頁的「忘記密碼」或洽櫃台')
     elif v['email'].rpartition('@')[2] in GMAIL_DOMAINS:
         # Gmail 加點、加 +xxx 還是同一個信箱，也算重複
         same = canonical_email(v['email'])
         rows = others.filter(Student.email.ilike('%@gmail.com') | Student.email.ilike('%@googlemail.com')).all()
         if any(canonical_email(o.email) == same for o in rows):
-            errors.append('這個電子郵件已經註冊過了；忘記密碼請洽櫃台')
+            errors.append('此電子郵件已註冊；忘記密碼請使用登入頁的「忘記密碼」或洽櫃台')
     if need_password:
         pw, pw2 = form.get('password') or '', form.get('password2') or ''
         if len(pw) < 6:
-            errors.append('密碼至少 6 個字')
+            errors.append('密碼至少須 6 個字元')
         elif pw != pw2:
-            errors.append('兩次輸入的密碼不一樣')
+            errors.append('兩次輸入的密碼不一致')
         v['password'] = pw
     return v, errors
 
@@ -598,10 +598,10 @@ def register_page():
             return render_template('account_register_done.html')
         values, errors = _validate(request.form)
         if not errors and spam_reasons(values['name'], values['student_no'], values['email']):
-            errors.append('資料看起來不像真的：名字請填真實姓名、學號照補習班給的填，電子郵件請填平常收信的信箱。'
-                          '如果資料沒有錯，請洽櫃台幫你建立帳號。')
+            errors.append('資料疑似有誤：姓名請填寫真實姓名、學號請依本班提供的學號填寫，電子郵件請填寫常用信箱。'
+                          '若資料無誤，請洽櫃台協助建立帳號。')
         if not errors and not _reg_rate_ok(_client_ip()):
-            errors.append('這個網路一小時內的申請太多了，請稍後再試或洽櫃台')
+            errors.append('此網路於一小時內的申請次數過多，請稍後再試或洽櫃台')
         if not errors:
             _reg_hits.setdefault(_client_ip(), []).append(time.time())
             # 被退回過的同學號／同信箱重新申請：沿用那一筆，不會多出重複的學生
@@ -705,15 +705,15 @@ def purge_pending():
         admin.log_action('刪除垃圾註冊', f'{_log_target(st)} {st.name} {st.email or ""}')
         db.session.delete(st)
     db.session.commit()
-    flash(f'已刪除 {len(rows)} 筆申請' if rows else '沒有刪除任何申請')
+    flash(f'已刪除 {len(rows)} 筆申請' if rows else '未刪除任何申請')
     return redirect(url_for('admin.students', tab='pending'))
 
 
 # 模擬考逐回勾選：每列的名稱、這一列要搭配哪個功能、審核頁的提示
-MOCK_HINT = {"jlpt": "有勾「B 模考」才有用；和上面的單字等級分開設定",
-             "toeic": "有勾「模擬考」才有用；Part 1～7 每一回分開勾",
-             "toefl": "有勾「模擬考」才有用；閱讀、聽力每一回分開勾",
-             "topik": "TOPIK I 要勾「TOPIK I 模考」、TOPIK II 要勾「TOPIK II 模考」才有用；和上面的單字等級無關"}
+MOCK_HINT = {"jlpt": "須勾選「B 模考」方生效；與上方單字等級分開設定",
+             "toeic": "須勾選「模擬考」方生效；Part 1～7 各回分別勾選",
+             "toefl": "須勾選「模擬考」方生效；閱讀、聽力各回分別勾選",
+             "topik": "TOPIK I 須勾選「TOPIK I 模考」、TOPIK II 須勾選「TOPIK II 模考」方生效；與上方單字等級無關"}
 
 
 def _mock_tests(exam):
@@ -806,24 +806,24 @@ def _access_from_form(form):
         for field, label in (('open_from', '開通日期'), ('course_start', '課程開始日'), ('course_end', '課程結束日')):
             d = _date_or_blank(form.get(f'{key}__{field}'))
             if d is None:
-                errors.append(f"{e['name']}的{label}格式不對")
+                errors.append(f"{e['name']}的{label}格式不正確")
                 d = ''
             dates[field] = d
         on = bool(form.get(f'{key}__on'))
         if on and not feats:
-            errors.append(f"{e['name']}打開了，但沒有勾任何項目")
+            errors.append(f"{e['name']}已開通，但未勾選任何項目")
         if on and e.get("levels") and not levels and any(f in ('learn', 'vocab_quiz') for f in feats):
-            errors.append(f"{e['name']}要至少勾一個等級")
+            errors.append(f"{e['name']}須至少勾選一個等級")
         if dates['course_start'] and dates['course_end'] and dates['course_end'] < dates['course_start']:
-            errors.append(f"{e['name']}的課程結束日比開始日還早")
+            errors.append(f"{e['name']}的課程結束日早於開始日")
         tests = _mock_tests(e)
         mock_open = [t for _l, _f, _lv, ids in tests for t in ids if form.get(f'{key}__mock__{t}')]
         if key == 'topik':      # TOPIK I、II 分開開通，各自要至少勾一回
             for label, feat, _lv, ids in tests:
                 if on and ids and feat in feats and not any(t in mock_open for t in ids):
-                    errors.append(f"{e['name']}的 {label} 模考要至少勾一回")
+                    errors.append(f"{e['name']}的 {label} 模考須至少勾選一回")
         elif on and tests and 'mock' in feats and not mock_open:
-            errors.append(f"{e['name']}的模考要至少勾一回")
+            errors.append(f"{e['name']}的模考須至少勾選一回")
         if on or feats or any(dates.values()):
             access[key] = dict(on=on, features=feats, levels=levels, **dates)
             if tests:
@@ -855,7 +855,7 @@ def student_review(sid):
             admin.log_action({'reject': '退回申請', 'disable': '停用學生', 'demo_off': '停用示範帳號',
                               'reopen': '恢復學生'}[action], _log_target(st))
             flash({'reject': f'已退回 {st.name} 的申請', 'disable': f'已停用 {st.name}',
-                   'demo_off': '示範帳號已停用（分享連結會看不到內容）',
+                   'demo_off': '示範帳號已停用（分享連結將無法顯示內容）',
                    'reopen': f'{st.name} 已恢復'}[action])
             return redirect(url_for('admin.student_review', sid=st.id))
         is_demo = st.status == 'demo'
@@ -864,11 +864,11 @@ def student_review(sid):
             info, errors = _validate(request.form, student=st, need_password=False)
             newpw = request.form.get('new_password') or ''
             if newpw and len(newpw) < 6:
-                errors.append('新密碼至少 6 個字')
+                errors.append('新密碼至少須 6 個字元')
         form_access, more = _access_from_form(request.form)
         errors += more
         if action == 'approve' and not any(v.get('on') and v.get('features') for v in form_access.values()):
-            errors.append('至少要打開一個課程才能開通')
+            errors.append('須至少開通一項課程')
         if not errors:
             if not is_demo:
                 st.name, st.student_no, st.email = info['name'], info['student_no'], info['email']
@@ -884,7 +884,7 @@ def student_review(sid):
             db.session.commit()
             admin.log_action(('開通學生' if action == 'approve' else '修改學生') + ('（重設學生密碼）' if newpw_set else ''),
                              _log_target(st))
-            flash(f'已開通 {st.name}，學生登入後就能使用' if action == 'approve' else '已儲存')
+            flash(f'已開通 {st.name}，學生登入後即可使用' if action == 'approve' else '已儲存')
             return redirect(url_for('admin.student_review', sid=st.id))
     v = info or dict(student_no=st.student_no or '', name=st.name, email=st.email or '', phone=st.phone or '',
                      campus=st.campus or '', courses=courses_of(st))

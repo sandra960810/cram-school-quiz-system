@@ -2,7 +2,7 @@
 {% block title %}設定新密碼{% endblock %}
 {% block body %}
 <div class="panel joined">
-<div class="panel-head"><h1>{{ icon('key') }} 設定新密碼</h1>{% if not bad %}<p>{{ st.name }}，請設定新的密碼，之後用電子郵件和新密碼登入。</p>{% endif %}</div>
+<div class="panel-head"><h1>{{ icon('key') }} 設定新密碼</h1>{% if not bad %}<p>{{ st.name }}，請設定新密碼，日後請以電子郵件與新密碼登入。</p>{% endif %}</div>
 <div class="panel-body">
     {% if bad %}
     <div class="err">{{ bad }}</div>
@@ -14,8 +14,8 @@
         <label class="f">電子郵件</label>
         <input type="email" value="{{ st.email }}" autocomplete="username" readonly>
         <label class="f">新密碼</label>
-        <input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="至少 6 個字" autofocus>
-        <label class="f">再輸入一次新密碼</label>
+        <input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="至少 6 個字元" autofocus>
+        <label class="f">再次輸入新密碼</label>
         <input type="password" name="password2" required minlength="6" autocomplete="new-password">
         <button class="btn">儲存新密碼</button>
     </form>
