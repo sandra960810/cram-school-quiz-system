@@ -3,42 +3,42 @@
 {% block title %}調整班表・{{ prof.name }}{% endblock %}
 {% block hrhead %}{% include 'hr/_week_css.html' %}<style>input[type=number] { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }</style>{% endblock %}
 {% block hrbody %}
-<p><a class="linkbtn" href="{{ url_for('hr.manage_schedules') }}">‹ 回排班審核</a></p>
+<p><a class="linkbtn" href="{{ url_for('hr.manage_schedules') }}">‹ 返回排班審核</a></p>
 <div class="panel">
-  <h2>{{ icon('calendar') }} {{ prof.name }} 這兩週的班</h2>
+  <h2>{{ icon('calendar') }} {{ prof.name }} 近兩週班表</h2>
   {{ dated_weeks(weeks2, today, username, prof.name) }}
-  {% if weekly %}<p class="muted" style="margin:12px 0 4px">目前的固定班表（每週 {{ hm(item_seconds(weekly['items'])) }}・{{ weekly.effective }} 起）</p>{{ week_table(weekly['items']) }}
-  {% else %}<p class="muted">還沒有固定班表。</p>{% endif %}
+  {% if weekly %}<p class="muted" style="margin:12px 0 4px">目前固定班表（每週 {{ hm(item_seconds(weekly['items'])) }}・{{ weekly.effective }} 起）</p>{{ week_table(weekly['items']) }}
+  {% else %}<p class="muted">尚無固定班表。</p>{% endif %}
 </div>
 <div class="panel">
   <h2>{{ icon('pencil') }} 管理者直接調整</h2>
-  <p class="muted">這裡改的班表不用員工申請、存檔就生效，員工在「我的排班」會看到。同一天或同一份班表還在等審核的申請會一併結案。
-    實際上下班時間（打卡紀錄）要改，請到 <a href="{{ url_for('hr.calendar', user=username) }}">工時日曆</a>。</p>
+  <p class="muted">此處調整的班表無須員工申請，儲存後立即生效，員工可於「我的排班」查看。同一日期或同一份班表尚待審核的申請將一併結案。
+    如需修改實際上下班時間（打卡紀錄），請至 <a href="{{ url_for('hr.calendar', user=username) }}">工時日曆</a>。</p>
   <div class="hrnav" style="margin:8px 0 4px">
-    <a href="#" data-tab="temp" class="on">某一天的班／請假</a>
+    <a href="#" data-tab="temp" class="on">單日班表／請假</a>
     <a href="#" data-tab="weekly">固定班表</a>
   </div>
   <form method="post" data-pane="temp">
     <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="temp">
     <div class="row2"><div><label class="f">日期</label><input type="date" name="day" required></div>
-    <div><label class="f">這一天是</label><select name="day_type" id="day_type">
-      <option value="change">改班（換時段、代班）</option><option value="overtime">加班</option><option value="leave">請假</option></select></div></div>
-    <div class="row2" id="leave_row" hidden><div><label class="f">假別</label><select name="leave_type" id="leave_type"><option value="">請選假別</option>{% for t in hr_leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div>
+    <div><label class="f">類型</label><select name="day_type" id="day_type">
+      <option value="change">改班（調整時段、代班）</option><option value="overtime">加班</option><option value="leave">請假</option></select></div></div>
+    <div class="row2" id="leave_row" hidden><div><label class="f">假別</label><select name="leave_type" id="leave_type"><option value="">請選擇假別</option>{% for t in hr_leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div>
     <div><label class="f">請假時數</label><input type="number" name="leave_hours" min="0.5" max="24" step="0.5" placeholder="例如 8（一天）、4（半天）"></div></div>
-    <p class="muted" id="ot_note" hidden>加班時數由系統算：那天填的上班時數減掉固定班表那天的時數（原本休假的日子整段都算加班）。例如固定上二三四、星期六加班 10:00–14:00，就是加班 4 小時。</p>
-    <label class="f">原因（可空白）</label><input type="text" name="reason" maxlength="300" placeholder="例如 和小美換班">
-    <label class="f">那天的上班時間（整天不上班就空著）</label>
+    <p class="muted" id="ot_note" hidden>加班時數由系統計算：當日填寫的上班時數減去固定班表當日時數（原為休假日者，全段計為加班）。例如固定於週二、三、四上班，週六加班 10:00–14:00，即為加班 4 小時。</p>
+    <label class="f">原因（可留空）</label><input type="text" name="reason" maxlength="300" placeholder="例如 與同事換班">
+    <label class="f">當日上班時間（全天不上班請留空）</label>
     <div class="wf-seg"><input type="time" name="s_d_0" step="300"> – <input type="time" name="e_d_0" step="300"></div>
-    <div class="wf-seg" style="margin-top:6px"><input type="time" name="s_d_1" step="300"> – <input type="time" name="e_d_1" step="300"> <span class="muted">（第二段，可空白）</span></div>
-    <p><button class="btn">存檔並生效</button></p>
+    <div class="wf-seg" style="margin-top:6px"><input type="time" name="s_d_1" step="300"> – <input type="time" name="e_d_1" step="300"> <span class="muted">（第二段，可留空）</span></div>
+    <p><button class="btn">儲存並生效</button></p>
   </form>
   <form method="post" data-pane="weekly" hidden>
     <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="weekly">
-    <div class="row2"><div><label class="f">從哪一天開始</label><input type="date" name="effective" value="{{ today.isoformat() }}" required></div>
-    <div><label class="f">原因（可空白）</label><input type="text" name="reason" maxlength="300" placeholder="例如 學期課表調整"></div></div>
+    <div class="row2"><div><label class="f">生效日期</label><input type="date" name="effective" value="{{ today.isoformat() }}" required></div>
+    <div><label class="f">原因（可留空）</label><input type="text" name="reason" maxlength="300" placeholder="例如 學期課表調整"></div></div>
     <label class="f">每週班表</label>
     {{ week_form(weekly['items'] if weekly else []) }}
-    <button class="btn">存檔並生效</button>
+    <button class="btn">儲存並生效</button>
   </form>
 </div>
 {{ day_editor() }}

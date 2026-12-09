@@ -1,9 +1,9 @@
 {% extends 'hr/_base.html' %}
-{% block title %}發公告{% endblock %}
+{% block title %}發布公告{% endblock %}
 {% block hrbody %}
 <div class="panel">
   <h2>{{ icon('megaphone') }} 發布內部公告</h2>
-  <p class="muted">發布後，每位已建檔的員工進打卡區都會先看到，要簽名確認。</p>
+  <p class="muted">發布後，每位已建檔的員工進入打卡區時將優先看到公告，並須簽名確認。</p>
   <form method="post">
     <input type="hidden" name="csrf" value="{{ admin_csrf }}">
     <label class="f">標題</label><input type="text" name="title" maxlength="100" required>
@@ -22,9 +22,9 @@
       <td data-label="發布" class="muted">{{ a.author_name }}・{{ hr_fmt(a.created_at, '%Y/%m/%d') }}</td>
       <td data-label="簽名"><span class="chip {{ 'ok' if a.signed >= a.total else 'warn' }}">{{ a.signed }} / {{ a.total }}</span></td>
       <td><form method="post" style="margin:0"><input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="id" value="{{ a.id }}">
-        {% if a.archived %}<button class="btn small ghost" name="action" value="restore">恢復</button>{% else %}<button class="btn small ghost" name="action" value="archive" onclick="return confirm('下架後員工就看不到這則公告，簽名紀錄會保留。確定？')">下架</button>{% endif %}</form></td>
+        {% if a.archived %}<button class="btn small ghost" name="action" value="restore">恢復</button>{% else %}<button class="btn small ghost" name="action" value="archive" onclick="return confirm('下架後員工將無法查看此公告，簽名紀錄仍會保留。確定下架？')">下架</button>{% endif %}</form></td>
     </tr>
-    {% else %}<tr><td colspan="4" class="muted">還沒有公告。</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="4" class="muted">尚無公告。</td></tr>{% endfor %}
     </tbody>
   </table>
 </div>

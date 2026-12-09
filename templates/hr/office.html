@@ -23,19 +23,19 @@ p { color: var(--muted); line-height: 1.7; margin: 6px 0; }
   <p class="ok">正在自動回報辦公室的網路位址</p>
   <div class="ip" id="ip">{{ b.last_ip }}</div>
   <p>最後回報 <span id="at">{{ at }}</span></p>
-  <p>請讓這一頁開著（縮小沒關係）。辦公室的網路位址換了，這裡會自動更新，同事才能照常打卡。</p>
+  <p>請保持本頁開啟（可縮小視窗）。辦公室網路位址變更時，本頁將自動更新，同仁方可正常打卡。</p>
 {% elif setup and camp %}
-  <h1>把這台電腦設成{{ camp.label }}的辦公室電腦</h1>
+  <h1>將此電腦設為{{ camp.label }}的辦公室電腦</h1>
   {% if error %}<p style="color:var(--bad-ink)">{{ error }}</p>{% endif %}
-  <p>請確認：這台電腦放在{{ camp.label }}辦公室、連著辦公室網路、不會帶回家，而且沒開 VPN。</p>
-  <form method="post"><button class="go">確認，設定這台電腦</button></form>
-  <p>設定後，{{ camp.label }}的同事要連著辦公室網路才能上下班打卡。</p>
+  <p>請確認：此電腦位於{{ camp.label }}辦公室、已連接辦公室網路、不會攜出，且未開啟 VPN。</p>
+  <form method="post"><button class="go">確認並設定此電腦</button></form>
+  <p>設定後，{{ camp.label }}的同仁須連接辦公室網路方可上下班打卡。</p>
 {% elif setup %}
-  <h1>這條設定連結已經失效</h1>
-  <p>請向打卡區管理者要一條新的連結（在「校區與設定」複製）。</p>
+  <h1>此設定連結已失效</h1>
+  <p>請向打卡區管理者索取新的連結（於「校區與設定」複製）。</p>
 {% else %}
-  <h1>這台電腦還沒設成辦公室電腦</h1>
-  <p>請打卡區管理者在這台電腦登入，到「校區與設定」按「把這台電腦設成辦公室電腦」。</p>
+  <h1>此電腦尚未設為辦公室電腦</h1>
+  <p>請打卡區管理者於此電腦登入，至「校區與設定」點選「將本機設為辦公室電腦」。</p>
 {% endif %}
 </div>
 {% if b and camp %}

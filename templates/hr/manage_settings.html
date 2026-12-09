@@ -18,8 +18,8 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
 {% block hrbody %}
 <div class="panel">
   <h2>{{ icon('building') }} 校區打卡位置</h2>
-  <p class="muted">員工要在自己任職校區的範圍內才能上下班打卡；校區登記了辦公室網路的話，還要連著辦公室 Wi-Fi（登記方法：人在校區、連著辦公室 Wi-Fi，按該校區的「登記我現在連的網路」；人不在校區時，請校區同事連著 Wi-Fi 打開 <a href="{{ url_for('hr.my_ip') }}">查我的網路位址</a>，把上面的位址傳給你，貼進「手動輸入」再按「手動登記」；辦公室網路換了要重新登記）。座標已依地址先從 Google 地圖查好；如果大家在校區裡常打卡失敗，可以把範圍調大，
-    或人站在校區時按「用我現在的位置」。</p>
+  <p class="muted">員工須位於任職校區範圍內方可上下班打卡；校區若已登記辦公室網路，另須連接辦公室 Wi-Fi（登記方式：於校區內連接辦公室 Wi-Fi 後，點選該校區的「登記目前連線的網路」；不在校區時，請校區同事連接 Wi-Fi 後開啟 <a href="{{ url_for('hr.my_ip') }}">查詢網路位址</a>，將頁面上的位址提供給您，貼入「手動輸入」後點選「手動登記」；辦公室網路更換後須重新登記）。座標已依地址由 Google 地圖查得；若員工於校區內經常打卡失敗，可將範圍調大，
+    或於校區內點選「使用目前位置」。</p>
   {% for c in campuses %}
   <div class="camp">
     <b>{{ c.label }}</b> <span class="muted">{{ c.address }}</span>
@@ -31,15 +31,15 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
       <button class="btn small">儲存</button>
     </form>
     <div class="tools">
-      <button type="button" class="linkbtn here">{{ icon('target') }} 用我現在的位置</button>
-      {% if c.lat is not none %}<a class="linkbtn" target="_blank" rel="noopener" href="https://www.google.com/maps?q={{ c.lat }},{{ c.lng }}">在地圖上確認 →</a>{% endif %}
+      <button type="button" class="linkbtn here">{{ icon('target') }} 使用目前位置</button>
+      {% if c.lat is not none %}<a class="linkbtn" target="_blank" rel="noopener" href="https://www.google.com/maps?q={{ c.lat }},{{ c.lng }}">於地圖上確認 →</a>{% endif %}
       {% if c.updated_by %}<span class="muted">上次修改：{{ c.updated_by }} {{ c.updated_at }}</span>{% endif %}
     </div>
     {% if office_pc %}
     {% set cp = pcs.get(c.slug, []) %}
     <div class="nets">
-      <p class="nt">{{ icon('wifi') }} 辦公室電腦：{% if cp %}<b>以辦公室網路為準，位址換了會自動跟上</b>{% else %}<span class="muted">還沒設定</span>{% endif %}</p>
-      <p class="muted" style="margin:0 0 6px"><b>最簡單的設定方法</b>：複製下面這條連結，傳給{{ c.label }}的同事，請他在辦公室一台固定、不會帶回家的電腦上點開，按一下畫面上的按鈕就完成（不用登入，連結 7 天內有效）。設好之後，{{ c.label }}的員工要連著辦公室網路才能上下班打卡，位址換了那台電腦會自動回報。</p>
+      <p class="nt">{{ icon('wifi') }} 辦公室電腦：{% if cp %}<b>以辦公室網路為準，位址變更時將自動更新</b>{% else %}<span class="muted">尚未設定</span>{% endif %}</p>
+      <p class="muted" style="margin:0 0 6px"><b>建議設定方式</b>：複製下方連結並提供給{{ c.label }}的同事，請其於辦公室內一台固定、不會攜出的電腦上開啟，點選畫面上的按鈕即完成設定（無須登入，連結 7 天內有效）。設定完成後，{{ c.label }}的員工須連接辦公室網路方可上下班打卡，位址變更時該電腦將自動回報。</p>
       <div class="net-add" style="display:flex;gap:8px;margin:0 0 8px">
         <input type="text" readonly value="{{ office_links.get(c.slug, '') }}" onclick="this.select()" style="flex:1;min-width:0">
         <button type="button" class="btn small" onclick="var i=this.previousElementSibling;i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).catch(function(){document.execCommand('copy')});this.textContent='已複製'">複製設定連結</button>
@@ -47,38 +47,38 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
       {% for b in cp %}
       <form method="post" class="net-row">
         <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="pc_del"><input type="hidden" name="slug" value="{{ c.slug }}"><input type="hidden" name="id" value="{{ b.id }}">
-        <span><code>{{ b.last_ip or '還沒回報' }}</code>{% if b.label %}・{{ b.label }}{% endif %}{% if b.mine %} <span class="chip ok">就是這台電腦</span>{% endif %}<br><span class="muted">最後回報 {{ b.at or '—' }}・{{ b.added_by }} {{ b.added_at }} 設定</span></span>
-        <button class="btn small ghost" onclick="return confirm('取消後這台電腦不再回報{{ c.label }}的網路位址，確定？')">取消</button>
+        <span><code>{{ b.last_ip or '尚未回報' }}</code>{% if b.label %}・{{ b.label }}{% endif %}{% if b.mine %} <span class="chip ok">即本機</span>{% endif %}<br><span class="muted">最後回報 {{ b.at or '—' }}・{{ b.added_by }} {{ b.added_at }} 設定</span></span>
+        <button class="btn small ghost" onclick="return confirm('取消後此電腦將不再回報{{ c.label }}的網路位址，確定取消？')">取消</button>
       </form>
       {% endfor %}
       <form method="post" class="net-add">
         <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="pc_set"><input type="hidden" name="slug" value="{{ c.slug }}">
         <input type="text" name="label" maxlength="40" placeholder="備註（例如 櫃台電腦）">
-        <button class="btn small ghost" onclick="return confirm('請確認：你現在用的是{{ c.label }}辦公室裡的電腦，它連著辦公室網路、不會帶回家，而且沒開 VPN。設定後{{ c.label }}的員工要連著辦公室網路才能打卡。')">或是直接把我現在這台設成辦公室電腦</button>
+        <button class="btn small ghost" onclick="return confirm('請確認：您目前使用的是{{ c.label }}辦公室內的電腦，已連接辦公室網路、不會攜出，且未開啟 VPN。設定後{{ c.label }}的員工須連接辦公室網路方可打卡。')">或直接將本機設為辦公室電腦</button>
       </form>
-      {% if cp %}<p class="muted" style="margin:6px 0 0">建議在那台電腦把 <a href="{{ url_for('hr.office_pc') }}" target="_blank" rel="noopener">辦公室電腦頁面</a> 設成瀏覽器一開就打開的首頁，每天開機就會自動回報。</p>{% endif %}
+      {% if cp %}<p class="muted" style="margin:6px 0 0">建議於該電腦將 <a href="{{ url_for('hr.office_pc') }}" target="_blank" rel="noopener">辦公室電腦頁面</a> 設為瀏覽器啟動時開啟的首頁，每日開機後即自動回報。</p>{% endif %}
     </div>
     {% endif %}
     {% set cn = nets.get(c.slug, []) %}
     <div class="nets">
-      <p class="nt">{{ icon('wifi') }} 辦公室網路：{% if cn %}<b>要連著下面的網路才能上下班打卡</b>{% else %}<span class="muted">還沒登記（只看定位）</span>{% endif %}</p>
+      <p class="nt">{{ icon('wifi') }} 辦公室網路：{% if cn %}<b>須連接下列網路方可上下班打卡</b>{% else %}<span class="muted">尚未登記（僅檢查定位）</span>{% endif %}</p>
       {% for n in cn %}
       <form method="post" class="net-row">
         <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="net_del"><input type="hidden" name="slug" value="{{ c.slug }}"><input type="hidden" name="id" value="{{ n.id }}">
-        <span><code>{{ n.ip }}</code>{% if n.label %}・{{ n.label }}{% endif %}{% if same_network(my_ip, n.ip) %} <span class="chip ok">你現在連的就是這個</span>{% endif %}<br><span class="muted">{{ n.added_by }} {{ n.added_at }} 登記</span></span>
-        <button class="btn small ghost" onclick="return confirm('移除後{{ c.label }}{{ '只剩其他登記的網路能打卡' if cn|length > 1 else '就不檢查網路、只看定位' }}，確定？')">移除</button>
+        <span><code>{{ n.ip }}</code>{% if n.label %}・{{ n.label }}{% endif %}{% if same_network(my_ip, n.ip) %} <span class="chip ok">您目前連線的網路</span>{% endif %}<br><span class="muted">{{ n.added_by }} {{ n.added_at }} 登記</span></span>
+        <button class="btn small ghost" onclick="return confirm('移除後{{ c.label }}{{ '僅其他已登記的網路可打卡' if cn|length > 1 else '將不檢查網路、僅檢查定位' }}，確定移除？')">移除</button>
       </form>
       {% endfor %}
       <form method="post" class="net-add">
         <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="net_add"><input type="hidden" name="slug" value="{{ c.slug }}">
         <input type="text" name="label" maxlength="40" placeholder="備註（例如 櫃台 Wi-Fi）">
-        <button class="btn small" name="ip" value="" onclick="return confirm('請確認你人在{{ c.label }}、手機或電腦連著辦公室 Wi-Fi（行動網路不用關），而且沒開 VPN。現在的網路位址：{{ my_ip }}。登記後這個校區的員工要連著這個網路才能打卡。')">登記我現在連的網路</button>
+        <button class="btn small" name="ip" value="" onclick="return confirm('請確認您位於{{ c.label }}，手機或電腦已連接辦公室 Wi-Fi（無須關閉行動網路），且未開啟 VPN。目前的網路位址：{{ my_ip }}。登記後此校區的員工須連接此網路方可打卡。')">登記目前連線的網路</button>
       </form>
       <form method="post" class="net-add">
         <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="net_add"><input type="hidden" name="slug" value="{{ c.slug }}">
-        <input type="text" name="ip" maxlength="45" placeholder="手動輸入網路位址（同事傳來的）" required autocomplete="off" spellcheck="false">
+        <input type="text" name="ip" maxlength="45" placeholder="手動輸入網路位址（由同事提供）" required autocomplete="off" spellcheck="false">
         <input type="text" name="label" maxlength="40" placeholder="備註">
-        <button class="btn small ghost" onclick="return confirm('確定這是{{ c.label }}辦公室 Wi-Fi 的位址？登記後這個校區的員工要連著這個網路才能打卡。')">手動登記</button>
+        <button class="btn small ghost" onclick="return confirm('確定此為{{ c.label }}辦公室 Wi-Fi 的位址？登記後此校區的員工須連接此網路方可打卡。')">手動登記</button>
       </form>
     </div>
   </div>
@@ -86,26 +86,26 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
 </div>
 <div class="panel">
   <h2>{{ icon('mail') }} 請假／排班申請通知信</h2>
-  <p class="muted">有人送出請假、某一天改班或固定班表申請時，網站會寄信到下面的信箱，不用每天上來看。可以填好幾個，用逗號隔開；清空就不寄。</p>
-  {% if not mail_ready %}<p class="chip warn">網站還沒設定寄件帳號，暫時寄不出去</p>{% endif %}
+  <p class="muted">員工送出請假、單日改班或固定班表申請時，系統將寄信通知下列信箱。可填寫多個信箱，以逗號分隔；留空則不寄送。</p>
+  {% if not mail_ready %}<p class="chip warn">系統尚未設定寄件帳號，暫時無法寄送</p>{% endif %}
   <form method="post" class="notify">
     <input type="hidden" name="csrf" value="{{ admin_csrf }}">
     <label>通知信箱<input type="text" name="notify_email" value="{{ notify_to|join(', ') }}" inputmode="email" placeholder="例如 boss@example.com"></label>
     <div class="row"><button class="btn small" name="action" value="notify">儲存</button>
-      <button class="btn small ghost" name="action" value="notify_test">寄一封測試信</button></div>
+      <button class="btn small ghost" name="action" value="notify_test">寄送測試信</button></div>
   </form>
 </div>
 <div class="panel">
   <h2>{{ icon('shield') }} 打卡區管理者</h2>
-  <p class="muted">打卡區管理者可以發公告、看所有人的工時與修正打卡、審核排班、看員工資料與證件照片。
-    {{ owner_name }}（擁有者）和 admin 帳號有全部權限，一定是管理者。{% if owner %}新同事先到登入頁「申請工作人員帳號」，在「工作人員帳號」開通後，就會出現在下面，按「設為打卡區管理者」。{% else %}只有擁有者或 admin 帳號能更改。{% endif %}</p>
+  <p class="muted">打卡區管理者可發布公告、查看全體員工工時並修正打卡、審核排班、查閱員工資料與證件照片。
+    {{ owner_name }}（擁有者）與 admin 帳號具備全部權限，固定為管理者。{% if owner %}新進同仁請先於登入頁「申請工作人員帳號」，經「工作人員帳號」開通後即會列於下方，再點選「設為打卡區管理者」。{% else %}僅擁有者或 admin 帳號可更改。{% endif %}</p>
   <table class="t cards"><thead><tr><th>帳號</th><th>後台身分</th><th>打卡區</th><th></th></tr></thead><tbody>
   {% for a in accounts %}
   <tr><td><b>{{ a.name }}</b> <span class="muted">{{ a.username }}</span></td>
     <td data-label="後台身分">{{ staff_roles[a.role] }}</td>
     <td data-label="打卡區">{% if a.full %}<span class="chip ok">管理者・全部權限</span>{% elif a.hr %}<span class="chip ok">管理者</span>{% else %}<span class="chip">員工</span>{% endif %}</td>
     <td>{% if owner and not a.full %}<form method="post" style="margin:0"><input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="username" value="{{ a.username }}">
-      {% if a.hr %}<button class="btn small ghost" name="action" value="hr_off">取消管理者</button>{% else %}<button class="btn small" name="action" value="hr_on" onclick="return confirm('打卡區管理者看得到所有員工的個資與證件照片。確定？')">設為打卡區管理者</button>{% endif %}</form>{% endif %}</td></tr>
+      {% if a.hr %}<button class="btn small ghost" name="action" value="hr_off">取消管理者</button>{% else %}<button class="btn small" name="action" value="hr_on" onclick="return confirm('打卡區管理者可查閱全體員工的個人資料與證件照片。確定設定？')">設為打卡區管理者</button>{% endif %}</form>{% endif %}</td></tr>
   {% endfor %}
   </tbody></table>
 </div>
@@ -114,11 +114,11 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
 <script>
 document.querySelectorAll('.here').forEach(b => b.addEventListener('click', () => {
   const form = b.closest('.camp').querySelector('form');
-  if (!navigator.geolocation) return alert('這個瀏覽器不能定位');
+  if (!navigator.geolocation) return alert('此瀏覽器不支援定位');
   b.textContent = '定位中…';
   navigator.geolocation.getCurrentPosition(p => {
     form.lat.value = p.coords.latitude.toFixed(7); form.lng.value = p.coords.longitude.toFixed(7);
-    b.textContent = `已填入（誤差約 ${Math.round(p.coords.accuracy)} 公尺），按「儲存」`;
+    b.textContent = `已填入（誤差約 ${Math.round(p.coords.accuracy)} 公尺），請點選「儲存」`;
   }, () => { b.textContent = '定位失敗，請允許使用位置'; }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
 }));
 </script>

@@ -3,9 +3,9 @@
 {% block title %}排班審核{% endblock %}
 {% block hrhead %}{% include 'hr/_week_css.html' %}{% endblock %}
 {% block hrbody %}
-{% set kind_names = {'initial': '第一次固定班表', 'change': '長期更改', 'temp': '請假／改班'} %}
+{% set kind_names = {'initial': '首次固定班表', 'change': '長期更改', 'temp': '請假／改班'} %}
 <div class="panel" {% if pending %}style="box-shadow:0 0 0 2px var(--warn)"{% endif %}>
-  <h2>{{ icon('check-circle') }} 等審核（{{ pending|length }}）</h2>
+  <h2>{{ icon('check-circle') }} 待審核（{{ pending|length }}）</h2>
   {% for r in pending %}
   <div style="border-top:1px solid var(--line);padding:14px 0">
     <p style="margin:0 0 6px"><b>{{ r.name }}</b>・<span class="chip warn">{{ kind_names[r.kind] }}</span>
@@ -14,41 +14,41 @@
     {% if r.kind == 'temp' %}
       <p style="margin:0 0 8px">{% if r.leave_type %}<span class="chip leave">{{ r.leave_type }} {{ hr_fmt_hours(r.leave_hours) }}</span> {% endif %}{{ r.day }}：{% for x in r['items'] %}{{ x.start }}–{{ x.end }} {% else %}<b>不上班</b>{% endfor %}</p>
     {% else %}
-      {% if r.current %}<p class="muted" style="margin:0 0 4px">目前的班表（每週 {{ hm(item_seconds(r.current['items'])) }}）</p>{{ week_table(r.current['items']) }}<p class="muted" style="margin:8px 0 4px">申請的新班表（每週 {{ hm(item_seconds(r['items'])) }}）</p>{% else %}<p class="muted" style="margin:0 0 4px">每週 {{ hm(item_seconds(r['items'])) }}</p>{% endif %}
+      {% if r.current %}<p class="muted" style="margin:0 0 4px">目前班表（每週 {{ hm(item_seconds(r.current['items'])) }}）</p>{{ week_table(r.current['items']) }}<p class="muted" style="margin:8px 0 4px">申請的新班表（每週 {{ hm(item_seconds(r['items'])) }}）</p>{% else %}<p class="muted" style="margin:0 0 4px">每週 {{ hm(item_seconds(r['items'])) }}</p>{% endif %}
       {{ week_table(r['items']) }}
     {% endif %}
     <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
       <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="id" value="{{ r.id }}">
-      <input type="text" name="note" placeholder="給員工的備註（可空白）" maxlength="200" style="flex:1;min-width:180px">
+      <input type="text" name="note" placeholder="給員工的備註（可留空）" maxlength="200" style="flex:1;min-width:180px">
       <button class="btn small" name="action" value="approve">核准</button>
       <button class="btn small danger" name="action" value="reject">退回</button>
     </form>
   </div>
-  {% else %}<p class="muted">沒有要審核的申請。</p>{% endfor %}
+  {% else %}<p class="muted">目前無待審核的申請。</p>{% endfor %}
 </div>
 <div class="panel">
-  <h2>{{ icon('layers') }} 大家的班表（這週＋下週）</h2>
-  <p class="muted" style="margin:0 0 4px">點任何一天的方塊就能直接改那天的班、加班或請假。深框＝請假、藍框＝加班、橘框＝改班、虛線＝申請還在等審核；固定班表點「看固定班表」。</p>
+  <h2>{{ icon('layers') }} 全體班表（本週＋下週）</h2>
+  <p class="muted" style="margin:0 0 4px">點選任一日期的方塊即可直接調整當日的班表、加班或請假。深框＝請假、藍框＝加班、橘框＝改班、虛線＝申請待審核；固定班表請點選「查看固定班表」。</p>
   {% for b in board %}
   {% if b.no_profile %}
   <div style="border-top:1px solid var(--line);padding:12px 0">
-    <p style="margin:0"><b>{{ b.name }}</b> <span class="muted">還沒建檔：本人進打卡區填完員工資料、再到「我的排班」填固定班表後，班表就會出現在這裡</span></p>
+    <p style="margin:0"><b>{{ b.name }}</b> <span class="muted">尚未建檔：本人於打卡區完成員工資料並至「我的排班」填寫固定班表後，班表即會顯示於此</span></p>
   </div>
   {% else %}
   <div id="p-{{ b.username }}" style="border-top:1px solid var(--line);padding:12px 0;scroll-margin-top:12px">
-    <p style="margin:0 0 6px"><b>{{ b.name }}</b> <a class="btn small ghost" style="float:right" href="{{ url_for('hr.manage_schedule_edit', username=b.username) }}">調整班表</a> <span class="muted">{% if b.weekly %}每週 {{ hm(b.week_sec) }}・{{ b.weekly.effective }} 起{% else %}還沒填固定班表{% endif %}</span></p>
+    <p style="margin:0 0 6px"><b>{{ b.name }}</b> <a class="btn small ghost" style="float:right" href="{{ url_for('hr.manage_schedule_edit', username=b.username) }}">調整班表</a> <span class="muted">{% if b.weekly %}每週 {{ hm(b.week_sec) }}・{{ b.weekly.effective }} 起{% else %}尚未填寫固定班表{% endif %}</span></p>
     {{ dated_weeks(b.weeks2, today, b.username, b.name) }}
-    {% if b.weekly %}<details style="margin-top:6px"><summary class="muted" style="cursor:pointer">看固定班表</summary>{{ week_table(b.weekly['items']) }}</details>{% endif %}
+    {% if b.weekly %}<details style="margin-top:6px"><summary class="muted" style="cursor:pointer">查看固定班表</summary>{{ week_table(b.weekly['items']) }}</details>{% endif %}
   </div>
   {% endif %}
-  {% else %}<p class="muted">還沒有工作人員帳號。</p>{% endfor %}
+  {% else %}<p class="muted">尚無工作人員帳號。</p>{% endfor %}
 </div>
 {% if recent %}
 <div class="panel">
   <h2>最近審核</h2>
   <table class="t cards"><thead><tr><th>員工</th><th>種類</th><th>結果</th></tr></thead><tbody>
   {% for r in recent %}<tr><td><b>{{ r.name }}</b></td><td data-label="種類">{{ '加班' if r.overtime else kind_names[r.kind] }}{% if r.kind == 'temp' %}（{{ r.day }}{% if r.leave_type %}・{{ r.leave_type }} {{ hr_fmt_hours(r.leave_hours) }}{% endif %}{% if r.overtime %}・{{ '%g'|format(r.ot_hours) }} 小時{% endif %}）{% endif %}</td>
-  <td data-label="結果"><span class="chip {{ 'ok' if r.status == 'approved' else 'bad' }}">{{ '核准' if r.status == 'approved' else '退回' }}</span> <span class="muted">{{ r.reviewed_by }}・{{ hr_fmt(r.reviewed_at, '%m/%d') }}</span></td></tr>{% endfor %}
+  <td data-label="結果"><span class="chip {{ 'ok' if r.status == 'approved' else 'bad' }}">{{ '已核准' if r.status == 'approved' else '已退回' }}</span> <span class="muted">{{ r.reviewed_by }}・{{ hr_fmt(r.reviewed_at, '%m/%d') }}</span></td></tr>{% endfor %}
   </tbody></table>
 </div>
 {% endif %}
