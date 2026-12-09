@@ -27,8 +27,8 @@
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('clipboard') }} 官網諮詢名單</h1>
-    <p>官網「免費諮詢」表單送來的資料。這是個人資料，只在後台看，不要截圖外傳；聯絡完按「已聯絡」。</p>
-    {% if scope %}<p><b>你只看得到 {{ scope|join('、') }} 校區的名單</b>（由擁有者設定）。</p>{% endif %}</div>
+    <p>以下為官網「免費諮詢」表單送出的資料。內容屬個人資料，僅限於後台查看，請勿截圖外傳；聯絡完成後請點選「已聯絡」。</p>
+    {% if scope %}<p><b>您僅可查看 {{ scope|join('、') }} 校區的名單</b>（由擁有者設定）。</p>{% endif %}</div>
 <div class="tabs">
     <a class="{{ 'on' if status == 'new' }}" href="{{ url_for('admin.leads', status='new') }}">未聯絡（{{ counts.get('new', 0) }}）</a>
     <a class="{{ 'on' if status == 'done' }}" href="{{ url_for('admin.leads', status='done') }}">已聯絡（{{ counts.get('done', 0) }}）</a>
@@ -43,10 +43,10 @@
     <dl>
         {% if r.email %}<dt>Email</dt><dd>{{ r.email }}</dd>{% endif %}
         {% if r.line_id %}<dt>LINE ID</dt><dd>{{ r.line_id }}</dd>{% endif %}
-        <dt>想了解</dt><dd>{{ r.courses or '—' }}</dd>
-        <dt>校區</dt><dd>{{ r.campus or '還不確定' }}</dd>
+        <dt>諮詢課程</dt><dd>{{ r.courses or '—' }}</dd>
+        <dt>校區</dt><dd>{{ r.campus or '尚未確定' }}</dd>
         {% if r.identity %}<dt>身分</dt><dd>{{ r.identity }}</dd>{% endif %}
-        <dt>方便聯絡</dt><dd>{{ r.contact_time or '—' }}</dd>
+        <dt>方便聯絡時間</dt><dd>{{ r.contact_time or '—' }}</dd>
         {% if r.message %}<dt>留言</dt><dd>{{ r.message }}</dd>{% endif %}
         {% if r.source and not r.source.startswith('http') %}<dt>來源</dt><dd>{{ r.source }}</dd>{% endif %}
         {% if r.mock %}<dt>模考成績</dt><dd>{{ r.mock }}</dd>{% endif %}
@@ -58,15 +58,15 @@
         <input type="text" name="staff_note" value="{{ r.staff_note }}" placeholder="工作人員備註（例如：已約週六試聽）">
         {% if r.status == 'done' %}
         <button class="btn small ghost" name="status" value="new">改回未聯絡</button>
-        <button class="btn small" name="status" value="done">存備註</button>
+        <button class="btn small" name="status" value="done">儲存備註</button>
         {% else %}
         <button class="btn small" name="status" value="done">{{ icon('check-circle') }} 已聯絡</button>
-        <button class="btn small ghost" name="status" value="new">只存備註</button>
+        <button class="btn small ghost" name="status" value="new">僅儲存備註</button>
         {% endif %}
     </form>
     {% endif %}
 </div>
 {% else %}
-<div class="panel muted">目前沒有資料。</div>
+<div class="panel muted">目前尚無資料。</div>
 {% endfor %}
 {% endblock %}

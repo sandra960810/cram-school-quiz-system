@@ -113,7 +113,7 @@ amy = client_as('amy')
 r = amy.get('/admin/')
 html = r.get_data(as_text=True)
 check(r.status_code == 200 and '打卡區' in html and 'AI學習系統管理後台' in html, '登入後首頁有打卡區與 AI學習系統管理後台兩個區塊')
-check('第一次使用要先建檔' in html, '還沒建檔時首頁提醒要先建檔')
+check('首次使用須先建檔' in html, '還沒建檔時首頁提醒要先建檔')
 
 print('建檔')
 r = amy.get('/admin/hr/')

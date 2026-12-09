@@ -126,7 +126,7 @@
 </head>
 <body>
 <div class="wrap">
-    <div class="flash warn inapp-note"><b>請改用 Safari 或 Chrome 開啟</b><br>你現在是在 LINE／FB 裡面開的網頁，這裡會一直被登出、資料存不進去，也不能定位打卡。請點右上角的選單，選「用預設瀏覽器開啟」，再登入一次。</div>
+    <div class="flash warn inapp-note"><b>請改用 Safari 或 Chrome 開啟</b><br>您目前是在 LINE／FB 內開啟網頁，此處將持續被登出、資料無法儲存，亦無法定位打卡。請點選右上角選單，選擇「用預設瀏覽器開啟」後重新登入。</div>
     {% set me = staff_user() %}
     {% if me %}
     {% set ep = request.endpoint or '' %}
@@ -138,7 +138,7 @@
                 <span class="tb-who">{{ icon('user') }}<span class="tb-name">{{ me.name }}</span>
                     <span class="tb-role {{ me.role }}">{{ staff_roles[me.role] }}</span></span>
                 <span style="display:flex;gap:6px">
-                    <a class="tb-act" href="{{ url_for('admin.change_password') }}" title="改密碼">{{ icon('lock') }}<span class="tb-txt">改密碼</span></a>
+                    <a class="tb-act" href="{{ url_for('admin.change_password') }}" title="修改密碼">{{ icon('lock') }}<span class="tb-txt">修改密碼</span></a>
                     <form method="post" action="{{ url_for('admin.logout') }}"><button class="tb-act" title="登出">{{ icon('x-circle') }}<span class="tb-txt">登出</span></button></form>
                 </span>
             </div>
@@ -158,11 +158,11 @@
         <div class="tb-tabs">
             <a class="tb-tab {{ 'on' if nav_tab == 'students' }}" href="{{ url_for('admin.students') }}">{{ icon('users') }} <span class="tb-long">學生審核開通</span><span class="tb-short">學生</span></a>
             {% if can_view_leads(me) %}<a class="tb-tab {{ 'on' if nav_tab == 'leads' }}" href="{{ url_for('admin.leads') }}">{{ icon('clipboard') }} <span class="tb-long">官網諮詢名單</span><span class="tb-short">諮詢名單</span></a>{% endif %}
-            {% if me.role == 'admin' %}{% set np = pending_staff_count() %}<a class="tb-tab {{ 'on' if nav_tab == 'staff' }}" href="{{ url_for('admin.staff') }}">{{ icon('shield') }} <span class="tb-long">工作人員帳號</span><span class="tb-short">帳號管理</span>{% if np %} <span class="tb-badge" title="{{ np }} 人等開通">{{ np }}</span>{% endif %}</a>{% endif %}
+            {% if me.role == 'admin' %}{% set np = pending_staff_count() %}<a class="tb-tab {{ 'on' if nav_tab == 'staff' }}" href="{{ url_for('admin.staff') }}">{{ icon('shield') }} <span class="tb-long">工作人員帳號</span><span class="tb-short">帳號管理</span>{% if np %} <span class="tb-badge" title="{{ np }} 人待開通">{{ np }}</span>{% endif %}</a>{% endif %}
         </div>
         {% endif %}
     </nav>
-    {% if me.role == 'viewer' and nav_tab not in ('hr', 'hub') %}<div class="flash warn">你的帳號是「唯讀人員」：可以瀏覽學生資料{{ '和官網諮詢名單' if can_view_leads(me) }}，不能開通、修改或停用任何東西。</div>{% endif %}
+    {% if me.role == 'viewer' and nav_tab not in ('hr', 'hub') %}<div class="flash warn">您的帳號為「唯讀人員」：可瀏覽學生資料{{ '與官網諮詢名單' if can_view_leads(me) }}，無法開通、修改或停用任何項目。</div>{% endif %}
     {% endif %}
     {% with msgs = get_flashed_messages(with_categories=true) %}
         {% for cat, m in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ m }}</div>{% endfor %}

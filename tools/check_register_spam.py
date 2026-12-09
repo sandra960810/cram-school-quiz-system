@@ -134,7 +134,7 @@ try:
         s['admin'], s['admin_user'], s['admin_at'], s['admin_csrf'] = 'v1', 'checker', time.time(), 'x'
     html = c.get('/admin/students?tab=pending').get_data(as_text=True)
     open('/tmp/out.html','w').write(html)
-    check('疑似垃圾註冊' in html and '一次刪除這' in html, '等待審核標出疑似垃圾註冊、有一次刪除按鈕')
+    check('疑似垃圾註冊' in html and '全部刪除（' in html, '等待審核標出疑似垃圾註冊、有一次刪除按鈕')
     r = c.post('/admin/students/purge', data={'csrf': 'x', 'mode': 'spam'})
     with app.app_context():
         check(r.status_code == 302 and not any(db.session.get(Student, i) for i in junk_ids), '一次刪除疑似垃圾註冊')

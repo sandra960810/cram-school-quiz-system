@@ -145,12 +145,12 @@ try:
     with c.session_transaction() as s:
         s['admin'], s['admin_user'], s['admin_at'], s['admin_csrf'] = 'v1', 'checker', time.time(), 'x'
     html = c.get('/admin/students?tab=active').get_data(as_text=True)
-    check('還沒有電子郵件，不能登入' in html, '學生列表上方提醒沒有電子郵件的人數')
-    check('沒有電子郵件，不能登入' in html, '沒信箱的學生列上有標示')
+    check('尚無電子郵件，無法登入' in html, '學生列表上方提醒沒有電子郵件的人數')
+    check('無電子郵件，無法登入' in html, '沒信箱的學生列上有標示')
     html = c.get('/admin/students?tab=fix').get_data(as_text=True)
     check('沒信箱' in html and '測試登入' not in html, '「補上」名單只列有問題的學生')
     html = c.get(f'/admin/students/{noem_id}').get_data(as_text=True)
-    check('學生用這個登入' in html, '審核頁電子郵件欄說明是登入用')
+    check('學生以此登入' in html, '審核頁電子郵件欄說明是登入用')
 
     print('工作人員後台登入頁不受影響')
     html = app.test_client().get('/admin/login').get_data(as_text=True)

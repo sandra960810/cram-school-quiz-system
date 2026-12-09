@@ -53,20 +53,20 @@ td.c-pick input { width: 18px; height: 18px; }
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 學生審核開通</h1>
-<p>學生註冊後會出現在「等待審核」。點「審核」核對學生的報名資料，勾選要開的課程、功能與等級，設定開通日期和課程日期，按「開通」學生就能登入使用。</p></div>
+<p>學生註冊後將列於「等待審核」。點選「審核」核對學生的報名資料，勾選欲開通的課程、功能與等級，並設定開通日期與課程日期，點選「開通」後學生即可登入使用。</p></div>
 {% if missing_count or dupe_count %}
-<div class="fixbox">{{ icon('alert') }} 學生現在只能用<b>電子郵件</b>登入。
-    {% if missing_count %}有 <b>{{ missing_count }}</b> 位學生還沒有電子郵件，不能登入。{% endif %}
-    {% if dupe_count %}有 <b>{{ dupe_count }}</b> 位學生的電子郵件和別人重複。{% endif %}
-    {% if tab != 'fix' %}<a href="{{ url_for('admin.students', tab='fix') }}">看名單並補上 →</a>{% else %}點「調整」填上學生自己的電子郵件後按「儲存」。{% endif %}
+<div class="fixbox">{{ icon('alert') }} 學生目前僅能以<b>電子郵件</b>登入。
+    {% if missing_count %}有 <b>{{ missing_count }}</b> 位學生尚無電子郵件，無法登入。{% endif %}
+    {% if dupe_count %}有 <b>{{ dupe_count }}</b> 位學生的電子郵件與他人重複。{% endif %}
+    {% if tab != 'fix' %}<a href="{{ url_for('admin.students', tab='fix') }}">查看名單並補正 →</a>{% else %}請點選「調整」，填入學生本人的電子郵件後點選「儲存」。{% endif %}
 </div>
 {% endif %}
 {% set can_delete = tab == 'pending' and not staff_readonly() %}
 {% if can_delete and spam_ids %}
-<div class="spambox">{{ icon('alert') }}<span>有 <b>{{ spam_ids | length }}</b> 筆申請看起來是機器人亂註冊（名字或學號是亂碼、Gmail 中間插很多點），下面標紅色「疑似垃圾註冊」。</span>
-    <form method="post" action="{{ url_for('admin.purge_pending') }}" onsubmit="return confirm('確定刪除這 {{ spam_ids | length }} 筆疑似垃圾註冊？刪了就不能復原。')">
+<div class="spambox">{{ icon('alert') }}<span>有 <b>{{ spam_ids | length }}</b> 筆申請疑似機器人註冊（姓名或學號為亂碼、Gmail 帳號含多個句點），下方以紅色標示「疑似垃圾註冊」。</span>
+    <form method="post" action="{{ url_for('admin.purge_pending') }}" onsubmit="return confirm('確定刪除這 {{ spam_ids | length }} 筆疑似垃圾註冊？刪除後無法復原。')">
         <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="mode" value="spam">
-        <button class="btn small">一次刪除這 {{ spam_ids | length }} 筆</button>
+        <button class="btn small">全部刪除（{{ spam_ids | length }} 筆）</button>
     </form>
 </div>
 {% endif %}
@@ -75,18 +75,18 @@ td.c-pick input { width: 18px; height: 18px; }
 </div>
 <form class="search" method="get">
     <input type="hidden" name="tab" value="{{ tab }}">
-    <input type="search" name="q" value="{{ q }}" placeholder="找學生：名字、學號、電子郵件或電話">
-    <button class="btn">{{ icon('search') }} 找</button>
+    <input type="search" name="q" value="{{ q }}" placeholder="搜尋學生：姓名、學號、電子郵件或電話">
+    <button class="btn">{{ icon('search') }} 搜尋</button>
 </form>
-{% if can_delete %}<form id="bulk" method="post" action="{{ url_for('admin.purge_pending') }}" onsubmit="return confirm('確定刪除勾選的申請？刪了就不能復原。')"><input type="hidden" name="csrf" value="{{ admin_csrf }}"></form>{% endif %}
+{% if can_delete %}<form id="bulk" method="post" action="{{ url_for('admin.purge_pending') }}" onsubmit="return confirm('確定刪除勾選的申請？刪除後無法復原。')"><input type="hidden" name="csrf" value="{{ admin_csrf }}"></form>{% endif %}
 <table>
-    <tr class="head">{% if can_delete %}<th></th>{% endif %}<th>學號</th><th>名字</th><th class="hide-sm">校區</th><th>報名課程</th><th class="hide-sm">已開通</th><th class="hide-sm">申請時間</th><th>狀態</th><th></th></tr>
+    <tr class="head">{% if can_delete %}<th></th>{% endif %}<th>學號</th><th>姓名</th><th class="hide-sm">校區</th><th>報名課程</th><th class="hide-sm">已開通</th><th class="hide-sm">申請時間</th><th>狀態</th><th></th></tr>
     {% for it in items %}{% set st = it.st %}
     <tr>
         {% if can_delete %}<td class="c-pick"><label><input type="checkbox" name="ids" value="{{ st.id }}" form="bulk" {% if it.spam %}checked{% endif %}></label></td>{% endif %}
         <td data-label="學號">{{ st.student_no or '—' }}</td>
         <td class="c-name"><b>{{ st.name }}</b><br><span class="muted">{{ st.email or '' }}</span>
-            {% if it.no_email %}<span class="tag warn">沒有電子郵件，不能登入</span>{% elif it.dup_email %}<span class="tag warn">電子郵件重複</span>{% endif %}
+            {% if it.no_email %}<span class="tag warn">無電子郵件，無法登入</span>{% elif it.dup_email %}<span class="tag warn">電子郵件重複</span>{% endif %}
             {% if it.spam %}<br><span class="tag spam" title="{{ it.spam | join('、') }}">疑似垃圾註冊：{{ it.spam | join('、') }}</span>{% endif %}</td>
         <td class="hide-sm" data-label="校區">{{ st.campus or '—' }}</td>
         <td data-label="報名">{% for c in it.courses %}<span class="tag">{{ c }}</span> {% else %}—{% endfor %}</td>
@@ -96,7 +96,7 @@ td.c-pick input { width: 18px; height: 18px; }
         <td class="c-go"><a class="btn small" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '查看' if staff_readonly() else ('審核' if st.status == 'pending' else '調整') }}</a></td>
     </tr>
     {% else %}
-    <tr><td colspan="{{ 9 if can_delete else 8 }}" class="empty">{{ '目前沒有要審核的申請' if tab == 'pending' else '每位學生都有電子郵件了' if tab == 'fix' else '沒有符合的學生' }}</td></tr>
+    <tr><td colspan="{{ 9 if can_delete else 8 }}" class="empty">{{ '目前無待審核的申請' if tab == 'pending' else '所有學生皆已填寫電子郵件' if tab == 'fix' else '查無符合的學生' }}</td></tr>
     {% endfor %}
 </table>
 {% if can_delete and items %}<div class="bulkbar"><button class="btn small ghost" form="bulk">刪除勾選的申請</button></div>{% endif %}

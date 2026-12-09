@@ -52,11 +52,11 @@
 }
 </style>{% endblock %}
 {% block body %}
-<p><a href="{{ url_for('admin.students', tab=('pending' if st.status == 'pending' else ('active' if st.status == 'active' else 'other'))) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 回學生列表</a></p>
+<p><a href="{{ url_for('admin.students', tab=('pending' if st.status == 'pending' else ('active' if st.status == 'active' else 'other'))) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a></p>
 <div class="hero">
     <div class="st-head"><h1 style="margin:0">{{ icon('user') }} {{ st.name }}</h1><span class="tag {{ st.status }}">{{ status }}</span></div>
-    <p style="margin-top:8px">{% if st.status == 'pending' %}請先核對學生填的電子郵件和報名選課系統裡的資料一樣，再依照學生買的課程勾選要開的項目。下面已經依報名課程先勾好，可以再調整。
-    {% elif st.status == 'demo' %}這是示範帳號：不用登入、所有內容都開放（給主管看的分享連結用的就是這個帳號）。{% else %}可以隨時調整開通的內容與日期，學生重新整理頁面就會套用。{% endif %}</p>
+    <p style="margin-top:8px">{% if st.status == 'pending' %}請先核對學生填寫的電子郵件與報名選課系統的資料一致，再依學生購買的課程勾選開通項目。下方已依報名課程預先勾選，可再行調整。
+    {% elif st.status == 'demo' %}此為示範帳號：無須登入、開放所有內容（供主管檢視的分享連結即使用此帳號）。{% else %}可隨時調整開通內容與日期，學生重新整理頁面後即套用。{% endif %}</p>
 </div>
 {% if errors %}<div class="err"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 
@@ -67,18 +67,18 @@
 {% if st.status != 'demo' %}
 <div class="panel">
     <h2>學生資料</h2>
-    <p class="muted" style="margin:0">學生填的資料，打錯可以直接改。申請時間：{{ st.applied_at | twtime('%Y/%m/%d %H:%M') if st.applied_at else '—' }}</p>
+    <p class="muted" style="margin:0">以下為學生填寫的資料，如有誤可直接修改。申請時間：{{ st.applied_at | twtime('%Y/%m/%d %H:%M') if st.applied_at else '—' }}</p>
     <div class="row2">
         <div><label class="f">學號</label><input type="text" name="student_no" value="{{ v.student_no }}" required></div>
-        <div><label class="f">名字</label><input type="text" name="name" value="{{ v.name }}" required></div>
-        <div><label class="f">電子郵件 <span class="tip">學生用這個登入；要和報名選課系統的一樣</span></label><input type="email" name="email" value="{{ v.email }}" required></div>
+        <div><label class="f">姓名</label><input type="text" name="name" value="{{ v.name }}" required></div>
+        <div><label class="f">電子郵件 <span class="tip">學生以此登入；須與報名選課系統一致</span></label><input type="email" name="email" value="{{ v.email }}" required></div>
         <div><label class="f">電話</label><input type="tel" name="phone" value="{{ v.phone }}" required></div>
         <div><label class="f">校區</label><select name="campus">{% for c in campuses %}<option {% if v.campus == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
-        <div><label class="f">重設密碼 <span class="tip">學生忘記密碼時填，不改就留空</span></label><input type="text" name="new_password" autocomplete="off" placeholder="至少 6 個字"></div>
+        <div><label class="f">重設密碼 <span class="tip">學生忘記密碼時填寫，不變更請留空</span></label><input type="text" name="new_password" autocomplete="off" placeholder="至少 6 個字元"></div>
     </div>
     <label class="f">報名課程</label>
     <div class="checks">{% for c in course_list %}<label><input type="checkbox" name="courses" value="{{ c.key }}" {% if c.key in v.courses %}checked{% endif %}> {{ c.name }}</label>{% endfor %}</div>
-    {% if wanted_soon %}<p class="muted" style="margin:8px 0 0">{{ icon('alert') }} {{ wanted_soon | join('、') }}的網站內容還沒開發，先記錄就好；可以先加開下面的「一般英文」或「英文零基礎」給學生用。</p>{% endif %}
+    {% if wanted_soon %}<p class="muted" style="margin:8px 0 0">{{ icon('alert') }} {{ wanted_soon | join('、') }}的網站內容尚未開發，僅先行記錄；可先加開下方的「一般英文」或「英文零基礎」供學生使用。</p>{% endif %}
 </div>
 {% endif %}
 
@@ -88,8 +88,8 @@
 <div class="exam exam-tone-{{ k }} {{ '' if s.on else 'off' }}">
     <div class="top">
         <span class="nm">{{ s.exam.name }}</span>
-        {% if s.wanted %}<span class="want">學生有報名</span>{% endif %}
-        {% if s.on %}<span class="state">{{ {'open': '使用中', 'not_yet': '還沒到開通日期', 'expired': '課程已結束'}.get(s.state, '') }}</span>{% endif %}
+        {% if s.wanted %}<span class="want">學生已報名</span>{% endif %}
+        {% if s.on %}<span class="state">{{ {'open': '使用中', 'not_yet': '尚未到開通日期', 'expired': '課程已結束'}.get(s.state, '') }}</span>{% endif %}
         <label class="switch"><input type="checkbox" name="{{ k }}__on" value="1" {% if s.on %}checked{% endif %} data-toggle="{{ k }}"> 開通</label>
     </div>
     <div class="body" id="body-{{ k }}" {% if not s.on %}hidden{% endif %}>
@@ -109,11 +109,11 @@
             </div>{% endfor %}
         </div>
         {% endif %}
-        <div class="sub">日期 <span style="font-weight:normal">（空白＝不限）</span></div>
+        <div class="sub">日期 <span style="font-weight:normal">（留空＝不限）</span></div>
         <div class="dates">
-            <div><label>開通日期（這天起可以用）</label><input type="date" name="{{ k }}__open_from" value="{{ s.open_from }}"></div>
+            <div><label>開通日期（自此日起可使用）</label><input type="date" name="{{ k }}__open_from" value="{{ s.open_from }}"></div>
             <div><label>課程開始日</label><input type="date" name="{{ k }}__course_start" value="{{ s.course_start }}"></div>
-            <div><label>課程結束日（過了就關閉）</label><input type="date" name="{{ k }}__course_end" value="{{ s.course_end }}"></div>
+            <div><label>課程結束日（逾期即關閉）</label><input type="date" name="{{ k }}__course_end" value="{{ s.course_end }}"></div>
         </div>
     </div>
 </div>
@@ -121,30 +121,30 @@
 {% endif %}
 
 <div class="panel">
-    <label class="f" style="margin-top:0">工作人員備註 <span class="tip">學生看不到，例如：已核對選課系統、付款方式</span></label>
+    <label class="f" style="margin-top:0">工作人員備註 <span class="tip">學生無法查看，例如：已核對選課系統、付款方式</span></label>
     <textarea name="staff_note">{{ st.staff_note or '' }}</textarea>
 </div>
 
 </fieldset>
 <div class="actions">
     {% if ro %}
-        <span class="muted">唯讀帳號只能瀏覽，不能開通或修改。</span>
+        <span class="muted">唯讀帳號僅可瀏覽，無法開通或修改。</span>
         {% if st.status in ('active', 'demo') %}<a class="btn ghost" href="{{ url_for('dashboard', student_id=st.id) }}" target="_blank">{{ icon('eye') }} 預覽學生畫面</a>{% endif %}
     {% elif st.status == 'pending' %}
         <button class="btn" name="action" value="approve">{{ icon('check-circle') }} 開通</button>
-        <button class="btn ghost" name="action" value="save">先儲存</button>
+        <button class="btn ghost" name="action" value="save">暫存</button>
         <span class="sp"></span>
-        <button class="btn danger" name="action" value="reject" formnovalidate onclick="return confirm('確定退回這個申請？學生會看到「申請沒有通過」。')">退回申請</button>
+        <button class="btn danger" name="action" value="reject" formnovalidate onclick="return confirm('確定退回此申請？學生將看到「申請未通過」。')">退回申請</button>
     {% elif st.status == 'active' %}
         <button class="btn" name="action" value="save">{{ icon('check-circle') }} 儲存</button>
         <a class="btn ghost" href="{{ url_for('dashboard', student_id=st.id) }}" target="_blank">{{ icon('eye') }} 預覽學生畫面</a>
         <span class="sp"></span>
-        <button class="btn danger" name="action" value="disable" formnovalidate onclick="return confirm('確定停用？學生會不能登入使用。')">停用帳號</button>
+        <button class="btn danger" name="action" value="disable" formnovalidate onclick="return confirm('確定停用？學生將無法登入使用。')">停用帳號</button>
     {% elif st.status == 'demo' %}
-        <a class="btn ghost" href="{{ url_for('dashboard', student_id=st.id) }}" target="_blank">{{ icon('eye') }} 打開示範畫面</a>
+        <a class="btn ghost" href="{{ url_for('dashboard', student_id=st.id) }}" target="_blank">{{ icon('eye') }} 開啟示範畫面</a>
         <button class="btn" name="action" value="save">儲存備註</button>
         <span class="sp"></span>
-        <button class="btn danger" name="action" value="demo_off" formnovalidate onclick="return confirm('停用後，給主管的分享連結會看不到內容。確定停用？')">停用示範帳號</button>
+        <button class="btn danger" name="action" value="demo_off" formnovalidate onclick="return confirm('停用後，提供主管的分享連結將無法顯示內容。確定停用？')">停用示範帳號</button>
     {% else %}
         <button class="btn" name="action" value="reopen" formnovalidate>{{ icon('refresh') }} 恢復</button>
         <button class="btn ghost" name="action" value="save">儲存</button>
