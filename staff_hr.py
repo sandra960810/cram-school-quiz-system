@@ -269,6 +269,8 @@ def campus_networks(c, slug=None):
     return [dict(r) for r in c.execute(q, (slug,) if slug else ())]
 
 
+# 2026-12-09 使用者說「電腦這個晚點說，先不要用」：設定頁先不顯示、也不能設定；要開改成 True
+OFFICE_PC_ENABLED = False
 BEACON_COOKIE = 'hr_office'
 BEACON_EVERY = 120      # 辦公室電腦位址沒變時，隔幾秒才再寫一次資料庫
 
@@ -1909,6 +1911,8 @@ def manage_settings():
                 abort(404)
             c = conn()
             try:
+                if action == 'pc_set' and not OFFICE_PC_ENABLED:
+                    abort(404)
                 if action == 'pc_set':
                     ip = client_ip()
                     try:
@@ -1993,7 +1997,7 @@ def manage_settings():
         pcs.setdefault(b['campus'], []).append(dict(b, at=fmt(b['last_at'], '%m/%d %H:%M') if b['last_at'] else '',
                                                     mine=b['token_hash'] == _beacon_hash(request.cookies.get(BEACON_COOKIE) or '')))
     c.close()
-    return render_template('hr/manage_settings.html', campuses=campuses(), accounts=accounts, owner=owner, nets=nets, pcs=pcs,
+    return render_template('hr/manage_settings.html', campuses=campuses(), accounts=accounts, owner=owner, nets=nets, pcs=pcs, office_pc=OFFICE_PC_ENABLED,
                            my_ip=client_ip(), same_network=same_network,
                            owner_name=admin.owner_name(), notify_to=notify_emails(),
                            mail_ready=bool(lead_mail.load_config()))
