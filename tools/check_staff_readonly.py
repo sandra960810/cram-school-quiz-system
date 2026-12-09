@@ -215,6 +215,32 @@ check('擁有者的帳號只有本人能管理' in html2, '其他管理者看到
 boss.post('/admin/staff/boss2', data={'csrf': 'tok', 'action': 'leads_off'})
 check(boss2.get('/admin/leads').status_code == 403, '擁有者照樣能關掉其他管理者的名單')
 check(boss.get('/admin/leads').status_code == 200, '擁有者一定看得到名單')
+
+print('諮詢名單限定校區')
+import school_site
+with app.app_context():
+    with school_site.conn() as c_:
+        ids = {}
+        for nm, camp in (('新竹甲', '新竹'), ('台北乙', '台北'), ('沒選丙', '')):
+            ids[nm] = c_.execute("INSERT INTO leads (created_at, name, phone, campus, status, consent) VALUES ('2026-12-09 10:00', ?, '0912000000', ?, 'new', 1)",
+                                 (nm, camp)).lastrowid
+check(amy.get('/admin/leads').status_code == 200 and '台北乙' in amy.get('/admin/leads?status=all').get_data(as_text=True), '沒限定校區時全部看得到')
+boss2.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'leads_scope', 'campus': ['新竹']})
+check(not json.load(open(admin_file, encoding='utf-8'))['users']['amy'].get('leads_campuses'), '其他管理者不能設定別人看哪些校區')
+boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'leads_scope', 'campus': ['新竹', '火星']})
+check(json.load(open(admin_file, encoding='utf-8'))['users']['amy'].get('leads_campuses') == ['新竹'], '擁有者設定只看新竹（亂填的校區不收）')
+h_ = amy.get('/admin/leads?status=all').get_data(as_text=True)
+check('新竹甲' in h_ and '台北乙' not in h_ and '沒選丙' not in h_ and '只看得到 新竹' in h_, '只看得到新竹的名單（沒選校區的也看不到）')
+csv_ = amy.get('/admin/leads.csv').get_data(as_text=True)
+check('新竹甲' in csv_ and '台北乙' not in csv_, '下載的 CSV 也只有新竹')
+check(amy.post(f"/admin/leads/{ids['台北乙']}", data={'csrf': 'tok', 'status': 'done'}).status_code == 404, '不能改別的校區的名單')
+check(amy.post(f"/admin/leads/{ids['新竹甲']}", data={'csrf': 'tok', 'status': 'done'}).status_code == 302, '可以改自己校區的名單')
+h_ = boss.get('/admin/leads?status=all').get_data(as_text=True)
+check('台北乙' in h_ and '沒選丙' in h_, '擁有者照樣全部看得到')
+check('只看新竹' in boss.get('/admin/staff').get_data(as_text=True), '帳號管理頁標出只看新竹')
+boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'leads_scope'})
+check('台北乙' in amy.get('/admin/leads?status=all').get_data(as_text=True), '都不勾＝恢復全部校區')
+
 data = json.load(open(admin_file, encoding='utf-8'))
 data['users']['boss2']['owner'] = True
 json.dump(data, open(admin_file, 'w', encoding='utf-8'))

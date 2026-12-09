@@ -836,11 +836,20 @@ def save_lead(v, mock=''):
     return lead_id
 
 
+def _scope_sql():
+    """目前登入的帳號只能看哪些校區的名單（admin.leads_campuses）：回傳 (SQL 條件, 參數)，全部看得到時是 ('1=1', [])。"""
+    scope = admin.leads_campuses()
+    if scope is None:
+        return '1=1', []
+    return f"campus IN ({','.join('?' * len(scope))})", list(scope)
+
+
 def lead_rows(status=None):
+    where, args = _scope_sql()
     with conn() as c:
         if status in ('new', 'done'):
-            return c.execute('SELECT * FROM leads WHERE status=? ORDER BY id DESC', (status,)).fetchall()
-        return c.execute('SELECT * FROM leads ORDER BY id DESC').fetchall()
+            return c.execute(f'SELECT * FROM leads WHERE status=? AND {where} ORDER BY id DESC', [status] + args).fetchall()
+        return c.execute(f'SELECT * FROM leads WHERE {where} ORDER BY id DESC', args).fetchall()
 
 
 @admin.bp.route('/leads')
@@ -848,8 +857,10 @@ def lead_rows(status=None):
 def leads():
     status = request.args.get('status', 'new')
     with conn() as c:
-        counts = dict(c.execute('SELECT status, COUNT(*) FROM leads GROUP BY status').fetchall())
-    return render_template('site/admin_leads.html', rows=lead_rows(status), status=status, counts=counts)
+        where, args = _scope_sql()
+        counts = dict(c.execute(f'SELECT status, COUNT(*) FROM leads WHERE {where} GROUP BY status', args).fetchall())
+    return render_template('site/admin_leads.html', rows=lead_rows(status), status=status, counts=counts,
+                           scope=admin.leads_campuses())
 
 
 @admin.bp.route('/leads/<int:lead_id>', methods=['POST'])
@@ -857,6 +868,9 @@ def leads():
 def lead_update(lead_id):
     status = 'done' if request.form.get('status') == 'done' else 'new'
     with conn() as c:
+        where, args = _scope_sql()
+        if not c.execute(f'SELECT 1 FROM leads WHERE id=? AND {where}', [lead_id] + args).fetchone():
+            abort(404)      # 不是自己能看的校區的名單
         c.execute('UPDATE leads SET status=?, staff_note=? WHERE id=?',
                   (status, (request.form.get('staff_note') or '').strip()[:500], lead_id))
     admin.log_action('諮詢名單標成已聯絡' if status == 'done' else '修改諮詢名單', f'名單#{lead_id}')

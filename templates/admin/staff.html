@@ -12,6 +12,8 @@
     .ops { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .ops form { margin: 0; display: flex; gap: 6px; align-items: center; }
     .ops .btn { white-space: nowrap; }
+    .ops form.scope { flex-wrap: wrap; flex-basis: 100%; gap: 4px 10px; font-size: 13px; }
+    .ops form.scope label { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; cursor: pointer; }
     .ops input[type=text] { width: 150px; padding: 6px 8px; font-size: 13px; }
     .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0 12px; }
     @media (max-width: 760px) { .row3 { grid-template-columns: 1fr 1fr; } table.st thead { display: none; } table.st td { display: block; border: none; padding: 4px 0; } table.st tr { display: block; border-bottom: 1px solid var(--line); padding: 10px 0; } }
@@ -82,7 +84,7 @@
                 {% if u.username == own %}<br><span class="tag admin">擁有者</span>{% endif %}</td>
             <td>{{ u.name }}<br>
                 <span class="tag {{ u.role if u.role in ('admin', 'viewer') }}">{{ staff_roles[u.role] }}</span>
-                {% if can_view_leads(u) %}<span class="tag new">可看諮詢名單</span>{% else %}<span class="tag">不能看諮詢名單</span>{% endif %}
+                {% if can_view_leads(u) %}<span class="tag new">可看諮詢名單{% set sc = leads_campuses(u) %}{% if sc %}：只看{{ sc|join('、') }}{% endif %}</span>{% else %}<span class="tag">不能看諮詢名單</span>{% endif %}
                 {% if not u.active %}<span class="tag off">已停用</span>{% elif u.must_change %}<span class="tag new">等本人改密碼</span>{% endif %}</td>
             <td class="muted">{{ u.last_login or '還沒登入過' }}<br>建立：{{ u.created_at }}</td>
             <td>
@@ -119,6 +121,15 @@
                         <button class="btn small" name="action" value="enable">恢復</button>
                         {% endif %}
                     </form>
+                    {% if i_own and can_view_leads(u) %}{% set sc = leads_campuses(u) or [] %}
+                    <form method="post" action="{{ url_for('admin.staff_update', username=u.username) }}" class="scope">
+                        <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+                        <span class="muted">諮詢名單看得到的校區：</span>
+                        {% for n in lead_campus_names() %}<label><input type="checkbox" name="campus" value="{{ n }}" {{ 'checked' if n in sc }}> {{ n }}</label>{% endfor %}
+                        <button class="btn small ghost" name="action" value="leads_scope">儲存校區</button>
+                        <span class="muted">（都不勾＝全部校區）</span>
+                    </form>
+                    {% endif %}
                 </div>
             {% endif %}
             </td>
