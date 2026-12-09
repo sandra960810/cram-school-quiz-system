@@ -918,7 +918,12 @@ def clock():
         now = now_ts()
         bind = None
         if action in ('in', 'out'):
+            # 下班打卡只看定位（2026-12-09 上線當晚全體下不了班）：上班中的人不管手機綁定、辦公室網路對不對得上，
+            # 定位在校區範圍內就能下班，否則會卡在上班中。嚴格的檢查只放在上班打卡
+            leaving = bool(s) and action == 'out'
             dev_ok, dev_msg, bind = device_check(c, u['username'])
+            if not dev_ok and leaving:
+                dev_ok, bind = True, None
             if not dev_ok:
                 return jsonify(ok=False, msg=dev_msg, device=False)
             # 可以打卡的校區不只一個的員工（管理者在員工資料勾的）：定位符合哪個校區就算在那個校區打卡
@@ -931,9 +936,10 @@ def clock():
             net_ok = check_network(c, camp)[0]
             ip = client_ip()
             if not net_ok:
-                if campus_beacons(c, camp['slug']):     # 有設辦公室電腦的校區以網路為準，不放寬
+                if campus_beacons(c, camp['slug']) and not leaving:     # 有設辦公室電腦的校區以網路為準，不放寬（下班打卡除外）
                     return jsonify(ok=False, msg=check_network(c, camp)[1], net=False)
-                remember_network(c, camp, ip, u)
+                if not campus_beacons(c, camp['slug']):
+                    remember_network(c, camp, ip, u)
             if action == 'in':
                 if s:
                     return jsonify(ok=False, msg='您目前已在上班中')
