@@ -1516,6 +1516,10 @@ def requests_of(c, username):
         'SELECT * FROM schedules WHERE username = ? ORDER BY id DESC LIMIT 30', (username,))]
 
 
+SELF_SCHEDULE = True      # 員工自己改班表直接生效（請假仍要審核）；改成 False 恢復全部要管理者審核
+SELF_NOTE = '員工自行修改'
+
+
 @bp.route('/schedule', methods=['GET', 'POST'])
 @profile_required
 def schedule():
@@ -1589,9 +1593,16 @@ def schedule():
             if error:
                 flash(error, 'warn')
                 return redirect(url_for('hr.schedule', tab=kind))
+            # 2026-12-09 使用者決定「員工自己改，直接生效」：固定班表、長期更改、單日改班送出就是核准狀態，
+            # 管理者照樣收到通知信、可以事後在排班審核調整；請假（有假別）牽涉特休時數，仍要管理者審核
+            direct = SELF_SCHEDULE and not leave_type
             c.execute('INSERT INTO schedules (username, kind, status, items, day, effective, reason, submitted_at, '
-                      "leave_type, leave_hours) VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)",
-                      (u['username'], kind, json.dumps(items), day, effective, reason, now_ts(), leave_type, leave_hours))
+                      'leave_type, leave_hours, reviewed_by, reviewed_at, review_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                      (u['username'], kind, 'approved' if direct else 'pending', json.dumps(items), day, effective, reason, now_ts(),
+                       leave_type, leave_hours, '本人' if direct else '', now_ts() if direct else None, SELF_NOTE if direct else ''))
+            if direct and kind == 'temp':      # 同一天之前自己送的單日改班由這一筆取代
+                c.execute("UPDATE schedules SET status = 'cancelled' WHERE username = ? AND kind = 'temp' AND day = ? AND status IN ('approved', 'pending') "
+                          "AND COALESCE(leave_type, '') = '' AND (status = 'pending' OR review_note = ?) AND id != last_insert_rowid()", (u['username'], day, SELF_NOTE))
             c.commit()
             try:
                 prof = profile_of(u['username'], c) or {}
@@ -1600,9 +1611,9 @@ def schedule():
                                     leave_type=leave_type, leave_hours=leave_hours))
             except Exception:
                 pass        # 通知信出錯不能影響申請
-            admin.log_action({'initial': '送出固定班表', 'change': '申請更改班表', 'temp': f'申請請假／改班（{day}）' + (f'・{leave_type} {leave_hours:g} 小時' if leave_type else '')}[kind],
+            admin.log_action(('（直接生效）' if direct else '') + {'initial': '送出固定班表', 'change': '申請更改班表', 'temp': f'申請請假／改班（{day}）' + (f'・{leave_type} {leave_hours:g} 小時' if leave_type else '')}[kind],
                              u['username'])
-            flash('已送出，待主管審核。審核結果將顯示於本頁。')
+            flash('已儲存，班表立即生效。' if direct else '已送出，待主管審核。審核結果將顯示於本頁。')
             return redirect(url_for('hr.schedule'))
         reqs = requests_of(c, u['username'])
         bal = leave_balance(c, u['username'], profile_of(u['username'], c))
