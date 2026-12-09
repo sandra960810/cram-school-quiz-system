@@ -193,6 +193,54 @@ def _safe_next(v):
     return v if v and v.startswith('/') and not v.startswith('//') else ''
 
 
+# ---------------------------------------------------------------------------
+# 擋機器人註冊（2026-12 使用者反映常有怪怪的人註冊：名字、學號是亂碼，Gmail 中間插很多點，五個課全勾）
+# ---------------------------------------------------------------------------
+
+MIN_FILL_SECONDS = 4          # 打開註冊頁到送出至少要幾秒（真人填完一定超過，機器人通常一秒內送出）
+REG_PER_IP = 10               # 同一個來源 IP 一小時最多幾筆申請（補習班裡的電腦對外同一個 IP，不能設太低）
+_reg_hits = {}
+GMAIL_DOMAINS = ('gmail.com', 'googlemail.com')
+
+
+def canonical_email(v):
+    """比對重複用：Gmail 會忽略帳號裡的點和 +後面的字，a.b.c@gmail.com 和 abc@gmail.com 是同一個信箱。"""
+    v = _norm_email(v)
+    local, _sep, domain = v.rpartition('@')
+    if domain in GMAIL_DOMAINS and local:
+        return local.split('+', 1)[0].replace('.', '') + '@gmail.com'
+    return v
+
+
+def _looks_random(s, min_len):
+    """一串大小寫亂跳的英文字母（例如 cszYwwMaKpHFoulKbujfG）：真名、學號不會這樣。"""
+    s = (s or '').strip()
+    if len(s) < min_len or not re.fullmatch(r'[A-Za-z]+', s):
+        return False
+    switches = sum(1 for a, b in zip(s, s[1:]) if a.isupper() != b.isupper())
+    return switches >= 4
+
+
+def spam_reasons(name, student_no, email):
+    """看起來像機器人註冊的原因（空清單＝正常）。註冊時擋下，後台「等待審核」也用它標出舊的垃圾申請。"""
+    reasons = []
+    if _looks_random(name, 8):
+        reasons.append('名字是亂碼')
+    if _looks_random(student_no, 10):
+        reasons.append('學號是亂碼')
+    local, _sep, domain = _norm_email(email).rpartition('@')
+    if domain in GMAIL_DOMAINS and local.count('.') >= 3:
+        reasons.append('Gmail 中間插了很多點')
+    return reasons
+
+
+def _reg_rate_ok(ip):
+    now = time.time()
+    hits = [t for t in _reg_hits.get(ip, []) if now - t < 3600]
+    _reg_hits[ip] = hits
+    return len(hits) < REG_PER_IP
+
+
 def home_url(student):
     return url_for('dashboard', student_id=student.id)
 
@@ -522,6 +570,12 @@ def _validate(form, student=None, need_password=True):
         errors.append('這個學號已經註冊過了；忘記密碼請洽櫃台')
     if v['email'] and others.filter(db.func.lower(Student.email) == v['email']).first():
         errors.append('這個電子郵件已經註冊過了；忘記密碼請洽櫃台')
+    elif v['email'].rpartition('@')[2] in GMAIL_DOMAINS:
+        # Gmail 加點、加 +xxx 還是同一個信箱，也算重複
+        same = canonical_email(v['email'])
+        rows = others.filter(Student.email.ilike('%@gmail.com') | Student.email.ilike('%@googlemail.com')).all()
+        if any(canonical_email(o.email) == same for o in rows):
+            errors.append('這個電子郵件已經註冊過了；忘記密碼請洽櫃台')
     if need_password:
         pw, pw2 = form.get('password') or '', form.get('password2') or ''
         if len(pw) < 6:
@@ -538,8 +592,18 @@ def register_page():
     values, errors = {'courses': []}, []
     if request.method == 'POST':
         _check_csrf()
+        started = session.get('reg_at') or 0
+        if request.form.get('website') or time.time() - started < MIN_FILL_SECONDS:
+            # 隱藏欄位有填、或打開頁面不到幾秒就送出：機器人。假裝送出成功，不存資料、不給線索
+            return render_template('account_register_done.html')
         values, errors = _validate(request.form)
+        if not errors and spam_reasons(values['name'], values['student_no'], values['email']):
+            errors.append('資料看起來不像真的：名字請填真實姓名、學號照補習班給的填，電子郵件請填平常收信的信箱。'
+                          '如果資料沒有錯，請洽櫃台幫你建立帳號。')
+        if not errors and not _reg_rate_ok(_client_ip()):
+            errors.append('這個網路一小時內的申請太多了，請稍後再試或洽櫃台')
         if not errors:
+            _reg_hits.setdefault(_client_ip(), []).append(time.time())
             # 被退回過的同學號／同信箱重新申請：沿用那一筆，不會多出重複的學生
             st = Student.query.filter(Student.status == 'rejected',
                                       (Student.student_no == values['student_no']) |
@@ -556,6 +620,8 @@ def register_page():
             session['student_id'], session['student_pw'] = st.id, pw_tag(st)
             session.permanent = True
             return redirect(url_for('accounts.status'))
+    if request.method == 'GET' or not session.get('reg_at'):
+        session['reg_at'] = time.time()
     return render_template('account_register.html', v=values, errors=errors, csrf=_csrf(),
                            campuses=CAMPUSES, course_list=COURSES)
 
@@ -613,9 +679,34 @@ def students():
         items.append(dict(st=st, courses=course_names(st), opened=opened,
                           status=STATUS_LABELS.get(st.status, st.status or ''),
                           no_email=st.password_hash is not None and st.status != 'rejected' and not _norm_email(st.email),
-                          dup_email=_norm_email(st.email) in dupes))
+                          dup_email=_norm_email(st.email) in dupes,
+                          spam=spam_reasons(st.name, st.student_no, st.email) if st.status == 'pending' else []))
+    spam_ids = [st.id for st in Student.query.filter(Student.status == 'pending').all()
+                if spam_reasons(st.name, st.student_no, st.email)]
     return render_template('admin/students.html', items=items, tab=tab, tabs=TABS, counts=counts, q=q,
+                           spam_ids=spam_ids,
                            missing_count=len(missing), dupe_count=sum(len(v) for v in dupes.values()))
+
+
+@admin_bp.route('/students/purge', methods=['POST'])
+@staff_required
+def purge_pending():
+    """刪掉垃圾註冊：只刪「等待審核」、從來沒開通過的申請（這種帳號什麼都不能用，沒有學習紀錄）。
+    唯讀人員送不了 POST（admin.login_required 擋下）。"""
+    Student, db = _['Student'], _['db']
+    if request.form.get('mode') == 'spam':
+        ids = [st.id for st in Student.query.filter(Student.status == 'pending').all()
+               if spam_reasons(st.name, st.student_no, st.email)]
+    else:
+        ids = [int(x) for x in request.form.getlist('ids') if x.isdigit()]
+    rows = Student.query.filter(Student.id.in_(ids or [0]), Student.status == 'pending',
+                                Student.approved_at.is_(None)).all()
+    for st in rows:
+        admin.log_action('刪除垃圾註冊', f'{_log_target(st)} {st.name} {st.email or ""}')
+        db.session.delete(st)
+    db.session.commit()
+    flash(f'已刪除 {len(rows)} 筆申請' if rows else '沒有刪除任何申請')
+    return redirect(url_for('admin.students', tab='pending'))
 
 
 # 模擬考逐回勾選：每列的名稱、這一列要搭配哪個功能、審核頁的提示

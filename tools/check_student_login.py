@@ -31,6 +31,8 @@ import accounts  # noqa: E402
 import admin  # noqa: E402
 from werkzeug.security import generate_password_hash  # noqa: E402
 
+accounts.MIN_FILL_SECONDS = 0   # 註冊防機器人的等待秒數，測試時不用等
+
 failures = []
 
 

@@ -19,6 +19,12 @@ tr:last-child td { border-bottom: none; }
 .tag.warn { background: var(--warn-50); color: var(--warn-ink); }
 .fixbox { margin-bottom: 14px; padding: 12px 16px; border-radius: 14px; background: var(--warn-50); color: var(--warn-ink); box-shadow: 0 0 0 1px var(--line); font-size: 14px; }
 .fixbox a { color: inherit; font-weight: bold; }
+.tag.spam { background: var(--bad-50); color: var(--bad-ink); }
+.spambox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; padding: 12px 16px; border-radius: 14px; background: var(--bad-50); color: var(--bad-ink); box-shadow: 0 0 0 1px var(--line); font-size: 14px; }
+.spambox form { margin: 0; }
+.bulkbar { display: flex; justify-content: flex-end; margin-top: 10px; }
+td.c-pick { width: 28px; }
+td.c-pick input { width: 18px; height: 18px; }
 .empty { text-align: center; color: var(--muted); padding: 30px; }
 @media (max-width: 700px) and (min-width: 641px) { .hide-sm { display: none; } th, td { padding: 9px 8px; } }
 /* 手機：表格改成一人一張卡片（名字＋狀態在上、各欄位一行一行列出、按鈕整排） */
@@ -38,6 +44,9 @@ tr:last-child td { border-bottom: none; }
     td.c-name .muted { word-break: break-all; }
     td.c-status { grid-column: 2; grid-row: 1; text-align: right; }
     td.c-go { grid-column: 1 / -1; margin-top: 6px; }
+    td.c-pick { grid-column: 1 / -1; order: 99; }
+    td.c-pick label::after { content: ' 勾選'; font-size: 13px; color: var(--muted); }
+    .bulkbar .btn { width: 100%; }
     td.c-go .btn { width: 100%; }
     td.empty { grid-column: 1 / -1; }
 }
@@ -52,6 +61,15 @@ tr:last-child td { border-bottom: none; }
     {% if tab != 'fix' %}<a href="{{ url_for('admin.students', tab='fix') }}">看名單並補上 →</a>{% else %}點「調整」填上學生自己的電子郵件後按「儲存」。{% endif %}
 </div>
 {% endif %}
+{% set can_delete = tab == 'pending' and not staff_readonly() %}
+{% if can_delete and spam_ids %}
+<div class="spambox">{{ icon('alert') }}<span>有 <b>{{ spam_ids | length }}</b> 筆申請看起來是機器人亂註冊（名字或學號是亂碼、Gmail 中間插很多點），下面標紅色「疑似垃圾註冊」。</span>
+    <form method="post" action="{{ url_for('admin.purge_pending') }}" onsubmit="return confirm('確定刪除這 {{ spam_ids | length }} 筆疑似垃圾註冊？刪了就不能復原。')">
+        <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="mode" value="spam">
+        <button class="btn small">一次刪除這 {{ spam_ids | length }} 筆</button>
+    </form>
+</div>
+{% endif %}
 <div class="tabs">
     {% for k, label in tabs %}<a href="{{ url_for('admin.students', tab=k) }}" class="{{ 'on' if tab == k }}">{{ label }}{% if counts[k] %}<b>{{ counts[k] }}</b>{% endif %}</a>{% endfor %}
 </div>
@@ -60,13 +78,16 @@ tr:last-child td { border-bottom: none; }
     <input type="search" name="q" value="{{ q }}" placeholder="找學生：名字、學號、電子郵件或電話">
     <button class="btn">{{ icon('search') }} 找</button>
 </form>
+{% if can_delete %}<form id="bulk" method="post" action="{{ url_for('admin.purge_pending') }}" onsubmit="return confirm('確定刪除勾選的申請？刪了就不能復原。')"><input type="hidden" name="csrf" value="{{ admin_csrf }}"></form>{% endif %}
 <table>
-    <tr class="head"><th>學號</th><th>名字</th><th class="hide-sm">校區</th><th>報名課程</th><th class="hide-sm">已開通</th><th class="hide-sm">申請時間</th><th>狀態</th><th></th></tr>
+    <tr class="head">{% if can_delete %}<th></th>{% endif %}<th>學號</th><th>名字</th><th class="hide-sm">校區</th><th>報名課程</th><th class="hide-sm">已開通</th><th class="hide-sm">申請時間</th><th>狀態</th><th></th></tr>
     {% for it in items %}{% set st = it.st %}
     <tr>
+        {% if can_delete %}<td class="c-pick"><label><input type="checkbox" name="ids" value="{{ st.id }}" form="bulk" {% if it.spam %}checked{% endif %}></label></td>{% endif %}
         <td data-label="學號">{{ st.student_no or '—' }}</td>
         <td class="c-name"><b>{{ st.name }}</b><br><span class="muted">{{ st.email or '' }}</span>
-            {% if it.no_email %}<span class="tag warn">沒有電子郵件，不能登入</span>{% elif it.dup_email %}<span class="tag warn">電子郵件重複</span>{% endif %}</td>
+            {% if it.no_email %}<span class="tag warn">沒有電子郵件，不能登入</span>{% elif it.dup_email %}<span class="tag warn">電子郵件重複</span>{% endif %}
+            {% if it.spam %}<br><span class="tag spam" title="{{ it.spam | join('、') }}">疑似垃圾註冊：{{ it.spam | join('、') }}</span>{% endif %}</td>
         <td class="hide-sm" data-label="校區">{{ st.campus or '—' }}</td>
         <td data-label="報名">{% for c in it.courses %}<span class="tag">{{ c }}</span> {% else %}—{% endfor %}</td>
         <td class="hide-sm" data-label="已開通">{{ it.opened | join('、') or '—' }}</td>
@@ -75,7 +96,8 @@ tr:last-child td { border-bottom: none; }
         <td class="c-go"><a class="btn small" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '查看' if staff_readonly() else ('審核' if st.status == 'pending' else '調整') }}</a></td>
     </tr>
     {% else %}
-    <tr><td colspan="8" class="empty">{{ '目前沒有要審核的申請' if tab == 'pending' else '每位學生都有電子郵件了' if tab == 'fix' else '沒有符合的學生' }}</td></tr>
+    <tr><td colspan="{{ 9 if can_delete else 8 }}" class="empty">{{ '目前沒有要審核的申請' if tab == 'pending' else '每位學生都有電子郵件了' if tab == 'fix' else '沒有符合的學生' }}</td></tr>
     {% endfor %}
 </table>
+{% if can_delete and items %}<div class="bulkbar"><button class="btn small ghost" form="bulk">刪除勾選的申請</button></div>{% endif %}
 {% endblock %}
