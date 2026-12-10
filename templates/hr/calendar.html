@@ -23,6 +23,7 @@
 .day .p.temp { color: var(--warn-ink); }
 .day .ctag { display: inline-block; font-size: 11px; font-weight: bold; background: var(--primary); color: #fff; border-radius: 999px; padding: 0 6px; margin-top: 2px; }
 .day .ctag.ot { background: var(--accent); }
+.net-flag { font-size: 12px; background: var(--warn-50); color: var(--warn-ink); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
 .day .ctag { white-space: nowrap; max-width: 100%; overflow: hidden; align-self: flex-start; line-height: 1.6; min-height: 0; }
 @media (max-width: 640px) { .day .ctag { font-size: 10px; padding: 0 4px; } .day .ctag .h-ot { display: none; } }
 .day .open { color: var(--warn-ink); font-weight: bold; }
@@ -78,6 +79,7 @@
     <b>{{ hr_fmt(s.start_at, '%H:%M') }} – {{ hr_fmt(s.end_at, '%m/%d %H:%M' if s.end_at and hr_fmt(s.end_at, '%d') != hr_fmt(s.start_at, '%d') else '%H:%M') if s.end_at else '尚未下班打卡' }}</b>
     {% if s.start_dist is none and s.end_dist is none and s.edited_by %}・管理者補登{% else %}・在校區打卡（距離 {{ s.start_dist if s.start_dist is not none else '—' }} 公尺{% if s.end_dist is not none %}／下班 {{ s.end_dist }} 公尺{% endif %}）{% endif %}
     <br><span class="muted">上班 {{ hr_hm(s.total) }}・休息 {{ hr_hm(s.rest) }}・實際工作 {{ hr_hm(s.work) }}</span>
+    {% if hr_is_admin() and s.net %}<br><span class="muted">打卡網路：{% for w, k, t in s.net %}{{ w }} {% if k == 'cellular' %}<b class="net-flag">{{ t }}</b>{% else %}{{ t }}{% endif %}{% if not loop.last %}／{% endif %}{% endfor %}</span>{% endif %}
     {% for b in s.breaks %}<br><span class="muted">休息 {{ hr_fmt(b.start_at, '%H:%M') }}–{{ hr_fmt(b.end_at, '%H:%M') if b.end_at else '中' }}</span>{% endfor %}
     {% if s.note or s.edited_by %}<br><span class="chip warn">管理者修正</span> <span class="muted">{{ s.note }}{% if s.edited_by %}（{{ s.edited_by }}）{% endif %}</span>{% endif %}
     {% if hr_is_admin() %}
