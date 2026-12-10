@@ -201,6 +201,7 @@
   function say(ok, text) { const m = $('msg'); m.className = 'msg ' + (ok ? 'ok' : 'bad'); m.textContent = text; }
   async function send(action, pos) {
     const body = {action};
+    try { body.net = (navigator.connection && navigator.connection.type) || ''; } catch (e) {}   // Wi-Fi 或行動網路：只記錄供管理者查核，不影響打卡
     if (pos) Object.assign(body, {lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy});
     let j;
     try {

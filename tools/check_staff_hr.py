@@ -746,6 +746,22 @@ check(not app.test_client().post('/admin/hr/manage/settings', data={'action': 'd
       and amy.post('/admin/hr/manage/settings', data={'csrf': 'tok-amy', 'action': 'device_lock', 'on': '0'}).status_code == 403
       and staff_hr.device_lock_on(), '一般員工不能關閉限制')
 
+# 打卡時的網路種類：只記錄、標示給管理者，不擋打卡（2026-12-10 使用者決定）
+print('打卡網路標示')
+_hn = {'X-CSRF': 'tok-amy', 'User-Agent': PHONE_UA}
+j = _a2.post('/admin/hr/clock', json={'action': 'in', 'lat': TP[0], 'lng': TP[1], 'acc': 20, 'net': 'cellular'}, headers=_hn).get_json()
+check(j['ok'], '用行動網路照樣可以上班打卡')
+_pg = fel.get('/admin/hr/manage/live').get_data(as_text=True)
+check('上班疑似行動網路' in _pg, '即時打卡狀態標示疑似行動網路')
+j = _a2.post('/admin/hr/clock', json={'action': 'out', 'lat': TP[0], 'lng': TP[1], 'acc': 20, 'net': 'wifi'}, headers=_hn).get_json()
+check(j['ok'], '下班打卡成功')
+_db = staff_hr.conn(); _r = _db.execute("SELECT start_net, end_net FROM shifts WHERE username = 'amy' ORDER BY id DESC LIMIT 1").fetchone(); _db.close()
+check(_r['start_net'] == 'cellular' and _r['end_net'] == 'wifi', '紀錄存下上下班的網路種類')
+check(staff_hr.net_kind('<b>') == '' and staff_hr.net_kind(None) == '' and staff_hr.net_kind('ethernet') == 'wifi', '不認得的值一律當成無法判斷')
+_pg = fel.get('/admin/hr/calendar?user=amy').get_data(as_text=True)
+check('打卡網路' in _pg and '疑似行動網路' in _pg, '管理者在工時日曆看得到打卡網路')
+check('打卡網路' not in amy.get('/admin/hr/calendar').get_data(as_text=True), '員工自己的日曆不顯示')
+
 # 更改登入帳號：打卡區資料與管理者身分一併轉移，本人改以新帳號登入
 print('更改登入帳號')
 _db = staff_hr.conn(); _n0 = _db.execute("SELECT COUNT(*) FROM shifts WHERE username = 'amy'").fetchone()[0]; _db.close()

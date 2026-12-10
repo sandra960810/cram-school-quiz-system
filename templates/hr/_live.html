@@ -17,7 +17,7 @@
     </div>
     <div class="live-info">
       <span><i>今日班表</i>{% if r.sched %}{{ r.sched|join('、') }}{% if r.overtime %}（加班）{% endif %}{% elif r.leave_type %}請假{% else %}無排班{% endif %}</span>
-      <span><i>打卡</i>{% for x in r.shifts %}{{ x.start }}–{{ x.end or '上班中' }}{% if x.manual %}（補登）{% endif %}{% if not loop.last %}、{% endif %}{% else %}—{% endfor %}</span>
+      <span><i>打卡</i>{% for x in r.shifts %}{{ x.start }}–{{ x.end or '上班中' }}{% if x.manual %}（補登）{% endif %}{% for w, k, t in x.net if k == 'cellular' %}<b class="net-flag">{{ w }}{{ t }}</b>{% endfor %}{% if not loop.last %}、{% endif %}{% else %}—{% endfor %}</span>
       <span><i>休息</i>{% if r.breaks %}{% for b in r.breaks %}{{ b.start }}–{{ b.end or '休息中' }}（{{ b.minutes }} 分）{% if not loop.last %}、{% endif %}{% endfor %}，合計 <b>{{ hm(r.rest) }}</b>{% elif r.shifts %}尚未休息{% else %}—{% endif %}</span>
       <span><i>工時</i>{% if r.shifts %}<b>{{ hm(r.work) }}</b>（已扣休息）{% else %}—{% endif %}</span>
     </div>

@@ -154,8 +154,8 @@ def conn():
         if col not in cols:     # 假別、請假時數、加班與加班時數（2026-12 加上）
             c.execute(f'ALTER TABLE schedules ADD COLUMN {col} {typ}')
     scols = {r['name'] for r in c.execute('PRAGMA table_info(shifts)')}
-    for col in ('start_ip', 'end_ip'):
-        if col not in scols:    # 打卡時連的網路（2026-12 加上，辦公室網路驗證用）
+    for col in ('start_ip', 'end_ip', 'start_net', 'end_net'):
+        if col not in scols:    # 打卡時連的網路（2026-12 加上，辦公室網路驗證用）；_net 是 Wi-Fi／行動網路（只標示、不擋）
             c.execute(f"ALTER TABLE shifts ADD COLUMN {col} TEXT DEFAULT ''")
     if 'extra_campuses' not in {r['name'] for r in c.execute('PRAGMA table_info(profiles)')}:
         # 其他可以打卡的校區（2026-12 使用者要求：有的員工有時在台北、有時在桃園），JSON 陣列
@@ -943,15 +943,15 @@ def clock():
             if action == 'in':
                 if s:
                     return jsonify(ok=False, msg='您目前已在上班中')
-                c.execute('INSERT INTO shifts (username, campus, start_at, start_lat, start_lng, start_dist, start_ip) '
-                          'VALUES (?, ?, ?, ?, ?, ?, ?)', (u['username'], camp['slug'], now, lat, lng, dist, ip))
+                c.execute('INSERT INTO shifts (username, campus, start_at, start_lat, start_lng, start_dist, start_ip, start_net) '
+                          'VALUES (?, ?, ?, ?, ?, ?, ?, ?)', (u['username'], camp['slug'], now, lat, lng, dist, ip, net_kind(data.get('net'))))
                 msg = f"上班打卡成功（{fmt(now, '%H:%M')}，{camp['label']}）"
             else:
                 if not s:
                     return jsonify(ok=False, msg='您尚未上班打卡')
                 c.execute('UPDATE breaks SET end_at = ? WHERE shift_id = ? AND end_at IS NULL', (now, s['id']))
-                c.execute('UPDATE shifts SET end_at = ?, end_lat = ?, end_lng = ?, end_dist = ?, end_ip = ? WHERE id = ?',
-                          (now, lat, lng, dist, ip, s['id']))
+                c.execute('UPDATE shifts SET end_at = ?, end_lat = ?, end_lng = ?, end_dist = ?, end_ip = ?, end_net = ? WHERE id = ?',
+                          (now, lat, lng, dist, ip, net_kind(data.get('net')), s['id']))
                 c.commit()
                 _t, _r, work = shift_seconds(dict(s, end_at=now), breaks_of(c, s['id']))
                 msg = f"下班打卡成功（{fmt(now, '%H:%M')}），本段工時 {hm(work)}"
@@ -1076,6 +1076,30 @@ def annual_leave(start_date, today=None):
     return out
 
 
+NET_LABELS = {'wifi': 'Wi-Fi', 'cellular': '疑似行動網路', 'other': '其他網路', '': '無法判斷網路'}
+
+
+def net_kind(v):
+    """打卡時瀏覽器回報的連線種類（navigator.connection.type，只有 Android Chrome 有；iPhone 讀不到）。
+    2026-12-10 使用者決定：不擋打卡，只記下來標示給管理者查核。"""
+    v = str(v or '').strip().lower()
+    if v in ('wifi', 'ethernet'):
+        return 'wifi'
+    if v in ('cellular', 'wimax'):
+        return 'cellular'
+    return 'other' if v in ('bluetooth', 'other', 'mixed') else ''
+
+
+def net_note(s):
+    """一筆打卡紀錄的網路標示，給管理者看：[(上班／下班, 種類代號, 文字)]；管理者補登的沒有。"""
+    out = []
+    for kind, word in (('start', '上班'), ('end', '下班')):
+        if s.get(kind + '_at') and s.get(kind + '_lat') is not None:
+            k = s.get(kind + '_net') or ''
+            out.append((word, k, NET_LABELS.get(k, NET_LABELS[''])))
+    return out
+
+
 def shift_points(shifts):
     """打卡位置給地圖用：[{lat, lng, kind: in/out, label}]（管理者修正的紀錄沒有位置就略過）。"""
     pts = []
@@ -1097,6 +1121,7 @@ def day_shifts(c, username, d):
         s = dict(s)
         s['breaks'] = breaks_of(c, s['id'])
         s['total'], s['rest'], s['work'] = shift_seconds(s, s['breaks'])
+        s['net'] = net_note(s)
         out.append(s)
     return out
 
@@ -1113,6 +1138,7 @@ def month_data(c, username, year, month):
         s = dict(s)
         s['breaks'] = breaks_of(c, s['id'])
         s['total'], s['rest'], s['work'] = shift_seconds(s, s['breaks'])
+        s['net'] = net_note(s)
         d = tw(s['start_at']).date()
         e = days.setdefault(d, {'work': 0, 'rest': 0, 'shifts': []})
         e['work'] += s['work']
@@ -1856,7 +1882,7 @@ def live_board(c, people=None):
             overtime=bool((sched or {}).get('overtime')),
             shifts=[dict(start=fmt(x['start_at'], '%H:%M' if tw(x['start_at']).date() == today else '%m/%d %H:%M'),
                          end=fmt(x['end_at'], '%H:%M') if x['end_at'] else '',
-                         manual=x.get('start_lat') is None) for x in shifts],
+                         manual=x.get('start_lat') is None, net=net_note(x)) for x in shifts],
             breaks=brks, break_since=on_break['start_at'] if on_break else None,
             rest=sum(x['rest'] for x in shifts), work=sum(x['work'] for x in shifts)))
     rows.sort(key=lambda r: (LIVE_ORDER[r['status']], r['name']))
