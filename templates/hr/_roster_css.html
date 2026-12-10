@@ -1,0 +1,46 @@
+<style>
+.rs-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0 12px; }
+.rs-top select { width: auto; flex: 0 1 auto; padding: 9px 12px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 16px; background: #fff; }
+.rs-now { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.rs-now span { background: var(--dex-ok-50); color: var(--dex-ok-ink); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+.rs-now span b { margin-right: 6px; }
+.rs-wrap { overflow-x: auto; padding: 0 0 4px; -webkit-overflow-scrolling: touch; }
+table.rs { border-collapse: separate; border-spacing: 3px; font-size: 12px; }
+table.rs th { font-weight: normal; color: var(--muted); padding: 2px 0; min-width: 52px; text-align: center; }
+table.rs th.we { color: var(--warn-ink); }
+table.rs th.td { color: var(--ink); font-weight: bold; }
+table.rs th.who, table.rs td.who { position: sticky; left: 0; z-index: 2; background: #fff; text-align: left; min-width: 74px; max-width: 96px; padding-right: 8px; font-size: 14px; color: var(--ink); font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table.rs td.who.mine { color: var(--accent-ink, var(--ink)); text-decoration: underline; text-underline-offset: 3px; }
+.rc { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 3px 2px; border: 0; border-radius: 8px; background: var(--surface-2); color: var(--muted); font: inherit; font-size: 12px; line-height: 1.25; cursor: pointer; }
+.rc.on { background: var(--dex-ok-50); color: var(--ink); }
+.rc.change { box-shadow: inset 0 0 0 2px var(--warn); }
+.rc.overtime { box-shadow: inset 0 0 0 2px var(--accent); }
+.rc.leave { background: var(--primary); color: #fff; cursor: not-allowed; }
+.rc.closed { background: var(--warn-50); color: var(--warn-ink); }
+.rc.past { opacity: .5; }
+.rd { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; width: 100%; padding: 4px 0; border-radius: 8px; line-height: 1.3; }
+.rd:hover, .rd.sel { background: var(--surface-2); }
+table.rs th.cl .rd, table.rs th.cl { color: var(--warn-ink); } table.rs th i { font-style: normal; font-size: 11px; }
+.rs-legend i.closed { background: var(--warn-50); }
+.rs-bar input[type=text] { padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: #fff; flex: 1; min-width: 120px; }
+.rc[disabled] { cursor: default; }
+.rc.sel { box-shadow: inset 0 0 0 3px var(--primary); }
+table.rs tr.cnt td { text-align: center; color: var(--muted); padding-top: 4px; }
+.rs-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 10px; }
+.rs-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 5px; background: var(--surface-2); }
+.rs-legend i.on { background: var(--dex-ok-50); } .rs-legend i.change { background: #fff; box-shadow: inset 0 0 0 2px var(--warn); } .rs-legend i.leave { background: var(--primary); }
+.rs-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200; background: #fff; border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); display: none; }
+.rs-bar.show { display: block; }
+.rs-bar .in { max-width: 860px; margin: 0 auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.rs-bar b { margin-right: 4px; }
+.rs-bar input[type=time] { padding: 9px 10px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }
+.rs-bar .btn { min-height: 44px; }
+@media (max-width: 640px) {
+  .rs-bar { bottom: 0; }
+  .rs-bar .in > b { width: 100%; }
+  .rs-bar .tm { display: flex; gap: 6px; align-items: center; width: 100%; }
+  .rs-bar .tm input { flex: 1; min-width: 0; }
+  .rs-bar .btn { flex: 1; justify-content: center; padding-left: 8px; padding-right: 8px; }
+  body.rs-open .hrnav.me { display: none; }
+}
+</style>

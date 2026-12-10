@@ -1572,6 +1572,10 @@ def schedule():
         weekly = current_weekly(c, u['username'])
         year, month = month_arg()
         weeks2, prev_m, next_m = month_days(c, u['username'], year, month)
+        # 有開放排班表的校區：這一頁直接顯示整個校區的排班表（2026-12-10 使用者要求「台北校的都可以看到整個台北校的班表、都可以改」）
+        r_slugs = roster_slugs(u, c)
+        r_slug = request.args.get('campus') if request.args.get('campus') in r_slugs else (r_slugs[0] if r_slugs else None)
+        roster_ctx = roster_view(c, u, r_slug, r_slugs, year, month) if r_slug and request.method == 'GET' else None
         pending = c.execute("SELECT * FROM schedules WHERE username = ? AND status = 'pending' AND kind IN ('initial', 'change')",
                             (u['username'],)).fetchone()
         if request.method == 'POST':
@@ -1664,7 +1668,7 @@ def schedule():
     finally:
         c.close()
     return render_template('hr/schedule.html', weekly=weekly, pending=dict(pending, items=json.loads(pending['items'])) if pending else None,
-                           reqs=reqs, bal=bal, weeks2=weeks2, cal=dict(year=year, month=month, prev=prev_m, next=next_m), today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
+                           reqs=reqs, bal=bal, weeks2=weeks2, roster=roster_ctx, cal=dict(year=year, month=month, prev=prev_m, next=next_m), today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
 
 
 def back_to(username):
@@ -1737,6 +1741,26 @@ def roster_bounds():
     return t, last.replace(day=monthrange(last.year, last.month)[1])
 
 
+def roster_view(c, u, slug, slugs, year, month):
+    """排班表畫面要的資料（排班表頁與「我的排班」頁共用）。自己那一列排最上面。"""
+    days, rows, counts, closed = roster_month(c, slug, year, month)
+    rows.sort(key=lambda r: r['username'] != u['username'])
+    today = today_tw()
+    working = []
+    for p in roster_people(c, slug):
+        sd = schedule_for_day(c, p['username'], today)
+        if sd and sd['items']:
+            working.append(dict(name=p['name'] or p['username'], items=sd['items']))
+    working.sort(key=lambda x: x['items'][0]['start'])
+    first, last = roster_bounds()
+    cur = date(year, month, 1)
+    return dict(camp=campus_of(slug, c), slug=slug, slugs=[campus_of(x, c) for x in slugs], year=year, month=month,
+                days=days, rows=rows, counts=counts, closed=closed, today=today, day_from=first, working=working,
+                months=[_add_months(first.replace(day=1), i) for i in range(-1, ROSTER_MONTHS + 1)], cur=cur,
+                prev_m=_add_months(cur, -1).strftime('%Y-%m'), next_m=_add_months(cur, 1).strftime('%Y-%m'),
+                edit_from=(first.replace(day=1) if is_hr_admin(u) else first), edit_to=last, me_name=u['username'])
+
+
 @bp.route('/roster', methods=['GET', 'POST'])
 @hr_login
 def roster():
@@ -1755,6 +1779,9 @@ def roster():
         camp = campus_of(slug, c)
         if request.method == 'POST':
             back = url_for('hr.roster', campus=slug, month=request.form.get('month') or None)
+            nxt = request.form.get('next') or ''
+            if nxt.startswith('/admin/hr/') and '//' not in nxt and '\\' not in nxt:     # 從「我的排班」頁改的，存檔後回那一頁
+                back = nxt
             action = request.form.get('action')
             if action in ('close', 'open'):
                 # 公司放假日（2026-12-10 使用者要求「可以設定哪天公司放假不排班」）：那天整個校區不排班，再按一次取消
@@ -1833,23 +1860,10 @@ def roster():
             flash((f'已更新 {done} 格，立即生效。' if done else '') +
                   (f'有 {skipped} 格未修改（已請假、公司放假、日期已過或超出可排範圍）。' if skipped else ''), None if done else 'warn')
             return redirect(back)
-        days, rows, counts, closed = roster_month(c, slug, year, month)
-        today = today_tw()
-        working = []
-        for p in roster_people(c, slug):
-            sd = schedule_for_day(c, p['username'], today)
-            if sd and sd['items']:
-                working.append(dict(name=p['name'] or p['username'], items=sd['items']))
-        working.sort(key=lambda x: x['items'][0]['start'])
+        ctx = roster_view(c, u, slug, slugs, year, month)
     finally:
         c.close()
-    first, last = roster_bounds()
-    months = [_add_months(first.replace(day=1), i) for i in range(-1, ROSTER_MONTHS + 1)]
-    cur = date(year, month, 1)
-    return render_template('hr/roster.html', camp=camp, slug=slug, slugs=[campus_of(x) for x in slugs], year=year, month=month,
-                           days=days, rows=rows, counts=counts, closed=closed, today=today, day_from=first, working=working, months=months, cur=cur,
-                           prev_m=_add_months(cur, -1).strftime('%Y-%m'), next_m=_add_months(cur, 1).strftime('%Y-%m'),
-                           edit_from=(first.replace(day=1) if is_hr_admin(u) else first), edit_to=last, me_name=u['username'])
+    return render_template('hr/roster.html', **ctx)
 
 
 @bp.route('/manage/schedule/<username>', methods=['GET', 'POST'])

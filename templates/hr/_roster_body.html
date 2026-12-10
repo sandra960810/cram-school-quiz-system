@@ -1,0 +1,100 @@
+{# 校區排班表的內容：排班表頁與「我的排班」頁共用。rs_ep 換月份連到哪一頁、rs_hash 錨點、rs_next 存檔後回哪裡 #}
+<div class="panel">
+  <h2>{{ icon('calendar') }} {{ camp.label }}排班表</h2>
+  <p class="muted" style="margin:0">本校區同仁皆可查看每日上班人員，並可直接修改，儲存後立即生效。可排至 {{ edit_to.strftime('%Y 年 %m 月') }}。</p>
+  <p style="margin:12px 0 0"><b>今日（{{ today.strftime('%m/%d') }}）上班</b></p>
+  <div class="rs-now">{% for w in working %}<span><b>{{ w.name }}</b>{% for x in w['items'] %}{{ x.start }}–{{ x.end }}{% if not loop.last %}、{% endif %}{% endfor %}</span>{% else %}<span style="background:var(--surface-2);color:var(--muted)">今日無人排班</span>{% endfor %}</div>
+</div>
+<div class="panel" id="roster">
+  <div class="rs-top">
+    <a class="btn small" href="{{ url_for(rs_ep, campus=slug, month=prev_m) ~ rs_hash }}">‹ 上個月</a>
+    <select onchange="location.href='{{ url_for(rs_ep, campus=slug) }}&month=' + this.value + '{{ rs_hash }}'" aria-label="選擇月份">
+      {% set listed = months|map('string')|list %}
+      {% if cur|string not in listed %}<option selected>{{ cur.strftime('%Y-%m') }}</option>{% endif %}
+      {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {{ 'selected' if m == cur }}>{{ m.strftime('%Y 年 %m 月') }}</option>{% endfor %}
+    </select>
+    <a class="btn small" href="{{ url_for(rs_ep, campus=slug, month=next_m) ~ rs_hash }}">下個月 ›</a>
+    {% if slugs|length > 1 %}{% for x in slugs %}<a class="btn small {{ 'primary' if x.slug == slug }}" href="{{ url_for(rs_ep, campus=x.slug, month=cur.strftime('%Y-%m')) ~ rs_hash }}">{{ x.name }}</a>{% endfor %}{% endif %}
+  </div>
+  {% if rows %}
+  <p class="muted" style="margin:0 0 8px;font-size:13px">點選要修改的格子（可一次選取多格、多人），再於下方設定時間。點選上方日期可設定公司放假日（當日全校區不排班）。</p>
+  <div class="rs-wrap"><table class="rs">
+    <thead><tr><th class="who">姓名</th>{% for d in days %}{% set cn = closed.get(d.isoformat()) %}<th class="{{ 'we' if d.weekday() >= 5 }} {{ 'td' if d == today }} {{ 'cl' if cn }}" {% if d == today %}id="rs-today"{% endif %}>{% if day_from <= d <= edit_to %}<button type="button" class="rd" data-day="{{ d.isoformat() }}" data-label="{{ d.strftime('%m/%d') }}（{{ hr_weekdays[d.weekday()] }}）" data-closed="{{ cn or '' }}" title="{{ cn or '點選可設為公司放假日' }}">{{ d.day }}<br>{{ hr_weekdays[d.weekday()] }}{% if cn %}<br><i>放假</i>{% endif %}</button>{% else %}{{ d.day }}<br>{{ hr_weekdays[d.weekday()] }}{% if cn %}<br><i>放假</i>{% endif %}{% endif %}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in rows %}<tr>
+      <td class="who {{ 'mine' if r.username == me_name }}" title="{{ r.name }}">{{ r.name }}</td>
+      {% for x in r.cells %}{% set can = edit_from <= x.day <= edit_to and x.mark not in ('leave', 'closed') %}
+      <td><button type="button" class="rc {{ 'on' if x['items'] }} {{ x.mark }} {{ 'past' if x.day < today }}" {% if can %}data-u="{{ r.username }}" data-d="{{ x.day.isoformat() }}" data-s="{{ x['items'][0].start if x['items'] }}" data-e="{{ x['items'][0].end if x['items'] }}"{% else %}disabled{% endif %}
+        title="{{ r.name }} {{ x.day.strftime('%m/%d') }}{% if x.leave_type %}・{{ x.leave_type }}{% endif %}">{% if x.mark == 'closed' %}放假{% elif x.mark == 'leave' %}{{ x.leave_type }}{% elif x['items'] %}{% for it in x['items'] %}<span>{{ it.start }}</span><span>{{ it.end }}</span>{% endfor %}{% else %}休{% endif %}</button></td>
+      {% endfor %}
+    </tr>{% endfor %}
+    <tr class="cnt"><td class="who" style="font-weight:normal;color:var(--muted);font-size:12px">上班人數</td>{% for n in counts %}<td>{{ n or '' }}</td>{% endfor %}</tr>
+    </tbody>
+  </table></div>
+  <div class="rs-legend"><span><i class="on"></i>上班</span><span><i></i>休</span><span><i class="change"></i>與固定班表不同</span><span><i class="leave"></i>請假（由管理者調整）</span><span><i class="closed"></i>公司放假（點選上方日期設定）</span></div>
+  {% else %}<p class="muted">本校區尚無已建檔的員工。</p>{% endif %}
+</div>
+<form class="rs-bar" id="rs-bar" method="post" action="{{ url_for('hr.roster') }}">
+  <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="campus" value="{{ slug }}">{% if rs_next %}<input type="hidden" name="next" value="{{ rs_next }}">{% endif %}
+  <input type="hidden" name="month" value="{{ cur.strftime('%Y-%m') }}"><input type="hidden" name="cells" id="rs-cells">
+  <div class="in">
+    <b>已選取 <span id="rs-n">0</span> 格</b>
+    <span class="tm"><input type="time" name="s_d_0" id="rs-s" aria-label="上班時間"> – <input type="time" name="e_d_0" id="rs-e" aria-label="下班時間"></span>
+    <button class="btn primary" name="action" value="work">設為上班</button>
+    <button class="btn" name="action" value="off">設為休假</button>
+    <button class="btn" name="action" value="reset">恢復固定班表</button>
+    <button class="btn" type="button" id="rs-clear">取消選取</button>
+  </div>
+</form>
+<form class="rs-bar" id="rs-daybar" method="post" action="{{ url_for('hr.roster') }}">
+  <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="campus" value="{{ slug }}">{% if rs_next %}<input type="hidden" name="next" value="{{ rs_next }}">{% endif %}
+  <input type="hidden" name="month" value="{{ cur.strftime('%Y-%m') }}"><input type="hidden" name="day" id="rs-day">
+  <div class="in">
+    <b id="rs-daylabel"></b>
+    <input type="text" name="note" id="rs-note" maxlength="30" placeholder="放假原因（例如：春節）">
+    <button class="btn primary" name="action" value="close" id="rs-close">設為公司放假</button>
+    <button class="btn" name="action" value="open" id="rs-open">取消放假</button>
+    <button class="btn" type="button" id="rs-daycancel">關閉</button>
+  </div>
+</form>
+<script>
+(function () {
+  const daybar = document.getElementById('rs-daybar');
+  function dayClose() { daybar.classList.remove('show'); document.body.classList.remove('rs-open'); document.querySelectorAll('.rd.sel').forEach(x => x.classList.remove('sel')); }
+  document.querySelectorAll('.rd').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('rs-clear').click();
+    document.querySelectorAll('.rd.sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+    const closed = b.dataset.closed;
+    document.getElementById('rs-day').value = b.dataset.day;
+    document.getElementById('rs-daylabel').textContent = b.dataset.label + (closed ? '・公司放假：' + closed : '');
+    document.getElementById('rs-note').value = closed && closed !== '公司放假' ? closed : '';
+    document.getElementById('rs-close').textContent = closed ? '更新原因' : '設為公司放假';
+    document.getElementById('rs-open').style.display = closed ? '' : 'none';
+    daybar.classList.add('show'); document.body.classList.add('rs-open');
+  }));
+  document.getElementById('rs-daycancel').addEventListener('click', dayClose);
+  const sel = new Map(), bar = document.getElementById('rs-bar'), S = document.getElementById('rs-s'), E = document.getElementById('rs-e');
+  function sync() {
+    document.getElementById('rs-n').textContent = sel.size;
+    document.getElementById('rs-cells').value = JSON.stringify([...sel.values()]);
+    bar.classList.toggle('show', sel.size > 0);
+    document.body.classList.toggle('rs-open', sel.size > 0);
+    document.body.style.paddingBottom = sel.size ? (bar.offsetHeight + 16) + 'px' : '';
+  }
+  document.querySelectorAll('.rc[data-u]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.u + '|' + b.dataset.d;
+    dayClose();
+    if (sel.has(k)) { sel.delete(k); b.classList.remove('sel'); }
+    else {
+      sel.set(k, [b.dataset.u, b.dataset.d]); b.classList.add('sel');
+      if (b.dataset.s && !S.value && !E.value) { S.value = b.dataset.s; E.value = b.dataset.e; }   // 帶入第一格原本的時間，省得重打
+    }
+    sync();
+  }));
+  document.getElementById('rs-clear').addEventListener('click', () => {
+    sel.clear(); document.querySelectorAll('.rc.sel').forEach(b => b.classList.remove('sel')); S.value = E.value = ''; sync();
+  });
+  const t = document.getElementById('rs-today');
+  if (t) { const w = document.querySelector('.rs-wrap'); w.scrollLeft = Math.max(0, t.offsetLeft - 110); }
+})();
+</script>
