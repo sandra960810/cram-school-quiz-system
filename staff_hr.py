@@ -139,6 +139,8 @@ CREATE TABLE IF NOT EXISTS schedules (id INTEGER PRIMARY KEY AUTOINCREMENT, user
     items TEXT, day TEXT DEFAULT '', effective TEXT DEFAULT '', reason TEXT DEFAULT '', submitted_at INTEGER,
     reviewed_by TEXT DEFAULT '', reviewed_at INTEGER, review_note TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS closures (campus TEXT, day TEXT, note TEXT DEFAULT '', added_by TEXT DEFAULT '', added_at INTEGER,
+    PRIMARY KEY (campus, day));
 CREATE TABLE IF NOT EXISTS devices (username TEXT PRIMARY KEY, token_hash TEXT, ua TEXT DEFAULT '', bound_at TEXT DEFAULT '');
 """
 
@@ -661,7 +663,7 @@ def profile_required(view):
 
 @bp.app_context_processor
 def _inject():
-    return {'hr_annual_leave': annual_leave, 'hr_fmt_hours': fmt_hours, 'hr_leave_types': LEAVE_TYPES, 'hr_is_admin': is_hr_admin, 'hr_is_owner': lambda: bool(me()) and admin.is_owner(me()), 'hr_hm': hm, 'hr_fmt': fmt, 'hr_weekdays': WEEKDAYS, 'hr_emp_types': EMP_TYPES}
+    return {'hr_annual_leave': annual_leave, 'hr_fmt_hours': fmt_hours, 'hr_leave_types': LEAVE_TYPES, 'hr_is_admin': is_hr_admin, 'hr_roster': lambda: bool(me()) and bool(roster_slugs()), 'hr_is_owner': lambda: bool(me()) and admin.is_owner(me()), 'hr_hm': hm, 'hr_fmt': fmt, 'hr_weekdays': WEEKDAYS, 'hr_emp_types': EMP_TYPES}
 
 
 # ---------------------------------------------------------------------------
@@ -1481,7 +1483,11 @@ def current_weekly(c, username, on=None):
 
 
 def schedule_for_day(c, username, d):
-    """那天的班：{items:[{start,end}], temp:bool}；沒排班回 None。"""
+    """那天的班：{items:[{start,end}], temp:bool}；沒排班回 None。任職校區那天是公司放假日（排班表設定）就不排班。"""
+    cl = c.execute('SELECT cl.note FROM closures cl JOIN profiles p ON p.campus = cl.campus WHERE p.username = ? AND cl.day = ?',
+                   (username, d.isoformat())).fetchone()
+    if cl:
+        return {'items': [], 'temp': False, 'closed': True, 'reason': cl['note'] or '公司放假'}
     t = c.execute("SELECT * FROM schedules WHERE username = ? AND kind = 'temp' AND status = 'approved' AND day = ? "
                   "ORDER BY id DESC LIMIT 1", (username, d.isoformat())).fetchone()
     if t:
@@ -1655,6 +1661,183 @@ def back_to(username):
     if nxt.startswith('/admin/hr/') and '//' not in nxt and '\\' not in nxt:
         return nxt
     return url_for('hr.manage_schedule_edit', username=username)
+
+
+# ---------------------------------------------------------------------------
+# 排班表（校區共用）
+# ---------------------------------------------------------------------------
+# 2026-12-10 使用者要求：台北校要一張「排班表」，員工與管理者都看得到每天誰上班、大家都可以直接改、可以排好幾個月。
+# 資料沿用 schedules 的單日改班（kind='temp'、核准狀態），所以打卡頁、工時日曆、即時打卡狀態都照這張表。
+
+ROSTER_CAMPUSES = ['taipei']    # 開放排班表的校區代號（其他校區要用時加進來）
+ROSTER_NOTE = '排班表修改'
+ROSTER_MONTHS = 12              # 最遠可以排到幾個月後
+ROSTER_MAX_CELLS = 400          # 一次最多改幾格
+
+
+def roster_slugs(u=None, c=None):
+    """這個人看得到哪些校區的排班表：打卡區管理者全部，員工看任職與可打卡的校區。"""
+    u = u or me()
+    if not u:
+        return []
+    if is_hr_admin(u):
+        return list(ROSTER_CAMPUSES)
+    prof = profile_of(u['username'], c)
+    mine = ([prof.get('campus')] + extra_slugs(prof)) if prof else []
+    return [x for x in ROSTER_CAMPUSES if x in mine]
+
+
+def roster_people(c, slug):
+    """那個校區排班表上的人（任職或可在該校區打卡、帳號還能用的建檔員工），依名字排。"""
+    alive = set(staff_accounts()) | {admin.owner_name()}
+    out = []
+    for r in c.execute('SELECT username, name, emp_type, campus, extra_campuses FROM profiles'):
+        p = dict(r)
+        if p['username'] in alive and (p['campus'] == slug or slug in extra_slugs(p)):
+            out.append(p)
+    return sorted(out, key=lambda x: x['name'] or x['username'])
+
+
+def roster_month(c, slug, year, month):
+    """(日期清單, [{username, name, cells: [{day, items, mark, leave_type, reason}]}], 每天上班人數)。"""
+    days = [date(year, month, i) for i in range(1, monthrange(year, month)[1] + 1)]
+    rows = []
+    for p in roster_people(c, slug):
+        cells = []
+        for d in days:
+            sd = schedule_for_day(c, p['username'], d) or {}
+            mark = 'closed' if sd.get('closed') else ''
+            if sd.get('temp'):
+                mark = 'leave' if sd.get('leave_type') else ('overtime' if sd.get('overtime') else 'change')
+            cells.append(dict(day=d, items=sd.get('items', []), mark=mark, leave_type=sd.get('leave_type', ''),
+                              reason=sd.get('reason', '')))
+        rows.append(dict(username=p['username'], name=p['name'] or p['username'], emp_type=p['emp_type'], cells=cells))
+    counts = [sum(1 for r in rows if r['cells'][i]['items']) for i in range(len(days))]
+    closed = {r['day']: r['note'] or '公司放假' for r in c.execute(
+        'SELECT day, note FROM closures WHERE campus = ? AND day BETWEEN ? AND ?', (slug, days[0].isoformat(), days[-1].isoformat()))}
+    return days, rows, counts, closed
+
+
+def roster_bounds():
+    """排班表可以改的日期範圍：今天～ROSTER_MONTHS 個月後的月底。"""
+    t = today_tw()
+    last = _add_months(t.replace(day=1), ROSTER_MONTHS)
+    return t, last.replace(day=monthrange(last.year, last.month)[1])
+
+
+@bp.route('/roster', methods=['GET', 'POST'])
+@hr_login
+def roster():
+    u = me()
+    if not is_hr_admin(u) and not profile_of(u['username']):     # 管理者沒建檔也能看；員工要先建檔
+        return redirect(url_for('hr.onboarding'))
+    slugs = roster_slugs(u)
+    if not slugs:
+        abort(403, description='您的校區尚未開放排班表')
+    slug = request.values.get('campus') or slugs[0]
+    if slug not in slugs:
+        abort(403, description='您無法查看此校區的排班表')
+    year, month = month_arg()
+    c = conn()
+    try:
+        camp = campus_of(slug, c)
+        if request.method == 'POST':
+            back = url_for('hr.roster', campus=slug, month=request.form.get('month') or None)
+            action = request.form.get('action')
+            if action in ('close', 'open'):
+                # 公司放假日（2026-12-10 使用者要求「可以設定哪天公司放假不排班」）：那天整個校區不排班，再按一次取消
+                first, last = roster_bounds()
+                try:
+                    d = datetime.strptime(request.form.get('day') or '', '%Y-%m-%d').date()
+                except ValueError:
+                    abort(400)
+                if not (first <= d <= last):
+                    flash('僅能設定今日起至可排班範圍內的日期', 'warn')
+                    return redirect(back)
+                label = camp['label'] if camp else slug
+                if action == 'close':
+                    note = (request.form.get('note') or '').strip()[:30]
+                    c.execute('INSERT OR REPLACE INTO closures (campus, day, note, added_by, added_at) VALUES (?, ?, ?, ?, ?)',
+                              (slug, d.isoformat(), note, admin.staff_name(), now_ts()))
+                    flash(f"{d.strftime('%m/%d')} 已設為公司放假日，當日不排班。")
+                else:
+                    c.execute('DELETE FROM closures WHERE campus = ? AND day = ?', (slug, d.isoformat()))
+                    flash(f"{d.strftime('%m/%d')} 已取消公司放假，恢復原本班表。")
+                c.commit()
+                admin.log_action(f"排班表{'設定' if action == 'close' else '取消'}公司放假日（{label}，{d.isoformat()}）")
+                return redirect(back)
+            if action not in ('work', 'off', 'reset'):
+                abort(400)
+            try:
+                picked = json.loads(request.form.get('cells') or '[]')
+                picked = [(str(a), datetime.strptime(str(b), '%Y-%m-%d').date()) for a, b in picked]
+            except (ValueError, TypeError):
+                abort(400)
+            if not picked:
+                flash('請先點選要修改的日期', 'warn')
+                return redirect(back)
+            if len(picked) > ROSTER_MAX_CELLS:
+                flash(f'一次最多修改 {ROSTER_MAX_CELLS} 格，請分次儲存', 'warn')
+                return redirect(back)
+            error, items = (None, [])
+            if action == 'work':
+                error, items = parse_items(weekly=False)
+                if not error and not items:
+                    error = '請填寫上班與下班時間'
+            if error:
+                flash(error, 'warn')
+                return redirect(back)
+            allowed = {p['username'] for p in roster_people(c, slug)}
+            first, last = roster_bounds()
+            if is_hr_admin(u):      # 管理者可以補改這個月已經過去的日子
+                first = first.replace(day=1)
+            ts, who = now_ts(), admin.staff_name()
+            done = skipped = 0
+            for name, d in dict.fromkeys(picked):
+                if name not in allowed or not (first <= d <= last):
+                    skipped += 1
+                    continue
+                day = d.isoformat()
+                cur = schedule_for_day(c, name, d) or {}
+                if cur.get('leave_type') or cur.get('closed'):       # 已核准的請假（請管理者到「調整班表」處理）、公司放假日不在這裡改
+                    skipped += 1
+                    continue
+                w = current_weekly(c, name, d)
+                base = [dict(start=x['start'], end=x['end']) for x in (w['items'] if w else []) if x['wd'] == d.weekday()]
+                same_as_fixed = action == 'reset' or sorted(items, key=lambda x: x['start']) == sorted(base, key=lambda x: x['start'])
+                # 先把那天之前的單日改班撤掉（留紀錄），再寫新的；和固定班表一樣就不用另外寫一筆
+                c.execute("UPDATE schedules SET status = 'cancelled', reviewed_by = ?, reviewed_at = ?, review_note = ? "
+                          "WHERE username = ? AND kind = 'temp' AND status = 'approved' AND day = ? AND COALESCE(leave_type, '') = ''",
+                          (who, ts, ROSTER_NOTE, name, day))
+                if not same_as_fixed:
+                    c.execute('INSERT INTO schedules (username, kind, status, items, day, effective, reason, submitted_at, '
+                              "reviewed_by, reviewed_at, review_note) VALUES (?, 'temp', 'approved', ?, ?, '', ?, ?, ?, ?, ?)",
+                              (name, json.dumps(items), day, '排班表', ts, who, ts, ROSTER_NOTE))
+                done += 1
+            c.commit()
+            if done:
+                word = {'work': '上班 ' + '、'.join(f"{x['start']}–{x['end']}" for x in items), 'off': '休假', 'reset': '恢復固定班表'}[action]
+                admin.log_action(f"排班表修改 {done} 格（{camp['label'] if camp else slug}，{word}）")
+            flash((f'已更新 {done} 格，立即生效。' if done else '') +
+                  (f'有 {skipped} 格未修改（已請假、公司放假、日期已過或超出可排範圍）。' if skipped else ''), None if done else 'warn')
+            return redirect(back)
+        days, rows, counts, closed = roster_month(c, slug, year, month)
+        today = today_tw()
+        working = []
+        for p in roster_people(c, slug):
+            sd = schedule_for_day(c, p['username'], today)
+            if sd and sd['items']:
+                working.append(dict(name=p['name'] or p['username'], items=sd['items']))
+        working.sort(key=lambda x: x['items'][0]['start'])
+    finally:
+        c.close()
+    first, last = roster_bounds()
+    months = [_add_months(first.replace(day=1), i) for i in range(-1, ROSTER_MONTHS + 1)]
+    cur = date(year, month, 1)
+    return render_template('hr/roster.html', camp=camp, slug=slug, slugs=[campus_of(x) for x in slugs], year=year, month=month,
+                           days=days, rows=rows, counts=counts, closed=closed, today=today, day_from=first, working=working, months=months, cur=cur,
+                           prev_m=_add_months(cur, -1).strftime('%Y-%m'), next_m=_add_months(cur, 1).strftime('%Y-%m'),
+                           edit_from=(first.replace(day=1) if is_hr_admin(u) else first), edit_to=last, me_name=u['username'])
 
 
 @bp.route('/manage/schedule/<username>', methods=['GET', 'POST'])

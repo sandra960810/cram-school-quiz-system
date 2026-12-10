@@ -15,6 +15,7 @@
 {% if weekly or weeks2|selectattr('mark')|list or weeks2|selectattr('pending')|list %}
 <div class="panel">
   <h2>{{ icon('calendar') }} 近兩週班表（含請假、加班與改班標示）</h2>
+  {% if hr_roster() %}<p style="margin:0 0 10px"><a class="btn small" href="{{ url_for('hr.roster') }}">{{ icon('users') }} 開啟排班表（查看全校區、可排數個月）</a></p>{% endif %}
   {{ dated_weeks(weeks2, today) }}
 </div>
 {% endif %}

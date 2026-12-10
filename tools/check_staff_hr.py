@@ -746,6 +746,47 @@ check(not app.test_client().post('/admin/hr/manage/settings', data={'action': 'd
       and amy.post('/admin/hr/manage/settings', data={'csrf': 'tok-amy', 'action': 'device_lock', 'on': '0'}).status_code == 403
       and staff_hr.device_lock_on(), '一般員工不能關閉限制')
 
+# 排班表：校區共用、大家都能看與修改、可以排好幾個月（2026-12-10 使用者要求）
+print('排班表')
+import json as _json
+from datetime import timedelta as _td
+_t0 = staff_hr.today_tw()
+_d1 = (_t0 + _td(days=40)).isoformat(); _d2 = (_t0 + _td(days=75)).isoformat()
+_pg = amy.get('/admin/hr/roster').get_data(as_text=True)
+check('排班表' in _pg and 'data-u="ro"' in _pg and 'data-u="amy"' in _pg and '今日' in _pg, '員工看得到同校區每個人的排班表')
+_r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'work', 's_d_0': '10:00', 'e_d_0': '18:00',
+                                       'cells': _json.dumps([['ro', _d1], ['amy', _d2]])}, follow_redirects=True)
+check('已更新 2 格' in _r.get_data(as_text=True), '員工一次改多格（含別人的、幾個月後的）')
+_db = staff_hr.conn()
+from datetime import date as _date
+_sd = staff_hr.schedule_for_day(_db, 'ro', _date.fromisoformat(_d1))
+check(_sd and _sd['items'] == [{'start': '10:00', 'end': '18:00'}] and _sd['temp'], '排班表的修改立即生效')
+_pg = fel.get('/admin/hr/roster?month=' + _d1[:7]).get_data(as_text=True)
+check('10:00' in _pg, '管理者也看得到')
+amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'off', 'cells': _json.dumps([['ro', _d1]])})
+check(staff_hr.schedule_for_day(_db, 'ro', _date.fromisoformat(_d1))['items'] == [] if staff_hr.current_weekly(_db, 'ro', _date.fromisoformat(_d1)) and any(x['wd'] == _date.fromisoformat(_d1).weekday() for x in staff_hr.current_weekly(_db, 'ro', _date.fromisoformat(_d1))['items'])
+      else staff_hr.schedule_for_day(_db, 'ro', _date.fromisoformat(_d1)) is None, '設為休假')
+amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'reset', 'cells': _json.dumps([['amy', _d2]])})
+_sd = staff_hr.schedule_for_day(_db, 'amy', _date.fromisoformat(_d2))
+check(not (_sd or {}).get('temp'), '恢復固定班表')
+_far = (_t0 + _td(days=500)).isoformat(); _past = (_t0 - _td(days=40)).isoformat()
+_r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'work', 's_d_0': '09:00', 'e_d_0': '12:00',
+                                       'cells': _json.dumps([['amy', _far], ['amy', _past], ['nobody', _d1]])}, follow_redirects=True)
+check('有 3 格未修改' in _r.get_data(as_text=True), '超出範圍、已過的日期、不在此校區的人不修改')
+check(amy.post('/admin/hr/roster', data={'campus': 'taipei', 'action': 'off', 'cells': '[]'}).status_code == 400, '沒有 csrf 擋下')
+_d3 = (_t0 + _td(days=20)).isoformat()
+amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'work', 's_d_0': '10:00', 'e_d_0': '18:00', 'cells': _json.dumps([['ro', _d3]])})
+_r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'close', 'day': _d3, 'note': '春節'}, follow_redirects=True)
+_sd = staff_hr.schedule_for_day(_db, 'ro', _date.fromisoformat(_d3))
+check('已設為公司放假日' in _r.get_data(as_text=True) and _sd['closed'] and _sd['items'] == [] and _sd['reason'] == '春節', '設定公司放假日後當天不排班')
+_r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'work', 's_d_0': '10:00', 'e_d_0': '18:00', 'cells': _json.dumps([['ro', _d3]])}, follow_redirects=True)
+check('有 1 格未修改' in _r.get_data(as_text=True) and '放假' in amy.get('/admin/hr/roster?month=' + _d3[:7]).get_data(as_text=True), '公司放假日不能排班，排班表標示放假')
+amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'open', 'day': _d3})
+check(staff_hr.schedule_for_day(_db, 'ro', _date.fromisoformat(_d3))['items'] == [{'start': '10:00', 'end': '18:00'}], '取消放假後恢復原本班表')
+_db.execute("UPDATE profiles SET campus = 'hsinchu' WHERE username = 'ro'"); _db.commit()
+check(ro.get('/admin/hr/roster').status_code == 403 and '/admin/hr/roster' not in ro.get('/admin/hr/schedule').get_data(as_text=True), '尚未開放的校區看不到排班表')
+_db.execute("UPDATE profiles SET campus = 'taipei' WHERE username = 'ro'"); _db.commit(); _db.close()
+
 # 打卡時的網路種類：只記錄、標示給管理者，不擋打卡（2026-12-10 使用者決定）
 print('打卡網路標示')
 _hn = {'X-CSRF': 'tok-amy', 'User-Agent': PHONE_UA}

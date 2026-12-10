@@ -18,7 +18,7 @@
 .hrnav .t-s { display: none; }
 @media (max-width: 640px) {
   body { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
-  .hrnav.me { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; margin: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+  .hrnav.me { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0;
     background: #fff; border-top: 1px solid var(--line); padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); }
   .hrnav.me a { flex-direction: column; gap: 3px; padding: 7px 2px; font-size: 11px; box-shadow: none; background: transparent; color: var(--muted); border-radius: 12px; justify-content: center; }
   .hrnav.me a svg { width: 22px; height: 22px; }
@@ -67,7 +67,8 @@ table.t th { color: var(--muted); font-weight: normal; font-size: 13px; }
   <a class="{{ 'on' if ep == 'hr.home' }}" href="{{ url_for('hr.home') }}">{{ icon('clock') }}打卡</a>
   <a class="{{ 'on' if ep in ('hr.announcements', 'hr.announcement') }}" href="{{ url_for('hr.announcements') }}">{{ icon('megaphone') }}公告</a>
   <a class="{{ 'on' if ep == 'hr.calendar' and not on_admin }}" href="{{ url_for('hr.calendar') }}">{{ icon('calendar') }}<span class="t-l">工時日曆</span><span class="t-s">日曆</span></a>
-  <a class="{{ 'on' if ep == 'hr.schedule' }}" href="{{ url_for('hr.schedule') }}">{{ icon('layers') }}<span class="t-l">我的排班</span><span class="t-s">排班</span></a>
+  <a class="{{ 'on' if ep == 'hr.schedule' }}" href="{{ url_for('hr.schedule') }}">{{ icon('layers') }}<span class="t-l">我的排班</span><span class="t-s">我的班</span></a>
+  {% if hr_roster() %}<a class="{{ 'on' if ep == 'hr.roster' }}" href="{{ url_for('hr.roster') }}">{{ icon('users') }}<span class="t-l">排班表</span><span class="t-s">排班表</span></a>{% endif %}
   <a class="{{ 'on' if ep == 'hr.onboarding' }}" href="{{ url_for('hr.onboarding') }}">{{ icon('user') }}<span class="t-l">我的資料</span><span class="t-s">我的</span></a>
 </nav>
 {% endif %}
