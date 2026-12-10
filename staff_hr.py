@@ -1741,6 +1741,26 @@ def roster_bounds():
     return t, last.replace(day=monthrange(last.year, last.month)[1])
 
 
+def roster_set(c, name, d, items, reset, who, ts):
+    """排班表改某個人某一天的班（items 空的＝休假、reset＝恢復固定班表）。已核准的請假、公司放假日不改，回 False。"""
+    day = d.isoformat()
+    cur = schedule_for_day(c, name, d) or {}
+    if cur.get('leave_type') or cur.get('closed'):       # 已核准的請假（請管理者到「調整班表」處理）、公司放假日不在這裡改
+        return False
+    w = current_weekly(c, name, d)
+    base = [dict(start=x['start'], end=x['end']) for x in (w['items'] if w else []) if x['wd'] == d.weekday()]
+    same_as_fixed = reset or sorted(items, key=lambda x: x['start']) == sorted(base, key=lambda x: x['start'])
+    # 先把那天之前的單日改班撤掉（留紀錄），再寫新的；和固定班表一樣就不用另外寫一筆
+    c.execute("UPDATE schedules SET status = 'cancelled', reviewed_by = ?, reviewed_at = ?, review_note = ? "
+              "WHERE username = ? AND kind = 'temp' AND status = 'approved' AND day = ? AND COALESCE(leave_type, '') = ''",
+              (who, ts, ROSTER_NOTE, name, day))
+    if not same_as_fixed:
+        c.execute('INSERT INTO schedules (username, kind, status, items, day, effective, reason, submitted_at, '
+                  "reviewed_by, reviewed_at, review_note) VALUES (?, 'temp', 'approved', ?, ?, '', ?, ?, ?, ?, ?)",
+                  (name, json.dumps(items), day, '排班表', ts, who, ts, ROSTER_NOTE))
+    return True
+
+
 def roster_view(c, u, slug, slugs, year, month):
     """排班表畫面要的資料（排班表頁與「我的排班」頁共用）。自己那一列排最上面。"""
     days, rows, counts, closed = roster_month(c, slug, year, month)
@@ -1754,7 +1774,16 @@ def roster_view(c, u, slug, slugs, year, month):
     working.sort(key=lambda x: x['items'][0]['start'])
     first, last = roster_bounds()
     cur = date(year, month, 1)
-    return dict(camp=campus_of(slug, c), slug=slug, slugs=[campus_of(x, c) for x in slugs], year=year, month=month,
+    # 月曆（週一到週日；別的月份的格子留空）與每天的名單（給點開某一天的視窗用）
+    grid = [None] * days[0].weekday() + list(range(len(days)))
+    grid += [None] * (-len(grid) % 7)
+    day_data = {d.isoformat(): [dict(u=r['username'], n=r['name'], s=r['cells'][i]['items'][0]['start'] if r['cells'][i]['items'] else '',
+                                     e=r['cells'][i]['items'][-1]['end'] if r['cells'][i]['items'] else '',
+                                     t='、'.join(f"{x['start']}–{x['end']}" for x in r['cells'][i]['items']),
+                                     m=r['cells'][i]['mark'], l=r['cells'][i]['leave_type']) for r in rows]
+                for i, d in enumerate(days)}
+    view = 'table' if request.args.get('view') == 'table' else 'cal'
+    return dict(grid=grid, day_data=day_data, view=view, camp=campus_of(slug, c), slug=slug, slugs=[campus_of(x, c) for x in slugs], year=year, month=month,
                 days=days, rows=rows, counts=counts, closed=closed, today=today, day_from=first, working=working,
                 months=[_add_months(first.replace(day=1), i) for i in range(-1, ROSTER_MONTHS + 1)], cur=cur,
                 prev_m=_add_months(cur, -1).strftime('%Y-%m'), next_m=_add_months(cur, 1).strftime('%Y-%m'),
@@ -1778,7 +1807,7 @@ def roster():
     try:
         camp = campus_of(slug, c)
         if request.method == 'POST':
-            back = url_for('hr.roster', campus=slug, month=request.form.get('month') or None)
+            back = url_for('hr.roster', campus=slug, month=request.form.get('month') or None, view='table' if request.form.get('view') == 'table' else None)
             nxt = request.form.get('next') or ''
             if nxt.startswith('/admin/hr/') and '//' not in nxt and '\\' not in nxt:     # 從「我的排班」頁改的，存檔後回那一頁
                 back = nxt
@@ -1804,6 +1833,40 @@ def roster():
                     flash(f"{d.strftime('%m/%d')} 已取消公司放假，恢復原本班表。")
                 c.commit()
                 admin.log_action(f"排班表{'設定' if action == 'close' else '取消'}公司放假日（{label}，{d.isoformat()}）")
+                return redirect(back)
+            if action == 'day':
+                # 月曆點某一天：一次安排當天誰上班（2026-12-10 使用者要求「做成一般日曆那樣，點進去可以看到跟安排誰上班」）
+                try:
+                    d = datetime.strptime(request.form.get('day') or '', '%Y-%m-%d').date()
+                    plan = [(str(x[0]), bool(x[1]), str(x[2] or ''), str(x[3] or '')) for x in json.loads(request.form.get('plan') or '[]')]
+                except (ValueError, TypeError, IndexError):
+                    abort(400)
+                first, last = roster_bounds()
+                if is_hr_admin(u):
+                    first = first.replace(day=1)
+                if not (first <= d <= last):
+                    flash('此日期已過或超出可排班範圍，無法修改', 'warn')
+                    return redirect(back)
+                if not plan:
+                    flash('未修改任何人的班')
+                    return redirect(back)
+                for name, on, st, en in plan:
+                    if on and not (TIME_RE.match(st) and TIME_RE.match(en) and en > st):
+                        flash('請確認每位上班人員的時間：須填寫上班與下班時間，且下班時間須晚於上班時間', 'warn')
+                        return redirect(back)
+                allowed = {p['username'] for p in roster_people(c, slug)}
+                ts, who = now_ts(), admin.staff_name()
+                done = skipped = 0
+                for name, on, st, en in dict((x[0], x) for x in plan).values():
+                    if name in allowed and roster_set(c, name, d, [dict(start=st, end=en)] if on else [], False, who, ts):
+                        done += 1
+                    else:
+                        skipped += 1
+                c.commit()
+                if done:
+                    admin.log_action(f"排班表安排 {d.isoformat()} 的上班人員（{camp['label'] if camp else slug}，修改 {done} 人）")
+                flash((f"{d.strftime('%m/%d')} 已更新 {done} 人的班，立即生效。" if done else '') +
+                      (f'有 {skipped} 人未修改（已請假或公司放假）。' if skipped else ''), None if done else 'warn')
                 return redirect(back)
             if action not in ('work', 'off', 'reset'):
                 abort(400)
@@ -1833,26 +1896,10 @@ def roster():
             ts, who = now_ts(), admin.staff_name()
             done = skipped = 0
             for name, d in dict.fromkeys(picked):
-                if name not in allowed or not (first <= d <= last):
+                if name in allowed and first <= d <= last and roster_set(c, name, d, items, action == 'reset', who, ts):
+                    done += 1
+                else:
                     skipped += 1
-                    continue
-                day = d.isoformat()
-                cur = schedule_for_day(c, name, d) or {}
-                if cur.get('leave_type') or cur.get('closed'):       # 已核准的請假（請管理者到「調整班表」處理）、公司放假日不在這裡改
-                    skipped += 1
-                    continue
-                w = current_weekly(c, name, d)
-                base = [dict(start=x['start'], end=x['end']) for x in (w['items'] if w else []) if x['wd'] == d.weekday()]
-                same_as_fixed = action == 'reset' or sorted(items, key=lambda x: x['start']) == sorted(base, key=lambda x: x['start'])
-                # 先把那天之前的單日改班撤掉（留紀錄），再寫新的；和固定班表一樣就不用另外寫一筆
-                c.execute("UPDATE schedules SET status = 'cancelled', reviewed_by = ?, reviewed_at = ?, review_note = ? "
-                          "WHERE username = ? AND kind = 'temp' AND status = 'approved' AND day = ? AND COALESCE(leave_type, '') = ''",
-                          (who, ts, ROSTER_NOTE, name, day))
-                if not same_as_fixed:
-                    c.execute('INSERT INTO schedules (username, kind, status, items, day, effective, reason, submitted_at, '
-                              "reviewed_by, reviewed_at, review_note) VALUES (?, 'temp', 'approved', ?, ?, '', ?, ?, ?, ?, ?)",
-                              (name, json.dumps(items), day, '排班表', ts, who, ts, ROSTER_NOTE))
-                done += 1
             c.commit()
             if done:
                 word = {'work': '上班 ' + '、'.join(f"{x['start']}–{x['end']}" for x in items), 'off': '休假', 'reset': '恢復固定班表'}[action]
