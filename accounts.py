@@ -313,16 +313,39 @@ def has_feature(feature):
 # 選擇考試頁上給學生看的課程資訊
 # ---------------------------------------------------------------------------
 
-def course_periods(student):
-    """{考試 key: '課程期間 2026/11/20～2027/05/20'}，選擇考試頁的卡片上顯示。"""
-    access = _['exams'].access_of(student)
+# 使用期限剩幾天以內要提醒學生（2026-12 使用者要求「AI學習系統學生要看到自己的使用期限」）
+EXPIRY_SOON_DAYS = 14
+
+
+def usage_terms(student, today=None):
+    """學生每個可使用的考試的使用期限（＝工作人員在審核頁填的課程結束日），選擇考試頁與各考試選單顯示。
+
+    回傳 {考試 key: {name, start, end, days_left, state}}，state：
+    ok（期限內）、soon（剩 EXPIRY_SOON_DAYS 天內，提醒續約）、unlimited（沒填結束日＝不限期）。
+    示範帳號、還沒開通或已結束的考試不列（已結束的由 course_notes 說明）。"""
+    from datetime import date
+    exams = _['exams']
+    access = exams.access_of(student)
+    if access is None or getattr(student, 'status', None) != 'active':
+        return {}
+    today = today or exams.today_tw()
     out = {}
-    for key, entry in (access or {}).items():
-        if not isinstance(entry, dict):
+    for e in exams.EXAMS:
+        entry = access.get(e["key"])
+        if not e["ready"] or exams.entry_state(entry, today) != 'open' or not exams.features_for(student, e):
             continue
-        a, b = _fmt_date(entry.get('course_start')), _fmt_date(entry.get('course_end'))
-        if a or b:
-            out[key] = f"課程期間 {a or '—'}～{b or '—'}"
+        end = entry.get('course_end') or ''
+        days_left = None
+        state = 'unlimited'
+        if end:
+            try:
+                days_left = (date.fromisoformat(end) - today).days
+            except ValueError:
+                end = ''
+            else:
+                state = 'soon' if days_left <= EXPIRY_SOON_DAYS else 'ok'
+        out[e["key"]] = dict(name=e["name"], start=_fmt_date(entry.get('course_start')), end=_fmt_date(end),
+                             days_left=days_left, state=state)
     return out
 
 

@@ -28,6 +28,10 @@
         /* 建議順序：卡片左上角的 1、2、3 */
         .step { position: absolute; top: 14px; left: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--primary-50); color: var(--primary); font-weight: bold; font-size: 15px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--primary-300); }
         .welcome-banner { position: relative; }
+        /* 使用期限（課程結束日），到期前 14 天變成提醒色 */
+        .welcome-banner .term-line { margin-top: 10px; font-size: 14px; display: flex; align-items: flex-start; gap: 6px; line-height: 1.5; }
+        .welcome-banner .term-line .icon, .welcome-banner .term-line svg { flex: none; margin-top: 3px; }
+        .welcome-banner .term-line.soon { color: var(--warn-ink); background: var(--warn-50); border-radius: 8px; padding: 6px 10px; opacity: 1; font-weight: bold; }
         /* 內容準備中（托福等還沒有內容的考試） */
         .soon-box { background: #fff; border-radius: 15px; padding: 40px 26px; box-shadow: var(--edge); text-align: center; color: var(--muted); }
         .soon-icon { width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 16px; background: var(--surface-2); color: var(--muted); display: flex; align-items: center; justify-content: center; font-size: 30px; }
@@ -50,6 +54,7 @@
         <h1>歡迎回來，{{ student.display_name }}</h1>
         {% if exam.placeholder %}<p>{{ exam.name }}區內容準備中，完成後將於此處開放。</p>{% else %}
         <p>建議依 1、2、3 的順序練習。</p>{% endif %}
+        {% if term and term.end %}<p class="term-line{% if term.state == 'soon' %} soon{% endif %}">{{ icon('clock') }} <span>使用期限：{{ term.end }}（{% if term.days_left == 0 %}今日到期{% else %}尚餘 {{ term.days_left }} 天{% endif %}）{% if term.state == 'soon' %}，即將到期，如需延長請洽櫃台{% endif %}</span></p>{% endif %}
     </div>
 
     {% if exam.placeholder %}
