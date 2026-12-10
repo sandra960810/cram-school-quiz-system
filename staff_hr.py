@@ -1519,28 +1519,39 @@ def overtime_month(c, username, year, month):
     return len(hrs), sum(hrs)
 
 
-def two_weeks(c, username, start=None):
+def two_weeks(c, username, start=None, days=14):
     """排班表上標出請假與改班（2026-12 使用者要求「排班表要標示改動、請假」）：
     從這週一起 14 天，每天 {day, items, mark}；mark 是 'leave'（請假）、'overtime'（加班）、'change'（某一天改班）或 ''（照固定班表），
     pending 是那天還在等審核的請假／改班申請。"""
     start = start or today_tw()
     start -= timedelta(days=start.weekday())
-    end = start + timedelta(days=13)
+    end = start + timedelta(days=days - 1)
     pend = {}
     for r in c.execute("SELECT * FROM schedules WHERE username = ? AND kind = 'temp' AND status = 'pending' "
                        "AND day BETWEEN ? AND ? ORDER BY id", (username, start.isoformat(), end.isoformat())):
         pend[r['day']] = dict(r)
     out = []
-    for i in range(14):
+    for i in range(days):
         d = start + timedelta(days=i)
         sd = schedule_for_day(c, username, d)
-        mark = ''
+        mark = 'closed' if (sd or {}).get('closed') else ''
         if sd and sd['temp']:
             mark = 'leave' if sd.get('leave_type') else ('overtime' if sd.get('overtime') else 'change')
         out.append(dict(day=d, items=(sd or {}).get('items', []), mark=mark, ot_hours=(sd or {}).get('ot_hours', 0),
                         leave_type=(sd or {}).get('leave_type', ''), leave_hours=(sd or {}).get('leave_hours', 0),
                         reason=(sd or {}).get('reason', ''), pending=pend.get(d.isoformat())))
     return out
+
+
+def month_days(c, username, year, month):
+    """整個月的實際班表（日曆形式，2026-12-10 使用者要求「不只顯示兩週」）：從 1 號那週的星期一到月底那週的星期日，
+    格式同 two_weeks，另外回傳上個月、下個月的 'YYYY-MM'。"""
+    first = date(year, month, 1)
+    last = date(year, month, monthrange(year, month)[1])
+    start = first - timedelta(days=first.weekday())
+    n = (last - start).days + 1
+    n += (7 - n % 7) % 7
+    return (two_weeks(c, username, start, n), _add_months(first, -1).strftime('%Y-%m'), _add_months(first, 1).strftime('%Y-%m'))
 
 
 def requests_of(c, username):
@@ -1559,7 +1570,8 @@ def schedule():
     c = conn()
     try:
         weekly = current_weekly(c, u['username'])
-        weeks2 = two_weeks(c, u['username'])
+        year, month = month_arg()
+        weeks2, prev_m, next_m = month_days(c, u['username'], year, month)
         pending = c.execute("SELECT * FROM schedules WHERE username = ? AND status = 'pending' AND kind IN ('initial', 'change')",
                             (u['username'],)).fetchone()
         if request.method == 'POST':
@@ -1652,7 +1664,7 @@ def schedule():
     finally:
         c.close()
     return render_template('hr/schedule.html', weekly=weekly, pending=dict(pending, items=json.loads(pending['items'])) if pending else None,
-                           reqs=reqs, bal=bal, weeks2=weeks2, today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
+                           reqs=reqs, bal=bal, weeks2=weeks2, cal=dict(year=year, month=month, prev=prev_m, next=next_m), today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
 
 
 def back_to(username):
@@ -1932,10 +1944,12 @@ def manage_schedule_edit(username):
                              else f'直接調整固定班表（{effective} 起）', username)
             flash('班表已調整，立即生效')
             return redirect(back_to(username))
-        weeks2 = two_weeks(c, username)
+        year, month = month_arg()
+        weeks2, prev_m, next_m = month_days(c, username, year, month)
     finally:
         c.close()
     return render_template('hr/manage_schedule_edit.html', prof=prof, username=username, weekly=weekly, weeks2=weeks2,
+                           cal=dict(year=year, month=month, prev=prev_m, next=next_m),
                            today=today_tw(), item_seconds=item_seconds, hm=hm)
 
 
