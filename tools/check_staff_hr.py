@@ -122,6 +122,7 @@ r = amy.get('/admin/hr/calendar')
 check(r.status_code == 302 and '/onboarding' in r.headers['Location'], '還沒建檔不能看日曆')
 
 
+staff_hr.SELF_SCHEDULE = False    # 先檢查「全部要管理者審核」的流程；最後再檢查員工自己改直接生效
 staff_hr.PHOTO_UPLOAD = True      # 先把大家都當新進員工檢查照片上傳（加密、權限）；後面再檢查現職員工免上傳
 staff_hr.NEW_HIRE_FROM = '2000-01-01'; staff_hr.PHOTO_REQUIRED = True   # 這一段檢查「必傳」的舊行為
 
@@ -771,6 +772,25 @@ if 'felicity.e' in _us and 'hr_admin' not in _us['felicity.e'] and _o != 'felici
     _boss.post('/admin/staff/felicity.e', data={'csrf': 'tok', 'action': 'rename_user', 'new_username': 'felicity-e'})
     _u2 = dict(admin._load_users()['felicity-e'], username='felicity-e')
     check(staff_hr.is_hr_admin(_u2), '預設的打卡區管理者換帳號後仍是管理者')
+
+
+# 員工自己改班表直接生效（請假仍要審核）
+print('員工自行修改班表')
+staff_hr.SELF_SCHEDULE = True
+_am = client_as('ro')
+_day = (staff_hr.today_tw() + staff_hr.timedelta(days=3)).isoformat()
+r = _am.post('/admin/hr/schedule', data={'csrf': 'tok-ro', 'kind': 'temp', 'day': _day, 'reason': '調課', 's_d_0': '10:00', 'e_d_0': '12:00'})
+_db = staff_hr.conn()
+_row = _db.execute("SELECT * FROM schedules WHERE username = 'ro' AND kind = 'temp' AND day = ? ORDER BY id DESC", (_day,)).fetchone()
+check(_row and _row['status'] == 'approved' and _row['review_note'] == staff_hr.SELF_NOTE, '單日改班送出後直接生效')
+_sd = staff_hr.schedule_for_day(_db, 'ro', staff_hr.date.fromisoformat(_day))
+check(_sd and _sd['items'][0]['start'] == '10:00', '班表立即照新的時間')
+_db.close()
+_am.post('/admin/hr/schedule', data={'csrf': 'tok-ro', 'kind': 'temp', 'day': _day, 'leave_type': '事假', 'leave_hours': '4', 'reason': ''})
+_db = staff_hr.conn()
+_row = _db.execute("SELECT * FROM schedules WHERE username = 'ro' AND kind = 'temp' AND day = ? ORDER BY id DESC", (_day,)).fetchone()
+check(_row and _row['status'] == 'pending' and _row['leave_type'] == '事假', '請假仍要管理者審核')
+_db.close()
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()
