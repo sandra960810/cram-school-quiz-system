@@ -755,11 +755,32 @@ check(not app.test_client().post('/admin/hr/manage/settings', data={'action': 'd
 # 排班表：校區共用、大家都能看與修改、可以排好幾個月（2026-12-10 使用者要求）
 print('排班表')
 import json as _json
-from datetime import timedelta as _td
+from datetime import timedelta as _td, date as _date
 _t0 = staff_hr.today_tw()
 _d1 = (_t0 + _td(days=40)).isoformat(); _d2 = (_t0 + _td(days=75)).isoformat()
 _pg = amy.get('/admin/hr/roster').get_data(as_text=True)
-check('排班表' in _pg and 'data-u="ro"' in _pg and 'data-u="amy"' in _pg and '今日' in _pg, '員工看得到同校區每個人的排班表')
+check('排班表' in _pg and '"u": "ro"' in _pg and '"u": "amy"' in _pg and '今日' in _pg and 'class="rcal"' in _pg, '員工看得到同校區每個人的排班表（月曆）')
+_pg = amy.get('/admin/hr/roster?view=table').get_data(as_text=True)
+check('data-u="ro"' in _pg and 'data-u="amy"' in _pg and 'class="rcal"' not in _pg, '表格檢視照舊可以一次選多格')
+# 月曆點某一天安排誰上班（2026-12-10 使用者要求「做成一般日曆那樣，點進去可以看到跟安排誰上班」）
+_dd = (_t0 + _td(days=33)).isoformat()
+_r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'day', 'day': _dd,
+                                       'plan': _json.dumps([['ro', True, '11:00', '15:00'], ['amy', False, '', '']])}, follow_redirects=True)
+_dbx = staff_hr.conn()
+_a = staff_hr.schedule_for_day(_dbx, 'ro', _date.fromisoformat(_dd)); _b = staff_hr.schedule_for_day(_dbx, 'amy', _date.fromisoformat(_dd))
+check('已更新 2 人' in _r.get_data(as_text=True) and _a['items'] == [{'start': '11:00', 'end': '15:00'}] and not (_b or {}).get('items'), '月曆點某一天：安排誰上班、誰休假，立即生效')
+_r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'day', 'day': _dd,
+                                       'plan': _json.dumps([['ro', True, '15:00', '11:00']])}, follow_redirects=True)
+check('請確認每位上班人員的時間' in _r.get_data(as_text=True) and staff_hr.schedule_for_day(_dbx, 'ro', _date.fromisoformat(_dd))['items'][0]['start'] == '11:00', '時間不對時不儲存')
+_r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'day', 'day': (_t0 - _td(days=40)).isoformat(),
+                                       'plan': _json.dumps([['ro', True, '09:00', '12:00']])}, follow_redirects=True)
+check('無法修改' in _r.get_data(as_text=True), '已過的日期不能安排')
+_r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'day', 'day': _dd,
+                                       'plan': _json.dumps([['nobody', True, '09:00', '12:00']])}, follow_redirects=True)
+check('有 1 人未修改' in _r.get_data(as_text=True), '不在此校區的人不能安排')
+check(amy.post('/admin/hr/roster', data={'campus': 'taipei', 'action': 'day', 'day': _dd, 'plan': '[]'}).status_code == 400, '安排上班沒有 csrf 擋下')
+amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'reset', 'cells': _json.dumps([['ro', _dd], ['amy', _dd]])})
+_dbx.close()
 _r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'work', 's_d_0': '10:00', 'e_d_0': '18:00',
                                        'cells': _json.dumps([['ro', _d1], ['amy', _d2]])}, follow_redirects=True)
 check('已更新 2 格' in _r.get_data(as_text=True), '員工一次改多格（含別人的、幾個月後的）')
@@ -791,17 +812,17 @@ amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'actio
 check(staff_hr.schedule_for_day(_db, 'ro', _date.fromisoformat(_d3))['items'] == [{'start': '10:00', 'end': '18:00'}], '取消放假後恢復原本班表')
 # 「我的排班」頁直接是整個校區的排班表（2026-12-10 使用者要求「台北校的都可以看到整個台北校的班表、都可以改」「台北校的人才能看到」）
 _pg = amy.get('/admin/hr/schedule').get_data(as_text=True)
-check('data-u="ro"' in _pg and 'data-u="amy"' in _pg and 'id="roster"' in _pg and 'class="rd"' in _pg, '台北校員工在「我的排班」直接看到整個校區的排班表、可設定放假日')
+check('"u": "ro"' in _pg and '"u": "amy"' in _pg and 'id="roster"' in _pg and 'class="rcal"' in _pg and 'rs-dlg-close' in _pg, '台北校員工在「我的排班」直接看到整個校區的排班表、可設定放假日')
 _r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'work', 's_d_0': '13:00', 'e_d_0': '17:00',
                                        'cells': _json.dumps([['ro', _d1]]), 'next': '/admin/hr/schedule?month=' + _d1[:7] + '#roster'})
 check(_r.status_code == 302 and '/admin/hr/schedule?month=' + _d1[:7] in _r.headers['Location'], '在「我的排班」修改後回到同一頁')
 check('13:00' in amy.get('/admin/hr/schedule?month=' + _d1[:7]).get_data(as_text=True), '修改立即顯示在「我的排班」')
 _r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'reset', 'cells': _json.dumps([['ro', _d1]]), 'next': 'https://evil.example/'})
 check('evil' not in _r.headers['Location'], '回去的網址只收打卡區內的')
-check('data-u="amy"' in fel.get('/admin/hr/schedule').get_data(as_text=True) if staff_hr.profile_of('felicity.e') else True, '管理者在「我的排班」也看得到')
+check('"u": "amy"' in fel.get('/admin/hr/schedule').get_data(as_text=True) if staff_hr.profile_of('felicity.e') else True, '管理者在「我的排班」也看得到')
 _db.execute("UPDATE profiles SET campus = 'hsinchu' WHERE username = 'ro'"); _db.commit()
 check(ro.get('/admin/hr/roster').status_code == 403 and '/admin/hr/roster' not in ro.get('/admin/hr/schedule').get_data(as_text=True)
-      and 'data-u="amy"' not in ro.get('/admin/hr/schedule').get_data(as_text=True), '尚未開放的校區看不到排班表')
+      and '"u": "amy"' not in ro.get('/admin/hr/schedule').get_data(as_text=True), '尚未開放的校區看不到排班表')
 _h = ro.get('/admin/hr/schedule?month=2027-03').get_data(as_text=True)
 check('我的班表' in _h and 'dw-key' in _h and '2027 年 3 月' in _h, '其他校區的我的排班照舊是自己的月曆')
 _db.execute("UPDATE profiles SET campus = 'taipei' WHERE username = 'ro'"); _db.commit(); _db.close()

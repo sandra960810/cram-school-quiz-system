@@ -14,8 +14,8 @@
 {% endif %}
 {% if roster %}
 {# 有開放排班表的校區（台北）：這裡直接是整個校區的排班表，大家都能看、都能改（2026-12-10 使用者要求） #}
-{% set rs_ep = 'hr.schedule' %}{% set rs_hash = '#roster' %}{% set rs_next = url_for('hr.schedule', campus=roster.slug, month=roster.cur.strftime('%Y-%m')) ~ '#roster' %}
-{% with %}{% set camp = roster.camp %}{% set slug = roster.slug %}{% set slugs = roster.slugs %}{% set days = roster.days %}{% set rows = roster.rows %}{% set counts = roster.counts %}{% set closed = roster.closed %}{% set day_from = roster.day_from %}{% set working = roster.working %}{% set months = roster.months %}{% set cur = roster.cur %}{% set prev_m = roster.prev_m %}{% set next_m = roster.next_m %}{% set edit_from = roster.edit_from %}{% set edit_to = roster.edit_to %}{% set me_name = roster.me_name %}
+{% set rs_ep = 'hr.schedule' %}{% set rs_hash = '#roster' %}{% set rs_next = url_for('hr.schedule', campus=roster.slug, month=roster.cur.strftime('%Y-%m'), view=('table' if roster.view == 'table' else none)) ~ '#roster' %}
+{% with %}{% set camp = roster.camp %}{% set slug = roster.slug %}{% set slugs = roster.slugs %}{% set days = roster.days %}{% set rows = roster.rows %}{% set counts = roster.counts %}{% set closed = roster.closed %}{% set day_from = roster.day_from %}{% set working = roster.working %}{% set months = roster.months %}{% set cur = roster.cur %}{% set prev_m = roster.prev_m %}{% set next_m = roster.next_m %}{% set edit_from = roster.edit_from %}{% set edit_to = roster.edit_to %}{% set me_name = roster.me_name %}{% set grid = roster.grid %}{% set day_data = roster.day_data %}{% set view = roster.view %}
 {% include 'hr/_roster_body.html' %}
 {% endwith %}
 {% elif weekly or weeks2|selectattr('mark')|list or weeks2|selectattr('pending')|list or request.args.get('month') %}
