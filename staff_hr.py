@@ -692,7 +692,7 @@ def required_fields(emp_type):
 
 # 證件照片（2026-12-09 使用者公告）：新進員工必須上傳身分證正反面（正職另加畢業證書）才能完成建檔；
 # 現職員工（到職日期在 NEW_HIRE_FROM 之前）免上傳，要上傳也可以。PHOTO_UPLOAD 改成 False 就完全不收照片
-PHOTO_UPLOAD = True
+PHOTO_UPLOAD = False            # 2026-12-10 使用者要求「身分證跟畢業證書上傳這些都拉掉」：建檔不再收證件照片（已上傳的管理者照樣看得到）
 NEW_HIRE_FROM = '2026-12-10'    # 到職日期在這天（含）以後＝新進員工
 PHOTO_REQUIRED = False          # 2026-12-09 使用者再改：新進員工上傳證件也不是必填（可以傳、不強制）；改回 True 新進員工就必傳
 
