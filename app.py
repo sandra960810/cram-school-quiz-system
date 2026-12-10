@@ -521,7 +521,7 @@ def dashboard(student_id):
     exams.use_exam(exams.DEFAULT_EXAM)
     import accounts
     return render_template('exam_select.html', student=student, cards=cards,
-                           notes=accounts.course_notes(student), periods=accounts.course_periods(student))
+                           notes=accounts.course_notes(student), terms=accounts.usage_terms(student))
 
 
 @app.route('/dashboard/<int:student_id>/<exam_key>')
@@ -534,8 +534,10 @@ def exam_dashboard(student_id, exam_key):
     themes = build_theme_list(student)
     unlocked_count = sum(t["unlocked"] for t in themes if not t["locked"])
     total_count = sum(t["total"] for t in themes if not t["locked"])
+    import accounts
     return render_template('dashboard.html', student=student, features=exams.features_for(student, exam),
-                           unlocked_count=unlocked_count, total_count=total_count)
+                           unlocked_count=unlocked_count, total_count=total_count,
+                           term=accounts.usage_terms(student).get(exam_key))
 
 
 @app.route('/learn/<int:student_id>')

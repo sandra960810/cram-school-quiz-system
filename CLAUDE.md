@@ -414,6 +414,9 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   同 IP 一小時最多 `REG_PER_IP`（10）筆（補習班電腦對外同一個 IP，不要設太低）；Gmail 比對重複時去點、去 +xxx（`canonical_email`）。
   後台「等待審核」用同一套規則標紅色「疑似垃圾註冊」，上方「一次刪除這 N 筆」、每列可勾選再「刪除勾選的申請」（`/admin/students/purge`，只刪 pending 且從沒開通過的，真的刪除、記操作紀錄；唯讀人員不能刪）。
   規則改了跑 `python tools/check_register_spam.py`（含真實學生不能被誤判的例子）。後台 `admin/base.html` 的選單變數叫 `nav_tab`（以前叫 `tab` 會蓋掉子頁面自己的 `tab`）
+- **學生看得到自己的使用期限**（2026-12 使用者要求「AI學習系統學生要看到自己的使用期限」）：使用期限＝審核頁該考試的「課程結束日」（`course_end`，沒填＝無使用期限）。
+  選擇考試頁（主頁）AI學習報告下面有「使用期限」區塊，每個可用的考試一列「可使用至 日期・尚餘 N 天」；剩 `accounts.EXPIRY_SOON_DAYS`（14）天內標「即將到期」並請洽櫃台；各考試選單的歡迎看板也有一行。
+  資料由 `accounts.usage_terms()` 算（台灣日期）；示範帳號不顯示、已結束的照舊用一行字說明（`course_notes`）。原本卡片上的「課程期間」已拿掉（不重複）。檢查 `python tools/check_usage_term.py`
 - 工作人員登入時可以預覽任何學生的畫面；工作人員登入 8 小時失效，學生登入維持 30 天，重設密碼後學生其他裝置的登入失效
 - 舊的 `/login?token=…` 照樣可以用（會順便記住登入）
 - **輸錯鎖定看「IP＋帳號」，不只看 IP**（2026-12 員工反映登不進去：搬到雲端後補習班裡所有電腦對外是同一個 IP，以前一個人輸錯 5 次（學生 8 次）整間一起鎖 10 分鐘）：
@@ -732,6 +735,7 @@ python tools/check_school_mock.py --audio # 檢查官網迷你模考題庫，並
 python tools/make_toeic_audio.py         # 一次產生多益模擬考全部聽力錄音（平常網站會自己產生）
 python tools/check_mock_audio.py --fix   # 全科模擬考錄音逐句重新產生並比對（櫃台電腦跑，約 1 小時；雙擊 mock_audio_check.bat）
 python tools/check_ai_tutor.py           # 檢查 AI 學習教練（假 AI，不花錢；--real 用真金鑰）
+python tools/check_usage_term.py         # 檢查學生看得到的使用期限與到期提醒
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
 python tools/check_login_lock.py         # 檢查輸錯鎖定不會同一個網路一起被鎖、走錯入口的提示
 python tools/check_register_spam.py      # 檢查擋機器人註冊與後台刪除垃圾註冊（真實學生不能被誤判）
