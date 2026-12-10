@@ -19,16 +19,17 @@
 </div>
 {% endmacro %}
 {# 這週＋下週的實際班表，標出請假（深色）、加班（藍色）、改班（橘色）、等審核（虛線）：days 由 staff_hr.two_weeks() 產生 #}
-{% macro dated_weeks(days, today, edit_user=None, edit_name='') %}
+{% macro dated_weeks(days, today, edit_user=None, edit_name='', month=None) %}
 <div class="dw {{ 'editable' if edit_user }}">
 {% for d in days %}
   {% set attrs %}{% if edit_user %} role="button" tabindex="0" data-user="{{ edit_user }}" data-name="{{ edit_name }}" data-day="{{ d.day.isoformat() }}" data-label="{{ d.day.month }}/{{ d.day.day }}（{{ hr_weekdays[d.day.weekday()] }}）" data-items='{{ d['items']|tojson }}' data-mark="{{ d.mark }}" data-leave="{{ d.leave_type }}" data-hours="{{ '%g'|format(d.leave_hours or 0) }}" data-reason="{{ d.reason }}"{% endif %}{% endset %}
-  <div class="dw-d {{ 'off' if not d['items'] }} {{ d.mark }} {{ 'pend' if d.pending }} {{ 'today' if d.day == today }} {{ 'past' if d.day < today }}"{{ attrs }}
+  <div class="dw-d {{ 'off' if not d['items'] }} {{ d.mark }} {{ 'pend' if d.pending }} {{ 'today' if d.day == today }} {{ 'past' if d.day < today }} {{ 'out' if month and d.day.month != month }}"{{ attrs }}
        title="{% if d.mark == 'leave' %}{{ d.leave_type }}{% elif d.mark == 'overtime' %}加班 {{ '%g'|format(d.ot_hours) }} 小時{% elif d.mark == 'change' %}改班{% endif %}{% if d.reason %}：{{ d.reason }}{% endif %}{% if edit_user %}（點選修改）{% endif %}">
     <b>{{ d.day.month }}/{{ d.day.day }} {{ hr_weekdays[d.day.weekday()] }}</b>
     {% if d.mark == 'leave' %}<i class="tag leave">{{ d.leave_type }}{% if d.leave_hours %} {{ hr_fmt_hours(d.leave_hours) }}{% endif %}</i>
     {% elif d.mark == 'overtime' %}<i class="tag ot">加班 {{ '%g'|format(d.ot_hours) }}h</i>
-    {% elif d.mark == 'change' %}<i class="tag change">改班</i>{% endif %}
+    {% elif d.mark == 'change' %}<i class="tag change">改班</i>
+    {% elif d.mark == 'closed' %}<i class="tag closed">{{ d.reason or '公司放假' }}</i>{% endif %}
     <span>{% for x in d['items'] %}{{ x.start }}–{{ x.end }}{{ '<br>'|safe if not loop.last }}{% else %}{{ '請假' if d.mark == 'leave' else '休' }}{% endfor %}</span>
     {% if d.pending %}<i class="tag pend">{{ d.pending.leave_type or '改班' }}待審核</i>{% endif %}
   </div>
@@ -37,6 +38,10 @@
 <p class="dw-key"><span><i class="k leave"></i>請假</span><span><i class="k ot"></i>加班</span><span><i class="k change"></i>單日改班</span><span><i class="k pend"></i>申請待審核</span><span><i class="k"></i>依固定班表</span>{% if edit_user %}<span class="dw-hint">點選任一日期即可直接修改</span>{% endif %}</p>
 {% endmacro %}
 {# 管理者點排班表方塊時跳出的修改視窗（頁面放一次）：送到 hr.manage_schedule_edit，改完回到原本那頁 #}
+{# 月份切換（日曆形式的班表上方）：cal＝{year, month, prev, next}，endpoint 與其餘參數由呼叫端給 #}
+{% macro month_nav(cal, endpoint) %}
+<div class="dw-nav"><a class="btn small" href="{{ url_for(endpoint, month=cal.prev, **kwargs) }}#cal">‹ 上個月</a><b>{{ cal.year }} 年 {{ cal.month }} 月</b><a class="btn small" href="{{ url_for(endpoint, month=cal.next, **kwargs) }}#cal">下個月 ›</a></div>
+{% endmacro %}
 {% macro day_editor() %}
 <dialog id="day-ed" class="day-ed">
   <form method="post" id="day-ed-form" data-action="{{ url_for('hr.manage_schedule_edit', username='__U__') }}">
