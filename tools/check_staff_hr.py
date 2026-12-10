@@ -198,8 +198,10 @@ print('GPS 打卡與計時')
 PHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'
 
 
-def clock(c, action, lat=None, lng=None, acc=20, csrf=None, name='amy', ip=None, ua=PHONE_UA):
+def clock(c, action, lat=None, lng=None, acc=20, csrf=None, name='amy', ip=None, ua=PHONE_UA, conn=None):
     body = {'action': action}
+    if conn:
+        body['conn'] = conn
     if lat is not None:
         body.update(lat=lat, lng=lng, acc=acc)
     h = {'X-CSRF': csrf or 'tok-' + name}
@@ -218,7 +220,23 @@ j = clock(amy, 'in')
 check(not j['ok'], '沒有定位不能打卡')
 r = amy.post('/admin/hr/clock', json={'action': 'in', 'lat': TP[0], 'lng': TP[1], 'acc': 10})
 check(r.status_code == 400, '沒有 csrf 的打卡被擋')
-j = clock(amy, 'in', TP[0] + 0.0005, TP[1])   # 約 55 公尺
+# 打卡須連 Wi-Fi（任何 Wi-Fi 皆可）：瀏覽器回報行動網路就擋，Wi-Fi 或沒回報（iPhone）照常
+j = clock(amy, 'in', TP[0], TP[1], conn='cellular')
+check(not j['ok'] and 'Wi-Fi' in j['msg'] and j.get('wifi') is False, '用行動網路上班打卡被擋並說明要連 Wi-Fi')
+staff_hr.set_setting('wifi_required', '0')
+j = clock(amy, 'in', TP[0], TP[1], conn='cellular')
+check(j['ok'], '關掉 Wi-Fi 限制後行動網路也能打卡')
+check(clock(amy, 'out', TP[0], TP[1], conn='cellular')['ok'], '關掉限制時行動網路也能下班')
+staff_hr.set_setting('wifi_required', '1')
+j = clock(amy, 'in', TP[0], TP[1], conn='wifi')
+check(j['ok'], '連 Wi-Fi 上班打卡成功')
+check('id="wifinote"' in amy.get('/admin/hr/').get_data(as_text=True), '打卡頁提醒要連 Wi-Fi')
+_hs = fel.post('/admin/hr/manage/settings', data={'csrf': 'tok-felicity.e', 'action': 'wifi_required', 'on': '1'}, follow_redirects=True).get_data(as_text=True)
+check('打卡須連接 Wi-Fi' in _hs and staff_hr.wifi_required_on(), '設定頁有 Wi-Fi 開關')
+check(not clock(amy, 'out', TP[0], TP[1], conn='cellular')['ok'], '用行動網路下班打卡也被擋')
+check(clock(amy, 'break_start', conn='cellular')['ok'] and clock(amy, 'break_end', conn='cellular')['ok'], '休息開始／結束不看 Wi-Fi')
+check(clock(amy, 'out', TP[0], TP[1], conn='wifi')['ok'], '連 Wi-Fi 下班打卡成功')
+j = clock(amy, 'in', TP[0] + 0.0005, TP[1])   # 約 55 公尺；沒回報連線類型（iPhone）不擋
 check(j['ok'] and j['state']['on'], '在校區範圍內上班打卡成功')
 j = clock(amy, 'in', TP[0], TP[1])
 check(not j['ok'], '重複上班打卡被擋')

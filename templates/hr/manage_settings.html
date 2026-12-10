@@ -84,6 +84,17 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
   </div>
   {% endfor %}
 </div>
+<div class="panel" id="wifi">
+  <h2>{{ icon('wifi') }} 打卡須連接 Wi-Fi</h2>
+  <p class="muted">開啟後，上下班打卡時手機須連接 Wi-Fi（任何 Wi-Fi 皆可，不限辦公室），使用行動網路將無法打卡；仍須符合校區定位。休息開始／結束不受限制。<br>
+    注意：網站只能由瀏覽器得知連線方式。Android 手機（Chrome、Samsung 瀏覽器）可以判斷；iPhone 的瀏覽器不提供這項資訊，iPhone 只會看到提醒、無法擋下行動網路打卡。</p>
+  <form method="post" class="notify">
+    <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="wifi_required">
+    <div class="row"><span class="chip {{ 'ok' if wifi_required else 'warn' }}">目前：{{ '已開啟' if wifi_required else '已關閉' }}</span>
+      {% if wifi_required %}<button class="btn small ghost" name="on" value="0" onclick="return confirm('關閉後，使用行動網路也可以打卡（仍須符合定位）。確定關閉？')">關閉限制</button>
+      {% else %}<button class="btn small" name="on" value="1">開啟限制</button>{% endif %}</div>
+  </form>
+</div>
 <div class="panel" id="device">
   <h2>{{ icon('lock') }} 僅限個人手機打卡</h2>
   <p class="muted">開啟後，上下班打卡僅限手機，電腦無法打卡；每位員工首次打卡成功的手機將綁定為其打卡手機，此後僅能以該手機（同一瀏覽器）打卡，且一支手機僅能綁定一位員工。員工更換手機或清除瀏覽器資料後，請於下方重設綁定。休息開始／結束不受限制。</p>

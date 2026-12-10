@@ -75,6 +75,7 @@
     <span class="lg"><i style="background:#2b7de9"></i>目前位置</span><span class="lg"><i style="background:var(--ok)"></i>上班打卡</span><span class="lg"><i style="background:var(--primary)"></i>下班打卡</span><span class="lg"><i style="background:var(--accent)"></i>校區範圍</span></div>
   {% endif %}
   {% if net is not none %}<div class="where net {{ 'ok' if net else 'bad' }}">{{ icon('wifi') }} {% if net %}已連上辦公室網路{% else %}{% if net_strict %}<b>未連上辦公室網路</b>：請連接辦公室 Wi-Fi 後再打卡（無須關閉行動網路）；若已連接，請先以辦公室電腦開啟本網站一次後再試{% else %}目前的網路與登記的辦公室網路不同：位於校區定位範圍內仍可打卡{% endif %}{% endif %}</div>{% endif %}
+  {% if wifi_required %}<div class="where net" id="wifinote">{{ icon('wifi') }} <span>上下班打卡須連接 Wi-Fi（任何 Wi-Fi 皆可）</span></div>{% endif %}
   {% if device_lock %}<div class="where">{{ icon('lock') }} 上下班打卡僅限個人手機：{% if device_bound %}已綁定您的打卡手機，請以該手機打卡（更換手機請洽管理者重設）{% else %}首次打卡成功的手機將綁定為您的打卡手機{% endif %}</div>{% endif %}
   <div class="where">{{ icon('building') }} {% if camps|length > 1 %}可打卡校區：{% for x in camps %}{{ x.label }}{{ '、' if not loop.last }}{% endfor %}（位於任一校區範圍內即可上下班打卡）{% else %}任職校區：{{ camp.label if camp else '未設定' }}{% if camp and camp.lat is not none %}（須在 {{ camp.radius }} 公尺範圍內方可上下班打卡）{% endif %}{% endif %}</div>
 </div>
@@ -198,9 +199,24 @@
       return '此手機先前已選擇「封鎖」，因此不會再次詢問。請依下列步驟操作：\n① 點選網址列左邊的鎖頭（或圖示）→ 權限 → 位置 → 允許\n② 請開啟手機定位（GPS）\n③ 重新整理後再次打卡';
     return '此瀏覽器先前已選擇「封鎖」，因此不會再次詢問。請點選網址列左邊的鎖頭 → 位置 → 允許，重新整理後再次打卡。';
   }
+  // 打卡須連 Wi-Fi（任何 Wi-Fi 皆可）：Android 瀏覽器會回報連線類型，iPhone 不提供（判斷不了就不擋）
+  function connType() { const n = navigator.connection; return n && n.type ? String(n.type) : ''; }
+  const WIFI_ON = {{ (wifi_required|default(false))|tojson }};
+  function showWifi() {
+    const el = $('wifinote'); if (!el) return;
+    const ct = connType(), bad = ['cellular', 'bluetooth', 'wimax', 'none'].includes(ct);
+    el.classList.toggle('ok', ct === 'wifi' || ct === 'ethernet');
+    el.classList.toggle('bad', bad);
+    el.querySelector('span').innerHTML = ct === 'wifi' || ct === 'ethernet' ? '已連接 Wi-Fi，可以打卡'
+      : bad ? '<b>目前使用行動網路</b>：上下班打卡須連接 Wi-Fi（任何 Wi-Fi 皆可），請先開啟 Wi-Fi'
+      : '上下班打卡須連接 Wi-Fi（任何 Wi-Fi 皆可），請確認手機已連上 Wi-Fi';
+  }
+  if (WIFI_ON) { showWifi(); if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', showWifi); }
   function say(ok, text) { const m = $('msg'); m.className = 'msg ' + (ok ? 'ok' : 'bad'); m.textContent = text; }
   async function send(action, pos) {
     const body = {action};
+    const ct = connType();
+    if (ct) body.conn = ct;
     if (pos) Object.assign(body, {lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy});
     let j;
     try {

@@ -418,6 +418,30 @@ def device_check(c, username):
     return True, '', (token or secrets.token_urlsafe(32))
 
 
+# ---------------------------------------------------------------------------
+# 上下班打卡一定要連 Wi-Fi（2026-12-10 使用者要求「打卡規則加一條 一定要連到任意 WIFI」）：
+#   任何 Wi-Fi 都可以，不限辦公室的。開關在「校區與設定」（settings 的 wifi_required，預設開）。
+#   伺服器看不到手機連的是 Wi-Fi 還是行動網路，只能靠瀏覽器回報（navigator.connection.type，前端打卡時送 conn）：
+#   Android 的 Chrome／Samsung 瀏覽器有回報；iPhone（Safari、Chrome 都是）不提供，判斷不了的就不擋。
+# ---------------------------------------------------------------------------
+NOT_WIFI = {'cellular', 'bluetooth', 'wimax', 'none'}
+
+
+def wifi_required_on(c=None):
+    return get_setting('wifi_required', '1', c) != '0'
+
+
+def wifi_check(c, data):
+    """回傳 (可以嗎, 訊息)。瀏覽器明確回報不是 Wi-Fi（行動網路等）才擋；沒回報（iPhone、電腦）不擋。"""
+    if not wifi_required_on(c):
+        return True, ''
+    conn_type = str(data.get('conn') or '').strip().lower()
+    if conn_type in NOT_WIFI:
+        return False, ('上下班打卡須連接 Wi-Fi（任何 Wi-Fi 皆可）。您的手機目前使用行動網路，'
+                       '請至手機設定開啟 Wi-Fi 並連上網路後，再重新打卡。')
+    return True, ''
+
+
 def set_beacon_cookie(resp, token):
     resp.set_cookie(BEACON_COOKIE, token, max_age=3 * 365 * 86400, httponly=True, samesite='Lax',
                     secure=request.is_secure or request.headers.get('X-Forwarded-Proto') == 'https')
@@ -899,7 +923,7 @@ def home():
         dev_bound = bool(_c.execute('SELECT 1 FROM devices WHERE username = ?', (u['username'],)).fetchone()) if dev_lock else False
     finally:
         _c.close()
-    return render_template('hr/home.html', device_lock=dev_lock, device_bound=dev_bound, prof=prof, st=st, unsigned=unsigned, today_rows=today_rows,
+    return render_template('hr/home.html', wifi_required=wifi_required_on(), device_lock=dev_lock, device_bound=dev_bound, prof=prof, st=st, unsigned=unsigned, today_rows=today_rows,
                            map_points=shift_points(today_rows), bal=bal, accuracy_allow=ACCURACY_ALLOW,
                            today_work=sum(r['work'] for r in today_rows), sched=sched, camp=camp, camps=camps, alerts=alerts, net=net, net_strict=strict)
 
@@ -926,6 +950,9 @@ def clock():
                 dev_ok, bind = True, None
             if not dev_ok:
                 return jsonify(ok=False, msg=dev_msg, device=False)
+            wifi_ok, wifi_msg = wifi_check(c, data)
+            if not wifi_ok:
+                return jsonify(ok=False, msg=wifi_msg, wifi=False)
             # 可以打卡的校區不只一個的員工（管理者在員工資料勾的）：定位符合哪個校區就算在那個校區打卡
             camp, ok, dist, msg, lat, lng = locate_campus(
                 staff_campuses(prof, c, first=s['campus'] if s and action == 'out' else None), data)
@@ -2163,6 +2190,11 @@ def manage_settings():
             set_setting('device_lock', '1' if on else '0')
             admin.log_action('個人手機打卡限制：' + ('開啟' if on else '關閉'))
             flash('已開啟：上下班打卡僅限已綁定的個人手機' if on else '已關閉個人手機打卡限制')
+        elif action == 'wifi_required':
+            on = request.form.get('on') == '1'
+            set_setting('wifi_required', '1' if on else '0')
+            admin.log_action('打卡須連接 Wi-Fi：' + ('開啟' if on else '關閉'))
+            flash('已開啟：上下班打卡須連接 Wi-Fi（任何 Wi-Fi 皆可）' if on else '已關閉「打卡須連接 Wi-Fi」')
         elif action == 'device_reset':
             target = request.form.get('username') or ''
             c = conn()
@@ -2228,8 +2260,9 @@ def manage_settings():
     devices = [dict(username=r['username'], name=_names.get(r['username'], r['username']), label=device_label(r['ua']), at=r['bound_at'])
                for r in c.execute('SELECT * FROM devices ORDER BY bound_at DESC')]
     lock_on = device_lock_on(c)
+    wifi_on = wifi_required_on(c)
     c.close()
-    return render_template('hr/manage_settings.html', device_lock=lock_on, devices=devices, campuses=campuses(), accounts=accounts, owner=owner, nets=nets, pcs=pcs, office_pc=OFFICE_PC_ENABLED,
+    return render_template('hr/manage_settings.html', wifi_required=wifi_on, device_lock=lock_on, devices=devices, campuses=campuses(), accounts=accounts, owner=owner, nets=nets, pcs=pcs, office_pc=OFFICE_PC_ENABLED,
                            office_links={x['slug']: office_link(x['slug']) for x in campuses()} if OFFICE_PC_ENABLED else {},
                            my_ip=client_ip(), same_network=same_network,
                            owner_name=admin.owner_name(), notify_to=notify_emails(),
