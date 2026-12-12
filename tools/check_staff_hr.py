@@ -668,6 +668,29 @@ form.pop('national_id', None); form['national_id'] = 'A123456789'
 r_ = fel.post('/admin/hr/manage/people/amy', data=form)
 check(r_.status_code == 302 and staff_hr.extra_slugs(staff_hr.profile_of('amy')) == [other], '管理者在員工資料勾其他可以打卡的校區（亂填的校區不收）')
 check('其他可打卡校區' in fel.get('/admin/hr/manage/people/amy').get_data(as_text=True), '員工資料頁有其他校區的勾選')
+print()
+# 員工與工時列表可以篩選校區、身分
+print('員工列表篩選')
+_pa, _pr = staff_hr.profile_of('amy'), staff_hr.profile_of('ro')
+_h = fel.get('/admin/hr/manage/people').get_data(as_text=True)
+check('name="campus"' in _h and 'name="type"' in _h and '全部校區' in _h and '全部身分' in _h, '員工列表有校區、身分篩選')
+def _in_list(h, u):
+    return f'/admin/hr/manage/people/{u}"' in h
+_h = fel.get('/admin/hr/manage/people?type=' + _pa['emp_type']).get_data(as_text=True)
+check(_in_list(_h, 'amy') and (_in_list(_h, 'ro') == (_pr['emp_type'] == _pa['emp_type'])) and '清除篩選' in _h, '篩選身分只列該身分的員工')
+_other_type = 'part' if _pa['emp_type'] == 'full' else 'full'
+check(not _in_list(fel.get('/admin/hr/manage/people?type=' + _other_type).get_data(as_text=True), 'amy'), '別的身分不列出')
+_h = fel.get('/admin/hr/manage/people?campus=' + _pa['campus']).get_data(as_text=True)
+check(_in_list(_h, 'amy') and 'chip warn">尚未建檔' not in _h, '篩選校區只列該校區已建檔的員工')
+for _x in staff_hr.extra_slugs(_pa):
+    check(_in_list(fel.get('/admin/hr/manage/people?campus=' + _x).get_data(as_text=True), 'amy'), '其他可打卡校區也篩選得到')
+_none = [x['slug'] for x in staff_hr.campuses() if x['slug'] not in [_pa['campus']] + staff_hr.extra_slugs(_pa)][0]
+check(not _in_list(fel.get('/admin/hr/manage/people?campus=' + _none).get_data(as_text=True), 'amy'), '別的校區不列出')
+_h = fel.get('/admin/hr/manage/people?campus=xxx&type=yyy').get_data(as_text=True)
+check(_in_list(_h, 'amy') and '清除篩選' not in _h, '不認得的篩選條件當作沒有篩選')
+_h = fel.get('/admin/hr/manage/people?month=2027-03&campus=' + _pa['campus']).get_data(as_text=True)
+check('month=2027-04&campus=' + _pa['campus'] in _h.replace('&amp;', '&'), '換月份保留篩選條件')
+
 j = clock(amy, 'in', TY[0], TY[1])
 check(j['ok'] and db.execute("SELECT campus FROM shifts WHERE username = 'amy' AND end_at IS NULL").fetchone()[0] == other, '勾了之後在那個校區可以打卡，紀錄記在那個校區')
 h_ = amy.get('/admin/hr/').get_data(as_text=True)
