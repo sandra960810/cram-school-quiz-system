@@ -1913,6 +1913,131 @@ def roster():
     return render_template('hr/roster.html', **ctx)
 
 
+def roster_xlsx(camp, year, month, days, rows, counts, closed):
+    """排班表匯出成 Excel：第一張是月曆（一天一格、列出上班的人），第二張是一人一列的表格（含上班天數與時數）。"""
+    import io
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+    label = camp['label'] if camp else ''
+    title = f'{label}排班表　{year} 年 {month} 月'
+    thin = Side(style='thin', color='BBBBBB')
+    box = Border(left=thin, right=thin, top=thin, bottom=thin)
+    head_fill, off_fill, closed_fill = (PatternFill('solid', fgColor=x) for x in ('EFEAE2', 'F5F5F5', 'FFF1DC'))
+    center = Alignment(horizontal='center', vertical='center', wrap_text=True)
+    top = Alignment(vertical='top', wrap_text=True)
+
+    def cell_text(x):
+        if x['mark'] == 'closed':
+            return '放假'
+        if x['mark'] == 'leave':
+            return x['leave_type'] or '請假'
+        return '\n'.join(f"{i['start']}–{i['end']}" for i in x['items']) or '休'
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = '月曆'
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=7)
+    ws['A1'] = title
+    ws['A1'].font = Font(bold=True, size=14)
+    ws['A1'].alignment = center
+    ws.row_dimensions[1].height = 28
+    for i, w in enumerate(WEEKDAYS):
+        c = ws.cell(row=2, column=i + 1, value=w)
+        c.font, c.alignment, c.fill, c.border = Font(bold=True), center, head_fill, box
+        ws.column_dimensions[get_column_letter(i + 1)].width = 22
+    r = 3
+    for i, d in enumerate(days):
+        col = d.weekday() + 1
+        if i and col == 1:
+            r += 1
+        cn = closed.get(d.isoformat())
+        lines = [f'{d.month}/{d.day}' + (f'　公司放假：{cn}' if cn else '')]
+        for row in rows:
+            x = row['cells'][i]
+            if x['mark'] == 'leave':
+                lines.append(f"{row['name']}　{x['leave_type'] or '請假'}")
+            elif x['items']:
+                lines.append(f"{row['name']}　" + '、'.join(f"{t['start']}–{t['end']}" for t in x['items']))
+        c = ws.cell(row=r, column=col, value='\n'.join(lines))
+        c.alignment, c.border = top, box
+        if cn:
+            c.fill = closed_fill
+        ws.row_dimensions[r].height = max(ws.row_dimensions[r].height or 0, 16 * max(len(lines), 3) + 6)
+    for rr in range(3, r + 1):
+        for cc in range(1, 8):
+            ws.cell(row=rr, column=cc).border = box
+    ws.page_setup.orientation, ws.page_setup.paperSize, ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 'landscape', 9, 1, 0
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+
+    ws2 = wb.create_sheet('名單')
+    ws2.cell(row=1, column=1, value=title).font = Font(bold=True, size=14)
+    heads = ['姓名'] + [f'{d.day}\n{WEEKDAYS[d.weekday()]}' for d in days] + ['上班天數', '時數']
+    for i, h in enumerate(heads):
+        c = ws2.cell(row=2, column=i + 1, value=h)
+        c.font, c.alignment, c.fill, c.border = Font(bold=True), center, head_fill, box
+        ws2.column_dimensions[get_column_letter(i + 1)].width = 12 if i == 0 else (10 if i > len(days) else 7.5)
+    ws2.row_dimensions[2].height = 32
+    for n, row in enumerate(rows):
+        rr = n + 3
+        c = ws2.cell(row=rr, column=1, value=row['name'])
+        c.font, c.border, c.alignment = Font(bold=True), box, Alignment(vertical='center')
+        secs = worked = 0
+        for i, x in enumerate(row['cells']):
+            c = ws2.cell(row=rr, column=i + 2, value=cell_text(x))
+            c.alignment, c.border = center, box
+            if x['mark'] == 'closed':
+                c.fill = closed_fill
+            elif not x['items'] or x['mark'] == 'leave':
+                c.fill = off_fill
+            if x['items'] and x['mark'] not in ('leave', 'closed'):
+                worked += 1
+                secs += item_seconds(x['items'])
+        for j, v in enumerate([worked, round(secs / 3600, 1)]):
+            c = ws2.cell(row=rr, column=len(days) + 2 + j, value=v)
+            c.alignment, c.border = center, box
+        ws2.row_dimensions[rr].height = 32
+    rr = len(rows) + 3
+    c = ws2.cell(row=rr, column=1, value='上班人數')
+    c.border, c.fill = box, head_fill
+    for i, v in enumerate(counts):
+        c = ws2.cell(row=rr, column=i + 2, value=v or None)
+        c.alignment, c.border, c.fill = center, box, head_fill
+    ws2.freeze_panes = 'B3'
+    ws2.page_setup.orientation, ws2.page_setup.paperSize, ws2.page_setup.fitToWidth, ws2.page_setup.fitToHeight = 'landscape', 9, 1, 0
+    ws2.sheet_properties.pageSetUpPr.fitToPage = True
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+@bp.route('/roster/export')
+@hr_login
+def roster_export():
+    """排班表匯出 Excel（2026-12-12 使用者要求「排班表要可以匯出跟列印」）。看得到排班表的人才能匯出。"""
+    u = me()
+    if not is_hr_admin(u) and not profile_of(u['username']):
+        return redirect(url_for('hr.onboarding'))
+    slugs = roster_slugs(u)
+    slug = request.args.get('campus') or (slugs[0] if slugs else '')
+    if slug not in slugs:
+        abort(403, description='您無法查看此校區的排班表')
+    year, month = month_arg()
+    c = conn()
+    try:
+        camp = campus_of(slug, c)
+        days, rows, counts, closed = roster_month(c, slug, year, month)
+    finally:
+        c.close()
+    from urllib.parse import quote
+    name = f"排班表_{camp['name'] if camp else slug}_{year}-{month:02d}.xlsx"
+    admin.log_action(f"匯出排班表（{camp['label'] if camp else slug}，{year}-{month:02d}）")
+    return Response(roster_xlsx(camp, year, month, days, rows, counts, closed),
+                    mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    headers={'Content-Disposition': f"attachment; filename=roster_{slug}_{year}-{month:02d}.xlsx; filename*=UTF-8''{quote(name)}",
+                             'Cache-Control': 'no-store'})
+
+
 @bp.route('/manage/schedule/<username>', methods=['GET', 'POST'])
 @hr_admin_required
 def manage_schedule_edit(username):

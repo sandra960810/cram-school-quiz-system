@@ -90,4 +90,32 @@ table.rs tr.cnt td { text-align: center; color: var(--muted); padding-top: 4px; 
   .rs-dlg-btns .btn { flex: 1; justify-content: center; min-height: 48px; }
   .rs-tm input { width: 100px; }
 }
+.rs-top .btn svg { width: 15px; height: 15px; }
+.rs-print-title { display: none; }
+/* 列印：只印排班表那一塊（月曆或表格），其餘選單、按鈕都不印 */
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body :not(:has(#roster)):not(#roster):not(#roster *) { display: none !important; }
+  html, body { background: #fff !important; }
+  body * { box-shadow: none !important; }
+  #roster { padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
+  #roster .rs-top, #roster > p.muted { display: none !important; }
+  .rs-print-title { display: block; margin: 0 0 8px; font-size: 18px; }
+  .rcal { gap: 0; margin: 0; padding: 0 1px 1px 0; }
+  .rcal-h, .rcal-x, .rcd { border: 1px solid #888 !important; margin: 0 -1px -1px 0; border-radius: 0; }
+  .rcal-h { padding: 4px 0; }
+  .rcd { min-height: 26mm; padding: 4px 5px; background: #fff !important; opacity: 1 !important; break-inside: avoid; }
+  .rcd.td { box-shadow: none !important; }
+  .rcd-n { font-size: 13px; } .rcd-n i { display: inline; }
+  .rcp { background: none !important; padding: 0; font-size: 11px; color: #000 !important; }
+  .rcp em { display: inline !important; color: #000 !important; }
+  .rcp.leave b::after { content: '（請假）'; font-weight: normal; }
+  .rs-wrap { overflow: visible !important; }
+  table.rs { font-size: 9px; border-spacing: 0; border-collapse: collapse; width: 100%; }
+  table.rs th, table.rs td { border: 1px solid #888; min-width: 0 !important; position: static !important; }
+  .rc { min-height: 0; background: none !important; color: #000 !important; opacity: 1 !important; border-radius: 0; font-size: 9px; }
+  .rs-legend { display: none; }
+  body, body * { opacity: 1 !important; animation: none !important; transition: none !important; }
+  table.rs th, table.rs td, .rc, .rcal-h, .rcd-n i { color: #000 !important; }
+}
 </style>
