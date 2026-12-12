@@ -762,6 +762,17 @@ _pg = amy.get('/admin/hr/roster').get_data(as_text=True)
 check('排班表' in _pg and '"u": "ro"' in _pg and '"u": "amy"' in _pg and '今日' in _pg and 'class="rcal"' in _pg, '員工看得到同校區每個人的排班表（月曆）')
 _pg = amy.get('/admin/hr/roster?view=table').get_data(as_text=True)
 check('data-u="ro"' in _pg and 'data-u="amy"' in _pg and 'class="rcal"' not in _pg, '表格檢視照舊可以一次選多格')
+# 匯出 Excel 與列印（2026-12-12 使用者要求「排班表要可以匯出跟列印」）
+_r = amy.get('/admin/hr/roster/export?campus=taipei')
+import io as _io
+from openpyxl import load_workbook as _lw
+_wb = _lw(_io.BytesIO(_r.data))
+_txt = ' '.join(str(c.value) for w in _wb for row in w.iter_rows() for c in row if c.value is not None)
+check(_r.status_code == 200 and 'spreadsheetml' in _r.mimetype and _wb.sheetnames == ['月曆', '名單'] and '排班表' in _txt and '上班天數' in _txt
+      and staff_hr.profile_of('amy')['name'] in _txt, '排班表可匯出 Excel（月曆與名單兩張）')
+_pg = amy.get('/admin/hr/roster').get_data(as_text=True)
+check('/admin/hr/roster/export' in _pg and 'window.print()' in _pg and '@media print' in _pg, '排班表有匯出與列印按鈕')
+check(app.test_client().get('/admin/hr/roster/export').status_code in (302, 401, 403), '沒登入不能匯出')
 # 月曆點某一天安排誰上班（2026-12-10 使用者要求「做成一般日曆那樣，點進去可以看到跟安排誰上班」）
 _dd = (_t0 + _td(days=33)).isoformat()
 _r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'day', 'day': _dd,
@@ -821,6 +832,7 @@ _r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', '
 check('evil' not in _r.headers['Location'], '回去的網址只收打卡區內的')
 check('"u": "amy"' in fel.get('/admin/hr/schedule').get_data(as_text=True) if staff_hr.profile_of('felicity.e') else True, '管理者在「我的排班」也看得到')
 _db.execute("UPDATE profiles SET campus = 'hsinchu' WHERE username = 'ro'"); _db.commit()
+check(ro.get('/admin/hr/roster/export?campus=taipei').status_code == 403, '其他校區的人不能匯出台北校排班表')
 check(ro.get('/admin/hr/roster').status_code == 403 and '/admin/hr/roster' not in ro.get('/admin/hr/schedule').get_data(as_text=True)
       and '"u": "amy"' not in ro.get('/admin/hr/schedule').get_data(as_text=True), '尚未開放的校區看不到排班表')
 _h = ro.get('/admin/hr/schedule?month=2027-03').get_data(as_text=True)

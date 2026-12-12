@@ -7,6 +7,7 @@
 </div>
 {% set vw = 'table' if view == 'table' else none %}
 <div class="panel" id="roster">
+  <h2 class="rs-print-title">{{ camp.label }}排班表　{{ cur.year }} 年 {{ cur.month }} 月</h2>
   <div class="rs-top">
     <a class="btn small" href="{{ url_for(rs_ep, campus=slug, month=prev_m, view=vw) ~ rs_hash }}">‹ 上個月</a>
     <select onchange="location.href='{{ url_for(rs_ep, campus=slug, view=vw) }}&month=' + this.value + '{{ rs_hash }}'" aria-label="選擇月份">
@@ -16,6 +17,8 @@
     </select>
     <a class="btn small" href="{{ url_for(rs_ep, campus=slug, month=next_m, view=vw) ~ rs_hash }}">下個月 ›</a>
     {% if view == 'table' %}<a class="btn small ghost" href="{{ url_for(rs_ep, campus=slug, month=cur.strftime('%Y-%m')) ~ rs_hash }}">月曆檢視</a>{% else %}<a class="btn small ghost" href="{{ url_for(rs_ep, campus=slug, month=cur.strftime('%Y-%m'), view='table') ~ rs_hash }}">表格檢視（一次排多天）</a>{% endif %}
+    <a class="btn small ghost" href="{{ url_for('hr.roster_export', campus=slug, month=cur.strftime('%Y-%m')) }}">{{ icon('download') }} 匯出 Excel</a>
+    <button type="button" class="btn small ghost" onclick="window.print()">{{ icon('printer') }} 列印</button>
     {% if slugs|length > 1 %}{% for x in slugs %}<a class="btn small {{ 'primary' if x.slug == slug }}" href="{{ url_for(rs_ep, campus=x.slug, month=cur.strftime('%Y-%m'), view=vw) ~ rs_hash }}">{{ x.name }}</a>{% endfor %}{% endif %}
   </div>
   {% if view == 'table' %}
