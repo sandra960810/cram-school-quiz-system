@@ -7,6 +7,11 @@
 .pname .pgo { font-size: 12px; font-weight: bold; padding: 3px 9px; border-radius: 999px; background: var(--primary); color: #fff; white-space: nowrap; }
 .pname:hover .pgo { filter: brightness(1.2); }
 .pname.off { color: var(--muted); font-weight: normal; }
+.pf { display: flex; gap: 10px 14px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
+.pf label { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+.pf select { font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); min-height: 40px; }
+.pf-n { font-size: 13px; }
+@media (max-width: 640px) { .pf label { flex: 1 1 140px; } .pf select { flex: 1; min-width: 0; min-height: 44px; } .pf-n { flex-basis: 100%; } }
 .net-flag { font-size: 12px; background: var(--warn-50); color: var(--warn-ink); border-radius: 999px; padding: 1px 8px; margin-left: 4px; font-weight: normal; }
 </style><style>
 .live-sum { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0 4px; }
@@ -36,13 +41,29 @@
 </script>
 {% set prev = (year if month > 1 else year - 1, month - 1 if month > 1 else 12) %}
 {% set nxt = (year if month < 12 else year + 1, month + 1 if month < 12 else 1) %}
-<div class="panel">
+{% set fq = ('&campus=' ~ f_campus if f_campus else '') ~ ('&type=' ~ f_type if f_type else '') %}
+<div class="panel" id="people">
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <h2 style="flex:1;margin:0">{{ icon('users') }} 員工與 {{ year }} 年 {{ month }} 月工時</h2>
-    <a class="btn small ghost" href="?month={{ '%04d-%02d'|format(*prev) }}">‹ 上個月</a>
-    <a class="btn small ghost" href="?month={{ '%04d-%02d'|format(*nxt) }}">下個月 ›</a>
+    <a class="btn small ghost" href="?month={{ '%04d-%02d'|format(*prev) }}{{ fq }}#people">‹ 上個月</a>
+    <a class="btn small ghost" href="?month={{ '%04d-%02d'|format(*nxt) }}{{ fq }}#people">下個月 ›</a>
   </div>
   <p class="muted"><b>粗體</b>姓名為已建檔員工，點選可查看員工資料；灰色為尚未建檔，無資料可查看；點選工時可查看日曆與每日打卡明細，並可修正遺漏的打卡。</p>
+  <form class="pf" method="get" action="#people">
+    <input type="hidden" name="month" value="{{ '%04d-%02d'|format(year, month) }}">
+    <label>校區
+      <select name="campus" onchange="this.form.submit()">
+        <option value="">全部校區</option>
+        {% for k, v in camp_names.items() %}<option value="{{ k }}"{{ ' selected' if f_campus == k }}>{{ v }}</option>{% endfor %}
+      </select></label>
+    <label>身分
+      <select name="type" onchange="this.form.submit()">
+        <option value="">全部身分</option>
+        {% for k, v in hr_emp_types.items() %}<option value="{{ k }}"{{ ' selected' if f_type == k }}>{{ v }}</option>{% endfor %}
+      </select></label>
+    <noscript><button class="btn small">篩選</button></noscript>
+    <span class="muted pf-n">{% if f_campus or f_type %}符合 {{ people|length }} 人（共 {{ total }} 人）　<a class="linkbtn" href="?month={{ '%04d-%02d'|format(year, month) }}#people">清除篩選</a>{% else %}共 {{ total }} 人{% endif %}</span>
+  </form>
   <table class="t cards">
     <thead><tr><th>員工</th><th>身分</th><th>校區</th><th>到職</th><th>特休</th><th>本月工時</th><th>本月加班</th></tr></thead>
     <tbody>
@@ -57,7 +78,7 @@
       <td data-label="本月工時">{% if p.profile %}<a class="linkbtn" href="{{ url_for('hr.calendar', user=p.username, month='%04d-%02d'|format(year, month)) }}">{{ hours(p.month_work) }} 小時・{{ p.month_days }} 天</a>{% else %}—{% endif %}</td>
       <td data-label="本月加班">{% if p.profile and p.ot_days %}{{ '%g'|format(p.ot_hours) }} 小時・{{ p.ot_days }} 天{% elif p.profile %}<span class="muted">0</span>{% else %}—{% endif %}</td>
     </tr>
-    {% else %}<tr><td colspan="6" class="muted">尚無工作人員帳號。</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="7" class="muted">{{ '沒有符合篩選條件的員工。' if f_campus or f_type else '尚無工作人員帳號。' }}</td></tr>{% endfor %}
     </tbody>
   </table>
 </div>

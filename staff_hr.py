@@ -2188,7 +2188,7 @@ def manage_schedules():
 def people_list():
     c = conn()
     try:
-        profs = {r['username']: dict(r) for r in c.execute('SELECT username, name, emp_type, campus, start_date FROM profiles')}
+        profs = {r['username']: dict(r) for r in c.execute('SELECT username, name, emp_type, campus, start_date, extra_campuses FROM profiles')}
     finally:
         c.close()
     out = []
@@ -2309,8 +2309,20 @@ def manage_people():
     for p in people:
         if p['profile']:
             p['campus_label'] = '・'.join(camp_names[x] for x in [p['profile']['campus']] + extra_slugs(p['profile']) if x in camp_names)
+    # 篩選校區、身分（2026-12 使用者要求）：校區含「其他可打卡校區」；有篩選時尚未建檔的帳號不列
+    f_campus = request.args.get('campus', '')
+    f_type = request.args.get('type', '')
+    if f_campus not in camp_names:
+        f_campus = ''
+    if f_type not in EMP_TYPES:
+        f_type = ''
+    total = len(people)
+    if f_campus:
+        people = [p for p in people if p['profile'] and f_campus in [p['profile']['campus']] + extra_slugs(p['profile'])]
+    if f_type:
+        people = [p for p in people if p['profile'] and p['profile']['emp_type'] == f_type]
     return render_template('hr/manage_people.html', people=people, year=year, month=month, camp_names=camp_names,
-                           hours=hours, live=live, hm=hm)
+                           hours=hours, live=live, hm=hm, f_campus=f_campus, f_type=f_type, total=total)
 
 
 @bp.route('/manage/people/<username>', methods=['GET', 'POST'])
