@@ -54,20 +54,9 @@
                       font-size: 14px; font-weight: bold; text-decoration: none; transition: box-shadow .15s; }
         .rb-links a:hover { box-shadow: var(--edge-raised); }
         @media (max-width: 560px) { .report-box { margin-top: 4px; } }
-        /* 使用期限：2026-12 使用者要求「AI學習系統學生要看到自己的使用期限」，到期前 14 天提醒 */
-        .term-box { background: #fff; border-radius: 15px; padding: 16px 22px; box-shadow: 0 0 0 1px var(--line); margin: -10px 0 24px; }
-        .report-box + .term-box { margin-top: 0; }
-        .term-head { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: bold; color: var(--ink); margin-bottom: 8px; }
-        .term-head .ic { color: var(--accent); font-size: 20px; display: inline-flex; }
-        .term-list { list-style: none; margin: 0; padding: 0; }
-        .term-list li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
-        .term-list li:first-child { border-top: none; }
-        .term-name { font-weight: bold; min-width: 5em; }
-        .term-date { color: var(--ink); }
-        .term-left { font-size: 13px; color: var(--muted); }
-        .term-list li.soon .term-left { color: var(--warn-ink); background: var(--warn-50); border-radius: 999px; padding: 2px 10px; font-weight: bold; }
-        .term-note { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
-        @media (max-width: 560px) { .term-box { padding: 14px 16px; } .term-list li { font-size: 14px; } .term-name { min-width: 0; width: 100%; } }
+        /* 使用期限：2026-12 使用者要求學生看得到，並要求「放低調一點」：卡片最下面一行灰色小字，到期前 14 天才變提醒色 */
+        .exam-term { font-size: 12px; color: var(--muted-2); }
+        .exam-term.soon { color: var(--warn-ink); font-weight: bold; }
     </style>
 </head>
 <body>
@@ -88,23 +77,6 @@
     </div>
     {% endif %}
 
-    {% if terms %}
-    <div class="term-box" id="term">
-        <div class="term-head"><span class="ic">{{ icon('clock') }}</span>使用期限</div>
-        <ul class="term-list">
-            {% for key, t in terms.items() %}
-            <li class="{{ t.state }}">
-                <span class="term-name">{{ t.name }}</span>
-                {% if t.state == 'unlimited' %}<span class="term-date">無使用期限</span>
-                {% else %}<span class="term-date">可使用至 {{ t.end }}</span>
-                <span class="term-left">{% if t.days_left == 0 %}今日到期{% else %}尚餘 {{ t.days_left }} 天{% endif %}{% if t.state == 'soon' %}，即將到期{% endif %}</span>{% endif %}
-            </li>
-            {% endfor %}
-        </ul>
-        {% if terms.values() | selectattr('state', 'equalto', 'soon') | list %}<p class="term-note">使用期限即將到期，如需延長請洽櫃台。</p>{% endif %}
-    </div>
-    {% endif %}
-
     <div class="exam-grid ui-stagger">
         {% for c in cards if c.allowed %}
         <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key=c.key) }}" class="exam-card exam-tone-{{ c.key }}">
@@ -113,6 +85,7 @@
             <div class="exam-desc">{{ c.desc }}</div>
             {% if c.placeholder %}<div class="exam-meta">內容準備中</div>
             {% else %}<div class="exam-meta">✓ 已熟 {{ c.unlocked }} / {{ c.total }} 字</div>{% endif %}
+            {% set t = terms.get(c.key) %}{% if t and t.end %}<div class="exam-term{% if t.state == 'soon' %} soon{% endif %}">使用期限至 {{ t.end }}{% if t.state == 'soon' %}（{% if t.days_left == 0 %}今日到期{% else %}尚餘 {{ t.days_left }} 天{% endif %}）{% endif %}</div>{% endif %}
         </a>
         {% endfor %}
     </div>
