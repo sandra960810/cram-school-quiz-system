@@ -124,8 +124,8 @@
             <div><label class="f" for="phone">手機／電話 <span class="req">*</span></label><input id="phone" type="tel" name="phone" value="{{ v.phone }}" autocomplete="tel" placeholder="0912345678"></div>
             <div><label class="f" for="email">Email <span class="req">*</span></label><input id="email" type="email" name="email" value="{{ v.email }}" autocomplete="email"></div>
         </div>
-        <label class="f" for="campus">方便上課的校區</label>
-        <select id="campus" name="campus"><option value="">還不確定</option>
+        <label class="f" for="campus">方便上課的校區 <span class="req">*</span></label>
+        <select id="campus" name="campus"><option value="" disabled {{ 'selected' if not v.campus }}>請選擇校區</option>
             {% for c in s.campuses %}<option value="{{ c.name }}" {{ 'selected' if v.campus == c.name }}>{{ c.label }}</option>{% endfor %}</select>
         <label class="consent"><input type="checkbox" name="consent" value="yes" {{ 'checked' if v.consent }}>
             <span>我同意{{ s.name }}依<a href="{{ url_for('site.privacy') }}" target="_blank">個人資料蒐集說明</a>，蒐集我的資料用於提供測驗報告與課程諮詢聯繫。<span class="req">*</span></span></label>

@@ -212,6 +212,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - SEO：每頁 title／description／keywords／canonical（用 `site_url`）／Open Graph、JSON-LD（EducationalOrganization、各校區、Course、
   BreadcrumbList）、`/sitemap.xml`、`/robots.txt`。**Google Search Console 驗證**：`site_info.json` 的 `google_site_verification` 填 Google 給的 HTML 標記 content 值（逗號隔開可多個），每一頁的 `<head>` 都會帶 `google-site-verification`。**非公開頁（學生系統、後台、登入）一律回 `X-Robots-Tag: noindex`**（`noindex_private`），
   新增公開頁要把網址開頭加進 `PUBLIC_PREFIXES` 和 sitemap
+- **諮詢名單一定要填校區才能送出**（2026-12-15 使用者要求）：首頁表單、`/contact`、迷你模考解鎖的校區欄都是必填（拿掉「還不確定」，`school_site.validate`、`school_mock.validate_unlock` 伺服器也擋）
 - 諮詢名單是個資：存在 **`instance/leads.db`（獨立檔、不進 git；quiz.db 有進 git 所以不能放那裡）**。表單有 csrf、隱藏欄位擋機器人、
   同 IP 一小時 5 次、必須勾同意個資說明。工作人員後台 `/admin/leads` 看名單、標已聯絡、寫備註、下載 CSV（擋 Excel 公式注入）
 - **新名單自動寄信通知**（2026-11 使用者要求寄到 service@wkedu.com.tw）：`lead_mail.py`，收件人是 `site_info.json` 的 `notify_email`（逗號分隔可多個）；
@@ -392,6 +393,11 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 工作人員用自己的帳號密碼登入後台，`/admin`（＝`/admin/students`）是審核開通頁：依學生買的課，每個考試勾「開通」、功能、等級
   （韓檢 1～6 級、日檢 N5～N1）、開通日期、課程開始日、課程結束日。日檢的項目是「A 單字學習與測驗」與「B 模考」（日檢模擬考）。
   托福可開單字庫、背單字神器、模擬考；可以加開一般英文、零基礎給學生。也能改學生資料、重設密碼、退回、停用
+- **兩階段核准**（2026-12-15 使用者要求「一個是校區工作人員先設定好開通，另一個是管理者核准，但要核對他報名的方案」）：
+  ①`pending`（待校區設定）：校區工作人員勾好開通內容，按「設定完成，送交管理者核准」（`action=submit`）→ `review`（待管理者核准），記 `Student.staff_ok_at`／`staff_ok_by`，學生仍不能用（帳號狀態頁寫「校區已完成設定，等待核准」）；
+  ②`review`：審核頁最上面「核對報名方案」（`accounts.plan_check`：學生報名課程 vs 開通內容，報名了沒開、開了沒報名都標提醒，一般英文、零基礎算加開），
+  **只有管理者**、勾「已核對學生報名的方案」才能「核准開通」（`action=approve` → `active`，伺服器也擋）；不符可「退回校區重新設定」（`send_back`，回 pending、原因寫進備註）。
+  pending 的申請管理者也不能跳過第一步直接核准。後台列表分頁「待校區設定／待管理者核准／已開通／退回停用示範」，首頁顯示兩種人數。檢查 `python tools/check_two_step_approval.py`
 - 開通內容存在 `Student.access`（JSON，格式見 `exams.py`），判斷都在 `exams.py`：`access_of`、`entry_state`（台灣日期）、
   `features_for`、`exams_for`、`open_levels`。**頁面要判斷權限一律走這幾個函式**
 - `accounts.guard()` 在每個請求前檢查：網址（或 API 的 JSON）帶的學生編號要是登入的那個學生；`FEATURE_PATHS` 列出網址開頭對應的功能，
@@ -743,6 +749,7 @@ python tools/check_usage_term.py         # 檢查學生看得到的使用期限�
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
 python tools/check_login_lock.py         # 檢查輸錯鎖定不會同一個網路一起被鎖、走錯入口的提示
 python tools/check_register_spam.py      # 檢查擋機器人註冊與後台刪除垃圾註冊（真實學生不能被誤判）
+python tools/check_two_step_approval.py  # 檢查學生兩階段核准（校區設定→管理者核對方案）與諮詢表單校區必填
 python tools/check_staff_hr.py           # 檢查打卡區（建檔、加密、GPS 打卡、公告簽名、排班審核、權限）
 python app.py                            # 開發時本機起 server（正式網站在雲端主機，部署用 deploy/update.sh）
 ```

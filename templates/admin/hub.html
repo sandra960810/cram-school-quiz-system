@@ -35,7 +35,8 @@
         <span class="ic">{{ icon('library') }}</span>
         <h2>2. AI學習系統管理後台</h2>
         <p>學生審核開通、功能與模考權限{% if can_view_leads(staff_user()) %}、官網諮詢名單{% endif %}{% if staff_user().role == 'admin' %}、工作人員帳號{% endif %}。</p>
-        <span class="st">{% if pending_students %}<span class="chip warn">{{ pending_students }} 位學生待開通</span>{% endif %}</span>
+        <span class="st">{% if pending_students %}<span class="chip warn">{{ pending_students }} 位待校區設定</span>{% endif %}
+            {% if review_students %}<span class="chip warn">{{ review_students }} 位待管理者核准</span>{% endif %}</span>
         <span class="hub-go">進入管理後台 →</span>
     </a>
 </div>

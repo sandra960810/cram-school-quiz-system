@@ -14,6 +14,7 @@ th { background: var(--surface-2); color: var(--muted); font-weight: bold; font-
 tr:last-child td { border-bottom: none; }
 .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: bold; background: var(--surface-2); color: var(--ink-2); margin: 1px 0; }
 .tag.pending { background: var(--warn-50); color: var(--warn-ink); }
+.tag.review { background: var(--primary-50); color: var(--primary); }
 .tag.active { background: var(--ok-50); color: var(--ok-ink); }
 .tag.rejected, .tag.disabled { background: var(--bad-50); color: var(--bad-ink); }
 .tag.warn { background: var(--warn-50); color: var(--warn-ink); }
@@ -53,7 +54,7 @@ td.c-pick input { width: 18px; height: 18px; }
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 學生審核開通</h1>
-<p>學生註冊後將列於「等待審核」。點選「審核」核對學生的報名資料，勾選欲開通的課程、功能與等級，並設定開通日期與課程日期，點選「開通」後學生即可登入使用。</p></div>
+<p>開通分兩階段：①學生註冊後列於「待校區設定」，由校區工作人員點選「審核」核對報名資料，勾選欲開通的課程、功能、等級與日期後「送交管理者核准」；②申請移至「待管理者核准」，由管理者核對學生報名的方案後「核准開通」，學生即可登入使用。</p></div>
 {% if missing_count or dupe_count %}
 <div class="fixbox">{{ icon('alert') }} 學生目前僅能以<b>電子郵件</b>登入。
     {% if missing_count %}有 <b>{{ missing_count }}</b> 位學生尚無電子郵件，無法登入。{% endif %}
@@ -85,7 +86,7 @@ td.c-pick input { width: 18px; height: 18px; }
     <tr>
         {% if can_delete %}<td class="c-pick"><label><input type="checkbox" name="ids" value="{{ st.id }}" form="bulk" {% if it.spam %}checked{% endif %}></label></td>{% endif %}
         <td data-label="學號">{{ st.student_no or '—' }}</td>
-        <td class="c-name"><b>{{ st.name }}</b><br><span class="muted">{{ st.email or '' }}</span>
+        <td class="c-name"><b>{{ st.name }}</b>{% if st.status == 'review' and st.staff_ok_by %} <span class="muted" style="font-size:12px">（{{ st.staff_ok_by }} 已設定）</span>{% endif %}<br><span class="muted">{{ st.email or '' }}</span>
             {% if it.no_email %}<span class="tag warn">無電子郵件，無法登入</span>{% elif it.dup_email %}<span class="tag warn">電子郵件重複</span>{% endif %}
             {% if it.spam %}<br><span class="tag spam" title="{{ it.spam | join('、') }}">疑似垃圾註冊：{{ it.spam | join('、') }}</span>{% endif %}</td>
         <td class="hide-sm" data-label="校區">{{ st.campus or '—' }}</td>
@@ -93,10 +94,10 @@ td.c-pick input { width: 18px; height: 18px; }
         <td class="hide-sm" data-label="已開通">{{ it.opened | join('、') or '—' }}</td>
         <td class="hide-sm" data-label="申請">{{ st.applied_at | twtime if st.applied_at else '—' }}</td>
         <td class="c-status"><span class="tag {{ st.status }}">{{ it.status }}</span></td>
-        <td class="c-go"><a class="btn small" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '查看' if staff_readonly() else ('審核' if st.status == 'pending' else '調整') }}</a></td>
+        <td class="c-go"><a class="btn small" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '查看' if staff_readonly() else ('核准' if st.status == 'review' and staff_user().role == 'admin' else '審核' if st.status in ('pending', 'review') else '調整') }}</a></td>
     </tr>
     {% else %}
-    <tr><td colspan="{{ 9 if can_delete else 8 }}" class="empty">{{ '目前無待審核的申請' if tab == 'pending' else '所有學生皆已填寫電子郵件' if tab == 'fix' else '查無符合的學生' }}</td></tr>
+    <tr><td colspan="{{ 9 if can_delete else 8 }}" class="empty">{{ '目前無待校區設定的申請' if tab == 'pending' else '目前無待管理者核准的申請' if tab == 'review' else '所有學生皆已填寫電子郵件' if tab == 'fix' else '查無符合的學生' }}</td></tr>
     {% endfor %}
 </table>
 {% if can_delete and items %}<div class="bulkbar"><button class="btn small ghost" form="bulk">刪除勾選的申請</button></div>{% endif %}
