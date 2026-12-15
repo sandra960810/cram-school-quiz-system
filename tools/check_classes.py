@@ -457,6 +457,31 @@ amy.post('/admin/classes/learners/import', data=dict(csrf='tok-amy', text=csv_te
 check(q1("SELECT COUNT(*) n FROM learners WHERE email='imp@example.com'")['n'] == 1 and
       q1('SELECT COUNT(*) n FROM cards WHERE learner_id=?', (il['id'],))['n'] == 1, '重複匯入不會重複建立學員與方案')
 
+print('兩個舊系統的學員整合（來源系統、臨時報到、列印點名單）')
+csv2 = ('學號,姓名,電子郵件,手機,校區,負責專員,報名班別,方案,方案開始日,方案結束日,各科剩餘堂數,來源系統\n'
+        'T900,匯入學員,imp@example.com,0900,台北,小美,TE,,,,,BrainBox\n')
+amy.post('/admin/classes/learners/import', data=dict(csrf='tok-amy', text=csv2, commit='1'))
+csv3 = csv2.replace('BrainBox', '舊系統')
+r = amy.post('/admin/classes/learners/import', data=dict(csrf='tok-amy', text=csv3, commit='0'))
+check('自動合併成同一人' in body(r), '另一個舊系統也有同一位學員：檢查時說明會合併')
+amy.post('/admin/classes/learners/import', data=dict(csrf='tok-amy', text=csv3, commit='1'))
+check(q1("SELECT origin FROM learners WHERE email='imp@example.com'")['origin'] == 'BrainBox＋舊系統'
+      and q1("SELECT COUNT(*) n FROM learners WHERE email='imp@example.com'")['n'] == 1, '兩個系統都有的學員合併成一人，來源記成兩個系統')
+check('BrainBox＋舊系統' in body(amy.get(f"/admin/classes/learner/{il['id']}")), '學員頁顯示資料來源')
+check(not q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (il['id'], c_conv)), '（前提）匯入學員沒有選 Conversation 課')
+check(any(x['id'] == il['id'] and x['origin'] for x in amy.get('/admin/classes/api/learners?q=T900').get_json()), '點名頁搜尋學員找得到匯入的學員')
+r = amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='walkin', walk_lid=il['id'], walk_mode='線上', day=day), follow_redirects=True)
+wa = q1('SELECT * FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL', (il['id'], c_conv, day))
+check(wa and wa['deducted'] == 1 and '已為 匯入學員 報到' in body(r), '名單上找不到的學員：搜尋後臨時報到並從自己的方案扣堂')
+check('臨時報到' in body(r) and not q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (il['id'], c_conv)),
+      '臨時報到列在點名頁，未勾選時不會加入這門課')
+pr = body(amy.get(f'/admin/classes/roll/{c_conv}/print?day={day}'))
+check('點名單' in pr and '匯入學員' in pr and '臨時報到' in pr and '簽到' in pr, '列印點名單：選課學員＋臨時報到在同一份名單')
+amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='cancel', att=wa['id'], day=day))
+check(not q1('SELECT 1 FROM attendance WHERE id=? AND cancelled_at IS NULL', (wa['id'],)), '臨時報到可以取消')
+amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='walkin', walk_lid=il['id'], walk_mode='線上', walk_enroll='1', day=day))
+check(q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (il['id'], c_conv)), '勾選「同時加入這門課」後，學員加入課程')
+
 print('測試學員（一鍵建立、刪除）')
 real = q1("SELECT COUNT(*) n FROM learners WHERE created_by<>'測試資料'")['n']
 amy.post('/admin/classes/settings', data=dict(csrf='tok-amy', kind='test', action='make'))

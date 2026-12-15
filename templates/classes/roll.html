@@ -13,7 +13,8 @@
             <div class="sub">{{ day.month }}/{{ day.day }}（{{ '一二三四五六日'[day.weekday()] }}）{{ co.start }}–{{ co.end }}・{{ co.teacher }}・{{ co.subject }}・每次扣 {{ co.deduct }} 堂</div>
             <div style="margin-top:6px">{{ m.modes(co) }}</div>
         </div>
-        <div class="cx-acts"><a class="cx-btn" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ icon('users') }} 課程與學員</a></div>
+        <div class="cx-acts"><a class="cx-btn" href="{{ url_for('cls.roll_print', course_id=co.id, day=day.isoformat()) }}" target="_blank" rel="noopener">{{ icon('printer') }} 列印點名單</a>
+            <a class="cx-btn" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ icon('users') }} 課程與學員</a></div>
     </div>
 
     {% if not runs %}<div class="flash warn">這門課在 {{ day.isoformat() }} 沒有排課（星期不同、尚未開課或已結束）。</div>{% endif %}
@@ -96,6 +97,35 @@
         {% endif %}
     </form>
 
+    {# 名單上找不到人（例如還在舊系統、沒選這門課）：搜尋任何一位學員直接報到，從他自己的方案扣堂 #}
+    {% if walks or (not sus and not ro) %}
+    <div class="cx-card" id="walkin">
+        <h2>{{ icon('search') }} 名單上找不到學員？ <span class="r cx-muted">臨時報到</span></h2>
+        {% if walks %}
+        <ul class="cx-roll">{% for a in walks %}
+            <li class="{{ 'cloud' if a.mode == '雲端補課' else 'done' }}"><label class="pick"><span style="width:24px;text-align:center;color:var(--ok)">✓</span>
+                <span class="who"><b>{{ a.name }}</b><small>{{ a.student_no or '' }}{{ '・' if a.student_no }}{{ a.mode }}・未選這門課</small></span></label>
+                <span class="st"><span class="cx-chip ok">臨時報到{{ '・扣 %d 堂' % a.deducted if a.deducted }}</span>
+                    {% if not ro %}<form method="post" style="display:inline">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="att" value="{{ a.id }}">
+                        <button class="cx-link" style="font-size:12px" name="action" value="cancel">取消報到</button></form>{% endif %}
+                    <a class="cx-link" style="font-size:12px" href="{{ url_for('cls.learner_page', lid=a.learner_id) }}">學員頁</a></span></li>{% endfor %}</ul>
+        {% endif %}
+        {% if not sus and not ro %}
+        <p class="cx-muted" style="margin-top:0">學員確實來上課、但點名單上沒有（例如尚未在新系統選這門課），請以姓名、學號或電話搜尋後直接報到，堂數從該學員自己的方案扣。無須再到舊系統扣課。</p>
+        <form method="post" class="cx-form" id="wk-form">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="action" value="walkin">
+            <input type="hidden" name="walk_lid" id="wk-lid">
+            <div class="grid">
+                <div style="position:relative"><label class="f">搜尋學員</label><input type="text" id="wk-q" placeholder="姓名、學號或電話" autocomplete="off">
+                    <div class="cx-sugg" id="wk-s" hidden></div></div>
+                <div><label class="f">本堂上課方式</label><select name="walk_mode">{% for mm in co.modes %}<option>{{ mm }}</option>{% endfor %}</select></div>
+            </div>
+            <label class="cx-check" style="margin-top:8px"><input type="checkbox" name="walk_enroll" value="1"> 同時把這位學員加入這門課（之後點名單就會有他）</label>
+            <button class="cx-btn go" id="wk-go" style="margin-top:12px" disabled>{{ icon('check-circle') }} 報到並扣堂</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+
     {% if not sus and runs and not ro %}
     <details class="cx-card cx-more" style="padding-top:14px"><summary>這堂課停課</summary>
         <p style="margin:4px 0 10px"><a class="cx-link" href="{{ url_for('cls.course_phones', course_id=co.id, day=day.isoformat()) }}">查看這堂課的學生電話（簡訊通知）</a></p>
@@ -129,5 +159,27 @@
         }
     });
     upd();
+})();
+(function () {
+    var qi = document.getElementById('wk-q'); if (!qi) return;
+    var box = document.getElementById('wk-s'), lid = document.getElementById('wk-lid'), go = document.getElementById('wk-go'), t;
+    function esc(x) { return String(x || '').replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+    qi.addEventListener('input', function () {
+        lid.value = ''; go.disabled = true; clearTimeout(t);
+        var v = qi.value.trim(); if (!v) { box.hidden = true; return; }
+        t = setTimeout(function () {
+            fetch('{{ url_for('cls.api_learners') }}?q=' + encodeURIComponent(v)).then(function (r) { return r.json(); }).then(function (list) {
+                box.innerHTML = list.length ? list.map(function (l) {
+                    return '<button type="button" data-id="' + l.id + '" data-n="' + esc(l.name) + '"><b>' + esc(l.name) + '</b> <small>' +
+                        esc([l.student_no, l.branch, l.origin ? '來源 ' + l.origin : ''].filter(Boolean).join('・')) + '</small></button>';
+                }).join('') : '<div class="none">找不到符合的學員，請先到「新增學員」或「批次匯入」建立。</div>';
+                box.hidden = false;
+            });
+        }, 200);
+    });
+    box.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-id]'); if (!b) return;
+        lid.value = b.dataset.id; qi.value = b.dataset.n; box.hidden = true; go.disabled = false;
+    });
 })();
 </script>{% endblock %}
