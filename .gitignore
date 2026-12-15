@@ -63,3 +63,5 @@ word_audio_check_log.txt
 instance/hr.db
 instance/hr_files/
 instance/hr_key.txt
+# 排課選課扣課系統（學員資料、堂數，個資不進 git）
+instance/classes.db

@@ -1,0 +1,42 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}學員｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+<div class="cx">
+    <div class="cx-head">
+        <div><h1>{{ icon('users') }} 學員</h1><div class="sub">共 {{ total }} 位學員。點選學員查看方案、每科剩餘堂數與選課。</div></div>
+        {% if not staff_readonly() %}<div class="cx-acts">
+            <a class="cx-btn go" href="{{ url_for('cls.learner_new') }}">＋ 新增學員</a>
+            <a class="cx-btn" href="{{ url_for('cls.learner_import') }}">{{ icon('download') }} 匯入學員與堂數</a></div>{% endif %}
+    </div>
+    <form class="cx-filter" method="get">
+        <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電子郵件、電話" autofocus>
+        <select name="branch" onchange="this.form.submit()"><option value="">全部校區</option>
+            {% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if br == b.name }}>{{ b.name }}</option>{% endfor %}</select>
+        <select name="status" onchange="this.form.submit()"><option value="">全部狀態</option>
+            {% for k, v in statuses.items() %}<option value="{{ k }}" {{ 'selected' if st == k }}>{{ v }}</option>{% endfor %}</select>
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
+    </form>
+    {% if rows %}
+    <div class="cx-card" style="padding:6px 10px">
+    <table class="cx-table cards">
+        <thead><tr><th>學員</th><th>校區</th><th>有效方案</th><th>剩餘堂數</th><th>選課</th><th>AI學習系統</th></tr></thead>
+        <tbody>{% for r in rows %}
+        <tr class="click" onclick="location.href='{{ url_for('cls.learner_page', lid=r.l.id) }}'">
+            <td><a class="nm" href="{{ url_for('cls.learner_page', lid=r.l.id) }}">{{ r.l.name }}</a> <span class="cx-muted">{{ r.l.student_no or '' }}</span>
+                {% if r.l.status != 'active' %}<span class="cx-chip">{{ statuses.get(r.l.status, r.l.status) }}</span>{% endif %}</td>
+            <td data-label="校區">{{ r.l.branch or '—' }}</td>
+            <td data-label="方案">{% for c in r.cards %}<div>{{ c.plan_name }} <span class="cx-muted">至 {{ c.end_date or '不限' }}</span></div>{% else %}<span class="cx-chip warn">無有效方案</span>{% endfor %}</td>
+            <td data-label="剩餘">{% if r.unlimited %}含不限科目{% if r.left %}，其餘 {{ r.left }} 堂{% endif %}{% elif r.left is not none %}{{ r.left }} 堂{% else %}—{% endif %}</td>
+            <td data-label="選課">{{ r.courses }} 門</td>
+            <td data-label="AI學習系統" class="{{ 'hide-m' if not r.l.student_id }}">{% if r.l.student_id %}<span class="cx-chip ok">已連結</span>{% else %}<span class="cx-muted">未連結</span>{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}
+    <div class="cx-empty">{% if total %}找不到符合的學員。{% else %}尚未建立學員。<br>學員資料與剩餘堂數可以從舊系統整理成 CSV 一次匯入，或逐筆新增。<br><br>
+        <a class="cx-btn go" href="{{ url_for('cls.learner_import') }}">匯入學員與堂數</a>{% endif %}</div>
+    {% endif %}
+</div>
+{% endblock %}

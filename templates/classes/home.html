@@ -1,0 +1,62 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}今日點名｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+<div class="cx">
+    <div class="cx-head">
+        <div>
+            <h1>{{ icon('check-circle') }} {{ '今日點名' if day == today else '點名' }}</h1>
+            <div class="sub">點選課程進入點名單，勾選到課學員即自動從該科堂數扣除。</div>
+        </div>
+        <div class="cx-daynav">
+            <a class="cx-round" href="{{ url_for('cls.home', day=(day - timedelta(days=1)).isoformat(), branch=branch) }}" aria-label="前一天">‹</a>
+            <form class="d" method="get"><input type="hidden" name="branch" value="{{ branch }}">
+                <label style="cursor:pointer;position:relative" onclick="var i=this.querySelector('input');try{i.showPicker()}catch(e){i.focus()}">{{ day.month }} 月 {{ day.day }} 日（{{ '一二三四五六日'[day.weekday()] }}）
+                <small>{{ '今天' if day == today else ('點選更換日期') }}</small>
+                <input type="date" name="day" value="{{ day.isoformat() }}" onchange="this.form.submit()" style="position:absolute;opacity:0;width:1px;height:1px"></label></form>
+            <a class="cx-round" href="{{ url_for('cls.home', day=(day + timedelta(days=1)).isoformat(), branch=branch) }}" aria-label="後一天">›</a>
+            {% if day != today %}<a class="cx-btn sm" href="{{ url_for('cls.home', branch=branch) }}">回今天</a>{% endif %}
+        </div>
+    </div>
+
+    <div class="cx-filter cx-pills">
+        <a class="cx-pill {{ 'on' if not branch }}" href="{{ url_for('cls.home', day=day.isoformat()) }}">全部</a>
+        <a class="cx-pill {{ 'on' if branch == '線上' }}" href="{{ url_for('cls.home', day=day.isoformat(), branch='線上') }}">線上</a>
+        {% for b in branches %}<a class="cx-pill {{ 'on' if branch == b.name }}" href="{{ url_for('cls.home', day=day.isoformat(), branch=b.name) }}">{{ b.short or b.name }}</a>{% endfor %}
+    </div>
+
+    <div class="cx-stats">
+        <div class="cx-stat"><b>{{ totals.n }}</b><span>堂課</span></div>
+        <div class="cx-stat"><b>{{ totals.checked }}</b><span>人次已報到</span></div>
+        <div class="cx-stat"><b>{{ totals.size }}</b><span>人次選課</span></div>
+        {% if pending_leaves %}<a class="cx-stat" href="{{ url_for('cls.leaves_page') }}" style="text-decoration:none;color:inherit;border-top-color:var(--warn)"><b>{{ pending_leaves }}</b><span>件請假待審核 →</span></a>{% endif %}
+    </div>
+
+    {% if sessions %}
+    <div class="cx-sessions">
+        {% for s in sessions %}
+        {% set started = now_m is not none and now_m >= mins(s.start) %}
+        {% set ended = now_m is not none and now_m >= mins(s.end) %}
+        <a class="cx-session {{ 'sus' if s.suspended else ('done' if s.checked and s.checked >= s.size else ('now' if started and not ended)) }}"
+           href="{{ url_for('cls.roll_call', course_id=s.id, day=day.isoformat()) }}">
+            <div class="t"><b>{{ s.start }}</b><small>{{ s.end }}</small></div>
+            <div class="m">
+                <div class="nm">{{ s.name }}</div>
+                <div class="meta">{{ s.teacher }}・{{ s.subject }}{% if s.deduct != 1 %}・每次 {{ s.deduct }} 堂{% endif %}</div>
+                <div class="meta">{{ m.modes(s) }}
+                    {% if s.suspended %}<span class="cx-chip bad">停課</span>{% elif started and not ended %}<span class="cx-chip warn">上課中</span>{% endif %}</div>
+                {% if not s.suspended %}
+                <div class="meta" style="justify-content:space-between"><span>已報到 {{ s.checked }} / {{ s.size }} 人</span></div>
+                <div class="cx-bar {{ 'ok' if s.size and s.checked >= s.size }}"><i style="width: {{ (100 * s.checked / s.size) if s.size else 0 }}%"></i></div>
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="cx-empty">{{ '這一天' }}{{ '在此校區' if branch }}沒有排課。<br><a class="cx-link" href="{{ url_for('cls.timetable') }}">查看課表</a></div>
+    {% endif %}
+</div>
+{% endblock %}

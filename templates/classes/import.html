@@ -1,0 +1,42 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}匯入學員與堂數｜排課選課{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.learners') }}">‹ 學員列表</a>
+    <div class="cx-head"><div><h1>{{ icon('download') }} 匯入學員與剩餘堂數</h1>
+        <div class="sub">從舊系統整理好的 Excel 另存成 CSV 上傳。先「檢查」看結果，確認沒問題再「匯入」。同一位學員（同電子郵件或學號）重複匯入只會更新，不會重複建立。</div></div></div>
+
+    <div class="cx-card">
+        <h2>{{ icon('clipboard') }} 欄位</h2>
+        <p class="cx-muted" style="margin-top:0">第一列是欄名：{{ headers|join('、') }}。只有「姓名」必填。<br>
+            「方案」要和本系統的方案名稱完全相同；「各科剩餘堂數」寫成 <b>Conversation 10、Grammar 12、Reading 不限</b>，沒寫的科目照方案預設堂數。</p>
+        <a class="cx-btn sm" href="{{ url_for('cls.import_template') }}">{{ icon('download') }} 下載範例檔</a>
+    </div>
+
+    {% if not staff_readonly() %}
+    <form method="post" enctype="multipart/form-data" class="cx-card cx-form">{{ m.csrf() }}
+        <h2>{{ icon('file') }} 上傳 CSV</h2>
+        <input type="file" name="file" accept=".csv,text/csv">
+        <details class="cx-more"><summary>或直接貼上內容</summary><textarea name="text" rows="6" style="font-family:monospace">{{ text if not results or not done else '' }}</textarea></details>
+        <div class="cx-acts" style="margin-top:14px"><button class="cx-btn dark" name="commit" value="0">{{ icon('search') }} 先檢查</button></div>
+    </form>
+    {% endif %}
+
+    {% if results is not none %}
+    <div class="cx-card">
+        <h2>{{ icon('check-circle') }} {{ '匯入結果' if done else '檢查結果' }} <span class="r cx-muted">{{ results|length }} 筆，{{ bad }} 筆有問題</span></h2>
+        <table class="cx-table cards">
+            <thead><tr><th>列</th><th>姓名</th><th>結果</th></tr></thead>
+            <tbody>{% for r in results %}<tr><td data-label="第">{{ r.line }}</td><td><b>{{ r.name or '（空白）' }}</b></td>
+                <td>{% if r.errors %}<span class="cx-chip bad">有問題</span> {{ r.errors|join('；') }}{% else %}<span class="cx-chip ok">{{ '已匯入' if done else '可匯入' }}</span> <span class="cx-muted">{{ r.notes|join('，') }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+        </table>
+        {% if not done and results|length > bad %}
+        <form method="post" style="margin-top:14px">{{ m.csrf() }}<textarea name="text" hidden>{{ text }}</textarea>
+            <button class="cx-btn go" name="commit" value="1">{{ icon('check-circle') }} 匯入 {{ results|length - bad }} 筆{{ '（有問題的略過）' if bad }}</button></form>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

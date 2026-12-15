@@ -1,0 +1,64 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}課表｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set smap = {} %}{% for s in subjects %}{% set _ = smap.update({s.id: s.grp}) %}{% endfor %}
+<div class="cx">
+    <div class="cx-head">
+        <div><h1>{{ icon('calendar') }} 課表</h1>
+            <div class="sub">每週固定時段的課程；一門課可同時開線上與多個校區。共 {{ courses|length }} 門。</div></div>
+        <div class="cx-acts">{% if not staff_readonly() %}<a class="cx-btn go" href="{{ url_for('cls.course_edit') }}">＋ 新增課程</a>{% endif %}</div>
+    </div>
+    <form class="cx-filter" method="get">
+        <input type="search" name="q" value="{{ f.q }}" placeholder="搜尋課名、老師、科目">
+        <select name="branch" onchange="this.form.submit()"><option value="">全部上課地點</option><option value="線上" {{ 'selected' if f.branch == '線上' }}>線上</option>
+            {% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if f.branch == b.name }}>{{ b.name }}</option>{% endfor %}</select>
+        <select name="subject" onchange="this.form.submit()"><option value="">全部科目</option>
+            {% for s in subjects %}<option value="{{ s.id }}" {{ 'selected' if f.subject == s.id|string }}>{{ s.name }}</option>{% endfor %}</select>
+        <select name="teacher" onchange="this.form.submit()"><option value="">全部老師</option>
+            {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if f.teacher == t.id|string }}>{{ t.name }}</option>{% endfor %}</select>
+        <select name="state" onchange="this.form.submit()">
+            <option value="on" {{ 'selected' if f.state == 'on' }}>進行中與未開課</option><option value="ended" {{ 'selected' if f.state == 'ended' }}>已結束</option>
+            <option value="off" {{ 'selected' if f.state == 'off' }}>已停用</option><option value="all" {{ 'selected' if f.state == 'all' }}>全部</option></select>
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
+    </form>
+
+    <div class="cx-daytabs cx-pills" id="daytabs">
+        {% for i in range(7) %}<button type="button" class="cx-pill" data-d="{{ i }}">週{{ '一二三四五六日'[i] }}<span class="n">{{ by_day[i]|length }}</span></button>{% endfor %}
+    </div>
+    <div class="cx-week" id="week">
+        {% for i in range(7) %}
+        <div class="cx-day {{ 'today' if i == today_wd }}" data-d="{{ i }}">
+            <h3>週{{ '一二三四五六日'[i] }}<small>{{ by_day[i]|length }}</small></h3>
+            {% for co in by_day[i] %}
+            <a class="cx-slot g-{{ smap.get(co.subject_id, '') }} {{ 'off' if co.state in ('off', 'ended') }}" href="{{ url_for('cls.course_page', course_id=co.id) }}">
+                <span class="tm">{{ co.start }}–{{ co.end }}</span>
+                <b>{{ co.name }}</b>
+                <span class="tc">{{ co.teacher }}・{{ co.size }} 人</span>
+                <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px">{{ m.modes(co) }}{% if co.state == 'soon' %}<span class="cx-chip gold">{{ co.start_date[5:] }} 開課</span>{% endif %}{% if co.tag %}<span class="cx-chip warn">{{ co.tag }}</span>{% endif %}</div>
+            </a>
+            {% else %}<p class="cx-muted" style="text-align:center">無課程</p>{% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+    <p class="cx-muted" style="margin-top:12px">左側色條：<span style="color:var(--accent)">■</span> 英文　<span style="color:var(--dex-ok)">■</span> 日文　<span style="color:var(--bad)">■</span> 韓文</p>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+// 手機：上方選星期、一次看一天（預設今天）
+(function () {
+    var w = document.getElementById('week'), tabs = document.getElementById('daytabs');
+    if (!w || !tabs) return;
+    w.classList.add('js');
+    function show(d) {
+        [].forEach.call(w.children, function (c) { c.classList.toggle('show', c.dataset.d == d); });
+        [].forEach.call(tabs.children, function (b) { b.classList.toggle('on', b.dataset.d == d); if (b.dataset.d == d && b.scrollIntoView) b.scrollIntoView({block: 'nearest', inline: 'center'}); });
+        try { sessionStorage.setItem('cx-day', d); } catch (e) {}
+    }
+    tabs.addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) show(b.dataset.d); });
+    var d = null; try { d = sessionStorage.getItem('cx-day'); } catch (e) {}
+    show(d !== null ? d : {{ today_wd }});
+})();
+</script>{% endblock %}

@@ -1,0 +1,31 @@
+{# 排課選課共用小元件 #}
+{% macro modes(co) -%}
+{% for m in co.modes %}<span class="cx-chip {{ 'online' if m == '線上' }}">{{ '線上' if m == '線上' else m.replace('站前校', '').replace('校', '') }}</span>{% endfor %}
+{%- endmacro %}
+
+{% macro left(n, unlimited=False) -%}
+{% if unlimited or n is none %}<span class="cx-left">不限</span>{% elif n <= 0 %}<span class="cx-left zero">剩 0 堂</span>{% elif n <= 3 %}<span class="cx-left low">剩 {{ n }} 堂</span>{% else %}<span class="cx-left">剩 {{ n }} 堂</span>{% endif %}
+{%- endmacro %}
+
+{% macro quota_grid(card) -%}
+<div class="cx-quota">
+    {% for s in card.subjects %}
+    {% set pct = 0 if s.quota is none or s.quota == 0 else (100 * (s.quota - s.used) / s.quota) %}
+    <div class="cx-q {{ 'zero' if s.left is not none and s.left <= 0 else ('low' if s.left is not none and s.left <= 3) }}">
+        <div class="n"><span title="{{ s.name }}">{{ s.name }}</span></div>
+        <div class="v">{% if s.quota is none %}<b>不限</b> <span class="cx-muted">已上 {{ s.used }}</span>{% else %}<b>{{ s.left }}</b> / {{ s.quota }} 堂{% endif %}</div>
+        {% if s.quota %}<div class="cx-bar {{ 'low' if s.left <= 3 else 'ok' }}"><i style="width: {{ [[pct, 0]|max, 100]|min }}%"></i></div>{% endif %}
+    </div>
+    {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro card_state(card) -%}
+{% if card.state == 'off' %}<span class="cx-chip">已停用</span>
+{% elif card.state == 'expired' %}<span class="cx-chip bad">已到期</span>
+{% elif card.state == 'soon' %}<span class="cx-chip gold">尚未開始</span>
+{% elif card.days_left is not none and card.days_left <= 30 %}<span class="cx-chip warn">剩 {{ card.days_left }} 天到期</span>
+{% else %}<span class="cx-chip ok">使用中</span>{% endif %}
+{%- endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ admin_csrf }}">{% endmacro %}

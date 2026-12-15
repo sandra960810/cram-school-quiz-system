@@ -1,0 +1,137 @@
+[
+ {
+  "name": "Conversation",
+  "grp": "英文",
+  "active": true
+ },
+ {
+  "name": "Listening",
+  "grp": "英文",
+  "active": true
+ },
+ {
+  "name": "Vocabulary",
+  "grp": "英文",
+  "active": true
+ },
+ {
+  "name": "Reading",
+  "grp": "英文",
+  "active": true
+ },
+ {
+  "name": "Writing",
+  "grp": "英文",
+  "active": true
+ },
+ {
+  "name": "Grammar",
+  "grp": "英文",
+  "active": true
+ },
+ {
+  "name": "Idioms",
+  "grp": "英文",
+  "active": true
+ },
+ {
+  "name": "TE",
+  "grp": "英文",
+  "active": true
+ },
+ {
+  "name": "Biz",
+  "grp": "英文",
+  "active": true
+ },
+ {
+  "name": "IELTS",
+  "grp": "英文",
+  "active": true
+ },
+ {
+  "name": "TOEFL",
+  "grp": "英文",
+  "active": true
+ },
+ {
+  "name": "日語發音",
+  "grp": "日文",
+  "active": true
+ },
+ {
+  "name": "N5日文初級班初級一",
+  "grp": "日文",
+  "active": true
+ },
+ {
+  "name": "N5日文初級班初級二",
+  "grp": "日文",
+  "active": true
+ },
+ {
+  "name": "N4日文進階班進階一",
+  "grp": "日文",
+  "active": true
+ },
+ {
+  "name": "N4日文進階班進階二",
+  "grp": "日文",
+  "active": true
+ },
+ {
+  "name": "N3讀解聽解導入",
+  "grp": "日文",
+  "active": true
+ },
+ {
+  "name": "N2學習策略使用",
+  "grp": "日文",
+  "active": true
+ },
+ {
+  "name": "N1自律學習與應用",
+  "grp": "日文",
+  "active": true
+ },
+ {
+  "name": "韓語發音",
+  "grp": "韓文",
+  "active": true
+ },
+ {
+  "name": "韓文初級班(1級)",
+  "grp": "韓文",
+  "active": true
+ },
+ {
+  "name": "韓文初級班(2級)",
+  "grp": "韓文",
+  "active": true
+ },
+ {
+  "name": "韓文中級班(3級)",
+  "grp": "韓文",
+  "active": true
+ },
+ {
+  "name": "韓文中級班(4級)",
+  "grp": "韓文",
+  "active": true
+ },
+ {
+  "name": "韓文中高級班(5級)",
+  "grp": "韓文",
+  "active": true
+ },
+ {
+  "name": "韓文高級班(6級)",
+  "grp": "韓文",
+  "active": true
+ },
+ {
+  "name": "雲端課程",
+  "grp": "雲端",
+  "active": true
+ }
+]

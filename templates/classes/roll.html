@@ -1,0 +1,83 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}點名｜{{ co.name }}{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.home', day=day.isoformat()) }}">‹ 回點名總覽</a>
+    <div class="cx-head">
+        <div>
+            <h1>{{ co.name }}</h1>
+            <div class="sub">{{ day.month }}/{{ day.day }}（{{ '一二三四五六日'[day.weekday()] }}）{{ co.start }}–{{ co.end }}・{{ co.teacher }}・{{ co.subject }}・每次扣 {{ co.deduct }} 堂</div>
+            <div style="margin-top:6px">{{ m.modes(co) }}</div>
+        </div>
+        <div class="cx-acts"><a class="cx-btn" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ icon('users') }} 課程與學員</a></div>
+    </div>
+
+    {% if not runs %}<div class="flash warn">這門課在 {{ day.isoformat() }} 沒有排課（星期不同、尚未開課或已結束）。</div>{% endif %}
+    {% if sus %}
+    <div class="cx-card" style="border-left:5px solid var(--bad)">
+        <h2>{{ icon('alert') }} 本堂停課{% if sus.reason %}：{{ sus.reason }}{% endif %}</h2>
+        <p class="cx-muted">停課只做登記，不扣堂數。若要延長學員方案期限，請到「停課延期」。</p>
+        {% if not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><button class="cx-btn sm" name="action" value="unsuspend">取消停課</button></form>{% endif %}
+    </div>
+    {% endif %}
+
+    <form method="post" id="rollform" class="cx-card">
+        {{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}">
+        <h2>{{ icon('users') }} 點名單 <span class="r cx-muted">{{ rows|selectattr('att')|list|length }} / {{ rows|length }} 人已報到</span></h2>
+        {% if rows %}
+        {% set can = rows|rejectattr('att')|selectattr('ok')|list %}
+        {% if can and not ro and not sus %}<label class="cx-check" style="margin-bottom:6px"><input type="checkbox" id="all"> 全選尚未報到的學員</label>{% endif %}
+        <ul class="cx-roll">
+            {% for r in rows %}
+            {% set cloud = r.att and r.att.mode == '雲端補課' %}
+            <li class="{{ 'cloud' if cloud else ('done' if r.att else ('bad' if not r.ok)) }}">
+                <label class="pick">
+                    {% if r.att %}<span style="width:24px;text-align:center;color:var(--ok)">✓</span>
+                    {% else %}<input type="checkbox" name="lid" value="{{ r.learner.id }}" {{ 'disabled' if not r.ok or ro or sus }}>{% endif %}
+                    <span class="who"><b>{{ r.learner.name }}</b>
+                        <small>{{ r.learner.student_no or '' }}{{ '・' if r.learner.student_no }}{{ r.mode }}{% if r.plan %}・{{ r.plan }}{% endif %}</small></span>
+                </label>
+                <span class="st">
+                    {% if cloud %}<span class="cx-chip cloud">雲端補課</span><small class="cx-muted">學生 {{ r.att.at[5:] }} 改</small>
+                    {% elif r.att %}<span class="cx-chip ok">已報到{{ '・扣 %d 堂' % r.att.deducted if r.att.deducted }}</span>
+                    {% elif r.ok %}{{ m.left(r.left, r.unlimited) }}
+                    {% else %}<span class="cx-chip bad">{{ r.problem }}</span>{% endif %}
+                    {% if r.att and not ro %}<button class="cx-link" style="font-size:12px" name="att" value="{{ r.att.id }}" formnovalidate onclick="this.form.elements['action'].value='cancel'">取消報到</button>{% endif %}
+                    <a class="cx-link" style="font-size:12px" href="{{ url_for('cls.learner_page', lid=r.learner.id) }}">學員頁</a>
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+        <input type="hidden" name="action" value="checkin">
+        {% if can and not ro and not sus %}
+        <div class="cx-sticky"><span class="info" id="cnt">尚未勾選</span><button class="cx-btn go" id="go" disabled>{{ icon('check-circle') }} 報到並扣堂</button></div>
+        {% endif %}
+        {% else %}
+        <div class="cx-empty">這門課尚無學員選課。<br><a class="cx-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">加入學員</a></div>
+        {% endif %}
+    </form>
+
+    {% if not sus and runs and not ro %}
+    <details class="cx-card cx-more" style="padding-top:14px"><summary>這堂課停課</summary>
+        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}">
+            <input type="text" name="reason" placeholder="停課原因（例如：老師請假、颱風）" maxlength="200">
+            <button class="cx-btn danger" name="action" value="suspend">登記停課</button></form>
+        <p class="cx-muted">登記後，學生的「我的課程」會顯示這堂停課，也無法再改成雲端補課。停課不扣堂數。</p>
+    </details>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script>
+(function () {
+    var f = document.getElementById('rollform'), all = document.getElementById('all'), cnt = document.getElementById('cnt'), go = document.getElementById('go');
+    if (!f || !go) return;
+    function boxes() { return [].slice.call(f.querySelectorAll('input[name=lid]:not([disabled])')); }
+    function upd() { var n = boxes().filter(function (b) { return b.checked; }).length; cnt.textContent = n ? '已勾選 ' + n + ' 位' : '尚未勾選'; go.disabled = !n; }
+    f.addEventListener('change', function (e) { if (e.target === all) boxes().forEach(function (b) { b.checked = all.checked; }); upd(); });
+    upd();
+})();
+</script>{% endblock %}

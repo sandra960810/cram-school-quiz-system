@@ -1685,6 +1685,10 @@ admin.register(app, db, dict(
 import staff_hr  # noqa: E402
 staff_hr.register(app)
 
+# 排課選課扣課系統（classes.py，2026-12 取代舊的 BrainBox）：後台 /admin/classes、學生 /classes/<學生id>，資料在 instance/classes.db（不進 git）
+import classes  # noqa: E402
+classes.register(app, db, dict(Student=Student))
+
 
 if __name__ == '__main__':
     app.run(debug=True)

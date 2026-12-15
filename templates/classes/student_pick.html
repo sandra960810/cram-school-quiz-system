@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>選課｜AI學習系統</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+    {% include '_app_head.html' %}
+    <style>body { font-family: var(--font); background: var(--bg); margin: 0; color: var(--ink); } .cs-c[hidden] { display: none; }</style>
+</head>
+<body>
+<div class="cs-wrap cx">
+    {% include '_brand.html' %}
+    {% include '_app_nav.html' %}
+    <a class="cs-back" href="{{ url_for('cls.my_classes', student_id=student.id) }}">‹ 回我的課程</a>
+    <div class="cs-hero"><div><h1>選課</h1><p>點選想上的課並選擇上課方式（線上或校區），最後按下方「儲存選課」。只列出您方案內的科目。</p></div></div>
+
+    <div class="cx-filter cx-pills" id="flt">
+        <button type="button" class="cx-pill on" data-s="">全部科目</button>
+        {% for s in subjects %}<button type="button" class="cx-pill" data-s="{{ s }}">{{ s }}</button>{% endfor %}
+    </div>
+    {% if places %}<div class="cx-filter cx-pills" id="flp">
+        <button type="button" class="cx-pill on" data-p="">全部地點</button><button type="button" class="cx-pill" data-p="線上">線上</button>
+        {% for p in places %}<button type="button" class="cx-pill" data-p="{{ p }}">{{ p }}</button>{% endfor %}
+    </div>{% endif %}
+
+    <form method="post" id="pickform"><input type="hidden" name="csrf" value="{{ cls_csrf() }}">
+    {% set ns = namespace(any=False) %}
+    {% for i in range(7) %}{% if by_day[i] %}{% set ns.any = True %}
+        <h2 class="cs-dayh" data-day>週{{ '一二三四五六日'[i] }}</h2>
+        <div class="cs-pick">
+        {% for co in by_day[i] %}
+            {% set sel = mine.get(co.id) %}{% set locked = co.id in staff_locked %}
+            <div class="cs-c {{ 'on' if sel }}" data-s="{{ co.subject }}" data-p="{{ co.modes|join('|') }}">
+                <div class="top"><b>{{ co.name }}</b>{% if co.tag %}<span class="cx-chip warn">{{ co.tag }}</span>{% endif %}</div>
+                <div class="tm">週{{ co.wd }} {{ co.start }}–{{ co.end }}</div>
+                <div class="meta">{{ co.teacher }}・{{ co.subject }}・每次 {{ co.deduct }} 堂{% if co.state == 'soon' %}・{{ co.start_date[5:] }} 開課{% endif %}{% if co.level %}・{{ co.level }}{% endif %}</div>
+                {% if locked %}
+                    <input type="hidden" name="c_{{ co.id }}" value="{{ sel.mode }}">
+                    <div class="lock">{{ icon('lock') }} 櫃台已為您安排（{{ sel.mode }}），如需更改請洽櫃台</div>
+                {% else %}
+                <div class="cs-modes">
+                    <label class="cs-mode"><input type="radio" name="c_{{ co.id }}" value="" {{ 'checked' if not sel }}><span>不選</span></label>
+                    {% for md in co.modes %}<label class="cs-mode"><input type="radio" name="c_{{ co.id }}" value="{{ md }}" {{ 'checked' if sel and sel.mode == md }}><span>{{ md }}</span></label>{% endfor %}
+                </div>{% endif %}
+            </div>
+        {% endfor %}
+        </div>
+    {% endif %}{% endfor %}
+    {% if not ns.any %}<div class="cx-empty">目前沒有開放選課的課程，請洽櫃台。</div>{% endif %}
+    <div class="cx-sticky"><span class="info" id="cnt"></span><button class="cx-btn go">{{ icon('check-circle') }} 儲存選課</button></div>
+    </form>
+</div>
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+<script>
+(function () {
+    var f = document.getElementById('pickform'), cnt = document.getElementById('cnt'), s = '', p = '';
+    function upd() {
+        var n = 0;
+        [].forEach.call(f.querySelectorAll('.cs-c'), function (c) {
+            var r = c.querySelector('input[type=radio]:checked'), h = c.querySelector('input[type=hidden]');
+            var on = !!((r && r.value) || h); c.classList.toggle('on', on); if (on) n++;
+            c.hidden = (s && c.dataset.s !== s) || (p && c.dataset.p.split('|').indexOf(p) < 0);
+        });
+        [].forEach.call(f.querySelectorAll('.cs-pick'), function (g) { var vis = [].some.call(g.children, function (c) { return !c.hidden; }); g.hidden = !vis; g.previousElementSibling.hidden = !vis; });
+        cnt.textContent = '已選 ' + n + ' 門課';
+    }
+    function pills(id, attr, set) { var el = document.getElementById(id); if (!el) return; el.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return;
+        [].forEach.call(el.children, function (x) { x.classList.toggle('on', x === b); }); set(b.dataset[attr]); upd(); }); }
+    pills('flt', 's', function (v) { s = v; }); pills('flp', 'p', function (v) { p = v; });
+    f.addEventListener('change', upd); upd();
+})();
+</script>
+</body>
+</html>

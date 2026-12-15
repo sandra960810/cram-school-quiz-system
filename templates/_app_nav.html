@@ -1,0 +1,30 @@
+{# 學生端 APP 導覽（2026-12-15 使用者要求「整個系統介面要像一個正式的 APP」、AI學習系統與選課系統合成一套）：
+   電腦：品牌列下方一排分段按鈕；手機：固定在畫面最下方的分頁列。需要 student。 #}
+{% set ep = request.endpoint or '' %}
+{% set tab = 'cls' if ep == 'cls.my_classes' else ('pick' if ep == 'cls.pick_courses' else 'learn') %}
+<nav class="app-tabs" aria-label="主要功能">
+    <a href="{{ url_for('dashboard', student_id=student.id) }}" class="{{ 'on' if tab == 'learn' }}" {{ 'aria-current=page' if tab == 'learn' }}>{{ icon('book-open') }}<span>學習</span></a>
+    <a href="{{ url_for('cls.my_classes', student_id=student.id) }}" class="{{ 'on' if tab == 'cls' }}" {{ 'aria-current=page' if tab == 'cls' }}>{{ icon('calendar') }}<span>我的課程</span></a>
+    <a href="{{ url_for('cls.pick_courses', student_id=student.id) }}" class="{{ 'on' if tab == 'pick' }}" {{ 'aria-current=page' if tab == 'pick' }}>{{ icon('check-circle') }}<span>選課</span></a>
+</nav>
+<style>
+.app-tabs { display: flex; gap: 6px; background: #fff; border-radius: 999px; box-shadow: var(--edge); padding: 5px; margin: 0 0 16px; width: max-content; max-width: 100%; }
+.app-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: bold; font-size: 15px; }
+.app-tabs a svg { width: 18px; height: 18px; }
+.app-tabs a:hover { color: var(--ink); background: var(--surface-2); }
+.app-tabs a.on { background: var(--primary); color: #fff; }
+@keyframes app-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 760px) {
+    /* 進場動畫只淡入、不位移：body 有 transform 時底部分頁列會跟著跑 */
+    body { animation-name: app-fade-in !important; }
+    /* 手機：底部分頁列，像一般 APP；內容留出底部空間 */
+    body { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+    .app-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; width: auto; margin: 0; border-radius: 0; box-shadow: 0 -1px 0 var(--line);
+                padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; background: rgba(255,255,255,.97); }
+    .app-tabs a { flex: 1; flex-direction: column; gap: 3px; padding: 6px 4px; font-size: 12px; border-radius: 12px; justify-content: center; }
+    .app-tabs a svg { width: 23px; height: 23px; }
+    .app-tabs a.on { background: transparent; color: var(--primary); }
+    .app-tabs a.on svg { color: var(--cta-2, var(--brand-orange)); }
+    .cx-sticky { bottom: calc(70px + env(safe-area-inset-bottom)) !important; }
+}
+</style>

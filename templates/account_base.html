@@ -7,6 +7,7 @@
     {% block og %}{% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    {% include '_app_head.html' %}
     <style>
         body { font-family: var(--font); background: var(--bg); margin: 0; padding: 40px 16px 80px; color: var(--ink); }
         .wrap { max-width: 520px; margin: 0 auto; }

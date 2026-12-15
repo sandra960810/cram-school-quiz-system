@@ -44,6 +44,8 @@ COURSES = [
     {"key": "japanese", "name": "日文", "exams": ["jlpt"]},
 ]
 COURSE_BY_KEY = {c["key"]: c for c in COURSES}
+# 選課系統購課時自動建立的開通申請（還沒有密碼）處於這些狀態時，學生用同一個信箱註冊會接手那一筆
+PLACEHOLDER_STATUS = ('pending', 'review', 'active')
 
 # 後台每個考試可以開的項目：(項目代碼, 名稱, 對應的功能, 說明)。
 # 日檢照櫃台的說法分成 A 單字庫與背單字神器、B 模考（jlpt_mock.py，N5～N1 每級多回，開哪幾回逐回勾選，存在 mock_open）
@@ -98,6 +100,21 @@ def _json(value, default):
 
 def courses_of(student):
     return [k for k in _json(getattr(student, 'courses', None), []) if k in COURSE_BY_KEY]
+
+
+# 排課選課系統（classes.py）的購課紀錄：classes.register 會把 purchase_hook 設成 classes.purchases_for_student，
+# 回傳 [{course: COURSES 的 key, exam, plan, start, end, learner_id}]。AI學習系統和選課系統是同一套：
+# 審核頁依購課預先勾好開通項目與使用期限，核對方案時也列出購課（2026-12-15 使用者要求「依照購課狀態開通」）
+purchase_hook = None
+
+
+def purchases(student):
+    if not purchase_hook or not student or getattr(student, 'status', '') == 'demo':
+        return []
+    try:
+        return purchase_hook(student)
+    except Exception:   # 選課系統出錯不能讓審核頁打不開
+        return []
 
 
 def course_names(student):
@@ -592,6 +609,9 @@ def _validate(form, student=None, need_password=True):
     others = Student.query.filter(Student.status.notin_(('rejected',)))
     if student is not None:
         others = others.filter(Student.id != student.id)
+    else:
+        # 選課系統購課時自動建立、還沒設定密碼的申請：學生用同一個信箱註冊時直接接手那一筆（見 register_page）
+        others = others.filter(Student.password_hash.isnot(None) | Student.status.notin_(PLACEHOLDER_STATUS))
     if v['student_no'] and others.filter(Student.student_no == v['student_no']).first():
         errors.append('此學號已註冊；忘記密碼請使用登入頁的「忘記密碼」或洽櫃台')
     if v['email'] and others.filter(db.func.lower(Student.email) == v['email']).first():
@@ -631,21 +651,39 @@ def register_page():
         if not errors:
             _reg_hits.setdefault(_client_ip(), []).append(time.time())
             # 被退回過的同學號／同信箱重新申請：沿用那一筆，不會多出重複的學生
-            st = Student.query.filter(Student.status == 'rejected',
-                                      (Student.student_no == values['student_no']) |
-                                      (db.func.lower(Student.email) == values['email'])).first()
-            if not st:
-                st = Student(token=secrets.token_urlsafe(24), name=values['name'])
-                db.session.add(st)
-            st.name, st.student_no, st.email = values['name'], values['student_no'], values['email']
-            st.phone, st.campus = values['phone'], values['campus']
-            st.courses = json.dumps(values['courses'])
-            st.password_hash = generate_password_hash(values['password'])
-            st.status, st.applied_at, st.access = 'pending', datetime.utcnow(), None
-            db.session.commit()
-            session['student_id'], session['student_pw'] = st.id, pw_tag(st)
-            session.permanent = True
-            return redirect(url_for('accounts.status'))
+            # 選課系統購課時已自動送出的開通申請（還沒有密碼）：接手那一筆，保留校區已設定的開通內容與審核進度
+            claim = Student.query.filter(Student.password_hash.is_(None), Student.status.in_(PLACEHOLDER_STATUS),
+                                         db.func.lower(Student.email) == values['email']).first()
+            st = claim or Student.query.filter(Student.status == 'rejected',
+                                               (Student.student_no == values['student_no']) |
+                                               (db.func.lower(Student.email) == values['email'])).first()
+            if claim and claim.phone and re.sub(r'\D', '', claim.phone) != re.sub(r'\D', '', values['phone']):
+                # 只知道信箱的人不能接手別人的帳號：電話要和櫃台登記的一致
+                errors.append('此電子郵件已有購課資料，但電話與櫃台登記的不一致，請確認電話或洽櫃台')
+                claim = st = None
+            if errors:
+                pass
+            elif claim:
+                claim.name, claim.student_no, claim.phone, claim.campus = values['name'], values['student_no'], values['phone'], values['campus']
+                claim.courses = json.dumps(list(dict.fromkeys(courses_of(claim) + values['courses'])))
+                claim.password_hash = generate_password_hash(values['password'])
+                db.session.commit()
+                session['student_id'], session['student_pw'] = claim.id, pw_tag(claim)
+                session.permanent = True
+                return redirect(url_for('accounts.status'))
+            if not errors:
+                if not st:
+                    st = Student(token=secrets.token_urlsafe(24), name=values['name'])
+                    db.session.add(st)
+                st.name, st.student_no, st.email = values['name'], values['student_no'], values['email']
+                st.phone, st.campus = values['phone'], values['campus']
+                st.courses = json.dumps(values['courses'])
+                st.password_hash = generate_password_hash(values['password'])
+                st.status, st.applied_at, st.access = 'pending', datetime.utcnow(), None
+                db.session.commit()
+                session['student_id'], session['student_pw'] = st.id, pw_tag(st)
+                session.permanent = True
+                return redirect(url_for('accounts.status'))
     if request.method == 'GET' or not session.get('reg_at'):
         session['reg_at'] = time.time()
     return render_template('account_register.html', v=values, errors=errors, csrf=_csrf(),
@@ -793,6 +831,12 @@ def _exam_sections(student, form_access=None):
     access = form_access if form_access is not None else (exams.access_of(student) or {})
     fresh = student.status == 'pending' and not access
     wanted = {x for k in courses_of(student) for x in COURSE_BY_KEY[k]["exams"]}
+    bought = {}
+    for p in purchases(student):     # 依購課預先填好使用期限：同一考試多張方案取最早開始、最晚結束
+        b = bought.setdefault(p['exam'], dict(start=p['start'], end=p['end']))
+        b['start'] = min(b['start'] or p['start'], p['start'] or b['start'])
+        b['end'] = '' if not b['end'] or not p['end'] else max(b['end'], p['end'])
+    wanted |= set(bought)
     today = exams.today_tw().isoformat()
     sections = []
     for e in exams.EXAMS:
@@ -802,6 +846,8 @@ def _exam_sections(student, form_access=None):
         if fresh and e["key"] in wanted:
             entry = {"on": True, "features": [f for _k, _n, fs, _d in OPTIONS[e["key"]] for f in fs],
                      "levels": list(e.get("levels") or []), "open_from": today}
+            if e["key"] in bought:
+                entry.update(course_start=bought[e["key"]]['start'] or '', course_end=bought[e["key"]]['end'] or '')
         feats = entry.get("features") or []
         options = [dict(key=k, name=n, desc=d, checked=all(f in feats for f in fs))
                    for k, n, fs, d in OPTIONS[e["key"]]]
@@ -871,6 +917,9 @@ def plan_check(student, access=None):
         c = COURSE_BY_KEY[k]
         enrolled.append((c["name"], [by_key[x]["name"] for x in c["exams"] if x in by_key]))
         wanted += [x for x in c["exams"] if x not in wanted]
+    for p in purchases(student):
+        if p['exam'] not in wanted:
+            wanted.append(p['exam'])
     opened = []
     for e in exams.EXAMS:
         entry = access.get(e["key"]) if isinstance(access.get(e["key"]), dict) else None
@@ -887,7 +936,7 @@ def plan_check(student, access=None):
     on_keys = {o["key"] for o in opened}
     missing = [by_key[x]["name"] for x in wanted if x in by_key and x not in on_keys]
     extra = [o["name"] for o in opened if not o["enrolled"] and o["key"] not in ('basic', 'general')]
-    return dict(enrolled=enrolled, opened=opened, missing=missing, extra=extra)
+    return dict(enrolled=enrolled, opened=opened, missing=missing, extra=extra, purchases=purchases(student))
 
 
 def _staff_label():
@@ -925,7 +974,7 @@ def student_review(sid):
             return redirect(url_for('admin.student_review', sid=st.id))
         if action in ('reject', 'disable', 'reopen', 'demo_off'):
             st.status = {'reject': 'rejected', 'disable': 'disabled', 'demo_off': 'disabled',
-                         'reopen': ('demo' if not st.password_hash else
+                         'reopen': ('demo' if not st.password_hash and not st.applied_at else
                                     'active' if st.approved_at else 'pending')}[action]
             st.staff_note = (request.form.get('staff_note') or '').strip()[:2000] or st.staff_note
             db.session.commit()
@@ -980,7 +1029,7 @@ def student_review(sid):
     v = info or dict(student_no=st.student_no or '', name=st.name, email=st.email or '', phone=st.phone or '',
                      campus=st.campus or '', courses=courses_of(st))
     check = plan_check(st, form_access) if st.status != 'demo' else None
-    return render_template('admin/student_review.html', st=st, v=v, errors=errors, check=check,
+    return render_template('admin/student_review.html', st=st, v=v, errors=errors, check=check, purchases=purchases(st),
                            is_admin=admin.is_admin(),
                            sections=_exam_sections(st, form_access), campuses=CAMPUSES, course_list=COURSES,
                            status=STATUS_LABELS.get(st.status, st.status or ''),

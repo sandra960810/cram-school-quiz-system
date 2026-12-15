@@ -1,0 +1,49 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}{{ p.name or '新增方案' }}｜方案｜排課選課{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.plans_page') }}">‹ 方案列表</a>
+    <div class="cx-head"><div><h1>{{ icon('layers') }} {{ p.name or '新增方案' }}</h1>
+        {% if users %}<div class="sub">{{ users }} 位學員有這個方案。修改只影響之後新加的學員，已發出的方案卡請到學員頁調整。</div>{% endif %}</div></div>
+    {% if errs %}<ul class="cx-errs">{% for e in errs %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <form method="post" class="cx-form"><fieldset {{ 'disabled' if ro }} style="border:none;padding:0;margin:0">{{ m.csrf() }}
+        <div class="cx-card">
+            <div class="grid">
+                <div><label class="f">方案名稱</label><input type="text" name="name" value="{{ p.name }}" required maxlength="80"></div>
+                <div><label class="f">分類</label><input type="text" name="grp" value="{{ p.grp }}" list="grps" placeholder="例如：英文、日文、韓文、雙修／多科"><datalist id="grps">{% for g in grps %}<option>{{ g }}</option>{% endfor %}</datalist></div>
+            </div>
+            <div class="grid">
+                <div><label class="f">有效期限</label><div class="cx-inline" style="margin:0">
+                    <input type="text" inputmode="numeric" name="length" value="{{ p.months or p.days or '' }}" required>
+                    <select name="unit"><option value="m" {{ 'selected' if p.months or not p.days }}>個月</option><option value="d" {{ 'selected' if p.days and not p.months }}>天</option></select></div></div>
+                <div><label class="f">雲端堂數 <span class="cx-muted">（空白＝不限）</span></label><input type="text" inputmode="numeric" name="cloud" value="{{ p.cloud if p.cloud is not none else '' }}"></div>
+            </div>
+            <div class="cx-checks" style="margin-top:14px">
+                <label class="cx-check"><input type="checkbox" name="can_leave" value="1" {{ 'checked' if p.can_leave }}> 學生可申請請假（延長期限）</label>
+                <label class="cx-check"><input type="checkbox" name="can_exam" value="1" {{ 'checked' if p.can_exam }}> 可測驗</label>
+                <label class="cx-check"><input type="checkbox" name="can_cloud" value="1" {{ 'checked' if p.can_cloud }}> 可看雲端課程</label>
+                <label class="cx-check"><input type="checkbox" name="active" value="1" {{ 'checked' if p.active }}> 啟用</label>
+            </div>
+            <label class="f">說明</label><textarea name="note">{{ p.note }}</textarea>
+        </div>
+        <div class="cx-card">
+            <h2>{{ icon('check-circle') }} 科目與堂數上限 <span class="r cx-muted">勾選科目，堂數空白＝不限</span></h2>
+            {% for g, subs in groups.items() %}
+            <h3 class="cs-dayh">{{ g }}</h3>
+            <div class="cx-quota">{% for s in subs %}
+                <label class="cx-q" style="cursor:pointer"><span class="n"><span><input type="checkbox" name="s_{{ s.id }}" value="1" {{ 'checked' if s.id in cur }} style="width:18px;height:18px;vertical-align:-3px;accent-color:var(--primary)"> {{ s.name }}</span></span>
+                    <span class="v"><input type="text" inputmode="numeric" name="q_{{ s.id }}" value="{{ cur[s.id] if cur.get(s.id) is not none else '' }}" placeholder="不限" style="width:80px;padding:6px 8px;display:inline-block"> 堂</span></label>
+            {% endfor %}</div>
+            {% endfor %}
+        </div>
+        {% if not ro %}<div class="cx-sticky"><span class="info">儲存後，新加入此方案的學員照這個設定</span><button class="cx-btn go">{{ icon('check-circle') }} 儲存方案</button></div>{% endif %}
+    </fieldset></form>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+// 填了堂數就自動勾選該科
+document.addEventListener('input', function (e) { var n = e.target.name || ''; if (n.indexOf('q_') === 0 && e.target.value) { var b = document.querySelector('[name=s_' + n.slice(2) + ']'); if (b) b.checked = true; } });
+</script>{% endblock %}

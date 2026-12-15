@@ -91,6 +91,14 @@
 <form method="post">
 <input type="hidden" name="csrf" value="{{ admin_csrf }}">
 <fieldset {{ 'disabled' if ro }} style="border:0;padding:0;margin:0;min-width:0">
+{% if purchases %}{# 排課選課系統的購課（同一套系統）：開通依購課預先勾好 #}
+<div class="plan" id="buy">
+    <h2>{{ icon('calendar') }} 排課選課系統的購課</h2>
+    <ul>{% for p in purchases %}<li><b>{{ p.plan }}</b>　{{ p.start }} ～ {{ p.end or '不限期' }}<span class="muted">（對應 {{ {'toeic': '多益', 'ielts': '雅思', 'toefl': '托福', 'jlpt': '日檢', 'topik': '韓檢'}.get(p.exam, p.exam) }}）</span></li>{% endfor %}</ul>
+    <p class="muted" style="margin:8px 0 0">{% if st.status == 'pending' and not st.access %}下方開通項目已依購課預先勾好，使用期限帶入方案的結束日。{% endif %}
+        <a href="{{ url_for('cls.learner_page', lid=purchases[0].learner_id) }}">查看學員的方案與堂數 →</a></p>
+</div>
+{% endif %}
 {% if st.status == 'review' and check %}
 <div class="plan" id="plan">
     <h2>{{ icon('check-circle') }} 核對報名方案</h2>

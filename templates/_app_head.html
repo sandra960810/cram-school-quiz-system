@@ -1,0 +1,8 @@
+{# 讓網站可以「加到主畫面」像 APP 一樣開啟（2026-12-15 使用者要求「整個系統介面要像一個正式的 APP」）。學生頁用 app.webmanifest、後台用 staff.webmanifest #}
+<link rel="manifest" href="{{ url_for('static', filename=(manifest or 'app.webmanifest')) }}">
+<meta name="theme-color" content="#f4f1ea">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="{{ '驅勢後台' if manifest == 'staff.webmanifest' else '驅勢學習' }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='images/app/apple-touch-icon.png') }}">

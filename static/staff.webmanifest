@@ -1,0 +1,14 @@
+{
+  "name": "驅勢英日韓 工作人員後台",
+  "short_name": "驅勢後台",
+  "lang": "zh-TW",
+  "start_url": "/admin/?source=app",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#f4f1ea",
+  "icons": [
+    {"src": "/static/images/app/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/images/app/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
