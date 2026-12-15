@@ -39,12 +39,7 @@
     </form>
     {% if filtering %}<div class="cx-muted cx-rf-n">符合條件 {{ sessions|length }} 堂（當天共 {{ all_n }} 堂）</div>{% endif %}
 
-    <div class="cx-stats">
-        <div class="cx-stat"><b>{{ totals.n }}</b><span>堂課</span></div>
-        <div class="cx-stat"><b>{{ totals.checked }}</b><span>人次已報到</span></div>
-        <div class="cx-stat"><b>{{ totals.size }}</b><span>人次選課</span></div>
-        {% if pending_leaves %}<a class="cx-stat" href="{{ url_for('cls.leaves_page') }}" style="text-decoration:none;color:inherit;border-top-color:var(--warn)"><b>{{ pending_leaves }}</b><span>件請假待審核 →</span></a>{% endif %}
-    </div>
+    {% if pending_leaves %}<p class="cx-muted" style="margin:0 0 10px 4px"><a class="cx-link" href="{{ url_for('cls.leaves_page') }}">{{ pending_leaves }} 件學員請假待審核 →</a></p>{% endif %}
 
     {% set hs = sessions|selectattr('units')|rejectattr('suspended')|list %}
     {% if hs %}
