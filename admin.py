@@ -344,6 +344,27 @@ def leads_campuses(u=None):
     return list(v) if isinstance(v, list) and v else None
 
 
+def student_campuses(u=None):
+    """這個帳號可以看哪些校區的學生（2026-12-15 使用者要求「各校區的工作人員只能看到該校區學生的申請，包含 AI學習系統的開通」）。
+    回傳 None＝全部校區；list＝只看這些校區（例如 ['新竹']）。擁有者與管理者預設全部；
+    工作人員、唯讀人員預設是申請時填的任職校區（線上或沒填＝全部）。管理者可在帳號管理改成別的校區或全部校區。"""
+    u = current_user() if u is None else u
+    if not u or is_owner(u):
+        return None
+    v = u.get('student_campuses')
+    if isinstance(v, list):
+        return list(v) or None          # [] 是管理者明確設定的「全部校區」
+    if u.get('role') in ('staff', 'viewer') and u.get('campus') in lead_campus_names():
+        return [u['campus']]
+    return None
+
+
+def campus_ok(campus, u=None):
+    """這個校區（學生的 campus，例如「新竹」）目前登入的人看不看得到。"""
+    sc = student_campuses(u)
+    return sc is None or (campus or '') in sc
+
+
 def leads_required(view):
     """官網諮詢名單：要有「可看諮詢名單」權限。唯讀人員就算開了也只能看（POST 由 login_required 擋）。"""
     @wraps(view)
@@ -413,7 +434,7 @@ def read_log(target=None, user=None, limit=20):
 @bp.app_context_processor
 def _inject():
     return {'admin_csrf': session.get('admin_csrf', ''), 'staff_user': current_user, 'staff_roles': ROLES,
-            'staff_readonly': is_readonly, 'staff_teacher': is_teacher, 'can_view_leads': can_view_leads, 'leads_campuses': leads_campuses, 'lead_campus_names': lead_campus_names, 'is_owner': is_owner, 'owner_name': owner_name,
+            'staff_readonly': is_readonly, 'staff_teacher': is_teacher, 'can_view_leads': can_view_leads, 'leads_campuses': leads_campuses, 'student_campuses': student_campuses, 'lead_campus_names': lead_campus_names, 'is_owner': is_owner, 'owner_name': owner_name,
             'pending_staff_count': lambda: sum(u.get('status') == 'pending' for u in _load_users().values())}
 
 
@@ -763,6 +784,16 @@ def staff_update(username):
             else:
                 u.pop('leads_campuses', None)     # 都不勾或全勾＝全部校區
             return None
+        elif action == 'student_scope':
+            # 學生校區：AI學習系統審核開通、排課選課學員只列這些校區（2026-12-15 使用者要求）
+            if username == owner:
+                return '擁有者固定可查看全部校區'
+            pick = request.form.get('campus', '')
+            if pick in lead_campus_names():
+                u['student_campuses'] = [pick]
+            else:
+                u['student_campuses'] = []     # 明確設定為全部校區
+            return None
         elif action == 'rename':
             # 只改畫面上顯示的名稱；登入帳號不變，所以登入、打卡紀錄、權限都不受影響
             if not new_name:
@@ -809,7 +840,7 @@ def staff_update(username):
                  'reject': '退回帳號申請', 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '變更為管理者',
                  'make_staff': '變更為工作人員', 'make_viewer': '變更為唯讀人員', 'reset': '重設密碼',
                  'leads_on': '開放查看官網諮詢名單', 'leads_off': '關閉查看官網諮詢名單',
-                 'leads_scope': '設定可查看諮詢名單的校區', 'link_teacher': '設定對應的課表老師', 'rename': '修改名稱', 'rename_user': '更改登入帳號'}[action]
+                 'leads_scope': '設定可查看諮詢名單的校區', 'student_scope': '設定可查看學生的校區', 'link_teacher': '設定對應的課表老師', 'rename': '修改名稱', 'rename_user': '更改登入帳號'}[action]
         if action == 'reject' and reason:
             label += '（' + reason + '）'
         if action == 'rename':
@@ -919,10 +950,13 @@ def home():
     if not teacher:
         import accounts
         Student = accounts._['Student']
-        n = Student.query.filter_by(status='pending').count()
+        sq = Student.query
+        if student_campuses():
+            sq = sq.filter(Student.campus.in_(student_campuses()))
+        n = sq.filter_by(status='pending').count()
         if n:
             todos.append(('users', '學生待校區設定', n, url_for('admin.students', tab='pending')))
-        n = Student.query.filter_by(status='review').count()
+        n = sq.filter_by(status='review').count()
         if n:
             todos.append(('shield', '學生待管理者核准', n, url_for('admin.students', tab='review')))
         if me.get('role') == 'admin':

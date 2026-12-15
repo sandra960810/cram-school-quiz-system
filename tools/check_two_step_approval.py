@@ -58,7 +58,8 @@ def user(role, name):
 
 
 with open(admin_file, 'w', encoding='utf-8') as f:
-    json.dump({'users': {'boss': user('admin', '主管'), 'amy': user('staff', '桃園Amy')}}, f)
+    json.dump({'users': {'boss': dict(user('admin', '主管'), owner=True), 'amy': user('staff', '桃園Amy'),
+                         'bella': dict(user('staff', '新竹Bella'), campus='新竹')}}, f)
 
 with app.app_context():
     tag = str(int(time.time()))
@@ -74,6 +75,7 @@ def client_as(username):
     c = app.test_client()
     with c.session_transaction() as s:
         s['admin'], s['admin_user'], s['admin_at'], s['admin_csrf'] = 'v-' + ('admin' if username == 'boss' else 'staff'), username, time.time(), 'tok'
+        s['admin_csrf'] = 'tok'
     return c
 
 
@@ -185,6 +187,25 @@ check(lead_count() == before, '亂填校區也送不出去')
 campus = school_site.info()['campuses'][0]['name']
 r = contact_post(campus)
 check(r.status_code == 302 and lead_count() == before + 1, f'選了校區（{campus}）才存進名單')
+
+print('各校區工作人員只看得到該校區的學生')
+bella = client_as('bella')
+h = bella.get('/admin/students?tab=pending&q=TS' + tag).get_data(as_text=True)
+check('兩階段檢查' not in h and '僅顯示新竹校區' in h, '新竹的工作人員在審核開通列表看不到桃園的學生')
+check(bella.get(f'/admin/students/{sid}').status_code == 404, '新竹的工作人員打開桃園學生的審核頁回 404')
+check(bella.get(f'/dashboard/{sid}').status_code in (302, 403), '新竹的工作人員不能預覽桃園學生的畫面')
+check('兩階段檢查' in client_as('amy').get('/admin/students?tab=active&q=TS' + tag).get_data(as_text=True)
+      or '兩階段檢查' in client_as('amy').get('/admin/students?tab=pending&q=TS' + tag).get_data(as_text=True)
+      or '兩階段檢查' in client_as('amy').get('/admin/students?tab=review&q=TS' + tag).get_data(as_text=True),
+      '沒填任職校區的工作人員照舊看得到全部校區')
+boss = client_as('boss')
+boss.post('/admin/staff/bella', data=dict(csrf='tok', action='student_scope', campus=''))
+check(admin._load_users()['bella'].get('student_campuses') == [], '管理者可以把新竹的工作人員改成可看全部校區')
+check(bella.get(f'/admin/students/{sid}').status_code == 200, '改成全部校區後看得到桃園的學生')
+boss.post('/admin/staff/bella', data=dict(csrf='tok', action='student_scope', campus='桃園'))
+check(admin._load_users()['bella'].get('student_campuses') == ['桃園'] and bella.get(f'/admin/students/{sid}').status_code == 200,
+      '管理者可以指定只看桃園')
+check(boss.get(f'/admin/students/{sid}').status_code == 200, '管理者看得到全部校區')
 
 import school_mock  # noqa: E402
 with app.test_request_context():

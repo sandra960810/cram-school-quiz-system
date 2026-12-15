@@ -54,7 +54,8 @@ td.c-pick input { width: 18px; height: 18px; }
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 學生審核開通</h1>
-<p>開通分兩階段：①學生註冊後列於「待校區設定」，由校區工作人員點選「審核」核對報名資料，勾選欲開通的課程、功能、等級與日期後「送交管理者核准」；②申請移至「待管理者核准」，由管理者核對學生報名的方案後「核准開通」，學生即可登入使用。</p></div>
+<p>開通分兩階段：①學生註冊後列於「待校區設定」，由校區工作人員點選「審核」核對報名資料，勾選欲開通的課程、功能、等級與日期後「送交管理者核准」；②申請移至「待管理者核准」，由管理者核對學生報名的方案後「核准開通」，學生即可登入使用。</p>
+{% if scope %}<p><b>{{ icon('building') }} 本帳號僅顯示{{ scope|join('、') }}校區的學生。</b>如需查看其他校區，請洽管理者於「工作人員帳號」調整。</p>{% endif %}</div>
 {% if missing_count or dupe_count %}
 <div class="fixbox">{{ icon('alert') }} 學生目前僅能以<b>電子郵件</b>登入。
     {% if missing_count %}有 <b>{{ missing_count }}</b> 位學生尚無電子郵件，無法登入。{% endif %}
