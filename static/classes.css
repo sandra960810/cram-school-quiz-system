@@ -470,3 +470,9 @@ details.cx-more[open] > summary::before { content: '－ '; }
     .sj-edit .acts { width: 100%; }
     .sj-edit .acts .cx-btn { flex: 1; min-height: 44px; }
 }
+
+/* 班別：先選科目再選方案（2026-12-15 使用者要求照 AI學習系統的方式） */
+.cx-picker .pk-grp { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.cx-picker .pk-grps { flex-wrap: wrap; }
+.cx-picker .pk-grps .cx-pill { padding: 9px 18px; font-size: 15px; }
+@media (max-width: 640px) { .cx-picker .pk-grps { flex-wrap: nowrap; } }
