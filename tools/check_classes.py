@@ -813,6 +813,25 @@ check(r.status_code == 302 and '/phones' in r.headers.get('Location', ''), '登�
 _b = body(amy.get(f'/admin/classes/course/{c_conv}/phones?day={d2}'))
 check('因老師請假停課' in _b, '通知範本帶入停課原因')
 amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='unsuspend', day=d2))
+print('講義只有老師新增，工作人員列印並看建議份數')
+r = amy.post(f'/admin/classes/course/{c_conv}', data=dict(csrf='tok-amy', action='unit_add', title='工作人員講義'))
+check(r.status_code == 403 and not q1("SELECT 1 FROM course_units WHERE title='工作人員講義'"), '工作人員不能新增講義')
+_b = body(amy.get(f'/admin/classes/course/{c_conv}'))
+check('id="unit-add"' not in _b and '工作人員負責列印' in _b, '工作人員的課程頁沒有新增講義表單')
+_past = (T - timedelta(days=7)).isoformat()
+_base = q1('SELECT COUNT(DISTINCT learner_id) n FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_conv, _past))['n']
+with classes.Tx() as c:
+    for _i in range(5):
+        c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, deducted, at) VALUES (?,?,?,?,0,?)', (9000 + _i, c_conv, _past, '線上', classes.now_str()))
+    c.execute("INSERT INTO legacy_charges (legacy_id, course_id, day, amount, kind, at) VALUES (77, ?, ?, 1, 'charge', ?)", (c_conv, _past, classes.now_str()))
+    c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, deducted, at, cancelled_at) VALUES (9100,?,?,?,0,?,?)', (c_conv, _past, '線上', classes.now_str(), classes.now_str()))
+_l = classes.last_class(c_conv, T)
+check(_l and _l['day'] == _past and _l['n'] == _base + 6 and _l['copies'] == _base + 5, '上次上課人數含舊系統學員、不含取消的報到，建議份數＝人數－1')
+_b = body(amy.get(f'/admin/classes/roll/{c_conv}?day={day}'))
+check('建議列印' in _b and f'<b>{_base + 5}</b> 份' in _b, '點名頁本堂講義顯示建議列印份數')
+_b = body(amy.get(f"/admin/classes/unit/{un['id']}/print?day={day}"))
+check('建議列印' in _b and f'<strong>{_base + 5}</strong>' in _b, '講義列印頁顯示建議份數')
+check(classes.last_class(c_conv, T - timedelta(days=400)) is None, '沒有上次紀錄時回 None')
 print('列印課表（依校區，標教室與線上會議室）')
 _tp = classes.q1("SELECT id FROM branches WHERE name='台北站前校'")['id']
 _co = classes.course(c_conv)

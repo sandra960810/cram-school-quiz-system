@@ -694,3 +694,8 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-printtt { display: flex; gap: 6px; align-items: center; }
 .cx-printtt select { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: inherit; }
 @media (max-width: 640px) { .cx-printtt { width: 100%; } .cx-printtt select { flex: 1; min-width: 0; font-size: 16px; } }
+/* 建議講義列印份數（上次上課人數－1） */
+.cx-copies { margin: 0 0 10px; font-size: 14px; }
+.cx-copies b { font-size: 18px; }
+.cx-copies.sm { margin: 2px 0 0; font-size: 13px; }
+.cx-copies.sm b { font-size: 15px; }

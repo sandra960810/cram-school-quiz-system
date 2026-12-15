@@ -47,8 +47,9 @@
         <summary style="cursor:pointer;list-style:none"><h2 class="cx-sec" style="margin:0">{{ icon('printer') }} {{ '今日' if day == today else '當天' }}講義列印 <span class="r cx-muted">{{ hs|map(attribute='units')|map('length')|sum }} 份</span></h2></summary>
         <div class="cl-list" style="margin-top:12px">{% for s in hs|sort(attribute='start') %}{% for u in s.units if u.file %}
             <div class="cl-row"><div class="ep" style="width:auto;min-width:54px"><b style="font-size:16px">{{ s.start }}</b></div>
-                <div class="m"><div class="nm">{{ s.name }}｜{{ u.title }}</div><div class="meta">{{ s.teacher }}・{{ u.file_name }}</div></div>
-                <div class="acts"><a class="cx-btn sm go" href="{{ url_for('cls.unit_print', uid=u.id) }}" target="_blank" rel="noopener">{{ icon('printer') }} 列印</a>
+                <div class="m"><div class="nm">{{ s.name }}｜{{ u.title }}</div><div class="meta">{{ s.teacher }}・{{ u.file_name }}</div>
+                    <div class="cx-copies sm">{% if s.last %}建議印 <b>{{ s.last.copies }}</b> 份<span class="cx-muted">（上次 {{ s.last.day[5:] }} {{ s.last.n }} 人－1）</span>{% else %}<span class="cx-muted">尚無上次上課紀錄，請依選課人數（{{ s.size }} 人）斟酌</span>{% endif %}</div></div>
+                <div class="acts"><a class="cx-btn sm go" href="{{ url_for('cls.unit_print', uid=u.id, day=day.isoformat()) }}" target="_blank" rel="noopener">{{ icon('printer') }} 列印</a>
                     <a class="cx-btn sm" href="{{ url_for('cls.unit_file_staff', uid=u.id) }}">{{ icon('download') }} 下載</a></div></div>
         {% endfor %}{% endfor %}</div>
     </details>

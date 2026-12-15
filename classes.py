@@ -800,6 +800,7 @@ def sessions_on(day, branch=''):
         co['size'] = class_size(co['id'])
         co['by_mode'] = mode_counts(co, day) if len(co['modes']) > 1 else []
         co['units'] = [dict(r) for r in q('SELECT * FROM course_units WHERE course_id=? AND active=1 ORDER BY sort, id', (co['id'],))]
+        co['last'] = last_class(co['id'], day) if co['units'] else None
         out.append(co)
     return out
 
@@ -1166,7 +1167,8 @@ def roll_call(course_id):
     groups = ([(m, [r for r in rows if r['mode'] == m]) for m in order if m in co['modes'] or any(r['mode'] == m for r in rows)]
               if hybrid else [('', rows)])
     return render_template('classes/roll.html', co=co, day=day, rows=rows, groups=groups, hybrid=hybrid, sus=suspended(course_id, day), walks=walkins(co, day), olds=legacy_today(co, day),
-                           runs=runs_on(co, day), today=today(), units=course_units(course_id), printable=unit_printable)
+                           runs=runs_on(co, day), today=today(), units=course_units(course_id), printable=unit_printable,
+                           last=last_class(course_id, day))
 
 
 
@@ -1707,6 +1709,8 @@ def course_page(course_id):
     if request.method == 'POST':
         act = request.form.get('action')
         if act and act.startswith('unit_'):
+            if not admin.is_teacher():   # 2026-12-15 使用者要求：講義只有老師可以新增，工作人員負責列印
+                abort(403, description='講義由老師上傳；工作人員負責列印')
             unit_action(co, act)
             return redirect(url_for('cls.course_page', course_id=course_id, tab='units'))
         if admin.is_teacher():
@@ -1747,7 +1751,7 @@ def course_page(course_id):
     recent = q('SELECT day, COUNT(*) n FROM attendance WHERE course_id=? AND cancelled_at IS NULL GROUP BY day ORDER BY day DESC LIMIT 8', (course_id,))
     return render_template('classes/course.html', co=co, members=roster(course_id), others=others, recent=recent,
                            states=STATE_NAMES, units=course_units(course_id, active_only=False), tab=request.args.get('tab', 'units'),
-                           unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
+                           unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB, last=last_class(course_id, today() + timedelta(days=1)))
 
 
 # ---------------------------------------------------------------------------
@@ -1863,6 +1867,21 @@ def unit_file_staff(uid):
 PRINT_DIRECT = ('.pdf', '.jpg', '.jpeg', '.png')
 
 
+def last_class(course_id, day):
+    """上次上課（day 之前、有人報到的最近一天）的人數：新系統報到＋舊系統學員扣課，各算一人。
+    建議講義列印份數＝上次上課人數－1（2026-12-15 使用者要求）。回 dict(day, n, copies)；沒有紀錄回 None。"""
+    d = day.isoformat() if hasattr(day, 'isoformat') else str(day)
+    r = q1('SELECT MAX(day) d FROM (SELECT day FROM attendance WHERE course_id=? AND day<? AND cancelled_at IS NULL '
+           "UNION SELECT day FROM legacy_charges WHERE course_id=? AND day<? AND cancelled_at IS NULL AND kind='charge')",
+           (course_id, d, course_id, d))
+    if not r or not r['d']:
+        return None
+    n = q1('SELECT COUNT(DISTINCT learner_id) n FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL', (course_id, r['d']))['n']
+    n += q1("SELECT COUNT(DISTINCT legacy_id) n FROM legacy_charges WHERE course_id=? AND day=? AND cancelled_at IS NULL AND kind='charge'",
+            (course_id, r['d']))['n']
+    return dict(day=r['d'], n=n, copies=max(n - 1, 0))
+
+
 def unit_printable(u):
     """瀏覽器可以直接列印的講義（PDF、圖片）；Word、PowerPoint、Excel 要下載後列印。"""
     return bool(u['file']) and os.path.splitext(u['file'])[1].lower() in PRINT_DIRECT
@@ -1877,8 +1896,9 @@ def unit_print(uid):
         abort(404)
     ext = os.path.splitext(u['file'])[1].lower()
     admin.log_action('排課系統：列印講義', f"{u['course_name']}：{u['title']}")
+    day = pdate(request.args.get('day')) or today()
     return render_template('classes/unit_print.html', u=u, kind='pdf' if ext == '.pdf' else ('img' if ext in PRINT_DIRECT else 'other'),
-                           src=url_for('cls.unit_file_staff', uid=uid, inline='1'))
+                           src=url_for('cls.unit_file_staff', uid=uid, inline='1'), last=last_class(u['course_id'], day))
 
 
 # ---------------------------------------------------------------------------
