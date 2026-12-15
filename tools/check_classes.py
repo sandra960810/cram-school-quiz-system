@@ -233,6 +233,22 @@ amy.post(f'/admin/classes/roll/{c_read}', data={'csrf': 'tok-amy', 'action': 'ch
 a2 = q1('SELECT mode FROM attendance WHERE course_id=? AND cancelled_at IS NULL', (c_read,))
 check(a2 and a2['mode'] == '線上', '課程沒開的上課方式不收，照選課方式記')
 check('線上 1/1' in body(amy.get(f'/admin/classes?day={day}')), '課程報到總覽列出各上課方式的報到人數')
+print('課程報到搜尋與篩選')
+co_r, co_k = classes.course(c_read), classes.course(c_kor)
+def shown(qs):
+    h = body(amy.get(f'/admin/classes?day={day}&' + qs))
+    return {x for x in (c_conv, c_kor, c_read, c_jp) if f'/admin/classes/roll/{x}?' in h}
+allc = shown('')
+check(c_read in allc and c_kor in allc, '沒篩選時當天的課都列出')
+check(shown('q=' + co_r['name']) == {c_read} or co_r['name'] in classes.course(c_conv)['name'], '關鍵字搜尋課程名稱')
+check(all(classes.course(x)['teacher'] == co_k['teacher'] for x in shown(f"teacher={co_k['teacher_id']}")) and c_kor in shown(f"teacher={co_k['teacher_id']}"), '依老師篩選')
+check(shown(f"subject={co_k['subject_id']}") == {x for x in allc if classes.course(x)['subject_id'] == co_k['subject_id']}, '依科目篩選')
+check(c_read in shown('status=done') and c_kor not in shown('status=done'), '報到狀態：已全部報到')
+check(c_kor in shown('status=none') and c_read not in shown('status=none'), '報到狀態：尚無人報到')
+check(not shown('q=不存在的課zzz') and '沒有符合條件的課程' in body(amy.get(f'/admin/classes?day={day}&q=不存在的課zzz')), '查無結果時說明並可清除篩選')
+h = body(amy.get(f"/admin/classes?day={day}&teacher={co_k['teacher_id']}"))
+check(f"teacher={co_k['teacher_id']}" in h.split('aria-label="後一天"')[0].rsplit('<a', 1)[-1] and '清除篩選' in h, '換日期、換校區時保留篩選條件')
+check('總堂數扣除' in h, '說明文字改成從總堂數扣除')
 # 改剩餘堂數要原因
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='pool', card=card['id'], left='3', reason=''))
 check(left('Conversation') == 6, '改總剩餘堂數沒填原因不會改')

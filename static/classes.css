@@ -369,3 +369,21 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-ps { display: inline-flex; align-items: baseline; gap: 6px; border: 1px solid var(--line); border-radius: 99px; padding: 4px 11px; font-size: 13px; background: #fff; }
 .cx-ps i { font-style: normal; font-size: 12px; color: var(--accent); }
 .cx-ps em { font-style: normal; font-size: 12px; color: var(--muted); }
+
+/* 課程報到：搜尋與篩選（照舊系統） */
+.cx-rf { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.cx-rf-q { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); }
+.cx-rf-q:focus-within { border-color: var(--primary); }
+.cx-rf-q .icon, .cx-rf-q svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.cx-rf-q input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 9px 0; font: inherit; font-size: 14px; background: transparent; color: var(--ink); }
+.cx-rf select { width: auto; min-width: 120px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); font: inherit; font-size: 14px; background: #fff; color: var(--ink); }
+.cx-rf-n { margin: -2px 0 10px 4px; font-size: 13px; }
+.cx-session[hidden] { display: none !important; }
+@media (max-width: 640px) {
+    .cx-rf { display: grid; grid-template-columns: 1fr 1fr; padding: 10px; border-radius: 12px; }
+    .cx-rf-q { grid-column: 1 / -1; }
+    .cx-rf select { width: 100%; min-width: 0; font-size: 16px; padding: 10px 12px; }
+    .cx-rf-q input { font-size: 16px; }
+    .cx-rf .cx-btn { min-height: 44px; justify-content: center; }
+    .cx-rf .cx-btn:only-of-type { grid-column: 1 / -1; }
+}
