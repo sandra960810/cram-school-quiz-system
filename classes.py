@@ -165,6 +165,9 @@ def init_db():
         if 'pool' not in {r[1] for r in c.execute('PRAGMA table_info(cards)')}:
             # 總堂數池：空白＝各科堂數加總；工作人員調整總剩餘堂數時才寫入
             c.execute('ALTER TABLE cards ADD COLUMN pool INTEGER')
+        if 'lent' not in {r[1] for r in c.execute('PRAGMA table_info(card_subjects)')}:
+            # 學員所有方案共用堂數：某科從「沒有這一科的方案」扣堂時，在那張卡記一筆 lent=1（quota 0，只記已上幾堂）
+            c.execute('ALTER TABLE card_subjects ADD COLUMN lent INTEGER DEFAULT 0')
         if not c.execute('SELECT 1 FROM subjects LIMIT 1').fetchone():
             seed(c)
         c.commit()
@@ -451,23 +454,25 @@ def cards_of(lid, include_inactive=False):
     for r in q('SELECT * FROM cards WHERE learner_id=?' + ('' if include_inactive else ' AND active=1') + ' ORDER BY start_date DESC, id DESC', (lid,)):
         d = dict(r)
         subs = []
-        for s in q('SELECT * FROM card_subjects WHERE card_id=?', (r['id'],)):
+        rows = q('SELECT * FROM card_subjects WHERE card_id=?', (r['id'],))
+        for s in rows:
             name = smap[s['subject_id']]['name'] if s['subject_id'] in smap else '?'
             left = None if s['quota'] is None else s['quota'] - s['used']
-            subs.append(dict(subject_id=s['subject_id'], name=name, quota=s['quota'], used=s['used'], left=left,
+            subs.append(dict(subject_id=s['subject_id'], name=name, quota=s['quota'], used=s['used'], left=left, lent=bool(s['lent']),
                              sort=smap[s['subject_id']]['sort'] if s['subject_id'] in smap else 999))
         subs.sort(key=lambda x: (x['sort'], x['name']))
-        d['subjects'] = subs
+        d['subjects'] = [x for x in subs if not x['lent']]
+        d['lent'] = [x for x in subs if x['lent'] and x['used']]
         sd, ed = pdate(r['start_date']), pdate(r['end_date'])
         d['state'] = ('off' if not r['active'] else 'expired' if ed and ed < t else 'soon' if sd and sd > t else 'on')
         d['days_left'] = (ed - t).days if ed else None
-        total, used = pool_numbers(r, subs)
+        total, used = pool_numbers(r, rows)
         d['total_quota'] = total or 0
         d['total_used'] = used
         d['total_left'] = max(0, total - used) if total is not None else 0
         d['has_pool'] = total is not None
-        d['unlimited'] = any(s['quota'] is None for s in subs)
-        d['unlimited_names'] = [s['name'] for s in subs if s['quota'] is None]
+        d['unlimited'] = any(s['quota'] is None for s in d['subjects'])
+        d['unlimited_names'] = [s['name'] for s in d['subjects'] if s['quota'] is None]
         out.append(d)
     return out
 
@@ -494,27 +499,48 @@ def pool_left(c, card_id):
 
 
 def usable_card(c, lid, subject_id, day, need):
-    """報到要扣哪一張卡：當天有效、有這一科、總堂數池剩餘夠（或該科不限）的卡，先到期的先扣。回 (card_id, 不限?) 或 (None, 原因)。"""
-    rows = c.execute('SELECT cards.id, cards.end_date, cs.quota, cs.used FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
-                     'WHERE cards.learner_id=? AND cards.active=1 AND cs.subject_id=? AND cards.start_date<=? '
+    """報到要扣哪一張卡。學員所有有效方案的堂數共用（2026-12-15 使用者要求「購買不同科目或不同方案，課程數都可以互用」）：
+    ①要有一張當天有效的方案含這一科（才算買了這一科）；該科在那張方案不限堂數 → 不扣。
+    ②扣堂：先扣含這一科的方案，用完再扣學員其他有效方案的總堂數；同一順位先到期的先扣。回 (card_id, 不限?) 或 (None, 原因)。"""
+    d = day.isoformat()
+    rows = c.execute('SELECT cards.id, cards.end_date, cs.quota FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
+                     'WHERE cards.learner_id=? AND cards.active=1 AND cs.subject_id=? AND COALESCE(cs.lent,0)=0 AND cards.start_date<=? '
                      'AND (cards.end_date IS NULL OR cards.end_date>=?) ORDER BY cards.end_date IS NULL, cards.end_date',
-                     (lid, subject_id, day.isoformat(), day.isoformat())).fetchall()
+                     (lid, subject_id, d, d)).fetchall()
     if not rows:
         return None, '沒有含這一科的有效方案'
     for r in rows:
         if r['quota'] is None:
             return r['id'], True
-        left = pool_left(c, r['id'])
-        if left is None or left >= need:
-            return r['id'], False
-    return None, '堂數不足'
+    cid = pool_card(c, lid, day, need, [r['id'] for r in rows])
+    return (cid, False) if cid else (None, '堂數不足')
+
+
+def pool_card(c, lid, day, need, prefer=()):
+    """學員當天有效、總堂數還夠 need 堂的方案卡（prefer 裡的先，其次其他方案；先到期的先）。沒有回 None。"""
+    d = day.isoformat()
+    others = [r['id'] for r in c.execute('SELECT id FROM cards WHERE learner_id=? AND active=1 AND start_date<=? '
+                                         'AND (end_date IS NULL OR end_date>=?) ORDER BY end_date IS NULL, end_date', (lid, d, d))]
+    for cid in list(prefer) + [x for x in others if x not in prefer]:
+        left = pool_left(c, cid)
+        if left is not None and left >= need:
+            return cid
+    return None
+
+
+def charge(c, card_id, subject_id, n):
+    """從某張方案卡扣 n 堂、記在某一科；那張卡沒有這一科（扣的是共用的總堂數）時記成 lent。"""
+    if c.execute('SELECT 1 FROM card_subjects WHERE card_id=? AND subject_id=?', (card_id, subject_id)).fetchone():
+        c.execute('UPDATE card_subjects SET used=used+? WHERE card_id=? AND subject_id=?', (n, card_id, subject_id))
+    else:
+        c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used, lent) VALUES (?,?,0,?,1)', (card_id, subject_id, n))
 
 
 def subject_ids_of_learner(lid, day=None):
     """學員目前（某天）有效方案卡涵蓋的科目。"""
     day = (day or today()).isoformat()
     return {r['subject_id'] for r in q('SELECT cs.subject_id FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
-                                       'WHERE cards.learner_id=? AND cards.active=1 AND (cards.end_date IS NULL OR cards.end_date>=?)',
+                                       'WHERE COALESCE(cs.lent,0)=0 AND cards.learner_id=? AND cards.active=1 AND (cards.end_date IS NULL OR cards.end_date>=?)',
                                        (lid, day))}
 
 
@@ -636,7 +662,7 @@ def purchases_of_learner(lid):
     t = today().isoformat()
     for card in q('SELECT * FROM cards WHERE learner_id=? AND active=1 AND (end_date IS NULL OR end_date>=?)', (lid, t)):
         keys = []
-        for cs in q('SELECT subject_id, quota FROM card_subjects WHERE card_id=?', (card['id'],)):
+        for cs in q('SELECT subject_id, quota FROM card_subjects WHERE card_id=? AND COALESCE(lent,0)=0', (card['id'],)):
             sub = smap.get(cs['subject_id'])
             if not sub:
                 continue
@@ -790,7 +816,7 @@ def check_in(c, lid, co, day, mode, enrolled=None):
         return False, info
     deducted = 0 if info is True else co['deduct']
     if deducted:
-        c.execute('UPDATE card_subjects SET used=used+? WHERE card_id=? AND subject_id=?', (deducted, card_id, co['subject_id']))
+        charge(c, card_id, co['subject_id'], deducted)
     c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, by, at) VALUES (?,?,?,?,?,?,?,?,?)',
               (lid, co['id'], day.isoformat(), mode, card_id, co['subject_id'], deducted, who(), now_str()))
     note = f'，原選{enrolled}、本堂改{mode}' if enrolled and enrolled != mode else ''
@@ -835,7 +861,7 @@ def extension_plan(c, first, days):
                           (last.isoformat(), first.isoformat())).fetchall():
         if not card['end_date']:
             continue
-        subs = {r['subject_id'] for r in c.execute('SELECT subject_id FROM card_subjects WHERE card_id=?', (card['id'],))}
+        subs = {r['subject_id'] for r in c.execute('SELECT subject_id FROM card_subjects WHERE card_id=? AND COALESCE(lent,0)=0', (card['id'],))}
         wds = {r['weekday'] for r in c.execute('SELECT c.weekday, c.subject_id FROM enrollments e JOIN courses c ON c.id=e.course_id '
                                                'WHERE e.learner_id=? AND e.removed_at IS NULL', (card['learner_id'],)).fetchall()
                if r['subject_id'] in subs}
@@ -2154,7 +2180,7 @@ def cloud_cards(lid, day=None):
     for r in q('SELECT cards.* FROM cards JOIN plans ON plans.id=cards.plan_id WHERE cards.learner_id=? AND cards.active=1 '
                'AND plans.can_cloud=1 AND cards.start_date<=? AND (cards.end_date IS NULL OR cards.end_date>=?) '
                'ORDER BY cards.end_date IS NULL, cards.end_date', (lid, day, day)):
-        subs = {x['subject_id'] for x in q('SELECT subject_id FROM card_subjects WHERE card_id=?', (r['id'],))}
+        subs = {x['subject_id'] for x in q('SELECT subject_id FROM card_subjects WHERE card_id=? AND COALESCE(lent,0)=0', (r['id'],))}
         cloud_sub = next((sid for sid in subs if sid in smap and smap[sid]['grp'] == '雲端'), None)
         out.append((r, subs, cloud_sub))
     return out
@@ -2185,8 +2211,9 @@ def cloud_charge(c, lid, video):
         cs = c.execute('SELECT * FROM card_subjects WHERE card_id=? AND subject_id=?', (r['id'], sid)).fetchone()
         if not CLOUD_DEDUCT or cs['quota'] is None:
             return r['id'], sid, False, None
-        if pool_left(c, r['id']) >= 1:
-            return r['id'], sid, True, None
+        cid = pool_card(c, lid, today(), 1, [r['id']])
+        if cid:
+            return cid, sid, True, None
     return None, None, False, '堂數不足：雲端堂數已用完，或方案不含這一科的雲端課程，請洽櫃台。'
 
 
@@ -2199,7 +2226,7 @@ def cloud_watch(lid, video):
         if err:
             return False, err
         if deduct:
-            c.execute('UPDATE card_subjects SET used=used+1 WHERE card_id=? AND subject_id=?', (card_id, sid))
+            charge(c, card_id, sid, 1)
         c.execute('INSERT INTO cloud_views (learner_id, video_id, card_id, subject_id, counted, at) VALUES (?,?,?,?,?,?)',
                   (lid, video['id'], card_id, sid, 1 if deduct else 0, now_str()))
         log(c, lid, '雲端課程', f"觀看「{video['subject']} 第 {video['ep']} 回 {video['title']}」" + ('（扣 1 堂）' if deduct else ''), by='學生')

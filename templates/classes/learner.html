@@ -35,6 +35,7 @@
         <div>
             <div class="cx-card" id="plans">
                 <h2>{{ icon('layers') }} 方案與剩餘總堂數</h2>
+                {{ m.learner_total(cards) }}
                 {% for c in cards %}
                 <div class="cx-plan {{ c.state }}">
                     <div class="cx-plan-h">

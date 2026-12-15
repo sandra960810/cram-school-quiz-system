@@ -145,6 +145,7 @@
     </section>
     <section class="cx-card" id="plans">
         <h2>{{ icon('layers') }} 我的方案</h2>
+        {{ m.learner_total(cards) }}
         {% for c in cards %}
         <div class="cx-plan {{ c.state }}">
             <div class="cx-plan-h"><div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}</div></div>
