@@ -25,6 +25,20 @@
     </div>
     {% endif %}
 
+    {% if units %}
+    <div class="cx-card" id="handouts">
+        <h2>{{ icon('printer') }} 本堂講義 <span class="r cx-muted">老師上傳的課程單元</span></h2>
+        <div class="cl-list">{% for u in units %}
+            <div class="cl-row"><div class="m"><div class="nm">{{ u.title }}</div>
+                <div class="meta">{% if u.file %}{{ u.file_name }}{% endif %}{% if u.note %}・{{ u.note }}{% endif %}・{{ (u.created_at or '')[:10] }} {{ u.created_by }}</div></div>
+                <div class="acts">
+                    {% if u.file %}<a class="cx-btn sm go" href="{{ url_for('cls.unit_print', uid=u.id) }}" target="_blank" rel="noopener">{{ icon('printer') }} 列印</a>
+                    <a class="cx-btn sm" href="{{ url_for('cls.unit_file_staff', uid=u.id) }}">{{ icon('download') }} 下載</a>{% endif %}
+                    {% if u.video_url %}<a class="cx-btn sm" href="{{ u.video_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 影片</a>{% endif %}
+                </div></div>{% endfor %}</div>
+    </div>
+    {% endif %}
+
     <form method="post" id="rollform" class="cx-card">
         {{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}">
         <h2>{{ icon('users') }} 點名單 <span class="r cx-muted">{{ rows|selectattr('att')|list|length }} / {{ rows|length }} 人已報到</span></h2>

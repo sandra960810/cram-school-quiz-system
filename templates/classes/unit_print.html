@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>列印講義｜{{ u.title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <style>
+        html, body { margin: 0; height: 100%; font-family: var(--font); background: var(--bg); color: var(--ink); }
+        .bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--line); }
+        .bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .bar button, .bar a { font: inherit; font-weight: bold; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none; cursor: pointer; }
+        .bar .go { background: var(--cta); border-color: var(--cta); }
+        iframe { border: 0; width: 100%; height: calc(100% - 60px); display: block; }
+        .img { text-align: center; padding: 16px; } .img img { max-width: 100%; }
+        .msg { max-width: 520px; margin: 60px auto; background: #fff; border-radius: 14px; box-shadow: var(--edge); padding: 24px; line-height: 1.7; }
+        @media print { .bar { display: none; } .img { padding: 0; } }
+    </style>
+</head>
+<body>
+<div class="bar"><b>{{ u.course_name }}｜{{ u.title }}</b>
+    {% if kind != 'other' %}<button class="go" type="button" id="pr">列印</button>{% endif %}
+    <a href="{{ url_for('cls.unit_file_staff', uid=u.id) }}">下載</a></div>
+{% if kind == 'pdf' %}<iframe id="doc" src="{{ src }}" title="{{ u.title }}"></iframe>
+{% elif kind == 'img' %}<div class="img"><img id="doc" src="{{ src }}" alt="{{ u.title }}"></div>
+{% else %}<div class="msg">這份講義是 {{ u.file_name }}，瀏覽器無法直接列印。請按上方「下載」，以 Word、PowerPoint 或 Excel 開啟後列印。<br><span style="color:var(--muted)">建議請老師上傳 PDF，即可在此一鍵列印。</span></div>{% endif %}
+<script>
+(function () {
+    var b = document.getElementById('pr'), d = document.getElementById('doc');
+    function go() { try { if (d && d.tagName === 'IFRAME') { d.contentWindow.focus(); d.contentWindow.print(); } else { window.print(); } } catch (e) { window.print(); } }
+    if (b) b.addEventListener('click', go);
+    if (d) d.addEventListener('load', function () { setTimeout(go, 400); });
+})();
+</script>
+</body>
+</html>
