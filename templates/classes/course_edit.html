@@ -28,10 +28,14 @@
                 <select name="deduct">{% for n in [1, 2, 3, 0] %}<option value="{{ n }}" {{ 'selected' if co.deduct == n }}>{{ n }} 堂{{ '（不扣堂）' if n == 0 }}</option>{% endfor %}</select></div>
         </div>
         <label class="f">上課方式 <span class="cx-muted">（可複選：同一門課同時開線上與校區，學生選課時再選要哪一種）</span></label>
-        <div class="cx-checks">
-            <label class="cx-check"><input type="checkbox" name="online" value="1" {{ 'checked' if '線上' in co.modes }}> 線上</label>
-            {% for b in branches %}<label class="cx-check"><input type="checkbox" name="b_{{ b.id }}" value="1" {{ 'checked' if b.name in co.modes }}> {{ b.name }}</label>{% endfor %}
+        {# 每種上課方式旁邊填教室／線上會議室（2026-12-15 使用者要求列印課表要標哪間上課、哪個線上會議室） #}
+        <div class="cx-modes-rooms">
+            <div class="mr"><label class="cx-check"><input type="checkbox" name="online" value="1" {{ 'checked' if '線上' in co.modes }}> 線上</label>
+                <input type="text" name="room_online" value="{{ (co.rooms or {}).get('線上', '') }}" placeholder="線上會議室，例如：Zoom 1 號會議室" maxlength="60"></div>
+            {% for b in branches %}<div class="mr"><label class="cx-check"><input type="checkbox" name="b_{{ b.id }}" value="1" {{ 'checked' if b.name in co.modes }}> {{ b.name }}</label>
+                <input type="text" name="room_b_{{ b.id }}" value="{{ (co.rooms or {}).get(b.name, '') }}" placeholder="教室，例如：A 教室、301" maxlength="60"></div>{% endfor %}
         </div>
+        <p class="cx-muted" style="margin:4px 0 0;font-size:13px">教室與線上會議室會顯示於列印的課表；僅勾選的上課方式會儲存。</p>
         <div class="grid">
             <div><label class="f">開課日期</label><input type="date" name="start_date" value="{{ co.start_date or '' }}" required></div>
             <div><label class="f">結束日期 <span class="cx-muted">（空白＝持續開課）</span></label><input type="date" name="end_date" value="{{ co.end_date or '' }}"></div>

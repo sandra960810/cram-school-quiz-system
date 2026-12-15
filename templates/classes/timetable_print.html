@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>課表列印｜{{ branch or '全部校區' }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+{# 列印課表（2026-12-15 使用者要求「課表要可以列印，包含哪間上課、在哪個線上會議室上課都要標，每個校區要針對該校區印」）：
+   一個校區一頁（A4 橫向），週一～週日七欄；實體課標教室，同時開線上的課標線上會議室；線上課表標會議室與會議號碼 #}
+<style>
+    body { font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #111; margin: 20px; background: #fff; }
+    .bar { margin-bottom: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+    .bar button { font: inherit; padding: 8px 18px; border-radius: 999px; border: 1px solid #111; background: #111; color: #fff; cursor: pointer; }
+    .sheet { page-break-after: always; break-after: page; }
+    .sheet:last-child { page-break-after: auto; break-after: auto; }
+    .sheet + .sheet { margin-top: 28px; }
+    h1 { font-size: 20px; margin: 0 0 2px; }
+    .meta { font-size: 12px; color: #444; margin-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th { background: #f2f2f2; font-size: 13px; padding: 5px; border: 1px solid #999; }
+    td { border: 1px solid #999; vertical-align: top; padding: 4px; }
+    .c { border: 1px solid #bbb; border-radius: 4px; padding: 4px 5px; margin-bottom: 4px; font-size: 11px; line-height: 1.35; break-inside: avoid; page-break-inside: avoid; }
+    .c .t { font-weight: 700; }
+    .c .n { font-weight: 700; font-size: 12px; }
+    .c .r { margin-top: 2px; padding: 1px 4px; border: 1px solid #111; border-radius: 3px; display: inline-block; font-weight: 700; }
+    .c .r.no { border-style: dashed; color: #555; font-weight: 400; }
+    .c .o { margin-top: 2px; color: #333; }
+    .c .soon { font-size: 10px; color: #555; }
+    .empty { color: #999; font-size: 11px; text-align: center; padding: 8px 0; }
+    .none { color: #555; padding: 20px 0; }
+    .foot { font-size: 11px; color: #555; margin-top: 6px; }
+    @media print { .bar { display: none; } body { margin: 0; } .sheet + .sheet { margin-top: 0; } @page { size: A4 landscape; margin: 8mm; } }
+</style></head>
+<body>
+<div class="bar"><button onclick="window.print()">列印</button>
+    <span>{% if branch %}{{ branch }}課表{% else %}全部校區，每個校區一頁{% endif %}・僅列進行中與未開課的課程</span></div>
+{% for sh in sheets %}
+<section class="sheet">
+    <h1>驅勢英日韓｜{{ sh.name }}課表</h1>
+    <div class="meta">共 {{ sh.count }} 門・{{ '標示線上會議室與會議號碼' if sh.online else '標示上課教室；同時開線上的課另標線上會議室' }}・列印時間 {{ printed }}</div>
+    {% if sh.count %}
+    <table>
+        <thead><tr>{% for w in weekdays %}<th>週{{ w }}</th>{% endfor %}</tr></thead>
+        <tbody><tr>
+        {% for day in sh.days %}<td>
+            {% for co in day %}
+            <div class="c">
+                <div class="t">{{ co.start }}–{{ co.end }}</div>
+                <div class="n">{{ co.name }}</div>
+                <div>{{ co.teacher }}{% if co.state == 'soon' %} <span class="soon">（{{ co.start_date[5:] }} 開課）</span>{% endif %}</div>
+                {% set rm = co.rooms.get(sh.name) %}
+                {% if sh.online %}
+                    <div class="r {{ 'no' if not rm }}">{{ rm or '會議室未設定' }}</div>
+                    {% if co.meeting %}<div class="o">{{ co.meeting }}</div>{% endif %}
+                {% else %}
+                    <div class="r {{ 'no' if not rm }}">{{ rm or '教室未設定' }}</div>
+                    {% if online in co.modes %}<div class="o">同步線上：{{ co.rooms.get(online) or '會議室未設定' }}</div>{% endif %}
+                {% endif %}
+            </div>
+            {% else %}<div class="empty">—</div>{% endfor %}
+        </td>{% endfor %}
+        </tr></tbody>
+    </table>
+    {% else %}<p class="none">此{{ '' if sh.online else '校區' }}目前沒有進行中或未開課的課程。</p>{% endif %}
+    <div class="foot">教室與線上會議室於「課表管理 › 點選課程 › 修改課程 › 上課方式」設定。</div>
+</section>
+{% else %}<p class="none">目前沒有可列印的課程。</p>{% endfor %}
+</body></html>

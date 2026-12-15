@@ -42,6 +42,7 @@
     <section class="cx-card sc-box">
         <h2>{{ icon('monitor') }} 線上教室</h2>
         {% if co.live_url or co.meeting %}
+            {% if co.rooms and co.rooms.get('線上') %}<p style="margin:0 0 6px"><b>{{ co.rooms['線上'] }}</b></p>{% endif %}
             {% if co.meeting %}<div class="sc-meet">{{ co.meeting }}</div>{% endif %}
             {% if co.live_url %}<a class="cx-btn go" href="{{ co.live_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 進入教室</a>{% endif %}
         {% else %}<p class="cx-muted">上課連結尚未提供，櫃台設定後即顯示於此。</p>{% endif %}
@@ -49,7 +50,7 @@
     {% else %}
     <section class="cx-card sc-box">
         <h2>{{ icon('building') }} 上課地點</h2>
-        <p style="margin:0"><b>{{ co.mode }}</b></p>
+        <p style="margin:0"><b>{{ co.mode }}</b>{% if co.rooms and co.rooms.get(co.mode) %}・{{ co.rooms[co.mode] }}{% endif %}</p>
         {% if campus %}<p class="cx-muted" style="margin:4px 0 0">{{ campus.address }}{% if campus.phone %}・<a class="cx-link" href="tel:{{ campus.phone|replace('(', '')|replace(')', '')|replace('-', '') }}">{{ campus.phone }}</a>{% endif %}</p>
         <a class="cx-btn sm" style="margin-top:10px" href="https://www.google.com/maps/search/?api=1&query={{ ('驅勢 ' ~ campus.address)|urlencode }}" target="_blank" rel="noopener">{{ icon('building') }} 開啟地圖</a>{% endif %}
     </section>
