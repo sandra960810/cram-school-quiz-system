@@ -648,3 +648,15 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sc-meet { white-space: pre-wrap; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 15px; margin-bottom: 12px; user-select: all; }
 .sc-tbl td:first-child { color: var(--muted); width: 7.5em; white-space: nowrap; }
 .sc-next { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* 停課管理：兩種情況（單一課程停課／全校停課・延長期限） */
+.cx-stop { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 16px; }
+.cx-stop-o { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); text-decoration: none; box-shadow: var(--edge); }
+.cx-stop-o:hover { box-shadow: var(--edge-raised); }
+.cx-stop-o.on { border: 2px solid var(--ink); padding: 15px 17px; }
+.cx-stop-o .k { font-weight: bold; font-size: 17px; display: flex; align-items: center; gap: 6px; }
+.cx-stop-o .k svg { width: 18px; height: 18px; }
+.cx-stop-o .w { font-size: 13px; font-weight: bold; color: var(--ink); background: var(--bg); border-radius: 8px; padding: 4px 8px; align-self: flex-start; }
+.cx-stop-o .d { font-size: 13px; color: var(--muted); line-height: 1.6; }
+.cx-stop-o:not(.on) { opacity: .78; }
+@media (max-width: 640px) { .cx-stop { grid-template-columns: 1fr; } }

@@ -600,7 +600,12 @@ check(r.status_code == 200 and 'youtube-nocookie' in body(r), '示範帳號不�
 
 print('舊系統的選單：教務設定、學員管理、出缺管理、系統設定')
 r = amy.get('/admin/classes')
-for g in ('教務設定', '學員管理', '出缺管理', '系統設定', '課程報到', '補課建立', '出席查詢', '停課管理', '請假審核'):
+# 停課管理把「補課建立」（全校停課・延長期限）併進來，兩種情況都有說明（2026-12-15 使用者要求）
+for path in ('/admin/classes/suspensions', '/admin/classes/breaks'):
+    t = amy.get(path).get_data(as_text=True)
+    check('單一課程停課' in t and '全校停課・延長期限' in t and '老師請假' in t and '春節' in t, f'{path} 有兩種停課情況的說明')
+check('補課建立' not in amy.get('/admin/classes/suspensions').get_data(as_text=True), '側邊選單不再有「補課建立」')
+for g in ('教務設定', '學員管理', '出缺管理', '系統設定', '課程報到', '出席查詢', '停課管理', '請假審核'):
     check(g in body(r), f'後台選單有「{g}」')
 r = amy.get('/admin/classes/timetable')
 for g in ('課表管理', '科目建立', '方案建立', '雲端課程'):
