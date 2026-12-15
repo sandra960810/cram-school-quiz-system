@@ -634,6 +634,7 @@ def sessions_on(day, branch=''):
         co['checked'] = q1('SELECT COUNT(*) n FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL',
                            (co['id'], day.isoformat()))['n']
         co['size'] = class_size(co['id'])
+        co['units'] = [dict(r) for r in q('SELECT * FROM course_units WHERE course_id=? AND active=1 ORDER BY sort, id', (co['id'],))]
         out.append(co)
     return out
 
@@ -887,7 +888,7 @@ def roll_call(course_id):
             flash('已取消停課', 'ok')
         return redirect(url_for('cls.roll_call', course_id=course_id, day=day.isoformat()))
     return render_template('classes/roll.html', co=co, day=day, rows=roll(co, day), sus=suspended(course_id, day),
-                           runs=runs_on(co, day), today=today())
+                           runs=runs_on(co, day), today=today(), units=course_units(course_id), printable=unit_printable)
 
 
 # ---------------------------------------------------------------------------
@@ -1141,7 +1142,28 @@ def unit_file_staff(uid):
     u = q1('SELECT * FROM course_units WHERE id=?', (uid,))
     if not u:
         abort(404)
-    return _send_unit(u)
+    return _send_unit(u, as_name=request.args.get('inline') != '1')
+
+
+PRINT_DIRECT = ('.pdf', '.jpg', '.jpeg', '.png')
+
+
+def unit_printable(u):
+    """瀏覽器可以直接列印的講義（PDF、圖片）；Word、PowerPoint、Excel 要下載後列印。"""
+    return bool(u['file']) and os.path.splitext(u['file'])[1].lower() in PRINT_DIRECT
+
+
+@bp.route('/admin/classes/unit/<int:uid>/print')
+@staff_only
+def unit_print(uid):
+    """列印講義（2026-12-15 使用者要求「老師上傳講義後工作人員要可以在當天課程的地方列印」）：開新分頁顯示講義並跳出列印。"""
+    u = q1('SELECT u.*, c.name AS course_name FROM course_units u LEFT JOIN courses c ON c.id=u.course_id WHERE u.id=?', (uid,))
+    if not u or not u['file']:
+        abort(404)
+    ext = os.path.splitext(u['file'])[1].lower()
+    admin.log_action('排課系統：列印講義', f"{u['course_name']}：{u['title']}")
+    return render_template('classes/unit_print.html', u=u, kind='pdf' if ext == '.pdf' else ('img' if ext in PRINT_DIRECT else 'other'),
+                           src=url_for('cls.unit_file_staff', uid=uid, inline='1'))
 
 
 # ---------------------------------------------------------------------------

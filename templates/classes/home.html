@@ -34,6 +34,19 @@
         {% if pending_leaves %}<a class="cx-stat" href="{{ url_for('cls.leaves_page') }}" style="text-decoration:none;color:inherit;border-top-color:var(--warn)"><b>{{ pending_leaves }}</b><span>件請假待審核 →</span></a>{% endif %}
     </div>
 
+    {% set hs = sessions|selectattr('units')|rejectattr('suspended')|list %}
+    {% if hs %}
+    <details class="cx-card" id="handouts" open>
+        <summary style="cursor:pointer;list-style:none"><h2 class="cx-sec" style="margin:0">{{ icon('printer') }} {{ '今日' if day == today else '當天' }}講義列印 <span class="r cx-muted">{{ hs|map(attribute='units')|map('length')|sum }} 份</span></h2></summary>
+        <div class="cl-list" style="margin-top:12px">{% for s in hs|sort(attribute='start') %}{% for u in s.units if u.file %}
+            <div class="cl-row"><div class="ep" style="width:auto;min-width:54px"><b style="font-size:16px">{{ s.start }}</b></div>
+                <div class="m"><div class="nm">{{ s.name }}｜{{ u.title }}</div><div class="meta">{{ s.teacher }}・{{ u.file_name }}</div></div>
+                <div class="acts"><a class="cx-btn sm go" href="{{ url_for('cls.unit_print', uid=u.id) }}" target="_blank" rel="noopener">{{ icon('printer') }} 列印</a>
+                    <a class="cx-btn sm" href="{{ url_for('cls.unit_file_staff', uid=u.id) }}">{{ icon('download') }} 下載</a></div></div>
+        {% endfor %}{% endfor %}</div>
+    </details>
+    {% endif %}
+
     {% if sessions %}
     <div class="cx-sessions">
         {% for s in sessions %}
@@ -45,7 +58,7 @@
             <div class="m">
                 <div class="nm">{{ s.name }}</div>
                 <div class="meta">{{ s.teacher }}・{{ s.subject }}{% if s.deduct != 1 %}・每次 {{ s.deduct }} 堂{% endif %}</div>
-                <div class="meta">{{ m.modes(s) }}
+                <div class="meta">{{ m.modes(s) }}{% if s.units|selectattr('file')|list %}<span class="cx-chip gold">{{ icon('printer') }} 講義 {{ s.units|selectattr('file')|list|length }}</span>{% endif %}
                     {% if s.suspended %}<span class="cx-chip bad">停課</span>{% elif started and not ended %}<span class="cx-chip warn">上課中</span>{% endif %}</div>
                 {% if not s.suspended %}
                 <div class="meta" style="justify-content:space-between"><span>已報到 {{ s.checked }} / {{ s.size }} 人</span></div>

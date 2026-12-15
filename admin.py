@@ -62,7 +62,7 @@ _fails = {}   # 'ip:…'、'ipuser:…'、'user:…' → [連續失敗次數, �
 ROLES = {'admin': '管理者', 'staff': '工作人員', 'viewer': '唯讀人員', 'teacher': '教師'}
 # 教師（2026-12-15 使用者要求「老師上傳講義」，比照舊排課系統的教師角色）：只能用打卡區與排課選課的課表、課程報到、課程單元（講義）
 TEACHER_ENDPOINTS = ('admin.home', 'admin.change_password', 'admin.logout', 'cls.home', 'cls.roll_call', 'cls.timetable',
-                     'cls.course_page', 'cls.unit_file_staff', 'cls.attendance_query')
+                     'cls.course_page', 'cls.unit_file_staff', 'cls.unit_print', 'cls.attendance_query')
 USERNAME_RE = re.compile(r'[a-z0-9][a-z0-9._-]{2,29}')
 MIN_PASSWORD = 8
 MAX_USER_FAILS = 10          # 同一個帳號（不分來源）連續輸錯 10 次也鎖 10 分鐘
