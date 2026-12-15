@@ -60,23 +60,25 @@
     {% endif %}
 
     {% if sessions %}
-    <div class="cx-sessions">
+    <div class="cx-rl" role="table" aria-label="當天課程">
+        <div class="cx-rl-h" role="row"><span>時間</span><span>課程名稱</span><span>老師</span><span>科目</span><span>上課方式</span><span>報到</span><span>狀態</span><span></span></div>
         {% for s in sessions %}
         {% set started = now_m is not none and now_m >= mins(s.start) %}
         {% set ended = now_m is not none and now_m >= mins(s.end) %}
-        <a data-k="{{ (s.name ~ ' ' ~ s.teacher ~ ' ' ~ s.subject)|lower }}" class="cx-session {{ 'sus' if s.suspended else ('done' if s.checked and s.checked >= s.size else ('now' if started and not ended)) }}"
+        {% set full = s.size and s.checked >= s.size %}
+        <a role="row" data-k="{{ (s.name ~ ' ' ~ s.teacher ~ ' ' ~ s.subject)|lower }}" class="cx-rl-r {{ 'sus' if s.suspended else ('done' if full else ('now' if started and not ended)) }}"
            href="{{ url_for('cls.roll_call', course_id=s.id, day=day.isoformat()) }}">
-            <div class="t"><b>{{ s.start }}</b><small>{{ s.end }}</small></div>
-            <div class="m">
-                <div class="nm">{{ s.name }}</div>
-                <div class="meta">{{ s.teacher }}・{{ s.subject }}{% if s.deduct != 1 %}・每次 {{ s.deduct }} 堂{% endif %}</div>
-                <div class="meta">{{ m.modes(s) }}{% if s.units|selectattr('file')|list %}<span class="cx-chip gold">{{ icon('printer') }} 講義 {{ s.units|selectattr('file')|list|length }}</span>{% endif %}
-                    {% if s.suspended %}<span class="cx-chip bad">停課</span>{% elif started and not ended %}<span class="cx-chip warn">上課中</span>{% endif %}</div>
-                {% if not s.suspended %}
-                <div class="meta" style="justify-content:space-between"><span>已報到 {{ s.checked }} / {{ s.size }} 人</span>{% if s.by_mode %}<span class="cx-muted">{% for bm, bc, bs in s.by_mode %}{{ bm }} {{ bc }}/{{ bs }}{{ '・' if not loop.last }}{% endfor %}</span>{% endif %}</div>
-                <div class="cx-bar {{ 'ok' if s.size and s.checked >= s.size }}"><i style="width: {{ (100 * s.checked / s.size) if s.size else 0 }}%"></i></div>
-                {% endif %}
-            </div>
+            <span class="c-t"><b>{{ s.start }}</b><small>–{{ s.end }}</small></span>
+            <span class="c-n"><b>{{ s.name }}</b>{% if s.deduct != 1 %}<small>每次 {{ s.deduct }} 堂</small>{% endif %}{% if s.units|selectattr('file')|list %}<span class="cx-chip gold">{{ icon('printer') }} 講義 {{ s.units|selectattr('file')|list|length }}</span>{% endif %}</span>
+            <span class="c-te">{{ s.teacher }}</span>
+            <span class="c-s">{{ s.subject }}</span>
+            <span class="c-m">{{ m.modes(s) }}</span>
+            <span class="c-a">{% if s.suspended %}<span class="cx-muted">—</span>{% else %}
+                <span class="c-an"><b>{{ s.checked }}</b> / {{ s.size }} 人</span>
+                <span class="cx-bar {{ 'ok' if full }}"><i style="width: {{ (100 * s.checked / s.size) if s.size else 0 }}%"></i></span>
+                {% if s.by_mode %}<small class="cx-muted">{% for bm, bc, bs in s.by_mode %}{{ bm.replace('站前校', '').replace('校', '') }} {{ bc }}/{{ bs }}{{ '・' if not loop.last }}{% endfor %}</small>{% endif %}{% endif %}</span>
+            <span class="c-st">{% if s.suspended %}<span class="cx-chip bad">停課</span>{% elif full %}<span class="cx-chip ok">已到齊</span>{% elif started and not ended %}<span class="cx-chip warn">上課中</span>{% elif s.checked %}<span class="cx-chip">點名中</span>{% elif ended %}<span class="cx-chip">已下課</span>{% else %}<span class="cx-muted">未開始</span>{% endif %}</span>
+            <span class="c-go">點名 ›</span>
         </a>
         {% endfor %}
     </div>
@@ -93,7 +95,7 @@
     f.querySelectorAll('select').forEach(function (el) { el.addEventListener('change', function () { f.submit(); }); });
     // 關鍵字邊打邊篩（按 Enter 送出）
     var qi = document.getElementById('rf-q'), none = document.getElementById('rf-none');
-    var cards = document.querySelectorAll('.cx-session[data-k]');
+    var cards = document.querySelectorAll(".cx-rl-r[data-k]");
     qi.addEventListener('input', function () {
         var ws = qi.value.trim().toLowerCase().split(/\s+/).filter(Boolean), shown = 0;
         cards.forEach(function (c) {
