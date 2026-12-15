@@ -115,7 +115,7 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
 <div class="panel">
   <h2>{{ icon('shield') }} 打卡區管理者</h2>
   <p class="muted">打卡區管理者可發布公告、查看全體員工工時並修正打卡、審核排班、查閱員工資料與證件照片。
-    {{ owner_name }}（擁有者）與 admin 帳號具備全部權限，固定為管理者。{% if owner %}新進同仁請先於登入頁「申請工作人員帳號」，經「工作人員帳號」開通後即會列於下方，再點選「設為打卡區管理者」。{% else %}僅擁有者或 admin 帳號可更改。{% endif %}</p>
+    {{ owner_name }}（擁有者）與 admin 帳號具備全部權限，固定為管理者。{% if owner %}新進同仁請先於登入頁「申請工作人員／教師帳號」，經「工作人員帳號」開通後即會列於下方，再點選「設為打卡區管理者」。{% else %}僅擁有者或 admin 帳號可更改。{% endif %}</p>
   <table class="t cards"><thead><tr><th>帳號</th><th>後台身分</th><th>打卡區</th><th></th></tr></thead><tbody>
   {% for a in accounts %}
   <tr><td><b>{{ a.name }}</b> <span class="muted">{{ a.username }}</span></td>

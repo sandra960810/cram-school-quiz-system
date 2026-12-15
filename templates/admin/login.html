@@ -12,7 +12,7 @@
         <p class="muted">忘記密碼：工作人員請洽管理者重設；管理者請洽系統管理人員協助。</p>
         <button class="btn">登入</button>
     </form>
-    <p class="muted" style="margin-top:14px">尚無帳號：<a href="{{ url_for('admin.register_staff') }}">申請工作人員帳號</a>（送出後須由管理者開通）</p>
+    <p class="muted" style="margin-top:14px">尚無帳號：<a href="{{ url_for('admin.register_staff') }}">申請工作人員／教師帳號</a>（送出後須由管理者審核開通）</p>
     {% if can_setup %}<p class="muted" style="margin-top:14px">目前無可用的管理者帳號：<a href="{{ url_for('admin.setup') }}">建立管理者帳號</a></p>{% endif %}
 </div>
 {% endblock %}

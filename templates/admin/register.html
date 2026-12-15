@@ -1,23 +1,39 @@
 {% extends 'admin/base.html' %}
-{% block title %}申請工作人員帳號{% endblock %}
+{% block title %}申請工作人員／教師帳號{% endblock %}
 {% block body %}
-<div class="hero"><h1>{{ icon('users') }} 申請工作人員帳號</h1>
-<p>請自行設定帳號與密碼，送出後由任一位管理者開通，開通後即可登入後台。</p></div>
+<div class="hero"><h1>{{ icon('users') }} 申請工作人員／教師帳號</h1>
+<p>請自行設定帳號與密碼，送出後由管理者審核開通，開通後即可登入後台。學生請改至 <a href="{{ url_for('accounts.register_page') }}">學生註冊</a>。</p></div>
+<style>
+.rolepick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.rolepick label { display: block; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; background: #fff; }
+.rolepick label:has(input:checked) { border-color: var(--primary); background: var(--primary-50); }
+.rolepick input { accent-color: var(--primary); margin: 0 6px 0 0; }
+.rolepick b { font-size: 15px; }
+.rolepick span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+</style>
 <div class="panel" style="max-width:460px">
 {% if done %}
-    <div class="flash ok">已送出申請：帳號「{{ vals.username }}」。<br>請通知管理者至「工作人員帳號」頁開通，開通後請以此組帳號密碼登入。</div>
+    <div class="flash ok">已送出{{ apply_roles[vals.apply_role] }}帳號申請：帳號「{{ vals.username }}」。<br>管理者審核開通後，請以此組帳號密碼登入。</div>
     <a class="btn ghost" href="{{ url_for('admin.login') }}">返回登入頁</a>
 {% else %}
     {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
     <form method="post">
         <input type="hidden" name="csrf" value="{{ reg_csrf }}">
         <div style="position:absolute;left:-9999px" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+        <label class="f">申請身分</label>
+        <div class="rolepick">{% for k, n in apply_roles.items() %}
+            <label><input type="radio" name="apply_role" value="{{ k }}" {{ 'checked' if vals.apply_role == k }} required><b>{{ n }}</b>
+                <span>{{ '櫃台、行政、課務' if k == 'staff' else '授課老師，上傳課程講義' }}</span></label>{% endfor %}</div>
         <label class="f">帳號 <span class="tip">英文小寫字母或數字，例如 amy</span></label>
         <input type="text" name="username" value="{{ vals.username }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
         <label class="f">名稱 <span class="tip">供管理者辨識，例如 林小姐</span></label>
         <input type="text" name="name" value="{{ vals.name }}" maxlength="30" required>
-        <label class="f">校區或職務 <span class="tip">選填，便於管理者確認身分</span></label>
-        <input type="text" name="note" value="{{ vals.note }}" maxlength="100" placeholder="例如 桃園站前 櫃台">
+        <label class="f">任職校區</label>
+        <select name="campus" required><option value="">請選擇</option>{% for c in campuses + ['線上'] %}<option {{ 'selected' if vals.campus == c }}>{{ c }}</option>{% endfor %}</select>
+        <label class="f">聯絡電話</label>
+        <input type="tel" name="phone" value="{{ vals.phone }}" maxlength="20" inputmode="tel" required>
+        <label class="f">備註 <span class="tip">選填，例如職務或任教科目</span></label>
+        <input type="text" name="note" value="{{ vals.note }}" maxlength="100" placeholder="例如 櫃台、多益老師">
         <label class="f">密碼 <span class="tip">至少 {{ min_pw }} 個字元</span></label>
         <input type="password" name="password" autocomplete="new-password" required>
         <label class="f">再次輸入密碼</label>
