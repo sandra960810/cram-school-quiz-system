@@ -61,7 +61,7 @@
                 <div class="meta">{{ m.modes(s) }}{% if s.units|selectattr('file')|list %}<span class="cx-chip gold">{{ icon('printer') }} 講義 {{ s.units|selectattr('file')|list|length }}</span>{% endif %}
                     {% if s.suspended %}<span class="cx-chip bad">停課</span>{% elif started and not ended %}<span class="cx-chip warn">上課中</span>{% endif %}</div>
                 {% if not s.suspended %}
-                <div class="meta" style="justify-content:space-between"><span>已報到 {{ s.checked }} / {{ s.size }} 人</span></div>
+                <div class="meta" style="justify-content:space-between"><span>已報到 {{ s.checked }} / {{ s.size }} 人</span>{% if s.by_mode %}<span class="cx-muted">{% for bm, bc, bs in s.by_mode %}{{ bm }} {{ bc }}/{{ bs }}{{ '・' if not loop.last }}{% endfor %}</span>{% endif %}</div>
                 <div class="cx-bar {{ 'ok' if s.size and s.checked >= s.size }}"><i style="width: {{ (100 * s.checked / s.size) if s.size else 0 }}%"></i></div>
                 {% endif %}
             </div>

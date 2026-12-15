@@ -634,9 +634,22 @@ def sessions_on(day, branch=''):
         co['checked'] = q1('SELECT COUNT(*) n FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL',
                            (co['id'], day.isoformat()))['n']
         co['size'] = class_size(co['id'])
+        co['by_mode'] = mode_counts(co, day) if len(co['modes']) > 1 else []
         co['units'] = [dict(r) for r in q('SELECT * FROM course_units WHERE course_id=? AND active=1 ORDER BY sort, id', (co['id'],))]
         out.append(co)
     return out
+
+
+def mode_counts(co, day):
+    """線上與實體同時上課的課程：依學員選的上課方式分組，各組已報到／選課人數。
+    回 [(上課方式, 已報到, 選課人數)]，照課程設定的方式排，選課資料裡有但課程已拿掉的方式排最後。"""
+    size = {r['mode']: r['n'] for r in q('SELECT e.mode, COUNT(*) n FROM enrollments e JOIN learners l ON l.id=e.learner_id '
+                                         "WHERE e.course_id=? AND e.removed_at IS NULL AND l.status<>'demo' GROUP BY e.mode", (co['id'],))}
+    done = {r['mode']: r['n'] for r in q('SELECT e.mode, COUNT(*) n FROM attendance a JOIN enrollments e ON e.learner_id=a.learner_id '
+                                         'AND e.course_id=a.course_id AND e.removed_at IS NULL '
+                                         'WHERE a.course_id=? AND a.day=? AND a.cancelled_at IS NULL GROUP BY e.mode', (co['id'], day.isoformat()))}
+    order = list(co['modes']) + sorted(m for m in size if m not in co['modes'])
+    return [(m, done.get(m, 0), size.get(m, 0)) for m in order if m in co['modes'] or size.get(m)]
 
 
 def roll(co, day):
@@ -662,7 +675,7 @@ def roll(co, day):
     return rows
 
 
-def check_in(c, lid, co, day, mode):
+def check_in(c, lid, co, day, mode, enrolled=None):
     """報到一位學員：找卡、扣堂、寫紀錄。回 (成功?, 訊息)。"""
     if c.execute('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
                  (lid, co['id'], day.isoformat())).fetchone():
@@ -675,7 +688,8 @@ def check_in(c, lid, co, day, mode):
         c.execute('UPDATE card_subjects SET used=used+? WHERE card_id=? AND subject_id=?', (deducted, card_id, co['subject_id']))
     c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, by, at) VALUES (?,?,?,?,?,?,?,?,?)',
               (lid, co['id'], day.isoformat(), mode, card_id, co['subject_id'], deducted, who(), now_str()))
-    log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」（{mode}）報到" + (f'，扣 {deducted} 堂' if deducted else '，不限堂數不扣堂'))
+    note = f'，原選{enrolled}、本堂改{mode}' if enrolled and enrolled != mode else ''
+    log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」（{mode}）報到" + note + (f'，扣 {deducted} 堂' if deducted else '，不限堂數不扣堂'))
     return True, ''
 
 
@@ -863,7 +877,11 @@ def roll_call(course_id):
                     e = c.execute('SELECT mode FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (lid, course_id)).fetchone()
                     if not e:
                         continue
-                    good, why = check_in(c, lid, co, day, e['mode'])
+                    # 同時開線上與實體的課：當天可以改用別的方式上（例如原選台北、今天改線上），照當天的方式記
+                    mode = request.form.get(f'mode_{lid}') or e['mode']
+                    if mode not in co['modes'] and mode != e['mode']:
+                        mode = e['mode']
+                    good, why = check_in(c, lid, co, day, mode, enrolled=e['mode'])
                     if good:
                         ok += 1
                     else:
@@ -887,7 +905,12 @@ def roll_call(course_id):
                           (now_str(), course_id, day.isoformat()))
             flash('已取消停課', 'ok')
         return redirect(url_for('cls.roll_call', course_id=course_id, day=day.isoformat()))
-    return render_template('classes/roll.html', co=co, day=day, rows=roll(co, day), sus=suspended(course_id, day),
+    rows = roll(co, day)
+    hybrid = len(co['modes']) > 1
+    order = list(co['modes']) + sorted({r['mode'] for r in rows} - set(co['modes']))
+    groups = ([(m, [r for r in rows if r['mode'] == m]) for m in order if m in co['modes'] or any(r['mode'] == m for r in rows)]
+              if hybrid else [('', rows)])
+    return render_template('classes/roll.html', co=co, day=day, rows=rows, groups=groups, hybrid=hybrid, sus=suspended(course_id, day),
                            runs=runs_on(co, day), today=today(), units=course_units(course_id), printable=unit_printable)
 
 

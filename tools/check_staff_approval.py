@@ -124,6 +124,20 @@ check(boss.get('/admin/staff/review/tom').status_code == 302, '處理過的申�
 r = boss.post('/admin/staff/amy', data={'csrf': 'tok', 'action': 'make_teacher'})
 check(r.status_code == 302 and users()['amy']['role'] == 'teacher', '變更為教師不會出錯')
 
+print('擁有者切換視角')
+boss = client_as('boss')
+html = boss.get('/admin/').get_data(as_text=True)
+check('class="sd-view"' in html, '擁有者左下角有視角切換')
+check('class="sd-view"' not in client_as('mary').get('/admin/').get_data(as_text=True), '其他人沒有視角切換')
+check(client_as('mary').post('/admin/view-as', data={'csrf': 'tok', 'role': 'admin'}).status_code == 403, '其他人不能切換視角')
+boss.post('/admin/view-as', data={'csrf': 'tok', 'role': 'teacher'})
+check(boss.get('/admin/students').status_code == 302 and boss.get('/admin/staff').status_code in (302, 403), '老師視角只能用老師的功能')
+boss.post('/admin/view-as', data={'csrf': 'tok', 'role': 'staff'})
+check(boss.get('/admin/students').status_code == 200 and boss.get('/admin/staff').status_code == 403, '工作人員視角可以審核學生、不能管理帳號')
+boss.post('/admin/view-as', data={'csrf': 'tok', 'role': 'admin'})
+check(boss.get('/admin/staff').status_code == 200, '切回管理者恢復全部功能')
+check(users()['boss']['role'] == 'admin', '切換視角不會改到帳號本身的身分')
+
 print()
 if failures:
     print(f'有 {len(failures)} 項失敗：')

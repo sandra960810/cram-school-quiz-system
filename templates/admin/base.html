@@ -57,6 +57,10 @@
         .tb-role.admin { background: var(--warn-50); color: var(--warn-ink); }
         .tb-role.viewer { background: var(--line); color: var(--muted); }
         .sd-acts { display: flex; gap: 6px; }
+        .sd-view { display: flex; align-items: center; gap: 4px; margin: 0; padding: 3px; border-radius: 999px; background: var(--surface-2); }
+        .sd-view span { font-size: 12px; color: var(--muted); padding: 0 6px; white-space: nowrap; }
+        .sd-view button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 6px 4px; font: inherit; font-size: 12px; font-weight: bold; color: var(--muted); cursor: pointer; white-space: nowrap; }
+        .sd-view button.on { background: var(--primary); color: #fff; }
         .sd-acts form { margin: 0; flex: 1; display: flex; }
         .tb-act { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff;
                   color: var(--ink); text-decoration: none; font: inherit; font-size: 13px; font-weight: bold; cursor: pointer; white-space: nowrap; }
@@ -212,6 +216,12 @@
     </nav>
     <div class="sd-me">
         <span class="sd-who">{{ icon('user') }}<span class="tb-name">{{ me.name }}</span><span class="tb-role {{ me.role }}">{{ staff_roles[me.role] }}</span></span>
+        {% if me.can_switch_view %}
+        <form class="sd-view" method="post" action="{{ url_for('admin.view_as') }}" aria-label="切換視角">
+            <input type="hidden" name="csrf" value="{{ admin_csrf }}"><span>視角</span>
+            {% for vr in ('admin', 'staff', 'teacher') %}<button name="role" value="{{ vr }}" class="{{ 'on' if (me.view_as or 'admin') == vr }}">{{ staff_roles[vr] }}</button>{% endfor %}
+        </form>
+        {% endif %}
         <span class="sd-acts">
             <a class="tb-act" href="{{ url_for('admin.change_password') }}">{{ icon('lock') }} 修改密碼</a>
             <form method="post" action="{{ url_for('admin.logout') }}"><button class="tb-act">{{ icon('x-circle') }} 登出</button></form>
