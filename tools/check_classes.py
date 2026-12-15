@@ -359,6 +359,21 @@ check(q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at I
 r = stu.post(f'/classes/{st_id}/pick', data={f'c_{c_read2}': '線上'})
 check(r.status_code == 400, '學生頁沒有 csrf 的送出被擋')
 
+print('線上上課資訊（選線上的學生自動看到上課連結與會議號碼）')
+with classes.Tx() as c:
+    c.execute("UPDATE courses SET live_url='https://zoom.us/j/9988776655', meeting='會議 ID 998 877 6655 密碼 rd2' WHERE id=?", (c_read2,))
+check(q1('SELECT live_url FROM courses WHERE id=?', (c_read2,))['live_url'] == 'https://zoom.us/j/9988776655', '後台設定課程的上課連結與會議號碼')
+check('998 877 6655' not in body(stu.get(f'/classes/{st_id}')), '還沒選這門課看不到會議號碼')
+stu.post(f'/classes/{st_id}/pick', data={'csrf': tok, f'c_{c_read2}': '台北站前校'})
+check('998 877 6655' not in body(stu.get(f'/classes/{st_id}')), '選實體上課看不到線上會議號碼')
+r = stu.post(f'/classes/{st_id}/pick', data={'csrf': tok, f'c_{c_read2}': '線上'})
+check(r.status_code == 302 and r.headers['Location'].endswith('#online'), '選線上課儲存後直接帶到「我的線上教室」')
+h = body(stu.get(f'/classes/{st_id}'))
+check('我的線上教室' in h and 'https://zoom.us/j/9988776655' in h and '998 877 6655' in h and '進入教室' in h, '學生看到上課連結、會議號碼與「進入教室」')
+check('上課連結尚未提供' in h, '尚未設定連結的線上課提示櫃台設定後顯示')
+check('尚未設定上課連結' in body(amy.get(f'/admin/classes/course/{c_conv}')), '後台課程頁提醒線上課尚未設定上課連結')
+stu.post(f'/classes/{st_id}/pick', data={'csrf': tok, f'c_{c_read2}': ''})
+
 print('雲端補課')
 missed, ahead = classes.makeup_options(lid)
 past = [x for x in missed if x['id'] == c_kor]

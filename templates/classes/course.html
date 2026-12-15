@@ -95,7 +95,10 @@
                     <tr><td class="cx-muted">開課期間</td><td>{{ co.start_date or '—' }} ～ {{ co.end_date or '持續' }}</td></tr>
                     {% if co.level %}<tr><td class="cx-muted">程度</td><td>{{ co.level }}</td></tr>{% endif %}
                     <tr><td class="cx-muted">雲端補課連結</td><td>{% if co.replay_url %}<a class="cx-link" href="{{ co.replay_url }}" target="_blank" rel="noopener">開啟</a>{% else %}<span class="cx-muted">尚未設定</span>{% endif %}</td></tr>
-                    {% if co.live_url %}<tr><td class="cx-muted">直播連結</td><td><a class="cx-link" href="{{ co.live_url }}" target="_blank" rel="noopener">開啟</a></td></tr>{% endif %}
+                    {% if '線上' in co.modes or co.live_url or co.meeting %}<tr><td class="cx-muted">線上上課</td><td>
+                        {% if co.live_url %}<a class="cx-link" href="{{ co.live_url }}" target="_blank" rel="noopener">開啟上課連結</a>{% endif %}
+                        {% if co.meeting %}<div style="white-space:pre-wrap">{{ co.meeting }}</div>{% endif %}
+                        {% if not co.live_url and not co.meeting %}<span class="cx-chip warn">尚未設定上課連結</span> <span class="cx-muted">選線上的學生將看不到上課方式</span>{% endif %}</td></tr>{% endif %}
                     {% if co.note %}<tr><td class="cx-muted">備註</td><td>{{ co.note }}</td></tr>{% endif %}
                 </table>
             </div>

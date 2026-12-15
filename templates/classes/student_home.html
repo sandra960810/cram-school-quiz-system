@@ -79,11 +79,14 @@
     <div class="sa-next">
         <div class="sa-next-d {{ 'today' if co.day == today }}"><small>{{ '今天' if co.day == today else '週' ~ co.wd }}</small><b>{{ co.start }}</b></div>
         <div class="m"><small>下一堂課</small><b>{{ co.name }}</b><span>{{ co.day.month }}/{{ co.day.day }}・{{ co.start }}–{{ co.end }}・{{ co.teacher }}・<span class="cx-chip {{ 'online' if co.mode == '線上' }}">{{ co.mode }}</span></span></div>
-        {% if co.day == today and co.mode == '線上' and co.live_url %}<a class="cx-btn go sm" href="{{ co.live_url }}" target="_blank" rel="noopener">進入直播</a>
+        {% if co.day == today and co.mode == '線上' and co.live_url %}<a class="cx-btn go sm" href="{{ co.live_url }}" target="_blank" rel="noopener">進入教室</a>
         {% elif co.day >= today and co.id in ahead|map(attribute='id')|list %}<a class="cx-btn sm" href="#makeup" data-go="makeup">無法出席？</a>{% endif %}
     </div>
     {% endif %}
-    {{ sa.seg([('week', '課表資訊', none), ('makeup', '雲端補課', missed|length), ('units', '講義', none)]) }}
+    {# 線上教室（2026-12-15 使用者要求「學生選該課程後需要自動給該課程的線上連結或 Zoom 會議代碼」）：選了線上上課的課程，儲存選課後自動列出上課連結與會議號碼 #}
+    {% set ons = namespace(ids=[], rows=[]) %}
+    {% for co in mine|selectattr('mode', 'equalto', '線上')|sort(attribute='start')|sort(attribute='weekday') %}{% if co.id not in ons.ids %}{% set ons.ids = ons.ids + [co.id] %}{% set ons.rows = ons.rows + [co] %}{% endif %}{% endfor %}
+    {{ sa.seg([('week', '課表資訊', none)] + ([('online', '線上教室', ons.rows|length)] if ons.rows else []) + [('makeup', '雲端補課', missed|length), ('units', '講義', none)]) }}
     <section class="cx-card sa-pane" id="week">
         <h2>{{ icon('calendar') }} {{ days[0].month }}/{{ days[0].day }} – {{ days[6].month }}/{{ days[6].day }} 課表
             <span class="r"><a class="cx-round" style="display:inline-grid;width:32px;height:32px" href="{{ url_for('cls.my_classes', student_id=student.id, week=(days[0] - timedelta(days=7)).isoformat()) }}#week">‹</a>
@@ -99,15 +102,23 @@
                     {% if co.suspended %}<span class="cx-chip bad">停課</span>
                     {% elif co.cloud %}<span class="cx-chip cloud">已改雲端補課</span>
                     {% elif co.done %}<span class="cx-chip ok">已上課</span>
-                    {% elif co.day == today %}<span class="cx-chip warn">今天</span>{% if co.mode == '線上' and co.live_url %}<a class="cx-btn sm go" href="{{ co.live_url }}" target="_blank" rel="noopener">進入直播</a>{% endif %}
+                    {% elif co.day == today %}<span class="cx-chip warn">今天</span>{% if co.mode == '線上' and co.live_url %}<a class="cx-btn sm go" href="{{ co.live_url }}" target="_blank" rel="noopener">進入教室</a>{% endif %}
                     {% elif co.day < today %}<span class="cx-chip">未到課</span>{% endif %}
                 </div>
             </li>{% endfor %}</ul>
         {% else %}<div class="cx-empty">這一週沒有課。{% if not mine %}<br><a class="cx-btn go" href="{{ url_for('cls.pick_courses', student_id=student.id) }}" style="margin-top:10px">去選課</a>{% endif %}</div>{% endif %}
-        {% set meet = mine|selectattr('mode', 'equalto', '線上')|selectattr('meeting')|list %}
-        {% if meet %}<details class="cx-more"><summary>線上課的會議資訊</summary>
-            <ul class="cx-log">{% for co in meet %}<li><span><b>{{ co.name }}</b><br><span class="cx-muted" style="white-space:pre-wrap">{{ co.meeting }}</span>{% if co.live_url %}<br><a class="cx-link" href="{{ co.live_url }}" target="_blank" rel="noopener">開啟直播連結</a>{% endif %}</span></li>{% endfor %}</ul></details>{% endif %}
     </section>
+    {% if ons.rows %}
+    <section class="cx-card sa-pane sa-online" id="online">
+        <h2>{{ icon('monitor') }} 我的線上教室 <span class="r cx-muted">{{ ons.rows|length }} 門</span></h2>
+        <ul>{% for co in ons.rows %}
+            <li><div class="m"><b>{{ co.name }}</b><small>每週{{ co.wd }} {{ co.start }}–{{ co.end }}・{{ co.teacher }}</small>
+                {% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}
+                {% if not co.live_url and not co.meeting %}<div class="mt cx-muted">上課連結尚未提供，櫃台設定後即顯示於此。</div>{% endif %}</div>
+                {% if co.live_url %}<a class="cx-btn sm {{ 'go' if co.day == today else 'dark' }}" href="{{ co.live_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 進入教室</a>{% endif %}
+            </li>{% endfor %}</ul>
+    </section>
+    {% endif %}
     <section class="cx-card sa-pane" id="makeup">
         <h2>{{ icon('monitor') }} 雲端補課</h2>
         <div class="cs-note">無法到課或已經缺課時，按「改看雲端補課」即完成，<b>無須通知櫃台</b>。這一堂照常從總堂數扣，並顯示課程錄影。
