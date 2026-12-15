@@ -2,9 +2,10 @@
    上方 APP 標題列、總堂數錢包卡（和後台學員頁同一套「所有有效方案共用總堂數」）、頁內分段切換。
    用法：{% import 'classes/_student_app.html' as sa with context %} #}
 
-{% macro appbar(title, sub='') -%}
+{% macro appbar(title, sub='', back=none) -%}
 <header class="sa-bar">
-    <a class="sa-home" href="{{ url_for('dashboard', student_id=student.id) }}" aria-label="回到學習主頁">{{ icon('home') }}</a>
+    {% if back %}<a class="sa-home" href="{{ back }}" aria-label="返回">‹</a>
+    {% else %}<a class="sa-home" href="{{ url_for('dashboard', student_id=student.id) }}" aria-label="回到學習主頁">{{ icon('home') }}</a>{% endif %}
     <div class="sa-t"><b>{{ title }}</b>{% if sub %}<small>{{ sub }}</small>{% endif %}</div>
     <span class="sa-me" title="{{ student.display_name }}">{{ (student.display_name or '?')[:1] }}</span>
 </header>

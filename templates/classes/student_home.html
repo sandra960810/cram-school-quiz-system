@@ -94,9 +94,9 @@
             <a class="cx-round" style="display:inline-grid;width:32px;height:32px" href="{{ url_for('cls.my_classes', student_id=student.id, week=(days[0] + timedelta(days=7)).isoformat()) }}#week">›</a></span></h2>
         {% set wk = mine|selectattr('runs')|list %}
         {% if wk %}<ul class="cs-list">{% for co in wk|sort(attribute='start')|sort(attribute='weekday') %}
-            <li class="cs-item">
+            <li class="cs-item sc-link">
                 <div class="cs-date {{ 'today' if co.day == today }}"><b>{{ co.day.day }}</b><small>週{{ co.wd }}</small></div>
-                <div class="m"><b>{{ co.name }}</b>
+                <div class="m"><a class="sc-a" href="{{ url_for('cls.my_course', student_id=student.id, course_id=co.id, day=co.day.isoformat()) }}"><b>{{ co.name }}</b></a>
                     <div class="meta">{{ co.start }}–{{ co.end }}・{{ co.teacher }}・<span class="cx-chip {{ 'online' if co.mode == '線上' }}">{{ co.mode }}</span></div></div>
                 <div class="a">
                     {% if co.suspended %}<span class="cx-chip bad">停課</span>
@@ -104,6 +104,7 @@
                     {% elif co.done %}<span class="cx-chip ok">已上課</span>
                     {% elif co.day == today %}<span class="cx-chip warn">今天</span>{% if co.mode == '線上' and co.live_url %}<a class="cx-btn sm go" href="{{ co.live_url }}" target="_blank" rel="noopener">進入教室</a>{% endif %}
                     {% elif co.day < today %}<span class="cx-chip">未到課</span>{% endif %}
+                    <span class="sc-chev" aria-hidden="true">›</span>
                 </div>
             </li>{% endfor %}</ul>
         {% else %}<div class="cx-empty">這一週沒有課。{% if not mine %}<br><a class="cx-btn go" href="{{ url_for('cls.pick_courses', student_id=student.id) }}" style="margin-top:10px">去選課</a>{% endif %}</div>{% endif %}
@@ -112,7 +113,7 @@
     <section class="cx-card sa-pane sa-online" id="online">
         <h2>{{ icon('monitor') }} 我的線上教室 <span class="r cx-muted">{{ ons.rows|length }} 門</span></h2>
         <ul>{% for co in ons.rows %}
-            <li><div class="m"><b>{{ co.name }}</b><small>每週{{ co.wd }} {{ co.start }}–{{ co.end }}・{{ co.teacher }}</small>
+            <li><div class="m"><a class="cx-link" href="{{ url_for('cls.my_course', student_id=student.id, course_id=co.id) }}"><b>{{ co.name }}</b></a><small>每週{{ co.wd }} {{ co.start }}–{{ co.end }}・{{ co.teacher }}</small>
                 {% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}
                 {% if not co.live_url and not co.meeting %}<div class="mt cx-muted">上課連結尚未提供，櫃台設定後即顯示於此。</div>{% endif %}</div>
                 {% if co.live_url %}<a class="cx-btn sm {{ 'go' if co.day == today else 'dark' }}" href="{{ co.live_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 進入教室</a>{% endif %}
@@ -150,7 +151,7 @@
         <h2>{{ icon('file') }} 課程單元・講義 <span class="r cx-muted">已選 {{ mine|length }} 門</span></h2>
         {% for co in mine %}
         <div class="cs-unit-co">
-            <div class="cs-unit-h"><b>{{ co.name }}</b><span class="cx-muted">週{{ co.wd }} {{ co.start }}・{{ co.teacher }}・<span class="cx-chip {{ 'online' if co.mode == '線上' }}">{{ co.mode }}</span></span></div>
+            <div class="cs-unit-h"><a class="cx-link" href="{{ url_for('cls.my_course', student_id=student.id, course_id=co.id) }}"><b>{{ co.name }}</b></a><span class="cx-muted">週{{ co.wd }} {{ co.start }}・{{ co.teacher }}・<span class="cx-chip {{ 'online' if co.mode == '線上' }}">{{ co.mode }}</span></span></div>
             {% if co.units %}<ul class="cs-units">{% for u in co.units %}<li>
                 <span class="t"><b>{{ u.title }}</b>{% if u.note %}<small>{{ u.note }}</small>{% endif %}</span>
                 <span class="a">{% if u.video_url %}<a class="cx-btn sm" href="{{ u.video_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 影片</a>{% endif %}
