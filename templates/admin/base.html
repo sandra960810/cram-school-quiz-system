@@ -152,13 +152,13 @@
         </div>
         {# 兩個區塊做成兩張卡片（2026-12 使用者要求）：打卡區、AI學習系統管理後台；在管理後台裡才顯示它的分頁 #}
         {% if nav_tab != 'hub' %}{# 首頁本身就是兩張大卡片，上面不重複放（2026-12 使用者要求） #}
-        <div class="tb-areas">
+        <div class="tb-areas" {% if not cls_open() %}style="grid-template-columns:1fr 1fr"{% endif %}>
             <a class="tb-area {{ 'on' if nav_tab == 'hr' }}" href="{{ url_for('hr.home') }}">
                 <span class="tb-area-ic">{{ icon('clock') }}</span>
                 <span class="tb-area-tx"><b>打卡區</b><small>打卡・公告・排班・工時</small></span></a>
-            <a class="tb-area {{ 'on' if nav_tab == 'cls' }}" href="{{ url_for('cls.home') }}">
+            {% if cls_open() %}<a class="tb-area {{ 'on' if nav_tab == 'cls' }}" href="{{ url_for('cls.home') }}">
                 <span class="tb-area-ic">{{ icon('calendar') }}</span>
-                <span class="tb-area-tx"><b>排課選課</b><small>點名扣堂・課表・學員方案</small></span></a>
+                <span class="tb-area-tx"><b>排課選課</b><small>點名扣堂・課表・學員方案</small></span></a>{% endif %}
             <a class="tb-area {{ 'on' if nav_tab not in ('hr', 'hub', 'pw', 'cls') }}" href="{{ url_for('admin.students') }}">
                 <span class="tb-area-ic">{{ icon('library') }}</span>
                 <span class="tb-area-tx"><b><span class="tb-long">AI學習系統管理後台</span><span class="tb-short">AI學習系統</span></b><small>學生審核開通{{ '・諮詢名單' if can_view_leads(me) }}{{ '・帳號' if me.role == 'admin' }}</small></span></a>
