@@ -39,7 +39,7 @@
             {% if saved %}<button class="cx-btn sm" name="action" value="reset" formnovalidate onclick="return confirm('放棄修改，依選課與近期出席重新抓名單？')">重新抓名單</button>{% endif %}
         </div>
         {% else %}
-        <a class="cx-btn go" href="{{ url_for('cls.sign_print', course_id=co.id, day=day.isoformat()) }}" target="_blank" rel="noopener">{{ icon('printer') }} 列印</a>
+        <a class="cx-btn go" href="{{ url_for('cls.sign_print', course_id=co.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a>
         {% endif %}
     </form>
 </div>

@@ -15,10 +15,11 @@
     .bar { margin-bottom: 14px; display: flex; gap: 8px; }
     .bar button, .bar a { font: inherit; padding: 8px 18px; border-radius: 999px; border: 1px solid #111; background: #111; color: #fff; cursor: pointer; text-decoration: none; }
     .bar a { background: #fff; color: #111; }
+    .bar button:first-child { background: #fff; color: #111; }
     @media print { .bar { display: none; } body { margin: 0; } @page { size: A4; margin: 12mm; } }
 </style></head>
 <body>
-<div class="bar"><button onclick="window.print()">列印</button><a href="{{ url_for('cls.sign_edit', course_id=co.id, day=day.isoformat()) }}">修改名單</a></div>
+<div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.signsheets') }}')">返回</button><button onclick="window.print()">列印</button><a href="{{ url_for('cls.sign_edit', course_id=co.id, day=day.isoformat()) }}">修改名單</a></div>
 <h1>簽到表｜{{ co.name }}</h1>
 <div class="meta">{{ day.isoformat() }}（{{ '一二三四五六日'[day.weekday()] }}）{{ co.start }}–{{ co.end }}・老師 {{ co.teacher }}・{{ phys|join('、') }}・每次扣 {{ co.deduct }} 堂
     {% if sus %}<br><b>本堂停課{% if sus.reason %}：{{ sus.reason }}{% endif %}</b>{% endif %}</div>

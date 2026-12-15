@@ -26,10 +26,11 @@
     .empty { color: #999; font-size: 11px; text-align: center; padding: 8px 0; }
     .none { color: #555; padding: 20px 0; }
     .foot { font-size: 11px; color: #555; margin-top: 6px; }
+    .bar button:first-child { background: #fff; color: #111; }
     @media print { .bar { display: none; } body { margin: 0; } .sheet + .sheet { margin-top: 0; } @page { size: A4 landscape; margin: 8mm; } }
 </style></head>
 <body>
-<div class="bar"><button onclick="window.print()">列印</button>
+<div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.timetable') }}')">返回</button><button onclick="window.print()">列印</button>
     <span>{% if branch %}{{ branch }}課表{% else %}全部校區，每個校區一頁{% endif %}・僅列進行中與未開課的課程</span></div>
 {% for sh in sheets %}
 <section class="sheet">
@@ -62,4 +63,5 @@
     <div class="foot">教室與線上會議室於「課表管理 › 點選課程 › 修改課程 › 上課方式」設定。</div>
 </section>
 {% else %}<p class="none">目前沒有可列印的課程。</p>{% endfor %}
+<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
 </body></html>

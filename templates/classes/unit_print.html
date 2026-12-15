@@ -19,7 +19,7 @@
     </style>
 </head>
 <body>
-<div class="bar"><b>{{ u.course_name }}｜{{ u.title }}</b>
+<div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.home') }}')">返回</button><b>{{ u.course_name }}｜{{ u.title }}</b>
     <span class="copies">{% if last %}建議列印 <strong>{{ last.copies }}</strong> 份（上次 {{ last.day[5:] }} {{ last.n }} 人－1）{% else %}尚無上次上課紀錄{% endif %}</span>
     {% if kind != 'other' %}<button class="go" type="button" id="pr">列印</button>{% endif %}
     <a href="{{ url_for('cls.unit_file_staff', uid=u.id) }}">下載</a></div>
