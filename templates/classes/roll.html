@@ -45,20 +45,38 @@
         {% if rows %}
         {% set can = rows|rejectattr('att')|selectattr('ok')|list %}
         {% if can and not ro and not sus %}<label class="cx-check" style="margin-bottom:6px"><input type="checkbox" id="all"> 全選尚未報到的學員</label>{% endif %}
-        <ul class="cx-roll">
-            {% for r in rows %}
+        {% if hybrid %}
+        <div class="cx-modes">{% for gm, grows in groups %}
+            <a href="#g-{{ loop.index }}" class="cx-mode"><b>{{ gm }}</b><span>{{ grows|selectattr('att')|list|length }} / {{ grows|length }}</span></a>{% endfor %}</div>
+        <p class="cx-muted" style="margin:0 0 6px">本課程同時開放{{ co.modes|join('、') }}，學員依選課方式分組。當天改用其他方式上課者，請於報到前在右側選擇「本堂上課方式」。</p>
+        {% endif %}
+        {% for gm, grows in groups %}
+        {% if hybrid %}
+        {% set gcan = grows|rejectattr('att')|selectattr('ok')|list %}
+        <div class="cx-group" id="g-{{ loop.index }}"><b>{{ icon('monitor' if gm == '線上' else 'building') }} {{ gm }}</b>
+            <span class="cx-muted">{{ grows|selectattr('att')|list|length }} / {{ grows|length }} 人已報到</span>
+            {% if gcan and not ro and not sus %}<label class="cx-check gall"><input type="checkbox" class="grp-all" data-g="{{ loop.index }}"> 全選本組</label>{% endif %}
+        </div>
+        {% endif %}
+        {% if grows %}
+        <ul class="cx-roll" data-g="{{ loop.index }}">
+            {% for r in grows %}
             {% set cloud = r.att and r.att.mode == '雲端補課' %}
             <li class="{{ 'cloud' if cloud else ('done' if r.att else ('bad' if not r.ok)) }}">
                 <label class="pick">
                     {% if r.att %}<span style="width:24px;text-align:center;color:var(--ok)">✓</span>
                     {% else %}<input type="checkbox" name="lid" value="{{ r.learner.id }}" {{ 'disabled' if not r.ok or ro or sus }}>{% endif %}
                     <span class="who"><b>{{ r.learner.name }}</b>
-                        <small>{{ r.learner.student_no or '' }}{{ '・' if r.learner.student_no }}{{ r.mode }}{% if r.plan %}・{{ r.plan }}{% endif %}</small></span>
+                        <small>{{ r.learner.student_no or '' }}{{ '・' if r.learner.student_no }}{% if not hybrid %}{{ r.mode }}{% else %}選課：{{ r.mode }}{% endif %}{% if r.plan %}・{{ r.plan }}{% endif %}</small></span>
                 </label>
                 <span class="st">
                     {% if cloud %}<span class="cx-chip cloud">雲端補課</span><small class="cx-muted">學生 {{ r.att.at[5:] }} 改</small>
                     {% elif r.att %}<span class="cx-chip ok">已報到{{ '・扣 %d 堂' % r.att.deducted if r.att.deducted }}</span>
+                        {% if r.att.mode != r.mode %}<span class="cx-chip warn">本堂改{{ r.att.mode }}</span>{% endif %}
                     {% elif r.ok %}{{ m.left(r.left, r.unlimited) }}
+                        {% if hybrid and not ro and not sus %}<select class="cx-msel" name="mode_{{ r.learner.id }}" aria-label="本堂上課方式">
+                            {% for mm in co.modes %}<option value="{{ mm }}" {{ 'selected' if mm == r.mode }}>{{ mm if mm == r.mode else '本堂改' ~ mm }}</option>{% endfor %}
+                            {% if r.mode not in co.modes %}<option value="{{ r.mode }}" selected>{{ r.mode }}</option>{% endif %}</select>{% endif %}
                     {% else %}<span class="cx-chip bad">{{ r.problem }}</span>{% endif %}
                     {% if r.att and not ro %}<button class="cx-link" style="font-size:12px" name="att" value="{{ r.att.id }}" formnovalidate onclick="this.form.elements['action'].value='cancel'">取消報到</button>{% endif %}
                     <a class="cx-link" style="font-size:12px" href="{{ url_for('cls.learner_page', lid=r.learner.id) }}">學員頁</a>
@@ -66,6 +84,8 @@
             </li>
             {% endfor %}
         </ul>
+        {% else %}<p class="cx-muted" style="padding:6px 4px 10px">本組尚無學員。</p>{% endif %}
+        {% endfor %}
         <input type="hidden" name="action" value="checkin">
         {% if can and not ro and not sus %}
         <div class="cx-sticky"><span class="info" id="cnt">尚未勾選</span><button class="cx-btn go" id="go" disabled>{{ icon('check-circle') }} 報到並扣堂</button></div>
@@ -91,7 +111,21 @@
     if (!f || !go) return;
     function boxes() { return [].slice.call(f.querySelectorAll('input[name=lid]:not([disabled])')); }
     function upd() { var n = boxes().filter(function (b) { return b.checked; }).length; cnt.textContent = n ? '已勾選 ' + n + ' 位' : '尚未勾選'; go.disabled = !n; }
-    f.addEventListener('change', function (e) { if (e.target === all) boxes().forEach(function (b) { b.checked = all.checked; }); upd(); });
+    f.addEventListener('change', function (e) {
+        if (e.target === all) boxes().forEach(function (b) { b.checked = all.checked; });
+        if (e.target.classList && e.target.classList.contains('grp-all')) {
+            var ul = f.querySelector('ul.cx-roll[data-g="' + e.target.dataset.g + '"]');
+            if (ul) [].slice.call(ul.querySelectorAll('input[name=lid]:not([disabled])')).forEach(function (b) { b.checked = e.target.checked; });
+        }
+        upd();
+    });
+    // 改了本堂上課方式就順便勾選這位學員
+    f.addEventListener('change', function (e) {
+        if (e.target.classList && e.target.classList.contains('cx-msel')) {
+            var box = e.target.closest('li').querySelector('input[name=lid]:not([disabled])');
+            if (box) { box.checked = true; upd(); }
+        }
+    });
     upd();
 })();
 </script>{% endblock %}

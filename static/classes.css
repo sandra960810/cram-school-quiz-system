@@ -345,3 +345,14 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-subtabs a.on { color: var(--ink); border-bottom-color: var(--primary); }
 .cx-subtabs a .n { font-weight: normal; font-size: 12px; margin-left: 4px; color: var(--muted); }
 .cx-pills[hidden], .cx-filter[hidden] { display: none !important; }
+
+/* 線上與實體同時上課的點名（2026-12-15）：依上課方式分組 */
+.cx-modes { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 10px; }
+.cx-mode { display: inline-flex; align-items: baseline; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--surface-2); color: var(--ink); text-decoration: none; font-size: 14px; }
+.cx-mode span { color: var(--muted); font-size: 13px; }
+.cx-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 2px; padding: 8px 6px; border-bottom: 2px solid var(--ink); }
+.cx-group b { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; }
+.cx-group b svg { width: 18px; height: 18px; color: var(--accent); }
+.cx-group .gall { margin-left: auto; font-size: 14px; }
+.cx-msel { font-size: 13px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); background: #fff; max-width: 150px; }
+@media (max-width: 640px) { .cx-msel { font-size: 16px; } }

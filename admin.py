@@ -62,8 +62,10 @@ _fails = {}   # 'ip:…'、'ipuser:…'、'user:…' → [連續失敗次數, �
 ROLES = {'admin': '管理者', 'staff': '工作人員', 'viewer': '唯讀人員', 'teacher': '教師'}
 # 教師（2026-12-15 使用者要求「老師的功能只能上傳講義」）：排課選課只能開課表（找自己的課）與課程單元（上傳、修改、下架講義），
 # 不能點名報到、看出席、看班級學生；打卡區照常使用
-TEACHER_ENDPOINTS = ('admin.home', 'admin.change_password', 'admin.logout', 'cls.timetable', 'cls.course_page',
+TEACHER_ENDPOINTS = ('admin.home', 'admin.change_password', 'admin.logout', 'admin.view_as', 'cls.timetable', 'cls.course_page',
                      'cls.unit_file_staff')
+# 擁有者可以切換的視角
+VIEW_ROLES = ('admin', 'staff', 'teacher')
 USERNAME_RE = re.compile(r'[a-z0-9][a-z0-9._-]{2,29}')
 MIN_PASSWORD = 8
 MAX_USER_FAILS = 10          # 同一個帳號（不分來源）連續輸錯 10 次也鎖 10 分鐘
@@ -192,9 +194,18 @@ def current_user():
     user = None
     name = session.get('admin_user')
     if name and time.time() - session.get('admin_at', 0) < STAFF_SESSION_SECONDS:
-        u = _load_users().get(name)
+        users = _load_users()
+        u = users.get(name)
         if u and u.get('active') and u.get('version') and session.get('admin') == u['version']:
             user = dict(u, username=name)
+            # 擁有者可以切換「管理者／工作人員／老師」視角（2026-12-15 使用者要求），看各身分的畫面與權限；
+            # 擁有者身分不變（諮詢名單、尚未開放的排課選課照樣看得到）
+            if name == owner_of(users):
+                user['can_switch_view'] = True
+                view = session.get('view_as')
+                if view in VIEW_ROLES and view != 'admin':
+                    user['role'] = view
+                    user['view_as'] = view
     g.staff_user = user
     return user
 
@@ -808,6 +819,23 @@ def staff_review(username):
                      key=lambda v: v.get('created_at', ''))
     return render_template('admin/staff_review.html', u={**u, 'username': username}, pending=pending,
                            role_desc=ROLE_DESC, apply_roles=APPLY_ROLES)
+
+
+@bp.route('/view-as', methods=['POST'])
+@login_required
+def view_as():
+    """擁有者切換視角：管理者、工作人員、老師。只換畫面與權限，不換帳號。"""
+    u = current_user()
+    role = request.form.get('role')
+    if not u.get('can_switch_view') or role not in VIEW_ROLES:
+        abort(403)
+    if role == 'admin':
+        session.pop('view_as', None)
+    else:
+        session['view_as'] = role
+    g.pop('staff_user', None)
+    flash(f'已切換為{ROLES[role]}視角' + ('' if role == 'admin' else '（可隨時由左下角切回管理者）'))
+    return redirect(url_for('admin.home'))
 
 
 # ---------------------------------------------------------------------------

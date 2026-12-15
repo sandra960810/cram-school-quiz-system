@@ -20,6 +20,16 @@
     .ops input[type=text] { width: 150px; padding: 6px 8px; font-size: 13px; }
     .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0 12px; }
     @media (max-width: 760px) { .row3 { grid-template-columns: 1fr 1fr; } table.st thead { display: none; } table.st td { display: block; border: none; padding: 4px 0; } table.st tr { display: block; border-bottom: 1px solid var(--line); padding: 10px 0; } }
+    /* 所有帳號：每列精簡，操作收在「管理此帳號」裡（2026-12-15 使用者反映間隔太大） */
+    table.st.acc td { padding: 8px 8px; }
+    table.st.acc td:nth-child(1) { width: 18%; } table.st.acc td:nth-child(2) { width: 30%; } table.st.acc td:nth-child(3) { width: 20%; }
+    table.st.acc .muted { font-size: 13px; }
+    .opbox summary { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: bold; list-style: none; }
+    .opbox summary::-webkit-details-marker { display: none; }
+    .opbox summary::after { content: '▾'; color: var(--muted); }
+    .opbox[open] summary::after { content: '▴'; }
+    .opbox .ops { margin-top: 8px; gap: 6px; }
+    .opbox .ops form.oprow { grid-template-columns: 88px minmax(0, 200px) auto; gap: 6px; }
     .log { font-size: 13px; line-height: 1.8; color: var(--muted); }
     .log b { color: var(--ink); font-weight: normal; }
     @media (max-width: 480px) { .row3 { grid-template-columns: 1fr; } .ops form.oprow { grid-template-columns: minmax(0, 1fr) auto; } .ops .opl { grid-column: 1 / -1; } .ops form.oprow input[type=text], .ops select.opsel { font-size: 16px; } }
@@ -73,7 +83,7 @@
 <div class="panel">
     <h2>所有帳號</h2>
     {% set own = owner_name() %}{% set i_own = (my_name == own) %}
-    <table class="st">
+    <table class="st acc">
         <thead><tr><th>帳號</th><th>名稱／身分</th><th>最後登入</th><th>操作</th></tr></thead>
         <tbody>
         {% for u in rows %}
@@ -91,6 +101,7 @@
             {% elif u.username == own %}
                 <span class="muted">擁有者帳號僅限本人管理</span>
             {% else %}
+                <details class="opbox"><summary>管理此帳號</summary>
                 <div class="ops">
                     <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
@@ -145,6 +156,7 @@
                         {% endif %}
                     </form>
                 </div>
+                </details>
             {% endif %}
             </td>
         </tr>

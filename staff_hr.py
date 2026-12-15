@@ -561,6 +561,8 @@ def is_hr_full(u=None):
     u = me() if u is None else u
     if not u or not u.get('active') or u.get('status') == 'pending':
         return False
+    if u.get('view_as'):      # 擁有者切到工作人員／老師視角時，看一般員工的打卡區
+        return False
     return admin.is_owner(u) or u.get('username') in HR_FULL_ACCOUNTS
 
 
@@ -570,6 +572,8 @@ def is_hr_admin(u=None):
         return False
     if is_hr_full(u):
         return True
+    if u.get('view_as'):
+        return False
     if 'hr_admin' in u:
         return bool(u['hr_admin'])
     return u.get('username') in DEFAULT_HR_ADMINS
