@@ -1,0 +1,38 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}{{ lg.name }}｜舊系統學員{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.legacy_page') }}">‹ 舊系統學員</a>
+    <div class="cx-head"><div><h1>{{ lg.name }} <span class="cx-chip gold">舊系統</span>{% if not lg.active %} <span class="cx-chip">已停用</span>{% endif %}</h1>
+        <div class="sub">{{ lg.student_no or '無學號' }}・{{ lg.branch or '未定校區' }}{% if lg.phone %}・{{ lg.phone }}{% endif %}{% if lg.email %}・{{ lg.email }}{% endif %}</div>
+        <div class="sub">方案：{{ lg.plan or '—' }}・來源：{{ lg.origin or '—' }}{% if lg.note %}・{{ lg.note }}{% endif %}</div></div></div>
+    <div class="cx-card" style="border-left:5px solid var(--cta)">
+        <h2>{{ icon('layers') }} 剩餘 {{ lg.lessons_left }} 堂 <span class="r cx-muted">{{ '到期 ' ~ lg.expire if lg.expire else '未設到期日' }}</span></h2>
+        {% if not ro %}
+        <form method="post" class="cx-form">{{ m.csrf() }}<input type="hidden" name="action" value="adjust">
+            <div class="grid">
+                <div><label class="f">剩餘堂數</label><input type="text" inputmode="numeric" name="left" value="{{ lg.lessons_left }}" required></div>
+                <div><label class="f">到期日</label><input type="date" name="expire" value="{{ lg.expire }}"></div>
+            </div>
+            <label class="f">調整原因</label><input type="text" name="reason" maxlength="200" placeholder="例如：核對舊系統後更正" required>
+            <button class="cx-btn" style="margin-top:12px">{{ icon('pencil') }} 調整</button>
+        </form>
+        {% endif %}
+    </div>
+    <div class="cx-card"><h2>{{ icon('file') }} 扣課與調整紀錄</h2>
+        {% if hist %}<ul class="cx-log">{% for h in hist %}<li style="align-items:center;{{ 'opacity:.5' if h.cancelled_at }}"><time>{{ (h.day or h.at or '')[:10] }}</time>
+            <span style="flex:1">{% if h.kind == 'charge' %}<b>{{ h.course_name or '課程' }}</b> 扣 {{ h.amount }} 堂（{{ h.before }} → {{ h.after }}）{% if h.cancelled_at %} <span class="cx-chip">已取消</span>{% endif %}
+                {% else %}調整：{{ h.before if h.before is not none else '—' }} → {{ h.after }} 堂{% if h.note %}（{{ h.note }}）{% endif %}{% endif %}
+                <br><span class="cx-muted">{{ h.by }} {{ (h.at or '')[5:16] }}</span></span>
+            {% if h.kind == 'charge' and not h.cancelled_at and not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="uncharge"><input type="hidden" name="cid" value="{{ h.id }}">
+                <button class="cx-btn sm" onclick="return confirm('取消這次扣課並補回堂數？')">取消扣課</button></form>{% endif %}</li>{% endfor %}</ul>
+        {% else %}<p class="cx-muted">尚無紀錄。</p>{% endif %}
+    </div>
+    {% if not ro %}
+    <form method="post">{{ m.csrf() }}<button class="cx-btn sm" name="action" value="{{ 'off' if lg.active else 'on' }}">{{ '停用此學員（不再出現在搜尋）' if lg.active else '恢復此學員' }}</button></form>
+    {% endif %}
+</div>
+{% endblock %}

@@ -13,7 +13,7 @@
             <div class="sub">{{ day.month }}/{{ day.day }}（{{ '一二三四五六日'[day.weekday()] }}）{{ co.start }}–{{ co.end }}・{{ co.teacher }}・{{ co.subject }}・每次扣 {{ co.deduct }} 堂</div>
             <div style="margin-top:6px">{{ m.modes(co) }}</div>
         </div>
-        <div class="cx-acts"><a class="cx-btn" href="{{ url_for('cls.roll_print', course_id=co.id, day=day.isoformat()) }}" target="_blank" rel="noopener">{{ icon('printer') }} 列印點名單</a>
+        <div class="cx-acts"><a class="cx-btn" href="{{ url_for('cls.sign_edit', course_id=co.id, day=day.isoformat()) }}">{{ icon('printer') }} 實體簽到表</a>
             <a class="cx-btn" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ icon('users') }} 課程與學員</a></div>
     </div>
 
@@ -126,6 +126,34 @@
     </div>
     {% endif %}
 
+    {# 舊系統學員扣課：舊系統的學員不選課、不轉成新系統學員，只扣匯入的舊系統剩餘堂數 #}
+    {% if olds or (not sus and not ro) %}
+    <div class="cx-card" id="legacy" style="border-left:5px solid var(--bar)">
+        <h2>{{ icon('file') }} 舊系統學員扣課 <span class="r cx-muted">今日 {{ olds|length }} 位</span></h2>
+        {% if olds %}
+        <ul class="cx-roll">{% for o in olds %}
+            <li class="done"><label class="pick"><span style="width:24px;text-align:center;color:var(--ok)">✓</span>
+                <span class="who"><b>{{ o.name }}</b><small>{{ o.student_no or '' }}{{ '・' if o.student_no }}舊系統{% if o.origin %}（{{ o.origin }}）{% endif %}</small></span></label>
+                <span class="st"><span class="cx-chip gold">扣 {{ o.amount }} 堂・剩 {{ o.lessons_left }} 堂</span>
+                    {% if not ro %}<form method="post" style="display:inline">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="cid" value="{{ o.id }}">
+                        <button class="cx-link" style="font-size:12px" name="action" value="legacy_cancel">取消扣課</button></form>{% endif %}
+                    <a class="cx-link" style="font-size:12px" href="{{ url_for('cls.legacy_detail', lid=o.legacy_id) }}">紀錄</a></span></li>{% endfor %}</ul>
+        {% endif %}
+        {% if not sus and not ro %}
+        <p class="cx-muted" style="margin-top:12px">舊系統學員無須選課，也不必轉到新系統。依出席情況搜尋後直接扣舊系統的剩餘堂數。</p>
+        <form method="post" class="cx-form">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="action" value="legacy">
+            <input type="hidden" name="legacy_id" id="lg-id">
+            <div class="grid">
+                <div style="position:relative"><label class="f">搜尋舊系統學員</label><input type="text" id="lg-q" placeholder="姓名、學號或電話" autocomplete="off">
+                    <div class="cx-sugg" id="lg-s" hidden></div></div>
+                <div><label class="f">扣幾堂</label><select name="legacy_amount">{% for k in range(1, 5) %}<option value="{{ k }}" {{ 'selected' if k == (co.deduct or 1) }}>{{ k }} 堂</option>{% endfor %}</select></div>
+            </div>
+            <button class="cx-btn go" id="lg-go" style="margin-top:12px" disabled>{{ icon('check-circle') }} 扣舊系統堂數</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+
     {% if not sus and runs and not ro %}
     <details class="cx-card cx-more" style="padding-top:14px"><summary>這堂課停課</summary>
         <p style="margin:4px 0 10px"><a class="cx-link" href="{{ url_for('cls.course_phones', course_id=co.id, day=day.isoformat()) }}">查看這堂課的學生電話（簡訊通知）</a></p>
@@ -179,6 +207,29 @@
     });
     box.addEventListener('click', function (e) {
         var b = e.target.closest('button[data-id]'); if (!b) return;
+        lid.value = b.dataset.id; qi.value = b.dataset.n; box.hidden = true; go.disabled = false;
+    });
+})();
+(function () {
+    var qi = document.getElementById('lg-q'); if (!qi) return;
+    var box = document.getElementById('lg-s'), lid = document.getElementById('lg-id'), go = document.getElementById('lg-go'), t;
+    function esc(x) { return String(x || '').replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+    qi.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+    qi.addEventListener('input', function () {
+        lid.value = ''; go.disabled = true; clearTimeout(t);
+        var v = qi.value.trim(); if (!v) { box.hidden = true; return; }
+        t = setTimeout(function () {
+            fetch('{{ url_for('cls.api_legacy') }}?q=' + encodeURIComponent(v)).then(function (r) { return r.json(); }).then(function (list) {
+                box.innerHTML = list.length ? list.map(function (l) {
+                    return '<button type="button" data-id="' + l.id + '" data-n="' + esc(l.name) + '"' + (l.left > 0 ? '' : ' disabled') + '><b>' + esc(l.name) + '</b> <small>' +
+                        esc([l.student_no, l.phone ? '電話末三碼 ' + l.phone : '', '剩 ' + l.left + ' 堂', l.expire ? '到期 ' + l.expire : '', l.origin].filter(Boolean).join('・')) + '</small></button>';
+                }).join('') : '<div class="none">找不到符合的舊系統學員，請先到「舊系統學員」匯入。</div>';
+                box.hidden = false;
+            });
+        }, 200);
+    });
+    box.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-id]'); if (!b || b.disabled) return;
         lid.value = b.dataset.id; qi.value = b.dataset.n; box.hidden = true; go.disabled = false;
     });
 })();

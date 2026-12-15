@@ -1,0 +1,97 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}簽到表｜{{ co.name }}{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.signsheets', day=day.isoformat()) }}">‹ 實體簽到表</a>
+    <div class="cx-head">
+        <div><h1>{{ icon('printer') }} 簽到表｜{{ co.name }}</h1>
+            <div class="sub">{{ day.month }}/{{ day.day }}（{{ '一二三四五六日'[day.weekday()] }}）{{ co.start }}–{{ co.end }}・{{ co.teacher }}・{{ co.modes|reject('equalto', '線上')|join('、') }}</div></div>
+        <div class="cx-acts"><a class="cx-btn" href="{{ url_for('cls.roll_call', course_id=co.id, day=day.isoformat()) }}">{{ icon('check-circle') }} 點名扣課</a></div>
+    </div>
+    {% if not runs %}<div class="flash warn">這門課在 {{ day.isoformat() }} 沒有排課。</div>{% endif %}
+    {% if sus %}<div class="flash warn">本堂已登記停課{% if sus.reason %}：{{ sus.reason }}{% endif %}。</div>{% endif %}
+
+    <form method="post" class="cx-card" id="sg-form">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="items" id="sg-items">
+        <h2>{{ icon('users') }} 名單 <span class="r cx-muted" id="sg-n">{{ rows|length }} 人</span></h2>
+        <p class="cx-muted" style="margin-top:0">{% if saved %}已於 {{ saved.updated_at[5:16] }} 由 {{ saved.updated_by }} 編輯。{% else %}依選課（實體）與前 {{ lookback }} 次出席自動帶入，尚未編輯。{% endif %}
+            按 ✕ 移除、下方搜尋加入，改完按「儲存」或「儲存並列印」。</p>
+        <ul class="sg-list" id="sg-list">
+            {% for r in rows %}<li data-kind="{{ r.kind }}" data-ref="{{ r.ref if r.ref is not none else '' }}" data-name="{{ r.name }}" data-sub="{{ r.sub }}" data-why="{{ r.why }}">
+                <span class="no">{{ loop.index }}</span><b>{{ r.name }}</b><small>{{ r.sub }}</small>
+                <span class="cx-chip {{ 'gold' if r.kind == 'o' else ('' if r.kind == 'f' else 'ok') }}">{{ r.why or ('手動加入' if r.kind == 'f' else '') }}</span>
+                <small class="lf">{{ r.left }}</small>
+                {% if not ro %}<button type="button" class="x" aria-label="移除">✕</button>{% endif %}</li>{% endfor %}
+        </ul>
+        <div class="cx-empty" id="sg-empty" {{ 'hidden' if rows }}>名單是空的，請從下方加入。</div>
+        {% if not ro %}
+        <div class="grid" style="margin-top:14px">
+            <div style="position:relative"><label class="f">加入學員（新系統或舊系統）</label><input type="text" id="sg-q" placeholder="姓名、學號或電話" autocomplete="off">
+                <div class="cx-sugg" id="sg-s" hidden></div></div>
+            <div><label class="f">或直接寫名字（不在任何系統）</label><div class="cx-inline"><input type="text" id="sg-free" maxlength="40" placeholder="例如：試聽 王同學"><button type="button" class="cx-btn sm" id="sg-add">加入</button></div></div>
+        </div>
+        <div class="cx-sticky">
+            <button class="cx-btn" name="action" value="save">{{ icon('check-circle') }} 儲存</button>
+            <button class="cx-btn go" name="action" value="print">{{ icon('printer') }} 儲存並列印</button>
+            {% if saved %}<button class="cx-btn sm" name="action" value="reset" formnovalidate onclick="return confirm('放棄修改，依選課與近期出席重新抓名單？')">重新抓名單</button>{% endif %}
+        </div>
+        {% else %}
+        <a class="cx-btn go" href="{{ url_for('cls.sign_print', course_id=co.id, day=day.isoformat()) }}" target="_blank" rel="noopener">{{ icon('printer') }} 列印</a>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+(function () {
+    var list = document.getElementById('sg-list'), form = document.getElementById('sg-form'), n = document.getElementById('sg-n'), empty = document.getElementById('sg-empty');
+    function esc(x) { return String(x || '').replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+    function renum() {
+        [].forEach.call(list.children, function (li, i) { li.querySelector('.no').textContent = i + 1; });
+        n.textContent = list.children.length + ' 人'; empty.hidden = list.children.length > 0;
+    }
+    function has(kind, ref) { return [].some.call(list.children, function (li) { return li.dataset.kind === kind && li.dataset.ref == ref && ref !== ''; }); }
+    function add(kind, ref, name, sub, why, left) {
+        if (has(kind, ref)) { alertBox(name + ' 已在名單上'); return; }
+        var li = document.createElement('li');
+        li.dataset.kind = kind; li.dataset.ref = ref; li.dataset.name = name; li.dataset.sub = sub || ''; li.dataset.why = why;
+        li.innerHTML = '<span class="no"></span><b>' + esc(name) + '</b><small>' + esc(sub) + '</small><span class="cx-chip ' + (kind === 'o' ? 'gold' : (kind === 'f' ? '' : 'ok')) + '">' + esc(why) + '</span><small class="lf">' + esc(left || '') + '</small><button type="button" class="x" aria-label="移除">✕</button>';
+        list.appendChild(li); renum();
+    }
+    function alertBox(t) { var s = document.getElementById('sg-s'); s.innerHTML = '<div class="none">' + esc(t) + '</div>'; s.hidden = false; }
+    list.addEventListener('click', function (e) { if (e.target.classList.contains('x')) { e.target.closest('li').remove(); renum(); } });
+    if (form) form.addEventListener('submit', function () {
+        document.getElementById('sg-items').value = JSON.stringify([].map.call(list.children, function (li) {
+            return {kind: li.dataset.kind, ref: li.dataset.ref === '' ? null : +li.dataset.ref, name: li.dataset.name, sub: li.dataset.sub, why: li.dataset.why};
+        }));
+    });
+    var qi = document.getElementById('sg-q'); if (!qi) return;
+    var box = document.getElementById('sg-s'), t;
+    qi.addEventListener('input', function () {
+        clearTimeout(t); var v = qi.value.trim(); if (!v) { box.hidden = true; return; }
+        t = setTimeout(function () {
+            Promise.all([fetch('{{ url_for('cls.api_learners') }}?q=' + encodeURIComponent(v)).then(function (r) { return r.json(); }),
+                         fetch('{{ url_for('cls.api_legacy') }}?q=' + encodeURIComponent(v)).then(function (r) { return r.json(); })]).then(function (res) {
+                var h = res[0].map(function (l) {
+                    return '<button type="button" data-k="n" data-id="' + l.id + '" data-n="' + esc(l.name) + '" data-s="' + esc(l.student_no) + '"><b>' + esc(l.name) + '</b> <small>' + esc([l.student_no, l.branch].filter(Boolean).join('・')) + '</small> <span class="cx-chip ok">新系統</span></button>';
+                }).concat(res[1].map(function (l) {
+                    return '<button type="button" data-k="o" data-id="' + l.id + '" data-n="' + esc(l.name) + '" data-s="' + esc(l.student_no) + '" data-l="舊系統剩 ' + l.left + ' 堂"><b>' + esc(l.name) + '</b> <small>' + esc([l.student_no, l.phone ? '電話末三碼 ' + l.phone : '', '剩 ' + l.left + ' 堂'].filter(Boolean).join('・')) + '</small> <span class="cx-chip gold">舊系統</span></button>';
+                })).join('');
+                box.innerHTML = h || '<div class="none">找不到，可在右側直接寫名字加入。</div>'; box.hidden = false;
+            });
+        }, 200);
+    });
+    box.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-id]'); if (!b) return;
+        add(b.dataset.k, b.dataset.id, b.dataset.n, b.dataset.s, b.dataset.k === 'o' ? '舊系統・手動加入' : '手動加入', b.dataset.l || '');
+        qi.value = ''; box.hidden = true;
+    });
+    var fi = document.getElementById('sg-free');
+    function addFree() { var v = fi.value.trim(); if (v) { add('f', '', v, '', '手動加入', ''); fi.value = ''; } }
+    document.getElementById('sg-add').addEventListener('click', addFree);
+    fi.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addFree(); } });
+    qi.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+})();
+</script>{% endblock %}

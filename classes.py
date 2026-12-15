@@ -136,6 +136,15 @@ CREATE TABLE IF NOT EXISTS cloud_views (id INTEGER PRIMARY KEY, learner_id INTEG
 CREATE TABLE IF NOT EXISTS course_units (id INTEGER PRIMARY KEY, course_id INTEGER, sort INTEGER DEFAULT 0, title TEXT, note TEXT DEFAULT '',
     video_url TEXT DEFAULT '', file TEXT DEFAULT '', file_name TEXT DEFAULT '', size INTEGER DEFAULT 0, active INTEGER DEFAULT 1,
     created_at TEXT, created_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS legacy_learners (id INTEGER PRIMARY KEY, origin TEXT DEFAULT '', student_no TEXT DEFAULT '', name TEXT,
+    phone TEXT DEFAULT '', email TEXT DEFAULT '', branch TEXT DEFAULT '', plan TEXT DEFAULT '', lessons_left INTEGER DEFAULT 0,
+    expire TEXT DEFAULT '', note TEXT DEFAULT '', active INTEGER DEFAULT 1, created_at TEXT, created_by TEXT DEFAULT '', updated_at TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS legacy_charges (id INTEGER PRIMARY KEY, legacy_id INTEGER, course_id INTEGER, day TEXT, amount INTEGER DEFAULT 1,
+    kind TEXT DEFAULT 'charge', note TEXT DEFAULT '', before INTEGER, after INTEGER, by TEXT DEFAULT '', at TEXT,
+    cancelled_at TEXT, cancelled_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS sign_sheets (course_id INTEGER, day TEXT, items TEXT DEFAULT '[]', updated_at TEXT, updated_by TEXT DEFAULT '',
+    PRIMARY KEY (course_id, day));
+CREATE INDEX IF NOT EXISTS i_legacy_c ON legacy_charges (course_id, day);
 CREATE INDEX IF NOT EXISTS i_att ON attendance (course_id, day);
 CREATE INDEX IF NOT EXISTS i_att_l ON attendance (learner_id);
 CREATE INDEX IF NOT EXISTS i_enr ON enrollments (course_id);
@@ -1101,6 +1110,20 @@ def roll_call(course_id):
                         flash(f"已為 {ln['name']} 報到" + ('，並加入這門課' if request.form.get('walk_enroll') and not enrolled else ''), 'ok')
                     else:
                         flash(f"{ln['name']} 無法報到：{why}", 'warn')
+        elif act == 'legacy':
+            # 舊系統學員扣課：不選課、不進新系統，只扣舊系統匯入的剩餘堂數
+            amount = request.form.get('legacy_amount', co['deduct'] or 1, type=int)
+            if amount is None or not 0 < amount <= 6:
+                amount = co['deduct'] or 1
+            with Tx() as c:
+                good, msg = legacy_charge(c, request.form.get('legacy_id', type=int) or 0, co, day, amount)
+            if good:
+                admin.log_action('排課系統：舊系統學員扣課', f"{co['name']} {day} {msg}")
+            flash(msg, 'ok' if good else 'warn')
+        elif act == 'legacy_cancel':
+            with Tx() as c:
+                good, msg = legacy_uncharge(c, request.form.get('cid', type=int) or 0)
+            flash(msg, 'ok' if good else 'warn')
         elif act == 'cancel':
             with Tx() as c:
                 good, msg = cancel_check_in(c, int(request.form.get('att', 0)))
@@ -1123,8 +1146,370 @@ def roll_call(course_id):
     order = list(co['modes']) + sorted({r['mode'] for r in rows} - set(co['modes']))
     groups = ([(m, [r for r in rows if r['mode'] == m]) for m in order if m in co['modes'] or any(r['mode'] == m for r in rows)]
               if hybrid else [('', rows)])
-    return render_template('classes/roll.html', co=co, day=day, rows=rows, groups=groups, hybrid=hybrid, sus=suspended(course_id, day), walks=walkins(co, day),
+    return render_template('classes/roll.html', co=co, day=day, rows=rows, groups=groups, hybrid=hybrid, sus=suspended(course_id, day), walks=walkins(co, day), olds=legacy_today(co, day),
                            runs=runs_on(co, day), today=today(), units=course_units(course_id), printable=unit_printable)
+
+
+
+# ---------------------------------------------------------------------------
+# 舊系統學員（2026-12-15 使用者要求）：最舊的系統裡學員很多、只有一部分還有堂數，
+# 不強制轉到新系統（一個一個撈會引起陳年問題），只把資料匯進來，點名時由專門的區塊扣舊系統的剩餘堂數。
+# 這些學員不選課、不進 AI學習系統，和新系統的學員（learners）完全分開。
+# ---------------------------------------------------------------------------
+
+LEGACY_HEADERS = ['學號', '姓名', '手機', '電子郵件', '校區', '方案', '剩餘堂數', '到期日', '備註', '來源系統']
+
+
+def legacy(lid):
+    return q1('SELECT * FROM legacy_learners WHERE id=?', (lid or 0,))
+
+
+def legacy_search(s, limit=20, only_left=False):
+    s = (s or '').strip()
+    if not s:
+        return []
+    like = f'%{s}%'
+    sql = ('SELECT * FROM legacy_learners WHERE active=1 AND (name LIKE ? OR student_no LIKE ? OR phone LIKE ? OR email LIKE ?)'
+           + (' AND lessons_left>0' if only_left else '') + ' ORDER BY lessons_left>0 DESC, name LIMIT ?')
+    return q(sql, (like, like, like, like, limit))
+
+
+def legacy_charge(c, lid, co, day, amount):
+    """扣舊系統學員一次課。回 (成功?, 訊息)。"""
+    lg = c.execute('SELECT * FROM legacy_learners WHERE id=? AND active=1', (lid,)).fetchone()
+    if not lg:
+        return False, '找不到這位舊系統學員'
+    if c.execute('SELECT 1 FROM legacy_charges WHERE legacy_id=? AND course_id=? AND day=? AND kind=? AND cancelled_at IS NULL',
+                 (lid, co['id'], day.isoformat(), 'charge')).fetchone():
+        return False, f"{lg['name']} 這堂已扣過"
+    exp = pdate(lg['expire'])
+    if exp and exp < day:
+        return False, f"{lg['name']} 的課程已於 {lg['expire']} 到期，請先在「舊系統學員」調整到期日"
+    if (lg['lessons_left'] or 0) < amount:
+        return False, f"{lg['name']} 剩餘 {lg['lessons_left'] or 0} 堂，不足 {amount} 堂"
+    after = lg['lessons_left'] - amount
+    c.execute('UPDATE legacy_learners SET lessons_left=?, updated_at=? WHERE id=?', (after, now_str(), lid))
+    c.execute('INSERT INTO legacy_charges (legacy_id, course_id, day, amount, kind, before, after, by, at) VALUES (?,?,?,?,?,?,?,?,?)',
+              (lid, co['id'], day.isoformat(), amount, 'charge', lg['lessons_left'], after, who(), now_str()))
+    return True, f"{lg['name']} 已扣 {amount} 堂（剩 {after} 堂）"
+
+
+def legacy_uncharge(c, charge_id):
+    ch = c.execute('SELECT * FROM legacy_charges WHERE id=? AND kind=? AND cancelled_at IS NULL', (charge_id, 'charge')).fetchone()
+    if not ch:
+        return False, '找不到這筆扣課紀錄'
+    c.execute('UPDATE legacy_learners SET lessons_left=lessons_left+?, updated_at=? WHERE id=?', (ch['amount'], now_str(), ch['legacy_id']))
+    c.execute('UPDATE legacy_charges SET cancelled_at=?, cancelled_by=? WHERE id=?', (now_str(), who(), charge_id))
+    return True, f"已取消，補回 {ch['amount']} 堂"
+
+
+def legacy_today(co, day):
+    return q('SELECT ch.*, l.name, l.student_no, l.lessons_left, l.origin FROM legacy_charges ch JOIN legacy_learners l ON l.id=ch.legacy_id '
+             "WHERE ch.course_id=? AND ch.day=? AND ch.kind='charge' AND ch.cancelled_at IS NULL ORDER BY ch.id", (co['id'], day.isoformat()))
+
+
+def legacy_import(text, commit=False):
+    """舊系統學員 CSV：同「來源系統＋學號」或「姓名＋手機」視為同一人，更新資料與剩餘堂數。"""
+    reader = csv.DictReader(io.StringIO(text.lstrip('﻿')))
+    results = []
+    with Tx() as c:
+        for i, row in enumerate(reader, start=2):
+            row = {(k or '').strip(): (v or '').strip() for k, v in row.items()}
+            res = dict(line=i, name=row.get('姓名', ''), errors=[], notes=[])
+            if not res['name']:
+                res['errors'].append('缺姓名')
+            left_raw = row.get('剩餘堂數', '')
+            try:
+                left = int(float(left_raw)) if left_raw else 0
+                if left < 0:
+                    raise ValueError
+            except ValueError:
+                left = 0
+                res['errors'].append(f'剩餘堂數「{left_raw}」不是數字')
+            exp = row.get('到期日', '')
+            if exp and not pdate(exp):
+                res['errors'].append(f'到期日「{exp}」請寫成 YYYY-MM-DD')
+            origin = row.get('來源系統', '')[:30]
+            existing = None
+            if row.get('學號'):
+                existing = c.execute('SELECT * FROM legacy_learners WHERE student_no=? AND origin=?', (row['學號'], origin)).fetchone()
+            if not existing and row.get('手機'):
+                existing = c.execute('SELECT * FROM legacy_learners WHERE name=? AND phone=?', (res['name'], row['手機'])).fetchone()
+            res['notes'].append(('更新' if existing else '新增') + f'，剩 {left} 堂' + (f'，到期 {exp}' if exp else ''))
+            results.append(res)
+            if res['errors'] or not commit:
+                continue
+            vals = (origin, row.get('學號', ''), res['name'], row.get('手機', ''), row.get('電子郵件', '').lower(), row.get('校區', ''),
+                    row.get('方案', '')[:80], left, pdate(exp).isoformat() if exp else '', row.get('備註', '')[:200], now_str())
+            if existing:
+                c.execute('UPDATE legacy_learners SET origin=?, student_no=?, name=?, phone=?, email=?, branch=?, plan=?, lessons_left=?, '
+                          'expire=?, note=?, updated_at=?, active=1 WHERE id=?', vals + (existing['id'],))
+                lid = existing['id']
+                if existing['lessons_left'] != left:
+                    c.execute('INSERT INTO legacy_charges (legacy_id, amount, kind, note, before, after, by, at) VALUES (?,?,?,?,?,?,?,?)',
+                              (lid, 0, 'adjust', '重新匯入', existing['lessons_left'], left, who(), now_str()))
+            else:
+                lid = c.execute('INSERT INTO legacy_learners (origin, student_no, name, phone, email, branch, plan, lessons_left, expire, note, '
+                                'updated_at, created_at, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                                vals + (now_str(), who())).lastrowid
+                c.execute('INSERT INTO legacy_charges (legacy_id, amount, kind, note, before, after, by, at) VALUES (?,?,?,?,?,?,?,?)',
+                          (lid, 0, 'adjust', '匯入', None, left, who(), now_str()))
+        if not commit:
+            c.rollback()
+    return results
+
+
+# ---------------------------------------------------------------------------
+# 實體簽到表（2026-12-15 使用者要求）：從課表列印當天實體課的簽名表。
+# 名單＝有選這門課（實體）的學員＋前幾次有來上實體課的學員（新系統出席、舊系統扣課），
+# 工作人員可以即時刪除、加人（新系統、舊系統學員或直接打名字），存檔後列印。
+# ---------------------------------------------------------------------------
+
+SIGN_LOOKBACK = 4      # 抓前幾次上課有出席的人
+
+
+def _past_days(co, day, n=SIGN_LOOKBACK):
+    """這門課在 day 之前最近 n 次有人出席或扣課的日子。"""
+    rows = q("SELECT DISTINCT day FROM (SELECT day FROM attendance WHERE course_id=? AND day<? AND cancelled_at IS NULL "
+             "UNION SELECT day FROM legacy_charges WHERE course_id=? AND day<? AND kind='charge' AND cancelled_at IS NULL) "
+             "ORDER BY day DESC LIMIT ?", (co['id'], day.isoformat(), co['id'], day.isoformat(), n))
+    return [r['day'] for r in rows]
+
+
+def sign_default(co, day):
+    """依選課與前幾次出席自動抓的名單。"""
+    items, seen = [], set()
+
+    def add(kind, ref, name, sub, why):
+        key = (kind, ref)
+        if key in seen:
+            return
+        seen.add(key)
+        items.append(dict(kind=kind, ref=ref, name=name, sub=sub, why=why))
+
+    for r in roster(co['id']):
+        if r['mode'] != ONLINE:
+            add('n', r['id'], r['name'], r['student_no'] or '', '選課' + ('' if len(co['modes']) < 3 else f"・{r['mode']}"))
+    past = _past_days(co, day)
+    if past:
+        marks = ','.join('?' * len(past))
+        for r in q(f"SELECT DISTINCT l.id, l.name, l.student_no FROM attendance a JOIN learners l ON l.id=a.learner_id WHERE a.course_id=? "
+                   f"AND a.day IN ({marks}) AND a.cancelled_at IS NULL AND a.mode NOT IN ('{ONLINE}', '{MAKEUP_MODE}') AND l.status<>'demo' "
+                   f"ORDER BY l.name", [co['id']] + past):
+            add('n', r['id'], r['name'], r['student_no'] or '', '近期出席')
+        for r in q(f"SELECT DISTINCT l.id, l.name, l.student_no FROM legacy_charges ch JOIN legacy_learners l ON l.id=ch.legacy_id "
+                   f"WHERE ch.course_id=? AND ch.day IN ({marks}) AND ch.kind='charge' AND ch.cancelled_at IS NULL ORDER BY l.name",
+                   [co['id']] + past):
+            add('o', r['id'], r['name'], r['student_no'] or '', '舊系統・近期出席')
+    for a in walkins(co, day):
+        if a['mode'] != ONLINE:
+            add('n', a['learner_id'], a['name'], a['student_no'] or '', '臨時報到')
+    for ch in legacy_today(co, day):
+        add('o', ch['legacy_id'], ch['name'], ch['student_no'] or '', '舊系統・今日已扣')
+    return items
+
+
+def sign_sheet(co, day):
+    """存過就用存的名單，沒存過用自動抓的。回 (名單, 存檔紀錄或 None)。"""
+    row = q1('SELECT * FROM sign_sheets WHERE course_id=? AND day=?', (co['id'], day.isoformat()))
+    if row:
+        try:
+            return json.loads(row['items'] or '[]'), row
+        except ValueError:
+            pass
+    return sign_default(co, day), None
+
+
+def _sign_items_from_form(raw):
+    try:
+        data = json.loads(raw or '[]')
+    except ValueError:
+        return []
+    out = []
+    for it in data[:200]:
+        if not isinstance(it, dict):
+            continue
+        kind = it.get('kind') if it.get('kind') in ('n', 'o', 'f') else 'f'
+        name = str(it.get('name', '')).strip()[:40]
+        if not name:
+            continue
+        ref = it.get('ref') if kind != 'f' and isinstance(it.get('ref'), int) else None
+        out.append(dict(kind=kind, ref=ref, name=name, sub=str(it.get('sub', ''))[:40], why=str(it.get('why', ''))[:20]))
+    return out
+
+
+def sign_rows(co, day, items):
+    """列印與編輯用：補上剩餘堂數等即時資訊。"""
+    out = []
+    for it in items:
+        r = dict(it, left='')
+        if it['kind'] == 'n' and it.get('ref'):
+            c = conn()
+            try:
+                card_id, info = usable_card(c, it['ref'], co['subject_id'], day, co['deduct'])
+                r['left'] = ('不限' if info is True else f'剩 {pool_left(c, card_id)} 堂') if card_id else info
+            finally:
+                c.close()
+        elif it['kind'] == 'o' and it.get('ref'):
+            lg = legacy(it['ref'])
+            r['left'] = f"舊系統剩 {lg['lessons_left']} 堂" if lg else ''
+        out.append(r)
+    return out
+
+
+@bp.route('/admin/classes/signsheets')
+@staff_only
+def signsheets():
+    """課表進入：選日期，列出當天有實體上課的課程，點進去編輯、列印簽到表。"""
+    day = _day_arg()
+    br = request.args.get('branch', '')
+    rows = []
+    for co in all_courses():
+        if not runs_on(co, day):
+            continue
+        phys = [m for m in co['modes'] if m != ONLINE]
+        if not phys or (br and br not in phys):
+            continue
+        saved = q1('SELECT updated_at, updated_by FROM sign_sheets WHERE course_id=? AND day=?', (co['id'], day.isoformat()))
+        rows.append(dict(co=co, phys=phys, saved=saved, sus=suspended(co['id'], day), n=len(sign_sheet(co, day)[0])))
+    rows.sort(key=lambda r: r['co']['start'])
+    return render_template('classes/signsheets.html', day=day, rows=rows, branch=br, branches=branches(), today=today(),
+                           prev=day - timedelta(days=1), next=day + timedelta(days=1))
+
+
+@bp.route('/admin/classes/sign/<int:course_id>', methods=['GET', 'POST'])
+@staff_only
+def sign_edit(course_id):
+    co = course(course_id)
+    if not co:
+        abort(404)
+    day = _day_arg()
+    if request.method == 'POST':
+        act = request.form.get('action')
+        with Tx() as c:
+            if act == 'reset':
+                c.execute('DELETE FROM sign_sheets WHERE course_id=? AND day=?', (course_id, day.isoformat()))
+                flash('已依選課與近期出席重新抓名單', 'ok')
+            else:
+                items = _sign_items_from_form(request.form.get('items'))
+                c.execute('INSERT OR REPLACE INTO sign_sheets (course_id, day, items, updated_at, updated_by) VALUES (?,?,?,?,?)',
+                          (course_id, day.isoformat(), json.dumps(items, ensure_ascii=False), now_str(), who()))
+                admin.log_action('排課系統：簽到表', f"{co['name']} {day} {len(items)} 人")
+        if act == 'print':
+            return redirect(url_for('cls.sign_print', course_id=course_id, day=day.isoformat()))
+        if act != 'reset':
+            flash('簽到表已儲存', 'ok')
+        return redirect(url_for('cls.sign_edit', course_id=course_id, day=day.isoformat()))
+    items, saved = sign_sheet(co, day)
+    return render_template('classes/sign_edit.html', co=co, day=day, rows=sign_rows(co, day, items), saved=saved,
+                           runs=runs_on(co, day), sus=suspended(course_id, day), lookback=SIGN_LOOKBACK)
+
+
+@bp.route('/admin/classes/sign/<int:course_id>/print')
+@staff_only
+def sign_print(course_id):
+    co = course(course_id)
+    if not co:
+        abort(404)
+    day = _day_arg()
+    items, saved = sign_sheet(co, day)
+    admin.log_action('排課系統：列印簽到表', f"{co['name']} {day}")
+    return render_template('classes/sign_print.html', co=co, day=day, rows=sign_rows(co, day, items), sus=suspended(course_id, day),
+                           printed=now_str(), phys=[m for m in co['modes'] if m != ONLINE])
+
+
+@bp.route('/admin/classes/api/legacy')
+@staff_only
+def api_legacy():
+    return jsonify([dict(id=r['id'], name=r['name'], student_no=r['student_no'], phone=r['phone'][-3:] if r['phone'] else '',
+                         left=r['lessons_left'], expire=r['expire'], origin=r['origin'], branch=r['branch'])
+                    for r in legacy_search(request.args.get('q', ''))])
+
+
+@bp.route('/admin/classes/legacy', methods=['GET', 'POST'])
+@staff_only
+def legacy_page():
+    results, text, done = None, '', False
+    if request.method == 'POST':
+        f = request.files.get('file')
+        if f and f.filename:
+            raw = f.read(10 * 1024 * 1024)
+            for enc in ('utf-8-sig', 'cp950', 'big5'):
+                try:
+                    text = raw.decode(enc)
+                    break
+                except UnicodeDecodeError:
+                    continue
+        else:
+            text = request.form.get('text', '')
+        commit = request.form.get('commit') == '1'
+        if text.strip():
+            results = legacy_import(text, commit=commit)
+            done = commit
+            if commit:
+                ok = sum(1 for r in results if not r['errors'])
+                admin.log_action('排課系統：匯入舊系統學員', f'{ok} 筆')
+                flash(f'已匯入 {ok} 筆，{len(results) - ok} 筆有問題未匯入', 'ok' if ok == len(results) else 'warn')
+    s = request.args.get('q', '').strip()
+    show = request.args.get('show', 'left')
+    sql = 'SELECT * FROM legacy_learners WHERE active=1'
+    args = []
+    if s:
+        sql += ' AND (name LIKE ? OR student_no LIKE ? OR phone LIKE ? OR email LIKE ?)'
+        args += [f'%{s}%'] * 4
+    if show == 'left':
+        sql += ' AND lessons_left>0'
+    rows = q(sql + ' ORDER BY name LIMIT 300', args)
+    stats = q1('SELECT COUNT(*) n, SUM(lessons_left>0) has_left, SUM(lessons_left) total FROM legacy_learners WHERE active=1')
+    return render_template('classes/legacy.html', rows=rows, s=s, show=show, stats=stats, results=results, text=text, done=done,
+                           headers=LEGACY_HEADERS, bad=sum(1 for r in results or [] if r['errors']))
+
+
+@bp.route('/admin/classes/legacy/template.csv')
+@staff_only
+def legacy_template():
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(LEGACY_HEADERS)
+    w.writerow(['S10023', '陳小華', '0912345678', '', '台北站前校', '多益 48 堂', '12', '2027-03-31', '', '最舊系統'])
+    return Response('﻿' + buf.getvalue(), mimetype='text/csv; charset=utf-8',
+                    headers={'Content-Disposition': 'attachment; filename="legacy_learners_template.csv"'})
+
+
+@bp.route('/admin/classes/legacy/<int:lid>', methods=['GET', 'POST'])
+@staff_only
+def legacy_detail(lid):
+    lg = legacy(lid)
+    if not lg:
+        abort(404)
+    if request.method == 'POST':
+        act = request.form.get('action')
+        with Tx() as c:
+            if act == 'adjust':
+                new = request.form.get('left', type=int)
+                reason = request.form.get('reason', '').strip()[:200]
+                exp = request.form.get('expire', '').strip()
+                if new is None or new < 0 or not reason:
+                    flash('請填剩餘堂數（0 以上）與調整原因', 'warn')
+                elif exp and not pdate(exp):
+                    flash('到期日格式不正確', 'warn')
+                else:
+                    c.execute('UPDATE legacy_learners SET lessons_left=?, expire=?, updated_at=? WHERE id=?',
+                              (new, pdate(exp).isoformat() if exp else '', now_str(), lid))
+                    c.execute('INSERT INTO legacy_charges (legacy_id, amount, kind, note, before, after, by, at) VALUES (?,?,?,?,?,?,?,?)',
+                              (lid, 0, 'adjust', reason, lg['lessons_left'], new, who(), now_str()))
+                    admin.log_action('排課系統：調整舊系統堂數', f"{lg['name']} {lg['lessons_left']}→{new} {reason}")
+                    flash('已調整', 'ok')
+            elif act == 'uncharge':
+                good, msg = legacy_uncharge(c, request.form.get('cid', type=int) or 0)
+                flash(msg, 'ok' if good else 'warn')
+            elif act in ('off', 'on'):
+                c.execute('UPDATE legacy_learners SET active=? WHERE id=?', (1 if act == 'on' else 0, lid))
+                flash('已停用' if act == 'off' else '已恢復', 'ok')
+        return redirect(url_for('cls.legacy_detail', lid=lid))
+    hist = q('SELECT ch.*, co.name AS course_name FROM legacy_charges ch LEFT JOIN courses co ON co.id=ch.course_id '
+             'WHERE ch.legacy_id=? ORDER BY ch.id DESC LIMIT 200', (lid,))
+    return render_template('classes/legacy_detail.html', lg=lg, hist=hist)
 
 
 @bp.route('/admin/classes/roll/<int:course_id>/print')
