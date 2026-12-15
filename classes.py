@@ -128,6 +128,10 @@ CREATE TABLE IF NOT EXISTS leaves (id INTEGER PRIMARY KEY, learner_id INTEGER, s
     status TEXT DEFAULT 'pending', reply TEXT DEFAULT '', at TEXT, by TEXT DEFAULT '', added TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY, learner_id INTEGER, kind TEXT, text TEXT, by TEXT DEFAULT '', at TEXT);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS cloud_videos (id INTEGER PRIMARY KEY, subject_id INTEGER, ep INTEGER, title TEXT, note TEXT DEFAULT '',
+    kind TEXT, url TEXT DEFAULT '', file TEXT DEFAULT '', size INTEGER DEFAULT 0, active INTEGER DEFAULT 1, created_at TEXT, created_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS cloud_views (id INTEGER PRIMARY KEY, learner_id INTEGER, video_id INTEGER, card_id INTEGER, subject_id INTEGER,
+    counted INTEGER DEFAULT 0, at TEXT, UNIQUE (learner_id, video_id));
 CREATE INDEX IF NOT EXISTS i_att ON attendance (course_id, day);
 CREATE INDEX IF NOT EXISTS i_att_l ON attendance (learner_id);
 CREATE INDEX IF NOT EXISTS i_enr ON enrollments (course_id);
@@ -1640,6 +1644,211 @@ def leaves_page():
 
 
 # ---------------------------------------------------------------------------
+# 雲端課程（2026-12-15 使用者要求「雲端課在系統會有一個區域可以看，影片之後會上傳，有多個科目多回」）
+# - 工作人員在後台依「科目＋第幾回」上傳影片檔，或貼影片連結（YouTube 不公開影片、Google 雲端硬碟…）
+# - 學生能看哪些：有效期間內、方案勾了「可看雲端課程」的方案卡；方案含該科就能看該科的影片，
+#   方案含「雲端」分類的科目（例如「雲端課程」）則全部科目的影片都能看
+# - 扣堂（使用者選「每回第一次觀看扣 1 堂」）：同一回重看不再扣；方案含雲端分類科目時扣那一科，否則扣影片那一科；
+#   該科不限堂數不扣；堂數用完不能開新的一回。紀錄在 cloud_views
+# ---------------------------------------------------------------------------
+
+CLOUD_DEDUCT = True
+CLOUD_EXT = {'.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime'}
+CLOUD_MAX_MB = 2048
+
+
+def cloud_dir():
+    d = os.path.join(_['app'].instance_path, 'cloud_videos')
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def youtube_id(url):
+    m = re.search(r'(?:youtu\.be/|youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/))([A-Za-z0-9_-]{11})', url or '')
+    return m.group(1) if m else None
+
+
+def drive_id(url):
+    m = re.search(r'drive\.google\.com/(?:file/d/|open\?id=)([A-Za-z0-9_-]{20,})', url or '')
+    return m.group(1) if m else None
+
+
+def embed_of(v):
+    """影片的嵌入網址（YouTube、Google 雲端硬碟）；其他連結回 None（頁面改給「開啟影片」按鈕）。"""
+    if v['kind'] != 'link':
+        return None
+    y = youtube_id(v['url'])
+    if y:
+        return f'https://www.youtube-nocookie.com/embed/{y}?rel=0&modestbranding=1'
+    d = drive_id(v['url'])
+    if d:
+        return f'https://drive.google.com/file/d/{d}/preview'
+    return None
+
+
+def cloud_cards(lid, day=None):
+    """可看雲端課程的有效方案卡：[(card_row, 科目id集合, 雲端分類科目id或None)]。"""
+    day = (day or today()).isoformat()
+    smap = subject_map()
+    out = []
+    for r in q('SELECT cards.* FROM cards JOIN plans ON plans.id=cards.plan_id WHERE cards.learner_id=? AND cards.active=1 '
+               'AND plans.can_cloud=1 AND cards.start_date<=? AND (cards.end_date IS NULL OR cards.end_date>=?) '
+               'ORDER BY cards.end_date IS NULL, cards.end_date', (lid, day, day)):
+        subs = {x['subject_id'] for x in q('SELECT subject_id FROM card_subjects WHERE card_id=?', (r['id'],))}
+        cloud_sub = next((sid for sid in subs if sid in smap and smap[sid]['grp'] == '雲端'), None)
+        out.append((r, subs, cloud_sub))
+    return out
+
+
+def cloud_subjects_for(lid):
+    """學員看得到哪些科目的影片（科目id集合；None＝全部）。"""
+    allowed = set()
+    for _r, subs, cloud_sub in cloud_cards(lid):
+        if cloud_sub:
+            return None
+        allowed |= subs
+    return allowed
+
+
+def cloud_videos(subject_ids=None, active_only=True):
+    rows = q('SELECT v.*, s.name subject, s.sort ssort FROM cloud_videos v LEFT JOIN subjects s ON s.id=v.subject_id'
+             + (' WHERE v.active=1' if active_only else '') + ' ORDER BY s.sort, s.name, v.ep, v.id')
+    return [dict(r) for r in rows if subject_ids is None or r['subject_id'] in subject_ids]
+
+
+def cloud_charge(c, lid, video):
+    """第一次看某一回：找要扣的方案卡與科目。回 (card_id, subject_id, 是否扣堂, 錯誤訊息)。"""
+    for r, subs, cloud_sub in cloud_cards(lid):
+        sid = cloud_sub or (video['subject_id'] if video['subject_id'] in subs else None)
+        if not sid:
+            continue
+        cs = c.execute('SELECT * FROM card_subjects WHERE card_id=? AND subject_id=?', (r['id'], sid)).fetchone()
+        if not CLOUD_DEDUCT or cs['quota'] is None:
+            return r['id'], sid, False, None
+        if cs['quota'] - cs['used'] >= 1:
+            return r['id'], sid, True, None
+    return None, None, False, '堂數不足：雲端堂數已用完，或方案不含這一科的雲端課程，請洽櫃台。'
+
+
+def cloud_watch(lid, video):
+    """開始看某一回（已看過的不重扣）。回 (ok, 訊息)。"""
+    if q1('SELECT 1 FROM cloud_views WHERE learner_id=? AND video_id=?', (lid, video['id'])):
+        return True, ''
+    with Tx() as c:
+        card_id, sid, deduct, err = cloud_charge(c, lid, video)
+        if err:
+            return False, err
+        if deduct:
+            c.execute('UPDATE card_subjects SET used=used+1 WHERE card_id=? AND subject_id=?', (card_id, sid))
+        c.execute('INSERT INTO cloud_views (learner_id, video_id, card_id, subject_id, counted, at) VALUES (?,?,?,?,?,?)',
+                  (lid, video['id'], card_id, sid, 1 if deduct else 0, now_str()))
+        log(c, lid, '雲端課程', f"觀看「{video['subject']} 第 {video['ep']} 回 {video['title']}」" + ('（扣 1 堂）' if deduct else ''), by='學生')
+    return True, '已扣 1 堂' if deduct else ''
+
+
+@bp.route('/admin/classes/cloud', methods=['GET', 'POST'])
+@staff_only
+def cloud_admin():
+    if request.method == 'POST':
+        fm = request.form
+        act = fm.get('action')
+        if act in ('add', 'edit'):
+            vid = fm.get('id', type=int)
+            old = q1('SELECT * FROM cloud_videos WHERE id=?', (vid,)) if act == 'edit' else None
+            if act == 'edit' and not old:
+                abort(404)
+            sid, ep = fm.get('subject_id', type=int), fm.get('ep', type=int)
+            title, note, url = fm.get('title', '').strip()[:100], fm.get('note', '').strip()[:300], fm.get('url', '').strip()[:500]
+            up = request.files.get('file')
+            if not sid or not ep or ep < 1:
+                flash('請選擇科目並填寫第幾回', 'warn')
+                return redirect(url_for('cls.cloud_admin'))
+            kind, fname, size = (old['kind'], old['file'], old['size']) if old else ('link', '', 0)
+            if up and up.filename:
+                ext = os.path.splitext(up.filename)[1].lower()
+                if ext not in CLOUD_EXT:
+                    flash('影片檔只接受 mp4、m4v、webm、mov', 'warn')
+                    return redirect(url_for('cls.cloud_admin'))
+                fname = secrets.token_hex(12) + ext
+                path = os.path.join(cloud_dir(), fname)
+                up.save(path)
+                size = os.path.getsize(path)
+                kind = 'file'
+                if old and old['file'] and old['file'] != fname:
+                    try:
+                        os.remove(os.path.join(cloud_dir(), old['file']))
+                    except OSError:
+                        pass
+            elif url:
+                if not re.match(r'^https://', url):
+                    flash('影片連結須以 https:// 開頭', 'warn')
+                    return redirect(url_for('cls.cloud_admin'))
+                kind = 'link'
+            elif not old:
+                flash('請上傳影片檔或貼上影片連結', 'warn')
+                return redirect(url_for('cls.cloud_admin'))
+            with Tx() as c:
+                if old:
+                    c.execute('UPDATE cloud_videos SET subject_id=?, ep=?, title=?, note=?, kind=?, url=?, file=?, size=? WHERE id=?',
+                              (sid, ep, title, note, kind, url if kind == 'link' else '', fname if kind == 'file' else '', size, vid))
+                else:
+                    c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, created_at, created_by) '
+                              'VALUES (?,?,?,?,?,?,?,?,?,?)', (sid, ep, title, note, kind, url if kind == 'link' else '',
+                                                               fname if kind == 'file' else '', size, now_str(), who()))
+            admin.log_action('排課系統：雲端課程' + ('修改' if old else '新增'), f'科目 {sid} 第 {ep} 回 {title}')
+            flash('已儲存', 'ok')
+        elif act == 'toggle':
+            vid = fm.get('id', type=int)
+            with Tx() as c:
+                c.execute('UPDATE cloud_videos SET active=1-active WHERE id=?', (vid,))
+            admin.log_action('排課系統：雲端課程上架／下架', str(vid))
+        return redirect(url_for('cls.cloud_admin', subject=fm.get('subject_id', '')))
+    sub = request.args.get('subject', type=int)
+    vids = cloud_videos(None, active_only=False)
+    views = {r['video_id']: r['n'] for r in q('SELECT video_id, COUNT(*) n FROM cloud_views GROUP BY video_id')}
+    nxt = {}
+    for v in vids:
+        nxt[v['subject_id']] = max(nxt.get(v['subject_id'], 0), v['ep'] or 0)
+    return render_template('classes/cloud_admin.html', vids=vids, views=views, subjects=subjects(True), sub=sub, nxt=nxt,
+                           embed_of=embed_of, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT))
+
+
+@bp.before_app_request
+def _cloud_upload_limit():
+    # 影片檔比一般表單大很多：只有雲端課程上傳放寬上限
+    if request.endpoint == 'cls.cloud_admin' and request.method == 'POST':
+        request.max_content_length = CLOUD_MAX_MB * 1024 * 1024
+
+
+def _video_or_404(vid, active_only=True):
+    v = q1('SELECT v.*, s.name subject FROM cloud_videos v LEFT JOIN subjects s ON s.id=v.subject_id WHERE v.id=?', (vid,))
+    if not v or (active_only and not v['active']):
+        abort(404)
+    return dict(v)
+
+
+@bp.route('/admin/classes/cloud/<int:vid>/file')
+@staff_only
+def cloud_file_staff(vid):
+    v = _video_or_404(vid, active_only=False)
+    return _send_video(v)
+
+
+def _send_video(v):
+    from flask import send_file
+    if v['kind'] != 'file' or not v['file']:
+        abort(404)
+    path = os.path.join(cloud_dir(), os.path.basename(v['file']))
+    if not os.path.exists(path):
+        abort(404)
+    ext = os.path.splitext(path)[1].lower()
+    resp = send_file(path, mimetype=CLOUD_EXT.get(ext, 'video/mp4'), conditional=True, max_age=0)
+    resp.headers['Cache-Control'] = 'private, no-store'
+    resp.headers['Content-Disposition'] = 'inline'
+    return resp
+
+
+# ---------------------------------------------------------------------------
 # 學生端
 # ---------------------------------------------------------------------------
 
@@ -1809,6 +2018,74 @@ def nav_counts():
         return dict(leaves=q1("SELECT COUNT(*) n FROM leaves WHERE status='pending'")['n'])
     except sqlite3.Error:
         return dict(leaves=0)
+
+
+@bp.route('/classes/<int:student_id>/cloud')
+def cloud_home(student_id):
+    student = _student_or_404(student_id)
+    l = learner_of_student(student)
+    groups, watched = [], {}
+    demo = student.status == 'demo'
+    if l:
+        allowed = None if demo else cloud_subjects_for(l['id'])
+        vids = cloud_videos(allowed) if allowed is None or allowed else []
+        watched = {r['video_id']: r for r in q('SELECT * FROM cloud_views WHERE learner_id=?', (l['id'],))}
+        for v in vids:
+            if not groups or groups[-1]['subject_id'] != v['subject_id']:
+                groups.append(dict(subject_id=v['subject_id'], subject=v['subject'], vids=[]))
+            groups[-1]['vids'].append(v)
+    eligible = bool(l and (demo or cloud_cards(l['id'])))
+    left = None
+    if l:
+        cards = [c for c in cards_of(l['id']) if c['state'] == 'on']
+        smap = subject_map()
+        cl = [s for c in cards for s in c['subjects'] if s['subject_id'] in smap and smap[s['subject_id']]['grp'] == '雲端']
+        if cl:
+            left = None if any(s['quota'] is None for s in cl) else sum(max(0, s['left']) for s in cl)
+    return render_template('classes/student_cloud.html', student=student, l=l, groups=groups, watched=watched, eligible=eligible,
+                           cloud_left=left, deduct=CLOUD_DEDUCT, demo=student.status == 'demo')
+
+
+def _student_video(student, vid):
+    l = learner_of_student(student)
+    if not l:
+        abort(404)
+    v = _video_or_404(vid)
+    allowed = None if student.status == 'demo' else cloud_subjects_for(l['id'])
+    if allowed is not None and v['subject_id'] not in allowed:
+        abort(404)
+    return l, v
+
+
+@bp.route('/classes/<int:student_id>/cloud/<int:vid>', methods=['GET', 'POST'])
+def cloud_watch_page(student_id, vid):
+    student = _student_or_404(student_id)
+    l, v = _student_video(student, vid)
+    seen = q1('SELECT * FROM cloud_views WHERE learner_id=? AND video_id=?', (l['id'], vid))
+    if request.method == 'POST':
+        if student.status == 'demo':
+            flash('測試帳號僅供瀏覽。', 'warn')
+            return redirect(url_for('cls.cloud_watch_page', student_id=student_id, vid=vid))
+        ok, msg = cloud_watch(l['id'], v)
+        if msg:
+            flash(msg, 'ok' if ok else 'warn')
+        return redirect(url_for('cls.cloud_watch_page', student_id=student_id, vid=vid))
+    sib = cloud_videos({v['subject_id']})
+    idx = next((i for i, x in enumerate(sib) if x['id'] == vid), 0)
+    prev_v = sib[idx - 1] if idx > 0 else None
+    next_v = sib[idx + 1] if idx + 1 < len(sib) else None
+    return render_template('classes/student_cloud_watch.html', student=student, l=l, v=v, seen=seen, embed=embed_of(v),
+                           prev_v=prev_v, next_v=next_v, deduct=CLOUD_DEDUCT, demo=student.status == 'demo')
+
+
+@bp.route('/classes/<int:student_id>/cloud/<int:vid>/file')
+def cloud_file(student_id, vid):
+    student = _student_or_404(student_id)
+    l, v = _student_video(student, vid)
+    if student.status != 'demo' and not admin.current_user() and \
+            not q1('SELECT 1 FROM cloud_views WHERE learner_id=? AND video_id=?', (l['id'], vid)):
+        abort(403)      # 還沒按「開始觀看」（扣堂）不能直接拿影片檔
+    return _send_video(v)
 
 
 def register(app, db, deps):

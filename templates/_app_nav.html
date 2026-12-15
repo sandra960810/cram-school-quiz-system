@@ -2,11 +2,12 @@
    電腦：品牌列下方一排分段按鈕；手機：固定在畫面最下方的分頁列。需要 student。 #}
 {% if cls_open() %}{# 排課選課系統尚未開放時不顯示（classes.is_open） #}
 {% set ep = request.endpoint or '' %}
-{% set tab = 'cls' if ep == 'cls.my_classes' else ('pick' if ep == 'cls.pick_courses' else 'learn') %}
+{% set tab = 'cls' if ep == 'cls.my_classes' else ('pick' if ep == 'cls.pick_courses' else ('cloud' if ep.startswith('cls.cloud') else 'learn')) %}
 <nav class="app-tabs" aria-label="主要功能">
     <a href="{{ url_for('dashboard', student_id=student.id) }}" class="{{ 'on' if tab == 'learn' }}" {{ 'aria-current=page' if tab == 'learn' }}>{{ icon('book-open') }}<span>學習</span></a>
     <a href="{{ url_for('cls.my_classes', student_id=student.id) }}" class="{{ 'on' if tab == 'cls' }}" {{ 'aria-current=page' if tab == 'cls' }}>{{ icon('calendar') }}<span>我的課程</span></a>
     <a href="{{ url_for('cls.pick_courses', student_id=student.id) }}" class="{{ 'on' if tab == 'pick' }}" {{ 'aria-current=page' if tab == 'pick' }}>{{ icon('check-circle') }}<span>選課</span></a>
+    <a href="{{ url_for('cls.cloud_home', student_id=student.id) }}" class="{{ 'on' if tab == 'cloud' }}" {{ 'aria-current=page' if tab == 'cloud' }}>{{ icon('monitor') }}<span>雲端課程</span></a>
 </nav>
 <style>
 .app-tabs { display: flex; gap: 6px; background: #fff; border-radius: 999px; box-shadow: var(--edge); padding: 5px; margin: 0 0 16px; width: max-content; max-width: 100%; }

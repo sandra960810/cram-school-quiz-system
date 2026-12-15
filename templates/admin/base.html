@@ -65,8 +65,7 @@
             .tb-area { flex-direction: column; gap: 4px; padding: 8px 4px; text-align: center; }
             .tb-area-tx b { font-size: 13px; }
             /* 排課選課的分頁比較多：手機改成可以左右滑的一排（目前那頁自動捲到看得到） */
-            .tb-tabs.cls-tabs { display: flex; grid-auto-flow: unset; }
-            .tb-tabs.cls-tabs .tb-tab { flex: 0 0 auto; min-width: 64px; }
+            .tb-tabs.cls-tabs { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
             .tb-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px; }
             .tb-tab { flex-direction: column; gap: 3px; padding: 8px 4px; font-size: 13px; justify-content: center; position: relative; }
             .tb-tab svg { width: 20px; height: 20px; }
@@ -79,7 +78,7 @@
             /* 後台各頁共用的手機版：按鈕夠大好按、輸入框 16px（iPhone 才不會自動放大）、送出鈕整排 */
             .btn { padding: 11px 14px; min-height: 44px; box-sizing: border-box; justify-content: center; }
             .btn.small { min-height: 38px; padding: 8px 12px; }
-            input[type=text], input[type=password], input[type=search], input[type=email], input[type=tel], input[type=date], input[type=number], select, textarea { font-size: 16px; }
+            input[type=text], input[type=password], input[type=search], input[type=email], input[type=tel], input[type=date], input[type=number], input[type=url], select, textarea { font-size: 16px; }
             .panel > form > .btn:not(.small), .panel form > button.btn:last-of-type:not(.small) { width: 100%; }
             .hero { padding: 16px 18px; margin-bottom: 14px; }
             .hero h1 { font-size: 19px; }
@@ -103,7 +102,7 @@
         label.f { display: block; font-weight: bold; font-size: 14px; margin: 14px 0 6px; }
         label.f .req { color: var(--bad); }
         label.f .tip { font-weight: normal; color: var(--muted); font-size: 12px; margin-left: 6px; }
-        input[type=text], input[type=password], input[type=search], input[type=email], input[type=tel], input[type=date], input[type=number], select, textarea {
+        input[type=text], input[type=password], input[type=search], input[type=email], input[type=tel], input[type=date], input[type=number], input[type=url], select, textarea {
             width: 100%; box-sizing: border-box; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px;
             font: inherit; font-size: 15px; background: #fff; color: var(--ink); }
         input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
@@ -168,9 +167,9 @@
         <div class="tb-tabs cls-tabs" id="cls-tabs">
             {% for key, ic, long, short in [('cls.home', 'check-circle', '今日點名', '點名'), ('cls.timetable', 'calendar', '課表', '課表'),
                 ('cls.learners', 'users', '學員', '學員'), ('cls.plans_page', 'layers', '方案', '方案'), ('cls.breaks', 'alert', '停課延期', '停課'),
-                ('cls.leaves_page', 'clipboard', '請假審核', '請假'), ('cls.settings', 'pencil', '科目・老師・校區', '設定')] %}
+                ('cls.leaves_page', 'clipboard', '請假審核', '請假'), ('cls.cloud_admin', 'monitor', '雲端課程', '雲端'), ('cls.settings', 'pencil', '科目・老師・校區', '設定')] %}
             {% set on = ep == key or (key == 'cls.timetable' and ep.startswith('cls.course')) or (key == 'cls.home' and ep == 'cls.roll_call')
-                or (key == 'cls.learners' and (ep.startswith('cls.learner') or ep == 'cls.import_template')) or (key == 'cls.plans_page' and ep == 'cls.plan_edit') %}
+                or (key == 'cls.learners' and (ep.startswith('cls.learner') or ep == 'cls.import_template')) or (key == 'cls.plans_page' and ep == 'cls.plan_edit') or (key == 'cls.cloud_admin' and ep == 'cls.cloud_file_staff') %}
             <a class="tb-tab {{ 'on' if on }}" href="{{ url_for(key) }}">{{ icon(ic) }} <span class="tb-long">{{ long }}</span><span class="tb-short">{{ short }}</span>{% if key == 'cls.leaves_page' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}</a>
             {% endfor %}
         </div>
