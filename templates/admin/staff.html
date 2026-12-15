@@ -123,7 +123,7 @@
                             <option value="">請選擇…</option>
                             {% if u.role != 'staff' %}<option value="make_staff">變更為工作人員</option>{% endif %}
                             {% if u.role != 'viewer' %}<option value="make_viewer" data-confirm="變更為唯讀人員後，{{ u.name }} 僅可瀏覽學生資料，無法開通或修改。確定變更？">變更為唯讀人員</option>{% endif %}
-                            {% if u.role != 'teacher' %}<option value="make_teacher" data-confirm="變更為教師後，{{ u.name }} 僅可使用打卡區與排課選課的課表、課程報到、課程單元。確定變更？">變更為教師</option>{% endif %}
+                            {% if u.role != 'teacher' %}<option value="make_teacher" data-confirm="變更為教師後，{{ u.name }} 僅可使用打卡區與上傳課程講義。確定變更？">變更為教師</option>{% endif %}
                             {% if u.role != 'admin' %}<option value="make_admin" data-confirm="變更為管理者後，{{ u.name }} 亦可新增、停用帳號。確定變更？">變更為管理者</option>{% endif %}
                             {% if i_own %}{% if can_view_leads(u) %}<option value="leads_off">關閉諮詢名單</option>{% else %}<option value="leads_on" data-confirm="諮詢名單含諮詢者的姓名與電話。確定開放 {{ u.name }} 查看？">開放諮詢名單</option>{% endif %}{% endif %}
                         </select>

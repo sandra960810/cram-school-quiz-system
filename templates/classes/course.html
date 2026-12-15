@@ -13,7 +13,7 @@
             <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">{{ m.modes(co) }}<span class="cx-chip {{ 'ok' if co.state == 'on' else ('gold' if co.state == 'soon' else '') }}">{{ states[co.state] }}</span>{% if co.tag %}<span class="cx-chip warn">{{ co.tag }}</span>{% endif %}</div>
         </div>
         <div class="cx-acts">
-            <a class="cx-btn go" href="{{ url_for('cls.roll_call', course_id=co.id) }}">{{ icon('check-circle') }} 今日點名</a>
+            {% if not teacher %}<a class="cx-btn go" href="{{ url_for('cls.roll_call', course_id=co.id) }}">{{ icon('check-circle') }} 今日點名</a>{% endif %}
             {% if not ro and not teacher %}<a class="cx-btn" href="{{ url_for('cls.course_edit', course_id=co.id) }}">{{ icon('pencil') }} 修改</a>{% endif %}
         </div>
     </div>
@@ -21,7 +21,7 @@
         <div>
             <nav class="cx-subtabs">
                 <a class="{{ 'on' if tab != 'students' }}" href="{{ url_for('cls.course_page', course_id=co.id, tab='units') }}">課程單元<span class="n">{{ units|selectattr('active')|list|length }}</span></a>
-                <a class="{{ 'on' if tab == 'students' }}" href="{{ url_for('cls.course_page', course_id=co.id, tab='students') }}">班級學生<span class="n">{{ members|length }}</span></a>
+                {% if not teacher %}<a class="{{ 'on' if tab == 'students' }}" href="{{ url_for('cls.course_page', course_id=co.id, tab='students') }}">班級學生<span class="n">{{ members|length }}</span></a>{% endif %}
             </nav>
             {% if tab != 'students' %}
             <div class="cx-card">
@@ -98,11 +98,11 @@
                     {% if co.note %}<tr><td class="cx-muted">備註</td><td>{{ co.note }}</td></tr>{% endif %}
                 </table>
             </div>
-            <div class="cx-card">
+            {% if not teacher %}<div class="cx-card">
                 <h2>{{ icon('chart') }} 最近上課</h2>
                 {% if recent %}<ul class="cx-log">{% for r in recent %}<li><time>{{ r.day }}</time><span><a class="cx-link" href="{{ url_for('cls.roll_call', course_id=co.id, day=r.day) }}">{{ r.n }} 人報到</a></span></li>{% endfor %}</ul>
                 {% else %}<p class="cx-muted">尚無報到紀錄。</p>{% endif %}
-            </div>
+            </div>{% endif %}
             {% if not ro and not teacher %}
             <form method="post" class="cx-card">{{ m.csrf() }}
                 {% if co.active %}<button class="cx-btn sm danger" name="action" value="disable" onclick="return confirm('停用後這門課不會出現在點名與選課，學員紀錄保留。確定停用？')">停用這門課</button>

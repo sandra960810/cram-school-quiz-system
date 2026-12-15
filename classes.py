@@ -1031,6 +1031,10 @@ def course_page(course_id):
                 c.execute('UPDATE courses SET active=? WHERE id=?', (1 if act == 'enable' else 0, course_id))
                 flash('已停用課程' if act == 'disable' else '已恢復課程', 'ok')
         return redirect(url_for('cls.course_page', course_id=course_id))
+    if admin.is_teacher():   # 教師只能上傳講義：不看班級學生與點名紀錄
+        return render_template('classes/course.html', co=co, members=[], others=[], recent=[], states=STATE_NAMES,
+                               units=course_units(course_id, active_only=False), tab='units',
+                               unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
     others = [x for x in all_courses() if x['id'] != course_id and x['subject_id'] == co['subject_id']]
     recent = q('SELECT day, COUNT(*) n FROM attendance WHERE course_id=? AND cancelled_at IS NULL GROUP BY day ORDER BY day DESC LIMIT 8', (course_id,))
     return render_template('classes/course.html', co=co, members=roster(course_id), others=others, recent=recent,
