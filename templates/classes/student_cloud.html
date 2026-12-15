@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
+{% import 'classes/_student_app.html' as sa with context %}
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -11,17 +12,15 @@
     <style>body { font-family: var(--font); background: var(--bg); margin: 0; color: var(--ink); }</style>
 </head>
 <body>
-<div class="cs-wrap cx">
+<div class="cs-wrap cx sa">
     {% include '_brand.html' %}
     {% include '_app_nav.html' %}
-    <div class="cs-hero">
-        <div><h1>雲端課程</h1><p>依科目、依回數觀看課程影片</p></div>
-        {% if l and eligible %}<div class="big">
-            <div><b>{{ groups|map(attribute='vids')|map('length')|sum }}</b><span>可觀看影片</span></div>
-            <div><b>{{ watched|length }}</b><span>已觀看</span></div>
-            {% if cloud_left is not none %}<div><b>{{ cloud_left }}</b><span>雲端剩餘堂數</span></div>{% endif %}
-        </div>{% endif %}
-    </div>
+    {{ sa.appbar('雲端課程', '依科目、依回數觀看課程影片') }}
+    {% if l and eligible %}<div class="sa-stats">
+        <div><b>{{ groups|map(attribute='vids')|map('length')|sum }}</b><span>可觀看影片</span></div>
+        <div><b>{{ watched|length }}</b><span>已觀看</span></div>
+        {% if cloud_left is not none %}<div><b>{{ cloud_left }}</b><span>雲端剩餘堂數</span></div>{% endif %}
+    </div>{% endif %}
     {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ msg }}</div>{% endfor %}{% endwith %}
 
     {% if not l %}

@@ -481,3 +481,104 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-pool-all .h small { opacity: .75; }
 .cx-pool-all .cx-bar { background: rgba(255,255,255,.2); }
 .cx-ps.lent { border-style: dashed; }
+
+/* ===== 學生端 APP 外觀（2026-12-15 使用者要求「依後台邏輯重新設計學生端」「要像手機 APP」） ===== */
+.sa-bar { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+.sa-bar .sa-t { flex: 1; min-width: 0; }
+.sa-bar .sa-t b { display: block; font-size: 26px; line-height: 1.2; }
+.sa-bar .sa-t small { display: block; color: var(--muted); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sa-home { display: none; }
+.sa-me { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: bold; font-size: 16px; }
+/* 總堂數錢包卡 */
+.sa-wallet { background: var(--primary); color: #fff; border-radius: 18px; padding: 18px 20px 16px; margin-bottom: 14px; position: relative; overflow: hidden;
+    background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 22px 22px; }
+.sa-w-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.sa-w-num small { display: block; font-size: 13px; opacity: .75; }
+.sa-w-num div { display: flex; align-items: baseline; gap: 6px; }
+.sa-w-num b { font-size: 44px; line-height: 1.05; letter-spacing: -.5px; color: var(--cta); }
+.sa-w-num b.sm { font-size: 24px; color: #fff; }
+.sa-w-num span { font-size: 15px; opacity: .75; }
+.sa-wallet.low .sa-w-num b { color: var(--warn-300, #f5b971); }
+.sa-wallet.zero .sa-w-num b { color: var(--bad-300, #f19a9a); }
+.sa-w-link { color: #fff; opacity: .85; text-decoration: none; font-size: 13.5px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 5px 12px; white-space: nowrap; }
+.sa-w-link:hover { opacity: 1; }
+.sa-w-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.18); margin: 12px 0 10px; overflow: hidden; }
+.sa-w-bar i { display: block; height: 100%; background: var(--cta); border-radius: 99px; }
+.sa-w-meta { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; opacity: .8; }
+/* 下一堂課 */
+.sa-next { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 16px; box-shadow: var(--edge); padding: 12px 14px; margin-bottom: 14px; }
+.sa-next-d { flex: none; width: 62px; height: 62px; border-radius: 14px; background: var(--surface-2); display: grid; place-content: center; text-align: center; }
+.sa-next-d small { font-size: 12px; color: var(--muted); }
+.sa-next-d b { font-size: 17px; }
+.sa-next-d.today { background: var(--cta); }
+.sa-next-d.today small { color: var(--ink); }
+.sa-next .m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sa-next .m small { font-size: 12px; color: var(--muted); }
+.sa-next .m b { font-size: 16px; }
+.sa-next .m > span { font-size: 13px; color: var(--muted); }
+/* 分段切換 */
+.sa-seg { display: flex; background: var(--surface-2); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 14px; position: sticky; top: 0; z-index: 30; }
+.sa-seg a { flex: 1; text-align: center; padding: 9px 6px; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: bold; font-size: 14.5px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.sa-seg a.on { background: #fff; color: var(--ink); box-shadow: var(--edge); }
+.sa-seg .n { background: var(--cta); color: var(--ink); border-radius: 999px; font-size: 11.5px; padding: 0 7px; line-height: 18px; }
+.sa .sa-pane[hidden] { display: none; }
+.sa-stats { display: flex; background: #fff; border-radius: 16px; box-shadow: var(--edge); margin-bottom: 14px; }
+.sa-stats div { flex: 1; text-align: center; padding: 12px 6px; }
+.sa-stats div + div { border-left: 1px solid var(--line); }
+.sa-stats b { display: block; font-size: 24px; }
+.sa-stats span { font-size: 12px; color: var(--muted); }
+/* 選課：篩選列與清單 */
+.sp-filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 6px; }
+.sp-search { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; box-shadow: var(--edge); padding: 0 14px; }
+.sp-search svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.sp-search input { flex: 1; border: 0; outline: 0; font: inherit; font-size: 16px; padding: 12px 0; background: transparent; min-width: 0; }
+.sa-segmini { display: flex; background: var(--surface-2); border-radius: 12px; padding: 4px; gap: 4px; }
+.sa-segmini button { flex: 1; border: 0; background: transparent; font: inherit; font-weight: bold; font-size: 14px; color: var(--muted); padding: 8px 4px; border-radius: 9px; cursor: pointer; }
+.sa-segmini button.on { background: #fff; color: var(--ink); box-shadow: var(--edge); }
+.sp-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; align-items: center; }
+.sp-pills::-webkit-scrollbar { display: none; }
+.sp-pills .cx-pill { flex: none; }
+.sp-pills [hidden] { display: none; }
+.sp-pills .lb { flex: none; font-size: 13px; color: var(--muted); }
+.sp-dayh { font-size: 14px; color: var(--muted); margin: 18px 4px 8px; }
+.sp-list { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 16px; box-shadow: var(--edge); overflow: hidden; }
+.sp-row { display: flex; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); position: relative; }
+.sp-row:last-child { border-bottom: 0; }
+.sp-row.on { background: var(--brand-gold-50, var(--surface-2)); }
+.sp-row.on::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--cta); }
+.sp-time { flex: none; width: 52px; text-align: center; padding-top: 2px; }
+.sp-time b { display: block; font-size: 16px; }
+.sp-time small { font-size: 12px; color: var(--muted); }
+.sp-m { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.sp-m > b { font-size: 15.5px; flex: 1 1 260px; }
+.sp-m .meta { font-size: 13px; color: var(--muted); flex: 1 1 100%; order: 2; }
+.sp-m .lock { font-size: 12.5px; color: var(--muted); order: 3; flex-basis: 100%; }
+.sp-modes { display: flex; flex-wrap: wrap; gap: 6px; order: 1; }
+.sp-modes label { position: relative; }
+.sp-modes input { position: absolute; opacity: 0; pointer-events: none; }
+.sp-modes span { display: inline-block; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13.5px; font-weight: bold; cursor: pointer; min-width: 44px; text-align: center; }
+.sp-modes input:checked + span { background: var(--primary); color: #fff; border-color: var(--primary); }
+.sp-modes input[value=""]:checked + span { background: #fff; color: var(--muted); border-color: var(--line); }
+.sp-modes input:focus-visible + span { outline: 2px solid var(--accent); }
+.sp-save .info b { font-size: 18px; }
+.sp-save .info small { color: var(--muted); font-size: 12.5px; }
+@media (max-width: 760px) {
+    /* 手機：APP 標題列取代品牌列，固定在最上面 */
+    .sa .sys-brand, .sa .cs-back { display: none; }
+    .sa-bar { position: sticky; top: 0; z-index: 40; margin: -10px -10px 12px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+              background: rgba(255,255,255,.96); box-shadow: 0 1px 0 var(--line); }
+    .sa-bar .sa-t { text-align: center; }
+    .sa-bar .sa-t b { font-size: 17px; }
+    .sa-bar .sa-t small { font-size: 12px; }
+    .sa-home { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; color: var(--ink); background: var(--surface-2); }
+    .sa-home svg { width: 19px; height: 19px; }
+    .sa-me { width: 38px; height: 38px; }
+    .sa-seg { top: calc(62px + env(safe-area-inset-top)); }
+    .sa-w-num b { font-size: 40px; }
+    .sp-row { padding: 12px 12px; gap: 10px; }
+    .sp-time { width: 46px; }
+    .sp-m > b { flex-basis: 100%; }
+    .sp-modes { order: 3; width: 100%; }
+    .sp-modes label { flex: 1; }
+    .sp-modes span { width: 100%; box-sizing: border-box; padding: 9px 6px; }
+}
