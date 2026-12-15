@@ -1165,6 +1165,9 @@ def _course_form(co=None):
         errs.append('每次扣堂數不正確')
     if not vals['start_date']:
         errs.append('請填開課日期')
+    for k, lb in (('live_url', '上課連結'), ('replay_url', '雲端補課錄影連結')):
+        if vals[k] and not re.match(r'^https?://', vals[k]):
+            errs.append(f'{lb}須以 https:// 開頭')
     return vals, errs
 
 
@@ -2551,8 +2554,9 @@ def pick_courses(student_id):
             if added or removed:
                 log(c, l['id'], '選課', '學生選課：' + ('加入 ' + '、'.join(added) if added else '') +
                     ('；退選 ' + '、'.join(removed) if removed else ''), by=f'{student.name}（學生）')
-        flash('已儲存選課' if added or removed else '選課沒有變動', 'ok')
-        return redirect(url_for('cls.my_classes', student_id=student_id))
+        on_line = any(m == '線上' for m in wanted.values())
+        flash(('已儲存選課' if added or removed else '選課沒有變動') + ('。線上課的上課連結與會議號碼列在「我的線上教室」' if on_line else ''), 'ok')
+        return redirect(url_for('cls.my_classes', student_id=student_id) + ('#online' if on_line else ''))
     cos = [co for co in all_courses() if co['state'] in ('on', 'soon') and co['subject_id'] in allowed]
     for co in cos:
         co['size'] = class_size(co['id'])

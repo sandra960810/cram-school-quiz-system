@@ -614,3 +614,17 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cs-handout .m b { display: block; font-size: 14.5px; }
 .cs-handout .m small { color: var(--muted); font-size: 12.5px; word-break: break-all; }
 .cs-handout .cx-muted { font-size: 13px; }
+/* 學生「我的線上教室」：選線上上課的課程自動列出上課連結與會議號碼 */
+.sa-online ul { list-style: none; margin: 0; padding: 0; }
+.sa-online li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.sa-online li:first-child { border-top: 0; padding-top: 4px; }
+.sa-online .m { flex: 1; min-width: 0; }
+.sa-online .m b { display: block; font-size: 15px; }
+.sa-online .m small { color: var(--muted); font-size: 12.5px; }
+.sa-online .mt { margin-top: 6px; font-size: 13.5px; white-space: pre-wrap; background: var(--surface-2); border-radius: 8px; padding: 6px 10px; user-select: all; }
+.sa-online .mt.cx-muted { background: none; padding: 0; user-select: auto; }
+.sa-online .cx-btn { flex: none; }
+.cx-online-set { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 14px; }
+.cx-online-set > b { display: inline-flex; align-items: center; gap: 6px; }
+.cx-online-set > b svg { width: 17px; height: 17px; }
+.cx-online-set > .cx-muted { font-size: 12.5px; }

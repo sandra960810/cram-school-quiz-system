@@ -38,9 +38,15 @@
         </div>
         <label class="f">雲端補課錄影連結 <span class="cx-muted">（學生缺課改看雲端補課時看到的連結，例如雲端硬碟資料夾）</span></label>
         <input type="text" name="replay_url" value="{{ co.replay_url or '' }}" placeholder="https://…">
-        <details class="cx-more" {{ 'open' if co.live_url or co.meeting or co.note or co.tag or co.level or co.capacity }}><summary>更多設定（直播連結、程度、人數上限、標籤、備註）</summary>
-            <label class="f">線上直播連結</label><input type="text" name="live_url" value="{{ co.live_url or '' }}" placeholder="https://zoom.us/…">
-            <label class="f">會議號碼／密碼 <span class="cx-muted">（只有選這門課的學生看得到）</span></label><input type="text" name="meeting" value="{{ co.meeting or '' }}">
+        {# 線上上課資訊（2026-12-15 使用者要求「學生選該課程後需要自動給該課程的線上連結或 Zoom 會議代碼」）：選線上上課的學生在「課程」頁直接看到 #}
+        <div class="cx-online-set">
+            <b>{{ icon('monitor') }} 線上上課資訊</b> <span class="cx-muted">選這門課、上課方式為線上的學生，儲存選課後即在「課程」頁看到；其他人看不到</span>
+            <div class="grid">
+                <div><label class="f">上課連結 <span class="cx-muted">（Zoom、Google Meet、Teams…）</span></label><input type="text" name="live_url" value="{{ co.live_url or '' }}" placeholder="https://zoom.us/j/…"></div>
+                <div><label class="f">會議號碼／密碼</label><input type="text" name="meeting" value="{{ co.meeting or '' }}" placeholder="例如：會議 ID 123 456 7890　密碼 abc123"></div>
+            </div>
+        </div>
+        <details class="cx-more" {{ 'open' if co.note or co.tag or co.level or co.capacity }}><summary>更多設定（程度、人數上限、標籤、備註）</summary>
             <div class="grid">
                 <div><label class="f">程度</label><input type="text" name="level" value="{{ co.level or '' }}" placeholder="例如：初級、TOEIC 600+"></div>
                 <div><label class="f">人數上限 <span class="cx-muted">（0＝不限）</span></label><input type="text" inputmode="numeric" name="capacity" value="{{ co.capacity or 0 }}"></div>
