@@ -27,7 +27,7 @@
                 <td data-label="校區">{{ r.phys|join('、') }}</td>
                 <td data-label="名單">{{ r.n }} 人{% if r.saved %} <span class="cx-chip ok">已編輯</span>{% endif %}</td>
                 <td style="text-align:right;white-space:nowrap"><a class="cx-btn sm" href="{{ url_for('cls.sign_edit', course_id=r.co.id, day=day.isoformat()) }}">{{ icon('pencil') }} 編輯名單</a>
-                    <a class="cx-btn sm go" href="{{ url_for('cls.sign_print', course_id=r.co.id, day=day.isoformat()) }}" target="_blank" rel="noopener">{{ icon('printer') }} 列印</a></td></tr>
+                    <a class="cx-btn sm go" href="{{ url_for('cls.sign_print', course_id=r.co.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a></td></tr>
             {% endfor %}</tbody>
         </table>
         {% else %}<div class="cx-empty">這一天沒有實體課程。</div>{% endif %}

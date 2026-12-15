@@ -33,7 +33,7 @@
                     <div class="m"><div class="nm">{{ u.title }} {% if not u.active %}<span class="cx-chip">已下架</span>{% endif %}</div>
                         <div class="meta">{% if u.file %}講義：{{ u.file_name }}（{{ '%.1f'|format((u.size or 0) / 1048576) }} MB）{% endif %}{% if u.file and u.video_url %}・{% endif %}{% if u.video_url %}影片連結{% endif %}{% if u.note %}・{{ u.note }}{% endif %}・{{ (u.created_at or '')[:10] }} {{ u.created_by }}</div></div>
                     <div class="acts">
-                        {% if u.file and not teacher and u.active %}<a class="cx-btn sm go" href="{{ url_for('cls.unit_print', uid=u.id) }}" target="_blank" rel="noopener">{{ icon('printer') }} 列印</a>{% endif %}
+                        {% if u.file and not teacher and u.active %}<a class="cx-btn sm go" href="{{ url_for('cls.unit_print', uid=u.id) }}">{{ icon('printer') }} 列印</a>{% endif %}
                         {% if u.file %}<a class="cx-btn sm" href="{{ url_for('cls.unit_file_staff', uid=u.id) }}">{{ icon('download') }} 講義</a>{% endif %}
                         {% if u.video_url %}<a class="cx-btn sm" href="{{ u.video_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 影片</a>{% endif %}
                         {% if teacher %}<form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="unit_toggle"><input type="hidden" name="id" value="{{ u.id }}"><button class="cx-btn sm">{{ '下架' if u.active else '重新上架' }}</button></form>{% endif %}

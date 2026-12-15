@@ -15,10 +15,11 @@
     .note { font-size: 12px; color: #444; margin-top: 10px; }
     .bar { margin-bottom: 14px; }
     .bar button { font: inherit; padding: 8px 18px; border-radius: 999px; border: 1px solid #111; background: #111; color: #fff; cursor: pointer; }
+    .bar button:first-child { background: #fff; color: #111; }
     @media print { .bar { display: none; } body { margin: 0; } @page { size: A4; margin: 12mm; } }
 </style></head>
 <body>
-<div class="bar"><button onclick="window.print()">列印</button></div>
+<div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.home') }}')">返回</button><button onclick="window.print()">列印</button></div>
 <h1>點名單｜{{ co.name }}</h1>
 <div class="meta">{{ day.isoformat() }}（{{ '一二三四五六日'[day.weekday()] }}）{{ co.start }}–{{ co.end }}・老師 {{ co.teacher }}・{{ co.subject }}・{{ co.modes|join('、') }}・每次扣 {{ co.deduct }} 堂
     {% if sus %}<br><span class="warn">本堂停課{% if sus.reason %}：{{ sus.reason }}{% endif %}</span>{% endif %}</div>

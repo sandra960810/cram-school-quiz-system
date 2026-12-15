@@ -9,7 +9,7 @@
     <div class="cx-head">
         <div><h1>{{ icon('calendar') }} 課表</h1>
             <div class="sub">{% if own_tid is not none %}{% if own_tid %}僅列出您任課的課程，點選課程即可上傳講義。共 {{ courses|length }} 門。{% else %}您的帳號尚未對應到課表上的老師，請洽管理者至「人員管理」設定「課表老師」後即可上傳講義。{% endif %}{% else %}每週固定時段的課程；一門課可同時開線上與多個校區。共 {{ courses|length }} 門。{% endif %}</div></div>
-        <div class="cx-acts">{% if not staff_teacher() %}<form class="cx-printtt" method="get" action="{{ url_for('cls.timetable_print') }}" target="_blank">
+        <div class="cx-acts">{% if not staff_teacher() %}<form class="cx-printtt" method="get" action="{{ url_for('cls.timetable_print') }}">
                 <select name="branch" aria-label="列印哪個校區的課表">{% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if print_branch == b.name }}>{{ b.name }}</option>{% endfor %}
                     <option value="線上" {{ 'selected' if print_branch == '線上' }}>線上</option><option value="" {{ 'selected' if not print_branch }}>全部校區（每校區一頁）</option></select>
                 <button class="cx-btn">{{ icon('printer') }} 列印課表</button></form>
