@@ -2339,6 +2339,10 @@ def _send_video(v):
 # 學生端
 # ---------------------------------------------------------------------------
 
+# 科目分類的顯示順序（後台選班別、學生選課共用）
+SUBJECT_GROUP_ORDER = ['英文', '日文', '韓文', '雙修／多科', '雲端', '贈課']
+
+
 def _student_or_404(student_id):
     s = _['db'].session.get(_['Student'], student_id)
     if not s:
@@ -2453,8 +2457,12 @@ def pick_courses(student_id):
         co['size'] = class_size(co['id'])
     by_day = [[co for co in cos if co['weekday'] == i] for i in range(7)]
     smap = subject_map()
+    # 先選科目分類再選科目（和後台「先選科目再選班別」同一套分類，2026-12-15 使用者要求學生端照後台邏輯）
+    subj_grp = {smap[s]['name']: (smap[s]['grp'] or '其他') for s in allowed if s in smap}
+    cats = [g for g in SUBJECT_GROUP_ORDER if g in subj_grp.values()] + sorted({g for g in subj_grp.values() if g not in SUBJECT_GROUP_ORDER})
     return render_template('classes/student_pick.html', student=student, l=l, by_day=by_day, mine=mine,
-                           subjects=sorted({smap[s]['name'] for s in allowed if s in smap}), places=sorted({p for co in cos for p in co['places']}),
+                           subjects=sorted(subj_grp), subj_grp=subj_grp, cats=cats, cards=cards_of(l['id']),
+                           places=sorted({p for co in cos for p in co['places']}),
                            staff_locked={cid for cid, e in mine.items() if e['source'] != 'student'})
 
 

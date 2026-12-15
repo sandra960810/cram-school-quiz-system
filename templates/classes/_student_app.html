@@ -1,0 +1,65 @@
+{# 學生端 APP 外觀（2026-12-15 使用者要求「依照後台系統的邏輯重新設計學生端」「學生端要像手機 APP」）：
+   上方 APP 標題列、總堂數錢包卡（和後台學員頁同一套「所有有效方案共用總堂數」）、頁內分段切換。
+   用法：{% import 'classes/_student_app.html' as sa with context %} #}
+
+{% macro appbar(title, sub='') -%}
+<header class="sa-bar">
+    <a class="sa-home" href="{{ url_for('dashboard', student_id=student.id) }}" aria-label="回到學習主頁">{{ icon('home') }}</a>
+    <div class="sa-t"><b>{{ title }}</b>{% if sub %}<small>{{ sub }}</small>{% endif %}</div>
+    <span class="sa-me" title="{{ student.display_name }}">{{ (student.display_name or '?')[:1] }}</span>
+</header>
+{%- endmacro %}
+
+{# 總堂數錢包卡：所有有效方案合計（購買不同科目或不同方案，堂數都可以互用），和後台 learner_total 同一個算法 #}
+{% macro wallet(cards, link=True) -%}
+{% set on = cards|selectattr('state', 'equalto', 'on')|list %}
+{% set pool = on|selectattr('has_pool')|list %}
+{% set lf = pool|sum(attribute='total_left') %}{% set tq = pool|sum(attribute='total_quota') %}
+{% set unlim = [] %}{% for c in on %}{% for n in c.unlimited_names %}{% if n not in unlim %}{% set _ = unlim.append(n) %}{% endif %}{% endfor %}{% endfor %}
+{% set ends = on|selectattr('end_date')|map(attribute='end_date')|sort|list %}
+{% set soon = on|selectattr('days_left', 'ne', none)|sort(attribute='days_left')|first %}
+<div class="sa-wallet {{ 'zero' if pool and lf <= 0 else ('low' if pool and lf <= 3) }}">
+    <div class="sa-w-top">
+        <div class="sa-w-num">
+            <small>剩餘總堂數</small>
+            {% if pool %}<div><b>{{ lf }}</b><span>/ {{ tq }} 堂</span></div>
+            {% elif unlim %}<div><b class="sm">不限堂數</b></div>
+            {% else %}<div><b class="sm">尚無有效方案</b></div>{% endif %}
+        </div>
+        {% if link %}<a class="sa-w-link" href="{{ url_for('cls.my_profile', student_id=student.id) }}#plans">方案明細 ›</a>{% endif %}
+    </div>
+    {% if pool %}<div class="sa-w-bar"><i style="width: {{ [[(100 * lf / tq) if tq else 0, 0]|max, 100]|min }}%"></i></div>{% endif %}
+    <div class="sa-w-meta">
+        <span>{{ on|length }} 個有效方案合計・上任一已購買的科目皆從此扣</span>
+        {% if soon %}<span>最近到期 {{ soon.end_date }}（剩 {{ soon.days_left }} 天）</span>{% endif %}
+        {% if unlim %}<span>不限堂數：{{ unlim|join('、') }}</span>{% endif %}
+    </div>
+</div>
+{%- endmacro %}
+
+{# 頁內分段切換（像 APP 的 segmented control）：panes 是 [(id, 名稱, 數字或 none)] #}
+{% macro seg(panes) -%}
+<nav class="sa-seg" role="tablist">{% for pid, label, n in panes %}
+    <a href="#{{ pid }}" role="tab" data-pane="{{ pid }}">{{ label }}{% if n %}<span class="n">{{ n }}</span>{% endif %}</a>{% endfor %}
+</nav>
+{%- endmacro %}
+
+{% macro seg_script() -%}
+<script>
+// 分段切換：一次只顯示一個區塊，網址 #id 可以直接開到那一段
+(function () {
+    var nav = document.querySelector('.sa-seg'); if (!nav) return;
+    var tabs = [].slice.call(nav.querySelectorAll('a[data-pane]'));
+    function show(id, push) {
+        if (!tabs.some(function (t) { return t.dataset.pane === id; })) id = tabs[0].dataset.pane;
+        tabs.forEach(function (t) { var on = t.dataset.pane === id; t.classList.toggle('on', on); t.setAttribute('aria-selected', on);
+            var p = document.getElementById(t.dataset.pane); if (p) p.hidden = !on; });
+        if (push && history.replaceState) history.replaceState(null, '', '#' + id);
+    }
+    nav.addEventListener('click', function (e) { var a = e.target.closest('a[data-pane]'); if (!a) return; e.preventDefault(); show(a.dataset.pane, true);
+        window.scrollTo({top: Math.min(window.scrollY, nav.getBoundingClientRect().top + window.scrollY - 60)}); });
+    document.addEventListener('click', function (e) { var a = e.target.closest('a[data-go]'); if (!a) return; e.preventDefault(); show(a.dataset.go, true); });
+    show((location.hash || '').slice(1), false);
+})();
+</script>
+{%- endmacro %}
