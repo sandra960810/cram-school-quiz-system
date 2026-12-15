@@ -294,7 +294,7 @@ def guard():
     student = _['db'].session.get(_['Student'], sid)
     if not student:
         return None   # 交給頁面本身回 404
-    staff = admin.logged_in()
+    staff = admin.logged_in() and not admin.is_teacher()   # 教師帳號不能預覽學生畫面
     # 唯讀人員可以預覽學生畫面，但不能替學生送出任何東西（作答、標熟不熟、呼叫 AI…），以免動到學生紀錄
     if (staff and admin.is_readonly() and request.method not in ('GET', 'HEAD', 'OPTIONS')
             and not _['exams'].is_open_account(student)):

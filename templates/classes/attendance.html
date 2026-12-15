@@ -1,0 +1,35 @@
+{% extends 'admin/base.html' %}
+{% block title %}出席查詢｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('search') }} 出席查詢</h1>
+        <div class="sub">依日期、課程、上課方式查詢報到紀錄（含學生自行改的雲端補課）。取消的報到不列出。</div></div></div>
+    <form class="cx-filter cx-form" method="get" style="flex-wrap:wrap;gap:8px;align-items:end">
+        <label class="cx-muted">從<input type="date" name="from" value="{{ d1.isoformat() }}"></label>
+        <label class="cx-muted">到<input type="date" name="to" value="{{ d2.isoformat() }}"></label>
+        <select name="course" style="flex:2 1 240px"><option value="">全部課程</option>
+            {% for co in courses %}<option value="{{ co.id }}" {{ 'selected' if cid == co.id }}>週{{ co.wd }} {{ co.start }} {{ co.name }}（{{ co.teacher }}）</option>{% endfor %}</select>
+        <select name="kind"><option value="">線上＋實體</option><option value="online" {{ 'selected' if kind == 'online' }}>線上課程（含雲端補課）</option><option value="onsite" {{ 'selected' if kind == 'onsite' }}>實體課程</option></select>
+        <input type="search" name="q" value="{{ s_q }}" placeholder="學生姓名、學號" style="flex:1 1 160px">
+        <button class="cx-btn sm dark">{{ icon('search') }} 查詢</button>
+    </form>
+    <div class="cx-card">
+        <h2>{{ icon('check-circle') }} 出席名單 <span class="r cx-muted">{{ rows|length }} 筆{% if rows|length >= 2000 %}（僅列前 2000 筆，請縮小範圍）{% endif %}</span></h2>
+        {% if rows %}
+        <table class="cx-table cards">
+            <thead><tr><th>上課日</th><th>課程</th><th>學生</th><th>上課方式</th><th>扣堂</th><th>操作人員</th></tr></thead>
+            <tbody>{% for a in rows %}
+            <tr><td>{{ a.day }}（{{ wds[a.weekday] if a.weekday is not none else '' }}）</td>
+                <td data-label="課程"><a class="cx-link" href="{{ url_for('cls.roll_call', course_id=a.course_id, day=a.day) }}">{{ a.course_name or '（已刪除）' }}</a> <span class="cx-muted">{{ a.start or '' }}</span></td>
+                <td data-label="學生"><b>{{ a.name }}</b> <span class="cx-muted">{{ a.student_no or '' }}</span></td>
+                <td data-label="上課方式">{% if a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% elif a.mode == '線上' %}<span class="cx-chip online">線上觀看</span>{% else %}<span class="cx-chip">實體報到・{{ a.mode }}</span>{% endif %}</td>
+                <td data-label="扣堂">{{ ('%s %d 堂' % (a.subject or '', a.deducted)) if a.deducted else '不扣' }}</td>
+                <td data-label="操作人員" class="cx-muted">{{ a.by }}・{{ (a.at or '')[5:16] }}</td></tr>
+            {% endfor %}</tbody>
+        </table>
+        {% else %}<div class="cx-empty">這段期間沒有符合條件的出席紀錄。</div>{% endif %}
+    </div>
+</div>
+{% endblock %}

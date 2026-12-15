@@ -65,3 +65,7 @@ instance/hr_files/
 instance/hr_key.txt
 # 排課選課扣課系統（學員資料、堂數，個資不進 git）
 instance/classes.db
+
+# 排課選課的雲端課程影片、課程講義（檔案大，不進 git）
+instance/cloud_videos/
+instance/class_files/

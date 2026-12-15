@@ -2,12 +2,16 @@
    電腦：品牌列下方一排分段按鈕；手機：固定在畫面最下方的分頁列。需要 student。 #}
 {% if cls_open() %}{# 排課選課系統尚未開放時不顯示（classes.is_open） #}
 {% set ep = request.endpoint or '' %}
-{% set tab = 'cls' if ep == 'cls.my_classes' else ('pick' if ep == 'cls.pick_courses' else ('cloud' if ep.startswith('cls.cloud') else 'learn')) %}
+{% set tab = 'profile' if ep == 'cls.my_profile' else ('cls' if ep == 'cls.my_classes' else ('pick' if ep == 'cls.pick_courses' else ('cloud' if ep.startswith('cls.cloud') else 'learn'))) %}
+{# 名稱與順序照舊選課系統（2026-12-15 使用者要求）：學習、個人資料、課程、選課系統，再加雲端課程 #}
 <nav class="app-tabs" aria-label="主要功能">
-    <a href="{{ url_for('dashboard', student_id=student.id) }}" class="{{ 'on' if tab == 'learn' }}" {{ 'aria-current=page' if tab == 'learn' }}>{{ icon('book-open') }}<span>學習</span></a>
-    <a href="{{ url_for('cls.my_classes', student_id=student.id) }}" class="{{ 'on' if tab == 'cls' }}" {{ 'aria-current=page' if tab == 'cls' }}>{{ icon('calendar') }}<span>我的課程</span></a>
-    <a href="{{ url_for('cls.pick_courses', student_id=student.id) }}" class="{{ 'on' if tab == 'pick' }}" {{ 'aria-current=page' if tab == 'pick' }}>{{ icon('check-circle') }}<span>選課</span></a>
-    <a href="{{ url_for('cls.cloud_home', student_id=student.id) }}" class="{{ 'on' if tab == 'cloud' }}" {{ 'aria-current=page' if tab == 'cloud' }}>{{ icon('monitor') }}<span>雲端課程</span></a>
+    {% for key, url, ic, label in [('learn', url_for('dashboard', student_id=student.id), 'book-open', '學習'),
+                                    ('profile', url_for('cls.my_profile', student_id=student.id), 'user', '個人資料'),
+                                    ('cls', url_for('cls.my_classes', student_id=student.id), 'calendar', '課程'),
+                                    ('pick', url_for('cls.pick_courses', student_id=student.id), 'check-circle', '選課系統'),
+                                    ('cloud', url_for('cls.cloud_home', student_id=student.id), 'monitor', '雲端課程')] %}
+    <a href="{{ url }}" class="{{ 'on' if tab == key }}" {{ 'aria-current=page' if tab == key }}>{{ icon(ic) }}<span>{{ label }}</span></a>
+    {% endfor %}
 </nav>
 <style>
 .app-tabs { display: flex; gap: 6px; background: #fff; border-radius: 999px; box-shadow: var(--edge); padding: 5px; margin: 0 0 16px; width: max-content; max-width: 100%; }
@@ -23,7 +27,7 @@
     body { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
     .app-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; width: auto; margin: 0; border-radius: 0; box-shadow: 0 -1px 0 var(--line);
                 padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; background: rgba(255,255,255,.97); }
-    .app-tabs a { flex: 1; flex-direction: column; gap: 3px; padding: 6px 4px; font-size: 12px; border-radius: 12px; justify-content: center; }
+    .app-tabs a { flex: 1; flex-direction: column; gap: 3px; padding: 6px 2px; font-size: 11.5px; white-space: nowrap; border-radius: 12px; justify-content: center; }
     .app-tabs a svg { width: 23px; height: 23px; }
     .app-tabs a.on { background: transparent; color: var(--primary); }
     .app-tabs a.on svg { color: var(--cta-2, var(--brand-orange)); }

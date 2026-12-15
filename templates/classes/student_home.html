@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>我的課程｜AI學習系統</title>
+    <title>{{ '個人資料' if page == 'profile' else '課程' }}｜AI學習系統</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
@@ -27,7 +27,7 @@
     {% set any_unlim = cards|selectattr('state', 'equalto', 'on')|selectattr('unlimited')|list %}
     {% set week_n = mine|selectattr('runs')|rejectattr('suspended')|list|length %}
     <div class="cs-hero">
-        <div><h1>我的課程</h1><p>{{ student.display_name }}{% if l and l.branch %}・{{ l.branch }}{% endif %}</p></div>
+        <div><h1>{{ '個人資料' if page == 'profile' else '課程' }}</h1><p>{{ student.display_name }}{% if l and l.student_no %}・{{ l.student_no }}{% endif %}{% if l and l.branch %}・{{ l.branch }}{% endif %}</p></div>
         {% if l %}<div class="big">
             <div><b>{{ week_n }}</b><span>本週堂數</span></div>
             <div><b>{{ '不限' if any_unlim and not total_left else total_left }}</b><span>剩餘堂數{{ '＋不限科目' if any_unlim and total_left }}</span></div>
@@ -39,16 +39,24 @@
     {% if not l %}
     <div class="cx-empty">{{ icon('calendar') }}<br>尚未找到您的上課資料。<br>櫃台建立您的學員資料（使用與本系統相同的電子郵件 {{ student.email or '' }}）後，此處會顯示您的方案、剩餘堂數與課表，也可以自己選課與改看雲端補課。<br>如有疑問請洽櫃台。</div>
     {% else %}
+    {% if page == 'profile' %}
     <nav class="cs-nav cx-pills">
-        <a class="cx-pill on" href="#week">本週課表</a>
-        <a class="cx-pill" href="#makeup">雲端補課{% if missed %}<span class="n">{{ missed|length }}</span>{% endif %}</a>
-        <a class="cx-pill" href="#plans">我的方案</a>
-        <a class="cx-pill" href="#hist">上課紀錄</a>
+        <a class="cx-pill on" href="#me">基本資料</a>
+        <a class="cx-pill" href="#plans">方案與剩餘堂數</a>
+        <a class="cx-pill" href="#hist">扣課紀錄</a>
         {% if can_leave or leaves %}<a class="cx-pill" href="#leave">請假</a>{% endif %}
-        <a class="cx-pill" href="{{ url_for('cls.pick_courses', student_id=student.id) }}" style="margin-left:auto;background:var(--cta);border-color:var(--cta)">選課</a>
     </nav>
+    {% else %}
+    <nav class="cs-nav cx-pills">
+        <a class="cx-pill on" href="#week">課表資訊</a>
+        <a class="cx-pill" href="#units">課程單元・講義</a>
+        <a class="cx-pill" href="#makeup">雲端補課{% if missed %}<span class="n">{{ missed|length }}</span>{% endif %}</a>
+        <a class="cx-pill" href="{{ url_for('cls.pick_courses', student_id=student.id) }}" style="margin-left:auto;background:var(--cta);border-color:var(--cta)">＋選課</a>
+    </nav>
+    {% endif %}
 
     <div class="cs-two">
+    {% if page != 'profile' %}
     <div>
     <section class="cx-card" id="week">
         <h2>{{ icon('calendar') }} {{ days[0].month }}/{{ days[0].day }} – {{ days[6].month }}/{{ days[6].day }} 課表
@@ -105,6 +113,34 @@
     </div>
 
     <div>
+    <section class="cx-card" id="units">
+        <h2>{{ icon('file') }} 課程單元・講義 <span class="r cx-muted">已選 {{ mine|length }} 門</span></h2>
+        {% for co in mine %}
+        <div class="cs-unit-co">
+            <div class="cs-unit-h"><b>{{ co.name }}</b><span class="cx-muted">週{{ co.wd }} {{ co.start }}・{{ co.teacher }}・<span class="cx-chip {{ 'online' if co.mode == '線上' }}">{{ co.mode }}</span></span></div>
+            {% if co.units %}<ul class="cs-units">{% for u in co.units %}<li>
+                <span class="t"><b>{{ u.title }}</b>{% if u.note %}<small>{{ u.note }}</small>{% endif %}</span>
+                <span class="a">{% if u.video_url %}<a class="cx-btn sm" href="{{ u.video_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 影片</a>{% endif %}
+                {% if u.file %}<a class="cx-btn sm dark" href="{{ url_for('cls.unit_file', student_id=student.id, uid=u.id) }}">{{ icon('download') }} 講義</a>{% endif %}</span></li>{% endfor %}</ul>
+            {% else %}<p class="cx-muted" style="margin:4px 0 0;font-size:13px">老師尚未上傳講義。</p>{% endif %}
+        </div>
+        {% else %}<div class="cx-empty">未有任何課程，請洽專員協助加選課，或按右上「＋選課」。</div>{% endfor %}
+    </section>
+    </div>
+    {% else %}
+
+    <div>
+    <section class="cx-card" id="me">
+        <h2>{{ icon('user') }} 基本資料</h2>
+        <table class="cx-table">
+            <tr><td class="cx-muted">姓名</td><td>{{ student.display_name }}</td></tr>
+            {% if l.student_no %}<tr><td class="cx-muted">學號</td><td>{{ l.student_no }}</td></tr>{% endif %}
+            <tr><td class="cx-muted">登入身分</td><td>{{ student.email or '—' }}</td></tr>
+            {% if l.branch %}<tr><td class="cx-muted">報名校區</td><td>{{ l.branch }}</td></tr>{% endif %}
+            {% if l.class_note %}<tr><td class="cx-muted">報名班別</td><td>{{ l.class_note }}</td></tr>{% endif %}
+            <tr><td class="cx-muted">可選科目</td><td>{{ allowed_names|join('、') or '—' }}</td></tr>
+        </table>
+    </section>
     <section class="cx-card" id="plans">
         <h2>{{ icon('layers') }} 我的方案</h2>
         {% for c in cards %}
@@ -121,8 +157,10 @@
         {% else %}<p class="cx-muted">尚無有效方案，請洽櫃台。</p>{% endfor %}
     </section>
 
+    </div>
+    <div>
     <section class="cx-card" id="hist">
-        <h2>{{ icon('check-circle') }} 上課紀錄 <span class="r cx-muted">最近 30 筆</span></h2>
+        <h2>{{ icon('check-circle') }} 扣課紀錄 <span class="r cx-muted">最近 30 筆</span></h2>
         {% if hist %}<ul class="cx-log">{% for a in hist if not a.cancelled_at %}<li><time>{{ a.day }}</time><span>{{ a.course_name }}
             {% if a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% else %}<span class="cx-chip">{{ a.mode }}</span>{% endif %}
             <span class="cx-muted">{{ '扣 %d 堂' % a.deducted if a.deducted else '' }}</span></span></li>{% endfor %}</ul>
@@ -141,6 +179,7 @@
     </section>
     {% endif %}
     </div>
+    {% endif %}
     </div>
     {% endif %}
 </div>

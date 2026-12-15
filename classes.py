@@ -132,6 +132,9 @@ CREATE TABLE IF NOT EXISTS cloud_videos (id INTEGER PRIMARY KEY, subject_id INTE
     kind TEXT, url TEXT DEFAULT '', file TEXT DEFAULT '', size INTEGER DEFAULT 0, active INTEGER DEFAULT 1, created_at TEXT, created_by TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS cloud_views (id INTEGER PRIMARY KEY, learner_id INTEGER, video_id INTEGER, card_id INTEGER, subject_id INTEGER,
     counted INTEGER DEFAULT 0, at TEXT, UNIQUE (learner_id, video_id));
+CREATE TABLE IF NOT EXISTS course_units (id INTEGER PRIMARY KEY, course_id INTEGER, sort INTEGER DEFAULT 0, title TEXT, note TEXT DEFAULT '',
+    video_url TEXT DEFAULT '', file TEXT DEFAULT '', file_name TEXT DEFAULT '', size INTEGER DEFAULT 0, active INTEGER DEFAULT 1,
+    created_at TEXT, created_by TEXT DEFAULT '');
 CREATE INDEX IF NOT EXISTS i_att ON attendance (course_id, day);
 CREATE INDEX IF NOT EXISTS i_att_l ON attendance (learner_id);
 CREATE INDEX IF NOT EXISTS i_enr ON enrollments (course_id);
@@ -994,6 +997,11 @@ def course_page(course_id):
         abort(404)
     if request.method == 'POST':
         act = request.form.get('action')
+        if act and act.startswith('unit_'):
+            unit_action(co, act)
+            return redirect(url_for('cls.course_page', course_id=course_id, tab='units'))
+        if admin.is_teacher():
+            abort(403, description='教師帳號僅可管理課程單元')
         with Tx() as c:
             if act == 'add':
                 lid = request.form.get('lid', type=int)
@@ -1025,7 +1033,186 @@ def course_page(course_id):
     others = [x for x in all_courses() if x['id'] != course_id and x['subject_id'] == co['subject_id']]
     recent = q('SELECT day, COUNT(*) n FROM attendance WHERE course_id=? AND cancelled_at IS NULL GROUP BY day ORDER BY day DESC LIMIT 8', (course_id,))
     return render_template('classes/course.html', co=co, members=roster(course_id), others=others, recent=recent,
-                           states=STATE_NAMES)
+                           states=STATE_NAMES, units=course_units(course_id, active_only=False), tab=request.args.get('tab', 'units'),
+                           unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
+
+
+# ---------------------------------------------------------------------------
+# 課程單元（講義、影片）：比照舊系統課程詳情的「課程單元」，老師（教師帳號）也能上傳
+# ---------------------------------------------------------------------------
+
+UNIT_EXT = ('.pdf', '.doc', '.docx', '.ppt', '.pptx', '.xls', '.xlsx', '.jpg', '.jpeg', '.png', '.zip', '.mp3', '.m4a')
+UNIT_MAX_MB = 50
+
+
+def unit_dir():
+    d = os.path.join(_['app'].instance_path, 'class_files')
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def course_units(course_id, active_only=True):
+    return [dict(r) for r in q('SELECT * FROM course_units WHERE course_id=?' + (' AND active=1' if active_only else '')
+                               + ' ORDER BY sort, id', (course_id,))]
+
+
+def unit_action(co, act):
+    fm = request.form
+    uid = fm.get('id', type=int)
+    old = q1('SELECT * FROM course_units WHERE id=? AND course_id=?', (uid, co['id'])) if act != 'unit_add' else None
+    if act != 'unit_add' and not old:
+        abort(404)
+    if act == 'unit_toggle':
+        with Tx() as c:
+            c.execute('UPDATE course_units SET active=1-active WHERE id=?', (uid,))
+        admin.log_action('排課系統：課程單元' + ('下架' if old['active'] else '上架'), f"{co['name']}：{old['title']}")
+        flash('已下架' if old['active'] else '已重新上架', 'ok')
+        return
+    if act not in ('unit_add', 'unit_edit'):
+        abort(400)
+    title = fm.get('title', '').strip()[:100]
+    note = fm.get('note', '').strip()[:300]
+    video = fm.get('video_url', '').strip()[:500]
+    sort = fm.get('sort', type=int)
+    if not title:
+        flash('請填寫單元名稱', 'warn')
+        return
+    if video and not video.startswith('https://'):
+        flash('影片連結須以 https:// 開頭', 'warn')
+        return
+    fname, orig, size = (old['file'], old['file_name'], old['size']) if old else ('', '', 0)
+    up = request.files.get('file')
+    if up and up.filename:
+        ext = os.path.splitext(up.filename)[1].lower()
+        if ext not in UNIT_EXT:
+            flash('講義檔僅接受 ' + '、'.join(e[1:] for e in UNIT_EXT), 'warn')
+            return
+        new = secrets.token_hex(12) + ext
+        path = os.path.join(unit_dir(), new)
+        up.save(path)
+        if os.path.getsize(path) > UNIT_MAX_MB * 1024 * 1024:
+            os.remove(path)
+            flash(f'講義檔超過 {UNIT_MAX_MB} MB', 'warn')
+            return
+        if fname:
+            try:
+                os.remove(os.path.join(unit_dir(), os.path.basename(fname)))
+            except OSError:
+                pass
+        fname, orig, size = new, os.path.basename(up.filename)[:120], os.path.getsize(path)
+    elif fm.get('drop_file') and old:
+        try:
+            os.remove(os.path.join(unit_dir(), os.path.basename(fname)))
+        except OSError:
+            pass
+        fname, orig, size = '', '', 0
+    if not fname and not video and not note:
+        flash('請上傳講義、貼上影片連結或填寫說明', 'warn')
+        return
+    with Tx() as c:
+        if sort is None:
+            sort = (c.execute('SELECT MAX(sort) m FROM course_units WHERE course_id=?', (co['id'],)).fetchone()['m'] or 0) + 1 \
+                if not old else old['sort']
+        if old:
+            c.execute('UPDATE course_units SET sort=?, title=?, note=?, video_url=?, file=?, file_name=?, size=? WHERE id=?',
+                      (sort, title, note, video, fname, orig, size, uid))
+        else:
+            c.execute('INSERT INTO course_units (course_id, sort, title, note, video_url, file, file_name, size, created_at, created_by) '
+                      'VALUES (?,?,?,?,?,?,?,?,?,?)', (co['id'], sort, title, note, video, fname, orig, size, now_str(), who()))
+    admin.log_action('排課系統：課程單元' + ('修改' if old else '新增'), f"{co['name']}：{title}")
+    flash('已儲存課程單元', 'ok')
+
+
+def _send_unit(u, as_name=True):
+    from flask import send_file
+    if not u['file']:
+        abort(404)
+    path = os.path.join(unit_dir(), os.path.basename(u['file']))
+    if not os.path.exists(path):
+        abort(404)
+    r = send_file(path, as_attachment=as_name, download_name=u['file_name'] or os.path.basename(u['file']))
+    r.headers['Cache-Control'] = 'private, no-store'
+    return r
+
+
+@bp.route('/admin/classes/unit/<int:uid>/file')
+@staff_only
+def unit_file_staff(uid):
+    u = q1('SELECT * FROM course_units WHERE id=?', (uid,))
+    if not u:
+        abort(404)
+    return _send_unit(u)
+
+
+# ---------------------------------------------------------------------------
+# 出缺管理 › 出席查詢、停課管理（舊系統的分頁）
+# ---------------------------------------------------------------------------
+
+@bp.route('/admin/classes/attendance')
+@staff_only
+def attendance_query():
+    """出席查詢：依日期、課程、上課方式查報到紀錄。"""
+    d1 = pdate(request.args.get('from')) or today() - timedelta(days=6)
+    d2 = pdate(request.args.get('to')) or today()
+    if d2 < d1:
+        d1, d2 = d2, d1
+    if (d2 - d1).days > 92:
+        d1 = d2 - timedelta(days=92)
+    cid = request.args.get('course', type=int)
+    kind = request.args.get('kind', '')
+    s_q = request.args.get('q', '').strip()
+    sql = ('SELECT a.*, l.name, l.student_no, c.name AS course_name, c.weekday, c.start, s.name AS subject FROM attendance a '
+           'JOIN learners l ON l.id=a.learner_id LEFT JOIN courses c ON c.id=a.course_id LEFT JOIN subjects s ON s.id=a.subject_id '
+           "WHERE a.cancelled_at IS NULL AND l.status<>'demo' AND a.day BETWEEN ? AND ?")
+    args = [d1.isoformat(), d2.isoformat()]
+    if cid:
+        sql += ' AND a.course_id=?'
+        args.append(cid)
+    if kind == 'online':
+        sql += " AND a.mode IN ('線上', '雲端補課')"
+    elif kind == 'onsite':
+        sql += " AND a.mode NOT IN ('線上', '雲端補課')"
+    if s_q:
+        sql += ' AND (l.name LIKE ? OR l.student_no LIKE ? OR c.name LIKE ?)'
+        args += [f'%{s_q}%'] * 3
+    rows = q(sql + ' ORDER BY a.day DESC, c.start, c.name, l.name LIMIT 2000', args)
+    return render_template('classes/attendance.html', rows=rows, d1=d1, d2=d2, cid=cid, kind=kind, s_q=s_q,
+                           courses=all_courses(include_off=True), wds=WEEKDAYS)
+
+
+@bp.route('/admin/classes/suspensions', methods=['GET', 'POST'])
+@staff_only
+def suspensions_page():
+    """停課管理：登記某門課某一天停課（點名頁也可以登記），學生的課表會標示停課，該日不能改雲端補課。"""
+    if request.method == 'POST':
+        act = request.form.get('action')
+        if act == 'add':
+            co = course(request.form.get('course', type=int))
+            day = pdate(request.form.get('day'))
+            reason = request.form.get('reason', '').strip()[:200]
+            if not co or not day:
+                flash('請選擇課程與停課日期', 'warn')
+            elif day.weekday() != co['weekday']:
+                flash(f"「{co['name']}」是週{co['wd']}的課，日期 {day} 不是週{co['wd']}", 'warn')
+            elif suspended(co['id'], day):
+                flash('這一天已登記停課', 'warn')
+            else:
+                with Tx() as c:
+                    c.execute('INSERT INTO suspensions (course_id, day, reason, by, at) VALUES (?,?,?,?,?)',
+                              (co['id'], day.isoformat(), reason, who(), now_str()))
+                admin.log_action('排課系統：停課', f"{co['name']} {day} {reason}")
+                flash(f"已登記停課：{co['name']} {day}", 'ok')
+        elif act == 'cancel':
+            sid = request.form.get('id', type=int)
+            with Tx() as c:
+                c.execute('UPDATE suspensions SET cancelled_at=? WHERE id=? AND cancelled_at IS NULL', (now_str(), sid))
+            admin.log_action('排課系統：取消停課', str(sid))
+            flash('已取消停課（恢復上課）', 'ok')
+        return redirect(url_for('cls.suspensions_page'))
+    rows = q('SELECT s.*, c.name AS course_name, c.weekday, c.start, c.end, t.name AS teacher FROM suspensions s '
+             'LEFT JOIN courses c ON c.id=s.course_id LEFT JOIN teachers t ON t.id=c.teacher_id '
+             'WHERE s.cancelled_at IS NULL AND s.day>=? ORDER BY s.day, c.start', ((today() - timedelta(days=60)).isoformat(),))
+    return render_template('classes/suspensions.html', rows=rows, today=today().isoformat(), courses=all_courses(), wds=WEEKDAYS)
 
 
 @bp.route('/admin/classes/api/learners')
@@ -1508,9 +1695,16 @@ def plan_edit(plan_id=None):
                            grps=[r['grp'] for r in q("SELECT DISTINCT grp FROM plans WHERE grp<>'' ORDER BY grp")])
 
 
+@bp.route('/admin/classes/subjects', methods=['GET', 'POST'])
+@staff_only
+def subjects_page():
+    """教務設定 › 科目建立（舊系統的名稱與位置；和老師、校區共用同一套處理）。"""
+    return settings(sec='subject')
+
+
 @bp.route('/admin/classes/settings', methods=['GET', 'POST'])
 @staff_only
-def settings():
+def settings(sec=''):
     if request.method == 'POST' and request.form.get('kind') == 'open':
         if not admin.is_owner():
             abort(403)
@@ -1549,9 +1743,9 @@ def settings():
                 except sqlite3.IntegrityError:
                     flash('名稱重複', 'warn')
         admin.log_action('排課系統：設定', f'{kind} {act} {name}')
-        return redirect(url_for('cls.settings') + '#' + kind)
+        return redirect(url_for('cls.subjects_page') if kind == 'subject' else url_for('cls.settings') + '#' + kind)
     used_t = {r['teacher_id'] for r in q('SELECT DISTINCT teacher_id FROM courses WHERE active=1')}
-    return render_template('classes/settings.html', is_open=is_open(), is_owner=admin.is_owner(), subjects=subjects(), teachers=teachers(), branches=branches(False), used_t=used_t)
+    return render_template('classes/settings.html', sec=sec, is_open=is_open(), is_owner=admin.is_owner(), subjects=subjects(), teachers=teachers(), branches=branches(False), used_t=used_t)
 
 
 # ---------------------------------------------------------------------------
@@ -1882,7 +2076,9 @@ def week_days(start=None):
 
 
 @bp.route('/classes/<int:student_id>')
-def my_classes(student_id):
+@bp.route('/classes/<int:student_id>/profile', endpoint='my_profile', defaults={'page': 'profile'})
+def my_classes(student_id, page='courses'):
+    """學生端「課程」（課表資訊、講義、雲端補課）與「個人資料」（方案、剩餘堂數、扣課紀錄、請假）：比照舊系統的兩個頁面。"""
     student = _student_or_404(student_id)
     l, cards, mine = student_view_model(student)
     days = week_days(pdate(request.args.get('week')) or today())
@@ -1894,6 +2090,7 @@ def my_classes(student_id):
                        (l['id'], co['id'], co['day'].isoformat()))
         co['done'] = bool(att)
         co['cloud'] = bool(att and att['mode'] == MAKEUP_MODE)
+        co['units'] = course_units(co['id'])
     hist = history(l['id'], 30) if l else []
     can_leave = any(c['can_leave'] and c['state'] == 'on' for c in cards)
     leaves = q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC LIMIT 10', (l['id'],)) if l else []
@@ -1901,7 +2098,24 @@ def my_classes(student_id):
     return render_template('classes/student_home.html', student=student, l=l, cards=cards, mine=mine, days=days, today=today(),
                            hist=hist, can_leave=can_leave, leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
                            missed=missed, ahead=ahead, makeups=makeups_of(l['id']) if l else [], makeup_mode=MAKEUP_MODE,
-                           makeup_back=MAKEUP_BACK, makeup_ahead=MAKEUP_AHEAD)
+                           makeup_back=MAKEUP_BACK, makeup_ahead=MAKEUP_AHEAD, page=page,
+                           allowed_names=sorted({s['name'] for c in cards if c['state'] == 'on' for s in c['subjects'] if s['quota'] != 0}))
+
+
+@bp.route('/classes/<int:student_id>/unit/<int:uid>/file')
+def unit_file(student_id, uid):
+    """學生下載講義：只能下載自己有選的課（示範帳號、工作人員預覽可以看）。"""
+    student = _student_or_404(student_id)
+    l = learner_of_student(student)
+    u = q1('SELECT * FROM course_units WHERE id=? AND active=1', (uid,))
+    if not l or not u:
+        abort(404)
+    if student.status != 'demo' and not admin.current_user():
+        if not q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (l['id'], u['course_id'])):
+            abort(403)
+        with Tx() as c:
+            log(c, l['id'], '講義下載', f"下載「{u['title']}」{u['file_name']}", by='學生')
+    return _send_unit(u)
 
 
 @bp.route('/classes/<int:student_id>/pick', methods=['GET', 'POST'])
