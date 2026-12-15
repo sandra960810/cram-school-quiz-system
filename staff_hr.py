@@ -1761,16 +1761,29 @@ def roster_set(c, name, d, items, reset, who, ts):
     return True
 
 
+ROSTER_COLORS = 12      # theme.css 的 --who-1～--who-12
+
+
+def roster_colors(usernames):
+    """排班表上每位員工的顏色編號（2026-12-15 使用者要求「每個員工顏色要不一樣」）。
+    依帳號排序配色，誰在看、哪個月份都是同一個顏色；超過 ROSTER_COLORS 人才會重複。"""
+    return {x: i % ROSTER_COLORS + 1 for i, x in enumerate(sorted(set(usernames)))}
+
+
 def roster_view(c, u, slug, slugs, year, month):
     """排班表畫面要的資料（排班表頁與「我的排班」頁共用）。自己那一列排最上面。"""
     days, rows, counts, closed = roster_month(c, slug, year, month)
+    people = roster_people(c, slug)
+    colors = roster_colors(p['username'] for p in people)
+    for r in rows:
+        r['color'] = colors.get(r['username'], 1)
     rows.sort(key=lambda r: r['username'] != u['username'])
     today = today_tw()
     working = []
-    for p in roster_people(c, slug):
+    for p in people:
         sd = schedule_for_day(c, p['username'], today)
         if sd and sd['items']:
-            working.append(dict(name=p['name'] or p['username'], items=sd['items']))
+            working.append(dict(name=p['name'] or p['username'], items=sd['items'], color=colors.get(p['username'], 1)))
     working.sort(key=lambda x: x['items'][0]['start'])
     first, last = roster_bounds()
     cur = date(year, month, 1)
@@ -1780,7 +1793,7 @@ def roster_view(c, u, slug, slugs, year, month):
     day_data = {d.isoformat(): [dict(u=r['username'], n=r['name'], s=r['cells'][i]['items'][0]['start'] if r['cells'][i]['items'] else '',
                                      e=r['cells'][i]['items'][-1]['end'] if r['cells'][i]['items'] else '',
                                      t='、'.join(f"{x['start']}–{x['end']}" for x in r['cells'][i]['items']),
-                                     m=r['cells'][i]['mark'], l=r['cells'][i]['leave_type']) for r in rows]
+                                     m=r['cells'][i]['mark'], l=r['cells'][i]['leave_type'], c=r['color']) for r in rows]
                 for i, d in enumerate(days)}
     view = 'table' if request.args.get('view') == 'table' else 'cal'
     return dict(grid=grid, day_data=day_data, view=view, camp=campus_of(slug, c), slug=slug, slugs=[campus_of(x, c) for x in slugs], year=year, month=month,

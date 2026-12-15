@@ -783,6 +783,13 @@ _t0 = staff_hr.today_tw()
 _d1 = (_t0 + _td(days=40)).isoformat(); _d2 = (_t0 + _td(days=75)).isoformat()
 _pg = amy.get('/admin/hr/roster').get_data(as_text=True)
 check('排班表' in _pg and '"u": "ro"' in _pg and '"u": "amy"' in _pg and '今日' in _pg and 'class="rcal"' in _pg, '員工看得到同校區每個人的排班表（月曆）')
+import re as _re
+_dd = _json.loads(_re.search(r'const DATA = (\{.*?\});\n', _pg).group(1))
+_cols = {p['u']: p['c'] for v in _dd.values() for p in v}
+check(len(_cols) >= 2 and len(set(_cols.values())) == len(_cols), '排班表每位員工的顏色都不一樣')
+_c2 = staff_hr.roster_colors(['zz', 'amy', 'ro'])
+check(_c2 == staff_hr.roster_colors(['ro', 'zz', 'amy']) and len(set(_c2.values())) == 3, '顏色依帳號固定，不受順序影響')
+check('rcp who-' in _pg, '月曆上的名字帶員工顏色')
 _pg = amy.get('/admin/hr/roster?view=table').get_data(as_text=True)
 check('data-u="ro"' in _pg and 'data-u="amy"' in _pg and 'class="rcal"' not in _pg, '表格檢視照舊可以一次選多格')
 # 匯出 Excel 與列印（2026-12-12 使用者要求「排班表要可以匯出跟列印」）
