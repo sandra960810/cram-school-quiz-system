@@ -1,0 +1,36 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}實體簽到表｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.timetable') }}">‹ 課表</a>
+    <div class="cx-head"><div><h1>{{ icon('printer') }} 實體簽到表</h1>
+        <div class="sub">選擇日期，列出當天有實體上課的課程。名單依選課與前 {{ 4 }} 次出席自動帶入（含舊系統學員），可先增刪再列印。</div></div></div>
+    <form class="cx-card cx-filter" method="get">
+        <a class="cx-btn sm" href="{{ url_for('cls.signsheets', day=prev.isoformat(), branch=branch) }}">‹ 前一天</a>
+        <input type="date" name="day" value="{{ day.isoformat() }}" onchange="this.form.submit()">
+        <a class="cx-btn sm" href="{{ url_for('cls.signsheets', day=next.isoformat(), branch=branch) }}">後一天 ›</a>
+        {% if day != today %}<a class="cx-btn sm" href="{{ url_for('cls.signsheets', branch=branch) }}">今天</a>{% endif %}
+        <select name="branch" onchange="this.form.submit()"><option value="">全部校區</option>
+            {% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if b.name == branch }}>{{ b.name }}</option>{% endfor %}</select>
+    </form>
+    <div class="cx-card">
+        <h2>{{ icon('calendar') }} {{ day.month }}/{{ day.day }}（{{ '一二三四五六日'[day.weekday()] }}）實體課程 <span class="r cx-muted">{{ rows|length }} 堂</span></h2>
+        {% if rows %}
+        <table class="cx-table cards">
+            <thead><tr><th>時間</th><th>課程</th><th>校區</th><th>名單</th><th></th></tr></thead>
+            <tbody>{% for r in rows %}
+            <tr><td><b>{{ r.co.start }}–{{ r.co.end }}</b></td>
+                <td data-label="課程"><b>{{ r.co.name }}</b> <span class="cx-muted">{{ r.co.teacher }}</span>{% if r.sus %} <span class="cx-chip bad">停課</span>{% endif %}</td>
+                <td data-label="校區">{{ r.phys|join('、') }}</td>
+                <td data-label="名單">{{ r.n }} 人{% if r.saved %} <span class="cx-chip ok">已編輯</span>{% endif %}</td>
+                <td style="text-align:right;white-space:nowrap"><a class="cx-btn sm" href="{{ url_for('cls.sign_edit', course_id=r.co.id, day=day.isoformat()) }}">{{ icon('pencil') }} 編輯名單</a>
+                    <a class="cx-btn sm go" href="{{ url_for('cls.sign_print', course_id=r.co.id, day=day.isoformat()) }}" target="_blank" rel="noopener">{{ icon('printer') }} 列印</a></td></tr>
+            {% endfor %}</tbody>
+        </table>
+        {% else %}<div class="cx-empty">這一天沒有實體課程。</div>{% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}舊系統學員｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('file') }} 舊系統學員</h1>
+        <div class="sub">最舊系統的學員資料只轉移、不轉成新系統學員：無須選課，也不開 AI學習系統。上課時由工作人員在點名頁「舊系統學員扣課」扣剩餘堂數，或加進實體簽到表。</div></div></div>
+
+    <div class="cx-stats" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <div class="cx-card" style="flex:1;min-width:150px;margin:0"><div class="cx-muted">已匯入</div><b style="font-size:22px">{{ stats.n or 0 }}</b> 位</div>
+        <div class="cx-card" style="flex:1;min-width:150px;margin:0"><div class="cx-muted">尚有堂數</div><b style="font-size:22px">{{ stats.has_left or 0 }}</b> 位</div>
+        <div class="cx-card" style="flex:1;min-width:150px;margin:0"><div class="cx-muted">剩餘堂數合計</div><b style="font-size:22px">{{ stats.total or 0 }}</b> 堂</div>
+    </div>
+
+    <form class="cx-card cx-filter" method="get">
+        <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電話或電子郵件">
+        <select name="show" onchange="this.form.submit()"><option value="left" {{ 'selected' if show == 'left' }}>只看尚有堂數</option><option value="all" {{ 'selected' if show == 'all' }}>全部</option></select>
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
+    </form>
+    <div class="cx-card">
+        <h2>{{ icon('users') }} 名單 <span class="r cx-muted">{{ rows|length }} 位{{ '（最多顯示 300 位，請用搜尋）' if rows|length >= 300 }}</span></h2>
+        {% if rows %}
+        <table class="cx-table cards">
+            <thead><tr><th>姓名</th><th>學號</th><th>電話</th><th>校區</th><th>方案</th><th>剩餘</th><th>到期日</th><th>來源</th></tr></thead>
+            <tbody>{% for r in rows %}
+            <tr class="click" onclick="location.href='{{ url_for('cls.legacy_detail', lid=r.id) }}'"><td><a class="nm" href="{{ url_for('cls.legacy_detail', lid=r.id) }}">{{ r.name }}</a></td>
+                <td data-label="學號">{{ r.student_no or '—' }}</td><td data-label="電話">{{ r.phone or '—' }}</td><td data-label="校區">{{ r.branch or '—' }}</td>
+                <td data-label="方案">{{ r.plan or '—' }}</td>
+                <td data-label="剩餘"><span class="cx-chip {{ 'ok' if r.lessons_left > 0 else '' }}">{{ r.lessons_left }} 堂</span></td>
+                <td data-label="到期日">{{ r.expire or '—' }}</td><td data-label="來源" class="cx-muted">{{ r.origin or '—' }}</td></tr>
+            {% endfor %}</tbody>
+        </table>
+        {% else %}<div class="cx-empty">{{ '找不到符合的學員。' if s else '尚未匯入舊系統學員。' }}</div>{% endif %}
+    </div>
+
+    {% if not ro %}
+    <form method="post" enctype="multipart/form-data" class="cx-card cx-form" id="import">{{ m.csrf() }}
+        <h2>{{ icon('download') }} 匯入舊系統學員</h2>
+        <p class="cx-muted" style="margin-top:0">從舊系統匯出的名單另存成 CSV 上傳，欄位：{{ headers|join('、') }}。只有「姓名」必填。建議只匯入尚有堂數的學員；同「來源系統＋學號」或「姓名＋手機」的學員會更新，不會重複。</p>
+        <a class="cx-btn sm" href="{{ url_for('cls.legacy_template') }}">{{ icon('download') }} 下載範例檔</a>
+        <input type="file" name="file" accept=".csv,text/csv" style="margin-top:10px">
+        <details class="cx-more"><summary>或直接貼上內容</summary><textarea name="text" rows="6" style="font-family:monospace">{{ text if not results or not done else '' }}</textarea></details>
+        <div class="cx-acts" style="margin-top:14px"><button class="cx-btn dark" name="commit" value="0">{{ icon('search') }} 先檢查</button></div>
+    </form>
+    {% endif %}
+    {% if results is not none %}
+    <div class="cx-card">
+        <h2>{{ icon('check-circle') }} {{ '匯入結果' if done else '檢查結果' }} <span class="r cx-muted">{{ results|length }} 筆，{{ bad }} 筆有問題</span></h2>
+        <table class="cx-table cards"><thead><tr><th>列</th><th>姓名</th><th>結果</th></tr></thead>
+            <tbody>{% for r in results %}<tr><td>{{ r.line }}</td><td><b>{{ r.name or '（空白）' }}</b></td>
+                <td>{% if r.errors %}<span class="cx-chip bad">有問題</span> {{ r.errors|join('；') }}{% else %}<span class="cx-chip ok">{{ '已匯入' if done else '可匯入' }}</span> <span class="cx-muted">{{ r.notes|join('，') }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+        {% if not done and results|length > bad %}
+        <form method="post" style="margin-top:14px">{{ m.csrf() }}<textarea name="text" hidden>{{ text }}</textarea>
+            <button class="cx-btn go" name="commit" value="1">{{ icon('check-circle') }} 匯入 {{ results|length - bad }} 筆{{ '（有問題的略過）' if bad }}</button></form>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

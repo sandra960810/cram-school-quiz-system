@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>簽到表｜{{ co.name }} {{ day.isoformat() }}</title>
+<style>
+    body { font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #111; margin: 24px; background: #fff; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .meta { font-size: 13px; color: #333; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border: 1px solid #888; padding: 8px; text-align: left; vertical-align: middle; height: 30px; }
+    th { background: #f0f0f0; font-size: 12px; }
+    td.no { width: 30px; text-align: center; }
+    td.sign { width: 34%; }
+    small { color: #555; }
+    .note { font-size: 12px; color: #444; margin-top: 10px; }
+    .bar { margin-bottom: 14px; display: flex; gap: 8px; }
+    .bar button, .bar a { font: inherit; padding: 8px 18px; border-radius: 999px; border: 1px solid #111; background: #111; color: #fff; cursor: pointer; text-decoration: none; }
+    .bar a { background: #fff; color: #111; }
+    @media print { .bar { display: none; } body { margin: 0; } @page { size: A4; margin: 12mm; } }
+</style></head>
+<body>
+<div class="bar"><button onclick="window.print()">列印</button><a href="{{ url_for('cls.sign_edit', course_id=co.id, day=day.isoformat()) }}">修改名單</a></div>
+<h1>簽到表｜{{ co.name }}</h1>
+<div class="meta">{{ day.isoformat() }}（{{ '一二三四五六日'[day.weekday()] }}）{{ co.start }}–{{ co.end }}・老師 {{ co.teacher }}・{{ phys|join('、') }}・每次扣 {{ co.deduct }} 堂
+    {% if sus %}<br><b>本堂停課{% if sus.reason %}：{{ sus.reason }}{% endif %}</b>{% endif %}</div>
+<table>
+    <thead><tr><th>#</th><th>姓名</th><th>學號</th><th>備註</th><th>簽名</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td class="no">{{ loop.index }}</td><td><b>{{ r.name }}</b></td><td>{{ r.sub }}</td>
+        <td><small>{{ r.why }}{% if r.left %}・{{ r.left }}{% endif %}</small></td><td class="sign"></td></tr>
+    {% endfor %}
+    {% for i in range(4) %}<tr><td class="no">&nbsp;</td><td></td><td></td><td></td><td class="sign"></td></tr>{% endfor %}
+    </tbody>
+</table>
+<p class="note">共 {{ rows|length }} 位。舊系統學員請於點名頁「舊系統學員扣課」扣堂。列印時間 {{ printed }}</p>
+<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
+</body></html>

@@ -482,6 +482,61 @@ check(not q1('SELECT 1 FROM attendance WHERE id=? AND cancelled_at IS NULL', (wa
 amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='walkin', walk_lid=il['id'], walk_mode='線上', walk_enroll='1', day=day))
 check(q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (il['id'], c_conv)), '勾選「同時加入這門課」後，學員加入課程')
 
+print('舊系統學員（只轉移資料、點名頁專門扣舊系統堂數）')
+lcsv = ('學號,姓名,手機,電子郵件,校區,方案,剩餘堂數,到期日,備註,來源系統\n'
+        'OLD01,舊系統小華,0911222333,,台北站前校,多益 48 堂,3,2099-12-31,,最舊系統\n'
+        'OLD02,舊系統過期,0911222444,,台北站前校,,5,2020-01-01,,最舊系統\n'
+        ',缺名字列,,,,,abc,,,最舊系統\n')
+r = amy.post('/admin/classes/legacy', data=dict(csrf='tok-amy', text=lcsv, commit='0'))
+check(r.status_code == 200 and '不是數字' in body(r) and not q1("SELECT 1 FROM legacy_learners WHERE student_no='OLD01'"),
+      '先檢查：列出有問題的列，檢查時不寫入')
+amy.post('/admin/classes/legacy', data=dict(csrf='tok-amy', text=lcsv, commit='1'))
+og = q1("SELECT * FROM legacy_learners WHERE student_no='OLD01'")
+ox = q1("SELECT * FROM legacy_learners WHERE student_no='OLD02'")
+check(og and og['lessons_left'] == 3 and ox, '匯入舊系統學員與剩餘堂數')
+amy.post('/admin/classes/legacy', data=dict(csrf='tok-amy', text=lcsv, commit='1'))
+check(q1("SELECT COUNT(*) n FROM legacy_learners WHERE student_no='OLD01'")['n'] == 1, '重複匯入不會多一筆')
+check(not q1("SELECT 1 FROM learners WHERE name='舊系統小華'"), '舊系統學員不會變成新系統學員（不用選課）')
+check('舊系統小華' in body(amy.get('/admin/classes/legacy')) and '舊系統小華' in body(amy.get(f"/admin/classes/legacy/{og['id']}")),
+      '舊系統學員列表與個人頁')
+js = amy.get('/admin/classes/api/legacy?q=OLD01').get_json()
+check(js and js[0]['id'] == og['id'] and js[0]['phone'] == '333' and js[0]['left'] == 3, '點名頁搜尋舊系統學員（電話只露末三碼）')
+check('舊系統學員扣課' in body(amy.get(f'/admin/classes/roll/{c_conv}?day={day}')), '點名頁有「舊系統學員扣課」區')
+r = amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='legacy', legacy_id=og['id'], legacy_amount='1', day=day),
+             follow_redirects=True)
+check(q1('SELECT lessons_left FROM legacy_learners WHERE id=?', (og['id'],))['lessons_left'] == 2 and '舊系統小華' in body(r),
+      '扣舊系統學員一堂（3 → 2），點名頁列出今日已扣')
+amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='legacy', legacy_id=og['id'], legacy_amount='1', day=day))
+check(q1('SELECT lessons_left FROM legacy_learners WHERE id=?', (og['id'],))['lessons_left'] == 2, '同一堂不會重複扣')
+amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='legacy', legacy_id=ox['id'], legacy_amount='1', day=day))
+check(q1('SELECT lessons_left FROM legacy_learners WHERE id=?', (ox['id'],))['lessons_left'] == 5, '已到期的舊系統學員擋下不扣')
+check(not q1('SELECT 1 FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL AND learner_id NOT IN (SELECT id FROM learners)',
+             (c_conv, day)), '舊系統扣課不會寫進新系統出席')
+
+print('實體簽到表（依選課與近期出席抓名單，可即時增刪後列印）')
+past = (T - timedelta(days=7)).isoformat()
+with classes.Tx() as cx:
+    cx.execute('INSERT INTO attendance (learner_id, course_id, day, mode, deducted, at, by) VALUES (?,?,?,?,0,?,?)',
+               (lid, c_conv, past, '台北站前校', classes.now_str(), 'test'))
+r = amy.get(f'/admin/classes/signsheets?day={day}')
+check(r.status_code == 200 and '測試會話' in body(r), '實體簽到表頁列出當天有實體上課的課程')
+check('實體簽到表' in body(amy.get('/admin/classes/timetable')), '課表有「實體簽到表」入口')
+co_ = classes.course(c_conv)
+names = [x['name'] for x in classes.sign_default(co_, T)]
+lname = q1('SELECT name FROM learners WHERE id=?', (lid,))['name']
+check(lname in names and '舊系統小華' in names, '自動名單：近期來上實體課的學員＋今天扣過的舊系統學員')
+r = amy.get(f'/admin/classes/sign/{c_conv}?day={day}')
+check(r.status_code == 200 and '舊系統小華' in body(r), '簽到表編輯頁')
+items = [dict(kind='o', ref=og['id'], name='舊系統小華', sub='OLD01', why='舊系統'), dict(kind='f', name='現場來的同學', sub='', why='')]
+amy.post(f'/admin/classes/sign/{c_conv}?day={day}', data=dict(csrf='tok-amy', action='save', items=json.dumps(items, ensure_ascii=False)))
+pr = body(amy.get(f'/admin/classes/sign/{c_conv}/print?day={day}'))
+check('現場來的同學' in pr and '舊系統小華' in pr and lname not in pr and '簽名' in pr, '刪掉、加人後存檔，列印照修改後的名單')
+amy.post(f'/admin/classes/sign/{c_conv}?day={day}', data=dict(csrf='tok-amy', action='reset'))
+check(lname in body(amy.get(f'/admin/classes/sign/{c_conv}/print?day={day}')), '重新抓名單回到自動名單')
+r = amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='legacy_cancel',
+             cid=q1("SELECT id FROM legacy_charges WHERE legacy_id=? AND kind='charge' AND cancelled_at IS NULL", (og['id'],))['id'], day=day))
+check(q1('SELECT lessons_left FROM legacy_learners WHERE id=?', (og['id'],))['lessons_left'] == 3, '取消舊系統扣課，堂數補回')
+
 print('測試學員（一鍵建立、刪除）')
 real = q1("SELECT COUNT(*) n FROM learners WHERE created_by<>'測試資料'")['n']
 amy.post('/admin/classes/settings', data=dict(csrf='tok-amy', kind='test', action='make'))
