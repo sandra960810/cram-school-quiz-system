@@ -476,3 +476,8 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-picker .pk-grps { flex-wrap: wrap; }
 .cx-picker .pk-grps .cx-pill { padding: 9px 18px; font-size: 15px; }
 @media (max-width: 640px) { .cx-picker .pk-grps { flex-wrap: nowrap; } }
+.cx-pool-all { background: var(--primary); color: #fff; margin-bottom: 14px; }
+.cx-pool-all .h small, .cx-pool-all .h span { color: inherit; }
+.cx-pool-all .h small { opacity: .75; }
+.cx-pool-all .cx-bar { background: rgba(255,255,255,.2); }
+.cx-ps.lent { border-style: dashed; }

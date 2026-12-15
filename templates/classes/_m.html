@@ -8,11 +8,11 @@
 {%- endmacro %}
 
 {% macro quota_grid(card, show_used=True) -%}
-{# 總堂數池：買了的科目共用同一個堂數，上哪一科都從這裡扣 #}
+{# 這張方案的堂數；學員所有有效方案的堂數共用，上任一買過的科目都可扣 #}
 {% if card.has_pool %}
 {% set lf = card.total_left %}
 <div class="cx-pool {{ 'zero' if lf <= 0 else ('low' if lf <= 3) }}">
-    <div class="h"><span>總堂數<small>（下列科目共用，上任一科皆由此扣堂）</small></span>
+    <div class="h"><span>本方案堂數<small>（與學員其他方案共用）</small></span>
         <span class="v">剩 <b>{{ lf }}</b> / {{ card.total_quota }} 堂</span></div>
     <div class="cx-bar {{ 'low' if lf <= 3 else 'ok' }}"><i style="width: {{ [[(100 * lf / card.total_quota) if card.total_quota else 0, 0]|max, 100]|min }}%"></i></div>
 </div>
@@ -21,7 +21,19 @@
     {% for s in card.subjects %}
     <span class="cx-ps {{ 'free' if s.quota is none }}"><b>{{ s.name }}</b>{% if s.quota is none %}<i>不限堂數</i>{% endif %}{% if show_used %}<em>已上 {{ s.used }}</em>{% endif %}</span>
     {% endfor %}
+    {% for s in card.lent %}<span class="cx-ps lent" title="此科目屬於學員的其他方案，因那邊堂數用完而由本方案扣堂"><b>{{ s.name }}</b><i>其他方案科目</i>{% if show_used %}<em>已上 {{ s.used }}</em>{% endif %}</span>{% endfor %}
 </div>
+{%- endmacro %}
+
+{% macro learner_total(cards) -%}
+{# 學員所有有效方案合計：購買不同科目或不同方案，堂數都可以互用 #}
+{% set on = cards|selectattr('state', 'equalto', 'on')|selectattr('has_pool')|list %}
+{% if on %}{% set lf = on|sum(attribute='total_left') %}{% set tq = on|sum(attribute='total_quota') %}
+<div class="cx-pool cx-pool-all {{ 'zero' if lf <= 0 else ('low' if lf <= 3) }}">
+    <div class="h"><span>總堂數<small>（{{ on|length }} 個有效方案合計，上任一已購買的科目皆可扣）</small></span>
+        <span class="v">剩 <b>{{ lf }}</b> / {{ tq }} 堂</span></div>
+    <div class="cx-bar {{ 'low' if lf <= 3 else 'ok' }}"><i style="width: {{ [[(100 * lf / tq) if tq else 0, 0]|max, 100]|min }}%"></i></div>
+</div>{% endif %}
 {%- endmacro %}
 
 {% macro card_state(card) -%}
