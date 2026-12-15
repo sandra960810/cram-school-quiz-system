@@ -37,6 +37,15 @@
         {% endif %}
     </div>
     {% endif %}
+    {% if can_test and sec != 'subject' %}
+    <div class="cx-card" id="test" style="margin-bottom:14px">
+        <h2>{{ icon('users') }} 測試學員 <span class="cx-chip">{{ tests|length }} 位</span></h2>
+        <p class="cx-muted">一鍵建立 5 位測試學員（各配一個方案、已選 2～3 門課），可試用點名扣堂、總堂數、選課、請假等功能；不會送出 AI學習系統開通申請。試用完畢可一鍵刪除，連同其上課紀錄一併刪除，不影響真實學員。</p>
+        {% if tests %}<div class="cx-pool-subs" style="margin-bottom:10px">{% for t in tests %}<a class="cx-ps" href="{{ url_for('cls.learner_page', lid=t.id) }}"><b>{{ t.name }}</b><em>{{ t.branch }}</em></a>{% endfor %}</div>
+        <form method="post" onsubmit="return this.dataset.ok === '1' || (this.dataset.ok = '1', this.querySelector('button').textContent = '再按一次確認刪除', false)">{{ m.csrf() }}<input type="hidden" name="kind" value="test"><button class="cx-btn" name="action" value="remove">刪除全部測試學員</button></form>
+        {% else %}<form method="post">{{ m.csrf() }}<input type="hidden" name="kind" value="test"><button class="cx-btn dark" name="action" value="make">建立 5 位測試學員</button></form>{% endif %}
+    </div>
+    {% endif %}
     <div class="cx-sessions" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start">
         {% if sec == 'subject' %}<div class="cx-card" id="subject"><h2>{{ icon('book-open') }} 科目 <span class="r cx-muted">{{ subjects|length }}</span></h2>
             {% if not ro %}<form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="kind" value="subject"><input type="text" name="name" placeholder="新科目名稱" required><input type="text" name="grp" placeholder="分類（英文／日文／韓文）"><button class="cx-btn sm dark" name="action" value="add">新增</button></form>{% endif %}

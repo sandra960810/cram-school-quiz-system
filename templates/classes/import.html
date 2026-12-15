@@ -11,7 +11,7 @@
     <div class="cx-card">
         <h2>{{ icon('clipboard') }} 欄位</h2>
         <p class="cx-muted" style="margin-top:0">第一列是欄名：{{ headers|join('、') }}。只有「姓名」必填。<br>
-            「方案」要和本系統的方案名稱完全相同；「各科剩餘堂數」寫成 <b>Conversation 10、Grammar 12、Reading 不限</b>，沒寫的科目照方案預設堂數。</p>
+            「方案」要和本系統的方案名稱完全相同；「各科剩餘堂數」寫成 <b>Conversation 10、Grammar 12、Reading 不限</b>，沒寫的科目照方案預設堂數。各科堂數加總即為該方案的總剩餘堂數，之後上任一科都從總堂數扣。</p>
         <a class="cx-btn sm" href="{{ url_for('cls.import_template') }}">{{ icon('download') }} 下載範例檔</a>
     </div>
 

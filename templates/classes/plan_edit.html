@@ -30,7 +30,7 @@
             <label class="f">說明</label><textarea name="note">{{ p.note }}</textarea>
         </div>
         <div class="cx-card">
-            <h2>{{ icon('check-circle') }} 科目與堂數上限 <span class="r cx-muted">勾選科目，堂數空白＝不限</span></h2>
+            <h2>{{ icon('check-circle') }} 科目與總堂數 <span class="r cx-muted">勾選科目；各科堂數加總＝總堂數 <b id="pool-total"></b>，學員上這些科目都從總堂數扣、可以互補。堂數空白＝該科不限、不扣堂</span></h2>
             {% for g, subs in groups.items() %}
             <h3 class="cs-dayh">{{ g }}</h3>
             <div class="cx-quota">{% for s in subs %}
@@ -45,5 +45,9 @@
 {% endblock %}
 {% block scripts %}<script>
 // 填了堂數就自動勾選該科
-document.addEventListener('input', function (e) { var n = e.target.name || ''; if (n.indexOf('q_') === 0 && e.target.value) { var b = document.querySelector('[name=s_' + n.slice(2) + ']'); if (b) b.checked = true; } });
+document.addEventListener('input', function (e) { var n = e.target.name || ''; if (n.indexOf('q_') === 0 && e.target.value) { var b = document.querySelector('[name=s_' + n.slice(2) + ']'); if (b) b.checked = true; } total(); });
+document.addEventListener('change', total);
+// 即時顯示總堂數（勾選且有填堂數的科目加總）
+function total() { var t = 0; document.querySelectorAll('input[name^=q_]').forEach(function (i) { var b = document.querySelector('[name=s_' + i.name.slice(2) + ']'); if (b && b.checked && /^\d+$/.test(i.value.trim())) t += +i.value; }); var el = document.getElementById('pool-total'); if (el) el.textContent = '（目前 ' + t + ' 堂）'; }
+total();
 </script>{% endblock %}

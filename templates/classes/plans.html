@@ -5,7 +5,7 @@
 {% block body %}
 <div class="cx">
     <div class="cx-head">
-        <div><h1>{{ icon('layers') }} 方案</h1><div class="sub">方案＝每科可上幾堂＋有效期限。加給學員後成為學員自己的方案卡，之後修改方案不影響已發出的卡。</div></div>
+        <div><h1>{{ icon('layers') }} 方案</h1><div class="sub">方案＝可上哪些科目＋總堂數＋有效期限（各科堂數加總為總堂數，學員上這些科目都從總堂數扣、可以互補）。加給學員後成為學員自己的方案卡，之後修改方案不影響已發出的卡。</div></div>
         <div class="cx-acts">{% if not staff_readonly() %}<a class="cx-btn go" href="{{ url_for('cls.plan_edit') }}">＋ 新增方案</a>{% endif %}</div>
     </div>
     <form class="cx-filter" method="get">
@@ -21,8 +21,8 @@
         <a class="cx-session" href="{{ url_for('cls.plan_edit', plan_id=p.id) }}" style="border-left-color:var(--bar);{{ 'opacity:.55' if not p.active }}">
             <div class="m">
                 <div class="nm">{{ p.name }} {% if not p.active %}<span class="cx-chip">已停用</span>{% endif %}</div>
-                <div class="meta">{{ ('%d 個月' % p.months) if p.months else (('%d 天' % p.days) if p.days else '不限期') }}{% if p.total %}・共 {{ p.total }} 堂{% endif %}{% if p.can_leave %}・可請假{% endif %}{% if p.users %}・{{ p.users }} 位學員使用中{% endif %}</div>
-                <div class="meta">{% for n, qv in p.subjects %}<span class="cx-chip">{{ n }} {{ '不限' if qv is none else qv }}</span>{% endfor %}</div>
+                <div class="meta">{{ ('%d 個月' % p.months) if p.months else (('%d 天' % p.days) if p.days else '不限期') }}{% if p.total %}・總堂數 {{ p.total }} 堂（各科共用）{% endif %}{% if p.can_leave %}・可請假{% endif %}{% if p.users %}・{{ p.users }} 位學員使用中{% endif %}</div>
+                <div class="meta">{% for n, qv in p.subjects %}<span class="cx-chip">{{ n }}{{ ' 不限' if qv is none }}</span>{% endfor %}</div>
             </div>
         </a>
         {% endfor %}

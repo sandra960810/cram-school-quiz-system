@@ -7,15 +7,19 @@
 {% if unlimited or n is none %}<span class="cx-left">不限</span>{% elif n <= 0 %}<span class="cx-left zero">剩 0 堂</span>{% elif n <= 3 %}<span class="cx-left low">剩 {{ n }} 堂</span>{% else %}<span class="cx-left">剩 {{ n }} 堂</span>{% endif %}
 {%- endmacro %}
 
-{% macro quota_grid(card) -%}
-<div class="cx-quota">
+{% macro quota_grid(card, show_used=True) -%}
+{# 總堂數池：買了的科目共用同一個堂數，上哪一科都從這裡扣 #}
+{% if card.has_pool %}
+{% set lf = card.total_left %}
+<div class="cx-pool {{ 'zero' if lf <= 0 else ('low' if lf <= 3) }}">
+    <div class="h"><span>總堂數<small>（下列科目共用，上任一科皆由此扣堂）</small></span>
+        <span class="v">剩 <b>{{ lf }}</b> / {{ card.total_quota }} 堂</span></div>
+    <div class="cx-bar {{ 'low' if lf <= 3 else 'ok' }}"><i style="width: {{ [[(100 * lf / card.total_quota) if card.total_quota else 0, 0]|max, 100]|min }}%"></i></div>
+</div>
+{% endif %}
+<div class="cx-pool-subs">
     {% for s in card.subjects %}
-    {% set pct = 0 if s.quota is none or s.quota == 0 else (100 * (s.quota - s.used) / s.quota) %}
-    <div class="cx-q {{ 'zero' if s.left is not none and s.left <= 0 else ('low' if s.left is not none and s.left <= 3) }}">
-        <div class="n"><span title="{{ s.name }}">{{ s.name }}</span></div>
-        <div class="v">{% if s.quota is none %}<b>不限</b> <span class="cx-muted">已上 {{ s.used }}</span>{% else %}<b>{{ s.left }}</b> / {{ s.quota }} 堂{% endif %}</div>
-        {% if s.quota %}<div class="cx-bar {{ 'low' if s.left <= 3 else 'ok' }}"><i style="width: {{ [[pct, 0]|max, 100]|min }}%"></i></div>{% endif %}
-    </div>
+    <span class="cx-ps {{ 'free' if s.quota is none }}"><b>{{ s.name }}</b>{% if s.quota is none %}<i>不限堂數</i>{% endif %}{% if show_used %}<em>已上 {{ s.used }}</em>{% endif %}</span>
     {% endfor %}
 </div>
 {%- endmacro %}

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
+{% import 'classes/_m.html' as m with context %}
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -30,7 +31,8 @@
         <div><h1>{{ '個人資料' if page == 'profile' else '課程' }}</h1><p>{{ student.display_name }}{% if l and l.student_no %}・{{ l.student_no }}{% endif %}{% if l and l.branch %}・{{ l.branch }}{% endif %}</p></div>
         {% if l %}<div class="big">
             <div><b>{{ week_n }}</b><span>本週堂數</span></div>
-            <div><b>{{ '不限' if any_unlim and not total_left else total_left }}</b><span>剩餘堂數{{ '＋不限科目' if any_unlim and total_left }}</span></div>
+            {% set any_pool = cards|selectattr('state', 'equalto', 'on')|selectattr('has_pool')|list %}
+            <div><b>{{ '不限' if any_unlim and not any_pool else total_left }}</b><span>剩餘總堂數{{ '＋不限科目' if any_unlim and any_pool }}</span></div>
             <div><b>{{ missed|length }}</b><span>可補看缺課</span></div>
         </div>{% endif %}
     </div>
@@ -147,12 +149,7 @@
         <div class="cx-plan {{ c.state }}">
             <div class="cx-plan-h"><div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}</div></div>
                 <div class="r">{% if c.state == 'expired' %}<span class="cx-chip bad">已到期</span>{% elif c.state == 'soon' %}<span class="cx-chip gold">尚未開始</span>{% elif c.days_left is not none and c.days_left <= 30 %}<span class="cx-chip warn">剩 {{ c.days_left }} 天</span>{% endif %}</div></div>
-            <div class="cx-quota">{% for s in c.subjects if s.quota != 0 %}
-                <div class="cx-q {{ 'zero' if s.left is not none and s.left <= 0 else ('low' if s.left is not none and s.left <= 3) }}">
-                    <div class="n"><span>{{ s.name }}</span></div>
-                    <div class="v">{% if s.quota is none %}<b>不限</b>{% else %}剩 <b>{{ s.left }}</b> / {{ s.quota }}{% endif %}</div>
-                    {% if s.quota %}<div class="cx-bar {{ 'low' if s.left <= 3 else 'ok' }}"><i style="width: {{ [[100 * s.left / s.quota, 0]|max, 100]|min }}%"></i></div>{% endif %}
-                </div>{% endfor %}</div>
+            {{ m.quota_grid(c) }}
         </div>
         {% else %}<p class="cx-muted">尚無有效方案，請洽櫃台。</p>{% endfor %}
     </section>

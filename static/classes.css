@@ -356,3 +356,16 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-group .gall { margin-left: auto; font-size: 14px; }
 .cx-msel { font-size: 13px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); background: #fff; max-width: 150px; }
 @media (max-width: 640px) { .cx-msel { font-size: 16px; } }
+
+/* 總堂數池（2026-12-15：買了的科目共用一個堂數） */
+.cx-pool { background: var(--bg); border-radius: 10px; padding: 11px 13px; display: flex; flex-direction: column; gap: 7px; margin-bottom: 8px; }
+.cx-pool .h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 14px; font-weight: bold; }
+.cx-pool .h small { font-weight: normal; color: var(--muted); font-size: 12px; margin-left: 4px; }
+.cx-pool .v { font-weight: normal; white-space: nowrap; }
+.cx-pool .v b { font-size: 20px; }
+.cx-pool.low .v b { color: var(--warn-ink); }
+.cx-pool.zero .v b { color: var(--bad-ink); }
+.cx-pool-subs { display: flex; flex-wrap: wrap; gap: 6px; }
+.cx-ps { display: inline-flex; align-items: baseline; gap: 6px; border: 1px solid var(--line); border-radius: 99px; padding: 4px 11px; font-size: 13px; background: #fff; }
+.cx-ps i { font-style: normal; font-size: 12px; color: var(--accent); }
+.cx-ps em { font-style: normal; font-size: 12px; color: var(--muted); }

@@ -171,16 +171,28 @@ check(r.status_code == 200 and '方案不含此科' in body(r), '學員頁標出
 
 
 def left(subject):
-    r = q1('SELECT quota, used FROM card_subjects WHERE card_id=? AND subject_id=?', (card['id'], sid[subject]))
-    return None if r['quota'] is None else r['quota'] - r['used']
+    """這一科報到會扣的總堂數池還剩幾堂（不限堂數的科目回 None）。"""
+    r = q1('SELECT quota FROM card_subjects WHERE card_id=? AND subject_id=?', (card['id'], sid[subject]))
+    if r['quota'] is None:
+        return None
+    c = classes.conn()
+    try:
+        return classes.pool_left(c, card['id'])
+    finally:
+        c.close()
+
+
+def used(subject):
+    return q1('SELECT used FROM card_subjects WHERE card_id=? AND subject_id=?', (card['id'], sid[subject]))['used']
 
 
 print('點名報到扣堂')
 day = T.isoformat()
 for cid in (c_conv, c_kor, c_read):
     amy.post(f'/admin/classes/roll/{cid}', data=dict(csrf='tok-amy', action='checkin', lid=lid, day=day))
-check(left('Conversation') == 2, 'Conversation 報到扣 1 堂（3 → 2）')
-check(left('韓文初級班(1級)') == 2, '3 小時韓文課扣 2 堂（4 → 2）')
+check(left('Conversation') == 7 - 3, '總堂數池 = Conversation 3 ＋ 韓文 4 = 7 堂，兩科報到共扣 3 堂（7 → 4）')
+check(used('Conversation') == 1 and used('韓文初級班(1級)') == 2, '各科記下已上幾堂（Conversation 1、3 小時韓文課 2）')
+check(left('Conversation') == left('韓文初級班(1級)'), '兩科看到的是同一個總堂數池')
 check(left('Reading') is None and q1('SELECT deducted FROM attendance WHERE course_id=?', (c_read,))['deducted'] == 0, 'Reading 不限堂數不扣')
 r = amy.post(f'/admin/classes/roll/{c_jp}', data=dict(csrf='tok-amy', action='checkin', lid=lid, day=day), follow_redirects=True)
 check(not q1('SELECT 1 FROM attendance WHERE course_id=?', (c_jp,)) and '沒有含這一科的有效方案' in body(r), '方案沒有的科目報到被擋下並說明原因')
@@ -188,7 +200,19 @@ r = amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='
 check(q1('SELECT COUNT(*) n FROM attendance WHERE course_id=? AND cancelled_at IS NULL', (c_conv,))['n'] == 1, '同一堂不會重複報到')
 att = q1('SELECT id FROM attendance WHERE course_id=? AND cancelled_at IS NULL', (c_kor,))
 amy.post(f'/admin/classes/roll/{c_kor}', data=dict(csrf='tok-amy', action='cancel', att=att['id'], day=day))
-check(left('韓文初級班(1級)') == 4, '取消報到補回 2 堂')
+check(left('韓文初級班(1級)') == 6, '取消報到補回 2 堂（總堂數 4 → 6）')
+print('總堂數池：科目之間互補')
+with classes.Tx() as c:
+    c.execute('UPDATE card_subjects SET used=5 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
+    ok_id, _info = classes.usable_card(c, lid, sid['Conversation'], T, 1)
+    check(ok_id == card['id'] and classes.pool_left(c, card['id']) == 2,
+          'Conversation 已上 5 堂（超過方案原本給的 3 堂）仍可用韓文的堂數繼續上')
+    c.execute('UPDATE card_subjects SET used=7 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
+    bad, why = classes.usable_card(c, lid, sid['韓文初級班(1級)'], T, 2)
+    check(bad is None and why == '堂數不足', '總堂數用完時，任一科都不能再扣')
+    c.execute('UPDATE card_subjects SET used=1 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
+html = body(amy.get(f'/admin/classes/learner/{lid}'))
+check('總堂數' in html and '剩 <b>6</b> / 7 堂' in html and '已上 1' in html, '學員頁顯示總剩餘堂數與各科已上堂數')
 r = amy.get(f'/admin/classes/roll/{c_conv}?day={day}')
 check(r.status_code == 200 and '測試學員甲' in body(r) and '已報到' in body(r), '點名單顯示已報到')
 print('線上與實體同時上課的報到')
@@ -210,10 +234,15 @@ a2 = q1('SELECT mode FROM attendance WHERE course_id=? AND cancelled_at IS NULL'
 check(a2 and a2['mode'] == '線上', '課程沒開的上課方式不收，照選課方式記')
 check('線上 1/1' in body(amy.get(f'/admin/classes?day={day}')), '課程報到總覽列出各上課方式的報到人數')
 # 改剩餘堂數要原因
-amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='quota', card=card['id'], subject=sid['Conversation'], quota='1', reason=''))
-check(left('Conversation') == 2, '改剩餘堂數沒填原因不會改')
-amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='quota', card=card['id'], subject=sid['Conversation'], quota='1', reason='測試'))
-check(left('Conversation') == 1, '改剩餘堂數（填原因）')
+amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='pool', card=card['id'], left='3', reason=''))
+check(left('Conversation') == 6, '改總剩餘堂數沒填原因不會改')
+amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='pool', card=card['id'], left='3', reason='測試'))
+check(left('Conversation') == 3 and left('韓文初級班(1級)') == 3, '改總剩餘堂數（填原因），各科共用')
+check(q1("SELECT 1 FROM logs WHERE learner_id=? AND text LIKE '%總剩餘 6 → 3 堂%'", (lid,)) is not None, '學員紀錄寫下總堂數調整')
+amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='unlimit', card=card['id'], subject=sid['Reading'], to='pool', reason='測試'))
+check(left('Reading') == 3, '不限堂數的科目改為從總堂數扣，總剩餘不變')
+amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='unlimit', card=card['id'], subject=sid['Reading'], to='unlimited', reason='測試'))
+check(left('Reading') is None and left('Conversation') == 3, '再改回不限堂數，總剩餘不變')
 
 print('唯讀人員、csrf')
 r = ro.post(f'/admin/classes/roll/{c_kor}', data=dict(csrf='tok-ro', action='checkin', lid=lid, day=day))
@@ -297,7 +326,7 @@ check(any(x['day'] == T for x in past), '今天已開始、沒報到的韓文課
 before = left('韓文初級班(1級)')
 r = stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_kor, day=day), follow_redirects=True)
 a = q1('SELECT * FROM attendance WHERE course_id=? AND learner_id=? AND cancelled_at IS NULL', (c_kor, lid))
-check(a and a['mode'] == '雲端補課' and left('韓文初級班(1級)') == before - 2, '學生自己改雲端補課：記成上課並扣 2 堂，不用工作人員')
+check(a and a['mode'] == '雲端補課' and before == 3 and left('韓文初級班(1級)') == before - 2, '學生自己改雲端補課：記成上課並扣 2 堂，不用工作人員')
 check('觀看錄影' in body(r), '改完看得到錄影連結')
 r = amy.get(f'/admin/classes/roll/{c_kor}?day={day}')
 check('雲端補課' in body(r), '老師的點名單顯示這位學生改雲端補課')
@@ -357,9 +386,35 @@ ic = il and q1('SELECT * FROM cards WHERE learner_id=?', (il['id'],))
 check(il and il['branch'] == '台北站前校' and ic and ic['end_date'] == '2027-04-30', '匯入學員與方案（校區簡稱轉全名）')
 check(ic and q1('SELECT quota FROM card_subjects WHERE card_id=? AND subject_id=?', (ic['id'], sid['Writing']))['quota'] == 7,
       '匯入各科剩餘堂數（舊系統的 Writng 拼法也認得）')
+icards = [x for x in classes.cards_of(il['id']) if x['id'] == ic['id']] if ic else []
+check(icards and icards[0]['has_pool'] and icards[0]['total_left'] >= 12, '匯入的各科堂數加總成總堂數池')
 amy.post('/admin/classes/learners/import', data=dict(csrf='tok-amy', text=csv_text, commit='1'))
 check(q1("SELECT COUNT(*) n FROM learners WHERE email='imp@example.com'")['n'] == 1 and
       q1('SELECT COUNT(*) n FROM cards WHERE learner_id=?', (il['id'],))['n'] == 1, '重複匯入不會重複建立學員與方案')
+
+print('測試學員（一鍵建立、刪除）')
+real = q1("SELECT COUNT(*) n FROM learners WHERE created_by<>'測試資料'")['n']
+amy.post('/admin/classes/settings', data=dict(csrf='tok-amy', kind='test', action='make'))
+check(q1("SELECT COUNT(*) n FROM learners WHERE created_by='測試資料'")['n'] == 0, '一般工作人員不能建立測試學員（限管理者）')
+r = boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='test', action='make'), follow_redirects=True)
+tl = q('SELECT * FROM learners WHERE created_by=?', ('測試資料',))
+check(len(tl) == 5 and '已建立 5 位測試學員' in body(r), '建立 5 位測試學員')
+check(all(classes.cards_of(x['id']) and classes.cards_of(x['id'])[0]['state'] == 'on' for x in tl), '每位測試學員都有一張使用中的方案')
+check(sum(q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=?', (x['id'],))['n'] for x in tl) >= 5, '測試學員已選課')
+check(all(not x['email'] for x in tl), '測試學員沒有電子郵件，不會送 AI學習系統開通申請')
+html = body(amy.get('/admin/classes/learners'))
+check('測試學員A' in html and '>測試<' in html, '學員列表標出測試學員')
+boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='test', action='make'))
+check(q1("SELECT COUNT(*) n FROM learners WHERE created_by='測試資料'")['n'] == 5, '再按一次不會重複建立')
+ro.post('/admin/classes/settings', data=dict(csrf='tok-ro', kind='test', action='remove'))
+check(q1("SELECT COUNT(*) n FROM learners WHERE created_by='測試資料'")['n'] == 5, '唯讀人員不能刪除測試學員')
+# 試點名一位測試學員再刪除
+tco = q1('SELECT course_id FROM enrollments WHERE learner_id=?', (tl[0]['id'],))
+boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='test', action='remove'))
+check(q1("SELECT COUNT(*) n FROM learners WHERE created_by='測試資料'")['n'] == 0 and
+      q1('SELECT COUNT(*) n FROM cards WHERE learner_id=?', (tl[0]['id'],))['n'] == 0 and
+      q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=?', (tl[0]['id'],))['n'] == 0, '一鍵刪除測試學員與方案、選課')
+check(q1("SELECT COUNT(*) n FROM learners WHERE created_by<>'測試資料'")['n'] == real, '真實學員不受影響')
 
 print('示範帳號（給主管的分享連結）')
 anon = app.test_client()
@@ -438,7 +493,7 @@ check(left('Conversation') == 0, '（Conversation 堂數目前用完）')
 r = stu.post(f"/classes/{st_id}/cloud/{v1['id']}", data=dict(csrf=tok), follow_redirects=True)
 check(not q1('SELECT 1 FROM cloud_views WHERE video_id=?', (v1['id'],)) and '堂數不足' in body(r), '堂數用完不能看新的一回並說明')
 with classes.Tx() as c:
-    c.execute('UPDATE card_subjects SET quota=used+2 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
+    c.execute('UPDATE cards SET pool=pool+2 WHERE id=?', (card['id'],))
 check(stu.post(f"/classes/{st_id}/cloud/{v1['id']}", data=dict()).status_code == 400, '沒有 csrf 的送出被擋')
 r = stu.post(f"/classes/{st_id}/cloud/{v1['id']}", data=dict(csrf=tok), follow_redirects=True)
 check(left('Conversation') == 1 and 'youtube-nocookie.com/embed/abcdefghijk' in body(r), '第一次觀看扣 1 堂並開始播放')
