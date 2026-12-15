@@ -1,0 +1,73 @@
+{% extends 'admin/base.html' %}
+{% block title %}開通審核：{{ u.name }}{% endblock %}
+{% block head %}<style>
+.rv { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+.queue { background: #fff; border-radius: 14px; box-shadow: var(--edge); padding: 10px; }
+.queue h3 { font-size: 13px; color: var(--muted); margin: 4px 8px 8px; }
+.queue a { display: block; padding: 9px 10px; border-radius: 10px; color: var(--ink); text-decoration: none; font-size: 14px; }
+.queue a small { display: block; color: var(--muted); font-size: 12px; }
+.queue a.on { background: var(--primary); color: #fff; }
+.queue a.on small { color: #fff; opacity: .8; }
+.info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; margin: 0; }
+.info div { min-width: 0; }
+.info dt { font-size: 12px; color: var(--muted); font-weight: bold; }
+.info dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+.want { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--warn-50); color: var(--warn-ink); font-weight: bold; font-size: 13px; }
+.roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.roles label { display: block; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; background: #fff; }
+.roles label:has(input:checked) { border-color: var(--primary); background: var(--primary-50); }
+.roles input { accent-color: var(--primary); margin: 0 6px 0 0; }
+.roles b { font-size: 15px; }
+.roles span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+.roles .asked { margin-left: 6px; font-size: 12px; color: var(--warn-ink); font-weight: bold; }
+.confirm { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-weight: bold; cursor: pointer; }
+.confirm input { width: 20px; height: 20px; accent-color: var(--ok); margin: 1px 0 0; flex: none; }
+.acts { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+.back { display: flex; gap: 8px; flex-wrap: wrap; }
+.back input { flex: 1 1 220px; }
+@media (max-width: 860px) { .rv { grid-template-columns: 1fr; } .queue { display: none; } }
+@media (max-width: 640px) { .info { grid-template-columns: 1fr 1fr; } .roles { grid-template-columns: 1fr; } .acts .btn, .back .btn { width: 100%; } }
+</style>{% endblock %}
+{% block body %}
+<div class="hero"><h1>{{ icon('user') }} 人員帳號開通審核</h1>
+<p>確認申請人為本班人員後，選擇開通身分並核准；身分不明者請退回。共 {{ pending|length }} 筆待開通。</p></div>
+
+<div class="rv">
+    <nav class="queue" aria-label="待開通名單"><h3>待開通（{{ pending|length }}）</h3>
+        {% for p in pending %}<a class="{{ 'on' if p.username == u.username }}" href="{{ url_for('admin.staff_review', username=p.username) }}">{{ p.name }}
+            <small>{{ apply_roles.get(p.apply_role, '工作人員') }}{% if p.campus %}・{{ p.campus }}{% endif %}</small></a>{% endfor %}
+    </nav>
+
+    <div>
+        <div class="panel">
+            <h2 style="margin-top:0">{{ u.name }} <span class="want">申請{{ apply_roles.get(u.apply_role, '工作人員') }}</span></h2>
+            <dl class="info">
+                <div><dt>登入帳號</dt><dd>{{ u.username }}</dd></div>
+                <div><dt>任職校區</dt><dd>{{ u.campus or '未填' }}</dd></div>
+                <div><dt>聯絡電話</dt><dd>{{ u.phone or '未填' }}</dd></div>
+                <div><dt>申請時間</dt><dd>{{ u.created_at }}</dd></div>
+                <div style="grid-column: span 2"><dt>備註</dt><dd>{{ u.note or '無' }}</dd></div>
+            </dl>
+        </div>
+
+        <form class="panel" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
+            <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+            <h2 style="margin-top:0">開通身分</h2>
+            {% set want = u.apply_role or 'staff' %}
+            <div class="roles">{% for k in ['staff', 'teacher', 'viewer', 'admin'] %}
+                <label><input type="radio" name="role" value="{{ k }}" {{ 'checked' if k == want }}><b>{{ staff_roles[k] }}</b>{% if k == want %}<em class="asked">申請身分</em>{% endif %}
+                    <span>{{ role_desc[k] }}</span></label>{% endfor %}</div>
+            <label class="confirm"><input type="checkbox" name="confirm" value="1" required> 已確認申請人為本班人員，身分與校區無誤</label>
+            <div class="acts"><button class="btn" name="action" value="approve">{{ icon('check-circle') }} 核准開通</button></div>
+        </form>
+
+        <form class="panel" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
+            <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+            <h2 style="margin-top:0">退回申請</h2>
+            <p class="muted" style="margin-top:0">退回後申請即刪除，帳號名稱可重新申請。</p>
+            <div class="back"><input type="text" name="reason" maxlength="100" placeholder="退回原因（選填，記入操作紀錄）">
+                <button class="btn danger" name="action" value="reject" onclick="return confirm('確定退回 {{ u.name }} 的申請？')">退回</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

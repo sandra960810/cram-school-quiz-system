@@ -31,23 +31,17 @@
 {% if pending %}
 <div class="panel" style="box-shadow: 0 0 0 2px var(--warn)">
     <h2>等待開通（{{ pending|length }}）</h2>
-    <p class="muted">以下人員已自行於「申請工作人員帳號」註冊。確認為本班人員後，請選擇開通為工作人員、唯讀人員（僅可查看學生資料）或管理者；身分不明者請退回。</p>
+    <p class="muted">以下人員已自行申請帳號，請點選「審核」確認身分後開通或退回。</p>
     <table class="st">
-        <thead><tr><th>帳號</th><th>名稱</th><th>申請時間</th><th>操作</th></tr></thead>
+        <thead><tr><th>名稱</th><th>申請身分</th><th>任職校區</th><th>申請時間</th><th></th></tr></thead>
         <tbody>
         {% for u in pending %}
         <tr>
-            <td><b>{{ u.username }}</b></td>
-            <td>{{ u.name }}{% if u.note %}<br><span class="muted">{{ u.note }}</span>{% endif %}</td>
+            <td><b>{{ u.name }}</b><br><span class="muted">{{ u.username }}</span></td>
+            <td>{{ {'teacher': '教師'}.get(u.apply_role, '工作人員') }}</td>
+            <td>{{ u.campus or '未填' }}</td>
             <td class="muted">{{ u.created_at }}</td>
-            <td><form class="ops" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
-                <input type="hidden" name="csrf" value="{{ admin_csrf }}">
-                <button class="btn small" name="action" value="approve_staff">開通為工作人員</button>
-                <button class="btn small ghost" name="action" value="approve_viewer">開通為唯讀人員</button>
-                <button class="btn small ghost" name="action" value="approve_teacher">開通為教師</button>
-                <button class="btn small ghost" name="action" value="approve_admin" onclick="return confirm('管理者亦可開通、停用其他人員的帳號。確定開通為管理者？')">開通為管理者</button>
-                <button class="btn small danger" name="action" value="reject" onclick="return confirm('確定退回 {{ u.name }} 的申請？')">退回</button>
-            </form></td>
+            <td><a class="btn small" href="{{ url_for('admin.staff_review', username=u.username) }}">審核</a></td>
         </tr>
         {% endfor %}
         </tbody>
@@ -57,7 +51,7 @@
 
 <div class="panel">
     <h2>直接新增帳號</h2>
-    <p class="muted">工作人員亦可自行至登入頁「申請工作人員帳號」註冊，再由您於上方開通，如此您無須得知其密碼。</p>
+    <p class="muted">工作人員亦可自行至登入頁「申請工作人員／教師帳號」註冊，再由您於上方開通，如此您無須得知其密碼。</p>
     <p class="muted">請先設定一組臨時密碼，並當面或以私訊交付本人（請勿張貼於群組）。本人首次登入時須改為自訂密碼。</p>
     {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
     <form method="post">

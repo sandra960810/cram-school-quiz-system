@@ -530,6 +530,13 @@ def change_password():
 
 
 REGISTER_PER_HOUR = 5
+# 自己申請帳號時可以選的身分（管理者、唯讀人員只能由管理者開通時指定）
+APPLY_ROLES = {'staff': '工作人員', 'teacher': '教師'}
+# 開通審核頁每種身分的一句說明
+ROLE_DESC = {'staff': '打卡區、排課選課（點名、學員、課表）、AI學習系統學生審核開通',
+             'teacher': '僅打卡區與上傳課程講義',
+             'viewer': '打卡區；僅可瀏覽學生資料，無法開通或修改',
+             'admin': '全部功能，含核准學生開通與管理人員帳號'}
 _register_hits = {}   # 來源 IP → [這一小時的申請時間]
 
 
@@ -542,11 +549,15 @@ def register_staff():
     if not session.get('staff_reg_csrf'):
         session['staff_reg_csrf'] = secrets.token_hex(16)
     error, done = None, False
-    vals = {'username': '', 'name': '', 'note': ''}
+    vals = {'username': '', 'name': '', 'note': '', 'apply_role': 'staff', 'campus': '', 'phone': ''}
+    campuses = lead_campus_names()
     if request.method == 'POST':
         vals = {'username': (request.form.get('username') or '').strip().lower(),
                 'name': (request.form.get('name') or '').strip()[:30],
-                'note': (request.form.get('note') or '').strip()[:100]}
+                'note': (request.form.get('note') or '').strip()[:100],
+                'apply_role': request.form.get('apply_role') if request.form.get('apply_role') in APPLY_ROLES else '',
+                'campus': request.form.get('campus') if request.form.get('campus') in campuses + ['線上'] else '',
+                'phone': ''.join(ch for ch in (request.form.get('phone') or '') if ch.isdigit() or ch in '-+ ')[:20].strip()}
         pw, pw2 = request.form.get('password', ''), request.form.get('password2', '')
         ip = client_ip()
         hits = [t for t in _register_hits.get(ip, []) if t > time.time() - 3600]
@@ -558,23 +569,27 @@ def register_staff():
             error = '申請次數過多，請於一小時後再試'
         else:
             error = (username_problem(vals['username']) or (None if vals['name'] else '請填寫名稱')
+                     or (None if vals['apply_role'] else '請選擇申請身分')
+                     or (None if vals['campus'] else '請選擇任職校區')
+                     or (None if len(''.join(ch for ch in vals['phone'] if ch.isdigit())) >= 8 else '請填寫聯絡電話')
                      or password_problem(pw, vals['username']) or (None if pw == pw2 else '兩次輸入的密碼不一致'))
         if not error:
             def add(users):
                 if vals['username'] in users:
                     return False
                 users[vals['username']] = dict(name=vals['name'], role='staff', status='pending', note=vals['note'],
+                                               apply_role=vals['apply_role'], campus=vals['campus'], phone=vals['phone'],
                                                password_hash=generate_password_hash(pw), active=False,
                                                version=secrets.token_hex(8), must_change=False, created_at=_now(),
                                                created_by='自己註冊', last_login='')
                 return True
             if _update(add):
                 _register_hits[ip] = hits + [time.time()]
-                log_action('申請工作人員帳號', vals['username'])
+                log_action(f"申請{APPLY_ROLES[vals['apply_role']]}帳號", vals['username'])
                 done = True
             else:
                 error = '此帳號已有人使用，請更換帳號'
-    return render_template('admin/register.html', error=error, vals=vals, done=done,
+    return render_template('admin/register.html', error=error, vals=vals, done=done, campuses=campuses, apply_roles=APPLY_ROLES,
                            reg_csrf=session['staff_reg_csrf'], min_pw=MIN_PASSWORD)
 
 
@@ -629,6 +644,8 @@ def staff_update(username):
     pw = request.form.get('password', '')
     new_name = ' '.join((request.form.get('name') or '').split())[:30]
     new_user = ' '.join((request.form.get('new_username') or '').split())
+    review_role = request.form.get('role') or ''
+    reason = ' '.join((request.form.get('reason') or '').split())[:100]
     if action == 'rename_user':
         problem = None if RENAME_RE.fullmatch(new_user) else '帳號請使用 3～30 個英文字母、數字或 . _ -，中間可含空格（首字須為英文或數字）'
         if problem:
@@ -652,9 +669,19 @@ def staff_update(username):
             return '不得停用或降級本人帳號'
         if action in ('disable', 'make_staff', 'make_viewer', 'make_teacher') and u.get('role') == 'admin' and not others_admin:
             return '須至少保留一個可用的管理者帳號'
-        if (u.get('status') == 'pending') != (action in APPROVE_ROLE or action == 'reject'):
+        if (u.get('status') == 'pending') != (action in APPROVE_ROLE or action in ('approve', 'reject')):
             return '此帳號的狀態已變更，請重新整理頁面'
-        if action in APPROVE_ROLE:
+        if action == 'approve':
+            if review_role not in ROLES:
+                return '請選擇開通身分'
+            if not request.form.get('confirm'):
+                return '請先勾選「已確認為本班人員」'
+            u.pop('status', None)
+            u['active'] = True
+            u['role'] = review_role
+            u['approved_by'] = me
+            u['approved_at'] = _now()
+        elif action in APPROVE_ROLE:
             u.pop('status', None)
             u['active'] = True
             u['role'] = APPROVE_ROLE[action]
@@ -735,10 +762,14 @@ def staff_update(username):
         flash(problem, 'warn')
     else:
         label = {'approve_staff': '開通為工作人員', 'approve_admin': '開通為管理者', 'approve_viewer': '開通為唯讀人員',
+                 'approve_teacher': '開通為教師', 'make_teacher': '變更為教師',
+                 'approve': '開通為' + ROLES.get(review_role, ''),
                  'reject': '退回帳號申請', 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '變更為管理者',
                  'make_staff': '變更為工作人員', 'make_viewer': '變更為唯讀人員', 'reset': '重設密碼',
                  'leads_on': '開放查看官網諮詢名單', 'leads_off': '關閉查看官網諮詢名單',
                  'leads_scope': '設定可查看諮詢名單的校區', 'rename': '修改名稱', 'rename_user': '更改登入帳號'}[action]
+        if action == 'reject' and reason:
+            label += '（' + reason + '）'
         if action == 'rename':
             label += '為「' + new_name + '」'
         if action == 'rename_user':
@@ -750,7 +781,33 @@ def staff_update(username):
             label += '：' + ('、'.join(scope) if scope else '全部校區')
         log_action(label, username)
         flash(f'「{username}」已{label}' + ('，請通知本人改以新帳號登入（密碼不變）' if action == 'rename_user' else '') + ('，請將臨時密碼私下交付本人，登入後須修改密碼' if action == 'reset' else ''))
+    if action in ('approve', 'reject'):
+        if problem and username in _load_users():
+            return redirect(url_for('admin.staff_review', username=username))
+        nxt = next_pending_staff()
+        return redirect(url_for('admin.staff_review', username=nxt) if nxt else url_for('admin.staff'))
     return redirect(url_for('admin.staff'))
+
+
+def next_pending_staff():
+    """最早申請、還在等待開通的人員帳號（沒有就回 None）。"""
+    rows = sorted((u.get('created_at', ''), k) for k, u in _load_users().items() if u.get('status') == 'pending')
+    return rows[0][1] if rows else None
+
+
+@bp.route('/staff/review/<username>')
+@admin_required
+def staff_review(username):
+    """人員帳號開通審核（比照 AI學習系統學生審核頁）：看申請資料、選身分、確認後核准或退回。"""
+    users = _load_users()
+    u = users.get(username)
+    if not u or u.get('status') != 'pending':
+        flash('此申請已處理或不存在', 'warn')
+        return redirect(url_for('admin.staff'))
+    pending = sorted(({**v, 'username': k} for k, v in users.items() if v.get('status') == 'pending'),
+                     key=lambda v: v.get('created_at', ''))
+    return render_template('admin/staff_review.html', u={**u, 'username': username}, pending=pending,
+                           role_desc=ROLE_DESC, apply_roles=APPLY_ROLES)
 
 
 # ---------------------------------------------------------------------------
@@ -803,7 +860,7 @@ def home():
         if me.get('role') == 'admin':
             n = sum(u.get('status') == 'pending' for u in _load_users().values())
             if n:
-                todos.append(('user', '工作人員帳號待開通', n, url_for('admin.staff')))
+                todos.append(('user', '工作人員／教師帳號待開通', n, url_for('admin.staff_review', username=next_pending_staff())))
         if can_view_leads(me):
             try:
                 import school_site

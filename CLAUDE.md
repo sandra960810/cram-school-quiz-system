@@ -514,7 +514,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - **每個人一組帳號**（2026-12 使用者要求，取代原本的共用密碼）：角色有「管理者」（admin）、「工作人員」（staff）與「唯讀人員」（viewer，見下面）。
   兩者都能審核開通學生、看諮詢名單；只有管理者能進 `/admin/staff` 新增帳號、停用／恢復、重設密碼、改角色（`admin.admin_required`）。
   **工作人員自己註冊**（2026-12 使用者要求）：登入頁「申請工作人員帳號」`/admin/register`，自己設帳號密碼，送出後 `status='pending'`、`active=False`，
-  不能登入；**任何一位管理者**（不只帳號 admin）在 `/admin/staff` 的「等待開通」選「開通為工作人員」或「開通為管理者」，或退回（刪掉申請）。
+  不能登入；**任何一位管理者**（不只帳號 admin）審核開通。**2026-12-15 使用者要求「不管是學生還是工作人員老師都要審核開通，開通介面要簡潔、跟開 AI學習系統相似」**：申請頁要選申請身分（工作人員／教師，`admin.APPLY_ROLES`）、任職校區、聯絡電話（存 `apply_role`、`campus`、`phone`）；`/admin/staff` 的「等待開通」只列申請與「審核」按鈕，開通在 `/admin/staff/review/<帳號>`（`staff_review.html`，左邊待開通名單、右邊申請資料、身分四選一卡片（預設勾申請的身分，說明 `ROLE_DESC`）、勾「已確認為本班人員」才能「核准開通」（`action=approve`＋`role`＋`confirm`，伺服器也擋）、退回可寫原因），核准或退回後直接跳下一筆；後台首頁待辦「工作人員／教師帳號待開通」直接進審核頁。舊的 `approve_staff` 等動作照樣認。檢查 `python tools/check_staff_approval.py`。
   申請一律是工作人員身分，不能自己變管理者；同來源一小時最多申請 5 次，有 csrf 與隱藏欄位擋機器人。
   **修改名稱、更改登入帳號**（2026-12-09 使用者要求改 felicity.e 的帳號）：`/admin/staff` 每個帳號操作區「名稱」改畫面上顯示的名字（`action=rename`，不登出）；「登入帳號」改帳號本身（`action=rename_user`；**更改時可以用大寫、中間的空格與句點**（`admin.RENAME_RE`，使用者堅持帳號要「felicity E.」），自己申請、新增帳號仍是小寫不含空格的 `USERNAME_RE`；登入一律不分大小寫、空格多打少打都找得到（`admin.find_username`），只差大小寫的帳號算重複；本人要用新帳號重新登入、密碼不變），打卡區綁在帳號上的資料由 `staff_hr.rename_user` 轉到新帳號，預設的打卡區管理者（`DEFAULT_HR_ADMINS`）換帳號時寫進 `hr_admin` 保留身分。
   **介面文字用正式書面語**（2026-12-09 使用者要求「整個系統的文字都要去口語化」）：尚未、無須、僅、方可、點選、查看、您…，不要寫「還沒、不用、就好、看得到、點一下、你」；新文字照這個風格。
@@ -769,6 +769,7 @@ python tools/check_usage_term.py         # 檢查學生看得到的使用期限�
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
 python tools/check_login_lock.py         # 檢查輸錯鎖定不會同一個網路一起被鎖、走錯入口的提示
 python tools/check_register_spam.py      # 檢查擋機器人註冊與後台刪除垃圾註冊（真實學生不能被誤判）
+python tools/check_staff_approval.py     # 檢查工作人員／教師帳號申請與開通審核
 python tools/check_two_step_approval.py  # 檢查學生兩階段核准（校區設定→管理者核對方案）與諮詢表單校區必填
 python tools/check_classes.py            # 檢查排課選課扣課系統（點名扣堂、雲端補課、和 AI學習系統同步）
 python tools/check_staff_hr.py           # 檢查打卡區（建檔、加密、GPS 打卡、公告簽名、排班審核、權限）
