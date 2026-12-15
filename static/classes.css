@@ -282,3 +282,50 @@ details.cx-more[open] > summary::before { content: '－ '; }
     .cs-item { gap: 10px; }
     .cs-item .a .cx-btn { padding: 7px 12px; }
 }
+
+/* 選班別：班別、開始日、期間（數字＋週／月／天）、結束日 */
+.cx-picker { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; align-items: end; margin-top: 8px; }
+.cx-picker label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.cx-picker .pk-row { display: flex; gap: 6px; }
+.cx-picker .pk-row input { flex: 1 1 60px; min-width: 0; }
+.cx-picker .pk-row select { flex: 0 0 auto; width: auto; }
+.pk-hint { font-size: 12.5px; margin: 6px 0 0; }
+@media (max-width: 760px) { .cx-picker { grid-template-columns: 1fr 1fr; } .cx-picker .pk-plan { grid-column: 1 / -1; } }
+
+/* 雲端課程（學生端） */
+.cs-cloud { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+.cs-ep { text-decoration: none; color: inherit; border-radius: 12px; }
+.cs-ep:hover { background: var(--surface-2); }
+.cs-date.done { background: var(--ok-50); color: var(--ok-ink); }
+.cs-watch-h { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.cs-watch-h .cx-chip { align-self: flex-start; }
+.cs-watch-h h1 { margin: 0; font-size: 22px; }
+.cs-player { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--primary); border-radius: 12px; overflow: hidden; }
+.cs-player video, .cs-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.cs-start { text-align: center; padding: 34px 16px; background: var(--surface-2); border-radius: 12px; }
+.cs-start-ic svg { width: 40px; height: 40px; color: var(--accent); }
+.cs-start p { max-width: 460px; margin: 10px auto 16px; line-height: 1.7; }
+.cs-watch-note { color: var(--muted); font-size: 14px; line-height: 1.7; }
+.cs-watch-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+@media (max-width: 640px) { .cs-cloud { grid-template-columns: 1fr; } .cs-watch-h h1 { font-size: 19px; } }
+.cx .flash { padding: 12px 16px; border-radius: 12px; margin-bottom: 12px; font-size: 15px; line-height: 1.5; }
+.cx .flash.ok { background: var(--ok-50); color: var(--ok-ink); }
+.cx .flash.warn { background: var(--warn-50); color: var(--warn-ink); }
+/* 後台雲端課程 */
+.cl-list { display: flex; flex-direction: column; gap: 8px; }
+.cl-row { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 12px; box-shadow: var(--edge); padding: 12px 14px; flex-wrap: wrap; }
+.cl-row.off { opacity: .55; }
+.cl-row .ep { flex: none; width: 54px; text-align: center; font-weight: bold; color: var(--muted); font-size: 13px; }
+.cl-row .ep b { display: block; font-size: 22px; color: var(--ink); }
+.cl-row .m { flex: 1; min-width: 0; }
+.cl-row .m .nm { font-weight: bold; }
+.cl-row .m .meta { font-size: 13px; color: var(--muted); margin-top: 2px; word-break: break-all; }
+.cl-row .acts { display: flex; gap: 6px; flex: none; }
+.cl-row details { width: 100%; }
+.cl-edit { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 640px) {
+    .cl-row { flex-wrap: wrap; }
+    .cl-row .acts { width: 100%; }
+    .cl-row .acts > * { flex: 1; }
+}
+.cx-form input[type=file] { font-size: 14px; padding: 8px 0; max-width: 100%; }

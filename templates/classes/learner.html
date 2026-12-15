@@ -66,12 +66,9 @@
                 {% else %}<div class="cx-empty">尚無方案。請在下方加入方案，報到時才能扣堂。</div>{% endfor %}
                 {% if not ro %}
                 <details class="cx-more" {{ 'open' if not cards }}><summary>加入方案</summary>
-                    <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="add_plan"><input type="hidden" name="anchor" value="#plans">
-                        <select name="plan_id" required style="flex:2 1 240px"><option value="">選擇方案</option>
-                            {% for g, ps in plans|groupby('grp') %}<optgroup label="{{ g or '其他' }}">{% for p in ps %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</optgroup>{% endfor %}</select>
-                        <label class="cx-muted">開始日<input type="date" name="start" value="{{ today.isoformat() }}"></label>
-                        <label class="cx-muted">結束日（空白＝依方案）<input type="date" name="end"></label>
-                        <button class="cx-btn go sm">加入方案</button></form>
+                    <form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="add_plan"><input type="hidden" name="anchor" value="#plans">
+                        {{ m.plan_picker(plans, today) }}
+                        <div style="margin-top:10px"><button class="cx-btn go sm">加入方案</button></div></form>
                     <p class="cx-muted">各科堂數依方案設定，加入後可在「調整這張方案」改。</p>
                 </details>{% endif %}
             </div>

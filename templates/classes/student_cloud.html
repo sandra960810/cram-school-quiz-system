@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>雲端課程｜AI學習系統</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+    {% include '_app_head.html' %}
+    <style>body { font-family: var(--font); background: var(--bg); margin: 0; color: var(--ink); }</style>
+</head>
+<body>
+<div class="cs-wrap cx">
+    {% include '_brand.html' %}
+    {% include '_app_nav.html' %}
+    <div class="cs-hero">
+        <div><h1>雲端課程</h1><p>依科目、依回數觀看課程影片</p></div>
+        {% if l and eligible %}<div class="big">
+            <div><b>{{ groups|map(attribute='vids')|map('length')|sum }}</b><span>可觀看影片</span></div>
+            <div><b>{{ watched|length }}</b><span>已觀看</span></div>
+            {% if cloud_left is not none %}<div><b>{{ cloud_left }}</b><span>雲端剩餘堂數</span></div>{% endif %}
+        </div>{% endif %}
+    </div>
+    {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ msg }}</div>{% endfor %}{% endwith %}
+
+    {% if not l %}
+    <div class="cx-empty">{{ icon('monitor') }}<br>尚未找到您的上課資料，請洽櫃台。</div>
+    {% elif not eligible %}
+    <div class="cx-empty">{{ icon('monitor') }}<br>您目前的方案未包含雲端課程。<br>如需觀看雲端課程，請洽櫃台。</div>
+    {% elif not groups %}
+    <div class="cx-empty">{{ icon('monitor') }}<br>雲端課程影片尚未上傳，上傳後會顯示於此。</div>
+    {% else %}
+    {% if deduct and not demo %}<div class="cs-note">每一回<b>第一次觀看時扣 1 堂</b>，之後重看不再扣堂；方案不限堂數的科目不扣。</div>{% endif %}
+    {% if groups|length > 1 %}<nav class="cs-nav cx-pills">{% for g in groups %}<a class="cx-pill {{ 'on' if loop.first }}" href="#s{{ g.subject_id }}">{{ g.subject }}<span class="n">{{ g.vids|length }}</span></a>{% endfor %}</nav>{% endif %}
+    <div class="cs-cloud">
+    {% for g in groups %}
+    <section class="cx-card" id="s{{ g.subject_id }}">
+        <h2>{{ icon('monitor') }} {{ g.subject }} <span class="r cx-muted">{{ g.vids|length }} 回</span></h2>
+        <ul class="cs-list">{% for v in g.vids %}{% set w = watched.get(v.id) %}
+            <li><a class="cs-item cs-ep" href="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=v.id) }}">
+                <div class="cs-date {{ 'done' if w }}"><b>{{ v.ep }}</b><small>第 {{ v.ep }} 回</small></div>
+                <div class="m"><b>{{ v.title or ('第 ' ~ v.ep ~ ' 回') }}</b>{% if v.note %}<div class="meta">{{ v.note }}</div>{% endif %}</div>
+                <div class="a">{% if w %}<span class="cx-chip ok">已觀看</span>{% else %}<span class="cx-chip">未觀看</span>{% endif %}</div>
+            </a></li>{% endfor %}</ul>
+    </section>
+    {% endfor %}
+    </div>
+    {% endif %}
+</div>
+</body>
+</html>
