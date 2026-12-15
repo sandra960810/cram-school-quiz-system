@@ -1071,7 +1071,8 @@ def roll_call(course_id):
                 c.execute('INSERT INTO suspensions (course_id, day, reason, by, at) VALUES (?,?,?,?,?)',
                           (course_id, day.isoformat(), request.form.get('reason', '').strip()[:200], who(), now_str()))
             admin.log_action('排課系統：停課', f"{co['name']} {day}")
-            flash('已登記停課', 'ok')
+            flash('已登記停課，請通知以下學生', 'ok')
+            return redirect(url_for('cls.course_phones', course_id=course_id, day=day.isoformat()))
         elif act == 'unsuspend':
             with Tx() as c:
                 c.execute('UPDATE suspensions SET cancelled_at=? WHERE course_id=? AND day=? AND cancelled_at IS NULL',
@@ -1419,6 +1420,59 @@ def attendance_query():
                            courses=all_courses(include_off=True), wds=WEEKDAYS)
 
 
+def phone_list(course_id):
+    """某門課選課學員的聯絡電話（老師請假、停課時要寄簡訊通知）：學員資料沒有電話時用 AI學習系統帳號登記的電話。"""
+    out = []
+    for r in roster(course_id):
+        d = dict(r)
+        ph = (d.get('phone') or '').strip()
+        if not ph and d.get('student_id'):
+            st = _['db'].session.get(_['Student'], d['student_id'])
+            ph = ((st.phone if st else '') or '').strip()
+        d['tel'] = ph
+        out.append(d)
+    return out
+
+
+@bp.route('/admin/classes/course/<int:course_id>/phones')
+@staff_only
+def course_phones(course_id):
+    """學生電話名單（2026-12-15 使用者要求「老師請假時工作人員需要知道這堂課所有學生的電話，要寄簡訊通知」）：
+    可一鍵複製全部電話、複製通知範本、下載 CSV。電話是個資，每次查看與下載都記操作紀錄；教師帳號不能看。"""
+    co = course(course_id)
+    if not co:
+        abort(404)
+    day = pdate(request.args.get('day'))
+    rows = phone_list(course_id)
+    sus = suspended(course_id, day) if day else None
+    if request.args.get('fmt') == 'csv':
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(['姓名', '學號', '電話', '上課方式', '報名校區'])
+        for r in rows:
+            w.writerow([csv_cell(x) for x in (r['name'], r['student_no'], r['tel'], r['mode'], r['branch'])])
+        admin.log_action('排課系統：下載學生電話', f"{co['name']} {day or ''} {len(rows)} 位")
+        fn = f"phones_{course_id}_{day.isoformat() if day else 'all'}.csv"
+        return Response('\ufeff' + buf.getvalue(), mimetype='text/csv; charset=utf-8',
+                        headers={'Content-Disposition': f'attachment; filename="{fn}"', 'Cache-Control': 'no-store'})
+    admin.log_action('排課系統：查看學生電話', f"{co['name']} {day or ''} {len(rows)} 位")
+    reason = ((sus['reason'] if sus else '') or request.args.get('reason', '')).strip()
+    reason = reason[:-2] if reason.endswith('停課') else reason
+    when = f"{day.month}/{day.day}（週{WEEKDAYS[day.weekday()]}）" if day else f"週{co['wd']}"
+    msg = (f"【驅勢英日韓】{when} {co['start']}「{co['name']}」" + (f"因{reason}" if reason else '') +
+           "停課一次，請勿到課。補課安排將另行通知，如有疑問請洽櫃台。")
+    resp = Response(render_template('classes/phones.html', co=co, rows=rows, day=day, sus=sus, msg=msg,
+                                    tels=[r['tel'] for r in rows if r['tel']]))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+def csv_cell(v):
+    """CSV 防 Excel 公式注入。"""
+    v = '' if v is None else str(v)
+    return "'" + v if v[:1] in ('=', '+', '-', '@') and not v[1:2].isdigit() else v
+
+
 @bp.route('/admin/classes/suspensions', methods=['GET', 'POST'])
 @staff_only
 def suspensions_page():
@@ -1440,7 +1494,8 @@ def suspensions_page():
                     c.execute('INSERT INTO suspensions (course_id, day, reason, by, at) VALUES (?,?,?,?,?)',
                               (co['id'], day.isoformat(), reason, who(), now_str()))
                 admin.log_action('排課系統：停課', f"{co['name']} {day} {reason}")
-                flash(f"已登記停課：{co['name']} {day}", 'ok')
+                flash(f"已登記停課：{co['name']} {day}，請通知以下學生", 'ok')
+                return redirect(url_for('cls.course_phones', course_id=co['id'], day=day.isoformat()))
         elif act == 'cancel':
             sid = request.form.get('id', type=int)
             with Tx() as c:

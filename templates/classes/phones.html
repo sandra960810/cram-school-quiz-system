@@ -1,0 +1,67 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}學生電話｜{{ co.name }}｜排課選課{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{# 老師請假、停課時寄簡訊通知用（2026-12-15 使用者要求）。電話是個資：頁面不快取、查看與下載都記操作紀錄 #}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('users') }} 學生電話</h1>
+        <div class="sub"><b>{{ co.name }}</b>・週{{ co.wd }} {{ co.start }}–{{ co.end }}・{{ co.teacher }}{% if day %}・{{ day.isoformat() }}{% endif %}
+            {% if sus %}<span class="cx-chip bad">本堂停課{% if sus.reason %}：{{ sus.reason }}{% endif %}</span>{% endif %}</div></div>
+        <div class="r">{% if day %}<a class="cx-btn sm" href="{{ url_for('cls.roll_call', course_id=co.id, day=day.isoformat()) }}">‹ 回點名單</a>{% endif %}
+            <a class="cx-btn sm" href="{{ url_for('cls.course_page', course_id=co.id, tab='students') }}">班級學生</a></div>
+    </div>
+    {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}{% endwith %}
+
+    <div class="cx-card">
+        <h2>{{ icon('mail') }} 簡訊通知 <span class="r cx-muted">共 {{ rows|length }} 位，{{ tels|length }} 位有電話</span></h2>
+        <label class="f">全部電話（貼到簡訊平台的收件人欄）</label>
+        <textarea id="tels" rows="3" readonly class="ph-box">{{ tels|join(',') }}</textarea>
+        <div class="cx-inline" style="margin:8px 0 14px">
+            <button type="button" class="cx-btn go" data-copy="tels">{{ icon('clipboard') }} 複製全部電話</button>
+            <button type="button" class="cx-btn sm" id="sep">改成一行一個</button>
+            <a class="cx-btn sm" href="{{ url_for('cls.course_phones', course_id=co.id, day=day.isoformat() if day else None, fmt='csv') }}">{{ icon('download') }} 下載 Excel（CSV）</a>
+        </div>
+        <label class="f">通知範本（可修改後複製）</label>
+        <textarea id="msg" rows="3" class="ph-box">{{ msg }}</textarea>
+        <div class="cx-inline" style="margin-top:8px"><button type="button" class="cx-btn sm" data-copy="msg">{{ icon('clipboard') }} 複製通知文字</button>
+            <span class="cx-muted" id="cnt"></span></div>
+    </div>
+
+    <div class="cx-card">
+        <h2>{{ icon('users') }} 名單</h2>
+        {% if rows %}
+        <table class="cx-table cards">
+            <thead><tr><th>姓名</th><th>學號</th><th>電話</th><th>上課方式</th><th>報名校區</th></tr></thead>
+            <tbody>{% for r in rows %}
+            <tr><td><a class="cx-link" href="{{ url_for('cls.learner_page', lid=r.id) }}">{{ r.name }}</a></td>
+                <td data-label="學號">{{ r.student_no or '—' }}</td>
+                <td data-label="電話">{% if r.tel %}<a class="cx-link" href="tel:{{ r.tel }}">{{ r.tel }}</a>{% else %}<span class="cx-chip warn">未登記電話</span>{% endif %}</td>
+                <td data-label="上課方式"><span class="cx-chip {{ 'online' if r.mode == '線上' }}">{{ r.mode }}</span></td>
+                <td data-label="報名校區">{{ r.branch or '—' }}</td></tr>
+            {% endfor %}</tbody>
+        </table>
+        {% else %}<div class="cx-empty">這門課尚無選課學員。</div>{% endif %}
+    </div>
+</div>
+<style>.ph-box { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 15px; resize: vertical; background: #fff; }</style>
+<script>
+(function () {
+    var tels = document.getElementById('tels'), nl = false;
+    document.getElementById('sep').addEventListener('click', function () {
+        nl = !nl; var list = tels.value.split(/[,\n]/).filter(Boolean);
+        tels.value = list.join(nl ? '\n' : ','); tels.rows = nl ? Math.min(12, list.length + 1) : 3;
+        this.textContent = nl ? '改成逗號隔開' : '改成一行一個';
+    });
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-copy]'); if (!b) return;
+        var t = document.getElementById(b.dataset.copy), old = b.innerHTML;
+        function done() { b.textContent = '已複製'; setTimeout(function () { b.innerHTML = old; }, 1500); }
+        if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(done, function () { t.select(); document.execCommand('copy'); done(); });
+        else { t.select(); document.execCommand('copy'); done(); }
+    });
+    var msg = document.getElementById('msg'), cnt = document.getElementById('cnt');
+    function c() { cnt.textContent = msg.value.length + ' 字（一則簡訊約 70 字）'; } msg.addEventListener('input', c); c();
+})();
+</script>
+{% endblock %}
