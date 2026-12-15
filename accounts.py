@@ -3,8 +3,11 @@
 流程：
 1. 學生在 /register 填學號、名字、電子郵件（和原本選課報名系統同一個）、電話、校區、報名課程、密碼，
    送出後是「等待開通」（status=pending），還不能用任何功能
-2. 工作人員用自己的帳號密碼登入後台，在「學生審核開通」看申請，依學生買的課勾選要開的功能、
-   等級（韓檢、日檢）、開通日期與課程日期，按「開通」後學生才能用（status=active）
+2. 兩階段核准（2026-12 使用者要求）：
+   ①校區工作人員登入後台，在「學生審核開通」看申請，依學生買的課勾選要開的功能、等級（韓檢、日檢）、
+     開通日期與課程日期，按「設定完成，送交管理者核准」（status=review，記下 staff_ok_at／staff_ok_by）
+   ②管理者核對學生報名的方案（報名課程）與校區設定的開通內容，勾「已核對」後按「核准開通」，學生才能用（status=active）；
+     不符可「退回校區重新設定」（回到 pending，設定保留）
 3. 學生一律用電子郵件＋密碼登入（/login，2026-12 起不再接受學號）。忘記密碼自己在 /forgot 填電子郵件，
    收信點連結（/reset/<代碼>，1 小時內有效、用過就失效）設新密碼；工作人員在後台照樣可以幫忙重設。網址裡的學生編號一定要是自己的，
    不能改網址看別人的；工作人員登入時可以預覽任何學生的畫面
@@ -63,7 +66,7 @@ OPTIONS = {
 }
 LEVEL_LABELS = {"topik": lambda n: f"{n}級", "jlpt": lambda n: f"N{n}"}
 
-STATUS_LABELS = {'pending': '等待審核', 'active': '已開通', 'rejected': '已退回', 'disabled': '已停用',
+STATUS_LABELS = {'pending': '待校區設定', 'review': '待管理者核准', 'active': '已開通', 'rejected': '已退回', 'disabled': '已停用',
                  'demo': '示範帳號'}
 
 # 網址開頭 → 功能。進這些頁面前會檢查目前的考試有沒有開這個功能
@@ -664,7 +667,8 @@ def status():
 # 工作人員：審核開通（掛在後台 /admin 底下，用同一組管理員密碼）
 # ---------------------------------------------------------------------------
 
-TABS = [('pending', '等待審核'), ('active', '已開通'), ('other', '退回／停用／示範')]
+TABS = [('pending', '待校區設定'), ('review', '待管理者核准'), ('active', '已開通'), ('other', '退回／停用／示範')]
+WAITING = ('pending', 'review')     # 還在審核流程中的申請
 
 
 @admin_bp.route('/students')
@@ -681,11 +685,11 @@ def students():
         query = query.filter(Student.id.in_(ids or [0]))
     elif tab == 'pending':
         query = query.filter(Student.status == 'pending')
-    elif tab == 'active':
-        query = query.filter(Student.status == 'active')
+    elif tab in ('review', 'active'):
+        query = query.filter(Student.status == tab)
     else:
         tab = 'other'
-        query = query.filter(Student.status.notin_(('pending', 'active')))
+        query = query.filter(Student.status.notin_(('pending', 'review', 'active')))
     if q:
         like = f'%{q}%'
         query = query.filter(Student.name.like(like) | Student.student_no.like(like) |
@@ -693,7 +697,7 @@ def students():
     rows = query.order_by(Student.applied_at.desc(), Student.id.desc()).all()
     counts = {k: 0 for k, _l in TABS}
     for (st,) in _['db'].session.query(Student.status).all():
-        counts[st if st in ('pending', 'active') else 'other'] += 1
+        counts[st if st in ('pending', 'review', 'active') else 'other'] += 1
     exams = _['exams']
     items = []
     for st in rows:
@@ -854,6 +858,44 @@ def _access_from_form(form):
     return access, errors
 
 
+def plan_check(student, access=None):
+    """管理者核准前核對：學生報名的方案（報名課程）和校區設定的開通內容對不對得上。
+    回傳 dict：enrolled 報名課程［(課程名稱, [對應考試名稱])］、opened 開通的每個考試摘要、
+    missing 報名了卻沒開通的考試、extra 沒報名卻開通的考試（一般英文、零基礎屬加開，不算異常）。"""
+    exams = _['exams']
+    if access is None:
+        access = exams.access_of(student) or {}
+    by_key = {e["key"]: e for e in exams.EXAMS}
+    enrolled, wanted = [], []
+    for k in courses_of(student):
+        c = COURSE_BY_KEY[k]
+        enrolled.append((c["name"], [by_key[x]["name"] for x in c["exams"] if x in by_key]))
+        wanted += [x for x in c["exams"] if x not in wanted]
+    opened = []
+    for e in exams.EXAMS:
+        entry = access.get(e["key"]) if isinstance(access.get(e["key"]), dict) else None
+        if not entry or not entry.get("on"):
+            continue
+        feats = entry.get("features") or []
+        names = [n for k, n, fs, _d in OPTIONS.get(e["key"], []) if all(f in feats for f in fs)]
+        levels = [LEVEL_LABELS[e["key"]](n) for n in (entry.get("levels") or []) if e["key"] in LEVEL_LABELS]
+        mock = entry.get("mock_open")
+        opened.append(dict(key=e["key"], name=e["name"], features=names, levels=levels,
+                           mock=len(mock) if isinstance(mock, list) and any(f.startswith('mock') for f in feats) else None,
+                           open_from=entry.get("open_from", ''), course_start=entry.get("course_start", ''),
+                           course_end=entry.get("course_end", ''), enrolled=e["key"] in wanted))
+    on_keys = {o["key"] for o in opened}
+    missing = [by_key[x]["name"] for x in wanted if x in by_key and x not in on_keys]
+    extra = [o["name"] for o in opened if not o["enrolled"] and o["key"] not in ('basic', 'general')]
+    return dict(enrolled=enrolled, opened=opened, missing=missing, extra=extra)
+
+
+def _staff_label():
+    u = admin.current_user() or {}
+    name, user = u.get('name') or '', u.get('username') or ''
+    return f'{name}（{user}）' if name and name != user else user
+
+
 def _log_target(st):
     """操作紀錄裡的學生：用編號開頭，改名字也找得到。"""
     return f'學生#{st.id}'
@@ -869,6 +911,18 @@ def student_review(sid):
     errors, info, form_access = [], None, None
     if request.method == 'POST':
         action = request.form.get('action', 'save')
+        if action == 'send_back':
+            # 管理者核對後發現方案不符：退回給校區重新設定（開通內容保留，學生仍不能使用）
+            if not admin.is_admin() or st.status != 'review':
+                abort(403)
+            note = (request.form.get('back_reason') or '').strip()[:500]
+            st.status, st.staff_ok_at = 'pending', None
+            if note:
+                st.staff_note = ((st.staff_note or '').rstrip() + f'\n【管理者退回】{note}').strip()[:2000]
+            db.session.commit()
+            admin.log_action('退回校區重新設定' + (f'：{note}' if note else ''), _log_target(st))
+            flash(f'已退回 {st.name} 給校區重新設定')
+            return redirect(url_for('admin.student_review', sid=st.id))
         if action in ('reject', 'disable', 'reopen', 'demo_off'):
             st.status = {'reject': 'rejected', 'disable': 'disabled', 'demo_off': 'disabled',
                          'reopen': ('demo' if not st.password_hash else
@@ -890,8 +944,18 @@ def student_review(sid):
                 errors.append('新密碼至少須 6 個字元')
         form_access, more = _access_from_form(request.form)
         errors += more
-        if action == 'approve' and not any(v.get('on') and v.get('features') for v in form_access.values()):
+        if action in ('submit', 'approve') and not any(v.get('on') and v.get('features') for v in form_access.values()):
             errors.append('須至少開通一項課程')
+        if action == 'submit' and st.status != 'pending':
+            errors.append('此申請已送交管理者核准')
+        if action == 'approve':
+            # 第二階段：只有管理者、而且校區已經設定好送出的才能核准，並且要勾「已核對報名方案」
+            if not admin.is_admin():
+                abort(403)
+            if st.status != 'review':
+                errors.append('須先由校區工作人員完成開通設定並送交核准，管理者方可核准')
+            elif not request.form.get('plan_checked'):
+                errors.append('請先核對學生報名的方案與開通內容，並勾選「已核對」')
         if not errors:
             if not is_demo:
                 st.name, st.student_no, st.email = info['name'], info['student_no'], info['email']
@@ -900,18 +964,24 @@ def student_review(sid):
                     st.password_hash = generate_password_hash(newpw)
                     newpw_set = True
                 st.access = json.dumps(form_access, ensure_ascii=False)
+                if action == 'submit':
+                    st.status = 'review'
+                    st.staff_ok_at, st.staff_ok_by = datetime.utcnow(), _staff_label()
                 if action == 'approve':
                     st.status = 'active'
                     st.approved_at = st.approved_at or datetime.utcnow()
             st.staff_note = (request.form.get('staff_note') or '').strip()[:2000]
             db.session.commit()
-            admin.log_action(('開通學生' if action == 'approve' else '修改學生') + ('（重設學生密碼）' if newpw_set else ''),
-                             _log_target(st))
-            flash(f'已開通 {st.name}，學生登入後即可使用' if action == 'approve' else '已儲存')
+            admin.log_action({'approve': '管理者核准開通（已核對報名方案）', 'submit': '校區設定完成，送交管理者核准'}
+                             .get(action, '修改學生') + ('（重設學生密碼）' if newpw_set else ''), _log_target(st))
+            flash({'approve': f'已核准開通 {st.name}，學生登入後即可使用',
+                   'submit': f'已將 {st.name} 送交管理者核准；管理者核准後學生方可使用'}.get(action, '已儲存'))
             return redirect(url_for('admin.student_review', sid=st.id))
     v = info or dict(student_no=st.student_no or '', name=st.name, email=st.email or '', phone=st.phone or '',
                      campus=st.campus or '', courses=courses_of(st))
-    return render_template('admin/student_review.html', st=st, v=v, errors=errors,
+    check = plan_check(st, form_access) if st.status != 'demo' else None
+    return render_template('admin/student_review.html', st=st, v=v, errors=errors, check=check,
+                           is_admin=admin.is_admin(),
                            sections=_exam_sections(st, form_access), campuses=CAMPUSES, course_list=COURSES,
                            status=STATUS_LABELS.get(st.status, st.status or ''),
                            history=admin.read_log(target=_log_target(st), limit=15),

@@ -370,6 +370,8 @@ def validate_unlock(form):
         errors.append('請填正確的 Email')
     if v['campus'] not in [c['name'] for c in site.info()['campuses']]:
         v['campus'] = ''
+    if not v['campus']:       # 解鎖也會寫進諮詢名單，校區一樣必填（2026-12 使用者要求）
+        errors.append('請選擇方便上課的校區')
     if not v['consent']:
         errors.append('請勾選同意個人資料蒐集說明')
     return v, errors

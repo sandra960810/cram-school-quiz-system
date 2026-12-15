@@ -4,6 +4,7 @@
 .st-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: bold; background: var(--surface-2); color: var(--ink-2); }
 .tag.pending { background: var(--warn-50); color: var(--warn-ink); }
+.tag.review { background: var(--primary-50); color: var(--primary); }
 .tag.active { background: var(--ok-50); color: var(--ok-ink); }
 .tag.rejected, .tag.disabled { background: var(--bad-50); color: var(--bad-ink); }
 .err { background: var(--bad-50); color: var(--bad-ink); border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; line-height: 1.6; }
@@ -32,6 +33,25 @@
 .opt-desc { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .actions { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); }
 .actions .sp { flex: 1; }
+/* 兩階段核准：流程步驟與管理者核對方案 */
+.steps { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; padding: 0; list-style: none; }
+.steps li { flex: 1 1 200px; padding: 10px 14px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line); font-size: 14px; color: var(--muted); }
+.steps li b { display: block; color: var(--ink); margin-bottom: 2px; }
+.steps li.done { box-shadow: 0 0 0 1px var(--ok); background: var(--ok-50); color: var(--ok-ink); }
+.steps li.now { box-shadow: 0 0 0 2px var(--primary); color: var(--ink); }
+.plan { border-radius: 14px; background: #fff; box-shadow: 0 0 0 2px var(--primary); padding: 16px 18px; margin-bottom: 16px; }
+.plan h2 { margin-top: 0; }
+.plan-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 14px; }
+.plan-grid h3 { font-size: 14px; color: var(--muted); margin: 0 0 6px; }
+.plan-grid ul { margin: 0; padding-left: 18px; line-height: 1.8; }
+.plan .ok { color: var(--ok-ink); }
+.plan .warnline { background: var(--warn-50); color: var(--warn-ink); border-radius: 10px; padding: 8px 12px; margin: 10px 0 0; font-size: 14px; }
+.plan .confirm { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-weight: bold; cursor: pointer; }
+.plan .confirm input { width: 20px; height: 20px; accent-color: var(--ok); margin: 1px 0 0; flex: none; }
+.plan .note { white-space: pre-wrap; background: var(--surface-2); border-radius: 10px; padding: 8px 12px; font-size: 14px; margin: 10px 0 0; }
+.backbox { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.backbox input { flex: 1 1 220px; }
+@media (max-width: 640px) { .plan-grid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .dates { grid-template-columns: 1fr; } }
 /* 手機：勾選格子排整齊（功能兩欄、等級與模考回數三欄），按鈕列平均分寬 */
 @media (max-width: 640px) {
@@ -52,18 +72,52 @@
 }
 </style>{% endblock %}
 {% block body %}
-<p><a href="{{ url_for('admin.students', tab=('pending' if st.status == 'pending' else ('active' if st.status == 'active' else 'other'))) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a></p>
+<p><a href="{{ url_for('admin.students', tab=(st.status if st.status in ('pending', 'review', 'active') else 'other')) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a></p>
 <div class="hero">
     <div class="st-head"><h1 style="margin:0">{{ icon('user') }} {{ st.name }}</h1><span class="tag {{ st.status }}">{{ status }}</span></div>
-    <p style="margin-top:8px">{% if st.status == 'pending' %}請先核對學生填寫的電子郵件與報名選課系統的資料一致，再依學生購買的課程勾選開通項目。下方已依報名課程預先勾選，可再行調整。
+    <p style="margin-top:8px">{% if st.status == 'pending' %}【第一階段：校區設定】請先核對學生填寫的電子郵件與報名選課系統的資料一致，再依學生購買的課程勾選開通項目。下方已依報名課程預先勾選，可再行調整。設定完成後請點選「設定完成，送交管理者核准」，管理者核准後學生方可使用。
+    {% elif st.status == 'review' %}【第二階段：管理者核准】校區已完成開通設定。{% if is_admin %}請核對下方學生報名的方案與開通內容是否相符，確認無誤後勾選「已核對」並點選「核准開通」。{% else %}待管理者核對報名方案後核准，學生方可使用；核准前仍可修改設定。{% endif %}
     {% elif st.status == 'demo' %}此為示範帳號：無須登入、開放所有內容（供主管檢視的分享連結即使用此帳號）。{% else %}可隨時調整開通內容與日期，學生重新整理頁面後即套用。{% endif %}</p>
 </div>
 {% if errors %}<div class="err"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% if st.status in ('pending', 'review') %}
+<ol class="steps">
+    <li class="{{ 'done' if st.status == 'review' else 'now' }}"><b>① 校區工作人員設定開通</b>{% if st.status == 'review' %}{{ st.staff_ok_by or '' }} 已於 {{ st.staff_ok_at | twtime('%m/%d %H:%M') if st.staff_ok_at else '' }} 送出{% else %}設定課程、功能、等級與日期{% endif %}</li>
+    <li class="{{ 'now' if st.status == 'review' }}"><b>② 管理者核對方案並核准</b>{% if st.status == 'review' %}等待管理者核准{% else %}校區送出後進行{% endif %}</li>
+</ol>
+{% endif %}
 
 {% set ro = staff_readonly() %}
 <form method="post">
 <input type="hidden" name="csrf" value="{{ admin_csrf }}">
 <fieldset {{ 'disabled' if ro }} style="border:0;padding:0;margin:0;min-width:0">
+{% if st.status == 'review' and check %}
+<div class="plan" id="plan">
+    <h2>{{ icon('check-circle') }} 核對報名方案</h2>
+    <p class="muted" style="margin:0 0 12px">以下對照學生註冊時選的報名方案與校區工作人員設定的開通內容，請與報名選課系統、繳費紀錄比對後再核准。</p>
+    <div class="plan-grid">
+        <div>
+            <h3>學生報名的方案</h3>
+            <ul>{% for name, ex in check.enrolled %}<li><b>{{ name }}</b>{% if ex %}<span class="muted">（{{ ex | join('、') }}）</span>{% endif %}</li>{% else %}<li class="muted">學生未勾選報名課程</li>{% endfor %}</ul>
+            <p class="muted" style="margin:8px 0 0">校區：{{ st.campus or '—' }}　學號：{{ st.student_no or '—' }}</p>
+        </div>
+        <div>
+            <h3>校區設定的開通內容</h3>
+            <ul>{% for o in check.opened %}<li><b>{{ o.name }}</b>{% if o.enrolled %} <span class="ok">✓ 與報名相符</span>{% endif %}<br>
+                <span class="muted">{{ o.features | join('、') or '未勾選功能' }}{% if o.levels %}；等級 {{ o.levels | join('、') }}{% endif %}{% if o.mock is not none %}；模考 {{ o.mock }} 回{% endif %}
+                ；{% if o.open_from or o.course_start or o.course_end %}{% if o.open_from %}{{ o.open_from }} 起開通，{% endif %}{% if o.course_start %}課程 {{ o.course_start }} 開始，{% endif %}使用期限至 {{ o.course_end or '不限' }}{% else %}未設定日期{% endif %}</span></li>
+            {% else %}<li class="muted">尚未開通任何課程</li>{% endfor %}</ul>
+        </div>
+    </div>
+    {% if check.missing %}<p class="warnline">{{ icon('alert') }} 學生報名了 <b>{{ check.missing | join('、') }}</b>，但未開通。</p>{% endif %}
+    {% if check.extra %}<p class="warnline">{{ icon('alert') }} 開通了學生未報名的 <b>{{ check.extra | join('、') }}</b>，請確認是否另有購買。</p>{% endif %}
+    {% if st.staff_note %}<div class="note"><b>工作人員備註：</b>{{ st.staff_note }}</div>{% endif %}
+    {% if is_admin and not ro %}
+    <label class="confirm"><input type="checkbox" name="plan_checked" value="1"> 已核對學生報名的方案，與開通內容相符</label>
+    <div class="backbox"><input type="text" name="back_reason" maxlength="500" placeholder="方案不符時，請填寫退回原因後點選下方「退回校區重新設定」"></div>
+    {% endif %}
+</div>
+{% endif %}
 {% if st.status != 'demo' %}
 <div class="panel">
     <h2>學生資料</h2>
@@ -131,8 +185,15 @@
         <span class="muted">唯讀帳號僅可瀏覽，無法開通或修改。</span>
         {% if st.status in ('active', 'demo') %}<a class="btn ghost" href="{{ url_for('dashboard', student_id=st.id) }}" target="_blank">{{ icon('eye') }} 預覽學生畫面</a>{% endif %}
     {% elif st.status == 'pending' %}
-        <button class="btn" name="action" value="approve">{{ icon('check-circle') }} 開通</button>
+        <button class="btn" name="action" value="submit">{{ icon('check-circle') }} 設定完成，送交管理者核准</button>
         <button class="btn ghost" name="action" value="save">暫存</button>
+        <span class="sp"></span>
+        <button class="btn danger" name="action" value="reject" formnovalidate onclick="return confirm('確定退回此申請？學生將看到「申請未通過」。')">退回申請</button>
+    {% elif st.status == 'review' %}
+        {% if is_admin %}<button class="btn" name="action" value="approve">{{ icon('check-circle') }} 核准開通</button>
+        {% else %}<span class="muted">已送交管理者核准，核准後學生方可使用。</span>{% endif %}
+        <button class="btn ghost" name="action" value="save">儲存修改</button>
+        {% if is_admin %}<button class="btn ghost" name="action" value="send_back" formnovalidate>退回校區重新設定</button>{% endif %}
         <span class="sp"></span>
         <button class="btn danger" name="action" value="reject" formnovalidate onclick="return confirm('確定退回此申請？學生將看到「申請未通過」。')">退回申請</button>
     {% elif st.status == 'active' %}

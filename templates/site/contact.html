@@ -25,8 +25,8 @@
             {% for c in courses %}<label><input type="checkbox" name="courses" value="{{ c.key }}" {{ 'checked' if c.key in v.courses }}> {{ c.form or c.name }}</label>{% endfor %}
         </div>
         <div class="row2">
-            <div><label class="f" for="campus">想上課的校區</label>
-                <select id="campus" name="campus"><option value="">還不確定</option>
+            <div><label class="f" for="campus">想上課的校區 <span class="req">*</span></label>
+                <select id="campus" name="campus" required><option value="" disabled {{ 'selected' if not v.campus }}>請選擇校區</option>
                 {% for c in s.campuses %}<option {{ 'selected' if v.campus == c.name }}>{{ c.name }}</option>{% endfor %}</select></div>
             <div><label class="f" for="identity">身分</label>
                 <select id="identity" name="identity"><option value="">請選擇</option>

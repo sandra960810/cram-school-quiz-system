@@ -94,8 +94,8 @@
             <div class="h-lead-row">
                 <div><label class="f" for="hl-name">姓名 <span class="req">*</span></label><input id="hl-name" type="text" name="name" autocomplete="name" required></div>
                 <div><label class="f" for="hl-phone">手機／電話 <span class="req">*</span></label><input id="hl-phone" type="tel" name="phone" autocomplete="tel" placeholder="0912345678" required></div>
-                <div><label class="f" for="hl-campus">想上課的校區</label>
-                    <select id="hl-campus" name="campus"><option value="">還不確定</option>
+                <div><label class="f" for="hl-campus">想上課的校區 <span class="req">*</span></label>
+                    <select id="hl-campus" name="campus" required><option value="" disabled selected>請選擇校區</option>
                     {% for c in s.campuses %}<option>{{ c.name }}</option>{% endfor %}</select></div>
             </div>
             <label class="f">想了解的課程（可複選）</label>

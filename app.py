@@ -51,12 +51,16 @@ class Student(db.Model):
     campus = db.Column(db.String(10))          # 台北、桃園、中壢、南崁、新竹
     courses = db.Column(db.Text)               # 報名的課程，JSON，例如 ["japanese", "korean"]
     password_hash = db.Column(db.String(300))
-    # pending 等審核、active 已開通、rejected 退回、disabled 停用、demo 示範帳號（不用登入、全部開放）
+    # pending 等校區設定、review 校區已設定好等管理者核准、active 已開通、rejected 退回、disabled 停用、
+    # demo 示範帳號（不用登入、全部開放）
     status = db.Column(db.String(20))
     access = db.Column(db.Text)                # 工作人員開通的內容，JSON，格式見 exams.py 的說明
     applied_at = db.Column(db.DateTime)
     approved_at = db.Column(db.DateTime)
     staff_note = db.Column(db.Text)            # 工作人員備註（學生看不到）
+    # 兩階段核准（2026-12 使用者要求）：①校區工作人員設定好開通內容送出 ②管理者核對報名方案後核准
+    staff_ok_at = db.Column(db.DateTime)       # 校區工作人員送交核准的時間
+    staff_ok_by = db.Column(db.String(120))    # 送交的工作人員（名稱＋帳號）
 
     @property
     def display_name(self):
@@ -183,7 +187,8 @@ class Favorite(db.Model):
 NEW_STUDENT_COLUMNS = [("unlocked_levels", "TEXT"), ("student_no", "VARCHAR(30)"), ("email", "VARCHAR(120)"),
                        ("phone", "VARCHAR(30)"), ("campus", "VARCHAR(10)"), ("courses", "TEXT"),
                        ("password_hash", "VARCHAR(300)"), ("status", "VARCHAR(20)"), ("access", "TEXT"),
-                       ("applied_at", "DATETIME"), ("approved_at", "DATETIME"), ("staff_note", "TEXT")]
+                       ("applied_at", "DATETIME"), ("approved_at", "DATETIME"), ("staff_note", "TEXT"),
+                       ("staff_ok_at", "DATETIME"), ("staff_ok_by", "VARCHAR(120)")]
 NEW_VOCAB_COLUMNS = [("pos", "VARCHAR(20)"), ("meaning_en", "VARCHAR(500)"), ("sentence_zh", "VARCHAR(500)"),
                      ("admin_locked", "BOOLEAN DEFAULT 0"), ("src_key", "VARCHAR(200)"), ("reading", "VARCHAR(100)")]
 

@@ -3,6 +3,8 @@
 {% block body %}
 {% if me.status == 'pending' %}
 <div class="hero"><h1>{{ icon('hourglass') }} 申請已送出</h1><p>{{ me.name }} 您好，工作人員確認您的課程後將辦理開通，開通後重新整理本頁即可開始使用。</p></div>
+{% elif me.status == 'review' %}
+<div class="hero"><h1>{{ icon('hourglass') }} 校區已完成設定，等待核准</h1><p>{{ me.name }} 您好，校區已設定好您的課程，待管理者核對報名方案後即可開通，開通後重新整理本頁即可開始使用。</p></div>
 {% elif me.status == 'rejected' %}
 <div class="hero"><h1>{{ icon('alert') }} 申請未通過</h1><p>工作人員無法核對您的報名資料，請洽櫃台，或確認電子郵件後重新註冊。</p></div>
 {% else %}
@@ -13,7 +15,7 @@
     <p style="margin:0 0 6px"><b>電子郵件</b>　{{ me.email }}</p>
     <p style="margin:0 0 6px"><b>校區</b>　{{ me.campus }}</p>
     <p style="margin:0"><b>報名課程</b>　{{ courses | join('、') }}</p>
-    {% if me.status == 'pending' %}<a class="btn" href="{{ url_for('accounts.status') }}">{{ icon('refresh') }} 重新整理</a>{% endif %}
+    {% if me.status in ('pending', 'review') %}<a class="btn" href="{{ url_for('accounts.status') }}">{{ icon('refresh') }} 重新整理</a>{% endif %}
     {% if me.status == 'rejected' %}<a class="btn" href="{{ url_for('accounts.register_page') }}">重新註冊</a>{% endif %}
     <form method="post" action="{{ url_for('accounts.logout') }}"><button class="btn ghost">登出</button></form>
 </div>

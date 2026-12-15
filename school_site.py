@@ -811,8 +811,10 @@ def validate(form, d):
         errors.append('請填正確的電話（例如 0912345678）')
     if v['email'] and not EMAIL_RE.match(v['email']):
         errors.append('電子郵件格式不對')
-    if v['campus'] and v['campus'] not in [c['name'] for c in d['campuses']]:
+    if v['campus'] not in [c['name'] for c in d['campuses']]:
         v['campus'] = ''
+    if not v['campus']:       # 2026-12 使用者要求：諮詢名單一定要填校區才能送出
+        errors.append('請選擇想上課的校區')
     if v['identity'] not in IDENTITIES:
         v['identity'] = ''
     if v['contact_time'] not in CONTACT_TIMES:

@@ -767,8 +767,9 @@ def home():
     import accounts
     Student = accounts._['Student']
     pending_students = Student.query.filter_by(status='pending').count()
+    review_students = Student.query.filter_by(status='review').count()     # 校區已設定、待管理者核准
     return render_template('admin/hub.html', prof=prof, st=st, unsigned=unsigned, hr_pending=hr_pending,
-                           pending_students=pending_students)
+                           pending_students=pending_students, review_students=review_students)
 
 
 @bp.before_request
