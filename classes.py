@@ -949,16 +949,58 @@ def _day_arg():
     return d or today()
 
 
+ROLL_PERIODS = {'am': ('上午', 0, 12 * 60), 'pm': ('下午', 12 * 60, 18 * 60), 'eve': ('晚上', 18 * 60, 24 * 60)}
+ROLL_STATUS = {'todo': '尚未全部報到', 'none': '尚無人報到', 'done': '已全部報到', 'sus': '停課'}
+
+
+def filter_sessions(sess, kw='', teacher='', subject='', period='', status=''):
+    """課程報到頁的搜尋與篩選（照舊系統）：關鍵字比對課名、老師、科目；老師、科目、時段、報到狀態。"""
+    kw = (kw or '').strip().lower()
+    out = []
+    for s in sess:
+        if kw and not all(w in f"{s['name']} {s['teacher']} {s['subject']}".lower() for w in kw.split()):
+            continue
+        if teacher and str(s['teacher_id']) != teacher:
+            continue
+        if subject and str(s['subject_id']) != subject:
+            continue
+        if period in ROLL_PERIODS:
+            _, lo, hi = ROLL_PERIODS[period]
+            if not lo <= mins(s['start']) < hi:
+                continue
+        if status == 'sus' and not s['suspended']:
+            continue
+        if status in ('todo', 'none', 'done') and s['suspended']:
+            continue
+        if status == 'todo' and not s['checked'] < s['size']:
+            continue
+        if status == 'none' and (s['checked'] or not s['size']):
+            continue
+        if status == 'done' and not (s['size'] and s['checked'] >= s['size']):
+            continue
+        out.append(s)
+    return out
+
+
 @bp.route('/admin/classes')
 @staff_only
 def home():
     day = _day_arg()
-    branch = request.args.get('branch', '')
-    sess = sessions_on(day, branch)
+    a = request.args
+    branch = a.get('branch', '')
+    f = dict(q=a.get('q', '').strip()[:40], teacher=a.get('teacher', ''), subject=a.get('subject', ''),
+             period=a.get('period', ''), status=a.get('status', ''))
+    every = sessions_on(day, branch)
+    sess = filter_sessions(every, f['q'], f['teacher'], f['subject'], f['period'], f['status'])
+    # 下拉選單只列這一天（此校區）有課的老師、科目
+    t_opts = sorted({(s['teacher_id'], s['teacher']) for s in every if s['teacher_id']}, key=lambda x: x[1])
+    s_opts = sorted({(s['subject_id'], s['subject']) for s in every if s['subject_id']}, key=lambda x: x[1])
     now_m = datetime.now(TW).hour * 60 + datetime.now(TW).minute if day == today() else None
     pending_leaves = q1("SELECT COUNT(*) n FROM leaves WHERE status='pending'")['n']
     return render_template('classes/home.html', day=day, branch=branch, sessions=sess, now_m=now_m, mins=mins,
                            branches=branches(), pending_leaves=pending_leaves, today=today(), timedelta=timedelta,
+                           f=f, keep={k: v for k, v in f.items() if v}, filtering=any(f.values()), all_n=len(every), t_opts=t_opts, s_opts=s_opts,
+                           periods=ROLL_PERIODS, statuses=ROLL_STATUS,
                            totals=dict(n=len(sess), checked=sum(s['checked'] for s in sess), size=sum(s['size'] for s in sess)))
 
 

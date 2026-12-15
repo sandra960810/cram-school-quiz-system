@@ -8,24 +8,36 @@
     <div class="cx-head">
         <div>
             <h1>{{ icon('check-circle') }} {{ '課程報到' }}</h1>
-            <div class="sub">點選課程進入點名單，勾選到課學員即自動從該科堂數扣除。</div>
+            <div class="sub">點選課程進入點名單，勾選到課學員即自動從學員的總堂數扣除。</div>
         </div>
         <div class="cx-daynav">
-            <a class="cx-round" href="{{ url_for('cls.home', day=(day - timedelta(days=1)).isoformat(), branch=branch) }}" aria-label="前一天">‹</a>
-            <form class="d" method="get"><input type="hidden" name="branch" value="{{ branch }}">
+            <a class="cx-round" href="{{ url_for('cls.home', day=(day - timedelta(days=1)).isoformat(), branch=branch, **keep) }}" aria-label="前一天">‹</a>
+            <form class="d" method="get"><input type="hidden" name="branch" value="{{ branch }}">{% for k, v in keep.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
                 <label style="cursor:pointer;position:relative" onclick="var i=this.querySelector('input');try{i.showPicker()}catch(e){i.focus()}">{{ day.month }} 月 {{ day.day }} 日（{{ '一二三四五六日'[day.weekday()] }}）
                 <small>{{ '今天' if day == today else ('點選更換日期') }}</small>
                 <input type="date" name="day" value="{{ day.isoformat() }}" onchange="this.form.submit()" style="position:absolute;opacity:0;width:1px;height:1px"></label></form>
-            <a class="cx-round" href="{{ url_for('cls.home', day=(day + timedelta(days=1)).isoformat(), branch=branch) }}" aria-label="後一天">›</a>
-            {% if day != today %}<a class="cx-btn sm" href="{{ url_for('cls.home', branch=branch) }}">回今天</a>{% endif %}
+            <a class="cx-round" href="{{ url_for('cls.home', day=(day + timedelta(days=1)).isoformat(), branch=branch, **keep) }}" aria-label="後一天">›</a>
+            {% if day != today %}<a class="cx-btn sm" href="{{ url_for('cls.home', branch=branch, **keep) }}">回今天</a>{% endif %}
         </div>
     </div>
 
     <div class="cx-filter cx-pills">
-        <a class="cx-pill {{ 'on' if not branch }}" href="{{ url_for('cls.home', day=day.isoformat()) }}">全部</a>
-        <a class="cx-pill {{ 'on' if branch == '線上' }}" href="{{ url_for('cls.home', day=day.isoformat(), branch='線上') }}">線上</a>
-        {% for b in branches %}<a class="cx-pill {{ 'on' if branch == b.name }}" href="{{ url_for('cls.home', day=day.isoformat(), branch=b.name) }}">{{ b.short or b.name }}</a>{% endfor %}
+        <a class="cx-pill {{ 'on' if not branch }}" href="{{ url_for('cls.home', day=day.isoformat(), **keep) }}">全部</a>
+        <a class="cx-pill {{ 'on' if branch == '線上' }}" href="{{ url_for('cls.home', day=day.isoformat(), branch='線上', **keep) }}">線上</a>
+        {% for b in branches %}<a class="cx-pill {{ 'on' if branch == b.name }}" href="{{ url_for('cls.home', day=day.isoformat(), branch=b.name, **keep) }}">{{ b.short or b.name }}</a>{% endfor %}
     </div>
+
+    <form class="cx-rf" method="get" id="rf" role="search">
+        <input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="branch" value="{{ branch }}">
+        <label class="cx-rf-q">{{ icon('search') }}<input type="search" name="q" value="{{ f.q }}" placeholder="搜尋課程名稱、老師、科目" autocomplete="off" id="rf-q"></label>
+        <select name="teacher" aria-label="老師"><option value="">全部老師</option>{% for tid, tn in t_opts %}<option value="{{ tid }}" {{ 'selected' if f.teacher == tid|string }}>{{ tn }}</option>{% endfor %}</select>
+        <select name="subject" aria-label="科目"><option value="">全部科目</option>{% for sid, sn in s_opts %}<option value="{{ sid }}" {{ 'selected' if f.subject == sid|string }}>{{ sn }}</option>{% endfor %}</select>
+        <select name="period" aria-label="時段"><option value="">全部時段</option>{% for k, p in periods.items() %}<option value="{{ k }}" {{ 'selected' if f.period == k }}>{{ p[0] }}</option>{% endfor %}</select>
+        <select name="status" aria-label="報到狀態"><option value="">全部狀態</option>{% for k, n in statuses.items() %}<option value="{{ k }}" {{ 'selected' if f.status == k }}>{{ n }}</option>{% endfor %}</select>
+        <button class="cx-btn sm go" type="submit">搜尋</button>
+        {% if filtering %}<a class="cx-btn sm" href="{{ url_for('cls.home', day=day.isoformat(), branch=branch) }}">清除篩選</a>{% endif %}
+    </form>
+    {% if filtering %}<div class="cx-muted cx-rf-n">符合條件 {{ sessions|length }} 堂（當天共 {{ all_n }} 堂）</div>{% endif %}
 
     <div class="cx-stats">
         <div class="cx-stat"><b>{{ totals.n }}</b><span>堂課</span></div>
@@ -52,7 +64,7 @@
         {% for s in sessions %}
         {% set started = now_m is not none and now_m >= mins(s.start) %}
         {% set ended = now_m is not none and now_m >= mins(s.end) %}
-        <a class="cx-session {{ 'sus' if s.suspended else ('done' if s.checked and s.checked >= s.size else ('now' if started and not ended)) }}"
+        <a data-k="{{ (s.name ~ ' ' ~ s.teacher ~ ' ' ~ s.subject)|lower }}" class="cx-session {{ 'sus' if s.suspended else ('done' if s.checked and s.checked >= s.size else ('now' if started and not ended)) }}"
            href="{{ url_for('cls.roll_call', course_id=s.id, day=day.isoformat()) }}">
             <div class="t"><b>{{ s.start }}</b><small>{{ s.end }}</small></div>
             <div class="m">
@@ -68,8 +80,29 @@
         </a>
         {% endfor %}
     </div>
+    <div class="cx-empty" id="rf-none" hidden>沒有符合搜尋的課程。</div>
+    {% elif filtering %}
+    <div class="cx-empty">沒有符合條件的課程（當天共 {{ all_n }} 堂）。<br><a class="cx-link" href="{{ url_for('cls.home', day=day.isoformat(), branch=branch) }}">清除篩選</a></div>
     {% else %}
     <div class="cx-empty">{{ '這一天' }}{{ '在此校區' if branch }}沒有排課。<br><a class="cx-link" href="{{ url_for('cls.timetable') }}">查看課表</a></div>
     {% endif %}
+<script>
+(function () {
+    var f = document.getElementById('rf'); if (!f) return;
+    // 下拉選單選了就直接篩選
+    f.querySelectorAll('select').forEach(function (el) { el.addEventListener('change', function () { f.submit(); }); });
+    // 關鍵字邊打邊篩（按 Enter 送出）
+    var qi = document.getElementById('rf-q'), none = document.getElementById('rf-none');
+    var cards = document.querySelectorAll('.cx-session[data-k]');
+    qi.addEventListener('input', function () {
+        var ws = qi.value.trim().toLowerCase().split(/\s+/).filter(Boolean), shown = 0;
+        cards.forEach(function (c) {
+            var ok = ws.every(function (w) { return c.dataset.k.indexOf(w) >= 0; });
+            c.hidden = !ok; if (ok) shown++;
+        });
+        if (none) none.hidden = shown > 0;
+    });
+})();
+</script>
 </div>
 {% endblock %}
