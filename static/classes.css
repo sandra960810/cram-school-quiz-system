@@ -428,3 +428,45 @@ details.cx-more[open] > summary::before { content: '－ '; }
     .cx-rl-r .c-st { grid-area: st; }
     .cx-rl-r .c-go { display: none; }
 }
+
+/* 科目建立：全寬清單（2026-12-15 使用者說原本「有點醜」） */
+.sj-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 12px; }
+.sj-add { display: flex; flex: 2 1 520px; gap: 8px; align-items: center; }
+.sj-add input, .sj-edit input { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); font: inherit; font-size: 14px; background: #fff; min-width: 0; }
+.sj-add input[name=name] { flex: 2; }
+.sj-add input[name=grp] { flex: 1; }
+.sj-q { flex: 1 1 220px; }
+.sj-pills { margin-bottom: 12px; }
+.sj-list { background: #fff; border-radius: 14px; box-shadow: var(--edge); overflow: hidden; }
+.sj-h, .sj-view { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(100px, 1fr) 100px 100px 90px 96px; gap: 14px; align-items: center; padding: 11px 18px; }
+.sj-h { background: var(--surface-2); font-size: 13px; color: var(--muted); font-weight: bold; }
+.sj-r { border-top: 1px solid var(--line); }
+.sj-r[hidden] { display: none; }
+.sj-r:hover { background: var(--surface-2); }
+.sj-r.off .sj-view { opacity: .55; }
+.sj-view .c-n { font-size: 15px; }
+.sj-view .c-c, .sj-view .c-p { font-size: 13px; color: var(--muted); }
+.sj-view .c-a { text-align: right; }
+.sj-edit { display: none; gap: 8px; align-items: center; padding: 10px 18px; background: var(--surface-2); }
+.sj-edit input[name=name] { flex: 2; }
+.sj-edit input[name=grp] { flex: 1; }
+.sj-edit .acts { display: flex; gap: 6px; }
+.sj-r.editing .sj-view { display: none; }
+.sj-r.editing .sj-edit { display: flex; }
+@media (max-width: 640px) {
+    .sj-add { flex-wrap: wrap; flex-basis: 100%; }
+    .sj-add input { flex: 1 1 100% !important; font-size: 16px; }
+    .sj-add .cx-btn { width: 100%; min-height: 44px; }
+    .sj-h { display: none; }
+    .sj-view { grid-template-columns: 1fr auto; grid-template-areas: "n a" "g a" "c p"; gap: 4px 10px; padding: 12px 14px; }
+    .sj-view .c-n { grid-area: n; }
+    .sj-view .c-g { grid-area: g; }
+    .sj-view .c-a { grid-area: a; }
+    .sj-view .c-c { grid-area: c; }
+    .sj-view .c-p { grid-area: p; text-align: right; }
+    .sj-view .c-s { display: none; }
+    .sj-edit { flex-wrap: wrap; padding: 12px 14px; }
+    .sj-edit input { flex: 1 1 100% !important; font-size: 16px; }
+    .sj-edit .acts { width: 100%; }
+    .sj-edit .acts .cx-btn { flex: 1; min-height: 44px; }
+}

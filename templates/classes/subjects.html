@@ -1,0 +1,79 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}科目建立｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('tag') }} 科目建立</h1>
+        <div class="sub">科目決定課程屬於哪一類；報到時從學員方案的總堂數扣除。停用的科目不會出現在方案與課程的科目選單。</div></div></div>
+
+    <div class="sj-bar">
+        {% if not ro %}
+        <form method="post" class="sj-add">{{ m.csrf() }}<input type="hidden" name="kind" value="subject">
+            <input type="text" name="name" placeholder="新科目名稱" required maxlength="50" aria-label="新科目名稱">
+            <input type="text" name="grp" placeholder="分類" list="sj-grps" maxlength="20" aria-label="分類">
+            <button class="cx-btn go" name="action" value="add">{{ icon('sparkle') }} 新增科目</button>
+        </form>
+        {% endif %}
+        <label class="cx-rf-q sj-q">{{ icon('search') }}<input type="search" id="sj-q" placeholder="搜尋科目" autocomplete="off"></label>
+    </div>
+    <datalist id="sj-grps">{% for g in grps if g %}<option value="{{ g }}">{% endfor %}</datalist>
+
+    <div class="cx-pills sj-pills" id="sj-pills">
+        <button type="button" class="cx-pill on" data-g="*">全部 <span class="n">{{ subjects|length }}</span></button>
+        {% for g in grps %}<button type="button" class="cx-pill" data-g="{{ g }}">{{ g or '未分類' }} <span class="n">{{ subjects|selectattr('grp', 'equalto', g)|list|length if g else subjects|rejectattr('grp')|list|length }}</span></button>{% endfor %}
+        {% if subjects|rejectattr('active')|list %}<button type="button" class="cx-pill" data-g="off">已停用 <span class="n">{{ subjects|rejectattr('active')|list|length }}</span></button>{% endif %}
+    </div>
+
+    <div class="sj-list" id="sj-list">
+        <div class="sj-h"><span>科目名稱</span><span>分類</span><span>開課中</span><span>方案</span><span>狀態</span><span></span></div>
+        {% for r in subjects %}
+        <div class="sj-r {{ 'off' if not r.active }}" data-g="{{ r.grp or '' }}" data-on="{{ 1 if r.active else 0 }}" data-k="{{ (r.name ~ ' ' ~ (r.grp or ''))|lower }}">
+            <div class="sj-view">
+                <b class="c-n">{{ r.name }}</b>
+                <span class="c-g">{% if r.grp %}<span class="cx-chip">{{ r.grp }}</span>{% else %}<span class="cx-muted">—</span>{% endif %}</span>
+                <span class="c-c">{{ r.n_course }} 門課</span>
+                <span class="c-p">{{ r.n_plan }} 個方案</span>
+                <span class="c-s">{% if r.active %}<span class="cx-chip ok">使用中</span>{% else %}<span class="cx-chip">已停用</span>{% endif %}</span>
+                <span class="c-a">{% if not ro %}<button type="button" class="cx-btn sm" onclick="this.closest('.sj-r').classList.add('editing');this.closest('.sj-r').querySelector('input[name=name]').focus()">{{ icon('pencil') }} 修改</button>{% endif %}</span>
+            </div>
+            {% if not ro %}
+            <form method="post" class="sj-edit">{{ m.csrf() }}<input type="hidden" name="kind" value="subject"><input type="hidden" name="id" value="{{ r.id }}">
+                <input type="text" name="name" value="{{ r.name }}" required maxlength="50" aria-label="科目名稱">
+                <input type="text" name="grp" value="{{ r.grp }}" placeholder="分類" list="sj-grps" maxlength="20" aria-label="分類">
+                <span class="acts">
+                    <button class="cx-btn sm go" name="action" value="rename">儲存</button>
+                    <button class="cx-btn sm" name="action" value="toggle">{{ '停用' if r.active else '恢復使用' }}</button>
+                    <button type="button" class="cx-btn sm" onclick="this.closest('.sj-r').classList.remove('editing')">取消</button>
+                </span>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+        <div class="cx-empty" id="sj-none" hidden>沒有符合的科目。</div>
+    </div>
+</div>
+<script>
+(function () {
+    var g = '*', qi = document.getElementById('sj-q'), rows = document.querySelectorAll('.sj-r'), none = document.getElementById('sj-none');
+    function apply() {
+        var ws = qi.value.trim().toLowerCase().split(/\s+/).filter(Boolean), n = 0;
+        rows.forEach(function (r) {
+            var ok = (g === '*' || (g === 'off' ? r.dataset.on === '0' : r.dataset.g === g)) &&
+                     ws.every(function (w) { return r.dataset.k.indexOf(w) >= 0; });
+            r.hidden = !ok; if (ok) n++;
+        });
+        none.hidden = n > 0;
+    }
+    qi.addEventListener('input', apply);
+    document.querySelectorAll('#sj-pills .cx-pill').forEach(function (b) {
+        b.addEventListener('click', function () {
+            document.querySelectorAll('#sj-pills .cx-pill').forEach(function (x) { x.classList.remove('on'); });
+            b.classList.add('on'); g = b.dataset.g; apply();
+        });
+    });
+})();
+</script>
+{% endblock %}
