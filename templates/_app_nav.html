@@ -1,5 +1,6 @@
 {# 學生端 APP 導覽（2026-12-15 使用者要求「整個系統介面要像一個正式的 APP」、AI學習系統與選課系統合成一套）：
    電腦：品牌列下方一排分段按鈕；手機：固定在畫面最下方的分頁列。需要 student。 #}
+{% if cls_open() %}{# 排課選課系統尚未開放時不顯示（classes.is_open） #}
 {% set ep = request.endpoint or '' %}
 {% set tab = 'cls' if ep == 'cls.my_classes' else ('pick' if ep == 'cls.pick_courses' else 'learn') %}
 <nav class="app-tabs" aria-label="主要功能">
@@ -28,3 +29,4 @@
     .cx-sticky { bottom: calc(70px + env(safe-area-inset-bottom)) !important; }
 }
 </style>
+{% endif %}

@@ -32,16 +32,16 @@
         </span>
         <span class="hub-go">進入打卡區 →</span>
     </a>
-    <a href="{{ url_for('cls.home') }}">
+    {% if cls_open() %}<a href="{{ url_for('cls.home') }}">
         <span class="ic">{{ icon('calendar') }}</span>
         <h2>2. 排課選課</h2>
         <p>今日點名扣堂、課表、學員方案與每科剩餘堂數、停課延期、請假審核。學生缺課可自行改看雲端補課。</p>
-        <span class="st">{% set cn = cls_nav_counts() %}{% if cn.leaves %}<span class="chip warn">{{ cn.leaves }} 件請假待審核</span>{% endif %}</span>
+        <span class="st">{% set cn = cls_nav_counts() %}{% if not cls_is_open() %}<span class="chip warn">尚未開放：僅擁有者可見</span>{% endif %}{% if cn.leaves %}<span class="chip warn">{{ cn.leaves }} 件請假待審核</span>{% endif %}</span>
         <span class="hub-go">進入排課選課 →</span>
-    </a>
+    </a>{% endif %}
     <a href="{{ url_for('admin.students') }}">
         <span class="ic">{{ icon('library') }}</span>
-        <h2>3. AI學習系統管理後台</h2>
+        <h2>{{ 3 if cls_open() else 2 }}. AI學習系統管理後台</h2>
         <p>學生審核開通、功能與模考權限{% if can_view_leads(staff_user()) %}、官網諮詢名單{% endif %}{% if staff_user().role == 'admin' %}、工作人員帳號{% endif %}。</p>
         <span class="st">{% if pending_students %}<span class="chip warn">{{ pending_students }} 位待校區設定</span>{% endif %}
             {% if review_students %}<span class="chip warn">{{ review_students }} 位待管理者核准</span>{% endif %}</span>

@@ -127,6 +127,7 @@ CREATE TABLE IF NOT EXISTS extension_items (ext_id INTEGER, card_id INTEGER, add
 CREATE TABLE IF NOT EXISTS leaves (id INTEGER PRIMARY KEY, learner_id INTEGER, start TEXT, end TEXT, reason TEXT DEFAULT '',
     status TEXT DEFAULT 'pending', reply TEXT DEFAULT '', at TEXT, by TEXT DEFAULT '', added TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY, learner_id INTEGER, kind TEXT, text TEXT, by TEXT DEFAULT '', at TEXT);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 CREATE INDEX IF NOT EXISTS i_att ON attendance (course_id, day);
 CREATE INDEX IF NOT EXISTS i_att_l ON attendance (learner_id);
 CREATE INDEX IF NOT EXISTS i_enr ON enrollments (course_id);
@@ -512,6 +513,10 @@ def purchases_of_learner(lid):
     return out
 
 
+def purchases_for_student_open(student):
+    return purchases_for_student(student) if is_open() else []
+
+
 def purchases_for_student(student):
     """accounts.purchase_hook：AI學習系統的學生 → 購課紀錄。"""
     l = learner_of_student(student)
@@ -524,6 +529,8 @@ CAMPUS_OF_BRANCH = {'台北站前校': '台北', '桃園站前校': '桃園', '�
 def sync_ai_application(lid, by=None):
     """學員有購課時，自動向 AI學習系統送出開通申請（或把新的購課加進報名課程）。回傳說明文字（沒有動作回 ''）。"""
     import accounts
+    if not is_open():
+        return ''
     l = learner(lid)
     if not l or l['status'] == 'demo' or not (l['email'] or '').strip():
         return ''
@@ -729,6 +736,47 @@ def makeups_of(lid, days=60):
 # ---------------------------------------------------------------------------
 # 權限
 # ---------------------------------------------------------------------------
+
+# 開放開關（2026-12-15 使用者要求「加一個開關把它關起來，等確認後再打開」）：
+# 關著時只有擁有者看得到後台排課選課（可以先試用、檢查），其他工作人員看不到入口、進網址會導回後台首頁；
+# 學生端（我的課程、選課、雲端補課、手機分頁列）全部不顯示，也不會自動向 AI學習系統送出開通申請、審核頁不列購課。
+# 擁有者在「科目・老師・校區」頁最上面按「開放」才打開，打開時把已有購課的學員一次補送開通申請。
+
+def is_open():
+    try:
+        r = q1("SELECT value FROM settings WHERE key='open'")
+    except sqlite3.Error:
+        return False
+    return bool(r and r['value'] == '1')
+
+
+def can_see():
+    """目前登入的人看不看得到排課選課：開放後所有工作人員與學生；關著時只有擁有者（後台與預覽學生畫面）。"""
+    return is_open() or admin.is_owner()
+
+
+def set_open(on):
+    with Tx() as c:
+        c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('open', ?)", ('1' if on else '0',))
+    sent = 0
+    if on:
+        for r in q("SELECT DISTINCT learner_id FROM cards"):
+            if sync_ai_application(r['learner_id']):
+                sent += 1
+    return sent
+
+
+@bp.before_request
+def _gate():
+    if can_see():
+        return None
+    if request.path.startswith('/admin/'):
+        if not admin.current_user():
+            return None      # 交給 login_required 導去登入
+        flash('排課選課系統尚未開放。', 'warn')
+        return redirect(url_for('admin.home'))
+    abort(404)
+
 
 def staff_only(view):
     """工作人員登入（唯讀人員可以看、不能送出；admin.login_required 已經擋 POST 與 csrf）。"""
@@ -1418,6 +1466,14 @@ def plan_edit(plan_id=None):
 @bp.route('/admin/classes/settings', methods=['GET', 'POST'])
 @staff_only
 def settings():
+    if request.method == 'POST' and request.form.get('kind') == 'open':
+        if not admin.is_owner():
+            abort(403)
+        on = request.form.get('action') == 'on'
+        sent = set_open(on)
+        admin.log_action('排課系統：開放' if on else '排課系統：關閉', f'自動送出 {sent} 筆 AI學習系統開通申請' if on else '')
+        flash(f'已開放排課選課系統{f"，並替 {sent} 位已購課學員送出 AI學習系統開通申請" if sent else ""}。' if on else '已關閉排課選課系統。', 'ok')
+        return redirect(url_for('cls.settings'))
     if request.method == 'POST':
         kind, act = request.form.get('kind'), request.form.get('action')
         name = request.form.get('name', '').strip()[:50]
@@ -1450,7 +1506,7 @@ def settings():
         admin.log_action('排課系統：設定', f'{kind} {act} {name}')
         return redirect(url_for('cls.settings') + '#' + kind)
     used_t = {r['teacher_id'] for r in q('SELECT DISTINCT teacher_id FROM courses WHERE active=1')}
-    return render_template('classes/settings.html', subjects=subjects(), teachers=teachers(), branches=branches(False), used_t=used_t)
+    return render_template('classes/settings.html', is_open=is_open(), is_owner=admin.is_owner(), subjects=subjects(), teachers=teachers(), branches=branches(False), used_t=used_t)
 
 
 # ---------------------------------------------------------------------------
@@ -1724,5 +1780,7 @@ def register(app, db, deps):
     app.jinja_env.globals['cls_nav_counts'] = nav_counts
     app.jinja_env.globals['cls_learner_of'] = learner_of_student
     app.jinja_env.globals['cls_csrf'] = student_csrf
+    app.jinja_env.globals['cls_open'] = can_see
+    app.jinja_env.globals['cls_is_open'] = is_open
     import accounts
-    accounts.purchase_hook = purchases_for_student
+    accounts.purchase_hook = purchases_for_student_open

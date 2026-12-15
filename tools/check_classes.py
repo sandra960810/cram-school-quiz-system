@@ -99,6 +99,22 @@ check(not q1("SELECT 1 FROM courses WHERE name LIKE '%已結束%'"), '舊系統�
 
 boss, amy, ro = staff('boss'), staff('amy'), staff('ro')
 
+print('開放開關（尚未開放時只有擁有者看得到）')
+check(not classes.is_open(), '預設尚未開放')
+r = amy.get('/admin/classes')
+check(r.status_code == 302 and '/admin' in r.headers.get('Location', ''), '尚未開放：其他工作人員進排課選課導回後台首頁')
+check('href="/admin/classes"' not in body(amy.get('/admin/')), '尚未開放：其他工作人員的後台首頁沒有排課選課')
+check(boss.get('/admin/classes').status_code == 200, '尚未開放：擁有者照常可以使用')
+check('尚未開放' in body(boss.get('/admin/')), '尚未開放：擁有者的後台首頁標示尚未開放')
+r = app.test_client().get('/dashboard/1')
+check(r.status_code == 200 and '我的課程' not in body(r) and 'app-tabs' not in body(r), '尚未開放：主管分享連結 /dashboard/1 照常、沒有我的課程與分頁列')
+check(app.test_client().get('/classes/1').status_code == 404, '尚未開放：學生端 /classes/1 打不開')
+amy.post('/admin/classes/settings', data=dict(csrf='tok-amy', kind='open', action='on'))
+check(not classes.is_open(), '其他工作人員不能開放')
+r = boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='on'))
+check(r.status_code == 302 and classes.is_open(), '擁有者按「開放」後開放')
+check(amy.get('/admin/classes').status_code == 200 and '我的課程' in body(app.test_client().get('/dashboard/1')), '開放後工作人員與學生都看得到')
+
 print('後台各頁')
 pages = ['/admin/', '/admin/classes', '/admin/classes/timetable', '/admin/classes/learners', '/admin/classes/plans',
          '/admin/classes/plan/new', '/admin/classes/plan/%d' % p['id'], '/admin/classes/course/new',
@@ -333,6 +349,11 @@ if demo:
     if dc:
         check('測試帳號' not in body(amy.get(f"/admin/classes/roll/{dc['course_id']}")), '示範學員不會出現在點名單')
     check('測試帳號' not in body(amy.get('/admin/classes/learners?status=')), '示範學員不會出現在學員列表')
+
+print('關閉後')
+boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))
+check(not classes.is_open() and app.test_client().get('/classes/1').status_code == 404, '擁有者關閉後學生端又打不開')
+check(classes.sync_ai_application(lid) == '', '關閉時不會送出 AI學習系統開通申請')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

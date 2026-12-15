@@ -21,6 +21,18 @@
 {% endmacro %}
 <div class="cx">
     <div class="cx-head"><div><h1>{{ icon('pencil') }} 科目・老師・校區</h1><div class="sub">科目是扣堂的單位：課程屬於哪一科，報到就從學員方案裡同一科的堂數扣。</div></div></div>
+    {% if is_owner %}
+    <div class="cx-card" id="open" style="margin-bottom:14px;border-left:4px solid var({{ '--ok' if is_open else '--warn' }})">
+        <h2>{{ icon('lock') }} 系統開放狀態 <span class="cx-chip {{ 'ok' if is_open else 'warn' }}">{{ '已開放' if is_open else '尚未開放' }}</span></h2>
+        {% if is_open %}
+        <p class="cx-muted">所有工作人員皆可使用排課選課；學生可查看我的課程、選課與雲端補課，學員購課後會自動向 AI學習系統送出開通申請。</p>
+        <form method="post">{{ m.csrf() }}<input type="hidden" name="kind" value="open"><button class="cx-btn" name="action" value="off">關閉系統</button></form>
+        {% else %}
+        <p class="cx-muted">目前僅擁有者可見，其他工作人員與學生皆看不到入口，也不會自動送出 AI學習系統開通申請。確認無誤後按「開放」即可上線；開放時會替已有購課的學員一次補送開通申請。</p>
+        <form method="post">{{ m.csrf() }}<input type="hidden" name="kind" value="open"><button class="cx-btn dark" name="action" value="on">開放排課選課系統</button></form>
+        {% endif %}
+    </div>
+    {% endif %}
     <div class="cx-sessions" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start">
         <div class="cx-card" id="subject"><h2>{{ icon('book-open') }} 科目 <span class="r cx-muted">{{ subjects|length }}</span></h2>
             {% if not ro %}<form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="kind" value="subject"><input type="text" name="name" placeholder="新科目名稱" required><input type="text" name="grp" placeholder="分類（英文／日文／韓文）"><button class="cx-btn sm dark" name="action" value="add">新增</button></form>{% endif %}
