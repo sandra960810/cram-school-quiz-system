@@ -21,7 +21,12 @@
             <div><label class="f">負責專員</label><input type="text" name="specialist" value="{{ v.specialist }}"></div>
             <div><label class="f">狀態</label><select name="status">{% for k, t in statuses.items() %}<option value="{{ k }}" {{ 'selected' if v.status == k }}>{{ t }}</option>{% endfor %}</select></div>
         </div>
-        <label class="f">報名班別</label><input type="text" name="class_note" value="{{ v.class_note }}" placeholder="例如：TE全方位96堂(6個月)">
+        {% if new %}
+        <label class="f">報名班別</label>
+        {{ m.plan_picker(plans, today, required=False) }}
+        {% else %}
+        <label class="f">報名班別備註 <span class="cx-muted">（班別與期間請在學員頁「加入方案」選擇）</span></label><input type="text" name="class_note" value="{{ v.class_note }}">
+        {% endif %}
         <label class="f">備註</label><textarea name="note">{{ v.note }}</textarea>
         <div style="margin-top:18px"><button class="cx-btn go">{{ icon('check-circle') }} {{ '建立學員' if new else '儲存' }}</button></div>
     </form>

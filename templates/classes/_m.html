@@ -29,3 +29,48 @@
 {%- endmacro %}
 
 {% macro csrf() %}<input type="hidden" name="csrf" value="{{ admin_csrf }}">{% endmacro %}
+
+{# 選班別（2026-12-15 使用者要求「學員報名班別可以用選的，但週數不一樣的狀況可以彈性調整」）：
+   選了班別自動帶入該班別的期間，期間可以改成幾週／幾個月／幾天，結束日自動算、也可以直接改。
+   伺服器端由 classes.plan_dates_from_form 讀同一組欄位（plan_id、start、len、unit、end）。 #}
+{% macro plan_picker(plans, today, required=True, prefix='') -%}
+<div class="cx-picker" data-picker>
+    <label class="cx-muted pk-plan">班別（方案）
+        <select name="plan_id" {{ 'required' if required }}><option value="">{{ '選擇班別' if required else '暫不選擇（稍後於學員頁加入）' }}</option>
+            {% for g, ps in plans|groupby('grp') %}<optgroup label="{{ g or '其他' }}">{% for p in ps %}<option value="{{ p.id }}" data-m="{{ p.months or 0 }}" data-d="{{ p.days or 0 }}">{{ p.name }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+    <label class="cx-muted">開始日<input type="date" name="start" value="{{ today.isoformat() }}"></label>
+    <label class="cx-muted pk-len">期間
+        <span class="pk-row"><input type="number" name="len" min="1" max="520" inputmode="numeric" placeholder="依班別">
+        <select name="unit"><option value="w">週</option><option value="m">個月</option><option value="d">天</option></select></span></label>
+    <label class="cx-muted">結束日<input type="date" name="end"></label>
+</div>
+<p class="cx-muted pk-hint">選擇班別後自動帶入期間；週數不同時直接修改期間或結束日即可。期間留空＝依班別設定，班別沒有期限則不設結束日。</p>
+<script>
+(function () {
+    var box = document.currentScript.previousElementSibling.previousElementSibling;
+    var sel = box.querySelector('[name=plan_id]'), st = box.querySelector('[name=start]'), len = box.querySelector('[name=len]'),
+        unit = box.querySelector('[name=unit]'), end = box.querySelector('[name=end]');
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function fmt(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function calc() {
+        var n = parseInt(len.value, 10), s = st.value ? new Date(st.value + 'T00:00:00') : null;
+        if (!s || !n) { if (!n) end.value = ''; return; }
+        var e = new Date(s);
+        if (unit.value === 'w') e.setDate(e.getDate() + n * 7 - 1);
+        else if (unit.value === 'd') e.setDate(e.getDate() + n - 1);
+        else { var day = s.getDate(); e.setDate(1); e.setMonth(e.getMonth() + n);
+               var last = new Date(e.getFullYear(), e.getMonth() + 1, 0).getDate(); e.setDate(Math.min(day, last)); e.setDate(e.getDate() - 1); }
+        end.value = fmt(e);
+    }
+    sel.addEventListener('change', function () {
+        var o = sel.options[sel.selectedIndex], m = +(o && o.dataset.m || 0), d = +(o && o.dataset.d || 0);
+        if (m) { len.value = m; unit.value = 'm'; }
+        else if (d && d % 7 === 0) { len.value = d / 7; unit.value = 'w'; }
+        else if (d) { len.value = d; unit.value = 'd'; }
+        else { len.value = ''; }
+        calc();
+    });
+    [st, len, unit].forEach(function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
+})();
+</script>
+{%- endmacro %}

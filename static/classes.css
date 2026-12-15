@@ -282,3 +282,12 @@ details.cx-more[open] > summary::before { content: '－ '; }
     .cs-item { gap: 10px; }
     .cs-item .a .cx-btn { padding: 7px 12px; }
 }
+
+/* 選班別：班別、開始日、期間（數字＋週／月／天）、結束日 */
+.cx-picker { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; align-items: end; margin-top: 8px; }
+.cx-picker label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.cx-picker .pk-row { display: flex; gap: 6px; }
+.cx-picker .pk-row input { flex: 1 1 60px; min-width: 0; }
+.cx-picker .pk-row select { flex: 0 0 auto; width: auto; }
+.pk-hint { font-size: 12.5px; margin: 6px 0 0; }
+@media (max-width: 760px) { .cx-picker { grid-template-columns: 1fr 1fr; } .cx-picker .pk-plan { grid-column: 1 / -1; } }

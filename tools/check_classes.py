@@ -350,6 +350,25 @@ if demo:
         check('測試帳號' not in body(amy.get(f"/admin/classes/roll/{dc['course_id']}")), '示範學員不會出現在點名單')
     check('測試帳號' not in body(amy.get('/admin/classes/learners?status=')), '示範學員不會出現在學員列表')
 
+print('報名班別用選的、週數可調整')
+r = amy.get('/admin/classes/learner/new')
+check('name="plan_id"' in body(r) and 'name="unit"' in body(r), '新增學員頁可以選班別與期間')
+r = amy.post('/admin/classes/learner/new', data=dict(csrf='tok-amy', name='週數學員', email='weeks@example.com', status='active',
+                                                     plan_id=tp['id'], start=T.isoformat(), len='10', unit='w'))
+wl = q1("SELECT * FROM learners WHERE email='weeks@example.com'")
+wc = wl and q1('SELECT * FROM cards WHERE learner_id=?', (wl['id'],))
+check(r.status_code == 302 and wc and wc['end_date'] == (T + timedelta(days=69)).isoformat() and wl['class_note'] == '測試方案',
+      '建立學員時選班別、期間 10 週：結束日＝開始日＋70 天－1，班別記在學員資料')
+amy.post(f"/admin/classes/learner/{wl['id']}", data=dict(csrf='tok-amy', action='add_plan', plan_id=tp['id'], start=T.isoformat(), len='', end=''))
+cs2 = q('SELECT * FROM cards WHERE learner_id=? ORDER BY id', (wl['id'],))
+check(len(cs2) == 2 and cs2[1]['end_date'] == (classes.add_months(T, 3) - timedelta(days=1)).isoformat(), '期間留空＝依班別設定（3 個月）')
+amy.post(f"/admin/classes/learner/{wl['id']}", data=dict(csrf='tok-amy', action='add_plan', plan_id=tp['id'], start=T.isoformat(), len='5', unit='w',
+                                                         end=(T + timedelta(days=40)).isoformat()))
+cs3 = q('SELECT * FROM cards WHERE learner_id=? ORDER BY id', (wl['id'],))
+check(cs3[-1]['end_date'] == (T + timedelta(days=40)).isoformat(), '結束日有填時以結束日為準')
+r = amy.post('/admin/classes/learner/new', data=dict(csrf='tok-amy', name='未選班別', status='active'))
+check(r.status_code == 302 and not q1("SELECT 1 FROM cards c JOIN learners l ON l.id=c.learner_id WHERE l.name='未選班別'"), '不選班別也能建立學員')
+
 print('關閉後')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))
 check(not classes.is_open() and app.test_client().get('/classes/1').status_code == 404, '擁有者關閉後學生端又打不開')

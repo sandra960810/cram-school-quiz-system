@@ -445,6 +445,32 @@ def unenroll(c, lid, course_id):
               (now_str(), who(), lid, course_id))
 
 
+def end_by_length(start, n, unit):
+    """期間（n 週／個月／天）換成結束日；n 空白回 None。"""
+    if not start or not n or n < 1:
+        return None
+    if unit == 'w':
+        return start + timedelta(days=n * 7 - 1)
+    if unit == 'd':
+        return start + timedelta(days=n - 1)
+    return add_months(start, n) - timedelta(days=1)
+
+
+def plan_dates_from_form(fm):
+    """讀選班別表單（_m.html 的 plan_picker）：結束日有填照填，否則照期間算，都空白就依班別設定（回 None）。"""
+    start = pdate(fm.get('start')) or today()
+    end = pdate(fm.get('end'))
+    if not end:
+        try:
+            n = int(fm.get('len') or 0)
+        except ValueError:
+            n = 0
+        end = end_by_length(start, min(n, 520), fm.get('unit', 'w'))
+    if end and end < start:
+        end = None
+    return start, end
+
+
 def give_plan(c, lid, plan_id, start, end=None, quotas=None, by=None):
     """幫學員加一張方案卡：各科配額照方案，quotas（科目id→堂數，None＝不限）可以覆寫。"""
     p = c.execute('SELECT * FROM plans WHERE id=?', (plan_id,)).fetchone()
@@ -1076,10 +1102,26 @@ def learner_new():
                                 'VALUES (?,?,?,?,?,?,?,?,?,?,?)', tuple(vals[k] for k in ('student_no', 'name', 'email', 'phone', 'branch', 'specialist',
                                                                                            'class_note', 'note', 'status')) + (now_str(), who())).lastrowid
                 log(c, lid, '資料', '建立學員')
+                pid = request.form.get('plan_id', type=int)
+                added = False
+                if pid:
+                    start, end = plan_dates_from_form(request.form)
+                    added = bool(give_plan(c, lid, pid, start, end))
+                    if added:
+                        p = c.execute('SELECT name FROM plans WHERE id=?', (pid,)).fetchone()
+                        if not vals['class_note']:
+                            c.execute('UPDATE learners SET class_note=? WHERE id=?', (p['name'], lid))
             admin.log_action('排課系統：新增學員', vals['name'])
-            flash('已建立學員，接著加入方案與選課', 'ok')
+            if added:
+                flash('已建立學員並加入班別，接著選課', 'ok')
+                msg = sync_ai_application(lid)
+                if msg:
+                    flash(msg, 'ok')
+            else:
+                flash('已建立學員，接著加入方案與選課', 'ok')
             return redirect(url_for('cls.learner_page', lid=lid))
-    return render_template('classes/learner_edit.html', v=vals, errs=errs, branches=branches(), statuses=LEARNER_STATUS, new=True)
+    return render_template('classes/learner_edit.html', v=vals, errs=errs, branches=branches(), statuses=LEARNER_STATUS, new=True,
+                           plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), today=today())
 
 
 @bp.route('/admin/classes/learner/<int:lid>/edit', methods=['GET', 'POST'])
@@ -1121,8 +1163,7 @@ def learner_page(lid):
         synced = []
         with Tx() as c:
             if act == 'add_plan':
-                start = pdate(request.form.get('start')) or today()
-                end = pdate(request.form.get('end'))
+                start, end = plan_dates_from_form(request.form)
                 pid = request.form.get('plan_id', type=int)
                 if give_plan(c, lid, pid, start, end):
                     flash('已加入方案', 'ok')
