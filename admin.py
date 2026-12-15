@@ -60,9 +60,10 @@ _fails = {}   # 'ip:…'、'ipuser:…'、'user:…' → [連續失敗次數, �
 # - 管理者新增帳號或重設密碼時給的是臨時密碼，本人第一次登入要先改成自己的密碼
 
 ROLES = {'admin': '管理者', 'staff': '工作人員', 'viewer': '唯讀人員', 'teacher': '教師'}
-# 教師（2026-12-15 使用者要求「老師上傳講義」，比照舊排課系統的教師角色）：只能用打卡區與排課選課的課表、課程報到、課程單元（講義）
-TEACHER_ENDPOINTS = ('admin.home', 'admin.change_password', 'admin.logout', 'cls.home', 'cls.roll_call', 'cls.timetable',
-                     'cls.course_page', 'cls.unit_file_staff', 'cls.unit_print', 'cls.attendance_query')
+# 教師（2026-12-15 使用者要求「老師的功能只能上傳講義」）：排課選課只能開課表（找自己的課）與課程單元（上傳、修改、下架講義），
+# 不能點名報到、看出席、看班級學生；打卡區照常使用
+TEACHER_ENDPOINTS = ('admin.home', 'admin.change_password', 'admin.logout', 'cls.timetable', 'cls.course_page',
+                     'cls.unit_file_staff')
 USERNAME_RE = re.compile(r'[a-z0-9][a-z0-9._-]{2,29}')
 MIN_PASSWORD = 8
 MAX_USER_FAILS = 10          # 同一個帳號（不分來源）連續輸錯 10 次也鎖 10 分鐘
@@ -252,8 +253,8 @@ def login_required(view):
         ep = request.endpoint or ''
         if u.get('role') == 'teacher' and not (ep in TEACHER_ENDPOINTS or ep.startswith('hr.')):
             if request.method not in ('GET', 'HEAD'):
-                abort(403, description='教師帳號僅可使用課表、課程報到與課程單元')
-            flash('教師帳號僅可使用打卡區與排課選課的課表、課程報到、課程單元。', 'warn')
+                abort(403, description='教師帳號僅可上傳課程講義')
+            flash('教師帳號僅可使用打卡區與上傳課程講義（課表 → 點選課程 → 課程單元）。', 'warn')
             return redirect(url_for('admin.home'))
         return view(*a, **kw)
     return wrapper

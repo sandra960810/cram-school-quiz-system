@@ -160,9 +160,9 @@
             <a class="tb-area {{ 'on' if nav_tab == 'hr' }}" href="{{ url_for('hr.home') }}">
                 <span class="tb-area-ic">{{ icon('clock') }}</span>
                 <span class="tb-area-tx"><b>打卡區</b><small>打卡・公告・排班・工時</small></span></a>
-            {% if cls_open() %}<a class="tb-area {{ 'on' if nav_tab == 'cls' }}" href="{{ url_for('cls.home') }}">
+            {% if cls_open() %}<a class="tb-area {{ 'on' if nav_tab == 'cls' }}" href="{{ url_for('cls.timetable' if staff_teacher() else 'cls.home') }}">
                 <span class="tb-area-ic">{{ icon('calendar') }}</span>
-                <span class="tb-area-tx"><b>排課選課</b><small>教務・學員・出缺・雲端課程</small></span></a>{% endif %}
+                <span class="tb-area-tx"><b>排課選課</b><small>{{ '上傳課程講義' if staff_teacher() else '教務・學員・出缺・雲端課程' }}</small></span></a>{% endif %}
             {% if not staff_teacher() %}<a class="tb-area {{ 'on' if nav_tab not in ('hr', 'hub', 'pw', 'cls') }}" href="{{ url_for('admin.students') }}">
                 <span class="tb-area-ic">{{ icon('library') }}</span>
                 <span class="tb-area-tx"><b><span class="tb-long">AI學習系統管理後台</span><span class="tb-short">AI學習系統</span></b><small>學生審核開通{{ '・諮詢名單' if can_view_leads(me) }}{{ '・帳號' if me.role == 'admin' }}</small></span></a>{% endif %}
@@ -185,7 +185,7 @@
                                   ('cls.leaves_page', 'clipboard', '請假審核', '請假', ())]),
             ('系統設定', 'shield', [('cls.settings', 'pencil', '老師・校區', '老師校區', ())]
                                   + ([('admin.staff', 'shield', '人員管理', '人員', ())] if me.role == 'admin' else []))] %}
-        {% set teacher_ok = ('cls.timetable', 'cls.home', 'cls.attendance_query') %}
+        {% set teacher_ok = ('cls.timetable',) %}
         {% set ns = namespace(g=0) %}
         {% for gname, gic, items in cls_groups %}{% set gi = loop.index0 %}{% for key, ic, long, short, more in items %}{% if ep == key or ep in more %}{% set ns.g = gi %}{% endif %}{% endfor %}{% endfor %}
         <div class="tb-tabs cls-groups">
