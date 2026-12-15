@@ -387,3 +387,44 @@ details.cx-more[open] > summary::before { content: '－ '; }
     .cx-rf .cx-btn { min-height: 44px; justify-content: center; }
     .cx-rf .cx-btn:only-of-type { grid-column: 1 / -1; }
 }
+
+/* 課程報到：電腦版清單式（2026-12-15 使用者要求「電腦不要用方格子，用清單式」） */
+.cx-rl { background: #fff; border-radius: 14px; box-shadow: var(--edge); overflow: hidden; }
+.cx-rl-h, .cx-rl-r { display: grid; grid-template-columns: 112px minmax(180px, 2.2fr) minmax(110px, 1.1fr) minmax(110px, 1.2fr) minmax(90px, 1fr) 170px 86px 56px;
+    gap: 14px; align-items: center; padding: 11px 18px; }
+.cx-rl-h { background: var(--surface-2); font-size: 13px; color: var(--muted); font-weight: bold; }
+.cx-rl-r { border-top: 1px solid var(--line); border-left: 4px solid transparent; padding-left: 14px; text-decoration: none; color: var(--ink); font-size: 14px; }
+.cx-rl-r:hover { background: var(--surface-2); }
+.cx-rl-r.now { border-left-color: var(--cta); }
+.cx-rl-r.done { border-left-color: var(--dex-ok); }
+.cx-rl-r.sus { border-left-color: var(--bad); opacity: .7; }
+.cx-rl-r[hidden] { display: none !important; }
+.cx-rl-r .c-t b { font-size: 16px; }
+.cx-rl-r .c-t small { color: var(--muted); margin-left: 2px; }
+.cx-rl-r .c-n { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.cx-rl-r .c-n b { font-size: 15px; }
+.cx-rl-r .c-n small, .cx-rl-r .c-te, .cx-rl-r .c-s { color: var(--muted); }
+.cx-rl-r .c-m { display: flex; flex-wrap: wrap; gap: 4px; }
+.cx-rl-r .c-a { display: flex; flex-direction: column; gap: 4px; }
+.cx-rl-r .c-a small { font-size: 12px; }
+.cx-rl-r .c-go { color: var(--muted); font-size: 13px; text-align: right; white-space: nowrap; }
+.cx-rl-r:hover .c-go { color: var(--ink); font-weight: bold; }
+@media (max-width: 1100px) {
+    .cx-rl-h, .cx-rl-r { grid-template-columns: 100px minmax(160px, 2fr) minmax(100px, 1fr) minmax(90px, 1fr) 150px 80px; }
+    .cx-rl-h span:nth-child(4), .cx-rl-r .c-s, .cx-rl-h span:nth-child(8), .cx-rl-r .c-go { display: none; }
+}
+/* 手機：一堂一張小卡（上下排） */
+@media (max-width: 640px) {
+    .cx-rl { background: transparent; box-shadow: none; display: flex; flex-direction: column; gap: 8px; }
+    .cx-rl-h { display: none; }
+    .cx-rl-r { display: grid; grid-template-columns: 62px 1fr auto; grid-template-areas: "t n st" "t te te" "t m m" "t a a"; gap: 4px 10px;
+        background: #fff; border-radius: 12px; box-shadow: var(--edge); border-top: 0; padding: 12px; }
+    .cx-rl-r .c-t { grid-area: t; display: flex; flex-direction: column; align-self: start; }
+    .cx-rl-r .c-n { grid-area: n; }
+    .cx-rl-r .c-te { grid-area: te; font-size: 13px; }
+    .cx-rl-r .c-s { display: inline; grid-area: te; justify-self: end; font-size: 13px; }
+    .cx-rl-r .c-m { grid-area: m; }
+    .cx-rl-r .c-a { grid-area: a; }
+    .cx-rl-r .c-st { grid-area: st; }
+    .cx-rl-r .c-go { display: none; }
+}
