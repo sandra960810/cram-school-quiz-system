@@ -172,6 +172,9 @@ def init_db():
             # 雲端課程每一回的講義（2026-12-15 使用者要求「雲端課程會有該雲端課程的講義」）
             for col in ("hfile TEXT DEFAULT ''", "hname TEXT DEFAULT ''", "hsize INTEGER DEFAULT 0"):
                 c.execute('ALTER TABLE cloud_videos ADD COLUMN ' + col)
+        if 'origin' not in {r[1] for r in c.execute('PRAGMA table_info(learners)')}:
+            # 學員資料來自哪個舊系統（兩個舊系統並存，2026-12-15 使用者要求整合；同一位學員兩邊都有時記成「A＋B」）
+            c.execute("ALTER TABLE learners ADD COLUMN origin TEXT DEFAULT ''")
         if not c.execute('SELECT 1 FROM subjects LIMIT 1').fetchone():
             seed(c)
         c.commit()
@@ -810,6 +813,14 @@ def roll(co, day):
     return rows
 
 
+def walkins(co, day):
+    """臨時報到：這一天報到了、但沒有選這門課的學員（名單上找不到人時由工作人員搜尋後報到）。"""
+    return q("SELECT a.*, l.name, l.student_no, l.origin FROM attendance a JOIN learners l ON l.id=a.learner_id "
+             "WHERE a.course_id=? AND a.day=? AND a.cancelled_at IS NULL AND NOT EXISTS (SELECT 1 FROM enrollments e "
+             "WHERE e.learner_id=a.learner_id AND e.course_id=a.course_id AND e.removed_at IS NULL) ORDER BY l.name",
+             (co['id'], day.isoformat()))
+
+
 def check_in(c, lid, co, day, mode, enrolled=None):
     """報到一位學員：找卡、扣堂、寫紀錄。回 (成功?, 訊息)。"""
     if c.execute('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
@@ -1066,6 +1077,30 @@ def roll_call(course_id):
                         bad.append(f"{name['name'] if name else lid}：{why}")
             admin.log_action('排課系統：報到', f"{co['name']} {day} {ok} 位")
             flash(f'已報到 {ok} 位' + (f"；未報到：{'、'.join(bad)}" if bad else ''), 'warn' if bad else 'ok')
+        elif act == 'walkin':
+            # 名單上找不到人：搜尋任何一位學員直接報到（從他自己的方案扣堂），可勾選同時加入這門課
+            lid = request.form.get('walk_lid', type=int)
+            mode = request.form.get('walk_mode', '')
+            if mode not in co['modes']:
+                mode = co['modes'][0] if co['modes'] else '線上'
+            with Tx() as c:
+                ln = c.execute("SELECT * FROM learners WHERE id=? AND status<>'demo'", (lid or 0,)).fetchone()
+                if not ln:
+                    flash('請先搜尋並選擇學員', 'warn')
+                else:
+                    enrolled = c.execute('SELECT mode FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL',
+                                         (lid, course_id)).fetchone()
+                    if request.form.get('walk_enroll') and not enrolled:
+                        enroll(c, lid, course_id, mode, source='staff', by=who())
+                        log(c, lid, '選課', f"點名時加入「{co['name']}」（{mode}）")
+                    good, why = check_in(c, lid, co, day, mode, enrolled=enrolled['mode'] if enrolled else None)
+                    if good and not enrolled and not request.form.get('walk_enroll'):
+                        log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」為臨時報到（未選這門課）")
+                    if good:
+                        admin.log_action('排課系統：臨時報到', f"{co['name']} {day} {ln['name']}")
+                        flash(f"已為 {ln['name']} 報到" + ('，並加入這門課' if request.form.get('walk_enroll') and not enrolled else ''), 'ok')
+                    else:
+                        flash(f"{ln['name']} 無法報到：{why}", 'warn')
         elif act == 'cancel':
             with Tx() as c:
                 good, msg = cancel_check_in(c, int(request.form.get('att', 0)))
@@ -1088,8 +1123,21 @@ def roll_call(course_id):
     order = list(co['modes']) + sorted({r['mode'] for r in rows} - set(co['modes']))
     groups = ([(m, [r for r in rows if r['mode'] == m]) for m in order if m in co['modes'] or any(r['mode'] == m for r in rows)]
               if hybrid else [('', rows)])
-    return render_template('classes/roll.html', co=co, day=day, rows=rows, groups=groups, hybrid=hybrid, sus=suspended(course_id, day),
+    return render_template('classes/roll.html', co=co, day=day, rows=rows, groups=groups, hybrid=hybrid, sus=suspended(course_id, day), walks=walkins(co, day),
                            runs=runs_on(co, day), today=today(), units=course_units(course_id), printable=unit_printable)
+
+
+@bp.route('/admin/classes/roll/<int:course_id>/print')
+@staff_only
+def roll_print(course_id):
+    """列印點名單：選課學員＋當天臨時報到的學員，一份名單（取代以前兩個舊系統各印一份）。"""
+    co = course(course_id)
+    if not co:
+        abort(404)
+    day = _day_arg()
+    admin.log_action('排課系統：列印點名單', f"{co['name']} {day}")
+    return render_template('classes/roll_print.html', co=co, day=day, rows=roll(co, day), walks=walkins(co, day),
+                           sus=suspended(course_id, day), printed=now_str())
 
 
 # ---------------------------------------------------------------------------
@@ -1524,7 +1572,7 @@ def api_learners():
     if len(s) < 1:
         return jsonify([])
     like = f'%{s}%'
-    rows = q("SELECT id, name, student_no, email, branch FROM learners WHERE (name LIKE ? OR student_no LIKE ? OR email LIKE ? OR phone LIKE ?) "
+    rows = q("SELECT id, name, student_no, email, branch, origin FROM learners WHERE (name LIKE ? OR student_no LIKE ? OR email LIKE ? OR phone LIKE ?) "
              "AND status<>'demo' ORDER BY name LIMIT 20", (like, like, like, like))
     return jsonify([dict(r) for r in rows])
 
@@ -1794,7 +1842,7 @@ def learner_page(lid):
 
 # ---- 學員匯入（CSV）----
 
-IMPORT_HEADERS = ['學號', '姓名', '電子郵件', '手機', '校區', '負責專員', '報名班別', '方案', '方案開始日', '方案結束日', '各科剩餘堂數']
+IMPORT_HEADERS = ['學號', '姓名', '電子郵件', '手機', '校區', '負責專員', '報名班別', '方案', '方案開始日', '方案結束日', '各科剩餘堂數', '來源系統']
 
 
 def parse_subject_counts(text, smap_by_name):
@@ -1854,7 +1902,11 @@ def import_rows(text, commit=False):
                 existing = c.execute('SELECT * FROM learners WHERE lower(email)=?', (email,)).fetchone()
             if not existing and row.get('學號'):
                 existing = c.execute('SELECT * FROM learners WHERE student_no=?', (row['學號'],)).fetchone()
-            res['notes'].append('更新既有學員' if existing else '新學員')
+            origin = row.get('來源系統', '')[:30]
+            if existing and origin and existing['origin'] and origin not in existing['origin'].split('＋'):
+                res['notes'].append(f"另一個系統（{existing['origin']}）已有此學員，自動合併成同一人")
+            else:
+                res['notes'].append('更新既有學員' if existing else '新學員')
             if plan:
                 res['notes'].append(f"方案 {plan['name']}" + (f"，{len(counts)} 科指定剩餘堂數" if counts else '，堂數照方案'))
             results.append(res)
@@ -1866,10 +1918,12 @@ def import_rows(text, commit=False):
                 lid = existing['id']
                 sets = {k: v for k, v in fields.items() if v}
                 c.execute('UPDATE learners SET ' + ', '.join(f'{k}=?' for k in sets) + ' WHERE id=?', list(sets.values()) + [lid])
+                if origin and origin not in (existing['origin'] or '').split('＋'):
+                    c.execute('UPDATE learners SET origin=? WHERE id=?', ('＋'.join(filter(None, [existing['origin'], origin])), lid))
             else:
-                lid = c.execute('INSERT INTO learners (student_no, name, email, phone, branch, specialist, class_note, status, created_at, created_by) '
-                                'VALUES (?,?,?,?,?,?,?,?,?,?)', tuple(fields.values()) + ('active', now_str(), who())).lastrowid
-                log(c, lid, '資料', '匯入學員')
+                lid = c.execute('INSERT INTO learners (student_no, name, email, phone, branch, specialist, class_note, status, created_at, created_by, origin) '
+                                'VALUES (?,?,?,?,?,?,?,?,?,?,?)', tuple(fields.values()) + ('active', now_str(), who(), origin)).lastrowid
+                log(c, lid, '資料', '匯入學員' + (f'（來源：{origin}）' if origin else ''))
             res['lid'] = lid
             if plan:
                 card = c.execute('SELECT * FROM cards WHERE learner_id=? AND plan_id=? AND start_date=?', (lid, plan['id'], start.isoformat())).fetchone()
@@ -1930,7 +1984,7 @@ def import_template():
     w = csv.writer(buf)
     w.writerow(IMPORT_HEADERS)
     w.writerow(['A21311512001', '王小美', 'example@gmail.com', '0912345678', '台北站前校', '專員名字', 'TE全方位96堂(6個月)',
-                'TE全方位96堂(6M)*', '2026-11-11', '2027-05-10', 'Conversation 10、Grammar 12、Reading 不限'])
+                'TE全方位96堂(6M)*', '2026-11-11', '2027-05-10', 'Conversation 10、Grammar 12、Reading 不限', 'BrainBox'])
     return Response('\ufeff' + buf.getvalue(), mimetype='text/csv; charset=utf-8',
                     headers={'Content-Disposition': 'attachment; filename="classes_import_template.csv"'})
 

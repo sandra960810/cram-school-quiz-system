@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>點名單｜{{ co.name }} {{ day.isoformat() }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<style>
+    body { font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #111; margin: 24px; background: #fff; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .meta { font-size: 13px; color: #444; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #999; padding: 6px 8px; text-align: left; vertical-align: middle; }
+    th { background: #f2f2f2; font-size: 12px; }
+    td.no { width: 32px; text-align: center; }
+    td.sign { width: 120px; }
+    .warn { font-weight: bold; }
+    .note { font-size: 12px; color: #444; margin-top: 10px; }
+    .bar { margin-bottom: 14px; }
+    .bar button { font: inherit; padding: 8px 18px; border-radius: 999px; border: 1px solid #111; background: #111; color: #fff; cursor: pointer; }
+    @media print { .bar { display: none; } body { margin: 0; } @page { size: A4; margin: 12mm; } }
+</style></head>
+<body>
+<div class="bar"><button onclick="window.print()">列印</button></div>
+<h1>點名單｜{{ co.name }}</h1>
+<div class="meta">{{ day.isoformat() }}（{{ '一二三四五六日'[day.weekday()] }}）{{ co.start }}–{{ co.end }}・老師 {{ co.teacher }}・{{ co.subject }}・{{ co.modes|join('、') }}・每次扣 {{ co.deduct }} 堂
+    {% if sus %}<br><span class="warn">本堂停課{% if sus.reason %}：{{ sus.reason }}{% endif %}</span>{% endif %}</div>
+<table>
+    <thead><tr><th>#</th><th>姓名</th><th>學號</th><th>上課方式</th><th>方案／剩餘堂數</th><th>系統狀態</th><th>簽到</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td class="no">{{ loop.index }}</td><td><b>{{ r.learner.name }}</b></td><td>{{ r.learner.student_no or '' }}</td><td>{{ r.mode }}</td>
+        <td>{% if r.ok %}{{ r.plan }}・{{ '不限' if r.unlimited else '剩 %s 堂' % r.left }}{% else %}<span class="warn">{{ r.problem }}</span>{% endif %}</td>
+        <td>{% if r.att %}已報到（{{ r.att.mode }}）{% endif %}</td><td class="sign"></td></tr>
+    {% endfor %}
+    {% for a in walks %}
+    <tr><td class="no">{{ rows|length + loop.index }}</td><td><b>{{ a.name }}</b></td><td>{{ a.student_no or '' }}</td><td>{{ a.mode }}</td>
+        <td>臨時報到（未選這門課）</td><td>已報到</td><td class="sign"></td></tr>
+    {% endfor %}
+    {% for i in range(3) %}<tr><td class="no">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td class="sign"></td></tr>{% endfor %}
+    </tbody>
+</table>
+<p class="note">共 {{ rows|length + walks|length }} 位。名單由新排課選課系統產生，已包含舊系統匯入的學員；手寫加入的學員請於系統「點名單 › 名單上找不到學員？」搜尋後報到，無須再到舊系統扣課。列印時間 {{ printed }}</p>
+<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
+</body></html>

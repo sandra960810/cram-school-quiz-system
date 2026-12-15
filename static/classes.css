@@ -660,3 +660,10 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-stop-o .d { font-size: 13px; color: var(--muted); line-height: 1.6; }
 .cx-stop-o:not(.on) { opacity: .78; }
 @media (max-width: 640px) { .cx-stop { grid-template-columns: 1fr; } }
+
+/* 點名單：名單上找不到學員時搜尋臨時報到 */
+.cx-sugg { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--edge-pop); max-height: 280px; overflow: auto; margin-top: 4px; }
+.cx-sugg button { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line); background: #fff; font: inherit; color: var(--ink); cursor: pointer; }
+.cx-sugg button:hover { background: var(--bg); }
+.cx-sugg button small { color: var(--muted); }
+.cx-sugg .none { padding: 10px 12px; color: var(--muted); font-size: 13px; }

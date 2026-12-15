@@ -27,6 +27,7 @@
         <tr class="click" onclick="location.href='{{ url_for('cls.learner_page', lid=r.l.id) }}'">
             <td><a class="nm" href="{{ url_for('cls.learner_page', lid=r.l.id) }}">{{ r.l.name }}</a> <span class="cx-muted">{{ r.l.student_no or '' }}</span>
                 {% if r.l.created_by == '測試資料' %}<span class="cx-chip gold">測試</span>{% endif %}
+                {% if r.l.origin %}<span class="cx-chip" title="資料來源">{{ r.l.origin }}</span>{% endif %}
                 {% if r.l.status != 'active' %}<span class="cx-chip">{{ statuses.get(r.l.status, r.l.status) }}</span>{% endif %}</td>
             <td data-label="校區">{{ r.l.branch or '—' }}</td>
             <td data-label="方案">{% for c in r.cards %}<div>{{ c.plan_name }} <span class="cx-muted">至 {{ c.end_date or '不限' }}</span></div>{% else %}<span class="cx-chip warn">無有效方案</span>{% endfor %}</td>

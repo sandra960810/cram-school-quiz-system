@@ -8,6 +8,12 @@
     <div class="cx-head"><div><h1>{{ icon('download') }} 匯入學員與剩餘堂數</h1>
         <div class="sub">從舊系統整理好的 Excel 另存成 CSV 上傳。先「檢查」看結果，確認沒問題再「匯入」。同一位學員（同電子郵件或學號）重複匯入只會更新，不會重複建立。</div></div></div>
 
+    <div class="cx-card" style="border-left:5px solid var(--cta)">
+        <h2>{{ icon('layers') }} 兩個舊系統的學員都匯進來</h2>
+        <p style="margin:0">兩個舊系統各匯出一份名單，分別上傳，「來源系統」欄各填系統名稱（例如 BrainBox、舊系統）。兩邊都有的學員（同電子郵件或學號）會自動合併成同一人，各自的方案與剩餘堂數都保留。
+        全部匯入後，點名單只有一份，報到時一律在本系統扣課，無須再到舊系統扣課；列印點名單也只會印本系統的名單。</p>
+    </div>
+
     <div class="cx-card">
         <h2>{{ icon('clipboard') }} 欄位</h2>
         <p class="cx-muted" style="margin-top:0">第一列是欄名：{{ headers|join('、') }}。只有「姓名」必填。<br>
