@@ -161,9 +161,8 @@
                           ('cls.learner_new', 'user', '新增學員', ()),
                           ('cls.learner_import', 'download', '批次匯入', ('cls.import_template',))]),
     ('出缺管理', 'check-circle', [('cls.home', 'check-circle', '課程報到', ('cls.roll_call', 'cls.unit_print')),
-                          ('cls.breaks', 'refresh', '補課建立', ()),
                           ('cls.attendance_query', 'search', '出席查詢', ()),
-                          ('cls.suspensions_page', 'alert', '停課管理', ()),
+                          ('cls.suspensions_page', 'alert', '停課管理', ('cls.breaks',)),
                           ('cls.leaves_page', 'clipboard', '請假審核', ())]),
     ('系統設定', 'shield', [('cls.settings', 'pencil', '老師・校區', ())]
                           + ([('admin.staff', 'shield', '人員管理', ())] if me.role == 'admin' else []))] %}

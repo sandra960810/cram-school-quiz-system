@@ -2103,7 +2103,7 @@ def settings(sec=''):
 
 
 # ---------------------------------------------------------------------------
-# 後台：停課延期、請假審核
+# 後台：停課延期（停課管理的「全校停課・延長期限」）、請假審核
 # ---------------------------------------------------------------------------
 
 @bp.route('/admin/classes/breaks', methods=['GET', 'POST'])
@@ -2151,9 +2151,7 @@ def breaks():
         d = dict(e)
         d['n'] = q1('SELECT COUNT(*) n FROM extension_items WHERE ext_id=?', (e['id'],))['n']
         exts.append(d)
-    sus = q('SELECT s.*, c.name AS course_name FROM suspensions s LEFT JOIN courses c ON c.id=s.course_id '
-            'WHERE s.cancelled_at IS NULL AND s.day>=? ORDER BY s.day', ((today() - timedelta(days=30)).isoformat(),))
-    return render_template('classes/breaks.html', exts=exts, preview=preview, sus=sus, today=today())
+    return render_template('classes/breaks.html', exts=exts, preview=preview, today=today())
 
 
 @bp.route('/admin/classes/leaves', methods=['GET', 'POST'])
