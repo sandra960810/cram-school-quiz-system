@@ -57,6 +57,11 @@
             <div class="roles">{% for k in ['staff', 'teacher', 'viewer', 'admin'] %}
                 <label><input type="radio" name="role" value="{{ k }}" {{ 'checked' if k == want }}><b>{{ staff_roles[k] }}</b>{% if k == want %}<em class="asked">申請身分</em>{% endif %}
                     <span>{{ role_desc[k] }}</span></label>{% endfor %}</div>
+            {% if cls_teachers %}<label class="tlink" style="display:block;margin-top:12px;font-weight:bold">開通為教師時，對應課表老師（僅可上傳該老師課程的講義）
+                <select name="cls_teacher" style="display:block;margin-top:6px;width:100%;max-width:320px">
+                    <option value="">依名稱自動對應</option>
+                    {% for t in cls_teachers %}<option value="{{ t.id }}" {{ 'selected' if t.name == u.name }}>{{ t.name }}</option>{% endfor %}
+                </select></label>{% endif %}
             <label class="confirm"><input type="checkbox" name="confirm" value="1" required> 已確認申請人為本班人員，身分與校區無誤</label>
             <div class="acts"><button class="btn" name="action" value="approve">{{ icon('check-circle') }} 核准開通</button></div>
         </form>

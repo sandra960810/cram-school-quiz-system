@@ -1044,16 +1044,25 @@ def _course_filters():
     return f, out
 
 
+def teacher_may(co):
+    """目前登入的人可不可以管理這門課的講義：教師只能管自己的課。"""
+    tid = admin.own_teacher_id()
+    return tid is None or (bool(tid) and co['teacher_id'] == tid)
+
+
 @bp.route('/admin/classes/timetable')
 @staff_only
 def timetable():
     f, cos = _course_filters()
+    tid = admin.own_teacher_id()
+    if tid is not None:      # 教師只看到自己的課
+        cos = [co for co in cos if tid and co['teacher_id'] == tid]
     for co in cos:
         co['size'] = class_size(co['id'])
     by_day = [[co for co in cos if co['weekday'] == i] for i in range(7)]
     return render_template('classes/timetable.html', f=f, courses=cos, by_day=by_day, branches=branches(),
                            teachers=teachers(), subjects=subjects(), states=STATE_NAMES, view=request.args.get('view', 'week'),
-                           today_wd=today().weekday())
+                           today_wd=today().weekday(), own_tid=tid)
 
 
 def _course_form(co=None):
@@ -1124,6 +1133,11 @@ def course_page(course_id):
     co = course(course_id)
     if not co:
         abort(404)
+    if not teacher_may(co):
+        if request.method == 'POST':
+            abort(403, description='僅可管理本人任課課程的講義')
+        flash('僅可查看與上傳本人任課課程的講義', 'warn')
+        return redirect(url_for('cls.timetable'))
     if request.method == 'POST':
         act = request.form.get('action')
         if act and act.startswith('unit_'):
@@ -1274,6 +1288,9 @@ def unit_file_staff(uid):
     u = q1('SELECT * FROM course_units WHERE id=?', (uid,))
     if not u:
         abort(404)
+    co = course(u['course_id'])
+    if not co or not teacher_may(co):
+        abort(403)
     return _send_unit(u, as_name=request.args.get('inline') != '1')
 
 
