@@ -528,38 +528,63 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-stats b { display: block; font-size: 24px; }
 .sa-stats span { font-size: 12px; color: var(--muted); }
 /* 選課：篩選列與清單 */
-.sp-filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 6px; }
-.sp-search { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; box-shadow: var(--edge); padding: 0 14px; }
+.sp-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.sp-search { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; box-shadow: var(--edge); padding: 0 14px; flex: 1 1 220px; }
 .sp-search svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
-.sp-search input { flex: 1; border: 0; outline: 0; font: inherit; font-size: 16px; padding: 12px 0; background: transparent; min-width: 0; }
+.sp-search input { flex: 1; border: 0; outline: 0; font: inherit; font-size: 16px; padding: 11px 0; background: transparent; min-width: 0; }
+.sp-bar select { font: inherit; font-size: 15px; padding: 10px 12px; border: 0; border-radius: 12px; background: #fff; box-shadow: var(--edge); color: var(--ink); min-width: 0; }
+.sp-only { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: bold; background: #fff; box-shadow: var(--edge); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.sp-only input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
 .sa-segmini { display: flex; background: var(--surface-2); border-radius: 12px; padding: 4px; gap: 4px; }
 .sa-segmini button { flex: 1; border: 0; background: transparent; font: inherit; font-weight: bold; font-size: 14px; color: var(--muted); padding: 8px 4px; border-radius: 9px; cursor: pointer; }
 .sa-segmini button.on { background: #fff; color: var(--ink); box-shadow: var(--edge); }
-.sp-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; align-items: center; }
-.sp-pills::-webkit-scrollbar { display: none; }
-.sp-pills .cx-pill { flex: none; }
-.sp-pills [hidden] { display: none; }
-.sp-pills .lb { flex: none; font-size: 13px; color: var(--muted); }
-.sp-dayh { font-size: 14px; color: var(--muted); margin: 18px 4px 8px; }
+.sp-view { flex: none; }
+.sp-view button { display: flex; align-items: center; gap: 5px; padding: 7px 12px; }
+.sp-view svg { width: 16px; height: 16px; }
+.sp-wd { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 4px; }
+.sp-wd::-webkit-scrollbar { display: none; }
+.sp-wd button { flex: 1 0 auto; min-width: 58px; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 7px 6px; font: inherit; font-weight: bold; font-size: 14px; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
+.sp-wd button small { font-weight: normal; font-size: 11.5px; color: var(--muted); }
+.sp-wd button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.sp-wd button.on small { color: #fff; opacity: .8; }
+.sp-wd button:disabled { opacity: .4; cursor: default; }
+.sp-dayh { font-size: 14px; color: var(--muted); margin: 16px 4px 8px; }
 .sp-list { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 16px; box-shadow: var(--edge); overflow: hidden; }
-.sp-row { display: flex; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); position: relative; }
+.sp-row { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; border-bottom: 1px solid var(--line); position: relative; cursor: pointer; }
+.sp-row.locked { cursor: default; }
 .sp-row:last-child { border-bottom: 0; }
 .sp-row.on { background: var(--brand-gold-50, var(--surface-2)); }
 .sp-row.on::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--cta); }
-.sp-time { flex: none; width: 52px; text-align: center; padding-top: 2px; }
+.sp-time { flex: none; width: 50px; text-align: center; }
 .sp-time b { display: block; font-size: 16px; }
 .sp-time small { font-size: 12px; color: var(--muted); }
-.sp-m { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
-.sp-m > b { font-size: 15.5px; flex: 1 1 260px; }
-.sp-m .meta { font-size: 13px; color: var(--muted); flex: 1 1 100%; order: 2; }
-.sp-m .lock { font-size: 12.5px; color: var(--muted); order: 3; flex-basis: 100%; }
-.sp-modes { display: flex; flex-wrap: wrap; gap: 6px; order: 1; }
-.sp-modes label { position: relative; }
-.sp-modes input { position: absolute; opacity: 0; pointer-events: none; }
-.sp-modes span { display: inline-block; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13.5px; font-weight: bold; cursor: pointer; min-width: 44px; text-align: center; }
-.sp-modes input:checked + span { background: var(--primary); color: #fff; border-color: var(--primary); }
-.sp-modes input[value=""]:checked + span { background: #fff; color: var(--muted); border-color: var(--line); }
-.sp-modes input:focus-visible + span { outline: 2px solid var(--accent); }
+.sp-m { flex: 1; min-width: 0; }
+.sp-m > b { display: block; font-size: 15.5px; }
+.sp-m .meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.sp-pick { flex: none; font: inherit; font-size: 14px; font-weight: bold; padding: 9px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; max-width: 46%; }
+.sp-row.on select.sp-pick { background: var(--primary); color: #fff; border-color: var(--primary); }
+.sp-pick.fixed { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); cursor: default; }
+.sp-pick.fixed svg { width: 14px; height: 14px; }
+.sp-nil { display: none; }
+.sp-hint { font-size: 12.5px; color: var(--muted); margin: 14px 4px 0; }
+.sp-hint svg { width: 13px; height: 13px; vertical-align: -2px; }
+/* 週曆：七天七欄，手機左右滑 */
+.sp-days.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.sp-days.cal .sp-day { min-width: 0; background: #fff; border-radius: 14px; box-shadow: var(--edge); padding: 0 0 6px; }
+.sp-days.cal .sp-dayh { margin: 0; padding: 10px 0; text-align: center; color: var(--ink); border-bottom: 1px solid var(--line); }
+.sp-days.cal .sp-list { box-shadow: none; border-radius: 0; background: transparent; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+.sp-days.cal .sp-row { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+.sp-days.cal .sp-row:last-child { border-bottom: 1px solid var(--line); }
+.sp-days.cal .sp-row.on { border-color: var(--cta); }
+.sp-days.cal .sp-row.on::before { display: none; }
+.sp-days.cal .sp-time { width: auto; text-align: left; font-size: 12px; }
+.sp-days.cal .sp-time b, .sp-days.cal .sp-time small { display: inline; font-size: 12.5px; }
+.sp-days.cal .sp-time small::before { content: '–'; }
+.sp-days.cal .sp-m > b { font-size: 13.5px; line-height: 1.35; }
+.sp-days.cal .sp-m .meta { font-size: 11.5px; }
+.sp-days.cal .sp-pick { max-width: none; width: 100%; font-size: 12.5px; padding: 6px 4px; }
+.sp-days.cal .sp-day.nil .sp-nil { display: block; text-align: center; color: var(--muted); font-size: 13px; margin: 14px 0 8px; }
+.sp-days.cal .sp-day.nil .sp-list { display: none; }
 .sp-save .info b { font-size: 18px; }
 .sp-save .info small { color: var(--muted); font-size: 12.5px; }
 @media (max-width: 760px) {
@@ -575,10 +600,10 @@ details.cx-more[open] > summary::before { content: '－ '; }
     .sa-me { width: 38px; height: 38px; }
     .sa-seg { top: calc(62px + env(safe-area-inset-top)); }
     .sa-w-num b { font-size: 40px; }
-    .sp-row { padding: 12px 12px; gap: 10px; }
-    .sp-time { width: 46px; }
-    .sp-m > b { flex-basis: 100%; }
-    .sp-modes { order: 3; width: 100%; }
-    .sp-modes label { flex: 1; }
-    .sp-modes span { width: 100%; box-sizing: border-box; padding: 9px 6px; }
+    .sp-row { padding: 11px 10px 11px 12px; gap: 10px; }
+    .sp-time { width: 44px; }
+    .sp-bar select { flex: 1 1 40%; }
+    .sp-search { flex-basis: 100%; }
+    .sp-days.cal { grid-template-columns: repeat(7, 150px); overflow-x: auto; margin: 0 -10px; padding: 0 10px 6px; scroll-snap-type: x proximity; }
+    .sp-days.cal .sp-day { scroll-snap-align: start; }
 }
