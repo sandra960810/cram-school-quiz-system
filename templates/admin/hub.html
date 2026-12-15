@@ -1,51 +1,107 @@
 {% extends 'admin/base.html' %}
 {% block title %}首頁{% endblock %}
 {% block head %}<style>
-.hub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-@media (max-width: 900px) { .hub { grid-template-columns: 1fr 1fr; } }
-.hub a { background: #fff; border-radius: 16px; box-shadow: var(--edge); padding: 26px 24px; text-decoration: none; color: var(--ink);
-         display: flex; flex-direction: column; gap: 10px; border-top: 6px solid var(--bar); min-height: 190px; }
-.hub a:hover { box-shadow: var(--edge-raised); }
-.hub .ic { width: 52px; height: 52px; border-radius: 14px; background: var(--surface-2); display: grid; place-items: center; }
-.hub .ic svg { width: 28px; height: 28px; }
-.hub h2 { margin: 0; font-size: 22px; }
-.hub p { margin: 0; color: var(--muted); line-height: 1.6; font-size: 14px; }
-.hub .st { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font-size: 13px; font-weight: bold; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); }
-.chip.ok { background: var(--ok-50); color: var(--ok-ink); }
-.chip.warn { background: var(--warn-50); color: var(--warn-ink); }
-.hub .hub-go { font-weight: bold; color: var(--primary); }
-@media (max-width: 640px) { .hub { grid-template-columns: 1fr; } .hub a { min-height: 0; padding: 20px 18px; } }
+/* 後台首頁＝今日總覽（2026-12-15 使用者說原本三張區塊卡片「首頁內容無意義」，區塊入口已在側邊選單） */
+.ov-hd { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 18px; }
+.ov-hd h1 { margin: 0; font-size: 24px; }
+.ov-hd .d { color: var(--muted); font-size: 14px; }
+.ov { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ov .full { grid-column: 1 / -1; }
+.card { background: #fff; border-radius: 14px; box-shadow: var(--edge); padding: 20px 22px; }
+.card h2 { margin: 0 0 12px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.card h2 svg { width: 19px; height: 19px; color: var(--accent); }
+.card h2 .more { margin-left: auto; font-size: 13px; font-weight: bold; color: var(--primary); text-decoration: none; }
+.me-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.me-st { font-size: 22px; font-weight: bold; }
+.me-st small { display: block; font-size: 13px; color: var(--muted); font-weight: normal; margin-top: 2px; }
+.me-row .btn { margin-left: auto; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--line); margin-right: 8px; vertical-align: middle; }
+.dot.on { background: var(--ok); } .dot.brk { background: var(--warn); }
+.note { margin: -4px 0 12px; font-size: 13px; color: var(--muted); }
+.todo { list-style: none; margin: 0; padding: 0; }
+.todo li + li { border-top: 1px solid var(--line); }
+.todo a { display: flex; align-items: center; gap: 12px; padding: 12px 4px; color: var(--ink); text-decoration: none; font-weight: bold; font-size: 15px; }
+.todo a:hover { background: var(--surface-2); border-radius: 10px; }
+.todo svg { width: 19px; height: 19px; color: var(--accent); flex: 0 0 19px; }
+.todo .n { margin-left: auto; background: var(--bad); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+.todo .arr { color: var(--muted); }
+.empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stats a, .stats div { background: var(--bg); border-radius: 12px; padding: 12px; text-decoration: none; color: var(--ink); }
+.stats b { display: block; font-size: 24px; line-height: 1.2; }
+.stats span { font-size: 12px; color: var(--muted); }
+.stats .warn b { color: var(--warn-ink); }
+.cls-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.cls-list li { display: flex; gap: 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.cls-list .t { font-weight: bold; width: 92px; flex: 0 0 92px; }
+.cls-list .m { color: var(--muted); font-size: 13px; }
+.cls-list a { color: var(--ink); text-decoration: none; font-weight: bold; }
+@media (max-width: 860px) { .ov { grid-template-columns: minmax(0, 1fr); } .stats { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .ov-hd h1 { font-size: 20px; } .card { padding: 16px; } .me-row .btn { margin-left: 0; width: 100%; justify-content: center; } }
 </style>{% endblock %}
 {% block body %}
-<div class="hub">
-    <a href="{{ url_for('hr.home') }}">
-        <span class="ic">{{ icon('clock') }}</span>
-        <h2>1. 打卡區</h2>
-        <p>上下班 GPS 打卡、休息計時、工時日曆、內部公告簽名、排班與更改申請、員工建檔。</p>
-        <span class="st">
-            {% if not prof %}<span class="chip warn">首次使用須先建檔</span>
-            {% elif st.on %}<span class="chip ok">上班中{{ '・休息中' if st.on_break }}</span>
-            {% else %}<span class="chip">尚未上班打卡</span>{% endif %}
-            {% if unsigned %}<span class="chip warn">{{ unsigned }} 則公告待簽名</span>{% endif %}
-            {% if hr_pending %}<span class="chip warn">{{ hr_pending }} 件排班待審核</span>{% endif %}
-        </span>
-        <span class="hub-go">進入打卡區 →</span>
-    </a>
-    {% if cls_open() %}<a href="{{ url_for('cls.timetable' if staff_teacher() else 'cls.home') }}">
-        <span class="ic">{{ icon('calendar') }}</span>
-        <h2>2. 排課選課</h2>
-        <p>{% if staff_teacher() %}上傳課程講義：課表 → 點選課程 → 課程單元。{% else %}教務設定、學員管理、出缺管理（課程報到扣堂、補課、停課、請假）、雲端課程。{% endif %}</p>
-        <span class="st">{% set cn = cls_nav_counts() %}{% if not cls_is_open() %}<span class="chip warn">尚未開放：僅擁有者可見</span>{% endif %}{% if cn.leaves %}<span class="chip warn">{{ cn.leaves }} 件請假待審核</span>{% endif %}</span>
-        <span class="hub-go">進入排課選課 →</span>
-    </a>{% endif %}
-    {% if not staff_teacher() %}<a href="{{ url_for('admin.students') }}">
-        <span class="ic">{{ icon('library') }}</span>
-        <h2>{{ 3 if cls_open() else 2 }}. AI學習系統管理後台</h2>
-        <p>學生審核開通、功能與模考權限{% if can_view_leads(staff_user()) %}、官網諮詢名單{% endif %}{% if staff_user().role == 'admin' %}、工作人員帳號{% endif %}。</p>
-        <span class="st">{% if pending_students %}<span class="chip warn">{{ pending_students }} 位待校區設定</span>{% endif %}
-            {% if review_students %}<span class="chip warn">{{ review_students }} 位待管理者核准</span>{% endif %}</span>
-        <span class="hub-go">進入管理後台 →</span>
-    </a>{% endif %}
+{% set me = staff_user() %}
+<div class="ov-hd">
+    <h1>{{ me.name }}，{{ hello }}</h1>
+    <span class="d">{{ now.month }} 月 {{ now.day }} 日（{{ '一二三四五六日'[now.weekday()] }}）</span>
+</div>
+<div class="ov">
+    <section class="card">
+        <h2>{{ icon('clock') }} 我的今日<a class="more" href="{{ url_for('hr.calendar') }}">工時日曆 →</a></h2>
+        <div class="me-row">
+            {% if not prof %}
+            <div class="me-st"><span class="dot"></span>尚未建立員工資料<small>使用打卡功能前，請先填寫員工資料。</small></div>
+            <a class="btn" href="{{ url_for('hr.onboarding') }}">{{ icon('user') }} 填寫員工資料</a>
+            {% else %}
+            <div class="me-st">
+                {% if st.on and st.on_break %}<span class="dot brk"></span>休息中{% elif st.on %}<span class="dot on"></span>上班中{% else %}<span class="dot"></span>尚未上班打卡{% endif %}
+                <small>{% if st.on %}{{ fmt(st.start_at, '%H:%M') }} 上班打卡・{% endif %}今日班表：{% if sched and sched.closed %}{{ sched.reason }}{% elif sched and sched.leave_type and not sched['items'] %}{{ sched.leave_type }}{% elif sched and sched['items'] %}{% for x in sched['items'] %}{{ x.start }}–{{ x.end }}{{ '、' if not loop.last }}{% endfor %}{% else %}無排班{% endif %}</small>
+            </div>
+            <a class="btn" href="{{ url_for('hr.home') }}">{{ icon('clock') }} 前往打卡</a>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if not teacher %}
+    <section class="card">
+        <h2>{{ icon('check-circle') }} 待辦事項</h2>
+        {% if todos %}<ul class="todo">{% for ic, label, n, href in todos %}
+            <li><a href="{{ href }}">{{ icon(ic) }} {{ label }}<span class="n">{{ n }}</span><span class="arr">›</span></a></li>{% endfor %}</ul>
+        {% else %}<div class="empty">目前沒有待處理的事項。</div>{% endif %}
+    </section>
+    {% else %}
+    <section class="card">
+        <h2>{{ icon('file') }} 上傳課程講義</h2>
+        <div class="empty">請由課表管理點選課程，於「課程單元」上傳講義。</div>
+        <p style="margin:12px 0 0"><a class="btn" href="{{ url_for('cls.timetable') }}">{{ icon('calendar') }} 前往課表管理</a></p>
+    </section>
+    {% endif %}
+
+    {% if live %}
+    <section class="card">
+        <h2>{{ icon('users') }} 今日員工打卡<a class="more" href="{{ url_for('hr.manage_people') }}">即時狀態 →</a></h2>
+        <div class="stats">
+            <a href="{{ url_for('hr.manage_people') }}"><b>{{ live.counts.on }}</b><span>上班中</span></a>
+            <a href="{{ url_for('hr.manage_people') }}"><b>{{ live.counts['break'] }}</b><span>休息中</span></a>
+            <a class="{{ 'warn' if live.counts.late }}" href="{{ url_for('hr.manage_people') }}"><b>{{ live.counts.late }}</b><span>尚未打卡</span></a>
+            <a href="{{ url_for('hr.manage_people') }}"><b>{{ live.counts.leave }}</b><span>今日請假</span></a>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if classes_today %}
+    <section class="card">
+        <h2>{{ icon('calendar') }} 今日課程<a class="more" href="{{ url_for('cls.home') }}">課程報到 →</a></h2>
+        {% if not cls_is_open() %}<p class="note">排課選課尚未開放，目前僅擁有者可見。</p>{% endif %}
+        <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+            <div><b>{{ classes_today.n }}</b><span>堂課</span></div>
+            <div><b>{{ classes_today.checked }}</b><span>人次已報到</span></div>
+            <div><b>{{ classes_today.size }}</b><span>人次選課</span></div>
+        </div>
+        {% if classes_today.next %}<ul class="cls-list">{% for co in classes_today.next %}
+            <li><span class="t">{{ co.start }}–{{ co.end }}</span><span><a href="{{ url_for('cls.roll_call', course_id=co.id) }}">{{ co.name }}</a> <span class="m">{{ co.teacher }}・{{ co.modes|join('・') }}・已報到 {{ co.checked }}/{{ co.size }}</span></span></li>{% endfor %}</ul>
+        {% else %}<div class="empty" style="margin-top:10px">今日已無後續課程。</div>{% endif %}
+    </section>
+    {% endif %}
 </div>
 {% endblock %}

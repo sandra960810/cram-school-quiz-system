@@ -769,24 +769,66 @@ def course_name(code):
 @bp.route('/')
 @login_required
 def home():
-    """後台首頁：登入後先看到兩個區塊（2026-12 使用者要求）：①打卡區（staff_hr.py）②AI學習系統管理後台（學生審核開通）。"""
+    """後台首頁＝今日總覽（2026-12-15 使用者看了原本三張區塊卡片說「首頁內容無意義」；區塊入口已在側邊選單）：
+    我的打卡狀態與今天的班、待辦事項（點了直接去處理）、今日員工打卡、今日課程。只列看得到、有權限的項目。"""
     import staff_hr
+    from datetime import datetime, timedelta, timezone
     me = current_user()
+    teacher = is_teacher(me)
+    todos = []          # (圖示, 文字, 數量, 網址)
     c = staff_hr.conn()
     try:
         prof = staff_hr.profile_of(me['username'], c)
         st = staff_hr.state_of(c, me['username']) if prof else {'on': False}
+        sched = staff_hr.schedule_for_day(c, me['username'], staff_hr.today_tw()) if prof else None
         unsigned = len(staff_hr.unsigned_announcements(c, me['username'])) if prof else 0
-        hr_pending = (c.execute("SELECT COUNT(*) FROM schedules WHERE status = 'pending'").fetchone()[0]
-                      if staff_hr.is_hr_admin(me) else 0)
+        hr_admin = staff_hr.is_hr_admin(me)
+        live = staff_hr.live_board(c) if hr_admin else None
+        hr_pending = (c.execute("SELECT COUNT(*) FROM schedules WHERE status = 'pending'").fetchone()[0] if hr_admin else 0)
     finally:
         c.close()
-    import accounts
-    Student = accounts._['Student']
-    pending_students = Student.query.filter_by(status='pending').count()
-    review_students = Student.query.filter_by(status='review').count()     # 校區已設定、待管理者核准
-    return render_template('admin/hub.html', prof=prof, st=st, unsigned=unsigned, hr_pending=hr_pending,
-                           pending_students=pending_students, review_students=review_students)
+    if unsigned:
+        todos.append(('megaphone', '公告待簽名', unsigned, url_for('hr.announcements')))
+    if hr_pending:
+        todos.append(('check-circle', '請假／排班待審核', hr_pending, url_for('hr.manage_schedules')))
+    if not teacher:
+        import accounts
+        Student = accounts._['Student']
+        n = Student.query.filter_by(status='pending').count()
+        if n:
+            todos.append(('users', '學生待校區設定', n, url_for('admin.students', tab='pending')))
+        n = Student.query.filter_by(status='review').count()
+        if n:
+            todos.append(('shield', '學生待管理者核准', n, url_for('admin.students', tab='review')))
+        if me.get('role') == 'admin':
+            n = sum(u.get('status') == 'pending' for u in _load_users().values())
+            if n:
+                todos.append(('user', '工作人員帳號待開通', n, url_for('admin.staff')))
+        if can_view_leads(me):
+            try:
+                import school_site
+                n = len(school_site.lead_rows('new'))
+            except Exception:
+                n = 0
+            if n:
+                todos.append(('clipboard', '官網諮詢名單尚未聯絡', n, url_for('admin.leads')))
+    classes_today = None
+    try:
+        import classes
+        if classes.can_see() and not teacher:
+            n = classes.nav_counts().get('leaves', 0)
+            if n:
+                todos.append(('clipboard', '學員請假待審核', n, url_for('cls.leaves_page')))
+            ss = [x for x in classes.sessions_on(classes.today()) if not x.get('suspended')]
+            classes_today = dict(n=len(ss), checked=sum(x['checked'] for x in ss), size=sum(x['size'] for x in ss),
+                                 next=[x for x in sorted(ss, key=lambda x: x['start'])
+                                       if x['end'] >= datetime.now(timezone(timedelta(hours=8))).strftime('%H:%M')][:4])
+    except Exception:
+        classes_today = None
+    now = datetime.now(timezone(timedelta(hours=8)))
+    hello = '早安' if now.hour < 11 else ('午安' if now.hour < 18 else '晚安')
+    return render_template('admin/hub.html', prof=prof, st=st, sched=sched, todos=todos, live=live,
+                           classes_today=classes_today, hello=hello, now=now, teacher=teacher, fmt=staff_hr.fmt)
 
 
 @bp.before_request

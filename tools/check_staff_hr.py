@@ -3,7 +3,7 @@
 用法：python tools/check_staff_hr.py
 
 - 資料庫、工作人員帳號檔、打卡區資料（hr.db、加密照片、金鑰）全部用暫存資料夾，不會動到真的資料
-- 檢查：登入後首頁有「打卡區」「AI學習系統管理後台」兩個區塊；第一次進打卡區要先建檔（正職要學歷與畢業證書、兼職不用；
+- 檢查：登入後首頁是今日總覽（我的今日、待辦事項）；第一次進打卡區要先建檔（正職要學歷與畢業證書、兼職不用；
   身分證字號檢查碼）；身分證字號與證件照片加密存檔，只有打卡區管理者看得到；GPS 不在校區範圍內打卡失敗、在範圍內成功；
   休息計時扣掉；公告簽名；排班第一次填寫→審核→之後要申請更改；只有擁有者能指定打卡區管理者；唯讀人員也能打卡；
   管理者修正打卡；沒有 csrf 的送出被擋；給主管的分享連結 /dashboard/1 照常
@@ -108,12 +108,12 @@ FORM = dict(name='王小美', gender='女', birthday='1995-05-05', phone='091234
             address='台北市中正區館前路 1 號', emergency_name='王大明（父）', emergency_phone='0922333444',
             start_date='2026-12-01', campus='taipei', education='大學', school='師大 英語系', consent='1')
 
-print('首頁兩個區塊')
+print('首頁今日總覽')
 amy = client_as('amy')
 r = amy.get('/admin/')
 html = r.get_data(as_text=True)
-check(r.status_code == 200 and '打卡區' in html and 'AI學習系統管理後台' in html, '登入後首頁有打卡區與 AI學習系統管理後台兩個區塊')
-check('首次使用須先建檔' in html, '還沒建檔時首頁提醒要先建檔')
+check(r.status_code == 200 and '打卡區' in html and '我的今日' in html and '待辦事項' in html, '登入後首頁是今日總覽（我的今日、待辦事項）')
+check('尚未建立員工資料' in html, '還沒建檔時首頁提醒要先建檔')
 
 print('建檔')
 r = amy.get('/admin/hr/')
