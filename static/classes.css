@@ -260,6 +260,13 @@ details.cx-more[open] > summary::before { content: '－ '; }
     .cx-filter > * { flex: 0 0 auto; }
     .cx-filter input[type=search] { min-width: 180px; }
     .cx-filter select, .cx-filter input { font-size: 16px; }
+    /* 搜尋篩選表單：手機上排成兩欄全部看得到（不用左右滑），搜尋框與按鈕整排 */
+    form.cx-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+    form.cx-filter > * { min-width: 0; width: 100%; }
+    form.cx-filter select, form.cx-filter input { min-width: 0 !important; width: 100%; }
+    form.cx-filter input[type=search], form.cx-filter > button, form.cx-filter > .cx-btn { grid-column: 1 / -1; justify-content: center; }
+    form.cx-filter select[name=course], form.cx-filter select[name=kind] { grid-column: 1 / -1; }
+    form.cx-filter label input { display: block; width: 100% !important; box-sizing: border-box; }
     .cx-daynav { width: 100%; }
     .cx-daynav .d { flex: 1; min-width: 0; }
     .cx-sticky { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); margin: 0; }
