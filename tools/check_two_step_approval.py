@@ -125,7 +125,7 @@ check('兩階段檢查' in html and '待管理者核准' in html, '「待管理�
 html = amy.get('/admin/students?tab=pending').get_data(as_text=True)
 check('兩階段檢查' not in html, '不再出現在「待校區設定」')
 html = amy.get('/admin/').get_data(as_text=True)
-check('位待管理者核准' in html, '後台首頁顯示待管理者核准人數')
+check('學生待管理者核准' in html, '後台首頁顯示待管理者核准人數')
 
 print('第二階段：管理者核對方案')
 html = amy.get(f'/admin/students/{sid}').get_data(as_text=True)
