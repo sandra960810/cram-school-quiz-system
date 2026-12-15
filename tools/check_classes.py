@@ -554,6 +554,35 @@ with open(admin_file, 'w', encoding='utf-8') as f:
 kate = staff('kate')
 classes.unit_dir = lambda: os.makedirs(os.path.join(tmp, 'class_files'), exist_ok=True) or os.path.join(tmp, 'class_files')
 check(kate.get('/admin/classes/timetable').status_code == 200, '教師可以開課表管理找課程')
+print('個別老師只能管理自己課程的講義')
+with classes.Tx() as c:
+    t_kate = c.execute("INSERT INTO teachers (name) VALUES ('Kate測試老師')").lastrowid
+    t_other = c.execute("INSERT INTO teachers (name) VALUES ('別的測試老師')").lastrowid
+    c.execute('UPDATE courses SET teacher_id=? WHERE id IN (?,?)', (t_kate, c_conv, c_jp))
+    c.execute('UPDATE courses SET teacher_id=? WHERE id=?', (t_other, c_kor))
+html = body(kate.get('/admin/classes/timetable'))
+check('尚未對應到課表上的老師' in html and '測試會話' not in html, '尚未對應課表老師的教師看不到任何課程並說明')
+r = kate.post(f'/admin/classes/course/{c_conv}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '未對應'})
+check(r.status_code == 403 and not q1("SELECT 1 FROM course_units WHERE title='未對應'"), '尚未對應時不能上傳')
+amy.post('/admin/staff/kate', data=dict(csrf='tok-amy', action='link_teacher', cls_teacher=t_kate))
+check('cls_teacher' not in json.load(open(admin_file, encoding='utf-8'))['users']['kate'], '一般工作人員不能設定教師對應')
+boss.post('/admin/staff/kate', data=dict(csrf='tok-boss', action='link_teacher', cls_teacher=t_kate))
+check(json.load(open(admin_file, encoding='utf-8'))['users']['kate'].get('cls_teacher') == t_kate, '管理者設定教師帳號對應的課表老師')
+html = body(kate.get('/admin/classes/timetable'))
+check('測試會話' in html and '測試日文' in html and '測試韓文' not in html, '教師的課表只列出自己任課的課程')
+r = kate.get(f'/admin/classes/course/{c_kor}')
+check(r.status_code == 302, '教師打不開別的老師的課程頁')
+r = kate.post(f'/admin/classes/course/{c_kor}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '別人的課'})
+check(r.status_code == 403 and not q1("SELECT 1 FROM course_units WHERE title='別人的課'"), '教師不能替別的老師的課上傳講義')
+with classes.Tx() as c:
+    oid = c.execute("INSERT INTO course_units (course_id, title, active, created_at) VALUES (?,?,1,?)", (c_kor, '他人講義', classes.now_str())).lastrowid
+check(kate.get(f'/admin/classes/unit/{oid}/file').status_code == 403, '教師不能下載別的老師課程的講義')
+with classes.Tx() as c:
+    c.execute('DELETE FROM course_units WHERE id=?', (oid,))
+boss.post('/admin/staff/kate', data=dict(csrf='tok-boss', action='link_teacher', cls_teacher=''))
+with classes.Tx() as c:
+    c.execute('UPDATE teachers SET name=? WHERE id=?', (json.load(open(admin_file, encoding='utf-8'))['users']['kate']['name'], t_kate))
+check('測試會話' in body(kate.get('/admin/classes/timetable')), '未設定時依名稱自動對應到同名的課表老師')
 check(kate.get('/admin/classes').status_code == 302 and kate.get('/admin/classes/attendance').status_code == 302
       and kate.get(f'/admin/classes/roll/{c_conv}').status_code == 302, '教師不能課程報到、點名、出席查詢（只能上傳講義）')
 r = kate.get(f'/admin/classes/course/{c_conv}?tab=students')

@@ -134,6 +134,17 @@
                         </select>
                         <button class="btn small ghost" type="submit">確定</button>
                     </form>
+                    {% if u.role == 'teacher' %}
+                    <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
+                        <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+                        <span class="opl">課表老師</span>
+                        <select name="cls_teacher" class="opsel" aria-label="{{ u.name }} 對應的課表老師">
+                            <option value="">依名稱自動對應</option>
+                            {% for t in cls_teachers %}<option value="{{ t.id }}" {{ 'selected' if u.cls_teacher == t.id }}>{{ t.name }}</option>{% endfor %}
+                        </select>
+                        <button class="btn small ghost" name="action" value="link_teacher">儲存</button>
+                    </form>
+                    {% endif %}
                     {% if i_own and can_view_leads(u) %}{% set sc = leads_campuses(u) or [] %}
                     <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">

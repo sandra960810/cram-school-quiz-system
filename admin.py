@@ -230,6 +230,26 @@ def is_teacher(u=None):
     return bool(u and u.get('role') == 'teacher')
 
 
+def own_teacher_id(u=None):
+    """教師帳號只能管理自己課程的講義（2026-12-15 使用者要求「個別老師只能上傳他自己課程的講義」）。
+    回 None＝不限制（不是教師，或擁有者切到教師視角預覽）；回 0＝教師但尚未對應到課表上的老師；其他＝課表老師的編號。
+    對應：帳號的 cls_teacher（管理者在帳號管理或開通審核時選），沒設定時用名稱與課表老師名稱完全相同的那位。"""
+    u = current_user() if u is None else u
+    if not is_teacher(u) or u.get('view_as'):
+        return None
+    if u.get('cls_teacher'):
+        return int(u['cls_teacher'])
+    try:
+        import classes
+        names = {(u.get('name') or '').strip(), u.get('username', '')}
+        for t in classes.teachers():
+            if t['name'] in names:
+                return t['id']
+    except Exception:
+        pass
+    return 0
+
+
 def staff_can_write():
     """工作人員以上（不含唯讀人員）。"""
     u = current_user()
@@ -641,6 +661,7 @@ def staff():
     pending = sorted(({**u, 'username': k} for k, u in users.items() if u.get('status') == 'pending'),
                      key=lambda u: u.get('created_at', ''))
     return render_template('admin/staff.html', rows=rows, pending=pending, error=error, vals=vals, my_name=current_user()['username'],
+                           cls_teachers=_cls_teachers(),
                            log=read_log(limit=30), min_pw=MIN_PASSWORD)
 
 
@@ -690,6 +711,8 @@ def staff_update(username):
             u.pop('status', None)
             u['active'] = True
             u['role'] = review_role
+            if review_role == 'teacher' and request.form.get('cls_teacher', type=int):
+                u['cls_teacher'] = request.form.get('cls_teacher', type=int)
             u['approved_by'] = me
             u['approved_at'] = _now()
         elif action in APPROVE_ROLE:
@@ -713,6 +736,13 @@ def staff_update(username):
             u['role'] = 'viewer'
         elif action == 'make_teacher':
             u['role'] = 'teacher'
+        elif action == 'link_teacher':
+            tid = request.form.get('cls_teacher', type=int)
+            if tid:
+                u['cls_teacher'] = tid
+            else:
+                u.pop('cls_teacher', None)
+            return None
         elif action in ('leads_on', 'leads_off'):
             if me != owner:
                 return '僅擁有者可開放或關閉諮詢名單'
@@ -778,7 +808,7 @@ def staff_update(username):
                  'reject': '退回帳號申請', 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '變更為管理者',
                  'make_staff': '變更為工作人員', 'make_viewer': '變更為唯讀人員', 'reset': '重設密碼',
                  'leads_on': '開放查看官網諮詢名單', 'leads_off': '關閉查看官網諮詢名單',
-                 'leads_scope': '設定可查看諮詢名單的校區', 'rename': '修改名稱', 'rename_user': '更改登入帳號'}[action]
+                 'leads_scope': '設定可查看諮詢名單的校區', 'link_teacher': '設定對應的課表老師', 'rename': '修改名稱', 'rename_user': '更改登入帳號'}[action]
         if action == 'reject' and reason:
             label += '（' + reason + '）'
         if action == 'rename':
@@ -818,7 +848,16 @@ def staff_review(username):
     pending = sorted(({**v, 'username': k} for k, v in users.items() if v.get('status') == 'pending'),
                      key=lambda v: v.get('created_at', ''))
     return render_template('admin/staff_review.html', u={**u, 'username': username}, pending=pending,
-                           role_desc=ROLE_DESC, apply_roles=APPLY_ROLES)
+                           role_desc=ROLE_DESC, apply_roles=APPLY_ROLES, cls_teachers=_cls_teachers())
+
+
+def _cls_teachers():
+    """排課選課的老師名單（教師帳號對應用）。"""
+    try:
+        import classes
+        return [dict(id=t['id'], name=t['name']) for t in classes.teachers(True)]
+    except Exception:
+        return []
 
 
 @bp.route('/view-as', methods=['POST'])
