@@ -704,6 +704,17 @@ def purchases_for_student(student):
 CAMPUS_OF_BRANCH = {'台北站前校': '台北', '桃園站前校': '桃園', '桃園南崁校': '南崁', '中壢站前校': '中壢', '新竹站前校': '新竹'}
 
 
+def campus_of(branch):
+    """校區全名或簡稱都轉成簡稱（台北站前校、台北 → 台北）。"""
+    branch = (branch or '').strip()
+    return CAMPUS_OF_BRANCH.get(branch) or next((v for v in CAMPUS_OF_BRANCH.values() if v and branch.startswith(v)), branch)
+
+
+def branch_ok(branch):
+    """校區工作人員只看得到自己校區的學員（2026-12-15 使用者要求，和 AI學習系統審核開通同一套設定）。"""
+    return admin.campus_ok(campus_of(branch))
+
+
 def sync_ai_application(lid, by=None):
     """學員有購課時，自動向 AI學習系統送出開通申請（或把新的購課加進報名課程）。回傳說明文字（沒有動作回 ''）。"""
     import accounts
@@ -1459,7 +1470,7 @@ def legacy_page():
         args += [f'%{s}%'] * 4
     if show == 'left':
         sql += ' AND lessons_left>0'
-    rows = q(sql + ' ORDER BY name LIMIT 300', args)
+    rows = [r for r in q(sql + ' ORDER BY name LIMIT 300', args) if branch_ok(r['branch'])]
     stats = q1('SELECT COUNT(*) n, SUM(lessons_left>0) has_left, SUM(lessons_left) total FROM legacy_learners WHERE active=1')
     return render_template('classes/legacy.html', rows=rows, s=s, show=show, stats=stats, results=results, text=text, done=done,
                            headers=LEGACY_HEADERS, bad=sum(1 for r in results or [] if r['errors']))
@@ -1480,7 +1491,7 @@ def legacy_template():
 @staff_only
 def legacy_detail(lid):
     lg = legacy(lid)
-    if not lg:
+    if not lg or not branch_ok(lg['branch']):
         abort(404)
     if request.method == 'POST':
         act = request.form.get('action')
@@ -1983,7 +1994,7 @@ def learners():
     if st:
         sql += ' AND status=?'
         args.append(st)
-    rows = q(sql + ' ORDER BY id DESC LIMIT 300', args)
+    rows = [r for r in q(sql + ' ORDER BY id DESC LIMIT 300', args) if branch_ok(r['branch'])]
     data = []
     t = today().isoformat()
     for r in rows:
@@ -1998,8 +2009,9 @@ def learners():
                 n_left += max(0, total - used)
         nc = q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (r['id'],))['n']
         data.append(dict(l=r, cards=cards, left=n_left if has else None, unlimited=unlim, courses=nc))
-    total = q1("SELECT COUNT(*) n FROM learners WHERE status<>'demo'")['n']
-    return render_template('classes/learners.html', rows=data, s=s, br=br, st=st, branches=branches(), total=total,
+    total = sum(1 for r in q("SELECT branch FROM learners WHERE status<>'demo'") if branch_ok(r['branch']))
+    return render_template('classes/learners.html', rows=data, s=s, br=br, st=st, total=total,
+                           branches=[b for b in branches() if branch_ok(b['name'])], scope=admin.student_campuses(),
                            statuses=LEARNER_STATUS)
 
 
@@ -2059,7 +2071,7 @@ def learner_new():
 @staff_only
 def learner_edit(lid):
     r = learner(lid)
-    if not r:
+    if not r or not branch_ok(r['branch']):
         abort(404)
     errs = []
     vals = dict(r)
@@ -2086,7 +2098,7 @@ def learner_edit(lid):
 @staff_only
 def learner_page(lid):
     r = learner(lid)
-    if not r:
+    if not r or not branch_ok(r['branch']):
         abort(404)
     if request.method == 'POST':
         act = request.form.get('action')

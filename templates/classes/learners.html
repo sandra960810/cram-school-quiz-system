@@ -6,7 +6,7 @@
 {% block body %}
 <div class="cx">
     <div class="cx-head">
-        <div><h1>{{ icon('users') }} 學員</h1><div class="sub">共 {{ total }} 位學員。點選學員查看方案、剩餘總堂數與選課。</div></div>
+        <div><h1>{{ icon('users') }} 學員</h1><div class="sub">共 {{ total }} 位學員。點選學員查看方案、剩餘總堂數與選課。{% if scope %}本帳號僅顯示{{ scope|join("、") }}校區的學員。{% endif %}</div></div>
         {% if not staff_readonly() %}<div class="cx-acts">
             <a class="cx-btn go" href="{{ url_for('cls.learner_new') }}">＋ 新增學員</a>
             <a class="cx-btn" href="{{ url_for('cls.learner_import') }}">{{ icon('download') }} 匯入學員與堂數</a></div>{% endif %}

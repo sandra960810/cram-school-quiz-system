@@ -399,6 +399,10 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   ②`review`：審核頁最上面「核對報名方案」（`accounts.plan_check`：學生報名課程 vs 開通內容，報名了沒開、開了沒報名都標提醒，一般英文、零基礎算加開），
   **只有管理者**、勾「已核對學生報名的方案」才能「核准開通」（`action=approve` → `active`，伺服器也擋）；不符可「退回校區重新設定」（`send_back`，回 pending、原因寫進備註）。
   pending 的申請管理者也不能跳過第一步直接核准。後台列表分頁「待校區設定／待管理者核准／已開通／退回停用示範」，首頁顯示兩種人數。檢查 `python tools/check_two_step_approval.py`
+- **各校區工作人員只看得到該校區的學生**（2026-12-15 使用者要求「包含AI學習系統的開通，各校區的工作人員只能看到該校區學生的申請」）：`admin.student_campuses()` 回傳帳號可看的校區（None＝全部），`admin.campus_ok(校區)` 判斷單一學生。
+  預設照帳號的任職校區（工作人員、唯讀人員；申請時填的 `campus`），沒填任職校區或填「線上」、管理者、擁有者看全部；擁有者在 `/admin/staff` 每個帳號的「學生校區」改成全部或某一校區（帳號的 `student_campuses`，`[]`＝明確設定全部）。
+  套用在學生審核列表、分頁件數、審核頁（別校區 404）、預覽學生畫面、刪除垃圾註冊、後台首頁待辦件數，以及排課選課的學員列表、學員頁、舊系統學員（`classes.branch_ok`，班別名稱「台北站前校」等由 `campus_of` 換成簡稱）。
+  **點名頁的學員搜尋（臨時報到）不限校區**，學生跨校區上課照樣能報到。沒有填校區的學生只有看全部的人看得到。檢查在 `tools/check_two_step_approval.py`
 - 開通內容存在 `Student.access`（JSON，格式見 `exams.py`），判斷都在 `exams.py`：`access_of`、`entry_state`（台灣日期）、
   `features_for`、`exams_for`、`open_levels`。**頁面要判斷權限一律走這幾個函式**
 - `accounts.guard()` 在每個請求前檢查：網址（或 API 的 JSON）帶的學生編號要是登入的那個學生；`FEATURE_PATHS` 列出網址開頭對應的功能，

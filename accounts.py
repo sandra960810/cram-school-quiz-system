@@ -295,6 +295,10 @@ def guard():
     if not student:
         return None   # 交給頁面本身回 404
     staff = admin.logged_in() and not admin.is_teacher()   # 教師帳號不能預覽學生畫面
+    if staff and not admin.campus_ok(student.campus) and not _['exams'].is_open_account(student):
+        me = current_student()
+        if not me or me.id != student.id:
+            staff = False      # 別校區的學生：校區工作人員不能預覽（當成一般訪客處理）
     # 唯讀人員可以預覽學生畫面，但不能替學生送出任何東西（作答、標熟不熟、呼叫 AI…），以免動到學生紀錄
     if (staff and admin.is_readonly() and request.method not in ('GET', 'HEAD', 'OPTIONS')
             and not _['exams'].is_open_account(student)):
@@ -716,7 +720,14 @@ def students():
     tab = request.args.get('tab') or 'pending'
     q = (request.args.get('q') or '').strip()
     missing, dupes = email_problems()
+    scope = admin.student_campuses()     # 校區工作人員只看該校區的學生（2026-12-15 使用者要求）
+    if scope:
+        missing = [st for st in missing if st.campus in scope]
+        dupes = {k: [st for st in v if st.campus in scope] for k, v in dupes.items()}
+        dupes = {k: v for k, v in dupes.items() if v}
     query = Student.query
+    if scope:
+        query = query.filter(Student.campus.in_(scope))
     if tab == 'fix':
         # 沒有電子郵件或電子郵件重複的學生：2026-12 起只能用電子郵件登入，要請工作人員補上
         ids = {st.id for st in missing} | {st.id for v in dupes.values() for st in v}
@@ -734,7 +745,10 @@ def students():
                              Student.email.like(like) | Student.phone.like(like))
     rows = query.order_by(Student.applied_at.desc(), Student.id.desc()).all()
     counts = {k: 0 for k, _l in TABS}
-    for (st,) in _['db'].session.query(Student.status).all():
+    cq = _['db'].session.query(Student.status)
+    if scope:
+        cq = cq.filter(Student.campus.in_(scope))
+    for (st,) in cq.all():
         counts[st if st in ('pending', 'review', 'active') else 'other'] += 1
     exams = _['exams']
     items = []
@@ -747,8 +761,8 @@ def students():
                           dup_email=_norm_email(st.email) in dupes,
                           spam=spam_reasons(st.name, st.student_no, st.email) if st.status == 'pending' else []))
     spam_ids = [st.id for st in Student.query.filter(Student.status == 'pending').all()
-                if spam_reasons(st.name, st.student_no, st.email)]
-    return render_template('admin/students.html', items=items, tab=tab, tabs=TABS, counts=counts, q=q,
+                if spam_reasons(st.name, st.student_no, st.email) and admin.campus_ok(st.campus)]
+    return render_template('admin/students.html', scope=scope, items=items, tab=tab, tabs=TABS, counts=counts, q=q,
                            spam_ids=spam_ids,
                            missing_count=len(missing), dupe_count=sum(len(v) for v in dupes.values()))
 
@@ -764,8 +778,8 @@ def purge_pending():
                if spam_reasons(st.name, st.student_no, st.email)]
     else:
         ids = [int(x) for x in request.form.getlist('ids') if x.isdigit()]
-    rows = Student.query.filter(Student.id.in_(ids or [0]), Student.status == 'pending',
-                                Student.approved_at.is_(None)).all()
+    rows = [st for st in Student.query.filter(Student.id.in_(ids or [0]), Student.status == 'pending',
+                                              Student.approved_at.is_(None)).all() if admin.campus_ok(st.campus)]
     for st in rows:
         admin.log_action('刪除垃圾註冊', f'{_log_target(st)} {st.name} {st.email or ""}')
         db.session.delete(st)
@@ -955,7 +969,7 @@ def _log_target(st):
 def student_review(sid):
     Student, db = _['Student'], _['db']
     st = db.session.get(Student, sid)
-    if not st:
+    if not st or not admin.campus_ok(st.campus):     # 別校區的學生：校區工作人員看不到
         abort(404)
     errors, info, form_access = [], None, None
     if request.method == 'POST':
