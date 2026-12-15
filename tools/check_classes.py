@@ -813,6 +813,28 @@ check(r.status_code == 302 and '/phones' in r.headers.get('Location', ''), '登�
 _b = body(amy.get(f'/admin/classes/course/{c_conv}/phones?day={d2}'))
 check('因老師請假停課' in _b, '通知範本帶入停課原因')
 amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='unsuspend', day=d2))
+print('列印課表（依校區，標教室與線上會議室）')
+_tp = classes.q1("SELECT id FROM branches WHERE name='台北站前校'")['id']
+_co = classes.course(c_conv)
+r = amy.post(f'/admin/classes/course/{c_conv}/edit', data={'csrf': 'tok-amy', 'name': _co['name'], 'subject_id': _co['subject_id'],
+             'teacher_id': _co['teacher_id'] or '', 'weekday': _co['weekday'], 'start': '19:00', 'end': '20:30', 'deduct': 1,
+             'start_date': _co['start_date'], 'online': '1', f'b_{_tp}': '1', 'room_online': 'Zoom 1 號會議室', f'room_b_{_tp}': 'A 教室',
+             'room_b_999': '不該存', 'meeting': '會議 ID 123 456 7890'})
+_co = classes.course(c_conv)
+check(r.status_code == 302 and _co['rooms'] == {'線上': 'Zoom 1 號會議室', '台北站前校': 'A 教室'}, '課程設定可填各上課方式的教室與線上會議室')
+check('A 教室' in body(amy.get(f'/admin/classes/course/{c_conv}')), '課程頁顯示教室')
+check('列印課表' in body(amy.get('/admin/classes/timetable')), '課表頁有列印課表按鈕')
+_b = body(amy.get('/admin/classes/timetable/print?branch=台北站前校'))
+check('台北站前校課表' in _b and '測試會話' in _b and 'A 教室' in _b and '同步線上：Zoom 1 號會議室' in _b, '校區課表標出教室與同步線上會議室')
+check('測試韓文' in _b and '教室未設定' in _b, '尚未設定教室的課標「教室未設定」')
+_b = body(amy.get('/admin/classes/timetable/print?branch=線上'))
+check('線上課表' in _b and 'Zoom 1 號會議室' in _b and '會議 ID 123 456 7890' in _b and 'A 教室' not in _b, '線上課表標出會議室與會議號碼')
+_b = body(amy.get('/admin/classes/timetable/print?branch=桃園站前校'))
+check('測試會話' not in _b, '別的校區課表不會列出這門課')
+_b = body(amy.get('/admin/classes/timetable/print'))
+check(_b.count('class="sheet"') >= 2, '全部校區：每個校區一頁')
+check(amy.get('/admin/classes/timetable/print?branch=不存在').status_code == 404, '不存在的校區 404')
+check(kate.get('/admin/classes/timetable/print').status_code == 302, '教師不能列印課表')
 print('關閉後')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))
 check(not classes.is_open() and app.test_client().get('/classes/1').status_code == 404, '擁有者關閉後學生端又打不開')

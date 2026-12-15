@@ -171,6 +171,9 @@ def init_db():
         cols = {r[1] for r in c.execute('PRAGMA table_info(courses)')}
         if 'replay_url' not in cols:
             c.execute("ALTER TABLE courses ADD COLUMN replay_url TEXT DEFAULT ''")
+        if 'rooms' not in cols:
+            # 各上課方式的教室：{"台北": "A 教室", "線上": "Zoom 1 號會議室"}（2026-12-15 列印課表要標哪間上課、哪個線上會議室）
+            c.execute("ALTER TABLE courses ADD COLUMN rooms TEXT DEFAULT '{}'")
         if 'pool' not in {r[1] for r in c.execute('PRAGMA table_info(cards)')}:
             # 總堂數池：空白＝各科堂數加總；工作人員調整總剩餘堂數時才寫入
             c.execute('ALTER TABLE cards ADD COLUMN pool INTEGER')
@@ -299,6 +302,11 @@ def course_row(r, smap=None, tmap=None):
     d['wd'] = WEEKDAYS[r['weekday']] if r['weekday'] is not None else ''
     d['online'] = ONLINE in d['modes']
     d['places'] = [m for m in d['modes'] if m != ONLINE]
+    try:
+        rooms = json.loads(d.get('rooms') or '{}')
+    except ValueError:
+        rooms = {}
+    d['rooms'] = {k: v for k, v in (rooms if isinstance(rooms, dict) else {}).items() if k in d['modes'] and v}
     t = today()
     sd, ed = pdate(r['start_date']), pdate(r['end_date'])
     d['state'] = ('off' if not r['active'] else 'ended' if ed and ed < t else 'soon' if sd and sd > t else 'on')
@@ -1579,7 +1587,42 @@ def timetable():
     by_day = [[co for co in cos if co['weekday'] == i] for i in range(7)]
     return render_template('classes/timetable.html', f=f, courses=cos, by_day=by_day, branches=branches(),
                            teachers=teachers(), subjects=subjects(), states=STATE_NAMES, view=request.args.get('view', 'week'),
-                           today_wd=today().weekday(), own_tid=tid)
+                           today_wd=today().weekday(), own_tid=tid, print_branch=f['branch'] or _my_branch())
+
+
+def _my_branch():
+    """帳號限定校區時，列印課表預設選那個校區。"""
+    scope = admin.student_campuses()
+    return next((b['name'] for b in branches() if scope and campus_of(b['name']) in scope), '')
+
+
+def print_sheets(branch=''):
+    """列印課表：每個校區一張（線上也一張），只列進行中與未開課的課，依星期、時間排。
+    branch 空白＝全部校區各一張；'線上'＝線上課表。"""
+    cos = [co for co in all_courses() if co['state'] in ('on', 'soon')]
+    tid = admin.own_teacher_id()
+    if tid is not None:
+        cos = [co for co in cos if tid and co['teacher_id'] == tid]
+    names = [b['name'] for b in branches()] + [ONLINE]
+    if branch:
+        names = [n for n in names if n == branch]
+    sheets = []
+    for n in names:
+        mine = [co for co in cos if n in co['modes']]
+        if branch or mine:
+            sheets.append(dict(name=n, online=n == ONLINE, days=[[co for co in mine if co['weekday'] == i] for i in range(7)],
+                               count=len(mine)))
+    return sheets
+
+
+@bp.route('/admin/classes/timetable/print')
+@staff_only
+def timetable_print():
+    br = request.args.get('branch', '')
+    if br and br != ONLINE and br not in [b['name'] for b in branches()]:
+        abort(404)
+    return render_template('classes/timetable_print.html', sheets=print_sheets(br), branch=br, online=ONLINE,
+                           printed=now_str()[:16], weekdays=WEEKDAYS)
 
 
 def _course_form(co=None):
@@ -1588,12 +1631,15 @@ def _course_form(co=None):
     if fm.get('online'):
         modes.append(ONLINE)
     modes += [b['name'] for b in branches() if fm.get('b_' + str(b['id']))]
+    keys = {ONLINE: 'room_online', **{b['name']: 'room_b_' + str(b['id']) for b in branches()}}
+    rooms = {m: fm.get(keys[m], '').strip()[:60] for m in modes if m in keys and fm.get(keys[m], '').strip()}
     vals = dict(name=fm.get('name', '').strip()[:80], subject_id=fm.get('subject_id', type=int), teacher_id=fm.get('teacher_id', type=int),
                 weekday=fm.get('weekday', type=int), start=fm.get('start', ''), end=fm.get('end', ''),
                 deduct=fm.get('deduct', 1, type=int), level=fm.get('level', '').strip()[:30], modes=modes,
                 start_date=fm.get('start_date') or None, end_date=fm.get('end_date') or None,
                 live_url=fm.get('live_url', '').strip()[:300], replay_url=fm.get('replay_url', '').strip()[:300], meeting=fm.get('meeting', '').strip()[:300],
-                note=fm.get('note', '').strip()[:300], tag=fm.get('tag', '').strip()[:20], capacity=fm.get('capacity', 0, type=int) or 0)
+                note=fm.get('note', '').strip()[:300], tag=fm.get('tag', '').strip()[:20], capacity=fm.get('capacity', 0, type=int) or 0,
+                rooms=rooms)
     errs = []
     if not vals['name']:
         errs.append('請填課程名稱')
@@ -1627,8 +1673,8 @@ def course_edit(course_id=None):
         vals, errs = _course_form(co)
         if not errs:
             cols = ['name', 'subject_id', 'teacher_id', 'weekday', 'start', 'end', 'deduct', 'level', 'modes', 'start_date', 'end_date',
-                    'live_url', 'replay_url', 'meeting', 'note', 'tag', 'capacity']
-            args = [json.dumps(vals[k], ensure_ascii=False) if k == 'modes' else vals[k] for k in cols]
+                    'live_url', 'replay_url', 'meeting', 'note', 'tag', 'capacity', 'rooms']
+            args = [json.dumps(vals[k], ensure_ascii=False) if k in ('modes', 'rooms') else vals[k] for k in cols]
             with Tx() as c:
                 if co:
                     c.execute('UPDATE courses SET ' + ', '.join(f'{k}=?' for k in cols) + ', updated_at=? WHERE id=?', args + [now_str(), co['id']])
@@ -1642,7 +1688,7 @@ def course_edit(course_id=None):
         co = dict(co or {}, **vals)
     if not co:
         co = dict(name='', subject_id=None, teacher_id=None, weekday=None, start='19:00', end='20:30', deduct=1, level='', modes=[],
-                  start_date=today().isoformat(), end_date='', live_url='', replay_url='', meeting='', note='', tag='', capacity=0)
+                  start_date=today().isoformat(), end_date='', live_url='', replay_url='', meeting='', note='', tag='', capacity=0, rooms={})
     return render_template('classes/course_edit.html', co=co, errs=errs, subjects=subjects(True), teachers=teachers(True),
                            branches=branches(), new=not course_id)
 
