@@ -1,0 +1,44 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}停課延期｜排課選課{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('alert') }} 停課延期</h1>
+        <div class="sub">遇到農曆年、颱風等全校停課：輸入停課期間，系統依每位學員在這段期間「實際有課的天數」延長方案結束日。先試算、確認後才套用，套用後也可以撤銷。單堂停課請在該堂的點名頁登記。</div></div></div>
+    {% if not ro %}
+    <form method="post" class="cx-card cx-form">{{ m.csrf() }}
+        <h2>{{ icon('calendar') }} 新的停課延期</h2>
+        <div class="grid">
+            <div><label class="f">名稱</label><input type="text" name="name" value="{{ preview.name if preview else '' }}" placeholder="例如：2027 春節停課" required></div>
+            <div><label class="f">停課第一天</label><input type="date" name="first" value="{{ preview.first.isoformat() if preview else '' }}" required></div>
+            <div><label class="f">停課天數</label><input type="text" inputmode="numeric" name="days" value="{{ preview.days if preview else '' }}" placeholder="1～60" required></div>
+        </div>
+        <div class="cx-acts" style="margin-top:14px"><button class="cx-btn dark" name="action" value="preview">{{ icon('search') }} 試算</button></div>
+    </form>
+    {% endif %}
+    {% if preview %}
+    <div class="cx-card" style="border-left:5px solid var(--cta)">
+        <h2>{{ icon('chart') }} 試算：{{ preview.name }} <span class="r cx-muted">{{ preview.rows|length }} 張方案會延長</span></h2>
+        {% if preview.rows %}
+        <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>延長</th><th>結束日</th></tr></thead><tbody>
+            {% for it in preview.rows %}<tr><td><b>{{ preview.names.get(it.card.learner_id, '') }}</b></td><td data-label="方案">{{ it.card.plan_name }}</td><td data-label="延長">{{ it.added }} 天</td><td data-label="結束日">{{ it.before }} → <b>{{ it.after }}</b></td></tr>{% endfor %}
+        </tbody></table>
+        <form method="post" style="margin-top:14px">{{ m.csrf() }}<input type="hidden" name="name" value="{{ preview.name }}"><input type="hidden" name="first" value="{{ preview.first.isoformat() }}"><input type="hidden" name="days" value="{{ preview.days }}">
+            <button class="cx-btn go" name="action" value="create">{{ icon('check-circle') }} 確認套用</button></form>
+        {% else %}<p class="cx-muted">這段期間沒有學員有課，不需要延長。</p>{% endif %}
+    </div>
+    {% endif %}
+    <div class="cx-card"><h2>{{ icon('file') }} 已套用的停課延期</h2>
+        {% if exts %}<ul class="cx-log">{% for e in exts %}<li style="align-items:center;{{ 'opacity:.5' if e.revoked_at }}"><time>{{ e.first_day }}</time>
+            <span style="flex:1"><b>{{ e.name }}</b>・{{ e.days }} 天・{{ e.n }} 張方案{% if e.revoked_at %} <span class="cx-chip">已撤銷</span>{% endif %}<br><span class="cx-muted">{{ e.by }} {{ e.at }}</span></span>
+            {% if not e.revoked_at and not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="id" value="{{ e.id }}"><button class="cx-btn sm danger" name="action" value="revoke" onclick="return confirm('撤銷後已延長的天數會扣回，確定？')">撤銷</button></form>{% endif %}</li>{% endfor %}</ul>
+        {% else %}<p class="cx-muted">尚無。</p>{% endif %}
+    </div>
+    <div class="cx-card"><h2>{{ icon('alert') }} 單堂停課</h2>
+        {% if sus %}<ul class="cx-log">{% for s in sus %}<li><time>{{ s.day }}</time><span><a class="cx-link" href="{{ url_for('cls.roll_call', course_id=s.course_id, day=s.day) }}">{{ s.course_name }}</a>{% if s.reason %}・{{ s.reason }}{% endif %}</span></li>{% endfor %}</ul>
+        {% else %}<p class="cx-muted">近 30 天與之後沒有單堂停課。</p>{% endif %}
+    </div>
+</div>
+{% endblock %}

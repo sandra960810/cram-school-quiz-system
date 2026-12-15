@@ -1,0 +1,340 @@
+"""檢查排課選課扣課系統（classes.py，2026-12 使用者要求取代舊的 BrainBox）。
+
+用法：python tools/check_classes.py
+
+- 資料庫（quiz.db 複本、classes.db、工作人員帳號檔）全部用暫存資料夾，不會動到真的資料
+- 檢查：從舊系統搬來的科目、方案（每科堂數）、課表有匯入；後台每一頁打得開（電腦、唯讀人員）；
+  建學員 → 加方案 → 選課 → 點名報到扣堂（1 堂、2 堂、不限不扣）→ 堂數不足擋下 → 取消報到補回；
+  學生用電子郵件自動連結、看我的課程、自己選課與退選（櫃台排的不能退）；
+  缺課改看雲端補課（自動扣堂、不用工作人員）、預先改雲端補課再取消（補回堂數）、停課的那天不能改；
+  停課延期試算／套用／撤銷；請假申請與核准延長期限；CSV 匯入（先檢查再匯入、重複匯入不重複建立）；
+  唯讀人員不能送出；沒有 csrf 的送出被擋；示範帳號 /dashboard/1、/classes/1 照常並有示範資料，但不會出現在點名單
+全部通過會印出「全部通過」。
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+from datetime import timedelta
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+os.chdir(ROOT)
+
+tmp = tempfile.mkdtemp(prefix='classes_check_')
+src = os.path.join(ROOT, 'instance', 'quiz.db')
+if os.path.exists(src):
+    shutil.copy(src, os.path.join(tmp, 'quiz.db'))
+os.environ['QUIZ_DB_URI'] = 'sqlite:///' + os.path.join(tmp, 'quiz.db').replace('\\', '/')
+
+import classes  # noqa: E402
+_real_register = classes.register
+
+
+def _register(app, db, deps):     # 在 app 匯入時就把資料庫換到暫存資料夾
+    classes.db_path = lambda: os.path.join(tmp, 'classes.db')
+    _real_register(app, db, deps)
+
+
+classes.register = _register
+
+import app as site  # noqa: E402
+import admin  # noqa: E402
+from werkzeug.security import generate_password_hash  # noqa: E402
+
+failures = []
+
+
+def check(cond, what):
+    print(('  ✓ ' if cond else '  ✗ ') + what)
+    if not cond:
+        failures.append(what)
+
+
+app = site.app
+app.config['TESTING'] = True
+admin_file = os.path.join(tmp, 'admin.json')
+admin._admin_file = lambda: admin_file
+admin.log_action = lambda action, target='': None
+
+
+def user(role, name):
+    return dict(name=name, role=role, password_hash=generate_password_hash('x' * 10), active=True, version='v-' + name,
+                must_change=False, created_at='2026-12-01', last_login='')
+
+
+with open(admin_file, 'w', encoding='utf-8') as f:
+    json.dump({'users': {'boss': dict(user('admin', 'boss'), owner=True), 'amy': user('staff', 'amy'), 'ro': user('viewer', 'ro')}}, f)
+
+
+def staff(name):
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s['admin_user'] = name
+        s['admin'] = 'v-' + name
+        s['admin_at'] = time.time()
+        s['admin_csrf'] = 'tok-' + name
+    return c
+
+
+def body(r):
+    return r.get_data(as_text=True)
+
+
+q, q1 = classes.q, classes.q1
+T = classes.today()
+
+print('從舊系統搬來的資料')
+check(q1('SELECT COUNT(*) n FROM subjects')['n'] >= 26, '科目已匯入')
+check(q1('SELECT COUNT(*) n FROM plans')['n'] >= 100, '方案已匯入（含每科堂數）')
+p = q1("SELECT * FROM plans WHERE name='TE全方位96堂(6M)*'")
+check(p and p['months'] == 6 and q1('SELECT COUNT(*) n FROM plan_subjects WHERE plan_id=? AND quota=12', (p['id'],))['n'] == 8,
+      'TE全方位96堂(6M)*：6 個月、8 科各 12 堂')
+check(q1("SELECT COUNT(*) n FROM courses")['n'] >= 150, '課表已匯入（線上＋實體合併）')
+co_mixed = q1("SELECT * FROM courses WHERE modes LIKE '%線上%' AND modes LIKE '%校%' LIMIT 1")
+check(bool(co_mixed), '同一門課可同時開線上與校區')
+check(not q1("SELECT 1 FROM courses WHERE name LIKE '%已結束%'"), '舊系統標示已結束的課沒有搬過來')
+
+boss, amy, ro = staff('boss'), staff('amy'), staff('ro')
+
+print('後台各頁')
+pages = ['/admin/', '/admin/classes', '/admin/classes/timetable', '/admin/classes/learners', '/admin/classes/plans',
+         '/admin/classes/plan/new', '/admin/classes/plan/%d' % p['id'], '/admin/classes/course/new',
+         '/admin/classes/course/%d' % co_mixed['id'], '/admin/classes/course/%d/edit' % co_mixed['id'],
+         '/admin/classes/roll/%d' % co_mixed['id'], '/admin/classes/learner/new', '/admin/classes/learners/import',
+         '/admin/classes/learners/import/template.csv', '/admin/classes/settings', '/admin/classes/breaks', '/admin/classes/leaves',
+         '/admin/classes?day=' + (T + timedelta(days=1)).isoformat(), '/admin/classes/timetable?state=all&branch=線上']
+for u in pages:
+    r = amy.get(u)
+    check(r.status_code == 200, '工作人員開 ' + u)
+r = ro.get('/admin/classes/timetable')
+check(r.status_code == 200 and '新增課程' not in body(r), '唯讀人員看得到課表、沒有新增按鈕')
+check('排課選課' in body(amy.get('/admin/')), '後台首頁有「排課選課」區塊')
+check(app.test_client().get('/admin/classes').status_code in (302, 401, 403), '沒登入不能進排課選課後台')
+
+print('建學員、加方案、選課')
+r = amy.post('/admin/classes/learner/new', data=dict(csrf='tok-amy', name='測試學員甲', student_no='T001', email='cls-test@example.com',
+                                                     phone='0911000111', branch='台北站前校', status='active'))
+check(r.status_code == 302, '新增學員')
+L = q1("SELECT * FROM learners WHERE email='cls-test@example.com'")
+lid = L['id']
+# 自己建一個測試方案：Conversation 3 堂、Reading 不限、韓文初級班(1級) 4 堂
+sid = {s['name']: s['id'] for s in classes.subjects()}
+r = amy.post('/admin/classes/plan/new', data={'csrf': 'tok-amy', 'name': '測試方案', 'grp': '測試', 'unit': 'm', 'length': '3', 'active': '1',
+                                              'can_leave': '1', f"s_{sid['Conversation']}": '1', f"q_{sid['Conversation']}": '3',
+                                              f"s_{sid['Reading']}": '1', f"q_{sid['Reading']}": '',
+                                              f"s_{sid['韓文初級班(1級)']}": '1', f"q_{sid['韓文初級班(1級)']}": '4'})
+tp = q1("SELECT * FROM plans WHERE name='測試方案'")
+check(r.status_code == 302 and tp, '新增方案')
+start = T - timedelta(days=20)
+amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='add_plan', plan_id=tp['id'], start=start.isoformat()))
+card = q1('SELECT * FROM cards WHERE learner_id=?', (lid,))
+check(card and card['end_date'] == (classes.add_months(start, 3) - timedelta(days=1)).isoformat(), '加方案：結束日依方案 3 個月')
+
+
+def mk_course(name, subject, weekday, deduct, sd=None, modes=('線上', '台北站前校')):
+    with classes.Tx() as c:
+        return c.execute('INSERT INTO courses (name, subject_id, weekday, start, end, deduct, modes, start_date, active, replay_url) '
+                         'VALUES (?,?,?,?,?,?,?,?,1,?)', (name, sid[subject], weekday, '00:00', '00:01', deduct,
+                                                          json.dumps(list(modes), ensure_ascii=False),
+                                                          (sd or T - timedelta(days=60)).isoformat(), 'https://example.com/rec')).lastrowid
+
+
+wd = T.weekday()
+c_conv = mk_course('測試會話', 'Conversation', wd, 1)
+c_kor = mk_course('測試韓文', '韓文初級班(1級)', wd, 2)
+c_read = mk_course('測試閱讀', 'Reading', wd, 1)
+c_jp = mk_course('測試日文', 'N5日文初級班初級一', wd, 2)
+for cid in (c_conv, c_kor, c_read, c_jp):
+    amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='enroll', course=cid, mode='線上'))
+check(q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (lid,))['n'] == 4, '櫃台幫學員選 4 門課')
+r = amy.get(f'/admin/classes/learner/{lid}')
+check(r.status_code == 200 and '方案不含此科' in body(r), '學員頁標出方案不含的科目')
+
+
+def left(subject):
+    r = q1('SELECT quota, used FROM card_subjects WHERE card_id=? AND subject_id=?', (card['id'], sid[subject]))
+    return None if r['quota'] is None else r['quota'] - r['used']
+
+
+print('點名報到扣堂')
+day = T.isoformat()
+for cid in (c_conv, c_kor, c_read):
+    amy.post(f'/admin/classes/roll/{cid}', data=dict(csrf='tok-amy', action='checkin', lid=lid, day=day))
+check(left('Conversation') == 2, 'Conversation 報到扣 1 堂（3 → 2）')
+check(left('韓文初級班(1級)') == 2, '3 小時韓文課扣 2 堂（4 → 2）')
+check(left('Reading') is None and q1('SELECT deducted FROM attendance WHERE course_id=?', (c_read,))['deducted'] == 0, 'Reading 不限堂數不扣')
+r = amy.post(f'/admin/classes/roll/{c_jp}', data=dict(csrf='tok-amy', action='checkin', lid=lid, day=day), follow_redirects=True)
+check(not q1('SELECT 1 FROM attendance WHERE course_id=?', (c_jp,)) and '沒有含這一科的有效方案' in body(r), '方案沒有的科目報到被擋下並說明原因')
+r = amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='checkin', lid=lid, day=day))
+check(q1('SELECT COUNT(*) n FROM attendance WHERE course_id=? AND cancelled_at IS NULL', (c_conv,))['n'] == 1, '同一堂不會重複報到')
+att = q1('SELECT id FROM attendance WHERE course_id=? AND cancelled_at IS NULL', (c_kor,))
+amy.post(f'/admin/classes/roll/{c_kor}', data=dict(csrf='tok-amy', action='cancel', att=att['id'], day=day))
+check(left('韓文初級班(1級)') == 4, '取消報到補回 2 堂')
+r = amy.get(f'/admin/classes/roll/{c_conv}?day={day}')
+check(r.status_code == 200 and '測試學員甲' in body(r) and '已報到' in body(r), '點名單顯示已報到')
+# 改剩餘堂數要原因
+amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='quota', card=card['id'], subject=sid['Conversation'], quota='1', reason=''))
+check(left('Conversation') == 2, '改剩餘堂數沒填原因不會改')
+amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='quota', card=card['id'], subject=sid['Conversation'], quota='1', reason='測試'))
+check(left('Conversation') == 1, '改剩餘堂數（填原因）')
+
+print('唯讀人員、csrf')
+r = ro.post(f'/admin/classes/roll/{c_kor}', data=dict(csrf='tok-ro', action='checkin', lid=lid, day=day))
+check(not q1('SELECT 1 FROM attendance WHERE course_id=? AND cancelled_at IS NULL', (c_kor,)), '唯讀人員不能點名')
+amy.post(f'/admin/classes/roll/{c_kor}', data=dict(csrf='wrong', action='checkin', lid=lid, day=day))
+check(not q1('SELECT 1 FROM attendance WHERE course_id=? AND cancelled_at IS NULL', (c_kor,)), '沒有正確 csrf 不能點名')
+
+print('和 AI學習系統合成一套：購課自動送出開通申請')
+Student, db = site.Student, site.db
+with app.app_context():
+    st = Student.query.filter(db.func.lower(Student.email) == 'cls-test@example.com').first()
+    check(st is not None and st.status == 'pending' and st.password_hash is None, '加方案後自動建立 AI學習系統開通申請（待校區設定）')
+    check(st is not None and set(json.loads(st.courses)) == {'toeic', 'korean'}, '依購課帶入報名課程（英文科目→多益全方位、韓文）')
+    st_id = st.id
+check(q1('SELECT student_id FROM learners WHERE id=?', (lid,))['student_id'] == st_id, '學員記下 AI學習系統帳號')
+r = amy.get(f'/admin/students/{st_id}')
+html = body(r)
+check(r.status_code == 200 and '排課選課系統的購課' in html and '測試方案' in html, '開通審核頁列出購課')
+end_card = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
+check(end_card in html, '開通項目預先帶入方案的結束日')
+check('購課尚未開通' in body(amy.get(f'/admin/classes/learner/{lid}')), '學員頁提醒購課尚未開通')
+# 學生用同一個信箱註冊 → 接手這一筆（電話要和櫃台登記一致）
+reg = app.test_client()
+reg.get('/register')
+with reg.session_transaction() as s:
+    s['reg_at'] = time.time() - 60
+    rtok = s.get('form_csrf')
+form = dict(csrf=rtok, name='測試學員甲', student_no='T001', email='cls-test@example.com', phone='0999999999', campus='台北',
+            courses='toeic', password='abcdef12', password2='abcdef12')
+r = reg.post('/register', data=form)
+with app.app_context():
+    check(db.session.get(Student, st_id).password_hash is None and '電話與櫃台登記的不一致' in body(r), '電話不符不能接手別人的申請')
+form['phone'] = '0911000111'
+reg.post('/register', data=form)
+with app.app_context():
+    st = db.session.get(Student, st_id)
+    check(st.password_hash is not None and Student.query.filter(db.func.lower(Student.email) == 'cls-test@example.com').count() == 1,
+          '學生註冊時接手自動送出的申請，不會多一筆')
+    st.status = 'active'           # 開通流程（校區設定→管理者核准）由 check_two_step_approval.py 檢查
+    db.session.commit()
+    from accounts import pw_tag
+    tag = pw_tag(st)
+
+print('學生端')
+stu = app.test_client()
+with stu.session_transaction() as s:
+    s['student_id'] = st_id
+    s['student_pw'] = tag
+r = stu.get(f'/classes/{st_id}')
+check(r.status_code == 200 and '我的課程' in body(r) and '測試會話' in body(r), '學生看到我的課程')
+check('我的課程' in body(stu.get(f'/dashboard/{st_id}')), '主頁有「我的課程」入口')
+check(app.test_client().get(f'/classes/{st_id}').status_code == 302, '沒登入不能看別人的課程')
+with stu.session_transaction() as s:
+    tok = s.get('cls_csrf')
+r = stu.get(f'/classes/{st_id}/pick')
+check(r.status_code == 200 and '櫃台已為您安排' in body(r), '選課頁：櫃台排的課標示不能自己退')
+with stu.session_transaction() as s:
+    tok = s.get('cls_csrf')
+# 學生自己選一門閱讀課（另一個時段）
+c_read2 = mk_course('測試閱讀二', 'Reading', (wd + 1) % 7, 1)
+form = {'csrf': tok, f'c_{c_read2}': '台北站前校', f'c_{c_conv}': '線上', f'c_{c_kor}': '線上', f'c_{c_read}': '線上', f'c_{c_jp}': '線上'}
+stu.post(f'/classes/{st_id}/pick', data=form)
+check(q1('SELECT mode, source FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (lid, c_read2))['source'] == 'student',
+      '學生自己選課')
+stu.post(f'/classes/{st_id}/pick', data={'csrf': tok, f'c_{c_read2}': ''})
+check(not q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (lid, c_read2)), '學生自己選的可以退選')
+check(q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (lid,))['n'] == 4, '櫃台排的課學生退不掉')
+r = stu.post(f'/classes/{st_id}/pick', data={f'c_{c_read2}': '線上'})
+check(r.status_code == 400, '學生頁沒有 csrf 的送出被擋')
+
+print('雲端補課')
+missed, ahead = classes.makeup_options(lid)
+past = [x for x in missed if x['id'] == c_kor]
+check(any(x['day'] == T for x in past), '今天已開始、沒報到的韓文課列在「缺課，可以補看」')
+before = left('韓文初級班(1級)')
+r = stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_kor, day=day), follow_redirects=True)
+a = q1('SELECT * FROM attendance WHERE course_id=? AND learner_id=? AND cancelled_at IS NULL', (c_kor, lid))
+check(a and a['mode'] == '雲端補課' and left('韓文初級班(1級)') == before - 2, '學生自己改雲端補課：記成上課並扣 2 堂，不用工作人員')
+check('觀看錄影' in body(r), '改完看得到錄影連結')
+r = amy.get(f'/admin/classes/roll/{c_kor}?day={day}')
+check('雲端補課' in body(r), '老師的點名單顯示這位學生改雲端補課')
+r = stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, action='undo', att=a['id']), follow_redirects=True)
+check(q1('SELECT cancelled_at FROM attendance WHERE id=?', (a['id'],))['cancelled_at'] is None, '課已開始，學生不能自己取消雲端補課')
+# 下週的課先改雲端，再取消
+nxt = T + timedelta(days=7)
+stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_conv, day=nxt.isoformat()))
+b = q1('SELECT * FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_conv, nxt.isoformat()))
+check(b and left('Conversation') == 0, '下週的課先改雲端補課（扣 1 堂）')
+stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, action='undo', att=b['id']))
+check(q1('SELECT cancelled_at FROM attendance WHERE id=?', (b['id'],))['cancelled_at'] and left('Conversation') == 1, '上課前取消雲端補課，堂數補回')
+# 停課的那天不能改
+with classes.Tx() as c:
+    c.execute('INSERT INTO suspensions (course_id, day, reason, at) VALUES (?,?,?,?)', (c_conv, nxt.isoformat(), '測試停課', classes.now_str()))
+stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_conv, day=nxt.isoformat()))
+check(not q1('SELECT 1 FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_conv, nxt.isoformat())), '停課的那天不能改雲端補課')
+old = (T - timedelta(days=classes.MAKEUP_BACK + 7)).isoformat()
+stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_conv, day=old))
+check(not q1('SELECT 1 FROM attendance WHERE course_id=? AND day=?', (c_conv, old)), '超過補課期限不能改')
+# 堂數用完不能改（選課日期往前調，前兩週的課才算缺課）
+with classes.Tx() as c:
+    c.execute('UPDATE enrollments SET created_at=? WHERE learner_id=?', ((T - timedelta(days=30)).isoformat() + ' 10:00', lid))
+stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_conv, day=(T - timedelta(days=7)).isoformat()))
+r = stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_conv, day=(T - timedelta(days=14)).isoformat()), follow_redirects=True)
+check(left('Conversation') == 0 and '堂數不足' in body(r), '堂數用完時改雲端補課被擋下並說明')
+
+print('請假與停課延期')
+end0 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
+stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(days=30)).isoformat(), end=(T + timedelta(days=39)).isoformat(), reason='出國'))
+lv = q1('SELECT * FROM leaves WHERE learner_id=?', (lid,))
+check(lv and lv['status'] == 'pending', '學生申請請假')
+check('1' in body(amy.get('/admin/classes/leaves')) and '出國' in body(amy.get('/admin/classes/leaves')), '請假審核頁看得到申請')
+amy.post('/admin/classes/leaves', data=dict(csrf='tok-amy', id=lv['id'], action='approve'))
+end1 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
+check(classes.pdate(end1) - classes.pdate(end0) == timedelta(days=10), '核准請假，方案延長 10 天')
+first = T + timedelta(days=1)
+r = amy.post('/admin/classes/breaks', data=dict(csrf='tok-amy', action='preview', name='測試停課', first=first.isoformat(), days='7'))
+check(r.status_code == 200 and '測試學員甲' in body(r), '停課延期試算列出學員')
+amy.post('/admin/classes/breaks', data=dict(csrf='tok-amy', action='create', name='測試停課', first=first.isoformat(), days='7'))
+end2 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
+check(classes.pdate(end2) - classes.pdate(end1) == timedelta(days=1), '停課 7 天內這位學員有課 1 天（每週一天），延長 1 天')
+ext = q1('SELECT id FROM extensions ORDER BY id DESC')
+amy.post('/admin/classes/breaks', data=dict(csrf='tok-amy', action='revoke', id=ext['id']))
+check(q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date'] == end1, '撤銷停課延期，扣回天數')
+
+print('CSV 匯入')
+csv_text = ('學號,姓名,電子郵件,手機,校區,負責專員,報名班別,方案,方案開始日,方案結束日,各科剩餘堂數\n'
+            'T900,匯入學員,imp@example.com,0900,台北,小美,TE,TE全方位96堂(6M)*,2026-11-01,2027-04-30,"Conversation 5、Writng 7"\n'
+            'T901,錯誤學員,,,火星校,,,不存在方案,2026-11-01,,\n')
+r = amy.post('/admin/classes/learners/import', data=dict(csrf='tok-amy', text=csv_text, commit='0'))
+check(r.status_code == 200 and '可匯入' in body(r) and '不存在' in body(r), '先檢查：正確的可匯入、錯的列出原因')
+check(not q1("SELECT 1 FROM learners WHERE email='imp@example.com'"), '檢查時不寫入')
+amy.post('/admin/classes/learners/import', data=dict(csrf='tok-amy', text=csv_text, commit='1'))
+il = q1("SELECT * FROM learners WHERE email='imp@example.com'")
+ic = il and q1('SELECT * FROM cards WHERE learner_id=?', (il['id'],))
+check(il and il['branch'] == '台北站前校' and ic and ic['end_date'] == '2027-04-30', '匯入學員與方案（校區簡稱轉全名）')
+check(ic and q1('SELECT quota FROM card_subjects WHERE card_id=? AND subject_id=?', (ic['id'], sid['Writing']))['quota'] == 7,
+      '匯入各科剩餘堂數（舊系統的 Writng 拼法也認得）')
+amy.post('/admin/classes/learners/import', data=dict(csrf='tok-amy', text=csv_text, commit='1'))
+check(q1("SELECT COUNT(*) n FROM learners WHERE email='imp@example.com'")['n'] == 1 and
+      q1('SELECT COUNT(*) n FROM cards WHERE learner_id=?', (il['id'],))['n'] == 1, '重複匯入不會重複建立學員與方案')
+
+print('示範帳號（給主管的分享連結）')
+anon = app.test_client()
+check(anon.get('/dashboard/1').status_code == 200, '/dashboard/1 照常')
+r = anon.get('/classes/1')
+check(r.status_code == 200 and '測試帳號' in body(r), '/classes/1 有示範資料')
+demo = q1('SELECT * FROM learners WHERE student_id=1')
+if demo:
+    dc = q1('SELECT course_id FROM enrollments WHERE learner_id=? LIMIT 1', (demo['id'],))
+    check(demo['status'] == 'demo', '示範學員標成 demo')
+    if dc:
+        check('測試帳號' not in body(amy.get(f"/admin/classes/roll/{dc['course_id']}")), '示範學員不會出現在點名單')
+    check('測試帳號' not in body(amy.get('/admin/classes/learners?status=')), '示範學員不會出現在學員列表')
+
+shutil.rmtree(tmp, ignore_errors=True)
+print()
+print('全部通過' if not failures else f'{len(failures)} 項失敗：' + '；'.join(failures))
+sys.exit(1 if failures else 0)

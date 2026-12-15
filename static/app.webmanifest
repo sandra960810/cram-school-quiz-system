@@ -1,0 +1,16 @@
+{
+  "name": "驅勢英日韓 AI學習系統",
+  "short_name": "驅勢學習",
+  "description": "驅勢英日韓學員專用：我的課程、選課、雲端補課、單字庫與模擬考",
+  "lang": "zh-TW",
+  "start_url": "/login?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#f4f1ea",
+  "icons": [
+    {"src": "/static/images/app/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/images/app/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/static/images/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

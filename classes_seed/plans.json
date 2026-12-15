@@ -1,0 +1,4806 @@
+[
+ {
+  "name": "IELTS 2M密集班",
+  "grp": "英文",
+  "months": 2,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    2
+   ],
+   [
+    "Listening",
+    null,
+    2
+   ],
+   [
+    "Vocabulary",
+    null,
+    2
+   ],
+   [
+    "Reading",
+    null,
+    2
+   ],
+   [
+    "Writing",
+    null,
+    2
+   ],
+   [
+    "Grammar",
+    null,
+    2
+   ],
+   [
+    "Idioms",
+    null,
+    2
+   ],
+   [
+    "IELTS",
+    null,
+    2
+   ]
+  ]
+ },
+ {
+  "name": "IELTS 3M保證班",
+  "grp": "英文",
+  "months": 3,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    3
+   ],
+   [
+    "Listening",
+    null,
+    3
+   ],
+   [
+    "Vocabulary",
+    null,
+    3
+   ],
+   [
+    "Reading",
+    null,
+    3
+   ],
+   [
+    "Writing",
+    null,
+    3
+   ],
+   [
+    "Grammar",
+    null,
+    3
+   ],
+   [
+    "Idioms",
+    null,
+    3
+   ],
+   [
+    "TE",
+    null,
+    3
+   ],
+   [
+    "IELTS",
+    null,
+    3
+   ]
+  ]
+ },
+ {
+  "name": "IELTS 6M保證班",
+  "grp": "英文",
+  "months": 6,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    6
+   ],
+   [
+    "Listening",
+    null,
+    6
+   ],
+   [
+    "Vocabulary",
+    null,
+    6
+   ],
+   [
+    "Reading",
+    null,
+    6
+   ],
+   [
+    "Writing",
+    null,
+    6
+   ],
+   [
+    "Grammar",
+    null,
+    6
+   ],
+   [
+    "Idioms",
+    null,
+    6
+   ],
+   [
+    "TE",
+    null,
+    6
+   ],
+   [
+    "IELTS",
+    null,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "IELTS3M",
+  "grp": "英文",
+  "months": 3,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    8,
+    3
+   ],
+   [
+    "Listening",
+    0,
+    3
+   ],
+   [
+    "Vocabulary",
+    0,
+    3
+   ],
+   [
+    "Reading",
+    0,
+    3
+   ],
+   [
+    "Writing",
+    8,
+    3
+   ],
+   [
+    "Biz",
+    0,
+    3
+   ],
+   [
+    "Grammar",
+    8,
+    3
+   ],
+   [
+    "Idioms",
+    0,
+    3
+   ],
+   [
+    "IELTS",
+    8,
+    3
+   ]
+  ]
+ },
+ {
+  "name": "韓文初級班(1級)",
+  "grp": "韓文",
+  "months": 5,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    80,
+    5
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "KOR1-3級",
+  "grp": "韓文",
+  "months": 10,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    80,
+    10
+   ],
+   [
+    "韓文初級班(2級)",
+    80,
+    10
+   ],
+   [
+    "韓文中級班(3級)",
+    80,
+    10
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "KOR1-4級",
+  "grp": "韓文",
+  "months": 10,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    80,
+    10
+   ],
+   [
+    "韓文初級班(2級)",
+    80,
+    10
+   ],
+   [
+    "韓文中級班(3級)",
+    80,
+    10
+   ],
+   [
+    "韓文中級班(4級)",
+    80,
+    10
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "KOR1-4級+JPN5-N3",
+  "grp": "雙修／多科",
+  "months": 10,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    80,
+    10
+   ],
+   [
+    "韓文初級班(2級)",
+    80,
+    10
+   ],
+   [
+    "韓文中級班(3級)",
+    80,
+    10
+   ],
+   [
+    "韓文中級班(4級)",
+    80,
+    10
+   ],
+   [
+    "N5日文初級班初級一",
+    30,
+    4
+   ],
+   [
+    "N5日文初級班初級二",
+    30,
+    4
+   ],
+   [
+    "N4日文進階班進階一",
+    30,
+    4
+   ],
+   [
+    "N4日文進階班進階二",
+    30,
+    4
+   ],
+   [
+    "N3讀解聽解導入",
+    48,
+    6
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "KOR1+2級",
+  "grp": "韓文",
+  "months": 10,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    80,
+    10
+   ],
+   [
+    "韓文初級班(2級)",
+    80,
+    10
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "KOR1+2級*",
+  "grp": "韓文",
+  "months": 15,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    60,
+    7
+   ],
+   [
+    "韓文初級班(2級)",
+    60,
+    7
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "KOR1+3級*",
+  "grp": "韓文",
+  "months": 22,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    60,
+    7
+   ],
+   [
+    "韓文初級班(2級)",
+    60,
+    7
+   ],
+   [
+    "韓文中級班(3級)",
+    60,
+    7
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "KOR1+4級*",
+  "grp": "韓文",
+  "months": 29,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    60,
+    7
+   ],
+   [
+    "韓文初級班(2級)",
+    60,
+    7
+   ],
+   [
+    "韓文中級班(3級)",
+    60,
+    7
+   ],
+   [
+    "韓文中級班(4級)",
+    60,
+    7
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "KOR1+5級*",
+  "grp": "韓文",
+  "months": 35,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    60,
+    7
+   ],
+   [
+    "韓文初級班(2級)",
+    60,
+    7
+   ],
+   [
+    "韓文中級班(3級)",
+    60,
+    7
+   ],
+   [
+    "韓文中級班(4級)",
+    60,
+    7
+   ],
+   [
+    "韓文中高級班(5級)",
+    48,
+    6
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "KOR1+6級*",
+  "grp": "韓文",
+  "months": 41,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    60,
+    7
+   ],
+   [
+    "韓文初級班(2級)",
+    60,
+    7
+   ],
+   [
+    "韓文中級班(3級)",
+    60,
+    7
+   ],
+   [
+    "韓文中級班(4級)",
+    60,
+    7
+   ],
+   [
+    "韓文中高級班(5級)",
+    48,
+    6
+   ],
+   [
+    "韓文高級班(6級)",
+    48,
+    6
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "KOR2+3級",
+  "grp": "雙修／多科",
+  "months": 10,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(2級)",
+    80,
+    10
+   ],
+   [
+    "韓文中級班(3級)",
+    80,
+    10
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "KOR2-4級",
+  "grp": "韓文",
+  "months": 10,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(2級)",
+    80,
+    10
+   ],
+   [
+    "韓文中級班(3級)",
+    80,
+    10
+   ],
+   [
+    "韓文中級班(4級)",
+    80,
+    10
+   ]
+  ]
+ },
+ {
+  "name": "KOR2-4級*",
+  "grp": "韓文",
+  "months": 21,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    0,
+    21
+   ],
+   [
+    "韓文初級班(2級)",
+    60,
+    21
+   ],
+   [
+    "韓文中級班(3級)",
+    60,
+    21
+   ],
+   [
+    "韓文中級班(4級)",
+    60,
+    21
+   ]
+  ]
+ },
+ {
+  "name": "KOR2+3級*",
+  "grp": "韓文",
+  "months": 14,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(2級)",
+    60,
+    14
+   ],
+   [
+    "韓文中級班(3級)",
+    60,
+    14
+   ]
+  ]
+ },
+ {
+  "name": "KOR3+4級",
+  "grp": "韓文",
+  "months": 10,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文中級班(3級)",
+    80,
+    10
+   ],
+   [
+    "韓文中級班(4級)",
+    80,
+    10
+   ]
+  ]
+ },
+ {
+  "name": "KOR3+4級*",
+  "grp": "韓文",
+  "months": 14,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文中級班(3級)",
+    60,
+    14
+   ],
+   [
+    "韓文中級班(4級)",
+    60,
+    14
+   ]
+  ]
+ },
+ {
+  "name": "KOR3+4級**",
+  "grp": "韓文",
+  "months": 18,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(2級)",
+    26,
+    18
+   ],
+   [
+    "韓文中級班(3級)",
+    60,
+    18
+   ],
+   [
+    "韓文中級班(4級)",
+    60,
+    18
+   ]
+  ]
+ },
+ {
+  "name": "KOR5+6級+IELTS3M保證班",
+  "grp": "雙修／多科",
+  "months": 3,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文中高級班(5級)",
+    48,
+    6
+   ],
+   [
+    "韓文高級班(6級)",
+    48,
+    6
+   ],
+   [
+    "Conversation",
+    null,
+    3
+   ],
+   [
+    "Listening",
+    null,
+    3
+   ],
+   [
+    "Vocabulary",
+    null,
+    3
+   ],
+   [
+    "Reading",
+    null,
+    3
+   ],
+   [
+    "Writing",
+    null,
+    3
+   ],
+   [
+    "Grammar",
+    null,
+    3
+   ],
+   [
+    "Idioms",
+    null,
+    3
+   ],
+   [
+    "TE",
+    null,
+    3
+   ],
+   [
+    "IELTS",
+    null,
+    3
+   ],
+   [
+    "TOEFL",
+    null,
+    3
+   ]
+  ]
+ },
+ {
+  "name": "N1自律學習與應用",
+  "grp": "日文",
+  "months": 5,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N1自律學習與應用",
+    34,
+    5
+   ]
+  ]
+ },
+ {
+  "name": "N2學習策略使用",
+  "grp": "日文",
+  "months": 7,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N2學習策略使用",
+    48,
+    7
+   ]
+  ]
+ },
+ {
+  "name": "N3-N1*",
+  "grp": "日文",
+  "months": 16,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N3讀解聽解導入",
+    48,
+    16
+   ],
+   [
+    "N2學習策略使用",
+    48,
+    16
+   ],
+   [
+    "N1自律學習與應用",
+    34,
+    16
+   ]
+  ]
+ },
+ {
+  "name": "N3-N2",
+  "grp": "日文",
+  "months": 12,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N3讀解聽解導入",
+    48,
+    12
+   ],
+   [
+    "N2學習策略使用",
+    48,
+    12
+   ]
+  ]
+ },
+ {
+  "name": "N3讀解聽解導入",
+  "grp": "日文",
+  "months": 7,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N3讀解聽解導入",
+    48,
+    7
+   ]
+  ]
+ },
+ {
+  "name": "N4-N2",
+  "grp": "日文",
+  "months": 7,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N4日文進階班進階一",
+    30,
+    4
+   ],
+   [
+    "N4日文進階班進階二",
+    30,
+    4
+   ],
+   [
+    "N3讀解聽解導入",
+    48,
+    6
+   ],
+   [
+    "N2學習策略使用",
+    48,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "N4日文進階班",
+  "grp": "日文",
+  "months": 4,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N4日文進階班進階一",
+    30,
+    4
+   ],
+   [
+    "N4日文進階班進階二",
+    30,
+    4
+   ]
+  ]
+ },
+ {
+  "name": "N4日文進階班進階二",
+  "grp": "日文",
+  "months": 3,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": false,
+  "note": "",
+  "subjects": [
+   [
+    "N4日文進階班進階二",
+    30,
+    3
+   ]
+  ]
+ },
+ {
+  "name": "N5-N1*",
+  "grp": "日文",
+  "months": 29,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    24,
+    6
+   ],
+   [
+    "N5日文初級班初級二",
+    26,
+    6
+   ],
+   [
+    "N4日文進階班進階一",
+    24,
+    6
+   ],
+   [
+    "N4日文進階班進階二",
+    26,
+    6
+   ],
+   [
+    "N3讀解聽解導入",
+    48,
+    6
+   ],
+   [
+    "N2學習策略使用",
+    48,
+    6
+   ],
+   [
+    "N1自律學習與應用",
+    34,
+    4
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "N5-N2",
+  "grp": "日文",
+  "months": 8,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    30,
+    8
+   ],
+   [
+    "N5日文初級班初級二",
+    30,
+    8
+   ],
+   [
+    "N4日文進階班進階一",
+    30,
+    8
+   ],
+   [
+    "N4日文進階班進階二",
+    30,
+    8
+   ],
+   [
+    "N3讀解聽解導入",
+    48,
+    6
+   ],
+   [
+    "N2學習策略使用",
+    48,
+    6
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "N5-N2*",
+  "grp": "日文",
+  "months": 25,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    24,
+    6
+   ],
+   [
+    "N5日文初級班初級二",
+    26,
+    6
+   ],
+   [
+    "N4日文進階班進階一",
+    24,
+    6
+   ],
+   [
+    "N4日文進階班進階二",
+    26,
+    6
+   ],
+   [
+    "N3讀解聽解導入",
+    48,
+    6
+   ],
+   [
+    "N2學習策略使用",
+    48,
+    6
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "N5-N3",
+  "grp": "日文",
+  "months": 7,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    30,
+    4
+   ],
+   [
+    "N5日文初級班初級二",
+    30,
+    4
+   ],
+   [
+    "N4日文進階班進階一",
+    30,
+    4
+   ],
+   [
+    "N4日文進階班進階二",
+    30,
+    4
+   ],
+   [
+    "N3讀解聽解導入",
+    48,
+    6
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "N5-N3*",
+  "grp": "日文",
+  "months": 19,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    24,
+    6
+   ],
+   [
+    "N5日文初級班初級二",
+    26,
+    6
+   ],
+   [
+    "N4日文進階班進階一",
+    24,
+    6
+   ],
+   [
+    "N4日文進階班進階二",
+    26,
+    6
+   ],
+   [
+    "N3讀解聽解導入",
+    48,
+    6
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "N5-N4",
+  "grp": "日文",
+  "months": 7,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    30,
+    4
+   ],
+   [
+    "N5日文初級班初級二",
+    30,
+    4
+   ],
+   [
+    "N4日文進階班進階一",
+    30,
+    4
+   ],
+   [
+    "N4日文進階班進階二",
+    30,
+    4
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "N5-N4*",
+  "grp": "日文",
+  "months": 13,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    24,
+    13
+   ],
+   [
+    "N5日文初級班初級二",
+    26,
+    13
+   ],
+   [
+    "N4日文進階班進階一",
+    24,
+    13
+   ],
+   [
+    "N4日文進階班進階二",
+    26,
+    13
+   ],
+   [
+    "日語發音",
+    6,
+    13
+   ]
+  ]
+ },
+ {
+  "name": "N5初級",
+  "grp": "日文",
+  "months": 7,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    30,
+    4
+   ],
+   [
+    "N5日文初級班初級二",
+    30,
+    4
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "N5初級班",
+  "grp": "日文",
+  "months": 8,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    30,
+    8
+   ],
+   [
+    "N5日文初級班初級二",
+    30,
+    8
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "N5日文初級班初級一",
+  "grp": "日文",
+  "months": 4,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    30,
+    4
+   ]
+  ]
+ },
+ {
+  "name": "N5日文初級班初級二",
+  "grp": "日文",
+  "months": 3,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級二",
+    30,
+    3
+   ]
+  ]
+ },
+ {
+  "name": "TE/JP雙修(24M)",
+  "grp": "雙修／多科",
+  "months": 24,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    24
+   ],
+   [
+    "Listening",
+    null,
+    24
+   ],
+   [
+    "Vocabulary",
+    null,
+    24
+   ],
+   [
+    "Reading",
+    null,
+    24
+   ],
+   [
+    "Writing",
+    null,
+    24
+   ],
+   [
+    "Grammar",
+    null,
+    24
+   ],
+   [
+    "Idioms",
+    null,
+    24
+   ],
+   [
+    "TE",
+    null,
+    null
+   ],
+   [
+    "N5日文初級班初級一",
+    null,
+    24
+   ],
+   [
+    "N5日文初級班初級二",
+    null,
+    24
+   ],
+   [
+    "N4日文進階班進階一",
+    null,
+    24
+   ],
+   [
+    "N4日文進階班進階二",
+    null,
+    24
+   ],
+   [
+    "N3讀解聽解導入",
+    null,
+    24
+   ],
+   [
+    "N2學習策略使用",
+    null,
+    24
+   ],
+   [
+    "N1自律學習與應用",
+    null,
+    24
+   ],
+   [
+    "日語發音",
+    null,
+    24
+   ]
+  ]
+ },
+ {
+  "name": "TE/KOR雙修24M",
+  "grp": "雙修／多科",
+  "months": 24,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    2,
+    24
+   ],
+   [
+    "韓文初級班(2級)",
+    0,
+    24
+   ],
+   [
+    "韓文中級班(3級)",
+    0,
+    24
+   ],
+   [
+    "韓文中級班(4級)",
+    0,
+    24
+   ],
+   [
+    "韓文中高級班(5級)",
+    0,
+    24
+   ],
+   [
+    "韓文高級班(6級)",
+    0,
+    24
+   ],
+   [
+    "Conversation",
+    1,
+    24
+   ],
+   [
+    "Listening",
+    0,
+    24
+   ],
+   [
+    "Vocabulary",
+    1,
+    24
+   ],
+   [
+    "Reading",
+    1,
+    24
+   ],
+   [
+    "Writing",
+    0,
+    24
+   ],
+   [
+    "Grammar",
+    1,
+    24
+   ],
+   [
+    "Idioms",
+    0,
+    24
+   ],
+   [
+    "TE",
+    0,
+    24
+   ],
+   [
+    "韓語發音",
+    0,
+    24
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位192+KOR1-3",
+  "grp": "雙修／多科",
+  "months": 12,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    80,
+    10
+   ],
+   [
+    "韓文初級班(2級)",
+    80,
+    10
+   ],
+   [
+    "韓文中級班(3級)",
+    80,
+    10
+   ],
+   [
+    "Conversation",
+    24,
+    12
+   ],
+   [
+    "Listening",
+    24,
+    12
+   ],
+   [
+    "Vocabulary",
+    24,
+    12
+   ],
+   [
+    "Reading",
+    24,
+    12
+   ],
+   [
+    "Writing",
+    24,
+    12
+   ],
+   [
+    "Grammar",
+    24,
+    12
+   ],
+   [
+    "Idioms",
+    24,
+    12
+   ],
+   [
+    "TE",
+    24,
+    12
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位12M(不限)",
+  "grp": "英文",
+  "months": 12,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    12
+   ],
+   [
+    "Listening",
+    null,
+    12
+   ],
+   [
+    "Vocabulary",
+    null,
+    12
+   ],
+   [
+    "Reading",
+    null,
+    12
+   ],
+   [
+    "Writing",
+    null,
+    12
+   ],
+   [
+    "Grammar",
+    null,
+    12
+   ],
+   [
+    "Idioms",
+    null,
+    10
+   ],
+   [
+    "TE",
+    null,
+    12
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位12M不限",
+  "grp": "英文",
+  "months": 12,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    12
+   ],
+   [
+    "Listening",
+    null,
+    12
+   ],
+   [
+    "Vocabulary",
+    null,
+    12
+   ],
+   [
+    "Reading",
+    null,
+    12
+   ],
+   [
+    "Writing",
+    null,
+    12
+   ],
+   [
+    "Grammar",
+    null,
+    12
+   ],
+   [
+    "Idioms",
+    null,
+    12
+   ],
+   [
+    "TE",
+    null,
+    12
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位12堂",
+  "grp": "英文",
+  "months": 1,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    1,
+    1
+   ],
+   [
+    "Listening",
+    1,
+    1
+   ],
+   [
+    "Vocabulary",
+    1,
+    1
+   ],
+   [
+    "Reading",
+    1,
+    1
+   ],
+   [
+    "Writing",
+    5,
+    1
+   ],
+   [
+    "Grammar",
+    1,
+    1
+   ],
+   [
+    "Idioms",
+    1,
+    1
+   ],
+   [
+    "TE",
+    1,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位192+KOR1-2",
+  "grp": "雙修／多科",
+  "months": 12,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    80,
+    10
+   ],
+   [
+    "韓文初級班(2級)",
+    80,
+    10
+   ],
+   [
+    "Conversation",
+    24,
+    12
+   ],
+   [
+    "Listening",
+    24,
+    12
+   ],
+   [
+    "Vocabulary",
+    24,
+    12
+   ],
+   [
+    "Reading",
+    24,
+    12
+   ],
+   [
+    "Writing",
+    24,
+    12
+   ],
+   [
+    "Grammar",
+    24,
+    12
+   ],
+   [
+    "Idioms",
+    24,
+    12
+   ],
+   [
+    "TE",
+    24,
+    12
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位192堂",
+  "grp": "英文",
+  "months": 12,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    24,
+    12
+   ],
+   [
+    "Listening",
+    24,
+    12
+   ],
+   [
+    "Vocabulary",
+    24,
+    12
+   ],
+   [
+    "Reading",
+    24,
+    12
+   ],
+   [
+    "Writing",
+    24,
+    12
+   ],
+   [
+    "Grammar",
+    24,
+    12
+   ],
+   [
+    "Idioms",
+    24,
+    12
+   ],
+   [
+    "TE",
+    24,
+    12
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位192堂+IELTS一期",
+  "grp": "英文",
+  "months": 12,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    24,
+    12
+   ],
+   [
+    "Listening",
+    28,
+    12
+   ],
+   [
+    "Vocabulary",
+    28,
+    12
+   ],
+   [
+    "Reading",
+    28,
+    12
+   ],
+   [
+    "Writing",
+    28,
+    12
+   ],
+   [
+    "Grammar",
+    28,
+    12
+   ],
+   [
+    "Idioms",
+    28,
+    12
+   ],
+   [
+    "IELTS",
+    24,
+    3
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位192堂+JPN5-N3",
+  "grp": "雙修／多科",
+  "months": 12,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    24,
+    12
+   ],
+   [
+    "Listening",
+    24,
+    12
+   ],
+   [
+    "Vocabulary",
+    24,
+    12
+   ],
+   [
+    "Reading",
+    24,
+    12
+   ],
+   [
+    "Writing",
+    24,
+    12
+   ],
+   [
+    "Grammar",
+    24,
+    12
+   ],
+   [
+    "Idioms",
+    24,
+    12
+   ],
+   [
+    "TE",
+    24,
+    12
+   ],
+   [
+    "N5日文初級班初級一",
+    30,
+    4
+   ],
+   [
+    "N5日文初級班初級二",
+    30,
+    4
+   ],
+   [
+    "N4日文進階班進階一",
+    30,
+    4
+   ],
+   [
+    "N4日文進階班進階二",
+    30,
+    4
+   ],
+   [
+    "N3讀解聽解導入",
+    48,
+    6
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位1M(不限/w)*",
+  "grp": "英文",
+  "months": 1,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    1
+   ],
+   [
+    "Listening",
+    null,
+    1
+   ],
+   [
+    "Reading",
+    null,
+    1
+   ],
+   [
+    "Writing",
+    null,
+    1
+   ],
+   [
+    "Grammar",
+    null,
+    1
+   ],
+   [
+    "Idioms",
+    null,
+    1
+   ],
+   [
+    "TE",
+    null,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位25堂(3M)*",
+  "grp": "英文",
+  "months": 3,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    10,
+    3
+   ],
+   [
+    "Listening",
+    0,
+    3
+   ],
+   [
+    "Vocabulary",
+    0,
+    3
+   ],
+   [
+    "Reading",
+    5,
+    3
+   ],
+   [
+    "Writing",
+    0,
+    3
+   ],
+   [
+    "Grammar",
+    10,
+    3
+   ],
+   [
+    "Idioms",
+    0,
+    3
+   ],
+   [
+    "TE",
+    0,
+    3
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位288+96堂",
+  "grp": "英文",
+  "months": 12,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    24,
+    12
+   ],
+   [
+    "Listening",
+    24,
+    12
+   ],
+   [
+    "Vocabulary",
+    24,
+    12
+   ],
+   [
+    "Reading",
+    24,
+    12
+   ],
+   [
+    "Writing",
+    24,
+    12
+   ],
+   [
+    "Grammar",
+    24,
+    12
+   ],
+   [
+    "Idioms",
+    24,
+    12
+   ],
+   [
+    "TE",
+    24,
+    12
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位288堂",
+  "grp": "英文",
+  "months": 24,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    36,
+    24
+   ],
+   [
+    "Listening",
+    36,
+    24
+   ],
+   [
+    "Vocabulary",
+    36,
+    24
+   ],
+   [
+    "Reading",
+    36,
+    24
+   ],
+   [
+    "Writing",
+    36,
+    24
+   ],
+   [
+    "Grammar",
+    36,
+    24
+   ],
+   [
+    "Idioms",
+    36,
+    24
+   ],
+   [
+    "TE",
+    36,
+    24
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位288堂(18M)*",
+  "grp": "英文",
+  "months": 18,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    36,
+    18
+   ],
+   [
+    "Listening",
+    36,
+    18
+   ],
+   [
+    "Vocabulary",
+    36,
+    18
+   ],
+   [
+    "Reading",
+    36,
+    18
+   ],
+   [
+    "Writing",
+    36,
+    18
+   ],
+   [
+    "Grammar",
+    36,
+    18
+   ],
+   [
+    "Idioms",
+    36,
+    18
+   ],
+   [
+    "TE",
+    36,
+    18
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位2M(不限/w)*",
+  "grp": "英文",
+  "months": 2,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    2
+   ],
+   [
+    "Listening",
+    null,
+    2
+   ],
+   [
+    "Vocabulary",
+    null,
+    2
+   ],
+   [
+    "Reading",
+    null,
+    2
+   ],
+   [
+    "Writing",
+    null,
+    2
+   ],
+   [
+    "Grammar",
+    null,
+    2
+   ],
+   [
+    "Idioms",
+    null,
+    2
+   ],
+   [
+    "TE",
+    null,
+    2
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位388堂(24M)*",
+  "grp": "英文",
+  "months": 24,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    48,
+    24
+   ],
+   [
+    "Listening",
+    48,
+    24
+   ],
+   [
+    "Vocabulary",
+    49,
+    24
+   ],
+   [
+    "Reading",
+    49,
+    24
+   ],
+   [
+    "Writing",
+    49,
+    24
+   ],
+   [
+    "Grammar",
+    49,
+    24
+   ],
+   [
+    "Idioms",
+    48,
+    24
+   ],
+   [
+    "TE",
+    48,
+    24
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位3M(不限)",
+  "grp": "英文",
+  "months": 3,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    3
+   ],
+   [
+    "Listening",
+    null,
+    3
+   ],
+   [
+    "Vocabulary",
+    null,
+    3
+   ],
+   [
+    "Reading",
+    null,
+    3
+   ],
+   [
+    "Writing",
+    null,
+    3
+   ],
+   [
+    "Grammar",
+    null,
+    3
+   ],
+   [
+    "Idioms",
+    null,
+    3
+   ],
+   [
+    "TE",
+    null,
+    3
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位45堂6M",
+  "grp": "英文",
+  "months": 6,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    6,
+    6
+   ],
+   [
+    "Listening",
+    6,
+    6
+   ],
+   [
+    "Vocabulary",
+    6,
+    6
+   ],
+   [
+    "Reading",
+    6,
+    6
+   ],
+   [
+    "Writing",
+    5,
+    6
+   ],
+   [
+    "Grammar",
+    6,
+    6
+   ],
+   [
+    "Idioms",
+    5,
+    6
+   ],
+   [
+    "TE",
+    5,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位48堂(3M)*",
+  "grp": "英文",
+  "months": 3,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    5,
+    3
+   ],
+   [
+    "Listening",
+    5,
+    3
+   ],
+   [
+    "Vocabulary",
+    5,
+    3
+   ],
+   [
+    "Reading",
+    5,
+    3
+   ],
+   [
+    "Writing",
+    8,
+    3
+   ],
+   [
+    "Grammar",
+    5,
+    3
+   ],
+   [
+    "Idioms",
+    5,
+    3
+   ],
+   [
+    "TE",
+    5,
+    3
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位60堂",
+  "grp": "英文",
+  "months": 6,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    5,
+    6
+   ],
+   [
+    "Listening",
+    5,
+    6
+   ],
+   [
+    "Vocabulary",
+    5,
+    6
+   ],
+   [
+    "Reading",
+    5,
+    6
+   ],
+   [
+    "Writing",
+    25,
+    6
+   ],
+   [
+    "Grammar",
+    5,
+    6
+   ],
+   [
+    "Idioms",
+    5,
+    6
+   ],
+   [
+    "TE",
+    5,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位96堂",
+  "grp": "英文",
+  "months": 6,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    12,
+    6
+   ],
+   [
+    "Listening",
+    12,
+    6
+   ],
+   [
+    "Vocabulary",
+    12,
+    6
+   ],
+   [
+    "Reading",
+    12,
+    6
+   ],
+   [
+    "Writing",
+    12,
+    6
+   ],
+   [
+    "Grammar",
+    12,
+    6
+   ],
+   [
+    "Idioms",
+    12,
+    6
+   ],
+   [
+    "TE",
+    12,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位96堂(6M)*",
+  "grp": "英文",
+  "months": 6,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    12,
+    6
+   ],
+   [
+    "Listening",
+    12,
+    6
+   ],
+   [
+    "Vocabulary",
+    12,
+    6
+   ],
+   [
+    "Reading",
+    12,
+    6
+   ],
+   [
+    "Writing",
+    12,
+    6
+   ],
+   [
+    "Grammar",
+    12,
+    6
+   ],
+   [
+    "Idioms",
+    12,
+    6
+   ],
+   [
+    "TE",
+    12,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位96堂+JP-N5",
+  "grp": "雙修／多科",
+  "months": 6,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    12,
+    6
+   ],
+   [
+    "Listening",
+    12,
+    6
+   ],
+   [
+    "Vocabulary",
+    12,
+    6
+   ],
+   [
+    "Reading",
+    12,
+    6
+   ],
+   [
+    "Writing",
+    12,
+    6
+   ],
+   [
+    "Grammar",
+    12,
+    6
+   ],
+   [
+    "Idioms",
+    12,
+    6
+   ],
+   [
+    "TE",
+    12,
+    6
+   ],
+   [
+    "N5日文初級班初級一",
+    30,
+    4
+   ],
+   [
+    "N5日文初級班初級二",
+    30,
+    4
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位N5(堂數制)",
+  "grp": "雙修／多科",
+  "months": 6,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    6,
+    6
+   ],
+   [
+    "Listening",
+    6,
+    6
+   ],
+   [
+    "Vocabulary",
+    6,
+    6
+   ],
+   [
+    "Reading",
+    6,
+    6
+   ],
+   [
+    "Writing",
+    6,
+    6
+   ],
+   [
+    "Grammar",
+    6,
+    6
+   ],
+   [
+    "Idioms",
+    6,
+    6
+   ],
+   [
+    "TE",
+    6,
+    6
+   ],
+   [
+    "N5日文初級班初級一",
+    21,
+    6
+   ],
+   [
+    "N5日文初級班初級二",
+    21,
+    6
+   ],
+   [
+    "日語發音",
+    6,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位6M不限",
+  "grp": "英文",
+  "months": 6,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    6
+   ],
+   [
+    "Listening",
+    null,
+    6
+   ],
+   [
+    "Vocabulary",
+    null,
+    6
+   ],
+   [
+    "Reading",
+    null,
+    6
+   ],
+   [
+    "Writing",
+    null,
+    6
+   ],
+   [
+    "Grammar",
+    null,
+    6
+   ],
+   [
+    "Idioms",
+    null,
+    6
+   ],
+   [
+    "TE",
+    null,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "TE全方位終身班",
+  "grp": "英文",
+  "months": 0,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "終身班（不限期限）",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    9999
+   ],
+   [
+    "Listening",
+    null,
+    9999
+   ],
+   [
+    "Vocabulary",
+    null,
+    9999
+   ],
+   [
+    "Reading",
+    null,
+    9999
+   ],
+   [
+    "Writing",
+    null,
+    9999
+   ],
+   [
+    "Grammar",
+    null,
+    9999
+   ],
+   [
+    "Idioms",
+    null,
+    9999
+   ],
+   [
+    "TE",
+    null,
+    9999
+   ]
+  ]
+ },
+ {
+  "name": "TF3M保證班",
+  "grp": "英文",
+  "months": 3,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    3
+   ],
+   [
+    "Listening",
+    null,
+    3
+   ],
+   [
+    "Vocabulary",
+    null,
+    3
+   ],
+   [
+    "Reading",
+    null,
+    3
+   ],
+   [
+    "Writing",
+    null,
+    3
+   ],
+   [
+    "Grammar",
+    null,
+    3
+   ],
+   [
+    "Idioms",
+    null,
+    3
+   ],
+   [
+    "TE",
+    null,
+    3
+   ],
+   [
+    "TOEFL",
+    null,
+    3
+   ]
+  ]
+ },
+ {
+  "name": "全方位96堂",
+  "grp": "英文",
+  "months": 6,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    16,
+    6
+   ],
+   [
+    "Listening",
+    16,
+    6
+   ],
+   [
+    "Vocabulary",
+    16,
+    6
+   ],
+   [
+    "Reading",
+    16,
+    6
+   ],
+   [
+    "Writing",
+    0,
+    6
+   ],
+   [
+    "Grammar",
+    16,
+    6
+   ],
+   [
+    "Idioms",
+    16,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "台灣銀行專案",
+  "grp": "雙修／多科",
+  "months": 6,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    null,
+    6
+   ],
+   [
+    "韓文初級班(2級)",
+    null,
+    6
+   ],
+   [
+    "韓文中級班(3級)",
+    null,
+    6
+   ],
+   [
+    "韓文中級班(4級)",
+    null,
+    6
+   ],
+   [
+    "韓文中高級班(5級)",
+    null,
+    6
+   ],
+   [
+    "韓文高級班(6級)",
+    null,
+    6
+   ],
+   [
+    "Conversation",
+    null,
+    6
+   ],
+   [
+    "Listening",
+    null,
+    6
+   ],
+   [
+    "Vocabulary",
+    null,
+    6
+   ],
+   [
+    "Reading",
+    null,
+    6
+   ],
+   [
+    "Writing",
+    null,
+    6
+   ],
+   [
+    "Grammar",
+    null,
+    6
+   ],
+   [
+    "Idioms",
+    null,
+    6
+   ],
+   [
+    "TE",
+    null,
+    6
+   ],
+   [
+    "N5日文初級班初級一",
+    null,
+    6
+   ],
+   [
+    "N5日文初級班初級二",
+    null,
+    6
+   ],
+   [
+    "N4日文進階班進階一",
+    null,
+    6
+   ],
+   [
+    "N4日文進階班進階二",
+    null,
+    6
+   ],
+   [
+    "N3讀解聽解導入",
+    null,
+    6
+   ],
+   [
+    "N2學習策略使用",
+    null,
+    6
+   ],
+   [
+    "N1自律學習與應用",
+    null,
+    6
+   ],
+   [
+    "韓語發音",
+    null,
+    6
+   ],
+   [
+    "日語發音",
+    null,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "日文密集班1W/6堂(6M)",
+  "grp": "日文",
+  "months": 6,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    2,
+    1
+   ],
+   [
+    "N5日文初級班初級二",
+    2,
+    1
+   ],
+   [
+    "N4日文進階班進階一",
+    2,
+    1
+   ],
+   [
+    "N4日文進階班進階二",
+    0,
+    1
+   ],
+   [
+    "N3讀解聽解導入",
+    0,
+    1
+   ],
+   [
+    "N2學習策略使用",
+    0,
+    1
+   ],
+   [
+    "N1自律學習與應用",
+    0,
+    1
+   ],
+   [
+    "日語發音",
+    0,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "日文終身班",
+  "grp": "日文",
+  "months": 0,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "終身班（不限期限）",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    null,
+    9999
+   ],
+   [
+    "N5日文初級班初級二",
+    null,
+    9999
+   ],
+   [
+    "N4日文進階班進階一",
+    null,
+    9999
+   ],
+   [
+    "N4日文進階班進階二",
+    null,
+    9999
+   ],
+   [
+    "N3讀解聽解導入",
+    null,
+    9999
+   ],
+   [
+    "N2學習策略使用",
+    null,
+    9999
+   ],
+   [
+    "N1自律學習與應用",
+    null,
+    9999
+   ],
+   [
+    "日語發音",
+    null,
+    9999
+   ]
+  ]
+ },
+ {
+  "name": "日韓(堂數制)",
+  "grp": "雙修／多科",
+  "months": 6,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    null,
+    null
+   ],
+   [
+    "韓文初級班(2級)",
+    null,
+    null
+   ],
+   [
+    "韓文中級班(3級)",
+    null,
+    null
+   ],
+   [
+    "韓文中級班(4級)",
+    null,
+    null
+   ],
+   [
+    "韓文中高級班(5級)",
+    null,
+    null
+   ],
+   [
+    "韓文高級班(6級)",
+    null,
+    null
+   ],
+   [
+    "N5日文初級班初級一",
+    null,
+    null
+   ],
+   [
+    "N5日文初級班初級二",
+    null,
+    null
+   ],
+   [
+    "N4日文進階班進階一",
+    null,
+    null
+   ],
+   [
+    "N4日文進階班進階二",
+    null,
+    null
+   ],
+   [
+    "N3讀解聽解導入",
+    null,
+    null
+   ],
+   [
+    "N2學習策略使用",
+    null,
+    null
+   ],
+   [
+    "N1自律學習與應用",
+    null,
+    null
+   ],
+   [
+    "韓語發音",
+    null,
+    null
+   ],
+   [
+    "日語發音",
+    null,
+    null
+   ]
+  ]
+ },
+ {
+  "name": "日韓雙語密集班(24M)",
+  "grp": "雙修／多科",
+  "months": 24,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    1,
+    1
+   ],
+   [
+    "韓文初級班(2級)",
+    1,
+    1
+   ],
+   [
+    "韓文中級班(3級)",
+    1,
+    1
+   ],
+   [
+    "韓文中級班(4級)",
+    1,
+    1
+   ],
+   [
+    "韓文中高級班(5級)",
+    1,
+    1
+   ],
+   [
+    "韓文高級班(6級)",
+    1,
+    1
+   ],
+   [
+    "N5日文初級班初級一",
+    1,
+    1
+   ],
+   [
+    "N5日文初級班初級二",
+    1,
+    1
+   ],
+   [
+    "N4日文進階班進階一",
+    1,
+    1
+   ],
+   [
+    "N4日文進階班進階二",
+    1,
+    1
+   ],
+   [
+    "N3讀解聽解導入",
+    1,
+    1
+   ],
+   [
+    "N2學習策略使用",
+    1,
+    1
+   ],
+   [
+    "N1自律學習與應用",
+    1,
+    1
+   ],
+   [
+    "韓語發音",
+    1,
+    1
+   ],
+   [
+    "日語發音",
+    2,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "日韓雙語密集班(12M)",
+  "grp": "雙修／多科",
+  "months": 12,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    1,
+    1
+   ],
+   [
+    "韓文初級班(2級)",
+    1,
+    1
+   ],
+   [
+    "韓文中級班(3級)",
+    1,
+    1
+   ],
+   [
+    "韓文中級班(4級)",
+    1,
+    1
+   ],
+   [
+    "韓文中高級班(5級)",
+    1,
+    1
+   ],
+   [
+    "韓文高級班(6級)",
+    1,
+    1
+   ],
+   [
+    "N5日文初級班初級一",
+    1,
+    1
+   ],
+   [
+    "N5日文初級班初級二",
+    1,
+    1
+   ],
+   [
+    "N4日文進階班進階一",
+    1,
+    1
+   ],
+   [
+    "N4日文進階班進階二",
+    1,
+    1
+   ],
+   [
+    "N3讀解聽解導入",
+    1,
+    1
+   ],
+   [
+    "N2學習策略使用",
+    1,
+    1
+   ],
+   [
+    "N1自律學習與應用",
+    1,
+    1
+   ],
+   [
+    "韓語發音",
+    1,
+    1
+   ],
+   [
+    "日語發音",
+    1,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "英/日雙修9H/W(12M)",
+  "grp": "雙修／多科",
+  "months": 12,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    1,
+    1
+   ],
+   [
+    "Listening",
+    0,
+    1
+   ],
+   [
+    "Vocabulary",
+    1,
+    1
+   ],
+   [
+    "Reading",
+    1,
+    1
+   ],
+   [
+    "Writing",
+    0,
+    1
+   ],
+   [
+    "Grammar",
+    1,
+    1
+   ],
+   [
+    "Idioms",
+    0,
+    1
+   ],
+   [
+    "TE",
+    0,
+    1
+   ],
+   [
+    "N5日文初級班初級一",
+    2,
+    1
+   ],
+   [
+    "N5日文初級班初級二",
+    0,
+    1
+   ],
+   [
+    "N4日文進階班進階一",
+    0,
+    1
+   ],
+   [
+    "N4日文進階班進階二",
+    0,
+    1
+   ],
+   [
+    "N3讀解聽解導入",
+    0,
+    1
+   ],
+   [
+    "N2學習策略使用",
+    0,
+    1
+   ],
+   [
+    "N1自律學習與應用",
+    0,
+    1
+   ],
+   [
+    "日語發音",
+    0,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "英/韓密集班9H/W(6M)",
+  "grp": "雙修／多科",
+  "months": 6,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    1,
+    1
+   ],
+   [
+    "韓文初級班(2級)",
+    1,
+    1
+   ],
+   [
+    "韓文中級班(3級)",
+    1,
+    1
+   ],
+   [
+    "韓文中級班(4級)",
+    1,
+    1
+   ],
+   [
+    "韓文中高級班(5級)",
+    1,
+    1
+   ],
+   [
+    "韓文高級班(6級)",
+    1,
+    1
+   ],
+   [
+    "Conversation",
+    1,
+    1
+   ],
+   [
+    "Listening",
+    1,
+    1
+   ],
+   [
+    "Vocabulary",
+    1,
+    1
+   ],
+   [
+    "Reading",
+    1,
+    1
+   ],
+   [
+    "Writing",
+    1,
+    1
+   ],
+   [
+    "Grammar",
+    1,
+    1
+   ],
+   [
+    "Idioms",
+    1,
+    1
+   ],
+   [
+    "TE",
+    1,
+    1
+   ],
+   [
+    "韓語發音",
+    1,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "英/韓雙修9H/W(12M)",
+  "grp": "雙修／多科",
+  "months": 12,
+  "can_exam": false,
+  "can_cloud": true,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    0,
+    12
+   ],
+   [
+    "韓文初級班(2級)",
+    0,
+    12
+   ],
+   [
+    "韓文中級班(3級)",
+    0,
+    12
+   ],
+   [
+    "韓文中級班(4級)",
+    0,
+    12
+   ],
+   [
+    "韓文中高級班(5級)",
+    0,
+    12
+   ],
+   [
+    "韓文高級班(6級)",
+    0,
+    12
+   ],
+   [
+    "Conversation",
+    1,
+    12
+   ],
+   [
+    "Listening",
+    0,
+    12
+   ],
+   [
+    "Vocabulary",
+    1,
+    12
+   ],
+   [
+    "Reading",
+    1,
+    12
+   ],
+   [
+    "Writing",
+    0,
+    12
+   ],
+   [
+    "Biz",
+    0,
+    12
+   ],
+   [
+    "Grammar",
+    1,
+    12
+   ],
+   [
+    "Idioms",
+    0,
+    12
+   ],
+   [
+    "TE",
+    0,
+    12
+   ],
+   [
+    "韓語發音",
+    2,
+    12
+   ]
+  ]
+ },
+ {
+  "name": "英日(堂數制)",
+  "grp": "雙修／多科",
+  "months": 6,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    null
+   ],
+   [
+    "Listening",
+    null,
+    null
+   ],
+   [
+    "Vocabulary",
+    null,
+    null
+   ],
+   [
+    "Reading",
+    null,
+    null
+   ],
+   [
+    "Writing",
+    null,
+    null
+   ],
+   [
+    "Grammar",
+    null,
+    null
+   ],
+   [
+    "Idioms",
+    null,
+    null
+   ],
+   [
+    "TE",
+    null,
+    null
+   ],
+   [
+    "N5日文初級班初級一",
+    null,
+    null
+   ],
+   [
+    "N5日文初級班初級二",
+    null,
+    null
+   ],
+   [
+    "N4日文進階班進階一",
+    null,
+    null
+   ],
+   [
+    "N4日文進階班進階二",
+    null,
+    null
+   ],
+   [
+    "N3讀解聽解導入",
+    null,
+    null
+   ],
+   [
+    "N2學習策略使用",
+    null,
+    null
+   ],
+   [
+    "N1自律學習與應用",
+    null,
+    null
+   ],
+   [
+    "日語發音",
+    null,
+    null
+   ]
+  ]
+ },
+ {
+  "name": "英日韓3修(限內部點選使用)",
+  "grp": "雙修／多科",
+  "months": 30,
+  "can_exam": true,
+  "can_cloud": true,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    null,
+    null
+   ],
+   [
+    "韓文初級班(2級)",
+    null,
+    null
+   ],
+   [
+    "韓文中級班(3級)",
+    null,
+    null
+   ],
+   [
+    "韓文中級班(4級)",
+    null,
+    null
+   ],
+   [
+    "韓文中高級班(5級)",
+    null,
+    null
+   ],
+   [
+    "韓文高級班(6級)",
+    null,
+    null
+   ],
+   [
+    "Conversation",
+    null,
+    null
+   ],
+   [
+    "Listening",
+    null,
+    null
+   ],
+   [
+    "Vocabulary",
+    null,
+    null
+   ],
+   [
+    "Reading",
+    null,
+    null
+   ],
+   [
+    "Writing",
+    null,
+    null
+   ],
+   [
+    "Grammar",
+    null,
+    null
+   ],
+   [
+    "Idioms",
+    null,
+    null
+   ],
+   [
+    "TE",
+    null,
+    null
+   ],
+   [
+    "N5日文初級班初級一",
+    null,
+    null
+   ],
+   [
+    "N5日文初級班初級二",
+    null,
+    null
+   ],
+   [
+    "N4日文進階班進階一",
+    null,
+    null
+   ],
+   [
+    "N4日文進階班進階二",
+    null,
+    null
+   ],
+   [
+    "N3讀解聽解導入",
+    null,
+    null
+   ],
+   [
+    "N2學習策略使用",
+    null,
+    null
+   ],
+   [
+    "N1自律學習與應用",
+    null,
+    null
+   ],
+   [
+    "IELTS",
+    null,
+    null
+   ],
+   [
+    "韓語發音",
+    null,
+    null
+   ],
+   [
+    "日語發音",
+    null,
+    null
+   ],
+   [
+    "TOEFL",
+    null,
+    null
+   ]
+  ]
+ },
+ {
+  "name": "英日韓3修堂數制(限內部點選使用)",
+  "grp": "雙修／多科",
+  "months": 24,
+  "can_exam": true,
+  "can_cloud": true,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    80,
+    10
+   ],
+   [
+    "韓文初級班(2級)",
+    80,
+    10
+   ],
+   [
+    "韓文中級班(3級)",
+    80,
+    10
+   ],
+   [
+    "韓文中級班(4級)",
+    80,
+    10
+   ],
+   [
+    "韓文中高級班(5級)",
+    80,
+    10
+   ],
+   [
+    "韓文高級班(6級)",
+    80,
+    10
+   ],
+   [
+    "Conversation",
+    20,
+    12
+   ],
+   [
+    "Listening",
+    20,
+    12
+   ],
+   [
+    "Vocabulary",
+    20,
+    12
+   ],
+   [
+    "Reading",
+    20,
+    12
+   ],
+   [
+    "Writing",
+    20,
+    12
+   ],
+   [
+    "Grammar",
+    20,
+    12
+   ],
+   [
+    "Idioms",
+    20,
+    12
+   ],
+   [
+    "TE",
+    20,
+    12
+   ],
+   [
+    "N5日文初級班初級一",
+    24,
+    6
+   ],
+   [
+    "N5日文初級班初級二",
+    25,
+    6
+   ],
+   [
+    "N4日文進階班進階一",
+    25,
+    6
+   ],
+   [
+    "N4日文進階班進階二",
+    25,
+    6
+   ],
+   [
+    "N3讀解聽解導入",
+    48,
+    7
+   ],
+   [
+    "N2學習策略使用",
+    48,
+    7
+   ],
+   [
+    "N1自律學習與應用",
+    48,
+    7
+   ],
+   [
+    "IELTS",
+    20,
+    12
+   ],
+   [
+    "韓語發音",
+    6,
+    1
+   ],
+   [
+    "日語發音",
+    6,
+    1
+   ],
+   [
+    "TOEFL",
+    20,
+    12
+   ],
+   [
+    "雲端課程",
+    20,
+    24
+   ]
+  ]
+ },
+ {
+  "name": "英語密集班2M",
+  "grp": "英文",
+  "months": 2,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    null,
+    2
+   ],
+   [
+    "Listening",
+    null,
+    2
+   ],
+   [
+    "Vocabulary",
+    null,
+    2
+   ],
+   [
+    "Reading",
+    null,
+    2
+   ],
+   [
+    "Writing",
+    null,
+    2
+   ],
+   [
+    "Grammar",
+    null,
+    2
+   ],
+   [
+    "Idioms",
+    null,
+    2
+   ],
+   [
+    "TE",
+    null,
+    2
+   ]
+  ]
+ },
+ {
+  "name": "英韓(堂數制)",
+  "grp": "雙修／多科",
+  "months": 6,
+  "can_exam": true,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    null,
+    null
+   ],
+   [
+    "韓文初級班(2級)",
+    null,
+    null
+   ],
+   [
+    "韓文中級班(3級)",
+    null,
+    null
+   ],
+   [
+    "韓文中級班(4級)",
+    null,
+    null
+   ],
+   [
+    "韓文中高級班(5級)",
+    null,
+    null
+   ],
+   [
+    "韓文高級班(6級)",
+    null,
+    null
+   ],
+   [
+    "Conversation",
+    null,
+    null
+   ],
+   [
+    "Listening",
+    null,
+    null
+   ],
+   [
+    "Vocabulary",
+    null,
+    null
+   ],
+   [
+    "Reading",
+    null,
+    null
+   ],
+   [
+    "Writing",
+    null,
+    null
+   ],
+   [
+    "Grammar",
+    null,
+    null
+   ],
+   [
+    "Idioms",
+    null,
+    null
+   ],
+   [
+    "TE",
+    null,
+    null
+   ],
+   [
+    "韓語發音",
+    null,
+    null
+   ]
+  ]
+ },
+ {
+  "name": "贈課-KOR",
+  "grp": "贈課",
+  "months": 1,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    1,
+    1
+   ],
+   [
+    "韓文初級班(2級)",
+    1,
+    1
+   ],
+   [
+    "韓文中級班(3級)",
+    1,
+    1
+   ],
+   [
+    "韓文中級班(4級)",
+    1,
+    1
+   ],
+   [
+    "韓文中高級班(5級)",
+    1,
+    1
+   ],
+   [
+    "韓文高級班(6級)",
+    1,
+    11
+   ],
+   [
+    "韓語發音",
+    1,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "贈課-JP",
+  "grp": "贈課",
+  "months": 1,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "N5日文初級班初級一",
+    1,
+    1
+   ],
+   [
+    "N5日文初級班初級二",
+    1,
+    1
+   ],
+   [
+    "N4日文進階班進階一",
+    1,
+    1
+   ],
+   [
+    "N4日文進階班進階二",
+    1,
+    1
+   ],
+   [
+    "N3讀解聽解導入",
+    1,
+    1
+   ],
+   [
+    "N2學習策略使用",
+    1,
+    1
+   ],
+   [
+    "N1自律學習與應用",
+    1,
+    1
+   ],
+   [
+    "日語發音",
+    1,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "贈課-TE全方位",
+  "grp": "贈課",
+  "months": 1,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "Conversation",
+    1,
+    1
+   ],
+   [
+    "Listening",
+    1,
+    1
+   ],
+   [
+    "Vocabulary",
+    1,
+    1
+   ],
+   [
+    "Reading",
+    1,
+    1
+   ],
+   [
+    "Writing",
+    1,
+    1
+   ],
+   [
+    "Biz",
+    1,
+    1
+   ],
+   [
+    "Grammar",
+    1,
+    1
+   ],
+   [
+    "Idioms",
+    1,
+    1
+   ],
+   [
+    "TE",
+    1,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "雲端",
+  "grp": "韓文",
+  "months": 30,
+  "can_exam": true,
+  "can_cloud": true,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    0,
+    6
+   ],
+   [
+    "韓語發音",
+    1,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "韓文中級班(1級)*",
+  "grp": "韓文",
+  "months": 8,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    60,
+    8
+   ],
+   [
+    "韓語發音",
+    6,
+    8
+   ]
+  ]
+ },
+ {
+  "name": "韓文中級班(2級)*",
+  "grp": "韓文",
+  "months": 7,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(2級)",
+    60,
+    7
+   ]
+  ]
+ },
+ {
+  "name": "韓文中級班(3級)",
+  "grp": "韓文",
+  "months": 5,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文中級班(3級)",
+    80,
+    5
+   ]
+  ]
+ },
+ {
+  "name": "韓文中級班(3級)*",
+  "grp": "韓文",
+  "months": 7,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文中級班(3級)",
+    60,
+    7
+   ]
+  ]
+ },
+ {
+  "name": "韓文中級班(3級)6M",
+  "grp": "韓文",
+  "months": 6,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文中級班(3級)",
+    60,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "韓文中級班(4級)",
+  "grp": "韓文",
+  "months": 5,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文中級班(4級)",
+    80,
+    5
+   ]
+  ]
+ },
+ {
+  "name": "韓文中級班(4級)*",
+  "grp": "韓文",
+  "months": 7,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文中級班(4級)",
+    60,
+    7
+   ]
+  ]
+ },
+ {
+  "name": "韓文中級班(5級)*",
+  "grp": "韓文",
+  "months": 6,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文中高級班(5級)",
+    48,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "韓文中級班(6級)*",
+  "grp": "韓文",
+  "months": 6,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文高級班(6級)",
+    48,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "韓文初級班(2級)",
+  "grp": "韓文",
+  "months": 5,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(2級)",
+    80,
+    5
+   ]
+  ]
+ },
+ {
+  "name": "韓文密集班1W/4堂",
+  "grp": "韓文",
+  "months": 12,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文初級班(1級)",
+    1,
+    1
+   ],
+   [
+    "韓文初級班(2級)",
+    1,
+    1
+   ],
+   [
+    "韓文中級班(3級)",
+    1,
+    1
+   ],
+   [
+    "韓文中級班(4級)",
+    1,
+    1
+   ],
+   [
+    "韓文中高級班(5級)",
+    1,
+    1
+   ],
+   [
+    "韓文高級班(6級)",
+    1,
+    1
+   ],
+   [
+    "韓語發音",
+    1,
+    1
+   ]
+  ]
+ },
+ {
+  "name": "韓文高級班(6級)",
+  "grp": "韓文",
+  "months": 6,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文高級班(6級)",
+    96,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "韓文高級班（6級）＊",
+  "grp": "韓文",
+  "months": 6,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓文高級班(6級)",
+    48,
+    6
+   ]
+  ]
+ },
+ {
+  "name": "韓語發音",
+  "grp": "韓文",
+  "months": 1,
+  "can_exam": false,
+  "can_cloud": false,
+  "can_leave": false,
+  "active": true,
+  "note": "",
+  "subjects": [
+   [
+    "韓語發音",
+    6,
+    1
+   ]
+  ]
+ }
+]

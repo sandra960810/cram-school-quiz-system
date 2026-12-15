@@ -1,0 +1,54 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}{{ '新增課程' if new else '修改課程' }}｜排課選課{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.timetable') if new else url_for('cls.course_page', course_id=co.id) }}">‹ 返回</a>
+    <div class="cx-head"><h1>{{ icon('pencil') }} {{ '新增課程' if new else '修改課程' }}</h1></div>
+    {% if errs %}<ul class="cx-errs">{% for e in errs %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <form method="post" class="cx-card cx-form">
+        {{ m.csrf() }}
+        <label class="f">課程名稱</label>
+        <input type="text" name="name" value="{{ co.name }}" required maxlength="80" placeholder="例如：BBC Reading">
+        <div class="grid">
+            <div><label class="f">科目 <span class="cx-muted">（報到時從這一科扣堂）</span></label>
+                <select name="subject_id" required><option value="">請選擇</option>
+                {% for s in subjects %}<option value="{{ s.id }}" {{ 'selected' if co.subject_id == s.id }}>{{ s.grp }}・{{ s.name }}</option>{% endfor %}</select></div>
+            <div><label class="f">老師</label>
+                <select name="teacher_id"><option value="">未定</option>
+                {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if co.teacher_id == t.id }}>{{ t.name }}</option>{% endfor %}</select></div>
+        </div>
+        <label class="f">星期</label>
+        <div class="cx-checks">{% for i in range(7) %}<label class="cx-check"><input type="radio" name="weekday" value="{{ i }}" {{ 'checked' if co.weekday == i }} required> 週{{ '一二三四五六日'[i] }}</label>{% endfor %}</div>
+        <div class="grid">
+            <div><label class="f">開始時間</label><input type="time" name="start" value="{{ co.start }}" required style="width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;font:inherit"></div>
+            <div><label class="f">結束時間</label><input type="time" name="end" value="{{ co.end }}" required style="width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;font:inherit"></div>
+            <div><label class="f">每次扣幾堂</label>
+                <select name="deduct">{% for n in [1, 2, 3, 0] %}<option value="{{ n }}" {{ 'selected' if co.deduct == n }}>{{ n }} 堂{{ '（不扣堂）' if n == 0 }}</option>{% endfor %}</select></div>
+        </div>
+        <label class="f">上課方式 <span class="cx-muted">（可複選：同一門課同時開線上與校區，學生選課時再選要哪一種）</span></label>
+        <div class="cx-checks">
+            <label class="cx-check"><input type="checkbox" name="online" value="1" {{ 'checked' if '線上' in co.modes }}> 線上</label>
+            {% for b in branches %}<label class="cx-check"><input type="checkbox" name="b_{{ b.id }}" value="1" {{ 'checked' if b.name in co.modes }}> {{ b.name }}</label>{% endfor %}
+        </div>
+        <div class="grid">
+            <div><label class="f">開課日期</label><input type="date" name="start_date" value="{{ co.start_date or '' }}" required></div>
+            <div><label class="f">結束日期 <span class="cx-muted">（空白＝持續開課）</span></label><input type="date" name="end_date" value="{{ co.end_date or '' }}"></div>
+        </div>
+        <label class="f">雲端補課錄影連結 <span class="cx-muted">（學生缺課改看雲端補課時看到的連結，例如雲端硬碟資料夾）</span></label>
+        <input type="text" name="replay_url" value="{{ co.replay_url or '' }}" placeholder="https://…">
+        <details class="cx-more" {{ 'open' if co.live_url or co.meeting or co.note or co.tag or co.level or co.capacity }}><summary>更多設定（直播連結、程度、人數上限、標籤、備註）</summary>
+            <label class="f">線上直播連結</label><input type="text" name="live_url" value="{{ co.live_url or '' }}" placeholder="https://zoom.us/…">
+            <label class="f">會議號碼／密碼 <span class="cx-muted">（只有選這門課的學生看得到）</span></label><input type="text" name="meeting" value="{{ co.meeting or '' }}">
+            <div class="grid">
+                <div><label class="f">程度</label><input type="text" name="level" value="{{ co.level or '' }}" placeholder="例如：初級、TOEIC 600+"></div>
+                <div><label class="f">人數上限 <span class="cx-muted">（0＝不限）</span></label><input type="text" inputmode="numeric" name="capacity" value="{{ co.capacity or 0 }}"></div>
+                <div><label class="f">標籤</label><input type="text" name="tag" value="{{ co.tag or '' }}" placeholder="例如：新班登記中"></div>
+            </div>
+            <label class="f">備註</label><textarea name="note">{{ co.note or '' }}</textarea>
+        </details>
+        <div style="margin-top:18px"><button class="cx-btn go">{{ icon('check-circle') }} 儲存課程</button></div>
+    </form>
+</div>
+{% endblock %}

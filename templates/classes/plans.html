@@ -1,0 +1,32 @@
+{% extends 'admin/base.html' %}
+{% block title %}方案｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+<div class="cx">
+    <div class="cx-head">
+        <div><h1>{{ icon('layers') }} 方案</h1><div class="sub">方案＝每科可上幾堂＋有效期限。加給學員後成為學員自己的方案卡，之後修改方案不影響已發出的卡。</div></div>
+        <div class="cx-acts">{% if not staff_readonly() %}<a class="cx-btn go" href="{{ url_for('cls.plan_edit') }}">＋ 新增方案</a>{% endif %}</div>
+    </div>
+    <form class="cx-filter" method="get">
+        <input type="search" name="q" value="{{ s }}" placeholder="搜尋方案名稱">
+        <label class="cx-check"><input type="checkbox" name="off" value="1" {{ 'checked' if show_off }} onchange="this.form.submit()"> 顯示已停用</label>
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
+    </form>
+    <div class="cx-filter cx-pills">{% for g in groups %}<a class="cx-pill" href="#g-{{ loop.index }}">{{ g }}<span class="n">{{ groups[g]|length }}</span></a>{% endfor %}</div>
+    {% for g, ps in groups.items() %}
+    <h2 class="cs-dayh" id="g-{{ loop.index }}">{{ g }}</h2>
+    <div class="cx-sessions">
+        {% for p in ps %}
+        <a class="cx-session" href="{{ url_for('cls.plan_edit', plan_id=p.id) }}" style="border-left-color:var(--bar);{{ 'opacity:.55' if not p.active }}">
+            <div class="m">
+                <div class="nm">{{ p.name }} {% if not p.active %}<span class="cx-chip">已停用</span>{% endif %}</div>
+                <div class="meta">{{ ('%d 個月' % p.months) if p.months else (('%d 天' % p.days) if p.days else '不限期') }}{% if p.total %}・共 {{ p.total }} 堂{% endif %}{% if p.can_leave %}・可請假{% endif %}{% if p.users %}・{{ p.users }} 位學員使用中{% endif %}</div>
+                <div class="meta">{% for n, qv in p.subjects %}<span class="cx-chip">{{ n }} {{ '不限' if qv is none else qv }}</span>{% endfor %}</div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}<div class="cx-empty">找不到方案。</div>{% endfor %}
+</div>
+{% endblock %}

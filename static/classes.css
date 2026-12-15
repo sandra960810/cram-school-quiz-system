@@ -1,0 +1,284 @@
+/* 排課選課扣課系統（classes.py）共用樣式：後台與學生頁都用。
+   照官網與 AI學習系統的風格：米白底、細線框、圓角卡片、膠囊按鈕、橘色主要按鈕、霧藍重點、芥末黃細色條；不用漸層與模糊陰影。
+   電腦版與手機版各自排版：電腦多欄、表格；手機一欄、卡片、底部固定按鈕列（640px 以下）。 */
+
+.cx { --gap: 14px; }
+.cx * { box-sizing: border-box; }
+.cx-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }
+.cx-head h1 { margin: 0; font-size: 24px; display: flex; align-items: center; gap: 8px; }
+.cx-head h1 svg { width: 24px; height: 24px; color: var(--accent); }
+.cx-head .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.cx-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* 按鈕：膠囊形，主要＝橘底黑字，次要＝白底細框 */
+.cx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line);
+          background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: bold; text-decoration: none; cursor: pointer; white-space: nowrap; min-height: 40px; }
+.cx-btn:hover { border-color: var(--ink); }
+.cx-btn svg { width: 16px; height: 16px; }
+.cx-btn.go { background: var(--cta); border-color: var(--cta); color: var(--cta-ink, var(--primary)); }
+.cx-btn.go:hover { box-shadow: var(--edge-raised); }
+.cx-btn.dark { background: var(--primary); border-color: var(--primary); color: #fff; }
+.cx-btn.danger { color: var(--bad-ink); border-color: var(--bad-300); }
+.cx-btn.sm { padding: 5px 12px; font-size: 13px; min-height: 32px; }
+.cx-btn[disabled] { opacity: .45; cursor: not-allowed; }
+.cx-link { color: var(--accent); font-weight: bold; text-decoration: none; background: none; border: none; padding: 0; font: inherit; cursor: pointer; }
+.cx-link:hover { text-decoration: underline; }
+
+/* 卡片 */
+.cx-card { background: #fff; border-radius: 14px; box-shadow: var(--edge); padding: 18px 20px; margin-bottom: var(--gap); }
+.cx-card > h2, .cx-sec { margin: 0 0 12px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.cx-card > h2 svg, .cx-sec svg { width: 18px; height: 18px; color: var(--accent); }
+.cx-card > h2 .r { margin-left: auto; font-size: 13px; font-weight: normal; }
+.cx-muted { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.cx-empty { border: 1px dashed var(--line-strong, var(--line)); border-radius: 12px; padding: 22px; text-align: center; color: var(--muted); line-height: 1.7; background: #fff; }
+
+/* 標籤 */
+.cx-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: bold; padding: 2px 9px; border-radius: 999px;
+           background: var(--surface-2); color: var(--ink-2, var(--ink)); white-space: nowrap; }
+.cx-chip.online { background: var(--brand-ai-50, var(--surface-2)); color: var(--accent); }
+.cx-chip.ok { background: var(--ok-50); color: var(--ok-ink); }
+.cx-chip.warn { background: var(--warn-50); color: var(--warn-ink); }
+.cx-chip.bad { background: var(--bad-50); color: var(--bad-ink); }
+.cx-chip.gold { background: var(--brand-gold-50, var(--surface-2)); color: var(--brand-gold-ink, var(--ink)); }
+.cx-chip.cloud { background: var(--primary); color: #fff; }
+
+/* 篩選列：一排膠囊，手機可以左右滑 */
+.cx-filter { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.cx-filter select, .cx-filter input[type=search], .cx-filter input[type=date] { width: auto; min-width: 140px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line);
+    font: inherit; font-size: 14px; background: #fff; }
+.cx-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.cx-pills::-webkit-scrollbar { display: none; }
+.cx-pill { flex: 0 0 auto; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none;
+           font-size: 14px; font-weight: bold; cursor: pointer; font-family: inherit; }
+.cx-pill.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.cx-pill .n { font-weight: normal; opacity: .7; margin-left: 2px; }
+
+/* 日期切換 */
+.cx-daynav { display: flex; align-items: center; gap: 6px; }
+.cx-daynav .d { font-size: 18px; font-weight: bold; min-width: 150px; text-align: center; }
+.cx-daynav .d small { display: block; font-size: 12px; color: var(--muted); font-weight: normal; }
+.cx-round { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; color: var(--ink);
+            text-decoration: none; font-size: 18px; flex: none; }
+.cx-round:hover { border-color: var(--ink); }
+
+/* 統計 */
+.cx-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.cx-stat { background: #fff; border-radius: 12px; box-shadow: var(--edge); padding: 12px 14px; border-top: 4px solid var(--bar); }
+.cx-stat b { display: block; font-size: 24px; line-height: 1.2; }
+.cx-stat span { font-size: 13px; color: var(--muted); }
+@media (max-width: 640px) { .cx-stats { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; } .cx-stat { padding: 10px 12px; } .cx-stat b { font-size: 21px; } }
+
+/* 場次卡（今日點名） */
+.cx-sessions { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.cx-session { display: flex; gap: 14px; background: #fff; border-radius: 14px; box-shadow: var(--edge); padding: 14px 16px; text-decoration: none; color: var(--ink);
+              border-left: 5px solid var(--line); position: relative; }
+.cx-session:hover { box-shadow: var(--edge-raised); }
+.cx-session.now { border-left-color: var(--cta); }
+.cx-session.done { border-left-color: var(--dex-ok); }
+.cx-session.sus { border-left-color: var(--bad); opacity: .75; }
+.cx-session .t { flex: none; width: 58px; text-align: center; }
+.cx-session .t b { display: block; font-size: 18px; }
+.cx-session .t small { color: var(--muted); font-size: 12px; }
+.cx-session .m { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.cx-session .nm { font-weight: bold; font-size: 16px; line-height: 1.35; }
+.cx-session .meta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.cx-bar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.cx-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.cx-bar.ok i { background: var(--dex-ok); }
+.cx-bar.low i { background: var(--warn); }
+
+/* 點名單 */
+.cx-roll { list-style: none; margin: 0; padding: 0; }
+.cx-roll li { display: flex; align-items: center; gap: 12px; padding: 12px 6px; border-bottom: 1px solid var(--line); }
+.cx-roll li:last-child { border-bottom: none; }
+.cx-roll label.pick { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; cursor: pointer; }
+.cx-roll input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(--primary); }
+.cx-roll .who { min-width: 0; flex: 1; }
+.cx-roll .who b { font-size: 16px; }
+.cx-roll .who small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.cx-roll .st { text-align: right; flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.cx-roll li.done { background: var(--dex-ok-50, var(--ok-50)); border-radius: 10px; }
+.cx-roll li.cloud { background: var(--surface-2); border-radius: 10px; }
+.cx-roll li.bad .who b { color: var(--muted); }
+.cx-left { font-size: 13px; font-weight: bold; }
+.cx-left.low { color: var(--warn-ink); }
+.cx-left.zero { color: var(--bad-ink); }
+
+/* 底部固定按鈕列（手機） */
+.cx-sticky { position: sticky; bottom: 0; z-index: 20; background: #fff; box-shadow: var(--edge-pop); border-radius: 14px; padding: 10px 12px;
+             display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.cx-sticky .info { flex: 1; font-size: 14px; font-weight: bold; }
+
+/* 週課表（電腦：7 欄；手機：一天一欄、上方選星期） */
+.cx-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.cx-day { background: #fff; border-radius: 12px; box-shadow: var(--edge); padding: 8px; min-height: 120px; }
+.cx-day > h3 { margin: 0 0 8px; font-size: 14px; text-align: center; padding: 6px 0; border-radius: 8px; background: var(--surface-2); }
+.cx-day.today > h3 { background: var(--primary); color: #fff; }
+.cx-day > h3 small { font-weight: normal; opacity: .7; margin-left: 4px; }
+.cx-slot { display: block; border-radius: 10px; padding: 8px 9px; margin-bottom: 6px; text-decoration: none; color: var(--ink); background: var(--bg);
+           border-left: 4px solid var(--bar); font-size: 13px; line-height: 1.4; }
+.cx-slot:hover { box-shadow: 0 0 0 1px var(--ink); }
+.cx-slot b { display: block; font-size: 13.5px; }
+.cx-slot .tm { font-weight: bold; color: var(--ink-2, var(--ink)); }
+.cx-slot .tc { color: var(--muted); font-size: 12px; }
+.cx-slot.g-日文 { border-left-color: var(--dex-ok); }
+.cx-slot.g-韓文 { border-left-color: var(--bad-300, var(--bad)); }
+.cx-slot.g-英文 { border-left-color: var(--accent); }
+.cx-slot.off { opacity: .5; }
+.cx-slot.mine { background: var(--brand-gold-50, var(--surface-2)); }
+.cx-daytabs { display: none; }
+
+/* 表格（電腦）→ 卡片（手機） */
+.cx-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cx-table th { text-align: left; font-size: 12px; color: var(--muted); font-weight: bold; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.cx-table td { padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.cx-table tr:last-child td { border-bottom: none; }
+.cx-table tr.click { cursor: pointer; }
+.cx-table tr.click:hover td { background: var(--bg); }
+.cx-table a.nm { color: var(--ink); font-weight: bold; text-decoration: none; }
+
+/* 方案卡（每科堂數） */
+.cx-plan { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; background: #fff; position: relative; overflow: hidden; }
+.cx-plan::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--bar); }
+.cx-plan.expired::before, .cx-plan.off::before { background: var(--line-strong, var(--line)); }
+.cx-plan.expired, .cx-plan.off { opacity: .7; }
+.cx-plan-h { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.cx-plan-h b { font-size: 16px; }
+.cx-plan-h .when { color: var(--muted); font-size: 13px; }
+.cx-plan-h .r { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.cx-quota { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.cx-q { background: var(--bg); border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 5px; }
+.cx-q .n { font-size: 13px; font-weight: bold; display: flex; justify-content: space-between; gap: 6px; }
+.cx-q .n span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-q .v { font-size: 13px; white-space: nowrap; }
+.cx-q .v b { font-size: 17px; }
+.cx-q.low .v b { color: var(--warn-ink); }
+.cx-q.zero .v b { color: var(--bad-ink); }
+
+/* 表單 */
+.cx-form label.f { display: block; font-weight: bold; font-size: 14px; margin: 12px 0 6px; }
+.cx-form .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; }
+.cx-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.cx-check { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff;
+            font-size: 14px; cursor: pointer; user-select: none; }
+.cx-check input { width: 18px; height: 18px; accent-color: var(--primary); margin: 0; }
+.cx-check:has(input:checked) { border-color: var(--primary); background: var(--surface-2); font-weight: bold; }
+.cx-errs { background: var(--bad-50); color: var(--bad-ink); border-radius: 12px; padding: 10px 16px; margin-bottom: 12px; }
+.cx-errs li { margin: 2px 0; }
+details.cx-more { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 8px; }
+details.cx-more > summary { cursor: pointer; font-size: 13px; font-weight: bold; color: var(--accent); list-style: none; }
+details.cx-more > summary::-webkit-details-marker { display: none; }
+details.cx-more > summary::before { content: '＋ '; }
+details.cx-more[open] > summary::before { content: '－ '; }
+.cx-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; margin-top: 8px; }
+.cx-inline > * { flex: 1 1 140px; }
+.cx-inline > button, .cx-inline > .cx-btn { flex: 0 0 auto; }
+.cx-inline input, .cx-inline select { margin: 0; }
+
+/* 紀錄時間軸 */
+.cx-log { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.cx-log li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.cx-log li:last-child { border-bottom: none; }
+.cx-log time { flex: none; width: 96px; color: var(--muted); font-size: 12px; padding-top: 2px; }
+.cx-log .k { flex: none; }
+
+/* 兩欄版面（電腦）：左主要、右側欄 */
+.cx-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+
+/* ---------- 學生端 ---------- */
+.cs-wrap { max-width: 1080px; margin: 0 auto; padding: 18px 16px 90px; }
+.cs-hero { background: var(--hero); color: var(--hero-ink); border-radius: 16px; box-shadow: var(--edge-hero); padding: 22px 24px; margin-bottom: 16px;
+           display: flex; gap: 14px 24px; align-items: center; flex-wrap: wrap; }
+.cs-hero h1 { margin: 0 0 4px; font-size: 26px; }
+.cs-hero p { margin: 0; color: var(--muted); font-size: 14px; }
+.cs-hero .big { margin-left: auto; display: flex; gap: 18px; }
+.cs-hero .big div { text-align: center; }
+.cs-hero .big b { display: block; font-size: 28px; line-height: 1.1; }
+.cs-hero .big span { font-size: 12px; color: var(--muted); }
+.cs-nav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; position: sticky; top: 0; z-index: 30; background: var(--bg); padding: 6px 0; }
+.cs-nav::-webkit-scrollbar { display: none; }
+.cs-back { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); text-decoration: none; font-size: 14px; margin-bottom: 10px; }
+.cs-list { list-style: none; margin: 0; padding: 0; }
+.cs-item { display: flex; gap: 14px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.cs-item:last-child { border-bottom: none; }
+.cs-date { flex: none; width: 54px; text-align: center; border-radius: 12px; background: var(--surface-2); padding: 6px 0; }
+.cs-date b { display: block; font-size: 20px; line-height: 1.1; }
+.cs-date small { font-size: 12px; color: var(--muted); }
+.cs-date.today { background: var(--primary); color: #fff; }
+.cs-date.today small { color: rgba(255,255,255,.8); }
+.cs-item .m { flex: 1; min-width: 0; }
+.cs-item .m b { font-size: 16px; }
+.cs-item .m .meta { font-size: 13px; color: var(--muted); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.cs-item .a { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.cs-item form { margin: 0; }
+.cs-note { background: var(--brand-gold-50, var(--surface-2)); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.7; margin-bottom: 12px; }
+.cs-note b { color: var(--ink); }
+
+/* 學生選課：一門課一張卡片，點了就選 */
+.cs-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.cs-c { background: #fff; border-radius: 14px; box-shadow: var(--edge); padding: 14px; display: flex; flex-direction: column; gap: 8px; border: 2px solid transparent; }
+.cs-c.on { border-color: var(--primary); background: var(--surface-2); }
+.cs-c .top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.cs-c .top b { font-size: 15.5px; line-height: 1.35; }
+.cs-c .tm { font-size: 14px; font-weight: bold; }
+.cs-c .meta { font-size: 13px; color: var(--muted); }
+.cs-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-mode { position: relative; }
+.cs-mode input { position: absolute; opacity: 0; pointer-events: none; }
+.cs-mode span { display: inline-block; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: bold; cursor: pointer; }
+.cs-mode input:checked + span { background: var(--primary); color: #fff; border-color: var(--primary); }
+.cs-mode input:focus-visible + span { outline: 2px solid var(--accent); }
+.cs-c .lock { font-size: 12px; color: var(--muted); }
+.cs-dayh { font-size: 15px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+.cs-dayh::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+@media (max-width: 900px) {
+    .cx-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+    /* 週課表在手機：上方選星期，一次看一天 */
+    .cx-daytabs { display: flex; position: sticky; top: 0; z-index: 15; background: var(--bg); padding: 6px 0 8px; }
+    .cx-daytabs .cx-pill { flex: 1 0 auto; text-align: center; padding: 8px 10px; }
+    .cx-week { grid-template-columns: minmax(0, 1fr); }
+    .cx-week.js .cx-day { display: none; }
+    .cx-week.js .cx-day.show { display: block; }
+    .cx-week .cx-day > h3 { display: none; }
+    .cx-week:not(.js) .cx-day > h3 { display: block; }
+    .cx-slot { padding: 11px 12px; font-size: 14px; }
+    .cx-slot b { font-size: 15px; }
+}
+@media (max-width: 640px) {
+    .cx-head h1 { font-size: 20px; }
+    .cx-head { margin-top: 0; }
+    .cx-acts { width: 100%; }
+    .cx-acts .cx-btn { flex: 1; }
+    .cx-card { padding: 14px; border-radius: 12px; }
+    .cx-sessions { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .cx-session { padding: 12px; }
+    .cx-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .cx-filter::-webkit-scrollbar { display: none; }
+    .cx-filter > * { flex: 0 0 auto; }
+    .cx-filter input[type=search] { min-width: 180px; }
+    .cx-filter select, .cx-filter input { font-size: 16px; }
+    .cx-daynav { width: 100%; }
+    .cx-daynav .d { flex: 1; min-width: 0; }
+    .cx-sticky { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); margin: 0; }
+    .cx-sticky .cx-btn { min-height: 46px; padding: 10px 18px; }
+    .cx-roll li { padding: 12px 4px; }
+    /* 表格改成一列一張卡片 */
+    .cx-table.cards thead { display: none; }
+    .cx-table.cards, .cx-table.cards tbody, .cx-table.cards tr, .cx-table.cards td { display: block; width: 100%; }
+    .cx-table.cards tr { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+    .cx-table.cards td { border: none; padding: 3px 0; }
+    .cx-table.cards td[data-label]::before { content: attr(data-label) '　'; color: var(--muted); font-size: 12px; }
+    .cx-table.cards td.hide-m { display: none; }
+    .cx-quota { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cx-log time { width: 76px; }
+    .cs-wrap { padding: 10px 10px 96px; }
+    .cs-hero { padding: 16px 18px; }
+    .cs-hero h1 { font-size: 21px; }
+    .cs-hero .big { margin-left: 0; width: 100%; justify-content: space-around; border-top: 1px solid var(--line); padding-top: 10px; }
+    .cs-pick { grid-template-columns: minmax(0, 1fr); }
+    .cs-item { gap: 10px; }
+    .cs-item .a .cx-btn { padding: 7px 12px; }
+}

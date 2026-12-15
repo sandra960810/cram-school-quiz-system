@@ -102,6 +102,7 @@ alphabet.py         日文五十音 /kana/<學生id>、韓文 40 音 /hangul/<�
 pronunciation/      單字 KK 音標 kk.json（tools/make_pronunciation.py 由 CMU 發音字典產生，見 README）
 basic/、general/    英文零基礎、一般英文的單字 CSV 與來源授權說明（README.md）
 accounts.py         學生註冊／登入（/register、/login）、每個請求前的權限檢查 guard()、工作人員審核開通頁 /admin/students
+classes.py          排課選課扣課系統（Blueprint）：後台 /admin/classes、學生 /classes/<id>；資料 instance/classes.db、初始資料 classes_seed/
 staff_hr.py         打卡區 /admin/hr：員工建檔、內部公告簽名、GPS 打卡與休息計時、工時日曆、排班審核（資料 instance/hr.db）
 admin.py            工作人員後台 /admin：帳號密碼登入、工作人員帳號管理 /admin/staff（只有管理者）；單字編輯目前暫停（EDITOR_ENABLED=False，程式保留）
 admin_bank.py       管理員後台 /admin/bank：聽說讀寫題庫的新增、編輯、刪除（編輯頁的前端在 static/admin_bank.js）
@@ -431,6 +432,19 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   **走錯入口要給提示**：學生登入頁打工作人員帳號 → 提示並連到工作人員登入（所以登入欄是 `type="text"`＋`inputmode="email"`，用 `type="email"` 瀏覽器會直接擋下沒有 @ 的字、員工看不到任何說明）；
   工作人員登入頁打電子郵件 → 提示學生改去 /login。兩者都不算輸錯。檢查程式 `tools/check_login_lock.py`
 
+## 排課選課扣課系統（classes.py）
+
+2026-12-15 使用者要求：取代舊的 BrainBox 排課選課系統，「功能齊全但操作簡單」，電腦版、手機版各自設計，整體風格照官網與 AI學習系統；並且**和 AI學習系統合成一套**。
+
+- Blueprint `cls`，資料在 **`instance/classes.db`（不進 git，每日備份與 `deploy/update.sh` 都會備份）**；第一次啟動從 `classes_seed/` 匯入科目、方案、老師、課表（見那裡的 README）。資料表：校區、科目、老師、方案（每科堂數上限，null＝不限）、課程、學員、購課（cards＋card_subjects 每科剩餘堂數）、選課、出席、停課、延期、請假、紀錄
+- **後台**（`/admin/classes`，工作人員以上，唯讀人員只能看）：今日點名（點課程 → 勾學員 → 報到並扣該科一堂，可取消退回）、課表（週課表，手機一天一頁）、課程新增編輯、學員（列表、新增、學員頁：加方案、調整每科堂數、選課退選、請假、停用、同步 AI學習系統）、CSV 匯入學員與堂數（`/learners/import`，有範本）、方案（每科堂數上限）、停課延期（國定假日等整批延長期限）、請假審核、科目・老師・校區設定。後台頂端是「打卡區／排課選課／AI學習系統」三個區塊
+- **學生端**：`/classes/<學生id>`（本週課表、雲端補課、我的方案與每科剩餘堂數、上課紀錄、請假）、`/classes/<學生id>/pick`（選課：只列方案內的科目，每門課選「不選／線上／某校區」，一次儲存）
+- **雲端補課**（使用者要求「學生缺課要去雲端補課要通知校方、工作人員要去移課很麻煩」）：學生自己在「雲端補課」選缺的那堂（過去 `MAKEUP_BACK`＝14 天內、選課後才開的）或預先選（未來 `MAKEUP_AHEAD`＝7 天），課程有 `replay_url` 才看得到連結，扣同一科一堂、記成上課方式「雲端補課」；開始前可以取消。不用通知櫃台、不用移課
+- **和 AI學習系統合成一套**：學員加方案（或匯入、修改）時 `sync_ai_application()` 自動替他在 AI學習系統建一筆待校區設定的申請（沒有密碼的佔位帳號，報名課程照購課：IELTS→雅思、TOEFL→托福、日文、韓文，其他英文→多益；`course_key_of_subject`），已有帳號就補上課程。學生之後用同一個電子郵件註冊時接手那筆（櫃台登記了電話就要一致），審核頁「排課選課系統的購課」列出購買的方案與期限，開通內容與課程結束日照購課預先勾好，再走原本的兩階段核准。`accounts.purchase_hook` 是兩個系統的接點
+- 學生登入後是同一個帳號：主頁有「我的課程」，手機下方是 APP 分頁列「學習／我的課程／選課」（`templates/_app_nav.html`）；`_app_head.html` 放 manifest（學生 `static/app.webmanifest`、後台 `staff.webmanifest`）與主畫面圖示，可以加到手機主畫面像 APP 一樣開
+- 示範帳號（`/dashboard/1`）自動配一個測試學員與方案，點名、名額不算進去
+- 改完必跑 `python tools/check_classes.py`（暫存資料庫，不動真的資料）
+
 ## 打卡區（staff_hr.py）
 
 2026-12 使用者要求：工作人員登入後台後先看到兩個區塊（`/admin` 首頁 `templates/admin/hub.html`）：**①打卡區 ②AI學習系統管理後台**（原本的學生審核開通等）。後台頂端選單第一個分頁也是「打卡區」。
@@ -750,6 +764,7 @@ python tools/check_student_login.py      # 檢查學生電子郵件登入、沒�
 python tools/check_login_lock.py         # 檢查輸錯鎖定不會同一個網路一起被鎖、走錯入口的提示
 python tools/check_register_spam.py      # 檢查擋機器人註冊與後台刪除垃圾註冊（真實學生不能被誤判）
 python tools/check_two_step_approval.py  # 檢查學生兩階段核准（校區設定→管理者核對方案）與諮詢表單校區必填
+python tools/check_classes.py            # 檢查排課選課扣課系統（點名扣堂、雲端補課、和 AI學習系統同步）
 python tools/check_staff_hr.py           # 檢查打卡區（建檔、加密、GPS 打卡、公告簽名、排班審核、權限）
 python app.py                            # 開發時本機起 server（正式網站在雲端主機，部署用 deploy/update.sh）
 ```

@@ -1,0 +1,1728 @@
+"""排課選課扣課系統（2026-12 使用者要求「新的排課選課扣課系統」，取代補習班原本用的 BrainBox 舊系統）。
+
+架構說明見 classes_seed/README.md。重點：
+- 每位學員掛一張或多張「方案卡」，每張卡依科目各有堂數上限（使用者決定保留「每科堂數上限」）；空白＝不限
+- 課程是每週固定時段，一門課可以同時開線上與多個校區（舊系統要建兩筆、報到兩次）
+- 老師或櫃台在「今日點名」勾學生報到 → 從學員方案卡上同科目的額度扣 1 或 2 堂；取消報到補回當初那張卡
+- 停課通知（只登記、不動堂數）、停課延期（依學員在停課期間實際有課的天數延長方案結束日，可撤銷）、
+  請假（學生申請暫停方案期限，管理者核准才延長）
+- 資料在 instance/classes.db（獨立檔、不進 git；學員電話是個資，quiz.db 有進 git 所以不能放那裡）
+- 後台網址 /admin/classes（工作人員帳號登入，唯讀人員只能看），學生網址 /classes/<學生id>（accounts.guard 會檢查登入）
+- 從舊系統搬來的科目、老師、方案（含每科堂數）、課表在 classes_seed/*.json，資料庫是空的時候自動匯入；
+  學員資料與剩餘堂數之後用 CSV 匯入（後台「學員 › 匯入」）
+"""
+import csv
+import io
+import json
+import os
+import re
+import sqlite3
+import threading
+from datetime import date, datetime, timedelta, timezone
+from functools import wraps
+
+import secrets
+
+from flask import (Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, session, url_for)
+
+import admin
+
+bp = Blueprint('cls', __name__)
+_ = {}
+TW = timezone(timedelta(hours=8))
+_lock = threading.Lock()
+SEED_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'classes_seed')
+
+WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
+ONLINE = '線上'
+SOURCES = {'staff': '櫃台', 'student': '學生自選', 'import': '匯入'}
+LEARNER_STATUS = {'active': '在學', 'paused': '暫停', 'left': '結業／離開'}
+# 雲端補課（2026-12-15 使用者要求：學生缺課要看雲端補課，以前要通知校方、工作人員手動移課很麻煩）：
+# 學生在「我的課程」自己按「改看雲端補課」，系統當成那一堂已上（扣同一科的堂數）、附上錄影連結，工作人員不必處理。
+# 可以補最近 MAKEUP_BACK 天缺的課，也可以預先把未來 MAKEUP_AHEAD 天內不能來的課改成雲端（上課前可以自己取消）。
+MAKEUP_MODE = '雲端補課'
+MAKEUP_BACK = 14
+MAKEUP_AHEAD = 7
+LEAVE_STATUS = {'pending': '待審核', 'approved': '已核准', 'rejected': '未通過', 'cancelled': '已取消'}
+
+
+# ---------------------------------------------------------------------------
+# 時間
+# ---------------------------------------------------------------------------
+
+def today():
+    return datetime.now(TW).date()
+
+
+def now_str():
+    return datetime.now(TW).strftime('%Y-%m-%d %H:%M')
+
+
+def pdate(value):
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except (TypeError, ValueError):
+        return None
+
+
+def add_months(d, months):
+    y, m = divmod(d.month - 1 + months, 12)
+    y += d.year
+    m += 1
+    import calendar
+    return date(y, m, min(d.day, calendar.monthrange(y, m)[1]))
+
+
+def plan_end(start, months, days):
+    """方案結束日＝開始日＋有效期限（月或日）－1 天。"""
+    if months:
+        return add_months(start, months) - timedelta(days=1)
+    if days:
+        return start + timedelta(days=days - 1)
+    return None
+
+
+def mins(hhmm):
+    try:
+        h, m = str(hhmm).split(':')
+        return int(h) * 60 + int(m)
+    except ValueError:
+        return 0
+
+
+# ---------------------------------------------------------------------------
+# 資料庫
+# ---------------------------------------------------------------------------
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS branches (id INTEGER PRIMARY KEY, name TEXT UNIQUE, short TEXT, sort INTEGER DEFAULT 0, active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS subjects (id INTEGER PRIMARY KEY, name TEXT UNIQUE, grp TEXT DEFAULT '', note TEXT DEFAULT '',
+    sort INTEGER DEFAULT 0, active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS teachers (id INTEGER PRIMARY KEY, name TEXT UNIQUE, active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS plans (id INTEGER PRIMARY KEY, name TEXT UNIQUE, grp TEXT DEFAULT '', note TEXT DEFAULT '',
+    months INTEGER DEFAULT 0, days INTEGER DEFAULT 0, cloud INTEGER, can_exam INTEGER DEFAULT 0, can_cloud INTEGER DEFAULT 0,
+    can_leave INTEGER DEFAULT 0, active INTEGER DEFAULT 1, updated_at TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS plan_subjects (plan_id INTEGER, subject_id INTEGER, quota INTEGER, PRIMARY KEY (plan_id, subject_id));
+CREATE TABLE IF NOT EXISTS courses (id INTEGER PRIMARY KEY, name TEXT, subject_id INTEGER, teacher_id INTEGER, weekday INTEGER,
+    start TEXT, end TEXT, deduct INTEGER DEFAULT 1, level TEXT DEFAULT '', modes TEXT DEFAULT '[]', start_date TEXT, end_date TEXT,
+    live_url TEXT DEFAULT '', meeting TEXT DEFAULT '', note TEXT DEFAULT '', tag TEXT DEFAULT '', capacity INTEGER DEFAULT 0,
+    active INTEGER DEFAULT 1, updated_at TEXT DEFAULT '', replay_url TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS learners (id INTEGER PRIMARY KEY, student_no TEXT DEFAULT '', name TEXT, email TEXT DEFAULT '',
+    phone TEXT DEFAULT '', branch TEXT DEFAULT '', specialist TEXT DEFAULT '', class_note TEXT DEFAULT '', note TEXT DEFAULT '',
+    status TEXT DEFAULT 'active', student_id INTEGER, created_at TEXT, created_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS cards (id INTEGER PRIMARY KEY, learner_id INTEGER, plan_id INTEGER, plan_name TEXT, start_date TEXT,
+    end_date TEXT, cloud INTEGER, can_leave INTEGER DEFAULT 0, active INTEGER DEFAULT 1, created_at TEXT, created_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS card_subjects (card_id INTEGER, subject_id INTEGER, quota INTEGER, used INTEGER DEFAULT 0,
+    PRIMARY KEY (card_id, subject_id));
+CREATE TABLE IF NOT EXISTS enrollments (id INTEGER PRIMARY KEY, learner_id INTEGER, course_id INTEGER, mode TEXT,
+    source TEXT DEFAULT 'staff', created_at TEXT, created_by TEXT DEFAULT '', removed_at TEXT, removed_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS attendance (id INTEGER PRIMARY KEY, learner_id INTEGER, course_id INTEGER, day TEXT, mode TEXT,
+    card_id INTEGER, subject_id INTEGER, deducted INTEGER DEFAULT 0, by TEXT DEFAULT '', at TEXT,
+    cancelled_at TEXT, cancelled_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS suspensions (id INTEGER PRIMARY KEY, course_id INTEGER, day TEXT, reason TEXT DEFAULT '',
+    by TEXT DEFAULT '', at TEXT, cancelled_at TEXT);
+CREATE TABLE IF NOT EXISTS extensions (id INTEGER PRIMARY KEY, name TEXT, first_day TEXT, days INTEGER, by TEXT DEFAULT '',
+    at TEXT, revoked_at TEXT, revoked_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS extension_items (ext_id INTEGER, card_id INTEGER, added INTEGER, before TEXT, after TEXT);
+CREATE TABLE IF NOT EXISTS leaves (id INTEGER PRIMARY KEY, learner_id INTEGER, start TEXT, end TEXT, reason TEXT DEFAULT '',
+    status TEXT DEFAULT 'pending', reply TEXT DEFAULT '', at TEXT, by TEXT DEFAULT '', added TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY, learner_id INTEGER, kind TEXT, text TEXT, by TEXT DEFAULT '', at TEXT);
+CREATE INDEX IF NOT EXISTS i_att ON attendance (course_id, day);
+CREATE INDEX IF NOT EXISTS i_att_l ON attendance (learner_id);
+CREATE INDEX IF NOT EXISTS i_enr ON enrollments (course_id);
+CREATE INDEX IF NOT EXISTS i_enr_l ON enrollments (learner_id);
+CREATE INDEX IF NOT EXISTS i_log ON logs (learner_id);
+"""
+
+
+def db_path():
+    return os.path.join(_['app'].instance_path, 'classes.db')
+
+
+def conn():
+    c = sqlite3.connect(db_path(), timeout=10)
+    c.row_factory = sqlite3.Row
+    return c
+
+
+def init_db():
+    os.makedirs(_['app'].instance_path, exist_ok=True)
+    with _lock:
+        c = conn()
+        c.executescript(SCHEMA)
+        cols = {r[1] for r in c.execute('PRAGMA table_info(courses)')}
+        if 'replay_url' not in cols:
+            c.execute("ALTER TABLE courses ADD COLUMN replay_url TEXT DEFAULT ''")
+        if not c.execute('SELECT 1 FROM subjects LIMIT 1').fetchone():
+            seed(c)
+        c.commit()
+        c.close()
+
+
+def _load_seed(name):
+    try:
+        with open(os.path.join(SEED_DIR, name), encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def seed(c):
+    """資料庫是空的：匯入從舊系統搬來的校區、科目、老師、方案、課表（classes_seed/*.json）。"""
+    for i, (name, short) in enumerate(_load_seed('branches.json') or []):
+        c.execute('INSERT OR IGNORE INTO branches (name, short, sort) VALUES (?,?,?)', (name, short, i))
+    for i, s in enumerate(_load_seed('subjects.json') or []):
+        c.execute('INSERT OR IGNORE INTO subjects (name, grp, sort, active) VALUES (?,?,?,?)',
+                  (s['name'], s.get('grp', ''), i, 1 if s.get('active', True) else 0))
+    sid = {r['name']: r['id'] for r in c.execute('SELECT id, name FROM subjects')}
+    for t in _load_seed('teachers.json') or []:
+        c.execute('INSERT OR IGNORE INTO teachers (name) VALUES (?)', (t,))
+    tid = {r['name']: r['id'] for r in c.execute('SELECT id, name FROM teachers')}
+    for p in _load_seed('plans.json') or []:
+        cur = c.execute('INSERT OR IGNORE INTO plans (name, grp, note, months, days, cloud, can_exam, can_cloud, can_leave, active, updated_at) '
+                        'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                        (p['name'], p.get('grp', ''), p.get('note', ''), p.get('months', 0), p.get('days', 0), p.get('cloud'),
+                         int(p.get('can_exam', 0)), int(p.get('can_cloud', 0)), int(p.get('can_leave', 0)),
+                         1 if p.get('active', True) else 0, now_str()))
+        if cur.rowcount:
+            for s in p.get('subjects', []):
+                if s[0] in sid:
+                    c.execute('INSERT OR IGNORE INTO plan_subjects VALUES (?,?,?)', (cur.lastrowid, sid[s[0]], s[1]))
+    for co in _load_seed('courses.json') or []:
+        if co.get('subject') not in sid:
+            continue
+        c.execute('INSERT INTO courses (name, subject_id, teacher_id, weekday, start, end, deduct, level, modes, start_date, end_date, '
+                  'note, tag, active, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                  (co['name'], sid[co['subject']], tid.get(co.get('teacher')), co['weekday'], co['start'], co['end'],
+                   co.get('deduct', 1), co.get('level', ''), json.dumps(co.get('modes', []), ensure_ascii=False),
+                   co.get('start_date') or None, co.get('end_date') or None, co.get('note', ''), co.get('tag', ''), 1, now_str()))
+
+
+def q(sql, args=()):
+    c = conn()
+    try:
+        return c.execute(sql, args).fetchall()
+    finally:
+        c.close()
+
+
+def q1(sql, args=()):
+    rows = q(sql, args)
+    return rows[0] if rows else None
+
+
+class Tx:
+    """寫入用：with Tx() as c: … 結束時 commit。"""
+    def __enter__(self):
+        _lock.acquire()
+        self.c = conn()
+        return self.c
+
+    def __exit__(self, et, ev, tb):
+        try:
+            if et is None:
+                self.c.commit()
+            else:
+                self.c.rollback()
+            self.c.close()
+        finally:
+            _lock.release()
+
+
+def who():
+    return admin.staff_name() or '學生'
+
+
+def log(c, learner_id, kind, text, by=None):
+    c.execute('INSERT INTO logs (learner_id, kind, text, by, at) VALUES (?,?,?,?,?)', (learner_id, kind, text, by or who(), now_str()))
+
+
+# ---------------------------------------------------------------------------
+# 讀取：基本資料
+# ---------------------------------------------------------------------------
+
+def branches(active_only=True):
+    return q('SELECT * FROM branches' + (' WHERE active=1' if active_only else '') + ' ORDER BY sort, id')
+
+
+def subjects(active_only=False):
+    return q('SELECT * FROM subjects' + (' WHERE active=1' if active_only else '') + ' ORDER BY sort, name')
+
+
+def subject_map():
+    return {r['id']: r for r in subjects()}
+
+
+def teachers(active_only=False):
+    return q('SELECT * FROM teachers' + (' WHERE active=1' if active_only else '') + ' ORDER BY name')
+
+
+def course_row(r, smap=None, tmap=None):
+    """課程 row → dict，加上科目、老師名稱、上課方式。"""
+    d = dict(r)
+    d['modes'] = json.loads(r['modes'] or '[]')
+    smap = smap or subject_map()
+    tmap = tmap or {t['id']: t for t in teachers()}
+    d['subject'] = smap[r['subject_id']]['name'] if r['subject_id'] in smap else '—'
+    d['teacher'] = tmap[r['teacher_id']]['name'] if r['teacher_id'] in tmap else '—'
+    d['wd'] = WEEKDAYS[r['weekday']] if r['weekday'] is not None else ''
+    d['online'] = ONLINE in d['modes']
+    d['places'] = [m for m in d['modes'] if m != ONLINE]
+    t = today()
+    sd, ed = pdate(r['start_date']), pdate(r['end_date'])
+    d['state'] = ('off' if not r['active'] else 'ended' if ed and ed < t else 'soon' if sd and sd > t else 'on')
+    return d
+
+
+STATE_NAMES = {'on': '進行中', 'soon': '未開課', 'ended': '已結束', 'off': '已停用'}
+
+
+def all_courses(include_off=False):
+    smap, tmap = subject_map(), {t['id']: t for t in teachers()}
+    rows = q('SELECT * FROM courses' + ('' if include_off else ' WHERE active=1') + ' ORDER BY weekday, start, name')
+    return [course_row(r, smap, tmap) for r in rows]
+
+
+def course(cid):
+    r = q1('SELECT * FROM courses WHERE id=?', (cid,))
+    return course_row(r) if r else None
+
+
+def runs_on(co, day):
+    """這門課這一天有沒有上（星期、開課日、結束日、停用）。"""
+    sd, ed = pdate(co['start_date']), pdate(co['end_date'])
+    return (co['active'] and co['weekday'] == day.weekday() and (not sd or sd <= day) and (not ed or ed >= day))
+
+
+def suspended(course_id, day):
+    return q1('SELECT * FROM suspensions WHERE course_id=? AND day=? AND cancelled_at IS NULL', (course_id, day.isoformat()))
+
+
+# ---------------------------------------------------------------------------
+# 學員與方案卡
+# ---------------------------------------------------------------------------
+
+def learner(lid):
+    return q1('SELECT * FROM learners WHERE id=?', (lid,))
+
+
+def learner_of_student(student):
+    """AI學習系統的學生 → 排課系統的學員：先看已連結的，再用電子郵件、學號對。第一次對到就記下來。"""
+    if not student:
+        return None
+    r = q1('SELECT * FROM learners WHERE student_id=?', (student.id,))
+    if r:
+        return r
+    email = (student.email or '').strip().lower()
+    no = (student.student_no or '').strip()
+    r = None
+    if email:
+        r = q1('SELECT * FROM learners WHERE lower(email)=? AND student_id IS NULL', (email,))
+    if not r and no:
+        r = q1('SELECT * FROM learners WHERE student_no=? AND student_id IS NULL', (no,))
+    if r:
+        with Tx() as c:
+            c.execute('UPDATE learners SET student_id=? WHERE id=?', (student.id, r['id']))
+        r = learner(r['id'])
+    elif getattr(student, 'status', '') == 'demo':
+        r = make_demo_learner(student)
+    return r
+
+
+DEMO_PLAN = 'TE全方位12M不限'
+
+
+def make_demo_learner(student):
+    """示範帳號（給主管的分享連結）第一次打開「我的課程」時建一位示範學員：不限堂數的方案、選三門英文課，
+    讓沒有真實學員資料也看得到完整畫面。狀態是 demo，不會出現在學員列表與點名單。"""
+    with Tx() as c:
+        if c.execute('SELECT 1 FROM learners WHERE student_id=?', (student.id,)).fetchone():
+            return c.execute('SELECT * FROM learners WHERE student_id=?', (student.id,)).fetchone()
+        lid = c.execute("INSERT INTO learners (name, branch, status, student_id, note, created_at, created_by) VALUES (?,?,?,?,?,?,?)",
+                        ('測試帳號', '台北站前校', 'demo', student.id, '示範帳號用，不是真實學員', now_str(), '系統')).lastrowid
+        p = c.execute('SELECT id FROM plans WHERE name=?', (DEMO_PLAN,)).fetchone() or c.execute('SELECT id FROM plans WHERE active=1 LIMIT 1').fetchone()
+        if p:
+            give_plan(c, lid, p['id'], today().replace(day=1), by='系統')
+            subs = [r['subject_id'] for r in c.execute('SELECT subject_id FROM plan_subjects WHERE plan_id=?', (p['id'],))]
+            picked, days = 0, set()
+            for co in c.execute('SELECT * FROM courses WHERE active=1 AND (end_date IS NULL OR end_date>=?) ORDER BY start_date DESC',
+                                (today().isoformat(),)).fetchall():
+                if co['subject_id'] in subs and co['weekday'] not in days and (not co['start_date'] or co['start_date'] <= today().isoformat()):
+                    modes = json.loads(co['modes'] or '[]')
+                    enroll(c, lid, co['id'], ONLINE if ONLINE in modes else modes[0], 'student', by='系統')
+                    days.add(co['weekday'])
+                    picked += 1
+                    if picked >= 3:
+                        break
+    return learner(lid)
+
+
+def cards_of(lid, include_inactive=False):
+    """學員的方案卡（新的在前），每張附上各科配額與剩餘。"""
+    smap = subject_map()
+    out = []
+    t = today()
+    for r in q('SELECT * FROM cards WHERE learner_id=?' + ('' if include_inactive else ' AND active=1') + ' ORDER BY start_date DESC, id DESC', (lid,)):
+        d = dict(r)
+        subs = []
+        for s in q('SELECT * FROM card_subjects WHERE card_id=?', (r['id'],)):
+            name = smap[s['subject_id']]['name'] if s['subject_id'] in smap else '?'
+            left = None if s['quota'] is None else s['quota'] - s['used']
+            subs.append(dict(subject_id=s['subject_id'], name=name, quota=s['quota'], used=s['used'], left=left,
+                             sort=smap[s['subject_id']]['sort'] if s['subject_id'] in smap else 999))
+        subs.sort(key=lambda x: (x['sort'], x['name']))
+        d['subjects'] = subs
+        sd, ed = pdate(r['start_date']), pdate(r['end_date'])
+        d['state'] = ('off' if not r['active'] else 'expired' if ed and ed < t else 'soon' if sd and sd > t else 'on')
+        d['days_left'] = (ed - t).days if ed else None
+        limited = [s for s in subs if s['quota'] is not None]
+        d['total_quota'] = sum(s['quota'] for s in limited)
+        d['total_left'] = sum(max(0, s['left']) for s in limited)
+        d['unlimited'] = any(s['quota'] is None for s in subs)
+        out.append(d)
+    return out
+
+
+def usable_card(c, lid, subject_id, day, need):
+    """報到要扣哪一張卡：當天有效、有這一科、剩餘夠（或不限）的卡，先到期的先扣。回 (card_id, 不限?) 或 (None, 原因)。"""
+    rows = c.execute('SELECT cards.id, cards.end_date, cs.quota, cs.used FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
+                     'WHERE cards.learner_id=? AND cards.active=1 AND cs.subject_id=? AND cards.start_date<=? '
+                     'AND (cards.end_date IS NULL OR cards.end_date>=?) ORDER BY cards.end_date IS NULL, cards.end_date',
+                     (lid, subject_id, day.isoformat(), day.isoformat())).fetchall()
+    if not rows:
+        return None, '沒有含這一科的有效方案'
+    for r in rows:
+        if r['quota'] is None:
+            return r['id'], True
+        if r['quota'] - r['used'] >= need:
+            return r['id'], False
+    return None, '堂數不足'
+
+
+def subject_ids_of_learner(lid, day=None):
+    """學員目前（某天）有效方案卡涵蓋的科目。"""
+    day = (day or today()).isoformat()
+    return {r['subject_id'] for r in q('SELECT cs.subject_id FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
+                                       'WHERE cards.learner_id=? AND cards.active=1 AND (cards.end_date IS NULL OR cards.end_date>=?)',
+                                       (lid, day))}
+
+
+def enrolled(lid):
+    """學員目前選的課（含上課方式）。"""
+    smap, tmap = subject_map(), {t['id']: t for t in teachers()}
+    out = []
+    for e in q('SELECT e.id AS eid, e.mode, e.source, e.created_at AS since, c.* FROM enrollments e JOIN courses c ON c.id=e.course_id '
+               'WHERE e.learner_id=? AND e.removed_at IS NULL ORDER BY c.weekday, c.start', (lid,)):
+        d = course_row(e, smap, tmap)
+        d.update(eid=e['eid'], mode=e['mode'], source=e['source'], since=e['since'])
+        out.append(d)
+    return out
+
+
+def class_size(course_id):
+    return q1("SELECT COUNT(*) n FROM enrollments e JOIN learners l ON l.id=e.learner_id WHERE e.course_id=? AND e.removed_at IS NULL "
+              "AND l.status<>'demo'", (course_id,))['n']
+
+
+def roster(course_id):
+    """某門課的選課學員。"""
+    return q('SELECT e.id AS eid, e.mode, e.source, e.created_at AS since, l.* FROM enrollments e JOIN learners l ON l.id=e.learner_id '
+             "WHERE e.course_id=? AND e.removed_at IS NULL AND l.status<>'demo' ORDER BY l.name", (course_id,))
+
+
+def enroll(c, lid, course_id, mode, source='staff', by=None):
+    if c.execute('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (lid, course_id)).fetchone():
+        c.execute('UPDATE enrollments SET mode=? WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (mode, lid, course_id))
+        return False
+    c.execute('INSERT INTO enrollments (learner_id, course_id, mode, source, created_at, created_by) VALUES (?,?,?,?,?,?)',
+              (lid, course_id, mode, source, now_str(), by or who()))
+    return True
+
+
+def unenroll(c, lid, course_id):
+    c.execute('UPDATE enrollments SET removed_at=?, removed_by=? WHERE learner_id=? AND course_id=? AND removed_at IS NULL',
+              (now_str(), who(), lid, course_id))
+
+
+def give_plan(c, lid, plan_id, start, end=None, quotas=None, by=None):
+    """幫學員加一張方案卡：各科配額照方案，quotas（科目id→堂數，None＝不限）可以覆寫。"""
+    p = c.execute('SELECT * FROM plans WHERE id=?', (plan_id,)).fetchone()
+    if not p:
+        return None
+    end = end or plan_end(start, p['months'], p['days'])
+    cur = c.execute('INSERT INTO cards (learner_id, plan_id, plan_name, start_date, end_date, cloud, can_leave, created_at, created_by) '
+                    'VALUES (?,?,?,?,?,?,?,?,?)', (lid, plan_id, p['name'], start.isoformat(), end.isoformat() if end else None,
+                                                   p['cloud'], p['can_leave'], now_str(), by or who()))
+    cid = cur.lastrowid
+    for s in c.execute('SELECT * FROM plan_subjects WHERE plan_id=?', (plan_id,)).fetchall():
+        quota = s['quota']
+        if quotas and s['subject_id'] in quotas:
+            quota = quotas[s['subject_id']]
+        c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,?,0)', (cid, s['subject_id'], quota))
+    log(c, lid, '方案', f"新增方案「{p['name']}」（{start.isoformat()} ～ {end.isoformat() if end else '不限'}）", by=by)
+    return cid
+
+
+
+# ---------------------------------------------------------------------------
+# 和 AI學習系統合成一套（2026-12-15 使用者要求「學生註冊選課系統後要自動向 AI學習系統提出開通申請，依照購課狀態開通，
+# AI學習系統跟選課系統要寫在一起變成一個系統」）
+# - 學生帳號只有一個（Student），用電子郵件和排課系統的學員對上
+# - 櫃台幫學員加方案（或匯入）時：學員還沒有 AI學習系統帳號 → 自動建立一筆開通申請（待校區設定，還沒有密碼，
+#   學生之後用同一個信箱、櫃台登記的電話註冊即接手）；已有帳號 → 把購課加進報名課程，審核頁會提醒未開通的考試
+# - 審核頁依購課預先勾好要開的考試、帶入方案的開始與結束日（accounts.purchase_hook）
+# ---------------------------------------------------------------------------
+
+# 方案的科目 → AI學習系統的報名課程（accounts.COURSES 的 key）。英文綜合科目（Conversation、TE…）算多益全方位
+EXAM_OF_COURSE = {'toeic': 'toeic', 'ielts': 'ielts', 'toefl': 'toefl', 'korean': 'topik', 'japanese': 'jlpt'}
+
+
+def course_key_of_subject(name, grp):
+    n = (name or '').upper()
+    if 'IELTS' in n:
+        return 'ielts'
+    if 'TOEFL' in n:
+        return 'toefl'
+    if grp == '日文':
+        return 'japanese'
+    if grp == '韓文':
+        return 'korean'
+    if grp == '英文':
+        return 'toeic'
+    return None
+
+
+def purchases_of_learner(lid):
+    """學員目前有效（含尚未開始）的方案卡 → 對應的報名課程與期限。"""
+    smap = subject_map()
+    out = []
+    t = today().isoformat()
+    for card in q('SELECT * FROM cards WHERE learner_id=? AND active=1 AND (end_date IS NULL OR end_date>=?)', (lid, t)):
+        keys = []
+        for cs in q('SELECT subject_id, quota FROM card_subjects WHERE card_id=?', (card['id'],)):
+            sub = smap.get(cs['subject_id'])
+            if not sub or cs['quota'] == 0:
+                continue
+            k = course_key_of_subject(sub['name'], sub['grp'])
+            if k and k not in keys:
+                keys.append(k)
+        for k in keys:
+            out.append(dict(course=k, exam=EXAM_OF_COURSE[k], plan=card['plan_name'], start=card['start_date'],
+                            end=card['end_date'] or '', learner_id=lid))
+    return out
+
+
+def purchases_for_student(student):
+    """accounts.purchase_hook：AI學習系統的學生 → 購課紀錄。"""
+    l = learner_of_student(student)
+    return purchases_of_learner(l['id']) if l and l['status'] != 'demo' else []
+
+
+CAMPUS_OF_BRANCH = {'台北站前校': '台北', '桃園站前校': '桃園', '桃園南崁校': '南崁', '中壢站前校': '中壢', '新竹站前校': '新竹'}
+
+
+def sync_ai_application(lid, by=None):
+    """學員有購課時，自動向 AI學習系統送出開通申請（或把新的購課加進報名課程）。回傳說明文字（沒有動作回 ''）。"""
+    import accounts
+    l = learner(lid)
+    if not l or l['status'] == 'demo' or not (l['email'] or '').strip():
+        return ''
+    keys = list(dict.fromkeys(p['course'] for p in purchases_of_learner(lid)))
+    if not keys:
+        return ''
+    Student, db = _['Student'], _['db']
+    st = db.session.get(Student, l['student_id']) if l['student_id'] else None
+    if not st:
+        st = (Student.query.filter(db.func.lower(Student.email) == l['email'].strip().lower(), Student.status != 'rejected')
+              .order_by(Student.id).first())
+    names = '、'.join(accounts.COURSE_BY_KEY[k]['name'] for k in keys)
+    if not st:
+        st = Student(token=secrets.token_urlsafe(24), name=l['name'], student_no=l['student_no'] or None,
+                     email=l['email'].strip().lower(), phone=re.sub(r'\D', '', l['phone'] or '') or None,
+                     campus=CAMPUS_OF_BRANCH.get(l['branch'], ''), courses=json.dumps(keys), status='pending',
+                     applied_at=datetime.utcnow(), staff_note=f'由排課選課系統依購課自動送出開通申請（{names}）')
+        db.session.add(st)
+        db.session.commit()
+        msg = f'已自動送出 AI學習系統開通申請（{names}），待校區設定與管理者核准'
+    else:
+        cur = accounts.courses_of(st)
+        new = [k for k in keys if k not in cur]
+        if not new:
+            msg = ''
+        else:
+            st.courses = json.dumps(cur + new)
+            add = '、'.join(accounts.COURSE_BY_KEY[k]['name'] for k in new)
+            if st.status == 'active':
+                st.staff_note = ((st.staff_note or '').rstrip() + f'\n【選課系統】新增購課：{add}，請至審核頁開通').strip()[:2000]
+            db.session.commit()
+            msg = f'AI學習系統的報名課程已加入：{add}' + ('，請至審核頁開通' if st.status == 'active' else '')
+    with Tx() as c:
+        c.execute('UPDATE learners SET student_id=? WHERE id=? AND student_id IS NULL', (st.id, lid))
+        if msg:
+            log(c, lid, 'AI學習系統', msg, by=by)
+    return msg
+
+
+def ai_account(l):
+    """學員頁顯示：連結的 AI學習系統帳號、狀態、還沒開通的購課。"""
+    import accounts
+    import exams as _exams
+    if not l or not l['student_id']:
+        return None
+    st = _['db'].session.get(_['Student'], l['student_id'])
+    if not st:
+        return None
+    acc = _exams.access_of(st) or {}
+    opened = {k for k, v in acc.items() if isinstance(v, dict) and v.get('on')}
+    missing = sorted({accounts.COURSE_BY_KEY[p['course']]['name'] for p in purchases_of_learner(l['id']) if p['exam'] not in opened})
+    return dict(st=st, status=accounts.STATUS_LABELS.get(st.status, st.status), missing=missing,
+                has_pw=bool(st.password_hash))
+
+# ---------------------------------------------------------------------------
+# 報到與扣堂
+# ---------------------------------------------------------------------------
+
+def sessions_on(day, branch=''):
+    """某天有上的課（含停課標記、已報到人數、選課人數）。branch：只看某校區（線上另外算一個）。"""
+    out = []
+    for co in all_courses():
+        if not runs_on(co, day):
+            continue
+        if branch and branch not in co['modes']:
+            continue
+        co['suspended'] = bool(suspended(co['id'], day))
+        co['checked'] = q1('SELECT COUNT(*) n FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL',
+                           (co['id'], day.isoformat()))['n']
+        co['size'] = class_size(co['id'])
+        out.append(co)
+    return out
+
+
+def roll(co, day):
+    """點名單：每位選課學員這一天的狀態與剩餘堂數。"""
+    rows = []
+    for r in roster(co['id']):
+        att = q1('SELECT * FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
+                 (r['id'], co['id'], day.isoformat()))
+        c = conn()
+        try:
+            card_id, info = usable_card(c, r['id'], co['subject_id'], day, co['deduct'])
+        finally:
+            c.close()
+        left = None
+        plan = ''
+        if card_id:
+            cs = q1('SELECT cs.quota, cs.used, cards.plan_name FROM card_subjects cs JOIN cards ON cards.id=cs.card_id '
+                    'WHERE cs.card_id=? AND cs.subject_id=?', (card_id, co['subject_id']))
+            left = None if cs['quota'] is None else cs['quota'] - cs['used']
+            plan = cs['plan_name']
+        rows.append(dict(learner=r, mode=r['mode'], att=att, ok=bool(card_id), unlimited=info is True,
+                         left=left, plan=plan, problem='' if card_id else info))
+    return rows
+
+
+def check_in(c, lid, co, day, mode):
+    """報到一位學員：找卡、扣堂、寫紀錄。回 (成功?, 訊息)。"""
+    if c.execute('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
+                 (lid, co['id'], day.isoformat())).fetchone():
+        return False, '已報到'
+    card_id, info = usable_card(c, lid, co['subject_id'], day, co['deduct'])
+    if not card_id:
+        return False, info
+    deducted = 0 if info is True else co['deduct']
+    if deducted:
+        c.execute('UPDATE card_subjects SET used=used+? WHERE card_id=? AND subject_id=?', (deducted, card_id, co['subject_id']))
+    c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, by, at) VALUES (?,?,?,?,?,?,?,?,?)',
+              (lid, co['id'], day.isoformat(), mode, card_id, co['subject_id'], deducted, who(), now_str()))
+    log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」（{mode}）報到" + (f'，扣 {deducted} 堂' if deducted else '，不限堂數不扣堂'))
+    return True, ''
+
+
+def cancel_check_in(c, att_id):
+    """取消報到：補回當初扣的那張卡。卡已停用或已不含這一科時不補，請工作人員手動調整。"""
+    a = c.execute('SELECT * FROM attendance WHERE id=? AND cancelled_at IS NULL', (att_id,)).fetchone()
+    if not a:
+        return False, '找不到這筆報到紀錄'
+    msg = ''
+    if a['deducted']:
+        cs = c.execute('SELECT 1 FROM card_subjects cs JOIN cards ON cards.id=cs.card_id WHERE cs.card_id=? AND cs.subject_id=? AND cards.active=1',
+                       (a['card_id'], a['subject_id'])).fetchone()
+        if cs:
+            c.execute('UPDATE card_subjects SET used=MAX(0, used-?) WHERE card_id=? AND subject_id=?', (a['deducted'], a['card_id'], a['subject_id']))
+            msg = f"，補回 {a['deducted']} 堂"
+        else:
+            msg = '，原方案已停用或已不含這一科，未自動補回，請至學員頁手動調整'
+    c.execute('UPDATE attendance SET cancelled_at=?, cancelled_by=? WHERE id=?', (now_str(), who(), att_id))
+    co = c.execute('SELECT name FROM courses WHERE id=?', (a['course_id'],)).fetchone()
+    log(c, a['learner_id'], '扣堂', f"取消 {a['day']}「{co['name'] if co else ''}」的報到{msg}")
+    return True, msg
+
+
+def history(lid, limit=200):
+    return q('SELECT a.*, c.name AS course_name, s.name AS subject_name FROM attendance a LEFT JOIN courses c ON c.id=a.course_id '
+             'LEFT JOIN subjects s ON s.id=a.subject_id WHERE a.learner_id=? ORDER BY a.day DESC, a.id DESC LIMIT ?', (lid, limit))
+
+
+# ---------------------------------------------------------------------------
+# 停課延期、請假
+# ---------------------------------------------------------------------------
+
+def extension_plan(c, first, days):
+    """停課延期試算：每張在停課第一天有效的卡，延長「停課期間內，學員選的課裡有這張卡的科目、且那天有上課」的天數。"""
+    last = first + timedelta(days=days - 1)
+    out = []
+    for card in c.execute('SELECT * FROM cards WHERE active=1 AND start_date<=? AND (end_date IS NULL OR end_date>=?)',
+                          (last.isoformat(), first.isoformat())).fetchall():
+        if not card['end_date']:
+            continue
+        subs = {r['subject_id'] for r in c.execute('SELECT subject_id FROM card_subjects WHERE card_id=?', (card['id'],))}
+        wds = {r['weekday'] for r in c.execute('SELECT c.weekday, c.subject_id FROM enrollments e JOIN courses c ON c.id=e.course_id '
+                                               'WHERE e.learner_id=? AND e.removed_at IS NULL', (card['learner_id'],)).fetchall()
+               if r['subject_id'] in subs}
+        end = pdate(card['end_date'])
+        n = sum(1 for i in range(days) if (first + timedelta(days=i)).weekday() in wds and first + timedelta(days=i) <= end)
+        if n:
+            out.append(dict(card=card, added=n, before=card['end_date'], after=(end + timedelta(days=n)).isoformat()))
+    return out
+
+
+def shift_card_end(c, card_id, delta_days):
+    card = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
+    if not card or not card['end_date']:
+        return None, None
+    new = (pdate(card['end_date']) + timedelta(days=delta_days)).isoformat()
+    c.execute('UPDATE cards SET end_date=? WHERE id=?', (new, card_id))
+    return card['end_date'], new
+
+
+def makeup_options(lid):
+    """學員可以改成雲端補課的場次：選了的課、最近 MAKEUP_BACK 天到未來 MAKEUP_AHEAD 天、有上課、沒停課、還沒報到。
+    回 (缺課的, 之後的)，每筆是課程 dict 加上 day、started。"""
+    t = today()
+    now_m = datetime.now(TW).hour * 60 + datetime.now(TW).minute
+    done = {(a['course_id'], a['day']) for a in q('SELECT course_id, day FROM attendance WHERE learner_id=? AND cancelled_at IS NULL AND day>=?',
+                                                   (lid, (t - timedelta(days=MAKEUP_BACK)).isoformat()))}
+    missed, ahead = [], []
+    for co in enrolled(lid):
+        since = pdate(co['since'])
+        for i in range(-MAKEUP_BACK, MAKEUP_AHEAD + 1):
+            d = t + timedelta(days=i)
+            if d.weekday() != co['weekday'] or not runs_on(co, d) or (since and d < since):
+                continue
+            if (co['id'], d.isoformat()) in done or suspended(co['id'], d):
+                continue
+            item = dict(co, day=d, started=d < t or (d == t and now_m >= mins(co['start'])))
+            (missed if item['started'] else ahead).append(item)
+    missed.sort(key=lambda x: (x['day'], x['start']), reverse=True)
+    ahead.sort(key=lambda x: (x['day'], x['start']))
+    return missed, ahead
+
+
+def makeups_of(lid, days=60):
+    """最近改成雲端補課的紀錄（學生頁顯示錄影連結）。"""
+    return q('SELECT a.*, c.name AS course_name, c.replay_url, c.start AS c_start, s.name AS subject_name FROM attendance a '
+             'JOIN courses c ON c.id=a.course_id LEFT JOIN subjects s ON s.id=a.subject_id '
+             'WHERE a.learner_id=? AND a.mode=? AND a.cancelled_at IS NULL AND a.day>=? ORDER BY a.day DESC',
+             (lid, MAKEUP_MODE, (today() - timedelta(days=days)).isoformat()))
+
+
+# ---------------------------------------------------------------------------
+# 權限
+# ---------------------------------------------------------------------------
+
+def staff_only(view):
+    """工作人員登入（唯讀人員可以看、不能送出；admin.login_required 已經擋 POST 與 csrf）。"""
+    return admin.login_required(view)
+
+
+def can_write():
+    return admin.staff_can_write()
+
+
+# ---------------------------------------------------------------------------
+# 後台：今日點名
+# ---------------------------------------------------------------------------
+
+def _day_arg():
+    d = pdate(request.values.get('day'))
+    return d or today()
+
+
+@bp.route('/admin/classes')
+@staff_only
+def home():
+    day = _day_arg()
+    branch = request.args.get('branch', '')
+    sess = sessions_on(day, branch)
+    now_m = datetime.now(TW).hour * 60 + datetime.now(TW).minute if day == today() else None
+    pending_leaves = q1("SELECT COUNT(*) n FROM leaves WHERE status='pending'")['n']
+    return render_template('classes/home.html', day=day, branch=branch, sessions=sess, now_m=now_m, mins=mins,
+                           branches=branches(), pending_leaves=pending_leaves, today=today(), timedelta=timedelta,
+                           totals=dict(n=len(sess), checked=sum(s['checked'] for s in sess), size=sum(s['size'] for s in sess)))
+
+
+@bp.route('/admin/classes/roll/<int:course_id>', methods=['GET', 'POST'])
+@staff_only
+def roll_call(course_id):
+    co = course(course_id)
+    if not co:
+        abort(404)
+    day = _day_arg()
+    if request.method == 'POST':
+        act = request.form.get('action')
+        if act == 'checkin':
+            ok, bad = 0, []
+            with Tx() as c:
+                for lid in request.form.getlist('lid'):
+                    try:
+                        lid = int(lid)
+                    except ValueError:
+                        continue
+                    e = c.execute('SELECT mode FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (lid, course_id)).fetchone()
+                    if not e:
+                        continue
+                    good, why = check_in(c, lid, co, day, e['mode'])
+                    if good:
+                        ok += 1
+                    else:
+                        name = c.execute('SELECT name FROM learners WHERE id=?', (lid,)).fetchone()
+                        bad.append(f"{name['name'] if name else lid}：{why}")
+            admin.log_action('排課系統：報到', f"{co['name']} {day} {ok} 位")
+            flash(f'已報到 {ok} 位' + (f"；未報到：{'、'.join(bad)}" if bad else ''), 'warn' if bad else 'ok')
+        elif act == 'cancel':
+            with Tx() as c:
+                good, msg = cancel_check_in(c, int(request.form.get('att', 0)))
+            flash(('已取消報到' + msg) if good else msg, 'ok' if good and '未自動' not in msg else 'warn')
+        elif act == 'suspend':
+            with Tx() as c:
+                c.execute('INSERT INTO suspensions (course_id, day, reason, by, at) VALUES (?,?,?,?,?)',
+                          (course_id, day.isoformat(), request.form.get('reason', '').strip()[:200], who(), now_str()))
+            admin.log_action('排課系統：停課', f"{co['name']} {day}")
+            flash('已登記停課', 'ok')
+        elif act == 'unsuspend':
+            with Tx() as c:
+                c.execute('UPDATE suspensions SET cancelled_at=? WHERE course_id=? AND day=? AND cancelled_at IS NULL',
+                          (now_str(), course_id, day.isoformat()))
+            flash('已取消停課', 'ok')
+        return redirect(url_for('cls.roll_call', course_id=course_id, day=day.isoformat()))
+    return render_template('classes/roll.html', co=co, day=day, rows=roll(co, day), sus=suspended(course_id, day),
+                           runs=runs_on(co, day), today=today())
+
+
+# ---------------------------------------------------------------------------
+# 後台：課表
+# ---------------------------------------------------------------------------
+
+def _course_filters():
+    f = dict(branch=request.args.get('branch', ''), teacher=request.args.get('teacher', ''),
+             subject=request.args.get('subject', ''), state=request.args.get('state', 'on'), q=request.args.get('q', '').strip())
+    out = []
+    for co in all_courses(include_off=True):
+        if f['branch'] and f['branch'] not in co['modes']:
+            continue
+        if f['teacher'] and str(co['teacher_id']) != f['teacher']:
+            continue
+        if f['subject'] and str(co['subject_id']) != f['subject']:
+            continue
+        if f['state'] == 'on' and co['state'] not in ('on', 'soon'):
+            continue
+        if f['state'] in ('ended', 'off') and co['state'] != f['state']:
+            continue
+        if f['q'] and f['q'].lower() not in (co['name'] + co['teacher'] + co['subject']).lower():
+            continue
+        out.append(co)
+    return f, out
+
+
+@bp.route('/admin/classes/timetable')
+@staff_only
+def timetable():
+    f, cos = _course_filters()
+    for co in cos:
+        co['size'] = class_size(co['id'])
+    by_day = [[co for co in cos if co['weekday'] == i] for i in range(7)]
+    return render_template('classes/timetable.html', f=f, courses=cos, by_day=by_day, branches=branches(),
+                           teachers=teachers(), subjects=subjects(), states=STATE_NAMES, view=request.args.get('view', 'week'),
+                           today_wd=today().weekday())
+
+
+def _course_form(co=None):
+    fm = request.form
+    modes = []
+    if fm.get('online'):
+        modes.append(ONLINE)
+    modes += [b['name'] for b in branches() if fm.get('b_' + str(b['id']))]
+    vals = dict(name=fm.get('name', '').strip()[:80], subject_id=fm.get('subject_id', type=int), teacher_id=fm.get('teacher_id', type=int),
+                weekday=fm.get('weekday', type=int), start=fm.get('start', ''), end=fm.get('end', ''),
+                deduct=fm.get('deduct', 1, type=int), level=fm.get('level', '').strip()[:30], modes=modes,
+                start_date=fm.get('start_date') or None, end_date=fm.get('end_date') or None,
+                live_url=fm.get('live_url', '').strip()[:300], replay_url=fm.get('replay_url', '').strip()[:300], meeting=fm.get('meeting', '').strip()[:300],
+                note=fm.get('note', '').strip()[:300], tag=fm.get('tag', '').strip()[:20], capacity=fm.get('capacity', 0, type=int) or 0)
+    errs = []
+    if not vals['name']:
+        errs.append('請填課程名稱')
+    if not vals['subject_id']:
+        errs.append('請選科目')
+    if vals['weekday'] is None or not 0 <= vals['weekday'] <= 6:
+        errs.append('請選星期')
+    if not re.match(r'^\d\d:\d\d$', vals['start']) or not re.match(r'^\d\d:\d\d$', vals['end']) or mins(vals['end']) <= mins(vals['start']):
+        errs.append('上課時間不正確')
+    if not modes:
+        errs.append('請至少勾選線上或一個校區')
+    if vals['deduct'] not in (0, 1, 2, 3):
+        errs.append('每次扣堂數不正確')
+    if not vals['start_date']:
+        errs.append('請填開課日期')
+    return vals, errs
+
+
+@bp.route('/admin/classes/course/new', methods=['GET', 'POST'])
+@bp.route('/admin/classes/course/<int:course_id>/edit', methods=['GET', 'POST'])
+@staff_only
+def course_edit(course_id=None):
+    co = course(course_id) if course_id else None
+    if course_id and not co:
+        abort(404)
+    errs = []
+    if request.method == 'POST':
+        vals, errs = _course_form(co)
+        if not errs:
+            cols = ['name', 'subject_id', 'teacher_id', 'weekday', 'start', 'end', 'deduct', 'level', 'modes', 'start_date', 'end_date',
+                    'live_url', 'replay_url', 'meeting', 'note', 'tag', 'capacity']
+            args = [json.dumps(vals[k], ensure_ascii=False) if k == 'modes' else vals[k] for k in cols]
+            with Tx() as c:
+                if co:
+                    c.execute('UPDATE courses SET ' + ', '.join(f'{k}=?' for k in cols) + ', updated_at=? WHERE id=?', args + [now_str(), co['id']])
+                    cid = co['id']
+                else:
+                    cid = c.execute('INSERT INTO courses (' + ', '.join(cols) + ', updated_at) VALUES (' + ','.join('?' * len(cols)) + ',?)',
+                                    args + [now_str()]).lastrowid
+            admin.log_action('排課系統：' + ('修改課程' if co else '新增課程'), vals['name'])
+            flash('已儲存課程', 'ok')
+            return redirect(url_for('cls.course_page', course_id=cid))
+        co = dict(co or {}, **vals)
+    if not co:
+        co = dict(name='', subject_id=None, teacher_id=None, weekday=None, start='19:00', end='20:30', deduct=1, level='', modes=[],
+                  start_date=today().isoformat(), end_date='', live_url='', replay_url='', meeting='', note='', tag='', capacity=0)
+    return render_template('classes/course_edit.html', co=co, errs=errs, subjects=subjects(True), teachers=teachers(True),
+                           branches=branches(), new=not course_id)
+
+
+@bp.route('/admin/classes/course/<int:course_id>', methods=['GET', 'POST'])
+@staff_only
+def course_page(course_id):
+    co = course(course_id)
+    if not co:
+        abort(404)
+    if request.method == 'POST':
+        act = request.form.get('action')
+        with Tx() as c:
+            if act == 'add':
+                lid = request.form.get('lid', type=int)
+                mode = request.form.get('mode') or (co['modes'][0] if co['modes'] else ONLINE)
+                if lid and c.execute('SELECT 1 FROM learners WHERE id=?', (lid,)).fetchone():
+                    enroll(c, lid, course_id, mode)
+                    log(c, lid, '選課', f"加入「{co['name']}」（{mode}）")
+                    flash('已加入學員', 'ok')
+            elif act == 'remove':
+                lid = request.form.get('lid', type=int)
+                unenroll(c, lid, course_id)
+                log(c, lid, '選課', f"移出「{co['name']}」")
+                flash('已移出', 'ok')
+            elif act == 'move':
+                lid, to = request.form.get('lid', type=int), request.form.get('to', type=int)
+                dest = c.execute('SELECT * FROM courses WHERE id=?', (to,)).fetchone()
+                if dest:
+                    modes = json.loads(dest['modes'] or '[]')
+                    old = c.execute('SELECT mode FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (lid, course_id)).fetchone()
+                    mode = old['mode'] if old and old['mode'] in modes else (modes[0] if modes else ONLINE)
+                    unenroll(c, lid, course_id)
+                    enroll(c, lid, to, mode)
+                    log(c, lid, '選課', f"轉課：「{co['name']}」→「{dest['name']}」")
+                    flash('已轉課', 'ok')
+            elif act in ('disable', 'enable'):
+                c.execute('UPDATE courses SET active=? WHERE id=?', (1 if act == 'enable' else 0, course_id))
+                flash('已停用課程' if act == 'disable' else '已恢復課程', 'ok')
+        return redirect(url_for('cls.course_page', course_id=course_id))
+    others = [x for x in all_courses() if x['id'] != course_id and x['subject_id'] == co['subject_id']]
+    recent = q('SELECT day, COUNT(*) n FROM attendance WHERE course_id=? AND cancelled_at IS NULL GROUP BY day ORDER BY day DESC LIMIT 8', (course_id,))
+    return render_template('classes/course.html', co=co, members=roster(course_id), others=others, recent=recent,
+                           states=STATE_NAMES)
+
+
+@bp.route('/admin/classes/api/learners')
+@staff_only
+def api_learners():
+    """搜尋學員（加入課程、加入方案時用）。"""
+    s = request.args.get('q', '').strip()
+    if len(s) < 1:
+        return jsonify([])
+    like = f'%{s}%'
+    rows = q("SELECT id, name, student_no, email, branch FROM learners WHERE (name LIKE ? OR student_no LIKE ? OR email LIKE ? OR phone LIKE ?) "
+             "AND status<>'demo' ORDER BY name LIMIT 20", (like, like, like, like))
+    return jsonify([dict(r) for r in rows])
+
+
+# ---------------------------------------------------------------------------
+# 後台：學員
+# ---------------------------------------------------------------------------
+
+@bp.route('/admin/classes/learners')
+@staff_only
+def learners():
+    s = request.args.get('q', '').strip()
+    br = request.args.get('branch', '')
+    st = request.args.get('status', 'active')
+    sql = "SELECT * FROM learners WHERE status<>'demo'"
+    args = []
+    if s:
+        sql += ' AND (name LIKE ? OR student_no LIKE ? OR email LIKE ? OR phone LIKE ?)'
+        args += [f'%{s}%'] * 4
+    if br:
+        sql += ' AND branch=?'
+        args.append(br)
+    if st:
+        sql += ' AND status=?'
+        args.append(st)
+    rows = q(sql + ' ORDER BY id DESC LIMIT 300', args)
+    data = []
+    t = today().isoformat()
+    for r in rows:
+        cards = q('SELECT id, plan_name, end_date FROM cards WHERE learner_id=? AND active=1 AND (end_date IS NULL OR end_date>=?) ORDER BY end_date', (r['id'], t))
+        left = q1('SELECT SUM(cs.quota-cs.used) n, SUM(cs.quota IS NULL) u FROM card_subjects cs JOIN cards ON cards.id=cs.card_id '
+                  'WHERE cards.learner_id=? AND cards.active=1 AND (cards.end_date IS NULL OR cards.end_date>=?)', (r['id'], t))
+        nc = q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (r['id'],))['n']
+        data.append(dict(l=r, cards=cards, left=left['n'], unlimited=bool(left['u']), courses=nc))
+    total = q1("SELECT COUNT(*) n FROM learners WHERE status<>'demo'")['n']
+    return render_template('classes/learners.html', rows=data, s=s, br=br, st=st, branches=branches(), total=total,
+                           statuses=LEARNER_STATUS)
+
+
+def _learner_form():
+    fm = request.form
+    vals = dict(student_no=fm.get('student_no', '').strip()[:30], name=fm.get('name', '').strip()[:50],
+                email=fm.get('email', '').strip().lower()[:120], phone=fm.get('phone', '').strip()[:30],
+                branch=fm.get('branch', '').strip(), specialist=fm.get('specialist', '').strip()[:50],
+                class_note=fm.get('class_note', '').strip()[:200], note=fm.get('note', '').strip()[:500],
+                status=fm.get('status', 'active') if fm.get('status') in LEARNER_STATUS else 'active')
+    errs = []
+    if not vals['name']:
+        errs.append('請填姓名')
+    if vals['email'] and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', vals['email']):
+        errs.append('電子郵件格式不正確')
+    return vals, errs
+
+
+@bp.route('/admin/classes/learner/new', methods=['GET', 'POST'])
+@staff_only
+def learner_new():
+    errs = []
+    vals = dict(student_no='', name='', email='', phone='', branch='', specialist='', class_note='', note='', status='active')
+    if request.method == 'POST':
+        vals, errs = _learner_form()
+        if vals['email'] and q1('SELECT 1 FROM learners WHERE lower(email)=?', (vals['email'],)):
+            errs.append('這個電子郵件已有學員使用')
+        if not errs:
+            with Tx() as c:
+                lid = c.execute('INSERT INTO learners (student_no, name, email, phone, branch, specialist, class_note, note, status, created_at, created_by) '
+                                'VALUES (?,?,?,?,?,?,?,?,?,?,?)', tuple(vals[k] for k in ('student_no', 'name', 'email', 'phone', 'branch', 'specialist',
+                                                                                           'class_note', 'note', 'status')) + (now_str(), who())).lastrowid
+                log(c, lid, '資料', '建立學員')
+            admin.log_action('排課系統：新增學員', vals['name'])
+            flash('已建立學員，接著加入方案與選課', 'ok')
+            return redirect(url_for('cls.learner_page', lid=lid))
+    return render_template('classes/learner_edit.html', v=vals, errs=errs, branches=branches(), statuses=LEARNER_STATUS, new=True)
+
+
+@bp.route('/admin/classes/learner/<int:lid>/edit', methods=['GET', 'POST'])
+@staff_only
+def learner_edit(lid):
+    r = learner(lid)
+    if not r:
+        abort(404)
+    errs = []
+    vals = dict(r)
+    if request.method == 'POST':
+        vals, errs = _learner_form()
+        if vals['email'] and q1('SELECT 1 FROM learners WHERE lower(email)=? AND id<>?', (vals['email'], lid)):
+            errs.append('這個電子郵件已有其他學員使用')
+        if not errs:
+            with Tx() as c:
+                c.execute('UPDATE learners SET student_no=?, name=?, email=?, phone=?, branch=?, specialist=?, class_note=?, note=?, status=? WHERE id=?',
+                          tuple(vals[k] for k in ('student_no', 'name', 'email', 'phone', 'branch', 'specialist', 'class_note', 'note', 'status')) + (lid,))
+                if (r['email'] or '') != vals['email']:
+                    c.execute('UPDATE learners SET student_id=NULL WHERE id=?', (lid,))
+                log(c, lid, '資料', '修改學員資料')
+            flash('已儲存', 'ok')
+            msg = sync_ai_application(lid)
+            if msg:
+                flash(msg, 'ok')
+            return redirect(url_for('cls.learner_page', lid=lid))
+    return render_template('classes/learner_edit.html', v=vals, errs=errs, branches=branches(), statuses=LEARNER_STATUS, new=False, lid=lid)
+
+
+@bp.route('/admin/classes/learner/<int:lid>', methods=['GET', 'POST'])
+@staff_only
+def learner_page(lid):
+    r = learner(lid)
+    if not r:
+        abort(404)
+    if request.method == 'POST':
+        act = request.form.get('action')
+        reason = request.form.get('reason', '').strip()[:200]
+        synced = []
+        with Tx() as c:
+            if act == 'add_plan':
+                start = pdate(request.form.get('start')) or today()
+                end = pdate(request.form.get('end'))
+                pid = request.form.get('plan_id', type=int)
+                if give_plan(c, lid, pid, start, end):
+                    flash('已加入方案', 'ok')
+                    synced.append(lid)
+                else:
+                    flash('請選方案', 'warn')
+            elif act == 'quota':
+                card_id, sub = request.form.get('card', type=int), request.form.get('subject', type=int)
+                raw = request.form.get('quota', '').strip()
+                cs = c.execute('SELECT cs.*, cards.learner_id FROM card_subjects cs JOIN cards ON cards.id=cs.card_id WHERE cs.card_id=? AND cs.subject_id=?',
+                               (card_id, sub)).fetchone()
+                if not cs or cs['learner_id'] != lid:
+                    abort(404)
+                if not reason:
+                    flash('調整堂數請填原因', 'warn')
+                else:
+                    name = c.execute('SELECT name FROM subjects WHERE id=?', (sub,)).fetchone()['name']
+                    if raw == '':
+                        c.execute('UPDATE card_subjects SET quota=NULL WHERE card_id=? AND subject_id=?', (card_id, sub))
+                        log(c, lid, '堂數調整', f'{name} 改為不限（原因：{reason}）')
+                    else:
+                        try:
+                            left = int(raw)
+                        except ValueError:
+                            left = None
+                        if left is None or left < 0 or left > 999:
+                            flash('剩餘堂數請填 0～999', 'warn')
+                        else:
+                            old = None if cs['quota'] is None else cs['quota'] - cs['used']
+                            c.execute('UPDATE card_subjects SET quota=? WHERE card_id=? AND subject_id=?', (cs['used'] + left, card_id, sub))
+                            log(c, lid, '堂數調整', f"{name} 剩餘 {old if old is not None else '不限'} → {left} 堂（原因：{reason}）")
+                            flash('已調整堂數', 'ok')
+            elif act == 'add_subject':
+                card_id, sub = request.form.get('card', type=int), request.form.get('subject', type=int)
+                raw = request.form.get('quota', '').strip()
+                card = c.execute('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid)).fetchone()
+                if card and sub:
+                    quota = int(raw) if raw.isdigit() else None
+                    c.execute('INSERT OR REPLACE INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,?,COALESCE((SELECT used FROM card_subjects WHERE card_id=? AND subject_id=?),0))',
+                              (card_id, sub, quota, card_id, sub))
+                    name = c.execute('SELECT name FROM subjects WHERE id=?', (sub,)).fetchone()['name']
+                    log(c, lid, '堂數調整', f"方案「{card['plan_name']}」加入科目 {name}（{quota if quota is not None else '不限'} 堂）" + (f'（{reason}）' if reason else ''))
+                    flash('已加入科目', 'ok')
+            elif act == 'card_dates':
+                card_id = request.form.get('card', type=int)
+                card = c.execute('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid)).fetchone()
+                s, e = pdate(request.form.get('start')), pdate(request.form.get('end'))
+                if not card or not s or (e and e < s):
+                    flash('日期不正確', 'warn')
+                elif not reason:
+                    flash('修改方案期限請填原因', 'warn')
+                else:
+                    c.execute('UPDATE cards SET start_date=?, end_date=? WHERE id=?', (s.isoformat(), e.isoformat() if e else None, card_id))
+                    log(c, lid, '方案', f"「{card['plan_name']}」期限 {card['start_date']}～{card['end_date'] or '不限'} → {s}～{e or '不限'}（原因：{reason}）")
+                    flash('已修改期限', 'ok')
+            elif act == 'card_leave':
+                card_id = request.form.get('card', type=int)
+                card = c.execute('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid)).fetchone()
+                if card:
+                    c.execute('UPDATE cards SET can_leave=? WHERE id=?', (0 if card['can_leave'] else 1, card_id))
+                    log(c, lid, '方案', f"「{card['plan_name']}」{'關閉' if card['can_leave'] else '開放'}請假")
+            elif act == 'card_off':
+                card_id = request.form.get('card', type=int)
+                card = c.execute('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid)).fetchone()
+                if card:
+                    c.execute('UPDATE cards SET active=? WHERE id=?', (0 if card['active'] else 1, card_id))
+                    log(c, lid, '方案', f"{'停用' if card['active'] else '恢復'}方案「{card['plan_name']}」" + (f'（{reason}）' if reason else ''))
+            elif act == 'enroll':
+                cid = request.form.get('course', type=int)
+                co = c.execute('SELECT * FROM courses WHERE id=?', (cid,)).fetchone()
+                if co:
+                    mode = request.form.get('mode') or json.loads(co['modes'] or '[]')[0]
+                    enroll(c, lid, cid, mode)
+                    log(c, lid, '選課', f"加入「{co['name']}」（{mode}）")
+                    flash('已選課', 'ok')
+            elif act == 'unenroll':
+                cid = request.form.get('course', type=int)
+                co = c.execute('SELECT name FROM courses WHERE id=?', (cid,)).fetchone()
+                unenroll(c, lid, cid)
+                log(c, lid, '選課', f"退選「{co['name'] if co else cid}」")
+                flash('已退選', 'ok')
+            elif act == 'cancel_att':
+                good, msg = cancel_check_in(c, request.form.get('att', type=int))
+                flash(('已取消報到' + msg) if good else msg, 'ok' if good else 'warn')
+            elif act == 'unlink':
+                c.execute('UPDATE learners SET student_id=NULL WHERE id=?', (lid,))
+            elif act == 'sync_ai':
+                synced.append(lid)
+        for x in synced:      # Tx 結束後再處理（sync 自己會開 Tx）
+            msg = sync_ai_application(x)
+            if msg:
+                flash(msg, 'ok')
+            elif act == 'sync_ai':
+                flash('沒有需要送出的開通申請（學員須有電子郵件與有效方案）', 'warn')
+        return redirect(url_for('cls.learner_page', lid=lid) + request.form.get('anchor', ''))
+    cards = cards_of(lid, include_inactive=True)
+    mine = enrolled(lid)
+    subs_ok = subject_ids_of_learner(lid)
+    pick = [co for co in all_courses() if co['state'] in ('on', 'soon') and co['id'] not in {m['id'] for m in mine}]
+    linked = None
+    if r['student_id']:
+        linked = _['db'].session.get(_['Student'], r['student_id'])
+    return render_template('classes/learner.html', l=r, cards=cards, mine=mine, pick=pick, subs_ok=subs_ok,
+                           plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), subjects=subjects(True),
+                           hist=history(lid), logs=q('SELECT * FROM logs WHERE learner_id=? ORDER BY id DESC LIMIT 100', (lid,)),
+                           leaves=q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC', (lid,)), linked=linked, ai=ai_account(r),
+                           statuses=LEARNER_STATUS, leave_status=LEAVE_STATUS, today=today())
+
+
+# ---- 學員匯入（CSV）----
+
+IMPORT_HEADERS = ['學號', '姓名', '電子郵件', '手機', '校區', '負責專員', '報名班別', '方案', '方案開始日', '方案結束日', '各科剩餘堂數']
+
+
+def parse_subject_counts(text, smap_by_name):
+    """「Conversation 10、Grammar 12、Reading 不限」→ {科目id: 堂數或 None}；認不得的科目回傳在 unknown。"""
+    out, unknown = {}, []
+    for part in re.split(r'[、,，;；\n]+', text or ''):
+        part = part.strip()
+        if not part:
+            continue
+        m = re.match(r'^(.*?)[\s:：=]*(\d+|不限)\s*堂?$', part)
+        if not m:
+            unknown.append(part)
+            continue
+        name = m.group(1).strip()
+        sid = smap_by_name.get(name.lower()) or smap_by_name.get({'writng': 'writing'}.get(name.lower(), ''))
+        if not sid:
+            unknown.append(name)
+            continue
+        out[sid] = None if m.group(2) == '不限' else int(m.group(2))
+    return out, unknown
+
+
+def import_rows(text, commit=False):
+    """解析 CSV（第一列是欄名，見 IMPORT_HEADERS），回傳每列的結果；commit=True 才寫入。
+    已有同電子郵件或同學號的學員：更新資料、再加一張方案卡（同方案、同開始日的卡已存在就只更新剩餘堂數）。"""
+    reader = csv.DictReader(io.StringIO(text.lstrip('\ufeff')))
+    smap_by_name = {s['name'].lower(): s['id'] for s in subjects()}
+    plans_by_name = {p['name']: p for p in q('SELECT * FROM plans')}
+    branch_names = {b['name'] for b in branches(False)} | {b['short'] for b in branches(False)}
+    short_to_name = {b['short']: b['name'] for b in branches(False)}
+    results = []
+    with Tx() as c:
+        for i, row in enumerate(reader, start=2):
+            row = {(k or '').strip(): (v or '').strip() for k, v in row.items()}
+            res = dict(line=i, name=row.get('姓名', ''), errors=[], notes=[])
+            if not res['name']:
+                res['errors'].append('缺姓名')
+            email = row.get('電子郵件', '').lower()
+            br = row.get('校區', '')
+            if br and br not in branch_names:
+                res['errors'].append(f'校區「{br}」不存在')
+            br = short_to_name.get(br, br)
+            plan = plans_by_name.get(row.get('方案', '')) if row.get('方案') else None
+            if row.get('方案') and not plan:
+                res['errors'].append(f"方案「{row.get('方案')}」不存在")
+            start = pdate(row.get('方案開始日')) if row.get('方案開始日') else None
+            if plan and not start:
+                res['errors'].append('有方案就要填方案開始日（YYYY-MM-DD）')
+            end = pdate(row.get('方案結束日')) if row.get('方案結束日') else None
+            counts, unknown = parse_subject_counts(row.get('各科剩餘堂數', ''), smap_by_name)
+            if unknown:
+                res['errors'].append('認不得的科目：' + '、'.join(unknown))
+            if counts and not plan:
+                res['errors'].append('有各科剩餘堂數就要填方案')
+            existing = None
+            if email:
+                existing = c.execute('SELECT * FROM learners WHERE lower(email)=?', (email,)).fetchone()
+            if not existing and row.get('學號'):
+                existing = c.execute('SELECT * FROM learners WHERE student_no=?', (row['學號'],)).fetchone()
+            res['notes'].append('更新既有學員' if existing else '新學員')
+            if plan:
+                res['notes'].append(f"方案 {plan['name']}" + (f"，{len(counts)} 科指定剩餘堂數" if counts else '，堂數照方案'))
+            results.append(res)
+            if res['errors'] or not commit:
+                continue
+            fields = dict(student_no=row.get('學號', ''), name=res['name'], email=email, phone=row.get('手機', ''), branch=br,
+                          specialist=row.get('負責專員', ''), class_note=row.get('報名班別', ''))
+            if existing:
+                lid = existing['id']
+                sets = {k: v for k, v in fields.items() if v}
+                c.execute('UPDATE learners SET ' + ', '.join(f'{k}=?' for k in sets) + ' WHERE id=?', list(sets.values()) + [lid])
+            else:
+                lid = c.execute('INSERT INTO learners (student_no, name, email, phone, branch, specialist, class_note, status, created_at, created_by) '
+                                'VALUES (?,?,?,?,?,?,?,?,?,?)', tuple(fields.values()) + ('active', now_str(), who())).lastrowid
+                log(c, lid, '資料', '匯入學員')
+            res['lid'] = lid
+            if plan:
+                card = c.execute('SELECT * FROM cards WHERE learner_id=? AND plan_id=? AND start_date=?', (lid, plan['id'], start.isoformat())).fetchone()
+                if card:
+                    card_id = card['id']
+                    if end:
+                        c.execute('UPDATE cards SET end_date=? WHERE id=?', (end.isoformat(), card_id))
+                else:
+                    card_id = give_plan(c, lid, plan['id'], start, end)
+                for sid, left in counts.items():
+                    cur = c.execute('SELECT used FROM card_subjects WHERE card_id=? AND subject_id=?', (card_id, sid)).fetchone()
+                    used = cur['used'] if cur else 0
+                    c.execute('INSERT OR REPLACE INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,?,?)',
+                              (card_id, sid, None if left is None else used + left, used))
+                if counts:
+                    log(c, lid, '堂數調整', '匯入剩餘堂數：' + row.get('各科剩餘堂數', ''))
+        if not commit:
+            c.rollback()
+    return results
+
+
+@bp.route('/admin/classes/learners/import', methods=['GET', 'POST'])
+@staff_only
+def learner_import():
+    results, text, done = None, '', False
+    if request.method == 'POST':
+        f = request.files.get('file')
+        if f and f.filename:
+            raw = f.read(5 * 1024 * 1024)
+            for enc in ('utf-8-sig', 'cp950', 'big5'):
+                try:
+                    text = raw.decode(enc)
+                    break
+                except UnicodeDecodeError:
+                    continue
+        else:
+            text = request.form.get('text', '')
+        commit = request.form.get('commit') == '1'
+        if text.strip():
+            results = import_rows(text, commit=commit)
+            done = commit
+            if commit:
+                ok = sum(1 for r in results if not r['errors'])
+                for r in results:
+                    if not r['errors'] and r.get('lid'):
+                        sync_ai_application(r['lid'])
+                admin.log_action('排課系統：匯入學員', f'{ok} 筆')
+                flash(f'已匯入 {ok} 筆，{len(results) - ok} 筆有問題未匯入', 'ok' if ok == len(results) else 'warn')
+    return render_template('classes/import.html', results=results, text=text, done=done, headers=IMPORT_HEADERS,
+                           bad=sum(1 for r in results or [] if r['errors']))
+
+
+@bp.route('/admin/classes/learners/import/template.csv')
+@staff_only
+def import_template():
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(IMPORT_HEADERS)
+    w.writerow(['A21311512001', '王小美', 'example@gmail.com', '0912345678', '台北站前校', '專員名字', 'TE全方位96堂(6個月)',
+                'TE全方位96堂(6M)*', '2026-11-11', '2027-05-10', 'Conversation 10、Grammar 12、Reading 不限'])
+    return Response('\ufeff' + buf.getvalue(), mimetype='text/csv; charset=utf-8',
+                    headers={'Content-Disposition': 'attachment; filename="classes_import_template.csv"'})
+
+
+# ---------------------------------------------------------------------------
+# 後台：方案、科目、老師、校區
+# ---------------------------------------------------------------------------
+
+@bp.route('/admin/classes/plans')
+@staff_only
+def plans_page():
+    s = request.args.get('q', '').strip()
+    show_off = request.args.get('off') == '1'
+    smap = subject_map()
+    groups = {}
+    for p in q('SELECT * FROM plans ORDER BY grp, name'):
+        if not show_off and not p['active']:
+            continue
+        if s and s.lower() not in p['name'].lower():
+            continue
+        subs = q('SELECT * FROM plan_subjects WHERE plan_id=?', (p['id'],))
+        d = dict(p)
+        d['subjects'] = sorted(([smap[x['subject_id']]['name'], x['quota']] for x in subs if x['subject_id'] in smap),
+                               key=lambda x: x[0])
+        lim = [x[1] for x in d['subjects'] if x[1] is not None]
+        d['total'] = sum(lim) if lim and len(lim) == len(d['subjects']) else None
+        d['users'] = q1('SELECT COUNT(DISTINCT learner_id) n FROM cards WHERE plan_id=? AND active=1', (p['id'],))['n']
+        groups.setdefault(p['grp'] or '其他', []).append(d)
+    return render_template('classes/plans.html', groups=groups, s=s, show_off=show_off)
+
+
+@bp.route('/admin/classes/plan/new', methods=['GET', 'POST'])
+@bp.route('/admin/classes/plan/<int:plan_id>', methods=['GET', 'POST'])
+@staff_only
+def plan_edit(plan_id=None):
+    p = q1('SELECT * FROM plans WHERE id=?', (plan_id,)) if plan_id else None
+    if plan_id and not p:
+        abort(404)
+    subs = subjects(True)
+    errs = []
+    if request.method == 'POST':
+        fm = request.form
+        name = fm.get('name', '').strip()[:80]
+        unit = fm.get('unit', 'm')
+        length = fm.get('length', 0, type=int) or 0
+        cloud_raw = fm.get('cloud', '').strip()
+        vals = dict(name=name, grp=fm.get('grp', '').strip()[:30], note=fm.get('note', '').strip()[:300],
+                    months=length if unit == 'm' else 0, days=length if unit == 'd' else 0,
+                    cloud=int(cloud_raw) if cloud_raw.isdigit() else None,
+                    can_exam=1 if fm.get('can_exam') else 0, can_cloud=1 if fm.get('can_cloud') else 0,
+                    can_leave=1 if fm.get('can_leave') else 0, active=1 if fm.get('active') else 0)
+        chosen = {}
+        for s in subs:
+            if fm.get(f's_{s["id"]}'):
+                raw = fm.get(f'q_{s["id"]}', '').strip()
+                chosen[s['id']] = int(raw) if raw.isdigit() else None
+        if not name:
+            errs.append('請填方案名稱')
+        if not length:
+            errs.append('請填有效期限')
+        if not chosen:
+            errs.append('請至少勾選一個科目')
+        if q1('SELECT 1 FROM plans WHERE name=? AND id<>?', (name, plan_id or 0)):
+            errs.append('已有同名方案')
+        if not errs:
+            cols = list(vals)
+            with Tx() as c:
+                if p:
+                    c.execute('UPDATE plans SET ' + ', '.join(f'{k}=?' for k in cols) + ', updated_at=? WHERE id=?', [vals[k] for k in cols] + [now_str(), plan_id])
+                    pid = plan_id
+                else:
+                    pid = c.execute('INSERT INTO plans (' + ', '.join(cols) + ', updated_at) VALUES (' + ','.join('?' * len(cols)) + ',?)',
+                                    [vals[k] for k in cols] + [now_str()]).lastrowid
+                c.execute('DELETE FROM plan_subjects WHERE plan_id=?', (pid,))
+                for sid, quota in chosen.items():
+                    c.execute('INSERT INTO plan_subjects VALUES (?,?,?)', (pid, sid, quota))
+            admin.log_action('排課系統：' + ('修改方案' if p else '新增方案'), name)
+            flash('已儲存方案。已發給學員的方案卡不受影響，如需調整請至學員頁', 'ok')
+            return redirect(url_for('cls.plans_page'))
+        p = dict(vals, id=plan_id)
+        cur = {sid: q_ for sid, q_ in chosen.items()}
+    else:
+        cur = {r['subject_id']: r['quota'] for r in q('SELECT * FROM plan_subjects WHERE plan_id=?', (plan_id,))} if p else {}
+        if not p:
+            p = dict(id=None, name='', grp='', note='', months=6, days=0, cloud=None, can_exam=0, can_cloud=0, can_leave=0, active=1)
+    groups = {}
+    for s in subs:
+        groups.setdefault(s['grp'] or '其他', []).append(s)
+    users = q1('SELECT COUNT(DISTINCT learner_id) n FROM cards WHERE plan_id=?', (plan_id,))['n'] if plan_id else 0
+    return render_template('classes/plan_edit.html', p=p, cur=cur, groups=groups, errs=errs, users=users,
+                           grps=[r['grp'] for r in q("SELECT DISTINCT grp FROM plans WHERE grp<>'' ORDER BY grp")])
+
+
+@bp.route('/admin/classes/settings', methods=['GET', 'POST'])
+@staff_only
+def settings():
+    if request.method == 'POST':
+        kind, act = request.form.get('kind'), request.form.get('action')
+        name = request.form.get('name', '').strip()[:50]
+        table = {'subject': 'subjects', 'teacher': 'teachers', 'branch': 'branches'}.get(kind)
+        if not table:
+            abort(400)
+        with Tx() as c:
+            if act == 'add' and name:
+                try:
+                    if kind == 'subject':
+                        c.execute('INSERT INTO subjects (name, grp, sort) VALUES (?,?,?)', (name, request.form.get('grp', '').strip()[:20], 999))
+                    elif kind == 'branch':
+                        c.execute('INSERT INTO branches (name, short, sort) VALUES (?,?,?)', (name, request.form.get('short', '').strip()[:10] or name[:2], 99))
+                    else:
+                        c.execute('INSERT INTO teachers (name) VALUES (?)', (name,))
+                    flash('已新增', 'ok')
+                except sqlite3.IntegrityError:
+                    flash('名稱重複', 'warn')
+            elif act == 'toggle':
+                rid = request.form.get('id', type=int)
+                c.execute(f'UPDATE {table} SET active=1-active WHERE id=?', (rid,))
+            elif act == 'rename' and name:
+                rid = request.form.get('id', type=int)
+                try:
+                    c.execute(f'UPDATE {table} SET name=? WHERE id=?', (name, rid))
+                    if kind == 'subject':
+                        c.execute('UPDATE subjects SET grp=? WHERE id=?', (request.form.get('grp', '').strip()[:20], rid))
+                except sqlite3.IntegrityError:
+                    flash('名稱重複', 'warn')
+        admin.log_action('排課系統：設定', f'{kind} {act} {name}')
+        return redirect(url_for('cls.settings') + '#' + kind)
+    used_t = {r['teacher_id'] for r in q('SELECT DISTINCT teacher_id FROM courses WHERE active=1')}
+    return render_template('classes/settings.html', subjects=subjects(), teachers=teachers(), branches=branches(False), used_t=used_t)
+
+
+# ---------------------------------------------------------------------------
+# 後台：停課延期、請假審核
+# ---------------------------------------------------------------------------
+
+@bp.route('/admin/classes/breaks', methods=['GET', 'POST'])
+@staff_only
+def breaks():
+    preview = None
+    if request.method == 'POST':
+        act = request.form.get('action')
+        if act in ('preview', 'create'):
+            name = request.form.get('name', '').strip()[:60]
+            first = pdate(request.form.get('first'))
+            days = request.form.get('days', 0, type=int)
+            if not name or not first or not 1 <= days <= 60:
+                flash('請填停課名稱、第一天與天數（1～60 天）', 'warn')
+            else:
+                with Tx() as c:
+                    plan = extension_plan(c, first, days)
+                    if act == 'create':
+                        eid = c.execute('INSERT INTO extensions (name, first_day, days, by, at) VALUES (?,?,?,?,?)',
+                                        (name, first.isoformat(), days, who(), now_str())).lastrowid
+                        for it in plan:
+                            before, after = shift_card_end(c, it['card']['id'], it['added'])
+                            c.execute('INSERT INTO extension_items VALUES (?,?,?,?,?)', (eid, it['card']['id'], it['added'], before, after))
+                            log(c, it['card']['learner_id'], '停課延期', f"「{name}」方案「{it['card']['plan_name']}」延長 {it['added']} 天（{before} → {after}）")
+                        admin.log_action('排課系統：停課延期', f'{name} {len(plan)} 張方案')
+                        flash(f'已建立：{len(plan)} 張方案延長', 'ok')
+                        return redirect(url_for('cls.breaks'))
+                preview = dict(name=name, first=first, days=days, rows=plan,
+                               names={r['id']: r['name'] for r in q('SELECT id, name FROM learners')})
+        elif act == 'revoke':
+            eid = request.form.get('id', type=int)
+            with Tx() as c:
+                e = c.execute('SELECT * FROM extensions WHERE id=? AND revoked_at IS NULL', (eid,)).fetchone()
+                if e:
+                    for it in c.execute('SELECT * FROM extension_items WHERE ext_id=?', (eid,)).fetchall():
+                        before, after = shift_card_end(c, it['card_id'], -it['added'])
+                        card = c.execute('SELECT learner_id, plan_name FROM cards WHERE id=?', (it['card_id'],)).fetchone()
+                        if card:
+                            log(c, card['learner_id'], '停課延期', f"撤銷「{e['name']}」，方案「{card['plan_name']}」扣回 {it['added']} 天（{before} → {after}）")
+                    c.execute('UPDATE extensions SET revoked_at=?, revoked_by=? WHERE id=?', (now_str(), who(), eid))
+                    flash('已撤銷', 'ok')
+            return redirect(url_for('cls.breaks'))
+    exts = []
+    for e in q('SELECT * FROM extensions ORDER BY id DESC'):
+        d = dict(e)
+        d['n'] = q1('SELECT COUNT(*) n FROM extension_items WHERE ext_id=?', (e['id'],))['n']
+        exts.append(d)
+    sus = q('SELECT s.*, c.name AS course_name FROM suspensions s LEFT JOIN courses c ON c.id=s.course_id '
+            'WHERE s.cancelled_at IS NULL AND s.day>=? ORDER BY s.day', ((today() - timedelta(days=30)).isoformat(),))
+    return render_template('classes/breaks.html', exts=exts, preview=preview, sus=sus, today=today())
+
+
+@bp.route('/admin/classes/leaves', methods=['GET', 'POST'])
+@staff_only
+def leaves_page():
+    if request.method == 'POST':
+        lv_id = request.form.get('id', type=int)
+        act = request.form.get('action')
+        reply = request.form.get('reply', '').strip()[:200]
+        with Tx() as c:
+            lv = c.execute("SELECT * FROM leaves WHERE id=? AND status='pending'", (lv_id,)).fetchone()
+            if not lv:
+                flash('這筆申請已處理過', 'warn')
+            elif act == 'approve':
+                days = (pdate(lv['end']) - pdate(lv['start'])).days + 1
+                added = []
+                for card in c.execute('SELECT * FROM cards WHERE learner_id=? AND active=1 AND can_leave=1 AND end_date>=?',
+                                      (lv['learner_id'], lv['start'])).fetchall():
+                    before, after = shift_card_end(c, card['id'], days)
+                    added.append(f"{card['plan_name']} {before}→{after}")
+                c.execute("UPDATE leaves SET status='approved', reply=?, by=?, added=? WHERE id=?", (reply, who(), '；'.join(added), lv_id))
+                log(c, lv['learner_id'], '請假', f"核准請假 {lv['start']}～{lv['end']}（{days} 天）" + (f"：{'；'.join(added)}" if added else '，無可延長的方案'))
+                flash('已核准', 'ok')
+            elif act == 'reject':
+                if not reply:
+                    flash('未通過請填原因', 'warn')
+                else:
+                    c.execute("UPDATE leaves SET status='rejected', reply=?, by=? WHERE id=?", (reply, who(), lv_id))
+                    log(c, lv['learner_id'], '請假', f"請假 {lv['start']}～{lv['end']} 未通過：{reply}")
+                    flash('已退回', 'ok')
+        return redirect(url_for('cls.leaves_page'))
+    st = request.args.get('status', 'pending')
+    rows = q('SELECT lv.*, l.name, l.student_no, l.branch FROM leaves lv JOIN learners l ON l.id=lv.learner_id'
+             + (' WHERE lv.status=?' if st else '') + ' ORDER BY lv.id DESC LIMIT 200', (st,) if st else ())
+    return render_template('classes/leaves.html', rows=rows, st=st, leave_status=LEAVE_STATUS, pdate=pdate)
+
+
+# ---------------------------------------------------------------------------
+# 學生端
+# ---------------------------------------------------------------------------
+
+def _student_or_404(student_id):
+    s = _['db'].session.get(_['Student'], student_id)
+    if not s:
+        abort(404)
+    if request.method == 'POST' and request.form.get('csrf') != session.get('cls_csrf'):
+        abort(400)
+    return s
+
+
+def student_csrf():
+    """學生頁表單的 csrf（後台表單用 admin_csrf）。"""
+    if not session.get('cls_csrf'):
+        session['cls_csrf'] = secrets.token_hex(16)
+    return session['cls_csrf']
+
+
+def student_view_model(student):
+    l = learner_of_student(student)
+    if not l:
+        return None, [], []
+    return l, cards_of(l['id']), enrolled(l['id'])
+
+
+def week_days(start=None):
+    start = start or today()
+    monday = start - timedelta(days=start.weekday())
+    return [monday + timedelta(days=i) for i in range(7)]
+
+
+@bp.route('/classes/<int:student_id>')
+def my_classes(student_id):
+    student = _student_or_404(student_id)
+    l, cards, mine = student_view_model(student)
+    days = week_days(pdate(request.args.get('week')) or today())
+    for co in mine:
+        co['day'] = days[co['weekday']]
+        co['suspended'] = bool(suspended(co['id'], co['day']))
+        co['runs'] = runs_on(co, co['day'])
+        att = l and q1('SELECT mode FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
+                       (l['id'], co['id'], co['day'].isoformat()))
+        co['done'] = bool(att)
+        co['cloud'] = bool(att and att['mode'] == MAKEUP_MODE)
+    hist = history(l['id'], 30) if l else []
+    can_leave = any(c['can_leave'] and c['state'] == 'on' for c in cards)
+    leaves = q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC LIMIT 10', (l['id'],)) if l else []
+    missed, ahead = makeup_options(l['id']) if l else ([], [])
+    return render_template('classes/student_home.html', student=student, l=l, cards=cards, mine=mine, days=days, today=today(),
+                           hist=hist, can_leave=can_leave, leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
+                           missed=missed, ahead=ahead, makeups=makeups_of(l['id']) if l else [], makeup_mode=MAKEUP_MODE,
+                           makeup_back=MAKEUP_BACK, makeup_ahead=MAKEUP_AHEAD)
+
+
+@bp.route('/classes/<int:student_id>/pick', methods=['GET', 'POST'])
+def pick_courses(student_id):
+    student = _student_or_404(student_id)
+    l = learner_of_student(student)
+    if not l:
+        return redirect(url_for('cls.my_classes', student_id=student_id))
+    allowed = subject_ids_of_learner(l['id'])
+    mine = {e['id']: e for e in enrolled(l['id'])}
+    if request.method == 'POST':
+        if admin.is_readonly():
+            abort(403)
+        wanted = {}
+        for key, val in request.form.items():
+            if key.startswith('c_') and val:
+                try:
+                    wanted[int(key[2:])] = val
+                except ValueError:
+                    continue
+        cos = {co['id']: co for co in all_courses()}
+        added, removed = [], []
+        with Tx() as c:
+            for cid, mode in wanted.items():
+                co = cos.get(cid)
+                if not co or co['subject_id'] not in allowed or mode not in co['modes'] or co['state'] not in ('on', 'soon'):
+                    continue
+                if cid not in mine or mine[cid]['mode'] != mode:
+                    enroll(c, l['id'], cid, mode, 'student')
+                    added.append(f"{co['name']}（{mode}）")
+            for cid, e in mine.items():
+                if cid not in wanted and e['source'] == 'student':
+                    unenroll(c, l['id'], cid)
+                    removed.append(e['name'])
+            if added or removed:
+                log(c, l['id'], '選課', '學生選課：' + ('加入 ' + '、'.join(added) if added else '') +
+                    ('；退選 ' + '、'.join(removed) if removed else ''), by=f'{student.name}（學生）')
+        flash('已儲存選課' if added or removed else '選課沒有變動', 'ok')
+        return redirect(url_for('cls.my_classes', student_id=student_id))
+    cos = [co for co in all_courses() if co['state'] in ('on', 'soon') and co['subject_id'] in allowed]
+    for co in cos:
+        co['size'] = class_size(co['id'])
+    by_day = [[co for co in cos if co['weekday'] == i] for i in range(7)]
+    smap = subject_map()
+    return render_template('classes/student_pick.html', student=student, l=l, by_day=by_day, mine=mine,
+                           subjects=sorted({smap[s]['name'] for s in allowed if s in smap}), places=sorted({p for co in cos for p in co['places']}),
+                           staff_locked={cid for cid, e in mine.items() if e['source'] != 'student'})
+
+
+@bp.route('/classes/<int:student_id>/leave', methods=['POST'])
+def apply_leave(student_id):
+    student = _student_or_404(student_id)
+    l = learner_of_student(student)
+    if not l or admin.is_readonly():
+        abort(403)
+    s, e = pdate(request.form.get('start')), pdate(request.form.get('end'))
+    reason = request.form.get('reason', '').strip()[:200]
+    if not s or not e or e < s or (e - s).days > 120:
+        flash('請假日期不正確（最多 120 天）', 'warn')
+    elif not any(c['can_leave'] and c['state'] == 'on' for c in cards_of(l['id'])):
+        flash('您的方案未開放請假，如有需要請洽櫃台', 'warn')
+    else:
+        with Tx() as c:
+            c.execute('INSERT INTO leaves (learner_id, start, end, reason, at) VALUES (?,?,?,?,?)', (l['id'], s.isoformat(), e.isoformat(), reason, now_str()))
+            log(c, l['id'], '請假', f'申請請假 {s}～{e}', by=f'{student.name}（學生）')
+        flash('已送出請假申請，櫃台審核後會更新方案期限', 'ok')
+    return redirect(url_for('cls.my_classes', student_id=student_id) + '#leave')
+
+
+@bp.route('/classes/<int:student_id>/makeup', methods=['POST'])
+def makeup(student_id):
+    """學生把某一堂改成雲端補課（缺課後補看，或預先改）。"""
+    student = _student_or_404(student_id)
+    l = learner_of_student(student)
+    if not l or admin.is_readonly():
+        abort(403)
+    act = request.form.get('action', 'add')
+    by = f'{student.name}（學生）'
+    if act == 'undo':
+        with Tx() as c:
+            a = c.execute('SELECT a.*, c.start FROM attendance a JOIN courses c ON c.id=a.course_id WHERE a.id=? AND a.learner_id=? '
+                          'AND a.mode=? AND a.cancelled_at IS NULL', (request.form.get('att', type=int), l['id'], MAKEUP_MODE)).fetchone()
+            d = pdate(a['day']) if a else None
+            now_m = datetime.now(TW).hour * 60 + datetime.now(TW).minute
+            if not a or d < today() or (d == today() and now_m >= mins(a['start'])):
+                flash('課程已開始，無法取消雲端補課；如有需要請洽櫃台', 'warn')
+            else:
+                c.execute('UPDATE attendance SET by=? WHERE id=?', (by, a['id']))
+                cancel_check_in(c, a['id'])
+                flash('已取消雲端補課，堂數已補回，請照常到課', 'ok')
+        return redirect(url_for('cls.my_classes', student_id=student_id) + '#makeup')
+    co = course(request.form.get('course', type=int) or 0)
+    d = pdate(request.form.get('day'))
+    missed, ahead = makeup_options(l['id'])
+    if not co or not d or not any(x['id'] == co['id'] and x['day'] == d for x in missed + ahead):
+        flash('這一堂無法改成雲端補課（可能已報到、已停課或超過補課期限）', 'warn')
+    else:
+        with Tx() as c:
+            ok, why = check_in(c, l['id'], co, d, MAKEUP_MODE)
+            if ok:
+                c.execute('UPDATE attendance SET by=? WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
+                          (by, l['id'], co['id'], d.isoformat()))
+        if ok:
+            flash(f"已改成雲端補課：{d.month}/{d.day}「{co['name']}」" + ('，扣 %d 堂' % co['deduct'] if co['deduct'] else ''), 'ok')
+        else:
+            flash(f'無法改成雲端補課：{why}，請洽櫃台', 'warn')
+    return redirect(url_for('cls.my_classes', student_id=student_id) + '#makeup')
+
+
+# ---------------------------------------------------------------------------
+
+def nav_counts():
+    try:
+        return dict(leaves=q1("SELECT COUNT(*) n FROM leaves WHERE status='pending'")['n'])
+    except sqlite3.Error:
+        return dict(leaves=0)
+
+
+def register(app, db, deps):
+    """由 app.py 在 admin.register 之後呼叫。"""
+    _['app'] = app
+    _['db'] = db
+    _.update(deps)
+    init_db()
+    app.register_blueprint(bp)
+    app.jinja_env.globals['cls_nav_counts'] = nav_counts
+    app.jinja_env.globals['cls_learner_of'] = learner_of_student
+    app.jinja_env.globals['cls_csrf'] = student_csrf
+    import accounts
+    accounts.purchase_hook = purchases_for_student

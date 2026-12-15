@@ -7,9 +7,11 @@
     <title>{% block title %}工作人員後台{% endblock %}｜AI學習系統</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    {% with manifest='staff.webmanifest' %}{% include '_app_head.html' %}{% endwith %}
     <style>
         body { font-family: var(--font); background: var(--bg); margin: 0; padding: 24px 16px 80px; color: var(--ink); }
         .wrap { max-width: 980px; margin: 0 auto; }
+        .wrap.wide { max-width: 1280px; }
         /* 頂端選單（2026-12 使用者要求做清楚、手機版也要好用）：第一列品牌＋帳號，第二列分頁 */
         .topbar { background: #fff; border-radius: 14px; box-shadow: var(--edge); margin-bottom: 18px; overflow: hidden; }
         .tb-top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
@@ -25,7 +27,7 @@
         .tb-act:hover { border-color: var(--primary); }
         .tb-act svg { width: 15px; height: 15px; }
         .tb-me form { margin: 0; }
-.tb-areas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 14px; }
+.tb-areas { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; padding: 12px 14px; }
         .tb-area { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: #fff; color: var(--ink); text-decoration: none;
                    box-shadow: 0 0 0 1px var(--line); border-top: 4px solid var(--bar); min-width: 0; }
         .tb-area:hover { box-shadow: 0 0 0 1px var(--primary); }
@@ -60,6 +62,11 @@
             .tb-area-ic svg { width: 17px; height: 17px; }
             .tb-area-tx b { font-size: 14px; }
             .tb-area-tx small { display: none; }
+            .tb-area { flex-direction: column; gap: 4px; padding: 8px 4px; text-align: center; }
+            .tb-area-tx b { font-size: 13px; }
+            /* 排課選課的分頁比較多：手機改成可以左右滑的一排（目前那頁自動捲到看得到） */
+            .tb-tabs.cls-tabs { display: flex; grid-auto-flow: unset; }
+            .tb-tabs.cls-tabs .tb-tab { flex: 0 0 auto; min-width: 64px; }
             .tb-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px; }
             .tb-tab { flex-direction: column; gap: 3px; padding: 8px 4px; font-size: 13px; justify-content: center; position: relative; }
             .tb-tab svg { width: 20px; height: 20px; }
@@ -125,12 +132,12 @@
     <style>.inapp-note { display: none; } html.in-app .inapp-note { display: block; }</style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap {% block wrapclass %}{% endblock %}">
     <div class="flash warn inapp-note"><b>請改用 Safari 或 Chrome 開啟</b><br>您目前是在 LINE／FB 內開啟網頁，此處將持續被登出、資料無法儲存，亦無法定位打卡。請點選右上角選單，選擇「用預設瀏覽器開啟」後重新登入。</div>
     {% set me = staff_user() %}
     {% if me %}
     {% set ep = request.endpoint or '' %}
-    {% set nav_tab = 'hub' if ep == 'admin.home' else ('hr' if ep.startswith('hr.') else ('leads' if ep.startswith('admin.lead') else ('staff' if ep.startswith('admin.staff') else ('pw' if ep == 'admin.change_password' else 'students')))) %}
+    {% set nav_tab = 'hub' if ep == 'admin.home' else ('hr' if ep.startswith('hr.') else ('cls' if ep.startswith('cls.') else ('leads' if ep.startswith('admin.lead') else ('staff' if ep.startswith('admin.staff') else ('pw' if ep == 'admin.change_password' else 'students'))))) %}
     <nav class="topbar">
         <div class="tb-top">
             <a class="tb-brand" href="{{ url_for('admin.home') }}">{{ icon('key') }} 工作人員後台</a>
@@ -149,12 +156,27 @@
             <a class="tb-area {{ 'on' if nav_tab == 'hr' }}" href="{{ url_for('hr.home') }}">
                 <span class="tb-area-ic">{{ icon('clock') }}</span>
                 <span class="tb-area-tx"><b>打卡區</b><small>打卡・公告・排班・工時</small></span></a>
-            <a class="tb-area {{ 'on' if nav_tab not in ('hr', 'hub', 'pw') }}" href="{{ url_for('admin.students') }}">
+            <a class="tb-area {{ 'on' if nav_tab == 'cls' }}" href="{{ url_for('cls.home') }}">
+                <span class="tb-area-ic">{{ icon('calendar') }}</span>
+                <span class="tb-area-tx"><b>排課選課</b><small>點名扣堂・課表・學員方案</small></span></a>
+            <a class="tb-area {{ 'on' if nav_tab not in ('hr', 'hub', 'pw', 'cls') }}" href="{{ url_for('admin.students') }}">
                 <span class="tb-area-ic">{{ icon('library') }}</span>
-                <span class="tb-area-tx"><b>AI學習系統管理後台</b><small>學生審核開通{{ '・諮詢名單' if can_view_leads(me) }}{{ '・帳號' if me.role == 'admin' }}</small></span></a>
+                <span class="tb-area-tx"><b><span class="tb-long">AI學習系統管理後台</span><span class="tb-short">AI學習系統</span></b><small>學生審核開通{{ '・諮詢名單' if can_view_leads(me) }}{{ '・帳號' if me.role == 'admin' }}</small></span></a>
         </div>
         {% endif %}
-        {% if nav_tab not in ('hr', 'hub', 'pw') %}
+        {% if nav_tab == 'cls' %}{% set cn = cls_nav_counts() %}
+        <div class="tb-tabs cls-tabs" id="cls-tabs">
+            {% for key, ic, long, short in [('cls.home', 'check-circle', '今日點名', '點名'), ('cls.timetable', 'calendar', '課表', '課表'),
+                ('cls.learners', 'users', '學員', '學員'), ('cls.plans_page', 'layers', '方案', '方案'), ('cls.breaks', 'alert', '停課延期', '停課'),
+                ('cls.leaves_page', 'clipboard', '請假審核', '請假'), ('cls.settings', 'pencil', '科目・老師・校區', '設定')] %}
+            {% set on = ep == key or (key == 'cls.timetable' and ep.startswith('cls.course')) or (key == 'cls.home' and ep == 'cls.roll_call')
+                or (key == 'cls.learners' and (ep.startswith('cls.learner') or ep == 'cls.import_template')) or (key == 'cls.plans_page' and ep == 'cls.plan_edit') %}
+            <a class="tb-tab {{ 'on' if on }}" href="{{ url_for(key) }}">{{ icon(ic) }} <span class="tb-long">{{ long }}</span><span class="tb-short">{{ short }}</span>{% if key == 'cls.leaves_page' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}</a>
+            {% endfor %}
+        </div>
+        <script>(function(){var t=document.querySelector('#cls-tabs .on');if(t&&t.scrollIntoView)t.scrollIntoView({block:'nearest',inline:'center'});})();</script>
+        {% endif %}
+        {% if nav_tab not in ('hr', 'hub', 'pw', 'cls') %}
         <div class="tb-tabs">
             <a class="tb-tab {{ 'on' if nav_tab == 'students' }}" href="{{ url_for('admin.students') }}">{{ icon('users') }} <span class="tb-long">學生審核開通</span><span class="tb-short">學生</span></a>
             {% if can_view_leads(me) %}<a class="tb-tab {{ 'on' if nav_tab == 'leads' }}" href="{{ url_for('admin.leads') }}">{{ icon('clipboard') }} <span class="tb-long">官網諮詢名單</span><span class="tb-short">諮詢名單</span></a>{% endif %}
@@ -162,7 +184,7 @@
         </div>
         {% endif %}
     </nav>
-    {% if me.role == 'viewer' and nav_tab not in ('hr', 'hub') %}<div class="flash warn">您的帳號為「唯讀人員」：可瀏覽學生資料{{ '與官網諮詢名單' if can_view_leads(me) }}，無法開通、修改或停用任何項目。</div>{% endif %}
+    {% if me.role == 'viewer' and nav_tab not in ('hr', 'hub', 'cls') %}<div class="flash warn">您的帳號為「唯讀人員」：可瀏覽學生資料{{ '與官網諮詢名單' if can_view_leads(me) }}，無法開通、修改或停用任何項目。</div>{% endif %}
     {% endif %}
     {% with msgs = get_flashed_messages(with_categories=true) %}
         {% for cat, m in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ m }}</div>{% endfor %}

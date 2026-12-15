@@ -1,0 +1,36 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}科目・老師・校區｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+{% macro rows(kind, items, ro) %}
+<ul class="cx-log">{% for r in items %}
+    <li style="align-items:center;{{ 'opacity:.55' if not r.active }}"><span style="flex:1"><b>{{ r.name }}</b>
+        {% if kind == 'subject' and r.grp %}<span class="cx-chip">{{ r.grp }}</span>{% endif %}
+        {% if kind == 'branch' and r.short %}<span class="cx-muted">簡稱 {{ r.short }}</span>{% endif %}
+        {% if kind == 'teacher' and r.id in used_t %}<span class="cx-chip ok">有開課</span>{% endif %}
+        {% if not r.active %}<span class="cx-chip">已停用</span>{% endif %}</span>
+        {% if not ro %}<details><summary class="cx-link" style="font-size:13px">修改</summary>
+            <form method="post" class="cx-inline" style="min-width:240px">{{ m.csrf() }}<input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="id" value="{{ r.id }}">
+                <input type="text" name="name" value="{{ r.name }}">{% if kind == 'subject' %}<input type="text" name="grp" value="{{ r.grp }}" placeholder="分類">{% endif %}
+                <button class="cx-btn sm" name="action" value="rename">改名</button>
+                <button class="cx-btn sm" name="action" value="toggle">{{ '停用' if r.active else '恢復' }}</button></form></details>{% endif %}</li>
+{% endfor %}</ul>
+{% endmacro %}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('pencil') }} 科目・老師・校區</h1><div class="sub">科目是扣堂的單位：課程屬於哪一科，報到就從學員方案裡同一科的堂數扣。</div></div></div>
+    <div class="cx-sessions" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start">
+        <div class="cx-card" id="subject"><h2>{{ icon('book-open') }} 科目 <span class="r cx-muted">{{ subjects|length }}</span></h2>
+            {% if not ro %}<form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="kind" value="subject"><input type="text" name="name" placeholder="新科目名稱" required><input type="text" name="grp" placeholder="分類（英文／日文／韓文）"><button class="cx-btn sm dark" name="action" value="add">新增</button></form>{% endif %}
+            {{ rows('subject', subjects, ro) }}</div>
+        <div class="cx-card" id="teacher"><h2>{{ icon('teacher') }} 老師 <span class="r cx-muted">{{ teachers|length }}</span></h2>
+            {% if not ro %}<form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="kind" value="teacher"><input type="text" name="name" placeholder="例如：Kate老師" required><button class="cx-btn sm dark" name="action" value="add">新增</button></form>{% endif %}
+            {{ rows('teacher', teachers, ro) }}</div>
+        <div class="cx-card" id="branch"><h2>{{ icon('building') }} 校區 <span class="r cx-muted">{{ branches|length }}</span></h2>
+            {% if not ro %}<form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="kind" value="branch"><input type="text" name="name" placeholder="例如：台北站前校" required><input type="text" name="short" placeholder="簡稱"><button class="cx-btn sm dark" name="action" value="add">新增</button></form>{% endif %}
+            {{ rows('branch', branches, ro) }}</div>
+    </div>
+</div>
+{% endblock %}

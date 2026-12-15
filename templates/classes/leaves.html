@@ -1,0 +1,29 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}請假審核｜排課選課{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('clipboard') }} 請假審核</h1><div class="sub">學生申請暫停方案（出國、生病等）。核准後，學員可請假的方案結束日自動延後請假天數。</div></div></div>
+    <div class="cx-filter cx-pills">
+        {% for k, v in leave_status.items() if k != 'cancelled' %}<a class="cx-pill {{ 'on' if st == k }}" href="{{ url_for('cls.leaves_page', status=k) }}">{{ v }}</a>{% endfor %}
+        <a class="cx-pill {{ 'on' if not st }}" href="{{ url_for('cls.leaves_page', status='') }}">全部</a>
+    </div>
+    {% for r in rows %}
+    {% set days = (pdate(r.end) - pdate(r.start)).days + 1 %}
+    <div class="cx-card">
+        <div class="cx-plan-h" style="margin:0"><div><b style="font-size:17px"><a class="cx-link" style="color:var(--ink)" href="{{ url_for('cls.learner_page', lid=r.learner_id) }}">{{ r.name }}</a></b>
+            <div class="cx-muted">{{ r.student_no or '' }} {{ r.branch or '' }}・申請於 {{ r.at }}</div></div>
+            <div class="r"><span class="cx-chip {{ 'warn' if r.status == 'pending' else ('ok' if r.status == 'approved' else '') }}">{{ leave_status[r.status] }}</span></div></div>
+        <p style="margin:10px 0 0;font-size:16px"><b>{{ r.start }} ～ {{ r.end }}</b>（{{ days }} 天）{% if r.reason %}<br><span class="cx-muted">原因：{{ r.reason }}</span>{% endif %}</p>
+        {% if r.added %}<p class="cx-muted">已延長：{{ r.added }}</p>{% endif %}{% if r.reply and r.status != 'pending' %}<p class="cx-muted">回覆：{{ r.reply }}</p>{% endif %}
+        {% if r.status == 'pending' and not ro %}
+        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}">
+            <input type="text" name="reply" placeholder="回覆學生（未通過時必填）">
+            <button class="cx-btn go sm" name="action" value="approve">核准並延長 {{ days }} 天</button>
+            <button class="cx-btn sm danger" name="action" value="reject">未通過</button></form>{% endif %}
+    </div>
+    {% else %}<div class="cx-empty">{{ '目前沒有待審核的請假' if st == 'pending' else '沒有資料' }}</div>{% endfor %}
+</div>
+{% endblock %}

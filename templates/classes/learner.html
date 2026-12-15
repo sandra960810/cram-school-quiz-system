@@ -1,0 +1,136 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}{{ l.name }}｜學員｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.learners') }}">‹ 學員列表</a>
+    <div class="cx-head">
+        <div><h1>{{ l.name }} <span class="cx-chip {{ 'ok' if l.status == 'active' }}">{{ statuses.get(l.status, l.status) }}</span></h1>
+            <div class="sub">{{ l.student_no or '無學號' }}・{{ l.branch or '未定校區' }}{% if l.specialist %}・專員 {{ l.specialist }}{% endif %}{% if l.phone %}・{{ l.phone }}{% endif %}{% if l.email %}・{{ l.email }}{% endif %}</div>
+            {% if l.class_note %}<div class="sub">報名班別：{{ l.class_note }}</div>{% endif %}
+        </div>
+        <div class="cx-acts">
+            {% if linked %}<a class="cx-btn" href="{{ url_for('cls.my_classes', student_id=linked.id) }}" target="_blank">{{ icon('eye') }} 學生畫面</a>{% endif %}
+            {% if not ro %}<a class="cx-btn" href="{{ url_for('cls.learner_edit', lid=l.id) }}">{{ icon('pencil') }} 修改資料</a>{% endif %}
+        </div>
+    </div>
+    {# AI學習系統帳號：同一個學生帳號，購課自動送出開通申請 #}
+    <div class="cx-card" style="display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;border-left:5px solid var(--accent)">
+        <span class="cx-sec" style="margin:0">{{ icon('library') }} AI學習系統帳號</span>
+        {% if ai %}
+            <span class="cx-chip {{ 'ok' if ai.st.status == 'active' else 'warn' }}">{{ ai.status }}</span>
+            {% if not ai.has_pw %}<span class="cx-muted">學生尚未設定密碼：請學生以 {{ ai.st.email }} 與櫃台登記的手機至 AI學習系統「註冊」即可接手此帳號</span>{% endif %}
+            {% if ai.missing %}<span class="cx-chip warn">購課尚未開通：{{ ai.missing|join('、') }}</span>{% endif %}
+            <a class="cx-btn sm" style="margin-left:auto" href="{{ url_for('admin.student_review', sid=ai.st.id) }}">開通設定 →</a>
+        {% else %}
+            <span class="cx-muted">{% if not l.email %}請先填入學員的電子郵件；{% endif %}加入方案後會自動送出開通申請（依購課內容）。</span>
+            {% if l.email and cards and not ro %}<form method="post" style="margin-left:auto">{{ m.csrf() }}<button class="cx-btn sm" name="action" value="sync_ai">立即送出開通申請</button></form>{% endif %}
+        {% endif %}
+    </div>
+
+    <div class="cx-cols">
+        <div>
+            <div class="cx-card" id="plans">
+                <h2>{{ icon('layers') }} 方案與每科剩餘堂數</h2>
+                {% for c in cards %}
+                <div class="cx-plan {{ c.state }}">
+                    <div class="cx-plan-h">
+                        <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.can_leave %}・可請假{% endif %}</div></div>
+                        <div class="r">{{ m.card_state(c) }}{% if not c.unlimited and c.total_quota %}<span class="cx-chip">共剩 {{ c.total_left }} / {{ c.total_quota }} 堂</span>{% endif %}</div>
+                    </div>
+                    {{ m.quota_grid(c) }}
+                    {% if not ro %}
+                    <details class="cx-more"><summary>調整這張方案</summary>
+                        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="quota"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
+                            <select name="subject">{% for s in c.subjects %}<option value="{{ s.subject_id }}">{{ s.name }}（目前{{ ' 不限' if s.left is none else ' 剩 %d' % s.left }}）</option>{% endfor %}</select>
+                            <input type="text" name="quota" inputmode="numeric" placeholder="改成剩幾堂（空白＝不限）">
+                            <input type="text" name="reason" placeholder="原因（必填）" required>
+                            <button class="cx-btn sm dark">改剩餘堂數</button></form>
+                        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="add_subject"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
+                            <select name="subject">{% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+                            <input type="text" name="quota" inputmode="numeric" placeholder="堂數（空白＝不限）">
+                            <input type="text" name="reason" placeholder="原因（例如：贈課）">
+                            <button class="cx-btn sm">加入科目</button></form>
+                        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="card_dates"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
+                            <input type="date" name="start" value="{{ c.start_date }}"><input type="date" name="end" value="{{ c.end_date or '' }}">
+                            <input type="text" name="reason" placeholder="原因（必填）" required>
+                            <button class="cx-btn sm">修改期限</button></form>
+                        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
+                            <button class="cx-btn sm" name="action" value="card_leave">{{ '關閉請假' if c.can_leave else '開放學生申請請假' }}</button>
+                            <button class="cx-btn sm danger" name="action" value="card_off" onclick="return confirm('{{ '恢復' if not c.active else '停用' }}這張方案？')">{{ '恢復方案' if not c.active else '停用方案' }}</button></form>
+                    </details>{% endif %}
+                </div>
+                {% else %}<div class="cx-empty">尚無方案。請在下方加入方案，報到時才能扣堂。</div>{% endfor %}
+                {% if not ro %}
+                <details class="cx-more" {{ 'open' if not cards }}><summary>加入方案</summary>
+                    <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="add_plan"><input type="hidden" name="anchor" value="#plans">
+                        <select name="plan_id" required style="flex:2 1 240px"><option value="">選擇方案</option>
+                            {% for g, ps in plans|groupby('grp') %}<optgroup label="{{ g or '其他' }}">{% for p in ps %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+                        <label class="cx-muted">開始日<input type="date" name="start" value="{{ today.isoformat() }}"></label>
+                        <label class="cx-muted">結束日（空白＝依方案）<input type="date" name="end"></label>
+                        <button class="cx-btn go sm">加入方案</button></form>
+                    <p class="cx-muted">各科堂數依方案設定，加入後可在「調整這張方案」改。</p>
+                </details>{% endif %}
+            </div>
+
+            <div class="cx-card" id="courses">
+                <h2>{{ icon('calendar') }} 選課 <span class="r cx-muted">{{ mine|length }} 門</span></h2>
+                {% if mine %}<ul class="cs-list">{% for co in mine %}
+                    <li class="cs-item"><div class="cs-date"><b>{{ co.wd }}</b><small>{{ co.start }}</small></div>
+                        <div class="m"><b><a class="cx-link" style="color:var(--ink)" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a></b>
+                            <div class="meta">{{ co.teacher }}・{{ co.subject }}・{{ co.mode }}{% if co.subject_id not in subs_ok %} <span class="cx-chip bad">方案不含此科</span>{% endif %}{% if co.state != 'on' %} <span class="cx-chip">{{ {'soon': '未開課', 'ended': '已結束', 'off': '已停用'}[co.state] }}</span>{% endif %}</div></div>
+                        {% if not ro %}<form method="post" class="a">{{ m.csrf() }}<input type="hidden" name="course" value="{{ co.id }}"><input type="hidden" name="anchor" value="#courses">
+                            <button class="cx-btn sm" name="action" value="unenroll" onclick="return confirm('退選「{{ co.name }}」？')">退選</button></form>{% endif %}</li>
+                {% endfor %}</ul>{% else %}<p class="cx-muted">尚未選課。學生也可以在「我的課程」自己選。</p>{% endif %}
+                {% if not ro %}
+                <details class="cx-more"><summary>幫學員選課</summary>
+                    <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="enroll"><input type="hidden" name="anchor" value="#courses">
+                        <select name="course" required style="flex:3 1 280px" id="pickc"><option value="">選擇課程（只列方案有的科目）</option>
+                            {% for co in pick if co.subject_id in subs_ok %}<option value="{{ co.id }}" data-modes="{{ co.modes|join('|') }}">週{{ co.wd }} {{ co.start }} {{ co.name }}（{{ co.teacher }}・{{ co.subject }}）</option>{% endfor %}
+                            <optgroup label="其他科目（方案不含，報到會失敗）">{% for co in pick if co.subject_id not in subs_ok %}<option value="{{ co.id }}" data-modes="{{ co.modes|join('|') }}">週{{ co.wd }} {{ co.start }} {{ co.name }}（{{ co.subject }}）</option>{% endfor %}</optgroup></select>
+                        <select name="mode" id="pickm"></select>
+                        <button class="cx-btn sm dark">選課</button></form>
+                </details>{% endif %}
+            </div>
+        </div>
+
+        <div>
+            <div class="cx-card" id="hist">
+                <h2>{{ icon('check-circle') }} 上課紀錄</h2>
+                {% if hist %}<ul class="cx-log">{% for a in hist %}
+                    <li style="{{ 'opacity:.5' if a.cancelled_at }}"><time>{{ a.day }}</time>
+                        <span style="flex:1">{{ a.course_name }} <span class="cx-muted">{{ a.subject_name }}</span><br>
+                            {% if a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% else %}<span class="cx-chip">{{ a.mode }}</span>{% endif %}
+                            {% if a.cancelled_at %}<span class="cx-chip">已取消</span>{% elif a.deducted %}<span class="cx-muted">扣 {{ a.deducted }} 堂</span>{% else %}<span class="cx-muted">未扣堂</span>{% endif %}</span>
+                        {% if not a.cancelled_at and not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="cancel_att"><input type="hidden" name="att" value="{{ a.id }}"><input type="hidden" name="anchor" value="#hist">
+                            <button class="cx-link" style="font-size:12px" onclick="return confirm('取消這筆報到並補回堂數？')">取消</button></form>{% endif %}</li>
+                {% endfor %}</ul>{% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
+            </div>
+            {% if leaves %}
+            <div class="cx-card"><h2>{{ icon('clipboard') }} 請假</h2>
+                <ul class="cx-log">{% for lv in leaves %}<li><time>{{ lv.start[5:] }}～{{ lv.end[5:] }}</time><span>{{ leave_status[lv.status] }}{% if lv.reason %}・{{ lv.reason }}{% endif %}{% if lv.reply %}<br><span class="cx-muted">{{ lv.reply }}</span>{% endif %}</span></li>{% endfor %}</ul>
+            </div>{% endif %}
+            <div class="cx-card"><h2>{{ icon('file') }} 異動紀錄</h2>
+                {% if logs %}<ul class="cx-log">{% for g in logs %}<li><time>{{ g.at[2:] }}</time><span><span class="cx-chip">{{ g.kind }}</span> {{ g.text }} <span class="cx-muted">— {{ g.by }}</span></span></li>{% endfor %}</ul>
+                {% else %}<p class="cx-muted">尚無紀錄。</p>{% endif %}
+            </div>
+            {% if l.note %}<div class="cx-card"><h2>{{ icon('pencil') }} 備註</h2><p style="white-space:pre-wrap;margin:0">{{ l.note }}</p></div>{% endif %}
+            {% if linked and not ro %}<details class="cx-card cx-more" style="padding-top:12px"><summary>AI學習系統帳號連結有誤？</summary>
+                <form method="post">{{ m.csrf() }}<p class="cx-muted">目前連結：{{ linked.name }}（{{ linked.email }}）</p>
+                <button class="cx-btn sm" name="action" value="unlink" onclick="return confirm('解除連結？')">解除連結</button></form></details>{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+(function () {
+    var c = document.getElementById('pickc'), md = document.getElementById('pickm');
+    if (!c) return;
+    function upd() { var o = c.selectedOptions[0], ms = o && o.dataset.modes ? o.dataset.modes.split('|') : []; md.innerHTML = '';
+        ms.forEach(function (x) { var e = document.createElement('option'); e.textContent = x; md.appendChild(e); }); }
+    c.addEventListener('change', upd); upd();
+})();
+</script>{% endblock %}

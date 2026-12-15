@@ -1,0 +1,29 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}{{ '新增學員' if new else '修改學員資料' }}｜排課選課{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.learners') if new else url_for('cls.learner_page', lid=lid) }}">‹ 返回</a>
+    <div class="cx-head"><h1>{{ icon('user') }} {{ '新增學員' if new else '修改學員資料' }}</h1></div>
+    {% if errs %}<ul class="cx-errs">{% for e in errs %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <form method="post" class="cx-card cx-form">{{ m.csrf() }}
+        <div class="grid">
+            <div><label class="f">姓名</label><input type="text" name="name" value="{{ v.name }}" required maxlength="50"></div>
+            <div><label class="f">學號</label><input type="text" name="student_no" value="{{ v.student_no }}" maxlength="30"></div>
+        </div>
+        <div class="grid">
+            <div><label class="f">電子郵件 <span class="cx-muted">（和 AI學習系統登入的信箱相同，學生就能直接看到自己的課程）</span></label><input type="email" name="email" value="{{ v.email }}"></div>
+            <div><label class="f">手機</label><input type="tel" name="phone" value="{{ v.phone }}"></div>
+        </div>
+        <div class="grid">
+            <div><label class="f">校區</label><select name="branch"><option value="">未定</option>{% for b in branches %}<option {{ 'selected' if v.branch == b.name }}>{{ b.name }}</option>{% endfor %}</select></div>
+            <div><label class="f">負責專員</label><input type="text" name="specialist" value="{{ v.specialist }}"></div>
+            <div><label class="f">狀態</label><select name="status">{% for k, t in statuses.items() %}<option value="{{ k }}" {{ 'selected' if v.status == k }}>{{ t }}</option>{% endfor %}</select></div>
+        </div>
+        <label class="f">報名班別</label><input type="text" name="class_note" value="{{ v.class_note }}" placeholder="例如：TE全方位96堂(6個月)">
+        <label class="f">備註</label><textarea name="note">{{ v.note }}</textarea>
+        <div style="margin-top:18px"><button class="cx-btn go">{{ icon('check-circle') }} {{ '建立學員' if new else '儲存' }}</button></div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}{{ co.name }}｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.timetable') }}">‹ 回課表</a>
+    <div class="cx-head">
+        <div><h1>{{ co.name }}</h1>
+            <div class="sub">週{{ co.wd }} {{ co.start }}–{{ co.end }}・{{ co.teacher }}・{{ co.subject }}・每次扣 {{ co.deduct }} 堂</div>
+            <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">{{ m.modes(co) }}<span class="cx-chip {{ 'ok' if co.state == 'on' else ('gold' if co.state == 'soon' else '') }}">{{ states[co.state] }}</span>{% if co.tag %}<span class="cx-chip warn">{{ co.tag }}</span>{% endif %}</div>
+        </div>
+        <div class="cx-acts">
+            <a class="cx-btn go" href="{{ url_for('cls.roll_call', course_id=co.id) }}">{{ icon('check-circle') }} 今日點名</a>
+            {% if not ro %}<a class="cx-btn" href="{{ url_for('cls.course_edit', course_id=co.id) }}">{{ icon('pencil') }} 修改</a>{% endif %}
+        </div>
+    </div>
+    <div class="cx-cols">
+        <div>
+            <div class="cx-card">
+                <h2>{{ icon('users') }} 選課學員 <span class="r cx-muted">{{ members|length }} 人{% if co.capacity %} / 上限 {{ co.capacity }}{% endif %}</span></h2>
+                {% if not ro %}
+                <form method="post" class="cx-inline" id="addform" autocomplete="off">{{ m.csrf() }}<input type="hidden" name="action" value="add"><input type="hidden" name="lid" id="lid">
+                    <div style="position:relative;flex:2 1 220px"><input type="search" id="lq" placeholder="輸入姓名、學號、電話加入學員">
+                        <div id="lres" class="cx-card" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:30;padding:6px;margin-top:4px;box-shadow:var(--edge-pop)"></div></div>
+                    <select name="mode">{% for md in co.modes %}<option>{{ md }}</option>{% endfor %}</select>
+                    <button class="cx-btn dark" id="addbtn" disabled>加入</button>
+                </form>
+                {% endif %}
+                {% if members %}
+                <table class="cx-table cards" style="margin-top:10px">
+                    <thead><tr><th>學員</th><th>上課方式</th><th>加入方式</th><th></th></tr></thead>
+                    <tbody>{% for r in members %}
+                    <tr><td><a class="nm" href="{{ url_for('cls.learner_page', lid=r.id) }}">{{ r.name }}</a> <span class="cx-muted">{{ r.student_no or '' }}</span></td>
+                        <td data-label="上課方式">{{ r.mode }}</td>
+                        <td data-label="加入">{{ {'staff': '櫃台', 'student': '學生自選', 'import': '匯入'}.get(r.source, r.source) }}・{{ (r.since or '')[:10] }}</td>
+                        <td style="text-align:right">{% if not ro %}
+                            <details style="display:inline-block;text-align:left"><summary class="cx-link" style="font-size:13px">轉課／移出</summary>
+                                <form method="post" class="cx-inline" style="min-width:240px">{{ m.csrf() }}<input type="hidden" name="lid" value="{{ r.id }}">
+                                    <select name="to">{% for o in others %}<option value="{{ o.id }}">週{{ o.wd }} {{ o.start }} {{ o.name }}（{{ o.teacher }}）</option>{% endfor %}</select>
+                                    {% if others %}<button class="cx-btn sm" name="action" value="move">轉到這門課</button>{% endif %}
+                                    <button class="cx-btn sm danger" name="action" value="remove" onclick="return confirm('確定將 {{ r.name }} 移出這門課？')">移出</button></form>
+                            </details>{% endif %}</td></tr>
+                    {% endfor %}</tbody>
+                </table>
+                {% else %}<div class="cx-empty" style="margin-top:10px">尚無學員。學生也可以自己在「我的課程 › 選課」加入。</div>{% endif %}
+            </div>
+        </div>
+        <div>
+            <div class="cx-card">
+                <h2>{{ icon('clipboard') }} 課程資訊</h2>
+                <table class="cx-table">
+                    <tr><td class="cx-muted">開課期間</td><td>{{ co.start_date or '—' }} ～ {{ co.end_date or '持續' }}</td></tr>
+                    {% if co.level %}<tr><td class="cx-muted">程度</td><td>{{ co.level }}</td></tr>{% endif %}
+                    <tr><td class="cx-muted">雲端補課連結</td><td>{% if co.replay_url %}<a class="cx-link" href="{{ co.replay_url }}" target="_blank" rel="noopener">開啟</a>{% else %}<span class="cx-muted">尚未設定</span>{% endif %}</td></tr>
+                    {% if co.live_url %}<tr><td class="cx-muted">直播連結</td><td><a class="cx-link" href="{{ co.live_url }}" target="_blank" rel="noopener">開啟</a></td></tr>{% endif %}
+                    {% if co.note %}<tr><td class="cx-muted">備註</td><td>{{ co.note }}</td></tr>{% endif %}
+                </table>
+            </div>
+            <div class="cx-card">
+                <h2>{{ icon('chart') }} 最近上課</h2>
+                {% if recent %}<ul class="cx-log">{% for r in recent %}<li><time>{{ r.day }}</time><span><a class="cx-link" href="{{ url_for('cls.roll_call', course_id=co.id, day=r.day) }}">{{ r.n }} 人報到</a></span></li>{% endfor %}</ul>
+                {% else %}<p class="cx-muted">尚無報到紀錄。</p>{% endif %}
+            </div>
+            {% if not ro %}
+            <form method="post" class="cx-card">{{ m.csrf() }}
+                {% if co.active %}<button class="cx-btn sm danger" name="action" value="disable" onclick="return confirm('停用後這門課不會出現在點名與選課，學員紀錄保留。確定停用？')">停用這門課</button>
+                {% else %}<button class="cx-btn sm" name="action" value="enable">恢復這門課</button>{% endif %}
+            </form>{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+(function () {
+    var q = document.getElementById('lq'), box = document.getElementById('lres'), lid = document.getElementById('lid'), btn = document.getElementById('addbtn'), t;
+    if (!q) return;
+    q.addEventListener('input', function () {
+        clearTimeout(t); lid.value = ''; btn.disabled = true;
+        var v = q.value.trim(); if (!v) { box.style.display = 'none'; return; }
+        t = setTimeout(function () {
+            fetch('{{ url_for('cls.api_learners') }}?q=' + encodeURIComponent(v)).then(function (r) { return r.json(); }).then(function (rows) {
+                box.innerHTML = '';
+                if (!rows.length) box.innerHTML = '<div class="cx-muted" style="padding:8px">找不到學員</div>';
+                rows.forEach(function (r) {
+                    var a = document.createElement('button'); a.type = 'button'; a.className = 'cx-pill'; a.style.cssText = 'display:block;width:100%;text-align:left;margin:2px 0;border:none';
+                    a.textContent = r.name + '　' + (r.student_no || '') + '　' + (r.branch || '');
+                    a.onclick = function () { lid.value = r.id; q.value = r.name; box.style.display = 'none'; btn.disabled = false; };
+                    box.appendChild(a);
+                });
+                box.style.display = 'block';
+            });
+        }, 250);
+    });
+})();
+</script>{% endblock %}
