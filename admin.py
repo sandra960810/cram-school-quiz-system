@@ -282,10 +282,11 @@ def login_required(view):
                 and request.endpoint not in READONLY_POST_OK):
             abort(403, description=READONLY_MESSAGE)
         ep = request.endpoint or ''
-        if u.get('role') == 'teacher' and not (ep in TEACHER_ENDPOINTS or ep.startswith('hr.')):
+        # 教師不用打卡（2026-12-15 使用者要求）：打卡區也不開放，只能上傳講義
+        if u.get('role') == 'teacher' and ep not in TEACHER_ENDPOINTS:
             if request.method not in ('GET', 'HEAD'):
                 abort(403, description='教師帳號僅可上傳課程講義')
-            flash('教師帳號僅可使用打卡區與上傳課程講義（課表 → 點選課程 → 課程單元）。', 'warn')
+            flash('教師帳號僅可上傳課程講義（課表 → 點選課程 → 課程單元）。', 'warn')
             return redirect(url_for('admin.home'))
         return view(*a, **kw)
     return wrapper
@@ -911,9 +912,9 @@ def home():
         hr_pending = (c.execute("SELECT COUNT(*) FROM schedules WHERE status = 'pending'").fetchone()[0] if hr_admin else 0)
     finally:
         c.close()
-    if unsigned:
+    if unsigned and not teacher:
         todos.append(('megaphone', '公告待簽名', unsigned, url_for('hr.announcements')))
-    if hr_pending:
+    if hr_pending and not teacher:
         todos.append(('check-circle', '請假／排班待審核', hr_pending, url_for('hr.manage_schedules')))
     if not teacher:
         import accounts

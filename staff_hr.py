@@ -601,11 +601,11 @@ def rename_user(old, new):
 
 
 def staff_accounts():
-    """可以打卡的人：所有已開通、沒停用的工作人員帳號（擁有者除外，除非他也建了檔）。"""
+    """可以打卡的人：所有已開通、沒停用的工作人員帳號（擁有者除外，除非他也建了檔；教師不用打卡）。"""
     users = admin._load_users()
     owner = admin.owner_of(users)
     return {k: dict(u, username=k) for k, u in users.items()
-            if u.get('active') and u.get('status') != 'pending' and k != owner}
+            if u.get('active') and u.get('status') != 'pending' and k != owner and u.get('role') != 'teacher'}
 
 
 def hr_login(view):
@@ -623,6 +623,11 @@ def hr_login(view):
                 abort(400, description='表單已過期，請重新整理頁面後再次送出')
         if u.get('must_change'):
             return redirect(url_for('admin.change_password'))
+        if u.get('role') == 'teacher':     # 教師不用打卡（2026-12-15 使用者要求）
+            if request.is_json or request.method == 'POST':
+                abort(403, description='教師帳號無須打卡')
+            flash('教師帳號無須打卡。', 'warn')
+            return redirect(url_for('admin.home'))
         return view(*a, **kw)
     return wrapper
 

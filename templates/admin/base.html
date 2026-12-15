@@ -175,6 +175,8 @@
     <a class="sd-brand" href="{{ url_for('admin.home') }}"><img src="{{ url_for('static', filename='images/site/emblem.png') }}" alt="">工作人員後台</a>
     <nav class="sd-scroll">
         <a class="sd-link {{ 'on' if nav_tab == 'hub' }}" href="{{ url_for('admin.home') }}">{{ icon('home') }} 首頁</a>
+        {# 教師不用打卡（2026-12-15 使用者要求），打卡區不顯示 #}
+        {% if not teacher %}
         {# 打卡區（2026-12-15 使用者要求「打卡系統也要改」）：員工、管理兩組放進側邊選單 #}
         <details class="sd-area" {{ 'open' if nav_tab == 'hr' }}><summary class="sd-sec">{{ icon('clock') }} 打卡區<span class="chev">{{ icon('chevron') }}</span></summary>
         {% set hon = 'hr.calendar' == ep and request.args.get('user') not in (None, me.username) %}
@@ -194,6 +196,7 @@
         </details>
         {% endif %}{% endfor %}
         </details>
+        {% endif %}
         {% if cls_open() %}
         <details class="sd-area" {{ 'open' if nav_tab == 'cls' or teacher }}><summary class="sd-sec">{{ icon('calendar') }} 排課選課{% if cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
         {% for gname, gic, items in cls_groups %}{% set vis = items if not teacher else items|selectattr('0', 'in', teacher_ok)|list %}{% if vis %}

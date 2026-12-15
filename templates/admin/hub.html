@@ -46,6 +46,7 @@
     <span class="d">{{ now.month }} 月 {{ now.day }} 日（{{ '一二三四五六日'[now.weekday()] }}）</span>
 </div>
 <div class="ov">
+    {% if not teacher %}{# 教師不用打卡（2026-12-15 使用者要求） #}
     <section class="card">
         <h2>{{ icon('clock') }} 我的今日<a class="more" href="{{ url_for('hr.calendar') }}">工時日曆 →</a></h2>
         <div class="me-row">
@@ -61,6 +62,7 @@
             {% endif %}
         </div>
     </section>
+    {% endif %}
 
     {% if not teacher %}
     <section class="card">
@@ -77,7 +79,7 @@
     </section>
     {% endif %}
 
-    {% if live %}
+    {% if live and not teacher %}
     <section class="card">
         <h2>{{ icon('users') }} 今日員工打卡<a class="more" href="{{ url_for('hr.manage_people') }}">即時狀態 →</a></h2>
         <div class="stats">

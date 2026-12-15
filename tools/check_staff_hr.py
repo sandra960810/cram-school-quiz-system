@@ -75,7 +75,7 @@ def user(role, **kw):
 users = {'boss': user('admin', name='老闆', owner=True, created_at='2026-12-01'),
          'felicity.e': user('admin', name='Felicity', tag='f'),
          'amy': user('staff', name='Amy'), 'ro': user('viewer', name='唯讀'),
-         'other': user('admin', name='另一位', tag='o')}
+         'other': user('admin', name='另一位', tag='o'), 'kate': user('teacher', name='Kate老師')}
 for k, u in users.items():
     u['version'] = 'v-' + k
 with open(admin_file, 'w', encoding='utf-8') as f:
@@ -114,6 +114,15 @@ r = amy.get('/admin/')
 html = r.get_data(as_text=True)
 check(r.status_code == 200 and '打卡區' in html and '我的今日' in html and '待辦事項' in html, '登入後首頁是今日總覽（我的今日、待辦事項）')
 check('尚未建立員工資料' in html, '還沒建檔時首頁提醒要先建檔')
+
+print('教師不用打卡')
+kate = client_as('kate')
+h = kate.get('/admin/').get_data(as_text=True)
+check('我的今日' not in h and '前往打卡' not in h and 'href="/admin/hr/' not in h, '教師首頁與側邊選單沒有打卡區')
+r = kate.get('/admin/hr/')
+check(r.status_code == 302 and '/admin/hr' not in r.headers['Location'], '教師開打卡區網址被導回首頁')
+check(kate.post('/admin/hr/clock', json={}, headers={'X-CSRF': 'tok-kate'}).status_code == 403, '教師不能打卡')
+check('kate' not in staff_hr.staff_accounts(), '教師不列入員工打卡名單')
 
 print('建檔')
 r = amy.get('/admin/hr/')
