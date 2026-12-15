@@ -329,3 +329,19 @@ details.cx-more[open] > summary::before { content: '－ '; }
     .cl-row .acts > * { flex: 1; }
 }
 .cx-form input[type=file] { font-size: 14px; padding: 8px 0; max-width: 100%; }
+/* 學生端課程單元・講義 */
+.cs-unit-co { padding: 12px 0; border-top: 1px solid var(--line); }
+.cs-unit-co:first-of-type { border-top: none; padding-top: 0; }
+.cs-unit-h { display: flex; flex-direction: column; gap: 2px; }
+.cs-unit-h .cx-muted { font-size: 13px; }
+.cs-units { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cs-units li { display: flex; align-items: center; gap: 10px; background: var(--bg); border-radius: 10px; padding: 9px 12px; }
+.cs-units .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cs-units .t small { color: var(--muted); font-size: 12px; }
+.cs-units .a { display: flex; gap: 6px; flex: none; }
+/* 後台課程單元 */
+.cx-subtabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin: 0 0 14px; }
+.cx-subtabs a { padding: 10px 16px; color: var(--muted); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.cx-subtabs a.on { color: var(--ink); border-bottom-color: var(--primary); }
+.cx-subtabs a .n { font-weight: normal; font-size: 12px; margin-left: 4px; color: var(--muted); }
+.cx-pills[hidden], .cx-filter[hidden] { display: none !important; }

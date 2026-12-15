@@ -59,7 +59,10 @@ _fails = {}   # 'ip:…'、'ipuser:…'、'user:…' → [連續失敗次數, �
 # - 每個帳號有自己的 version：停用、重設密碼、改密碼時換掉，該帳號在其他裝置的登入就失效
 # - 管理者新增帳號或重設密碼時給的是臨時密碼，本人第一次登入要先改成自己的密碼
 
-ROLES = {'admin': '管理者', 'staff': '工作人員', 'viewer': '唯讀人員'}
+ROLES = {'admin': '管理者', 'staff': '工作人員', 'viewer': '唯讀人員', 'teacher': '教師'}
+# 教師（2026-12-15 使用者要求「老師上傳講義」，比照舊排課系統的教師角色）：只能用打卡區與排課選課的課表、課程報到、課程單元（講義）
+TEACHER_ENDPOINTS = ('admin.home', 'admin.change_password', 'admin.logout', 'cls.home', 'cls.roll_call', 'cls.timetable',
+                     'cls.course_page', 'cls.unit_file_staff', 'cls.attendance_query')
 USERNAME_RE = re.compile(r'[a-z0-9][a-z0-9._-]{2,29}')
 MIN_PASSWORD = 8
 MAX_USER_FAILS = 10          # 同一個帳號（不分來源）連續輸錯 10 次也鎖 10 分鐘
@@ -210,6 +213,11 @@ def is_readonly():
     return bool(u and u.get('role') == 'viewer')
 
 
+def is_teacher(u=None):
+    u = current_user() if u is None else u
+    return bool(u and u.get('role') == 'teacher')
+
+
 def staff_can_write():
     """工作人員以上（不含唯讀人員）。"""
     u = current_user()
@@ -241,6 +249,12 @@ def login_required(view):
         if (u.get('role') == 'viewer' and request.method not in ('GET', 'HEAD')
                 and request.endpoint not in READONLY_POST_OK):
             abort(403, description=READONLY_MESSAGE)
+        ep = request.endpoint or ''
+        if u.get('role') == 'teacher' and not (ep in TEACHER_ENDPOINTS or ep.startswith('hr.')):
+            if request.method not in ('GET', 'HEAD'):
+                abort(403, description='教師帳號僅可使用課表、課程報到與課程單元')
+            flash('教師帳號僅可使用打卡區與排課選課的課表、課程報到、課程單元。', 'warn')
+            return redirect(url_for('admin.home'))
         return view(*a, **kw)
     return wrapper
 
@@ -366,7 +380,7 @@ def read_log(target=None, user=None, limit=20):
 @bp.app_context_processor
 def _inject():
     return {'admin_csrf': session.get('admin_csrf', ''), 'staff_user': current_user, 'staff_roles': ROLES,
-            'staff_readonly': is_readonly, 'can_view_leads': can_view_leads, 'leads_campuses': leads_campuses, 'lead_campus_names': lead_campus_names, 'is_owner': is_owner, 'owner_name': owner_name,
+            'staff_readonly': is_readonly, 'staff_teacher': is_teacher, 'can_view_leads': can_view_leads, 'leads_campuses': leads_campuses, 'lead_campus_names': lead_campus_names, 'is_owner': is_owner, 'owner_name': owner_name,
             'pending_staff_count': lambda: sum(u.get('status') == 'pending' for u in _load_users().values())}
 
 
@@ -603,7 +617,7 @@ def staff():
                            log=read_log(limit=30), min_pw=MIN_PASSWORD)
 
 
-APPROVE_ROLE = {'approve_staff': 'staff', 'approve_admin': 'admin', 'approve_viewer': 'viewer'}
+APPROVE_ROLE = {'approve_staff': 'staff', 'approve_admin': 'admin', 'approve_viewer': 'viewer', 'approve_teacher': 'teacher'}
 
 
 @bp.route('/staff/<username>', methods=['POST'])
@@ -631,11 +645,11 @@ def staff_update(username):
             return '查無此帳號'
         others_admin = any(k != username and v.get('role') == 'admin' and v.get('active') for k, v in users.items())
         owner = owner_of(users)
-        if username == owner and username != me and action in ('disable', 'make_staff', 'make_viewer', 'reset', 'rename', 'rename_user'):
+        if username == owner and username != me and action in ('disable', 'make_staff', 'make_viewer', 'make_teacher', 'reset', 'rename', 'rename_user'):
             return '擁有者帳號僅限本人管理（不得停用、降級或重設密碼）'
-        if action in ('disable', 'make_staff', 'make_viewer') and username == me:
+        if action in ('disable', 'make_staff', 'make_viewer', 'make_teacher') and username == me:
             return '不得停用或降級本人帳號'
-        if action in ('disable', 'make_staff', 'make_viewer') and u.get('role') == 'admin' and not others_admin:
+        if action in ('disable', 'make_staff', 'make_viewer', 'make_teacher') and u.get('role') == 'admin' and not others_admin:
             return '須至少保留一個可用的管理者帳號'
         if (u.get('status') == 'pending') != (action in APPROVE_ROLE or action == 'reject'):
             return '此帳號的狀態已變更，請重新整理頁面'
@@ -658,6 +672,8 @@ def staff_update(username):
             u['role'] = 'staff'
         elif action == 'make_viewer':
             u['role'] = 'viewer'
+        elif action == 'make_teacher':
+            u['role'] = 'teacher'
         elif action in ('leads_on', 'leads_off'):
             if me != owner:
                 return '僅擁有者可開放或關閉諮詢名單'

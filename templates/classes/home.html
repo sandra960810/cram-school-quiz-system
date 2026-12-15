@@ -1,13 +1,13 @@
 {% extends 'admin/base.html' %}
 {% import 'classes/_m.html' as m with context %}
-{% block title %}今日點名｜排課選課{% endblock %}
+{% block title %}課程報到｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
 {% block body %}
 <div class="cx">
     <div class="cx-head">
         <div>
-            <h1>{{ icon('check-circle') }} {{ '今日點名' if day == today else '點名' }}</h1>
+            <h1>{{ icon('check-circle') }} {{ '課程報到' }}</h1>
             <div class="sub">點選課程進入點名單，勾選到課學員即自動從該科堂數扣除。</div>
         </div>
         <div class="cx-daynav">

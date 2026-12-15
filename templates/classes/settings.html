@@ -1,6 +1,6 @@
 {% extends 'admin/base.html' %}
 {% import 'classes/_m.html' as m with context %}
-{% block title %}科目・老師・校區｜排課選課{% endblock %}
+{% block title %}{{ '科目建立' if sec == 'subject' else '老師・校區・系統開放' }}｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
 {% block body %}
@@ -20,8 +20,12 @@
 {% endfor %}</ul>
 {% endmacro %}
 <div class="cx">
-    <div class="cx-head"><div><h1>{{ icon('pencil') }} 科目・老師・校區</h1><div class="sub">科目是扣堂的單位：課程屬於哪一科，報到就從學員方案裡同一科的堂數扣。</div></div></div>
-    {% if is_owner %}
+    {% if sec == 'subject' %}
+    <div class="cx-head"><div><h1>{{ icon('tag') }} 科目建立</h1><div class="sub">科目是扣堂的單位：課程屬於哪一科，報到就從學員方案裡同一科的堂數扣。停用的科目不會出現在方案與課程的科目選單。</div></div></div>
+    {% else %}
+    <div class="cx-head"><div><h1>{{ icon('pencil') }} 老師・校區・系統開放</h1><div class="sub">課程的老師與上課校區。教師登入帳號請到「人員管理」開通為教師。</div></div></div>
+    {% endif %}
+    {% if is_owner and sec != 'subject' %}
     <div class="cx-card" id="open" style="margin-bottom:14px;border-left:4px solid var({{ '--ok' if is_open else '--warn' }})">
         <h2>{{ icon('lock') }} 系統開放狀態 <span class="cx-chip {{ 'ok' if is_open else 'warn' }}">{{ '已開放' if is_open else '尚未開放' }}</span></h2>
         {% if is_open %}
@@ -34,15 +38,15 @@
     </div>
     {% endif %}
     <div class="cx-sessions" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start">
-        <div class="cx-card" id="subject"><h2>{{ icon('book-open') }} 科目 <span class="r cx-muted">{{ subjects|length }}</span></h2>
+        {% if sec == 'subject' %}<div class="cx-card" id="subject"><h2>{{ icon('book-open') }} 科目 <span class="r cx-muted">{{ subjects|length }}</span></h2>
             {% if not ro %}<form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="kind" value="subject"><input type="text" name="name" placeholder="新科目名稱" required><input type="text" name="grp" placeholder="分類（英文／日文／韓文）"><button class="cx-btn sm dark" name="action" value="add">新增</button></form>{% endif %}
-            {{ rows('subject', subjects, ro) }}</div>
+            {{ rows('subject', subjects, ro) }}</div>{% else %}
         <div class="cx-card" id="teacher"><h2>{{ icon('teacher') }} 老師 <span class="r cx-muted">{{ teachers|length }}</span></h2>
             {% if not ro %}<form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="kind" value="teacher"><input type="text" name="name" placeholder="例如：Kate老師" required><button class="cx-btn sm dark" name="action" value="add">新增</button></form>{% endif %}
             {{ rows('teacher', teachers, ro) }}</div>
         <div class="cx-card" id="branch"><h2>{{ icon('building') }} 校區 <span class="r cx-muted">{{ branches|length }}</span></h2>
             {% if not ro %}<form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="kind" value="branch"><input type="text" name="name" placeholder="例如：台北站前校" required><input type="text" name="short" placeholder="簡稱"><button class="cx-btn sm dark" name="action" value="add">新增</button></form>{% endif %}
-            {{ rows('branch', branches, ro) }}</div>
+            {{ rows('branch', branches, ro) }}</div>{% endif %}
     </div>
 </div>
 {% endblock %}

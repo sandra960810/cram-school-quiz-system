@@ -245,7 +245,13 @@ with stu.session_transaction() as s:
     s['student_id'] = st_id
     s['student_pw'] = tag
 r = stu.get(f'/classes/{st_id}')
-check(r.status_code == 200 and '我的課程' in body(r) and '測試會話' in body(r), '學生看到我的課程')
+check(r.status_code == 200 and '課表資訊' in body(r) and '測試會話' in body(r), '學生「課程」頁看到課表資訊')
+r = stu.get(f'/classes/{st_id}/profile')
+check(r.status_code == 200 and '個人資料' in body(r) and '剩' in body(r) and '扣課紀錄' in body(r), '學生「個人資料」頁有方案、剩餘堂數、扣課紀錄')
+r = stu.get(f'/classes/{st_id}/pick')
+check('線上課' in body(r) and '實體課' in body(r) and '根據您的方案' in body(r), '選課系統分線上課、實體課')
+for lb in ('個人資料', '課程', '選課系統', '雲端課程'):
+    check(lb in body(stu.get(f'/classes/{st_id}')), f'學生選單有「{lb}」')
 check('我的課程' in body(stu.get(f'/dashboard/{st_id}')), '主頁有「我的課程」入口')
 check(app.test_client().get(f'/classes/{st_id}').status_code == 302, '沒登入不能看別人的課程')
 with stu.session_transaction() as s:
@@ -438,6 +444,75 @@ check(r.status_code == 200 and '開場白' in body(r), '示範帳號看得到雲
 r = anon.get(f"/classes/1/cloud/{v1['id']}")
 check(r.status_code == 200 and 'youtube-nocookie' in body(r), '示範帳號不用扣堂就能播放')
 
+print('舊系統的選單：教務設定、學員管理、出缺管理、系統設定')
+r = amy.get('/admin/classes')
+for g in ('教務設定', '學員管理', '出缺管理', '系統設定', '課程報到', '補課建立', '出席查詢', '停課管理', '請假審核'):
+    check(g in body(r), f'後台選單有「{g}」')
+r = amy.get('/admin/classes/timetable')
+for g in ('課表管理', '科目建立', '方案建立', '雲端課程'):
+    check(g in body(r), f'教務設定有「{g}」')
+check(amy.get('/admin/classes/subjects').status_code == 200 and '科目建立' in body(amy.get('/admin/classes/subjects')), '科目建立頁')
+amy.post('/admin/classes/subjects', data=dict(csrf='tok-amy', kind='subject', action='add', name='測試新科目', grp='英文'))
+check(q1("SELECT 1 FROM subjects WHERE name='測試新科目'"), '科目建立頁新增科目')
+
+print('出席查詢、停課管理')
+r = amy.get(f'/admin/classes/attendance?from={(T - timedelta(days=30)).isoformat()}&to={T.isoformat()}')
+check(r.status_code == 200 and '測試學員甲' in body(r) and '雲端補課' in body(r), '出席查詢列出報到與雲端補課')
+r = amy.get(f'/admin/classes/attendance?from={(T - timedelta(days=30)).isoformat()}&to={T.isoformat()}&kind=onsite')
+check('雲端補課</span>' not in body(r), '出席查詢篩實體課程')
+sd = T + timedelta(days=(wd - T.weekday()) % 7 + 14)
+r = amy.post('/admin/classes/suspensions', data=dict(csrf='tok-amy', action='add', course=c_read, day=(sd + timedelta(days=1)).isoformat(), reason='x'), follow_redirects=True)
+check(not q1('SELECT 1 FROM suspensions WHERE course_id=? AND day=?', (c_read, (sd + timedelta(days=1)).isoformat())) and '不是週' in body(r), '停課日期不是那門課的星期被擋下')
+amy.post('/admin/classes/suspensions', data=dict(csrf='tok-amy', action='add', course=c_read, day=sd.isoformat(), reason='老師請假'))
+su = q1('SELECT * FROM suspensions WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_read, sd.isoformat()))
+check(su and '老師請假' in body(amy.get('/admin/classes/suspensions')), '停課管理登記停課')
+check(stu.get(f'/classes/{st_id}?week={sd.isoformat()}').get_data(as_text=True).count('停課') >= 1, '學生課表顯示停課')
+amy.post('/admin/classes/suspensions', data=dict(csrf='tok-amy', action='cancel', id=su['id']))
+check(q1('SELECT cancelled_at FROM suspensions WHERE id=?', (su['id'],))['cancelled_at'], '取消停課')
+ro.post('/admin/classes/suspensions', data=dict(csrf='tok-ro', action='add', course=c_read, day=sd.isoformat()))
+check(not q1('SELECT 1 FROM suspensions WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_read, sd.isoformat())), '唯讀人員不能登記停課')
+
+print('課程單元與講義（老師上傳）')
+with open(admin_file, encoding='utf-8') as f:
+    _users = json.load(f)
+_users['users']['kate'] = user('teacher', 'kate')
+with open(admin_file, 'w', encoding='utf-8') as f:
+    json.dump(_users, f)
+kate = staff('kate')
+classes.unit_dir = lambda: os.makedirs(os.path.join(tmp, 'class_files'), exist_ok=True) or os.path.join(tmp, 'class_files')
+check(kate.get('/admin/classes/timetable').status_code == 200 and kate.get('/admin/classes').status_code == 200, '教師可以開課表管理、課程報到')
+r = kate.get('/admin/classes/learners')
+check(r.status_code == 302, '教師不能看學員管理')
+check(kate.get('/admin/students').status_code == 302 and kate.get('/admin/leads').status_code in (302, 403), '教師不能進 AI學習系統管理後台、諮詢名單')
+check(kate.get(f'/dashboard/{st_id}').status_code == 302, '教師不能預覽學生畫面')
+r = kate.get(f'/admin/classes/course/{c_conv}')
+check(r.status_code == 200 and '課程單元' in body(r) and '新增單元' in body(r) and 'id="addform"' not in body(kate.get(f'/admin/classes/course/{c_conv}?tab=students')),
+      '教師在課程頁可以新增單元、不能加減學員')
+kate.post(f'/admin/classes/course/{c_conv}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': 'Unit 1 講義', 'note': '預習',
+                                                   'file': (io.BytesIO(b'%PDF-1.4 test'), 'unit1.pdf')}, content_type='multipart/form-data')
+un = q1("SELECT * FROM course_units WHERE title='Unit 1 講義'")
+check(un and un['file_name'] == 'unit1.pdf' and os.path.exists(os.path.join(classes.unit_dir(), un['file'])), '教師上傳講義')
+kate.post(f'/admin/classes/course/{c_conv}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '壞檔',
+                                                   'file': (io.BytesIO(b'MZ'), 'x.exe')}, content_type='multipart/form-data')
+check(not q1("SELECT 1 FROM course_units WHERE title='壞檔'"), '不接受的檔案類型被擋下')
+r = kate.post(f'/admin/classes/course/{c_conv}', data=dict(csrf='tok-kate', action='remove', lid=lid))
+check(r.status_code == 403 and q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (lid, c_conv)), '教師不能移出學員')
+check(kate.get(f'/admin/classes/course/{c_conv}/edit').status_code == 302, '教師不能修改課程設定')
+r = stu.get(f'/classes/{st_id}')
+check('Unit 1 講義' in body(r) and '講義' in body(r), '學生「課程」頁看到講義')
+r = stu.get(f"/classes/{st_id}/unit/{un['id']}/file")
+check(r.status_code == 200 and r.data.startswith(b'%PDF') and 'unit1.pdf' in r.headers.get('Content-Disposition', ''), '學生下載講義')
+check(q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='講義下載'", (lid,)), '下載講義記在學員紀錄')
+kate.post(f'/admin/classes/course/{c_jp}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '日文講義', 'video_url': 'https://youtu.be/abcdefghijk'})
+uj = q1("SELECT * FROM course_units WHERE title='日文講義'")
+with classes.Tx() as c:
+    c.execute('UPDATE enrollments SET removed_at=? WHERE learner_id=? AND course_id=?', (classes.now_str(), lid, c_jp))
+check(stu.get(f"/classes/{st_id}/unit/{un['id']}/file").status_code == 200 and 'unit1' not in body(stu.get(f'/admin/classes/unit/{un["id"]}/file')),
+      '學生不能進後台下載')
+kate.post(f'/admin/classes/course/{c_conv}', data=dict(csrf='tok-kate', action='unit_toggle', id=un['id']))
+check(stu.get(f"/classes/{st_id}/unit/{un['id']}/file").status_code == 404, '下架後學生下載不到')
+check(amy.get(f"/admin/classes/unit/{un['id']}/file").status_code == 200, '工作人員照樣可以下載')
+amy.post('/admin/staff/kate', data=dict(csrf='tok-amy', action='make_staff'))
 print('關閉後')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))
 check(not classes.is_open() and app.test_client().get('/classes/1').status_code == 404, '擁有者關閉後學生端又打不開')

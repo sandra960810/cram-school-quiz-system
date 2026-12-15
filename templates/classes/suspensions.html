@@ -1,0 +1,40 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}停課管理｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('alert') }} 停課管理</h1>
+        <div class="sub">登記某門課某一天停課：學生的課表會標示「停課」，當天不點名、不能改雲端補課。整批延長方案期限（颱風、國定假日）請用「補課建立」。</div></div></div>
+    {% if not ro %}
+    <form method="post" class="cx-card cx-form">{{ m.csrf() }}<input type="hidden" name="action" value="add">
+        <h2>{{ icon('alert') }} 登記停課</h2>
+        <div class="grid">
+            <div><label class="f">課程</label><select name="course" required><option value="">請選擇</option>
+                {% for co in courses %}<option value="{{ co.id }}">週{{ co.wd }} {{ co.start }} {{ co.name }}（{{ co.teacher }}）</option>{% endfor %}</select></div>
+            <div><label class="f">停課日期</label><input type="date" name="day" min="{{ today }}" required></div>
+        </div>
+        <label class="f">原因</label><input type="text" name="reason" maxlength="200" placeholder="例如：老師請假、颱風">
+        <button class="cx-btn go" style="margin-top:12px">{{ icon('check-circle') }} 登記停課</button>
+    </form>
+    {% endif %}
+    <div class="cx-card">
+        <h2>{{ icon('calendar') }} 停課紀錄 <span class="r cx-muted">近 60 天與之後</span></h2>
+        {% if rows %}
+        <table class="cx-table cards">
+            <thead><tr><th>停課日期</th><th>課程</th><th>原因</th><th>登記</th><th></th></tr></thead>
+            <tbody>{% for r in rows %}
+            <tr style="{{ 'opacity:.6' if r.day < today }}"><td><b>{{ r.day }}</b>（{{ wds[r.weekday] if r.weekday is not none else '' }}）{% if r.day >= today %} <span class="cx-chip warn">即將停課</span>{% endif %}</td>
+                <td data-label="課程"><a class="cx-link" href="{{ url_for('cls.roll_call', course_id=r.course_id, day=r.day) }}">{{ r.course_name }}</a> <span class="cx-muted">{{ r.start }}–{{ r.end }}・{{ r.teacher or '' }}</span></td>
+                <td data-label="原因">{{ r.reason or '—' }}</td>
+                <td data-label="登記" class="cx-muted">{{ r.by }}・{{ (r.at or '')[5:16] }}</td>
+                <td style="text-align:right">{% if not ro and r.day >= today %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="cancel"><input type="hidden" name="id" value="{{ r.id }}">
+                    <button class="cx-btn sm" onclick="return confirm('取消停課、恢復上課？')">取消停課</button></form>{% endif %}</td></tr>
+            {% endfor %}</tbody>
+        </table>
+        {% else %}<div class="cx-empty">目前沒有停課紀錄。</div>{% endif %}
+    </div>
+</div>
+{% endblock %}

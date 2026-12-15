@@ -9,7 +9,7 @@
     <div class="cx-head">
         <div><h1>{{ icon('calendar') }} 課表</h1>
             <div class="sub">每週固定時段的課程；一門課可同時開線上與多個校區。共 {{ courses|length }} 門。</div></div>
-        <div class="cx-acts">{% if not staff_readonly() %}<a class="cx-btn go" href="{{ url_for('cls.course_edit') }}">＋ 新增課程</a>{% endif %}</div>
+        <div class="cx-acts">{% if not staff_readonly() and not staff_teacher() %}<a class="cx-btn go" href="{{ url_for('cls.course_edit') }}">＋ 新增課程</a>{% endif %}</div>
     </div>
     <form class="cx-filter" method="get">
         <input type="search" name="q" value="{{ f.q }}" placeholder="搜尋課名、老師、科目">

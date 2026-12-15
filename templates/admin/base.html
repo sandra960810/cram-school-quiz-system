@@ -40,6 +40,9 @@
         .tb-area-tx small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .tb-area.on .tb-area-tx small { color: rgba(255,255,255,.75); }
         .tb-areas + .tb-tabs { border-top: 1px solid var(--line); }
+        .tb-tabs.cls-groups { border-bottom: 1px solid var(--line); }
+        .tb-tabs.cls-groups .tb-tab { font-size: 16px; }
+        .tb-tabs.cls-groups + .cls-tabs { background: var(--bg); }
         .tb-tabs { display: flex; gap: 4px; padding: 8px 10px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
         .tb-tabs::-webkit-scrollbar { display: none; }
         .tb-tab { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 10px; color: var(--muted); text-decoration: none;
@@ -65,7 +68,9 @@
             .tb-area { flex-direction: column; gap: 4px; padding: 8px 4px; text-align: center; }
             .tb-area-tx b { font-size: 13px; }
             /* 排課選課的分頁比較多：手機改成可以左右滑的一排（目前那頁自動捲到看得到） */
-            .tb-tabs.cls-tabs { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
+            .tb-tabs.cls-tabs { grid-auto-flow: column; grid-auto-columns: 1fr; }
+            .tb-tabs.cls-groups .tb-tab { flex-direction: row; gap: 5px; font-size: 13px; padding: 9px 2px; }
+            .tb-tabs.cls-groups .tb-tab svg { width: 16px; height: 16px; }
             .tb-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px; }
             .tb-tab { flex-direction: column; gap: 3px; padding: 8px 4px; font-size: 13px; justify-content: center; position: relative; }
             .tb-tab svg { width: 20px; height: 20px; }
@@ -151,27 +156,47 @@
         </div>
         {# 兩個區塊做成兩張卡片（2026-12 使用者要求）：打卡區、AI學習系統管理後台；在管理後台裡才顯示它的分頁 #}
         {% if nav_tab != 'hub' %}{# 首頁本身就是兩張大卡片，上面不重複放（2026-12 使用者要求） #}
-        <div class="tb-areas" {% if not cls_open() %}style="grid-template-columns:1fr 1fr"{% endif %}>
+        <div class="tb-areas" {% if not cls_open() or staff_teacher() %}style="grid-template-columns:1fr 1fr"{% endif %}>
             <a class="tb-area {{ 'on' if nav_tab == 'hr' }}" href="{{ url_for('hr.home') }}">
                 <span class="tb-area-ic">{{ icon('clock') }}</span>
                 <span class="tb-area-tx"><b>打卡區</b><small>打卡・公告・排班・工時</small></span></a>
             {% if cls_open() %}<a class="tb-area {{ 'on' if nav_tab == 'cls' }}" href="{{ url_for('cls.home') }}">
                 <span class="tb-area-ic">{{ icon('calendar') }}</span>
-                <span class="tb-area-tx"><b>排課選課</b><small>點名扣堂・課表・學員方案</small></span></a>{% endif %}
-            <a class="tb-area {{ 'on' if nav_tab not in ('hr', 'hub', 'pw', 'cls') }}" href="{{ url_for('admin.students') }}">
+                <span class="tb-area-tx"><b>排課選課</b><small>教務・學員・出缺・雲端課程</small></span></a>{% endif %}
+            {% if not staff_teacher() %}<a class="tb-area {{ 'on' if nav_tab not in ('hr', 'hub', 'pw', 'cls') }}" href="{{ url_for('admin.students') }}">
                 <span class="tb-area-ic">{{ icon('library') }}</span>
-                <span class="tb-area-tx"><b><span class="tb-long">AI學習系統管理後台</span><span class="tb-short">AI學習系統</span></b><small>學生審核開通{{ '・諮詢名單' if can_view_leads(me) }}{{ '・帳號' if me.role == 'admin' }}</small></span></a>
+                <span class="tb-area-tx"><b><span class="tb-long">AI學習系統管理後台</span><span class="tb-short">AI學習系統</span></b><small>學生審核開通{{ '・諮詢名單' if can_view_leads(me) }}{{ '・帳號' if me.role == 'admin' }}</small></span></a>{% endif %}
         </div>
         {% endif %}
         {% if nav_tab == 'cls' %}{% set cn = cls_nav_counts() %}
+        {# 排課選課的選單照舊系統（2026-12-15 使用者要求「整體介面都跟舊系統一樣」）：教務設定、學員管理、出缺管理、系統設定四大塊，配色照官網 #}
+        {% set cls_groups = [
+            ('教務設定', 'layers', [('cls.timetable', 'calendar', '課表管理', '課表', ('cls.course_page', 'cls.course_edit', 'cls.unit_file_staff')),
+                                   ('cls.subjects_page', 'tag', '科目建立', '科目', ()),
+                                   ('cls.plans_page', 'layers', '方案建立', '方案', ('cls.plan_edit',)),
+                                   ('cls.cloud_admin', 'monitor', '雲端課程', '雲端', ('cls.cloud_file_staff',))]),
+            ('學員管理', 'users', [('cls.learners', 'users', '學員列表', '學員', ('cls.learner_page', 'cls.learner_edit')),
+                                  ('cls.learner_new', 'user', '新增學員', '新增', ()),
+                                  ('cls.learner_import', 'download', '批次匯入', '匯入', ('cls.import_template',))]),
+            ('出缺管理', 'check-circle', [('cls.home', 'check-circle', '課程報到', '報到', ('cls.roll_call',)),
+                                  ('cls.breaks', 'refresh', '補課建立', '補課建立', ()),
+                                  ('cls.attendance_query', 'search', '出席查詢', '出席', ()),
+                                  ('cls.suspensions_page', 'alert', '停課管理', '停課', ()),
+                                  ('cls.leaves_page', 'clipboard', '請假審核', '請假', ())]),
+            ('系統設定', 'shield', [('cls.settings', 'pencil', '老師・校區', '老師校區', ())]
+                                  + ([('admin.staff', 'shield', '人員管理', '人員', ())] if me.role == 'admin' else []))] %}
+        {% set teacher_ok = ('cls.timetable', 'cls.home', 'cls.attendance_query') %}
+        {% set ns = namespace(g=0) %}
+        {% for gname, gic, items in cls_groups %}{% set gi = loop.index0 %}{% for key, ic, long, short, more in items %}{% if ep == key or ep in more %}{% set ns.g = gi %}{% endif %}{% endfor %}{% endfor %}
+        <div class="tb-tabs cls-groups">
+            {% for gname, gic, items in cls_groups %}{% set vis = items if not staff_teacher() else items|selectattr('0', 'in', teacher_ok)|list %}{% if vis %}
+            <a class="tb-tab {{ 'on' if loop.index0 == ns.g }}" href="{{ url_for(vis[0][0]) }}">{{ icon(gic) }} <span>{{ gname }}</span>{% if gname == '出缺管理' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}</a>
+            {% endif %}{% endfor %}
+        </div>
         <div class="tb-tabs cls-tabs" id="cls-tabs">
-            {% for key, ic, long, short in [('cls.home', 'check-circle', '今日點名', '點名'), ('cls.timetable', 'calendar', '課表', '課表'),
-                ('cls.learners', 'users', '學員', '學員'), ('cls.plans_page', 'layers', '方案', '方案'), ('cls.breaks', 'alert', '停課延期', '停課'),
-                ('cls.leaves_page', 'clipboard', '請假審核', '請假'), ('cls.cloud_admin', 'monitor', '雲端課程', '雲端'), ('cls.settings', 'pencil', '科目・老師・校區', '設定')] %}
-            {% set on = ep == key or (key == 'cls.timetable' and ep.startswith('cls.course')) or (key == 'cls.home' and ep == 'cls.roll_call')
-                or (key == 'cls.learners' and (ep.startswith('cls.learner') or ep == 'cls.import_template')) or (key == 'cls.plans_page' and ep == 'cls.plan_edit') or (key == 'cls.cloud_admin' and ep == 'cls.cloud_file_staff') %}
-            <a class="tb-tab {{ 'on' if on }}" href="{{ url_for(key) }}">{{ icon(ic) }} <span class="tb-long">{{ long }}</span><span class="tb-short">{{ short }}</span>{% if key == 'cls.leaves_page' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}</a>
-            {% endfor %}
+            {% for key, ic, long, short, more in cls_groups[ns.g][2] %}{% if not staff_teacher() or key in teacher_ok %}
+            <a class="tb-tab {{ 'on' if ep == key or ep in more }}" href="{{ url_for(key) }}">{{ icon(ic) }} <span class="tb-long">{{ long }}</span><span class="tb-short">{{ short }}</span>{% if key == 'cls.leaves_page' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}</a>
+            {% endif %}{% endfor %}
         </div>
         <script>(function(){var t=document.querySelector('#cls-tabs .on');if(t&&t.scrollIntoView)t.scrollIntoView({block:'nearest',inline:'center'});})();</script>
         {% endif %}
