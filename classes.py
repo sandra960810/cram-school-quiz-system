@@ -1,9 +1,10 @@
 """排課選課扣課系統（2026-12 使用者要求「新的排課選課扣課系統」，取代補習班原本用的 BrainBox 舊系統）。
 
 架構說明見 classes_seed/README.md。重點：
-- 每位學員掛一張或多張「方案卡」，每張卡依科目各有堂數上限（使用者決定保留「每科堂數上限」）；空白＝不限
+- 每位學員掛一張或多張「方案卡」；**一張卡的科目共用一個總堂數池**（2026-12-15 使用者要求「不管選甚麼課，有買相關課程，堂數都可以互補」，
+  原本是每科各自的上限）：各科堂數加總＝總堂數，上卡上任一科都從池子扣；科目堂數空白＝不限、不扣池子
 - 課程是每週固定時段，一門課可以同時開線上與多個校區（舊系統要建兩筆、報到兩次）
-- 老師或櫃台在「今日點名」勾學生報到 → 從學員方案卡上同科目的額度扣 1 或 2 堂；取消報到補回當初那張卡
+- 老師或櫃台在「今日點名」勾學生報到 → 從含這一科的方案卡總堂數池扣 1 或 2 堂；取消報到補回當初那張卡
 - 停課通知（只登記、不動堂數）、停課延期（依學員在停課期間實際有課的天數延長方案結束日，可撤銷）、
   請假（學生申請暫停方案期限，管理者核准才延長）
 - 資料在 instance/classes.db（獨立檔、不進 git；學員電話是個資，quiz.db 有進 git 所以不能放那裡）
@@ -161,6 +162,9 @@ def init_db():
         cols = {r[1] for r in c.execute('PRAGMA table_info(courses)')}
         if 'replay_url' not in cols:
             c.execute("ALTER TABLE courses ADD COLUMN replay_url TEXT DEFAULT ''")
+        if 'pool' not in {r[1] for r in c.execute('PRAGMA table_info(cards)')}:
+            # 總堂數池：空白＝各科堂數加總；工作人員調整總剩餘堂數時才寫入
+            c.execute('ALTER TABLE cards ADD COLUMN pool INTEGER')
         if not c.execute('SELECT 1 FROM subjects LIMIT 1').fetchone():
             seed(c)
         c.commit()
@@ -338,6 +342,80 @@ def learner_of_student(student):
 
 
 DEMO_PLAN = 'TE全方位12M不限'
+# 測試學員（2026-12-15 使用者要求「先放幾個學生當測試帳號」）：後台「老師・校區・系統開放」一鍵建立／刪除。
+# 和真實學員一樣會出現在學員列表、點名單（可以試點名扣堂、選課、請假），沒有電子郵件所以不會送 AI學習系統開通申請；
+# 用 created_by＝TEST_BY 辨認，刪除時連同方案卡、選課、報到、紀錄一起刪掉。
+TEST_BY = '測試資料'
+TEST_NAMES = ['測試學員A', '測試學員B', '測試學員C', '測試學員D', '測試學員E']
+
+
+def test_learner_ids(c):
+    return [r['id'] for r in c.execute('SELECT id FROM learners WHERE created_by=?', (TEST_BY,))]
+
+
+def make_test_learners(c):
+    """建立 5 位測試學員：各配一個不同分類、有限堂數的方案（從一個月前開始），各選 2～3 門方案內的課，線上與實體交錯。回建立人數。"""
+    if test_learner_ids(c):
+        return 0
+    brs = [r['name'] for r in c.execute('SELECT name FROM branches WHERE active=1 ORDER BY sort, id')] or ['台北站前校']
+    plans, seen = [], set()
+    for p in c.execute('SELECT * FROM plans WHERE active=1 ORDER BY grp, name').fetchall():
+        subs = c.execute('SELECT * FROM plan_subjects WHERE plan_id=?', (p['id'],)).fetchall()
+        if not subs or not any(x['quota'] for x in subs):
+            continue
+        if p['grp'] not in seen:
+            seen.add(p['grp'])
+            plans.insert(len(seen) - 1, p)
+        else:
+            plans.append(p)
+    if not plans:
+        return 0
+    start = today() - timedelta(days=30)
+    t = today().isoformat()
+    courses_all = c.execute('SELECT * FROM courses WHERE active=1 AND (end_date IS NULL OR end_date>=?) ORDER BY weekday, start',
+                            (t,)).fetchall()
+    n = 0
+    for i, name in enumerate(TEST_NAMES):
+        lid = c.execute("INSERT INTO learners (student_no, name, phone, branch, status, note, created_at, created_by) VALUES (?,?,?,?,?,?,?,?)",
+                        (f'TEST{i + 1:02d}', name, '', brs[i % len(brs)], 'active', '測試學員，可在「老師・校區・系統開放」一鍵刪除',
+                         now_str(), TEST_BY)).lastrowid
+        p = plans[i % len(plans)]
+        cid = give_plan(c, lid, p['id'], start, by=TEST_BY)
+        end = c.execute('SELECT end_date FROM cards WHERE id=?', (cid,)).fetchone()['end_date']
+        if end and end < (today() + timedelta(days=90)).isoformat():   # 短期方案也要能試用：至少到三個月後
+            c.execute('UPDATE cards SET end_date=? WHERE id=?', ((today() + timedelta(days=90)).isoformat(), cid))
+        subs = {r['subject_id'] for r in c.execute('SELECT subject_id FROM plan_subjects WHERE plan_id=?', (p['id'],))}
+        days, picked = set(), 0
+        for co in courses_all:
+            if picked >= 3:
+                break
+            if co['subject_id'] not in subs or co['weekday'] in days or (co['start_date'] and co['start_date'] > t):
+                continue
+            modes = json.loads(co['modes'] or '[]')
+            if not modes:
+                continue
+            want = ONLINE if i % 2 else brs[i % len(brs)]
+            enroll(c, lid, co['id'], want if want in modes else modes[0], 'staff', by=TEST_BY)
+            days.add(co['weekday'])
+            picked += 1
+        c.execute('UPDATE enrollments SET created_at=? WHERE learner_id=?', (start.isoformat() + ' 10:00', lid))
+        n += 1
+    return n
+
+
+def remove_test_learners(c):
+    """刪除全部測試學員與他們的方案卡、選課、報到、請假、紀錄。回刪除人數。"""
+    ids = test_learner_ids(c)
+    for lid in ids:
+        cards = [r['id'] for r in c.execute('SELECT id FROM cards WHERE learner_id=?', (lid,))]
+        for cid in cards:
+            c.execute('DELETE FROM card_subjects WHERE card_id=?', (cid,))
+            c.execute('DELETE FROM extension_items WHERE card_id=?', (cid,))
+        for tbl in ('cards', 'enrollments', 'attendance', 'leaves', 'logs', 'cloud_views'):
+            c.execute(f'DELETE FROM {tbl} WHERE learner_id=?', (lid,))
+        c.execute('DELETE FROM learners WHERE id=?', (lid,))
+    return len(ids)
+
 
 
 def make_demo_learner(student):
@@ -383,16 +461,40 @@ def cards_of(lid, include_inactive=False):
         sd, ed = pdate(r['start_date']), pdate(r['end_date'])
         d['state'] = ('off' if not r['active'] else 'expired' if ed and ed < t else 'soon' if sd and sd > t else 'on')
         d['days_left'] = (ed - t).days if ed else None
-        limited = [s for s in subs if s['quota'] is not None]
-        d['total_quota'] = sum(s['quota'] for s in limited)
-        d['total_left'] = sum(max(0, s['left']) for s in limited)
+        total, used = pool_numbers(r, subs)
+        d['total_quota'] = total or 0
+        d['total_used'] = used
+        d['total_left'] = max(0, total - used) if total is not None else 0
+        d['has_pool'] = total is not None
         d['unlimited'] = any(s['quota'] is None for s in subs)
+        d['unlimited_names'] = [s['name'] for s in subs if s['quota'] is None]
         out.append(d)
     return out
 
 
+def pool_numbers(card, subs):
+    """方案卡的總堂數池：回 (總堂數, 已用)。總堂數 None＝這張卡沒有限堂數的科目（全部不限）。
+    買了哪些科目，這些科目共用同一個堂數池，上哪一科都從池子扣（各科的 quota 只是加總成池子的來源）。
+    卡片的 pool 有值時以它為總堂數（工作人員調整過總剩餘堂數）。"""
+    limited = [s for s in subs if s['quota'] is not None]
+    if not limited:
+        return None, 0
+    used = sum(s['used'] or 0 for s in limited)
+    pool = card['pool'] if 'pool' in card.keys() else None
+    total = pool if pool is not None else sum(s['quota'] for s in limited)
+    return total, used
+
+
+def pool_left(c, card_id):
+    """某張方案卡總堂數池剩幾堂（None＝全部科目不限）。"""
+    card = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
+    subs = c.execute('SELECT * FROM card_subjects WHERE card_id=?', (card_id,)).fetchall()
+    total, used = pool_numbers(card, subs)
+    return None if total is None else total - used
+
+
 def usable_card(c, lid, subject_id, day, need):
-    """報到要扣哪一張卡：當天有效、有這一科、剩餘夠（或不限）的卡，先到期的先扣。回 (card_id, 不限?) 或 (None, 原因)。"""
+    """報到要扣哪一張卡：當天有效、有這一科、總堂數池剩餘夠（或該科不限）的卡，先到期的先扣。回 (card_id, 不限?) 或 (None, 原因)。"""
     rows = c.execute('SELECT cards.id, cards.end_date, cs.quota, cs.used FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
                      'WHERE cards.learner_id=? AND cards.active=1 AND cs.subject_id=? AND cards.start_date<=? '
                      'AND (cards.end_date IS NULL OR cards.end_date>=?) ORDER BY cards.end_date IS NULL, cards.end_date',
@@ -402,7 +504,8 @@ def usable_card(c, lid, subject_id, day, need):
     for r in rows:
         if r['quota'] is None:
             return r['id'], True
-        if r['quota'] - r['used'] >= need:
+        left = pool_left(c, r['id'])
+        if left is None or left >= need:
             return r['id'], False
     return None, '堂數不足'
 
@@ -535,7 +638,7 @@ def purchases_of_learner(lid):
         keys = []
         for cs in q('SELECT subject_id, quota FROM card_subjects WHERE card_id=?', (card['id'],)):
             sub = smap.get(cs['subject_id'])
-            if not sub or cs['quota'] == 0:
+            if not sub:
                 continue
             k = course_key_of_subject(sub['name'], sub['grp'])
             if k and k not in keys:
@@ -666,10 +769,12 @@ def roll(co, day):
         left = None
         plan = ''
         if card_id:
-            cs = q1('SELECT cs.quota, cs.used, cards.plan_name FROM card_subjects cs JOIN cards ON cards.id=cs.card_id '
-                    'WHERE cs.card_id=? AND cs.subject_id=?', (card_id, co['subject_id']))
-            left = None if cs['quota'] is None else cs['quota'] - cs['used']
-            plan = cs['plan_name']
+            c = conn()
+            try:
+                left = None if info is True else pool_left(c, card_id)
+            finally:
+                c.close()
+            plan = q1('SELECT plan_name FROM cards WHERE id=?', (card_id,))['plan_name']
         rows.append(dict(learner=r, mode=r['mode'], att=att, ok=bool(card_id), unlimited=info is True,
                          left=left, plan=plan, problem='' if card_id else info))
     return rows
@@ -1303,10 +1408,16 @@ def learners():
     t = today().isoformat()
     for r in rows:
         cards = q('SELECT id, plan_name, end_date FROM cards WHERE learner_id=? AND active=1 AND (end_date IS NULL OR end_date>=?) ORDER BY end_date', (r['id'], t))
-        left = q1('SELECT SUM(cs.quota-cs.used) n, SUM(cs.quota IS NULL) u FROM card_subjects cs JOIN cards ON cards.id=cs.card_id '
-                  'WHERE cards.learner_id=? AND cards.active=1 AND (cards.end_date IS NULL OR cards.end_date>=?)', (r['id'], t))
+        n_left, unlim, has = 0, False, False
+        for cd in q('SELECT * FROM cards WHERE learner_id=? AND active=1 AND (end_date IS NULL OR end_date>=?)', (r['id'], t)):
+            subs = q('SELECT * FROM card_subjects WHERE card_id=?', (cd['id'],))
+            unlim = unlim or any(x['quota'] is None for x in subs)
+            total, used = pool_numbers(cd, subs)
+            if total is not None:
+                has = True
+                n_left += max(0, total - used)
         nc = q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (r['id'],))['n']
-        data.append(dict(l=r, cards=cards, left=left['n'], unlimited=bool(left['u']), courses=nc))
+        data.append(dict(l=r, cards=cards, left=n_left if has else None, unlimited=unlim, courses=nc))
     total = q1("SELECT COUNT(*) n FROM learners WHERE status<>'demo'")['n']
     return render_template('classes/learners.html', rows=data, s=s, br=br, st=st, branches=branches(), total=total,
                            statuses=LEARNER_STATUS)
@@ -1410,42 +1521,63 @@ def learner_page(lid):
                     synced.append(lid)
                 else:
                     flash('請選方案', 'warn')
-            elif act == 'quota':
+            elif act == 'pool':
+                card_id = request.form.get('card', type=int)
+                raw = request.form.get('left', '').strip()
+                card = c.execute('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid)).fetchone()
+                if not card:
+                    abort(404)
+                subs = c.execute('SELECT * FROM card_subjects WHERE card_id=?', (card_id,)).fetchall()
+                total, used = pool_numbers(card, subs)
+                left = int(raw) if raw.isdigit() else None
+                if not reason:
+                    flash('調整堂數請填原因', 'warn')
+                elif total is None:
+                    flash('這張方案的科目都是不限堂數，請先加入限堂數的科目', 'warn')
+                elif left is None or left > 999:
+                    flash('剩餘堂數請填 0～999', 'warn')
+                else:
+                    c.execute('UPDATE cards SET pool=? WHERE id=?', (used + left, card_id))
+                    log(c, lid, '堂數調整', f"「{card['plan_name']}」總剩餘 {max(0, total - used)} → {left} 堂（原因：{reason}）")
+                    flash('已調整總堂數', 'ok')
+            elif act == 'unlimit':
                 card_id, sub = request.form.get('card', type=int), request.form.get('subject', type=int)
-                raw = request.form.get('quota', '').strip()
-                cs = c.execute('SELECT cs.*, cards.learner_id FROM card_subjects cs JOIN cards ON cards.id=cs.card_id WHERE cs.card_id=? AND cs.subject_id=?',
+                cs = c.execute('SELECT cs.*, cards.learner_id, cards.plan_name FROM card_subjects cs JOIN cards ON cards.id=cs.card_id WHERE cs.card_id=? AND cs.subject_id=?',
                                (card_id, sub)).fetchone()
                 if not cs or cs['learner_id'] != lid:
                     abort(404)
+                to_unlimited = request.form.get('to') == 'unlimited'
                 if not reason:
                     flash('調整堂數請填原因', 'warn')
-                else:
+                elif to_unlimited != (cs['quota'] is None):
+                    card = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
+                    subs = c.execute('SELECT * FROM card_subjects WHERE card_id=?', (card_id,)).fetchall()
+                    total, used = pool_numbers(card, subs)
                     name = c.execute('SELECT name FROM subjects WHERE id=?', (sub,)).fetchone()['name']
-                    if raw == '':
+                    # 總剩餘堂數不變：改不限時把該科已上的堂數移出池子；改回共用池時再加回
+                    if to_unlimited:
                         c.execute('UPDATE card_subjects SET quota=NULL WHERE card_id=? AND subject_id=?', (card_id, sub))
-                        log(c, lid, '堂數調整', f'{name} 改為不限（原因：{reason}）')
+                        if total is not None:
+                            c.execute('UPDATE cards SET pool=? WHERE id=?', (total - (cs['used'] or 0), card_id))
+                        log(c, lid, '堂數調整', f'{name} 改為不限堂數、不扣總堂數池（原因：{reason}）')
                     else:
-                        try:
-                            left = int(raw)
-                        except ValueError:
-                            left = None
-                        if left is None or left < 0 or left > 999:
-                            flash('剩餘堂數請填 0～999', 'warn')
-                        else:
-                            old = None if cs['quota'] is None else cs['quota'] - cs['used']
-                            c.execute('UPDATE card_subjects SET quota=? WHERE card_id=? AND subject_id=?', (cs['used'] + left, card_id, sub))
-                            log(c, lid, '堂數調整', f"{name} 剩餘 {old if old is not None else '不限'} → {left} 堂（原因：{reason}）")
-                            flash('已調整堂數', 'ok')
+                        c.execute('UPDATE card_subjects SET quota=0 WHERE card_id=? AND subject_id=?', (card_id, sub))
+                        c.execute('UPDATE cards SET pool=? WHERE id=?', ((total or 0) + (cs['used'] or 0), card_id))
+                        log(c, lid, '堂數調整', f'{name} 改為從總堂數池扣堂（原因：{reason}）')
+                    flash('已調整', 'ok')
             elif act == 'add_subject':
                 card_id, sub = request.form.get('card', type=int), request.form.get('subject', type=int)
                 raw = request.form.get('quota', '').strip()
                 card = c.execute('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid)).fetchone()
                 if card and sub:
                     quota = int(raw) if raw.isdigit() else None
+                    if card['pool'] is not None and quota is not None:
+                        old = c.execute('SELECT quota FROM card_subjects WHERE card_id=? AND subject_id=?', (card_id, sub)).fetchone()
+                        c.execute('UPDATE cards SET pool=? WHERE id=?', (card['pool'] + quota - ((old['quota'] or 0) if old else 0), card_id))
                     c.execute('INSERT OR REPLACE INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,?,COALESCE((SELECT used FROM card_subjects WHERE card_id=? AND subject_id=?),0))',
                               (card_id, sub, quota, card_id, sub))
                     name = c.execute('SELECT name FROM subjects WHERE id=?', (sub,)).fetchone()['name']
-                    log(c, lid, '堂數調整', f"方案「{card['plan_name']}」加入科目 {name}（{quota if quota is not None else '不限'} 堂）" + (f'（{reason}）' if reason else ''))
+                    log(c, lid, '堂數調整', f"方案「{card['plan_name']}」加入科目 {name}（{f'總堂數池加 {quota} 堂' if quota is not None else '不限堂數'}）" + (f'（{reason}）' if reason else ''))
                     flash('已加入科目', 'ok')
             elif act == 'card_dates':
                 card_id = request.form.get('card', type=int)
@@ -1606,6 +1738,7 @@ def import_rows(text, commit=False):
                     c.execute('INSERT OR REPLACE INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,?,?)',
                               (card_id, sid, None if left is None else used + left, used))
                 if counts:
+                    c.execute('UPDATE cards SET pool=NULL WHERE id=?', (card_id,))
                     log(c, lid, '堂數調整', '匯入剩餘堂數：' + row.get('各科剩餘堂數', ''))
         if not commit:
             c.rollback()
@@ -1676,7 +1809,7 @@ def plans_page():
         d['subjects'] = sorted(([smap[x['subject_id']]['name'], x['quota']] for x in subs if x['subject_id'] in smap),
                                key=lambda x: x[0])
         lim = [x[1] for x in d['subjects'] if x[1] is not None]
-        d['total'] = sum(lim) if lim and len(lim) == len(d['subjects']) else None
+        d['total'] = sum(lim) if lim else None
         d['users'] = q1('SELECT COUNT(DISTINCT learner_id) n FROM cards WHERE plan_id=? AND active=1', (p['id'],))['n']
         groups.setdefault(p['grp'] or '其他', []).append(d)
     return render_template('classes/plans.html', groups=groups, s=s, show_off=show_off)
@@ -1762,6 +1895,19 @@ def settings(sec=''):
         admin.log_action('排課系統：開放' if on else '排課系統：關閉', f'自動送出 {sent} 筆 AI學習系統開通申請' if on else '')
         flash(f'已開放排課選課系統{f"，並替 {sent} 位已購課學員送出 AI學習系統開通申請" if sent else ""}。' if on else '已關閉排課選課系統。', 'ok')
         return redirect(url_for('cls.settings'))
+    if request.method == 'POST' and request.form.get('kind') == 'test':
+        u = admin.current_user() or {}
+        if not (admin.is_owner() or u.get('role') == 'admin'):
+            abort(403)
+        with Tx() as c:
+            if request.form.get('action') == 'remove':
+                n = remove_test_learners(c)
+                flash(f'已刪除 {n} 位測試學員與其上課紀錄', 'ok')
+            else:
+                n = make_test_learners(c)
+                flash(f'已建立 {n} 位測試學員，請至「學員列表」查看' if n else '已有測試學員（或尚無可用的方案），未重複建立', 'ok' if n else 'warn')
+        admin.log_action('排課系統：測試學員', '刪除' if request.form.get('action') == 'remove' else '建立')
+        return redirect(url_for('cls.settings') + '#test')
     if request.method == 'POST':
         kind, act = request.form.get('kind'), request.form.get('action')
         name = request.form.get('name', '').strip()[:50]
@@ -1794,7 +1940,9 @@ def settings(sec=''):
         admin.log_action('排課系統：設定', f'{kind} {act} {name}')
         return redirect(url_for('cls.subjects_page') if kind == 'subject' else url_for('cls.settings') + '#' + kind)
     used_t = {r['teacher_id'] for r in q('SELECT DISTINCT teacher_id FROM courses WHERE active=1')}
-    return render_template('classes/settings.html', sec=sec, is_open=is_open(), is_owner=admin.is_owner(), subjects=subjects(), teachers=teachers(), branches=branches(False), used_t=used_t)
+    u = admin.current_user() or {}
+    tests = q('SELECT * FROM learners WHERE created_by=? ORDER BY id', (TEST_BY,))
+    return render_template('classes/settings.html', sec=sec, is_open=is_open(), is_owner=admin.is_owner(), tests=tests, can_test=admin.is_owner() or u.get('role') == 'admin', subjects=subjects(), teachers=teachers(), branches=branches(False), used_t=used_t)
 
 
 # ---------------------------------------------------------------------------
@@ -1968,7 +2116,7 @@ def cloud_charge(c, lid, video):
         cs = c.execute('SELECT * FROM card_subjects WHERE card_id=? AND subject_id=?', (r['id'], sid)).fetchone()
         if not CLOUD_DEDUCT or cs['quota'] is None:
             return r['id'], sid, False, None
-        if cs['quota'] - cs['used'] >= 1:
+        if pool_left(c, r['id']) >= 1:
             return r['id'], sid, True, None
     return None, None, False, '堂數不足：雲端堂數已用完，或方案不含這一科的雲端課程，請洽櫃台。'
 
@@ -2148,7 +2296,7 @@ def my_classes(student_id, page='courses'):
                            hist=hist, can_leave=can_leave, leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
                            missed=missed, ahead=ahead, makeups=makeups_of(l['id']) if l else [], makeup_mode=MAKEUP_MODE,
                            makeup_back=MAKEUP_BACK, makeup_ahead=MAKEUP_AHEAD, page=page,
-                           allowed_names=sorted({s['name'] for c in cards if c['state'] == 'on' for s in c['subjects'] if s['quota'] != 0}))
+                           allowed_names=sorted({s['name'] for c in cards if c['state'] == 'on' for s in c['subjects']}))
 
 
 @bp.route('/classes/<int:student_id>/unit/<int:uid>/file')
@@ -2302,9 +2450,10 @@ def cloud_home(student_id):
     if l:
         cards = [c for c in cards_of(l['id']) if c['state'] == 'on']
         smap = subject_map()
-        cl = [s for c in cards for s in c['subjects'] if s['subject_id'] in smap and smap[s['subject_id']]['grp'] == '雲端']
+        cl = [c for c in cards if any(s['subject_id'] in smap and smap[s['subject_id']]['grp'] == '雲端' for s in c['subjects'])]
         if cl:
-            left = None if any(s['quota'] is None for s in cl) else sum(max(0, s['left']) for s in cl)
+            left = None if any(s['quota'] is None for c in cl for s in c['subjects'] if s['subject_id'] in smap and smap[s['subject_id']]['grp'] == '雲端') \
+                else sum(c['total_left'] for c in cl)
     return render_template('classes/student_cloud.html', student=student, l=l, groups=groups, watched=watched, eligible=eligible,
                            cloud_left=left, deduct=CLOUD_DEDUCT, demo=student.status == 'demo')
 

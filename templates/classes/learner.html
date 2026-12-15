@@ -34,24 +34,28 @@
     <div class="cx-cols">
         <div>
             <div class="cx-card" id="plans">
-                <h2>{{ icon('layers') }} 方案與每科剩餘堂數</h2>
+                <h2>{{ icon('layers') }} 方案與剩餘總堂數</h2>
                 {% for c in cards %}
                 <div class="cx-plan {{ c.state }}">
                     <div class="cx-plan-h">
                         <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.can_leave %}・可請假{% endif %}</div></div>
-                        <div class="r">{{ m.card_state(c) }}{% if not c.unlimited and c.total_quota %}<span class="cx-chip">共剩 {{ c.total_left }} / {{ c.total_quota }} 堂</span>{% endif %}</div>
+                        <div class="r">{{ m.card_state(c) }}</div>
                     </div>
                     {{ m.quota_grid(c) }}
                     {% if not ro %}
                     <details class="cx-more"><summary>調整這張方案</summary>
-                        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="quota"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
-                            <select name="subject">{% for s in c.subjects %}<option value="{{ s.subject_id }}">{{ s.name }}（目前{{ ' 不限' if s.left is none else ' 剩 %d' % s.left }}）</option>{% endfor %}</select>
-                            <input type="text" name="quota" inputmode="numeric" placeholder="改成剩幾堂（空白＝不限）">
+                        {% if c.has_pool %}<form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="pool"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
+                            <input type="text" name="left" inputmode="numeric" placeholder="總剩餘改成幾堂（目前 {{ c.total_left }}）" required>
                             <input type="text" name="reason" placeholder="原因（必填）" required>
-                            <button class="cx-btn sm dark">改剩餘堂數</button></form>
+                            <button class="cx-btn sm dark">改總剩餘堂數</button></form>{% endif %}
+                        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="unlimit"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
+                            <select name="subject">{% for s in c.subjects %}<option value="{{ s.subject_id }}">{{ s.name }}（目前{{ '不限堂數' if s.quota is none else '從總堂數扣' }}）</option>{% endfor %}</select>
+                            <select name="to"><option value="unlimited">改為不限堂數</option><option value="pool">改為從總堂數扣</option></select>
+                            <input type="text" name="reason" placeholder="原因（必填）" required>
+                            <button class="cx-btn sm">變更</button></form>
                         <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="add_subject"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
                             <select name="subject">{% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
-                            <input type="text" name="quota" inputmode="numeric" placeholder="堂數（空白＝不限）">
+                            <input type="text" name="quota" inputmode="numeric" placeholder="總堂數加幾堂（空白＝該科不限）">
                             <input type="text" name="reason" placeholder="原因（例如：贈課）">
                             <button class="cx-btn sm">加入科目</button></form>
                         <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="card_dates"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">

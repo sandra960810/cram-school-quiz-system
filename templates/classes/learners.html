@@ -6,7 +6,7 @@
 {% block body %}
 <div class="cx">
     <div class="cx-head">
-        <div><h1>{{ icon('users') }} 學員</h1><div class="sub">共 {{ total }} 位學員。點選學員查看方案、每科剩餘堂數與選課。</div></div>
+        <div><h1>{{ icon('users') }} 學員</h1><div class="sub">共 {{ total }} 位學員。點選學員查看方案、剩餘總堂數與選課。</div></div>
         {% if not staff_readonly() %}<div class="cx-acts">
             <a class="cx-btn go" href="{{ url_for('cls.learner_new') }}">＋ 新增學員</a>
             <a class="cx-btn" href="{{ url_for('cls.learner_import') }}">{{ icon('download') }} 匯入學員與堂數</a></div>{% endif %}
@@ -22,10 +22,11 @@
     {% if rows %}
     <div class="cx-card" style="padding:6px 10px">
     <table class="cx-table cards">
-        <thead><tr><th>學員</th><th>校區</th><th>有效方案</th><th>剩餘堂數</th><th>選課</th><th>AI學習系統</th></tr></thead>
+        <thead><tr><th>學員</th><th>校區</th><th>有效方案</th><th>剩餘總堂數</th><th>選課</th><th>AI學習系統</th></tr></thead>
         <tbody>{% for r in rows %}
         <tr class="click" onclick="location.href='{{ url_for('cls.learner_page', lid=r.l.id) }}'">
             <td><a class="nm" href="{{ url_for('cls.learner_page', lid=r.l.id) }}">{{ r.l.name }}</a> <span class="cx-muted">{{ r.l.student_no or '' }}</span>
+                {% if r.l.created_by == '測試資料' %}<span class="cx-chip gold">測試</span>{% endif %}
                 {% if r.l.status != 'active' %}<span class="cx-chip">{{ statuses.get(r.l.status, r.l.status) }}</span>{% endif %}</td>
             <td data-label="校區">{{ r.l.branch or '—' }}</td>
             <td data-label="方案">{% for c in r.cards %}<div>{{ c.plan_name }} <span class="cx-muted">至 {{ c.end_date or '不限' }}</span></div>{% else %}<span class="cx-chip warn">無有效方案</span>{% endfor %}</td>
