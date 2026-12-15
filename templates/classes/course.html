@@ -25,18 +25,20 @@
             </nav>
             {% if tab != 'students' %}
             <div class="cx-card">
-                <h2>{{ icon('file') }} 課程單元 <span class="r cx-muted">講義、影片；選這門課的學生可在「課程」頁下載</span></h2>
+                <h2>{{ icon('file') }} 課程單元 <span class="r cx-muted">{{ '講義、影片；選這門課的學生可在「課程」頁下載' if teacher else '講義由老師上傳，工作人員負責列印' }}</span></h2>
+                {% if not teacher %}<p class="cx-copies">{% if last %}{{ icon('printer') }} 建議列印 <b>{{ last.copies }}</b> 份<span class="cx-muted">（上次上課 {{ last.day[5:] }} 共 {{ last.n }} 人，份數＝人數－1）</span>{% else %}<span class="cx-muted">尚無上次上課紀錄，請依選課人數（{{ members|length }} 人）斟酌列印份數。</span>{% endif %}</p>{% endif %}
                 {% if units %}<div class="cl-list">{% for u in units %}
                 <div class="cl-row {{ 'off' if not u.active }}">
                     <div class="ep">單元<b>{{ loop.index }}</b></div>
                     <div class="m"><div class="nm">{{ u.title }} {% if not u.active %}<span class="cx-chip">已下架</span>{% endif %}</div>
                         <div class="meta">{% if u.file %}講義：{{ u.file_name }}（{{ '%.1f'|format((u.size or 0) / 1048576) }} MB）{% endif %}{% if u.file and u.video_url %}・{% endif %}{% if u.video_url %}影片連結{% endif %}{% if u.note %}・{{ u.note }}{% endif %}・{{ (u.created_at or '')[:10] }} {{ u.created_by }}</div></div>
                     <div class="acts">
+                        {% if u.file and not teacher and u.active %}<a class="cx-btn sm go" href="{{ url_for('cls.unit_print', uid=u.id) }}" target="_blank" rel="noopener">{{ icon('printer') }} 列印</a>{% endif %}
                         {% if u.file %}<a class="cx-btn sm" href="{{ url_for('cls.unit_file_staff', uid=u.id) }}">{{ icon('download') }} 講義</a>{% endif %}
                         {% if u.video_url %}<a class="cx-btn sm" href="{{ u.video_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 影片</a>{% endif %}
-                        {% if not ro %}<form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="unit_toggle"><input type="hidden" name="id" value="{{ u.id }}"><button class="cx-btn sm">{{ '下架' if u.active else '重新上架' }}</button></form>{% endif %}
+                        {% if teacher %}<form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="unit_toggle"><input type="hidden" name="id" value="{{ u.id }}"><button class="cx-btn sm">{{ '下架' if u.active else '重新上架' }}</button></form>{% endif %}
                     </div>
-                    {% if not ro %}<details><summary class="cx-muted" style="cursor:pointer;font-size:13px">修改</summary>
+                    {% if teacher %}<details><summary class="cx-muted" style="cursor:pointer;font-size:13px">修改</summary>
                         <form method="post" enctype="multipart/form-data" class="cx-form cl-edit">{{ m.csrf() }}<input type="hidden" name="action" value="unit_edit"><input type="hidden" name="id" value="{{ u.id }}">
                             <div class="grid"><div><label class="f">單元名稱</label><input type="text" name="title" value="{{ u.title }}" maxlength="100" required></div>
                                 <div><label class="f">順序</label><input type="number" name="sort" value="{{ u.sort }}" min="0" max="999"></div></div>
@@ -45,9 +47,9 @@
                             <label class="f">說明</label><input type="text" name="note" value="{{ u.note }}" maxlength="300">
                             <button class="cx-btn dark sm" style="margin-top:12px">{{ icon('check-circle') }} 儲存修改</button></form></details>{% endif %}
                 </div>{% endfor %}</div>
-                {% else %}<div class="cx-empty">尚無課程單元。{% if not ro %}請由下方新增，上傳講義或貼上影片連結。{% endif %}</div>{% endif %}
+                {% else %}<div class="cx-empty">尚無課程單元。{% if teacher %}請由下方新增，上傳講義或貼上影片連結。{% else %}講義由任課老師以教師帳號上傳，上傳後即可在此列印。{% endif %}</div>{% endif %}
             </div>
-            {% if not ro %}
+            {% if teacher %}
             <form method="post" enctype="multipart/form-data" class="cx-card cx-form" id="unit-add">{{ m.csrf() }}<input type="hidden" name="action" value="unit_add">
                 <h2>{{ icon('download') }} 新增單元・上傳講義</h2>
                 <div class="grid"><div><label class="f">單元名稱</label><input type="text" name="title" maxlength="100" required placeholder="例如：Unit 3 Travel"></div>

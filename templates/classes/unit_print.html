@@ -11,6 +11,7 @@
         .bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .bar button, .bar a { font: inherit; font-weight: bold; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none; cursor: pointer; }
         .bar .go { background: var(--cta); border-color: var(--cta); }
+        .bar .copies { white-space: nowrap; font-size: 14px; } .bar .copies strong { font-size: 18px; }
         iframe { border: 0; width: 100%; height: calc(100% - 60px); display: block; }
         .img { text-align: center; padding: 16px; } .img img { max-width: 100%; }
         .msg { max-width: 520px; margin: 60px auto; background: #fff; border-radius: 14px; box-shadow: var(--edge); padding: 24px; line-height: 1.7; }
@@ -19,6 +20,7 @@
 </head>
 <body>
 <div class="bar"><b>{{ u.course_name }}｜{{ u.title }}</b>
+    <span class="copies">{% if last %}建議列印 <strong>{{ last.copies }}</strong> 份（上次 {{ last.day[5:] }} {{ last.n }} 人－1）{% else %}尚無上次上課紀錄{% endif %}</span>
     {% if kind != 'other' %}<button class="go" type="button" id="pr">列印</button>{% endif %}
     <a href="{{ url_for('cls.unit_file_staff', uid=u.id) }}">下載</a></div>
 {% if kind == 'pdf' %}<iframe id="doc" src="{{ src }}" title="{{ u.title }}"></iframe>
