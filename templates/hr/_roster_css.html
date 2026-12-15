@@ -55,12 +55,27 @@ table.rs tr.cnt td { text-align: center; color: var(--muted); padding-top: 4px; 
 .rcd-n.we { color: var(--warn-ink); }
 .rcd-n i { font-style: normal; font-weight: normal; font-size: 11px; color: var(--muted); }
 .rcd-cl { font-size: 12px; color: var(--warn-ink); font-weight: bold; }
-.rcp { display: flex; flex-wrap: wrap; gap: 0 6px; background: var(--dex-ok-50); border-radius: 6px; padding: 2px 6px; font-size: 12px; line-height: 1.35; }
+.rcp { display: flex; flex-wrap: wrap; gap: 0 6px; background: color-mix(in srgb, var(--who, var(--dex-ok)) 32%, #fff); border-left: 5px solid var(--who, var(--dex-ok)); border-radius: 6px; padding: 2px 6px; font-size: 12px; line-height: 1.35; }
 .rcp b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.rcp em { font-style: normal; color: var(--muted); white-space: nowrap; }
-.rcp.change { box-shadow: inset 0 0 0 1.5px var(--warn); background: #fff; }
-.rcp.overtime { box-shadow: inset 0 0 0 1.5px var(--accent); background: #fff; }
-.rcp.leave { background: var(--primary); color: #fff; } .rcp.leave em { color: #fff; }
+.rcp em { font-style: normal; color: var(--ink); opacity: .7; white-space: nowrap; }
+.rcp.change { box-shadow: inset 0 0 0 1.5px var(--warn); }
+.rcp.overtime { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.rcp.leave { background: var(--primary); color: #fff; } .rcp.leave em { color: #fff; opacity: .85; }
+.who-1 { --who: var(--who-1); }
+.who-2 { --who: var(--who-2); }
+.who-3 { --who: var(--who-3); }
+.who-4 { --who: var(--who-4); }
+.who-5 { --who: var(--who-5); }
+.who-6 { --who: var(--who-6); }
+.who-7 { --who: var(--who-7); }
+.who-8 { --who: var(--who-8); }
+.who-9 { --who: var(--who-9); }
+.who-10 { --who: var(--who-10); }
+.who-11 { --who: var(--who-11); }
+.who-12 { --who: var(--who-12); }
+.who-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--who, var(--dex-ok)); flex: none; }
+.rs-now span[class*="who-"] { background: color-mix(in srgb, var(--who) 32%, #fff); color: var(--ink); }
+table.rs td.who[class*="who-"] { box-shadow: inset 4px 0 0 var(--who); padding-left: 10px; }
 .rs-dlg { border: 0; border-radius: 18px; padding: 0; width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-shadow: var(--edge-pop); }
 .rs-dlg::backdrop { background: rgba(0, 0, 0, .35); }
 .rs-dlg-in { padding: 18px 20px 20px; }
