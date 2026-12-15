@@ -168,6 +168,10 @@ def init_db():
         if 'lent' not in {r[1] for r in c.execute('PRAGMA table_info(card_subjects)')}:
             # 學員所有方案共用堂數：某科從「沒有這一科的方案」扣堂時，在那張卡記一筆 lent=1（quota 0，只記已上幾堂）
             c.execute('ALTER TABLE card_subjects ADD COLUMN lent INTEGER DEFAULT 0')
+        if 'hfile' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_videos)')}:
+            # 雲端課程每一回的講義（2026-12-15 使用者要求「雲端課程會有該雲端課程的講義」）
+            for col in ("hfile TEXT DEFAULT ''", "hname TEXT DEFAULT ''", "hsize INTEGER DEFAULT 0"):
+                c.execute('ALTER TABLE cloud_videos ADD COLUMN ' + col)
         if not c.execute('SELECT 1 FROM subjects LIMIT 1').fetchone():
             seed(c)
         c.commit()
@@ -2288,6 +2292,38 @@ def cloud_watch(lid, video):
     return True, '已扣 1 堂' if deduct else ''
 
 
+def _cloud_handout(fm, old):
+    """雲端課程某一回的講義（存在 class_files，和課程單元講義同一個資料夾、同樣的檔案種類與上限）。
+    回 (檔名, 原始檔名, 大小)；檔案不合格回 None（已 flash 原因）。"""
+    hf, hn, hs = (old['hfile'] or '', old['hname'] or '', old['hsize'] or 0) if old else ('', '', 0)
+    up = request.files.get('handout')
+    drop = lambda f: f and os.path.exists(os.path.join(unit_dir(), os.path.basename(f))) and os.remove(os.path.join(unit_dir(), os.path.basename(f)))
+    if up and up.filename:
+        ext = os.path.splitext(up.filename)[1].lower()
+        if ext not in UNIT_EXT:
+            flash('講義檔僅接受 ' + '、'.join(e[1:] for e in UNIT_EXT), 'warn')
+            return None
+        new = secrets.token_hex(12) + ext
+        path = os.path.join(unit_dir(), new)
+        up.save(path)
+        if os.path.getsize(path) > UNIT_MAX_MB * 1024 * 1024:
+            os.remove(path)
+            flash(f'講義檔超過 {UNIT_MAX_MB} MB', 'warn')
+            return None
+        drop(hf)
+        return new, os.path.basename(up.filename)[:120], os.path.getsize(path)
+    if fm.get('drop_handout') and hf:
+        drop(hf)
+        return '', '', 0
+    return hf, hn, hs
+
+
+def _send_handout(v):
+    if not v.get('hfile'):
+        abort(404)
+    return _send_unit(dict(file=v['hfile'], file_name=v['hname']))
+
+
 @bp.route('/admin/classes/cloud', methods=['GET', 'POST'])
 @staff_only
 def cloud_admin():
@@ -2329,14 +2365,17 @@ def cloud_admin():
             elif not old:
                 flash('請上傳影片檔或貼上影片連結', 'warn')
                 return redirect(url_for('cls.cloud_admin'))
+            hd = _cloud_handout(fm, old)
+            if hd is None:
+                return redirect(url_for('cls.cloud_admin'))
             with Tx() as c:
                 if old:
-                    c.execute('UPDATE cloud_videos SET subject_id=?, ep=?, title=?, note=?, kind=?, url=?, file=?, size=? WHERE id=?',
-                              (sid, ep, title, note, kind, url if kind == 'link' else '', fname if kind == 'file' else '', size, vid))
+                    c.execute('UPDATE cloud_videos SET subject_id=?, ep=?, title=?, note=?, kind=?, url=?, file=?, size=?, hfile=?, hname=?, hsize=? WHERE id=?',
+                              (sid, ep, title, note, kind, url if kind == 'link' else '', fname if kind == 'file' else '', size, *hd, vid))
                 else:
-                    c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, created_at, created_by) '
-                              'VALUES (?,?,?,?,?,?,?,?,?,?)', (sid, ep, title, note, kind, url if kind == 'link' else '',
-                                                               fname if kind == 'file' else '', size, now_str(), who()))
+                    c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, hfile, hname, hsize, created_at, created_by) '
+                              'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (sid, ep, title, note, kind, url if kind == 'link' else '',
+                                                                     fname if kind == 'file' else '', size, *hd, now_str(), who()))
             admin.log_action('排課系統：雲端課程' + ('修改' if old else '新增'), f'科目 {sid} 第 {ep} 回 {title}')
             flash('已儲存', 'ok')
         elif act == 'toggle':
@@ -2352,7 +2391,8 @@ def cloud_admin():
     for v in vids:
         nxt[v['subject_id']] = max(nxt.get(v['subject_id'], 0), v['ep'] or 0)
     return render_template('classes/cloud_admin.html', vids=vids, views=views, subjects=subjects(True), sub=sub, nxt=nxt,
-                           embed_of=embed_of, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT))
+                           embed_of=embed_of, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT),
+                           unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
 
 
 @bp.before_app_request
@@ -2374,6 +2414,12 @@ def _video_or_404(vid, active_only=True):
 def cloud_file_staff(vid):
     v = _video_or_404(vid, active_only=False)
     return _send_video(v)
+
+
+@bp.route('/admin/classes/cloud/<int:vid>/handout')
+@staff_only
+def cloud_handout_staff(vid):
+    return _send_handout(_video_or_404(vid, active_only=False))
 
 
 def _send_video(v):
@@ -2657,6 +2703,19 @@ def cloud_file(student_id, vid):
             not q1('SELECT 1 FROM cloud_views WHERE learner_id=? AND video_id=?', (l['id'], vid)):
         abort(403)      # 還沒按「開始觀看」（扣堂）不能直接拿影片檔
     return _send_video(v)
+
+
+@bp.route('/classes/<int:student_id>/cloud/<int:vid>/handout')
+def cloud_handout(student_id, vid):
+    """雲端課程講義：和影片一樣，按過「開始觀看」的學員才能下載（示範帳號、工作人員預覽可以看）。"""
+    student = _student_or_404(student_id)
+    l, v = _student_video(student, vid)
+    if student.status != 'demo' and not admin.current_user():
+        if not q1('SELECT 1 FROM cloud_views WHERE learner_id=? AND video_id=?', (l['id'], vid)):
+            abort(403)
+        with Tx() as c:
+            log(c, l['id'], '講義下載', f"下載雲端課程「{v['subject']} 第 {v['ep']} 回」講義 {v['hname']}", by='學生')
+    return _send_handout(v)
 
 
 def register(app, db, deps):

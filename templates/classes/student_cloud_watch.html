@@ -36,6 +36,11 @@
         </div>
         {% endif %}
         {% if v.note %}<p class="cs-watch-note">{{ v.note }}</p>{% endif %}
+        {% if v.hfile %}
+        <div class="cs-handout">{{ icon('file') }}<div class="m"><b>本回講義</b><small>{{ v.hname }}</small></div>
+            {% if seen or demo %}<a class="cx-btn sm dark" href="{{ url_for('cls.cloud_handout', student_id=student.id, vid=v.id) }}">{{ icon('download') }} 下載講義</a>
+            {% else %}<span class="cx-muted">開始觀看後即可下載</span>{% endif %}</div>
+        {% endif %}
         <div class="cs-watch-nav">
             {% if prev_v %}<a class="cx-btn sm" href="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=prev_v.id) }}">‹ 第 {{ prev_v.ep }} 回</a>{% else %}<span></span>{% endif %}
             {% if next_v %}<a class="cx-btn sm" href="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=next_v.id) }}">第 {{ next_v.ep }} 回 ›</a>{% endif %}

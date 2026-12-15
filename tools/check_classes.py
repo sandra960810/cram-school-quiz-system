@@ -490,6 +490,7 @@ check(r.status_code == 302 and not q1("SELECT 1 FROM cards c JOIN learners l ON 
 
 print('雲端課程（依科目、第幾回；每回第一次觀看扣 1 堂）')
 import io  # noqa: E402
+classes.unit_dir = lambda: os.makedirs(os.path.join(tmp, 'class_files'), exist_ok=True) or os.path.join(tmp, 'class_files')
 classes.cloud_dir = lambda: os.makedirs(os.path.join(tmp, 'cloud_videos'), exist_ok=True) or os.path.join(tmp, 'cloud_videos')
 check(amy.get('/admin/classes/cloud').status_code == 200, '工作人員開雲端課程後台')
 r = ro.get('/admin/classes/cloud')
@@ -499,7 +500,8 @@ check(not q1('SELECT 1 FROM cloud_videos WHERE ep=9'), '唯讀人員不能新增
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', subject_id=sid['Conversation'], ep='1', title='開場白',
                                            url='https://www.youtube.com/watch?v=abcdefghijk'))
 amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'add', 'subject_id': str(sid['Conversation']), 'ep': '2', 'title': '上傳的影片',
-                                       'file': (io.BytesIO(b'\x00\x00\x00\x18ftypmp42' + b'0' * 2000), 'lesson.mp4')},
+                                       'file': (io.BytesIO(b'\x00\x00\x00\x18ftypmp42' + b'0' * 2000), 'lesson.mp4'),
+                                       'handout': (io.BytesIO(b'%PDF-1.4 handout'), '第2回講義.pdf')},
          content_type='multipart/form-data')
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', subject_id=sid['Reading'], ep='1', url='https://drive.google.com/file/d/1AbCdEf123GhIjKl456MnOpQr/view'))
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', subject_id=sid['Reading'], ep='2', url='http://bad.example.com/x'))
@@ -527,6 +529,10 @@ check('雲端課程' in body(stu.get(f'/classes/{st_id}')), '學生分頁列有�
 r = stu.get(f"/classes/{st_id}/cloud/{v1['id']}")
 check(r.status_code == 200 and '開始觀看' in body(r) and 'youtube-nocookie' not in body(r), '還沒開始觀看：不顯示影片')
 check(stu.get(f"/classes/{st_id}/cloud/{v2['id']}/file").status_code == 403, '還沒開始觀看不能直接拿影片檔')
+check(v2['hname'] == '第2回講義.pdf' and stu.get(f"/classes/{st_id}/cloud/{v2['id']}/handout").status_code == 403, '雲端課程講義：還沒開始觀看不能下載')
+r = stu.get(f"/classes/{st_id}/cloud/{v2['id']}")
+check('本回講義' in body(r) and '開始觀看後即可下載' in body(r), '影片頁標示本回講義，開始觀看後才能下載')
+check(stu.get(f"/classes/{st_id}/cloud/{v1['id']}/handout").status_code in (403, 404), '沒有講義的一回下載不到')
 with stu.session_transaction() as s:
     tok = s.get('cls_csrf')
 check(left('Conversation') == 0, '（Conversation 堂數目前用完）')
@@ -543,6 +549,11 @@ check(left('Conversation') == 1 and q1('SELECT COUNT(*) n FROM cloud_views WHERE
 stu.post(f"/classes/{st_id}/cloud/{v2['id']}", data=dict(csrf=tok))
 r = stu.get(f"/classes/{st_id}/cloud/{v2['id']}/file")
 check(left('Conversation') == 0 and r.status_code == 200 and r.headers.get('Cache-Control', '').find('no-store') >= 0, '看第 2 回再扣 1 堂，影片檔可以播放')
+r = stu.get(f"/classes/{st_id}/cloud/{v2['id']}/handout")
+check(r.status_code == 200 and r.data.startswith(b'%PDF') and 'no-store' in r.headers.get('Cache-Control', ''), '開始觀看後可以下載雲端課程講義')
+check(q1("SELECT 1 FROM logs WHERE kind='講義下載' AND text LIKE '%雲端課程%'"), '下載雲端課程講義記在學員紀錄')
+check('下載講義' in body(stu.get(f"/classes/{st_id}/cloud/{v2['id']}")) and '附講義' in body(stu.get(f'/classes/{st_id}/cloud')), '影片頁有「下載講義」，列表標示附講義')
+check(amy.get(f"/admin/classes/cloud/{v2['id']}/handout").status_code == 200 and '第2回講義.pdf' in body(amy.get('/admin/classes/cloud')), '後台列出並可下載講義')
 stu.post(f"/classes/{st_id}/cloud/{vr['id']}", data=dict(csrf=tok))
 check(left('Reading') is None and q1('SELECT counted FROM cloud_views WHERE video_id=?', (vr['id'],))['counted'] == 0, '不限堂數的科目觀看不扣')
 check('已觀看' in body(stu.get(f'/classes/{st_id}/cloud')), '列表標示已觀看')
@@ -552,6 +563,11 @@ check(stu.get(f"/classes/{st_id}/cloud/{vr['id']}").status_code == 404 and '1 �
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='edit', id=v1['id'], subject_id=sid['Conversation'], ep='1', title='開場白（新版）',
                                            url='https://youtu.be/zyxwvutsrqp'))
 check(q1('SELECT title, url FROM cloud_videos WHERE id=?', (v1['id'],))['url'] == 'https://youtu.be/zyxwvutsrqp', '修改影片標題與連結')
+amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'edit', 'id': str(v2['id']), 'subject_id': str(sid['Conversation']), 'ep': '2',
+                                       'handout': (io.BytesIO(b'MZ'), 'bad.exe')}, content_type='multipart/form-data')
+check(q1('SELECT hname FROM cloud_videos WHERE id=?', (v2['id'],))['hname'] == '第2回講義.pdf', '講義不接受執行檔，原本的講義保留')
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='edit', id=v2['id'], subject_id=sid['Conversation'], ep='2', drop_handout='1'))
+check(not q1('SELECT hfile FROM cloud_videos WHERE id=?', (v2['id'],))['hfile'], '移除雲端課程講義')
 r = anon.get('/classes/1/cloud')
 check(r.status_code == 200 and '開場白' in body(r), '示範帳號看得到雲端課程')
 r = anon.get(f"/classes/1/cloud/{v1['id']}")
@@ -592,7 +608,6 @@ _users['users']['kate'] = user('teacher', 'kate')
 with open(admin_file, 'w', encoding='utf-8') as f:
     json.dump(_users, f)
 kate = staff('kate')
-classes.unit_dir = lambda: os.makedirs(os.path.join(tmp, 'class_files'), exist_ok=True) or os.path.join(tmp, 'class_files')
 check(kate.get('/admin/classes/timetable').status_code == 200, '教師可以開課表管理找課程')
 print('個別老師只能管理自己課程的講義')
 with classes.Tx() as c:

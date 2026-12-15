@@ -19,6 +19,10 @@
     <div><label class="f">影片連結 <span class="cx-muted">（YouTube 不公開影片或 Google 雲端硬碟，建議）</span></label><input type="url" name="url" maxlength="500" value="{{ v.url if v else '' }}" placeholder="https://"></div>
     <div><label class="f">或上傳影片檔 <span class="cx-muted">（{{ exts }}，上限 {{ max_mb }} MB）</span></label><input type="file" name="file" accept="video/mp4,video/webm,video/quicktime,.m4v"></div>
 </div>
+<div class="grid">
+    <div><label class="f">本回講義 <span class="cx-muted">（選填；{{ unit_exts }}，上限 {{ unit_max }} MB。觀看這一回的學員可下載）</span></label><input type="file" name="handout"></div>
+    <div>{% if v and v.hfile %}<label class="f">目前講義</label><div class="cx-muted" style="padding-top:6px">{{ v.hname }}　<label style="font-weight:normal"><input type="checkbox" name="drop_handout" value="1"> 移除講義</label></div>{% endif %}</div>
+</div>
 {% if v and v.kind == 'file' %}<p class="cx-muted" style="margin:6px 0 0">目前為上傳的影片檔（{{ '%.1f'|format((v.size or 0) / 1048576) }} MB）；重新上傳將取代原檔，貼上連結則改用連結。</p>{% endif %}
 {% endmacro %}
 {% block body %}
@@ -26,7 +30,7 @@
 <div class="cx">
     <div class="cx-head">
         <div><h1>{{ icon('monitor') }} 雲端課程</h1>
-            <div class="sub">依科目、第幾回上架課程影片。方案有勾「可看雲端課程」的學員可以觀看，每一回第一次觀看扣 1 堂（同一回重看不再扣）。</div></div>
+            <div class="sub">依科目、第幾回上架課程影片與講義。方案有勾「可看雲端課程」的學員可以觀看，每一回第一次觀看扣 1 堂（同一回重看不再扣）。</div></div>
     </div>
 
     {% if not ro %}
@@ -56,7 +60,7 @@
         <div class="ep">第<b>{{ v.ep }}</b>回</div>
         <div class="m">
             <div class="nm">{{ v.title or ('%s 第 %d 回' % (v.subject, v.ep)) }} {% if not v.active %}<span class="cx-chip">已下架</span>{% endif %}</div>
-            <div class="meta">{% if v.kind == 'file' %}影片檔 {{ '%.1f'|format((v.size or 0) / 1048576) }} MB{% else %}連結：{{ v.url }}{% endif %}・{{ views.get(v.id, 0) }} 人看過{% if v.note %}・{{ v.note }}{% endif %}</div>
+            <div class="meta">{% if v.kind == 'file' %}影片檔 {{ '%.1f'|format((v.size or 0) / 1048576) }} MB{% else %}連結：{{ v.url }}{% endif %}・{{ views.get(v.id, 0) }} 人看過{% if v.hfile %}・講義：<a href="{{ url_for('cls.cloud_handout_staff', vid=v.id) }}">{{ v.hname }}</a>{% else %}・尚無講義{% endif %}{% if v.note %}・{{ v.note }}{% endif %}</div>
         </div>
         <div class="acts">
             <a class="cx-btn sm" target="_blank" rel="noopener" href="{{ url_for('cls.cloud_file_staff', vid=v.id) if v.kind == 'file' else v.url }}">{{ icon('eye') }} 預覽</a>
