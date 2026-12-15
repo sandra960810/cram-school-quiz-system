@@ -58,7 +58,8 @@
             </form>{% endif %}
             {% else %}
             <div class="cx-card">
-                <h2>{{ icon('users') }} 選課學員 <span class="r cx-muted">{{ members|length }} 人{% if co.capacity %} / 上限 {{ co.capacity }}{% endif %}</span></h2>
+                <h2>{{ icon('users') }} 選課學員 <span class="r cx-muted">{{ members|length }} 人{% if co.capacity %} / 上限 {{ co.capacity }}{% endif %}
+                    <a class="cx-btn sm" style="margin-left:8px" href="{{ url_for('cls.course_phones', course_id=co.id) }}">{{ icon('users') }} 學生電話</a></span></h2>
                 {% if not ro and not teacher %}
                 <form method="post" class="cx-inline" id="addform" autocomplete="off">{{ m.csrf() }}<input type="hidden" name="action" value="add"><input type="hidden" name="lid" id="lid">
                     <div style="position:relative;flex:2 1 220px"><input type="search" id="lq" placeholder="輸入姓名、學號、電話加入學員">
