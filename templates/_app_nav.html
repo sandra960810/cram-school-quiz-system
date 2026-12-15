@@ -2,7 +2,7 @@
    電腦：品牌列下方一排分段按鈕；手機：固定在畫面最下方的分頁列。需要 student。 #}
 {% if cls_open() %}{# 排課選課系統尚未開放時不顯示（classes.is_open） #}
 {% set ep = request.endpoint or '' %}
-{% set tab = 'profile' if ep == 'cls.my_profile' else ('cls' if ep == 'cls.my_classes' else ('pick' if ep == 'cls.pick_courses' else ('cloud' if ep.startswith('cls.cloud') else 'learn'))) %}
+{% set tab = 'profile' if ep == 'cls.my_profile' else ('cls' if ep in ('cls.my_classes', 'cls.my_course') else ('pick' if ep == 'cls.pick_courses' else ('cloud' if ep.startswith('cls.cloud') else 'learn'))) %}
 {# 名稱與順序照舊選課系統（2026-12-15 使用者要求）：學習、個人資料、課程、選課系統，再加雲端課程 #}
 <nav class="app-tabs" aria-label="主要功能">
     {% for key, url, ic, label in [('learn', url_for('dashboard', student_id=student.id), 'book-open', '學習'),

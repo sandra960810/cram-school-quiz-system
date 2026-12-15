@@ -2503,6 +2503,45 @@ def my_classes(student_id, page='courses'):
                            allowed_names=sorted({s['name'] for c in cards if c['state'] == 'on' for s in c['subjects']}))
 
 
+def campus_info(branch):
+    """校區（排課系統的名稱，例如「桃園南崁校」）對應官網 site_info.json 的地址、電話；找不到回 None。"""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'public_site', 'site_info.json'), encoding='utf-8') as f:
+            camps = json.load(f).get('campuses') or []
+    except (OSError, ValueError):
+        return None
+    for key in ('南崁', '中壢', '新竹', '台北', '桃園'):      # 「桃園南崁校」要先比對到南崁
+        if key in (branch or ''):
+            return next((c for c in camps if c.get('name') == key), None)
+    return None
+
+
+@bp.route('/classes/<int:student_id>/course/<int:course_id>')
+def my_course(student_id, course_id):
+    """學生點課表上的一堂課：這門課的課堂資訊（2026-12-15 使用者要求「學生從課表點進去也要可以看到課堂資訊」）。
+    只能看自己選的課；上課連結、會議號碼只在選線上上課時顯示。"""
+    student = _student_or_404(student_id)
+    l, cards, mine = student_view_model(student)
+    co = next((c for c in mine if c['id'] == course_id), None)
+    if not l or not co:
+        abort(404)
+    day = pdate(request.args.get('day'))
+    if not day or day.weekday() != co['weekday']:
+        t = today()
+        day = t + timedelta(days=(co['weekday'] - t.weekday()) % 7)
+    att = q1('SELECT * FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL', (l['id'], course_id, day.isoformat()))
+    sus = suspended(course_id, day)
+    nxt, d = [], today()
+    while len(nxt) < 4 and d <= today() + timedelta(days=60):
+        if runs_on(co, d):
+            nxt.append(dict(day=d, suspended=bool(suspended(course_id, d))))
+        d += timedelta(days=1)
+    past = q('SELECT day, mode FROM attendance WHERE learner_id=? AND course_id=? AND cancelled_at IS NULL ORDER BY day DESC LIMIT 8', (l['id'], course_id))
+    return render_template('classes/student_course.html', student=student, l=l, cards=cards, co=co, day=day, today=today(),
+                           runs=runs_on(co, day), att=att, sus=sus, nxt=nxt, past=past, units=course_units(course_id),
+                           campus=None if co['mode'] == ONLINE else campus_info(co['mode']), makeup_mode=MAKEUP_MODE, weekdays=WEEKDAYS)
+
+
 @bp.route('/classes/<int:student_id>/unit/<int:uid>/file')
 def unit_file(student_id, uid):
     """學生下載講義：只能下載自己有選的課（示範帳號、工作人員預覽可以看）。"""

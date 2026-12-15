@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+{% import 'classes/_student_app.html' as sa with context %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ co.name }}｜課程｜AI學習系統</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+    {% include '_app_head.html' %}
+    <style>body { font-family: var(--font); background: var(--bg); margin: 0; color: var(--ink); }</style>
+</head>
+<body>
+{# 課堂資訊（2026-12-15 使用者要求「學生從課表點進去也要可以看到課堂資訊」）：時間、老師、上課方式與地點／線上教室、這一堂的狀態、接下來的上課日、講義、上課紀錄 #}
+{% set back = url_for('cls.my_classes', student_id=student.id, week=day.isoformat()) ~ '#week' %}
+<div class="cs-wrap cx sa">
+    {% include '_brand.html' %}
+    {% include '_app_nav.html' %}
+    <a class="cs-back" href="{{ back }}">‹ 課表資訊</a>
+    {{ sa.appbar('課堂資訊', co.name, back=back) }}
+
+    <section class="cx-card sc-head">
+        <div class="sc-date {{ 'today' if day == today }}"><b>{{ day.day }}</b><small>{{ day.month }}月・週{{ co.wd }}</small></div>
+        <div class="m">
+            <h1>{{ co.name }}</h1>
+            <div class="meta">{{ co.start }}–{{ co.end }}・{{ co.teacher or '老師未定' }}・{{ co.subject }}</div>
+            <div class="st">
+                {% if sus %}<span class="cx-chip bad">本堂停課</span>{% if sus.reason %} <span class="cx-muted">{{ sus.reason }}</span>{% endif %}
+                {% elif att and att.mode == makeup_mode %}<span class="cx-chip cloud">已改雲端補課</span>
+                {% elif att %}<span class="cx-chip ok">已上課</span>
+                {% elif not runs %}<span class="cx-chip">這一天沒有上課</span>
+                {% elif day == today %}<span class="cx-chip warn">今天上課</span>
+                {% elif day < today %}<span class="cx-chip">未到課</span>
+                {% else %}<span class="cx-chip">即將上課</span>{% endif %}
+                <span class="cx-chip {{ 'online' if co.mode == '線上' }}">{{ co.mode }}</span>
+            </div>
+        </div>
+    </section>
+
+    {% if co.mode == '線上' %}
+    <section class="cx-card sc-box">
+        <h2>{{ icon('monitor') }} 線上教室</h2>
+        {% if co.live_url or co.meeting %}
+            {% if co.meeting %}<div class="sc-meet">{{ co.meeting }}</div>{% endif %}
+            {% if co.live_url %}<a class="cx-btn go" href="{{ co.live_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 進入教室</a>{% endif %}
+        {% else %}<p class="cx-muted">上課連結尚未提供，櫃台設定後即顯示於此。</p>{% endif %}
+    </section>
+    {% else %}
+    <section class="cx-card sc-box">
+        <h2>{{ icon('building') }} 上課地點</h2>
+        <p style="margin:0"><b>{{ co.mode }}</b></p>
+        {% if campus %}<p class="cx-muted" style="margin:4px 0 0">{{ campus.address }}{% if campus.phone %}・<a class="cx-link" href="tel:{{ campus.phone|replace('(', '')|replace(')', '')|replace('-', '') }}">{{ campus.phone }}</a>{% endif %}</p>
+        <a class="cx-btn sm" style="margin-top:10px" href="https://www.google.com/maps/search/?api=1&query={{ ('驅勢 ' ~ campus.address)|urlencode }}" target="_blank" rel="noopener">{{ icon('building') }} 開啟地圖</a>{% endif %}
+    </section>
+    {% endif %}
+
+    <section class="cx-card sc-box">
+        <h2>{{ icon('clipboard') }} 課程資訊</h2>
+        <table class="cx-table sc-tbl">
+            <tr><td>上課時間</td><td>每週{{ co.wd }} {{ co.start }}–{{ co.end }}</td></tr>
+            <tr><td>老師</td><td>{{ co.teacher or '—' }}</td></tr>
+            <tr><td>科目</td><td>{{ co.subject }}{% if co.level %}・{{ co.level }}{% endif %}</td></tr>
+            <tr><td>我的上課方式</td><td>{{ co.mode }}{% if co.source == 'staff' %} <span class="cx-muted">（櫃台安排）</span>{% endif %}</td></tr>
+            <tr><td>每堂扣課</td><td>{{ co.deduct }} 堂（從總堂數扣）</td></tr>
+            <tr><td>開課期間</td><td>{{ co.start_date or '—' }} ～ {{ co.end_date or '持續開課' }}</td></tr>
+            {% if co.note %}<tr><td>備註</td><td style="white-space:pre-wrap">{{ co.note }}</td></tr>{% endif %}
+        </table>
+        {% if nxt %}<h3 class="cs-dayh">接下來的上課日</h3>
+        <div class="sc-next">{% for n in nxt %}<a class="cx-pill {{ 'on' if n.day == day }}" href="{{ url_for('cls.my_course', student_id=student.id, course_id=co.id, day=n.day.isoformat()) }}">{{ n.day.month }}/{{ n.day.day }}（{{ co.wd }}）{% if n.suspended %} 停課{% endif %}</a>{% endfor %}</div>{% endif %}
+    </section>
+
+    <section class="cx-card sc-box">
+        <h2>{{ icon('file') }} 課程單元・講義</h2>
+        {% if units %}<ul class="cs-units">{% for u in units %}<li>
+            <span class="t"><b>{{ u.title }}</b>{% if u.note %}<small>{{ u.note }}</small>{% endif %}</span>
+            <span class="a">{% if u.video_url %}<a class="cx-btn sm" href="{{ u.video_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 影片</a>{% endif %}
+            {% if u.file %}<a class="cx-btn sm dark" href="{{ url_for('cls.unit_file', student_id=student.id, uid=u.id) }}">{{ icon('download') }} 講義</a>{% endif %}</span></li>{% endfor %}</ul>
+        {% else %}<p class="cx-muted" style="margin:0">老師尚未上傳講義。</p>{% endif %}
+    </section>
+
+    {% if past %}
+    <section class="cx-card sc-box">
+        <h2>{{ icon('check-circle') }} 我的上課紀錄</h2>
+        <ul class="cx-log">{% for a in past %}<li><span>{{ a.day }}</span><span class="cx-muted">{{ a.mode }}</span></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+    {% if day >= today and not att and not sus and runs %}<p class="cx-muted" style="font-size:13px;margin:4px 4px 0">無法出席？可至「課程」頁的<a class="cx-link" href="{{ url_for('cls.my_classes', student_id=student.id) }}#makeup">雲端補課</a>改看錄影，無須通知櫃台。</p>{% endif %}
+</div>
+</body>
+</html>
