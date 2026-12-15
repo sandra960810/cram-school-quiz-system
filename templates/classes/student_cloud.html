@@ -40,7 +40,7 @@
             <li><a class="cs-item cs-ep" href="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=v.id) }}">
                 <div class="cs-date {{ 'done' if w }}"><b>{{ v.ep }}</b><small>第 {{ v.ep }} 回</small></div>
                 <div class="m"><b>{{ v.title or ('第 ' ~ v.ep ~ ' 回') }}</b>{% if v.note %}<div class="meta">{{ v.note }}</div>{% endif %}</div>
-                <div class="a">{% if w %}<span class="cx-chip ok">已觀看</span>{% else %}<span class="cx-chip">未觀看</span>{% endif %}</div>
+                <div class="a">{% if v.hfile %}<span class="cx-chip">{{ icon('file') }} 附講義</span> {% endif %}{% if w %}<span class="cx-chip ok">已觀看</span>{% else %}<span class="cx-chip">未觀看</span>{% endif %}</div>
             </a></li>{% endfor %}</ul>
     </section>
     {% endfor %}
