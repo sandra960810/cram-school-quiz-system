@@ -12,74 +12,80 @@
         body { font-family: var(--font); background: var(--bg); margin: 0; padding: 24px 16px 80px; color: var(--ink); }
         .wrap { max-width: 980px; margin: 0 auto; }
         .wrap.wide { max-width: 1280px; }
-        /* 頂端選單（2026-12 使用者要求做清楚、手機版也要好用）：第一列品牌＋帳號，第二列分頁 */
-        .topbar { background: #fff; border-radius: 14px; box-shadow: var(--edge); margin-bottom: 18px; overflow: hidden; }
-        .tb-top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-        .tb-brand { font-weight: bold; font-size: 17px; display: flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; margin-right: auto; white-space: nowrap; }
-        .tb-me { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
-        .tb-who { display: flex; align-items: center; gap: 6px; min-width: 0; }
-        .tb-name { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+        /* 側邊選單（2026-12-15 使用者要求「後台版面都改成側邊選單跟現有系統一樣」）：電腦版左側固定選單，
+           手機版上方一條（選單鈕＋目前頁面），點選單鈕從左邊滑出同一份選單 */
+        body.has-side { padding: 0; }
+        .side { position: fixed; top: 0; left: 0; bottom: 0; width: 248px; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; z-index: 1300; }
+        .sd-brand { display: flex; align-items: center; gap: 10px; padding: 18px 18px 14px; font-weight: bold; font-size: 17px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+        .sd-brand img { width: 30px; height: 30px; object-fit: contain; }
+        .sd-scroll { flex: 1; overflow-y: auto; padding: 10px 10px 16px; overscroll-behavior: contain; }
+        .sd-sec { font-size: 12px; font-weight: bold; color: var(--muted); letter-spacing: .08em; padding: 14px 10px 6px; }
+        .sd-area { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 4px; }
+        .sd-area > summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; border-radius: 10px;
+            font-size: 15px; color: var(--ink); letter-spacing: 0; padding: 11px 10px; }
+        .sd-area > summary::-webkit-details-marker { display: none; }
+        .sd-area > summary:hover { background: var(--surface-2); }
+        .sd-area > summary svg { width: 19px; height: 19px; flex: 0 0 19px; color: var(--accent); }
+        .sd-area > summary .chev { margin-left: auto; display: inline-flex; transition: transform .2s; }
+        .sd-area > summary .chev svg { width: 15px; height: 15px; color: var(--muted); }
+        .sd-area > summary .tb-badge + .chev { margin-left: 6px; }
+        .sd-area[open] > summary .chev { transform: rotate(90deg); }
+        .sd-area > .sd-link, .sd-area > .sd-grp { margin-left: 8px; }
+        .sd-area > .sd-link { font-weight: normal; font-size: 14px; }
+        .sd-area .sd-grp > summary { font-size: 14px; }
+        .sd-link, .sd-grp > summary { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: var(--ink); text-decoration: none;
+            font-weight: bold; font-size: 15px; cursor: pointer; list-style: none; position: relative; }
+        .sd-grp > summary::-webkit-details-marker { display: none; }
+        .sd-link svg, .sd-grp > summary svg { width: 19px; height: 19px; flex: 0 0 19px; color: var(--accent); }
+        .sd-link:hover, .sd-grp > summary:hover { background: var(--surface-2); }
+        .sd-link.on { background: var(--primary); color: #fff; }
+        .sd-link.on svg { color: #fff; }
+        .sd-grp > summary .chev { margin-left: auto; display: inline-flex; color: var(--muted); transition: transform .2s; }
+        .sd-grp > summary .chev svg { width: 15px; height: 15px; flex-basis: 15px; color: var(--muted); }
+        .sd-grp > summary .tb-badge + .chev { margin-left: 6px; }
+        .sd-grp[open] > summary .chev { transform: rotate(90deg); }
+        .sd-grp.cur > summary { color: var(--ink); }
+        .sd-sub { padding: 2px 0 6px 20px; margin-left: 9px; border-left: 1px solid var(--line); }
+        .sd-sub .sd-link { font-size: 14px; font-weight: normal; padding: 8px 10px; color: var(--ink-2, var(--ink)); }
+        .sd-sub .sd-link.on { font-weight: bold; color: #fff; }
+        .tb-badge { background: var(--bad); color: #fff; font-size: 12px; border-radius: 999px; padding: 1px 7px; margin-left: auto; font-weight: bold; }
+        .sd-me { border-top: 1px solid var(--line); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+        .sd-who { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
+        .sd-who svg { width: 18px; height: 18px; flex: 0 0 18px; }
+        .tb-name { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .tb-role { font-size: 12px; font-weight: bold; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2, var(--ink)); white-space: nowrap; }
         .tb-role.admin { background: var(--warn-50); color: var(--warn-ink); }
         .tb-role.viewer { background: var(--line); color: var(--muted); }
-        .tb-act { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff;
+        .sd-acts { display: flex; gap: 6px; }
+        .sd-acts form { margin: 0; flex: 1; display: flex; }
+        .tb-act { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff;
                   color: var(--ink); text-decoration: none; font: inherit; font-size: 13px; font-weight: bold; cursor: pointer; white-space: nowrap; }
         .tb-act:hover { border-color: var(--primary); }
         .tb-act svg { width: 15px; height: 15px; }
-        .tb-me form { margin: 0; }
-.tb-areas { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; padding: 12px 14px; }
-        .tb-area { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: #fff; color: var(--ink); text-decoration: none;
-                   box-shadow: 0 0 0 1px var(--line); border-top: 4px solid var(--bar); min-width: 0; }
-        .tb-area:hover { box-shadow: 0 0 0 1px var(--primary); }
-        .tb-area.on { background: var(--primary); color: #fff; box-shadow: none; }
-        .tb-area-ic { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 11px; background: var(--surface-2); display: grid; place-items: center; color: var(--ink); }
-        .tb-area.on .tb-area-ic { background: rgba(255,255,255,.14); color: #fff; }
-        .tb-area-ic svg { width: 22px; height: 22px; }
-        .tb-area-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-        .tb-area-tx b { font-size: 16px; line-height: 1.3; }
-        .tb-area-tx small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .tb-area.on .tb-area-tx small { color: rgba(255,255,255,.75); }
-        .tb-areas + .tb-tabs { border-top: 1px solid var(--line); }
-        .tb-tabs.cls-groups { border-bottom: 1px solid var(--line); }
-        .tb-tabs.cls-groups .tb-tab { font-size: 16px; }
-        .tb-tabs.cls-groups + .cls-tabs { background: var(--bg); }
-        .tb-tabs { display: flex; gap: 4px; padding: 8px 10px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-        .tb-tabs::-webkit-scrollbar { display: none; }
-        .tb-tab { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 10px; color: var(--muted); text-decoration: none;
-                  font-weight: bold; font-size: 15px; white-space: nowrap; flex: 0 0 auto; }
-        .tb-tab svg { width: 18px; height: 18px; }
-        .tb-tab:hover { background: var(--surface-2); color: var(--ink); }
-        .tb-tab.on { background: var(--primary); color: #fff; }
-        .tb-badge { background: var(--bad); color: #fff; font-size: 12px; border-radius: 999px; padding: 1px 7px; }
+        .main { margin-left: 248px; padding: 26px 32px 80px; min-width: 0; }
+        .main .wrap, .main .wrap.wide { max-width: 1240px; margin: 0; }
+        .mbar { display: none; }
+        .side-mask { display: none; }
+        @media (max-width: 960px) {
+            .side { transform: translateX(-102%); transition: transform .25s ease; width: min(300px, 86vw); box-shadow: var(--edge-pop); }
+            body.side-open .side { transform: none; }
+            body.side-open { overflow: hidden; }
+            .side-mask { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 1250; opacity: 0; pointer-events: none; transition: opacity .25s; }
+            body.side-open .side-mask { opacity: 1; pointer-events: auto; }
+            .mbar { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 1200; background: #fff; border-bottom: 1px solid var(--line);
+                    padding: 8px 12px; padding-top: calc(8px + env(safe-area-inset-top)); }
+            .mbar button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; position: relative; }
+            .mbar button svg { width: 22px; height: 22px; }
+            .mbar button .tb-badge { position: absolute; top: -4px; right: -6px; font-size: 11px; padding: 0 6px; }
+            .mbar .cur { font-weight: bold; font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .mbar .cur small { display: block; font-size: 11px; color: var(--muted); font-weight: normal; }
+            .main { margin-left: 0; padding: 16px 12px 60px; }
+            .sd-link, .sd-grp > summary { padding: 11px 10px; }
+            .sd-sub .sd-link { padding: 10px; font-size: 15px; }
+        }
         .linkbtn { color: var(--primary); text-decoration: none; font-weight: bold; background: none; border: none; cursor: pointer; font: inherit; padding: 0; }
         @media (max-width: 640px) {
-            body { padding: 12px 10px 60px; }
-            .tb-top { flex-wrap: wrap; padding: 10px 12px; row-gap: 8px; }
-            .tb-brand { font-size: 16px; }
-            .tb-me { width: 100%; justify-content: space-between; }
-            .tb-act { padding: 6px 10px; }
-            /* 手機：分頁平均分寬、圖示在上字在下、用短名稱，一眼看完不用左右滑 */
-            .tb-areas { padding: 8px; gap: 8px; }
-            .tb-area { flex-direction: row; justify-content: center; text-align: left; gap: 8px; padding: 9px 8px; }
-            .tb-area-ic { width: 28px; height: 28px; flex-basis: 28px; border-radius: 8px; }
-            .tb-area-ic svg { width: 17px; height: 17px; }
-            .tb-area-tx b { font-size: 14px; }
-            .tb-area-tx small { display: none; }
-            .tb-area { flex-direction: column; gap: 4px; padding: 8px 4px; text-align: center; }
-            .tb-area-tx b { font-size: 13px; }
-            /* 排課選課的分頁比較多：手機改成可以左右滑的一排（目前那頁自動捲到看得到） */
-            .tb-tabs.cls-tabs { grid-auto-flow: column; grid-auto-columns: 1fr; }
-            .tb-tabs.cls-groups .tb-tab { flex-direction: row; gap: 5px; font-size: 13px; padding: 9px 2px; }
-            .tb-tabs.cls-groups .tb-tab svg { width: 16px; height: 16px; }
-            .tb-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px; }
-            .tb-tab { flex-direction: column; gap: 3px; padding: 8px 4px; font-size: 13px; justify-content: center; position: relative; }
-            .tb-tab svg { width: 20px; height: 20px; }
-            .tb-long { display: none; }
-            .tb-badge { position: absolute; top: 3px; right: 10px; font-size: 11px; padding: 0 6px; }
             .hero p { font-size: 14px; }
-            .tb-me { flex-wrap: wrap; row-gap: 8px; }
-            .tb-who { flex: 1 1 auto; }
-            .tb-name { max-width: none; }
             /* 後台各頁共用的手機版：按鈕夠大好按、輸入框 16px（iPhone 才不會自動放大）、送出鈕整排 */
             .btn { padding: 11px 14px; min-height: 44px; box-sizing: border-box; justify-content: center; }
             .btn.small { min-height: 38px; padding: 8px 12px; }
@@ -88,7 +94,6 @@
             .hero { padding: 16px 18px; margin-bottom: 14px; }
             .hero h1 { font-size: 19px; }
         }
-        @media (min-width: 641px) { .tb-short { display: none; } }
         .hero { background: var(--hero); color: var(--hero-ink); padding: 22px 26px; border-radius: 15px; box-shadow: var(--edge-hero); margin-bottom: 20px; }
         .hero h1 { margin: 0 0 6px; font-size: 24px; display: flex; align-items: center; gap: 8px; }
         .hero p { margin: 0; opacity: .92; line-height: 1.6; }
@@ -135,79 +140,94 @@
     </script>
     <style>.inapp-note { display: none; } html.in-app .inapp-note { display: block; }</style>
 </head>
-<body>
-<div class="wrap {% block wrapclass %}{% endblock %}">
-    <div class="flash warn inapp-note"><b>請改用 Safari 或 Chrome 開啟</b><br>您目前是在 LINE／FB 內開啟網頁，此處將持續被登出、資料無法儲存，亦無法定位打卡。請點選右上角選單，選擇「用預設瀏覽器開啟」後重新登入。</div>
-    {% set me = staff_user() %}
-    {% if me %}
-    {% set ep = request.endpoint or '' %}
-    {% set nav_tab = 'hub' if ep == 'admin.home' else ('hr' if ep.startswith('hr.') else ('cls' if ep.startswith('cls.') else ('leads' if ep.startswith('admin.lead') else ('staff' if ep.startswith('admin.staff') else ('pw' if ep == 'admin.change_password' else 'students'))))) %}
-    <nav class="topbar">
-        <div class="tb-top">
-            <a class="tb-brand" href="{{ url_for('admin.home') }}">{{ icon('key') }} 工作人員後台</a>
-            <div class="tb-me">
-                <span class="tb-who">{{ icon('user') }}<span class="tb-name">{{ me.name }}</span>
-                    <span class="tb-role {{ me.role }}">{{ staff_roles[me.role] }}</span></span>
-                <span style="display:flex;gap:6px">
-                    <a class="tb-act" href="{{ url_for('admin.change_password') }}" title="修改密碼">{{ icon('lock') }}<span class="tb-txt">修改密碼</span></a>
-                    <form method="post" action="{{ url_for('admin.logout') }}"><button class="tb-act" title="登出">{{ icon('x-circle') }}<span class="tb-txt">登出</span></button></form>
-                </span>
-            </div>
-        </div>
-        {# 兩個區塊做成兩張卡片（2026-12 使用者要求）：打卡區、AI學習系統管理後台；在管理後台裡才顯示它的分頁 #}
-        {% if nav_tab != 'hub' %}{# 首頁本身就是兩張大卡片，上面不重複放（2026-12 使用者要求） #}
-        <div class="tb-areas" {% if not cls_open() or staff_teacher() %}style="grid-template-columns:1fr 1fr"{% endif %}>
-            <a class="tb-area {{ 'on' if nav_tab == 'hr' }}" href="{{ url_for('hr.home') }}">
-                <span class="tb-area-ic">{{ icon('clock') }}</span>
-                <span class="tb-area-tx"><b>打卡區</b><small>打卡・公告・排班・工時</small></span></a>
-            {% if cls_open() %}<a class="tb-area {{ 'on' if nav_tab == 'cls' }}" href="{{ url_for('cls.timetable' if staff_teacher() else 'cls.home') }}">
-                <span class="tb-area-ic">{{ icon('calendar') }}</span>
-                <span class="tb-area-tx"><b>排課選課</b><small>{{ '上傳課程講義' if staff_teacher() else '教務・學員・出缺・雲端課程' }}</small></span></a>{% endif %}
-            {% if not staff_teacher() %}<a class="tb-area {{ 'on' if nav_tab not in ('hr', 'hub', 'pw', 'cls') }}" href="{{ url_for('admin.students') }}">
-                <span class="tb-area-ic">{{ icon('library') }}</span>
-                <span class="tb-area-tx"><b><span class="tb-long">AI學習系統管理後台</span><span class="tb-short">AI學習系統</span></b><small>學生審核開通{{ '・諮詢名單' if can_view_leads(me) }}{{ '・帳號' if me.role == 'admin' }}</small></span></a>{% endif %}
-        </div>
+<body class="{{ 'has-side' if staff_user() }}">
+{% set me = staff_user() %}
+{% if me %}
+{% set ep = request.endpoint or '' %}
+{% set nav_tab = 'hub' if ep == 'admin.home' else ('hr' if ep.startswith('hr.') else ('cls' if ep.startswith('cls.') else ('leads' if ep.startswith('admin.lead') else ('staff' if ep.startswith('admin.staff') else ('pw' if ep == 'admin.change_password' else 'students'))))) %}
+{% set teacher = staff_teacher() %}
+{% set cn = cls_nav_counts() if cls_open() else {} %}
+{# 排課選課的選單照舊系統（2026-12-15 使用者要求「整體介面都跟舊系統一樣」）：教務設定、學員管理、出缺管理、系統設定四大塊 #}
+{% set cls_groups = [
+    ('教務設定', 'layers', [('cls.timetable', 'calendar', '課表管理', ('cls.course_page', 'cls.course_edit', 'cls.unit_file_staff')),
+                           ('cls.subjects_page', 'tag', '科目建立', ()),
+                           ('cls.plans_page', 'layers', '方案建立', ('cls.plan_edit',)),
+                           ('cls.cloud_admin', 'monitor', '雲端課程', ('cls.cloud_file_staff',))]),
+    ('學員管理', 'users', [('cls.learners', 'users', '學員列表', ('cls.learner_page', 'cls.learner_edit')),
+                          ('cls.learner_new', 'user', '新增學員', ()),
+                          ('cls.learner_import', 'download', '批次匯入', ('cls.import_template',))]),
+    ('出缺管理', 'check-circle', [('cls.home', 'check-circle', '課程報到', ('cls.roll_call', 'cls.unit_print')),
+                          ('cls.breaks', 'refresh', '補課建立', ()),
+                          ('cls.attendance_query', 'search', '出席查詢', ()),
+                          ('cls.suspensions_page', 'alert', '停課管理', ()),
+                          ('cls.leaves_page', 'clipboard', '請假審核', ())]),
+    ('系統設定', 'shield', [('cls.settings', 'pencil', '老師・校區', ())]
+                          + ([('admin.staff', 'shield', '人員管理', ())] if me.role == 'admin' else []))] %}
+{% set teacher_ok = ('cls.timetable',) %}
+{% set ns = namespace(cur='首頁', area='') %}
+{% if nav_tab == 'pw' %}{% set ns.cur = '修改密碼' %}{% endif %}
+<aside class="side" id="side" aria-label="後台選單">
+    <a class="sd-brand" href="{{ url_for('admin.home') }}"><img src="{{ url_for('static', filename='images/site/emblem.png') }}" alt="">工作人員後台</a>
+    <nav class="sd-scroll">
+        <a class="sd-link {{ 'on' if nav_tab == 'hub' }}" href="{{ url_for('admin.home') }}">{{ icon('home') }} 首頁</a>
+        {# 打卡區（2026-12-15 使用者要求「打卡系統也要改」）：員工、管理兩組放進側邊選單 #}
+        <details class="sd-area" {{ 'open' if nav_tab == 'hr' }}><summary class="sd-sec">{{ icon('clock') }} 打卡區<span class="chev">{{ icon('chevron') }}</span></summary>
+        {% set hon = 'hr.calendar' == ep and request.args.get('user') not in (None, me.username) %}
+        {% set hr_me = [('hr.home', 'clock', '打卡', ()), ('hr.announcements', 'megaphone', '公告', ('hr.announcement',)),
+                        ('hr.calendar', 'calendar', '工時日曆', ()), ('hr.schedule', 'layers', '我的排班', ())]
+                       + ([('hr.roster', 'users', '排班表', ('hr.roster_export',))] if hr_roster() else [])
+                       + [('hr.onboarding', 'user', '我的資料', ())] %}
+        {% set hr_adm = [('hr.manage_people', 'users', '員工與工時', ('hr.manage_person', 'hr.manage_schedule_edit', 'hr.manage_file')), ('hr.manage_announcements', 'megaphone', '發布公告', ('hr.manage_announcement',)),
+                         ('hr.manage_schedules', 'check-circle', '排班審核', ()), ('hr.manage_settings', 'building', '校區與設定', ('hr.office_pc',))] %}
+        {% for gname, gic, items, show in [('員工打卡', 'clock', hr_me, true), ('打卡管理', 'shield', hr_adm, hr_is_admin())] %}{% if show %}
+        {% set gcur = namespace(on=false) %}{% for key, ic, label, more in items %}{% if (ep == key or ep in more) and ((key == 'hr.calendar') <= (not hon)) %}{% set gcur.on = true %}{% set ns.cur, ns.area = label, gname %}{% endif %}{% endfor %}
+        {% if gname == '打卡管理' and hon %}{% set gcur.on = true %}{% set ns.cur, ns.area = '員工與工時', gname %}{% endif %}
+        <details class="sd-grp {{ 'cur' if gcur.on }}" {{ 'open' if gcur.on }}>
+            <summary>{{ icon(gic) }} {{ gname }}<span class="chev">{{ icon('chevron') }}</span></summary>
+            <div class="sd-sub">{% for key, ic, label, more in items %}
+                <a class="sd-link {{ 'on' if (ep == key or ep in more or (key == 'hr.manage_people' and hon)) and not (key == 'hr.calendar' and hon) }}" href="{{ url_for(key) }}">{{ label }}</a>{% endfor %}</div>
+        </details>
+        {% endif %}{% endfor %}
+        </details>
+        {% if cls_open() %}
+        <details class="sd-area" {{ 'open' if nav_tab == 'cls' or teacher }}><summary class="sd-sec">{{ icon('calendar') }} 排課選課{% if cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
+        {% for gname, gic, items in cls_groups %}{% set vis = items if not teacher else items|selectattr('0', 'in', teacher_ok)|list %}{% if vis %}
+        {% set gcur = namespace(on=false) %}{% for key, ic, label, more in vis %}{% if ep == key or ep in more %}{% set gcur.on = true %}{% set ns.cur, ns.area = label, gname %}{% endif %}{% endfor %}
+        <details class="sd-grp {{ 'cur' if gcur.on }}" {{ 'open' if gcur.on or teacher }}>
+            <summary>{{ icon(gic) }} {{ gname }}{% if gname == '出缺管理' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
+            <div class="sd-sub">{% for key, ic, label, more in vis %}
+                <a class="sd-link {{ 'on' if ep == key or ep in more }}" href="{{ url_for(key) }}">{{ label }}{% if key == 'cls.leaves_page' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}</a>{% endfor %}</div>
+        </details>
+        {% endif %}{% endfor %}
+        </details>
         {% endif %}
-        {% if nav_tab == 'cls' %}{% set cn = cls_nav_counts() %}
-        {# 排課選課的選單照舊系統（2026-12-15 使用者要求「整體介面都跟舊系統一樣」）：教務設定、學員管理、出缺管理、系統設定四大塊，配色照官網 #}
-        {% set cls_groups = [
-            ('教務設定', 'layers', [('cls.timetable', 'calendar', '課表管理', '課表', ('cls.course_page', 'cls.course_edit', 'cls.unit_file_staff')),
-                                   ('cls.subjects_page', 'tag', '科目建立', '科目', ()),
-                                   ('cls.plans_page', 'layers', '方案建立', '方案', ('cls.plan_edit',)),
-                                   ('cls.cloud_admin', 'monitor', '雲端課程', '雲端', ('cls.cloud_file_staff',))]),
-            ('學員管理', 'users', [('cls.learners', 'users', '學員列表', '學員', ('cls.learner_page', 'cls.learner_edit')),
-                                  ('cls.learner_new', 'user', '新增學員', '新增', ()),
-                                  ('cls.learner_import', 'download', '批次匯入', '匯入', ('cls.import_template',))]),
-            ('出缺管理', 'check-circle', [('cls.home', 'check-circle', '課程報到', '報到', ('cls.roll_call',)),
-                                  ('cls.breaks', 'refresh', '補課建立', '補課建立', ()),
-                                  ('cls.attendance_query', 'search', '出席查詢', '出席', ()),
-                                  ('cls.suspensions_page', 'alert', '停課管理', '停課', ()),
-                                  ('cls.leaves_page', 'clipboard', '請假審核', '請假', ())]),
-            ('系統設定', 'shield', [('cls.settings', 'pencil', '老師・校區', '老師校區', ())]
-                                  + ([('admin.staff', 'shield', '人員管理', '人員', ())] if me.role == 'admin' else []))] %}
-        {% set teacher_ok = ('cls.timetable',) %}
-        {% set ns = namespace(g=0) %}
-        {% for gname, gic, items in cls_groups %}{% set gi = loop.index0 %}{% for key, ic, long, short, more in items %}{% if ep == key or ep in more %}{% set ns.g = gi %}{% endif %}{% endfor %}{% endfor %}
-        <div class="tb-tabs cls-groups">
-            {% for gname, gic, items in cls_groups %}{% set vis = items if not staff_teacher() else items|selectattr('0', 'in', teacher_ok)|list %}{% if vis %}
-            <a class="tb-tab {{ 'on' if loop.index0 == ns.g }}" href="{{ url_for(vis[0][0]) }}">{{ icon(gic) }} <span>{{ gname }}</span>{% if gname == '出缺管理' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}</a>
-            {% endif %}{% endfor %}
-        </div>
-        <div class="tb-tabs cls-tabs" id="cls-tabs">
-            {% for key, ic, long, short, more in cls_groups[ns.g][2] %}{% if not staff_teacher() or key in teacher_ok %}
-            <a class="tb-tab {{ 'on' if ep == key or ep in more }}" href="{{ url_for(key) }}">{{ icon(ic) }} <span class="tb-long">{{ long }}</span><span class="tb-short">{{ short }}</span>{% if key == 'cls.leaves_page' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}</a>
-            {% endif %}{% endfor %}
-        </div>
-        <script>(function(){var t=document.querySelector('#cls-tabs .on');if(t&&t.scrollIntoView)t.scrollIntoView({block:'nearest',inline:'center'});})();</script>
-        {% endif %}
-        {% if nav_tab not in ('hr', 'hub', 'pw', 'cls') %}
-        <div class="tb-tabs">
-            <a class="tb-tab {{ 'on' if nav_tab == 'students' }}" href="{{ url_for('admin.students') }}">{{ icon('users') }} <span class="tb-long">學生審核開通</span><span class="tb-short">學生</span></a>
-            {% if can_view_leads(me) %}<a class="tb-tab {{ 'on' if nav_tab == 'leads' }}" href="{{ url_for('admin.leads') }}">{{ icon('clipboard') }} <span class="tb-long">官網諮詢名單</span><span class="tb-short">諮詢名單</span></a>{% endif %}
-            {% if me.role == 'admin' %}{% set np = pending_staff_count() %}<a class="tb-tab {{ 'on' if nav_tab == 'staff' }}" href="{{ url_for('admin.staff') }}">{{ icon('shield') }} <span class="tb-long">工作人員帳號</span><span class="tb-short">帳號管理</span>{% if np %} <span class="tb-badge" title="{{ np }} 人待開通">{{ np }}</span>{% endif %}</a>{% endif %}
-        </div>
+        {% if not teacher %}
+        <details class="sd-area" {{ 'open' if nav_tab in ('students', 'leads', 'staff') }}><summary class="sd-sec">{{ icon('library') }} AI學習系統<span class="chev">{{ icon('chevron') }}</span></summary>
+        <a class="sd-link {{ 'on' if nav_tab == 'students' }}" href="{{ url_for('admin.students') }}">學生審核開通</a>
+        {% if can_view_leads(me) %}<a class="sd-link {{ 'on' if nav_tab == 'leads' }}" href="{{ url_for('admin.leads') }}">官網諮詢名單</a>{% endif %}
+        {% if me.role == 'admin' %}{% set np = pending_staff_count() %}<a class="sd-link {{ 'on' if nav_tab == 'staff' and ns.area == '' }}" href="{{ url_for('admin.staff') }}">工作人員帳號{% if np %} <span class="tb-badge" title="{{ np }} 人待開通">{{ np }}</span>{% endif %}</a>{% endif %}
+        {% if nav_tab == 'students' %}{% set ns.cur, ns.area = '學生審核開通', 'AI學習系統' %}{% elif nav_tab == 'leads' %}{% set ns.cur, ns.area = '官網諮詢名單', 'AI學習系統' %}{% elif nav_tab == 'staff' and ns.area == '' %}{% set ns.cur, ns.area = '工作人員帳號', 'AI學習系統' %}{% endif %}
+        </details>
         {% endif %}
     </nav>
+    <div class="sd-me">
+        <span class="sd-who">{{ icon('user') }}<span class="tb-name">{{ me.name }}</span><span class="tb-role {{ me.role }}">{{ staff_roles[me.role] }}</span></span>
+        <span class="sd-acts">
+            <a class="tb-act" href="{{ url_for('admin.change_password') }}">{{ icon('lock') }} 修改密碼</a>
+            <form method="post" action="{{ url_for('admin.logout') }}"><button class="tb-act">{{ icon('x-circle') }} 登出</button></form>
+        </span>
+    </div>
+</aside>
+<div class="side-mask" onclick="document.body.classList.remove('side-open')"></div>
+<header class="mbar">
+    <button type="button" aria-label="開啟選單" aria-controls="side" onclick="document.body.classList.add('side-open')">{{ icon('menu') }}{% if cn.leaves %}<span class="tb-badge">{{ cn.leaves }}</span>{% endif %}</button>
+    <span class="cur">{% if ns.area %}<small>{{ ns.area }}</small>{% endif %}{{ ns.cur }}</span>
+</header>
+{% endif %}
+<main class="{{ 'main' if me }}">
+<div class="wrap {% block wrapclass %}{% endblock %}">
+    <div class="flash warn inapp-note"><b>請改用 Safari 或 Chrome 開啟</b><br>您目前是在 LINE／FB 內開啟網頁，此處將持續被登出、資料無法儲存，亦無法定位打卡。請點選右上角選單，選擇「用預設瀏覽器開啟」後重新登入。</div>
+    {% if me %}
     {% if me.role == 'viewer' and nav_tab not in ('hr', 'hub', 'cls') %}<div class="flash warn">您的帳號為「唯讀人員」：可瀏覽學生資料{{ '與官網諮詢名單' if can_view_leads(me) }}，無法開通、修改或停用任何項目。</div>{% endif %}
     {% endif %}
     {% with msgs = get_flashed_messages(with_categories=true) %}
@@ -215,6 +235,8 @@
     {% endwith %}
     {% block body %}{% endblock %}
 </div>
+</main>
+<script>document.addEventListener('keydown',function(e){if(e.key==='Escape')document.body.classList.remove('side-open');});</script>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>

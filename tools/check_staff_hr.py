@@ -175,11 +175,11 @@ check(r.status_code == 200 and r.data.startswith(b'\x89PNG') and 'no-store' in r
       'felicity.e（預設打卡區管理者）看得到照片、不讓瀏覽器快取')
 boss = client_as('boss')
 check(boss.get(f'/admin/hr/manage/file/{fid}').status_code == 200, '擁有者看得到照片')
-# 擁有者有「員工畫面／管理者畫面」切換，一次一排選單；其他管理者沒有切換、兩排都顯示
+# 2026-12-15 起選單改成側邊選單：員工打卡、打卡管理兩組都在左側，目前那組展開（取代原本擁有者的畫面切換）
 h = boss.get('/admin/hr/manage/people').get_data(as_text=True)
-check('切換畫面' in h and '員工與工時' in h and '我的排班' not in h, '擁有者在管理者畫面只看到管理選單')
+check('class="side"' in h and '員工與工時' in h and '我的排班' in h and '切換畫面' not in h and 'sd-grp cur' in h, '打卡區選單在側邊、管理頁展開打卡管理')
 h = boss.get('/admin/hr/manage/settings').get_data(as_text=True)
-check('切換畫面' in h and '我的排班' not in h, '擁有者在校區與設定也是管理者畫面')
+check('class="sd-link on" href="/admin/hr/manage/settings"' in h, '側邊選單標出目前所在的校區與設定')
 h = fel.get('/admin/hr/manage/people').get_data(as_text=True)
 check('切換畫面' not in h and '我的排班' in h and '員工與工時' in h, '其他管理者沒有切換按鈕、兩排選單照舊')
 
