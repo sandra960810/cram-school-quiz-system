@@ -1998,6 +1998,16 @@ def settings(sec=''):
                     flash('名稱重複', 'warn')
         admin.log_action('排課系統：設定', f'{kind} {act} {name}')
         return redirect(url_for('cls.subjects_page') if kind == 'subject' else url_for('cls.settings') + '#' + kind)
+    if sec == 'subject':
+        n_course = {r['subject_id']: r['n'] for r in q('SELECT subject_id, COUNT(*) n FROM courses WHERE active=1 GROUP BY subject_id')}
+        n_plan = {r['subject_id']: r['n'] for r in q('SELECT ps.subject_id, COUNT(*) n FROM plan_subjects ps JOIN plans p ON p.id=ps.plan_id '
+                                                      'WHERE p.active=1 GROUP BY ps.subject_id')}
+        subs = [dict(r, n_course=n_course.get(r['id'], 0), n_plan=n_plan.get(r['id'], 0)) for r in subjects()]
+        grps = []
+        for r in subs:
+            if (r['grp'] or '') not in grps:
+                grps.append(r['grp'] or '')
+        return render_template('classes/subjects.html', subjects=subs, grps=grps)
     used_t = {r['teacher_id'] for r in q('SELECT DISTINCT teacher_id FROM courses WHERE active=1')}
     u = admin.current_user() or {}
     tests = q('SELECT * FROM learners WHERE created_by=? ORDER BY id', (TEST_BY,))
