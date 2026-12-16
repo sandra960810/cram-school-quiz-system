@@ -207,6 +207,9 @@ def init_db():
             # 雲端課程每一回的講義（2026-12-15 使用者要求「雲端課程會有該雲端課程的講義」）
             for col in ("hfile TEXT DEFAULT ''", "hname TEXT DEFAULT ''", "hsize INTEGER DEFAULT 0"):
                 c.execute('ALTER TABLE cloud_videos ADD COLUMN ' + col)
+        if 'fname' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_videos)')}:
+            # 雲端課程影片的原始檔名（2026-12-16 使用者要求「依照檔名篩選」：上傳時依檔名判斷科目與第幾回，學生與後台都能用檔名搜尋）
+            c.execute("ALTER TABLE cloud_videos ADD COLUMN fname TEXT DEFAULT ''")
         if 'origin' not in {r[1] for r in c.execute('PRAGMA table_info(learners)')}:
             # 學員資料來自哪個舊系統（兩個舊系統並存，2026-12-15 使用者要求整合；同一位學員兩邊都有時記成「A＋B」）
             c.execute("ALTER TABLE learners ADD COLUMN origin TEXT DEFAULT ''")
@@ -3491,6 +3494,36 @@ def embed_of(v):
     return None
 
 
+def _norm_name(t):
+    return re.sub(r'[\s_\-．.・、，,()（）\[\]【】]+', '', (t or '')).lower()
+
+
+def guess_from_filename(name, subs=None):
+    """依影片檔名判斷科目與第幾回（2026-12-16 使用者要求「依照檔名篩選」）。
+    科目：檔名含哪個科目名稱（忽略空白、底線、大小寫，取最長的）；第幾回：「第3回／第3堂／EP3／Lesson 3／L03／#3」，
+    沒有這些字樣時取科目名稱之後的第一個數字。回 (科目id或None, 第幾回或None, 標題)。"""
+    stem = os.path.splitext(os.path.basename(name or ''))[0].strip()
+    n = _norm_name(stem)
+    best, rest = None, n
+    for s in (subs if subs is not None else subjects(True)):
+        k = _norm_name(s['name'])
+        if k and k in n and (not best or len(k) > len(_norm_name(best['name']))):
+            best = s
+    if best:
+        rest = n.replace(_norm_name(best['name']), ' ', 1)
+    m = (re.search(r'第(\d{1,3})[回堂課集講]', stem) or re.search(r'(?:ep|lesson|lec|unit|part|l|#)(\d{1,3})(?!\d)', _norm_name(stem))
+         or re.search(r'(?<!\d)(\d{1,3})(?!\d)', rest))
+    ep = int(m.group(1)) if m and int(m.group(1)) > 0 else None
+    title = re.sub(r'[_]+', ' ', stem).strip()[:100]
+    return (best['id'] if best else None), ep, title
+
+
+def video_search_text(v):
+    """篩選用的文字：科目、第幾回、標題、說明、原始檔名。"""
+    return ' '.join(str(x) for x in (v.get('subject') or '', f"第{v.get('ep')}回", v.get('title') or '', v.get('note') or '',
+                                     v.get('fname') or '') if x).lower()
+
+
 def cloud_cards(lid, day=None):
     """可看雲端課程的有效方案卡：[(card_row, 科目id集合, 雲端分類科目id或None)]。"""
     day = (day or today()).isoformat()
@@ -3505,8 +3538,13 @@ def cloud_cards(lid, day=None):
     return out
 
 
+CLOUD_LIST_ALL = True   # 所有學員都看得到全部影片清單，觀看時再扣堂（2026-12-16 使用者要求）
+
+
 def cloud_subjects_for(lid):
     """學員看得到哪些科目的影片（科目id集合；None＝全部）。"""
+    if CLOUD_LIST_ALL:
+        return None
     allowed = set()
     for _r, subs, cloud_sub in cloud_cards(lid):
         if cloud_sub:
@@ -3533,7 +3571,15 @@ def cloud_charge(c, lid, video):
         cid = pool_card(c, lid, today(), 1, [r['id']], sid)
         if cid:
             return cid, sid, True, None
-    return None, None, False, '堂數不足：雲端堂數已用完，或方案不含這一科的雲端課程，請洽櫃台。'
+    # 方案沒有勾「可看雲端課程」也能看（2026-12-16 使用者要求「方案沒有也會出現，看得到課程清單，看了就扣課」）：
+    # 和實體報到同一套，從含影片那一科（或日韓文更高級數）的有效方案扣 1 堂
+    if video['subject_id']:
+        cid, info = usable_card(c, lid, video['subject_id'], today(), 1)
+        if cid:
+            return cid, video['subject_id'], CLOUD_DEDUCT and info is not True, None
+        if info == '堂數不足':
+            return None, None, False, '堂數不足：方案的剩餘堂數已用完，請洽櫃台。'
+    return None, None, False, '您的方案未包含這一科，無法觀看；如需觀看請洽櫃台。'
 
 
 def cloud_watch(lid, video):
@@ -3598,8 +3644,16 @@ def cloud_admin():
             sid, ep = fm.get('subject_id', type=int), fm.get('ep', type=int)
             title, note, url = fm.get('title', '').strip()[:100], fm.get('note', '').strip()[:300], fm.get('url', '').strip()[:500]
             up = request.files.get('file')
+            orig = (old['fname'] or '') if old else ''
+            if up and up.filename:
+                # 依檔名自動帶科目、第幾回、標題（工作人員有選、有填的優先）
+                orig = os.path.basename(up.filename)[:200]
+                g_sid, g_ep, g_title = guess_from_filename(orig)
+                sid, ep, title = sid or g_sid, ep or g_ep, title or g_title
+                if sid and not ep and not old:
+                    ep = (q1('SELECT MAX(ep) m FROM cloud_videos WHERE subject_id=?', (sid,))['m'] or 0) + 1
             if not sid or not ep or ep < 1:
-                flash('請選擇科目並填寫第幾回', 'warn')
+                flash('無法由檔名判斷科目或第幾回，請選擇科目並填寫第幾回' if up and up.filename else '請選擇科目並填寫第幾回', 'warn')
                 return redirect(url_for('cls.cloud_admin'))
             kind, fname, size = (old['kind'], old['file'], old['size']) if old else ('link', '', 0)
             if up and up.filename:
@@ -3630,12 +3684,14 @@ def cloud_admin():
                 return redirect(url_for('cls.cloud_admin'))
             with Tx() as c:
                 if old:
-                    c.execute('UPDATE cloud_videos SET subject_id=?, ep=?, title=?, note=?, kind=?, url=?, file=?, size=?, hfile=?, hname=?, hsize=? WHERE id=?',
-                              (sid, ep, title, note, kind, url if kind == 'link' else '', fname if kind == 'file' else '', size, *hd, vid))
+                    c.execute('UPDATE cloud_videos SET subject_id=?, ep=?, title=?, note=?, kind=?, url=?, file=?, size=?, hfile=?, hname=?, hsize=?, fname=? WHERE id=?',
+                              (sid, ep, title, note, kind, url if kind == 'link' else '', fname if kind == 'file' else '', size, *hd,
+                               orig if kind == 'file' else '', vid))
                 else:
-                    c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, hfile, hname, hsize, created_at, created_by) '
-                              'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (sid, ep, title, note, kind, url if kind == 'link' else '',
-                                                                     fname if kind == 'file' else '', size, *hd, now_str(), who()))
+                    c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, hfile, hname, hsize, fname, created_at, created_by) '
+                              'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (sid, ep, title, note, kind, url if kind == 'link' else '',
+                                                                     fname if kind == 'file' else '', size, *hd,
+                                                                     orig if kind == 'file' else '', now_str(), who()))
             admin.log_action('排課系統：雲端課程' + ('修改' if old else '新增'), f'科目 {sid} 第 {ep} 回 {title}')
             flash('已儲存', 'ok')
         elif act == 'toggle':
@@ -3651,8 +3707,19 @@ def cloud_admin():
     for v in vids:
         nxt[v['subject_id']] = max(nxt.get(v['subject_id'], 0), v['ep'] or 0)
     return render_template('classes/cloud_admin.html', vids=vids, views=views, subjects=subjects(True), sub=sub, nxt=nxt,
-                           embed_of=embed_of, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT),
+                           embed_of=embed_of, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT), search_text=video_search_text,
                            unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
+
+
+@bp.route('/admin/classes/cloud/guess')
+@staff_only
+def cloud_guess():
+    """選了影片檔後，頁面先用檔名問科目與第幾回，帶進表單讓工作人員確認。"""
+    sid, ep, title = guess_from_filename(request.args.get('name', '')[:200])
+    nxt = None
+    if sid and not ep:
+        nxt = (q1('SELECT MAX(ep) m FROM cloud_videos WHERE subject_id=?', (sid,))['m'] or 0) + 1
+    return jsonify(subject_id=sid, ep=ep or nxt, title=title)
 
 
 @bp.before_app_request
@@ -4018,7 +4085,7 @@ def cloud_home(student_id):
             if not groups or groups[-1]['subject_id'] != v['subject_id']:
                 groups.append(dict(subject_id=v['subject_id'], subject=v['subject'], vids=[]))
             groups[-1]['vids'].append(v)
-    eligible = bool(l and (demo or cloud_cards(l['id'])))
+    eligible = bool(l and (demo or CLOUD_LIST_ALL or cloud_cards(l['id'])))
     left = None
     if l:
         cards = [c for c in cards_of(l['id']) if c['state'] in ('on', 'makeup')]
@@ -4028,7 +4095,7 @@ def cloud_home(student_id):
             left = None if any(s['quota'] is None for c in cl for s in c['subjects'] if s['subject_id'] in smap and smap[s['subject_id']]['grp'] == '雲端') \
                 else sum(c['total_left'] for c in cl)
     return render_template('classes/student_cloud.html', student=student, l=l, groups=groups, watched=watched, eligible=eligible,
-                           cloud_left=left, deduct=CLOUD_DEDUCT, demo=student.status == 'demo')
+                           cloud_left=left, deduct=CLOUD_DEDUCT, demo=student.status == 'demo', search_text=video_search_text)
 
 
 def _student_video(student, vid):

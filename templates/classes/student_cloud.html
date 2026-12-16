@@ -30,22 +30,41 @@
     {% elif not groups %}
     <div class="cx-empty">{{ icon('monitor') }}<br>雲端課程影片尚未上傳，上傳後會顯示於此。</div>
     {% else %}
-    {% if deduct and not demo %}<div class="cs-note">每一回<b>第一次觀看時扣 1 堂</b>，之後重看不再扣堂；方案不限堂數的科目不扣。</div>{% endif %}
+    {% if deduct and not demo %}<div class="cs-note">每一回<b>第一次觀看時從您的方案扣 1 堂</b>，之後重看不再扣堂；方案不限堂數的科目不扣，方案未包含的科目無法觀看。</div>{% endif %}
+    <div class="cl-search"><input type="search" id="cl-q" placeholder="搜尋檔名、標題或第幾回，例如：第3回" autocomplete="off"><span class="cx-muted" id="cl-count"></span></div>
     {% if groups|length > 1 %}<nav class="cs-nav cx-pills">{% for g in groups %}<a class="cx-pill {{ 'on' if loop.first }}" href="#s{{ g.subject_id }}">{{ g.subject }}<span class="n">{{ g.vids|length }}</span></a>{% endfor %}</nav>{% endif %}
     <div class="cs-cloud">
     {% for g in groups %}
     <section class="cx-card" id="s{{ g.subject_id }}">
         <h2>{{ icon('monitor') }} {{ g.subject }} <span class="r cx-muted">{{ g.vids|length }} 回</span></h2>
         <ul class="cs-list">{% for v in g.vids %}{% set w = watched.get(v.id) %}
-            <li><a class="cs-item cs-ep" href="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=v.id) }}">
+            <li data-q="{{ search_text(v) }}"><a class="cs-item cs-ep" href="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=v.id) }}">
                 <div class="cs-date {{ 'done' if w }}"><b>{{ v.ep }}</b><small>第 {{ v.ep }} 回</small></div>
-                <div class="m"><b>{{ v.title or ('第 ' ~ v.ep ~ ' 回') }}</b>{% if v.note %}<div class="meta">{{ v.note }}</div>{% endif %}</div>
+                <div class="m"><b>{{ v.title or ('第 ' ~ v.ep ~ ' 回') }}</b>{% if v.fname and v.fname.rsplit('.', 1)[0] != v.title %}<div class="meta">{{ v.fname }}</div>{% endif %}{% if v.note %}<div class="meta">{{ v.note }}</div>{% endif %}</div>
                 <div class="a">{% if v.hfile %}<span class="cx-chip">{{ icon('file') }} 附講義</span> {% endif %}{% if w %}<span class="cx-chip ok">已觀看</span>{% else %}<span class="cx-chip">未觀看</span>{% endif %}</div>
             </a></li>{% endfor %}</ul>
     </section>
     {% endfor %}
     </div>
+    <div class="cx-empty" id="cl-none" hidden>沒有符合的影片，請換個關鍵字。</div>
     {% endif %}
 </div>
+<script>
+(function () {
+    var box = document.getElementById('cl-q'); if (!box) return;
+    var items = [].slice.call(document.querySelectorAll('.cs-cloud li[data-q]')), secs = [].slice.call(document.querySelectorAll('.cs-cloud section'));
+    var cnt = document.getElementById('cl-count'), none = document.getElementById('cl-none');
+    box.addEventListener('input', function () {
+        var ws = box.value.toLowerCase().replace(/\s+/g, ' ').trim().split(' ').filter(Boolean), n = 0;
+        items.forEach(function (li) {
+            var t = li.dataset.q.replace(/\s+/g, ''), ok = ws.every(function (w) { return t.indexOf(w) >= 0; });
+            li.hidden = !ok; if (ok) n++;
+        });
+        secs.forEach(function (s) { s.hidden = !s.querySelector('li[data-q]:not([hidden])'); });
+        cnt.textContent = ws.length ? '符合 ' + n + ' 部' : '';
+        none.hidden = n > 0;
+    });
+})();
+</script>
 </body>
 </html>
