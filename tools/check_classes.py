@@ -854,6 +854,25 @@ _b = body(amy.get('/admin/classes/timetable/print'))
 check(_b.count('class="sheet"') >= 2, '全部校區：每個校區一頁')
 check(amy.get('/admin/classes/timetable/print?branch=不存在').status_code == 404, '不存在的校區 404')
 check(kate.get('/admin/classes/timetable/print').status_code == 302, '教師不能列印課表')
+print('固定線上教室（Zoom 會議室）連動')
+r = amy.post('/admin/classes/rooms', data={'csrf': 'tok-amy', 'action': 'add', 'name': 'Zoom 1 號會議室', 'url': 'https://us06web.zoom.us/j/1112223333',
+             'meeting': '會議 ID 111 222 3333　密碼 999'})
+check(r.status_code == 302 and classes.q1("SELECT id FROM online_rooms WHERE name='Zoom 1 號會議室'"), '可新增線上教室')
+_co = classes.course(c_conv)
+check(_co['zoom_room'] and _co['live_url'] == 'https://us06web.zoom.us/j/1112223333' and '111 222 3333' in _co['meeting'],
+      '課程選了固定線上教室：上課連結與會議號碼改讀教室設定')
+check(_co['own_meeting'] == '會議 ID 123 456 7890', '課程自己填的會議號碼保留作備用')
+_b = body(amy.get('/admin/classes/rooms'))
+check('Zoom 1 號會議室' in _b and '測試會話' in _b, '線上教室頁列出每間教室每週使用的課')
+check('會議 ID 123 456 7890' in body(amy.get(f'/admin/classes/course/{c_conv}/edit')), '課程修改頁的備用欄位顯示課程自己的值')
+_rid = classes.q1("SELECT id FROM online_rooms WHERE name='Zoom 1 號會議室'")['id']
+amy.post('/admin/classes/rooms', data={'csrf': 'tok-amy', 'action': 'save', 'id': _rid, 'name': 'Zoom A', 'url': 'https://us06web.zoom.us/j/4445556666',
+         'meeting': '會議 ID 444 555 6666'})
+_co = classes.course(c_conv)
+check(_co['rooms'].get('線上') == 'Zoom A' and _co['live_url'].endswith('4445556666'), '教室改名、改連結：使用這間教室的課一起更新')
+check(amy.post('/admin/classes/rooms', data={'csrf': 'tok-amy', 'action': 'add', 'name': 'X', 'url': 'javascript:alert(1)'}).status_code == 302
+      and not classes.q1("SELECT 1 FROM online_rooms WHERE name='X'"), '上課連結須為 https')
+check(kate.get('/admin/classes/rooms').status_code == 302, '教師不能進線上教室頁')
 print('關閉後')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))
 check(not classes.is_open() and app.test_client().get('/classes/1').status_code == 404, '擁有者關閉後學生端又打不開')

@@ -31,11 +31,12 @@
         {# 每種上課方式旁邊填教室／線上會議室（2026-12-15 使用者要求列印課表要標哪間上課、哪個線上會議室） #}
         <div class="cx-modes-rooms">
             <div class="mr"><label class="cx-check"><input type="checkbox" name="online" value="1" {{ 'checked' if '線上' in co.modes }}> 線上</label>
-                <input type="text" name="room_online" value="{{ (co.rooms or {}).get('線上', '') }}" placeholder="線上會議室，例如：Zoom 1 號會議室" maxlength="60"></div>
+                <input type="text" name="room_online" value="{{ (co.rooms or {}).get('線上', '') }}" placeholder="{{ '選擇線上教室' if zrooms else '線上會議室，例如：Zoom 1 號會議室' }}" maxlength="60" list="zr-list" autocomplete="off"></div>
             {% for b in branches %}<div class="mr"><label class="cx-check"><input type="checkbox" name="b_{{ b.id }}" value="1" {{ 'checked' if b.name in co.modes }}> {{ b.name }}</label>
                 <input type="text" name="room_b_{{ b.id }}" value="{{ (co.rooms or {}).get(b.name, '') }}" placeholder="教室，例如：A 教室、301" maxlength="60"></div>{% endfor %}
         </div>
-        <p class="cx-muted" style="margin:4px 0 0;font-size:13px">教室與線上會議室會顯示於列印的課表；僅勾選的上課方式會儲存。</p>
+        <datalist id="zr-list">{% for r in zrooms %}<option value="{{ r.name }}">{{ r.meeting }}</option>{% endfor %}</datalist>
+        <p class="cx-muted" style="margin:4px 0 0;font-size:13px">教室與線上會議室會顯示於列印的課表；僅勾選的上課方式會儲存。{% if zrooms %}線上請點欄位選擇固定的<a class="cx-link" href="{{ url_for('cls.rooms_page') }}">線上教室</a>，上課連結與會議號碼會自動帶入。{% endif %}</p>
         <div class="grid">
             <div><label class="f">開課日期</label><input type="date" name="start_date" value="{{ co.start_date or '' }}" required></div>
             <div><label class="f">結束日期 <span class="cx-muted">（空白＝持續開課）</span></label><input type="date" name="end_date" value="{{ co.end_date or '' }}"></div>
@@ -44,10 +45,10 @@
         <input type="text" name="replay_url" value="{{ co.replay_url or '' }}" placeholder="https://…">
         {# 線上上課資訊（2026-12-15 使用者要求「學生選該課程後需要自動給該課程的線上連結或 Zoom 會議代碼」）：選線上上課的學生在「課程」頁直接看到 #}
         <div class="cx-online-set">
-            <b>{{ icon('monitor') }} 線上上課資訊</b> <span class="cx-muted">選這門課、上課方式為線上的學生，儲存選課後即在「課程」頁看到；其他人看不到</span>
+            <b>{{ icon('monitor') }} 線上上課資訊</b>{% if co.zoom_room %} <span class="cx-chip online">已使用線上教室「{{ co.zoom_room.name }}」的連結與會議號碼，下方欄位僅在未選固定教室時使用</span>{% endif %} <span class="cx-muted">選這門課、上課方式為線上的學生，儲存選課後即在「課程」頁看到；其他人看不到</span>
             <div class="grid">
-                <div><label class="f">上課連結 <span class="cx-muted">（Zoom、Google Meet、Teams…）</span></label><input type="text" name="live_url" value="{{ co.live_url or '' }}" placeholder="https://zoom.us/j/…"></div>
-                <div><label class="f">會議號碼／密碼</label><input type="text" name="meeting" value="{{ co.meeting or '' }}" placeholder="例如：會議 ID 123 456 7890　密碼 abc123"></div>
+                <div><label class="f">上課連結 <span class="cx-muted">（Zoom、Google Meet、Teams…）</span></label><input type="text" name="live_url" value="{{ (co.own_live_url if 'own_live_url' in co else co.live_url) or '' }}" placeholder="https://zoom.us/j/…"></div>
+                <div><label class="f">會議號碼／密碼</label><input type="text" name="meeting" value="{{ (co.own_meeting if 'own_meeting' in co else co.meeting) or '' }}" placeholder="例如：會議 ID 123 456 7890　密碼 abc123"></div>
             </div>
         </div>
         <details class="cx-more" {{ 'open' if co.note or co.tag or co.level or co.capacity }}><summary>更多設定（程度、人數上限、標籤、備註）</summary>

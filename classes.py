@@ -24,7 +24,7 @@ from functools import wraps
 
 import secrets
 
-from flask import (Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, session, url_for)
+from flask import (Blueprint, Response, abort, flash, g, has_request_context, jsonify, redirect, render_template, request, session, url_for)
 
 import admin
 
@@ -129,6 +129,8 @@ CREATE TABLE IF NOT EXISTS leaves (id INTEGER PRIMARY KEY, learner_id INTEGER, s
     status TEXT DEFAULT 'pending', reply TEXT DEFAULT '', at TEXT, by TEXT DEFAULT '', added TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY, learner_id INTEGER, kind TEXT, text TEXT, by TEXT DEFAULT '', at TEXT);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS online_rooms (id INTEGER PRIMARY KEY, name TEXT UNIQUE, url TEXT DEFAULT '', meeting TEXT DEFAULT '',
+    note TEXT DEFAULT '', sort INTEGER DEFAULT 0, active INTEGER DEFAULT 1, updated_at TEXT, updated_by TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS cloud_videos (id INTEGER PRIMARY KEY, subject_id INTEGER, ep INTEGER, title TEXT, note TEXT DEFAULT '',
     kind TEXT, url TEXT DEFAULT '', file TEXT DEFAULT '', size INTEGER DEFAULT 0, active INTEGER DEFAULT 1, created_at TEXT, created_by TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS cloud_views (id INTEGER PRIMARY KEY, learner_id INTEGER, video_id INTEGER, card_id INTEGER, subject_id INTEGER,
@@ -291,6 +293,22 @@ def teachers(active_only=False):
     return q('SELECT * FROM teachers' + (' WHERE active=1' if active_only else '') + ' ORDER BY name')
 
 
+def online_rooms(include_off=False):
+    """固定的線上教室（Zoom 會議室）。2026-12-16 使用者要求「線上課教室固定這幾個」：課程的線上會議室選這裡的名稱，
+    上課連結與會議號碼一律讀教室設定（改一次，所有用這間教室的課同步）。"""
+    return q('SELECT * FROM online_rooms' + ('' if include_off else ' WHERE active=1') + ' ORDER BY sort, id')
+
+
+def room_map():
+    """教室名稱 → 教室設定（同一個請求內只查一次）。"""
+    if has_request_context():
+        m = getattr(g, '_cls_rooms', None)
+        if m is None:
+            m = g._cls_rooms = {r['name']: dict(r) for r in online_rooms()}
+        return m
+    return {r['name']: dict(r) for r in online_rooms()}
+
+
 def course_row(r, smap=None, tmap=None):
     """課程 row → dict，加上科目、老師名稱、上課方式。"""
     d = dict(r)
@@ -307,6 +325,13 @@ def course_row(r, smap=None, tmap=None):
     except ValueError:
         rooms = {}
     d['rooms'] = {k: v for k, v in (rooms if isinstance(rooms, dict) else {}).items() if k in d['modes'] and v}
+    # 線上會議室是固定教室時，上課連結與會議號碼讀教室設定；課程自己填的留作備用（沒有對應的教室時才用）
+    d['own_live_url'], d['own_meeting'] = d.get('live_url') or '', d.get('meeting') or ''
+    zr = room_map().get(d['rooms'].get(ONLINE, '')) if d['online'] else None
+    d['zoom_room'] = zr
+    if zr:
+        d['live_url'] = zr['url'] or d['own_live_url']
+        d['meeting'] = zr['meeting'] or d['own_meeting']
     t = today()
     sd, ed = pdate(r['start_date']), pdate(r['end_date'])
     d['state'] = ('off' if not r['active'] else 'ended' if ed and ed < t else 'soon' if sd and sd > t else 'on')
@@ -1687,12 +1712,86 @@ def course_edit(course_id=None):
             admin.log_action('排課系統：' + ('修改課程' if co else '新增課程'), vals['name'])
             flash('已儲存課程', 'ok')
             return redirect(url_for('cls.course_page', course_id=cid))
-        co = dict(co or {}, **vals)
+        co = dict(co or {}, **vals, own_live_url=vals['live_url'], own_meeting=vals['meeting'])
     if not co:
         co = dict(name='', subject_id=None, teacher_id=None, weekday=None, start='19:00', end='20:30', deduct=1, level='', modes=[],
                   start_date=today().isoformat(), end_date='', live_url='', replay_url='', meeting='', note='', tag='', capacity=0, rooms={})
     return render_template('classes/course_edit.html', co=co, errs=errs, subjects=subjects(True), teachers=teachers(True),
-                           branches=branches(), new=not course_id)
+                           branches=branches(), new=not course_id, zrooms=online_rooms())
+
+
+def _mins_overlap(a, b):
+    return a['weekday'] == b['weekday'] and mins(a['start']) < mins(b['end']) and mins(b['start']) < mins(a['end'])
+
+
+def room_usage():
+    """每間固定線上教室被哪些課使用（進行中與未開課），以及同一時段重複使用的課。"""
+    cos = [co for co in all_courses() if co['state'] in ('on', 'soon') and co['online']]
+    out = []
+    for r in online_rooms(True):
+        mine = sorted([co for co in cos if co['rooms'].get(ONLINE) == r['name']], key=lambda x: (x['weekday'], x['start']))
+        clash = set()
+        for i, a in enumerate(mine):
+            for b in mine[i + 1:]:
+                if _mins_overlap(a, b):
+                    clash.update((a['id'], b['id']))
+        out.append(dict(r, courses=mine, days=[[co for co in mine if co['weekday'] == i] for i in range(7)], clash=clash))
+    names = {r['name'] for r in out}
+    nobody = [co for co in cos if co['rooms'].get(ONLINE, '') not in names]
+    return out, nobody
+
+
+@bp.route('/admin/classes/rooms', methods=['GET', 'POST'])
+@staff_only
+def rooms_page():
+    """教務設定 › 線上教室：固定的 Zoom 會議室（名稱、上課連結、會議號碼與密碼）與每週使用情形。"""
+    if request.method == 'POST':
+        if admin.is_teacher():
+            abort(403)
+        act, rid = request.form.get('action'), request.form.get('id', type=int)
+        name = request.form.get('name', '').strip()[:40]
+        url = request.form.get('url', '').strip()[:300]
+        meeting = request.form.get('meeting', '').strip()[:200]
+        note = request.form.get('note', '').strip()[:200]
+        if act in ('add', 'save'):
+            if not name:
+                flash('請填教室名稱', 'warn')
+                return redirect(url_for('cls.rooms_page'))
+            if url and not re.match(r'^https?://', url):
+                flash('上課連結須以 https:// 開頭', 'warn')
+                return redirect(url_for('cls.rooms_page'))
+        with Tx() as c:
+            try:
+                if act == 'add':
+                    n = c.execute('SELECT COALESCE(MAX(sort), 0) + 1 n FROM online_rooms').fetchone()['n']
+                    c.execute('INSERT INTO online_rooms (name, url, meeting, note, sort, updated_at, updated_by) VALUES (?,?,?,?,?,?,?)',
+                              (name, url, meeting, note, n, now_str(), who()))
+                elif act == 'save' and rid:
+                    old = c.execute('SELECT name FROM online_rooms WHERE id=?', (rid,)).fetchone()
+                    if not old:
+                        abort(404)
+                    c.execute('UPDATE online_rooms SET name=?, url=?, meeting=?, note=?, updated_at=?, updated_by=? WHERE id=?',
+                              (name, url, meeting, note, now_str(), who(), rid))
+                    if old['name'] != name:   # 改名時，用這間教室的課一起改
+                        for co in c.execute('SELECT id, rooms FROM courses').fetchall():
+                            try:
+                                rm = json.loads(co['rooms'] or '{}')
+                            except ValueError:
+                                continue
+                            if isinstance(rm, dict) and rm.get(ONLINE) == old['name']:
+                                rm[ONLINE] = name
+                                c.execute('UPDATE courses SET rooms=? WHERE id=?', (json.dumps(rm, ensure_ascii=False), co['id']))
+                elif act == 'toggle' and rid:
+                    c.execute('UPDATE online_rooms SET active=1-active WHERE id=?', (rid,))
+            except sqlite3.IntegrityError:
+                flash('教室名稱重複', 'warn')
+                return redirect(url_for('cls.rooms_page'))
+        g._cls_rooms = None
+        admin.log_action('排課系統：線上教室', f'{act} {name}')
+        flash('已儲存', 'ok')
+        return redirect(url_for('cls.rooms_page') + (f'#r{rid}' if rid else ''))
+    rooms, nobody = room_usage()
+    return render_template('classes/rooms.html', rooms=rooms, nobody=nobody, weekdays=WEEKDAYS)
 
 
 @bp.route('/admin/classes/course/<int:course_id>', methods=['GET', 'POST'])
