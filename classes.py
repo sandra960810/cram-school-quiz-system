@@ -135,6 +135,7 @@ CREATE TABLE IF NOT EXISTS leaves (id INTEGER PRIMARY KEY, learner_id INTEGER, s
     status TEXT DEFAULT 'pending', reply TEXT DEFAULT '', at TEXT, by TEXT DEFAULT '', added TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY, learner_id INTEGER, kind TEXT, text TEXT, by TEXT DEFAULT '', at TEXT);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS card_group_pools (card_id INTEGER, grp TEXT, total INTEGER, PRIMARY KEY (card_id, grp));
 CREATE TABLE IF NOT EXISTS session_notes (course_id INTEGER, day TEXT, text TEXT DEFAULT '', by TEXT DEFAULT '', at TEXT,
     PRIMARY KEY (course_id, day));
 CREATE TABLE IF NOT EXISTS online_rooms (id INTEGER PRIMARY KEY, name TEXT UNIQUE, url TEXT DEFAULT '', meeting TEXT DEFAULT '',
@@ -581,6 +582,7 @@ def remove_test_learners(c):
         cards = [r['id'] for r in c.execute('SELECT id FROM cards WHERE learner_id=?', (lid,))]
         for cid in cards:
             c.execute('DELETE FROM card_subjects WHERE card_id=?', (cid,))
+            c.execute('DELETE FROM card_group_pools WHERE card_id=?', (cid,))
             c.execute('DELETE FROM extension_items WHERE card_id=?', (cid,))
         for tbl in ('cards', 'enrollments', 'attendance', 'leaves', 'logs', 'cloud_views'):
             c.execute(f'DELETE FROM {tbl} WHERE learner_id=?', (lid,))
@@ -638,7 +640,13 @@ def cards_of(lid, include_inactive=False):
                       else 'makeup' if mu and mu >= t else 'expired')
         d['days_left'] = (ed - t).days if ed else None
         d['makeup_left'] = (mu - t).days if mu and d['state'] == 'makeup' else None
-        total, used = pool_numbers(r, rows)
+        c = conn()
+        try:
+            d['groups'] = group_pools(c, r, rows)
+        finally:
+            c.close()
+        total = sum(g['total'] for g in d['groups']) if d['groups'] else None
+        used = sum(g['used'] for g in d['groups'])
         d['total_quota'] = total or 0
         d['total_used'] = used
         d['total_left'] = max(0, total - used) if total is not None else 0
@@ -656,25 +664,79 @@ def cards_of(lid, include_inactive=False):
     return out
 
 
-def pool_numbers(card, subs):
-    """方案卡的總堂數池：回 (總堂數, 已用)。總堂數 None＝這張卡沒有限堂數的科目（全部不限）。
-    買了哪些科目，這些科目共用同一個堂數池，上哪一科都從池子扣（各科的 quota 只是加總成池子的來源）。
-    卡片的 pool 有值時以它為總堂數（工作人員調整過總剩餘堂數）。"""
-    limited = [s for s in subs if s['quota'] is not None]
-    if not limited:
+def _grp_map(c):
+    return {r['id']: (r['grp'] or '') for r in c.execute('SELECT id, grp FROM subjects')}
+
+
+def group_pools(c, card, subs=None):
+    """方案卡依語言分開的堂數池（2026-12-16 使用者要求合併方案如「TE全方位192堂+JPN5-N3」英文、日文分開算）：
+    同一張方案裡同一語言（科目分類：英文、日文、韓文、雲端）的科目共用該語言的堂數，不同語言不互相借用。
+    回 [{grp, total, used, left}]（只列有限堂數的語言）。只有一種語言時工作人員調整過的總堂數存在 cards.pool，
+    多種語言時各語言的調整存在 card_group_pools。"""
+    if subs is None:
+        subs = c.execute('SELECT * FROM card_subjects WHERE card_id=?', (card['id'],)).fetchall()
+    gmap = _grp_map(c)
+    groups = {}
+    for x in subs:
+        if x['quota'] is None:
+            continue
+        g = groups.setdefault(gmap.get(x['subject_id'], ''), dict(quota=0, used=0))
+        g['quota'] += x['quota'] or 0
+        g['used'] += x['used'] or 0
+    if not groups:
+        return []
+    over = {}
+    if len(groups) == 1:
+        pool = card['pool'] if 'pool' in card.keys() else None
+        if pool is not None:
+            over[next(iter(groups))] = pool
+    else:
+        over = {r['grp']: r['total'] for r in c.execute('SELECT grp, total FROM card_group_pools WHERE card_id=?', (card['id'],))}
+    order = {'英文': 0, '日文': 1, '韓文': 2, '雲端': 9}
+    out = []
+    for grp, g in sorted(groups.items(), key=lambda kv: (order.get(kv[0], 5), kv[0])):
+        total = over[grp] if over.get(grp) is not None else g['quota']
+        out.append(dict(grp=grp or '其他', key=grp, total=total, used=g['used'], left=total - g['used']))
+    return out
+
+
+def set_group_total(c, card, grp, total):
+    """工作人員調整某語言（或單一語言方案的整張卡）的總堂數。"""
+    if len(group_pools(c, card)) <= 1:
+        c.execute('UPDATE cards SET pool=? WHERE id=?', (total, card['id']))
+    else:
+        c.execute('INSERT OR REPLACE INTO card_group_pools (card_id, grp, total) VALUES (?,?,?)', (card['id'], grp, total))
+
+
+def pool_numbers(card, subs, c=None):
+    """方案卡的總堂數：回 (總堂數, 已用)＝各語言堂數池加總。總堂數 None＝這張卡沒有限堂數的科目（全部不限）。"""
+    own = c is None
+    c = c or conn()
+    try:
+        gs = group_pools(c, card, subs)
+    finally:
+        if own:
+            c.close()
+    if not gs:
         return None, 0
-    used = sum(s['used'] or 0 for s in limited)
-    pool = card['pool'] if 'pool' in card.keys() else None
-    total = pool if pool is not None else sum(s['quota'] for s in limited)
-    return total, used
+    return sum(g['total'] for g in gs), sum(g['used'] for g in gs)
 
 
-def pool_left(c, card_id):
-    """某張方案卡總堂數池剩幾堂（None＝全部科目不限）。"""
+def pool_left(c, card_id, subject_id=None):
+    """某張方案卡剩幾堂（None＝不限）。給 subject_id 時看那一科所屬語言的堂數池（合併方案英文、日文分開算）。"""
     card = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
-    subs = c.execute('SELECT * FROM card_subjects WHERE card_id=?', (card_id,)).fetchall()
-    total, used = pool_numbers(card, subs)
-    return None if total is None else total - used
+    gs = group_pools(c, card)
+    if not gs:
+        return None
+    if subject_id is not None:
+        grp = _grp_map(c).get(subject_id, '')
+        g = next((x for x in gs if x['key'] == grp), None)
+        if g is not None:
+            return g['left']
+        if len(gs) == 1:
+            return gs[0]['left']
+        return 0
+    return sum(g['left'] for g in gs)
 
 
 def subject_level(sub):
@@ -752,14 +814,14 @@ def usable_card(c, lid, subject_id, day, need):
     for r in rows:
         if r['quota'] is None:
             return r['id'], True
-    cid = pool_card(c, lid, day, need, [r['id'] for r in rows])
+    cid = pool_card(c, lid, day, need, [r['id'] for r in rows], subject_id)
     return (cid, False) if cid else (None, '堂數不足')
 
 
-def pool_card(c, lid, day, need, prefer=()):
-    """prefer（含該科目的方案卡）裡第一張總堂數還夠 need 堂的。不會改扣學員的其他方案。沒有回 None。"""
+def pool_card(c, lid, day, need, prefer=(), subject_id=None):
+    """prefer（含該科目的方案卡）裡第一張（該科所屬語言的）堂數還夠 need 堂的。不會改扣學員的其他方案。沒有回 None。"""
     for cid in prefer:
-        left = pool_left(c, cid)
+        left = pool_left(c, cid, subject_id)
         if left is not None and left >= need:
             return cid
     return None
@@ -1047,7 +1109,7 @@ def roll(co, day):
         if card_id:
             c = conn()
             try:
-                left = None if info is True else pool_left(c, card_id)
+                left = None if info is True else pool_left(c, card_id, co['subject_id'])
             finally:
                 c.close()
             plan = q1('SELECT plan_name FROM cards WHERE id=?', (card_id,))['plan_name']
@@ -1655,7 +1717,7 @@ def sign_rows(co, day, items):
             c = conn()
             try:
                 card_id, info = usable_card(c, it['ref'], co['subject_id'], day, co['deduct'])
-                r['left'] = ('不限' if info is True else f'剩 {pool_left(c, card_id)} 堂') if card_id else info
+                r['left'] = ('不限' if info is True else f"剩 {pool_left(c, card_id, co['subject_id'])} 堂") if card_id else info
             finally:
                 c.close()
         elif it['kind'] == 'o' and it.get('ref'):
@@ -2684,18 +2746,22 @@ def learner_page(lid):
                 if not card:
                     abort(404)
                 subs = c.execute('SELECT * FROM card_subjects WHERE card_id=?', (card_id,)).fetchall()
-                total, used = pool_numbers(card, subs)
+                gs = group_pools(c, card, subs)
+                g = next((x for x in gs if x['key'] == request.form.get('grp', '')), gs[0] if len(gs) == 1 else None)
                 left = int(raw) if raw.isdigit() else None
                 if not reason:
                     flash('調整堂數請填原因', 'warn')
-                elif total is None:
+                elif not gs:
                     flash('這張方案的科目都是不限堂數，請先加入限堂數的科目', 'warn')
+                elif g is None:
+                    flash('請選擇要調整哪一種語言的堂數', 'warn')
                 elif left is None or left > 999:
                     flash('剩餘堂數請填 0～999', 'warn')
                 else:
-                    c.execute('UPDATE cards SET pool=? WHERE id=?', (used + left, card_id))
-                    log(c, lid, '堂數調整', f"「{card['plan_name']}」總剩餘 {max(0, total - used)} → {left} 堂（原因：{reason}）")
-                    flash('已調整總堂數', 'ok')
+                    set_group_total(c, card, g['key'], g['used'] + left)
+                    lab = f"{g['grp']}" if len(gs) > 1 else '總'
+                    log(c, lid, '堂數調整', f"「{card['plan_name']}」{lab}剩餘 {max(0, g['left'])} → {left} 堂（原因：{reason}）")
+                    flash('已調整堂數', 'ok')
             elif act == 'unlimit':
                 card_id, sub = request.form.get('card', type=int), request.form.get('subject', type=int)
                 cs = c.execute('SELECT cs.*, cards.learner_id, cards.plan_name FROM card_subjects cs JOIN cards ON cards.id=cs.card_id WHERE cs.card_id=? AND cs.subject_id=?',
@@ -2707,18 +2773,20 @@ def learner_page(lid):
                     flash('調整堂數請填原因', 'warn')
                 elif to_unlimited != (cs['quota'] is None):
                     card = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
-                    subs = c.execute('SELECT * FROM card_subjects WHERE card_id=?', (card_id,)).fetchall()
-                    total, used = pool_numbers(card, subs)
+                    grp = _grp_map(c).get(sub, '')
+                    g = next((x for x in group_pools(c, card) if x['key'] == grp), None)
                     name = c.execute('SELECT name FROM subjects WHERE id=?', (sub,)).fetchone()['name']
-                    # 總剩餘堂數不變：改不限時把該科已上的堂數移出池子；改回共用池時再加回
+                    # 該語言剩餘堂數不變：改不限時把該科已上的堂數移出池子；改回共用池時再加回
                     if to_unlimited:
                         c.execute('UPDATE card_subjects SET quota=NULL WHERE card_id=? AND subject_id=?', (card_id, sub))
-                        if total is not None:
-                            c.execute('UPDATE cards SET pool=? WHERE id=?', (total - (cs['used'] or 0), card_id))
+                        if g is not None:
+                            card = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
+                            set_group_total(c, card, grp, g['total'] - (cs['used'] or 0))
                         log(c, lid, '堂數調整', f'{name} 改為不限堂數、不扣總堂數池（原因：{reason}）')
                     else:
                         c.execute('UPDATE card_subjects SET quota=0 WHERE card_id=? AND subject_id=?', (card_id, sub))
-                        c.execute('UPDATE cards SET pool=? WHERE id=?', ((total or 0) + (cs['used'] or 0), card_id))
+                        card = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
+                        set_group_total(c, card, grp, (g['total'] if g else 0) + (cs['used'] or 0))
                         log(c, lid, '堂數調整', f'{name} 改為從總堂數池扣堂（原因：{reason}）')
                     flash('已調整', 'ok')
             elif act == 'add_subject':
@@ -2727,9 +2795,13 @@ def learner_page(lid):
                 card = c.execute('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid)).fetchone()
                 if card and sub:
                     quota = int(raw) if raw.isdigit() else None
-                    if card['pool'] is not None and quota is not None:
+                    grp = _grp_map(c).get(sub, '')
+                    g = next((x for x in group_pools(c, card) if x['key'] == grp), None)
+                    overridden = (card['pool'] is not None if len(group_pools(c, card)) <= 1 else
+                                  c.execute('SELECT 1 FROM card_group_pools WHERE card_id=? AND grp=?', (card_id, grp)).fetchone())
+                    if g is not None and overridden and quota is not None:
                         old = c.execute('SELECT quota FROM card_subjects WHERE card_id=? AND subject_id=?', (card_id, sub)).fetchone()
-                        c.execute('UPDATE cards SET pool=? WHERE id=?', (card['pool'] + quota - ((old['quota'] or 0) if old else 0), card_id))
+                        set_group_total(c, card, grp, g['total'] + quota - ((old['quota'] or 0) if old else 0))
                     c.execute('INSERT OR REPLACE INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,?,COALESCE((SELECT used FROM card_subjects WHERE card_id=? AND subject_id=?),0))',
                               (card_id, sub, quota, card_id, sub))
                     name = c.execute('SELECT name FROM subjects WHERE id=?', (sub,)).fetchone()['name']
@@ -2902,6 +2974,7 @@ def import_rows(text, commit=False):
                               (card_id, sid, None if left is None else used + left, used))
                 if counts:
                     c.execute('UPDATE cards SET pool=NULL WHERE id=?', (card_id,))
+                    c.execute('DELETE FROM card_group_pools WHERE card_id=?', (card_id,))
                     log(c, lid, '堂數調整', '匯入剩餘堂數：' + row.get('各科剩餘堂數', ''))
         if not commit:
             c.rollback()
@@ -3346,7 +3419,7 @@ def cloud_charge(c, lid, video):
         cs = c.execute('SELECT * FROM card_subjects WHERE card_id=? AND subject_id=?', (r['id'], sid)).fetchone()
         if not CLOUD_DEDUCT or cs['quota'] is None:
             return r['id'], sid, False, None
-        cid = pool_card(c, lid, today(), 1, [r['id']])
+        cid = pool_card(c, lid, today(), 1, [r['id']], sid)
         if cid:
             return cid, sid, True, None
     return None, None, False, '堂數不足：雲端堂數已用完，或方案不含這一科的雲端課程，請洽櫃台。'

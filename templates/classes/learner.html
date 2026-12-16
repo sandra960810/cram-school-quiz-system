@@ -47,9 +47,11 @@
                     {% if not ro %}
                     <details class="cx-more"><summary>調整這張方案</summary>
                         {% if c.has_pool %}<form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="pool"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
-                            <input type="text" name="left" inputmode="numeric" placeholder="總剩餘改成幾堂（目前 {{ c.total_left }}）" required>
+                            {% if c.groups|length > 1 %}<select name="grp" required aria-label="調整哪一種語言">{% for g in c.groups %}<option value="{{ g.key }}">{{ g.grp }}（目前剩 {{ g.left }}）</option>{% endfor %}</select>
+                            <input type="text" name="left" inputmode="numeric" placeholder="剩餘改成幾堂" required>
+                            {% else %}<input type="text" name="left" inputmode="numeric" placeholder="總剩餘改成幾堂（目前 {{ c.total_left }}）" required>{% endif %}
                             <input type="text" name="reason" placeholder="原因（必填）" required>
-                            <button class="cx-btn sm dark">改總剩餘堂數</button></form>{% endif %}
+                            <button class="cx-btn sm dark">{{ '改剩餘堂數' if c.groups|length > 1 else '改總剩餘堂數' }}</button></form>{% endif %}
                         <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="unlimit"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
                             <select name="subject">{% for s in c.subjects %}<option value="{{ s.subject_id }}">{{ s.name }}（目前{{ '不限堂數' if s.quota is none else '從總堂數扣' }}）</option>{% endfor %}</select>
                             <select name="to"><option value="unlimited">改為不限堂數</option><option value="pool">改為從總堂數扣</option></select>

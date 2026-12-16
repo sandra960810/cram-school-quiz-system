@@ -33,6 +33,8 @@
     {% if pool %}<div class="sa-w-bar"><i style="width: {{ [[(100 * lf / tq) if tq else 0, 0]|max, 100]|min }}%"></i></div>{% endif %}
     <div class="sa-w-meta">
         <span>{{ on|length }} 個有效方案加總・各方案分開扣，上課僅扣含該科目的方案{% if pool %}；剩餘＝總堂數－已上 {{ pool|sum(attribute='attended') }} 堂－缺課 {{ pool|sum(attribute='absent') }} 堂{% endif %}</span>
+        {% set gl = {} %}{% for c in pool %}{% for g in c.groups %}{% set _ = gl.update({g.grp: gl.get(g.grp, 0) + [g.left, 0]|max}) %}{% endfor %}{% endfor %}
+        {% if gl|length > 1 %}<span class="mk">{% for k, v in gl.items() %}{{ k }}剩 {{ v }} 堂{{ '・' if not loop.last }}{% endfor %}（各語言分開扣）</span>{% endif %}
         {% if mk %}<span class="mk">補課期間：{{ mk.plan_name }} 已於 {{ mk.end_date }} 結束，剩餘堂數可補課至 {{ mk.makeup_until }}（剩 {{ mk.makeup_left }} 天）</span>{% endif %}
         {% if soon %}<span>最近到期 {{ soon.end_date }}（剩 {{ soon.days_left }} 天）</span>{% endif %}
         {% if unlim %}<span>不限堂數：{{ unlim|join('、') }}</span>{% endif %}

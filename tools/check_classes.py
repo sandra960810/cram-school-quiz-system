@@ -136,12 +136,12 @@ r = amy.post('/admin/classes/learner/new', data=dict(csrf='tok-amy', name='測�
 check(r.status_code == 302, '新增學員')
 L = q1("SELECT * FROM learners WHERE email='cls-test@example.com'")
 lid = L['id']
-# 自己建一個測試方案：Conversation 3 堂、Reading 不限、韓文初級班(1級) 4 堂
+# 自己建一個測試方案：Conversation 3 堂、Reading 不限、Grammar 4 堂
 sid = {s['name']: s['id'] for s in classes.subjects()}
 r = amy.post('/admin/classes/plan/new', data={'csrf': 'tok-amy', 'name': '測試方案', 'grp': '測試', 'unit': 'm', 'length': '3', 'active': '1',
                                               'can_leave': '1', f"s_{sid['Conversation']}": '1', f"q_{sid['Conversation']}": '3',
                                               f"s_{sid['Reading']}": '1', f"q_{sid['Reading']}": '',
-                                              f"s_{sid['韓文初級班(1級)']}": '1', f"q_{sid['韓文初級班(1級)']}": '4'})
+                                              f"s_{sid['Grammar']}": '1', f"q_{sid['Grammar']}": '4'})
 tp = q1("SELECT * FROM plans WHERE name='測試方案'")
 check(r.status_code == 302 and tp, '新增方案')
 start = T - timedelta(days=20)
@@ -160,7 +160,7 @@ def mk_course(name, subject, weekday, deduct, sd=None, modes=('線上', '台北�
 
 wd = T.weekday()
 c_conv = mk_course('測試會話', 'Conversation', wd, 1)
-c_kor = mk_course('測試韓文', '韓文初級班(1級)', wd, 2)
+c_kor = mk_course('測試文法', 'Grammar', wd, 2)
 c_read = mk_course('測試閱讀', 'Reading', wd, 1)
 c_jp = mk_course('測試日文', 'N5日文初級班初級一', wd, 2)
 for cid in (c_conv, c_kor, c_read, c_jp):
@@ -191,8 +191,8 @@ day = T.isoformat()
 for cid in (c_conv, c_kor, c_read):
     amy.post(f'/admin/classes/roll/{cid}', data=dict(csrf='tok-amy', action='checkin', lid=lid, day=day))
 check(left('Conversation') == 7 - 3, '總堂數池 = Conversation 3 ＋ 韓文 4 = 7 堂，兩科報到共扣 3 堂（7 → 4）')
-check(used('Conversation') == 1 and used('韓文初級班(1級)') == 2, '各科記下已上幾堂（Conversation 1、3 小時韓文課 2）')
-check(left('Conversation') == left('韓文初級班(1級)'), '兩科看到的是同一個總堂數池')
+check(used('Conversation') == 1 and used('Grammar') == 2, '各科記下已上幾堂（Conversation 1、3 小時文法課 2）')
+check(left('Conversation') == left('Grammar'), '兩科看到的是同一個總堂數池')
 check(left('Reading') is None and q1('SELECT deducted FROM attendance WHERE course_id=?', (c_read,))['deducted'] == 0, 'Reading 不限堂數不扣')
 r = amy.post(f'/admin/classes/roll/{c_jp}', data=dict(csrf='tok-amy', action='checkin', lid=lid, day=day), follow_redirects=True)
 check(not q1('SELECT 1 FROM attendance WHERE course_id=?', (c_jp,)) and '沒有含這一科的有效方案' in body(r), '方案沒有的科目報到被擋下並說明原因')
@@ -200,22 +200,48 @@ r = amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='
 check(q1('SELECT COUNT(*) n FROM attendance WHERE course_id=? AND cancelled_at IS NULL', (c_conv,))['n'] == 1, '同一堂不會重複報到')
 att = q1('SELECT id FROM attendance WHERE course_id=? AND cancelled_at IS NULL', (c_kor,))
 amy.post(f'/admin/classes/roll/{c_kor}', data=dict(csrf='tok-amy', action='cancel', att=att['id'], day=day))
-check(left('韓文初級班(1級)') == 6, '取消報到補回 2 堂（總堂數 4 → 6）')
+check(left('Grammar') == 6, '取消報到補回 2 堂（總堂數 4 → 6）')
 print('總堂數池：科目之間互補')
 with classes.Tx() as c:
     c.execute('UPDATE card_subjects SET used=5 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
     ok_id, _info = classes.usable_card(c, lid, sid['Conversation'], T, 1)
     check(ok_id == card['id'] and classes.pool_left(c, card['id']) == 2,
-          'Conversation 已上 5 堂（超過方案原本給的 3 堂）仍可用韓文的堂數繼續上')
+          'Conversation 已上 5 堂（超過方案原本給的 3 堂）仍可用同方案 Grammar 的堂數繼續上（同語言共用）')
     c.execute('UPDATE card_subjects SET used=7 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
-    bad, why = classes.usable_card(c, lid, sid['韓文初級班(1級)'], T, 2)
+    bad, why = classes.usable_card(c, lid, sid['Grammar'], T, 2)
     check(bad is None and why == '堂數不足', '總堂數用完時，任一科都不能再扣')
     c.execute('UPDATE card_subjects SET used=1 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
+print('合併方案依語言分開扣（2026-12-16）')
+with classes.Tx() as c:
+    pj = c.execute("SELECT id FROM plans WHERE name='TE全方位192堂+JPN5-N3'").fetchone()
+    lidj = c.execute("INSERT INTO learners (name, phone, created_at) VALUES ('雙修測試', '0900000006', ?)", (classes.now_str(),)).lastrowid
+    cardj = classes.give_plan(c, lidj, pj['id'], T - timedelta(days=1), T + timedelta(days=300))
+    cj = c.execute('SELECT * FROM cards WHERE id=?', (cardj,)).fetchone()
+    gs = {g['grp']: g for g in classes.group_pools(c, cj)}
+    check(gs['英文']['total'] == 192 and gs['日文']['total'] == 174, '英文 192 堂、日文 174 堂分開計算')
+    c.execute('UPDATE card_subjects SET used=192 WHERE card_id=? AND subject_id=?', (cardj, sid['Conversation']))
+    bad, why = classes.usable_card(c, lidj, sid['Grammar'], T, 1)
+    check(bad is None and why == '堂數不足', '英文用完時不能借日文的堂數')
+    got, _u = classes.usable_card(c, lidj, sid['N5日文初級班初級一'], T, 1)
+    check(got == cardj and classes.pool_left(c, cardj, sid['N5日文初級班初級一']) == 174, '日文照樣可以上、看自己的堂數')
+    classes.set_group_total(c, cj, '日文', 100)
+    check(classes.pool_left(c, cardj, sid['N4日文進階班進階一']) == 100 and classes.pool_left(c, cardj, sid['Grammar']) == 0, '可單獨調整某一語言的堂數')
+_cj = next(x for x in classes.cards_of(lidj) if x['id'] == cardj)
+check(len(_cj['groups']) == 2 and _cj['total_left'] == 100, '方案卡列出各語言的剩餘堂數')
+_b = body(amy.get(f'/admin/classes/learner/{lidj}'))
+check('依語言分開計算' in _b and 'cx-gpool' in _b, '學員頁顯示各語言分開的堂數')
+r = amy.post(f'/admin/classes/learner/{lidj}', data=dict(csrf='tok-amy', action='pool', card=cardj, grp='英文', left='10', reason='測試'))
+with classes.Tx() as c:
+    check(classes.pool_left(c, cardj, sid['Grammar']) == 10 and classes.pool_left(c, cardj, sid['N5日文初級班初級一']) == 100, '學員頁調整英文剩餘堂數，不影響日文')
+    for tb in ('card_subjects WHERE card_id=?', 'card_group_pools WHERE card_id=?', 'cards WHERE id=?'):
+        c.execute('DELETE FROM ' + tb, (cardj,))
+    c.execute('DELETE FROM logs WHERE learner_id=?', (lidj,))
+    c.execute('DELETE FROM learners WHERE id=?', (lidj,))
 print('不同方案不共用堂數（2026-12-16 使用者更正）')
 with classes.Tx() as c:
     p2 = c.execute("SELECT p.id FROM plans p WHERE p.active=1 AND NOT EXISTS (SELECT 1 FROM plan_subjects ps WHERE ps.plan_id=p.id AND ps.subject_id IN (?,?)) "
                    "AND EXISTS (SELECT 1 FROM plan_subjects ps WHERE ps.plan_id=p.id AND ps.quota > 0) LIMIT 1",
-                   (sid['Conversation'], sid['韓文初級班(1級)'])).fetchone()['id']
+                   (sid['Conversation'], sid['Grammar'])).fetchone()['id']
     card2 = classes.give_plan(c, lid, p2, T - timedelta(days=1), T + timedelta(days=400))
     left2 = classes.pool_left(c, card2)
     c.execute('UPDATE card_subjects SET used=7 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
@@ -359,7 +385,7 @@ check('總堂數扣除' in h, '說明文字改成從總堂數扣除')
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='pool', card=card['id'], left='3', reason=''))
 check(left('Conversation') == 6, '改總剩餘堂數沒填原因不會改')
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='pool', card=card['id'], left='3', reason='測試'))
-check(left('Conversation') == 3 and left('韓文初級班(1級)') == 3, '改總剩餘堂數（填原因），各科共用')
+check(left('Conversation') == 3 and left('Grammar') == 3, '改總剩餘堂數（填原因），各科共用')
 check(q1("SELECT 1 FROM logs WHERE learner_id=? AND text LIKE '%總剩餘 6 → 3 堂%'", (lid,)) is not None, '學員紀錄寫下總堂數調整')
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='unlimit', card=card['id'], subject=sid['Reading'], to='pool', reason='測試'))
 check(left('Reading') == 3, '不限堂數的科目改為從總堂數扣，總剩餘不變')
@@ -377,7 +403,7 @@ Student, db = site.Student, site.db
 with app.app_context():
     st = Student.query.filter(db.func.lower(Student.email) == 'cls-test@example.com').first()
     check(st is not None and st.status == 'pending' and st.password_hash is None, '加方案後自動建立 AI學習系統開通申請（待校區設定）')
-    check(st is not None and set(json.loads(st.courses)) == {'toeic', 'korean'}, '依購課帶入報名課程（英文科目→多益全方位、韓文）')
+    check(st is not None and set(json.loads(st.courses)) == {'toeic'}, '依購課帶入報名課程（英文科目→多益全方位）')
     st_id = st.id
 check(q1('SELECT student_id FROM learners WHERE id=?', (lid,))['student_id'] == st_id, '學員記下 AI學習系統帳號')
 r = amy.get(f'/admin/students/{st_id}')
@@ -470,10 +496,10 @@ print('雲端補課')
 missed, ahead = classes.makeup_options(lid)
 past = [x for x in missed if x['id'] == c_kor]
 check(any(x['day'] == T for x in past), '今天已開始、沒報到的韓文課列在「缺課，可以補看」')
-before = left('韓文初級班(1級)')
+before = left('Grammar')
 r = stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_kor, day=day), follow_redirects=True)
 a = q1('SELECT * FROM attendance WHERE course_id=? AND learner_id=? AND cancelled_at IS NULL', (c_kor, lid))
-check(a and a['mode'] == '雲端補課' and before == 3 and left('韓文初級班(1級)') == before - 2, '學生自己改雲端補課：記成上課並扣 2 堂，不用工作人員')
+check(a and a['mode'] == '雲端補課' and before == 3 and left('Grammar') == before - 2, '學生自己改雲端補課：記成上課並扣 2 堂，不用工作人員')
 check('觀看錄影' in body(r), '改完看得到錄影連結')
 r = amy.get(f'/admin/classes/roll/{c_kor}?day={day}')
 check('雲端補課' in body(r), '老師的點名單顯示這位學生改雲端補課')
@@ -947,7 +973,7 @@ check('A 教室' in body(amy.get(f'/admin/classes/course/{c_conv}')), '課程頁
 check('列印課表' in body(amy.get('/admin/classes/timetable')), '課表頁有列印課表按鈕')
 _b = body(amy.get('/admin/classes/timetable/print?branch=台北站前校'))
 check('台北站前校課表' in _b and '測試會話' in _b and 'A 教室' in _b and '同步線上：<b style="color:var(--campus-on)">Zoom 1 號會議室</b>' in _b, '校區課表標出教室與同步線上會議室')
-check('測試韓文' in _b and '教室未設定' in _b, '尚未設定教室的課標「教室未設定」')
+check('測試文法' in _b and '教室未設定' in _b, '尚未設定教室的課標「教室未設定」')
 _b = body(amy.get('/admin/classes/timetable/print?branch=線上'))
 check('線上課表' in _b and 'Zoom 1 號會議室' in _b and '會議 ID 123 456 7890' in _b, '線上課表標出會議室與會議號碼')
 check(f'cp{classes.campus_tone("台北站前校")}">台北站前</span> A 教室' in _b, '線上課表標出同步上課的實體校區（校區顏色）與教室')
