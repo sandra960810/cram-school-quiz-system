@@ -926,13 +926,23 @@ check(kate.get(f'/dashboard/{st_id}').status_code == 302, '教師不能預覽學
 r = kate.get(f'/admin/classes/course/{c_conv}')
 check(r.status_code == 200 and '課程單元' in body(r) and '新增單元' in body(r) and 'id="addform"' not in body(kate.get(f'/admin/classes/course/{c_conv}?tab=students')),
       '教師在課程頁可以新增單元、不能加減學員')
-kate.post(f'/admin/classes/course/{c_conv}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': 'Unit 1 講義', 'note': '預習',
+kate.post(f'/admin/classes/course/{c_conv}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': 'Unit 1 講義', 'note': '預習', 'day': T.isoformat(),
                                                    'file': (io.BytesIO(b'%PDF-1.4 test'), 'unit1.pdf')}, content_type='multipart/form-data')
 un = q1("SELECT * FROM course_units WHERE title='Unit 1 講義'")
 check(un and un['file_name'] == 'unit1.pdf' and os.path.exists(os.path.join(classes.unit_dir(), un['file'])), '教師上傳講義')
-kate.post(f'/admin/classes/course/{c_conv}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '壞檔',
+kate.post(f'/admin/classes/course/{c_conv}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '壞檔', 'day': T.isoformat(),
                                                    'file': (io.BytesIO(b'MZ'), 'x.exe')}, content_type='multipart/form-data')
 check(not q1("SELECT 1 FROM course_units WHERE title='壞檔'"), '不接受的檔案類型被擋下')
+check(un and un['day'] == T.isoformat(), '講義記下上課日期')
+kate.post(f'/admin/classes/course/{c_conv}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '沒選日期', 'note': 'x'})
+check(not q1("SELECT 1 FROM course_units WHERE title='沒選日期'"), '沒選上課日期被擋下')
+kate.post(f'/admin/classes/course/{c_conv}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '日期錯', 'note': 'x', 'day': (T + timedelta(days=1)).isoformat()})
+check(not q1("SELECT 1 FROM course_units WHERE title='日期錯'"), '上課日期不是這門課的星期被擋下')
+kate.post(f'/admin/classes/course/{c_conv}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '下週講義', 'note': '下週用', 'day': (T + timedelta(days=7)).isoformat()})
+check(q1("SELECT 1 FROM course_units WHERE title='下週講義'"), '老師可以先上傳之後日期的講義')
+check([u['title'] for u in classes.course_units(c_conv, day=T)] == ['Unit 1 講義'], '當天點名與列印只列那一天的講義')
+with classes.Tx() as c:
+    c.execute("DELETE FROM course_units WHERE title='下週講義'")
 r = kate.post(f'/admin/classes/course/{c_conv}', data=dict(csrf='tok-kate', action='remove', lid=lid))
 check(r.status_code == 403 and q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (lid, c_conv)), '教師不能移出學員')
 check(kate.get(f'/admin/classes/course/{c_conv}/edit').status_code == 302, '教師不能修改課程設定')
@@ -941,7 +951,7 @@ check('Unit 1 講義' in body(r) and '講義' in body(r), '學生「課程」頁
 r = stu.get(f"/classes/{st_id}/unit/{un['id']}/file")
 check(r.status_code == 200 and r.data.startswith(b'%PDF') and 'unit1.pdf' in r.headers.get('Content-Disposition', ''), '學生下載講義')
 check(q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='講義下載'", (lid,)), '下載講義記在學員紀錄')
-kate.post(f'/admin/classes/course/{c_jp}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '日文講義', 'video_url': 'https://youtu.be/abcdefghijk'})
+kate.post(f'/admin/classes/course/{c_jp}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '日文講義', 'day': T.isoformat(), 'video_url': 'https://youtu.be/abcdefghijk'})
 uj = q1("SELECT * FROM course_units WHERE title='日文講義'")
 with classes.Tx() as c:
     c.execute('UPDATE enrollments SET removed_at=? WHERE learner_id=? AND course_id=?', (classes.now_str(), lid, c_jp))

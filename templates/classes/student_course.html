@@ -74,7 +74,7 @@
     <section class="cx-card sc-box">
         <h2>{{ icon('file') }} 課程單元・講義</h2>
         {% if units %}<ul class="cs-units">{% for u in units %}<li>
-            <span class="t"><b>{{ u.title }}</b>{% if u.note %}<small>{{ u.note }}</small>{% endif %}</span>
+            <span class="t"><b>{% if u.day %}{{ u.day[5:7]|int }}/{{ u.day[8:]|int }} {% endif %}{{ u.title }}</b>{% if u.note %}<small>{{ u.note }}</small>{% endif %}</span>
             <span class="a">{% if u.video_url %}<a class="cx-btn sm" href="{{ u.video_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 影片</a>{% endif %}
             {% if u.file %}<a class="cx-btn sm dark" href="{{ url_for('cls.unit_file', student_id=student.id, uid=u.id) }}">{{ icon('download') }} 講義</a>{% endif %}</span></li>{% endfor %}</ul>
         {% else %}<p class="cx-muted" style="margin:0">老師尚未上傳講義。</p>{% endif %}

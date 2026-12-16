@@ -23,13 +23,20 @@
                 <a class="{{ 'on' if tab != 'students' }}" href="{{ url_for('cls.course_page', course_id=co.id, tab='units') }}">課程單元<span class="n">{{ units|selectattr('active')|list|length }}</span></a>
                 {% if not teacher %}<a class="{{ 'on' if tab == 'students' }}" href="{{ url_for('cls.course_page', course_id=co.id, tab='students') }}">班級學生<span class="n">{{ members|length }}</span></a>{% endif %}
             </nav>
+            {% macro day_select(cur, req=false) -%}
+                <select name="day" {{ 'required' if req }}>{% if not req %}<option value="" {{ 'selected' if not cur }}>不限日期（每堂都適用）</option>{% endif %}
+                    {% set ds = unit_days[0]|map('string')|list %}
+                    {% if cur and cur not in ds %}<option value="{{ cur }}" selected>{{ cur[5:7]|int }}/{{ cur[8:]|int }}（週{{ co.wd }}）</option>{% endif %}
+                    {% for d in unit_days[0] %}<option value="{{ d.isoformat() }}" {{ 'selected' if d.isoformat() == cur }}>{{ d.month }}/{{ d.day }}（週{{ co.wd }}）{{ '・今天' if d.isoformat() == today }}</option>{% endfor %}
+                </select>
+            {%- endmacro %}
             {% if tab != 'students' %}
             <div class="cx-card">
                 <h2>{{ icon('file') }} 課程單元 <span class="r cx-muted">{{ '講義、影片；選這門課的學生可在「課程」頁下載' if teacher else '講義由老師上傳，工作人員負責列印' }}</span></h2>
                 {% if not teacher %}<p class="cx-copies">{% if last %}{{ icon('printer') }} 建議列印 <b>{{ last.copies }}</b> 份<span class="cx-muted">（上次上課 {{ last.day[5:] }} 共 {{ last.n }} 人，份數＝人數－1）</span>{% else %}<span class="cx-muted">尚無上次上課紀錄，請依選課人數（{{ members|length }} 人）斟酌列印份數。</span>{% endif %}</p>{% endif %}
                 {% if units %}<div class="cl-list">{% for u in units %}
                 <div class="cl-row {{ 'off' if not u.active }}">
-                    <div class="ep">單元<b>{{ loop.index }}</b></div>
+                    <div class="ep">{% if u.day %}{{ '今天' if u.day == today else '週' ~ co.wd }}<b>{{ u.day[5:7]|int }}/{{ u.day[8:]|int }}</b>{% else %}不限日期<b>—</b>{% endif %}</div>
                     <div class="m"><div class="nm">{{ u.title }} {% if not u.active %}<span class="cx-chip">已下架</span>{% endif %}</div>
                         <div class="meta">{% if u.file %}講義：{{ u.file_name }}（{{ '%.1f'|format((u.size or 0) / 1048576) }} MB）{% endif %}{% if u.file and u.video_url %}・{% endif %}{% if u.video_url %}影片連結{% endif %}{% if u.note %}・{{ u.note }}{% endif %}・{{ (u.created_at or '')[:10] }} {{ u.created_by }}</div></div>
                     <div class="acts">
@@ -41,7 +48,7 @@
                     {% if teacher %}<details><summary class="cx-muted" style="cursor:pointer;font-size:13px">修改</summary>
                         <form method="post" enctype="multipart/form-data" class="cx-form cl-edit">{{ m.csrf() }}<input type="hidden" name="action" value="unit_edit"><input type="hidden" name="id" value="{{ u.id }}">
                             <div class="grid"><div><label class="f">單元名稱</label><input type="text" name="title" value="{{ u.title }}" maxlength="100" required></div>
-                                <div><label class="f">順序</label><input type="number" name="sort" value="{{ u.sort }}" min="0" max="999"></div></div>
+                                <div><label class="f">上課日期</label>{{ day_select(u.day) }}</div></div>
                             <div class="grid"><div><label class="f">影片連結 <span class="cx-muted">（選填）</span></label><input type="url" name="video_url" value="{{ u.video_url }}" placeholder="https://"></div>
                                 <div><label class="f">換新講義 <span class="cx-muted">（選填）</span></label><input type="file" name="file">{% if u.file %}<label class="cx-check" style="margin-top:4px"><input type="checkbox" name="drop_file" value="1"> 移除目前的講義</label>{% endif %}</div></div>
                             <label class="f">說明</label><input type="text" name="note" value="{{ u.note }}" maxlength="300">
@@ -52,8 +59,9 @@
             {% if teacher %}
             <form method="post" enctype="multipart/form-data" class="cx-card cx-form" id="unit-add">{{ m.csrf() }}<input type="hidden" name="action" value="unit_add">
                 <h2>{{ icon('download') }} 新增單元・上傳講義</h2>
-                <div class="grid"><div><label class="f">單元名稱</label><input type="text" name="title" maxlength="100" required placeholder="例如：Unit 3 Travel"></div>
-                    <div><label class="f">說明 <span class="cx-muted">（選填）</span></label><input type="text" name="note" maxlength="300" placeholder="例如：課前請先預習第 2 頁"></div></div>
+                <div class="grid"><div><label class="f">上課日期 <span class="cx-muted">（這份講義是哪一堂用的）</span></label>{{ day_select(unit_days[1].isoformat() if unit_days[1] else '', true) }}</div>
+                    <div><label class="f">單元名稱</label><input type="text" name="title" maxlength="100" required placeholder="例如：Unit 3 Travel"></div></div>
+                <label class="f">說明 <span class="cx-muted">（選填）</span></label><input type="text" name="note" maxlength="300" placeholder="例如：課前請先預習第 2 頁">
                 <div class="grid"><div><label class="f">講義檔 <span class="cx-muted">（{{ unit_exts }}，上限 {{ unit_max }} MB）</span></label><input type="file" name="file"></div>
                     <div><label class="f">影片連結 <span class="cx-muted">（選填）</span></label><input type="url" name="video_url" placeholder="https://"></div></div>
                 <button class="cx-btn go" style="margin-top:12px">{{ icon('check-circle') }} 新增單元</button>
