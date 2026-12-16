@@ -580,9 +580,10 @@ def pool_left(c, card_id):
 
 
 def usable_card(c, lid, subject_id, day, need):
-    """報到要扣哪一張卡。學員所有有效方案的堂數共用（2026-12-15 使用者要求「購買不同科目或不同方案，課程數都可以互用」）：
-    ①要有一張當天有效的方案含這一科（才算買了這一科）；該科在那張方案不限堂數 → 不扣。
-    ②扣堂：先扣含這一科的方案，用完再扣學員其他有效方案的總堂數；同一順位先到期的先扣。回 (card_id, 不限?) 或 (None, 原因)。"""
+    """報到要扣哪一張卡。同一張方案卡的科目共用該方案的總堂數，**不同方案不互相借用**
+    （2026-12-16 使用者更正「方案不能共用堂數」，取代 12-15 的跨方案共用）：
+    ①要有一張當天有效的方案含這一科；該科在那張方案不限堂數 → 不扣。
+    ②只扣含這一科的方案（先到期的先）；那些方案的堂數都不夠時擋下。回 (card_id, 不限?) 或 (None, 原因)。"""
     d = day.isoformat()
     rows = c.execute('SELECT cards.id, cards.end_date, cs.quota FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
                      'WHERE cards.learner_id=? AND cards.active=1 AND cs.subject_id=? AND COALESCE(cs.lent,0)=0 AND cards.start_date<=? '
@@ -598,11 +599,8 @@ def usable_card(c, lid, subject_id, day, need):
 
 
 def pool_card(c, lid, day, need, prefer=()):
-    """學員當天有效、總堂數還夠 need 堂的方案卡（prefer 裡的先，其次其他方案；先到期的先）。沒有回 None。"""
-    d = day.isoformat()
-    others = [r['id'] for r in c.execute('SELECT id FROM cards WHERE learner_id=? AND active=1 AND start_date<=? '
-                                         'AND (end_date IS NULL OR end_date>=?) ORDER BY end_date IS NULL, end_date', (lid, d, d))]
-    for cid in list(prefer) + [x for x in others if x not in prefer]:
+    """prefer（含該科目的方案卡）裡第一張總堂數還夠 need 堂的。不會改扣學員的其他方案。沒有回 None。"""
+    for cid in prefer:
         left = pool_left(c, cid)
         if left is not None and left >= need:
             return cid

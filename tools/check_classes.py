@@ -211,7 +211,7 @@ with classes.Tx() as c:
     bad, why = classes.usable_card(c, lid, sid['韓文初級班(1級)'], T, 2)
     check(bad is None and why == '堂數不足', '總堂數用完時，任一科都不能再扣')
     c.execute('UPDATE card_subjects SET used=1 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
-print('學員所有方案共用總堂數')
+print('不同方案不共用堂數（2026-12-16 使用者更正）')
 with classes.Tx() as c:
     p2 = c.execute("SELECT p.id FROM plans p WHERE p.active=1 AND NOT EXISTS (SELECT 1 FROM plan_subjects ps WHERE ps.plan_id=p.id AND ps.subject_id IN (?,?)) "
                    "AND EXISTS (SELECT 1 FROM plan_subjects ps WHERE ps.plan_id=p.id AND ps.quota > 0) LIMIT 1",
@@ -219,20 +219,15 @@ with classes.Tx() as c:
     card2 = classes.give_plan(c, lid, p2, T - timedelta(days=1), T + timedelta(days=400))
     left2 = classes.pool_left(c, card2)
     c.execute('UPDATE card_subjects SET used=7 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
-    got, unl = classes.usable_card(c, lid, sid['Conversation'], T, 1)
-    check(got == card2 and not unl, '原方案堂數用完，Conversation 改扣學員另一個方案的總堂數')
-    classes.charge(c, got, sid['Conversation'], 1)
-    lent = c.execute('SELECT * FROM card_subjects WHERE card_id=? AND subject_id=?', (card2, sid['Conversation'])).fetchone()
-    check(lent['lent'] == 1 and lent['used'] == 1 and classes.pool_left(c, card2) == left2 - 1, '另一個方案記為「其他方案科目」並少 1 堂')
-    check(sid['Conversation'] not in {r['subject_id'] for r in c.execute('SELECT subject_id FROM card_subjects WHERE card_id=? AND COALESCE(lent,0)=0', (card2,))},
-          '借扣不會讓另一個方案多出這一科')
+    got, why = classes.usable_card(c, lid, sid['Conversation'], T, 1)
+    check(got is None and why == '堂數不足' and classes.pool_left(c, card2) == left2,
+          '原方案堂數用完時擋下，不會改扣學員另一個方案的堂數')
     other = c.execute('SELECT id FROM subjects WHERE id NOT IN (SELECT subject_id FROM card_subjects cs JOIN cards ON cards.id=cs.card_id WHERE cards.learner_id=?) LIMIT 1', (lid,)).fetchone()['id']
     bad, why = classes.usable_card(c, lid, other, T, 1)
-    check(bad is None and '沒有含這一科' in why, '沒有買的科目仍不能扣（共用的是堂數，不是科目）')
-    c.execute('DELETE FROM card_subjects WHERE card_id=? AND subject_id=?', (card2, sid['Conversation']))
+    check(bad is None and '沒有含這一科' in why, '沒有買的科目不能扣')
     c.execute('UPDATE card_subjects SET used=1 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
 html = body(amy.get(f'/admin/classes/learner/{lid}'))
-check('cx-pool-all' in html and '個有效方案合計' in html, '學員頁最上面顯示所有方案合計的總堂數')
+check('cx-pool-all' in html and '各方案分開扣' in html, '學員頁最上面顯示各方案加總並註明分開扣')
 with classes.Tx() as c:
     c.execute('DELETE FROM card_subjects WHERE card_id=?', (card2,)); c.execute('DELETE FROM cards WHERE id=?', (card2,))
 html = body(amy.get(f'/admin/classes/learner/{lid}'))
