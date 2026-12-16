@@ -1,17 +1,18 @@
 {% extends 'admin/base.html' %}
 {% import 'classes/_m.html' as m with context %}
 {% import 'classes/_month_m.html' as mm with context %}
-{% block title %}月課表｜排課選課{% endblock %}
+{% block title %}月課表｜課表｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='month_sheet.css') }}">{% endblock %}
 {% block body %}
 {% set edit = not staff_readonly() and not staff_teacher() %}
 <div class="cx">
     <div class="cx-head">
-        <div><h1>{{ icon('calendar') }} 月課表</h1>
-            <div class="sub">每月印給學生與老師看的課表。第幾堂由系統依開課日自動計算（停課、全校停課不算），格子內只需填教材進度；停課、新班登記中、新一期開始皆自動標示。</div></div>
+        <div><h1>{{ icon('calendar') }} 課表</h1>
+            <div class="sub">每月印給學生與老師的課表，課程資料與週課表同步。第幾堂由系統自動計算（停課不算），格子內僅需填教材進度。</div></div>
         <div class="cx-acts"><a class="cx-btn go" href="{{ url_for('cls.month_page', branch=branch, month=month_key, print=1) }}">{{ icon('printer') }} 列印月課表</a></div>
     </div>
+    {{ mm.view_tabs('month', branch) }}
     <form class="cx-filter ms-bar" method="get">
         <select name="branch" onchange="this.form.submit()" aria-label="校區">{% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if branch == b.name }}>{{ b.name }}</option>{% endfor %}
             <option value="{{ online }}" {{ 'selected' if branch == online }}>線上</option></select>

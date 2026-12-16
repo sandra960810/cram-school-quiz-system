@@ -153,10 +153,9 @@
 {% set cn = cls_nav_counts() if cls_open() else {} %}
 {# 排課選課的選單照舊系統（2026-12-15 使用者要求「整體介面都跟舊系統一樣」）：教務設定、學員管理、出缺管理、系統設定四大塊 #}
 {% set cls_groups = [
-    ('教務設定', 'layers', [('cls.timetable', 'calendar', '課表管理', ('cls.course_page', 'cls.course_edit', 'cls.unit_file_staff')),
+    ('教務設定', 'layers', [('cls.timetable', 'calendar', '課表管理', ('cls.course_page', 'cls.course_edit', 'cls.unit_file_staff', 'cls.month_page')),
                            ('cls.subjects_page', 'tag', '科目建立', ()),
                            ('cls.plans_page', 'layers', '方案建立', ('cls.plan_edit',)),
-                           ('cls.month_page', 'calendar', '月課表', ()),
                            ('cls.rooms_page', 'monitor', '線上教室', ()),
                            ('cls.cloud_admin', 'monitor', '雲端課程', ('cls.cloud_file_staff',))]),
     ('學員管理', 'users', [('cls.learners', 'users', '學員列表', ('cls.learner_page', 'cls.learner_edit')),
