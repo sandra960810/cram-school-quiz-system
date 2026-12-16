@@ -40,7 +40,7 @@
                 {% for c in cards %}
                 <div class="cx-plan {{ c.state }}">
                     <div class="cx-plan-h">
-                        <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.makeup_until %}・補課期間至 {{ c.makeup_until }}{% endif %}{% if c.can_leave %}・可請假{% endif %}</div></div>
+                        <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.makeup_until %}・補課期間至 {{ c.makeup_until }}{% endif %}{% if c.can_leave %}・可請假（最多 {{ c.leave_max or 120 }} 天）{% endif %}</div></div>
                         <div class="r">{{ m.card_state(c) }}</div>
                     </div>
                     {{ m.quota_grid(c) }}
@@ -67,7 +67,11 @@
                             <input type="text" name="reason" placeholder="原因（必填）" required>
                             <button class="cx-btn sm">修改期限</button></form>
                         <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
-                            <button class="cx-btn sm" name="action" value="card_leave">{{ '關閉請假' if c.can_leave else '開放學生申請請假' }}</button>
+                            <button class="cx-btn sm" name="action" value="card_leave">{{ '關閉請假' if c.can_leave else '開放學生申請請假' }}</button></form>
+                        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="card_leave_max"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
+                            <label class="cx-muted">一次請假最多<input type="text" inputmode="numeric" name="leave_max" value="{{ c.leave_max or '' }}" placeholder="120" style="width:5em;margin:0 6px">天</label>
+                            <button class="cx-btn sm">設定請假天數</button></form>
+                        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
                             <button class="cx-btn sm danger" name="action" value="card_off" onclick="return confirm('{{ '恢復' if not c.active else '停用' }}這張方案？')">{{ '恢復方案' if not c.active else '停用方案' }}</button></form>
                     </details>{% endif %}
                 </div>
@@ -105,10 +109,10 @@
         <div>
             {% if owed %}
             <div class="cx-card" id="owed">
-                <h2>{{ icon('clipboard') }} 停課待補課 <span class="r"><a class="cx-link" href="{{ url_for('cls.owed_page', q=l.name, status='all') }}">至補課名單處理 ›</a></span></h2>
+                <h2>{{ icon('clipboard') }} 停課紀錄 <span class="r cx-muted">停課當天有選課，方案已自動延長</span></h2>
                 <ul class="cs-list">{% for r in owed|sort(attribute='day', reverse=true) %}<li class="cs-item">
                     <div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}{% if r.note %}・{{ r.note }}{% endif %}</div></div>
-                    <div class="a"><span class="cx-chip {{ 'ok' if r.status == 'done' else ('' if r.status == 'waived' else 'warn') }}">{{ r.status_label }}</span></div></li>{% endfor %}</ul>
+                    <div class="a"><span class="cx-chip {{ 'warn' if r.future else 'ok' }}">{{ '即將停課' if r.future else '已延長期限' }}</span></div></li>{% endfor %}</ul>
             </div>
             {% endif %}
             <div class="cx-card" id="hist">

@@ -547,6 +547,8 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-stats b { display: block; font-size: 24px; }
 .sa-stats span { font-size: 12px; color: var(--muted); }
 /* 選課：篩選列與清單 */
+.sp-first { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 10px; border-radius: 14px; background: var(--warn-50); color: var(--ink); font-size: 14px; line-height: 1.6; box-shadow: var(--edge); }
+.sp-first svg { flex: none; width: 18px; height: 18px; margin-top: 3px; color: var(--accent); }
 .sp-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .sp-search { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; box-shadow: var(--edge); padding: 0 14px; flex: 1 1 220px; }
 .sp-search svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
@@ -737,3 +739,4 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-chip .cx-room { font-weight: 700; margin-left: 2px; }
 .cx-chip.cpc { background: color-mix(in srgb, var(--cp) 12%, #fff); color: var(--cp); }
 .cx-chip .cx-room.no { font-weight: 400; color: var(--muted); font-size: .92em; }
+.sc-wd { margin: 14px 0 6px; font-size: 14px; color: var(--muted); }

@@ -30,7 +30,7 @@
     <div class="cx-empty">{{ icon('calendar') }}<br>尚未找到您的上課資料。<br>櫃台建立您的學員資料（使用與本系統相同的電子郵件 {{ student.email or '' }}）後，此處會顯示您的方案、剩餘堂數與課表，也可以自己選課與改看雲端補課。<br>如有疑問請洽櫃台。</div>
     {% elif page == 'profile' %}
     {{ sa.wallet(cards, link=False) }}
-    {{ sa.seg([('plans', '方案', cards|length), ('hist', '扣課紀錄', none), ('leave', '請假', none) if (can_leave or leaves) else none, ('me', '基本資料', none)]|select|list) }}
+    {{ sa.seg([('plans', '方案', cards|length), ('hist', '扣課紀錄', none), ('leave', '請假', none), ('me', '基本資料', none)]|select|list) }}
     <section class="cx-card sa-pane" id="plans">
         <h2>{{ icon('layers') }} 我的方案</h2>
         {% for c in cards %}
@@ -48,17 +48,17 @@
             <span class="cx-muted">{{ '扣 %d 堂' % a.deducted if a.deducted else '' }}</span></span></li>{% endfor %}</ul>
         {% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
     </section>
-    {% if can_leave or leaves %}
+    {# 請假一律顯示（2026-12-16 使用者要求「學生端也要有」）；方案未開放請假時說明請洽櫃台 #}
     <section class="cx-card sa-pane" id="leave">
         <h2>{{ icon('clipboard') }} 請假（暫停方案）</h2>
-        {% if can_leave %}<p class="cx-muted" style="margin-top:0">長期無法上課（出國、生病）時申請，櫃台核准後方案結束日會延後請假天數。單堂缺課請改用雲端補課。</p>
+        {% if can_leave %}<p class="cx-muted" style="margin-top:0">長期無法上課（出國、生病）時申請，櫃台核准後方案結束日會延後請假天數。<b>一次最多 {{ leave_max }} 天</b>。單堂缺課請改用雲端補課。</p>
         <form method="post" action="{{ url_for('cls.apply_leave', student_id=student.id) }}" class="cx-inline"><input type="hidden" name="csrf" value="{{ cls_csrf() }}">
             <label class="cx-muted">從<input type="date" name="start" required></label><label class="cx-muted">到<input type="date" name="end" required></label>
             <input type="text" name="reason" placeholder="原因" maxlength="200" style="flex-basis:100%">
-            <button class="cx-btn go">送出申請</button></form>{% endif %}
+            <button class="cx-btn go">送出申請</button></form>
+        {% else %}<p class="cx-muted" style="margin-top:0">長期無法上課（出國、生病）可申請請假，核准後方案結束日延後請假天數。<b>您目前的方案尚未開放線上申請請假</b>，如有需要請洽櫃台，櫃台可為您的方案開放請假。單堂缺課請改用雲端補課。</p>{% endif %}
         {% if leaves %}<ul class="cx-log" style="margin-top:10px">{% for lv in leaves %}<li><time>{{ lv.start[5:] }}～{{ lv.end[5:] }}</time><span>{{ leave_status[lv.status] }}{% if lv.reply %}<br><span class="cx-muted">{{ lv.reply }}</span>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
     </section>
-    {% endif %}
     <section class="cx-card sa-pane" id="me">
         <h2>{{ icon('user') }} 基本資料</h2>
         <table class="cx-table">
@@ -86,8 +86,8 @@
     {# 線上教室（2026-12-15 使用者要求「學生選該課程後需要自動給該課程的線上連結或 Zoom 會議代碼」）：選了線上上課的課程，儲存選課後自動列出上課連結與會議號碼 #}
     {% set ons = namespace(ids=[], rows=[]) %}
     {% for co in mine|selectattr('mode', 'equalto', '線上')|sort(attribute='start')|sort(attribute='weekday') %}{% if co.id not in ons.ids %}{% set ons.ids = ons.ids + [co.id] %}{% set ons.rows = ons.rows + [co] %}{% endif %}{% endfor %}
-    {% set owed_n = owed|selectattr('status', 'equalto', 'owed')|list|length %}
-    {{ sa.seg([('week', '課表資訊', none)] + ([('owed', '待補課', owed_n)] if owed else []) + ([('online', '線上教室', ons.rows|length)] if ons.rows else []) + [('makeup', '雲端補課', missed|length), ('units', '講義', none)]) }}
+    {% set owed_n = owed|length %}
+    {{ sa.seg([('week', '課表資訊', none)] + ([('campus', '校區課表', none)] if branch else []) + ([('owed', '停課紀錄', owed_n)] if owed else []) + ([('online', '線上教室', ons.rows|length)] if ons.rows else []) + [('makeup', '雲端補課', missed|length), ('units', '講義', none)]) }}
     <section class="cx-card sa-pane" id="week">
         <h2>{{ icon('calendar') }} {{ days[0].month }}/{{ days[0].day }} – {{ days[6].month }}/{{ days[6].day }} 課表
             <span class="r"><a class="cx-round" style="display:inline-grid;width:32px;height:32px" href="{{ url_for('cls.my_classes', student_id=student.id, week=(days[0] - timedelta(days=7)).isoformat()) }}#week">‹</a>
@@ -110,15 +110,35 @@
             </li>{% endfor %}</ul>
         {% else %}<div class="cx-empty">這一週沒有課。{% if not mine %}<br><a class="cx-btn go" href="{{ url_for('cls.pick_courses', student_id=student.id) }}" style="margin-top:10px">去選課</a>{% endif %}</div>{% endif %}
     </section>
+    {% if branch %}
+    {# 校區課表（2026-12-16 使用者要求「學生也要可以看課表，哪個校區就只能看哪個校區的」）：只列學員所屬校區有實體上課的課程 #}
+    <section class="cx-card sa-pane" id="campus">
+        <h2>{{ icon('calendar') }} {{ branch }}課表 <span class="r cx-muted">每週固定</span></h2>
+        <div class="cs-note">{{ branch }}每週開設的課程（含同步線上的課）。已選的課標示「已選」，要加選或退選請到「選課系統」。</div>
+        {% set cns = namespace(any=False) %}
+        {% for i in range(7) %}{% if campus_days[i] %}{% set cns.any = True %}
+        <h3 class="sc-wd">週{{ '一二三四五六日'[i] }}</h3>
+        <ul class="cs-list">{% for co in campus_days[i] %}
+            <li class="cs-item">
+                <div class="cs-date"><b style="font-size:15px">{{ co.start }}</b><small>{{ co.end }}</small></div>
+                <div class="m"><b>{{ co.name }}</b>
+                    <div class="meta">{{ co.teacher }}・{{ co.subject }}{% if co.rooms.get(branch) %}・{{ co.rooms[branch] }}{% endif %}{% if co.online %}・同步線上{% endif %}{% if co.state == 'soon' %}・{{ co.start_date[5:] }} 開課{% endif %}</div></div>
+                <div class="a">{% if co.id in mine_ids %}<span class="cx-chip ok">已選</span>{% endif %}</div>
+            </li>{% endfor %}</ul>
+        {% endif %}{% endfor %}
+        {% if not cns.any %}<div class="cx-empty">{{ branch }}目前沒有開課。</div>{% endif %}
+        <p style="margin:12px 0 0"><a class="cx-btn" href="{{ url_for('cls.pick_courses', student_id=student.id) }}">{{ icon('check-circle') }} 到選課系統加選／退選</a></p>
+    </section>
+    {% endif %}
     {% if owed %}
-    {# 停課或國定假日停到的課（2026-12-16 使用者要求學生端也要顯示）：櫃台安排補課後會標為已補課 #}
+    {# 停課或國定假日停到的課（2026-12-16 使用者要求學生端也要顯示；同一天後台「補課名單」拿掉：停課就自動延長方案期限） #}
     <section class="cx-card sa-pane" id="owed">
-        <h2>{{ icon('clipboard') }} 待補課 <span class="r cx-muted">{{ owed_n }} 堂待補</span></h2>
-        <div class="cs-note">以下課程因停課或國定假日未上課，櫃台會安排補課；補課時間確定後會標示於此。</div>
+        <h2>{{ icon('clipboard') }} 停課紀錄 <span class="r cx-muted">{{ owed_n }} 堂</span></h2>
+        <div class="cs-note">以下課程因停課或國定假日未上課，停課的那一堂不扣堂，並已自動延長您的方案期限（期限請見「個人資料」的方案）。</div>
         <ul class="cs-list">{% for r in owed|sort(attribute='day', reverse=true) %}<li class="cs-item">
             <div class="cs-date"><b>{{ r.day[8:]|int }}</b><small>{{ r.day[5:7]|int }}月・{{ r.course.wd }}</small></div>
             <div class="m"><b>{{ r.course.name }}</b><div class="meta">{{ r.course.start }}–{{ r.course.end }}・{{ r.kind }}：{{ r.reason }}{% if r.note %}・{{ r.note }}{% endif %}</div></div>
-            <div class="a"><span class="cx-chip {{ 'ok' if r.status == 'done' else 'warn' }}">{{ r.status_label }}</span></div></li>{% endfor %}</ul>
+            <div class="a"><span class="cx-chip {{ 'warn' if r.future else 'ok' }}">{{ '即將停課' if r.future else '已延長期限' }}</span></div></li>{% endfor %}</ul>
     </section>
     {% endif %}
     {% if ons.rows %}

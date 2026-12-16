@@ -129,6 +129,7 @@ CREATE TABLE IF NOT EXISTS suspensions (id INTEGER PRIMARY KEY, course_id INTEGE
 CREATE TABLE IF NOT EXISTS extensions (id INTEGER PRIMARY KEY, name TEXT, first_day TEXT, days INTEGER, by TEXT DEFAULT '',
     at TEXT, revoked_at TEXT, revoked_by TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS extension_items (ext_id INTEGER, card_id INTEGER, added INTEGER, before TEXT, after TEXT);
+CREATE TABLE IF NOT EXISTS suspension_items (susp_id INTEGER, card_id INTEGER, added INTEGER, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS owed_marks (learner_id INTEGER, course_id INTEGER, day TEXT, status TEXT, note TEXT DEFAULT '',
     by TEXT DEFAULT '', at TEXT, PRIMARY KEY (learner_id, course_id, day));
 CREATE TABLE IF NOT EXISTS leaves (id INTEGER PRIMARY KEY, learner_id INTEGER, start TEXT, end TEXT, reason TEXT DEFAULT '',
@@ -192,6 +193,10 @@ def init_db():
         if 'pool' not in {r[1] for r in c.execute('PRAGMA table_info(cards)')}:
             # 總堂數池：空白＝各科堂數加總；工作人員調整總剩餘堂數時才寫入
             c.execute('ALTER TABLE cards ADD COLUMN pool INTEGER')
+        # 請假最多幾天（2026-12-16 使用者要求「工作人員要可以設定學生請假期限的長度」）：方案設定預設值，學員的每張方案可個別調整
+        for tb in ('plans', 'cards'):
+            if 'leave_max' not in {r[1] for r in c.execute(f'PRAGMA table_info({tb})')}:
+                c.execute(f'ALTER TABLE {tb} ADD COLUMN leave_max INTEGER')
         if 'lent' not in {r[1] for r in c.execute('PRAGMA table_info(card_subjects)')}:
             # 學員所有方案共用堂數：某科從「沒有這一科的方案」扣堂時，在那張卡記一筆 lent=1（quota 0，只記已上幾堂）
             c.execute('ALTER TABLE card_subjects ADD COLUMN lent INTEGER DEFAULT 0')
@@ -421,7 +426,7 @@ def makeup_until(start, end):
     return ed + timedelta(days=days)
 
 
-OWED_STATUS = {'owed': '待補課', 'done': '已補課', 'waived': '不需補課'}
+OWED_STATUS = {'owed': '可補課', 'done': '已補課', 'waived': '不需補課'}
 OWED_BACK, OWED_AHEAD = 180, 60
 
 
@@ -453,6 +458,10 @@ def owed_sessions(lid=None, status=None, back=OWED_BACK, ahead=OWED_AHEAD):
         ens.setdefault(e['course_id'], []).append(e)
     marks = {(m['learner_id'], m['course_id'], m['day']): m for m in
              q('SELECT * FROM owed_marks' + (' WHERE learner_id=?' if lid else ''), args)}
+    # 2026-12-16 使用者要求拿掉後台「補課名單」：停課紀錄照樣保留，有報到（含雲端補課）那一堂就算已補課，其餘都是可補課
+    took = {(a['learner_id'], a['course_id'], a['day']) for a in
+            q('SELECT learner_id, course_id, day FROM attendance WHERE cancelled_at IS NULL AND day>=?' + (' AND learner_id=?' if lid else ''),
+              ((d0.isoformat(),) + args))}
     out = []
     for (cid, day), (reason, kind) in stops.items():
         co = cos.get(cid)
@@ -464,7 +473,7 @@ def owed_sessions(lid=None, status=None, back=OWED_BACK, ahead=OWED_AHEAD):
                 continue
             seen.add(e['learner_id'])
             m = marks.get((e['learner_id'], cid, day))
-            st = m['status'] if m else 'owed'
+            st = 'done' if (e['learner_id'], cid, day) in took else (m['status'] if m else 'owed')
             if status and st != status:
                 continue
             out.append(dict(learner_id=e['learner_id'], course=co, day=day, reason=reason, kind=kind, status=st,
@@ -907,15 +916,29 @@ def plan_dates_from_form(fm):
     return start, end
 
 
+LEAVE_MAX_DEFAULT = 120     # 方案沒設定時，一次請假最多幾天
+
+
+def leave_max_of(raw):
+    """表單的「請假最多幾天」：1～365 的整數，空白或不正確回 None（＝預設 LEAVE_MAX_DEFAULT）。"""
+    raw = str(raw or '').strip()
+    return min(int(raw), 365) if raw.isdigit() and int(raw) >= 1 else None
+
+
+def leave_limit(cards):
+    """學員可以請假的天數上限：開放請假、使用中的方案裡最長的；都沒開放回 0。"""
+    return max([c.get('leave_max') or LEAVE_MAX_DEFAULT for c in cards if c['can_leave'] and c['state'] == 'on'] or [0])
+
+
 def give_plan(c, lid, plan_id, start, end=None, quotas=None, by=None):
     """幫學員加一張方案卡：各科配額照方案，quotas（科目id→堂數，None＝不限）可以覆寫。"""
     p = c.execute('SELECT * FROM plans WHERE id=?', (plan_id,)).fetchone()
     if not p:
         return None
     end = end or plan_end(start, p['months'], p['days'])
-    cur = c.execute('INSERT INTO cards (learner_id, plan_id, plan_name, start_date, end_date, cloud, can_leave, created_at, created_by) '
-                    'VALUES (?,?,?,?,?,?,?,?,?)', (lid, plan_id, p['name'], start.isoformat(), end.isoformat() if end else None,
-                                                   p['cloud'], p['can_leave'], now_str(), by or who()))
+    cur = c.execute('INSERT INTO cards (learner_id, plan_id, plan_name, start_date, end_date, cloud, can_leave, leave_max, created_at, created_by) '
+                    'VALUES (?,?,?,?,?,?,?,?,?,?)', (lid, plan_id, p['name'], start.isoformat(), end.isoformat() if end else None,
+                                                     p['cloud'], p['can_leave'], p['leave_max'], now_str(), by or who()))
     cid = cur.lastrowid
     for s in c.execute('SELECT * FROM plan_subjects WHERE plan_id=?', (plan_id,)).fetchall():
         quota = s['quota']
@@ -1247,6 +1270,55 @@ def shift_card_end(c, card_id, delta_days):
     return card['end_date'], new
 
 
+# 單一課程停課自動延長方案期限（2026-12-16 使用者要求「不是我們安排補課，是只要停課，他的權限日期會變長」）：
+# 停課那天有選這門課的學員，含該科目的有效方案結束日延後 SUSPEND_EXTEND_DAYS 天（每週上一次，停一次＝少一週）；取消停課就扣回。
+SUSPEND_EXTEND_DAYS = 7
+
+
+def suspend_course(c, co, day, reason=''):
+    """登記某門課某一天停課，並延長受影響學員的方案期限。回 (停課 id, 延長幾張方案)。"""
+    sid = c.execute('INSERT INTO suspensions (course_id, day, reason, by, at) VALUES (?,?,?,?,?)',
+                    (co['id'], day.isoformat(), reason, who(), now_str())).lastrowid
+    return sid, extend_for_suspension(c, sid, co, day, reason)
+
+
+def extend_for_suspension(c, sid, co, day, reason='', by=None):
+    """停課 sid 停到的學員：含該科目、停課日在期間內的方案延長 SUSPEND_EXTEND_DAYS 天（每位學員一張，先到期的）。回延長幾張。"""
+    ds = day.isoformat()
+    lids = {e['learner_id'] for e in c.execute(
+        'SELECT learner_id FROM enrollments WHERE course_id=? AND substr(created_at,1,10)<=? AND (removed_at IS NULL OR substr(removed_at,1,10)>?)',
+        (co['id'], ds, ds)).fetchall()}
+    n = 0
+    for lid in lids:
+        cards = c.execute('SELECT DISTINCT cards.* FROM cards JOIN card_subjects cs ON cs.card_id=cards.id AND cs.subject_id=? '
+                          'AND COALESCE(cs.lent,0)=0 WHERE cards.learner_id=? AND cards.active=1 AND cards.end_date IS NOT NULL '
+                          'AND cards.start_date<=? AND cards.end_date>=? ORDER BY cards.end_date LIMIT 1',
+                          (co['subject_id'], lid, ds, ds)).fetchall()
+        for card in cards:
+            before, after = shift_card_end(c, card['id'], SUSPEND_EXTEND_DAYS)
+            c.execute('INSERT INTO suspension_items VALUES (?,?,?,?,?)', (sid, card['id'], SUSPEND_EXTEND_DAYS, before, after))
+            log(c, lid, '停課延期', f"{ds}「{co['name']}」停課{('（' + reason + '）') if reason else ''}，方案「{card['plan_name']}」"
+                                f"延長 {SUSPEND_EXTEND_DAYS} 天（{before} → {after}）", by=by)
+            n += 1
+    return n
+
+
+def unsuspend(c, sid):
+    """取消停課，並扣回當初延長的方案期限。"""
+    s = c.execute('SELECT s.*, co.name AS course_name FROM suspensions s LEFT JOIN courses co ON co.id=s.course_id '
+                  'WHERE s.id=? AND s.cancelled_at IS NULL', (sid,)).fetchone()
+    if not s:
+        return False
+    c.execute('UPDATE suspensions SET cancelled_at=? WHERE id=?', (now_str(), sid))
+    for it in c.execute('SELECT * FROM suspension_items WHERE susp_id=?', (sid,)).fetchall():
+        before, after = shift_card_end(c, it['card_id'], -it['added'])
+        card = c.execute('SELECT learner_id, plan_name FROM cards WHERE id=?', (it['card_id'],)).fetchone()
+        if card:
+            log(c, card['learner_id'], '停課延期', f"取消 {s['day']}「{s['course_name']}」停課，方案「{card['plan_name']}」扣回 {it['added']} 天（{before} → {after}）")
+    c.execute('DELETE FROM suspension_items WHERE susp_id=?', (sid,))
+    return True
+
+
 def makeup_options(lid):
     """學員可以改成雲端補課的場次：選了的課、最近 MAKEUP_BACK 天到未來 MAKEUP_AHEAD 天、有上課、沒停課、還沒報到。
     回 (缺課的, 之後的)，每筆是課程 dict 加上 day、started。"""
@@ -1498,17 +1570,20 @@ def roll_call(course_id):
                 good, msg = cancel_check_in(c, int(request.form.get('att', 0)))
             flash(('已取消報到' + msg) if good else msg, 'ok' if good and '未自動' not in msg else 'warn')
         elif act == 'suspend':
+            if suspended(course_id, day):
+                flash('這一天已登記停課', 'warn')
+                return redirect(url_for('cls.roll_call', course_id=course_id, day=day.isoformat()))
             with Tx() as c:
-                c.execute('INSERT INTO suspensions (course_id, day, reason, by, at) VALUES (?,?,?,?,?)',
-                          (course_id, day.isoformat(), request.form.get('reason', '').strip()[:200], who(), now_str()))
-            admin.log_action('排課系統：停課', f"{co['name']} {day}")
-            flash('已登記停課，請通知以下學生', 'ok')
+                _, n = suspend_course(c, co, day, request.form.get('reason', '').strip()[:200])
+            admin.log_action('排課系統：停課', f"{co['name']} {day}，{n} 張方案延長")
+            flash(f'已登記停課，{n} 位學員的方案自動延長 {SUSPEND_EXTEND_DAYS} 天，請通知以下學生', 'ok')
             return redirect(url_for('cls.course_phones', course_id=course_id, day=day.isoformat()))
         elif act == 'unsuspend':
             with Tx() as c:
-                c.execute('UPDATE suspensions SET cancelled_at=? WHERE course_id=? AND day=? AND cancelled_at IS NULL',
-                          (now_str(), course_id, day.isoformat()))
-            flash('已取消停課', 'ok')
+                for r in c.execute('SELECT id FROM suspensions WHERE course_id=? AND day=? AND cancelled_at IS NULL',
+                                   (course_id, day.isoformat())).fetchall():
+                    unsuspend(c, r['id'])
+            flash('已取消停課，延長的方案期限已扣回', 'ok')
         return redirect(url_for('cls.roll_call', course_id=course_id, day=day.isoformat()))
     rows = roll(co, day)
     hybrid = len(co['modes']) > 1
@@ -2496,18 +2571,54 @@ def attendance_query():
                            courses=all_courses(include_off=True), wds=WEEKDAYS)
 
 
-def phone_list(course_id):
-    """某門課選課學員的聯絡電話（老師請假、停課時要寄簡訊通知）：學員資料沒有電話時用 AI學習系統帳號登記的電話。"""
-    out = []
-    for r in roster(course_id):
-        d = dict(r)
+PHONE_BACK_DAYS = 90
+
+
+def phone_list(course_id, back=PHONE_BACK_DAYS):
+    """停課通知的電話名單（2026-12-16 使用者要求「要顯示近三個月有出席或選課紀錄的學生」）：
+    目前選課的學員，加上近 back 天曾報到（不含缺課）或曾選過這門課的學員，以及近 back 天在這門課扣過堂的舊系統學員。
+    學員資料沒有電話時用 AI學習系統帳號登記的電話。每筆的 src 說明為何列入。"""
+    since = (today() - timedelta(days=back)).isoformat()
+    out, seen = [], set()
+
+    def tel_of(d):
         ph = (d.get('phone') or '').strip()
         if not ph and d.get('student_id'):
             st = _['db'].session.get(_['Student'], d['student_id'])
             ph = ((st.phone if st else '') or '').strip()
-        d['tel'] = ph
+        return ph
+
+    for r in roster(course_id):
+        d = dict(r)
+        d.update(tel=tel_of(d), src='選課中', legacy=False)
+        seen.add(d['id'])
         out.append(d)
-    return out
+    last = {}
+    for a in q("SELECT a.learner_id, MAX(a.day) day, a.mode FROM attendance a WHERE a.course_id=? AND a.cancelled_at IS NULL "
+               "AND a.mode<>? AND a.day>=? GROUP BY a.learner_id", (course_id, ABSENT_MODE, since)):
+        last[a['learner_id']] = ('近三個月出席・%s' % a['day'][5:].replace('-', '/'), a['mode'])
+    for e in q('SELECT learner_id, mode, removed_at FROM enrollments WHERE course_id=? AND removed_at IS NOT NULL AND removed_at>=? '
+               'ORDER BY removed_at', (course_id, since)):
+        last.setdefault(e['learner_id'], ('近三個月曾選課（已退選）', e['mode']))
+    extra = []
+    for lid_, (src, mode) in last.items():
+        if lid_ in seen:
+            continue
+        r = q1("SELECT * FROM learners WHERE id=? AND status<>'demo'", (lid_,))
+        if not r:
+            continue
+        d = dict(r)
+        d.update(tel=tel_of(d), src=src, mode=mode, legacy=False)
+        seen.add(lid_)
+        extra.append(d)
+    for r in q("SELECT l.*, MAX(g.day) last_day FROM legacy_charges g JOIN legacy_learners l ON l.id=g.legacy_id "
+               "WHERE g.course_id=? AND g.cancelled_at IS NULL AND g.kind='charge' AND g.day>=? GROUP BY l.id", (course_id, since)):
+        d = dict(r)
+        d.update(tel=(d.get('phone') or '').strip(), src='舊系統學員・近三個月出席 %s' % d['last_day'][5:].replace('-', '/'),
+                 mode='舊系統', legacy=True)
+        extra.append(d)
+    extra.sort(key=lambda d: d['name'] or '')
+    return out + extra
 
 
 @bp.route('/admin/classes/course/<int:course_id>/phones')
@@ -2524,9 +2635,9 @@ def course_phones(course_id):
     if request.args.get('fmt') == 'csv':
         buf = io.StringIO()
         w = csv.writer(buf)
-        w.writerow(['姓名', '學號', '電話', '上課方式', '報名校區'])
+        w.writerow(['姓名', '學號', '電話', '上課方式', '報名校區', '列入原因'])
         for r in rows:
-            w.writerow([csv_cell(x) for x in (r['name'], r['student_no'], r['tel'], r['mode'], r['branch'])])
+            w.writerow([csv_cell(x) for x in (r['name'], r['student_no'], r['tel'], r['mode'], r['branch'], r['src'])])
         admin.log_action('排課系統：下載學生電話', f"{co['name']} {day or ''} {len(rows)} 位")
         fn = f"phones_{course_id}_{day.isoformat() if day else 'all'}.csv"
         return Response('\ufeff' + buf.getvalue(), mimetype='text/csv; charset=utf-8',
@@ -2567,17 +2678,16 @@ def suspensions_page():
                 flash('這一天已登記停課', 'warn')
             else:
                 with Tx() as c:
-                    c.execute('INSERT INTO suspensions (course_id, day, reason, by, at) VALUES (?,?,?,?,?)',
-                              (co['id'], day.isoformat(), reason, who(), now_str()))
-                admin.log_action('排課系統：停課', f"{co['name']} {day} {reason}")
-                flash(f"已登記停課：{co['name']} {day}，請通知以下學生", 'ok')
+                    _, n = suspend_course(c, co, day, reason)
+                admin.log_action('排課系統：停課', f"{co['name']} {day} {reason}，{n} 張方案延長")
+                flash(f"已登記停課：{co['name']} {day}，{n} 位學員的方案自動延長 {SUSPEND_EXTEND_DAYS} 天，請通知以下學生", 'ok')
                 return redirect(url_for('cls.course_phones', course_id=co['id'], day=day.isoformat()))
         elif act == 'cancel':
             sid = request.form.get('id', type=int)
             with Tx() as c:
-                c.execute('UPDATE suspensions SET cancelled_at=? WHERE id=? AND cancelled_at IS NULL', (now_str(), sid))
+                unsuspend(c, sid)
             admin.log_action('排課系統：取消停課', str(sid))
-            flash('已取消停課（恢復上課）', 'ok')
+            flash('已取消停課（恢復上課），延長的方案期限已扣回', 'ok')
         return redirect(url_for('cls.suspensions_page'))
     rows = q('SELECT s.*, c.name AS course_name, c.weekday, c.start, c.end, t.name AS teacher FROM suspensions s '
              'LEFT JOIN courses c ON c.id=s.course_id LEFT JOIN teachers t ON t.id=c.teacher_id '
@@ -2825,6 +2935,14 @@ def learner_page(lid):
                 if card:
                     c.execute('UPDATE cards SET can_leave=? WHERE id=?', (0 if card['can_leave'] else 1, card_id))
                     log(c, lid, '方案', f"「{card['plan_name']}」{'關閉' if card['can_leave'] else '開放'}請假")
+            elif act == 'card_leave_max':
+                card_id = request.form.get('card', type=int)
+                card = c.execute('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid)).fetchone()
+                n = leave_max_of(request.form.get('leave_max'))
+                if card:
+                    c.execute('UPDATE cards SET leave_max=? WHERE id=?', (n, card_id))
+                    log(c, lid, '方案', f"「{card['plan_name']}」請假最多 {n or LEAVE_MAX_DEFAULT} 天")
+                    flash(f'已設定：請假最多 {n or LEAVE_MAX_DEFAULT} 天', 'ok')
             elif act == 'card_off':
                 card_id = request.form.get('card', type=int)
                 card = c.execute('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid)).fetchone()
@@ -3070,7 +3188,8 @@ def plan_edit(plan_id=None):
                     months=length if unit == 'm' else 0, days=length if unit == 'd' else 0,
                     cloud=int(cloud_raw) if cloud_raw.isdigit() else None,
                     can_exam=1 if fm.get('can_exam') else 0, can_cloud=1 if fm.get('can_cloud') else 0,
-                    can_leave=1 if fm.get('can_leave') else 0, active=1 if fm.get('active') else 0)
+                    can_leave=1 if fm.get('can_leave') else 0, active=1 if fm.get('active') else 0,
+                    leave_max=leave_max_of(fm.get('leave_max')))
         chosen = {}
         for s in subs:
             if fm.get(f's_{s["id"]}'):
@@ -3104,7 +3223,7 @@ def plan_edit(plan_id=None):
     else:
         cur = {r['subject_id']: r['quota'] for r in q('SELECT * FROM plan_subjects WHERE plan_id=?', (plan_id,))} if p else {}
         if not p:
-            p = dict(id=None, name='', grp='', note='', months=6, days=0, cloud=None, can_exam=0, can_cloud=0, can_leave=0, active=1)
+            p = dict(id=None, name='', grp='', note='', months=6, days=0, cloud=None, can_exam=0, can_cloud=0, can_leave=0, active=1, leave_max=None)
     groups = {}
     for s in subs:
         groups.setdefault(s['grp'] or '其他', []).append(s)
@@ -3194,65 +3313,6 @@ def settings(sec=''):
 # ---------------------------------------------------------------------------
 # 後台：停課延期（停課管理的「全校停課・延長期限」）、請假審核
 # ---------------------------------------------------------------------------
-
-@bp.route('/admin/classes/owed', methods=['GET', 'POST'])
-@staff_only
-def owed_page():
-    """補課名單：停課或國定假日停到課的學員，逐一標「已補課／不需補課」（2026-12-16 使用者要求）。"""
-    if request.method == 'POST':
-        if admin.is_teacher():
-            abort(403)
-        st = request.form.get('status')
-        if st not in OWED_STATUS:
-            abort(400)
-        note = request.form.get('note', '').strip()
-        n = 0
-        with Tx() as c:
-            for k in request.form.getlist('k'):
-                try:
-                    lid, cid, day = k.split('|')
-                    lid, cid = int(lid), int(cid)
-                except ValueError:
-                    continue
-                l = c.execute('SELECT branch FROM learners WHERE id=?', (lid,)).fetchone()
-                if not l or not branch_ok(l['branch']) or not pdate(day):
-                    continue
-                set_owed(c, lid, cid, day, st, note)
-                c.execute('INSERT INTO logs (learner_id, kind, text, by, at) VALUES (?,?,?,?,?)',
-                          (lid, '補課', f"{day} 課程#{cid}：{OWED_STATUS[st]}{('（' + note + '）') if note else ''}", who(), now_str()))
-                n += 1
-        if n:
-            admin.log_action('排課系統：補課名單', f'{n} 筆標為{OWED_STATUS[st]}')
-            flash(f'已將 {n} 筆標為「{OWED_STATUS[st]}」', 'ok')
-        else:
-            flash('請先勾選學員', 'warn')
-        return redirect(request.form.get('next') or url_for('cls.owed_page'))
-    st = request.args.get('status', 'owed')
-    kw = request.args.get('q', '').strip()
-    rows = owed_sessions(status=None if st == 'all' else st)
-    lmap = {r['id']: r for r in q('SELECT id, name, student_no, phone, branch FROM learners')}
-    groups, counts = {}, {k: 0 for k in OWED_STATUS}
-    for r in owed_sessions():
-        l = lmap.get(r['learner_id'])
-        if l and branch_ok(l['branch']):
-            counts[r['status']] += 1
-    for r in rows:
-        l = lmap.get(r['learner_id'])
-        if not l or not branch_ok(l['branch']):
-            continue
-        if kw and kw not in (l['name'] or '') and kw not in (l['student_no'] or '') and kw not in r['course']['name']:
-            continue
-        r['learner'] = l
-        groups.setdefault((r['day'], r['course']['id']), []).append(r)
-    return render_template('classes/owed.html', groups=sorted(groups.items(), key=lambda x: (x[0][0], x[1][0]['course']['start'])),
-                           status=st, statuses=OWED_STATUS, counts=counts, kw=kw, today=today().isoformat(), weekdays=WEEKDAYS)
-
-
-def owed_count():
-    """後台待辦：待補課筆數（依帳號可看的校區）。"""
-    lmap = {r['id']: r['branch'] for r in q('SELECT id, branch FROM learners')}
-    return sum(1 for r in owed_sessions(status='owed') if not r['future'] and branch_ok(lmap.get(r['learner_id'])))
-
 
 @bp.route('/admin/classes/breaks', methods=['GET', 'POST'])
 @staff_only
@@ -3616,6 +3676,57 @@ def student_view_model(student):
     return l, cards_of(l['id']), enrolled(l['id'])
 
 
+def student_branch(l, student=None):
+    """學員的校區（排課系統的校區全名）：先看學員資料的校區，其次 AI學習系統帳號填的校區；對不到回 ''。"""
+    for raw in ((l['branch'] if l else ''), getattr(student, 'campus', '') or ''):
+        key = campus_of(raw)
+        if not key:
+            continue
+        for b in branches():
+            if b['name'] == raw or campus_of(b['name']) == key:
+                return b['name']
+    return ''
+
+
+def campus_timetable(branch):
+    """校區課表（2026-12-16 使用者要求「學生也要可以看課表，哪個校區就只能看哪個校區的」）：
+    有開這個校區實體上課的課程（進行中與未開課），依星期分 7 天。"""
+    if not branch:
+        return [[] for _ in range(7)]
+    cos = [co for co in all_courses() if co['state'] in ('on', 'soon') and branch in co['modes']]
+    return [sorted([co for co in cos if co['weekday'] == i], key=lambda x: x['start']) for i in range(7)]
+
+
+STOP_NOTICE_DAYS = 14
+
+
+def stop_notices(student):
+    """學生端最上方的停課公告（2026-12-16 使用者要求「停課公告要放在學生端明顯的地方」）：
+    接下來 STOP_NOTICE_DAYS 天內的全校停課（每位學生都看得到），以及自己選的課的單一課程停課。"""
+    try:
+        l = learner_of_student(student)
+        if not l:
+            return []
+        t = today()
+        out = []
+        groups = {}
+        for d, name in sorted(closures(t, t + timedelta(days=STOP_NOTICE_DAYS)).items()):
+            groups.setdefault(name or '全校停課', []).append(d)
+        for name, ds in groups.items():
+            out.append(dict(kind='全校停課', title=name, first=ds[0], last=ds[-1], text='全校停課，當天所有課程暫停'))
+        for r in owed_sessions(l['id'], back=0, ahead=STOP_NOTICE_DAYS):
+            if r['kind'] != '單一課程停課' or r['day'] < t.isoformat():
+                continue
+            d = pdate(r['day'])
+            co = r['course']
+            out.append(dict(kind='課程停課', title=co['name'], first=d, last=d,
+                            text=f"{co['start']}–{co['end']}・{r['reason']}", course_id=co['id']))
+        out.sort(key=lambda x: x['first'])
+        return out
+    except sqlite3.Error:
+        return []
+
+
 def week_days(start=None):
     start = start or today()
     monday = start - timedelta(days=start.weekday())
@@ -3628,6 +3739,10 @@ def my_classes(student_id, page='courses'):
     """學生端「課程」（課表資訊、講義、雲端補課）與「個人資料」（方案、剩餘堂數、扣課紀錄、請假）：比照舊系統的兩個頁面。"""
     student = _student_or_404(student_id)
     l, cards, mine = student_view_model(student)
+    # 第一次進來還沒選過課：直接帶到選課系統，選一次之後每週自動排進課表（2026-12-16 使用者要求）
+    if (page == 'courses' and l and not mine and any(c['state'] in ('on', 'makeup') for c in cards)
+            and not q1('SELECT 1 FROM enrollments WHERE learner_id=?', (l['id'],))):
+        return redirect(url_for('cls.pick_courses', student_id=student_id))
     days = week_days(pdate(request.args.get('week')) or today())
     for co in mine:
         co['day'] = days[co['weekday']]
@@ -3639,14 +3754,17 @@ def my_classes(student_id, page='courses'):
         co['cloud'] = bool(att and att['mode'] == MAKEUP_MODE)
         co['units'] = course_units(co['id'])
     hist = history(l['id'], 30) if l else []
+    branch = student_branch(l, student) if l else ''
     can_leave = any(c['can_leave'] and c['state'] == 'on' for c in cards)
+    leave_max = leave_limit(cards)
     leaves = q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC LIMIT 10', (l['id'],)) if l else []
     missed, ahead = makeup_options(l['id']) if l else ([], [])
     return render_template('classes/student_home.html', student=student, l=l, cards=cards, mine=mine, days=days, today=today(),
-                           hist=hist, can_leave=can_leave, leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
+                           hist=hist, can_leave=can_leave, leave_max=leave_max, leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
                            missed=missed, ahead=ahead, makeups=makeups_of(l['id']) if l else [], makeup_mode=MAKEUP_MODE,
                            owed=[r for r in owed_sessions(l['id']) if r['status'] != 'waived'] if l else [],
                            makeup_back=MAKEUP_BACK, makeup_ahead=MAKEUP_AHEAD, page=page,
+                           branch=branch, campus_days=campus_timetable(branch), mine_ids={co['id'] for co in mine},
                            allowed_names=sorted({s['name'] for c in cards if c['state'] in ('on', 'makeup') for s in c['subjects']}))
 
 
@@ -3733,15 +3851,18 @@ def pick_courses(student_id):
                 if cid not in mine or mine[cid]['mode'] != mode:
                     enroll(c, l['id'], cid, mode, 'student')
                     added.append(f"{co['name']}（{mode}）")
+            # 選好的課每週自動排進課表；之後要加選、退選都由學生自己改，櫃台安排的課也可以退（2026-12-16 使用者要求）
             for cid, e in mine.items():
-                if cid not in wanted and e['source'] == 'student':
+                if cid not in wanted:
                     unenroll(c, l['id'], cid)
                     removed.append(e['name'])
             if added or removed:
                 log(c, l['id'], '選課', '學生選課：' + ('加入 ' + '、'.join(added) if added else '') +
                     ('；退選 ' + '、'.join(removed) if removed else ''), by=f'{student.name}（學生）')
         on_line = any(m == '線上' for m in wanted.values())
-        flash(('已儲存選課' if added or removed else '選課沒有變動') + ('。線上課的上課連結與會議號碼列在「我的線上教室」' if on_line else ''), 'ok')
+        first = not mine and bool(added)
+        flash(('已完成選課，選的課程每週自動排進課表；之後要加選或退選，隨時回到「選課系統」修改' if first else
+               '已儲存選課，課表已同步更新' if added or removed else '選課沒有變動') + ('。線上課的上課連結與會議號碼列在「我的線上教室」' if on_line else ''), 'ok')
         return redirect(url_for('cls.my_classes', student_id=student_id) + ('#online' if on_line else ''))
     cos = [co for co in all_courses() if co['state'] in ('on', 'soon') and co['subject_id'] in allowed]
     for co in cos:
@@ -3753,8 +3874,7 @@ def pick_courses(student_id):
     cats = [g for g in SUBJECT_GROUP_ORDER if g in subj_grp.values()] + sorted({g for g in subj_grp.values() if g not in SUBJECT_GROUP_ORDER})
     return render_template('classes/student_pick.html', student=student, l=l, by_day=by_day, mine=mine,
                            subjects=sorted(subj_grp), subj_grp=subj_grp, cats=cats, cards=cards_of(l['id']),
-                           places=sorted({p for co in cos for p in co['places']}),
-                           staff_locked={cid for cid, e in mine.items() if e['source'] != 'student'})
+                           places=sorted({p for co in cos for p in co['places']}), first=not mine)
 
 
 @bp.route('/classes/<int:student_id>/leave', methods=['POST'])
@@ -3765,8 +3885,13 @@ def apply_leave(student_id):
         abort(403)
     s, e = pdate(request.form.get('start')), pdate(request.form.get('end'))
     reason = request.form.get('reason', '').strip()[:200]
-    if not s or not e or e < s or (e - s).days > 120:
-        flash('請假日期不正確（最多 120 天）', 'warn')
+    mx = leave_limit(cards_of(l['id']))
+    if not mx:
+        flash('您的方案未開放請假，如有需要請洽櫃台', 'warn')
+    elif not s or not e or e < s:
+        flash('請假日期不正確', 'warn')
+    elif (e - s).days + 1 > mx:
+        flash(f'請假最多 {mx} 天，如需更長請洽櫃台', 'warn')
     elif not any(c['can_leave'] and c['state'] == 'on' for c in cards_of(l['id'])):
         flash('您的方案未開放請假，如有需要請洽櫃台', 'warn')
     else:
@@ -3922,5 +4047,6 @@ def register(app, db, deps):
     app.jinja_env.globals['cls_csrf'] = student_csrf
     app.jinja_env.globals['cls_open'] = can_see
     app.jinja_env.globals['cls_is_open'] = is_open
+    app.jinja_env.globals['cls_stop_notices'] = stop_notices
     import accounts
     accounts.purchase_hook = purchases_for_student_open
