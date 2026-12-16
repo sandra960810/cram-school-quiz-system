@@ -272,6 +272,47 @@ with classes.Tx() as c:
     for tb in ('card_subjects WHERE card_id=?', 'cards WHERE id=?'):
         c.execute('DELETE FROM ' + tb, (cardm,))
     c.execute('DELETE FROM learners WHERE id=?', (lidm,))
+print('缺課：照扣堂、可補堂數、雲端補課不再扣（2026-12-16）')
+c_ab = mk_course('測試缺課', 'N3讀解聽解導入', T.weekday(), 1)
+with classes.Tx() as c:
+    lida = c.execute("INSERT INTO learners (name, phone, created_at) VALUES ('缺課測試', '0900000005', ?)", (classes.now_str(),)).lastrowid
+    carda = classes.give_plan(c, lida, p3, T - timedelta(days=10), T + timedelta(days=100))
+    classes.enroll(c, lida, c_ab, '線上', 'staff', by='測試')
+    c.execute("UPDATE enrollments SET created_at=? WHERE learner_id=? AND course_id=?", ((T - timedelta(days=20)).isoformat() + ' 00:00', lida, c_ab))
+    left0 = classes.pool_left(c, carda)
+amy.post(f'/admin/classes/roll/{c_ab}', data=dict(csrf='tok-amy', action='absent', lid=lida, day=day))
+with classes.Tx() as c:
+    check(classes.pool_left(c, carda) == left0 - 1 and classes.absence_numbers(c, carda) == (1, 1), '點名單標缺課：照扣堂，記一堂可補')
+_ca = next(x for x in classes.cards_of(lida) if x['id'] == carda)
+check(_ca['absent'] == 1 and _ca['can_makeup'] == 1 and _ca['attended'] == 0 and _ca['total_left'] == _ca['total_quota'] - 1,
+      '剩餘＝總堂數－已上－缺課，旁邊顯示可補課堂數')
+_b = body(amy.get(f'/admin/classes/learner/{lida}'))
+check('缺課 <b>1</b> 堂' in _b and '可補課 1 堂' in _b, '學員頁顯示缺課堂數與可補課堂數')
+_b = body(amy.get(f'/admin/classes/roll/{c_ab}?day={day}'))
+check('取消缺課' in _b and '0 / 1 人已報到' in _b, '點名單標出缺課、不算報到人數')
+_missed, _ahead = classes.makeup_options(lida)
+check(any(x['id'] == c_ab and x['day'] == T and x.get('absent') for x in _missed), '缺課的那一堂出現在雲端補課清單')
+with classes.Tx() as c:
+    ok, _w = classes.check_in(c, lida, classes.course(c_ab), T, classes.MAKEUP_MODE)
+    check(ok and classes.pool_left(c, carda) == left0 - 1 and classes.absence_numbers(c, carda) == (1, 0), '缺課後雲端補課不再扣堂，可補堂數歸零')
+    a = c.execute('SELECT id FROM attendance WHERE learner_id=? AND course_id=? AND cancelled_at IS NULL', (lida, c_ab)).fetchone()['id']
+    c.execute('UPDATE attendance SET mode=? WHERE id=?', (classes.ABSENT_MODE, a))
+    ok, _w = classes.check_in(c, lida, classes.course(c_ab), T, '線上')
+    check(ok and classes.pool_left(c, carda) == left0 - 1, '標缺課後補報到不重複扣堂')
+    classes.cancel_check_in(c, a)
+    check(classes.pool_left(c, carda) == left0, '取消紀錄補回堂數')
+    c.execute("INSERT INTO leaves (learner_id, start, end, status) VALUES (?,?,?,'approved')", (lida, day, day))
+    ok, why = classes.mark_absent(c, lida, classes.course(c_ab), T)
+    check(not ok and '請假' in why, '已核准請假的日子不能標缺課')
+    ok, why = classes.mark_absent(c, lida, classes.course(c_ab), T + timedelta(days=7))
+    check(not ok, '未來的課不能標缺課')
+with classes.Tx() as c:
+    for tb in ('attendance WHERE learner_id=?', 'enrollments WHERE learner_id=?', 'leaves WHERE learner_id=?', 'logs WHERE learner_id=?'):
+        c.execute('DELETE FROM ' + tb, (lida,))
+    for tb in ('card_subjects WHERE card_id=?', 'cards WHERE id=?'):
+        c.execute('DELETE FROM ' + tb, (carda,))
+    c.execute('DELETE FROM learners WHERE id=?', (lida,))
+    c.execute('DELETE FROM courses WHERE id=?', (c_ab,))
 html = body(amy.get(f'/admin/classes/learner/{lid}'))
 check('cx-pool-all' in html and '各方案分開扣' in html, '學員頁最上面顯示各方案加總並註明分開扣')
 with classes.Tx() as c:

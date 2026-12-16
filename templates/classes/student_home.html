@@ -44,7 +44,7 @@
     <section class="cx-card sa-pane" id="hist">
         <h2>{{ icon('check-circle') }} 扣課紀錄 <span class="r cx-muted">最近 30 筆</span></h2>
         {% if hist %}<ul class="cx-log">{% for a in hist if not a.cancelled_at %}<li><time>{{ a.day }}</time><span>{{ a.course_name }}
-            {% if a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% else %}<span class="cx-chip">{{ a.mode }}</span>{% endif %}
+            {% if a.mode == '缺課' %}<span class="cx-chip bad">缺課・可雲端補課</span>{% elif a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% else %}<span class="cx-chip">{{ a.mode }}</span>{% endif %}{% if a.absent_at and a.mode != '缺課' %} <small class="cx-muted">（原缺課，已補）</small>{% endif %}
             <span class="cx-muted">{{ '扣 %d 堂' % a.deducted if a.deducted else '' }}</span></span></li>{% endfor %}</ul>
         {% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
     </section>
@@ -135,14 +135,14 @@
     <section class="cx-card sa-pane" id="makeup">
         <h2>{{ icon('monitor') }} 雲端補課</h2>
         <div class="cs-note">無法到課或已經缺課時，按「改看雲端補課」即完成，<b>無須通知櫃台</b>。這一堂照常從總堂數扣，並顯示課程錄影。
-            可補看最近 {{ makeup_back }} 天內的缺課，也可以把未來 {{ makeup_ahead }} 天內無法出席的課先改好（上課前可以取消）。</div>
+            可補看最近 {{ makeup_back }} 天內的缺課；櫃台已記缺課（已扣堂）的課，方案期間內都可以補看且不再扣堂，也可以把未來 {{ makeup_ahead }} 天內無法出席的課先改好（上課前可以取消）。</div>
         {% if missed %}<h3 class="cs-dayh">缺課，可以補看</h3>
         <ul class="cs-list">{% for co in missed %}<li class="cs-item">
             <div class="cs-date"><b>{{ co.day.day }}</b><small>{{ co.day.month }}月・{{ co.wd }}</small></div>
-            <div class="m"><b>{{ co.name }}</b><div class="meta">{{ co.start }}–{{ co.end }}・{{ co.subject }}・{{ co.teacher }}</div></div>
-            <form method="post" action="{{ url_for('cls.makeup', student_id=student.id) }}" class="a" onsubmit="return confirm('將 {{ co.day.month }}/{{ co.day.day }}「{{ co.name }}」改成雲端補課，並扣 {{ co.deduct }} 堂？')">
+            <div class="m"><b>{{ co.name }}</b><div class="meta">{{ co.start }}–{{ co.end }}・{{ co.subject }}・{{ co.teacher }}</div>{% if co.absent %}<span class="cx-chip bad">已記缺課・已扣堂</span>{% endif %}</div>
+            <form method="post" action="{{ url_for('cls.makeup', student_id=student.id) }}" class="a" onsubmit="return confirm('將 {{ co.day.month }}/{{ co.day.day }}「{{ co.name }}」改成雲端補課{{ '（缺課時已扣堂，不再扣）' if co.absent else '，並扣 %d 堂' % co.deduct }}？')">
                 <input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="course" value="{{ co.id }}"><input type="hidden" name="day" value="{{ co.day.isoformat() }}">
-                <button class="cx-btn go sm">改看雲端補課</button><small class="cx-muted">扣 {{ co.deduct }} 堂</small></form></li>{% endfor %}</ul>{% endif %}
+                <button class="cx-btn go sm">改看雲端補課</button><small class="cx-muted">{{ '不再扣堂' if co.absent else '扣 %d 堂' % co.deduct }}</small></form></li>{% endfor %}</ul>{% endif %}
         {% if ahead %}<details class="cx-more" {{ 'open' if not missed }}><summary>之後的課無法出席？先改成雲端補課（{{ ahead|length }} 堂）</summary>
         <ul class="cs-list">{% for co in ahead %}<li class="cs-item">
             <div class="cs-date {{ 'today' if co.day == today }}"><b>{{ co.day.day }}</b><small>{{ co.day.month }}月・{{ co.wd }}</small></div>

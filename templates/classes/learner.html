@@ -114,7 +114,7 @@
                 {% if hist %}<ul class="cx-log">{% for a in hist %}
                     <li style="{{ 'opacity:.5' if a.cancelled_at }}"><time>{{ a.day }}</time>
                         <span style="flex:1">{{ a.course_name }} <span class="cx-muted">{{ a.subject_name }}</span><br>
-                            {% if a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% else %}<span class="cx-chip">{{ a.mode }}</span>{% endif %}
+                            {% if a.mode == '缺課' %}<span class="cx-chip bad">缺課</span>{% elif a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% else %}<span class="cx-chip">{{ a.mode }}</span>{% endif %}{% if a.absent_at and a.mode != '缺課' %} <small class="cx-muted">（原缺課，已補）</small>{% endif %}
                             {% if a.cancelled_at %}<span class="cx-chip">已取消</span>{% elif a.deducted %}<span class="cx-muted">扣 {{ a.deducted }} 堂</span>{% else %}<span class="cx-muted">未扣堂</span>{% endif %}</span>
                         {% if not a.cancelled_at and not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="cancel_att"><input type="hidden" name="att" value="{{ a.id }}"><input type="hidden" name="anchor" value="#hist">
                             <button class="cx-link" style="font-size:12px" onclick="return confirm('取消這筆報到並補回堂數？')">取消</button></form>{% endif %}</li>

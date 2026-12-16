@@ -17,6 +17,7 @@
     <div class="h"><span>本方案堂數<small>（本方案科目共用，不與其他方案互通）</small></span>
         <span class="v">剩 <b>{{ lf }}</b> / {{ card.total_quota }} 堂</span></div>
     <div class="cx-bar {{ 'low' if lf <= 3 else 'ok' }}"><i style="width: {{ [[(100 * lf / card.total_quota) if card.total_quota else 0, 0]|max, 100]|min }}%"></i></div>
+    <span class="ab">總 {{ card.total_quota }} 堂－已上 {{ card.attended }} 堂－缺課 <b>{{ card.absent }}</b> 堂＝剩 {{ lf }} 堂{% if card.absent %}・<span class="mk">可補課 {{ card.can_makeup }} 堂</span>{% endif %}</span>
 </div>
 {% endif %}
 <div class="cx-pool-subs">
@@ -35,6 +36,7 @@
     <div class="h"><span>總堂數<small>（{{ on|length }} 個有效方案加總；各方案分開扣，僅扣含該科目的方案）</small></span>
         <span class="v">剩 <b>{{ lf }}</b> / {{ tq }} 堂</span></div>
     <div class="cx-bar {{ 'low' if lf <= 3 else 'ok' }}"><i style="width: {{ [[(100 * lf / tq) if tq else 0, 0]|max, 100]|min }}%"></i></div>
+    {% set ab = on|sum(attribute='absent') %}<span class="ab">已上 {{ on|sum(attribute='attended') }} 堂・缺課 <b>{{ ab }}</b> 堂{% if ab %}・<span class="mk">可補課 {{ on|sum(attribute='can_makeup') }} 堂</span>{% endif %}</span>
 </div>{% endif %}
 {%- endmacro %}
 

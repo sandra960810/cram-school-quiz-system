@@ -65,7 +65,7 @@
         <ul class="cx-roll" data-g="{{ loop.index }}">
             {% for r in grows %}
             {% set cloud = r.att and r.att.mode == '雲端補課' %}
-            <li class="{{ 'cloud' if cloud else ('done' if r.att else ('bad' if not r.ok)) }}">
+            <li class="{{ 'cloud' if cloud else ('done' if r.att else ('absent' if r.absent else ('bad' if not r.ok))) }}">
                 <label class="pick">
                     {% if r.att %}<span style="width:24px;text-align:center;color:var(--ok)">✓</span>
                     {% else %}<input type="checkbox" name="lid" value="{{ r.learner.id }}" {{ 'disabled' if not r.ok or ro or sus }}>{% endif %}
@@ -76,7 +76,9 @@
                     {% if cloud %}<span class="cx-chip cloud">雲端補課</span><small class="cx-muted">學生 {{ r.att.at[5:] }} 改</small>
                     {% elif r.att %}<span class="cx-chip ok">已報到{{ '・扣 %d 堂' % r.att.deducted if r.att.deducted }}</span>
                         {% if r.att.mode != r.mode %}<span class="cx-chip warn">本堂改{{ r.att.mode }}</span>{% endif %}
-                    {% elif r.ok %}{{ m.left(r.left, r.unlimited) }}
+                    {% elif r.ok %}{% if r.absent %}<span class="cx-chip bad">缺課{{ '・已扣 %d 堂' % r.absent.deducted if r.absent.deducted }}</span>
+                        {% if not ro %}<button class="cx-link" style="font-size:12px" name="att" value="{{ r.absent.id }}" formnovalidate onclick="this.form.elements['action'].value='cancel'">取消缺課</button>{% endif %}
+                        {% else %}{{ m.left(r.left, r.unlimited) }}{% endif %}
                         {% if hybrid and not ro and not sus %}<select class="cx-msel" name="mode_{{ r.learner.id }}" aria-label="本堂上課方式">
                             {% for mm in co.modes %}<option value="{{ mm }}" {{ 'selected' if mm == r.mode }}>{{ mm if mm == r.mode else '本堂改' ~ mm }}</option>{% endfor %}
                             {% if r.mode not in co.modes %}<option value="{{ r.mode }}" selected>{{ r.mode }}</option>{% endif %}</select>{% endif %}
@@ -91,7 +93,8 @@
         {% endfor %}
         <input type="hidden" name="action" value="checkin">
         {% if can and not ro and not sus %}
-        <div class="cx-sticky"><span class="info" id="cnt">尚未勾選</span><button class="cx-btn go" id="go" disabled>{{ icon('check-circle') }} 報到並扣堂</button></div>
+        <div class="cx-sticky"><span class="info" id="cnt">尚未勾選</span><button class="cx-btn" id="go-absent" disabled formnovalidate onclick="this.form.elements['action'].value='absent'">標記缺課</button><button class="cx-btn go" id="go" disabled>{{ icon('check-circle') }} 報到並扣堂</button></div>
+        <p class="cx-muted" style="margin:6px 2px 0;font-size:12.5px">未到課的學員勾選後按「標記缺課」：照扣堂，學生可在方案期間內雲端補課，補課不再扣堂；事後補報到也不重複扣。已核准請假的日子無法標缺課。</p>
         {% endif %}
         {% else %}
         <div class="cx-empty">這門課尚無學員選課。<br><a class="cx-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">加入學員</a></div>
@@ -171,7 +174,7 @@
     var f = document.getElementById('rollform'), all = document.getElementById('all'), cnt = document.getElementById('cnt'), go = document.getElementById('go');
     if (!f || !go) return;
     function boxes() { return [].slice.call(f.querySelectorAll('input[name=lid]:not([disabled])')); }
-    function upd() { var n = boxes().filter(function (b) { return b.checked; }).length; cnt.textContent = n ? '已勾選 ' + n + ' 位' : '尚未勾選'; go.disabled = !n; }
+    function upd() { var n = boxes().filter(function (b) { return b.checked; }).length; cnt.textContent = n ? '已勾選 ' + n + ' 位' : '尚未勾選'; go.disabled = !n; var ga = document.getElementById('go-absent'); if (ga) ga.disabled = !n; }
     f.addEventListener('change', function (e) {
         if (e.target === all) boxes().forEach(function (b) { b.checked = all.checked; });
         if (e.target.classList && e.target.classList.contains('grp-all')) {
