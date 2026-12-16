@@ -14,9 +14,19 @@
 {% if card.has_pool %}
 {% set lf = card.total_left %}
 <div class="cx-pool {{ 'zero' if lf <= 0 else ('low' if lf <= 3) }}">
+    {% if card.groups|length > 1 %}
+    <div class="h"><span>本方案堂數<small>（依語言分開計算，各語言不互相借用，也不與其他方案互通）</small></span>
+        <span class="v">合計剩 <b>{{ lf }}</b> / {{ card.total_quota }} 堂</span></div>
+    {% for g in card.groups %}{% set gl = [g.left, 0]|max %}
+    <div class="cx-gpool"><span class="gn">{{ g.grp }}</span>
+        <div class="cx-bar {{ 'low' if gl <= 3 else 'ok' }}"><i style="width: {{ [[(100 * gl / g.total) if g.total else 0, 0]|max, 100]|min }}%"></i></div>
+        <span class="gv">剩 <b>{{ gl }}</b> / {{ g.total }} 堂</span></div>
+    {% endfor %}
+    {% else %}
     <div class="h"><span>本方案堂數<small>（本方案科目共用，不與其他方案互通）</small></span>
         <span class="v">剩 <b>{{ lf }}</b> / {{ card.total_quota }} 堂</span></div>
     <div class="cx-bar {{ 'low' if lf <= 3 else 'ok' }}"><i style="width: {{ [[(100 * lf / card.total_quota) if card.total_quota else 0, 0]|max, 100]|min }}%"></i></div>
+    {% endif %}
     <span class="ab">總 {{ card.total_quota }} 堂－已上 {{ card.attended }} 堂－缺課 <b>{{ card.absent }}</b> 堂＝剩 {{ lf }} 堂{% if card.absent %}・<span class="mk">可補課 {{ card.can_makeup }} 堂</span>{% endif %}</span>
 </div>
 {% endif %}
