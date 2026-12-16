@@ -98,6 +98,10 @@
 .cx-roll .who small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .cx-roll .st { text-align: right; flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .cx-roll li.done { background: var(--dex-ok-50, var(--ok-50)); border-radius: 10px; }
+.cx-roll li.absent { background: var(--bad-50); border-radius: 10px; }
+.cx-pool .ab { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+.cx-pool .ab b { color: var(--bad-ink, var(--bad)); }
+.cx-pool .ab .mk { color: var(--accent); font-weight: 700; }
 .cx-roll li.cloud { background: var(--surface-2); border-radius: 10px; }
 .cx-roll li.bad .who b { color: var(--muted); }
 .cx-left { font-size: 13px; font-weight: bold; }
@@ -502,7 +506,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
     background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 22px 22px; }
 .sa-w-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .sa-w-num small { display: block; font-size: 13px; opacity: .75; }
-.sa-w-num div { display: flex; align-items: baseline; gap: 6px; }
+.sa-w-num div { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .sa-w-num b { font-size: 44px; line-height: 1.05; letter-spacing: -.5px; color: var(--cta); }
 .sa-w-num b.sm { font-size: 24px; color: #fff; }
 .sa-w-num span { font-size: 15px; opacity: .75; }
@@ -514,6 +518,8 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-w-bar i { display: block; height: 100%; background: var(--cta); border-radius: 99px; }
 .sa-w-meta { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; opacity: .8; }
 .sa-w-meta .mk { font-weight: 700; opacity: 1; }
+.sa-w-ab { display: inline-block; margin-left: 10px; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; font-size: 13px; opacity: .9; vertical-align: middle; }
+.sa-w-ab em { font-style: normal; font-weight: 700; color: var(--promo-gold, #e8b07a); }
 /* 下一堂課 */
 .sa-next { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 16px; box-shadow: var(--edge); padding: 12px 14px; margin-bottom: 14px; }
 .sa-next-d { flex: none; width: 62px; height: 62px; border-radius: 14px; background: var(--surface-2); display: grid; place-content: center; text-align: center; }

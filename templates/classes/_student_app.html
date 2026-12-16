@@ -24,7 +24,7 @@
     <div class="sa-w-top">
         <div class="sa-w-num">
             <small>剩餘總堂數</small>
-            {% if pool %}<div><b>{{ lf }}</b><span>/ {{ tq }} 堂</span></div>
+            {% if pool %}<div><b>{{ lf }}</b><span>/ {{ tq }} 堂</span>{% set ab = pool|sum(attribute='absent') %}{% if ab %}<span class="sa-w-ab">缺課 {{ ab }} 堂・<em>可補課 {{ pool|sum(attribute='can_makeup') }} 堂</em></span>{% endif %}</div>
             {% elif unlim %}<div><b class="sm">不限堂數</b></div>
             {% else %}<div><b class="sm">尚無有效方案</b></div>{% endif %}
         </div>
@@ -32,7 +32,7 @@
     </div>
     {% if pool %}<div class="sa-w-bar"><i style="width: {{ [[(100 * lf / tq) if tq else 0, 0]|max, 100]|min }}%"></i></div>{% endif %}
     <div class="sa-w-meta">
-        <span>{{ on|length }} 個有效方案加總・各方案分開扣，上課僅扣含該科目的方案</span>
+        <span>{{ on|length }} 個有效方案加總・各方案分開扣，上課僅扣含該科目的方案{% if pool %}；剩餘＝總堂數－已上 {{ pool|sum(attribute='attended') }} 堂－缺課 {{ pool|sum(attribute='absent') }} 堂{% endif %}</span>
         {% if mk %}<span class="mk">補課期間：{{ mk.plan_name }} 已於 {{ mk.end_date }} 結束，剩餘堂數可補課至 {{ mk.makeup_until }}（剩 {{ mk.makeup_left }} 天）</span>{% endif %}
         {% if soon %}<span>最近到期 {{ soon.end_date }}（剩 {{ soon.days_left }} 天）</span>{% endif %}
         {% if unlim %}<span>不限堂數：{{ unlim|join('、') }}</span>{% endif %}
