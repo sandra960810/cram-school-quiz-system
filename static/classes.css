@@ -699,3 +699,24 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-copies b { font-size: 18px; }
 .cx-copies.sm { margin: 2px 0 0; font-size: 13px; }
 .cx-copies.sm b { font-size: 15px; }
+
+/* 線上教室（固定 Zoom 會議室）：每間一張卡片，下方週一～週日的使用情形 */
+.zr.off { opacity: .6; }
+.zr-top { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.zr-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 17px; }
+.zr-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
+.zr-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.zr-day { background: var(--surface-2, var(--bg)); border-radius: 10px; padding: 6px; min-height: 64px; display: flex; flex-direction: column; gap: 5px; }
+.zr-wd { font-size: 12px; font-weight: bold; color: var(--muted); text-align: center; }
+.zr-co { display: flex; flex-direction: column; background: #fff; border-radius: 8px; padding: 5px 7px; font-size: 12px; line-height: 1.35; color: var(--ink);
+    text-decoration: none; box-shadow: var(--edge); }
+.zr-co:hover { box-shadow: var(--edge-raised); }
+.zr-co .t { font-weight: bold; }
+.zr-co .n { font-size: 13px; }
+.zr-co.clash { outline: 2px solid var(--bad-300, var(--bad)); }
+.zr-empty { color: var(--muted); text-align: center; font-size: 12px; margin-top: 8px; }
+.zr-form .zr-acts { display: flex; gap: 8px; margin-top: 10px; }
+.zr-nlist { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.zr-nlist a { color: var(--ink); }
+.cx-zr-pick { display: block; font-size: 13px; margin-top: 4px; }
+@media (max-width: 900px) { .zr-week { grid-template-columns: repeat(7, 150px); overflow-x: auto; padding-bottom: 4px; } }

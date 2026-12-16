@@ -1,0 +1,67 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}線上教室｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+{# 固定的線上教室（2026-12-16 使用者要求「線上課教室固定這幾個」）：課程選教室，上課連結與會議號碼由這裡連動 #}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('monitor') }} 線上教室</h1>
+        <div class="sub">固定的 Zoom 會議室。課程設定的「線上」選擇其中一間後，學生看到的上課連結與會議號碼一律以此處為準；修改一次，所有使用這間教室的課程同步更新。<br>
+        Zoom 帳號的登入信箱與密碼請勿填入此處（學生看得到上課連結與會議號碼）。</div></div></div>
+
+    {% if nobody %}
+    <div class="cx-card zr-none"><h2>{{ icon('alert') }} 尚未指定線上教室的線上課 <span class="cx-chip warn">{{ nobody|length }} 門</span></h2>
+        <div class="zr-nlist">{% for co in nobody %}<a href="{{ url_for('cls.course_edit', course_id=co.id) }}">週{{ co.wd }} {{ co.start }}–{{ co.end }}　{{ co.name }}・{{ co.teacher }}{% if co.places %}<span class="cx-muted">（{{ co.places|join('、') }}）</span>{% endif %}</a>{% endfor %}</div>
+    </div>
+    {% endif %}
+
+    {% for r in rooms %}
+    <section class="cx-card zr {{ 'off' if not r.active }}" id="r{{ r.id }}">
+        <div class="zr-top">
+            <div class="zr-name"><b>{{ r.name }}</b>{% if not r.active %} <span class="cx-chip">已停用</span>{% endif %}
+                {% if r.clash %}<span class="cx-chip bad">時段重疊 {{ r.clash|length }} 門</span>{% endif %}
+                <span class="cx-muted">每週 {{ r.courses|length }} 門課</span></div>
+            <div class="zr-meta">{% if r.meeting %}<span>{{ r.meeting }}</span>{% endif %}
+                {% if r.url %}<a class="cx-link" href="{{ r.url }}" target="_blank" rel="noopener">開啟會議連結</a>{% else %}<span class="cx-chip warn">尚未設定連結</span>{% endif %}
+                {% if r.note %}<span class="cx-muted">{{ r.note }}</span>{% endif %}</div>
+        </div>
+        <div class="zr-week">{% for i in range(7) %}
+            <div class="zr-day"><div class="zr-wd">週{{ weekdays[i] }}</div>
+                {% for co in r.days[i] %}<a class="zr-co {{ 'clash' if co.id in r.clash }}" href="{{ url_for('cls.course_page', course_id=co.id) }}">
+                    <span class="t">{{ co.start }}–{{ co.end }}</span><span class="n">{{ co.name }}</span><span class="cx-muted">{{ co.teacher }}{% if co.places %}・{{ co.places|join('、')|replace('站前校', '')|replace('校', '') }}同步{% endif %}</span></a>
+                {% else %}<span class="zr-empty">—</span>{% endfor %}</div>{% endfor %}</div>
+        {% if not ro %}
+        <details class="cx-more"><summary>修改教室設定</summary>
+            <form method="post" class="cx-form zr-form">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}">
+                <div class="grid">
+                    <div><label class="f">教室名稱</label><input type="text" name="name" value="{{ r.name }}" required maxlength="40"></div>
+                    <div><label class="f">上課連結</label><input type="text" name="url" value="{{ r.url }}" placeholder="https://us06web.zoom.us/j/…"></div>
+                    <div><label class="f">會議號碼／密碼</label><input type="text" name="meeting" value="{{ r.meeting }}" placeholder="會議 ID 123 456 7890　密碼 123456"></div>
+                    <div><label class="f">備註 <span class="cx-muted">（僅工作人員看得到）</span></label><input type="text" name="note" value="{{ r.note }}" maxlength="200"></div>
+                </div>
+                <div class="zr-acts"><button class="cx-btn go" name="action" value="save">儲存</button>
+                    <button class="cx-btn" name="action" value="toggle">{{ '停用' if r.active else '恢復使用' }}</button></div>
+            </form>
+        </details>
+        {% endif %}
+    </section>
+    {% else %}
+    <div class="cx-card cx-muted">尚未建立線上教室。</div>
+    {% endfor %}
+
+    {% if not ro %}
+    <form method="post" class="cx-card cx-form">{{ m.csrf() }}
+        <h2>{{ icon('sparkle') }} 新增線上教室</h2>
+        <div class="grid">
+            <div><label class="f">教室名稱</label><input type="text" name="name" required maxlength="40" placeholder="例如：Zoom 8"></div>
+            <div><label class="f">上課連結</label><input type="text" name="url" placeholder="https://us06web.zoom.us/j/…"></div>
+            <div><label class="f">會議號碼／密碼</label><input type="text" name="meeting" placeholder="會議 ID 123 456 7890　密碼 123456"></div>
+            <div><label class="f">備註</label><input type="text" name="note" maxlength="200"></div>
+        </div>
+        <button class="cx-btn go" name="action" value="add">新增</button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}
