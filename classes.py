@@ -315,6 +315,32 @@ def room_map():
     return {r['name']: dict(r) for r in online_rooms()}
 
 
+CAMPUS_TONES = 6
+
+
+def campus_tone(name):
+    """校區顏色編號（2026-12-16 使用者要求「印出來每個校區顏色要不一樣」）：照校區排序 1～6，線上是 'on'。
+    顏色是 theme.css 的 --campus-1～6、--campus-on，畫面與列印的課表、月課表共用。"""
+    if name == ONLINE:
+        return 'on'
+    if has_request_context():
+        names = getattr(g, '_cls_bnames', None)
+        if names is None:
+            names = g._cls_bnames = [b['name'] for b in branches(active_only=False)]
+    else:
+        names = [b['name'] for b in branches(active_only=False)]
+    return (names.index(name) % CAMPUS_TONES) + 1 if name in names else 0
+
+
+def campus_short(name):
+    """「台北站前校」→「台北站前」，課表上的校區標籤用。"""
+    return ONLINE if name == ONLINE else (name or '').removesuffix('校')
+
+
+bp.add_app_template_global(campus_tone)      # 匯入的巨集（_m.html）也用得到
+bp.add_app_template_global(campus_short)
+
+
 def course_row(r, smap=None, tmap=None):
     """課程 row → dict，加上科目、老師名稱、上課方式。"""
     d = dict(r)
@@ -1779,6 +1805,7 @@ def month_page():
     return render_template(tpl, sheet=month_sheet(br, ym), branch=br, ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
                            branches=branches(), online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note,
                            campus=campus_info(br) if br != ONLINE else None,
+                           campus_names=[b['name'] for b in branches()],
                            today=None if request.args.get('print') else today(), printed=now_str()[:10])
 
 
@@ -1789,7 +1816,7 @@ def timetable_print():
     if br and br != ONLINE and br not in [b['name'] for b in branches()]:
         abort(404)
     return render_template('classes/timetable_print.html', sheets=print_sheets(br), branch=br, online=ONLINE,
-                           printed=now_str()[:16], weekdays=WEEKDAYS)
+                           printed=now_str()[:16], weekdays=WEEKDAYS, campus_names=[b['name'] for b in branches()])
 
 
 def _course_form(co=None):

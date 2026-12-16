@@ -21,7 +21,7 @@
         <a class="cx-btn sm" href="{{ url_for('cls.month_page', branch=branch, month=nxt) }}" aria-label="下個月">›</a></span>
         <input type="hidden" name="month" value="{{ month_key }}">
     </form>
-    {{ mm.legend(levels) }}
+    {{ mm.legend(levels, campus_names if branch == online else none) }}
     {% if sheet %}
     <div class="ms-wrap">{{ mm.table(sheet, branch, online, weekdays, edit) }}</div>
     {% if edit %}<div class="cx-muted ms-saved" id="ms-saved" aria-live="polite">進度輸入後自動儲存（停止輸入約 1 秒即存檔）。</div>{% endif %}

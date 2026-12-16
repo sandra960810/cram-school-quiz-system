@@ -61,12 +61,27 @@
 .ms-legend .sync { font-weight: 700; color: var(--warn-ink); }
 .ms-legend .lvs .ms-lv { margin-left: 4px; margin-right: 2px; }
 
+/* 校區顏色（2026-12-16）：星期列用該校區（線上）的顏色；線上課表左邊色條是同步上課的校區，教室欄列 Zoom、會議 ID 密碼與實體教室 */
+.ms tr.ms-wd th, .ms tr.ms-wd th.pad { background: var(--cp, var(--ink)); border-color: var(--cp, var(--ink)); }
+.ms-t .sync.cpon { background: color-mix(in srgb, var(--campus-on) 12%, #fff); color: var(--campus-on); border-color: color-mix(in srgb, var(--campus-on) 45%, #fff); }
+.ms .mt { font-size: 11px; font-weight: 400; color: var(--ink); margin-top: 3px; line-height: 1.35; word-break: break-all; text-align: left; }
+.ms-co.hy { box-shadow: inset 5px 0 0 var(--cp); padding-left: 11px; }
+.ms.ms-on col.c-room { width: 170px; }
+.ms-rm.on { text-align: left !important; font-size: 12px; }
+.ms-rm.on .zm { font-size: 14px; font-weight: 700; color: var(--campus-on); }
+.ms-rm.on .pl { margin-top: 3px; font-weight: 700; font-size: 12px; }
+.ms-rm.on .pl .cp-tag { font-size: 11px; }
+.ms-rm.on .pl.pure { color: var(--muted); font-weight: 400; }
+
 /* 列印頁 */
 .ms-print .ms { min-width: 0; font-size: 10.5px; }
 .ms-print .ms td, .ms-print .ms th { padding: 3px 4px; border-color: #999; }
 .ms-print .ms col.c-time { width: 70px; }
 .ms-print .ms col.c-course { width: 175px; }
 .ms-print .ms col.c-room { width: 42px; }
+.ms-print .ms.ms-on col.c-room { width: 135px; }
+.ms-print .ms .mt, .ms-print .ms-rm.on .pl { font-size: 9.5px; }
+.ms-print .ms-rm.on .zm { font-size: 11px; }
 .ms-print .ms-c .k b { font-size: 12px; }
 .ms-print .ms-c .k, .ms-print .ms-c .nt, .ms-print .ms-c .st, .ms-print .ms-co .sub { font-size: 10px; }
 .ms-print .ms tr { break-inside: avoid; page-break-inside: avoid; }
