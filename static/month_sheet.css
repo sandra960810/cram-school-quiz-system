@@ -47,8 +47,9 @@
 .ms input.ms-note:focus { outline: none; border-color: var(--accent); background: #fff; }
 .ms input.ms-note.saving { opacity: .6; }
 .ms input.ms-note.ok { border-color: var(--ok); }
-.ms input.ms-note.err { border-color: var(--bad); }
-.ms-saved { margin: 8px 2px 0; font-size: 13px; }
+.ms input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var(--bad-50); }
+.ms-saved { margin: 8px 2px 0; font-size: 13px; position: sticky; bottom: 0; background: var(--bg); padding: 6px 0; }
+.ms-saved.bad { color: var(--bad-ink, var(--bad)); font-weight: 700; }
 .ms-noteform { margin-top: 16px; }
 .ms-noteform textarea { width: 100%; box-sizing: border-box; }
 .ms-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 12px; margin: 10px 0; color: var(--ink); }

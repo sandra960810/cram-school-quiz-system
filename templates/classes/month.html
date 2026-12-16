@@ -24,7 +24,7 @@
     {{ mm.legend(levels) }}
     {% if sheet %}
     <div class="ms-wrap">{{ mm.table(sheet, branch, online, weekdays, edit) }}</div>
-    {% if edit %}<div class="cx-muted ms-saved" id="ms-saved" aria-live="polite">進度輸入後離開欄位即自動儲存。</div>{% endif %}
+    {% if edit %}<div class="cx-muted ms-saved" id="ms-saved" aria-live="polite">進度輸入後自動儲存（停止輸入約 1 秒即存檔）。</div>{% endif %}
     {% else %}
     <div class="cx-card cx-muted">{{ branch }}本月沒有課程。</div>
     {% endif %}
@@ -37,21 +37,48 @@
 </div>
 {% if edit %}
 <script>
+/* 進度格自動儲存（2026-12-16 使用者反映「進度沒有錄進去」）：打字停 0.8 秒、離開欄位、按 Enter、離開頁面都會存；
+   伺服器要回 {ok: true} 才算存好（登入逾時被導去登入頁時不會誤顯示已儲存）。 */
 (function () {
-    var msg = document.getElementById('ms-saved');
+    var msg = document.getElementById('ms-saved'), url = '{{ url_for('cls.month_page') }}', pending = 0;
+    function say(t, bad) { if (msg) { msg.textContent = t; msg.classList.toggle('bad', !!bad); } }
+    function body(el) {
+        var f = new FormData();
+        f.append('csrf', {{ admin_csrf|tojson }}); f.append('branch', {{ branch|tojson }}); f.append('month', {{ month_key|tojson }});
+        f.append('course_id', el.dataset.c); f.append('day', el.dataset.d); f.append('text', el.value);
+        return f;
+    }
+    function save(el, keep) {
+        clearTimeout(el._t);
+        if (el.value === el.dataset.v) return;
+        var v = el.value; pending++;
+        el.classList.remove('err', 'ok'); el.classList.add('saving'); say('儲存中…');
+        fetch(url, {method: 'POST', body: body(el), headers: {'X-Requested-With': 'fetch', 'Accept': 'application/json'},
+                    credentials: 'same-origin', keepalive: !!keep, redirect: 'manual'})
+            .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+            .then(function (j) {
+                if (!j || !j.ok) throw 0;
+                el.dataset.v = v; pending--; el.classList.remove('saving'); el.classList.add('ok');
+                say('已儲存 ' + el.getAttribute('aria-label') + '：' + (v || '（已清除）'));
+            })
+            .catch(function () {
+                pending--; el.classList.remove('saving'); el.classList.add('err');
+                say('儲存失敗：登入可能已逾時，請重新登入後再輸入一次（未儲存的格子以紅框標示）。', true);
+            });
+    }
     document.querySelectorAll('.ms-note').forEach(function (el) {
         el.dataset.v = el.value;
-        el.addEventListener('change', function () {
-            var f = new FormData();
-            f.append('csrf', '{{ admin_csrf }}'); f.append('branch', '{{ branch }}'); f.append('month', '{{ month_key }}');
-            f.append('course_id', el.dataset.c); f.append('day', el.dataset.d); f.append('text', el.value);
-            el.classList.remove('err'); el.classList.add('saving');
-            fetch('{{ url_for('cls.month_page') }}', {method: 'POST', body: f, headers: {'X-Requested-With': 'fetch'}, credentials: 'same-origin'})
-                .then(function (r) { if (!r.ok) throw 0; el.dataset.v = el.value; el.classList.remove('saving'); el.classList.add('ok');
-                    setTimeout(function () { el.classList.remove('ok'); }, 1200); if (msg) msg.textContent = '已儲存 ' + el.getAttribute('aria-label'); })
-                .catch(function () { el.classList.remove('saving'); el.classList.add('err'); if (msg) msg.textContent = '儲存失敗，請重新整理後再試。'; });
-        });
-        el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+        el.addEventListener('input', function () { clearTimeout(el._t); el._t = setTimeout(function () { save(el); }, 800); });
+        el.addEventListener('change', function () { save(el); });
+        el.addEventListener('blur', function () { save(el); });
+        el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save(el); el.blur(); } });
+    });
+    function flush() { document.querySelectorAll('.ms-note').forEach(function (el) { if (el.value !== el.dataset.v) save(el, true); }); }
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+    window.addEventListener('beforeunload', function (e) {
+        var dirty = Array.prototype.some.call(document.querySelectorAll('.ms-note'), function (el) { return el.value !== el.dataset.v; });
+        if (dirty || pending) { flush(); e.preventDefault(); e.returnValue = ''; }
     });
 })();
 </script>
