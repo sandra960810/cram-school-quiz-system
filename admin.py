@@ -978,6 +978,9 @@ def home():
             n = classes.nav_counts().get('leaves', 0)
             if n:
                 todos.append(('clipboard', '學員請假待審核', n, url_for('cls.leaves_page')))
+            n = classes.owed_count()
+            if n:
+                todos.append(('clipboard', '學員待補課（停課／國定假日）', n, url_for('cls.owed_page')))
             ss = [x for x in classes.sessions_on(classes.today()) if not x.get('suspended')]
             classes_today = dict(n=len(ss), checked=sum(x['checked'] for x in ss), size=sum(x['size'] for x in ss),
                                  next=[x for x in sorted(ss, key=lambda x: x['start'])

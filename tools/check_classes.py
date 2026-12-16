@@ -726,8 +726,28 @@ amy.post('/admin/classes/suspensions', data=dict(csrf='tok-amy', action='add', c
 su = q1('SELECT * FROM suspensions WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_read, sd.isoformat()))
 check(su and '老師請假' in body(amy.get('/admin/classes/suspensions')), '停課管理登記停課')
 check(stu.get(f'/classes/{st_id}?week={sd.isoformat()}').get_data(as_text=True).count('停課') >= 1, '學生課表顯示停課')
+print('補課名單（停課、國定假日停到課的學員）')
+_ow = [r for r in classes.owed_sessions() if r['course']['id'] == c_read and r['day'] == sd.isoformat()]
+check(_ow and all(r['status'] == 'owed' and r['kind'] == '單一課程停課' for r in _ow), '停課那天有選這門課的學員自動列入待補課')
+_ow_l = _ow[0]['learner_id'] if _ow else 0
+check('補課名單' in body(amy.get('/admin/classes/owed')) and '老師請假' in body(amy.get('/admin/classes/owed')), '後台補課名單列出停課與原因')
+check('待補課' in body(stu.get(f'/classes/{st_id}')) and '老師請假' in body(stu.get(f'/classes/{st_id}')), '學生「課程」頁顯示待補課與原因')
+r = amy.post('/admin/classes/owed', data={'csrf': 'tok-amy', 'status': 'done', 'note': '12/30 補課', 'k': f'{_ow_l}|{c_read}|{sd.isoformat()}'})
+_ow2 = [r for r in classes.owed_sessions(_ow_l) if r['course']['id'] == c_read and r['day'] == sd.isoformat()]
+check(r.status_code == 302 and _ow2 and _ow2[0]['status'] == 'done' and _ow2[0]['note'] == '12/30 補課', '勾選學員標為已補課並寫備註')
+check(f'{_ow_l}|{c_read}|{sd.isoformat()}' not in body(amy.get('/admin/classes/owed')), '已補課的不再列在待補課')
+ro.post('/admin/classes/owed', data={'csrf': 'tok-ro', 'status': 'owed', 'k': f'{_ow_l}|{c_read}|{sd.isoformat()}'})
+check(classes.q1('SELECT status FROM owed_marks WHERE learner_id=? AND course_id=? AND day=?', (_ow_l, c_read, sd.isoformat()))['status'] == 'done', '唯讀人員不能改補課狀態')
 amy.post('/admin/classes/suspensions', data=dict(csrf='tok-amy', action='cancel', id=su['id']))
 check(q1('SELECT cancelled_at FROM suspensions WHERE id=?', (su['id'],))['cancelled_at'], '取消停課')
+check(not [r for r in classes.owed_sessions() if r['course']['id'] == c_read and r['day'] == sd.isoformat()], '取消停課後不再列入補課名單')
+with classes.Tx() as c:
+    _ext = c.execute("INSERT INTO extensions (name, first_day, days, at) VALUES ('測試連假', ?, 1, ?)", (sd.isoformat(), classes.now_str())).lastrowid
+check([r for r in classes.owed_sessions() if r['course']['id'] == c_read and r['day'] == sd.isoformat() and r['kind'] == '全校停課' and r['reason'] == '測試連假'],
+      '全校停課（國定假日）那天有課的學員也列入待補課')
+with classes.Tx() as c:
+    c.execute('DELETE FROM extensions WHERE id=?', (_ext,))
+    c.execute('DELETE FROM owed_marks')
 ro.post('/admin/classes/suspensions', data=dict(csrf='tok-ro', action='add', course=c_read, day=sd.isoformat()))
 check(not q1('SELECT 1 FROM suspensions WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_read, sd.isoformat())), '唯讀人員不能登記停課')
 
@@ -927,6 +947,7 @@ check('Unit 3-1' in _b and '12/27 多益模考' in _b and 'window.print' in _b a
 _b = body(amy.get(f'/admin/classes/month?branch=線上&month={_ym}&print=1'))
 check('會議 ID 444 555 6666' in _b and 'Zoom A' in _b and '台北站前</span> A 教室' in _b, '線上月課表：Zoom 會議室附會議 ID 密碼與同步的實體校區教室')
 check(kate.get('/admin/classes/month').status_code in (302, 403), '教師不能進月課表')
+check(kate.get('/admin/classes/owed').status_code in (302, 403), '教師不能進補課名單')
 _b = body(amy.get('/admin/classes/timetable'))
 check('月課表（每堂進度）' in _b and '/admin/classes/month' in _b, '課表管理頁可切換週課表與月課表')
 check('週課表' in body(amy.get('/admin/classes/month')), '月課表頁可切回週課表')
