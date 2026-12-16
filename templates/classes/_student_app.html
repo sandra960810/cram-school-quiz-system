@@ -13,7 +13,8 @@
 
 {# 總堂數錢包卡：所有有效方案的剩餘堂數加總（各方案分開扣、不互相借用），和後台 learner_total 同一個算法 #}
 {% macro wallet(cards, link=True) -%}
-{% set on = cards|selectattr('state', 'equalto', 'on')|list %}
+{% set on = cards|selectattr('state', 'in', ['on', 'makeup'])|list %}
+{% set mk = cards|selectattr('state', 'equalto', 'makeup')|sort(attribute='makeup_until')|first %}
 {% set pool = on|selectattr('has_pool')|list %}
 {% set lf = pool|sum(attribute='total_left') %}{% set tq = pool|sum(attribute='total_quota') %}
 {% set unlim = [] %}{% for c in on %}{% for n in c.unlimited_names %}{% if n not in unlim %}{% set _ = unlim.append(n) %}{% endif %}{% endfor %}{% endfor %}
@@ -32,6 +33,7 @@
     {% if pool %}<div class="sa-w-bar"><i style="width: {{ [[(100 * lf / tq) if tq else 0, 0]|max, 100]|min }}%"></i></div>{% endif %}
     <div class="sa-w-meta">
         <span>{{ on|length }} 個有效方案加總・各方案分開扣，上課僅扣含該科目的方案</span>
+        {% if mk %}<span class="mk">補課期間：{{ mk.plan_name }} 已於 {{ mk.end_date }} 結束，剩餘堂數可補課至 {{ mk.makeup_until }}（剩 {{ mk.makeup_left }} 天）</span>{% endif %}
         {% if soon %}<span>最近到期 {{ soon.end_date }}（剩 {{ soon.days_left }} 天）</span>{% endif %}
         {% if unlim %}<span>不限堂數：{{ unlim|join('、') }}</span>{% endif %}
     </div>

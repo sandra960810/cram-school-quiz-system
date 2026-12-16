@@ -396,6 +396,23 @@ def suspended(course_id, day):
     return q1('SELECT * FROM suspensions WHERE course_id=? AND day=? AND cancelled_at IS NULL', (course_id, day.isoformat()))
 
 
+# 補課期間（2026-12-16 使用者要求「學員買的課程是一年期間，可以補課的期間就是半年，以此類推；方案時間結束後畫面自動顯示補課期間」）：
+# 方案結束日之後再給「方案期間的一半」當補課期間，期間內照樣可以報到扣堂、雲端補課、看雲端課程、選課；不能再請假延長。
+MAKEUP_RATIO = 0.5
+# SQL：方案卡最後可用的日期（結束日＋補課期間；沒有結束日＝不限）
+CARD_UNTIL = ("COALESCE(date(cards.end_date, '+' || CAST((julianday(cards.end_date) - julianday(cards.start_date)) * %s AS INTEGER) || ' days'), "
+              "cards.end_date)" % MAKEUP_RATIO)
+
+
+def makeup_until(start, end):
+    """方案卡補課期間的最後一天（date）；沒有結束日回 None。"""
+    sd, ed = pdate(start), pdate(end)
+    if not ed:
+        return None
+    days = int(max(0, (ed - sd).days) * MAKEUP_RATIO) if sd else 0
+    return ed + timedelta(days=days)
+
+
 OWED_STATUS = {'owed': '待補課', 'done': '已補課', 'waived': '不需補課'}
 OWED_BACK, OWED_AHEAD = 180, 60
 
@@ -608,8 +625,12 @@ def cards_of(lid, include_inactive=False):
         d['subjects'] = [x for x in subs if not x['lent']]
         d['lent'] = [x for x in subs if x['lent'] and x['used']]
         sd, ed = pdate(r['start_date']), pdate(r['end_date'])
-        d['state'] = ('off' if not r['active'] else 'expired' if ed and ed < t else 'soon' if sd and sd > t else 'on')
+        mu = makeup_until(r['start_date'], r['end_date'])
+        d['makeup_until'] = mu.isoformat() if mu else None
+        d['state'] = ('off' if not r['active'] else 'soon' if sd and sd > t else 'on' if not ed or ed >= t
+                      else 'makeup' if mu and mu >= t else 'expired')
         d['days_left'] = (ed - t).days if ed else None
+        d['makeup_left'] = (mu - t).days if mu and d['state'] == 'makeup' else None
         total, used = pool_numbers(r, rows)
         d['total_quota'] = total or 0
         d['total_used'] = used
@@ -701,14 +722,14 @@ def usable_card(c, lid, subject_id, day, need):
     d = day.isoformat()
     rows = c.execute('SELECT cards.id, cards.end_date, cs.quota FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
                      'WHERE cards.learner_id=? AND cards.active=1 AND cs.subject_id=? AND COALESCE(cs.lent,0)=0 AND cards.start_date<=? '
-                     'AND (cards.end_date IS NULL OR cards.end_date>=?) ORDER BY cards.end_date IS NULL, cards.end_date',
+                     'AND (cards.end_date IS NULL OR ' + CARD_UNTIL + '>=?) ORDER BY cards.end_date IS NULL, cards.end_date',
                      (lid, subject_id, d, d)).fetchall()
     rows = [dict(r) for r in rows]
     if not rows:
         # 日韓文：方案有更高級數的科目，也可以上低級數的課，從那張方案扣
         smap = subject_map()
         for r in c.execute('SELECT id, end_date FROM cards WHERE learner_id=? AND active=1 AND start_date<=? '
-                           'AND (end_date IS NULL OR end_date>=?) ORDER BY end_date IS NULL, end_date', (lid, d, d)).fetchall():
+                           'AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?) ORDER BY end_date IS NULL, end_date', (lid, d, d)).fetchall():
             ok, quota = covering_quota(c, r['id'], subject_id, smap)
             if ok:
                 rows.append(dict(id=r['id'], end_date=r['end_date'], quota=quota))
@@ -742,7 +763,7 @@ def subject_ids_of_learner(lid, day=None):
     """學員目前（某天）有效方案卡涵蓋的科目（日韓文含比方案級數低的科目）。"""
     day = (day or today()).isoformat()
     ids = {r['subject_id'] for r in q('SELECT cs.subject_id FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
-                                      'WHERE COALESCE(cs.lent,0)=0 AND cards.learner_id=? AND cards.active=1 AND (cards.end_date IS NULL OR cards.end_date>=?)',
+                                      'WHERE COALESCE(cs.lent,0)=0 AND cards.learner_id=? AND cards.active=1 AND (cards.end_date IS NULL OR ' + CARD_UNTIL + '>=?)',
                                       (lid, day))}
     return ids | lower_level_ids(ids)
 
@@ -2454,9 +2475,10 @@ def learners():
     data = []
     t = today().isoformat()
     for r in rows:
-        cards = q('SELECT id, plan_name, end_date FROM cards WHERE learner_id=? AND active=1 AND (end_date IS NULL OR end_date>=?) ORDER BY end_date', (r['id'], t))
+        cards = q('SELECT id, plan_name, end_date, ' + CARD_UNTIL + ' AS until FROM cards WHERE learner_id=? AND active=1 '
+                  'AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?) ORDER BY end_date', (r['id'], t))
         n_left, unlim, has = 0, False, False
-        for cd in q('SELECT * FROM cards WHERE learner_id=? AND active=1 AND (end_date IS NULL OR end_date>=?)', (r['id'], t)):
+        for cd in q('SELECT * FROM cards WHERE learner_id=? AND active=1 AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?)', (r['id'], t)):
             subs = q('SELECT * FROM card_subjects WHERE card_id=?', (cd['id'],))
             unlim = unlim or any(x['quota'] is None for x in subs)
             total, used = pool_numbers(cd, subs)
@@ -2466,7 +2488,7 @@ def learners():
         nc = q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (r['id'],))['n']
         data.append(dict(l=r, cards=cards, left=n_left if has else None, unlimited=unlim, courses=nc))
     total = sum(1 for r in q("SELECT branch FROM learners WHERE status<>'demo'") if branch_ok(r['branch']))
-    return render_template('classes/learners.html', rows=data, s=s, br=br, st=st, total=total,
+    return render_template('classes/learners.html', rows=data, s=s, br=br, st=st, total=total, today_str=t,
                            branches=[b for b in branches() if branch_ok(b['name'])], scope=admin.student_campuses(),
                            statuses=LEARNER_STATUS)
 
@@ -3205,7 +3227,7 @@ def cloud_cards(lid, day=None):
     smap = subject_map()
     out = []
     for r in q('SELECT cards.* FROM cards JOIN plans ON plans.id=cards.plan_id WHERE cards.learner_id=? AND cards.active=1 '
-               'AND plans.can_cloud=1 AND cards.start_date<=? AND (cards.end_date IS NULL OR cards.end_date>=?) '
+               'AND plans.can_cloud=1 AND cards.start_date<=? AND (cards.end_date IS NULL OR ' + CARD_UNTIL + '>=?) '
                'ORDER BY cards.end_date IS NULL, cards.end_date', (lid, day, day)):
         subs = {x['subject_id'] for x in q('SELECT subject_id FROM card_subjects WHERE card_id=? AND COALESCE(lent,0)=0', (r['id'],))}
         cloud_sub = next((sid for sid in subs if sid in smap and smap[sid]['grp'] == '雲端'), None)
@@ -3466,7 +3488,7 @@ def my_classes(student_id, page='courses'):
                            missed=missed, ahead=ahead, makeups=makeups_of(l['id']) if l else [], makeup_mode=MAKEUP_MODE,
                            owed=[r for r in owed_sessions(l['id']) if r['status'] != 'waived'] if l else [],
                            makeup_back=MAKEUP_BACK, makeup_ahead=MAKEUP_AHEAD, page=page,
-                           allowed_names=sorted({s['name'] for c in cards if c['state'] == 'on' for s in c['subjects']}))
+                           allowed_names=sorted({s['name'] for c in cards if c['state'] in ('on', 'makeup') for s in c['subjects']}))
 
 
 def campus_info(branch):
@@ -3662,7 +3684,7 @@ def cloud_home(student_id):
     eligible = bool(l and (demo or cloud_cards(l['id'])))
     left = None
     if l:
-        cards = [c for c in cards_of(l['id']) if c['state'] == 'on']
+        cards = [c for c in cards_of(l['id']) if c['state'] in ('on', 'makeup')]
         smap = subject_map()
         cl = [c for c in cards if any(s['subject_id'] in smap and smap[s['subject_id']]['grp'] == '雲端' for s in c['subjects'])]
         if cl:
