@@ -28,21 +28,35 @@
         <select name="state" onchange="this.form.submit()">
             <option value="on" {{ 'selected' if f.state == 'on' }}>進行中與未開課</option><option value="ended" {{ 'selected' if f.state == 'ended' }}>已結束</option>
             <option value="off" {{ 'selected' if f.state == 'off' }}>已停用</option><option value="all" {{ 'selected' if f.state == 'all' }}>全部</option></select>
+        <input type="hidden" name="week" value="{{ mon.isoformat() }}">
         <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
     </form>
+    {% set qs = dict(q=f.q, branch=f.branch, subject=f.subject, teacher=f.teacher, state=f.state) %}
+    <div class="cx-weeknav">
+        <a class="cx-btn sm" href="{{ url_for('cls.timetable', week=prev_week, **qs) }}">‹ 上一週</a>
+        <b>{{ mon.month }}/{{ mon.day }}（一）～ {{ dates[6].month }}/{{ dates[6].day }}（日）</b>
+        <a class="cx-btn sm" href="{{ url_for('cls.timetable', week=next_week, **qs) }}">下一週 ›</a>
+        {% if mon != this_mon %}<a class="cx-btn sm" href="{{ url_for('cls.timetable', **qs) }}">回本週</a>{% endif %}
+        <span class="cx-muted">每堂顯示本週是第幾堂與進度{% if not staff_teacher() %}；進度請至上方「月課表」填寫{% endif %}。</span>
+    </div>
 
     <div class="cx-daytabs cx-pills" id="daytabs">
-        {% for i in range(7) %}<button type="button" class="cx-pill" data-d="{{ i }}">週{{ '一二三四五六日'[i] }}<span class="n">{{ by_day[i]|length }}</span></button>{% endfor %}
+        {% for i in range(7) %}<button type="button" class="cx-pill" data-d="{{ i }}">週{{ '一二三四五六日'[i] }} {{ dates[i].month }}/{{ dates[i].day }}<span class="n">{{ by_day[i]|length }}</span></button>{% endfor %}
     </div>
     <div class="cx-week" id="week">
         {% for i in range(7) %}
         <div class="cx-day {{ 'today' if i == today_wd }}" data-d="{{ i }}">
-            <h3>週{{ '一二三四五六日'[i] }}<small>{{ by_day[i]|length }}</small></h3>
+            <h3>週{{ '一二三四五六日'[i] }} <span class="dt">{{ dates[i].month }}/{{ dates[i].day }}</span><small>{{ by_day[i]|length }}</small></h3>
             {% for co in by_day[i] %}
             <a class="cx-slot g-{{ smap.get(co.subject_id, '') }} {{ 'off' if co.state in ('off', 'ended') }}" href="{{ url_for('cls.course_page', course_id=co.id) }}">
                 <span class="tm">{{ co.start }}–{{ co.end }}</span>
                 <b>{{ co.name }}</b>
                 <span class="tc">{{ co.teacher }}・{{ co.size }} 人</span>
+                {% set cl = co.cell %}
+                {% if cl.kind == 'class' %}<span class="cx-prog"><span class="k">第 {{ cl.n }}{% if cl.total %}/{{ cl.total }}{% endif %} 堂{% if cl.first and cl.total %}・新一期{% elif cl.last %}・本期最後{% endif %}</span>{% if cl.note %}<span class="nt">{{ cl.note }}</span>{% else %}<span class="nt none">進度未填</span>{% endif %}</span>
+                {% elif cl.kind in ('stop', 'closed') %}<span class="cx-prog stop"><span class="k">本週停課</span><span class="nt">{{ cl.label }}</span></span>
+                {% elif cl.kind == 'new' %}<span class="cx-prog muted"><span class="k">新班登記中</span></span>
+                {% elif cl.kind == 'end' %}<span class="cx-prog muted"><span class="k">已結業</span></span>{% endif %}
                 <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px">{{ m.modes(co, not staff_teacher()) }}{% if co.state == 'soon' %}<span class="cx-chip gold">{{ co.start_date[5:] }} 開課</span>{% endif %}{% if co.tag %}<span class="cx-chip warn">{{ co.tag }}</span>{% endif %}</div>
             </a>
             {% else %}<p class="cx-muted" style="text-align:center">無課程</p>{% endfor %}
