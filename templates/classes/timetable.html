@@ -1,5 +1,6 @@
 {% extends 'admin/base.html' %}
 {% import 'classes/_m.html' as m with context %}
+{% import 'classes/_month_m.html' as mm with context %}
 {% block title %}課表｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
@@ -13,9 +14,9 @@
                 <select name="branch" aria-label="列印哪個校區的課表">{% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if print_branch == b.name }}>{{ b.name }}</option>{% endfor %}
                     <option value="線上" {{ 'selected' if print_branch == '線上' }}>線上</option><option value="" {{ 'selected' if not print_branch }}>全部校區（每校區一頁）</option></select>
                 <button class="cx-btn">{{ icon('printer') }} 列印課表</button></form>
-            <a class="cx-btn" href="{{ url_for('cls.month_page', branch=print_branch or none) }}">{{ icon('calendar') }} 月課表</a>
             <a class="cx-btn" href="{{ url_for('cls.signsheets') }}">{{ icon('printer') }} 實體簽到表</a>{% endif %}{% if not staff_readonly() and not staff_teacher() %}<a class="cx-btn go" href="{{ url_for('cls.course_edit') }}">＋ 新增課程</a>{% endif %}</div>
     </div>
+    {% if not staff_teacher() %}{{ mm.view_tabs('week', f.branch or print_branch) }}{% endif %}
     <form class="cx-filter" method="get">
         <input type="search" name="q" value="{{ f.q }}" placeholder="搜尋課名、老師、科目">
         <select name="branch" onchange="this.form.submit()"><option value="">全部上課地點</option><option value="線上" {{ 'selected' if f.branch == '線上' }}>線上</option>

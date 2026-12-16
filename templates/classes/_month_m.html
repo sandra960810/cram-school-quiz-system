@@ -52,3 +52,11 @@
     <span class="lvs">程度：{% for code, n, name in levels %}<span class="ms-lv lv{{ n }}">{{ code }}</span>{{ name }} {% endfor %}</span>
 </div>
 {% endmacro %}
+
+{# 課表管理的兩種檢視（2026-12-16 使用者要求「月課表跟課表那邊要結合」）：週課表（課程設定）、月課表（每個上課日第幾堂與進度） #}
+{% macro view_tabs(active, branch='') %}
+<div class="cx-filter cx-pills ms-views" role="tablist" aria-label="課表檢視">
+    <a class="cx-pill {{ 'on' if active == 'week' }}" role="tab" aria-selected="{{ 'true' if active == 'week' else 'false' }}" href="{{ url_for('cls.timetable', branch=branch or none) }}">週課表</a>
+    <a class="cx-pill {{ 'on' if active == 'month' }}" role="tab" aria-selected="{{ 'true' if active == 'month' else 'false' }}" href="{{ url_for('cls.month_page', branch=branch or none) }}">月課表（每堂進度）</a>
+</div>
+{% endmacro %}
