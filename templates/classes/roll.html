@@ -32,7 +32,7 @@
         <h2>{{ icon('printer') }} 本堂講義 <span class="r cx-muted">老師上傳的課程單元</span></h2>
         <p class="cx-copies">{% if last %}{{ icon('printer') }} 建議列印 <b>{{ last.copies }}</b> 份<span class="cx-muted">（上次上課 {{ last.day[5:] }} 共 {{ last.n }} 人，份數＝人數－1）</span>{% else %}<span class="cx-muted">尚無上次上課紀錄，請依選課人數斟酌列印份數。</span>{% endif %}</p>
         <div class="cl-list">{% for u in units %}
-            <div class="cl-row"><div class="m"><div class="nm">{{ u.title }}</div>
+            <div class="cl-row"><div class="m"><div class="nm">{% if u.day %}{{ u.day[5:7]|int }}/{{ u.day[8:]|int }} {% endif %}{{ u.title }}</div>
                 <div class="meta">{% if u.file %}{{ u.file_name }}{% endif %}{% if u.note %}・{{ u.note }}{% endif %}・{{ (u.created_at or '')[:10] }} {{ u.created_by }}</div></div>
                 <div class="acts">
                     {% if u.file %}<a class="cx-btn sm go" href="{{ url_for('cls.unit_print', uid=u.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a>

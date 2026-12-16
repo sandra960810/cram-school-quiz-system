@@ -185,7 +185,7 @@
         <div class="cs-unit-co">
             <div class="cs-unit-h"><a class="cx-link" href="{{ url_for('cls.my_course', student_id=student.id, course_id=co.id) }}"><b>{{ co.name }}</b></a><span class="cx-muted">週{{ co.wd }} {{ co.start }}・{{ co.teacher }}・<span class="cx-chip {{ 'online' if co.mode == '線上' }}">{{ co.mode }}</span></span></div>
             {% if co.units %}<ul class="cs-units">{% for u in co.units %}<li>
-                <span class="t"><b>{{ u.title }}</b>{% if u.note %}<small>{{ u.note }}</small>{% endif %}</span>
+                <span class="t"><b>{% if u.day %}{{ u.day[5:7]|int }}/{{ u.day[8:]|int }} {% endif %}{{ u.title }}</b>{% if u.note %}<small>{{ u.note }}</small>{% endif %}</span>
                 <span class="a">{% if u.video_url %}<a class="cx-btn sm" href="{{ u.video_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 影片</a>{% endif %}
                 {% if u.file %}<a class="cx-btn sm dark" href="{{ url_for('cls.unit_file', student_id=student.id, uid=u.id) }}">{{ icon('download') }} 講義</a>{% endif %}</span></li>{% endfor %}</ul>
             {% else %}<p class="cx-muted" style="margin:4px 0 0;font-size:13px">老師尚未上傳講義。</p>{% endif %}

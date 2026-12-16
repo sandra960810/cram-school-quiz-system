@@ -194,6 +194,9 @@ def init_db():
             # 總堂數池：空白＝各科堂數加總；工作人員調整總剩餘堂數時才寫入
             c.execute('ALTER TABLE cards ADD COLUMN pool INTEGER')
         # 請假最多幾天（2026-12-16 使用者要求「工作人員要可以設定學生請假期限的長度」）：方案設定預設值，學員的每張方案可個別調整
+        if 'day' not in {r[1] for r in c.execute('PRAGMA table_info(course_units)')}:
+            # 講義依上課日期上傳（2026-12-16 使用者要求「老師上傳講義要自己依照日期上傳」）；舊的單元沒有日期＝每堂都適用
+            c.execute("ALTER TABLE course_units ADD COLUMN day TEXT DEFAULT ''")
         for tb in ('plans', 'cards'):
             if 'leave_max' not in {r[1] for r in c.execute(f'PRAGMA table_info({tb})')}:
                 c.execute(f'ALTER TABLE {tb} ADD COLUMN leave_max INTEGER')
@@ -1098,7 +1101,7 @@ def sessions_on(day, branch=''):
                            (co['id'], day.isoformat()))['n']
         co['size'] = class_size(co['id'])
         co['by_mode'] = mode_counts(co, day) if len(co['modes']) > 1 else []
-        co['units'] = [dict(r) for r in q('SELECT * FROM course_units WHERE course_id=? AND active=1 ORDER BY sort, id', (co['id'],))]
+        co['units'] = course_units(co['id'], day=day)
         co['last'] = last_class(co['id'], day) if co['units'] else None
         out.append(co)
     return out
@@ -1591,7 +1594,7 @@ def roll_call(course_id):
     groups = ([(m, [r for r in rows if r['mode'] == m]) for m in order if m in co['modes'] or any(r['mode'] == m for r in rows)]
               if hybrid else [('', rows)])
     return render_template('classes/roll.html', co=co, day=day, rows=rows, groups=groups, hybrid=hybrid, sus=suspended(course_id, day), walks=walkins(co, day), olds=legacy_today(co, day),
-                           runs=runs_on(co, day), today=today(), units=course_units(course_id), printable=unit_printable,
+                           runs=runs_on(co, day), today=today(), units=course_units(course_id, day=day), printable=unit_printable,
                            last=last_class(course_id, day))
 
 
@@ -2379,13 +2382,13 @@ def course_page(course_id):
         return redirect(url_for('cls.course_page', course_id=course_id))
     if admin.is_teacher():   # 教師只能上傳講義：不看班級學生與點名紀錄
         return render_template('classes/course.html', co=co, members=[], others=[], recent=[], states=STATE_NAMES,
-                               units=course_units(course_id, active_only=False), tab='units',
-                               unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
+                               units=course_units(course_id, active_only=False), tab='units', unit_days=unit_days(co),
+                               unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB, today=today().isoformat())
     others = [x for x in all_courses() if x['id'] != course_id and x['subject_id'] == co['subject_id']]
     recent = q('SELECT day, COUNT(*) n FROM attendance WHERE course_id=? AND cancelled_at IS NULL AND mode<>\'缺課\' GROUP BY day ORDER BY day DESC LIMIT 8', (course_id,))
     return render_template('classes/course.html', co=co, members=roster(course_id), others=others, recent=recent,
                            states=STATE_NAMES, units=course_units(course_id, active_only=False), tab=request.args.get('tab', 'units'),
-                           unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB, last=last_class(course_id, today() + timedelta(days=1)))
+                           unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB, unit_days=unit_days(co), today=today().isoformat(), last=last_class(course_id, today() + timedelta(days=1)))
 
 
 # ---------------------------------------------------------------------------
@@ -2402,9 +2405,29 @@ def unit_dir():
     return d
 
 
-def course_units(course_id, active_only=True):
-    return [dict(r) for r in q('SELECT * FROM course_units WHERE course_id=?' + (' AND active=1' if active_only else '')
-                               + ' ORDER BY sort, id', (course_id,))]
+def course_units(course_id, active_only=True, day=None):
+    """課程單元（講義），依上課日期排（沒有日期的舊單元排最前）。day 給了就只列那一堂的講義（加上沒有日期的）。"""
+    sql = 'SELECT * FROM course_units WHERE course_id=?' + (' AND active=1' if active_only else '')
+    args = [course_id]
+    if day:
+        sql += " AND (COALESCE(day,'')='' OR day=?)"
+        args.append(day.isoformat() if hasattr(day, 'isoformat') else day)
+    return [dict(r) for r in q(sql + " ORDER BY COALESCE(day,''), sort, id", args)]
+
+
+UNIT_DAYS_BACK, UNIT_DAYS_AHEAD = 28, 112
+
+
+def unit_days(co):
+    """上傳講義時可選的上課日期：前 4 週到後 16 週有上課（沒停課）的日子，回 (日期清單, 預設的下一堂)。"""
+    t = today()
+    out = []
+    for i in range(-UNIT_DAYS_BACK, UNIT_DAYS_AHEAD + 1):
+        d = t + timedelta(days=i)
+        if d.weekday() == co['weekday'] and runs_on(co, d) and not suspended(co['id'], d):
+            out.append(d)
+    nxt = next((d for d in out if d >= t), out[-1] if out else None)
+    return out, nxt
 
 
 def unit_action(co, act):
@@ -2423,6 +2446,13 @@ def unit_action(co, act):
         abort(400)
     title = fm.get('title', '').strip()[:100]
     note = fm.get('note', '').strip()[:300]
+    uday = pdate(fm.get('day'))
+    if not uday and not (old and not old['day']):
+        flash('請選擇這份講義是哪一天上課用的', 'warn')
+        return
+    if uday and uday.weekday() != co['weekday']:
+        flash(f"「{co['name']}」是週{co['wd']}的課，{uday} 不是週{co['wd']}", 'warn')
+        return
     video = fm.get('video_url', '').strip()[:500]
     sort = fm.get('sort', type=int)
     if not title:
@@ -2465,12 +2495,12 @@ def unit_action(co, act):
             sort = (c.execute('SELECT MAX(sort) m FROM course_units WHERE course_id=?', (co['id'],)).fetchone()['m'] or 0) + 1 \
                 if not old else old['sort']
         if old:
-            c.execute('UPDATE course_units SET sort=?, title=?, note=?, video_url=?, file=?, file_name=?, size=? WHERE id=?',
-                      (sort, title, note, video, fname, orig, size, uid))
+            c.execute('UPDATE course_units SET sort=?, title=?, note=?, video_url=?, file=?, file_name=?, size=?, day=? WHERE id=?',
+                      (sort, title, note, video, fname, orig, size, uday.isoformat() if uday else '', uid))
         else:
-            c.execute('INSERT INTO course_units (course_id, sort, title, note, video_url, file, file_name, size, created_at, created_by) '
-                      'VALUES (?,?,?,?,?,?,?,?,?,?)', (co['id'], sort, title, note, video, fname, orig, size, now_str(), who()))
-    admin.log_action('排課系統：課程單元' + ('修改' if old else '新增'), f"{co['name']}：{title}")
+            c.execute('INSERT INTO course_units (course_id, sort, title, note, video_url, file, file_name, size, day, created_at, created_by) '
+                      'VALUES (?,?,?,?,?,?,?,?,?,?,?)', (co['id'], sort, title, note, video, fname, orig, size, uday.isoformat(), now_str(), who()))
+    admin.log_action('排課系統：課程單元' + ('修改' if old else '新增'), f"{co['name']} {uday or ''}：{title}")
     flash('已儲存課程單元', 'ok')
 
 
