@@ -1378,9 +1378,24 @@ def is_open():
     return bool(r and r['value'] == '1')
 
 
+def staff_open():
+    """只開放後台給工作人員（2026-12-16 使用者要求「現在這些後台的部分要讓工作人員看了」）：學生端仍關閉。"""
+    try:
+        r = q1("SELECT value FROM settings WHERE key='staff_open'")
+    except sqlite3.Error:
+        return False
+    return bool(r and r['value'] == '1')
+
+
 def can_see():
-    """目前登入的人看不看得到排課選課：開放後所有工作人員與學生；關著時只有擁有者（後台與預覽學生畫面）。"""
-    return is_open() or admin.is_owner()
+    """目前登入的人看不看得到排課選課：全部開放後所有工作人員與學生；只開放後台時所有工作人員（學生看不到）；
+    關著時只有擁有者（後台與預覽學生畫面）。"""
+    return is_open() or admin.is_owner() or (staff_open() and bool(admin.current_user()))
+
+
+def set_staff_open(on):
+    with Tx() as c:
+        c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('staff_open', ?)", ('1' if on else '0',))
 
 
 def set_open(on):
@@ -3275,7 +3290,13 @@ def settings(sec=''):
     if request.method == 'POST' and request.form.get('kind') == 'open':
         if not admin.is_owner():
             abort(403)
-        on = request.form.get('action') == 'on'
+        act = request.form.get('action')
+        if act in ('staff', 'staff_off'):
+            set_staff_open(act == 'staff')
+            admin.log_action('排課系統：' + ('開放後台給工作人員' if act == 'staff' else '後台改回僅擁有者'), '')
+            flash('已開放排課選課後台給所有工作人員，學生端仍關閉。' if act == 'staff' else '後台已改回僅擁有者可見。', 'ok')
+            return redirect(url_for('cls.settings'))
+        on = act == 'on'
         sent = set_open(on)
         admin.log_action('排課系統：開放' if on else '排課系統：關閉', f'自動送出 {sent} 筆 AI學習系統開通申請' if on else '')
         flash(f'已開放排課選課系統{f"，並替 {sent} 位已購課學員送出 AI學習系統開通申請" if sent else ""}。' if on else '已關閉排課選課系統。', 'ok')
@@ -3337,7 +3358,7 @@ def settings(sec=''):
     used_t = {r['teacher_id'] for r in q('SELECT DISTINCT teacher_id FROM courses WHERE active=1')}
     u = admin.current_user() or {}
     tests = q('SELECT * FROM learners WHERE created_by=? ORDER BY id', (TEST_BY,))
-    return render_template('classes/settings.html', sec=sec, is_open=is_open(), is_owner=admin.is_owner(), tests=tests, can_test=admin.is_owner() or u.get('role') == 'admin', subjects=subjects(), teachers=teachers(), branches=branches(False), used_t=used_t)
+    return render_template('classes/settings.html', sec=sec, is_open=is_open(), staff_open=staff_open(), is_owner=admin.is_owner(), tests=tests, can_test=admin.is_owner() or u.get('role') == 'admin', subjects=subjects(), teachers=teachers(), branches=branches(False), used_t=used_t)
 
 
 # ---------------------------------------------------------------------------

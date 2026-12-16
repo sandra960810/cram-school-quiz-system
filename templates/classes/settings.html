@@ -26,14 +26,18 @@
     <div class="cx-head"><div><h1>{{ icon('pencil') }} 老師・校區・系統開放</h1><div class="sub">課程的老師與上課校區。教師登入帳號請到「人員管理」開通為教師。</div></div></div>
     {% endif %}
     {% if is_owner and sec != 'subject' %}
-    <div class="cx-card" id="open" style="margin-bottom:14px;border-left:4px solid var({{ '--ok' if is_open else '--warn' }})">
-        <h2>{{ icon('lock') }} 系統開放狀態 <span class="cx-chip {{ 'ok' if is_open else 'warn' }}">{{ '已開放' if is_open else '尚未開放' }}</span></h2>
-        {% if is_open %}
+    {% set st = 'all' if is_open else ('staff' if staff_open else 'off') %}
+    <div class="cx-card" id="open" style="margin-bottom:14px;border-left:4px solid var({{ '--ok' if st == 'all' else ('--accent' if st == 'staff' else '--warn') }})">
+        <h2>{{ icon('lock') }} 系統開放狀態 <span class="cx-chip {{ 'ok' if st == 'all' else 'warn' }}">{{ {'all': '全部開放', 'staff': '僅後台開放（學生端關閉）', 'off': '尚未開放'}[st] }}</span></h2>
+        {% if st == 'all' %}
         <p class="cx-muted">所有工作人員皆可使用排課選課；學生可查看我的課程、選課與雲端補課，學員購課後會自動向 AI學習系統送出開通申請。</p>
-        <form method="post">{{ m.csrf() }}<input type="hidden" name="kind" value="open"><button class="cx-btn" name="action" value="off">關閉系統</button></form>
+        <form method="post">{{ m.csrf() }}<input type="hidden" name="kind" value="open"><button class="cx-btn" name="action" value="off">關閉學生端</button></form>
         {% else %}
-        <p class="cx-muted">目前僅擁有者可見，其他工作人員與學生皆看不到入口，也不會自動送出 AI學習系統開通申請。確認無誤後按「開放」即可上線；開放時會替已有購課的學員一次補送開通申請。</p>
-        <form method="post">{{ m.csrf() }}<input type="hidden" name="kind" value="open"><button class="cx-btn dark" name="action" value="on">開放排課選課系統</button></form>
+        <p class="cx-muted">{% if st == 'staff' %}所有工作人員皆可使用排課選課後台（點名、課表、學員、方案等）；學生端仍看不到入口，也不會自動送出 AI學習系統開通申請。{% else %}目前僅擁有者可見，其他工作人員與學生皆看不到入口，也不會自動送出 AI學習系統開通申請。{% endif %}
+            確認無誤後按「全部開放」即可讓學生使用；全部開放時會替已有購課的學員一次補送開通申請。</p>
+        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="kind" value="open">
+            {% if st == 'staff' %}<button class="cx-btn" name="action" value="staff_off">後台改回僅擁有者</button>{% else %}<button class="cx-btn" name="action" value="staff">開放後台給工作人員</button>{% endif %}
+            <button class="cx-btn dark" name="action" value="on">全部開放（含學生端）</button></form>
         {% endif %}
     </div>
     {% endif %}
