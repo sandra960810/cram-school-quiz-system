@@ -17,7 +17,7 @@ import shutil
 import sys
 import tempfile
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -873,6 +873,35 @@ check(_co['rooms'].get('線上') == 'Zoom A' and _co['live_url'].endswith('44455
 check(amy.post('/admin/classes/rooms', data={'csrf': 'tok-amy', 'action': 'add', 'name': 'X', 'url': 'javascript:alert(1)'}).status_code == 302
       and not classes.q1("SELECT 1 FROM online_rooms WHERE name='X'"), '上課連結須為 https')
 check(kate.get('/admin/classes/rooms').status_code == 302, '教師不能進線上教室頁')
+print('月課表（第幾堂自動算、停課不算、分期、進度備註）')
+_sd = date(2026, 11, 2)                       # 週一開課，每期 5 堂
+_co = dict(id=999999, weekday=0, start_date=_sd.isoformat(), end_date=None, term_len=5)
+_f, _days = classes.month_dates((2026, 12))
+check([d.day for d in _days[0]] == [7, 14, 21, 28], '月課表：2026 年 12 月的週一是 7、14、21、28 日')
+# 11 月上了 11/2、9、16、23、30（11/16 停課）→ 4 堂；12/14 全校停課
+_cells = classes.session_cells(_co, _days[0], {(999999, date(2026, 11, 16)): '老師請假'}, {date(2026, 12, 14): '颱風停課'},
+                               {(999999, date(2026, 12, 7)): 'Unit 6'})
+check([c['kind'] for c in _cells] == ['class', 'closed', 'class', 'class'], '月課表：全校停課那天標停課、不算堂數')
+check([(c.get('k'), c.get('n')) for c in _cells] == [(5, 5), (None, None), (6, 1), (7, 2)], '月課表：停課不算堂數，每 5 堂換新的一期')
+check(_cells[0]['last'] and _cells[2]['first'] and _cells[0]['note'] == 'Unit 6', '月課表：標出本期最後一堂、新一期第 1 堂與進度')
+_c2 = classes.session_cells(dict(_co, start_date='2026-12-20'), _days[0], {}, {}, {})
+check([c['kind'] for c in _c2] == ['new', 'new', 'class', 'class'] and _c2[2]['k'] == 1, '月課表：開課日以前標「新班登記中」')
+_c3 = classes.session_cells(dict(_co, end_date='2026-12-15'), _days[0], {}, {}, {})
+check(_c3[-1]['kind'] == 'end', '月課表：結束日以後標「已結業」')
+check(classes.level_tone('I1-I2') == 4 and classes.level_tone('F-B1') == 1 and classes.level_tone('初級') == 0, '月課表：程度代號對應 LEVEL 顏色')
+_ym = T.strftime('%Y-%m')
+_b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}'))
+check('月課表' in _b and '測試會話' in _b and 'ms-note' in _b, '月課表頁列出該校區的課，可填進度')
+_day = next(c['day'] for sec in classes.month_sheet('台北站前校', (T.year, T.month)) for row in sec['rows']
+            if row['co']['id'] == c_conv for c in row['cells'] if c['kind'] == 'class')
+r = amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北站前校', 'month': _ym, 'course_id': c_conv,
+                                          'day': _day.isoformat(), 'text': 'Unit 3-1'}, headers={'X-Requested-With': 'fetch'})
+check(r.status_code == 200 and classes.q1('SELECT text FROM session_notes WHERE course_id=? AND day=?', (c_conv, _day.isoformat()))['text'] == 'Unit 3-1',
+      '月課表：進度輸入後自動儲存')
+amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北站前校', 'month': _ym, 'action': 'month_note', 'text': '12/27 多益模考'})
+_b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&print=1'))
+check('Unit 3-1' in _b and '12/27 多益模考' in _b and 'window.print' in _b and '返回' in _b, '月課表列印頁：印出進度與本月公告')
+check(kate.get('/admin/classes/month').status_code in (302, 403), '教師不能進月課表')
 print('關閉後')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))
 check(not classes.is_open() and app.test_client().get('/classes/1').status_code == 404, '擁有者關閉後學生端又打不開')

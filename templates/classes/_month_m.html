@@ -1,0 +1,54 @@
+{# 月課表（2026-12-16 使用者要求重新整理每月印成實體的課表）：畫面與列印共用。
+   邏輯照原本的紙本：依星期分段、每門課一列、本月每個上課日一格，格子裡是「第幾堂／本期堂數」與教材進度；
+   改進：第幾堂由系統自動算（扣掉停課），特殊狀態用文字標示而不是只靠顏色，線上同步直接寫出會議室。 #}
+{% macro level_chip(row) %}{% if row.co.level %}<span class="ms-lv {{ 'lv' ~ row.tone if row.tone }}">{{ row.co.level }}</span>{% endif %}{% endmacro %}
+
+{% macro cell(c, row, edit) %}
+{% if c.kind == 'class' %}
+<td class="ms-c {{ 'first' if c.first }} {{ 'last' if c.last }} {{ 'today' if today is defined and c.day == today }}">
+    <div class="k">{% if c.total %}第 <b>{{ c.n }}</b><span class="of">/{{ c.total }}</span> 堂{% else %}第 <b>{{ c.k }}</b> 堂{% endif %}</div>
+    {% if c.first and c.total %}<div class="tag ok">新一期開始</div>{% elif c.last %}<div class="tag">本期最後一堂</div>{% endif %}
+    {% if edit %}<input class="ms-note" type="text" value="{{ c.note }}" maxlength="60" placeholder="進度" data-c="{{ row.co.id }}" data-d="{{ c.day.isoformat() }}" aria-label="{{ c.day.month }}/{{ c.day.day }} 進度">
+    {% elif c.note %}<div class="nt">{{ c.note }}</div>{% endif %}
+</td>
+{% elif c.kind == 'stop' %}<td class="ms-c stop"><div class="st">{{ c.label }}</div>{% if c.note %}<div class="nt">{{ c.note }}</div>{% endif %}</td>
+{% elif c.kind == 'closed' %}<td class="ms-c closed"><div class="st">{{ c.label }}</div></td>
+{% elif c.kind == 'new' %}<td class="ms-c new"><div class="st">新班登記中</div></td>
+{% else %}<td class="ms-c end"><div class="st">已結業</div></td>{% endif %}
+{% endmacro %}
+
+{% macro table(sheet, branch, online, weekdays, edit=false) %}
+{% set maxn = sheet|map(attribute='dates')|map('length')|max if sheet else 4 %}
+<table class="ms">
+    <colgroup><col class="c-time"><col class="c-course"><col class="c-room">{% for i in range(maxn) %}<col class="c-day">{% endfor %}</colgroup>
+    {% for sec in sheet %}
+    <tbody>
+    <tr class="ms-wd"><th colspan="3">週{{ weekdays[sec.wd] }}</th>
+        {% for d in sec.dates %}<th class="{{ 'today' if today is defined and d == today }}">{{ d.month }}/{{ d.day }}</th>{% endfor %}
+        {% for i in range(maxn - sec.dates|length) %}<th class="pad"></th>{% endfor %}</tr>
+    {% for row in sec.rows %}{% set co = row.co %}
+    <tr>
+        <td class="ms-t"><span class="tm">{{ co.start }}<span>–{{ co.end }}</span></span>
+            {% if row.sync %}<div class="sync">＋線上{% if co.rooms.get(online) %} {{ co.rooms.get(online) }}{% endif %}</div>{% endif %}</td>
+        <td class="ms-co"><div class="nm">{{ co.name }}{{ level_chip(row) }}</div>
+            <div class="sub">{{ co.teacher if co.teacher != '—' else '老師未定' }}{% if co.book %}・{{ co.book }}{% endif %}</div></td>
+        <td class="ms-rm">{{ co.rooms.get(branch) or '—' }}</td>
+        {% for c in row.cells %}{{ cell(c, row, edit) }}{% endfor %}
+        {% for i in range(maxn - row.cells|length) %}<td class="ms-c pad"></td>{% endfor %}
+    </tr>
+    {% endfor %}
+    </tbody>
+    {% endfor %}
+</table>
+{% endmacro %}
+
+{% macro legend(levels) %}
+<div class="ms-legend">
+    <span><i class="sw first"></i>新一期第 1 堂（可插班）</span>
+    <span><i class="sw stop"></i>停課／老師請假</span>
+    <span><i class="sw closed"></i>全校停課</span>
+    <span><i class="sw new"></i>新班登記中</span>
+    <span class="sync">＋線上＝實體與線上同步</span>
+    <span class="lvs">程度：{% for code, n, name in levels %}<span class="ms-lv lv{{ n }}">{{ code }}</span>{{ name }} {% endfor %}</span>
+</div>
+{% endmacro %}

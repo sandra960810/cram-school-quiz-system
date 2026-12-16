@@ -1,0 +1,58 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% import 'classes/_month_m.html' as mm with context %}
+{% block title %}月課表｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='month_sheet.css') }}">{% endblock %}
+{% block body %}
+{% set edit = not staff_readonly() and not staff_teacher() %}
+<div class="cx">
+    <div class="cx-head">
+        <div><h1>{{ icon('calendar') }} 月課表</h1>
+            <div class="sub">每月印給學生與老師看的課表。第幾堂由系統依開課日自動計算（停課、全校停課不算），格子內只需填教材進度；停課、新班登記中、新一期開始皆自動標示。</div></div>
+        <div class="cx-acts"><a class="cx-btn go" href="{{ url_for('cls.month_page', branch=branch, month=month_key, print=1) }}">{{ icon('printer') }} 列印月課表</a></div>
+    </div>
+    <form class="cx-filter ms-bar" method="get">
+        <select name="branch" onchange="this.form.submit()" aria-label="校區">{% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if branch == b.name }}>{{ b.name }}</option>{% endfor %}
+            <option value="{{ online }}" {{ 'selected' if branch == online }}>線上</option></select>
+        <span class="ms-nav"><a class="cx-btn sm" href="{{ url_for('cls.month_page', branch=branch, month=prev) }}" aria-label="上個月">‹</a>
+        <b class="ms-ym">{{ ym[0] }} 年 {{ ym[1] }} 月</b>
+        <a class="cx-btn sm" href="{{ url_for('cls.month_page', branch=branch, month=nxt) }}" aria-label="下個月">›</a></span>
+        <input type="hidden" name="month" value="{{ month_key }}">
+    </form>
+    {{ mm.legend(levels) }}
+    {% if sheet %}
+    <div class="ms-wrap">{{ mm.table(sheet, branch, online, weekdays, edit) }}</div>
+    {% if edit %}<div class="cx-muted ms-saved" id="ms-saved" aria-live="polite">進度輸入後離開欄位即自動儲存。</div>{% endif %}
+    {% else %}
+    <div class="cx-card cx-muted">{{ branch }}本月沒有課程。</div>
+    {% endif %}
+    <form method="post" class="cx-card cx-form ms-noteform">{{ m.csrf() }}<input type="hidden" name="action" value="month_note">
+        <input type="hidden" name="branch" value="{{ branch }}"><input type="hidden" name="month" value="{{ month_key }}">
+        <label class="f">本月公告 <span class="cx-muted">（印在月課表下方，例如：英語模考時間、連假停課、新班招生）</span></label>
+        <textarea name="text" rows="3" {{ 'disabled' if not edit }}>{{ note }}</textarea>
+        {% if edit %}<div style="margin-top:10px"><button class="cx-btn">{{ icon('check-circle') }} 儲存公告</button></div>{% endif %}
+    </form>
+</div>
+{% if edit %}
+<script>
+(function () {
+    var msg = document.getElementById('ms-saved');
+    document.querySelectorAll('.ms-note').forEach(function (el) {
+        el.dataset.v = el.value;
+        el.addEventListener('change', function () {
+            var f = new FormData();
+            f.append('csrf', '{{ admin_csrf }}'); f.append('branch', '{{ branch }}'); f.append('month', '{{ month_key }}');
+            f.append('course_id', el.dataset.c); f.append('day', el.dataset.d); f.append('text', el.value);
+            el.classList.remove('err'); el.classList.add('saving');
+            fetch('{{ url_for('cls.month_page') }}', {method: 'POST', body: f, headers: {'X-Requested-With': 'fetch'}, credentials: 'same-origin'})
+                .then(function (r) { if (!r.ok) throw 0; el.dataset.v = el.value; el.classList.remove('saving'); el.classList.add('ok');
+                    setTimeout(function () { el.classList.remove('ok'); }, 1200); if (msg) msg.textContent = '已儲存 ' + el.getAttribute('aria-label'); })
+                .catch(function () { el.classList.remove('saving'); el.classList.add('err'); if (msg) msg.textContent = '儲存失敗，請重新整理後再試。'; });
+        });
+        el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}
