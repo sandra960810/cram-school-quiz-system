@@ -43,7 +43,7 @@
                 <span class="tm">{{ co.start }}–{{ co.end }}</span>
                 <b>{{ co.name }}</b>
                 <span class="tc">{{ co.teacher }}・{{ co.size }} 人</span>
-                <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px">{{ m.modes(co) }}{% if co.state == 'soon' %}<span class="cx-chip gold">{{ co.start_date[5:] }} 開課</span>{% endif %}{% if co.tag %}<span class="cx-chip warn">{{ co.tag }}</span>{% endif %}</div>
+                <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px">{{ m.modes(co, not staff_teacher()) }}{% if co.state == 'soon' %}<span class="cx-chip gold">{{ co.start_date[5:] }} 開課</span>{% endif %}{% if co.tag %}<span class="cx-chip warn">{{ co.tag }}</span>{% endif %}</div>
             </a>
             {% else %}<p class="cx-muted" style="text-align:center">無課程</p>{% endfor %}
         </div>

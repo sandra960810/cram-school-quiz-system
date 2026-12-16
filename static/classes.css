@@ -720,3 +720,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .zr-nlist a { color: var(--ink); }
 .cx-zr-pick { display: block; font-size: 13px; margin-top: 4px; }
 @media (max-width: 900px) { .zr-week { grid-template-columns: repeat(7, 150px); overflow-x: auto; padding-bottom: 4px; } }
+
+/* 上課方式標籤後面的教室 */
+.cx-chip .cx-room { font-weight: 700; margin-left: 2px; }
+.cx-chip .cx-room.no { font-weight: 400; color: var(--muted); font-size: .92em; }

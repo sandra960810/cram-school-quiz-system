@@ -10,7 +10,7 @@
     <div class="cx-head">
         <div><h1>{{ co.name }}</h1>
             <div class="sub">週{{ co.wd }} {{ co.start }}–{{ co.end }}・{{ co.teacher }}・{{ co.subject }}・每次扣 {{ co.deduct }} 堂</div>
-            <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">{{ m.modes(co) }}<span class="cx-chip {{ 'ok' if co.state == 'on' else ('gold' if co.state == 'soon' else '') }}">{{ states[co.state] }}</span>{% if co.tag %}<span class="cx-chip warn">{{ co.tag }}</span>{% endif %}</div>
+            <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">{{ m.modes(co, not staff_teacher()) }}<span class="cx-chip {{ 'ok' if co.state == 'on' else ('gold' if co.state == 'soon' else '') }}">{{ states[co.state] }}</span>{% if co.tag %}<span class="cx-chip warn">{{ co.tag }}</span>{% endif %}</div>
         </div>
         <div class="cx-acts">
             {% if not teacher %}<a class="cx-btn go" href="{{ url_for('cls.roll_call', course_id=co.id) }}">{{ icon('check-circle') }} 今日點名</a>{% endif %}
