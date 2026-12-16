@@ -20,7 +20,8 @@
 .ms-t .sync { margin-top: 4px; display: block; width: fit-content; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--warn-50); color: var(--warn-ink); border: 1px solid var(--warn-300); white-space: normal; }
 .ms-co .nm { font-weight: 700; line-height: 1.35; }
 .ms-co .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-.ms-rm { font-weight: 700; text-align: center !important; }
+.ms-rm { font-weight: 700; text-align: center !important; font-size: 14px; }
+.ms-rm .no { font-weight: 400; font-size: 11px; color: var(--muted); }
 .ms-lv { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 700; line-height: 18px; vertical-align: 1px; border: 1px solid var(--line-strong); color: var(--ink); background: #fff; }
 .ms-lv.lv1, .ms-lv.lv2, .ms-lv.lv3, .ms-lv.lv4, .ms-lv.lv5, .ms-lv.lv6 { color: #fff; border-color: transparent; }
 .ms-lv.lv1 { background: var(--lv1); } .ms-lv.lv2 { background: var(--lv2); } .ms-lv.lv3 { background: var(--lv3); }

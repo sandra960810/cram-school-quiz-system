@@ -1,6 +1,8 @@
 {# 排課選課共用小元件 #}
-{% macro modes(co) -%}
-{% for m in co.modes %}<span class="cx-chip {{ 'online' if m == '線上' }}">{{ '線上' if m == '線上' else m.replace('站前校', '').replace('校', '') }}</span>{% endfor %}
+{# 上課方式標籤，後面接教室／線上會議室（2026-12-16 使用者要求「實體課教室也要寫出來」）；missing＝未設定的實體教室標「教室未設定」 #}
+{% macro modes(co, missing=False) -%}
+{% set rm = co.rooms if co.rooms is defined and co.rooms is mapping else {} %}
+{% for m in co.modes %}{% set r = rm.get(m) %}<span class="cx-chip {{ 'online' if m == '線上' }}">{{ '線上' if m == '線上' else m.replace('站前校', '').replace('校', '') }}{% if r %} <b class="cx-room">{{ r }}</b>{% elif missing and m != '線上' %} <span class="cx-room no">教室未設定</span>{% endif %}</span>{% endfor %}
 {%- endmacro %}
 
 {% macro left(n, unlimited=False) -%}

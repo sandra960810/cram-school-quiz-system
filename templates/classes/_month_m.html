@@ -32,7 +32,7 @@
             {% if row.sync %}<div class="sync">＋線上{% if co.rooms.get(online) %} {{ co.rooms.get(online) }}{% endif %}</div>{% endif %}</td>
         <td class="ms-co"><div class="nm">{{ co.name }}{{ level_chip(row) }}</div>
             <div class="sub">{{ co.teacher if co.teacher != '—' else '老師未定' }}{% if co.book %}・{{ co.book }}{% endif %}</div></td>
-        <td class="ms-rm">{{ co.rooms.get(branch) or '—' }}</td>
+        <td class="ms-rm">{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</td>
         {% for c in row.cells %}{{ cell(c, row, edit) }}{% endfor %}
         {% for i in range(maxn - row.cells|length) %}<td class="ms-c pad"></td>{% endfor %}
     </tr>
