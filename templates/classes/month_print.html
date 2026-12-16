@@ -1,0 +1,35 @@
+{% import 'classes/_month_m.html' as mm with context %}
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>月課表｜{{ branch }} {{ ym[0] }}-{{ '%02d' % ym[1] }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='month_sheet.css') }}">
+{# 月課表列印（A4 橫向）：和畫面同一張表，格子只印文字（進度、停課原因），顏色只是輔助，黑白列印也看得懂 #}
+<style>
+    body { font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #111; margin: 20px; background: #fff; }
+    .bar { margin-bottom: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+    .bar button { font: inherit; padding: 8px 18px; border-radius: 999px; border: 1px solid #111; background: #111; color: #fff; cursor: pointer; }
+    .bar button:first-child { background: #fff; color: #111; }
+    .hd { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 8px; }
+    .hd h1 { font-size: 22px; margin: 0; }
+    .hd .r { font-size: 12px; color: #333; text-align: right; }
+    .foot { display: flex; gap: 18px; margin-top: 10px; font-size: 12px; }
+    .foot .note { flex: 1; white-space: pre-wrap; border: 1px solid #999; border-radius: 4px; padding: 6px 8px; }
+    .foot .note b { display: block; margin-bottom: 2px; }
+    .foot .ct { min-width: 220px; color: #333; line-height: 1.6; }
+    .none { color: #555; padding: 20px 0; }
+    @media print { .bar { display: none; } body { margin: 0; } @page { size: A4 landscape; margin: 7mm; } }
+</style></head>
+<body class="ms-print">
+<div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.month_page', branch=branch, month=month_key) }}')">返回</button><button onclick="window.print()">列印</button>
+    <span>{{ branch }}・{{ ym[0] }} 年 {{ ym[1] }} 月</span></div>
+<div class="hd"><h1>驅勢英日韓｜{{ branch }} {{ ym[0] }} 年 {{ ym[1] }} 月課表</h1>
+    <div class="r">格子內「第 n/總數 堂」＝本期第幾堂；下方小字為教材進度<br>列印日期 {{ printed }}</div></div>
+{{ mm.legend(levels) }}
+{% if sheet %}{{ mm.table(sheet, branch, online, weekdays, false) }}{% else %}<div class="none">{{ branch }}本月沒有課程。</div>{% endif %}
+<div class="foot">
+    {% if note %}<div class="note"><b>本月公告</b>{{ note }}</div>{% else %}<div style="flex:1"></div>{% endif %}
+    {% if campus %}<div class="ct">驅勢英日韓 {{ campus.label or campus.name }}<br>{% if campus.phone %}電話 {{ campus.phone }}<br>{% endif %}{% if campus.address %}{{ campus.address }}{% endif %}</div>{% endif %}
+</div>
+<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
+</body></html>

@@ -51,9 +51,11 @@
                 <div><label class="f">會議號碼／密碼</label><input type="text" name="meeting" value="{{ (co.own_meeting if 'own_meeting' in co else co.meeting) or '' }}" placeholder="例如：會議 ID 123 456 7890　密碼 abc123"></div>
             </div>
         </div>
-        <details class="cx-more" {{ 'open' if co.note or co.tag or co.level or co.capacity }}><summary>更多設定（程度、人數上限、標籤、備註）</summary>
+        <details class="cx-more" {{ 'open' if co.note or co.tag or co.level or co.capacity or co.book or co.term_len }}><summary>更多設定（程度、教材、每期堂數、人數上限、標籤、備註）</summary>
             <div class="grid">
-                <div><label class="f">程度</label><input type="text" name="level" value="{{ co.level or '' }}" placeholder="例如：初級、TOEIC 600+"></div>
+                <div><label class="f">程度 <span class="cx-muted">（F、B1、B2、I1、I2、A 會在月課表上色）</span></label><input type="text" name="level" value="{{ co.level or '' }}" placeholder="例如：F-B1、I1-I2、初級"></div>
+                <div><label class="f">教材</label><input type="text" name="book" value="{{ co.book or '' }}" maxlength="80" placeholder="例如：Azar Blue 5th、大家的日本語"></div>
+                <div><label class="f">每期堂數 <span class="cx-muted">（月課表顯示「第 n/總數 堂」；0＝不分期）</span></label><input type="text" inputmode="numeric" name="term_len" value="{{ co.term_len or 0 }}"></div>
                 <div><label class="f">人數上限 <span class="cx-muted">（0＝不限）</span></label><input type="text" inputmode="numeric" name="capacity" value="{{ co.capacity or 0 }}"></div>
                 <div><label class="f">標籤</label><input type="text" name="tag" value="{{ co.tag or '' }}" placeholder="例如：新班登記中"></div>
             </div>

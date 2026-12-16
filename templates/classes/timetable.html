@@ -13,6 +13,7 @@
                 <select name="branch" aria-label="列印哪個校區的課表">{% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if print_branch == b.name }}>{{ b.name }}</option>{% endfor %}
                     <option value="線上" {{ 'selected' if print_branch == '線上' }}>線上</option><option value="" {{ 'selected' if not print_branch }}>全部校區（每校區一頁）</option></select>
                 <button class="cx-btn">{{ icon('printer') }} 列印課表</button></form>
+            <a class="cx-btn" href="{{ url_for('cls.month_page', branch=print_branch or none) }}">{{ icon('calendar') }} 月課表</a>
             <a class="cx-btn" href="{{ url_for('cls.signsheets') }}">{{ icon('printer') }} 實體簽到表</a>{% endif %}{% if not staff_readonly() and not staff_teacher() %}<a class="cx-btn go" href="{{ url_for('cls.course_edit') }}">＋ 新增課程</a>{% endif %}</div>
     </div>
     <form class="cx-filter" method="get">

@@ -129,6 +129,8 @@ CREATE TABLE IF NOT EXISTS leaves (id INTEGER PRIMARY KEY, learner_id INTEGER, s
     status TEXT DEFAULT 'pending', reply TEXT DEFAULT '', at TEXT, by TEXT DEFAULT '', added TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY, learner_id INTEGER, kind TEXT, text TEXT, by TEXT DEFAULT '', at TEXT);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS session_notes (course_id INTEGER, day TEXT, text TEXT DEFAULT '', by TEXT DEFAULT '', at TEXT,
+    PRIMARY KEY (course_id, day));
 CREATE TABLE IF NOT EXISTS online_rooms (id INTEGER PRIMARY KEY, name TEXT UNIQUE, url TEXT DEFAULT '', meeting TEXT DEFAULT '',
     note TEXT DEFAULT '', sort INTEGER DEFAULT 0, active INTEGER DEFAULT 1, updated_at TEXT, updated_by TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS cloud_videos (id INTEGER PRIMARY KEY, subject_id INTEGER, ep INTEGER, title TEXT, note TEXT DEFAULT '',
@@ -176,6 +178,10 @@ def init_db():
         if 'rooms' not in cols:
             # 各上課方式的教室：{"台北": "A 教室", "線上": "Zoom 1 號會議室"}（2026-12-15 列印課表要標哪間上課、哪個線上會議室）
             c.execute("ALTER TABLE courses ADD COLUMN rooms TEXT DEFAULT '{}'")
+        if 'book' not in cols:
+            # 月課表（2026-12-16 使用者要求重新整理每月印的實體課表）：教材、每期堂數
+            c.execute("ALTER TABLE courses ADD COLUMN book TEXT DEFAULT ''")
+            c.execute('ALTER TABLE courses ADD COLUMN term_len INTEGER DEFAULT 0')
         if 'pool' not in {r[1] for r in c.execute('PRAGMA table_info(cards)')}:
             # 總堂數池：空白＝各科堂數加總；工作人員調整總剩餘堂數時才寫入
             c.execute('ALTER TABLE cards ADD COLUMN pool INTEGER')
@@ -1642,6 +1648,140 @@ def print_sheets(branch=''):
     return sheets
 
 
+LEVEL_CODES = (('F', 1, '基礎'), ('B1', 2, '初級'), ('B2', 3, '初中級'), ('I1', 4, '中級'), ('I2', 5, '中高級'), ('A', 6, '高級'))
+
+
+def level_tone(level):
+    """程度欄（例如「F-B1」「I1-I2」）第一個代號對應手冊 LEVEL 1～6 的顏色；韓日文的「初級」「2級」等不上色。"""
+    m = re.match(r'\s*(B1|B2|I1|I2|F|A)\b', level or '')
+    return next((n for code, n, _ in LEVEL_CODES if m and m.group(1) == code), 0)
+
+
+def month_dates(ym):
+    """'2026-12' → (該月第一天, [週一的日期…], …週日)。"""
+    first = date(ym[0], ym[1], 1)
+    nxt = date(ym[0] + (ym[1] == 12), ym[1] % 12 + 1, 1)
+    days = [[] for _ in range(7)]
+    d = first
+    while d < nxt:
+        days[d.weekday()].append(d)
+        d += timedelta(days=1)
+    return first, days
+
+
+def closures(d0, d1):
+    """全校停課（停課管理的「全校停課・延長期限」）：日期 → 名稱。"""
+    out = {}
+    for e in q('SELECT * FROM extensions WHERE revoked_at IS NULL'):
+        f = pdate(e['first_day'])
+        for i in range(e['days'] or 0):
+            d = f + timedelta(days=i) if f else None
+            if d and d0 <= d <= d1:
+                out[d] = e['name']
+    return out
+
+
+def session_cells(co, dates, susp, closed, notes):
+    """一門課在這個月每個上課日的格子：第幾堂（扣掉停課、全校停課）、本期第幾堂／每期堂數、進度備註、特殊狀態。"""
+    sd, ed = pdate(co['start_date']), pdate(co['end_date'])
+    # 從開課日數到本月第一個日期之前，已經上了幾堂
+    k = 0
+    if sd and dates:
+        d = sd + timedelta(days=(co['weekday'] - sd.weekday()) % 7)
+        while d < dates[0]:
+            if d not in closed and (co['id'], d) not in susp and (not ed or d <= ed):
+                k += 1
+            d += timedelta(days=7)
+    L = co.get('term_len') or 0
+    cells = []
+    for d in dates:
+        note = notes.get((co['id'], d), '')
+        if sd and d < sd:
+            cells.append(dict(day=d, kind='new', label='新班登記中', note=note))
+        elif ed and d > ed:
+            cells.append(dict(day=d, kind='end', label='已結業', note=note))
+        elif d in closed:
+            cells.append(dict(day=d, kind='closed', label=closed[d], note=note))
+        elif (co['id'], d) in susp:
+            cells.append(dict(day=d, kind='stop', label=susp[(co['id'], d)] or '停課', note=note))
+        else:
+            k += 1
+            n = (k - 1) % L + 1 if L else k
+            cells.append(dict(day=d, kind='class', k=k, n=n, total=L, first=n == 1, last=bool(L) and n == L, note=note))
+    return cells
+
+
+def month_sheet(branch, ym):
+    """月課表：某校區（或線上）某個月，依星期分段、每門課一列、每個上課日一格。"""
+    first, days = month_dates(ym)
+    last = max(d for ds in days for d in ds)
+    closed = closures(first, last)
+    susp = {(r['course_id'], pdate(r['day'])): r['reason'] for r in
+            q('SELECT course_id, day, reason FROM suspensions WHERE cancelled_at IS NULL AND day>=? AND day<=?', (first.isoformat(), last.isoformat()))}
+    notes = {(r['course_id'], pdate(r['day'])): r['text'] for r in
+             q('SELECT course_id, day, text FROM session_notes WHERE day>=? AND day<=?', (first.isoformat(), last.isoformat()))}
+    cos = [co for co in all_courses() if branch in co['modes']]
+    out = []
+    for i in range(7):
+        rows = []
+        for co in sorted((co for co in cos if co['weekday'] == i), key=lambda x: (x['start'], x['name'])):
+            sd, ed = pdate(co['start_date']), pdate(co['end_date'])
+            if (ed and ed < days[i][0]) or (sd and sd > days[i][-1] + timedelta(days=60)):
+                continue   # 本月以前已結束、兩個月後才開的課不列
+            rows.append(dict(co=co, tone=level_tone(co['level']), sync=branch != ONLINE and co['online'],
+                             cells=session_cells(co, days[i], susp, closed, notes)))
+        if rows:
+            out.append(dict(wd=i, dates=days[i], rows=rows))
+    return out
+
+
+def _ym_arg():
+    m = re.match(r'^(\d{4})-(\d{2})$', request.values.get('month', ''))
+    t = today()
+    y, mo = (int(m.group(1)), int(m.group(2))) if m else (t.year, t.month)
+    return (y, mo) if 1 <= mo <= 12 and 2020 <= y <= 2100 else (t.year, t.month)
+
+
+@bp.route('/admin/classes/month', methods=['GET', 'POST'])
+@staff_only
+def month_page():
+    """月課表（2026-12-16 使用者要求把每月印成實體的課表重新整理）：第幾堂由系統依開課日與停課自動算，
+    工作人員只填每堂的教材進度；停課、全校停課、新班登記中、新一期開始都自動標示。"""
+    br = request.values.get('branch') or _my_branch() or (branches()[0]['name'] if branches() else ONLINE)
+    if br != ONLINE and br not in [b['name'] for b in branches()]:
+        abort(404)
+    ym = _ym_arg()
+    key = f'month_note:{br}:{ym[0]}-{ym[1]:02d}'
+    if request.method == 'POST':
+        if admin.is_teacher():
+            abort(403)
+        with Tx() as c:
+            if request.form.get('action') == 'month_note':
+                c.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?,?)', (key, request.form.get('text', '').strip()[:1500]))
+            else:
+                cid, d = request.form.get('course_id', type=int), pdate(request.form.get('day'))
+                if not cid or not d:
+                    abort(400)
+                text = request.form.get('text', '').strip()[:60]
+                if text:
+                    c.execute('INSERT OR REPLACE INTO session_notes (course_id, day, text, by, at) VALUES (?,?,?,?,?)',
+                              (cid, d.isoformat(), text, who(), now_str()))
+                else:
+                    c.execute('DELETE FROM session_notes WHERE course_id=? AND day=?', (cid, d.isoformat()))
+        if request.headers.get('X-Requested-With') == 'fetch':
+            return jsonify(ok=True)
+        return redirect(url_for('cls.month_page', branch=br, month=f'{ym[0]}-{ym[1]:02d}'))
+    first = date(*ym, 1)
+    prev = (first - timedelta(days=1)).strftime('%Y-%m')
+    nxt = (first + timedelta(days=32)).replace(day=1).strftime('%Y-%m')
+    note = (q1('SELECT value FROM settings WHERE key=?', (key,)) or {'value': ''})['value']
+    tpl = 'classes/month_print.html' if request.args.get('print') else 'classes/month.html'
+    return render_template(tpl, sheet=month_sheet(br, ym), branch=br, ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
+                           branches=branches(), online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note,
+                           campus=campus_info(br) if br != ONLINE else None,
+                           today=None if request.args.get('print') else today(), printed=now_str()[:10])
+
+
 @bp.route('/admin/classes/timetable/print')
 @staff_only
 def timetable_print():
@@ -1666,7 +1806,7 @@ def _course_form(co=None):
                 start_date=fm.get('start_date') or None, end_date=fm.get('end_date') or None,
                 live_url=fm.get('live_url', '').strip()[:300], replay_url=fm.get('replay_url', '').strip()[:300], meeting=fm.get('meeting', '').strip()[:300],
                 note=fm.get('note', '').strip()[:300], tag=fm.get('tag', '').strip()[:20], capacity=fm.get('capacity', 0, type=int) or 0,
-                rooms=rooms)
+                rooms=rooms, book=fm.get('book', '').strip()[:80], term_len=min(max(fm.get('term_len', 0, type=int) or 0, 0), 200))
     errs = []
     if not vals['name']:
         errs.append('請填課程名稱')
@@ -1700,7 +1840,7 @@ def course_edit(course_id=None):
         vals, errs = _course_form(co)
         if not errs:
             cols = ['name', 'subject_id', 'teacher_id', 'weekday', 'start', 'end', 'deduct', 'level', 'modes', 'start_date', 'end_date',
-                    'live_url', 'replay_url', 'meeting', 'note', 'tag', 'capacity', 'rooms']
+                    'live_url', 'replay_url', 'meeting', 'note', 'tag', 'capacity', 'rooms', 'book', 'term_len']
             args = [json.dumps(vals[k], ensure_ascii=False) if k in ('modes', 'rooms') else vals[k] for k in cols]
             with Tx() as c:
                 if co:
@@ -1715,7 +1855,8 @@ def course_edit(course_id=None):
         co = dict(co or {}, **vals, own_live_url=vals['live_url'], own_meeting=vals['meeting'])
     if not co:
         co = dict(name='', subject_id=None, teacher_id=None, weekday=None, start='19:00', end='20:30', deduct=1, level='', modes=[],
-                  start_date=today().isoformat(), end_date='', live_url='', replay_url='', meeting='', note='', tag='', capacity=0, rooms={})
+                  start_date=today().isoformat(), end_date='', live_url='', replay_url='', meeting='', note='', tag='', capacity=0, rooms={},
+                  book='', term_len=0)
     return render_template('classes/course_edit.html', co=co, errs=errs, subjects=subjects(True), teachers=teachers(True),
                            branches=branches(), new=not course_id, zrooms=online_rooms())
 
