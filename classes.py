@@ -125,6 +125,8 @@ CREATE TABLE IF NOT EXISTS suspensions (id INTEGER PRIMARY KEY, course_id INTEGE
 CREATE TABLE IF NOT EXISTS extensions (id INTEGER PRIMARY KEY, name TEXT, first_day TEXT, days INTEGER, by TEXT DEFAULT '',
     at TEXT, revoked_at TEXT, revoked_by TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS extension_items (ext_id INTEGER, card_id INTEGER, added INTEGER, before TEXT, after TEXT);
+CREATE TABLE IF NOT EXISTS owed_marks (learner_id INTEGER, course_id INTEGER, day TEXT, status TEXT, note TEXT DEFAULT '',
+    by TEXT DEFAULT '', at TEXT, PRIMARY KEY (learner_id, course_id, day));
 CREATE TABLE IF NOT EXISTS leaves (id INTEGER PRIMARY KEY, learner_id INTEGER, start TEXT, end TEXT, reason TEXT DEFAULT '',
     status TEXT DEFAULT 'pending', reply TEXT DEFAULT '', at TEXT, by TEXT DEFAULT '', added TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY, learner_id INTEGER, kind TEXT, text TEXT, by TEXT DEFAULT '', at TEXT);
@@ -392,6 +394,67 @@ def runs_on(co, day):
 
 def suspended(course_id, day):
     return q1('SELECT * FROM suspensions WHERE course_id=? AND day=? AND cancelled_at IS NULL', (course_id, day.isoformat()))
+
+
+OWED_STATUS = {'owed': '待補課', 'done': '已補課', 'waived': '不需補課'}
+OWED_BACK, OWED_AHEAD = 180, 60
+
+
+def owed_sessions(lid=None, status=None, back=OWED_BACK, ahead=OWED_AHEAD):
+    """待補課名單（2026-12-16 使用者要求「中間有國定假日或停課就需要補課，要特別標出來讓當天課程有停到課的學生補給他們課，
+    學生那跟我們這都要顯示」）：單一課程停課（suspensions）與全校停課（extensions）那天，當時有選這門課的學員各一筆。
+    名單即時算出，工作人員標的「已補課／不需補課」存在 owed_marks。回 [dict(learner_id, course, day, reason, kind, status, note…)]。"""
+    t = today()
+    d0, d1 = t - timedelta(days=back), t + timedelta(days=ahead)
+    stops = {}
+    for r in q('SELECT course_id, day, reason FROM suspensions WHERE cancelled_at IS NULL AND day>=? AND day<=?', (d0.isoformat(), d1.isoformat())):
+        stops[(r['course_id'], r['day'])] = (r['reason'] or '停課', '單一課程停課')
+    closed = closures(d0, d1)
+    cos = {co['id']: co for co in all_courses(include_off=True)}
+    if closed:
+        for co in cos.values():
+            for d, name in closed.items():
+                if runs_on(co, d):
+                    stops.setdefault((co['id'], d.isoformat()), (name or '全校停課', '全校停課'))
+    if not stops:
+        return []
+    sql = 'SELECT learner_id, course_id, created_at, removed_at FROM enrollments'
+    args = ()
+    if lid:
+        sql += ' WHERE learner_id=?'
+        args = (lid,)
+    ens = {}
+    for e in q(sql, args):
+        ens.setdefault(e['course_id'], []).append(e)
+    marks = {(m['learner_id'], m['course_id'], m['day']): m for m in
+             q('SELECT * FROM owed_marks' + (' WHERE learner_id=?' if lid else ''), args)}
+    out = []
+    for (cid, day), (reason, kind) in stops.items():
+        co = cos.get(cid)
+        if not co:
+            continue
+        seen = set()
+        for e in ens.get(cid, []):
+            if e['learner_id'] in seen or (e['created_at'] or '')[:10] > day or (e['removed_at'] and e['removed_at'][:10] <= day):
+                continue
+            seen.add(e['learner_id'])
+            m = marks.get((e['learner_id'], cid, day))
+            st = m['status'] if m else 'owed'
+            if status and st != status:
+                continue
+            out.append(dict(learner_id=e['learner_id'], course=co, day=day, reason=reason, kind=kind, status=st,
+                            status_label=OWED_STATUS.get(st, st), note=m['note'] if m else '', by=m['by'] if m else '',
+                            future=day > t.isoformat()))
+    out.sort(key=lambda x: (x['day'], x['course']['start'], x['learner_id']))
+    return out
+
+
+def set_owed(c, lid, course_id, day, status, note=''):
+    if status == 'owed':
+        c.execute('DELETE FROM owed_marks WHERE learner_id=? AND course_id=? AND day=?', (lid, course_id, day))
+    else:
+        c.execute('INSERT OR REPLACE INTO owed_marks (learner_id, course_id, day, status, note, by, at) VALUES (?,?,?,?,?,?,?)',
+                  (lid, course_id, day, status, note[:200], who(), now_str()))
 
 
 # ---------------------------------------------------------------------------
@@ -2623,7 +2686,8 @@ def learner_page(lid):
     linked = None
     if r['student_id']:
         linked = _['db'].session.get(_['Student'], r['student_id'])
-    return render_template('classes/learner.html', l=r, cards=cards, mine=mine, pick=pick, subs_ok=subs_ok,
+    owed = owed_sessions(lid)
+    return render_template('classes/learner.html', l=r, cards=cards, mine=mine, pick=pick, subs_ok=subs_ok, owed=owed,
                            plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), subjects=subjects(True),
                            hist=history(lid), logs=q('SELECT * FROM logs WHERE learner_id=? ORDER BY id DESC LIMIT 100', (lid,)),
                            leaves=q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC', (lid,)), linked=linked, ai=ai_account(r),
@@ -2949,6 +3013,65 @@ def settings(sec=''):
 # ---------------------------------------------------------------------------
 # 後台：停課延期（停課管理的「全校停課・延長期限」）、請假審核
 # ---------------------------------------------------------------------------
+
+@bp.route('/admin/classes/owed', methods=['GET', 'POST'])
+@staff_only
+def owed_page():
+    """補課名單：停課或國定假日停到課的學員，逐一標「已補課／不需補課」（2026-12-16 使用者要求）。"""
+    if request.method == 'POST':
+        if admin.is_teacher():
+            abort(403)
+        st = request.form.get('status')
+        if st not in OWED_STATUS:
+            abort(400)
+        note = request.form.get('note', '').strip()
+        n = 0
+        with Tx() as c:
+            for k in request.form.getlist('k'):
+                try:
+                    lid, cid, day = k.split('|')
+                    lid, cid = int(lid), int(cid)
+                except ValueError:
+                    continue
+                l = c.execute('SELECT branch FROM learners WHERE id=?', (lid,)).fetchone()
+                if not l or not branch_ok(l['branch']) or not pdate(day):
+                    continue
+                set_owed(c, lid, cid, day, st, note)
+                c.execute('INSERT INTO logs (learner_id, kind, text, by, at) VALUES (?,?,?,?,?)',
+                          (lid, '補課', f"{day} 課程#{cid}：{OWED_STATUS[st]}{('（' + note + '）') if note else ''}", who(), now_str()))
+                n += 1
+        if n:
+            admin.log_action('排課系統：補課名單', f'{n} 筆標為{OWED_STATUS[st]}')
+            flash(f'已將 {n} 筆標為「{OWED_STATUS[st]}」', 'ok')
+        else:
+            flash('請先勾選學員', 'warn')
+        return redirect(request.form.get('next') or url_for('cls.owed_page'))
+    st = request.args.get('status', 'owed')
+    kw = request.args.get('q', '').strip()
+    rows = owed_sessions(status=None if st == 'all' else st)
+    lmap = {r['id']: r for r in q('SELECT id, name, student_no, phone, branch FROM learners')}
+    groups, counts = {}, {k: 0 for k in OWED_STATUS}
+    for r in owed_sessions():
+        l = lmap.get(r['learner_id'])
+        if l and branch_ok(l['branch']):
+            counts[r['status']] += 1
+    for r in rows:
+        l = lmap.get(r['learner_id'])
+        if not l or not branch_ok(l['branch']):
+            continue
+        if kw and kw not in (l['name'] or '') and kw not in (l['student_no'] or '') and kw not in r['course']['name']:
+            continue
+        r['learner'] = l
+        groups.setdefault((r['day'], r['course']['id']), []).append(r)
+    return render_template('classes/owed.html', groups=sorted(groups.items(), key=lambda x: (x[0][0], x[1][0]['course']['start'])),
+                           status=st, statuses=OWED_STATUS, counts=counts, kw=kw, today=today().isoformat(), weekdays=WEEKDAYS)
+
+
+def owed_count():
+    """後台待辦：待補課筆數（依帳號可看的校區）。"""
+    lmap = {r['id']: r['branch'] for r in q('SELECT id, branch FROM learners')}
+    return sum(1 for r in owed_sessions(status='owed') if not r['future'] and branch_ok(lmap.get(r['learner_id'])))
+
 
 @bp.route('/admin/classes/breaks', methods=['GET', 'POST'])
 @staff_only
@@ -3341,6 +3464,7 @@ def my_classes(student_id, page='courses'):
     return render_template('classes/student_home.html', student=student, l=l, cards=cards, mine=mine, days=days, today=today(),
                            hist=hist, can_leave=can_leave, leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
                            missed=missed, ahead=ahead, makeups=makeups_of(l['id']) if l else [], makeup_mode=MAKEUP_MODE,
+                           owed=[r for r in owed_sessions(l['id']) if r['status'] != 'waived'] if l else [],
                            makeup_back=MAKEUP_BACK, makeup_ahead=MAKEUP_AHEAD, page=page,
                            allowed_names=sorted({s['name'] for c in cards if c['state'] == 'on' for s in c['subjects']}))
 

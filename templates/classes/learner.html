@@ -101,6 +101,14 @@
         </div>
 
         <div>
+            {% if owed %}
+            <div class="cx-card" id="owed">
+                <h2>{{ icon('clipboard') }} 停課待補課 <span class="r"><a class="cx-link" href="{{ url_for('cls.owed_page', q=l.name, status='all') }}">至補課名單處理 ›</a></span></h2>
+                <ul class="cs-list">{% for r in owed|sort(attribute='day', reverse=true) %}<li class="cs-item">
+                    <div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}{% if r.note %}・{{ r.note }}{% endif %}</div></div>
+                    <div class="a"><span class="cx-chip {{ 'ok' if r.status == 'done' else ('' if r.status == 'waived' else 'warn') }}">{{ r.status_label }}</span></div></li>{% endfor %}</ul>
+            </div>
+            {% endif %}
             <div class="cx-card" id="hist">
                 <h2>{{ icon('check-circle') }} 上課紀錄</h2>
                 {% if hist %}<ul class="cx-log">{% for a in hist %}

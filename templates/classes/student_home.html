@@ -86,7 +86,8 @@
     {# 線上教室（2026-12-15 使用者要求「學生選該課程後需要自動給該課程的線上連結或 Zoom 會議代碼」）：選了線上上課的課程，儲存選課後自動列出上課連結與會議號碼 #}
     {% set ons = namespace(ids=[], rows=[]) %}
     {% for co in mine|selectattr('mode', 'equalto', '線上')|sort(attribute='start')|sort(attribute='weekday') %}{% if co.id not in ons.ids %}{% set ons.ids = ons.ids + [co.id] %}{% set ons.rows = ons.rows + [co] %}{% endif %}{% endfor %}
-    {{ sa.seg([('week', '課表資訊', none)] + ([('online', '線上教室', ons.rows|length)] if ons.rows else []) + [('makeup', '雲端補課', missed|length), ('units', '講義', none)]) }}
+    {% set owed_n = owed|selectattr('status', 'equalto', 'owed')|list|length %}
+    {{ sa.seg([('week', '課表資訊', none)] + ([('owed', '待補課', owed_n)] if owed else []) + ([('online', '線上教室', ons.rows|length)] if ons.rows else []) + [('makeup', '雲端補課', missed|length), ('units', '講義', none)]) }}
     <section class="cx-card sa-pane" id="week">
         <h2>{{ icon('calendar') }} {{ days[0].month }}/{{ days[0].day }} – {{ days[6].month }}/{{ days[6].day }} 課表
             <span class="r"><a class="cx-round" style="display:inline-grid;width:32px;height:32px" href="{{ url_for('cls.my_classes', student_id=student.id, week=(days[0] - timedelta(days=7)).isoformat()) }}#week">‹</a>
@@ -109,6 +110,17 @@
             </li>{% endfor %}</ul>
         {% else %}<div class="cx-empty">這一週沒有課。{% if not mine %}<br><a class="cx-btn go" href="{{ url_for('cls.pick_courses', student_id=student.id) }}" style="margin-top:10px">去選課</a>{% endif %}</div>{% endif %}
     </section>
+    {% if owed %}
+    {# 停課或國定假日停到的課（2026-12-16 使用者要求學生端也要顯示）：櫃台安排補課後會標為已補課 #}
+    <section class="cx-card sa-pane" id="owed">
+        <h2>{{ icon('clipboard') }} 待補課 <span class="r cx-muted">{{ owed_n }} 堂待補</span></h2>
+        <div class="cs-note">以下課程因停課或國定假日未上課，櫃台會安排補課；補課時間確定後會標示於此。</div>
+        <ul class="cs-list">{% for r in owed|sort(attribute='day', reverse=true) %}<li class="cs-item">
+            <div class="cs-date"><b>{{ r.day[8:]|int }}</b><small>{{ r.day[5:7]|int }}月・{{ r.course.wd }}</small></div>
+            <div class="m"><b>{{ r.course.name }}</b><div class="meta">{{ r.course.start }}–{{ r.course.end }}・{{ r.kind }}：{{ r.reason }}{% if r.note %}・{{ r.note }}{% endif %}</div></div>
+            <div class="a"><span class="cx-chip {{ 'ok' if r.status == 'done' else 'warn' }}">{{ r.status_label }}</span></div></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
     {% if ons.rows %}
     <section class="cx-card sa-pane sa-online" id="online">
         <h2>{{ icon('monitor') }} 我的線上教室 <span class="r cx-muted">{{ ons.rows|length }} 門</span></h2>

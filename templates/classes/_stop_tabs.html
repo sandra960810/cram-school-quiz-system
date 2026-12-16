@@ -4,12 +4,12 @@
     <a class="cx-stop-o{{ ' on' if cur == 'one' }}" href="{{ url_for('cls.suspensions_page') }}" role="tab" aria-selected="{{ 'true' if cur == 'one' else 'false' }}">
         <span class="k">{{ icon('alert') }} 單一課程停課</span>
         <span class="w">適用：老師請假、某一班某一天不上課</span>
-        <span class="d">選老師與課程、填日期。學生課表標示「停課」，當天不點名、不扣堂；登記後直接列出這班學生的電話，方便發簡訊通知。</span>
+        <span class="d">選老師與課程、填日期。學生課表標示「停課」，當天不點名、不扣堂；登記後直接列出這班學生的電話，方便發簡訊通知；停到課的學員自動列入「補課名單」。</span>
     </a>
     <a class="cx-stop-o{{ ' on' if cur == 'all' }}" href="{{ url_for('cls.breaks') }}" role="tab" aria-selected="{{ 'true' if cur == 'all' else 'false' }}">
         <span class="k">{{ icon('calendar') }} 全校停課・延長期限</span>
         <span class="w">適用：春節、颱風、國定假日，全校好幾天不上課</span>
-        <span class="d">填名稱、第一天、天數後按「試算」，系統依每位學員那段期間實際有課的天數，延長方案結束日；確認後才套用，之後也可以撤銷。</span>
+        <span class="d">填名稱、第一天、天數後按「試算」，系統依每位學員那段期間實際有課的天數，延長方案結束日；確認後才套用，之後也可以撤銷。當天有課的學員同時列入「補課名單」。</span>
     </a>
 </div>
 {% endmacro %}
