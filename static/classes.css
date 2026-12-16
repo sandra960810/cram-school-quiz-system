@@ -744,3 +744,14 @@ details.cx-more[open] > summary::before { content: '－ '; }
 /* 雲端課程：依檔名、標題搜尋 */
 .cl-search { display: flex; align-items: center; gap: 10px; margin: 10px 0 14px; flex-wrap: wrap; }
 .cl-search input { flex: 1 1 260px; max-width: 460px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 16px; background: #fff; }
+
+/* 週課表：本週第幾堂與進度 */
+.cx-weeknav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
+.cx-day h3 .dt { font-weight: normal; color: var(--muted); font-size: .85em; }
+.cx-prog { display: block; margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--bg); font-size: 13px; line-height: 1.45; }
+.cx-prog .k { display: block; font-weight: bold; color: var(--ink); }
+.cx-prog .nt { display: block; color: var(--ink); white-space: pre-line; }
+.cx-prog .nt.none { color: var(--muted); }
+.cx-prog.stop { background: var(--bad-50); }
+.cx-prog.stop .k { color: var(--bad-ink); }
+.cx-prog.muted .k { color: var(--muted); font-weight: normal; }

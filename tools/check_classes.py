@@ -1114,6 +1114,9 @@ r = amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北�
                                           'day': _day.isoformat(), 'text': 'Unit 3-1'}, headers={'X-Requested-With': 'fetch'})
 check(r.status_code == 200 and classes.q1('SELECT text FROM session_notes WHERE course_id=? AND day=?', (c_conv, _day.isoformat()))['text'] == 'Unit 3-1',
       '月課表：進度輸入後自動儲存')
+_b = body(amy.get(f'/admin/classes/timetable?week={_day.isoformat()}'))
+check('Unit 3-1' in _b and '堂' in _b and f'{_day.month}/{_day.day}' in _b and '上一週' in _b, '週課表：顯示那一週的日期、第幾堂與進度')
+check('Unit 3-1' not in body(amy.get(f'/admin/classes/timetable?week={(_day + timedelta(days=7)).isoformat()}')), '週課表：換週後顯示該週的進度')
 amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北站前校', 'month': _ym, 'action': 'month_note', 'text': '12/27 多益模考'})
 _b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&print=1'))
 check('Unit 3-1' in _b and '12/27 多益模考' in _b and 'window.print' in _b and '返回' in _b, '月課表列印頁：印出進度與本月公告')

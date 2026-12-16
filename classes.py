@@ -2029,12 +2029,24 @@ def timetable():
     tid = admin.own_teacher_id()
     if tid is not None:      # 教師只看到自己的課
         cos = [co for co in cos if tid and co['teacher_id'] == tid]
+    # 週課表也顯示那一週每堂的進度與第幾堂（2026-12-16 使用者要求「週課表也要看到課程進度或當天範圍」，資料和月課表共用）
+    wk = pdate(request.args.get('week', '')) or today()
+    mon = wk - timedelta(days=wk.weekday())
+    dates = [mon + timedelta(days=i) for i in range(7)]
+    closed = closures(dates[0], dates[-1])
+    susp = {(r['course_id'], pdate(r['day'])): r['reason'] for r in
+            q('SELECT course_id, day, reason FROM suspensions WHERE cancelled_at IS NULL AND day>=? AND day<=?', (dates[0].isoformat(), dates[-1].isoformat()))}
+    notes = {(r['course_id'], pdate(r['day'])): r['text'] for r in
+             q('SELECT course_id, day, text FROM session_notes WHERE day>=? AND day<=?', (dates[0].isoformat(), dates[-1].isoformat()))}
     for co in cos:
         co['size'] = class_size(co['id'])
+        co['cell'] = session_cells(co, [dates[co['weekday']]], susp, closed, notes)[0]
     by_day = [[co for co in cos if co['weekday'] == i] for i in range(7)]
     return render_template('classes/timetable.html', f=f, courses=cos, by_day=by_day, branches=branches(),
                            teachers=teachers(), subjects=subjects(), states=STATE_NAMES, view=request.args.get('view', 'week'),
-                           today_wd=today().weekday(), own_tid=tid, print_branch=f['branch'] or _my_branch())
+                           today_wd=today().weekday() if mon <= today() <= dates[-1] else -1, own_tid=tid,
+                           print_branch=f['branch'] or _my_branch(), dates=dates, mon=mon, this_mon=today() - timedelta(days=today().weekday()),
+                           prev_week=(mon - timedelta(days=7)).isoformat(), next_week=(mon + timedelta(days=7)).isoformat())
 
 
 def _my_branch():
