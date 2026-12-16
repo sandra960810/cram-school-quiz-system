@@ -1,5 +1,5 @@
 {# 學生端 APP 外觀（2026-12-15 使用者要求「依照後台系統的邏輯重新設計學生端」「學生端要像手機 APP」）：
-   上方 APP 標題列、總堂數錢包卡（和後台學員頁同一套「所有有效方案共用總堂數」）、頁內分段切換。
+   上方 APP 標題列、總堂數錢包卡（和後台學員頁同一套「各方案剩餘堂數加總、分開扣」）、頁內分段切換。
    用法：{% import 'classes/_student_app.html' as sa with context %} #}
 
 {% macro appbar(title, sub='', back=none) -%}
@@ -11,7 +11,7 @@
 </header>
 {%- endmacro %}
 
-{# 總堂數錢包卡：所有有效方案合計（購買不同科目或不同方案，堂數都可以互用），和後台 learner_total 同一個算法 #}
+{# 總堂數錢包卡：所有有效方案的剩餘堂數加總（各方案分開扣、不互相借用），和後台 learner_total 同一個算法 #}
 {% macro wallet(cards, link=True) -%}
 {% set on = cards|selectattr('state', 'equalto', 'on')|list %}
 {% set pool = on|selectattr('has_pool')|list %}
@@ -31,7 +31,7 @@
     </div>
     {% if pool %}<div class="sa-w-bar"><i style="width: {{ [[(100 * lf / tq) if tq else 0, 0]|max, 100]|min }}%"></i></div>{% endif %}
     <div class="sa-w-meta">
-        <span>{{ on|length }} 個有效方案合計・上任一已購買的科目皆從此扣</span>
+        <span>{{ on|length }} 個有效方案加總・各方案分開扣，上課僅扣含該科目的方案</span>
         {% if soon %}<span>最近到期 {{ soon.end_date }}（剩 {{ soon.days_left }} 天）</span>{% endif %}
         {% if unlim %}<span>不限堂數：{{ unlim|join('、') }}</span>{% endif %}
     </div>
