@@ -25,7 +25,7 @@
     <span>{{ branch }}・{{ ym[0] }} 年 {{ ym[1] }} 月</span></div>
 <div class="hd"><h1>驅勢英日韓｜{{ branch }} {{ ym[0] }} 年 {{ ym[1] }} 月課表</h1>
     <div class="r">格子內「第 n/總數 堂」＝本期第幾堂；下方小字為教材進度<br>列印日期 {{ printed }}</div></div>
-{{ mm.legend(levels) }}
+{{ mm.legend(levels, campus_names if branch == online else none) }}
 {% if sheet %}{{ mm.table(sheet, branch, online, weekdays, false) }}{% else %}<div class="none">{{ branch }}本月沒有課程。</div>{% endif %}
 <div class="foot">
     {% if note %}<div class="note"><b>本月公告</b>{{ note }}</div>{% else %}<div style="flex:1"></div>{% endif %}

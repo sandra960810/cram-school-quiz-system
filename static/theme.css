@@ -73,6 +73,9 @@
     /* 排班表每位員工的顏色（2026-12-15 使用者要求「每個員工顏色要不一樣」）：色條用原色、底色由 color-mix 調淡；相鄰編號色相差開 */
     --who-1: #3a6ea5; --who-2: #2b9470; --who-3: #7a5aa6; --who-4: #c0504d; --who-5: #b8901c; --who-6: #2a95aa;
     --who-7: #b0568f; --who-8: #6b8e23; --who-9: #4d5fbf; --who-10: #8c6239; --who-11: #d07b35; --who-12: #5c7080;
+    /* 校區顏色（課表、月課表與列印，2026-12-16 使用者要求每個校區顏色不同；照校區排序，classes.campus_tone） */
+    --campus-1: #c23b33; --campus-2: #23875f; --campus-3: #c97a12; --campus-4: #7449a8; --campus-5: #b02e74; --campus-6: #5f7019;
+    --campus-on: #2a6fc9;
 
     /* 層次：不用厚重陰影，用細線外框（box-shadow 的 0 0 0 1px 等於不佔版面的邊框） */
     --edge: 0 0 0 1px var(--line);                                             /* 一般卡片 */
@@ -263,3 +266,11 @@ body:not(.site) :is(.dex-card, .fav-card) { border-radius: 14px; }
     body:not(.site) :is(button.start, .big-btn) { font-size: 17px; padding: 12px 18px; }
     body:not(.site) .header .btn { padding: 10px 26px; font-size: 16px; }
 }
+
+/* 校區顏色（classes.campus_tone 給的編號 → --cp），課表、月課表、列印共用 */
+.cp1 { --cp: var(--campus-1); } .cp2 { --cp: var(--campus-2); } .cp3 { --cp: var(--campus-3); }
+.cp4 { --cp: var(--campus-4); } .cp5 { --cp: var(--campus-5); } .cp6 { --cp: var(--campus-6); } .cpon { --cp: var(--campus-on); }
+.cp-tag { display: inline-block; padding: 0 6px; border-radius: 4px; font-weight: 700; line-height: 1.6; white-space: nowrap;
+    color: #fff; background: var(--cp, var(--ink)); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cp-tag.no { background: #fff; color: var(--cp, var(--ink)); border: 1px dashed var(--cp, var(--line-strong)); font-weight: 400; }
+

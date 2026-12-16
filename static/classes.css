@@ -723,4 +723,5 @@ details.cx-more[open] > summary::before { content: '－ '; }
 
 /* 上課方式標籤後面的教室 */
 .cx-chip .cx-room { font-weight: 700; margin-left: 2px; }
+.cx-chip.cpc { background: color-mix(in srgb, var(--cp) 12%, #fff); color: var(--cp); }
 .cx-chip .cx-room.no { font-weight: 400; color: var(--muted); font-size: .92em; }

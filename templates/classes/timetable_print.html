@@ -27,32 +27,47 @@
     .none { color: #555; padding: 20px 0; }
     .foot { font-size: 11px; color: #555; margin-top: 6px; }
     .bar button:first-child { background: #fff; color: #111; }
+    /* 校區顏色（2026-12-16 使用者要求「印出來每個校區顏色要不一樣」、要彩色）：標題色帶、星期列、課程左邊色條都用該校區顏色；
+       線上課表的課程依同步上課的校區上色，並列出實體校區與教室 */
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    h1 { border-left: 10px solid var(--cp, #111); padding-left: 10px; }
+    th { background: var(--cp, #f2f2f2); color: #fff; border-color: var(--cp, #999); }
+    .c { border-left: 5px solid var(--cp, #bbb); }
+    .c .r { border-color: var(--cp, #111); color: var(--cp, #111); }
+    .c .z { margin-top: 2px; font-weight: 700; color: var(--campus-on); }
+    .c .pl { margin-top: 2px; }
+    .c .pl .cp-tag { font-size: 10px; }
+    .c .pure { color: #555; margin-top: 2px; }
+    .legend { font-size: 11px; margin-bottom: 6px; }
     @media print { .bar { display: none; } body { margin: 0; } .sheet + .sheet { margin-top: 0; } @page { size: A4 landscape; margin: 8mm; } }
 </style></head>
 <body>
 <div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.timetable') }}')">返回</button><button onclick="window.print()">列印</button>
     <span>{% if branch %}{{ branch }}課表{% else %}全部校區，每個校區一頁{% endif %}・僅列進行中與未開課的課程</span></div>
 {% for sh in sheets %}
-<section class="sheet">
+<section class="sheet cp{{ campus_tone(sh.name) }}">
     <h1>驅勢英日韓｜{{ sh.name }}課表</h1>
-    <div class="meta">共 {{ sh.count }} 門・{{ '標示線上會議室與會議號碼' if sh.online else '標示上課教室；同時開線上的課另標線上會議室' }}・列印時間 {{ printed }}</div>
+    <div class="meta">共 {{ sh.count }} 門・{{ '標示線上會議室、會議 ID 與密碼，以及同步上課的實體校區與教室' if sh.online else '標示上課教室；同時開線上的課另標線上會議室與會議 ID' }}・列印時間 {{ printed }}</div>
+    {% if sh.online %}<div class="legend">校區顏色：{% for b in campus_names %}<span class="cp-tag cp{{ campus_tone(b) }}">{{ campus_short(b) }}</span> {% endfor %}</div>{% endif %}
     {% if sh.count %}
     <table>
         <thead><tr>{% for w in weekdays %}<th>週{{ w }}</th>{% endfor %}</tr></thead>
         <tbody><tr>
         {% for day in sh.days %}<td>
             {% for co in day %}
-            <div class="c">
+            <div class="c {{ ('cp' ~ campus_tone(co.places[0])) if sh.online and co.places }}">
                 <div class="t">{{ co.start }}–{{ co.end }}</div>
                 <div class="n">{{ co.name }}</div>
                 <div>{{ co.teacher }}{% if co.state == 'soon' %} <span class="soon">（{{ co.start_date[5:] }} 開課）</span>{% endif %}</div>
                 {% set rm = co.rooms.get(sh.name) %}
                 {% if sh.online %}
-                    <div class="r {{ 'no' if not rm }}">{{ rm or '會議室未設定' }}</div>
+                    <div class="z">{{ rm or '會議室未設定' }}</div>
                     {% if co.meeting %}<div class="o">{{ co.meeting }}</div>{% endif %}
+                    {% for p in co.places %}<div class="pl"><span class="cp-tag cp{{ campus_tone(p) }}">{{ campus_short(p) }}</span> {{ co.rooms.get(p) or '教室未設定' }}</div>
+                    {% else %}<div class="pure">純線上</div>{% endfor %}
                 {% else %}
                     <div class="r {{ 'no' if not rm }}">{{ rm or '教室未設定' }}</div>
-                    {% if online in co.modes %}<div class="o">同步線上：{{ co.rooms.get(online) or '會議室未設定' }}</div>{% endif %}
+                    {% if online in co.modes %}<div class="o">同步線上：<b style="color:var(--campus-on)">{{ co.rooms.get(online) or '會議室未設定' }}</b>{% if co.meeting %}<br>{{ co.meeting }}{% endif %}</div>{% endif %}
                 {% endif %}
             </div>
             {% else %}<div class="empty">—</div>{% endfor %}
