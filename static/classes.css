@@ -740,3 +740,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-chip.cpc { background: color-mix(in srgb, var(--cp) 12%, #fff); color: var(--cp); }
 .cx-chip .cx-room.no { font-weight: 400; color: var(--muted); font-size: .92em; }
 .sc-wd { margin: 14px 0 6px; font-size: 14px; color: var(--muted); }
+
+/* 雲端課程：依檔名、標題搜尋 */
+.cl-search { display: flex; align-items: center; gap: 10px; margin: 10px 0 14px; flex-wrap: wrap; }
+.cl-search input { flex: 1 1 260px; max-width: 460px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 16px; background: #fff; }
