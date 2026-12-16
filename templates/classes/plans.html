@@ -21,7 +21,7 @@
         <a class="cx-session" href="{{ url_for('cls.plan_edit', plan_id=p.id) }}" style="border-left-color:var(--bar);{{ 'opacity:.55' if not p.active }}">
             <div class="m">
                 <div class="nm">{{ p.name }} {% if not p.active %}<span class="cx-chip">已停用</span>{% endif %}</div>
-                <div class="meta">{{ ('%d 個月' % p.months) if p.months else (('%d 天' % p.days) if p.days else '不限期') }}{% if p.total %}・總堂數 {{ p.total }} 堂（各科共用）{% endif %}{% if p.can_leave %}・可請假{% endif %}{% if p.users %}・{{ p.users }} 位學員使用中{% endif %}</div>
+                <div class="meta">{{ ('%d 個月' % p.months) if p.months else (('%d 天' % p.days) if p.days else '不限期') }}{% if p.total %}・總堂數 {{ p.total }} 堂（各科共用）{% endif %}{% if p.can_leave %}・可請假（最多 {{ p.leave_max or 120 }} 天）{% endif %}{% if p.users %}・{{ p.users }} 位學員使用中{% endif %}</div>
                 <div class="meta">{% for n, qv in p.subjects %}<span class="cx-chip">{{ n }}{{ ' 不限' if qv is none }}</span>{% endfor %}</div>
             </div>
         </a>

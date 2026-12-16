@@ -21,6 +21,7 @@
     {# 精簡版（2026-12-15 使用者要求「簡單明瞭，清單篩選式或日曆式」）：
        一列篩選（搜尋、科目、上課方式、只看已選）＋清單／週曆切換；每門課只有一個「上課方式」選單，點整列也能選或取消 #}
     {% set campuses = places|reject('equalto', '線上')|list %}
+    {% if first %}<div class="sp-first">{{ icon('calendar') }}<span><b>第一次選課</b>：選好課程並儲存後，每週自動排進您的課表，無須每週重選；之後要加選或退選，隨時回到「選課系統」修改即可。</span></div>{% endif %}
     <div class="sp-bar" id="flt">
         <label class="sp-search">{{ icon('search') }}<input type="search" id="kw" placeholder="搜尋課名、老師" autocomplete="off"></label>
         <select id="fs" aria-label="科目">
@@ -50,23 +51,18 @@
         <h2 class="sp-dayh">週{{ '一二三四五六日'[i] }}</h2>
         <ul class="sp-list">
         {% for co in by_day[i]|sort(attribute='start') %}
-            {% set sel = mine.get(co.id) %}{% set locked = co.id in staff_locked %}
-            <li class="sp-row {{ 'on' if sel }} {{ 'locked' if locked }}" data-s="{{ co.subject }}" data-p="{{ co.modes|join('|') }}"
+            {% set sel = mine.get(co.id) %}
+            <li class="sp-row {{ 'on' if sel }}" data-s="{{ co.subject }}" data-p="{{ co.modes|join('|') }}"
                 data-q="{{ (co.name ~ ' ' ~ co.teacher ~ ' ' ~ co.subject ~ ' ' ~ (co.level or ''))|lower }}" data-d="{{ co.deduct }}">
                 <div class="sp-time"><b>{{ co.start }}</b><small>{{ co.end }}</small></div>
                 <div class="sp-m">
                     <b>{{ co.name }}{% if co.tag %} <span class="cx-chip warn">{{ co.tag }}</span>{% endif %}</b>
                     <div class="meta">{{ co.teacher }}・{{ co.subject }}・扣 {{ co.deduct }} 堂{% if co.state == 'soon' %}・{{ co.start_date[5:] }} 開課{% endif %}</div>
                 </div>
-                {% if locked %}
-                    <input type="hidden" name="c_{{ co.id }}" value="{{ sel.mode }}">
-                    <span class="sp-pick fixed" title="櫃台已為您安排，如需更改請洽櫃台">{{ icon('lock') }}{{ sel.mode }}</span>
-                {% else %}
                     <select class="sp-pick" name="c_{{ co.id }}" aria-label="{{ co.name }} 上課方式">
                         <option value="">＋ 選課</option>
                         {% for md in co.modes %}<option value="{{ md }}" {{ 'selected' if sel and sel.mode == md }}>{{ md }}</option>{% endfor %}
                     </select>
-                {% endif %}
             </li>
         {% endfor %}
         </ul>
@@ -76,7 +72,7 @@
     </div>
     {% if not ns.any %}<div class="cx-empty">目前沒有開放選課的課程，請洽櫃台。</div>{% endif %}
     <div class="cx-empty" id="none" hidden>沒有符合條件的課程，請調整搜尋或篩選。</div>
-    <p class="sp-hint">點選課程即可選課；同時有線上與實體的課程，請在右側選擇上課方式。選線上的課程，儲存後在「課程」頁的「我的線上教室」可取得上課連結與會議號碼。櫃台安排的課程標示 {{ icon('lock') }}，如需更改請洽櫃台。</p>
+    <p class="sp-hint">點選課程即可選課；同時有線上與實體的課程，請在右側選擇上課方式。選線上的課程，儲存後在「課程」頁的「我的線上教室」可取得上課連結與會議號碼。選好的課程每週自動排進課表，之後要加選或退選都可以隨時回來修改，儲存後課表立即更新。</p>
     <div class="cx-sticky sp-save"><span class="info">已選 <b id="cnt">0</b> 門課<small id="wk"></small></span><button class="cx-btn go">{{ icon('check-circle') }} 儲存選課</button></div>
     </form>
 </div>

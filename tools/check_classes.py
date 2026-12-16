@@ -452,7 +452,7 @@ check(app.test_client().get(f'/classes/{st_id}').status_code == 302, '沒登入�
 with stu.session_transaction() as s:
     tok = s.get('cls_csrf')
 r = stu.get(f'/classes/{st_id}/pick')
-check(r.status_code == 200 and '櫃台已為您安排' in body(r), '選課頁：櫃台排的課標示不能自己退')
+check(r.status_code == 200 and '櫃台已為您安排' not in body(r) and '每週自動排進課表' in body(r), '選課頁：所有課程學生都能自己加退選')
 with stu.session_transaction() as s:
     tok = s.get('cls_csrf')
 # 學生自己選一門閱讀課（另一個時段）
@@ -461,20 +461,35 @@ form = {'csrf': tok, f'c_{c_read2}': '台北站前校', f'c_{c_conv}': '線上',
 stu.post(f'/classes/{st_id}/pick', data=form)
 check(q1('SELECT mode, source FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (lid, c_read2))['source'] == 'student',
       '學生自己選課')
+keep = [r['id'] for r in classes.q('SELECT id FROM enrollments WHERE learner_id=? AND removed_at IS NULL AND course_id<>?', (lid, c_read2))]
 stu.post(f'/classes/{st_id}/pick', data={'csrf': tok, f'c_{c_read2}': ''})
 check(not q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (lid, c_read2)), '學生自己選的可以退選')
-check(q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (lid,))['n'] == 4, '櫃台排的課學生退不掉')
+check(q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (lid,))['n'] == 0, '櫃台排的課學生也能自己退選')
+with classes.Tx() as c:     # 還原櫃台排的課，後面的測試要用
+    for eid in keep:
+        c.execute('UPDATE enrollments SET removed_at=NULL, removed_by=NULL WHERE id=?', (eid,))
+check(q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (lid,))['n'] == 4, '還原櫃台排的課')
+# 第一次（從沒選過課）進「課程」頁直接帶到選課系統
+with classes.Tx() as c:
+    c.execute('UPDATE enrollments SET learner_id=-learner_id WHERE learner_id=?', (lid,))
+r = stu.get(f'/classes/{st_id}')
+check(r.status_code == 302 and '/pick' in r.headers.get('Location', ''), '第一次進課程頁先帶到選課系統')
+check('第一次選課' in body(stu.get(f'/classes/{st_id}/pick')), '選課頁有第一次選課說明')
+with classes.Tx() as c:
+    c.execute('UPDATE enrollments SET learner_id=-learner_id WHERE learner_id=?', (-lid,))
+check(stu.get(f'/classes/{st_id}').status_code == 200, '選過課之後課程頁照常顯示')
 r = stu.post(f'/classes/{st_id}/pick', data={f'c_{c_read2}': '線上'})
 check(r.status_code == 400, '學生頁沒有 csrf 的送出被擋')
 
+base = {k: v for k, v in form.items() if k != f'c_{c_read2}'}     # 選課頁整份送出，沒列的課會退選
 print('線上上課資訊（選線上的學生自動看到上課連結與會議號碼）')
 with classes.Tx() as c:
     c.execute("UPDATE courses SET live_url='https://zoom.us/j/9988776655', meeting='會議 ID 998 877 6655 密碼 rd2' WHERE id=?", (c_read2,))
 check(q1('SELECT live_url FROM courses WHERE id=?', (c_read2,))['live_url'] == 'https://zoom.us/j/9988776655', '後台設定課程的上課連結與會議號碼')
 check('998 877 6655' not in body(stu.get(f'/classes/{st_id}')), '還沒選這門課看不到會議號碼')
-stu.post(f'/classes/{st_id}/pick', data={'csrf': tok, f'c_{c_read2}': '台北站前校'})
+stu.post(f'/classes/{st_id}/pick', data=dict(base, **{f'c_{c_read2}': '台北站前校'}))
 check('998 877 6655' not in body(stu.get(f'/classes/{st_id}')), '選實體上課看不到線上會議號碼')
-r = stu.post(f'/classes/{st_id}/pick', data={'csrf': tok, f'c_{c_read2}': '線上'})
+r = stu.post(f'/classes/{st_id}/pick', data=dict(base, **{f'c_{c_read2}': '線上'}))
 check(r.status_code == 302 and r.headers['Location'].endswith('#online'), '選線上課儲存後直接帶到「我的線上教室」')
 h = body(stu.get(f'/classes/{st_id}'))
 check('我的線上教室' in h and 'https://zoom.us/j/9988776655' in h and '998 877 6655' in h and '進入教室' in h, '學生看到上課連結、會議號碼與「進入教室」')
@@ -486,11 +501,30 @@ r = stu.get(f'/classes/{st_id}/course/{c_read2}')
 hb = body(r)
 check(r.status_code == 200 and '課堂資訊' in hb and '測試閱讀二' in hb and '998 877 6655' in hb and '進入教室' in hb and '接下來的上課日' in hb, '課堂資訊：時間、線上教室、接下來的上課日')
 check(stu.get(f'/classes/{st_id}/course/{c_read2}?day=bad').status_code == 200, '日期參數錯誤時改顯示下一次上課日')
-stu.post(f'/classes/{st_id}/pick', data={'csrf': tok, f'c_{c_read2}': '台北站前校'})
+stu.post(f'/classes/{st_id}/pick', data=dict(base, **{f'c_{c_read2}': '台北站前校'}))
 hb = body(stu.get(f'/classes/{st_id}/course/{c_read2}'))
 check('998 877 6655' not in hb and '上課地點' in hb and '館前路' in hb, '選實體上課：顯示校區地址，不顯示線上會議號碼')
-stu.post(f'/classes/{st_id}/pick', data={'csrf': tok, f'c_{c_read2}': ''})
+stu.post(f'/classes/{st_id}/pick', data=dict(base, **{f'c_{c_read2}': ''}))
 check(stu.get(f'/classes/{st_id}/course/{c_read2}').status_code == 404, '沒選的課看不到課堂資訊')
+
+print('校區課表與停課公告')
+with classes.Tx() as c:
+    c.execute("UPDATE learners SET branch='台北站前校' WHERE id=?", (lid,))
+c_tc = mk_course('測試中壢專班', 'Reading', wd, 2)
+with classes.Tx() as c:
+    c.execute("UPDATE courses SET modes=? WHERE id=?", (json.dumps(['中壢站前校']), c_tc))
+h = body(stu.get(f'/classes/{st_id}'))
+check('校區課表' in h and '台北站前校課表' in h and '測試會話' in h, '學生看得到自己校區的課表')
+check('測試中壢專班' not in h, '看不到別的校區的課')
+with classes.Tx() as c:
+    c.execute('INSERT INTO suspensions (course_id, day, reason, at) VALUES (?,?,?,?)', (c_conv, (T + timedelta(days=7)).isoformat(), '老師請假', classes.now_str()))
+for path in (f'/classes/{st_id}', f'/classes/{st_id}/pick', f'/dashboard/{st_id}'):
+    hb = body(stu.get(path))
+    check('停課公告' in hb and '老師請假' in hb, f'停課公告顯示在學生端最上方（{path}）')
+with classes.Tx() as c:
+    c.execute("UPDATE suspensions SET cancelled_at=? WHERE course_id=? AND reason='老師請假'", (classes.now_str(), c_conv))
+    c.execute('UPDATE courses SET active=0 WHERE id=?', (c_tc,))
+check('停課公告' not in body(stu.get(f'/classes/{st_id}')), '取消停課後公告消失')
 
 print('雲端補課')
 missed, ahead = classes.makeup_options(lid)
@@ -529,6 +563,12 @@ check(left('Conversation') == 0 and '堂數不足' in body(r), '堂數用完時�
 
 print('請假與停課延期')
 end0 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
+amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='7'))
+check(q1('SELECT leave_max FROM cards WHERE id=?', (card['id'],))['leave_max'] == 7, '工作人員設定這張方案請假最多 7 天')
+check('一次最多 7 天' in body(stu.get(f'/classes/{st_id}/profile')), '學生請假區顯示最多天數')
+r = stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(days=30)).isoformat(), end=(T + timedelta(days=39)).isoformat(), reason='太長'), follow_redirects=True)
+check(not q1("SELECT 1 FROM leaves WHERE reason='太長'") and '最多 7 天' in body(r), '超過請假天數上限被擋下')
+amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='30'))
 stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(days=30)).isoformat(), end=(T + timedelta(days=39)).isoformat(), reason='出國'))
 lv = q1('SELECT * FROM leaves WHERE learner_id=?', (lid,))
 check(lv and lv['status'] == 'pending', '學生申請請假')
@@ -814,25 +854,24 @@ amy.post('/admin/classes/suspensions', data=dict(csrf='tok-amy', action='add', c
 su = q1('SELECT * FROM suspensions WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_read, sd.isoformat()))
 check(su and '老師請假' in body(amy.get('/admin/classes/suspensions')), '停課管理登記停課')
 check(stu.get(f'/classes/{st_id}?week={sd.isoformat()}').get_data(as_text=True).count('停課') >= 1, '學生課表顯示停課')
-print('補課名單（停課、國定假日停到課的學員）')
+print('停課自動延長方案期限（後台補課名單已拿掉）')
 _ow = [r for r in classes.owed_sessions() if r['course']['id'] == c_read and r['day'] == sd.isoformat()]
-check(_ow and all(r['status'] == 'owed' and r['kind'] == '單一課程停課' for r in _ow), '停課那天有選這門課的學員自動列入待補課')
-_ow_l = _ow[0]['learner_id'] if _ow else 0
-check('補課名單' in body(amy.get('/admin/classes/owed')) and '老師請假' in body(amy.get('/admin/classes/owed')), '後台補課名單列出停課與原因')
-check('待補課' in body(stu.get(f'/classes/{st_id}')) and '老師請假' in body(stu.get(f'/classes/{st_id}')), '學生「課程」頁顯示待補課與原因')
-r = amy.post('/admin/classes/owed', data={'csrf': 'tok-amy', 'status': 'done', 'note': '12/30 補課', 'k': f'{_ow_l}|{c_read}|{sd.isoformat()}'})
-_ow2 = [r for r in classes.owed_sessions(_ow_l) if r['course']['id'] == c_read and r['day'] == sd.isoformat()]
-check(r.status_code == 302 and _ow2 and _ow2[0]['status'] == 'done' and _ow2[0]['note'] == '12/30 補課', '勾選學員標為已補課並寫備註')
-check(f'{_ow_l}|{c_read}|{sd.isoformat()}' not in body(amy.get('/admin/classes/owed')), '已補課的不再列在待補課')
-ro.post('/admin/classes/owed', data={'csrf': 'tok-ro', 'status': 'owed', 'k': f'{_ow_l}|{c_read}|{sd.isoformat()}'})
-check(classes.q1('SELECT status FROM owed_marks WHERE learner_id=? AND course_id=? AND day=?', (_ow_l, c_read, sd.isoformat()))['status'] == 'done', '唯讀人員不能改補課狀態')
+check(_ow and all(r['kind'] == '單一課程停課' for r in _ow), '停課那天有選這門課的學員列入停課紀錄')
+_items = classes.q('SELECT * FROM suspension_items WHERE susp_id=?', (su['id'],))
+check(_items and all(it['added'] == classes.SUSPEND_EXTEND_DAYS for it in _items), '登記停課時自動延長受影響學員的方案期限')
+_it0 = _items[0] if _items else None
+check(_it0 and q1('SELECT end_date FROM cards WHERE id=?', (_it0['card_id'],))['end_date'] == _it0['after'] and _it0['after'] > _it0['before'], '方案結束日延後 7 天')
+check(amy.get('/admin/classes/owed').status_code == 404, '後台補課名單頁已拿掉')
+_hb = body(stu.get(f'/classes/{st_id}'))
+check('停課紀錄' in _hb and '老師請假' in _hb and '自動延長' in _hb, '學生「課程」頁顯示停課紀錄與自動延長')
 amy.post('/admin/classes/suspensions', data=dict(csrf='tok-amy', action='cancel', id=su['id']))
 check(q1('SELECT cancelled_at FROM suspensions WHERE id=?', (su['id'],))['cancelled_at'], '取消停課')
-check(not [r for r in classes.owed_sessions() if r['course']['id'] == c_read and r['day'] == sd.isoformat()], '取消停課後不再列入補課名單')
+check(not [r for r in classes.owed_sessions() if r['course']['id'] == c_read and r['day'] == sd.isoformat()], '取消停課後不再列入停課紀錄')
+check(_it0 and q1('SELECT end_date FROM cards WHERE id=?', (_it0['card_id'],))['end_date'] == _it0['before'], '取消停課後延長的期限扣回')
 with classes.Tx() as c:
     _ext = c.execute("INSERT INTO extensions (name, first_day, days, at) VALUES ('測試連假', ?, 1, ?)", (sd.isoformat(), classes.now_str())).lastrowid
 check([r for r in classes.owed_sessions() if r['course']['id'] == c_read and r['day'] == sd.isoformat() and r['kind'] == '全校停課' and r['reason'] == '測試連假'],
-      '全校停課（國定假日）那天有課的學員也列入待補課')
+      '全校停課（國定假日）那天有課的學員也列入停課紀錄')
 with classes.Tx() as c:
     c.execute('DELETE FROM extensions WHERE id=?', (_ext,))
     c.execute('DELETE FROM owed_marks')
@@ -935,6 +974,17 @@ r = amy.get(f'/admin/classes/course/{c_conv}/phones?day={day}&fmt=csv')
 check(r.status_code == 200 and '0912000111' in r.get_data(as_text=True) and 'text/csv' in r.content_type, '可以下載電話名單 CSV')
 check(kate.get(f'/admin/classes/course/{c_conv}/phones').status_code == 302, '教師帳號看不到學生電話')
 check(stu.get(f'/admin/classes/course/{c_conv}/phones').status_code == 302, '學生看不到電話名單')
+with classes.Tx() as c:     # 近三個月出席過、現在沒選這門課的學員，與很久以前出席的學員
+    l_old = c.execute("INSERT INTO learners (name, phone, status, created_at) VALUES ('近期出席生','0912000222','active',?)", (classes.now_str(),)).lastrowid
+    l_far = c.execute("INSERT INTO learners (name, phone, status, created_at) VALUES ('半年前出席生','0912000333','active',?)", (classes.now_str(),)).lastrowid
+    c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, at) VALUES (?,?,?,?,?)", (l_old, c_conv, (classes.today() - timedelta(days=20)).isoformat(), '線上', classes.now_str()))
+    c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, at) VALUES (?,?,?,?,?)", (l_far, c_conv, (classes.today() - timedelta(days=150)).isoformat(), '線上', classes.now_str()))
+_b = body(amy.get(f'/admin/classes/course/{c_conv}/phones?day={day}'))
+check('0912000222' in _b and '近三個月出席' in _b, '電話名單列出近三個月有出席的學員')
+check('0912000333' not in _b, '三個月前的出席不列入')
+with classes.Tx() as c:
+    c.execute('DELETE FROM attendance WHERE learner_id IN (?,?)', (l_old, l_far))
+    c.execute('DELETE FROM learners WHERE id IN (?,?)', (l_old, l_far))
 d2 = (classes.today() + timedelta(days=21 - classes.today().weekday() + classes.course(c_conv)['weekday'])).isoformat()
 r = amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='suspend', day=d2, reason='老師請假'))
 check(r.status_code == 302 and '/phones' in r.headers.get('Location', ''), '登記停課後直接帶到學生電話名單')
@@ -1035,7 +1085,6 @@ check('Unit 3-1' in _b and '12/27 多益模考' in _b and 'window.print' in _b a
 _b = body(amy.get(f'/admin/classes/month?branch=線上&month={_ym}&print=1'))
 check('會議 ID 444 555 6666' in _b and 'Zoom A' in _b and '台北站前</span> A 教室' in _b, '線上月課表：Zoom 會議室附會議 ID 密碼與同步的實體校區教室')
 check(kate.get('/admin/classes/month').status_code in (302, 403), '教師不能進月課表')
-check(kate.get('/admin/classes/owed').status_code in (302, 403), '教師不能進補課名單')
 _b = body(amy.get('/admin/classes/timetable'))
 check('月課表（每堂進度）' in _b and '/admin/classes/month' in _b, '課表管理頁可切換週課表與月課表')
 check('週課表' in body(amy.get('/admin/classes/month')), '月課表頁可切回週課表')

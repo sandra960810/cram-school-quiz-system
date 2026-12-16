@@ -23,6 +23,7 @@
             </div>
             <div class="cx-checks" style="margin-top:14px">
                 <label class="cx-check"><input type="checkbox" name="can_leave" value="1" {{ 'checked' if p.can_leave }}> 學生可申請請假（延長期限）</label>
+                <label class="cx-check">一次請假最多 <input type="text" inputmode="numeric" name="leave_max" value="{{ p.leave_max or '' }}" placeholder="120" style="width:5em;margin:0 6px"> 天</label>
                 <label class="cx-check"><input type="checkbox" name="can_exam" value="1" {{ 'checked' if p.can_exam }}> 可測驗</label>
                 <label class="cx-check"><input type="checkbox" name="can_cloud" value="1" {{ 'checked' if p.can_cloud }}> 可看雲端課程</label>
                 <label class="cx-check"><input type="checkbox" name="active" value="1" {{ 'checked' if p.active }}> 啟用</label>

@@ -29,19 +29,20 @@
     </div>
 
     <div class="cx-card">
-        <h2>{{ icon('users') }} 名單</h2>
+        <h2>{{ icon('users') }} 名單 <span class="r cx-muted">選課中＋近三個月有出席或選課紀錄</span></h2>
         {% if rows %}
         <table class="cx-table cards">
-            <thead><tr><th>姓名</th><th>學號</th><th>電話</th><th>上課方式</th><th>報名校區</th></tr></thead>
+            <thead><tr><th>姓名</th><th>學號</th><th>電話</th><th>上課方式</th><th>報名校區</th><th>列入原因</th></tr></thead>
             <tbody>{% for r in rows %}
-            <tr><td><a class="cx-link" href="{{ url_for('cls.learner_page', lid=r.id) }}">{{ r.name }}</a></td>
+            <tr><td><a class="cx-link" href="{{ url_for('cls.legacy_detail', lid=r.id) if r.legacy else url_for('cls.learner_page', lid=r.id) }}">{{ r.name }}</a></td>
                 <td data-label="學號">{{ r.student_no or '—' }}</td>
                 <td data-label="電話">{% if r.tel %}<a class="cx-link" href="tel:{{ r.tel }}">{{ r.tel }}</a>{% else %}<span class="cx-chip warn">未登記電話</span>{% endif %}</td>
                 <td data-label="上課方式"><span class="cx-chip {{ 'online' if r.mode == '線上' }}">{{ r.mode }}</span></td>
-                <td data-label="報名校區">{{ r.branch or '—' }}</td></tr>
+                <td data-label="報名校區">{{ r.branch or '—' }}</td>
+                <td data-label="列入原因"><span class="cx-chip {{ 'ok' if r.src == '選課中' else '' }}">{{ r.src }}</span></td></tr>
             {% endfor %}</tbody>
         </table>
-        {% else %}<div class="cx-empty">這門課尚無選課學員。</div>{% endif %}
+        {% else %}<div class="cx-empty">這門課尚無選課學員，近三個月也沒有出席或選課紀錄。</div>{% endif %}
     </div>
 </div>
 <style>.ph-box { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 15px; resize: vertical; background: #fff; }</style>
