@@ -579,6 +579,57 @@ def pool_left(c, card_id):
     return None if total is None else total - used
 
 
+def subject_level(sub):
+    """日文、韓文科目的級數順序（2026-12-16 使用者要求「日韓文買高級數的課可以選低級數的課」）。
+    回 (語言, 順序) 或 None；順序越大越高級：發音 0；日文 N5 初級一 11、初級二 12、N4 進階一 21、進階二 22、N3 30、N2 40、N1 50；韓文 n 級 n×10。"""
+    if not sub:
+        return None
+    name, grp = sub['name'] or '', sub['grp'] or ''
+    if grp == '日文' or name.startswith('日語'):
+        if '發音' in name:
+            return ('日文', 0)
+        m = re.search(r'N([1-5])', name)
+        if m:
+            return ('日文', (6 - int(m.group(1))) * 10 + (2 if '二' in name else 1 if '一' in name else 0))
+    if grp == '韓文' or name.startswith('韓'):
+        if '發音' in name:
+            return ('韓文', 0)
+        m = re.search(r'([1-6])\s*級', name)
+        if m:
+            return ('韓文', int(m.group(1)) * 10)
+    return None
+
+
+def lower_level_ids(subject_ids, smap=None):
+    """方案含的日韓文科目 → 同一語言中級數更低、方案沒有列的科目（買高級數可以上低級數的課）。"""
+    smap = smap or subject_map()
+    top = {}
+    for sid in subject_ids:
+        lv = subject_level(smap.get(sid))
+        if lv:
+            top[lv[0]] = max(top.get(lv[0], -1), lv[1])
+    out = set()
+    for sid, sub in smap.items():
+        lv = subject_level(sub)
+        if lv and sid not in subject_ids and lv[0] in top and lv[1] < top[lv[0]]:
+            out.add(sid)
+    return out
+
+
+def covering_quota(c, card_id, subject_id, smap=None):
+    """某張卡用「買了更高級數」涵蓋這一科時，回 (True, 涵蓋科目的 quota)；沒涵蓋回 (False, None)。"""
+    smap = smap or subject_map()
+    lv = subject_level(smap.get(subject_id))
+    if not lv:
+        return False, None
+    best = None
+    for r in c.execute('SELECT subject_id, quota FROM card_subjects WHERE card_id=? AND COALESCE(lent,0)=0', (card_id,)):
+        o = subject_level(smap.get(r['subject_id']))
+        if o and o[0] == lv[0] and o[1] > lv[1] and (best is None or o[1] > best[0]):
+            best = (o[1], r['quota'])
+    return (True, best[1]) if best else (False, None)
+
+
 def usable_card(c, lid, subject_id, day, need):
     """報到要扣哪一張卡。同一張方案卡的科目共用該方案的總堂數，**不同方案不互相借用**
     （2026-12-16 使用者更正「方案不能共用堂數」，取代 12-15 的跨方案共用）：
@@ -589,6 +640,15 @@ def usable_card(c, lid, subject_id, day, need):
                      'WHERE cards.learner_id=? AND cards.active=1 AND cs.subject_id=? AND COALESCE(cs.lent,0)=0 AND cards.start_date<=? '
                      'AND (cards.end_date IS NULL OR cards.end_date>=?) ORDER BY cards.end_date IS NULL, cards.end_date',
                      (lid, subject_id, d, d)).fetchall()
+    rows = [dict(r) for r in rows]
+    if not rows:
+        # 日韓文：方案有更高級數的科目，也可以上低級數的課，從那張方案扣
+        smap = subject_map()
+        for r in c.execute('SELECT id, end_date FROM cards WHERE learner_id=? AND active=1 AND start_date<=? '
+                           'AND (end_date IS NULL OR end_date>=?) ORDER BY end_date IS NULL, end_date', (lid, d, d)).fetchall():
+            ok, quota = covering_quota(c, r['id'], subject_id, smap)
+            if ok:
+                rows.append(dict(id=r['id'], end_date=r['end_date'], quota=quota))
     if not rows:
         return None, '沒有含這一科的有效方案'
     for r in rows:
@@ -616,11 +676,12 @@ def charge(c, card_id, subject_id, n):
 
 
 def subject_ids_of_learner(lid, day=None):
-    """學員目前（某天）有效方案卡涵蓋的科目。"""
+    """學員目前（某天）有效方案卡涵蓋的科目（日韓文含比方案級數低的科目）。"""
     day = (day or today()).isoformat()
-    return {r['subject_id'] for r in q('SELECT cs.subject_id FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
-                                       'WHERE COALESCE(cs.lent,0)=0 AND cards.learner_id=? AND cards.active=1 AND (cards.end_date IS NULL OR cards.end_date>=?)',
-                                       (lid, day))}
+    ids = {r['subject_id'] for r in q('SELECT cs.subject_id FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
+                                      'WHERE COALESCE(cs.lent,0)=0 AND cards.learner_id=? AND cards.active=1 AND (cards.end_date IS NULL OR cards.end_date>=?)',
+                                      (lid, day))}
+    return ids | lower_level_ids(ids)
 
 
 def enrolled(lid):
@@ -961,6 +1022,7 @@ def extension_plan(c, first, days):
         if not card['end_date']:
             continue
         subs = {r['subject_id'] for r in c.execute('SELECT subject_id FROM card_subjects WHERE card_id=? AND COALESCE(lent,0)=0', (card['id'],))}
+        subs |= lower_level_ids(subs)
         wds = {r['weekday'] for r in c.execute('SELECT c.weekday, c.subject_id FROM enrollments e JOIN courses c ON c.id=e.course_id '
                                                'WHERE e.learner_id=? AND e.removed_at IS NULL', (card['learner_id'],)).fetchall()
                if r['subject_id'] in subs}

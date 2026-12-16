@@ -222,10 +222,35 @@ with classes.Tx() as c:
     got, why = classes.usable_card(c, lid, sid['Conversation'], T, 1)
     check(got is None and why == '堂數不足' and classes.pool_left(c, card2) == left2,
           '原方案堂數用完時擋下，不會改扣學員另一個方案的堂數')
-    other = c.execute('SELECT id FROM subjects WHERE id NOT IN (SELECT subject_id FROM card_subjects cs JOIN cards ON cards.id=cs.card_id WHERE cards.learner_id=?) LIMIT 1', (lid,)).fetchone()['id']
+    other = c.execute("SELECT id FROM subjects WHERE grp NOT IN ('日文','韓文') AND id NOT IN (SELECT subject_id FROM card_subjects cs JOIN cards ON cards.id=cs.card_id WHERE cards.learner_id=?) LIMIT 1", (lid,)).fetchone()['id']
     bad, why = classes.usable_card(c, lid, other, T, 1)
     check(bad is None and '沒有含這一科' in why, '沒有買的科目不能扣')
     c.execute('UPDATE card_subjects SET used=1 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
+print('日韓文：買高級數可以上低級數的課（2026-12-16）')
+_sm = classes.subject_map()
+_lv = {n: classes.subject_level(_sm[i]) for n, i in sid.items() if i in _sm}
+check(_lv.get('N5日文初級班初級一') < _lv.get('N4日文進階班進階二') < _lv.get('N3讀解聽解導入') < _lv.get('N1自律學習與應用')
+      and _lv.get('韓語發音') < _lv.get('韓文初級班(1級)') < _lv.get('韓文中級班(3級)') and _lv.get('Conversation') is None, '日韓文科目依級數排序，英文不算')
+check(sid['N5日文初級班初級一'] in classes.lower_level_ids({sid['N3讀解聽解導入']}) and sid['N1自律學習與應用'] not in classes.lower_level_ids({sid['N3讀解聽解導入']})
+      and not (classes.lower_level_ids({sid['N3讀解聽解導入']}) & {sid['韓文初級班(1級)']}), '買 N3 可上 N5、N4，不能上 N1，也不跨到韓文')
+with classes.Tx() as c:
+    p3 = c.execute("SELECT p.id FROM plans p JOIN plan_subjects ps ON ps.plan_id=p.id WHERE p.active=1 AND ps.subject_id=? AND ps.quota > 0 "
+                   "AND (SELECT COUNT(*) FROM plan_subjects x WHERE x.plan_id=p.id)=1 LIMIT 1", (sid['N3讀解聽解導入'],)).fetchone()['id']
+    lid3 = c.execute("INSERT INTO learners (name, phone, created_at) VALUES ('級數測試', '0900000003', ?)", (classes.now_str(),)).lastrowid
+    card3 = classes.give_plan(c, lid3, p3, T - timedelta(days=1), T + timedelta(days=100))
+    left3 = classes.pool_left(c, card3)
+    got, unl = classes.usable_card(c, lid3, sid['N5日文初級班初級一'], T, 1)
+    check(got == card3 and not unl, '只買 N3 的方案可以上 N5 的課，從 N3 方案扣堂')
+    classes.charge(c, got, sid['N5日文初級班初級一'], 1)
+    check(classes.pool_left(c, card3) == left3 - 1, '上低級數的課扣該方案的堂數')
+    bad, why = classes.usable_card(c, lid3, sid['N1自律學習與應用'], T, 1)
+    check(bad is None and '沒有含這一科' in why, '不能上比方案更高級數的課')
+check(sid['N4日文進階班進階一'] in classes.subject_ids_of_learner(lid3) and sid['N2學習策略使用'] not in classes.subject_ids_of_learner(lid3),
+      '選課時列出低級數的課、不列高級數的課')
+with classes.Tx() as c:
+    for tb in ('card_subjects WHERE card_id=?', 'cards WHERE id=?'):
+        c.execute('DELETE FROM ' + tb, (card3,))
+    c.execute('DELETE FROM learners WHERE id=?', (lid3,))
 html = body(amy.get(f'/admin/classes/learner/{lid}'))
 check('cx-pool-all' in html and '各方案分開扣' in html, '學員頁最上面顯示各方案加總並註明分開扣')
 with classes.Tx() as c:

@@ -23,7 +23,7 @@
     {% for s in card.subjects %}
     <span class="cx-ps {{ 'free' if s.quota is none }}"><b>{{ s.name }}</b>{% if s.quota is none %}<i>不限堂數</i>{% endif %}{% if show_used %}<em>已上 {{ s.used }}</em>{% endif %}</span>
     {% endfor %}
-    {% for s in card.lent %}<span class="cx-ps lent" title="先前（跨方案共用時期）由本方案代扣的其他方案科目"><b>{{ s.name }}</b><i>其他方案科目</i>{% if show_used %}<em>已上 {{ s.used }}</em>{% endif %}</span>{% endfor %}
+    {% for s in card.lent %}<span class="cx-ps lent" title="方案未列出的科目（例如日韓文買高級數上低級數的課），由本方案扣堂"><b>{{ s.name }}</b><i>方案外科目</i>{% if show_used %}<em>已上 {{ s.used }}</em>{% endif %}</span>{% endfor %}
 </div>
 {%- endmacro %}
 
