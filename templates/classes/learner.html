@@ -40,7 +40,7 @@
                 {% for c in cards %}
                 <div class="cx-plan {{ c.state }}">
                     <div class="cx-plan-h">
-                        <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.can_leave %}・可請假{% endif %}</div></div>
+                        <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.makeup_until %}・補課期間至 {{ c.makeup_until }}{% endif %}{% if c.can_leave %}・可請假{% endif %}</div></div>
                         <div class="r">{{ m.card_state(c) }}</div>
                     </div>
                     {{ m.quota_grid(c) }}

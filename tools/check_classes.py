@@ -251,6 +251,27 @@ with classes.Tx() as c:
     for tb in ('card_subjects WHERE card_id=?', 'cards WHERE id=?'):
         c.execute('DELETE FROM ' + tb, (card3,))
     c.execute('DELETE FROM learners WHERE id=?', (lid3,))
+print('補課期間：方案結束後再給方案期間的一半（2026-12-16）')
+check(classes.makeup_until('2026-01-01', '2026-12-31') == date(2026, 12, 31) + timedelta(days=182) and classes.makeup_until('2026-01-01', None) is None,
+      '一年方案的補課期間約半年，沒有結束日不算')
+with classes.Tx() as c:
+    p3 = c.execute("SELECT p.id FROM plans p JOIN plan_subjects ps ON ps.plan_id=p.id WHERE p.active=1 AND ps.subject_id=? AND ps.quota > 0 "
+                   "AND (SELECT COUNT(*) FROM plan_subjects x WHERE x.plan_id=p.id)=1 LIMIT 1", (sid['N3讀解聽解導入'],)).fetchone()['id']
+    lidm = c.execute("INSERT INTO learners (name, phone, created_at) VALUES ('補課期間測試', '0900000004', ?)", (classes.now_str(),)).lastrowid
+    cardm = classes.give_plan(c, lidm, p3, T - timedelta(days=100), T - timedelta(days=10))   # 90 天方案，補課期間 45 天
+    got, _u = classes.usable_card(c, lidm, sid['N3讀解聽解導入'], T, 1)
+    check(got == cardm, '方案結束後的補課期間內照樣可以報到扣堂')
+    got, why = classes.usable_card(c, lidm, sid['N3讀解聽解導入'], T + timedelta(days=40), 1)
+    check(got is None, '補課期間結束後不能再扣堂')
+_cm = next(x for x in classes.cards_of(lidm) if x['id'] == cardm)
+check(_cm['state'] == 'makeup' and _cm['makeup_until'] == (T + timedelta(days=35)).isoformat(), '方案卡狀態自動變成補課期間並算出最後一天')
+check(sid['N3讀解聽解導入'] in classes.subject_ids_of_learner(lidm), '補課期間仍可選該方案的課')
+_b = body(amy.get(f'/admin/classes/learner/{lidm}'))
+check('補課期間・至' in _b, '後台學員頁標出補課期間')
+with classes.Tx() as c:
+    for tb in ('card_subjects WHERE card_id=?', 'cards WHERE id=?'):
+        c.execute('DELETE FROM ' + tb, (cardm,))
+    c.execute('DELETE FROM learners WHERE id=?', (lidm,))
 html = body(amy.get(f'/admin/classes/learner/{lid}'))
 check('cx-pool-all' in html and '各方案分開扣' in html, '學員頁最上面顯示各方案加總並註明分開扣')
 with classes.Tx() as c:
