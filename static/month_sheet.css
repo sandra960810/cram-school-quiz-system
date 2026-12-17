@@ -147,3 +147,9 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
     .mw.js .mw-day > h3 { display: none; }
     .mw-co { font-size: 14px; padding: 11px 12px; }
 }
+.mw-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; font-size: 13px; }
+.mw-more > summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--accent); padding: 6px 2px 2px; list-style: none; }
+.mw-more > summary::-webkit-details-marker { display: none; }
+.mw-more > summary::before { content: '▸ '; }
+.mw-more[open] > summary::before { content: '▾ '; }
+.mw-more .mw-ss { margin-top: 2px; }
