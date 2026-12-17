@@ -4,10 +4,10 @@
 .ms-bar .ms-nav .cx-btn { width: auto; flex: 0 0 auto; min-width: 44px; justify-content: center; }
 .ms-ym { font-size: 17px; min-width: 120px; text-align: center; }
 .ms-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-.ms { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 900px; font-size: 13px; }
+.ms { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 1100px; font-size: 13px; }
 .ms col.c-time { width: 92px; }
 .ms col.c-course { width: 230px; }
-.ms col.c-room { width: 64px; }
+.ms col.c-room { width: 170px; }
 .ms td, .ms th { border: 1px solid var(--line); padding: 6px 7px; vertical-align: top; text-align: left; }
 .ms tr.ms-wd th { background: var(--ink); color: #fff; font-weight: 700; font-size: 13px; text-align: center; border-color: var(--ink); }
 .ms tr.ms-wd th:first-child { text-align: left; font-size: 14px; }
@@ -19,8 +19,15 @@
 .ms-t span { font-weight: 400; color: var(--muted); }
 .ms-t .sync { margin-top: 4px; display: block; width: fit-content; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--warn-50); color: var(--warn-ink); border: 1px solid var(--warn-300); white-space: normal; }
 .ms-co .nm { font-weight: 700; line-height: 1.35; }
-.ms-co .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-.ms-rm { font-weight: 700; text-align: center !important; font-size: 14px; }
+.ms-co .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+/* 教材另起一行、字放大（2026-12-17 使用者要求「顯示教材要大一點」） */
+.ms-co .bk, .mw-co .bk { font-size: 14px; font-weight: 600; color: var(--ink); margin-top: 3px; line-height: 1.35; }
+/* 每一列一樣高、格子大小一致（2026-12-17 使用者反映「每個格子忽大忽小很不清楚」）：線上會議資訊移到教室欄，時間欄只放時間 */
+.ms tbody tr:not(.ms-wd) > td { height: 78px; }
+.ms-rm .zm { font-size: 14px; }
+.ms-rm .sync { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; }
+.ms-rm .mt { font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+.ms-rm { font-weight: 700; text-align: left !important; font-size: 14px; }
 .ms-rm .no { font-weight: 400; font-size: 11px; color: var(--muted); }
 .ms-lv { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 700; line-height: 18px; vertical-align: 1px; border: 1px solid var(--line-strong); color: var(--ink); background: #fff; }
 .ms-lv.lv1, .ms-lv.lv2, .ms-lv.lv3, .ms-lv.lv4, .ms-lv.lv5, .ms-lv.lv6 { color: #fff; border-color: transparent; }
@@ -63,7 +70,7 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 
 /* 校區顏色（2026-12-16）：星期列用該校區（線上）的顏色；線上課表左邊色條是同步上課的校區，教室欄列 Zoom、會議 ID 密碼與實體教室 */
 .ms tr.ms-wd th, .ms tr.ms-wd th.pad { background: var(--cp, var(--ink)); border-color: var(--cp, var(--ink)); }
-.ms-t .sync.cpon { background: color-mix(in srgb, var(--campus-on) 12%, #fff); color: var(--campus-on); border-color: color-mix(in srgb, var(--campus-on) 45%, #fff); }
+.ms-t .sync.cpon, .ms-rm .sync.cpon { background: color-mix(in srgb, var(--campus-on) 12%, #fff); color: var(--campus-on); border-color: color-mix(in srgb, var(--campus-on) 45%, #fff); }
 .ms .mt { font-size: 11px; font-weight: 400; color: var(--ink); margin-top: 3px; line-height: 1.35; word-break: break-all; text-align: left; }
 .ms-co.hy { box-shadow: inset 5px 0 0 var(--cp); padding-left: 11px; }
 .ms.ms-on col.c-room { width: 170px; }
@@ -78,7 +85,10 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 .ms-print .ms td, .ms-print .ms th { padding: 3px 4px; border-color: #999; }
 .ms-print .ms col.c-time { width: 70px; }
 .ms-print .ms col.c-course { width: 175px; }
-.ms-print .ms col.c-room { width: 42px; }
+.ms-print .ms col.c-room { width: 120px; }
+.ms-print .ms tbody tr:not(.ms-wd) > td { height: 50px; }
+.ms-print .ms-co .bk { font-size: 11px; }
+.ms-print .ms-rm .zm { font-size: 11px; }
 .ms-print .ms.ms-on col.c-room { width: 135px; }
 .ms-print .ms .mt, .ms-print .ms-rm.on .pl { font-size: 9.5px; }
 .ms-print .ms-rm.on .zm { font-size: 11px; }

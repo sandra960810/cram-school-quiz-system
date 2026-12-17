@@ -6,7 +6,7 @@
 {% macro cell(c, row, edit) %}
 {% if c.kind == 'class' %}
 <td class="ms-c {{ 'first' if c.first }} {{ 'last' if c.last }} {{ 'today' if today is defined and c.day == today }}">
-    <div class="k">{% if c.total %}第 <b>{{ c.n }}</b><span class="of">/{{ c.total }}</span> 堂{% else %}第 <b>{{ c.k }}</b> 堂{% endif %}</div>
+    {# 堂數不顯示（2026-12-17 使用者要求），只標新一期與本期最後一堂 #}
     {% if c.first and c.total %}<div class="tag ok">新一期開始</div>{% elif c.last %}<div class="tag">本期最後一堂</div>{% endif %}
     {% if edit %}<input class="ms-note" type="text" value="{{ c.note }}" maxlength="60" placeholder="進度" data-c="{{ row.co.id }}" data-d="{{ c.day.isoformat() }}" aria-label="{{ c.day.month }}/{{ c.day.day }} 進度">
     {% elif c.note %}<div class="nt">{{ c.note }}</div>{% endif %}
@@ -33,14 +33,14 @@
         {% for i in range(maxn - sec.dates|length) %}<th class="pad"></th>{% endfor %}</tr>
     {% for row in sec.rows %}{% set co = row.co %}
     <tr>
-        <td class="ms-t"><span class="tm">{{ co.start }}<span>–{{ co.end }}</span></span>
-            {% if row.sync %}<div class="sync cpon">＋線上{% if co.rooms.get(online) %} {{ co.rooms.get(online) }}{% endif %}</div>{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}{% endif %}</td>
+        <td class="ms-t"><span class="tm">{{ co.start }}<span>–{{ co.end }}</span></span></td>
         <td class="ms-co {{ ('cp' ~ campus_tone(co.places[0]) ~ ' hy') if is_on and co.places }}"><div class="nm">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}{{ co.name }}{% endif %}{{ level_chip(row) }}</div>
-            <div class="sub">{{ co.teacher if co.teacher != '—' else '老師未定' }}{% if co.book %}・{{ co.book }}{% endif %}</div></td>
+            <div class="sub">{{ co.teacher if co.teacher != '—' else '老師未定' }}</div>{% if co.book %}<div class="bk">{{ co.book }}</div>{% endif %}</td>
         {% if is_on %}<td class="ms-rm on"><div class="zm">{{ co.rooms.get(online) or '<span class="no">未設定</span>'|safe }}</div>
             {% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}
             {% if co.places %}{{ places(co) }}{% else %}<div class="pl pure">純線上</div>{% endif %}</td>
-        {% else %}<td class="ms-rm">{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</td>{% endif %}
+        {% else %}<td class="ms-rm"><div class="zm">{{ co.rooms.get(branch) or '<span class="no">教室未設定</span>'|safe }}</div>
+            {% if row.sync %}<div class="sync cpon">＋線上{% if co.rooms.get(online) %} {{ co.rooms.get(online) }}{% endif %}</div>{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}{% endif %}</td>{% endif %}
         {% for c in row.cells %}{{ cell(c, row, edit) }}{% endfor %}
         {% for i in range(maxn - row.cells|length) %}<td class="ms-c pad"></td>{% endfor %}
     </tr>
@@ -55,7 +55,7 @@
 {% macro session(c, row, edit) %}
 <li class="{{ c.kind if c.kind != 'class' }} {{ 'first' if c.kind == 'class' and c.first and c.total }} {{ 'today' if today is defined and c.day == today }}">
     <div class="h"><span class="d">{{ c.day.month }}/{{ c.day.day }}</span>
-    {% if c.kind == 'class' %}<span class="k">{% if c.total %}第 <b>{{ c.n }}</b><span class="of">/{{ c.total }}</span> 堂{% else %}第 <b>{{ c.k }}</b> 堂{% endif %}</span>
+    {% if c.kind == 'class' %}
         {% if c.first and c.total %}<span class="tag ok">新一期開始</span>{% elif c.last %}<span class="tag">本期最後一堂</span>{% endif %}
     {% elif c.kind in ('stop', 'closed') %}<span class="st">{{ c.label }}</span>
     {% elif c.kind == 'new' %}<span class="st">新班登記中</span>
@@ -80,14 +80,14 @@
         <div class="mw-co {{ ('cp' ~ campus_tone(co.places[0])) if is_on and co.places else ('cp' ~ campus_tone(branch)) }}">
             <div class="tm">{{ co.start }}<span>–{{ co.end }}</span></div>
             <div class="nm">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}{{ co.name }}{% endif %}{{ level_chip(row) }}</div>
-            <div class="sub">{{ co.teacher if co.teacher != '—' else '老師未定' }}{% if co.book %}・{{ co.book }}{% endif %}</div>
+            <div class="sub">{{ co.teacher if co.teacher != '—' else '老師未定' }}</div>{% if co.book %}<div class="bk">{{ co.book }}</div>{% endif %}
             <div class="rm">{% if is_on %}<b>{{ co.rooms.get(online) or '<span class="no">會議室未設定</span>'|safe }}</b>{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}
                 {% if co.places %}{{ places(co) }}{% else %}<div class="pl pure">純線上</div>{% endif %}
             {% else %}教室 <b>{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</b>
                 {% if row.sync %}<div><span class="sync">＋線上{% if co.rooms.get(online) %} {{ co.rooms.get(online) }}{% endif %}</span></div>{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}{% endif %}{% endif %}</div>
             {% set nx = (row.cells|selectattr('day', 'ge', today)|first) if today else none %}{% set nx = nx or row.cells|last %}
             <ul class="mw-ss mw-next">{{ session(nx, row, edit) }}</ul>
-            {% if row.cells|length > 1 %}<details class="mw-more"><summary>本月 {{ row.cells|length }} 堂・展開全部</summary>
+            {% if row.cells|length > 1 %}<details class="mw-more"><summary>展開本月全部</summary>
                 <ul class="mw-ss">{% for c in row.cells if c.day != nx.day %}{{ session(c, row, edit) }}{% endfor %}</ul></details>{% endif %}
         </div>
         {% endfor %}{% else %}<p class="cx-muted" style="text-align:center">無課程</p>{% endif %}
