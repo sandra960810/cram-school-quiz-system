@@ -59,7 +59,7 @@
                 <td data-label="原因">{{ r.reason or '—' }}</td>
                 <td data-label="登記" class="cx-muted">{{ r.by }}・{{ (r.at or '')[5:16] }}</td>
                 <td style="text-align:right"><a class="cx-btn sm" href="{{ url_for('cls.course_phones', course_id=r.course_id, day=r.day) }}">學生電話</a>
-                    {% if not ro and r.day >= today %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="cancel"><input type="hidden" name="id" value="{{ r.id }}">
+                    {% if not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="cancel"><input type="hidden" name="id" value="{{ r.id }}">
                     <button class="cx-btn sm" onclick="return confirm('取消停課、恢復上課？')">取消停課</button></form>{% endif %}</td></tr>
             {% endfor %}</tbody>
         </table>
