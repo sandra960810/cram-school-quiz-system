@@ -2258,7 +2258,7 @@ def month_page():
     return render_template(tpl, sheet=month_sheet(br, ym), branch=br, print_branch=br, link=not request.args.get('print'), ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
                            branches=branches(), online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note,
                            campus=campus_info(br) if br != ONLINE else None,
-                           campus_names=[b['name'] for b in branches()],
+                           campus_names=[b['name'] for b in branches()], view=request.args.get('view', ''),
                            today=None if request.args.get('print') else today(), printed=now_str()[:10])
 
 
