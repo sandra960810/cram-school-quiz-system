@@ -1215,6 +1215,26 @@ check(classes.cards_of(_gl)[0]['total_left'] == _l1 + 2 and classes.cards_of(_gl
 _b = body(amy.get(f'/admin/classes/learner/{_gl}'))
 check('含贈課 6 堂' in _b and '贈送雲端課 5 堂' in _b, '學員頁方案標出贈課')
 check('name="gift"' in body(amy.get('/admin/classes/learner/new')) and 'name="gift_cloud"' in body(amy.get(f'/admin/classes/learner/{_gl}')), '新增學員、加方案都有贈課欄位')
+print('學員審核開通（2026-12-17）')
+with app.app_context():
+    _St = site.Student
+    _ap = _St(token='tok-approve-test', name='審核測試甲', email='approve-test@example.com', campus='新竹',
+              status='pending', courses='["toeic"]')
+    site.db.session.add(_ap)
+    site.db.session.commit()
+    _ap_id = _ap.id
+_b = body(boss.get('/admin/classes/approvals'))
+check('審核測試甲' in _b and f'/admin/students/{_ap_id}' in _b, '學員審核開通列出待校區設定的申請，連到開通審核頁')
+check('學員審核開通' in body(boss.get('/admin/classes/learners')), '學員列表上方提示待審核件數、側邊選單有學員審核開通')
+check('審核測試甲' not in body(boss.get('/admin/classes/approvals?tab=review')), '待管理者核准分頁不列待校區設定的申請')
+_admin_file_data = json.load(open(admin_file, encoding='utf-8'))
+_admin_file_data['users']['amy']['student_campuses'] = ['台北']
+json.dump(_admin_file_data, open(admin_file, 'w', encoding='utf-8'))
+check('審核測試甲' not in body(amy.get('/admin/classes/approvals')), '限定校區的工作人員看不到別校區的申請')
+_admin_file_data['users']['amy'].pop('student_campuses')
+json.dump(_admin_file_data, open(admin_file, 'w', encoding='utf-8'))
+check(ro.get('/admin/classes/approvals').status_code == 200, '唯讀人員可以查看學員審核開通')
+
 print('關閉後')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))
 check(not classes.is_open() and app.test_client().get('/classes/1').status_code == 404, '擁有者關閉後學生端又打不開')

@@ -159,6 +159,7 @@
                            ('cls.rooms_page', 'monitor', '線上教室', ()),
                            ('cls.cloud_admin', 'monitor', '雲端課程', ('cls.cloud_file_staff',))]),
     ('學員管理', 'users', [('cls.learners', 'users', '學員列表', ('cls.learner_page', 'cls.learner_edit')),
+                          ('cls.learner_approvals', 'check-circle', '學員審核開通', ()),
                           ('cls.learner_new', 'user', '新增學員', ()),
                           ('cls.learner_import', 'download', '批次匯入', ('cls.import_template',)),
                           ('cls.legacy_page', 'file', '舊系統學員', ('cls.legacy_detail', 'cls.legacy_template'))]),
@@ -203,9 +204,9 @@
         {% for gname, gic, items in cls_groups %}{% set vis = items if not teacher else items|selectattr('0', 'in', teacher_ok)|list %}{% if vis %}
         {% set gcur = namespace(on=false) %}{% for key, ic, label, more in vis %}{% if ep == key or ep in more %}{% set gcur.on = true %}{% set ns.cur, ns.area = label, gname %}{% endif %}{% endfor %}
         <details class="sd-grp {{ 'cur' if gcur.on }}" {{ 'open' if gcur.on or teacher }}>
-            <summary>{{ icon(gic) }} {{ gname }}{% if gname == '出缺管理' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
+            <summary>{{ icon(gic) }} {{ gname }}{% if gname == '出缺管理' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}{% if gname == '學員管理' and cn.ai and not teacher %} <span class="tb-badge">{{ cn.ai }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
             <div class="sd-sub">{% for key, ic, label, more in vis %}
-                <a class="sd-link {{ 'on' if ep == key or ep in more }}" href="{{ url_for(key) }}">{{ label }}{% if key == 'cls.leaves_page' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}</a>{% endfor %}</div>
+                <a class="sd-link {{ 'on' if ep == key or ep in more }}" href="{{ url_for(key) }}">{{ label }}{% if key == 'cls.leaves_page' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}{% if key == 'cls.learner_approvals' and cn.ai %} <span class="tb-badge">{{ cn.ai }}</span>{% endif %}</a>{% endfor %}</div>
         </details>
         {% endif %}{% endfor %}
         </details>
