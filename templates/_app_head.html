@@ -1,4 +1,5 @@
 {# 讓網站可以「加到主畫面」像 APP 一樣開啟（2026-12-15 使用者要求「整個系統介面要像一個正式的 APP」）。學生頁用 app.webmanifest、後台用 staff.webmanifest #}
+<script src="{{ url_for('static', filename='confirm_btn.js') }}"></script>
 <link rel="manifest" href="{{ url_for('static', filename=(manifest or 'app.webmanifest')) }}">
 <meta name="theme-color" content="#f4f1ea">
 <meta name="mobile-web-app-capable" content="yes">
