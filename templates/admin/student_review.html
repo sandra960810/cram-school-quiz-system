@@ -94,8 +94,8 @@
 {% if cls_open() and st.status in ('pending', 'review') %}<a href="{{ url_for('cls.learner_approvals', tab=st.status) }}" style="color:var(--primary);font-weight:bold;text-decoration:none;margin-left:18px">← 返回學員審核開通</a>{% endif %}</p>
 <div class="hero">
     <div class="st-head"><h1 style="margin:0">{{ icon('user') }} {{ st.name }}</h1><span class="tag {{ st.status }}">{{ status }}</span></div>
-    <p style="margin-top:8px">{% if cls and st.status == 'pending' %}【第一階段：校區設定】請先開通<b>選課系統</b>：核對學生資料後，加入學生購買的班別（方案）。<b>AI學習系統</b>為下方的細項，已依方案預先勾選，可再調整。設定完成後請點選「設定完成，送交管理者核准」，管理者核准後學生方可使用。
-    {% elif cls and st.status == 'review' %}【第二階段：管理者核准】校區已完成選課系統方案與 AI學習系統細項的設定。{% if is_admin %}請核對學生報名的方案與開通內容是否相符，確認無誤後勾選「已核對」並點選「核准開通」。{% else %}待管理者核對後核准，學生方可使用；核准前仍可修改設定。{% endif %}
+    <p style="margin-top:8px">{% if cls and st.status == 'pending' %}【第一階段：校區設定】請先開通<b>選課系統</b>：核對學生資料後，加入學生購買的班別（方案）。<b>AI學習系統</b>為下方的細項，已依方案預先勾選，可再調整。設定完成後請點選「開通選課系統」：<b>選課系統立即生效</b>（學生即可登入選課），只有開了 AI學習系統的才需要管理者核准。{% if st.cls_ok_at %}<br>選課系統已開通，學生已可登入選課。{% endif %}
+    {% elif cls and st.status == 'review' %}【第二階段：管理者核准 AI學習系統】選課系統已由校區開通，學生已可登入選課；{% if is_admin %}請核對學生報名的方案與 AI學習系統的開通內容是否相符，確認無誤後勾選「已核對」並點選「核准開通」。{% else %}AI學習系統待管理者核對後開通；核准前仍可修改設定。{% endif %}
     {% elif cls %}選課系統的方案於上方管理，AI學習系統的考試與功能為下方細項，可隨時調整，學生重新整理頁面後即套用。
     {% elif st.status == 'pending' %}【第一階段：校區設定】請先核對學生填寫的電子郵件與報名選課系統的資料一致，再依學生購買的課程勾選開通項目。下方已依報名課程預先勾選，可再行調整。設定完成後請點選「設定完成，送交管理者核准」，管理者核准後學生方可使用。
     {% elif st.status == 'review' %}【第二階段：管理者核准】校區已完成開通設定。{% if is_admin %}請核對下方學生報名的方案與開通內容是否相符，確認無誤後勾選「已核對」並點選「核准開通」。{% else %}待管理者核對報名方案後核准，學生方可使用；核准前仍可修改設定。{% endif %}
@@ -104,8 +104,8 @@
 {% if errors %}<div class="err"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 {% if st.status in ('pending', 'review') %}
 <ol class="steps">
-    <li class="{{ 'done' if st.status == 'review' else 'now' }}"><b>① 校區工作人員設定開通</b>{% if st.status == 'review' %}{{ st.staff_ok_by or '' }} 已於 {{ st.staff_ok_at | twtime('%m/%d %H:%M') if st.staff_ok_at else '' }} 送出{% else %}{{ '加入選課方案、設定 AI學習系統細項' if cls else '設定課程、功能、等級與日期' }}{% endif %}</li>
-    <li class="{{ 'now' if st.status == 'review' }}"><b>② 管理者核對方案並核准</b>{% if st.status == 'review' %}等待管理者核准{% else %}校區送出後進行{% endif %}</li>
+    <li class="{{ 'done' if st.status == 'review' else 'now' }}"><b>① 校區工作人員設定開通</b>{% if st.status == 'review' %}{{ st.staff_ok_by or '' }} 已於 {{ st.staff_ok_at | twtime('%m/%d %H:%M') if st.staff_ok_at else '' }} 送出{% else %}{{ '加入選課方案（送出後立即生效）、設定 AI學習系統細項' if cls else '設定課程、功能、等級與日期' }}{% endif %}</li>
+    <li class="{{ 'now' if st.status == 'review' }}"><b>② 管理者核准{{ ' AI學習系統' if cls }}</b>{% if st.status == 'review' %}等待管理者核准{% elif cls %}僅開通 AI學習系統時需要{% else %}校區送出後進行{% endif %}</li>
 </ol>
 {% endif %}
 
@@ -246,13 +246,13 @@
         <span class="muted">唯讀帳號僅可瀏覽，無法開通或修改。</span>
         {% if st.status in ('active', 'demo') %}<a class="btn ghost" href="{{ url_for('dashboard', student_id=st.id) }}" target="_blank">{{ icon('eye') }} 預覽學生畫面</a>{% endif %}
     {% elif st.status == 'pending' %}
-        <button class="btn" name="action" value="submit">{{ icon('check-circle') }} 設定完成，送交管理者核准</button>
+        <button class="btn" name="action" value="submit">{{ icon('check-circle') }} {{ '開通選課系統（AI學習系統送交管理者核准）' if cls else '設定完成，送交管理者核准' }}</button>
         <button class="btn ghost" name="action" value="save">暫存</button>
         <span class="sp"></span>
         <button class="btn danger" name="action" value="reject" formnovalidate onclick="return confirm('確定退回此申請？學生將看到「申請未通過」。')">退回申請</button>
     {% elif st.status == 'review' %}
         {% if is_admin %}<button class="btn" name="action" value="approve">{{ icon('check-circle') }} 核准開通</button>
-        {% else %}<span class="muted">已送交管理者核准，核准後學生方可使用。</span>{% endif %}
+        {% else %}<span class="muted">{{ '選課系統已可使用；AI學習系統已送交管理者核准。' if st.cls_ok_at else '已送交管理者核准，核准後學生方可使用。' }}</span>{% endif %}
         <button class="btn ghost" name="action" value="save">儲存修改</button>
         {% if is_admin %}<button class="btn ghost" name="action" value="send_back" formnovalidate>退回校區重新設定</button>{% endif %}
         <span class="sp"></span>

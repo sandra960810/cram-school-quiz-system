@@ -331,7 +331,7 @@ def guard():
         me = current_student()
         if not me or me.id != student.id:
             return _deny('請先登入', api, url_for('accounts.login', next=request.full_path.rstrip('?')))
-        if student.status != 'active':
+        if not cls_usable(student):
             return _deny('帳號尚未開通', api, url_for('accounts.status'))
     # 功能有沒有開通
     feature = next((f for prefix, f in FEATURE_PATHS if path.startswith(prefix)), None)
@@ -395,6 +395,13 @@ def usage_terms(student, today=None):
     return out
 
 
+def cls_usable(student):
+    """學生能不能登入使用選課系統：已開通，或校區已開通選課系統、AI學習系統還在等管理者核准
+    （2026-12-17 使用者要求「只有 AI學習系統需要管理者二次檢查」）。"""
+    st = getattr(student, 'status', None)
+    return st == 'active' or (st in ('pending', 'review') and bool(getattr(student, 'cls_ok_at', None)))
+
+
 def course_notes(student):
     """還不能用的課程，在選擇考試頁用一行字說明原因。"""
     exams = _['exams']
@@ -402,6 +409,8 @@ def course_notes(student):
     if access is None:
         return []
     notes = []
+    if student.status != 'active' and cls_usable(student):
+        notes.append('AI學習系統：校區已完成設定，待管理者核准後即可使用（選課系統已可使用）')
     for e in exams.EXAMS:
         entry = access.get(e["key"])
         state = exams.entry_state(entry)
@@ -471,7 +480,7 @@ def login():
             session['student_id'], session['student_pw'] = st.id, pw_tag(st)
             session.permanent = True
             g.pop('login_student', None)
-            if st.status != 'active':
+            if not cls_usable(st):
                 return redirect(url_for('accounts.status'))
             if nxt and re.match(rf'^/[\w-]+/{st.id}(/|$|\?)', nxt):
                 return redirect(nxt)
@@ -609,7 +618,7 @@ def reset_password(token):
             session['student_id'], session['student_pw'] = st.id, pw_tag(st)
             session.permanent = True
             g.pop('login_student', None)
-            return redirect(url_for('accounts.status') if st.status != 'active' else home_url(st))
+            return redirect(url_for('accounts.status') if not cls_usable(st) else home_url(st))
     return render_template('account_reset.html', bad=None, st=st, errors=errors, csrf=_csrf())
 
 
@@ -727,7 +736,7 @@ def status():
     me = current_student()
     if not me:
         return redirect(url_for('accounts.login'))
-    if me.status == 'active':
+    if cls_usable(me):
         return redirect(home_url(me))
     return render_template('account_status.html', me=me, courses=course_names(me), csrf=_csrf())
 
@@ -1024,7 +1033,7 @@ def student_review(sid):
             if not admin.is_admin() or st.status != 'review':
                 abort(403)
             note = (request.form.get('back_reason') or '').strip()[:500]
-            st.status, st.staff_ok_at = 'pending', None
+            st.status, st.staff_ok_at = 'pending', None      # 選課系統（cls_ok_at）照樣可以用，只退回 AI學習系統的設定
             if note:
                 st.staff_note = ((st.staff_note or '').rstrip() + f'\n【管理者退回】{note}').strip()[:2000]
             db.session.commit()
@@ -1081,6 +1090,7 @@ def student_review(sid):
             if cls_msg:
                 # AI學習系統是細項：新方案對應的考試若尚未開通，依方案預設開好（使用期限帶入方案）
                 form_access = _prefill_from_purchases(st, form_access)
+                has_ai = any(v.get('on') and v.get('features') for v in form_access.values())
         if errors:
             db.session.rollback()
         if not errors:
@@ -1092,19 +1102,33 @@ def student_review(sid):
                     newpw_set = True
                 st.access = json.dumps(form_access, ensure_ascii=False)
                 if action == 'submit':
-                    st.status = 'review'
                     st.staff_ok_at, st.staff_ok_by = datetime.utcnow(), _staff_label()
+                    if panel is not None and (panel['cards'] or request.form.get('plan_id')):
+                        # 選課系統由校區開通後立即生效；只有 AI學習系統需要管理者二次核對
+                        st.cls_ok_at = st.cls_ok_at or datetime.utcnow()
+                        if not has_ai:
+                            st.status = 'active'
+                            st.approved_at = st.approved_at or datetime.utcnow()
+                            action = 'cls_only'
+                        else:
+                            st.status = 'review'
+                    else:
+                        st.status = 'review'
                 if action == 'approve':
                     st.status = 'active'
                     st.approved_at = st.approved_at or datetime.utcnow()
             st.staff_note = (request.form.get('staff_note') or '').strip()[:2000]
             db.session.commit()
-            admin.log_action({'approve': '管理者核准開通（已核對報名方案）', 'submit': '校區設定完成，送交管理者核准'}
+            admin.log_action({'approve': '管理者核准開通（已核對報名方案）',
+                              'submit': '校區開通選課系統，AI學習系統送交管理者核准' if st.cls_ok_at else '校區設定完成，送交管理者核准',
+                              'cls_only': '校區開通選課系統（未開 AI學習系統，無須管理者核准）'}
                              .get(action, '修改學生') + ('（重設學生密碼）' if newpw_set else ''), _log_target(st))
             if cls_msg:
                 flash(cls_msg)
             flash({'approve': f'已核准開通 {st.name}，學生登入後即可使用',
-                   'submit': f'已將 {st.name} 送交管理者核准；管理者核准後學生方可使用'}.get(action, '已儲存'))
+                   'submit': (f'已開通 {st.name} 的選課系統，學生現在即可登入選課；AI學習系統已送交管理者核准' if st.cls_ok_at
+                              else f'已將 {st.name} 送交管理者核准；管理者核准後學生方可使用'),
+                   'cls_only': f'已開通 {st.name} 的選課系統，學生現在即可登入選課'}.get(action, '已儲存'))
             return redirect(url_for('admin.student_review', sid=st.id))
     v = info or dict(student_no=st.student_no or '', name=st.name, email=st.email or '', phone=st.phone or '',
                      campus=st.campus or '', courses=courses_of(st))

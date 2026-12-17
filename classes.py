@@ -143,6 +143,8 @@ CREATE TABLE IF NOT EXISTS online_rooms (id INTEGER PRIMARY KEY, name TEXT UNIQU
     note TEXT DEFAULT '', sort INTEGER DEFAULT 0, active INTEGER DEFAULT 1, updated_at TEXT, updated_by TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS cloud_videos (id INTEGER PRIMARY KEY, subject_id INTEGER, ep INTEGER, title TEXT, note TEXT DEFAULT '',
     kind TEXT, url TEXT DEFAULT '', file TEXT DEFAULT '', size INTEGER DEFAULT 0, active INTEGER DEFAULT 1, created_at TEXT, created_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS cloud_series (id INTEGER PRIMARY KEY, subject_id INTEGER, title TEXT, teacher TEXT DEFAULT '', level TEXT DEFAULT '',
+    category TEXT DEFAULT '', cover TEXT DEFAULT '', note TEXT DEFAULT '', sort INTEGER DEFAULT 0, active INTEGER DEFAULT 1, created_at TEXT, created_by TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS cloud_views (id INTEGER PRIMARY KEY, learner_id INTEGER, video_id INTEGER, card_id INTEGER, subject_id INTEGER,
     counted INTEGER DEFAULT 0, at TEXT, UNIQUE (learner_id, video_id));
 CREATE TABLE IF NOT EXISTS course_units (id INTEGER PRIMARY KEY, course_id INTEGER, sort INTEGER DEFAULT 0, title TEXT, note TEXT DEFAULT '',
@@ -223,6 +225,15 @@ def init_db():
         if 'fname' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_videos)')}:
             # 雲端課程影片的原始檔名（2026-12-16 使用者要求「依照檔名篩選」：上傳時依檔名判斷科目與第幾回，學生與後台都能用檔名搜尋）
             c.execute("ALTER TABLE cloud_videos ADD COLUMN fname TEXT DEFAULT ''")
+        if 'series_id' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_videos)')}:
+            # 雲端課程分「課程」（2026-12-17 使用者給舊系統畫面：一門課一張封面卡片，點進去左邊播放、右邊單元清單）
+            c.execute('ALTER TABLE cloud_videos ADD COLUMN series_id INTEGER')
+        if 'teacher' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_videos)')}:
+            # 每個單元的老師（2026-12-17 使用者要求「新增雲端影片要多一欄老師」；空白＝課程的老師）
+            c.execute("ALTER TABLE cloud_videos ADD COLUMN teacher TEXT DEFAULT ''")
+        for r in c.execute('SELECT DISTINCT subject_id FROM cloud_videos WHERE series_id IS NULL AND subject_id IS NOT NULL').fetchall():
+            # 以前上架、還沒分課程的影片：每個科目自動建一門同名的課程
+            c.execute('UPDATE cloud_videos SET series_id=? WHERE series_id IS NULL AND subject_id=?', (default_series(c, r[0]), r[0]))
         if 'origin' not in {r[1] for r in c.execute('PRAGMA table_info(learners)')}:
             # 學員資料來自哪個舊系統（兩個舊系統並存，2026-12-15 使用者要求整合；同一位學員兩邊都有時記成「A＋B」）
             c.execute("ALTER TABLE learners ADD COLUMN origin TEXT DEFAULT ''")
@@ -3874,9 +3885,99 @@ def guess_from_filename(name, subs=None):
 
 
 def video_search_text(v):
-    """篩選用的文字：科目、第幾回、標題、說明、原始檔名。"""
-    return ' '.join(str(x) for x in (v.get('subject') or '', f"第{v.get('ep')}回", v.get('title') or '', v.get('note') or '',
-                                     v.get('fname') or '') if x).lower()
+    """篩選用的文字：課程、老師、科目、第幾單元、標題、說明、原始檔名。"""
+    return ' '.join(str(x) for x in (v.get('series') or '', v.get('teacher') or '', v.get('subject') or '', f"第{v.get('ep')}回",
+                                     f"第{v.get('ep')}單元", v.get('title') or '', v.get('note') or '', v.get('fname') or '') if x).lower()
+
+
+COVER_EXT = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}
+COVER_MAX_MB = 5
+
+
+def default_series(c, subject_id):
+    """某科目「不分課程」的影片放的課程（課程名稱＝科目名稱），沒有就建一門。回課程 id。"""
+    r = c.execute('SELECT name FROM subjects WHERE id=?', (subject_id,)).fetchone()
+    name = r['name'] if r else '雲端課程'
+    x = c.execute('SELECT id FROM cloud_series WHERE subject_id=? AND title=? ORDER BY id LIMIT 1', (subject_id, name)).fetchone()
+    if x:
+        return x['id']
+    return c.execute('INSERT INTO cloud_series (subject_id, title, created_at, created_by) VALUES (?,?,?,?)',
+                     (subject_id, name, now_str(), '系統')).lastrowid
+
+
+def cloud_series(active_only=True):
+    """雲端課程（一門課＝一張封面卡片，底下是各單元影片）。回 dict 清單，含科目、分類、影片數。"""
+    rows = q('SELECT cs.*, s.name subject, s.grp sgrp, s.sort ssort, '
+             '(SELECT COUNT(*) FROM cloud_videos v WHERE v.series_id=cs.id' + (' AND v.active=1' if active_only else '') + ') n '
+             'FROM cloud_series cs LEFT JOIN subjects s ON s.id=cs.subject_id'
+             + (' WHERE cs.active=1' if active_only else '') + ' ORDER BY cs.sort, s.sort, cs.id')
+    out = []
+    for r in rows:
+        d = dict(r)
+        d['cat'] = d['category'] or d['sgrp'] or '其他'
+        out.append(d)
+    return out
+
+
+def series_or_404(series_id, active_only=True):
+    r = next((x for x in cloud_series(active_only) if x['id'] == series_id), None)
+    if not r:
+        abort(404)
+    return r
+
+
+def series_groups(series):
+    """依分類分段（分類順序照第一次出現的順序；科目分類照 SUBJECT_GROUP_ORDER 排前面）。"""
+    def key(g):
+        xs = [x for x in series if x['cat'] == g]
+        return (min(x['sort'] or 0 for x in xs), min(x['ssort'] or 0 for x in xs), g)
+    cats = sorted({x['cat'] for x in series}, key=key)
+    return [dict(cat=g, items=[x for x in series if x['cat'] == g]) for g in cats]
+
+
+def _save_cover(old_cover):
+    """封面圖片（選填）：回 (檔名, 錯誤訊息)。"""
+    up = request.files.get('cover')
+    if request.form.get('drop_cover') and old_cover:
+        _rm(os.path.join(cover_dir(), old_cover))
+        old_cover = ''
+    if not up or not up.filename:
+        return old_cover, None
+    ext = os.path.splitext(up.filename)[1].lower()
+    if ext not in COVER_EXT:
+        return old_cover, '封面圖片只接受 jpg、png、webp'
+    data = up.read(COVER_MAX_MB * 1024 * 1024 + 1)
+    if len(data) > COVER_MAX_MB * 1024 * 1024:
+        return old_cover, f'封面圖片上限 {COVER_MAX_MB} MB'
+    name = secrets.token_hex(10) + ext
+    with open(os.path.join(cover_dir(), name), 'wb') as f:
+        f.write(data)
+    if old_cover:
+        _rm(os.path.join(cover_dir(), old_cover))
+    return name, None
+
+
+def _rm(path):
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def cover_dir():
+    d = os.path.join(_['app'].instance_path, 'cloud_covers')
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _send_cover(sr):
+    from flask import send_file
+    if not sr.get('cover'):
+        abort(404)
+    path = os.path.join(cover_dir(), os.path.basename(sr['cover']))
+    if not os.path.exists(path):
+        abort(404)
+    return send_file(path, mimetype=COVER_EXT.get(os.path.splitext(path)[1].lower(), 'image/jpeg'), max_age=3600)
 
 
 def cloud_cards(lid, day=None):
@@ -3908,9 +4009,13 @@ def cloud_subjects_for(lid):
     return allowed
 
 
-def cloud_videos(subject_ids=None, active_only=True):
-    rows = q('SELECT v.*, s.name subject, s.sort ssort FROM cloud_videos v LEFT JOIN subjects s ON s.id=v.subject_id'
-             + (' WHERE v.active=1' if active_only else '') + ' ORDER BY s.sort, s.name, v.ep, v.id')
+def cloud_videos(subject_ids=None, active_only=True, series_id=None):
+    rows = q("SELECT v.*, s.name subject, s.sort ssort, cs.title series, cs.teacher series_teacher, "
+             "COALESCE(NULLIF(v.teacher, ''), cs.teacher, '') teacher FROM cloud_videos v "
+             'LEFT JOIN subjects s ON s.id=v.subject_id LEFT JOIN cloud_series cs ON cs.id=v.series_id WHERE 1=1'
+             + (' AND v.active=1 AND COALESCE(cs.active,1)=1' if active_only else '')
+             + (' AND v.series_id=?' if series_id else '') + ' ORDER BY cs.sort, s.sort, cs.id, v.ep, v.id',
+             (series_id,) if series_id else ())
     return [dict(r) for r in rows if subject_ids is None or r['subject_id'] in subject_ids]
 
 
@@ -3983,10 +4088,56 @@ def _cloud_handout(fm, old):
             return None
         drop(hf)
         return new, os.path.basename(up.filename)[:120], os.path.getsize(path)
+    if fm.get('handout_pick'):
+        got = _copy_library_handout(fm.get('handout_pick'))
+        if not got:
+            flash('找不到選擇的講義，請重新選擇', 'warn')
+            return None
+        drop(hf)
+        return got
     if fm.get('drop_handout') and hf:
         drop(hf)
         return '', '', 0
     return hf, hn, hs
+
+
+def handout_library():
+    """講義庫：老師在課程單元上傳的講義＋雲端課程各單元的講義（2026-12-17 使用者要求「新增雲端影片時，
+    講義可以選之前相關科目或老師上傳過的講義」，工作人員也可以下載）。新的在前。"""
+    out = []
+    for r in q("SELECT u.id, u.title, u.file, u.file_name, u.size, u.day, u.created_at, c.name course, c.subject_id, t.name teacher "
+               "FROM course_units u JOIN courses c ON c.id=u.course_id LEFT JOIN teachers t ON t.id=c.teacher_id "
+               "WHERE u.active=1 AND u.file<>'' ORDER BY u.id DESC"):
+        out.append(dict(key=f"u{r['id']}", name=r['file_name'] or r['title'], subject_id=r['subject_id'], teacher=r['teacher'] or '',
+                        src=f"{r['course']}{'・' + r['day'] if r['day'] else ''}・{r['title']}", at=(r['created_at'] or '')[:10],
+                        url=url_for('cls.unit_file_staff', uid=r['id'])))
+    for r in q("SELECT v.id, v.ep, v.hname, v.subject_id, v.created_at, cs.title series, "
+               "COALESCE(NULLIF(v.teacher, ''), cs.teacher, '') teacher FROM cloud_videos v LEFT JOIN cloud_series cs ON cs.id=v.series_id "
+               "WHERE v.hfile<>'' ORDER BY v.id DESC"):
+        out.append(dict(key=f"c{r['id']}", name=r['hname'], subject_id=r['subject_id'], teacher=r['teacher'] or '',
+                        src=f"雲端課程「{r['series'] or ''}」第 {r['ep']} 單元", at=(r['created_at'] or '')[:10],
+                        url=url_for('cls.cloud_handout_staff', vid=r['id'])))
+    return out
+
+
+def _copy_library_handout(key):
+    """從講義庫選的講義複製一份給這個單元（各自一份，原本那份下架或刪除不受影響）。回 (檔名, 原始檔名, 大小) 或 None。"""
+    import shutil
+    m = re.fullmatch(r'([uc])(\d+)', key or '')
+    if not m:
+        return None
+    if m.group(1) == 'u':
+        r = q1("SELECT file, file_name name FROM course_units WHERE id=? AND file<>''", (int(m.group(2)),))
+    else:
+        r = q1("SELECT hfile file, hname name FROM cloud_videos WHERE id=? AND hfile<>''", (int(m.group(2)),))
+    if not r:
+        return None
+    src = os.path.join(unit_dir(), os.path.basename(r['file']))
+    if not os.path.exists(src):
+        return None
+    new = secrets.token_hex(12) + os.path.splitext(r['file'])[1].lower()
+    shutil.copyfile(src, os.path.join(unit_dir(), new))
+    return new, r['name'], os.path.getsize(src)
 
 
 def _send_handout(v):
@@ -3999,81 +4150,163 @@ def _send_handout(v):
 @staff_only
 def cloud_admin():
     if request.method == 'POST':
-        fm = request.form
-        act = fm.get('action')
-        if act in ('add', 'edit'):
-            vid = fm.get('id', type=int)
-            old = q1('SELECT * FROM cloud_videos WHERE id=?', (vid,)) if act == 'edit' else None
-            if act == 'edit' and not old:
-                abort(404)
-            sid, ep = fm.get('subject_id', type=int), fm.get('ep', type=int)
-            title, note, url = fm.get('title', '').strip()[:100], fm.get('note', '').strip()[:300], fm.get('url', '').strip()[:500]
-            up = request.files.get('file')
-            orig = (old['fname'] or '') if old else ''
-            if up and up.filename:
-                # 依檔名自動帶科目、第幾回、標題（工作人員有選、有填的優先）
-                orig = os.path.basename(up.filename)[:200]
-                g_sid, g_ep, g_title = guess_from_filename(orig)
-                sid, ep, title = sid or g_sid, ep or g_ep, title or g_title
-                if sid and not ep and not old:
-                    ep = (q1('SELECT MAX(ep) m FROM cloud_videos WHERE subject_id=?', (sid,))['m'] or 0) + 1
-            if not sid or not ep or ep < 1:
-                flash('無法由檔名判斷科目或第幾回，請選擇科目並填寫第幾回' if up and up.filename else '請選擇科目並填寫第幾回', 'warn')
-                return redirect(url_for('cls.cloud_admin'))
-            kind, fname, size = (old['kind'], old['file'], old['size']) if old else ('link', '', 0)
-            if up and up.filename:
-                ext = os.path.splitext(up.filename)[1].lower()
-                if ext not in CLOUD_EXT:
-                    flash('影片檔只接受 mp4、m4v、webm、mov', 'warn')
-                    return redirect(url_for('cls.cloud_admin'))
-                fname = secrets.token_hex(12) + ext
-                path = os.path.join(cloud_dir(), fname)
-                up.save(path)
-                size = os.path.getsize(path)
-                kind = 'file'
-                if old and old['file'] and old['file'] != fname:
-                    try:
-                        os.remove(os.path.join(cloud_dir(), old['file']))
-                    except OSError:
-                        pass
-            elif url:
-                if not re.match(r'^https://', url):
-                    flash('影片連結須以 https:// 開頭', 'warn')
-                    return redirect(url_for('cls.cloud_admin'))
-                kind = 'link'
-            elif not old:
-                flash('請上傳影片檔或貼上影片連結', 'warn')
-                return redirect(url_for('cls.cloud_admin'))
-            hd = _cloud_handout(fm, old)
-            if hd is None:
-                return redirect(url_for('cls.cloud_admin'))
-            with Tx() as c:
-                if old:
-                    c.execute('UPDATE cloud_videos SET subject_id=?, ep=?, title=?, note=?, kind=?, url=?, file=?, size=?, hfile=?, hname=?, hsize=?, fname=? WHERE id=?',
-                              (sid, ep, title, note, kind, url if kind == 'link' else '', fname if kind == 'file' else '', size, *hd,
-                               orig if kind == 'file' else '', vid))
-                else:
-                    c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, hfile, hname, hsize, fname, created_at, created_by) '
-                              'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (sid, ep, title, note, kind, url if kind == 'link' else '',
-                                                                     fname if kind == 'file' else '', size, *hd,
-                                                                     orig if kind == 'file' else '', now_str(), who()))
-            admin.log_action('排課系統：雲端課程' + ('修改' if old else '新增'), f'科目 {sid} 第 {ep} 回 {title}')
-            flash('已儲存', 'ok')
-        elif act == 'toggle':
-            vid = fm.get('id', type=int)
-            with Tx() as c:
-                c.execute('UPDATE cloud_videos SET active=1-active WHERE id=?', (vid,))
-            admin.log_action('排課系統：雲端課程上架／下架', str(vid))
-        return redirect(url_for('cls.cloud_admin', subject=fm.get('subject_id', '')))
-    sub = request.args.get('subject', type=int)
-    vids = cloud_videos(None, active_only=False)
+        if request.headers.get('X-Drop') == '1':
+            # 拖曳上傳：頁面用 fetch 送出，回 JSON（訊息照一般送出的提示）
+            session.pop('_flashes', None)
+            _cloud_admin_post()
+            fl = session.pop('_flashes', [])
+            return jsonify(ok=not any(c == 'warn' for c, _m in fl), msg='；'.join(m for _c, m in fl))
+        return _cloud_admin_post()
+    series = cloud_series(active_only=False)
+    cur = request.args.get('series', type=int)
+    cur = next((x for x in series if x['id'] == cur), None)
+    vids = cloud_videos(None, active_only=False, series_id=cur['id'] if cur else None)
     views = {r['video_id']: r['n'] for r in q('SELECT video_id, COUNT(*) n FROM cloud_views GROUP BY video_id')}
     nxt = {}
-    for v in vids:
-        nxt[v['subject_id']] = max(nxt.get(v['subject_id'], 0), v['ep'] or 0)
-    return render_template('classes/cloud_admin.html', vids=vids, views=views, subjects=subjects(True), sub=sub, nxt=nxt,
+    for v in cloud_videos(None, active_only=False):
+        if v['series_id']:
+            nxt[v['series_id']] = max(nxt.get(v['series_id'], 0), v['ep'] or 0)
+    cats = sorted({x['category'] for x in series if x['category']} | set(SUBJECT_GROUP_ORDER))
+    return render_template('classes/cloud_admin.html', vids=vids, views=views, subjects=subjects(True), series=series, cur=cur,
+                           groups=series_groups(series), cats=cats, nxt=nxt, cover_max=COVER_MAX_MB,
+                           library=handout_library(), teacher_names=[t['name'] for t in teachers(True)],
                            embed_of=embed_of, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT), search_text=video_search_text,
                            unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
+
+
+def _cloud_admin_post():
+    fm = request.form
+    act = fm.get('action')
+    if act in ('add', 'edit'):
+        vid = fm.get('id', type=int)
+        old = q1('SELECT * FROM cloud_videos WHERE id=?', (vid,)) if act == 'edit' else None
+        if act == 'edit' and not old:
+            abort(404)
+        sid, ep = fm.get('subject_id', type=int), fm.get('ep', type=int)
+        ser_id = fm.get('series_id', type=int)
+        ser = q1('SELECT * FROM cloud_series WHERE id=?', (ser_id,)) if ser_id else None
+        if ser:
+            sid = ser['subject_id']     # 選了課程：科目跟著課程
+        title, note, url = fm.get('title', '').strip()[:100], fm.get('note', '').strip()[:300], fm.get('url', '').strip()[:500]
+        vteacher = fm.get('teacher', '').strip()[:40]
+        if ser and vteacher == (ser['teacher'] or ''):
+            vteacher = ''      # 和課程的老師一樣就不另存
+        up = request.files.get('file')
+        orig = (old['fname'] or '') if old else ''
+        if up and up.filename:
+            # 依檔名自動帶科目、第幾回、標題（工作人員有選、有填的優先）
+            orig = os.path.basename(up.filename)[:200]
+            g_sid, g_ep, g_title = guess_from_filename(orig)
+            sid, ep, title = sid or g_sid, ep or g_ep, title or g_title
+            if sid and not ep and not old:
+                ep = (q1('SELECT MAX(ep) m FROM cloud_videos WHERE ' + ('series_id=?' if ser else 'subject_id=?'),
+                         (ser['id'] if ser else sid,))['m'] or 0) + 1
+        if sid and not ep and not old:
+            # 沒填第幾單元：接在這門課（或這一科）最後一個單元後面
+            ep = (q1('SELECT MAX(ep) m FROM cloud_videos WHERE ' + ('series_id=?' if ser else 'subject_id=?'),
+                     (ser['id'] if ser else sid,))['m'] or 0) + 1
+        if not sid or not ep or ep < 1:
+            flash('無法由檔名判斷科目或第幾單元，請選擇課程並填寫第幾單元' if up and up.filename else '請選擇課程並填寫第幾單元', 'warn')
+            return redirect(url_for('cls.cloud_admin', series=ser_id or ''))
+        kind, fname, size = (old['kind'], old['file'], old['size']) if old else ('link', '', 0)
+        if up and up.filename:
+            ext = os.path.splitext(up.filename)[1].lower()
+            if ext not in CLOUD_EXT:
+                flash('影片檔只接受 mp4、m4v、webm、mov', 'warn')
+                return redirect(url_for('cls.cloud_admin'))
+            fname = secrets.token_hex(12) + ext
+            path = os.path.join(cloud_dir(), fname)
+            up.save(path)
+            size = os.path.getsize(path)
+            kind = 'file'
+            if old and old['file'] and old['file'] != fname:
+                try:
+                    os.remove(os.path.join(cloud_dir(), old['file']))
+                except OSError:
+                    pass
+        elif url:
+            if not re.match(r'^https://', url):
+                flash('影片連結須以 https:// 開頭', 'warn')
+                return redirect(url_for('cls.cloud_admin'))
+            kind = 'link'
+        elif not old:
+            flash('請上傳影片檔或貼上影片連結', 'warn')
+            return redirect(url_for('cls.cloud_admin'))
+        hd = _cloud_handout(fm, old)
+        if hd is None:
+            return redirect(url_for('cls.cloud_admin'))
+        with Tx() as c:
+            if not ser:
+                ser_id = old['series_id'] if old and old['series_id'] and old['subject_id'] == sid else default_series(c, sid)
+            if old:
+                c.execute('UPDATE cloud_videos SET subject_id=?, ep=?, title=?, note=?, kind=?, url=?, file=?, size=?, hfile=?, hname=?, hsize=?, fname=?, series_id=?, teacher=? WHERE id=?',
+                          (sid, ep, title, note, kind, url if kind == 'link' else '', fname if kind == 'file' else '', size, *hd,
+                           orig if kind == 'file' else '', ser_id, vteacher, vid))
+            else:
+                c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, hfile, hname, hsize, fname, series_id, teacher, created_at, created_by) '
+                          'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (sid, ep, title, note, kind, url if kind == 'link' else '',
+                                                                     fname if kind == 'file' else '', size, *hd,
+                                                                     orig if kind == 'file' else '', ser_id, vteacher, now_str(), who()))
+        admin.log_action('排課系統：雲端課程' + ('修改' if old else '新增'), f'課程 {ser_id} 科目 {sid} 第 {ep} 單元 {title}')
+        flash('已儲存', 'ok')
+        return redirect(url_for('cls.cloud_admin', series=ser_id))
+    elif act in ('series_add', 'series_edit'):
+        old = q1('SELECT * FROM cloud_series WHERE id=?', (fm.get('id', type=int),)) if act == 'series_edit' else None
+        if act == 'series_edit' and not old:
+            abort(404)
+        sid, title = fm.get('subject_id', type=int), fm.get('title', '').strip()[:60]
+        if not sid or not q1('SELECT 1 FROM subjects WHERE id=?', (sid,)) or not title:
+            flash('請填寫課程名稱並選擇扣堂科目', 'warn')
+            return redirect(url_for('cls.cloud_admin', series=old['id'] if old else ''))
+        cover, err = _save_cover(old['cover'] if old else '')
+        if err:
+            flash(err, 'warn')
+            return redirect(url_for('cls.cloud_admin', series=old['id'] if old else ''))
+        vals = (sid, title, fm.get('teacher', '').strip()[:40], fm.get('level', '').strip()[:20], fm.get('category', '').strip()[:30],
+                cover, fm.get('note', '').strip()[:300], fm.get('sort', type=int) or 0)
+        with Tx() as c:
+            if old:
+                c.execute('UPDATE cloud_series SET subject_id=?, title=?, teacher=?, level=?, category=?, cover=?, note=?, sort=? WHERE id=?', (*vals, old['id']))
+                c.execute('UPDATE cloud_videos SET subject_id=? WHERE series_id=?', (sid, old['id']))   # 換扣堂科目：單元一起換
+                ser_id = old['id']
+            else:
+                ser_id = c.execute('INSERT INTO cloud_series (subject_id, title, teacher, level, category, cover, note, sort, created_at, created_by) '
+                                   'VALUES (?,?,?,?,?,?,?,?,?,?)', (*vals, now_str(), who())).lastrowid
+        admin.log_action('排課系統：雲端課程' + ('修改課程' if old else '新增課程'), f'{ser_id} {title}')
+        flash('已儲存課程' if old else '已新增課程，請接著上架各單元影片', 'ok')
+        return redirect(url_for('cls.cloud_admin', series=ser_id))
+    elif act == 'series_toggle':
+        ser_id = fm.get('id', type=int)
+        with Tx() as c:
+            c.execute('UPDATE cloud_series SET active=1-active WHERE id=?', (ser_id,))
+        admin.log_action('排課系統：雲端課程（課程）上架／下架', str(ser_id))
+        return redirect(url_for('cls.cloud_admin', series=ser_id))
+    elif act == 'handout':
+        # 拖曳講義到某個單元：只換講義（2026-12-17 工作人員反映「後續新增講義要快速簡單」）
+        old = q1('SELECT * FROM cloud_videos WHERE id=?', (fm.get('id', type=int),))
+        if not old:
+            abort(404)
+        hd = _cloud_handout(fm, old)
+        if hd is None:
+            return redirect(url_for('cls.cloud_admin', series=old['series_id']))
+        with Tx() as c:
+            c.execute('UPDATE cloud_videos SET hfile=?, hname=?, hsize=? WHERE id=?', (*hd, old['id']))
+        admin.log_action('排課系統：雲端課程講義', f"單元 {old['id']} {hd[1]}")
+        flash(f"已加入第 {old['ep']} 單元的講義「{hd[1]}」", 'ok')
+        return redirect(url_for('cls.cloud_admin', series=old['series_id']))
+    elif act == 'toggle':
+        vid = fm.get('id', type=int)
+        with Tx() as c:
+            c.execute('UPDATE cloud_videos SET active=1-active WHERE id=?', (vid,))
+        admin.log_action('排課系統：雲端課程上架／下架', str(vid))
+    return redirect(url_for('cls.cloud_admin', series=fm.get('series_id', '')))
+
+
+
+@bp.route('/admin/classes/cloud/cover/<int:series_id>')
+@staff_only
+def cloud_cover_staff(series_id):
+    return _send_cover(series_or_404(series_id, active_only=False))
 
 
 @bp.route('/admin/classes/cloud/guess')
@@ -4082,7 +4315,10 @@ def cloud_guess():
     """選了影片檔後，頁面先用檔名問科目與第幾回，帶進表單讓工作人員確認。"""
     sid, ep, title = guess_from_filename(request.args.get('name', '')[:200])
     nxt = None
-    if sid and not ep:
+    ser = request.args.get('series', type=int)
+    if ser and not ep:
+        nxt = (q1('SELECT MAX(ep) m FROM cloud_videos WHERE series_id=?', (ser,))['m'] or 0) + 1
+    elif sid and not ep:
         nxt = (q1('SELECT MAX(ep) m FROM cloud_videos WHERE subject_id=?', (sid,))['m'] or 0) + 1
     return jsonify(subject_id=sid, ep=ep or nxt, title=title)
 
@@ -4445,18 +4681,25 @@ def nav_counts():
 
 @bp.route('/classes/<int:student_id>/cloud')
 def cloud_home(student_id):
+    """雲端課程首頁：一門課一張封面卡片，依分類分段（2026-12-17 使用者給舊系統畫面，照那個樣式）。"""
     student = _student_or_404(student_id)
     l = learner_of_student(student)
-    groups, watched = [], {}
+    groups, watched, total = [], {}, 0
     demo = student.status == 'demo'
     if l:
         allowed = None if demo else cloud_subjects_for(l['id'])
         vids = cloud_videos(allowed) if allowed is None or allowed else []
         watched = {r['video_id']: r for r in q('SELECT * FROM cloud_views WHERE learner_id=?', (l['id'],))}
+        by = {}
         for v in vids:
-            if not groups or groups[-1]['subject_id'] != v['subject_id']:
-                groups.append(dict(subject_id=v['subject_id'], subject=v['subject'], vids=[]))
-            groups[-1]['vids'].append(v)
+            by.setdefault(v['series_id'], []).append(v)
+        series = [dict(x, vids=by[x['id']], seen=sum(1 for v in by[x['id']] if v['id'] in watched),
+                       handouts=sum(1 for v in by[x['id']] if v['hfile']),
+                       q=' '.join([x['title'] or '', x['teacher'] or '', x['level'] or '', x['cat'], x['subject'] or '']
+                                  + [video_search_text(v) for v in by[x['id']]]).lower())
+                  for x in cloud_series() if by.get(x['id'])]
+        total = len(vids)
+        groups = series_groups(series)
     eligible = bool(l and (demo or CLOUD_LIST_ALL or cloud_cards(l['id'])))
     left = None
     if l:
@@ -4467,8 +4710,8 @@ def cloud_home(student_id):
             left = None if any(s['quota'] is None for c in cl for s in c['subjects'] if s['subject_id'] in smap and smap[s['subject_id']]['grp'] == '雲端') \
                 else sum(c['total_left'] for c in cl)
     gift_cloud = sum(c['gift_cloud_left'] for c in cards_of(l['id']) if c['state'] in ('on', 'makeup')) if l else 0
-    return render_template('classes/student_cloud.html', student=student, l=l, groups=groups, watched=watched, eligible=eligible,
-                           cloud_left=left, gift_cloud=gift_cloud, deduct=CLOUD_DEDUCT, demo=student.status == 'demo', search_text=video_search_text)
+    return render_template('classes/student_cloud.html', student=student, l=l, groups=groups, watched=watched, eligible=eligible, total=total,
+                           cloud_left=left, gift_cloud=gift_cloud, deduct=CLOUD_DEDUCT, demo=demo)
 
 
 def _student_video(student, vid):
@@ -4479,14 +4722,49 @@ def _student_video(student, vid):
     allowed = None if student.status == 'demo' else cloud_subjects_for(l['id'])
     if allowed is not None and v['subject_id'] not in allowed:
         abort(404)
+    if v.get('series_id') and not q1('SELECT 1 FROM cloud_series WHERE id=? AND active=1', (v['series_id'],)):
+        abort(404)
     return l, v
+
+
+def _series_page(student, l, ser, v):
+    """課程頁：左邊播放目前這一單元，右邊是課程內容（各單元清單）。"""
+    units = cloud_videos(series_id=ser['id'])
+    watched = {r['video_id']: r for r in q('SELECT * FROM cloud_views WHERE learner_id=?', (l['id'],))}
+    if v is None:
+        if not units:
+            abort(404)
+        v = next((u for u in units if u['id'] not in watched), units[0])     # 從還沒看的第一個單元開始
+    idx = next((i for i, x in enumerate(units) if x['id'] == v['id']), 0)
+    return render_template('classes/student_cloud_watch.html', student=student, l=l, ser=ser, v=v, units=units, watched=watched,
+                           seen=watched.get(v['id']), embed=embed_of(v),
+                           prev_v=units[idx - 1] if idx > 0 else None, next_v=units[idx + 1] if idx + 1 < len(units) else None,
+                           deduct=CLOUD_DEDUCT, demo=student.status == 'demo')
+
+
+@bp.route('/classes/<int:student_id>/cloud/c/<int:series_id>')
+def cloud_series_page(student_id, series_id):
+    student = _student_or_404(student_id)
+    l = learner_of_student(student)
+    if not l:
+        abort(404)
+    ser = series_or_404(series_id)
+    units = cloud_videos(None if student.status == 'demo' else cloud_subjects_for(l['id']), series_id=series_id)
+    if not units:
+        abort(404)
+    return _series_page(student, l, ser, None)
+
+
+@bp.route('/classes/<int:student_id>/cloud/cover/<int:series_id>')
+def cloud_cover(student_id, series_id):
+    _student_or_404(student_id)
+    return _send_cover(series_or_404(series_id))
 
 
 @bp.route('/classes/<int:student_id>/cloud/<int:vid>', methods=['GET', 'POST'])
 def cloud_watch_page(student_id, vid):
     student = _student_or_404(student_id)
     l, v = _student_video(student, vid)
-    seen = q1('SELECT * FROM cloud_views WHERE learner_id=? AND video_id=?', (l['id'], vid))
     if request.method == 'POST':
         if student.status == 'demo':
             flash('測試帳號僅供瀏覽。', 'warn')
@@ -4495,12 +4773,8 @@ def cloud_watch_page(student_id, vid):
         if msg:
             flash(msg, 'ok' if ok else 'warn')
         return redirect(url_for('cls.cloud_watch_page', student_id=student_id, vid=vid))
-    sib = cloud_videos({v['subject_id']})
-    idx = next((i for i, x in enumerate(sib) if x['id'] == vid), 0)
-    prev_v = sib[idx - 1] if idx > 0 else None
-    next_v = sib[idx + 1] if idx + 1 < len(sib) else None
-    return render_template('classes/student_cloud_watch.html', student=student, l=l, v=v, seen=seen, embed=embed_of(v),
-                           prev_v=prev_v, next_v=next_v, deduct=CLOUD_DEDUCT, demo=student.status == 'demo')
+    ser = series_or_404(v['series_id']) if v.get('series_id') else dict(id=0, title=v['subject'], teacher='', level='', cat='', subject=v['subject'], cover='')
+    return _series_page(student, l, ser, v)
 
 
 @bp.route('/classes/<int:student_id>/cloud/<int:vid>/file')
