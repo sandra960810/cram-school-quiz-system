@@ -21,7 +21,7 @@
                 {% for co in courses %}<option value="{{ co.id }}" data-t="{{ co.teacher }}" data-wd="{{ co.weekday }}">週{{ co.wd }} {{ co.start }} {{ co.name }}（{{ co.teacher }}）</option>{% endfor %}</select></div>
         </div>
         <div class="grid">
-            <div><label class="f">停課日期</label><input type="date" name="day" id="sus-d" min="{{ today }}" required></div>
+            <div><label class="f">停課日期</label><input type="date" name="day" id="sus-d" required></div>
             <div></div>
         </div>
         <label class="f">原因</label><input type="text" name="reason" maxlength="200" placeholder="例如：老師請假、颱風">

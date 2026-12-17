@@ -1443,6 +1443,13 @@ def shift_card_end(c, card_id, delta_days):
 SUSPEND_EXTEND_DAYS = 7
 
 
+def checked_in_count(course_id, day):
+    """某門課某一天尚未取消的報到（含缺課）人數；補登過去日期的停課前要先取消。"""
+    r = q('SELECT COUNT(*) AS n FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL',
+          (course_id, day.isoformat()))
+    return r[0]['n'] if r else 0
+
+
 def suspend_course(c, co, day, reason=''):
     """登記某門課某一天停課，並延長受影響學員的方案期限。回 (停課 id, 延長幾張方案)。"""
     sid = c.execute('INSERT INTO suspensions (course_id, day, reason, by, at) VALUES (?,?,?,?,?)',
@@ -1755,6 +1762,9 @@ def roll_call(course_id):
         elif act == 'suspend':
             if suspended(course_id, day):
                 flash('這一天已登記停課', 'warn')
+                return redirect(url_for('cls.roll_call', course_id=course_id, day=day.isoformat()))
+            if (k := checked_in_count(course_id, day)):
+                flash(f'這堂已有 {k} 位學員報到或標記缺課，請先取消後再登記停課', 'warn')
                 return redirect(url_for('cls.roll_call', course_id=course_id, day=day.isoformat()))
             with Tx() as c:
                 _, n = suspend_course(c, co, day, request.form.get('reason', '').strip()[:200])
@@ -2906,6 +2916,8 @@ def suspensions_page():
                 flash(f"「{co['name']}」是週{co['wd']}的課，日期 {day} 不是週{co['wd']}", 'warn')
             elif suspended(co['id'], day):
                 flash('這一天已登記停課', 'warn')
+            elif (k := checked_in_count(co['id'], day)):
+                flash(f"{day} 這堂已有 {k} 位學員報到或標記缺課，請先到點名頁取消後再登記停課", 'warn')
             else:
                 with Tx() as c:
                     _, n = suspend_course(c, co, day, reason)
