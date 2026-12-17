@@ -9,6 +9,11 @@
     <div class="cx-head"><div><h1>{{ icon('file') }} 編輯方案</h1>
         <div class="sub">{{ l.name }}・{{ c.plan_name }}　只修改這一張方案，不影響學員的其他方案與方案範本。</div></div>
         <div class="cx-acts">{{ m.card_state(c) }}</div></div>
+    {% set langs = c.groups|map(attribute='key')|select('in', ['英文', '日文', '韓文'])|list %}
+    {% if langs|length > 1 and not ro %}<form method="post" class="cx-card" style="border-left:4px solid var(--warn)">{{ m.csrf() }}<input type="hidden" name="action" value="split">
+        <h2>{{ icon('layers') }} 這是合併方案（{{ langs|join('＋') }}）</h2>
+        <p class="cx-muted" style="margin:4px 0 10px">可拆成 {{ langs|length }} 張方案分開計算與編輯：期間、補課期限、請假設定照抄，各語言的科目、已上堂數、剩餘堂數與上課紀錄跟著搬過去。</p>
+        <button class="cx-btn dark">{{ icon('layers') }} 拆成 {{ langs|length }} 張方案</button></form>{% endif %}
     {% if errs %}<ul class="cx-errs">{% for e in errs %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
     <form method="post" class="cx-form">{{ m.csrf() }}
     <fieldset {{ 'disabled' if ro }} style="border:0;padding:0;margin:0">

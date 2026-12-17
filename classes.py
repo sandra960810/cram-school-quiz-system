@@ -994,7 +994,69 @@ def give_plan(c, lid, plan_id, start, end=None, quotas=None, by=None, gift=0, gi
         c.execute('UPDATE cards SET gift=?, gift_cloud=? WHERE id=?', (gift, gift_cloud, cid))
     extra = '、'.join(x for x in ((f'贈課 {gift} 堂' if gift else ''), (f'贈送雲端課 {gift_cloud} 堂' if gift_cloud else '')) if x)
     log(c, lid, '方案', f"新增方案「{p['name']}」（{start.isoformat()} ～ {end.isoformat() if end else '不限'}）" + (f'，{extra}' if extra else ''), by=by)
+    split_card(c, cid, by=by)   # 合併方案（英文＋日文等）自動拆成各語言一張
     return cid
+
+
+SPLIT_GROUPS = ('英文', '日文', '韓文')
+_NAME_HINTS = (('日文', re.compile(r'JPN|JP|日|N[1-5]', re.I)), ('韓文', re.compile(r'KOR|KR|TOPIK|韓', re.I)))
+
+
+def _split_names(name, keys):
+    """合併方案名稱（例如「TE全方位192堂+JPN5-N3」）依「+」拆成各語言的名稱；對不上時用「原名稱（語言）」。"""
+    parts = [x.strip() for x in re.split(r'[+＋]', name or '') if x.strip()]
+    out = {}
+    if len(parts) == len(keys):
+        for part in parts:
+            g = next((k for k, rx in _NAME_HINTS if rx.search(part)), '英文')
+            if g in keys and g not in out:
+                out[g] = part
+    if len(out) != len(keys):
+        out = {k: f'{name}（{k}）' for k in keys}
+    return out
+
+
+def split_card(c, card_id, by=None):
+    """把一張含多種語言的合併方案（例如英文＋日文）拆成每個語言一張方案（2026-12-17 使用者要求「這個方案是兩個方案，要分開，
+    每個方案都要可以單獨編輯」）。第一個語言留在原方案卡，其他語言各開一張新卡：期間、補課期限、請假設定照抄，
+    該語言的科目、已上堂數、調整過的剩餘堂數、一般贈課、報到與雲端觀看紀錄都搬過去；「雲端」分類的科目與贈送雲端課留在原卡。
+    回新卡的 id 清單（不需要拆時回 []）。"""
+    card = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
+    if not card:
+        return []
+    gmap = _grp_map(c)
+    rows = c.execute('SELECT * FROM card_subjects WHERE card_id=?', (card_id,)).fetchall()
+    order = {'英文': 0, '日文': 1, '韓文': 2}
+    keys = sorted({gmap.get(r['subject_id'], '') for r in rows} & set(SPLIT_GROUPS), key=lambda k: order[k])
+    if len(keys) < 2:
+        return []
+    names = _split_names(card['plan_name'], keys)
+    pools = {r['grp']: r['total'] for r in c.execute('SELECT grp, total FROM card_group_pools WHERE card_id=?', (card_id,))}
+    ggrp = gift_group(card, {k: 1 for k in keys})
+    sus_subj = {r['id']: r['subject_id'] for r in c.execute('SELECT s.id, co.subject_id FROM suspensions s JOIN courses co ON co.id=s.course_id')}
+    new_ids = []
+    for k in keys[1:]:
+        subs = [r['subject_id'] for r in rows if gmap.get(r['subject_id'], '') == k]
+        nid = c.execute('INSERT INTO cards (learner_id, plan_id, plan_name, start_date, end_date, cloud, can_leave, leave_max, active, '
+                        'created_at, created_by, makeup_end, note, pool, gift, gift_grp) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                        (card['learner_id'], card['plan_id'], names[k], card['start_date'], card['end_date'], card['cloud'], card['can_leave'],
+                         card['leave_max'], card['active'], card['created_at'], card['created_by'], card['makeup_end'], card['note'] or '',
+                         pools.get(k), (card['gift'] or 0) if ggrp == k else 0, '')).lastrowid
+        marks = ','.join('?' * len(subs))
+        c.execute(f'UPDATE card_subjects SET card_id=? WHERE card_id=? AND subject_id IN ({marks})', (nid, card_id, *subs))
+        c.execute(f'UPDATE attendance SET card_id=? WHERE card_id=? AND subject_id IN ({marks})', (nid, card_id, *subs))
+        c.execute(f'UPDATE cloud_views SET card_id=? WHERE card_id=? AND subject_id IN ({marks})', (nid, card_id, *subs))
+        for it in c.execute('SELECT rowid, * FROM suspension_items WHERE card_id=?', (card_id,)).fetchall():
+            if sus_subj.get(it['susp_id']) in subs:
+                c.execute('UPDATE suspension_items SET card_id=? WHERE rowid=?', (nid, it['rowid']))
+        for it in c.execute('SELECT * FROM extension_items WHERE card_id=?', (card_id,)).fetchall():
+            c.execute('INSERT INTO extension_items VALUES (?,?,?,?,?)', (it['ext_id'], nid, it['added'], it['before'], it['after']))
+        new_ids.append(nid)
+    c.execute('UPDATE cards SET plan_name=?, pool=?, gift=?, gift_grp=? WHERE id=?',
+              (names[keys[0]], pools.get(keys[0]), (card['gift'] or 0) if ggrp == keys[0] else 0, '', card_id))
+    c.execute('DELETE FROM card_group_pools WHERE card_id=?', (card_id,))
+    log(c, card['learner_id'], '方案', f"合併方案「{card['plan_name']}」拆成 " + '、'.join(f'「{names[k]}」' for k in keys) + ' 分開計算', by=by)
+    return new_ids
 
 
 def gift_from_form(fm):
@@ -2956,6 +3018,13 @@ def card_edit(lid, card_id):
         abort(404)
     cd = next(x for x in cards_of(lid, include_inactive=True) if x['id'] == card_id)
     errs = []
+    if request.method == 'POST' and request.form.get('action') == 'split':
+        with Tx() as c:
+            ids = split_card(c, card_id)
+        if ids:
+            admin.log_action('排課系統：拆分合併方案', f'學員 {lid} 方案 {card_id} → {ids}')
+            flash(f'已拆成 {len(ids) + 1} 張方案，每張可單獨編輯', 'ok')
+        return redirect(url_for('cls.learner_page', lid=lid) + '#plans')
     if request.method == 'POST':
         fm = request.form
         name = fm.get('plan_name', '').strip()[:100] or card['plan_name']
