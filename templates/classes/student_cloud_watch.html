@@ -27,7 +27,7 @@
             {% else %}
             <div class="cx-empty">{{ icon('monitor') }}<br>此影片於新視窗開啟。<br><a class="cx-btn go" href="{{ v.url }}" target="_blank" rel="noopener">開啟影片</a></div>
             {% endif %}
-            {% if seen and seen.counted %}<p class="cx-muted">已於 {{ seen.at[:16] }} 開始觀看（扣 1 堂），之後重看不再扣堂。</p>{% endif %}
+            {% if seen and seen.counted %}<p class="cx-muted">已於 {{ seen.at[:16] }} 開始觀看（{{ '使用贈送雲端課 1 堂' if seen.counted == 2 else '扣 1 堂' }}），之後重看不再扣堂。</p>{% endif %}
         {% else %}
         <div class="cs-start">
             <div class="cs-start-ic">{{ icon('monitor') }}</div>

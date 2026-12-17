@@ -77,8 +77,10 @@
         <span class="pk-row"><input type="number" name="len" min="1" max="520" inputmode="numeric" placeholder="依班別">
         <select name="unit"><option value="w">週</option><option value="m">個月</option><option value="d">天</option></select></span></label>
     <label class="cx-muted">結束日<input type="date" name="end"></label>
+    <label class="cx-muted pk-gift">贈課堂數<input type="text" name="gift" inputmode="numeric" placeholder="0"></label>
+    <label class="cx-muted pk-gift">贈送雲端課（僅限雲端課程）<input type="text" name="gift_cloud" inputmode="numeric" placeholder="0" title="僅限觀看雲端課程"></label>
 </div>
-<p class="cx-muted pk-hint">選擇班別後自動帶入期間；週數不同時直接修改期間或結束日即可。期間留空＝依班別設定，班別沒有期限則不設結束日。</p>
+<p class="cx-muted pk-hint">選擇班別後自動帶入期間；週數不同時直接修改期間或結束日即可。期間留空＝依班別設定，班別沒有期限則不設結束日。贈課依學生狀況填寫：「贈課堂數」實體、線上、雲端都能用；「贈送雲端課」僅限觀看雲端課程。</p>
 <script>
 (function () {
     var box = document.currentScript.previousElementSibling.previousElementSibling;

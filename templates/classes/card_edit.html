@@ -31,6 +31,17 @@
             {% if c.unlimited_names %}<p class="cx-muted">不限堂數的科目：{{ c.unlimited_names|join('、') }}</p>{% endif %}
             <p class="cx-muted">各科「改為不限堂數」「加入科目」請回學員頁的「調整科目堂數」。</p>
         </div>{% endif %}
+        <div class="cx-card" id="gift">
+            <h2>{{ icon('layers') }} 贈課</h2>
+            <div class="grid">
+                <div><label class="f">贈課堂數 <span class="cx-muted">（實體、線上、雲端都能用，加進剩餘堂數）</span></label>
+                    <input type="text" inputmode="numeric" name="gift" value="{{ request.form.gift if request.method == 'POST' else (card.gift or 0) }}"></div>
+                {% if c.groups|length > 1 %}<div><label class="f">贈課加在哪個語言</label><select name="gift_grp">{% for g in c.groups %}<option value="{{ g.key }}" {{ 'selected' if g.gift or g.key == card.gift_grp }}>{{ g.grp }}</option>{% endfor %}</select></div>{% endif %}
+                <div><label class="f">贈送雲端課堂數 <span class="cx-muted">（僅限觀看雲端課程，已使用 {{ c.gift_cloud_used }} 堂）</span></label>
+                    <input type="text" inputmode="numeric" name="gift_cloud" value="{{ request.form.gift_cloud if request.method == 'POST' else (card.gift_cloud or 0) }}"></div>
+            </div>
+            <p class="cx-muted">看雲端課程時先用「贈送雲端課」，用完才扣方案堂數；贈送雲端課不能用於實體或線上課。{% if not c.groups %}這張方案全部不限堂數，一般贈課不會另外計算。{% endif %}</p>
+        </div>
         <div class="cx-card">
             <h2>{{ icon('wrench') }} 請假與狀態</h2>
             <div class="grid">
@@ -41,7 +52,7 @@
             <label class="f">備註</label><input type="text" name="note" maxlength="300" value="{{ request.form.note if request.method == 'POST' else (card.note or '') }}" placeholder="例如：贈送 4 堂、延期原因">
         </div>
         <div class="cx-card">
-            <label class="f">修改原因 <span class="cx-muted">（修改期間、補課期限或剩餘堂數時必填，會記在學員紀錄）</span></label>
+            <label class="f">修改原因 <span class="cx-muted">（修改期間、補課期限、剩餘堂數或贈課時必填，會記在學員紀錄）</span></label>
             <input type="text" name="reason" maxlength="200" value="{{ request.form.reason or '' }}">
             {% if not ro %}<div style="margin-top:14px"><button class="cx-btn go">{{ icon('check-circle') }} 儲存這張方案</button></div>{% endif %}
         </div>

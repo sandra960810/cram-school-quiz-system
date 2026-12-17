@@ -203,6 +203,13 @@ def init_db():
             c.execute('ALTER TABLE cards ADD COLUMN makeup_end TEXT')
         if 'note' not in cols:
             c.execute("ALTER TABLE cards ADD COLUMN note TEXT DEFAULT ''")
+        # 贈課（2026-12-17 使用者要求「有些學生有贈課，依每個學生狀況不同；有時候送雲端課程，那些只能上雲端課」）：
+        # gift＝一般贈課（加進該語言的堂數池，實體、線上、雲端都能用；gift_grp 記哪個語言，單一語言方案留空）；
+        # gift_cloud＝贈送雲端課，只有看雲端課程時能用（gift_cloud_used 已用）
+        for col, typ in (('gift', 'INTEGER DEFAULT 0'), ('gift_grp', "TEXT DEFAULT ''"),
+                         ('gift_cloud', 'INTEGER DEFAULT 0'), ('gift_cloud_used', 'INTEGER DEFAULT 0')):
+            if col not in cols:
+                c.execute(f'ALTER TABLE cards ADD COLUMN {col} {typ}')
         for tb in ('plans', 'cards'):
             if 'leave_max' not in {r[1] for r in c.execute(f'PRAGMA table_info({tb})')}:
                 c.execute(f'ALTER TABLE {tb} ADD COLUMN leave_max INTEGER')
@@ -682,6 +689,10 @@ def cards_of(lid, include_inactive=False):
             c.close()
         d['attended'] = used - d['absent']
         d['can_makeup'] = d['absent_owed'] if d['state'] in ('on', 'makeup') else 0
+        d['gift'] = sum(g['gift'] for g in d['groups'])
+        d['gift_cloud'] = r['gift_cloud'] or 0
+        d['gift_cloud_used'] = r['gift_cloud_used'] or 0
+        d['gift_cloud_left'] = max(0, d['gift_cloud'] - d['gift_cloud_used'])
         d['unlimited'] = any(s['quota'] is None for s in d['subjects'])
         d['unlimited_names'] = [s['name'] for s in d['subjects'] if s['quota'] is None]
         out.append(d)
@@ -717,16 +728,34 @@ def group_pools(c, card, subs=None):
     else:
         over = {r['grp']: r['total'] for r in c.execute('SELECT grp, total FROM card_group_pools WHERE card_id=?', (card['id'],))}
     order = {'英文': 0, '日文': 1, '韓文': 2, '雲端': 9}
+    gkey = gift_group(card, groups)
+    gift = (card['gift'] or 0) if 'gift' in card.keys() else 0
     out = []
     for grp, g in sorted(groups.items(), key=lambda kv: (order.get(kv[0], 5), kv[0])):
         total = over[grp] if over.get(grp) is not None else g['quota']
-        out.append(dict(grp=grp or '其他', key=grp, total=total, used=g['used'], left=total - g['used']))
+        gf = gift if grp == gkey else 0
+        out.append(dict(grp=grp or '其他', key=grp, total=total + gf, used=g['used'], left=total + gf - g['used'], gift=gf))
     return out
+
+
+def gift_group(card, groups):
+    """一般贈課加在哪個語言的堂數池：gift_grp 有指定且方案有那個語言就用它，否則用第一個語言（英文、日文、韓文的順序）。"""
+    keys = list(groups)
+    if not keys:
+        return None
+    want = card['gift_grp'] if 'gift_grp' in card.keys() else ''
+    if want in keys:
+        return want
+    order = {'英文': 0, '日文': 1, '韓文': 2, '雲端': 9}
+    return sorted(keys, key=lambda k: (order.get(k, 5), k))[0]
 
 
 def set_group_total(c, card, grp, total):
     """工作人員調整某語言（或單一語言方案的整張卡）的總堂數。"""
-    if len(group_pools(c, card)) <= 1:
+    gs = group_pools(c, card)
+    gf = next((g['gift'] for g in gs if g['key'] == grp), 0) if len(gs) > 1 else sum(g['gift'] for g in gs)
+    total -= gf   # 存的是不含贈課的堂數，贈課另外加
+    if len(gs) <= 1:
         c.execute('UPDATE cards SET pool=? WHERE id=?', (total, card['id']))
     else:
         c.execute('INSERT OR REPLACE INTO card_group_pools (card_id, grp, total) VALUES (?,?,?)', (card['id'], grp, total))
@@ -945,8 +974,8 @@ def leave_limit(cards):
     return max([c.get('leave_max') or LEAVE_MAX_DEFAULT for c in cards if c['can_leave'] and c['state'] == 'on'] or [0])
 
 
-def give_plan(c, lid, plan_id, start, end=None, quotas=None, by=None):
-    """幫學員加一張方案卡：各科配額照方案，quotas（科目id→堂數，None＝不限）可以覆寫。"""
+def give_plan(c, lid, plan_id, start, end=None, quotas=None, by=None, gift=0, gift_cloud=0):
+    """幫學員加一張方案卡：各科配額照方案，quotas（科目id→堂數，None＝不限）可以覆寫；gift 一般贈課、gift_cloud 贈送雲端課堂數。"""
     p = c.execute('SELECT * FROM plans WHERE id=?', (plan_id,)).fetchone()
     if not p:
         return None
@@ -960,8 +989,20 @@ def give_plan(c, lid, plan_id, start, end=None, quotas=None, by=None):
         if quotas and s['subject_id'] in quotas:
             quota = quotas[s['subject_id']]
         c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,?,0)', (cid, s['subject_id'], quota))
-    log(c, lid, '方案', f"新增方案「{p['name']}」（{start.isoformat()} ～ {end.isoformat() if end else '不限'}）", by=by)
+    gift, gift_cloud = max(0, int(gift or 0)), max(0, int(gift_cloud or 0))
+    if gift or gift_cloud:
+        c.execute('UPDATE cards SET gift=?, gift_cloud=? WHERE id=?', (gift, gift_cloud, cid))
+    extra = '、'.join(x for x in ((f'贈課 {gift} 堂' if gift else ''), (f'贈送雲端課 {gift_cloud} 堂' if gift_cloud else '')) if x)
+    log(c, lid, '方案', f"新增方案「{p['name']}」（{start.isoformat()} ～ {end.isoformat() if end else '不限'}）" + (f'，{extra}' if extra else ''), by=by)
     return cid
+
+
+def gift_from_form(fm):
+    """表單的贈課堂數（空白＝0，限 0～999）。回 (一般贈課, 贈送雲端課)。"""
+    def num(k):
+        v = (fm.get(k) or '').strip()
+        return min(int(v), 999) if v.isdigit() else 0
+    return num('gift'), num('gift_cloud')
 
 
 
@@ -2857,7 +2898,7 @@ def learner_new():
                 added = False
                 if pid:
                     start, end = plan_dates_from_form(request.form)
-                    added = bool(give_plan(c, lid, pid, start, end))
+                    added = bool(give_plan(c, lid, pid, start, end, gift=gift_from_form(request.form)[0], gift_cloud=gift_from_form(request.form)[1]))
                     if added:
                         p = c.execute('SELECT name FROM plans WHERE id=?', (pid,)).fetchone()
                         if not vals['class_note']:
@@ -2935,6 +2976,11 @@ def card_edit(lid, card_id):
                 errs.append(f"{g['grp'] or '總'}剩餘堂數請填 0～999")
             elif int(raw) != g['left']:
                 lefts[g['key']] = int(raw)
+        g1, g2 = gift_from_form(fm)
+        ggrp = fm.get('gift_grp', card['gift_grp'] or '')
+        if g2 < (card['gift_cloud_used'] or 0):
+            errs.append(f"贈送雲端課已使用 {card['gift_cloud_used']} 堂，不能少於已使用的堂數")
+        changed_gift = g1 != (card['gift'] or 0) or g2 != (card['gift_cloud'] or 0) or (g1 and ggrp != (card['gift_grp'] or ''))
         if not sd:
             errs.append('請填開始日期')
         if sd and ed and ed < sd:
@@ -2947,8 +2993,8 @@ def card_edit(lid, card_id):
             errs.append('補課期限不能早於結束日期')
         changed_dates = (sd and sd.isoformat() != card['start_date']) or ((ed.isoformat() if ed else None) != card['end_date']) \
             or ((me.isoformat() if me else None) != card['makeup_end'])
-        if (changed_dates or lefts) and not reason:
-            errs.append('修改期間、補課期限或剩餘堂數請填原因')
+        if (changed_dates or lefts or changed_gift) and not reason:
+            errs.append('修改期間、補課期限、剩餘堂數或贈課請填原因')
         if not errs:
             changes = []
             with Tx() as c:
@@ -2961,6 +3007,9 @@ def card_edit(lid, card_id):
                 c.execute('UPDATE cards SET plan_name=?, start_date=?, end_date=?, makeup_end=?, can_leave=?, leave_max=?, active=?, note=? WHERE id=?',
                           (name, sd.isoformat(), ed.isoformat() if ed else None, me.isoformat() if me else None,
                            can_leave, lmax, active, note, card_id))
+                if changed_gift:
+                    c.execute('UPDATE cards SET gift=?, gift_grp=?, gift_cloud=? WHERE id=?', (g1, ggrp, g2, card_id))
+                    changes.append(f"贈課 {card['gift'] or 0} → {g1} 堂、贈送雲端課 {card['gift_cloud'] or 0} → {g2} 堂")
                 cur = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
                 for g in cd['groups']:
                     if g['key'] in lefts:
@@ -2998,7 +3047,8 @@ def learner_page(lid):
             if act == 'add_plan':
                 start, end = plan_dates_from_form(request.form)
                 pid = request.form.get('plan_id', type=int)
-                if give_plan(c, lid, pid, start, end):
+                g1, g2 = gift_from_form(request.form)
+                if give_plan(c, lid, pid, start, end, gift=g1, gift_cloud=g2):
                     flash('已加入方案', 'ok')
                     synced.append(lid)
                 else:
@@ -3666,7 +3716,14 @@ def cloud_videos(subject_ids=None, active_only=True):
 
 
 def cloud_charge(c, lid, video):
-    """第一次看某一回：找要扣的方案卡與科目。回 (card_id, subject_id, 是否扣堂, 錯誤訊息)。"""
+    """第一次看某一回：找要扣的方案卡與科目。回 (card_id, subject_id, 是否扣堂, 錯誤訊息)；
+    是否扣堂為 'gift' 時扣的是「贈送雲端課」（只能看雲端課程的贈課，先用它）。"""
+    if CLOUD_DEDUCT:
+        d = today().isoformat()
+        g = c.execute('SELECT id FROM cards WHERE learner_id=? AND active=1 AND start_date<=? AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?) '
+                      'AND COALESCE(gift_cloud,0) > COALESCE(gift_cloud_used,0) ORDER BY end_date IS NULL, end_date', (lid, d, d)).fetchone()
+        if g:
+            return g['id'], video['subject_id'], 'gift', None
     for r, subs, cloud_sub in cloud_cards(lid):
         sid = cloud_sub or (video['subject_id'] if video['subject_id'] in subs else None)
         if not sid:
@@ -3696,12 +3753,15 @@ def cloud_watch(lid, video):
         card_id, sid, deduct, err = cloud_charge(c, lid, video)
         if err:
             return False, err
-        if deduct:
+        if deduct == 'gift':
+            c.execute('UPDATE cards SET gift_cloud_used=COALESCE(gift_cloud_used,0)+1 WHERE id=?', (card_id,))
+        elif deduct:
             charge(c, card_id, sid, 1)
         c.execute('INSERT INTO cloud_views (learner_id, video_id, card_id, subject_id, counted, at) VALUES (?,?,?,?,?,?)',
-                  (lid, video['id'], card_id, sid, 1 if deduct else 0, now_str()))
-        log(c, lid, '雲端課程', f"觀看「{video['subject']} 第 {video['ep']} 回 {video['title']}」" + ('（扣 1 堂）' if deduct else ''), by='學生')
-    return True, '已扣 1 堂' if deduct else ''
+                  (lid, video['id'], card_id, sid, 2 if deduct == 'gift' else 1 if deduct else 0, now_str()))
+        log(c, lid, '雲端課程', f"觀看「{video['subject']} 第 {video['ep']} 回 {video['title']}」"
+            + ('（使用贈送雲端課 1 堂）' if deduct == 'gift' else '（扣 1 堂）' if deduct else ''), by='學生')
+    return True, '已使用贈送雲端課 1 堂' if deduct == 'gift' else '已扣 1 堂' if deduct else ''
 
 
 def _cloud_handout(fm, old):
@@ -4200,8 +4260,9 @@ def cloud_home(student_id):
         if cl:
             left = None if any(s['quota'] is None for c in cl for s in c['subjects'] if s['subject_id'] in smap and smap[s['subject_id']]['grp'] == '雲端') \
                 else sum(c['total_left'] for c in cl)
+    gift_cloud = sum(c['gift_cloud_left'] for c in cards_of(l['id']) if c['state'] in ('on', 'makeup')) if l else 0
     return render_template('classes/student_cloud.html', student=student, l=l, groups=groups, watched=watched, eligible=eligible,
-                           cloud_left=left, deduct=CLOUD_DEDUCT, demo=student.status == 'demo', search_text=video_search_text)
+                           cloud_left=left, gift_cloud=gift_cloud, deduct=CLOUD_DEDUCT, demo=student.status == 'demo', search_text=video_search_text)
 
 
 def _student_video(student, vid):

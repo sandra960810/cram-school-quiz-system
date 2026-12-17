@@ -19,6 +19,7 @@
     {% if l and eligible %}<div class="sa-stats">
         <div><b>{{ groups|map(attribute='vids')|map('length')|sum }}</b><span>可觀看影片</span></div>
         <div><b>{{ watched|length }}</b><span>已觀看</span></div>
+        {% if gift_cloud %}<div><b>{{ gift_cloud }}</b><span>贈送雲端課</span></div>{% endif %}
         {% if cloud_left is not none %}<div><b>{{ cloud_left }}</b><span>雲端剩餘堂數</span></div>{% endif %}
     </div>{% endif %}
     {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ msg }}</div>{% endfor %}{% endwith %}
