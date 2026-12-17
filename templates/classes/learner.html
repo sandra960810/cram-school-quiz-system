@@ -40,12 +40,13 @@
                 {% for c in cards %}
                 <div class="cx-plan {{ c.state }}">
                     <div class="cx-plan-h">
-                        <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.makeup_until %}・補課期間至 {{ c.makeup_until }}{% endif %}{% if c.can_leave %}・可請假（最多 {{ c.leave_max or 120 }} 天）{% endif %}</div></div>
-                        <div class="r">{{ m.card_state(c) }}</div>
+                        <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.makeup_until %}・補課期間至 {{ c.makeup_until }}{% endif %}{% if c.can_leave %}・可請假（最多 {{ c.leave_max or 120 }} 天）{% endif %}</div>
+                            {% if c.note %}<div class="when">備註：{{ c.note }}</div>{% endif %}</div>
+                        <div class="r">{{ m.card_state(c) }} <a class="cx-btn sm dark" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">{{ icon('pencil') }} {{ '檢視方案' if ro else '編輯方案' }}</a></div>
                     </div>
                     {{ m.quota_grid(c) }}
                     {% if not ro %}
-                    <details class="cx-more"><summary>調整這張方案</summary>
+                    <details class="cx-more"><summary>調整科目堂數</summary>
                         {% if c.has_pool %}<form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="pool"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
                             {% if c.groups|length > 1 %}<select name="grp" required aria-label="調整哪一種語言">{% for g in c.groups %}<option value="{{ g.key }}">{{ g.grp }}（目前剩 {{ g.left }}）</option>{% endfor %}</select>
                             <input type="text" name="left" inputmode="numeric" placeholder="剩餘改成幾堂" required>
@@ -62,17 +63,7 @@
                             <input type="text" name="quota" inputmode="numeric" placeholder="總堂數加幾堂（空白＝該科不限）">
                             <input type="text" name="reason" placeholder="原因（例如：贈課）">
                             <button class="cx-btn sm">加入科目</button></form>
-                        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="card_dates"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
-                            <input type="date" name="start" value="{{ c.start_date }}"><input type="date" name="end" value="{{ c.end_date or '' }}">
-                            <input type="text" name="reason" placeholder="原因（必填）" required>
-                            <button class="cx-btn sm">修改期限</button></form>
-                        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
-                            <button class="cx-btn sm" name="action" value="card_leave">{{ '關閉請假' if c.can_leave else '開放學生申請請假' }}</button></form>
-                        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="card_leave_max"><input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
-                            <label class="cx-muted">一次請假最多<input type="text" inputmode="numeric" name="leave_max" value="{{ c.leave_max or '' }}" placeholder="120" style="width:5em;margin:0 6px">天</label>
-                            <button class="cx-btn sm">設定請假天數</button></form>
-                        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="card" value="{{ c.id }}"><input type="hidden" name="anchor" value="#plans">
-                            <button class="cx-btn sm danger" name="action" value="card_off" onclick="return confirm('{{ '恢復' if not c.active else '停用' }}這張方案？')">{{ '恢復方案' if not c.active else '停用方案' }}</button></form>
+                        <p class="cx-muted">期間、補課期限、請假、停用與備註請按上方「編輯方案」。</p>
                     </details>{% endif %}
                 </div>
                 {% else %}<div class="cx-empty">尚無方案。請在下方加入方案，報到時才能扣堂。</div>{% endfor %}
@@ -81,7 +72,7 @@
                     <form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="add_plan"><input type="hidden" name="anchor" value="#plans">
                         {{ m.plan_picker(plans, today) }}
                         <div style="margin-top:10px"><button class="cx-btn go sm">加入方案</button></div></form>
-                    <p class="cx-muted">各科堂數依方案設定，加入後可在「調整這張方案」改。</p>
+                    <p class="cx-muted">各科堂數依方案設定，加入後可在「調整科目堂數」改。</p>
                 </details>{% endif %}
             </div>
 

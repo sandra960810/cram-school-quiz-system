@@ -1,0 +1,51 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}編輯方案｜{{ l.name }}｜排課選課{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.learner_page', lid=l.id) }}#plans">‹ 返回 {{ l.name }}</a>
+    <div class="cx-head"><div><h1>{{ icon('file') }} 編輯方案</h1>
+        <div class="sub">{{ l.name }}・{{ c.plan_name }}　只修改這一張方案，不影響學員的其他方案與方案範本。</div></div>
+        <div class="cx-acts">{{ m.card_state(c) }}</div></div>
+    {% if errs %}<ul class="cx-errs">{% for e in errs %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <form method="post" class="cx-form">{{ m.csrf() }}
+    <fieldset {{ 'disabled' if ro }} style="border:0;padding:0;margin:0">
+        <div class="cx-card">
+            <h2>{{ icon('calendar') }} 方案與期限</h2>
+            <label class="f">方案名稱</label><input type="text" name="plan_name" value="{{ request.form.plan_name or c.plan_name }}" maxlength="100">
+            <div class="grid">
+                <div><label class="f">開始日期</label><input type="date" name="start" value="{{ request.form.start or c.start_date }}" required></div>
+                <div><label class="f">結束日期 <span class="cx-muted">（空白＝不限期）</span></label><input type="date" name="end" value="{{ request.form.end if request.method == 'POST' else (c.end_date or '') }}"></div>
+                <div><label class="f">補課期限 <span class="cx-muted">（空白＝自動，方案期間的 {{ ratio }}%{% if c.makeup_auto %}：{{ c.makeup_auto }}{% endif %}）</span></label>
+                    <input type="date" name="makeup_end" value="{{ request.form.makeup_end if request.method == 'POST' else (card.makeup_end or '') }}"></div>
+            </div>
+        </div>
+        {% if c.groups %}<div class="cx-card">
+            <h2>{{ icon('layers') }} 剩餘堂數 <span class="r cx-muted">各語言分開計算</span></h2>
+            <div class="grid">{% for g in c.groups %}
+                <div><label class="f">{{ g.grp or '總' }}剩餘 <span class="cx-muted">（總 {{ g.total }}，已上 {{ g.used }}）</span></label>
+                    <input type="text" inputmode="numeric" name="left_{{ g.key }}" value="{{ request.form.get('left_' ~ g.key, g.left) }}"></div>{% endfor %}
+            </div>
+            {% if c.unlimited_names %}<p class="cx-muted">不限堂數的科目：{{ c.unlimited_names|join('、') }}</p>{% endif %}
+            <p class="cx-muted">各科「改為不限堂數」「加入科目」請回學員頁的「調整科目堂數」。</p>
+        </div>{% endif %}
+        <div class="cx-card">
+            <h2>{{ icon('wrench') }} 請假與狀態</h2>
+            <div class="grid">
+                <div><label class="f">學生線上請假</label><label style="font-weight:normal"><input type="checkbox" name="can_leave" value="1" {{ 'checked' if c.can_leave }}> 開放學生申請請假</label></div>
+                <div><label class="f">一次請假最多幾天</label><input type="text" inputmode="numeric" name="leave_max" value="{{ c.leave_max or '' }}" placeholder="{{ leave_default }}"></div>
+                <div><label class="f">方案狀態</label><select name="active"><option value="1" {{ 'selected' if c.active }}>使用中</option><option value="0" {{ 'selected' if not c.active }}>停用</option></select></div>
+            </div>
+            <label class="f">備註</label><input type="text" name="note" maxlength="300" value="{{ request.form.note if request.method == 'POST' else (card.note or '') }}" placeholder="例如：贈送 4 堂、延期原因">
+        </div>
+        <div class="cx-card">
+            <label class="f">修改原因 <span class="cx-muted">（修改期間、補課期限或剩餘堂數時必填，會記在學員紀錄）</span></label>
+            <input type="text" name="reason" maxlength="200" value="{{ request.form.reason or '' }}">
+            {% if not ro %}<div style="margin-top:14px"><button class="cx-btn go">{{ icon('check-circle') }} 儲存這張方案</button></div>{% endif %}
+        </div>
+    </fieldset>
+    </form>
+</div>
+{% endblock %}
