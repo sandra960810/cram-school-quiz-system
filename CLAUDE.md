@@ -772,6 +772,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 有畫面的改動要截圖看過（無頭 Chrome `--screenshot`）
 - 每個功能開一個 branch，開 PR 合併進 main，不要直接推 main
 - commit 訊息用繁體中文，說明「為什麼改」而不只是「改了什麼」
+- **確認按鈕不靠瀏覽器對話框**（2026-12-17 使用者反映「取消停課」按了沒反應：內建瀏覽器或擋掉對話框的瀏覽器 `confirm()` 直接回 false）：`static/confirm_btn.js`（由 `_app_head.html` 載入，後台與學生頁都有）把 `window.confirm` 換成「第一次按，按鈕變「再按一次確認」並在上方顯示提示，6 秒內再按同一顆才送出」。樣板照舊寫 `onclick="return confirm('…')"` 即可
 - **不要用行號範圍刪除大段程式碼**。曾經這樣移除 Test 3，結果把夾在中間的
   單字學習函式一起刪掉（PR #15 後的 hotfix 829156d）。用函式名稱定位
 
