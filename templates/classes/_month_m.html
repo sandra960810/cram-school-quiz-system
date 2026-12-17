@@ -80,7 +80,7 @@
         <div class="mw-co {{ ('cp' ~ campus_tone(co.places[0])) if is_on and co.places else ('cp' ~ campus_tone(branch)) }}">
             <div class="tm">{{ co.start }}<span>–{{ co.end }}</span></div>
             <div class="nm">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}{{ co.name }}{% endif %}{{ level_chip(row) }}</div>
-            <div class="sub">{{ co.teacher if co.teacher != '—' else '老師未定' }}</div>{% if co.book %}<div class="bk">{{ co.book }}</div>{% endif %}
+            <div class="sub">{{ co.teacher if co.teacher != '—' else '老師未定' }}</div><div class="bk">{{ co.book or '' }}</div>
             <div class="rm">{% if is_on %}<b>{{ co.rooms.get(online) or '<span class="no">會議室未設定</span>'|safe }}</b>{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}
                 {% if co.places %}{{ places(co) }}{% else %}<div class="pl pure">純線上</div>{% endif %}
             {% else %}教室 <b>{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</b>
@@ -88,7 +88,8 @@
             {% set nx = (row.cells|selectattr('day', 'ge', today)|first) if today else none %}{% set nx = nx or row.cells|last %}
             <ul class="mw-ss mw-next">{{ session(nx, row, edit) }}</ul>
             {% if row.cells|length > 1 %}<details class="mw-more"><summary>展開本月全部</summary>
-                <ul class="mw-ss">{% for c in row.cells if c.day != nx.day %}{{ session(c, row, edit) }}{% endfor %}</ul></details>{% endif %}
+                <ul class="mw-ss">{% for c in row.cells if c.day != nx.day %}{{ session(c, row, edit) }}{% endfor %}</ul></details>
+            {% else %}<div class="mw-more-pad" aria-hidden="true"></div>{% endif %}
         </div>
         {% endfor %}{% else %}<p class="cx-muted" style="text-align:center">無課程</p>{% endif %}
     </div>
