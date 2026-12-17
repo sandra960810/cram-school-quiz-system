@@ -1136,7 +1136,7 @@ r = amy.post(f'/admin/classes/course/{c_conv}/edit', data={'csrf': 'tok-amy', 'n
 _co = classes.course(c_conv)
 check(r.status_code == 302 and _co['rooms'] == {'線上': 'Zoom 1 號會議室', '台北站前校': 'A 教室'}, '課程設定可填各上課方式的教室與線上會議室')
 check('A 教室' in body(amy.get(f'/admin/classes/course/{c_conv}')), '課程頁顯示教室')
-check('列印週課表' in body(amy.get('/admin/classes/timetable', follow_redirects=True)), '課表頁有列印課表按鈕')
+check('timetable/print' in body(amy.get('/admin/classes/timetable', follow_redirects=True)), '課表頁有列印課表按鈕')
 _b = body(amy.get('/admin/classes/timetable/print?branch=台北站前校'))
 check('台北站前校課表' in _b and '測試會話' in _b and 'A 教室' in _b and '同步線上：<b style="color:var(--campus-on)">Zoom 1 號會議室</b>' in _b, '校區課表標出教室與同步線上會議室')
 check('測試文法' in _b and '教室未設定' in _b, '尚未設定教室的課標「教室未設定」')

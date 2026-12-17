@@ -71,11 +71,10 @@
 {% macro cols(sheet, branch, online, weekdays, edit=false, link=false) %}
 {% set is_on = branch == online %}
 {% set by = {} %}{% for sec in sheet %}{% set _ = by.update({sec.wd: sec}) %}{% endfor %}
-<div class="mw-tools"><button type="button" class="cx-btn sm" id="mw-all">全部展開</button><span class="cx-muted">卡片預設只顯示下一堂（本月已結束則顯示最後一堂），點「展開全部」看本月每一堂。</span></div>
 <div class="cx-daytabs cx-pills" id="mw-tabs">
     {% for i in range(7) %}<button type="button" class="cx-pill" data-d="{{ i }}">週{{ weekdays[i] }}<span class="n">{{ by[i].rows|length if i in by else 0 }}</span></button>{% endfor %}
 </div>
-<div class="mw cp{{ campus_tone(branch) }}" id="mw">
+<div class="mw cp{{ campus_tone(branch) }} {{ 'mw-on' if is_on }}" id="mw">
     {% for i in range(7) %}{% set sec = by.get(i) %}
     <div class="mw-day {{ 'today' if today is defined and today.weekday() == i }}" data-d="{{ i }}">
         <h3>週{{ weekdays[i] }}<small>{{ sec.rows|length if sec else 0 }} 門</small></h3>
@@ -90,7 +89,7 @@
                 {% if row.sync %}<div><span class="sync">＋線上{% if co.rooms.get(online) %} {{ co.rooms.get(online) }}{% endif %}</span>{{ join(co, link) }}</div>{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}{% endif %}{% endif %}</div>
             {% set nx = (row.cells|selectattr('day', 'ge', today)|first) if today else none %}{% set nx = nx or row.cells|last %}
             <ul class="mw-ss mw-next">{{ session(nx, row, edit) }}</ul>
-            {% if row.cells|length > 1 %}<details class="mw-more"><summary>展開本月全部</summary>
+            {% if row.cells|length > 1 %}<details class="mw-more"><summary>本月全部</summary>
                 <ul class="mw-ss">{% for c in row.cells if c.day != nx.day %}{{ session(c, row, edit) }}{% endfor %}</ul></details>
             {% else %}<div class="mw-more-pad" aria-hidden="true"></div>{% endif %}
         </div>
