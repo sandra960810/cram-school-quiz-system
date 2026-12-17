@@ -439,7 +439,7 @@ with app.app_context():
 check(q1('SELECT student_id FROM learners WHERE id=?', (lid,))['student_id'] == st_id, '學員記下 AI學習系統帳號')
 r = amy.get(f'/admin/students/{st_id}')
 html = body(r)
-check(r.status_code == 200 and '排課選課系統的購課' in html and '測試方案' in html, '開通審核頁列出購課')
+check(r.status_code == 200 and '選課系統開通' in html and '測試方案' in html and 'AI學習系統開通細項' in html, '開通審核頁以選課系統為主、列出方案，AI學習系統為細項')
 end_card = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
 check(end_card in html, '開通項目預先帶入方案的結束日')
 check('購課尚未開通' in body(amy.get(f'/admin/classes/learner/{lid}')), '學員頁提醒購課尚未開通')
@@ -1234,6 +1234,23 @@ check('審核測試甲' not in body(amy.get('/admin/classes/approvals')), '限�
 _admin_file_data['users']['amy'].pop('student_campuses')
 json.dump(_admin_file_data, open(admin_file, 'w', encoding='utf-8'))
 check(ro.get('/admin/classes/approvals').status_code == 200, '唯讀人員可以查看學員審核開通')
+
+print('審核開通以選課系統為主（2026-12-17）')
+_form = dict(csrf='tok-boss', student_no='AP001', name='審核測試甲', email='approve-test@example.com', phone='0912345678',
+             campus='新竹', courses='toeic', action='submit')
+_b = body(boss.post(f'/admin/students/{_ap_id}', data=_form))
+check('請先加入選課系統的方案' in _b, '沒有選課方案也沒有開通 AI 課程時不能送出')
+check('選課系統開通' in _b and '尚無對應的排課選課學員' in _b, '審核頁最上面是選課系統開通，尚無學員時提示建立')
+_pid = q1('SELECT id FROM plans WHERE active=1 ORDER BY id')['id']
+boss.post(f'/admin/students/{_ap_id}', data=dict(_form, plan_id=str(_pid), start=classes.today().isoformat()))
+_lr = q1('SELECT * FROM learners WHERE student_id=?', (_ap_id,))
+check(_lr is not None and _lr['branch'] == '新竹站前校' and _lr['student_no'] == 'AP001', '選了班別送出：依申請資料建立學員並連結帳號（校區換成全名）')
+check(_lr is not None and q1('SELECT 1 FROM cards WHERE learner_id=? AND plan_id=?', (_lr['id'], _pid)) is not None, '方案加進學員')
+with app.app_context():
+    _st = site.db.session.get(site.Student, _ap_id)
+    check(_st.status == 'review', '加入方案後送交管理者核准')
+_b = body(boss.get(f'/admin/students/{_ap_id}'))
+check('排課選課學員：審核測試甲' in _b, '審核頁顯示對應的學員與方案')
 
 print('關閉後')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))

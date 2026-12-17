@@ -1117,7 +1117,7 @@ def purchases_of_learner(lid):
 
 
 def purchases_for_student_open(student):
-    return purchases_for_student(student) if is_open() else []
+    return purchases_for_student(student) if (is_open() or staff_open()) else []   # 後台開放給工作人員時審核頁也依購課預先勾選
 
 
 def purchases_for_student(student):
@@ -1138,6 +1138,56 @@ def campus_of(branch):
 def branch_ok(branch):
     """校區工作人員只看得到自己校區的學員（2026-12-15 使用者要求，和 AI學習系統審核開通同一套設定）。"""
     return admin.campus_ok(campus_of(branch))
+
+
+# 審核開通以選課系統為主（2026-12-17 使用者說明「選課系統跟 AI學習系統現在是同一個系統，以選課系統作為主要功能，
+# 審核開通是開通選課系統，AI學習系統的開通是作為細項進行設定」）：審核頁（accounts.student_review）最上面是選課系統：
+# 對應的學員與方案，還沒有方案時直接在審核頁選班別加入（沒有學員就依申請資料建立並連結）；AI學習系統的考試與功能是下面的細項，
+# 依方案預先勾好。accounts.cls_review_hook 是這裡的接點。
+BRANCH_OF_CAMPUS = {v: k for k, v in CAMPUS_OF_BRANCH.items()}
+
+
+def approval_panel(student):
+    """審核頁的「選課系統」區塊資料；看不到排課選課（尚未開放）或示範帳號回 None。"""
+    if not student or getattr(student, 'status', '') == 'demo' or not can_see():
+        return None
+    l = learner_of_student(student)
+    cards = [x for x in cards_of(l['id']) if x['state'] != 'expired'] if l else []
+    return dict(learner=l, cards=cards, plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), today=today())
+
+
+def approval_apply(student, form, by=None):
+    """審核頁選了班別：加入方案（還沒有學員時依申請資料建立學員並連結帳號）。回 (訊息, 錯誤清單)，沒選班別回 ('', [])。"""
+    try:
+        pid = int(form.get('plan_id') or 0)
+    except ValueError:
+        pid = 0
+    if not pid or not can_see():
+        return '', []
+    p = q1('SELECT * FROM plans WHERE id=? AND active=1', (pid,))
+    if not p:
+        return '', ['找不到選擇的班別，請重新選擇']
+    l = learner_of_student(student)
+    email = (student.email or '').strip().lower()
+    if not l and email:
+        other = q1('SELECT id FROM learners WHERE lower(email)=?', (email,))
+        if other:
+            return '', [f'此電子郵件已有其他排課選課學員使用（學員編號 {other["id"]}），請至學員列表確認後再加入方案']
+    start, end = plan_dates_from_form(form)
+    gift, gift_cloud = gift_from_form(form)
+    with Tx() as c:
+        if l:
+            lid = l['id']
+        else:
+            lid = c.execute('INSERT INTO learners (student_no, name, email, phone, branch, class_note, status, student_id, created_at, created_by) '
+                            'VALUES (?,?,?,?,?,?,?,?,?,?)',
+                            (student.student_no or '', student.name or '', email, re.sub(r'\D', '', student.phone or ''),
+                             BRANCH_OF_CAMPUS.get(student.campus or '', student.campus or ''), p['name'], 'active', student.id,
+                             now_str(), by or who())).lastrowid
+            log(c, lid, '資料', '由學員審核開通建立學員（AI學習系統帳號同一人）', by=by)
+        give_plan(c, lid, pid, start, end, by=by, gift=gift, gift_cloud=gift_cloud)
+    admin.log_action('排課系統：審核開通加入方案', f'學員 {lid}：{p["name"]}')
+    return f'已開通選課系統方案「{p["name"]}」' + ('' if l else '（已建立學員）'), []
 
 
 def sync_ai_application(lid, by=None):
@@ -4474,3 +4524,4 @@ def register(app, db, deps):
     app.jinja_env.globals['cls_stop_notices'] = stop_notices
     import accounts
     accounts.purchase_hook = purchases_for_student_open
+    accounts.cls_review_hook = dict(panel=approval_panel, apply=approval_apply)
