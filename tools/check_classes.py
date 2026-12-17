@@ -1147,6 +1147,53 @@ check('會議 ID 444 555 6666' in _b and 'Zoom A' in _b and '台北站前</span>
 check(kate.get('/admin/classes/month').status_code in (302, 403), '教師不能進月課表')
 check('週課表' not in body(amy.get('/admin/classes/month')) or 'ms-views' not in body(amy.get('/admin/classes/month')), '月課表頁不再有週課表切換')
 check(kate.get('/admin/classes/timetable').status_code == 200 and '月課表（每堂進度）' not in body(kate.get('/admin/classes/timetable')), '教師照舊看自己任課的課表')
+print('贈課')
+_p = q1('SELECT p.id FROM plans p JOIN plan_subjects ps ON ps.plan_id=p.id WHERE p.active=1 GROUP BY p.id '
+        'HAVING SUM(ps.quota IS NULL)=0 AND COUNT(DISTINCT (SELECT grp FROM subjects WHERE id=ps.subject_id))=1 LIMIT 1')['id']
+with classes.Tx() as c:
+    _gl = c.execute("INSERT INTO learners (name, branch, status, created_at, created_by) VALUES ('贈課測試','台北站前校','active',?, 't')", (classes.now_str(),)).lastrowid
+    _gc = classes.give_plan(c, _gl, _p, T - timedelta(days=3), gift=4, gift_cloud=2, by='t')
+_g = next(x for x in classes.cards_of(_gl) if x['id'] == _gc)
+_base = sum(x['quota'] for x in _g['subjects'])
+check(_g['total_quota'] == _base + 4 and _g['gift'] == 4 and _g['gift_cloud_left'] == 2, '加方案時填贈課：一般贈課加進剩餘堂數、另記贈送雲端課')
+_sid = _g['subjects'][0]['subject_id']
+with classes.Tx() as c:
+    _vid = c.execute("INSERT INTO cloud_videos (subject_id, ep, title, url, active, created_at, created_by) VALUES (?,?,?,?,1,?,?)",
+                     (_sid, 99, '贈課測試影片', 'https://example.com/v', classes.now_str(), 't')).lastrowid
+    _vid2 = c.execute("INSERT INTO cloud_videos (subject_id, ep, title, url, active, created_at, created_by) VALUES (?,?,?,?,1,?,?)",
+                      (_sid, 98, '贈課測試影片2', 'https://example.com/v2', classes.now_str(), 't')).lastrowid
+    _vid3 = c.execute("INSERT INTO cloud_videos (subject_id, ep, title, url, active, created_at, created_by) VALUES (?,?,?,?,1,?,?)",
+                      (_sid, 97, '贈課測試影片3', 'https://example.com/v3', classes.now_str(), 't')).lastrowid
+_left0 = classes.cards_of(_gl)[0]['total_left']
+for v in (_vid, _vid2):
+    classes.cloud_watch(_gl, dict(classes.q1('SELECT v.*, s.name subject FROM cloud_videos v JOIN subjects s ON s.id=v.subject_id WHERE v.id=?', (v,))))
+_g = classes.cards_of(_gl)[0]
+check(_g['gift_cloud_left'] == 0 and _g['total_left'] == _left0 and q1('SELECT counted FROM cloud_views WHERE learner_id=? AND video_id=?', (_gl, _vid))['counted'] == 2,
+      '看雲端課程先用贈送雲端課，不扣方案堂數')
+classes.cloud_watch(_gl, dict(classes.q1('SELECT v.*, s.name subject FROM cloud_videos v JOIN subjects s ON s.id=v.subject_id WHERE v.id=?', (_vid3,))))
+check(classes.cards_of(_gl)[0]['total_left'] == _left0 - 1, '贈送雲端課用完後才扣方案堂數')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET gift_cloud=5 WHERE id=?', (_gc,))
+    _cid, _info = classes.usable_card(c, _gl, _sid, T, _left0 + 1)
+check(_cid is None, '贈送雲端課不能用於實體或線上課（報到只看方案堂數＋一般贈課）')
+with classes.Tx() as c:
+    _card = c.execute('SELECT * FROM cards WHERE id=?', (_gc,)).fetchone()
+    classes.set_group_total(c, _card, classes.group_pools(c, _card)[0]['key'], 10)
+check(classes.cards_of(_gl)[0]['total_quota'] == 10 and classes.cards_of(_gl)[0]['gift'] == 4, '工作人員改總堂數時贈課照算、不重複加')
+_cd = q1('SELECT * FROM cards WHERE id=?', (_gc,))
+r = amy.post(f"/admin/classes/learner/{_gl}/card/{_gc}", data=dict(csrf='tok-amy', plan_name=_cd['plan_name'], start=_cd['start_date'], end=_cd['end_date'] or '',
+             active='1', gift='6', gift_cloud='5', reason=''), follow_redirects=True)
+check(q1('SELECT gift FROM cards WHERE id=?', (_gc,))['gift'] == 4 and '請填原因' in body(r), '修改贈課沒寫原因被擋下')
+_l1 = classes.cards_of(_gl)[0]['total_left']
+amy.post(f"/admin/classes/learner/{_gl}/card/{_gc}", data=dict(csrf='tok-amy', plan_name=_cd['plan_name'], start=_cd['start_date'], end=_cd['end_date'] or '',
+         active='1', gift='6', gift_cloud='1', reason='主管加贈'))
+check(q1('SELECT gift FROM cards WHERE id=?', (_gc,))['gift'] == 4, '贈送雲端課不能改成少於已使用的堂數')
+amy.post(f"/admin/classes/learner/{_gl}/card/{_gc}", data=dict(csrf='tok-amy', plan_name=_cd['plan_name'], start=_cd['start_date'], end=_cd['end_date'] or '',
+         active='1', gift='6', gift_cloud='5', reason='主管加贈'))
+check(classes.cards_of(_gl)[0]['total_left'] == _l1 + 2 and classes.cards_of(_gl)[0]['gift_cloud_left'] == 3, '編輯方案頁修改贈課堂數與贈送雲端課')
+_b = body(amy.get(f'/admin/classes/learner/{_gl}'))
+check('含贈課 6 堂' in _b and '贈送雲端課 5 堂' in _b, '學員頁方案標出贈課')
+check('name="gift"' in body(amy.get('/admin/classes/learner/new')) and 'name="gift_cloud"' in body(amy.get(f'/admin/classes/learner/{_gl}')), '新增學員、加方案都有贈課欄位')
 print('關閉後')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))
 check(not classes.is_open() and app.test_client().get('/classes/1').status_code == 404, '擁有者關閉後學生端又打不開')
