@@ -9,10 +9,12 @@
 <div class="cx">
     <div class="cx-head">
         <div><h1>{{ icon('calendar') }} 課表</h1>
-            <div class="sub">每月印給學生與老師的課表，課程資料與週課表同步。第幾堂由系統自動計算（停課不算），格子內僅需填教材進度。</div></div>
-        <div class="cx-acts"><a class="cx-btn go" href="{{ url_for('cls.month_page', branch=branch, month=month_key, print=1) }}">{{ icon('printer') }} 列印月課表</a></div>
+            <div class="sub">依校區、依月份列出每門課每個上課日的第幾堂與教材進度（停課不算堂數），格子內僅需填教材進度；點選課名可查看課程資訊。</div></div>
+        <div class="cx-acts"><a class="cx-btn" href="{{ url_for('cls.month_page', branch=branch, month=month_key, print=1) }}">{{ icon('printer') }} 列印月課表</a>
+            <a class="cx-btn" href="{{ url_for('cls.timetable_print', branch=branch) }}">{{ icon('printer') }} 列印週課表</a>
+            <a class="cx-btn" href="{{ url_for('cls.signsheets') }}">{{ icon('printer') }} 實體簽到表</a>
+            {% if edit %}<a class="cx-btn go" href="{{ url_for('cls.course_edit') }}">＋ 新增課程</a>{% endif %}</div>
     </div>
-    {{ mm.view_tabs('month', branch) }}
     <form class="cx-filter ms-bar" method="get">
         <select name="branch" onchange="this.form.submit()" aria-label="校區">{% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if branch == b.name }}>{{ b.name }}</option>{% endfor %}
             <option value="{{ online }}" {{ 'selected' if branch == online }}>線上</option></select>
@@ -23,7 +25,7 @@
     </form>
     {{ mm.legend(levels, campus_names if branch == online else none) }}
     {% if sheet %}
-    <div class="ms-wrap">{{ mm.table(sheet, branch, online, weekdays, edit) }}</div>
+    <div class="ms-wrap">{{ mm.table(sheet, branch, online, weekdays, edit, link) }}</div>
     {% if edit %}<div class="cx-muted ms-saved" id="ms-saved" aria-live="polite">進度輸入後自動儲存（停止輸入約 1 秒即存檔）。</div>{% endif %}
     {% else %}
     <div class="cx-card cx-muted">{{ branch }}本月沒有課程。</div>

@@ -197,6 +197,12 @@ def init_db():
         if 'day' not in {r[1] for r in c.execute('PRAGMA table_info(course_units)')}:
             # 講義依上課日期上傳（2026-12-16 使用者要求「老師上傳講義要自己依照日期上傳」）；舊的單元沒有日期＝每堂都適用
             c.execute("ALTER TABLE course_units ADD COLUMN day TEXT DEFAULT ''")
+        cols = {r[1] for r in c.execute('PRAGMA table_info(cards)')}
+        # 每張方案可單獨設定補課期限與備註（2026-12-17 使用者要求「學生每個方案要可以單獨設定、單編輯該方案期限等」）
+        if 'makeup_end' not in cols:
+            c.execute('ALTER TABLE cards ADD COLUMN makeup_end TEXT')
+        if 'note' not in cols:
+            c.execute("ALTER TABLE cards ADD COLUMN note TEXT DEFAULT ''")
         for tb in ('plans', 'cards'):
             if 'leave_max' not in {r[1] for r in c.execute(f'PRAGMA table_info({tb})')}:
                 c.execute(f'ALTER TABLE {tb} ADD COLUMN leave_max INTEGER')
@@ -419,15 +425,17 @@ def suspended(course_id, day):
 # 方案結束日之後再給「方案期間的一半」當補課期間，期間內照樣可以報到扣堂、雲端補課、看雲端課程、選課；不能再請假延長。
 MAKEUP_RATIO = 0.5
 # SQL：方案卡最後可用的日期（結束日＋補課期間；沒有結束日＝不限）
-CARD_UNTIL = ("COALESCE(date(cards.end_date, '+' || CAST((julianday(cards.end_date) - julianday(cards.start_date)) * %s AS INTEGER) || ' days'), "
+CARD_UNTIL = ("COALESCE(cards.makeup_end, date(cards.end_date, '+' || CAST((julianday(cards.end_date) - julianday(cards.start_date)) * %s AS INTEGER) || ' days'), "
               "cards.end_date)" % MAKEUP_RATIO)
 
 
-def makeup_until(start, end):
-    """方案卡補課期間的最後一天（date）；沒有結束日回 None。"""
+def makeup_until(start, end, override=None):
+    """方案卡補課期間的最後一天（date）；沒有結束日回 None。override＝工作人員為這張方案單獨設定的補課期限。"""
     sd, ed = pdate(start), pdate(end)
     if not ed:
         return None
+    if pdate(override):
+        return pdate(override)
     days = int(max(0, (ed - sd).days) * MAKEUP_RATIO) if sd else 0
     return ed + timedelta(days=days)
 
@@ -649,8 +657,9 @@ def cards_of(lid, include_inactive=False):
         d['subjects'] = [x for x in subs if not x['lent']]
         d['lent'] = [x for x in subs if x['lent'] and x['used']]
         sd, ed = pdate(r['start_date']), pdate(r['end_date'])
-        mu = makeup_until(r['start_date'], r['end_date'])
+        mu = makeup_until(r['start_date'], r['end_date'], r['makeup_end'])
         d['makeup_until'] = mu.isoformat() if mu else None
+        d['makeup_auto'] = (lambda a: a.isoformat() if a else None)(makeup_until(r['start_date'], r['end_date']))
         d['state'] = ('off' if not r['active'] else 'soon' if sd and sd > t else 'on' if not ed or ed >= t
                       else 'makeup' if mu and mu >= t else 'expired')
         d['days_left'] = (ed - t).days if ed else None
@@ -2025,6 +2034,9 @@ def teacher_may(co):
 @bp.route('/admin/classes/timetable')
 @staff_only
 def timetable():
+    # 課表管理只留月課表（2026-12-17 使用者要求「留月課表就好」）：工作人員一律到月課表；教師不能用月課表，照舊看自己任課的課
+    if not admin.is_teacher():
+        return redirect(url_for('cls.month_page', branch=request.args.get('branch') or None))
     f, cos = _course_filters()
     tid = admin.own_teacher_id()
     if tid is not None:      # 教師只看到自己的課
@@ -2202,7 +2214,7 @@ def month_page():
     nxt = (first + timedelta(days=32)).replace(day=1).strftime('%Y-%m')
     note = (q1('SELECT value FROM settings WHERE key=?', (key,)) or {'value': ''})['value']
     tpl = 'classes/month_print.html' if request.args.get('print') else 'classes/month.html'
-    return render_template(tpl, sheet=month_sheet(br, ym), branch=br, ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
+    return render_template(tpl, sheet=month_sheet(br, ym), branch=br, print_branch=br, link=not request.args.get('print'), ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
                            branches=branches(), online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note,
                            campus=campus_info(br) if br != ONLINE else None,
                            campus_names=[b['name'] for b in branches()],
@@ -2888,6 +2900,88 @@ def learner_edit(lid):
                 flash(msg, 'ok')
             return redirect(url_for('cls.learner_page', lid=lid))
     return render_template('classes/learner_edit.html', v=vals, errs=errs, branches=branches(), statuses=LEARNER_STATUS, new=False, lid=lid)
+
+
+@bp.route('/admin/classes/learner/<int:lid>/card/<int:card_id>', methods=['GET', 'POST'])
+@staff_only
+def card_edit(lid, card_id):
+    """單獨編輯學員的某一張方案（2026-12-17 使用者要求「學生每個方案要可以單獨設定、單編輯該方案期限等」）：
+    方案名稱、期間、補課期限、各語言剩餘堂數、請假、狀態、備註一頁改完；改期間或堂數要寫原因，全部記在學員紀錄。"""
+    r = learner(lid)
+    if not r or not branch_ok(r['branch']):
+        abort(404)
+    card = q1('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid))
+    if not card:
+        abort(404)
+    cd = next(x for x in cards_of(lid, include_inactive=True) if x['id'] == card_id)
+    errs = []
+    if request.method == 'POST':
+        fm = request.form
+        name = fm.get('plan_name', '').strip()[:100] or card['plan_name']
+        sd, ed = pdate(fm.get('start')), pdate(fm.get('end'))
+        me_raw = fm.get('makeup_end', '').strip()
+        me = pdate(me_raw) if me_raw else None
+        reason = fm.get('reason', '').strip()[:200]
+        note = fm.get('note', '').strip()[:300]
+        can_leave = 1 if fm.get('can_leave') else 0
+        lmax = leave_max_of(fm.get('leave_max'))
+        active = 1 if fm.get('active') == '1' else 0
+        lefts = {}
+        for g in cd['groups']:
+            raw = fm.get('left_' + g['key'], '').strip()
+            if raw == '':
+                continue
+            if not raw.isdigit() or int(raw) > 999:
+                errs.append(f"{g['grp'] or '總'}剩餘堂數請填 0～999")
+            elif int(raw) != g['left']:
+                lefts[g['key']] = int(raw)
+        if not sd:
+            errs.append('請填開始日期')
+        if sd and ed and ed < sd:
+            errs.append('結束日期不能早於開始日期')
+        if me_raw and not me:
+            errs.append('補課期限日期不正確')
+        if me and not ed:
+            errs.append('不限期的方案不需要補課期限')
+        elif me and ed and me < ed:
+            errs.append('補課期限不能早於結束日期')
+        changed_dates = (sd and sd.isoformat() != card['start_date']) or ((ed.isoformat() if ed else None) != card['end_date']) \
+            or ((me.isoformat() if me else None) != card['makeup_end'])
+        if (changed_dates or lefts) and not reason:
+            errs.append('修改期間、補課期限或剩餘堂數請填原因')
+        if not errs:
+            changes = []
+            with Tx() as c:
+                if name != card['plan_name']:
+                    changes.append(f"名稱「{card['plan_name']}」→「{name}」")
+                if changed_dates:
+                    changes.append(f"期間 {card['start_date']}～{card['end_date'] or '不限'} → {sd}～{ed or '不限'}")
+                    if (me.isoformat() if me else None) != card['makeup_end']:
+                        changes.append(f"補課期限 {card['makeup_end'] or '自動'} → {me or '自動'}")
+                c.execute('UPDATE cards SET plan_name=?, start_date=?, end_date=?, makeup_end=?, can_leave=?, leave_max=?, active=?, note=? WHERE id=?',
+                          (name, sd.isoformat(), ed.isoformat() if ed else None, me.isoformat() if me else None,
+                           can_leave, lmax, active, note, card_id))
+                cur = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
+                for g in cd['groups']:
+                    if g['key'] in lefts:
+                        set_group_total(c, cur, g['key'], g['used'] + lefts[g['key']])
+                        changes.append(f"{g['grp'] or '總'}剩餘 {max(0, g['left'])} → {lefts[g['key']]} 堂")
+                if can_leave != (card['can_leave'] or 0) or lmax != card['leave_max']:
+                    changes.append(f"請假{'開放' if can_leave else '關閉'}（最多 {lmax or LEAVE_MAX_DEFAULT} 天）")
+                if active != card['active']:
+                    changes.append('恢復方案' if active else '停用方案')
+                if note != (card['note'] or ''):
+                    changes.append('修改備註')
+                if changes:
+                    log(c, lid, '方案', f"編輯方案「{name}」：" + '；'.join(changes) + (f'（原因：{reason}）' if reason else ''))
+            admin.log_action('排課系統：編輯學員方案', f'學員 {lid} 方案 {card_id}')
+            flash('已儲存方案設定' if changes else '沒有變更', 'ok')
+            msg = sync_ai_application(lid)
+            if msg:
+                flash(msg, 'ok')
+            return redirect(url_for('cls.learner_page', lid=lid) + '#plans')
+    return render_template('classes/card_edit.html', l=r, c=cd, card=dict(card), errs=errs, leave_default=LEAVE_MAX_DEFAULT,
+                           ratio=int(MAKEUP_RATIO * 100))
 
 
 @bp.route('/admin/classes/learner/<int:lid>', methods=['GET', 'POST'])

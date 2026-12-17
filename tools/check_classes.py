@@ -133,9 +133,9 @@ pages = ['/admin/', '/admin/classes', '/admin/classes/timetable', '/admin/classe
          '/admin/classes/learners/import/template.csv', '/admin/classes/settings', '/admin/classes/breaks', '/admin/classes/leaves',
          '/admin/classes?day=' + (T + timedelta(days=1)).isoformat(), '/admin/classes/timetable?state=all&branch=線上']
 for u in pages:
-    r = amy.get(u)
+    r = amy.get(u, follow_redirects=True)
     check(r.status_code == 200, '工作人員開 ' + u)
-r = ro.get('/admin/classes/timetable')
+r = ro.get('/admin/classes/timetable', follow_redirects=True)
 check(r.status_code == 200 and '新增課程' not in body(r), '唯讀人員看得到課表、沒有新增按鈕')
 check('排課選課' in body(amy.get('/admin/')), '後台首頁有「排課選課」區塊')
 check(app.test_client().get('/admin/classes').status_code in (302, 401, 403), '沒登入不能進排課選課後台')
@@ -571,6 +571,26 @@ stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_conv, day=(T -
 r = stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_conv, day=(T - timedelta(days=14)).isoformat()), follow_redirects=True)
 check(left('Conversation') == 0 and '堂數不足' in body(r), '堂數用完時改雲端補課被擋下並說明')
 
+print('單獨編輯方案')
+_cd = q1('SELECT * FROM cards WHERE id=?', (card['id'],))
+r = amy.get(f"/admin/classes/learner/{lid}/card/{card['id']}")
+check(r.status_code == 200 and '編輯方案' in body(r) and '補課期限' in body(r), '每張方案有單獨的編輯頁')
+check(f"/admin/classes/learner/{lid}/card/{card['id']}" in body(amy.get(f'/admin/classes/learner/{lid}')), '學員頁每張方案有「編輯方案」')
+r = amy.post(f"/admin/classes/learner/{lid}/card/{card['id']}", data=dict(csrf='tok-amy', plan_name=_cd['plan_name'], start=_cd['start_date'],
+             end=_cd['end_date'] or '', makeup_end=(classes.pdate(_cd['end_date']) + timedelta(days=200)).isoformat(), active='1', reason=''), follow_redirects=True)
+check(q1('SELECT makeup_end FROM cards WHERE id=?', (card['id'],))['makeup_end'] is None and '請填原因' in body(r), '改補課期限沒寫原因被擋下')
+_me = (classes.pdate(_cd['end_date']) + timedelta(days=200)).isoformat()
+amy.post(f"/admin/classes/learner/{lid}/card/{card['id']}", data=dict(csrf='tok-amy', plan_name=_cd['plan_name'] + '（加贈）', start=_cd['start_date'],
+         end=_cd['end_date'] or '', makeup_end=_me, active='1', can_leave='1' if _cd['can_leave'] else '', leave_max=str(_cd['leave_max'] or ''),
+         note='贈送補課', reason='主管核准'))
+_cd2 = q1('SELECT * FROM cards WHERE id=?', (card['id'],))
+check(_cd2['makeup_end'] == _me and _cd2['plan_name'].endswith('（加贈）') and _cd2['note'] == '贈送補課', '單獨修改這張方案的名稱、補課期限、備註')
+check(next(x for x in classes.cards_of(lid, True) if x['id'] == card['id'])['makeup_until'] == _me, '補課期限採用單獨設定的日期')
+check(q1("SELECT 1 FROM logs WHERE learner_id=? AND text LIKE '%編輯方案%主管核准%'", (lid,)), '編輯方案記在學員紀錄')
+check(ro.post(f"/admin/classes/learner/{lid}/card/{card['id']}", data=dict(csrf='tok-ro', plan_name='x', start=_cd['start_date'], active='1')).status_code in (302, 403)
+      and q1('SELECT plan_name FROM cards WHERE id=?', (card['id'],))['plan_name'] != 'x', '唯讀人員不能編輯方案')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET plan_name=?, makeup_end=NULL, note=? WHERE id=?', (_cd['plan_name'], '', card['id']))
 print('請假與停課延期')
 end0 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='7'))
@@ -678,7 +698,7 @@ with classes.Tx() as cx:
                (lid, c_conv, past, '台北站前校', classes.now_str(), 'test'))
 r = amy.get(f'/admin/classes/signsheets?day={day}')
 check(r.status_code == 200 and '測試會話' in body(r), '實體簽到表頁列出當天有實體上課的課程')
-check('實體簽到表' in body(amy.get('/admin/classes/timetable')), '課表有「實體簽到表」入口')
+check('實體簽到表' in body(amy.get('/admin/classes/timetable', follow_redirects=True)), '課表有「實體簽到表」入口')
 co_ = classes.course(c_conv)
 names = [x['name'] for x in classes.sign_default(co_, T)]
 lname = q1('SELECT name FROM learners WHERE id=?', (lid,))['name']
@@ -860,7 +880,7 @@ for path in ('/admin/classes/suspensions', '/admin/classes/breaks'):
 check('補課建立' not in amy.get('/admin/classes/suspensions').get_data(as_text=True), '側邊選單不再有「補課建立」')
 for g in ('教務設定', '學員管理', '出缺管理', '系統設定', '課程報到', '出席查詢', '停課管理', '請假審核'):
     check(g in body(r), f'後台選單有「{g}」')
-r = amy.get('/admin/classes/timetable')
+r = amy.get('/admin/classes/timetable', follow_redirects=True)
 for g in ('課表管理', '科目建立', '方案建立', '雲端課程'):
     check(g in body(r), f'教務設定有「{g}」')
 check(amy.get('/admin/classes/subjects').status_code == 200 and '科目建立' in body(amy.get('/admin/classes/subjects')), '科目建立頁')
@@ -1055,7 +1075,7 @@ r = amy.post(f'/admin/classes/course/{c_conv}/edit', data={'csrf': 'tok-amy', 'n
 _co = classes.course(c_conv)
 check(r.status_code == 302 and _co['rooms'] == {'線上': 'Zoom 1 號會議室', '台北站前校': 'A 教室'}, '課程設定可填各上課方式的教室與線上會議室')
 check('A 教室' in body(amy.get(f'/admin/classes/course/{c_conv}')), '課程頁顯示教室')
-check('列印課表' in body(amy.get('/admin/classes/timetable')), '課表頁有列印課表按鈕')
+check('列印週課表' in body(amy.get('/admin/classes/timetable', follow_redirects=True)), '課表頁有列印課表按鈕')
 _b = body(amy.get('/admin/classes/timetable/print?branch=台北站前校'))
 check('台北站前校課表' in _b and '測試會話' in _b and 'A 教室' in _b and '同步線上：<b style="color:var(--campus-on)">Zoom 1 號會議室</b>' in _b, '校區課表標出教室與同步線上會議室')
 check('測試文法' in _b and '教室未設定' in _b, '尚未設定教室的課標「教室未設定」')
@@ -1114,22 +1134,19 @@ r = amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北�
                                           'day': _day.isoformat(), 'text': 'Unit 3-1'}, headers={'X-Requested-With': 'fetch'})
 check(r.status_code == 200 and classes.q1('SELECT text FROM session_notes WHERE course_id=? AND day=?', (c_conv, _day.isoformat()))['text'] == 'Unit 3-1',
       '月課表：進度輸入後自動儲存')
-_b = body(amy.get(f'/admin/classes/timetable?week={_day.isoformat()}'))
-check('Unit 3-1' in _b and '堂' in _b and f'{_day.month}/{_day.day}' in _b and '上一週' in _b, '週課表：顯示那一週的日期、第幾堂與進度')
-check('Unit 3-1' not in body(amy.get(f'/admin/classes/timetable?week={(_day + timedelta(days=7)).isoformat()}')), '週課表：換週後顯示該週的進度')
+r = amy.get('/admin/classes/timetable?branch=台北站前校')
+check(r.status_code == 302 and '/admin/classes/month' in r.headers['Location'], '課表管理只留月課表：工作人員開課表直接到月課表')
+_b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}'))
+check(f'/admin/classes/course/{c_conv}"' in _b and 'ms-link' in _b, '月課表的課名可點進課程資訊')
+check('ms-link' not in body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&print=1')), '列印的月課表課名不是連結')
 amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北站前校', 'month': _ym, 'action': 'month_note', 'text': '12/27 多益模考'})
 _b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&print=1'))
 check('Unit 3-1' in _b and '12/27 多益模考' in _b and 'window.print' in _b and '返回' in _b, '月課表列印頁：印出進度與本月公告')
 _b = body(amy.get(f'/admin/classes/month?branch=線上&month={_ym}&print=1'))
 check('會議 ID 444 555 6666' in _b and 'Zoom A' in _b and '台北站前</span> A 教室' in _b, '線上月課表：Zoom 會議室附會議 ID 密碼與同步的實體校區教室')
 check(kate.get('/admin/classes/month').status_code in (302, 403), '教師不能進月課表')
-_b = body(amy.get('/admin/classes/timetable'))
-check('月課表（每堂進度）' in _b and '/admin/classes/month' in _b, '課表管理頁可切換週課表與月課表')
-check('週課表' in body(amy.get('/admin/classes/month')), '月課表頁可切回週課表')
-check('月課表（每堂進度）' not in body(kate.get('/admin/classes/timetable')), '教師的課表頁不顯示月課表切換')
-_co = classes.course(c_conv)
-_b = body(amy.get('/admin/classes/timetable'))
-check('cx-room' in _b and (('教室未設定' in _b) or any(v for k, v in _co['rooms'].items() if k != '線上')), '週課表的校區標籤後面標出教室（未設定的標「教室未設定」）')
+check('週課表' not in body(amy.get('/admin/classes/month')) or 'ms-views' not in body(amy.get('/admin/classes/month')), '月課表頁不再有週課表切換')
+check(kate.get('/admin/classes/timetable').status_code == 200 and '月課表（每堂進度）' not in body(kate.get('/admin/classes/timetable')), '教師照舊看自己任課的課表')
 print('關閉後')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))
 check(not classes.is_open() and app.test_client().get('/classes/1').status_code == 404, '擁有者關閉後學生端又打不開')
