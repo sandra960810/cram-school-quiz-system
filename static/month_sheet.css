@@ -168,6 +168,10 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 .mw-co .nm { height: 2.7em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .mw-co .sub, .mw-co .bk { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mw-co .bk { height: 1.35em; }
-.mw-co .rm { height: 6.6em; overflow: hidden; }
+.mw-co .rm { height: 8.4em; overflow: hidden; }
 .mw-co .mw-next li { min-height: 4.2em; box-sizing: border-box; }
 .mw-more-pad { height: 26px; }
+/* 進入線上會議室（2026-12-17） */
+.ms-join { display: inline-block; margin: 4px 0 2px; padding: 3px 12px; border-radius: 999px; background: var(--campus-on); color: #fff; font-size: 12px; font-weight: 700; text-decoration: none; }
+.ms-join:hover { filter: brightness(1.1); }
+@media print { .ms-join { display: none; } }
