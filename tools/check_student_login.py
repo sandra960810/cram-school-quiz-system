@@ -208,6 +208,34 @@ try:
     accounts._fails.clear()
     check('已使用或已失效' in app.test_client().get(path).get_data(as_text=True), '同一個連結用過就失效')
     check('不正確' in app.test_client().get('/reset/abc').get_data(as_text=True), '亂打的連結不能用')
+    # 補習班建立、尚未設定密碼的帳號（櫃台建檔、舊系統移植）：登入提示用忘記密碼，收信設定後可登入
+    PH = f'placeholder.{tag}@example.com'
+    with app.app_context():
+        ph = Student(token=secrets.token_urlsafe(24), name='移植學員', student_no=f'P{tag}', email=PH,
+                     phone='0912345678', campus='台北', courses='["toeic"]', status='pending')
+        db.session.add(ph)
+        db.session.commit()
+        ph_id = ph.id
+    accounts._fails.clear()
+    r = login(app.test_client(), PH, 'whatever1')
+    check('尚未設定密碼' in r.get_data(as_text=True) and '忘記密碼' in r.get_data(as_text=True),
+          '尚未設定密碼的帳號登入時提示以「忘記密碼」收信設定')
+    n0 = len(sent_mail)
+    c5 = app.test_client()
+    t5 = csrf_of(c5, '/forgot')
+    c5.post('/forgot', data={'csrf': t5, 'email': PH})
+    check(len(sent_mail) == n0 + 1 and sent_mail[-1][0] == [PH], '尚未設定密碼的帳號也寄得出設定密碼信')
+    link = re.search(r'(http\S+/reset/\S+)', sent_mail[-1][2]).group(1) if len(sent_mail) > n0 else ''
+    p5 = '/reset/' + link.split('/reset/', 1)[1] if link else '/reset/x'
+    c6 = app.test_client()
+    t6 = csrf_of(c6, p5)
+    r = c6.post(p5, data={'csrf': t6, 'password': 'firstpw88', 'password2': 'firstpw88'})
+    check(r.status_code == 302, '收信後設定密碼')
+    accounts._fails.clear()
+    c7 = app.test_client()
+    login(c7, PH, 'firstpw88')
+    with c7.session_transaction() as s:
+        check(s.get('student_id') == ph_id, '設定好的密碼可以登入（帳號狀態照舊，未開通前看到審核狀態）')
     lead_mail.load_config = lambda: None
     c4 = app.test_client()
     t4 = csrf_of(c4, '/forgot')

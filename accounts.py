@@ -156,6 +156,17 @@ def login_match(email, password):
     return None
 
 
+def first_login_pending(email):
+    """這個信箱只有補習班建立、尚未設定密碼的帳號（櫃台建檔或舊系統移植）：登入時提示改用「忘記密碼」設定。"""
+    Student, db = _['Student'], _['db']
+    email = _norm_email(email)
+    if not email:
+        return False
+    rows = Student.query.filter(Student.status != 'rejected',
+                                db.func.lower(db.func.trim(Student.email)) == email).all()
+    return bool(rows) and all(r.password_hash is None for r in rows)
+
+
 def email_problems():
     """後台提醒用：有密碼（會用登入）卻沒有電子郵件的學生、以及電子郵件重複的學生。
     退回的申請不算。回傳 (沒信箱的學生清單, {信箱: [學生…]})。"""
@@ -438,7 +449,11 @@ def login():
                 error = '請改以註冊時填寫的電子郵件登入（學號已無法登入）'
         else:
             st = login_match(email, password)
-        if error:
+            if not st and first_login_pending(email):
+                error = 'first'
+        if error == 'first':
+            error = '此電子郵件的帳號已由補習班建立，尚未設定密碼。請點選下方「忘記密碼？」，以電子郵件收信設定密碼後即可登入。'
+        elif error:
             pass
         elif st:
             _fails.pop(pair_key, None)
@@ -495,7 +510,7 @@ def read_reset_token(token):
     except BadSignature:
         return None, '此連結不正確，請重新申請。'
     st = _['db'].session.get(_['Student'], data.get('sid')) if isinstance(data, dict) else None
-    if not st or not st.password_hash or st.status == 'rejected' or data.get('pw') != pw_tag(st):
+    if not st or st.status == 'rejected' or data.get('pw') != pw_tag(st):
         return None, '此連結已使用或已失效，請重新申請。'
     return st, None
 
@@ -551,9 +566,10 @@ def forgot():
             error = '申請次數過多，請於 1 小時後再試，或洽櫃台。'
         else:
             Student, db = _['Student'], _['db']
-            rows = Student.query.filter(Student.password_hash.isnot(None), Student.status != 'rejected',
+            # 尚未設定密碼的帳號（櫃台建檔、舊系統移植）也寄：學生用電子郵件收信設定密碼（2026-12-17 使用者要求）
+            rows = Student.query.filter(Student.status != 'rejected',
                                         db.func.lower(db.func.trim(Student.email)) == email).all()
-            rows.sort(key=lambda r: (r.status != 'active', r.id))
+            rows.sort(key=lambda r: (r.password_hash is None, r.status != 'active', r.id))
             if rows:
                 st = rows[0]
                 link = _site_url() + url_for('accounts.reset_password', token=make_reset_token(st))
