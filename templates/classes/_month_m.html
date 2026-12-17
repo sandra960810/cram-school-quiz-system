@@ -50,6 +50,72 @@
 </table>
 {% endmacro %}
 
+{# 週欄檢視（2026-12-17 使用者要求「月課表要長成週課表那樣，但排版跟月課表一樣」）：週一～週日七欄，
+   一門課一張卡片（時間、課名＋程度、老師・教材、教室／會議室），卡片下面依序列出本月每個上課日的第幾堂、狀態與進度 #}
+{% macro session(c, row, edit) %}
+<li class="{{ c.kind if c.kind != 'class' }} {{ 'first' if c.kind == 'class' and c.first and c.total }} {{ 'today' if today is defined and c.day == today }}">
+    <div class="h"><span class="d">{{ c.day.month }}/{{ c.day.day }}</span>
+    {% if c.kind == 'class' %}<span class="k">{% if c.total %}第 <b>{{ c.n }}</b><span class="of">/{{ c.total }}</span> 堂{% else %}第 <b>{{ c.k }}</b> 堂{% endif %}</span>
+        {% if c.first and c.total %}<span class="tag ok">新一期開始</span>{% elif c.last %}<span class="tag">本期最後一堂</span>{% endif %}
+    {% elif c.kind in ('stop', 'closed') %}<span class="st">{{ c.label }}</span>
+    {% elif c.kind == 'new' %}<span class="st">新班登記中</span>
+    {% else %}<span class="st">已結業</span>{% endif %}</div>
+    {% if c.kind == 'class' and edit %}<input class="ms-note" type="text" value="{{ c.note }}" maxlength="60" placeholder="進度" data-c="{{ row.co.id }}" data-d="{{ c.day.isoformat() }}" aria-label="{{ row.co.name }} {{ c.day.month }}/{{ c.day.day }} 進度">
+    {% elif c.note %}<div class="nt">{{ c.note }}</div>{% endif %}
+</li>
+{% endmacro %}
+
+{% macro cols(sheet, branch, online, weekdays, edit=false, link=false) %}
+{% set is_on = branch == online %}
+{% set by = {} %}{% for sec in sheet %}{% set _ = by.update({sec.wd: sec}) %}{% endfor %}
+<div class="mw-tools"><button type="button" class="cx-btn sm" id="mw-all">全部展開</button><span class="cx-muted">卡片預設只顯示下一堂（本月已結束則顯示最後一堂），點「展開全部」看本月每一堂。</span></div>
+<div class="cx-daytabs cx-pills" id="mw-tabs">
+    {% for i in range(7) %}<button type="button" class="cx-pill" data-d="{{ i }}">週{{ weekdays[i] }}<span class="n">{{ by[i].rows|length if i in by else 0 }}</span></button>{% endfor %}
+</div>
+<div class="mw cp{{ campus_tone(branch) }}" id="mw">
+    {% for i in range(7) %}{% set sec = by.get(i) %}
+    <div class="mw-day {{ 'today' if today is defined and today.weekday() == i }}" data-d="{{ i }}">
+        <h3>週{{ weekdays[i] }}<small>{{ sec.rows|length if sec else 0 }} 門</small></h3>
+        {% if sec %}{% for row in sec.rows %}{% set co = row.co %}
+        <div class="mw-co {{ ('cp' ~ campus_tone(co.places[0])) if is_on and co.places else ('cp' ~ campus_tone(branch)) }}">
+            <div class="tm">{{ co.start }}<span>–{{ co.end }}</span></div>
+            <div class="nm">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}{{ co.name }}{% endif %}{{ level_chip(row) }}</div>
+            <div class="sub">{{ co.teacher if co.teacher != '—' else '老師未定' }}{% if co.book %}・{{ co.book }}{% endif %}</div>
+            <div class="rm">{% if is_on %}<b>{{ co.rooms.get(online) or '<span class="no">會議室未設定</span>'|safe }}</b>{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}
+                {% if co.places %}{{ places(co) }}{% else %}<div class="pl pure">純線上</div>{% endif %}
+            {% else %}教室 <b>{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</b>
+                {% if row.sync %}<div><span class="sync">＋線上{% if co.rooms.get(online) %} {{ co.rooms.get(online) }}{% endif %}</span></div>{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}{% endif %}{% endif %}</div>
+            {% set nx = (row.cells|selectattr('day', 'ge', today)|first) if today else none %}{% set nx = nx or row.cells|last %}
+            <ul class="mw-ss mw-next">{{ session(nx, row, edit) }}</ul>
+            {% if row.cells|length > 1 %}<details class="mw-more"><summary>本月 {{ row.cells|length }} 堂・展開全部</summary>
+                <ul class="mw-ss">{% for c in row.cells if c.day != nx.day %}{{ session(c, row, edit) }}{% endfor %}</ul></details>{% endif %}
+        </div>
+        {% endfor %}{% else %}<p class="cx-muted" style="text-align:center">無課程</p>{% endif %}
+    </div>
+    {% endfor %}
+</div>
+<script>
+(function () {
+    var w = document.getElementById('mw'), tabs = document.getElementById('mw-tabs'), all = document.getElementById('mw-all');
+    if (!w || !tabs) return;
+    if (all) all.addEventListener('click', function () {
+        var open = all.dataset.open !== '1';
+        w.querySelectorAll('details.mw-more').forEach(function (d) { d.open = open; });
+        all.dataset.open = open ? '1' : ''; all.textContent = open ? '全部收合' : '全部展開';
+    });
+    w.classList.add('js');
+    function show(d) {
+        [].forEach.call(w.children, function (c) { c.classList.toggle('show', c.dataset.d == d); });
+        [].forEach.call(tabs.children, function (b) { b.classList.toggle('on', b.dataset.d == d); });
+        try { sessionStorage.setItem('mw-day', d); } catch (e) {}
+    }
+    tabs.addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) show(b.dataset.d); });
+    var d = null; try { d = sessionStorage.getItem('mw-day'); } catch (e) {}
+    show(d !== null ? d : ((new Date().getDay() + 6) % 7));
+})();
+</script>
+{% endmacro %}
+
 {% macro legend(levels, campuses=none) %}
 <div class="ms-legend">
     <span><i class="sw first"></i>新一期第 1 堂（可插班）</span>

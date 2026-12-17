@@ -18,20 +18,26 @@
     <form class="cx-filter ms-bar" method="get">
         <select name="branch" onchange="this.form.submit()" aria-label="校區">{% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if branch == b.name }}>{{ b.name }}</option>{% endfor %}
             <option value="{{ online }}" {{ 'selected' if branch == online }}>線上</option></select>
-        <span class="ms-nav"><a class="cx-btn sm" href="{{ url_for('cls.month_page', branch=branch, month=prev) }}" aria-label="上個月">‹</a>
+        <span class="ms-nav"><a class="cx-btn sm" href="{{ url_for('cls.month_page', branch=branch, month=prev, view=view or none) }}" aria-label="上個月">‹</a>
         <b class="ms-ym">{{ ym[0] }} 年 {{ ym[1] }} 月</b>
-        <a class="cx-btn sm" href="{{ url_for('cls.month_page', branch=branch, month=nxt) }}" aria-label="下個月">›</a></span>
-        <input type="hidden" name="month" value="{{ month_key }}">
+        <a class="cx-btn sm" href="{{ url_for('cls.month_page', branch=branch, month=nxt, view=view or none) }}" aria-label="下個月">›</a></span>
+        <input type="hidden" name="month" value="{{ month_key }}">{% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
     </form>
     {{ mm.legend(levels, campus_names if branch == online else none) }}
     {% if sheet %}
+    {% if view == 'table' %}
+    <p class="ms-viewlink"><a href="{{ url_for('cls.month_page', branch=branch, month=month_key) }}">改回週欄檢視</a></p>
     <div class="ms-wrap">{{ mm.table(sheet, branch, online, weekdays, edit, link) }}</div>
+    {% else %}
+    <p class="ms-viewlink cx-muted">週一～週日七欄，每門課一張卡片列出本月每個上課日的第幾堂與進度。<a href="{{ url_for('cls.month_page', branch=branch, month=month_key, view='table') }}">改用表格檢視（同列印版面）</a></p>
+    {{ mm.cols(sheet, branch, online, weekdays, edit, link) }}
+    {% endif %}
     {% if edit %}<div class="cx-muted ms-saved" id="ms-saved" aria-live="polite">進度輸入後自動儲存（停止輸入約 1 秒即存檔）。</div>{% endif %}
     {% else %}
     <div class="cx-card cx-muted">{{ branch }}本月沒有課程。</div>
     {% endif %}
     <form method="post" class="cx-card cx-form ms-noteform">{{ m.csrf() }}<input type="hidden" name="action" value="month_note">
-        <input type="hidden" name="branch" value="{{ branch }}"><input type="hidden" name="month" value="{{ month_key }}">
+        <input type="hidden" name="branch" value="{{ branch }}"><input type="hidden" name="month" value="{{ month_key }}">{% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
         <label class="f">本月公告 <span class="cx-muted">（印在月課表下方，例如：英語模考時間、連假停課、新班招生）</span></label>
         <textarea name="text" rows="3" {{ 'disabled' if not edit }}>{{ note }}</textarea>
         {% if edit %}<div style="margin-top:10px"><button class="cx-btn">{{ icon('check-circle') }} 儲存公告</button></div>{% endif %}

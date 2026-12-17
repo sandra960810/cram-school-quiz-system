@@ -42,12 +42,12 @@
 .ms-c.end { color: var(--muted-2, var(--muted)); background: #fafaf8; }
 .ms-c.end .st { font-weight: 400; }
 .ms-c.pad { background: #fafaf8; }
-.ms input.ms-note { width: 100%; min-height: 0; height: auto; box-sizing: border-box; margin-top: 4px; font: inherit; font-size: 12px; padding: 3px 5px; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 4px; background: transparent; }
-.ms input.ms-note:hover { border-color: var(--line); background: #fff; }
-.ms input.ms-note:focus { outline: none; border-color: var(--accent); background: #fff; }
-.ms input.ms-note.saving { opacity: .6; }
-.ms input.ms-note.ok { border-color: var(--ok); }
-.ms input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var(--bad-50); }
+input.ms-note { width: 100%; min-height: 0; height: auto; box-sizing: border-box; margin-top: 4px; font: inherit; font-size: 12px; padding: 3px 5px; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 4px; background: transparent; }
+input.ms-note:hover { border-color: var(--line); background: #fff; }
+input.ms-note:focus { outline: none; border-color: var(--accent); background: #fff; }
+input.ms-note.saving { opacity: .6; }
+input.ms-note.ok { border-color: var(--ok); }
+input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var(--bad-50); }
 .ms-saved { margin: 8px 2px 0; font-size: 13px; position: sticky; bottom: 0; background: var(--bg); padding: 6px 0; }
 .ms-saved.bad { color: var(--bad-ink, var(--bad)); font-weight: 700; }
 .ms-noteform { margin-top: 16px; }
@@ -102,3 +102,54 @@
 .ms-link { color: inherit; text-decoration: none; border-bottom: 1px dashed var(--line); }
 .ms-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
 @media print { .ms-link { border: 0; } }
+
+/* 月課表的週欄檢視（2026-12-17 使用者要求「月課表要長成週課表那樣，但排版跟月課表一樣」）：
+   週一～週日七欄，一門課一張卡（時間、課名、老師・教材、教室），卡片裡列出本月每個上課日的第幾堂與進度。 */
+.mw { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.mw-day { background: #fff; border-radius: 12px; box-shadow: var(--edge); padding: 8px; min-height: 120px; }
+.mw-day > h3 { margin: 0 0 8px; font-size: 14px; text-align: center; padding: 6px 0; border-radius: 8px; background: var(--ink); color: #fff; }
+.mw-day > h3 small { font-weight: normal; opacity: .75; margin-left: 4px; }
+.mw-day.today > h3 { background: var(--cta); color: var(--cta-ink, #111); }
+.mw-co { border-radius: 10px; padding: 8px 9px; margin-bottom: 8px; background: var(--bg); border-left: 4px solid var(--cp, var(--line-strong)); font-size: 13px; }
+.mw-co .tm { font-weight: 700; }
+.mw-co .tm span { font-weight: 400; color: var(--muted); }
+.mw-co .nm { font-weight: 700; line-height: 1.35; margin-top: 2px; }
+.mw-co .nm .ms-link { color: var(--ink); }
+.mw-co .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.mw-co .rm { margin-top: 5px; font-size: 12px; line-height: 1.45; }
+.mw-co .rm b { font-size: 13px; }
+.mw-co .rm .no { color: var(--muted); }
+.mw-co .rm .mt { color: var(--muted); word-break: break-all; }
+.mw-co .sync { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--warn-50); color: var(--warn-ink); border: 1px solid var(--warn-300); }
+.mw-ss { list-style: none; margin: 6px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.mw-ss li { padding: 5px 2px; border-bottom: 1px solid var(--line); }
+.mw-ss li:last-child { border-bottom: 0; }
+.mw-ss .h { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; font-size: 12px; }
+.mw-ss .d { font-weight: 700; min-width: 36px; }
+.mw-ss .k b { font-size: 14px; }
+.mw-ss .k .of { color: var(--muted); }
+.mw-ss .tag { font-size: 11px; font-weight: 700; color: var(--muted); }
+.mw-ss .tag.ok { color: var(--ok-ink); }
+.mw-ss .nt { font-size: 12px; margin-top: 2px; word-break: break-word; }
+.mw-ss li.first { background: var(--ok-50); }
+.mw-ss li.stop { background: var(--warn-50); color: var(--warn-ink); }
+.mw-ss li.closed { background: repeating-linear-gradient(135deg, #f1f1ef 0 6px, #e7e7e4 6px 12px); color: var(--muted); }
+.mw-ss li.new, .mw-ss li.end { color: var(--muted); }
+.mw-ss li.today { box-shadow: inset 0 0 0 2px var(--cta); border-radius: 4px; }
+.mw-ss .st { font-weight: 700; }
+.mw-co input.ms-note { background: #fff; }
+.ms-viewlink { margin: -4px 0 10px; font-size: 13px; }
+@media (max-width: 1100px) { .mw { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+    .mw { grid-template-columns: minmax(0, 1fr); }
+    .mw.js .mw-day { display: none; }
+    .mw.js .mw-day.show { display: block; }
+    .mw.js .mw-day > h3 { display: none; }
+    .mw-co { font-size: 14px; padding: 11px 12px; }
+}
+.mw-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; font-size: 13px; }
+.mw-more > summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--accent); padding: 6px 2px 2px; list-style: none; }
+.mw-more > summary::-webkit-details-marker { display: none; }
+.mw-more > summary::before { content: '▸ '; }
+.mw-more[open] > summary::before { content: '▾ '; }
+.mw-more .mw-ss { margin-top: 2px; }
