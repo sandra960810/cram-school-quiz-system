@@ -60,6 +60,7 @@ class Student(db.Model):
     staff_note = db.Column(db.Text)            # 工作人員備註（學生看不到）
     # 兩階段核准（2026-12 使用者要求）：①校區工作人員設定好開通內容送出 ②管理者核對報名方案後核准
     staff_ok_at = db.Column(db.DateTime)       # 校區工作人員送交核准的時間
+    cls_ok_at = db.Column(db.DateTime)         # 校區已開通選課系統（選課不用等管理者核准，只有 AI學習系統要）
     staff_ok_by = db.Column(db.String(120))    # 送交的工作人員（名稱＋帳號）
 
     @property
@@ -188,7 +189,8 @@ NEW_STUDENT_COLUMNS = [("unlocked_levels", "TEXT"), ("student_no", "VARCHAR(30)"
                        ("phone", "VARCHAR(30)"), ("campus", "VARCHAR(10)"), ("courses", "TEXT"),
                        ("password_hash", "VARCHAR(300)"), ("status", "VARCHAR(20)"), ("access", "TEXT"),
                        ("applied_at", "DATETIME"), ("approved_at", "DATETIME"), ("staff_note", "TEXT"),
-                       ("staff_ok_at", "DATETIME"), ("staff_ok_by", "VARCHAR(120)")]
+                       ("staff_ok_at", "DATETIME"), ("staff_ok_by", "VARCHAR(120)"),
+                       ("cls_ok_at", "DATETIME")]
 NEW_VOCAB_COLUMNS = [("pos", "VARCHAR(20)"), ("meaning_en", "VARCHAR(500)"), ("sentence_zh", "VARCHAR(500)"),
                      ("admin_locked", "BOOLEAN DEFAULT 0"), ("src_key", "VARCHAR(200)"), ("reading", "VARCHAR(100)")]
 

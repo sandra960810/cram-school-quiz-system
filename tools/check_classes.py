@@ -843,14 +843,20 @@ amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='toggle', id=v
 with classes.Tx() as c:
     c.execute('UPDATE plans SET can_cloud=1 WHERE id=?', (tp['id'],))
 r = stu.get(f'/classes/{st_id}/cloud')
-check(r.status_code == 200 and '開場白' in body(r) and '第 1 回' in body(r) and 'Reading' in body(r), '可看雲端課程：依科目列出各回')
+check(r.status_code == 200 and 'cc-card' in body(r) and 'Conversation' in body(r) and 'Reading' in body(r) and '個單元' in body(r),
+      '可看雲端課程：一門課一張卡片（以前的影片自動依科目建立課程）')
+_ser = q1('SELECT * FROM cloud_series WHERE id=?', (v1['series_id'],))
+check(_ser is not None and _ser['subject_id'] == sid['Conversation'] and q1('SELECT series_id FROM cloud_videos WHERE id=?', (v2['id'],))['series_id'] == _ser['id'],
+      '同科目沒選課程的單元放進同一門課')
+r = stu.get(f"/classes/{st_id}/cloud/c/{_ser['id']}")
+check(r.status_code == 200 and '課程內容' in body(r) and '開場白' in body(r) and '第 1 單元' in body(r), '課程頁：右邊列出各單元')
 check('雲端課程' in body(stu.get(f'/classes/{st_id}')), '學生分頁列有「雲端課程」')
 r = stu.get(f"/classes/{st_id}/cloud/{v1['id']}")
 check(r.status_code == 200 and '開始觀看' in body(r) and 'youtube-nocookie' not in body(r), '還沒開始觀看：不顯示影片')
 check(stu.get(f"/classes/{st_id}/cloud/{v2['id']}/file").status_code == 403, '還沒開始觀看不能直接拿影片檔')
 check(v2['hname'] == '第2回講義.pdf' and stu.get(f"/classes/{st_id}/cloud/{v2['id']}/handout").status_code == 403, '雲端課程講義：還沒開始觀看不能下載')
 r = stu.get(f"/classes/{st_id}/cloud/{v2['id']}")
-check('本回講義' in body(r) and '開始觀看後即可下載' in body(r), '影片頁標示本回講義，開始觀看後才能下載')
+check('本單元講義' in body(r) and '開始觀看後即可下載' in body(r), '影片頁標示本單元講義，開始觀看後才能下載')
 check(stu.get(f"/classes/{st_id}/cloud/{v1['id']}/handout").status_code in (403, 404), '沒有講義的一回下載不到')
 with stu.session_transaction() as s:
     tok = s.get('cls_csrf')
@@ -878,6 +884,40 @@ check(left('Reading') is None and q1('SELECT counted FROM cloud_views WHERE vide
 check('已觀看' in body(stu.get(f'/classes/{st_id}/cloud')), '列表標示已觀看')
 check('雲端課程' in body(amy.get(f'/admin/classes/learner/{lid}')), '學員頁的紀錄看得到雲端課程觀看')
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='toggle', id=vr['id']))
+# 課程（封面卡片）與拖曳上傳（2026-12-17）
+amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'series_add', 'title': '1000句會話', 'subject_id': str(sid['Conversation']),
+                                       'teacher': 'Jen老師', 'level': 'B1', 'category': 'Conversation',
+                                       'cover': (io.BytesIO(b'\x89PNG\r\n\x1a\n' + b'0' * 100), 'cover.png')}, content_type='multipart/form-data')
+_s2 = q1("SELECT * FROM cloud_series WHERE title='1000句會話'")
+check(_s2 and _s2['teacher'] == 'Jen老師' and _s2['cover'], '新增課程（老師、程度、封面）')
+r = amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'add', 'series_id': str(_s2['id']),
+                                           'file': (io.BytesIO(b'\x00' * 3000), '形容詞與動詞.mp4')}, content_type='multipart/form-data', headers={'X-Drop': '1'})
+_u1 = q1('SELECT * FROM cloud_videos WHERE series_id=?', (_s2['id'],))
+check(r.get_json()['ok'] and _u1 and _u1['ep'] == 1 and _u1['subject_id'] == sid['Conversation'], '拖曳影片檔：新增為下一個單元並回 JSON')
+amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'add', 'series_id': str(_s2['id']),
+                                       'file': (io.BytesIO(b'\x00' * 3000), '現在進行式.mp4')}, content_type='multipart/form-data', headers={'X-Drop': '1'})
+check(q1('SELECT MAX(ep) m FROM cloud_videos WHERE series_id=?', (_s2['id'],))['m'] == 2, '再拖一個是第 2 單元')
+r = amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'handout', 'id': str(_u1['id']),
+                                           'handout': (io.BytesIO(b'%PDF-1.4 x'), '單元一講義.pdf')}, content_type='multipart/form-data', headers={'X-Drop': '1'})
+check(r.get_json()['ok'] and q1('SELECT hname FROM cloud_videos WHERE id=?', (_u1['id'],))['hname'] == '單元一講義.pdf', '拖曳講義到單元：加入講義')
+r = amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'handout', 'id': str(_u1['id']),
+                                           'handout': (io.BytesIO(b'x'), 'bad.exe')}, content_type='multipart/form-data', headers={'X-Drop': '1'})
+check(not r.get_json()['ok'] and '講義檔僅接受' in r.get_json()['msg'], '不合格的講義檔回錯誤訊息')
+_b = body(amy.get(f"/admin/classes/cloud?series={_s2['id']}"))
+check('把檔案拖曳到這裡' in _b and '形容詞與動詞' in _b, '後台課程頁有拖曳區與單元')
+check(amy.get(f"/admin/classes/cloud/cover/{_s2['id']}").status_code == 200 and stu.get(f"/classes/{st_id}/cloud/cover/{_s2['id']}").status_code == 200, '封面圖片')
+_b = body(stu.get(f'/classes/{st_id}/cloud'))
+check('1000句會話' in _b and 'Jen老師' in _b and 'B1' in _b, '學生端課程卡片顯示老師與程度')
+amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'add', 'series_id': str(_s2['id']), 'teacher': 'Kate老師',
+                                       'url': 'https://youtu.be/zyxwvutsrqp', 'handout_pick': f"c{_u1['id']}"})
+_u3 = q1('SELECT * FROM cloud_videos WHERE series_id=? AND ep=3', (_s2['id'],))
+check(_u3 and _u3['teacher'] == 'Kate老師' and _u3['hname'] == '單元一講義.pdf' and _u3['hfile'] != q1('SELECT hfile FROM cloud_videos WHERE id=?', (_u1['id'],))['hfile'],
+      '新增單元：老師欄位、從講義庫選講義（複製一份）')
+_b = body(amy.get(f"/admin/classes/cloud?series={_s2['id']}"))
+check('講義庫' in _b and 'handout_pick' in _b and 'name="teacher"' in _b, '後台有講義庫（可下載）與老師欄位')
+check('Kate老師' in body(stu.get(f"/classes/{st_id}/cloud/{_u3['id']}")), '學生端單元顯示和課程不同的老師')
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='series_toggle', id=_s2['id']))
+check('Jen老師' not in body(stu.get(f'/classes/{st_id}/cloud')) and stu.get(f"/classes/{st_id}/cloud/{_u1['id']}").status_code == 404, '整門課下架後學生看不到')
 check(stu.get(f"/classes/{st_id}/cloud/{vr['id']}").status_code == 404 and '1 人看過' in body(amy.get('/admin/classes/cloud')), '下架後學生看不到，後台照樣列出')
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='edit', id=v1['id'], subject_id=sid['Conversation'], ep='1', title='開場白（新版）',
                                            url='https://youtu.be/zyxwvutsrqp'))
@@ -1248,7 +1288,10 @@ check(_lr is not None and _lr['branch'] == '新竹站前校' and _lr['student_no
 check(_lr is not None and q1('SELECT 1 FROM cards WHERE learner_id=? AND plan_id=?', (_lr['id'], _pid)) is not None, '方案加進學員')
 with app.app_context():
     _st = site.db.session.get(site.Student, _ap_id)
-    check(_st.status == 'review', '加入方案後送交管理者核准')
+    check(_st.status == 'review' and _st.cls_ok_at is not None, '加入方案後選課系統立即開通，AI學習系統細項送交管理者核准')
+    import accounts as _acc
+    check(_acc.cls_usable(_st) and _acc.exams.features_for(_st, _acc.exams.EXAMS[0]) == [] if hasattr(_acc, 'exams') else _acc.cls_usable(_st),
+          '選課系統可用、AI學習系統核准前不能用')
 _b = body(boss.get(f'/admin/students/{_ap_id}'))
 check('排課選課學員：審核測試甲' in _b, '審核頁顯示對應的學員與方案')
 
