@@ -2921,9 +2921,72 @@ def learners():
         nc = q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (r['id'],))['n']
         data.append(dict(l=r, cards=cards, left=n_left if has else None, unlimited=unlim, courses=nc))
     total = sum(1 for r in q("SELECT branch FROM learners WHERE status<>'demo'") if branch_ok(r['branch']))
-    return render_template('classes/learners.html', rows=data, s=s, br=br, st=st, total=total, today_str=t,
+    ai_st = _ai_status_of([r['student_id'] for r in rows if r['student_id']])
+    return render_template('classes/learners.html', rows=data, ai_st=ai_st, ai_counts=ai_pending_counts(), s=s, br=br, st=st, total=total, today_str=t,
                            branches=[b for b in branches() if branch_ok(b['name'])], scope=admin.student_campuses(),
                            statuses=LEARNER_STATUS)
+
+
+def _ai_status_of(ids):
+    """學員列表的 AI學習系統欄：學生帳號編號 → (狀態代號, 狀態名稱)。"""
+    if not ids:
+        return {}
+    Student = _['Student']
+    from accounts import STATUS_LABELS
+    return {st.id: (st.status, STATUS_LABELS.get(st.status, st.status or ''))
+            for st in Student.query.filter(Student.id.in_(ids)).all()}
+
+
+def _ai_scope_query():
+    Student = _['Student']
+    qy = Student.query
+    scope = admin.student_campuses()
+    if scope:
+        qy = qy.filter(Student.campus.in_(scope))
+    return qy
+
+
+def ai_pending_counts():
+    """AI學習系統待審核的件數（照帳號可看的校區）：待校區設定、待管理者核准。"""
+    Student = _['Student']
+    return {k: _ai_scope_query().filter(Student.status == k).count() for k in ('pending', 'review')}
+
+
+@bp.route('/admin/classes/approvals')
+@staff_only
+def learner_approvals():
+    """學員審核開通（2026-12-17 使用者要求「AI學習系統開通也直接融合到學員這裡」）：
+    列出 AI學習系統待校區設定／待管理者核准的申請，對應的排課選課學員一起列，按「審核」進原本的兩階段開通頁。"""
+    from accounts import STATUS_LABELS, course_names, spam_reasons
+    Student = _['Student']
+    tab = request.args.get('tab') if request.args.get('tab') in ('pending', 'review') else 'pending'
+    s = request.args.get('q', '').strip()
+    qy = _ai_scope_query().filter(Student.status == tab)
+    if s:
+        like = f'%{s}%'
+        qy = qy.filter(Student.name.like(like) | Student.student_no.like(like) | Student.email.like(like) | Student.phone.like(like))
+    sts = qy.order_by(Student.applied_at.desc(), Student.id.desc()).limit(300).all()
+    linked = {}
+    if sts:
+        ids = [st.id for st in sts]
+        for r in q('SELECT id, student_id, email, name FROM learners WHERE student_id IN (%s)' % ','.join('?' * len(ids)), ids):
+            linked[r['student_id']] = r
+        emails = {(st.email or '').strip().lower(): st.id for st in sts if st.id not in linked and st.email}
+        if emails:
+            for r in q('SELECT id, student_id, email, name FROM learners WHERE lower(email) IN (%s)' % ','.join('?' * len(emails)),
+                       list(emails)):
+                linked.setdefault(emails[r['email'].lower()], r)
+    items = []
+    for st in sts:
+        lr = linked.get(st.id)
+        cards = []
+        if lr:
+            cards = [c['plan_name'] for c in q('SELECT plan_name FROM cards WHERE learner_id=? AND active=1 ORDER BY end_date', (lr['id'],))]
+        items.append(dict(st=st, courses=course_names(st), learner=lr, cards=cards,
+                          status=STATUS_LABELS.get(st.status, st.status or ''),
+                          spam=bool(spam_reasons(st.name, st.student_no, st.email)) if st.status == 'pending' else False))
+    return render_template('classes/approvals.html', items=items, tab=tab, s=s, counts=ai_pending_counts(),
+                           scope=admin.student_campuses(), is_admin=admin.is_admin())
 
 
 def _learner_form():
@@ -4301,9 +4364,16 @@ def makeup(student_id):
 
 def nav_counts():
     try:
-        return dict(leaves=q1("SELECT COUNT(*) n FROM leaves WHERE status='pending'")['n'])
+        d = dict(leaves=q1("SELECT COUNT(*) n FROM leaves WHERE status='pending'")['n'])
     except sqlite3.Error:
-        return dict(leaves=0)
+        d = dict(leaves=0)
+    try:
+        # 學員審核開通：校區工作人員看待校區設定，管理者另加待核准
+        c = ai_pending_counts()
+        d['ai'] = c['pending'] + (c['review'] if admin.is_admin() else 0)
+    except Exception:
+        d['ai'] = 0
+    return d
 
 
 @bp.route('/classes/<int:student_id>/cloud')

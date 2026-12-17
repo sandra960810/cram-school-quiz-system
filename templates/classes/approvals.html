@@ -1,0 +1,43 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}學員審核開通｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+<div class="cx">
+    <div class="cx-head">
+        <div><h1>{{ icon('check-circle') }} 學員審核開通</h1>
+            <div class="sub">學生註冊或櫃台加入方案後送出的 AI學習系統開通申請。先由校區工作人員設定開通內容，再由管理者核對報名方案後核准。{% if scope %}本帳號僅顯示{{ scope|join("、") }}校區的申請。{% endif %}</div></div>
+        <div class="cx-acts"><a class="cx-btn" href="{{ url_for('cls.learners') }}">{{ icon('users') }} 學員列表</a></div>
+    </div>
+    <div class="cx-filter cx-pills">
+        <a class="cx-pill {{ 'on' if tab == 'pending' }}" href="{{ url_for('cls.learner_approvals', tab='pending') }}">① 待校區設定 {{ counts.pending }}</a>
+        <a class="cx-pill {{ 'on' if tab == 'review' }}" href="{{ url_for('cls.learner_approvals', tab='review') }}">② 待管理者核准 {{ counts.review }}</a>
+        <a class="cx-pill" href="{{ url_for('admin.students', tab='active') }}">已開通・退回停用 →</a>
+    </div>
+    <form class="cx-filter" method="get"><input type="hidden" name="tab" value="{{ tab }}">
+        <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電子郵件、電話">
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
+    {% if tab == 'review' and not is_admin %}<div class="cx-card cx-muted">此階段僅管理者可核准開通；工作人員可點選查看內容。</div>{% endif %}
+    {% if items %}
+    <div class="cx-card" style="padding:6px 10px">
+    <table class="cx-table cards">
+        <thead><tr><th>申請人</th><th>校區</th><th>報名課程</th><th>排課選課學員・方案</th><th>申請時間</th><th></th></tr></thead>
+        <tbody>{% for it in items %}{% set st = it.st %}
+        <tr class="click" onclick="location.href='{{ url_for('admin.student_review', sid=st.id) }}'">
+            <td><a class="nm" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ st.name }}</a> <span class="cx-muted">{{ st.student_no or '' }}</span>
+                {% if it.spam %}<span class="cx-chip warn">疑似垃圾註冊</span>{% endif %}
+                <div class="cx-muted">{{ st.email or '尚無電子郵件' }}{% if not st.password_hash %}・學生尚未註冊{% endif %}</div></td>
+            <td data-label="校區">{{ st.campus or '—' }}</td>
+            <td data-label="報名課程">{{ it.courses|join('、') or '—' }}</td>
+            <td data-label="排課選課">{% if it.learner %}<a href="{{ url_for('cls.learner_page', lid=it.learner.id) }}" onclick="event.stopPropagation()">{{ it.learner.name }}</a>
+                {% for c in it.cards %}<div class="cx-muted">{{ c }}</div>{% else %}<div class="cx-muted">無方案</div>{% endfor %}{% else %}<span class="cx-muted">未對應學員</span>{% endif %}</td>
+            <td data-label="申請時間" class="cx-muted">{{ (st.applied_at|string)[:16] if st.applied_at else '—' }}</td>
+            <td><a class="cx-btn sm go" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '設定開通' if tab == 'pending' else ('核准開通' if is_admin else '查看') }} →</a></td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}
+    <div class="cx-empty">目前沒有{{ '待校區設定' if tab == 'pending' else '待管理者核准' }}的申請。</div>
+    {% endif %}
+</div>
+{% endblock %}

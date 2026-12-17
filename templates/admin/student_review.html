@@ -72,7 +72,8 @@
 }
 </style>{% endblock %}
 {% block body %}
-<p><a href="{{ url_for('admin.students', tab=(st.status if st.status in ('pending', 'review', 'active') else 'other')) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a></p>
+<p><a href="{{ url_for('admin.students', tab=(st.status if st.status in ('pending', 'review', 'active') else 'other')) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a>
+{% if cls_open() and st.status in ('pending', 'review') %}<a href="{{ url_for('cls.learner_approvals', tab=st.status) }}" style="color:var(--primary);font-weight:bold;text-decoration:none;margin-left:18px">← 返回學員審核開通</a>{% endif %}</p>
 <div class="hero">
     <div class="st-head"><h1 style="margin:0">{{ icon('user') }} {{ st.name }}</h1><span class="tag {{ st.status }}">{{ status }}</span></div>
     <p style="margin-top:8px">{% if st.status == 'pending' %}【第一階段：校區設定】請先核對學生填寫的電子郵件與報名選課系統的資料一致，再依學生購買的課程勾選開通項目。下方已依報名課程預先勾選，可再行調整。設定完成後請點選「設定完成，送交管理者核准」，管理者核准後學生方可使用。
