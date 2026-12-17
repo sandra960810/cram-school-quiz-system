@@ -106,6 +106,17 @@ def courses_of(student):
 # 回傳 [{course: COURSES 的 key, exam, plan, start, end, learner_id}]。AI學習系統和選課系統是同一套：
 # 審核頁依購課預先勾好開通項目與使用期限，核對方案時也列出購課（2026-12-15 使用者要求「依照購課狀態開通」）
 purchase_hook = None
+# 審核頁以選課系統為主：classes.register 設成 dict(panel=…, apply=…)（見 classes.approval_panel／approval_apply）
+cls_review_hook = None
+
+
+def cls_panel(student):
+    if not cls_review_hook:
+        return None
+    try:
+        return cls_review_hook['panel'](student)
+    except Exception:   # 選課系統出錯不能讓審核頁打不開
+        return None
 
 
 def purchases(student):
@@ -892,6 +903,24 @@ def _exam_sections(student, form_access=None):
     return sections
 
 
+def _prefill_from_purchases(student, access):
+    """審核頁剛加入選課方案時：方案對應、但 AI學習系統還沒開通的考試，依預設開好（全部功能與等級，日期帶入方案）。"""
+    exams = _['exams']
+    access = dict(access or {})
+    today = exams.today_tw().isoformat()
+    for p in purchases(student):
+        k = p['exam']
+        if k not in OPTIONS or (isinstance(access.get(k), dict) and access[k].get('on')):
+            continue
+        e = next((x for x in exams.EXAMS if x['key'] == k), None)
+        if not e:
+            continue
+        access[k] = {"on": True, "features": [f for _k, _n, fs, _d in OPTIONS[k] for f in fs],
+                     "levels": list(e.get("levels") or []), "open_from": today,
+                     "course_start": p['start'] or '', "course_end": p['end'] or ''}
+    return access
+
+
 def _access_from_form(form):
     """把審核頁的勾選轉成 Student.access。回傳 (access, 錯誤訊息清單)。"""
     exams = _['exams']
@@ -1023,8 +1052,15 @@ def student_review(sid):
                 errors.append('新密碼至少須 6 個字元')
         form_access, more = _access_from_form(request.form)
         errors += more
-        if action in ('submit', 'approve') and not any(v.get('on') and v.get('features') for v in form_access.values()):
-            errors.append('須至少開通一項課程')
+        panel = cls_panel(st) if not is_demo else None
+        has_ai = any(v.get('on') and v.get('features') for v in form_access.values())
+        if action in ('submit', 'approve'):
+            if panel is not None:
+                # 選課系統是主要開通項目：要有選課方案（或這次選了班別）；只買 AI學習系統的學生，開通一項 AI 課程也可以
+                if not (panel['cards'] or request.form.get('plan_id') or has_ai):
+                    errors.append('請先加入選課系統的方案（班別），或至少開通一項 AI學習系統課程')
+            elif not has_ai:
+                errors.append('須至少開通一項課程')
         if action == 'submit' and st.status != 'pending':
             errors.append('此申請已送交管理者核准')
         if action == 'approve':
@@ -1035,6 +1071,18 @@ def student_review(sid):
                 errors.append('須先由校區工作人員完成開通設定並送交核准，管理者方可核准')
             elif not request.form.get('plan_checked'):
                 errors.append('請先核對學生報名的方案與開通內容，並勾選「已核對」')
+        cls_msg = ''
+        if not errors and panel is not None:
+            # 先更新學生資料再建立學員，學員才會用修改後的姓名、電話、校區
+            st.name, st.student_no, st.email = info['name'], info['student_no'], info['email']
+            st.phone, st.campus = info['phone'], info['campus']
+            cls_msg, more = cls_review_hook['apply'](st, request.form, by=_staff_label())
+            errors += more
+            if cls_msg:
+                # AI學習系統是細項：新方案對應的考試若尚未開通，依方案預設開好（使用期限帶入方案）
+                form_access = _prefill_from_purchases(st, form_access)
+        if errors:
+            db.session.rollback()
         if not errors:
             if not is_demo:
                 st.name, st.student_no, st.email = info['name'], info['student_no'], info['email']
@@ -1053,6 +1101,8 @@ def student_review(sid):
             db.session.commit()
             admin.log_action({'approve': '管理者核准開通（已核對報名方案）', 'submit': '校區設定完成，送交管理者核准'}
                              .get(action, '修改學生') + ('（重設學生密碼）' if newpw_set else ''), _log_target(st))
+            if cls_msg:
+                flash(cls_msg)
             flash({'approve': f'已核准開通 {st.name}，學生登入後即可使用',
                    'submit': f'已將 {st.name} 送交管理者核准；管理者核准後學生方可使用'}.get(action, '已儲存'))
             return redirect(url_for('admin.student_review', sid=st.id))
@@ -1060,6 +1110,7 @@ def student_review(sid):
                      campus=st.campus or '', courses=courses_of(st))
     check = plan_check(st, form_access) if st.status != 'demo' else None
     return render_template('admin/student_review.html', st=st, v=v, errors=errors, check=check, purchases=purchases(st),
+                           cls=cls_panel(st),
                            is_admin=admin.is_admin(),
                            sections=_exam_sections(st, form_access), campuses=CAMPUSES, course_list=COURSES,
                            status=STATUS_LABELS.get(st.status, st.status or ''),
