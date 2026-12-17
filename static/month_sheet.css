@@ -176,3 +176,39 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 .ms-rm .ms-join { margin-left: 0; }
 .ms-join:hover { filter: brightness(1.1); }
 @media print { .ms-join { display: none; } }
+/* 版面精簡（2026-12-17 使用者要求「整個版面簡潔一點」）：標題列只留列印選單與新增課程、圖例與公告收合、卡片留白縮小 */
+.ms-head { align-items: center; margin-bottom: 8px; }
+.ms-head h1 { margin: 0; }
+.ms-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 12px; }
+.ms-bar select { width: auto; min-width: 140px; }
+.ms-tools { display: flex; gap: 12px; align-items: center; margin-left: auto; font-size: 13px; }
+.ms-vlink { color: var(--accent); font-weight: 700; cursor: pointer; text-decoration: none; }
+.ms-menu { position: relative; }
+.ms-menu > summary { list-style: none; cursor: pointer; }
+.ms-menu > summary::-webkit-details-marker { display: none; }
+.ms-menu-list, .ms-legend-d .ms-legend { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; background: #fff; border-radius: 10px; box-shadow: var(--edge-pop); padding: 6px; }
+.ms-menu-list { display: grid; min-width: 140px; }
+.ms-menu-list a { padding: 9px 12px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px; }
+.ms-menu-list a:hover { background: var(--bg); }
+.ms-legend-d .ms-legend { width: min(520px, 86vw); margin: 0; padding: 12px 14px; }
+.ms-notebox { margin-top: 14px; }
+.ms-notebox > summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 6px 0; }
+.ms-notebox .ms-noteform { margin-top: 6px; }
+.ms-saved:empty { display: none; }
+.mw-co .rm { height: 5.4em; }
+.mw-co .rm .sync { margin-top: 2px; }
+.mw.mw-on .mw-co .rm { height: 7.3em; }
+.ms-tools { position: relative; }
+.mw-co .mw-next li { min-height: 0; }
+.mw-co input.ms-note { padding: 5px 8px; min-height: 0; font-size: 13px; }
+.mw-more > summary { padding: 4px 2px 0; font-weight: 600; }
+.mw-more-pad { height: 22px; }
+@media (max-width: 760px) {
+    .ms-tools { margin-left: 0; width: 100%; justify-content: flex-start; }
+    .ms-bar select { flex: 1 1 100%; }
+    .ms-legend-d { position: static; }
+    .ms-menu-list, .ms-legend-d .ms-legend { right: auto; left: 0; }
+    /* 手機一次看一天、一欄一張，不必等高：拿掉固定高度，卡片不留空白 */
+    .mw-co .nm, .mw-co .bk, .mw-co .rm, .mw.mw-on .mw-co .rm { height: auto; }
+    .mw-co .bk:empty, .mw-more-pad { display: none; }
+}

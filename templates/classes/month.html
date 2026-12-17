@@ -7,13 +7,15 @@
 {% block body %}
 {% set edit = not staff_readonly() and not staff_teacher() %}
 <div class="cx">
-    <div class="cx-head">
-        <div><h1>{{ icon('calendar') }} 課表</h1>
-            <div class="sub">依校區、依月份列出每門課每個上課日的第幾堂與教材進度（停課不算堂數），格子內僅需填教材進度；點選課名可查看課程資訊。</div></div>
-        <div class="cx-acts"><a class="cx-btn" href="{{ url_for('cls.month_page', branch=branch, month=month_key, print=1) }}">{{ icon('printer') }} 列印月課表</a>
-            <a class="cx-btn" href="{{ url_for('cls.timetable_print', branch=branch) }}">{{ icon('printer') }} 列印週課表</a>
-            <a class="cx-btn" href="{{ url_for('cls.signsheets') }}">{{ icon('printer') }} 實體簽到表</a>
-            {% if edit %}<a class="cx-btn go" href="{{ url_for('cls.course_edit') }}">＋ 新增課程</a>{% endif %}</div>
+    {# 版面精簡（2026-12-17 使用者要求「整個版面簡潔一點」）：說明文字拿掉、按鈕與校區月份併成一列、圖例收合 #}
+    <div class="cx-head ms-head">
+        <h1>{{ icon('calendar') }} 課表</h1>
+        <div class="cx-acts">
+            <details class="ms-menu"><summary class="cx-btn sm">{{ icon('printer') }} 列印</summary>
+                <div class="ms-menu-list"><a href="{{ url_for('cls.month_page', branch=branch, month=month_key, print=1) }}">月課表</a>
+                <a href="{{ url_for('cls.timetable_print', branch=branch) }}">週課表</a>
+                <a href="{{ url_for('cls.signsheets') }}">實體簽到表</a></div></details>
+            {% if edit %}<a class="cx-btn sm go" href="{{ url_for('cls.course_edit') }}">＋ 新增課程</a>{% endif %}</div>
     </div>
     <form class="cx-filter ms-bar" method="get">
         <select name="branch" onchange="this.form.submit()" aria-label="校區">{% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if branch == b.name }}>{{ b.name }}</option>{% endfor %}
@@ -22,26 +24,30 @@
         <b class="ms-ym">{{ ym[0] }} 年 {{ ym[1] }} 月</b>
         <a class="cx-btn sm" href="{{ url_for('cls.month_page', branch=branch, month=nxt, view=view or none) }}" aria-label="下個月">›</a></span>
         <input type="hidden" name="month" value="{{ month_key }}">{% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+        <span class="ms-tools">
+            {% if sheet and view != 'table' %}<button type="button" class="cx-btn sm" id="mw-all">全部展開</button>{% endif %}
+            {% if view == 'table' %}<a class="ms-vlink" href="{{ url_for('cls.month_page', branch=branch, month=month_key) }}">卡片檢視</a>
+            {% else %}<a class="ms-vlink" href="{{ url_for('cls.month_page', branch=branch, month=month_key, view='table') }}">表格檢視</a>{% endif %}
+            <details class="ms-menu ms-legend-d"><summary class="ms-vlink">圖例</summary>{{ mm.legend(levels, campus_names if branch == online else none) }}</details>
+        </span>
     </form>
-    {{ mm.legend(levels, campus_names if branch == online else none) }}
     {% if sheet %}
     {% if view == 'table' %}
-    <p class="ms-viewlink"><a href="{{ url_for('cls.month_page', branch=branch, month=month_key) }}">改回週欄檢視</a></p>
     <div class="ms-wrap">{{ mm.table(sheet, branch, online, weekdays, edit, link) }}</div>
     {% else %}
-    <p class="ms-viewlink cx-muted">週一～週日七欄，每門課一張卡片列出本月每個上課日的第幾堂與進度。<a href="{{ url_for('cls.month_page', branch=branch, month=month_key, view='table') }}">改用表格檢視（同列印版面）</a></p>
     {{ mm.cols(sheet, branch, online, weekdays, edit, link) }}
     {% endif %}
-    {% if edit %}<div class="cx-muted ms-saved" id="ms-saved" aria-live="polite">進度輸入後自動儲存（停止輸入約 1 秒即存檔）。</div>{% endif %}
+    {% if edit %}<div class="cx-muted ms-saved" id="ms-saved" aria-live="polite"></div>{% endif %}
     {% else %}
     <div class="cx-card cx-muted">{{ branch }}本月沒有課程。</div>
     {% endif %}
+    <details class="ms-notebox" {{ 'open' if note }}><summary>本月公告{% if not note %}<span class="cx-muted">（尚未填寫）</span>{% endif %}</summary>
     <form method="post" class="cx-card cx-form ms-noteform">{{ m.csrf() }}<input type="hidden" name="action" value="month_note">
         <input type="hidden" name="branch" value="{{ branch }}"><input type="hidden" name="month" value="{{ month_key }}">{% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
-        <label class="f">本月公告 <span class="cx-muted">（印在月課表下方，例如：英語模考時間、連假停課、新班招生）</span></label>
+        <label class="f cx-muted">印在月課表下方，例如：英語模考時間、連假停課、新班招生</label>
         <textarea name="text" rows="3" {{ 'disabled' if not edit }}>{{ note }}</textarea>
         {% if edit %}<div style="margin-top:10px"><button class="cx-btn">{{ icon('check-circle') }} 儲存公告</button></div>{% endif %}
-    </form>
+    </form></details>
 </div>
 {% if edit %}
 <script>
