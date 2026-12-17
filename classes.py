@@ -2338,9 +2338,14 @@ def _ym_arg():
 def month_page():
     """月課表（2026-12-16 使用者要求把每月印成實體的課表重新整理）：第幾堂由系統依開課日與停課自動算，
     工作人員只填每堂的教材進度；停課、全校停課、新班登記中、新一期開始都自動標示。"""
-    br = request.values.get('branch') or _my_branch() or (branches()[0]['name'] if branches() else ONLINE)
+    # 記住上次看的校區（2026-12-17 員工反映：從月課表點進課程、修改後回課表會跳到別的校區）
+    names = [b['name'] for b in branches()] + [ONLINE]
+    last = session.get('cls_month_branch')
+    br = (request.values.get('branch') or (last if last in names else '') or _my_branch()
+          or (branches()[0]['name'] if branches() else ONLINE))
     if br != ONLINE and br not in [b['name'] for b in branches()]:
         abort(404)
+    session['cls_month_branch'] = br
     ym = _ym_arg()
     key = f'month_note:{br}:{ym[0]}-{ym[1]:02d}'
     if request.method == 'POST':
