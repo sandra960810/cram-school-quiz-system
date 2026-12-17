@@ -43,7 +43,7 @@
                         <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.makeup_until %}・補課期間至 {{ c.makeup_until }}{% endif %}{% if c.can_leave %}・可請假（最多 {{ c.leave_max or 120 }} 天）{% endif %}</div>
                             {% if c.gift or c.gift_cloud %}<div class="when cx-gift">{% if c.gift %}含贈課 {{ c.gift }} 堂{% endif %}{% if c.gift and c.gift_cloud %}・{% endif %}{% if c.gift_cloud %}贈送雲端課 {{ c.gift_cloud }} 堂（已用 {{ c.gift_cloud_used }}，僅限雲端課程）{% endif %}</div>{% endif %}
                             {% if c.note %}<div class="when">備註：{{ c.note }}</div>{% endif %}</div>
-                        <div class="r">{{ m.card_state(c) }} <a class="cx-btn sm dark" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">{{ icon('pencil') }} {{ '檢視方案' if ro else '編輯方案' }}</a></div>
+                        <div class="r">{{ m.card_state(c) }} {% if c.groups|map(attribute='key')|select('in', ['英文', '日文', '韓文'])|list|length > 1 and not ro %}<a class="cx-chip warn" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">合併方案・可拆分</a> {% endif %}<a class="cx-btn sm dark" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">{{ icon('pencil') }} {{ '檢視方案' if ro else '編輯方案' }}</a></div>
                     </div>
                     {{ m.quota_grid(c) }}
                     {% if not ro %}

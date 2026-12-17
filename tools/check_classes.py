@@ -221,31 +221,52 @@ with classes.Tx() as c:
     bad, why = classes.usable_card(c, lid, sid['Grammar'], T, 2)
     check(bad is None and why == '堂數不足', '總堂數用完時，任一科都不能再扣')
     c.execute('UPDATE card_subjects SET used=1 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
-print('合併方案依語言分開扣（2026-12-16）')
+print('合併方案拆成兩張方案（2026-12-17）')
 with classes.Tx() as c:
     pj = c.execute("SELECT id FROM plans WHERE name='TE全方位192堂+JPN5-N3'").fetchone()
     lidj = c.execute("INSERT INTO learners (name, phone, created_at) VALUES ('雙修測試', '0900000006', ?)", (classes.now_str(),)).lastrowid
-    cardj = classes.give_plan(c, lidj, pj['id'], T - timedelta(days=1), T + timedelta(days=300))
-    cj = c.execute('SELECT * FROM cards WHERE id=?', (cardj,)).fetchone()
-    gs = {g['grp']: g for g in classes.group_pools(c, cj)}
-    check(gs['英文']['total'] == 192 and gs['日文']['total'] == 174, '英文 192 堂、日文 174 堂分開計算')
-    c.execute('UPDATE card_subjects SET used=192 WHERE card_id=? AND subject_id=?', (cardj, sid['Conversation']))
-    bad, why = classes.usable_card(c, lidj, sid['Grammar'], T, 1)
-    check(bad is None and why == '堂數不足', '英文用完時不能借日文的堂數')
-    got, _u = classes.usable_card(c, lidj, sid['N5日文初級班初級一'], T, 1)
-    check(got == cardj and classes.pool_left(c, cardj, sid['N5日文初級班初級一']) == 174, '日文照樣可以上、看自己的堂數')
-    classes.set_group_total(c, cj, '日文', 100)
-    check(classes.pool_left(c, cardj, sid['N4日文進階班進階一']) == 100 and classes.pool_left(c, cardj, sid['Grammar']) == 0, '可單獨調整某一語言的堂數')
-_cj = next(x for x in classes.cards_of(lidj) if x['id'] == cardj)
-check(len(_cj['groups']) == 2 and _cj['total_left'] == 100, '方案卡列出各語言的剩餘堂數')
-_b = body(amy.get(f'/admin/classes/learner/{lidj}'))
-check('依語言分開計算' in _b and 'cx-gpool' in _b, '學員頁顯示各語言分開的堂數')
-r = amy.post(f'/admin/classes/learner/{lidj}', data=dict(csrf='tok-amy', action='pool', card=cardj, grp='英文', left='10', reason='測試'))
+    cardj = classes.give_plan(c, lidj, pj['id'], T - timedelta(days=1), T + timedelta(days=300), gift=3)
+_cs = {x['plan_name']: x for x in classes.cards_of(lidj)}
+check(set(_cs) == {'TE全方位192堂', 'JPN5-N3'}, '加合併方案時自動拆成兩張方案（英文、日文各一張，名稱照「+」拆開）')
+check(_cs['TE全方位192堂']['total_quota'] == 195 and _cs['JPN5-N3']['total_quota'] == 174 and _cs['TE全方位192堂']['gift'] == 3,
+      '英文 192 堂（含贈課 3）、日文 174 堂各在自己的方案')
+_ej, _jj = _cs['TE全方位192堂']['id'], _cs['JPN5-N3']['id']
 with classes.Tx() as c:
-    check(classes.pool_left(c, cardj, sid['Grammar']) == 10 and classes.pool_left(c, cardj, sid['N5日文初級班初級一']) == 100, '學員頁調整英文剩餘堂數，不影響日文')
-    for tb in ('card_subjects WHERE card_id=?', 'card_group_pools WHERE card_id=?', 'cards WHERE id=?'):
-        c.execute('DELETE FROM ' + tb, (cardj,))
-    c.execute('DELETE FROM logs WHERE learner_id=?', (lidj,))
+    c.execute('UPDATE card_subjects SET used=195 WHERE card_id=? AND subject_id=?', (_ej, sid['Conversation']))
+    bad, why = classes.usable_card(c, lidj, sid['Grammar'], T, 1)
+    check(bad is None and why == '堂數不足', '英文用完時不能借日文方案的堂數')
+    got, _u = classes.usable_card(c, lidj, sid['N5日文初級班初級一'], T, 1)
+    check(got == _jj, '日文照樣從日文方案扣')
+_b = body(amy.get(f'/admin/classes/learner/{lidj}/card/{_jj}'))
+check('JPN5-N3' in _b and '合併方案' not in _b, '拆開後每張方案可單獨編輯')
+# 已經存在的合併方案（拆分功能上線前加的）：編輯頁按「拆成 2 張方案」
+with classes.Tx() as c:
+    old = c.execute('INSERT INTO cards (learner_id, plan_id, plan_name, start_date, end_date, active, created_at) VALUES (?,?,?,?,?,1,?)',
+                    (lidj, pj['id'], 'TE全方位192堂+JPN5-N3', (T - timedelta(days=30)).isoformat(), (T + timedelta(days=300)).isoformat(), classes.now_str())).lastrowid
+    for r in c.execute('SELECT * FROM plan_subjects WHERE plan_id=?', (pj['id'],)).fetchall():
+        c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,?,0)', (old, r['subject_id'], r['quota']))
+    c.execute('UPDATE card_subjects SET used=4 WHERE card_id=? AND subject_id=?', (old, sid['N5日文初級班初級一']))
+    _att = c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, at) VALUES (?,?,?,?,?,?,1,?)",
+                     (lidj, 1, (T - timedelta(days=3)).isoformat(), '線上', old, sid['N5日文初級班初級一'], classes.now_str())).lastrowid
+    classes.set_group_total(c, c.execute('SELECT * FROM cards WHERE id=?', (old,)).fetchone(), '日文', 50)
+check('合併方案・可拆分' in body(amy.get(f'/admin/classes/learner/{lidj}')) and '拆成 2 張方案' in body(amy.get(f'/admin/classes/learner/{lidj}/card/{old}')),
+      '舊的合併方案在學員頁標示、編輯頁有「拆成 2 張方案」')
+amy.post(f'/admin/classes/learner/{lidj}/card/{old}', data=dict(csrf='tok-amy', action='split'))
+_new = q1('SELECT * FROM cards WHERE learner_id=? AND plan_name=? AND id<>?', (lidj, 'JPN5-N3', _jj))
+_o = next(x for x in classes.cards_of(lidj) if x['id'] == old)
+_n = next(x for x in classes.cards_of(lidj) if x['id'] == _new['id'])
+check(_o['plan_name'] == 'TE全方位192堂' and len(_o['groups']) == 1 and _o['total_quota'] == 192, '拆分後原方案只剩英文')
+check(_n['total_quota'] == 50 and _n['total_used'] == 4 and _n['start_date'] == _o['start_date'] and _n['end_date'] == _o['end_date'],
+      '日文方案帶走調整過的剩餘堂數、已上堂數與期間')
+check(q1('SELECT card_id FROM attendance WHERE id=?', (_att,))['card_id'] == _new['id'], '日文的上課紀錄跟著搬到日文方案（取消報到會退回正確的方案）')
+check(q1("SELECT 1 FROM logs WHERE learner_id=? AND text LIKE '%拆成%'", (lidj,)), '拆分記在學員紀錄')
+with classes.Tx() as c:
+    check(classes.split_card(c, old) == [], '單一語言的方案不會再拆')
+    for cid in [r['id'] for r in c.execute('SELECT id FROM cards WHERE learner_id=?', (lidj,))]:
+        c.execute('DELETE FROM card_subjects WHERE card_id=?', (cid,))
+        c.execute('DELETE FROM card_group_pools WHERE card_id=?', (cid,))
+    for tb in ('cards', 'attendance', 'logs'):
+        c.execute(f'DELETE FROM {tb} WHERE learner_id=?', (lidj,))
     c.execute('DELETE FROM learners WHERE id=?', (lidj,))
 print('不同方案不共用堂數（2026-12-16 使用者更正）')
 with classes.Tx() as c:
