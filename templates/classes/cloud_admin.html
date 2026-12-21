@@ -52,7 +52,8 @@
 </div>
 <div class="grid">
     <div><label class="f">分類 <span class="cx-muted">（學生端依分類分段；空白＝科目的分類）</span></label><input type="text" name="category" maxlength="30" list="cats" value="{{ x.category if x else '' }}" placeholder="例如：Conversation、多益、日文"></div>
-    <div><label class="f">排序 <span class="cx-muted">（數字小的在前）</span></label><input type="number" name="sort" value="{{ x.sort if x else 0 }}"></div>
+    <div><label class="f">顯示順序 <span class="cx-muted">（選填，不用改）</span></label><input type="number" name="sort" min="0" value="{{ x.sort if x else 0 }}">
+        <p class="cx-muted" style="margin:4px 0 0;font-size:13px">決定這門課的卡片在學生端排第幾個：數字越小越前面。全部維持 0＝依科目、再依建立先後排列；想讓某門課排最前面，把其他課改成 1、2、3… 即可。</p></div>
 </div>
 <div class="grid">
     <div><label class="f">封面圖片 <span class="cx-muted">（選填；jpg、png、webp，上限 {{ cover_max }} MB。未上傳時顯示課程名稱）</span></label><input type="file" name="cover" accept="image/jpeg,image/png,image/webp">
