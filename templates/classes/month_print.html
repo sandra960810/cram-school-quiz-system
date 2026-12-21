@@ -29,8 +29,9 @@
     .pt tr.wd th.dt { background: var(--bar); color: #111; }
     .pt tr.wd th.pad { background: var(--primary-50); }
     .pt td.tm { font-weight: 700; font-size: 11px; white-space: nowrap; background: var(--primary-50); }
-    .pt td.rm { font-weight: 700; white-space: nowrap; overflow: hidden; }
-    .pt td.ms-c .st, .pt td.ms-c .tag { white-space: nowrap; }
+    .pt td.rm { font-weight: 700; white-space: nowrap; }
+    .pt td.ms-c .tag { white-space: nowrap; }
+    .pt td.ms-c .st { font-size: 10.5px; line-height: 1.2; }
     .pt td.ms-c.new .st { font-size: 10px; }
     .pt td.rm .s.pl { color: #111; font-weight: 400; }
     .pt td.rm .s { display: inline-block; margin-left: 2px; font-size: 9.5px; font-weight: 700; color: var(--campus-on); }
@@ -62,7 +63,7 @@
     <div class="r">列印日期 {{ printed }}</div></div>
 {% if sheet %}{% set maxn = sheet|map(attribute='dates')|map('length')|max %}
 <table class="pt cp{{ campus_tone(branch) }}">
-    <colgroup><col style="width:9.5%"><col style="width:{{ 10 if is_on else 9.5 }}%"><col style="width:4.5%"><col style="width:{{ 17 if is_on else 17.5 }}%"><col style="width:10.5%"><col style="width:10%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>
+    <colgroup><col style="width:9.5%"><col style="width:{{ 11 if is_on else 11 }}%"><col style="width:4.5%"><col style="width:{{ 16 if is_on else 16 }}%"><col style="width:10.5%"><col style="width:10%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>
     <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}">本月上課日・進度</th></tr></thead>
     {% for sec in sheet %}
     <tbody>
