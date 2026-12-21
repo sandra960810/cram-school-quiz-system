@@ -59,7 +59,7 @@
 {% set en = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
 <div id="page"><div id="sheet">
 <div class="hd"><h1>驅勢英日韓｜{{ branch }} {{ ym[0] }} 年 {{ ym[1] }} 月課表</h1>
-    <div class="r">日期下方為各堂教材進度<br>列印日期 {{ printed }}</div></div>
+    <div class="r">列印日期 {{ printed }}</div></div>
 {% if sheet %}{% set maxn = sheet|map(attribute='dates')|map('length')|max %}
 <table class="pt cp{{ campus_tone(branch) }}">
     <colgroup><col style="width:9.5%"><col style="width:{{ 10 if is_on else 9.5 }}%"><col style="width:4.5%"><col style="width:{{ 17 if is_on else 17.5 }}%"><col style="width:10.5%"><col style="width:10%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>
@@ -86,7 +86,7 @@
     {% endfor %}
 </table>
 {% else %}<div class="none">{{ branch }}本月沒有課程。</div>{% endif %}
-{{ mm.legend(levels, campus_names if is_on else none) }}
+{# 圖例說明不印（2026-12-21 使用者要求「這種說明不需要」） #}
 {% set mts = {} %}{% for sec in sheet or [] %}{% for row in sec.rows %}{% if row.co.meeting and (row.sync or is_on) %}{% set _ = mts.update({(row.co.rooms.get(online) or '線上'): row.co.meeting}) %}{% endif %}{% endfor %}{% endfor %}
 {% if mts %}<div class="mtl"><b>線上會議室</b>{% for k in mts|sort %}<span>{{ k }}：{{ mts[k] }}</span>{% endfor %}</div>{% endif %}
 <div class="foot">
