@@ -16,9 +16,10 @@
 {% set back = url_for('cls.my_classes', student_id=student.id, week=day.isoformat()) ~ '#week' %}
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
-    {% include '_app_nav.html' %}
+    {% set notice_after_bar = true %}{% include '_app_nav.html' %}
     <a class="cs-back" href="{{ back }}">‹ 課表資訊</a>
     {{ sa.appbar('課堂資訊', co.name, back=back) }}
+    {% include '_stop_notice.html' %}
 
     <section class="cx-card sc-head">
         <div class="sc-date {{ 'today' if day == today }}"><b>{{ day.day }}</b><small>{{ day.month }}月・週{{ co.wd }}</small></div>
