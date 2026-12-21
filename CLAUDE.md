@@ -213,6 +213,9 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - SEO：每頁 title／description／keywords／canonical（用 `site_url`）／Open Graph、JSON-LD（EducationalOrganization、各校區、Course、
   BreadcrumbList）、`/sitemap.xml`、`/robots.txt`。**Google Search Console 驗證**：`site_info.json` 的 `google_site_verification` 填 Google 給的 HTML 標記 content 值（逗號隔開可多個），每一頁的 `<head>` 都會帶 `google-site-verification`。**非公開頁（學生系統、後台、登入）一律回 `X-Robots-Tag: noindex`**（`noindex_private`），
   新增公開頁要把網址開頭加進 `PUBLIC_PREFIXES` 和 sitemap
+- **追蹤碼**（2026-12-21 使用者要求「官網設定 SEO 跟追蹤碼」）：`site_info.json` 的 `tracking`（`ga4` G-…、`gtm` GTM-…、`google_ads` AW-…＋`google_ads_lead_label`、`meta_pixel` 數字），填了才輸出，格式不對的忽略（`school_site.tracking`）。
+  只放官網公開頁（`templates/site/_tracking.html`，由 `site/base.html` 載入），學生系統與後台不放。轉換：送出諮詢表單、迷你模考留資料成功時 `queue_lead_event` 記在 session，
+  下一個官網頁面送一次 GA4 `generate_lead`／Google Ads 轉換／Meta `Lead`／GTM dataLayer `generate_lead`（重新整理不重算）；點 LINE、電話送 `contact`。有啟用時個資蒐集說明多一列「網站瀏覽統計」
 - **諮詢名單一定要填校區才能送出**（2026-12-15 使用者要求）：首頁表單、`/contact`、迷你模考解鎖的校區欄都是必填（拿掉「還不確定」，`school_site.validate`、`school_mock.validate_unlock` 伺服器也擋）
 - 諮詢名單是個資：存在 **`instance/leads.db`（獨立檔、不進 git；quiz.db 有進 git 所以不能放那裡）**。表單有 csrf、隱藏欄位擋機器人、
   同 IP 一小時 5 次、必須勾同意個資說明。工作人員後台 `/admin/leads` 看名單、標已聯絡、寫備註、下載 CSV（擋 Excel 公式注入）

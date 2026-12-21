@@ -1,0 +1,50 @@
+{# 官網追蹤碼（site_info.json 的 tracking；school_site.tracking() 已檢查過格式，空白的不輸出）。
+   head(): 放在 <head> 最前面；body(): 放在 <body> 開頭（GTM 的 noscript）。#}
+{% macro head(track, events) %}{% if track.on %}
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    window.TLC_TRACK = {{ {'ads': track.google_ads, 'adsLabel': track.google_ads_lead_label, 'events': events}|tojson }};
+    </script>
+    {% if track.gtm %}<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',{{ track.gtm|tojson }});</script>
+    {% endif %}
+    {% if track.ga4 or track.google_ads %}<script async src="https://www.googletagmanager.com/gtag/js?id={{ track.ga4 or track.google_ads }}"></script>
+    <script>
+    gtag('js', new Date());
+    {% if track.ga4 %}gtag('config', {{ track.ga4|tojson }});{% endif %}
+    {% if track.google_ads %}gtag('config', {{ track.google_ads|tojson }});{% endif %}
+    </script>
+    {% endif %}
+    {% if track.meta_pixel %}<script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', {{ track.meta_pixel|tojson }});
+    fbq('track', 'PageView');
+    </script>
+    {% endif %}
+    <script>
+    (function () {
+        var T = window.TLC_TRACK;
+        function send(name, p) {
+            p = p || {};
+            dataLayer.push(Object.assign({event: name}, p));            // GTM 用（觸發條件設「自訂事件」＝名稱）
+            gtag('event', name, p);                                       // GA4
+            if (window.fbq) fbq('track', name === 'generate_lead' ? 'Lead' : 'Contact', p);
+            if (name === 'generate_lead' && T.ads && T.adsLabel) gtag('event', 'conversion', {send_to: T.ads + '/' + T.adsLabel});
+        }
+        // 表單送出成功（伺服器記下、只送一次）：送出諮詢、迷你模考留資料
+        (T.events || []).forEach(function (e) { send('generate_lead', {lead_source: e.source, course: e.course}); });
+        // 點 LINE、電話
+        document.addEventListener('click', function (ev) {
+            var a = ev.target.closest && ev.target.closest('a[href]');
+            if (!a) return;
+            var h = a.getAttribute('href') || '';
+            if (/^tel:/i.test(h)) send('contact', {method: 'phone'});
+            else if (/lin\.ee|line\.me/i.test(h)) send('contact', {method: 'line'});
+        }, true);
+    })();
+    </script>
+{% endif %}{% endmacro %}
+
+{% macro body(track) %}{% if track.gtm %}<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ track.gtm }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+{% endif %}{% if track.meta_pixel %}<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id={{ track.meta_pixel }}&ev=PageView&noscript=1"></noscript>
+{% endif %}{% endmacro %}

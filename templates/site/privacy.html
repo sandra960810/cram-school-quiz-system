@@ -11,6 +11,7 @@
         <tr><th>利用期間與地區</th><td>於蒐集目的存續期間內保存，您要求刪除時即予刪除；於中華民國境內利用。</td></tr>
         <tr><th>利用對象與方式</th><td>僅限{{ s.name }}工作人員以電話、簡訊、電子郵件或 LINE 聯繫，不提供給第三人。</td></tr>
         <tr><th>您的權利</th><td>可隨時請求查詢、閱覽、補充、更正、停止蒐集利用或刪除您的資料，請來電各校區、透過官方 LINE{% if s.email %}或來信 {{ s.email }}{% endif %}聯絡我們。</td></tr>
+        {% if track and track.on %}<tr><th>網站瀏覽統計</th><td>本網站使用{% set tools = [] %}{% if track.ga4 or track.gtm %}{% set _ = tools.append('Google Analytics') %}{% endif %}{% if track.google_ads %}{% set _ = tools.append('Google Ads') %}{% endif %}{% if track.meta_pixel %}{% set _ = tools.append('Meta 像素') %}{% endif %} {{ tools|join('、') }} 等工具，以 Cookie 蒐集匿名的瀏覽與廣告成效資料（例如瀏覽頁面、是否送出表單），不包含您填寫的姓名、電話等內容。您可以在瀏覽器設定中封鎖或刪除 Cookie。</td></tr>{% endif %}
         <tr><th>不提供的影響</th><td>未填寫必填欄位（姓名、電話）時，我們將無法與您聯繫。</td></tr>
     </table>
 </div></section>
