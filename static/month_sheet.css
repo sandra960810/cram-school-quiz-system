@@ -69,7 +69,10 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 .ms-legend .lvs .ms-lv { margin-left: 4px; margin-right: 2px; }
 
 /* 校區顏色（2026-12-16）：星期列用該校區（線上）的顏色；線上課表左邊色條是同步上課的校區，教室欄列 Zoom、會議 ID 密碼與實體教室 */
-.ms tr.ms-wd th, .ms tr.ms-wd th.pad { background: var(--cp, var(--ink)); border-color: var(--cp, var(--ink)); }
+.ms tr.ms-wd th, .ms tr.ms-wd th.pad { background: var(--primary); color: #fff; border-color: var(--primary); }
+/* 星期列改成系統的近黑底（2026-12-21 使用者說校區色整條太搶眼「配色像系統一點」），校區顏色只留下方細色條與「週一」前的色塊 */
+.ms tr.ms-wd th { box-shadow: inset 0 -4px 0 var(--cp, var(--bar)); }
+.ms tr.ms-wd th:first-child::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--cp, var(--bar)); margin-right: 6px; vertical-align: 1px; }
 .ms-t .sync.cpon, .ms-rm .sync.cpon { background: color-mix(in srgb, var(--campus-on) 12%, #fff); color: var(--campus-on); border-color: color-mix(in srgb, var(--campus-on) 45%, #fff); }
 .ms .mt { font-size: 11px; font-weight: 400; color: var(--ink); margin-top: 3px; line-height: 1.35; word-break: break-all; text-align: left; }
 .ms-co.hy { box-shadow: inset 5px 0 0 var(--cp); padding-left: 11px; }
