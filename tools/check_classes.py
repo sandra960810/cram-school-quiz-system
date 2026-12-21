@@ -1208,6 +1208,24 @@ check('會議 ID 444 555 6666' in _b and 'Zoom A' in _b and '台北站前</span>
 check(kate.get('/admin/classes/month').status_code in (302, 403), '教師不能進月課表')
 check('週課表' not in body(amy.get('/admin/classes/month')) or 'ms-views' not in body(amy.get('/admin/classes/month')), '月課表頁不再有週課表切換')
 check(kate.get('/admin/classes/timetable').status_code == 200 and '月課表（每堂進度）' not in body(kate.get('/admin/classes/timetable')), '教師照舊看自己任課的課表')
+# 已結業的課自動不列（2026-12-21 使用者要求）：結束日在今天以前的課，本月月課表不再出現；過去月份照舊列出
+_old = classes.q1('SELECT start_date, end_date FROM courses WHERE id=?', (c_conv,))
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET start_date=?, end_date=? WHERE id=?',
+              ((T - timedelta(days=90)).isoformat(), (T - timedelta(days=1)).isoformat(), c_conv))
+_ids = lambda ym: {row['co']['id'] for sec in classes.month_sheet('台北站前校', ym) for row in sec['rows']}
+check(c_conv not in _ids((T.year, T.month)), '月課表：已結業的課自動不列')
+_pm = T - timedelta(days=40)
+check(c_conv in _ids((_pm.year, _pm.month)), '月課表：看過去的月份照舊列出當時上過的課')
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET end_date=? WHERE id=?', (T.isoformat(), c_conv))
+check(c_conv in _ids((T.year, T.month)), '月課表：今天是最後一堂的課照樣列出')
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET start_date=?, end_date=? WHERE id=?', (_old['start_date'], _old['end_date'], c_conv))
+_secs = classes.month_sheet('台北站前校', (T.year, T.month))
+_ok = all([(r['co']['teacher'] == '—', r['co']['teacher']) for r in sec['rows']]
+          == sorted((r['co']['teacher'] == '—', r['co']['teacher']) for r in sec['rows']) for sec in _secs)
+check(_ok and _secs, '月課表：每天的課依老師排序')
 print('贈課')
 _p = q1('SELECT p.id FROM plans p JOIN plan_subjects ps ON ps.plan_id=p.id WHERE p.active=1 GROUP BY p.id '
         'HAVING SUM(ps.quota IS NULL)=0 AND COUNT(DISTINCT (SELECT grp FROM subjects WHERE id=ps.subject_id))=1 LIMIT 1')['id']
