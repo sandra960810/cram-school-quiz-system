@@ -2333,13 +2333,20 @@ def month_sheet(branch, ym):
     notes = {(r['course_id'], pdate(r['day'])): r['text'] for r in
              q('SELECT course_id, day, text FROM session_notes WHERE day>=? AND day<=?', (first.isoformat(), last.isoformat()))}
     cos = [co for co in all_courses() if branch in co['modes']]
+    # 已結業的課自動不列（2026-12-21 使用者要求「已結業的課程要自動消失」）：看本月或之後的月份時，
+    # 結束日在今天以前的課不再出現；看過去的月份照舊列出當月上過的課，方便查舊紀錄
+    t = today()
     out = []
     for i in range(7):
         rows = []
-        for co in sorted((co for co in cos if co['weekday'] == i), key=lambda x: (x['start'], x['name'])):
+        cut = max(days[i][0], t) if last >= t else days[i][0]
+        # 每天的課依老師排序（2026-12-21 使用者要求「依照老師為依據排序，不要以課程時間排序」）：同一位老師的課排在一起，
+        # 同老師再依時間；沒有老師的課排最後
+        for co in sorted((co for co in cos if co['weekday'] == i),
+                         key=lambda x: (x.get('teacher') in (None, '', '—'), x.get('teacher') or '', x['start'], x['name'])):
             sd, ed = pdate(co['start_date']), pdate(co['end_date'])
-            if (ed and ed < days[i][0]) or (sd and sd > days[i][-1] + timedelta(days=60)):
-                continue   # 本月以前已結束、兩個月後才開的課不列
+            if (ed and ed < cut) or (sd and sd > days[i][-1] + timedelta(days=60)):
+                continue   # 已結業、兩個月後才開的課不列
             rows.append(dict(co=co, tone=level_tone(co['level']), sync=branch != ONLINE and co['online'],
                              cells=session_cells(co, days[i], susp, closed, notes)))
         if rows:
