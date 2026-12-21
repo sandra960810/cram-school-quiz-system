@@ -6,7 +6,7 @@
     <title>{{ ser.title }} 第 {{ v.ep }} 單元｜雲端課程</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}?v=cp2">
     {% include '_app_head.html' %}
     <style>body { font-family: var(--font); background: var(--bg); margin: 0; color: var(--ink); }</style>
 </head>
@@ -82,7 +82,7 @@
         </aside>
     </div>
 </div>
-<script src="{{ url_for('static', filename='cloud_player.js') }}"></script>
+<script src="{{ url_for('static', filename='cloud_player.js') }}?v=2"></script>
 <script>(function () { var on = document.querySelector('.cw-u.on'); if (on && window.innerWidth > 900) on.scrollIntoView({block: 'nearest'}); })();</script>
 </body>
 </html>
