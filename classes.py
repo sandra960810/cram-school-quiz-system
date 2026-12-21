@@ -240,6 +240,9 @@ def init_db():
         if 'origin' not in {r[1] for r in c.execute('PRAGMA table_info(learners)')}:
             # 學員資料來自哪個舊系統（兩個舊系統並存，2026-12-15 使用者要求整合；同一位學員兩邊都有時記成「A＋B」）
             c.execute("ALTER TABLE learners ADD COLUMN origin TEXT DEFAULT ''")
+        if 'extra_branches' not in {r[1] for r in c.execute('PRAGMA table_info(learners)')}:
+            # 轉區時另外開放可選課的校區（JSON 陣列，例如 ["台北站前校"]；2026-12-21 使用者要求「轉區台北再幫他開台北加當區加線上課」）
+            c.execute("ALTER TABLE learners ADD COLUMN extra_branches TEXT DEFAULT '[]'")
         if 'gift_n' not in {r[1] for r in c.execute('PRAGMA table_info(attendance)')}:
             # 這次扣的堂數裡有幾堂是贈課（2026-12-21 使用者決定「先扣付費堂、贈課最後用」，每次扣堂分開記）
             c.execute('ALTER TABLE attendance ADD COLUMN gift_n INTEGER DEFAULT 0')
@@ -3179,13 +3182,18 @@ def learner_edit(lid):
                           tuple(vals[k] for k in ('student_no', 'name', 'email', 'phone', 'branch', 'specialist', 'class_note', 'note', 'status')) + (lid,))
                 if (r['email'] or '') != vals['email']:
                     c.execute('UPDATE learners SET student_id=NULL WHERE id=?', (lid,))
-                log(c, lid, '資料', '修改學員資料')
+                names = {b['name'] for b in branches()}
+                extra = [b for b in request.form.getlist('extra_branches') if b in names and b != vals['branch']]
+                c.execute('UPDATE learners SET extra_branches=? WHERE id=?', (json.dumps(extra, ensure_ascii=False), lid))
+                log(c, lid, '資料', '修改學員資料' + (f"（另外開放選課校區：{'、'.join(extra)}）" if extra != extra_branches_of(r) and extra else
+                                                    '（取消另外開放的選課校區）' if extra != extra_branches_of(r) else ''))
             flash('已儲存', 'ok')
             msg = sync_ai_application(lid)
             if msg:
                 flash(msg, 'ok')
             return redirect(url_for('cls.learner_page', lid=lid))
-    return render_template('classes/learner_edit.html', v=vals, errs=errs, branches=branches(), statuses=LEARNER_STATUS, new=False, lid=lid)
+    return render_template('classes/learner_edit.html', v=vals, errs=errs, branches=branches(), statuses=LEARNER_STATUS, new=False, lid=lid,
+                           extra=request.form.getlist('extra_branches') if request.method == 'POST' else extra_branches_of(r))
 
 
 @bp.route('/admin/classes/learner/<int:lid>/card/<int:card_id>', methods=['GET', 'POST'])
@@ -4655,6 +4663,25 @@ def student_branch(l, student=None):
     return ''
 
 
+def extra_branches_of(l):
+    """學員另外開放可選課的校區（轉區時工作人員在學員資料勾選）。"""
+    try:
+        v = json.loads((l['extra_branches'] if l and 'extra_branches' in l.keys() else '') or '[]')
+    except ValueError:
+        return []
+    names = {b['name'] for b in branches()}
+    return [x for x in v if isinstance(x, str) and x in names] if isinstance(v, list) else []
+
+
+def pick_branches(l, student=None):
+    """學生選課可選實體課的校區：所屬校區＋轉區時另外開放的校區。"""
+    out = []
+    for b in [student_branch(l, student)] + extra_branches_of(l):
+        if b and b not in out:
+            out.append(b)
+    return out
+
+
 def campus_timetable(branch):
     """校區課表（2026-12-16 使用者要求「學生也要可以看課表，哪個校區就只能看哪個校區的」）：
     有開這個校區實體上課的課程（進行中與未開課），依星期分 7 天。"""
@@ -4790,6 +4817,13 @@ def unit_file(student_id, uid):
     return _send_unit(u)
 
 
+def pickable_modes(co, homes, cur=''):
+    """學生選課可選的上課方式（2026-12-21 使用者要求「學生端選課只能選線上課跟該學生所屬校區的課程」）：
+    線上＋學員所屬校區（student_branch）＋轉區時另外開放的校區（pick_branches）；沒有任何校區時只有線上。
+    已經選好的方式（例如櫃台安排在別的校區）照樣保留，學生儲存時才不會被自動退選。"""
+    return [m for m in co['modes'] if m == ONLINE or m in homes or (cur and m == cur)]
+
+
 @bp.route('/classes/<int:student_id>/pick', methods=['GET', 'POST'])
 def pick_courses(student_id):
     student = _student_or_404(student_id)
@@ -4798,6 +4832,7 @@ def pick_courses(student_id):
         return redirect(url_for('cls.my_classes', student_id=student_id))
     allowed = subject_ids_of_learner(l['id'])
     mine = {e['id']: e for e in enrolled(l['id'])}
+    homes = pick_branches(l, student)
     if request.method == 'POST':
         if admin.is_readonly():
             abort(403)
@@ -4813,7 +4848,8 @@ def pick_courses(student_id):
         with Tx() as c:
             for cid, mode in wanted.items():
                 co = cos.get(cid)
-                if not co or co['subject_id'] not in allowed or mode not in co['modes'] or co['state'] not in ('on', 'soon'):
+                cur = mine[cid]['mode'] if cid in mine else ''
+                if not co or co['subject_id'] not in allowed or mode not in pickable_modes(co, homes, cur) or co['state'] not in ('on', 'soon'):
                     continue
                 if cid not in mine or mine[cid]['mode'] != mode:
                     enroll(c, l['id'], cid, mode, 'student')
@@ -4831,9 +4867,16 @@ def pick_courses(student_id):
         flash(('已完成選課，選的課程每週自動排進課表；之後要加選或退選，隨時回到「選課系統」修改' if first else
                '已儲存選課，課表已同步更新' if added or removed else '選課沒有變動') + ('。線上課的上課連結與會議號碼列在「我的線上教室」' if on_line else ''), 'ok')
         return redirect(url_for('cls.my_classes', student_id=student_id) + ('#online' if on_line else ''))
-    cos = [co for co in all_courses() if co['state'] in ('on', 'soon') and co['subject_id'] in allowed]
-    for co in cos:
+    cos = []
+    for co in all_courses():
+        if co['state'] not in ('on', 'soon') or co['subject_id'] not in allowed:
+            continue
+        co['modes'] = pickable_modes(co, homes, mine[co['id']]['mode'] if co['id'] in mine else '')
+        if not co['modes']:
+            continue  # 只開別的校區實體課的課程不列
+        co['places'] = [m for m in co['modes'] if m != ONLINE]
         co['size'] = class_size(co['id'])
+        cos.append(co)
     by_day = [[co for co in cos if co['weekday'] == i] for i in range(7)]
     smap = subject_map()
     # 先選科目分類再選科目（和後台「先選科目再選班別」同一套分類，2026-12-15 使用者要求學生端照後台邏輯）
@@ -4841,7 +4884,7 @@ def pick_courses(student_id):
     cats = [g for g in SUBJECT_GROUP_ORDER if g in subj_grp.values()] + sorted({g for g in subj_grp.values() if g not in SUBJECT_GROUP_ORDER})
     return render_template('classes/student_pick.html', student=student, l=l, by_day=by_day, mine=mine,
                            subjects=sorted(subj_grp), subj_grp=subj_grp, cats=cats, cards=cards_of(l['id']),
-                           places=sorted({p for co in cos for p in co['places']}), first=not mine)
+                           places=sorted({p for co in cos for p in co['modes']}), first=not mine, homes=homes)
 
 
 @bp.route('/classes/<int:student_id>/leave', methods=['POST'])
@@ -5061,6 +5104,7 @@ def register(app, db, deps):
     app.jinja_env.globals['cls_open'] = can_see
     app.jinja_env.globals['cls_is_open'] = is_open
     app.jinja_env.globals['cls_stop_notices'] = stop_notices
+    app.jinja_env.globals['cls_extra_branches'] = extra_branches_of
     import accounts
     accounts.purchase_hook = purchases_for_student_open
     accounts.cls_review_hook = dict(panel=approval_panel, apply=approval_apply)
