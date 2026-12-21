@@ -21,8 +21,16 @@
     @media print { .bar { display: none; } body { margin: 0; } @page { size: A4 landscape; margin: 7mm; } }
     /* 整張課表縮在一張 A4 橫向紙上（2026-12-21 使用者要求）：版面固定成 A4 可印範圍的寬度（283mm），
        依內容高度等比例縮小到 196mm 以內；畫面上看到的就是印出來的樣子 */
-    #sheet { width: 1069px; transform-origin: top left; }
-    #sheet .cols { align-items: stretch; }
+    #page { width: 1069px; height: 738px; overflow: hidden; }
+    #sheet { width: 1069px; transform-origin: 0 0; }
+    @media print { #page { break-inside: avoid; page-break-after: avoid; } }
+    /* 字要清楚（2026-12-21 使用者反映「印出來字很不清楚」）：灰字一律加深；會議 ID、密碼不在每格重複，改印在頁尾 */
+    .ms-print .ms-co .sub, .ms-print .ms-t span, .ms-print .ms-rm .no, .ms-print .ms-c .tag, .ms-print .ms-c.new, .ms-print .ms-c.end, .ms-print .ms-c.closed { color: #222; }
+    .ms-print .ms-co .nm { font-size: 14px; }
+    .ms-print .ms-c .nt { font-size: 13px; font-weight: 600; color: #111; }
+    .ms-print .ms-rm .mt { display: none; }
+    .mtl { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 12px; margin-top: 6px; color: #111; }
+    .mtl b { margin-right: 4px; }
     .ms-print .ms tbody tr:not(.ms-wd) > td { height: 40px; }
     .ms-print .ms tr { break-inside: auto; page-break-inside: auto; }
     .cols { display: flex; gap: 10px; align-items: flex-start; }
@@ -34,21 +42,26 @@
 <body class="ms-print">
 <div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.month_page', branch=branch, month=month_key) }}')">返回</button><button onclick="window.print()">列印</button>
     <span>{{ branch }}・{{ ym[0] }} 年 {{ ym[1] }} 月</span></div>
-<div id="sheet">
+<div id="page"><div id="sheet">
 <div class="hd"><h1>驅勢英日韓｜{{ branch }} {{ ym[0] }} 年 {{ ym[1] }} 月課表</h1>
-    <div class="r">格子內「第 n/總數 堂」＝本期第幾堂；下方小字為教材進度<br>列印日期 {{ printed }}</div></div>
+    <div class="r">格子內為各堂教材進度<br>列印日期 {{ printed }}</div></div>
 {{ mm.legend(levels, campus_names if branch == online else none) }}
 {% if sheet %}{{ mm.table(sheet, branch, online, weekdays, false) }}{% else %}<div class="none">{{ branch }}本月沒有課程。</div>{% endif %}
+{% set mts = {} %}{% for sec in sheet or [] %}{% for row in sec.rows %}{% if row.co.meeting and (row.sync or branch == online) %}{% set _ = mts.update({(row.co.rooms.get(online) or '線上'): row.co.meeting}) %}{% endif %}{% endfor %}{% endfor %}
+{% if mts %}<div class="mtl"><b>線上會議室</b>{% for k in mts|sort %}<span>{{ k }}：{{ mts[k] }}</span>{% endfor %}</div>{% endif %}
 <div class="foot">
     {% if note %}<div class="note"><b>本月公告</b>{{ note }}</div>{% else %}<div style="flex:1"></div>{% endif %}
     {% if campus %}<div class="ct">驅勢英日韓 {{ campus.label or campus.name }}<br>{% if campus.phone %}電話 {{ campus.phone }}<br>{% endif %}{% if campus.address %}{{ campus.address }}{% endif %}</div>{% endif %}
 </div>
 </div>
+</div>
 <script>
 (function () {
-    /* 整張課表縮在一張 A4 橫向紙上（2026-12-21 使用者要求）：課多時把星期一～日分成左右兩欄（每欄是完整的表格），
-       日期格才不會太窄，最多分兩欄；自動挑字最大的欄數，再依內容等比例縮小到 A4 可印範圍；畫面上看到的就是印出來的樣子 */
-    var PAGE_W = 1069, PAGE_H = 736;   /* A4 橫向扣掉 7mm 邊界（96dpi，283×196mm），高度只留幾 px 避免多出第二頁 */
+    /* 整張課表剛好填滿一張 A4 橫向紙（2026-12-21 使用者要求「整張課表要在一張 A4 紙上」「要跟 A4 剛好吻合」）：
+       課多時把星期一～日分成左右兩欄（每欄是完整的表格，最多兩欄），版面依內容放寬後用 transform 等比例縮到紙張大小，
+       高度不足的部分平均加到每一門課的列（星期標題列不動）。外框 #page 固定是 A4 可印範圍，所以一定只有一頁。
+       量尺寸只用 offsetHeight（不受縮放影響），各瀏覽器算出來一樣 */
+    var PAGE_W = 1069, PAGE_H = 738;   /* A4 橫向扣掉 7mm 邊界（96dpi，283×196mm） */
     var s = document.getElementById('sheet');
     var t = s.querySelector('table.ms');
     if (!t) return;
@@ -77,59 +90,48 @@
         wrap.className = 'cols n' + groups.length;
         home.insertBefore(wrap, anchor);
     }
-    function zoomNow() {
-        s.style.zoom = 1;
-        return Math.min(1, PAGE_H / s.scrollHeight, PAGE_W / s.scrollWidth);
+    function rows() { return [].slice.call(wrap.querySelectorAll('tbody tr:not(.ms-wd)')); }
+    function scaleFor() {   /* 版面寬＝紙寬÷z 時，縮成 z 倍高度剛好不超過紙高的最大 z */
+        function over(z) { s.style.width = (PAGE_W / z) + 'px'; return s.offsetHeight * z > PAGE_H; }
+        if (!over(1)) return 1;
+        var lo = 0.15, hi = 1;
+        for (var i = 0; i < 18; i++) { var m = (lo + hi) / 2; if (over(m)) hi = m; else lo = m; }
+        return lo;
     }
-    /* 剛好填滿整張 A4（2026-12-21 使用者要求「要跟 A4 剛好吻合」）：縮小後把版面寬度放大回整張紙寬，
-       高度不足的部分平均加到每一列，課表上下左右都貼齊可印範圍 */
     function fill() {
-        var ts = [].slice.call(wrap.querySelectorAll('table.ms'));
-        var rows = [].slice.call(wrap.querySelectorAll('tbody tr:not(.ms-wd)'));
-        rows.forEach(function (r) { r.style.height = ''; });
-        function over(z) {   /* 縮成 z 倍、版面寬＝紙寬÷z 時，實際畫出來的高度是否超過紙高（縮放後文字行高會取整，要實際量） */
-            s.style.zoom = z;
-            s.style.width = (PAGE_W / z) + 'px';
-            var r = s.getBoundingClientRect();
-            return r.height > PAGE_H || r.width > PAGE_W + 1;
-        }
-        var lo = 0.15, hi = 1, z = 1;
-        if (over(1)) {
-            for (var i = 0; i < 16; i++) { var m = (lo + hi) / 2; if (over(m)) hi = m; else lo = m; }
-            z = lo;
-        }
-        over(z);
-        if (ts.length && rows.length) {
-            /* 高度不足的部分平均加到每一門課的列（星期標題列不動），各欄表格一樣高；量過再修正 */
-            var info = ts.map(function (x) {
-                var rs = [].slice.call(x.querySelectorAll('tbody tr:not(.ms-wd)'));
-                return { t: x, rs: rs, base: rs.map(function (r) { return r.offsetHeight; }), h: x.offsetHeight };
+        rows().forEach(function (r) { r.style.height = ''; });
+        s.style.transform = '';
+        var z = scaleFor();
+        s.style.width = (PAGE_W / z) + 'px';
+        var target = Math.floor(PAGE_H / z) - 1;
+        var info = [].slice.call(wrap.querySelectorAll('table.ms')).map(function (x) {
+            var rs = [].slice.call(x.querySelectorAll('tbody tr:not(.ms-wd)'));
+            return { rs: rs, base: rs.map(function (r) { return r.offsetHeight; }), h: x.offsetHeight };
+        });
+        var T = Math.max.apply(null, info.map(function (o) { return o.h; }));
+        for (var j = 0; j < 6; j++) {
+            var gap = target - s.offsetHeight;
+            if (gap >= 0 && gap < 1) break;
+            T += gap;
+            info.forEach(function (o) {
+                if (!o.rs.length) return;
+                var add = Math.max(0, (T - o.h) / o.rs.length);
+                o.rs.forEach(function (r, k) { r.style.height = (o.base[k] + add) + 'px'; });
             });
-            var T = Math.max.apply(null, info.map(function (o) { return o.h; }));
-            for (var j = 0; j < 6; j++) {
-                var gap = PAGE_H - 1 - s.getBoundingClientRect().height;
-                if (gap >= 0 && gap < 1) break;
-                T += gap / z;
-                info.forEach(function (o) {
-                    if (!o.rs.length) return;
-                    var add = Math.max(0, (T - o.h) / o.rs.length);
-                    o.rs.forEach(function (r, k) { r.style.height = (o.base[k] + add) + 'px'; });
-                });
-            }
-            if (s.getBoundingClientRect().height > PAGE_H) rows.forEach(function (r) { r.style.height = ''; });
         }
+        if (s.offsetHeight * z > PAGE_H) rows().forEach(function (r) { r.style.height = ''; });
+        s.style.transform = 'scale(' + z + ')';
+        s.dataset.z = z.toFixed(3);
     }
     t.remove();
     var best = 1, bestZ = 0;
     for (var n = 1; n <= Math.min(2, bodies.length); n++) {
-        layout(n); var z = zoomNow();
+        layout(n); var z = scaleFor();
         if (z > bestZ + 0.02) { best = n; bestZ = z; }
     }
     layout(best);
-    function fit() { fill(); }
-    window.addEventListener('beforeprint', fit);
-    window.addEventListener('load', function () { fit(); setTimeout(function () { window.print(); }, 300); });
-    fit();
+    fill();
+    window.addEventListener('load', function () { fill(); setTimeout(function () { window.print(); }, 300); });
 })();
 </script>
 </body></html>
