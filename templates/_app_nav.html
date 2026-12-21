@@ -13,32 +13,8 @@
     <a href="{{ url }}" class="{{ 'on' if tab == key }}" {{ 'aria-current=page' if tab == key }}>{{ icon(ic) }}<span>{{ label }}</span></a>
     {% endfor %}
 </nav>
-{# 停課公告（2026-12-16 使用者要求「停課公告要放在學生端明顯的地方」）：接下來兩週的全校停課與自己選的課停課，放在每一頁最上方 #}
-{% set stops = cls_stop_notices(student) %}
-{% if stops %}
-<section class="stop-notice" role="alert" aria-label="停課公告">
-    <h2>{{ icon('alert') }} 停課公告</h2>
-    <ul>{% for n in stops %}
-        <li><span class="d">{{ n.first.month }}/{{ n.first.day }}（{{ '一二三四五六日'[n.first.weekday()] }}）{% if n.last != n.first %}～{{ n.last.month }}/{{ n.last.day }}（{{ '一二三四五六日'[n.last.weekday()] }}）{% endif %}</span>
-            <span class="k {{ 'all' if n.kind == '全校停課' }}">{{ n.kind }}</span>
-            {% if n.course_id %}<a href="{{ url_for('cls.my_course', student_id=student.id, course_id=n.course_id, day=n.first.isoformat()) }}"><b>{{ n.title }}</b></a>{% else %}<b>{{ n.title }}</b>{% endif %}
-            <small>{{ n.text }}</small></li>{% endfor %}
-    </ul>
-    <p>停課的那一堂不扣堂，並自動延長您的方案期限；紀錄列在「課程」頁的「停課紀錄」。</p>
-</section>
-{% endif %}
+{% if not notice_after_bar %}{% include '_stop_notice.html' %}{% endif %}
 <style>
-.stop-notice { background: var(--bad-50); border-radius: 16px; box-shadow: inset 0 0 0 1.5px var(--bad); padding: 14px 16px; margin: 0 0 16px; color: var(--ink); }
-.stop-notice h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 17px; color: var(--bad-ink); }
-.stop-notice h2 svg { width: 20px; height: 20px; }
-.stop-notice ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.stop-notice li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 15px; line-height: 1.5; }
-.stop-notice .d { font-weight: bold; font-variant-numeric: tabular-nums; }
-.stop-notice .k { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #fff; color: var(--bad-ink); box-shadow: inset 0 0 0 1px var(--bad); }
-.stop-notice .k.all { background: var(--bad); color: #fff; box-shadow: none; }
-.stop-notice a { color: inherit; }
-.stop-notice small { color: var(--muted); }
-.stop-notice p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 .app-tabs { display: flex; gap: 6px; background: #fff; border-radius: 999px; box-shadow: var(--edge); padding: 5px; margin: 0 0 16px; width: max-content; max-width: 100%; }
 .app-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: bold; font-size: 15px; }
 .app-tabs a svg { width: 18px; height: 18px; }

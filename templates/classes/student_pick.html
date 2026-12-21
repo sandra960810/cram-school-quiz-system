@@ -14,8 +14,9 @@
 <body>
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
-    {% include '_app_nav.html' %}
+    {% set notice_after_bar = true %}{% include '_app_nav.html' %}
     {{ sa.appbar('選課系統', '可選科目：' ~ (subjects|join('、') or '尚無')) }}
+    {% include '_stop_notice.html' %}
     {{ sa.wallet(cards) }}
 
     {# 精簡版（2026-12-15 使用者要求「簡單明瞭，清單篩選式或日曆式」）：

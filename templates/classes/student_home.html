@@ -23,8 +23,9 @@
 <body>
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
-    {% include '_app_nav.html' %}
+    {% set notice_after_bar = true %}{% include '_app_nav.html' %}
     {{ sa.appbar('個人資料' if page == 'profile' else '課程', student.display_name ~ ('・' ~ l.student_no if l and l.student_no else '') ~ ('・' ~ l.branch if l and l.branch else '')) }}
+    {% include '_stop_notice.html' %}
     {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ msg }}</div>{% endfor %}{% endwith %}
     {% if not l %}
     <div class="cx-empty">{{ icon('calendar') }}<br>尚未找到您的上課資料。<br>櫃台建立您的學員資料（使用與本系統相同的電子郵件 {{ student.email or '' }}）後，此處會顯示您的方案、剩餘堂數與課表，也可以自己選課與改看雲端補課。<br>如有疑問請洽櫃台。</div>
