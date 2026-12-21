@@ -4466,6 +4466,25 @@ def _cloud_admin_post():
         if act == 'series_edit' and not old:
             abort(404)
         sid, title = fm.get('subject_id', type=int), fm.get('title', '').strip()[:60]
+        # 建立課程時可以直接貼 YouTube 播放清單（2026-12-21 使用者要求「在新增課程這邊就可以貼連結」）：
+        # 先讀清單，讀不到就不建立空課程；課程名稱留空時用清單名稱
+        purl, plist = fm.get('playlist', '').strip(), None
+        if purl:
+            if not youtube_list_id(purl):
+                flash('「YouTube 播放清單連結」需為含 list= 的播放清單網址，例如 https://www.youtube.com/playlist?list=…', 'warn')
+                return redirect(url_for('cls.cloud_admin', series=old['id'] if old else ''))
+            if not sid or not q1('SELECT 1 FROM subjects WHERE id=?', (sid,)):
+                flash('請選擇扣堂科目', 'warn')
+                return redirect(url_for('cls.cloud_admin', series=old['id'] if old else ''))
+            try:
+                plist = youtube_playlist(youtube_list_id(purl))
+            except PlaylistError as e:
+                flash(str(e), 'warn')
+                return redirect(url_for('cls.cloud_admin', series=old['id'] if old else ''))
+            if not plist[1]:
+                flash('這個播放清單裡沒有學生能播放的影片：請到 YouTube 把清單裡的影片設成「不公開」（設成「私人」的影片別人看不到），再貼一次', 'warn')
+                return redirect(url_for('cls.cloud_admin', series=old['id'] if old else ''))
+            title = title or (plist[0] or '').strip()[:60]
         if not sid or not q1('SELECT 1 FROM subjects WHERE id=?', (sid,)) or not title:
             flash('請填寫課程名稱並選擇扣堂科目', 'warn')
             return redirect(url_for('cls.cloud_admin', series=old['id'] if old else ''))
@@ -4484,6 +4503,9 @@ def _cloud_admin_post():
                 ser_id = c.execute('INSERT INTO cloud_series (subject_id, title, teacher, level, category, cover, note, sort, created_at, created_by) '
                                    'VALUES (?,?,?,?,?,?,?,?,?,?)', (*vals, now_str(), who())).lastrowid
         admin.log_action('排課系統：雲端課程' + ('修改課程' if old else '新增課程'), f'{ser_id} {title}')
+        if plist:
+            flash('已儲存課程' if old else f'已新增課程「{title}」', 'ok')
+            return _cloud_add_playlist(fm, {'id': ser_id}, sid, None, purl, '', '', pre=plist)
         flash('已儲存課程' if old else '已新增課程，請接著上架各單元影片', 'ok')
         return redirect(url_for('cls.cloud_admin', series=ser_id))
     elif act == 'series_toggle':
@@ -4514,7 +4536,7 @@ def _cloud_admin_post():
 
 
 
-def _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher):
+def _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher, pre=None):
     """貼 YouTube 播放清單連結：清單裡每支影片依序新增為單元（標題用 YouTube 上的影片標題）。
     這門課已經有的影片（同一個影片代碼）跳過，所以清單之後加了新影片，再貼一次只會補上新的。"""
     ser_id = ser['id'] if ser else None
@@ -4522,7 +4544,7 @@ def _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher):
         flash('請選擇課程', 'warn')
         return redirect(url_for('cls.cloud_admin', series=ser_id or ''))
     try:
-        ptitle, items = youtube_playlist(youtube_list_id(url))
+        ptitle, items = pre or youtube_playlist(youtube_list_id(url))
     except PlaylistError as e:
         flash(str(e), 'warn')
         return redirect(url_for('cls.cloud_admin', series=ser_id or ''))

@@ -38,8 +38,10 @@
 {% block body %}
 {% set ro = staff_readonly() %}
 {% macro series_fields(x=None) %}
+<div><label class="f">YouTube 播放清單連結 <span class="cx-muted">（選填）</span></label><input type="url" name="playlist" maxlength="500" placeholder="https://www.youtube.com/playlist?list=…">
+    <p class="cx-muted" style="margin:4px 0 0;font-size:13px">貼上整個合輯的連結，{{ '儲存' if x else '建立課程' }}時自動把清單裡每支影片依序上架成單元（標題用 YouTube 上的影片標題）；這門課已經有的影片會略過，清單之後加了新影片再貼一次即可補上。清單裡的影片要設成「不公開」或「公開」，「私人」影片讀不到。</p></div>
 <div class="grid">
-    <div><label class="f">課程名稱</label><input type="text" name="title" maxlength="60" required value="{{ x.title if x else '' }}" placeholder="例如：1000句會話"></div>
+    <div><label class="f">課程名稱 <span class="cx-muted">（有貼播放清單時可留空，自動用清單名稱）</span></label><input type="text" name="title" maxlength="60" value="{{ x.title if x else '' }}" placeholder="例如：1000句會話"></div>
     <div><label class="f">扣堂科目 <span class="cx-muted">（看這門課從哪一科扣堂）</span></label><select name="subject_id" required>
         <option value="">請選擇</option>
         {% for s in subjects %}<option value="{{ s.id }}" {{ 'selected' if x and x.subject_id == s.id }}>{{ s.name }}</option>{% endfor %}</select></div>
