@@ -20,6 +20,35 @@
     setInterval(moveWm, 12000);
     box.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
+    // 免費試看（2026-12-21 使用者要求）：data-preview 秒數以內不扣堂，播到那裡或往後拖就暫停並詢問；確定才送出扣堂
+    var preview = parseInt(box.dataset.preview || '0', 10) || 0, startAt = parseInt(box.dataset.start || '0', 10) || 0;
+    var gate = box.querySelector('.cp-gate'), charge = document.querySelector('.cp-charge'), onGate = null;
+    function showGate() {
+        if (!gate || !gate.hidden) return;
+        gate.hidden = false;
+        if (onGate) onGate();
+    }
+    if (gate) {
+        gate.querySelector('.cp-ok').addEventListener('click', function () {
+            this.disabled = true; this.textContent = '處理中…';
+            if (charge) charge.submit();
+        });
+        gate.querySelector('.cp-no').addEventListener('click', function () { gate.hidden = true; });
+    }
+    function over(t) { return preview && t >= preview; }
+
+    // 影片檔：用瀏覽器內建播放器，播到試看時間或往後拖就停下詢問
+    var fv = box.querySelector('video');
+    if (fv) {
+        if (startAt) fv.addEventListener('loadedmetadata', function () { fv.currentTime = startAt; }, {once: true});
+        if (preview) {
+            var stop = function () { if (over(fv.currentTime)) { fv.pause(); fv.currentTime = Math.max(0, preview - 1); showGate(); } };
+            fv.addEventListener('timeupdate', stop);
+            fv.addEventListener('seeking', stop);
+            fv.addEventListener('play', function () { if (gate && !gate.hidden) fv.pause(); });
+        }
+    }
+
     var vid = box.dataset.yt, list = box.dataset.list;
     if (!vid && !list) return;
 
@@ -38,13 +67,16 @@
     function toggle() {
         if (!ready) return;
         if (playing()) { player.pauseVideo(); return; }
+        if (over(player.getCurrentTime() || 0)) { showGate(); return; }
         player.playVideo();
         // iPhone 有時不准網頁替影片按播放：1.5 秒還沒開始就讓學生直接點影片中間的播放鍵一次（只開放中間，標誌與標題照樣蓋住）
         setTimeout(function () { if (!playing()) box.classList.add('cp-tap'); }, 1500);
     }
+    onGate = function () { if (ready) { player.pauseVideo(); player.seekTo(Math.max(0, preview - 1), true); } };
     function sync() {
         if (!ready) return;
         var st = player.getPlayerState(), d = player.getDuration() || 0, t = player.getCurrentTime() || 0;
+        if (over(t) && (st === 1 || st === 3)) { showGate(); return; }
         btn.textContent = (st === 1 || st === 3) ? '❚❚' : '▶';
         btn.setAttribute('aria-label', (st === 1 || st === 3) ? '暫停' : '播放');
         if (!dragging && d) seek.value = Math.round(t / d * 1000);
@@ -62,6 +94,7 @@
         var pv = {controls: 0, disablekb: 1, fs: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1,
                   cc_load_policy: 0, enablejsapi: 1, origin: location.origin};
         if (list) { pv.listType = 'playlist'; pv.list = list; }
+        if (startAt) pv.start = startAt;     // 試看結束確定扣堂後，從停下的地方接著播
         player = new YT.Player(box.querySelector('.cp-yt'), {
             host: 'https://www.youtube-nocookie.com', videoId: vid || undefined, playerVars: pv, width: '100%', height: '100%',
             events: {
@@ -82,7 +115,13 @@
     if (cover) cover.addEventListener('click', toggle);
     btn.addEventListener('click', toggle);
     seek.addEventListener('input', function () { dragging = true; if (ready) tm.textContent = fmt(seek.value / 1000 * player.getDuration()) + ' / ' + fmt(player.getDuration()); });
-    seek.addEventListener('change', function () { dragging = false; if (ready) player.seekTo(seek.value / 1000 * player.getDuration(), true); });
+    seek.addEventListener('change', function () {
+        dragging = false;
+        if (!ready) return;
+        var to = seek.value / 1000 * player.getDuration();
+        if (over(to)) { showGate(); return; }
+        player.seekTo(to, true);
+    });
     spd.addEventListener('change', function () { if (ready) player.setPlaybackRate(parseFloat(spd.value)); });
     mute.addEventListener('click', function () { if (!ready) return; if (player.isMuted()) player.unMute(); else player.mute(); sync(); });
     if (prev) prev.addEventListener('click', function () { if (ready) player.previousVideo(); });
@@ -90,7 +129,7 @@
     document.addEventListener('keydown', function (e) {
         if (!ready || /INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target.tagName || ''))) return;
         if (e.key === ' ' || e.key === 'k') { e.preventDefault(); toggle(); }
-        else if (e.key === 'ArrowRight') player.seekTo(player.getCurrentTime() + 10, true);
+        else if (e.key === 'ArrowRight') { if (over(player.getCurrentTime() + 10)) showGate(); else player.seekTo(player.getCurrentTime() + 10, true); }
         else if (e.key === 'ArrowLeft') player.seekTo(Math.max(0, player.getCurrentTime() - 10), true);
     });
 

@@ -31,7 +31,7 @@
     {% elif not groups %}
     <div class="cx-empty">{{ icon('monitor') }}<br>雲端課程影片尚未上傳，上傳後會顯示於此。</div>
     {% else %}
-    {% if deduct and not demo %}<div class="cs-note">每個單元<b>第一次觀看時從您的方案扣 1 堂</b>，之後重看不再扣堂；方案不限堂數的科目不扣，方案未包含的科目無法觀看。</div>{% endif %}
+    {% if deduct and not demo %}<div class="cs-note">每個單元前 4 分鐘<b>免費試看</b>，繼續觀看時會先詢問，確定後才<b>從您的方案扣 1 堂</b>，之後重看不再扣堂；方案不限堂數的科目不扣，方案未包含的科目無法觀看。</div>{% endif %}
     <div class="cl-search"><input type="search" id="cl-q" placeholder="搜尋課程、老師或單元，例如：1000句會話" autocomplete="off"><span class="cx-muted" id="cl-count"></span></div>
     {% if groups|length > 1 %}<nav class="cs-nav cx-pills">{% for g in groups %}<a class="cx-pill {{ 'on' if loop.first }}" href="#g{{ loop.index }}">{{ g.cat }}<span class="n">{{ g['items']|length }}</span></a>{% endfor %}</nav>{% endif %}
     <div class="cs-cloud cc-wrap">

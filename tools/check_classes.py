@@ -894,11 +894,15 @@ r = stu.get(f"/classes/{st_id}/cloud/c/{_ser['id']}")
 check(r.status_code == 200 and '課程內容' in body(r) and '開場白' in body(r) and '第 1 單元' in body(r), '課程頁：右邊列出各單元')
 check('雲端課程' in body(stu.get(f'/classes/{st_id}')), '學生分頁列有「雲端課程」')
 r = stu.get(f"/classes/{st_id}/cloud/{v1['id']}")
-check(r.status_code == 200 and '開始觀看' in body(r) and 'abcdefghijk' not in body(r), '還沒開始觀看：不顯示影片')
-check(stu.get(f"/classes/{st_id}/cloud/{v2['id']}/file").status_code == 403, '還沒開始觀看不能直接拿影片檔')
+check(r.status_code == 200 and 'data-preview="240"' in body(r) and 'data-yt="abcdefghijk"' in body(r) and 'cp-gate' in body(r)
+      and '免費試看' in body(r) and 'cp-charge' in body(r) and not q1('SELECT 1 FROM cloud_views WHERE video_id=?', (v1['id'],)),
+      '還沒看過的 YouTube 單元：前 4 分鐘免費試看（不扣堂），超過時詢問再扣')
+check(stu.get(f"/classes/{st_id}/cloud/{v2['id']}/file").status_code == 403, '沒開過試看頁、也還沒扣堂：不能直接拿影片檔')
 check(v2['hname'] == '第2回講義.pdf' and stu.get(f"/classes/{st_id}/cloud/{v2['id']}/handout").status_code == 403, '雲端課程講義：還沒開始觀看不能下載')
 r = stu.get(f"/classes/{st_id}/cloud/{v2['id']}")
 check('本單元講義' in body(r) and '開始觀看後即可下載' in body(r), '影片頁標示本單元講義，開始觀看後才能下載')
+check('data-preview="240"' in body(r) and stu.get(f"/classes/{st_id}/cloud/{v2['id']}/file").status_code == 200
+      and not q1('SELECT 1 FROM cloud_views WHERE video_id=?', (v2['id'],)), '影片檔單元也能試看：開過試看頁才拿得到影片檔，且不扣堂')
 check(stu.get(f"/classes/{st_id}/cloud/{v1['id']}/handout").status_code in (403, 404), '沒有講義的一回下載不到')
 with stu.session_transaction() as s:
     tok = s.get('cls_csrf')
@@ -908,8 +912,11 @@ check(not q1('SELECT 1 FROM cloud_views WHERE video_id=?', (v1['id'],)) and '堂
 with classes.Tx() as c:
     c.execute('UPDATE cards SET pool=pool+2 WHERE id=?', (card['id'],))
 check(stu.post(f"/classes/{st_id}/cloud/{v1['id']}", data=dict()).status_code == 400, '沒有 csrf 的送出被擋')
-r = stu.post(f"/classes/{st_id}/cloud/{v1['id']}", data=dict(csrf=tok), follow_redirects=True)
-check(left('Conversation') == 1 and 'data-yt="abcdefghijk"' in body(r), '第一次觀看扣 1 堂並開始播放')
+r = stu.post(f"/classes/{st_id}/cloud/{v1['id']}", data=dict(csrf=tok, t='240'))
+check(r.status_code == 302 and 't=240' in r.headers.get('Location', ''), '試看後確定扣堂：回到同一頁從 4 分鐘接著播')
+r = stu.get(r.headers['Location'])
+check(left('Conversation') == 1 and 'data-yt="abcdefghijk"' in body(r) and 'data-start="240"' in body(r) and 'data-preview="0"' in body(r),
+      '確定後扣 1 堂並從試看停下處接著播，不再限制')
 _b = body(r)
 check('cp-shield' in _b and 'cp-wm' in _b and 'cloud_player.js' in _b and 'youtube.com/watch' not in _b and '<iframe' not in _b,
       '播放器加遮罩與浮水印：頁面不放 YouTube 網址與 YouTube 自己的播放器（防止學生點標誌複製連結）')
