@@ -20,7 +20,8 @@
     <div><label class="f">說明 <span class="cx-muted">（選填）</span></label><input type="text" name="note" maxlength="300" value="{{ v.note if v else '' }}" placeholder="例如：搭配講義第 3 章"></div>
 </div>
 <div class="grid">
-    <div><label class="f">影片連結 <span class="cx-muted">（YouTube 不公開影片或 Google 雲端硬碟，建議）</span></label><input type="url" name="url" maxlength="500" value="{{ v.url if v else '' }}" placeholder="https://"></div>
+    <div><label class="f">影片連結 <span class="cx-muted">（YouTube 不公開影片或 Google 雲端硬碟，建議）</span></label><input type="url" name="url" maxlength="500" value="{{ v.url if v else '' }}" placeholder="https://">
+        {% if not v %}<p class="cx-muted" style="margin:4px 0 0;font-size:13px">也可以貼 <b>YouTube 播放清單</b>的連結（youtube.com/playlist?list=…）：清單裡每支影片依序上架成一個單元，標題用 YouTube 上的影片標題；清單之後加了新影片，再貼一次只會補上新的。清單裡的影片請設成「不公開」，設成「私人」學生看不到。</p>{% endif %}</div>
     <div><label class="f">或上傳影片檔 <span class="cx-muted">（{{ exts }}，上限 {{ max_mb }} MB）</span></label><input type="file" name="file" accept="video/mp4,video/webm,video/quicktime,.m4v"></div>
 </div>
 <div class="grid">
@@ -102,7 +103,7 @@
     {% endif %}
 
     {% if not ro and series %}
-    <details class="cx-card" style="margin-top:12px" {{ 'open' if cur and not vids }}><summary style="cursor:pointer;font-weight:bold">{{ icon('download') }} 貼上影片連結新增單元（YouTube 不公開影片、Google 雲端硬碟）</summary>
+    <details class="cx-card" style="margin-top:12px" {{ 'open' if cur and not vids }}><summary style="cursor:pointer;font-weight:bold">{{ icon('download') }} 貼上影片連結新增單元（YouTube 影片或整個播放清單、Google 雲端硬碟）</summary>
     <form method="post" enctype="multipart/form-data" class="cx-form" id="add-form">{{ m.csrf() }}<input type="hidden" name="action" value="add">
         {{ video_fields() }}
         <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
