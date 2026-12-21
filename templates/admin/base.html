@@ -216,6 +216,7 @@
         <a class="sd-link {{ 'on' if nav_tab == 'students' }}" href="{{ url_for('admin.students') }}">學生審核開通</a>
         {% if can_view_leads(me) %}<a class="sd-link {{ 'on' if nav_tab == 'leads' }}" href="{{ url_for('admin.leads') }}">官網諮詢名單</a>{% endif %}
         {% if me.role == 'admin' %}{% set np = pending_staff_count() %}<a class="sd-link {{ 'on' if nav_tab == 'staff' and ns.area == '' }}" href="{{ url_for('admin.staff') }}">工作人員帳號{% if np %} <span class="tb-badge" title="{{ np }} 人待開通">{{ np }}</span>{% endif %}</a>{% endif %}
+        {% if me.role != 'admin' and can_manage_leads(me) %}<a class="sd-link {{ 'on' if nav_tab == 'staff' and ns.area == '' }}" href="{{ url_for('admin.staff') }}">諮詢名單權限</a>{% endif %}
         {% if nav_tab == 'students' %}{% set ns.cur, ns.area = '學生審核開通', 'AI學習系統' %}{% elif nav_tab == 'leads' %}{% set ns.cur, ns.area = '官網諮詢名單', 'AI學習系統' %}{% elif nav_tab == 'staff' and ns.area == '' %}{% set ns.cur, ns.area = '工作人員帳號', 'AI學習系統' %}{% endif %}
         </details>
         {% endif %}
