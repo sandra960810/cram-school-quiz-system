@@ -1471,6 +1471,49 @@ classes._yt_get = _orig_yt
 check(classes.embed_of({'kind': 'link', 'url': 'https://www.youtube.com/playlist?list=PLAOgllJ7WNvU'})
       == 'https://www.youtube-nocookie.com/embed/videoseries?list=PLAOgllJ7WNvU&rel=0&modestbranding=1', '修改單元時貼清單連結：整個清單內嵌在同一個單元')
 
+print('雲端課程單元排序、日韓文扣 2 堂')
+_sid2 = _ps2[0]['id']
+with classes.Tx() as c:
+    for _t, _e in (('韓語初級 第3課', 1), ('韓語初級 第1課', 2), ('韓語初級 第5課', 3), ('韓語初級 第2課', 4), ('韓語初級 第4課', 5)):
+        c.execute('UPDATE cloud_videos SET ep=? WHERE series_id=? AND title=?', (_e, _sid2, _t))
+_order = lambda: [x['title'] for x in q('SELECT title FROM cloud_videos WHERE series_id=? ORDER BY ep', (_sid2,))]
+r = amy.get(f'/admin/classes/cloud?series={_sid2}')
+check('依標題自動排序' in body(r) and 'value="up"' in body(r), '課程頁有「依標題自動排序」與上下移按鈕')
+ro.post('/admin/classes/cloud', data=dict(csrf='tok-ro', action='sort_title', series_id=str(_sid2)))
+check(_order()[0] == '韓語初級 第3課', '唯讀人員不能排序')
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='sort_title', series_id=str(_sid2)))
+check(_order() == ['韓語初級 第1課', '韓語初級 第2課', '韓語初級 第3課', '韓語初級 第4課', '韓語初級 第5課']
+      and [x['ep'] for x in q('SELECT ep FROM cloud_videos WHERE series_id=? ORDER BY ep', (_sid2,))] == [1, 2, 3, 4, 5],
+      '依標題自動排序：照標題裡的數字排、重新編號 1～5')
+check(sorted(['文老師1-1(4-10)', '文老師1-1(4-2)', '文老師1-1(4-1)'], key=classes.natural_key) == ['文老師1-1(4-1)', '文老師1-1(4-2)', '文老師1-1(4-10)'],
+      '依數字大小排序（4-10 排在 4-2 後面）')
+_v4 = q1("SELECT id FROM cloud_videos WHERE series_id=? AND title='韓語初級 第4課'", (_sid2,))['id']
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='move', series_id=str(_sid2), id=str(_v4), dir='up'))
+check(_order()[2:4] == ['韓語初級 第4課', '韓語初級 第3課'], '上移一個單元')
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='move', series_id=str(_sid2), id=str(_v4), dir='down'))
+check(_order()[2:4] == ['韓語初級 第3課', '韓語初級 第4課'], '下移一個單元')
+_jp = q1("SELECT id FROM subjects WHERE grp='日文' LIMIT 1")
+_en = q1("SELECT id FROM subjects WHERE grp='英文' LIMIT 1")
+check(classes.cloud_cost({'subject_id': _jp['id']}) == 2 and classes.cloud_cost({'subject_id': _en['id']}) == 1,
+      '日文、韓文一個單元扣 2 堂，其他 1 堂')
+_jpp = q1("SELECT p.id FROM plans p JOIN plan_subjects ps ON ps.plan_id=p.id JOIN subjects s ON s.id=ps.subject_id WHERE p.active=1 "
+          "GROUP BY p.id HAVING SUM(s.grp<>'日文')=0 AND SUM(ps.quota IS NULL)=0 LIMIT 1")
+if _jpp:
+    with classes.Tx() as c:
+        _jl = c.execute("INSERT INTO learners (name, branch, status, created_at, created_by) VALUES ('日文雲端測試','台北站前校','active',?, 't')", (classes.now_str(),)).lastrowid
+        _jc = classes.give_plan(c, _jl, _jpp['id'], T - timedelta(days=3), by='t')
+        _js = c.execute('SELECT subject_id FROM card_subjects WHERE card_id=? LIMIT 1', (_jc,)).fetchone()['subject_id']
+        _jv = c.execute("INSERT INTO cloud_videos (subject_id, ep, title, url, active, created_at, created_by) VALUES (?,?,?,?,1,?,?)",
+                        (_js, 1, '日文扣堂測試', 'https://example.com/jp', classes.now_str(), 't')).lastrowid
+    _l0 = classes.cards_of(_jl)[0]['total_left']
+    _ok, _msg = classes.cloud_watch(_jl, dict(classes.q1('SELECT v.*, s.name subject FROM cloud_videos v JOIN subjects s ON s.id=v.subject_id WHERE v.id=?', (_jv,))))
+    check(_ok and classes.cards_of(_jl)[0]['total_left'] == _l0 - 2 and '2 堂' in _msg
+          and q1('SELECT n FROM cloud_views WHERE learner_id=? AND video_id=?', (_jl, _jv))['n'] == 2, '日文雲端課程第一次看扣 2 堂並記下')
+    classes.cloud_watch(_jl, dict(classes.q1('SELECT v.*, s.name subject FROM cloud_videos v JOIN subjects s ON s.id=v.subject_id WHERE v.id=?', (_jv,))))
+    check(classes.cards_of(_jl)[0]['total_left'] == _l0 - 2, '日文雲端課程重看不再扣')
+else:
+    check(False, '找不到只含日文的方案可測試')
+
 print('關閉後')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))
 check(not classes.is_open() and app.test_client().get('/classes/1').status_code == 404, '擁有者關閉後學生端又打不開')

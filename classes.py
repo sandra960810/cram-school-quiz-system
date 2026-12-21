@@ -234,6 +234,9 @@ def init_db():
         if 'teacher' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_videos)')}:
             # 每個單元的老師（2026-12-17 使用者要求「新增雲端影片要多一欄老師」；空白＝課程的老師）
             c.execute("ALTER TABLE cloud_videos ADD COLUMN teacher TEXT DEFAULT ''")
+        if 'n' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_views)')}:
+            # 這次扣了幾堂（日文、韓文一個單元扣 2 堂，2026-12-21 使用者要求）；以前的紀錄都是 1 堂
+            c.execute('ALTER TABLE cloud_views ADD COLUMN n INTEGER DEFAULT 1')
         for r in c.execute('SELECT DISTINCT subject_id FROM cloud_videos WHERE series_id IS NULL AND subject_id IS NOT NULL').fetchall():
             # 以前上架、還沒分課程的影片：每個科目自動建一門同名的課程
             c.execute('UPDATE cloud_videos SET series_id=? WHERE series_id IS NULL AND subject_id=?', (default_series(c, r[0]), r[0]))
@@ -4072,6 +4075,11 @@ def _norm_name(t):
     return re.sub(r'[\s_\-．.・、，,()（）\[\]【】]+', '', (t or '')).lower()
 
 
+def natural_key(text):
+    """依字串裡的數字大小排序：「1-1(4-2)」排在「1-1(4-10)」前面。"""
+    return [(0, int(t), '') if t.isdigit() else (1, 0, t.lower()) for t in re.split(r'(\d+)', text) if t]
+
+
 def guess_from_filename(name, subs=None):
     """依影片檔名判斷科目與第幾回（2026-12-16 使用者要求「依照檔名篩選」）。
     科目：檔名含哪個科目名稱（忽略空白、底線、大小寫，取最長的）；第幾回：「第3回／第3堂／EP3／Lesson 3／L03／#3」，
@@ -4231,13 +4239,26 @@ def cloud_videos(subject_ids=None, active_only=True, series_id=None):
     return [dict(r) for r in rows if subject_ids is None or r['subject_id'] in subject_ids]
 
 
-def cloud_charge(c, lid, video):
-    """第一次看某一回：找要扣的方案卡與科目。回 (card_id, subject_id, 是否扣堂, 錯誤訊息)；
+# 雲端課程一個單元扣幾堂：日文、韓文 2 堂（2026-12-21 使用者要求「日韓文看一個影片扣 2 堂」），其他 1 堂
+CLOUD_COST_BY_GROUP = {'日文': 2, '韓文': 2}
+
+
+def cloud_cost(video, c=None):
+    """看這個單元要扣幾堂（依影片科目的分類）。"""
+    sid = video['subject_id'] if video else None
+    if not sid:
+        return 1
+    r = (c.execute('SELECT grp FROM subjects WHERE id=?', (sid,)).fetchone() if c else q1('SELECT grp FROM subjects WHERE id=?', (sid,)))
+    return CLOUD_COST_BY_GROUP.get((r['grp'] if r else '') or '', 1)
+
+
+def cloud_charge(c, lid, video, n=1):
+    """第一次看某一回：找要扣的方案卡與科目（要扣 n 堂）。回 (card_id, subject_id, 是否扣堂, 錯誤訊息)；
     是否扣堂為 'gift' 時扣的是「贈送雲端課」（只能看雲端課程的贈課，先用它）。"""
     if CLOUD_DEDUCT:
         d = today().isoformat()
         g = c.execute('SELECT id FROM cards WHERE learner_id=? AND active=1 AND start_date<=? AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?) '
-                      'AND COALESCE(gift_cloud,0) > COALESCE(gift_cloud_used,0) ORDER BY end_date IS NULL, end_date', (lid, d, d)).fetchone()
+                      'AND COALESCE(gift_cloud,0) - COALESCE(gift_cloud_used,0) >= ? ORDER BY end_date IS NULL, end_date', (lid, d, d, n)).fetchone()
         if g:
             return g['id'], video['subject_id'], 'gift', None
     for r, subs, cloud_sub in cloud_cards(lid):
@@ -4247,13 +4268,13 @@ def cloud_charge(c, lid, video):
         cs = c.execute('SELECT * FROM card_subjects WHERE card_id=? AND subject_id=?', (r['id'], sid)).fetchone()
         if not CLOUD_DEDUCT or cs['quota'] is None:
             return r['id'], sid, False, None
-        cid = pool_card(c, lid, today(), 1, [r['id']], sid)
+        cid = pool_card(c, lid, today(), n, [r['id']], sid)
         if cid:
             return cid, sid, True, None
     # 方案沒有勾「可看雲端課程」也能看（2026-12-16 使用者要求「方案沒有也會出現，看得到課程清單，看了就扣課」）：
     # 和實體報到同一套，從含影片那一科（或日韓文更高級數）的有效方案扣 1 堂
     if video['subject_id']:
-        cid, info = usable_card(c, lid, video['subject_id'], today(), 1)
+        cid, info = usable_card(c, lid, video['subject_id'], today(), n)
         if cid:
             return cid, video['subject_id'], CLOUD_DEDUCT and info is not True, None
         if info == '堂數不足':
@@ -4266,19 +4287,21 @@ def cloud_watch(lid, video):
     if q1('SELECT 1 FROM cloud_views WHERE learner_id=? AND video_id=?', (lid, video['id'])):
         return True, ''
     with Tx() as c:
-        card_id, sid, deduct, err = cloud_charge(c, lid, video)
+        n = cloud_cost(video, c)
+        card_id, sid, deduct, err = cloud_charge(c, lid, video, n)
         if err:
             return False, err
         gift_n = 0
         if deduct == 'gift':
-            c.execute('UPDATE cards SET gift_cloud_used=COALESCE(gift_cloud_used,0)+1 WHERE id=?', (card_id,))
+            c.execute('UPDATE cards SET gift_cloud_used=COALESCE(gift_cloud_used,0)+? WHERE id=?', (n, card_id))
         elif deduct:
-            gift_n = charge(c, card_id, sid, 1)
-        c.execute('INSERT INTO cloud_views (learner_id, video_id, card_id, subject_id, counted, at) VALUES (?,?,?,?,?,?)',
-                  (lid, video['id'], card_id, sid, 2 if deduct == 'gift' else 1 if deduct else 0, now_str()))
-        log(c, lid, '雲端課程', f"觀看「{video['subject']} 第 {video['ep']} 回 {video['title']}」"
-            + ('（使用贈送雲端課 1 堂）' if deduct == 'gift' else ('（扣 1 堂贈課）' if gift_n else '（扣 1 堂）') if deduct else ''), by='學生')
-    return True, '已使用贈送雲端課 1 堂' if deduct == 'gift' else '已扣 1 堂' if deduct else ''
+            gift_n = charge(c, card_id, sid, n)
+        c.execute('INSERT INTO cloud_views (learner_id, video_id, card_id, subject_id, counted, at, n) VALUES (?,?,?,?,?,?,?)',
+                  (lid, video['id'], card_id, sid, 2 if deduct == 'gift' else 1 if deduct else 0, now_str(), n if deduct else 0))
+        how = (f'使用贈送雲端課 {n} 堂' if deduct == 'gift' else
+               (f'扣 {n} 堂贈課' if gift_n >= n else f'扣 {n} 堂（含贈課 {gift_n} 堂）' if gift_n else f'扣 {n} 堂') if deduct else '')
+        log(c, lid, '雲端課程', f"觀看「{video['subject']} 第 {video['ep']} 回 {video['title']}」" + (f'（{how}）' if how else ''), by='學生')
+    return True, ('已' + how) if how else ''
 
 
 def _cloud_handout(fm, old):
@@ -4531,6 +4554,31 @@ def _cloud_admin_post():
         admin.log_action('排課系統：雲端課程講義', f"單元 {old['id']} {hd[1]}")
         flash(f"已加入第 {old['ep']} 單元的講義「{hd[1]}」", 'ok')
         return redirect(url_for('cls.cloud_admin', series=old['series_id']))
+    elif act in ('move', 'sort_title'):
+        # 單元排序（2026-12-21 使用者反映播放清單匯入後順序是 4-3、4-1、4-4、4-2）：
+        # 上移／下移一個單元，或依標題裡的數字自動排序；排完整門課重新編號 1、2、3…
+        ser_id = fm.get('series_id', type=int)
+        if not ser_id or not q1('SELECT id FROM cloud_series WHERE id=?', (ser_id,)):
+            abort(404)
+        rows = [dict(r) for r in q('SELECT id, ep, title FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (ser_id,))]
+        if act == 'sort_title':
+            rows.sort(key=lambda r: (natural_key(r['title'] or ''), r['ep'] or 0, r['id']))
+        else:
+            vid, up = fm.get('id', type=int), fm.get('dir') == 'up'
+            i = next((k for k, r in enumerate(rows) if r['id'] == vid), None)
+            if i is None:
+                abort(404)
+            j = i - 1 if up else i + 1
+            if 0 <= j < len(rows):
+                rows[i], rows[j] = rows[j], rows[i]
+        with Tx() as c:
+            for n, r in enumerate(rows, 1):
+                if r['ep'] != n:
+                    c.execute('UPDATE cloud_videos SET ep=? WHERE id=?', (n, r['id']))
+        admin.log_action('排課系統：雲端課程單元排序', f"課程 {ser_id} {'依標題排序' if act == 'sort_title' else '移動單元 %s' % fm.get('id')}")
+        if act == 'sort_title':
+            flash('已依標題重新排序單元', 'ok')
+        return redirect(url_for('cls.cloud_admin', series=ser_id) + ('#u%s' % fm.get('id') if act == 'move' else '#cur'))
     elif act == 'toggle':
         vid = fm.get('id', type=int)
         with Tx() as c:
@@ -5059,7 +5107,7 @@ def _series_page(student, l, ser, v):
         session['cloud_preview'] = sorted(set(session.get('cloud_preview', []) + [v['id']]))[-50:]   # 試看時才能拿影片檔
     start = max(0, request.args.get('t', type=int) or 0) if seen else 0
     return render_template('classes/student_cloud_watch.html', student=student, l=l, ser=ser, v=v, units=units, watched=watched,
-                           seen=seen, embed=embed_of(v), yt=yt, wm=watermark_of(student, l), preview=preview, start=start,
+                           seen=seen, embed=embed_of(v), yt=yt, wm=watermark_of(student, l), preview=preview, start=start, cost=cloud_cost(v),
                            prev_v=units[idx - 1] if idx > 0 else None, next_v=units[idx + 1] if idx + 1 < len(units) else None,
                            deduct=CLOUD_DEDUCT, demo=student.status == 'demo')
 
