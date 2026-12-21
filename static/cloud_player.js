@@ -52,7 +52,7 @@
         mute.textContent = player.isMuted() ? '靜音' : '音量';
     }
     function onState(e) {
-        if (e.data === 1 || e.data === 3) { box.classList.remove('cp-tap'); started = true; if (cover) cover.hidden = true; }
+        if (e.data === 1 || e.data === 3) { box.classList.remove('cp-tap'); started = true; if (cover) { cover.hidden = true; cover.style.display = 'none'; } }
         box.classList.toggle('cp-ended', e.data === 0);
         box.classList.toggle('cp-paused', started && e.data === 2);
         sync();

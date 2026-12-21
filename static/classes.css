@@ -845,6 +845,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cp.cp-tap .cp-yt, .cp.cp-tap iframe { pointer-events: auto; }
 .cp.cp-tap .cp-shield { background: transparent; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, 30% 30%, 30% 70%, 70% 70%, 70% 30%, 30% 30%); }
 .cp-cover { position: absolute; inset: 0 0 52px; z-index: 3; display: flex; align-items: center; justify-content: center; background: var(--primary); cursor: pointer; }
+.cp-cover[hidden] { display: none; }
 .cp-cover span { width: 76px; height: 76px; border-radius: 50%; background: #fff; color: var(--primary); font-size: 28px; display: flex; align-items: center; justify-content: center; padding-left: 6px; }
 .cp.cp-ended .cp-shield, .cp.cp-paused .cp-shield { background: var(--primary); }
 .cp.cp-paused .cp-shield { background: rgba(0, 0, 0, .55); }
