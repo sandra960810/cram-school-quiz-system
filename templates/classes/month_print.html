@@ -19,10 +19,21 @@
     .foot .ct { min-width: 220px; color: #333; line-height: 1.6; }
     .none { color: #555; padding: 20px 0; }
     @media print { .bar { display: none; } body { margin: 0; } @page { size: A4 landscape; margin: 7mm; } }
+    /* 整張課表縮在一張 A4 橫向紙上（2026-12-21 使用者要求）：版面固定成 A4 可印範圍的寬度（283mm），
+       依內容高度等比例縮小到 196mm 以內；畫面上看到的就是印出來的樣子 */
+    #sheet { width: 1069px; transform-origin: top left; }
+    .ms-print .ms tbody tr:not(.ms-wd) > td { height: 40px; }
+    .ms-print .ms tr { break-inside: auto; page-break-inside: auto; }
+    .cols { display: flex; gap: 10px; align-items: flex-start; }
+    .cols > table.ms { flex: 1 1 0; min-width: 0; width: 100%; }
+    .cols.n2 .ms col.c-time, .cols.n3 .ms col.c-time { width: 74px; }
+    .cols.n2 .ms col.c-course, .cols.n3 .ms col.c-course { width: 112px; }
+    .cols.n2 .ms col.c-room, .cols.n3 .ms col.c-room { width: 84px; }
 </style></head>
 <body class="ms-print">
 <div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.month_page', branch=branch, month=month_key) }}')">返回</button><button onclick="window.print()">列印</button>
     <span>{{ branch }}・{{ ym[0] }} 年 {{ ym[1] }} 月</span></div>
+<div id="sheet">
 <div class="hd"><h1>驅勢英日韓｜{{ branch }} {{ ym[0] }} 年 {{ ym[1] }} 月課表</h1>
     <div class="r">格子內「第 n/總數 堂」＝本期第幾堂；下方小字為教材進度<br>列印日期 {{ printed }}</div></div>
 {{ mm.legend(levels, campus_names if branch == online else none) }}
@@ -31,5 +42,55 @@
     {% if note %}<div class="note"><b>本月公告</b>{{ note }}</div>{% else %}<div style="flex:1"></div>{% endif %}
     {% if campus %}<div class="ct">驅勢英日韓 {{ campus.label or campus.name }}<br>{% if campus.phone %}電話 {{ campus.phone }}<br>{% endif %}{% if campus.address %}{{ campus.address }}{% endif %}</div>{% endif %}
 </div>
-<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
+</div>
+<script>
+(function () {
+    /* 整張課表縮在一張 A4 橫向紙上（2026-12-21 使用者要求）：課多時把星期一～日分成左右兩欄（每欄是完整的表格），
+       日期格才不會太窄，最多分兩欄；自動挑字最大的欄數，再依內容等比例縮小到 A4 可印範圍；畫面上看到的就是印出來的樣子 */
+    var PAGE_W = 1069, PAGE_H = 715;   /* A4 橫向扣掉 7mm 邊界（96dpi），高度留一點餘裕 */
+    var s = document.getElementById('sheet');
+    var t = s.querySelector('table.ms');
+    if (!t) return;
+    var bodies = [].slice.call(t.tBodies);
+    var cols = t.querySelector('colgroup');
+    var home = t.parentNode, anchor = document.createComment('ms');
+    home.insertBefore(anchor, t);
+    var wrap = document.createElement('div'); wrap.className = 'cols';
+    function layout(n) {
+        wrap.innerHTML = '';
+        var total = 0; bodies.forEach(function (b) { total += b.rows.length; });
+        var groups = [], cur = [], acc = 0, k = 1;
+        bodies.forEach(function (b, i) {
+            var left = bodies.length - i;
+            if (cur.length && groups.length < n - 1 && (acc + b.rows.length / 2 > total * k / n || left < n - groups.length)) {
+                groups.push(cur); cur = []; k++;
+            }
+            cur.push(b); acc += b.rows.length;
+        });
+        groups.push(cur);
+        groups.forEach(function (g) {
+            var tb = t.cloneNode(false); tb.appendChild(cols.cloneNode(true));
+            g.forEach(function (b) { tb.appendChild(b); });
+            wrap.appendChild(tb);
+        });
+        wrap.className = 'cols n' + groups.length;
+        home.insertBefore(wrap, anchor);
+    }
+    function zoomNow() {
+        s.style.zoom = 1;
+        return Math.min(1, PAGE_H / s.scrollHeight, PAGE_W / s.scrollWidth);
+    }
+    t.remove();
+    var best = 1, bestZ = 0;
+    for (var n = 1; n <= Math.min(2, bodies.length); n++) {
+        layout(n); var z = zoomNow();
+        if (z > bestZ + 0.02) { best = n; bestZ = z; }
+    }
+    layout(best);
+    function fit() { s.style.zoom = zoomNow(); }
+    window.addEventListener('beforeprint', fit);
+    window.addEventListener('load', function () { fit(); setTimeout(function () { window.print(); }, 300); });
+    fit();
+})();
+</script>
 </body></html>
