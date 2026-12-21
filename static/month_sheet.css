@@ -203,6 +203,18 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 .mw-co input.ms-note { padding: 5px 8px; min-height: 0; font-size: 13px; }
 .mw-more > summary { padding: 4px 2px 0; font-weight: 600; }
 .mw-more-pad { height: 22px; }
+/* 欄位較窄時（櫃台電腦視窗、七欄並排）卡片跑版修正（2026-12-21 使用者反映「格式跑掉了」）：
+   ＋線上 Zoom n 不折成兩行、進入會議室按鈕另起一行不被切掉；教室區改成最少高度、內容多時撐開；
+   進度輸入格平常像文字（只有底線），滑過或輸入時才顯示白框 */
+.mw-co .rm { height: auto; min-height: 5.4em; overflow: visible; }
+.mw.mw-on .mw-co .rm { height: auto; min-height: 7.3em; }
+.mw-co .rm .sync { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; box-sizing: border-box; }
+.mw-co .rm .ms-join { display: table; margin: 4px 0 0; }
+body:not(.site) .mw-co input.ms-note { background: transparent; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 4px; box-shadow: none; padding: 3px 5px; height: auto; min-height: 0; }
+body:not(.site) .mw-co input.ms-note:hover { border-color: var(--line); background: #fff; }
+body:not(.site) .mw-co input.ms-note:focus { border-color: var(--accent); background: #fff; }
+body:not(.site) .mw-co input.ms-note.ok { border-color: var(--ok); }
+body:not(.site) .mw-co input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var(--bad-50); }
 @media (max-width: 760px) {
     .ms-tools { margin-left: 0; width: 100%; justify-content: flex-start; }
     .ms-bar select { flex: 1 1 100%; }
