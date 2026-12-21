@@ -874,3 +874,13 @@ html.cp-lock, html.cp-lock body { overflow: hidden; }
     .cp-time { display: none; }
     .cp-wm { font-size: 11px; }
 }
+
+/* 雲端課程免費試看結束的詢問（2026-12-21） */
+.cp-gate { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .82); color: #fff; text-align: center; padding: 16px; }
+.cp-gate[hidden] { display: none; }
+.cp-gate > div { max-width: 440px; }
+.cp-gate b { font-size: 18px; }
+.cp-gate p { line-height: 1.7; margin: 10px 0 16px; }
+.cp-gate p b { font-size: inherit; color: var(--cta); }
+.cp-gate-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.cp-gate .cp-no { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .5); }

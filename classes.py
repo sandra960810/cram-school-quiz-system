@@ -4202,6 +4202,10 @@ def cloud_cards(lid, day=None):
     return out
 
 
+# 免費試看（2026-12-21 使用者要求「看雲端影片前四分鐘不扣課，超過四分鐘跳出提示，確認之後扣」）：
+# 還沒看過的 YouTube／影片檔單元可以直接播放前 FREE_PREVIEW_SEC 秒，播到那裡（或往後拖）先暫停並詢問，學生確定才扣堂。
+# 試看由播放器（static/cloud_player.js）擋，懂電腦的人可以繞過，只擋一般學生。Google 雲端硬碟等其他連結照舊先按「開始觀看」。
+FREE_PREVIEW_SEC = 240
 CLOUD_LIST_ALL = True   # 所有學員都看得到全部影片清單，觀看時再扣堂（2026-12-16 使用者要求）
 
 
@@ -5049,8 +5053,13 @@ def _series_page(student, l, ser, v):
             abort(404)
         v = next((u for u in units if u['id'] not in watched), units[0])     # 從還沒看的第一個單元開始
     idx = next((i for i, x in enumerate(units) if x['id'] == v['id']), 0)
+    seen, demo, yt = watched.get(v['id']), student.status == 'demo', yt_of(v)
+    preview = FREE_PREVIEW_SEC if (CLOUD_DEDUCT and not seen and not demo and FREE_PREVIEW_SEC and (yt or v['kind'] == 'file')) else 0
+    if preview and v['kind'] == 'file':
+        session['cloud_preview'] = sorted(set(session.get('cloud_preview', []) + [v['id']]))[-50:]   # 試看時才能拿影片檔
+    start = max(0, request.args.get('t', type=int) or 0) if seen else 0
     return render_template('classes/student_cloud_watch.html', student=student, l=l, ser=ser, v=v, units=units, watched=watched,
-                           seen=watched.get(v['id']), embed=embed_of(v), yt=yt_of(v), wm=watermark_of(student, l),
+                           seen=seen, embed=embed_of(v), yt=yt, wm=watermark_of(student, l), preview=preview, start=start,
                            prev_v=units[idx - 1] if idx > 0 else None, next_v=units[idx + 1] if idx + 1 < len(units) else None,
                            deduct=CLOUD_DEDUCT, demo=student.status == 'demo')
 
@@ -5085,7 +5094,8 @@ def cloud_watch_page(student_id, vid):
         ok, msg = cloud_watch(l['id'], v)
         if msg:
             flash(msg, 'ok' if ok else 'warn')
-        return redirect(url_for('cls.cloud_watch_page', student_id=student_id, vid=vid))
+        t = request.form.get('t', type=int)     # 試看結束後確定扣堂：從試看停下的地方接著播
+        return redirect(url_for('cls.cloud_watch_page', student_id=student_id, vid=vid, t=t if ok and t else None))
     ser = series_or_404(v['series_id']) if v.get('series_id') else dict(id=0, title=v['subject'], teacher='', level='', cat='', subject=v['subject'], cover='')
     return _series_page(student, l, ser, v)
 
@@ -5094,9 +5104,9 @@ def cloud_watch_page(student_id, vid):
 def cloud_file(student_id, vid):
     student = _student_or_404(student_id)
     l, v = _student_video(student, vid)
-    if student.status != 'demo' and not admin.current_user() and \
+    if student.status != 'demo' and not admin.current_user() and vid not in session.get('cloud_preview', []) and \
             not q1('SELECT 1 FROM cloud_views WHERE learner_id=? AND video_id=?', (l['id'], vid)):
-        abort(403)      # 還沒按「開始觀看」（扣堂）不能直接拿影片檔
+        abort(403)      # 還沒開始觀看（扣堂）、也沒開過試看頁的不能直接拿影片檔
     return _send_video(v)
 
 
