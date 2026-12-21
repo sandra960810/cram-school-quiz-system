@@ -247,3 +247,8 @@ body:not(.site) .mw-co input.ms-note.err { border-color: var(--bad); border-widt
     .mw-co .nm, .mw-co .bk, .mw-co .rm, .mw.mw-on .mw-co .rm { height: auto; }
     .mw-co .bk:empty, .mw-more-pad { display: none; }
 }
+
+/* 週欄卡片：同步線上標籤本身就是進入會議室的連結（2026-12-21 使用者反映另外一顆「進入」被切掉） */
+.mw-co .rm a.sync.jn { text-decoration: none; cursor: pointer; background: var(--campus-on); color: #fff; border-color: var(--campus-on); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.mw-co .rm a.sync.jn:hover { filter: brightness(1.1); }
+@media print { .mw-co .rm a.sync.jn { background: none; color: var(--campus-on); } }
