@@ -86,7 +86,7 @@
             <div class="rm">{% if is_on %}<b>{{ co.rooms.get(online) or '<span class="no">會議室未設定</span>'|safe }}</b>{{ join(co, link) }}{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}
                 {% if co.places %}{{ places(co) }}{% else %}<div class="pl pure">純線上</div>{% endif %}
             {% else %}教室 <b>{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</b>
-                {% if row.sync %}<div><span class="sync">＋線上{% if co.rooms.get(online) %} {{ co.rooms.get(online) }}{% endif %}</span>{{ join(co, link) }}</div>{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}{% endif %}{% endif %}</div>
+                {% if row.sync %}<div><span class="sync" title="同步線上{% if co.rooms.get(online) %} {{ co.rooms.get(online) }}{% endif %}">＋{{ co.rooms.get(online) or '線上' }}</span>{{ join(co, link) }}</div>{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}{% endif %}{% endif %}</div>
             {% set nx = (row.cells|selectattr('day', 'ge', today)|first) if today else none %}{% set nx = nx or row.cells|last %}
             <ul class="mw-ss mw-next">{{ session(nx, row, edit) }}</ul>
             {% if row.cells|length > 1 %}<details class="mw-more"><summary>本月全部</summary>
