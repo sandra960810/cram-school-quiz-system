@@ -102,8 +102,8 @@
             <span class="cx-muted">新增、修改單元或匯入播放清單後，會自動依標題裡的數字排序（例如 4-1、4-2、4-3）；要微調可用每個單元右邊的 ↑ ↓，但下次新增單元會再依標題排一次。</span></form>
         {% endif %}
         <div class="ca-drop" id="drop" data-series="{{ cur.id }}">
-            <b>{{ icon('download') }} 把檔案拖曳到這裡</b>
-            <span>影片檔（{{ exts }}）＝依序新增為下一個單元；講義檔請直接拖到下方的單元上。也可以 <label class="ca-pick">點這裡選檔<input type="file" id="drop-pick" multiple hidden></label></span>
+            <b>{{ icon('download') }} 講義：把檔案直接拖到下方的單元上即可加入</b>
+            <span class="ca-vid">上傳影片檔（少用）：<label class="ca-pick">選擇檔案<input type="file" id="drop-pick" multiple hidden></label>（{{ exts }}，依序新增為下一個單元）</span>
             <div class="ca-q" id="drop-q"></div>
         </div>
         {% endif %}
@@ -271,7 +271,10 @@
             send(d, f.name + '（第 ' + u.dataset.ep + ' 單元）');
         });
     });
-    // 拖到頁面其他地方不要讓瀏覽器直接開檔
+    // 拖到頁面其他地方不要讓瀏覽器直接開檔；拖著檔案時把可放講義的單元標出來
+    var dragT;
     ['dragover', 'drop'].forEach(function (t) { window.addEventListener(t, function (e) { e.preventDefault(); }); });
+    window.addEventListener('dragover', function () { document.body.classList.add('ca-dragging'); clearTimeout(dragT); dragT = setTimeout(function () { document.body.classList.remove('ca-dragging'); }, 300); });
+    window.addEventListener('drop', function () { document.body.classList.remove('ca-dragging'); });
 })();
 </script>{% endblock %}
