@@ -11,37 +11,39 @@
 </header>
 {%- endmacro %}
 
-{# 總堂數錢包卡：所有有效方案的剩餘堂數加總（各方案分開扣、不互相借用），和後台 learner_total 同一個算法 #}
+{# 剩餘堂數卡（2026-12-21 使用者要求「不要顯示總堂數，每一個方案的都分開」）：
+   不再把所有方案加總成一個總數，每個有效方案各一列，顯示該方案自己的剩餘／總堂數（多語言方案再分語言）、缺課、贈課與到期日。
+   數字和後台學員頁同一套算法（cards_of）。 #}
 {% macro wallet(cards, link=True) -%}
 {% set on = cards|selectattr('state', 'in', ['on', 'makeup'])|list %}
-{% set mk = cards|selectattr('state', 'equalto', 'makeup')|sort(attribute='makeup_until')|first %}
-{% set pool = on|selectattr('has_pool')|list %}
-{% set lf = pool|sum(attribute='total_left') %}{% set tq = pool|sum(attribute='total_quota') %}
-{% set unlim = [] %}{% for c in on %}{% for n in c.unlimited_names %}{% if n not in unlim %}{% set _ = unlim.append(n) %}{% endif %}{% endfor %}{% endfor %}
-{% set ends = on|selectattr('end_date')|map(attribute='end_date')|sort|list %}
-{% set soon = on|selectattr('days_left', 'ne', none)|sort(attribute='days_left')|first %}
-<div class="sa-wallet {{ 'zero' if pool and lf <= 0 else ('low' if pool and lf <= 3) }}">
+<div class="sa-wallet">
     <div class="sa-w-top">
-        <div class="sa-w-num">
-            <small>剩餘總堂數</small>
-            {% if pool %}<div><b>{{ lf }}</b><span>/ {{ tq }} 堂</span>{% set ab = pool|sum(attribute='absent') %}{% if ab %}<span class="sa-w-ab">缺課 {{ ab }} 堂・<em>可補課 {{ pool|sum(attribute='can_makeup') }} 堂</em></span>{% endif %}</div>
-            {% elif unlim %}<div><b class="sm">不限堂數</b></div>
-            {% else %}<div><b class="sm">尚無有效方案</b></div>{% endif %}
-        </div>
+        <div class="sa-w-num"><small>各方案剩餘堂數</small>{% if not on %}<div><b class="sm">尚無有效方案</b></div>{% endif %}</div>
         {% if link %}<a class="sa-w-link" href="{{ url_for('cls.my_profile', student_id=student.id) }}#plans">方案明細 ›</a>{% endif %}
     </div>
-    {% if pool %}<div class="sa-w-bar"><i style="width: {{ [[(100 * lf / tq) if tq else 0, 0]|max, 100]|min }}%"></i></div>{% endif %}
-    <div class="sa-w-meta">
-        <span>{{ on|length }} 個有效方案加總・各方案分開扣，上課僅扣含該科目的方案{% if pool %}；剩餘＝總堂數－已上 {{ pool|sum(attribute='attended') }} 堂－缺課 {{ pool|sum(attribute='absent') }} 堂{% endif %}</span>
-        {% set gl = {} %}{% for c in pool %}{% for g in c.groups %}{% set _ = gl.update({g.grp: gl.get(g.grp, 0) + [g.left, 0]|max}) %}{% endfor %}{% endfor %}
-        {% if gl|length > 1 %}<span class="mk">{% for k, v in gl.items() %}{{ k }}剩 {{ v }} 堂{{ '・' if not loop.last }}{% endfor %}（各語言分開扣）</span>{% endif %}
-        {% set gc = on|sum(attribute='gift_cloud_left') %}{% set gf = pool|sum(attribute='gift') %}
-        {% if gf %}<span>付費堂剩 {{ pool|sum(attribute='paid_left') }} 堂・贈課剩 {{ pool|sum(attribute='gift_left') }} 堂（先扣付費堂，贈課最後使用）</span>{% endif %}
-        {% if gc %}<span class="mk">贈送雲端課剩 {{ gc }} 堂（僅限觀看雲端課程）</span>{% endif %}
-        {% if mk %}<span class="mk">補課期間：{{ mk.plan_name }} 已於 {{ mk.end_date }} 結束，剩餘堂數可補課至 {{ mk.makeup_until }}（剩 {{ mk.makeup_left }} 天）</span>{% endif %}
-        {% if soon %}<span>最近到期 {{ soon.end_date }}（剩 {{ soon.days_left }} 天）</span>{% endif %}
-        {% if unlim %}<span>不限堂數：{{ unlim|join('、') }}</span>{% endif %}
-    </div>
+    {% if on %}<div class="sa-w-plans">
+    {% for c in on %}
+        {% set gs = c.groups if c.has_pool else [] %}
+        <div class="sa-w-plan {{ 'zero' if c.has_pool and c.total_left <= 0 else ('low' if c.has_pool and c.total_left <= 3) }}">
+            <div class="sa-w-pn"><b>{{ c.plan_name }}</b>{% if c.state == 'makeup' %}<span class="tag">補課期間</span>{% endif %}</div>
+            {% if gs|length > 1 %}
+                {% for g in gs %}<div class="sa-w-row"><span class="g">{{ g.grp }}</span><b>{{ [g.left, 0]|max }}</b><span>/ {{ g.total }} 堂</span></div>
+                <div class="sa-w-bar"><i style="width: {{ [[(100 * g.left / g.total) if g.total else 0, 0]|max, 100]|min }}%"></i></div>{% endfor %}
+            {% elif c.has_pool %}
+                <div class="sa-w-row"><b>{{ c.total_left }}</b><span>/ {{ c.total_quota }} 堂</span></div>
+                <div class="sa-w-bar"><i style="width: {{ [[(100 * c.total_left / c.total_quota) if c.total_quota else 0, 0]|max, 100]|min }}%"></i></div>
+            {% endif %}
+            {% if c.unlimited_names %}<div class="sa-w-row"><b class="sm">不限堂數</b><span>{{ c.unlimited_names|join('、') }}</span></div>{% endif %}
+            <div class="sa-w-meta">
+                {% if c.has_pool %}<span>已上 {{ c.attended }} 堂{% if c.absent %}・缺課 {{ c.absent }} 堂・<em>可補課 {{ c.can_makeup }} 堂</em>{% endif %}</span>{% endif %}
+                {% if c.gift %}<span>付費堂剩 {{ c.paid_left }} 堂・贈課剩 {{ c.gift_left }} 堂（先扣付費堂）</span>{% endif %}
+                {% if c.gift_cloud_left %}<span class="mk">贈送雲端課剩 {{ c.gift_cloud_left }} 堂（僅限觀看雲端課程）</span>{% endif %}
+                {% if c.state == 'makeup' %}<span class="mk">已於 {{ c.end_date }} 結束，剩餘堂數可補課至 {{ c.makeup_until }}（剩 {{ c.makeup_left }} 天）</span>
+                {% elif c.end_date %}<span>到期 {{ c.end_date }}{% if c.days_left is not none %}（剩 {{ c.days_left }} 天）{% endif %}</span>{% endif %}
+            </div>
+        </div>
+    {% endfor %}
+    </div>{% endif %}
 </div>
 {%- endmacro %}
 

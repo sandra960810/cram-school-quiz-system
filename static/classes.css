@@ -524,6 +524,20 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-w-meta .mk { font-weight: 700; opacity: 1; }
 .sa-w-ab { display: inline-block; margin-left: 10px; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; font-size: 13px; opacity: .9; vertical-align: middle; }
 .sa-w-ab em { font-style: normal; font-weight: 700; color: var(--promo-gold, #e8b07a); }
+/* 各方案分開列（2026-12-21 不顯示總堂數） */
+.sa-w-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+.sa-w-plan { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 12px 14px; }
+.sa-w-pn { display: flex; align-items: center; gap: 8px; font-size: 14.5px; margin-bottom: 4px; }
+.sa-w-pn .tag { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; opacity: .85; }
+.sa-w-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.sa-w-row .g { font-size: 13px; opacity: .8; min-width: 2.5em; }
+.sa-w-row b { font-size: 30px; line-height: 1.1; color: var(--cta); }
+.sa-w-row b.sm { font-size: 18px; color: #fff; }
+.sa-w-row span { font-size: 13.5px; opacity: .75; }
+.sa-w-plan.low .sa-w-row b:not(.sm) { color: var(--warn-300, #f5b971); }
+.sa-w-plan.zero .sa-w-row b:not(.sm) { color: var(--bad-300, #f19a9a); }
+.sa-w-plan .sa-w-bar { margin: 6px 0 8px; }
+.sa-w-meta em { font-style: normal; font-weight: 700; color: var(--promo-gold, #e8b07a); }
 /* 下一堂課 */
 .sa-next { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 16px; box-shadow: var(--edge); padding: 12px 14px; margin-bottom: 14px; }
 .sa-next-d { flex: none; width: 62px; height: 62px; border-radius: 14px; background: var(--surface-2); display: grid; place-content: center; text-align: center; }
