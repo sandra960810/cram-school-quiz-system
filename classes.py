@@ -240,6 +240,11 @@ def init_db():
         for r in c.execute('SELECT DISTINCT subject_id FROM cloud_videos WHERE series_id IS NULL AND subject_id IS NOT NULL').fetchall():
             # 以前上架、還沒分課程的影片：每個科目自動建一門同名的課程
             c.execute('UPDATE cloud_videos SET series_id=? WHERE series_id IS NULL AND subject_id=?', (default_series(c, r[0]), r[0]))
+        if not c.execute("SELECT 1 FROM settings WHERE key='cloud_autosort_v1'").fetchone():
+            # 改成預設自動排序時（2026-12-21），已上架的課程一次依標題排好
+            for r in c.execute('SELECT DISTINCT series_id FROM cloud_videos WHERE series_id IS NOT NULL').fetchall():
+                sort_series(c, r[0])
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('cloud_autosort_v1', '1')")
         if 'origin' not in {r[1] for r in c.execute('PRAGMA table_info(learners)')}:
             # 學員資料來自哪個舊系統（兩個舊系統並存，2026-12-15 使用者要求整合；同一位學員兩邊都有時記成「A＋B」）
             c.execute("ALTER TABLE learners ADD COLUMN origin TEXT DEFAULT ''")
@@ -4126,6 +4131,22 @@ def natural_key(text):
     return [(0, int(t), '') if t.isdigit() else (1, 0, t.lower()) for t in re.split(r'(\d+)', text) if t]
 
 
+def sort_series(c, ser_id):
+    """一門雲端課程的單元依標題裡的數字自動排序（2026-12-21 使用者要求「改成默認自動排序」：
+    新增、修改單元、匯入播放清單後都自動排）。只在每個單元標題都有數字時才排（沒有數字的標題排了沒有意義）；
+    排序只對調順序、沿用原本那組單元編號（「第 8 回」這種跳號照留）。要微調可以用 ↑ ↓，下次新增單元又會依標題排一次。"""
+    if not ser_id:
+        return
+    rows = [dict(r) for r in c.execute('SELECT id, ep, title FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (ser_id,)).fetchall()]
+    if len(rows) < 2 or not all(re.search(r'\d', r['title'] or '') for r in rows):
+        return
+    eps = sorted(r['ep'] or 0 for r in rows)
+    rows.sort(key=lambda r: (natural_key(r['title'] or ''), r['ep'] or 0, r['id']))
+    for n, r in zip(eps, rows):
+        if r['ep'] != n:
+            c.execute('UPDATE cloud_videos SET ep=? WHERE id=?', (n, r['id']))
+
+
 def guess_from_filename(name, subs=None):
     """依影片檔名判斷科目與第幾回（2026-12-16 使用者要求「依照檔名篩選」）。
     科目：檔名含哪個科目名稱（忽略空白、底線、大小寫，取最長的）；第幾回：「第3回／第3堂／EP3／Lesson 3／L03／#3」，
@@ -4531,6 +4552,9 @@ def _cloud_admin_post():
                           'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (sid, ep, title, note, kind, url if kind == 'link' else '',
                                                                      fname if kind == 'file' else '', size, *hd,
                                                                      orig if kind == 'file' else '', ser_id, vteacher, now_str(), who()))
+            sort_series(c, ser_id)
+            if old and old['series_id'] and old['series_id'] != ser_id:
+                sort_series(c, old['series_id'])
         admin.log_action('排課系統：雲端課程' + ('修改' if old else '新增'), f'課程 {ser_id} 科目 {sid} 第 {ep} 單元 {title}')
         flash('已儲存', 'ok')
         return redirect(url_for('cls.cloud_admin', series=ser_id))
@@ -4667,10 +4691,12 @@ def _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher, pre=None):
                       'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                       (sid, start + i, t, note, 'link', f'https://www.youtube.com/watch?v={vid}&list={lid}', '', 0, *h, '',
                        ser_id, vteacher, now_str(), who()))
+        if new:
+            sort_series(c, ser_id)
     skipped = len(items) - len(new)
     admin.log_action('排課系統：雲端課程匯入 YouTube 播放清單', f'課程 {ser_id} 清單 {lid}「{ptitle}」新增 {len(new)} 支、略過 {skipped} 支')
     if new:
-        msg = f'已從播放清單「{ptitle or lid}」上架 {len(new)} 個單元（第 {start}～{start + len(new) - 1} 單元）'
+        msg = f'已從播放清單「{ptitle or lid}」上架 {len(new)} 個單元，並依標題自動排序'
         if skipped:
             msg += f'；{skipped} 支這門課已經有了，略過'
         flash(msg, 'ok')

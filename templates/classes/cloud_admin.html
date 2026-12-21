@@ -98,8 +98,8 @@
         </details>
         {% if vids|length > 1 %}
         <form method="post" class="ca-sort">{{ m.csrf() }}<input type="hidden" name="action" value="sort_title"><input type="hidden" name="series_id" value="{{ cur.id }}">
-            <button class="cx-btn sm" onclick="return confirm('依單元標題裡的數字重新排序全部單元？例如 4-1、4-2、4-3、4-4。')">依標題自動排序</button>
-            <span class="cx-muted">單元順序不對時，可按這裡依標題排序，或用每個單元右邊的 ↑ ↓ 調整。</span></form>
+            <button class="cx-btn sm" onclick="return confirm('依單元標題裡的數字重新排序全部單元？例如 4-1、4-2、4-3、4-4。')">重新依標題排序</button>
+            <span class="cx-muted">新增、修改單元或匯入播放清單後，會自動依標題裡的數字排序（例如 4-1、4-2、4-3）；要微調可用每個單元右邊的 ↑ ↓，但下次新增單元會再依標題排一次。</span></form>
         {% endif %}
         <div class="ca-drop" id="drop" data-series="{{ cur.id }}">
             <b>{{ icon('download') }} 把檔案拖曳到這裡</b>

@@ -1478,7 +1478,7 @@ with classes.Tx() as c:
         c.execute('UPDATE cloud_videos SET ep=? WHERE series_id=? AND title=?', (_e, _sid2, _t))
 _order = lambda: [x['title'] for x in q('SELECT title FROM cloud_videos WHERE series_id=? ORDER BY ep', (_sid2,))]
 r = amy.get(f'/admin/classes/cloud?series={_sid2}')
-check('依標題自動排序' in body(r) and 'value="up"' in body(r), '課程頁有「依標題自動排序」與上下移按鈕')
+check('重新依標題排序' in body(r) and '自動依標題' in body(r) and 'value="up"' in body(r), '課程頁有「重新依標題排序」、自動排序說明與上下移按鈕')
 ro.post('/admin/classes/cloud', data=dict(csrf='tok-ro', action='sort_title', series_id=str(_sid2)))
 check(_order()[0] == '韓語初級 第3課', '唯讀人員不能排序')
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='sort_title', series_id=str(_sid2)))
@@ -1492,6 +1492,19 @@ amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='move', series
 check(_order()[2:4] == ['韓語初級 第4課', '韓語初級 第3課'], '上移一個單元')
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='move', series_id=str(_sid2), id=str(_v4), dir='down'))
 check(_order()[2:4] == ['韓語初級 第3課', '韓語初級 第4課'], '下移一個單元')
+# 預設自動排序：新增一個單元後整門課依標題排好（2026-12-21 使用者要求「改成默認自動排序」）
+with classes.Tx() as c:
+    for _t, _e in (('韓語初級 第3課', 1), ('韓語初級 第1課', 2), ('韓語初級 第5課', 3), ('韓語初級 第2課', 4), ('韓語初級 第4課', 5)):
+        c.execute('UPDATE cloud_videos SET ep=? WHERE series_id=? AND title=?', (_e, _sid2, _t))
+_ssub = q1('SELECT subject_id FROM cloud_videos WHERE series_id=?', (_sid2,))['subject_id']
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', series_id=str(_sid2), subject_id=str(_ssub), ep='',
+                                           title='韓語初級 第0課', url='https://www.youtube.com/watch?v=autosort0001'))
+check(_order() == ['韓語初級 第0課', '韓語初級 第1課', '韓語初級 第2課', '韓語初級 第3課', '韓語初級 第4課', '韓語初級 第5課']
+      and [x['ep'] for x in q('SELECT ep FROM cloud_videos WHERE series_id=? ORDER BY ep', (_sid2,))] == [1, 2, 3, 4, 5, 6],
+      '新增單元後自動依標題排序並重新編號')
+with classes.Tx() as c:
+    c.execute("DELETE FROM cloud_videos WHERE series_id=? AND title='韓語初級 第0課'", (_sid2,))
+    classes.sort_series(c, _sid2)
 _jp = q1("SELECT id FROM subjects WHERE grp='日文' LIMIT 1")
 _en = q1("SELECT id FROM subjects WHERE grp='英文' LIMIT 1")
 check(classes.cloud_cost({'subject_id': _jp['id']}) == 2 and classes.cloud_cost({'subject_id': _en['id']}) == 1,
