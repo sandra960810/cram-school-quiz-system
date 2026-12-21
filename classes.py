@@ -237,6 +237,9 @@ def init_db():
         if 'origin' not in {r[1] for r in c.execute('PRAGMA table_info(learners)')}:
             # 學員資料來自哪個舊系統（兩個舊系統並存，2026-12-15 使用者要求整合；同一位學員兩邊都有時記成「A＋B」）
             c.execute("ALTER TABLE learners ADD COLUMN origin TEXT DEFAULT ''")
+        if 'gift_n' not in {r[1] for r in c.execute('PRAGMA table_info(attendance)')}:
+            # 這次扣的堂數裡有幾堂是贈課（2026-12-21 使用者決定「先扣付費堂、贈課最後用」，每次扣堂分開記）
+            c.execute('ALTER TABLE attendance ADD COLUMN gift_n INTEGER DEFAULT 0')
         if 'absent_at' not in {r[1] for r in c.execute('PRAGMA table_info(attendance)')}:
             # 缺課（2026-12-16 使用者要求）：缺課照扣堂、記成 mode='缺課'；之後雲端補課或補報到時改 mode，absent_at 留著當紀錄
             c.execute('ALTER TABLE attendance ADD COLUMN absent_at TEXT')
@@ -701,6 +704,9 @@ def cards_of(lid, include_inactive=False):
         d['attended'] = used - d['absent']
         d['can_makeup'] = d['absent_owed'] if d['state'] in ('on', 'makeup') else 0
         d['gift'] = sum(g['gift'] for g in d['groups'])
+        d['gift_used'] = sum(g['gift_used'] for g in d['groups'])
+        d['gift_left'] = sum(g['gift_left'] for g in d['groups'])
+        d['paid_left'] = sum(g['paid_left'] for g in d['groups'])
         d['gift_cloud'] = r['gift_cloud'] or 0
         d['gift_cloud_used'] = r['gift_cloud_used'] or 0
         d['gift_cloud_left'] = max(0, d['gift_cloud'] - d['gift_cloud_used'])
@@ -745,7 +751,12 @@ def group_pools(c, card, subs=None):
     for grp, g in sorted(groups.items(), key=lambda kv: (order.get(kv[0], 5), kv[0])):
         total = over[grp] if over.get(grp) is not None else g['quota']
         gf = gift if grp == gkey else 0
-        out.append(dict(grp=grp or '其他', key=grp, total=total + gf, used=g['used'], left=total + gf - g['used'], gift=gf))
+        # 先扣付費堂、贈課最後用（2026-12-21 使用者決定）：已上的堂數先算在付費堂，超過付費堂數的部分才算用掉贈課
+        paid = max(0, total)
+        gift_used = min(gf, max(0, g['used'] - paid))
+        out.append(dict(grp=grp or '其他', key=grp, total=total + gf, used=g['used'], left=total + gf - g['used'], gift=gf,
+                        paid=paid, paid_used=min(g['used'], paid), paid_left=max(0, paid - g['used']),
+                        gift_used=gift_used, gift_left=gf - gift_used))
     return out
 
 
@@ -891,12 +902,26 @@ def pool_card(c, lid, day, need, prefer=(), subject_id=None):
     return None
 
 
+def gift_part(c, card_id, subject_id, n):
+    """這次要扣的 n 堂裡有幾堂會用到贈課（先扣付費堂，付費堂不夠才用贈課）。"""
+    card = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
+    gs = group_pools(c, card) if card else []
+    grp = _grp_map(c).get(subject_id, '')
+    g = next((x for x in gs if x['key'] == grp), gs[0] if len(gs) == 1 else None)
+    if not g or not g['gift']:
+        return 0
+    return min(n, max(0, n - g['paid_left']), g['gift_left'])
+
+
 def charge(c, card_id, subject_id, n):
-    """從某張方案卡扣 n 堂、記在某一科；那張卡沒有這一科（扣的是共用的總堂數）時記成 lent。"""
+    """從某張方案卡扣 n 堂、記在某一科；那張卡沒有這一科（扣的是共用的總堂數）時記成 lent。
+    回這次扣掉的贈課堂數（先扣付費堂、贈課最後用）。"""
+    gift_n = gift_part(c, card_id, subject_id, n)
     if c.execute('SELECT 1 FROM card_subjects WHERE card_id=? AND subject_id=?', (card_id, subject_id)).fetchone():
         c.execute('UPDATE card_subjects SET used=used+? WHERE card_id=? AND subject_id=?', (n, card_id, subject_id))
     else:
         c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used, lent) VALUES (?,?,0,?,1)', (card_id, subject_id, n))
+    return gift_n
 
 
 def subject_ids_of_learner(lid, day=None):
@@ -1347,13 +1372,20 @@ def check_in(c, lid, co, day, mode, enrolled=None):
     if not card_id:
         return False, info
     deducted = 0 if info is True else co['deduct']
-    if deducted:
-        charge(c, card_id, co['subject_id'], deducted)
-    c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, by, at) VALUES (?,?,?,?,?,?,?,?,?)',
-              (lid, co['id'], day.isoformat(), mode, card_id, co['subject_id'], deducted, who(), now_str()))
+    gift_n = charge(c, card_id, co['subject_id'], deducted) if deducted else 0
+    c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+              (lid, co['id'], day.isoformat(), mode, card_id, co['subject_id'], deducted, gift_n, who(), now_str()))
     note = f'，原選{enrolled}、本堂改{mode}' if enrolled and enrolled != mode else ''
-    log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」（{mode}）報到" + note + (f'，扣 {deducted} 堂' if deducted else '，不限堂數不扣堂'))
+    log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」（{mode}）報到" + note
+        + (f'，扣 {deducted} 堂' + gift_note(deducted, gift_n) if deducted else '，不限堂數不扣堂'))
     return True, ''
+
+
+def gift_note(n, gift_n):
+    """學員紀錄標出這次扣的是付費堂還是贈課。"""
+    if not gift_n:
+        return ''
+    return '（贈課）' if gift_n >= n else f'（付費 {n - gift_n} 堂、贈課 {gift_n} 堂）'
 
 
 def on_leave(c, lid, day):
@@ -1375,12 +1407,12 @@ def mark_absent(c, lid, co, day):
     if not card_id:
         return False, info
     deducted = 0 if info is True else co['deduct']
-    if deducted:
-        charge(c, card_id, co['subject_id'], deducted)
-    c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, by, at, absent_at) '
-              'VALUES (?,?,?,?,?,?,?,?,?,?)',
-              (lid, co['id'], day.isoformat(), ABSENT_MODE, card_id, co['subject_id'], deducted, who(), now_str(), now_str()))
-    log(c, lid, '缺課', f"{day.isoformat()}「{co['name']}」缺課" + (f'，扣 {deducted} 堂（可雲端補課）' if deducted else '，不限堂數不扣堂'))
+    gift_n = charge(c, card_id, co['subject_id'], deducted) if deducted else 0
+    c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at, absent_at) '
+              'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+              (lid, co['id'], day.isoformat(), ABSENT_MODE, card_id, co['subject_id'], deducted, gift_n, who(), now_str(), now_str()))
+    log(c, lid, '缺課', f"{day.isoformat()}「{co['name']}」缺課"
+        + (f'，扣 {deducted} 堂' + gift_note(deducted, gift_n) + '（可雲端補課）' if deducted else '，不限堂數不扣堂'))
     return True, ''
 
 
@@ -4064,14 +4096,15 @@ def cloud_watch(lid, video):
         card_id, sid, deduct, err = cloud_charge(c, lid, video)
         if err:
             return False, err
+        gift_n = 0
         if deduct == 'gift':
             c.execute('UPDATE cards SET gift_cloud_used=COALESCE(gift_cloud_used,0)+1 WHERE id=?', (card_id,))
         elif deduct:
-            charge(c, card_id, sid, 1)
+            gift_n = charge(c, card_id, sid, 1)
         c.execute('INSERT INTO cloud_views (learner_id, video_id, card_id, subject_id, counted, at) VALUES (?,?,?,?,?,?)',
                   (lid, video['id'], card_id, sid, 2 if deduct == 'gift' else 1 if deduct else 0, now_str()))
         log(c, lid, '雲端課程', f"觀看「{video['subject']} 第 {video['ep']} 回 {video['title']}」"
-            + ('（使用贈送雲端課 1 堂）' if deduct == 'gift' else '（扣 1 堂）' if deduct else ''), by='學生')
+            + ('（使用贈送雲端課 1 堂）' if deduct == 'gift' else ('（扣 1 堂贈課）' if gift_n else '（扣 1 堂）') if deduct else ''), by='學生')
     return True, '已使用贈送雲端課 1 堂' if deduct == 'gift' else '已扣 1 堂' if deduct else ''
 
 

@@ -36,7 +36,7 @@
         {% set gl = {} %}{% for c in pool %}{% for g in c.groups %}{% set _ = gl.update({g.grp: gl.get(g.grp, 0) + [g.left, 0]|max}) %}{% endfor %}{% endfor %}
         {% if gl|length > 1 %}<span class="mk">{% for k, v in gl.items() %}{{ k }}剩 {{ v }} 堂{{ '・' if not loop.last }}{% endfor %}（各語言分開扣）</span>{% endif %}
         {% set gc = on|sum(attribute='gift_cloud_left') %}{% set gf = pool|sum(attribute='gift') %}
-        {% if gf %}<span>含贈課 {{ gf }} 堂</span>{% endif %}
+        {% if gf %}<span>付費堂剩 {{ pool|sum(attribute='paid_left') }} 堂・贈課剩 {{ pool|sum(attribute='gift_left') }} 堂（先扣付費堂，贈課最後使用）</span>{% endif %}
         {% if gc %}<span class="mk">贈送雲端課剩 {{ gc }} 堂（僅限觀看雲端課程）</span>{% endif %}
         {% if mk %}<span class="mk">補課期間：{{ mk.plan_name }} 已於 {{ mk.end_date }} 結束，剩餘堂數可補課至 {{ mk.makeup_until }}（剩 {{ mk.makeup_left }} 天）</span>{% endif %}
         {% if soon %}<span>最近到期 {{ soon.end_date }}（剩 {{ soon.days_left }} 天）</span>{% endif %}

@@ -45,7 +45,7 @@
                 <div><label class="f">贈送雲端課堂數 <span class="cx-muted">（僅限觀看雲端課程，已使用 {{ c.gift_cloud_used }} 堂）</span></label>
                     <input type="text" inputmode="numeric" name="gift_cloud" value="{{ request.form.gift_cloud if request.method == 'POST' else (card.gift_cloud or 0) }}"></div>
             </div>
-            <p class="cx-muted">看雲端課程時先用「贈送雲端課」，用完才扣方案堂數；贈送雲端課不能用於實體或線上課。{% if not c.groups %}這張方案全部不限堂數，一般贈課不會另外計算。{% endif %}</p>
+            <p class="cx-muted">扣堂順序：先扣付費堂，付費堂用完才使用一般贈課{% if c.gift %}（目前贈課已用 {{ c.gift_used }} 堂、剩 {{ c.gift_left }} 堂）{% endif %}。看雲端課程時先用「贈送雲端課」，用完才扣方案堂數；贈送雲端課不能用於實體或線上課。{% if not c.groups %}這張方案全部不限堂數，一般贈課不會另外計算。{% endif %}</p>
         </div>
         <div class="cx-card">
             <h2>{{ icon('wrench') }} 請假與狀態</h2>
