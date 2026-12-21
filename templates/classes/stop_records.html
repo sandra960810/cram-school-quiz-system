@@ -1,0 +1,24 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}停課影響紀錄｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block body %}
+{# 停課影響紀錄（2026-12-21 使用者要求「國定假日跟老師請假造成的，學生端只顯示紀錄、日期不變；後台每個學生被影響的上課日都要有紀錄，
+   等方案要到期了再由工作人員手動調整，判斷應該延期多久」） #}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('clipboard') }} 停課影響紀錄</h1>
+        <div class="sub">國定假日、全校停課、老師請假停到課、而且當月這門課出席 {{ stop_min }} 次以上的學員都列在這裡，方案期限不會自動延長。方案結束日在 {{ due_days }} 天內的排在最前面，點學員進去勾選紀錄、填延期天數。</div></div></div>
+    {% if rows %}
+    <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>結束日</th><th>待處理</th><th></th></tr></thead><tbody>
+        {% for x in rows %}<tr style="{{ 'box-shadow:inset 4px 0 0 var(--bad)' if x.due }}">
+            <td><b>{{ x.l.name }}</b>{% if x.l.student_no %} <span class="cx-muted">{{ x.l.student_no }}</span>{% endif %}<br><span class="cx-muted">{{ x.l.branch }}</span></td>
+            <td data-label="方案">{{ x.card.plan_name if x.card else '找不到對應的方案' }}</td>
+            <td data-label="結束日">{{ x.card.end_date if x.card and x.card.end_date else '—' }}
+                {% if x.days_left is not none %}<br>{% if x.due %}<span class="cx-chip bad">{% if x.days_left >= 0 %}還有 {{ x.days_left }} 天{% else %}已過 {{ -x.days_left }} 天{% endif %}</span>{% else %}<span class="cx-muted">還有 {{ x.days_left }} 天</span>{% endif %}{% endif %}</td>
+            <td data-label="待處理">{{ x.pending }} 堂</td>
+            <td><a class="cx-btn sm {{ 'go' if x.due else '' }}" href="{{ url_for('cls.learner_page', lid=x.l.id) }}#owed">{{ '判斷延期' if x.due else '查看' }}</a></td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<div class="cx-card"><p class="cx-muted">目前沒有待處理的停課影響紀錄。</p></div>{% endif %}
+</div>
+{% endblock %}

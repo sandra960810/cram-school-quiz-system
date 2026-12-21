@@ -1024,6 +1024,10 @@ def home():
             n = classes.nav_counts().get('leaves', 0)
             if n:
                 todos.append(('clipboard', '學員請假待審核', n, url_for('cls.leaves_page')))
+            # 方案快到期、還有停課影響紀錄待處理（2026-12-21 使用者要求到期前由工作人員手動判斷延期）
+            n = sum(1 for x in classes.stop_due_list(classes.branch_ok) if x['due'])
+            if n:
+                todos.append(('calendar', '停課影響・方案快到期待判斷延期', n, url_for('cls.stop_records_page')))
             ss = [x for x in classes.sessions_on(classes.today()) if not x.get('suspended')]
             classes_today = dict(n=len(ss), checked=sum(x['checked'] for x in ss), size=sum(x['size'] for x in ss),
                                  next=[x for x in sorted(ss, key=lambda x: x['start'])

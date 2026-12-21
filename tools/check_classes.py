@@ -660,13 +660,16 @@ end1 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
 check(classes.pdate(end1) - classes.pdate(end0) == timedelta(days=10), '核准請假，方案延長 10 天')
 first = T + timedelta(days=1)
 r = amy.post('/admin/classes/breaks', data=dict(csrf='tok-amy', action='preview', name='測試停課', first=first.isoformat(), days='7'))
-check(r.status_code == 200 and '測試學員甲' in body(r), '停課延期試算列出學員')
+check(r.status_code == 200 and '測試學員甲' in body(r) and '1 堂' in body(r), '全校停課試算列出學員與停到幾堂')
 amy.post('/admin/classes/breaks', data=dict(csrf='tok-amy', action='create', name='測試停課', first=first.isoformat(), days='7'))
 end2 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
-check(classes.pdate(end2) - classes.pdate(end1) == timedelta(days=1), '停課 7 天內這位學員有課 1 天（每週一天），延長 1 天')
+check(end2 == end1, '全校停課只記錄，方案結束日不變（2026-12-21 使用者要求）')
+check(not q1('SELECT 1 FROM extension_items'), '全校停課不再寫自動延長紀錄')
+check(q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='停課紀錄' AND text LIKE '%測試停課%'", (lid,)), '全校停課寫進學員紀錄')
 ext = q1('SELECT id FROM extensions ORDER BY id DESC')
 amy.post('/admin/classes/breaks', data=dict(csrf='tok-amy', action='revoke', id=ext['id']))
-check(q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date'] == end1, '撤銷停課延期，扣回天數')
+check(q1('SELECT revoked_at FROM extensions WHERE id=?', (ext['id'],))['revoked_at'] and
+      q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date'] == end1, '撤銷全校停課，期限照舊')
 
 print('CSV 匯入')
 csv_text = ('學號,姓名,電子郵件,手機,校區,負責專員,報名班別,方案,方案開始日,方案結束日,各科剩餘堂數\n'
@@ -989,7 +992,7 @@ r = amy.get('/admin/classes')
 # 停課管理把「補課建立」（全校停課・延長期限）併進來，兩種情況都有說明（2026-12-15 使用者要求）
 for path in ('/admin/classes/suspensions', '/admin/classes/breaks'):
     t = amy.get(path).get_data(as_text=True)
-    check('單一課程停課' in t and '全校停課・延長期限' in t and '老師請假' in t and '春節' in t, f'{path} 有兩種停課情況的說明')
+    check('單一課程停課' in t and '全校停課' in t and '老師請假' in t and '春節' in t and '不自動延長' in t, f'{path} 有兩種停課情況的說明')
 check('補課建立' not in amy.get('/admin/classes/suspensions').get_data(as_text=True), '側邊選單不再有「補課建立」')
 for g in ('教務設定', '學員管理', '出缺管理', '系統設定', '課程報到', '出席查詢', '停課管理', '請假審核'):
     check(g in body(r), f'後台選單有「{g}」')
@@ -1012,20 +1015,71 @@ amy.post('/admin/classes/suspensions', data=dict(csrf='tok-amy', action='add', c
 su = q1('SELECT * FROM suspensions WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_read, sd.isoformat()))
 check(su and '老師請假' in body(amy.get('/admin/classes/suspensions')), '停課管理登記停課')
 check(stu.get(f'/classes/{st_id}?week={sd.isoformat()}').get_data(as_text=True).count('停課') >= 1, '學生課表顯示停課')
-print('停課自動延長方案期限（後台補課名單已拿掉）')
+print('停課只記錄、到期前手動延期（2026-12-21 使用者要求）')
 _ow = [r for r in classes.owed_sessions() if r['course']['id'] == c_read and r['day'] == sd.isoformat()]
-check(_ow and all(r['kind'] == '單一課程停課' for r in _ow), '停課那天有選這門課的學員列入停課紀錄')
-_items = classes.q('SELECT * FROM suspension_items WHERE susp_id=?', (su['id'],))
-check(_items and all(it['added'] == classes.SUSPEND_EXTEND_DAYS for it in _items), '登記停課時自動延長受影響學員的方案期限')
-_it0 = _items[0] if _items else None
-check(_it0 and q1('SELECT end_date FROM cards WHERE id=?', (_it0['card_id'],))['end_date'] == _it0['after'] and _it0['after'] > _it0['before'], '方案結束日延後 7 天')
+check(_ow and all(r['kind'] == '單一課程停課' and r['status'] == 'owed' for r in _ow), '停課那天有選這門課的學員列入停課紀錄（待處理）')
+check(not classes.q('SELECT * FROM suspension_items WHERE susp_id=?', (su['id'],)), '登記停課不再自動延長方案期限')
+_lid0 = _ow[0]['learner_id'] if _ow else None
+check(_lid0 and q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='停課紀錄' AND text LIKE '%老師請假%'", (_lid0,)), '停課寫進學員紀錄')
 check(amy.get('/admin/classes/owed').status_code == 404, '後台補課名單頁已拿掉')
 _hb = body(stu.get(f'/classes/{st_id}'))
-check('停課紀錄' in _hb and '老師請假' in _hb and '自動延長' in _hb, '學生「課程」頁顯示停課紀錄與自動延長')
+check('停課紀錄' in _hb and '老師請假' in _hb and '不會自動變動' in _hb and '已延長期限' not in _hb, '學生「課程」頁只顯示停課紀錄、說明日期不變')
+# 停課日放到過去，才算「待處理」（未來的停課是「即將停課」）
+_past = sd - timedelta(days=7 * ((sd - T).days // 7 + 1))
+with classes.Tx() as c:
+    c.execute('UPDATE suspensions SET day=? WHERE id=?', (_past.isoformat(), su['id']))
+    c.execute('UPDATE enrollments SET created_at=? WHERE course_id=?', ((_past - timedelta(days=1)).isoformat() + ' 00:00', c_read))
+_have = {r['day'] for r in classes.q("SELECT day FROM attendance WHERE learner_id=? AND course_id=? AND cancelled_at IS NULL AND mode<>'缺課' AND substr(day,1,7)=?",
+                                      (_lid0, c_read, _past.isoformat()[:7]))}
+_odays = [d for d in (_past.replace(day=i) for i in range(1, 29)) if d != _past and d.isoformat() not in _have][:max(0, 3 - len(_have))]
+with classes.Tx() as c:
+    for _d in _odays[:-1]:
+        c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, deducted, at) VALUES (?,?,?,?,0,?)", (_lid0, c_read, _d.isoformat(), '實體', classes.now_str()))
+_recs = classes.stop_records(_lid0)
+check(not any(r['course']['id'] == c_read and r['day'] == _past.isoformat() for g in _recs for r in g['rows'])
+      and any(r['day'] == _past.isoformat() for g in _recs for r in g['skipped']), '當月這門課出席未滿 3 次：不列入後台停課紀錄')
+with classes.Tx() as c:
+    c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, deducted, at) VALUES (?,?,?,?,0,?)", (_lid0, c_read, _odays[-1].isoformat(), '實體', classes.now_str()))
+_recs = classes.stop_records(_lid0)
+_g = next((g for g in _recs if any(r['course']['id'] == c_read and r['day'] == _past.isoformat() for r in g['rows'])), None)
+check(_g and _g['card'] and _g['pending'], '當月出席滿 3 次：後台學員頁依方案分組列出待處理的停課紀錄')
+_lp = body(amy.get(f'/admin/classes/learner/{_lid0}'))
+check('停課影響紀錄' in _lp and '延長方案期限' in _lp and '待處理' in _lp, '後台學員頁有停課影響紀錄與手動延期')
+check(_lid0 and '停課影響紀錄' in body(amy.get('/admin/classes/stop-records')), '停課影響紀錄總表')
+if _g and _g['card']:
+    _cid = _g['card']['id']
+    _e0 = q1('SELECT end_date FROM cards WHERE id=?', (_cid,))['end_date']
+    _key = f"{c_read}|{_past.isoformat()}"
+    r = amy.post(f'/admin/classes/learner/{_lid0}', data=dict(csrf='tok-amy', action='stop_extend', card=_cid, rec=_key, days='0'), follow_redirects=True)
+    check(q1('SELECT end_date FROM cards WHERE id=?', (_cid,))['end_date'] == _e0, '延期天數不正確時擋下')
+    ro.post(f'/admin/classes/learner/{_lid0}', data=dict(csrf='tok-ro', action='stop_extend', card=_cid, rec=_key, days='7'))
+    check(q1('SELECT end_date FROM cards WHERE id=?', (_cid,))['end_date'] == _e0, '唯讀人員不能延期')
+    amy.post(f'/admin/classes/learner/{_lid0}', data=dict(csrf='tok-amy', action='stop_extend', card=_cid, rec=_key, days='10', reason='老師請假補償'))
+    _e1 = q1('SELECT end_date FROM cards WHERE id=?', (_cid,))['end_date']
+    check(classes.pdate(_e1) - classes.pdate(_e0) == timedelta(days=10), '工作人員手動延期 10 天，方案結束日延後')
+    _m = q1('SELECT * FROM owed_marks WHERE learner_id=? AND course_id=? AND day=?', (_lid0, c_read, _past.isoformat()))
+    check(_m and _m['status'] == 'extended' and '10' in _m['note'], '停課紀錄標成已延期')
+    check(q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='停課延期' AND text LIKE '%手動延長 10 天%'", (_lid0,)), '手動延期寫進學員紀錄')
+    amy.post(f'/admin/classes/learner/{_lid0}', data=dict(csrf='tok-amy', action='stop_reset', card=_cid, rec=_key))
+    check(not q1('SELECT 1 FROM owed_marks WHERE learner_id=? AND course_id=? AND day=?', (_lid0, c_read, _past.isoformat())), '改回待處理')
+    amy.post(f'/admin/classes/learner/{_lid0}', data=dict(csrf='tok-amy', action='stop_waive', card=_cid, rec=_key))
+    check(q1('SELECT status FROM owed_marks WHERE learner_id=? AND course_id=? AND day=?', (_lid0, c_read, _past.isoformat()))['status'] == 'waived', '標為不需延期')
+    with classes.Tx() as c:
+        c.execute('UPDATE cards SET end_date=? WHERE id=?', (_e0, _cid))
+        c.execute('DELETE FROM owed_marks')
+    # 方案快到期：首頁待辦提醒
+    with classes.Tx() as c:
+        c.execute('UPDATE cards SET end_date=? WHERE id=?', ((T + timedelta(days=5)).isoformat(), _cid))
+    check(any(x['due'] and x['l']['id'] == _lid0 for x in classes.stop_due_list()), '方案 30 天內到期、還有待處理停課紀錄 → 列入提醒')
+    check('停課影響・方案快到期待判斷延期' in body(amy.get('/admin/')), '後台首頁待辦提醒判斷延期')
+    with classes.Tx() as c:
+        c.execute('UPDATE cards SET end_date=? WHERE id=?', (_e0, _cid))
+with classes.Tx() as c:
+    c.execute('UPDATE suspensions SET day=? WHERE id=?', (sd.isoformat(), su['id']))
+    c.execute('DELETE FROM attendance WHERE learner_id=? AND course_id=? AND day IN (%s)' % ','.join('?' * len(_odays)), (_lid0, c_read) + tuple(d.isoformat() for d in _odays))
 amy.post('/admin/classes/suspensions', data=dict(csrf='tok-amy', action='cancel', id=su['id']))
 check(q1('SELECT cancelled_at FROM suspensions WHERE id=?', (su['id'],))['cancelled_at'], '取消停課')
 check(not [r for r in classes.owed_sessions() if r['course']['id'] == c_read and r['day'] == sd.isoformat()], '取消停課後不再列入停課紀錄')
-check(_it0 and q1('SELECT end_date FROM cards WHERE id=?', (_it0['card_id'],))['end_date'] == _it0['before'], '取消停課後延長的期限扣回')
 with classes.Tx() as c:
     _ext = c.execute("INSERT INTO extensions (name, first_day, days, at) VALUES ('測試連假', ?, 1, ?)", (sd.isoformat(), classes.now_str())).lastrowid
 check([r for r in classes.owed_sessions() if r['course']['id'] == c_read and r['day'] == sd.isoformat() and r['kind'] == '全校停課' and r['reason'] == '測試連假'],

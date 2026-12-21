@@ -132,14 +132,14 @@
     </section>
     {% endif %}
     {% if owed %}
-    {# 停課或國定假日停到的課（2026-12-16 使用者要求學生端也要顯示；同一天後台「補課名單」拿掉：停課就自動延長方案期限） #}
+    {# 停課或國定假日停到的課（2026-12-16 使用者要求學生端也要顯示）；2026-12-21 起只顯示紀錄、方案日期不自動變動（工作人員到期前手動判斷延期） #}
     <section class="cx-card sa-pane" id="owed">
         <h2>{{ icon('clipboard') }} 停課紀錄 <span class="r cx-muted">{{ owed_n }} 堂</span></h2>
-        <div class="cs-note">以下課程因停課或國定假日未上課，停課的那一堂不扣堂，並已自動延長您的方案期限（期限請見「個人資料」的方案）。</div>
+        <div class="cs-note">以下課程因國定假日或老師請假停課，停課的那一堂不扣堂。停課紀錄都已保留，方案期限不會自動變動，到期前櫃台會依紀錄為您處理。</div>
         <ul class="cs-list">{% for r in owed|sort(attribute='day', reverse=true) %}<li class="cs-item">
             <div class="cs-date"><b>{{ r.day[8:]|int }}</b><small>{{ r.day[5:7]|int }}月・{{ r.course.wd }}</small></div>
             <div class="m"><b>{{ r.course.name }}</b><div class="meta">{{ r.course.start }}–{{ r.course.end }}・{{ r.kind }}：{{ r.reason }}{% if r.note %}・{{ r.note }}{% endif %}</div></div>
-            <div class="a"><span class="cx-chip {{ 'warn' if r.future else 'ok' }}">{{ '即將停課' if r.future else '已延長期限' }}</span></div></li>{% endfor %}</ul>
+            <div class="a"><span class="cx-chip {{ 'warn' if r.future else 'ok' if r.status == 'extended' else '' }}">{{ '即將停課' if r.future else '櫃台已處理' if r.status == 'extended' else '已記錄' }}</span></div></li>{% endfor %}</ul>
     </section>
     {% endif %}
     {% if ons.rows %}
