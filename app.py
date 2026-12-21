@@ -1691,6 +1691,10 @@ staff_hr.register(app)
 import classes  # noqa: E402
 classes.register(app, db, dict(Student=Student))
 
+# 手機版 APP 外殼（app_shell.py）：手機上學生端有固定標題列與分頁列、整個系統不縮放不晃動，電腦版不變
+import app_shell  # noqa: E402
+app_shell.register(app, db, Student)
+
 
 if __name__ == '__main__':
     app.run(debug=True)

@@ -1,0 +1,223 @@
+"""手機版 APP 外殼（2026-12-21 使用者要求「整個系統的後台跟學生端的電腦跟手機板界面都要區分好，
+手機板就要比照 APP 的排版跟操作模式，不能跟著網頁亂動」）。
+
+電腦版完全不變；手機（寬度 760px 以下）由 static/app_shell.css／app_shell.js 換成 APP 的操作方式：
+- 畫面不能縮放、不會左右晃、拉到底不回彈，點輸入框 iPhone 不會自動放大
+- 學生端：上方固定 APP 標題列（返回、頁名），下方固定分頁列（學習／單字庫／背單字神器／模考，
+  排課選課看得到時改成學習／個人資料／課程／選課系統／雲端課程，和 templates/_app_nav.html 同一組）
+- 作答中的測驗頁、滑卡頁（本來就是全螢幕固定版面）不加標題列與分頁列，只套不縮放、不回彈
+- 後台本來就有手機上方選單列（admin/base.html 的 .mbar），只套不縮放、不回彈、寬表格在自己的框裡左右滑
+
+做法：每個學生端與後台的 HTML 回應，在送出前插入樣式、程式與外殼的 HTML（after_request），
+不用逐一修改六十幾個樣板；官網（公開頁）不動。
+"""
+import html as htmllib
+import json
+import re
+
+from flask import request, url_for
+from markupsafe import escape
+
+import exams
+from icons import icon
+
+# 作答中、全螢幕固定版面的頁面：不加標題列與分頁列（避免作答時誤觸跳走）
+FOCUS_ENDPOINTS = {
+    'listen_test', 'read_test', 'speaking_test', 'writing_test',
+    'jlpt_mock.take', 'topik_mock.take', 'toefl_mock.take', 'toefl_ws.take',
+    'toeic_mock.take', 'toeic_mock.take_section', 'vocab_quiz.quiz_start', 'ai_tutor.practice_take',
+    'learn_study', 'learn_favorites_study', 'word_roots.family_study', 'learn_word',
+}
+# 分頁列上的「第一層」頁面：不顯示返回鍵
+ROOT_ENDPOINTS = {'dashboard', 'cls.my_classes', 'cls.pick_courses', 'cls.my_profile', 'cls.cloud_home'}
+# 各考試的模考入口
+MOCK_ENTRY = {'ielts': ('exam', 'exam_home', '模考'), 'toeic': ('mock', 'toeic_mock.home', '模考'),
+              'toefl': ('mock', 'toefl_mock.home', '模考'), 'jlpt': ('mock', 'jlpt_mock.home', '模考'),
+              'topik': (('mock1', 'mock2'), 'topik_mock.home', '模考')}
+# 不處理的網址：檔案、音檔、API
+SKIP_PREFIXES = ('/static/', '/api/', '/tts')
+
+_VIEWPORT_RE = re.compile(r'<meta\s+name="viewport"[^>]*>', re.I)
+APP_VIEWPORT = ('<meta name="viewport" content="width=device-width, initial-scale=1, '
+                'maximum-scale=1, viewport-fit=cover">')
+
+_ = {}
+
+
+def _kind():
+    """這一頁是學生端（student）、後台（staff）、登入註冊（auth），或不處理（None）。"""
+    path = request.path
+    if path.startswith(SKIP_PREFIXES):
+        return None
+    try:
+        import school_site
+        if school_site.is_public(path):
+            return None
+    except Exception:
+        pass
+    ep = request.endpoint or ''
+    if ep.endswith('_print') or request.args.get('print'):
+        return None
+    if path.startswith('/admin'):
+        return 'staff'
+    if (request.view_args or {}).get('student_id'):
+        return 'student'
+    return 'auth'
+
+
+def _student():
+    sid = (request.view_args or {}).get('student_id')
+    if not sid:
+        return None
+    try:
+        return _['db'].session.get(_['Student'], sid)
+    except Exception:
+        return None
+
+
+def _cls_visible():
+    try:
+        import classes
+        return classes.can_see()
+    except Exception:
+        return False
+
+
+def _tabs(st):
+    """分頁列的項目：(代號, 網址, 圖示, 名稱)。"""
+    sid = st.id
+    ep = request.endpoint or ''
+    if _cls_visible():
+        tabs = [('learn', url_for('dashboard', student_id=sid), 'book-open', '學習'),
+                ('profile', url_for('cls.my_profile', student_id=sid), 'user', '個人資料'),
+                ('cls', url_for('cls.my_classes', student_id=sid), 'calendar', '課程'),
+                ('pick', url_for('cls.pick_courses', student_id=sid), 'check-circle', '選課系統'),
+                ('cloud', url_for('cls.cloud_home', student_id=sid), 'monitor', '雲端課程')]
+        cur = ('profile' if ep == 'cls.my_profile' else 'cls' if ep in ('cls.my_classes', 'cls.my_course')
+               else 'pick' if ep == 'cls.pick_courses' else 'cloud' if ep.startswith('cls.cloud') else 'learn')
+        return tabs, cur
+    exam = exams.current_exam()
+    feats = exams.features_for(st, exam)
+    if not feats:   # 目前記住的考試沒開通：改看第一個開通的考試
+        for e in exams.exams_for(st):
+            exam, feats = e, exams.features_for(st, e)
+            break
+    tabs = [('home', url_for('dashboard', student_id=sid), 'home', '首頁')]
+    if feats:
+        tabs.append(('menu', url_for('exam_dashboard', student_id=sid, exam_key=exam['key']), exam.get('icon') or 'globe',
+                     exam['name']))
+    if 'phonics' in feats:
+        tabs.append(('phonics', url_for('phonics.phonics_home', student_id=sid), 'volume', '學發音'))
+    if 'learn' in feats:
+        tabs.append(('learn', url_for('learn_home', student_id=sid), 'library', '單字庫'))
+    if 'vocab_quiz' in feats:
+        tabs.append(('quiz', url_for('vocab_quiz.quiz_home', student_id=sid), 'quiz', '背單字'))
+    m = MOCK_ENTRY.get(exam['key'])
+    if m:
+        need = m[0] if isinstance(m[0], tuple) else (m[0],)
+        if any(f in feats for f in need):
+            tabs.append(('mock', url_for(m[1], student_id=sid), 'exam', m[2]))
+    path = request.path
+    cur = 'home'
+    if ep == 'exam_dashboard':
+        cur = 'menu'
+    elif path.startswith('/phonics/'):
+        cur = 'phonics'
+    elif path.startswith(('/learn/', '/vocab/', '/vocab_themes/', '/profile/', '/kana/', '/hangul/')):
+        cur = 'learn' if not path.startswith(('/kana/', '/hangul/')) else 'menu'
+    elif path.startswith('/vocab-quiz/'):
+        cur = 'quiz'
+    elif path.startswith(('/exam/', '/toeic-mock/', '/toefl-mock/', '/jlpt-mock/', '/topik-mock/')):
+        cur = 'mock'
+    elif path.startswith('/ai/'):
+        cur = 'menu'
+    return tabs, cur
+
+
+_NAV_BACK_RE = re.compile(r'<a\s+href="([^"]+)"\s+class="nav-back"|<a\s+class="nav-back"\s+href="([^"]+)"')
+_TITLE_RE = re.compile(r'<title>(.*?)</title>', re.S)
+
+
+def _student_shell(st, html):
+    """學生端的標題列＋分頁列 HTML（只在手機顯示）。"""
+    ep = request.endpoint or ''
+    if ep in FOCUS_ENDPOINTS:
+        return '', {'focus': True}
+    tabs, cur = _tabs(st)
+    if ep == 'exam_dashboard' or ep == 'dashboard':
+        back = url_for('dashboard', student_id=st.id) if ep != 'dashboard' else ''
+    else:
+        menu = [t for t in tabs if t[0] == 'menu']
+        back = menu[0][1] if menu else url_for('dashboard', student_id=st.id)
+    m = _NAV_BACK_RE.search(html)   # 頁面自己的「回主介面」去哪裡，返回鍵就去哪裡
+    if m and back:
+        back = m.group(1) or m.group(2)
+    if ep in ROOT_ENDPOINTS:
+        back = ''
+    tm = _TITLE_RE.search(html)
+    title = re.split(r'[｜|]', tm.group(1))[0].strip() if tm else ''
+    title = htmllib.unescape(re.sub(r'<[^>]+>', '', title)) or 'AI學習系統'
+    if ep == 'dashboard':
+        title = 'AI學習系統'
+    has_bar = 'class="sa-bar"' not in html   # 排課選課的學生頁自己有 APP 標題列
+    nav = ''.join(
+        f'<a href="{escape(u)}" class="{"on" if k == cur else ""}"{" aria-current=page" if k == cur else ""}>'
+        f'{icon(ic)}<span>{escape(label)}</span></a>' for k, u, ic, label in tabs)
+    home = url_for('dashboard', student_id=st.id)
+    name = getattr(st, 'display_name', '') or ''
+    bar = (f'<header class="as-bar" id="as-bar">'
+           + (f'<a class="as-back" href="{escape(back)}" aria-label="返回">{icon("chevron")}</a>' if back
+              else f'<a class="as-logo" href="{escape(home)}" aria-label="學習主頁">'
+                   f'<img src="{url_for("static", filename="images/site/emblem.png")}" alt=""></a>')
+           + '<div class="as-title">' + str(escape(title)) + '</div>'
+           + f'<span class="as-me" title="{escape(name)}">{escape(name[:1] or "?")}</span></header>')
+    tabbar = f'<nav class="as-tabs" aria-label="主要功能">{nav}</nav>' if len(tabs) > 1 else ''
+    return (bar if has_bar else '') + tabbar, {'focus': False, 'bar': has_bar, 'tabs': len(tabs) > 1}
+
+
+def inject(resp):
+    if resp.status_code != 200 or resp.direct_passthrough or resp.mimetype != 'text/html':
+        return resp
+    kind = _kind()
+    if not kind:
+        return resp
+    try:
+        html = resp.get_data(as_text=True)
+    except Exception:
+        return resp
+    if '</head>' not in html or 'data-app-shell' in html:
+        return resp
+    shell, cfg = '', {}
+    if kind == 'student':
+        st = _student()
+        if st is not None:
+            try:
+                shell, cfg = _student_shell(st, html)
+            except Exception:
+                shell, cfg = '', {}
+    cfg['kind'] = kind
+    cls = ['as-m-auto'] + (['as-has-bar'] if cfg.get('bar') else []) + (['as-has-tabs'] if cfg.get('tabs') else [])
+    # 先在 <head> 裡決定是不是手機，標題列、分頁列一開始就在對的位置，不會載入後才跳動
+    early = ('<script>(function(r){r.classList.add(%s);if(matchMedia("(max-width: 760px)").matches)r.classList.add("as-m");})'
+             '(document.documentElement);</script>') % ','.join(json.dumps(c) for c in cls)
+    head = (early + f'<link rel="stylesheet" href="{url_for("static", filename="app_shell.css")}" data-app-shell>'
+            f'<script>window.APP_SHELL={json.dumps(cfg)};</script>'
+            f'<script src="{url_for("static", filename="app_shell.js")}" defer></script>')
+    html = _VIEWPORT_RE.sub(APP_VIEWPORT, html, count=1)
+    if 'name="viewport"' not in html:
+        html = html.replace('<head>', '<head>' + APP_VIEWPORT, 1)
+    html = html.replace('</head>', head + '</head>', 1)
+    if shell:
+        top = '<div class="as-top-space"></div>' if cfg.get('bar') else ''
+        bottom = '<div class="as-bottom-space"></div>' if cfg.get('tabs') else ''
+        html = re.sub(r'(<body[^>]*>)', lambda m: m.group(1) + top, html, count=1)
+        shell = bottom + shell
+        idx = html.rfind('</body>')
+        html = html[:idx] + shell + html[idx:] if idx >= 0 else html + shell
+    resp.set_data(html)
+    return resp
+
+
+def register(app, db, Student):
+    _.update(db=db, Student=Student)
+    app.after_request(inject)

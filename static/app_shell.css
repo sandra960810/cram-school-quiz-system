@@ -1,0 +1,62 @@
+/* 手機版 APP 外殼（app_shell.py 插入；2026-12-21 使用者要求「手機板比照 APP 的排版跟操作模式，不能跟著網頁亂動」）
+   只在手機（760px 以下，app_shell.js 加上 html.as-m）作用，電腦版完全不變。 */
+.as-bar, .as-tabs, .as-top-space, .as-bottom-space { display: none; }
+
+@media (max-width: 760px) {
+    /* ── 1. 畫面固定：不縮放、不左右晃、拉到頂／底不回彈 ── */
+    html.as-m { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; }
+    html.as-m body { overscroll-behavior: none; overflow-x: clip; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+                     /* body 有位移動畫時，固定在畫面上的標題列、分頁列會跟著跑：只淡入、不位移 */
+                     animation-name: as-fade-in !important; transform: none !important; }
+    html.as-m img, html.as-m video, html.as-m iframe, html.as-m svg:not([width]) { max-width: 100%; }
+    html.as-m img { height: auto; }
+    /* iPhone 點輸入框時字小於 16px 會自動放大整頁 */
+    html.as-m :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]), select, textarea) { font-size: 16px !important; }
+    /* 按鈕、連結像 APP：長按不跳出選字與預覽，按下有回饋 */
+    html.as-m :is(a, button, summary, label, [role=button]) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    html.as-m :is(button, .btn, a.exam-card, .menu-card, .theme-card, .as-tabs a, .as-bar a) { transition: transform .08s ease, opacity .08s ease; }
+    html.as-m :is(button, .btn, a.exam-card, .menu-card, .theme-card, .as-bar a):active { transform: scale(.97) !important; opacity: .85; }
+    /* 寬表格在自己的框裡左右滑，整頁不跟著動（app_shell.js 包上 .as-scroll） */
+    html.as-m .as-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; max-width: 100%; }
+    html.as-m .as-scroll > table { margin: 0; }
+
+    /* ── 2. 學生端：上方固定標題列 ── */
+    html.as-m .as-bar { display: flex; align-items: center; gap: 8px; position: fixed; top: 0; left: 0; right: 0; z-index: 1100;
+        height: calc(54px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0; box-sizing: border-box;
+        background: var(--bg); border-bottom: 1px solid var(--line); }
+    html.as-m .as-back, html.as-m .as-logo { flex: 0 0 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+        border-radius: 12px; color: var(--ink); text-decoration: none; }
+    html.as-m .as-back svg { width: 22px; height: 22px; transform: scaleX(-1); }
+    html.as-m .as-logo img { width: 34px; height: 34px; object-fit: contain; }
+    html.as-m .as-title { flex: 1; min-width: 0; text-align: center; font-weight: bold; font-size: 17px; color: var(--ink);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    html.as-m .as-me { flex: 0 0 34px; height: 34px; margin: 0 3px; border-radius: 50%; background: var(--primary); color: #fff;
+        display: inline-flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; }
+    html.as-m .as-top-space { display: block; height: calc(54px + env(safe-area-inset-top)); flex: 0 0 auto; }
+    /* 標題列已經有返回鍵與品牌：頁面裡原本的品牌列、「回主介面」收起來 */
+    html.as-m.as-has-bar :is(.sys-brand, .nav-back) { display: none !important; }
+
+    /* ── 3. 學生端：下方固定分頁列 ── */
+    html.as-m .as-tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; justify-content: space-around;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
+    html.as-m .as-tabs a { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        padding: 5px 2px; border-radius: 12px; color: var(--muted); text-decoration: none; font-size: 11.5px; font-weight: bold; white-space: nowrap; }
+    html.as-m .as-tabs a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    html.as-m .as-tabs a svg { width: 23px; height: 23px; }
+    html.as-m .as-tabs a.on { color: var(--primary); }
+    html.as-m .as-tabs a.on svg { color: var(--cta-2, var(--brand-orange)); }
+    html.as-m .as-tabs a:active { opacity: .6; }
+    html.as-m .as-bottom-space { display: block; height: calc(72px + env(safe-area-inset-bottom)); }
+    /* 原本排課選課的分頁列（_app_nav.html）由這一條取代，不重複 */
+    html.as-m.as-has-tabs .app-tabs { display: none !important; }
+    html.as-m.as-has-tabs body { padding-bottom: 0 !important; }
+    html.as-m.as-has-tabs .cx-sticky { bottom: calc(70px + env(safe-area-inset-bottom)) !important; }
+    /* 排課選課的學生頁自己有 APP 標題列（.sa-bar）：固定在最上面 */
+    html.as-m .sa-bar { position: sticky !important; top: 0; }
+}
+@keyframes as-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media print { .as-bar, .as-tabs, .as-top-space, .as-bottom-space { display: none !important; } }
+/* 手機點過的卡片不會一直停在「滑鼠移上去」浮起來的樣子 */
+@media (max-width: 760px) and (hover: none) {
+    html.as-m body:not(.site) :is(.menu-card, .theme-card, a.exam-card):hover { transform: none; }
+}

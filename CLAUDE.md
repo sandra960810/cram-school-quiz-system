@@ -761,6 +761,17 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   解析要明確點出陷阱在哪，這是學生最需要的部分
 - 答案要能在逐字稿中逐字找到（`check_listening.py` 會驗）
 
+## 手機版 APP 外殼（app_shell.py）
+
+2026-12-21 使用者要求「整個系統的後台跟學生端的電腦跟手機板界面都要區分好，手機板就要比照 APP 的排版跟操作模式，不能跟著網頁亂動」：
+
+- **電腦版完全不變**；手機（760px 以下，`<head>` 裡就判斷好加 `html.as-m`，不會載入後才跳動）才套用 `static/app_shell.css`／`app_shell.js`
+- 做法是 `app_shell.inject`（after_request）：學生端與後台、登入註冊頁的每個 HTML 回應自動插入樣式、程式與外殼，**不用改各樣板**；官網公開頁（`school_site.is_public`）、列印頁（endpoint 結尾 `_print` 或 `?print=`）不動
+- 全部（學生、後台、登入）：viewport 換成 `maximum-scale=1`（不縮放）、`overscroll-behavior: none`（不回彈）、`overflow-x: clip`（不左右晃）、`touch-action: manipulation`（連點不放大）、輸入框 16px（iPhone 點了不放大）、body 不做位移動畫（固定列才不會跟著跑）、按鈕按下回饋、寬表格包進 `.as-scroll` 自己左右滑
+- 學生端：上方固定標題列 `.as-bar`（返回鍵＝頁面原本的「回主介面」連結、頁名取 `<title>`「｜」前面；`.nav-back` 與品牌列在手機收起）、下方固定分頁列 `.as-tabs`：首頁／該考試主選單／學發音／單字庫／背單字／模考（依開通功能）；排課選課看得到時改成學習／個人資料／課程／選課系統／雲端課程，取代 `_app_nav.html` 的手機分頁列。排課選課學生頁自己有 `.sa-bar` 時不加標題列
+- 作答中的測驗頁、滑卡頁（`FOCUS_ENDPOINTS`）不加標題列與分頁列；新增作答頁要加進去
+- 後台手機本來就有上方選單列與側邊抽屜（`admin/base.html`），只套不縮放、不回彈等共用規則
+
 ## 全站視覺與色系
 
 - **學習系統和官網同一套風格**（2026-11 使用者要求「測驗系統的設計直接跟官網風格一樣」，只改外觀、不動功能）：米白底、近黑字、細灰線、
