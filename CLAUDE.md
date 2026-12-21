@@ -218,7 +218,8 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   下一個官網頁面送一次 GA4 `generate_lead`／Google Ads 轉換／Meta `Lead`／GTM dataLayer `generate_lead`（重新整理不重算）；點 LINE、電話送 `contact`。有啟用時個資蒐集說明多一列「網站瀏覽統計」
 - **校區 × 課程在地頁**（2026-12-21 使用者要求「SEO 多放一點」）：`/campus/<校區>/<課程>`（`campus_course`，共用 `course.html`，傳 `campus`）：標題「桃園多益補習班｜驅勢英日韓 桃園站前校多益課程」，
   內容＝課程頁（模考入口、系統功能、分數說明、學員心得）＋該校區地址電話與 Google 地圖嵌入（`map_embed`，不用金鑰），JSON-LD 是 Course＋CourseInstance（實體＋線上）＋校區座標；
-  校區頁的課程卡片、課程頁的「各校區某某課程」都連到這裡，sitemap 有列。校區結構化資料的 `geo` 取 `staff_hr.CAMPUS_COORDS`（`campus_geo`）
+  校區頁的課程卡片、課程頁的「各校區某某課程」、在地頁的「其他校區的某某課程」、`/courses` 最下面的「各校區課程」（5 校區 × 6 課程全部 30 個連結）都連到這裡，sitemap 有列。
+  **每個組合的地名與科目說法都要埋進去**（2026-12-21 使用者要求「桃園多益補習班，各個科目加上各個校區的組合」）：`school_site.CAMPUS_AREAS`（校區附近的人會搜的地名：城市、車站、行政區，南崁、中壢也算桃園）× `course_kinds`（日文／日檢補習班這類各種說法），寫進關鍵字、說明與上課地點下面一句內文（`.s-near`）；新校區要加進 `CAMPUS_AREAS`。校區結構化資料的 `geo` 取 `staff_hr.CAMPUS_COORDS`（`campus_geo`）
 - **考試小知識**（2026-12-21 使用者要求「科普小知識，各個科目的題型或是分數算法的說明可以當 SEO」）：`/guide`、`/guide/<toeic|ielts|toefl|jlpt|topik>`，內容在 `exam_guides.py`
   （題型表、分數怎麼算、試算例子、常見問題、資料來源；下面接 `cefr_block` 各級說明），JSON-LD 是 Article＋FAQPage。**只寫官方公布的制度、翻譯整理**，官方改制時改 `exam_guides.py` 並更新 `UPDATED`。
   入口在頁尾「考試小知識」欄與各課程頁 CEFR 區下面
