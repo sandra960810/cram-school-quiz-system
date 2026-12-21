@@ -38,6 +38,10 @@
         <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="kind" value="open">
             {% if st == 'staff' %}<button class="cx-btn" name="action" value="staff_off">後台改回僅擁有者</button>{% else %}<button class="cx-btn" name="action" value="staff">開放後台給工作人員</button>{% endif %}
             <button class="cx-btn dark" name="action" value="on">全部開放（含學生端）</button></form>
+        <h3 style="margin:16px 0 4px;font-size:15px">學生端搶先試用 <span class="cx-chip">{{ beta|length }} 個帳號</span></h3>
+        <p class="cx-muted" style="margin:0 0 8px">全部開放前，下列學生帳號登入後即可使用「我的課程、選課、雲端課程」，方便內部測試；其他學生仍看不到。</p>
+        {% for e in beta %}<form method="post" class="cx-inline" style="margin-bottom:4px">{{ m.csrf() }}<input type="hidden" name="kind" value="open"><input type="hidden" name="email" value="{{ e }}"><span>{{ e }}</span><button class="cx-btn sm" name="action" value="beta_remove">移除</button></form>{% endfor %}
+        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="kind" value="open"><input type="email" name="email" placeholder="學生登入用的電子郵件" required><button class="cx-btn sm dark" name="action" value="beta_add">加入</button></form>
         {% endif %}
     </div>
     {% endif %}

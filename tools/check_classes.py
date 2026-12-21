@@ -1518,6 +1518,17 @@ print('關閉後')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))
 check(not classes.is_open() and app.test_client().get('/classes/1').status_code == 404, '擁有者關閉後學生端又打不開')
 check(classes.sync_ai_application(lid) == '', '關閉時不會送出 AI學習系統開通申請')
+with app.app_context():
+    _em = db.session.get(Student, st_id).email
+check(stu.get(f'/classes/{st_id}').status_code == 404, '關閉時學生登入也看不到我的課程')
+boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='beta_add', email=_em.upper()))
+check(_em.lower() in classes.beta_emails() and stu.get(f'/classes/{st_id}').status_code == 200
+      and stu.get(f'/classes/{st_id}/cloud').status_code == 200, '加入學生端搶先試用：這個學生帳號先看得到我的課程、雲端課程')
+check(app.test_client().get(f'/classes/{st_id}').status_code in (302, 404), '其他沒登入的人照樣看不到')
+amy.post('/admin/classes/settings', data=dict(csrf='tok-amy', kind='open', action='beta_remove', email=_em))
+check(_em.lower() in classes.beta_emails(), '只有擁有者能改搶先試用名單')
+boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='beta_remove', email=_em))
+check(stu.get(f'/classes/{st_id}').status_code == 404, '移出搶先試用後又看不到')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()
