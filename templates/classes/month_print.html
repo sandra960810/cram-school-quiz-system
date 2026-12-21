@@ -11,6 +11,7 @@
     .bar { margin-bottom: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
     .bar button { font: inherit; padding: 8px 18px; border-radius: 999px; border: 1px solid #111; background: #111; color: #fff; cursor: pointer; }
     .bar button:first-child { background: #fff; color: #111; }
+    .bar .mo { color: #111; text-decoration: none; padding: 8px 12px; border: 1px solid #ccc; border-radius: 999px; }
     @media print { .bar { display: none; } body { margin: 0; } @page { size: A4 portrait; margin: 7mm; } }
     /* A4 直式可印範圍 196×283mm（96dpi）；外框固定這個大小，一定只有一頁 */
     #page { width: 741px; height: 1066px; overflow: hidden; }
@@ -54,7 +55,11 @@
     .none { color: #555; padding: 20px 0; }
 </style></head>
 <body class="ms-print">
-<div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.month_page', branch=branch, month=month_key) }}')">返回</button><button onclick="window.print()">列印</button>
+{% if student_view %}{# 學生看的月課表：回課程頁、切換月份、可以自己列印（不自動跳出列印） #}
+<div class="bar"><button type="button" onclick="location.href='{{ url_for('cls.my_classes', student_id=student.id) }}'">返回</button><button onclick="window.print()">列印</button>
+    <a class="mo" href="{{ url_for('cls.my_month', student_id=student.id, month=prev) }}">‹ 上個月</a><a class="mo" href="{{ url_for('cls.my_month', student_id=student.id, month=nxt) }}">下個月 ›</a>
+{% else %}
+<div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.month_page', branch=branch, month=month_key) }}')">返回</button><button onclick="window.print()">列印</button>{% endif %}
     <span>{{ branch }}・{{ ym[0] }} 年 {{ ym[1] }} 月</span></div>
 {% set is_on = branch == online %}
 {% set en = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
@@ -88,8 +93,9 @@
 </table>
 {% else %}<div class="none">{{ branch }}本月沒有課程。</div>{% endif %}
 {# 圖例說明不印（2026-12-21 使用者要求「這種說明不需要」） #}
-{% set mts = {} %}{% for sec in sheet or [] %}{% for row in sec.rows %}{% if row.co.meeting and (row.sync or is_on) %}{% set _ = mts.update({(row.co.rooms.get(online) or '線上'): row.co.meeting}) %}{% endif %}{% endfor %}{% endfor %}
-{% if mts %}<div class="mtl"><b>線上會議室</b>{% for k in mts|sort %}<span>{{ k }}：{{ mts[k] }}</span>{% endfor %}</div>{% endif %}
+{# 會議 ID、密碼只給工作人員（2026-12-21 使用者要求學生看的月課表不能看到會議密碼；學生版伺服器端也已拿掉） #}
+{% if not student_view %}{% set mts = {} %}{% for sec in sheet or [] %}{% for row in sec.rows %}{% if row.co.meeting and (row.sync or is_on) %}{% set _ = mts.update({(row.co.rooms.get(online) or '線上'): row.co.meeting}) %}{% endif %}{% endfor %}{% endfor %}
+{% if mts %}<div class="mtl"><b>線上會議室</b>{% for k in mts|sort %}<span>{{ k }}：{{ mts[k] }}</span>{% endfor %}</div>{% endif %}{% endif %}
 <div class="foot">
     {% if note %}<div class="note"><b>本月公告</b>{{ note }}</div>{% else %}<div style="flex:1"></div>{% endif %}
     {% if campus %}<div class="ct">驅勢英日韓 {{ campus.label or campus.name }}<br>{% if campus.phone %}電話 {{ campus.phone }}<br>{% endif %}{% if campus.address %}{{ campus.address }}{% endif %}</div>{% endif %}
@@ -131,7 +137,7 @@
         s.dataset.z = z.toFixed(3);
     }
     fill();
-    window.addEventListener('load', function () { fill(); setTimeout(function () { window.print(); }, 300); });
+    window.addEventListener('load', function () { fill();{% if not student_view %} setTimeout(function () { window.print(); }, 300);{% endif %} });
 })();
 </script>
 </body></html>
