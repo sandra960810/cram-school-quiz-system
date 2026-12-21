@@ -22,7 +22,7 @@
 {% macro places(co) %}{% for p in co.places %}<div class="pl"><span class="cp-tag cp{{ campus_tone(p) }}">{{ campus_short(p) }}</span> {{ co.rooms.get(p) or '教室未設定' }}</div>{% endfor %}{% endmacro %}
 
 {# 從月課表直接進入線上會議室（2026-12-17 使用者要求）：畫面版有上課連結時加「進入會議室」，列印版不顯示 #}
-{% macro join(co, link) %}{% if link and co.live_url %}<a class="ms-join" href="{{ co.live_url }}" target="_blank" rel="noopener">進入會議室</a>{% endif %}{% endmacro %}
+{% macro join(co, link, short=false) %}{% if link and co.live_url %}<a class="ms-join" href="{{ co.live_url }}" target="_blank" rel="noopener"{% if short %} title="進入會議室{% if co.meeting %}（{{ co.meeting }}）{% endif %}"{% endif %}>{{ '進入' if short else '進入會議室' }}</a>{% endif %}{% endmacro %}
 
 {% macro table(sheet, branch, online, weekdays, edit=false, link=false) %}
 {% set maxn = sheet|map(attribute='dates')|map('length')|max if sheet else 4 %}
@@ -82,11 +82,13 @@
         <div class="mw-co {{ ('cp' ~ campus_tone(co.places[0])) if is_on and co.places else ('cp' ~ campus_tone(branch)) }}">
             <div class="tm">{{ co.start }}<span>–{{ co.end }}</span></div>
             <div class="nm">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}{{ co.name }}{% endif %}{{ level_chip(row) }}</div>
-            <div class="sub">{{ co.teacher if co.teacher != '—' else '老師未定' }}</div><div class="bk">{{ co.book or '' }}</div>
-            <div class="rm">{% if is_on %}<b>{{ co.rooms.get(online) or '<span class="no">會議室未設定</span>'|safe }}</b>{{ join(co, link) }}{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}
-                {% if co.places %}{{ places(co) }}{% else %}<div class="pl pure">純線上</div>{% endif %}
-            {% else %}教室 <b>{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</b>
-                {% if row.sync %}<div><span class="sync" title="同步線上{% if co.rooms.get(online) %} {{ co.rooms.get(online) }}{% endif %}">＋{{ co.rooms.get(online) or '線上' }}</span>{{ join(co, link) }}</div>{% if co.meeting %}<div class="mt">{{ co.meeting }}</div>{% endif %}{% endif %}{% endif %}</div>
+            {# 卡片資訊壓縮、每張一樣大（2026-12-21 使用者要求「每一格大小要一樣，資訊盡量壓縮」）：
+               老師與教材同一行；教室一行；同步線上與「進入」同一行，會議 ID／密碼收進滑鼠提示（表格檢視與列印照舊顯示） #}
+            <div class="sub" title="{{ co.teacher }}{% if co.book %}・{{ co.book }}{% endif %}">{{ co.teacher if co.teacher != '—' else '老師未定' }}{% if co.book %}<span class="bk1">・{{ co.book }}</span>{% endif %}</div>
+            <div class="rm">{% if is_on %}<div class="r1"><b>{{ co.rooms.get(online) or '<span class="no">會議室未設定</span>'|safe }}</b>{{ join(co, link, true) }}</div>
+                <div class="r2">{% if co.places %}{{ places(co) }}{% else %}<div class="pl pure">純線上</div>{% endif %}</div>
+            {% else %}<div class="r1">教室 <b>{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</b></div>
+                <div class="r2">{% if row.sync %}<span class="sync" title="同步線上{% if co.rooms.get(online) %} {{ co.rooms.get(online) }}{% endif %}{% if co.meeting %}（{{ co.meeting }}）{% endif %}">+{{ co.rooms.get(online) or '線上' }}</span>{{ join(co, link, true) }}{% endif %}</div>{% endif %}</div>
             {% set nx = (row.cells|selectattr('day', 'ge', today)|first) if today else none %}{% set nx = nx or row.cells|last %}
             <ul class="mw-ss mw-next">{{ session(nx, row, edit) }}</ul>
             {% if row.cells|length > 1 %}<details class="mw-more"><summary>本月全部</summary>
