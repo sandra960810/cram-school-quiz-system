@@ -1326,6 +1326,76 @@ with app.app_context():
 _b = body(boss.get(f'/admin/students/{_ap_id}'))
 check('排課選課學員：審核測試甲' in _b, '審核頁顯示對應的學員與方案')
 
+print('雲端課程：貼 YouTube 播放清單一次上架（不連網，換掉 classes._yt_get）')
+check(classes.youtube_list_id('https://www.youtube.com/playlist?list=PLAOgllJ7WNvU') == 'PLAOgllJ7WNvU'
+      and classes.youtube_list_id('https://www.youtube.com/watch?v=abcdefghijk&list=PLxyz12345678') == 'PLxyz12345678'
+      and classes.youtube_list_id('https://www.youtube.com/watch?v=abcdefghijk&list=RDabcdefghijk') is None
+      and classes.youtube_list_id('https://example.com/?list=PLxyz12345678') is None, '辨認播放清單代碼（自動合輯不算）')
+
+
+def _lock(vid, t):
+    return {'lockupViewModel': {'contentId': vid, 'contentType': 'LOCKUP_CONTENT_TYPE_VIDEO',
+                                'metadata': {'lockupMetadataViewModel': {'title': {'content': t}}}}}
+
+
+_yt_calls = []
+_yt_page2 = {'onResponseReceivedActions': [{'appendContinuationItemsAction': {'continuationItems': [
+    _lock('PLvid000003', '韓語初級 第3課'), {'playlistVideoRenderer': {'videoId': 'PLvid000004', 'title': {'runs': [{'text': '韓語初級 第4課'}]}}}]}}]}
+
+
+def _fake_yt(url, data=None):
+    _yt_calls.append(url)
+    if data is not None:
+        return _yt_page2 if data.get('continuation') == 'TOKEN2' else {}
+    if 'list=PLempty0000' in url:
+        return '<script>var ytInitialData = {"alerts": [{"alertWithButtonRenderer": {"text": {"simpleText": "已隱藏 4 部無法播放的影片"}}}]};</script>'
+    d = {'contents': {'x': [_lock('PLvid000001', '韓語初級 第1課'), _lock('PLvid000002', '韓語初級 第2課'), _lock('PLvid000001', '重複'),
+                            {'lockupViewModel': {'contentId': 'PLxxxxxxxxx', 'contentType': 'LOCKUP_CONTENT_TYPE_PLAYLIST'}},
+                            {'continuationItemViewModel': {'continuationCommand': {'innertubeCommand': {'continuationCommand': {'token': 'TOKEN2'}}}}}]}}
+    return ('<html><meta property="og:title" content="韓語初級1-1"><script>var ytInitialData = ' + json.dumps(d)
+            + ';</script><script>ytcfg.set({"INNERTUBE_CLIENT_VERSION":"2.20261217.11.00"})</script></html>')
+
+
+_orig_yt = classes._yt_get
+classes._yt_get = _fake_yt
+amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'series_add', 'title': '韓語初級播放清單', 'subject_id': str(sid['Conversation'])},
+         content_type='multipart/form-data')
+_ps = q1("SELECT * FROM cloud_series WHERE title='韓語初級播放清單'")
+r = amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', series_id=str(_ps['id']), ep='', teacher='Jen老師',
+                                                url='https://www.youtube.com/playlist?list=PLAOgllJ7WNvU'), follow_redirects=True)
+_pv = q('SELECT * FROM cloud_videos WHERE series_id=? ORDER BY ep', (_ps['id'],))
+check([(x['ep'], x['title']) for x in _pv] == [(1, '韓語初級 第1課'), (2, '韓語初級 第2課'), (3, '韓語初級 第3課'), (4, '韓語初級 第4課')],
+      '播放清單每支影片依序變成第 1～4 單元，標題用影片標題（跨頁、不重複、不收子清單）')
+check(all(x['kind'] == 'link' and classes.youtube_id(x['url']) == f"PLvid00000{x['ep']}" and x['teacher'] == 'Jen老師' for x in _pv),
+      '每個單元存成該影片的連結，老師套用到全部')
+check('已從播放清單「韓語初級1-1」上架 4 個單元' in body(r), '上架後說明清單名稱與單元數')
+check(classes.embed_of(dict(_pv[0])) == 'https://www.youtube-nocookie.com/embed/PLvid000001?rel=0&modestbranding=1', '單元內嵌播放的是那一支影片')
+_yt_page2['onResponseReceivedActions'][0]['appendContinuationItemsAction']['continuationItems'].append(_lock('PLvid000005', '韓語初級 第5課'))
+r = amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', series_id=str(_ps['id']), ep='',
+                                                url='https://www.youtube.com/watch?v=PLvid000001&list=PLAOgllJ7WNvU'), follow_redirects=True)
+_pv = q('SELECT * FROM cloud_videos WHERE series_id=? ORDER BY ep', (_ps['id'],))
+check(len(_pv) == 5 and _pv[-1]['ep'] == 5 and _pv[-1]['title'] == '韓語初級 第5課' and '4 支這門課已經有了' in body(r),
+      '清單加了新影片再貼一次：只補上新的，接在最後一個單元後面')
+r = amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', series_id=str(_ps['id']), ep='',
+                                                url='https://www.youtube.com/playlist?list=PLempty0000'), follow_redirects=True)
+check(len(q('SELECT 1 FROM cloud_videos WHERE series_id=?', (_ps['id'],))) == 5 and '設成「不公開」' in body(r),
+      '清單裡的影片都是私人（讀不到）：不新增並說明要改成不公開')
+
+
+def _down(url, data=None):
+    raise OSError('network down')
+
+
+classes._yt_get = _down
+r = amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', series_id=str(_ps['id']), ep='',
+                                                url='https://www.youtube.com/playlist?list=PLAOgllJ7WNvU'), follow_redirects=True)
+check(len(q('SELECT 1 FROM cloud_videos WHERE series_id=?', (_ps['id'],))) == 5 and '讀取 YouTube 播放清單失敗' in body(r), '連不上 YouTube：不新增並說明')
+ro.post('/admin/classes/cloud', data=dict(csrf='tok-ro', action='add', series_id=str(_ps['id']), url='https://www.youtube.com/playlist?list=PLAOgllJ7WNvU'))
+check(len(q('SELECT 1 FROM cloud_videos WHERE series_id=?', (_ps['id'],))) == 5, '唯讀人員不能匯入播放清單')
+classes._yt_get = _orig_yt
+check(classes.embed_of({'kind': 'link', 'url': 'https://www.youtube.com/playlist?list=PLAOgllJ7WNvU'})
+      == 'https://www.youtube-nocookie.com/embed/videoseries?list=PLAOgllJ7WNvU&rel=0&modestbranding=1', '修改單元時貼清單連結：整個清單內嵌在同一個單元')
+
 print('關閉後')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='off'))
 check(not classes.is_open() and app.test_client().get('/classes/1').status_code == 404, '擁有者關閉後學生端又打不開')

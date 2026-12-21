@@ -3881,6 +3881,125 @@ def youtube_id(url):
     return m.group(1) if m else None
 
 
+def youtube_list_id(url):
+    """YouTube 播放清單代碼（網址的 list=）。自動產生的合輯（RD…）、稍後觀看（WL）、喜歡的影片（LL）不算。"""
+    if not re.search(r'(?:youtube\.com|youtu\.be)/', url or ''):
+        return None
+    m = re.search(r'[?&]list=([A-Za-z0-9_-]{10,64})', url or '')
+    if not m or m.group(1).startswith(('RD', 'WL', 'LL')):
+        return None
+    return m.group(1)
+
+
+# ---------------------------------------------------------------------------
+# YouTube 播放清單一次上架（2026-12-21 使用者要求「雲端課程要貼 YouTube 連結，我會貼一整個合輯的連結」）
+# 主機讀 YouTube 的播放清單頁面（ytInitialData），清單裡每支可播放的影片依序變成一個單元；
+# 超過一頁（100 支）用頁面給的 continuation 代碼接著讀。不用 YouTube API 金鑰。
+# 清單要「公開」或「不公開」、裡面的影片也要「不公開」以上，設成「私人」的影片 YouTube 不會列出來。
+# ---------------------------------------------------------------------------
+
+YT_LIST_MAX = 300          # 一次最多上架幾支
+YT_UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
+         'Chrome/131.0.0.0 Safari/537.36')
+
+
+class PlaylistError(Exception):
+    pass
+
+
+def _yt_get(url, data=None):
+    """向 YouTube 要資料（網路只在這裡，檢查程式會換掉它）。data 有值時 POST JSON、回 dict，否則回 HTML 字串。"""
+    import urllib.request
+    headers = {'User-Agent': YT_UA, 'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8', 'Cookie': 'SOCS=CAI; CONSENT=YES+'}
+    body = None
+    if data is not None:
+        body = json.dumps(data).encode()
+        headers['Content-Type'] = 'application/json'
+    req = urllib.request.Request(url, data=body, headers=headers)
+    with urllib.request.urlopen(req, timeout=20) as r:
+        raw = r.read().decode('utf-8', 'replace')
+    return json.loads(raw) if data is not None else raw
+
+
+def _yt_items(d):
+    """從 YouTube 回的資料找出清單裡的影片 [(影片代碼, 標題)] 和下一頁的 continuation 代碼。
+    新版頁面是 lockupViewModel（contentId），舊版是 playlistVideoRenderer（videoId），兩種都認。"""
+    out, tok = [], None
+
+    def text(t):
+        if isinstance(t, dict):
+            if 'content' in t:
+                return t['content']
+            if 'simpleText' in t:
+                return t['simpleText']
+            return ''.join(r.get('text', '') for r in t.get('runs', []))
+        return t or ''
+
+    def walk(o):
+        nonlocal tok
+        if isinstance(o, list):
+            for x in o:
+                walk(x)
+        elif isinstance(o, dict):
+            for k, v in o.items():
+                if k == 'lockupViewModel' and isinstance(v, dict):
+                    if v.get('contentType', 'LOCKUP_CONTENT_TYPE_VIDEO') == 'LOCKUP_CONTENT_TYPE_VIDEO' and v.get('contentId'):
+                        meta = (v.get('metadata') or {}).get('lockupMetadataViewModel') or {}
+                        out.append((v['contentId'], text(meta.get('title'))))
+                    continue
+                if k == 'playlistVideoRenderer' and isinstance(v, dict):
+                    if v.get('videoId') and v.get('isPlayable', True):
+                        out.append((v['videoId'], text(v.get('title'))))
+                    continue
+                if k in ('continuationItemViewModel', 'continuationItemRenderer') and isinstance(v, dict):
+                    m = re.search(r'"token":\s*"([^"]+)"', json.dumps(v))
+                    if m:
+                        tok = m.group(1)
+                    continue
+                walk(v)
+    walk(d)
+    return out, tok
+
+
+def youtube_playlist(list_id):
+    """讀播放清單：回 (清單名稱, [(影片代碼, 標題)…])，照清單順序、不重複。讀不到丟 PlaylistError。"""
+    try:
+        html = _yt_get(f'https://www.youtube.com/playlist?list={list_id}&hl=zh-TW&gl=TW')
+    except Exception as e:  # noqa: BLE001  網路錯誤、YouTube 擋下
+        raise PlaylistError(f'讀取 YouTube 播放清單失敗（{type(e).__name__}），請稍後再試') from e
+    m = re.search(r'(?:var ytInitialData|window\["ytInitialData"\])\s*=\s*(\{.*?\});\s*</script>', html, re.S)
+    if not m:
+        raise PlaylistError('讀不到這個播放清單：請確認連結正確，且清單設成「公開」或「不公開」（不能是「私人」）')
+    try:
+        d = json.loads(m.group(1))
+    except ValueError as e:
+        raise PlaylistError('YouTube 回傳的格式無法辨識，請稍後再試') from e
+    tm = re.search(r'<meta property="og:title" content="([^"]*)"', html)
+    import html as _h
+    title = _h.unescape(tm.group(1)) if tm else ''
+    items, tok = _yt_items(d)
+    ver = (re.search(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"', html) or [None, '2.20261217.11.00'])[1]
+    pages = 0
+    while tok and len(items) < YT_LIST_MAX and pages < 10:
+        pages += 1
+        try:
+            more = _yt_get('https://www.youtube.com/youtubei/v1/browse?prettyPrint=false',
+                           {'context': {'client': {'clientName': 'WEB', 'clientVersion': ver, 'hl': 'zh-TW', 'gl': 'TW'}},
+                            'continuation': tok})
+        except Exception as e:  # noqa: BLE001
+            raise PlaylistError(f'播放清單第 {len(items) + 1} 支以後讀取失敗，請稍後再試') from e
+        got, tok = _yt_items(more)
+        if not got:
+            break
+        items += got
+    seen, uniq = set(), []
+    for vid, t in items:
+        if re.fullmatch(r'[A-Za-z0-9_-]{11}', vid or '') and vid not in seen:
+            seen.add(vid)
+            uniq.append((vid, (t or '').strip()[:100]))
+    return title, uniq[:YT_LIST_MAX]
+
+
 def drive_id(url):
     m = re.search(r'drive\.google\.com/(?:file/d/|open\?id=)([A-Za-z0-9_-]{20,})', url or '')
     return m.group(1) if m else None
@@ -3893,6 +4012,9 @@ def embed_of(v):
     y = youtube_id(v['url'])
     if y:
         return f'https://www.youtube-nocookie.com/embed/{y}?rel=0&modestbranding=1'
+    pl = youtube_list_id(v['url'])
+    if pl:      # 整個播放清單放在同一個單元（例如修改單元時貼了清單連結）
+        return f'https://www.youtube-nocookie.com/embed/videoseries?list={pl}&rel=0&modestbranding=1'
     d = drive_id(v['url'])
     if d:
         return f'https://drive.google.com/file/d/{d}/preview'
@@ -4232,6 +4354,8 @@ def _cloud_admin_post():
         if ser and vteacher == (ser['teacher'] or ''):
             vteacher = ''      # 和課程的老師一樣就不另存
         up = request.files.get('file')
+        if act == 'add' and not (up and up.filename) and youtube_list_id(url):
+            return _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher)
         orig = (old['fname'] or '') if old else ''
         if up and up.filename:
             # 依檔名自動帶科目、第幾回、標題（工作人員有選、有填的優先）
@@ -4341,6 +4465,51 @@ def _cloud_admin_post():
         admin.log_action('排課系統：雲端課程上架／下架', str(vid))
     return redirect(url_for('cls.cloud_admin', series=fm.get('series_id', '')))
 
+
+
+def _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher):
+    """貼 YouTube 播放清單連結：清單裡每支影片依序新增為單元（標題用 YouTube 上的影片標題）。
+    這門課已經有的影片（同一個影片代碼）跳過，所以清單之後加了新影片，再貼一次只會補上新的。"""
+    ser_id = ser['id'] if ser else None
+    if not sid:
+        flash('請選擇課程', 'warn')
+        return redirect(url_for('cls.cloud_admin', series=ser_id or ''))
+    try:
+        ptitle, items = youtube_playlist(youtube_list_id(url))
+    except PlaylistError as e:
+        flash(str(e), 'warn')
+        return redirect(url_for('cls.cloud_admin', series=ser_id or ''))
+    if not items:
+        flash('這個播放清單裡沒有學生能播放的影片：請到 YouTube 把清單裡的影片設成「不公開」（設成「私人」的影片別人看不到），再貼一次', 'warn')
+        return redirect(url_for('cls.cloud_admin', series=ser_id or ''))
+    lid = youtube_list_id(url)
+    if not ser_id:
+        with Tx() as c:
+            ser_id = default_series(c, sid)
+    have = {youtube_id(r['url']) for r in q('SELECT url FROM cloud_videos WHERE series_id=?', (ser_id,))}
+    new = [(v, t) for v, t in items if v not in have]
+    hd = _cloud_handout(fm, None) if new else ('', '', 0)
+    if hd is None:
+        return redirect(url_for('cls.cloud_admin', series=ser_id))
+    with Tx() as c:
+        start = ep or (c.execute('SELECT MAX(ep) m FROM cloud_videos WHERE series_id=?', (ser_id,)).fetchone()['m'] or 0) + 1
+        for i, (vid, t) in enumerate(new):
+            # 講義（有選的話）只給第一個新單元，其他單元之後拖曳講義進去
+            h = hd if i == 0 else ('', '', 0)
+            c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, hfile, hname, hsize, fname, series_id, teacher, created_at, created_by) '
+                      'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                      (sid, start + i, t, note, 'link', f'https://www.youtube.com/watch?v={vid}&list={lid}', '', 0, *h, '',
+                       ser_id, vteacher, now_str(), who()))
+    skipped = len(items) - len(new)
+    admin.log_action('排課系統：雲端課程匯入 YouTube 播放清單', f'課程 {ser_id} 清單 {lid}「{ptitle}」新增 {len(new)} 支、略過 {skipped} 支')
+    if new:
+        msg = f'已從播放清單「{ptitle or lid}」上架 {len(new)} 個單元（第 {start}～{start + len(new) - 1} 單元）'
+        if skipped:
+            msg += f'；{skipped} 支這門課已經有了，略過'
+        flash(msg, 'ok')
+    else:
+        flash(f'播放清單「{ptitle or lid}」的 {len(items)} 支影片這門課都已經有了，沒有新增', 'ok')
+    return redirect(url_for('cls.cloud_admin', series=ser_id))
 
 
 @bp.route('/admin/classes/cloud/cover/<int:series_id>')
