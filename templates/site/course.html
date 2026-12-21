@@ -2,11 +2,18 @@
 {% from 'site/_m.html' import fill, line_btn, ai_chip, system_block, cefr_block %}
 {% block body %}
 <section class="s-hero exam-tone-{{ c.key }}"><div class="wrap">
+    {% if campus %}
+    {# 校區 × 課程的在地頁（/campus/<校區>/<課程>）：標題直接是「桃園多益補習班」這類搜尋字 #}
+    <div class="s-crumb"><a href="{{ url_for('site.home') }}">首頁</a> › <a href="{{ url_for('site.campus', slug=campus.slug) }}">{{ campus.label }}</a> › {{ c.name }}</div>
+    <h1>{{ campus.name }}{{ c.kw[0] }}｜{{ s.name }} {{ campus.label }}</h1>
+    <p class="lead">{{ c.lead }}{{ campus.label }}開設{{ c.name }}（{{ c.en }}）課程，實體課＋線上直播課{% if campus.address %}，地址：{{ campus.address }}{% endif %}。</p>
+    {% else %}
     <div class="s-crumb"><a href="{{ url_for('site.home') }}">首頁</a> › <a href="{{ url_for('site.courses') }}">課程介紹</a> › {{ c.name }}</div>
     <h1>{{ c.name }}（{{ c.en }}）課程</h1>
     <p class="lead">{{ c.lead }}{% for x in s.campuses %}{{ x.name }}{{ '、' if not loop.last }}{% endfor %}校區開課。</p>
+    {% endif %}
     <div class="s-cta">
-        <a class="s-btn big" href="{{ url_for('site.contact', course=c.key) }}">諮詢{{ c.name }}課程</a>
+        <a class="s-btn big" href="{{ url_for('site.contact', course=c.key, campus=campus.name if campus else None) }}">諮詢{{ campus.name if campus }}{{ c.name }}課程</a>
         {{ line_btn(s, 's-btn big line') }}
         {% if c.key in mocks_ready %}<a class="s-btn big ghost" href="{{ url_for('site.mock_take', key=c.key) }}">免費 AI {{ c.exam or c.name }}模考</a>{% endif %}
     </div>
@@ -28,9 +35,26 @@
     </div>
 </div></section>
 {% endif %}
+{% if campus %}
+<section class="s-sec"><div class="wrap">
+    <h2>{{ campus.label }}上課地點</h2>
+    <div class="s-loc">
+        <table class="s-table">
+            {% if campus.address %}<tr><th>地址</th><td>{{ campus.address }}</td></tr>{% endif %}
+            <tr><th>電話</th><td>{% if campus.phone %}<a href="tel:{{ campus.phone|replace('(','')|replace(')','')|replace('-','') }}">{{ campus.phone }}</a>{% else %}請加 LINE 諮詢{% endif %}</td></tr>
+            <tr><th>上課方式</th><td>實體課（{{ campus.label }}）＋線上直播課</td></tr>
+            {% if campus.map_url %}<tr><th>地圖</th><td><a href="{{ campus.map_url }}" target="_blank" rel="noopener">在 Google 地圖開啟</a></td></tr>{% endif %}
+        </table>
+        {% if map_src %}<iframe class="s-map" src="{{ map_src }}" title="{{ s.name }} {{ campus.label }}地圖" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>{% endif %}
+    </div>
+</div></section>
+{% endif %}
 {# 該科的學員線上學習系統功能（2026-11 使用者：每個課程頁面單獨介紹該科的功能） #}
 {{ system_block([c], system_features, shots=system_shots) }}
 {{ cefr_block(c, cefr_by_exam.get(c.key)) }}
+{% if c.key in ('toeic', 'ielts', 'toefl', 'jlpt', 'topik') %}
+<section class="s-sec"><div class="wrap"><div class="s-links"><a href="{{ url_for('site.guide', key=c.key) }}">{{ c.exam or c.name }}題型介紹與分數怎麼算 →<small>考試小知識</small></a></div></div></section>
+{% endif %}
 <section class="s-sec"><div class="wrap">
     <h2>課程資訊</h2>
     {% if extra.schedule or extra.teachers or extra.price or extra.extra %}
@@ -43,8 +67,40 @@
     {% endif %}
     <div class="s-consult">
         <div><b>上課時間、班別、師資與費用，歡迎諮詢</b><br>每個人的程度和目標不同，我們會依你的需求安排最適合的班別與學習規劃。</div>
-        <div class="s-consult-btns"><a class="s-btn" href="{{ url_for('site.contact', course=c.key) }}">填表諮詢</a>{{ line_btn(s) }}</div>
+        <div class="s-consult-btns"><a class="s-btn" href="{{ url_for('site.contact', course=c.key, campus=campus.name if campus else None) }}">填表諮詢</a>{{ line_btn(s) }}</div>
     </div>
+</div></section>
+{% if reviews %}
+<section class="h-rev" id="reviews">
+    <div class="wrap">
+        <h2>{{ c.name }}學員心得</h2>
+        <div class="h-rev-grid">
+            {% for r in reviews %}
+            <figure class="h-rev-card{% if r.photo %} has-photo{% endif %}">
+                {% if r.photo %}<div class="h-rev-photo"><img src="{{ url_for('static', filename=r.photo) }}" alt="{{ r.name }}的照片" loading="lazy"></div>{% endif %}
+                <span class="h-rev-q" aria-hidden="true">“</span>
+                <blockquote>{{ r.text }}</blockquote>
+                <figcaption><b>{{ r.name }}</b>{% if r.course_name %}<span>{{ r.course_name }}</span>{% endif %}{% if r.result %}<em>{{ r.result }}</em>{% endif %}</figcaption>
+            </figure>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+{# 站內連結：各校區的這門課（在地頁），在地頁則連到同校區的其他課程 #}
+<section class="s-sec s-band"><div class="wrap">
+    {% if campus %}
+    <h2>{{ campus.label }}其他課程</h2>
+    <div class="s-links">
+        {% for x in courses if x.key != c.key %}<a href="{{ url_for('site.campus_course', slug=campus.slug, key=x.key) }}">{{ campus.name }}{{ x.kw[0] }}</a>{% endfor %}
+        <a href="{{ url_for('site.course', key=c.key) }}">{{ c.name }}課程總覽</a>
+    </div>
+    {% else %}
+    <h2>各校區{{ c.name }}課程</h2>
+    <div class="s-links">
+        {% for x in s.campuses %}<a href="{{ url_for('site.campus_course', slug=x.slug, key=c.key) }}">{{ x.name }}{{ c.kw[0] }}<small>{{ x.label }}</small></a>{% endfor %}
+    </div>
+    {% endif %}
 </div></section>
 
 {% endblock %}

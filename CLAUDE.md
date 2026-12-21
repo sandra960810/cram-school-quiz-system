@@ -216,6 +216,12 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - **追蹤碼**（2026-12-21 使用者要求「官網設定 SEO 跟追蹤碼」）：`site_info.json` 的 `tracking`（`ga4` G-…、`gtm` GTM-…、`google_ads` AW-…＋`google_ads_lead_label`、`meta_pixel` 數字），填了才輸出，格式不對的忽略（`school_site.tracking`）。
   只放官網公開頁（`templates/site/_tracking.html`，由 `site/base.html` 載入），學生系統與後台不放。轉換：送出諮詢表單、迷你模考留資料成功時 `queue_lead_event` 記在 session，
   下一個官網頁面送一次 GA4 `generate_lead`／Google Ads 轉換／Meta `Lead`／GTM dataLayer `generate_lead`（重新整理不重算）；點 LINE、電話送 `contact`。有啟用時個資蒐集說明多一列「網站瀏覽統計」
+- **校區 × 課程在地頁**（2026-12-21 使用者要求「SEO 多放一點」）：`/campus/<校區>/<課程>`（`campus_course`，共用 `course.html`，傳 `campus`）：標題「桃園多益補習班｜驅勢英日韓 桃園站前校多益課程」，
+  內容＝課程頁（模考入口、系統功能、分數說明、學員心得）＋該校區地址電話與 Google 地圖嵌入（`map_embed`，不用金鑰），JSON-LD 是 Course＋CourseInstance（實體＋線上）＋校區座標；
+  校區頁的課程卡片、課程頁的「各校區某某課程」都連到這裡，sitemap 有列。校區結構化資料的 `geo` 取 `staff_hr.CAMPUS_COORDS`（`campus_geo`）
+- **考試小知識**（2026-12-21 使用者要求「科普小知識，各個科目的題型或是分數算法的說明可以當 SEO」）：`/guide`、`/guide/<toeic|ielts|toefl|jlpt|topik>`，內容在 `exam_guides.py`
+  （題型表、分數怎麼算、試算例子、常見問題、資料來源；下面接 `cefr_block` 各級說明），JSON-LD 是 Article＋FAQPage。**只寫官方公布的制度、翻譯整理**，官方改制時改 `exam_guides.py` 並更新 `UPDATED`。
+  入口在頁尾「考試小知識」欄與各課程頁 CEFR 區下面
 - **諮詢名單一定要填校區才能送出**（2026-12-15 使用者要求）：首頁表單、`/contact`、迷你模考解鎖的校區欄都是必填（拿掉「還不確定」，`school_site.validate`、`school_mock.validate_unlock` 伺服器也擋）
 - 諮詢名單是個資：存在 **`instance/leads.db`（獨立檔、不進 git；quiz.db 有進 git 所以不能放那裡）**。表單有 csrf、隱藏欄位擋機器人、
   同 IP 一小時 5 次、必須勾同意個資說明。工作人員後台 `/admin/leads` 看名單、標已聯絡、寫備註、下載 CSV（擋 Excel 公式注入）

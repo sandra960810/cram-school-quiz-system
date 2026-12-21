@@ -1,0 +1,15 @@
+{% extends 'site/base.html' %}
+{% block body %}
+<section class="s-hero"><div class="wrap">
+    <div class="s-crumb"><a href="{{ url_for('site.home') }}">首頁</a> › 考試小知識</div>
+    <h1>考試小知識：題型與分數怎麼算</h1>
+    <p class="lead">報名前先看懂考試：每一科考哪些題型、考多久、分數怎麼換算、幾分合格，以及各級分數代表的程度。</p>
+</div></section>
+<section class="s-sec"><div class="wrap">
+    <div class="s-grid">
+        {% for g in items %}
+        <a class="s-card tone exam-tone-{{ g.key }}" href="{{ url_for('site.guide', key=g.key) }}"><h3>{{ g.name }}（{{ g.en }}）</h3><p>{{ g.desc }}</p></a>
+        {% endfor %}
+    </div>
+</div></section>
+{% endblock %}
