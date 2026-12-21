@@ -1611,10 +1611,39 @@ def staff_open():
     return bool(r and r['value'] == '1')
 
 
+def beta_emails():
+    """學生端搶先試用的學生帳號（電子郵件，小寫）。系統尚未全部開放時，這些學生登入後就看得到我的課程、選課、雲端課程
+    （2026-12-21 使用者反映同事登入她的學生帳號只看得到 AI學習系統）。"""
+    try:
+        r = q1("SELECT value FROM settings WHERE key='beta_students'")
+        v = json.loads(r['value']) if r and r['value'] else []
+    except (sqlite3.Error, ValueError):
+        return []
+    return [str(x).strip().lower() for x in v if str(x).strip()]
+
+
+def set_beta_emails(emails):
+    v = sorted({e.strip().lower() for e in emails if e and e.strip()})
+    with Tx() as c:
+        c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('beta_students', ?)", (json.dumps(v),))
+    return v
+
+
+def is_beta_student():
+    """目前登入的學生在搶先試用名單裡（只看學生登入，不含預覽）。"""
+    try:
+        import accounts
+        st = accounts.current_student()
+    except Exception:
+        return False
+    em = (getattr(st, 'email', '') or '').strip().lower() if st else ''
+    return bool(em) and em in beta_emails()
+
+
 def can_see():
     """目前登入的人看不看得到排課選課：全部開放後所有工作人員與學生；只開放後台時所有工作人員（學生看不到）；
-    關著時只有擁有者（後台與預覽學生畫面）。"""
-    return is_open() or admin.is_owner() or (staff_open() and bool(admin.current_user()))
+    關著時只有擁有者（後台與預覽學生畫面）。搶先試用名單裡的學生，學生端照樣看得到（後台仍要工作人員登入）。"""
+    return is_open() or admin.is_owner() or (staff_open() and bool(admin.current_user())) or is_beta_student()
 
 
 def set_staff_open(on):
@@ -3733,6 +3762,23 @@ def settings(sec=''):
             admin.log_action('排課系統：' + ('開放後台給工作人員' if act == 'staff' else '後台改回僅擁有者'), '')
             flash('已開放排課選課後台給所有工作人員，學生端仍關閉。' if act == 'staff' else '後台已改回僅擁有者可見。', 'ok')
             return redirect(url_for('cls.settings'))
+        if act in ('beta_add', 'beta_remove'):
+            em = request.form.get('email', '').strip().lower()[:120]
+            cur = beta_emails()
+            if act == 'beta_add':
+                import accounts
+                if not em or '@' not in em:
+                    flash('請輸入學生登入用的電子郵件', 'warn')
+                    return redirect(url_for('cls.settings') + '#open')
+                if not accounts._['db'].session.query(accounts._['Student']).filter(accounts._['db'].func.lower(accounts._['Student'].email) == em).first():
+                    flash(f'AI學習系統找不到使用 {em} 的學生帳號', 'warn')
+                    return redirect(url_for('cls.settings') + '#open')
+                set_beta_emails(cur + [em])
+            else:
+                set_beta_emails([x for x in cur if x != em])
+            admin.log_action('排課系統：學生端搶先試用' + ('加入' if act == 'beta_add' else '移除'), em)
+            flash(f'已讓 {em} 先使用學生端' if act == 'beta_add' else f'已將 {em} 移出搶先試用', 'ok')
+            return redirect(url_for('cls.settings') + '#open')
         on = act == 'on'
         sent = set_open(on)
         admin.log_action('排課系統：開放' if on else '排課系統：關閉', f'自動送出 {sent} 筆 AI學習系統開通申請' if on else '')
@@ -3795,7 +3841,7 @@ def settings(sec=''):
     used_t = {r['teacher_id'] for r in q('SELECT DISTINCT teacher_id FROM courses WHERE active=1')}
     u = admin.current_user() or {}
     tests = q('SELECT * FROM learners WHERE created_by=? ORDER BY id', (TEST_BY,))
-    return render_template('classes/settings.html', sec=sec, is_open=is_open(), staff_open=staff_open(), is_owner=admin.is_owner(), tests=tests, can_test=admin.is_owner() or u.get('role') == 'admin', subjects=subjects(), teachers=teachers(), branches=branches(False), used_t=used_t)
+    return render_template('classes/settings.html', sec=sec, is_open=is_open(), staff_open=staff_open(), beta=beta_emails(), is_owner=admin.is_owner(), tests=tests, can_test=admin.is_owner() or u.get('role') == 'admin', subjects=subjects(), teachers=teachers(), branches=branches(False), used_t=used_t)
 
 
 # ---------------------------------------------------------------------------
