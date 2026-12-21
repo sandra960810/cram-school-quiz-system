@@ -716,6 +716,29 @@ def course(key):
 # 各校區 × 各課程的在地頁（2026-12-21 使用者要求「SEO 多放一點」）：「桃園多益補習班」這類搜尋直接進到
 # 該校區＋該課程的頁面。內容＝課程頁（系統功能、CEFR／分數說明、迷你模考、學員心得）＋該校區地址電話地圖，
 # 不另外編課程內容；諮詢按鈕先帶好校區與課程。
+# 校區×課程在地頁的地名與科目說法（2026-12-21 使用者要求「桃園多益補習班，各科目加各校區的組合都要埋進去」）：
+# 搜尋的人可能打城市（桃園）、車站、行政區或校區名（南崁），科目也有兩種說法（日文／日檢補習班），每種組合都寫進標題以外的關鍵字、說明與內文
+CAMPUS_AREAS = {
+    'taipei': ['台北', '台北車站', '中正區'],
+    'taoyuan': ['桃園', '桃園車站', '桃園區'],
+    'nankan': ['南崁', '桃園', '蘆竹'],
+    'zhongli': ['中壢', '桃園', '中壢車站'],
+    'hsinchu': ['新竹', '新竹車站', '新竹市'],
+}
+
+
+def campus_areas(cp):
+    """這個校區附近的人會搜尋的地名，校區名稱排第一"""
+    out = [cp['name']] + CAMPUS_AREAS.get(cp.get('slug'), [])
+    return list(dict.fromkeys(a for a in out if a))
+
+
+def course_kinds(c):
+    """這個課程的「某某補習班」各種說法（例如日文補習班、日檢補習班）"""
+    out = [k for k in c['kw'] if k.endswith('補習班')] or [c['kw'][0]]
+    return out
+
+
 @bp.route('/campus/<slug>/<key>')
 def campus_course(slug, key):
     cp, c = campus_of(slug), COURSE_MAP.get(key)
@@ -735,15 +758,18 @@ def campus_course(slug, key):
           "hasCourseInstance": [{"@type": "CourseInstance", "courseMode": "Onsite", "location": loc},
                                 {"@type": "CourseInstance", "courseMode": "Online"}]}
     kw0 = c['kw'][0]                     # 例如「多益補習班」
+    areas = campus_areas(cp)
+    kinds = course_kinds(c)
     return page('site/course.html', title=f"{cp['name']}{kw0}｜{place}{c['name']}課程",
                 description=f"{place}{c['name']}課程：{c['lead']}"
                             f"{'地址：' + cp['address'] + '。' if cp.get('address') else ''}"
-                            f"{'電話 ' + cp['phone'] + '。' if cp.get('phone') else ''}實體課＋線上直播課，免費諮詢。",
-                keywords=[f"{cp['name']}{k}" for k in c['kw'][:3]] + [f"{cp['label']}{c['name']}", f"{cp.get('city', '')}{kw0}"]
+                            f"{'電話 ' + cp['phone'] + '。' if cp.get('phone') else ''}"
+                            f"{'、'.join(areas)}的{'、'.join(kinds)}，實體課＋線上直播課，免費諮詢。",
+                keywords=[f"{a}{k}" for a in areas for k in list(dict.fromkeys([kw0] + kinds))] + [f"{cp['label']}{c['name']}", f"{cp['name']}{c['name']}課程"]
                          + c['kw'][:2],
                 jsonld=[ld, breadcrumb((cp['label'], abs_url('site.campus', slug=slug)),
                                        (f"{cp['name']}{c['name']}課程", abs_url('site.campus_course', slug=slug, key=key)))],
-                c=c, extra=d['courses'].get(key, {}), campus=cp, map_src=map_embed(cp),
+                c=c, extra=d['courses'].get(key, {}), campus=cp, map_src=map_embed(cp), areas=areas, kinds=kinds,
                 reviews=[r for r in reviews_for(d, key) if r.get('course') == key])
 
 

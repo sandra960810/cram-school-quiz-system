@@ -1359,6 +1359,12 @@ html { scroll-behavior: smooth; }
 .s-links a { display: inline-flex; flex-direction: column; padding: 10px 16px; border: 1px solid var(--brand-line); border-radius: 999px; background: var(--brand-paper); color: var(--brand-ink); text-decoration: none; font-weight: 700; }
 .s-links a small { font-weight: 400; color: var(--muted); font-size: 12px; }
 .s-links a:hover { background: #fff; border-color: var(--brand-ink); }
+.s-near { margin: 0 0 16px; color: var(--muted); line-height: 1.8; }
+.s-matrix { display: grid; gap: 14px; }
+.s-mrow { display: grid; grid-template-columns: 140px 1fr; gap: 12px; align-items: start; padding-bottom: 14px; border-bottom: 1px solid var(--brand-line); }
+.s-mcampus { font-weight: 800; color: var(--brand-ink); text-decoration: none; padding-top: 10px; }
+.s-mrow .s-links a { padding: 8px 14px; font-size: 14px; }
+@media (max-width: 640px) { .s-mrow { grid-template-columns: 1fr; gap: 6px; } .s-mcampus { padding-top: 0; } }
 
 /* 考試小知識（/guide） */
 .g-upd { color: var(--muted); font-size: 13px; margin-top: 8px; }

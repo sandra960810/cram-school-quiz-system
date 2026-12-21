@@ -38,6 +38,7 @@
 {% if campus %}
 <section class="s-sec"><div class="wrap">
     <h2>{{ campus.label }}上課地點</h2>
+    <p class="s-near">{{ campus.label }}{% if campus.address %}位於{{ campus.address }}{% endif %}，{{ areas|join('、') }}一帶想找{{ kinds|join('、') }}的學員可以就近上實體課，住得遠也能用線上直播課同步上課。</p>
     <div class="s-loc">
         <table class="s-table">
             {% if campus.address %}<tr><th>地址</th><td>{{ campus.address }}</td></tr>{% endif %}
@@ -94,6 +95,10 @@
     <div class="s-links">
         {% for x in courses if x.key != c.key %}<a href="{{ url_for('site.campus_course', slug=campus.slug, key=x.key) }}">{{ campus.name }}{{ x.kw[0] }}</a>{% endfor %}
         <a href="{{ url_for('site.course', key=c.key) }}">{{ c.name }}課程總覽</a>
+    </div>
+    <h2>其他校區的{{ c.name }}課程</h2>
+    <div class="s-links">
+        {% for x in s.campuses if x.slug != campus.slug %}<a href="{{ url_for('site.campus_course', slug=x.slug, key=c.key) }}">{{ x.name }}{{ c.kw[0] }}<small>{{ x.label }}</small></a>{% endfor %}
     </div>
     {% else %}
     <h2>各校區{{ c.name }}課程</h2>

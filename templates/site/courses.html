@@ -14,4 +14,16 @@
         {% endfor %}
     </div>
 </div></section>
+{# 各校區 × 各課程的在地頁一次列出（2026-12-21 使用者要求每個組合都要埋進去） #}
+<section class="s-sec s-band"><div class="wrap">
+    <h2>各校區課程</h2>
+    <div class="s-matrix">
+        {% for x in s.campuses %}
+        <div class="s-mrow">
+            <a class="s-mcampus" href="{{ url_for('site.campus', slug=x.slug) }}">{{ x.label }}</a>
+            <div class="s-links">{% for c in courses %}<a href="{{ url_for('site.campus_course', slug=x.slug, key=c.key) }}">{{ x.name }}{{ c.kw[0] }}</a>{% endfor %}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div></section>
 {% endblock %}
