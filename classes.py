@@ -5012,6 +5012,33 @@ def my_classes(student_id, page='courses'):
                            allowed_names=sorted({s['name'] for c in cards if c['state'] in ('on', 'makeup') for s in c['subjects']}))
 
 
+@bp.route('/classes/<int:student_id>/month', endpoint='my_month_print')
+def my_month(student_id):
+    """學生看自己校區的月課表（2026-12-21 使用者要求「學生也要可以看到這張表，但不能看到會議密碼」）：
+    和工作人員列印的 A4 月課表同一張表，只看所屬校區（沿用校區課表的規則）。
+    會議 ID、密碼、上課連結在伺服器端就拿掉，不只是畫面藏起來。
+    endpoint 結尾是 _print：手機版 APP 外殼不套用，A4 整張照原比例顯示、可以放大看。"""
+    student = _student_or_404(student_id)
+    l = learner_of_student(student)
+    branch = student_branch(l, student) if l else ''
+    if not branch:
+        abort(404)
+    ym = _ym_arg()
+    sheet = month_sheet(branch, ym)
+    for sec in sheet:
+        for row in sec['rows']:
+            row['co'] = dict(row['co'], meeting='', live_url='')
+    first = date(*ym, 1)
+    key = f'month_note:{branch}:{ym[0]}-{ym[1]:02d}'
+    note = (q1('SELECT value FROM settings WHERE key=?', (key,)) or {'value': ''})['value']
+    return render_template('classes/month_print.html', sheet=sheet, branch=branch, ym=ym, month_key=f'{ym[0]}-{ym[1]:02d}',
+                           online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note,
+                           campus=campus_info(branch) if branch != ONLINE else None, printed=now_str()[:10],
+                           student_view=True, student=student,
+                           prev=(first - timedelta(days=1)).strftime('%Y-%m'),
+                           nxt=(first + timedelta(days=32)).replace(day=1).strftime('%Y-%m'))
+
+
 def campus_info(branch):
     """校區（排課系統的名稱，例如「桃園南崁校」）對應官網 site_info.json 的地址、電話；找不到回 None。"""
     try:
