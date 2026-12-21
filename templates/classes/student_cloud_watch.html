@@ -13,8 +13,8 @@
 <body>
 {% macro gate() %}{% if preview %}<div class="cp-gate" hidden><div>
     <b>免費試看 {{ preview // 60 }} 分鐘已結束</b>
-    <p>繼續觀看會從您的方案<b>扣 1 堂</b>，之後重看這個單元不再扣堂。確定要繼續觀看嗎？</p>
-    <div class="cp-gate-btns"><button type="button" class="cx-btn go cp-ok">確定，扣 1 堂繼續觀看</button><button type="button" class="cx-btn cp-no">先不要</button></div>
+    <p>繼續觀看會從您的方案<b>扣 {{ cost }} 堂</b>，之後重看這個單元不再扣堂。確定要繼續觀看嗎？</p>
+    <div class="cp-gate-btns"><button type="button" class="cx-btn go cp-ok">確定，扣 {{ cost }} 堂繼續觀看</button><button type="button" class="cx-btn cp-no">先不要</button></div>
 </div></div>{% endif %}{% endmacro %}
 <div class="cs-wrap cx cw-wrap">
     {% include '_brand.html' %}
@@ -57,14 +57,14 @@
                 {% else %}
                 <div class="cs-player cw-gate"><div>{{ icon('monitor') }}<p>此影片於新視窗開啟。</p><a class="cx-btn go" href="{{ v.url }}" target="_blank" rel="noopener">開啟影片</a></div></div>
                 {% endif %}
-                {% if preview %}<p class="cs-note cp-free">前 {{ preview // 60 }} 分鐘<b>免費試看</b>；超過 {{ preview // 60 }} 分鐘會先詢問，確定後才從您的方案扣 1 堂，之後重看這個單元不再扣堂（方案不限堂數的科目不扣）。</p>
+                {% if preview %}<p class="cs-note cp-free">前 {{ preview // 60 }} 分鐘<b>免費試看</b>；超過 {{ preview // 60 }} 分鐘會先詢問，確定後才從您的方案扣 {{ cost }} 堂，之後重看這個單元不再扣堂（方案不限堂數的科目不扣）。</p>
                 <form class="cp-charge" method="post" action="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=v.id) }}" hidden><input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="t" value="{{ preview }}"></form>{% endif %}
-                {% if seen and seen.counted %}<p class="cx-muted">已於 {{ seen.at[:16] }} 開始觀看（{{ '使用贈送雲端課 1 堂' if seen.counted == 2 else '扣 1 堂' }}），之後重看不再扣堂。</p>{% endif %}
+                {% if seen and seen.counted %}<p class="cx-muted">已於 {{ seen.at[:16] }} 開始觀看（{{ '使用贈送雲端課' if seen.counted == 2 else '扣' }} {{ seen.n if seen.n is not none else 1 }} 堂），之後重看不再扣堂。</p>{% endif %}
             {% else %}
             <div class="cs-player cw-gate"><div>
                 <form method="post" action="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=v.id) }}"><input type="hidden" name="csrf" value="{{ cls_csrf() }}">
                     <button class="cw-play" aria-label="開始觀看">▶</button></form>
-                <p>{% if deduct %}按下播放（開始觀看）會<b>扣 1 堂</b>，之後重看這個單元不再扣堂（方案不限堂數的科目不扣）。{% else %}按下播放即可觀看。{% endif %}</p>
+                <p>{% if deduct %}按下播放（開始觀看）會<b>扣 {{ cost }} 堂</b>，之後重看這個單元不再扣堂（方案不限堂數的科目不扣）。{% else %}按下播放即可觀看。{% endif %}</p>
             </div></div>
             {% endif %}
             {% if v.note %}<p class="cs-watch-note">{{ v.note }}</p>{% endif %}
