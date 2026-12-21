@@ -57,7 +57,7 @@
 <body class="ms-print">
 {% if student_view %}{# 學生看的月課表：回課程頁、切換月份、可以自己列印（不自動跳出列印） #}
 <div class="bar"><button type="button" onclick="location.href='{{ url_for('cls.my_classes', student_id=student.id) }}'">返回</button><button onclick="window.print()">列印</button>
-    <a class="mo" href="{{ url_for('cls.my_month', student_id=student.id, month=prev) }}">‹ 上個月</a><a class="mo" href="{{ url_for('cls.my_month', student_id=student.id, month=nxt) }}">下個月 ›</a>
+    <a class="mo" href="{{ url_for('cls.my_month_print', student_id=student.id, month=prev) }}">‹ 上個月</a><a class="mo" href="{{ url_for('cls.my_month_print', student_id=student.id, month=nxt) }}">下個月 ›</a>
 {% else %}
 <div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.month_page', branch=branch, month=month_key) }}')">返回</button><button onclick="window.print()">列印</button>{% endif %}
     <span>{{ branch }}・{{ ym[0] }} 年 {{ ym[1] }} 月</span></div>

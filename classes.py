@@ -5012,11 +5012,12 @@ def my_classes(student_id, page='courses'):
                            allowed_names=sorted({s['name'] for c in cards if c['state'] in ('on', 'makeup') for s in c['subjects']}))
 
 
-@bp.route('/classes/<int:student_id>/month')
+@bp.route('/classes/<int:student_id>/month', endpoint='my_month_print')
 def my_month(student_id):
     """學生看自己校區的月課表（2026-12-21 使用者要求「學生也要可以看到這張表，但不能看到會議密碼」）：
     和工作人員列印的 A4 月課表同一張表，只看所屬校區（沿用校區課表的規則）。
-    會議 ID、密碼、上課連結在伺服器端就拿掉，不只是畫面藏起來。"""
+    會議 ID、密碼、上課連結在伺服器端就拿掉，不只是畫面藏起來。
+    endpoint 結尾是 _print：手機版 APP 外殼不套用，A4 整張照原比例顯示、可以放大看。"""
     student = _student_or_404(student_id)
     l = learner_of_student(student)
     branch = student_branch(l, student) if l else ''
