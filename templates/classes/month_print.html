@@ -18,11 +18,14 @@
     .foot .note b { display: block; margin-bottom: 2px; }
     .foot .ct { min-width: 220px; color: #333; line-height: 1.6; }
     .none { color: #555; padding: 20px 0; }
-    @media print { .bar { display: none; } body { margin: 0; } @page { size: A4 landscape; margin: 7mm; } }
+    @media print { .bar { display: none; } body { margin: 0; } @page { size: A4 landscape; margin: 7mm; }
+        /* 保險：整頁高度鎖在一張紙的可印範圍，印表機字型或縮放差一點也不會多出第二張（2026-12-21 使用者反映印出來要兩張紙） */
+        html, body { height: 195mm; overflow: hidden; } }
     /* 整張課表縮在一張 A4 橫向紙上（2026-12-21 使用者要求）：版面固定成 A4 可印範圍的寬度（283mm），
        依內容高度等比例縮小到 196mm 以內；畫面上看到的就是印出來的樣子 */
     #sheet { width: 1069px; transform-origin: top left; }
-    #sheet .cols { align-items: stretch; }
+    /* 左右兩欄各自依內容高度（不能 stretch：短的那欄被拉高時，多的高度會分給星期標題列，變成一大片空白） */
+    #sheet .cols { align-items: flex-start; }
     .ms-print .ms tbody tr:not(.ms-wd) > td { height: 40px; }
     .ms-print .ms tr { break-inside: auto; page-break-inside: auto; }
     .cols { display: flex; gap: 10px; align-items: flex-start; }
@@ -48,7 +51,7 @@
 (function () {
     /* 整張課表縮在一張 A4 橫向紙上（2026-12-21 使用者要求）：課多時把星期一～日分成左右兩欄（每欄是完整的表格），
        日期格才不會太窄，最多分兩欄；自動挑字最大的欄數，再依內容等比例縮小到 A4 可印範圍；畫面上看到的就是印出來的樣子 */
-    var PAGE_W = 1069, PAGE_H = 736;   /* A4 橫向扣掉 7mm 邊界（96dpi，283×196mm），高度只留幾 px 避免多出第二頁 */
+    var PAGE_W = 1069, PAGE_H = 736, LIMIT = PAGE_H - 3;   /* A4 橫向扣掉 7mm 邊界（96dpi，283×196mm），高度只留幾 px 避免多出第二頁 */
     var s = document.getElementById('sheet');
     var t = s.querySelector('table.ms');
     if (!t) return;
@@ -59,16 +62,17 @@
     var wrap = document.createElement('div'); wrap.className = 'cols';
     function layout(n) {
         wrap.innerHTML = '';
-        var total = 0; bodies.forEach(function (b) { total += b.rows.length; });
-        var groups = [], cur = [], acc = 0, k = 1;
-        bodies.forEach(function (b, i) {
-            var left = bodies.length - i;
-            if (cur.length && groups.length < n - 1 && (acc + b.rows.length / 2 > total * k / n || left < n - groups.length)) {
-                groups.push(cur); cur = []; k++;
+        /* 分兩欄時依實際高度找最平均的分界（有 Zoom 會議資訊的列比較高，只看列數會一欄長一欄短） */
+        var groups = [bodies.slice()];
+        if (n === 2) {
+            var sum = heights.reduce(function (a, b) { return a + b; }, 0), cut = 1, bestMax = Infinity, accH = 0;
+            for (var i = 1; i < bodies.length; i++) {
+                accH += heights[i - 1];
+                var mx = Math.max(accH, sum - accH);
+                if (mx < bestMax) { bestMax = mx; cut = i; }
             }
-            cur.push(b); acc += b.rows.length;
-        });
-        groups.push(cur);
+            groups = [bodies.slice(0, cut), bodies.slice(cut)];
+        }
         groups.forEach(function (g) {
             var tb = t.cloneNode(false); tb.appendChild(cols.cloneNode(true));
             g.forEach(function (b) { tb.appendChild(b); });
@@ -79,7 +83,7 @@
     }
     function zoomNow() {
         s.style.zoom = 1;
-        return Math.min(1, PAGE_H / s.scrollHeight, PAGE_W / s.scrollWidth);
+        return Math.min(1, LIMIT / s.scrollHeight, PAGE_W / s.scrollWidth);
     }
     /* 剛好填滿整張 A4（2026-12-21 使用者要求「要跟 A4 剛好吻合」）：縮小後把版面寬度放大回整張紙寬，
        高度不足的部分平均加到每一列，課表上下左右都貼齊可印範圍 */
@@ -91,7 +95,7 @@
             s.style.zoom = z;
             s.style.width = (PAGE_W / z) + 'px';
             var r = s.getBoundingClientRect();
-            return r.height > PAGE_H || r.width > PAGE_W + 1;
+            return r.height > LIMIT || r.width > PAGE_W + 1;
         }
         var lo = 0.15, hi = 1, z = 1;
         if (over(1)) {
@@ -105,20 +109,27 @@
                 var rs = [].slice.call(x.querySelectorAll('tbody tr:not(.ms-wd)'));
                 return { t: x, rs: rs, base: rs.map(function (r) { return r.offsetHeight; }), h: x.offsetHeight };
             });
-            var T = Math.max.apply(null, info.map(function (o) { return o.h; }));
-            for (var j = 0; j < 6; j++) {
-                var gap = PAGE_H - 1 - s.getBoundingClientRect().height;
-                if (gap >= 0 && gap < 1) break;
-                T += gap / z;
+            /* 先把較短的那欄補到和最高的一樣（左右兩欄底部對齊），再把整頁剩下的高度平均分給每一列；
+               量過超出就把多加的高度減回來，最後一定不超過一頁 */
+            var T0 = Math.max.apply(null, info.map(function (o) { return o.h; }));
+            function pad(T) {
                 info.forEach(function (o) {
                     if (!o.rs.length) return;
                     var add = Math.max(0, (T - o.h) / o.rs.length);
                     o.rs.forEach(function (r, k) { r.style.height = (o.base[k] + add) + 'px'; });
                 });
+                return s.getBoundingClientRect().height;
             }
-            if (s.getBoundingClientRect().height > PAGE_H) rows.forEach(function (r) { r.style.height = ''; });
+            var room = Math.max(0, (LIMIT - pad(T0)) / z), lo2 = 0, hi2 = room;
+            if (pad(T0 + room) > LIMIT) {
+                for (var j = 0; j < 12; j++) { var m2 = (lo2 + hi2) / 2; if (pad(T0 + m2) > LIMIT) hi2 = m2; else lo2 = m2; }
+                room = lo2;
+            }
+            if (pad(T0 + room) > LIMIT && pad(T0) > LIMIT) rows.forEach(function (r) { r.style.height = ''; });
         }
     }
+    /* 先在一張完整表格裡量每個星期的高度（分兩欄時用） */
+    var heights = bodies.map(function (b) { return b.getBoundingClientRect().height; });
     t.remove();
     var best = 1, bestZ = 0;
     for (var n = 1; n <= Math.min(2, bodies.length); n++) {
@@ -127,7 +138,7 @@
     }
     layout(best);
     function fit() { fill(); }
-    window.addEventListener('beforeprint', fit);
+    /* 列印時不重新量：版面寬度固定是紙寬，畫面上排好的就是印出來的樣子；在列印對話框裡重量會量到不同的高度，左右欄就對不齊 */
     window.addEventListener('load', function () { fit(); setTimeout(function () { window.print(); }, 300); });
     fit();
 })();
