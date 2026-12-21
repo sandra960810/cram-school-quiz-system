@@ -156,6 +156,9 @@ CREATE TABLE IF NOT EXISTS legacy_learners (id INTEGER PRIMARY KEY, origin TEXT 
 CREATE TABLE IF NOT EXISTS legacy_charges (id INTEGER PRIMARY KEY, legacy_id INTEGER, course_id INTEGER, day TEXT, amount INTEGER DEFAULT 1,
     kind TEXT DEFAULT 'charge', note TEXT DEFAULT '', before INTEGER, after INTEGER, by TEXT DEFAULT '', at TEXT,
     cancelled_at TEXT, cancelled_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS import_records (id INTEGER PRIMARY KEY, learner_id INTEGER, card_id INTEGER, origin TEXT DEFAULT '',
+    legacy_no TEXT DEFAULT '', bought TEXT DEFAULT '', left_text TEXT DEFAULT '', left_total INTEGER, raw TEXT DEFAULT '{}',
+    at TEXT, by TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS sign_sheets (course_id INTEGER, day TEXT, items TEXT DEFAULT '[]', updated_at TEXT, updated_by TEXT DEFAULT '',
     PRIMARY KEY (course_id, day));
 CREATE INDEX IF NOT EXISTS i_legacy_c ON legacy_charges (course_id, day);
@@ -3441,13 +3444,19 @@ def learner_page(lid):
     return render_template('classes/learner.html', l=r, cards=cards, mine=mine, pick=pick, subs_ok=subs_ok, owed=owed,
                            plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), subjects=subjects(True),
                            hist=history(lid), logs=q('SELECT * FROM logs WHERE learner_id=? ORDER BY id DESC LIMIT 100', (lid,)),
+                           imports=[dict(r, fields=json.loads(r['raw'] or '{}')) for r in q(
+                               'SELECT ir.*, cd.plan_name AS card_name FROM import_records ir LEFT JOIN cards cd ON cd.id=ir.card_id '
+                               'WHERE ir.learner_id=? ORDER BY ir.id DESC', (lid,))],
                            leaves=q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC', (lid,)), linked=linked, ai=ai_account(r),
                            statuses=LEARNER_STATUS, leave_status=LEAVE_STATUS, today=today())
 
 
 # ---- 學員匯入（CSV）----
 
-IMPORT_HEADERS = ['學號', '姓名', '電子郵件', '手機', '校區', '負責專員', '報名班別', '方案', '方案開始日', '方案結束日', '各科剩餘堂數', '來源系統']
+IMPORT_HEADERS = ['學號', '姓名', '電子郵件', '手機', '校區', '負責專員', '報名班別', '方案', '方案開始日', '方案結束日', '各科剩餘堂數', '來源系統',
+                  '舊系統編號', '原購買堂數']
+# 匯入時把舊系統的原始資料留一份（2026-12-21 使用者決定「只多記原始資料」）：舊系統編號、原購買堂數、匯入時的剩餘堂數與整列原文，
+# 存在 import_records，學員頁「舊系統匯入紀錄」查得到；之後堂數有爭議時對得回舊資料。不做整批撤回。
 
 
 def parse_subject_counts(text, smap_by_name):
@@ -3547,6 +3556,14 @@ def import_rows(text, commit=False):
                     c.execute('UPDATE cards SET pool=NULL WHERE id=?', (card_id,))
                     c.execute('DELETE FROM card_group_pools WHERE card_id=?', (card_id,))
                     log(c, lid, '堂數調整', '匯入剩餘堂數：' + row.get('各科剩餘堂數', ''))
+            else:
+                card_id = None
+            left_total = sum(v for v in counts.values() if v is not None) if counts and None not in counts.values() else None
+            c.execute('INSERT INTO import_records (learner_id, card_id, origin, legacy_no, bought, left_text, left_total, raw, at, by) '
+                      'VALUES (?,?,?,?,?,?,?,?,?,?)',
+                      (lid, card_id, origin, row.get('舊系統編號', '')[:60], row.get('原購買堂數', '')[:200],
+                       row.get('各科剩餘堂數', '')[:500], left_total,
+                       json.dumps({k: v for k, v in row.items() if k and v}, ensure_ascii=False)[:4000], now_str(), who()))
         if not commit:
             c.rollback()
     return results
@@ -3590,7 +3607,8 @@ def import_template():
     w = csv.writer(buf)
     w.writerow(IMPORT_HEADERS)
     w.writerow(['A21311512001', '王小美', 'example@gmail.com', '0912345678', '台北站前校', '專員名字', 'TE全方位96堂(6個月)',
-                'TE全方位96堂(6M)*', '2026-11-11', '2027-05-10', 'Conversation 10、Grammar 12、Reading 不限', 'BrainBox'])
+                'TE全方位96堂(6M)*', '2026-11-11', '2027-05-10', 'Conversation 10、Grammar 12、Reading 不限', 'BrainBox',
+                'BB-00123', '96'])
     return Response('\ufeff' + buf.getvalue(), mimetype='text/csv; charset=utf-8',
                     headers={'Content-Disposition': 'attachment; filename="classes_import_template.csv"'})
 

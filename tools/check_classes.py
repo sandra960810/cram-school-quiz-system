@@ -655,6 +655,17 @@ check(icards and icards[0]['has_pool'] and icards[0]['total_left'] >= 12, '匯�
 amy.post('/admin/classes/learners/import', data=dict(csrf='tok-amy', text=csv_text, commit='1'))
 check(q1("SELECT COUNT(*) n FROM learners WHERE email='imp@example.com'")['n'] == 1 and
       q1('SELECT COUNT(*) n FROM cards WHERE learner_id=?', (il['id'],))['n'] == 1, '重複匯入不會重複建立學員與方案')
+csv_raw = ('學號,姓名,電子郵件,手機,校區,負責專員,報名班別,方案,方案開始日,方案結束日,各科剩餘堂數,來源系統,舊系統編號,原購買堂數\n'
+           'T902,原始資料學員,raw@example.com,0911,台北,,TE,TE全方位96堂(6M)*,2026-11-01,,"Conversation 3、Grammar 4",BrainBox,BB-777,96\n')
+amy.post('/admin/classes/learners/import', data=dict(csrf='tok-amy', text=csv_raw, commit='0'))
+check(not q1("SELECT 1 FROM import_records WHERE legacy_no='BB-777'"), '先檢查時不寫匯入紀錄')
+amy.post('/admin/classes/learners/import', data=dict(csrf='tok-amy', text=csv_raw, commit='1'))
+irw = q1("SELECT * FROM import_records WHERE legacy_no='BB-777'")
+check(irw and irw['bought'] == '96' and irw['left_total'] == 7 and irw['origin'] == 'BrainBox' and irw['card_id']
+      and json.loads(irw['raw'])['原購買堂數'] == '96', '匯入時記下舊系統編號、原購買堂數、匯入時剩餘堂數與整列原文')
+lp = body(amy.get(f"/admin/classes/learner/{irw['learner_id']}")) if irw else ''
+check('舊系統匯入紀錄' in lp and 'BB-777' in lp and '共 7 堂' in lp, '學員頁顯示舊系統匯入紀錄')
+check(q1("SELECT COUNT(*) n FROM import_records WHERE learner_id=?", (il['id'],))['n'] == 2, '沒有新欄位的舊格式照樣匯入，每次匯入各記一筆')
 
 print('兩個舊系統的學員整合（來源系統、臨時報到、列印點名單）')
 csv2 = ('學號,姓名,電子郵件,手機,校區,負責專員,報名班別,方案,方案開始日,方案結束日,各科剩餘堂數,來源系統\n'
