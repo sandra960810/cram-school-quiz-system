@@ -75,6 +75,10 @@
                 <h4>課程</h4>
                 {% for c in courses %}<a href="{{ url_for('site.course', key=c.key) }}">{{ c.name }}（{{ c.en }}）</a>{% endfor %}
             </div>
+            <div>
+                <h4>考試小知識</h4>
+                {% for c in courses if c.key in ('toeic', 'ielts', 'toefl', 'jlpt', 'topik') %}<a href="{{ url_for('site.guide', key=c.key) }}">{{ c.exam or c.name }}題型與分數</a>{% endfor %}
+            </div>
             <div id="campus">
                 <h4>校區</h4>
                 {% for c in s.campuses %}<a href="{{ url_for('site.campus', slug=c.slug) }}">{{ c.label }}{% if c.phone %}<small>{{ c.phone }}</small>{% endif %}</a>{% endfor %}

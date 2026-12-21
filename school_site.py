@@ -460,7 +460,7 @@ MOCK_VARIANTS = {"jlpt": [("jlpt54", "N5 還是 N4？"), ("jlpt32", "N3 還是 N
                  "topik": [("topik12", "1 級還是 2 級？"), ("topik34", "3 級還是 4 級？"), ("topik56", "5 級還是 6 級？")]}
 IDENTITIES = ['學生', '上班族', '家長（幫孩子詢問）', '其他']
 CONTACT_TIMES = ['都可以', '平日白天', '平日晚上', '週末']
-PUBLIC_PREFIXES = ('/courses', '/campus', '/contact', '/mock-test', '/privacy', '/thanks')
+PUBLIC_PREFIXES = ('/courses', '/campus', '/contact', '/mock-test', '/privacy', '/thanks', '/guide')
 
 
 # ---------------------------------------------------------------------------
@@ -576,7 +576,26 @@ def campus_jsonld(c, nested=False):
         out['telephone'] = c.get('phone') or d.get('phone')
     if c.get('map_url'):
         out['hasMap'] = c['map_url']
+    geo = campus_geo(c.get('slug'))
+    if geo:
+        out['geo'] = {"@type": "GeoCoordinates", "latitude": geo[0], "longitude": geo[1]}
     return out
+
+
+def campus_geo(slug):
+    """校區座標（打卡區用的同一組，2026-12 用 Google 地圖查地址得到），給結構化資料的 geo。"""
+    try:
+        from staff_hr import CAMPUS_COORDS
+    except Exception:
+        return None
+    return CAMPUS_COORDS.get(slug or '')
+
+
+def map_embed(c):
+    """校區頁嵌入的 Google 地圖（不用金鑰的 output=embed）。"""
+    if not c.get('address'):
+        return ''
+    return 'https://www.google.com/maps?output=embed&q=' + quote(f"{info()['name']} {c['address']}")
 
 
 def breadcrumb(*items):
@@ -691,7 +710,41 @@ def course(key):
                 keywords=c['kw'] + [f"{x['name']}{c['kw'][0]}" for x in d['campuses']],
                 jsonld=[ld, breadcrumb(('課程介紹', abs_url('site.courses')),
                                        (c['name'], abs_url('site.course', key=key)))],
-                c=c, extra=extra)
+                c=c, extra=extra, reviews=[r for r in reviews_for(d, key) if r.get('course') == key])
+
+
+# 各校區 × 各課程的在地頁（2026-12-21 使用者要求「SEO 多放一點」）：「桃園多益補習班」這類搜尋直接進到
+# 該校區＋該課程的頁面。內容＝課程頁（系統功能、CEFR／分數說明、迷你模考、學員心得）＋該校區地址電話地圖，
+# 不另外編課程內容；諮詢按鈕先帶好校區與課程。
+@bp.route('/campus/<slug>/<key>')
+def campus_course(slug, key):
+    cp, c = campus_of(slug), COURSE_MAP.get(key)
+    if not cp or not c:
+        abort(404)
+    d = info()
+    place = f"{d['name']} {cp['label']}"
+    loc = {"@type": "Place", "name": place,
+           "address": {"@type": "PostalAddress", "addressCountry": "TW", "addressRegion": cp.get('city', ''),
+                       "streetAddress": cp.get('address', '')}}
+    geo = campus_geo(slug)
+    if geo:
+        loc['geo'] = {"@type": "GeoCoordinates", "latitude": geo[0], "longitude": geo[1]}
+    ld = {"@context": "https://schema.org", "@type": "Course", "name": f"{cp['name']}{c['name']}（{c['en']}）課程",
+          "description": c['lead'], "inLanguage": "zh-TW",
+          "provider": campus_jsonld(cp, nested=True),
+          "hasCourseInstance": [{"@type": "CourseInstance", "courseMode": "Onsite", "location": loc},
+                                {"@type": "CourseInstance", "courseMode": "Online"}]}
+    kw0 = c['kw'][0]                     # 例如「多益補習班」
+    return page('site/course.html', title=f"{cp['name']}{kw0}｜{place}{c['name']}課程",
+                description=f"{place}{c['name']}課程：{c['lead']}"
+                            f"{'地址：' + cp['address'] + '。' if cp.get('address') else ''}"
+                            f"{'電話 ' + cp['phone'] + '。' if cp.get('phone') else ''}實體課＋線上直播課，免費諮詢。",
+                keywords=[f"{cp['name']}{k}" for k in c['kw'][:3]] + [f"{cp['label']}{c['name']}", f"{cp.get('city', '')}{kw0}"]
+                         + c['kw'][:2],
+                jsonld=[ld, breadcrumb((cp['label'], abs_url('site.campus', slug=slug)),
+                                       (f"{cp['name']}{c['name']}課程", abs_url('site.campus_course', slug=slug, key=key)))],
+                c=c, extra=d['courses'].get(key, {}), campus=cp, map_src=map_embed(cp),
+                reviews=[r for r in reviews_for(d, key) if r.get('course') == key])
 
 
 @bp.route('/campus/<slug>')
@@ -706,7 +759,39 @@ def campus(slug):
                 keywords=[f"{c['name']}{k}" for k in ('補習班', '多益補習班', '雅思補習班', '日文補習班',
                                                      '韓文補習班', '英文補習班')],
                 jsonld=[campus_jsonld(c), breadcrumb((c['label'], abs_url('site.campus', slug=slug)))],
-                c=c)
+                c=c, map_src=map_embed(c))
+
+
+# 考試小知識（2026-12-21 使用者要求「科普小知識，各科題型或分數算法的說明可以當 SEO」）：內容在 exam_guides.py
+@bp.route('/guide')
+def guides():
+    import exam_guides as G
+    items = [dict(G.GUIDES[k], key=k) for k in G.ORDER]
+    return page('site/guides.html', title='考試小知識｜多益、雅思、托福、日檢、韓檢題型與分數怎麼算',
+                description='整理多益、雅思、托福、日檢、韓檢的題型、考試時間與計分方式，看懂分數怎麼算、幾分合格、各級代表的程度。',
+                keywords=[k for g in items for k in g['kw'][:2]],
+                jsonld=[breadcrumb(('考試小知識', abs_url('site.guides')))], items=items)
+
+
+@bp.route('/guide/<key>')
+def guide(key):
+    import exam_guides as G
+    g = G.GUIDES.get(key)
+    if not g:
+        abort(404)
+    c = COURSE_MAP[key]
+    url = abs_url('site.guide', key=key)
+    article = {"@context": "https://schema.org", "@type": "Article", "headline": g['h1'], "description": g['desc'],
+               "inLanguage": "zh-TW", "dateModified": G.UPDATED, "mainEntityOfPage": url,
+               "author": {"@type": "Organization", "name": info()['name'], "url": base_url() + '/'},
+               "publisher": {"@type": "Organization", "name": info()['name']}}
+    faq = {"@context": "https://schema.org", "@type": "FAQPage",
+           "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+                          for q, a in g['faq']]}
+    return page('site/guide.html', title=g['title'], description=g['desc'], keywords=g['kw'],
+                jsonld=[article, faq, breadcrumb(('考試小知識', abs_url('site.guides')), (g['h1'], url))],
+                g=dict(g, key=key), c=c, others=[dict(G.GUIDES[k], key=k) for k in G.ORDER if k != key],
+                updated=G.UPDATED)
 
 
 @bp.route('/mock-test')
@@ -774,8 +859,11 @@ def sitemap():
     urls = [(abs_url('site.home'), '1.0'), (abs_url('site.courses'), '0.9')]
     urls += [(abs_url('site.course', key=c['key']), '0.9') for c in COURSES]
     urls += [(abs_url('site.campus', slug=c['slug']), '0.8') for c in info()['campuses']]
+    urls += [(abs_url('site.campus_course', slug=c['slug'], key=x['key']), '0.8') for c in info()['campuses'] for x in COURSES]
     urls += [(abs_url('site.mock_take', key=k), '0.8') for k, _n in MOCKS if k in MOCKS_READY]
     urls += [(abs_url('site.mock_take', key=v), '0.7') for k, _n in MOCKS if k in MOCKS_READY for v, _t in MOCK_VARIANTS.get(k, [])]
+    import exam_guides
+    urls += [(abs_url('site.guides'), '0.7')] + [(abs_url('site.guide', key=k), '0.8') for k in exam_guides.ORDER]
     urls += [(abs_url('site.mock_test'), '0.7'), (abs_url('site.contact'), '0.8'), (abs_url('site.privacy'), '0.2')]
     body = ''.join(f'<url><loc>{u}</loc><lastmod>{today}</lastmod><priority>{p}</priority></url>' for u, p in urls)
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'

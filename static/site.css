@@ -119,7 +119,7 @@ a.s-card:hover { background: #fff; }
 
 /* ---------- 頁尾：黑底 ---------- */
 .s-foot { background: var(--brand-ink); color: color-mix(in srgb, #fff 72%, var(--brand-ink)); padding: 56px 0 96px; font-size: 14px; }
-.s-foot .cols { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.2fr; gap: 32px; }
+.s-foot .cols { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr 1.2fr; gap: 28px; }
 .s-foot h4 { color: #fff; margin: 0 0 14px; font-size: 12.5px; letter-spacing: .16em; }
 .s-foot a { color: color-mix(in srgb, #fff 80%, var(--brand-ink)); text-decoration: none; display: block; margin: 5px 0; }
 .s-foot a:hover { color: #fff; }
@@ -1349,4 +1349,38 @@ html { scroll-behavior: smooth; }
     .h-promo-line { font-size: 14px !important; }
     .h-promo-mark { font-size: 90px; bottom: -20px; }
     .h-dots { left: 18px; right: auto; bottom: 14px; }
+}
+
+/* 校區地圖與站內連結（2026-12-21 SEO：校區 × 課程在地頁） */
+.s-map { display: block; width: 100%; height: 320px; border: 1px solid var(--brand-line); margin-top: 16px; background: var(--brand-paper); }
+.s-loc .s-map { margin-top: 16px; }
+@media (min-width: 900px) { .s-loc { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; } .s-loc .s-map { margin-top: 0; height: 100%; min-height: 260px; } }
+.s-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.s-links a { display: inline-flex; flex-direction: column; padding: 10px 16px; border: 1px solid var(--brand-line); border-radius: 999px; background: var(--brand-paper); color: var(--brand-ink); text-decoration: none; font-weight: 700; }
+.s-links a small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.s-links a:hover { background: #fff; border-color: var(--brand-ink); }
+
+/* 考試小知識（/guide） */
+.g-upd { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.g-toc { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; }
+.g-toc a { color: var(--brand-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.g-h3 { margin: 28px 0 10px; font-size: 20px; font-weight: 900; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.g-h3 small { font-size: 14px; font-weight: 700; color: var(--muted); }
+.g-table thead th { background: var(--brand-bg); font-size: 13px; color: var(--muted); }
+.g-table { table-layout: fixed; }
+.g-table th:first-child { width: 30%; }
+.g-table th:nth-child(2), .g-table .g-n { width: 150px; }
+.g-table .g-n { font-weight: 700; }
+.g-p { max-width: 820px; line-height: 1.9; margin: 0 0 14px; }
+.g-ex { max-width: 820px; border: 1px solid var(--brand-line); border-left: 4px solid var(--brand-gold); background: var(--brand-paper); padding: 16px 20px; margin-top: 18px; }
+.g-ex ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.9; }
+.g-faq details { border-bottom: 1px solid var(--brand-line); padding: 14px 0; max-width: 860px; }
+.g-faq summary { font-weight: 800; cursor: pointer; font-size: 17px; }
+.g-faq p { margin: 10px 0 0; line-height: 1.9; }
+.g-src { color: var(--muted); font-size: 13px; margin-top: 18px; }
+.g-more { margin-top: 34px; }
+@media (max-width: 640px) {
+  .g-table thead { display: none; }
+  .g-table tr { display: block; border-bottom: 1px solid var(--brand-line); padding: 10px 0; }
+  .g-table th, .g-table td { display: block; width: auto !important; border: 0; padding: 4px 12px; white-space: normal !important; }
 }

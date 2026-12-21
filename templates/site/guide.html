@@ -1,0 +1,64 @@
+{% extends 'site/base.html' %}
+{% from 'site/_m.html' import line_btn, ai_chip, cefr_block %}
+{# 考試小知識：各科題型與分數怎麼算（exam_guides.py；2026-12-21 使用者要求當 SEO 內容） #}
+{% block body %}
+<section class="s-hero exam-tone-{{ g.key }}"><div class="wrap">
+    <div class="s-crumb"><a href="{{ url_for('site.home') }}">首頁</a> › <a href="{{ url_for('site.guides') }}">考試小知識</a> › {{ g.name }}</div>
+    <h1>{{ g.h1 }}</h1>
+    {% for p in g.intro %}<p class="lead">{{ p }}</p>{% endfor %}
+    <p class="g-upd">更新日期：{{ updated }}</p>
+    <nav class="g-toc" aria-label="本頁內容">
+        <a href="#format">題型介紹</a><a href="#score">分數怎麼算</a>{% if cefr_by_exam.get(g.key) %}<a href="#cefr">各級分數說明</a>{% endif %}<a href="#faq">常見問題</a>
+    </nav>
+</div></section>
+
+<section class="s-sec" id="format"><div class="wrap">
+    <h2>{{ g.name }}題型介紹</h2>
+    {% for name, time, rows in g.sections %}
+    <h3 class="g-h3">{{ name }}<small>{{ time }}</small></h3>
+    <table class="s-table g-table">
+        <thead><tr><th>題型</th><th>題數／時間</th><th>說明</th></tr></thead>
+        <tbody>{% for t, n, d in rows %}<tr><th>{{ t }}</th><td class="g-n">{{ n }}</td><td>{{ d }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endfor %}
+</div></section>
+
+<section class="s-sec s-band" id="score"><div class="wrap">
+    <h2>{{ g.name }}分數怎麼算</h2>
+    {% for p in g.scoring %}<p class="g-p">{{ p }}</p>{% endfor %}
+    <div class="g-ex">
+        <b>{{ g.example[0] }}</b>
+        <ul>{% for x in g.example[1] %}<li>{{ x }}</li>{% endfor %}</ul>
+    </div>
+</div></section>
+
+{{ cefr_block(c, cefr_by_exam.get(g.key)) }}
+
+<section class="s-sec" id="faq"><div class="wrap">
+    <h2>{{ g.name }}常見問題</h2>
+    <div class="g-faq">
+        {% for q, a in g.faq %}<details{{ ' open' if loop.first }}><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}
+    </div>
+    <p class="g-src">資料來源：{{ g.src }}考試制度若有調整，以官方最新公告為準。</p>
+</div></section>
+
+<section class="s-sec s-band"><div class="wrap">
+    {% if g.key in mocks_ready %}
+    <div class="mk-entry exam-tone-{{ g.key }}">
+        <div>
+            <h2>{{ ai_chip() }} 想知道自己現在幾分？</h2>
+            <p>{{ mock_blurb[g.key] }}。免費 AI {{ g.name }}迷你模考，交卷馬上看預估分數與弱點分析。</p>
+        </div>
+        <a class="s-btn big" href="{{ url_for('site.mock_take', key=g.key) }}">免費測驗</a>
+    </div>
+    {% endif %}
+    <div class="s-consult">
+        <div><b>準備{{ g.name }}，從了解自己的程度開始</b><br>驅勢英日韓{{ c.name }}課程依你的程度與目標分數安排班別與學習規劃。</div>
+        <div class="s-consult-btns"><a class="s-btn" href="{{ url_for('site.course', key=g.key) }}">看{{ c.name }}課程</a><a class="s-btn ghost" href="{{ url_for('site.contact', course=g.key) }}">免費諮詢</a>{{ line_btn(s) }}</div>
+    </div>
+    <h2 class="g-more">各校區{{ c.name }}課程</h2>
+    <div class="s-links">{% for x in s.campuses %}<a href="{{ url_for('site.campus_course', slug=x.slug, key=g.key) }}">{{ x.name }}{{ c.kw[0] }}<small>{{ x.label }}</small></a>{% endfor %}</div>
+    <h2 class="g-more">其他考試小知識</h2>
+    <div class="s-links">{% for o in others %}<a href="{{ url_for('site.guide', key=o.key) }}">{{ o.name }}題型與分數怎麼算<small>{{ o.en }}</small></a>{% endfor %}</div>
+</div></section>
+{% endblock %}
