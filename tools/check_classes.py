@@ -1426,6 +1426,28 @@ r = amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', ser
 check(len(q('SELECT 1 FROM cloud_videos WHERE series_id=?', (_ps['id'],))) == 5 and '設成「不公開」' in body(r),
       '清單裡的影片都是私人（讀不到）：不新增並說明要改成不公開')
 
+# 新增課程時直接貼播放清單：課程名稱留空＝用清單名稱，一次建立課程並上架全部單元
+r = amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'series_add', 'title': '', 'subject_id': str(sid['Conversation']),
+                                            'playlist': 'https://www.youtube.com/playlist?list=PLAOgllJ7WNvU'},
+             content_type='multipart/form-data', follow_redirects=True)
+_ps2 = q("SELECT * FROM cloud_series WHERE title='韓語初級1-1'")
+check(len(_ps2) == 1 and [x['title'] for x in q('SELECT title FROM cloud_videos WHERE series_id=? ORDER BY ep', (_ps2[0]['id'],))]
+      == ['韓語初級 第1課', '韓語初級 第2課', '韓語初級 第3課', '韓語初級 第4課', '韓語初級 第5課'] and '上架 5 個單元' in body(r),
+      '新增課程表單貼播放清單：用清單名稱建立課程並上架全部單元')
+_n = len(q('SELECT 1 FROM cloud_series'))
+r = amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'series_add', 'title': '空清單', 'subject_id': str(sid['Conversation']),
+                                            'playlist': 'https://www.youtube.com/playlist?list=PLempty0000'},
+             content_type='multipart/form-data', follow_redirects=True)
+check(len(q('SELECT 1 FROM cloud_series')) == _n and '設成「不公開」' in body(r), '新增課程貼的清單讀不到影片：不建立空課程並說明')
+r = amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'series_add', 'title': '不是清單', 'subject_id': str(sid['Conversation']),
+                                            'playlist': 'https://www.youtube.com/watch?v=abcdefghijk'},
+             content_type='multipart/form-data', follow_redirects=True)
+check(len(q('SELECT 1 FROM cloud_series')) == _n and '含 list=' in body(r), '新增課程貼的不是播放清單：不建立並說明')
+r = amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'series_edit', 'id': str(_ps2[0]['id']), 'title': '韓語初級1-1',
+                                            'subject_id': str(sid['Conversation']), 'playlist': 'https://www.youtube.com/playlist?list=PLAOgllJ7WNvU'},
+             content_type='multipart/form-data', follow_redirects=True)
+check(len(q('SELECT 1 FROM cloud_videos WHERE series_id=?', (_ps2[0]['id'],))) == 5 and '都已經有了' in body(r), '修改課程再貼同一個清單：不重複上架')
+
 
 def _down(url, data=None):
     raise OSError('network down')
