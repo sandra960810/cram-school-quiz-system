@@ -956,7 +956,7 @@ r = amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'handout
                                            'handout': (io.BytesIO(b'x'), 'bad.exe')}, content_type='multipart/form-data', headers={'X-Drop': '1'})
 check(not r.get_json()['ok'] and '講義檔僅接受' in r.get_json()['msg'], '不合格的講義檔回錯誤訊息')
 _b = body(amy.get(f"/admin/classes/cloud?series={_s2['id']}"))
-check('把檔案拖曳到這裡' in _b and '形容詞與動詞' in _b, '後台課程頁有拖曳區與單元')
+check('講義：把檔案直接拖到下方的單元上' in _b and '形容詞與動詞' in _b, '後台課程頁有拖曳區與單元')
 check(amy.get(f"/admin/classes/cloud/cover/{_s2['id']}").status_code == 200 and stu.get(f"/classes/{st_id}/cloud/cover/{_s2['id']}").status_code == 200, '封面圖片')
 _b = body(stu.get(f'/classes/{st_id}/cloud'))
 check('1000句會話' in _b and 'Jen老師' in _b and 'B1' in _b, '學生端課程卡片顯示老師與程度')
