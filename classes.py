@@ -4018,6 +4018,27 @@ def youtube_playlist(list_id):
     return title, uniq[:YT_LIST_MAX]
 
 
+def yt_of(v):
+    """學生端播放器要的 YouTube 資料：單支影片給影片代碼（不給清單代碼，學生拿不到整個清單），整個清單才給清單代碼。"""
+    if v['kind'] != 'link':
+        return None
+    y = youtube_id(v['url'])
+    if y:
+        return dict(video=y, list='')
+    pl = youtube_list_id(v['url'])
+    return dict(video='', list=pl) if pl else None
+
+
+def watermark_of(student, l=None):
+    """影片浮水印：學生姓名＋學號（沒有學號用手機末 4 碼），轉傳或錄影時查得到是誰。"""
+    name = student.display_name if hasattr(student, 'display_name') else ''
+    no = (getattr(student, 'student_no', '') or (l['student_no'] if l else '') or '').strip()
+    if not no:
+        ph = re.sub(r'\D', '', (getattr(student, 'phone', '') or (l['phone'] if l else '') or ''))
+        no = ('手機末四碼 ' + ph[-4:]) if len(ph) >= 4 else ''
+    return f'{name} {no}'.strip()
+
+
 def drive_id(url):
     m = re.search(r'drive\.google\.com/(?:file/d/|open\?id=)([A-Za-z0-9_-]{20,})', url or '')
     return m.group(1) if m else None
@@ -4964,7 +4985,7 @@ def _series_page(student, l, ser, v):
         v = next((u for u in units if u['id'] not in watched), units[0])     # 從還沒看的第一個單元開始
     idx = next((i for i, x in enumerate(units) if x['id'] == v['id']), 0)
     return render_template('classes/student_cloud_watch.html', student=student, l=l, ser=ser, v=v, units=units, watched=watched,
-                           seen=watched.get(v['id']), embed=embed_of(v),
+                           seen=watched.get(v['id']), embed=embed_of(v), yt=yt_of(v), wm=watermark_of(student, l),
                            prev_v=units[idx - 1] if idx > 0 else None, next_v=units[idx + 1] if idx + 1 < len(units) else None,
                            deduct=CLOUD_DEDUCT, demo=student.status == 'demo')
 

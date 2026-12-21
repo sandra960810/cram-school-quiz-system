@@ -24,10 +24,30 @@
             <div class="cw-cap"><span class="cc-tag">第 {{ v.ep }} 單元</span><h2>{{ v.title or ('第 %d 單元' % v.ep) }}</h2>{% if v.teacher and v.teacher != ser.teacher %}<span class="cx-muted">{{ v.teacher }}</span>{% endif %}</div>
             {% if seen or demo %}
                 {% if v.kind == 'file' %}
-                <div class="cs-player"><video controls playsinline preload="metadata" controlslist="nodownload" oncontextmenu="return false"
-                    src="{{ url_for('cls.cloud_file', student_id=student.id, vid=v.id) }}"></video></div>
+                <div class="cs-player cp cp-file"><video controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
+                    src="{{ url_for('cls.cloud_file', student_id=student.id, vid=v.id) }}"></video>
+                    <div class="cp-wm">{{ wm }}</div></div>
+                {% elif yt %}
+                {# YouTube：遮罩蓋住 YouTube 的標誌、標題與連結，改用系統自己的控制列（static/cloud_player.js） #}
+                <div class="cs-player cp" data-yt="{{ yt.video }}" data-list="{{ yt.list }}" data-title="{{ ser.title }} 第 {{ v.ep }} 單元">
+                    <div class="cp-yt"></div>
+                    <div class="cp-shield" aria-hidden="true"></div>
+                    <div class="cp-cover" role="button" aria-label="播放"><span>▶</span></div>
+                    <div class="cp-wm">{{ wm }}</div>
+                    <div class="cp-bar">
+                        {% if yt.list %}<button type="button" class="cp-prev" aria-label="上一支">‹</button>{% endif %}
+                        <button type="button" class="cp-play" aria-label="播放">▶</button>
+                        {% if yt.list %}<button type="button" class="cp-next" aria-label="下一支">›</button>{% endif %}
+                        <input type="range" class="cp-seek" min="0" max="1000" value="0" aria-label="播放進度">
+                        <span class="cp-time">0:00 / 0:00</span>
+                        <select class="cp-speed" aria-label="播放速度"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
+                        <button type="button" class="cp-mute">音量</button>
+                        <button type="button" class="cp-full" aria-label="全螢幕">全螢幕</button>
+                    </div>
+                </div>
                 {% elif embed %}
-                <div class="cs-player"><iframe src="{{ embed }}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="{{ ser.title }} 第 {{ v.ep }} 單元"></iframe></div>
+                <div class="cs-player cp"><iframe src="{{ embed }}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="{{ ser.title }} 第 {{ v.ep }} 單元"></iframe>
+                    <div class="cp-wm">{{ wm }}</div></div>
                 {% else %}
                 <div class="cs-player cw-gate"><div>{{ icon('monitor') }}<p>此影片於新視窗開啟。</p><a class="cx-btn go" href="{{ v.url }}" target="_blank" rel="noopener">開啟影片</a></div></div>
                 {% endif %}
@@ -62,6 +82,7 @@
         </aside>
     </div>
 </div>
+<script src="{{ url_for('static', filename='cloud_player.js') }}"></script>
 <script>(function () { var on = document.querySelector('.cw-u.on'); if (on && window.innerWidth > 900) on.scrollIntoView({block: 'nearest'}); })();</script>
 </body>
 </html>
