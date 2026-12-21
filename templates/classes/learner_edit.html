@@ -21,6 +21,10 @@
             <div><label class="f">負責專員</label><input type="text" name="specialist" value="{{ v.specialist }}"></div>
             <div><label class="f">狀態</label><select name="status">{% for k, t in statuses.items() %}<option value="{{ k }}" {{ 'selected' if v.status == k }}>{{ t }}</option>{% endfor %}</select></div>
         </div>
+        {% if not new %}
+        <label class="f">轉區・另外開放選課的校區 <span class="cx-muted">（學生選課只能選線上課與所屬校區的實體課；轉區時勾選新校區，學生即可選該校區的課）</span></label>
+        <div class="cx-checks">{% for b in branches if b.name != v.branch %}<label><input type="checkbox" name="extra_branches" value="{{ b.name }}" {{ 'checked' if b.name in extra }}> {{ b.name }}</label>{% endfor %}</div>
+        {% endif %}
         {% if new %}
         <label class="f">報名班別</label>
         {{ m.plan_picker(plans, today, required=False) }}

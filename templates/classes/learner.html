@@ -9,7 +9,7 @@
     <a class="cs-back" href="{{ url_for('cls.learners') }}">‹ 學員列表</a>
     <div class="cx-head">
         <div><h1>{{ l.name }} <span class="cx-chip {{ 'ok' if l.status == 'active' }}">{{ statuses.get(l.status, l.status) }}</span></h1>
-            <div class="sub">{{ l.student_no or '無學號' }}・{{ l.branch or '未定校區' }}{% if l.specialist %}・專員 {{ l.specialist }}{% endif %}{% if l.phone %}・{{ l.phone }}{% endif %}{% if l.email %}・{{ l.email }}{% endif %}</div>
+            <div class="sub">{{ l.student_no or '無學號' }}・{{ l.branch or '未定校區' }}{% set xb = cls_extra_branches(l) %}{% if xb %}（轉區・另開放選課：{{ xb|join('、') }}）{% endif %}{% if l.specialist %}・專員 {{ l.specialist }}{% endif %}{% if l.phone %}・{{ l.phone }}{% endif %}{% if l.email %}・{{ l.email }}{% endif %}</div>
             {% if l.class_note %}<div class="sub">報名班別：{{ l.class_note }}</div>{% endif %}
             {% if l.origin %}<div class="sub">資料來源：{{ l.origin }}</div>{% endif %}
         </div>

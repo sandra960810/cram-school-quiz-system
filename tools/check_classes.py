@@ -547,6 +547,37 @@ with classes.Tx() as c:
 h = body(stu.get(f'/classes/{st_id}'))
 check('校區課表' in h and '台北站前校課表' in h and '測試會話' in h, '學生看得到自己校區的課表')
 check('測試中壢專班' not in h, '看不到別的校區的課')
+print('選課只能選線上課與所屬校區（轉區另外開放）')
+c_mix = mk_course('測試三地同步', 'Reading', wd, 1, modes=('線上', '台北站前校', '中壢站前校'))
+hp = body(stu.get(f'/classes/{st_id}/pick'))
+check('測試中壢專班' not in hp, '選課頁不列只開別校區實體課的課程')
+check('測試三地同步' in hp and f'name="c_{c_mix}"' in hp and '>中壢站前校</option>' not in hp, '同時開多校區的課只列線上與所屬校區')
+check('可選課程：線上課、台北站前校的實體課' in hp, '選課頁說明可選的範圍')
+_mine = {k: v for k, v in base.items()}
+stu.post(f'/classes/{st_id}/pick', data=dict(_mine, **{f'c_{c_tc}': '中壢站前校', f'c_{c_mix}': '中壢站前校'}))
+check(not q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id IN (?,?) AND removed_at IS NULL', (lid, c_tc, c_mix)),
+      '伺服器也擋：不能選別校區的實體課')
+lr = classes.learner(lid)
+_lf = dict(csrf='tok-amy', name=lr['name'], student_no=lr['student_no'], email=lr['email'], phone=lr['phone'], branch=lr['branch'],
+           specialist='', class_note='', note='', status=lr['status'])
+check('另外開放選課的校區' in body(amy.get(f'/admin/classes/learner/{lid}/edit')), '學員資料有轉區・另外開放選課的校區')
+amy.post(f'/admin/classes/learner/{lid}/edit', data=dict(_lf, extra_branches=['中壢站前校', '台北站前校', '不存在校']))
+check(json.loads(classes.learner(lid)['extra_branches']) == ['中壢站前校'], '轉區開放的校區只存有效、非所屬的校區')
+check('另開放選課：中壢站前校' in body(amy.get(f'/admin/classes/learner/{lid}')), '學員頁標出另外開放的校區')
+hp = body(stu.get(f'/classes/{st_id}/pick'))
+check('測試中壢專班' in hp and '台北站前校、中壢站前校的實體課' in hp, '轉區開放後選課頁列出新校區的課')
+stu.post(f'/classes/{st_id}/pick', data=dict(_mine, **{f'c_{c_tc}': '中壢站前校'}))
+check(q1('SELECT mode FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (lid, c_tc))['mode'] == '中壢站前校',
+      '轉區開放後可以選新校區的課')
+amy.post(f'/admin/classes/learner/{lid}/edit', data=_lf)
+check(json.loads(classes.learner(lid)['extra_branches']) == [], '取消另外開放的校區')
+hp = body(stu.get(f'/classes/{st_id}/pick'))
+check('測試中壢專班' in hp, '已經選好的別校區課照樣列出（儲存時不會被自動退選）')
+stu.post(f'/classes/{st_id}/pick', data=dict(_mine, **{f'c_{c_tc}': '中壢站前校'}))
+check(q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (lid, c_tc)), '原本選的別校區課可以保留')
+stu.post(f'/classes/{st_id}/pick', data=_mine)
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET active=0 WHERE id=?', (c_mix,))
 with classes.Tx() as c:
     c.execute('INSERT INTO suspensions (course_id, day, reason, at) VALUES (?,?,?,?)', (c_conv, (T + timedelta(days=7)).isoformat(), '老師請假', classes.now_str()))
 for path in (f'/classes/{st_id}', f'/classes/{st_id}/pick', f'/dashboard/{st_id}'):
