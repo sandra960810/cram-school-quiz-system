@@ -167,6 +167,7 @@
                           ('cls.signsheets', 'printer', '實體簽到表', ('cls.sign_edit', 'cls.sign_print')),
                           ('cls.attendance_query', 'search', '出席查詢', ()),
                           ('cls.suspensions_page', 'alert', '停課管理', ('cls.breaks',)),
+                          ('cls.stop_records_page', 'clipboard', '停課影響紀錄', ()),
                           ('cls.leaves_page', 'clipboard', '請假審核', ())]),
     ('系統設定', 'shield', [('cls.settings', 'pencil', '老師・校區', ())]
                           + ([('admin.staff', 'shield', '人員管理', ())] if me.role == 'admin' else []))] %}

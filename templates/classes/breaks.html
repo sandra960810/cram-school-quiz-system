@@ -1,7 +1,7 @@
 {% extends 'admin/base.html' %}
 {% import 'classes/_m.html' as m with context %}
 {% from 'classes/_stop_tabs.html' import stop_tabs with context %}
-{% block title %}全校停課・延長期限｜停課管理{% endblock %}
+{% block title %}全校停課｜停課管理{% endblock %}
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
 {% block body %}
@@ -13,7 +13,7 @@
     {% if not ro %}
     <form method="post" class="cx-card cx-form">{{ m.csrf() }}
         <h2>{{ icon('calendar') }} 新增全校停課</h2>
-        <p class="cx-muted" style="margin:-4px 0 10px">例：春節 2/5 起停 7 天 → 名稱「2027 春節停課」、第一天 2/5、天數 7。只延長期限，不扣任何堂數。</p>
+        <p class="cx-muted" style="margin:-4px 0 10px">例：春節 2/5 起停 7 天 → 名稱「2027 春節停課」、第一天 2/5、天數 7。不扣任何堂數，也不自動延長方案期限；受影響的上課日記進各學員的停課影響紀錄。</p>
         <div class="grid">
             <div><label class="f">名稱</label><input type="text" name="name" value="{{ preview.name if preview else '' }}" placeholder="例如：2027 春節停課" required></div>
             <div><label class="f">停課第一天</label><input type="date" name="first" value="{{ preview.first.isoformat() if preview else '' }}" required></div>
@@ -24,20 +24,20 @@
     {% endif %}
     {% if preview %}
     <div class="cx-card" style="border-left:5px solid var(--cta)">
-        <h2>{{ icon('chart') }} 試算：{{ preview.name }} <span class="r cx-muted">{{ preview.rows|length }} 張方案會延長</span></h2>
+        <h2>{{ icon('chart') }} 試算：{{ preview.name }} <span class="r cx-muted">{{ preview.rows|length }} 張方案受影響</span></h2>
         {% if preview.rows %}
-        <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>延長</th><th>結束日</th></tr></thead><tbody>
-            {% for it in preview.rows %}<tr><td><b>{{ preview.names.get(it.card.learner_id, '') }}</b></td><td data-label="方案">{{ it.card.plan_name }}</td><td data-label="延長">{{ it.added }} 天</td><td data-label="結束日">{{ it.before }} → <b>{{ it.after }}</b></td></tr>{% endfor %}
+        <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>停到</th><th>結束日（不變）</th></tr></thead><tbody>
+            {% for it in preview.rows %}<tr><td><b>{{ preview.names.get(it.card.learner_id, '') }}</b></td><td data-label="方案">{{ it.card.plan_name }}</td><td data-label="停到">{{ it.added }} 堂</td><td data-label="結束日">{{ it.before }}</td></tr>{% endfor %}
         </tbody></table>
         <form method="post" style="margin-top:14px">{{ m.csrf() }}<input type="hidden" name="name" value="{{ preview.name }}"><input type="hidden" name="first" value="{{ preview.first.isoformat() }}"><input type="hidden" name="days" value="{{ preview.days }}">
-            <button class="cx-btn go" name="action" value="create">{{ icon('check-circle') }} 確認套用</button></form>
-        {% else %}<p class="cx-muted">這段期間沒有學員有課，不需要延長。</p>{% endif %}
+            <button class="cx-btn go" name="action" value="create">{{ icon('check-circle') }} 確認並記錄</button></form>
+        {% else %}<p class="cx-muted">這段期間沒有學員有課。</p>{% endif %}
     </div>
     {% endif %}
-    <div class="cx-card"><h2>{{ icon('file') }} 已套用的全校停課</h2>
+    <div class="cx-card"><h2>{{ icon('file') }} 已登記的全校停課</h2>
         {% if exts %}<ul class="cx-log">{% for e in exts %}<li style="align-items:center;{{ 'opacity:.5' if e.revoked_at }}"><time>{{ e.first_day }}</time>
-            <span style="flex:1"><b>{{ e.name }}</b>・{{ e.days }} 天・{{ e.n }} 張方案{% if e.revoked_at %} <span class="cx-chip">已撤銷</span>{% endif %}<br><span class="cx-muted">{{ e.by }} {{ e.at }}</span></span>
-            {% if not e.revoked_at and not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="id" value="{{ e.id }}"><button class="cx-btn sm danger" name="action" value="revoke" onclick="return confirm('撤銷後已延長的天數會扣回，確定？')">撤銷</button></form>{% endif %}</li>{% endfor %}</ul>
+            <span style="flex:1"><b>{{ e.name }}</b>・{{ e.days }} 天{% if e.n %}・當時自動延長 {{ e.n }} 張方案{% endif %}{% if e.revoked_at %} <span class="cx-chip">已撤銷</span>{% endif %}<br><span class="cx-muted">{{ e.by }} {{ e.at }}</span></span>
+            {% if not e.revoked_at and not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="id" value="{{ e.id }}"><button class="cx-btn sm danger" name="action" value="revoke" onclick="return confirm('撤銷後這次停課的紀錄會移除（以前自動延長過的天數會扣回），確定？')">撤銷</button></form>{% endif %}</li>{% endfor %}</ul>
         {% else %}<p class="cx-muted">尚無。</p>{% endif %}
     </div>
 </div>

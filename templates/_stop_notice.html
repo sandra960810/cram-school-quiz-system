@@ -9,7 +9,7 @@
             {% if n.course_id %}<a href="{{ url_for('cls.my_course', student_id=student.id, course_id=n.course_id, day=n.first.isoformat()) }}"><b>{{ n.title }}</b></a>{% else %}<b>{{ n.title }}</b>{% endif %}
             <small>{{ n.text }}</small></li>{% endfor %}
     </ul>
-    <p>停課的那一堂不扣堂，並自動延長您的方案期限；紀錄列在「課程」頁的「停課紀錄」。</p>
+    <p>停課的那一堂不扣堂，紀錄列在「課程」頁的「停課紀錄」；方案期限不會自動變動，到期前櫃台會依紀錄為您處理。</p>
 </section>
 {% endif %}
 <style>

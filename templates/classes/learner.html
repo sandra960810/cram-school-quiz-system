@@ -100,12 +100,50 @@
 
         <div>
             {% if owed %}
+            {# 停課影響紀錄（2026-12-21 使用者要求）：國定假日、老師請假停到的上課日都記在這裡，方案期限不會自動改；
+               方案快到期時工作人員勾選紀錄、判斷延期幾天，按「延長方案期限」才改結束日 #}
             <div class="cx-card" id="owed">
-                <h2>{{ icon('clipboard') }} 停課紀錄 <span class="r cx-muted">停課當天有選課，方案已自動延長</span></h2>
-                <ul class="cs-list">{% for r in owed|sort(attribute='day', reverse=true) %}<li class="cs-item">
-                    <div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}{% if r.note %}・{{ r.note }}{% endif %}</div></div>
-                    <div class="a"><span class="cx-chip {{ 'warn' if r.future else 'ok' }}">{{ '即將停課' if r.future else '已延長期限' }}</span></div></li>{% endfor %}</ul>
+                <h2>{{ icon('clipboard') }} 停課影響紀錄 <span class="r cx-muted">當月這門課出席 {{ stop_min }} 次以上才列入；方案期限不會自動延長，到期前請判斷延期多久</span></h2>
+                {% for g in owed %}
+                <div class="stop-grp{{ ' due' if g.due }}">
+                    <div class="stop-h">
+                        {% if g.card %}<b>{{ g.card.plan_name }}</b>
+                        <span class="cx-muted">結束日 {{ g.card.end_date or '不限' }}{% if g.days_left is not none %}（{% if g.days_left >= 0 %}還有 {{ g.days_left }} 天{% else %}已過 {{ -g.days_left }} 天{% endif %}）{% endif %}</span>
+                        {% else %}<b>找不到對應的方案</b>{% endif %}
+                        {% if g.due %}<span class="cx-chip bad">方案快到期・請判斷延期</span>{% elif g.pending %}<span class="cx-chip warn">待處理 {{ g.pending|length }} 堂</span>{% endif %}
+                    </div>
+                    <form method="post">{{ m.csrf() }}<input type="hidden" name="anchor" value="#owed">{% if g.card %}<input type="hidden" name="card" value="{{ g.card.id }}">{% endif %}
+                    <ul class="cs-list">{% for r in g.rows %}<li class="cs-item">
+                        {% if not ro and not r.future and r.status != 'done' %}<label class="stop-ck"><input type="checkbox" name="rec" value="{{ r.key }}" {{ 'checked' if r.status == 'owed' }}></label>{% endif %}
+                        <div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}{% if not r.future %}・{{ r.day[5:7]|int }}月出席 {{ r.month_n }} 次{% endif %}{% if r.note %}・{{ r.note }}{% endif %}{% if r.by and r.status in ('extended', 'waived') %}<span class="cx-muted">（{{ r.by }}）</span>{% endif %}</div></div>
+                        <div class="a">{% if r.future %}<span class="cx-chip warn">即將停課</span>{% elif r.status == 'owed' %}<span class="cx-chip warn">待處理</span>{% elif r.status == 'extended' %}<span class="cx-chip ok">已延期</span>{% elif r.status == 'done' %}<span class="cx-chip ok">已補課</span>{% else %}<span class="cx-chip">不需延期</span>{% endif %}</div></li>{% endfor %}</ul>
+                    {% if g.skipped %}<details class="cx-more"><summary>未列入 {{ g.skipped|length }} 筆（當月這門課出席未滿 {{ stop_min }} 次）</summary>
+                        <ul class="cs-list">{% for r in g.skipped %}<li class="cs-item"><div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}・{{ r.day[5:7]|int }}月出席 {{ r.month_n }} 次</div></div></li>{% endfor %}</ul></details>{% endif %}
+                    {% if not ro and g.rows|rejectattr('future')|rejectattr('status', 'equalto', 'done')|list %}
+                    <div class="stop-act">
+                        {% if g.card and g.card.end_date %}
+                        <label class="f">延期</label><input type="text" inputmode="numeric" name="days" placeholder="天數" style="width:80px">
+                        <span class="cx-muted">天</span>{% endif %}
+                        <input type="text" name="reason" placeholder="原因或備註（選填）" style="flex:1 1 160px">
+                        {% if g.card and g.card.end_date %}<button class="cx-btn sm go" name="action" value="stop_extend">{{ icon('calendar') }} 延長方案期限</button>{% endif %}
+                        <button class="cx-btn sm" name="action" value="stop_waive">不需延期</button>
+                        <button class="cx-btn sm" name="action" value="stop_reset">改回待處理</button>
+                    </div>
+                    <p class="cx-muted" style="font-size:12px;margin:6px 0 0">勾選要處理的停課紀錄，填延期天數後按「延長方案期限」；結束日會往後延，學生端的方案日期才會改變。</p>
+                    {% endif %}
+                    </form>
+                </div>
+                {% endfor %}
             </div>
+            <style>
+            .stop-grp { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
+            .stop-grp.due { border-color: var(--bad); box-shadow: inset 4px 0 0 var(--bad); }
+            .stop-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 6px; }
+            .stop-ck { display: flex; align-items: center; padding-right: 6px; }
+            .stop-ck input { width: 18px; height: 18px; accent-color: var(--primary); }
+            .stop-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+            .stop-act .f { margin: 0; }
+            </style>
             {% endif %}
             <div class="cx-card" id="hist">
                 <h2>{{ icon('check-circle') }} 上課紀錄</h2>

@@ -21,7 +21,7 @@
     {% if sus %}
     <div class="cx-card" style="border-left:5px solid var(--bad)">
         <h2>{{ icon('alert') }} 本堂停課{% if sus.reason %}：{{ sus.reason }}{% endif %}</h2>
-        <p class="cx-muted">停課當天不點名、不扣堂；當天有選這門課的學員，方案結束日已自動延長 7 天（取消停課即扣回）。</p>
+        <p class="cx-muted">停課當天不點名、不扣堂；當天有選這門課的學員都記在各自的「停課影響紀錄」，方案期限不自動延長，到期前由工作人員判斷延期多久。</p>
         <div class="cx-inline"><a class="cx-btn go sm" href="{{ url_for('cls.course_phones', course_id=co.id, day=day.isoformat()) }}">{{ icon('users') }} 學生電話（簡訊通知）</a>
         {% if not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><button class="cx-btn sm" name="action" value="unsuspend">取消停課</button></form>{% endif %}</div>
     </div>
