@@ -1390,3 +1390,6 @@ html { scroll-behavior: smooth; }
   .g-table tr { display: block; border-bottom: 1px solid var(--brand-line); padding: 10px 0; }
   .g-table th, .g-table td { display: block; width: auto !important; border: 0; padding: 4px 12px; white-space: normal !important; }
 }
+
+/* 2026-12-21 使用者：迷你模考留資料表單多一個「我已經是驅勢學員，僅測驗」選項 */
+.s-form .consent.mk-student { padding: 12px 14px; border: 1px solid var(--brand-line); border-radius: 12px; background: var(--brand-bg); color: var(--brand-ink); }

@@ -24,6 +24,8 @@
         .lead form input[type=text] { min-width: 0; flex-basis: 100%; }
         .lead form .btn { flex: 1; }
     }
+    .stu-only { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700;
+        background: var(--primary-50); color: var(--ink); border: 1px solid var(--line); vertical-align: middle; }
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('clipboard') }} 官網諮詢名單</h1>
@@ -38,7 +40,7 @@
 </div>
 {% for r in rows %}
 <div class="panel lead">
-    <div><span class="who">{{ r.name }}</span>　<a href="tel:{{ r.phone }}">{{ r.phone }}</a></div>
+    <div><span class="who">{{ r.name }}</span>　<a href="tel:{{ r.phone }}">{{ r.phone }}</a>{% if r.identity and r.identity.startswith('已是驅勢學員') %}　<span class="stu-only">已是學員・僅測驗</span>{% endif %}</div>
     <div class="meta">#{{ r.id }}・{{ r.created_at }}</div>
     <dl>
         {% if r.email %}<dt>Email</dt><dd>{{ r.email }}</dd>{% endif %}

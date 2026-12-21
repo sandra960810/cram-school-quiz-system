@@ -338,7 +338,7 @@ def mock_result(token):
                 errors.append('送出太多次了，請稍後再試，或直接加 LINE 聯絡我們')
             if not errors:
                 lead_id = site.save_lead(dict(
-                    name=v['name'], phone=v['phone'], email=v['email'], line_id='', identity='',
+                    name=v['name'], phone=v['phone'], email=v['email'], line_id='', identity=STUDENT_ONLY if v['student'] else '',
                     courses=[data['exam']] if data['exam'] in site.COURSE_MAP else [], campus=v['campus'],
                     contact_time='', message='', source=data['title']), mock=summary(data, att, parts, rows))
                 with conn() as c:
@@ -358,10 +358,16 @@ def mock_result(token):
     return resp
 
 
+# 已經是驅勢學員、只是來做測驗的人（2026-12-21 使用者要求表單多這個選項）：寫進名單的「身分」欄，
+# 工作人員在 /admin/leads、通知信、CSV 都看得到，不必當成新的諮詢對象聯絡
+STUDENT_ONLY = '已是驅勢學員（僅測驗）'
+
+
 def validate_unlock(form):
     v = {k: (form.get(k) or '').strip()[:200] for k in ('name', 'phone', 'email', 'campus')}
     v['phone'] = re.sub(r'[\s\-()]', '', v['phone'])
     v['consent'] = form.get('consent') == 'yes'
+    v['student'] = form.get('student') == 'yes'
     errors = []
     if not v['name']:
         errors.append('請填姓名')
