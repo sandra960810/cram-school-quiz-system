@@ -483,6 +483,49 @@ def info():
     return data
 
 
+
+# ---------------------------------------------------------------------------
+# 追蹤碼（2026-12-21 使用者要求「官網設定 SEO 跟追蹤碼」）
+# site_info.json 的 tracking 填代碼就啟用，空白＝不放任何追蹤程式。只放在官網公開頁（site/base.html），
+# 學生系統與後台不放（個資、而且不需要）。代碼先用格式檢查，填錯的直接忽略，不會把奇怪的字塞進頁面。
+# 轉換：送出諮詢表單、迷你模考留資料解鎖成績 → GA4 generate_lead、Google Ads 轉換、Meta 像素 Lead、GTM dataLayer；
+# 點 LINE、電話 → GA4 contact／Meta Contact（前端 _tracking.html）。
+# ---------------------------------------------------------------------------
+
+TRACKING_FORMATS = {
+    'ga4': r'G-[A-Z0-9]{4,20}',
+    'gtm': r'GTM-[A-Z0-9]{4,12}',
+    'google_ads': r'AW-\d{6,15}',
+    'google_ads_lead_label': r'[A-Za-z0-9_-]{4,40}',
+    'meta_pixel': r'\d{8,20}',
+}
+
+
+def tracking(d=None):
+    """回傳格式正確的追蹤代碼 {ga4, gtm, google_ads, google_ads_lead_label, meta_pixel}，沒填或格式不對的是空字串。"""
+    raw = (d or info()).get('tracking') or {}
+    out = {}
+    for k, pat in TRACKING_FORMATS.items():
+        v = str(raw.get(k) or '').strip()
+        if k in ('ga4', 'gtm', 'google_ads'):
+            v = v.upper()
+        out[k] = v if re.fullmatch(pat, v) else ''
+    if not out['google_ads']:
+        out['google_ads_lead_label'] = ''
+    out['on'] = any(out[k] for k in ('ga4', 'gtm', 'google_ads', 'meta_pixel'))
+    return out
+
+
+def queue_lead_event(source, course=''):
+    """表單送出成功後記下一筆「名單」轉換，下一個官網頁面（感謝頁、解鎖後的成績頁）送出一次，重新整理不會重複算。"""
+    session['track_lead'] = {'source': str(source)[:60], 'course': str(course)[:20]}
+
+
+def pop_track_events():
+    ev = session.pop('track_lead', None)
+    return [ev] if ev else []
+
+
 def campus_of(slug):
     return next((c for c in info()['campuses'] if c.get('slug') == slug), None)
 
@@ -547,7 +590,8 @@ def breadcrumb(*items):
 def page(template, *, title, description, keywords=(), jsonld=(), **kw):
     d = info()
     full_title = title if d['name'] in title else f"{title}｜{d['name']}"
-    return render_template(template, s=d, courses=COURSES, mocks=MOCKS, mocks_ready=MOCKS_READY, system_features=SYSTEM_FEATURES, system_shots=SYSTEM_SHOTS, cefr_by_exam=CEFR_BY_EXAM, why=WHY, programs=PROGRAMS, cefr_levels=CEFR_LEVELS, cefr_exams=CEFR_EXAMS, mock_blurb=MOCK_BLURB, mock_variants=MOCK_VARIANTS, page_title=full_title,
+    track = tracking(d)
+    return render_template(template, s=d, track=track, track_events=pop_track_events() if track['on'] else [], courses=COURSES, mocks=MOCKS, mocks_ready=MOCKS_READY, system_features=SYSTEM_FEATURES, system_shots=SYSTEM_SHOTS, cefr_by_exam=CEFR_BY_EXAM, why=WHY, programs=PROGRAMS, cefr_levels=CEFR_LEVELS, cefr_exams=CEFR_EXAMS, mock_blurb=MOCK_BLURB, mock_variants=MOCK_VARIANTS, page_title=full_title,
                            description=description, keywords=', '.join(keywords),
                            canonical=base_url() + request.path,
                            jsonld=[json.dumps(j, ensure_ascii=False).replace('<', '\\u003c') for j in jsonld], **kw)
@@ -694,6 +738,7 @@ def contact():
                 errors.append('送出太多次了，請稍後再試，或直接加 LINE 聯絡我們')
             if not errors:
                 save_lead(values)
+                queue_lead_event(values.get('source') or '免費諮詢', ','.join(values.get('courses') or []))
                 return redirect(url_for('site.thanks'))
     if not session.get('site_csrf'):
         session['site_csrf'] = secrets.token_hex(16)

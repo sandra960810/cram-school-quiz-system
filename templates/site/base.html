@@ -1,9 +1,11 @@
 {% from 'site/_m.html' import fill, line_btn, ai_chip %}
+{% import 'site/_tracking.html' as tracking_tags %}
 <!DOCTYPE html>
 <html lang="zh-Hant-TW" data-exam="ielts">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {{ tracking_tags.head(track or {}, track_events or []) }}
     <title>{{ page_title }}</title>
     <meta name="description" content="{{ description }}">
     {# Google Search Console 驗證碼（site_info.json 的 google_site_verification，可放多個，用逗號隔開） #}
@@ -27,7 +29,7 @@
     {% endfor %}
 </head>
 <body class="site">
-<header class="s-head">
+{{ tracking_tags.body(track or {}) }}<header class="s-head">
     <div class="wrap">
         <a class="s-brand" href="{{ url_for('site.home') }}"><img src="{{ url_for('static', filename='images/site/emblem.png') }}" alt="" width="195" height="144"><span>{{ s.name }}{% if s.name_en %}<small>{{ s.name_en }}</small>{% endif %}</span></a>
         <nav class="s-nav" aria-label="主選單">

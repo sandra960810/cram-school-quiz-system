@@ -343,6 +343,7 @@ def mock_result(token):
                     contact_time='', message='', source=data['title']), mock=summary(data, att, parts, rows))
                 with conn() as c:
                     c.execute('UPDATE mock_attempts SET lead_id=? WHERE id=?', (lead_id, att['id']))
+                site.queue_lead_event(data['title'], data['exam'])
                 return redirect(url_for('site.mock_result', token=token) + '#report')
     if not session.get('site_csrf'):
         session['site_csrf'] = secrets.token_hex(16)
