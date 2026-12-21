@@ -1252,6 +1252,19 @@ check(_g['gift_cloud_left'] == 0 and _g['total_left'] == _left0 and q1('SELECT c
 classes.cloud_watch(_gl, dict(classes.q1('SELECT v.*, s.name subject FROM cloud_videos v JOIN subjects s ON s.id=v.subject_id WHERE v.id=?', (_vid3,))))
 check(classes.cards_of(_gl)[0]['total_left'] == _left0 - 1, '贈送雲端課用完後才扣方案堂數')
 with classes.Tx() as c:
+    _card = c.execute('SELECT * FROM cards WHERE id=?', (_gc,)).fetchone()
+    _g0 = classes.group_pools(c, _card)[0]
+    classes.set_group_total(c, _card, _g0['key'], _g0['used'] + 4 + 1)   # 付費堂只剩 1 堂、贈課 4 堂
+    _n1 = classes.charge(c, _gc, _sid, 2)
+_g = classes.cards_of(_gl)[0]
+check(_n1 == 1 and _g['paid_left'] == 0 and _g['gift_used'] == 1 and _g['gift_left'] == 3,
+      '先扣付費堂、贈課最後用：付費剩 1 堂時扣 2 堂＝付費 1＋贈課 1')
+with classes.Tx() as c:
+    _n2 = classes.charge(c, _gc, _sid, 1)
+check(_n2 == 1 and classes.cards_of(_gl)[0]['gift_left'] == 2, '付費堂用完後扣的都是贈課')
+check(classes.gift_note(2, 1) == '（付費 1 堂、贈課 1 堂）' and classes.gift_note(1, 1) == '（贈課）' and classes.gift_note(1, 0) == '',
+      '學員紀錄標出扣的是付費堂還是贈課')
+with classes.Tx() as c:
     c.execute('UPDATE cards SET gift_cloud=5 WHERE id=?', (_gc,))
     _cid, _info = classes.usable_card(c, _gl, _sid, T, _left0 + 1)
 check(_cid is None, '贈送雲端課不能用於實體或線上課（報到只看方案堂數＋一般贈課）')
