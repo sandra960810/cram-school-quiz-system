@@ -215,6 +215,29 @@ body:not(.site) .mw-co input.ms-note:hover { border-color: var(--line); backgrou
 body:not(.site) .mw-co input.ms-note:focus { border-color: var(--accent); background: #fff; }
 body:not(.site) .mw-co input.ms-note.ok { border-color: var(--ok); }
 body:not(.site) .mw-co input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var(--bad-50); }
+/* 週欄卡片壓縮、每張一樣大（2026-12-21 使用者要求「每一格大小要一樣，資訊盡量壓縮」）：
+   每一區固定行高、超出就截斷（滑鼠移上去看完整內容），進度格和日期排同一行 */
+.mw-co { line-height: 1.4; }
+.mw-co .nm { height: 2.8em; }
+.mw-co .sub { height: 1.4em; margin-top: 1px; }
+.mw-co .sub .bk1 { color: var(--ink); font-weight: 600; }
+.mw-co .rm, .mw.mw-on .mw-co .rm { height: auto; min-height: 0; margin-top: 4px; overflow: hidden; }
+.mw-co .rm .r1, .mw-co .rm .r2 { height: 22px; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; }
+.mw-co .rm .r2 .pl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mw-co .rm .r2 .pl + .pl { display: none; }
+.mw-co .rm .sync { margin: 0; flex: none; padding: 0 5px; font-size: 11px; letter-spacing: -.2px; }
+.mw-co .rm .ms-join { display: inline-block; margin: 0; flex: none; padding: 0 7px; font-size: 11px; }
+.mw-co .rm .r1, .mw-co .rm .r2 { gap: 3px; }
+.mw-co { padding-left: 8px; padding-right: 7px; }
+.mw-co .mw-next { margin-top: 4px; }
+.mw-co .mw-next li { display: flex; align-items: center; gap: 6px; height: 32px; min-height: 0; padding: 0 2px; overflow: hidden; }
+.mw-co .mw-next li .h { flex: none; flex-wrap: nowrap; white-space: nowrap; }
+.mw-co .mw-next li .h .tag { display: none; }
+.mw-co .mw-next li .nt { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mw-co .mw-next li input.ms-note { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; }
+.mw-co .mw-next li .st { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mw-more > summary { padding: 3px 2px 0; }
+.mw-more-pad { height: 21px; }
 @media (max-width: 760px) {
     .ms-tools { margin-left: 0; width: 100%; justify-content: flex-start; }
     .ms-bar select { flex: 1 1 100%; }
