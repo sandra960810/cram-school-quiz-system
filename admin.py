@@ -312,13 +312,33 @@ def is_owner(u=None):
     return bool(u and u.get('username') and u['username'] == owner_name())
 
 
+# 諮詢名單權限管理者（2026-12-21 使用者要求「FELICITY 這位管理者也要可以更改各校區工作人員可以看諮詢名單的地區跟權限」）：
+# 除了擁有者，這些帳號也能開放／關閉別人的諮詢名單、設定可看哪些校區。帳號曾改名（felicity.e → felicity E.），比對時不分大小寫與空格。
+# 擁有者可在帳號管理另外指定或取消（帳號的 leads_admin；有設定時以設定為準）。
+DEFAULT_LEADS_ADMINS = ('felicity.e', 'felicity e.')
+
+
+def can_manage_leads(u=None):
+    """能不能設定別人的諮詢名單權限與可看校區：擁有者，或諮詢名單權限管理者（停用、待開通、唯讀、教師不行）。"""
+    u = current_user() if u is None else u
+    if not u or not u.get('username') or u.get('view_as'):    # 擁有者切到工作人員／老師視角時照那個身分
+        return False
+    if is_owner(u):
+        return True
+    if not u.get('active', True) or u.get('status') == 'pending' or u.get('role') not in ('admin', 'staff'):
+        return False
+    if 'leads_admin' in u:
+        return bool(u['leads_admin'])
+    return _fold(u['username']) in DEFAULT_LEADS_ADMINS
+
+
 def can_view_leads(u=None):
     """能不能看官網諮詢名單（2026-12 使用者要求另外開權限）：擁有者一定可以；其他人看帳號的 leads 開關，
     只有擁有者能改。沒設定過時管理者、工作人員預設可以，唯讀人員預設不行。"""
     u = current_user() if u is None else u
     if not u:
         return False
-    if is_owner(u):
+    if is_owner(u) or can_manage_leads(u):
         return True
     if 'leads' in u:
         return bool(u['leads'])
@@ -338,7 +358,7 @@ def leads_campuses(u=None):
     """這個帳號只能看哪些校區的諮詢名單（2026-12-09 使用者要求「BELLA 只能看到新竹的諮詢名單」）。
     回傳 None＝全部校區都看得到；list＝只看這些校區（校區空白的名單也看不到）。擁有者一定全部看得到。"""
     u = current_user() if u is None else u
-    if not u or is_owner(u):
+    if not u or is_owner(u) or can_manage_leads(u):
         return None
     v = u.get('leads_campuses')
     return list(v) if isinstance(v, list) and v else None
@@ -434,7 +454,7 @@ def read_log(target=None, user=None, limit=20):
 @bp.app_context_processor
 def _inject():
     return {'admin_csrf': session.get('admin_csrf', ''), 'staff_user': current_user, 'staff_roles': ROLES,
-            'staff_readonly': is_readonly, 'staff_teacher': is_teacher, 'can_view_leads': can_view_leads, 'leads_campuses': leads_campuses, 'student_campuses': student_campuses, 'lead_campus_names': lead_campus_names, 'is_owner': is_owner, 'owner_name': owner_name,
+            'staff_readonly': is_readonly, 'staff_teacher': is_teacher, 'can_view_leads': can_view_leads, 'can_manage_leads': can_manage_leads, 'leads_campuses': leads_campuses, 'student_campuses': student_campuses, 'lead_campus_names': lead_campus_names, 'is_owner': is_owner, 'owner_name': owner_name,
             'pending_staff_count': lambda: sum(u.get('status') == 'pending' for u in _load_users().values())}
 
 
@@ -650,10 +670,26 @@ def register_staff():
 # 工作人員帳號管理（只有管理者）
 # ---------------------------------------------------------------------------
 
+def staff_page_required(view):
+    """人員管理頁：管理者，或諮詢名單權限管理者（非管理者只能設定諮詢名單權限與校區）。"""
+    @wraps(view)
+    @login_required
+    def wrapper(*a, **kw):
+        if not (is_admin() or can_manage_leads()):
+            abort(403, description='此頁面僅限管理者使用')
+        return view(*a, **kw)
+    return wrapper
+
+
+LEADS_ACTIONS = ('leads_on', 'leads_off', 'leads_scope')
+
+
 @bp.route('/staff', methods=['GET', 'POST'])
-@admin_required
+@staff_page_required
 def staff():
     error, vals = None, {'username': '', 'name': '', 'role': 'staff'}
+    if request.method == 'POST' and not is_admin():
+        abort(403, description='僅管理者可新增帳號')
     if request.method == 'POST':
         vals = {'username': (request.form.get('username') or '').strip().lower(),
                 'name': (request.form.get('name') or '').strip()[:30],
@@ -691,10 +727,12 @@ APPROVE_ROLE = {'approve_staff': 'staff', 'approve_admin': 'admin', 'approve_vie
 
 
 @bp.route('/staff/<username>', methods=['POST'])
-@admin_required
+@staff_page_required
 def staff_update(username):
     me = current_user()['username']
     action = request.form.get('action')
+    if not is_admin() and action not in LEADS_ACTIONS:
+        abort(403, description='僅可設定諮詢名單權限與校區')
     pw = request.form.get('password', '')
     new_name = ' '.join((request.form.get('name') or '').split())[:30]
     new_user = ' '.join((request.form.get('new_username') or '').split())
@@ -765,18 +803,25 @@ def staff_update(username):
             else:
                 u.pop('cls_teacher', None)
             return None
-        elif action in ('leads_on', 'leads_off'):
+        elif action in LEADS_ACTIONS and (username == owner or username == me):
+            return '擁有者固定可查看諮詢名單；本人的諮詢名單權限亦無須設定'
+        elif action in LEADS_ACTIONS and can_manage_leads({**u, 'username': username}):
+            return '諮詢名單權限管理者固定可查看全部校區；如需限制，請先由擁有者取消其管理者身分'
+        elif action in ('leads_admin_on', 'leads_admin_off'):
             if me != owner:
-                return '僅擁有者可開放或關閉諮詢名單'
+                return '僅擁有者可指定諮詢名單權限管理者'
             if username == me:
-                return '擁有者固定可查看諮詢名單'
+                return '擁有者固定可設定諮詢名單權限'
+            u['leads_admin'] = action == 'leads_admin_on'
+            return None
+        elif action in ('leads_on', 'leads_off'):
+            if not can_manage_leads():
+                return '僅擁有者或諮詢名單權限管理者可開放或關閉諮詢名單'
             u['leads'] = action == 'leads_on'
             return None   # 只改權限，不用讓對方重新登入
         elif action == 'leads_scope':
-            if me != owner:
-                return '僅擁有者可設定可查看的諮詢名單校區'
-            if username == me:
-                return '擁有者固定可查看全部校區'
+            if not can_manage_leads():
+                return '僅擁有者或諮詢名單權限管理者可設定可查看的諮詢名單校區'
             names = lead_campus_names()
             pick = [x for x in names if x in request.form.getlist('campus')]
             if pick and len(pick) < len(names):
@@ -840,6 +885,7 @@ def staff_update(username):
                  'reject': '退回帳號申請', 'disable': '停用帳號', 'enable': '恢復帳號', 'make_admin': '變更為管理者',
                  'make_staff': '變更為工作人員', 'make_viewer': '變更為唯讀人員', 'reset': '重設密碼',
                  'leads_on': '開放查看官網諮詢名單', 'leads_off': '關閉查看官網諮詢名單',
+                 'leads_admin_on': '設為諮詢名單權限管理者', 'leads_admin_off': '取消諮詢名單權限管理者',
                  'leads_scope': '設定可查看諮詢名單的校區', 'student_scope': '設定可查看學生的校區', 'link_teacher': '設定對應的課表老師', 'rename': '修改名稱', 'rename_user': '更改登入帳號'}[action]
         if action == 'reject' and reason:
             label += '（' + reason + '）'

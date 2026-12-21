@@ -261,6 +261,47 @@ data['users']['boss2']['owner'] = True
 json.dump(data, open(admin_file, 'w', encoding='utf-8'))
 check(admin.owner_of(data['users']) == 'boss2', '帳號有 owner 標記時以標記為準')
 
+print('諮詢名單權限管理者 FELICITY（2026-12-21 使用者要求「FELICITY 也要可以更改各校區工作人員可以看諮詢名單的地區跟權限」）')
+data = json.load(open(admin_file, encoding='utf-8'))
+data['users']['felicity E.'] = user('staff')
+data['users']['bella'] = user('staff', campus='新竹')
+json.dump(data, open(admin_file, 'w', encoding='utf-8'))
+fel, bella, owner2 = client_as('felicity E.'), client_as('bella'), client_as('boss2')
+users_now = lambda: json.load(open(admin_file, encoding='utf-8'))['users']
+check(admin.can_manage_leads(dict(users_now()['felicity E.'], username='felicity E.')), '改名後的 felicity E. 預設是諮詢名單權限管理者')
+h_ = fel.get('/admin/staff').get_data(as_text=True)
+check(fel.get('/admin/staff').status_code == 200 and '諮詢名單權限設定' in h_, 'FELICITY（工作人員身分）可開人員管理頁')
+check('直接新增帳號' not in h_ and 'value="reset"' not in h_ and 'value="disable"' not in h_ and 'value="make_admin"' not in h_, 'FELICITY 只看到諮詢名單的設定，看不到其他帳號管理')
+check('諮詢名單權限' in fel.get('/admin/students').get_data(as_text=True), '側邊選單有「諮詢名單權限」')
+check(fel.get('/admin/leads').status_code == 200 and '台北乙' in fel.get('/admin/leads?status=all').get_data(as_text=True), 'FELICITY 自己看得到全部校區的名單')
+fel.post('/admin/staff/bella', data={'csrf': 'tok', 'action': 'leads_scope', 'campus': ['新竹']})
+check(users_now()['bella'].get('leads_campuses') == ['新竹'], 'FELICITY 可設定工作人員只看新竹')
+h_ = bella.get('/admin/leads?status=all').get_data(as_text=True)
+check('新竹甲' in h_ and '台北乙' not in h_, '設定後 bella 只看得到新竹')
+fel.post('/admin/staff/bella', data={'csrf': 'tok', 'action': 'leads_scope'})
+check('leads_campuses' not in users_now()['bella'], 'FELICITY 可改回全部校區')
+fel.post('/admin/staff/bella', data={'csrf': 'tok', 'action': 'leads_off'})
+check(bella.get('/admin/leads').status_code == 403, 'FELICITY 可關閉工作人員的諮詢名單')
+fel.post('/admin/staff/bella', data={'csrf': 'tok', 'action': 'leads_on'})
+check(bella.get('/admin/leads').status_code == 200, 'FELICITY 可重新開放')
+check(fel.post('/admin/staff/bella', data={'csrf': 'tok', 'action': 'disable'}).status_code == 403
+      and fel.post('/admin/staff/bella', data={'csrf': 'tok', 'action': 'reset', 'password': 'zzzzzzzz12'}).status_code == 403
+      and fel.post('/admin/staff/bella', data={'csrf': 'tok', 'action': 'make_admin'}).status_code == 403
+      and users_now()['bella']['active'] and users_now()['bella']['role'] == 'staff', '非管理者的 FELICITY 不能停用、重設密碼、改身分')
+check(fel.post('/admin/staff', data={'csrf': 'tok', 'username': 'hack', 'name': 'x', 'password': 'zzzzzzzz12'}).status_code == 403
+      and 'hack' not in users_now(), 'FELICITY 不能新增帳號')
+fel.post('/admin/staff/boss2', data={'csrf': 'tok', 'action': 'leads_scope', 'campus': ['新竹']})
+check(not users_now()['boss2'].get('leads_campuses'), 'FELICITY 不能限定擁有者')
+fel.post('/admin/staff/felicity E.', data={'csrf': 'tok', 'action': 'leads_admin_off'})
+check(admin.can_manage_leads(dict(users_now()['felicity E.'], username='felicity E.')), 'FELICITY 不能自己取消／指定管理者身分')
+check(bella.get('/admin/staff').status_code == 403, '一般工作人員照樣不能進人員管理頁')
+owner2.post('/admin/staff/felicity E.', data={'csrf': 'tok', 'action': 'leads_scope', 'campus': ['新竹']})
+check(not users_now()['felicity E.'].get('leads_campuses'), '諮詢名單權限管理者固定看全部校區（不能被限定）')
+owner2.post('/admin/staff/felicity E.', data={'csrf': 'tok', 'action': 'leads_admin_off'})
+check(fel.get('/admin/staff').status_code == 403, '擁有者可取消 FELICITY 的諮詢名單權限管理者身分')
+owner2.post('/admin/staff/bella', data={'csrf': 'tok', 'action': 'leads_admin_on'})
+check(client_as('bella').get('/admin/staff').status_code == 200, '擁有者也可指定別人為諮詢名單權限管理者')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 if failures:
