@@ -426,9 +426,13 @@ def gemini_client(key):
     return genai.Client(api_key=key, http_options=types.HttpOptions(api_version='v1beta'))
 
 
-def gemini_models():
+def gemini_models(fast=False):
+    """依序要試的模型。fast：學生在畫面前等的短回答，先用 gemini-2.5-flash
+    （2026-12-23 正式主機實測，排第一的 gemini-flash-latest 都沒有回覆，等到逾時才換）。批改作文維持原順序。"""
     forced = os.environ.get('GEMINI_MODEL', '').strip()
-    return [forced] if forced else list(GEMINI_MODELS)
+    if forced:
+        return [forced]
+    return list(reversed(GEMINI_MODELS)) if fast else list(GEMINI_MODELS)
 
 
 def _gemini_error(e):
@@ -483,7 +487,7 @@ def _ask_gemini(key, task, essay):
     return _gemini_json(key, SYSTEM_PROMPT, _user_message(task, essay), _schema(task['no']))
 
 
-def _gemini_json(key, system, message, schema, wait=GEMINI_WAIT['full']):
+def _gemini_json(key, system, message, schema, wait=GEMINI_WAIT['full'], fast=False):
     """用 Gemini 依評分規則 system 批改 message，照 schema 回 JSON，回傳 (JSON 文字, 模型名稱)。
     等超過 wait 秒就換下一個模型。"""
     from google import genai
@@ -497,7 +501,7 @@ def _gemini_json(key, system, message, schema, wait=GEMINI_WAIT['full']):
         http_options=types.HttpOptions(timeout=int(wait * 1000)),     # 毫秒
     )
     last = None
-    for model in gemini_models():
+    for model in gemini_models(fast):
         try:
             resp = client.models.generate_content(model=model, contents=message, config=config)
         except errors.APIError as e:
@@ -529,7 +533,7 @@ def ask_json(system, message, schema, effort='high', light=False, quick=False):
     def run(provider, key):
         if provider == 'gemini':
             wait = GEMINI_WAIT['quick' if quick else 'light' if light or effort == 'low' else 'full']
-            return _gemini_json(key, system, message, schema, wait=wait)
+            return _gemini_json(key, system, message, schema, wait=wait, fast=quick or light or effort == 'low')
         return _claude_json(key, system, message, schema, effort=effort,
                             model=CLAUDE_LIGHT_MODEL if light else CLAUDE_MODEL)
     text, model = run_ai(run, 'AI 學習教練／韓檢寫作')
