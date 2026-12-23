@@ -1183,6 +1183,7 @@ r = amy.get('/admin/classes/timetable', follow_redirects=True)
 for g in ('課表管理', '科目建立', '方案建立', '雲端課程'):
     check(g in body(r), f'教務設定有「{g}」')
 check(amy.get('/admin/classes/subjects').status_code == 200 and '科目建立' in body(amy.get('/admin/classes/subjects')), '科目建立頁')
+check('id="sj-g"' in body(amy.get('/admin/classes/subjects')) and 'id="sj-s"' in body(amy.get('/admin/classes/subjects')), '科目建立頁用下拉選單篩選分類與狀態')
 amy.post('/admin/classes/subjects', data=dict(csrf='tok-amy', kind='subject', action='add', name='測試新科目', grp='英文'))
 check(q1("SELECT 1 FROM subjects WHERE name='測試新科目'"), '科目建立頁新增科目')
 
@@ -1461,6 +1462,8 @@ check(_co['rooms'].get('線上') == 'Zoom A' and _co['live_url'].endswith('44455
 check(amy.post('/admin/classes/rooms', data={'csrf': 'tok-amy', 'action': 'add', 'name': 'X', 'url': 'javascript:alert(1)'}).status_code == 302
       and not classes.q1("SELECT 1 FROM online_rooms WHERE name='X'"), '上課連結須為 https')
 check(kate.get('/admin/classes/rooms').status_code == 302, '教師不能進線上教室頁')
+check('/admin/classes/rooms' not in body(amy.get('/admin/classes/plans')), '側邊選單不列線上教室')
+check('/admin/classes/rooms' in body(amy.get(f'/admin/classes/course/{c_conv}/edit')), '課程修改頁仍可進線上教室設定')
 print('月課表（第幾堂自動算、停課不算、分期、進度備註）')
 _sd = date(2026, 11, 2)                       # 週一開課，每期 5 堂
 _co = dict(id=999999, weekday=0, start_date=_sd.isoformat(), end_date=None, term_len=5)

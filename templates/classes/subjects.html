@@ -9,22 +9,23 @@
     <div class="cx-head"><div><h1>{{ icon('tag') }} 科目建立</h1>
         <div class="sub">科目決定課程屬於哪一類；報到時從學員方案的總堂數扣除。停用的科目不會出現在方案與課程的科目選單。</div></div></div>
 
+    {% if not ro %}
     <div class="sj-bar">
-        {% if not ro %}
         <form method="post" class="sj-add">{{ m.csrf() }}<input type="hidden" name="kind" value="subject">
             <input type="text" name="name" placeholder="新科目名稱" required maxlength="50" aria-label="新科目名稱">
             <input type="text" name="grp" placeholder="分類" list="sj-grps" maxlength="20" aria-label="分類">
             <button class="cx-btn go" name="action" value="add">{{ icon('sparkle') }} 新增科目</button>
         </form>
-        {% endif %}
-        <label class="cx-rf-q sj-q">{{ icon('search') }}<input type="search" id="sj-q" placeholder="搜尋科目" autocomplete="off"></label>
     </div>
+    {% endif %}
     <datalist id="sj-grps">{% for g in grps if g %}<option value="{{ g }}">{% endfor %}</datalist>
 
-    <div class="cx-pills sj-pills" id="sj-pills">
-        <button type="button" class="cx-pill on" data-g="*">全部 <span class="n">{{ subjects|length }}</span></button>
-        {% for g in grps %}<button type="button" class="cx-pill" data-g="{{ g }}">{{ g or '未分類' }} <span class="n">{{ subjects|selectattr('grp', 'equalto', g)|list|length if g else subjects|rejectattr('grp')|list|length }}</span></button>{% endfor %}
-        {% if subjects|rejectattr('active')|list %}<button type="button" class="cx-pill" data-g="off">已停用 <span class="n">{{ subjects|rejectattr('active')|list|length }}</span></button>{% endif %}
+    {# 清單式篩選（2026-12-23 使用者要求「這裡改成清單式篩選」，取代分類膠囊） #}
+    <div class="cx-rf" role="search">
+        <label class="cx-rf-q">{{ icon('search') }}<input type="search" id="sj-q" placeholder="搜尋科目" autocomplete="off"></label>
+        <select id="sj-g" aria-label="分類"><option value="*">全部分類（{{ subjects|length }}）</option>
+            {% for g in grps %}<option value="{{ g }}">{{ g or '未分類' }}（{{ subjects|selectattr('grp', 'equalto', g)|list|length if g else subjects|rejectattr('grp')|list|length }}）</option>{% endfor %}</select>
+        <select id="sj-s" aria-label="狀態"><option value="">全部狀態</option><option value="1">使用中（{{ subjects|selectattr('active')|list|length }}）</option><option value="0">已停用（{{ subjects|rejectattr('active')|list|length }}）</option></select>
     </div>
 
     <div class="sj-list" id="sj-list">
@@ -57,23 +58,21 @@
 </div>
 <script>
 (function () {
-    var g = '*', qi = document.getElementById('sj-q'), rows = document.querySelectorAll('.sj-r'), none = document.getElementById('sj-none');
+    var qi = document.getElementById('sj-q'), gs = document.getElementById('sj-g'), ss = document.getElementById('sj-s');
+    var rows = document.querySelectorAll('.sj-r'), none = document.getElementById('sj-none');
     function apply() {
         var ws = qi.value.trim().toLowerCase().split(/\s+/).filter(Boolean), n = 0;
         rows.forEach(function (r) {
-            var ok = (g === '*' || (g === 'off' ? r.dataset.on === '0' : r.dataset.g === g)) &&
+            var ok = (gs.value === '*' || r.dataset.g === gs.value) && (!ss.value || r.dataset.on === ss.value) &&
                      ws.every(function (w) { return r.dataset.k.indexOf(w) >= 0; });
             r.hidden = !ok; if (ok) n++;
         });
         none.hidden = n > 0;
     }
     qi.addEventListener('input', apply);
-    document.querySelectorAll('#sj-pills .cx-pill').forEach(function (b) {
-        b.addEventListener('click', function () {
-            document.querySelectorAll('#sj-pills .cx-pill').forEach(function (x) { x.classList.remove('on'); });
-            b.classList.add('on'); g = b.dataset.g; apply();
-        });
-    });
+    gs.addEventListener('change', apply);
+    ss.addEventListener('change', apply);
+    apply();   // 按上一頁回來時，瀏覽器會留著原本選的條件
 })();
 </script>
 {% endblock %}
