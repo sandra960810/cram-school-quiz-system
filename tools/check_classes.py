@@ -107,7 +107,7 @@ check('href="/admin/classes"' not in body(amy.get('/admin/')), '尚未開放：�
 check(boss.get('/admin/classes').status_code == 200, '尚未開放：擁有者照常可以使用')
 check('尚未開放' in body(boss.get('/admin/')), '尚未開放：擁有者的後台首頁標示尚未開放')
 r = app.test_client().get('/dashboard/1')
-check(r.status_code == 200 and '我的課程' not in body(r) and 'app-tabs' not in body(r), '尚未開放：主管分享連結 /dashboard/1 照常、沒有我的課程與分頁列')
+check(r.status_code == 200 and 'app-tabs' not in body(r), '尚未開放：主管分享連結 /dashboard/1 照常、沒有分頁列')
 check(app.test_client().get('/classes/1').status_code == 404, '尚未開放：學生端 /classes/1 打不開')
 amy.post('/admin/classes/settings', data=dict(csrf='tok-amy', kind='open', action='staff'))
 check(not classes.staff_open(), '其他工作人員不能開放後台')
@@ -115,7 +115,7 @@ boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', act
 check(classes.staff_open() and not classes.is_open(), '擁有者開放後台給工作人員')
 check(amy.get('/admin/classes').status_code == 200 and 'href="/admin/classes"' in body(amy.get('/admin/')), '僅後台開放：工作人員看得到排課選課')
 _r = app.test_client().get('/dashboard/1')
-check('我的課程' not in body(_r) and app.test_client().get('/classes/1').status_code == 404, '僅後台開放：學生端仍關閉、主管分享連結不變')
+check('app-tabs' not in body(_r) and app.test_client().get('/classes/1').status_code == 404, '僅後台開放：學生端仍關閉、主管分享連結不變')
 check('僅後台開放' in body(boss.get('/admin/classes/settings')), '設定頁標示僅後台開放')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='staff_off'))
 check(not classes.staff_open() and amy.get('/admin/classes').status_code == 302, '後台改回僅擁有者')
@@ -123,7 +123,7 @@ amy.post('/admin/classes/settings', data=dict(csrf='tok-amy', kind='open', actio
 check(not classes.is_open(), '其他工作人員不能開放')
 r = boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='on'))
 check(r.status_code == 302 and classes.is_open(), '擁有者按「開放」後開放')
-check(amy.get('/admin/classes').status_code == 200 and '我的課程' in body(app.test_client().get('/dashboard/1')), '開放後工作人員與學生都看得到')
+check(amy.get('/admin/classes').status_code == 200 and 'app-tabs' in body(app.test_client().get('/dashboard/1')), '開放後工作人員與學生都看得到')
 
 print('後台各頁')
 pages = ['/admin/', '/admin/classes', '/admin/classes/timetable', '/admin/classes/learners', '/admin/classes/plans',
@@ -478,7 +478,8 @@ r = stu.get(f'/classes/{st_id}/pick')
 check('上課方式' in body(r) and '週曆' in body(r) and 'name="c_' in body(r) and '可選科目' in body(r) and '各方案剩餘堂數' in body(r) and '剩餘總堂數' not in body(r), '選課系統：清單／週曆、上課方式篩選，並各方案分開顯示剩餘堂數')
 for lb in ('個人資料', '課程', '選課系統', '雲端課程'):
     check(lb in body(stu.get(f'/classes/{st_id}')), f'學生選單有「{lb}」')
-check('我的課程' in body(stu.get(f'/dashboard/{st_id}')), '主頁有「我的課程」入口')
+_home = body(stu.get(f'/dashboard/{st_id}'))
+check(f'/classes/{st_id}"' in _home and 'app-tabs' in _home and '進入我的課程' not in _home, '主頁由分頁列進「課程」，沒有「我的課程」卡片')
 check(app.test_client().get(f'/classes/{st_id}').status_code == 302, '沒登入不能看別人的課程')
 with stu.session_transaction() as s:
     tok = s.get('cls_csrf')
