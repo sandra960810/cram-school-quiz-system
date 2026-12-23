@@ -4,7 +4,6 @@
 .st-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: bold; background: var(--surface-2); color: var(--ink-2); }
 .tag.pending { background: var(--warn-50); color: var(--warn-ink); }
-.tag.review { background: var(--primary-50); color: var(--primary); }
 .tag.active { background: var(--ok-50); color: var(--ok-ink); }
 .tag.rejected, .tag.disabled { background: var(--bad-50); color: var(--bad-ink); }
 .err { background: var(--bad-50); color: var(--bad-ink); border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; line-height: 1.6; }
@@ -33,7 +32,7 @@
 .opt-desc { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .actions { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); }
 .actions .sp { flex: 1; }
-/* 兩階段核准：流程步驟與管理者核對方案 */
+/* 開通步驟與管理者檢查方案 */
 .steps { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; padding: 0; list-style: none; }
 .steps li { flex: 1 1 200px; padding: 10px 14px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line); font-size: 14px; color: var(--muted); }
 .steps li b { display: block; color: var(--ink); margin-bottom: 2px; }
@@ -46,8 +45,6 @@
 .plan-grid ul { margin: 0; padding-left: 18px; line-height: 1.8; }
 .plan .ok { color: var(--ok-ink); }
 .plan .warnline, .clsbox .warnline { background: var(--warn-50); color: var(--warn-ink); border-radius: 10px; padding: 8px 12px; margin: 10px 0 0; font-size: 14px; }
-.plan .confirm { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-weight: bold; cursor: pointer; }
-.plan .confirm input { width: 20px; height: 20px; accent-color: var(--ok); margin: 1px 0 0; flex: none; }
 .plan .note { white-space: pre-wrap; background: var(--surface-2); border-radius: 10px; padding: 8px 12px; font-size: 14px; margin: 10px 0 0; }
 .backbox { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
 .backbox input { flex: 1 1 220px; }
@@ -90,23 +87,24 @@
 }
 </style>{% endblock %}
 {% block body %}
-<p><a href="{{ url_for('admin.students', tab=(st.status if st.status in ('pending', 'review', 'active') else 'other')) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a>
-{% if cls_open() and st.status in ('pending', 'review') %}<a href="{{ url_for('cls.learner_approvals', tab=st.status) }}" style="color:var(--primary);font-weight:bold;text-decoration:none;margin-left:18px">← 返回學員審核開通</a>{% endif %}</p>
+{% set back_tab = 'review' if to_check else st.status if st.status in ('pending', 'active') else 'other' %}
+<p><a href="{{ url_for('admin.students', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a>
+{% if cls_open() and back_tab in ('pending', 'review') %}<a href="{{ url_for('cls.learner_approvals', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none;margin-left:18px">← 返回學員審核開通</a>{% endif %}</p>
 <div class="hero">
-    <div class="st-head"><h1 style="margin:0">{{ icon('user') }} {{ st.name }}</h1><span class="tag {{ st.status }}">{{ status }}</span></div>
-    <p style="margin-top:8px">{% if cls and st.status == 'pending' %}【第一階段：校區設定】請先開通<b>選課系統</b>：核對學生資料後，加入學生購買的班別（方案）。<b>AI學習系統</b>為下方的細項，已依方案預先勾選，可再調整。設定完成後請點選「開通選課系統」：<b>選課系統立即生效</b>（學生即可登入選課），只有開了 AI學習系統的才需要管理者核准。{% if st.cls_ok_at %}<br>選課系統已開通，學生已可登入選課。{% endif %}
-    {% elif cls and st.status == 'review' %}【第二階段：管理者核准 AI學習系統】選課系統已由校區開通，學生已可登入選課；{% if is_admin %}請核對學生報名的方案與 AI學習系統的開通內容是否相符，確認無誤後勾選「已核對」並點選「核准開通」。{% else %}AI學習系統待管理者核對後開通；核准前仍可修改設定。{% endif %}
+    <div class="st-head"><h1 style="margin:0">{{ icon('user') }} {{ st.name }}</h1>{% if to_check %}<span class="tag active">已開通</span><span class="tag pending">{{ status }}</span>{% else %}<span class="tag {{ st.status }}">{{ status }}</span>{% endif %}</div>
+    <p style="margin-top:8px">{% if cls and st.status == 'pending' %}請先開通<b>選課系統</b>：核對學生資料後，加入學生購買的班別（方案）。<b>AI學習系統</b>為下方的細項，已依方案預先勾選，可再調整。設定完成後請點選「開通」，<b>學生即可登入使用</b>；管理者將於事後檢查開通內容。
+    {% elif to_check %}{% if st.check_state == 'fix' %}管理者檢查後請校區修正開通內容（原因請見工作人員備註），修正後點選「儲存」即重新列入待檢查。{% elif is_admin %}請確認開通內容與學生報名的方案是否相符：無誤請點選「檢查無誤」；如有錯誤可直接修改後點選「檢查無誤」，或點選「請校區修正」。{% else %}待管理者檢查開通內容，期間仍可修改設定。{% endif %}<b>學生已可登入使用。</b>
     {% elif cls %}選課系統的方案於上方管理，AI學習系統的考試與功能為下方細項，可隨時調整，學生重新整理頁面後即套用。
-    {% elif st.status == 'pending' %}【第一階段：校區設定】請先核對學生填寫的電子郵件與報名選課系統的資料一致，再依學生購買的課程勾選開通項目。下方已依報名課程預先勾選，可再行調整。設定完成後請點選「設定完成，送交管理者核准」，管理者核准後學生方可使用。
-    {% elif st.status == 'review' %}【第二階段：管理者核准】校區已完成開通設定。{% if is_admin %}請核對下方學生報名的方案與開通內容是否相符，確認無誤後勾選「已核對」並點選「核准開通」。{% else %}待管理者核對報名方案後核准，學生方可使用；核准前仍可修改設定。{% endif %}
+    {% elif st.status == 'pending' %}請先核對學生填寫的電子郵件與報名選課系統的資料一致，再依學生購買的課程勾選開通項目。下方已依報名課程預先勾選，可再行調整。設定完成後請點選「開通」，<b>學生即可登入使用</b>；管理者將於事後檢查開通內容。
     {% elif st.status == 'demo' %}此為示範帳號：無須登入、開放所有內容（供主管檢視的分享連結即使用此帳號）。{% else %}可隨時調整開通內容與日期，學生重新整理頁面後即套用。{% endif %}</p>
 </div>
 {% if errors %}<div class="err"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
-{% if st.status in ('pending', 'review') %}
+{% if st.status == 'pending' or to_check %}
 <ol class="steps">
-    <li class="{{ 'done' if st.status == 'review' else 'now' }}"><b>① 校區工作人員設定開通</b>{% if st.status == 'review' %}{{ st.staff_ok_by or '' }} 已於 {{ st.staff_ok_at | twtime('%m/%d %H:%M') if st.staff_ok_at else '' }} 送出{% else %}{{ '加入選課方案（送出後立即生效）、設定 AI學習系統細項' if cls else '設定課程、功能、等級與日期' }}{% endif %}</li>
-    <li class="{{ 'now' if st.status == 'review' }}"><b>② 管理者核准{{ ' AI學習系統' if cls }}</b>{% if st.status == 'review' %}等待管理者核准{% elif cls %}僅開通 AI學習系統時需要{% else %}校區送出後進行{% endif %}</li>
+    <li class="{{ 'done' if to_check else 'now' }}"><b>① 校區工作人員開通</b>{% if to_check %}{{ st.staff_ok_by or '' }} 已於 {{ st.staff_ok_at | twtime('%m/%d %H:%M') if st.staff_ok_at else '' }} 開通，學生可使用{% else %}{{ '加入選課方案、設定 AI學習系統細項' if cls else '設定課程、功能、等級與日期' }}，開通後立即生效{% endif %}</li>
+    <li class="{{ 'now' if to_check }}"><b>② 管理者檢查</b>{% if to_check %}{{ status }}{% else %}開通後確認內容是否正確，不影響學生使用{% endif %}</li>
 </ol>
+{% elif st.status == 'active' and st.check_state == 'ok' %}<p class="muted">{{ icon('check-circle') }} {{ st.checked_by or '' }} 已於 {{ st.checked_at | twtime('%Y/%m/%d %H:%M') if st.checked_at else '' }} 檢查無誤</p>
 {% endif %}
 
 {% set ro = staff_readonly() %}
@@ -148,10 +146,10 @@
     {% endif %}
 </div>
 {% endif %}
-{% if st.status == 'review' and check %}
+{% if to_check and check %}
 <div class="plan" id="plan">
     <h2>{{ icon('check-circle') }} 核對報名方案</h2>
-    <p class="muted" style="margin:0 0 12px">以下對照學生註冊時選的報名方案與校區工作人員設定的開通內容，請與報名選課系統、繳費紀錄比對後再核准。</p>
+    <p class="muted" style="margin:0 0 12px">以下對照學生註冊時選的報名方案與校區工作人員設定的開通內容，請與報名選課系統、繳費紀錄比對。</p>
     <div class="plan-grid">
         <div>
             <h3>學生報名的方案</h3>
@@ -170,8 +168,7 @@
     {% if check.extra %}<p class="warnline">{{ icon('alert') }} 開通了學生未報名的 <b>{{ check.extra | join('、') }}</b>，請確認是否另有購買。</p>{% endif %}
     {% if st.staff_note %}<div class="note"><b>工作人員備註：</b>{{ st.staff_note }}</div>{% endif %}
     {% if is_admin and not ro %}
-    <label class="confirm"><input type="checkbox" name="plan_checked" value="1"> 已核對學生報名的方案，與開通內容相符</label>
-    <div class="backbox"><input type="text" name="back_reason" maxlength="500" placeholder="方案不符時，請填寫退回原因後點選下方「退回校區重新設定」"></div>
+    <div class="backbox"><input type="text" name="back_reason" maxlength="500" placeholder="如需校區修正，請填寫原因後點選下方「請校區修正」"></div>
     {% endif %}
 </div>
 {% endif %}
@@ -246,19 +243,15 @@
         <span class="muted">唯讀帳號僅可瀏覽，無法開通或修改。</span>
         {% if st.status in ('active', 'demo') %}<a class="btn ghost" href="{{ url_for('dashboard', student_id=st.id) }}" target="_blank">{{ icon('eye') }} 預覽學生畫面</a>{% endif %}
     {% elif st.status == 'pending' %}
-        <button class="btn" name="action" value="submit">{{ icon('check-circle') }} {{ '開通選課系統（AI學習系統送交管理者核准）' if cls else '設定完成，送交管理者核准' }}</button>
+        <button class="btn" name="action" value="submit">{{ icon('check-circle') }} 開通</button>
         <button class="btn ghost" name="action" value="save">暫存</button>
         <span class="sp"></span>
         <button class="btn danger" name="action" value="reject" formnovalidate onclick="return confirm('確定退回此申請？學生將看到「申請未通過」。')">退回申請</button>
-    {% elif st.status == 'review' %}
-        {% if is_admin %}<button class="btn" name="action" value="approve">{{ icon('check-circle') }} 核准開通</button>
-        {% else %}<span class="muted">{{ '選課系統已可使用；AI學習系統已送交管理者核准。' if st.cls_ok_at else '已送交管理者核准，核准後學生方可使用。' }}</span>{% endif %}
-        <button class="btn ghost" name="action" value="save">儲存修改</button>
-        {% if is_admin %}<button class="btn ghost" name="action" value="send_back" formnovalidate>退回校區重新設定</button>{% endif %}
-        <span class="sp"></span>
-        <button class="btn danger" name="action" value="reject" formnovalidate onclick="return confirm('確定退回此申請？學生將看到「申請未通過」。')">退回申請</button>
     {% elif st.status == 'active' %}
-        <button class="btn" name="action" value="save">{{ icon('check-circle') }} 儲存</button>
+        {% if to_check and is_admin %}<button class="btn" name="action" value="checked">{{ icon('check-circle') }} 檢查無誤</button>
+        <button class="btn ghost" name="action" value="save">儲存修改</button>
+        <button class="btn ghost" name="action" value="ask_fix" formnovalidate>請校區修正</button>
+        {% else %}<button class="btn" name="action" value="save">{{ icon('check-circle') }} 儲存</button>{% endif %}
         <a class="btn ghost" href="{{ url_for('dashboard', student_id=st.id) }}" target="_blank">{{ icon('eye') }} 預覽學生畫面</a>
         <span class="sp"></span>
         <button class="btn danger" name="action" value="disable" formnovalidate onclick="return confirm('確定停用？學生將無法登入使用。')">停用帳號</button>

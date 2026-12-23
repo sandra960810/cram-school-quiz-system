@@ -1,11 +1,11 @@
-"""檢查學生帳號「兩階段核准」與諮詢表單校區必填（2026-12 使用者要求）。
+"""檢查學生帳號「校區開通、管理者事後檢查」與諮詢表單校區必填（2026-12 使用者要求）。
 
 用法：python tools/check_two_step_approval.py
 
 - 資料庫、工作人員帳號檔（admin.json）、諮詢名單（leads.db）都用暫存的，不會動到真的資料
-- 兩階段核准：①校區工作人員設定好開通內容 →「送交管理者核准」（status=review），學生仍不能用
-  ②管理者看得到學生報名的方案和開通內容的核對表，沒勾「已核對」不能核准；勾了才變 active；
-  工作人員不能自己核准、未經校區設定的申請管理者也不能直接核准；管理者可以退回校區重新設定
+- 校區工作人員設定好按「開通」→ 學生馬上可以用（status=active），同時列入「待檢查」（check_state=todo）；
+  管理者看得到報名方案和開通內容的核對表，按「檢查無誤」結案；開錯可以「請校區修正」（學生仍可使用），
+  校區改好存檔後回到待檢查。工作人員不能標檢查無誤；以前等核准（review）的申請啟動時改成已開通、待檢查
 - 諮詢表單（首頁、/contact）沒選校區送不出去，選了才存進名單；迷你模考解鎖也一樣
 全部通過會印出「全部通過」，有錯會列出哪一項失敗。
 """
@@ -96,20 +96,12 @@ def form(action, **extra):
 
 amy, boss = client_as('amy'), client_as('boss')
 
-print('第一階段：校區工作人員設定')
+print('校區工作人員開通')
 html = amy.get(f'/admin/students/{sid}').get_data(as_text=True)
-check('value="submit"' in html and '送交管理者核准' in html, '待校區設定的申請有「設定完成，送交管理者核准」按鈕')
-check('value="approve"' not in html, '這時沒有直接開通的按鈕')
-r = amy.post(f'/admin/students/{sid}', data=form('approve'))
-check(r.status_code == 403 and student().status == 'pending', '工作人員直接送「核准」被擋下（403）')
-r = boss.post(f'/admin/students/{sid}', data=form('approve', plan_checked='1'))
-check(student().status == 'pending' and '須先由校區工作人員完成開通設定' in r.get_data(as_text=True),
-      '管理者也不能跳過校區設定直接核准')
-r = amy.post(f'/admin/students/{sid}', data=form('submit'))
-s = student()
-check(r.status_code == 302 and s.status == 'review', '送交後狀態變成「待管理者核准」')
-check(s.staff_ok_at is not None and 'amy' in (s.staff_ok_by or ''), '記下是誰、什麼時候送出')
-check(any('送交管理者核准' in a for a, _t in logged), '寫進操作紀錄')
+check('value="submit"' in html and '核准' not in html, '待校區設定的申請有「開通」按鈕，不再提到核准')
+check('value="checked"' not in html, '還沒開通時沒有「檢查無誤」')
+check(boss.post(f'/admin/students/{sid}', data=form('checked')).status_code == 403 and student().status == 'pending',
+      '還沒開通的申請不能標檢查無誤')
 import accounts  # noqa: E402
 lg = app.test_client()
 with app.app_context():
@@ -117,46 +109,57 @@ with app.app_context():
 with lg.session_transaction() as ss:
     ss['student_id'], ss['student_pw'] = sid, pw
 r = lg.get(f'/dashboard/{sid}')
-check(r.status_code in (302, 303) and 'status' in r.headers.get('Location', ''), '學生這時還不能用（導到帳號狀態頁）')
-html = lg.get('/account/status').get_data(as_text=True)
-check('等待核准' in html, '學生的帳號狀態頁顯示「校區已完成設定，等待核准」')
+check(r.status_code in (302, 303) and 'status' in r.headers.get('Location', ''), '開通前學生不能用（導到帳號狀態頁）')
+check('申請已送出' in lg.get('/account/status').get_data(as_text=True), '帳號狀態頁顯示申請已送出')
+r = amy.post(f'/admin/students/{sid}', data=form('submit'))
+s = student()
+check(r.status_code == 302 and s.status == 'active' and s.approved_at is not None, '校區按「開通」後直接變成已開通')
+check(s.check_state == 'todo', '同時列入待檢查')
+check(s.staff_ok_at is not None and 'amy' in (s.staff_ok_by or ''), '記下是誰、什麼時候開通')
+check(any('校區開通學生' in a for a, _t in logged), '寫進操作紀錄')
+check(lg.get(f'/dashboard/{sid}').status_code == 200, '學生馬上可以進選擇考試頁')
+check(lg.get(f'/dashboard/{sid}/toeic').status_code == 200 and lg.get(f'/vocab-quiz/{sid}').status_code == 200,
+      '還沒檢查前 AI學習系統的功能就能用')
 
 print('列表分頁')
 html = amy.get('/admin/students?tab=review').get_data(as_text=True)
-check('兩階段檢查' in html and '待管理者核准' in html, '「待管理者核准」分頁列出這位學生')
-html = amy.get('/admin/students?tab=pending').get_data(as_text=True)
-check('兩階段檢查' not in html, '不再出現在「待校區設定」')
-html = amy.get('/admin/').get_data(as_text=True)
-check('學生待管理者核准' in html, '後台首頁顯示待管理者核准人數')
+check('兩階段檢查' in html and '待檢查' in html and '待管理者核准' not in html, '「待檢查」分頁列出這位學生')
+check('兩階段檢查' in amy.get('/admin/students?tab=active').get_data(as_text=True), '「已開通」分頁也有')
+check('兩階段檢查' not in amy.get('/admin/students?tab=pending').get_data(as_text=True), '不再出現在「待校區設定」')
+check('學生開通待檢查' in boss.get('/admin/').get_data(as_text=True), '管理者的後台首頁提醒待檢查')
+check('學生開通待檢查' not in amy.get('/admin/').get_data(as_text=True), '工作人員首頁不顯示待檢查（不是他們要做的）')
 
-print('第二階段：管理者核對方案')
+print('管理者檢查')
 html = amy.get(f'/admin/students/{sid}').get_data(as_text=True)
-check('value="approve"' not in html and '已送交管理者核准' in html, '工作人員看不到核准按鈕')
+check('value="checked"' not in html and '待管理者檢查' in html, '工作人員看不到「檢查無誤」按鈕')
+check(amy.post(f'/admin/students/{sid}', data=form('checked')).status_code == 403 and student().check_state == 'todo',
+      '工作人員直接送「檢查無誤」被擋下（403）')
 html = boss.get(f'/admin/students/{sid}').get_data(as_text=True)
 check('核對報名方案' in html and '學生報名的方案' in html and '多益全方位' in html, '管理者看到學生報名的方案')
 check('校區設定的開通內容' in html and '與報名相符' in html and '2027-06-30' in html, '並列出校區設定的開通內容與日期')
-check('name="plan_checked"' in html and 'value="approve"' in html, '有「已核對」勾選與核准按鈕')
-r = boss.post(f'/admin/students/{sid}', data=form('approve'))
-check(student().status == 'review' and '請先核對學生報名的方案' in r.get_data(as_text=True), '沒勾「已核對」不能核准')
+check('value="checked"' in html and 'value="ask_fix"' in html, '有「檢查無誤」與「請校區修正」按鈕')
 
-print('方案不符的提醒與退回')
-r = boss.post(f'/admin/students/{sid}', data=form('save', toeic__on='', ielts__on='1', ielts__opt__learn='1'))
+print('方案不符的提醒與請校區修正')
+boss.post(f'/admin/students/{sid}', data=form('save', toeic__on='', ielts__on='1', ielts__opt__learn='1'))
+check(student().check_state == 'todo', '管理者只存修改：仍在待檢查')
 html = boss.get(f'/admin/students/{sid}').get_data(as_text=True)
 check('學生報名了 <b>多益</b>，但未開通' in html, '報名多益卻沒開多益：顯示提醒')
 check('開通了學生未報名的 <b>雅思</b>' in html, '開了沒報名的雅思：顯示提醒')
-r = boss.post(f'/admin/students/{sid}', data=form('send_back', back_reason='報名的是多益'))
+check(amy.post(f'/admin/students/{sid}', data=form('ask_fix')).status_code == 403, '工作人員不能用「請校區修正」')
+boss.post(f'/admin/students/{sid}', data=form('ask_fix', back_reason='報名的是多益'))
 s = student()
-check(s.status == 'pending' and '報名的是多益' in (s.staff_note or ''), '管理者退回校區：回到待校區設定、原因寫進備註')
-r = amy.post(f'/admin/students/{sid}', data=form('send_back'))
-check(r.status_code == 403, '工作人員不能用「退回校區」')
-amy.post(f'/admin/students/{sid}', data=form('submit'))
-check(student().status == 'review', '校區重新設定後再送出')
-r = boss.post(f'/admin/students/{sid}', data=form('approve', plan_checked='1'))
+check(s.status == 'active' and s.check_state == 'fix' and '報名的是多益' in (s.staff_note or ''), '請校區修正：學生仍是已開通、原因寫進備註')
+check(lg.get(f'/dashboard/{sid}').status_code == 200, '等待修正時學生照樣可以用')
+check('學生開通待校區修正' in amy.get('/admin/').get_data(as_text=True), '工作人員的後台首頁提醒待修正')
+amy.post(f'/admin/students/{sid}', data=form('save'))
+check(student().check_state == 'todo', '校區修正存檔後回到待檢查')
+boss.post(f'/admin/students/{sid}', data=form('checked'))
 s = student()
-check(s.status == 'active' and s.approved_at is not None, '勾「已核對」後核准：學生開通')
-check(any('核准開通' in a for a, _t in logged), '核准寫進操作紀錄')
-r = lg.get(f'/dashboard/{sid}')
-check(r.status_code == 200, '學生可以進選擇考試頁')
+check(s.status == 'active' and s.check_state == 'ok' and 'boss' in (s.checked_by or ''), '管理者按「檢查無誤」：結案並記下是誰')
+check(any('檢查無誤' in a for a, _t in logged), '檢查寫進操作紀錄')
+check(f'/admin/students/{sid}"' not in boss.get('/admin/students?tab=review').get_data(as_text=True), '檢查完不再出現在「待檢查」')
+amy.post(f'/admin/students/{sid}', data=form('save'))
+check(student().check_state == 'ok', '檢查完之後的一般修改不會重新列入')
 
 print('諮詢表單：校區必填')
 

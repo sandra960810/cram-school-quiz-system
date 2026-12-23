@@ -404,11 +404,12 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 工作人員用自己的帳號密碼登入後台，`/admin`（＝`/admin/students`）是審核開通頁：依學生買的課，每個考試勾「開通」、功能、等級
   （韓檢 1～6 級、日檢 N5～N1）、開通日期、課程開始日、課程結束日。日檢的項目是「A 單字學習與測驗」與「B 模考」（日檢模擬考）。
   托福可開單字庫、背單字神器、模擬考；可以加開一般英文、零基礎給學生。也能改學生資料、重設密碼、退回、停用
-- **兩階段核准**（2026-12-15 使用者要求「一個是校區工作人員先設定好開通，另一個是管理者核准，但要核對他報名的方案」）：
-  ①`pending`（待校區設定）：校區工作人員勾好開通內容，按「設定完成，送交管理者核准」（`action=submit`）→ `review`（待管理者核准），記 `Student.staff_ok_at`／`staff_ok_by`，學生仍不能用（帳號狀態頁寫「校區已完成設定，等待核准」）；
-  ②`review`：審核頁最上面「核對報名方案」（`accounts.plan_check`：學生報名課程 vs 開通內容，報名了沒開、開了沒報名都標提醒，一般英文、零基礎算加開），
-  **只有管理者**、勾「已核對學生報名的方案」才能「核准開通」（`action=approve` → `active`，伺服器也擋）；不符可「退回校區重新設定」（`send_back`，回 pending、原因寫進備註）。
-  pending 的申請管理者也不能跳過第一步直接核准。**只有 AI學習系統需要管理者二次核對**（2026-12-17 使用者要求）：排課選課看得到時，校區按「開通選課系統」後選課系統立即生效（`Student.cls_ok_at`，`accounts.cls_usable`：學生可登入、選課，AI 功能 `features_for` 在 active 前一律關閉，選擇考試頁一行說明待核准）；沒開任何 AI 課程就直接 active，有開才進 review 等管理者核准；管理者退回只退 AI 設定，選課照樣可用。後台列表分頁「待校區設定／待管理者核准／已開通／退回停用示範」，首頁顯示兩種人數。檢查 `python tools/check_two_step_approval.py`
+- **校區開通、管理者事後檢查**（2026-12-23 使用者要求「待管理者核准改成待檢查，各區專員開通後就開通、學員可以直接使用，但我們還要檢查一下有沒有開對而已」，**取代 12-15 的「兩階段核准」與 12-17 的「AI學習系統要管理者核准才能用」**）：
+  ①`pending`（待校區設定）：校區工作人員勾好開通內容，按「開通」（`action=submit`）→ 直接 `active`，學生馬上可以用選課系統與 AI學習系統，記 `Student.staff_ok_at`／`staff_ok_by`；
+  ②有開 AI 課程的同時列入「待檢查」（`Student.check_state='todo'`；沒開 AI 課程的不用檢查）。審核頁最上面「核對報名方案」（`accounts.plan_check`：學生報名課程 vs 開通內容，報名了沒開、開了沒報名都標提醒）。
+  **只有管理者**能按「檢查無誤」（`action=checked` → `ok`，記 `checked_at`／`checked_by`，伺服器也擋），開錯可直接改，或「請校區修正」（`ask_fix` → `fix`，原因寫進備註，**學生仍可使用**），校區存檔後回到 `todo`。
+  後台列表分頁「待校區設定／待檢查／已開通／退回停用示範」（待檢查的學生在「已開通」也看得到；網址仍是 `tab=review`，條件一律用 `accounts.check_filter()`／`needs_check()`）；首頁待辦：管理者看「學生開通待檢查」，工作人員看「學生開通待校區修正」。
+  `status='review'` 已不使用（啟動時舊的自動改成已開通＋待檢查）。**不要改回要核准才能用**。下文提到「兩階段核准／待管理者核准」的都以這段為準。檢查 `python tools/check_two_step_approval.py`
 - **各校區工作人員只看得到該校區的學生**（2026-12-15 使用者要求「包含AI學習系統的開通，各校區的工作人員只能看到該校區學生的申請」）：`admin.student_campuses()` 回傳帳號可看的校區（None＝全部），`admin.campus_ok(校區)` 判斷單一學生。
   預設照帳號的任職校區（工作人員、唯讀人員；申請時填的 `campus`），沒填任職校區或填「線上」、管理者、擁有者看全部；擁有者在 `/admin/staff` 每個帳號的「學生校區」改成全部或某一校區（帳號的 `student_campuses`，`[]`＝明確設定全部）。
   套用在學生審核列表、分頁件數、審核頁（別校區 404）、預覽學生畫面、刪除垃圾註冊、後台首頁待辦件數，以及排課選課的學員列表、學員頁、舊系統學員（`classes.branch_ok`，班別名稱「台北站前校」等由 `campus_of` 換成簡稱）。
@@ -877,7 +878,7 @@ python tools/check_student_login.py      # 檢查學生電子郵件登入、沒�
 python tools/check_login_lock.py         # 檢查輸錯鎖定不會同一個網路一起被鎖、走錯入口的提示
 python tools/check_register_spam.py      # 檢查擋機器人註冊與後台刪除垃圾註冊（真實學生不能被誤判）
 python tools/check_staff_approval.py     # 檢查工作人員／教師帳號申請與開通審核
-python tools/check_two_step_approval.py  # 檢查學生兩階段核准（校區設定→管理者核對方案）與諮詢表單校區必填
+python tools/check_two_step_approval.py  # 檢查學生開通流程（校區開通→管理者事後檢查）與諮詢表單校區必填
 python tools/check_classes.py            # 檢查排課選課扣課系統（點名扣堂、雲端補課、和 AI學習系統同步）
 python tools/check_staff_hr.py           # 檢查打卡區（建檔、加密、GPS 打卡、公告簽名、排班審核、權限）
 python app.py                            # 開發時本機起 server（正式網站在雲端主機，部署用 deploy/update.sh）

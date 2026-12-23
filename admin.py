@@ -1002,10 +1002,13 @@ def home():
         n = sq.filter_by(status='pending').count()
         if n:
             todos.append(('users', '學生待校區設定', n, url_for('admin.students', tab='pending')))
-        n = sq.filter_by(status='review').count()
+        n = sq.filter(accounts.check_filter(('fix',))).count()
         if n:
-            todos.append(('shield', '學生待管理者核准', n, url_for('admin.students', tab='review')))
+            todos.append(('users', '學生開通待校區修正', n, url_for('admin.students', tab='review')))
         if me.get('role') == 'admin':
+            n = sq.filter(accounts.check_filter(('todo',))).count()
+            if n:
+                todos.append(('shield', '學生開通待檢查', n, url_for('admin.students', tab='review')))
             n = sum(u.get('status') == 'pending' for u in _load_users().values())
             if n:
                 todos.append(('user', '工作人員／教師帳號待開通', n, url_for('admin.staff_review', username=next_pending_staff())))
