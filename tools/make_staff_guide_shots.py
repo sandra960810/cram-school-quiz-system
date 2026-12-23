@@ -144,10 +144,6 @@ with classes.Tx() as c:
             v = c.execute("INSERT INTO cloud_videos (subject_id, ep, title, kind, url, series_id, created_at) VALUES (?,?,?,'link',?,?,?)",
                           (sub, i + 1, title, f'https://www.youtube.com/watch?v=demo000000{i}', sr, STAMP)).lastrowid
             c.execute("INSERT INTO cloud_handouts (video_id, file, name, created_at) VALUES (?,'demo.pdf',?,?)", (v, f'第 {i + 1} 單元講義.pdf', STAMP))
-    long_ser = c.execute("INSERT INTO cloud_series (subject_id, title, teacher, level, category, created_at) VALUES (1, '會話進階', '示範老師 1', '中級', '英文', ?)",
-                         (STAMP,)).lastrowid        # 多支影片合成一支的示範（說明在 templates/admin/cloud_guide.html）
-    long_vid = c.execute("INSERT INTO cloud_videos (subject_id, ep, title, kind, url, series_id, created_at) VALUES (1,1,'第 1～3 課','link',?,?,?)",
-                         ('https://youtu.be/demo0000009', long_ser, STAMP)).lastrowid
 rows = [classes.course(i) for i in mine]
 with classes.Tx() as c:
     for n, co in enumerate(rows):
@@ -214,24 +210,6 @@ with staff.session_transaction() as s:
 # ---------------------------------------------------------------- 要拍的畫面
 # 名稱：(誰的畫面 s 學生手機／w 工作人員電腦／o 未登入手機, 網址, 要圈的地方, 其他設定)
 # 設定：click 依序點、hide 藏掉哪些元素（讓重點排得進同一張圖）、top 捲到哪個元素（gap 上方留多少）、h 畫面高度、js 先執行的程式、main 只留右側內容
-# yt：剪輯頁用示範播放器代替 YouTube（不連網），影片長度是秒數；pre 在 click 之前先執行
-FAKE_YT = '''window.YT = {Player: function (el, o) {
-  var s = this, t = 0; if (typeof el === 'string') el = document.getElementById(el);
-  var f = document.createElement('div'); f.textContent = '示範影片';
-  f.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px';
-  el.replaceWith(f);
-  s.getPlayerState = () => 2; s.getCurrentTime = () => t; s.getDuration = () => 16200; s.isMuted = () => true; s.getIframe = () => f;
-  s.mute = s.unMute = s.setPlaybackRate = s.playVideo = s.pauseVideo = () => {}; s.seekTo = x => { t = x; };
-  setTimeout(() => { o.events.onReady(); o.events.onStateChange({data: 2}); }, 50);
-}}; window.onYouTubeIframeAPIReady();'''
-CUT_AT = """for (const t of ['1:32:10', '1:40:00', '3:05:00']) {
-  const n = document.querySelector('#ec-now'); n.value = t; n.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
-  n.dispatchEvent(new Event('change', {bubbles: true})); document.querySelector('#ec-cut').click();
-}"""
-CUT_DEL = CUT_AT + """
-[...document.querySelectorAll('.ec-row')][1].querySelectorAll('button').forEach(b => b.textContent === '刪除這段' && b.click());"""
-TITLES = """document.querySelector('input[value=many]').click();
-document.querySelectorAll('.ec-row .ttl').forEach((e, i) => { e.value = '第 ' + (i + 1) + ' 課'; e.dispatchEvent(new Event('input', {bubbles: true})); });"""
 SHOTS = {
     'login': ('o', '/login', ['input[type=email], input[inputmode=email]', 'a[href*="/forgot"]', 'a[href*="/register"]'], {'h': 760}),
     'home': ('s', f'/dashboard/{SID}', ['a.exam-card', '.report-box', '.as-tabs', '.as-bar .gd-help'],
@@ -267,19 +245,6 @@ SHOTS = {
     'cls_plans': ('s', f'/classes/{SID}/profile', ['.sa-seg', '.pt-p'], {'hide': '.stop-notice'}),
     'cls_hist': ('s', f'/classes/{SID}/profile#hist', ['#hist .cx-log'], {'js': 'scrollTo(0, 0)', 'hide': '.stop-notice'}),
     'cls_leave': ('s', f'/classes/{SID}/profile#leave', ['#leave input[type=date]', '#leave .cx-btn'], {'hide': '.stop-notice'}),
-    # 雲端課程影片上架流程（工作人員畫面，說明在 templates/admin/cloud_guide.html）；cls_vid_done 會真的存檔，要放最後
-    'cls_vid_add': ('w', f'/admin/classes/cloud?series={long_ser}', ['#add-form [name=series_id]', '#add-form [name=title]', '#add-form [name=url]', '#add-form button.go'],
-                    {'pre': "document.querySelector('#add-form').parentNode.open = true; document.querySelector('#add-form [name=title]').value = '第 1～3 課';"
-                            "document.querySelector('#add-form [name=url]').value = 'https://youtu.be/…'", 'h': 760, 'top': '#add-form', 'gap': 70, 'main': True,
-                     'hide': '#add-form > .grid:nth-of-type(n+5)'}),
-    'cls_vid_list': ('w', f'/admin/classes/cloud?series={long_ser}', [f'#u{long_vid} .acts a[href$="/cut"]'],
-                     {'h': 260, 'top': f'#u{long_vid}', 'gap': 110, 'main': True}),
-    'cls_vid_cut': ('w', f'/admin/classes/cloud/{long_vid}/cut', ['#ec-now', '#ec-cut', '.ec-h', '.ec-row:nth-child(2) .acts button:last-child', '#ec-undo'],
-                    {'yt': True, 'pre': CUT_AT, 'h': 1000, 'top': '.ec-view', 'gap': -180, 'main': True}),
-    'cls_vid_many': ('w', f'/admin/classes/cloud/{long_vid}/cut', ['.ec-row .ttl', 'label:has(input[value=many])', '#ec-save'],
-                     {'yt': True, 'pre': CUT_DEL + TITLES, 'h': 640, 'top': '#ec-list', 'gap': 20, 'main': True}),
-    'cls_vid_done': ('w', f'/admin/classes/cloud/{long_vid}/cut', ['.ca-unit .nm', '.ca-unit .ca-addh', '.ca-unit [value=down]'],
-                     {'yt': True, 'pre': CUT_DEL + TITLES, 'click': ['#ec-save'], 'h': 520, 'top': '.ca-unit', 'gap': 70, 'main': True}),
     'staff_list': ('w', '/admin/students?tab=pending', ['.side .sd-link.on', 'a[href*="tab=pending"]', f'.main a[href*="/students/{NEW}"]'], {'h': 540}),
     'staff_info': ('w', f'/admin/students/{NEW}', ['form .row2', 'form .row2 ~ .checks'], {'h': 640, 'top': 'form .panel', 'gap': 20, 'main': True}),
     'staff_open': ('w', f'/admin/students/{NEW}', ['.exam-tone-jlpt .switch', '.exam-tone-jlpt .body > .checks', '.exam-tone-jlpt .checks.lvl',
@@ -333,13 +298,8 @@ def main():
             if c:
                 ctx.add_cookies([{'name': 'session', 'value': c.get_cookie('session').value, 'url': base}])
             pg = ctx.new_page()
-            if o.get('yt'):
-                pg.route('**/iframe_api', lambda r: r.fulfill(body=FAKE_YT, content_type='text/javascript'))
             pg.goto(base + url)
             pg.wait_for_timeout(700)
-            if o.get('pre'):
-                pg.evaluate('() => {' + o['pre'] + '}')
-                pg.wait_for_timeout(300)
             for sel in o.get('click', []):
                 pg.locator(sel).first.click()
                 pg.wait_for_timeout(1200)
