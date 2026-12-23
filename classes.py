@@ -5113,7 +5113,7 @@ def cloud_cut(vid):
         return redirect(url_for('cls.cloud_admin', series=v['series_id'] or ''))
     if request.method == 'GET':
         return render_template('classes/cloud_cut.html', v=v, cuts=cuts_of(v), yt=youtube_id(v['url']) if v['kind'] == 'link' else '',
-                               max_segs=CUT_MAX_SEGS)
+                               max_segs=CUT_MAX_SEGS, tc=fmt_tc)
     try:
         dur = int(request.form.get('dur', ''))
         segs = [(int(x['s']), int(x['e']), str(x.get('title') or '').strip()[:100]) for x in json.loads(request.form.get('segs', ''))]

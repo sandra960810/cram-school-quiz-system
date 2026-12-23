@@ -7,6 +7,7 @@
     function $(id) { return document.getElementById(id); }
     var dur = 0, B = [], S = [], sel = 0, undo = [], dirty = false;
     var pos = 0, want = false, preview = false, seekAt = 0, stopAt = 0;
+    var inKeep = false;      // 正在播保留的段落：播到刪除的段落就跳過，和學生看到的一樣（游標自己移進刪除的段落則照常播放，方便檢查）
     var line = $('ec-line'), scroll = $('ec-scroll'), msg = $('ec-msg'), nowBox = $('ec-now'), form = $('ec-form');
 
     function fmt(s) {
@@ -31,6 +32,7 @@
         if (fv.readyState >= 1) begin(fv.duration);
         fv.addEventListener('play', function () { want = true; });
         fv.addEventListener('pause', function () { want = false; });
+        fv.addEventListener('seeking', function () { if (dur) inKeep = S[at(fv.currentTime)].keep; });
         fv.addEventListener('seeked', function () { pos = fv.currentTime; head(); });
         fv.addEventListener('error', function () { say('影片檔無法播放，請確認檔案。'); });
     } else {
@@ -64,7 +66,7 @@
         s.onerror = function () { say('無法連線到 YouTube，請重新整理頁面。'); };
         document.head.appendChild(s);
     }
-    function seek(t) { pos = clamp(t, 0, dur); seekAt = Date.now(); if (pl) pl.seek(Math.min(pos, dur - 0.1)); head(true); }
+    function seek(t) { pos = clamp(t, 0, dur); seekAt = Date.now(); inKeep = S[at(pos)].keep; if (pl) pl.seek(Math.min(pos, dur - 0.1)); head(true); }
     function play(on) { if (!pl || !dur) return; want = on; if (on) { seekAt = 0; pl.play(); } else { stopAt = 0; pl.pause(); } head(); }
 
     // ---- 初始：把已存的起訖與剪掉的段落還原成切點 ----
@@ -82,18 +84,19 @@
         sel = Math.max(0, S.findIndex(function (x) { return x.keep; }));
         draw(); seek(B[sel]);
         setInterval(tick, 100);
+        if (root.dataset.view) $('ec-prev').click();      // 從單元清單按「預覽」進來：直接播剪輯結果
     }
 
     function tick() {
         if (!want || Date.now() - seekAt < 700) return;
         pos = clamp(pl.now(), 0, dur);
         if (stopAt && pos >= stopAt) { var t = stopAt; play(false); seek(t); return; }
-        if (preview) {
-            var i = at(pos);
-            if (!S[i].keep) {
-                var j = i; while (j < S.length && !S[j].keep) j++;
-                if (j === S.length) { preview = false; play(false); } else seek(B[j]);
-            }
+        var i = at(pos);
+        if (S[i].keep) inKeep = true;
+        else if (!stopAt && (preview || inKeep)) {
+            var j = i; while (j < S.length && !S[j].keep) j++;
+            if (j === S.length) { preview = false; play(false); seek(B[S.findIndex(function (x) { return x.keep; })]); return; }      // 播完回到開頭
+            seek(B[j]);
         }
         if (pos >= dur - 0.2) { preview = false; play(false); }
         head(true);
