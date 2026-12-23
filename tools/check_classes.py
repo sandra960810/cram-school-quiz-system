@@ -475,7 +475,7 @@ check(r.status_code == 200 and '課表資訊' in body(r) and '測試會話' in b
 r = stu.get(f'/classes/{st_id}/profile')
 check(r.status_code == 200 and '個人資料' in body(r) and '剩' in body(r) and '扣課紀錄' in body(r), '學生「個人資料」頁有方案、剩餘堂數、扣課紀錄')
 r = stu.get(f'/classes/{st_id}/pick')
-check('上課方式' in body(r) and '週曆' in body(r) and 'name="c_' in body(r) and '可選科目' in body(r) and '各方案剩餘堂數' in body(r) and '剩餘總堂數' not in body(r), '選課系統：清單／週曆、上課方式篩選，並各方案分開顯示剩餘堂數')
+check('上課方式' in body(r) and '週曆' in body(r) and 'name="c_' in body(r) and '可選科目' in body(r) and '方案與堂數' in body(r) and '剩餘總堂數' not in body(r), '選課系統：清單／週曆、上課方式篩選，並各方案分開顯示剩餘堂數')
 for lb in ('個人資料', '課程', '選課系統', '雲端課程'):
     check(lb in body(stu.get(f'/classes/{st_id}')), f'學生選單有「{lb}」')
 _home = body(stu.get(f'/dashboard/{st_id}'))
