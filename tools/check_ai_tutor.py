@@ -282,6 +282,25 @@ check(r.get_json()['cached'] is True and len(calls) <= 1, '同一個字別的學
 html = client.get(f'/learn/{SID}/theme/{site.theme_key_of(words[0])}/word/{wids[0]}').get_data(as_text=True)
 check('AI 記憶法' in html and 'ai_tutor.js' in html, '單字卡有 AI 記憶法按鈕')
 
+for lang, good, bad in (('ja', '友だちと約束をした。', 'I kept my promise.'), ('ko', '친구와 약속이 있어요.', 'I have a plan.'),
+                        (None, 'He kept his promise.', '約束をした。')):
+    check(ai_tutor._example_ok(good, lang) and not ai_tutor._example_ok(bad, lang), f'{ai_tutor.LANG_NAME[lang]}例句的語言判斷')
+if not REAL:
+    from types import SimpleNamespace as NS
+    jv = NS(word='約束', reading='やくそく', pos='名詞', meaning='約定', meaning_en='', sentence='', category='JLPT')
+    replies = []
+
+    def fake_word(system, message, schema, **kw):
+        return {'mnemonic': '口訣', 'example': {'sentence': replies.pop(0), 'zh': '譯'}}, 'fake-model'
+    keep, writing_bank.ask_json = writing_bank.ask_json, fake_word
+    with app.app_context():
+        me, jx = NS(id=SID), {'name': '日檢', 'lang': 'ja'}
+        replies[:] = ['I promise.', '約束を守る。']
+        check(ai_tutor.make_word_help(me, jv, jx)['example']['sentence'] == '約束を守る。', '日檢例句寫成英文時會重問一次')
+        replies[:] = ['I promise.', 'I promise.']
+        check(ai_tutor.make_word_help(me, jv, jx)['example']['sentence'] == '', '重問還是英文就不顯示例句')
+    writing_bank.ask_json = keep
+
 print('9. 主選單、沒有金鑰、次數上限')
 html = client.get(f'/dashboard/{SID}').get_data(as_text=True)
 check('學習報告' in html and 'AI 學習教練' not in html, '選擇考試頁（主頁）有學習報告，不另開 AI 區')

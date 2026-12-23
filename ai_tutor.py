@@ -950,7 +950,7 @@ def make_report(student, exam):
 # 2026-12 使用者要求「AI 記憶法的內容太複雜，要簡單一點」：只留一句口訣和一個例句（字的組成、同家族的字在單字卡上已經有）
 WORD_SCHEMA = _obj({
     'mnemonic': {'type': 'string', 'description': '幫台灣學生記住這個字的一句話，繁體中文 35 字內。有提供字根就用字根說明；沒有就用一個具體情境或常見搭配詞帶出意思，不要硬拆字或湊諧音'},
-    'example': _obj({'sentence': {'type': 'string', 'description': '一個簡短的新例句（和課本例句不同、程度符合考試，英文 12 字內）'},
+    'example': _obj({'sentence': {'type': 'string', 'description': '用這個單字的語言寫一個簡短的新例句（英文單字寫英文、日文單字寫日文、韓文單字寫韓文），句子裡一定要用到這個單字，和課本例句不同、程度符合考試'},
                      'zh': {'type': 'string', 'description': '例句的中文翻譯'}}),
 })
 
@@ -961,9 +961,20 @@ How to write the mnemonic:
 - For Japanese or Korean, you may use the kanji / hanja (漢字) of the word when it really has them.
 - Otherwise do NOT split the word into pieces and do NOT invent sound-alikes (諧音) in Mandarin or Taiwanese. Give one vivid everyday situation, or the most common collocation with its Chinese meaning, that makes the meaning stick.
 - Never claim that part of a word means something unless it is given or is Sino-Japanese / Sino-Korean 漢字 you are certain of.
+- Teach the FIRST Chinese meaning given in the message, not a rarer sense.
 - It must read naturally to a Taiwanese student.
+The example sentence MUST be written in {lang} (never in another language) and must contain the vocabulary item itself, used in that first meaning.
 Be brief: one short sentence for the mnemonic, one short example. No extra explanation.
 """
+
+
+def _example_ok(sentence, lang):
+    """例句是不是用該考試的語言寫的（曾經日檢、韓檢的例句整句變成英文）。"""
+    if lang == 'ja':
+        return bool(re.search(r'[\u3040-\u30ff]', sentence))
+    if lang == 'ko':
+        return bool(re.search(r'[\uac00-\ud7a3]', sentence))
+    return bool(re.search(r'[A-Za-z]', sentence)) and not re.search(r'[\u3040-\u30ff\uac00-\ud7a3]', sentence)
 
 
 def make_word_help(student, v, exam):
@@ -974,7 +985,14 @@ def make_word_help(student, v, exam):
     roots = word_roots.roots_of(v)
     if roots:
         msg += '字根字首（已人工查證）：' + '；'.join(roots)
-    data, model = ask(student.id, WORD_SYSTEM.format(exam=exam['name'], lang=LANG_NAME[lang]), msg, WORD_SCHEMA, quick=True)
+    msg += f'\n例句請用{LANG_NAME[lang]}寫。'
+    system = WORD_SYSTEM.format(exam=exam['name'], lang=LANG_NAME[lang])
+    data, model = ask(student.id, system, msg, WORD_SCHEMA, quick=True)
+    if not _example_ok(data['example']['sentence'], lang):
+        # 語言不對就再問一次；還是不對就不放例句，只留口訣
+        data, model = ask(student.id, system, msg + f'\n注意：例句一定要是{LANG_NAME[lang]}，不可以用其他語言。', WORD_SCHEMA, quick=True)
+        if not _example_ok(data['example']['sentence'], lang):
+            data['example'] = {'sentence': '', 'zh': ''}
     data['model'] = model
     return data
 
@@ -1035,7 +1053,7 @@ def api_word(student_id, vocab_id):
         return _fail('找不到這個字', 404)
     exam = next((e for e in exams.EXAMS if e['course'] == v.category), exams.current_exam())
     try:
-        res, hit = cached(f'word4:{v.category}:{v.word.lower()}', student.id, 'word',
+        res, hit = cached(f'word5:{v.category}:{v.word.lower()}', student.id, 'word',
                           lambda: make_word_help(student, v, exam))
     except RuntimeError as e:
         return _fail(str(e), 503)
