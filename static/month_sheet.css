@@ -255,3 +255,25 @@ body:not(.site) .mw-co input.ms-note.err { border-color: var(--bad); border-widt
 .mw-co .rm a.sync.jn { text-decoration: none; cursor: pointer; background: var(--campus-on); color: #fff; border-color: var(--campus-on); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .mw-co .rm a.sync.jn:hover { filter: brightness(1.1); }
 @media print { .mw-co .rm a.sync.jn { background: none; color: var(--campus-on); } }
+
+/* 編輯程度・教材（?view=info）：一門課一列；手機改成課名在上、兩個欄位在下 */
+.mi { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
+.mi h3 { margin: 0; padding: 8px 14px; font-size: 14px; background: var(--primary-50); border-bottom: 1px solid var(--line); }
+.mi-r + h3 { border-top: 1px solid var(--line); }
+.mi-r { display: grid; grid-template-columns: 104px minmax(0, 1.2fr) 170px minmax(0, 1.4fr); gap: 6px 14px; align-items: center; padding: 8px 14px; }
+.mi-r + .mi-r { border-top: 1px solid var(--line); }
+.mi-r .tm { font-size: 14px; font-weight: 700; white-space: nowrap; }
+.mi-r .nm { font-weight: 700; line-height: 1.35; }
+.mi-r .nm small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+.mi-r label { margin: 0; padding: 0; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mi-r label span { flex: 0 0 auto; font-size: 13px; color: var(--muted); }
+.mi-r input.ms-note { flex: 1; min-width: 0; margin: 0; font-size: 15px; padding: 8px 10px; border-color: var(--line); border-radius: 8px; background: #fff; }
+.mi-r input.ms-note:focus { border-color: var(--accent); }
+.mi-r input.ms-note.ok { border-color: var(--ok); }
+.mi-r input.ms-note.err { border-color: var(--bad); }
+@media (max-width: 760px) {
+    .mi-r { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); padding: 12px 14px; }
+    .mi-r .tm, .mi-r .nm { grid-column: 1 / -1; }
+    .mi-r label { flex-direction: column; align-items: stretch; gap: 3px; }
+    .mi-r input.ms-note { min-height: 44px; font-size: 16px; }
+}

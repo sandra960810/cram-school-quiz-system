@@ -121,6 +121,24 @@
 </script>
 {% endmacro %}
 
+{# 編輯程度・教材（2026-12-23 使用者要求「編輯課表要有程度」「每個課程的教材都要可以編輯」）：這個校區每門課一列，
+   直接在表上改、離開欄位自動儲存（和進度格同一支 script）；改的是課程設定，月課表、列印與課程頁一起更新 #}
+{% macro info(sheet, weekdays, level_choices) %}
+<div class="mi">
+    {% for sec in sheet %}
+    <h3>週{{ weekdays[sec.wd] }}</h3>
+    {% for row in sec.rows %}{% set co = row.co %}
+    <div class="mi-r">
+        <div class="tm">{{ co.start }}–{{ co.end }}</div>
+        <div class="nm"><a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a><small>{{ co.teacher if co.teacher != '—' else '老師未定' }}</small></div>
+        <label class="lv"><span>程度</span><input class="ms-note" type="text" value="{{ co.level or '' }}" maxlength="30" list="lv-list" autocomplete="off" placeholder="未設定" data-c="{{ co.id }}" data-f="level" aria-label="{{ co.name }} 程度"></label>
+        <label class="bk"><span>教材</span><input class="ms-note" type="text" value="{{ co.book or '' }}" maxlength="80" autocomplete="off" placeholder="未設定" data-c="{{ co.id }}" data-f="book" aria-label="{{ co.name }} 教材"></label>
+    </div>
+    {% endfor %}{% endfor %}
+    <datalist id="lv-list">{% for l in level_choices %}<option value="{{ l }}">{% endfor %}</datalist>
+</div>
+{% endmacro %}
+
 {% macro legend(levels, campuses=none) %}
 <div class="ms-legend">
     <span><i class="sw first"></i>新一期第 1 堂（可插班）</span>
