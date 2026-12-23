@@ -14,15 +14,22 @@
 .ec-state { margin-right: auto; color: var(--ink); font-size: 14px; }
 .ec-zoom input { width: 120px; padding: 0; }
 .ec-scroll { overflow-x: auto; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin: 6px 0; }
-.ec-line { position: relative; height: 92px; min-width: 100%; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.ec-line { position: relative; height: 98px; min-width: 100%; user-select: none; -webkit-user-select: none; cursor: pointer; }
 .ec-tick { position: absolute; top: 4px; font-size: 11px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; pointer-events: none; }
 .ec-tick:first-child { transform: none; }
+.ec-tick.out { opacity: .45; }
+.ec-total { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.ec-joint { position: absolute; top: 82px; font-size: 11px; color: var(--bad-ink); white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.ec-joint.l { transform: none; }
+.ec-gone { margin-top: 10px; }
+.ec-gone > summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 .ec-seg { position: absolute; top: 26px; height: 52px; box-sizing: border-box; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, #fff); border-radius: 6px;
     display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 13px; font-weight: bold; white-space: nowrap; }
-.ec-seg.off { background: repeating-linear-gradient(45deg, var(--bg), var(--bg) 6px, var(--line) 6px, var(--line) 8px); border-color: var(--line); color: var(--muted); font-weight: normal; }
 .ec-seg.on { box-shadow: inset 0 0 0 2px var(--primary); }
 .ec-h { position: absolute; top: 20px; width: 24px; height: 64px; margin-left: -12px; cursor: ew-resize; touch-action: none; z-index: 2; }
 .ec-h::after { content: ''; position: absolute; left: 9px; top: 2px; width: 6px; height: 60px; border-radius: 3px; background: var(--primary); }
+.ec-h.l { margin-left: 0; width: 18px; } .ec-h.l::after { left: 1px; }
+.ec-h.r { margin-left: -20px; width: 18px; } .ec-h.r::after { left: 11px; }
 .ec-ph { position: absolute; top: 18px; bottom: 6px; width: 2px; margin-left: -1px; background: var(--bad); z-index: 3; pointer-events: none; }
 .ec-ph::before { content: ''; position: absolute; top: -4px; left: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--bad); }
 .ec-row { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin-top: 8px; }
@@ -42,7 +49,7 @@
 #ec-smart-m { font-weight: bold; margin-top: 8px; }
 #ec-smart-m:empty { display: none; }
 #ec-smart-m.bad { color: var(--bad-ink); }
-.ec-wave { position: absolute; left: 0; top: 26px; width: 100%; height: 52px; opacity: .3; pointer-events: none; z-index: 1; }
+.ec-wave { position: absolute; left: 0; top: 0; width: 100%; height: 52px; opacity: .3; pointer-events: none; z-index: 1; }
 .ec-spot { position: absolute; top: 80px; height: 10px; min-width: 14px; border-radius: 4px; background: var(--bad); color: #fff; font: bold 9px/10px sans-serif; text-align: center; overflow: hidden; pointer-events: none; z-index: 1; }
 .ec-spot.keep { background: var(--muted); }
 #ec-found-l { max-height: 336px; overflow-y: auto; margin-top: 6px; }
@@ -77,7 +84,7 @@
             <div class="cx-muted">第 {{ v.ep }} 單元　{{ v.title }}{% if not v.active %} <span class="cx-chip">尚未上架，學生看不到</span>{% endif %}</div></div>
         <a class="cx-btn sm" href="{{ url_for('cls.cloud_admin', series=v.series_id or '') }}#u{{ v.id }}">‹ 返回雲端課程</a>
     </div>
-    <p class="cx-muted">把影片停在要剪的地方按「在這裡切開」，再刪除不要的段落。原始影片不會更動，隨時可以重新剪輯。</p>
+    <p class="cx-muted">把影片停在要剪的地方按「在這裡切開」，點選不要的段落再按「刪除選取的段落」；也可以拖曳段落的邊緣調整。時間軸與影片會立即更新，原始影片不會更動。</p>
 
     <div class="cx-card ec-smart">
         <div class="ec-smart-r">
@@ -97,24 +104,25 @@
     </div>
 
     <div class="ec-stage">
-        <div class="ec-view">{% if yt %}<div id="ec-yt"></div>{% else %}<video id="ec-file" controls playsinline preload="metadata" src="{{ url_for('cls.cloud_file_staff', vid=v.id) }}"></video>{% endif %}</div>
+        <div class="ec-view">{% if yt %}<div id="ec-yt"></div>{% else %}<video id="ec-file" playsinline preload="metadata" src="{{ url_for('cls.cloud_file_staff', vid=v.id) }}"></video>{% endif %}</div>
         <div class="ec-msg" id="ec-msg" role="status">影片載入中…</div>
         <div class="ec-bar">
             <button type="button" class="cx-btn sm" data-step="-10">−10 秒</button><button type="button" class="cx-btn sm" data-step="-1">−1 秒</button>
             <input class="now" id="ec-now" value="0:00" inputmode="text" autocomplete="off" aria-label="目前時間，可直接輸入後按 Enter">
+            <span class="ec-total" id="ec-total"></span>
             <button type="button" class="cx-btn sm" data-step="1">＋1 秒</button><button type="button" class="cx-btn sm" data-step="10">＋10 秒</button>
             <button type="button" class="cx-btn dark sm" id="ec-play">播放</button>
-            <button type="button" class="cx-btn sm" id="ec-prev">預覽剪輯結果</button>
         </div>
     </div>
 
     <div class="ec-zoom"><div class="ec-state" id="ec-state"><b>第 {{ v.ep }} 單元{% if v.title %}　{{ v.title }}{% endif %}</b>
         {% if v.t0 or v.t1 or cuts %}<span class="cx-chip ok">已剪輯</span> 學生只看到 {{ tc(v.t0 or 0) }}～{{ tc(v.t1) if v.t1 else '最後' }}{% if cuts %}，中間剪掉 {{ cuts|length }} 段{% endif %}
-        {% else %}<span class="cx-chip">尚未剪輯</span> 學生看到整支影片{% endif %}</div>
+        {% else %}<span class="cx-chip">尚未剪輯</span> 學生看到整支影片{% endif %} <span class="cx-chip warn" id="ec-dirty" hidden>有修改尚未儲存</span></div>
         <label for="ec-zoom">放大時間軸</label><input type="range" id="ec-zoom" min="0" max="5" step="0.25" value="0"></div>
     <div class="ec-scroll" id="ec-scroll"><div class="ec-line" id="ec-line"></div></div>
     <div class="ec-bar ec-cutbar">
         <button type="button" class="cx-btn go" id="ec-cut">{{ icon('scissors') }} 在這裡切開</button>
+        <button type="button" class="cx-btn" id="ec-del">刪除選取的段落</button>
         <button type="button" class="cx-btn" id="ec-head">從這裡開始（刪除前面）</button>
         <button type="button" class="cx-btn" id="ec-tail">到這裡結束（刪除後面）</button>
         <button type="button" class="cx-btn" id="ec-undo" disabled>復原</button>
