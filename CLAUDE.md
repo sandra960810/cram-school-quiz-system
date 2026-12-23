@@ -802,6 +802,16 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - **灰字加深、小字至少 14px**：`app_shell.py` 替學生端每頁加 `html.as-student`，規則在 `app_shell.css` 最前面（`--muted-strong`）
 - **電腦版每一頁上方都有分頁列**（`.as-dtabs`，`app_shell.py` 插入；作答、滑卡頁不放），手機分頁列目前所在頁是黑底圖示
 
+## 第一次操作的使用引導（guide.py）
+
+2026-12-23 使用者要求「AI學習系統第一次操作的功能要有使用引導」：
+
+- 學生第一次打開主頁與每個功能（單字庫、主題頁、滑卡、背單字神器、學發音、五十音、40 音、各科模擬考首頁、AI 弱點練習、學習報告、問 AI 老師…）時，自動一步一步圈出按鈕並說明；可「略過」、可「關閉所有引導」。每頁都有「使用引導」按鈕可以重看（手機是標題列的「?」）
+- 內容在 `guide.py` 的 `GUIDES`（每步一個 CSS 選擇器＋標題＋說明），`PAGES` 是頁面對應哪一份；畫面上沒有的元素自動跳過，沒開通的功能不會被介紹。由 `app_shell.inject` 插入 `static/guide.js`／`guide.css`，不用改樣板
+- 看過的紀錄在 `GuideSeen`（quiz.db，一人一個功能一筆，換裝置不重複）；示範帳號與工作人員預覽只記在瀏覽器
+- 作答中的測驗頁有計時，**不要放引導**，考試規則寫在模擬考首頁的引導
+- 改了學生頁面的 class／id 或新增功能頁時，要一起改 `guide.py`，並跑 `python tools/check_guide.py`
+
 ## 全站視覺與色系
 
 - **學習系統和官網同一套風格**（2026-11 使用者要求「測驗系統的設計直接跟官網風格一樣」，只改外觀、不動功能）：米白底、近黑字、細灰線、
@@ -884,6 +894,7 @@ python tools/check_school_mock.py --audio # 檢查官網迷你模考題庫，並
 python tools/make_toeic_audio.py         # 一次產生多益模擬考全部聽力錄音（平常網站會自己產生）
 python tools/check_mock_audio.py --fix   # 全科模擬考錄音逐句重新產生並比對（櫃台電腦跑，約 1 小時；雙擊 mock_audio_check.bat）
 python tools/check_ai_tutor.py           # 檢查 AI 學習教練（假 AI，不花錢；--real 用真金鑰）
+python tools/check_guide.py              # 檢查第一次操作的使用引導（改學生頁面的 class／id 後必跑）
 python tools/check_usage_term.py         # 檢查學生看得到的使用期限與到期提醒
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
 python tools/check_login_lock.py         # 檢查輸錯鎖定不會同一個網路一起被鎖、走錯入口的提示
