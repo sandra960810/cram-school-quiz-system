@@ -877,8 +877,8 @@ check(v1 and v1['kind'] == 'link' and v2 and v2['kind'] == 'file' and v2['size']
 check(not q1('SELECT 1 FROM cloud_videos WHERE subject_id=? AND ep IN (2, 3)', (sid['Reading'],)), '不是 https 的連結、不是影片的檔案被擋下')
 check(classes.embed_of(dict(v1)).startswith('https://www.youtube-nocookie.com/embed/abcdefghijk') and '1AbCdEf123GhIjKl456MnOpQr/preview' in classes.embed_of(dict(vr)),
       'YouTube、Google 雲端硬碟連結轉成內嵌播放')
-r = amy.get('/admin/classes/cloud')
-check('開場白' in body(r) and '上傳的影片' in body(r) and '雲端課程' in body(r), '後台列出影片，分頁有「雲端課程」')
+r = ''.join(body(amy.get(f"/admin/classes/cloud?series={x['series_id']}")) for x in (v1, v2))
+check('開場白' in r and '上傳的影片' in r and '雲端課程' in r, '後台列出影片，分頁有「雲端課程」')
 check(amy.get(f"/admin/classes/cloud/{v2['id']}/file").status_code == 200, '工作人員可以預覽上傳的影片')
 r = stu.get(f'/classes/{st_id}/cloud')
 check(r.status_code == 200 and '開場白' in body(r) and '未包含雲端課程' not in body(r), '方案沒有勾「可看雲端課程」也看得到影片清單')
@@ -895,7 +895,9 @@ amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'add', 'subj
                                        'file': (io.BytesIO(b'\x00' * 3000), 'Conversation_第8回_問路.mp4')}, content_type='multipart/form-data')
 v8 = q1('SELECT * FROM cloud_videos WHERE subject_id=? AND ep=8', (sid['Conversation'],))
 check(v8 and v8['fname'] == 'Conversation_第8回_問路.mp4' and '問路' in v8['title'], '沒選科目時依上傳檔名自動上架並記下原始檔名')
-check('Conversation_第8回_問路.mp4' in body(amy.get('/admin/classes/cloud')) and 'cl-q' in body(amy.get('/admin/classes/cloud')), '後台列出檔名並有搜尋框')
+_c8 = q1("SELECT series_id FROM cloud_videos WHERE fname='Conversation_第8回_問路.mp4'")['series_id']
+_h = body(amy.get(f'/admin/classes/cloud?series={_c8}'))
+check('Conversation_第8回_問路.mp4' in _h and 'cl-q' in _h, '後台課程頁列出檔名並有搜尋框')
 check('cl-q' in body(stu.get(f'/classes/{st_id}/cloud')), '學生雲端課程有檔名搜尋框')
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='toggle', id=v8['id']))
 with classes.Tx() as c:
@@ -1018,7 +1020,7 @@ check('講義庫' in _b and 'handout_pick' in _b and 'name="teacher"' in _b, '�
 check('Kate老師' in body(stu.get(f"/classes/{st_id}/cloud/{_u3['id']}")), '學生端單元顯示和課程不同的老師')
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='series_toggle', id=_s2['id']))
 check('Jen老師' not in body(stu.get(f'/classes/{st_id}/cloud')) and stu.get(f"/classes/{st_id}/cloud/{_u1['id']}").status_code == 404, '整門課下架後學生看不到')
-check(stu.get(f"/classes/{st_id}/cloud/{vr['id']}").status_code == 404 and '1 人看過' in body(amy.get('/admin/classes/cloud')), '下架後學生看不到，後台照樣列出')
+check(stu.get(f"/classes/{st_id}/cloud/{vr['id']}").status_code == 404 and '1 人看過' in body(amy.get(f"/admin/classes/cloud?series={vr['series_id']}")), '下架後學生看不到，後台照樣列出')
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='edit', id=v1['id'], subject_id=sid['Conversation'], ep='1', title='開場白（新版）',
                                            url='https://youtu.be/zyxwvutsrqp'))
 check(q1('SELECT title, url FROM cloud_videos WHERE id=?', (v1['id'],))['url'] == 'https://youtu.be/zyxwvutsrqp', '修改影片標題與連結')
@@ -1088,7 +1090,8 @@ _row = lambda i=v1['id']: q1('SELECT * FROM cloud_videos WHERE id=?', (i,))
 def _clip(segs, mode='one', dur=1800):
     return body(amy.post(_ec, data=dict(csrf='tok-amy', mode=mode, dur=dur, segs=json.dumps([dict(s=a, e=b, title=t) for a, b, t in segs])), follow_redirects=True))
 check('智慧剪輯' in body(amy.get(_ec)) and '選擇原始影片檔' in body(amy.get(_ec)) and '開始偵測' in body(amy.get(f"/admin/classes/cloud/{v2['id']}/cut")), '智慧剪輯：YouTube 單元選原始檔，影片檔單元直接偵測')
-check('ca-fold' in body(amy.get('/admin/classes/cloud')) and 'folded' in body(amy.get('/admin/classes/cloud')), '雲端課程後台：單元依課程收合')
+_h, _h1 = body(amy.get('/admin/classes/cloud')), body(amy.get(f"/admin/classes/cloud?series={v1['series_id']}"))
+check('ca-card' in _h and 'data-vid="' not in _h and 'data-vid="' in _h1 and '全部課程' in _h1 and 'ca-card' not in _h1, '雲端課程後台：首頁只列課程卡片，點進去才列該課程的單元')
 check('id="ec-found"' in body(amy.get(_ec)), '智慧剪輯：列出每個需要剪的位置供確認')
 check('在這裡切開' in body(amy.get(_ec)) and _ec in body(amy.get(f"/admin/classes/cloud?series={v1['series_id']}")), '每個單元有「剪輯」，剪輯頁打得開')
 _b = _clip([(0, 100, ''), (160, 300, ''), (400, 1800, '')])
