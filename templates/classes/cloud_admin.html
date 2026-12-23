@@ -78,19 +78,51 @@
 <div class="cx">
     <div class="cx-head">
         <div><h1>{{ icon('monitor') }} 雲端課程</h1>
-            <div class="sub">一門課一張封面卡片，底下依單元上架影片與講義。點選課程後，可直接把<b>講義拖曳到單元上</b>加入。所有學員都看得到課程清單；每個單元觀看時，從學員含該科的方案扣堂：日文、韓文扣 2 堂，其他科目扣 1 堂，{{ hours }} 小時內可重複觀看，逾時重看再扣一次。</div></div>
+            <div class="sub">點選課程卡片，查看並管理該課程的單元與講義。所有學員都看得到課程清單；每個單元觀看時，從學員含該科的方案扣堂：日文、韓文扣 2 堂，其他科目扣 1 堂，{{ hours }} 小時內可重複觀看，逾時重看再扣一次。</div></div>
     </div>
 
+    {% if not cur %}
     <div class="cc-grid ca-grid">
         {% for x in series %}
-        <a class="cc-card ca-card {{ 'on' if cur and cur.id == x.id }} {{ 'off' if not x.active }}" href="{{ url_for('cls.cloud_admin', series=x.id) }}">
+        <a class="cc-card ca-card {{ 'off' if not x.active }}" href="{{ url_for('cls.cloud_admin', series=x.id) }}">
             <div class="cc-cover">{% if x.cover %}<span class="bg" style="background-image:url('{{ url_for('cls.cloud_cover_staff', series_id=x.id) }}')"></span><img src="{{ url_for('cls.cloud_cover_staff', series_id=x.id) }}" alt="" loading="lazy">
                 {% else %}<div class="cc-gen"><b>{{ x.title }}</b>{% if x.teacher %}<span>{{ x.teacher }}</span>{% endif %}</div>{% endif %}</div>
             <div class="cc-body"><b class="cc-t">{{ x.title }}</b>
-                <div class="cc-tags"><span class="cc-tag ghost">{{ x.cat }}</span>{% if x.teacher %}<span class="cc-tag ghost">{{ x.teacher }}</span>{% endif %}{% if x.level %}<span class="cc-tag">{{ x.level }}</span>{% endif %}<span class="cc-tag ghost">{{ x.n }} 個單元</span>{% if not x.active %}<span class="cc-tag">已下架</span>{% endif %}</div></div>
+                <div class="cc-tags"><span class="cc-tag ghost">{{ x.cat }}</span>{% if x.teacher %}<span class="cc-tag ghost">{{ x.teacher }}</span>{% endif %}{% if x.level %}<span class="cc-tag">{{ x.level }}</span>{% endif %}<span class="cc-tag ghost">{{ x.n }} 個單元</span>{% set nd = vids|selectattr('series_id', 'equalto', x.id)|selectattr('draft')|list|length %}{% if nd %}<span class="cc-tag">{{ nd }} 個尚未上架</span>{% endif %}{% if not x.active %}<span class="cc-tag">已下架</span>{% endif %}</div></div>
         </a>
         {% endfor %}
     </div>
+    {% else %}
+    <a class="cx-btn sm ca-back" href="{{ url_for('cls.cloud_admin') }}">← 全部課程</a>
+    <div class="cx-card ca-cur" id="cur">
+        <div class="ca-cur-h">
+            <div><h2 style="margin:0">{{ cur.title }}</h2><div class="cx-muted">{{ cur.subject or '（科目已刪除）' }}・{{ cur.cat }}{% if cur.teacher %}・{{ cur.teacher }}{% endif %}{% if cur.level %}・{{ cur.level }}{% endif %}・{{ vids|length }} 個單元</div></div>
+            {% if not ro %}<form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="series_toggle"><input type="hidden" name="id" value="{{ cur.id }}">
+                <button class="cx-btn sm">{{ '整門課下架' if cur.active else '重新上架' }}</button></form>{% endif %}
+        </div>
+        {% if not ro %}
+        <details><summary class="cx-muted" style="cursor:pointer;font-size:13px">修改課程資料、封面</summary>
+            <form method="post" enctype="multipart/form-data" class="cx-form">{{ m.csrf() }}<input type="hidden" name="action" value="series_edit"><input type="hidden" name="id" value="{{ cur.id }}">
+                {{ series_fields(cur) }}<button class="cx-btn dark sm" style="margin-top:12px">{{ icon('check-circle') }} 儲存</button></form>
+        </details>
+        {% set drafts = vids|selectattr('draft')|list|length %}
+        {% if drafts %}
+        <form method="post" class="ca-sort">{{ m.csrf() }}<input type="hidden" name="action" value="publish_drafts"><input type="hidden" name="series_id" value="{{ cur.id }}">
+            <button class="cx-btn sm" onclick="return confirm('將 {{ drafts }} 個尚未上架的單元全部上架？上架後學生即可觀看。')">全部上架（{{ drafts }}）</button>
+            <span class="cx-muted">有 {{ drafts }} 個單元尚未上架，學生看不到。可逐一剪輯後上架，或全部完成後一次上架。</span></form>
+        {% endif %}
+        {% if vids|length > 1 %}
+        <form method="post" class="ca-sort">{{ m.csrf() }}<input type="hidden" name="action" value="sort_title"><input type="hidden" name="series_id" value="{{ cur.id }}">
+            <button class="cx-btn sm" onclick="return confirm('依單元標題裡的數字重新排序全部單元？例如 4-1、4-2、4-3、4-4。')">重新依標題排序</button>
+            <span class="cx-muted">新增、修改單元或匯入播放清單後，會自動依標題裡的數字排序（例如 4-1、4-2、4-3）；要微調可用每個單元右邊的 ↑ ↓，但下次新增單元會再依標題排一次。</span></form>
+        {% endif %}
+        <div class="ca-drop" id="drop" data-series="{{ cur.id }}">
+            <b>{{ icon('download') }} 講義：把檔案直接拖到下方的單元上即可加入，可一次拖多個</b>
+            <div class="ca-q" id="drop-q"></div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
 
     {% if not ro %}
     <details class="cx-card ca-add" id="add" {{ 'open' if not series or (cur and not vids) }}><summary>＋ 新增影片或課程</summary>
@@ -139,53 +171,11 @@
     </form></details>
     {% endif %}
 
-    {% if cur %}
-    <div class="cx-card ca-cur" id="cur">
-        <div class="ca-cur-h">
-            <div><h2 style="margin:0">{{ cur.title }}</h2><div class="cx-muted">{{ cur.subject or '（科目已刪除）' }}・{{ cur.cat }}{% if cur.teacher %}・{{ cur.teacher }}{% endif %}{% if cur.level %}・{{ cur.level }}{% endif %}・{{ vids|length }} 個單元</div></div>
-            {% if not ro %}<form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="series_toggle"><input type="hidden" name="id" value="{{ cur.id }}">
-                <button class="cx-btn sm">{{ '整門課下架' if cur.active else '重新上架' }}</button></form>{% endif %}
-        </div>
-        {% if not ro %}
-        <details><summary class="cx-muted" style="cursor:pointer;font-size:13px">修改課程資料、封面</summary>
-            <form method="post" enctype="multipart/form-data" class="cx-form">{{ m.csrf() }}<input type="hidden" name="action" value="series_edit"><input type="hidden" name="id" value="{{ cur.id }}">
-                {{ series_fields(cur) }}<button class="cx-btn dark sm" style="margin-top:12px">{{ icon('check-circle') }} 儲存</button></form>
-        </details>
-        {% set drafts = vids|selectattr('draft')|list|length %}
-        {% if drafts %}
-        <form method="post" class="ca-sort">{{ m.csrf() }}<input type="hidden" name="action" value="publish_drafts"><input type="hidden" name="series_id" value="{{ cur.id }}">
-            <button class="cx-btn sm" onclick="return confirm('將 {{ drafts }} 個尚未上架的單元全部上架？上架後學生即可觀看。')">全部上架（{{ drafts }}）</button>
-            <span class="cx-muted">有 {{ drafts }} 個單元尚未上架，學生看不到。可逐一剪輯後上架，或全部完成後一次上架。</span></form>
-        {% endif %}
-        {% if vids|length > 1 %}
-        <form method="post" class="ca-sort">{{ m.csrf() }}<input type="hidden" name="action" value="sort_title"><input type="hidden" name="series_id" value="{{ cur.id }}">
-            <button class="cx-btn sm" onclick="return confirm('依單元標題裡的數字重新排序全部單元？例如 4-1、4-2、4-3、4-4。')">重新依標題排序</button>
-            <span class="cx-muted">新增、修改單元或匯入播放清單後，會自動依標題裡的數字排序（例如 4-1、4-2、4-3）；要微調可用每個單元右邊的 ↑ ↓，但下次新增單元會再依標題排一次。</span></form>
-        {% endif %}
-        <div class="ca-drop" id="drop" data-series="{{ cur.id }}">
-            <b>{{ icon('download') }} 講義：把檔案直接拖到下方的單元上即可加入，可一次拖多個</b>
-            <div class="ca-q" id="drop-q"></div>
-        </div>
-        {% endif %}
-    </div>
-    {% endif %}
-
-    <details class="cx-card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:bold">{{ icon('file') }} 講義庫（老師上傳的講義、雲端課程講義，共 {{ library|length }} 份，可下載）</summary>
-        <div class="cl-search" style="margin-top:10px"><input type="search" id="lib-q" placeholder="依檔名、課程、老師搜尋" autocomplete="off"></div>
-        <table class="cx-table lib-t"><thead><tr><th>講義</th><th>來源</th><th>老師</th><th>上傳日期</th><th></th></tr></thead><tbody>
-        {% for h in library %}<tr data-q="{{ (h.name ~ ' ' ~ h.src ~ ' ' ~ h.teacher)|lower }}"><td>{{ h.name }}</td><td>{{ h.src }}</td><td>{{ h.teacher }}</td><td>{{ h.at }}</td>
-            <td><a class="cx-btn sm" href="{{ h.url }}">{{ icon('download') }} 下載</a></td></tr>
-        {% else %}<tr><td colspan="5" class="cx-muted">尚無講義。</td></tr>{% endfor %}
-        </tbody></table>
-    </details>
-
-    <div class="cl-search"><input type="search" id="cl-q" placeholder="依課程、檔名、標題搜尋，例如：1000句 第3單元" autocomplete="off">
-        <span class="cx-muted" id="cl-count"></span>
-        {% if not cur and vids %}<button type="button" class="cx-btn sm" id="fold-all">全部展開</button>{% endif %}</div>
-    {% set ns = namespace(cur=None) %}
+    {% if cur or not series %}
+    {% if vids|length > 1 %}<div class="cl-search"><input type="search" id="cl-q" placeholder="搜尋這門課的單元，例如：第3單元" autocomplete="off">
+        <span class="cx-muted" id="cl-count"></span></div>{% endif %}
     {% for v in vids %}
-    {% if v.series_id != ns.cur %}{% set ns.cur = v.series_id %}{% set grp = vids|selectattr('series_id', 'equalto', v.series_id)|list %}<h2 class="cs-dayh ca-fold" data-grp="{{ v.series_id }}"><button type="button" aria-expanded="{{ 'true' if cur else 'false' }}"><span class="ar" aria-hidden="true"></span>{{ v.series or v.subject or '（未分課程）' }}{% if v.teacher %} <small class="cx-muted">{{ v.teacher }}</small>{% endif %} <small class="cx-muted">{{ grp|length }} 個單元{% set nd = grp|selectattr('draft')|list|length %}{% if nd %}・{{ nd }} 個尚未上架{% endif %}</small></button></h2>{% endif %}
-    <div class="cl-row ca-unit {{ 'off' if not v.active and not v.draft }} {{ 'folded' if not cur }}" style="margin-bottom:8px" data-grp="{{ v.series_id }}" data-q="{{ search_text(v) }}" data-vid="{{ v.id }}" data-ep="{{ v.ep }}" id="u{{ v.id }}">
+    <div class="cl-row ca-unit {{ 'off' if not v.active and not v.draft }}" style="margin-bottom:8px" data-q="{{ search_text(v) }}" data-vid="{{ v.id }}" data-ep="{{ v.ep }}" id="u{{ v.id }}">
         <div class="ep">第<b>{{ v.ep }}</b>單元</div>
         <div class="m">
             <div class="nm">{{ v.title or ('第 %d 單元' % v.ep) }}{% if v.teacher %} <span class="cx-muted" style="font-weight:normal;font-size:13px">{{ v.teacher }}</span>{% endif %} {% if not v.active %}<span class="cx-chip">{{ '尚未上架' if v.draft else '已下架' }}</span>{% endif %}</div>
@@ -215,8 +205,18 @@
         {% endif %}
     </div>
     {% else %}
-    <div class="cx-empty">{% if cur %}這門課尚未上架單元。{% if not ro %}請由上方「＋ 新增影片或課程」加入。{% endif %}{% elif series %}請點選上方的課程查看單元。{% else %}尚未建立任何課程。{% if not ro %}請由上方「＋ 新增影片或課程」開始。{% endif %}{% endif %}</div>
+    <div class="cx-empty">{% if cur %}這門課尚未上架單元。{% if not ro %}請由上方「＋ 新增影片或課程」加入。{% endif %}{% else %}尚未建立任何課程。{% if not ro %}請由上方「＋ 新增影片或課程」開始。{% endif %}{% endif %}</div>
     {% endfor %}
+    {% endif %}
+
+    <details class="cx-card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:bold">{{ icon('file') }} 講義庫（老師上傳的講義、雲端課程講義，共 {{ library|length }} 份，可下載）</summary>
+        <div class="cl-search" style="margin-top:10px"><input type="search" id="lib-q" placeholder="依檔名、課程、老師搜尋" autocomplete="off"></div>
+        <table class="cx-table lib-t"><thead><tr><th>講義</th><th>來源</th><th>老師</th><th>上傳日期</th><th></th></tr></thead><tbody>
+        {% for h in library %}<tr data-q="{{ (h.name ~ ' ' ~ h.src ~ ' ' ~ h.teacher)|lower }}"><td>{{ h.name }}</td><td>{{ h.src }}</td><td>{{ h.teacher }}</td><td>{{ h.at }}</td>
+            <td><a class="cx-btn sm" href="{{ h.url }}">{{ icon('download') }} 下載</a></td></tr>
+        {% else %}<tr><td colspan="5" class="cx-muted">尚無講義。</td></tr>{% endfor %}
+        </tbody></table>
+    </details>
 </div>
 {% endblock %}
 {% block scripts %}<script>
@@ -260,43 +260,17 @@
 // 依檔名、標題搜尋
 (function () {
     var box = document.getElementById('cl-q'); if (!box) return;
-    var rows = [].slice.call(document.querySelectorAll('.cl-row[data-q]')), heads = [].slice.call(document.querySelectorAll('.cs-dayh[data-grp]'));
+    var rows = [].slice.call(document.querySelectorAll('.cl-row[data-q]'));
     var cnt = document.getElementById('cl-count');
     function run() {
-        var ws = box.value.toLowerCase().replace(/\s+/g, ' ').trim().split(' ').filter(Boolean), seen = {}, n = 0;
+        var ws = box.value.toLowerCase().replace(/\s+/g, ' ').trim().split(' ').filter(Boolean), n = 0;
         rows.forEach(function (r) {
             var t = r.dataset.q.replace(/\s+/g, ''), ok = ws.every(function (w) { return t.indexOf(w) >= 0; });
-            r.hidden = !ok; if (ok) { seen[r.dataset.grp] = 1; n++; }
+            r.hidden = !ok; if (ok) n++;
         });
-        heads.forEach(function (h) { h.hidden = !seen[h.dataset.grp]; });
-        document.querySelector('.cx').classList.toggle('ca-finding', ws.length > 0);      // 搜尋時收合的課程也顯示符合的單元
         cnt.textContent = ws.length ? '符合 ' + n + ' 部' : '';
     }
     box.addEventListener('input', run);
-})();
-// 每門課的單元可收合、展開：看全部課程時預設收合並記住展開過的，點選單一課程時預設展開
-(function () {
-    var heads = [].slice.call(document.querySelectorAll('.ca-fold')), all = document.getElementById('fold-all'), KEY = 'cls_cloud_open', open = [];
-    if (!heads.length) return;
-    if (all) try { open = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
-    function isOpen(h) { return h.firstElementChild.getAttribute('aria-expanded') === 'true'; }
-    function set(h, on) {
-        h.firstElementChild.setAttribute('aria-expanded', on);
-        [].forEach.call(document.querySelectorAll('.ca-unit[data-grp="' + h.dataset.grp + '"]'), function (r) { r.classList.toggle('folded', !on); });
-    }
-    function done() {
-        if (!all) return;
-        all.textContent = heads.every(isOpen) ? '全部收合' : '全部展開';
-        try { localStorage.setItem(KEY, JSON.stringify(heads.filter(isOpen).map(function (h) { return h.dataset.grp; }))); } catch (e) {}
-    }
-    var to = /^#u\d+$/.test(location.hash) && document.querySelector(location.hash);      // 直接連到某個單元：展開那門課
-    heads.forEach(function (h) {
-        if (open.indexOf(h.dataset.grp) >= 0 || (to && to.dataset.grp === h.dataset.grp)) set(h, true);
-        h.firstElementChild.addEventListener('click', function () { set(h, !isOpen(h)); done(); });
-    });
-    if (all) all.addEventListener('click', function () { var on = !heads.every(isOpen); heads.forEach(function (h) { set(h, on); }); done(); });
-    done();
-    if (to) to.scrollIntoView({block: 'center'});
 })();
 // 講義庫選單：只列同科目或同老師的講義（勾「顯示全部講義」列全部）
 (function () {
