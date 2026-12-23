@@ -1,7 +1,21 @@
 {% extends 'admin/base.html' %}
 {% block title %}AI學習系統功能介紹{% endblock %}
 {# 給各校區專員看的功能介紹（2026-12-23 使用者要求「可以給各個專員看的AI學習系統功能介紹，盡可能條列式、簡單一點但要詳細」）。
+   同一天使用者要求「要圖文結合，很像使用者引導那樣」：每個功能一張實際畫面，圈出按鈕、標上編號，旁邊是同編號的說明。
+   圖由 tools/make_staff_guide_shots.py 產生（static/images/staff_guide/），編號順序要和那支程式的 SHOTS 一致。
    系統功能、回數、次數限制有變動時，這一頁要一起改，並跑 python tools/check_staff_ai_guide.py #}
+{% macro shot(name, w, h, alt) %}<img src="{{ url_for('static', filename='images/staff_guide/' ~ name ~ '.webp') }}" width="{{ w }}" height="{{ h }}" alt="{{ alt }}">{% endmacro %}
+{% macro step(name, h, title, lead, items, more=[]) %}
+<article class="gs">
+    {{ shot(name, 780, h, title ~ '的實際畫面') }}
+    <div>
+        <h3>{{ title }}</h3>
+        <p>{{ lead }}</p>
+        <ol class="num">{% for i in items %}<li><span><b>{{ i[0] }}</b>{{ i[1] }}</span></li>{% endfor %}</ol>
+        {% if more %}<ul>{% for m in more %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+</article>
+{% endmacro %}
 {% block head %}<style>
 .ag { max-width: 980px; }
 .ag .hero { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
@@ -13,7 +27,6 @@
 .ag h3 { font-size: 16px; margin: 18px 0 4px; }
 .ag ul, .ag ol { margin: 0; padding-left: 22px; line-height: 1.75; font-size: 15px; }
 .ag li { margin: 3px 0; }
-.ag .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
 .ag table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.6; }
 .ag th, .ag td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
 .ag th { font-size: 13px; color: var(--muted); }
@@ -22,8 +35,25 @@
 .ag dt { font-weight: bold; margin-top: 12px; }
 .ag dt:first-child { margin-top: 0; }
 .ag dd { margin: 2px 0 0; }
+.ag .gs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 26px; }
+.ag .gs { display: grid; grid-template-columns: minmax(0, 46%) 1fr; gap: 16px; align-items: start; }
+.ag .gs img, .ag .wide img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: var(--edge); }
+.ag .gs h3, .ag .wide h3 { margin: 0 0 4px; font-size: 17px; }
+.ag .gs p, .ag .wide p { margin: 0 0 8px; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.ag .gs ul { font-size: 14px; line-height: 1.6; padding-left: 18px; margin-top: 8px; }
+.ag ol.num { list-style: none; padding: 0; counter-reset: n; font-size: 14px; line-height: 1.6; }
+.ag ol.num li { counter-increment: n; display: flex; gap: 8px; margin: 0 0 8px; }
+.ag ol.num li::before { content: counter(n); flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 13px; font-weight: bold; text-align: center; line-height: 22px; }
+.ag ol.num b { display: block; }
+.ag .wide { margin-top: 26px; }
+.ag .wide ol.num { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; margin-top: 12px; }
+.ag .sample { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
+.ag .rule { border: 0; border-top: 1px solid var(--line); margin: 26px 0 18px; }
+@media (max-width: 1100px) { .ag .gs-grid { grid-template-columns: 1fr; } .ag .gs { grid-template-columns: minmax(0, 300px) 1fr; } }
 @media (max-width: 700px) {
-    .ag .two { grid-template-columns: 1fr; }
+    .ag .gs { grid-template-columns: 1fr; }
+    .ag .gs img { max-width: 300px; margin: 0 auto; }
+    .ag .wide ol.num { grid-template-columns: 1fr; }
     .ag tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
     .ag thead { display: none; }
     .ag td { display: block; border: 0; padding: 1px 0; }
@@ -45,6 +75,18 @@
     .ag .panel h2 { font-size: 17px; margin: 0 0 5px; }
     .ag h3 { font-size: 14px; margin: 7px 0 2px; }
     .ag dt { margin-top: 6px; }
+    .ag .gs-grid { grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+    .ag .gs { grid-template-columns: 37mm 1fr; gap: 10px; break-inside: avoid; }
+    .ag .wide { break-inside: avoid; margin-top: 14px; }
+    .ag .wide img { max-width: 112mm; }
+    .ag .gs h3, .ag .wide h3 { font-size: 14px; margin: 0 0 2px; }
+    .ag .gs p, .ag .wide p, .ag ol.num, .ag .gs ul { font-size: 11.5px; line-height: 1.5; }
+    .ag ol.num li { margin: 0 0 4px; gap: 6px; }
+    .ag ol.num li::before { flex-basis: 17px; height: 17px; line-height: 17px; font-size: 11px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .ag .wide ol.num { margin-top: 6px; }
+    .ag .gs img, .ag .wide img { box-shadow: none; border: 1px solid var(--line); border-radius: 8px; }
+    .ag .sample { font-size: 11px; margin: 0 0 8px; }
+    .ag .rule { margin: 12px 0; }
 }
 </style>{% endblock %}
 {% block body %}
@@ -88,46 +130,77 @@
 </section>
 
 <section class="panel" id="features">
-    <h2>三、學生可使用的功能</h2>
-    <div class="two">
-    <div>
-        <h3>單字庫</h3>
-        <ul>
-            <li>以滑卡方式背單字，標記「熟」或「不熟」。</li>
-            <li>每個字附中文意思、例句與發音。</li>
-            <li>不熟的字會優先出現，也可只練不熟的字。</li>
-            <li>可搜尋單字、收藏單字。</li>
-            <li>英文科目可依字根字首整組背誦。</li>
-        </ul>
-        <h3>背單字神器（單字測驗）</h3>
-        <ul>
-            <li>五種題型：拼寫、聽寫、例句填空、選意思、選單字。</li>
-            <li>可自選範圍、題型與題數（10、20、30 題）。</li>
-            <li>作答後立即顯示對錯，答錯的字自動列入「不熟」。</li>
-            <li>日文、韓文提供螢幕鍵盤，無須另外安裝輸入法。</li>
-        </ul>
-    </div>
-    <div>
-        <h3>模擬考</h3>
-        <ul>
-            <li>題型比照正式考試，題目皆為原創，各回不重複。</li>
-            <li>選擇題與填空題交卷後立即批改，並附中文解析。</li>
-            <li>聽力附錄音，交卷後附答案相關原文。</li>
-            <li>提供預估分數或級數，僅供參考。</li>
-            <li>雅思、多益、托福設有錯題本，自動收集答錯的題目。</li>
-        </ul>
-        <h3>發音教學</h3>
-        <ul>
-            <li>英文零基礎：KK 音標與單字發音。</li>
-            <li>日文：五十音（平假名、片假名、濁音、拗音）與小測驗。</li>
-            <li>韓文：40 音、拼字練習與小測驗。</li>
-        </ul>
-    </div>
+    <h2>三、學生功能操作</h2>
+    <p class="sample">圖中圈出的位置與右側編號相同。畫面為示範資料，AI 老師的內容亦為示範。</p>
+    <div class="gs-grid">
+    {{ step('login', 1520, '登入', '開啟 www.tlc.tw/login，手機與電腦皆可使用。', [
+        ('電子郵件與密碼', '以註冊時填寫的電子郵件登入，非學號。'),
+        ('忘記密碼？', '輸入電子郵件後收信，自行設定新密碼。'),
+        ('註冊', '第一次使用請先註冊，待校區開通後即可登入。')]) }}
+    {{ step('home', 1560, '主頁', '登入後的第一個畫面。', [
+        ('選擇科目', '僅顯示已開通的科目，卡片上可查看進度與使用期限。'),
+        ('AI學習報告', '點選後選擇科目，查看強弱項與兩週計畫。'),
+        ('分頁列', '隨時切換首頁、單字庫、背單字與模考。'),
+        ('使用引導', '第一次開啟各功能會自動說明，之後點選「?」可重看。')]) }}
+    {{ step('theme', 1560, '單字庫：選擇主題', '依主題或級數背單字。', [
+        ('開始', '一次背 20 個字。'),
+        ('只練不熟區', '只出現標記為「不熟」的字。'),
+        ('分區查看', '全部、熟、不熟、尚未學習。'),
+        ('單字卡', '點選可查看意思、例句與發音。')],
+        ['可跨主題搜尋單字，中文、英文皆可。']) }}
+    {{ step('swipe', 1560, '單字庫：滑卡背單字', '每張卡片一個字，附中文與例句。', [
+        ('發音', '點選即可聆聽單字，例句也能播放。'),
+        ('收藏', '點選星號，之後可在收藏區複習。'),
+        ('更多內容', 'AI 記憶法、字的組成、同家族的字；日檢另有動詞變化。'),
+        ('不熟／熟', '往左滑為不熟、往右滑為熟；不熟的字會優先再出現。')]) }}
+    {{ step('word_ai', 1560, 'AI 記憶法', '在單字卡上點選「AI 記憶法」。', [
+        ('口訣與例句', 'AI 老師提供一句好記的說明與一個例句。')]) }}
+    {{ step('quiz_home', 1560, '背單字神器：設定範圍', '以測驗方式確認單字是否記住。', [
+        ('開始闖關', '直接開始，預設 10 題。'),
+        ('範圍、題型、題數', '可選主題或級數，只考背過、不熟或收藏的字，題數為 10、20 或 30 題。')],
+        ['五種題型：拼寫、聽寫、例句填空、選意思、選單字。']) }}
+    {{ step('quiz', 1560, '背單字神器：作答', '圖為聽寫題，作答後立即顯示對錯。', [
+        ('播放', '聆聽發音，旁邊的按鈕為慢速播放。'),
+        ('輸入答案', '日文、韓文提供螢幕鍵盤，無須另外安裝輸入法。'),
+        ('看答案', '照著正確答案再輸入一次；此題計為答錯。')],
+        ['答錯的字會自動列入「不熟」。']) }}
+    {{ step('mock', 2160, '模擬考', '圖為多益。題型比照正式考試，各回不重複。', [
+        ('預估分數', '每完成一個部分即累加，僅供參考。'),
+        ('正式模考', '聽力、閱讀分開限時，時間到自動交卷。'),
+        ('分 Part 練習', '不限時，可單獨加強某個 Part。')],
+        ['選擇題與填空題交卷後立即批改，並附中文解析。', '雅思、多益、托福設有錯題本。']) }}
+    {{ step('explain', 1560, '問 AI 老師：錯題解釋', '交卷後，答錯的題目下方會出現「問 AI 老師」。', [
+        ('為什麼錯、下次如何判斷', '以兩句話說明；點選「再練一題」可做一題類似的題目。')]) }}
+    {{ step('writing', 2000, '寫作與口說：AI 評分', '圖為雅思寫作。交卷後由 AI 老師評分。', [
+        ('總分與各題分數', '從嚴估計，不等於正式考試成績。'),
+        ('四項評分', '列出做得好的地方與被扣分的地方，下方另有錯誤訂正。')],
+        ['寫作：雅思、托福、韓檢 TOPIK II。', '口說：雅思、托福，以手機或電腦錄音作答。']) }}
+    {{ step('practice', 1720, 'AI 弱點練習', '依學生的作答紀錄出題。', [
+        ('弱點分析', '系統統計最常答錯的題型與不熟的單字。'),
+        ('依弱點出題', '一次 ' ~ practice ~ ' 題，交卷後顯示解析。')]) }}
+    {{ step('report', 2180, 'AI學習報告', '一頁看完，可列印給家長。', [
+        ('一句診斷', '目前程度與優先加強的方向。'),
+        ('要加強', '答對率最低的題型。'),
+        ('接下來兩週', 'AI 老師安排的練習計畫。')],
+        ['中間的折線圖為歷次模擬考答對率。']) }}
+    {{ step('phonics', 1560, '學發音（英文零基礎）', '單字搭配 KK 音標與中文。', [
+        ('選擇主題', '選單最下方另有常見字尾的念法。'),
+        ('聽', '以正常速度播放。'),
+        ('慢慢聽', '放慢速度，便於跟讀。')]) }}
+    {{ step('kana', 1560, '五十音（日檢）', '日文初學者由此開始。', [
+        ('認識假名／小測驗', '學完後可立即測驗。'),
+        ('平假名／片假名', '可切換，也可對照查看。'),
+        ('聽', '播放發音，旁邊為慢速播放。')],
+        ['包含清音、濁音、半濁音與拗音。']) }}
+    {{ step('hangul', 1560, '40 音（韓檢）', '韓文初學者由此開始。', [
+        ('認識 40 音／拼拼看／小測驗', '先認識字母，再練習子音與母音的組合。'),
+        ('聽發音', '播放字母的發音。'),
+        ('聽名稱', '播放子音的名稱。')]) }}
     </div>
 </section>
 
 <section class="panel" id="ai">
-    <h2>四、AI 老師的功能</h2>
+    <h2>四、AI 老師的使用次數</h2>
     <table>
         <thead><tr><th>功能</th><th>說明</th><th>使用次數</th></tr></thead>
         <tbody>
@@ -153,16 +226,46 @@
         <li>填寫學號、姓名、電子郵件、電話、校區、報名課程與密碼。電子郵件須與報名選課系統相同。</li>
         <li>等候校區專員開通，開通後即可登入使用。</li>
     </ol>
+    <hr class="rule">
     <h3>專員</h3>
-    <ol>
-        <li>登入後台，進入「AI學習系統」→「學生審核開通」→「待校區設定」。</li>
-        <li>點選「審核」，核對學生資料與報名的課程。</li>
-        <li>勾選要開通的科目與功能；日檢、韓檢另須勾選單字等級。</li>
-        <li>有模擬考的科目（雅思除外），請在「模考開放的回數」確認要開放哪幾回。</li>
-        <li>確認開通日期與課程結束日。課程結束日即為學生的使用期限，留空表示不限期。</li>
-        <li>點選「開通」，學生可立即使用；管理者會於事後檢查開通內容。</li>
-        <li>開通後可點選「預覽學生畫面」，確認學生看到的內容。</li>
-    </ol>
+    <div class="wide">
+        <h3>步驟一：找到待開通的學生</h3>
+        {{ shot('staff_list', 1500, 686, '學生審核開通列表') }}
+        <ol class="num">
+            <li><span><b>學生審核開通</b>登入後台，於左側「AI學習系統」中點選。</span></li>
+            <li><span><b>待校區設定</b>列出已註冊、尚未開通的學生。</span></li>
+            <li><span><b>審核</b>點選後進入該學生的開通頁面。</span></li>
+        </ol>
+    </div>
+    <div class="wide">
+        <h3>步驟二：核對學生資料</h3>
+        {{ shot('staff_info', 1500, 1030, '學生資料') }}
+        <ol class="num">
+            <li><span><b>學生資料</b>電子郵件須與報名選課系統一致，有誤可直接修改。此處也可協助重設密碼。</span></li>
+            <li><span><b>報名課程</b>確認與實際購買的課程相符。</span></li>
+        </ol>
+        <p style="margin-top:8px">頁面上方如出現「選課系統開通」，請先加入學生購買的班別（方案），再設定下方的 AI學習系統。</p>
+    </div>
+    <div class="wide">
+        <h3>步驟三：勾選開通內容（以日檢為例）</h3>
+        {{ shot('staff_open', 1500, 1191, '勾選開通內容') }}
+        <ol class="num">
+            <li><span><b>開通</b>勾選要開通的科目，系統已依報名課程預先勾選。</span></li>
+            <li><span><b>開放的功能</b>例如單字庫、背單字神器、模考。</span></li>
+            <li><span><b>單字等級</b>日檢、韓檢須勾選可使用的等級。</span></li>
+            <li><span><b>模考開放的回數</b>逐回勾選要開放的模擬考（雅思無此設定）。圖中僅擷取 N5、N4。</span></li>
+            <li><span><b>日期</b>課程結束日即為學生的使用期限，留空表示不限期。</span></li>
+            <li><span><b>開通按鈕</b>點選後學生可立即使用；管理者會於事後檢查開通內容。</span></li>
+        </ol>
+    </div>
+    <div class="wide">
+        <h3>步驟四：確認學生看到的畫面</h3>
+        {{ shot('staff_done', 1500, 531, '開通後的按鈕') }}
+        <ol class="num">
+            <li><span><b>儲存</b>開通後仍可隨時調整內容與日期，調整後請儲存。</span></li>
+            <li><span><b>預覽學生畫面</b>確認科目與功能是否正確。</span></li>
+        </ol>
+    </div>
 </section>
 
 <section class="panel" id="faq">
