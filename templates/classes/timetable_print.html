@@ -3,7 +3,8 @@
 <title>課表列印｜{{ branch or '全部校區' }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 {# 列印課表（2026-12-15 使用者要求「課表要可以列印，包含哪間上課、在哪個線上會議室上課都要標，每個校區要針對該校區印」）：
-   一個校區一頁（A4 橫向），週一～週日七欄；實體課標教室，同時開線上的課標線上會議室；線上課表標會議室與會議號碼 #}
+   一個校區一頁（A4 橫向），週一～週日七欄；實體課標教室，同時開線上的課標線上會議室；線上課表標會議室。
+   會議 ID、密碼不印（2026-12-23 使用者要求拿掉），要看用課程頁或月課表畫面版 #}
 <style>
     body { font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #111; margin: 20px; background: #fff; }
     .bar { margin-bottom: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
@@ -47,7 +48,7 @@
 {% for sh in sheets %}
 <section class="sheet cp{{ campus_tone(sh.name) }}">
     <h1>驅勢英日韓｜{{ sh.name }}課表</h1>
-    <div class="meta">共 {{ sh.count }} 門・{{ '標示線上會議室、會議 ID 與密碼，以及同步上課的實體校區與教室' if sh.online else '標示上課教室；同時開線上的課另標線上會議室與會議 ID' }}・列印時間 {{ printed }}</div>
+    <div class="meta">共 {{ sh.count }} 門・{{ '標示線上會議室，以及同步上課的實體校區與教室' if sh.online else '標示上課教室；同時開線上的課另標線上會議室' }}・列印時間 {{ printed }}</div>
     {% if sh.online %}<div class="legend">校區顏色：{% for b in campus_names %}<span class="cp-tag cp{{ campus_tone(b) }}">{{ campus_short(b) }}</span> {% endfor %}</div>{% endif %}
     {% if sh.count %}
     <table>
@@ -62,12 +63,11 @@
                 {% set rm = co.rooms.get(sh.name) %}
                 {% if sh.online %}
                     <div class="z">{{ rm or '會議室未設定' }}</div>
-                    {% if co.meeting %}<div class="o">{{ co.meeting }}</div>{% endif %}
                     {% for p in co.places %}<div class="pl"><span class="cp-tag cp{{ campus_tone(p) }}">{{ campus_short(p) }}</span> {{ co.rooms.get(p) or '教室未設定' }}</div>
                     {% else %}<div class="pure">純線上</div>{% endfor %}
                 {% else %}
                     <div class="r {{ 'no' if not rm }}">{{ rm or '教室未設定' }}</div>
-                    {% if online in co.modes %}<div class="o">同步線上：<b style="color:var(--campus-on)">{{ co.rooms.get(online) or '會議室未設定' }}</b>{% if co.meeting %}<br>{{ co.meeting }}{% endif %}</div>{% endif %}
+                    {% if online in co.modes %}<div class="o">同步線上：<b style="color:var(--campus-on)">{{ co.rooms.get(online) or '會議室未設定' }}</b></div>{% endif %}
                 {% endif %}
             </div>
             {% else %}<div class="empty">—</div>{% endfor %}
