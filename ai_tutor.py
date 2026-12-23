@@ -150,13 +150,14 @@ def check_quota(student_id):
         raise RuntimeError(f'今天已經問 AI 老師 {DAILY_LIMIT} 次了，請明天再使用，或請洽老師協助。')
 
 
-def ask(student_id, system, message, schema, light=True):
+def ask(student_id, system, message, schema, light=True, quick=False):
     """呼叫 AI（數次限制、金鑰檢查都在這裡）。回傳 (dict, 模型名稱)，失敗丟 RuntimeError。
-    light：付費的 Claude 用最便宜的 Haiku（錯題解釋、練習題、記憶法）；學習報告傳 False 用 Sonnet。"""
+    light：付費的 Claude 用最便宜的 Haiku（錯題解釋、練習題、記憶法）；學習報告傳 False 用 Sonnet。
+    quick：只回一兩句的，等待上限較短。"""
     if not writing_bank.ai_ready():
         raise RuntimeError('AI 老師尚未設定，請洽櫃台人員。')
     check_quota(student_id)
-    return writing_bank.ask_json(system, message, schema, effort=EFFORT, light=light)
+    return writing_bank.ask_json(system, message, schema, effort=EFFORT, light=light, quick=quick)
 
 
 def cached(key, student_id, kind, build):
@@ -926,6 +927,7 @@ Task: write a study progress report about one student for parents and cram-schoo
 - Use only the numbers in the data. Do not invent scores, dates or activities.
 - The page already shows the score chart and the three weakest question types, so do not list numbers again; the headline names the single point that matters most for the score.
 - Actions must be concrete: which feature, what to practise, how much. Target the weakest areas first.
+- Parents read this: keep a calm, matter-of-fact tone. No alarming or exaggerated wording (such as 告急, 嚴重落後).
 - Do not write the student's name.
 - If there is little data, say so in the headline and give the first concrete steps.
 """
@@ -963,7 +965,7 @@ def make_word_help(student, v, exam):
     msg = (f'單字：{v.word}' + (f'（讀音 {v.reading}）' if v.reading else '') + f'\n詞性：{v.pos or ""}\n'
            f'中文意思：{v.meaning}\n' + (f'英文解釋：{v.meaning_en}\n' if v.meaning_en else '')
            + (f'課本例句：{_["clean_sentence"](v.sentence)}' if v.sentence else ''))
-    data, model = ask(student.id, WORD_SYSTEM.format(exam=exam['name'], lang=LANG_NAME[lang]), msg, WORD_SCHEMA)
+    data, model = ask(student.id, WORD_SYSTEM.format(exam=exam['name'], lang=LANG_NAME[lang]), msg, WORD_SCHEMA, quick=True)
     data['model'] = model
     return data
 
@@ -1005,7 +1007,7 @@ def api_explain(student_id):
     system = EXPLAIN_SYSTEM + f'\nTarget language of this item: {LANG_NAME[p["lang"]]}.'
 
     def build():
-        res, model = ask(student.id, system, p['message'], EXPLAIN_SCHEMA)
+        res, model = ask(student.id, system, p['message'], EXPLAIN_SCHEMA, quick=True)
         res['practice'] = _clean_practice(res.get('practice') or {})
         res['model'] = model
         return res

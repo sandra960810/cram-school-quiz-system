@@ -460,8 +460,19 @@ def _try_next_model(e):
     return code == 404 or code >= 500
 
 
+# 等 Gemini 回覆的上限（秒，每個模型各算一次）。2026-12 實測偶爾會一直等不到回覆，沒有上限時學生就一直看到等待畫面
+GEMINI_WAIT = {'quick': 20, 'light': 75, 'full': 150}   # 記憶法、錯題解釋／練習題、學習報告／作文批改
+
+
+def _is_timeout(e):
+    """是不是等太久（google-genai 依版本用 httpx 或 httpx2，所以看例外名稱）。"""
+    return any('Timeout' in c.__name__ for c in type(e).__mro__)
+
+
 def _no_model_error(last):
     """每個模型都試過還是不行時的訊息。"""
+    if last is not None and _is_timeout(last):
+        return 'AI 老師目前較忙碌、回應逾時，請稍後再點選一次。'
     if last is not None and (getattr(last, 'code', None) or 0) >= 500:
         return _gemini_error(last)     # 全部都在忙：請學生稍後再按一次
     return '找不到可用的 Gemini 模型，請通知維護人員更新 GEMINI_MODELS。' + (f'（{last}）' if last else '')
@@ -472,8 +483,9 @@ def _ask_gemini(key, task, essay):
     return _gemini_json(key, SYSTEM_PROMPT, _user_message(task, essay), _schema(task['no']))
 
 
-def _gemini_json(key, system, message, schema, effort=None):
-    """用 Gemini 依評分規則 system 批改 message，照 schema 回 JSON，回傳 (JSON 文字, 模型名稱)。"""
+def _gemini_json(key, system, message, schema, wait=GEMINI_WAIT['full']):
+    """用 Gemini 依評分規則 system 批改 message，照 schema 回 JSON，回傳 (JSON 文字, 模型名稱)。
+    等超過 wait 秒就換下一個模型。"""
     from google import genai
     from google.genai import errors, types
     client = gemini_client(key)
@@ -482,6 +494,7 @@ def _gemini_json(key, system, message, schema, effort=None):
         response_mime_type='application/json',
         response_json_schema=schema,
         max_output_tokens=16000,
+        http_options=types.HttpOptions(timeout=int(wait * 1000)),     # 毫秒
     )
     last = None
     for model in gemini_models():
@@ -493,6 +506,9 @@ def _gemini_json(key, system, message, schema, effort=None):
                 continue
             raise gemini_exc(e)
         except Exception as e:      # 網路斷線等
+            if _is_timeout(e):         # 等太久，換下一個模型
+                last = e
+                continue
             raise RuntimeError(f'連不上 Gemini，請確認這台電腦有網路。（{type(e).__name__}）')
         text = resp.text or ''
         if not text:
@@ -506,12 +522,14 @@ def _gemini_json(key, system, message, schema, effort=None):
     raise RuntimeError(_no_model_error(last))
 
 
-def ask_json(system, message, schema, effort='high', light=False):
+def ask_json(system, message, schema, effort='high', light=False, quick=False):
     """依目前設定的 AI 老師（Gemini 或 Claude）批改，回傳 (解析好的 dict, 模型名稱)。失敗丟 RuntimeError。
-    effort 只對 Claude 有用（Gemini 沒有這個設定）：批改作文用 high，解釋錯題這類短回答用 low。"""
+    effort 只對 Claude 有用（Gemini 沒有這個設定）：批改作文用 high，解釋錯題這類短回答用 low。
+    quick：只回一兩句的（記憶法、錯題解釋），等 Gemini 的時間上限較短。"""
     def run(provider, key):
         if provider == 'gemini':
-            return _gemini_json(key, system, message, schema, effort=effort)
+            wait = GEMINI_WAIT['quick' if quick else 'light' if light or effort == 'low' else 'full']
+            return _gemini_json(key, system, message, schema, wait=wait)
         return _claude_json(key, system, message, schema, effort=effort,
                             model=CLAUDE_LIGHT_MODEL if light else CLAUDE_MODEL)
     text, model = run_ai(run, 'AI 學習教練／韓檢寫作')
