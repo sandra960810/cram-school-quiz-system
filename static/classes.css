@@ -989,11 +989,13 @@ html.cp-lock, html.cp-lock body { overflow: hidden; }
 .pl-card .n strong { font-size: 22px; }
 .pl-card .u { font-size: 13px; color: var(--muted); }
 .pl-card .ar { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--muted); }
-.pl-h, .pl-r { display: grid; grid-template-columns: minmax(200px, 1.5fr) minmax(200px, 2fr) 110px 80px 90px 20px; gap: 14px; align-items: center; padding: 11px 18px; }
+.pl-h, .pl-r { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr) 92px 68px 96px 20px; gap: 14px; align-items: center; padding: 11px 18px; }
 .pl-h { background: var(--surface-2); font-size: 13px; color: var(--muted); font-weight: bold; }
 .pl-r { border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; }
 .pl-r:hover { background: var(--surface-2); }
 .pl-r.off > span { opacity: .55; }
+.pl-h span { white-space: nowrap; }
+.pl-r > span { min-width: 0; overflow-wrap: anywhere; }
 .pl-r .c-n b { font-size: 15px; }
 .pl-r .c-s { display: flex; flex-wrap: wrap; gap: 4px; }
 .pl-r .c-d small { display: block; font-size: 12px; color: var(--muted); }
