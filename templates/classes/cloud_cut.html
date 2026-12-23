@@ -42,11 +42,25 @@
 #ec-smart-m:empty { display: none; }
 #ec-smart-m.bad { color: var(--bad-ink); }
 .ec-wave { position: absolute; left: 0; top: 26px; width: 100%; height: 52px; opacity: .3; pointer-events: none; z-index: 1; }
+.ec-spot { position: absolute; top: 80px; height: 10px; min-width: 14px; border-radius: 4px; background: var(--bad); color: #fff; font: bold 9px/10px sans-serif; text-align: center; overflow: hidden; pointer-events: none; z-index: 1; }
+.ec-spot.keep { background: var(--muted); }
+#ec-found-l { max-height: 336px; overflow-y: auto; margin-top: 6px; }
+.ec-f { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 8px 2px; border-top: 1px solid var(--line); }
+.ec-f .n { min-width: 24px; height: 24px; border-radius: 12px; background: var(--muted); color: #fff; font: bold 13px/24px sans-serif; text-align: center; }
+.ec-f.cut .n { background: var(--bad); }
+.ec-f .w { min-width: 82px; }
+.ec-f .t { min-width: 126px; font-variant-numeric: tabular-nums; }
+.ec-f .st { font-weight: bold; color: var(--muted); }
+.ec-f.cut .st { color: var(--bad-ink); }
+.ec-f .acts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .ec-save { margin-top: 16px; }
 .ec-save label { display: block; font-weight: normal; margin: 6px 0; }
 .ec-msg { min-height: 20px; text-align: center; font-size: 14px; color: var(--bad-ink); margin: 4px 0; }
 [hidden] { display: none !important; }
 @media (max-width: 640px) {
+    #ec-found-l { max-height: none; }
+    .ec-f .acts { margin-left: 0; width: 100%; }
+    .ec-f .acts button { flex: 1; min-height: 44px; }
     .ec-row .acts { margin-left: 0; width: 100%; }
     .ec-row .acts button { flex: 1; }
     .ec-row .tm input { width: 92px; }
@@ -67,14 +81,18 @@
     <div class="cx-card ec-smart">
         <div class="ec-smart-r">
             <b>智慧剪輯</b>
-            <label>剪掉開頭、結尾，以及中間超過
+            <label>找出開頭、結尾，以及中間超過
                 <select id="ec-gap">{% for n in (1, 2, 3, 5, 10) %}<option value="{{ n * 60 }}" {{ 'selected' if n == 3 }}>{{ n }} 分鐘</option>{% endfor %}</select> 的空白</label>
             {% if yt %}<label class="cx-btn dark sm" id="ec-pick">選擇原始影片檔<input type="file" id="ec-src" accept="video/*,audio/*,.mkv" hidden></label>
             {% else %}<button type="button" class="cx-btn dark sm" id="ec-auto">開始偵測</button>{% endif %}
             <button type="button" class="cx-btn sm" id="ec-stop" hidden>取消</button>
         </div>
-        <div class="cx-muted ec-smart-n">{% if yt %}請選擇當初上傳到 YouTube 的同一個檔案；檔案只在這台電腦讀取，不會上傳。{% endif %}依聲音判斷，休息時有人聊天或播放音樂的段落偵測不到。</div>
+        <div class="cx-muted ec-smart-n">找到後先剪好，並列出每個位置供您確認。{% if yt %}請選擇當初上傳到 YouTube 的同一個檔案；檔案只在這台電腦讀取，不會上傳。{% endif %}依聲音判斷，休息時有人聊天或播放音樂的段落偵測不到。</div>
         <div id="ec-smart-m" role="status"></div>
+        <div id="ec-found" hidden>
+            <div class="cx-muted ec-smart-n">請逐一按「看起點」「看終點」確認（播放交界前後幾秒），再決定剪掉或保留；編號對應下方時間軸。</div>
+            <div id="ec-found-l"></div>
+        </div>
     </div>
 
     <div class="ec-stage">
