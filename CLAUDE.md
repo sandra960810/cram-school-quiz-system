@@ -645,7 +645,9 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 
 2026-12-23 使用者要求「可以給各個專員看的AI學習系統功能介紹，盡可能條列式、簡單一點但要詳細」：後台側邊選單「AI學習系統 → 系統功能介紹」，
 內容在 `templates/admin/ai_guide.html`（各科內容、學生功能、AI 次數、開通步驟、常見問題），可列印成 PDF；工作人員以上與唯讀人員看得到，教師看不到。
-**學生端功能、模考回數、單字數或開通流程有變動時要一起改這一頁**，改完跑 `python tools/check_staff_ai_guide.py`。
+**同一天使用者要求「要圖文結合，很像使用者引導那樣」**：每個功能一張系統實際畫面（四周變暗、橘框圈出按鈕、黑底編號），旁邊是同編號的說明；開通步驟也是。
+圖在 `static/images/staff_guide/`，由 `python tools/make_staff_guide_shots.py`（可加名稱只做幾張）在暫存資料庫上用示範學生自動截圖，不碰真的資料、不呼叫真的 AI；要圈的地方與順序在那支程式的 `SHOTS`，要和樣板的說明順序一致。
+**學生端功能、畫面、模考回數、單字數或開通流程有變動時要一起改這一頁並重做相關的圖**，改完跑 `python tools/check_staff_ai_guide.py`。
 
 ## 建構式字彙：字根字首（word_roots.py）
 
@@ -904,6 +906,7 @@ python tools/make_toeic_audio.py         # 一次產生多益模擬考全部聽�
 python tools/check_mock_audio.py --fix   # 全科模擬考錄音逐句重新產生並比對（櫃台電腦跑，約 1 小時；雙擊 mock_audio_check.bat）
 python tools/check_ai_tutor.py           # 檢查 AI 學習教練（假 AI，不花錢；--real 用真金鑰）
 python tools/check_guide.py              # 檢查第一次操作的使用引導（改學生頁面的 class／id 後必跑）
+python tools/make_staff_guide_shots.py   # 重做功能介紹頁的圖（學生頁面改版後在開發環境跑，需要 playwright）
 python tools/check_staff_ai_guide.py     # 檢查給專員看的功能介紹（回數、單字數和題庫一致、權限）
 python tools/check_usage_term.py         # 檢查學生看得到的使用期限與到期提醒
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）

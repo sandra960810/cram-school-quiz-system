@@ -1,0 +1,253 @@
+"""產生「AI學習系統功能介紹」（/admin/ai-guide）的圖：實際操作畫面＋圈出按鈕、標上編號。
+
+用法（開發環境，要有 playwright、pillow 與 Chrome）：
+    python tools/make_staff_guide_shots.py            # 全部重做
+    python tools/make_staff_guide_shots.py swipe quiz # 只做指定的圖
+
+- 在暫存的資料庫複本上建一位「示範學生」與示範作答紀錄，不會動到真的資料
+- AI 老師的內容是程式裡寫好的示範文字，不會呼叫真的 AI、也不花錢
+- 每張圖要圈哪些地方寫在 SHOTS（CSS 選擇器，依序是 1、2、3…），說明文字在 templates/admin/ai_guide.html，順序要一致
+- 輸出到 static/images/staff_guide/<名稱>.webp；學生頁面改版後重跑這支就能更新圖
+"""
+import io
+import json
+import os
+import random
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from datetime import datetime, timedelta, timezone
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+os.chdir(ROOT)
+OUT = os.path.join(ROOT, 'static', 'images', 'staff_guide')
+tmp = tempfile.mkdtemp(prefix='guide_shots_')
+DB = os.path.join(tmp, 'quiz.db')
+shutil.copy(os.environ.get('GUIDE_SHOTS_DB', 'instance/quiz.db'), DB)
+os.environ['QUIZ_DB_URI'] = 'sqlite:///' + DB.replace('\\', '/')
+
+import app as site  # noqa: E402
+import accounts  # noqa: E402
+import admin  # noqa: E402
+import ai_tutor  # noqa: E402
+import exams  # noqa: E402
+import toeic_mock  # noqa: E402
+import writing_bank  # noqa: E402
+
+app, db = site.app, site.db
+with app.app_context():
+    if site.Vocabulary.query.filter_by(category='TOEIC').first() is None:   # 開發環境的資料庫沒有各科單字：先匯入
+        for f in ('vocab_master.xlsx', 'toeic/toeic_vocab.csv', 'toefl/toefl_vocab.csv', 'basic/basic_vocab.csv',
+                  'general/general_vocab.csv', 'topik/topik_vocab.csv', 'jlpt/jlpt_vocab.csv'):
+            subprocess.run([sys.executable, 'import_sheet.py', f], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([sys.executable, 'tools/dedupe_vocab.py'], check=True, stdout=subprocess.DEVNULL)
+
+
+def fake_ai(system, message, schema, effort='high', light=False, quick=False):
+    """示範用的 AI 回覆（格式和真的一樣）。"""
+    p = schema['properties']
+    if 'why' in p:
+        return {'why': '空格在名詞前面，要用形容詞；您選的是副詞，不能直接修飾名詞。',
+                'tip': '先看空格後面的字：後面是名詞，就找形容詞。',
+                'practice': {'question': 'The company offers ___ training.', 'options': ['regular', 'regularly', 'regulate'],
+                             'answer': 0, 'explain': 'training 是名詞，前面用形容詞 regular。'}}, 'demo'
+    if 'mnemonic' in p:
+        return {'mnemonic': '開學第一天拿到的「課程大綱」，寫著整學期要學什麼，就是 curriculum。',
+                'example': {'sentence': 'The school updated its curriculum this year.', 'zh': '學校今年更新了課程。'}}, 'demo'
+    if 'headline' in p:
+        return {'headline': '答對率穩定上升，接下來優先加強閱讀的是非題與配對題。',
+                'plan': [{'when': '第 1–4 天', 'todo': '不熟的單字每天 20 題'}, {'when': '第 5–9 天', 'todo': '完成一回閱讀模擬考'},
+                         {'when': '第 10–14 天', 'todo': 'AI 弱點練習兩份'}]}, 'demo'
+    raise RuntimeError('示範畫面沒有這種 AI 回覆')
+
+
+writing_bank.ask_json = fake_ai
+writing_bank.ai_ready = lambda: True
+
+# ---------------------------------------------------------------- 示範資料
+NOW = datetime.now(timezone.utc).replace(tzinfo=None)
+rnd = random.Random(7)
+end = (exams.today_tw() + timedelta(days=180)).isoformat()
+with app.app_context():
+    everything = {e['key']: {'on': True, 'features': list(e['features']), 'levels': e.get('levels') or [], 'course_end': end}
+                  for e in exams.EXAMS}
+    st = site.Student(name='示範學生', student_no='A0001', status='active', email='student@example.com', phone='0900000000',
+                      campus='台北', courses='["ielts", "toeic"]', access=json.dumps(everything), token=secrets.token_hex(8))
+    new = site.Student(name='示範新生', student_no='A0002', status='pending', email='new@example.com', phone='0900000000',
+                       campus='台北', courses='["toeic", "japanese"]', token=secrets.token_hex(8), applied_at=NOW)
+    db.session.add_all([st, new])
+    db.session.commit()
+    SID, NEW, TAG = st.id, new.id, accounts.pw_tag(st)
+    import guide
+    db.session.add(guide._['Seen'](student_id=SID, key=guide.ALL))      # 不要跳出使用引導
+    for course in ('IELTS', 'TOEIC'):
+        words = site.Vocabulary.query.filter_by(category=course).order_by(site.Vocabulary.id).limit(260).all()
+        for v in words:
+            r = rnd.random()
+            if r < .75 and v.word.lower() != 'curriculum':
+                db.session.add(site.LearningProgress(student_id=SID, vocab_id=v.id,
+                                                     status='familiar' if r < .55 else 'unfamiliar'))
+    db.session.commit()
+
+client = app.test_client()
+with client.session_transaction() as s:
+    s['student_id'], s['student_pw'] = SID, TAG
+LETTERS = 'ABCDEFGHIJ'
+for sec, bank, path in (('reading', site.reading_bank, 'reading'), ('listening', site.listening_bank, 'listening-bank')):
+    for i, rate in enumerate((.5, .58, .68, .75)):
+        key = f'{sec[0].upper()}0{i + 1}'
+        form = {}
+        for n, ans in bank.answer_key(key).items():
+            form[f'q_{n}'] = ans[0] if rnd.random() < rate else ('TRUE' if ans[0] != 'TRUE' else 'FALSE')
+        r = client.post(f'/exam/{SID}/{path}/{key}/submit', data=form)
+        assert r.status_code == 302, r.status_code
+with app.app_context():
+    for a in site.TestAttempt.query.filter_by(student_id=SID).all():
+        a.finished_at = a.started_at = NOW - timedelta(days=(4 - int(a.test_key[1:])) * 7 + 1)
+    A = toeic_mock._['Attempt']
+    for part in (1, 2, 3, 5):
+        t = toeic_mock.load(part, 1)
+        ans = {q['n']: (q['answer'] if rnd.random() < .7 else q['answer'] % 3 + 1)
+               for g in t['groups'] for q in g['items']}
+        ok = sum(ans[q['n']] == q['answer'] for g in t['groups'] for q in g['items'])
+        db.session.add(A(student_id=SID, part=part, rnd=1, answers=json.dumps(ans), correct=ok, total=len(ans)))
+    crit = lambda b, why, good, bad: {'band': b, 'reason': why, 'strengths': [good], 'weaknesses': [bad]}  # noqa: E731
+    essay = {1: 'The line graph illustrates changes over the period shown. Overall, the figures rose steadily. ' * 9,
+             2: 'Some people believe that this trend is positive. In my opinion, it brings more benefits than drawbacks. ' * 15}
+    task = {'band': 6, 'criteria': {}, 'summary': '重點清楚、段落分明，再加上具體數據會更有說服力。',
+            'next_steps': ['每個主體段都引用一到兩個數據', '改用不同句型描述趨勢'],
+            'errors': [{'original': 'The figure rise steadily.', 'correction': 'The figure rose steadily.', 'explain': '描述過去的資料要用過去式。'}],
+            'model_paragraph': ''}
+    res = {'overall': 6.0, 'model': 'demo', 'tasks': {}}
+    for n in (1, 2):
+        res['tasks'][str(n)] = dict(task, criteria={k: crit(6, '內容切題，但細節不足。', '有清楚的總結句', '數據引用太少')
+                                                    for k, _e, _z in writing_bank.CRITERIA[n]})
+    w = site.WritingSubmission(student_id=SID, test_key='W01', task1=essay[1], task2=essay[2], seconds_used=3300,
+                               ai_status='done', ai_result=json.dumps(res), overall=6.0, graded_at=NOW)
+    db.session.add(w)
+    db.session.commit()
+    WID, P5 = w.id, A.query.filter_by(student_id=SID, part=5).first().id
+    TID = '01'
+    CUR = site.Vocabulary.query.filter(site.Vocabulary.category == 'IELTS', db.func.lower(site.Vocabulary.word) == 'curriculum').first()
+
+afile = os.path.join(tmp, 'admin.json')
+with open(afile, 'w', encoding='utf-8') as f:
+    json.dump({'users': {'demo': dict(name='示範專員', role='staff', password_hash='x', active=True, version='v', must_change=False,
+                                      created_at='', last_login='', campus='台北')}}, f)
+admin._admin_file = lambda: afile
+staff = app.test_client()
+with staff.session_transaction() as s:
+    s['admin'], s['admin_user'], s['admin_at'], s['admin_csrf'] = 'v', 'demo', time.time(), 'tok'
+
+# ---------------------------------------------------------------- 要拍的畫面
+# 名稱：(誰的畫面 s 學生手機／w 工作人員電腦／o 未登入手機, 網址, 要圈的地方, 其他設定)
+# 設定：click 依序點、hide 藏掉哪些元素（讓重點排得進同一張圖）、top 捲到哪個元素（gap 上方留多少）、h 畫面高度、js 先執行的程式、main 只留右側內容
+SHOTS = {
+    'login': ('o', '/login', ['input[type=email], input[inputmode=email]', 'a[href*="/forgot"]', 'a[href*="/register"]'], {'h': 760}),
+    'home': ('s', f'/dashboard/{SID}', ['a.exam-card', '.report-box', '.as-tabs', '.as-bar .gd-help'],
+             {'js': "document.querySelectorAll('a.exam-card').forEach((e, i) => i > 2 && e.remove())"}),
+    'theme': ('s', f'/learn/{SID}/theme/{TID}?exam=ielts', ['.actions .btn-learn', '.actions .btn-weak', '.zones', '#dexGrid .dex-card'], {}),
+    'swipe': ('s', f'/learn/{SID}/study/{TID}?exam=ielts', ['.word-row .play-btn', '#fav-btn', '#tools', '.swipe-actions'], {}),
+    'word_ai': ('s', f'/learn/{SID}/theme/{TID}/word/{CUR.id}?exam=ielts', ['#ai-word-out'], {'click': ['#tool-ai']}),
+    'quiz_home': ('s', f'/vocab-quiz/{SID}?exam=ielts', ['#start-btn', '#custom > summary'], {}),
+    'quiz': ('s', f'/vocab-quiz/{SID}/start?exam=ielts&type=dictate&n=10', ['#play', '#ans', '#giveup'], {'click': ['#go']}),
+    'mock': ('s', f'/toeic-mock/{SID}', ['.ts-grid', 'a.mk-sec', 'a.sk'],
+             {'h': 1080, 'hide': '.banner, .mk-round:nth-child(n+2)'}),
+    'explain': ('s', f'/toeic-mock/{SID}/result/{P5}', ['.ai-slot'], {'click': ['.ai-slot .ai-btn'], 'top': '.ai-slot'}),
+    'practice': ('s', f'/ai/{SID}/practice?exam=ielts', ['.weak', '#go'],
+                 {'js': "document.querySelectorAll('.weak li').forEach((e, i) => i > 3 && e.remove())", 'hide': '.stats', 'h': 860}),
+    'report': ('s', f'/ai/{SID}/report?exam=ielts', ['.headline', '.two > .panel:nth-child(1)', '.two > .panel:nth-child(2)'],
+               {'h': 1090, 'click': ['#make']}),
+    'writing': ('s', f'/exam/{SID}/writing/result/{WID}', ['.overall', '.crit'],
+                {'h': 1000, 'hide': '.tpanel .sheet:first-child, .actions, .nav-row, .exam-head'}),
+    'phonics': ('s', f'/phonics/{SID}', ['#src', '#play', '#slow'], {}),
+    'kana': ('s', f'/kana/{SID}', ['#mode', '#script', '#play'], {}),
+    'hangul': ('s', f'/hangul/{SID}', ['#mode', '#play', '#name'], {}),
+    'staff_list': ('w', '/admin/students?tab=pending', ['.side .sd-link.on', 'a[href*="tab=pending"]', f'.main a[href*="/students/{NEW}"]'], {'h': 540}),
+    'staff_info': ('w', f'/admin/students/{NEW}', ['form .row2', 'form .row2 ~ .checks'], {'h': 640, 'top': 'form .panel', 'gap': 20, 'main': True}),
+    'staff_open': ('w', f'/admin/students/{NEW}', ['.exam-tone-jlpt .switch', '.exam-tone-jlpt .body > .checks', '.exam-tone-jlpt .checks.lvl',
+                                                   '.exam-tone-jlpt .mock-grid', '.exam-tone-jlpt .dates', '.actions .btn'],
+                   {'h': 740, 'top': '.exam-tone-jlpt', 'gap': 20, 'main': True, 'hide': '.exam-tone-jlpt .mock-row:nth-child(n+3)'}),
+    'staff_done': ('w', f'/admin/students/{SID}', ['.actions .btn', '.actions a.btn.ghost'], {'h': 330, 'top': '.actions', 'gap': 210, 'main': True}),
+}
+OVERLAY = """(sels) => {
+  const vw = innerWidth, vh = innerHeight, pad = 6, boxes = [], miss = [];
+  sels.forEach((s, i) => {
+    const el = [...document.querySelectorAll(s)].find(e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < vh; });
+    if (!el) { miss.push(s); return; }
+    const r = el.getBoundingClientRect();
+    const tabs = document.querySelector('.as-tabs'), low = tabs && !tabs.contains(el) && tabs.offsetHeight ? tabs.getBoundingClientRect().top - 4 : vh - 4;   // 不要圈到下方分頁列
+    const x = Math.max(4, r.left - pad), y = Math.max(4, r.top - pad);
+    boxes.push({n: i + 1, x, y, w: Math.min(vw - 4, r.right + pad) - x, h: Math.min(low, r.bottom + pad) - y});
+  });
+  const R = 14, c = getComputedStyle(document.documentElement), ring = c.getPropertyValue('--cta').trim(), ink = c.getPropertyValue('--primary').trim();
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none';
+  d.innerHTML = `<svg width="${vw}" height="${vh}" style="position:absolute;inset:0"><defs><mask id="gsm"><rect width="100%" height="100%" fill="#fff"/>${
+    boxes.map(b => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${R}" fill="#000"/>`).join('')}</mask></defs>
+    <rect width="100%" height="100%" fill="rgb(31,29,26)" fill-opacity=".38" mask="url(#gsm)"/>${
+    boxes.map(b => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${R}" fill="none" stroke="${ring}" stroke-width="4"/>`).join('')}${
+    boxes.map(b => { const cx = Math.min(vw - 17, Math.max(17, b.x - 4)), cy = Math.max(17, b.y - 3);
+      return `<circle cx="${cx}" cy="${cy}" r="15" fill="${ink}" stroke="#fff" stroke-width="2.5"/><text x="${cx}" y="${cy + 6}" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#fff">${b.n}</text>`; }).join('')}</svg>`;
+  document.documentElement.appendChild(d);
+  return miss;
+}"""
+
+
+def main():
+    from PIL import Image
+    from playwright.sync_api import sync_playwright
+    port = 5078
+    threading.Thread(target=lambda: app.run(port=port, threaded=True), daemon=True).start()
+    time.sleep(1.5)
+    base = f'http://127.0.0.1:{port}'
+    os.makedirs(OUT, exist_ok=True)
+    names = sys.argv[1:] or list(SHOTS)
+    bad = 0
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'))
+        for name in names:
+            who, url, sels, o = SHOTS[name]
+            phone = who != 'w'
+            ctx = b.new_context(viewport={'width': 390 if phone else 1180, 'height': o.get('h', 780)}, device_scale_factor=2 if phone else 1.5,
+                                is_mobile=phone, has_touch=phone, reduced_motion='reduce', locale='zh-TW')
+            c = {'s': client, 'w': staff}.get(who)
+            if c:
+                ctx.add_cookies([{'name': 'session', 'value': c.get_cookie('session').value, 'url': base}])
+            pg = ctx.new_page()
+            pg.goto(base + url)
+            pg.wait_for_timeout(700)
+            for sel in o.get('click', []):
+                pg.locator(sel).first.click()
+                pg.wait_for_timeout(1200)
+            if o.get('hide'):
+                pg.add_style_tag(content=o['hide'] + ' { display: none !important }')
+            pg.add_style_tag(content='.ui-toast { display: none !important }')      # 開發環境沒有語音，不要拍到提示
+            if o.get('js'):
+                pg.evaluate(o['js'])
+                pg.wait_for_timeout(300)
+            if o.get('top'):
+                pg.evaluate('([s, d]) => { const e = document.querySelector(s); scrollTo(0, e.getBoundingClientRect().top + scrollY - d) }',
+                            [o['top'], o.get('gap', 260)])
+                pg.wait_for_timeout(300)
+            miss = pg.evaluate(OVERLAY, sels) if sels else []
+            im = Image.open(io.BytesIO(pg.screenshot())).convert('RGB')
+            if o.get('main'):
+                x = pg.evaluate("document.querySelector('.main').getBoundingClientRect().left") * im.width / 1180
+                im = im.crop((int(x), 0, im.width, im.height))
+            im.resize((780, im.height * 780 // im.width) if phone else (1500, im.height * 1500 // im.width)).save(
+                os.path.join(OUT, name + '.webp'), quality=80, method=6)
+            bad += len(miss)
+            print(('✗ ' if miss else '✓ ') + name, im.size, '找不到：' + '、'.join(miss) if miss else '')
+            ctx.close()
+        b.close()
+    sys.exit(bool(bad))
+
+
+if __name__ == '__main__':
+    main()

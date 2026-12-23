@@ -101,5 +101,17 @@ for name, path in (('多益', 'toeic/toeic_vocab.csv'), ('托福', 'toefl/toefl_
 check(f'每日 {ai_tutor.DAILY_LIMIT} 次' in html and f'每月 {ai_tutor.MONTHLY_LIMIT} 次' in html, 'AI 使用次數')
 check(f'到期前 {accounts.EXPIRY_SOON_DAYS} 天' in html, '使用期限提醒天數')
 
+print('圖文說明')
+pics = re.findall(r'<img src="/static/(images/staff_guide/[^"?]+)[^"]*" width="(\d+)" height="(\d+)"', html)
+check(len(pics) >= 19, f'每個功能都有圖（{len(pics)} 張）')
+for path, w, h in pics:
+    f = os.path.join('static', path)
+    ok = os.path.exists(f)
+    if ok:
+        from PIL import Image
+        iw, ih = Image.open(f).size
+        ok = abs(iw / ih - int(w) / int(h)) < 0.02      # 尺寸寫錯圖會變形
+    check(ok, f'{path} 圖檔存在、比例和頁面寫的一致')
+
 print('\n全部通過' if not failures else f'\n有 {len(failures)} 項失敗：' + '、'.join(failures))
 sys.exit(bool(failures))
