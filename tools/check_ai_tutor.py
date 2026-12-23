@@ -290,7 +290,10 @@ if not REAL:
     jv = NS(word='約束', reading='やくそく', pos='名詞', meaning='約定', meaning_en='', sentence='', category='JLPT')
     replies = []
 
+    sent = []
+
     def fake_word(system, message, schema, **kw):
+        sent.append(message)
         return {'mnemonic': '口訣', 'example': {'sentence': replies.pop(0), 'zh': '譯'}}, 'fake-model'
     keep, writing_bank.ask_json = writing_bank.ask_json, fake_word
     with app.app_context():
@@ -299,6 +302,10 @@ if not REAL:
         check(ai_tutor.make_word_help(me, jv, jx)['example']['sentence'] == '約束を守る。', '日檢例句寫成英文時會重問一次')
         replies[:] = ['I promise.', 'I promise.']
         check(ai_tutor.make_word_help(me, jv, jx)['example']['sentence'] == '', '重問還是英文就不顯示例句')
+        replies[:] = ['Put it on the table.']
+        tv = NS(word='table', reading='', pos='n.', meaning='桌子', meaning_en='set a proposal aside', sentence='', category='IELTS')
+        ai_tutor.make_word_help(me, tv, {'name': '雅思'})
+        check('桌子' in sent[-1] and 'proposal' not in sent[-1], '英文解釋不給 AI，口訣以中文意思為主')
     writing_bank.ask_json = keep
 
 print('9. 主選單、沒有金鑰、次數上限')

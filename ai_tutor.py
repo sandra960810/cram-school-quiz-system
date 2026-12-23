@@ -950,7 +950,7 @@ def make_report(student, exam):
 # 2026-12 使用者要求「AI 記憶法的內容太複雜，要簡單一點」：只留一句口訣和一個例句（字的組成、同家族的字在單字卡上已經有）
 WORD_SCHEMA = _obj({
     'mnemonic': {'type': 'string', 'description': '幫台灣學生記住這個字的一句話，繁體中文 35 字內。有提供字根就用字根說明；沒有就用一個具體情境或常見搭配詞帶出意思，不要硬拆字或湊諧音'},
-    'example': _obj({'sentence': {'type': 'string', 'description': '用這個單字的語言寫一個簡短的新例句（英文單字寫英文、日文單字寫日文、韓文單字寫韓文），句子裡一定要用到這個單字，和課本例句不同、程度符合考試'},
+    'example': _obj({'sentence': {'type': 'string', 'description': '用這個單字的語言寫一個簡短的新例句（英文單字寫英文、日文單字寫日文、韓文單字寫韓文），句子裡一定要用到這個單字，和課本例句不同。要短：英文 10 字內、日文 20 個字元內、韓文 5 個語節內'},
                      'zh': {'type': 'string', 'description': '例句的中文翻譯'}}),
 })
 
@@ -964,6 +964,7 @@ How to write the mnemonic:
 - Teach the FIRST Chinese meaning given in the message, not a rarer sense.
 - It must read naturally to a Taiwanese student.
 The example sentence MUST be written in {lang} (never in another language) and must contain the vocabulary item itself, used in that first meaning.
+Keep it short and simple: only common, natural expressions a native speaker really says, with every other word easier than the vocabulary item.
 Be brief: one short sentence for the mnemonic, one short example. No extra explanation.
 """
 
@@ -980,7 +981,9 @@ def _example_ok(sentence, lang):
 def make_word_help(student, v, exam):
     lang = exam.get('lang')
     msg = (f'單字：{v.word}' + (f'（讀音 {v.reading}）' if v.reading else '') + f'\n詞性：{v.pos or ""}\n'
-           f'中文意思：{v.meaning}\n' + (f'英文解釋：{v.meaning_en}\n' if v.meaning_en else '')
+           f'中文意思：{v.meaning}\n'
+           # 日韓的這一欄是漢字；英文的解釋有些只講少見的意思（table 只寫「擱置議案」），會把 AI 帶偏，所以不給
+           + (f'補充：{v.meaning_en}\n' if lang and v.meaning_en else '')
            + (f'課本例句：{_["clean_sentence"](v.sentence)}\n' if v.sentence else ''))
     roots = word_roots.roots_of(v)
     if roots:
@@ -1053,7 +1056,7 @@ def api_word(student_id, vocab_id):
         return _fail('找不到這個字', 404)
     exam = next((e for e in exams.EXAMS if e['course'] == v.category), exams.current_exam())
     try:
-        res, hit = cached(f'word5:{v.category}:{v.word.lower()}', student.id, 'word',
+        res, hit = cached(f'word6:{v.category}:{v.word.lower()}', student.id, 'word',
                           lambda: make_word_help(student, v, exam))
     except RuntimeError as e:
         return _fail(str(e), 503)
