@@ -1,4 +1,4 @@
-"""檢查給各校區專員看的「AI學習系統功能介紹」（/admin/ai-guide）與「選課・上課功能介紹」（/admin/class-guide）。
+"""檢查給各校區專員看的「AI學習系統功能介紹」（/admin/ai-guide）、「選課・上課功能介紹」（/admin/class-guide）與「影片上架流程」（/admin/cloud-guide）。
 
 用法：python tools/check_staff_ai_guide.py
 
@@ -126,8 +126,17 @@ check('尚未全面開放' in cg, '學生端尚未開放時有註明')
 classes.set_open(True)
 check('尚未全面開放' not in client_as('staff').get('/admin/class-guide').get_data(as_text=True), '開放後不再顯示尚未開放')
 html += cg
+check(app.test_client().get('/admin/cloud-guide').status_code == 302, '影片上架流程：沒登入會導到登入頁')
+check(client_as('teacher').get('/admin/cloud-guide').status_code == 302, '影片上架流程：教師導回首頁')
+for name in ('admin', 'staff', 'viewer'):
+    r = client_as(name).get('/admin/cloud-guide')
+    vg = r.get_data(as_text=True)
+    check(r.status_code == 200 and '影片上架流程</a>' in vg, f'影片上架流程：{name} 看得到，側邊選單有入口')
+cut = open('templates/classes/cloud_cut.html', encoding='utf-8').read() + open('static/cloud_cut.js', encoding='utf-8').read()
+check(all(w in vg and w in cut for w in ('在這裡切開', '刪除這段', '每一段各存成一個單元', '存成一個單元', '儲存剪輯')), '影片上架流程：按鈕名稱和剪輯頁一致')
+html += vg
 pics = re.findall(r'<img src="/static/(images/staff_guide/[^"?]+)[^"]*" width="(\d+)" height="(\d+)"', html)
-check(len(pics) >= 31, f'每個功能都有圖（{len(pics)} 張）')
+check(len(pics) >= 36, f'每個功能都有圖（{len(pics)} 張）')
 for path, w, h in pics:
     f = os.path.join('static', path)
     ok = os.path.exists(f)
