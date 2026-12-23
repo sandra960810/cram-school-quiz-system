@@ -867,8 +867,30 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .ca-card .cc-gen b { font-size: 20px; }
 .ca-card.on { box-shadow: 0 0 0 3px var(--primary); }
 .ca-card.off { opacity: .55; }
-.ca-new { background: #fff; border: 2px dashed var(--line); border-radius: 14px; padding: 14px; grid-column: 1 / -1; }
-.ca-new summary { cursor: pointer; font-weight: bold; }
+.ca-add > summary { cursor: pointer; font-weight: bold; font-size: 16px; }
+.ca-add [hidden] { display: none !important; }
+.ca-step { border: 0; margin: 18px 0 0; padding: 0; min-width: 0; }
+.ca-step legend { font-weight: bold; padding: 0; margin-bottom: 8px; }
+.ca-step legend i { display: inline-flex; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: var(--primary); color: #fff; align-items: center; justify-content: center; font: bold 13px/1 inherit; font-style: normal; }
+.ca-types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.ca-types label { position: relative; cursor: pointer; }
+.ca-types input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.ca-types span { display: flex; flex-direction: column; gap: 4px; height: 100%; box-sizing: border-box; padding: 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
+.ca-types svg { width: 22px; height: 22px; color: var(--accent); }
+.ca-types small { color: var(--muted); font-weight: normal; line-height: 1.5; }
+.ca-types input:hover + span { border-color: var(--accent); }
+.ca-types input:checked + span { border-color: var(--primary); background: var(--primary-50); }
+.ca-types input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ca-tip { margin: 6px 0 0; font-size: 13px; }
+.ca-hint { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-50); color: var(--warn-ink); font-size: 14px; }
+.ca-newc { margin-top: 10px; padding: 4px 14px 14px; border: 1px dashed var(--line); border-radius: 12px; }
+.ca-more { margin-top: 14px; }
+.ca-more > summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.ca-go { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 760px) {
+    .ca-types { grid-template-columns: 1fr 1fr; }
+    .ca-go .cx-btn { width: 100%; justify-content: center; }
+}
 .ca-cur-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .ca-drop { margin-top: 10px; border: 1px dashed var(--line); border-radius: 10px; padding: 6px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
     font-size: 13px; color: var(--muted); transition: background .15s, border-color .15s; }
