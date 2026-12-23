@@ -176,6 +176,20 @@ def family_summary(student, family, words, status):
             "study_url": url_for('word_roots.family_study', student_id=student.id, key=family["key"])}
 
 
+def roots_of(vocab):
+    """給 AI 記憶法用的字根說明，例如 ['字根 cur／curs：跑、流動']（人工查證過的，AI 不用自己猜）。
+    只有字尾、又找不到原字的不給：光說「-tion 是名詞」對記住意思沒有幫助。"""
+    if not is_english(vocab.category):
+        return []
+    me = vocab.word.lower()
+    out, useful = [], False
+    for fam in sorted(FAMILIES_OF_WORD.get(me, []), key=lambda f: KIND_ORDER[f["kind"]])[:CARD_FAMILIES]:
+        stem = fam["stems"].get(me)
+        useful = useful or fam["kind"] != 'suffix' or bool(stem)
+        out.append(f'{fam["kind_name"]} {fam["form"]}：{fam["meaning"]}' + (f'（原字 {stem}）' if stem else ''))
+    return out if useful else []
+
+
 def families_for_word(student, vocab, words=None, status=None):
     """單字卡要顯示的組：這個字所屬的組（字根優先，最多 CARD_FAMILIES 組）。
     字庫裡沒有同組其他字的也列出來，單字卡才看得到這個字是怎麼組成的（words 是空的）。"""

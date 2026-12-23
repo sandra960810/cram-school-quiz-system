@@ -36,6 +36,7 @@ import exams
 import listening_bank
 import reading_bank
 import report_charts
+import word_roots
 import writing_bank
 
 bp = Blueprint('ai_tutor', __name__)
@@ -948,15 +949,19 @@ def make_report(student, exam):
 
 # 2026-12 使用者要求「AI 記憶法的內容太複雜，要簡單一點」：只留一句口訣和一個例句（字的組成、同家族的字在單字卡上已經有）
 WORD_SCHEMA = _obj({
-    'mnemonic': {'type': 'string', 'description': '幫台灣學生記住這個字的口訣或聯想（字根字首、諧音、拆字或畫面挑最好記的一種），繁體中文一句話 35 字內，要真的和字的拼法或讀音有關'},
+    'mnemonic': {'type': 'string', 'description': '幫台灣學生記住這個字的一句話，繁體中文 35 字內。有提供字根就用字根說明；沒有就用一個具體情境或常見搭配詞帶出意思，不要硬拆字或湊諧音'},
     'example': _obj({'sentence': {'type': 'string', 'description': '一個簡短的新例句（和課本例句不同、程度符合考試，英文 12 字內）'},
                      'zh': {'type': 'string', 'description': '例句的中文翻譯'}}),
 })
 
 WORD_SYSTEM = COMMON_RULES + """
 Task: help a student remember one vocabulary item for the {exam} exam. Target language: {lang}.
-The mnemonic must be genuinely linked to the spelling, roots, kanji or sound of the word; never make up a false etymology.
-Do not claim that part of a word means something unless it is a real, well-attested root or affix; if unsure, use a sound association or a picture and say it is an association (聯想), not the word's origin.
+How to write the mnemonic:
+- If 字根字首 are given in the message, they are verified: explain how they lead to the meaning in one natural sentence.
+- For Japanese or Korean, you may use the kanji / hanja (漢字) of the word when it really has them.
+- Otherwise do NOT split the word into pieces and do NOT invent sound-alikes (諧音) in Mandarin or Taiwanese. Give one vivid everyday situation, or the most common collocation with its Chinese meaning, that makes the meaning stick.
+- Never claim that part of a word means something unless it is given or is Sino-Japanese / Sino-Korean 漢字 you are certain of.
+- It must read naturally to a Taiwanese student.
 Be brief: one short sentence for the mnemonic, one short example. No extra explanation.
 """
 
@@ -965,7 +970,10 @@ def make_word_help(student, v, exam):
     lang = exam.get('lang')
     msg = (f'單字：{v.word}' + (f'（讀音 {v.reading}）' if v.reading else '') + f'\n詞性：{v.pos or ""}\n'
            f'中文意思：{v.meaning}\n' + (f'英文解釋：{v.meaning_en}\n' if v.meaning_en else '')
-           + (f'課本例句：{_["clean_sentence"](v.sentence)}' if v.sentence else ''))
+           + (f'課本例句：{_["clean_sentence"](v.sentence)}\n' if v.sentence else ''))
+    roots = word_roots.roots_of(v)
+    if roots:
+        msg += '字根字首（已人工查證）：' + '；'.join(roots)
     data, model = ask(student.id, WORD_SYSTEM.format(exam=exam['name'], lang=LANG_NAME[lang]), msg, WORD_SCHEMA, quick=True)
     data['model'] = model
     return data
@@ -1027,7 +1035,7 @@ def api_word(student_id, vocab_id):
         return _fail('找不到這個字', 404)
     exam = next((e for e in exams.EXAMS if e['course'] == v.category), exams.current_exam())
     try:
-        res, hit = cached(f'word3:{v.category}:{v.word.lower()}', student.id, 'word',
+        res, hit = cached(f'word4:{v.category}:{v.word.lower()}', student.id, 'word',
                           lambda: make_word_help(student, v, exam))
     except RuntimeError as e:
         return _fail(str(e), 503)
