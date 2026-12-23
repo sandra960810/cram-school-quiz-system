@@ -72,18 +72,19 @@
         </table>
     </section>
     {% else %}
-    {{ sa.wallet(cards) }}
-    {# 下一堂課：本週還沒上、沒停課的第一堂（像 APP 首頁的「接下來」） #}
-    {% set ns = namespace(nx=none) %}
-    {% for co in mine|selectattr('runs')|rejectattr('suspended')|rejectattr('done')|sort(attribute='start')|sort(attribute='weekday') %}{% if not ns.nx and co.day >= today %}{% set ns.nx = co %}{% endif %}{% endfor %}
-    {% if ns.nx %}{% set co = ns.nx %}
-    <div class="sa-next">
-        <div class="sa-next-d {{ 'today' if co.day == today }}"><small>{{ '今天' if co.day == today else '週' ~ co.wd }}</small><b>{{ co.start }}</b></div>
-        <div class="m"><small>下一堂課</small><b>{{ co.name }}</b><span>{{ co.day.month }}/{{ co.day.day }}・{{ co.start }}–{{ co.end }}・{{ co.teacher }}・<span class="cx-chip {{ 'online' if co.mode == '線上' }}">{{ co.mode }}</span></span></div>
-        {% if co.day == today and co.mode == '線上' and co.live_url %}<a class="cx-btn go sm" href="{{ co.live_url }}" target="_blank" rel="noopener">進入教室</a>
-        {% elif co.day >= today and co.id in ahead|map(attribute='id')|list %}<a class="cx-btn sm" href="#makeup" data-go="makeup">無法出席？</a>{% endif %}
+    {# 下一堂課放最上面（2026-12-23 使用者選「整理清楚版」）；由 classes.next_class 算，本週上完也會列下週的 #}
+    {% if nx %}
+    <div class="sa-next {{ 'today' if nx.day == today }}">
+        <small>下一堂課</small>
+        <b class="w">{{ '今天' if nx.day == today else '%d/%d 週%s' % (nx.day.month, nx.day.day, nx.wd) }} {{ nx.start }}–{{ nx.end }}</b>
+        <span><a href="{{ url_for('cls.my_course', student_id=student.id, course_id=nx.id, day=nx.day.isoformat()) }}">{{ nx.name }}</a>・{{ nx.teacher }}・{{ nx.mode }}</span>
+        {% set can_mk = ahead|selectattr('id', 'equalto', nx.id)|selectattr('day', 'equalto', nx.day)|list %}
+        {% if (nx.mode == '線上' and nx.live_url) or can_mk %}<div class="acts">
+            {% if nx.mode == '線上' and nx.live_url %}<a class="cx-btn go" href="{{ nx.live_url }}" target="_blank" rel="noopener">進入教室</a>{% endif %}
+            {% if can_mk %}<a class="cx-btn" href="#makeup" data-go="makeup">無法出席</a>{% endif %}</div>{% endif %}
     </div>
     {% endif %}
+    {{ sa.wallet(cards) }}
     {# 線上教室（2026-12-15 使用者要求「學生選該課程後需要自動給該課程的線上連結或 Zoom 會議代碼」）：選了線上上課的課程，儲存選課後自動列出上課連結與會議號碼 #}
     {% set ons = namespace(ids=[], rows=[]) %}
     {% for co in mine|selectattr('mode', 'equalto', '線上')|sort(attribute='start')|sort(attribute='weekday') %}{% if co.id not in ons.ids %}{% set ons.ids = ons.ids + [co.id] %}{% set ons.rows = ons.rows + [co] %}{% endif %}{% endfor %}
@@ -110,6 +111,7 @@
                 </div>
             </li>{% endfor %}</ul>
         {% else %}<div class="cx-empty">這一週沒有課。{% if not mine %}<br><a class="cx-btn go" href="{{ url_for('cls.pick_courses', student_id=student.id) }}" style="margin-top:10px">去選課</a>{% endif %}</div>{% endif %}
+        <div class="sa-quick"><a class="cx-btn" href="{{ url_for('cls.my_profile', student_id=student.id) }}#leave">{{ icon('clipboard') }} 請假</a><a class="cx-btn" href="#makeup" data-go="makeup">{{ icon('monitor') }} 雲端補課</a></div>
     </section>
     {% if branch %}
     {# 校區課表（2026-12-16 使用者要求「學生也要可以看課表，哪個校區就只能看哪個校區的」）：只列學員所屬校區有實體上課的課程 #}

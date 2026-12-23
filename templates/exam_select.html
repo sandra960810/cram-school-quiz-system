@@ -15,22 +15,26 @@
     <style>
         body { font-family: var(--font); background-color: var(--bg); margin: 0; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; }
         .wrap { max-width: 800px; width: 100%; }
-        .welcome-banner { background: var(--hero); color: var(--hero-ink); padding: 30px; border-radius: 15px; box-shadow: var(--edge-hero); margin-bottom: 30px; }
-        .welcome-banner h1 { margin: 0 0 10px 0; font-size: 28px; }
-        .welcome-banner p { margin: 0; font-size: 16px; opacity: 0.9; }
+        .welcome-banner { background: var(--hero); color: var(--hero-ink); box-shadow: var(--edge-hero); margin-bottom: 16px; }
+        body:not(.site) .welcome-banner { padding: 30px 24px 18px; }
+        body:not(.site) .welcome-banner::before { left: 24px; top: 17px; }
+        .welcome-banner h1 { margin: 0 0 4px; font-size: 26px; }
+        .welcome-banner p { margin: 0; font-size: 16px; }
 
-        .exam-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
-        .exam-card { background: #fff; border-radius: 15px; padding: 24px; text-decoration: none; color: var(--ink);
-                     box-shadow: 0 0 0 1px var(--line); border-top: 6px solid var(--tone); transition: transform .2s, box-shadow .2s;
-                     display: flex; flex-direction: column; gap: 8px; min-height: 160px; }
-        a.exam-card:hover { transform: translateY(-5px); box-shadow: 0 0 0 1px var(--tone-300), 5px 5px 0 var(--tone-100); }
-        .exam-icon { width: 52px; height: 52px; border-radius: 14px; background: var(--tone-50); color: var(--tone);
-                     display: flex; align-items: center; justify-content: center; font-size: 28px; }
-        .exam-name { font-size: 22px; font-weight: bold; display: flex; align-items: baseline; gap: 0 8px; flex-wrap: wrap; }
+        /* 一科一列：圖示、名稱、已熟字數、箭頭（電腦兩欄、手機一欄） */
+        .exam-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .exam-card { background: #fff; border-radius: 16px; padding: 18px; text-decoration: none; color: var(--ink); box-shadow: var(--edge);
+                     transition: transform .2s, box-shadow .2s; display: flex; align-items: center; gap: 16px; }
+        body:not(.site) .exam-card { gap: 16px; }
+        .exam-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .exam-icon { width: 50px; height: 50px; border-radius: 14px; background: var(--brand-ai-50); color: var(--accent); flex: none;
+                     display: flex; align-items: center; justify-content: center; font-size: 26px; }
+        .go-chev { color: var(--ink); font-size: 22px; display: inline-flex; flex: none; }
+        .exam-name { font-size: 21px; font-weight: bold; display: flex; align-items: baseline; gap: 0 8px; flex-wrap: wrap; }
         .exam-name .nm, .exam-name .exam-en { white-space: nowrap; }
-        .exam-en { font-size: 14px; color: var(--tone); font-weight: bold; letter-spacing: .5px; }
+        .exam-en { font-size: 14px; font-weight: bold; letter-spacing: .5px; }
         .exam-desc { font-size: 14px; color: var(--muted); line-height: 1.5; }
-        .exam-meta { margin-top: auto; font-size: 13px; color: var(--tone); font-weight: bold; }
+        .exam-meta { font-size: 15px; }
         .exam-card.soon { --tone: var(--muted-2); --tone-50: var(--surface-2); background: var(--surface-2); cursor: default; }
         .exam-card.soon .exam-name { color: var(--muted); }
         .soon-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
@@ -44,17 +48,19 @@
         .link-out:hover { color: var(--primary); }
         h2.sec { font-size: 15px; color: var(--muted); margin: 30px 0 12px; font-weight: normal; }
         /* AI學習報告：2026-12 使用者要求放在選擇考試頁（主頁），不要藏在各考試裡面 */
-        .report-box { background: #fff; border-radius: 15px; padding: 18px 22px; box-shadow: 0 0 0 1px var(--line); border-left: 6px solid var(--accent);
-                      margin: -10px 0 24px; display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; }
-        .rb-head { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; min-width: 0; }
-        .rb-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--surface-2); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
-        .rb-title { font-size: 18px; font-weight: bold; color: var(--ink); }
-        .rb-sub { font-size: 13px; color: var(--muted); }
-        .rb-links { display: flex; flex-wrap: wrap; gap: 8px; }
-        .rb-links a { display: inline-flex; align-items: center; gap: 4px; padding: 8px 14px; border-radius: 999px; background: var(--cta); color: var(--primary);
-                      font-size: 14px; font-weight: bold; text-decoration: none; transition: box-shadow .15s; }
-        .rb-links a:hover { box-shadow: var(--edge-raised); }
-        @media (max-width: 560px) { .report-box { margin-top: 4px; } }
+        .report-box { display: block; background: #fff; border-radius: 16px; box-shadow: var(--edge); margin: 14px 0 0; }
+        .rb-row { display: flex; align-items: center; gap: 16px; padding: 18px; color: var(--ink); text-decoration: none; cursor: pointer; list-style: none; box-sizing: border-box; }
+        .rb-row::-webkit-details-marker { display: none; }
+        .rb-t { flex: 1; min-width: 0; }
+        .rb-t b { display: block; font-size: 19px; }
+        .rb-t small { font-size: 14px; color: var(--muted); }
+        details.report-box .go-chev { transition: transform .15s; }
+        details.report-box[open] .go-chev { transform: rotate(90deg); }
+        .rb-links { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 18px 18px; }
+        .rb-links a { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--ink); color: var(--ink);
+                      font-size: 16px; font-weight: bold; text-decoration: none; }
+        @media (max-width: 640px) { .exam-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; } .exam-card { padding: 14px 16px; } .exam-desc { display: none; }
+            .welcome-banner h1 { font-size: 22px; } body:not(.site) .welcome-banner { margin-bottom: 12px; } .report-box { margin-top: 10px; } .rb-row { padding: 14px 16px; } }
         /* 使用期限：2026-12 使用者要求學生看得到，並要求「放低調一點」：卡片最下面一行灰色小字，到期前 14 天才變提醒色 */
         .exam-term { font-size: 12px; color: var(--muted-2); }
         .exam-term.soon { color: var(--warn-ink); font-weight: bold; }
@@ -63,35 +69,40 @@
 <body>
 <div class="wrap">
     {% include '_brand.html' %}
-    {% include '_app_nav.html' %}
+    {# 歡迎區塊放最上面、在分頁列之前（2026-12-23 使用者要求「感覺要放最上面」） #}
     <div class="welcome-banner">
         <h1>歡迎回來，{{ student.display_name }}</h1>
-        {% if request.args.get('locked') %}<p class="locked-msg">{{ icon('lock') }} {{ request.args.get('locked') }}的此項功能尚未開通，請洽櫃台。</p>{% endif %}
         <p>請選擇科目開始練習</p>
+        {% if request.args.get('locked') %}<p class="locked-msg">{{ icon('lock') }} {{ request.args.get('locked') }}的此項功能尚未開通，請洽櫃台。</p>{% endif %}
     </div>
-
+    <!--desk-tabs-->
+    {% include '_app_nav.html' %}
     {# 「我的課程」卡片 2026-12-23 使用者要求拿掉：上方（手機在下方）分頁列已有「課程」，不要加回來 #}
-    {% set report_cards = cards | selectattr('allowed') | rejectattr('placeholder') | list %}
-    {% if report_cards %}
-    <div class="report-box">
-        <div class="rb-head"><span class="rb-ic">{{ icon('chart') }}</span>
-            <div><div class="rb-title">AI學習報告</div><div class="rb-sub">強弱項、兩週計畫，可列印給家長</div></div></div>
-        <div class="rb-links">{% for c in report_cards %}<a href="{{ url_for('ai_tutor.report_page', student_id=student.id, exam=c.key) }}" data-sound="tap">{{ c.name }}</a>{% endfor %}</div>
-    </div>
-    {% endif %}
-
     <div class="exam-grid ui-stagger">
         {% for c in cards if c.allowed %}
         <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key=c.key) }}" class="exam-card exam-tone-{{ c.key }}">
             <div class="exam-icon">{{ icon(c.icon) }}</div>
-            <div class="exam-name"><span class="nm">{{ c.name }}</span><span class="exam-en">{{ c.en }}</span></div>
+            <div class="exam-t"><div class="exam-name"><span class="nm">{{ c.name }}</span><span class="exam-en">{{ c.en }}</span></div>
             <div class="exam-desc">{{ c.desc }}</div>
             {% if c.placeholder %}<div class="exam-meta">內容準備中</div>
-            {% else %}<div class="exam-meta">✓ 已熟 {{ c.unlocked }} / {{ c.total }} 字</div>{% endif %}
-            {% set t = terms.get(c.key) %}{% if t and t.end %}<div class="exam-term{% if t.state == 'soon' %} soon{% endif %}">使用期限至 {{ t.end }}{% if t.state == 'soon' %}（{% if t.days_left == 0 %}今日到期{% else %}尚餘 {{ t.days_left }} 天{% endif %}）{% endif %}</div>{% endif %}
+            {% else %}<div class="exam-meta">已熟 {{ c.unlocked }} / {{ c.total }} 字</div>{% endif %}
+            {% set t = terms.get(c.key) %}{% if t and t.end %}<div class="exam-term{% if t.state == 'soon' %} soon{% endif %}">使用期限至 {{ t.end }}{% if t.state == 'soon' %}（{% if t.days_left == 0 %}今日到期{% else %}尚餘 {{ t.days_left }} 天{% endif %}）{% endif %}</div>{% endif %}</div>
+            <span class="go-chev">{{ icon('chevron') }}</span>
         </a>
         {% endfor %}
     </div>
+
+    {# AI學習報告：放在科目後面、縮成一列，點開才選科目（2026-12-23 使用者選「整理清楚版」：原本一排橘色按鈕在科目前面，會被當成選科目） #}
+    {% set report_cards = cards | selectattr('allowed') | rejectattr('placeholder') | list %}
+    {% if report_cards %}
+    {% set rb = namespace(one=report_cards|length == 1) %}
+    {% if rb.one %}<a class="report-box rb-row" href="{{ url_for('ai_tutor.report_page', student_id=student.id, exam=report_cards[0].key) }}" data-sound="tap">
+        <span class="exam-icon">{{ icon('chart') }}</span><span class="rb-t"><b>AI學習報告</b><small>強弱項、兩週計畫，可列印給家長</small></span><span class="go-chev">{{ icon('chevron') }}</span></a>
+    {% else %}<details class="report-box">
+        <summary class="rb-row"><span class="exam-icon">{{ icon('chart') }}</span><span class="rb-t"><b>AI學習報告</b><small>強弱項、兩週計畫，點開選擇科目</small></span><span class="go-chev">{{ icon('chevron') }}</span></summary>
+        <div class="rb-links">{% for c in report_cards %}<a href="{{ url_for('ai_tutor.report_page', student_id=student.id, exam=c.key) }}" data-sound="tap">{{ c.name }}</a>{% endfor %}</div>
+    </details>{% endif %}
+    {% endif %}
 
     {% if not (cards | selectattr('allowed') | list) %}
     <div class="empty-box">{{ icon('lock') }} 目前尚無已開通的課程。課程開通後，此處將顯示可練習的項目；如有疑問請洽櫃台。</div>

@@ -53,6 +53,7 @@
     --ink: var(--brand-ink);
     --ink-2: var(--brand-ink-2);
     --muted: #6f6a5f;
+    --muted-strong: #4f4a40;      /* 學生端的灰字：比 --muted 深，手機上才看得清楚（app_shell.css 套用） */
     --muted-2: #a09a8d;
     --line: #e0dacd;
     --line-strong: #c9c2b3;

@@ -1,5 +1,25 @@
 /* 手機版 APP 外殼（app_shell.py 插入；2026-12-21 使用者要求「手機板比照 APP 的排版跟操作模式，不能跟著網頁亂動」）
-   只在手機（760px 以下，app_shell.js 加上 html.as-m）作用，電腦版完全不變。 */
+   手機的部分只在 760px 以下（app_shell.js 加上 html.as-m）作用；最前面這段是學生端電腦、手機共用的「整理清楚版」。 */
+
+/* 學生端整理清楚版（2026-12-23 使用者反映「看起來不清楚不好操作」後選定）：灰字加深、小字至少 14px */
+html.as-student { --muted: var(--muted-strong); --muted-2: var(--muted-strong); }
+html.as-student .sa :is(.cx-chip, .cs-date small, .meta, .cx-muted, .cx-log time, .cs-unit-h, .cs-units small, .sa-t small, .cx-link, .sa-seg .n) { font-size: 14px !important; }
+html.as-student .sa .cx-btn.sm { min-height: 40px; font-size: 15px; }
+html.as-student .sa .cs-item .m b { font-size: 17px; }
+html.as-student body:not(.site) :is(.menu-desc, .theme-desc, .theme-progress, .side-link b, .hint, .skill .desc, .skill .state, .attempt .when, .mistake-cta .t, .ai-cta-t,
+    .desc, .sub, .state, .topics, .pill, .meta, .ds, .nm small, .name small, .ch-sub, .rname, .kind, .mini) { font-size: 14px; }
+html.as-student .sa .cx-plan .when, html.as-student .sa .cx-ps :is(b, i, em, span) { font-size: 14px; }
+
+/* 電腦版學習頁的分頁列：每一頁都在上方，不用先退回主頁（作答、滑卡頁不放） */
+.as-dtabs { display: flex; gap: 6px; background: #fff; border-radius: 999px; box-shadow: var(--edge); padding: 5px; margin: 0 auto 18px; width: max-content; max-width: 100%; box-sizing: border-box; }
+:is(.sys-brand, .welcome-banner) + .as-dtabs { margin-left: 0; }
+.as-dtabs a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: bold; font-size: 15px; white-space: nowrap; }
+.as-dtabs a svg { width: 18px; height: 18px; }
+.as-dtabs a:hover { color: var(--ink); background: var(--surface-2); }
+.as-dtabs a.on { background: var(--primary); color: #fff; }
+@media (max-width: 760px) { .as-dtabs { display: none; } }
+@media print { .as-dtabs { display: none; } }
+
 .as-bar, .as-tabs, .as-top-space, .as-bottom-space { display: none; }
 
 @media (max-width: 760px) {
@@ -40,17 +60,17 @@
     html.as-m .as-tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; justify-content: space-around;
         padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
     html.as-m .as-tabs a { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-        padding: 5px 2px; border-radius: 12px; color: var(--muted); text-decoration: none; font-size: 11.5px; font-weight: bold; white-space: nowrap; }
+        padding: 5px 2px; border-radius: 12px; color: var(--muted); text-decoration: none; font-size: 12.5px; font-weight: bold; white-space: nowrap; }
     html.as-m .as-tabs a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-    html.as-m .as-tabs a svg { width: 23px; height: 23px; }
+    html.as-m .as-tabs a svg { width: 22px; height: 22px; padding: 4px 13px; box-sizing: content-box; border-radius: 999px; max-width: none; }
     html.as-m .as-tabs a.on { color: var(--primary); }
-    html.as-m .as-tabs a.on svg { color: var(--cta-2, var(--brand-orange)); }
+    html.as-m .as-tabs a.on svg { background: var(--primary); color: #fff; }
     html.as-m .as-tabs a:active { opacity: .6; }
-    html.as-m .as-bottom-space { display: block; height: calc(72px + env(safe-area-inset-bottom)); }
+    html.as-m .as-bottom-space { display: block; height: calc(82px + env(safe-area-inset-bottom)); }
     /* 原本排課選課的分頁列（_app_nav.html）由這一條取代，不重複 */
     html.as-m.as-has-tabs .app-tabs { display: none !important; }
     html.as-m.as-has-tabs body { padding-bottom: 0 !important; }
-    html.as-m.as-has-tabs .cx-sticky { bottom: calc(70px + env(safe-area-inset-bottom)) !important; }
+    html.as-m.as-has-tabs .cx-sticky { bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
     /* 排課選課的學生頁自己有 APP 標題列（.sa-bar）：固定在最上面 */
     html.as-m .sa-bar { position: sticky !important; top: 0; }
 }
