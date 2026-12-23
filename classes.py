@@ -4747,9 +4747,26 @@ def cloud_admin():
                            unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
 
 
+SERIES_FIELDS = ('title', 'subject_id', 'teacher', 'level', 'category', 'note', 'sort')      # 課程（cloud_series）的欄位
+
+
 def _cloud_admin_post():
     fm = request.form
     act = fm.get('action')
+    # 「新增影片或課程」（2026-12-23 使用者要求播放清單與影片合成一個貼上區，最前面先選類型）：
+    # ptype＝list 播放清單、video 單支影片、file 影片檔、none 只建立課程；series_id=new 同時建立新課程（課程欄位是 s_ 開頭）
+    ptype = fm.get('ptype', '') if act == 'add' else ''
+    new_ser = act == 'add' and (ptype == 'none' or fm.get('series_id') == 'new')
+    if ptype == 'list' and not youtube_list_id(fm.get('url')):
+        flash('這不是 YouTube 播放清單的連結；單支影片請選「單支影片連結」', 'warn')
+        return redirect(url_for('cls.cloud_admin', series=fm.get('series_id', type=int) or ''))
+    if new_ser and (ptype in ('list', 'none') or (youtube_list_id(fm.get('url')) and ptype != 'video')):
+        # 建立課程（並匯入播放清單）：走原本的新增課程，讀不到清單就不建立空課程
+        fm = fm.copy()
+        for k in SERIES_FIELDS:
+            fm[k] = fm.get('s_' + k, '')
+        fm['playlist'] = fm.get('url', '') if ptype != 'none' else ''
+        act, new_ser = 'series_add', False
     if act in ('add', 'edit'):
         vid = fm.get('id', type=int)
         old = q1('SELECT * FROM cloud_videos WHERE id=?', (vid,)) if act == 'edit' else None
@@ -4765,7 +4782,18 @@ def _cloud_admin_post():
         vteacher = fm.get('teacher', '').strip()[:40]
         if ser and vteacher == (ser['teacher'] or ''):
             vteacher = ''      # 和課程的老師一樣就不另存
+        s_title = fm.get('s_title', '').strip()[:60]
+        if new_ser:
+            sid, ep = fm.get('s_subject_id', type=int), ep or 1
+            if not s_title or not sid or not q1('SELECT 1 FROM subjects WHERE id=?', (sid,)):
+                flash('請填寫課程名稱並選擇扣堂科目', 'warn')
+                return redirect(url_for('cls.cloud_admin'))
         up = request.files.get('file')
+        if ptype == 'video' and youtube_list_id(url):
+            if not youtube_id(url):
+                flash('這是播放清單的連結；請選「YouTube 播放清單」', 'warn')
+                return redirect(url_for('cls.cloud_admin', series=ser_id or ''))
+            url = f'https://www.youtube.com/watch?v={youtube_id(url)}'     # 選了單支影片：只要這一支，不帶清單
         if act == 'add' and not (up and up.filename) and youtube_list_id(url):
             return _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher)
         orig = (old['fname'] or '') if old else ''
@@ -4821,8 +4849,16 @@ def _cloud_admin_post():
         new = _new_handouts(fm)
         if new is None:
             return redirect(url_for('cls.cloud_admin', series=ser_id or ''))
+        cover, err = _save_cover('') if new_ser else ('', None)
+        if err:
+            flash(err, 'warn')
+            return redirect(url_for('cls.cloud_admin'))
         with Tx() as c:
-            if not ser:
+            if new_ser:
+                ser_id = _insert_series(c, (sid, s_title, fm.get('s_teacher', '').strip()[:40], fm.get('s_level', '').strip()[:20],
+                                            fm.get('s_category', '').strip()[:30], cover, fm.get('s_note', '').strip()[:300],
+                                            fm.get('s_sort', type=int) or 0))
+            elif not ser:
                 ser_id = old['series_id'] if old and old['series_id'] and old['subject_id'] == sid else default_series(c, sid)
             if old:
                 c.execute('UPDATE cloud_videos SET subject_id=?, ep=?, title=?, note=?, kind=?, url=?, file=?, size=?, fname=?, series_id=?, teacher=? WHERE id=?',
@@ -4891,8 +4927,7 @@ def _cloud_admin_post():
                 c.execute('UPDATE cloud_videos SET subject_id=? WHERE series_id=?', (sid, old['id']))   # 換扣堂科目：單元一起換
                 ser_id = old['id']
             else:
-                ser_id = c.execute('INSERT INTO cloud_series (subject_id, title, teacher, level, category, cover, note, sort, created_at, created_by) '
-                                   'VALUES (?,?,?,?,?,?,?,?,?,?)', (*vals, now_str(), who())).lastrowid
+                ser_id = _insert_series(c, vals)
         admin.log_action('排課系統：雲端課程' + ('修改課程' if old else '新增課程'), f'{ser_id} {title}')
         if plist:
             flash('已儲存課程' if old else f'已新增課程「{title}」', 'ok')
@@ -4963,6 +4998,12 @@ def _cloud_admin_post():
         flash(f'已上架 {n} 個單元', 'ok')
     return redirect(url_for('cls.cloud_admin', series=fm.get('series_id', '')))
 
+
+
+def _insert_series(c, vals):
+    """新增一門雲端課程。vals：科目、名稱、老師、程度、分類、封面、說明、排序。"""
+    return c.execute('INSERT INTO cloud_series (subject_id, title, teacher, level, category, cover, note, sort, created_at, created_by) '
+                     'VALUES (?,?,?,?,?,?,?,?,?,?)', (*vals, now_str(), who())).lastrowid
 
 
 def _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher, pre=None):

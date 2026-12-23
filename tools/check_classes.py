@@ -1697,6 +1697,35 @@ r = amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'series_
 check(len(q('SELECT 1 FROM cloud_videos WHERE series_id=?', (_ps2[0]['id'],))) == 5 and '都已經有了' in body(r), '修改課程再貼同一個清單：不重複上架')
 
 
+# 新增影片或課程：同一個貼上區先選類型（2026-12-23 使用者要求）
+_yl, _yv = 'https://www.youtube.com/playlist?list=PLAOgllJ7WNvU', 'https://www.youtube.com/watch?v=PLvid000009&list=PLAOgllJ7WNvU'
+_ad = lambda **kw: body(amy.post('/admin/classes/cloud', data=dict(dict(csrf='tok-amy', action='add'), **kw), content_type='multipart/form-data', follow_redirects=True))
+_sr = lambda t: q1('SELECT * FROM cloud_series WHERE title=?', (t,))
+_vn = lambda t: [r['url'] for r in q('SELECT url FROM cloud_videos WHERE series_id=? ORDER BY ep', (_sr(t)['id'],))]
+_cv = str(sid['Conversation'])
+_ad(ptype='list', url=_yl, series_id='new', s_title='合併區清單課', s_subject_id=_cv, s_teacher='Jen老師', draft='1')
+check(len(_vn('合併區清單課')) == 5 and _sr('合併區清單課')['teacher'] == 'Jen老師'
+      and all(r['draft'] == 1 for r in q('SELECT draft FROM cloud_videos WHERE series_id=?', (_sr('合併區清單課')['id'],))), '選播放清單＋建立新課程：一次建好課程與全部單元，可先不上架')
+_ad(ptype='video', url=_yv, series_id='new', s_title='合併區單支課', s_subject_id=_cv)
+check(_vn('合併區單支課') == ['https://www.youtube.com/watch?v=PLvid000009'], '選單支影片：連結含清單也只新增這一支，並同時建立新課程')
+_ad(ptype='video', url='https://drive.google.com/file/d/abc/view', series_id=str(_sr('合併區單支課')['id']))
+check(len(_vn('合併區單支課')) == 2, '選單支影片：加到既有課程，接在最後一個單元後面')
+_ad(ptype='none', s_title='合併區空課程', s_subject_id=_cv)
+check(_vn('合併區空課程') == [], '只建立課程')
+_n = len(q('SELECT 1 FROM cloud_series'))
+check('不是 YouTube 播放清單' in _ad(ptype='list', url='https://youtu.be/PLvid000009', series_id='new', s_title='錯一', s_subject_id=_cv)
+      and '這是播放清單的連結' in _ad(ptype='video', url=_yl, series_id='new', s_title='錯二', s_subject_id=_cv)
+      and '請填寫課程名稱' in _ad(ptype='video', url=_yv, series_id='new', s_title='', s_subject_id=_cv)
+      and '須以 https' in _ad(ptype='video', url='http://x.tw/a', series_id='new', s_title='錯三', s_subject_id=_cv)
+      and '請上傳影片檔' in _ad(ptype='file', series_id='new', s_title='錯四', s_subject_id=_cv)
+      and len(q('SELECT 1 FROM cloud_series')) == _n, '類型與連結不符、資料不全：說明原因，不留下空課程')
+_h = body(amy.get(f"/admin/classes/cloud?series={_ps['id']}"))
+check(_h.count('id="add-form"') == 1 and 'name="playlist"' not in _h and 'value="series_add"' not in _h, '後台只有一個新增影片或課程的地方')
+with classes.Tx() as c:
+    for t in ('合併區清單課', '合併區單支課', '合併區空課程'):
+        c.execute('DELETE FROM cloud_videos WHERE series_id=?', (_sr(t)['id'],)); c.execute('DELETE FROM cloud_series WHERE title=?', (t,))
+
+
 def _down(url, data=None):
     raise OSError('network down')
 
