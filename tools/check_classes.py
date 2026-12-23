@@ -866,6 +866,8 @@ amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', subject
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', subject_id=sid['Reading'], ep='2', url='http://bad.example.com/x'))
 amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'add', 'subject_id': str(sid['Reading']), 'ep': '3',
                                        'file': (io.BytesIO(b'MZ'), 'virus.exe')}, content_type='multipart/form-data')
+hnames = lambda vid: [h['name'] for h in q('SELECT name FROM cloud_handouts WHERE video_id=? ORDER BY id', (vid,))]
+hfiles = lambda vid: {h['file'] for h in q('SELECT file FROM cloud_handouts WHERE video_id=?', (vid,))}
 v1 = q1("SELECT * FROM cloud_videos WHERE title='開場白'")
 v2 = q1("SELECT * FROM cloud_videos WHERE title='上傳的影片'")
 vr = q1('SELECT * FROM cloud_videos WHERE subject_id=? AND ep=1', (sid['Reading'],))
@@ -911,7 +913,7 @@ check(r.status_code == 200 and 'data-preview="240"' in body(r) and 'data-yt="abc
       and '免費試看' in body(r) and 'cp-charge' in body(r) and not q1('SELECT 1 FROM cloud_views WHERE video_id=?', (v1['id'],)),
       '還沒看過的 YouTube 單元：前 4 分鐘免費試看（不扣堂），超過時詢問再扣')
 check(stu.get(f"/classes/{st_id}/cloud/{v2['id']}/file").status_code == 403, '沒開過試看頁、也還沒扣堂：不能直接拿影片檔')
-check(v2['hname'] == '第2回講義.pdf' and stu.get(f"/classes/{st_id}/cloud/{v2['id']}/handout").status_code == 403, '雲端課程講義：還沒開始觀看不能下載')
+check(hnames(v2['id']) == ['第2回講義.pdf'] and stu.get(f"/classes/{st_id}/cloud/{v2['id']}/handout").status_code == 403, '雲端課程講義：還沒開始觀看不能下載')
 r = stu.get(f"/classes/{st_id}/cloud/{v2['id']}")
 check('本單元講義' in body(r) and '開始觀看後即可下載' in body(r), '影片頁標示本單元講義，開始觀看後才能下載')
 check('data-preview="240"' in body(r) and stu.get(f"/classes/{st_id}/cloud/{v2['id']}/file").status_code == 200
@@ -964,7 +966,7 @@ amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'add', 'seri
 check(q1('SELECT MAX(ep) m FROM cloud_videos WHERE series_id=?', (_s2['id'],))['m'] == 2, '再拖一個是第 2 單元')
 r = amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'handout', 'id': str(_u1['id']),
                                            'handout': (io.BytesIO(b'%PDF-1.4 x'), '單元一講義.pdf')}, content_type='multipart/form-data', headers={'X-Drop': '1'})
-check(r.get_json()['ok'] and q1('SELECT hname FROM cloud_videos WHERE id=?', (_u1['id'],))['hname'] == '單元一講義.pdf', '拖曳講義到單元：加入講義')
+check(r.get_json()['ok'] and hnames(_u1['id']) == ['單元一講義.pdf'], '拖曳講義到單元：加入講義')
 r = amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'handout', 'id': str(_u1['id']),
                                            'handout': (io.BytesIO(b'x'), 'bad.exe')}, content_type='multipart/form-data', headers={'X-Drop': '1'})
 check(not r.get_json()['ok'] and '講義檔僅接受' in r.get_json()['msg'], '不合格的講義檔回錯誤訊息')
@@ -974,10 +976,42 @@ check(amy.get(f"/admin/classes/cloud/cover/{_s2['id']}").status_code == 200 and 
 _b = body(stu.get(f'/classes/{st_id}/cloud'))
 check('1000句會話' in _b and 'Jen老師' in _b and 'B1' in _b, '學生端課程卡片顯示老師與程度')
 amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'add', 'series_id': str(_s2['id']), 'teacher': 'Kate老師',
-                                       'url': 'https://youtu.be/zyxwvutsrqp', 'handout_pick': f"c{_u1['id']}"})
+                                       'url': 'https://youtu.be/zyxwvutsrqp', 'handout_pick': [f"h{h['id']}" for h in q('SELECT id FROM cloud_handouts WHERE video_id=?', (_u1['id'],))]})
 _u3 = q1('SELECT * FROM cloud_videos WHERE series_id=? AND ep=3', (_s2['id'],))
-check(_u3 and _u3['teacher'] == 'Kate老師' and _u3['hname'] == '單元一講義.pdf' and _u3['hfile'] != q1('SELECT hfile FROM cloud_videos WHERE id=?', (_u1['id'],))['hfile'],
+check(_u3 and _u3['teacher'] == 'Kate老師' and hnames(_u3['id']) == hnames(_u1['id']) and not hfiles(_u3['id']) & hfiles(_u1['id']),
       '新增單元：老師欄位、從講義庫選講義（複製一份）')
+# 一個單元多份講義、一次上傳多個（2026-12-23 使用者要求）
+_f = lambda n, d=b'%PDF-1.4 x': (io.BytesIO(d), n)
+_send = lambda act, files, **kw: amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': act, 'handout': files, **kw},
+                                          content_type='multipart/form-data', headers={'X-Drop': '1'}).get_json()
+r = _send('handout', [_f('A.pdf'), _f('B.docx'), _f('C.mp3')], id=str(_u3['id']))
+check(r['ok'] and hnames(_u3['id']) == ['單元一講義.pdf', 'A.pdf', 'B.docx', 'C.mp3'], '一次上傳 3 份講義：全部加入，原有的保留')
+_n = len(os.listdir(classes.unit_dir()))
+r = _send('handout', [_f('D.pdf'), _f('bad.exe')], id=str(_u3['id']))
+check(not r['ok'] and 'bad.exe' in r['msg'] and len(hnames(_u3['id'])) == 4 and len(os.listdir(classes.unit_dir())) == _n, '其中一份不合格：說明是哪一份、全部不收、不留檔案')
+r = _send('handout', [_f('A.pdf', b'%PDF-new')], id=str(_u3['id']))
+_ha = q1("SELECT * FROM cloud_handouts WHERE video_id=? AND name='A.pdf'", (_u3['id'],))
+check(len(hnames(_u3['id'])) == 4 and len(os.listdir(classes.unit_dir())) == _n
+      and amy.get(f"/admin/classes/cloud/{_u3['id']}/handout/{_ha['id']}").data == b'%PDF-new', '同檔名再上傳＝換成新版，不重複')
+check(amy.get(f"/admin/classes/cloud/{_u1['id']}/handout/{_ha['id']}").status_code == 404, '講義只能從所屬單元下載')
+_b = body(stu.get(f"/classes/{st_id}/cloud/{_u3['id']}"))
+check(all(n in _b for n in hnames(_u3['id'])) and '講義 4 份' in _b and stu.get(f"/classes/{st_id}/cloud/{_u3['id']}/handout/{_ha['id']}").status_code == 403,
+      '學生端列出全部講義，開始觀看前不能下載')
+with classes.Tx() as c:
+    c.execute('INSERT INTO cloud_views (learner_id, video_id, counted, at) SELECT id, ?, 0, ? FROM learners WHERE student_id=?', (_u3['id'], '2026-12-23 10:00', st_id))
+check(all(stu.get(f"/classes/{st_id}/cloud/{_u3['id']}/handout/{h['id']}").status_code == 200 for h in q('SELECT id FROM cloud_handouts WHERE video_id=?', (_u3['id'],)))
+      and q1("SELECT 1 FROM logs WHERE kind='講義下載' AND text LIKE '%C.mp3%'"), '開始觀看後每一份都能下載，紀錄寫明是哪一份')
+_send('edit', [_f('E.pdf'), _f('F.pdf')], id=str(_u3['id']), series_id=str(_s2['id']), ep='3', teacher='Kate老師', url='https://youtu.be/zyxwvutsrqp',
+      drop_handout=[str(h['id']) for h in q("SELECT id FROM cloud_handouts WHERE video_id=? AND name IN ('A.pdf', 'B.docx')", (_u3['id'],))])
+check(hnames(_u3['id']) == ['單元一講義.pdf', 'C.mp3', 'E.pdf', 'F.pdf'] and len(os.listdir(classes.unit_dir())) == _n, '修改單元：可同時移除多份、加入多份')
+with classes.Tx() as c:
+    c.execute("UPDATE cloud_videos SET hfile='old.pdf', hname='舊講義.pdf', hsize=9 WHERE id=?", (_u1['id'],))
+    c.execute('DELETE FROM cloud_handouts WHERE video_id=?', (_u1['id'],))
+    c.execute("DELETE FROM settings WHERE key='cloud_handouts_v1'")
+    c.execute("UPDATE cloud_videos SET hfile='' WHERE id<>?", (_u1['id'],))
+classes.init_db()
+classes.init_db()
+check(hnames(_u1['id']) == ['舊講義.pdf'], '以前上傳的單份講義自動搬到新的清單，只搬一次')
 _b = body(amy.get(f"/admin/classes/cloud?series={_s2['id']}"))
 check('講義庫' in _b and 'handout_pick' in _b and 'name="teacher"' in _b, '後台有講義庫（可下載）與老師欄位')
 check('Kate老師' in body(stu.get(f"/classes/{st_id}/cloud/{_u3['id']}")), '學生端單元顯示和課程不同的老師')
@@ -989,13 +1023,63 @@ amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='edit', id=v1[
 check(q1('SELECT title, url FROM cloud_videos WHERE id=?', (v1['id'],))['url'] == 'https://youtu.be/zyxwvutsrqp', '修改影片標題與連結')
 amy.post('/admin/classes/cloud', data={'csrf': 'tok-amy', 'action': 'edit', 'id': str(v2['id']), 'subject_id': str(sid['Conversation']), 'ep': '2',
                                        'handout': (io.BytesIO(b'MZ'), 'bad.exe')}, content_type='multipart/form-data')
-check(q1('SELECT hname FROM cloud_videos WHERE id=?', (v2['id'],))['hname'] == '第2回講義.pdf', '講義不接受執行檔，原本的講義保留')
-amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='edit', id=v2['id'], subject_id=sid['Conversation'], ep='2', drop_handout='1'))
-check(not q1('SELECT hfile FROM cloud_videos WHERE id=?', (v2['id'],))['hfile'], '移除雲端課程講義')
+check(hnames(v2['id']) == ['第2回講義.pdf'], '講義不接受執行檔，原本的講義保留')
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='edit', id=v2['id'], subject_id=sid['Conversation'], ep='2',
+                                           drop_handout=q1('SELECT id FROM cloud_handouts WHERE video_id=?', (v2['id'],))['id']))
+check(not hnames(v2['id']), '移除雲端課程講義')
 r = anon.get('/classes/1/cloud')
 check(r.status_code == 200 and '開場白' in body(r), '示範帳號看得到雲端課程')
 r = anon.get(f"/classes/1/cloud/{v1['id']}")
 check(r.status_code == 200 and 'data-yt=' in body(r) and '測試帳號' in body(r), '示範帳號不用扣堂就能播放（浮水印顯示測試帳號）')
+
+# 扣堂後只能看 48 小時（2026-12-23 使用者要求）
+_vw = lambda: q1('SELECT * FROM cloud_views WHERE video_id=? AND learner_id=(SELECT id FROM learners WHERE student_id=?)', (v2['id'], st_id))
+_past = lambda h: (classes.datetime.now(classes.TW) - timedelta(hours=h)).strftime('%Y-%m-%d %H:%M')
+_nlog = lambda: q1("SELECT COUNT(*) n FROM logs WHERE kind='雲端課程'")['n']
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET pool=pool+3 WHERE id=?', (card['id'],))
+_l0, _n0, _w = left('Conversation'), _nlog(), _vw()
+check(abs((classes.datetime.strptime(_w['until'], '%Y-%m-%d %H:%M') - classes.datetime.strptime(_w['at'], '%Y-%m-%d %H:%M')).total_seconds() - 48 * 3600) <= 60, '扣堂後記下 48 小時期限')
+_b = body(stu.get(f"/classes/{st_id}/cloud/{v2['id']}"))
+check('前</b>可重複觀看' in _b and 'data-preview="0"' in _b, '期限內：可重看並寫明看到什麼時候')
+stu.post(f"/classes/{st_id}/cloud/{v2['id']}", data=dict(csrf=tok))
+check(left('Conversation') == _l0, '期限內重看不扣堂')
+with classes.Tx() as c:
+    c.execute('UPDATE cloud_views SET until=? WHERE id=?', (_past(1), _w['id']))
+_b = body(stu.get(f"/classes/{st_id}/cloud/{v2['id']}"))
+check('觀看期限已於' in _b and 'data-preview="240"' in _b and '（已到期）' in _b and left('Conversation') == _l0, '到期後：說明已到期、重新詢問，還沒確定前不扣堂')
+stu.post(f"/classes/{st_id}/cloud/{v2['id']}", data=dict(csrf=tok))
+stu.post(f"/classes/{st_id}/cloud/{v2['id']}", data=dict(csrf=tok))
+check(left('Conversation') == _l0 - 1 and _nlog() == _n0 + 1 and _vw()['until'] > _past(0) and q1("SELECT 1 FROM logs WHERE kind='雲端課程' AND text LIKE '重看%'"),
+      '到期後重看：再扣 1 堂（連按兩次只扣一次）、重新算 48 小時、記在學員紀錄')
+with stu.session_transaction() as s:
+    s.pop('cloud_preview', None)
+with classes.Tx() as c:
+    c.execute('UPDATE cloud_views SET until=? WHERE id=?', (_past(1), _w['id']))
+check(stu.get(f"/classes/{st_id}/cloud/{v2['id']}/file").status_code == 200, '影片檔看到一半剛好到期：不會中斷')
+with classes.Tx() as c:
+    c.execute('UPDATE cloud_views SET until=? WHERE id=?', (_past(30), _w['id']))
+check(stu.get(f"/classes/{st_id}/cloud/{v2['id']}/file").status_code == 403, '到期後拿不到影片檔')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET pool=pool-? WHERE id=?', (left('Conversation'), card['id']))
+stu.post(f"/classes/{st_id}/cloud/{v2['id']}", data=dict(csrf=tok))
+check(not classes.view_active(_vw()), '到期後堂數不足：不能重看')
+check(q1('SELECT until FROM cloud_views WHERE video_id=?', (vr['id'],))['until'] == '', '不限堂數的科目沒有觀看期限')
+
+# 只播影片的一段，填到秒（2026-12-23 使用者反映 YouTube 剪輯剪不到 5 分 23 秒）
+check([classes.parse_tc(x) for x in ('5:23', '5：23', '1:05:23', '5分23秒', '323', '90:00', '', 'abc', '5:75')] == [323, 323, 3923, 323, 323, 5400, 0, None, None],
+      '時間格式：5:23、全形冒號、1:05:23、5分23秒都看得懂，寫錯擋下')
+_cut = lambda **kw: body(amy.post('/admin/classes/cloud', data=dict(dict(csrf='tok-amy', action='edit', id=v1['id'], series_id=v1['series_id'], ep='1', title='開場白（新版）',
+                                                                    url='https://youtu.be/zyxwvutsrqp'), **kw), follow_redirects=True))
+_t = lambda: tuple(q1('SELECT t0, t1 FROM cloud_videos WHERE id=?', (v1['id'],)))
+_b = _cut(t0='5:23', t1='48:10')
+check(_t() == (323, 2890) and '播放 5:23～48:10' in _b, '後台設定從 5:23 播到 48:10')
+_b = body(stu.get(f"/classes/{st_id}/cloud/{v1['id']}"))
+check('data-t0="323"' in _b and 'data-t1="2890"' in _b, '學生端播放器只播那一段')
+check('須晚於' in _cut(t0='9:00', t1='5:00') and '這種格式' in _cut(t0='九分') and '只有 YouTube' in _cut(t0='5', url='https://drive.google.com/file/d/abcdefghijklmnopqrstuvwx/view')
+      and _t() == (323, 2890), '時間不合理、不能裁切的連結擋下，原設定保留')
+_cut()
+check(_t() == (0, 0), '清空時間＝播整支')
 
 print('舊系統的選單：教務設定、學員管理、出缺管理、系統設定')
 r = amy.get('/admin/classes')

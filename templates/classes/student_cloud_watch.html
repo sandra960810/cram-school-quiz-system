@@ -13,7 +13,7 @@
 <body>
 {% macro gate() %}{% if preview %}<div class="cp-gate" hidden><div>
     <b>免費試看 {{ preview // 60 }} 分鐘已結束</b>
-    <p>繼續觀看會從您的方案<b>扣 {{ cost }} 堂</b>，之後重看這個單元不再扣堂。確定要繼續觀看嗎？</p>
+    <p>繼續觀看會從您的方案<b>扣 {{ cost }} 堂</b>，扣堂後 {{ hours }} 小時內可重複觀看，逾時重看會再扣堂。確定要繼續觀看嗎？</p>
     <div class="cp-gate-btns"><button type="button" class="cx-btn go cp-ok">確定，扣 {{ cost }} 堂繼續觀看</button><button type="button" class="cx-btn cp-no">先不要</button></div>
 </div></div>{% endif %}{% endmacro %}
 <div class="cs-wrap cx cw-wrap">
@@ -27,14 +27,15 @@
     <div class="cw">
         <section class="cw-main">
             <div class="cw-cap"><span class="cc-tag">第 {{ v.ep }} 單元</span><h2>{{ v.title or ('第 %d 單元' % v.ep) }}</h2>{% if v.teacher and v.teacher != ser.teacher %}<span class="cx-muted">{{ v.teacher }}</span>{% endif %}</div>
+            {% if expired and not demo %}<p class="cs-note">這個單元的 {{ hours }} 小時觀看期限已於 <b>{{ expired.until[5:].replace('-', '/') }}</b> 到期，重看會再扣 {{ cost }} 堂；講義仍可下載。</p>{% endif %}
             {% if seen or demo or preview %}
                 {% if v.kind == 'file' %}
-                <div class="cs-player cp cp-file" data-preview="{{ preview }}" data-start="{{ start }}"><video controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
+                <div class="cs-player cp cp-file" data-preview="{{ preview }}" data-start="{{ start }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}"><video controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
                     src="{{ url_for('cls.cloud_file', student_id=student.id, vid=v.id) }}"></video>
                     <div class="cp-wm">{{ wm }}</div>{{ gate() }}</div>
                 {% elif yt %}
                 {# YouTube：遮罩蓋住 YouTube 的標誌、標題與連結，改用系統自己的控制列（static/cloud_player.js） #}
-                <div class="cs-player cp" data-yt="{{ yt.video }}" data-list="{{ yt.list }}" data-preview="{{ preview }}" data-start="{{ start }}" data-title="{{ ser.title }} 第 {{ v.ep }} 單元">
+                <div class="cs-player cp" data-yt="{{ yt.video }}" data-list="{{ yt.list }}" data-preview="{{ preview }}" data-start="{{ start }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}" data-title="{{ ser.title }} 第 {{ v.ep }} 單元">
                     <div class="cp-yt"></div>
                     <div class="cp-shield" aria-hidden="true"></div>
                     <div class="cp-cover" role="button" aria-label="播放"><span>▶</span></div>
@@ -57,22 +58,22 @@
                 {% else %}
                 <div class="cs-player cw-gate"><div>{{ icon('monitor') }}<p>此影片於新視窗開啟。</p><a class="cx-btn go" href="{{ v.url }}" target="_blank" rel="noopener">開啟影片</a></div></div>
                 {% endif %}
-                {% if preview %}<p class="cs-note cp-free">前 {{ preview // 60 }} 分鐘<b>免費試看</b>；超過 {{ preview // 60 }} 分鐘會先詢問，確定後才從您的方案扣 {{ cost }} 堂，之後重看這個單元不再扣堂（方案不限堂數的科目不扣）。</p>
+                {% if preview %}<p class="cs-note cp-free">前 {{ preview // 60 }} 分鐘<b>免費試看</b>；超過 {{ preview // 60 }} 分鐘會先詢問，確定後才從您的方案扣 {{ cost }} 堂，{{ hours }} 小時內可重複觀看，逾時重看會再扣堂（方案不限堂數的科目不扣）。</p>
                 <form class="cp-charge" method="post" action="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=v.id) }}" hidden><input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="t" value="{{ preview }}"></form>{% endif %}
-                {% if seen and seen.counted %}<p class="cx-muted">已於 {{ seen.at[:16] }} 開始觀看（{{ '使用贈送雲端課' if seen.counted == 2 else '扣' }} {{ seen.n if seen.n is not none else 1 }} 堂），之後重看不再扣堂。</p>{% endif %}
+                {% if seen and seen.counted %}<p class="cx-muted">已於 {{ seen.at[:16] }} 開始觀看（{{ '使用贈送雲端課' if seen.counted == 2 else '扣' }} {{ seen.n if seen.n is not none else 1 }} 堂），<b>{{ seen.until[5:].replace('-', '/') }} 前</b>可重複觀看，逾時重看會再扣堂。</p>{% endif %}
             {% else %}
             <div class="cs-player cw-gate"><div>
                 <form method="post" action="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=v.id) }}"><input type="hidden" name="csrf" value="{{ cls_csrf() }}">
                     <button class="cw-play" aria-label="開始觀看">▶</button></form>
-                <p>{% if deduct %}按下播放（開始觀看）會<b>扣 {{ cost }} 堂</b>，之後重看這個單元不再扣堂（方案不限堂數的科目不扣）。{% else %}按下播放即可觀看。{% endif %}</p>
+                <p>{% if deduct %}按下播放（開始觀看）會<b>扣 {{ cost }} 堂</b>，{{ hours }} 小時內可重複觀看，逾時重看會再扣堂（方案不限堂數的科目不扣）。{% else %}按下播放即可觀看。{% endif %}</p>
             </div></div>
             {% endif %}
             {% if v.note %}<p class="cs-watch-note">{{ v.note }}</p>{% endif %}
-            {% if v.hfile %}
-            <div class="cs-handout">{{ icon('file') }}<div class="m"><b>本單元講義</b><small>{{ v.hname }}</small></div>
-                {% if seen or demo %}<a class="cx-btn sm dark" href="{{ url_for('cls.cloud_handout', student_id=student.id, vid=v.id) }}">{{ icon('download') }} 下載講義</a>
+            {% for h in v.handouts %}
+            <div class="cs-handout">{{ icon('file') }}<div class="m"><b>本單元講義{% if v.handouts|length > 1 %} {{ loop.index }}{% endif %}</b><small>{{ h.name }}</small></div>
+                {% if seen or expired or demo %}<a class="cx-btn sm dark" href="{{ url_for('cls.cloud_handout', student_id=student.id, vid=v.id, hid=h.id) }}">{{ icon('download') }} 下載講義</a>
                 {% else %}<span class="cx-muted">開始觀看後即可下載</span>{% endif %}</div>
-            {% endif %}
+            {% endfor %}
             <div class="cs-watch-nav">
                 {% if prev_v %}<a class="cx-btn sm" href="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=prev_v.id) }}">‹ 上一單元</a>{% else %}<span></span>{% endif %}
                 {% if next_v %}<a class="cx-btn sm" href="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=next_v.id) }}">下一單元 ›</a>{% endif %}
@@ -84,13 +85,13 @@
                 <li><a class="cw-u {{ 'on' if u.id == v.id }} {{ 'done' if w }}" href="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=u.id) }}">
                     <span class="cw-dot">{% if w %}✓{% endif %}</span>
                     <span class="m"><span class="cc-tag">第 {{ u.ep }} 單元</span><b>{{ u.title or ('第 %d 單元' % u.ep) }}</b>
-                        <small>{{ icon('monitor') }} 影片{% if u.hfile %} ・ {{ icon('file') }} 講義{% endif %}{% if w %} ・ 已觀看{% endif %}</small></span>
+                        <small>{{ icon('monitor') }} 影片{% if u.handouts %} ・ {{ icon('file') }} 講義{% if u.handouts|length > 1 %} {{ u.handouts|length }} 份{% endif %}{% endif %}{% if w %} ・ 已觀看{% if u.id not in active %}（已到期）{% endif %}{% endif %}</small></span>
                 </a></li>{% endfor %}
             </ol>
         </aside>
     </div>
 </div>
-<script src="{{ url_for('static', filename='cloud_player.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='cloud_player.js') }}?v=4"></script>
 <script>(function () { var on = document.querySelector('.cw-u.on'); if (on && window.innerWidth > 900) on.scrollIntoView({block: 'nearest'}); })();</script>
 </body>
 </html>

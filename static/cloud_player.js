@@ -3,6 +3,7 @@
  * 學生點不到 YouTube 標誌、標題、「在 YouTube 上觀看」與片尾推薦，右鍵也關掉；播放、進度、速度、音量、全螢幕改用系統自己的按鈕。
  * 影片上飄著學生姓名與學號的浮水印，每隔一段時間換位置，轉傳或錄影查得到是誰。
  * 懂電腦的人仍可從網頁原始碼找到影片代碼，這只擋一般學生。
+ * 裁切（2026-12-23）：data-t0／data-t1 是只播的那一段（秒，0＝不限）；YouTube 的時間、進度、試看都從 t0 當 0:00 算，播到 t1 就結束。
  * 頁面元素：.cp（data-yt 影片代碼、data-list 整個清單時的清單代碼），裡面 .cp-yt、.cp-shield、.cp-wm、.cp-bar。 */
 (function () {
     var box = document.querySelector('.cp');
@@ -23,6 +24,7 @@
     // 免費試看（2026-12-21 使用者要求）：data-preview 秒數以內不扣堂，播到那裡或往後拖就暫停並詢問；確定才送出扣堂
     var preview = parseInt(box.dataset.preview || '0', 10) || 0, startAt = parseInt(box.dataset.start || '0', 10) || 0;
     var gate = box.querySelector('.cp-gate'), charge = document.querySelector('.cp-charge'), onGate = null;
+    var T0 = parseInt(box.dataset.t0 || '0', 10) || 0, T1 = parseInt(box.dataset.t1 || '0', 10) || 0;
     function showGate() {
         if (!gate || !gate.hidden) return;
         gate.hidden = false;
@@ -35,17 +37,24 @@
         });
         gate.querySelector('.cp-no').addEventListener('click', function () { gate.hidden = true; });
     }
-    function over(t) { return preview && t >= preview; }
+    function over(t) { return preview && t >= preview; }      // t：從裁切起點算的秒數
 
     // 影片檔：用瀏覽器內建播放器，播到試看時間或往後拖就停下詢問
     var fv = box.querySelector('video');
     if (fv) {
-        if (startAt) fv.addEventListener('loadedmetadata', function () { fv.currentTime = startAt; }, {once: true});
-        if (preview) {
-            var stop = function () { if (over(fv.currentTime)) { fv.pause(); fv.currentTime = Math.max(0, preview - 1); showGate(); } };
-            fv.addEventListener('timeupdate', stop);
-            fv.addEventListener('seeking', stop);
-            fv.addEventListener('play', function () { if (gate && !gate.hidden) fv.pause(); });
+        if (T0 || startAt) fv.addEventListener('loadedmetadata', function () { fv.currentTime = T0 + startAt; }, {once: true});
+        var guard = function () {
+            if (T0 && fv.currentTime < T0 - 0.5) { fv.currentTime = T0; return; }
+            if (over(fv.currentTime - T0)) { fv.pause(); fv.currentTime = T0 + Math.max(0, preview - 1); showGate(); return; }
+            if (T1 && fv.currentTime > T1) { fv.pause(); fv.currentTime = T1; }
+        };
+        if (T0 || T1 || preview) {
+            fv.addEventListener('timeupdate', guard);
+            fv.addEventListener('seeking', guard);
+            fv.addEventListener('play', function () {
+                if (gate && !gate.hidden) fv.pause();
+                else if (T1 && fv.currentTime >= T1 - 0.3) fv.currentTime = T0;      // 播完再按播放：回到裁切起點
+            });
         }
     }
 
@@ -63,20 +72,27 @@
         var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
         return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x;
     }
+    // 裁切後的時間：全部以 T0 當 0:00
+    function now() { return Math.max(0, (player.getCurrentTime() || 0) - T0); }
+    function total() { var d = player.getDuration() || 0; return d ? Math.max(0, (T1 ? Math.min(T1, d) : d) - T0) : 0; }
+    function go(t) { player.seekTo(T0 + Math.max(0, t), true); }
+    function atEnd() { return T1 && total() && now() >= total() - 0.05; }
     function playing() { return ready && [1, 3].indexOf(player.getPlayerState()) >= 0; }
     function toggle() {
         if (!ready) return;
         if (playing()) { player.pauseVideo(); return; }
-        if (over(player.getCurrentTime() || 0)) { showGate(); return; }
+        if (over(now())) { showGate(); return; }
+        if (atEnd() || (T0 && player.getPlayerState() === 0)) go(0);
         player.playVideo();
         // iPhone 有時不准網頁替影片按播放：1.5 秒還沒開始就讓學生直接點影片中間的播放鍵一次（只開放中間，標誌與標題照樣蓋住）
         setTimeout(function () { if (!playing()) box.classList.add('cp-tap'); }, 1500);
     }
-    onGate = function () { if (ready) { player.pauseVideo(); player.seekTo(Math.max(0, preview - 1), true); } };
+    onGate = function () { if (ready) { player.pauseVideo(); go(preview - 1); } };
     function sync() {
         if (!ready) return;
-        var st = player.getPlayerState(), d = player.getDuration() || 0, t = player.getCurrentTime() || 0;
+        var st = player.getPlayerState(), d = total(), t = Math.min(now(), d || Infinity);
         if (over(t) && (st === 1 || st === 3)) { showGate(); return; }
+        if (atEnd() && st === 1) { player.pauseVideo(); box.classList.add('cp-ended'); }
         btn.textContent = (st === 1 || st === 3) ? '❚❚' : '▶';
         btn.setAttribute('aria-label', (st === 1 || st === 3) ? '暫停' : '播放');
         if (!dragging && d) seek.value = Math.round(t / d * 1000);
@@ -85,7 +101,7 @@
     }
     function onState(e) {
         if (e.data === 1 || e.data === 3) { box.classList.remove('cp-tap'); started = true; if (cover) { cover.hidden = true; cover.style.display = 'none'; } }
-        box.classList.toggle('cp-ended', e.data === 0);
+        box.classList.toggle('cp-ended', e.data === 0 || (e.data === 2 && !!atEnd()));
         box.classList.toggle('cp-paused', started && e.data === 2);
         sync();
     }
@@ -94,14 +110,14 @@
         var pv = {controls: 0, disablekb: 1, fs: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1,
                   cc_load_policy: 0, enablejsapi: 1, origin: location.origin};
         if (list) { pv.listType = 'playlist'; pv.list = list; }
-        if (startAt) pv.start = startAt;     // 試看結束確定扣堂後，從停下的地方接著播
+        if (T0 || startAt) pv.start = T0 + startAt;     // 試看結束確定扣堂後，從停下的地方接著播
         player = new YT.Player(box.querySelector('.cp-yt'), {
             host: 'https://www.youtube-nocookie.com', videoId: vid || undefined, playerVars: pv, width: '100%', height: '100%',
             events: {
                 onReady: function () {
                     ready = true;
                     var f = player.getIframe(); f.setAttribute('tabindex', '-1'); f.setAttribute('title', box.dataset.title || '影片');
-                    sync(); setInterval(sync, 500);
+                    sync(); setInterval(sync, T1 ? 200 : 500);
                 },
                 onStateChange: onState
             }
@@ -114,13 +130,13 @@
     shield.addEventListener('click', toggle);
     if (cover) cover.addEventListener('click', toggle);
     btn.addEventListener('click', toggle);
-    seek.addEventListener('input', function () { dragging = true; if (ready) tm.textContent = fmt(seek.value / 1000 * player.getDuration()) + ' / ' + fmt(player.getDuration()); });
+    seek.addEventListener('input', function () { dragging = true; if (ready) tm.textContent = fmt(seek.value / 1000 * total()) + ' / ' + fmt(total()); });
     seek.addEventListener('change', function () {
         dragging = false;
         if (!ready) return;
-        var to = seek.value / 1000 * player.getDuration();
+        var to = seek.value / 1000 * total();
         if (over(to)) { showGate(); return; }
-        player.seekTo(to, true);
+        go(to);
     });
     spd.addEventListener('change', function () { if (ready) player.setPlaybackRate(parseFloat(spd.value)); });
     mute.addEventListener('click', function () { if (!ready) return; if (player.isMuted()) player.unMute(); else player.mute(); sync(); });
@@ -129,8 +145,8 @@
     document.addEventListener('keydown', function (e) {
         if (!ready || /INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target.tagName || ''))) return;
         if (e.key === ' ' || e.key === 'k') { e.preventDefault(); toggle(); }
-        else if (e.key === 'ArrowRight') { if (over(player.getCurrentTime() + 10)) showGate(); else player.seekTo(player.getCurrentTime() + 10, true); }
-        else if (e.key === 'ArrowLeft') player.seekTo(Math.max(0, player.getCurrentTime() - 10), true);
+        else if (e.key === 'ArrowRight') { if (over(now() + 10)) showGate(); else go(Math.min(now() + 10, total())); }
+        else if (e.key === 'ArrowLeft') go(now() - 10);
     });
 
     // 全螢幕：放大整個播放器（含遮罩與浮水印）；iPhone 不支援元素全螢幕，改成撐滿畫面
