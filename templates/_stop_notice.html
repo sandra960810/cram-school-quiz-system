@@ -1,27 +1,34 @@
-{# 停課公告（獨立出來：排課選課學生頁放在 APP 標題列下面，2026-12-21 使用者反映放在標題列上面「位置怪怪的」）。原本說明：（2026-12-16 使用者要求「停課公告要放在學生端明顯的地方」）：接下來兩週的全校停課與自己選的課停課，放在每一頁最上方 #}
+{# 停課公告（獨立出來：排課選課學生頁放在 APP 標題列下面，2026-12-21 使用者反映放在標題列上面「位置怪怪的」）。原本說明：（2026-12-16 使用者要求「停課公告要放在學生端明顯的地方」）：接下來兩週的全校停課與自己選的課停課，放在每一頁最上方。
+   2026-12-23 使用者反映整塊紅底紅框「好突兀設計不太好」：改成和其他卡片同款的白卡，收合時只寫日期與課名，點開才看時間、原因與說明；不要改回紅底大框 #}
 {% set stops = cls_stop_notices(student) %}
 {% if stops %}
-<section class="stop-notice" role="alert" aria-label="停課公告">
-    <h2>{{ icon('alert') }} 停課公告</h2>
+{% macro sn_day(n) %}{{ n.first.month }}/{{ n.first.day }}（{{ '一二三四五六日'[n.first.weekday()] }}）{% if n.last != n.first %}～{{ n.last.month }}/{{ n.last.day }}（{{ '一二三四五六日'[n.last.weekday()] }}）{% endif %}{% endmacro %}
+<details class="stop-notice" role="region" aria-label="停課公告">
+    <summary><span class="sn-ic">{{ icon('calendar') }}</span>
+        <span class="sn-t"><b>停課公告</b>{% for n in stops[:2] %}<span>{{ sn_day(n) }}{{ n.title }}{{ ' 停課' if n.course_id else '，全校停課' }}</span>{% endfor %}{% if stops|length > 2 %}<span>還有 {{ stops|length - 2 }} 則，點開查看</span>{% endif %}</span>
+        <span class="sn-go">{{ icon('chevron') }}</span></summary>
     <ul>{% for n in stops %}
-        <li><span class="d">{{ n.first.month }}/{{ n.first.day }}（{{ '一二三四五六日'[n.first.weekday()] }}）{% if n.last != n.first %}～{{ n.last.month }}/{{ n.last.day }}（{{ '一二三四五六日'[n.last.weekday()] }}）{% endif %}</span>
-            <span class="k {{ 'all' if n.kind == '全校停課' }}">{{ n.kind }}</span>
-            {% if n.course_id %}<a href="{{ url_for('cls.my_course', student_id=student.id, course_id=n.course_id, day=n.first.isoformat()) }}"><b>{{ n.title }}</b></a>{% else %}<b>{{ n.title }}</b>{% endif %}
+        <li><b>{{ sn_day(n) }}{% if n.course_id %}<a href="{{ url_for('cls.my_course', student_id=student.id, course_id=n.course_id, day=n.first.isoformat()) }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}</b>
             <small>{{ n.text }}</small></li>{% endfor %}
     </ul>
     <p>停課的那一堂不扣堂，紀錄列在「課程」頁的「停課紀錄」；方案期限不會自動變動，到期前櫃台會依紀錄為您處理。</p>
-</section>
+</details>
 {% endif %}
 <style>
-.stop-notice { background: var(--bad-50); border-radius: 16px; box-shadow: inset 0 0 0 1.5px var(--bad); padding: 14px 16px; margin: 0 0 16px; color: var(--ink); }
-.stop-notice h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 17px; color: var(--bad-ink); }
-.stop-notice h2 svg { width: 20px; height: 20px; }
-.stop-notice ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.stop-notice li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 15px; line-height: 1.5; }
-.stop-notice .d { font-weight: bold; font-variant-numeric: tabular-nums; }
-.stop-notice .k { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #fff; color: var(--bad-ink); box-shadow: inset 0 0 0 1px var(--bad); }
-.stop-notice .k.all { background: var(--bad); color: #fff; box-shadow: none; }
+.stop-notice { background: #fff; border-radius: 16px; box-shadow: var(--edge); margin: 0 0 14px; color: var(--ink); }
+.stop-notice summary { display: flex; align-items: center; gap: 14px; padding: 12px 16px; cursor: pointer; list-style: none; }
+.stop-notice summary::-webkit-details-marker { display: none; }
+.stop-notice .sn-ic { flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--bad-50); color: var(--bad-ink); display: grid; place-items: center; }
+.stop-notice .sn-ic svg { width: 21px; height: 21px; }
+.stop-notice .sn-t { flex: 1; min-width: 0; font-size: 15px; line-height: 1.55; }
+.stop-notice .sn-t > * { display: block; }
+.stop-notice .sn-t > b { font-size: 14px; color: var(--bad-ink); }
+.stop-notice .sn-go { flex: none; display: inline-flex; font-size: 20px; transition: transform .15s; }
+.stop-notice[open] .sn-go { transform: rotate(90deg); }
+.stop-notice[open] .sn-t > span { display: none; }
+.stop-notice ul { list-style: none; margin: 0 16px; padding: 0; }
+.stop-notice li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 16px; }
+.stop-notice li small { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
 .stop-notice a { color: inherit; }
-.stop-notice small { color: var(--muted); }
-.stop-notice p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.stop-notice p { margin: 0 16px; padding: 10px 0 14px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.6; color: var(--muted); }
 </style>

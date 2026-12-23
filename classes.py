@@ -4895,6 +4895,20 @@ def student_csrf():
     return session['cls_csrf']
 
 
+def next_class(lid, mine, days=21):
+    """學生「課程」頁最上面的下一堂課：今天起第一堂還沒結束、沒停課、還沒報到（含已改雲端補課）的課；沒有回 None。"""
+    now = datetime.now(TW)
+    for i in range(days):
+        d = today() + timedelta(days=i)
+        for co in sorted((c for c in mine if c['weekday'] == d.weekday()), key=lambda c: c['start']):
+            if (i == 0 and now.hour * 60 + now.minute >= mins(co['end'])) or not runs_on(co, d) or suspended(co['id'], d):
+                continue
+            if q1('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL', (lid, co['id'], d.isoformat())):
+                continue
+            return dict(co, day=d, wd=WEEKDAYS[d.weekday()])
+    return None
+
+
 def student_view_model(student):
     l = learner_of_student(student)
     if not l:
@@ -5005,6 +5019,7 @@ def my_classes(student_id, page='courses'):
     leaves = q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC LIMIT 10', (l['id'],)) if l else []
     missed, ahead = makeup_options(l['id']) if l else ([], [])
     return render_template('classes/student_home.html', student=student, l=l, cards=cards, mine=mine, days=days, today=today(),
+                           nx=next_class(l['id'], mine) if l and page == 'courses' else None,
                            hist=hist, can_leave=can_leave, leave_max=leave_max, leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
                            missed=missed, ahead=ahead, makeups=makeups_of(l['id']) if l else [], makeup_mode=MAKEUP_MODE,
                            owed=[r for r in owed_sessions(l['id']) if r['status'] != 'waived'] if l else [],
@@ -5161,7 +5176,7 @@ def pick_courses(student_id):
     subj_grp = {smap[s]['name']: (smap[s]['grp'] or '其他') for s in allowed if s in smap}
     cats = [g for g in SUBJECT_GROUP_ORDER if g in subj_grp.values()] + sorted({g for g in subj_grp.values() if g not in SUBJECT_GROUP_ORDER})
     return render_template('classes/student_pick.html', student=student, l=l, by_day=by_day, mine=mine,
-                           subjects=sorted(subj_grp), subj_grp=subj_grp, cats=cats, cards=cards_of(l['id']),
+                           subjects=sorted(subj_grp), subj_grp=subj_grp, cats=cats, cards=cards_of(l['id']), today_wd=today().weekday(),
                            places=sorted({p for co in cos for p in co['modes']}), first=not mine, homes=homes)
 
 

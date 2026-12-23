@@ -1,7 +1,7 @@
 """手機版 APP 外殼（2026-12-21 使用者要求「整個系統的後台跟學生端的電腦跟手機板界面都要區分好，
 手機板就要比照 APP 的排版跟操作模式，不能跟著網頁亂動」）。
 
-電腦版完全不變；手機（寬度 760px 以下）由 static/app_shell.css／app_shell.js 換成 APP 的操作方式：
+電腦版只加上方分頁列（.as-dtabs，學生端每一頁都有）；手機（寬度 760px 以下）由 static/app_shell.css／app_shell.js 換成 APP 的操作方式：
 - 畫面不能縮放、不會左右晃、拉到底不回彈，點輸入框 iPhone 不會自動放大
 - 學生端：上方固定 APP 標題列（返回、頁名），下方固定分頁列（學習／單字庫／背單字神器／模考，
   排課選課看得到時改成學習／個人資料／課程／選課系統／雲端課程，和 templates/_app_nav.html 同一組）
@@ -171,8 +171,11 @@ def _student_shell(st, html):
                    f'<img src="{url_for("static", filename="images/site/emblem.png")}" alt=""></a>')
            + '<div class="as-title">' + str(escape(title)) + '</div>'
            + f'<span class="as-me" title="{escape(name)}">{escape(name[:1] or "?")}</span></header>')
+    # 電腦版：每一頁上方都有分頁列（2026-12-23 使用者選「整理清楚版」；原本進了科目就沒有分頁列）。頁面自己有 .app-tabs 的不重複
+    desk = (f'<nav class="as-dtabs" aria-label="主要功能">{nav}</nav>'
+            if len(tabs) > 1 and 'class="app-tabs"' not in html else '')
     tabbar = f'<nav class="as-tabs" aria-label="主要功能">{nav}</nav>' if len(tabs) > 1 else ''
-    return (bar if has_bar else '') + tabbar, {'focus': False, 'bar': has_bar, 'tabs': len(tabs) > 1}
+    return (bar if has_bar else '') + tabbar, {'focus': False, 'bar': has_bar, 'tabs': len(tabs) > 1, 'desk': desk}
 
 
 def inject(resp):
@@ -195,8 +198,9 @@ def inject(resp):
                 shell, cfg = _student_shell(st, html)
             except Exception:
                 shell, cfg = '', {}
+    desk = cfg.pop('desk', '')
     cfg['kind'] = kind
-    cls = ['as-m-auto'] + (['as-has-bar'] if cfg.get('bar') else []) + (['as-has-tabs'] if cfg.get('tabs') else [])
+    cls = ['as-m-auto'] + (['as-has-bar'] if cfg.get('bar') else []) + (['as-has-tabs'] if cfg.get('tabs') else []) + (['as-student'] if kind == 'student' else [])
     # 先在 <head> 裡決定是不是手機，標題列、分頁列一開始就在對的位置，不會載入後才跳動
     early = ('<script>(function(r){r.classList.add(%s);if(matchMedia("(max-width: 760px)").matches)r.classList.add("as-m");})'
              '(document.documentElement);</script>') % ','.join(json.dumps(c) for c in cls)
@@ -207,6 +211,14 @@ def inject(resp):
     if 'name="viewport"' not in html:
         html = html.replace('<head>', '<head>' + APP_VIEWPORT, 1)
     html = html.replace('</head>', head + '</head>', 1)
+    if desk:   # 有品牌列就放在品牌列下面，否則放在頁面最上面
+        n = 0
+        if '<!--desk-tabs-->' in html:   # 主頁：歡迎區塊在最上面，分頁列排在它下面
+            html, n = html.replace('<!--desk-tabs-->', desk, 1), 1
+        elif 'class="sys-brand-tag"' in html:
+            html, n = re.subn(r'(<span class="sys-brand-tag">[^<]*</span>\s*</div>)', lambda m: m.group(1) + desk, html, count=1)
+        if not n:
+            html = re.sub(r'(<body[^>]*>)', lambda m: m.group(1) + desk, html, count=1)
     if shell:
         top = '<div class="as-top-space"></div>' if cfg.get('bar') else ''
         bottom = '<div class="as-bottom-space"></div>' if cfg.get('tabs') else ''
