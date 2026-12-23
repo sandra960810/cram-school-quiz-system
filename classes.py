@@ -2394,6 +2394,17 @@ def print_sheets(branch=''):
     return sheets
 
 
+# 編輯時的程度選單（也可以自己打）：前面是館前紙本課表用過的寫法，後面接目前課程已用過的
+LEVEL_CHOICES = ('F', 'F-B1', 'B1', 'B1-B2', 'B2', 'B2-I1', 'I1', 'I1-I2', 'I2', 'I2-A', 'I-A', 'A',
+                 '基礎', '初級', '1級', '2級', '3級', '4級', '5級', '5-6級', '6級', 'N5', 'N4', 'N3', 'N2', 'N1')
+
+
+def level_choices():
+    used = [r['level'] for r in q("SELECT DISTINCT level FROM courses WHERE active=1 AND level IS NOT NULL AND level<>'' ORDER BY level")]
+    return list(LEVEL_CHOICES) + [x for x in used if x not in LEVEL_CHOICES]
+
+
+COURSE_INFO = {'level': ('程度', 30), 'book': ('教材', 80)}   # 月課表「編輯程度・教材」可以直接改的欄位：名稱、字數上限
 LEVEL_CODES = (('F', 1, '基礎'), ('B1', 2, '初級'), ('B2', 3, '初中級'), ('I1', 4, '中級'), ('I2', 5, '中高級'), ('A', 6, '高級'))
 
 
@@ -2513,9 +2524,21 @@ def month_page():
     if request.method == 'POST':
         if admin.is_teacher():
             abort(403)
+        logged = None
         with Tx() as c:
             if request.form.get('action') == 'month_note':
                 c.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?,?)', (key, request.form.get('text', '').strip()[:1500]))
+            elif request.form.get('action') == 'course_info':
+                # 整張表直接改每門課的程度、教材（2026-12-23 使用者要求）；改前改後都記進操作紀錄，誤刪時查得到原本的內容
+                f = request.form.get('field')
+                old = c.execute('SELECT * FROM courses WHERE id=?', (request.form.get('course_id', type=int),)).fetchone()
+                if f not in COURSE_INFO or not old:
+                    abort(400)
+                label, size = COURSE_INFO[f]
+                text = request.form.get('text', '').strip()[:size]
+                if text != (old[f] or ''):
+                    c.execute(f'UPDATE courses SET {f}=?, updated_at=? WHERE id=?', (text, now_str(), old['id']))
+                    logged = (f'排課系統：修改課程{label}', f"{old['name']}（{old[f] or '空白'} → {text or '空白'}）")
             else:
                 cid, d = request.form.get('course_id', type=int), pdate(request.form.get('day'))
                 if not cid or not d:
@@ -2526,6 +2549,8 @@ def month_page():
                               (cid, d.isoformat(), text, who(), now_str()))
                 else:
                     c.execute('DELETE FROM session_notes WHERE course_id=? AND day=?', (cid, d.isoformat()))
+        if logged:
+            admin.log_action(*logged)
         if request.headers.get('X-Requested-With') == 'fetch':
             return jsonify(ok=True)
         return redirect(url_for('cls.month_page', branch=br, month=f'{ym[0]}-{ym[1]:02d}'))
@@ -2535,7 +2560,7 @@ def month_page():
     note = (q1('SELECT value FROM settings WHERE key=?', (key,)) or {'value': ''})['value']
     tpl = 'classes/month_print.html' if request.args.get('print') else 'classes/month.html'
     return render_template(tpl, sheet=month_sheet(br, ym), branch=br, print_branch=br, link=not request.args.get('print'), ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
-                           branches=branches(), online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note,
+                           branches=branches(), online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note, level_choices=level_choices(),
                            campus=campus_info(br) if br != ONLINE else None,
                            campus_names=[b['name'] for b in branches()], view=request.args.get('view', ''),
                            today=None if request.args.get('print') else today(), printed=now_str()[:10])
@@ -2617,7 +2642,7 @@ def course_edit(course_id=None):
                   start_date=today().isoformat(), end_date='', live_url='', replay_url='', meeting='', note='', tag='', capacity=0, rooms={},
                   book='', term_len=0)
     return render_template('classes/course_edit.html', co=co, errs=errs, subjects=subjects(True), teachers=teachers(True),
-                           branches=branches(), new=not course_id, zrooms=online_rooms())
+                           branches=branches(), new=not course_id, zrooms=online_rooms(), level_choices=level_choices())
 
 
 def _mins_overlap(a, b):

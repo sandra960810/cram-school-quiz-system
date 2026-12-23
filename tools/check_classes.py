@@ -1311,6 +1311,25 @@ r = amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北�
                                           'day': _day.isoformat(), 'text': 'Unit 3-1'}, headers={'X-Requested-With': 'fetch'})
 check(r.status_code == 200 and classes.q1('SELECT text FROM session_notes WHERE course_id=? AND day=?', (c_conv, _day.isoformat()))['text'] == 'Unit 3-1',
       '月課表：進度輸入後自動儲存')
+print('月課表：編輯程度・教材')
+_info = lambda who_, field, text, cid=c_conv, tok='tok-amy': who_.post('/admin/classes/month', data={
+    'csrf': tok, 'branch': '台北站前校', 'month': _ym, 'action': 'course_info', 'course_id': cid, 'field': field, 'text': text},
+    headers={'X-Requested-With': 'fetch'})
+_was = classes.q1('SELECT level, book FROM courses WHERE id=?', (c_conv,))
+check(_info(amy, 'level', 'F-B1').status_code == 200 and _info(amy, 'book', 'Azar Blue 5th').status_code == 200
+      and tuple(classes.q1('SELECT level, book FROM courses WHERE id=?', (c_conv,))) == ('F-B1', 'Azar Blue 5th'), '程度、教材可以直接在表上改')
+_b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&view=info'))
+check('data-f="level"' in _b and 'data-f="book"' in _b and 'value="Azar Blue 5th"' in _b and 'lv-list' in _b, '編輯程度・教材：每門課一列、帶出目前內容')
+_b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&print=1'))
+check('F-B1' in _b and 'Azar Blue 5th' in _b, '改好的程度、教材印在月課表')
+_b = body(amy.get(f'/admin/classes/course/{c_conv}'))
+check('F-B1' in _b and 'Azar Blue 5th' in _b, '課程頁顯示程度與教材')
+_b = body(amy.get(f'/admin/classes/course/{c_conv}/edit'))
+check('name="level"' in _b and 'name="book"' in _b and _b.index('name="book"') < _b.index('name="weekday"') < _b.index('cx-more'), '編輯課程：程度、教材直接顯示，不收在更多設定')
+check(_info(amy, 'name', 'X').status_code == 400 and _info(amy, 'level', 'X', cid=987654).status_code == 400, '只能改程度與教材、課程須存在')
+_info(kate, 'level', 'HACK', tok='tok-kate')
+check(classes.q1('SELECT level FROM courses WHERE id=?', (c_conv,))['level'] == 'F-B1', '教師不能改程度')
+_info(amy, 'level', _was['level'] or ''); _info(amy, 'book', _was['book'] or '')
 r = amy.get('/admin/classes/timetable?branch=台北站前校')
 check(r.status_code == 302 and '/admin/classes/month' in r.headers['Location'], '課表管理只留月課表：工作人員開課表直接到月課表')
 _b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}'))

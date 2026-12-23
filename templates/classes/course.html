@@ -103,7 +103,8 @@
                 <h2>{{ icon('clipboard') }} 課程資訊</h2>
                 <table class="cx-table">
                     <tr><td class="cx-muted">開課期間</td><td>{{ co.start_date or '—' }} ～ {{ co.end_date or '持續' }}</td></tr>
-                    {% if co.level %}<tr><td class="cx-muted">程度</td><td>{{ co.level }}</td></tr>{% endif %}
+                    <tr><td class="cx-muted">程度</td><td>{% if co.level %}{{ co.level }}{% else %}<span class="cx-muted">尚未設定</span>{% endif %}</td></tr>
+                    <tr><td class="cx-muted">教材</td><td>{% if co.book %}{{ co.book }}{% else %}<span class="cx-muted">尚未設定</span>{% endif %}</td></tr>
                     <tr><td class="cx-muted">教室</td><td>{% for md in co.modes %}<div>{{ md }}：{% if co.rooms.get(md) %}<b>{{ co.rooms[md] }}</b>{% else %}<span class="cx-muted">尚未設定</span>{% endif %}</div>{% endfor %}</td></tr>
                     <tr><td class="cx-muted">雲端補課連結</td><td>{% if co.replay_url %}<a class="cx-link" href="{{ co.replay_url }}" target="_blank" rel="noopener">開啟</a>{% else %}<span class="cx-muted">尚未設定</span>{% endif %}</td></tr>
                     {% if '線上' in co.modes or co.live_url or co.meeting %}<tr><td class="cx-muted">線上上課</td><td>

@@ -25,8 +25,9 @@
         <a class="cx-btn sm" href="{{ url_for('cls.month_page', branch=branch, month=nxt, view=view or none) }}" aria-label="下個月">›</a></span>
         <input type="hidden" name="month" value="{{ month_key }}">{% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
         <span class="ms-tools">
-            {% if sheet and view != 'table' %}<button type="button" class="cx-btn sm" id="mw-all">全部展開</button>{% endif %}
-            {% if view == 'table' %}<a class="ms-vlink" href="{{ url_for('cls.month_page', branch=branch, month=month_key) }}">卡片檢視</a>
+            {% if edit and view != 'info' %}<a class="cx-btn sm" href="{{ url_for('cls.month_page', branch=branch, month=month_key, view='info') }}">{{ icon('pencil') }} 編輯程度・教材</a>{% endif %}
+            {% if sheet and view not in ('table', 'info') %}<button type="button" class="cx-btn sm" id="mw-all">全部展開</button>{% endif %}
+            {% if view in ('table', 'info') %}<a class="ms-vlink" href="{{ url_for('cls.month_page', branch=branch, month=month_key) }}">卡片檢視</a>
             {% else %}<a class="ms-vlink" href="{{ url_for('cls.month_page', branch=branch, month=month_key, view='table') }}">表格檢視</a>{% endif %}
             <details class="ms-menu ms-legend-d"><summary class="ms-vlink">圖例</summary>{{ mm.legend(levels, campus_names if branch == online else none) }}</details>
         </span>
@@ -34,6 +35,8 @@
     {% if sheet %}
     {% if view == 'table' %}
     <div class="ms-wrap">{{ mm.table(sheet, branch, online, weekdays, edit, link) }}</div>
+    {% elif view == 'info' and edit %}
+    {{ mm.info(sheet, weekdays, level_choices) }}
     {% else %}
     {{ mm.cols(sheet, branch, online, weekdays, edit, link) }}
     {% endif %}
@@ -59,7 +62,9 @@
     function body(el) {
         var f = new FormData();
         f.append('csrf', {{ admin_csrf|tojson }}); f.append('branch', {{ branch|tojson }}); f.append('month', {{ month_key|tojson }});
-        f.append('course_id', el.dataset.c); f.append('day', el.dataset.d); f.append('text', el.value);
+        f.append('course_id', el.dataset.c); f.append('text', el.value);
+        if (el.dataset.f) { f.append('action', 'course_info'); f.append('field', el.dataset.f); }   /* 程度、教材 */
+        else f.append('day', el.dataset.d);
         return f;
     }
     function save(el, keep) {
@@ -82,7 +87,8 @@
     }
     document.querySelectorAll('.ms-note').forEach(function (el) {
         el.dataset.v = el.value;
-        el.addEventListener('input', function () { clearTimeout(el._t); el._t = setTimeout(function () { save(el); }, 800); });
+        /* 程度、教材離開欄位才存，操作紀錄才不會一個字一筆 */
+        if (!el.dataset.f) el.addEventListener('input', function () { clearTimeout(el._t); el._t = setTimeout(function () { save(el); }, 800); });
         el.addEventListener('change', function () { save(el); });
         el.addEventListener('blur', function () { save(el); });
         el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save(el); el.blur(); } });
