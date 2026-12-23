@@ -769,6 +769,7 @@ check('舊系統小華' in body(amy.get('/admin/classes/legacy')) and '舊系統
 js = amy.get('/admin/classes/api/legacy?q=OLD01').get_json()
 check(js and js[0]['id'] == og['id'] and js[0]['phone'] == '333' and js[0]['left'] == 3, '點名頁搜尋舊系統學員（電話只露末三碼）')
 check('舊系統學員扣課' in body(amy.get(f'/admin/classes/roll/{c_conv}?day={day}')), '點名頁有「舊系統學員扣課」區')
+check('href="/admin/classes/legacy"' in body(amy.get(f'/admin/classes/roll/{c_conv}?day={day}')), '點名頁可進入舊系統學員名單')
 r = amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='legacy', legacy_id=og['id'], legacy_amount='1', day=day),
              follow_redirects=True)
 check(q1('SELECT lessons_left FROM legacy_learners WHERE id=?', (og['id'],))['lessons_left'] == 2 and '舊系統小華' in body(r),
@@ -1463,6 +1464,9 @@ check(amy.post('/admin/classes/rooms', data={'csrf': 'tok-amy', 'action': 'add',
       and not classes.q1("SELECT 1 FROM online_rooms WHERE name='X'"), '上課連結須為 https')
 check(kate.get('/admin/classes/rooms').status_code == 302, '教師不能進線上教室頁')
 check('/admin/classes/rooms' not in body(amy.get('/admin/classes/plans')), '側邊選單不列線上教室')
+check('/admin/classes/learners/import' not in body(amy.get('/admin/classes/plans')), '側邊選單不列批次匯入')
+check('/admin/classes/legacy' not in body(amy.get('/admin/classes/plans')), '側邊選單不列舊系統學員')
+check('/admin/classes/learners/import' in body(amy.get('/admin/classes/learners')), '學員列表仍可進入匯入學員與堂數')
 check('/admin/classes/rooms' in body(amy.get(f'/admin/classes/course/{c_conv}/edit')), '課程修改頁仍可進線上教室設定')
 print('月課表（第幾堂自動算、停課不算、分期、進度備註）')
 _sd = date(2026, 11, 2)                       # 週一開課，每期 5 堂

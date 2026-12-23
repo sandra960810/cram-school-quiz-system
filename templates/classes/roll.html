@@ -144,7 +144,7 @@
                     <a class="cx-link" style="font-size:12px" href="{{ url_for('cls.legacy_detail', lid=o.legacy_id) }}">紀錄</a></span></li>{% endfor %}</ul>
         {% endif %}
         {% if not sus and not ro %}
-        <p class="cx-muted" style="margin-top:12px">舊系統學員無須選課，也不必轉到新系統。依出席情況搜尋後直接扣舊系統的剩餘堂數。</p>
+        <p class="cx-muted" style="margin-top:12px">舊系統學員無須選課，也不必轉到新系統。依出席情況搜尋後直接扣舊系統的剩餘堂數。{% if not staff_readonly() %}<a class="cx-link" href="{{ url_for('cls.legacy_page') }}">舊系統學員名單</a>{% endif %}</p>
         <form method="post" class="cx-form">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="action" value="legacy">
             <input type="hidden" name="legacy_id" id="lg-id">
             <div class="grid">
@@ -204,7 +204,7 @@
                 box.innerHTML = list.length ? list.map(function (l) {
                     return '<button type="button" data-id="' + l.id + '" data-n="' + esc(l.name) + '"><b>' + esc(l.name) + '</b> <small>' +
                         esc([l.student_no, l.branch, l.origin ? '來源 ' + l.origin : ''].filter(Boolean).join('・')) + '</small></button>';
-                }).join('') : '<div class="none">找不到符合的學員，請先到「新增學員」或「批次匯入」建立。</div>';
+                }).join('') : '<div class="none">找不到符合的學員，請先到「新增學員」建立。</div>';
                 box.hidden = false;
             });
         }, 200);
@@ -227,7 +227,7 @@
                 box.innerHTML = list.length ? list.map(function (l) {
                     return '<button type="button" data-id="' + l.id + '" data-n="' + esc(l.name) + '"' + (l.left > 0 ? '' : ' disabled') + '><b>' + esc(l.name) + '</b> <small>' +
                         esc([l.student_no, l.phone ? '電話末三碼 ' + l.phone : '', '剩 ' + l.left + ' 堂', l.expire ? '到期 ' + l.expire : '', l.origin].filter(Boolean).join('・')) + '</small></button>';
-                }).join('') : '<div class="none">找不到符合的舊系統學員，請先到「舊系統學員」匯入。</div>';
+                }).join('') : '<div class="none">找不到符合的舊系統學員，請先到「舊系統學員名單」匯入。</div>';
                 box.hidden = false;
             });
         }, 200);
