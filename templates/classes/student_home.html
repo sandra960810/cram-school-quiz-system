@@ -30,18 +30,8 @@
     {% if not l %}
     <div class="cx-empty">{{ icon('calendar') }}<br>尚未找到您的上課資料。<br>櫃台建立您的學員資料（使用與本系統相同的電子郵件 {{ student.email or '' }}）後，此處會顯示您的方案、剩餘堂數與課表，也可以自己選課與改看雲端補課。<br>如有疑問請洽櫃台。</div>
     {% elif page == 'profile' %}
-    {{ sa.wallet(cards, link=False) }}
     {{ sa.seg([('plans', '方案', cards|length), ('hist', '扣課紀錄', none), ('leave', '請假', none), ('me', '基本資料', none)]|select|list) }}
-    <section class="cx-card sa-pane" id="plans">
-        <h2>{{ icon('layers') }} 我的方案</h2>
-        {% for c in cards %}
-        <div class="cx-plan {{ c.state }}">
-            <div class="cx-plan-h"><div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.makeup_until %}・補課期間至 {{ c.makeup_until }}{% endif %}</div></div>
-                <div class="r">{% if c.state == 'expired' %}<span class="cx-chip bad">已到期</span>{% elif c.state == 'makeup' %}<span class="cx-chip warn">補課期間・至 {{ c.makeup_until }}</span>{% elif c.state == 'soon' %}<span class="cx-chip gold">尚未開始</span>{% elif c.days_left is not none and c.days_left <= 30 %}<span class="cx-chip warn">剩 {{ c.days_left }} 天</span>{% endif %}</div></div>
-            {{ m.quota_grid(c) }}
-        </div>
-        {% else %}<p class="cx-muted">尚無有效方案，請洽櫃台。</p>{% endfor %}
-    </section>
+    {{ sa.wallet(cards, detail=True) }}
     <section class="cx-card sa-pane" id="hist">
         <h2>{{ icon('check-circle') }} 扣課紀錄 <span class="r cx-muted">最近 30 筆</span></h2>
         {% if hist %}<ul class="cx-log">{% for a in hist if not a.cancelled_at %}<li><time>{{ a.day }}</time><span>{{ a.course_name }}
