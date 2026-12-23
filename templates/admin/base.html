@@ -161,12 +161,10 @@
                                                              'cls.legacy_page', 'cls.legacy_detail', 'cls.legacy_template')),
                           ('cls.learner_approvals', 'check-circle', '學員審核開通', ()),
                           ('cls.learner_new', 'user', '新增學員', ())]),
-    ('出缺管理', 'check-circle', [('cls.home', 'check-circle', '課程報到', ('cls.roll_call', 'cls.unit_print')),
+    ('出缺管理', 'check-circle', [('cls.home', 'check-circle', '課程報到', ('cls.roll_call', 'cls.unit_print', 'cls.attendance_query', 'cls.leaves_page')),
                           ('cls.signsheets', 'printer', '實體簽到表', ('cls.sign_edit', 'cls.sign_print')),
-                          ('cls.attendance_query', 'search', '出席查詢', ()),
                           ('cls.suspensions_page', 'alert', '停課管理', ('cls.breaks',)),
-                          ('cls.stop_records_page', 'clipboard', '停課影響紀錄', ()),
-                          ('cls.leaves_page', 'clipboard', '請假審核', ())]),
+                          ('cls.stop_records_page', 'clipboard', '停課影響紀錄', ())]),
     ('系統設定', 'shield', [('cls.settings', 'pencil', '老師・校區', ())]
                           + ([('admin.staff', 'shield', '人員管理', ())] if me.role == 'admin' else []))] %}
 {% set teacher_ok = ('cls.timetable',) %}
@@ -205,7 +203,7 @@
         <details class="sd-grp {{ 'cur' if gcur.on }}" {{ 'open' if gcur.on or teacher }}>
             <summary>{{ icon(gic) }} {{ gname }}{% if gname == '出缺管理' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}{% if gname == '學員管理' and cn.ai and not teacher %} <span class="tb-badge">{{ cn.ai }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
             <div class="sd-sub">{% for key, ic, label, more in vis %}
-                <a class="sd-link {{ 'on' if ep == key or ep in more }}" href="{{ url_for(key) }}">{{ label }}{% if key == 'cls.leaves_page' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}{% if key == 'cls.learner_approvals' and cn.ai %} <span class="tb-badge">{{ cn.ai }}</span>{% endif %}</a>{% endfor %}</div>
+                <a class="sd-link {{ 'on' if ep == key or ep in more }}" href="{{ url_for(key) }}">{{ label }}{% if key == 'cls.home' and cn.leaves %} <span class="tb-badge" title="學員請假待審核">{{ cn.leaves }}</span>{% endif %}{% if key == 'cls.learner_approvals' and cn.ai %} <span class="tb-badge">{{ cn.ai }}</span>{% endif %}</a>{% endfor %}</div>
         </details>
         {% endif %}{% endfor %}
         </details>

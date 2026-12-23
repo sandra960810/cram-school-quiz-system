@@ -678,6 +678,8 @@ stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(day
 lv = q1('SELECT * FROM leaves WHERE learner_id=?', (lid,))
 check(lv and lv['status'] == 'pending', '學生申請請假')
 check('1' in body(amy.get('/admin/classes/leaves')) and '出國' in body(amy.get('/admin/classes/leaves')), '請假審核頁看得到申請')
+check('/admin/classes/leaves' in body(amy.get('/admin/classes')) and '學員請假待審核' in body(amy.get('/admin/classes/plans')),
+      '有請假待審核時，課程報到頁有審核連結、選單標件數')
 amy.post('/admin/classes/leaves', data=dict(csrf='tok-amy', id=lv['id'], action='approve'))
 end1 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
 check(classes.pdate(end1) - classes.pdate(end0) == timedelta(days=10), '核准請假，方案延長 10 天')
@@ -1178,7 +1180,7 @@ for path in ('/admin/classes/suspensions', '/admin/classes/breaks'):
     t = amy.get(path).get_data(as_text=True)
     check('單一課程停課' in t and '全校停課' in t and '老師請假' in t and '春節' in t and '不自動延長' in t, f'{path} 有兩種停課情況的說明')
 check('補課建立' not in amy.get('/admin/classes/suspensions').get_data(as_text=True), '側邊選單不再有「補課建立」')
-for g in ('教務設定', '學員管理', '出缺管理', '系統設定', '課程報到', '出席查詢', '停課管理', '請假審核'):
+for g in ('教務設定', '學員管理', '出缺管理', '系統設定', '課程報到', '停課管理'):
     check(g in body(r), f'後台選單有「{g}」')
 r = amy.get('/admin/classes/timetable', follow_redirects=True)
 for g in ('課表管理', '科目建立', '方案建立', '雲端課程'):
@@ -1189,6 +1191,8 @@ amy.post('/admin/classes/subjects', data=dict(csrf='tok-amy', kind='subject', ac
 check(q1("SELECT 1 FROM subjects WHERE name='測試新科目'"), '科目建立頁新增科目')
 
 print('出席查詢、停課管理')
+_m = body(amy.get('/admin/classes/plans'))
+check('/admin/classes/attendance' not in _m and '/admin/classes/leaves' not in _m, '側邊選單不列出席查詢、請假審核')
 r = amy.get(f'/admin/classes/attendance?from={(T - timedelta(days=30)).isoformat()}&to={T.isoformat()}')
 check(r.status_code == 200 and '測試學員甲' in body(r) and '雲端補課' in body(r), '出席查詢列出報到與雲端補課')
 r = amy.get(f'/admin/classes/attendance?from={(T - timedelta(days=30)).isoformat()}&to={T.isoformat()}&kind=onsite')
