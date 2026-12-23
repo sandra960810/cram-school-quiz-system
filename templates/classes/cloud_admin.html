@@ -78,9 +78,31 @@
 <div class="cx">
     <div class="cx-head">
         <div><h1>{{ icon('monitor') }} 雲端課程</h1>
-            <div class="sub">點選課程卡片，查看並管理該課程的單元與講義。所有學員都看得到課程清單；每個單元觀看時，從學員含該科的方案扣堂：日文、韓文扣 2 堂，其他科目扣 1 堂，{{ hours }} 小時內可重複觀看，逾時重看再扣一次。</div></div>
+            <div class="sub">{% if lib %}老師上傳的課程講義與雲端課程的講義，可直接下載；新增單元時也能從這裡勾選。{% else %}點選課程卡片，查看並管理該課程的單元與講義。所有學員都看得到課程清單；每個單元觀看時，從學員含該科的方案扣堂：日文、韓文扣 2 堂，其他科目扣 1 堂，{{ hours }} 小時內可重複觀看，逾時重看再扣一次。{% endif %}</div></div>
     </div>
 
+    {% if not cur %}
+    <nav class="ca-tabs" aria-label="雲端課程">
+        <a href="{{ url_for('cls.cloud_admin') }}" {% if not lib %}class="on" aria-current="page"{% endif %}>課程 <span>{{ series|length }}</span></a>
+        <a href="{{ url_for('cls.cloud_admin', tab='lib') }}" {% if lib %}class="on" aria-current="page"{% endif %}>講義庫 <span>{{ library|length }}</span></a>
+    </nav>
+    {% endif %}
+    {% if lib %}
+    {% if library|length > 1 %}<div class="cl-search"><input type="search" id="lib-q" placeholder="搜尋檔名、課程、老師" autocomplete="off">
+        <span class="cx-muted" id="lib-count" role="status"></span></div>{% endif %}
+    <div class="lb-grid">
+        {% for h in library %}
+        <div class="lb-card" data-q="{{ (h.name ~ ' ' ~ h.src ~ ' ' ~ h.teacher)|lower }}">
+            <div class="lb-ext">{{ icon('file') }}<b>{{ h.ext }}</b></div>
+            <b class="lb-t" title="{{ h.name }}">{{ h.name }}</b>
+            <div class="lb-m">{{ h.src }}</div>
+            <div class="lb-m">{% if h.teacher %}{{ h.teacher }}・{% endif %}{{ h.at }}</div>
+            <a class="cx-btn sm" href="{{ h.url }}" aria-label="下載 {{ h.name }}">{{ icon('download') }} 下載</a>
+        </div>
+        {% endfor %}
+    </div>
+    {% if not library %}<div class="cx-empty">尚無講義。老師上傳的課程講義與雲端課程的講義會列在這裡。</div>{% endif %}
+    {% else %}
     {% if not cur %}
     <div class="cc-grid ca-grid">
         {% for x in series %}
@@ -210,15 +232,7 @@
     <div class="cx-empty">{% if cur %}這門課尚未上架單元。{% if not ro %}請由上方「＋ 新增影片或課程」加入。{% endif %}{% else %}尚未建立任何課程。{% if not ro %}請由上方「＋ 新增影片或課程」開始。{% endif %}{% endif %}</div>
     {% endfor %}
     {% endif %}
-
-    <details class="cx-card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:bold">{{ icon('file') }} 講義庫（老師上傳的講義、雲端課程講義，共 {{ library|length }} 份，可下載）</summary>
-        <div class="cl-search" style="margin-top:10px"><input type="search" id="lib-q" placeholder="依檔名、課程、老師搜尋" autocomplete="off"></div>
-        <table class="cx-table lib-t"><thead><tr><th>講義</th><th>來源</th><th>老師</th><th>上傳日期</th><th></th></tr></thead><tbody>
-        {% for h in library %}<tr data-q="{{ (h.name ~ ' ' ~ h.src ~ ' ' ~ h.teacher)|lower }}"><td>{{ h.name }}</td><td>{{ h.src }}</td><td>{{ h.teacher }}</td><td>{{ h.at }}</td>
-            <td><a class="cx-btn sm" href="{{ h.url }}">{{ icon('download') }} 下載</a></td></tr>
-        {% else %}<tr><td colspan="5" class="cx-muted">尚無講義。</td></tr>{% endfor %}
-        </tbody></table>
-    </details>
+    {% endif %}
 </div>
 {% endblock %}
 {% block scripts %}<script>
@@ -295,7 +309,9 @@
     var box = document.getElementById('lib-q'); if (!box) return;
     box.addEventListener('input', function () {
         var w = box.value.toLowerCase().trim();
-        [].forEach.call(document.querySelectorAll('.lib-t tr[data-q]'), function (r) { r.hidden = w && r.dataset.q.indexOf(w) < 0; });
+        var n = 0;
+        [].forEach.call(document.querySelectorAll('.lb-card'), function (r) { r.hidden = !!w && r.dataset.q.indexOf(w) < 0; if (!r.hidden) n++; });
+        document.getElementById('lib-count').textContent = w ? '符合 ' + n + ' 份' : '';
     });
 })();
 // 課程頁的編輯區平常收起來，按筆的圖示才展開（2026-12-23 使用者要求）
