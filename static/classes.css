@@ -866,7 +866,11 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .ca-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin: 14px 0; }
 .ca-card .cc-gen b { font-size: 20px; }
 .ca-card.off { opacity: .55; }
-.ca-add > summary { cursor: pointer; font-weight: bold; font-size: 16px; }
+.ca-add { box-sizing: border-box; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0 22px 22px; border: 0; border-radius: 18px; background: #fff; color: var(--ink); box-shadow: var(--edge-pop); overflow-y: auto; overscroll-behavior: contain; }
+.ca-add::backdrop { background: rgba(0, 0, 0, .45); }
+.ca-add-h { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -22px; padding: 14px 22px 10px; background: #fff; border-bottom: 1px solid var(--line); }
+.ca-add-h h2 { margin: 0; font-size: 19px; }
+html.ca-lock { overflow: hidden; }
 .ca-add [hidden] { display: none !important; }
 .ca-step { border: 0; margin: 18px 0 0; padding: 0; min-width: 0; }
 .ca-step legend { font-weight: bold; padding: 0; margin-bottom: 8px; }
@@ -904,7 +908,16 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .lb-m { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .lb-card .cx-btn { align-self: flex-start; margin-top: auto; }
 @media (max-width: 560px) { .lb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .lb-card { padding: 10px; } .lb-ext { height: 56px; } }
-.ca-back { margin: 14px 0 10px; }
+.ca-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); margin: 6px 0 16px; }
+.ca-bar .ca-tabs { border: 0; margin: 0 0 -1px; }
+.ca-bar .ca-new { min-height: 44px; font-size: 15px; font-weight: bold; white-space: nowrap; }
+.ca-bar:not(.ca-top) .ca-new { margin-bottom: 8px; }
+.ca-bar.ca-top { border: 0; margin: 14px 0 10px; }
+@media (max-width: 640px) {
+    .ca-bar:not(.ca-top) { flex-direction: column-reverse; align-items: stretch; gap: 4px; }
+    .ca-add { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; padding: 0 16px 24px; }
+    .ca-add-h { margin: 0 -16px; padding: 10px 16px; }
+}
 .ca-cur-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .ca-cur-h > div { flex: 1; min-width: 0; }
 .ca-pen { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--ink); cursor: pointer; }
