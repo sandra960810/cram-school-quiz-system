@@ -1062,6 +1062,13 @@ def class_guide():
                            free=classes.FREE_PREVIEW_SEC // 60, hours=classes.CLOUD_HOURS, cost=1, cost_jk=classes.CLOUD_COST_BY_GROUP['日文'])
 
 
+@bp.route('/cloud-guide')
+@login_required
+def cloud_guide():
+    """給工作人員看的操作流程：多支長影片合成一支上傳 YouTube，再到雲端課程分成多個單元（2026-12-23 使用者要求）。"""
+    return render_template('admin/cloud_guide.html')
+
+
 @bp.before_request
 def _editor_paused():
     """單字、題庫編輯先暫停：進去一律回到學生審核頁。"""

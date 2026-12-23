@@ -148,7 +148,7 @@
 {% set me = staff_user() %}
 {% if me %}
 {% set ep = request.endpoint or '' %}
-{% set nav_tab = 'hub' if ep == 'admin.home' else ('hr' if ep.startswith('hr.') else ('cls' if ep.startswith('cls.') else ('leads' if ep.startswith('admin.lead') else ('staff' if ep.startswith('admin.staff') else ('pw' if ep == 'admin.change_password' else ('guide' if ep == 'admin.ai_guide' else ('cguide' if ep == 'admin.class_guide' else 'students'))))))) %}
+{% set nav_tab = 'hub' if ep == 'admin.home' else ('hr' if ep.startswith('hr.') else ('cls' if ep.startswith('cls.') or ep == 'admin.cloud_guide' else ('leads' if ep.startswith('admin.lead') else ('staff' if ep.startswith('admin.staff') else ('pw' if ep == 'admin.change_password' else ('guide' if ep == 'admin.ai_guide' else ('cguide' if ep == 'admin.class_guide' else 'students'))))))) %}
 {% set teacher = staff_teacher() %}
 {% set cn = cls_nav_counts() if cls_open() else {} %}
 {# 排課選課的選單照舊系統（2026-12-15 使用者要求「整體介面都跟舊系統一樣」）：教務設定、學員管理、出缺管理、系統設定四大塊 #}
@@ -157,7 +157,8 @@
                            ('cls.subjects_page', 'tag', '科目建立', ()),
                            ('cls.plans_page', 'layers', '方案建立', ('cls.plan_edit',)),
                            ('cls.rooms_page', 'monitor', '線上教室', ()),
-                           ('cls.cloud_admin', 'monitor', '雲端課程', ('cls.cloud_file_staff', 'cls.cloud_cut'))]),
+                           ('cls.cloud_admin', 'monitor', '雲端課程', ('cls.cloud_file_staff', 'cls.cloud_cut')),
+                           ('admin.cloud_guide', 'file', '影片上架流程', ())]),
     ('學員管理', 'users', [('cls.learners', 'users', '學員列表', ('cls.learner_page', 'cls.learner_edit')),
                           ('cls.learner_approvals', 'check-circle', '學員審核開通', ()),
                           ('cls.learner_new', 'user', '新增學員', ()),
