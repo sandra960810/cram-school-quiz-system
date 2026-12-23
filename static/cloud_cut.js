@@ -137,6 +137,7 @@
     function pct(t) { return t / dur * 100 + '%'; }
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
     function btn(text, fn, cls) { var b = el('button', 'cx-btn sm ' + (cls || ''), text); b.type = 'button'; b.addEventListener('click', function (e) { e.stopPropagation(); fn(); }); return b; }
+    var found = [];      // 智慧剪輯找到的空白：{a, b, name}
     var ph = null, wave = null;      // wave：智慧剪輯讀出來的音量圖
     function drawLine() {
         var w = scroll.clientWidth - 24, z = Math.pow(2, Number($('ec-zoom').value));
@@ -151,6 +152,9 @@
             if (i) { var h = el('div', 'ec-h'); h.style.left = pct(B[i]); h.dataset.k = i; h.title = '拖曳調整 ' + fmt(B[i]); line.appendChild(h); }
         });
         if (wave) line.appendChild(wave);
+        found.forEach(function (f, i) {      // 偵測到的空白在時間軸上標編號
+            var k = el('div', 'ec-spot' + (isCut(f) ? '' : ' keep'), i + 1); k.style.left = pct(f.a); k.style.width = pct(f.b - f.a); line.appendChild(k);
+        });
         ph = el('div', 'ec-ph'); line.appendChild(ph); head();
     }
     function drawList() {
@@ -191,7 +195,7 @@
         $('ec-sum').textContent = '保留 ' + kept.length + ' 段，共 ' + fmt(sum) + '（原片 ' + fmt(dur) + '）';
         $('ec-undo').disabled = !undo.length;
     }
-    function draw() { sel = clamp(sel, 0, S.length - 1); drawLine(); drawList(); }
+    function draw() { sel = clamp(sel, 0, S.length - 1); drawLine(); drawList(); drawFound(); }
     function head(follow) {
         if (!ph) return;
         ph.style.left = pct(pos);
@@ -292,10 +296,54 @@
         }
         wave = c;
     }
+    // ---- 偵測結果清單：逐一確認每個空白，決定剪掉或保留（2026-12-23 使用者要求「讓剪輯人員能找到哪裡需要剪」）----
+    function keptIn(f) {
+        return S.reduce(function (n, x, i) { return x.keep ? n + Math.max(0, Math.min(B[i + 1], f.b) - Math.max(B[i], f.a)) : n; }, 0);
+    }
+    function isCut(f) { return keptIn(f) < (f.b - f.a) / 2; }      // 手動微調過切點也算剪掉
+    function setCut(f, off) {
+        if (off && !S.some(function (x, i) { return x.keep && (B[i] < f.a || B[i + 1] > f.b); })) { tell('至少要保留一段。', true); return; }
+        save(); split(f.a); split(f.b);
+        S.forEach(function (x, i) { if (B[i] >= f.a && B[i + 1] <= f.b) x.keep = !off; });
+        // 相連、狀態相同又沒填標題的段落接回去，不留多餘的切點
+        [f.b, f.a].forEach(function (t) {
+            var k = B.indexOf(t);
+            if (k > 0 && k < B.length - 1 && S[k - 1].keep === S[k].keep && !S[k].title) { B.splice(k, 1); S.splice(k, 1); }
+        });
+        sel = at(f.a); say(''); draw(); seek(f.a);
+    }
+    function look(a, b) {      // 播放交界處前後幾秒
+        if (!pl || !dur) return;
+        preview = false; a = clamp(a, 0, dur); sel = at(a); seek(a); play(true); stopAt = Math.min(b, dur); seekAt = Date.now();
+        draw(); $('ec-msg').scrollIntoView({block: 'nearest'});
+    }
+    function drawFound() {
+        var box = $('ec-found'), list = $('ec-found-l'), y = list.scrollTop;
+        box.hidden = !found.length; list.textContent = '';
+        found.forEach(function (f, i) {
+            var off = isCut(f), r = el('div', 'ec-f' + (off ? ' cut' : ''));
+            r.appendChild(el('span', 'n', i + 1)); r.appendChild(el('b', 'w', f.name));
+            r.appendChild(el('span', 't', fmt(f.a) + ' － ' + fmt(f.b))); r.appendChild(el('span', 'cx-muted', '空白 ' + fmt(f.b - f.a)));
+            r.appendChild(el('span', 'st', off ? '已剪掉' : '未剪'));
+            var a = el('span', 'acts');
+            if (f.a > 0) a.appendChild(btn('看起點', function () { look(f.a - 5, f.a + 6); }));
+            if (f.b < dur) a.appendChild(btn('看終點', function () { look(f.b - 5, f.b + 6); }));
+            a.appendChild(btn(off ? '保留這段' : '剪掉這段', function () { setCut(f, !off); }, off ? '' : 'danger'));
+            r.appendChild(a); list.appendChild(r);
+        });
+        list.scrollTop = y;
+    }
     function applySmart() {
         var r = window.SmartCut.detect(smart.db, smart.step, dur, Number(gapSel.value));
+        found = [];
         if (!r) { tell('分不出上課與空白的聲音，請改用手動剪輯。', true); draw(); return; }
-        if (!r.cuts.length) { tell('沒有找到需要剪掉的空白。'); draw(); return; }
+        if (r.head) found.push({a: 0, b: r.head, name: '開頭'});
+        r.gaps.forEach(function (c) { found.push({a: c[0], b: c[1], name: '中間休息'}); });
+        r.short.forEach(function (c) { found.push({a: c[0], b: c[1], name: '較短的空白'}); });
+        if (r.tail) found.push({a: dur - r.tail, b: dur, name: '結尾'});
+        found.sort(function (a, b) { return a.a - b.a; });
+        var more = r.short.length ? '另有 ' + r.short.length + ' 處較短的空白未剪，請在下方確認是否需要剪。' : '';
+        if (!r.cuts.length) { tell(more ? '沒有找到開頭、結尾或超過 ' + gapSel.value / 60 + ' 分鐘的空白。' + more : '沒有找到需要剪掉的空白。'); draw(); return; }
         play(false); preview = false; save();
         var pts = [0, dur];
         r.cuts.forEach(function (c) { c.forEach(function (x) { if (pts.indexOf(x) < 0) pts.push(x); }); });
@@ -306,7 +354,7 @@
         if (r.head) t.push('開頭 ' + fmt(r.head));
         if (r.gaps.length) t.push('中間 ' + r.gaps.length + ' 段共 ' + fmt(rest));
         if (r.tail) t.push('結尾 ' + fmt(r.tail));
-        tell('已剪掉' + t.join('、') + '。請按「預覽剪輯結果」確認後再儲存；不滿意可按「復原」。');
+        tell('已剪掉' + t.join('、') + '。' + more);
         say(''); draw(); seek(B[sel]);
     }
     function smartRun(from) {

@@ -1087,6 +1087,7 @@ _row = lambda i=v1['id']: q1('SELECT * FROM cloud_videos WHERE id=?', (i,))
 def _clip(segs, mode='one', dur=1800):
     return body(amy.post(_ec, data=dict(csrf='tok-amy', mode=mode, dur=dur, segs=json.dumps([dict(s=a, e=b, title=t) for a, b, t in segs])), follow_redirects=True))
 check('智慧剪輯' in body(amy.get(_ec)) and '選擇原始影片檔' in body(amy.get(_ec)) and '開始偵測' in body(amy.get(f"/admin/classes/cloud/{v2['id']}/cut")), '智慧剪輯：YouTube 單元選原始檔，影片檔單元直接偵測')
+check('id="ec-found"' in body(amy.get(_ec)), '智慧剪輯：列出每個需要剪的位置供確認')
 check('在這裡切開' in body(amy.get(_ec)) and _ec in body(amy.get(f"/admin/classes/cloud?series={v1['series_id']}")), '每個單元有「剪輯」，剪輯頁打得開')
 _b = _clip([(0, 100, ''), (160, 300, ''), (400, 1800, '')])
 check((_row()['t0'], _row()['t1'], classes.cuts_of(_row())) == (0, 0, [[100, 160], [300, 400]]) and '中間剪掉 2 段' in _b, '刪掉中間兩段存成一個單元')

@@ -2,10 +2,11 @@
  * 影片在 YouTube 上讀不到聲音，所以由工作人員選電腦裡的原始影片檔，瀏覽器在本機讀出音量（不會上傳）；
  * 上傳到系統的影片檔直接讀。解析影片用 Mediabunny（MPL-2.0，static/vendor/mediabunny/，按了才載入）。
  *   SmartCut.analyze(來源, 進度, 檢查長度, 是否取消) → {step, db, dur}：每 0.1 秒一個音量（dB）
- *   SmartCut.detect(db, step, dur, 最短空白秒數) → {cuts: [[起, 訖]], head, tail, gaps} 或 null（分不出人聲與安靜）
+ *   SmartCut.detect(db, step, dur, 最短空白秒數) → {cuts: [[起, 訖]], head, tail, gaps, short} 或 null（分不出人聲與安靜）
+ *     short：30 秒以上、但不到設定長度的空白，不自動剪，只列給剪輯人員確認
  * 改完跑 node tools/check_smart_cut.js */
 (function (root) {
-    var STEP = 0.1, FLOOR = -90;
+    var STEP = 0.1, FLOOR = -90, SHORT = 30;
     var LIB = root.document && root.document.currentScript ? new URL('vendor/mediabunny/mediabunny.min.js', root.document.currentScript.src).href : '';
 
     function pct(sorted, p) { return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))]; }
@@ -37,13 +38,14 @@
             return g.n >= 20 || before < 30 || after < 30;
         });
         if (!seg.length) return null;
-        var PAD = 2, out = {cuts: [], head: 0, tail: 0, gaps: []};      // 前後各多留 2 秒，不會切到第一個字
+        var PAD = 2, out = {cuts: [], head: 0, tail: 0, gaps: [], short: []};      // 前後各多留 2 秒，不會切到第一個字
         var h = Math.floor(seg[0].s - PAD), t = Math.ceil(seg[seg.length - 1].e + PAD);
         if (h >= 3) { out.cuts.push([0, h]); out.head = h; }
         for (var j = 1; j < seg.length; j++) {
-            if (seg[j].s - seg[j - 1].e < minGap) continue;
-            var c = [Math.ceil(seg[j - 1].e + PAD), Math.floor(seg[j].s - PAD)];
-            if (c[1] > c[0]) { out.cuts.push(c); out.gaps.push(c); }
+            var len = seg[j].s - seg[j - 1].e, c = [Math.ceil(seg[j - 1].e + PAD), Math.floor(seg[j].s - PAD)];
+            if (len < Math.min(SHORT, minGap) || c[1] <= c[0]) continue;
+            if (len < minGap) { out.short.push(c); continue; }
+            out.cuts.push(c); out.gaps.push(c);
         }
         if (dur - t >= 3) { out.cuts.push([t, dur]); out.tail = dur - t; }
         return out;
