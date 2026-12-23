@@ -96,30 +96,32 @@
     <a class="cx-btn sm ca-back" href="{{ url_for('cls.cloud_admin') }}">← 全部課程</a>
     <div class="cx-card ca-cur" id="cur">
         <div class="ca-cur-h">
-            <div><h2 style="margin:0">{{ cur.title }}</h2><div class="cx-muted">{{ cur.subject or '（科目已刪除）' }}・{{ cur.cat }}{% if cur.teacher %}・{{ cur.teacher }}{% endif %}{% if cur.level %}・{{ cur.level }}{% endif %}・{{ vids|length }} 個單元</div></div>
-            {% if not ro %}<form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="series_toggle"><input type="hidden" name="id" value="{{ cur.id }}">
-                <button class="cx-btn sm">{{ '整門課下架' if cur.active else '重新上架' }}</button></form>{% endif %}
+            <div><h2 style="margin:0">{{ cur.title }}{% if not cur.active %} <span class="cx-chip">已下架</span>{% endif %}</h2><div class="cx-muted">{{ cur.subject or '（科目已刪除）' }}・{{ cur.cat }}{% if cur.teacher %}・{{ cur.teacher }}{% endif %}{% if cur.level %}・{{ cur.level }}{% endif %}・{{ vids|length }} 個單元</div></div>
+            {% if not ro %}<button type="button" class="ca-pen" id="cur-pen" aria-expanded="false" aria-controls="cur-edit" aria-label="編輯課程" title="編輯課程">{{ icon('pencil') }}</button>{% endif %}
         </div>
         {% if not ro %}
-        <details><summary class="cx-muted" style="cursor:pointer;font-size:13px">修改課程資料、封面</summary>
-            <form method="post" enctype="multipart/form-data" class="cx-form">{{ m.csrf() }}<input type="hidden" name="action" value="series_edit"><input type="hidden" name="id" value="{{ cur.id }}">
-                {{ series_fields(cur) }}<button class="cx-btn dark sm" style="margin-top:12px">{{ icon('check-circle') }} 儲存</button></form>
-        </details>
         {% set drafts = vids|selectattr('draft')|list|length %}
         {% if drafts %}
         <form method="post" class="ca-sort">{{ m.csrf() }}<input type="hidden" name="action" value="publish_drafts"><input type="hidden" name="series_id" value="{{ cur.id }}">
             <button class="cx-btn sm" onclick="return confirm('將 {{ drafts }} 個尚未上架的單元全部上架？上架後學生即可觀看。')">全部上架（{{ drafts }}）</button>
             <span class="cx-muted">有 {{ drafts }} 個單元尚未上架，學生看不到。可逐一剪輯後上架，或全部完成後一次上架。</span></form>
         {% endif %}
+        <div class="ca-edit" id="cur-edit" hidden>
+            <form method="post" enctype="multipart/form-data" class="cx-form">{{ m.csrf() }}<input type="hidden" name="action" value="series_edit"><input type="hidden" name="id" value="{{ cur.id }}">
+                {{ series_fields(cur) }}<button class="cx-btn dark sm" style="margin-top:12px">{{ icon('check-circle') }} 儲存</button></form>
         {% if vids|length > 1 %}
         <form method="post" class="ca-sort">{{ m.csrf() }}<input type="hidden" name="action" value="sort_title"><input type="hidden" name="series_id" value="{{ cur.id }}">
             <button class="cx-btn sm" onclick="return confirm('依單元標題裡的數字重新排序全部單元？例如 4-1、4-2、4-3、4-4。')">重新依標題排序</button>
             <span class="cx-muted">新增、修改單元或匯入播放清單後，會自動依標題裡的數字排序（例如 4-1、4-2、4-3）；要微調可用每個單元右邊的 ↑ ↓，但下次新增單元會再依標題排一次。</span></form>
         {% endif %}
+        <div class="ca-sort"><form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="series_toggle"><input type="hidden" name="id" value="{{ cur.id }}">
+                <button class="cx-btn sm">{{ '整門課下架' if cur.active else '重新上架' }}</button></form>
+            <span class="cx-muted">{{ '下架後學生看不到這門課。' if cur.active else '目前已下架，學生看不到這門課。' }}</span></div>
         <div class="ca-drop" id="drop" data-series="{{ cur.id }}">
             <b>{{ icon('download') }} 講義：把檔案直接拖到下方的單元上即可加入，可一次拖多個</b>
-            <div class="ca-q" id="drop-q"></div>
         </div>
+        </div>
+        <div class="ca-q" id="drop-q"></div>
         {% endif %}
     </div>
     {% endif %}
@@ -296,6 +298,15 @@
         [].forEach.call(document.querySelectorAll('.lib-t tr[data-q]'), function (r) { r.hidden = w && r.dataset.q.indexOf(w) < 0; });
     });
 })();
+// 課程頁的編輯區平常收起來，按筆的圖示才展開（2026-12-23 使用者要求）
+(function () {
+    var pen = document.getElementById('cur-pen'), box = document.getElementById('cur-edit'); if (!pen) return;
+    pen.addEventListener('click', function () {
+        box.hidden = !box.hidden;
+        pen.setAttribute('aria-expanded', String(!box.hidden));
+        pen.title = box.hidden ? '編輯課程' : '收起編輯'; pen.setAttribute('aria-label', pen.title);
+    });
+})();
 // 拖曳上傳：講義拖到某個單元＝加入那個單元的講義（影片一律貼連結，2026-12-23 使用者要求）
 (function () {
     var drop = document.getElementById('drop'); if (!drop) return;
@@ -324,7 +335,7 @@
         // 一次可以多個檔案：依序一個一個上傳，每個檔案各自顯示結果
         function add(files) {
             var chain = Promise.resolve();
-            drop.scrollIntoView({block: 'nearest'});
+            q.scrollIntoView({block: 'nearest'});
             [].slice.call(files).forEach(function (f) {
                 if (VID.test(f.name)) { no(f); return; }
                 chain = chain.then(function () {

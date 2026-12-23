@@ -1092,6 +1092,7 @@ def _clip(segs, mode='one', dur=1800):
 check('智慧剪輯' in body(amy.get(_ec)) and '選擇原始影片檔' in body(amy.get(_ec)) and '開始偵測' in body(amy.get(f"/admin/classes/cloud/{v2['id']}/cut")), '智慧剪輯：YouTube 單元選原始檔，影片檔單元直接偵測')
 _h, _h1 = body(amy.get('/admin/classes/cloud')), body(amy.get(f"/admin/classes/cloud?series={v1['series_id']}"))
 check('ca-card' in _h and 'data-vid="' not in _h and 'data-vid="' in _h1 and '全部課程' in _h1 and 'ca-card' not in _h1, '雲端課程後台：首頁只列課程卡片，點進去才列該課程的單元')
+check('id="cur-pen"' in _h1 and 'id="cur-edit" hidden' in _h1 and _h1.index('id="cur-edit"') < _h1.index('value="series_toggle"') and 'id="cur-edit"' not in _h, '課程頁的編輯區按筆的圖示才展開，首頁沒有')
 check('id="ec-found"' in body(amy.get(_ec)), '智慧剪輯：列出每個需要剪的位置供確認')
 check('在這裡切開' in body(amy.get(_ec)) and _ec in body(amy.get(f"/admin/classes/cloud?series={v1['series_id']}")), '每個單元有「剪輯」，剪輯頁打得開')
 _b = _clip([(0, 100, ''), (160, 300, ''), (400, 1800, '')])
