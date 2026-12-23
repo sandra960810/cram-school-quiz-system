@@ -4744,7 +4744,7 @@ def _cloud_admin_post():
     fm = request.form
     act = fm.get('action')
     # 「新增影片或課程」（2026-12-23 使用者要求播放清單與影片合成一個貼上區，最前面先選類型）：
-    # ptype＝list 播放清單、video 單支影片、file 影片檔、none 只建立課程；series_id=new 同時建立新課程（課程欄位是 s_ 開頭）
+    # ptype＝list 播放清單、video 單支影片、none 只建立課程；series_id=new 同時建立新課程（課程欄位是 s_ 開頭）
     ptype = fm.get('ptype', '') if act == 'add' else ''
     new_ser = act == 'add' and (ptype == 'none' or fm.get('series_id') == 'new')
     if ptype == 'list' and not youtube_list_id(fm.get('url')):
@@ -4834,7 +4834,7 @@ def _cloud_admin_post():
                 return redirect(url_for('cls.cloud_admin'))
             kind = 'link'
         elif not old:
-            flash('請上傳影片檔或貼上影片連結', 'warn')
+            flash('請貼上影片連結', 'warn')
             return redirect(url_for('cls.cloud_admin'))
         new = _new_handouts(fm)
         if new is None:
