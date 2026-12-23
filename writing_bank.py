@@ -443,11 +443,11 @@ def _gemini_error(e):
         return ('Google 不接受這把 AQ. 開頭的新格式金鑰（ACCESS_TOKEN_TYPE_UNSUPPORTED）。'
                 '請到 Google AI Studio 重新建立一把 AIza 開頭的金鑰，再洽櫃台人員重新設定。')
     if code == 429:
-        return 'Gemini 免費額度暫時用完了（每分鐘或每天有次數上限），請過一下再按一次批改。'
+        return 'Gemini 免費額度暫時用完了（每分鐘或每天有次數上限），請過一下再按一次。'
     if code in (400, 401, 403) and ('API key' in msg or 'API_KEY' in msg or code in (401, 403)):
         return 'Gemini 金鑰無效或沒有權限，請洽櫃台人員重新設定。'
     if code and code >= 500:
-        return 'Gemini 伺服器暫時有問題，請稍後再按一次批改。'
+        return 'Gemini 伺服器暫時有問題，請稍後再按一次。'
     return f'Gemini 回報錯誤（{code}）：{msg[:120]}'
 
 
