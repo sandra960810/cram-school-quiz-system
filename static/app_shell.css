@@ -12,7 +12,7 @@ html.as-student .sa .cx-plan .when, html.as-student .sa .cx-ps :is(b, i, em, spa
 
 /* 電腦版學習頁的分頁列：每一頁都在上方，不用先退回主頁（作答、滑卡頁不放） */
 .as-dtabs { display: flex; gap: 6px; background: #fff; border-radius: 999px; box-shadow: var(--edge); padding: 5px; margin: 0 auto 18px; width: max-content; max-width: 100%; box-sizing: border-box; }
-.sys-brand + .as-dtabs { margin-left: 0; }
+:is(.sys-brand, .welcome-banner) + .as-dtabs { margin-left: 0; }
 .as-dtabs a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: bold; font-size: 15px; white-space: nowrap; }
 .as-dtabs a svg { width: 18px; height: 18px; }
 .as-dtabs a:hover { color: var(--ink); background: var(--surface-2); }
