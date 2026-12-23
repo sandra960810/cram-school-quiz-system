@@ -1053,6 +1053,15 @@ def ai_guide():
                            practice=ai_tutor.PRACTICE_SIZE, soon=accounts.EXPIRY_SOON_DAYS)
 
 
+@bp.route('/class-guide')
+@login_required
+def class_guide():
+    """給專員看的學生端選課、上課、雲端課程介紹（2026-12-23 使用者要求「學生端的其他功能另外寫一個」）；數字直接讀 classes.py 的設定。"""
+    import classes
+    return render_template('admin/class_guide.html', opened=classes.is_open(), back=classes.MAKEUP_BACK, ahead=classes.MAKEUP_AHEAD,
+                           free=classes.FREE_PREVIEW_SEC // 60, hours=classes.CLOUD_HOURS, cost=1, cost_jk=classes.CLOUD_COST_BY_GROUP['日文'])
+
+
 @bp.before_request
 def _editor_paused():
     """單字、題庫編輯先暫停：進去一律回到學生審核頁。"""

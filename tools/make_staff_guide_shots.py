@@ -1,12 +1,13 @@
-"""產生「AI學習系統功能介紹」（/admin/ai-guide）的圖：實際操作畫面＋圈出按鈕、標上編號。
+"""產生「AI學習系統功能介紹」（/admin/ai-guide）與「選課・上課功能介紹」（/admin/class-guide）的圖：實際操作畫面＋圈出按鈕、標上編號。
 
 用法（開發環境，要有 playwright、pillow 與 Chrome）：
     python tools/make_staff_guide_shots.py            # 全部重做
     python tools/make_staff_guide_shots.py swipe quiz # 只做指定的圖
 
+- 排課選課（cls_ 開頭的圖）用全新的暫存 classes.db：課表是種子資料、老師改成示範名稱、會議號碼是假的，不碰 instance/classes.db
 - 在暫存的資料庫複本上建一位「示範學生」與示範作答紀錄，不會動到真的資料
 - AI 老師的內容是程式裡寫好的示範文字，不會呼叫真的 AI、也不花錢
-- 每張圖要圈哪些地方寫在 SHOTS（CSS 選擇器，依序是 1、2、3…），說明文字在 templates/admin/ai_guide.html，順序要一致
+- 每張圖要圈哪些地方寫在 SHOTS（CSS 選擇器，依序是 1、2、3…），說明文字在 templates/admin/ai_guide.html、class_guide.html，順序要一致
 - 輸出到 static/images/staff_guide/<名稱>.webp；學生頁面改版後重跑這支就能更新圖
 """
 import io
@@ -30,6 +31,19 @@ tmp = tempfile.mkdtemp(prefix='guide_shots_')
 DB = os.path.join(tmp, 'quiz.db')
 shutil.copy(os.environ.get('GUIDE_SHOTS_DB', 'instance/quiz.db'), DB)
 os.environ['QUIZ_DB_URI'] = 'sqlite:///' + DB.replace('\\', '/')
+
+import classes  # noqa: E402
+_register = classes.register
+
+
+def _reg(a, d, deps):       # 排課選課的資料庫換到暫存資料夾
+    classes.db_path = lambda: os.path.join(tmp, 'classes.db')
+    _register(a, d, deps)
+
+
+classes.register = _reg
+OPEN = [False]              # 只有拍排課選課的圖時才開放
+classes.is_open = lambda: OPEN[0]
 
 import app as site  # noqa: E402
 import accounts  # noqa: E402
@@ -93,6 +107,55 @@ with app.app_context():
                 db.session.add(site.LearningProgress(student_id=SID, vocab_id=v.id,
                                                      status='familiar' if r < .55 else 'unfamiliar'))
     db.session.commit()
+
+# 排課選課：一位學員、一個 192 堂的英文方案，今天有線上課、其他天有實體課；缺課一堂、下週停課一堂、一門雲端課程
+T = classes.today()
+STAMP = classes.now_str()
+with classes.Tx() as c:
+    for i, t in enumerate(c.execute('SELECT id FROM teachers ORDER BY id').fetchall()):
+        c.execute('UPDATE teachers SET name=? WHERE id=?', (f'示範老師 {i + 1}', t['id']))
+    lid = c.execute("INSERT INTO learners (student_no, name, email, branch, status, student_id, class_note, created_at) VALUES (?,?,?,?,?,?,?,?)",
+                    ('A0001', '示範學生', 'student@example.com', '台北站前校', 'active', SID, '多益全方位', STAMP)).lastrowid
+    plan = c.execute("SELECT id FROM plans WHERE name='TE全方位192堂'").fetchone()['id']
+    card = classes.give_plan(c, lid, plan, T - timedelta(days=60), by='示範', gift_cloud=5)
+    c.execute('UPDATE cards SET can_leave=1 WHERE id=?', (card,))
+    subs = {r['subject_id'] for r in c.execute('SELECT subject_id FROM plan_subjects WHERE plan_id=?', (plan,))}
+    mine = []
+    for k in (0, 1, 3, 5):                          # 今天、明天、三天後、五天後各一門
+        wd = (T.weekday() + k) % 7
+        for r in c.execute("SELECT * FROM courses WHERE active=1 AND weekday=? AND end_date IS NULL AND modes LIKE '%台北站前校%' ORDER BY start DESC", (wd,)):
+            modes = json.loads(r['modes'])
+            if r['subject_id'] in subs and (k or '線上' in modes):
+                classes.enroll(c, lid, r['id'], '線上' if '線上' in modes and k in (0, 5) else '台北站前校', 'student', by='示範')
+                mine.append(r['id'])
+                break
+    c.execute('UPDATE enrollments SET created_at=? WHERE learner_id=?', ((T - timedelta(days=60)).isoformat() + ' 10:00', lid))
+    c.execute("UPDATE courses SET live_url='https://example.com/', meeting='會議 ID：000 0000 0000　密碼：0000', rooms=? WHERE id=?",
+              (json.dumps({'線上': 'Zoom 1', '台北站前校': 'A 教室'}), mine[0]))
+    for i, title in enumerate(('單字與例句講義', '上週課堂練習')):
+        c.execute("INSERT INTO course_units (course_id, sort, title, file, file_name, active, created_at) VALUES (?,?,?,'demo.pdf','demo.pdf',1,?)",
+                  (mine[0], i, title, STAMP))
+    ser = c.execute("INSERT INTO cloud_series (subject_id, title, teacher, level, category, created_at) VALUES (1, '1000 句會話', '示範老師 1', '初級', '英文', ?)",
+                    (STAMP,)).lastrowid
+    ser2 = c.execute("INSERT INTO cloud_series (subject_id, title, teacher, level, category, created_at) VALUES (6, '基礎文法', '示範老師 2', '初級', '英文', ?)",
+                     (STAMP,)).lastrowid
+    for sr, sub, titles in ((ser, 1, ('自我介紹', '點餐與購物', '問路與交通', '電話會話')), (ser2, 6, ('句子的組成', '現在式與過去式'))):
+        for i, title in enumerate(titles):
+            v = c.execute("INSERT INTO cloud_videos (subject_id, ep, title, kind, url, series_id, created_at) VALUES (?,?,?,'link',?,?,?)",
+                          (sub, i + 1, title, f'https://www.youtube.com/watch?v=demo000000{i}', sr, STAMP)).lastrowid
+            c.execute("INSERT INTO cloud_handouts (video_id, file, name, created_at) VALUES (?,'demo.pdf',?,?)", (v, f'第 {i + 1} 單元講義.pdf', STAMP))
+rows = [classes.course(i) for i in mine]
+with classes.Tx() as c:
+    for n, co in enumerate(rows):
+        back = (T.weekday() - co['weekday']) % 7 or 7
+        for w in (3, 2, 1, 0):
+            d = T - timedelta(days=back + 7 * w)
+            if n == 1 and w == 0:
+                classes.mark_absent(c, lid, co, d)
+            else:
+                classes.check_in(c, lid, co, d, '線上' if n == 0 else '台北站前校')
+    d = T + timedelta(days=(rows[1]['weekday'] - T.weekday()) % 7 + 7)
+    classes.suspend_course(c, rows[1], d, '老師請假')
 
 client = app.test_client()
 with client.session_transaction() as s:
@@ -168,6 +231,20 @@ SHOTS = {
     'phonics': ('s', f'/phonics/{SID}', ['#src', '#play', '#slow'], {}),
     'kana': ('s', f'/kana/{SID}', ['#mode', '#script', '#play'], {}),
     'hangul': ('s', f'/hangul/{SID}', ['#mode', '#play', '#name'], {}),
+    # 排課選課的學生端（說明在 templates/admin/class_guide.html）
+    'cls_home': ('s', f'/classes/{SID}', ['.sa-next', '.sa-plans', '.sa-seg', '.as-tabs'], {'h': 900}),
+    'cls_info': ('s', f'/classes/{SID}/course/{mine[0]}', ['.sc-meet ~ .cx-btn', '.sc-next', '.cs-units'], {'h': 980, 'hide': '.stop-notice, .sc-tbl tr:nth-child(n+5)'}),
+    'cls_makeup': ('s', f'/classes/{SID}#makeup', ['#makeup .cx-btn.go', '#makeup .cx-more'], {'h': 900, 'hide': '.sa-next, .sa-plans, .stop-notice'}),
+    'cls_campus': ('s', f'/classes/{SID}#campus', ['#campus h2 .cx-btn', '#campus .cx-chip.ok'], {'js': 'scrollTo(0, 0)', 'hide': '.sa-next, .sa-plans, .stop-notice'}),
+    'cls_stop': ('s', f'/dashboard/{SID}', ['.stop-notice'], {'click': ['.stop-notice summary']}),
+    'cls_pick': ('s', f'/classes/{SID}/pick', ['.sp-search', '#fbtn', '#wd', '.sp-row .sp-pick', '.sp-save .cx-btn'], {'hide': '.stop-notice'}),
+    'cls_cloud': ('s', f'/classes/{SID}/cloud', ['.sa-stats', '#cl-q', '.cc-card'], {'hide': '.stop-notice'}),
+    'cls_watch': ('s', f'/classes/{SID}/cloud/c/{ser}', ['.cs-player', '.cs-handout', '.cw-list'], {'h': 1000, 'hide': '.stop-notice'}),
+    'cls_gate': ('s', f'/classes/{SID}/cloud/c/{ser}', ['.cp-ok', '.cp-no'],
+                 {'hide': '.stop-notice', 'js': "document.querySelector('.cp-gate').hidden = false"}),
+    'cls_plans': ('s', f'/classes/{SID}/profile', ['.sa-seg', '.pt-p'], {'hide': '.stop-notice'}),
+    'cls_hist': ('s', f'/classes/{SID}/profile#hist', ['#hist .cx-log'], {'js': 'scrollTo(0, 0)', 'hide': '.stop-notice'}),
+    'cls_leave': ('s', f'/classes/{SID}/profile#leave', ['#leave input[type=date]', '#leave .cx-btn'], {'hide': '.stop-notice'}),
     'staff_list': ('w', '/admin/students?tab=pending', ['.side .sd-link.on', 'a[href*="tab=pending"]', f'.main a[href*="/students/{NEW}"]'], {'h': 540}),
     'staff_info': ('w', f'/admin/students/{NEW}', ['form .row2', 'form .row2 ~ .checks'], {'h': 640, 'top': 'form .panel', 'gap': 20, 'main': True}),
     'staff_open': ('w', f'/admin/students/{NEW}', ['.exam-tone-jlpt .switch', '.exam-tone-jlpt .body > .checks', '.exam-tone-jlpt .checks.lvl',
@@ -213,6 +290,7 @@ def main():
         b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'))
         for name in names:
             who, url, sels, o = SHOTS[name]
+            OPEN[0] = name.startswith('cls_')
             phone = who != 'w'
             ctx = b.new_context(viewport={'width': 390 if phone else 1180, 'height': o.get('h', 780)}, device_scale_factor=2 if phone else 1.5,
                                 is_mobile=phone, has_touch=phone, reduced_motion='reduce', locale='zh-TW')

@@ -1,0 +1,9 @@
+{# 給專員看的功能介紹頁共用（ai_guide.html、class_guide.html）：一張畫面＋同編號的短說明，圖在 static/images/staff_guide/ #}
+{% macro shot(name, w, h, alt) %}<img src="{{ url_for('static', filename='images/staff_guide/' ~ name ~ '.webp') }}" width="{{ w }}" height="{{ h }}" alt="{{ alt }}">{% endmacro %}
+{% macro step(name, h, title, items) %}
+<article class="gs">
+    <h3>{{ title }}</h3>
+    {{ shot(name, 780, h, title ~ '的實際畫面') }}
+    <ol class="num">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ol>
+</article>
+{% endmacro %}

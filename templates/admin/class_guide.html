@@ -1,0 +1,102 @@
+{% extends 'admin/base.html' %}
+{% block title %}選課・上課功能介紹{% endblock %}
+{# 給專員看的學生端其他功能介紹：課程、選課系統、雲端課程、個人資料（2026-12-23 使用者要求「學生端的其他功能另外寫一個」）。
+   做法和 ai_guide.html 相同：一張實際畫面＋編號，每個編號只寫一句短語，不要加長。
+   圖由 tools/make_staff_guide_shots.py 產生（cls_ 開頭），編號順序要和那支程式的 SHOTS 一致。
+   堂數、天數等數字由 classes.py 的設定帶入；功能有變動時一起改，並跑 python tools/check_staff_ai_guide.py #}
+{% import 'admin/_guide_m.html' as g with context %}
+{% set step = g.step %}
+{% block head %}{% include 'admin/_guide_css.html' %}{% endblock %}
+{% block body %}
+<div class="ag">
+<div class="hero">
+    <div><h1>選課・上課功能介紹</h1>
+    <p>學生端的課程、選課、雲端課程與個人資料，供各校區專員說明時使用。</p></div>
+    <button type="button" class="btn no-print" onclick="window.print()">{{ icon('printer') }} 列印／存成 PDF</button>
+</div>
+
+<nav class="toc no-print" aria-label="目錄">
+    <a href="#intro">開始使用</a><a href="#course">課程</a><a href="#pick">選課</a><a href="#cloud">雲端課程</a><a href="#me">個人資料</a><a href="#rules">扣堂規則</a><a href="#faq">常見問題</a>
+</nav>
+
+<section class="panel" id="intro">
+    <h2>一、開始使用</h2>
+    <ul>
+        <li>登入網址：<b>www.tlc.tw/login</b>，與 AI學習系統同一組帳號。</li>
+        <li>電子郵件須與櫃台登記的相同，才會顯示方案。</li>
+        <li>手機由下方、電腦由上方切換功能。</li>
+        {% if not opened %}<li><b>學生端尚未全面開放</b>，目前僅試用名單內的學生看得到以下功能。</li>{% endif %}
+    </ul>
+</section>
+
+<section class="panel" id="course">
+    <h2>二、課程</h2>
+    <p class="sample">對照圖上的編號即可。畫面為示範資料。</p>
+    <div class="gs-grid">
+    {{ step('cls_home', 1800, '課程首頁', ['下一堂課', '方案與剩餘堂數', '課表、停課紀錄、線上教室', '切換功能']) }}
+    {{ step('cls_info', 1960, '課堂資訊', ['進入線上教室', '接下來的上課日', '下載講義']) }}
+    {{ step('cls_makeup', 1800, '雲端補課', ['缺課改看錄影', '預先改成雲端補課']) }}
+    {{ step('cls_campus', 1560, '校區課表', ['本月月課表', '已選的課']) }}
+    {{ step('cls_stop', 1560, '停課公告', ['點開看日期與原因']) }}
+    </div>
+</section>
+
+<section class="panel" id="pick">
+    <h2>三、選課</h2>
+    <div class="gs-grid">
+    {{ step('cls_pick', 1560, '選課系統', ['搜尋課名、老師', '依科目、上課方式篩選', '選星期', '選線上或校區', '儲存選課']) }}
+    <div class="gs"><h3>選課說明</h3><ul>
+        <li>選一次，每週固定上課。</li>
+        <li>學生可自行加選、退選。</li>
+        <li>可選線上課與所屬校區的實體課。</li>
+        <li>轉區請由櫃台開放校區。</li>
+    </ul></div>
+    </div>
+</section>
+
+<section class="panel" id="cloud">
+    <h2>四、雲端課程</h2>
+    <div class="gs-grid">
+    {{ step('cls_cloud', 1560, '選擇課程', ['觀看數與贈課', '搜尋', '點選課程']) }}
+    {{ step('cls_watch', 2000, '觀看影片', ['播放影片', '下載講義', '選擇單元']) }}
+    {{ step('cls_gate', 1560, '試看後扣堂', ['確定扣堂，繼續觀看', '不看就不扣']) }}
+    </div>
+</section>
+
+<section class="panel" id="me">
+    <h2>五、個人資料</h2>
+    <div class="gs-grid">
+    {{ step('cls_plans', 1560, '方案', ['切換項目', '期限與堂數']) }}
+    {{ step('cls_hist', 1560, '扣課紀錄', ['每次上課與扣堂']) }}
+    {{ step('cls_leave', 1560, '請假', ['選擇起訖日期', '送出，由櫃台審核']) }}
+    </div>
+</section>
+
+<section class="panel" id="rules">
+    <h2>六、扣堂規則</h2>
+    <table>
+        <thead><tr><th>情況</th><th>扣堂方式</th></tr></thead>
+        <tbody>
+        <tr><td>到課</td><td>櫃台報到後，依課程設定扣堂</td></tr>
+        <tr><td>缺課</td><td>櫃台標記缺課後照常扣堂，之後補看不再扣</td></tr>
+        <tr><td>雲端補課</td><td>與到課相同；可補 {{ back }} 天內的課，或預先改 {{ ahead }} 天內的課</td></tr>
+        <tr><td>雲端課程</td><td>前 {{ free }} 分鐘免費；每單元扣 {{ cost }} 堂，日文、韓文扣 {{ cost_jk }} 堂；{{ hours }} 小時內可重複觀看</td></tr>
+        <tr><td>停課</td><td>不扣堂</td></tr>
+        <tr><td>不限堂數的科目</td><td>不扣堂</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="panel" id="faq">
+    <h2>七、常見問題</h2>
+    <dl>
+        <dt>看不到方案或課程？</dt><dd>請確認學員資料的電子郵件與登入帳號相同。</dd>
+        <dt>找不到想選的課？</dt><dd>僅列出方案內的科目與所屬校區的課。</dd>
+        <dt>沒有「進入教室」？</dt><dd>須選線上上課，且櫃台已設定上課連結。</dd>
+        <dt>無法線上請假？</dt><dd>方案未開放請假時，由櫃台協助辦理。</dd>
+        <dt>停課後期限會延長嗎？</dt><dd>不會自動延長，到期前由櫃台判斷。</dd>
+        <dt>方案到期還能補課嗎？</dt><dd>有補課期間，約為方案期間的一半。</dd>
+    </dl>
+</section>
+</div>
+{% endblock %}
