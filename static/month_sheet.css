@@ -120,7 +120,7 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
    週一～週日七欄，一門課一張卡（時間、課名、老師・教材、教室），卡片裡列出本月每個上課日的第幾堂與進度。 */
 .mw { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .ms-viewlink { margin: -4px 0 10px; font-size: 13px; }
-@media (max-width: 1100px) { .mw { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 1320px) { .mw { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
     .mw { grid-template-columns: minmax(0, 1fr); }
 }
@@ -194,14 +194,18 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 .mw-co .rm .pl + .pl { display: none; }
 .mw.mw-on .mw-co .rm { flex-wrap: wrap; }   /* 線上課表：校區教室、會議室各佔一整列 */
 .mw.mw-on .mw-co .rm > * { flex-basis: 100%; }
-/* 七欄並排而欄位很窄時（筆電、視窗縮小）：收掉「教室」二字與箭頭、縮小內距，教室號碼、Zoom 幾、程度都看得完整 */
+/* 教室與 Zoom 並排放不下時收掉「教室」二字與箭頭，號碼才看得完整（Windows 的字比較寬，
+   一般櫃台電腦的欄寬 150～190px 都放不下；只有教室、沒有 Zoom 的卡片照樣寫「教室 301」）；欄位更窄時再縮小內距 */
 .mw-day { container-type: inline-size; }
+.mw-co .rm > div:first-child { flex-shrink: 0; max-width: 60%; }
+.mw.mw-on .mw-co .rm > div:first-child { max-width: 100%; }
+.mw-co .rm > div:only-child { max-width: 100%; }
+@container (max-width: 215px) { .mw:not(.mw-on) .mw-co .rm > :not(:only-child) .w { display: none; } }
 @container (max-width: 150px) {
     .mw-co .top { padding-left: 5px; padding-right: 5px; }
     .mw-co .bd { padding-left: 5px; padding-right: 5px; }
     .mw-co .tm { font-size: 12px; letter-spacing: -.2px; }
     .mw-co .tm .ms-lv { padding: 0 4px; font-size: 10.5px; }
-    .mw-co .rm .w { display: none; }
     .mw-co .mw-next li .h { gap: 4px; }
     .mw-ss .d { min-width: 0; }
 }
