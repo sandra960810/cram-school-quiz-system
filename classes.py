@@ -2438,16 +2438,6 @@ def level_tone(level):
     return next((n for code, n, _ in LEVEL_CODES if m and m.group(1) == code), 0)
 
 
-def course_hue(co, smap):
-    """月課表卡片的顏色（2026-12-23 使用者要求「要有點顏色」）：有程度代號用 LEVEL 1～6 的顏色，
-    日文、韓文各一色，其他（沒填程度的英文課）用中性的芥末色。"""
-    n = level_tone(co['level'])
-    if n:
-        return f'lv{n}'
-    s = smap.get(co['subject_id'])
-    return {'日文': 'jp', '韓文': 'kr'}.get(s['grp'] if s else '', 'en')
-
-
 def month_dates(ym):
     """'2026-12' → (該月第一天, [週一的日期…], …週日)。"""
     first = date(ym[0], ym[1], 1)
@@ -2511,7 +2501,7 @@ def month_sheet(branch, ym):
             q('SELECT course_id, day, reason FROM suspensions WHERE cancelled_at IS NULL AND day>=? AND day<=?', (first.isoformat(), last.isoformat()))}
     notes = {(r['course_id'], pdate(r['day'])): r['text'] for r in
              q('SELECT course_id, day, text FROM session_notes WHERE day>=? AND day<=?', (first.isoformat(), last.isoformat()))}
-    cos, smap = [co for co in all_courses() if branch in co['modes']], subject_map()
+    cos = [co for co in all_courses() if branch in co['modes']]
     # 已結業的課自動不列（2026-12-21 使用者要求「已結業的課程要自動消失」）：看本月或之後的月份時，
     # 結束日在今天以前的課不再出現；看過去的月份照舊列出當月上過的課，方便查舊紀錄
     t = today()
@@ -2526,7 +2516,7 @@ def month_sheet(branch, ym):
             sd, ed = pdate(co['start_date']), pdate(co['end_date'])
             if (ed and ed < cut) or (sd and sd > days[i][-1] + timedelta(days=60)):
                 continue   # 已結業、兩個月後才開的課不列
-            rows.append(dict(co=co, tone=level_tone(co['level']), hue=course_hue(co, smap), sync=branch != ONLINE and co['online'],
+            rows.append(dict(co=co, tone=level_tone(co['level']), sync=branch != ONLINE and co['online'],
                              cells=session_cells(co, days[i], susp, closed, notes)))
         if rows:
             out.append(dict(wd=i, dates=days[i], rows=rows))

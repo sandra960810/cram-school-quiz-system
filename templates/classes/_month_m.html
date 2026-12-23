@@ -79,29 +79,35 @@
     <div class="mw-day {{ 'today' if today is defined and today.weekday() == i }}" data-d="{{ i }}">
         <h3>週{{ weekdays[i] }}<small>{{ sec.rows|length if sec else 0 }} 門</small></h3>
         {% if sec %}{% for row in sec.rows %}{% set co = row.co %}
-        <div class="mw-co hue-{{ row.hue }}">
-            {# 2026-12-23 使用者反映「有些地方空空的，要有點顏色」：上半部課程顏色淡底，程度標籤移到右上角（原本接在課名後面，
-               課名長時會被切掉）；教室與同步線上並排，沒有同步線上時教室佔滿整列、不留空行。
+        <div class="mw-co">
+            {# 2026-12-23 使用者反映「顏色太花，主要是卡片不要有太多空白」：全部同一個顏色（時間列淡霧藍），
+               課名只有一行時老師、教材各佔一行補滿（.n1，由下面的 script 判斷）；教室旁邊一律有「+Zoom n」或「僅實體」；
+               「全月」放在下一堂那一列右邊，不另佔一行。
                每張一樣大、會議 ID／密碼收進滑鼠提示（2026-12-21 使用者要求）照舊 #}
             <div class="top">
-                <div class="tm"><div>{{ co.start }}<span>–{{ co.end }}</span></div>{% if co.level %}<span class="ms-lv hue-{{ row.hue }} {{ 'lv' ~ row.tone if row.tone }}" title="程度 {{ co.level }}">{{ co.level }}</span>{% endif %}</div>
-                <div class="nm" title="{{ co.name }}">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}<span>{{ co.name }}</span>{% endif %}</div>
+                <div class="tm"><div>{{ co.start }}<span>–{{ co.end }}</span></div>{% if co.level %}<span class="ms-lv" title="程度 {{ co.level }}">{{ co.level }}</span>{% endif %}</div>
             </div>
             <div class="bd">
-            <div class="sub" title="{{ co.teacher }}{% if co.book %}・{{ co.book }}{% endif %}">{{ icon('user') }}<span class="tx">{{ co.teacher if co.teacher != '—' else '老師未定' }}{% if co.book %}<span class="bk1">・{{ co.book }}</span>{% endif %}</span></div>
+            <div class="inf">
+                <div class="nm" title="{{ co.name }}">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}<span>{{ co.name }}</span>{% endif %}</div>
+            <div class="sub" title="{{ co.teacher }}{% if co.book %}・{{ co.book }}{% endif %}"><span class="te">{{ co.teacher if co.teacher != '—' else '老師未定' }}</span><span class="bk1 {{ 'none' if not co.book }}"><span class="dot">・</span>{{ co.book or '教材未填' }}</span></div>
+            </div>
             {% set zoom = co.rooms.get(online) or '線上' %}
             {% set tip %}{{ '' if is_on else '同步線上 ' }}{{ zoom }}{% if co.meeting %}（{{ co.meeting }}）{% endif %}{% endset %}
             <div class="rm">
                 {% if is_on %}{% if co.places %}{{ places(co) }}{% else %}<div class="pl pure">純線上</div>{% endif %}
                 {% else %}<div title="教室 {{ co.rooms.get(branch) or '未設定' }}"><span class="w">教室 </span><b>{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</b></div>{% endif %}
                 {% if is_on or row.sync %}{% if link and co.live_url %}<a class="sync jn" href="{{ co.live_url }}" target="_blank" rel="noopener" title="{{ tip }}，點選進入會議室">{{ '' if is_on else '+' }}{{ zoom }}<span class="w"> ↗</span></a>
-                {% else %}<span class="sync" title="{{ tip }}">{{ '' if is_on else '+' }}{{ zoom if co.rooms.get(online) or not is_on else '會議室未設定' }}</span>{% endif %}{% endif %}
+                {% else %}<span class="sync" title="{{ tip }}">{{ '' if is_on else '+' }}{{ zoom if co.rooms.get(online) or not is_on else '會議室未設定' }}</span>{% endif %}
+                {% else %}<span class="solo">僅實體</span>{% endif %}
             </div>
             {% set nx = (row.cells|selectattr('day', 'ge', today)|first) if today else none %}{% set nx = nx or row.cells|last %}
+            <div class="nx">
             <ul class="mw-ss mw-next">{{ session(nx, row, edit) }}</ul>
-            {% if row.cells|length > 1 %}<details class="mw-more"><summary>本月全部</summary>
+            {% if row.cells|length > 1 %}<details class="mw-more"><summary title="展開本月全部上課日" aria-label="展開本月全部上課日"><span class="w">全月 </span></summary>
                 <ul class="mw-ss">{% for c in row.cells if c.day != nx.day %}{{ session(c, row, edit) }}{% endfor %}</ul></details>
-            {% else %}<div class="mw-more mw-more-pad">本月僅此一堂</div>{% endif %}
+            {% endif %}
+            </div>
             </div>
         </div>
         {% endfor %}{% else %}<p class="cx-muted" style="text-align:center">無課程</p>{% endif %}
@@ -117,6 +123,13 @@
         w.querySelectorAll('details.mw-more').forEach(function (d) { d.open = open; });
         all.dataset.open = open ? '1' : ''; all.textContent = open ? '全部收合' : '全部展開';
     });
+    /* 課名只有一行的卡片：老師、教材各佔一行，不留空白（視窗寬度改變時重新判斷） */
+    function fit() {
+        var one = [].map.call(w.querySelectorAll('.mw-co'), function (c) { var n = c.querySelector('.nm > *'); return [c, n.offsetHeight > 0 && n.offsetHeight < 30]; });
+        one.forEach(function (x) { x[0].classList.toggle('n1', x[1]); });
+    }
+    fit(); window.addEventListener('resize', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     w.classList.add('js');
     function show(d) {
         [].forEach.call(w.children, function (c) { c.classList.toggle('show', c.dataset.d == d); });
@@ -157,7 +170,6 @@
     <span class="sync">＋線上＝實體與線上同步</span>
     {% if campuses %}<span class="lvs">校區：{% for b in campuses %}<span class="cp-tag cp{{ campus_tone(b) }}">{{ campus_short(b) }}</span> {% endfor %}</span>{% endif %}
     <span class="lvs">程度：{% for code, n, name in levels %}<span class="ms-lv lv{{ n }}">{{ code }}</span>{{ name }} {% endfor %}</span>
-    <span class="lvs">卡片顏色：依程度；<span class="ms-lv hue-jp">日文</span> <span class="ms-lv hue-kr">韓文</span> <span class="ms-lv hue-en">未設定程度</span></span>
 </div>
 {% endmacro %}
 
