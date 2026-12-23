@@ -255,6 +255,9 @@ def init_db():
             # 只播影片的一段（秒，0＝不限；2026-12-23 使用者反映 YouTube 剪輯剪不到 5 分 23 秒）
             for col in ('t0', 't1'):
                 c.execute(f'ALTER TABLE cloud_videos ADD COLUMN {col} INTEGER DEFAULT 0')
+        if 'cuts' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_videos)')}:
+            # 剪輯頁剪掉的中間段落（JSON，影片秒數 [[起, 訖], …]，學生播放時自動跳過；2026-12-23 使用者要求後台做剪輯工具）
+            c.execute("ALTER TABLE cloud_videos ADD COLUMN cuts TEXT DEFAULT ''")
         for r in c.execute('SELECT DISTINCT subject_id FROM cloud_videos WHERE series_id IS NULL AND subject_id IS NOT NULL').fetchall():
             # 以前上架、還沒分課程的影片：每個科目自動建一門同名的課程
             c.execute('UPDATE cloud_videos SET series_id=? WHERE series_id IS NULL AND subject_id=?', (default_series(c, r[0]), r[0]))
@@ -4259,6 +4262,34 @@ def fmt_tc(sec):
     return (f'{sec // 3600}:{sec % 3600 // 60:02d}' if sec >= 3600 else f'{sec // 60}') + f':{sec % 60:02d}'
 
 
+CUT_MAX_SEGS = 60
+
+
+def cuts_of(v):
+    """這個單元剪掉的中間段落：[[起, 訖], …]（影片本身的秒數，由前到後）。"""
+    try:
+        return [[int(a), int(b)] for a, b in json.loads(v['cuts'] or '[]')]
+    except (ValueError, TypeError):
+        return []
+
+
+def can_cut(v):
+    """能不能剪輯：上傳的影片檔、YouTube 單支影片（整個清單、雲端硬碟的播放器控制不到時間）。"""
+    return v['kind'] == 'file' or bool(youtube_id(v['url']))
+
+
+def clip_cuts(cuts, t0, t1):
+    """改了起訖時間後，剪掉的段落只留落在範圍裡的部分。"""
+    out = [[max(a, t0), min(b, t1) if t1 else b] for a, b in cuts]
+    return [[a, b] for a, b in out if b > a]
+
+
+def segs_to_cut(segs, dur):
+    """剪輯頁保留的段落 → (t0, t1, cuts)；從頭開始、播到最後的存 0（不限）。"""
+    return (segs[0][0], 0 if segs[-1][1] >= dur else segs[-1][1],
+            [[a[1], b[0]] for a, b in zip(segs, segs[1:]) if b[0] > a[1]])
+
+
 def watermark_of(student, l=None):
     """影片浮水印：學生姓名＋學號（沒有學號用手機末 4 碼），轉傳或錄影時查得到是誰。"""
     name = student.display_name if hasattr(student, 'display_name') else ''
@@ -4699,7 +4730,7 @@ def cloud_admin():
     return render_template('classes/cloud_admin.html', vids=vids, views=views, subjects=subjects(True), series=series, cur=cur,
                            groups=series_groups(series), cats=cats, nxt=nxt, cover_max=COVER_MAX_MB,
                            library=handout_library(), teacher_names=[t['name'] for t in teachers(True)],
-                           embed_of=embed_of, tc=fmt_tc, hours=CLOUD_HOURS, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT), search_text=video_search_text,
+                           embed_of=embed_of, tc=fmt_tc, can_cut=can_cut, cuts_of=cuts_of, hours=CLOUD_HOURS, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT), search_text=video_search_text,
                            unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
 
 
@@ -4759,7 +4790,8 @@ def _cloud_admin_post():
             up.save(path)
             size = os.path.getsize(path)
             kind = 'file'
-            if old and old['file'] and old['file'] != fname:
+            # 同一個影片檔剪成好幾個單元時，還有別的單元在用就不能刪
+            if old and old['file'] and old['file'] != fname and not q1('SELECT 1 FROM cloud_videos WHERE file=? AND id<>?', (old['file'], vid)):
                 try:
                     os.remove(os.path.join(cloud_dir(), old['file']))
                 except OSError:
@@ -4787,7 +4819,10 @@ def _cloud_admin_post():
                           'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (sid, ep, title, note, kind, url if kind == 'link' else '',
                                                                      fname if kind == 'file' else '', size,
                                                                      orig if kind == 'file' else '', ser_id, vteacher, now_str(), who())).lastrowid
-            c.execute('UPDATE cloud_videos SET t0=?, t1=? WHERE id=?', (t0, t1, vid))
+            # 剪輯頁剪掉的段落：影片沒換就保留（只留在新起訖範圍內的），換了影片就清掉
+            same = old and kind == old['kind'] and (fname == old['file'] if kind == 'file' else youtube_id(url) and youtube_id(url) == youtube_id(old['url']))
+            cuts = clip_cuts(cuts_of(old), t0, t1) if same else []
+            c.execute('UPDATE cloud_videos SET t0=?, t1=?, cuts=? WHERE id=?', (t0, t1, json.dumps(cuts) if cuts else '', vid))
             gone = _drop_handouts(c, vid, fm.getlist('drop_handout', type=int)) + _add_handouts(c, vid, new)
             sort_series(c, ser_id)
             if old and old['series_id'] and old['series_id'] != ser_id:
@@ -4981,6 +5016,54 @@ def _video_or_404(vid, active_only=True):
     if not v or (active_only and not v['active']):
         abort(404)
     return dict(v, handouts=[dict(h) for h in q('SELECT * FROM cloud_handouts WHERE video_id=? ORDER BY id', (vid,))])
+
+
+@bp.route('/admin/classes/cloud/<int:vid>/cut', methods=['GET', 'POST'])
+@staff_only
+def cloud_cut(vid):
+    """影片剪輯頁（2026-12-23 使用者要求「做一個類剪輯系統在後台」）：看著影片在時間軸上切開、刪掉不要的段落，
+    存成一個單元（刪掉的段落播放時跳過），或每一段各存成一個單元。影片本身不會被改，隨時可以重剪。"""
+    v = _video_or_404(vid, active_only=False)
+    if not can_cut(v):
+        flash('只有 YouTube 單支影片與上傳的影片檔能剪輯', 'warn')
+        return redirect(url_for('cls.cloud_admin', series=v['series_id'] or ''))
+    if request.method == 'GET':
+        return render_template('classes/cloud_cut.html', v=v, cuts=cuts_of(v), yt=youtube_id(v['url']) if v['kind'] == 'link' else '',
+                               max_segs=CUT_MAX_SEGS)
+    try:
+        dur = int(request.form.get('dur', ''))
+        segs = [(int(x['s']), int(x['e']), str(x.get('title') or '').strip()[:100]) for x in json.loads(request.form.get('segs', ''))]
+    except (ValueError, TypeError, KeyError, AttributeError):
+        abort(400)
+    if (not 0 < dur <= 86400 or not 1 <= len(segs) <= CUT_MAX_SEGS or any(not 0 <= s < e <= dur for s, e, _t in segs)
+            or any(b[0] < a[1] for a, b in zip(segs, segs[1:]))):
+        flash('剪輯內容有誤，請確認每一段的開始與結束時間', 'warn')
+        return redirect(url_for('cls.cloud_cut', vid=vid))
+    many = request.form.get('mode') == 'many' and len(segs) > 1
+    with Tx() as c:
+        if not many:
+            t0, t1, cuts = segs_to_cut(segs, dur)
+            c.execute('UPDATE cloud_videos SET t0=?, t1=?, cuts=? WHERE id=?', (t0, t1, json.dumps(cuts) if cuts else '', vid))
+        else:
+            # 第一段留在原本的單元，其餘接在它後面；同一門課後面的單元往後移
+            c.execute('UPDATE cloud_videos SET ep=ep+? WHERE series_id=? AND ep>? AND id<>?', (len(segs) - 1, v['series_id'], v['ep'], vid))
+            for i, (s, e, title) in enumerate(segs):
+                t0, t1, _c = segs_to_cut([(s, e)], dur)
+                title = title or f"{(v['title'] or '第 %d 單元' % v['ep'])[:90]}（{i + 1}）"
+                if i == 0:
+                    c.execute("UPDATE cloud_videos SET t0=?, t1=?, cuts='', title=? WHERE id=?", (t0, t1, title, vid))
+                    continue
+                nid = c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, fname, series_id, teacher, active, t0, t1, created_at, created_by) '
+                                'SELECT subject_id, ep+?, ?, note, kind, url, file, size, fname, series_id, teacher, active, ?, ?, ?, ? FROM cloud_videos WHERE id=?',
+                                (i, title, t0, t1, now_str(), who(), vid)).lastrowid
+                # 已經為整支影片扣過堂、還在 48 小時內的學員：分出來的單元同樣看到原本的期限，不再扣一次
+                for r in c.execute('SELECT * FROM cloud_views WHERE video_id=?', (vid,)).fetchall():
+                    if view_active(r):
+                        c.execute('INSERT INTO cloud_views (learner_id, video_id, card_id, subject_id, counted, at, n, until) VALUES (?,?,?,?,?,?,0,?)',
+                                  (r['learner_id'], nid, r['card_id'], r['subject_id'], r['counted'], r['at'], r['until']))
+    admin.log_action('排課系統：雲端課程剪輯', f"單元 {vid} " + (f'分成 {len(segs)} 個單元' if many else f'保留 {len(segs)} 段'))
+    flash(f'已分成 {len(segs)} 個單元' if many else '已儲存剪輯，學生只會看到保留的段落', 'ok')
+    return redirect(url_for('cls.cloud_admin', series=v['series_id'] or '') + f'#u{vid}')
 
 
 @bp.route('/admin/classes/cloud/<int:vid>/file')
@@ -5469,9 +5552,9 @@ def _series_page(student, l, ser, v):
         session['cloud_preview'] = sorted(set(session.get('cloud_preview', []) + [v['id']]))[-50:]   # 試看時才能拿影片檔
     start = max(0, request.args.get('t', type=int) or 0) if seen else 0
     if yt and yt['list']:
-        v = dict(v, t0=0, t1=0)     # 整個清單放在同一個單元時不裁切
+        v = dict(v, t0=0, t1=0, cuts='')     # 整個清單放在同一個單元時不裁切
     return render_template('classes/student_cloud_watch.html', student=student, l=l, ser=ser, v=v, units=units, watched=watched,
-                           seen=seen, expired=expired, active={k for k, r in watched.items() if view_active(r)}, hours=CLOUD_HOURS, embed=embed_of(v), yt=yt, wm=watermark_of(student, l), preview=preview, start=start, cost=cloud_cost(v),
+                           seen=seen, expired=expired, active={k for k, r in watched.items() if view_active(r)}, hours=CLOUD_HOURS, embed=embed_of(v), yt=yt, cuts=cuts_of(v), wm=watermark_of(student, l), preview=preview, start=start, cost=cloud_cost(v),
                            prev_v=units[idx - 1] if idx > 0 else None, next_v=units[idx + 1] if idx + 1 < len(units) else None,
                            deduct=CLOUD_DEDUCT, demo=student.status == 'demo')
 

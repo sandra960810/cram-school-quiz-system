@@ -1081,6 +1081,41 @@ check('須晚於' in _cut(t0='9:00', t1='5:00') and '這種格式' in _cut(t0='�
 _cut()
 check(_t() == (0, 0), '清空時間＝播整支')
 
+# 後台剪輯頁（2026-12-23 使用者要求「做一個類剪輯系統在後台」）
+_ec = f"/admin/classes/cloud/{v1['id']}/cut"
+_row = lambda i=v1['id']: q1('SELECT * FROM cloud_videos WHERE id=?', (i,))
+def _clip(segs, mode='one', dur=1800):
+    return body(amy.post(_ec, data=dict(csrf='tok-amy', mode=mode, dur=dur, segs=json.dumps([dict(s=a, e=b, title=t) for a, b, t in segs])), follow_redirects=True))
+check('在這裡切開' in body(amy.get(_ec)) and _ec in body(amy.get(f"/admin/classes/cloud?series={v1['series_id']}")), '每個單元有「剪輯」，剪輯頁打得開')
+_b = _clip([(0, 100, ''), (160, 300, ''), (400, 1800, '')])
+check((_row()['t0'], _row()['t1'], classes.cuts_of(_row())) == (0, 0, [[100, 160], [300, 400]]) and '中間剪掉 2 段' in _b, '刪掉中間兩段存成一個單元')
+check('data-cuts="[[100, 160], [300, 400]]"' in body(stu.get(f"/classes/{st_id}/cloud/{v1['id']}")), '學生端播放器拿到要跳過的段落')
+_cut(t0='2:00', t1='5:30')
+check(classes.cuts_of(_row()) == [[120, 160], [300, 330]], '之後改起訖時間：剪掉的段落只留範圍內的')
+_clip([(0, 100, ''), (160, 1800, '')])
+for _bad in ([(0, 100, ''), (50, 200, '')], [(9, 9, '')], [(0, 9999, '')], []):
+    _clip(_bad)
+check(classes.cuts_of(_row()) == [[100, 160]], '段落重疊、長度 0、超過影片長度的擋下，原剪輯保留')
+_cut(url='https://youtu.be/abcdefghijk')
+check(classes.cuts_of(_row()) == [], '換了影片就清掉剪輯')
+with classes.Tx() as c:
+    c.execute('UPDATE cloud_views SET until=? WHERE video_id=?', (classes.cloud_until(), v1['id']))
+_n0 = q1('SELECT COUNT(*) n FROM cloud_videos WHERE series_id=?', (v1['series_id'],))['n']
+_old = {r['id']: r['ep'] for r in q('SELECT id, ep FROM cloud_videos WHERE series_id=?', (v1['series_id'],))}
+_clip([(10, 600, '上集'), (700, 1200, ''), (1200, 1800, '下集')], 'many')
+_us = [dict(r) for r in q('SELECT * FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (v1['series_id'],))]
+_i = next(k for k, r in enumerate(_us) if r['id'] == v1['id'])
+check(len(_us) == _n0 + 2 and [(r['t0'], r['t1'], r['title']) for r in _us[_i:_i + 3]] == [(10, 600, '上集'), (700, 1200, '開場白（新版）（2）'), (1200, 0, '下集')]
+      and all(r['ep'] == _old[r['id']] + (2 if _old[r['id']] > _old[v1['id']] else 0) for r in _us if r['id'] in _old), '一支影片分成三個單元，依序接著、後面的單元往後移')
+_own = lambda i: {(r['learner_id'], r['until']) for r in q('SELECT * FROM cloud_views WHERE video_id=?', (i,)) if classes.view_active(r)}
+check(_own(v1['id']) and all(_own(r['id']) == _own(v1['id']) for r in _us[_i + 1:_i + 3]), '分段前已扣堂、還在 48 小時內的學員，分出來的單元不用再扣')
+with classes.Tx() as c:      # 還原，後面的檢查照原本的單元
+    for r in _us[_i + 1:_i + 3]:
+        c.execute('DELETE FROM cloud_videos WHERE id=?', (r['id'],)); c.execute('DELETE FROM cloud_views WHERE video_id=?', (r['id'],))
+    for k, ep in _old.items():
+        c.execute('UPDATE cloud_videos SET ep=? WHERE id=?', (ep, k))
+_cut()
+
 print('舊系統的選單：教務設定、學員管理、出缺管理、系統設定')
 r = amy.get('/admin/classes')
 # 停課管理把「補課建立」（全校停課・延長期限）併進來，兩種情況都有說明（2026-12-15 使用者要求）

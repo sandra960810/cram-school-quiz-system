@@ -27,7 +27,7 @@
 <div class="grid">
     <div><label class="f">從幾分幾秒開始播 <span class="cx-muted">（選填，例如 5:23；空白＝從頭）</span></label><input type="text" name="t0" maxlength="12" value="{{ tc(v.t0) if v and v.t0 else '' }}" placeholder="5:23"></div>
     <div><label class="f">播到幾分幾秒結束 <span class="cx-muted">（選填，例如 48:10；空白＝播到最後）</span></label><input type="text" name="t1" maxlength="12" value="{{ tc(v.t1) if v and v.t1 else '' }}" placeholder="48:10">
-        <p class="cx-muted" style="margin:4px 0 0;font-size:13px">不用在 YouTube 剪輯。一支長影片也可以新增成好幾個單元，各填不同的起訖時間。</p></div>
+        <p class="cx-muted" style="margin:4px 0 0;font-size:13px">也可以先{{ '儲存' if v else '上架' }}，再按單元右邊的「剪輯」，看著影片剪掉不要的段落或分成好幾個單元。</p></div>
 </div>
 <div class="grid">
     <div><label class="f">{{ '加入講義' if v else '本單元講義' }} <span class="cx-muted">（選填，可一次選多個檔案；{{ unit_exts }}，每份上限 {{ unit_max }} MB。觀看這個單元的學員可下載）</span></label><input type="file" name="handout" multiple>
@@ -146,10 +146,11 @@
         <div class="ep">第<b>{{ v.ep }}</b>單元</div>
         <div class="m">
             <div class="nm">{{ v.title or ('第 %d 單元' % v.ep) }}{% if v.teacher %} <span class="cx-muted" style="font-weight:normal;font-size:13px">{{ v.teacher }}</span>{% endif %} {% if not v.active %}<span class="cx-chip">已下架</span>{% endif %}</div>
-            <div class="meta">{% if v.kind == 'file' %}影片檔{% if v.fname %}「{{ v.fname }}」{% endif %} {{ '%.1f'|format((v.size or 0) / 1048576) }} MB{% else %}連結：{{ v.url }}{% endif %}{% if v.t0 or v.t1 %}・播放 {{ tc(v.t0) }}～{{ tc(v.t1) if v.t1 else '最後' }}{% endif %}・{{ views.get(v.id, 0) }} 人看過{% if v.handouts %}・講義 {{ v.handouts|length }} 份：{% for h in v.handouts %}<a href="{{ url_for('cls.cloud_handout_staff', vid=v.id, hid=h.id) }}">{{ h.name }}</a>{{ '、' if not loop.last }}{% endfor %}{% else %}・尚無講義{% if not ro %}（可拖曳講義到這一列）{% endif %}{% endif %}{% if v.note %}・{{ v.note }}{% endif %}</div>
+            <div class="meta">{% if v.kind == 'file' %}影片檔{% if v.fname %}「{{ v.fname }}」{% endif %} {{ '%.1f'|format((v.size or 0) / 1048576) }} MB{% else %}連結：{{ v.url }}{% endif %}{% if v.t0 or v.t1 %}・播放 {{ tc(v.t0) }}～{{ tc(v.t1) if v.t1 else '最後' }}{% endif %}{% if cuts_of(v) %}・中間剪掉 {{ cuts_of(v)|length }} 段{% endif %}・{{ views.get(v.id, 0) }} 人看過{% if v.handouts %}・講義 {{ v.handouts|length }} 份：{% for h in v.handouts %}<a href="{{ url_for('cls.cloud_handout_staff', vid=v.id, hid=h.id) }}">{{ h.name }}</a>{{ '、' if not loop.last }}{% endfor %}{% else %}・尚無講義{% if not ro %}（可拖曳講義到這一列）{% endif %}{% endif %}{% if v.note %}・{{ v.note }}{% endif %}</div>
         </div>
         <div class="acts">
             <a class="cx-btn sm" target="_blank" rel="noopener" href="{{ url_for('cls.cloud_file_staff', vid=v.id) if v.kind == 'file' else v.url }}">{{ icon('eye') }} 預覽</a>
+            {% if not ro and can_cut(v) %}<a class="cx-btn sm" href="{{ url_for('cls.cloud_cut', vid=v.id) }}">{{ icon('scissors') }} 剪輯</a>{% endif %}
             {% if not ro and cur %}<label class="cx-btn sm ca-addh" title="可一次選多個檔案">＋ 講義<input type="file" multiple hidden></label>{% endif %}
             {% if not ro and cur and vids|length > 1 %}
             <form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="move"><input type="hidden" name="id" value="{{ v.id }}"><input type="hidden" name="series_id" value="{{ cur.id }}">

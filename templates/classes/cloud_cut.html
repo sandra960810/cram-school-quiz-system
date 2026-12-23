@@ -1,0 +1,90 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}影片剪輯｜雲端課程{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+<style>
+.ec-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.ec-stage { max-width: 820px; margin: 0 auto; }
+.ec-view { position: relative; aspect-ratio: 16 / 9; background: var(--primary); border-radius: 12px; overflow: hidden; }
+.ec-view iframe, .ec-view video, .ec-view #ec-yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.ec-bar { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+.ec-bar .now { font: bold 22px/1.2 ui-monospace, Menlo, Consolas, monospace; width: 104px; min-height: 40px; text-align: center; padding: 4px 6px; }
+.ec-zoom { display: flex; gap: 6px; align-items: center; justify-content: flex-end; font-size: 13px; color: var(--muted); }
+.ec-zoom input { width: 120px; padding: 0; }
+.ec-scroll { overflow-x: auto; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin: 6px 0; }
+.ec-line { position: relative; height: 92px; min-width: 100%; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.ec-tick { position: absolute; top: 4px; font-size: 11px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; pointer-events: none; }
+.ec-tick:first-child { transform: none; }
+.ec-seg { position: absolute; top: 26px; height: 52px; box-sizing: border-box; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, #fff); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 13px; font-weight: bold; white-space: nowrap; }
+.ec-seg.off { background: repeating-linear-gradient(45deg, var(--bg), var(--bg) 6px, var(--line) 6px, var(--line) 8px); border-color: var(--line); color: var(--muted); font-weight: normal; }
+.ec-seg.on { box-shadow: inset 0 0 0 2px var(--primary); }
+.ec-h { position: absolute; top: 20px; width: 24px; height: 64px; margin-left: -12px; cursor: ew-resize; touch-action: none; z-index: 2; }
+.ec-h::after { content: ''; position: absolute; left: 9px; top: 2px; width: 6px; height: 60px; border-radius: 3px; background: var(--primary); }
+.ec-ph { position: absolute; top: 18px; bottom: 6px; width: 2px; margin-left: -1px; background: var(--bad); z-index: 3; pointer-events: none; }
+.ec-ph::before { content: ''; position: absolute; top: -4px; left: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--bad); }
+.ec-row { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin-top: 8px; }
+.ec-row.on { border-color: var(--primary); }
+.ec-row.off { background: var(--bg); color: var(--muted); }
+.ec-row .no { font-weight: bold; min-width: 66px; }
+.ec-row .tm { display: inline-flex; align-items: center; gap: 4px; }
+.ec-row .tm input { width: 84px; text-align: center; padding: 6px; }
+.ec-row .tm button { min-width: 34px; padding: 4px 0; }
+.ec-row .acts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.ec-row .ttl { flex-basis: 100%; }
+.ec-save { margin-top: 16px; }
+.ec-save label { display: block; font-weight: normal; margin: 6px 0; }
+.ec-msg { min-height: 20px; text-align: center; font-size: 14px; color: var(--bad-ink); margin: 4px 0; }
+[hidden] { display: none !important; }
+@media (max-width: 640px) {
+    .ec-row .acts { margin-left: 0; width: 100%; }
+    .ec-row .acts button { flex: 1; }
+    .ec-row .tm input { width: 92px; }
+    .ec-row .tm button { min-width: 44px; min-height: 44px; }
+    .ec-cutbar button { flex: 1 1 45%; min-height: 44px; }
+}
+</style>{% endblock %}
+{% block body %}
+<div class="cx" id="ec" data-yt="{{ yt }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}" data-cuts="{{ cuts|tojson|forceescape }}" data-max="{{ max_segs }}"
+     data-title="{{ v.title or ('第 %d 單元' % v.ep) }}">
+    <div class="ec-top">
+        <div><h1 style="margin:0">{{ icon('scissors') }} 影片剪輯</h1>
+            <div class="cx-muted">第 {{ v.ep }} 單元　{{ v.title }}</div></div>
+        <a class="cx-btn sm" href="{{ url_for('cls.cloud_admin', series=v.series_id or '') }}#u{{ v.id }}">‹ 返回雲端課程</a>
+    </div>
+    <p class="cx-muted">把影片停在要剪的地方按「在這裡切開」，再刪除不要的段落。原始影片不會更動，隨時可以重新剪輯。</p>
+
+    <div class="ec-stage">
+        <div class="ec-view">{% if yt %}<div id="ec-yt"></div>{% else %}<video id="ec-file" controls playsinline preload="metadata" src="{{ url_for('cls.cloud_file_staff', vid=v.id) }}"></video>{% endif %}</div>
+        <div class="ec-msg" id="ec-msg" role="status">影片載入中…</div>
+        <div class="ec-bar">
+            <button type="button" class="cx-btn sm" data-step="-10">−10 秒</button><button type="button" class="cx-btn sm" data-step="-1">−1 秒</button>
+            <input class="now" id="ec-now" value="0:00" inputmode="text" autocomplete="off" aria-label="目前時間，可直接輸入後按 Enter">
+            <button type="button" class="cx-btn sm" data-step="1">＋1 秒</button><button type="button" class="cx-btn sm" data-step="10">＋10 秒</button>
+            <button type="button" class="cx-btn dark sm" id="ec-play">播放</button>
+            <button type="button" class="cx-btn sm" id="ec-prev">預覽剪輯結果</button>
+        </div>
+    </div>
+
+    <div class="ec-zoom"><label for="ec-zoom">放大時間軸</label><input type="range" id="ec-zoom" min="0" max="5" step="0.25" value="0"></div>
+    <div class="ec-scroll" id="ec-scroll"><div class="ec-line" id="ec-line"></div></div>
+    <div class="ec-bar ec-cutbar">
+        <button type="button" class="cx-btn go" id="ec-cut">{{ icon('scissors') }} 在這裡切開</button>
+        <button type="button" class="cx-btn" id="ec-head">從這裡開始（刪除前面）</button>
+        <button type="button" class="cx-btn" id="ec-tail">到這裡結束（刪除後面）</button>
+        <button type="button" class="cx-btn" id="ec-undo" disabled>復原</button>
+        <button type="button" class="cx-btn" id="ec-reset">恢復整支影片</button>
+    </div>
+
+    <div id="ec-list"></div>
+
+    <form method="post" class="cx-card ec-save" id="ec-form">{{ m.csrf() }}<input type="hidden" name="segs"><input type="hidden" name="dur">
+        <b id="ec-sum"></b>
+        <label><input type="radio" name="mode" value="one" checked> 存成一個單元（保留的段落連著播放，刪除的自動跳過）</label>
+        <label><input type="radio" name="mode" value="many"> 每一段各存成一個單元（在上方填寫各單元標題；學生每個單元分開扣堂，原有講義留在第一個單元）</label>
+        <button class="cx-btn go" style="margin-top:8px" id="ec-save" disabled>{{ icon('check-circle') }} 儲存剪輯</button>
+    </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='cloud_cut.js') }}"></script>{% endblock %}

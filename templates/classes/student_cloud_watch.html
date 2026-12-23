@@ -30,12 +30,12 @@
             {% if expired and not demo %}<p class="cs-note">這個單元的 {{ hours }} 小時觀看期限已於 <b>{{ expired.until[5:].replace('-', '/') }}</b> 到期，重看會再扣 {{ cost }} 堂；講義仍可下載。</p>{% endif %}
             {% if seen or demo or preview %}
                 {% if v.kind == 'file' %}
-                <div class="cs-player cp cp-file" data-preview="{{ preview }}" data-start="{{ start }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}"><video controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
+                <div class="cs-player cp cp-file" data-preview="{{ preview }}" data-start="{{ start }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}" data-cuts="{{ cuts|tojson|forceescape }}"><video controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
                     src="{{ url_for('cls.cloud_file', student_id=student.id, vid=v.id) }}"></video>
                     <div class="cp-wm">{{ wm }}</div>{{ gate() }}</div>
                 {% elif yt %}
                 {# YouTube：遮罩蓋住 YouTube 的標誌、標題與連結，改用系統自己的控制列（static/cloud_player.js） #}
-                <div class="cs-player cp" data-yt="{{ yt.video }}" data-list="{{ yt.list }}" data-preview="{{ preview }}" data-start="{{ start }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}" data-title="{{ ser.title }} 第 {{ v.ep }} 單元">
+                <div class="cs-player cp" data-yt="{{ yt.video }}" data-list="{{ yt.list }}" data-preview="{{ preview }}" data-start="{{ start }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}" data-cuts="{{ cuts|tojson|forceescape }}" data-title="{{ ser.title }} 第 {{ v.ep }} 單元">
                     <div class="cp-yt"></div>
                     <div class="cp-shield" aria-hidden="true"></div>
                     <div class="cp-cover" role="button" aria-label="播放"><span>▶</span></div>
@@ -91,7 +91,7 @@
         </aside>
     </div>
 </div>
-<script src="{{ url_for('static', filename='cloud_player.js') }}?v=4"></script>
+<script src="{{ url_for('static', filename='cloud_player.js') }}?v=5"></script>
 <script>(function () { var on = document.querySelector('.cw-u.on'); if (on && window.innerWidth > 900) on.scrollIntoView({block: 'nearest'}); })();</script>
 </body>
 </html>
