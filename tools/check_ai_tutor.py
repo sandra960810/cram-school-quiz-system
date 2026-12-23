@@ -42,7 +42,7 @@ def check(cond, what):
 calls = []
 
 
-def fake_ask_json(system, message, schema, effort='high', light=False):
+def fake_ask_json(system, message, schema, effort='high', light=False, quick=False):
     calls.append({'system': system, 'message': message, 'schema': schema, 'effort': effort, 'light': light})
     props = schema['properties']
     if 'why' in props:
