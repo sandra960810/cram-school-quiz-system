@@ -1,13 +1,14 @@
 /* 雲端課程影片剪輯頁（2026-12-23 使用者要求「做一個類剪輯系統在後台」）
  * 整支影片用切點 B 分成一段一段（B[0]=0、最後一個＝影片長度，單位秒），每段記 keep（保留或刪除）與 title。
+ * 時間軸和剪輯軟體一樣（2026-12-23 使用者要求「邊剪，下面的條跟影片要同時更新」）：只畫保留的段落、前後相接，刪除後立刻接合變短，
+ * 影片同時跳到接合處；畫面上的時間都是剪輯後的時間（ed()、unEd() 和原片秒數互換），下方清單才寫原片時間。
  * 只記時間，不會更動影片本身；儲存時把保留的段落送回伺服器（classes.cloud_cut）。 */
 (function () {
     var root = document.getElementById('ec');
     if (!root) return;
     function $(id) { return document.getElementById(id); }
     var dur = 0, B = [], S = [], sel = 0, undo = [], dirty = false;
-    var pos = 0, want = false, preview = false, seekAt = 0, stopAt = 0;
-    var inKeep = false;      // 正在播保留的段落：播到刪除的段落就跳過，和學生看到的一樣（游標自己移進刪除的段落則照常播放，方便檢查）
+    var pos = 0, want = false, seekAt = 0, stopAt = 0;      // pos 是原片秒數
     var line = $('ec-line'), scroll = $('ec-scroll'), msg = $('ec-msg'), nowBox = $('ec-now'), form = $('ec-form');
 
     function fmt(s) {
@@ -30,9 +31,9 @@
         pl = {now: function () { return fv.currentTime; }, seek: function (t) { fv.currentTime = t; }, play: function () { var p = fv.play(); if (p && p.catch) p.catch(function () { want = false; }); }, pause: function () { fv.pause(); }};
         fv.addEventListener('loadedmetadata', function () { begin(fv.duration); });
         if (fv.readyState >= 1) begin(fv.duration);
+        fv.addEventListener('click', function () { $('ec-play').click(); });
         fv.addEventListener('play', function () { want = true; });
         fv.addEventListener('pause', function () { want = false; });
-        fv.addEventListener('seeking', function () { if (dur) inKeep = S[at(fv.currentTime)].keep; });
         fv.addEventListener('seeked', function () { pos = fv.currentTime; head(); });
         fv.addEventListener('error', function () { say('影片檔無法播放，請確認檔案。'); });
     } else {
@@ -66,8 +67,21 @@
         s.onerror = function () { say('無法連線到 YouTube，請重新整理頁面。'); };
         document.head.appendChild(s);
     }
-    function seek(t) { pos = clamp(t, 0, dur); seekAt = Date.now(); inKeep = S[at(pos)].keep; if (pl) pl.seek(Math.min(pos, dur - 0.1)); head(true); }
+    function seek(t) { pos = clamp(t, 0, dur); seekAt = Date.now(); if (pl) pl.seek(Math.min(pos, dur - 0.1)); head(true); }
     function play(on) { if (!pl || !dur) return; want = on; if (on) { seekAt = 0; pl.play(); } else { stopAt = 0; pl.pause(); } head(); }
+    function go(t, end) { seek(t); play(true); stopAt = end || 0; seekAt = Date.now(); }
+
+    // ---- 剪輯後的時間與原片秒數互換 ----
+    function ed(t) { return S.reduce(function (n, x, i) { return x.keep ? n + clamp(t - B[i], 0, B[i + 1] - B[i]) : n; }, 0); }
+    function unEd(e) {
+        var last = 0;
+        for (var i = 0; i < S.length; i++) if (S[i].keep) { if (e < B[i + 1] - B[i]) return B[i] + Math.max(0, e); e -= B[i + 1] - B[i]; last = B[i + 1]; }
+        return last - 0.1;
+    }
+    function snap(t) {      // 落在刪除的段落：移到後面第一個保留的段落；後面沒有就停在最後
+        for (var i = at(t); i < S.length; i++) if (S[i].keep) return Math.max(t, B[i]);
+        return unEd(dur);
+    }
 
     // ---- 初始：把已存的起訖與剪掉的段落還原成切點 ----
     function begin(d) {
@@ -84,21 +98,17 @@
         sel = Math.max(0, S.findIndex(function (x) { return x.keep; }));
         draw(); seek(B[sel]);
         setInterval(tick, 100);
-        if (root.dataset.view) $('ec-prev').click();      // 從單元清單按「預覽」進來：直接播剪輯結果
+        if (root.dataset.view) go(B[sel]);      // 從單元清單按「預覽」進來：直接播剪輯結果
     }
 
     function tick() {
         if (!want || Date.now() - seekAt < 700) return;
         pos = clamp(pl.now(), 0, dur);
-        if (stopAt && pos >= stopAt) { var t = stopAt; play(false); seek(t); return; }
-        var i = at(pos);
-        if (S[i].keep) inKeep = true;
-        else if (!stopAt && (preview || inKeep)) {
-            var j = i; while (j < S.length && !S[j].keep) j++;
-            if (j === S.length) { preview = false; play(false); seek(B[S.findIndex(function (x) { return x.keep; })]); return; }      // 播完回到開頭
-            seek(B[j]);
+        if (stopAt) { if (pos >= stopAt) { var t = stopAt; play(false); say(''); seek(snap(t)); return; } }
+        else if (!S[at(pos)].keep || pos >= dur - 0.2) {      // 播到刪除的段落：直接接到下一段；播完回到開頭
+            var n = pos >= dur - 0.2 ? dur : snap(pos);
+            if (n > pos && n < dur) seek(n); else { play(false); seek(snap(0)); return; }
         }
-        if (pos >= dur - 0.2) { preview = false; play(false); }
         head(true);
     }
     function at(t) { for (var i = 0; i < S.length; i++) if (t < B[i + 1]) return i; return S.length - 1; }
@@ -115,16 +125,22 @@
     function cutHere() {
         var t = Math.round(pos);
         if (t <= 0 || t >= dur || B.indexOf(t) >= 0) { say('這裡已經是段落的邊界，請先移到要切開的地方。'); return; }
-        save(); split(t); sel = at(t); say(''); draw();
+        save(); split(t); sel = at(t); say(''); draw(); seek(t);
     }
+    function keptN() { return S.filter(function (x) { return x.keep; }).length; }
+    function del(i) {      // 刪除一段：時間軸接合，影片跳到接合處
+        if (!S[i].keep) return;
+        if (keptN() < 2) { say('至少要保留一段。請先切開，再刪除不要的段落。'); return; }
+        save(); S[i].keep = false; say(''); show(snap(B[i]));
+    }
+    function show(t) { sel = at(t); draw(); seek(t); }
     function trim(before) {       // 刪掉目前位置之前（或之後）的全部
-        var t = Math.round(pos);
-        if (before ? t <= 0 : t >= dur) return;
-        if (before ? t >= dur : t <= 0) { say('這樣會刪掉整支影片，請先移到正確的位置。'); return; }
+        var t = Math.round(pos), e = ed(t);
+        if (before ? e <= 0 : e >= ed(dur)) return;
+        if (before ? e >= ed(dur) : e <= 0) { say('這樣會刪掉整支影片，請先移到正確的位置。'); return; }
         save(); split(t);
         S.forEach(function (x, i) { if (before ? B[i + 1] <= t : B[i] >= t) x.keep = false; });
-        var i = before ? at(t) : at(t - 0.5);
-        S[i].keep = true; sel = i; say(''); draw();
+        say(''); show(before ? snap(t) : unEd(dur));
     }
     // 移動第 k 個切點（頭尾兩端改時間＝切開並刪掉外側）
     function move(k, t, quiet) {
@@ -137,137 +153,185 @@
     }
 
     // ---- 畫面 ----
-    function pct(t) { return t / dur * 100 + '%'; }
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
     function btn(text, fn, cls) { var b = el('button', 'cx-btn sm ' + (cls || ''), text); b.type = 'button'; b.addEventListener('click', function (e) { e.stopPropagation(); fn(); }); return b; }
     var found = [];      // 智慧剪輯找到的空白：{a, b, name}
-    var ph = null, wave = null;      // wave：智慧剪輯讀出來的音量圖
+    var ph = null, wave = null;      // wave：智慧剪輯讀出來的音量圖（整支原片）
+    var pps = 1, rows = [];          // 時間軸一秒幾個像素（以原片長度為準，所以刪除後整條會變短）
+    // 拖曳中的那一段先用新的起訖畫；縮短時留著空隙，放開才接合
     function drawLine() {
-        var w = scroll.clientWidth - 24, z = Math.pow(2, Number($('ec-zoom').value));
+        var w = scroll.clientWidth - 24, z = Math.pow(2, Number($('ec-zoom').value)), all = ed(dur);
+        pps = w * z / dur; rows = [];
         line.textContent = ''; line.style.width = w * z + 'px';
-        var step = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600].filter(function (x) { return x / dur * w * z >= 64; })[0] || 3600;
-        for (var t = 0; t < dur; t += step) { var k = el('span', 'ec-tick', fmt(t)); k.style.left = pct(t); line.appendChild(k); }
-        var n = 0;
+        var step = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600].filter(function (x) { return x * pps >= 64; })[0] || 3600;
+        for (var t = 0; t < dur; t += step) { var k = el('span', 'ec-tick' + (t > all ? ' out' : ''), fmt(t)); k.style.left = t * pps + 'px'; line.appendChild(k); }
+        var n = 0, x0 = 0, last = 0;
         S.forEach(function (x, i) {
-            if (x.keep) n++;
-            var g = el('div', 'ec-seg' + (x.keep ? '' : ' off') + (i === sel ? ' on' : ''), x.keep ? '第 ' + n + ' 段' : '刪除');
-            g.style.left = pct(B[i]); g.style.width = pct(B[i + 1] - B[i]); line.appendChild(g);
-            if (i) { var h = el('div', 'ec-h'); h.style.left = pct(B[i]); h.dataset.k = i; h.title = '拖曳調整 ' + fmt(B[i]); line.appendChild(h); }
+            if (!x.keep) return;
+            n++;
+            var a = B[i], b = B[i + 1], before = 0, after = 0;
+            if (drag) {
+                if (drag.k === i) { if (!drag.both) before = Math.max(0, drag.t - a); a = drag.t; }
+                if (drag.k === i + 1 && (drag.both || drag.side)) { if (!drag.both) after = Math.max(0, b - drag.t); b = drag.t; }
+            }
+            if (drag && drag.k === i && drag.side && !drag.both) { a = B[i]; before = 0; }
+            x0 += before * pps;
+            var wd = (b - a) * pps, g = el('div', 'ec-seg' + (i === sel ? ' on' : ''));
+            g.style.left = x0 + 'px'; g.style.width = Math.max(2, wd - 2) + 'px';
+            if (wave) {
+                var c = document.createElement('canvas'); c.className = 'ec-wave'; c.width = clamp(Math.round(wd), 1, 1500); c.height = 52;
+                c.getContext('2d').drawImage(wave, a / dur * wave.width, 0, Math.max(1, (b - a) / dur * wave.width), 52, 0, 0, c.width, 52); g.appendChild(c);
+            }
+            if (wd > 46) g.appendChild(el('span', '', '第 ' + n + ' 段' + (wd > 130 ? '　' + fmt(b - a) : '')));
+            line.appendChild(g);
+            if (B[i] > last) joint(x0, B[i] - last);
+            rows.push({i: i, x: x0, w: wd}); last = B[i + 1]; x0 += wd + after * pps;
         });
-        if (wave) line.appendChild(wave);
-        found.forEach(function (f, i) {      // 偵測到的空白在時間軸上標編號
-            var k = el('div', 'ec-spot' + (isCut(f) ? '' : ' keep'), i + 1); k.style.left = pct(f.a); k.style.width = pct(f.b - f.a); line.appendChild(k);
+        if (last < dur) joint(x0, dur - last);
+        // 段落邊緣的把手：相鄰的兩段共用一個；其他的左右各一個，往外拉可以把刪掉的部分拉回來
+        rows.forEach(function (o, j) {
+            var both = S[o.i + 1] && S[o.i + 1].keep;
+            if (!(o.i && S[o.i - 1].keep)) handle(o.i, 0, false, o.x);
+            handle(o.i + 1, 1, both, o.x + o.w);
+        });
+        if (!drag) found.forEach(function (f, i) {      // 偵測到的空白標編號；已剪掉的標在接合處
+            var a = ed(f.a) * pps, b = ed(f.b) * pps, k = el('div', 'ec-spot' + (isCut(f) ? '' : ' keep'), i + 1); k.style.left = a + 'px'; k.style.width = b - a + 'px'; line.appendChild(k);
         });
         ph = el('div', 'ec-ph'); line.appendChild(ph); head();
     }
+    function joint(x, sec) { if (found.length) return; var j = el('span', 'ec-joint', '剪掉 ' + fmt(sec)); j.style.left = x + 'px'; line.appendChild(j); if (x < 30) j.classList.add('l'); }
+    function handle(k, side, both, x) {
+        var h = el('div', 'ec-h' + (both ? '' : side ? ' r' : ' l')); h.style.left = x - (both ? 1 : 0) + 'px';
+        h.dataset.k = k; h.dataset.side = side; h.dataset.both = both ? 1 : ''; h.title = '拖曳調整'; line.appendChild(h);
+    }
+    var openCut = false;
     function drawList() {
-        var box = $('ec-list'), n = 0, many = form.mode.value === 'many', kept = S.filter(function (x) { return x.keep; });
-        box.textContent = '';
+        var box = $('ec-list'), n = 0, many = form.mode.value === 'many', kept = keptN(), gone = el('details', 'ec-gone'), m = 0, lost = 0;
+        box.textContent = ''; gone.open = openCut; gone.addEventListener('toggle', function () { openCut = gone.open; });
+        var gs = gone.appendChild(el('summary'));
         S.forEach(function (x, i) {
-            if (x.keep) n++;
-            var r = el('div', 'ec-row' + (x.keep ? '' : ' off') + (i === sel ? ' on' : ''));
-            r.appendChild(el('span', 'no', x.keep ? '第 ' + n + ' 段' : '已刪除'));
+            var len = B[i + 1] - B[i], r = el('div', 'ec-row' + (x.keep ? '' : ' off') + (x.keep && i === sel ? ' on' : '')), a = el('span', 'acts');
+            if (!x.keep) {
+                m++; lost += len;
+                r.appendChild(el('span', '', '原片 ' + fmt(B[i]) + ' 到 ' + fmt(B[i + 1]))); r.appendChild(el('span', 'cx-muted', '長度 ' + fmt(len)));
+                a.appendChild(btn('播放確認', function () { look(B[i], B[i + 1]); }));
+                a.appendChild(btn('還原這段', function () { save(); x.keep = true; show(B[i]); }));
+                r.appendChild(a); gone.appendChild(r); return;
+            }
+            n++;
+            r.appendChild(el('span', 'no', '第 ' + n + ' 段')); r.appendChild(el('span', 'cx-muted', '原片'));
             [i, i + 1].forEach(function (k, j) {
                 var w = el('span', 'tm'), f = el('input'); f.type = 'text'; f.value = fmt(B[k]);
                 f.setAttribute('aria-label', j ? '結束時間' : '開始時間');
-                function set(t) { if (t == null || !move(k, t)) { say('時間請寫成 5:23 這種格式，且不可超過相鄰的段落。'); f.value = fmt(B[k]); return; } say(''); draw(); seek(t); }
+                function set(t) { if (t == null || !move(k, t)) { say('時間請寫成 5:23 這種格式，且不可超過相鄰的段落。'); f.value = fmt(B[k]); return; } say(''); show(j ? t - 0.1 : t); }
                 f.addEventListener('change', function () { var t = parse(f.value); if (t !== B[k]) set(t); });
                 w.appendChild(btn('−', function () { set(B[k] - 1); })); w.appendChild(f); w.appendChild(btn('＋', function () { set(B[k] + 1); }));
                 if (j) r.appendChild(el('span', '', '到'));
                 r.appendChild(w);
             });
-            r.appendChild(el('span', 'cx-muted', '長度 ' + fmt(B[i + 1] - B[i])));
-            var a = el('span', 'acts');
-            a.appendChild(btn('播放這段', function () { sel = i; preview = false; seek(B[i]); play(true); stopAt = B[i + 1]; seekAt = Date.now(); draw(); }));
-            if (i < S.length - 1) a.appendChild(btn('與下一段合併', function () { save(); B.splice(i + 1, 1); S[i].keep = S[i].keep || S[i + 1].keep; S[i].title = S[i].title || S[i + 1].title; S.splice(i + 1, 1); sel = i; draw(); }));
-            a.appendChild(x.keep ? btn('刪除這段', function () {
-                if (kept.length < 2) { say('至少要保留一段。'); return; }
-                save(); x.keep = false; sel = i; say(''); draw();
-            }, 'danger') : btn('還原這段', function () { save(); x.keep = true; sel = i; draw(); }));
+            r.appendChild(el('span', 'cx-muted', '長度 ' + fmt(len)));
+            a.appendChild(btn('播放這段', function () { sel = i; draw(); go(B[i], B[i + 1]); }));
+            if (i < S.length - 1 && S[i + 1].keep) a.appendChild(btn('與下一段合併', function () { save(); B.splice(i + 1, 1); S[i].title = S[i].title || S[i + 1].title; S.splice(i + 1, 1); sel = i; draw(); }));
+            a.appendChild(btn('刪除這段', function () { del(i); }, 'danger'));
             r.appendChild(a);
-            if (many && x.keep && kept.length > 1) {
+            if (many && kept > 1) {
                 var t = el('input', 'ttl'); t.type = 'text'; t.maxLength = 100; t.value = x.title;
                 t.placeholder = '單元標題（留空則為：' + root.dataset.title + '（' + n + '））';
                 t.addEventListener('input', function () { x.title = t.value; dirty = true; });
                 r.appendChild(t);
             }
-            r.addEventListener('click', function (e) { if (e.target.closest('button,input') || sel === i) return; sel = i; seek(B[i]); draw(); });
+            r.addEventListener('click', function (e) { if (e.target.closest('button,input') || sel === i) return; show(B[i]); });
             box.appendChild(r);
         });
-        var sum = 0; S.forEach(function (x, i) { if (x.keep) sum += B[i + 1] - B[i]; });
-        $('ec-sum').textContent = '保留 ' + kept.length + ' 段，共 ' + fmt(sum) + '（原片 ' + fmt(dur) + '）';
-        $('ec-undo').disabled = !undo.length;
+        gs.textContent = '已刪除 ' + m + ' 段，共 ' + fmt(lost) + '（可還原）';
+        if (m) box.appendChild(gone);
+        $('ec-sum').textContent = '保留 ' + kept + ' 段，共 ' + fmt(ed(dur)) + '（原片 ' + fmt(dur) + '）';
+        $('ec-total').textContent = '／ ' + fmt(ed(dur));
+        $('ec-undo').disabled = !undo.length; $('ec-dirty').hidden = !dirty;
     }
     function draw() { sel = clamp(sel, 0, S.length - 1); drawLine(); drawList(); drawFound(); }
     function head(follow) {
         if (!ph) return;
-        ph.style.left = pct(pos);
-        if (document.activeElement !== nowBox) nowBox.value = fmt(pos);
-        $('ec-play').textContent = want && !preview ? '暫停' : '播放';
-        $('ec-prev').textContent = want && preview ? '停止預覽' : '預覽剪輯結果';
+        var e = ed(pos), px = e * pps;
+        if (drag) rows.forEach(function (o) { if (o.i === drag.k && !drag.side) px = o.x; if (o.i === drag.k - 1 && drag.side) px = o.x + o.w; });
+        if (drag) {      // 拖曳中時間也跟著變
+            var sum = 0; e = 0;
+            rows.forEach(function (o) { if (o.i === drag.k && !drag.side) e = sum; sum += o.w / pps; if (o.i === drag.k - 1 && drag.side) e = sum; });
+            $('ec-total').textContent = '／ ' + fmt(sum + 0.01);
+        }
+        ph.style.left = px + 'px';
+        if (document.activeElement !== nowBox) nowBox.value = fmt(e + 0.15);
+        $('ec-play').textContent = want ? '暫停' : '播放';
         if (follow && !drag) {      // 放大時間軸時跟著播放位置捲動
-            var x = pos / dur * line.offsetWidth;
+            var x = px;
             if (x < scroll.scrollLeft || x > scroll.scrollLeft + scroll.clientWidth - 24) scroll.scrollLeft = x - scroll.clientWidth / 3;
         }
     }
 
-    // ---- 時間軸：點一下跳到那裡；拖曳切點調整 ----
+    // ---- 時間軸：點一下跳到那裡；拖曳段落邊緣調整 ----
     var drag = null;
-    function tOf(e) { var r = line.getBoundingClientRect(); return (e.clientX - r.left) / r.width * dur; }
+    function edge(d, x) {      // 拖曳到的原片秒數，限制在相鄰段落裡
+        var k = d.k, i = d.side ? k - 1 : k;
+        var lo = d.side ? B[i] + 1 : k ? B[k - 1] : 0, hi = d.side ? (k < B.length - 1 ? B[k + 1] - (d.both ? 1 : 0) : dur) : B[k + 1] - 1;
+        return clamp(Math.round(B[k] + (x - d.x) / pps), lo, hi);
+    }
     line.addEventListener('pointerdown', function (e) {
         var h = e.target.closest('.ec-h');
         if (!h || !dur) return;
         e.preventDefault();
         if (want) play(false);
-        drag = {k: Number(h.dataset.k), id: e.pointerId, moved: false, last: 0, old: JSON.stringify([B, S])};
-        line.setPointerCapture(e.pointerId);
+        var k = Number(h.dataset.k), side = Number(h.dataset.side);
+        drag = {k: k, side: side, both: !!h.dataset.both, t: B[k], x: e.clientX, id: e.pointerId, last: 0};
+        sel = side ? k - 1 : k; line.setPointerCapture(e.pointerId); drawLine();
     });
     line.addEventListener('pointermove', function (e) {
         if (!drag || e.pointerId !== drag.id) return;
-        var t = clamp(Math.round(tOf(e)), B[drag.k - 1] + 1, B[drag.k + 1] - 1);
-        if (t === B[drag.k]) return;
-        B[drag.k] = t; drag.moved = true; pos = t; drawLine(); nowBox.value = fmt(t);
-        if (Date.now() - drag.last > 250) { drag.last = Date.now(); seek(t); }
+        var t = edge(drag, e.clientX);
+        if (t === drag.t) return;
+        drag.t = t; drawLine();
+        if (Date.now() - drag.last > 200) { drag.last = Date.now(); seek(drag.side ? t - 0.1 : t); }      // 影片同步顯示邊緣的畫面
     });
     function drop(e) {
         if (!drag || e.pointerId !== drag.id) return;
-        var d = drag; drag = null; clicked = Date.now();
-        if (d.moved) { undo.push(d.old); dirty = true; seek(B[d.k]); draw(); }
+        var d = drag, k = d.k, t = d.t; drag = null; clicked = Date.now();
+        if (t === B[k]) { draw(); return; }
+        save(); say('');
+        if (k === 0) { split(t); S[0].keep = false; }
+        else if (k === B.length - 1) { split(t); S[S.length - 1].keep = false; }
+        else if (t === B[k - 1]) { B.splice(k, 1); S.splice(k - 1, 1); }      // 把前面刪掉的整段拉回來
+        else if (t === B[k + 1]) { B.splice(k, 1); S.splice(k, 1); }          // 把後面刪掉的整段拉回來
+        else B[k] = t;
+        show(d.side ? t - 0.1 : t);
     }
     var clicked = 0;
     line.addEventListener('pointerup', drop);
     line.addEventListener('pointercancel', drop);
     line.addEventListener('click', function (e) {
         if (!dur || Date.now() - clicked < 300) return;
-        preview = false; stopAt = 0;
-        var t = clamp(tOf(e), 0, dur); sel = at(t); seek(t); draw();
+        stopAt = 0; say('');
+        show(unEd((e.clientX - line.getBoundingClientRect().left) / pps));
     });
 
     // ---- 按鈕與鍵盤 ----
-    [].forEach.call(root.querySelectorAll('[data-step]'), function (b) { b.addEventListener('click', function () { if (dur) { stopAt = 0; seek(Math.round(pos) + Number(b.dataset.step)); } }); });
-    $('ec-play').addEventListener('click', function () { var on = !(want && !preview); preview = false; stopAt = 0; if (on && pos >= dur - 0.5) seek(0); play(on); });
-    $('ec-prev').addEventListener('click', function () {
+    [].forEach.call(root.querySelectorAll('[data-step]'), function (b) { b.addEventListener('click', function () { if (dur) step(Number(b.dataset.step)); }); });
+    function step(n) { stopAt = 0; seek(unEd(clamp(Math.round(ed(pos)) + n, 0, ed(dur)))); }
+    $('ec-play').addEventListener('click', function () {
         if (!dur) return;
-        if (want && preview) { preview = false; play(false); return; }
-        stopAt = 0;
-        var last = S.length - 1; while (last > 0 && !S[last].keep) last--;
-        var i = at(pos);
-        if (i > last || pos >= B[last + 1] - 1) i = 0;      // 已經在最後面：從頭預覽
-        while (!S[i].keep) i++;
-        if (!(pos >= B[i] && pos < B[i + 1])) seek(B[i]);
-        preview = true; play(true);
+        if (want) { play(false); return; }
+        say(''); go(ed(pos) >= ed(dur) - 0.5 ? snap(0) : snap(pos));
     });
+    $('ec-del').addEventListener('click', function () { if (dur) del(sel); });
     $('ec-cut').addEventListener('click', function () { if (dur) cutHere(); });
     $('ec-head').addEventListener('click', function () { if (dur) trim(true); });
     $('ec-tail').addEventListener('click', function () { if (dur) trim(false); });
-    function back() { if (!undo.length) return; var o = JSON.parse(undo.pop()); B = o[0]; S = o[1]; say(''); draw(); }
+    function back() { if (!undo.length) return; var o = JSON.parse(undo.pop()); B = o[0]; S = o[1]; say(''); show(snap(pos)); }
     $('ec-undo').addEventListener('click', back);
-    $('ec-reset').addEventListener('click', function () { if (!dur) return; save(); B = [0, dur]; S = [{keep: true, title: ''}]; sel = 0; say(''); draw(); });
-    $('ec-zoom').addEventListener('input', function () { if (dur) { drawLine(); scroll.scrollLeft = pos / dur * line.offsetWidth - scroll.clientWidth / 2; } });
+    $('ec-reset').addEventListener('click', function () { if (!dur) return; save(); B = [0, dur]; S = [{keep: true, title: ''}]; say(''); show(pos); });
+    $('ec-zoom').addEventListener('input', function () { if (dur) { drawLine(); scroll.scrollLeft = ed(pos) * pps - scroll.clientWidth / 2; } });
     window.addEventListener('resize', function () { if (dur) drawLine(); });
     nowBox.addEventListener('focus', function () { nowBox.select(); });
     nowBox.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); nowBox.blur(); } });
-    nowBox.addEventListener('change', function () { var t = parse(nowBox.value); if (t == null || t > dur) say('時間請寫成 5:23 這種格式，且不可超過影片長度。'); else { say(''); stopAt = 0; seek(t); } });
+    nowBox.addEventListener('change', function () { var t = parse(nowBox.value); if (t == null || t > ed(dur)) say('時間請寫成 5:23 這種格式，且不可超過剪輯後的長度。'); else { say(''); stopAt = 0; seek(unEd(t)); } });
     [].forEach.call(form.mode, function (r) { r.addEventListener('change', function () { if (dur) drawList(); }); });
     document.addEventListener('keydown', function (e) {
         var tag = e.target.tagName || '';
@@ -275,7 +339,8 @@
         if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); back(); return; }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.key === ' ') { e.preventDefault(); $('ec-play').click(); }
-        else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); seek(Math.round(pos) + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1)); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); step((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1)); }
+        else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); del(sel); }
         else if (e.key.toLowerCase() === 's') cutHere();
     });
 
@@ -292,7 +357,7 @@
     }
     function drawWave() {
         var n = Math.min(1500, smart.db.length), per = smart.db.length / n, c = document.createElement('canvas'), g = c.getContext('2d');
-        c.className = 'ec-wave'; c.width = n; c.height = 52; g.fillStyle = getComputedStyle(root).color;
+        c.width = n; c.height = 52; g.fillStyle = getComputedStyle(root).color;
         for (var i = 0; i < n; i++) {
             for (var m = -90, k = Math.floor(i * per); k < (i + 1) * per && k < smart.db.length; k++) if (smart.db[k] > m) m = smart.db[k];
             var h = clamp((m + 60) / 50, 0, 1) * 52; g.fillRect(i, 52 - h, 1, h);
@@ -313,12 +378,12 @@
             var k = B.indexOf(t);
             if (k > 0 && k < B.length - 1 && S[k - 1].keep === S[k].keep && !S[k].title) { B.splice(k, 1); S.splice(k, 1); }
         });
-        sel = at(f.a); say(''); draw(); seek(f.a);
+        say(''); show(snap(f.a));
     }
     function look(a, b) {      // 播放交界處前後幾秒
         if (!pl || !dur) return;
-        preview = false; a = clamp(a, 0, dur); sel = at(a); seek(a); play(true); stopAt = Math.min(b, dur); seekAt = Date.now();
-        draw(); $('ec-msg').scrollIntoView({block: 'nearest'});
+        go(clamp(a, 0, dur), Math.min(b, dur - 0.3)); say('正在播放原片 ' + fmt(a) + ' 到 ' + fmt(b) + ' 供您確認（包含已刪除的部分）');
+        $('ec-msg').scrollIntoView({block: 'nearest'});
     }
     function drawFound() {
         var box = $('ec-found'), list = $('ec-found-l'), y = list.scrollTop;
@@ -347,7 +412,7 @@
         found.sort(function (a, b) { return a.a - b.a; });
         var more = r.short.length ? '另有 ' + r.short.length + ' 處較短的空白未剪，請在下方確認是否需要剪。' : '';
         if (!r.cuts.length) { tell(more ? '沒有找到開頭、結尾或超過 ' + gapSel.value / 60 + ' 分鐘的空白。' + more : '沒有找到需要剪掉的空白。'); draw(); return; }
-        play(false); preview = false; save();
+        play(false); save();
         var pts = [0, dur];
         r.cuts.forEach(function (c) { c.forEach(function (x) { if (pts.indexOf(x) < 0) pts.push(x); }); });
         B = pts.sort(function (a, b) { return a - b; });
