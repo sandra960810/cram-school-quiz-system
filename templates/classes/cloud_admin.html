@@ -40,7 +40,7 @@
 </div>
 <div class="grid">
     <div><label class="f">影片連結 <span class="cx-muted">（YouTube 不公開影片或 Google 雲端硬碟，建議）</span></label><input type="url" name="url" maxlength="500" value="{{ v.url }}" placeholder="https://"></div>
-    <div><label class="f">或上傳影片檔 <span class="cx-muted">（{{ exts }}，上限 {{ max_mb }} MB）</span></label><input type="file" name="file" accept="video/mp4,video/webm,video/quicktime,.m4v"></div>
+    <div>{% if v.kind == 'file' %}<label class="f">或更換影片檔 <span class="cx-muted">（{{ exts }}，上限 {{ max_mb }} MB）</span></label><input type="file" name="file" accept="video/mp4,video/webm,video/quicktime,.m4v">{% endif %}</div>
 </div>
 {{ clip_fields(v) }}
 {{ handout_fields(v) }}
@@ -78,7 +78,7 @@
 <div class="cx">
     <div class="cx-head">
         <div><h1>{{ icon('monitor') }} 雲端課程</h1>
-            <div class="sub">一門課一張封面卡片，底下依單元上架影片與講義。點選課程後，可直接<b>把影片檔或講義拖曳進來</b>新增。所有學員都看得到課程清單；每個單元觀看時，從學員含該科的方案扣堂：日文、韓文扣 2 堂，其他科目扣 1 堂，{{ hours }} 小時內可重複觀看，逾時重看再扣一次。</div></div>
+            <div class="sub">一門課一張封面卡片，底下依單元上架影片與講義。點選課程後，可直接把<b>講義拖曳到單元上</b>加入。所有學員都看得到課程清單；每個單元觀看時，從學員含該科的方案扣堂：日文、韓文扣 2 堂，其他科目扣 1 堂，{{ hours }} 小時內可重複觀看，逾時重看再扣一次。</div></div>
     </div>
 
     <div class="cc-grid ca-grid">
@@ -99,30 +99,27 @@
             <div class="ca-types">
                 {% for k, ic, t, d in [('list', 'list', 'YouTube 播放清單', '貼一次，清單裡每支影片各成一個單元'),
                                        ('video', 'monitor', '單支影片連結', 'YouTube 或 Google 雲端硬碟，新增一個單元'),
-                                       ('file', 'download', '上傳影片檔', exts ~ '，上限 ' ~ max_mb ~ ' MB'),
                                        ('none', 'folder', '只建立課程', '影片之後再加入')] %}
                 <label><input type="radio" name="ptype" value="{{ k }}" required><span>{{ icon(ic) }}<b>{{ t }}</b><small>{{ d }}</small></span></label>
                 {% endfor %}
             </div>
         </fieldset>
         <div id="add-rest" hidden>
-        <fieldset class="ca-step" data-for="list video file"><legend><i>2</i><span data-for="list">貼上播放清單連結</span><span data-for="video">貼上影片連結</span><span data-for="file">選擇影片檔</span></legend>
+        <fieldset class="ca-step" data-for="list video"><legend><i>2</i><span data-for="list">貼上播放清單連結</span><span data-for="video">貼上影片連結</span></legend>
             <div data-for="list video"><input type="url" name="url" id="add-url" maxlength="500" required aria-label="連結" autocomplete="off">
                 <p class="ca-hint" id="add-hint" role="status" hidden></p>
                 <p class="cx-muted ca-tip" data-for="list">影片請設成「不公開」，設成「私人」讀不到。清單加了新影片，再貼一次只會補上新的。</p>
                 <p class="cx-muted ca-tip" data-for="video">YouTube 影片請設成「不公開」；連結要以 https:// 開頭。</p></div>
-            <div data-for="file"><input type="file" name="file" required accept="video/mp4,video/webm,video/quicktime,.m4v" aria-label="影片檔">
-                <p class="cx-muted ca-tip">檔案較大時上傳需要幾分鐘，請勿關閉頁面。</p></div>
         </fieldset>
-        <fieldset class="ca-step"><legend><i data-for="list video file">3</i><i data-for="none">2</i><span data-for="list video file">放到哪一門課</span><span data-for="none">課程資料</span></legend>
-            <select name="series_id" required aria-label="課程" data-for="list video file">
+        <fieldset class="ca-step"><legend><i data-for="list video">3</i><i data-for="none">2</i><span data-for="list video">放到哪一門課</span><span data-for="none">課程資料</span></legend>
+            <select name="series_id" required aria-label="課程" data-for="list video">
                 <option value="">請選擇課程</option>
                 <option value="new" {{ 'selected' if not series }}>＋ 建立新課程</option>
                 {% for x in series %}<option value="{{ x.id }}" {{ 'selected' if cur and cur.id == x.id }}>{{ x.title }}{% if x.teacher %}（{{ x.teacher }}）{% endif %}・{{ x.subject or '' }}</option>{% endfor %}
             </select>
             <div id="add-new" class="ca-newc">{{ series_fields(pre='s_') }}</div>
         </fieldset>
-        <details class="ca-more" data-for="video file"><summary>單元標題、講義、播放起訖（選填）</summary>
+        <details class="ca-more" data-for="video"><summary>單元標題、講義、播放起訖（選填）</summary>
             <div class="grid">
                 <div><label class="f">標題</label><input type="text" name="title" maxlength="100" placeholder="例如：Part 2 圖片描述技巧"></div>
                 <div><label class="f">第幾單元 <span class="cx-muted">（自動接在最後，可修改）</span></label><input type="number" name="ep" min="1" max="999"></div>
@@ -135,8 +132,8 @@
             {{ handout_fields() }}
         </details>
         <div class="ca-go">
-            <button class="cx-btn go">{{ icon('check-circle') }} <span data-for="list video file">直接上架</span><span data-for="none">建立課程</span></button>
-            <button class="cx-btn" name="draft" value="1" data-for="list video file">{{ icon('scissors') }} 先不上架，剪輯後再上架</button>
+            <button class="cx-btn go">{{ icon('check-circle') }} <span data-for="list video">直接上架</span><span data-for="none">建立課程</span></button>
+            <button class="cx-btn" name="draft" value="1" data-for="list video">{{ icon('scissors') }} 先不上架，剪輯後再上架</button>
         </div>
         </div>
     </form></details>
@@ -167,7 +164,6 @@
         {% endif %}
         <div class="ca-drop" id="drop" data-series="{{ cur.id }}">
             <b>{{ icon('download') }} 講義：把檔案直接拖到下方的單元上即可加入，可一次拖多個</b>
-            <span class="ca-vid">上傳影片檔（少用）：<label class="ca-pick">選擇檔案<input type="file" id="drop-pick" multiple hidden></label>（{{ exts }}，依序新增為下一個單元）<label style="font-weight:normal"><input type="checkbox" id="drop-draft"> 先不上架</label></span>
             <div class="ca-q" id="drop-q"></div>
         </div>
         {% endif %}
@@ -228,7 +224,7 @@
 (function () {
     var f = document.getElementById('add-form'); if (!f) return;
     var nxt = {{ nxt|tojson }}, sel = f.querySelector('[name=series_id]'), ep = f.querySelector('[name=ep]'), url = document.getElementById('add-url');
-    var box = document.getElementById('add-new'), hint = document.getElementById('add-hint'), name = f.querySelector('[name=s_title]'), file = f.querySelector('[name=file]'), title = f.querySelector('[name=title]');
+    var box = document.getElementById('add-new'), hint = document.getElementById('add-hint'), name = f.querySelector('[name=s_title]');
     function type() { var r = f.querySelector('[name=ptype]:checked'); return r ? r.value : ''; }
     function draw() {
         var t = type();
@@ -255,14 +251,6 @@
     url.addEventListener('input', look);
     sel.addEventListener('change', draw);
     ep.addEventListener('input', function () { ep.dataset.touched = 1; });
-    // 選了影片檔：依檔名帶入第幾單元、標題（已手動填的不蓋掉）
-    file.addEventListener('change', function () {
-        if (!file.files.length) return;
-        fetch({{ url_for('cls.cloud_guess')|tojson }} + '?series=' + (sel.value === 'new' ? '' : sel.value) + '&name=' + encodeURIComponent(file.files[0].name)).then(function (r) { return r.json(); }).then(function (g) {
-            if (g.ep && !ep.dataset.touched) ep.value = g.ep;
-            if (g.title && !title.value) title.value = g.title;
-        }).catch(function () {});
-    });
     f.addEventListener('submit', function (e) {
         var b = e.submitter || f.querySelector('.ca-go button');
         setTimeout(function () { [].forEach.call(f.querySelectorAll('button'), function (x) { x.disabled = true; }); b.textContent = '處理中，請稍候…'; }, 0);
@@ -334,7 +322,7 @@
         [].forEach.call(document.querySelectorAll('.lib-t tr[data-q]'), function (r) { r.hidden = w && r.dataset.q.indexOf(w) < 0; });
     });
 })();
-// 拖曳上傳：影片檔拖到方框＝新增下一個單元；講義拖到某個單元＝加入那個單元的講義
+// 拖曳上傳：講義拖到某個單元＝加入那個單元的講義（影片一律貼連結，2026-12-23 使用者要求）
 (function () {
     var drop = document.getElementById('drop'); if (!drop) return;
     var csrf = document.querySelector('#drop').closest('.cx').querySelector('input[name=csrf]').value;
@@ -348,18 +336,14 @@
             .catch(function () { row.textContent = label + '：上傳失敗，請再試一次'; row.classList.add('bad'); })
             .then(function () { busy--; setTimeout(function () { if (!busy && !q.querySelector('.bad')) location.reload(); }, 900); });
     }
-    function videos(files) {
-        var chain = Promise.resolve();
-        [].forEach.call(files, function (f) {
-            if (!VID.test(f.name)) { var r = document.createElement('div'); r.className = 'ca-qi bad'; r.textContent = f.name + '：不是影片檔；講義請拖到下方的單元上'; q.appendChild(r); return; }
-            chain = chain.then(function () { var d = new FormData(); d.append('action', 'add'); if (document.getElementById('drop-draft').checked) d.append('draft', '1'); d.append('series_id', drop.dataset.series); d.append('file', f); return send(d, f.name); });
-        });
+    function no(f) {
+        var r = document.createElement('div'); r.className = 'ca-qi bad'; q.appendChild(r);
+        r.textContent = f.name + (VID.test(f.name) ? '：影片請上傳到 YouTube，再由「＋ 新增影片或課程」貼上連結' : '：講義請拖到下方的單元上');
     }
     function hover(el, on) { el.classList.toggle('over', on); }
     ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); hover(drop, true); }); });
     ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function () { hover(drop, false); }); });
-    drop.addEventListener('drop', function (e) { e.preventDefault(); videos(e.dataTransfer.files); });
-    document.getElementById('drop-pick').addEventListener('change', function () { videos(this.files); this.value = ''; });
+    drop.addEventListener('drop', function (e) { e.preventDefault(); [].forEach.call(e.dataTransfer.files, no); });
     [].forEach.call(document.querySelectorAll('.ca-unit[data-vid]'), function (u) {
         ['dragenter', 'dragover'].forEach(function (t) { u.addEventListener(t, function (e) { e.preventDefault(); hover(u, true); }); });
         ['dragleave', 'drop'].forEach(function (t) { u.addEventListener(t, function () { hover(u, false); }); });
@@ -368,10 +352,10 @@
             var chain = Promise.resolve();
             drop.scrollIntoView({block: 'nearest'});
             [].slice.call(files).forEach(function (f) {
+                if (VID.test(f.name)) { no(f); return; }
                 chain = chain.then(function () {
                     var d = new FormData();
-                    if (VID.test(f.name)) { d.append('action', 'add'); if (document.getElementById('drop-draft').checked) d.append('draft', '1'); d.append('series_id', drop.dataset.series); d.append('file', f); }
-                    else { d.append('action', 'handout'); d.append('id', u.dataset.vid); d.append('handout', f); }
+                    d.append('action', 'handout'); d.append('id', u.dataset.vid); d.append('handout', f);
                     return send(d, f.name + '（第 ' + u.dataset.ep + ' 單元）');
                 });
             });

@@ -1717,10 +1717,10 @@ check('不是 YouTube 播放清單' in _ad(ptype='list', url='https://youtu.be/P
       and '這是播放清單的連結' in _ad(ptype='video', url=_yl, series_id='new', s_title='錯二', s_subject_id=_cv)
       and '請填寫課程名稱' in _ad(ptype='video', url=_yv, series_id='new', s_title='', s_subject_id=_cv)
       and '須以 https' in _ad(ptype='video', url='http://x.tw/a', series_id='new', s_title='錯三', s_subject_id=_cv)
-      and '請上傳影片檔' in _ad(ptype='file', series_id='new', s_title='錯四', s_subject_id=_cv)
+      and '請貼上影片連結' in _ad(ptype='video', url='', series_id='new', s_title='錯四', s_subject_id=_cv)
       and len(q('SELECT 1 FROM cloud_series')) == _n, '類型與連結不符、資料不全：說明原因，不留下空課程')
 _h = body(amy.get(f"/admin/classes/cloud?series={_ps['id']}"))
-check(_h.count('id="add-form"') == 1 and 'name="playlist"' not in _h and 'value="series_add"' not in _h, '後台只有一個新增影片或課程的地方')
+check(_h.count('id="add-form"') == 1 and 'name="playlist"' not in _h and 'value="series_add"' not in _h and '上傳影片檔' not in _h and 'value="file"' not in _h, '後台只有一個新增影片或課程的地方')
 with classes.Tx() as c:
     for t in ('合併區清單課', '合併區單支課', '合併區空課程'):
         c.execute('DELETE FROM cloud_videos WHERE series_id=?', (_sr(t)['id'],)); c.execute('DELETE FROM cloud_series WHERE title=?', (t,))
