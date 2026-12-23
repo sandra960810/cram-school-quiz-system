@@ -1,0 +1,186 @@
+{% extends 'admin/base.html' %}
+{% block title %}AI學習系統功能介紹{% endblock %}
+{# 給各校區專員看的功能介紹（2026-12-23 使用者要求「可以給各個專員看的AI學習系統功能介紹，盡可能條列式、簡單一點但要詳細」）。
+   系統功能、回數、次數限制有變動時，這一頁要一起改，並跑 python tools/check_staff_ai_guide.py #}
+{% block head %}<style>
+.ag { max-width: 980px; }
+.ag .hero { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.ag .hero > div { flex: 1 1 320px; }
+.ag .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.ag .toc a { padding: 9px 14px; border-radius: 999px; background: #fff; box-shadow: var(--edge); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: bold; }
+.ag .panel { scroll-margin-top: 76px; }
+.ag .panel h2 { font-size: 20px; margin: 0 0 10px; }
+.ag h3 { font-size: 16px; margin: 18px 0 4px; }
+.ag ul, .ag ol { margin: 0; padding-left: 22px; line-height: 1.75; font-size: 15px; }
+.ag li { margin: 3px 0; }
+.ag .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+.ag table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.6; }
+.ag th, .ag td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+.ag th { font-size: 13px; color: var(--muted); }
+.ag td:first-child { font-weight: bold; white-space: nowrap; }
+.ag dl { margin: 0; font-size: 15px; line-height: 1.7; }
+.ag dt { font-weight: bold; margin-top: 12px; }
+.ag dt:first-child { margin-top: 0; }
+.ag dd { margin: 2px 0 0; }
+@media (max-width: 700px) {
+    .ag .two { grid-template-columns: 1fr; }
+    .ag tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .ag thead { display: none; }
+    .ag td { display: block; border: 0; padding: 1px 0; }
+    .ag td[data-l]::before { content: attr(data-l) '：'; color: var(--muted); }
+}
+@page { size: A4; margin: 11mm; }
+@media print {
+    .side, .mbar, .side-mask, .no-print, .flash { display: none !important; }
+    body, .main { margin: 0 !important; padding: 0 !important; background: #fff; }
+    .ag { max-width: none; }
+    .ag .panel { box-shadow: none; border-radius: 0; padding: 0; margin: 0 0 9px; }
+    .ag .hero { box-shadow: none; padding: 0 0 8px; margin-bottom: 12px; border-bottom: 2px solid #222; border-radius: 0; background: none; }
+    .ag h2, .ag h3 { break-after: avoid; }
+    .ag li, .ag tr, .ag dt, .ag dd { break-inside: avoid; }
+    .ag dt { break-after: avoid; }
+    .ag ul, .ag ol, .ag table, .ag dl { font-size: 12px; line-height: 1.5; }
+    .ag li { margin: 1px 0; }
+    .ag th, .ag td { padding: 4px 8px; }
+    .ag .panel h2 { font-size: 17px; margin: 0 0 5px; }
+    .ag h3 { font-size: 14px; margin: 7px 0 2px; }
+    .ag dt { margin-top: 6px; }
+}
+</style>{% endblock %}
+{% block body %}
+<div class="ag">
+<div class="hero">
+    <div><h1>AI學習系統功能介紹</h1>
+    <p>供各校區專員向學生說明與協助開通時使用。</p></div>
+    <button type="button" class="btn no-print" onclick="window.print()">{{ icon('printer') }} 列印／存成 PDF</button>
+</div>
+
+<nav class="toc no-print" aria-label="目錄">
+    <a href="#intro">系統簡介</a><a href="#subjects">各科內容</a><a href="#features">學生功能</a><a href="#ai">AI 老師</a><a href="#open">開通步驟</a><a href="#faq">常見問題</a>
+</nav>
+
+<section class="panel" id="intro">
+    <h2>一、系統簡介</h2>
+    <ul>
+        <li>本班學員專用的線上學習系統，將背單字、模擬考與 AI 老師整合在同一處。</li>
+        <li>手機、平板、電腦皆可使用，以瀏覽器開啟即可，無須安裝。</li>
+        <li>登入網址：<b>www.tlc.tw/login</b>，以註冊時填寫的電子郵件登入。</li>
+        <li>學生僅能看到已開通的科目與功能。</li>
+        <li>第一次打開各功能時，畫面會逐步說明操作方式，之後可隨時重看。</li>
+        <li>建議的練習順序：單字庫 → 背單字神器 → 模擬考 → 錯題與 AI 弱點練習。</li>
+    </ul>
+</section>
+
+<section class="panel" id="subjects">
+    <h2>二、各科內容</h2>
+    <table>
+        <thead><tr><th>科目</th><th>單字庫</th><th>模擬考與專屬功能</th></tr></thead>
+        <tbody>
+        <tr><td>雅思</td><td data-l="單字">約 7,000 字，14 個主題</td><td>聽力、閱讀、寫作、口說各 10 回；寫作與口說由 AI 老師評分</td></tr>
+        <tr><td>多益</td><td data-l="單字">約 5,000 字，依主題分類</td><td>Part 1～7 各 10 回；可限時模考，也可單獨練習某個 Part</td></tr>
+        <tr><td>托福</td><td data-l="單字">約 8,000 字，16 個主題</td><td>2026 新制，閱讀、聽力、寫作、口說各 5 回；寫作與口說由 AI 老師評分</td></tr>
+        <tr><td>日檢</td><td data-l="單字">約 10,000 字，N5～N1 分級</td><td>N5～N1 各 10 回；另有五十音教學與動詞變化</td></tr>
+        <tr><td>韓檢</td><td data-l="單字">約 6,600 字，1～6 級分級</td><td>TOPIK I、TOPIK II 各 10 回；TOPIK II 寫作由 AI 老師批改；另有 40 音教學</td></tr>
+        <tr><td>英文零基礎</td><td data-l="單字">約 2,000 個生活單字</td><td>學發音（KK 音標、正常與慢速播放）；無模擬考</td></tr>
+        <tr><td>一般英文</td><td data-l="單字">約 4,000 個日常單字</td><td>無模擬考</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="panel" id="features">
+    <h2>三、學生可使用的功能</h2>
+    <div class="two">
+    <div>
+        <h3>單字庫</h3>
+        <ul>
+            <li>以滑卡方式背單字，標記「熟」或「不熟」。</li>
+            <li>每個字附中文意思、例句與發音。</li>
+            <li>不熟的字會優先出現，也可只練不熟的字。</li>
+            <li>可搜尋單字、收藏單字。</li>
+            <li>英文科目可依字根字首整組背誦。</li>
+        </ul>
+        <h3>背單字神器（單字測驗）</h3>
+        <ul>
+            <li>五種題型：拼寫、聽寫、例句填空、選意思、選單字。</li>
+            <li>可自選範圍、題型與題數（10、20、30 題）。</li>
+            <li>作答後立即顯示對錯，答錯的字自動列入「不熟」。</li>
+            <li>日文、韓文提供螢幕鍵盤，無須另外安裝輸入法。</li>
+        </ul>
+    </div>
+    <div>
+        <h3>模擬考</h3>
+        <ul>
+            <li>題型比照正式考試，題目皆為原創，各回不重複。</li>
+            <li>選擇題與填空題交卷後立即批改，並附中文解析。</li>
+            <li>聽力附錄音，交卷後附答案相關原文。</li>
+            <li>提供預估分數或級數，僅供參考。</li>
+            <li>雅思、多益、托福設有錯題本，自動收集答錯的題目。</li>
+        </ul>
+        <h3>發音教學</h3>
+        <ul>
+            <li>英文零基礎：KK 音標與單字發音。</li>
+            <li>日文：五十音（平假名、片假名、濁音、拗音）與小測驗。</li>
+            <li>韓文：40 音、拼字練習與小測驗。</li>
+        </ul>
+    </div>
+    </div>
+</section>
+
+<section class="panel" id="ai">
+    <h2>四、AI 老師的功能</h2>
+    <table>
+        <thead><tr><th>功能</th><th>說明</th><th>使用次數</th></tr></thead>
+        <tbody>
+        <tr><td>錯題解釋</td><td>答錯時點選「問 AI 老師」，說明為什麼錯、下次如何判斷，可再練一題</td><td data-l="次數">三項合計每日 {{ daily }} 次</td></tr>
+        <tr><td>AI 記憶法</td><td>在單字卡上點選，提供一句口訣與一個例句</td><td data-l="次數">三項合計每日 {{ daily }} 次</td></tr>
+        <tr><td>AI 弱點練習</td><td>依作答紀錄找出弱點，出 {{ practice }} 題專屬練習</td><td data-l="次數">三項合計每日 {{ daily }} 次</td></tr>
+        <tr><td>寫作批改</td><td>雅思、托福、韓檢 TOPIK II：評分並提供修改建議</td><td data-l="次數">各科每月 {{ monthly }} 次</td></tr>
+        <tr><td>口說評分</td><td>雅思、托福：錄音作答後評分並提供建議</td><td data-l="次數">各科每月 {{ monthly }} 次</td></tr>
+        <tr><td>AI學習報告</td><td>一頁呈現診斷、答對率走勢、要加強的題型與兩週計畫，可列印給家長</td><td data-l="次數">各科合計每月 {{ monthly }} 次</td></tr>
+        </tbody>
+    </table>
+    <ul style="margin-top:12px">
+        <li>每月次數於每月 1 日重新計算。</li>
+        <li>AI 評分僅供練習參考，不等於正式考試成績；內容如有疑問，以老師講解為準。</li>
+    </ul>
+</section>
+
+<section class="panel" id="open">
+    <h2>五、開通步驟</h2>
+    <h3>學生</h3>
+    <ol>
+        <li>至 www.tlc.tw/login 點選「註冊」。</li>
+        <li>填寫學號、姓名、電子郵件、電話、校區、報名課程與密碼。電子郵件須與報名選課系統相同。</li>
+        <li>等候校區專員開通，開通後即可登入使用。</li>
+    </ol>
+    <h3>專員</h3>
+    <ol>
+        <li>登入後台，進入「AI學習系統」→「學生審核開通」→「待校區設定」。</li>
+        <li>點選「審核」，核對學生資料與報名的課程。</li>
+        <li>勾選要開通的科目與功能；日檢、韓檢另須勾選單字等級。</li>
+        <li>有模擬考的科目（雅思除外），請在「模考開放的回數」確認要開放哪幾回。</li>
+        <li>確認開通日期與課程結束日。課程結束日即為學生的使用期限，留空表示不限期。</li>
+        <li>點選「開通」，學生可立即使用；管理者會於事後檢查開通內容。</li>
+        <li>開通後可點選「預覽學生畫面」，確認學生看到的內容。</li>
+    </ol>
+</section>
+
+<section class="panel" id="faq">
+    <h2>六、學生常見問題</h2>
+    <dl>
+        <dt>忘記密碼怎麼辦？</dt>
+        <dd>在登入頁點選「忘記密碼？」，輸入電子郵件後收信重設，信中連結 1 小時內有效。專員也可在審核頁協助重設。</dd>
+        <dt>登入後看不到某個科目或功能？</dt>
+        <dd>請至學生審核頁確認：該科目與功能是否已勾選、是否已到開通日期、課程結束日是否已過。</dd>
+        <dt>使用期限在哪裡查看？</dt>
+        <dd>顯示於主頁的科目卡片下方，到期前 {{ soon }} 天內會提醒。未設定課程結束日者不顯示。</dd>
+        <dt>口說考試無法錄音？</dt>
+        <dd>瀏覽器詢問是否使用麥克風時，請點選「允許」，並在安靜的地方作答。</dd>
+        <dt>AI 批改次數用完了？</dt>
+        <dd>每月 1 日恢復。期間仍可作答模擬考，也可使用其他功能。</dd>
+        <dt>尚未報名的學生可以先試用嗎？</dt>
+        <dd>可先使用官網的免費迷你模考（www.tlc.tw/mock-test），共有多益、雅思、托福、日檢、韓檢五科，留下資料即可查看預估成績與解析。</dd>
+    </dl>
+</section>
+</div>
+{% endblock %}

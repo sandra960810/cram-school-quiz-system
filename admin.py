@@ -1043,6 +1043,16 @@ def home():
                            classes_today=classes_today, hello=hello, now=now, teacher=teacher, fmt=staff_hr.fmt)
 
 
+@bp.route('/ai-guide')
+@login_required
+def ai_guide():
+    """給各校區專員看的 AI學習系統功能介紹（2026-12-23 使用者要求）；次數限制直接讀設定，改了會跟著變。"""
+    import accounts
+    import ai_tutor
+    return render_template('admin/ai_guide.html', daily=ai_tutor.DAILY_LIMIT, monthly=ai_tutor.MONTHLY_LIMIT,
+                           practice=ai_tutor.PRACTICE_SIZE, soon=accounts.EXPIRY_SOON_DAYS)
+
+
 @bp.before_request
 def _editor_paused():
     """單字、題庫編輯先暫停：進去一律回到學生審核頁。"""
