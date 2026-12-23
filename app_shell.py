@@ -15,10 +15,11 @@ import html as htmllib
 import json
 import re
 
-from flask import request, url_for
+from flask import current_app, request, url_for
 from markupsafe import escape
 
 import exams
+import guide
 from icons import icon
 
 # 作答中、全螢幕固定版面的頁面：不加標題列與分頁列（避免作答時誤觸跳走）
@@ -207,6 +208,11 @@ def inject(resp):
     head = (early + f'<link rel="stylesheet" href="{url_for("static", filename="app_shell.css")}" data-app-shell>'
             f'<script>window.APP_SHELL={json.dumps(cfg)};</script>'
             f'<script src="{url_for("static", filename="app_shell.js")}" defer></script>')
+    if kind == 'student' and st is not None:   # 第一次操作的使用引導（guide.py）；出錯不能影響頁面
+        try:
+            head += guide.head_html(st, html, lambda f: url_for('static', filename=f))
+        except Exception:
+            current_app.logger.exception('使用引導插入失敗')
     html = _VIEWPORT_RE.sub(APP_VIEWPORT, html, count=1)
     if 'name="viewport"' not in html:
         html = html.replace('<head>', '<head>' + APP_VIEWPORT, 1)

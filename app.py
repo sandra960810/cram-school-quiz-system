@@ -1698,6 +1698,10 @@ staff_hr.register(app)
 import classes  # noqa: E402
 classes.register(app, db, dict(Student=Student))
 
+# AI學習系統第一次操作的使用引導（guide.py）：內容、看過沒有的紀錄；由 app_shell 插進學生端頁面
+import guide  # noqa: E402
+guide.register(app, db, accounts.current_student)
+
 # 手機版 APP 外殼（app_shell.py）：手機上學生端有固定標題列與分頁列、整個系統不縮放不晃動，電腦版不變
 import app_shell  # noqa: E402
 app_shell.register(app, db, Student)

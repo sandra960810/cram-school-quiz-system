@@ -1,0 +1,40 @@
+/* 第一次操作的使用引導（guide.py、guide.js） */
+.gd { position: fixed; inset: 0; z-index: 5000; font-family: var(--font); touch-action: none; overflow: hidden; }
+.gd [hidden] { display: none !important; }
+/* 圈起來的地方是亮的，外圍用同一個元素的外框變暗 */
+.gd-hole { position: absolute; border-radius: 16px; box-shadow: 0 0 0 3px var(--cta), 0 0 0 200vmax rgba(31, 29, 26, .62);
+           transition: left .22s ease, top .22s ease, width .22s ease, height .22s ease; }
+.gd.is-center { background: rgba(31, 29, 26, .62); }
+.gd.is-center .gd-hole { display: none; }
+.gd-card { position: absolute; width: min(360px, calc(100vw - 24px)); box-sizing: border-box; background: #fff; color: var(--ink);
+           border-radius: 18px; padding: 16px 18px 18px; box-shadow: var(--edge-pop); outline: none; }
+.gd-top { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.gd-n { font-size: 14px; font-weight: bold; color: var(--muted); }
+.gd-card h2 { margin: 6px 0 6px; font-size: 20px; line-height: 1.4; }
+.gd-card p { margin: 0 0 16px; font-size: 16px; line-height: 1.7; color: var(--ink); }
+.gd-act { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.gd-card button { font: inherit; font-size: 16px; cursor: pointer; border: 0; background: none; color: var(--muted); min-height: 44px; padding: 0 6px; }
+.gd-card .gd-skip { font-size: 15px; margin: -6px -4px -6px 0; }
+.gd-card .gd-off { font-size: 14px; margin-right: auto; text-decoration: underline; text-underline-offset: 3px; }
+.gd-card .gd-prev { padding: 0 18px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink); }
+.gd-card .gd-next { padding: 0 24px; border-radius: 999px; background: var(--cta); color: var(--primary); font-weight: bold; }
+.gd-card button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* 重看引導的按鈕 */
+.gd-help { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px 0 9px; margin-left: auto; border: 0; border-radius: 999px;
+           background: #fff; box-shadow: var(--edge); color: var(--muted); font: inherit; font-family: var(--font); font-size: 14px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+.gd-help:hover { color: var(--ink); }
+.gd-help .q { width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+.sys-brand .gd-help { margin-left: 0; }
+.sys-brand .sys-brand-tag { margin-left: auto; }
+.gd-help.is-icon { display: none; }
+@media (max-width: 760px) {
+    html.as-m .as-bar .gd-help.is-icon { display: inline-flex; flex: 0 0 40px; height: 40px; padding: 0; margin: 0; justify-content: center; background: none; box-shadow: none; }
+    html.as-m .as-bar .gd-help .q { width: 28px; height: 28px; font-size: 16px; background: #fff; box-shadow: var(--edge); }
+    html.as-m.as-has-bar .gd-help:not(.is-icon) { display: none; }
+    /* 滑卡、闖關頁沒有標題列：放在返回鍵那一排，只留問號 */
+    html.as-m .nav-row .gd-help { padding: 0 8px; }
+    html.as-m .nav-row .gd-help .t { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .gd-hole { transition: none; } }
+@media print { .gd, .gd-help { display: none !important; } }
