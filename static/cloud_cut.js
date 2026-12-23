@@ -137,7 +137,7 @@
     function pct(t) { return t / dur * 100 + '%'; }
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
     function btn(text, fn, cls) { var b = el('button', 'cx-btn sm ' + (cls || ''), text); b.type = 'button'; b.addEventListener('click', function (e) { e.stopPropagation(); fn(); }); return b; }
-    var ph = null;
+    var ph = null, wave = null;      // wave：智慧剪輯讀出來的音量圖
     function drawLine() {
         var w = scroll.clientWidth - 24, z = Math.pow(2, Number($('ec-zoom').value));
         line.textContent = ''; line.style.width = w * z + 'px';
@@ -150,6 +150,7 @@
             g.style.left = pct(B[i]); g.style.width = pct(B[i + 1] - B[i]); line.appendChild(g);
             if (i) { var h = el('div', 'ec-h'); h.style.left = pct(B[i]); h.dataset.k = i; h.title = '拖曳調整 ' + fmt(B[i]); line.appendChild(h); }
         });
+        if (wave) line.appendChild(wave);
         ph = el('div', 'ec-ph'); line.appendChild(ph); head();
     }
     function drawList() {
@@ -270,6 +271,58 @@
         else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); seek(Math.round(pos) + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1)); }
         else if (e.key.toLowerCase() === 's') cutHere();
     });
+
+    // ---- 智慧剪輯：依聲音找開頭、結尾、中間休息的空白，直接剪好（可復原、可再手動調整，儲存前都不影響學生）----
+    var smart = null, stop = false, sm = $('ec-smart-m'), gapSel = $('ec-gap'), src = $('ec-src'), auto = $('ec-auto'), stopBtn = $('ec-stop');
+    function tell(t, bad) { sm.textContent = t; sm.classList.toggle('bad', !!bad); }
+    var ERR = {
+        browser: '這個瀏覽器不支援智慧剪輯，請改用最新版的 Edge 或 Chrome。', file: '無法讀取這個檔案，請確認是影片檔（mp4、mov、mkv、webm）。',
+        noaudio: '這個檔案沒有聲音，無法偵測。', codec: '這個瀏覽器無法讀取這種聲音格式，請改用最新版的 Edge 或 Chrome。', cancel: '已取消偵測。'
+    };
+    function busy(on) {
+        stopBtn.hidden = !on; if (auto) auto.disabled = on;
+        if (src) { src.disabled = on; $('ec-pick').hidden = on; }
+    }
+    function drawWave() {
+        var n = Math.min(1500, smart.db.length), per = smart.db.length / n, c = document.createElement('canvas'), g = c.getContext('2d');
+        c.className = 'ec-wave'; c.width = n; c.height = 52; g.fillStyle = getComputedStyle(root).color;
+        for (var i = 0; i < n; i++) {
+            for (var m = -90, k = Math.floor(i * per); k < (i + 1) * per && k < smart.db.length; k++) if (smart.db[k] > m) m = smart.db[k];
+            var h = clamp((m + 60) / 50, 0, 1) * 52; g.fillRect(i, 52 - h, 1, h);
+        }
+        wave = c;
+    }
+    function applySmart() {
+        var r = window.SmartCut.detect(smart.db, smart.step, dur, Number(gapSel.value));
+        if (!r) { tell('分不出上課與空白的聲音，請改用手動剪輯。', true); draw(); return; }
+        if (!r.cuts.length) { tell('沒有找到需要剪掉的空白。'); draw(); return; }
+        play(false); preview = false; save();
+        var pts = [0, dur];
+        r.cuts.forEach(function (c) { c.forEach(function (x) { if (pts.indexOf(x) < 0) pts.push(x); }); });
+        B = pts.sort(function (a, b) { return a - b; });
+        S = B.slice(1).map(function (e, i) { return {keep: !r.cuts.some(function (c) { return c[0] <= B[i] && c[1] >= e; }), title: ''}; });
+        sel = Math.max(0, S.findIndex(function (x) { return x.keep; }));
+        var t = [], rest = r.gaps.reduce(function (a, c) { return a + c[1] - c[0]; }, 0);
+        if (r.head) t.push('開頭 ' + fmt(r.head));
+        if (r.gaps.length) t.push('中間 ' + r.gaps.length + ' 段共 ' + fmt(rest));
+        if (r.tail) t.push('結尾 ' + fmt(r.tail));
+        tell('已剪掉' + t.join('、') + '。請按「預覽剪輯結果」確認後再儲存；不滿意可按「復原」。');
+        say(''); draw(); seek(B[sel]);
+    }
+    function smartRun(from) {
+        if (!dur) { tell('影片尚未載入完成，請稍候再試。', true); return; }
+        stop = false; busy(true); tell('偵測中… 0%');
+        window.SmartCut.analyze(from, function (p) { tell('偵測中… ' + Math.floor(p * 100) + '%'); }, function (d) {
+            if (Math.abs(d - dur) > 3) { var e = new Error('dur'); e.code = 'dur'; e.d = d; throw e; }
+        }, function () { return stop; }).then(function (r) { smart = r; drawWave(); applySmart(); }).catch(function (e) {
+            tell(e.code === 'dur' ? '檔案長度（' + fmt(e.d) + '）和這支影片（' + fmt(dur) + '）不同，請選擇上傳到 YouTube 的同一個檔案。' : ERR[e.code] || '偵測失敗，請再試一次或改用手動剪輯。', e.code !== 'cancel');
+        }).then(function () { busy(false); if (src) src.value = ''; });
+    }
+    if (src) src.addEventListener('change', function () { if (src.files.length) smartRun(src.files[0]); });
+    if (auto) auto.addEventListener('click', function () { smartRun(root.dataset.file); });
+    stopBtn.addEventListener('click', function () { stop = true; });
+    gapSel.addEventListener('change', function () { if (smart && stopBtn.hidden) applySmart(); });      // 已讀過聲音：換長度直接重算
+
     form.addEventListener('submit', function (e) {
         var out = [];
         S.forEach(function (x, i) { if (x.keep) out.push({s: B[i], e: B[i + 1], title: x.title}); });

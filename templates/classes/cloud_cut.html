@@ -33,6 +33,15 @@
 .ec-row .tm button { min-width: 34px; padding: 4px 0; }
 .ec-row .acts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .ec-row .ttl { flex-basis: 100%; }
+.ec-smart { padding: 12px 16px; margin: 10px 0 14px; }
+.ec-smart-r { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+.ec-smart-r label { font-weight: normal; margin: 0; }
+.ec-smart select { width: auto; display: inline-block; padding: 6px 10px; }
+.ec-smart-n { font-size: 13px; margin-top: 6px; }
+#ec-smart-m { font-weight: bold; margin-top: 8px; }
+#ec-smart-m:empty { display: none; }
+#ec-smart-m.bad { color: var(--bad-ink); }
+.ec-wave { position: absolute; left: 0; top: 26px; width: 100%; height: 52px; opacity: .3; pointer-events: none; z-index: 1; }
 .ec-save { margin-top: 16px; }
 .ec-save label { display: block; font-weight: normal; margin: 6px 0; }
 .ec-msg { min-height: 20px; text-align: center; font-size: 14px; color: var(--bad-ink); margin: 4px 0; }
@@ -46,7 +55,7 @@
 }
 </style>{% endblock %}
 {% block body %}
-<div class="cx" id="ec" data-yt="{{ yt }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}" data-cuts="{{ cuts|tojson|forceescape }}" data-max="{{ max_segs }}"
+<div class="cx" id="ec" {% if not yt %}data-file="{{ url_for('cls.cloud_file_staff', vid=v.id) }}" {% endif %}data-yt="{{ yt }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}" data-cuts="{{ cuts|tojson|forceescape }}" data-max="{{ max_segs }}"
      data-title="{{ v.title or ('第 %d 單元' % v.ep) }}">
     <div class="ec-top">
         <div><h1 style="margin:0">{{ icon('scissors') }} 影片剪輯</h1>
@@ -54,6 +63,19 @@
         <a class="cx-btn sm" href="{{ url_for('cls.cloud_admin', series=v.series_id or '') }}#u{{ v.id }}">‹ 返回雲端課程</a>
     </div>
     <p class="cx-muted">把影片停在要剪的地方按「在這裡切開」，再刪除不要的段落。原始影片不會更動，隨時可以重新剪輯。</p>
+
+    <div class="cx-card ec-smart">
+        <div class="ec-smart-r">
+            <b>智慧剪輯</b>
+            <label>剪掉開頭、結尾，以及中間超過
+                <select id="ec-gap">{% for n in (1, 2, 3, 5, 10) %}<option value="{{ n * 60 }}" {{ 'selected' if n == 3 }}>{{ n }} 分鐘</option>{% endfor %}</select> 的空白</label>
+            {% if yt %}<label class="cx-btn dark sm" id="ec-pick">選擇原始影片檔<input type="file" id="ec-src" accept="video/*,audio/*,.mkv" hidden></label>
+            {% else %}<button type="button" class="cx-btn dark sm" id="ec-auto">開始偵測</button>{% endif %}
+            <button type="button" class="cx-btn sm" id="ec-stop" hidden>取消</button>
+        </div>
+        <div class="cx-muted ec-smart-n">{% if yt %}請選擇當初上傳到 YouTube 的同一個檔案；檔案只在這台電腦讀取，不會上傳。{% endif %}依聲音判斷，休息時有人聊天或播放音樂的段落偵測不到。</div>
+        <div id="ec-smart-m" role="status"></div>
+    </div>
 
     <div class="ec-stage">
         <div class="ec-view">{% if yt %}<div id="ec-yt"></div>{% else %}<video id="ec-file" controls playsinline preload="metadata" src="{{ url_for('cls.cloud_file_staff', vid=v.id) }}"></video>{% endif %}</div>
@@ -92,4 +114,5 @@
     </form>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='cloud_cut.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='smart_cut.js') }}"></script>
+<script src="{{ url_for('static', filename='cloud_cut.js') }}"></script>{% endblock %}
