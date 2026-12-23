@@ -10,7 +10,8 @@
 .ec-view iframe, .ec-view video, .ec-view #ec-yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .ec-bar { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
 .ec-bar .now { font: bold 22px/1.2 ui-monospace, Menlo, Consolas, monospace; width: 132px; min-height: 40px; text-align: center; padding: 4px 6px; }
-.ec-zoom { display: flex; gap: 6px; align-items: center; justify-content: flex-end; font-size: 13px; color: var(--muted); }
+.ec-zoom { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; font-size: 13px; color: var(--muted); }
+.ec-state { margin-right: auto; color: var(--ink); font-size: 14px; }
 .ec-zoom input { width: 120px; padding: 0; }
 .ec-scroll { overflow-x: auto; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin: 6px 0; }
 .ec-line { position: relative; height: 92px; min-width: 100%; user-select: none; -webkit-user-select: none; cursor: pointer; }
@@ -69,7 +70,7 @@
 }
 </style>{% endblock %}
 {% block body %}
-<div class="cx" id="ec" {% if not yt %}data-file="{{ url_for('cls.cloud_file_staff', vid=v.id) }}" {% endif %}data-yt="{{ yt }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}" data-cuts="{{ cuts|tojson|forceescape }}" data-max="{{ max_segs }}"
+<div class="cx" id="ec" {% if not yt %}data-file="{{ url_for('cls.cloud_file_staff', vid=v.id) }}" {% endif %}data-yt="{{ yt }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}" data-cuts="{{ cuts|tojson|forceescape }}" data-max="{{ max_segs }}"{% if request.args.get('view') %} data-view="1"{% endif %}
      data-title="{{ v.title or ('第 %d 單元' % v.ep) }}">
     <div class="ec-top">
         <div><h1 style="margin:0">{{ icon('scissors') }} 影片剪輯</h1>
@@ -107,7 +108,10 @@
         </div>
     </div>
 
-    <div class="ec-zoom"><label for="ec-zoom">放大時間軸</label><input type="range" id="ec-zoom" min="0" max="5" step="0.25" value="0"></div>
+    <div class="ec-zoom"><div class="ec-state" id="ec-state"><b>第 {{ v.ep }} 單元{% if v.title %}　{{ v.title }}{% endif %}</b>
+        {% if v.t0 or v.t1 or cuts %}<span class="cx-chip ok">已剪輯</span> 學生只看到 {{ tc(v.t0 or 0) }}～{{ tc(v.t1) if v.t1 else '最後' }}{% if cuts %}，中間剪掉 {{ cuts|length }} 段{% endif %}
+        {% else %}<span class="cx-chip">尚未剪輯</span> 學生看到整支影片{% endif %}</div>
+        <label for="ec-zoom">放大時間軸</label><input type="range" id="ec-zoom" min="0" max="5" step="0.25" value="0"></div>
     <div class="ec-scroll" id="ec-scroll"><div class="ec-line" id="ec-line"></div></div>
     <div class="ec-bar ec-cutbar">
         <button type="button" class="cx-btn go" id="ec-cut">{{ icon('scissors') }} 在這裡切開</button>

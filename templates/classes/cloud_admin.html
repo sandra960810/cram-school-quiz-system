@@ -206,14 +206,16 @@
     {% if vids|length > 1 %}<div class="cl-search"><input type="search" id="cl-q" placeholder="搜尋這門課的單元，例如：第3單元" autocomplete="off">
         <span class="cx-muted" id="cl-count"></span></div>{% endif %}
     {% for v in vids %}
+    {% set clipped = v.t0 or v.t1 or cuts_of(v) %}
     <div class="cl-row ca-unit {{ 'off' if not v.active and not v.draft }}" style="margin-bottom:8px" data-q="{{ search_text(v) }}" data-vid="{{ v.id }}" data-ep="{{ v.ep }}" id="u{{ v.id }}">
         <div class="ep">第<b>{{ v.ep }}</b>單元</div>
         <div class="m">
-            <div class="nm">{{ v.title or ('第 %d 單元' % v.ep) }}{% if v.teacher %} <span class="cx-muted" style="font-weight:normal;font-size:13px">{{ v.teacher }}</span>{% endif %} {% if not v.active %}<span class="cx-chip">{{ '尚未上架' if v.draft else '已下架' }}</span>{% endif %}</div>
+            <div class="nm">{{ v.title or ('第 %d 單元' % v.ep) }}{% if v.teacher %} <span class="cx-muted" style="font-weight:normal;font-size:13px">{{ v.teacher }}</span>{% endif %} {% if not v.active %}<span class="cx-chip">{{ '尚未上架' if v.draft else '已下架' }}</span>{% endif %}{% if clipped %} <span class="cx-chip ok">已剪輯</span>{% endif %}</div>
             <div class="meta">{% if v.kind == 'file' %}影片檔{% if v.fname %}「{{ v.fname }}」{% endif %} {{ '%.1f'|format((v.size or 0) / 1048576) }} MB{% else %}連結：{{ v.url }}{% endif %}{% if v.t0 or v.t1 %}・播放 {{ tc(v.t0) }}～{{ tc(v.t1) if v.t1 else '最後' }}{% endif %}{% if cuts_of(v) %}・中間剪掉 {{ cuts_of(v)|length }} 段{% endif %}・{{ views.get(v.id, 0) }} 人看過{% if v.handouts %}・講義 {{ v.handouts|length }} 份：{% for h in v.handouts %}<a href="{{ url_for('cls.cloud_handout_staff', vid=v.id, hid=h.id) }}">{{ h.name }}</a>{{ '、' if not loop.last }}{% endfor %}{% else %}・尚無講義{% if not ro %}（可拖曳講義到這一列）{% endif %}{% endif %}{% if v.note %}・{{ v.note }}{% endif %}</div>
         </div>
         <div class="acts">
-            <a class="cx-btn sm" target="_blank" rel="noopener" href="{{ url_for('cls.cloud_file_staff', vid=v.id) if v.kind == 'file' else v.url }}">{{ icon('eye') }} 預覽</a>
+            {% if clipped and can_cut(v) and not ro %}<a class="cx-btn sm" href="{{ url_for('cls.cloud_cut', vid=v.id, view=1) }}" title="播放剪輯後的結果">{{ icon('eye') }} 預覽</a>
+            {% else %}<a class="cx-btn sm" target="_blank" rel="noopener" href="{{ url_for('cls.cloud_file_staff', vid=v.id) if v.kind == 'file' else v.url }}">{{ icon('eye') }} 預覽</a>{% endif %}
             {% if not ro and can_cut(v) %}<a class="cx-btn sm" href="{{ url_for('cls.cloud_cut', vid=v.id) }}">{{ icon('scissors') }} 剪輯</a>{% endif %}
             {% if not ro and cur %}<label class="cx-btn sm ca-addh" title="可一次選多個檔案">＋ 講義<input type="file" multiple hidden></label>{% endif %}
             {% if not ro and cur and vids|length > 1 %}

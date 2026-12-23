@@ -1142,6 +1142,16 @@ with classes.Tx() as c:      # 還原，後面的檢查照原本的單元
         c.execute('UPDATE cloud_videos SET ep=? WHERE id=?', (ep, k))
 _cut()
 
+# 後台看得出哪個單元剪過（2026-12-23 使用者反映剪輯後看起來跟原本一樣）
+with classes.Tx() as c:
+    c.execute("UPDATE cloud_videos SET t0=1076, t1=11568, cuts='[[2000, 2300]]' WHERE id=?", (v1['id'],))
+_a, _b = body(amy.get(_ec)), body(amy.get(f"/admin/classes/cloud?series={v1['series_id']}"))
+check('已剪輯' in _a and '17:56～3:12:48' in _a and '中間剪掉 1 段' in _a and '尚未剪輯' not in _a, '剪輯頁：標出已剪輯與學生看到的範圍')
+check('已剪輯' in _b and _ec + '?view=1' in _b and 'data-view="1"' in body(amy.get(_ec + '?view=1')), '單元清單標「已剪輯」，預覽播的是剪輯結果')
+with classes.Tx() as c:
+    c.execute("UPDATE cloud_videos SET t0=0, t1=0, cuts='' WHERE id=?", (v1['id'],))
+check('尚未剪輯' in body(amy.get(_ec)), '剪輯頁：沒剪過的標「尚未剪輯」')
+
 # 先剪輯，再上架（2026-12-23 使用者要求）
 _sid = v1['series_id']
 _new = lambda **kw: amy.post('/admin/classes/cloud', data=dict(dict(csrf='tok-amy', action='add', series_id=_sid, ep='90', title='待剪輯影片', url='https://youtu.be/draft000001'), **kw))
