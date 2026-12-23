@@ -8,7 +8,7 @@
     // 和 UI.icon 一樣（模擬考作答頁沒有載入 ui.js，所以自己產生）
     const ic = (n) => /^[a-z-]+$/.test(n) ? `<svg class=ui-ic aria-hidden=true><use href=/static/icons.svg#i-${n}></use></svg>` : '';
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const NOTE = 'AI 老師的解釋可能有錯，以題庫解析和老師講解為準。';
+    const NOTE = 'AI 解釋可能有錯，以題庫解析和老師講解為準。';
 
     async function post(url, body) {
         let res, data;
@@ -52,18 +52,20 @@
         }));
     }
 
+    // 2026-12 使用者要求簡單一點：只顯示「為什麼錯」「下次這樣判斷」，小練習按了才出現
     function renderExplain(box, r, lang) {
         const la = lang ? ` lang="${esc(lang)}"` : '';
-        const sec = (iconName, title, text) => text ? `<div class="ai-sec"><div class="ai-h">${ic(iconName)} ${title}</div><div class="ai-t">${esc(text)}</div></div>` : '';
+        const row = (title, text) => text ? `<div class="ai-row"><b>${title}</b><span>${esc(text)}</span></div>` : '';
         box.innerHTML = `<div class="ai-card">
-            <div class="ai-top">${ic('bot')} <b>AI 老師解釋</b></div>
-            ${sec('x-circle', '您的答案為什麼不對', r.why_wrong)}
-            ${sec('check-circle', '正解的根據', r.why_right)}
-            ${sec('alert', '這題的陷阱', r.trap)}
-            ${sec('bulb', '下次這樣判斷', r.tip)}
-            ${drill(r.practice, la)}
+            ${row('為什麼錯', r.why)}
+            ${row('下次這樣判斷', r.tip)}
+            ${r.practice ? `<button class="ai-btn ai-more" data-sound="tap">${ic('target')} 再練一題</button>` : ''}
             <div class="ai-note">${NOTE}</div></div>`;
-        bindDrill(box, r.practice);
+        const more = box.querySelector('.ai-more');
+        if (more) more.addEventListener('click', () => {
+            more.outerHTML = drill(r.practice, la);
+            bindDrill(box, r.practice);
+        });
     }
 
     function mountSlot(slot) {
@@ -99,16 +101,13 @@
     }
 
     // ---------- 單字記憶法 ----------
+    // 2026-12 使用者要求簡單一點：只留一句口訣和一個例句
     function renderWord(box, r, lang) {
         const la = lang ? ` lang="${esc(lang)}"` : '';
-        const list = (arr, f) => (arr || []).length ? `<ul>${arr.map(f).join('')}</ul>` : '';
-        box.innerHTML = `<div class="ai-card ai-wordcard">
-            <div class="ai-top">${ic('bot')} <b>AI 記憶法</b></div>
-            ${r.mnemonic ? `<div class="ai-sec"><div class="ai-h">${ic('bulb')} 記憶口訣</div><div class="ai-t">${esc(r.mnemonic)}</div></div>` : ''}
-            ${r.roots ? `<div class="ai-sec"><div class="ai-h">${ic('puzzle')} 拆解</div><div class="ai-t">${esc(r.roots)}</div></div>` : ''}
-            ${(r.examples || []).length ? `<div class="ai-sec"><div class="ai-h">${ic('book-open')} 更多例句</div>${list(r.examples, e => `<li><span${la}>${esc(e.sentence)}</span> <button class="ai-say" data-say="${esc(e.sentence)}" data-sound="none" aria-label="播放例句">${ic('volume')}</button><br><small>${esc(e.zh)}</small></li>`)}</div>` : ''}
-            ${(r.collocations || []).length ? `<div class="ai-sec"><div class="ai-h">${ic('tag')} 常用搭配</div>${list(r.collocations, c => `<li><b${la}>${esc(c.phrase)}</b>　${esc(c.zh)}</li>`)}</div>` : ''}
-            ${(r.confusables || []).length ? `<div class="ai-sec"><div class="ai-h">${ic('alert')} 別搞混</div>${list(r.confusables, c => `<li><b${la}>${esc(c.word)}</b>：${esc(c.diff)}</li>`)}</div>` : ''}
+        const ex = r.example || {};
+        box.innerHTML = `<div class="ai-card">
+            ${r.mnemonic ? `<div class="ai-row"><b>口訣</b><span>${esc(r.mnemonic)}</span></div>` : ''}
+            ${ex.sentence ? `<div class="ai-row"><b>例句</b><span><span${la}>${esc(ex.sentence)}</span> <button class="ai-say" data-say="${esc(ex.sentence)}" data-sound="none" aria-label="播放例句">${ic('volume')}</button><br><small>${esc(ex.zh)}</small></span></div>` : ''}
             <div class="ai-note">AI 產生的內容可能有錯，以老師講解為準。</div></div>`;
         box.querySelectorAll('.ai-say').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); if (window.UI) UI.speak(b.dataset.say); }));
     }

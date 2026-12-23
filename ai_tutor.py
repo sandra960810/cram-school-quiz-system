@@ -6,7 +6,7 @@
 1. AI 解釋錯題 POST /api/ai/<學生id>/explain
    雅思聽力／閱讀成績頁與錯題本、日檢／韓檢模擬考檢討頁、背單字神器的成績頁，每一題答錯的下面有「問 AI 老師」。
    題目、選項、正解、學生答案、原文都由伺服器自己從題庫與作答紀錄找出來（不收前端傳的題目內容），
-   AI 依「這個學生選了什麼」解釋為什麼錯、正解為什麼對、下次怎麼判斷，再附一題同類型的小練習。
+   AI 依「這個學生選了什麼」各用一句話說為什麼錯、下次怎麼判斷，再附一題同類型的小練習（按了才出現）。
    同一題同一個錯誤答案的解釋大家共用（AiCache），第二個人按就不用再花錢、也是馬上出來。
 
 2. AI 弱點練習 /ai/<學生id>/practice
@@ -15,11 +15,11 @@
    作答後伺服器批改（AiPractice）。統計數字由程式算，不讓 AI 自己編。
 
 3. AI 學習報告 /ai/<學生id>/report
-   給家長與工作人員看：數字（學過幾個字、測驗成績…）由程式算好，AI 只負責寫評語、強弱項與兩週計畫。
+   給家長與工作人員看，一頁看完：成績走勢圖與最弱的三個題型由程式算好，AI 只寫一句診斷與兩週計畫。
    同一個學生同一個考試一天一份（重新產生會覆蓋）。
 
 4. AI 單字記憶法 POST /api/ai/<學生id>/word/<單字id>
-   單字卡上的「AI 記憶法」：記憶口訣、更多例句、常用搭配、容易混淆的字。同一個字大家共用。
+   單字卡上的「AI 記憶法」：一句口訣、一個例句。同一個字大家共用。
 
 費用控制：每個學生每天最多 DAILY_LIMIT 次真的呼叫 AI（用快取的不算）；工作人員登入時不限。
 頁面一定要保留「AI 產生的內容可能有錯，以老師講解為準」的提示。
@@ -513,23 +513,23 @@ def explain_payload(student, data):
     return None
 
 
+# 2026-12 使用者要求「AI 糾錯的內容太複雜，要簡單一點」：只留為什麼錯、下次怎麼判斷各一句，小練習收在按鈕裡。
 EXPLAIN_SCHEMA = _obj({
-    'why_wrong': {'type': 'string', 'description': '學生的答案為什麼錯（針對他實際寫／選的答案；空白就說明該怎麼找到答案），2–4 句'},
-    'why_right': {'type': 'string', 'description': '正解為什麼對，指出原文或規則的根據，2–4 句'},
-    'trap': {'type': 'string', 'description': '這題的陷阱或學生可能的誤解，1–2 句'},
-    'tip': {'type': 'string', 'description': '下次遇到同類題目的判斷方法，1–2 句'},
+    'why': {'type': 'string', 'description': '為什麼錯：一句話 45 字內，直接說學生的答案錯在哪、正解的關鍵根據（可引用原文幾個字）；空白就說答案在哪裡找'},
+    'tip': {'type': 'string', 'description': '下次遇到同類題目怎麼判斷：一句話 25 字內，不要重複 why 的內容'},
     'practice': _obj({
         'question': {'type': 'string', 'description': '一題同類型、考同一個觀念的新小題（自己寫，不要抄原題）'},
         'options': {'type': 'array', 'items': STR, 'description': '3 或 4 個選項'},
         'answer': {'type': 'integer', 'description': '正確選項的索引，從 0 開始'},
-        'explain': {'type': 'string', 'description': '這題小練習的解析，繁體中文 1–2 句'},
+        'explain': {'type': 'string', 'description': '這題小練習的解析，繁體中文一句話 30 字內'},
     }),
 })
 
 EXPLAIN_SYSTEM = COMMON_RULES + """
 Task: a student got one question wrong. Explain the mistake for THIS student's actual answer.
-- why_wrong: diagnose the specific wrong answer (e.g. heard a distractor that was later corrected, wrong word form, misspelling, confused NOT GIVEN with FALSE, mixed up similar kana).
-- why_right: show the evidence for the key, quoting the source text when it exists.
+- Be brief and plain: the student reads this on a phone. One sentence per field, no terminology, no greetings, no repeating the question.
+- why: name the specific mistake (e.g. heard a distractor that was later corrected, wrong word form, misspelling, confused NOT GIVEN with FALSE, mixed up similar kana) and the key evidence for the answer.
+- tip: one rule the student can apply next time.
 - practice: write ONE new short multiple-choice question that tests the same skill or the same word, with its own answer index (0-based) and explanation. Options in the target language.
 """
 
@@ -579,7 +579,7 @@ def weak_profile(student, exam):
     course = exam['course']
     prof = {'exam': exam['key'], 'exam_name': exam['name'], 'lang': exam.get('lang'),
             'stats': [], 'weak': [], 'examples': [], 'words': [], 'has_data': False,
-            'skills': [], 'vocab': None}
+            'skills': []}
 
     # ---- 單字：學了多少、不熟的字
     V, LP = _['Vocabulary'], _['LearningProgress']
@@ -599,7 +599,6 @@ def weak_profile(student, exam):
             unf += 1
             if len(weak_words) < 20:
                 weak_words.append(v)
-    prof['vocab'] = {'fam': fam, 'unf': unf}
     prof['stats'].append({'label': '學過的單字', 'value': fam + unf, 'unit': '字'})
     prof['stats'].append({'label': '熟／不熟', 'value': f'{fam}／{unf}', 'unit': ''})
     if fam + unf:
@@ -913,23 +912,22 @@ def make_practice(student, exam):
 # 3. AI 學習報告
 # ---------------------------------------------------------------------------
 
+# 2026-12 使用者反映報告「太不簡潔」，看過三個方案後選「B 保留走勢圖」：AI 只寫一句診斷和三個行動，
+# 弱點由程式算（top_weak），總評、做得好的地方、其他圖表都拿掉。
 REPORT_SCHEMA = _obj({
-    'headline': {'type': 'string', 'description': '一句話診斷：目前最關鍵的問題或狀態，20 字內，不要客套'},
-    'overview': {'type': 'string', 'description': '總評 1–2 句（60 字內），一定要引用一個具體數字'},
-    'strengths': {'type': 'array', 'items': STR, 'description': '做得好的地方 1–2 點，每點 25 字內並附數據；沒有就給空陣列'},
-    'weaknesses': {'type': 'array', 'items': STR, 'description': '最需要加強的 2–3 點，弱的排前面；每點 30 字內，寫出題型或單字和答對率等數字'},
+    'headline': {'type': 'string', 'description': '一句話診斷：目前的狀態與最關鍵的問題，20 字內，不要客套'},
     'plan': {'type': 'array', 'items': _obj({'when': STR, 'todo': STR}),
-             'description': '接下來兩週的 3 個具體行動（when 例如「第 1–3 天」），每項 30 字內、寫出做什麼與份量（例如「背單字神器只練不熟區，每天 20 題」）。只能建議網站上有的功能：單字庫滑卡、背單字神器、模擬考、錯題本、AI 弱點練習'},
+             'description': '接下來兩週的 3 個具體行動（when 例如「第 1–4 天」），每項 todo 15 字內、寫出做什麼與份量（例如「不熟的單字每天 20 題」）。只能建議網站上有的功能：單字庫滑卡、背單字神器、模擬考、錯題本、AI 弱點練習'},
 })
 
 REPORT_SYSTEM = COMMON_RULES + """
 Task: write a study progress report about one student for parents and cram-school staff.
 - Be concise and get straight to the point. Every sentence must carry information; no generic filler, greetings, or praise without evidence.
-- Use only the numbers in the data, and cite them (accuracy %, counts, weak question types, words). Do not invent scores, dates or activities.
-- Weaknesses: pick the 2-3 that matter most for the score (lowest accuracy with enough attempts first).
-- Actions must be concrete: which feature, what to practise, how much.
-- Refer to the student by the name given, at most once in the whole report; do not repeat it in every sentence.
-- If there is little data, say so in one sentence and give the first concrete steps.
+- Use only the numbers in the data. Do not invent scores, dates or activities.
+- The page already shows the score chart and the three weakest question types, so do not list numbers again; the headline names the single point that matters most for the score.
+- Actions must be concrete: which feature, what to practise, how much. Target the weakest areas first.
+- Do not write the student's name.
+- If there is little data, say so in the headline and give the first concrete steps.
 """
 
 
@@ -938,8 +936,6 @@ def make_report(student, exam):
     data, model = ask(student.id, REPORT_SYSTEM, f'學生：{student.display_name}\n' + profile_text(prof), REPORT_SCHEMA,
                       light=False)
     data['model'] = model
-    data['stats'] = prof['stats']
-    data['weak'] = [{'area': w['area'], 'detail': w['detail']} for w in prof['weak']]
     data['made_at'] = (datetime.utcnow() + timedelta(hours=8)).strftime('%Y/%m/%d %H:%M')
     return data
 
@@ -948,20 +944,17 @@ def make_report(student, exam):
 # 4. AI 單字記憶法
 # ---------------------------------------------------------------------------
 
+# 2026-12 使用者要求「AI 記憶法的內容太複雜，要簡單一點」：只留一句口訣和一個例句（字的組成、同家族的字在單字卡上已經有）
 WORD_SCHEMA = _obj({
-    'mnemonic': {'type': 'string', 'description': '幫台灣學生記住這個字的口訣或聯想（字根字首、諧音、拆字或畫面），繁體中文 1–2 句，要真的和字的拼法或讀音有關'},
-    'roots': {'type': 'string', 'description': '字根字首或漢字組成的說明；沒有就給空字串'},
-    'examples': {'type': 'array', 'items': _obj({'sentence': STR, 'zh': STR}),
-                 'description': '2 個新的例句（和課本例句不同、程度符合考試），附中文翻譯'},
-    'collocations': {'type': 'array', 'items': _obj({'phrase': STR, 'zh': STR}),
-                     'description': '2–3 個常用搭配詞'},
-    'confusables': {'type': 'array', 'items': _obj({'word': STR, 'diff': STR}),
-                    'description': '0–2 個容易混淆的字和差別（繁體中文）'},
+    'mnemonic': {'type': 'string', 'description': '幫台灣學生記住這個字的口訣或聯想（字根字首、諧音、拆字或畫面挑最好記的一種），繁體中文一句話 35 字內，要真的和字的拼法或讀音有關'},
+    'example': _obj({'sentence': {'type': 'string', 'description': '一個簡短的新例句（和課本例句不同、程度符合考試，英文 12 字內）'},
+                     'zh': {'type': 'string', 'description': '例句的中文翻譯'}}),
 })
 
 WORD_SYSTEM = COMMON_RULES + """
 Task: help a student remember one vocabulary item for the {exam} exam. Target language: {lang}.
 The mnemonic must be genuinely linked to the spelling, roots, kanji or sound of the word; never make up a false etymology.
+Be brief: one short sentence for the mnemonic, one short example. No extra explanation.
 """
 
 
@@ -1017,7 +1010,7 @@ def api_explain(student_id):
         res['model'] = model
         return res
     try:
-        res, hit = cached(p['cache'], student.id, 'explain', build)
+        res, hit = cached('v2:' + p['cache'], student.id, 'explain', build)   # v2：2026-12 精簡版，舊的長版不再顯示
     except RuntimeError as e:
         return _fail(str(e), 503)
     return jsonify({'ok': True, 'cached': hit, 'result': res})
@@ -1031,7 +1024,7 @@ def api_word(student_id, vocab_id):
         return _fail('找不到這個字', 404)
     exam = next((e for e in exams.EXAMS if e['course'] == v.category), exams.current_exam())
     try:
-        res, hit = cached(f'word:{v.category}:{v.word.lower()}', student.id, 'word',
+        res, hit = cached(f'word2:{v.category}:{v.word.lower()}', student.id, 'word',
                           lambda: make_word_help(student, v, exam))
     except RuntimeError as e:
         return _fail(str(e), 503)
@@ -1126,29 +1119,20 @@ def _tw(dt):
     return dt + timedelta(hours=8) if dt else None
 
 
-def chart_data(student, exam, prof):
-    """學習報告的圖表資料（全部由作答紀錄算，不靠 AI）：
-    vocab 單字熟／不熟／還沒學、trend 各科歷次答對率、skills 各題型答對率、activity 最近 8 週每週的學習量。"""
-    db, sid, course = _['db'], student.id, exam['course']
-    from sqlalchemy import func
-    V, LP = _['Vocabulary'], _['LearningProgress']
-    out = {'vocab': None, 'trend': [], 'skills': [], 'activity': None}
+def top_weak(prof, size=3):
+    """報告「要加強」：答對率低於 80% 的題型，最低的排前面（作答滿 5 題才算，題數太少不準）。"""
+    sk = [dict(s, pct=round(s['r'] * 100 / s['n'])) for s in prof['skills'] if s['n'] >= 5 and s['r'] / s['n'] < 0.8]
+    return sorted(sk, key=lambda s: s['r'] / s['n'])[:size]
 
-    # ---- 單字：字庫總數（同拼字算一個）、熟、不熟
-    total = (db.session.query(func.count(func.distinct(func.lower(V.word))))
-             .filter(V.category == course).scalar() or 0)
-    voc = prof.get('vocab') or {'fam': 0, 'unf': 0}
-    if total:
-        out['vocab'] = {'fam': voc['fam'], 'unf': voc['unf'], 'total': max(total, voc['fam'] + voc['unf'])}
 
-    # ---- 歷次答對率：series = {名稱: [(時間, 答對, 題數), …]}
-    series, events = {}, []
+def trend_data(student, exam):
+    """學習報告的走勢圖資料（由作答紀錄算，不靠 AI）：各科歷次答對率，[{name, points: [{at, ts, pct, r, n}]}]。"""
+    sid, course, out = student.id, exam['course'], []
+    series = {}      # {名稱: [(時間, 答對, 題數), …]}
 
     def add(name, when, r, n):
         if when and n:
             series.setdefault(name, []).append((_tw(when), r, n))
-        if when:
-            events.append(_tw(when))
 
     key = exam['key']
     if key == 'ielts':
@@ -1156,13 +1140,9 @@ def chart_data(student, exam, prof):
         for a in (A.query.filter_by(student_id=sid).filter(A.finished_at.isnot(None))
                   .filter(A.test_key.notin_(_['RETIRED_TEST_KEYS'])).order_by(A.finished_at).all()):
             add(f'模考{SECTION_ZH.get(a.section, a.section)}', a.finished_at, a.correct or 0, a.total or 0)
-        for Model in (_['WritingSubmission'], _['SpeakingSubmission']):
-            for sub in Model.query.filter_by(student_id=sid).all():
-                events.append(_tw(sub.submitted_at))
     elif key == 'jlpt':
         A = _['jlpt_mock']._['Attempt']
         for a in A.query.filter_by(student_id=sid).order_by(A.created_at).all():
-            events.append(_tw(a.created_at))
             for k, (r, n) in json.loads(a.kinds or '{}').items():
                 if n:
                     series.setdefault(f'模考{JLPT_KIND_ZH.get(k, k).split("（")[0]}', []).append((_tw(a.created_at), r, n))
@@ -1170,7 +1150,6 @@ def chart_data(student, exam, prof):
         A = _['topik_mock']._['Attempt']
         for a in A.query.filter_by(student_id=sid).order_by(A.created_at).all():
             if a.section == 'writing':
-                events.append(_tw(a.created_at))
                 continue
             add(f'模考{SECTION_ZH.get(a.section, a.section)}', a.created_at, a.correct or 0, a.total or 0)
     elif key == 'toeic':
@@ -1192,33 +1171,8 @@ def chart_data(student, exam, prof):
     order = ['模考聽力', '模考閱讀', '模考言語知識', '模考讀解', '模考聽解', '背單字神器']   # 顏色固定跟著科目，不跟著先後
     for name, pts in sorted(series.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 9)[:4]:
         pts = sorted(pts)[-12:]
-        out['trend'].append({'name': name, 'points': [
+        out.append({'name': name, 'points': [
             {'at': t.strftime('%m/%d'), 'ts': t.timestamp(), 'pct': round(r * 100 / n), 'r': r, 'n': n} for t, r, n in pts]})
-
-    # ---- 各題型答對率（低的排前面，最多 8 項）
-    sk = [s for s in prof.get('skills', []) if s['n']]
-    sk.sort(key=lambda s: s['r'] / s['n'])
-    out['skills'] = [dict(s, pct=round(s['r'] * 100 / s['n'])) for s in sk[:8]]
-
-    # ---- 最近 8 週：每週複習的單字數、完成的測驗／模考次數（台灣時間，週一開始）
-    today = (datetime.utcnow() + timedelta(hours=8)).date()
-    monday = today - timedelta(days=today.weekday())
-    starts = [monday - timedelta(weeks=i) for i in range(7, -1, -1)]
-    since = datetime.combine(starts[0], datetime.min.time()) - timedelta(hours=8)
-    words = [0] * 8
-    for (t,) in (db.session.query(LP.last_reviewed).join(V, V.id == LP.vocab_id)
-                 .filter(LP.student_id == sid, V.category == course, LP.last_reviewed >= since).all()):
-        i = (_tw(t).date() - starts[0]).days // 7
-        if 0 <= i < 8:
-            words[i] += 1
-    tests = [0] * 8
-    for t in events:
-        if t:
-            i = (t.date() - starts[0]).days // 7
-            if 0 <= i < 8:
-                tests[i] += 1
-    if any(words) or any(tests):
-        out['activity'] = {'weeks': [d.strftime('%m/%d') for d in starts], 'words': words, 'tests': tests}
     return out
 
 
@@ -1251,8 +1205,10 @@ def report_page(student_id):
     if report:
         report = _fix_name(report, student.name, student.display_name)
     prof = weak_profile(student, exam)
-    charts = report_charts.render_all(chart_data(student, exam, prof))
-    return render_template('ai_report.html', student=student, report=report, prof=prof, charts=charts,
+    trend = trend_data(student, exam)
+    return render_template('ai_report.html', student=student, report=report, weak=top_weak(prof),
+                           has_skills=bool(prof['skills']), trend=report_charts.trend_lines(trend),
+                           trend_small=report_charts.trend_lines(trend, small=True),
                            ai_ready=writing_bank.ai_ready(), ai_label=writing_bank.ai_label(),
                            left=monthly_left(student.id, 'report'))
 

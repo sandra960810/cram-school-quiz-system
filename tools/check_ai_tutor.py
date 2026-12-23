@@ -45,9 +45,8 @@ calls = []
 def fake_ask_json(system, message, schema, effort='high', light=False):
     calls.append({'system': system, 'message': message, 'schema': schema, 'effort': effort, 'light': light})
     props = schema['properties']
-    if 'why_wrong' in props:
-        return {'why_wrong': '你把被否定的選項當成答案。', 'why_right': '原文明確說是另一個。',
-                'trap': '先說一個再更正。', 'tip': '聽到 but 要小心。',
+    if 'why' in props:
+        return {'why': '你把被否定的選項當成答案，原文說的是另一個。', 'tip': '聽到 but 要小心。',
                 'practice': {'question': 'Pick the odd one.', 'options': ['a', 'b', 'c'], 'answer': 2,
                              'explain': '因為 c。'}}, 'fake-model'
     if 'questions' in props:
@@ -60,12 +59,9 @@ def fake_ask_json(system, message, schema, effort='high', light=False):
                    'explain': ''})   # 不合格：會被丟掉
         return {'focus': '針對是非題和不熟的單字。', 'questions': qs}, 'fake-model'
     if 'headline' in props:
-        return {'headline': '穩定進步中', 'overview': '這是總覽。', 'strengths': ['單字量增加'],
-                'weaknesses': ['是非題'], 'plan': [{'when': '第 1–3 天', 'todo': '做 AI 弱點練習'}],
-                'parent_note': '請多鼓勵。'}, 'fake-model'
+        return {'headline': '穩定進步中', 'plan': [{'when': '第 1–3 天', 'todo': '做 AI 弱點練習'}]}, 'fake-model'
     if 'mnemonic' in props:
-        return {'mnemonic': '口訣', 'roots': '字根', 'examples': [{'sentence': 'Example one.', 'zh': '例一'}],
-                'collocations': [{'phrase': 'make a ~', 'zh': '做'}], 'confusables': []}, 'fake-model'
+        return {'mnemonic': '口訣', 'example': {'sentence': 'Example one.', 'zh': '例一'}}, 'fake-model'
     raise AssertionError('沒見過的 schema')
 
 
@@ -241,13 +237,28 @@ check(r.status_code == 200, '產生報告成功')
 html = client.get(f'/ai/{SID}/report?exam=ielts').get_data(as_text=True)
 if not REAL:
     check('穩定進步中' in html and '第 1–3 天' in html, '報告頁顯示 AI 寫的內容')
-    check('給家長的話' not in html and '請多鼓勵' not in html and 'parent_note' not in json.dumps(calls[-1]['schema']),
-          '報告不再有「給家長的話」（舊報告存的也不顯示）')
-check('學過的單字' in html and '列印' in html, '報告頁有程式算的數據與列印按鈕')
-check('單字進度' in html and '各題型答對率' in html and '歷次答對率變化' in html and '最近 8 週學習量' in html,
-      '報告頁有四張圖表（或沒資料時的說明）')
-check(html.count('<svg class="donut"') + html.count('ch-empty') >= 1 and 'class="trend"' in html,
-      '有作答紀錄時畫出折線圖')
+    check(set(calls[-1]['schema']['properties']) == {'headline', 'plan'}, 'AI 只寫一句診斷與兩週計畫')
+check('歷次答對率' in html and '要加強' in html and '接下來兩週' in html and '列印' in html, '報告頁有走勢圖、要加強、兩週計畫與列印')
+check('單字進度' not in html and '最近 8 週學習量' not in html and '學習數據' not in html and '做得好的地方' not in html,
+      '精簡版：其他圖表與總評不再出現')
+check(html.count('class="trend"') == 2, '走勢圖有電腦版與手機版兩種尺寸')
+# 以前產生的長版報告照樣打得開，只顯示診斷與計畫
+with site.app.app_context():
+    row = ai_tutor._['AiCache'].query.filter(ai_tutor._['AiCache'].key.like(f'report:{SID}:ielts:%')).first()
+    keep = row.result
+    row.result = json.dumps({'headline': '舊診斷', 'overview': '舊總評', 'strengths': ['舊強項'], 'weaknesses': ['舊弱項'],
+                             'plan': [{'when': '第 1 天', 'todo': '舊計畫'}], 'parent_note': '請多鼓勵', 'model': 'x',
+                             'made_at': '2026/12/01 10:00'}, ensure_ascii=False)
+    site.db.session.commit()
+old = client.get(f'/ai/{SID}/report?exam=ielts').get_data(as_text=True)
+check('舊診斷' in old and '舊計畫' in old and '舊總評' not in old and '舊強項' not in old and '請多鼓勵' not in old,
+      '舊的長版報告只顯示診斷與計畫')
+with site.app.app_context():
+    ai_tutor._['AiCache'].query.filter(ai_tutor._['AiCache'].key.like(f'report:{SID}:ielts:%')).first().result = keep
+    site.db.session.commit()
+weak = ai_tutor.top_weak({'skills': [{'label': 'a', 'r': 1, 'n': 2}, {'label': 'b', 'r': 9, 'n': 10}, {'label': 'c', 'r': 5, 'n': 10},
+                                     {'label': 'd', 'r': 3, 'n': 10}, {'label': 'e', 'r': 7, 'n': 10}, {'label': 'f', 'r': 6, 'n': 10}]})
+check([w['label'] for w in weak] == ['d', 'c', 'f'], '要加強：低於 80%、滿 5 題，最低的三項排前面')
 if not REAL:
     with site.app.app_context():
         dn = site.db.session.get(site.Student, SID).display_name
@@ -258,13 +269,9 @@ if not REAL:
 import report_charts  # noqa: E402
 check(ai_tutor._fix_name({'a': ['王小明同學很棒']}, '王小明', '測試帳號') == {'a': ['測試帳號同學很棒']},
       '舊報告裡的舊名字顯示時換成現在的名稱')
-empty = report_charts.render_all({})
-check(all(v is None for v in empty.values()), '沒有資料時四張圖都顯示空白說明')
-demo = report_charts.render_all({'vocab': {'fam': 3, 'unf': 1, 'total': 10},
-                                 'trend': [{'name': '模考聽力', 'points': [{'at': '12/01', 'ts': 1, 'pct': 50, 'r': 5, 'n': 10}]}],
-                                 'skills': [{'label': '聽力・填空', 'r': 1, 'n': 2, 'pct': 50}],
-                                 'activity': {'weeks': ['11/30'] * 8, 'words': [0] * 7 + [4], 'tests': [1] + [0] * 7}})
-check(all(demo.values()) and '75%' in demo['vocab'] and '40%' in demo['vocab'] and '50%' in demo['trend'], '圖表畫得出來、數字正確')
+check(report_charts.trend_lines([]) is None, '沒有資料時走勢圖顯示空白說明')
+demo = report_charts.trend_lines([{'name': '模考聽力', 'points': [{'at': '12/01', 'ts': 1, 'pct': 50, 'r': 5, 'n': 10}]}])
+check('50%' in demo and '模考聽力' in demo, '走勢圖畫得出來、數字正確')
 
 print('8. AI 單字記憶法')
 calls.clear()

@@ -218,6 +218,7 @@
         .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
             padding: 4px 16px calc(20px + env(safe-area-inset-bottom)); }
         .sheet-body .roots, .sheet-body .conj, .sheet-body .ai-word { margin-top: 14px; }
+        .sheet-body.only-ai > :not(.ai-word) { display: none !important; }
         .sheet-body .root-cards { margin-top: 18px; }
         /* 電腦上面板改在畫面中間 */
         @media (min-width: 761px) { .sheet { align-items: center; } .sheet-panel { border-radius: 18px; max-height: 80%; } }
@@ -277,7 +278,7 @@
                 {% endif %}
                 <!-- AI 記憶法（ai_tutor.py）：按了才問 AI，同一個字大家共用同一份 -->
                 <div class="ai-word" id="ai-word">
-                    <button class="ai-btn" id="ai-word-btn" data-sound="tap" onclick="showAiWord()">{{ icon('bot') }} AI 記憶法・更多例句</button>
+                    <button class="ai-btn" id="ai-word-btn" data-sound="tap" onclick="showAiWord()">{{ icon('bot') }} AI 記憶法</button>
                     <div id="ai-word-out"></div>
                 </div>
                 <div id="fav-toast" class="toast"></div>
@@ -391,6 +392,7 @@
         document.getElementById('sheet-title').innerText = currentWord.word;
         document.getElementById('more-sheet').hidden = false;
         const body = document.getElementById('sheet-body');
+        body.classList.toggle('only-ai', target === 'ai-word');   // 按「AI 記憶法」時面板只放記憶法，不用往下找
         body.scrollTop = 0;
         const t = target && document.getElementById(target);
         if (t && !t.hidden) body.scrollTop = t.offsetTop - body.offsetTop - 8;
