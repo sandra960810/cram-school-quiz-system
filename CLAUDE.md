@@ -652,7 +652,8 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 **同一天使用者要求「要圖文結合，很像使用者引導那樣」**：每個功能一張系統實際畫面（四周變暗、橘框圈出按鈕、黑底編號），下面是同編號的說明；開通步驟也是。
 **文字要少**（使用者看了第一版圖文說「字太多，說明簡單一點」）：每個編號只寫一句短語，不要再加補充說明。
 圖在 `static/images/staff_guide/`，由 `python tools/make_staff_guide_shots.py`（可加名稱只做幾張）在暫存資料庫上用示範學生自動截圖，不碰真的資料、不呼叫真的 AI；要圈的地方與順序在那支程式的 `SHOTS`，要和樣板的說明順序一致。
-**學生端功能、畫面、模考回數、單字數或開通流程有變動時要一起改這一頁並重做相關的圖**，改完跑 `python tools/check_staff_ai_guide.py`。
+**學生端其他功能另外一頁**（同一天使用者要求「學生端的其他功能另外寫一個」）：側邊選單「選課・上課介紹」`/admin/class-guide`（`templates/admin/class_guide.html`）：課程、課堂資訊、雲端補課、校區課表、停課公告、選課系統、雲端課程、方案、扣課紀錄、請假、扣堂規則、常見問題；版面與巨集和 AI 那頁共用（`_guide_m.html`、`_guide_css.html`），圖是 `cls_` 開頭（暫存 classes.db、老師用示範名稱），堂數與天數讀 `classes.py` 的設定；學生端尚未全部開放時頁面自動註明。
+**學生端功能、畫面、模考回數、單字數或開通流程有變動時要一起改這兩頁並重做相關的圖**，改完跑 `python tools/check_staff_ai_guide.py`。
 
 ## 建構式字彙：字根字首（word_roots.py）
 

@@ -5,82 +5,9 @@
    圖由 tools/make_staff_guide_shots.py 產生（static/images/staff_guide/），編號順序要和那支程式的 SHOTS 一致。
    使用者接著說「字太多，說明簡單一點」：每個編號只寫一句短語，不要再加長說明、補充條列。
    系統功能、回數、次數限制有變動時，這一頁要一起改，並跑 python tools/check_staff_ai_guide.py #}
-{% macro shot(name, w, h, alt) %}<img src="{{ url_for('static', filename='images/staff_guide/' ~ name ~ '.webp') }}" width="{{ w }}" height="{{ h }}" alt="{{ alt }}">{% endmacro %}
-{% macro step(name, h, title, items) %}
-<article class="gs">
-    <h3>{{ title }}</h3>
-    {{ shot(name, 780, h, title ~ '的實際畫面') }}
-    <ol class="num">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ol>
-</article>
-{% endmacro %}
-{% block head %}<style>
-.ag { max-width: 980px; }
-.ag .hero { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
-.ag .hero > div { flex: 1 1 320px; }
-.ag .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-.ag .toc a { padding: 9px 14px; border-radius: 999px; background: #fff; box-shadow: var(--edge); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: bold; }
-.ag .panel { scroll-margin-top: 76px; }
-.ag .panel h2 { font-size: 20px; margin: 0 0 10px; }
-.ag h3 { font-size: 16px; margin: 18px 0 4px; }
-.ag ul, .ag ol { margin: 0; padding-left: 22px; line-height: 1.75; font-size: 15px; }
-.ag li { margin: 3px 0; }
-.ag table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.6; }
-.ag th, .ag td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
-.ag th { font-size: 13px; color: var(--muted); }
-.ag td:first-child { font-weight: bold; }
-.ag dl { margin: 0; font-size: 15px; line-height: 1.7; }
-.ag dt { font-weight: bold; margin-top: 12px; }
-.ag dt:first-child { margin-top: 0; }
-.ag dd { margin: 2px 0 0; }
-.ag .gs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px 26px; align-items: start; }
-.ag .gs img, .ag .wide img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: var(--edge); }
-.ag .gs h3, .ag .wide h3 { margin: 0 0 8px; font-size: 17px; }
-.ag ol.num { list-style: none; padding: 0; margin-top: 12px; counter-reset: n; font-size: 15px; line-height: 24px; }
-.ag ol.num li { counter-increment: n; display: flex; gap: 8px; margin: 0 0 7px; }
-.ag ol.num li::before { content: counter(n); flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 13px; font-weight: bold; text-align: center; }
-.ag .wide { margin-top: 26px; }
-.ag .wide ol.num { display: flex; flex-wrap: wrap; gap: 4px 26px; }
-.ag .wide p { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); }
-.ag .sample { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
-@media (max-width: 1100px) { .ag .gs-grid { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 700px) {
-    .ag .gs-grid { gap: 26px 14px; }
-    .ag .gs h3 { font-size: 15px; }
-    .ag .gs ol.num { font-size: 14px; }
-    .ag tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
-    .ag thead { display: none; }
-    .ag td { display: block; border: 0; padding: 1px 0; }
-    .ag td[data-l]::before { content: attr(data-l) '：'; color: var(--muted); }
-}
-@page { size: A4; margin: 11mm; }
-@media print {
-    .side, .mbar, .side-mask, .no-print, .flash { display: none !important; }
-    body, .main { margin: 0 !important; padding: 0 !important; background: #fff; }
-    .ag { max-width: none; }
-    .ag .panel { box-shadow: none; border-radius: 0; padding: 0; margin: 0 0 9px; }
-    .ag .hero { box-shadow: none; padding: 0 0 8px; margin-bottom: 12px; border-bottom: 2px solid #222; border-radius: 0; background: none; }
-    .ag h2, .ag h3 { break-after: avoid; }
-    .ag li, .ag tr, .ag dt, .ag dd { break-inside: avoid; }
-    .ag dt { break-after: avoid; }
-    .ag ul, .ag ol, .ag table, .ag dl { font-size: 12px; line-height: 1.5; }
-    .ag li { margin: 1px 0; }
-    .ag th, .ag td { padding: 4px 8px; }
-    .ag .panel h2 { font-size: 17px; margin: 0 0 5px; }
-    .ag h3 { font-size: 14px; margin: 7px 0 2px; }
-    .ag dt { margin-top: 6px; }
-    .ag .gs-grid { grid-template-columns: repeat(4, 1fr); gap: 14px 14px; }
-    .ag .gs, .ag .wide { break-inside: avoid; }
-    .ag .wide { margin-top: 12px; }
-    .ag .wide img { max-width: 118mm; }
-    .ag .gs h3, .ag .wide h3 { font-size: 13px; margin: 0 0 4px; }
-    .ag ol.num { font-size: 11.5px; line-height: 17px; margin-top: 6px; }
-    .ag ol.num li { margin: 0 0 3px; gap: 5px; }
-    .ag ol.num li::before { flex-basis: 17px; height: 17px; font-size: 11px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-    .ag .wide p { font-size: 11.5px; margin: 3px 0 0; }
-    .ag .gs img, .ag .wide img { box-shadow: none; border: 1px solid var(--line); border-radius: 8px; }
-    .ag .sample { font-size: 11px; margin: 0 0 8px; }
-}
-</style>{% endblock %}
+{% import 'admin/_guide_m.html' as g with context %}
+{% set shot, step = g.shot, g.step %}
+{% block head %}{% include 'admin/_guide_css.html' %}{% endblock %}
 {% block body %}
 <div class="ag">
 <div class="hero">

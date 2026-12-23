@@ -1,4 +1,4 @@
-"""檢查給各校區專員看的「AI學習系統功能介紹」（/admin/ai-guide）。
+"""檢查給各校區專員看的「AI學習系統功能介紹」（/admin/ai-guide）與「選課・上課功能介紹」（/admin/class-guide）。
 
 用法：python tools/check_staff_ai_guide.py
 
@@ -22,6 +22,17 @@ tmp = tempfile.mkdtemp(prefix='ai_guide_check_')
 if os.path.exists('instance/quiz.db'):
     shutil.copy('instance/quiz.db', os.path.join(tmp, 'quiz.db'))
 os.environ['QUIZ_DB_URI'] = 'sqlite:///' + os.path.join(tmp, 'quiz.db').replace('\\', '/')
+
+import classes  # noqa: E402
+_register = classes.register
+
+
+def _reg(a, d, deps):       # 排課選課的資料庫也用暫存的
+    classes.db_path = lambda: os.path.join(tmp, 'classes.db')
+    _register(a, d, deps)
+
+
+classes.register = _reg
 
 import app as site  # noqa: E402
 import accounts  # noqa: E402
@@ -102,8 +113,21 @@ check(f'每日 {ai_tutor.DAILY_LIMIT} 次' in html and f'每月 {ai_tutor.MONTHL
 check(f'到期前 {accounts.EXPIRY_SOON_DAYS} 天' in html, '使用期限提醒天數')
 
 print('圖文說明')
+check(app.test_client().get('/admin/class-guide').status_code == 302, '選課・上課介紹：沒登入會導到登入頁')
+check(client_as('teacher').get('/admin/class-guide').status_code == 302, '選課・上課介紹：教師導回首頁')
+for name in ('admin', 'staff', 'viewer'):
+    r = client_as(name).get('/admin/class-guide')
+    cg = r.get_data(as_text=True)
+    check(r.status_code == 200 and '選課・上課介紹</a>' in cg, f'選課・上課介紹：{name} 看得到，側邊選單有入口')
+check(f'前 {classes.FREE_PREVIEW_SEC // 60} 分鐘免費' in cg and f'{classes.CLOUD_HOURS} 小時內' in cg and f'{classes.MAKEUP_BACK} 天內' in cg,
+      '選課・上課介紹：試看、觀看時限、補課天數和設定一致')
+check(classes.CLOUD_COST_BY_GROUP == {'日文': 2, '韓文': 2} and classes.MAKEUP_RATIO == 0.5, '選課・上課介紹：雲端扣堂、補課期間的文字和設定一致')
+check('尚未全面開放' in cg, '學生端尚未開放時有註明')
+classes.set_open(True)
+check('尚未全面開放' not in client_as('staff').get('/admin/class-guide').get_data(as_text=True), '開放後不再顯示尚未開放')
+html += cg
 pics = re.findall(r'<img src="/static/(images/staff_guide/[^"?]+)[^"]*" width="(\d+)" height="(\d+)"', html)
-check(len(pics) >= 19, f'每個功能都有圖（{len(pics)} 張）')
+check(len(pics) >= 31, f'每個功能都有圖（{len(pics)} 張）')
 for path, w, h in pics:
     f = os.path.join('static', path)
     ok = os.path.exists(f)
