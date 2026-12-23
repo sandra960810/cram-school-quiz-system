@@ -70,14 +70,7 @@
         <p>請選擇科目開始練習</p>
     </div>
 
-    {# 排課選課（2026-12 使用者要求新的排課選課扣課系統）：我的方案、每科剩餘堂數、本週課表、選課、雲端補課 #}
-    {% if cls_open() %}{% set cls_l = cls_learner_of(student) %}
-    <div class="report-box cls-box">
-        <div class="rb-head"><span class="rb-ic">{{ icon('calendar') }}</span>
-            <div><div class="rb-title">我的課程</div><div class="rb-sub">{% if cls_l %}本週課表、剩餘堂數、選課、缺課改看雲端補課{% else %}查看方案、選課與上課紀錄{% endif %}</div></div></div>
-        <div class="rb-links"><a href="{{ url_for('cls.my_classes', student_id=student.id) }}" data-sound="tap">進入我的課程</a></div>
-    </div>{% endif %}
-
+    {# 「我的課程」卡片 2026-12-23 使用者要求拿掉：上方（手機在下方）分頁列已有「課程」，不要加回來 #}
     {% set report_cards = cards | selectattr('allowed') | rejectattr('placeholder') | list %}
     {% if report_cards %}
     <div class="report-box">
