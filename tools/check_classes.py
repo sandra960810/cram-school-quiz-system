@@ -1116,6 +1116,37 @@ with classes.Tx() as c:      # 還原，後面的檢查照原本的單元
         c.execute('UPDATE cloud_videos SET ep=? WHERE id=?', (ep, k))
 _cut()
 
+# 先剪輯，再上架（2026-12-23 使用者要求）
+_sid = v1['series_id']
+_new = lambda **kw: amy.post('/admin/classes/cloud', data=dict(dict(csrf='tok-amy', action='add', series_id=_sid, ep='90', title='待剪輯影片', url='https://youtu.be/draft000001'), **kw))
+_stu_sees = lambda t: t in body(stu.get(f'/classes/{st_id}/cloud/c/{_sid}'))
+_r = _new(draft='1')
+_d = dict(q1("SELECT * FROM cloud_videos WHERE title='待剪輯影片'"))
+_dc = f"/admin/classes/cloud/{_d['id']}/cut"
+check((_d['active'], _d['draft']) == (0, 1) and _r.headers['Location'].endswith(_dc), '先不上架：存成尚未上架，直接進剪輯頁')
+check(not _stu_sees('待剪輯影片') and stu.get(f"/classes/{st_id}/cloud/{_d['id']}").status_code == 404, '尚未上架的單元學生看不到、打不開')
+check('儲存並上架' in body(amy.get(_dc)) and '儲存並上架' not in body(amy.get(_ec)) and '尚未上架' in body(amy.get(f'/admin/classes/cloud?series={_sid}')), '尚未上架的單元才有「儲存並上架」')
+_dp = lambda **kw: amy.post(_dc, data=dict(dict(csrf='tok-amy', mode='one', dur=1800, segs=json.dumps([dict(s=323, e=900), dict(s=1000, e=1800)])), **kw))
+_dp()
+check(_row(_d['id'])['active'] == 0 and _row(_d['id'])['t0'] == 323, '僅儲存：剪輯記下來，仍未上架')
+_dp(mode='many', publish='1')
+_ds = q("SELECT * FROM cloud_videos WHERE title LIKE '待剪輯影片%'")
+check(len(_ds) == 2 and all((r['active'], r['draft']) == (1, 0) for r in _ds) and _stu_sees('待剪輯影片（2）'), '儲存並上架：分出來的單元一起上架，學生看得到')
+_new(draft='1', title='第二支待剪輯', url='https://youtu.be/draft000002')
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='toggle', id=_ds[0]['id'], series_id=_sid))
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='publish_drafts', series_id=_sid))
+check(q1("SELECT active FROM cloud_videos WHERE title='第二支待剪輯'")['active'] == 1 and _row(_ds[0]['id'])['active'] == 0, '全部上架：只上架尚未上架的，自己下架的不動')
+_new(title='直接上架影片', url='https://youtu.be/draft000003')
+check(q1("SELECT active FROM cloud_videos WHERE title='直接上架影片'")['active'] == 1, '直接上架照舊')
+_keep_yt, classes.youtube_playlist = classes.youtube_playlist, lambda _l: ('清單', [('draft000004', '清單待剪輯')])
+_new(draft='1', url='https://www.youtube.com/playlist?list=PLabcdefghijklmnop')
+classes.youtube_playlist = _keep_yt
+check(tuple(q1("SELECT active, draft FROM cloud_videos WHERE title='清單待剪輯'")) == (0, 1), '播放清單也能先不上架')
+with classes.Tx() as c:      # 還原，後面的檢查照原本的單元
+    c.execute("DELETE FROM cloud_videos WHERE url LIKE '%draft00000%'")
+    for k, ep in _old.items():
+        c.execute('UPDATE cloud_videos SET ep=? WHERE id=?', (ep, k))
+
 print('舊系統的選單：教務設定、學員管理、出缺管理、系統設定')
 r = amy.get('/admin/classes')
 # 停課管理把「補課建立」（全校停課・延長期限）併進來，兩種情況都有說明（2026-12-15 使用者要求）
