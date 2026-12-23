@@ -193,6 +193,13 @@
     const hasZh = (s) => /[一-鿿]/.test(s || '');
     const say = (text, slow) => UI.speak(text, slow ? { rate: 0.6 } : undefined);
     const sayOf = (q) => q.say || q.word;   // 日文唸假名讀音
+    // 聽寫題一出現就自動播放；瀏覽器擋住時，學生下一次點畫面（例如點輸入框）就播
+    function autoSay(q) {
+        // setTimeout：等這一次點擊處理完再掛，否則會被同一個 click 用掉
+        UI.speak(sayOf(q), { onblocked: () => setTimeout(() => document.addEventListener('click', () => {
+            if (QUESTIONS[idx] === q && !answered) autoSay(q);
+        }, { once: true }), 0) });
+    }
     const readingOf = (q) => q.reading ? `<span class="w-reading" lang="ja">${esc(q.reading)}</span>` : '';
 
     // 底線提示：mask 是 "a____ ___-__" 這種格式，_ 是要打的字母，其他（第一個字母、空白、連字號）照原樣顯示
@@ -234,7 +241,9 @@
                 ${counts.dictate ? '<p style="color:var(--muted);font-size:14px;margin:0 0 14px">{{ icon('headphones') }} 有聽寫題，請開聲音</p>' : ''}
                 <button class="btn next" id="go">開始</button>
             </div>`;
+        UI.preloadSpeech(QUESTIONS.filter(q => q.type === 'dictate').map(sayOf));
         document.getElementById('go').addEventListener('click', () => {
+            if (counts.dictate) UI.unlockSpeech();   // 要在 click 裡直接呼叫，iPhone 之後才准自動播放
             document.getElementById('progress').hidden = false;
             next();
         });
@@ -294,7 +303,7 @@
         if (play) play.addEventListener('click', () => say(sayOf(q)));
         const slow = document.getElementById('play-slow');
         if (slow) slow.addEventListener('click', () => say(sayOf(q), true));
-        if (q.type === 'dictate') setTimeout(() => say(sayOf(q)), 250);
+        if (q.type === 'dictate') autoSay(q);   // 不要用 setTimeout 延後：iPhone 會當成不是點擊觸發而擋下
 
         const ans = document.getElementById('ans');
         if (ans) {
