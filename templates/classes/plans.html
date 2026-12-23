@@ -1,32 +1,47 @@
 {% extends 'admin/base.html' %}
-{% block title %}方案｜排課選課{% endblock %}
+{% block title %}{{ grp ~ '方案' if grp else '方案' }}｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
 {% block body %}
 <div class="cx">
+    {% if cards is none %}<a class="cs-back" href="{{ url_for('cls.plans_page') }}">‹ 全部分類</a>{% endif %}
     <div class="cx-head">
-        <div><h1>{{ icon('layers') }} 方案</h1><div class="sub">方案＝可上哪些科目＋總堂數＋有效期限（各科堂數加總為總堂數，學員上這些科目都從總堂數扣、可以互補）。加給學員後成為學員自己的方案卡，之後修改方案不影響已發出的卡。</div></div>
-        <div class="cx-acts">{% if not staff_readonly() %}<a class="cx-btn go" href="{{ url_for('cls.plan_edit') }}">＋ 新增方案</a>{% endif %}</div>
+        <div><h1>{{ icon('layers') }} {{ grp ~ '方案' if grp else ('搜尋方案' if cards is none else '方案') }}</h1>
+            {% if cards is not none %}<div class="sub">請先選擇分類，再查看或修改該分類的方案。修改方案不影響已發給學員的方案卡。</div>{% endif %}</div>
+        <div class="cx-acts">{% if not staff_readonly() %}<a class="cx-btn go" href="{{ url_for('cls.plan_edit', grp=grp or none) }}">＋ 新增方案</a>{% endif %}</div>
     </div>
-    <form class="cx-filter" method="get">
-        <input type="search" name="q" value="{{ s }}" placeholder="搜尋方案名稱">
-        <label class="cx-check"><input type="checkbox" name="off" value="1" {{ 'checked' if show_off }} onchange="this.form.submit()"> 顯示已停用</label>
+    <form class="cx-filter pl-f" method="get">
+        {% if grp %}<input type="hidden" name="grp" value="{{ grp }}">{% endif %}
+        <input type="search" name="q" value="{{ s }}" placeholder="{{ '搜尋' ~ grp ~ '方案' if grp else '搜尋全部方案' }}" aria-label="搜尋方案名稱">
+        {% if cards is none and (n_off or show_off) %}<label class="cx-check"><input type="checkbox" name="off" value="1" {{ 'checked' if show_off }} onchange="this.form.submit()"> 顯示已停用（{{ n_off }}）</label>{% endif %}
         <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
     </form>
-    <div class="cx-filter cx-pills">{% for g in groups %}<a class="cx-pill" href="#g-{{ loop.index }}">{{ g }}<span class="n">{{ groups[g]|length }}</span></a>{% endfor %}</div>
-    {% for g, ps in groups.items() %}
-    <h2 class="cs-dayh" id="g-{{ loop.index }}">{{ g }}</h2>
-    <div class="cx-sessions">
-        {% for p in ps %}
-        <a class="cx-session" href="{{ url_for('cls.plan_edit', plan_id=p.id) }}" style="border-left-color:var(--bar);{{ 'opacity:.55' if not p.active }}">
-            <div class="m">
-                <div class="nm">{{ p.name }} {% if not p.active %}<span class="cx-chip">已停用</span>{% endif %}</div>
-                <div class="meta">{{ ('%d 個月' % p.months) if p.months else (('%d 天' % p.days) if p.days else '不限期') }}{% if p.total %}・總堂數 {{ p.total }} 堂（各科共用）{% endif %}{% if p.can_leave %}・可請假（最多 {{ p.leave_max or 120 }} 天）{% endif %}{% if p.users %}・{{ p.users }} 位學員使用中{% endif %}</div>
-                <div class="meta">{% for n, qv in p.subjects %}<span class="cx-chip">{{ n }}{{ ' 不限' if qv is none }}</span>{% endfor %}</div>
-            </div>
+
+    {% if cards is not none %}
+    <div class="pl-cards">
+        {% for c in cards %}
+        <a class="pl-card" href="{{ url_for('cls.plans_page', grp=c.name) }}">
+            <b>{{ c.name }}</b>
+            <span class="n"><strong>{{ c.n }}</strong> 個方案</span>
+            <span class="u">{{ c.users }} 位學員使用中{% if c.off %}・已停用 {{ c.off }} 個{% endif %}</span>
+            <span class="ar">{{ icon('chevron') }}</span>
+        </a>
+        {% else %}<div class="cx-empty">尚未建立方案。</div>{% endfor %}
+    </div>
+    {% elif plans %}
+    <div class="sj-list pl-list">
+        <div class="pl-h"><span>方案名稱</span><span>科目</span><span>有效期限</span><span>總堂數</span><span>使用中學員</span><span></span></div>
+        {% for p in plans %}
+        <a class="pl-r {{ 'off' if not p.active }}" href="{{ url_for('cls.plan_edit', plan_id=p.id) }}">
+            <span class="c-n"><b>{{ p.name }}</b>{% if not grp %} <span class="cx-chip">{{ p.grp }}</span>{% endif %}{% if not p.active %} <span class="cx-chip">已停用</span>{% endif %}</span>
+            <span class="c-s">{% for n, qv in p.subjects %}<span class="cx-chip">{{ n }}{{ ' 不限' if qv is none }}</span>{% endfor %}</span>
+            <span class="c-d">{{ ('%d 個月' % p.months) if p.months else (('%d 天' % p.days) if p.days else '不限期') }}{% if p.can_leave %}<small>可請假 {{ p.leave_max or 120 }} 天</small>{% endif %}</span>
+            <span class="c-t">{{ '%d 堂' % p.total if p.total is not none else '不限' }}</span>
+            <span class="c-u">{{ p.users }} 位<i>學員</i></span>
+            <span class="c-a">{{ icon('chevron') }}</span>
         </a>
         {% endfor %}
     </div>
-    {% else %}<div class="cx-empty">找不到方案。</div>{% endfor %}
+    {% else %}<div class="cx-empty">{{ '沒有符合的方案。' if s else '此分類沒有使用中的方案。' }}{% if n_off and not show_off %}另有 {{ n_off }} 個已停用的方案，請勾選「顯示已停用」查看。{% endif %}</div>{% endif %}
 </div>
 {% endblock %}
