@@ -1740,6 +1740,7 @@ check('不是 YouTube 播放清單' in _ad(ptype='list', url='https://youtu.be/P
       and len(q('SELECT 1 FROM cloud_series')) == _n, '類型與連結不符、資料不全：說明原因，不留下空課程')
 _h = body(amy.get(f"/admin/classes/cloud?series={_ps['id']}"))
 check(_h.count('id="add-form"') == 1 and 'name="playlist"' not in _h and 'value="series_add"' not in _h and '上傳影片檔' not in _h and 'value="file"' not in _h, '後台只有一個新增影片或課程的地方')
+check(_h.count('class="cx-btn go ca-new"') == 1 and '<dialog class="ca-add" id="add"' in _h and '<summary>＋ 新增影片或課程' not in _h, '新增影片或課程是按鈕、開視窗，不是整排收合列')
 with classes.Tx() as c:
     for t in ('合併區清單課', '合併區單支課', '合併區空課程'):
         c.execute('DELETE FROM cloud_videos WHERE series_id=?', (_sr(t)['id'],)); c.execute('DELETE FROM cloud_series WHERE title=?', (t,))

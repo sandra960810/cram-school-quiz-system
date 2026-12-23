@@ -82,10 +82,13 @@
     </div>
 
     {% if not cur %}
+    <div class="ca-bar">
     <nav class="ca-tabs" aria-label="雲端課程">
         <a href="{{ url_for('cls.cloud_admin') }}" {% if not lib %}class="on" aria-current="page"{% endif %}>課程 <span>{{ series|length }}</span></a>
         <a href="{{ url_for('cls.cloud_admin', tab='lib') }}" {% if lib %}class="on" aria-current="page"{% endif %}>講義庫 <span>{{ library|length }}</span></a>
     </nav>
+    {% if not ro and not lib %}<button type="button" class="cx-btn go ca-new" aria-haspopup="dialog">＋ 新增影片或課程</button>{% endif %}
+    </div>
     {% endif %}
     {% if lib %}
     {% if library|length > 1 %}<div class="cl-search"><input type="search" id="lib-q" placeholder="搜尋檔名、課程、老師" autocomplete="off">
@@ -115,7 +118,10 @@
         {% endfor %}
     </div>
     {% else %}
-    <a class="cx-btn sm ca-back" href="{{ url_for('cls.cloud_admin') }}">← 全部課程</a>
+    <div class="ca-bar ca-top">
+        <a class="cx-btn sm ca-back" href="{{ url_for('cls.cloud_admin') }}">← 全部課程</a>
+        {% if not ro %}<button type="button" class="cx-btn go ca-new" aria-haspopup="dialog">＋ 新增影片</button>{% endif %}
+    </div>
     <div class="cx-card ca-cur" id="cur">
         <div class="ca-cur-h">
             <div><h2 style="margin:0">{{ cur.title }}{% if not cur.active %} <span class="cx-chip">已下架</span>{% endif %}</h2><div class="cx-muted">{{ cur.subject or '（科目已刪除）' }}・{{ cur.cat }}{% if cur.teacher %}・{{ cur.teacher }}{% endif %}{% if cur.level %}・{{ cur.level }}{% endif %}・{{ vids|length }} 個單元</div></div>
@@ -149,7 +155,8 @@
     {% endif %}
 
     {% if not ro %}
-    <details class="cx-card ca-add" id="add" {{ 'open' if not series or (cur and not vids) }}><summary>＋ 新增影片或課程</summary>
+    <dialog class="ca-add" id="add" aria-labelledby="add-h">
+    <div class="ca-add-h"><h2 id="add-h">{{ '新增影片' if cur else '新增影片或課程' }}</h2><button type="button" class="ca-pen" id="add-x" aria-label="關閉" title="關閉">✕</button></div>
     <form method="post" enctype="multipart/form-data" class="cx-form" id="add-form">{{ m.csrf() }}<input type="hidden" name="action" value="add">
         <fieldset class="ca-step"><legend><i>1</i>選擇類型</legend>
             <div class="ca-types">
@@ -192,7 +199,7 @@
             <button class="cx-btn" name="draft" value="1" data-for="list video">{{ icon('scissors') }} 先不上架，剪輯後再上架</button>
         </div>
         </div>
-    </form></details>
+    </form></dialog>
     {% endif %}
 
     {% if cur or not series %}
@@ -229,7 +236,7 @@
         {% endif %}
     </div>
     {% else %}
-    <div class="cx-empty">{% if cur %}這門課尚未上架單元。{% if not ro %}請由上方「＋ 新增影片或課程」加入。{% endif %}{% else %}尚未建立任何課程。{% if not ro %}請由上方「＋ 新增影片或課程」開始。{% endif %}{% endif %}</div>
+    <div class="cx-empty">{% if cur %}這門課尚未上架單元。{% if not ro %}請按右上方「新增影片」加入。{% endif %}{% else %}尚未建立任何課程。{% if not ro %}請按右上方「新增影片或課程」開始。{% endif %}{% endif %}</div>
     {% endfor %}
     {% endif %}
     {% endif %}
@@ -272,6 +279,11 @@
         setTimeout(function () { [].forEach.call(f.querySelectorAll('button'), function (x) { x.disabled = true; }); b.textContent = '處理中，請稍候…'; }, 0);
     });
     draw();
+    // 按鈕打開視窗；關閉後已填的內容保留（2026-12-23 使用者要求把整排收合列改成按鈕）
+    var dlg = document.getElementById('add');
+    [].forEach.call(document.querySelectorAll('.ca-new'), function (b) { b.addEventListener('click', function () { dlg.showModal(); document.documentElement.classList.add('ca-lock'); }); });
+    document.getElementById('add-x').addEventListener('click', function () { dlg.close(); });
+    dlg.addEventListener('close', function () { document.documentElement.classList.remove('ca-lock'); });
 })();
 // 依檔名、標題搜尋
 (function () {
@@ -339,7 +351,7 @@
     }
     function no(f) {
         var r = document.createElement('div'); r.className = 'ca-qi bad'; q.appendChild(r);
-        r.textContent = f.name + (VID.test(f.name) ? '：影片請上傳到 YouTube，再由「＋ 新增影片或課程」貼上連結' : '：講義請拖到下方的單元上');
+        r.textContent = f.name + (VID.test(f.name) ? '：影片請上傳到 YouTube，再按「新增影片」貼上連結' : '：講義請拖到下方的單元上');
     }
     function hover(el, on) { el.classList.toggle('over', on); }
     ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); hover(drop, true); }); });
