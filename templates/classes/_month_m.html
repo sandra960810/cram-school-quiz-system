@@ -79,21 +79,30 @@
     <div class="mw-day {{ 'today' if today is defined and today.weekday() == i }}" data-d="{{ i }}">
         <h3>週{{ weekdays[i] }}<small>{{ sec.rows|length if sec else 0 }} 門</small></h3>
         {% if sec %}{% for row in sec.rows %}{% set co = row.co %}
-        <div class="mw-co {{ ('cp' ~ campus_tone(co.places[0])) if is_on and co.places else ('cp' ~ campus_tone(branch)) }}">
-            <div class="tm">{{ co.start }}<span>–{{ co.end }}</span></div>
-            <div class="nm">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}{{ co.name }}{% endif %}{{ level_chip(row) }}</div>
-            {# 卡片資訊壓縮、每張一樣大（2026-12-21 使用者要求「每一格大小要一樣，資訊盡量壓縮」）：
-               老師與教材同一行；教室一行；同步線上與「進入」同一行，會議 ID／密碼收進滑鼠提示（表格檢視與列印照舊顯示） #}
-            <div class="sub" title="{{ co.teacher }}{% if co.book %}・{{ co.book }}{% endif %}">{{ co.teacher if co.teacher != '—' else '老師未定' }}{% if co.book %}<span class="bk1">・{{ co.book }}</span>{% endif %}</div>
-            <div class="rm">{% if is_on %}<div class="r1">{% if link and co.live_url %}<a class="sync jn" href="{{ co.live_url }}" target="_blank" rel="noopener" title="進入會議室{% if co.meeting %}（{{ co.meeting }}）{% endif %}">{{ co.rooms.get(online) or '線上' }} ↗</a>{% else %}<b>{{ co.rooms.get(online) or '<span class="no">會議室未設定</span>'|safe }}</b>{% endif %}</div>
-                <div class="r2">{% if co.places %}{{ places(co) }}{% else %}<div class="pl pure">純線上</div>{% endif %}</div>
-            {% else %}<div class="r1">教室 <b>{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</b></div>
-                <div class="r2">{% if row.sync %}{% set tip %}同步線上{% if co.rooms.get(online) %} {{ co.rooms.get(online) }}{% endif %}{% if co.meeting %}（{{ co.meeting }}）{% endif %}{% endset %}{% if link and co.live_url %}<a class="sync jn" href="{{ co.live_url }}" target="_blank" rel="noopener" title="{{ tip }}，點選進入會議室">+{{ co.rooms.get(online) or '線上' }} ↗</a>{% else %}<span class="sync" title="{{ tip }}">+{{ co.rooms.get(online) or '線上' }}</span>{% endif %}{% endif %}</div>{% endif %}</div>
+        <div class="mw-co hue-{{ row.hue }}">
+            {# 2026-12-23 使用者反映「有些地方空空的，要有點顏色」：上半部課程顏色淡底，程度標籤移到右上角（原本接在課名後面，
+               課名長時會被切掉）；教室與同步線上並排，沒有同步線上時教室佔滿整列、不留空行。
+               每張一樣大、會議 ID／密碼收進滑鼠提示（2026-12-21 使用者要求）照舊 #}
+            <div class="top">
+                <div class="tm"><div>{{ co.start }}<span>–{{ co.end }}</span></div>{% if co.level %}<span class="ms-lv hue-{{ row.hue }} {{ 'lv' ~ row.tone if row.tone }}" title="程度 {{ co.level }}">{{ co.level }}</span>{% endif %}</div>
+                <div class="nm" title="{{ co.name }}">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}<span>{{ co.name }}</span>{% endif %}</div>
+            </div>
+            <div class="bd">
+            <div class="sub" title="{{ co.teacher }}{% if co.book %}・{{ co.book }}{% endif %}">{{ icon('user') }}<span class="tx">{{ co.teacher if co.teacher != '—' else '老師未定' }}{% if co.book %}<span class="bk1">・{{ co.book }}</span>{% endif %}</span></div>
+            {% set zoom = co.rooms.get(online) or '線上' %}
+            {% set tip %}{{ '' if is_on else '同步線上 ' }}{{ zoom }}{% if co.meeting %}（{{ co.meeting }}）{% endif %}{% endset %}
+            <div class="rm">
+                {% if is_on %}{% if co.places %}{{ places(co) }}{% else %}<div class="pl pure">純線上</div>{% endif %}
+                {% else %}<div title="教室 {{ co.rooms.get(branch) or '未設定' }}"><span class="w">教室 </span><b>{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</b></div>{% endif %}
+                {% if is_on or row.sync %}{% if link and co.live_url %}<a class="sync jn" href="{{ co.live_url }}" target="_blank" rel="noopener" title="{{ tip }}，點選進入會議室">{{ '' if is_on else '+' }}{{ zoom }}<span class="w"> ↗</span></a>
+                {% else %}<span class="sync" title="{{ tip }}">{{ '' if is_on else '+' }}{{ zoom if co.rooms.get(online) or not is_on else '會議室未設定' }}</span>{% endif %}{% endif %}
+            </div>
             {% set nx = (row.cells|selectattr('day', 'ge', today)|first) if today else none %}{% set nx = nx or row.cells|last %}
             <ul class="mw-ss mw-next">{{ session(nx, row, edit) }}</ul>
             {% if row.cells|length > 1 %}<details class="mw-more"><summary>本月全部</summary>
                 <ul class="mw-ss">{% for c in row.cells if c.day != nx.day %}{{ session(c, row, edit) }}{% endfor %}</ul></details>
-            {% else %}<div class="mw-more-pad" aria-hidden="true"></div>{% endif %}
+            {% else %}<div class="mw-more mw-more-pad">本月僅此一堂</div>{% endif %}
+            </div>
         </div>
         {% endfor %}{% else %}<p class="cx-muted" style="text-align:center">無課程</p>{% endif %}
     </div>
@@ -148,6 +157,7 @@
     <span class="sync">＋線上＝實體與線上同步</span>
     {% if campuses %}<span class="lvs">校區：{% for b in campuses %}<span class="cp-tag cp{{ campus_tone(b) }}">{{ campus_short(b) }}</span> {% endfor %}</span>{% endif %}
     <span class="lvs">程度：{% for code, n, name in levels %}<span class="ms-lv lv{{ n }}">{{ code }}</span>{{ name }} {% endfor %}</span>
+    <span class="lvs">卡片顏色：依程度；<span class="ms-lv hue-jp">日文</span> <span class="ms-lv hue-kr">韓文</span> <span class="ms-lv hue-en">未設定程度</span></span>
 </div>
 {% endmacro %}
 

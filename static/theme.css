@@ -77,6 +77,7 @@
     /* 校區顏色（課表、月課表與列印，2026-12-16 使用者要求每個校區顏色不同；照校區排序，classes.campus_tone） */
     --campus-1: #b8432f; --campus-2: #c4651a; --campus-3: #9c7412; --campus-4: #8a5534; --campus-5: #b0465d; --campus-6: #74661c;
     --campus-on: #2a6fc9;
+    --cls-jp: #4d7c0f; --cls-kr: #b0568f; --cls-en: #a8842c;   /* 月課表卡片：日文、韓文、沒填程度的課（有程度的用 --lv1～6） */
 
     /* 層次：不用厚重陰影，用細線外框（box-shadow 的 0 0 0 1px 等於不佔版面的邊框） */
     --edge: 0 0 0 1px var(--line);                                             /* 一般卡片 */
