@@ -4660,6 +4660,11 @@ def _drop_handouts(c, vid, ids):
     return gone
 
 
+def _ext_label(*names):
+    """講義卡片上的檔案種類：PDF、DOCX…；檔名看不出來時用存檔的副檔名。"""
+    return next((e[1:].upper() for e in (os.path.splitext(n or '')[1] for n in names) if e), '檔案')
+
+
 def handout_library():
     """講義庫：老師在課程單元上傳的講義＋雲端課程各單元的講義（2026-12-17 使用者要求「新增雲端影片時，
     講義可以選之前相關科目或老師上傳過的講義」，工作人員也可以下載）。新的在前。"""
@@ -4669,13 +4674,14 @@ def handout_library():
                "WHERE u.active=1 AND u.file<>'' ORDER BY u.id DESC"):
         out.append(dict(key=f"u{r['id']}", name=r['file_name'] or r['title'], subject_id=r['subject_id'], teacher=r['teacher'] or '',
                         src=f"{r['course']}{'・' + r['day'] if r['day'] else ''}・{r['title']}", at=(r['created_at'] or '')[:10],
-                        url=url_for('cls.unit_file_staff', uid=r['id'])))
-    for r in q("SELECT h.id, h.video_id, h.name, h.created_at, v.ep, v.subject_id, cs.title series, "
+                        ext=_ext_label(r['file'], r['file_name']), url=url_for('cls.unit_file_staff', uid=r['id'])))
+    for r in q("SELECT h.id, h.video_id, h.name, h.file, h.created_at, v.ep, v.subject_id, cs.title series, "
                "COALESCE(NULLIF(v.teacher, ''), cs.teacher, '') teacher FROM cloud_handouts h JOIN cloud_videos v ON v.id=h.video_id "
                "LEFT JOIN cloud_series cs ON cs.id=v.series_id ORDER BY h.id DESC"):
         out.append(dict(key=f"h{r['id']}", name=r['name'], subject_id=r['subject_id'], teacher=r['teacher'] or '',
                         src=f"雲端課程「{r['series'] or ''}」第 {r['ep']} 單元", at=(r['created_at'] or '')[:10],
-                        url=url_for('cls.cloud_handout_staff', vid=r['video_id'], hid=r['id'])))
+                        ext=_ext_label(r['file'], r['name']), url=url_for('cls.cloud_handout_staff', vid=r['video_id'], hid=r['id'])))
+    out.sort(key=lambda h: h['at'], reverse=True)
     return out
 
 
@@ -4723,6 +4729,7 @@ def cloud_admin():
     series = cloud_series(active_only=False)
     cur = request.args.get('series', type=int)
     cur = next((x for x in series if x['id'] == cur), None)
+    lib = request.args.get('tab') == 'lib' and not cur        # 「講義庫」分頁
     vids = cloud_videos(None, active_only=False, series_id=cur['id'] if cur else None)
     views = {r['video_id']: r['n'] for r in q('SELECT video_id, COUNT(*) n FROM cloud_views GROUP BY video_id')}
     nxt = {}
@@ -4732,7 +4739,7 @@ def cloud_admin():
     cats = sorted({x['category'] for x in series if x['category']} | set(SUBJECT_GROUP_ORDER))
     return render_template('classes/cloud_admin.html', vids=vids, views=views, subjects=subjects(True), series=series, cur=cur,
                            groups=series_groups(series), cats=cats, nxt=nxt, cover_max=COVER_MAX_MB,
-                           library=handout_library(), teacher_names=[t['name'] for t in teachers(True)],
+                           library=handout_library(), lib=lib, teacher_names=[t['name'] for t in teachers(True)],
                            embed_of=embed_of, tc=fmt_tc, can_cut=can_cut, cuts_of=cuts_of, hours=CLOUD_HOURS, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT), search_text=video_search_text,
                            unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
 
