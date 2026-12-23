@@ -8,199 +8,124 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ai_tutor.css') }}">
     <style>
+        /* 2026-12 使用者反映「報告的內容太不簡潔」，選了「B 保留走勢圖」：一句診斷、走勢圖、三個弱點、兩週計畫，一頁看完 */
         body { font-family: var(--font); background: var(--bg); margin: 0; padding: 32px 18px 60px; color: var(--ink); }
         .wrap { max-width: 820px; margin: 0 auto; }
-        .banner { background: var(--hero); color: var(--hero-ink); border-radius: 15px; padding: 24px 26px; box-shadow: var(--edge-hero); margin-bottom: 20px; }
-        .banner h1 { margin: 0 0 6px; font-size: 26px; display: flex; align-items: center; gap: 8px; }
-        .banner p { margin: 0; line-height: 1.7; }
-        .panel { background: #fff; border-radius: 14px; padding: 20px 22px; box-shadow: var(--edge); margin-bottom: 16px; }
-        .panel h2 { font-size: 17px; margin: 0 0 10px; display: flex; align-items: center; gap: 6px; color: var(--deep); }
-        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-        .stat { background: var(--surface-2); border-radius: 10px; padding: 10px 14px; }
-        .stat .v { font-size: 22px; font-weight: bold; color: var(--primary); }
-        .stat .v small { font-size: 13px; color: var(--muted); font-weight: normal; margin-left: 2px; }
-        .stat .l { font-size: 13px; color: var(--muted); }
-        .headline { font-size: 21px; font-weight: bold; color: var(--deep); margin-bottom: 8px; }
-        .overview { line-height: 1.9; }
-        .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        .two ul { margin: 0; padding-left: 20px; line-height: 1.9; }
-        .good h2 { color: var(--ok-ink); } .bad h2 { color: var(--warn-ink); }
-        .plan { width: 100%; border-collapse: collapse; font-size: 15px; }
-        .plan td { padding: 9px 6px; border-top: 1px solid var(--line); vertical-align: top; line-height: 1.7; }
-        .plan td.w { white-space: nowrap; font-weight: bold; color: var(--primary); width: 7em; }
-        .weak { list-style: none; margin: 0; padding: 0; font-size: 14px; }
-        .weak li { padding: 6px 0; border-top: 1px solid var(--line); }
-        .weak li:first-child { border-top: none; }
-        .weak b { color: var(--warn-ink); margin-right: 8px; }
-        .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
-        .go { display: inline-flex; align-items: center; gap: 8px; background: var(--primary); color: #fff; border: none; border-radius: 12px;
-              padding: 12px 22px; font: inherit; font-size: 16px; font-weight: bold; cursor: pointer; }
-        .go.light { background: #fff; color: var(--primary); box-shadow: 0 0 0 1px var(--primary-300); }
+        .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+        .top h1 { margin: 0; font-size: 22px; }
+        .top p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+        .panel { background: #fff; border-radius: 14px; padding: 18px 22px; box-shadow: var(--edge); margin-bottom: 16px; }
+        .panel h2 { font-size: 17px; margin: 0 0 10px; }
+        .headline { font-size: 24px; font-weight: 900; line-height: 1.45; margin: 0; }
+        .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .two .panel:only-child { grid-column: 1 / -1; }
+        .wk { display: grid; grid-template-columns: 8.6em minmax(0, 1fr) 2.8em; gap: 10px; align-items: center; padding: 8px 0; font-size: 15px; line-height: 1.4; }
+        .wk b { text-align: right; font-variant-numeric: tabular-nums; }
+        .bar { height: 12px; background: var(--surface-2); border-radius: 4px; }
+        .bar i { display: block; height: 100%; background: var(--chart-2); border-radius: 4px; }
+        .st { display: flex; gap: 12px; padding: 7px 0; font-size: 15px; line-height: 1.5; }
+        .st b { flex: none; width: 6em; }
+        .go { display: inline-flex; align-items: center; gap: 8px; border: none; padding: 12px 22px; font: inherit; font-size: 16px; font-weight: bold; cursor: pointer; }
         .go:disabled { opacity: .6; cursor: wait; }
+        .plain { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px;
+                 padding: 10px 16px; font: inherit; font-size: 14px; font-weight: bold; cursor: pointer; }
+        .plain:disabled { opacity: .6; cursor: wait; }
+        .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+        .start-box p { margin: 0 0 12px; line-height: 1.7; }
         .meta { color: var(--muted); font-size: 13px; line-height: 1.6; }
         .warn { background: var(--warn-50); color: var(--warn-ink); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
-        .empty { color: var(--muted); line-height: 1.8; }
-        /* 圖表 */
-        .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-        .charts .panel { margin-bottom: 0; }
-        .charts .wide { grid-column: 1 / -1; }
-        .ch-sub { color: var(--muted); font-size: 13px; margin: -4px 0 12px; }
-        .ch-empty { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 22px 16px; color: var(--muted);
-                    font-size: 14px; text-align: center; line-height: 1.7; }
-        .ch-note { color: var(--muted); font-size: 12px; margin: 10px 0 0; display: flex; align-items: center; gap: 6px; }
+        .empty { color: var(--muted); line-height: 1.7; margin: 0; font-size: 15px; }
+        /* 走勢圖 */
         .c1 { --c: var(--chart-1); } .c2 { --c: var(--chart-2); } .c3 { --c: var(--chart-3); } .c4 { --c: var(--chart-4); }
-        .track { --c: var(--line); }
         .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
-        .ch-legend { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); }
+        .ch-legend { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--ink-2); }
         .ch-legend li { display: flex; align-items: center; gap: 6px; }
-        .ch-legend small { color: var(--muted); }
-        .ch-legend.col { flex-direction: column; gap: 9px; font-size: 14px; }
-        .ch-legend b { font-size: 17px; color: var(--ink); margin: 0 2px 0 4px; }
-        .ch-legend .note { color: var(--muted); font-size: 12px; }
         svg text { font-family: var(--font); }
-        .donut-wrap { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; justify-content: center; }
-        .donut { width: 168px; height: 168px; flex: none; }
-        .donut .seg { stroke: var(--c); }
-        .donut .seg:hover { stroke-width: 22px; }
-        .donut .big { font-size: 28px; font-weight: bold; fill: var(--ink); }
-        .donut .sub { font-size: 12px; fill: var(--muted); }
-        .cover { margin-top: 14px; font-size: 13px; color: var(--ink-2); }
-        .cover-l { display: flex; justify-content: space-between; margin-bottom: 5px; }
-        .cover-l b { color: var(--ink); }
-        .skills { display: flex; flex-direction: column; gap: 9px; }
-        .sk-row { display: grid; grid-template-columns: 8.5em 1fr 4.6em; align-items: center; gap: 10px; font-size: 13px; }
-        .sk-l { color: var(--ink-2); line-height: 1.3; }
-        .sk-track { position: relative; height: 12px; background: var(--surface-2); border-radius: 4px; }
-        .sk-fill { height: 100%; background: var(--c); border-radius: 4px; }
-        .sk-row:hover .sk-fill { filter: brightness(.9); }
-        .sk-ref, .ref-key { position: absolute; top: -3px; bottom: -3px; border-left: 1.5px dashed var(--muted-2); }
-        .ref-key { position: static; display: inline-block; height: 12px; }
-        .sk-v { text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; }
-        .sk-v small { display: block; font-weight: normal; color: var(--muted); font-size: 11px; }
         .trend { width: 100%; height: auto; display: block; }
-        .trend .grid, .mini .grid { stroke: var(--line); stroke-width: 1; }
-        .trend .grid.base, .mini .grid.base { stroke: var(--line-strong); }
-        .trend .ax, .mini .ax { font-size: 11px; fill: var(--muted); }
+        .trend .grid { stroke: var(--line); stroke-width: 1; }
+        .trend .grid.base { stroke: var(--line-strong); }
+        .trend .ax { font-size: 12px; fill: var(--muted); }
         .trend .ln { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
         .trend .dot { fill: var(--c); stroke: #fff; stroke-width: 2; }
-        .trend .hit { fill: transparent; cursor: default; }
+        .trend .hit { fill: transparent; }
         .trend .hit:hover { fill: rgba(20,20,20,.06); }
-        .trend .end { font-size: 12px; font-weight: bold; fill: var(--ink); }
-        .minis { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-        .mini { margin: 0; }
-        .mini figcaption { font-size: 13px; color: var(--ink-2); margin-bottom: 4px; }
-        .mini svg { width: 100%; height: auto; display: block; }
-        .mini .bar { fill: var(--c); }
-        .mini .bar:hover { filter: brightness(.88); }
-        .mini .val { font-size: 11px; fill: var(--ink-2); }
-        @media (max-width: 600px) {
-            .charts, .minis { grid-template-columns: 1fr; }
-            .sk-row { grid-template-columns: 7em 1fr 4.2em; }
-            .trend-wrap { overflow-x: auto; margin: 0 -6px; padding: 0 6px; }
-            .trend { min-width: 540px; }
-            .trend .ax { font-size: 15px; } .trend .end { font-size: 15px; }
+        .trend .end { font-size: 13px; font-weight: bold; fill: var(--ink); }
+        .t-small { display: none; }
+        @media screen and (max-width: 600px) {
+            .two { grid-template-columns: minmax(0, 1fr); gap: 0; }
+            .panel { padding: 16px 18px; }
+            .headline { font-size: 21px; }
+            .t-big { display: none; } .t-small { display: block; }
         }
-        @media (max-width: 600px) { .two { grid-template-columns: 1fr; } }
         @media print {
-            body { background: #fff; padding: 0; }
-            .nav-row, .actions, .no-print { display: none !important; }
-            .panel, .banner { box-shadow: 0 0 0 1px var(--line); break-inside: avoid; }
+            body { background: #fff; padding: 0; opacity: 1 !important; transform: none !important; }
+            .nav-row, .no-print { display: none !important; }
+            .panel { break-inside: avoid; }
             .wrap { max-width: none; }
-            .charts { grid-template-columns: 1fr 1fr !important; }
-            .charts .wide { grid-column: 1 / -1; }
-            .minis { grid-template-columns: 1fr 1fr !important; }
-            .donut-wrap { flex-wrap: nowrap; }
-            .trend .hit { display: none; }
             * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; transition: none !important; }
-            body { opacity: 1 !important; transform: none !important; }
-            .trend-wrap { overflow: visible; } .trend { min-width: 0 !important; }
-            .trend .ax { font-size: 11px !important; } .trend .end { font-size: 12px !important; }
         }
     </style>
 </head>
 <body>
 <div class="wrap">
-{% set charts_html %}
-    <div class="charts">
-        <div class="panel">
-            <h2>{{ icon('book-open') }} 單字進度</h2>
-            <p class="ch-sub">單字庫滑卡標記的熟／不熟</p>
-            {% if charts.vocab %}{{ charts.vocab }}{% else %}<div class="ch-empty">尚未滑過單字卡。<br>到「單字庫」滑卡後，這裡會顯示熟與不熟的比例。</div>{% endif %}
-        </div>
-        <div class="panel">
-            <h2>{{ icon('target') }} 各題型答對率</h2>
-            <p class="ch-sub">背單字神器與模擬考，答對率低的排前面</p>
-            {% if charts.skills %}{{ charts.skills }}{% else %}<div class="ch-empty">尚無作答紀錄。<br>做過背單字神器或模擬考後，這裡會比較各題型的表現。</div>{% endif %}
-        </div>
-        <div class="panel wide">
-            <h2>{{ icon('chart') }} 歷次答對率變化</h2>
-            <p class="ch-sub">每一點是一次交卷的答對率（各科最近 12 次）</p>
-            {% if charts.trend %}{{ charts.trend }}{% else %}<div class="ch-empty">尚無交卷紀錄。<br>完成模擬考或背單字神器後，這裡會畫出每次的成績變化。</div>{% endif %}
-        </div>
-        <div class="panel wide">
-            <h2>{{ icon('clock') }} 最近 8 週學習量</h2>
-            {% if charts.activity %}{{ charts.activity }}{% else %}<div class="ch-empty">最近 8 週沒有學習紀錄。</div>{% endif %}
-        </div>
-    </div>
-
-{% endset %}
     <div class="nav-row">
         <a href="{{ url_for('dashboard', student_id=student.id) }}" class="nav-back">回主頁</a>
     </div>
 
-    <div class="banner">
-        <h1>{{ icon('chart') }} AI 學習報告</h1>
-        <p>{{ student.display_name }}・{{ exam.name }} {{ exam.en }}{% if report %}・{{ report.made_at }} 產生{% endif %}</p>
-    </div>
-
-    <div class="actions">
-        {% if ai_ready %}
-        <button class="go" id="make" data-sound="tap">{{ icon('sparkle') }} {{ '重新產生今天的報告' if report else '產生學習報告' }}</button>
-        {% else %}
-        <div class="warn">{{ icon('alert') }} AI 老師尚未設定，請洽櫃台人員。</div>
-        {% endif %}
-        {% if left is not none %}<span class="meta">本月還可產生 <b>{{ left }}</b> 次報告（每月 {{ monthly_limit }} 次，1 號恢復）</span>{% endif %}
-        {% if report %}<button class="go light" onclick="window.print()" data-sound="tap">{{ icon('file') }} 列印／存成 PDF</button>{% endif %}
-        <div id="msg" style="flex-basis:100%"></div>
-    </div>
-
-    <div class="panel">
-        <h2>{{ icon('clipboard') }} 學習數據</h2>
-        {% if prof.stats %}
-        <div class="stats">
-            {% for s in prof.stats %}<div class="stat"><div class="v">{{ s.value }}<small>{{ s.unit }}</small></div><div class="l">{{ s.label }}</div></div>{% endfor %}
+    <div class="top">
+        <div>
+            <h1>AI 學習報告</h1>
+            <p>{{ student.display_name }}・{{ exam.name }}{% if report %}・{{ report.made_at.split(' ')[0] }}{% endif %}</p>
         </div>
-        {% else %}<p class="empty">尚無學習紀錄。</p>{% endif %}
-        <p class="meta">數據由系統依作答紀錄即時計算（不是 AI 產生的）。</p>
+        {% if report %}
+        <div class="btns no-print">
+            {% if ai_ready and left != 0 %}<button class="plain" id="make" data-sound="tap">{{ icon('refresh') }} 更新報告</button>{% endif %}
+            <button class="plain" onclick="window.print()" data-sound="tap">{{ icon('printer') }} 列印</button>
+        </div>
+        {% endif %}
     </div>
 
     {% if report %}
-    <div class="panel">
-        <div class="headline">{{ report.headline }}</div>
-        <div class="overview">{{ report.overview }}</div>
-    </div>
-{{ charts_html }}
-    <div class="two">
-        <div class="panel good"><h2>{{ icon('thumb') }} 做得好的地方</h2><ul>{% for s in report.strengths %}<li>{{ s }}</li>{% endfor %}</ul></div>
-        <div class="panel bad"><h2>{{ icon('target') }} 需要加強</h2><ul>{% for s in report.weaknesses %}<li>{{ s }}</li>{% endfor %}</ul></div>
-    </div>
-    {% if report.plan %}
-    <div class="panel">
-        <h2>{{ icon('clock') }} 接下來兩週的計畫</h2>
-        <table class="plan">{% for p in report.plan %}<tr><td class="w">{{ p.when }}</td><td>{{ p.todo }}</td></tr>{% endfor %}</table>
-    </div>
-    {% endif %}
-    <p class="meta">評語由 AI 老師（{{ report.model }}）依上面的數據撰寫，僅供參考，實際學習狀況請以老師的觀察為準。</p>
+    <div id="msg" class="no-print"></div>
+    <div class="panel"><p class="headline">{{ report.headline }}</p></div>
     {% else %}
-{{ charts_html }}
-    {% if prof.weak %}
-    <div class="panel">
-        <h2>{{ icon('target') }} 系統找到的弱點</h2>
-        <ul class="weak">{% for w in prof.weak %}<li><b>{{ w.area }}</b>{{ w.detail }}</li>{% endfor %}</ul>
+    <div class="panel start-box no-print">
+        {% if not ai_ready %}
+        <div class="warn">{{ icon('alert') }} AI 老師尚未設定，請洽櫃台人員。</div>
+        {% elif left == 0 %}
+        <p class="empty">本月的報告次數已使用完畢，每月 1 號恢復。</p>
+        {% else %}
+        <p>AI 老師會依作答紀錄寫出一句診斷與兩週計畫。</p>
+        <button class="go" id="make" data-sound="tap">{{ icon('sparkle') }} 產生學習報告</button>
+        {% if left is not none %}<span class="meta">每月 {{ monthly_limit }} 次</span>{% endif %}
+        {% endif %}
+        <div id="msg"></div>
     </div>
     {% endif %}
-    <p class="meta no-print">按「產生學習報告」，AI 老師會依這些數據寫出總評、強弱項與兩週計畫，可列印給家長。</p>
-    {% endif %}
+
+    <div class="panel">
+        <h2>歷次答對率</h2>
+        {% if trend %}<div class="t-big">{{ trend }}</div><div class="t-small">{{ trend_small }}</div>
+        {% else %}<p class="empty">尚無交卷紀錄，完成模擬考或背單字神器後顯示。</p>{% endif %}
+    </div>
+
+    <div class="two">
+        <div class="panel">
+            <h2>要加強</h2>
+            {% for w in weak %}
+            <div class="wk" title="答對 {{ w.r }}/{{ w.n }}"><span>{{ w.label }}</span><div class="bar"><i style="width:{{ [w.pct, 1] | max }}%"></i></div><b>{{ w.pct }}%</b></div>
+            {% else %}
+            <p class="empty">{{ '目前沒有明顯較弱的題型。' if has_skills else '尚無作答紀錄。' }}</p>
+            {% endfor %}
+        </div>
+        {% if report and report.plan %}
+        <div class="panel">
+            <h2>接下來兩週</h2>
+            {% for p in report.plan[:3] %}<div class="st"><b>{{ p.when }}</b><span>{{ p.todo }}</span></div>{% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% if report %}<p class="meta">評語由 AI 產生，請以老師的觀察為準。</p>{% endif %}
 </div>
 
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
@@ -210,7 +135,7 @@
     if (make) make.addEventListener('click', async () => {
         make.disabled = true;
         const msg = document.getElementById('msg');
-        msg.innerHTML = AITutor.waiting('AI 老師正在看數據、寫報告，大約 20–60 秒…');
+        msg.innerHTML = AITutor.waiting('AI 老師正在寫報告，大約 20–60 秒…');
         try {
             await AITutor.post(`/api/ai/{{ student.id }}/report?exam={{ exam.key }}`);
             location.reload();

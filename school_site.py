@@ -432,7 +432,7 @@ SYSTEM_FEATURES = [
     {"title": "學發音", "ai": False, "exams": {"basic"},
      "text": "每個字有 KK 音標，可以正常速度或慢慢聽；也有 -tion、-ed、-ture 等常見字尾的念法。"},
     {"title": "AI 錯題解釋", "ai": True, "viz": "explain", "exams": ALL_SYS,
-     "text": "答錯的題目按「問 AI 老師」，說明為什麼錯、正解的根據、陷阱在哪、下次怎麼判斷，再出一題類似的題目讓你馬上練。"},
+     "text": "答錯的題目按「問 AI 老師」，用兩句話說明為什麼錯、下次怎麼判斷，還能再練一題類似的題目。"},
     {"title": "AI 弱點練習", "ai": True, "viz": "practice", "exams": ALL_SYS,
      "text": "系統統計你各題型的錯誤率、錯題和不熟的字，AI 針對最弱的地方出 8 題練習，交卷馬上批改。"},
     {"title": "AI 寫作批改", "ai": True, "viz": "writing", "exams": {"ielts", "topik"},
@@ -442,9 +442,9 @@ SYSTEM_FEATURES = [
     {"title": "AI 口說評分", "ai": True, "viz": "speaking", "exams": {"ielts"},
      "text": "比照考官流程 Part 1～3 錄音作答，AI 老師依流暢度、字彙、文法、發音四項標準評分並給建議。"},
     {"title": "AI 學習報告", "ai": True, "viz": "report", "exams": ALL_SYS,
-     "text": "把學習紀錄整理成報告：強項、弱項、兩週讀書計畫和給家長的話，可以列印成 PDF。"},
+     "text": "把學習紀錄整理成一頁報告：成績走勢、需要加強的題型和兩週讀書計畫，可以列印成 PDF。"},
     {"title": "AI 單字記憶法", "ai": True, "viz": "memory", "exams": ALL_SYS,
-     "text": "單字卡上按一下，AI 給你口訣、字根拆解、更多例句、常用搭配和容易混淆的字。"},
+     "text": "單字卡上按一下，AI 給你一句好記的口訣和一個新例句。"},
 ]
 # 迷你模考：多益、雅思、托福、日檢、韓檢（日檢、韓檢不分級，測完給預估級數；托福 2026-12 加入，照新制給 1–6 級）
 MOCKS = [("toeic", "多益"), ("ielts", "雅思"), ("toefl", "托福"), ("jlpt", "日檢"), ("topik", "韓檢")]
