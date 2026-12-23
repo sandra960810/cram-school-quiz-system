@@ -933,3 +933,12 @@ html.cp-lock, html.cp-lock body { overflow: hidden; }
 .cp-gate p b { font-size: inherit; color: var(--cta); }
 .cp-gate-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .cp-gate .cp-no { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .5); }
+/* 雲端課程後台：每門課的單元可收合 */
+.cs-dayh.ca-fold { margin: 6px 0; }
+.ca-fold button { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: none; border: 0; padding: 8px 4px; min-height: 44px; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.ca-fold button:hover { text-decoration: underline; }
+.ca-fold .ar { width: 0; height: 0; border-left: 8px solid var(--ink); border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.ca-fold [aria-expanded="true"] .ar { transform: rotate(90deg); }
+.cl-row[hidden], .cs-dayh[hidden] { display: none !important; }      /* 搜尋時不符合的真的藏起來（display: flex 會蓋掉 hidden） */
+.ca-unit.folded { display: none; }
+.ca-finding .ca-unit.folded:not([hidden]) { display: flex; }

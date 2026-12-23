@@ -146,11 +146,12 @@
     </details>
 
     <div class="cl-search"><input type="search" id="cl-q" placeholder="依課程、檔名、標題搜尋，例如：1000句 第3單元" autocomplete="off">
-        <span class="cx-muted" id="cl-count"></span></div>
+        <span class="cx-muted" id="cl-count"></span>
+        {% if not cur and vids %}<button type="button" class="cx-btn sm" id="fold-all">全部展開</button>{% endif %}</div>
     {% set ns = namespace(cur=None) %}
     {% for v in vids %}
-    {% if v.series_id != ns.cur %}{% set ns.cur = v.series_id %}<h2 class="cs-dayh" data-grp="{{ v.series_id }}">{{ v.series or v.subject or '（未分課程）' }}{% if v.teacher %} <small class="cx-muted">{{ v.teacher }}</small>{% endif %}</h2>{% endif %}
-    <div class="cl-row ca-unit {{ 'off' if not v.active and not v.draft }}" style="margin-bottom:8px" data-grp="{{ v.series_id }}" data-q="{{ search_text(v) }}" data-vid="{{ v.id }}" data-ep="{{ v.ep }}" id="u{{ v.id }}">
+    {% if v.series_id != ns.cur %}{% set ns.cur = v.series_id %}{% set grp = vids|selectattr('series_id', 'equalto', v.series_id)|list %}<h2 class="cs-dayh ca-fold" data-grp="{{ v.series_id }}"><button type="button" aria-expanded="{{ 'true' if cur else 'false' }}"><span class="ar" aria-hidden="true"></span>{{ v.series or v.subject or '（未分課程）' }}{% if v.teacher %} <small class="cx-muted">{{ v.teacher }}</small>{% endif %} <small class="cx-muted">{{ grp|length }} 個單元{% set nd = grp|selectattr('draft')|list|length %}{% if nd %}・{{ nd }} 個尚未上架{% endif %}</small></button></h2>{% endif %}
+    <div class="cl-row ca-unit {{ 'off' if not v.active and not v.draft }} {{ 'folded' if not cur }}" style="margin-bottom:8px" data-grp="{{ v.series_id }}" data-q="{{ search_text(v) }}" data-vid="{{ v.id }}" data-ep="{{ v.ep }}" id="u{{ v.id }}">
         <div class="ep">第<b>{{ v.ep }}</b>單元</div>
         <div class="m">
             <div class="nm">{{ v.title or ('第 %d 單元' % v.ep) }}{% if v.teacher %} <span class="cx-muted" style="font-weight:normal;font-size:13px">{{ v.teacher }}</span>{% endif %} {% if not v.active %}<span class="cx-chip">{{ '尚未上架' if v.draft else '已下架' }}</span>{% endif %}</div>
@@ -220,9 +221,34 @@
             r.hidden = !ok; if (ok) { seen[r.dataset.grp] = 1; n++; }
         });
         heads.forEach(function (h) { h.hidden = !seen[h.dataset.grp]; });
+        document.querySelector('.cx').classList.toggle('ca-finding', ws.length > 0);      // 搜尋時收合的課程也顯示符合的單元
         cnt.textContent = ws.length ? '符合 ' + n + ' 部' : '';
     }
     box.addEventListener('input', run);
+})();
+// 每門課的單元可收合、展開：看全部課程時預設收合並記住展開過的，點選單一課程時預設展開
+(function () {
+    var heads = [].slice.call(document.querySelectorAll('.ca-fold')), all = document.getElementById('fold-all'), KEY = 'cls_cloud_open', open = [];
+    if (!heads.length) return;
+    if (all) try { open = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+    function isOpen(h) { return h.firstElementChild.getAttribute('aria-expanded') === 'true'; }
+    function set(h, on) {
+        h.firstElementChild.setAttribute('aria-expanded', on);
+        [].forEach.call(document.querySelectorAll('.ca-unit[data-grp="' + h.dataset.grp + '"]'), function (r) { r.classList.toggle('folded', !on); });
+    }
+    function done() {
+        if (!all) return;
+        all.textContent = heads.every(isOpen) ? '全部收合' : '全部展開';
+        try { localStorage.setItem(KEY, JSON.stringify(heads.filter(isOpen).map(function (h) { return h.dataset.grp; }))); } catch (e) {}
+    }
+    var to = /^#u\d+$/.test(location.hash) && document.querySelector(location.hash);      // 直接連到某個單元：展開那門課
+    heads.forEach(function (h) {
+        if (open.indexOf(h.dataset.grp) >= 0 || (to && to.dataset.grp === h.dataset.grp)) set(h, true);
+        h.firstElementChild.addEventListener('click', function () { set(h, !isOpen(h)); done(); });
+    });
+    if (all) all.addEventListener('click', function () { var on = !heads.every(isOpen); heads.forEach(function (h) { set(h, on); }); done(); });
+    done();
+    if (to) to.scrollIntoView({block: 'center'});
 })();
 // 講義庫選單：只列同科目或同老師的講義（勾「顯示全部講義」列全部）
 (function () {
