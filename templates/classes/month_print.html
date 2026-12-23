@@ -46,8 +46,6 @@
     .pt td.ms-c.first { background: var(--ok-50); }
     .pt td.ms-c.pad { background: #f4f4f2; }
     .ms-legend { margin: 6px 0 0; font-size: 11px; }
-    .mtl { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 11px; margin-top: 4px; color: #111; }
-    .mtl b { margin-right: 4px; }
     .foot { display: flex; gap: 16px; margin-top: 6px; font-size: 11px; }
     .foot .note { flex: 1; white-space: pre-wrap; border: 1px solid #999; border-radius: 4px; padding: 5px 7px; }
     .foot .note b { display: block; margin-bottom: 2px; }
@@ -93,9 +91,7 @@
 </table>
 {% else %}<div class="none">{{ branch }}本月沒有課程。</div>{% endif %}
 {# 圖例說明不印（2026-12-21 使用者要求「這種說明不需要」） #}
-{# 會議 ID、密碼只給工作人員（2026-12-21 使用者要求學生看的月課表不能看到會議密碼；學生版伺服器端也已拿掉） #}
-{% if not student_view %}{% set mts = {} %}{% for sec in sheet or [] %}{% for row in sec.rows %}{% if row.co.meeting and (row.sync or is_on) %}{% set _ = mts.update({(row.co.rooms.get(online) or '線上'): row.co.meeting}) %}{% endif %}{% endfor %}{% endfor %}
-{% if mts %}<div class="mtl"><b>線上會議室</b>{% for k in mts|sort %}<span>{{ k }}：{{ mts[k] }}</span>{% endfor %}</div>{% endif %}{% endif %}
+{# 會議 ID、密碼不印（2026-12-23 使用者要求「會議室帳密要拿掉」）：要看或要進會議室用月課表畫面版 #}
 <div class="foot">
     {% if note %}<div class="note"><b>本月公告</b>{{ note }}</div>{% else %}<div style="flex:1"></div>{% endif %}
     {% if campus %}<div class="ct">驅勢英日韓 {{ campus.label or campus.name }}<br>{% if campus.phone %}電話 {{ campus.phone }}<br>{% endif %}{% if campus.address %}{{ campus.address }}{% endif %}</div>{% endif %}
