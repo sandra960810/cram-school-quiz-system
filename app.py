@@ -51,17 +51,20 @@ class Student(db.Model):
     campus = db.Column(db.String(10))          # 台北、桃園、中壢、南崁、新竹
     courses = db.Column(db.Text)               # 報名的課程，JSON，例如 ["japanese", "korean"]
     password_hash = db.Column(db.String(300))
-    # pending 等校區設定、review 校區已設定好等管理者核准、active 已開通、rejected 退回、disabled 停用、
+    # pending 等校區設定、active 已開通（校區設定好就直接開通，管理者事後檢查，見 check_state）、rejected 退回、disabled 停用、
     # demo 示範帳號（不用登入、全部開放）
     status = db.Column(db.String(20))
     access = db.Column(db.Text)                # 工作人員開通的內容，JSON，格式見 exams.py 的說明
     applied_at = db.Column(db.DateTime)
     approved_at = db.Column(db.DateTime)
     staff_note = db.Column(db.Text)            # 工作人員備註（學生看不到）
-    # 兩階段核准（2026-12 使用者要求）：①校區工作人員設定好開通內容送出 ②管理者核對報名方案後核准
-    staff_ok_at = db.Column(db.DateTime)       # 校區工作人員送交核准的時間
-    cls_ok_at = db.Column(db.DateTime)         # 校區已開通選課系統（選課不用等管理者核准，只有 AI學習系統要）
-    staff_ok_by = db.Column(db.String(120))    # 送交的工作人員（名稱＋帳號）
+    # 校區工作人員設定好就直接開通，學生馬上能用；管理者事後檢查有沒有開對（2026-12-23 使用者要求，取代先核准才能用）
+    staff_ok_at = db.Column(db.DateTime)       # 校區工作人員開通的時間
+    cls_ok_at = db.Column(db.DateTime)         # 校區已開通選課系統
+    staff_ok_by = db.Column(db.String(120))    # 開通的工作人員（名稱＋帳號）
+    check_state = db.Column(db.String(10))     # 開通後的檢查：todo 待檢查、fix 待校區修正、ok 已檢查；空白＝不用檢查
+    checked_at = db.Column(db.DateTime)        # 管理者檢查完成的時間
+    checked_by = db.Column(db.String(120))     # 檢查的管理者（名稱＋帳號）
 
     @property
     def display_name(self):
@@ -190,7 +193,8 @@ NEW_STUDENT_COLUMNS = [("unlocked_levels", "TEXT"), ("student_no", "VARCHAR(30)"
                        ("password_hash", "VARCHAR(300)"), ("status", "VARCHAR(20)"), ("access", "TEXT"),
                        ("applied_at", "DATETIME"), ("approved_at", "DATETIME"), ("staff_note", "TEXT"),
                        ("staff_ok_at", "DATETIME"), ("staff_ok_by", "VARCHAR(120)"),
-                       ("cls_ok_at", "DATETIME")]
+                       ("cls_ok_at", "DATETIME"), ("check_state", "VARCHAR(10)"),
+                       ("checked_at", "DATETIME"), ("checked_by", "VARCHAR(120)")]
 NEW_VOCAB_COLUMNS = [("pos", "VARCHAR(20)"), ("meaning_en", "VARCHAR(500)"), ("sentence_zh", "VARCHAR(500)"),
                      ("admin_locked", "BOOLEAN DEFAULT 0"), ("src_key", "VARCHAR(200)"), ("reading", "VARCHAR(100)")]
 
@@ -207,6 +211,9 @@ with app.app_context():
     # 加上註冊功能之前就有的學生（測試用的王小明）當示範帳號：不用登入、全部開放，
     # 給主管的分享連結 /dashboard/1 才不會中斷。工作人員可以在後台停用
     db.session.execute(text("UPDATE student SET status='demo' WHERE status IS NULL"))
+    # 以前送交後要等管理者核准（review）的申請：改成直接開通、列入待檢查
+    db.session.execute(text("UPDATE student SET status='active', check_state='todo', "
+                            "approved_at=COALESCE(approved_at, CURRENT_TIMESTAMP) WHERE status='review'"))
     db.session.commit()
 
 

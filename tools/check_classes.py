@@ -1413,7 +1413,7 @@ with app.app_context():
 _b = body(boss.get('/admin/classes/approvals'))
 check('審核測試甲' in _b and f'/admin/students/{_ap_id}' in _b, '學員審核開通列出待校區設定的申請，連到開通審核頁')
 check('學員審核開通' in body(boss.get('/admin/classes/learners')), '學員列表上方提示待審核件數、側邊選單有學員審核開通')
-check('審核測試甲' not in body(boss.get('/admin/classes/approvals?tab=review')), '待管理者核准分頁不列待校區設定的申請')
+check('審核測試甲' not in body(boss.get('/admin/classes/approvals?tab=review')), '待檢查分頁不列待校區設定的申請')
 _admin_file_data = json.load(open(admin_file, encoding='utf-8'))
 _admin_file_data['users']['amy']['student_campuses'] = ['台北']
 json.dump(_admin_file_data, open(admin_file, 'w', encoding='utf-8'))
@@ -1435,10 +1435,10 @@ check(_lr is not None and _lr['branch'] == '新竹站前校' and _lr['student_no
 check(_lr is not None and q1('SELECT 1 FROM cards WHERE learner_id=? AND plan_id=?', (_lr['id'], _pid)) is not None, '方案加進學員')
 with app.app_context():
     _st = site.db.session.get(site.Student, _ap_id)
-    check(_st.status == 'review' and _st.cls_ok_at is not None, '加入方案後選課系統立即開通，AI學習系統細項送交管理者核准')
+    check(_st.status == 'active' and _st.cls_ok_at is not None and _st.check_state == ('todo' if _st.access not in (None, '{}') else None),
+          '加入方案後選課系統與 AI學習系統立即開通，AI 細項列入待檢查')
     import accounts as _acc
-    check(_acc.cls_usable(_st) and _acc.exams.features_for(_st, _acc.exams.EXAMS[0]) == [] if hasattr(_acc, 'exams') else _acc.cls_usable(_st),
-          '選課系統可用、AI學習系統核准前不能用')
+    check(_acc.cls_usable(_st), '開通後學生馬上可以使用')
 _b = body(boss.get(f'/admin/students/{_ap_id}'))
 check('排課選課學員：審核測試甲' in _b, '審核頁顯示對應的學員與方案')
 

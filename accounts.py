@@ -3,11 +3,11 @@
 流程：
 1. 學生在 /register 填學號、名字、電子郵件（和原本選課報名系統同一個）、電話、校區、報名課程、密碼，
    送出後是「等待開通」（status=pending），還不能用任何功能
-2. 兩階段核准（2026-12 使用者要求）：
+2. 校區開通、管理者事後檢查（2026-12-23 使用者要求，取代原本「管理者核准後才能用」）：
    ①校區工作人員登入後台，在「學生審核開通」看申請，依學生買的課勾選要開的功能、等級（韓檢、日檢）、
-     開通日期與課程日期，按「設定完成，送交管理者核准」（status=review，記下 staff_ok_at／staff_ok_by）
-   ②管理者核對學生報名的方案（報名課程）與校區設定的開通內容，勾「已核對」後按「核准開通」，學生才能用（status=active）；
-     不符可「退回校區重新設定」（回到 pending，設定保留）
+     開通日期與課程日期，按「開通」就直接開通（status=active，記下 staff_ok_at／staff_ok_by），學生馬上可以用
+   ②有開 AI學習系統的列入「待檢查」（check_state=todo），管理者核對報名方案有沒有開對，按「檢查無誤」（ok）；
+     開錯可以直接改，或「請校區修正」（fix，學生仍可使用），校區改好存檔後回到待檢查
 3. 學生一律用電子郵件＋密碼登入（/login，2026-12 起不再接受學號）。忘記密碼自己在 /forgot 填電子郵件，
    收信點連結（/reset/<代碼>，1 小時內有效、用過就失效）設新密碼；工作人員在後台照樣可以幫忙重設。網址裡的學生編號一定要是自己的，
    不能改網址看別人的；工作人員登入時可以預覽任何學生的畫面
@@ -45,7 +45,7 @@ COURSES = [
 ]
 COURSE_BY_KEY = {c["key"]: c for c in COURSES}
 # 選課系統購課時自動建立的開通申請（還沒有密碼）處於這些狀態時，學生用同一個信箱註冊會接手那一筆
-PLACEHOLDER_STATUS = ('pending', 'review', 'active')
+PLACEHOLDER_STATUS = ('pending', 'active')
 
 # 後台每個考試可以開的項目：(項目代碼, 名稱, 對應的功能, 說明)。
 # 日檢照櫃台的說法分成 A 單字庫與背單字神器、B 模考（jlpt_mock.py，N5～N1 每級多回，開哪幾回逐回勾選，存在 mock_open）
@@ -68,8 +68,9 @@ OPTIONS = {
 }
 LEVEL_LABELS = {"topik": lambda n: f"{n}級", "jlpt": lambda n: f"N{n}"}
 
-STATUS_LABELS = {'pending': '待校區設定', 'review': '待管理者核准', 'active': '已開通', 'rejected': '已退回', 'disabled': '已停用',
+STATUS_LABELS = {'pending': '待校區設定', 'active': '已開通', 'rejected': '已退回', 'disabled': '已停用',
                  'demo': '示範帳號'}
+CHECK_LABELS = {'todo': '待檢查', 'fix': '待校區修正'}     # 已開通、管理者還沒檢查完（Student.check_state）
 
 # 網址開頭 → 功能。進這些頁面前會檢查目前的考試有沒有開這個功能
 FEATURE_PATHS = [('/learn/', 'learn'), ('/vocab/', 'learn'), ('/vocab_themes/', 'learn'), ('/profile/', 'learn'),
@@ -396,10 +397,9 @@ def usage_terms(student, today=None):
 
 
 def cls_usable(student):
-    """學生能不能登入使用選課系統：已開通，或校區已開通選課系統、AI學習系統還在等管理者核准
-    （2026-12-17 使用者要求「只有 AI學習系統需要管理者二次檢查」）。"""
+    """學生能不能登入使用選課系統：已開通，或校區已開通選課系統、AI學習系統還在重新設定（以前被退回的申請）。"""
     st = getattr(student, 'status', None)
-    return st == 'active' or (st in ('pending', 'review') and bool(getattr(student, 'cls_ok_at', None)))
+    return st == 'active' or (st == 'pending' and bool(getattr(student, 'cls_ok_at', None)))
 
 
 def course_notes(student):
@@ -410,7 +410,7 @@ def course_notes(student):
         return []
     notes = []
     if student.status != 'active' and cls_usable(student):
-        notes.append('AI學習系統：校區已完成設定，待管理者核准後即可使用（選課系統已可使用）')
+        notes.append('AI學習系統：校區完成設定後即可使用（選課系統已可使用）')
     for e in exams.EXAMS:
         entry = access.get(e["key"])
         state = exams.entry_state(entry)
@@ -745,8 +745,22 @@ def status():
 # 工作人員：審核開通（掛在後台 /admin 底下，用同一組管理員密碼）
 # ---------------------------------------------------------------------------
 
-TABS = [('pending', '待校區設定'), ('review', '待管理者核准'), ('active', '已開通'), ('other', '退回／停用／示範')]
-WAITING = ('pending', 'review')     # 還在審核流程中的申請
+TABS = [('pending', '待校區設定'), ('review', '待檢查'), ('active', '已開通'), ('other', '退回／停用／示範')]
+
+
+def needs_check(student):
+    """已開通、學生可以使用，但管理者還沒檢查完有沒有開對。"""
+    return student.status == 'active' and student.check_state in CHECK_LABELS
+
+
+def check_filter(states=tuple(CHECK_LABELS)):
+    """查詢條件：待檢查的學生（「待檢查」分頁、件數與後台首頁待辦共用）。"""
+    Student = _['Student']
+    return _['db'].and_(Student.status == 'active', Student.check_state.in_(states))
+
+
+def status_label(student):
+    return CHECK_LABELS[student.check_state] if needs_check(student) else STATUS_LABELS.get(student.status, student.status or '')
 
 
 @admin_bp.route('/students')
@@ -770,29 +784,33 @@ def students():
         query = query.filter(Student.id.in_(ids or [0]))
     elif tab == 'pending':
         query = query.filter(Student.status == 'pending')
-    elif tab in ('review', 'active'):
-        query = query.filter(Student.status == tab)
+    elif tab == 'review':
+        query = query.filter(check_filter())
+    elif tab == 'active':
+        query = query.filter(Student.status == 'active')
     else:
         tab = 'other'
-        query = query.filter(Student.status.notin_(('pending', 'review', 'active')))
+        query = query.filter(Student.status.notin_(('pending', 'active')))
     if q:
         like = f'%{q}%'
         query = query.filter(Student.name.like(like) | Student.student_no.like(like) |
                              Student.email.like(like) | Student.phone.like(like))
     rows = query.order_by(Student.applied_at.desc(), Student.id.desc()).all()
     counts = {k: 0 for k, _l in TABS}
-    cq = _['db'].session.query(Student.status)
+    cq = _['db'].session.query(Student.status, Student.check_state)
     if scope:
         cq = cq.filter(Student.campus.in_(scope))
-    for (st,) in cq.all():
-        counts[st if st in ('pending', 'review', 'active') else 'other'] += 1
+    for st, chk in cq.all():
+        counts[st if st in ('pending', 'active') else 'other'] += 1
+        if st == 'active' and chk in CHECK_LABELS:      # 待檢查的學生已經開通，兩個分頁都列
+            counts['review'] += 1
     exams = _['exams']
     items = []
     for st in rows:
         access = exams.access_of(st) or {}
         opened = [e["name"] for e in exams.EXAMS if exams.entry_state(access.get(e["key"])) != 'off']
         items.append(dict(st=st, courses=course_names(st), opened=opened,
-                          status=STATUS_LABELS.get(st.status, st.status or ''),
+                          status=status_label(st), checking=needs_check(st),
                           no_email=st.password_hash is not None and st.status != 'rejected' and not _norm_email(st.email),
                           dup_email=_norm_email(st.email) in dupes,
                           spam=spam_reasons(st.name, st.student_no, st.email) if st.status == 'pending' else []))
@@ -973,7 +991,7 @@ def _access_from_form(form):
 
 
 def plan_check(student, access=None):
-    """管理者核准前核對：學生報名的方案（報名課程）和校區設定的開通內容對不對得上。
+    """管理者檢查時核對：學生報名的方案（報名課程）和校區設定的開通內容對不對得上。
     回傳 dict：enrolled 報名課程［(課程名稱, [對應考試名稱])］、opened 開通的每個考試摘要、
     missing 報名了卻沒開通的考試、extra 沒報名卻開通的考試（一般英文、零基礎屬加開，不算異常）。"""
     exams = _['exams']
@@ -1028,17 +1046,17 @@ def student_review(sid):
     errors, info, form_access = [], None, None
     if request.method == 'POST':
         action = request.form.get('action', 'save')
-        if action == 'send_back':
-            # 管理者核對後發現方案不符：退回給校區重新設定（開通內容保留，學生仍不能使用）
-            if not admin.is_admin() or st.status != 'review':
+        if action == 'ask_fix':
+            # 管理者檢查後發現開錯：請校區修正（開通內容保留，學生仍可使用），校區存檔後回到待檢查
+            if not admin.is_admin() or not needs_check(st):
                 abort(403)
             note = (request.form.get('back_reason') or '').strip()[:500]
-            st.status, st.staff_ok_at = 'pending', None      # 選課系統（cls_ok_at）照樣可以用，只退回 AI學習系統的設定
+            st.check_state = 'fix'
             if note:
-                st.staff_note = ((st.staff_note or '').rstrip() + f'\n【管理者退回】{note}').strip()[:2000]
+                st.staff_note = ((st.staff_note or '').rstrip() + f'\n【管理者請校區修正】{note}').strip()[:2000]
             db.session.commit()
-            admin.log_action('退回校區重新設定' + (f'：{note}' if note else ''), _log_target(st))
-            flash(f'已退回 {st.name} 給校區重新設定')
+            admin.log_action('檢查後請校區修正' + (f'：{note}' if note else ''), _log_target(st))
+            flash(f'已請校區修正 {st.name} 的開通內容，學生仍可使用')
             return redirect(url_for('admin.student_review', sid=st.id))
         if action in ('reject', 'disable', 'reopen', 'demo_off'):
             st.status = {'reject': 'rejected', 'disable': 'disabled', 'demo_off': 'disabled',
@@ -1063,7 +1081,7 @@ def student_review(sid):
         errors += more
         panel = cls_panel(st) if not is_demo else None
         has_ai = any(v.get('on') and v.get('features') for v in form_access.values())
-        if action in ('submit', 'approve'):
+        if action == 'submit':
             if panel is not None:
                 # 選課系統是主要開通項目：要有選課方案（或這次選了班別）；只買 AI學習系統的學生，開通一項 AI 課程也可以
                 if not (panel['cards'] or request.form.get('plan_id') or has_ai):
@@ -1071,15 +1089,9 @@ def student_review(sid):
             elif not has_ai:
                 errors.append('須至少開通一項課程')
         if action == 'submit' and st.status != 'pending':
-            errors.append('此申請已送交管理者核准')
-        if action == 'approve':
-            # 第二階段：只有管理者、而且校區已經設定好送出的才能核准，並且要勾「已核對報名方案」
-            if not admin.is_admin():
-                abort(403)
-            if st.status != 'review':
-                errors.append('須先由校區工作人員完成開通設定並送交核准，管理者方可核准')
-            elif not request.form.get('plan_checked'):
-                errors.append('請先核對學生報名的方案與開通內容，並勾選「已核對」')
+            errors.append('此申請已開通')
+        if action == 'checked' and not (admin.is_admin() and needs_check(st)):
+            abort(403)      # 只有管理者能標「檢查無誤」
         cls_msg = ''
         if not errors and panel is not None:
             # 先更新學生資料再建立學員，學員才會用修改後的姓名、電話、校區
@@ -1103,31 +1115,29 @@ def student_review(sid):
                 st.access = json.dumps(form_access, ensure_ascii=False)
                 if action == 'submit':
                     st.staff_ok_at, st.staff_ok_by = datetime.utcnow(), _staff_label()
-                    if panel is not None and (panel['cards'] or request.form.get('plan_id')):
-                        # 選課系統由校區開通後立即生效；只有 AI學習系統需要管理者二次核對
-                        st.cls_ok_at = st.cls_ok_at or datetime.utcnow()
-                        if not has_ai:
-                            st.status = 'active'
-                            st.approved_at = st.approved_at or datetime.utcnow()
-                            action = 'cls_only'
-                        else:
-                            st.status = 'review'
-                    else:
-                        st.status = 'review'
-                if action == 'approve':
+                    # 校區開通後學生馬上可以用；有開 AI學習系統的由管理者事後檢查有沒有開對
                     st.status = 'active'
                     st.approved_at = st.approved_at or datetime.utcnow()
+                    if panel is not None and (panel['cards'] or request.form.get('plan_id')):
+                        st.cls_ok_at = st.cls_ok_at or datetime.utcnow()
+                    st.check_state, st.checked_at, st.checked_by = ('todo' if has_ai else None), None, None
+                    if not has_ai:
+                        action = 'cls_only'
+                elif action == 'checked':
+                    st.check_state, st.checked_at, st.checked_by = 'ok', datetime.utcnow(), _staff_label()
+                elif st.check_state == 'fix' and not admin.is_admin():
+                    st.check_state = 'todo'       # 校區修正後存檔：回到待檢查
+                    action = 'fixed'
             st.staff_note = (request.form.get('staff_note') or '').strip()[:2000]
             db.session.commit()
-            admin.log_action({'approve': '管理者核准開通（已核對報名方案）',
-                              'submit': '校區開通選課系統，AI學習系統送交管理者核准' if st.cls_ok_at else '校區設定完成，送交管理者核准',
-                              'cls_only': '校區開通選課系統（未開 AI學習系統，無須管理者核准）'}
+            admin.log_action({'checked': '管理者檢查無誤（已核對報名方案）', 'submit': '校區開通學生（待管理者檢查）',
+                              'fixed': '校區修正開通內容（待管理者檢查）',
+                              'cls_only': '校區開通選課系統（未開 AI學習系統，無須檢查）'}
                              .get(action, '修改學生') + ('（重設學生密碼）' if newpw_set else ''), _log_target(st))
             if cls_msg:
                 flash(cls_msg)
-            flash({'approve': f'已核准開通 {st.name}，學生登入後即可使用',
-                   'submit': (f'已開通 {st.name} 的選課系統，學生現在即可登入選課；AI學習系統已送交管理者核准' if st.cls_ok_at
-                              else f'已將 {st.name} 送交管理者核准；管理者核准後學生方可使用'),
+            flash({'checked': f'{st.name} 已檢查無誤', 'submit': f'已開通 {st.name}，學生現在即可登入使用；已列入待檢查',
+                   'fixed': '已儲存修正，並重新列入待檢查',
                    'cls_only': f'已開通 {st.name} 的選課系統，學生現在即可登入選課'}.get(action, '已儲存'))
             return redirect(url_for('admin.student_review', sid=st.id))
     v = info or dict(student_no=st.student_no or '', name=st.name, email=st.email or '', phone=st.phone or '',
@@ -1137,7 +1147,7 @@ def student_review(sid):
                            cls=cls_panel(st),
                            is_admin=admin.is_admin(),
                            sections=_exam_sections(st, form_access), campuses=CAMPUSES, course_list=COURSES,
-                           status=STATUS_LABELS.get(st.status, st.status or ''),
+                           status=status_label(st), to_check=needs_check(st),
                            history=admin.read_log(target=_log_target(st), limit=15),
                            wanted_soon=[COURSE_BY_KEY[k]["name"] for k in courses_of(st)
                                         if COURSE_BY_KEY[k].get('soon')])

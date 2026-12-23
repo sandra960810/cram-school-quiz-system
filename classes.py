@@ -1277,7 +1277,7 @@ def sync_ai_application(lid, by=None):
                      applied_at=datetime.utcnow(), staff_note=f'由排課選課系統依購課自動送出開通申請（{names}）')
         db.session.add(st)
         db.session.commit()
-        msg = f'已自動送出 AI學習系統開通申請（{names}），待校區設定與管理者核准'
+        msg = f'已自動送出 AI學習系統開通申請（{names}），待校區設定開通'
     else:
         cur = accounts.courses_of(st)
         new = [k for k in keys if k not in cur]
@@ -3174,21 +3174,22 @@ def _ai_scope_query():
 
 
 def ai_pending_counts():
-    """AI學習系統待審核的件數（照帳號可看的校區）：待校區設定、待管理者核准。"""
-    Student = _['Student']
-    return {k: _ai_scope_query().filter(Student.status == k).count() for k in ('pending', 'review')}
+    """AI學習系統待處理的件數（照帳號可看的校區）：待校區設定、已開通待管理者檢查。"""
+    import accounts
+    return dict(pending=_ai_scope_query().filter(_['Student'].status == 'pending').count(),
+                review=_ai_scope_query().filter(accounts.check_filter()).count())
 
 
 @bp.route('/admin/classes/approvals')
 @staff_only
 def learner_approvals():
     """學員審核開通（2026-12-17 使用者要求「AI學習系統開通也直接融合到學員這裡」）：
-    列出 AI學習系統待校區設定／待管理者核准的申請，對應的排課選課學員一起列，按「審核」進原本的兩階段開通頁。"""
-    from accounts import STATUS_LABELS, course_names, spam_reasons
+    列出 AI學習系統待校區設定的申請與已開通待檢查的學生，對應的排課選課學員一起列，點選進開通審核頁。"""
+    from accounts import check_filter, course_names, spam_reasons, status_label
     Student = _['Student']
     tab = request.args.get('tab') if request.args.get('tab') in ('pending', 'review') else 'pending'
     s = request.args.get('q', '').strip()
-    qy = _ai_scope_query().filter(Student.status == tab)
+    qy = _ai_scope_query().filter(check_filter() if tab == 'review' else Student.status == 'pending')
     if s:
         like = f'%{s}%'
         qy = qy.filter(Student.name.like(like) | Student.student_no.like(like) | Student.email.like(like) | Student.phone.like(like))
@@ -3210,7 +3211,7 @@ def learner_approvals():
         if lr:
             cards = [c['plan_name'] for c in q('SELECT plan_name FROM cards WHERE learner_id=? AND active=1 ORDER BY end_date', (lr['id'],))]
         items.append(dict(st=st, courses=course_names(st), learner=lr, cards=cards,
-                          status=STATUS_LABELS.get(st.status, st.status or ''),
+                          status=status_label(st),
                           spam=bool(spam_reasons(st.name, st.student_no, st.email)) if st.status == 'pending' else False))
     return render_template('classes/approvals.html', items=items, tab=tab, s=s, counts=ai_pending_counts(),
                            scope=admin.student_campuses(), is_admin=admin.is_admin())
@@ -5239,7 +5240,7 @@ def nav_counts():
     except sqlite3.Error:
         d = dict(leaves=0)
     try:
-        # 學員審核開通：校區工作人員看待校區設定，管理者另加待核准
+        # 學員審核開通：校區工作人員看待校區設定，管理者另加待檢查
         c = ai_pending_counts()
         d['ai'] = c['pending'] + (c['review'] if admin.is_admin() else 0)
     except Exception:

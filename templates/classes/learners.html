@@ -15,7 +15,7 @@
     <a class="cx-card" href="{{ url_for('cls.learner_approvals', tab='pending' if ai_counts.pending else 'review') }}" style="display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;border-left:5px solid var(--warn);text-decoration:none;color:inherit">
         <span class="cx-sec" style="margin:0">{{ icon('check-circle') }} 學員審核開通</span>
         {% if ai_counts.pending %}<span class="cx-chip warn">待校區設定 {{ ai_counts.pending }}</span>{% endif %}
-        {% if ai_counts.review %}<span class="cx-chip warn">待管理者核准 {{ ai_counts.review }}</span>{% endif %}
+        {% if ai_counts.review %}<span class="cx-chip warn">待檢查 {{ ai_counts.review }}</span>{% endif %}
         <span style="margin-left:auto" class="cx-btn sm">前往審核 →</span></a>
     {% endif %}
     <form class="cx-filter" method="get">
@@ -40,7 +40,7 @@
             <td data-label="方案">{% for c in r.cards %}<div>{{ c.plan_name }} {% if c.end_date and c.end_date < today_str %}<span class="cx-chip warn">補課期間・至 {{ c.until }}</span>{% else %}<span class="cx-muted">至 {{ c.end_date or '不限' }}</span>{% endif %}</div>{% else %}<span class="cx-chip warn">無有效方案</span>{% endfor %}</td>
             <td data-label="剩餘">{% if r.unlimited %}含不限科目{% if r.left %}，其餘 {{ r.left }} 堂{% endif %}{% elif r.left is not none %}{{ r.left }} 堂{% else %}—{% endif %}</td>
             <td data-label="選課">{{ r.courses }} 門</td>
-            <td data-label="AI學習系統" class="{{ 'hide-m' if not r.l.student_id }}">{% set a = ai_st.get(r.l.student_id) if r.l.student_id else none %}{% if a %}<a href="{{ url_for('admin.student_review', sid=r.l.student_id) }}" onclick="event.stopPropagation()" class="cx-chip {{ 'ok' if a[0] == 'active' else ('warn' if a[0] in ('pending', 'review') else '') }}">{{ a[1] }}</a>{% else %}<span class="cx-muted">尚未申請</span>{% endif %}</td>
+            <td data-label="AI學習系統" class="{{ 'hide-m' if not r.l.student_id }}">{% set a = ai_st.get(r.l.student_id) if r.l.student_id else none %}{% if a %}<a href="{{ url_for('admin.student_review', sid=r.l.student_id) }}" onclick="event.stopPropagation()" class="cx-chip {{ 'ok' if a[0] == 'active' else ('warn' if a[0] == 'pending' else '') }}">{{ a[1] }}</a>{% else %}<span class="cx-muted">尚未申請</span>{% endif %}</td>
         </tr>{% endfor %}</tbody>
     </table></div>
     {% else %}
