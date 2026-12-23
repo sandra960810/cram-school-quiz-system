@@ -19,6 +19,7 @@
         if (!/^\d+(:\d{1,2}){0,2}$/.test(t)) return null;
         return t.split(':').reduce(function (a, x) { return a * 60 + Number(x); }, 0);
     }
+    function lock(on) { [].forEach.call(form.querySelectorAll('button'), function (b) { b.disabled = on; }); }      // 載入前、送出後不能按儲存
     function say(t) { msg.textContent = t || ''; }
     function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
 
@@ -77,7 +78,7 @@
         off.forEach(function (c) { c.forEach(function (x) { pts[clamp(x, 0, dur)] = 1; }); });
         B = Object.keys(pts).map(Number).sort(function (a, b) { return a - b; });
         S = B.slice(1).map(function (e, i) { return {keep: !off.some(function (c) { return c[0] <= B[i] && c[1] >= e; }), title: ''}; });
-        say(''); $('ec-save').disabled = false;
+        say(''); lock(false);
         sel = Math.max(0, S.findIndex(function (x) { return x.keep; }));
         draw(); seek(B[sel]);
         setInterval(tick, 100);
@@ -274,7 +275,8 @@
         S.forEach(function (x, i) { if (x.keep) out.push({s: B[i], e: B[i + 1], title: x.title}); });
         if (form.mode.value === 'many' && out.length < 2) { e.preventDefault(); say('要分成多個單元，請先切開並保留兩段以上。'); msg.scrollIntoView({block: 'center'}); return; }
         if (out.length > Number(root.dataset.max)) { e.preventDefault(); say('一次最多 ' + root.dataset.max + ' 段。'); msg.scrollIntoView({block: 'center'}); return; }
-        form.segs.value = JSON.stringify(out); form.dur.value = dur; dirty = false; $('ec-save').disabled = true;
+        form.segs.value = JSON.stringify(out); form.dur.value = dur; dirty = false; lock(true);
+        form.publish.value = e.submitter && e.submitter.dataset.publish || '';
     });
     window.addEventListener('beforeunload', function (e) { 
         if (!dirty) return;
@@ -282,5 +284,5 @@
         // 選「留在這頁」時，把 ui.js 換頁淡出的樣式拿掉，不然畫面是空的
         setTimeout(function () { document.body.classList.remove('ui-leaving'); }, 300);
     });
-    window.addEventListener('pageshow', function (e) { if (e.persisted && dur) $('ec-save').disabled = false; });
+    window.addEventListener('pageshow', function (e) { if (e.persisted && dur) lock(false); });
 })();

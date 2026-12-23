@@ -255,6 +255,9 @@ def init_db():
             # 只播影片的一段（秒，0＝不限；2026-12-23 使用者反映 YouTube 剪輯剪不到 5 分 23 秒）
             for col in ('t0', 't1'):
                 c.execute(f'ALTER TABLE cloud_videos ADD COLUMN {col} INTEGER DEFAULT 0')
+        if 'draft' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_videos)')}:
+            # 1＝新增後尚未上架（先剪輯再上架），同時 active=0，學生看不到
+            c.execute('ALTER TABLE cloud_videos ADD COLUMN draft INTEGER DEFAULT 0')
         if 'cuts' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_videos)')}:
             # 剪輯頁剪掉的中間段落（JSON，影片秒數 [[起, 訖], …]，學生播放時自動跳過；2026-12-23 使用者要求後台做剪輯工具）
             c.execute("ALTER TABLE cloud_videos ADD COLUMN cuts TEXT DEFAULT ''")
@@ -4744,6 +4747,7 @@ def _cloud_admin_post():
             abort(404)
         sid, ep = fm.get('subject_id', type=int), fm.get('ep', type=int)
         ser_id = fm.get('series_id', type=int)
+        draft = act == 'add' and fm.get('draft') == '1'     # 先不上架：剪輯完再上架（2026-12-23 使用者要求）
         ser = q1('SELECT * FROM cloud_series WHERE id=?', (ser_id,)) if ser_id else None
         if ser:
             sid = ser['subject_id']     # 選了課程：科目跟著課程
@@ -4819,6 +4823,8 @@ def _cloud_admin_post():
                           'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (sid, ep, title, note, kind, url if kind == 'link' else '',
                                                                      fname if kind == 'file' else '', size,
                                                                      orig if kind == 'file' else '', ser_id, vteacher, now_str(), who())).lastrowid
+                if draft:
+                    c.execute('UPDATE cloud_videos SET active=0, draft=1 WHERE id=?', (vid,))
             # 剪輯頁剪掉的段落：影片沒換就保留（只留在新起訖範圍內的），換了影片就清掉
             same = old and kind == old['kind'] and (fname == old['file'] if kind == 'file' else youtube_id(url) and youtube_id(url) == youtube_id(old['url']))
             cuts = clip_cuts(cuts_of(old), t0, t1) if same else []
@@ -4829,6 +4835,11 @@ def _cloud_admin_post():
                 sort_series(c, old['series_id'])
         _rm_handout_files(gone)
         admin.log_action('排課系統：雲端課程' + ('修改' if old else '新增'), f'課程 {ser_id} 科目 {sid} 第 {ep} 單元 {title}')
+        if draft:
+            flash('已新增，尚未上架，學生看不到。剪輯完成後請按「儲存並上架」', 'ok')
+            if can_cut(_video_or_404(vid, active_only=False)):
+                return redirect(url_for('cls.cloud_cut', vid=vid))
+            return redirect(url_for('cls.cloud_admin', series=ser_id) + f'#u{vid}')
         flash('已儲存', 'ok')
         return redirect(url_for('cls.cloud_admin', series=ser_id))
     elif act in ('series_add', 'series_edit'):
@@ -4930,8 +4941,16 @@ def _cloud_admin_post():
     elif act == 'toggle':
         vid = fm.get('id', type=int)
         with Tx() as c:
-            c.execute('UPDATE cloud_videos SET active=1-active WHERE id=?', (vid,))
+            c.execute('UPDATE cloud_videos SET active=1-active, draft=0 WHERE id=?', (vid,))
         admin.log_action('排課系統：雲端課程上架／下架', str(vid))
+        return redirect(url_for('cls.cloud_admin', series=fm.get('series_id', '')) + f'#u{vid}')
+    elif act == 'publish_drafts':
+        # 這門課尚未上架的單元一次全部上架（自己按「下架」的不動）
+        ser_id = fm.get('series_id', type=int)
+        with Tx() as c:
+            n = c.execute('UPDATE cloud_videos SET active=1, draft=0 WHERE series_id=? AND draft=1', (ser_id,)).rowcount
+        admin.log_action('排課系統：雲端課程一次上架', f'課程 {ser_id} 共 {n} 個單元')
+        flash(f'已上架 {n} 個單元', 'ok')
     return redirect(url_for('cls.cloud_admin', series=fm.get('series_id', '')))
 
 
@@ -4955,6 +4974,7 @@ def _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher, pre=None):
     if not ser_id:
         with Tx() as c:
             ser_id = default_series(c, sid)
+    draft = fm.get('draft') == '1'
     have = {youtube_id(r['url']) for r in q('SELECT url FROM cloud_videos WHERE series_id=?', (ser_id,))}
     new = [(v, t) for v, t in items if v not in have]
     hand = _new_handouts(fm) if new else []
@@ -4968,6 +4988,8 @@ def _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher, pre=None):
                       'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
                       (sid, start + i, t, note, 'link', f'https://www.youtube.com/watch?v={vid}&list={lid}', '', 0, '',
                        ser_id, vteacher, now_str(), who())).lastrowid
+            if draft:
+                c.execute('UPDATE cloud_videos SET active=0, draft=1 WHERE id=?', (new_id,))
             if i == 0:
                 _add_handouts(c, new_id, hand)
         if new:
@@ -4975,7 +4997,9 @@ def _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher, pre=None):
     skipped = len(items) - len(new)
     admin.log_action('排課系統：雲端課程匯入 YouTube 播放清單', f'課程 {ser_id} 清單 {lid}「{ptitle}」新增 {len(new)} 支、略過 {skipped} 支')
     if new:
-        msg = f'已從播放清單「{ptitle or lid}」上架 {len(new)} 個單元，並依標題自動排序'
+        msg = f'已從播放清單「{ptitle or lid}」{"新增" if draft else "上架"} {len(new)} 個單元，並依標題自動排序'
+        if draft:
+            msg += '；尚未上架，學生看不到，請逐一剪輯後上架'
         if skipped:
             msg += f'；{skipped} 支這門課已經有了，略過'
         flash(msg, 'ok')
@@ -5040,7 +5064,10 @@ def cloud_cut(vid):
         flash('剪輯內容有誤，請確認每一段的開始與結束時間', 'warn')
         return redirect(url_for('cls.cloud_cut', vid=vid))
     many = request.form.get('mode') == 'many' and len(segs) > 1
+    publish = not v['active'] and request.form.get('publish') == '1'     # 尚未上架的單元：剪輯完一起上架
     with Tx() as c:
+        if publish:      # 先改原本的單元，分出來的單元照抄上架狀態
+            c.execute('UPDATE cloud_videos SET active=1, draft=0 WHERE id=?', (vid,))
         if not many:
             t0, t1, cuts = segs_to_cut(segs, dur)
             c.execute('UPDATE cloud_videos SET t0=?, t1=?, cuts=? WHERE id=?', (t0, t1, json.dumps(cuts) if cuts else '', vid))
@@ -5053,16 +5080,17 @@ def cloud_cut(vid):
                 if i == 0:
                     c.execute("UPDATE cloud_videos SET t0=?, t1=?, cuts='', title=? WHERE id=?", (t0, t1, title, vid))
                     continue
-                nid = c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, fname, series_id, teacher, active, t0, t1, created_at, created_by) '
-                                'SELECT subject_id, ep+?, ?, note, kind, url, file, size, fname, series_id, teacher, active, ?, ?, ?, ? FROM cloud_videos WHERE id=?',
+                nid = c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, fname, series_id, teacher, active, draft, t0, t1, created_at, created_by) '
+                                'SELECT subject_id, ep+?, ?, note, kind, url, file, size, fname, series_id, teacher, active, draft, ?, ?, ?, ? FROM cloud_videos WHERE id=?',
                                 (i, title, t0, t1, now_str(), who(), vid)).lastrowid
                 # 已經為整支影片扣過堂、還在 48 小時內的學員：分出來的單元同樣看到原本的期限，不再扣一次
                 for r in c.execute('SELECT * FROM cloud_views WHERE video_id=?', (vid,)).fetchall():
                     if view_active(r):
                         c.execute('INSERT INTO cloud_views (learner_id, video_id, card_id, subject_id, counted, at, n, until) VALUES (?,?,?,?,?,?,0,?)',
                                   (r['learner_id'], nid, r['card_id'], r['subject_id'], r['counted'], r['at'], r['until']))
-    admin.log_action('排課系統：雲端課程剪輯', f"單元 {vid} " + (f'分成 {len(segs)} 個單元' if many else f'保留 {len(segs)} 段'))
-    flash(f'已分成 {len(segs)} 個單元' if many else '已儲存剪輯，學生只會看到保留的段落', 'ok')
+    admin.log_action('排課系統：雲端課程剪輯', f"單元 {vid} " + (f'分成 {len(segs)} 個單元' if many else f'保留 {len(segs)} 段') + ('，並上架' if publish else ''))
+    flash((f'已分成 {len(segs)} 個單元' if many else '已儲存剪輯，學生只會看到保留的段落')
+          + ('，並已上架' if publish else '' if v['active'] else '；尚未上架，學生看不到'), 'ok')
     return redirect(url_for('cls.cloud_admin', series=v['series_id'] or '') + f'#u{vid}')
 
 

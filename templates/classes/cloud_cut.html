@@ -50,7 +50,7 @@
      data-title="{{ v.title or ('第 %d 單元' % v.ep) }}">
     <div class="ec-top">
         <div><h1 style="margin:0">{{ icon('scissors') }} 影片剪輯</h1>
-            <div class="cx-muted">第 {{ v.ep }} 單元　{{ v.title }}</div></div>
+            <div class="cx-muted">第 {{ v.ep }} 單元　{{ v.title }}{% if not v.active %} <span class="cx-chip">尚未上架，學生看不到</span>{% endif %}</div></div>
         <a class="cx-btn sm" href="{{ url_for('cls.cloud_admin', series=v.series_id or '') }}#u{{ v.id }}">‹ 返回雲端課程</a>
     </div>
     <p class="cx-muted">把影片停在要剪的地方按「在這裡切開」，再刪除不要的段落。原始影片不會更動，隨時可以重新剪輯。</p>
@@ -83,7 +83,12 @@
         <b id="ec-sum"></b>
         <label><input type="radio" name="mode" value="one" checked> 存成一個單元（保留的段落連著播放，刪除的自動跳過）</label>
         <label><input type="radio" name="mode" value="many"> 每一段各存成一個單元（在上方填寫各單元標題；學生每個單元分開扣堂，原有講義留在第一個單元）</label>
-        <button class="cx-btn go" style="margin-top:8px" id="ec-save" disabled>{{ icon('check-circle') }} 儲存剪輯</button>
+        <input type="hidden" name="publish" value="">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+        {% if v.active %}<button class="cx-btn go" id="ec-save" disabled>{{ icon('check-circle') }} 儲存剪輯</button>
+        {% else %}<button class="cx-btn go" id="ec-save" data-publish="1" disabled>{{ icon('check-circle') }} 儲存並上架</button>
+        <button class="cx-btn" id="ec-keep" disabled>僅儲存，暫不上架</button>{% endif %}
+        </div>
     </form>
 </div>
 {% endblock %}

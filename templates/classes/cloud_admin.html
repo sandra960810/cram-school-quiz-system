@@ -27,7 +27,7 @@
 <div class="grid">
     <div><label class="f">從幾分幾秒開始播 <span class="cx-muted">（選填，例如 5:23；空白＝從頭）</span></label><input type="text" name="t0" maxlength="12" value="{{ tc(v.t0) if v and v.t0 else '' }}" placeholder="5:23"></div>
     <div><label class="f">播到幾分幾秒結束 <span class="cx-muted">（選填，例如 48:10；空白＝播到最後）</span></label><input type="text" name="t1" maxlength="12" value="{{ tc(v.t1) if v and v.t1 else '' }}" placeholder="48:10">
-        <p class="cx-muted" style="margin:4px 0 0;font-size:13px">也可以先{{ '儲存' if v else '上架' }}，再按單元右邊的「剪輯」，看著影片剪掉不要的段落或分成好幾個單元。</p></div>
+        <p class="cx-muted" style="margin:4px 0 0;font-size:13px">{% if v %}也可以先儲存，再按單元右邊的「剪輯」，看著影片剪掉不要的段落或分成好幾個單元。{% else %}需要剪輯的影片請按下方「先剪輯，再上架」：剪輯完成前學生看不到。{% endif %}</p></div>
 </div>
 <div class="grid">
     <div><label class="f">{{ '加入講義' if v else '本單元講義' }} <span class="cx-muted">（選填，可一次選多個檔案；{{ unit_exts }}，每份上限 {{ unit_max }} MB。觀看這個單元的學員可下載）</span></label><input type="file" name="handout" multiple>
@@ -46,7 +46,8 @@
 {% set ro = staff_readonly() %}
 {% macro series_fields(x=None) %}
 <div><label class="f">YouTube 播放清單連結 <span class="cx-muted">（選填）</span></label><input type="url" name="playlist" maxlength="500" placeholder="https://www.youtube.com/playlist?list=…">
-    <p class="cx-muted" style="margin:4px 0 0;font-size:13px">貼上整個合輯的連結，{{ '儲存' if x else '建立課程' }}時自動把清單裡每支影片依序上架成單元（標題用 YouTube 上的影片標題）；這門課已經有的影片會略過，清單之後加了新影片再貼一次即可補上。清單裡的影片要設成「不公開」或「公開」，「私人」影片讀不到。</p></div>
+    <p class="cx-muted" style="margin:4px 0 0;font-size:13px">貼上整個合輯的連結，{{ '儲存' if x else '建立課程' }}時自動把清單裡每支影片依序上架成單元（標題用 YouTube 上的影片標題）；這門課已經有的影片會略過，清單之後加了新影片再貼一次即可補上。清單裡的影片要設成「不公開」或「公開」，「私人」影片讀不到。</p>
+    <label style="font-weight:normal;display:block;margin-top:4px"><input type="checkbox" name="draft" value="1"> 清單裡的影片先不上架，剪輯後再上架</label></div>
 <div class="grid">
     <div><label class="f">課程名稱 <span class="cx-muted">（有貼播放清單時可留空，自動用清單名稱）</span></label><input type="text" name="title" maxlength="60" value="{{ x.title if x else '' }}" placeholder="例如：1000句會話"></div>
     <div><label class="f">扣堂科目 <span class="cx-muted">（看這門課從哪一科扣堂）</span></label><select name="subject_id" required>
@@ -103,6 +104,12 @@
             <form method="post" enctype="multipart/form-data" class="cx-form">{{ m.csrf() }}<input type="hidden" name="action" value="series_edit"><input type="hidden" name="id" value="{{ cur.id }}">
                 {{ series_fields(cur) }}<button class="cx-btn dark sm" style="margin-top:12px">{{ icon('check-circle') }} 儲存</button></form>
         </details>
+        {% set drafts = vids|selectattr('draft')|list|length %}
+        {% if drafts %}
+        <form method="post" class="ca-sort">{{ m.csrf() }}<input type="hidden" name="action" value="publish_drafts"><input type="hidden" name="series_id" value="{{ cur.id }}">
+            <button class="cx-btn sm" onclick="return confirm('將 {{ drafts }} 個尚未上架的單元全部上架？上架後學生即可觀看。')">全部上架（{{ drafts }}）</button>
+            <span class="cx-muted">有 {{ drafts }} 個單元尚未上架，學生看不到。可逐一剪輯後上架，或全部完成後一次上架。</span></form>
+        {% endif %}
         {% if vids|length > 1 %}
         <form method="post" class="ca-sort">{{ m.csrf() }}<input type="hidden" name="action" value="sort_title"><input type="hidden" name="series_id" value="{{ cur.id }}">
             <button class="cx-btn sm" onclick="return confirm('依單元標題裡的數字重新排序全部單元？例如 4-1、4-2、4-3、4-4。')">重新依標題排序</button>
@@ -110,7 +117,7 @@
         {% endif %}
         <div class="ca-drop" id="drop" data-series="{{ cur.id }}">
             <b>{{ icon('download') }} 講義：把檔案直接拖到下方的單元上即可加入，可一次拖多個</b>
-            <span class="ca-vid">上傳影片檔（少用）：<label class="ca-pick">選擇檔案<input type="file" id="drop-pick" multiple hidden></label>（{{ exts }}，依序新增為下一個單元）</span>
+            <span class="ca-vid">上傳影片檔（少用）：<label class="ca-pick">選擇檔案<input type="file" id="drop-pick" multiple hidden></label>（{{ exts }}，依序新增為下一個單元）<label style="font-weight:normal"><input type="checkbox" id="drop-draft"> 先不上架</label></span>
             <div class="ca-q" id="drop-q"></div>
         </div>
         {% endif %}
@@ -122,7 +129,8 @@
     <form method="post" enctype="multipart/form-data" class="cx-form" id="add-form">{{ m.csrf() }}<input type="hidden" name="action" value="add">
         {{ video_fields() }}
         <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-            <button class="cx-btn go">{{ icon('check-circle') }} 上架</button>
+            <button class="cx-btn go">{{ icon('check-circle') }} 直接上架</button>
+            <button class="cx-btn" name="draft" value="1">{{ icon('scissors') }} 先剪輯，再上架</button>
             <span class="cx-muted" id="up-note">影片檔較大時上傳需要幾分鐘，請勿關閉頁面。</span>
         </div>
     </form></details>
@@ -142,10 +150,10 @@
     {% set ns = namespace(cur=None) %}
     {% for v in vids %}
     {% if v.series_id != ns.cur %}{% set ns.cur = v.series_id %}<h2 class="cs-dayh" data-grp="{{ v.series_id }}">{{ v.series or v.subject or '（未分課程）' }}{% if v.teacher %} <small class="cx-muted">{{ v.teacher }}</small>{% endif %}</h2>{% endif %}
-    <div class="cl-row ca-unit {{ 'off' if not v.active }}" style="margin-bottom:8px" data-grp="{{ v.series_id }}" data-q="{{ search_text(v) }}" data-vid="{{ v.id }}" data-ep="{{ v.ep }}" id="u{{ v.id }}">
+    <div class="cl-row ca-unit {{ 'off' if not v.active and not v.draft }}" style="margin-bottom:8px" data-grp="{{ v.series_id }}" data-q="{{ search_text(v) }}" data-vid="{{ v.id }}" data-ep="{{ v.ep }}" id="u{{ v.id }}">
         <div class="ep">第<b>{{ v.ep }}</b>單元</div>
         <div class="m">
-            <div class="nm">{{ v.title or ('第 %d 單元' % v.ep) }}{% if v.teacher %} <span class="cx-muted" style="font-weight:normal;font-size:13px">{{ v.teacher }}</span>{% endif %} {% if not v.active %}<span class="cx-chip">已下架</span>{% endif %}</div>
+            <div class="nm">{{ v.title or ('第 %d 單元' % v.ep) }}{% if v.teacher %} <span class="cx-muted" style="font-weight:normal;font-size:13px">{{ v.teacher }}</span>{% endif %} {% if not v.active %}<span class="cx-chip">{{ '尚未上架' if v.draft else '已下架' }}</span>{% endif %}</div>
             <div class="meta">{% if v.kind == 'file' %}影片檔{% if v.fname %}「{{ v.fname }}」{% endif %} {{ '%.1f'|format((v.size or 0) / 1048576) }} MB{% else %}連結：{{ v.url }}{% endif %}{% if v.t0 or v.t1 %}・播放 {{ tc(v.t0) }}～{{ tc(v.t1) if v.t1 else '最後' }}{% endif %}{% if cuts_of(v) %}・中間剪掉 {{ cuts_of(v)|length }} 段{% endif %}・{{ views.get(v.id, 0) }} 人看過{% if v.handouts %}・講義 {{ v.handouts|length }} 份：{% for h in v.handouts %}<a href="{{ url_for('cls.cloud_handout_staff', vid=v.id, hid=h.id) }}">{{ h.name }}</a>{{ '、' if not loop.last }}{% endfor %}{% else %}・尚無講義{% if not ro %}（可拖曳講義到這一列）{% endif %}{% endif %}{% if v.note %}・{{ v.note }}{% endif %}</div>
         </div>
         <div class="acts">
@@ -159,7 +167,7 @@
             {% endif %}
             {% if not ro %}
             <form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="{{ v.id }}"><input type="hidden" name="series_id" value="{{ v.series_id or '' }}">
-                <button class="cx-btn sm">{{ '下架' if v.active else '重新上架' }}</button></form>
+                <button class="cx-btn sm {{ 'dark' if v.draft }}">{{ '下架' if v.active else '上架' if v.draft else '重新上架' }}</button></form>
             {% endif %}
         </div>
         {% if not ro %}
@@ -198,7 +206,7 @@
             if (g.title && !title.value) title.value = g.title;
         }).catch(function () {});
     });
-    f.addEventListener('submit', function () { var b = f.querySelector('button'); b.disabled = true; b.textContent = '上傳中，請稍候…'; });
+    f.addEventListener('submit', function () { setTimeout(function () { [].forEach.call(f.querySelectorAll('button'), function (b) { b.disabled = true; }); f.querySelector('button').textContent = '處理中，請稍候…'; }, 0); });
 })();
 // 依檔名、標題搜尋
 (function () {
@@ -258,7 +266,7 @@
         var chain = Promise.resolve();
         [].forEach.call(files, function (f) {
             if (!VID.test(f.name)) { var r = document.createElement('div'); r.className = 'ca-qi bad'; r.textContent = f.name + '：不是影片檔；講義請拖到下方的單元上'; q.appendChild(r); return; }
-            chain = chain.then(function () { var d = new FormData(); d.append('action', 'add'); d.append('series_id', drop.dataset.series); d.append('file', f); return send(d, f.name); });
+            chain = chain.then(function () { var d = new FormData(); d.append('action', 'add'); if (document.getElementById('drop-draft').checked) d.append('draft', '1'); d.append('series_id', drop.dataset.series); d.append('file', f); return send(d, f.name); });
         });
     }
     function hover(el, on) { el.classList.toggle('over', on); }
@@ -276,7 +284,7 @@
             [].slice.call(files).forEach(function (f) {
                 chain = chain.then(function () {
                     var d = new FormData();
-                    if (VID.test(f.name)) { d.append('action', 'add'); d.append('series_id', drop.dataset.series); d.append('file', f); }
+                    if (VID.test(f.name)) { d.append('action', 'add'); if (document.getElementById('drop-draft').checked) d.append('draft', '1'); d.append('series_id', drop.dataset.series); d.append('file', f); }
                     else { d.append('action', 'handout'); d.append('id', u.dataset.vid); d.append('handout', f); }
                     return send(d, f.name + '（第 ' + u.dataset.ep + ' 單元）');
                 });
