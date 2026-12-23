@@ -918,7 +918,7 @@ def make_practice(student, exam):
 REPORT_SCHEMA = _obj({
     'headline': {'type': 'string', 'description': '一句話診斷：目前的狀態與最關鍵的問題，20 字內，不要客套'},
     'plan': {'type': 'array', 'items': _obj({'when': STR, 'todo': STR}),
-             'description': '接下來兩週的 3 個具體行動（when 例如「第 1–4 天」），每項 todo 15 字內、寫出做什麼與份量（例如「不熟的單字每天 20 題」）。只能建議網站上有的功能：單字庫滑卡、背單字神器、模擬考、錯題本、AI 弱點練習'},
+             'description': '接下來兩週的 3 個具體行動（when 例如「第 1–4 天」），每項 todo 15 字內、寫出做什麼與份量（例如「不熟的單字每天 20 題」）。只能建議網站上有的功能：單字庫滑卡、背單字神器、模擬考、錯題本、AI 弱點練習。單字用單字庫或背單字神器複習；錯題本只有模擬考答錯的題目，沒有單字'},
 })
 
 REPORT_SYSTEM = COMMON_RULES + """
@@ -956,6 +956,7 @@ WORD_SCHEMA = _obj({
 WORD_SYSTEM = COMMON_RULES + """
 Task: help a student remember one vocabulary item for the {exam} exam. Target language: {lang}.
 The mnemonic must be genuinely linked to the spelling, roots, kanji or sound of the word; never make up a false etymology.
+Do not claim that part of a word means something unless it is a real, well-attested root or affix; if unsure, use a sound association or a picture and say it is an association (聯想), not the word's origin.
 Be brief: one short sentence for the mnemonic, one short example. No extra explanation.
 """
 
@@ -1026,7 +1027,7 @@ def api_word(student_id, vocab_id):
         return _fail('找不到這個字', 404)
     exam = next((e for e in exams.EXAMS if e['course'] == v.category), exams.current_exam())
     try:
-        res, hit = cached(f'word2:{v.category}:{v.word.lower()}', student.id, 'word',
+        res, hit = cached(f'word3:{v.category}:{v.word.lower()}', student.id, 'word',
                           lambda: make_word_help(student, v, exam))
     except RuntimeError as e:
         return _fail(str(e), 503)
