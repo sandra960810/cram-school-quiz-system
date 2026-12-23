@@ -978,3 +978,39 @@ html.cp-lock, html.cp-lock body { overflow: hidden; }
 .cp-gate .cp-no { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .5); }
 /* 雲端課程後台：每門課的單元可收合 */
 .cl-row[hidden], .cs-dayh[hidden] { display: none !important; }      /* 搜尋時不符合的真的藏起來（display: flex 會蓋掉 hidden） */
+
+/* 方案建立：分類（語言）卡片 → 方案清單 */
+.pl-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.pl-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 22px 48px 20px 24px; background: #fff; border-radius: 16px; border-left: 5px solid var(--bar);
+    box-shadow: var(--edge); color: var(--ink); text-decoration: none; }
+.pl-card:hover { box-shadow: var(--edge-raised); }
+.pl-card b { font-size: 24px; line-height: 1.3; }
+.pl-card .n { font-size: 15px; margin-top: 8px; }
+.pl-card .n strong { font-size: 22px; }
+.pl-card .u { font-size: 13px; color: var(--muted); }
+.pl-card .ar { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.pl-h, .pl-r { display: grid; grid-template-columns: minmax(200px, 1.5fr) minmax(200px, 2fr) 110px 80px 90px 20px; gap: 14px; align-items: center; padding: 11px 18px; }
+.pl-h { background: var(--surface-2); font-size: 13px; color: var(--muted); font-weight: bold; }
+.pl-r { border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; }
+.pl-r:hover { background: var(--surface-2); }
+.pl-r.off > span { opacity: .55; }
+.pl-r .c-n b { font-size: 15px; }
+.pl-r .c-s { display: flex; flex-wrap: wrap; gap: 4px; }
+.pl-r .c-d small { display: block; font-size: 12px; color: var(--muted); }
+.pl-r .c-u i { display: none; }
+.pl-r .c-a { color: var(--muted); }
+@media (max-width: 900px) {
+    .pl-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .pl-h { display: none; }
+    .pl-r { grid-template-columns: auto auto auto 1fr 20px; grid-template-areas: "n n n n a" "s s s s a" "d t u . a"; gap: 6px 14px; padding: 13px 14px; }
+    .pl-r .c-n { grid-area: n; } .pl-r .c-s { grid-area: s; } .pl-r .c-d { grid-area: d; } .pl-r .c-t { grid-area: t; } .pl-r .c-u { grid-area: u; } .pl-r .c-a { grid-area: a; }
+    .pl-r .c-d, .pl-r .c-t, .pl-r .c-u { font-size: 13px; color: var(--muted); }
+    .pl-r .c-d small { display: inline; margin-left: 6px; }
+    .pl-r .c-u i { display: inline; font-style: normal; }
+}
+@media (max-width: 760px) { form.cx-filter.pl-f label { grid-column: 1 / -1; } form.cx-filter.pl-f label input { display: inline-block; flex: none; width: 18px !important; } }
+@media (max-width: 480px) {
+    .pl-card { padding: 16px 14px; }
+    .pl-card b { font-size: 20px; }
+    .pl-card .ar { display: none; }
+}

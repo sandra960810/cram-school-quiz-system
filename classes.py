@@ -3819,24 +3819,35 @@ def import_template():
 @bp.route('/admin/classes/plans')
 @staff_only
 def plans_page():
+    """方案建立：首頁一個分類（語言）一張卡片，點進去（?grp=）是該分類的方案清單；搜尋（?q=）跨分類列出。"""
     s = request.args.get('q', '').strip()
+    grp = request.args.get('grp', '').strip()
     show_off = request.args.get('off') == '1'
+    rows = [dict(p, grp=p['grp'] or OTHER_GRP) for p in q('SELECT * FROM plans ORDER BY name')]
+    names = {p['grp'] for p in rows}
+    order = [g for g in SUBJECT_GROUP_ORDER if g in names] + sorted(names - set(SUBJECT_GROUP_ORDER) - {OTHER_GRP})
+    if OTHER_GRP in names:
+        order.append(OTHER_GRP)
+    if not grp and not s:
+        users = {r['g'] or OTHER_GRP: r['n'] for r in q(
+            """SELECT p.grp g, COUNT(DISTINCT k.learner_id) n FROM cards k JOIN plans p ON p.id=k.plan_id
+               WHERE k.active=1 GROUP BY p.grp""")}
+        cards = [dict(name=g, n=sum(1 for p in rows if p['grp'] == g and p['active']),
+                      off=sum(1 for p in rows if p['grp'] == g and not p['active']), users=users.get(g, 0)) for g in order]
+        return render_template('classes/plans.html', cards=cards, plans=None, grp='', s='', show_off=False, n_off=0)
+    hit = [p for p in rows if (not grp or p['grp'] == grp) and s.lower() in p['name'].lower()]
+    plans = [p for p in hit if show_off or p['active']]
+    plans.sort(key=lambda p: order.index(p['grp']))      # 同分類內維持依名稱排序
     smap = subject_map()
-    groups = {}
-    for p in q('SELECT * FROM plans ORDER BY grp, name'):
-        if not show_off and not p['active']:
-            continue
-        if s and s.lower() not in p['name'].lower():
-            continue
+    for p in plans:
         subs = q('SELECT * FROM plan_subjects WHERE plan_id=?', (p['id'],))
-        d = dict(p)
-        d['subjects'] = sorted(([smap[x['subject_id']]['name'], x['quota']] for x in subs if x['subject_id'] in smap),
+        p['subjects'] = sorted(([smap[x['subject_id']]['name'], x['quota']] for x in subs if x['subject_id'] in smap),
                                key=lambda x: x[0])
-        lim = [x[1] for x in d['subjects'] if x[1] is not None]
-        d['total'] = sum(lim) if lim else None
-        d['users'] = q1('SELECT COUNT(DISTINCT learner_id) n FROM cards WHERE plan_id=? AND active=1', (p['id'],))['n']
-        groups.setdefault(p['grp'] or '其他', []).append(d)
-    return render_template('classes/plans.html', groups=groups, s=s, show_off=show_off)
+        lim = [x[1] for x in p['subjects'] if x[1] is not None]
+        p['total'] = sum(lim) if lim else None
+        p['users'] = q1('SELECT COUNT(DISTINCT learner_id) n FROM cards WHERE plan_id=? AND active=1', (p['id'],))['n']
+    return render_template('classes/plans.html', cards=None, plans=plans, grp=grp, s=s, show_off=show_off,
+                           n_off=sum(1 for p in hit if not p['active']))
 
 
 @bp.route('/admin/classes/plan/new', methods=['GET', 'POST'])
@@ -3887,13 +3898,14 @@ def plan_edit(plan_id=None):
                     c.execute('INSERT INTO plan_subjects VALUES (?,?,?)', (pid, sid, quota))
             admin.log_action('排課系統：' + ('修改方案' if p else '新增方案'), name)
             flash('已儲存方案。已發給學員的方案卡不受影響，如需調整請至學員頁', 'ok')
-            return redirect(url_for('cls.plans_page'))
+            return redirect(url_for('cls.plans_page', grp=vals['grp'] or OTHER_GRP, off=None if vals['active'] else '1'))
         p = dict(vals, id=plan_id)
         cur = {sid: q_ for sid, q_ in chosen.items()}
     else:
         cur = {r['subject_id']: r['quota'] for r in q('SELECT * FROM plan_subjects WHERE plan_id=?', (plan_id,))} if p else {}
         if not p:
-            p = dict(id=None, name='', grp='', note='', months=6, days=0, cloud=None, can_exam=0, can_cloud=0, can_leave=0, active=1, leave_max=None)
+            g0 = request.args.get('grp', '').strip()[:30]     # 從某個分類的清單按新增：分類先帶好
+            p = dict(id=None, name='', grp='' if g0 == OTHER_GRP else g0, note='', months=6, days=0, cloud=None, can_exam=0, can_cloud=0, can_leave=0, active=1, leave_max=None)
     groups = {}
     for s in subs:
         groups.setdefault(s['grp'] or '其他', []).append(s)
@@ -5176,6 +5188,7 @@ def _send_video(v):
 
 # 科目分類的顯示順序（後台選班別、學生選課共用）
 SUBJECT_GROUP_ORDER = ['英文', '日文', '韓文', '雙修／多科', '雲端', '贈課']
+OTHER_GRP = '其他'       # 沒填分類的方案在方案建立頁歸在這一張卡片
 
 
 def _student_or_404(student_id):

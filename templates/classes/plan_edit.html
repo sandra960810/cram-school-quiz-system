@@ -5,7 +5,7 @@
 {% block body %}
 {% set ro = staff_readonly() %}
 <div class="cx">
-    <a class="cs-back" href="{{ url_for('cls.plans_page') }}">‹ 方案列表</a>
+    <a class="cs-back" href="{{ url_for('cls.plans_page', grp=(p.grp or ('其他' if p.id else none))) }}">‹ {{ p.grp ~ '方案' if p.grp else '方案列表' }}</a>
     <div class="cx-head"><div><h1>{{ icon('layers') }} {{ p.name or '新增方案' }}</h1>
         {% if users %}<div class="sub">{{ users }} 位學員有這個方案。修改只影響之後新加的學員，已發出的方案卡請到學員頁調整。</div>{% endif %}</div></div>
     {% if errs %}<ul class="cx-errs">{% for e in errs %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}

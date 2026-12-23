@@ -140,6 +140,17 @@ check(r.status_code == 200 and '新增課程' not in body(r), '唯讀人員看�
 check('排課選課' in body(amy.get('/admin/')), '後台首頁有「排課選課」區塊')
 check(app.test_client().get('/admin/classes').status_code in (302, 401, 403), '沒登入不能進排課選課後台')
 
+print('方案建立：分類卡片 → 清單')
+t = body(amy.get('/admin/classes/plans'))
+grps = [r['grp'] for r in q('SELECT DISTINCT grp FROM plans')]
+check(t.count('class="pl-card"') == len(grps) and 'class="pl-r' not in t, '首頁每個分類一張卡片，不列方案')
+t = body(amy.get('/admin/classes/plans', query_string=dict(grp='韓文')))
+n_ko = q1("SELECT COUNT(*) n FROM plans WHERE grp='韓文' AND active=1")['n']
+check(n_ko and t.count('class="pl-r') == n_ko and 'class="pl-card"' not in t, '點韓文卡片只列韓文的方案')
+t = body(amy.get('/admin/classes/plans', query_string=dict(q='96堂')))
+check('TE全方位96堂(6M)*' in t, '首頁搜尋跨分類找得到方案')
+check('value="韓文"' in body(amy.get('/admin/classes/plan/new', query_string=dict(grp='韓文'))), '從清單按新增：分類已帶好')
+
 print('建學員、加方案、選課')
 r = amy.post('/admin/classes/learner/new', data=dict(csrf='tok-amy', name='測試學員甲', student_no='T001', email='cls-test@example.com',
                                                      phone='0911000111', branch='台北站前校', status='active'))
@@ -154,6 +165,7 @@ r = amy.post('/admin/classes/plan/new', data={'csrf': 'tok-amy', 'name': '測試
                                               f"s_{sid['Grammar']}": '1', f"q_{sid['Grammar']}": '4'})
 tp = q1("SELECT * FROM plans WHERE name='測試方案'")
 check(r.status_code == 302 and tp, '新增方案')
+check('測試方案' in body(amy.get(r.headers['Location'])), '儲存後回到該分類的清單')
 start = T - timedelta(days=20)
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='add_plan', plan_id=tp['id'], start=start.isoformat()))
 card = q1('SELECT * FROM cards WHERE learner_id=?', (lid,))
