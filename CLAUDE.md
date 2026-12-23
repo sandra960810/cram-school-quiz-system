@@ -674,6 +674,8 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 題型：拼寫、聽寫（`UI.speak` 發音）、例句填空、選意思、選單字。例句填空只給例句裡
   找得到這個字的字（`find_cloze` 會處理 -s／-ed／-ing／-ies 等詞形變化）
   （不規則變化如 knelt、fled 抓不到，例句請用原形或規則變化）；作答後回饋區會顯示完整例句和播放鍵
+- **聽寫題一出現就自動播放發音**（2026-12-23 使用者要求「不要等使用者按播放才有聲音」）：`autoSay()`；iPhone 只准點擊當下解鎖過的播放器自動出聲，
+  所以按「開始」時先呼叫 `UI.unlockSpeech()`，換題時直接播、不要用 `setTimeout` 延後；打開測驗頁就用 `UI.preloadSpeech()` 先請伺服器產生音檔。播放鍵留著重聽用
 - 選擇題的干擾選項與答案同語言（中文配中文、英文解釋配英文）
 - 交卷時伺服器依存在 `VocabQuizAttempt.questions` 的題目重新批改；**答錯的字自動移到不熟區**
   （`set_progress`），回單字學習區滑卡會優先出現

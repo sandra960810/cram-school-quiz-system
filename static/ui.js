@@ -206,21 +206,54 @@
         }
     }
 
+    // EN＝英文單字美式（Jenny）；雅思口說考官帶 accent: 'GB'（Sonia）
+    function ttsUrl(text, opts) {
+        const accent = FOREIGN ? FOREIGN.accent : (opts.accent === 'GB' ? 'GB' : 'EN');
+        return `/tts?accent=${accent}&text=${encodeURIComponent(text)}`;
+    }
+
+    function getPlayer() {
+        if (!player) { player = new Audio(); player.preload = 'auto'; }
+        return player;
+    }
+
+    // iPhone 只准「點擊當下」播過聲音的那個播放器之後自己出聲。要自動發音的頁面（聽寫題）
+    // 在「開始」的 click 裡直接呼叫這個，先播一段極短的無聲檔解鎖，後面的題目才能自動播放。
+    const SILENT_WAV = 'data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YRAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    function unlockSpeech() {
+        if (!window.Audio) return;
+        const el = getPlayer();
+        el.src = SILENT_WAV;
+        const p = el.play();
+        if (p && p.catch) p.catch(() => { /* 馬上換播單字時會中斷，沒關係 */ });
+    }
+
+    // 先請伺服器把等一下要自動播放的音檔準備好（第一次產生要一兩秒），一個一個來，不佔滿主機
+    async function preloadSpeech(texts) {
+        for (const text of texts) {
+            if (!useServerAudio({})) return;
+            try {
+                const res = await fetch(ttsUrl(text, {}));
+                if (!res.ok) return;
+                await res.blob();
+            } catch (e) { return; }
+        }
+    }
+
+    // opts.onblocked：瀏覽器不准自動出聲時呼叫，頁面可以等學生下一次點畫面再播
     function speakServer(text, opts, seq) {
         return new Promise((resolve, reject) => {
-            if (!player) { player = new Audio(); player.preload = 'auto'; }
-            // EN＝英文單字美式（Jenny）；雅思口說考官帶 accent: 'GB'（Sonia）
-            const accent = FOREIGN ? FOREIGN.accent : (opts.accent === 'GB' ? 'GB' : 'EN');
+            getPlayer();
             player.onended = () => { if (seq === speakSeq && opts.onend) opts.onend(); };
             player.onerror = () => reject(new Error('音檔載入失敗'));
-            player.src = `/tts?accent=${accent}&text=${encodeURIComponent(text)}`;
+            player.src = ttsUrl(text, opts);
             const rate = opts.rate || (voiceSettings.rate === 'slow' ? RATES.slow : 1);
             player.defaultPlaybackRate = player.playbackRate = rate;
             if ('preservesPitch' in player) player.preservesPitch = true;
             const p = player.play();
             if (p && p.then) p.then(resolve, (e) => {
                 // 瀏覽器擋自動播放（使用者還沒點過頁面）不算伺服器壞掉，不改用瀏覽器語音
-                if (e && e.name === 'NotAllowedError') { resolve(); if (opts.onend) setTimeout(opts.onend, 300); return; }
+                if (e && e.name === 'NotAllowedError') { resolve(); if (opts.onblocked && seq === speakSeq) opts.onblocked(); if (opts.onend) setTimeout(opts.onend, 300); return; }
                 reject(e);
             });
             else resolve();
@@ -354,5 +387,5 @@
     window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(refitAll, 100); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitAll);
 
-    window.UI = { icon, play, ripple, speak, voiceScore, voiceQuality, voiceTier, fitText };
+    window.UI = { icon, play, ripple, speak, unlockSpeech, preloadSpeech, voiceScore, voiceQuality, voiceTier, fitText };
 })();
