@@ -53,7 +53,7 @@
             <div class="cx-muted">第 {{ v.ep }} 單元　{{ v.title }}</div></div>
         <a class="cx-btn sm" href="{{ url_for('cls.cloud_admin', series=v.series_id or '') }}#u{{ v.id }}">‹ 返回雲端課程</a>
     </div>
-    <p class="cx-muted">把影片停在要剪的地方按「在這裡切開」，再刪除不要的段落。原始影片不會更動，隨時可以重新剪輯。<a href="{{ url_for('admin.cloud_guide') }}">查看操作流程</a></p>
+    <p class="cx-muted">把影片停在要剪的地方按「在這裡切開」，再刪除不要的段落。原始影片不會更動，隨時可以重新剪輯。</p>
 
     <div class="ec-stage">
         <div class="ec-view">{% if yt %}<div id="ec-yt"></div>{% else %}<video id="ec-file" controls playsinline preload="metadata" src="{{ url_for('cls.cloud_file_staff', vid=v.id) }}"></video>{% endif %}</div>

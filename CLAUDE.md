@@ -656,8 +656,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 **文字要少**（使用者看了第一版圖文說「字太多，說明簡單一點」）：每個編號只寫一句短語，不要再加補充說明。
 圖在 `static/images/staff_guide/`，由 `python tools/make_staff_guide_shots.py`（可加名稱只做幾張）在暫存資料庫上用示範學生自動截圖，不碰真的資料、不呼叫真的 AI；要圈的地方與順序在那支程式的 `SHOTS`，要和樣板的說明順序一致。
 **學生端其他功能另外一頁**（同一天使用者要求「學生端的其他功能另外寫一個」）：側邊選單「選課・上課介紹」`/admin/class-guide`（`templates/admin/class_guide.html`）：課程、課堂資訊、雲端補課、校區課表、停課公告、選課系統、雲端課程、方案、扣課紀錄、請假、扣堂規則、常見問題；版面與巨集和 AI 那頁共用（`_guide_m.html`、`_guide_css.html`），圖是 `cls_` 開頭（暫存 classes.db、老師用示範名稱），堂數與天數讀 `classes.py` 的設定；學生端尚未全部開放時頁面自動註明。
-**雲端課程影片上架流程**（同一天使用者要求「怎麼把好幾個長影片放在一隻 YT 影片、系統要怎麼分段的操作流程寫下來給工作人員看」）：側邊選單「教務設定 → 影片上架流程」`/admin/cloud-guide`（`templates/admin/cloud_guide.html`，雲端課程後台與剪輯頁也有連結）：
-LosslessCut 合併（同規格直接接、不轉檔；規格不同改用 Clipchamp）→ YouTube 不公開上傳（12 小時／256 GB 為上限）→ 上架 → 剪輯頁「在這裡切開」→「每一段各存成一個單元」→ 加講義。圖是 `cls_vid_` 開頭（示範播放器，不連 YouTube）；剪輯頁按鈕改名時要一起改。
+**雲端課程影片的合併、上傳、分段步驟不放進系統**（2026-12-23 上線後使用者要求拿掉，改用 PDF 發給工作人員）；剪輯功能照舊，不要再加說明頁。
 **學生端功能、畫面、模考回數、單字數或開通流程有變動時要一起改這兩頁並重做相關的圖**，改完跑 `python tools/check_staff_ai_guide.py`。
 
 ## 建構式字彙：字根字首（word_roots.py）
