@@ -346,7 +346,7 @@ print('日韓文方案補課期間看級數：兩級以下 3 個月、三級以�
 _ms, _me0 = date(2026, 1, 1), date(2026, 11, 30)
 _half = _me0 + timedelta(days=int((_me0 - _ms).days * 0.5))
 _want = {'N5初級': 3, 'N5-N4': 3, 'N3-N2': 3, 'N5-N3': 6, 'N5-N1*': 6, 'N5日文初級班初級一': 3, '韓文初級班(1級)': 3, 'KOR1+2級': 3,
-         'KOR1-3級': 6, 'KOR3+4級': 3, 'KOR1+6級*': 6, '韓語發音': None, '贈課-JP': None, 'TE全方位192堂': None}
+         'KOR1-3級': 6, 'KOR3+4級': 3, 'KOR1+6級*': 6, '韓語發音': None, '贈課-JP': None, 'TE全方位12M不限': None, '贈課-TE全方位': None}
 with classes.Tx() as c:
     lidj = c.execute("INSERT INTO learners (name, phone, created_at) VALUES ('級數補課測試', '0900000005', ?)", (classes.now_str(),)).lastrowid
     for _n, _mo in _want.items():
@@ -357,8 +357,16 @@ with classes.Tx() as c:
     _p = c.execute("SELECT id FROM plans WHERE name='TE全方位192堂+JPN5-N3'").fetchone()
     classes.give_plan(c, lidj, _p['id'], _ms, _me0)
 _got = {x['plan_name']: x['makeup_until'] for x in classes.cards_of(lidj)}
-check(_got['JPN5-N3'] == '2027-05-30' and _got['TE全方位192堂'] == _half.isoformat(), '合併方案拆開後，日文 6 個月、英文照期間的一半')
+check(_got['JPN5-N3'] == '2027-05-30' and _got['TE全方位192堂'] == '2027-10-31', '合併方案拆開後，日文 6 個月、英文堂數制和上課期間一樣長')
 check(_got['N5-N4'] == '2027-02-28', '月底結束的方案，三個月後落在當月最後一天')
+print('英文堂數制：補課期間和上課期間一樣長，從開課日起算（2026-12-24）')
+with classes.Tx() as c:
+    for _n, _s, _want in (('TE全方位96堂', '2026-01-01', '2026-12-31'), ('TE全方位48堂(3M)*', '2026-03-15', '2026-09-14'),
+                          ('TE全方位192堂', '2026-08-31', '2028-08-30'), ('英日(堂數制)', '2026-01-01', '2026-12-31')):
+        _cid = classes.give_plan(c, lidj, c.execute('SELECT id FROM plans WHERE name=?', (_n,)).fetchone()['id'], date.fromisoformat(_s))
+        _u = c.execute('SELECT ' + classes.CARD_UNTIL + ' AS u FROM cards WHERE id=?', (_cid,)).fetchone()['u']
+        check(_u == _want, f'{_n}：{_s} 開課，可補課到 {_want}（{_u}）')
+check(classes.same_again(date(2026, 1, 1), date(2026, 1, 10)) == date(2026, 1, 20), '不是整月的方案照天數算')
 with classes.Tx() as c:
     c.execute('DELETE FROM card_subjects WHERE card_id IN (SELECT id FROM cards WHERE learner_id=?)', (lidj,))
     c.execute('DELETE FROM cards WHERE learner_id=?', (lidj,))

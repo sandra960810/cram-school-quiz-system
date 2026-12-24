@@ -180,7 +180,7 @@ def db_path():
 def conn():
     c = sqlite3.connect(db_path(), timeout=10)
     c.row_factory = sqlite3.Row
-    c.create_function('makeup_level', 2, makeup_level, deterministic=True)
+    c.create_function('makeup_level', 4, makeup_level, deterministic=True)
     c.create_function('makeup_until', 4, _sql_makeup, deterministic=True)
     return c
 
@@ -493,37 +493,55 @@ MAKEUP_RATIO = 0.5
 # N5 初級一、初級二算同一級；發音課是贈送的，不算級數。
 MAKEUP_JPKR_FEW, MAKEUP_JPKR_MANY = 3, 6    # 個月
 MAKEUP_JPKR_LEVELS = 3                      # 幾個級數以上算「多」
+# 英文堂數制方案：補課期間和上課期間一樣長、從開課日起算（2026-12-24 使用者要求「上課期間 6 個月，補課期間就是 6 個月，以此類推」），
+# 所以開課日起兩倍的上課期間內都能上；英文不限堂數的方案照舊是期間的一半。
 
 
-def makeup_level(name, grp):
-    """科目在補課期間規則裡算什麼：日韓文級數回「日文5」「韓文1」這種代號，一般英文與雅思托福回「英文」，其他（發音、雲端）回 None。"""
+def makeup_level(name, grp, quota=None, plan_name=''):
+    """科目在補課期間規則裡算什麼：日韓文級數回「日文5」「韓文1」這種代號；英文（含雅思、托福）限堂數的回「英文堂」、不限堂數的回「英文」；
+    其他（發音、雲端）回 None。方案名稱寫「堂數制」的一律算堂數制。"""
     if (grp or '') == '英文':
-        return '英文'
+        return '英文堂' if quota is not None or '堂數制' in (plan_name or '') else '英文'
     lv = subject_level(dict(name=name, grp=grp))
     return f'{lv[0]}{lv[1] // 10}' if lv and lv[1] else None
 
 
 def makeup_months(levels):
     """方案含的級數代號（makeup_level，逗號分隔）→ 日韓文補課期間幾個月；不是日韓文方案回 None。日文、韓文都有時看級數較多的那個語言。"""
-    keys = {x for x in (levels or '').split(',') if x and x != '英文'}
+    keys = {x for x in (levels or '').split(',') if x[:2] in ('日文', '韓文')}
     if not keys:
         return None
     n = max(sum(k.startswith(g) for k in keys) for g in ('日文', '韓文'))
     return MAKEUP_JPKR_MANY if n >= MAKEUP_JPKR_LEVELS else MAKEUP_JPKR_FEW
 
 
+def same_again(sd, ed):
+    """上課期間之後再給一樣長的時間，從開課日起算：剛好幾個月的照月份算（1/1～6/30 → 12/31），其他照天數。"""
+    n = (ed.year - sd.year) * 12 + ed.month - sd.month
+    for m in (n, n + 1):
+        if m > 0 and plan_end(sd, m, 0) == ed:
+            return plan_end(sd, 2 * m, 0)
+    return ed + timedelta(days=max(0, (ed - sd).days + 1))
+
+
 def makeup_until(start, end, levels=None, gift=False):
     """方案卡自動算的補課期間最後一天（date）；沒有結束日回 None。levels＝方案含的級數代號，gift＝贈課方案（不是買的，照期間的一半）。
-    還沒拆開的英文＋日韓文合併方案取兩種算法較晚的那天。"""
+    日韓文看級數、英文堂數制和上課期間一樣長、其他是期間的一半；還沒拆開的合併方案取最晚的那天。"""
     sd, ed = pdate(start), pdate(end)
     if not ed:
         return None
     half = ed + timedelta(days=int(max(0, (ed - sd).days) * MAKEUP_RATIO) if sd else 0)
-    months = None if gift else makeup_months(levels)
-    if months is None:
+    if gift:
         return half
-    until = add_months(ed, months)
-    return max(half, until) if '英文' in levels.split(',') else until
+    keys, out = (levels or '').split(','), []
+    months = makeup_months(levels)
+    if months is not None:
+        out.append(add_months(ed, months))
+    if '英文堂' in keys and sd:
+        out.append(same_again(sd, ed))
+    elif '英文' in keys:
+        out.append(half)
+    return max(out) if out else half
 
 
 def _sql_makeup(start, end, levels, gift):
@@ -532,7 +550,7 @@ def _sql_makeup(start, end, levels, gift):
 
 
 # SQL：方案含的級數代號、自動算的補課期限、方案卡最後可用的日期（工作人員單獨設定的補課期限優先；沒有結束日＝不限，回 NULL）
-CARD_LEVELS = ('(SELECT group_concat(DISTINCT makeup_level(mks.name, mks.grp)) FROM card_subjects mkc JOIN subjects mks ON mks.id=mkc.subject_id '
+CARD_LEVELS = ('(SELECT group_concat(DISTINCT makeup_level(mks.name, mks.grp, mkc.quota, cards.plan_name)) FROM card_subjects mkc JOIN subjects mks ON mks.id=mkc.subject_id '
                'WHERE mkc.card_id=cards.id AND COALESCE(mkc.lent,0)=0)')
 CARD_MAKEUP = ("makeup_until(cards.start_date, cards.end_date, " + CARD_LEVELS + ", "
                "cards.plan_name LIKE '贈課%' OR EXISTS (SELECT 1 FROM plans mkp WHERE mkp.id=cards.plan_id AND mkp.grp='贈課'))")
