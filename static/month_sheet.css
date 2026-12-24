@@ -244,6 +244,19 @@ body:not(.site) .mw-more input.ms-note:hover, body:not(.site) .mw-more input.ms-
     .mw-more > summary { width: 52px; line-height: 32px; }
 }
 
+/* 表格檢視的進度字放大（2026-12-24 使用者要求「這個字大一點」）：進度是這張表最常看的內容，整格都可以點；
+   列印版不用這個輸入框，不受影響。太長放不下的由 month.html 的 fit() 縮到放得下。 */
+.ms-wrap .ms-c { padding: 6px; vertical-align: middle; }
+body:not(.site) .ms-wrap .ms-c input.ms-note { height: 52px; margin: 0; padding: 0 6px; font-size: 22px; font-weight: 700; color: var(--ink); text-overflow: ellipsis; }
+body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; font-weight: 400; color: var(--muted); opacity: 1; }
+.ms-wrap .ms-c .nt { font-size: 18px; font-weight: 700; }
+.ms-wrap .ms-c .st { font-size: 15px; }
+.ms-wrap .ms tr.ms-wd th { font-size: 16px; }
+@media (max-width: 1500px) {
+    body:not(.site) .ms-wrap .ms-c input.ms-note { font-size: 19px; }
+}
+@media (max-width: 760px) { .ms-wrap .ms { min-width: 1280px; } }
+
 /* 編輯程度・教材（?view=info）：一門課一列；手機改成課名在上、兩個欄位在下 */
 .mi { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
 .mi h3 { margin: 0; padding: 8px 14px; font-size: 14px; background: var(--primary-50); border-bottom: 1px solid var(--line); }

@@ -80,7 +80,15 @@
         if (el._was !== undefined) f.append('was', el._was);      /* 自動填的格子：別人已經先填了就不蓋掉 */
         return f;
     }
+    /* 表格檢視的進度字放大後，較長的進度（第三課 p.30-35）縮到放得下，最小 14px */
+    function fit(el) {
+        if (!el.closest('.ms-wrap')) return;
+        el.style.fontSize = '';
+        var z = parseFloat(getComputedStyle(el).fontSize);
+        while (el.value && z > 14 && el.scrollWidth > el.clientWidth) el.style.fontSize = --z + 'px';
+    }
     function save(el, keep) {
+        fit(el);
         clearTimeout(el._t);
         if (el._busy && !keep) { el._again = true; return; }       /* 上一次還沒存完：存完再存，先後才不會顛倒 */
         if (el.value === el.dataset.v) return;
@@ -92,7 +100,7 @@
             .then(function (j) {
                 if (!j || !j.ok) throw 0;
                 el.dataset.v = v; el._was = undefined; done(el);
-                if (j.kept !== undefined) { if (el.value === v) el.value = j.kept; el.dataset.v = el._o = j.kept; v = j.kept; }
+                if (j.kept !== undefined) { if (el.value === v) { el.value = j.kept; fit(el); } el.dataset.v = el._o = j.kept; v = j.kept; }
                 el.classList.remove('saving'); el.classList.add('ok');
                 if (el._again) { el._again = false; if (el.value !== el.dataset.v) { save(el); return; } }   /* 按 Enter 會連送兩次：內容沒再改就照樣顯示已儲存 */
                 say('已儲存 ' + el.getAttribute('aria-label') + '：' + (v || '（已清除）'));
@@ -147,7 +155,7 @@
         undo = []; bar.hidden = true;
     });
     document.querySelectorAll('.ms-note').forEach(function (el) {
-        el.dataset.v = el._o = el.value;
+        el.dataset.v = el._o = el.value; fit(el);
         if (!el.dataset.f) el.addEventListener('paste', function (e) { paste(el, e); });
         /* 程度、教材離開欄位才存，操作紀錄才不會一個字一筆 */
         if (!el.dataset.f) el.addEventListener('input', function () { clearTimeout(el._t); el._t = setTimeout(function () { save(el); }, 800); });
@@ -155,6 +163,7 @@
         el.addEventListener('blur', function () { save(el); fill(el); });
         el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save(el); fill(el); el.blur(); } });
     });
+    window.addEventListener('resize', function () { document.querySelectorAll('.ms-wrap .ms-note').forEach(fit); });
     function flush() { document.querySelectorAll('.ms-note').forEach(function (el) { if (el.value !== el.dataset.v) save(el, true); }); }
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
