@@ -180,6 +180,8 @@ def db_path():
 def conn():
     c = sqlite3.connect(db_path(), timeout=10)
     c.row_factory = sqlite3.Row
+    c.create_function('makeup_level', 2, makeup_level, deterministic=True)
+    c.create_function('makeup_until', 4, _sql_makeup, deterministic=True)
     return c
 
 
@@ -487,20 +489,54 @@ def suspended(course_id, day):
 # 補課期間（2026-12-16 使用者要求「學員買的課程是一年期間，可以補課的期間就是半年，以此類推；方案時間結束後畫面自動顯示補課期間」）：
 # 方案結束日之後再給「方案期間的一半」當補課期間，期間內照樣可以報到扣堂、雲端補課、看雲端課程、選課；不能再請假延長。
 MAKEUP_RATIO = 0.5
-# SQL：方案卡最後可用的日期（結束日＋補課期間；沒有結束日＝不限）
-CARD_UNTIL = ("COALESCE(cards.makeup_end, date(cards.end_date, '+' || CAST((julianday(cards.end_date) - julianday(cards.start_date)) * %s AS INTEGER) || ' days'), "
-              "cards.end_date)" % MAKEUP_RATIO)
+# 日韓文方案不照期間的一半，改看買了幾個級數（2026-12-24 使用者要求「兩個級數或以下補課期間 3 個月，三個級數以上 6 個月」）：
+# N5 初級一、初級二算同一級；發音課是贈送的，不算級數。
+MAKEUP_JPKR_FEW, MAKEUP_JPKR_MANY = 3, 6    # 個月
+MAKEUP_JPKR_LEVELS = 3                      # 幾個級數以上算「多」
 
 
-def makeup_until(start, end, override=None):
-    """方案卡補課期間的最後一天（date）；沒有結束日回 None。override＝工作人員為這張方案單獨設定的補課期限。"""
+def makeup_level(name, grp):
+    """科目在補課期間規則裡算什麼：日韓文級數回「日文5」「韓文1」這種代號，一般英文與雅思托福回「英文」，其他（發音、雲端）回 None。"""
+    if (grp or '') == '英文':
+        return '英文'
+    lv = subject_level(dict(name=name, grp=grp))
+    return f'{lv[0]}{lv[1] // 10}' if lv and lv[1] else None
+
+
+def makeup_months(levels):
+    """方案含的級數代號（makeup_level，逗號分隔）→ 日韓文補課期間幾個月；不是日韓文方案回 None。日文、韓文都有時看級數較多的那個語言。"""
+    keys = {x for x in (levels or '').split(',') if x and x != '英文'}
+    if not keys:
+        return None
+    n = max(sum(k.startswith(g) for k in keys) for g in ('日文', '韓文'))
+    return MAKEUP_JPKR_MANY if n >= MAKEUP_JPKR_LEVELS else MAKEUP_JPKR_FEW
+
+
+def makeup_until(start, end, levels=None, gift=False):
+    """方案卡自動算的補課期間最後一天（date）；沒有結束日回 None。levels＝方案含的級數代號，gift＝贈課方案（不是買的，照期間的一半）。
+    還沒拆開的英文＋日韓文合併方案取兩種算法較晚的那天。"""
     sd, ed = pdate(start), pdate(end)
     if not ed:
         return None
-    if pdate(override):
-        return pdate(override)
-    days = int(max(0, (ed - sd).days) * MAKEUP_RATIO) if sd else 0
-    return ed + timedelta(days=days)
+    half = ed + timedelta(days=int(max(0, (ed - sd).days) * MAKEUP_RATIO) if sd else 0)
+    months = None if gift else makeup_months(levels)
+    if months is None:
+        return half
+    until = add_months(ed, months)
+    return max(half, until) if '英文' in levels.split(',') else until
+
+
+def _sql_makeup(start, end, levels, gift):
+    d = makeup_until(start, end, levels, bool(gift))
+    return d.isoformat() if d else None
+
+
+# SQL：方案含的級數代號、自動算的補課期限、方案卡最後可用的日期（工作人員單獨設定的補課期限優先；沒有結束日＝不限，回 NULL）
+CARD_LEVELS = ('(SELECT group_concat(DISTINCT makeup_level(mks.name, mks.grp)) FROM card_subjects mkc JOIN subjects mks ON mks.id=mkc.subject_id '
+               'WHERE mkc.card_id=cards.id AND COALESCE(mkc.lent,0)=0)')
+CARD_MAKEUP = ("makeup_until(cards.start_date, cards.end_date, " + CARD_LEVELS + ", "
+               "cards.plan_name LIKE '贈課%' OR EXISTS (SELECT 1 FROM plans mkp WHERE mkp.id=cards.plan_id AND mkp.grp='贈課'))")
+CARD_UNTIL = 'COALESCE(cards.makeup_end, ' + CARD_MAKEUP + ')'
 
 
 # 停課影響紀錄的處理狀態（2026-12-21 使用者要求「國定假日、老師請假造成的，學生端只顯示紀錄、日期不變；
@@ -720,7 +756,8 @@ def cards_of(lid, include_inactive=False):
     smap = subject_map()
     out = []
     t = today()
-    for r in q('SELECT * FROM cards WHERE learner_id=?' + ('' if include_inactive else ' AND active=1') + ' ORDER BY start_date DESC, id DESC', (lid,)):
+    for r in q('SELECT cards.*, ' + CARD_UNTIL + ' AS until, ' + CARD_MAKEUP + ' AS makeup_auto, ' + CARD_LEVELS + ' AS levels FROM cards WHERE learner_id=?'
+               + ('' if include_inactive else ' AND active=1') + ' ORDER BY start_date DESC, id DESC', (lid,)):
         d = dict(r)
         subs = []
         rows = q('SELECT * FROM card_subjects WHERE card_id=?', (r['id'],))
@@ -733,9 +770,8 @@ def cards_of(lid, include_inactive=False):
         d['subjects'] = [x for x in subs if not x['lent']]
         d['lent'] = [x for x in subs if x['lent'] and x['used']]
         sd, ed = pdate(r['start_date']), pdate(r['end_date'])
-        mu = makeup_until(r['start_date'], r['end_date'], r['makeup_end'])
+        mu = pdate(r['until']) if ed else None
         d['makeup_until'] = mu.isoformat() if mu else None
-        d['makeup_auto'] = (lambda a: a.isoformat() if a else None)(makeup_until(r['start_date'], r['end_date']))
         d['state'] = ('off' if not r['active'] else 'soon' if sd and sd > t else 'on' if not ed or ed >= t
                       else 'makeup' if mu and mu >= t else 'expired')
         d['days_left'] = (ed - t).days if ed else None
