@@ -30,10 +30,10 @@
     <span class="ab">總 {{ card.total_quota }} 堂－已上 {{ card.attended }} 堂－缺課 <b>{{ card.pool_absent }}</b> 堂＝剩 {{ lf }} 堂{% if card.absent %}・<span class="mk">可補課 {{ card.can_makeup }} 堂</span>{% endif %}</span>
 </div>
 {% endif %}
-{% if card.unlimited %}<p class="cx-muted cx-free">{{ '不限堂數的科目' if card.has_pool else '不限堂數' }}：已上 <b>{{ card.free_used - card.free_absent }}</b> 堂・缺課 <b>{{ card.free_absent }}</b> 堂{% if card.free_absent and card.can_makeup %}・可補課 {{ card.can_makeup }} 堂{% endif %}</p>{% endif %}
+{% if card.unlimited %}<p class="cx-muted cx-free">{{ '時間制・不計堂數' if card.timed else ('不限堂數的科目' if card.has_pool else '不限堂數') }}：已上 <b>{{ card.free_used - card.free_absent }}</b> 堂・缺課 <b>{{ card.free_absent }}</b> 堂{% if card.free_absent and card.can_makeup %}・可補課 {{ card.can_makeup }} 堂{% endif %}</p>{% endif %}
 <div class="cx-pool-subs">
     {% for s in card.subjects %}
-    <span class="cx-ps {{ 'free' if s.quota is none }}"><b>{{ s.name }}</b>{% if s.quota is none %}<i>不限堂數</i>{% endif %}{% if show_used %}<em>已上 {{ s.used }}</em>{% endif %}</span>
+    <span class="cx-ps {{ 'free' if s.quota is none }}"><b>{{ s.name }}</b>{% if s.quota is none and not card.timed %}<i>不限堂數</i>{% endif %}{% if show_used %}<em>已上 {{ s.used }}</em>{% endif %}</span>
     {% endfor %}
     {% for s in card.lent %}<span class="cx-ps lent" title="方案未列出的科目（例如日韓文買高級數上低級數的課），由本方案扣堂"><b>{{ s.name }}</b><i>方案外科目</i>{% if show_used %}<em>已上 {{ s.used }}</em>{% endif %}</span>{% endfor %}
 </div>
