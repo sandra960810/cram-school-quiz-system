@@ -144,6 +144,18 @@ check('A123456789' not in a['data'] and 'image/png' not in a['data'], '填寫內
 check(post().status_code == 409, '不能重複送出')
 check(ag.data_of(a) and save(amy, aid, rev=a['rev'], values={}).status_code == 409, '已簽署不能再修改')
 check('A123456789' in stu.get(S + '?print=1').get_data(as_text=True) and 'A123456789' not in anon.get(S + '?print=1').get_data(as_text=True), '簽完只有同一個瀏覽器看得到內容')
+done = stu.get(S).get_data(as_text=True)
+with classes.Tx() as c:      # 櫃台填的學員編號、課程名稱
+    k = {f['key']: f['id'] for f in fs if f['who'] == 'o'}
+    dd = ag.data_of(a)
+    c.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(dict(dd, v=dict(dd['v'], **{k['student_no']: 'T001', k['course']: 'TE全方位192堂+JPN5-N3'}))), aid))
+REG = f'/register?agr={aid}'
+rp = stu.get(REG).get_data(as_text=True)
+check(REG in done and all(f'value="{x}"' in rp for x in ('T001', '測試甲', 'a@example.com', '0912345678')) and '<option value="台北" selected>' in rp
+      and all(f'value="{x}" checked' in rp for x in ('toeic', 'japanese')) and rp.count(' checked') == 2 and 'A123456789' not in rp, '按註冊選課系統自動帶入協議書填過的資料')
+check(all('測試甲' not in x and '已帶入' not in x for x in (anon.get(REG).get_data(as_text=True), stu.get('/register').get_data(as_text=True))), '別的瀏覽器、直接開註冊頁不帶入')
+with classes.Tx() as c:
+    c.execute('UPDATE agreements SET data=? WHERE id=?', (a['data'], aid))
 check(a['learner_id'] is None, '只有手機相同、姓名不同不會自動歸入')
 check('新收到' in amy.get(P).get_data(as_text=True) and '新收到已簽署的協議書' in amy.get('/admin/').get_data(as_text=True), '後台顯示新收到')
 check('測試甲' in amy.get(U + '/print').get_data(as_text=True) and amy.get(U).status_code == 200, '後台可列印')

@@ -53,7 +53,7 @@
 {% elif a.status == 'signed' %}
     <div class="box"><h2>協議書已完成簽署</h2><p>我們已收到您簽署的協議書（{{ a.signed_at }}）。</p>
         {% if visible %}<p class="mut">以相同的姓名、手機與電子郵件註冊選課系統後，可於「個人資料 → 協議書」隨時查看與列印。</p>{% endif %}
-        {% if mine %}<p style="margin-top:14px"><a class="b go" href="{{ url_for('agr.sign', token=a.token, print=1) }}">查看・列印協議書</a> <a class="b" href="/register">註冊選課系統</a></p>
+        {% if mine %}<p style="margin-top:14px"><a class="b go" href="{{ url_for('agr.sign', token=a.token, print=1) }}">查看・列印協議書</a> <a class="b" href="{{ url_for('accounts.register_page', agr=a.id) }}">註冊選課系統</a></p>
         {% else %}<p class="mut">為保護個人資料，此連結不再顯示內容。如需副本，請登入學生帳號查看或洽櫃台。</p><p style="margin-top:14px"><a class="b" href="/login">學生登入</a></p>{% endif %}</div>
 {% else %}
     <div class="box"><h2>{{ a.name }} 您好，請閱讀後填寫並簽名</h2>

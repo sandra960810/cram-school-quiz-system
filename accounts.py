@@ -675,7 +675,13 @@ def _validate(form, student=None, need_password=True):
 @bp.route('/register', methods=['GET', 'POST'])
 def register_page():
     Student, db = _['Student'], _['db']
-    values, errors = {'courses': []}, []
+    values, errors, filled = {'courses': []}, [], False
+    if request.method == 'GET' and request.args.get('agr', '').isdigit():
+        # 剛在線上簽完協議書：填過的資料先帶入，學生可以修改（agreements.register_values）
+        import agreements
+        got = agreements.register_values(int(request.args['agr']))
+        if got:
+            values, filled = got, True
     if request.method == 'POST':
         _check_csrf()
         started = session.get('reg_at') or 0
@@ -726,7 +732,7 @@ def register_page():
                 return redirect(url_for('accounts.status'))
     if request.method == 'GET' or not session.get('reg_at'):
         session['reg_at'] = time.time()
-    return render_template('account_register.html', v=values, errors=errors, csrf=_csrf(),
+    return render_template('account_register.html', v=values, errors=errors, filled=filled, csrf=_csrf(),
                            campuses=CAMPUSES, course_list=COURSES)
 
 
