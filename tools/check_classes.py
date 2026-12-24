@@ -346,14 +346,14 @@ print('日韓文方案補課期間看級數：兩級以下 3 個月、三級以�
 _ms, _me0 = date(2026, 1, 1), date(2026, 11, 30)
 _half = _me0 + timedelta(days=int((_me0 - _ms).days * 0.5))
 _want = {'N5初級': 3, 'N5-N4': 3, 'N3-N2': 3, 'N5-N3': 6, 'N5-N1*': 6, 'N5日文初級班初級一': 3, '韓文初級班(1級)': 3, 'KOR1+2級': 3,
-         'KOR1-3級': 6, 'KOR3+4級': 3, 'KOR1+6級*': 6, '韓語發音': None, '贈課-JP': None, 'TE全方位12M不限': None, '贈課-TE全方位': None}
+         'KOR1-3級': 6, 'KOR3+4級': 3, 'KOR1+6級*': 6, '韓語發音': None, '贈課-JP': None, 'TE全方位12M不限': 0, '贈課-TE全方位': None}
 with classes.Tx() as c:
     lidj = c.execute("INSERT INTO learners (name, phone, created_at) VALUES ('級數補課測試', '0900000005', ?)", (classes.now_str(),)).lastrowid
     for _n, _mo in _want.items():
         _p = c.execute('SELECT id FROM plans WHERE name=?', (_n,)).fetchone()
         _cid = classes.give_plan(c, lidj, _p['id'], _ms, _me0)
         _u = c.execute('SELECT ' + classes.CARD_UNTIL + ' AS u FROM cards WHERE id=?', (_cid,)).fetchone()['u']
-        check(_u == (classes.add_months(_me0, _mo) if _mo else _half).isoformat(), f'{_n}：補課期間' + (f' {_mo} 個月' if _mo else '照方案期間的一半'))
+        check(_u == (classes.add_months(_me0, _mo) if _mo is not None else _half).isoformat(), f'{_n}：補課期間' + (f' {_mo} 個月' if _mo is not None else '照方案期間的一半'))
     _p = c.execute("SELECT id FROM plans WHERE name='TE全方位192堂+JPN5-N3'").fetchone()
     classes.give_plan(c, lidj, _p['id'], _ms, _me0)
 _got = {x['plan_name']: x['makeup_until'] for x in classes.cards_of(lidj)}
@@ -832,6 +832,56 @@ amy.post('/admin/classes/leaves', data=dict(csrf='tok-amy', id=_l['id'], action=
 _new = {x['id']: x for x in classes.cards_of(lid)}
 check(all(classes.pdate(_new[x['id']]['end_date']) - classes.pdate(x['end_date']) == timedelta(days=7) and _new[x['id']]['makeup_until'] > x['makeup_until']
           for x in _tc), '核准 7 天，日文、韓文兩張結束日都延後 7 天、補課期限跟著往後')
+print('算時間的方案停課補課：延一週、可上 2 堂，到期後不另給補課期間（2026-12-24）')
+def _tcard():
+    return next(x for x in classes.cards_of(lid) if x['id'] == _tj['id'])
+_t0 = _tcard()
+check(_t0['by_time'] and _t0['makeup_until'] == _t0['end_date'], '算時間的方案到期後沒有另外的補課期間')
+_tco = q1('SELECT id FROM courses WHERE subject_id=? LIMIT 1', (_ts,)) or q1('SELECT id FROM courses LIMIT 1')
+_tk = f"{_tco['id']}|{(T - timedelta(days=3)).isoformat()}"
+_real = classes.owed_sessions
+_fake = dict(learner_id=lid, course=dict(classes.course(_tco['id']), subject_id=_ts), day=(T - timedelta(days=3)).isoformat(), reason='國定假日', kind='全校停課',
+             status='owed', month_n=3, counted=True, status_label='待處理', note='', by='', future=False)
+classes.owed_sessions = lambda l=None, *a, **k: [dict(_fake)] if l in (None, lid) else []
+_tg = next(g for g in classes.stop_records(lid) if g['card'] and g['card']['id'] == _tj['id'])
+check(_tg['suggest'] == 7 and _tg['suggest_n'] == 2, '停課一週：建議延 7 天、可上 2 堂')
+_lp = body(amy.get(f'/admin/classes/learner/{lid}'))
+check('延長期間可上 <b>2 堂</b>' in _lp and 'name="lessons" value="2"' in _lp, '學員頁先填好天數與堂數')
+check('延長期間可上 2 堂' in body(amy.get('/admin/classes/stop-records')), '總表列出可上堂數')
+check('將延一週・可上 2 堂' in body(stu.get(f'/classes/{st_id}')), '學生端標出延一週、可上 2 堂')
+classes.owed_sessions = _real
+amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='stop_extend', card=_tj['id'], rec=_tk, days='7', lessons='2'))
+_t1 = _tcard()
+_oe = classes.pdate(_t0['end_date'])
+check(classes.pdate(_t1['end_date']) == _oe + timedelta(days=7) and _t1['stop_from'] == _t0['end_date'] and _t1['stop_n'] == 2 and _t1['stop_left'] == 2
+      and _t1['makeup_until'] == _t1['end_date'], '確認後結束日延 7 天、延長期間可上 2 堂、沒有多出補課期間')
+with classes.Tx() as c:
+    check(classes.usable_card(c, lid, _ts, _oe, 500) == (_tj['id'], True), '原本的期間內照舊不限堂數')
+    check(classes.usable_card(c, lid, _ts, _oe + timedelta(days=3), 2)[1] is True and classes.usable_card(c, lid, _ts, _oe + timedelta(days=3), 3) == (None, '停課補課堂數不足'),
+          '延長的那一週只能上 2 堂')
+    check(classes.usable_card(c, lid, _ts, _oe + timedelta(days=8), 1)[0] is None, '延長期間過了就結束')
+_dco = dict(classes.course(_tco['id']), subject_id=_ts, deduct=1)
+with classes.Tx() as c:
+    _r = [classes.check_in(c, lid, _dco, _oe + timedelta(days=i), '線上') for i in (1, 2, 3)]
+check([x[0] for x in _r] == [True, True, False] and _tcard()['stop_left'] == 0, '補課那週報到 2 堂後，第 3 堂擋下')
+check(q1("SELECT 1 FROM logs WHERE learner_id=? AND text LIKE '%停課補課，剩 0 堂%'", (lid,)), '扣堂紀錄寫出停課補課剩幾堂')
+check('停課補課：' in body(stu.get(f'/classes/{st_id}/profile')) and body(amy.get(f"/admin/classes/learner/{lid}/card/{_tj['id']}")).count('停課補課'), '學生頁、方案編輯頁顯示停課補課堂數')
+with classes.Tx() as c:
+    for a_ in c.execute('SELECT id FROM attendance WHERE card_id=? AND day>? AND cancelled_at IS NULL', (_tj['id'], _t0['end_date'])).fetchall():
+        classes.cancel_check_in(c, a_['id'])
+check(_tcard()['stop_left'] == 2, '取消報到後補課堂數回來')
+with classes.Tx() as c:
+    classes.shift_card_end(c, _tj['id'], 7)
+check(_tcard()['stop_from'] == (_oe + timedelta(days=7)).isoformat(), '還沒進入延長期間就請假：不限堂數的時間跟著往後')
+_ce = _tcard()
+_form = dict(csrf='tok-amy', plan_name=_ce['plan_name'], start=_ce['start_date'], end=_ce['end_date'], makeup_end='', active='1', reason='測試')
+amy.post(f"/admin/classes/learner/{lid}/card/{_tj['id']}", data=dict(_form, stop_from=_ce['stop_from'], stop_n='4'))
+check(_tcard()['stop_n'] == 4 and _tcard()['stop_from'] == _ce['stop_from'], '方案編輯頁可改補課堂數')
+amy.post(f"/admin/classes/learner/{lid}/card/{_tj['id']}", data=dict(_form, stop_from='', stop_n='4'))
+check(_tcard()['stop_from'] is None and _tcard()['stop_left'] is None, '清空日期＝取消停課補課堂數')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET end_date=? WHERE id=?', (_t0['end_date'], _tj['id']))
+    c.execute('DELETE FROM owed_marks WHERE learner_id=?', (lid,))
 check(not classes.is_timed('英/韓密集班9H/W(6M)') and not classes.is_timed('日文密集班1W/6堂(6M)'), '其他密集班照舊')
 print('多益、雅思、托福不限堂數：3 個月請假 7～30 天，6、12 個月 7～90 天（2026-12-24）')
 def _only(name, days):
