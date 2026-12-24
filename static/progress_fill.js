@@ -48,6 +48,29 @@
         }
         return out;
     }
-    var api = {next: next, plan: plan};
+    /* 貼上一整串進度時分格（2026-12-24 使用者要求「一整個字串貼上要自動分格」）。回傳 [[第一門課的各格], [下一門課的各格]…]，不用分格回 null。
+       Excel 複製的：Tab 是下一堂，有 Tab 時換行是下一門課；只有換行時每行一堂。
+       一般文字：用空格分（「6-1 6-2 請假 6-3,6-4」的逗號留在同一格），沒有空格才用逗號、頓號分；
+       「6-3,6-4」只有兩段時是一堂上兩個進度，不分。大部分要是進度序號才分，一般句子照原樣貼上 */
+    function split(text) {
+        var t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+|\s+$/g, '');
+        var trim = function (x) { return x.trim(); };
+        if (t.indexOf('\t') >= 0) return t.split('\n').map(function (r) { return r.split('\t').map(trim); });
+        if (t.indexOf('\n') >= 0) return [t.split('\n').map(trim).filter(Boolean)];
+        t = t.trim().replace(/\s*([,，、;；])\s*/g, '$1').replace(/第\s+/g, '第')
+            .replace(new RegExp('(第[^\\s,，、;；]+)\\s+(' + UNIT + ')(?=[\\s,，、;；]|$)', 'g'), '$1$2');
+        var words = t.split(/\s+/), items = [], head = new RegExp('^(?:unit|lesson|chapter|ch|part|day|week|book|test|' + UNIT + ')\\.?$', 'i');
+        for (var i = 0; i < words.length; i++) {                   /* Unit 1、單元 1 中間的空格不分 */
+            if (head.test(words[i]) && i + 1 < words.length && /^[\d一二三四五六七八九十]/.test(words[i + 1])) { items.push(words[i] + ' ' + words[i + 1]); i++; }
+            else items.push(words[i]);
+        }
+        if (items.length < 2) {
+            items = t.split(/[,，、;；]/).map(trim).filter(Boolean);
+            if (items.length < 3) return null;
+        }
+        var n = items.filter(function (x) { return next(x) !== null; }).length;
+        return n >= 2 && n * 2 >= items.length ? [items] : null;
+    }
+    var api = {next: next, plan: plan, split: split};
     if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ProgressFill = api;
 })(this);

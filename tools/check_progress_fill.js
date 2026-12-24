@@ -1,5 +1,5 @@
 // 檢查月課表進度自動往後填的判斷（static/progress_fill.js）：node tools/check_progress_fill.js
-const {next, plan} = require('../static/progress_fill.js');
+const {next, plan, split} = require('../static/progress_fill.js');
 let bad = 0;
 const eq = (got, want, t) => { const c = JSON.stringify(got) === JSON.stringify(want); console.log((c ? '  ✓ ' : '  ✗ ') + t + (c ? '' : `：${JSON.stringify(got)}`)); if (!c) bad++; };
 const after = (was, now, later) => { const o = later.slice(); plan(was, now, later).forEach(p => { o[p.i] = p.v; }); return o; };
@@ -19,5 +19,11 @@ eq(after('請假', '6-3', ['6-3', '6-4']), ['6-4', '6-5'], '請假改回進度�
 eq(after('', '請假', ['', '']), ['', ''], '填文字不影響空白格');
 eq(after('3', '', ['4', '5']), ['4', '5'], '清除一格不影響後面');
 eq(after('5', '5,6', ['6', '7']), ['7', '8'], '一堂上兩個進度，後面接著往後');
+for (const [a, b] of [['1 2 3 4', [['1', '2', '3', '4']]], ['5-1、5-2、5-3', [['5-1', '5-2', '5-3']]], ['5-1, 5-2, 5-3, 5-4', [['5-1', '5-2', '5-3', '5-4']]],
+                      ['6-1 6-2 請假 6-3,6-4', [['6-1', '6-2', '請假', '6-3,6-4']]], ['Unit 1 Unit 2 Unit 3', [['Unit 1', 'Unit 2', 'Unit 3']]],
+                      ['單元 1 單元 2', [['單元 1', '單元 2']]], ['單元一、單元二、單元三', [['單元一', '單元二', '單元三']]], ['第 1 課 第 2 課', [['第1課', '第2課']]],
+                      ['1\t2\t\t4\r\n5-1\t5-2\r\n', [['1', '2', '', '4'], ['5-1', '5-2']]], ['5-1\n5-2\n5-3\n', [['5-1', '5-2', '5-3']]],
+                      ['6-3,6-4', null], ['5-1\r\n', null], ['Unit 3', null], ['Unit 3 Review of grammar', null], ['文法、聽力、閱讀', null], ['', null]])
+    eq(split(a), b, `貼上「${a.replace(/\r?\n/g, '⏎').replace(/\t/g, '⇥')}」${b ? '分格' : '不分格'}`);
 console.log(bad ? `有 ${bad} 項不符合` : '全部通過');
 process.exit(bad ? 1 : 0);
