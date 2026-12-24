@@ -1922,6 +1922,13 @@ _b = body(amy.get(f'/admin/classes/month?branch=線上&month={_ym}&print=1'))
 check('Zoom A' in _b and '台北站前</span> A 教室' in _b, '列印線上月課表：標出 Zoom 會議室與同步的實體校區教室')
 check('444 555 6666' not in _b and '密碼' not in _b and '線上會議室' not in _b
       and '444 555 6666' not in body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&print=1')), '列印月課表不印會議 ID 與密碼')
+# 進度自動往後填（2026-12-24 使用者要求像 Excel）：畫面上原本是空白、別人已先填的格子不能蓋掉
+_fill = lambda text, was: amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北站前校', 'month': _ym, 'course_id': c_conv, 'day': _day.isoformat(),
+                                   'text': text, 'was': was}, headers={'X-Requested-With': 'fetch'}).get_json()
+_cur = classes.q1('SELECT text FROM session_notes WHERE course_id=? AND day=?', (c_conv, _day.isoformat()))['text']
+check(_fill('9', '') == {'ok': True, 'kept': _cur}, '月課表：自動往後填不蓋掉別人先填的進度')
+check(_fill('9', _cur) == {'ok': True} and _fill(_cur, '9') == {'ok': True}, '月課表：自動往後填與復原都會存檔')
+check('progress_fill.js' in body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}')), '月課表：載入自動往後填')
 _nx = (T.replace(day=1) + timedelta(days=32)).strftime('%Y-%m')
 _mk = lambda b: re.search(r'name="month" value="([\d-]+)"', b).group(1)
 amy.get(f'/admin/classes/month?branch=台北站前校&month={_nx}')

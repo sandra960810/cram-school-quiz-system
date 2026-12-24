@@ -40,7 +40,8 @@
     {% else %}
     {{ mm.cols(sheet, branch, online, weekdays, edit, link) }}
     {% endif %}
-    {% if edit %}<div class="cx-muted ms-saved" id="ms-saved" aria-live="polite"></div>{% endif %}
+    {% if edit %}<div class="cx-muted ms-saved" id="ms-saved" aria-live="polite"></div>
+    <div class="ms-fill" id="ms-fill" role="status" hidden><span></span><button type="button" class="cx-btn sm">復原</button></div>{% endif %}
     {% else %}
     <div class="cx-card cx-muted">{{ branch }}本月沒有課程。</div>
     {% endif %}
@@ -53,6 +54,7 @@
     </form></details>
 </div>
 {% if edit %}
+<script src="{{ url_for('static', filename='progress_fill.js') }}?v=1"></script>
 <script>
 /* 進度格自動儲存（2026-12-16 使用者反映「進度沒有錄進去」）：打字停 0.8 秒、離開欄位、按 Enter、離開頁面都會存；
    伺服器要回 {ok: true} 才算存好（登入逾時被導去登入頁時不會誤顯示已儲存）。 */
@@ -65,33 +67,60 @@
         f.append('course_id', el.dataset.c); f.append('text', el.value);
         if (el.dataset.f) { f.append('action', 'course_info'); f.append('field', el.dataset.f); }   /* 程度、教材 */
         else f.append('day', el.dataset.d);
+        if (el._was !== undefined) f.append('was', el._was);      /* 自動填的格子：別人已經先填了就不蓋掉 */
         return f;
     }
     function save(el, keep) {
         clearTimeout(el._t);
+        if (el._busy && !keep) { el._again = true; return; }       /* 上一次還沒存完：存完再存，先後才不會顛倒 */
         if (el.value === el.dataset.v) return;
-        var v = el.value; pending++;
+        var v = el.value; pending++; el._busy = true;
         el.classList.remove('err', 'ok'); el.classList.add('saving'); say('儲存中…');
         fetch(url, {method: 'POST', body: body(el), headers: {'X-Requested-With': 'fetch', 'Accept': 'application/json'},
                     credentials: 'same-origin', keepalive: !!keep, redirect: 'manual'})
             .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
             .then(function (j) {
                 if (!j || !j.ok) throw 0;
-                el.dataset.v = v; pending--; el.classList.remove('saving'); el.classList.add('ok');
+                el.dataset.v = v; el._was = undefined; done(el);
+                if (j.kept !== undefined) { if (el.value === v) el.value = j.kept; el.dataset.v = el._o = j.kept; v = j.kept; }
+                el.classList.remove('saving'); el.classList.add('ok');
+                if (el._again) { el._again = false; save(el); return; }
                 say('已儲存 ' + el.getAttribute('aria-label') + '：' + (v || '（已清除）'));
             })
             .catch(function () {
-                pending--; el.classList.remove('saving'); el.classList.add('err');
+                done(el); el._again = false; el.classList.remove('saving'); el.classList.add('err');
                 say('儲存失敗：登入可能已逾時，請重新登入後再輸入一次（未儲存的格子以紅框標示）。', true);
             });
     }
+    function done(el) { pending--; el._busy = false; }
+    /* 像 Excel 一樣往後填（2026-12-24 使用者要求）：填好一格離開欄位（Enter、Tab、點別處）後，同一門課本月後面的格子自動接著填；
+       規則在 static/progress_fill.js，下方可按「復原」 */
+    var bar = document.getElementById('ms-fill'), undo = [], hide;
+    function put(el, v) { el._was = el.dataset.v; el.value = el._o = v; save(el); }
+    function fill(el) {
+        var was = el._o, now = el.value.trim();
+        el._o = el.value;
+        if (el.dataset.f || was === el.value) return;
+        var later = Array.prototype.filter.call(document.querySelectorAll('.ms-note[data-d]'), function (x) { return x.dataset.c === el.dataset.c && x.dataset.d > el.dataset.d; })
+            .sort(function (a, b) { return a.dataset.d < b.dataset.d ? -1 : 1; });
+        var todo = ProgressFill.plan(was, now, later.map(function (x) { return x.value; }));
+        if (!todo.length) return;
+        undo = todo.map(function (t) { return {el: later[t.i], from: later[t.i].value, to: t.v}; });
+        undo.forEach(function (u) { put(u.el, u.to); });
+        bar.firstElementChild.textContent = '已自動往後填：' + undo.map(function (u) { var d = u.el.dataset.d.split('-'); return +d[1] + '/' + +d[2] + ' ' + u.to; }).join('、');
+        bar.hidden = false; clearTimeout(hide); hide = setTimeout(function () { bar.hidden = true; }, 15000);
+    }
+    if (bar) bar.lastElementChild.addEventListener('click', function () {
+        undo.forEach(function (u) { if (u.el.value === u.to) put(u.el, u.from); });
+        undo = []; bar.hidden = true;
+    });
     document.querySelectorAll('.ms-note').forEach(function (el) {
-        el.dataset.v = el.value;
+        el.dataset.v = el._o = el.value;
         /* 程度、教材離開欄位才存，操作紀錄才不會一個字一筆 */
         if (!el.dataset.f) el.addEventListener('input', function () { clearTimeout(el._t); el._t = setTimeout(function () { save(el); }, 800); });
-        el.addEventListener('change', function () { save(el); });
-        el.addEventListener('blur', function () { save(el); });
-        el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save(el); el.blur(); } });
+        el.addEventListener('change', function () { save(el); fill(el); });
+        el.addEventListener('blur', function () { save(el); fill(el); });
+        el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save(el); fill(el); el.blur(); } });
     });
     function flush() { document.querySelectorAll('.ms-note').forEach(function (el) { if (el.value !== el.dataset.v) save(el, true); }); }
     window.addEventListener('pagehide', flush);

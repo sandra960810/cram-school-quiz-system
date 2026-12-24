@@ -148,6 +148,10 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 .ms-notebox > summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 6px 0; }
 .ms-notebox .ms-noteform { margin-top: 6px; }
 .ms-saved:empty { display: none; }
+/* 進度自動往後填的提示與復原 */
+.ms-fill { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); padding: 10px 14px; border-radius: 12px; background: #fff; color: var(--ink); font-size: 14px; box-shadow: var(--edge-pop); }
+.ms-fill[hidden] { display: none; }
+.ms-fill .cx-btn { flex: none; }
 .ms-tools { position: relative; }
 @media (max-width: 760px) {
     .ms-tools { margin-left: 0; width: 100%; justify-content: flex-start; }
