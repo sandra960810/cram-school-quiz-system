@@ -80,28 +80,20 @@
         <h3>週{{ weekdays[i] }}<small>{{ sec.rows|length if sec else 0 }} 門</small></h3>
         {% if sec %}{% for row in sec.rows %}{% set co = row.co %}
         <div class="mw-co">
-            {# 2026-12-24 使用者說「看進度的格子要清楚一點，整個版面太複雜」：只有課名區塊（.top，淡橘底，同一天要求「課程標題要底色」）
-               與進度格有顏色，其他都是文字；
-               沒有同步線上的課只寫教室（不寫「僅實體」）。課名只有一行時老師、教材各佔一行補滿（.n1，由下面的 script 判斷）；
-               ▾（本月其他上課日）在進度格右邊。
+            {# 2026-12-24 重新設計（使用者看過兩版後說「你自己覺得長什麼樣比較好看」）：課名是整條同高的米色標題，
+               下面三列左右對齊：時間｜程度、老師｜教室、教材｜Zoom；最下面是進度格，▾（本月其他上課日）在右上角。
                每張一樣大、會議 ID／密碼收進滑鼠提示（2026-12-21 使用者要求）照舊 #}
-            <div class="top">
-                <div class="tm"><div>{{ co.start }}<span>–{{ co.end }}</span></div>{% if co.level %}<span class="ms-lv" title="程度 {{ co.level }}">{{ co.level }}</span>{% endif %}</div>
-                <div class="nm" title="{{ co.name }}">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}<span>{{ co.name }}</span>{% endif %}</div>
-            </div>
-            <div class="bd">
-            <div class="inf">
-            <div class="sub" title="{{ co.teacher }}{% if co.book %}・{{ co.book }}{% endif %}"><span class="te">{{ co.teacher if co.teacher != '—' else '老師未定' }}</span><span class="bk1 {{ 'none' if not co.book }}"><span class="dot">・</span>{{ co.book or '教材未填' }}</span></div>
-            </div>
             {% set zoom = co.rooms.get(online) or '線上' %}
             {% set tip %}{{ '' if is_on else '同步線上 ' }}{{ zoom }}{% if co.meeting %}（{{ co.meeting }}）{% endif %}{% endset %}
-            <div class="rm">
-                {% if is_on %}{% if co.places %}{{ places(co) }}{% else %}<div class="pl pure">純線上</div>{% endif %}
-                {% else %}<div title="教室 {{ co.rooms.get(branch) or '未設定' }}"><span class="w">教室 </span><b>{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</b></div>{% endif %}
-                {% if is_on or row.sync %}{% if link and co.live_url %}<a class="sync jn" href="{{ co.live_url }}" target="_blank" rel="noopener" title="{{ tip }}，點選進入會議室">{{ '' if is_on else '+' }}{{ zoom }}<span class="w"> ↗</span></a>
-                {% else %}<span class="sync" title="{{ tip }}">{{ '' if is_on else '+' }}{{ zoom if co.rooms.get(online) or not is_on else '會議室未設定' }}</span>{% endif %}
-                {% endif %}
-            </div>
+            <div class="nm" title="{{ co.name }}">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}<span>{{ co.name }}</span>{% endif %}</div>
+            <div class="bd">
+            <div class="ln tm"><span>{{ co.start }}–{{ co.end }}</span><span class="r" title="程度 {{ co.level or '未設定' }}">{{ co.level or '' }}</span></div>
+            <div class="ln"><span title="{{ co.teacher }}">{{ co.teacher if co.teacher != '—' else '老師未定' }}</span>
+                {% if not is_on %}<span class="r rm" title="教室 {{ co.rooms.get(branch) or '未設定' }}">{% if co.rooms.get(branch) %}<b>{{ co.rooms.get(branch) }}</b>{% else %}<span class="no">教室未設定</span>{% endif %}</span>{% endif %}</div>
+            <div class="ln"><span class="{{ 'no' if not co.book }}" title="{{ co.book or '教材未填' }}">{{ co.book or '教材未填' }}</span>
+                {% if is_on or row.sync %}{% if link and co.live_url %}<a class="r sync" href="{{ co.live_url }}" target="_blank" rel="noopener" title="{{ tip }}，點選進入會議室">{{ zoom }} ↗</a>
+                {% else %}<span class="r sync" title="{{ tip }}">{{ zoom if co.rooms.get(online) or not is_on else 'Zoom 未設' }}</span>{% endif %}{% endif %}</div>
+            {% if is_on %}<div class="ln pls">{% if co.places %}{{ places(co) }}{% else %}<span class="no">純線上</span>{% endif %}</div>{% endif %}
             {% set nx = (row.cells|selectattr('day', 'ge', today)|first) if today else none %}{% set nx = nx or row.cells|last %}
             <div class="nx">
             <ul class="mw-ss mw-next">{{ session(nx, row, edit) }}</ul>
@@ -125,13 +117,6 @@
         all.dataset.open = open ? '1' : ''; all.textContent = open ? '全部收合' : '全部展開';
         var menu = all.closest('details'); if (menu) menu.open = false;
     });
-    /* 課名只有一行的卡片：老師、教材各佔一行，不留空白（視窗寬度改變時重新判斷） */
-    function fit() {
-        var one = [].map.call(w.querySelectorAll('.mw-co'), function (c) { var n = c.querySelector('.nm > *'); return [c, n.offsetHeight > 0 && n.offsetHeight < 30]; });
-        one.forEach(function (x) { x[0].classList.toggle('n1', x[1]); });
-    }
-    fit(); window.addEventListener('resize', fit);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     w.classList.add('js');
     function show(d) {
         [].forEach.call(w.children, function (c) { c.classList.toggle('show', c.dataset.d == d); });
