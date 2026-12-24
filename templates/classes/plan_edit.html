@@ -31,7 +31,7 @@
             <label class="f">說明</label><textarea name="note">{{ p.note }}</textarea>
         </div>
         <div class="cx-card">
-            <h2>{{ icon('check-circle') }} 科目與總堂數 <span class="r cx-muted">勾選科目；各科堂數加總＝總堂數 <b id="pool-total"></b>，學員上這些科目都從總堂數扣、可以互補。堂數空白＝該科不限、不扣堂</span></h2>
+            <h2>{{ icon('check-circle') }} 科目與總堂數 <span class="r cx-muted">勾選科目；各科堂數加總＝總堂數 <b id="pool-total"></b>，學員上這些科目都從總堂數扣、可以互補。堂數空白＝該科不限堂數，報到照樣累計已上堂數</span></h2>
             {% for g, subs in groups.items() %}
             <h3 class="cs-dayh">{{ g }}</h3>
             <div class="cx-quota">{% for s in subs %}

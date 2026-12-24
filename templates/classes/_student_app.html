@@ -35,7 +35,7 @@
         <div class="pt-n"><b>{{ c.plan_name }}</b><em class="{{ 'bad' if c.state == 'expired' else ('warn' if soon or c.state == 'makeup') }}">{{ names.get(c.state) or ('即將到期' if soon else '使用中') }}</em></div>
         <div class="pt-d">{% if c.end_date %}<span>期限 {{ c.start_date|replace('-', '/') if c.start_date }} – {{ c.end_date|replace('-', '/') }}</span>{% if c.state == 'makeup' %}<span>補課至 {{ c.makeup_until|replace('-', '/') }}，尚餘 {{ c.makeup_left }} 天</span>{% elif c.state == 'on' and c.days_left is not none %}<span>尚餘 {{ c.days_left }} 天</span>{% endif %}{% else %}<span>不限期</span>{% endif %}</div>
         {% if c.has_pool %}{% for g in c.groups %}{{ line(g.grp, g.total, g.used, [g.left, 0]|max) }}{% endfor %}{% endif %}
-        {% if c.unlimited_names %}{{ line('其他科目' if c.has_pool else '全部科目', '不限', c.subjects|selectattr('quota', 'none')|sum(attribute='used'), '不限') }}{% endif %}
+        {% if c.unlimited_names %}{{ line('其他科目' if c.has_pool else '全部科目', '不限', c.free_used, '不限') }}{% endif %}
         {% if c.gift_cloud_left %}{{ line('贈送雲端課', c.gift_cloud, c.gift_cloud_used, c.gift_cloud_left) }}{% endif %}
         {% if detail %}<p class="pt-x">科目：{% for s in c.subjects %}{{ s.name }}{% if s.used %}（已上 {{ s.used }} 堂）{% endif %}{{ '、' if not loop.last }}{% endfor %}{% for s in c.lent %}、{{ s.name }}（方案外科目，已上 {{ s.used }} 堂）{% endfor %}</p>
         {% if c.makeup_until and c.state in ('on', 'soon') %}<p class="pt-x">到期後可補課至 {{ c.makeup_until|replace('-', '/') }}</p>{% endif %}

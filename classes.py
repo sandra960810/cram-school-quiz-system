@@ -756,7 +756,13 @@ def cards_of(lid, include_inactive=False):
             d['absent'], d['absent_owed'] = absence_numbers(c, r['id'])
         finally:
             c.close()
-        d['attended'] = used - d['absent']
+        # 不限堂數的科目另外累計（已上、缺課），不混進總堂數的算式
+        free = {x['subject_id']: x['used'] or 0 for x in rows if x['quota'] is None}
+        d['free_used'] = sum(free.values())
+        d['free_absent'] = sum(a['deducted'] or 0 for a in q('SELECT subject_id, deducted FROM attendance WHERE card_id=? AND absent_at IS NOT NULL '
+                                                             'AND cancelled_at IS NULL', (r['id'],)) if a['subject_id'] in free)
+        d['pool_absent'] = d['absent'] - d['free_absent']
+        d['attended'] = used - d['pool_absent']
         d['can_makeup'] = d['absent_owed'] if d['state'] in ('on', 'makeup') else 0
         d['gift'] = sum(g['gift'] for g in d['groups'])
         d['gift_used'] = sum(g['gift_used'] for g in d['groups'])
@@ -906,9 +912,47 @@ def lower_level_ids(subject_ids, smap=None):
     return out
 
 
-def covering_quota(c, card_id, subject_id, smap=None):
-    """某張卡用「買了更高級數」涵蓋這一科時，回 (True, 涵蓋科目的 quota)；沒涵蓋回 (False, None)。"""
+def is_exam_english(sub):
+    """雅思、托福這兩種英文科目：要方案本身有列才能上，不在英文互選範圍。"""
+    return bool(sub) and bool(re.search(r'IELTS|TOEFL|雅思|托福', sub['name'] or '', re.I))
+
+
+# 方案名稱：雅思／托福保證班這類不算英文多益方案；名稱同時有 TE、多益的（例如「TE全方位192堂+IELTS一期」）仍然算
+_EXAM_PLAN = re.compile(r'IELTS|TOEFL|雅思|托福|(?<![A-Z])TF(?![A-Z])', re.I)
+_TOEIC_PLAN = re.compile(r'TOEIC|多益|(?<![A-Z])TE(?![A-Z])', re.I)
+
+
+def english_ids(plan_name, subject_ids, smap=None):
+    """英文多益方案可以互選的其他英文科目（2026-12-24 使用者要求「買英文多益方案的學生，除了雅思托福，英文相關課程都可以互選」）：
+    方案有一般英文科目、又不是雅思／托福方案時，回全部英文科目中方案沒有列的（不含雅思、托福）。"""
     smap = smap or subject_map()
+    general = {sid for sid, sub in smap.items() if (sub['grp'] or '') == '英文' and not is_exam_english(sub)}
+    if not general & set(subject_ids):
+        return set()
+    name = plan_name or ''
+    if _EXAM_PLAN.search(name) and not _TOEIC_PLAN.search(name):
+        return set()
+    return general - set(subject_ids)
+
+
+def extra_ids(plan_name, subject_ids, smap=None):
+    """方案沒有列、但也可以上的科目：日韓文往下的級數（不能往上選）＋英文多益方案互選的英文科目。"""
+    smap = smap or subject_map()
+    return lower_level_ids(subject_ids, smap) | english_ids(plan_name, subject_ids, smap)
+
+
+def covering_quota(c, card_id, subject_id, smap=None):
+    """某張卡沒有列這一科、但用「買了更高級數」或「英文多益方案互選」涵蓋時，回 (True, 涵蓋科目的 quota)；沒涵蓋回 (False, None)。"""
+    smap = smap or subject_map()
+    if (smap[subject_id]['grp'] if subject_id in smap else '') == '英文':
+        rows = c.execute('SELECT subject_id, quota FROM card_subjects WHERE card_id=? AND COALESCE(lent,0)=0', (card_id,)).fetchall()
+        name = c.execute('SELECT plan_name FROM cards WHERE id=?', (card_id,)).fetchone()['plan_name']
+        if subject_id not in english_ids(name, {r['subject_id'] for r in rows}, smap):
+            return False, None
+        qs = [r['quota'] for r in rows if (smap[r['subject_id']]['grp'] if r['subject_id'] in smap else '') == '英文'
+              and not is_exam_english(smap[r['subject_id']])]
+        # 方案的英文科目全部不限才算不限；有限堂數的就從英文堂數扣
+        return True, next((x for x in qs if x is not None), None)
     lv = subject_level(smap.get(subject_id))
     if not lv:
         return False, None
@@ -923,7 +967,7 @@ def covering_quota(c, card_id, subject_id, smap=None):
 def usable_card(c, lid, subject_id, day, need):
     """報到要扣哪一張卡。同一張方案卡的科目共用該方案的總堂數，**不同方案不互相借用**
     （2026-12-16 使用者更正「方案不能共用堂數」，取代 12-15 的跨方案共用）：
-    ①要有一張當天有效的方案含這一科；該科在那張方案不限堂數 → 不扣。
+    ①要有一張當天有效的方案含這一科；該科在那張方案不限堂數 → 不會被堂數擋下（報到照樣記已上堂數，見 charge）。
     ②只扣含這一科的方案（先到期的先）；那些方案的堂數都不夠時擋下。回 (card_id, 不限?) 或 (None, 原因)。"""
     d = day.isoformat()
     rows = c.execute('SELECT cards.id, cards.end_date, cs.quota FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
@@ -931,9 +975,9 @@ def usable_card(c, lid, subject_id, day, need):
                      'AND (cards.end_date IS NULL OR ' + CARD_UNTIL + '>=?) ORDER BY cards.end_date IS NULL, cards.end_date',
                      (lid, subject_id, d, d)).fetchall()
     rows = [dict(r) for r in rows]
-    if not rows:
-        # 日韓文：方案有更高級數的科目，也可以上低級數的課，從那張方案扣
-        smap = subject_map()
+    smap = subject_map()
+    if not rows or (smap[subject_id]['grp'] if subject_id in smap else '') == '英文':
+        # 日韓文：方案有更高級數的科目，也可以上低級數的課，從那張方案扣；英文多益方案：英文科目互選
         for r in c.execute('SELECT id, end_date FROM cards WHERE learner_id=? AND active=1 AND start_date<=? '
                            'AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?) ORDER BY end_date IS NULL, end_date', (lid, d, d)).fetchall():
             ok, quota = covering_quota(c, r['id'], subject_id, smap)
@@ -968,24 +1012,47 @@ def gift_part(c, card_id, subject_id, n):
     return min(n, max(0, n - g['paid_left']), g['gift_left'])
 
 
-def charge(c, card_id, subject_id, n):
+def _lent_as(c, card_id, subject_id, unlimited):
+    """方案外科目（lent）的紀錄跟著方案現在是不限或限堂數：改變時把以前的已上堂數移出／移入總堂數，剩餘堂數不變。"""
+    r = c.execute('SELECT * FROM card_subjects WHERE card_id=? AND subject_id=? AND lent=1', (card_id, subject_id)).fetchone()
+    if not r or (r['quota'] is None) == unlimited:
+        return
+    grp = _grp_map(c).get(subject_id, '')
+    pool = lambda: next((g for g in group_pools(c, c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()) if g['key'] == grp), None)
+    before = pool()
+    c.execute('UPDATE card_subjects SET quota=? WHERE card_id=? AND subject_id=?', (None if unlimited else 0, card_id, subject_id))
+    if before and pool():
+        card = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
+        set_group_total(c, card, grp, before['total'] + (-1 if unlimited else 1) * (r['used'] or 0))
+
+
+def charge(c, card_id, subject_id, n, unlimited=False):
     """從某張方案卡扣 n 堂、記在某一科；那張卡沒有這一科（扣的是共用的總堂數）時記成 lent。
+    unlimited＝不限堂數的科目：只累計已上堂數，不動總堂數與贈課（2026-12-24 使用者要求不限堂數也要有出席紀錄、可以扣堂）。
     回這次扣掉的贈課堂數（先扣付費堂、贈課最後用）。"""
-    gift_n = gift_part(c, card_id, subject_id, n)
+    _lent_as(c, card_id, subject_id, unlimited)
+    gift_n = 0 if unlimited else gift_part(c, card_id, subject_id, n)
     if c.execute('SELECT 1 FROM card_subjects WHERE card_id=? AND subject_id=?', (card_id, subject_id)).fetchone():
         c.execute('UPDATE card_subjects SET used=used+? WHERE card_id=? AND subject_id=?', (n, card_id, subject_id))
     else:
-        c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used, lent) VALUES (?,?,0,?,1)', (card_id, subject_id, n))
+        c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used, lent) VALUES (?,?,?,?,1)',
+                  (card_id, subject_id, None if unlimited else 0, n))
     return gift_n
 
 
 def subject_ids_of_learner(lid, day=None):
-    """學員目前（某天）有效方案卡涵蓋的科目（日韓文含比方案級數低的科目）。"""
+    """學員目前（某天）有效方案卡涵蓋的科目（日韓文含比方案級數低的科目，英文多益方案含其他英文科目）。"""
     day = (day or today()).isoformat()
-    ids = {r['subject_id'] for r in q('SELECT cs.subject_id FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
-                                      'WHERE COALESCE(cs.lent,0)=0 AND cards.learner_id=? AND cards.active=1 AND (cards.end_date IS NULL OR ' + CARD_UNTIL + '>=?)',
-                                      (lid, day))}
-    return ids | lower_level_ids(ids)
+    by_card = {}
+    for r in q('SELECT cards.id, cards.plan_name, cs.subject_id FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
+               'WHERE COALESCE(cs.lent,0)=0 AND cards.learner_id=? AND cards.active=1 AND (cards.end_date IS NULL OR ' + CARD_UNTIL + '>=?)',
+               (lid, day)):
+        by_card.setdefault((r['id'], r['plan_name']), set()).add(r['subject_id'])
+    smap = subject_map()
+    out = set()
+    for (_cid, name), ids in by_card.items():
+        out |= ids | extra_ids(name, ids, smap)
+    return out
 
 
 def enrolled(lid):
@@ -1426,13 +1493,13 @@ def check_in(c, lid, co, day, mode, enrolled=None):
     card_id, info = usable_card(c, lid, co['subject_id'], day, co['deduct'])
     if not card_id:
         return False, info
-    deducted = 0 if info is True else co['deduct']
-    gift_n = charge(c, card_id, co['subject_id'], deducted) if deducted else 0
+    deducted = co['deduct'] or 0     # 不限堂數也照扣（累計已上堂數），只是不會用完
+    gift_n = charge(c, card_id, co['subject_id'], deducted, info is True) if deducted else 0
     c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at) VALUES (?,?,?,?,?,?,?,?,?,?)',
               (lid, co['id'], day.isoformat(), mode, card_id, co['subject_id'], deducted, gift_n, who(), now_str()))
     note = f'，原選{enrolled}、本堂改{mode}' if enrolled and enrolled != mode else ''
     log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」（{mode}）報到" + note
-        + (f'，扣 {deducted} 堂' + gift_note(deducted, gift_n) if deducted else '，不限堂數不扣堂'))
+        + (f'，扣 {deducted} 堂' + ('（不限堂數，累計）' if info is True else gift_note(deducted, gift_n)) if deducted else '，本課程不扣堂'))
     return True, ''
 
 
@@ -1461,13 +1528,13 @@ def mark_absent(c, lid, co, day):
     card_id, info = usable_card(c, lid, co['subject_id'], day, co['deduct'])
     if not card_id:
         return False, info
-    deducted = 0 if info is True else co['deduct']
-    gift_n = charge(c, card_id, co['subject_id'], deducted) if deducted else 0
+    deducted = co['deduct'] or 0     # 不限堂數也照扣（累計已上堂數），只是不會用完
+    gift_n = charge(c, card_id, co['subject_id'], deducted, info is True) if deducted else 0
     c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at, absent_at) '
               'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
               (lid, co['id'], day.isoformat(), ABSENT_MODE, card_id, co['subject_id'], deducted, gift_n, who(), now_str(), now_str()))
     log(c, lid, '缺課', f"{day.isoformat()}「{co['name']}」缺課"
-        + (f'，扣 {deducted} 堂' + gift_note(deducted, gift_n) + '（可雲端補課）' if deducted else '，不限堂數不扣堂'))
+        + (f'，扣 {deducted} 堂' + ('（不限堂數，累計）' if info is True else gift_note(deducted, gift_n)) + '（可雲端補課）' if deducted else '，本課程不扣堂'))
     return True, ''
 
 
@@ -1516,7 +1583,7 @@ def extension_plan(c, first, days):
         if not card['end_date']:
             continue
         subs = {r['subject_id'] for r in c.execute('SELECT subject_id FROM card_subjects WHERE card_id=? AND COALESCE(lent,0)=0', (card['id'],))}
-        subs |= lower_level_ids(subs)
+        subs |= extra_ids(card['plan_name'], subs)
         wds = {r['weekday'] for r in c.execute('SELECT c.weekday, c.subject_id FROM enrollments e JOIN courses c ON c.id=e.course_id '
                                                'WHERE e.learner_id=? AND e.removed_at IS NULL', (card['learner_id'],)).fetchall()
                if r['subject_id'] in subs}
@@ -1598,7 +1665,7 @@ def stop_records(lid):
     smap = None
     for cd in cards:
         ids = {s['subject_id'] for s in cd['subjects']}
-        cd['_subs'] = ids | lower_level_ids(ids, smap)
+        cd['_subs'] = ids | extra_ids(cd['plan_name'], ids, smap)
     t = today()
     groups = {}
     for r in rows:
@@ -5519,6 +5586,7 @@ def my_classes(student_id, page='courses'):
     leave_max = leave_limit(cards)
     leaves = q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC LIMIT 10', (l['id'],)) if l else []
     missed, ahead = makeup_options(l['id']) if l else ([], [])
+    ok_subs = subject_ids_of_learner(l['id']) if l else set()
     return render_template('classes/student_home.html', student=student, l=l, cards=cards, mine=mine, days=days, today=today(),
                            nx=next_class(l['id'], mine) if l and page == 'courses' else None,
                            hist=hist, can_leave=can_leave, leave_max=leave_max, leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
@@ -5526,7 +5594,7 @@ def my_classes(student_id, page='courses'):
                            owed=[r for r in owed_sessions(l['id']) if r['status'] != 'waived'] if l else [],
                            makeup_back=MAKEUP_BACK, makeup_ahead=MAKEUP_AHEAD, page=page,
                            branch=branch, campus_days=campus_timetable(branch), mine_ids={co['id'] for co in mine},
-                           allowed_names=sorted({s['name'] for c in cards if c['state'] in ('on', 'makeup') for s in c['subjects']}))
+                           allowed_names=[s['name'] for s in subjects(True) if s['id'] in ok_subs])
 
 
 @bp.route('/classes/<int:student_id>/month', endpoint='my_month_print')
