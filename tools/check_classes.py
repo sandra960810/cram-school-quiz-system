@@ -1965,6 +1965,22 @@ with classes.Tx() as c:
 _secs = classes.month_sheet('台北站前校', (T.year, T.month))
 _tk = [[(r['co']['start'], r['co']['end'], r['co']['teacher'] == '—', r['co']['teacher']) for r in sec['rows']] for sec in _secs]
 check(_secs and any(len({k[0] for k in x}) > 1 for x in _tk) and all(x == sorted(x) for x in _tk), '月課表：每天的課依時間從早到晚，時間相同再依老師')
+# 表格檢視照老師排（2026-12-24 使用者要求）：週一放甲 19:00、乙 19:00、甲 20:30、無老師 18:00，確認同老師排在一起、課不會少
+_tt = [r['id'] for r in classes.q('SELECT id FROM teachers WHERE active=1 ORDER BY name LIMIT 2')]
+_was = [dict(r) for r in classes.q("SELECT id, teacher_id, start, end, weekday FROM courses WHERE active=1 AND modes LIKE '%台北站前校%' ORDER BY id")]
+_live = [r['co']['id'] for sec in _secs for r in sec['rows']][:4]
+with classes.Tx() as c:
+    for _id, _t, _s, _e in zip(_live, (_tt[0], _tt[1], _tt[0], None), ('19:00', '19:00', '20:30', '18:00'), ('20:30', '20:30', '22:00', '19:00')):
+        c.execute('UPDATE courses SET weekday=6, teacher_id=?, start=?, end=? WHERE id=?', (_t, _s, _e, _id))
+_sun = lambda **k: [r['co']['id'] for sec in classes.month_sheet('台北站前校', (T.year, T.month), **k) if sec['wd'] == 6 for r in sec['rows'] if r['co']['id'] in _live]
+check(_sun(by_teacher=True) == [_live[0], _live[2], _live[1], _live[3]], '表格檢視：同一位老師的課排在一起、依時間從早到晚，沒有老師的排最後')
+check(_sun() == [_live[3], _live[0], _live[1], _live[2]], '卡片檢視與列印照舊依時間從早到晚')
+_pos = lambda u: [i for i, _ in sorted(((i, h.find(f'/admin/classes/course/{i}"')) for h in [body(amy.get(u))] for i in _live), key=lambda x: x[1])]
+_u = f'/admin/classes/month?branch=台北站前校&month={T:%Y-%m}'
+check(_pos(_u + '&view=table') == _sun(by_teacher=True) and _pos(_u) == _sun(), '月課表頁：表格檢視照老師、卡片檢視照時間')
+with classes.Tx() as c:
+    for r in _was:
+        c.execute('UPDATE courses SET weekday=?, teacher_id=?, start=?, end=? WHERE id=?', (r['weekday'], r['teacher_id'], r['start'], r['end'], r['id']))
 print('贈課')
 _p = q1('SELECT p.id FROM plans p JOIN plan_subjects ps ON ps.plan_id=p.id WHERE p.active=1 GROUP BY p.id '
         'HAVING SUM(ps.quota IS NULL)=0 AND COUNT(DISTINCT (SELECT grp FROM subjects WHERE id=ps.subject_id))=1 LIMIT 1')['id']

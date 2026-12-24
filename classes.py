@@ -2805,8 +2805,9 @@ def session_cells(co, dates, susp, closed, notes):
     return cells
 
 
-def month_sheet(branch, ym):
-    """月課表：某校區（或線上）某個月，依星期分段、每門課一列、每個上課日一格。"""
+def month_sheet(branch, ym, by_teacher=False):
+    """月課表：某校區（或線上）某個月，依星期分段、每門課一列、每個上課日一格。
+    by_teacher＝同一位老師的課排在一起（畫面的表格檢視用），其他一律依時間從早到晚。"""
     first, days = month_dates(ym)
     last = max(d for ds in days for d in ds)
     closed = closures(first, last)
@@ -2831,6 +2832,11 @@ def month_sheet(branch, ym):
                 continue   # 已結業、兩個月後才開的課不列
             rows.append(dict(co=co, tone=level_tone(co['level']), sync=branch != ONLINE and co['online'],
                              cells=session_cells(co, days[i], susp, closed, notes)))
+        if by_teacher:
+            # 表格檢視照老師排（2026-12-24 使用者看表格檢視要求「這裡也要照老師排」）：同一位老師的課排在一起、依時間從早到晚，
+            # 老師之間最早開始上課的在前面；沒有老師的排最後。rows 已依時間排好，每位老師第一次出現的位置就是先後順序
+            who = [r['co'].get('teacher') or '—' for r in rows]
+            rows.sort(key=lambda r: (r['co'].get('teacher') in (None, '', '—'), who.index(r['co'].get('teacher') or '—')))
         if rows:
             out.append(dict(wd=i, dates=days[i], rows=rows))
     return out
@@ -2907,7 +2913,8 @@ def month_page():
     nxt = (first + timedelta(days=32)).replace(day=1).strftime('%Y-%m')
     note = (q1('SELECT value FROM settings WHERE key=?', (key,)) or {'value': ''})['value']
     tpl = 'classes/month_print.html' if request.args.get('print') else 'classes/month.html'
-    return render_template(tpl, sheet=month_sheet(br, ym), branch=br, print_branch=br, link=not request.args.get('print'), ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
+    by_teacher = request.args.get('view') == 'table' and not request.args.get('print')
+    return render_template(tpl, sheet=month_sheet(br, ym, by_teacher), branch=br, print_branch=br, link=not request.args.get('print'), ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
                            branches=branches(), online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note, level_choices=level_choices(),
                            campus=campus_info(br) if br != ONLINE else None,
                            campus_names=[b['name'] for b in branches()], view=request.args.get('view', ''),
