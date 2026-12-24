@@ -1479,7 +1479,7 @@ _lid0 = _ow[0]['learner_id'] if _ow else None
 check(_lid0 and q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='停課紀錄' AND text LIKE '%老師請假%'", (_lid0,)), '停課寫進學員紀錄')
 check(amy.get('/admin/classes/owed').status_code == 404, '後台補課名單頁已拿掉')
 _hb = body(stu.get(f'/classes/{st_id}'))
-check('停課紀錄' in _hb and '老師請假' in _hb and '不會自動變動' in _hb and '已延長期限' not in _hb, '學生「課程」頁只顯示停課紀錄、說明日期不變')
+check('停課紀錄' in _hb and '老師請假' in _hb and '停課一次補一週' in _hb and '到期前確認後更新' in _hb and '已延長期限' not in _hb, '學生「課程」頁顯示停課紀錄、提醒會補課、到期前確認')
 # 停課日放到過去，才算「待處理」（未來的停課是「即將停課」）
 _past = sd - timedelta(days=7 * ((sd - T).days // 7 + 1))
 with classes.Tx() as c:
@@ -1502,6 +1502,56 @@ check(_g and _g['card'] and _g['pending'], '當月出席滿 3 次：後台學員
 _lp = body(amy.get(f'/admin/classes/learner/{_lid0}'))
 check('停課影響紀錄' in _lp and '延長方案期限' in _lp and '待處理' in _lp, '後台學員頁有停課影響紀錄與手動延期')
 check(_lid0 and '停課影響紀錄' in body(amy.get('/admin/classes/stop-records')), '停課影響紀錄總表')
+# 扣堂數的方案停課一次補一週：後台算好建議延到哪一天，不自動改（2026-12-24 使用者要求）
+if _g and _g['card']:
+    _gc = _g['card']
+    with classes.Tx() as c:
+        _qs = c.execute('SELECT subject_id, quota FROM card_subjects WHERE card_id=?', (_gc['id'],)).fetchall()
+        c.execute('UPDATE card_subjects SET quota=40 WHERE card_id=? AND quota IS NULL', (_gc['id'],))
+    def _grp():
+        return next(g for g in classes.stop_records(_lid0) if g['card'] and g['card']['id'] == _gc['id'])
+    _s = _grp()
+    _wk = {classes.week_of(r['day']) for r in _s['pending']}
+    check(_s['suggest'] == 7 * len(_wk) and classes.pdate(_s['suggest_end']) == classes.pdate(_gc['end_date']) + timedelta(days=_s['suggest']), '扣堂數方案：每停課一週建議延 7 天並算好日期')
+    check(q1('SELECT end_date FROM cards WHERE id=?', (_gc['id'],))['end_date'] == _gc['end_date'], '只是建議，方案結束日沒有自動改')
+    _lp = body(amy.get(f'/admin/classes/learner/{_lid0}'))
+    check('建議延長' in _lp and _s['suggest_end'] in _lp and f'value="{_s["suggest"]}"' in _lp, '學員頁顯示建議日期並先填好天數')
+    check(_s['suggest_end'] in body(amy.get('/admin/classes/stop-records')), '停課影響紀錄總表顯示建議延至哪一天')
+    check('將補課一週' in body(stu.get(f'/classes/{st_id}')) or _lid0 != classes.learner_of_student(db.session.get(Student, st_id))['id'], '學生端標出將補課一週')
+    # 同一週另一門課也停：仍算一週；已延期過的那一週不再算
+    _o2 = dict(next(r for r in _s['pending']))
+    _rows0 = classes.owed_sessions
+    _day2 = (_past + timedelta(days=1 if _past.weekday() < 6 else -1)).isoformat()
+    classes.owed_sessions = lambda *a, **k: [dict(r) for r in _rows0(*a, **k)] + [dict(_o2, day=_day2)]
+    check(_grp()['suggest'] == _s['suggest'], '同一週停兩堂只算一週')
+    classes.owed_sessions = lambda *a, **k: [dict(r) for r in _rows0(*a, **k)] + [dict(_o2, day=(_past - timedelta(days=7)).isoformat())]
+    check(_grp()['suggest'] == _s['suggest'] + 7, '不同週停課各補一週')
+    classes.owed_sessions = lambda *a, **k: [dict(r) for r in _rows0(*a, **k)] + [dict(_o2, day=_day2, status='extended')]
+    check(_grp()['suggest'] == _s['suggest'] - 7, '已延期過的那一週不重複算')
+    classes.owed_sessions = _rows0
+    # 延 7 天時上課、補課期限都只多 7 天（英文堂數制補課期間＝上課期間，不能變成多 14 天）
+    with classes.Tx() as c:
+        _u0 = c.execute('SELECT ' + classes.CARD_UNTIL + ' u FROM cards WHERE id=?', (_gc['id'],)).fetchone()['u']
+        classes.shift_card_end(c, _gc['id'], 14, same_makeup=True)
+        _u1 = c.execute('SELECT ' + classes.CARD_UNTIL + ' u FROM cards WHERE id=?', (_gc['id'],)).fetchone()['u']
+        check(abs((classes.pdate(_u1) - classes.pdate(_u0)).days - 14) <= 3, '停課延期：補課期限也只多同樣天數')
+        c.execute('UPDATE cards SET end_date=?, makeup_end=? WHERE id=?', (_gc['end_date'], _gc['makeup_end'], _gc['id']))
+        for x in _qs:
+            c.execute('UPDATE card_subjects SET quota=? WHERE card_id=? AND subject_id=?', (x['quota'], _gc['id'], x['subject_id']))
+    # 英文堂數制 6 個月（1/1～6/30，可補課到 12/31）延 7 天 → 上課到 7/7、可補課到隔年 1/7
+    with classes.Tx() as c:
+        _en = c.execute("SELECT id FROM subjects WHERE grp='英文' LIMIT 1").fetchone()['id']
+        _ec = c.execute("INSERT INTO cards (learner_id, plan_name, start_date, end_date, active) VALUES (?,'測試英文 40 堂','2026-01-01','2026-06-30',1)", (_lid0,)).lastrowid
+        c.execute('INSERT INTO card_subjects (card_id, subject_id, quota) VALUES (?,?,40)', (_ec, _en))
+        _un = lambda: c.execute('SELECT ' + classes.CARD_UNTIL + ' u FROM cards WHERE id=?', (_ec,)).fetchone()['u']
+        check(_un() == '2026-12-31', '英文堂數制 6 個月：可補課到 12/31')
+        check(classes.shift_card_end(c, _ec, 7, same_makeup=True) == ('2026-06-30', '2026-07-07') and _un() == '2027-01-07', '英文堂數制延 7 天：上課、補課期限都只多 7 天')
+        classes.shift_card_end(c, _ec, 7, same_makeup=True)
+        check(_un() == '2027-01-14', '再延 7 天：補課期限跟著再往後')
+        c.execute('DELETE FROM card_subjects WHERE card_id=?', (_ec,))
+        c.execute('DELETE FROM cards WHERE id=?', (_ec,))
+    if all(x['quota'] is None for x in _qs):
+        check(_grp()['suggest'] == 0, '不限堂數的方案不自動建議天數')
 if _g and _g['card']:
     _cid = _g['card']['id']
     _e0 = q1('SELECT end_date FROM cards WHERE id=?', (_cid,))['end_date']
@@ -1521,7 +1571,7 @@ if _g and _g['card']:
     amy.post(f'/admin/classes/learner/{_lid0}', data=dict(csrf='tok-amy', action='stop_waive', card=_cid, rec=_key))
     check(q1('SELECT status FROM owed_marks WHERE learner_id=? AND course_id=? AND day=?', (_lid0, c_read, _past.isoformat()))['status'] == 'waived', '標為不需延期')
     with classes.Tx() as c:
-        c.execute('UPDATE cards SET end_date=? WHERE id=?', (_e0, _cid))
+        c.execute('UPDATE cards SET end_date=?, makeup_end=NULL WHERE id=?', (_e0, _cid))
         c.execute('DELETE FROM owed_marks')
     # 方案快到期：首頁待辦提醒
     with classes.Tx() as c:
