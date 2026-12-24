@@ -69,3 +69,5 @@ instance/classes.db
 # 排課選課的雲端課程影片、課程講義（檔案大，不進 git）
 instance/cloud_videos/
 instance/class_files/
+# 學員的協議書、權益書上傳檔（加密個資，不進 git）
+instance/agreement_files/

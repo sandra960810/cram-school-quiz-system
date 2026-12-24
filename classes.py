@@ -6068,6 +6068,11 @@ def nav_counts():
         d['ai'] = c['pending'] + (c['review'] if admin.is_admin() else 0)
     except Exception:
         d['ai'] = 0
+    try:
+        import agreements
+        d['agr'] = agreements.new_count()      # 學生剛簽好、還沒看過的協議書
+    except sqlite3.Error:
+        d['agr'] = 0
     return d
 
 
@@ -6213,6 +6218,8 @@ def register(app, db, deps):
     _['db'] = db
     _.update(deps)
     init_db()
+    import agreements      # 線上協議書：後台、學生頁掛在同一個藍圖，要在註冊之前載入
+    agreements.register(app)
     app.register_blueprint(bp)
     app.jinja_env.globals['cls_nav_counts'] = nav_counts
     app.jinja_env.globals['cls_learner_of'] = learner_of_student

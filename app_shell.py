@@ -36,7 +36,7 @@ MOCK_ENTRY = {'ielts': ('exam', 'exam_home', '模考'), 'toeic': ('mock', 'toeic
               'toefl': ('mock', 'toefl_mock.home', '模考'), 'jlpt': ('mock', 'jlpt_mock.home', '模考'),
               'topik': (('mock1', 'mock2'), 'topik_mock.home', '模考')}
 # 不處理的網址：檔案、音檔、API
-SKIP_PREFIXES = ('/static/', '/api/', '/tts')
+SKIP_PREFIXES = ('/static/', '/api/', '/tts', '/agreement/')      # 協議書簽署頁字多，保留手機放大
 
 _VIEWPORT_RE = re.compile(r'<meta\s+name="viewport"[^>]*>', re.I)
 APP_VIEWPORT = ('<meta name="viewport" content="width=device-width, initial-scale=1, '

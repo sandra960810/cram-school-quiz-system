@@ -1,0 +1,45 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}{{ a.name }}｜線上協議書{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='agreement.css') }}">{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.agreements') }}">‹ 線上協議書</a>
+    <div class="cx-head">
+        <div><h1>{{ a.name }} <span class="cx-chip {{ {'signed': 'ok', 'open': 'warn'}.get(a.status, '') }}">{{ status[a.status] }}</span></h1>
+            <div class="sub">{{ a.title }}・{{ a.branch }}{% if a.phone %}・{{ a.phone }}{% endif %}{% if a.email %}・{{ a.email }}{% endif %}</div>
+            <div class="sub">{% if a.signed_at %}學生於 {{ a.signed_at }} 線上簽署（來源 IP {{ a.sign_ip }}{{ '，未滿 18 歲、法定代理人已簽名' if a.minor }}）{% else %}{{ a.created_at }} 由 {{ a.created_by }} 建立{% endif %}</div></div>
+        <div class="cx-acts">
+            {% if mode == 'fill' %}<a class="cx-btn" data-save-first href="{{ url_for('cls.agreement', aid=a.id, mode='edit') }}">{{ icon('pencil') }} 修改內文</a>
+            {% elif mode == 'edit' %}<a class="cx-btn" data-save-first href="{{ url_for('cls.agreement', aid=a.id) }}">{{ icon('pen') }} 返回填寫</a>{% endif %}
+            <a class="cx-btn" data-save-first href="{{ url_for('cls.agreement_print', aid=a.id) }}">{{ icon('printer') }} 列印</a>
+        </div>
+    </div>
+    {% if a.status == 'open' %}
+    <div class="cx-card"><h2>{{ icon('file') }} 傳給學生的簽署連結</h2>
+        <div class="agr-link"><input id="agr-url" readonly value="{{ link }}" aria-label="簽署連結"><button type="button" class="cx-btn go" id="agr-copy">{{ icon('clipboard') }} 複製連結</button></div>
+        <p class="cx-muted" style="margin:8px 0 0">請先填好下方櫃台欄位並儲存，再將連結以 LINE 或簡訊傳給學生。學生無須登入即可簽名，請勿傳給他人。</p></div>
+    {% endif %}
+    <div class="cx-card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="cx-sec" style="margin:0">{{ icon('user') }} 學員資訊</span>
+        {% if l %}<span>已歸入 <a href="{{ url_for('cls.learner_page', lid=l.id) }}#agreements"><b>{{ l.name }}</b></a>（{{ l.branch or '未定校區' }}）</span>
+            {% if not ro %}<form method="post" style="margin-left:auto">{{ m.csrf() }}<button class="cx-link" name="action" value="unlink" onclick="return confirm('解除與此學員的對應？')">對應有誤，解除</button></form>{% endif %}
+        {% elif a.status == 'void' %}<span class="cx-muted">未歸入學員</span>
+        {% else %}<span class="cx-muted">尚未對應學員。學員資料建立後，姓名相同且手機或電子郵件相同者會自動歸入。</span>
+            {% if not ro %}{% for x in cand %}<form method="post">{{ m.csrf() }}<input type="hidden" name="learner" value="{{ x.id }}"><button class="cx-btn sm" name="action" value="link">歸入 {{ x.name }}（{{ x.phone or x.email or '無聯絡資料' }}）</button></form>{% endfor %}{% endif %}{% endif %}
+    </div>
+    {% if mode == 'edit' %}{% include 'classes/_agr_tools.html' %}
+    {% elif mode == 'fill' %}
+    <div class="agr-tools"><b>填寫櫃台欄位</b><span class="msg">藍底為學生欄位，可先代填，簽名由學生完成</span><span class="grow"></span><span class="msg" id="agr-msg" role="status"></span><button type="button" class="cx-btn go" id="agr-save">儲存</button></div>
+    {% endif %}
+    <div class="agr agr-{{ mode }}" id="agr" data-mode="{{ mode }}" data-rev="{{ a.rev }}" data-csrf="{{ admin_csrf }}" data-types='{{ types|tojson }}' data-save="{{ url_for('cls.agreement_save', aid=a.id) }}" {% if mode == 'edit' %}contenteditable="true" spellcheck="false"{% endif %}>{{ doc }}</div>
+    {% if not ro and a.status != 'void' %}
+    <div class="cx-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><form method="post" style="display:contents">{{ m.csrf() }}
+        {% if a.status == 'signed' %}<button class="cx-btn" name="action" value="reopen" onclick="return confirm('退回重簽？學生需重新簽名，原簽署版本會留存')">退回重簽</button>{% endif %}
+        <button class="cx-btn danger" name="action" value="void" onclick="return confirm('作廢此協議書？作廢後連結不能再使用')">作廢</button></form>
+        <span class="cx-muted">{% if a.status == 'signed' %}已簽署的內容不能直接修改；需要更正時請退回重簽。{% else %}建立錯誤時可作廢。{% endif %}</span></div>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='agreement.js') }}"></script>{% endblock %}

@@ -61,6 +61,7 @@ cp /opt/quiz-system/instance/quiz.db /opt/quiz-backups/quiz_$d.db 2>/dev/null
 cp /opt/quiz-system/instance/leads.db /opt/quiz-backups/leads_$d.db 2>/dev/null
 cp /opt/quiz-system/instance/hr.db /opt/quiz-backups/hr_$d.db 2>/dev/null
 cp /opt/quiz-system/instance/classes.db /opt/quiz-backups/classes_$d.db 2>/dev/null
+cp -ru /opt/quiz-system/instance/agreement_files /opt/quiz-backups/ 2>/dev/null
 find /opt/quiz-backups -name '*.db' -mtime +30 -delete
 CRON
 chmod +x /etc/cron.daily/quiz-backup

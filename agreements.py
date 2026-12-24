@@ -1,0 +1,813 @@
+"""線上協議書・權益書（2026-12-24 使用者要求「新增一個協議書區」，紙本服務契約書改成線上填寫與簽名）。
+
+流程：
+- 範本（agr_templates）：第一次啟動從 agreements_seed/service_contract.html 匯入館前分校的服務契約書；工作人員在後台直接改內文、
+  加減空格、簽名處。改範本不影響已建立的協議書（建立時整份內文複製一份）
+- 協議書（agreements）：一位學生一份。櫃台建立 → 填櫃台的空格（也可以只改這一份的內文）→ 複製連結傳給學生
+- 學生開 /agreement/<token>（不用登入）閱讀、填寫、手寫簽名、按送出 → 狀態變「已簽署」、內容鎖定，後台標「新收到」
+- 學生的學員資料建立後自動歸到該學員（link_for：姓名相同，而且電子郵件或手機相同、只有一位符合才自動），
+  學員頁、學生端「個人資料 → 協議書」都看得到、可列印；對不上的由工作人員在協議書頁手動指定
+- 學員頁另可上傳紙本權益書的掃描檔（agr_files）
+
+個資：填寫內容（含身分證字號）、簽名、上傳的檔案都用 staff_hr 的金鑰（instance/hr_key.txt）加密後才存；
+資料表在 instance/classes.db，檔案在 instance/agreement_files/，都不進 git。
+
+內文格式：只允許 TAGS 的 HTML；空格是 <span class="f" data-f=代號 data-t=種類 data-who=o|s …></span>（_field_html），
+agreements_seed 裡用簡寫 [[who:type:標籤:寬度:選項]]（_expand）。所有內文存檔前都經過 clean()。
+"""
+import base64
+import hashlib
+import html as htmllib
+import io
+import json
+import os
+import re
+import secrets
+import unicodedata
+from datetime import date
+from html.parser import HTMLParser
+
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, send_file, session, url_for
+from markupsafe import Markup
+
+import admin
+import classes as cls
+import staff_hr
+from classes import Tx, log, now_str, q, q1, staff_only, today, who
+
+pub = Blueprint('agr', __name__)      # 學生開的簽署連結（不用登入，不受排課選課開放開關影響）
+SEED = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'agreements_seed', 'service_contract.html')
+SEED_NAME = '服務契約書（館前分校・20260826版）'
+
+STATUS = {'open': '待簽署', 'signed': '已簽署', 'void': '已作廢'}
+TYPES = {'text': '文字', 'area': '多行文字', 'date': '日期', 'check': '勾選框', 'sign': '簽名', 'signdate': '簽署日期（自動）'}
+FILE_EXT = ('.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.doc', '.docx')
+FILE_MAX_MB = 20
+MAX_BODY = 400_000
+MAX_SIGN = 300_000
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS agr_templates (id INTEGER PRIMARY KEY, name TEXT, body TEXT, active INTEGER DEFAULT 1,
+    updated_at TEXT, updated_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS agreements (id INTEGER PRIMARY KEY, token TEXT UNIQUE, title TEXT, body TEXT, branch TEXT DEFAULT '',
+    name TEXT DEFAULT '', phone TEXT DEFAULT '', email TEXT DEFAULT '', learner_id INTEGER, status TEXT DEFAULT 'open',
+    data TEXT DEFAULT '', minor INTEGER DEFAULT 0, rev INTEGER DEFAULT 1, created_at TEXT, created_by TEXT DEFAULT '',
+    signed_at TEXT DEFAULT '', sign_ip TEXT DEFAULT '', sign_ua TEXT DEFAULT '', digest TEXT DEFAULT '', seen_at TEXT DEFAULT '',
+    note TEXT DEFAULT '', copy_of INTEGER);
+CREATE TABLE IF NOT EXISTS agr_files (id INTEGER PRIMARY KEY, learner_id INTEGER, file TEXT, name TEXT, size INTEGER DEFAULT 0,
+    note TEXT DEFAULT '', created_at TEXT, created_by TEXT DEFAULT '');
+CREATE INDEX IF NOT EXISTS i_agr_l ON agreements (learner_id);
+CREATE INDEX IF NOT EXISTS i_agrf_l ON agr_files (learner_id);
+"""
+
+
+def init_db():
+    with Tx() as c:
+        c.executescript(SCHEMA)
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_seed_v1'").fetchone():
+            with open(SEED, encoding='utf-8') as f:
+                c.execute('INSERT INTO agr_templates (name, body, updated_at, updated_by) VALUES (?,?,?,?)',
+                          (SEED_NAME, clean(_expand(f.read())), now_str(), '系統'))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_seed_v1', '1')")
+
+
+# ---------------------------------------------------------------------------
+# 內文：清理、空格
+# ---------------------------------------------------------------------------
+
+TAGS = {'p', 'div', 'h1', 'h2', 'h3', 'b', 'strong', 'u', 'i', 'em', 'table', 'tbody', 'thead', 'tr', 'td', 'th', 'ul', 'ol', 'li', 'span'}
+VOID = {'br', 'hr'}
+CLASSES = {'pg', 'hd', 'bar', 'li', 'rt', 'sg', 'gap', 'ver', 'st', 'sm', 'wd', 'n', 'v'}
+DROP = {'script', 'style', 'title', 'template', 'textarea', 'select', 'iframe', 'object', 'svg', 'math', 'noscript'}
+WIDTHS = range(1, 41)
+
+
+def _field_html(f):
+    a = lambda v: htmllib.escape(str(v), quote=True)
+    return (f'<span class="f" data-f="{a(f["id"])}" data-t="{a(f["t"])}" data-who="{a(f["who"])}" data-req="{a(f["req"])}" '
+            f'data-key="{a(f["key"])}" data-w="{a(f["w"])}" data-label="{a(f["label"])}"></span>')
+
+
+def _field(d):
+    """整理一個空格的設定：不合規定的值換成預設。"""
+    t = d.get('t') if d.get('t') in TYPES else 'text'
+    w = int(d['w']) if str(d.get('w') or '').isdigit() and int(d['w']) in WIDTHS else 6
+    return dict(id=d.get('id') or '', t=t, who='s' if t in ('sign', 'signdate') or d.get('who') == 's' else 'o',
+                req=d.get('req') if d.get('req') in ('1', 'minor') else '',
+                key=re.sub(r'[^a-z_]', '', d.get('key') or '')[:20], w=w, label=(d.get('label') or '').strip()[:40] or TYPES[t])
+
+
+def _expand(src):
+    """種子檔的 [[who:type:標籤:寬度:選項]] 換成空格。標籤不能有半形冒號。"""
+    def one(m):
+        p = (m.group(1).split(':') + [''] * 5)[:5]
+        flags = [x for x in p[4].split(',') if x]
+        return _field_html(_field(dict(who=p[0], t=p[1], label=p[2], w=p[3], req='1' if 'req' in flags else 'minor' if 'minor' in flags else '',
+                                       key=next((x[4:] for x in flags if x.startswith('key=')), ''))))
+    return re.sub(r'\[\[([^\]]+)\]\]', one, src)
+
+
+class _Cleaner(HTMLParser):
+    """只留允許的標籤與 class；空格補上不重複的代號；標籤一定成對。"""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.out, self.stack, self.ids, self.pending = [], [], set(), []
+        self.skip = []      # 正在略過內容的標籤（script…、或空格裡面編輯畫面加的文字）
+
+    def handle_starttag(self, tag, attrs):
+        if self.skip:
+            if tag == self.skip[0]:
+                self.skip.append(tag)
+            return
+        a = {k: v or '' for k, v in attrs}
+        names = a.get('class', '').split()
+        if tag == 'span' and 'f' in names:
+            f = _field({k: a.get('data-' + k) for k in ('t', 'who', 'req', 'key', 'w', 'label')})
+            fid = a.get('data-f', '')
+            if re.fullmatch(r'f\d{1,6}', fid) and fid not in self.ids:
+                f['id'] = fid
+                self.ids.add(fid)
+            self.out.append(f)
+            self.skip.append('span')
+        elif tag in DROP:
+            self.skip.append(tag)
+        elif tag in VOID:
+            self.out.append(f'<{tag}>')
+        elif tag in TAGS:
+            extra = ''
+            ok = [n for n in names if n in CLASSES]
+            if ok:
+                extra += f' class="{" ".join(ok)}"'
+            if tag in ('td', 'th'):
+                for k in ('colspan', 'rowspan'):
+                    if a.get(k, '').isdigit() and 1 < int(a[k]) <= 40:
+                        extra += f' {k}="{int(a[k])}"'
+            self.out.append(f'<{tag}{extra}>')
+            self.stack.append(tag)
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in VOID:
+            self.handle_endtag(tag)
+
+    def handle_endtag(self, tag):
+        if self.skip:
+            if tag == self.skip[0]:
+                self.skip.pop()
+            return
+        if tag in self.stack:
+            while True:
+                t = self.stack.pop()
+                self.out.append(f'</{t}>')
+                if t == tag:
+                    break
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.out.append(htmllib.escape(data, quote=False))
+
+    def result(self):
+        self.close()
+        while self.stack:
+            self.out.append(f'</{self.stack.pop()}>')
+        n, parts = max([int(i[1:]) for i in self.ids] or [0]), []
+        for x in self.out:
+            if isinstance(x, dict):
+                if not x['id']:
+                    n += 1
+                    x['id'] = f'f{n}'
+                x = _field_html(x)
+            parts.append(x)
+        return ''.join(parts)
+
+
+def clean(body):
+    p = _Cleaner()
+    p.feed(body or '')
+    return p.result()
+
+
+FIELD_RE = re.compile(r'<span class="f" data-f="([^"]*)" data-t="([^"]*)" data-who="([^"]*)" data-req="([^"]*)" '
+                      r'data-key="([^"]*)" data-w="([^"]*)" data-label="([^"]*)"></span>')
+
+
+def _of(m):
+    g = [htmllib.unescape(x) for x in m.groups()]
+    return dict(id=g[0], t=g[1], who=g[2], req=g[3], key=g[4], w=int(g[5]), label=g[6])
+
+
+def fields_of(body):
+    return [_of(m) for m in FIELD_RE.finditer(body or '')]
+
+
+def roc(v):
+    """2026-12-24 → 115年12月24日（契約用民國年）。"""
+    d = cls.pdate(v)
+    return f'{d.year - 1911}年{d.month}月{d.day}日' if d else ''
+
+
+def render(body, data, mode):
+    """內文換成畫面。mode：view 唯讀／列印、fill 工作人員填寫、sign 學生填寫。"""
+    vals, signs = data.get('v', {}), data.get('s', {})
+    e = lambda v: htmllib.escape(str(v), quote=True)
+
+    def one(m):
+        f = _of(m)
+        t, v = f['t'], vals.get(f['id'], '')
+        if t == 'sign':
+            img = signs.get(f['id'])
+            if mode == 'sign':
+                return (f'<button type="button" class="fs{" done" if img else ""}" data-f="{e(f["id"])}" data-t="sign" data-req="{e(f["req"])}" '
+                        f'data-label="{e(f["label"])}"><span>請在此簽名</span></button>')
+            if img:
+                return f'<span class="vs"><img src="{e(img)}" alt="{e(f["label"])}"></span>'
+            return f'<span class="vs empty">{"學生簽名處" if mode == "fill" else ""}</span>'
+        if t == 'signdate':
+            return f'<span class="vd">{e(roc(v))}</span>' if v else (
+                '<span class="vd auto">簽署當天自動帶入</span>' if mode != 'view' else '<span class="vd blank">　　年　　月　　日</span>')
+        edit = mode == 'fill' or (mode == 'sign' and f['who'] == 's')
+        if not edit:
+            if t == 'check':
+                return '<span class="vc">☑</span>' if v else '<span class="vc">☐</span>'
+            if t == 'date':
+                return f'<span class="vd">{e(roc(v))}</span>' if roc(v) else '<span class="vd blank">　　年　　月　　日</span>'
+            if t == 'area':
+                return f'<span class="va">{e(v)}</span>'
+            return f'<span class="vt" style="min-width:{f["w"]}em">{e(v) or "&nbsp;"}</span>'
+        at = (f'data-f="{e(f["id"])}" data-t="{t}" data-req="{e(f["req"])}" data-key="{e(f["key"])}" data-label="{e(f["label"])}" '
+              f'aria-label="{e(f["label"])}" title="{e(f["label"])}" class="fi {f["who"]}{" need" if f["req"] else ""}{" kid" if f["req"] == "minor" else ""}"')
+        if t == 'check':
+            return f'<input type="checkbox" {at}{" checked" if v else ""}>'
+        if t == 'date':
+            return f'<input type="date" {at} value="{e(v)}">'
+        if t == 'area':
+            return f'<textarea rows="2" maxlength="600" {at}>{e(v)}</textarea>'
+        im = ' inputmode="tel"' if f['key'] == 'phone' or '電話' in f['label'] or '手機' in f['label'] else ''
+        return f'<input type="text" maxlength="200" autocomplete="off"{im} {at} style="width:{max(f["w"], 2) + 1}em" value="{e(v)}">'
+    return Markup(FIELD_RE.sub(one, body or ''))
+
+
+# ---------------------------------------------------------------------------
+# 資料
+# ---------------------------------------------------------------------------
+
+def data_of(a):
+    try:
+        return json.loads(staff_hr.dec(a['data'])) if a['data'] else {}
+    except ValueError:
+        return {}
+
+
+def pack(data):
+    return staff_hr.enc(json.dumps(data, ensure_ascii=False))
+
+
+def digits(v):
+    """電話比對用：只看數字的最後 9 碼（0912…、+886912… 視為同一支）。"""
+    d = re.sub(r'\D', '', v or '')
+    return d[-9:] if len(d) >= 8 else ''
+
+
+def norm(v):
+    return re.sub(r'\s', '', unicodedata.normalize('NFKC', v or '')).lower()
+
+
+def _same(a, l):
+    """協議書與學員是不是同一人：姓名相同，而且電子郵件或手機相同。"""
+    if not norm(a['name']) or norm(a['name']) != norm(l['name']):
+        return False
+    return bool((norm(a['email']) and norm(a['email']) == norm(l['email'])) or (digits(a['phone']) and digits(a['phone']) == digits(l['phone'])))
+
+
+def link(c, a, lid, auto=True):
+    c.execute('UPDATE agreements SET learner_id=? WHERE id=?', (lid, a['id']))
+    log(c, lid, '協議書', ('自動帶入' if auto else '指定') + f"線上協議書「{a['title']}」（{STATUS[a['status']]}）", by='系統' if auto else None)
+
+
+def _link(todo, learners_):
+    """todo 裡的協議書歸給 learners_ 裡唯一符合的學員。"""
+    done = 0
+    for a in todo:
+        hit = [l for l in learners_ if _same(a, l)]
+        if len(hit) == 1:
+            with Tx() as c:
+                link(c, a, hit[0]['id'])
+            done += 1
+    return done
+
+
+def link_all():
+    """尚未對應學員的協議書逐一比對（開後台協議書區、簽署完成時）。"""
+    todo = q("SELECT * FROM agreements WHERE learner_id IS NULL AND status<>'void'")
+    return _link(todo, q("SELECT id, name, email, phone FROM learners WHERE status<>'demo'")) if todo else 0
+
+
+def link_for(l):
+    """開學員頁或學生端個人資料時：這位學員有沒有還沒歸戶的協議書。先看有沒有符合的，再確認沒有第二位學員也符合。"""
+    if not l or l['status'] == 'demo':
+        return
+    todo = [a for a in q("SELECT * FROM agreements WHERE learner_id IS NULL AND status<>'void'") if _same(a, l)]
+    if todo:
+        _link(todo, q("SELECT id, name, email, phone FROM learners WHERE status<>'demo'"))
+
+
+def of_learner(l, student=False):
+    """學員頁（student=False）與學生端用的清單：協議書、上傳的權益書。"""
+    link_for(l)
+    lid = l['id']
+    return dict(items=q("SELECT * FROM agreements WHERE learner_id=?" + (" AND status<>'void'" if student else ' AND copy_of IS NULL') + ' ORDER BY id DESC', (lid,)),
+                files=q('SELECT * FROM agr_files WHERE learner_id=? ORDER BY id DESC', (lid,)), status=STATUS)
+
+
+def student_visible():
+    """學生端看不看得到協議書（2026-12-24 使用者要求「要有開關」），預設顯示。只影響學生登入後的查看，簽署連結不受影響。"""
+    r = q1("SELECT value FROM settings WHERE key='agr_student'")
+    return not r or r['value'] != '0'
+
+
+def new_count():
+    """新收到（已簽署、工作人員還沒打開看過）的件數，只算看得到的校區。"""
+    return sum(1 for a in q("SELECT branch FROM agreements WHERE status='signed' AND COALESCE(seen_at,'')=''") if cls.branch_ok(a['branch']))
+
+
+def get_or_404(aid):
+    a = q1('SELECT * FROM agreements WHERE id=?', (aid,))
+    if not a:
+        abort(404)
+    if not cls.branch_ok(a['branch']):
+        l = cls.learner(a['learner_id']) if a['learner_id'] else None
+        if not l or not cls.branch_ok(l['branch']):
+            abort(404)
+    return a
+
+
+def sign_url(a):
+    import school_site
+    return school_site.base_url() + url_for('agr.sign', token=a['token'])
+
+
+def missing(body, data, minor):
+    """學生還沒填的必填處（標籤清單）。"""
+    v, s = data.get('v', {}), data.get('s', {})
+    return [f['label'] for f in fields_of(body) if f['who'] == 's' and f['t'] != 'signdate' and
+           (f['req'] == '1' or (f['req'] == 'minor' and minor)) and not (s if f['t'] == 'sign' else v).get(f['id'])]
+
+
+def take_values(body, raw, whos):
+    """前端送來的空格內容 → 只收這份協議書有的空格，依種類檢查。"""
+    raw = raw if isinstance(raw, dict) else {}
+    out = {}
+    for f in fields_of(body):
+        if f['who'] not in whos or f['t'] in ('sign', 'signdate') or f['id'] not in raw:
+            continue
+        x = raw[f['id']]
+        if f['t'] == 'check':
+            out[f['id']] = '1' if x in (True, '1', 1) else ''
+        elif f['t'] == 'date':
+            d = cls.pdate(str(x or ''))
+            out[f['id']] = d.isoformat() if d else ''
+        else:
+            out[f['id']] = str(x or '').strip()[:600 if f['t'] == 'area' else 200]
+    return out
+
+
+def good_sign(x):
+    if not isinstance(x, str) or not x.startswith('data:image/png;base64,') or len(x) > MAX_SIGN:
+        return False
+    try:
+        return base64.b64decode(x.split(',', 1)[1], validate=True).startswith(b'\x89PNG\r\n\x1a\n')
+    except ValueError:
+        return False
+
+
+def _json():
+    if (request.content_length or 0) > 6 * 1024 * 1024:
+        abort(413)
+    d = request.get_json(silent=True)
+    if not isinstance(d, dict):
+        abort(400)
+    return d
+
+
+def _nostore(html):
+    from flask import make_response
+    r = make_response(html)
+    r.headers['Cache-Control'] = 'private, no-store'
+    r.headers['Referrer-Policy'] = 'no-referrer'
+    r.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    return r
+
+
+# ---------------------------------------------------------------------------
+# 後台
+# ---------------------------------------------------------------------------
+
+@cls.bp.route('/admin/classes/agreements', methods=['GET', 'POST'])
+@staff_only
+def agreements():
+    if request.method == 'POST':
+        if request.form.get('action') in ('show', 'hide'):
+            if not admin.is_admin():
+                abort(403, description='僅管理者可變更學生端顯示設定')
+            on = request.form['action'] == 'show'
+            with Tx() as c:
+                c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_student', ?)", ('1' if on else '0',))
+            admin.log_action('協議書：學生端' + ('顯示' if on else '隱藏'))
+            flash('學生端已顯示「協議書」，學生可查看與列印自己的權益書' if on else '學生端已隱藏「協議書」，後台與簽署連結不受影響', 'ok')
+            return redirect(url_for('cls.agreements'))
+        return _create()
+    link_all()
+    tab = request.args.get('tab') if request.args.get('tab') in ('open', 'signed', 'void') else ''
+    kw = request.args.get('q', '').strip()[:50]
+    rows = [a for a in q('SELECT a.*, l.name AS lname, l.branch AS lbranch FROM agreements a LEFT JOIN learners l ON l.id=a.learner_id ORDER BY a.id DESC')
+            if cls.branch_ok(a['branch']) or (a['lbranch'] and cls.branch_ok(a['lbranch']))]
+    n = {s: sum(a['status'] == s for a in rows) for s in STATUS}
+    rows = [a for a in rows if (a['status'] == tab if tab else a['status'] != 'void')]
+    if kw:
+        rows = [a for a in rows if norm(kw) in norm(a['name'] + a['email'] + a['title'] + (a['lname'] or '')) or (re.sub(r'\D', '', kw) and re.sub(r'\D', '', kw) in re.sub(r'\D', '', a['phone']))]
+    pre = cls.learner(request.args.get('learner', type=int) or 0)
+    if pre and not cls.branch_ok(pre['branch']):
+        pre = None
+    return _nostore(render_template('classes/agreements.html', rows=rows[:300], n=n, tab=tab, kw=kw, status=STATUS, pre=pre, visible=student_visible(), can_switch=admin.is_admin(),
+                                    templates=q('SELECT * FROM agr_templates WHERE active=1 ORDER BY id'), my_branch=cls._my_branch(),
+                                    branches=[b for b in cls.branches() if cls.branch_ok(b['name'])]))
+
+
+def _create():
+    fm = request.form
+    t = q1('SELECT * FROM agr_templates WHERE id=? AND active=1', (fm.get('template', type=int),))
+    lid = fm.get('learner', type=int)
+    l = cls.learner(lid) if lid else None
+    if l and not cls.branch_ok(l['branch']):
+        abort(404)
+    name, phone = fm.get('name', '').strip()[:50], fm.get('phone', '').strip()[:30]
+    email, branch = fm.get('email', '').strip().lower()[:120], fm.get('branch', '').strip()
+    err = ('請選擇範本' if not t else '請填寫學生姓名' if not name else
+           '請選擇校區' if branch not in {b['name'] for b in cls.branches()} or not cls.branch_ok(branch) else
+           '電子郵件格式不正確' if email and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email) else '')
+    if err:
+        flash(err, 'warn')
+        return redirect(url_for('cls.agreements', learner=lid or None))
+    known = dict(name=name, phone=phone, student_no=l['student_no'] if l else '')
+    if l:
+        cards = [x for x in cls.cards_of(lid) if x['state'] != 'expired']
+        if len(cards) == 1:       # 只有一個使用中的方案時，課程名稱與期間直接帶入
+            known.update(course=cards[0]['plan_name'], start=cards[0]['start_date'], end=cards[0]['end_date'])
+    data = {'v': {f['id']: known[f['key']] for f in fields_of(t['body']) if known.get(f['key'])}, 's': {}}
+    with Tx() as c:
+        aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, learner_id, data, created_at, created_by) '
+                        'VALUES (?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), t['name'], t['body'], branch, name, phone, email, lid if l else None,
+                                                          pack(data), now_str(), who())).lastrowid
+        if l:
+            log(c, lid, '協議書', f"建立線上協議書「{t['name']}」")
+    admin.log_action('協議書：建立', f'{name}：{t["name"]}')
+    return redirect(url_for('cls.agreement', aid=aid))
+
+
+@cls.bp.route('/admin/classes/agreements/<int:aid>', methods=['GET', 'POST'])
+@staff_only
+def agreement(aid):
+    a = get_or_404(aid)
+    if request.method == 'POST':
+        act = request.form.get('action')
+        l = cls.learner(a['learner_id']) if a['learner_id'] else None
+        with Tx() as c:
+            a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
+            if act == 'void' and a['status'] != 'void':
+                c.execute("UPDATE agreements SET status='void' WHERE id=?", (aid,))
+                msg = '已作廢，連結不能再使用'
+            elif act == 'reopen' and a['status'] == 'signed':
+                # 退回重簽：原本簽好的那一份留底（作廢、不能刪），同一個連結清空簽名後重新簽
+                cols = [k for k in a.keys() if k not in ('id', 'token', 'status', 'copy_of')]
+                c.execute(f"INSERT INTO agreements ({','.join(cols)}, token, status, copy_of) VALUES ({','.join('?' * len(cols))}, ?, 'void', ?)",
+                          [a[k] for k in cols] + [secrets.token_urlsafe(24), aid])
+                d = data_of(a)
+                for f in fields_of(a['body']):
+                    if f['t'] == 'signdate':
+                        d.get('v', {}).pop(f['id'], None)
+                d['s'] = {}
+                c.execute("UPDATE agreements SET status='open', data=?, rev=rev+1, signed_at='', sign_ip='', sign_ua='', digest='', seen_at='' WHERE id=?", (pack(d), aid))
+                msg = '已退回重簽，請將同一個連結再傳給學生（原簽署版本已留存於「已作廢」）'
+            elif act == 'link':
+                l = c.execute('SELECT * FROM learners WHERE id=?', (request.form.get('learner', type=int),)).fetchone()
+                if not l or not cls.branch_ok(l['branch']):
+                    abort(404)
+                link(c, a, l['id'], auto=False)
+                msg, l = f"已歸入學員 {l['name']}", None
+            elif act == 'unlink' and a['learner_id']:
+                c.execute('UPDATE agreements SET learner_id=NULL WHERE id=?', (aid,))
+                msg = '已解除與學員的對應'
+            else:
+                abort(400)
+            if l:
+                log(c, l['id'], '協議書', f"「{a['title']}」{msg}")
+        admin.log_action('協議書：' + msg.split('，')[0], f"{a['name']}：{a['title']}")
+        flash(msg, 'ok')
+        return redirect(url_for('cls.agreement', aid=aid))
+    if a['status'] == 'signed' and not a['seen_at'] and cls.can_write():
+        with Tx() as c:
+            c.execute('UPDATE agreements SET seen_at=? WHERE id=?', (now_str(), aid))
+    data = data_of(a)
+    mode = 'view' if a['status'] != 'open' or not cls.can_write() else 'edit' if request.args.get('mode') == 'edit' else 'fill'
+    l = cls.learner(a['learner_id']) if a['learner_id'] else None
+    cand = []
+    if not l and a['status'] != 'void':       # 可能是同一人（姓名、電子郵件、手機其中一項相同），由工作人員確認
+        cand = [x for x in q("SELECT * FROM learners WHERE status<>'demo'") if cls.branch_ok(x['branch']) and (
+            norm(x['name']) == norm(a['name']) or (a['email'] and norm(x['email']) == norm(a['email'])) or (digits(a['phone']) and digits(x['phone']) == digits(a['phone'])))][:8]
+    return _nostore(render_template('classes/agreement.html', a=a, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a),
+                                    doc=Markup(a['body']) if mode == 'edit' else render(a['body'], data, mode)))
+
+
+@cls.bp.route('/admin/classes/agreements/<int:aid>/save', methods=['POST'])
+@staff_only
+def agreement_save(aid):
+    """儲存櫃台填的空格（values）或這一份的內文（body）。"""
+    a = get_or_404(aid)
+    raw = _payload()
+    with Tx() as c:
+        a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
+        if a['status'] != 'open':
+            return jsonify(ok=False, msg='這份協議書已簽署或作廢，不能修改'), 409
+        if raw.get('rev') != a['rev']:
+            return jsonify(ok=False, msg='內容已由其他人更新，請重新整理頁面後再修改'), 409
+        body, data = a['body'], data_of(a)
+        v = data.setdefault('v', {})
+        if isinstance(raw.get('body'), str):
+            body = clean(raw['body'])
+            err = body_error(body)
+            if err:
+                return jsonify(ok=False, msg=err), 400
+        v.update(take_values(body, raw.get('values'), ('o', 's')))
+        have = {f['id'] for f in fields_of(body)}
+        data['v'] = {k: x for k, x in v.items() if k in have}
+        c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), aid))
+    admin.log_action('協議書：' + ('修改內文' if 'body' in raw else '填寫'), f"{a['name']}：{a['title']}")
+    return jsonify(ok=True, rev=a['rev'] + 1)
+
+
+def _payload():
+    """編輯畫面用一般表單送 JSON 字串（login_required 檢查 csrf 欄位）。"""
+    if (request.content_length or 0) > 3 * 1024 * 1024:
+        abort(413)
+    try:
+        d = json.loads(request.form.get('payload') or '')
+    except ValueError:
+        abort(400)
+    if not isinstance(d, dict):
+        abort(400)
+    return d
+
+
+def body_error(body):
+    if len(body) > MAX_BODY:
+        return '內文太長，請刪減後再儲存'
+    if not re.sub(r'<[^>]+>|\s', '', body):
+        return '內文不能是空白'
+    if not any(f['t'] == 'sign' and f['req'] == '1' for f in fields_of(body)):
+        return '內文至少要有一個必簽的學生簽名處'
+    return ''
+
+
+@cls.bp.route('/admin/classes/agreements/<int:aid>/print')
+@staff_only
+def agreement_print(aid):
+    a = get_or_404(aid)
+    admin.log_action('協議書：列印', f"{a['name']}：{a['title']}")
+    return _print_page(a, url_for('cls.agreement', aid=aid))
+
+
+def _print_page(a, back):
+    return _nostore(render_template('classes/agreement_print.html', a=a, back=back, status=STATUS, doc=render(a['body'], data_of(a), 'view')))
+
+
+@cls.bp.route('/admin/classes/agreements/template/<int:tid>', methods=['GET', 'POST'])
+@staff_only
+def agreement_template(tid):
+    t = q1('SELECT * FROM agr_templates WHERE id=? AND active=1', (tid,))
+    if not t:
+        abort(404)
+    if request.method == 'POST':
+        act = request.form.get('action')
+        if act == 'copy':
+            with Tx() as c:
+                tid = c.execute('INSERT INTO agr_templates (name, body, updated_at, updated_by) VALUES (?,?,?,?)',
+                                ((t['name'] + '（複本）')[:80], t['body'], now_str(), who())).lastrowid
+            admin.log_action('協議書範本：複製', t['name'])
+            flash('已複製成新的範本，請修改名稱與內文', 'ok')
+            return redirect(url_for('cls.agreement_template', tid=tid))
+        if act == 'off':
+            if len(q('SELECT id FROM agr_templates WHERE active=1')) < 2:
+                flash('至少要保留一份範本', 'warn')
+                return redirect(url_for('cls.agreement_template', tid=tid))
+            with Tx() as c:
+                c.execute('UPDATE agr_templates SET active=0 WHERE id=?', (tid,))
+            admin.log_action('協議書範本：停用', t['name'])
+            flash('範本已停用，已建立的協議書不受影響', 'ok')
+            return redirect(url_for('cls.agreements'))
+        raw = _payload()
+        body, name = clean(str(raw.get('body') or '')), str(raw.get('name') or '').strip()[:80]
+        err = body_error(body) or ('請填寫範本名稱' if not name else '')
+        if err:
+            return jsonify(ok=False, msg=err), 400
+        with Tx() as c:
+            if raw.get('rev') != c.execute('SELECT updated_at FROM agr_templates WHERE id=?', (tid,)).fetchone()[0]:
+                return jsonify(ok=False, msg='範本已由其他人更新，請重新整理頁面後再修改'), 409
+            at = now_str() + '.' + secrets.token_hex(2)      # 同一分鐘內存兩次也分得出來
+            c.execute('UPDATE agr_templates SET name=?, body=?, updated_at=?, updated_by=? WHERE id=?', (name, body, at, who(), tid))
+        admin.log_action('協議書範本：修改', name)
+        return jsonify(ok=True, rev=at)
+    return render_template('classes/agreement_template.html', t=t, types=TYPES, doc=Markup(t['body']))
+
+
+# ---- 學員頁：上傳紙本權益書 ----
+
+def file_dir():
+    d = os.path.join(cls._['app'].instance_path, 'agreement_files')
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _learner_or_404(lid):
+    l = cls.learner(lid)
+    if not l or not cls.branch_ok(l['branch']):
+        abort(404)
+    return l
+
+
+@cls.bp.route('/admin/classes/learner/<int:lid>/agreement-file', methods=['POST'])
+@staff_only
+def agreement_upload(lid):
+    _learner_or_404(lid)
+    back = redirect(url_for('cls.learner_page', lid=lid) + '#agreements')
+    fid = request.form.get('delete', type=int)
+    if fid:
+        f = q1('SELECT * FROM agr_files WHERE id=? AND learner_id=?', (fid, lid))
+        if not f:
+            abort(404)
+        with Tx() as c:
+            c.execute('DELETE FROM agr_files WHERE id=?', (fid,))
+            log(c, lid, '協議書', f"刪除權益書檔案「{f['name']}」")
+        try:
+            os.remove(os.path.join(file_dir(), os.path.basename(f['file'])))
+        except OSError:
+            pass
+        admin.log_action('協議書：刪除權益書檔案', f"學員 {lid}：{f['name']}")
+        flash('已刪除檔案', 'ok')
+        return back
+    ups = [u for u in request.files.getlist('file') if u and u.filename]
+    if not ups:
+        flash('請選擇要上傳的檔案', 'warn')
+        return back
+    ok = 0
+    for u in ups[:20]:
+        name = os.path.basename(u.filename.replace('\\', '/'))[:120]
+        ext = os.path.splitext(name)[1].lower()
+        raw = u.read(FILE_MAX_MB * 1024 * 1024 + 1)
+        if ext not in FILE_EXT:
+            flash(f"「{name}」未上傳：僅接受 {'、'.join(e[1:] for e in FILE_EXT)}", 'warn')
+            continue
+        if not raw or len(raw) > FILE_MAX_MB * 1024 * 1024:
+            flash(f'「{name}」未上傳：檔案是空的或超過 {FILE_MAX_MB} MB', 'warn')
+            continue
+        fn = secrets.token_hex(12) + ext + '.enc'
+        with open(os.path.join(file_dir(), fn), 'wb') as f:
+            f.write(staff_hr.fernet().encrypt(raw))
+        with Tx() as c:
+            c.execute('INSERT INTO agr_files (learner_id, file, name, size, note, created_at, created_by) VALUES (?,?,?,?,?,?,?)',
+                      (lid, fn, name, len(raw), request.form.get('note', '').strip()[:100], now_str(), who()))
+            log(c, lid, '協議書', f'上傳權益書「{name}」')
+        ok += 1
+    if ok:
+        admin.log_action('協議書：上傳權益書', f'學員 {lid}：{ok} 份')
+        flash(f'已上傳 {ok} 份權益書' + ('，學生登入後可在「個人資料 → 協議書」查看' if student_visible() else '（學生端目前設為隱藏）'), 'ok')
+    return back
+
+
+MIME = {'.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}
+
+
+def _send(f, dl):
+    ext = os.path.splitext(f['name'])[1].lower()
+    try:
+        with open(os.path.join(file_dir(), os.path.basename(f['file'])), 'rb') as fh:
+            raw = staff_hr.fernet().decrypt(fh.read())
+    except Exception:
+        abort(404)
+    r = send_file(io.BytesIO(raw), mimetype=MIME.get(ext, 'application/octet-stream'), as_attachment=dl or ext not in MIME, download_name=f['name'])
+    r.headers['Cache-Control'] = 'private, no-store'
+    r.headers['X-Content-Type-Options'] = 'nosniff'
+    return r
+
+
+@cls.bp.route('/admin/classes/agreement-file/<int:fid>')
+@staff_only
+def agreement_file(fid):
+    f = q1('SELECT * FROM agr_files WHERE id=?', (fid,))
+    if not f:
+        abort(404)
+    _learner_or_404(f['learner_id'])
+    if request.args.get('print'):
+        ext = os.path.splitext(f['name'])[1].lower()
+        return _nostore(render_template('classes/agreement_file_print.html', f=f, kind='pdf' if ext == '.pdf' else 'img' if ext in MIME else 'other',
+                                        src=url_for('cls.agreement_file', fid=fid), dl=url_for('cls.agreement_file', fid=fid, dl=1),
+                                        back=url_for('cls.learner_page', lid=f['learner_id']) + '#agreements'))
+    if not request.args.get('dl'):
+        admin.log_action('協議書：查看權益書檔案', f"學員 {f['learner_id']}：{f['name']}")
+    return _send(f, bool(request.args.get('dl')))
+
+
+# ---------------------------------------------------------------------------
+# 學生端（登入後，accounts.guard 檢查是不是本人）
+# ---------------------------------------------------------------------------
+
+def _mine(student_id):
+    l = cls.learner_of_student(cls._student_or_404(student_id))
+    if not l or not student_visible():
+        abort(404)
+    return l
+
+
+@cls.bp.route('/classes/<int:student_id>/agreement/<int:aid>', endpoint='my_agreement_print')
+def my_agreement(student_id, aid):
+    """學生看自己簽好的協議書，可列印（endpoint 結尾 _print：不套手機 APP 外殼，A4 照原比例、可放大看）。"""
+    l = _mine(student_id)
+    a = q1("SELECT * FROM agreements WHERE id=? AND learner_id=? AND status='signed'", (aid, l['id']))
+    if not a:
+        abort(404)
+    return _print_page(a, url_for('cls.my_profile', student_id=student_id) + '#agreements')
+
+
+@cls.bp.route('/classes/<int:student_id>/agreement-file/<int:fid>')
+def my_agreement_file(student_id, fid):
+    l = _mine(student_id)
+    f = q1('SELECT * FROM agr_files WHERE id=? AND learner_id=?', (fid, l['id']))
+    if not f:
+        abort(404)
+    return _send(f, bool(request.args.get('dl')))
+
+
+# ---------------------------------------------------------------------------
+# 簽署連結（不用登入，連結本身的隨機代碼就是鑰匙）
+# ---------------------------------------------------------------------------
+
+@pub.route('/agreement/<token>', methods=['GET', 'POST'])
+def sign(token):
+    a = q1('SELECT * FROM agreements WHERE token=?', (token,))
+    if not a or (a['status'] == 'void' and request.method == 'POST'):
+        abort(404)
+    if request.method == 'POST':
+        return _submit(a)
+    # 簽好之後連結不再顯示內容（有身分證字號、地址）：只有簽署當下的那個瀏覽器還能看、列印，其他人請登入學生帳號
+    mine = a['id'] in (session.get('agr_done') or [])
+    if a['status'] == 'signed' and mine and request.args.get('print'):
+        return _print_page(a, url_for('agr.sign', token=token))
+    data = data_of(a) if a['status'] == 'open' else {}
+    return _nostore(render_template('agreement_sign.html', a=a, mine=mine, visible=student_visible(),
+                                    doc=render(a['body'], data, 'sign') if a['status'] == 'open' else ''))
+
+
+def _submit(a):
+    raw = _json()
+    email, minor = str(raw.get('email') or '').strip().lower()[:120], bool(raw.get('minor'))
+    if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
+        return jsonify(ok=False, msg='請填寫正確的電子郵件'), 400
+    if not raw.get('agree'):
+        return jsonify(ok=False, msg='請先勾選同意以電子方式簽署'), 400
+    signs = raw.get('signs') if isinstance(raw.get('signs'), dict) else {}
+    with Tx() as c:
+        a = c.execute('SELECT * FROM agreements WHERE id=?', (a['id'],)).fetchone()
+        if a['status'] != 'open':
+            return jsonify(ok=False, msg='這份協議書已經簽署完成，無須重複送出'), 409
+        if raw.get('rev') != a['rev']:
+            return jsonify(ok=False, stale=True, msg='櫃台剛更新了協議書內容，請重新整理頁面、確認後再送出（您填寫的內容會保留，簽名需重簽）'), 409
+        data = data_of(a)
+        v = data.setdefault('v', {})
+        v.update(take_values(a['body'], raw.get('values'), ('s',)))
+        fs = fields_of(a['body'])
+        data['s'] = {f['id']: signs[f['id']] for f in fs if f['t'] == 'sign' and good_sign(signs.get(f['id']))}
+        lack = missing(a['body'], data, minor)
+        if lack:
+            return jsonify(ok=False, msg='尚有未完成的項目：' + '、'.join(lack[:5]) + ('…' if len(lack) > 5 else '')), 400
+        for f in fs:
+            if f['t'] == 'signdate':
+                v[f['id']] = today().isoformat()
+        key = lambda k: next((v[f['id']] for f in fs if f['key'] == k and f['who'] == 's' and v.get(f['id'])), '')
+        blob = json.dumps(data, ensure_ascii=False, sort_keys=True)
+        c.execute("UPDATE agreements SET status='signed', data=?, minor=?, name=?, phone=?, email=?, signed_at=?, sign_ip=?, sign_ua=?, digest=?, seen_at='' WHERE id=?",
+                  (pack(data), int(minor), (key('name') or a['name'])[:50], (key('phone') or a['phone'])[:30], email, now_str(), admin.client_ip(),
+                   (request.headers.get('User-Agent') or '')[:200], hashlib.sha256((a['body'] + blob).encode('utf-8')).hexdigest(), a['id']))
+        if a['learner_id']:
+            log(c, a['learner_id'], '協議書', f"學生已線上簽署「{a['title']}」", by='學生')
+    session['agr_done'] = ((session.get('agr_done') or []) + [a['id']])[-20:]
+    link_all()
+    return jsonify(ok=True)
+
+
+def register(app):
+    """由 classes.register 在註冊藍圖之前呼叫（上面的後台、學生頁掛在 classes.bp）。"""
+    init_db()
+    app.register_blueprint(pub)
+    app.jinja_env.globals['agr_of'] = of_learner
+    app.jinja_env.globals['agr_visible'] = student_visible
+    app.jinja_env.filters['roc'] = roc

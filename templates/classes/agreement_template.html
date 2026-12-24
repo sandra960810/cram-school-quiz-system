@@ -1,0 +1,17 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}{{ t.name }}｜協議書範本{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='agreement.css') }}">{% endblock %}
+{% block body %}
+<div class="cx">
+    <a class="cs-back" href="{{ url_for('cls.agreements') }}">‹ 線上協議書</a>
+    <div class="cx-head"><div><h1>{{ icon('pencil') }} 修改協議書範本</h1><div class="sub">儲存後，之後新建立的協議書會使用新的內容；已建立或已簽署的協議書不受影響。</div></div>
+        <div class="cx-acts"><form method="post" style="display:contents">{{ m.csrf() }}<button class="cx-btn" name="action" value="copy">複製成新範本</button>
+            <button class="cx-btn danger" name="action" value="off" onclick="return confirm('停用此範本？')">停用</button></form></div></div>
+    <div class="cx-card cx-form"><label class="f" style="margin-top:0" for="agr-name">範本名稱（學生看得到）</label><input type="text" id="agr-name" maxlength="80" value="{{ t.name }}"></div>
+    {% include 'classes/_agr_tools.html' %}
+    <div class="agr agr-edit" id="agr" data-mode="edit" data-rev='{{ t.updated_at|tojson }}' data-csrf="{{ admin_csrf }}" data-types='{{ types|tojson }}' data-save="{{ url_for('cls.agreement_template', tid=t.id) }}" contenteditable="true" spellcheck="false">{{ doc }}</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='agreement.js') }}"></script>{% endblock %}
