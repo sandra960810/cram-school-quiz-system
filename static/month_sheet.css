@@ -161,18 +161,22 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 }
 
 /* 週欄卡片（2026-12-24 使用者說「看進度的格子要清楚一點，整個版面太複雜眼睛會瞎掉」）：
-   卡片只有白底細框與文字，時間、程度、教室、Zoom 都不加底色與小框；整張只有「進度」那一格有顏色，填了是橘底粗體大字、沒填是虛線空格。
+   卡片只有白底細框與文字，時間、程度、教室、Zoom 都不加底色與小框；課名那一塊是淡橘底（同一天使用者要求「課程標題要底色」），
+   「進度」格填了是較深的橘底粗體大字、沒填是虛線空格。
    每張一樣大；課名、老師、教材固定共三行，課名一行時老師與教材各一行（.n1）。不用藍色、不依程度上色。 */
 .mw { gap: 14px; }
 .mw-day { container-type: inline-size; }
 .mw-day > h3 { margin: 0 0 10px; padding: 0 2px 6px; font-size: 16px; border-bottom: 2px solid var(--line-strong); }
 .mw-day > h3 small { font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 6px; }
 .mw-day.today > h3 { border-bottom: 4px solid var(--cta); padding-bottom: 4px; }
-.mw-co { margin-bottom: 10px; padding: 9px 10px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; font-size: 13px; line-height: 20px; }
+.mw-co { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; font-size: 13px; line-height: 20px; }
 .mw-day > .mw-co:last-child { margin-bottom: 0; }
+.mw-co .top { padding: 6px 10px 5px; background: color-mix(in srgb, var(--brand-orange) 20%, #fff); }
+.mw-co .bd { padding: 5px 10px 10px; }
 .mw-co .tm { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--muted-strong); white-space: nowrap; }
 .mw-co .tm .ms-lv { margin: 0; padding: 0; border: 0; background: none; font-size: 12px; font-weight: 400; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.mw-co .inf { height: 62px; margin-top: 2px; overflow: hidden; }
+.mw-co .inf { height: 20px; overflow: hidden; }
+.mw-co.n1 .inf { height: 41px; }   /* 課名一行＋老師、教材兩行＝課名兩行＋一行，每張一樣高 */
 .mw-co .nm { font-size: 15px; font-weight: 700; line-height: 21px; }
 .mw-co .nm > * { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .mw-co .nm .ms-link { color: var(--ink); border-bottom: 0; }
@@ -198,7 +202,7 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 /* 窄欄收掉「教室」二字與箭頭，號碼才看得完整（Windows 的字比較寬） */
 @container (max-width: 175px) {
     .mw:not(.mw-on) .mw-co .rm > :not(:only-child) .w { display: none; }
-    .mw-co { padding-left: 8px; padding-right: 8px; }
+    .mw-co .top, .mw-co .bd { padding-left: 8px; padding-right: 8px; }
 }
 .mw-ss { list-style: none; margin: 0; padding: 0; }
 .mw-ss .h { display: flex; gap: 6px; align-items: center; }
@@ -206,7 +210,7 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 .mw-ss .tag { font-size: 11px; color: var(--muted); }
 .mw-ss .nt { font-weight: 700; word-break: break-word; }
 .mw-ss .st { color: var(--muted-strong); }
-/* 進度格：整張卡片唯一有顏色的地方。日期小字在上、進度粗體大字在下佔滿整格寬
+/* 進度格：整張卡片顏色最深的地方。日期小字在上、進度粗體大字在下佔滿整格寬
    （並排時窄螢幕只剩「單…」看不清楚）；停課是灰底文字 */
 .mw-co .nx { position: relative; margin-top: 8px; }
 .mw-co .mw-next li { display: flex; flex-direction: column; justify-content: center; height: 52px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; box-sizing: border-box; overflow: hidden; background: color-mix(in srgb, var(--brand-orange) 38%, #fff); }
@@ -244,9 +248,11 @@ body:not(.site) .mw-more input.ms-note:hover, body:not(.site) .mw-more input.ms-
     .mw.js .mw-day.show { display: block; }
     .mw.js .mw-day > h3 { display: none; }
     /* 手機一次看一天、一欄一張，不必等高：課名一行就只佔一行，字與可點的範圍放大 */
-    .mw-co { padding: 12px 14px 14px; font-size: 15px; line-height: 24px; }
+    .mw-co .top { padding: 9px 14px 8px; }
+    .mw-co .bd { padding: 8px 14px 14px; }
+    .mw-co { font-size: 15px; line-height: 24px; }
     .mw-co .tm .ms-lv { font-size: 13px; }
-    .mw-co .inf { height: auto; }
+    .mw-co .inf, .mw-co.n1 .inf { height: auto; }
     .mw-co .nm { font-size: 18px; line-height: 26px; }
     .mw-co.n1 .sub > * { display: inline; }
     .mw-co.n1 .sub .dot { display: inline; }
