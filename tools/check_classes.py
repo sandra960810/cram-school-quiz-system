@@ -4,7 +4,7 @@
 
 - 資料庫（quiz.db 複本、classes.db、工作人員帳號檔）全部用暫存資料夾，不會動到真的資料
 - 檢查：從舊系統搬來的科目、方案（每科堂數）、課表有匯入；後台每一頁打得開（電腦、唯讀人員）；
-  建學員 → 加方案 → 選課 → 點名報到扣堂（1 堂、2 堂、不限不扣）→ 堂數不足擋下 → 取消報到補回；
+  建學員 → 加方案 → 選課 → 點名報到扣堂（1 堂、2 堂、不限的只累計）→ 堂數不足擋下 → 取消報到補回；
   學生用電子郵件自動連結、看我的課程、自己選課與退選（櫃台排的不能退）；
   缺課改看雲端補課（自動扣堂、不用工作人員）、預先改雲端補課再取消（補回堂數）、停課的那天不能改；
   停課延期試算／套用／撤銷；請假申請與核准延長期限；CSV 匯入（先檢查再匯入、重複匯入不重複建立）；
@@ -215,7 +215,8 @@ for cid in (c_conv, c_kor, c_read):
 check(left('Conversation') == 7 - 3, '總堂數池 = Conversation 3 ＋ 韓文 4 = 7 堂，兩科報到共扣 3 堂（7 → 4）')
 check(used('Conversation') == 1 and used('Grammar') == 2, '各科記下已上幾堂（Conversation 1、3 小時文法課 2）')
 check(left('Conversation') == left('Grammar'), '兩科看到的是同一個總堂數池')
-check(left('Reading') is None and q1('SELECT deducted FROM attendance WHERE course_id=?', (c_read,))['deducted'] == 0, 'Reading 不限堂數不扣')
+check(left('Reading') is None and q1('SELECT deducted FROM attendance WHERE course_id=?', (c_read,))['deducted'] == 1 and used('Reading') == 1,
+      'Reading 不限堂數：有出席紀錄、照樣扣堂累計，總堂數池不動')
 r = amy.post(f'/admin/classes/roll/{c_jp}', data=dict(csrf='tok-amy', action='checkin', lid=lid, day=day), follow_redirects=True)
 check(not q1('SELECT 1 FROM attendance WHERE course_id=?', (c_jp,)) and '沒有含這一科的有效方案' in body(r), '方案沒有的科目報到被擋下並說明原因')
 r = amy.post(f'/admin/classes/roll/{c_conv}', data=dict(csrf='tok-amy', action='checkin', lid=lid, day=day))
@@ -291,7 +292,7 @@ with classes.Tx() as c:
     got, why = classes.usable_card(c, lid, sid['Conversation'], T, 1)
     check(got is None and why == '堂數不足' and classes.pool_left(c, card2) == left2,
           '原方案堂數用完時擋下，不會改扣學員另一個方案的堂數')
-    other = c.execute("SELECT id FROM subjects WHERE grp NOT IN ('日文','韓文') AND id NOT IN (SELECT subject_id FROM card_subjects cs JOIN cards ON cards.id=cs.card_id WHERE cards.learner_id=?) LIMIT 1", (lid,)).fetchone()['id']
+    other = c.execute("SELECT id FROM subjects WHERE name IN ('IELTS','TOEFL') AND id NOT IN (SELECT subject_id FROM card_subjects cs JOIN cards ON cards.id=cs.card_id WHERE cards.learner_id=?) LIMIT 1", (lid,)).fetchone()['id']
     bad, why = classes.usable_card(c, lid, other, T, 1)
     check(bad is None and '沒有含這一科' in why, '沒有買的科目不能扣')
     c.execute('UPDATE card_subjects SET used=1 WHERE card_id=? AND subject_id=?', (card['id'], sid['Conversation']))
@@ -342,6 +343,69 @@ with classes.Tx() as c:
         c.execute('DELETE FROM ' + tb, (cardm,))
     c.execute('DELETE FROM learners WHERE id=?', (lidm,))
 print('缺課：照扣堂、可補堂數、雲端補課不再扣（2026-12-16）')
+print('英文多益方案互選英文科目、不限堂數照樣扣堂（2026-12-24）')
+_gen = {sid[n] for n in ('Conversation', 'Listening', 'Vocabulary', 'Reading', 'Writing', 'Grammar', 'Idioms', 'TE', 'Biz')}
+_ex = {sid['IELTS'], sid['TOEFL']}
+check(_gen <= classes.english_ids('TE全方位25堂', {sid['Reading']}) | {sid['Reading']} and not _ex & classes.english_ids('TE全方位25堂', {sid['Reading']}),
+      '英文多益方案可以選全部英文科目，雅思、托福除外')
+check(not classes.english_ids('IELTS 2M密集班', {sid['Reading'], sid['IELTS']}) and not classes.english_ids('TF3M保證班', {sid['Reading'], sid['TOEFL']})
+      and sid['Biz'] in classes.english_ids('TE全方位192堂+IELTS一期', {sid['Reading'], sid['IELTS']})
+      and not classes.english_ids('N3', {sid['N3讀解聽解導入']}), '雅思、托福、日文方案不套用；TE＋IELTS 的方案套用')
+c_biz = mk_course('測試商英', 'Biz', T.weekday(), 1)
+c_iel = mk_course('測試雅思', 'IELTS', T.weekday(), 1)
+
+
+def _give(name, plan):
+    with classes.Tx() as c:
+        x = c.execute('INSERT INTO learners (name, phone, created_at) VALUES (?,?,?)', (name, '0900000009', classes.now_str())).lastrowid
+        k = classes.give_plan(c, x, q1('SELECT id FROM plans WHERE name=?', (plan,))['id'], T - timedelta(days=3), T + timedelta(days=100))
+        for co_ in (c_biz, c_iel, c_read):
+            classes.enroll(c, x, co_, '線上', 'staff', by='測試')
+    return x, k
+
+
+def _card(x):
+    return classes.cards_of(x)[0]
+
+
+lim, limc = _give('互選限堂', 'TE全方位96堂')
+unl, unlc = _give('互選不限', 'TE全方位12M不限')
+check(sid['Biz'] in classes.subject_ids_of_learner(lim) and not _ex & classes.subject_ids_of_learner(lim), '選課頁列出 Biz、不列雅思托福')
+for x in (lim, unl):
+    for co_ in (c_biz, c_iel):
+        amy.post(f'/admin/classes/roll/{co_}', data=dict(csrf='tok-amy', action='checkin', lid=x, day=T.isoformat()))
+check(_card(lim)['total_left'] == 95 and _card(lim)['total_quota'] == 96, '限堂方案上方案外的英文課，從同一張方案扣 1 堂')
+check(not q1('SELECT 1 FROM attendance WHERE course_id=? AND learner_id IN (?,?)', (c_iel, lim, unl)), '雅思課報到被擋下')
+_a = q1('SELECT * FROM attendance WHERE course_id=? AND learner_id=?', (c_biz, unl))
+_u = _card(unl)
+check(_a and _a['deducted'] == 1 and not _u['has_pool'] and _u['free_used'] == 1, '不限堂數上互選的課：有出席紀錄、扣 1 堂、仍是不限')
+amy.post(f'/admin/classes/roll/{c_read}', data=dict(csrf='tok-amy', action='absent', lid=unl, day=T.isoformat()))
+_u = _card(unl)
+check(_u['free_used'] == 2 and _u['free_absent'] == 1 and _u['can_makeup'] == 1 and _u['attended'] == 0, '不限堂數標缺課也扣堂、可補課')
+check('不限堂數：已上 <b>1</b> 堂・缺課 <b>1</b> 堂' in body(amy.get(f'/admin/classes/learner/{unl}')), '學員頁顯示不限堂數的已上與缺課')
+amy.post(f'/admin/classes/roll/{c_biz}', data=dict(csrf='tok-amy', action='cancel', att=_a['id'], day=T.isoformat()))
+check(_card(unl)['free_used'] == 1, '取消報到退回累計的 1 堂')
+with classes.Tx() as c:      # 方案外科目在不限與限堂之間改變時，剩餘堂數不受影響
+    classes.charge(c, limc, sid['Biz'], 1, True)
+    check(classes.pool_left(c, limc) == 95, '改成不限後不再動總堂數')
+    classes.charge(c, limc, sid['Biz'], 1)
+    check(classes.pool_left(c, limc) == 94, '改回限堂後照常扣')
+    # 含這一科的方案用完時，改由另一張涵蓋的多益方案扣
+    g = c.execute("SELECT id FROM plans WHERE name='贈課-TE全方位'").fetchone()['id']
+    gc = classes.give_plan(c, lim, g, T - timedelta(days=1), T + timedelta(days=5))
+    c.execute('UPDATE card_subjects SET used=9 WHERE card_id=? AND subject_id=?', (gc, sid['TE']))
+    check(classes.usable_card(c, lim, sid['Biz'], T, 1) == (limc, False), '贈課方案用完，Biz 改從可互選的多益方案扣')
+    check(classes.usable_card(c, lim, sid['IELTS'], T, 1)[0] is None, '沒買雅思不能上雅思')
+    for x in (lim, unl):
+        for r_ in c.execute('SELECT id FROM cards WHERE learner_id=?', (x,)).fetchall():
+            c.execute('DELETE FROM card_subjects WHERE card_id=?', (r_['id'],))
+        for tb in ('cards', 'attendance', 'enrollments', 'logs'):
+            c.execute(f'DELETE FROM {tb} WHERE learner_id=?', (x,))
+        c.execute('DELETE FROM learners WHERE id=?', (x,))
+    c.execute('DELETE FROM courses WHERE id IN (?,?)', (c_biz, c_iel))
+_kr = {sid['韓文中級班(3級)']}
+check(classes.extra_ids('韓文中級班(3級)', _kr) == {sid['韓語發音'], sid['韓文初級班(1級)'], sid['韓文初級班(2級)']}, '韓文 3 級方案只能往下選 1、2 級與發音，不能選 4 級以上')
+check(not {sid['N2學習策略使用'], sid['N1自律學習與應用']} & classes.extra_ids('N3讀解聽解導入', {sid['N3讀解聽解導入']}), '日文 N3 方案不能往上選 N2、N1')
 c_ab = mk_course('測試缺課', 'N3讀解聽解導入', T.weekday(), 1)
 with classes.Tx() as c:
     lida = c.execute("INSERT INTO learners (name, phone, created_at) VALUES ('缺課測試', '0900000005', ?)", (classes.now_str(),)).lastrowid
