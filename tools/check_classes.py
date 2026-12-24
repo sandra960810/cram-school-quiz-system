@@ -13,6 +13,7 @@
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -1895,6 +1896,22 @@ _b = body(amy.get(f'/admin/classes/month?branch=線上&month={_ym}&print=1'))
 check('Zoom A' in _b and '台北站前</span> A 教室' in _b, '列印線上月課表：標出 Zoom 會議室與同步的實體校區教室')
 check('444 555 6666' not in _b and '密碼' not in _b and '線上會議室' not in _b
       and '444 555 6666' not in body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&print=1')), '列印月課表不印會議 ID 與密碼')
+_nx = (T.replace(day=1) + timedelta(days=32)).strftime('%Y-%m')
+_mk = lambda b: re.search(r'name="month" value="([\d-]+)"', b).group(1)
+amy.get(f'/admin/classes/month?branch=台北站前校&month={_nx}')
+_co = dict(classes.q1('SELECT * FROM courses WHERE id=?', (c_conv,)))
+r = amy.post(f'/admin/classes/course/{c_conv}/edit', data={
+    'csrf': 'tok-amy', **{k: _co[k] if _co[k] is not None else '' for k in ('name', 'subject_id', 'teacher_id', 'weekday', 'start', 'end', 'deduct', 'level', 'start_date',
+                                              'end_date', 'live_url', 'replay_url', 'meeting', 'note', 'tag', 'capacity', 'book', 'term_len')},
+**({'online': '1', 'room_online': json.loads(_co['rooms'] or '{}').get(classes.ONLINE, '')} if classes.ONLINE in _co['modes'] else {}),
+    **{k: v for b in classes.branches() if b['name'] in json.loads(_co['modes'])
+       for k, v in ((f"b_{b['id']}", '1'), (f"room_b_{b['id']}", json.loads(_co['rooms'] or '{}').get(b['name'], '')))}})
+check(r.status_code == 302 and f'/admin/classes/course/{c_conv}' in r.headers['Location'], '從下個月的課表點進課程，修改後存檔')
+check(_mk(body(amy.get('/admin/classes/timetable', follow_redirects=True))) == _nx, '編輯課程後按「回課表」留在原本看的月份，不跳回本月')
+check(_mk(body(amy.get(f'/admin/classes/month?month={_ym}'))) == _ym and _mk(body(amy.get('/admin/classes/month'))) == _ym, '切回本月後就記住本月')
+with amy.session_transaction() as _s:
+    _s['cls_month_ym'] = ['2020-01-01', _nx]
+check(_mk(body(amy.get('/admin/classes/month'))) == _ym, '隔天打開課表照舊從本月開始')
 check(kate.get('/admin/classes/month').status_code in (302, 403), '教師不能進月課表')
 check('週課表' not in body(amy.get('/admin/classes/month')) or 'ms-views' not in body(amy.get('/admin/classes/month')), '月課表頁不再有週課表切換')
 check(kate.get('/admin/classes/timetable').status_code == 200 and '月課表（每堂進度）' not in body(kate.get('/admin/classes/timetable')), '教師照舊看自己任課的課表')
