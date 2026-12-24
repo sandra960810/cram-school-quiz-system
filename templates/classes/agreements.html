@@ -2,7 +2,7 @@
 {% import 'classes/_m.html' as m with context %}
 {% block title %}線上協議書｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}"><style>.cx-table .cx-btn { vertical-align: middle; }</style>{% endblock %}
 {% block body %}
 {% set ro = staff_readonly() %}
 <div class="cx">
@@ -30,7 +30,7 @@
     {% endif %}
     <div class="cx-filter cx-pills" id="list">
         <a class="cx-pill {{ 'on' if not tab }}" href="{{ url_for('cls.agreements', **keep) }}#list">全部 {{ n.open + n.signed }}</a>
-        {% for k, t in (('open', status.open), ('new', '新收到'), ('signed', status.signed), ('void', status.void)) %}<a class="cx-pill {{ 'on' if tab == k }}" href="{{ url_for('cls.agreements', tab=k, **keep) }}#list">{{ t }} {{ n[k] }}</a>{% endfor %}
+        {% for k, t in (('open', status.open), ('new', '新收到'), ('signed', status.signed), ('void', status.void), ('deleted', '已刪除')) %}<a class="cx-pill {{ 'on' if tab == k }}" href="{{ url_for('cls.agreements', tab=k, **keep) }}#list">{{ t }} {{ n[k] }}</a>{% endfor %}
     </div>
     {# 選了立即篩選；關鍵字按 Enter 或「搜尋」 #}
     <form class="cx-filter" method="get" action="{{ url_for('cls.agreements') }}#list" id="agr-f">{% if tab %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
@@ -47,13 +47,14 @@
     <div class="cx-card" style="padding:6px 10px"><table class="cx-table cards">
         <thead><tr><th>學生</th><th>狀態</th><th>協議書</th><th>校區</th><th>學員資訊</th><th>時間</th><th></th></tr></thead>
         <tbody>{% for a in rows %}<tr>
-            <td><a class="nm" href="{{ url_for('cls.agreement', aid=a.id) }}">{{ a.name }}</a><div class="cx-muted">{{ a.phone or '' }}{% if a.phone and a.email %}・{% endif %}{{ a.email or '' }}</div></td>
-            <td><span class="cx-chip {{ {'signed': 'ok', 'open': 'warn'}.get(a.status, '') }}">{{ status[a.status] }}</span>{% if a.status == 'signed' and not a.seen_at %} <span class="cx-chip bad">新收到</span>{% endif %}</td>
+            <td>{% if a.deleted_at %}<b class="nm">{{ a.name }}</b>{% else %}<a class="nm" href="{{ url_for('cls.agreement', aid=a.id) }}">{{ a.name }}</a>{% endif %}<div class="cx-muted">{{ a.phone or '' }}{% if a.phone and a.email %}・{% endif %}{{ a.email or '' }}</div></td>
+            <td><span class="cx-chip {{ {'signed': 'ok', 'open': 'warn'}.get(a.status, '') }}">{{ status[a.old_status or a.status] }}</span>{% if a.status == 'signed' and not a.seen_at %} <span class="cx-chip bad">新收到</span>{% endif %}</td>
             <td data-label="協議書">{{ a.title }}</td><td data-label="校區">{{ a.branch }}</td>
             <td data-label="學員資訊">{% if a.learner_id %}<a href="{{ url_for('cls.learner_page', lid=a.learner_id) }}#agreements">{{ a.lname }}</a>{% else %}<span class="cx-muted">{{ '待確認學員' if a.status == 'signed' else '簽署後自動建立' if a.status == 'open' else '' }}</span>{% endif %}{% if a.status == 'signed' and not a.plan_rec %}<div><span class="cx-chip warn">方案待錄入</span></div>{% endif %}</td>
-            <td data-label="時間" class="cx-muted">{% if a.signed_at %}簽署 {{ a.signed_at[2:] }}{% else %}建立 {{ a.created_at[2:] }}{% endif %}</td>
-            <td><a class="cx-btn sm {{ 'go' if a.status == 'signed' and not a.seen_at }}" href="{{ url_for('cls.agreement', aid=a.id) }}">{{ '填寫・傳連結' if a.status == 'open' and not ro else '查看' }}</a>
-                <a class="cx-btn sm" href="{{ url_for('cls.agreement_print', aid=a.id) }}">{{ icon('printer') }} 列印</a></td>
+            <td data-label="時間" class="cx-muted">{% if a.deleted_at %}刪除 {{ a.deleted_at[2:16] }} {{ a.deleted_by }}{% elif a.signed_at %}簽署 {{ a.signed_at[2:] }}{% else %}建立 {{ a.created_at[2:] }}{% endif %}</td>
+            <td>{% if a.deleted_at %}{% if not ro %}<form method="post" style="display:inline" action="{{ url_for('cls.agreement_restore', aid=a.id, tab=tab, **keep) }}">{{ m.csrf() }}<button class="cx-btn sm">復原</button></form>{% endif %}{% else %}<a class="cx-btn sm {{ 'go' if a.status == 'signed' and not a.seen_at }}" href="{{ url_for('cls.agreement', aid=a.id) }}">{{ '填寫・傳連結' if a.status == 'open' and not ro else '查看' }}</a>
+                <a class="cx-btn sm" href="{{ url_for('cls.agreement_print', aid=a.id) }}">{{ icon('printer') }} 列印</a>
+                {% if not ro %}<form method="post" style="display:inline" action="{{ url_for('cls.agreement_delete', aid=a.id, tab=tab or None, **keep) }}">{{ m.csrf() }}<button class="cx-btn sm danger" onclick="return confirm('刪除 {{ '已簽署' if a.status == 'signed' else '' }}協議書？刪除後連結不能再使用，可於「已刪除」復原')">刪除</button></form>{% endif %}{% endif %}</td>
         </tr>{% endfor %}</tbody></table></div>
     {% else %}<div class="cx-empty">{{ '找不到符合的協議書。' if keep or tab else '目前沒有協議書。' }}</div>{% endif %}
     <div class="cx-card"><h2>{{ icon('pencil') }} 協議書範本 <span class="r cx-muted">修改範本只影響之後新建立的協議書</span></h2>
