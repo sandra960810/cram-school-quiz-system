@@ -38,6 +38,8 @@ SEED_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'classes_see
 WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
 ONLINE = '線上'
 SOURCES = {'staff': '櫃台', 'student': '學生自選', 'import': '匯入'}
+LEARNER_FIELDS = (('student_no', '學號'), ('name', '姓名'), ('email', '電子郵件'), ('phone', '電話'), ('branch', '校區'),
+                  ('specialist', '專員'), ('class_note', '報名班別'), ('note', '備註'))     # 修改資料時寫進異動紀錄的欄位名稱
 LEARNER_STATUS = {'active': '在學', 'paused': '暫停', 'left': '結業／離開'}
 # 雲端補課（2026-12-15 使用者要求：學生缺課要看雲端補課，以前要通知校方、工作人員手動移課很麻煩）：
 # 學生在「我的課程」自己按「改看雲端補課」，系統當成那一堂已上（扣同一科的堂數）、附上錄影連結，工作人員不必處理。
@@ -374,6 +376,39 @@ def who():
 
 def log(c, learner_id, kind, text, by=None):
     c.execute('INSERT INTO logs (learner_id, kind, text, by, at) VALUES (?,?,?,?,?)', (learner_id, kind, text, by or who(), now_str()))
+
+
+# 學員頁「異動紀錄」的分類（2026-12-24 使用者要求「跟舊系統一樣要分類」）：前七類照舊系統的名稱與順序，
+# 後兩類是舊系統沒有的紀錄。(代號, 名稱, 含哪些 logs.kind)；新增 kind 時要加進來，沒列到的歸「資料異動」。
+LOG_CATS = [('charge', '扣堂', ('扣堂', '缺課', '雲端課程')),
+            ('quota', '堂數調整', ('堂數調整',)),
+            ('plan', '方案', ('方案',)),
+            ('makeup', '補課', ()),                    # 雲端補課記在「扣堂」，由內容判斷（log_cat）
+            ('data', '資料異動', ('資料',)),
+            ('status', '狀態變更', ('狀態', 'AI學習系統')),
+            ('course', '課程異動', ('選課',)),
+            ('stop', '停課・請假', ('停課紀錄', '停課延期', '請假')),
+            ('file', '協議書・講義', ('協議書', '講義下載'))]
+LOG_CAT_OF = {k: key for key, _n, kinds in LOG_CATS for k in kinds}
+
+
+def log_cat(kind, text):
+    """一筆異動紀錄屬於哪一類（LOG_CATS 的代號）。"""
+    if kind == '扣堂' and MAKEUP_MODE in text:
+        return 'makeup'
+    if kind == '資料' and text.startswith('由學員審核開通'):
+        return 'status'
+    return LOG_CAT_OF.get(kind, 'data')
+
+
+def learner_logs(lid):
+    """學員的異動紀錄（新的在前）與各類筆數。回 (rows, [(代號, 名稱, 筆數)])。"""
+    names = {key: name for key, name, _k in LOG_CATS}
+    rows = []
+    for g in q('SELECT * FROM logs WHERE learner_id=? ORDER BY id DESC', (lid,)):
+        cat = log_cat(g['kind'], g['text'] or '')
+        rows.append(dict(g, cat=cat, cat_name=names[cat]))
+    return rows, [(key, name, sum(r['cat'] == key for r in rows)) for key, name, _k in LOG_CATS]
 
 
 # ---------------------------------------------------------------------------
@@ -3623,7 +3658,10 @@ def learner_edit(lid):
                 names = {b['name'] for b in branches()}
                 extra = [b for b in request.form.getlist('extra_branches') if b in names and b != vals['branch']]
                 c.execute('UPDATE learners SET extra_branches=? WHERE id=?', (json.dumps(extra, ensure_ascii=False), lid))
-                log(c, lid, '資料', '修改學員資料' + (f"（另外開放選課校區：{'、'.join(extra)}）" if extra != extra_branches_of(r) and extra else
+                changed = [n for k, n in LEARNER_FIELDS if (r[k] or '') != (vals[k] or '')]
+                if r['status'] != vals['status']:
+                    log(c, lid, '狀態', f"學員狀態「{LEARNER_STATUS.get(r['status'], r['status'])}」改為「{LEARNER_STATUS.get(vals['status'], vals['status'])}」")
+                log(c, lid, '資料', '修改學員資料' + (f"（{'、'.join(changed)}）" if changed else '') + (f"（另外開放選課校區：{'、'.join(extra)}）" if extra != extra_branches_of(r) and extra else
                                                     '（取消另外開放的選課校區）' if extra != extra_branches_of(r) else ''))
             flash('已儲存', 'ok')
             msg = sync_ai_application(lid)
@@ -3945,9 +3983,10 @@ def learner_page(lid):
     if r['student_id']:
         linked = _['db'].session.get(_['Student'], r['student_id'])
     owed = stop_records(lid)
+    logs, log_cats = learner_logs(lid)
     return render_template('classes/learner.html', l=r, cards=cards, mine=mine, pick=pick, subs_ok=subs_ok, owed=owed, stop_due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS,
                            plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), subjects=subjects(True),
-                           hist=history(lid), logs=q('SELECT * FROM logs WHERE learner_id=? ORDER BY id DESC LIMIT 100', (lid,)),
+                           hist=history(lid), logs=logs, log_cats=log_cats,
                            imports=[dict(r, fields=json.loads(r['raw'] or '{}')) for r in q(
                                'SELECT ir.*, cd.plan_name AS card_name FROM import_records ir LEFT JOIN cards cd ON cd.id=ir.card_id '
                                'WHERE ir.learner_id=? ORDER BY ir.id DESC', (lid,))],
