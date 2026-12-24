@@ -71,3 +71,4 @@ instance/cloud_videos/
 instance/class_files/
 # 學員的協議書、權益書上傳檔（加密個資，不進 git）
 instance/agreement_files/
+instance/cloud_covers/
