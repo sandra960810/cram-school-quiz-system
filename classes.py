@@ -521,6 +521,8 @@ def same_again(sd, ed):
     for m in (n, n + 1):
         if m > 0 and plan_end(sd, m, 0) == ed:
             return plan_end(sd, 2 * m, 0)
+        if m > 0 and add_months(sd, m) == ed:    # 手動填成同一日（9/1～隔年 3/1）也算整月
+            return add_months(sd, 2 * m)
     return ed + timedelta(days=max(0, (ed - sd).days + 1))
 
 
