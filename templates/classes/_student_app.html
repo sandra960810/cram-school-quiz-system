@@ -38,9 +38,10 @@
         {% if c.unlimited_names %}{{ line('全部科目', '時間制', c.free_used, '不限') if c.timed else line('其他科目' if c.has_pool else '全部科目', '不限', c.free_used, '不限') }}{% endif %}
         {% if c.gift_cloud_left %}{{ line('贈送雲端課', c.gift_cloud, c.gift_cloud_used, c.gift_cloud_left) }}{% endif %}
         {% if detail %}<p class="pt-x">科目：{% for s in c.subjects %}{{ s.name }}{% if s.used %}（已上 {{ s.used }} 堂）{% endif %}{{ '、' if not loop.last }}{% endfor %}{% for s in c.lent %}、{{ s.name }}（方案外科目，已上 {{ s.used }} 堂）{% endfor %}</p>
-        {% if c.makeup_until and c.state in ('on', 'soon') %}<p class="pt-x">到期後可補課至 {{ c.makeup_until|replace('-', '/') }}</p>{% endif %}
+        {% if c.makeup_until and c.makeup_until != c.end_date and c.state in ('on', 'soon') %}<p class="pt-x">到期後可補課至 {{ c.makeup_until|replace('-', '/') }}</p>{% endif %}
         {% elif c.unlimited_names and not c.timed %}<p class="pt-x">不限堂數科目：{{ c.unlimited_names|join('、') }}</p>{% endif %}
         {% if c.leave_always and c.state == 'on' %}<p class="pt-x">{{ '本方案依期間計算，不計堂數。' if c.timed }}無法上課請<a href="{{ url_for('cls.my_profile', student_id=student.id) }}#leave">申請請假</a>（一次 {{ c.leave_min }}～{{ c.leave_cap }} 天），核准後結束日延後請假天數</p>{% endif %}
+        {% if c.stop_left is not none and c.state == 'on' %}<p class="pt-x">停課補課：{{ c.stop_from|replace('-', '/') }} 之後至結束日可上 {{ c.stop_n }} 堂，剩餘 {{ [c.stop_left, 0]|max }} 堂</p>{% endif %}
         {% if c.absent %}<p class="pt-x">已使用含缺課 {{ c.absent }} 堂，其中 {{ c.can_makeup }} 堂可補課</p>{% endif %}
         {% if c.gift %}<p class="pt-x">剩餘含付費堂 {{ c.paid_left }} 堂、贈課 {{ c.gift_left }} 堂，先扣付費堂</p>{% endif %}
     </div>
