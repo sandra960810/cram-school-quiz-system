@@ -80,16 +80,17 @@
         <h3>週{{ weekdays[i] }}<small>{{ sec.rows|length if sec else 0 }} 門</small></h3>
         {% if sec %}{% for row in sec.rows %}{% set co = row.co %}
         <div class="mw-co">
-            {# 2026-12-24 使用者說「看進度的格子要清楚一點，整個版面太複雜」：只有進度格有顏色，其他都是文字；
+            {# 2026-12-24 使用者說「看進度的格子要清楚一點，整個版面太複雜」：只有課名區塊（.top，淡橘底，同一天要求「課程標題要底色」）
+               與進度格有顏色，其他都是文字；
                沒有同步線上的課只寫教室（不寫「僅實體」）。課名只有一行時老師、教材各佔一行補滿（.n1，由下面的 script 判斷）；
                ▾（本月其他上課日）在進度格右邊。
                每張一樣大、會議 ID／密碼收進滑鼠提示（2026-12-21 使用者要求）照舊 #}
             <div class="top">
                 <div class="tm"><div>{{ co.start }}<span>–{{ co.end }}</span></div>{% if co.level %}<span class="ms-lv" title="程度 {{ co.level }}">{{ co.level }}</span>{% endif %}</div>
+                <div class="nm" title="{{ co.name }}">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}<span>{{ co.name }}</span>{% endif %}</div>
             </div>
             <div class="bd">
             <div class="inf">
-                <div class="nm" title="{{ co.name }}">{% if link %}<a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a>{% else %}<span>{{ co.name }}</span>{% endif %}</div>
             <div class="sub" title="{{ co.teacher }}{% if co.book %}・{{ co.book }}{% endif %}"><span class="te">{{ co.teacher if co.teacher != '—' else '老師未定' }}</span><span class="bk1 {{ 'none' if not co.book }}"><span class="dot">・</span>{{ co.book or '教材未填' }}</span></div>
             </div>
             {% set zoom = co.rooms.get(online) or '線上' %}
