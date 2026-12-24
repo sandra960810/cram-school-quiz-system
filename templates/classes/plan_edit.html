@@ -28,7 +28,7 @@
                 <label class="cx-check"><input type="checkbox" name="can_cloud" value="1" {{ 'checked' if p.can_cloud }}> 可看雲端課程</label>
                 <label class="cx-check"><input type="checkbox" name="active" value="1" {{ 'checked' if p.active }}> 啟用</label>
             </div>
-            <p class="cx-muted">名稱含「雙語密集」的方案為時間制：不計堂數，一律可申請請假，一次 {{ timed_leave[0] }}～{{ timed_leave[1] }} 天（上限可在上方另設），核准後結束日延後請假天數。</p>
+            <p class="cx-muted">依時間計算的方案一律可申請請假，核准後結束日延後請假天數（上限可在上方另設）：名稱含「雙語密集」的方案不計堂數，一次 {{ timed_leave[0] }}～{{ timed_leave[1] }} 天；雅思、托福不限堂數的方案，3 個月一次 {{ timed_leave[0] }}～{{ timed_leave[2] }} 天，6 個月以上一次 {{ timed_leave[0] }}～{{ timed_leave[1] }} 天。</p>
             <label class="f">說明</label><textarea name="note">{{ p.note }}</textarea>
         </div>
         <div class="cx-card">
