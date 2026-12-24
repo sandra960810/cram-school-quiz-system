@@ -431,18 +431,29 @@ def agreements():
             return redirect(url_for('cls.agreements'))
         return _create()
     link_all()
-    tab = request.args.get('tab') if request.args.get('tab') in ('open', 'signed', 'void') else ''
+    tab = request.args.get('tab') if request.args.get('tab') in ('open', 'new', 'signed', 'void') else ''
     kw = request.args.get('q', '').strip()[:50]
     rows = [a for a in q('SELECT a.*, l.name AS lname, l.branch AS lbranch FROM agreements a LEFT JOIN learners l ON l.id=a.learner_id ORDER BY a.id DESC')
             if cls.branch_ok(a['branch']) or (a['lbranch'] and cls.branch_ok(a['lbranch']))]
-    n = {s: sum(a['status'] == s for a in rows) for s in STATUS}
-    rows = [a for a in rows if (a['status'] == tab if tab else a['status'] != 'void')]
+    # 篩選（2026-12-24 使用者要求「協議書要可以篩查」）：校區、範本、是否已歸入學員、日期（已簽署看簽署日，其他看建立日）；狀態件數跟著篩選結果
+    opts = dict(branch=sorted({a['branch'] for a in rows if a['branch']}), title=sorted({a['title'] for a in rows if a['title']}))
+    f = {k: request.args.get(k, '').strip()[:100] for k in ('branch', 'title', 'link', 'd1', 'd2')}
+    f['d1'], f['d2'] = (d.isoformat() if d else '' for d in (cls.pdate(f['d1']), cls.pdate(f['d2'])))
+    day = lambda a: (a['signed_at'] or a['created_at'] or '')[:10]
+    rows = [a for a in rows if (not f['branch'] or a['branch'] == f['branch']) and (not f['title'] or a['title'] == f['title'])
+            and (f['link'] not in ('1', '0') or bool(a['learner_id']) == (f['link'] == '1'))
+            and (not f['d1'] or day(a) >= f['d1']) and (not f['d2'] or day(a) <= f['d2'])]
     if kw:
         rows = [a for a in rows if norm(kw) in norm(a['name'] + a['email'] + a['title'] + (a['lname'] or '')) or (re.sub(r'\D', '', kw) and re.sub(r'\D', '', kw) in re.sub(r'\D', '', a['phone']))]
+    n = {s: sum(a['status'] == s for a in rows) for s in STATUS}
+    is_new = lambda a: a['status'] == 'signed' and not a['seen_at']
+    n['new'] = sum(map(is_new, rows))
+    rows = [a for a in rows if (is_new(a) if tab == 'new' else a['status'] == tab if tab else a['status'] != 'void')]
+    keep = {k: v for k, v in dict(f, q=kw).items() if v}
     pre = cls.learner(request.args.get('learner', type=int) or 0)
     if pre and not cls.branch_ok(pre['branch']):
         pre = None
-    return _nostore(render_template('classes/agreements.html', rows=rows[:300], n=n, tab=tab, kw=kw, status=STATUS, pre=pre, visible=student_visible(), can_switch=admin.is_admin(),
+    return _nostore(render_template('classes/agreements.html', rows=rows[:300], total=len(rows), n=n, tab=tab, kw=kw, f=f, opts=opts, keep=keep, status=STATUS, pre=pre, visible=student_visible(), can_switch=admin.is_admin(),
                                     templates=q('SELECT * FROM agr_templates WHERE active=1 ORDER BY id'), my_branch=cls._my_branch(),
                                     branches=[b for b in cls.branches() if cls.branch_ok(b['name'])]))
 

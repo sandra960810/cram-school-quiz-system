@@ -16,7 +16,7 @@
         <span class="cx-muted" style="flex:1 1 220px">{{ '學生登入後，可於「個人資料 → 協議書」查看自己的協議書與權益書。' if visible else '學生登入後看不到協議書與權益書；後台與簽署連結照常使用。' }}</span>
         {% if can_switch %}<form method="post">{{ m.csrf() }}<button class="cx-btn sm {{ '' if visible else 'go' }}" name="action" value="{{ 'hide' if visible else 'show' }}">{{ '關閉，學生端隱藏' if visible else '開啟，學生端顯示' }}</button></form>{% endif %}</div>
     {% if not ro %}
-    <details class="cx-card" {{ 'open' if pre or not rows and not kw and not tab }} id="new"><summary style="cursor:pointer;font-weight:bold">＋ 建立新的協議書</summary>
+    <details class="cx-card" {{ 'open' if pre or not rows and not keep and not tab }} id="new"><summary style="cursor:pointer;font-weight:bold">＋ 建立新的協議書</summary>
         <form method="post" class="cx-form">{{ m.csrf() }}{% if pre %}<input type="hidden" name="learner" value="{{ pre.id }}"><p class="cx-muted">將歸入學員 {{ pre.name }}</p>{% endif %}
             <div class="grid">
                 <div><label class="f">範本</label><select name="template" required>{% for t in templates %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></div>
@@ -28,12 +28,21 @@
             <p style="margin:14px 0 0"><button class="cx-btn go">建立協議書</button></p>
         </form></details>
     {% endif %}
-    <div class="cx-filter cx-pills">
-        <a class="cx-pill {{ 'on' if not tab }}" href="{{ url_for('cls.agreements') }}">全部 {{ n.open + n.signed }}</a>
-        {% for k in ('open', 'signed', 'void') %}<a class="cx-pill {{ 'on' if tab == k }}" href="{{ url_for('cls.agreements', tab=k) }}">{{ status[k] }} {{ n[k] }}</a>{% endfor %}
+    <div class="cx-filter cx-pills" id="list">
+        <a class="cx-pill {{ 'on' if not tab }}" href="{{ url_for('cls.agreements', **keep) }}#list">全部 {{ n.open + n.signed }}</a>
+        {% for k, t in (('open', status.open), ('new', '新收到'), ('signed', status.signed), ('void', status.void)) %}<a class="cx-pill {{ 'on' if tab == k }}" href="{{ url_for('cls.agreements', tab=k, **keep) }}#list">{{ t }} {{ n[k] }}</a>{% endfor %}
     </div>
-    <form class="cx-filter" method="get">{% if tab %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
-        <input type="search" name="q" value="{{ kw }}" placeholder="姓名、手機、電子郵件"><button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
+    {# 選了立即篩選；關鍵字按 Enter 或「搜尋」 #}
+    <form class="cx-filter" method="get" action="{{ url_for('cls.agreements') }}#list" id="agr-f">{% if tab %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+        <input type="search" name="q" value="{{ kw }}" placeholder="姓名、手機、電子郵件" aria-label="關鍵字">
+        <select name="branch" aria-label="校區"><option value="">全部校區</option>{% for x in opts.branch %}<option {{ 'selected' if x == f.branch }}>{{ x }}</option>{% endfor %}</select>
+        <select name="link" aria-label="學員資訊"><option value="">歸入學員：全部</option><option value="1" {{ 'selected' if f.link == '1' }}>已歸入學員</option><option value="0" {{ 'selected' if f.link == '0' }}>尚未歸入</option></select>
+        <select name="title" aria-label="協議書種類" style="flex:0 1 260px;grid-column:1/-1"><option value="">全部協議書</option>{% for x in opts.title %}<option {{ 'selected' if x == f.title }}>{{ x }}</option>{% endfor %}</select>
+        <label class="cx-muted">日期起 <input type="date" name="d1" value="{{ f.d1 }}"></label><label class="cx-muted">日期迄 <input type="date" name="d2" value="{{ f.d2 }}"></label>
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
+        {% if keep %}<a class="cx-btn sm" href="{{ url_for('cls.agreements', tab=tab or None) }}#list">清除篩選</a>{% endif %}</form>
+    <script>document.querySelectorAll('#agr-f select').forEach(function (s) { s.addEventListener('change', function () { this.form.submit(); }); });</script>
+    {% if keep or total > rows|length %}<p class="cx-muted" style="margin:0 0 10px">符合 {{ total }} 份{% if total > rows|length %}，僅列出最新 {{ rows|length }} 份，請縮小篩選範圍{% endif %}</p>{% endif %}
     {% if rows %}
     <div class="cx-card" style="padding:6px 10px"><table class="cx-table cards">
         <thead><tr><th>學生</th><th>狀態</th><th>協議書</th><th>校區</th><th>學員資訊</th><th>時間</th><th></th></tr></thead>
@@ -46,7 +55,7 @@
             <td><a class="cx-btn sm {{ 'go' if a.status == 'signed' and not a.seen_at }}" href="{{ url_for('cls.agreement', aid=a.id) }}">{{ '填寫・傳連結' if a.status == 'open' and not ro else '查看' }}</a>
                 <a class="cx-btn sm" href="{{ url_for('cls.agreement_print', aid=a.id) }}">{{ icon('printer') }} 列印</a></td>
         </tr>{% endfor %}</tbody></table></div>
-    {% else %}<div class="cx-empty">{{ '找不到符合的協議書。' if kw else '目前沒有協議書。' }}</div>{% endif %}
+    {% else %}<div class="cx-empty">{{ '找不到符合的協議書。' if keep or tab else '目前沒有協議書。' }}</div>{% endif %}
     <div class="cx-card"><h2>{{ icon('pencil') }} 協議書範本 <span class="r cx-muted">修改範本只影響之後新建立的協議書</span></h2>
         <table class="cx-table"><tbody>{% for t in templates %}<tr><td><b>{{ t.name }}</b><div class="cx-muted">{{ t.updated_at[:16] }} {{ t.updated_by }}</div></td>
             <td style="text-align:right">{% if not ro %}<a class="cx-btn sm" href="{{ url_for('cls.agreement_template', tid=t.id) }}">修改內文</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
