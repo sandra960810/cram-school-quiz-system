@@ -396,6 +396,23 @@ check([see(branch=TPE), see(link='1'), see(link='0'), see(title='契約甲'), se
 check([see(d1='2026-12-10'), see(d2='2026-12-10'), see(d1='2026-12-20', d2='2026-12-20'), see(d1='亂填')] == ['二三', '一三', '二', '一二三'], '日期區間（頭尾都算），亂填的日期忽略')
 check(see(hsin) == '三' and see(hsin, branch=TPE) == '', '校區工作人員照樣只看得到自己校區')
 
+print('刪除與復原')
+with classes.Tx() as c:
+    c.execute("INSERT INTO agreements (token, title, body, branch, name, status, copy_of, created_at) VALUES ('old2', '契約乙', '', ?, '篩二', 'void', (SELECT id FROM agreements WHERE token='篩二'), '2026-12-01 10:00')", (TPE,))
+two, one = (classes.q1('SELECT id FROM agreements WHERE token=?', (k,))['id'] for k in ('篩二', '篩一'))
+dele = lambda who, i, do='delete', **kw: who.post(f'{P}/{i}/{do}', query_string=kw, data=dict(csrf='tok'))
+check([dele(ro, one).status_code, dele(tea, one).status_code in (302, 403), dele(hsin, one).status_code, row(one)['deleted_at']] == [403, True, 404, ''], '唯讀人員、教師、別校區不能刪除')
+r = dele(amy, two, tab='signed', branch=TPE)
+check('tab=signed' in r.location and 'branch=' in r.location, '刪除後回到原本的篩選')
+dele(amy, one)
+check([see(), see(tab='void'), see(tab='deleted'), see(tab='new')] == ['三', '四', '', ''] and '篩二' in amy.get(P + '?tab=deleted').get_data(as_text=True), '清單只在「已刪除」看得到')
+check([amy.get(f'{P}/{two}').status_code, amy.get(f'{P}/{two}/print').status_code, anon.post('/agreement/篩一', json={}).status_code] == [404, 404, 404]
+      and '已失效' in anon.get('/agreement/篩一').get_data(as_text=True), '刪除後協議書頁、列印、簽署連結都不能使用')
+check(two not in [x['id'] for x in ag.of_learner(classes.learner(lid))['items']] and two not in [x['id'] for x in ag.of_learner(classes.learner(lid), student=True)['items']], '學員頁與學生端都不顯示')
+dele(amy, two, 'restore'), dele(amy, one, 'restore')
+check([row(two)['status'], row(one)['status'], see(), row(two)['deleted_at']] == ['signed', 'open', '一二三', ''] and dele(amy, one, 'restore').status_code == 404, '復原後回到刪除前的狀態')
+check(classes.q1("SELECT status, deleted_at FROM agreements WHERE token='old2'")['status'] == 'void' and see(tab='deleted') == '' and '篩二' not in amy.get(P + '?tab=deleted').get_data(as_text=True), '留底版本一起復原，仍是已作廢')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not fails else f'{len(fails)} 項失敗：' + '；'.join(fails))

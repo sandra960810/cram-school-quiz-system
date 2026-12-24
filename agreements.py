@@ -67,7 +67,9 @@ def init_db():
         c.executescript(SCHEMA)
         cols = {r[1] for r in c.execute('PRAGMA table_info(agreements)')}
         # 方案錄入（agreement_plan.py）：選的班別、另外填的起訖日、錄入結果 {lid, plan, cards, terms, dup, warn, at}
-        for k, typ in (('plan_id', 'INTEGER'), ('plan_opt', "TEXT DEFAULT ''"), ('plan_rec', "TEXT DEFAULT ''")):
+        for k, typ in (('plan_id', 'INTEGER'), ('plan_opt', "TEXT DEFAULT ''"), ('plan_rec', "TEXT DEFAULT ''"),
+                       # 刪除：移到「已刪除」（status 改成 void，所以其他地方都照作廢處理），old_status 是刪除前的狀態，復原時用
+                       ('deleted_at', "TEXT DEFAULT ''"), ('deleted_by', "TEXT DEFAULT ''"), ('old_status', "TEXT DEFAULT ''")):
             if k not in cols:
                 c.execute(f'ALTER TABLE agreements ADD COLUMN {k} {typ}')
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_seed_v1'").fetchone():
@@ -434,7 +436,7 @@ def of_learner(l, student=False):
     """學員頁（student=False）與學生端用的清單：協議書、上傳的權益書。"""
     link_for(l)
     lid = l['id']
-    return dict(items=q("SELECT * FROM agreements WHERE learner_id=?" + (" AND status<>'void'" if student else ' AND copy_of IS NULL') + ' ORDER BY id DESC', (lid,)),
+    return dict(items=q("SELECT * FROM agreements WHERE learner_id=?" + (" AND status<>'void'" if student else " AND copy_of IS NULL AND COALESCE(deleted_at,'')=''") + ' ORDER BY id DESC', (lid,)),
                 files=q('SELECT * FROM agr_files WHERE learner_id=? ORDER BY id DESC', (lid,)), status=STATUS)
 
 
@@ -449,9 +451,9 @@ def new_count():
     return sum(1 for a in q("SELECT branch FROM agreements WHERE status='signed' AND COALESCE(seen_at,'')=''") if cls.branch_ok(a['branch']))
 
 
-def get_or_404(aid):
+def get_or_404(aid, deleted=False):
     a = q1('SELECT * FROM agreements WHERE id=?', (aid,))
-    if not a:
+    if not a or bool(a['deleted_at']) != deleted:
         abort(404)
     if not cls.branch_ok(a['branch']):
         l = cls.learner(a['learner_id']) if a['learner_id'] else None
@@ -536,7 +538,7 @@ def agreements():
             return redirect(url_for('cls.agreements'))
         return _create()
     link_all()
-    tab = request.args.get('tab') if request.args.get('tab') in ('open', 'new', 'signed', 'void') else ''
+    tab = request.args.get('tab') if request.args.get('tab') in ('open', 'new', 'signed', 'void', 'deleted') else ''
     kw = request.args.get('q', '').strip()[:50]
     rows = [a for a in q('SELECT a.*, l.name AS lname, l.branch AS lbranch FROM agreements a LEFT JOIN learners l ON l.id=a.learner_id ORDER BY a.id DESC')
             if cls.branch_ok(a['branch']) or (a['lbranch'] and cls.branch_ok(a['lbranch']))]
@@ -550,10 +552,13 @@ def agreements():
             and (not f['d1'] or day(a) >= f['d1']) and (not f['d2'] or day(a) <= f['d2'])]
     if kw:
         rows = [a for a in rows if norm(kw) in norm(a['name'] + a['email'] + a['title'] + (a['lname'] or '')) or (re.sub(r'\D', '', kw) and re.sub(r'\D', '', kw) in re.sub(r'\D', '', a['phone']))]
+    gone = [a for a in rows if a['deleted_at']]
+    rows = [a for a in rows if not a['deleted_at']]
     n = {s: sum(a['status'] == s for a in rows) for s in STATUS}
+    n['deleted'] = len(gone)
     is_new = lambda a: a['status'] == 'signed' and not a['seen_at']
     n['new'] = sum(map(is_new, rows))
-    rows = [a for a in rows if (is_new(a) if tab == 'new' else a['status'] == tab if tab else a['status'] != 'void')]
+    rows = gone if tab == 'deleted' else [a for a in rows if (is_new(a) if tab == 'new' else a['status'] == tab if tab else a['status'] != 'void')]
     keep = {k: v for k, v in dict(f, q=kw).items() if v}
     pre = cls.learner(request.args.get('learner', type=int) or 0)
     if pre and not cls.branch_ok(pre['branch']):
@@ -711,6 +716,43 @@ def _plan_action(a, act):
     else:
         _flash_record(record(aid) if a['learner_id'] else ('none', '已選擇班別，歸入學員後自動錄入'))
     return back
+
+
+def _back_to_list():
+    return redirect(url_for('cls.agreements', **{k: request.args[k] for k in ('tab', 'q', 'branch', 'title', 'link', 'd1', 'd2') if request.args.get(k)}) + '#list')
+
+
+@cls.bp.route('/admin/classes/agreements/<int:aid>/delete', methods=['POST'])
+@staff_only
+def agreement_delete(aid):
+    """刪除（2026-12-24 使用者要求）：移到「已刪除」，可以復原；退回重簽留底的舊版本一起移走。"""
+    a = get_or_404(aid)
+    with Tx() as c:
+        c.execute("UPDATE agreements SET old_status=status, status='void', deleted_at=?, deleted_by=? WHERE (id=? OR copy_of=?) AND COALESCE(deleted_at,'')=''",
+                  (now_str(), who(), aid, aid))
+        if a['learner_id']:
+            log(c, a['learner_id'], '協議書', f"刪除線上協議書「{a['title']}」")
+    admin.log_action('協議書：刪除', f"{a['name']}：{a['title']}")
+    flash(f"已刪除 {a['name']} 的協議書，簽署連結不能再使用；需要時可於「已刪除」復原", 'ok')
+    rec = _load(a['plan_rec'])
+    if rec and not rec.get('dup'):
+        flash('先前已錄入學員資料的方案與堂數不會移除，如需移除請至學員頁調整', 'warn')
+    return _back_to_list()
+
+
+@cls.bp.route('/admin/classes/agreements/<int:aid>/restore', methods=['POST'])
+@staff_only
+def agreement_restore(aid):
+    a = get_or_404(aid, deleted=True)
+    with Tx() as c:
+        # 留底版本只復原和這一份同時刪除的，之前單獨刪除的不動
+        c.execute("UPDATE agreements SET status=old_status, old_status='', deleted_at='', deleted_by='' WHERE id=? OR (copy_of=? AND deleted_at=?)",
+                  (aid, aid, a['deleted_at']))
+        if a['learner_id']:
+            log(c, a['learner_id'], '協議書', f"復原線上協議書「{a['title']}」")
+    admin.log_action('協議書：復原', f"{a['name']}：{a['title']}")
+    flash(f"已復原 {a['name']} 的協議書", 'ok')
+    return _back_to_list()
 
 
 @cls.bp.route('/admin/classes/agreements/<int:aid>/save', methods=['POST'])

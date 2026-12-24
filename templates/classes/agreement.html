@@ -55,7 +55,8 @@
     <div class="cx-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><form method="post" style="display:contents">{{ m.csrf() }}
         {% if a.status == 'signed' %}<button class="cx-btn" name="action" value="reopen" onclick="return confirm('退回重簽？學生需重新簽名，原簽署版本會留存')">退回重簽</button>{% endif %}
         <button class="cx-btn danger" name="action" value="void" onclick="return confirm('作廢此協議書？作廢後連結不能再使用')">作廢</button></form>
-        <span class="cx-muted">{% if a.status == 'signed' %}已簽署的內容不能直接修改；需要更正時請退回重簽。{% else %}建立錯誤時可作廢。{% endif %}</span></div>
+        <form method="post" style="display:inline" action="{{ url_for('cls.agreement_delete', aid=a.id) }}">{{ m.csrf() }}<button class="cx-btn danger" onclick="return confirm('刪除此協議書？刪除後連結不能再使用，可於「已刪除」復原')">刪除</button></form>
+        <span class="cx-muted">{% if a.status == 'signed' %}已簽署的內容不能直接修改；需要更正時請退回重簽。{% else %}建立錯誤時可作廢或刪除。{% endif %}</span></div>
     {% endif %}
 </div>
 {% endblock %}
