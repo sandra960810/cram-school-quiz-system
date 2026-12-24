@@ -50,7 +50,7 @@
         <div class="cx-card">
             <h2>{{ icon('wrench') }} 請假與狀態</h2>
             <div class="grid">
-                <div><label class="f">學生線上請假</label>{% if c.timed %}<span class="cx-muted">時間制方案一律開放，一次最少 {{ c.leave_min }} 天，核准後結束日延後請假天數</span>{% else %}<label style="font-weight:normal"><input type="checkbox" name="can_leave" value="1" {{ 'checked' if c.can_leave }}> 開放學生申請請假</label>{% endif %}</div>
+                <div><label class="f">學生線上請假</label>{% if c.leave_always %}<span class="cx-muted">依時間計算的方案一律開放，一次最少 {{ c.leave_min }} 天，核准後結束日延後請假天數</span>{% else %}<label style="font-weight:normal"><input type="checkbox" name="can_leave" value="1" {{ 'checked' if c.can_leave }}> 開放學生申請請假</label>{% endif %}</div>
                 <div><label class="f">一次請假最多幾天</label><input type="text" inputmode="numeric" name="leave_max" value="{{ c.leave_max or '' }}" placeholder="{{ leave_default }}"></div>
                 <div><label class="f">方案狀態</label><select name="active"><option value="1" {{ 'selected' if c.active }}>使用中</option><option value="0" {{ 'selected' if not c.active }}>停用</option></select></div>
             </div>

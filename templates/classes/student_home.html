@@ -41,7 +41,7 @@
     </section>
     {# 請假一律顯示（2026-12-16 使用者要求「學生端也要有」）；方案未開放請假時說明請洽櫃台 #}
     <section class="cx-card sa-pane" id="leave">
-        <h2>{{ icon('clipboard') }} 請假（暫停方案）</h2>
+        <h2>{{ icon('clipboard') }} 申請請假（暫停方案）</h2>
         {% if can_leave %}<p class="cx-muted" style="margin-top:0">長期無法上課（出國、生病）時申請，櫃台核准後方案結束日會延後請假天數。<b>{% if leave_min > 1 %}一次最少 {{ leave_min }} 天、最多 {{ leave_max }} 天{% else %}一次最多 {{ leave_max }} 天{% endif %}</b>。單堂缺課請改用雲端補課。</p>
         <form method="post" action="{{ url_for('cls.apply_leave', student_id=student.id) }}" class="cx-inline"><input type="hidden" name="csrf" value="{{ cls_csrf() }}">
             <label class="cx-muted">從<input type="date" name="start" required></label><label class="cx-muted">到<input type="date" name="end" required></label>

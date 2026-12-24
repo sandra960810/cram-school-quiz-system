@@ -35,7 +35,7 @@
         <a class="pl-r {{ 'off' if not p.active }}" href="{{ url_for('cls.plan_edit', plan_id=p.id) }}">
             <span class="c-n"><b>{{ p.name }}</b>{% if not grp %} <span class="cx-chip">{{ p.grp }}</span>{% endif %}{% if not p.active %} <span class="cx-chip">已停用</span>{% endif %}</span>
             <span class="c-s">{% for n, qv in p.subjects %}<span class="cx-chip">{{ n }}{{ ' 不限' if qv is none }}</span>{% endfor %}</span>
-            <span class="c-d">{{ ('%d 個月' % p.months) if p.months else (('%d 天' % p.days) if p.days else '不限期') }}{% if p.timed %}<small>時間制・請假 {{ p.leave[0] }}～{{ p.leave[1] }} 天</small>{% elif p.can_leave %}<small>可請假 {{ p.leave[1] }} 天</small>{% endif %}</span>
+            <span class="c-d">{{ ('%d 個月' % p.months) if p.months else (('%d 天' % p.days) if p.days else '不限期') }}{% if p.leave[0] %}<small>{{ '時間制・' if p.timed }}請假 {{ p.leave[1] }}～{{ p.leave_max or p.leave[2] }} 天</small>{% elif p.can_leave %}<small>可請假 {{ p.leave_max or p.leave[2] }} 天</small>{% endif %}</span>
             <span class="c-t">{{ '%d 堂' % p.total if p.total is not none else '不限' }}</span>
             <span class="c-u">{{ p.users }} 位<i>學員</i></span>
             <span class="c-a">{{ icon('chevron') }}</span>
