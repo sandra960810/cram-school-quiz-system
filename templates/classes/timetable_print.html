@@ -43,7 +43,7 @@
     @media print { .bar { display: none; } body { margin: 0; } .sheet + .sheet { margin-top: 0; } @page { size: A4 landscape; margin: 8mm; } }
 </style></head>
 <body>
-<div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.timetable') }}')">返回</button><button onclick="window.print()">列印</button>
+<div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.timetable') }}')">返回</button><button onclick="window.print()">列印</button>{% if sheets %}<button type="button" id="pdf">下載 PDF</button>{% endif %}
     <span>{% if branch %}{{ branch }}課表{% else %}全部校區，每個校區一頁{% endif %}・僅列進行中與未開課的課程</span></div>
 {% for sh in sheets %}
 <section class="sheet cp{{ campus_tone(sh.name) }}">
@@ -78,5 +78,8 @@
     <div class="foot">教室與線上會議室於「課表管理 › 點選課程 › 修改課程 › 上課方式」設定。</div>
 </section>
 {% else %}<p class="none">目前沒有可列印的課程。</p>{% endfor %}
-<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
+{% if not request.args.get('pdf') %}<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>{% endif %}
+<script src="{{ url_for('static', filename='writing_export.js') }}?v=2"></script>
+<script src="{{ url_for('static', filename='sheet_pdf.js') }}"></script>
+<script>SheetPdf.init({ button: 'pdf', pages: '.sheet', name: {{ ('週課表_%s_%s.pdf' % (branch or '全部校區', printed[:10]))|tojson }}, margin: 8, landscape: true, auto: {{ 'true' if request.args.get('pdf') else 'false' }} });</script>
 </body></html>

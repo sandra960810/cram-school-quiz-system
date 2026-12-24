@@ -57,7 +57,7 @@
 <div class="bar"><button type="button" onclick="location.href='{{ url_for('cls.my_classes', student_id=student.id) }}'">返回</button><button onclick="window.print()">列印</button>
     <a class="mo" href="{{ url_for('cls.my_month_print', student_id=student.id, month=prev) }}">‹ 上個月</a><a class="mo" href="{{ url_for('cls.my_month_print', student_id=student.id, month=nxt) }}">下個月 ›</a>
 {% else %}
-<div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.month_page', branch=branch, month=month_key) }}')">返回</button><button onclick="window.print()">列印</button>{% endif %}
+<div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.month_page', branch=branch, month=month_key) }}')">返回</button><button onclick="window.print()">列印</button><button type="button" id="pdf">下載 PDF</button>{% endif %}
     <span>{{ branch }}・{{ ym[0] }} 年 {{ ym[1] }} 月</span></div>
 {% set is_on = branch == online %}
 {% set en = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
@@ -133,7 +133,12 @@
         s.dataset.z = z.toFixed(3);
     }
     fill();
-    window.addEventListener('load', function () { fill();{% if not student_view %} setTimeout(function () { window.print(); }, 300);{% endif %} });
+    window.addEventListener('load', function () { fill();{% if not student_view and not request.args.get('pdf') %} setTimeout(function () { window.print(); }, 300);{% endif %} });
 })();
 </script>
+{% if not student_view %}
+<script src="{{ url_for('static', filename='writing_export.js') }}?v=2"></script>
+<script src="{{ url_for('static', filename='sheet_pdf.js') }}"></script>
+<script>SheetPdf.init({ button: 'pdf', pages: '#page', name: {{ ('月課表_%s_%s.pdf' % (branch, month_key))|tojson }}, margin: 7, auto: {{ 'true' if request.args.get('pdf') else 'false' }} });</script>
+{% endif %}
 </body></html>

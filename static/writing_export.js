@@ -160,8 +160,9 @@ window.WritingExport = (function () {
         pages.forEach((c, i) => {
             const pageId = 3 + i * 3, contId = pageId + 1, imgId = pageId + 2;
             const jpg = dataUrlBytes(c.toDataURL('image/jpeg', 0.92));
-            const content = enc.encode('q 595 0 0 842 0 0 cm /Im0 Do Q');
-            obj(pageId, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contId} 0 R >>`);
+            const [w, h] = c.width > c.height ? [842, 595] : [595, 842];      // 橫的畫面用 A4 橫向（課表匯出也用這支）
+            const content = enc.encode(`q ${w} 0 0 ${h} 0 0 cm /Im0 Do Q`);
+            obj(pageId, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contId} 0 R >>`);
             obj(contId, `<< /Length ${content.length} >>`, content);
             obj(imgId, `<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
         });
@@ -184,5 +185,5 @@ window.WritingExport = (function () {
         bind('exportPng', exportPng);
     }
 
-    return { init, renderPages, buildPdf, exportPdf, exportPng };
+    return { init, renderPages, buildPdf, download, exportPdf, exportPng };
 })();

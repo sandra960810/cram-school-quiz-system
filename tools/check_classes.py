@@ -1922,6 +1922,37 @@ _b = body(amy.get(f'/admin/classes/month?branch=線上&month={_ym}&print=1'))
 check('Zoom A' in _b and '台北站前</span> A 教室' in _b, '列印線上月課表：標出 Zoom 會議室與同步的實體校區教室')
 check('444 555 6666' not in _b and '密碼' not in _b and '線上會議室' not in _b
       and '444 555 6666' not in body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&print=1')), '列印月課表不印會議 ID 與密碼')
+# 匯出成檔案（2026-12-24 使用者要求「課表要可以匯出成檔案供儲存」）
+import io as _io
+from openpyxl import load_workbook as _lw
+_xl = lambda r_: _lw(_io.BytesIO(r_.data))
+_txt = lambda wb_: '\n'.join(str(c.value) for ws_ in wb_ for row_ in ws_.iter_rows() for c in row_ if c.value is not None)
+_b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}'))
+check(all(x in _b for x in ('月課表 Excel', '月課表 PDF', '週課表 Excel', '週課表 PDF')), '課表頁有匯出選單')
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET book=? WHERE id=?', ('=1+1', c_conv))
+r = amy.get(f'/admin/classes/month/export?branch=台北站前校&month={_ym}')
+_x = _txt(_xl(r))
+check(r.status_code == 200 and 'attachment' in r.headers['Content-Disposition'] and '測試會話' in _x and 'Unit 3-1' in _x
+      and 'A 教室' in _x and '12/27 多益模考' in _x, '月課表 Excel：有課程、教室、進度與本月公告')
+check('=1+1' in _x and all(c.data_type != 'f' for row_ in _xl(r).active.iter_rows() for c in row_), '月課表 Excel：「=」開頭的文字不會變成公式')
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET book=? WHERE id=?', (_was['book'], c_conv))
+_x2 = _txt(_xl(amy.get(f'/admin/classes/month/export?branch=線上&month={_ym}')))
+check('Zoom A' in _x2 and '台北站前 A 教室' in _x2, '線上月課表 Excel：標出 Zoom 會議室與同步的實體教室')
+r = amy.get('/admin/classes/timetable/export?branch=台北站前校')
+_x3 = _txt(_xl(r))
+check(r.status_code == 200 and '測試會話' in _x3 and 'A 教室' in _x3 and '同步線上' in _x3, '週課表 Excel：有課程、教室與同步線上會議室')
+_wb = _xl(amy.get('/admin/classes/timetable/export'))
+check(len(_wb.sheetnames) >= 2, '週課表 Excel 不指定校區：每個校區一張工作表')
+check(not any('444 555 6666' in x or '密碼' in x or 'zoom.us' in x for x in (_x, _x2, _x3, _txt(_wb))), '匯出的課表沒有會議 ID、密碼與連結')
+check(amy.get('/admin/classes/month/export?branch=不存在').status_code == 404 and amy.get('/admin/classes/timetable/export?branch=不存在').status_code == 404, '匯出不存在的校區 404')
+check(kate.get('/admin/classes/month/export?branch=台北站前校').status_code == 302 and kate.get('/admin/classes/timetable/export').status_code == 302
+      and app.test_client().get('/admin/classes/month/export?branch=台北站前校').status_code == 302, '教師與未登入的人不能匯出')
+_b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&print=1&pdf=1'))
+check('sheet_pdf.js' in _b and 'auto: true' in _b and 'setTimeout(function () { window.print' not in _b, '月課表 PDF：直接下載、不跳列印')
+_b = body(amy.get('/admin/classes/timetable/print?branch=台北站前校&pdf=1'))
+check('sheet_pdf.js' in _b and 'auto: true' in _b and 'setTimeout(function () { window.print' not in _b, '週課表 PDF：直接下載、不跳列印')
 # 進度自動往後填（2026-12-24 使用者要求像 Excel）：畫面上原本是空白、別人已先填的格子不能蓋掉
 _fill = lambda text, was: amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北站前校', 'month': _ym, 'course_id': c_conv, 'day': _day.isoformat(),
                                    'text': text, 'was': was}, headers={'X-Requested-With': 'fetch'}).get_json()
