@@ -867,6 +867,38 @@ print('雲端課程（依科目、第幾回；每回第一次觀看扣 1 堂）'
 import io  # noqa: E402
 classes.unit_dir = lambda: os.makedirs(os.path.join(tmp, 'class_files'), exist_ok=True) or os.path.join(tmp, 'class_files')
 classes.cloud_dir = lambda: os.makedirs(os.path.join(tmp, 'cloud_videos'), exist_ok=True) or os.path.join(tmp, 'cloud_videos')
+# 雲端硬碟影片存入系統：不連網，換掉 _drive_open（DRIVE 是硬碟上的檔案：代碼 → (檔名, 內容)；沒有的回登入頁）
+DRIVE, _dlog = {}, []
+
+
+class _DR(io.BytesIO):
+    def __init__(self, data, status=200, **h):
+        super().__init__(data)
+        self.status, self.headers = status, {k.replace('_', '-'): v for k, v in h.items()}
+
+
+def _drive_fake(url, start=0):
+    k = classes.drive_id(url)
+    _dlog.append((k, start))
+    if k not in DRIVE:
+        return _DR(b'<html>Sign in</html>', Content_Type='text/html; charset=utf-8')
+    name, data = DRIVE[k]
+    cut = data[start:start + 3000] if len(_dlog) < 100 else data[start:]      # 每次只給一段就斷線：檢查接續下載
+    return _DR(cut, 206 if start else 200, Content_Type='video/mp4', Content_Length=str(len(data) - start),
+               Content_Disposition=f'attachment; filename="{name}"'.encode().decode('latin-1'))
+
+
+def _drive_wait(vid):
+    import time as _tm
+    for _i in range(200):
+        r = q1('SELECT * FROM cloud_videos WHERE id=?', (vid,))
+        if not (r['pull'] or '').startswith('ing:'):
+            return r
+        _tm.sleep(.05)
+    return r
+
+
+classes._drive_open = _drive_fake
 check(amy.get('/admin/classes/cloud').status_code == 200, '工作人員開雲端課程後台')
 r = ro.get('/admin/classes/cloud')
 check(r.status_code == 200 and 'name="action" value="add"' not in body(r), '唯讀人員看得到、沒有新增表單')
@@ -1097,10 +1129,58 @@ _b = _cut(t0='5:23', t1='48:10')
 check(_t() == (323, 2890) and '播放 5:23～48:10' in _b, '後台設定從 5:23 播到 48:10')
 _b = body(stu.get(f"/classes/{st_id}/cloud/{v1['id']}"))
 check('data-t0="323"' in _b and 'data-t1="2890"' in _b, '學生端播放器只播那一段')
-check('須晚於' in _cut(t0='9:00', t1='5:00') and '這種格式' in _cut(t0='九分') and '只有 YouTube' in _cut(t0='5', url='https://drive.google.com/file/d/abcdefghijklmnopqrstuvwx/view')
+check('須晚於' in _cut(t0='9:00', t1='5:00') and '這種格式' in _cut(t0='九分') and '只有 YouTube' in _cut(t0='5', url='https://example.com/a')
       and _t() == (323, 2890), '時間不合理、不能裁切的連結擋下，原設定保留')
 _cut()
 check(_t() == (0, 0), '清空時間＝播整支')
+
+# 雲端硬碟影片存入系統（2026-12-24 使用者要求雲端硬碟的影片也能剪輯、試看、防複製）
+import time as _time  # noqa: E402
+_dk, _durl = 'DRIVEabcdefghijklmnopq', 'https://drive.google.com/file/d/DRIVEabcdefghijklmnopq/view?usp=sharing'
+_data = bytes(range(256)) * 40
+_real_sleep, _time.sleep = _time.sleep, lambda s: _real_sleep(min(s, .02))
+DRIVE[_dk] = ('第一課 錄影.mp4', _data)
+check([classes.drive_id(x) for x in (_durl, f'https://drive.google.com/open?id={_dk}', f'https://drive.google.com/file/u/1/d/{_dk}/view', 'https://drive.google.com/drive/folders/' + _dk)] == [_dk, _dk, _dk, None],
+      '各種雲端硬碟影片連結都認得，資料夾不算')
+_nv = lambda: q1('SELECT * FROM cloud_videos ORDER BY id DESC LIMIT 1')
+_dadd = lambda **kw: body(amy.post('/admin/classes/cloud', data=dict(dict(csrf='tok-amy', action='add', ptype='video', series_id=v1['series_id'], title='硬碟影片', url=_durl), **kw), follow_redirects=True))
+_b = _dadd(t0='0:05')
+_dv = _drive_wait(_nv()['id'])
+check('存入系統' in _b and _dv['kind'] == 'file' and _dv['fname'] == '第一課 錄影.mp4' and _dv['size'] == len(_data) and _dv['src'] == _durl and _dv['t0'] == 5
+      and open(os.path.join(classes.cloud_dir(), _dv['file']), 'rb').read() == _data, '貼雲端硬碟連結：影片存入系統，斷線會接著下載、內容一致，保留起訖設定')
+check(amy.get(f"/admin/classes/cloud/{_dv['id']}/cut").status_code == 200, '存入後可以剪輯')
+_b = body(stu.get(f"/classes/{st_id}/cloud/{_dv['id']}"))
+check('data-preview="240"' in _b and 'cp-wm' in _b and 'drive.google' not in _b, '學生端：可試看、有浮水印，頁面上沒有雲端硬碟連結')
+_r = stu.get(f"/classes/{st_id}/cloud/{_dv['id']}/file", headers={'Range': 'bytes=100-'})
+check(_r.status_code == 206 and _r.data == _data[100:], '影片可以從中間開始播')
+_big = os.path.join(classes.cloud_dir(), _dv['file'])
+open(_big, 'ab').write(b'\0' * (9 << 20))
+_r = stu.get(f"/classes/{st_id}/cloud/{_dv['id']}/file", headers={'Range': 'bytes=0-'})
+check(_r.status_code == 206 and len(_r.data) == 4 << 20 and _r.headers['Content-Range'].endswith('/%d' % (len(_data) + (9 << 20))), '影片分段給，不會一個人占住一條連線')
+_dadd(url='https://drive.google.com/file/d/PRIVATEabcdefghijklmnop/view')
+_pv = _drive_wait(_nv()['id'])
+check(_pv['kind'] == 'link' and '知道連結的任何人' in _pv['pull'] and '重試' in body(amy.get(f"/admin/classes/cloud?series={v1['series_id']}")), '沒有開共用：說明原因，可以重試')
+DRIVE['PRIVATEabcdefghijklmnop'] = ('第二課.mov', _data)
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='drive_pull', id=_pv['id']))
+check(_drive_wait(_pv['id'])['kind'] == 'file', '開共用後按重試就存入')
+DRIVE['WORDabcdefghijklmnopqrs'] = ('講義.docx', _data)
+_dadd(url='https://drive.google.com/file/d/WORDabcdefghijklmnopqrs/view')
+check('不是可播放的影片檔' in _drive_wait(_nv()['id'])['pull'], '不是影片的檔案不存入')
+check('資料夾' in _dadd(url='https://drive.google.com/drive/folders/' + _dk), '資料夾連結擋下')
+with classes.Tx() as c:
+    c.execute("UPDATE cloud_videos SET kind='link', url=?, pull='ing:stopped' WHERE id=?", (_durl, _pv['id']))
+_b = body(stu.get(f"/classes/{st_id}/cloud/{_pv['id']}"))
+_n1 = q1('SELECT COUNT(*) n FROM cloud_views')['n']
+stu.post(f"/classes/{st_id}/cloud/{_pv['id']}", data=dict(csrf='tok-stu'))
+check('影片準備中' in _b and q1('SELECT COUNT(*) n FROM cloud_views')['n'] == _n1, '存入途中學生看到「影片準備中」，不扣堂')
+classes._.pop('pulls_checked')
+amy.get('/admin/classes/cloud')
+check(_drive_wait(_pv['id'])['kind'] == 'file', '網站重啟後接著存入')
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='edit', id=_dv['id'], series_id=v1['series_id'], ep=_dv['ep'], title='硬碟影片', url='https://youtu.be/zyxwvutsrqp'))
+check(not os.path.exists(_big) and not q1('SELECT src FROM cloud_videos WHERE id=?', (_dv['id'],))['src'], '改貼 YouTube 連結後，系統裡的影片檔刪除，不占空間')
+with classes.Tx() as c:
+    c.execute("DELETE FROM cloud_videos WHERE title='硬碟影片'")
+_time.sleep = _real_sleep
 
 # 後台剪輯頁（2026-12-23 使用者要求「做一個類剪輯系統在後台」）
 _ec = f"/admin/classes/cloud/{v1['id']}/cut"

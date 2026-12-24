@@ -261,6 +261,10 @@ def init_db():
         if 'cuts' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_videos)')}:
             # 剪輯頁剪掉的中間段落（JSON，影片秒數 [[起, 訖], …]，學生播放時自動跳過；2026-12-23 使用者要求後台做剪輯工具）
             c.execute("ALTER TABLE cloud_videos ADD COLUMN cuts TEXT DEFAULT ''")
+        if 'pull' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_videos)')}:
+            # 雲端硬碟影片存入系統（2026-12-24）：pull＝「ing:暫存檔名」存入中、「err:原因」失敗、空白＝沒有；src＝原本的硬碟連結
+            c.execute("ALTER TABLE cloud_videos ADD COLUMN pull TEXT DEFAULT ''")
+            c.execute("ALTER TABLE cloud_videos ADD COLUMN src TEXT DEFAULT ''")
         for r in c.execute('SELECT DISTINCT subject_id FROM cloud_videos WHERE series_id IS NULL AND subject_id IS NOT NULL').fetchall():
             # 以前上架、還沒分課程的影片：每個科目自動建一門同名的課程
             c.execute('UPDATE cloud_videos SET series_id=? WHERE series_id IS NULL AND subject_id=?', (default_series(c, r[0]), r[0]))
@@ -4289,7 +4293,7 @@ def cuts_of(v):
 
 
 def can_cut(v):
-    """能不能剪輯：上傳的影片檔、YouTube 單支影片（整個清單、雲端硬碟的播放器控制不到時間）。"""
+    """能不能剪輯：系統裡的影片檔（含由雲端硬碟存入的）、YouTube 單支影片（整個清單、雲端硬碟的播放器控制不到時間）。"""
     return v['kind'] == 'file' or bool(youtube_id(v['url']))
 
 
@@ -4316,8 +4320,168 @@ def watermark_of(student, l=None):
 
 
 def drive_id(url):
-    m = re.search(r'drive\.google\.com/(?:file/d/|open\?id=)([A-Za-z0-9_-]{20,})', url or '')
+    m = re.search(r'drive\.google\.com/(?:file/(?:u/\d+/)?d/|(?:open|uc)\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{20,})', url or '')
     return m.group(1) if m else None
+
+
+# ---- 雲端硬碟影片存入系統（2026-12-24 使用者要求雲端硬碟的影片也能剪輯、試看、防複製、不受播放次數限制）----
+# 雲端硬碟自己的播放器控制不到時間、會露出連結、太多人看會被 Google 暫停播放；所以貼硬碟連結時，
+# 主機在背景把影片存一份到 instance/cloud_videos，完成後單元變成影片檔（kind='file'），剪輯、試看、浮水印都照影片檔的做法。
+DRIVE_MAX_GB = 5          # 一支影片的上限
+DISK_KEEP_GB = 6          # 主機至少保留的空間（資料庫、備份要用），不夠就不存入
+_pull_lock, _pull_live = threading.Lock(), {}      # 一次只存一支；_pull_live：暫存檔名 → [已存, 總大小]
+
+
+class PullError(Exception):
+    pass
+
+
+def _drive_open(url, start=0):
+    """向雲端硬碟要影片檔（start＞0 從那裡接著下載）。網路只在這裡，檢查程式換掉它。"""
+    from urllib.request import Request, urlopen
+    rk = re.search(r'[?&]resourcekey=([\w-]+)', url)
+    u = f'https://drive.usercontent.google.com/download?id={drive_id(url)}&export=download&confirm=t' + (f'&resourcekey={rk.group(1)}' if rk else '')
+    h = {'User-Agent': 'Mozilla/5.0'}
+    if start:
+        h['Range'] = f'bytes={start}-'
+    return urlopen(Request(u, headers=h), timeout=60)
+
+
+def _drive_name(resp):
+    from urllib.parse import unquote
+    cd = resp.headers.get('Content-Disposition') or ''
+    m = re.search(r"filename\*=UTF-8''([^;]+)", cd)
+    if m:
+        return os.path.basename(unquote(m.group(1)))[:200]
+    m = re.search(r'filename="([^"]*)"', cd)
+    if not m:
+        return ''
+    try:
+        return os.path.basename(m.group(1).encode('latin-1').decode('utf-8'))[:200]
+    except UnicodeError:
+        return os.path.basename(m.group(1))[:200]
+
+
+def _drive_save(url, tok):
+    """把雲端硬碟的影片存成暫存檔 tok.part，回 (原始檔名, 大小)。中斷會從斷掉的地方接著下載。"""
+    import shutil
+    import time
+    from urllib.error import HTTPError
+    path = os.path.join(cloud_dir(), tok + '.part')
+    share = '無法讀取影片：請將雲端硬碟的共用設為「知道連結的任何人」，並允許檢視者下載'
+    name, total, fails = '', 0, 0
+    while True:
+        got = os.path.getsize(path) if os.path.exists(path) else 0
+        try:
+            with _drive_open(url, got) as resp:
+                if 'text/html' in (resp.headers.get('Content-Type') or ''):
+                    raise PullError('Google 暫時限制這支影片的下載次數，請於 24 小時後再試' if b'uota' in resp.read(200000) else share)
+                if got and resp.status != 206:
+                    got = 0
+                name = _drive_name(resp) or name
+                if os.path.splitext(name)[1].lower() not in CLOUD_EXT:
+                    raise PullError(f'「{name}」不是可播放的影片檔，只接受 mp4、m4v、webm、mov')
+                total = got + int(resp.headers.get('Content-Length') or 0)
+                if total > DRIVE_MAX_GB << 30:
+                    raise PullError(f'影片超過 {DRIVE_MAX_GB} GB，請先壓縮或分成幾支')
+                if shutil.disk_usage(cloud_dir()).free - (total - got) < DISK_KEEP_GB << 30:
+                    raise PullError('主機空間不足，無法存入這支影片')
+                with open(path, 'ab' if got else 'wb') as f:
+                    while True:
+                        b = resp.read(1 << 20)
+                        if not b:
+                            break
+                        f.write(b)
+                        got += len(b)
+                        _pull_live[tok] = [got, total]
+                        if got > DRIVE_MAX_GB << 30:
+                            raise PullError(f'影片超過 {DRIVE_MAX_GB} GB，請先壓縮或分成幾支')
+            if got and got >= total:
+                return name, got
+        except HTTPError as e:
+            if e.code == 416:      # 暫存檔對不上：重新下載
+                os.remove(path)
+            elif e.code in (401, 403, 404):
+                raise PullError(share)
+        except OSError:
+            pass
+        fails += 1
+        if fails > 5:
+            raise PullError('下載中斷，請按「重試」')
+        time.sleep(min(30, 3 * fails))
+
+
+def _drive_pull(vid, url, tok):
+    path = os.path.join(cloud_dir(), tok + '.part')
+    fname = err = ''
+    try:
+        with _pull_lock:
+            if not q1_bg('SELECT 1 FROM cloud_videos WHERE id=? AND pull=?', (vid, 'ing:' + tok)):
+                raise PullError('')      # 排隊時連結已被換掉
+            name, size = _drive_save(url, tok)
+        fname = tok + os.path.splitext(name)[1].lower()
+        os.replace(path, os.path.join(cloud_dir(), fname))
+        with Tx() as c:
+            n = c.execute("UPDATE cloud_videos SET kind='file', file=?, size=?, fname=?, src=url, url='', pull='' WHERE id=? AND pull=?",
+                          (fname, size, name, vid, 'ing:' + tok)).rowcount
+        if not n:      # 存入途中連結已被換掉
+            os.remove(os.path.join(cloud_dir(), fname))
+    except Exception as e:
+        err = str(e) if isinstance(e, PullError) else '存入失敗，請按「重試」'
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        with Tx() as c:
+            c.execute('UPDATE cloud_videos SET pull=? WHERE id=? AND pull=?', ('err:' + err, vid, 'ing:' + tok))
+    finally:
+        _pull_live.pop(tok, None)
+
+
+def q1_bg(sql, args=()):
+    """背景執行緒用的查詢（沒有網頁請求可以掛連線）。"""
+    with Tx() as c:
+        return c.execute(sql, args).fetchone()
+
+
+def drive_pull_start(vid, url, tok=None):
+    """開始在背景把這個單元的雲端硬碟影片存入系統（tok：網站重啟後接著存同一個暫存檔）。"""
+    tok = tok or secrets.token_hex(12)
+    _pull_live[tok] = [0, 0]
+    with Tx() as c:
+        c.execute('UPDATE cloud_videos SET pull=? WHERE id=?', ('ing:' + tok, vid))
+    threading.Thread(target=_drive_pull, args=(vid, url, tok), daemon=True).start()
+
+
+def pull_state(v):
+    """存入狀態：None＝沒有；{'ing': True, 'text': …} 存入中；{'ing': False, 'text': 原因} 失敗。"""
+    p = v['pull'] or ''
+    if p.startswith('err:'):
+        return dict(ing=False, text=p[4:])
+    if not p.startswith('ing:'):
+        return None
+    got, total = _pull_live.get(p[4:], (0, 0))
+    return dict(ing=True, text=f'{got * 100 // total}%（{total / 1048576:.0f} MB）' if total else '排隊中')
+
+
+def drop_video_file(fname, vid):
+    """單元不再使用的影片檔刪掉；同一個影片檔剪成好幾個單元時，還有別的單元在用就不能刪。"""
+    if fname and not q1('SELECT 1 FROM cloud_videos WHERE file=? AND id<>?', (fname, vid)):
+        try:
+            os.remove(os.path.join(cloud_dir(), os.path.basename(fname)))
+        except OSError:
+            pass
+
+
+@bp.before_app_request
+def _resume_pulls():
+    # 更新網站會中斷存入：重啟後第一次有人開網站時接著存
+    if _.get('pulls_checked'):
+        return
+    _['pulls_checked'] = True
+    for v in q("SELECT id, url, pull FROM cloud_videos WHERE pull LIKE 'ing:%'"):
+        if v['pull'][4:] not in _pull_live:
+            drive_pull_start(v['id'], v['url'], v['pull'][4:])
 
 
 def embed_of(v):
@@ -4752,7 +4916,7 @@ def cloud_admin():
     return render_template('classes/cloud_admin.html', vids=vids, views=views, subjects=subjects(True), series=series, cur=cur,
                            groups=series_groups(series), cats=cats, nxt=nxt, cover_max=COVER_MAX_MB,
                            library=handout_library(), lib=lib, teacher_names=[t['name'] for t in teachers(True)],
-                           embed_of=embed_of, tc=fmt_tc, can_cut=can_cut, cuts_of=cuts_of, hours=CLOUD_HOURS, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT), search_text=video_search_text,
+                           embed_of=embed_of, tc=fmt_tc, can_cut=can_cut, cuts_of=cuts_of, pull_state=pull_state, drive_id=drive_id, hours=CLOUD_HOURS, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT), search_text=video_search_text,
                            unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
 
 
@@ -4826,7 +4990,8 @@ def _cloud_admin_post():
         is_file = bool(up and up.filename) or (not url and old and old['kind'] == 'file')
         bad = ('開始、結束時間請寫成 5:23 或 1:05:23 這種格式' if t0 is None or t1 is None else
                '結束時間須晚於開始時間' if t1 and t1 <= t0 else
-               '只有 YouTube 單支影片與上傳的影片檔能設定開始、結束時間' if (t0 or t1) and not is_file and not youtube_id(url) else '')
+               '這是雲端硬碟資料夾的連結，請改貼單一影片的連結' if re.search(r'drive\.google\.com/.*folders/', url) else
+               '只有 YouTube 單支影片與 Google 雲端硬碟的影片能設定開始、結束時間' if (t0 or t1) and not is_file and not youtube_id(url) and not drive_id(url) else '')
         if bad:
             flash(bad, 'warn')
             return redirect(url_for('cls.cloud_admin', series=ser_id or ''))
@@ -4841,12 +5006,6 @@ def _cloud_admin_post():
             up.save(path)
             size = os.path.getsize(path)
             kind = 'file'
-            # 同一個影片檔剪成好幾個單元時，還有別的單元在用就不能刪
-            if old and old['file'] and old['file'] != fname and not q1('SELECT 1 FROM cloud_videos WHERE file=? AND id<>?', (old['file'], vid)):
-                try:
-                    os.remove(os.path.join(cloud_dir(), old['file']))
-                except OSError:
-                    pass
         elif url:
             if not re.match(r'^https://', url):
                 flash('影片連結須以 https:// 開頭', 'warn')
@@ -4881,7 +5040,10 @@ def _cloud_admin_post():
                 if draft:
                     c.execute('UPDATE cloud_videos SET active=0, draft=1 WHERE id=?', (vid,))
             # 剪輯頁剪掉的段落：影片沒換就保留（只留在新起訖範圍內的），換了影片就清掉
-            same = old and kind == old['kind'] and (fname == old['file'] if kind == 'file' else youtube_id(url) and youtube_id(url) == youtube_id(old['url']))
+            vkey = lambda u: youtube_id(u) or drive_id(u)
+            same = old and kind == old['kind'] and (fname == old['file'] if kind == 'file' else vkey(url) and vkey(url) == vkey(old['url']))
+            if old and not same:
+                c.execute("UPDATE cloud_videos SET pull='', src='' WHERE id=?", (vid,))
             cuts = clip_cuts(cuts_of(old), t0, t1) if same else []
             c.execute('UPDATE cloud_videos SET t0=?, t1=?, cuts=? WHERE id=?', (t0, t1, json.dumps(cuts) if cuts else '', vid))
             gone = _drop_handouts(c, vid, fm.getlist('drop_handout', type=int)) + _add_handouts(c, vid, new)
@@ -4889,7 +5051,15 @@ def _cloud_admin_post():
             if old and old['series_id'] and old['series_id'] != ser_id:
                 sort_series(c, old['series_id'])
         _rm_handout_files(gone)
+        if old and not same:
+            drop_video_file(old['file'], vid)
+        pulling = kind == 'link' and drive_id(url) and not same
+        if pulling:
+            drive_pull_start(vid, url)
         admin.log_action('排課系統：雲端課程' + ('修改' if old else '新增'), f'課程 {ser_id} 科目 {sid} 第 {ep} 單元 {title}')
+        if pulling:
+            flash('已儲存，正在將雲端硬碟的影片存入系統，進度顯示在單元旁；' + ('完成後請按「剪輯」，再上架' if draft else '完成後學生即可觀看，也可以剪輯'), 'ok')
+            return redirect(url_for('cls.cloud_admin', series=ser_id) + f'#u{vid}')
         if draft:
             flash('已新增，尚未上架，學生看不到。剪輯完成後請按「儲存並上架」', 'ok')
             if can_cut(_video_or_404(vid, active_only=False)):
@@ -4998,6 +5168,13 @@ def _cloud_admin_post():
             c.execute('UPDATE cloud_videos SET active=1-active, draft=0 WHERE id=?', (vid,))
         admin.log_action('排課系統：雲端課程上架／下架', str(vid))
         return redirect(url_for('cls.cloud_admin', series=fm.get('series_id', '')) + f'#u{vid}')
+    elif act == 'drive_pull':
+        # 以前貼的雲端硬碟影片存入系統，或失敗後重試
+        v = _video_or_404(fm.get('id', type=int), active_only=False)
+        if v['kind'] == 'link' and drive_id(v['url']) and not (v['pull'] or '').startswith('ing:'):
+            drive_pull_start(v['id'], v['url'])
+            admin.log_action('排課系統：雲端硬碟影片存入系統', f"單元 {v['id']}")
+        return redirect(url_for('cls.cloud_admin', series=v['series_id'] or '') + f"#u{v['id']}")
     elif act == 'publish_drafts':
         # 這門課尚未上架的單元一次全部上架（自己按「下架」的不動）
         ser_id = fm.get('series_id', type=int)
@@ -5088,6 +5265,13 @@ def cloud_guess():
     return jsonify(subject_id=sid, ep=ep or nxt, title=title)
 
 
+@bp.route('/admin/classes/cloud/pulls')
+@staff_only
+def cloud_pulls():
+    """雲端硬碟影片存入進度：後台單元清單每幾秒來問一次。"""
+    return jsonify({r['id']: pull_state(r) for r in q("SELECT id, pull FROM cloud_videos WHERE COALESCE(pull,'')<>''")})
+
+
 @bp.before_app_request
 def _cloud_upload_limit():
     # 影片檔比一般表單大很多：只有雲端課程上傳放寬上限
@@ -5109,7 +5293,7 @@ def cloud_cut(vid):
     存成一個單元（刪掉的段落播放時跳過），或每一段各存成一個單元。影片本身不會被改，隨時可以重剪。"""
     v = _video_or_404(vid, active_only=False)
     if not can_cut(v):
-        flash('只有 YouTube 單支影片與上傳的影片檔能剪輯', 'warn')
+        flash('影片正在存入系統，完成後即可剪輯' if (v['pull'] or '').startswith('ing:') else '只有 YouTube 單支影片與存入系統的影片能剪輯', 'warn')
         return redirect(url_for('cls.cloud_admin', series=v['series_id'] or ''))
     if request.method == 'GET':
         return render_template('classes/cloud_cut.html', v=v, cuts=cuts_of(v), yt=youtube_id(v['url']) if v['kind'] == 'link' else '',
@@ -5140,8 +5324,8 @@ def cloud_cut(vid):
                 if i == 0:
                     c.execute("UPDATE cloud_videos SET t0=?, t1=?, cuts='', title=? WHERE id=?", (t0, t1, title, vid))
                     continue
-                nid = c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, fname, series_id, teacher, active, draft, t0, t1, created_at, created_by) '
-                                'SELECT subject_id, ep+?, ?, note, kind, url, file, size, fname, series_id, teacher, active, draft, ?, ?, ?, ? FROM cloud_videos WHERE id=?',
+                nid = c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, fname, src, series_id, teacher, active, draft, t0, t1, created_at, created_by) '
+                                'SELECT subject_id, ep+?, ?, note, kind, url, file, size, fname, src, series_id, teacher, active, draft, ?, ?, ?, ? FROM cloud_videos WHERE id=?',
                                 (i, title, t0, t1, now_str(), who(), vid)).lastrowid
                 # 已經為整支影片扣過堂、還在 48 小時內的學員：分出來的單元同樣看到原本的期限，不再扣一次
                 for r in c.execute('SELECT * FROM cloud_views WHERE video_id=?', (vid,)).fetchall():
@@ -5176,6 +5360,11 @@ def _send_video(v):
     if not os.path.exists(path):
         abort(404)
     ext = os.path.splitext(path)[1].lower()
+    # 播放器要「從這裡到最後」時一次只給 4 MB，看完再要下一段：否則每個觀看的人從頭到尾占住一條連線，
+    # 主機只有 16 條，十幾個人同時看影片整個網站就會停住
+    m = re.fullmatch(r'bytes=(\d+)-', request.headers.get('Range', ''))
+    if m:
+        request.environ['HTTP_RANGE'] = f'bytes={m.group(1)}-{int(m.group(1)) + (4 << 20) - 1}'
     resp = send_file(path, mimetype=CLOUD_EXT.get(ext, 'video/mp4'), conditional=True, max_age=0)
     resp.headers['Cache-Control'] = 'private, no-store'
     resp.headers['Content-Disposition'] = 'inline'
@@ -5672,6 +5861,8 @@ def cloud_watch_page(student_id, vid):
     student = _student_or_404(student_id)
     l, v = _student_video(student, vid)
     if request.method == 'POST':
+        if (v['pull'] or '').startswith('ing:'):      # 影片還在存入系統：不扣堂
+            return redirect(url_for('cls.cloud_watch_page', student_id=student_id, vid=vid))
         if student.status == 'demo':
             flash('測試帳號僅供瀏覽。', 'warn')
             return redirect(url_for('cls.cloud_watch_page', student_id=student_id, vid=vid))
