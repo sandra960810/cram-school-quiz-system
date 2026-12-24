@@ -1,0 +1,237 @@
+"""檢查線上協議書・權益書（agreements.py，2026-12-24 使用者要求）。
+
+用法：python tools/check_agreements.py
+
+資料庫、帳號檔、加密金鑰、上傳檔案都用暫存資料夾，不會動到真的資料。檢查：
+範本內容與空格、內文清理（script、事件屬性擋掉）、建立與填寫、改內文、簽署（必填、未滿 18 歲、假簽名、內容更新過、重複送出）、
+個資加密、簽署後連結不再顯示內容、自動歸入學員（姓名＋手機或電子郵件，兩位符合時不自動）、退回重簽留底、作廢、
+上傳權益書（種類、加密、列印）、學生端查看與開關、別的學生看不到、唯讀與教師權限、校區限制、csrf。
+"""
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+os.chdir(ROOT)
+tmp = tempfile.mkdtemp(prefix='agr_check_')
+if os.path.exists('instance/quiz.db'):
+    shutil.copy('instance/quiz.db', os.path.join(tmp, 'quiz.db'))
+os.environ['QUIZ_DB_URI'] = 'sqlite:///' + os.path.join(tmp, 'quiz.db').replace('\\', '/')
+
+import classes  # noqa: E402
+_real = classes.register
+
+
+def _reg(a, d, deps):
+    classes.db_path = lambda: os.path.join(tmp, 'classes.db')
+    _real(a, d, deps)
+
+
+classes.register = _reg
+
+import app as site  # noqa: E402
+import admin  # noqa: E402
+import agreements as ag  # noqa: E402
+import staff_hr  # noqa: E402
+from cryptography.fernet import Fernet  # noqa: E402
+from werkzeug.security import generate_password_hash  # noqa: E402
+
+key = Fernet(Fernet.generate_key())
+staff_hr.fernet = lambda: key
+ag.file_dir = lambda: tmp
+admin._admin_file = lambda: os.path.join(tmp, 'admin.json')
+admin.log_action = lambda action, target='': None
+app = site.app
+app.config['TESTING'] = True
+fails = []
+
+
+def check(ok, what):
+    print(('  ✓ ' if ok else '  ✗ ') + what)
+    if not ok:
+        fails.append(what)
+
+
+def user(role, name, **kw):
+    return dict(name=name, role=role, password_hash=generate_password_hash('x' * 10), active=True, version='v-' + name,
+                must_change=False, created_at='2026-12-01', last_login='', **kw)
+
+
+with open(os.path.join(tmp, 'admin.json'), 'w', encoding='utf-8') as f:
+    json.dump({'users': {'boss': user('admin', 'boss', owner=True), 'amy': user('staff', 'amy'), 'ro': user('viewer', 'ro'),
+                         'tea': user('teacher', 'tea'), 'hsin': user('staff', 'hsin', student_campuses=['新竹'])}}, f)
+with classes.Tx() as c:
+    for k in ('open', 'staff_open'):
+        c.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', (k, '1'))
+
+
+def staff(name):
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s['admin_user'], s['admin'], s['admin_csrf'], s['admin_at'] = name, 'v-' + name, 'tok', time.time()
+    return c
+
+
+boss, amy, ro, tea, hsin, anon = [staff(n) for n in ('boss', 'amy', 'ro', 'tea', 'hsin')] + [app.test_client()]
+P = '/admin/classes/agreements'
+TPE = next(b['name'] for b in classes.branches() if classes.campus_of(b['name']) == '台北')
+PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+row = lambda i: classes.q1('SELECT * FROM agreements WHERE id=?', (i,))
+
+print('範本與內文')
+t = classes.q1('SELECT * FROM agr_templates')
+fs = ag.fields_of(t['body'])
+check(t['body'].count('class="pg"') == 3 and '[[' not in t['body'] and len({f['id'] for f in fs}) == len(fs), f'三頁範本已匯入，{len(fs)} 個空格代號不重複')
+check(ag.clean(t['body']) == t['body'], '重複清理內容不變')
+x = ag.clean('<p onclick="a()" style="x">甲<script>alert(1)</script><img src=x onerror=a()><b>乙</b><span class="f" data-t="sign" data-who="o" data-label=\'a"><i>\'>x</span><a href="javascript:1">丙</a>')
+check('script' not in x and 'on' not in x.split('<span')[0] and 'href' not in x and 'data-who="s"' in x and len(ag.fields_of(x)) == 1 and x.endswith('</p>'), '內文只留允許的標籤，簽名一定是學生')
+check('<i>' not in ag.render(x, {}, 'sign').replace('<i></i>', ''), '空格名稱有跳脫')
+
+print('後台')
+check(amy.get(P).status_code == 200 and ro.get(P).status_code == 200, '工作人員、唯讀人員打得開清單')
+check(anon.get(P).status_code == 302 and tea.get(P).status_code == 302, '沒登入、教師看不到')
+new = dict(csrf='tok', template=t['id'], branch=TPE, name='測試甲', phone='0912-345-678', email='A@example.com')
+check(ro.post(P, data=new).status_code == 403 and amy.post(P, data=dict(new, csrf='x')).status_code == 400, '唯讀與沒有 csrf 不能建立')
+r = amy.post(P, data=new)
+aid = int(r.location.rsplit('/', 1)[1])
+a = row(aid)
+U, S = f'{P}/{aid}', f"/agreement/{a['token']}"
+html = amy.get(U).get_data(as_text=True)
+check(a['email'] == 'a@example.com' and S in html and '0912-345-678' in html, '建立後有簽署連結，手機已代填')
+check(hsin.get(U).status_code == 404 and a['token'] not in hsin.get(P).get_data(as_text=True), '別校區的帳號看不到')
+of = next(f for f in fs if f['who'] == 'o' and f['t'] == 'date')
+save = lambda c, i, **kw: c.post(f'{P}/{i}/save', data=dict(csrf='tok', payload=json.dumps(kw)))
+check(save(amy, aid, rev=1, values={of['id']: '2026-12-24', 'zzz': '1'}).json['ok'], '儲存櫃台欄位')
+check(save(amy, aid, rev=1, values={}).status_code == 409, '別人改過就不能蓋掉')
+check('115年12月24日' in anon.get(S).get_data(as_text=True) and 'zzz' not in ag.data_of(row(aid))['v'], '學生看得到櫃台填的日期（民國年），不收不存在的欄位')
+body2 = row(aid)['body'].replace('非常開心', '這份改過內文，非常開心')
+check(save(amy, aid, rev=2, body=body2).json['ok'] and '這份改過內文' in anon.get(S).get_data(as_text=True)
+      and '這份改過內文' not in classes.q1('SELECT body FROM agr_templates')['body'], '可以只改這一份的內文')
+check(save(amy, aid, rev=3, body='<p>沒有簽名處</p>').status_code == 400, '刪光簽名處擋下')
+check(ag.data_of(row(aid))['v'].get(of['id']) == '2026-12-24', '改內文後填過的欄位還在')
+
+print('學生簽署')
+fs = ag.fields_of(row(aid)['body'])
+vals = {f['id']: {'text': '測試甲', 'area': 'x', 'date': '2026-12-24', 'check': '1'}.get(f['t'], '') for f in fs if f['who'] == 's' and f['req'] == '1'}
+for f in fs:
+    if f['key'] in ('phone', 'id_no') and f['id'] in vals:
+        vals[f['id']] = {'phone': '0912345678', 'id_no': 'A123456789'}[f['key']]
+signs = {f['id']: PNG for f in fs if f['t'] == 'sign' and f['req'] == '1'}
+good = dict(rev=3, values=dict(vals, **{of['id']: '2030-01-01'}), signs=signs, email='a@example.com', minor=False, agree=True)
+stu = app.test_client()
+page = stu.get(S)
+check(page.headers['Cache-Control'].endswith('no-store') and 'noindex' in page.headers['X-Robots-Tag'], '簽署頁不快取、不收錄')
+check(page.get_data(as_text=True).count('data-t="sign"') == sum(f['t'] == 'sign' for f in fs), '每個簽名處都有按鈕')
+post = lambda **kw: stu.post(S, json=dict(good, **kw))
+check(post(signs={}).status_code == 400 and post(values={}).status_code == 400 and post(agree=False).status_code == 400 and post(email='x').status_code == 400, '少簽名、少填、沒勾同意、信箱不對都擋下')
+check(post(signs={k: 'data:image/png;base64,AAAA' for k in signs}).status_code == 400, '不是圖片的簽名不收')
+check(post(minor=True).status_code == 400, '未滿 18 歲要有法定代理人資料')
+check(post(rev=1).status_code == 409, '內容更新過要重新整理')
+lid = None
+with classes.Tx() as c:
+    ins = lambda n, p, e, st='active': c.execute("INSERT INTO learners (name, phone, email, branch, status) VALUES (?,?,?,?,?)", (n, p, e, TPE, st)).lastrowid
+    other = ins('測試乙', '0912345678', '')
+check(post().json['ok'], '填齊後送出成功')
+a, d = row(aid), ag.data_of(row(aid))
+check(a['status'] == 'signed' and a['digest'] and d['v'][of['id']] == '2026-12-24', '狀態已簽署，學生不能改櫃台欄位')
+check(any(d['v'].get(f['id']) == classes.today().isoformat() for f in fs if f['t'] == 'signdate'), '簽署日期自動帶入')
+check('A123456789' not in a['data'] and 'image/png' not in a['data'], '填寫內容與簽名加密存放')
+check(post().status_code == 409, '不能重複送出')
+check(ag.data_of(a) and save(amy, aid, rev=a['rev'], values={}).status_code == 409, '已簽署不能再修改')
+check('A123456789' in stu.get(S + '?print=1').get_data(as_text=True) and 'A123456789' not in anon.get(S + '?print=1').get_data(as_text=True), '簽完只有同一個瀏覽器看得到內容')
+check(a['learner_id'] is None, '只有手機相同、姓名不同不會自動歸入')
+check('新收到' in amy.get(P).get_data(as_text=True) and '新收到已簽署的協議書' in amy.get('/admin/').get_data(as_text=True), '後台顯示新收到')
+check('測試甲' in amy.get(U + '/print').get_data(as_text=True) and amy.get(U).status_code == 200, '後台可列印')
+check(row(aid)['seen_at'], '看過後不再標新收到')
+
+print('自動歸入學員')
+with app.app_context():
+    from app import Student, db
+    s1 = Student(token='agr-t1', name='測試甲', email='a@example.com', phone='0912345678', status='active', campus='台北', password_hash='x')
+    s2 = Student(token='agr-t2', name='別人', email='b@example.com', status='active', campus='台北', password_hash='x')
+    db.session.add_all([s1, s2])
+    db.session.commit()
+    sid, sid2 = s1.id, s2.id
+with classes.Tx() as c:
+    lid = ins('測試 甲', '+886 912 345 678', 'a@example.com')
+lp = f'/admin/classes/learner/{lid}'
+h = amy.get(lp).get_data(as_text=True)
+check(row(aid)['learner_id'] == lid and 'id="agreements"' in h and U in h, '學員資料建立後自動帶入學員資訊')
+check(classes.q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='協議書'", (lid,)) is not None, '異動紀錄有記')
+
+
+def student(i):
+    import accounts
+    c = app.test_client()
+    with app.app_context():
+        tag = accounts.pw_tag(db.session.get(Student, i))
+    with c.session_transaction() as ss:
+        ss['student_id'], ss['student_pw'] = i, tag
+    return c
+
+
+up = lambda name, raw=b'%PDF-1.4 x': amy.post(lp + '/agreement-file', data=dict(csrf='tok', file=(io.BytesIO(raw), name)), content_type='multipart/form-data')
+up('權益書.pdf')
+up('bad.html')
+up('空.pdf', b'')
+fl = classes.q('SELECT * FROM agr_files')
+check(len(fl) == 1 and b'%PDF' not in open(os.path.join(tmp, fl[0]['file']), 'rb').read(), '上傳權益書：只收允許的種類，檔案加密')
+F = f"/admin/classes/agreement-file/{fl[0]['id']}"
+check(amy.get(F).data.startswith(b'%PDF') and '列印' in amy.get(F + '?print=1').get_data(as_text=True) and hsin.get(F).status_code == 404, '可查看、列印，別校區不行')
+
+print('學生端')
+me, him = student(sid), student(sid2)
+PROF, MINE, MF = f'/classes/{sid}/profile', f'/classes/{sid}/agreement/{aid}', f"/classes/{sid}/agreement-file/{fl[0]['id']}"
+h = me.get(PROF).get_data(as_text=True)
+check('id="agreements"' in h and MINE in h and MF in h and '權益書.pdf' in h, '個人資料有協議書分頁，列出協議書與權益書')
+check('A123456789' in me.get(MINE).get_data(as_text=True) and me.get(MF).data.startswith(b'%PDF'), '學生可查看、列印')
+check(him.get(MINE).status_code == 302 and him.get(f'/classes/{sid2}/agreement/{aid}').status_code == 404
+      and him.get(f"/classes/{sid2}/agreement-file/{fl[0]['id']}").status_code == 404 and anon.get(MINE).status_code == 302, '別的學生、沒登入看不到')
+check(amy.post(P, data=dict(csrf='tok', action='hide')).status_code == 403 and ag.student_visible(), '只有管理者能切換學生端顯示')
+boss.post(P, data=dict(csrf='tok', action='hide'))
+h = me.get(PROF).get_data(as_text=True)
+check('id="agreements"' not in h and '協議書' not in h and '基本資料' in h and me.get(MINE).status_code == 404 and me.get(MF).status_code == 404, '開關關閉：學生端看不到，網址也打不開')
+check(amy.get(lp).status_code == 200 and amy.get(U).status_code == 200 and '個人資料 → 協議書' not in stu.get(S).get_data(as_text=True), '開關關閉：後台與簽署連結照常')
+boss.post(P, data=dict(csrf='tok', action='show'))
+check(me.get(MINE).status_code == 200, '開關開啟後恢復')
+check(app.test_client().get('/dashboard/1').status_code == app.test_client().get('/dashboard/1').status_code == 200, '主管分享連結 /dashboard/1 照常')
+
+print('退回重簽、作廢、從學員頁建立')
+amy.post(U, data=dict(csrf='tok', action='reopen'))
+old = classes.q1('SELECT * FROM agreements WHERE copy_of=?', (aid,))
+check(row(aid)['status'] == 'open' and row(aid)['token'] == a['token'] and not ag.data_of(row(aid))['s'] and old['status'] == 'void'
+      and ag.data_of(old)['s'] and old['digest'] == a['digest'], '退回重簽：同一連結重簽，原簽署版本留底')
+check(anon.get(S).status_code == 200 and f'/agreement/{old["token"]}' not in amy.get(lp).get_data(as_text=True), '留底版本不混進學員資訊')
+amy.post(U, data=dict(csrf='tok', action='void'))
+check('已失效' in anon.get(S).get_data(as_text=True) and stu.post(S, json=good).status_code == 404 and MINE not in me.get(PROF).get_data(as_text=True), '作廢後連結失效')
+r = amy.post(P, data=dict(new, learner=lid))
+i2 = int(r.location.rsplit('/', 1)[1])
+check(row(i2)['learner_id'] == lid and row(i2)['token'] in me.get(PROF).get_data(as_text=True), '從學員頁建立直接歸入，學生端可點選簽名')
+with classes.Tx() as c:
+    ins('雙胞', '0955555555', ''), ins('雙胞', '0955555555', '')
+i3 = int(amy.post(P, data=dict(new, name='雙胞', phone='0955555555', email='')).location.rsplit('/', 1)[1])
+amy.get(P)
+check(row(i3)['learner_id'] is None and amy.get(f'{P}/{i3}').get_data(as_text=True).count('歸入 雙胞') == 2, '有兩位符合時不自動，由工作人員指定')
+amy.post(f'{P}/{i3}', data=dict(csrf='tok', action='link', learner=other))
+check(row(i3)['learner_id'] == other, '手動指定學員')
+
+print('範本')
+T = f"{P}/template/{t['id']}"
+check(amy.get(T).status_code == 200 and ro.get(P + '/9999').status_code == 404, '範本修改頁打得開')
+r = amy.post(T, data=dict(csrf='tok', payload=json.dumps(dict(rev=t['updated_at'], name='新名稱', body=t['body'].replace('非常開心', '範本改過')))))
+check(r.json['ok'] and '範本改過' in classes.q1('SELECT body FROM agr_templates')['body'] and '範本改過' not in row(i3)['body'], '改範本不影響已建立的協議書')
+check(amy.post(T, data=dict(csrf='tok', payload=json.dumps(dict(rev='x', name='a', body=t['body'])))).status_code == 409, '範本被別人改過會提醒')
+amy.post(T, data=dict(csrf='tok', action='copy'))
+check(classes.q1('SELECT COUNT(*) n FROM agr_templates')['n'] == 2, '可複製成其他校區的範本')
+amy.post(lp + '/agreement-file', data=dict(csrf='tok', delete=fl[0]['id']))
+check(not os.path.exists(os.path.join(tmp, fl[0]['file'])) and me.get(MF).status_code == 404, '刪除權益書檔案')
+
+shutil.rmtree(tmp, ignore_errors=True)
+print()
+print('全部通過' if not fails else f'{len(fails)} 項失敗：' + '；'.join(fails))
+sys.exit(1 if fails else 0)

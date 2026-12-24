@@ -589,6 +589,21 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 示範帳號（`/dashboard/1`）自動配一個測試學員與方案，點名、名額不算進去
 - 改完必跑 `python tools/check_classes.py`（暫存資料庫，不動真的資料）
 
+## 線上協議書・權益書（agreements.py）
+
+2026-12-24 使用者要求：紙本服務契約書轉成電子版（空格可填、內文也能改），傳連結給學生線上填寫簽名，收到後自動錄進學員資訊，學生端看得到，後台可列印：
+
+- 後台「學員管理 → 線上協議書」`/admin/classes/agreements`：建立 → 填櫃台欄位（可「修改內文」只改這一份）→ 複製連結傳給學生 → 簽好後標「新收到」（側邊選單件數、首頁待辦）→ 列印。
+  已簽署的不能改，要更正按「退回重簽」（同一連結重簽，原版本作廢留底 `copy_of`）
+- **學生端顯示開關**（同一天使用者要求「學生端那邊看不看得到的開關」）：協議書頁最上方，只有管理者能切換（settings `agr_student`，預設開，`student_visible()`）；關閉時學生端「個人資料 → 協議書」與網址都看不到，後台與簽署連結不受影響
+- 範本 `agr_templates`：第一次啟動從 `agreements_seed/service_contract.html` 匯入館前分校 20260826 版（照原文逐字，紙本原有的漏字也保留），之後都在後台改，改種子檔不會影響已匯入的；其他校區用「複製成新範本」。改範本不影響已建立的協議書
+- 空格是 `<span class="f" data-…>`（種類、由誰填 o 櫃台／s 學生、必填、未滿 18 歲必填），種子檔簡寫 `[[who:type:標籤:寬度:選項]]`；內文存檔一律經過 `clean()` 白名單，不要直接把 HTML 存進去
+- 簽署頁 `/agreement/<代碼>`（不用登入，獨立藍圖 `agr`，不受排課選課開放開關影響）：橘框標出要填要簽的地方、「下一處」帶著走；簽完後連結不再顯示內容（有身分證字號），只有當下那個瀏覽器能看
+- 自動歸入學員：姓名相同且（電子郵件或手機末 9 碼）相同、只有一位符合才自動（`link_for`、`link_all`，開學員頁、學生個人資料、協議書清單、簽署完成時比對），其他由工作人員按「歸入」
+- 學員頁「協議書・權益書」卡片可上傳紙本掃描檔（`agr_files`）。填寫內容、簽名、檔案都用 `staff_hr` 的金鑰加密，檔案在 `instance/agreement_files/`（不進 git，`update.sh` 與每日備份都會備份，連同 `hr_key.txt`）
+- 列印（`agreement_print.html`）一頁內容固定一張 A4，字級自動縮到放得下
+- 改完必跑 `python tools/check_agreements.py`
+
 ## 打卡區（staff_hr.py）
 
 2026-12 使用者要求打卡區做在後台裡。**後台首頁 `/admin`（`templates/admin/hub.html`）是今日總覽**（2026-12-15 使用者說原本三個區塊入口卡片「首頁內容無意義」，入口都在側邊選單）：我的今日（打卡狀態、今天的班、前往打卡）、待辦事項（公告待簽名、請假／排班待審核、學生待校區設定／待管理者核准、工作人員待開通、諮詢名單尚未聯絡、學員請假待審核，只列有件數的、點了直接去處理）、今日員工打卡（打卡區管理者）、今日課程（看得到排課選課的人；堂數、報到人次、接下來的課，點了進點名）；教師帳號的待辦換成「上傳課程講義」。資料在 `admin.home()`，新增需要處理的事項時加進 `todos`
@@ -963,6 +978,7 @@ python tools/check_staff_approval.py     # 檢查工作人員／教師帳號申�
 python tools/check_two_step_approval.py  # 檢查學生開通流程（校區開通→管理者事後檢查）與諮詢表單校區必填
 python tools/check_classes.py            # 檢查排課選課扣課系統（點名扣堂、雲端補課、和 AI學習系統同步）
 node tools/check_smart_cut.js            # 檢查雲端課程智慧剪輯的判斷（改 static/smart_cut.js 後必跑，開發環境跑）
+python tools/check_agreements.py         # 檢查線上協議書（簽署、加密、自動歸入學員、學生端開關、權限）
 python tools/check_staff_hr.py           # 檢查打卡區（建檔、加密、GPS 打卡、公告簽名、排班審核、權限）
 python app.py                            # 開發時本機起 server（正式網站在雲端主機，部署用 deploy/update.sh）
 ```

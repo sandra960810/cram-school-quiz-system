@@ -1027,6 +1027,9 @@ def home():
             n = classes.nav_counts().get('leaves', 0)
             if n:
                 todos.append(('clipboard', '學員請假待審核', n, url_for('cls.leaves_page')))
+            n = classes.nav_counts().get('agr', 0)
+            if n:
+                todos.append(('file', '新收到已簽署的協議書', n, url_for('cls.agreements', tab='signed')))
             # 方案快到期、還有停課影響紀錄待處理（2026-12-21 使用者要求到期前由工作人員手動判斷延期）
             n = sum(1 for x in classes.stop_due_list(classes.branch_ok) if x['due'])
             if n:

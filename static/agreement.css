@@ -1,0 +1,72 @@
+/* 線上協議書（agreements.py）：內文排版（後台、學生簽署、列印共用）＋填寫與編輯畫面 */
+.agr { color: var(--ink); font-size: 15px; line-height: 1.75; }
+.agr .pg { background: #fff; border: 1px solid var(--line-strong); padding: 40px 44px; margin: 0 auto 18px; max-width: 860px; box-sizing: border-box; }
+.agr p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.agr .hd { text-align: center; margin-bottom: 10px; }
+.agr .hd h1 { font-size: 1.6em; margin: 0; letter-spacing: .12em; }
+.agr .hd h2 { font-size: 1.15em; margin: 0; }
+.agr h3.bar { background: var(--ink); color: #fff; font-size: 1em; margin: 10px 0 6px; padding: 2px 10px; width: fit-content; }
+.agr p.li { padding-left: 1.3em; text-indent: -1.3em; }
+.agr p.li * { text-indent: 0; }
+.agr p.rt { text-align: right; }
+.agr p.gap { margin-top: 10px; font-weight: bold; }
+.agr p.sg { line-height: 2.2; }
+.agr .ver { float: right; color: var(--muted); font-size: .85em; }
+.agr table { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: .93em; }
+.agr td, .agr th { border: 1px solid var(--ink-2); padding: 3px 6px; text-align: left; vertical-align: middle; font-weight: normal; }
+.agr th { background: var(--surface-2); font-weight: bold; }
+.agr th.n { white-space: nowrap; }
+.agr table.wd td, .agr table.wd th { text-align: center; padding: 3px 2px; font-size: .92em; }
+.agr table.wd th.v { width: 1.4em; }
+/* 唯讀的空格 */
+.agr .vt, .agr .vd, .agr .va { display: inline-block; border-bottom: 1px solid var(--ink); padding: 0 3px; line-height: 1.5; font-weight: bold; text-align: center; text-indent: 0; }
+.agr .va { white-space: pre-wrap; text-align: left; min-width: 8em; }
+.agr .vd.blank { font-weight: normal; }
+.agr .vd.auto { color: var(--muted); font-weight: normal; font-size: .9em; }
+.agr .vc { font-size: 1.15em; line-height: 1; }
+.agr .vs { display: inline-block; min-width: 9em; min-height: 2em; border-bottom: 1px solid var(--ink); vertical-align: middle; text-align: center; color: var(--muted); font-size: .9em; }
+.agr .vs img { height: 3em; max-width: 13em; object-fit: contain; display: block; margin: 0 auto; }
+/* 填寫 */
+.agr .fi { font: inherit; font-weight: bold; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; background: var(--brand-paper); padding: 2px 6px; margin: 1px 2px; max-width: 100%; box-sizing: border-box; text-indent: 0; vertical-align: middle; }
+.agr input.fi { display: inline-block; width: auto; min-height: 0; }
+.agr input[type=date].fi { width: 9.6em; }
+.agr textarea.fi { width: 100%; }
+.agr input[type=checkbox].fi { width: 18px; height: 18px; padding: 0; accent-color: var(--ink); }
+.agr .fi:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.agr-fill .fi.s { background: var(--brand-ai-50); border-color: var(--brand-ai-glow); }
+.agr-fill .vs.empty { background: var(--brand-ai-50); border: 1px dashed var(--brand-ai); border-radius: 6px; }
+.agr-fill table.wd .fi { padding: 2px 3px; }
+.agr-scroll { overflow-x: auto; }
+/* 後台編輯：空格顯示成標籤 */
+.agr-edit { outline: none; }
+.agr-edit .pg:focus-within { border-color: var(--accent); }
+.agr-edit span.f { display: inline-block; border: 1px solid var(--brand-gold); background: var(--brand-gold-50); border-radius: 6px; padding: 0 7px; margin: 1px 2px; font-size: .84em; line-height: 1.7; cursor: pointer; text-indent: 0; user-select: none; }
+.agr-edit span.f[data-who=s] { border-color: var(--brand-ai); background: var(--brand-ai-50); }
+.agr-edit table.wd span.f { padding: 0 3px; }
+.agr-edit span.f.on { box-shadow: 0 0 0 2px var(--ink); }
+.agr-tools { position: sticky; top: 0; z-index: 20; background: #fff; border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 12px; margin: 0 auto 12px; max-width: 860px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.agr-tools .msg { font-size: 14px; color: var(--muted); }
+.agr-tools .msg.bad { color: var(--bad-ink); font-weight: bold; }
+.agr-tools .grow { flex: 1; }
+.agr-prop { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex-basis: 100%; border-top: 1px dashed var(--line); padding-top: 8px; font-size: 14px; }
+.agr-prop[hidden] { display: none; }
+.agr-prop label { display: inline-flex; gap: 5px; align-items: center; margin: 0; }
+.agr-prop input, .agr-prop select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; margin: 0; width: auto; }
+.agr-key { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; color: var(--muted); margin: 0 auto 10px; max-width: 860px; }
+.agr-key i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 5px; border: 1px solid var(--brand-gold); background: var(--brand-gold-50); }
+.agr-key i.s { border-color: var(--brand-ai); background: var(--brand-ai-50); }
+.agr-link { display: flex; gap: 8px; flex-wrap: wrap; }
+.agr-link input { flex: 1 1 260px; font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--brand-paper); margin: 0; min-width: 0; }
+@media (max-width: 760px) {
+  .agr .pg { padding: 18px 14px; border-radius: 12px; }
+  /* 手機：標「st」的表格一格一列；課程權限的大表在自己的框裡左右滑 */
+  .agr table.st, .agr table.st tbody, .agr table.st tr, .agr table.st td, .agr table.st th { display: block; width: auto; }
+  .agr table.st td, .agr table.st th { border-width: 0 0 1px; border-color: var(--line); }
+  .agr table.st { border: 1px solid var(--line-strong); }
+  .agr table.wd { display: block; overflow-x: auto; }
+  .agr table.wd td, .agr table.wd th { min-width: 58px; }
+  .agr table.wd th.v { min-width: 1.6em; }
+  .agr .fi { font-size: 16px; }
+  .agr input[type=date].fi { width: 10.5em; }
+  .agr-tools { position: static; }
+}

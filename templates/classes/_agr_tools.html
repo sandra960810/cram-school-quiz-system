@@ -1,0 +1,20 @@
+{# 修改協議書內文的工具列（範本、單一份共用；static/agreement.js） #}
+<div class="agr-tools">
+    <b>插入</b>
+    {% for t, n in [('text', '填空'), ('date', '日期'), ('check', '勾選框'), ('sign', '簽名處')] %}<button type="button" class="cx-btn sm" data-ins="{{ t }}">＋ {{ n }}</button>{% endfor %}
+    <button type="button" class="cx-btn sm" data-cmd="bold">粗體</button>
+    <button type="button" class="cx-btn sm" data-cmd="row+">表格加一列</button>
+    <button type="button" class="cx-btn sm" data-cmd="row-">刪除此列</button>
+    <button type="button" class="cx-btn sm" data-cmd="undo">復原</button>
+    <span class="grow"></span><span class="msg" id="agr-msg" role="status">可直接點選文字修改</span>
+    <button type="button" class="cx-btn go" id="agr-save">儲存</button>
+    <div class="agr-prop" id="agr-prop" hidden>
+        <label>名稱 <input data-p="label" maxlength="40" size="16"></label>
+        <label>種類 <select data-p="t">{% for k, v in types.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+        <label>由誰填寫 <select data-p="who"><option value="o">櫃台</option><option value="s">學生</option></select></label>
+        <label>必填 <select data-p="req"><option value="">選填</option><option value="1">必填</option><option value="minor">未滿 18 歲必填</option></select></label>
+        <label>寬度 <input data-p="w" type="number" min="1" max="40" style="width:64px"> 字</label>
+        <button type="button" class="cx-btn sm danger" data-del>刪除此空格</button>
+    </div>
+</div>
+<div class="agr-key"><span><i></i>櫃台填寫</span><span><i class="s"></i>學生填寫或簽名（＊必填）</span><span>點選標籤可修改名稱、由誰填寫或刪除</span></div>

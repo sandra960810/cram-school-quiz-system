@@ -1,0 +1,144 @@
+/* 後台協議書：填寫櫃台空格、修改內文（範本與單一份共用）。#agr 上的 data-mode 是 fill 或 edit。 */
+(function () {
+    var doc = document.getElementById('agr'); if (!doc) return;
+    var mode = doc.dataset.mode, TYPES = JSON.parse(doc.dataset.types || '{}'), rev = JSON.parse(doc.dataset.rev || 'null');
+    var msg = document.getElementById('agr-msg'), save = document.getElementById('agr-save'), dirty = false, saving = null;
+
+    function say(t, bad) { if (msg) { msg.textContent = t; msg.classList.toggle('bad', !!bad); } }
+    function touch() { dirty = true; say('尚未儲存'); }
+    window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+    function payload() {
+        if (mode === 'fill') {
+            var v = {};
+            doc.querySelectorAll('.fi').forEach(function (i) { v[i.dataset.f] = i.type === 'checkbox' ? (i.checked ? '1' : '') : i.value; });
+            return {rev: rev, values: v};
+        }
+        var c = doc.cloneNode(true);
+        c.querySelectorAll('span.f').forEach(function (f) { f.textContent = ''; });
+        var nm = document.getElementById('agr-name'), p = {rev: rev, body: c.innerHTML};
+        if (nm) p.name = nm.value;
+        return p;
+    }
+    // 儲存成功回傳 true；同時按兩次只送一次
+    function store() {
+        if (saving) return saving;
+        if (!dirty) { say('內容沒有變動'); return Promise.resolve(true); }
+        var fd = new FormData(); fd.append('csrf', doc.dataset.csrf); fd.append('payload', JSON.stringify(payload()));
+        dirty = false; say('儲存中…');
+        saving = fetch(doc.dataset.save, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function (r) {
+            return r.json().catch(function () { return {ok: false, msg: '儲存失敗，請重新整理頁面（登入可能已過期）'}; });
+        }).catch(function () { return {ok: false, msg: '網路中斷，尚未儲存，請再試一次'}; }).then(function (d) {
+            saving = null;
+            if (!d.ok) { dirty = true; say(d.msg, true); return false; }
+            rev = d.rev; if (!dirty) say('已儲存'); return true;
+        });
+        return saving;
+    }
+    if (save) save.addEventListener('click', store);
+    // 換頁、列印、複製連結之前先存檔，學生看到的才是最新內容
+    document.querySelectorAll('[data-save-first]').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            if (!dirty) return;
+            e.preventDefault();
+            store().then(function (ok) { if (ok) location.href = a.href; });
+        });
+    });
+    var cp = document.getElementById('agr-copy');
+    if (cp) cp.addEventListener('click', function () {
+        var i = document.getElementById('agr-url'), t = cp.lastChild;
+        function done(ok) { t.textContent = ok ? ' 已複製' : ' 請手動複製'; setTimeout(function () { t.textContent = ' 複製連結'; }, 2500); }
+        i.select();
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(i.value).then(function () { done(true); }, function () { done(document.execCommand('copy')); });
+        else done(document.execCommand('copy'));
+        if (dirty) store();
+    });
+
+    if (mode === 'fill') {
+        doc.addEventListener('input', function (e) {
+            touch();
+            var k = e.target.dataset.key;      // 同一項資料（姓名、手機…）出現在好幾處時一起帶入
+            if (k) doc.querySelectorAll('.fi[data-key="' + k + '"]').forEach(function (o) { if (o !== e.target && (!o.value || o._auto)) { o.value = e.target.value; o._auto = true; } });
+            e.target._auto = false;
+        });
+        return;
+    }
+    if (mode !== 'edit') return;
+
+    // ---- 修改內文 ----
+    var prop = document.getElementById('agr-prop'), cur = null, last = null;
+    function paint(f) {
+        f.contentEditable = 'false';
+        f.title = (f.dataset.who === 's' ? '學生填寫：' : '櫃台填寫：') + f.dataset.label;
+        if (f.closest('table.wd')) { f.textContent = f.dataset.t === 'check' ? '☐' : '填空'; return; }      // 欄位很多的大表只放短標籤，表格才不會撐破
+        f.textContent = (f.dataset.who === 's' ? '學生・' : '櫃台・') + f.dataset.label + (f.dataset.t === 'text' ? '' : '（' + TYPES[f.dataset.t].replace('（自動）', '') + '）') + (f.dataset.req === '1' ? ' ＊' : '');
+    }
+    doc.querySelectorAll('span.f').forEach(paint);
+    try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) {}
+    document.addEventListener('selectionchange', function () {
+        var s = getSelection(); if (s.rangeCount && doc.contains(s.anchorNode)) last = s.getRangeAt(0).cloneRange();
+    });
+    doc.addEventListener('input', touch);
+    doc.addEventListener('paste', function (e) {      // 只貼文字，不帶 Word、網頁的格式
+        e.preventDefault();
+        document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+    });
+    doc.addEventListener('drop', function (e) { e.preventDefault(); });
+
+    function pick(f) {
+        if (cur) cur.classList.remove('on');
+        cur = f; prop.hidden = !f;
+        if (!f) return;
+        f.classList.add('on');
+        prop.querySelectorAll('[data-p]').forEach(function (i) { i.value = f.dataset[i.dataset.p]; });
+        lock();
+    }
+    function lock() {      // 簽名與簽署日期一定是學生
+        var t = cur.dataset.t, s = t === 'sign' || t === 'signdate', who = prop.querySelector('[data-p=who]');
+        if (s) { cur.dataset.who = 's'; who.value = 's'; }
+        who.disabled = s;
+        prop.querySelector('[data-p=req]').disabled = cur.dataset.who === 'o' || t === 'signdate';
+        prop.querySelector('[data-p=w]').parentNode.style.display = t === 'text' ? '' : 'none';
+    }
+    doc.addEventListener('click', function (e) { pick(e.target.closest('span.f')); });
+    prop.addEventListener('input', function (e) {
+        var p = e.target.dataset.p; if (!cur || !p) return;
+        cur.dataset[p] = p === 'label' ? (e.target.value || TYPES[cur.dataset.t]) : e.target.value;
+        if (cur.dataset.who === 'o') { cur.dataset.req = ''; prop.querySelector('[data-p=req]').value = ''; }
+        lock(); paint(cur); touch();
+    });
+    prop.querySelector('[data-del]').addEventListener('click', function () { if (cur) { cur.remove(); pick(null); touch(); } });
+
+    function here() { return last && doc.contains(last.startContainer) ? last : null; }
+    document.querySelectorAll('[data-ins]').forEach(function (b) {
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () {
+            var r = here(), box = r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode);
+            if (!r || !box.closest('.pg')) return say('請先在內文點選要插入的位置', true);
+            var host = box.closest('span.f'), f = document.createElement('span'), t = b.dataset.ins;
+            f.className = 'f';
+            Object.assign(f.dataset, {f: '', t: t, who: t === 'sign' ? 's' : 'o', req: t === 'sign' ? '1' : '', key: '', w: '6', label: TYPES[t]});
+            if (host) host.after(f); else { r.collapse(false); r.insertNode(f); }
+            paint(f);
+            pick(f); touch(); say('已插入，請設定名稱與由誰填寫');
+        });
+    });
+    document.querySelectorAll('[data-cmd]').forEach(function (b) {
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () {
+            var c = b.dataset.cmd, r = here(), n = r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode);
+            if (c === 'undo' || c === 'bold') { document.execCommand(c); return touch(); }
+            var tr = n && n.closest('tr');
+            if (!tr || !doc.contains(tr)) return say('請先點選表格中的某一列', true);
+            if (tr.querySelector('[rowspan]')) return say('這一列有合併儲存格，不能增刪，請選下一列', true);
+            var joined = tr.closest('table').querySelector('[rowspan]');
+            if (c === 'row+') {
+                var x = tr.cloneNode(true);
+                x.querySelectorAll('span.f').forEach(function (f) { f.dataset.f = ''; f.classList.remove('on'); });
+                tr.after(x); if (joined) joined.rowSpan++;
+            } else { if (cur && tr.contains(cur)) pick(null); tr.remove(); if (joined) joined.rowSpan--; }
+            touch();
+        });
+    });
+    var nm = document.getElementById('agr-name'); if (nm) nm.addEventListener('input', touch);
+})();

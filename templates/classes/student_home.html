@@ -30,7 +30,7 @@
     {% if not l %}
     <div class="cx-empty">{{ icon('calendar') }}<br>尚未找到您的上課資料。<br>櫃台建立您的學員資料（使用與本系統相同的電子郵件 {{ student.email or '' }}）後，此處會顯示您的方案、剩餘堂數與課表，也可以自己選課與改看雲端補課。<br>如有疑問請洽櫃台。</div>
     {% elif page == 'profile' %}
-    {{ sa.seg([('plans', '方案', cards|length), ('hist', '扣課紀錄', none), ('leave', '請假', none), ('me', '基本資料', none)]|select|list) }}
+    {{ sa.seg([('plans', '方案', cards|length), ('hist', '扣課紀錄', none), ('leave', '請假', none)] + ([('agreements', '協議書', none)] if agr_visible() else []) + [('me', '基本資料', none)]) }}
     {{ sa.wallet(cards, detail=True) }}
     <section class="cx-card sa-pane" id="hist">
         <h2>{{ icon('check-circle') }} 扣課紀錄 <span class="r cx-muted">最近 30 筆</span></h2>
@@ -50,6 +50,14 @@
         {% else %}<p class="cx-muted" style="margin-top:0">長期無法上課（出國、生病）可申請請假，核准後方案結束日延後請假天數。<b>您目前的方案尚未開放線上申請請假</b>，如有需要請洽櫃台，櫃台可為您的方案開放請假。單堂缺課請改用雲端補課。</p>{% endif %}
         {% if leaves %}<ul class="cx-log" style="margin-top:10px">{% for lv in leaves %}<li><time>{{ lv.start[5:] }}～{{ lv.end[5:] }}</time><span>{{ leave_status[lv.status] }}{% if lv.reply %}<br><span class="cx-muted">{{ lv.reply }}</span>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
     </section>
+    {% if agr_visible() %}{% set ag = agr_of(l, true) %}
+    <section class="cx-card sa-pane" id="agreements">
+        <h2>{{ icon('file') }} 協議書・權益書</h2>
+        {% if ag['items'] or ag.files %}<ul class="cx-log">{% for a in ag['items'] %}<li><time>{{ (a.signed_at or a.created_at)[:10] }}</time><span style="flex:1">{{ a.title }} <span class="cx-chip {{ 'ok' if a.status == 'signed' else 'warn' }}">{{ ag.status[a.status] }}</span></span>
+            {% if a.status == 'signed' %}<a class="cx-btn sm" href="{{ url_for('cls.my_agreement_print', student_id=student.id, aid=a.id) }}">查看・列印</a>{% else %}<a class="cx-btn sm go" href="{{ url_for('agr.sign', token=a.token) }}">填寫並簽名</a>{% endif %}</li>{% endfor %}
+            {% for f in ag.files %}<li><time>{{ f.created_at[:10] }}</time><span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ f.name }}</span><a class="cx-btn sm" href="{{ url_for('cls.my_agreement_file', student_id=student.id, fid=f.id) }}">查看</a></li>{% endfor %}</ul>
+        {% else %}<p class="cx-muted">尚無協議書。如您已線上簽署，請洽櫃台確認姓名、手機或電子郵件是否與學員資料相同。</p>{% endif %}
+    </section>{% endif %}
     <section class="cx-card sa-pane" id="me">
         <h2>{{ icon('user') }} 基本資料</h2>
         <table class="cx-table">

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ a.title if a.status == 'open' else '線上協議書' }}｜驅勢英日韓</title>
+    {% with og_title='線上協議書｜驅勢英日韓', og_desc='請閱讀內容、填寫資料並線上簽名。' %}{% include '_og.html' %}{% endwith %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='agreement.css') }}">
+    <style>
+        body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.7; padding: 0 0 calc(96px + env(safe-area-inset-bottom)); }
+        [hidden] { display: none !important; }
+        .top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--line); font-weight: bold; }
+        .top img { height: 34px; }
+        .sheet { max-width: 860px; margin: 0 auto; padding: 16px 12px; box-sizing: border-box; }
+        .box { background: #fff; border-radius: 14px; box-shadow: var(--edge); padding: 18px; margin-bottom: 16px; }
+        .box h2 { margin: 0 0 6px; font-size: 19px; }
+        .box p { margin: 0 0 8px; }
+        .mut { color: var(--muted-strong); font-size: 15px; }
+        .box input[type=email] { width: 100%; box-sizing: border-box; font: inherit; padding: 11px 12px; border: 1px solid var(--line-strong); border-radius: 10px; }
+        .ck { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; cursor: pointer; }
+        .ck input { width: 22px; height: 22px; flex: none; margin: 2px 0 0; accent-color: var(--ink); }
+        .b { font: inherit; font-weight: bold; padding: 11px 20px; border-radius: 999px; border: 1px solid var(--line-strong); background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; margin: 0 0 6px; }
+        .dock .b, dialog .b { margin: 0; }
+        .b.go { background: var(--cta); border-color: var(--cta); }
+        .b[disabled] { opacity: .5; }
+        /* 需要學生填寫、簽名的地方：淺底橘框，完成後變綠 */
+        .agr .fi.s { background: var(--warn-50); border: 2px solid var(--cta); scroll-margin: 120px; }
+        .agr .fi.s.ok { background: var(--ok-50); border-color: var(--ok-300); }
+        .agr .fs { font: inherit; font-weight: bold; min-width: 9.5em; min-height: 48px; padding: 4px 12px; margin: 3px 2px; border: 2px dashed var(--warn); border-radius: 10px; background: var(--warn-50); color: var(--warn-ink); cursor: pointer; vertical-align: middle; text-indent: 0; scroll-margin: 120px; }
+        .agr .fs.done { border: 2px solid var(--ok-300); background: var(--ok-50); }
+        .agr .fs img { height: 44px; max-width: 170px; object-fit: contain; display: block; margin: 0 auto; }
+        .agr .hot { outline: 3px solid var(--accent); outline-offset: 2px; }
+        .agr .off { opacity: .45; }
+        @media (max-width: 760px) { .agr { font-size: 16px; } .agr .fi.s:not([type=checkbox]) { min-height: 44px; } }
+        .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #fff; border-top: 1px solid var(--line-strong); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+        .dock > div { max-width: 860px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+        .dock .st { flex: 1; font-weight: bold; }
+        .err { color: var(--bad-ink); font-weight: bold; }
+        dialog { border: 0; border-radius: 16px; box-shadow: var(--edge-pop); padding: 16px; width: min(94vw, 620px); box-sizing: border-box; color: var(--ink); }
+        dialog::backdrop { background: rgba(20,20,20,.5); }
+        dialog h2 { margin: 0; font-size: 18px; }
+        #pad { display: block; width: 100%; height: 220px; margin: 10px 0; border: 2px dashed var(--line-strong); border-radius: 12px; background: #fff; touch-action: none; user-select: none; -webkit-user-select: none; }
+        .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    </style>
+</head>
+<body>
+<header class="top"><img src="{{ url_for('static', filename='images/site/emblem.png') }}" alt="">驅勢英日韓・線上協議書</header>
+<main class="sheet">
+{% if a.status == 'void' %}
+    <div class="box"><h2>此連結已失效</h2><p>這份協議書已由櫃台作廢，請洽櫃台取得新的連結。</p></div>
+{% elif a.status == 'signed' %}
+    <div class="box"><h2>協議書已完成簽署</h2><p>我們已收到您簽署的協議書（{{ a.signed_at }}）。</p>
+        {% if visible %}<p class="mut">以相同的姓名、手機與電子郵件註冊選課系統後，可於「個人資料 → 協議書」隨時查看與列印。</p>{% endif %}
+        {% if mine %}<p style="margin-top:14px"><a class="b go" href="{{ url_for('agr.sign', token=a.token, print=1) }}">查看・列印協議書</a> <a class="b" href="/register">註冊選課系統</a></p>
+        {% else %}<p class="mut">為保護個人資料，此連結不再顯示內容。如需副本，請登入學生帳號查看或洽櫃台。</p><p style="margin-top:14px"><a class="b" href="/login">學生登入</a></p>{% endif %}</div>
+{% else %}
+    <div class="box"><h2>{{ a.name }} 您好，請閱讀後填寫並簽名</h2>
+        <p>橘框處需要您填寫或簽名，可按下方「下一處」依序完成，最後按「儲存並送出」。</p>
+        <label for="email"><b>電子郵件</b>（必填）</label><input type="email" id="email" autocomplete="email" maxlength="120" value="{{ a.email }}">
+        <p class="mut" style="margin-top:6px">之後註冊選課系統請使用同一個電子郵件，協議書會自動存入您的個人資料。</p>
+        <label class="ck"><input type="checkbox" id="minor"><span>學員未滿 18 歲（需由法定代理人一併填寫與簽名）</span></label></div>
+    <div class="agr agr-sign" id="agr">{{ doc }}</div>
+    <div class="box"><label class="ck" style="margin-top:0"><input type="checkbox" id="agree"><span>我已閱讀並了解以上內容，同意以電子方式簽署本協議書，其效力與紙本親筆簽名相同。</span></label></div>
+{% endif %}
+</main>
+{% if a.status == 'open' %}
+<div class="dock"><div><span class="st" id="st" role="status"></span><button type="button" class="b" id="next">下一處</button><button type="button" class="b go" id="send" hidden>儲存並送出</button></div></div>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><span class="mut">請以手指或滑鼠於框內簽名</span><canvas id="pad"></canvas>
+    <div class="acts"><button type="button" class="b" id="no">取消</button><button type="button" class="b" id="clr">清除重簽</button><button type="button" class="b" id="again" hidden>使用剛才的簽名</button><button type="button" class="b go" id="yes">確定</button></div></dialog>
+<script src="{{ url_for('static', filename='agreement_sign.js') }}" data-rev="{{ a.rev }}" data-key="{{ a.token[:12] }}" id="js"></script>
+{% endif %}
+</body>
+</html>

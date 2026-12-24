@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ a.title }}｜{{ a.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='agreement.css') }}">
+    <style>
+        @page { size: A4 portrait; margin: 0; }
+        html, body { margin: 0; background: var(--bg); font-family: var(--font); color: var(--ink); }
+        .bar-top { position: sticky; left: 0; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--line); }
+        .bar-top b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .bar-top button, .bar-top a { font: inherit; font-weight: bold; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none; cursor: pointer; white-space: nowrap; }
+        .bar-top .go { background: var(--cta); border-color: var(--cta); }
+        /* 一頁內容固定印在一張 A4，字級由下面的程式縮到剛好放得下 */
+        #sheet { padding: 16px 0; }
+        .agr { font-size: 13px; line-height: 1.4; } .agr .vt, .agr .vd { line-height: 1.15; }
+        .agr .pg { width: 794px; max-width: none; height: 1120px; padding: 24px 32px 30px; margin: 0 auto 16px; border-radius: 0; overflow: hidden; position: relative; }
+        .agr .pg p { margin-bottom: 1px; }
+        .agr p.sg { line-height: 1.9; }
+        .agr h3.bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; margin: 5px 0 3px; }
+        .agr table { margin: 3px 0 5px; } .agr td, .agr th { padding: 1px 4px; }
+        .stamp { position: absolute; left: 32px; right: 32px; bottom: 12px; font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; }
+        /* 手機看也是 A4 版面（上面 760px 的規則不套用），可放大、左右滑 */
+        .agr table.st { display: table; border: 0; } .agr table.st tbody { display: table-row-group; } .agr table.st tr { display: table-row; }
+        .agr table.st td, .agr table.st th { display: table-cell; border: 1px solid var(--ink-2); }
+        .agr table.wd { display: table; } .agr table.wd td, .agr table.wd th { min-width: 0; }
+        @media print { html, body { background: #fff; } .bar-top { display: none; } #sheet { padding: 0; }
+            .agr .pg { border: 0; margin: 0; break-after: page; break-inside: avoid; } .agr .pg:last-child { break-after: auto; } }
+    </style>
+</head>
+<body>
+<div class="bar-top"><a href="{{ back }}">返回</a><b>{{ a.name }}｜{{ a.title }}</b><button class="go" type="button" onclick="window.print()">列印</button></div>
+<div id="sheet"><div class="agr">{{ doc }}</div></div>
+<script>
+(function () {
+    var ps = [].slice.call(document.querySelectorAll('.agr .pg'));
+    var foot = {{ ('線上簽署時間 ' ~ a.signed_at ~ '　驗證碼 ' ~ a.digest[:16] if a.signed_at else status[a.status])|tojson }};
+    function fit() {
+        ps.forEach(function (p, i) {
+            var s = 13; p.style.fontSize = s + 'px';
+            // 內容（不含頁尾留白）超出就把字縮小，最小 7px；仍放不下（內文改得很長）就讓這一頁自動延長
+            while (p.scrollHeight > p.clientHeight && s > 7) { s -= .25; p.style.fontSize = s + 'px'; }
+            if (p.scrollHeight > p.clientHeight) { p.style.height = 'auto'; p.style.overflow = 'visible'; p.style.breakInside = 'auto'; }
+            if (!p.querySelector('.stamp')) { var d = document.createElement('div'); d.className = 'stamp'; d.innerHTML = '<span></span><span></span>';
+                d.firstChild.textContent = foot; d.lastChild.textContent = '第 ' + (i + 1) + ' 頁，共 ' + ps.length + ' 頁'; p.appendChild(d); }
+        });
+    }
+    window.addEventListener('load', function () { fit(); setTimeout(function () { window.print(); }, 500); });
+})();
+</script>
+</body>
+</html>

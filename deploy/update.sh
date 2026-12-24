@@ -15,6 +15,10 @@ cp instance/quiz.db /opt/quiz-backups/quiz_$d.db
 [ -f instance/classes.db ] && cp instance/classes.db /opt/quiz-backups/classes_$d.db   # 排課選課（學員堂數，不進 git）
 # 每日備份也要備排課選課的資料庫（舊主機的備份排程是 cloud_setup.sh 寫的，沒有這一行就補上）
 grep -q classes.db /etc/cron.daily/quiz-backup 2>/dev/null || sed -i '/hr.db/a cp /opt/quiz-system/instance/classes.db /opt/quiz-backups/classes_$d.db 2>/dev/null' /etc/cron.daily/quiz-backup 2>/dev/null || true
+# 上傳的權益書（已加密）與解密用的金鑰也要備份，只增不刪；舊主機的每日備份沒有這一段就補上
+[ -d instance/agreement_files ] && cp -ru instance/agreement_files /opt/quiz-backups/
+[ -f instance/hr_key.txt ] && cp -p instance/hr_key.txt /opt/quiz-backups/hr_key.txt && chmod 600 /opt/quiz-backups/hr_key.txt
+grep -q agreement_files /etc/cron.daily/quiz-backup 2>/dev/null || sed -i '/classes.db/a cp -ru /opt/quiz-system/instance/agreement_files /opt/quiz-backups/ 2>/dev/null' /etc/cron.daily/quiz-backup 2>/dev/null || true
 # quiz.db 有進 git，但主機上這份才是正本（學生紀錄）：先放回 git 的版本讓 pull 不衝突，拉完再換回正本
 git checkout -- instance/quiz.db
 pull_ok=1; git pull --ff-only || pull_ok=0
