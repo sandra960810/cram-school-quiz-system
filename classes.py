@@ -4566,6 +4566,45 @@ def default_series(c, subject_id):
                      (subject_id, name, now_str(), '系統')).lastrowid
 
 
+def group_rank(grp, sgrp=''):
+    """分類的先後：英文、日文、韓文…；自訂的分類（例如「多益」）跟著科目的分類排在它後面。"""
+    o = {g: i for i, g in enumerate(SUBJECT_GROUP_ORDER)}
+    return (o.get(grp, o.get(sgrp, len(o))), 0 if grp in o else 1, grp or '')
+
+
+def course_level(title, level, subject, grp):
+    """課程的程度，排序與篩選用，回 (順序, 顯示文字)：日文 發音→N5→…→N1、韓文 發音→1 級→…→6 級，先看課程名稱、
+    再看程度標籤、最後看科目；英文沒有固定級數，照 F、B1、B2…，沒寫的排最後。"""
+    if grp in ('日文', '韓文'):
+        for t in (title, level, subject):
+            t = t or ''
+            if grp == '韓文' and '發音' not in t:
+                m = re.search(r'[1-6]', t)
+                if m:
+                    return int(m.group()) * 10, m.group() + ' 級'
+            lv = subject_level(dict(name=t, grp=grp))
+            if lv:
+                n = lv[1] // 10 * 10      # 初級一、初級二的先後由名稱裡的數字決定
+                return n, '發音' if n == 0 else f'N{6 - n // 10}' if grp == '日文' else f'{n // 10} 級'
+        return 999, ''
+    return (level_tone(level) if level else 0) or 999, level or ''
+
+
+def course_key(d):
+    """課程排序（2026-12-24 使用者要求「同一種課程擺在一起，然後也要排序」）：分類 → 指定順序（平常是 0）
+    → 日韓文依級數，英文等其他依科目再依程度 → 名稱裡的數字（初級韓語1-1 在「韓語初級1級」後面、1-2 前面，字的先後寫法不同也排得對）→ 名稱 → 老師。"""
+    t = d['title'] or ''
+    lang = d.get('sgrp') in ('日文', '韓文')
+    nums = re.findall(r'\d+', t.translate(str.maketrans('一二三四五六', '123456')) if lang else t)
+    return (group_rank(d['cat'], d.get('sgrp') or ''), d.get('sort') or 0, 0 if lang else d.get('ssort') or 0, d['rank'][0],
+            [int(x) for x in nums], natural_key(t), d['teacher'] or '')
+
+
+def teacher_key(name):
+    """「Hiroshi」「Hiroshi老師」是同一位，篩選時算同一個。"""
+    return re.sub(r'\s*老師$', '', (name or '').strip())
+
+
 def cloud_series(active_only=True):
     """雲端課程（一門課＝一張封面卡片，底下是各單元影片）。回 dict 清單，含科目、分類、影片數。"""
     rows = q('SELECT cs.*, s.name subject, s.grp sgrp, s.sort ssort, '
@@ -4576,8 +4615,10 @@ def cloud_series(active_only=True):
     for r in rows:
         d = dict(r)
         d['cat'] = d['category'] or d['sgrp'] or '其他'
+        d['rank'] = course_level(d['title'], d['level'], d['subject'], d['sgrp'])
+        d['tkey'] = teacher_key(d['teacher'])
         out.append(d)
-    return out
+    return sorted(out, key=course_key)
 
 
 def series_or_404(series_id, active_only=True):
@@ -4588,12 +4629,13 @@ def series_or_404(series_id, active_only=True):
 
 
 def series_groups(series):
-    """依分類分段（分類順序照第一次出現的順序；科目分類照 SUBJECT_GROUP_ORDER 排前面）。"""
-    def key(g):
-        xs = [x for x in series if x['cat'] == g]
-        return (min(x['sort'] or 0 for x in xs), min(x['ssort'] or 0 for x in xs), g)
-    cats = sorted({x['cat'] for x in series}, key=key)
-    return [dict(cat=g, items=[x for x in series if x['cat'] == g]) for g in cats]
+    """依分類分段；清單已經照 course_key 排好（同分類相鄰），照順序分開即可。"""
+    out = []
+    for x in series:
+        if not out or out[-1]['cat'] != x['cat']:
+            out.append(dict(cat=x['cat'], items=[]))
+        out[-1]['items'].append(x)
+    return out
 
 
 def _save_cover(old_cover):
@@ -4843,22 +4885,58 @@ def _ext_label(*names):
 
 def handout_library():
     """講義庫：老師在課程單元上傳的講義＋雲端課程各單元的講義（2026-12-17 使用者要求「新增雲端影片時，
-    講義可以選之前相關科目或老師上傳過的講義」，工作人員也可以下載）。新的在前。"""
+    講義可以選之前相關科目或老師上傳過的講義」，工作人員也可以下載）。
+    和課程卡片同一套排序，同一門課的放在一起，課程內依單元、上課日期、檔名排（2026-12-24 使用者要求自動排序）。"""
     out = []
-    for r in q("SELECT u.id, u.title, u.file, u.file_name, u.size, u.day, u.created_at, c.name course, c.subject_id, t.name teacher "
+    for r in q("SELECT u.id, u.title, u.file, u.file_name, u.day, u.created_at, c.id cid, c.name course, c.level, c.subject_id, "
+               "s.name subject, s.grp sgrp, s.sort ssort, t.name teacher "
                "FROM course_units u JOIN courses c ON c.id=u.course_id LEFT JOIN teachers t ON t.id=c.teacher_id "
-               "WHERE u.active=1 AND u.file<>'' ORDER BY u.id DESC"):
+               "LEFT JOIN subjects s ON s.id=c.subject_id WHERE u.active=1 AND u.file<>''"):
         out.append(dict(key=f"u{r['id']}", name=r['file_name'] or r['title'], subject_id=r['subject_id'], teacher=r['teacher'] or '',
                         src=f"{r['course']}{'・' + r['day'] if r['day'] else ''}・{r['title']}", at=(r['created_at'] or '')[:10],
+                        gid=f"c{r['cid']}", kind='課程', title=r['course'], cat=r['sgrp'] or '其他', sgrp=r['sgrp'], ssort=r['ssort'],
+                        rank=course_level(r['course'], r['level'], r['subject'], r['sgrp']), pos=(0, r['day'] or ''),
+                        part='・'.join(x for x in (r['day'], r['title']) if x),
                         ext=_ext_label(r['file'], r['file_name']), url=url_for('cls.unit_file_staff', uid=r['id'])))
-    for r in q("SELECT h.id, h.video_id, h.name, h.file, h.created_at, v.ep, v.subject_id, cs.title series, "
-               "COALESCE(NULLIF(v.teacher, ''), cs.teacher, '') teacher FROM cloud_handouts h JOIN cloud_videos v ON v.id=h.video_id "
-               "LEFT JOIN cloud_series cs ON cs.id=v.series_id ORDER BY h.id DESC"):
-        out.append(dict(key=f"h{r['id']}", name=r['name'], subject_id=r['subject_id'], teacher=r['teacher'] or '',
-                        src=f"雲端課程「{r['series'] or ''}」第 {r['ep']} 單元", at=(r['created_at'] or '')[:10],
+    series = {x['id']: x for x in cloud_series(active_only=False)}
+    for r in q("SELECT h.id, h.video_id, h.name, h.file, h.created_at, v.ep, v.title vtitle, v.subject_id, v.series_id, "
+               "COALESCE(v.teacher, '') teacher FROM cloud_handouts h JOIN cloud_videos v ON v.id=h.video_id"):
+        x = series.get(r['series_id']) or dict(title='', cat='其他', sgrp='', ssort=0, sort=0, rank=(999, ''), teacher='')
+        out.append(dict(key=f"h{r['id']}", name=r['name'], subject_id=r['subject_id'], teacher=r['teacher'] or x['teacher'] or '',
+                        src=f"雲端課程「{x['title']}」第 {r['ep']} 單元", at=(r['created_at'] or '')[:10],
+                        gid=f"s{r['series_id'] or 0}", kind='雲端課程', title=x['title'], cat=x['cat'], sgrp=x['sgrp'], ssort=x['ssort'], sort=x['sort'],
+                        rank=x['rank'], pos=(r['ep'] or 0, ''), gteacher=x['teacher'] or '',
+                        part=f"第 {r['ep']} 單元" + (f"・{r['vtitle']}" if r['vtitle'] else ''),
                         ext=_ext_label(r['file'], r['name']), url=url_for('cls.cloud_handout_staff', vid=r['video_id'], hid=r['id'])))
-    out.sort(key=lambda h: h['at'], reverse=True)
+    for h in out:
+        h.setdefault('gteacher', h['teacher'])
+        h['tkey'] = teacher_key(h['teacher'])
+    out.sort(key=lambda h: (course_key(dict(h, teacher=h['gteacher'])), h['gid'], h['pos'], natural_key(h['name'] or '')))
     return out
+
+
+def library_groups(library):
+    """講義庫分段：分類 → 課程 → 講義（清單已經排好，照順序分開）。"""
+    out = []
+    for h in library:
+        if not out or out[-1]['cat'] != h['cat']:
+            out.append(dict(cat=h['cat'], n=0, courses=[]))
+        g = out[-1]
+        if not g['courses'] or g['courses'][-1]['gid'] != h['gid']:
+            g['courses'].append(dict(gid=h['gid'], title=h['title'], kind=h['kind'], teacher=h['gteacher'], items=[]))
+        g['courses'][-1]['items'].append(h)
+        g['n'] += 1
+    return out
+
+
+def filter_options(rows):
+    """篩選選單的選項（只列清單裡真的有的）：分類、程度照排序的先後，老師照名稱。"""
+    lv = {}
+    for x in rows:
+        if x['rank'][1]:
+            lv.setdefault((group_rank(x['cat'], x.get('sgrp') or ''), x['rank'][0], x['rank'][1]), (x['cat'], x['rank'][1]))
+    return dict(cats=list(dict.fromkeys(x['cat'] for x in rows)), teachers=sorted({x['tkey'] for x in rows if x['tkey']}),
+                levels=[lv[k] for k in sorted(lv)])
 
 
 def _copy_library_handout(key):
@@ -4913,9 +4991,10 @@ def cloud_admin():
         if v['series_id']:
             nxt[v['series_id']] = max(nxt.get(v['series_id'], 0), v['ep'] or 0)
     cats = sorted({x['category'] for x in series if x['category']} | set(SUBJECT_GROUP_ORDER))
+    library = handout_library()
     return render_template('classes/cloud_admin.html', vids=vids, views=views, subjects=subjects(True), series=series, cur=cur,
                            groups=series_groups(series), cats=cats, nxt=nxt, cover_max=COVER_MAX_MB,
-                           library=handout_library(), lib=lib, teacher_names=[t['name'] for t in teachers(True)],
+                           library=library, lib=lib, lib_groups=library_groups(library), opts=filter_options(library if lib else series), teacher_names=[t['name'] for t in teachers(True)],
                            embed_of=embed_of, tc=fmt_tc, can_cut=can_cut, cuts_of=cuts_of, pull_state=pull_state, drive_id=drive_id, hours=CLOUD_HOURS, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT), search_text=video_search_text,
                            unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
 

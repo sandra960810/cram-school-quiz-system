@@ -64,7 +64,7 @@
 <div class="grid">
     <div><label class="f">分類 <span class="cx-muted">（學生端依分類分段；空白＝科目的分類）</span></label><input type="text" name="{{ pre }}category" maxlength="30" list="cats" value="{{ x.category if x else '' }}" placeholder="例如：Conversation、多益、日文"></div>
     <div><label class="f">顯示順序 <span class="cx-muted">（選填，不用改）</span></label><input type="number" name="{{ pre }}sort" min="0" value="{{ x.sort if x else 0 }}">
-        <p class="cx-muted" style="margin:4px 0 0;font-size:13px">決定這門課的卡片在學生端排第幾個：數字越小越前面。全部維持 0＝依科目、再依建立先後排列；想讓某門課排最前面，把其他課改成 1、2、3… 即可。</p></div>
+        <p class="cx-muted" style="margin:4px 0 0;font-size:13px">課程依分類、程度、名稱自動排序，維持 0 即可；需要指定先後時才填，同一分類內數字小的在前面。</p></div>
 </div>
 <div class="grid">
     <div><label class="f">封面圖片 <span class="cx-muted">（選填；jpg、png、webp，上限 {{ cover_max }} MB。未上傳時顯示課程名稱）</span></label><input type="file" name="cover" accept="image/jpeg,image/png,image/webp">
@@ -72,6 +72,20 @@
     <div><label class="f">說明 <span class="cx-muted">（選填）</span></label><input type="text" name="{{ pre }}note" maxlength="300" value="{{ x.note if x else '' }}"></div>
 </div>
 {% if not x %}</details>{% endif %}
+{% endmacro %}
+{# 篩選列（2026-12-24 使用者要求「要可以篩查」）：課程卡片與講義庫共用，選了立即生效；選項只列有資料的 #}
+{% macro filters(ph, unit) %}
+<div class="cx-rf ca-rf" role="search" data-unit="{{ unit }}" data-key="{{ 'lib' if lib else 'series' }}">
+    <label class="cx-rf-q">{{ icon('search') }}<input type="search" id="lib-q" placeholder="{{ ph }}" aria-label="{{ ph }}" autocomplete="off"></label>
+    <select data-f="cat" aria-label="分類"><option value="">全部分類</option>{% for c in opts.cats %}<option>{{ c }}</option>{% endfor %}</select>
+    {% if opts.levels %}<select data-f="lv" aria-label="程度"><option value="">全部程度</option>{% for c, l in opts.levels %}<option value="{{ c }}|{{ l }}" data-cat="{{ c }}">{{ c }} {{ l }}</option>{% endfor %}</select>{% endif %}
+    {% if opts.teachers %}<select data-f="tch" aria-label="老師"><option value="">全部老師</option>{% for t in opts.teachers %}<option>{{ t }}</option>{% endfor %}</select>{% endif %}
+    {% if lib %}<select data-f="co" aria-label="課程"><option value="">全部課程</option>{% for g in lib_groups %}{% for co in g.courses %}<option value="{{ co.gid }}" data-cat="{{ g.cat }}">{{ co.title or '未分課程' }}{% if co.teacher %}（{{ co.teacher }}）{% endif %}</option>{% endfor %}{% endfor %}</select>
+    <select data-f="ext" aria-label="檔案種類"><option value="">全部檔案</option>{% for e in library|map(attribute='ext')|unique|sort %}<option>{{ e }}</option>{% endfor %}</select>{% endif %}
+    <button type="button" class="cx-btn sm ca-rf-x" hidden>清除篩選</button>
+    <span class="cx-muted ca-rf-n" role="status"></span>
+</div>
+<div class="cx-empty ca-rf-none" hidden>沒有符合的項目，請調整篩選條件。</div>
 {% endmacro %}
 <datalist id="cats">{% for c in cats %}<option value="{{ c }}">{% endfor %}</datalist>
 <datalist id="tnames">{% for t in teacher_names %}<option value="{{ t }}">{% endfor %}</datalist>
@@ -91,25 +105,38 @@
     </div>
     {% endif %}
     {% if lib %}
-    {% if library|length > 1 %}<div class="cl-search"><input type="search" id="lib-q" placeholder="搜尋檔名、課程、老師" autocomplete="off">
-        <span class="cx-muted" id="lib-count" role="status"></span></div>{% endif %}
-    <div class="lb-grid">
-        {% for h in library %}
-        <div class="lb-card" data-q="{{ (h.name ~ ' ' ~ h.src ~ ' ' ~ h.teacher)|lower }}">
-            <div class="lb-ext">{{ icon('file') }}<b>{{ h.ext }}</b></div>
-            <b class="lb-t" title="{{ h.name }}">{{ h.name }}</b>
-            <div class="lb-m">{{ h.src }}</div>
-            <div class="lb-m">{% if h.teacher %}{{ h.teacher }}・{% endif %}{{ h.at }}</div>
-            <a class="cx-btn sm" href="{{ h.url }}" aria-label="下載 {{ h.name }}">{{ icon('download') }} 下載</a>
+    {% if library|length > 1 %}{{ filters('搜尋檔名、課程、老師', '份') }}{% endif %}
+    {% for g in lib_groups %}
+    <section class="cc-sec ca-fsec">
+        <h2 class="cc-h">{{ g.cat }} <small>{{ g.n }} 份</small></h2>
+        {% for co in g.courses %}
+        <div class="lb-co ca-fsec">
+            <h3>{{ co.title or '未分課程' }} <small>{{ co.kind }}{% if co.teacher %}・{{ co.teacher }}{% endif %}・{{ co['items']|length }} 份</small></h3>
+            <div class="lb-grid">
+                {% for h in co['items'] %}
+                <div class="lb-card ca-fitem" data-cat="{{ h.cat }}" data-tch="{{ h.tkey }}" data-lv="{{ h.cat }}|{{ h.rank[1] }}" data-co="{{ h.gid }}" data-ext="{{ h.ext }}" data-q="{{ (h.name ~ ' ' ~ h.src ~ ' ' ~ h.part ~ ' ' ~ h.teacher ~ ' ' ~ h.cat)|lower }}">
+                    <div class="lb-ext">{{ icon('file') }}<b>{{ h.ext }}</b></div>
+                    <b class="lb-t" title="{{ h.name }}">{{ h.name }}</b>
+                    <div class="lb-m">{{ h.part }}</div>
+                    <div class="lb-m">{% if h.teacher %}{{ h.teacher }}・{% endif %}{{ h.at }}</div>
+                    <a class="cx-btn sm" href="{{ h.url }}" aria-label="下載 {{ h.name }}">{{ icon('download') }} 下載</a>
+                </div>
+                {% endfor %}
+            </div>
         </div>
         {% endfor %}
-    </div>
+    </section>
+    {% endfor %}
     {% if not library %}<div class="cx-empty">尚無講義。老師上傳的課程講義與雲端課程的講義會列在這裡。</div>{% endif %}
     {% else %}
     {% if not cur %}
+    {% if series|length > 1 %}{{ filters('搜尋課程、老師', '門') }}{% endif %}
+    {% for g in groups %}
+    <section class="cc-sec ca-fsec">
+    <h2 class="cc-h">{{ g.cat }} <small>{{ g['items']|length }} 門</small></h2>
     <div class="cc-grid ca-grid">
-        {% for x in series %}
-        <a class="cc-card ca-card {{ 'off' if not x.active }}" href="{{ url_for('cls.cloud_admin', series=x.id) }}">
+        {% for x in g['items'] %}
+        <a class="cc-card ca-card ca-fitem {{ 'off' if not x.active }}" data-cat="{{ x.cat }}" data-tch="{{ x.tkey }}" data-lv="{{ x.cat }}|{{ x.rank[1] }}" data-q="{{ (x.title ~ ' ' ~ (x.teacher or '') ~ ' ' ~ (x.level or '') ~ ' ' ~ (x.subject or '') ~ ' ' ~ x.cat)|lower }}" href="{{ url_for('cls.cloud_admin', series=x.id) }}">
             <div class="cc-cover">{% if x.cover %}<span class="bg" style="background-image:url('{{ url_for('cls.cloud_cover_staff', series_id=x.id) }}')"></span><img src="{{ url_for('cls.cloud_cover_staff', series_id=x.id) }}" alt="" loading="lazy">
                 {% else %}<div class="cc-gen"><b>{{ x.title }}</b>{% if x.teacher %}<span>{{ x.teacher }}</span>{% endif %}</div>{% endif %}</div>
             <div class="cc-body"><b class="cc-t">{{ x.title }}</b>
@@ -117,6 +144,8 @@
         </a>
         {% endfor %}
     </div>
+    </section>
+    {% endfor %}
     {% else %}
     <div class="ca-bar ca-top">
         <a class="cx-btn sm ca-back" href="{{ url_for('cls.cloud_admin') }}">← 全部課程</a>
@@ -339,13 +368,41 @@
         [ser, tch, all, nsub].forEach(function (el) { if (el) { el.addEventListener('input', run); el.addEventListener('change', run); } });
         run();
     });
-    var box = document.getElementById('lib-q'); if (!box) return;
-    box.addEventListener('input', function () {
-        var w = box.value.toLowerCase().trim();
-        var n = 0;
-        [].forEach.call(document.querySelectorAll('.lb-card'), function (r) { r.hidden = !!w && r.dataset.q.indexOf(w) < 0; if (!r.hidden) n++; });
-        document.getElementById('lib-count').textContent = w ? '符合 ' + n + ' 份' : '';
-    });
+})();
+// 課程卡片、講義庫的篩選；進課程頁再回來時保留條件（只在這個瀏覽器分頁）
+(function () {
+    var bar = document.querySelector('.ca-rf'); if (!bar) return;
+    var box = bar.querySelector('input'), sel = [].slice.call(bar.querySelectorAll('select')), key = 'ca-rf-' + bar.dataset.key;
+    var items = [].slice.call(document.querySelectorAll('.ca-fitem')), secs = [].slice.call(document.querySelectorAll('.ca-fsec'));
+    var norm = function (t) { return t.toLowerCase().replace(/\s+/g, ''); };
+    function run() {
+        var cat = bar.querySelector('[data-f=cat]').value, n = 0, on = !!box.value.trim();
+        sel.forEach(function (s) {      // 選了分類，程度與課程只列該分類的
+            [].forEach.call(s.options, function (o) { if (o.dataset.cat) o.hidden = o.disabled = !!cat && o.dataset.cat !== cat; });
+            if (s.selectedOptions[0] && s.selectedOptions[0].disabled) s.value = '';
+            if (s.value) on = true;
+        });
+        var ws = box.value.trim().split(/\s+/).map(norm);
+        items.forEach(function (e) {
+            var q = norm(e.dataset.q), ok = ws.every(function (w) { return q.indexOf(w) >= 0; })
+                && sel.every(function (s) { return !s.value || e.dataset[s.dataset.f] === s.value; });
+            e.hidden = !ok; if (ok) n++;
+        });
+        secs.forEach(function (s) { s.hidden = !s.querySelector('.ca-fitem:not([hidden])'); });
+        bar.querySelector('.ca-rf-n').textContent = on ? '符合 ' + n + ' ' + bar.dataset.unit : '';
+        bar.querySelector('.ca-rf-x').hidden = !on;
+        document.querySelector('.ca-rf-none').hidden = n > 0;
+        try { sessionStorage.setItem(key, JSON.stringify([box.value].concat(sel.map(function (s) { return s.value; })))); } catch (e) {}
+    }
+    try {
+        var old = JSON.parse(sessionStorage.getItem(key) || '[]');
+        box.value = old[0] || '';
+        sel.forEach(function (s, i) { s.value = old[i + 1] || ''; if (s.selectedIndex < 0) s.value = ''; });
+    } catch (e) {}
+    box.addEventListener('input', run);
+    sel.forEach(function (s) { s.addEventListener('change', run); });
+    bar.querySelector('.ca-rf-x').addEventListener('click', function () { box.value = ''; sel.forEach(function (s) { s.value = ''; }); run(); });
+    run();
 })();
 // 課程頁的編輯區平常收起來，按筆的圖示才展開（2026-12-23 使用者要求）
 (function () {
