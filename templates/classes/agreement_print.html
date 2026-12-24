@@ -31,12 +31,12 @@
     </style>
 </head>
 <body>
-<div class="bar-top"><a href="{{ back }}">返回</a><b>{{ a.name }}｜{{ a.title }}</b><button class="go" type="button" onclick="window.print()">列印</button></div>
+<div class="bar-top"><a href="{{ back }}">返回</a><b>{{ a.name }}｜{{ a.title }}</b>{% if orig %}<a href="{{ orig }}">查看簽署時的版本</a>{% endif %}<button class="go" type="button" onclick="window.print()">列印</button></div>
 <div id="sheet"><div class="agr">{{ doc }}</div></div>
 <script>
 (function () {
     var ps = [].slice.call(document.querySelectorAll('.agr .pg'));
-    var foot = {{ ('線上簽署時間 ' ~ a.signed_at ~ '　驗證碼 ' ~ a.digest[:16] if a.signed_at else status[a.status])|tojson }};
+    var foot = {{ ('線上簽署時間 ' ~ a.signed_at ~ ('　簽署後於 ' ~ a.edited_at ~ ' 由櫃台修改' if a.edited_at else '　驗證碼 ' ~ a.digest[:16]) if a.signed_at else status[a.status])|tojson }};
     function fit() {
         ps.forEach(function (p, i) {
             var s = 13; p.style.fontSize = s + 'px';
