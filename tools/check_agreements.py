@@ -253,6 +253,29 @@ ag.init_db()
 check(classes.q1('SELECT body FROM agr_templates WHERE id=?', (t['id'],))['body'] == before and '身分證統一編號' in before, '範本拿掉第一頁的身分證字號，第三頁不動')
 check('f9001' not in row(i3)['body'] and 'f9001' in row(i2)['body'], '尚未簽署的一起拿掉，已簽署的內容不動')
 
+print('學員頁：已有協議書就不再新增')
+with classes.Tx() as c:
+    n1 = c.execute("INSERT INTO learners (name, branch, status) VALUES ('新增測試', ?, 'active')", (TPE,)).lastrowid
+    c.execute("INSERT INTO agreements (token, title, body, branch, name, status, learner_id, created_at) VALUES ('nn', '約', '', ?, '新增測試', 'void', ?, '2026-12-01 10:00')", (TPE, n1))
+add = lambda: [w in amy.get(f'/admin/classes/learner/{n1}').get_data(as_text=True) for w in ('建立線上協議書', '上傳其他檔案', '上傳權益書')]
+got = [add()]
+for st in ('open', 'signed'):
+    with classes.Tx() as c:
+        c.execute("UPDATE agreements SET status=? WHERE token='nn'", (st,))
+    got.append(add())
+check(got == [[True, False, True], [False, True, True], [False, True, True]], '沒有或已作廢時可建立；待簽署、已簽署時不顯示建立')
+print('清單篩選')
+with classes.Tx() as c:
+    c.execute("DELETE FROM agreements")
+    for nm, br, st, l, ti, made, sg, seen in (('篩一', TPE, 'open', None, '契約甲', '2026-12-01 10:00', '', ''), ('篩二', TPE, 'signed', lid, '契約乙', '2026-12-01 10:00', '2026-12-20 23:59', ''),
+                                              ('篩三', '新竹站前校', 'signed', None, '契約甲', '2026-12-02 10:00', '2026-12-10 09:00', 'x'), ('篩四', TPE, 'void', None, '契約甲', '2026-12-03 10:00', '', '')):
+        c.execute('INSERT INTO agreements (token, title, body, branch, name, status, learner_id, created_at, signed_at, seen_at) VALUES (?,?,?,?,?,?,?,?,?,?)', (nm, ti, t['body'], br, nm, st, l, made, sg, seen))
+see = lambda who=amy, **kw: ''.join(x for x in '一二三四' if f'>篩{x}</a>' in who.get(P, query_string=kw).get_data(as_text=True))
+check([see(), see(tab='open'), see(tab='new'), see(tab='signed'), see(tab='void')] == ['一二三', '一', '二', '二三', '四'], '狀態與新收到')
+check([see(branch=TPE), see(link='1'), see(link='0'), see(title='契約甲'), see(q='篩三'), see(title='契約甲', link='0', branch=TPE)] == ['一二', '二', '一三', '一三', '三', '一'], '校區、歸入學員、種類、關鍵字，可合併使用')
+check([see(d1='2026-12-10'), see(d2='2026-12-10'), see(d1='2026-12-20', d2='2026-12-20'), see(d1='亂填')] == ['二三', '一三', '二', '一二三'], '日期區間（頭尾都算），亂填的日期忽略')
+check(see(hsin) == '三' and see(hsin, branch=TPE) == '', '校區工作人員照樣只看得到自己校區')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not fails else f'{len(fails)} 項失敗：' + '；'.join(fails))

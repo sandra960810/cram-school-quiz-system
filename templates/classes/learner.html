@@ -183,10 +183,12 @@
                         <a class="cx-btn sm" style="align-self:center;white-space:nowrap" href="{{ url_for('cls.agreement_file', fid=f.id, print=1) }}">{{ icon('printer') }} 查看・列印</a>
                         {% if not ro %}<form method="post" action="{{ url_for('cls.agreement_upload', lid=l.id) }}">{{ m.csrf() }}<button class="cx-link" style="font-size:12px" name="delete" value="{{ f.id }}" onclick="return confirm('刪除這份檔案？')">刪除</button></form>{% endif %}</li>{% endfor %}</ul>
                 {% else %}<p class="cx-muted">尚無協議書或權益書。</p>{% endif %}
-                {% if not ro %}<form method="post" enctype="multipart/form-data" action="{{ url_for('cls.agreement_upload', lid=l.id) }}" class="cx-inline">{{ m.csrf() }}
+                {# 已經有協議書（作廢的不算）或權益書時不再顯示新增（2026-12-24 使用者要求）；要補充檔案時點開 #}
+                {% set has = ag.files or ag['items']|rejectattr('status', 'equalto', 'void')|list %}
+                {% if not ro %}{% if has %}<details style="margin-top:10px"><summary class="cx-muted" style="cursor:pointer">上傳其他檔案</summary>{% endif %}<form method="post" enctype="multipart/form-data" action="{{ url_for('cls.agreement_upload', lid=l.id) }}" class="cx-inline">{{ m.csrf() }}
                     <input type="file" name="file" multiple required accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx" aria-label="選擇權益書檔案" style="flex-basis:100%">
                     <input type="text" name="note" maxlength="100" placeholder="備註（選填）"><button class="cx-btn dark">上傳權益書</button></form>
-                <p style="margin:10px 0 0"><a class="cx-btn sm" href="{{ url_for('cls.agreements', learner=l.id) }}">{{ icon('pen') }} 建立線上協議書</a></p>{% endif %}
+                {% if has %}</details>{% else %}<p style="margin:10px 0 0"><a class="cx-btn sm" href="{{ url_for('cls.agreements', learner=l.id) }}">{{ icon('pen') }} 建立線上協議書</a></p>{% endif %}{% endif %}
             </div>
             <div class="cx-card" id="hist">
                 <h2>{{ icon('check-circle') }} 上課紀錄</h2>
