@@ -69,6 +69,14 @@ def init_db():
                 c.execute('INSERT INTO agr_templates (name, body, updated_at, updated_by) VALUES (?,?,?,?)',
                           (SEED_NAME, clean(_expand(f.read())), now_str(), '系統'))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_seed_v1', '1')")
+        # 2026-12-24 使用者要求拿掉第一頁簽名列的「身分證字號」：已匯入的範本、尚未簽署的協議書一起改（已簽署的是當時的內容，不動）
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_no_id_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = _drop_id_field(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_no_id_v1', '1')")
 
 
 # ---------------------------------------------------------------------------
@@ -195,6 +203,11 @@ FIELD_RE = re.compile(r'<span class="f" data-f="([^"]*)" data-t="([^"]*)" data-w
 def _of(m):
     g = [htmllib.unescape(x) for x in m.groups()]
     return dict(id=g[0], t=g[1], who=g[2], req=g[3], key=g[4], w=int(g[5]), label=g[6])
+
+
+def _drop_id_field(body):
+    """拿掉「身分證字號：＿＿」（只有第一頁簽名列；立約書人的「身分證統一編號」不動）。"""
+    return re.sub(r'(?:\s|&nbsp;)*身分證字號[：:]\s*<span class="f"[^>]*data-label="身分證字號"[^>]*></span>', '', body or '')
 
 
 def fields_of(body):
