@@ -2801,8 +2801,8 @@ def month_sheet(branch, ym):
     return out
 
 
-def _ym_arg():
-    m = re.match(r'^(\d{4})-(\d{2})$', request.values.get('month', ''))
+def _ym_arg(month=None):
+    m = re.match(r'^(\d{4})-(\d{2})$', month or request.values.get('month', ''))
     t = today()
     y, mo = (int(m.group(1)), int(m.group(2))) if m else (t.year, t.month)
     return (y, mo) if 1 <= mo <= 12 and 2020 <= y <= 2100 else (t.year, t.month)
@@ -2821,7 +2821,13 @@ def month_page():
     if br != ONLINE and br not in [b['name'] for b in branches()]:
         abort(404)
     session['cls_month_branch'] = br
-    ym = _ym_arg()
+    # 也記住正在看的月份（2026-12-24 使用者反映：在 1 月課表點進課程編輯，回課表卻跳回本月）；只記當天，隔天打開照舊從本月開始
+    seen = session.get('cls_month_ym') or ['', '']
+    if not request.values.get('month') and seen[0] == today().isoformat():
+        ym = _ym_arg(seen[1])
+    else:
+        ym = _ym_arg()
+    session['cls_month_ym'] = [today().isoformat(), f'{ym[0]}-{ym[1]:02d}']
     key = f'month_note:{br}:{ym[0]}-{ym[1]:02d}'
     if request.method == 'POST':
         if admin.is_teacher():
