@@ -26,7 +26,7 @@
     function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
 
     // ---- 播放器：影片檔與 YouTube 用同一組操作 ----
-    var pl = null, fv = $('ec-file');
+    var pl = null, scan = false, fv = $('ec-file');
     if (fv) {
         pl = {now: function () { return fv.currentTime; }, seek: function (t) { fv.currentTime = t; }, play: function () { var p = fv.play(); if (p && p.catch) p.catch(function () { want = false; }); }, pause: function () { fv.pause(); }};
         fv.addEventListener('loadedmetadata', function () { begin(fv.duration); });
@@ -43,7 +43,10 @@
                 playerVars: {controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, playsinline: 1, origin: location.origin},
                 events: {
                     onReady: function () {
-                        pl = {now: function () { return p.getCurrentTime() || 0; }, seek: function (t) { p.seekTo(t, true); }, play: function () { p.playVideo(); }, pause: function () { p.pauseVideo(); }};
+                        pl = {now: function () { return p.getCurrentTime() || 0; }, seek: function (t) { p.seekTo(t, true); }, play: function () { p.playVideo(); }, pause: function () { p.pauseVideo(); },
+                            // 智慧剪輯偵測時用：2 倍速、音量固定，結束後還原
+                            playing: function () { return p.getPlayerState() === 1; }, rate: function () { return p.getPlaybackRate() || 1; },
+                            fast: function (on) { p.setPlaybackRate(on ? 2 : 1); if (on) { p.unMute(); p.setVolume(100); } }};
                         var n = 0, tm = setInterval(function () {
                             var d = p.getDuration();
                             if (d) { clearInterval(tm); begin(d); } else if (++n === 12) say('請點一下影片播放，載入影片長度後即可剪輯。');
@@ -51,7 +54,7 @@
                     },
                     // 還沒播放過時移動時間，YouTube 會自己開始播：不是按播放的就停住
                     onStateChange: function (e) {
-                        if (!dur) return;
+                        if (!dur || scan) return;
                         if (e.data === 1 && !want) { if (Date.now() - seekAt < 4000) p.pauseVideo(); else want = true; }
                         else if (e.data === 0 || (e.data === 2 && Date.now() - seekAt > 700)) want = false;
                         head();
@@ -67,8 +70,8 @@
         s.onerror = function () { say('無法連線到 YouTube，請重新整理頁面。'); };
         document.head.appendChild(s);
     }
-    function seek(t) { pos = clamp(t, 0, dur); seekAt = Date.now(); if (pl) pl.seek(Math.min(pos, dur - 0.1)); head(true); }
-    function play(on) { if (!pl || !dur) return; want = on; if (on) { seekAt = 0; pl.play(); } else { stopAt = 0; pl.pause(); } head(); }
+    function seek(t) { if (scan) return; pos = clamp(t, 0, dur); seekAt = Date.now(); if (pl) pl.seek(Math.min(pos, dur - 0.1)); head(true); }
+    function play(on) { if (!pl || !dur || scan) return; want = on; if (on) { seekAt = 0; pl.play(); } else { stopAt = 0; pl.pause(); } head(); }
     function go(t, end) { seek(t); play(true); stopAt = end || 0; seekAt = Date.now(); }
 
     // ---- 剪輯後的時間與原片秒數互換 ----
@@ -349,11 +352,16 @@
     function tell(t, bad) { sm.textContent = t; sm.classList.toggle('bad', !!bad); }
     var ERR = {
         browser: '這個瀏覽器不支援智慧剪輯，請改用最新版的 Edge 或 Chrome。', file: '無法讀取這個檔案，請確認是影片檔（mp4、mov、mkv、webm）。',
-        noaudio: '這個檔案沒有聲音，無法偵測。', codec: '這個瀏覽器無法讀取這種聲音格式，請改用最新版的 Edge 或 Chrome。', cancel: '已取消偵測。'
+        noaudio: '這個檔案沒有聲音，無法偵測。', codec: '這個瀏覽器無法讀取這種聲音格式，請改用最新版的 Edge 或 Chrome。', cancel: '已取消偵測。',
+        noshare: '這個瀏覽器無法讀取分頁的聲音，請改用電腦版最新的 Edge 或 Chrome。', denied: '尚未允許分享，無法聽到影片的聲音。請再按一次「開始偵測」，並按「允許」或「分享」。',
+        noaudioshare: '沒有分享到聲音。請再按一次「開始偵測」，選擇這個分頁，並開啟「同時分享分頁音訊」。', stopshare: '分享已停止，偵測中斷。請再按一次「開始偵測」，完成前不要按「停止共用」。',
+        silent: '整支影片都沒有聽到聲音。請確認瀏覽器分頁沒有設成靜音、分享時有開啟分頁音訊，再試一次。',
+        stall: '影片無法繼續播放，偵測中斷。請確認網路後再試一次。'
     };
     function busy(on) {
         stopBtn.hidden = !on; if (auto) auto.disabled = on;
         if (src) { src.disabled = on; $('ec-pick').hidden = on; }
+        root.classList.toggle('scanning', on); lock(on);
     }
     function drawWave() {
         var n = Math.min(1500, smart.db.length), per = smart.db.length / n, c = document.createElement('canvas'), g = c.getContext('2d');
@@ -407,6 +415,7 @@
         if (!r) { tell('分不出上課與空白的聲音，請改用手動剪輯。', true); draw(); return; }
         if (r.head) found.push({a: 0, b: r.head, name: '開頭'});
         r.gaps.forEach(function (c) { found.push({a: c[0], b: c[1], name: '中間休息'}); });
+        if (smart.minGap) r.short = [];      // 跳著聽的影片，較短的空白不準，不列
         r.short.forEach(function (c) { found.push({a: c[0], b: c[1], name: '較短的空白'}); });
         if (r.tail) found.push({a: dur - r.tail, b: dur, name: '結尾'});
         found.sort(function (a, b) { return a.a - b.a; });
@@ -434,10 +443,26 @@
             tell(e.code === 'dur' ? '檔案長度（' + fmt(e.d) + '）和這支影片（' + fmt(dur) + '）不同，請選擇上傳到 YouTube 的同一個檔案。' : ERR[e.code] || '偵測失敗，請再試一次或改用手動剪輯。', e.code !== 'cancel');
         }).then(function () { busy(false); if (src) src.value = ''; });
     }
+    // YouTube 影片：聽這個分頁播放的聲音（分享視窗一定要在 click 裡直接叫出來）
+    function smartListen() {
+        if (!dur) { tell('影片尚未載入完成，請稍候再試。', true); return; }
+        var gap = Number(gapSel.value);
+        play(false); stop = false; busy(true); tell('請在瀏覽器詢問時按「允許」或「分享」。');
+        window.SmartCut.share().then(function (st) {
+            scan = true; pl.fast(true); tell('偵測中… 0%');
+            return window.SmartCut.listen(st, pl, dur, gap, function (p, left) {
+                tell('偵測中… ' + Math.floor(p * 100) + '%，約剩 ' + (left > 90 ? Math.ceil(left / 60) + ' 分鐘' : '1 分鐘內') + '。影片會自動跳著播放，請保持此分頁開啟。');
+            }, function () { return stop; });
+        }).then(function (r) { done(); smart = r; drawWave(); applySmart(); }).catch(function (e) { done(); tell(ERR[e.code] || '偵測失敗，請再試一次或改用手動剪輯。', e.code !== 'cancel'); });
+        function done() { if (scan) { scan = false; pl.fast(false); pl.pause(); want = false; seek(pos); } busy(false); }
+    }
     if (src) src.addEventListener('change', function () { if (src.files.length) smartRun(src.files[0]); });
-    if (auto) auto.addEventListener('click', function () { smartRun(root.dataset.file); });
+    if (auto) auto.addEventListener('click', function () { if (root.dataset.yt) smartListen(); else smartRun(root.dataset.file); });
     stopBtn.addEventListener('click', function () { stop = true; });
-    gapSel.addEventListener('change', function () { if (smart && stopBtn.hidden) applySmart(); });      // 已讀過聲音：換長度直接重算
+    gapSel.addEventListener('change', function () {      // 已讀過聲音：換長度直接重算；YouTube 改成更短的空白要重新聽
+        if (!smart || !stopBtn.hidden) return;
+        if (smart.minGap && Number(gapSel.value) < smart.minGap) tell('要找較短的空白，請再按一次「開始偵測」。'); else applySmart();
+    });
 
     form.addEventListener('submit', function (e) {
         var out = [];

@@ -1441,7 +1441,7 @@ _ec = f"/admin/classes/cloud/{v1['id']}/cut"
 _row = lambda i=v1['id']: q1('SELECT * FROM cloud_videos WHERE id=?', (i,))
 def _clip(segs, mode='one', dur=1800):
     return body(amy.post(_ec, data=dict(csrf='tok-amy', mode=mode, dur=dur, segs=json.dumps([dict(s=a, e=b, title=t) for a, b, t in segs])), follow_redirects=True))
-check('智慧剪輯' in body(amy.get(_ec)) and '選擇原始影片檔' in body(amy.get(_ec)) and '開始偵測' in body(amy.get(f"/admin/classes/cloud/{v2['id']}/cut")), '智慧剪輯：YouTube 單元選原始檔，影片檔單元直接偵測')
+check('智慧剪輯' in body(amy.get(_ec)) and 'id="ec-auto"' in body(amy.get(_ec)) and 'id="ec-auto"' in body(amy.get(f"/admin/classes/cloud/{v2['id']}/cut")), '智慧剪輯：YouTube 單元與影片檔單元都直接偵測，不用選檔案')
 _h, _h1 = body(amy.get('/admin/classes/cloud')), body(amy.get(f"/admin/classes/cloud?series={v1['series_id']}"))
 check('ca-card' in _h and 'data-vid="' not in _h and 'data-vid="' in _h1 and '全部課程' in _h1 and 'ca-card' not in _h1, '雲端課程後台：首頁只列課程卡片，點進去才列該課程的單元')
 check('id="cur-pen"' in _h1 and 'id="cur-edit" hidden' in _h1 and _h1.index('id="cur-edit"') < _h1.index('value="series_toggle"') and 'id="cur-edit"' not in _h, '課程頁的編輯區按筆的圖示才展開，首頁沒有')

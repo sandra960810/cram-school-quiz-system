@@ -46,6 +46,9 @@
 .ec-smart-r label { font-weight: normal; margin: 0; }
 .ec-smart select { width: auto; display: inline-block; padding: 6px 10px; }
 .ec-smart-n { font-size: 13px; margin-top: 6px; }
+#ec-pick { display: block; font-weight: normal; font-size: 13px; margin: 4px 0 0; cursor: pointer; }
+#ec-pick[hidden] { display: none; }
+.scanning .ec-stage, .scanning .ec-zoom, .scanning .ec-scroll, .scanning .ec-cutbar, .scanning #ec-list { pointer-events: none; opacity: .55; }
 #ec-smart-m { font-weight: bold; margin-top: 8px; }
 #ec-smart-m:empty { display: none; }
 #ec-smart-m.bad { color: var(--bad-ink); }
@@ -91,11 +94,10 @@
             <b>智慧剪輯</b>
             <label>找出開頭、結尾，以及中間超過
                 <select id="ec-gap">{% for n in (1, 2, 3, 5, 10) %}<option value="{{ n * 60 }}" {{ 'selected' if n == 3 }}>{{ n }} 分鐘</option>{% endfor %}</select> 的空白</label>
-            {% if yt %}<label class="cx-btn dark sm" id="ec-pick">選擇原始影片檔<input type="file" id="ec-src" accept="video/*,audio/*,.mkv" hidden></label>
-            {% else %}<button type="button" class="cx-btn dark sm" id="ec-auto">開始偵測</button>{% endif %}
+            <button type="button" class="cx-btn dark sm" id="ec-auto">開始偵測</button>
             <button type="button" class="cx-btn sm" id="ec-stop" hidden>取消</button>
         </div>
-        <div class="cx-muted ec-smart-n">找到後先剪好，並列出每個位置供您確認。{% if yt %}請選擇當初上傳到 YouTube 的同一個檔案；檔案只在這台電腦讀取，不會上傳。{% endif %}依聲音判斷，休息時有人聊天或播放音樂的段落偵測不到。</div>
+        <div class="cx-muted ec-smart-n">找到後先剪好，並列出每個位置供您確認。{% if yt %}按下後請允許分享此分頁（含音訊），影片會自動快速播放來找空白。{% endif %}依聲音判斷，休息時有人聊天或播放音樂的段落偵測不到。{% if yt %}<label id="ec-pick">電腦裡有原始檔時，也可以<u>選擇檔案</u>，速度較快<input type="file" id="ec-src" accept="video/*,audio/*,.mkv" hidden></label>{% endif %}</div>
         <div id="ec-smart-m" role="status"></div>
         <div id="ec-found" hidden>
             <div class="cx-muted ec-smart-n">請逐一按「看起點」「看終點」確認（播放交界前後幾秒），再決定剪掉或保留；編號對應下方時間軸。</div>

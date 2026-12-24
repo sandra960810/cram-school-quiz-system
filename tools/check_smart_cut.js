@@ -1,5 +1,5 @@
 // 檢查智慧剪輯的判斷（static/smart_cut.js 的 detect）：node tools/check_smart_cut.js
-const {detect} = require('../static/smart_cut.js');
+const {detect, points, regions, fill, quietAt, WIN} = require('../static/smart_cut.js');
 let bad = 0, seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const ok = (c, t) => { console.log((c ? '  ✓ ' : '  ✗ ') + t); if (!c) bad++; };
@@ -37,5 +37,39 @@ r = run([['talk', 1800]]);
 ok(r.cuts.length === 0, '從頭到尾都在上課：不剪');
 ok(run([['quiet', 1800]]) === null, '整支都沒有人聲：不判斷');
 ok(run([['mute', 1800]]) === null, '整支沒有聲音：不判斷');
+// YouTube：只聽取樣點與交界（static/smart_cut.js 的 points、regions、fill），結果要和整支聽完差不多，而且聽得少很多
+function sampled(parts, gap = 180, ...a) {
+    const full = make(parts, ...a), dur = full.length / 10, db = new Float32Array(full.length).fill(NaN);
+    let heard = 0;
+    const hear = (x, y) => { for (let k = Math.round(x * 10); k < Math.min(full.length, y * 10); k++) db[k] = full[k]; heard += y - x; };
+    let pts = points(dur, gap); pts.forEach(t => hear(t, t + WIN));
+    let q = quietAt(db, pts);
+    const more = q ? regions(pts, q, dur, gap, true) : []; more.forEach(t => hear(t, t + WIN));
+    pts = pts.concat(more).sort((m, n) => m - n); q = quietAt(db, pts);
+    if (q) regions(pts, q, dur, gap).forEach(x => hear(...x));
+    const d = detect(fill(db), 0.1, dur, gap);
+    return {cuts: d ? d.cuts : null, part: heard / dur};
+}
+let y = sampled([['quiet', 130], ['talk', 3000], ['quiet', 600], ['talk', 2700], ['quiet', 200]]);
+ok(near(y.cuts, [[0, 128], [3132, 3728], [6432, 6630]]) && y.part < 0.25, `YouTube 跳著聽：開頭、休息、結尾都準（只聽 ${Math.round(y.part * 100)}%）`);
+y = sampled([['mute', 47], ['talk', 1213], ['mute', 187], ['talk', 1200], ['mute', 13]]);
+ok(near(y.cuts, [[0, 45], [1262, 1445], [2649, 2660]]), 'YouTube：剛好超過 3 分鐘的休息、很短的開頭結尾也準');
+y = sampled([['talk', 900], ['quiet', 200], ['cough', 0], ['talk', 2], ['quiet', 200], ['talk', 900]]);
+ok(near(y.cuts, [[902, 1300]]), 'YouTube：休息中咳嗽、關門仍算同一段');
+y = sampled([['talk', 903], ['quiet', 75], ['talk', 900]], 60);
+ok(near(y.cuts, [[905, 976]]), 'YouTube：改成找超過 1 分鐘的空白也找得到');
+let miss = 0;
+for (let i = 0; i < 60; i++) {      // 休息落在不同位置都要找得到
+    const a = 600 + i * 7, g = 185 + (i * 13) % 300;
+    if (!near(sampled([['talk', a], ['quiet', g], ['talk', 900]]).cuts, [[a + 2, a + g - 2]])) miss++;
+}
+ok(miss === 0, `YouTube：60 種休息位置都準（${miss} 種不準）`);
+miss = 0;
+for (let i = 0; i < 80; i++) {      // 上課中常有 20～40 秒的安靜練習，不能剪
+    const parts = []; for (let j = 0; j < 40; j++) parts.push(['talk', 25 + (i * 7 + j * 11) % 50], ['quiet', 15 + (i * 5 + j * 3) % 25]);
+    parts.push(['talk', 60]);
+    if (sampled(parts).cuts.length) miss++;
+}
+ok(miss === 0, `YouTube：上課中反覆安靜練習不會誤剪（${miss} 種誤剪）`);
 console.log(bad ? `\n${bad} 項沒過` : '\n全部通過');
 process.exit(bad ? 1 : 0);
