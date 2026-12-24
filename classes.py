@@ -1209,24 +1209,24 @@ def leave_max_of(raw):
     return min(int(raw), 365) if raw.isdigit() and int(raw) >= 1 else None
 
 
-# 雅思、托福不限堂數的方案也是走時間（2026-12-24 使用者要求「三個月不限堂數請假 7-30 天，6 個月 12 個月是 7-90 天」）
+# 多益、雅思、托福不限堂數的方案也是走時間（2026-12-24 使用者要求「三個月不限堂數請假 7-30 天，6 個月 12 個月是 7-90 天」）
 EXAM_LEAVE_SHORT = 30       # 3 個月方案一次最多幾天；較長的方案同時間制 90 天
 EXAM_SHORT_DAYS = 135       # 上課期間不到 4 個半月算「3 個月方案」（2M、3M），以上算 6／12 個月
 
 
 def exam_unlimited(plan_name, subs):
-    """是不是雅思／托福不限堂數的方案。subs＝[(科目名稱, quota)]；多益方案附的雅思、三修不算。"""
+    """是不是多益、雅思、托福不限堂數的方案（名稱含 TE、IELTS、TF…，科目全部不限）。subs＝[(科目名稱, quota)]。
+    「TE/JP雙修」拆成英文、日文兩張時名稱都有 TE，兩張一起算；三修、限堂數的不算。"""
     name = plan_name or ''
-    return bool(_EXAM_PLAN.search(name)) and not _TOEIC_PLAN.search(name) and \
-        any(quota is None and is_exam_english(dict(name=n)) for n, quota in subs)
+    return bool(_EXAM_PLAN.search(name) or _TOEIC_PLAN.search(name)) and bool(subs) and all(quota is None for _n, quota in subs)
 
 
 def leave_rule(plan_name, subs, days):
     """方案的請假規則：回 (一律可請假?, 一次最少幾天, 一次最多幾天)。days＝上課期間天數（不含請假延長的，None＝不限期）。"""
     if is_timed(plan_name):
         return True, TIMED_LEAVE_MIN, TIMED_LEAVE_MAX
-    if exam_unlimited(plan_name, subs):
-        return True, TIMED_LEAVE_MIN, EXAM_LEAVE_SHORT if days and days < EXAM_SHORT_DAYS else TIMED_LEAVE_MAX
+    if days and exam_unlimited(plan_name, subs):      # 不限期的（終身班）沒有結束日可以延，照舊
+        return True, TIMED_LEAVE_MIN, EXAM_LEAVE_SHORT if days < EXAM_SHORT_DAYS else TIMED_LEAVE_MAX
     return False, 1, LEAVE_MAX_DEFAULT
 
 
@@ -1242,7 +1242,7 @@ def card_days(card):
 
 
 def leave_range(cards):
-    """學員一次請假最少、最多幾天：看使用中、可請假的方案；有走時間的方案（雙語密集班、雅思托福不限堂數）時以它為準。都沒開放回 (0, 0)。"""
+    """學員一次請假最少、最多幾天：看使用中、可請假的方案；有走時間的方案（雙語密集班、多益雅思托福不限堂數）時以它為準。都沒開放回 (0, 0)。"""
     ok = [c for c in cards if c['leave_ok'] and c['state'] == 'on']
     ok = [c for c in ok if c['leave_always']] or ok
     return (min(c['leave_min'] for c in ok), max(c['leave_cap'] for c in ok)) if ok else (0, 0)

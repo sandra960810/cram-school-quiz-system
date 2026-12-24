@@ -833,7 +833,7 @@ _new = {x['id']: x for x in classes.cards_of(lid)}
 check(all(classes.pdate(_new[x['id']]['end_date']) - classes.pdate(x['end_date']) == timedelta(days=7) and _new[x['id']]['makeup_until'] > x['makeup_until']
           for x in _tc), '核准 7 天，日文、韓文兩張結束日都延後 7 天、補課期限跟著往後')
 check(not classes.is_timed('英/韓密集班9H/W(6M)') and not classes.is_timed('日文密集班1W/6堂(6M)'), '其他密集班照舊')
-print('雅思、托福不限堂數：3 個月請假 7～30 天，6、12 個月 7～90 天（2026-12-24）')
+print('多益、雅思、托福不限堂數：3 個月請假 7～30 天，6、12 個月 7～90 天（2026-12-24）')
 def _only(name, days):
     with classes.Tx() as c:
         c.execute('UPDATE cards SET active=0 WHERE learner_id=?', (lid,))
@@ -846,6 +846,11 @@ check(_only('IELTS 6M保證班', 181)[1] == (7, 90) and _only('IELTS 6M保證班
 check(_only('TF3M保證班', 91)[1] == (7, 30), '3 個月托福 7～30 天')
 check(_only('IELTS3M', 91)[1] == (0, 0) and _only('TE全方位192堂+IELTS一期', 365)[1] == (0, 0) and _only('英日韓3修(限內部點選使用)', 365)[1] == (0, 0),
       '限堂數的雅思、多益方案附雅思、三修不套用')
+check(_only('TE全方位3M(不限)', 91)[1] == (7, 30), '3 個月多益不限堂數 7～30 天')
+check(_only('TE全方位6M不限', 181)[1] == (7, 90) and _only('TE全方位12M不限', 365)[1] == (7, 90), '6、12 個月多益不限堂數 7～90 天')
+_only('TE/JP雙修(24M)', 730)
+check(all(x['leave_always'] and x['leave_cap'] == 90 for x in classes.cards_of(lid)) and len(classes.cards_of(lid)) == 2, 'TE/JP 雙修兩張一起算')
+check(_only('TE全方位96堂', 181)[1] == (0, 0), '多益堂數制不套用')
 _x, _rg = _only('IELTS 3M保證班', 91)
 check(_rg == (7, 30), '3 個月雅思 7～30 天')
 check('一次最少 7 天、最多 30 天' in body(stu.get(f'/classes/{st_id}/profile')), '學生有申請請假區並寫出天數')
