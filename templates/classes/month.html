@@ -54,7 +54,7 @@
     </form></details>
 </div>
 {% if edit %}
-<script src="{{ url_for('static', filename='progress_fill.js') }}?v=1"></script>
+<script src="{{ url_for('static', filename='progress_fill.js') }}?v=2"></script>
 <script>
 /* 進度格自動儲存（2026-12-16 使用者反映「進度沒有錄進去」）：打字停 0.8 秒、離開欄位、按 Enter、離開頁面都會存；
    伺服器要回 {ok: true} 才算存好（登入逾時被導去登入頁時不會誤顯示已儲存）。 */
@@ -92,6 +92,25 @@
                 say('儲存失敗：登入可能已逾時，請重新登入後再輸入一次（未儲存的格子以紅框標示）。', true);
             });
     }
+    /* 貼上一整串（或 Excel 複製的幾格）：從這一格起依序分到後面的上課日，Excel 的下一列是同一天的下一門課 */
+    function paste(el, e) {
+        var rows = ProgressFill.split((e.clipboardData || window.clipboardData).getData('text'));
+        if (!rows) return;
+        e.preventDefault();
+        var all = Array.prototype.slice.call(document.querySelectorAll('.ms-note[data-d]')), wd = new Date(el.dataset.d).getUTCDay(), ids = [], list = [], left = 0;
+        all.forEach(function (x) { if (new Date(x.dataset.d).getUTCDay() === wd && ids.indexOf(x.dataset.c) < 0) ids.push(x.dataset.c); });
+        ids = ids.slice(ids.indexOf(el.dataset.c));
+        rows.forEach(function (row, n) {
+            var cells = all.filter(function (x) { return x.dataset.c === ids[n] && x.dataset.d >= el.dataset.d; }).sort(function (a, b) { return a.dataset.d < b.dataset.d ? -1 : 1; });
+            row.forEach(function (v, i) {
+                v = v.slice(0, 60);
+                if (!v) return;                                    /* 空白的格子不動 */
+                if (!cells[i]) left++;
+                else if (v !== cells[i].value) list.push({el: cells[i], from: cells[i].value, to: v});
+            });
+        });
+        if (list.length) apply(list, '已分格貼上：', left ? '（另有 ' + left + ' 筆超出本月課表，沒有貼上）' : '');
+    }
     function done(el) { pending--; el._busy = false; }
     /* 像 Excel 一樣往後填（2026-12-24 使用者要求）：填好一格離開欄位（Enter、Tab、點別處）後，同一門課本月後面的格子自動接著填；
        規則在 static/progress_fill.js，下方可按「復原」 */
@@ -105,9 +124,12 @@
             .sort(function (a, b) { return a.dataset.d < b.dataset.d ? -1 : 1; });
         var todo = ProgressFill.plan(was, now, later.map(function (x) { return x.value; }));
         if (!todo.length) return;
-        undo = todo.map(function (t) { return {el: later[t.i], from: later[t.i].value, to: t.v}; });
+        apply(todo.map(function (t) { return {el: later[t.i], from: later[t.i].value, to: t.v}; }), '已自動往後填：');
+    }
+    function apply(list, head, tail) {
+        undo = list;
         undo.forEach(function (u) { put(u.el, u.to); });
-        bar.firstElementChild.textContent = '已自動往後填：' + undo.map(function (u) { var d = u.el.dataset.d.split('-'); return +d[1] + '/' + +d[2] + ' ' + u.to; }).join('、');
+        bar.firstElementChild.textContent = head + undo.map(function (u) { var d = u.el.dataset.d.split('-'); return +d[1] + '/' + +d[2] + ' ' + u.to; }).join('、') + (tail || '');
         bar.hidden = false; clearTimeout(hide); hide = setTimeout(function () { bar.hidden = true; }, 15000);
     }
     if (bar) bar.lastElementChild.addEventListener('click', function () {
@@ -116,6 +138,7 @@
     });
     document.querySelectorAll('.ms-note').forEach(function (el) {
         el.dataset.v = el._o = el.value;
+        if (!el.dataset.f) el.addEventListener('paste', function (e) { paste(el, e); });
         /* 程度、教材離開欄位才存，操作紀錄才不會一個字一筆 */
         if (!el.dataset.f) el.addEventListener('input', function () { clearTimeout(el._t); el._t = setTimeout(function () { save(el); }, 800); });
         el.addEventListener('change', function () { save(el); fill(el); });
