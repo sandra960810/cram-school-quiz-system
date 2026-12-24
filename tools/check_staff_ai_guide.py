@@ -122,7 +122,8 @@ for name in ('admin', 'staff', 'viewer'):
 check(f'前 {classes.FREE_PREVIEW_SEC // 60} 分鐘免費' in cg and f'{classes.CLOUD_HOURS} 小時內' in cg and f'{classes.MAKEUP_BACK} 天內' in cg,
       '選課・上課介紹：試看、觀看時限、補課天數和設定一致')
 check(classes.CLOUD_COST_BY_GROUP == {'日文': 2, '韓文': 2} and classes.MAKEUP_RATIO == 0.5
-      and (classes.MAKEUP_JPKR_FEW, classes.MAKEUP_JPKR_MANY, classes.MAKEUP_JPKR_LEVELS) == (3, 6, 3) and '兩個級數以下 3 個月、三個級數以上 6 個月' in cg and '英文堂數制和上課期間一樣長' in cg, '選課・上課介紹：雲端扣堂、補課期間的文字和設定一致')
+      and (classes.MAKEUP_JPKR_FEW, classes.MAKEUP_JPKR_MANY, classes.MAKEUP_JPKR_LEVELS) == (3, 6, 3) and '兩個級數以下 3 個月、三個級數以上 6 個月' in cg and '英文堂數制和上課期間一樣長' in cg
+      and f'{classes.MAKEUP_EN_BIG} 堂以上統一一年' in cg and classes.MAKEUP_EN_BIG_MONTHS == 12, '選課・上課介紹：雲端扣堂、補課期間的文字和設定一致')
 check('尚未全面開放' in cg, '學生端尚未開放時有註明')
 classes.set_open(True)
 check('尚未全面開放' not in client_as('staff').get('/admin/class-guide').get_data(as_text=True), '開放後不再顯示尚未開放')
