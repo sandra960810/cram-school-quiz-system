@@ -13,6 +13,7 @@
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -1092,6 +1093,7 @@ check(r.status_code == 302 and not q1("SELECT 1 FROM cards c JOIN learners l ON 
 
 print('雲端課程（依科目、第幾回；每回第一次觀看扣 1 堂）')
 import io  # noqa: E402
+import re  # noqa: E402
 classes.unit_dir = lambda: os.makedirs(os.path.join(tmp, 'class_files'), exist_ok=True) or os.path.join(tmp, 'class_files')
 classes.cloud_dir = lambda: os.makedirs(os.path.join(tmp, 'cloud_videos'), exist_ok=True) or os.path.join(tmp, 'cloud_videos')
 # 雲端硬碟影片存入系統：不連網，換掉 _drive_open（DRIVE 是硬碟上的檔案：代碼 → (檔名, 內容)；沒有的回登入頁）
@@ -1292,9 +1294,34 @@ check(hnames(_u1['id']) == ['舊講義.pdf'], '以前上傳的單份講義自動
 _b = body(amy.get(f"/admin/classes/cloud?series={_s2['id']}"))
 check('講義庫' in _b and 'handout_pick' in _b and 'name="teacher"' in _b, '後台有講義庫（可下載）與老師欄位')
 _hm, _lb = body(amy.get('/admin/classes/cloud')), body(amy.get('/admin/classes/cloud?tab=lib'))
-check('tab=lib' in _hm and 'class="lb-card"' not in _hm and 'class="lb-card"' in _lb and '舊講義.pdf' in _lb and '>PDF</b>' in _lb
-      and 'id="add-form"' not in _lb and 'ca-card' not in _lb and 'class="lb-card"' not in _b, '講義庫是雲端課程上方的分頁，以檔案卡片列出')
+check('tab=lib' in _hm and 'class="lb-card ' not in _hm and 'class="lb-card ' in _lb and '舊講義.pdf' in _lb and '>PDF</b>' in _lb
+      and 'id="add-form"' not in _lb and 'ca-card' not in _lb and 'class="lb-card ' not in _b, '講義庫是雲端課程上方的分頁，以檔案卡片列出')
 check('Kate老師' in body(stu.get(f"/classes/{st_id}/cloud/{_u3['id']}")), '學生端單元顯示和課程不同的老師')
+# 自動排序、同類放一起、篩選（2026-12-24 使用者要求）
+_so = {g: q1('SELECT id FROM subjects WHERE grp=? ORDER BY sort DESC LIMIT 1', (g,))['id'] for g in ('日文', '韓文')}
+_want = ['日語發音', 'N5初級一', 'N5初級2', '日語N3', '日語N1', '韓語發音', '韓語初級1級', '初級韓語1-1', '初級韓語1-2', '韓語初級2-1', '中級韓語3-1']
+with classes.Tx() as c:
+    for _i, _t in enumerate(sorted(_want, key=lambda t: t[::-1]) + ['韓語初級2-1']):
+        _g = '韓文' if '韓' in _t else '日文'
+        _id = c.execute('INSERT INTO cloud_series (subject_id, title, teacher) VALUES (?,?,?)', (_so[_g], _t, 'Hiroshi' if _i % 2 else 'Hiroshi老師')).lastrowid
+        for _e in (10, 2):
+            _v = c.execute("INSERT INTO cloud_videos (subject_id, ep, title, kind, url, series_id) VALUES (?,?,?,'link','https://youtu.be/zyxwvutsrqp',?)", (_so[_g], _e, '排序', _id)).lastrowid
+            c.execute("INSERT INTO cloud_handouts (video_id, file, name, size) VALUES (?, 'x.pdf', ?, 1)", (_v, f'{_t} 第{_e}課.pdf'))
+_hm, _lb = body(amy.get('/admin/classes/cloud')), body(amy.get('/admin/classes/cloud?tab=lib'))
+_got = [t for t in re.findall(r'<b class="cc-t">([^<]*)', _hm) if t in _want]
+check(_got == _want[:-1] + ['韓語初級2-1', _want[-1]], '課程卡片：同語言放一起，發音→N5→N1、發音→1 級→3 級，1-1 在 1-2 前面')
+_cs = re.findall(r'<h2 class="cc-h">([^ <]*)', _hm)
+check(len(_cs) == len(set(_cs)) and _cs.index('英文') < _cs.index('日文') < _cs.index('韓文'), '分類各一段：英文、日文、韓文')
+_nm = [n for n in re.findall(r'<b class="lb-t" title="([^"]*)"', _lb) if '課.pdf' in n and n.split(' 第')[0] in _want]
+check(list(dict.fromkeys(n.split(' 第')[0] for n in _nm)) == _want and _nm[:2] == ['日語發音 第2課.pdf', '日語發音 第10課.pdf'], '講義庫：和課程同樣順序，同一門課放一起，第 2 單元在第 10 單元前面')
+check(all(x in _lb for x in ('data-f="cat"', 'data-f="lv"', 'data-f="tch"', 'data-f="co"', 'data-f="ext"')) and 'data-f="co"' not in _hm
+      and '<option>Hiroshi</option>' in _hm and '<option>Hiroshi老師</option>' not in _hm and '日文 N3' in _hm, '可依分類、程度、老師篩選，講義庫多課程、檔案種類；同一位老師只列一次')
+_st = [t for t in re.findall(r'<b class="cc-t">([^<]*)', body(stu.get(f'/classes/{st_id}/cloud'))) if t in _want]
+check(list(dict.fromkeys(_st)) == _want, '學生端課程卡片也是同樣順序')
+with classes.Tx() as c:
+    c.execute("DELETE FROM cloud_handouts WHERE file='x.pdf'")
+    c.execute("DELETE FROM cloud_videos WHERE title='排序'")
+    c.execute("DELETE FROM cloud_series WHERE teacher IN ('Hiroshi', 'Hiroshi老師')")
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='series_toggle', id=_s2['id']))
 check('Jen老師' not in body(stu.get(f'/classes/{st_id}/cloud')) and stu.get(f"/classes/{st_id}/cloud/{_u1['id']}").status_code == 404, '整門課下架後學生看不到')
 check(stu.get(f"/classes/{st_id}/cloud/{vr['id']}").status_code == 404 and '1 人看過' in body(amy.get(f"/admin/classes/cloud?series={vr['series_id']}")), '下架後學生看不到，後台照樣列出')
@@ -1895,6 +1922,22 @@ _b = body(amy.get(f'/admin/classes/month?branch=線上&month={_ym}&print=1'))
 check('Zoom A' in _b and '台北站前</span> A 教室' in _b, '列印線上月課表：標出 Zoom 會議室與同步的實體校區教室')
 check('444 555 6666' not in _b and '密碼' not in _b and '線上會議室' not in _b
       and '444 555 6666' not in body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&print=1')), '列印月課表不印會議 ID 與密碼')
+_nx = (T.replace(day=1) + timedelta(days=32)).strftime('%Y-%m')
+_mk = lambda b: re.search(r'name="month" value="([\d-]+)"', b).group(1)
+amy.get(f'/admin/classes/month?branch=台北站前校&month={_nx}')
+_co = dict(classes.q1('SELECT * FROM courses WHERE id=?', (c_conv,)))
+r = amy.post(f'/admin/classes/course/{c_conv}/edit', data={
+    'csrf': 'tok-amy', **{k: _co[k] if _co[k] is not None else '' for k in ('name', 'subject_id', 'teacher_id', 'weekday', 'start', 'end', 'deduct', 'level', 'start_date',
+                                              'end_date', 'live_url', 'replay_url', 'meeting', 'note', 'tag', 'capacity', 'book', 'term_len')},
+**({'online': '1', 'room_online': json.loads(_co['rooms'] or '{}').get(classes.ONLINE, '')} if classes.ONLINE in _co['modes'] else {}),
+    **{k: v for b in classes.branches() if b['name'] in json.loads(_co['modes'])
+       for k, v in ((f"b_{b['id']}", '1'), (f"room_b_{b['id']}", json.loads(_co['rooms'] or '{}').get(b['name'], '')))}})
+check(r.status_code == 302 and f'/admin/classes/course/{c_conv}' in r.headers['Location'], '從下個月的課表點進課程，修改後存檔')
+check(_mk(body(amy.get('/admin/classes/timetable', follow_redirects=True))) == _nx, '編輯課程後按「回課表」留在原本看的月份，不跳回本月')
+check(_mk(body(amy.get(f'/admin/classes/month?month={_ym}'))) == _ym and _mk(body(amy.get('/admin/classes/month'))) == _ym, '切回本月後就記住本月')
+with amy.session_transaction() as _s:
+    _s['cls_month_ym'] = ['2020-01-01', _nx]
+check(_mk(body(amy.get('/admin/classes/month'))) == _ym, '隔天打開課表照舊從本月開始')
 check(kate.get('/admin/classes/month').status_code in (302, 403), '教師不能進月課表')
 check('週課表' not in body(amy.get('/admin/classes/month')) or 'ms-views' not in body(amy.get('/admin/classes/month')), '月課表頁不再有週課表切換')
 check(kate.get('/admin/classes/timetable').status_code == 200 and '月課表（每堂進度）' not in body(kate.get('/admin/classes/timetable')), '教師照舊看自己任課的課表')

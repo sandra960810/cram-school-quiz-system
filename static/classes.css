@@ -902,7 +902,13 @@ html.ca-lock { overflow: hidden; }
 .ca-tabs span { font-size: 13px; font-weight: normal; color: var(--muted); }
 .lb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
 .lb-card { display: flex; flex-direction: column; gap: 5px; background: #fff; border-radius: 14px; box-shadow: var(--edge); padding: 14px; min-width: 0; }
-.lb-card[hidden] { display: none; }
+.lb-card[hidden], .lb-co[hidden], .ca-rf [hidden], .ca-rf-none[hidden] { display: none !important; }
+.lb-co { margin: 0 0 20px; }
+.lb-co h3 { margin: 0 0 8px; font-size: 17px; }
+.lb-co h3 small { font-size: 13px; color: var(--muted); font-weight: normal; }
+.ca-rf { margin-top: 14px; }
+@media (min-width: 761px) { .ca-rf select { max-width: 200px; } }
+.ca-rf-n { align-self: center; }
 .lb-ext { display: flex; align-items: center; justify-content: center; gap: 8px; height: 76px; margin-bottom: 5px; border-radius: 10px; background: var(--bg); color: var(--muted); }
 .lb-ext svg { width: 24px; height: 24px; }
 .lb-t { line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
