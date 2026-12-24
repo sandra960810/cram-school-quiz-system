@@ -357,15 +357,22 @@ with classes.Tx() as c:
     _p = c.execute("SELECT id FROM plans WHERE name='TE全方位192堂+JPN5-N3'").fetchone()
     classes.give_plan(c, lidj, _p['id'], _ms, _me0)
 _got = {x['plan_name']: x['makeup_until'] for x in classes.cards_of(lidj)}
-check(_got['JPN5-N3'] == '2027-05-30' and _got['TE全方位192堂'] == '2027-10-31', '合併方案拆開後，日文 6 個月、英文堂數制和上課期間一樣長')
+check(_got['JPN5-N3'] == '2027-05-30' and _got['TE全方位192堂'] == '2027-11-30', '合併方案拆開後，日文 6 個月、英文 192 堂一年')
 check(_got['N5-N4'] == '2027-02-28', '月底結束的方案，三個月後落在當月最後一天')
 print('英文堂數制：補課期間和上課期間一樣長，從開課日起算（2026-12-24）')
 with classes.Tx() as c:
     for _n, _s, _want in (('TE全方位96堂', '2026-01-01', '2026-12-31'), ('TE全方位48堂(3M)*', '2026-03-15', '2026-09-14'),
-                          ('TE全方位192堂', '2026-08-31', '2028-08-30'), ('英日(堂數制)', '2026-01-01', '2026-12-31')):
+                          ('TE全方位192堂', '2026-08-31', '2028-08-30'), ('英日(堂數制)', '2026-01-01', '2026-12-31'),
+                          ('TE全方位288堂', '2026-01-01', '2028-12-31'), ('TE全方位288堂(18M)*', '2026-01-01', '2028-06-30'),
+                          ('TE全方位192堂+IELTS一期', '2026-01-01', '2027-12-31')):
         _cid = classes.give_plan(c, lidj, c.execute('SELECT id FROM plans WHERE name=?', (_n,)).fetchone()['id'], date.fromisoformat(_s))
         _u = c.execute('SELECT ' + classes.CARD_UNTIL + ' AS u FROM cards WHERE id=?', (_cid,)).fetchone()['u']
         check(_u == _want, f'{_n}：{_s} 開課，可補課到 {_want}（{_u}）')
+with classes.Tx() as c:
+    _cid = classes.give_plan(c, lidj, c.execute("SELECT id FROM plans WHERE name='TE全方位288堂'").fetchone()['id'], date(2026, 1, 1))
+    c.execute('UPDATE card_subjects SET quota=5 WHERE card_id=?', (_cid,))
+    check(c.execute('SELECT ' + classes.CARD_UNTIL + ' AS u FROM cards WHERE id=?', (_cid,)).fetchone()['u'] == '2028-12-31',
+          '匯入時只記剩餘堂數的 288 堂方案，仍照原方案堂數給一年')
 check(classes.same_again(date(2026, 9, 1), date(2027, 3, 1)) == date(2027, 9, 1), '結束日填成同一日（9/1～3/1）也照 6 個月算')
 check(classes.same_again(date(2026, 1, 1), date(2026, 1, 10)) == date(2026, 1, 20), '不是整月的方案照天數算')
 with classes.Tx() as c:

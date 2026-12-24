@@ -181,7 +181,7 @@ def conn():
     c = sqlite3.connect(db_path(), timeout=10)
     c.row_factory = sqlite3.Row
     c.create_function('makeup_level', 4, makeup_level, deterministic=True)
-    c.create_function('makeup_until', 4, _sql_makeup, deterministic=True)
+    c.create_function('makeup_until', 5, _sql_makeup, deterministic=True)
     return c
 
 
@@ -495,6 +495,8 @@ MAKEUP_JPKR_FEW, MAKEUP_JPKR_MANY = 3, 6    # 個月
 MAKEUP_JPKR_LEVELS = 3                      # 幾個級數以上算「多」
 # 英文堂數制方案：補課期間和上課期間一樣長、從開課日起算（2026-12-24 使用者要求「上課期間 6 個月，補課期間就是 6 個月，以此類推」），
 # 所以開課日起兩倍的上課期間內都能上；英文不限堂數的方案照舊是期間的一半。
+# 英文 192 堂以上補課期間統一一年（同一天使用者補充），不看上課期間多長。
+MAKEUP_EN_BIG, MAKEUP_EN_BIG_MONTHS = 192, 12
 
 
 def makeup_level(name, grp, quota=None, plan_name=''):
@@ -526,9 +528,9 @@ def same_again(sd, ed):
     return ed + timedelta(days=max(0, (ed - sd).days + 1))
 
 
-def makeup_until(start, end, levels=None, gift=False):
+def makeup_until(start, end, levels=None, gift=False, en_total=0):
     """方案卡自動算的補課期間最後一天（date）；沒有結束日回 None。levels＝方案含的級數代號，gift＝贈課方案（不是買的，照期間的一半）。
-    日韓文看級數、英文堂數制和上課期間一樣長、其他是期間的一半；還沒拆開的合併方案取最晚的那天。"""
+    en_total＝購買的英文堂數。日韓文看級數、英文堂數制和上課期間一樣長（192 堂以上統一一年）、其他是期間的一半；還沒拆開的合併方案取最晚的那天。"""
     sd, ed = pdate(start), pdate(end)
     if not ed:
         return None
@@ -540,22 +542,26 @@ def makeup_until(start, end, levels=None, gift=False):
     if months is not None:
         out.append(add_months(ed, months))
     if '英文堂' in keys and sd:
-        out.append(same_again(sd, ed))
+        out.append(add_months(ed, MAKEUP_EN_BIG_MONTHS) if (en_total or 0) >= MAKEUP_EN_BIG else same_again(sd, ed))
     elif '英文' in keys:
         out.append(half)
     return max(out) if out else half
 
 
-def _sql_makeup(start, end, levels, gift):
-    d = makeup_until(start, end, levels, bool(gift))
+def _sql_makeup(start, end, levels, gift, en_total):
+    d = makeup_until(start, end, levels, bool(gift), en_total)
     return d.isoformat() if d else None
 
 
 # SQL：方案含的級數代號、自動算的補課期限、方案卡最後可用的日期（工作人員單獨設定的補課期限優先；沒有結束日＝不限，回 NULL）
 CARD_LEVELS = ('(SELECT group_concat(DISTINCT makeup_level(mks.name, mks.grp, mkc.quota, cards.plan_name)) FROM card_subjects mkc JOIN subjects mks ON mks.id=mkc.subject_id '
                'WHERE mkc.card_id=cards.id AND COALESCE(mkc.lent,0)=0)')
+# 購買的英文堂數：方案卡各科加總與原方案加總取大的（舊系統匯入的卡可能只記剩餘堂數）
+CARD_EN_TOTAL = ('MAX(' + ', '.join(f"COALESCE((SELECT SUM(mt.quota) FROM {tb} mt JOIN subjects mts ON mts.id=mt.subject_id "
+                                   f"WHERE mt.{key} AND mts.grp='英文'), 0)"
+                                   for tb, key in (('card_subjects', 'card_id=cards.id AND COALESCE(mt.lent,0)=0'), ('plan_subjects', 'plan_id=cards.plan_id'))) + ')')
 CARD_MAKEUP = ("makeup_until(cards.start_date, cards.end_date, " + CARD_LEVELS + ", "
-               "cards.plan_name LIKE '贈課%' OR EXISTS (SELECT 1 FROM plans mkp WHERE mkp.id=cards.plan_id AND mkp.grp='贈課'))")
+               "cards.plan_name LIKE '贈課%' OR EXISTS (SELECT 1 FROM plans mkp WHERE mkp.id=cards.plan_id AND mkp.grp='贈課'), " + CARD_EN_TOTAL + ')')
 CARD_UNTIL = 'COALESCE(cards.makeup_end, ' + CARD_MAKEUP + ')'
 
 
