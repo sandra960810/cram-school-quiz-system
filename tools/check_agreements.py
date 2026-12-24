@@ -142,7 +142,7 @@ check(a['status'] == 'signed' and a['digest'] and d['v'][of['id']] == '2026-12-2
 check(any(d['v'].get(f['id']) == classes.today().isoformat() for f in fs if f['t'] == 'signdate'), '簽署日期自動帶入')
 check('A123456789' not in a['data'] and 'image/png' not in a['data'], '填寫內容與簽名加密存放')
 check(post().status_code == 409, '不能重複送出')
-check(ag.data_of(a) and save(amy, aid, rev=a['rev'], values={}).status_code == 409, '已簽署不能再修改')
+check(save(amy, aid, rev=a['rev'], values={}).get_json()['rev'] == a['rev'] and not row(aid)['edited_at'], '已簽署的沒有改內容就不留底、不標示')
 check('A123456789' in stu.get(S + '?print=1').get_data(as_text=True) and 'A123456789' not in anon.get(S + '?print=1').get_data(as_text=True), '簽完只有同一個瀏覽器看得到內容')
 done = stu.get(S).get_data(as_text=True)
 with classes.Tx() as c:      # 櫃台填的學員編號、課程名稱
@@ -336,7 +336,32 @@ for _ in range(2):
     ag.link_all()
 check(len(cards(L1['id'])) == 1, '重複觸發不會再加一次')
 
+print('簽署後編輯')
+o1 = row(j1)
+h = amy.get(f'{P}/{j1}').get_data(as_text=True)
+check('編輯內容' in h and 'id="agr-save"' not in h and 'id="agr-save"' in amy.get(f'{P}/{j1}?mode=fill').get_data(as_text=True) and 'id="agr-save"' not in ro.get(f'{P}/{j1}?mode=fill').get_data(as_text=True), '已簽署的先顯示完成的樣子，按編輯內容才能改，唯讀人員不能')
+n4 = next(f['id'] for f in ag.fields_of(o1['body']) if f['label'] == '日文N4 共幾堂')
+q0 = cards(L1['id'])[0]['total_quota']
+r = save(amy, j1, rev=o1['rev'], values={n4: str(int(ag.data_of(o1)['v'][n4]) + 5)}).get_json()
+e1, cp = row(j1), classes.q('SELECT * FROM agreements WHERE copy_of=?', (j1,))
+check(r['ok'] and e1['status'] == 'signed' and e1['signed_at'] == o1['signed_at'] and ag.data_of(e1)['s'] == ag.data_of(o1)['s'] and e1['edited_at'] and 'amy' in e1['edited_by'], '可以修改，簽名與簽署時間不動，記下修改的人')
+check(len(cp) == 1 and cp[0]['data'] == o1['data'] and cp[0]['digest'] == o1['digest'] and cp[0]['status'] == 'void', '學生簽的版本原樣留底')
+check(cards(L1['id'])[0]['total_quota'] == q0 + 5 and len(cards(L1['id'])) == 1, '學員資料的堂數跟著更新，不重複加方案')
+save(amy, j1, rev=r['rev'], values={n4: ag.data_of(o1)['v'][n4]})
+check(len(classes.q('SELECT id FROM agreements WHERE copy_of=?', (j1,))) == 1 and cards(L1['id'])[0]['total_quota'] == q0, '再次修改不會重複留底')
+check(save(amy, j1, rev=row(j1)['rev'], body=e1['body'].replace('一般注意事項', '一般注意事項（更正）', 1)).get_json()['ok'] and '（更正）' in row(j1)['body'] and ag.data_of(row(j1))['s'], '內文也能改，簽名保留')
+check(save(ro, j1, rev=row(j1)['rev'], values={n4: '1'}).status_code == 403 and save(tea, j1, rev=row(j1)['rev'], values={n4: '1'}).status_code != 200 and save(amy, cp[0]['id'], rev=cp[0]['rev'], values={n4: '1'}).status_code == 409, '唯讀、教師不能改，留底版本不能改')
+J = lambda x: json.dumps(x)[1:-1]      # 頁尾文字在 script 裡是 \\uXXXX
+check(J('由櫃台修改') in amy.get(f'{P}/{j1}/print').get_data(as_text=True) and '簽署後已修改' in amy.get(P).get_data(as_text=True) and '留存的簽署版本' in amy.get(f'{P}/{j1}').get_data(as_text=True), '列印、清單、協議書頁都標示簽署後修改')
+with app.app_context():
+    st1 = Student.query.filter_by(email='in1@example.com').first()
+    st1.status, st1.password_hash, s1id = 'active', 'x', st1.id
+    db.session.commit()
+MY = f'/classes/{s1id}/agreement/{j1}'
+h, ho = student(s1id).get(MY).get_data(as_text=True), student(s1id).get(MY + '?orig=1').get_data(as_text=True)
+check(J('由櫃台修改') in h and '（更正）' in h and '查看簽署時的版本' in h and '（更正）' not in ho and J('由櫃台修改') not in ho and J('驗證碼') in ho, '學生看得到修改後的內容，也能打開簽署時的版本')
 act(j1, action='reopen')
+check(not row(j1)['edited_at'] and len(classes.q('SELECT id FROM agreements WHERE copy_of=?', (j1,))) == 2, '退回重簽後清除標示，各版本都留著')
 with classes.Tx() as c:      # 工作人員在學員頁改過補課期限，重簽時沒改的項目不能蓋掉
     c.execute("UPDATE cards SET makeup_end='2028-01-31' WHERE learner_id=?", (L1['id'],))
 put(j1, **{'日文N4 共幾堂': '60'})

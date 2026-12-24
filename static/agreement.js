@@ -31,7 +31,7 @@
         }).catch(function () { return {ok: false, msg: '網路中斷，尚未儲存，請再試一次'}; }).then(function (d) {
             saving = null;
             if (!d.ok) { dirty = true; say(d.msg, true); return false; }
-            rev = d.rev; if (!dirty) say('已儲存'); refresh(); return true;
+            rev = d.rev; if (!dirty) say(d.msg || '已儲存'); refresh(); return true;
         });
         return saving;
     }

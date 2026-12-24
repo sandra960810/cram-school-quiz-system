@@ -69,7 +69,9 @@ def init_db():
         # 方案錄入（agreement_plan.py）：選的班別、另外填的起訖日、錄入結果 {lid, plan, cards, terms, dup, warn, at}
         for k, typ in (('plan_id', 'INTEGER'), ('plan_opt', "TEXT DEFAULT ''"), ('plan_rec', "TEXT DEFAULT ''"),
                        # 刪除：移到「已刪除」（status 改成 void，所以其他地方都照作廢處理），old_status 是刪除前的狀態，復原時用
-                       ('deleted_at', "TEXT DEFAULT ''"), ('deleted_by', "TEXT DEFAULT ''"), ('old_status', "TEXT DEFAULT ''")):
+                       ('deleted_at', "TEXT DEFAULT ''"), ('deleted_by', "TEXT DEFAULT ''"), ('old_status', "TEXT DEFAULT ''"),
+                       # 簽署後由工作人員修改過：最後修改的時間與人（學生簽的那一份另存成 copy_of 留底）
+                       ('edited_at', "TEXT DEFAULT ''"), ('edited_by', "TEXT DEFAULT ''")):
             if k not in cols:
                 c.execute(f'ALTER TABLE agreements ADD COLUMN {k} {typ}')
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_seed_v1'").fetchone():
@@ -602,6 +604,13 @@ def _create():
     return redirect(url_for('cls.agreement', aid=aid))
 
 
+def _keep_copy(c, a):
+    """學生簽好的那一份原樣留底（作廢狀態、copy_of 指回這一份），再退回重簽或修改。"""
+    cols = [k for k in a.keys() if k not in ('id', 'token', 'status', 'copy_of')]
+    c.execute(f"INSERT INTO agreements ({','.join(cols)}, token, status, copy_of) VALUES ({','.join('?' * len(cols))}, ?, 'void', ?)",
+              [a[k] for k in cols] + [secrets.token_urlsafe(24), a['id']])
+
+
 @cls.bp.route('/admin/classes/agreements/<int:aid>', methods=['GET', 'POST'])
 @staff_only
 def agreement(aid):
@@ -618,15 +627,13 @@ def agreement(aid):
                 msg = '已作廢，連結不能再使用'
             elif act == 'reopen' and a['status'] == 'signed':
                 # 退回重簽：原本簽好的那一份留底（作廢、不能刪），同一個連結清空簽名後重新簽
-                cols = [k for k in a.keys() if k not in ('id', 'token', 'status', 'copy_of')]
-                c.execute(f"INSERT INTO agreements ({','.join(cols)}, token, status, copy_of) VALUES ({','.join('?' * len(cols))}, ?, 'void', ?)",
-                          [a[k] for k in cols] + [secrets.token_urlsafe(24), aid])
+                _keep_copy(c, a)
                 d = data_of(a)
                 for f in fields_of(a['body']):
                     if f['t'] == 'signdate':
                         d.get('v', {}).pop(f['id'], None)
                 d['s'] = {}
-                c.execute("UPDATE agreements SET status='open', data=?, rev=rev+1, signed_at='', sign_ip='', sign_ua='', digest='', seen_at='' WHERE id=?", (pack(d), aid))
+                c.execute("UPDATE agreements SET status='open', data=?, rev=rev+1, signed_at='', sign_ip='', sign_ua='', digest='', seen_at='', edited_at='', edited_by='' WHERE id=?", (pack(d), aid))
                 msg = '已退回重簽，請將同一個連結再傳給學生（原簽署版本已留存於「已作廢」）'
             elif act == 'link':
                 l = c.execute('SELECT * FROM learners WHERE id=?', (request.form.get('learner', type=int),)).fetchone()
@@ -655,12 +662,13 @@ def agreement(aid):
         with Tx() as c:
             c.execute('UPDATE agreements SET seen_at=? WHERE id=?', (now_str(), aid))
     data = data_of(a)
-    mode = 'view' if a['status'] != 'open' or not cls.can_write() else 'edit' if request.args.get('mode') == 'edit' else 'fill'
+    want = request.args.get('mode')      # 已簽署的先顯示完成的樣子，按「編輯內容」才進入編輯（2026-12-24 使用者要求簽署後還要可以編輯）
+    mode = 'view' if a['status'] == 'void' or not cls.can_write() else 'edit' if want == 'edit' else 'fill' if a['status'] == 'open' or want == 'fill' else 'view'
     l = cls.learner(a['learner_id']) if a['learner_id'] else None
     cand = [x for x in candidates(a) if cls.branch_ok(x['branch'])][:8] if not l and a['status'] != 'void' else []      # 可能是同一人，由工作人員確認
     st = plan_state(a)
     st['cards'] = [x for x in cls.cards_of(l['id'], include_inactive=True) if x['id'] in st['rec'].get('cards', [])] if l and st['rec'].get('lid') == l['id'] else []
-    return _nostore(render_template('classes/agreement.html', a=a, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st,
+    return _nostore(render_template('classes/agreement.html', a=a, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
                                     plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
                                     doc=Markup(a['body']) if mode == 'edit' else render(a['body'], data, mode)))
 
@@ -758,17 +766,19 @@ def agreement_restore(aid):
 @cls.bp.route('/admin/classes/agreements/<int:aid>/save', methods=['POST'])
 @staff_only
 def agreement_save(aid):
-    """儲存櫃台填的空格（values）或這一份的內文（body）。"""
+    """儲存櫃台填的空格（values）或這一份的內文（body）。
+    已簽署的也可以改：第一次修改前把學生簽的版本留底，之後標示「簽署後修改」，簽名與簽署日期不動，方案有變動時一起更新學員資料。"""
     a = get_or_404(aid)
     raw = _payload()
     with Tx() as c:
         a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
-        if a['status'] != 'open':
-            return jsonify(ok=False, msg='這份協議書已簽署或作廢，不能修改'), 409
+        if a['status'] == 'void':
+            return jsonify(ok=False, msg='這份協議書已作廢，不能修改'), 409
         if raw.get('rev') != a['rev']:
             return jsonify(ok=False, msg='內容已由其他人更新，請重新整理頁面後再修改'), 409
         body, data = a['body'], data_of(a)
         v = data.setdefault('v', {})
+        was = dict(v)
         if isinstance(raw.get('body'), str):
             body = clean(raw['body'])
             err = body_error(body)
@@ -777,9 +787,26 @@ def agreement_save(aid):
         v.update(take_values(body, raw.get('values'), ('o', 's')))
         have = {f['id'] for f in fields_of(body)}
         data['v'] = {k: x for k, x in v.items() if k in have}
+        signed = a['status'] == 'signed'
+        diff = [f for f in fields_of(body) if (was.get(f['id']) or '') != (data['v'].get(f['id']) or '')]
+        if signed and not diff and body == a['body']:
+            return jsonify(ok=True, rev=a['rev'], msg='內容沒有變動')
         c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), aid))
-    admin.log_action('協議書：' + ('修改內文' if 'body' in raw else '填寫'), f"{a['name']}：{a['title']}")
-    return jsonify(ok=True, rev=a['rev'] + 1)
+        what = '、'.join(dict.fromkeys((['內文'] if body != a['body'] else []) + [f['label'] for f in diff]))[:200]
+        if signed:
+            if not a['edited_at']:
+                _keep_copy(c, a)
+            new = lambda k, old: next((data['v'][f['id']] for f in diff if f['key'] == k and f['who'] == 's' and data['v'].get(f['id'])), old)
+            c.execute('UPDATE agreements SET edited_at=?, edited_by=?, name=?, phone=? WHERE id=?',
+                      (now_str(), who(), new('name', a['name'])[:50], new('phone', a['phone'])[:30], aid))
+            if a['learner_id']:
+                log(c, a['learner_id'], '協議書', f"簽署後修改「{a['title']}」：{what}")
+    admin.log_action('協議書：' + ('簽署後修改' if signed else '修改內文' if 'body' in raw else '填寫'), f"{a['name']}：{a['title']}" + (f'（{what}）' if signed else ''))
+    if not signed:
+        return jsonify(ok=True, rev=a['rev'] + 1)
+    # 已錄入過的才跟著更新；還沒錄入的由工作人員在「方案」區塊確認後錄入
+    got = record(aid) if _load(a['plan_rec']) else ('none', '')
+    return jsonify(ok=True, rev=a['rev'] + 1, msg='已儲存，原簽署版本已留存' + ('；' + got[1] if got[1] else ''))
 
 
 def _payload():
@@ -813,8 +840,8 @@ def agreement_print(aid):
     return _print_page(a, url_for('cls.agreement', aid=aid))
 
 
-def _print_page(a, back):
-    return _nostore(render_template('classes/agreement_print.html', a=a, back=back, status=STATUS, doc=render(a['body'], data_of(a), 'view')))
+def _print_page(a, back, orig=''):
+    return _nostore(render_template('classes/agreement_print.html', a=a, back=back, orig=orig, status=STATUS, doc=render(a['body'], data_of(a), 'view')))
 
 
 @cls.bp.route('/admin/classes/agreements/template/<int:tid>', methods=['GET', 'POST'])
@@ -971,7 +998,14 @@ def my_agreement(student_id, aid):
     a = q1("SELECT * FROM agreements WHERE id=? AND learner_id=? AND status='signed'", (aid, l['id']))
     if not a:
         abort(404)
-    return _print_page(a, url_for('cls.my_profile', student_id=student_id) + '#agreements')
+    back, orig = url_for('cls.my_profile', student_id=student_id) + '#agreements', ''
+    if a['edited_at']:      # 櫃台在簽署後改過：學生也看得到自己當時簽的版本
+        me = url_for('cls.my_agreement_print', student_id=student_id, aid=aid)
+        if request.args.get('orig'):
+            a, back = q1("SELECT * FROM agreements WHERE copy_of=? AND signed_at=? ORDER BY id DESC LIMIT 1", (aid, a['signed_at'])) or abort(404), me
+        else:
+            orig = me + '?orig=1'
+    return _print_page(a, back, orig)
 
 
 @cls.bp.route('/classes/<int:student_id>/agreement-file/<int:fid>')
