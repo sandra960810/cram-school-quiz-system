@@ -328,13 +328,13 @@ with classes.Tx() as c:
     p3 = c.execute("SELECT p.id FROM plans p JOIN plan_subjects ps ON ps.plan_id=p.id WHERE p.active=1 AND ps.subject_id=? AND ps.quota > 0 "
                    "AND (SELECT COUNT(*) FROM plan_subjects x WHERE x.plan_id=p.id)=1 LIMIT 1", (sid['N3讀解聽解導入'],)).fetchone()['id']
     lidm = c.execute("INSERT INTO learners (name, phone, created_at) VALUES ('補課期間測試', '0900000004', ?)", (classes.now_str(),)).lastrowid
-    cardm = classes.give_plan(c, lidm, p3, T - timedelta(days=100), T - timedelta(days=10))   # 90 天方案，補課期間 45 天
+    cardm = classes.give_plan(c, lidm, p3, T - timedelta(days=100), T - timedelta(days=10))   # 日文一個級數，補課期間 3 個月
     got, _u = classes.usable_card(c, lidm, sid['N3讀解聽解導入'], T, 1)
     check(got == cardm, '方案結束後的補課期間內照樣可以報到扣堂')
-    got, why = classes.usable_card(c, lidm, sid['N3讀解聽解導入'], T + timedelta(days=40), 1)
+    got, why = classes.usable_card(c, lidm, sid['N3讀解聽解導入'], T + timedelta(days=90), 1)
     check(got is None, '補課期間結束後不能再扣堂')
 _cm = next(x for x in classes.cards_of(lidm) if x['id'] == cardm)
-check(_cm['state'] == 'makeup' and _cm['makeup_until'] == (T + timedelta(days=35)).isoformat(), '方案卡狀態自動變成補課期間並算出最後一天')
+check(_cm['state'] == 'makeup' and _cm['makeup_until'] == classes.add_months(T - timedelta(days=10), 3).isoformat(), '方案卡狀態自動變成補課期間並算出最後一天')
 check(sid['N3讀解聽解導入'] in classes.subject_ids_of_learner(lidm), '補課期間仍可選該方案的課')
 _b = body(amy.get(f'/admin/classes/learner/{lidm}'))
 check('補課期間・至' in _b, '後台學員頁標出補課期間')
@@ -342,6 +342,27 @@ with classes.Tx() as c:
     for tb in ('card_subjects WHERE card_id=?', 'cards WHERE id=?'):
         c.execute('DELETE FROM ' + tb, (cardm,))
     c.execute('DELETE FROM learners WHERE id=?', (lidm,))
+print('日韓文方案補課期間看級數：兩級以下 3 個月、三級以上 6 個月（2026-12-24）')
+_ms, _me0 = date(2026, 1, 1), date(2026, 11, 30)
+_half = _me0 + timedelta(days=int((_me0 - _ms).days * 0.5))
+_want = {'N5初級': 3, 'N5-N4': 3, 'N3-N2': 3, 'N5-N3': 6, 'N5-N1*': 6, 'N5日文初級班初級一': 3, '韓文初級班(1級)': 3, 'KOR1+2級': 3,
+         'KOR1-3級': 6, 'KOR3+4級': 3, 'KOR1+6級*': 6, '韓語發音': None, '贈課-JP': None, 'TE全方位192堂': None}
+with classes.Tx() as c:
+    lidj = c.execute("INSERT INTO learners (name, phone, created_at) VALUES ('級數補課測試', '0900000005', ?)", (classes.now_str(),)).lastrowid
+    for _n, _mo in _want.items():
+        _p = c.execute('SELECT id FROM plans WHERE name=?', (_n,)).fetchone()
+        _cid = classes.give_plan(c, lidj, _p['id'], _ms, _me0)
+        _u = c.execute('SELECT ' + classes.CARD_UNTIL + ' AS u FROM cards WHERE id=?', (_cid,)).fetchone()['u']
+        check(_u == (classes.add_months(_me0, _mo) if _mo else _half).isoformat(), f'{_n}：補課期間' + (f' {_mo} 個月' if _mo else '照方案期間的一半'))
+    _p = c.execute("SELECT id FROM plans WHERE name='TE全方位192堂+JPN5-N3'").fetchone()
+    classes.give_plan(c, lidj, _p['id'], _ms, _me0)
+_got = {x['plan_name']: x['makeup_until'] for x in classes.cards_of(lidj)}
+check(_got['JPN5-N3'] == '2027-05-30' and _got['TE全方位192堂'] == _half.isoformat(), '合併方案拆開後，日文 6 個月、英文照期間的一半')
+check(_got['N5-N4'] == '2027-02-28', '月底結束的方案，三個月後落在當月最後一天')
+with classes.Tx() as c:
+    c.execute('DELETE FROM card_subjects WHERE card_id IN (SELECT id FROM cards WHERE learner_id=?)', (lidj,))
+    c.execute('DELETE FROM cards WHERE learner_id=?', (lidj,))
+    c.execute('DELETE FROM learners WHERE id=?', (lidj,))
 print('缺課：照扣堂、可補堂數、雲端補課不再扣（2026-12-16）')
 print('英文多益方案互選英文科目、不限堂數照樣扣堂（2026-12-24）')
 _gen = {sid[n] for n in ('Conversation', 'Listening', 'Vocabulary', 'Reading', 'Writing', 'Grammar', 'Idioms', 'TE', 'Biz')}
