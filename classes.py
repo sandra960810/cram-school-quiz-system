@@ -2931,6 +2931,203 @@ def timetable_print():
                            printed=now_str()[:16], weekdays=WEEKDAYS, campus_names=[b['name'] for b in branches()])
 
 
+# ---------------------------------------------------------------------------
+# 課表匯出 Excel（2026-12-24 使用者要求「課表要可以匯出成檔案供儲存」）
+# 內容和列印的課表一致，會議 ID、密碼、上課連結同樣不匯出；PDF 由列印頁在瀏覽器裡產生（static/sheet_pdf.js）。
+# ---------------------------------------------------------------------------
+
+def _xlsx_kit():
+    """兩種課表共用的格子寫法：外框、置中、換行。文字一律存成文字（「=」開頭不會變成公式）。"""
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    thin = Side(style='thin', color='999999')
+    box = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+    def put(ws, r, c, text, bold=False, fill=None, color='111111', size=11, left=False, top=False):
+        x = ws.cell(row=r, column=c)
+        if text not in (None, ''):
+            x.value = ILLEGAL_CHARACTERS_RE.sub('', str(text))
+            x.data_type = 's'
+        x.font, x.border = Font(bold=bold, color=color, size=size), box
+        x.alignment = Alignment(horizontal='left' if left else 'center', vertical='top' if top else 'center', wrap_text=True)
+        if fill:
+            x.fill = PatternFill('solid', fgColor=fill)
+        return x
+    return put
+
+
+def _xlsx_page(ws, orientation, fit_height=1):
+    ws.page_setup.orientation, ws.page_setup.paperSize = orientation, 9     # A4
+    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, fit_height
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_margins.left = ws.page_margins.right = ws.page_margins.top = ws.page_margins.bottom = 0.3
+
+
+def _xlsx_bytes(wb):
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+def _xlsx_response(data, ascii_name, name):
+    from urllib.parse import quote
+    return Response(data, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    headers={'Content-Disposition': f"attachment; filename={ascii_name}; filename*=UTF-8''{quote(name)}",
+                             'Cache-Control': 'no-store'})
+
+
+def _text_lines(text, width):
+    """文字在這個欄寬大約要幾行（全形字算 2 個字寬），用來估列高。"""
+    return sum(max(1, -(-sum(2 if ord(ch) > 0x2E7F else 1 for ch in line) // max(1, int(width) - 1)))
+               for line in str(text or '').split('\n'))
+
+
+def month_xlsx(branch, ym, sheet, note='', campus=None):
+    """月課表 Excel：欄位照列印的 A4 月課表（時間、教室、程度、課程、老師、教材、本月每個上課日的進度）。"""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+    from openpyxl.utils import get_column_letter
+    put = _xlsx_kit()
+    online = branch == ONLINE
+    maxn = max((len(sec['dates']) for sec in sheet), default=4)
+    ncol = 6 + maxn
+    widths = [13, 18, 9, 24, 14, 20] + [12] * maxn
+    wb = Workbook()
+    ws = wb.active
+    ws.title = f'{ym[0]}-{ym[1]:02d}'
+    for i, w in enumerate(widths):
+        ws.column_dimensions[get_column_letter(i + 1)].width = w
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=ncol)
+    ws['A1'] = f'驅勢英日韓｜{branch} {ym[0]} 年 {ym[1]} 月課表'
+    ws['A1'].font = Font(bold=True, size=16)
+    ws.row_dimensions[1].height = 28
+    for i, h in enumerate(['時間', '會議室' if online else '教室', '程度', '課程', '老師', '教材'] + ['本月上課日・進度'] + [''] * (maxn - 1)):
+        put(ws, 2, i + 1, h, bold=True, fill='111111', color='FFFFFF')
+    ws.merge_cells(start_row=2, start_column=7, end_row=2, end_column=ncol)
+    r = 3
+    for sec in sheet:
+        for i in range(ncol):
+            put(ws, r, i + 1, None, fill='F3ECDB')
+        put(ws, r, 1, f"週{WEEKDAYS[sec['wd']]}", bold=True, fill='F3ECDB', size=12)
+        ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=6)
+        for i, d in enumerate(sec['dates']):
+            put(ws, r, 7 + i, f'{d.month}/{d.day}', bold=True, fill='F3ECDB')
+        ws.row_dimensions[r].height = 20
+        r += 1
+        for row in sec['rows']:
+            co = row['co']
+            room = co['rooms'].get(branch) or '—'
+            if online:
+                room += ''.join(f"\n{campus_short(p)} {co['rooms'].get(p) or ''}".rstrip() for p in co['places'])
+            elif row['sync']:
+                room += f"\n＋{co['rooms'].get(ONLINE) or '線上'}"
+            texts = [f"{co['start']}–{co['end']}", room, co['level'] or '', co['name'],
+                     co['teacher'] if co['teacher'] != '—' else '未定', co['book'] or '']
+            for i, t in enumerate(texts):
+                put(ws, r, i + 1, t, bold=i in (0, 1, 3), left=i == 3)
+            for i in range(maxn):
+                x = row['cells'][i] if i < len(row['cells']) else None
+                if not x:
+                    t, fill = '', 'F4F4F2'
+                elif x['kind'] == 'class':
+                    tag = '新一期開始' if x['first'] and x['total'] else '本期最後一堂' if x['last'] else ''
+                    t, fill = '\n'.join(v for v in (tag, x['note']) if v), 'E3F4EA' if x['first'] else None
+                elif x['kind'] == 'stop':
+                    t, fill = '\n'.join(v for v in (x['label'], x['note']) if v), 'FDF1E2'
+                else:
+                    t, fill = x['label'], 'EDEDEA' if x['kind'] == 'closed' else None
+                put(ws, r, 7 + i, t, fill=fill)
+                texts.append(t)
+            ws.row_dimensions[r].height = 16 * max(2, *(_text_lines(t, w) for t, w in zip(texts, widths))) + 4
+            r += 1
+    foot = [f'本月公告：{note}'] if note else []
+    if not sheet:
+        foot.insert(0, f'{branch}本月沒有課程。')
+    if campus:
+        foot.append('　'.join(v for v in (f"驅勢英日韓 {campus.get('label') or campus.get('name') or ''}",
+                                         f"電話 {campus['phone']}" if campus.get('phone') else '', campus.get('address') or '') if v))
+    for t in foot:
+        r += 1
+        ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=ncol)
+        put(ws, r, 1, t, left=True)
+        ws.row_dimensions[r].height = 16 * _text_lines(t, sum(widths)) + 6
+    ws.freeze_panes = 'A3'
+    _xlsx_page(ws, 'portrait')
+    return _xlsx_bytes(wb)
+
+
+def week_xlsx(sheets):
+    """週課表 Excel：每個校區一張工作表，週一～週日七欄、一格一門課，內容照列印的週課表。"""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+    from openpyxl.utils import get_column_letter
+    put = _xlsx_kit()
+    wb = Workbook()
+    wb.remove(wb.active)
+    for sh in sheets:
+        ws = wb.create_sheet(re.sub(r'[\[\]:*?/\\]', ' ', sh['name'])[:31] or '課表')
+        ws.merge_cells('A1:G1')
+        ws['A1'] = f"驅勢英日韓｜{sh['name']}課表"
+        ws['A1'].font = Font(bold=True, size=16)
+        ws.row_dimensions[1].height = 28
+        for i, w in enumerate(WEEKDAYS):
+            put(ws, 2, i + 1, f'週{w}', bold=True, fill='111111', color='FFFFFF')
+            ws.column_dimensions[get_column_letter(i + 1)].width = 24
+        for n in range(max((len(d) for d in sh['days']), default=0)):
+            lines = 1
+            for i, day in enumerate(sh['days']):
+                t = ''
+                if n < len(day):
+                    co = day[n]
+                    soon = f"（{co['start_date'][5:]} 開課）" if co['state'] == 'soon' and co['start_date'] else ''
+                    parts = [f"{co['start']}–{co['end']}", co['name'], f"{co['teacher']}{soon}"]
+                    if sh['online']:
+                        parts.append(co['rooms'].get(ONLINE) or '會議室未設定')
+                        parts += [f"{campus_short(p)} {co['rooms'].get(p) or '教室未設定'}" for p in co['places']] or ['純線上']
+                    else:
+                        parts.append(co['rooms'].get(sh['name']) or '教室未設定')
+                        if ONLINE in co['modes']:
+                            parts.append(f"同步線上：{co['rooms'].get(ONLINE) or '會議室未設定'}")
+                    t = '\n'.join(parts)
+                    lines = max(lines, _text_lines(t, 24))
+                put(ws, n + 3, i + 1, t, left=True, top=True)
+            ws.row_dimensions[n + 3].height = 16 * lines + 6
+        if not sh['count']:
+            put(ws, 3, 1, '目前沒有進行中或未開課的課程。', left=True)
+            ws.merge_cells('A3:G3')
+        ws.freeze_panes = 'A3'
+        _xlsx_page(ws, 'landscape')
+    if not wb.worksheets:
+        wb.create_sheet('課表')['A1'] = '目前沒有可匯出的課程。'
+    return _xlsx_bytes(wb)
+
+
+@bp.route('/admin/classes/month/export')
+@staff_only
+def month_export():
+    br = request.args.get('branch', '')
+    if br != ONLINE and br not in [b['name'] for b in branches()]:
+        abort(404)
+    ym = _ym_arg()
+    key = f'{ym[0]}-{ym[1]:02d}'
+    note = (q1('SELECT value FROM settings WHERE key=?', (f'month_note:{br}:{key}',)) or {'value': ''})['value']
+    data = month_xlsx(br, ym, month_sheet(br, ym), note, campus_info(br) if br != ONLINE else None)
+    admin.log_action('排課系統：匯出月課表', f'{br} {key}')
+    return _xlsx_response(data, f'timetable_{key}.xlsx', f'月課表_{br}_{key}.xlsx')
+
+
+@bp.route('/admin/classes/timetable/export')
+@staff_only
+def timetable_export():
+    br = request.args.get('branch', '')
+    if br and br != ONLINE and br not in [b['name'] for b in branches()]:
+        abort(404)
+    data = week_xlsx(print_sheets(br))
+    day = today().isoformat()
+    admin.log_action('排課系統：匯出週課表', br or '全部校區')
+    return _xlsx_response(data, f'week_{day}.xlsx', f"週課表_{br or '全部校區'}_{day}.xlsx")
+
+
 def _course_form(co=None):
     fm = request.form
     modes = []

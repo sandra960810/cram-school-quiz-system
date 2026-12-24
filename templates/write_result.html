@@ -152,7 +152,7 @@
         {{ icon('alert') }} AI 模擬估分，非正式成績。{% if result %}批改模型：{{ result.model }}，{{ sub.graded_at|twtime }}{% endif %}</p>
 </div>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
-<script src="{{ url_for('static', filename='writing_export.js') }}"></script>
+<script src="{{ url_for('static', filename='writing_export.js') }}?v=2"></script>
 <script>
 (function () {
     document.querySelectorAll('.ttabs button').forEach(b => b.addEventListener('click', () => {
