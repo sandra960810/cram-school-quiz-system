@@ -31,13 +31,32 @@
         }).catch(function () { return {ok: false, msg: '網路中斷，尚未儲存，請再試一次'}; }).then(function (d) {
             saving = null;
             if (!d.ok) { dirty = true; say(d.msg, true); return false; }
-            rev = d.rev; if (!dirty) say('已儲存'); return true;
+            rev = d.rev; if (!dirty) say('已儲存'); refresh(); return true;
         });
         return saving;
     }
     if (save) save.addEventListener('click', store);
+    // 「將錄入的內容」跟著剛存的協議書更新
+    function refresh() {
+        var old = document.querySelector('#plan table');
+        if (!old) return;
+        fetch(location.pathname, {credentials: 'same-origin'}).then(function (r) { return r.text(); }).then(function (h) {
+            var n = new DOMParser().parseFromString(h, 'text/html').querySelector('#plan table');
+            if (n) old.replaceWith(document.importNode(n, true));
+        }).catch(function () {});
+    }
+    var pf = document.getElementById('plan-f');      // 換班別時結束日重新依班別計算
+    if (pf && pf.elements.end) pf.elements.plan_id.addEventListener('change', function () { pf.elements.end.value = ''; });
     // 換頁、列印、複製連結之前先存檔，學生看到的才是最新內容
-    document.querySelectorAll('[data-save-first]').forEach(function (a) {
+    document.querySelectorAll('form[data-save-first]').forEach(function (f) {      // 選班別會整頁重新載入：先存好填到一半的內容
+        f.addEventListener('submit', function (e) {
+            if (!dirty) return;
+            e.preventDefault();
+            var b = e.submitter;
+            store().then(function (ok) { if (ok) f.requestSubmit(b); });
+        });
+    });
+    document.querySelectorAll('a[data-save-first]').forEach(function (a) {
         a.addEventListener('click', function (e) {
             if (!dirty) return;
             e.preventDefault();
