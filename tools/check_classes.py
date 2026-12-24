@@ -2254,6 +2254,25 @@ check(_em.lower() in classes.beta_emails(), '只有擁有者能改搶先試用�
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='beta_remove', email=_em))
 check(stu.get(f'/classes/{st_id}').status_code == 404, '移出搶先試用後又看不到')
 
+print('異動紀錄分類')
+check([n for _k, n, _s in classes.LOG_CATS][:7] == ['扣堂', '堂數調整', '方案', '補課', '資料異動', '狀態變更', '課程異動'], '前七類照舊系統的名稱與順序')
+_src = ''.join(open(os.path.join(ROOT, f), encoding='utf-8').read() for f in ('classes.py', 'agreements.py'))
+_kinds = set(re.findall(r"\blog\(c, [^'\n]*?'([^']+)',", _src))
+check(len(_kinds) >= 10 and _kinds <= set(classes.LOG_CAT_OF), '程式寫入的每一種紀錄都有分類' + str(_kinds - set(classes.LOG_CAT_OF) or ''))
+check(classes.log_cat('扣堂', '2026-12-01「A」（雲端補課）報到') == 'makeup' and classes.log_cat('扣堂', '2026-12-01「A」（線上）報到') == 'charge',
+      '雲端補課歸補課、一般報到歸扣堂')
+with classes.Tx() as _c:
+    _lg = _c.execute("INSERT INTO learners (name, status, phone, created_at) VALUES ('紀錄測試', 'active', '0911', ?)", (classes.now_str(),)).lastrowid
+    for _i in range(105):
+        classes.log(_c, _lg, '扣堂', f'第 {_i} 筆', by='測試')
+boss.post(f'/admin/classes/learner/{_lg}/edit', data=dict(csrf='tok-boss', name='紀錄測試', phone='0922', status='paused'))
+_rows, _cats = classes.learner_logs(_lg)
+_n = {n: k for _k, n, k in _cats}
+check(len(_rows) == 107 and _n['扣堂'] == 105 and _n['狀態變更'] == 1 and _n['資料異動'] == 1, '各類筆數正確、超過 100 筆也不會漏')
+_b = body(boss.get(f'/admin/classes/learner/{_lg}'))
+check('修改學員資料（電話）' in _b and '學員狀態「在學」改為「暫停」' in _b, '修改學員資料時記下改了哪些欄位，狀態改變另記一筆')
+check('全部 <small>(107)</small>' in _b and '扣堂 <small>(105)</small>' in _b and '補課 <small>(0)</small>' in _b, '學員頁的分類列標出各類筆數')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not failures else f'{len(failures)} 項失敗：' + '；'.join(failures))

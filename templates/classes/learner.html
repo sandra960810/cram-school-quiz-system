@@ -213,19 +213,50 @@
                     <details class="cx-more"><summary>匯入原文</summary><dl style="display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0;font-size:13px">{% for k, v in ir.fields.items() %}<dt class="cx-muted">{{ k }}</dt><dd style="margin:0">{{ v }}</dd>{% endfor %}</dl></details>
                 </span></li>{% endfor %}</ul>
             </div>{% endif %}
-            <div class="cx-card"><h2>{{ icon('file') }} 異動紀錄</h2>
-                {% if logs %}<ul class="cx-log">{% for g in logs %}<li><time>{{ g.at[2:] }}</time><span><span class="cx-chip">{{ g.kind }}</span> {{ g.text }} <span class="cx-muted">— {{ g.by }}</span></span></li>{% endfor %}</ul>
-                {% else %}<p class="cx-muted">尚無紀錄。</p>{% endif %}
-            </div>
             {% if l.note %}<div class="cx-card"><h2>{{ icon('pencil') }} 備註</h2><p style="white-space:pre-wrap;margin:0">{{ l.note }}</p></div>{% endif %}
             {% if linked and not ro %}<details class="cx-card cx-more" style="padding-top:12px"><summary>AI學習系統帳號連結有誤？</summary>
                 <form method="post">{{ m.csrf() }}<p class="cx-muted">目前連結：{{ linked.name }}（{{ linked.email }}）</p>
                 <button class="cx-btn sm" name="action" value="unlink" onclick="return confirm('解除連結？')">解除連結</button></form></details>{% endif %}
         </div>
     </div>
+
+    {# 異動紀錄：分類、版面照舊系統的「變更紀錄」（2026-12-24 使用者要求），分類在 classes.LOG_CATS #}
+    <div class="cx-card" id="logs"><h2>{{ icon('file') }} 異動紀錄</h2>
+        {% if logs %}
+        <div class="lg-tabs" role="group" aria-label="異動紀錄分類">
+            <button type="button" class="on" data-cat="" aria-pressed="true">全部 <small>({{ logs|length }})</small></button>
+            {% for key, name, n in log_cats %}<button type="button" class="{{ 'zero' if not n }}" data-cat="{{ key }}" aria-pressed="false">{{ name }} <small>({{ n }})</small></button>{% endfor %}
+        </div>
+        <div class="lg-list">
+            {% for g in logs %}<details class="lg-row" data-cat="{{ g.cat }}"><summary>
+                <span class="lg-tag {{ g.cat }}">{{ g.cat_name }}</span>{% if g.kind != g.cat_name %}<span class="k">{{ g.kind }}</span>{% endif %}
+                <span class="t">{{ g.text }}</span><span class="w">{{ g.at }} · {{ g.by }}</span></summary></details>
+            {% endfor %}
+        </div>
+        <p class="lg-foot"><span id="lg-n" aria-live="polite">已顯示全部 {{ logs|length }} 筆紀錄</span> <button type="button" class="cx-btn sm" id="lg-more" hidden>顯示更多</button></p>
+        {% else %}<p class="cx-muted">尚無紀錄。</p>{% endif %}
+    </div>
 </div>
 {% endblock %}
 {% block scripts %}<script>
+(function () {     // 異動紀錄：按分類篩選，一次先列 20 筆
+    var box = document.getElementById('logs'), more = document.getElementById('lg-more'), n = document.getElementById('lg-n');
+    if (!more) return;
+    var STEP = 20, cat = '', max = STEP, rows = [].slice.call(box.querySelectorAll('.lg-row')), tabs = [].slice.call(box.querySelectorAll('.lg-tabs button'));
+    function draw() {
+        var all = 0;
+        rows.forEach(function (r) { var hit = !cat || r.dataset.cat === cat; if (hit) all++; r.hidden = !hit || all > max; });
+        more.hidden = all <= max;
+        n.textContent = !all ? '這個分類尚無紀錄' : all > max ? '已顯示 ' + max + ' 筆，共 ' + all + ' 筆紀錄' : '已顯示全部 ' + all + ' 筆紀錄';
+    }
+    tabs.forEach(function (b) { b.addEventListener('click', function () {
+        cat = b.dataset.cat; max = STEP;
+        tabs.forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+        draw();
+    }); });
+    more.addEventListener('click', function () { max += STEP; draw(); });
+    draw();
+})();
 (function () {
     var c = document.getElementById('pickc'), md = document.getElementById('pickm');
     if (!c) return;
