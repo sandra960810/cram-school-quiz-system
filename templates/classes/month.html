@@ -30,12 +30,16 @@
         <b class="ms-ym">{{ ym[0] }} 年 {{ ym[1] }} 月</b>
         <a class="cx-btn sm" href="{{ url_for('cls.month_page', branch=branch, month=nxt, view=view or none) }}" aria-label="下個月">›</a></span>
         <input type="hidden" name="month" value="{{ month_key }}">{% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+        {# 少用的功能收進「更多」（2026-12-24 使用者說「整個版面太複雜」）；卡片上每種狀態都有文字，圖例只在表格檢視顯示 #}
         <span class="ms-tools">
-            {% if edit and view != 'info' %}<a class="cx-btn sm" href="{{ url_for('cls.month_page', branch=branch, month=month_key, view='info') }}">{{ icon('pencil') }} 編輯程度・教材</a>{% endif %}
-            {% if sheet and view not in ('table', 'info') %}<button type="button" class="cx-btn sm" id="mw-all">全部展開</button>{% endif %}
-            {% if view in ('table', 'info') %}<a class="ms-vlink" href="{{ url_for('cls.month_page', branch=branch, month=month_key) }}">卡片檢視</a>
-            {% else %}<a class="ms-vlink" href="{{ url_for('cls.month_page', branch=branch, month=month_key, view='table') }}">表格檢視</a>{% endif %}
-            <details class="ms-menu ms-legend-d"><summary class="ms-vlink">圖例</summary>{{ mm.legend(levels, campus_names if branch == online else none) }}</details>
+            {% if view in ('table', 'info') %}<a class="ms-vlink" href="{{ url_for('cls.month_page', branch=branch, month=month_key) }}">← 卡片檢視</a>{% endif %}
+            {% if view == 'table' %}<details class="ms-menu ms-legend-d" name="ms-acts"><summary class="ms-vlink">圖例</summary>{{ mm.legend(levels, campus_names if branch == online else none) }}</details>{% endif %}
+            <details class="ms-menu" name="ms-acts"><summary class="cx-btn sm">更多 ▾</summary>
+                <div class="ms-menu-list">
+                {% if sheet and view not in ('table', 'info') %}<button type="button" id="mw-all">全部展開</button>{% endif %}
+                {% if edit and view != 'info' %}<a href="{{ url_for('cls.month_page', branch=branch, month=month_key, view='info') }}">編輯程度・教材</a>{% endif %}
+                {% if view != 'table' %}<a href="{{ url_for('cls.month_page', branch=branch, month=month_key, view='table') }}">表格檢視</a>{% endif %}
+                </div></details>
         </span>
     </form>
     {% if sheet %}
@@ -90,7 +94,7 @@
                 el.dataset.v = v; el._was = undefined; done(el);
                 if (j.kept !== undefined) { if (el.value === v) el.value = j.kept; el.dataset.v = el._o = j.kept; v = j.kept; }
                 el.classList.remove('saving'); el.classList.add('ok');
-                if (el._again) { el._again = false; save(el); return; }
+                if (el._again) { el._again = false; if (el.value !== el.dataset.v) { save(el); return; } }   /* 按 Enter 會連送兩次：內容沒再改就照樣顯示已儲存 */
                 say('已儲存 ' + el.getAttribute('aria-label') + '：' + (v || '（已清除）'));
             })
             .catch(function () {
