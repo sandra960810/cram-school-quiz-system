@@ -26,9 +26,26 @@
         {% if l %}<span>已歸入 <a href="{{ url_for('cls.learner_page', lid=l.id) }}#agreements"><b>{{ l.name }}</b></a>（{{ l.branch or '未定校區' }}）</span>
             {% if not ro %}<form method="post" style="margin-left:auto">{{ m.csrf() }}<button class="cx-link" name="action" value="unlink" onclick="return confirm('解除與此學員的對應？')">對應有誤，解除</button></form>{% endif %}
         {% elif a.status == 'void' %}<span class="cx-muted">未歸入學員</span>
-        {% else %}<span class="cx-muted">尚未對應學員。學員資料建立後，姓名相同且手機或電子郵件相同者會自動歸入。</span>
-            {% if not ro %}{% for x in cand %}<form method="post">{{ m.csrf() }}<input type="hidden" name="learner" value="{{ x.id }}"><button class="cx-btn sm" name="action" value="link">歸入 {{ x.name }}（{{ x.phone or x.email or '無聯絡資料' }}）</button></form>{% endfor %}{% endif %}{% endif %}
+        {% else %}<span class="cx-muted">尚未對應學員。{{ '學生簽署後自動建立學員資料；已有姓名相同且手機或電子郵件相同的學員時會自動歸入。' if a.status == 'open' else '系統找到可能是同一人的學員，請確認後歸入。' if cand else '' }}</span>
+            {% if not ro %}{% for x in cand %}<form method="post">{{ m.csrf() }}<input type="hidden" name="learner" value="{{ x.id }}"><button class="cx-btn sm" name="action" value="link">歸入 {{ x.name }}（{{ x.phone or x.email or '無聯絡資料' }}）</button></form>{% endfor %}{% if a.status == 'signed' and not cand %}<form method="post">{{ m.csrf() }}<button class="cx-btn sm go" name="action" value="make_learner">依協議書建立學員</button></form>{% endif %}{% endif %}{% endif %}
     </div>
+    {% if a.status != 'void' %}{% set done = st.rec and l and st.rec.lid == l.id %}
+    <div class="cx-card" id="plan"><h2>{{ icon('book-open') }} 方案・堂數・期間 {% if done %}<span class="cx-chip ok">{{ '學員已有相同方案' if st.rec.dup else '已錄入學員資料' }}</span>{% elif a.status == 'signed' %}<span class="cx-chip warn">尚未錄入</span>{% endif %}</h2>
+        {% if a.status == 'open' %}<p class="cx-muted" style="margin:0 0 10px">選擇班別後，課程名稱、期間、堂數與補課期限會帶入下方協議書。學生簽署後，系統依協議書內容自動錄入學員資料。</p>{% endif %}
+        {% if not ro and not done %}
+        <form method="post" class="cx-inline" id="plan-f" data-save-first>{{ m.csrf() }}
+            <label class="cx-muted">班別<select name="plan_id" required><option value="">請選擇</option>{% for g in groups + ['其他'] %}{% set ps = plans|selectattr('grp', 'equalto', g if g != '其他' else '')|list %}{% if ps %}<optgroup label="{{ g }}">{% for p in ps %}<option value="{{ p.id }}" {{ 'selected' if st.plan and st.plan.id == p.id }}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></label>
+            {% if a.status == 'open' or st.problem %}<label class="cx-muted">開始日<input type="date" name="start" required value="{{ st.terms.start or today.isoformat() }}"></label>
+            <label class="cx-muted">結束日（空白＝依班別）<input type="date" name="end" value="{{ st.terms.end }}"></label>{% endif %}
+            <button class="cx-btn go" name="action" value="{{ 'plan' if a.status == 'open' else 'record' }}">{{ '帶入協議書' if a.status == 'open' else '錄入學員資料' }}</button></form>
+        {% if a.status == 'signed' and st.course and not st.plan %}<p class="cx-muted" style="margin:8px 0 0">協議書上的課程名稱：{{ st.course }}</p>{% endif %}
+        {% endif %}
+        {% if st.plan %}<table class="cx-table" style="margin-top:12px"><tbody><tr><td class="cx-muted" style="width:90px">班別</td><td><b>{{ st.plan.name }}</b></td></tr>
+            {% for k, x in st.lines %}<tr><td class="cx-muted">{{ k }}</td><td>{{ x }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+        {% if done %}{% for x in st.rec.warn %}<p class="cx-chip warn" style="white-space:normal;margin:10px 0 0">{{ x }}</p>{% endfor %}
+        <p style="margin:12px 0 0">{% if st.rec.dup %}學員已有相同班別且期間重疊的方案，未重複加入堂數。{% endif %}{% for x in st.cards %}<span>{{ x.plan_name }}（{{ x.start_date }} ～ {{ x.end_date or '不限' }}）</span>{{ '、' if not loop.last }}{% endfor %} <a href="{{ url_for('cls.learner_page', lid=l.id) }}#plans">查看學員方案</a></p>
+        {% if st.rec.dup and not ro %}<form method="post" style="margin-top:8px">{{ m.csrf() }}<button class="cx-link" name="action" value="record_new" onclick="return confirm('另外加入一個方案？學員的堂數會增加')">這是另外購買的方案，仍要加入</button></form>{% endif %}{% endif %}
+    </div>{% endif %}
     {% if mode == 'edit' %}{% include 'classes/_agr_tools.html' %}
     {% elif mode == 'fill' %}
     <div class="agr-tools"><b>填寫櫃台欄位</b><span class="msg">藍底為學生欄位，可先代填，簽名由學生完成</span><span class="grow"></span><span class="msg" id="agr-msg" role="status"></span><button type="button" class="cx-btn go" id="agr-save">儲存</button></div>

@@ -50,7 +50,7 @@
             <td><a class="nm" href="{{ url_for('cls.agreement', aid=a.id) }}">{{ a.name }}</a><div class="cx-muted">{{ a.phone or '' }}{% if a.phone and a.email %}・{% endif %}{{ a.email or '' }}</div></td>
             <td><span class="cx-chip {{ {'signed': 'ok', 'open': 'warn'}.get(a.status, '') }}">{{ status[a.status] }}</span>{% if a.status == 'signed' and not a.seen_at %} <span class="cx-chip bad">新收到</span>{% endif %}</td>
             <td data-label="協議書">{{ a.title }}</td><td data-label="校區">{{ a.branch }}</td>
-            <td data-label="學員資訊">{% if a.learner_id %}<a href="{{ url_for('cls.learner_page', lid=a.learner_id) }}#agreements">{{ a.lname }}</a>{% else %}<span class="cx-muted">註冊後自動帶入</span>{% endif %}</td>
+            <td data-label="學員資訊">{% if a.learner_id %}<a href="{{ url_for('cls.learner_page', lid=a.learner_id) }}#agreements">{{ a.lname }}</a>{% else %}<span class="cx-muted">{{ '待確認學員' if a.status == 'signed' else '簽署後自動建立' if a.status == 'open' else '' }}</span>{% endif %}{% if a.status == 'signed' and not a.plan_rec %}<div><span class="cx-chip warn">方案待錄入</span></div>{% endif %}</td>
             <td data-label="時間" class="cx-muted">{% if a.signed_at %}簽署 {{ a.signed_at[2:] }}{% else %}建立 {{ a.created_at[2:] }}{% endif %}</td>
             <td><a class="cx-btn sm {{ 'go' if a.status == 'signed' and not a.seen_at }}" href="{{ url_for('cls.agreement', aid=a.id) }}">{{ '填寫・傳連結' if a.status == 'open' and not ro else '查看' }}</a>
                 <a class="cx-btn sm" href="{{ url_for('cls.agreement_print', aid=a.id) }}">{{ icon('printer') }} 列印</a></td>

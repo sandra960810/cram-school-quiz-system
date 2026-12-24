@@ -31,6 +31,7 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 from markupsafe import Markup
 
 import admin
+import agreement_plan as ap
 import classes as cls
 import staff_hr
 from classes import Tx, log, now_str, q, q1, staff_only, today, who
@@ -64,6 +65,11 @@ CREATE INDEX IF NOT EXISTS i_agrf_l ON agr_files (learner_id);
 def init_db():
     with Tx() as c:
         c.executescript(SCHEMA)
+        cols = {r[1] for r in c.execute('PRAGMA table_info(agreements)')}
+        # 方案錄入（agreement_plan.py）：選的班別、另外填的起訖日、錄入結果 {lid, plan, cards, terms, dup, warn, at}
+        for k, typ in (('plan_id', 'INTEGER'), ('plan_opt', "TEXT DEFAULT ''"), ('plan_rec', "TEXT DEFAULT ''")):
+            if k not in cols:
+                c.execute(f'ALTER TABLE agreements ADD COLUMN {k} {typ}')
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_seed_v1'").fetchone():
             with open(SEED, encoding='utf-8') as f:
                 c.execute('INSERT INTO agr_templates (name, body, updated_at, updated_by) VALUES (?,?,?,?)',
@@ -306,6 +312,7 @@ def _link(todo, learners_):
         if len(hit) == 1:
             with Tx() as c:
                 link(c, a, hit[0]['id'])
+            record(a['id'])
             done += 1
     return done
 
@@ -323,6 +330,104 @@ def link_for(l):
     todo = [a for a in q("SELECT * FROM agreements WHERE learner_id IS NULL AND status<>'void'") if _same(a, l)]
     if todo:
         _link(todo, q("SELECT id, name, email, phone FROM learners WHERE status<>'demo'"))
+
+
+# ---------------------------------------------------------------------------
+# 方案、堂數、期間錄入學員資料（2026-12-24 使用者要求；內容怎麼讀、怎麼套用在 agreement_plan.py）
+# ---------------------------------------------------------------------------
+
+def _load(x):
+    try:
+        return json.loads(x) if x else {}
+    except ValueError:
+        return {}
+
+
+def plan_state(a):
+    """協議書頁的「方案」區塊：選的班別（沒選時看課程名稱是不是正好就是班別名稱）、協議書上寫的內容、錄入結果。"""
+    fs, v = fields_of(a['body']), data_of(a).get('v', {})
+    t = ap.terms(fs, v, _load(a['plan_opt']))
+    p = q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],)) if a['plan_id'] else ap.match_plan(ap.course_text(fs, v))
+    return dict(plan=p, terms=t, lines=ap.summary(t), problem=ap.problem(t), rec=_load(a['plan_rec']), course=ap.course_text(fs, v))
+
+
+def record(aid, force=False):
+    """已簽署、已歸入學員的協議書：把方案、堂數、期間錄入學員資料。一份只錄入一次，重簽只更新有改的項目。
+    回 (狀態, 說明)：ok 已錄入、dup 已有相同方案沒有重複加入、none 不需要或還不能錄入。"""
+    lid = None
+    with Tx() as c:
+        a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
+        if not a or a['status'] != 'signed' or not a['learner_id']:
+            return 'none', ''
+        lid = a['learner_id']
+        st = plan_state(a)
+        p, t, rec, by = st['plan'], st['terms'], st['rec'], admin.staff_name() or '協議書'
+        _fill_learner(c, a, by)
+        if not p or st['problem']:
+            return 'none', st['problem'] or '尚未選擇班別'
+        if rec and rec['lid'] == lid and not (force and rec.get('dup')):
+            if rec['plan'] != p['id']:
+                return 'none', '班別和先前錄入的不同，請至學員頁調整方案'
+            if rec['terms'] == t or rec.get('dup'):
+                return 'none', ''
+            warn, ids, dup = ap.apply(c, lid, rec['cards'], t, by, old=rec['terms']), rec['cards'], False
+        else:
+            same = [] if force else ap.same_cards(c, lid, p['id'], t)
+            dup = bool(same)
+            if dup:
+                ids, warn = [x['id'] for x in same], []
+                log(c, lid, '協議書', f"學員已有方案「{p['name']}」，協議書未重複加入", by=by)
+            else:
+                ids, warn = ap.add(c, lid, p['id'], t, by)
+                c.execute("UPDATE learners SET class_note=? WHERE id=? AND COALESCE(class_note,'')=''", (p['name'], lid))
+        c.execute('UPDATE agreements SET plan_id=?, plan_rec=? WHERE id=?',
+                  (p['id'], json.dumps(dict(lid=lid, plan=p['id'], cards=ids, terms=t, dup=dup, warn=warn, at=now_str()), ensure_ascii=False), aid))
+    if not dup:
+        cls.sync_ai_application(lid)
+    return ('dup', f"學員已有方案「{p['name']}」，未重複加入") if dup else ('ok', f"方案「{p['name']}」已依協議書錄入學員資料" + ('；' + '；'.join(warn) if warn else ''))
+
+
+def _fill_learner(c, a, by):
+    """學員資料空白的欄位用協議書補上（已經有的不改）。"""
+    l = c.execute('SELECT * FROM learners WHERE id=?', (a['learner_id'],)).fetchone()
+    new = {k: x for k, x in _basic(a).items() if x and not (l[k] or '').strip()}
+    if 'email' in new and c.execute('SELECT 1 FROM learners WHERE lower(email)=?', (new['email'],)).fetchone():
+        del new['email']
+    if new:
+        c.execute(f"UPDATE learners SET {', '.join(k + '=?' for k in new)} WHERE id=?", (*new.values(), l['id']))
+        names = dict(student_no='學號', email='電子郵件', phone='電話', branch='校區')
+        log(c, l['id'], '資料', '依協議書補上：' + '、'.join(f'{names[k]} {x}' for k, x in new.items()), by=by)
+
+
+def _basic(a):
+    v = data_of(a).get('v', {})
+    no = next((v[f['id']].strip() for f in fields_of(a['body']) if f['key'] == 'student_no' and v.get(f['id'])), '')
+    return dict(student_no=no[:40], email=(a['email'] or '').strip().lower(), phone=re.sub(r'\D', '', a['phone'] or ''), branch=a['branch'] or '')
+
+
+def candidates(a):
+    """可能是同一人的學員（姓名、電子郵件、手機其中一項相同）。"""
+    return [x for x in q("SELECT * FROM learners WHERE status<>'demo'") if norm(x['name']) == norm(a['name'])
+            or (a['email'] and norm(x['email']) == norm(a['email'])) or (digits(a['phone']) and digits(x['phone']) == digits(a['phone']))]
+
+
+def make_learner(aid):
+    """已簽署、還沒有學員資料：依協議書建立學員（姓名、手機、電子郵件都沒有相同的人才建立，避免重複）。回學員 id 或 None。"""
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='signed' AND learner_id IS NULL", (aid,))
+    if not a or candidates(a):
+        return None
+    b = _basic(a)
+    if b['student_no'] and q1('SELECT 1 FROM learners WHERE student_no=?', (b['student_no'],)):
+        return None
+    with Tx() as c:
+        if c.execute('SELECT learner_id FROM agreements WHERE id=?', (aid,)).fetchone()[0]:
+            return None
+        lid = c.execute("INSERT INTO learners (student_no, name, email, phone, branch, status, created_at, created_by) VALUES (?,?,?,?,?,'active',?,?)",
+                        (b['student_no'], a['name'], b['email'], b['phone'], b['branch'], now_str(), admin.staff_name() or '協議書')).lastrowid
+        log(c, lid, '資料', '依已簽署的協議書建立學員', by=admin.staff_name() or '協議書')
+        link(c, a, lid)
+    record(aid)
+    return lid
 
 
 def of_learner(l, student=False):
@@ -478,11 +583,14 @@ def _create():
         cards = [x for x in cls.cards_of(lid) if x['state'] != 'expired']
         if len(cards) == 1:       # 只有一個使用中的方案時，課程名稱與期間直接帶入
             known.update(course=cards[0]['plan_name'], start=cards[0]['start_date'], end=cards[0]['end_date'])
+    plan_id = None
+    if l and known.get('course'):
+        plan_id = cards[0]['plan_id']
     data = {'v': {f['id']: known[f['key']] for f in fields_of(t['body']) if known.get(f['key'])}, 's': {}}
     with Tx() as c:
-        aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, learner_id, data, created_at, created_by) '
-                        'VALUES (?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), t['name'], t['body'], branch, name, phone, email, lid if l else None,
-                                                          pack(data), now_str(), who())).lastrowid
+        aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, learner_id, data, created_at, created_by, plan_id) '
+                        'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), t['name'], t['body'], branch, name, phone, email, lid if l else None,
+                                                          pack(data), now_str(), who(), plan_id)).lastrowid
         if l:
             log(c, lid, '協議書', f"建立線上協議書「{t['name']}」")
     admin.log_action('協議書：建立', f'{name}：{t["name"]}')
@@ -495,6 +603,8 @@ def agreement(aid):
     a = get_or_404(aid)
     if request.method == 'POST':
         act = request.form.get('action')
+        if act in ('plan', 'record', 'record_new', 'make_learner'):
+            return _plan_action(a, act)
         l = cls.learner(a['learner_id']) if a['learner_id'] else None
         with Tx() as c:
             a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
@@ -517,6 +627,11 @@ def agreement(aid):
                 l = c.execute('SELECT * FROM learners WHERE id=?', (request.form.get('learner', type=int),)).fetchone()
                 if not l or not cls.branch_ok(l['branch']):
                     abort(404)
+                rec = _load(a['plan_rec'])
+                if rec and rec['lid'] != l['id']:      # 之前錄到別的學員：這位重新錄入，原學員的方案由工作人員處理
+                    c.execute("UPDATE agreements SET plan_rec='' WHERE id=?", (aid,))
+                    if not rec.get('dup'):
+                        flash('先前已錄入原學員的方案不會自動移除，請至原學員頁停用該方案', 'warn')
                 link(c, a, l['id'], auto=False)
                 msg, l = f"已歸入學員 {l['name']}", None
             elif act == 'unlink' and a['learner_id']:
@@ -528,6 +643,8 @@ def agreement(aid):
                 log(c, l['id'], '協議書', f"「{a['title']}」{msg}")
         admin.log_action('協議書：' + msg.split('，')[0], f"{a['name']}：{a['title']}")
         flash(msg, 'ok')
+        if act == 'link':
+            _flash_record(record(aid))
         return redirect(url_for('cls.agreement', aid=aid))
     if a['status'] == 'signed' and not a['seen_at'] and cls.can_write():
         with Tx() as c:
@@ -535,12 +652,65 @@ def agreement(aid):
     data = data_of(a)
     mode = 'view' if a['status'] != 'open' or not cls.can_write() else 'edit' if request.args.get('mode') == 'edit' else 'fill'
     l = cls.learner(a['learner_id']) if a['learner_id'] else None
-    cand = []
-    if not l and a['status'] != 'void':       # 可能是同一人（姓名、電子郵件、手機其中一項相同），由工作人員確認
-        cand = [x for x in q("SELECT * FROM learners WHERE status<>'demo'") if cls.branch_ok(x['branch']) and (
-            norm(x['name']) == norm(a['name']) or (a['email'] and norm(x['email']) == norm(a['email'])) or (digits(a['phone']) and digits(x['phone']) == digits(a['phone'])))][:8]
-    return _nostore(render_template('classes/agreement.html', a=a, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a),
+    cand = [x for x in candidates(a) if cls.branch_ok(x['branch'])][:8] if not l and a['status'] != 'void' else []      # 可能是同一人，由工作人員確認
+    st = plan_state(a)
+    st['cards'] = [x for x in cls.cards_of(l['id'], include_inactive=True) if x['id'] in st['rec'].get('cards', [])] if l and st['rec'].get('lid') == l['id'] else []
+    return _nostore(render_template('classes/agreement.html', a=a, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st,
+                                    plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
                                     doc=Markup(a['body']) if mode == 'edit' else render(a['body'], data, mode)))
+
+
+def _flash_record(got):
+    if got[1]:
+        flash(got[1], 'ok' if got[0] == 'ok' and '；' not in got[1] else 'warn')
+
+
+def _plan_action(a, act):
+    """協議書頁的「方案」：待簽署時選班別並帶入協議書（plan）；已簽署時錄入學員資料（record）、確定另外加一張（record_new）、建立學員（make_learner）。"""
+    aid = a['id']
+    back = redirect(url_for('cls.agreement', aid=aid) + '#plan')
+    if act == 'make_learner':
+        if make_learner(aid):
+            admin.log_action('協議書：建立學員', a['name'])
+            flash('已依協議書建立學員資料', 'ok')
+        else:
+            flash('已有姓名、手機、電子郵件或學號相同的學員，請先確認是否為同一人', 'warn')
+        return back
+    if act == 'record_new':
+        _flash_record(record(aid, force=True))
+        admin.log_action('協議書：錄入方案', a['name'])
+        return back
+    p = q1('SELECT * FROM plans WHERE id=? AND active=1', (request.form.get('plan_id', type=int),))
+    start, end = cls.pdate(request.form.get('start')), cls.pdate(request.form.get('end'))
+    if not p:
+        flash('請選擇班別', 'warn')
+        return back
+    if act == 'plan' and not start or (start and end and end < start):
+        flash('請填寫開始日' if not start else '結束日不能早於開始日', 'warn')
+        return back
+    with Tx() as c:
+        a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
+        if act == 'plan' and a['status'] != 'open' or act == 'record' and a['status'] != 'signed':
+            flash('協議書狀態已變更，請重新確認', 'warn')
+            return back
+        rec = _load(a['plan_rec'])
+        if rec and rec['plan'] != p['id']:
+            flash('方案已錄入學員資料，不能在此更換班別，請至學員頁調整', 'warn')
+            return back
+        opt = json.dumps(dict(start=start.isoformat() if start else '', end=end.isoformat() if end else ''))
+        if act == 'plan':
+            data, old = data_of(a), None
+            if a['plan_id']:
+                old = c.execute('SELECT * FROM plans WHERE id=?', (a['plan_id'],)).fetchone()
+            data['v'] = ap.fill(fields_of(a['body']), data.get('v', {}), p, start, end, old)
+            c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(data), aid))
+        c.execute('UPDATE agreements SET plan_id=?, plan_opt=? WHERE id=?', (p['id'], opt, aid))
+    admin.log_action('協議書：選擇方案', f"{a['name']}：{p['name']}")
+    if act == 'plan':
+        flash('已將班別、期間與堂數帶入協議書，請核對下方內容，需要時可直接修改', 'ok')
+    else:
+        _flash_record(record(aid) if a['learner_id'] else ('none', '已選擇班別，歸入學員後自動錄入'))
+    return back
 
 
 @cls.bp.route('/admin/classes/agreements/<int:aid>/save', methods=['POST'])
@@ -825,6 +995,10 @@ def _submit(a):
             log(c, a['learner_id'], '協議書', f"學生已線上簽署「{a['title']}」", by='學生')
     session['agr_done'] = ((session.get('agr_done') or []) + [a['id']])[-20:]
     link_all()
+    if a['learner_id']:
+        record(a['id'])
+    else:
+        make_learner(a['id'])      # 沒有相同的學員時直接建立；已由 link_all 歸入的不會重複
     return jsonify(ok=True)
 
 

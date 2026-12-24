@@ -264,6 +264,126 @@ for st in ('open', 'signed'):
         c.execute("UPDATE agreements SET status=? WHERE token='nn'", (st,))
     got.append(add())
 check(got == [[True, False, True], [False, True, True], [False, True, True]], '沒有或已作廢時可建立；待簽署、已簽署時不顯示建立')
+print('方案、堂數、期間錄入學員資料')
+with classes.Tx() as c:
+    c.execute('DELETE FROM agreements')
+P1 = classes.q1("SELECT * FROM plans WHERE name='N5-N4'")
+P2 = classes.q1("SELECT * FROM plans WHERE name='TE全方位192+KOR1-3'")
+P3 = classes.q1("SELECT * FROM plans WHERE name='TE全方位12M不限'")
+cards = lambda i: [x for x in classes.cards_of(i)]
+
+
+def make(name, phone, email, **kw):
+    return int(amy.post(P, data=dict(new, name=name, phone=phone, email=email, **kw)).location.rsplit('/', 1)[1])
+
+
+def act(i, **kw):
+    return amy.post(f'{P}/{i}', data=dict(dict(csrf='tok'), **kw))
+
+
+def put(i, **labels):
+    a = row(i)
+    got = {}
+    for f in ag.fields_of(a['body']):
+        if f['label'] in labels:
+            got[f['id']] = labels[f['label']]
+    return save(amy, i, rev=a['rev'], values=got).json['ok']
+
+
+def labels(i):
+    a = row(i)
+    v = ag.data_of(a)['v']
+    return {f['label']: v.get(f['id'], '') for f in ag.fields_of(a['body'])}
+
+
+def sign(i, name, phone, email):
+    a = row(i)
+    fs = ag.fields_of(a['body'])
+    vals = {}
+    for f in fs:
+        if f['who'] == 's' and f['req'] == '1':
+            vals[f['id']] = {'name': name, 'phone': phone, 'id_no': 'A123456789'}.get(f['key'], {'date': '2000-01-01', 'check': '1'}.get(f['t'], 'x'))
+    return app.test_client().post(f"/agreement/{a['token']}", json=dict(rev=a['rev'], values=vals, email=email, minor=False, agree=True,
+                                  signs={f['id']: PNG for f in fs if f['t'] == 'sign' and f['req'] == '1'})).json['ok']
+
+
+who1 = ('錄入甲', '0922000001', 'in1@example.com')
+j1 = make(*who1)
+check(act(j1, action='plan', plan_id=P1['id'], start='').status_code == 302 and not row(j1)['plan_id'], '沒填開始日不能帶入')
+act(j1, action='plan', plan_id=P2['id'], start='2027-01-01')
+x = labels(j1)
+check(x['韓文1級 共幾堂'] == '80' and x['韓文3級 權限'] == '1' and x['全方位課程 共幾堂'] == '192' and x['修業結束日'] == '2027-12-31', '合併班別：英文、韓文各列都帶入')
+act(j1, action='plan', plan_id=P1['id'], start='2027-01-01')
+x = labels(j1)
+check(x['韓文1級 共幾堂'] == x['全方位課程 權限'] == '' and x['日文N5 共幾堂'] == x['日文N4 共幾堂'] == '60' and x['課程科目內容／課程名稱'] == 'N5-N4'
+      and x['修業結束日'] == '2027-07-31' and x['課程期限（月）'] == '7' and x['日韓文補課結束日'] == '2027-10-31' and x['英文補課結束日'] == '', '換班別：舊的清掉，期間、堂數、補課期限帶入')
+check(classes.q1('SELECT COUNT(*) n FROM cards WHERE learner_id<0')['n'] == 0, '試算不留下資料')
+check(put(j1, **{'日文N4 共幾堂': '40', '修業結束日': '2027-08-15', '開課日': '2027-01-09', '贈送課程內容': '雲端課程', '贈送課程堂數': '6', '日韓文補課結束日': '2027-12-31', '學員編號': 'T900'}), '帶入後仍可修改')
+h = amy.get(f'{P}/{j1}').get_data(as_text=True)
+check('日文 100 堂' in h and '2027-01-09' in h and '雲端課程 6 堂' in h, '簽署前看得到將錄入的內容')
+check(sign(j1, *who1), '學生簽署')
+L1 = classes.q1("SELECT * FROM learners WHERE email='in1@example.com'")
+cs = cards(L1['id']) if L1 else []
+check(L1 and (L1['student_no'], L1['name'], L1['phone'], L1['branch'], L1['class_note']) == ('T900', '錄入甲', '0922000001', TPE, 'N5-N4'), '沒有學員資料時依協議書建立')
+check(len(cs) == 1 and (cs[0]['start_date'], cs[0]['end_date'], cs[0]['makeup_until']) == ('2027-01-01', '2027-08-15', '2027-12-31')
+      and cs[0]['total_quota'] == 106 and cs[0]['gift_cloud'] == 6 and '開課日 2027-01-09' in cs[0]['note'], '期間、堂數（另加贈送的發音 6 堂）、贈課、補課期限、開課日以協議書為準')
+with app.app_context():
+    st1 = Student.query.filter_by(email='in1@example.com').first()
+    check(st1 and st1.status == 'pending' and not st1.password_hash, '同時送出 AI學習系統開通申請')
+check('已錄入學員資料' in amy.get(f'{P}/{j1}').get_data(as_text=True) and 'N5-N4' in amy.get(f"/admin/classes/learner/{L1['id']}").get_data(as_text=True), '協議書頁、學員頁都看得到')
+for _ in range(2):
+    ag.record(j1)
+    ag.link_all()
+check(len(cards(L1['id'])) == 1, '重複觸發不會再加一次')
+
+act(j1, action='reopen')
+with classes.Tx() as c:      # 工作人員在學員頁改過補課期限，重簽時沒改的項目不能蓋掉
+    c.execute("UPDATE cards SET makeup_end='2028-01-31' WHERE learner_id=?", (L1['id'],))
+put(j1, **{'日文N4 共幾堂': '60'})
+sign(j1, *who1)
+cs = cards(L1['id'])
+check(len(cs) == 1 and cs[0]['total_quota'] == 126 and cs[0]['makeup_until'] == '2028-01-31' and cs[0]['end_date'] == '2027-08-15', '退回重簽：只更新有改的堂數，不重複加方案')
+
+with classes.Tx() as c:
+    L2 = ins('錄入乙', '0922000002', 'in2@example.com')
+    classes.give_plan(c, L2, P1['id'], classes.date(2027, 1, 1), by='櫃台')
+who2 = ('錄入乙', '0922000002', 'in2@example.com')
+j2 = make(*who2, learner=L2)
+check(row(j2)['plan_id'] == P1['id'], '從學員頁建立：使用中的方案自動選好')
+sign(j2, *who2)
+check(len(cards(L2)) == 1 and '未重複加入' in amy.get(f'{P}/{j2}').get_data(as_text=True), '櫃台已加過相同方案時不重複加堂數')
+act(j2, action='record_new')
+check(len(cards(L2)) == 2, '確定是另外購買時可以加入')
+
+who3 = ('錄入丙', '0922000003', 'in3@example.com')
+j3 = make(*who3)
+put(j3, **{'課程科目內容／課程名稱': '多益一年', '修業開始日': '2027-02-01', '修業結束日': '2028-01-31', '全方位課程 共幾堂': '50'})
+sign(j3, *who3)
+L3 = row(j3)['learner_id']
+check(L3 and not cards(L3) and '方案待錄入' in amy.get(P).get_data(as_text=True), '沒選班別、名稱對不上時不猜，清單標方案待錄入')
+act(j3, action='record', plan_id=P3['id'])
+cs = cards(L3)
+check(len(cs) == 1 and cs[0]['start_date'] == '2027-02-01' and not cs[0]['has_pool'] and '堂數未套用' in amy.get(f'{P}/{j3}').get_data(as_text=True), '簽署後補選班別即錄入，不限堂數的方案提醒堂數未套用')
+who4 = ('錄入丁', '0922000004', 'in4@example.com')
+j4 = make(*who4)
+act(j4, action='plan', plan_id=P2['id'], start='2027-01-01')
+put(j4, **{'韓文3級 共幾堂': '60', '贈送課程內容': '韓文', '贈送課程堂數': '4'})
+sign(j4, *who4)
+cs = cards(row(j4)['learner_id'])
+t4 = sorted((x['groups'][0]['key'], x['groups'][0]['paid'], x['gift']) for x in cs)
+check(t4 == [('英文', 192, 0), ('韓文', 226, 4)], f'合併班別拆成兩張，堂數（韓文 220＋贈送的發音 6）、贈課各自錄入 {t4}')
+reg = app.test_client()
+with reg.session_transaction() as ss:
+    ss['agr_done'] = [j4]
+h = reg.get(f'/register?agr={j4}').get_data(as_text=True)
+check('in4@example.com' in h and '錄入丁' in h, '簽署後學生照樣可以註冊並帶入資料')
+who5 = ('錄入甲', '0922999999', 'other@example.com')
+j5 = make(*who5)
+act(j5, action='plan', plan_id=P1['id'], start='2027-01-01')
+sign(j5, *who5)
+check(row(j5)['learner_id'] is None and '歸入 錄入甲' in amy.get(f'{P}/{j5}').get_data(as_text=True), '同名但電話信箱不同時不自動建立，由工作人員確認')
+check(ro.post(f'{P}/{j3}', data=dict(csrf='tok', action='record', plan_id=P1['id'])).status_code == 403, '唯讀人員不能錄入')
+
 print('清單篩選')
 with classes.Tx() as c:
     c.execute("DELETE FROM agreements")
