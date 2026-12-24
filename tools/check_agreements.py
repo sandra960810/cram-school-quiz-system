@@ -231,6 +231,16 @@ check(classes.q1('SELECT COUNT(*) n FROM agr_templates')['n'] == 2, '可複製�
 amy.post(lp + '/agreement-file', data=dict(csrf='tok', delete=fl[0]['id']))
 check(not os.path.exists(os.path.join(tmp, fl[0]['file'])) and me.get(MF).status_code == 404, '刪除權益書檔案')
 
+ID = '　身分證字號：' + ag._field_html(dict(id='f9001', t='text', who='s', req='1', key='id_no', w=9, label='身分證字號'))
+with classes.Tx() as c:
+    c.execute("DELETE FROM settings WHERE key='agr_no_id_v1'")
+    before = c.execute('SELECT body FROM agr_templates WHERE id=?', (t['id'],)).fetchone()[0]
+    c.execute('UPDATE agr_templates SET body=? WHERE id=?', (before.replace('　填單日期：', ID + '　填單日期：'), t['id']))
+    c.execute("UPDATE agreements SET body=REPLACE(body, '　填單日期：', ? || '　填單日期：'), status=CASE id WHEN ? THEN 'open' ELSE 'signed' END", (ID, i3))
+ag.init_db()
+check(classes.q1('SELECT body FROM agr_templates WHERE id=?', (t['id'],))['body'] == before and '身分證統一編號' in before, '範本拿掉第一頁的身分證字號，第三頁不動')
+check('f9001' not in row(i3)['body'] and 'f9001' in row(i2)['body'], '尚未簽署的一起拿掉，已簽署的內容不動')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not fails else f'{len(fails)} 項失敗：' + '；'.join(fails))
