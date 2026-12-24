@@ -2873,7 +2873,7 @@ def month_page():
     if request.method == 'POST':
         if admin.is_teacher():
             abort(403)
-        logged = None
+        logged = kept = None
         with Tx() as c:
             if request.form.get('action') == 'month_note':
                 c.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?,?)', (key, request.form.get('text', '').strip()[:1500]))
@@ -2893,7 +2893,12 @@ def month_page():
                 if not cid or not d:
                     abort(400)
                 text = request.form.get('text', '').strip()[:60]
-                if text:
+                # 自動往後填的格子帶 was（畫面上原本的內容）：這段時間別人已經改過就不蓋掉，回傳現在的內容
+                old = c.execute('SELECT text FROM session_notes WHERE course_id=? AND day=?', (cid, d.isoformat())).fetchone()
+                old = old['text'] if old else ''
+                if request.form.get('was') is not None and old not in (request.form['was'].strip(), text):
+                    kept = old
+                elif text:
                     c.execute('INSERT OR REPLACE INTO session_notes (course_id, day, text, by, at) VALUES (?,?,?,?,?)',
                               (cid, d.isoformat(), text, who(), now_str()))
                 else:
@@ -2901,7 +2906,7 @@ def month_page():
         if logged:
             admin.log_action(*logged)
         if request.headers.get('X-Requested-With') == 'fetch':
-            return jsonify(ok=True)
+            return jsonify(ok=True) if kept is None else jsonify(ok=True, kept=kept)
         return redirect(url_for('cls.month_page', branch=br, month=f'{ym[0]}-{ym[1]:02d}'))
     first = date(*ym, 1)
     prev = (first - timedelta(days=1)).strftime('%Y-%m')
