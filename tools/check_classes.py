@@ -797,6 +797,49 @@ amy.post('/admin/classes/breaks', data=dict(csrf='tok-amy', action='revoke', id=
 check(q1('SELECT revoked_at FROM extensions WHERE id=?', (ext['id'],))['revoked_at'] and
       q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date'] == end1, '撤銷全校停課，期限照舊')
 
+print('雙語密集班：時間制、請假一次 7～90 天（2026-12-24）')
+with classes.Tx() as c:
+    _pt = c.execute("SELECT id FROM plans WHERE name='日韓雙語密集班(24M)'").fetchone()['id']
+    _old = [r['id'] for r in c.execute('SELECT id FROM cards WHERE learner_id=? AND active=1', (lid,))]
+    c.execute('UPDATE cards SET active=0 WHERE learner_id=?', (lid,))
+    classes.give_plan(c, lid, _pt, T - timedelta(days=10), T + timedelta(days=300))
+_tc = classes.cards_of(lid)
+check(len(_tc) == 2 and all(x['timed'] and not x['has_pool'] and x['leave_ok'] and (x['leave_min'], x['leave_cap']) == (7, 90) for x in _tc),
+      '拆成日文、韓文兩張，都是時間制、可請假 7～90 天')
+with classes.Tx() as c:
+    _tj = next(x for x in _tc if any('日文' in s['name'] for s in x['subjects']))
+    _ts = _tj['subjects'][0]['subject_id']
+    check(classes.usable_card(c, lid, _ts, T, 500) == (_tj['id'], True), '時間制報到不會因堂數擋下')
+    classes.charge(c, _tj['id'], _ts, 3, True)
+check(next(x for x in classes.cards_of(lid) if x['id'] == _tj['id'])['free_used'] == 3, '出席照樣累計已上堂數')
+_pg = body(stu.get(f'/classes/{st_id}/profile'))
+check('一次最少 7 天、最多 90 天' in _pg and '時間制' in _pg, '學生頁寫出請假天數與時間制')
+check('時間制' in body(amy.get(f'/admin/classes/learner/{lid}')) and '一律開放' in body(amy.get(f"/admin/classes/learner/{lid}/card/{_tj['id']}"))
+      and '時間制' in body(amy.get('/admin/classes/plans?q=雙語密集')), '後台學員頁、方案編輯、方案清單標時間制')
+def _ask(a, n, why):
+    r = stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(days=a)).isoformat(),
+                 end=(T + timedelta(days=a + n - 1)).isoformat(), reason=why), follow_redirects=True)
+    return q1('SELECT * FROM leaves WHERE reason=?', (why,)), body(r)
+_l, _b = _ask(100, 6, '六天')
+check(not _l and '最少 7 天' in _b, '請 6 天擋下')
+_l, _b = _ask(100, 91, '九十一天')
+check(not _l and '最多 90 天' in _b, '請 91 天擋下')
+check(_ask(200, 90, '九十天')[0], '請 90 天可以')
+_l, _b = _ask(100, 7, '七天')
+check(_l, '請 7 天可以')
+check(not _ask(103, 7, '重疊')[0], '日期重疊的請假擋下')
+amy.post('/admin/classes/leaves', data=dict(csrf='tok-amy', id=_l['id'], action='approve'))
+_new = {x['id']: x for x in classes.cards_of(lid)}
+check(all(classes.pdate(_new[x['id']]['end_date']) - classes.pdate(x['end_date']) == timedelta(days=7) and _new[x['id']]['makeup_until'] > x['makeup_until']
+          for x in _tc), '核准 7 天，日文、韓文兩張結束日都延後 7 天、補課期限跟著往後')
+check(not classes.is_timed('英/韓密集班9H/W(6M)') and not classes.is_timed('日文密集班1W/6堂(6M)'), '其他密集班照舊')
+with classes.Tx() as c:
+    for x in _tc:
+        c.execute('DELETE FROM card_subjects WHERE card_id=?', (x['id'],))
+        c.execute('DELETE FROM cards WHERE id=?', (x['id'],))
+    c.execute("DELETE FROM leaves WHERE reason IN ('七天','九十天')")
+    for i in _old:
+        c.execute('UPDATE cards SET active=1 WHERE id=?', (i,))
 print('CSV 匯入')
 csv_text = ('學號,姓名,電子郵件,手機,校區,負責專員,報名班別,方案,方案開始日,方案結束日,各科剩餘堂數\n'
             'T900,匯入學員,imp@example.com,0900,台北,小美,TE,TE全方位96堂(6M)*,2026-11-01,2027-04-30,"Conversation 5、Writng 7"\n'

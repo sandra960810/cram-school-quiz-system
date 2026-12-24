@@ -35,11 +35,12 @@
         <div class="pt-n"><b>{{ c.plan_name }}</b><em class="{{ 'bad' if c.state == 'expired' else ('warn' if soon or c.state == 'makeup') }}">{{ names.get(c.state) or ('即將到期' if soon else '使用中') }}</em></div>
         <div class="pt-d">{% if c.end_date %}<span>期限 {{ c.start_date|replace('-', '/') if c.start_date }} – {{ c.end_date|replace('-', '/') }}</span>{% if c.state == 'makeup' %}<span>補課至 {{ c.makeup_until|replace('-', '/') }}，尚餘 {{ c.makeup_left }} 天</span>{% elif c.state == 'on' and c.days_left is not none %}<span>尚餘 {{ c.days_left }} 天</span>{% endif %}{% else %}<span>不限期</span>{% endif %}</div>
         {% if c.has_pool %}{% for g in c.groups %}{{ line(g.grp, g.total, g.used, [g.left, 0]|max) }}{% endfor %}{% endif %}
-        {% if c.unlimited_names %}{{ line('其他科目' if c.has_pool else '全部科目', '不限', c.free_used, '不限') }}{% endif %}
+        {% if c.unlimited_names %}{{ line('全部科目', '時間制', c.free_used, '不限') if c.timed else line('其他科目' if c.has_pool else '全部科目', '不限', c.free_used, '不限') }}{% endif %}
         {% if c.gift_cloud_left %}{{ line('贈送雲端課', c.gift_cloud, c.gift_cloud_used, c.gift_cloud_left) }}{% endif %}
         {% if detail %}<p class="pt-x">科目：{% for s in c.subjects %}{{ s.name }}{% if s.used %}（已上 {{ s.used }} 堂）{% endif %}{{ '、' if not loop.last }}{% endfor %}{% for s in c.lent %}、{{ s.name }}（方案外科目，已上 {{ s.used }} 堂）{% endfor %}</p>
         {% if c.makeup_until and c.state in ('on', 'soon') %}<p class="pt-x">到期後可補課至 {{ c.makeup_until|replace('-', '/') }}</p>{% endif %}
-        {% elif c.unlimited_names %}<p class="pt-x">不限堂數科目：{{ c.unlimited_names|join('、') }}</p>{% endif %}
+        {% elif c.unlimited_names and not c.timed %}<p class="pt-x">不限堂數科目：{{ c.unlimited_names|join('、') }}</p>{% endif %}
+        {% if c.timed %}<p class="pt-x">本方案依期間計算，不計堂數。無法上課請申請請假（一次 {{ c.leave_min }}～{{ c.leave_cap }} 天），核准後結束日延後請假天數</p>{% endif %}
         {% if c.absent %}<p class="pt-x">已使用含缺課 {{ c.absent }} 堂，其中 {{ c.can_makeup }} 堂可補課</p>{% endif %}
         {% if c.gift %}<p class="pt-x">剩餘含付費堂 {{ c.paid_left }} 堂、贈課 {{ c.gift_left }} 堂，先扣付費堂</p>{% endif %}
     </div>
