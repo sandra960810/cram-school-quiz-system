@@ -817,6 +817,24 @@ def _submit(a):
     return jsonify(ok=True)
 
 
+COURSE_WORDS = (('ielts', r'IELTS|雅思'), ('toefl', r'TOEFL|托福|(?<![A-Z])TF(?![A-Z])'), ('toeic', r'TOEIC|多益|(?<![A-Z])TE(?![A-Z])'),
+                ('japanese', r'日文|日語|日檢|JLPT|(?<![A-Z])JPN?(?![A-Z])'), ('korean', r'韓文|韓語|韓檢|TOPIK|(?<![A-Z])KRN?(?![A-Z])'))
+
+
+def register_values(aid):
+    """簽完協議書去註冊時先帶入填過的資料（2026-12-24 使用者要求）。只給簽署當下的那個瀏覽器，其他人回 None。"""
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='signed'", (aid,)) if aid in (session.get('agr_done') or []) else None
+    if not a:
+        return None
+    v = data_of(a).get('v', {})
+    fs = fields_of(a['body'])
+    got = lambda k: [v[f['id']].strip() for f in fs if f['key'] == k and v.get(f['id'])]
+    text = ' '.join(got('course')).upper()
+    no = next(iter(got('student_no')), '')
+    return dict(student_no=no, name=a['name'], email=a['email'], phone=a['phone'], campus=cls.campus_of(a['branch']),
+                courses=[k for k, pat in COURSE_WORDS if re.search(pat, text)])
+
+
 def register(app):
     """由 classes.register 在註冊藍圖之前呼叫（上面的後台、學生頁掛在 classes.bp）。"""
     init_db()

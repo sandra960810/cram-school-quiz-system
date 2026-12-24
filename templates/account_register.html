@@ -5,6 +5,7 @@
 <div class="panel-head"><h1>{{ icon('user') }} 學生註冊</h1><p>資料填寫完成並送出後，工作人員將依您報名的課程辦理開通，開通後即可登入使用。</p></div>
 <div class="panel-body">
     {% if errors %}<div class="err"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if filled %}<p class="tip key">{{ icon('check-circle') }} 已帶入您於協議書填寫的資料，請確認並補齊其餘欄位。</p>{% endif %}
     <form method="post" action="{{ url_for('accounts.register_page') }}">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
