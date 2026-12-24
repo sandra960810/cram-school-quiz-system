@@ -63,7 +63,7 @@
     {% elif c.kind in ('stop', 'closed') %}<span class="st">{{ c.label }}</span>
     {% elif c.kind == 'new' %}<span class="st">新班登記中</span>
     {% else %}<span class="st">已結業</span>{% endif %}</div>
-    {% if c.kind == 'class' and edit %}<input class="ms-note" type="text" value="{{ c.note }}" maxlength="60" placeholder="進度" data-c="{{ row.co.id }}" data-d="{{ c.day.isoformat() }}" aria-label="{{ row.co.name }} {{ c.day.month }}/{{ c.day.day }} 進度">
+    {% if c.kind == 'class' and edit %}<input class="ms-note" type="text" value="{{ c.note }}" maxlength="60" placeholder="填進度" data-c="{{ row.co.id }}" data-d="{{ c.day.isoformat() }}" aria-label="{{ row.co.name }} {{ c.day.month }}/{{ c.day.day }} 進度">
     {% elif c.note %}<div class="nt">{{ c.note }}</div>{% endif %}
 </li>
 {% endmacro %}
@@ -80,9 +80,9 @@
         <h3>週{{ weekdays[i] }}<small>{{ sec.rows|length if sec else 0 }} 門</small></h3>
         {% if sec %}{% for row in sec.rows %}{% set co = row.co %}
         <div class="mw-co">
-            {# 2026-12-23 使用者反映「顏色太花，主要是卡片不要有太多空白」：全部同一個顏色（時間列暖橘，不用藍色），
-               課名只有一行時老師、教材各佔一行補滿（.n1，由下面的 script 判斷）；教室旁邊一律有「+Zoom n」或「僅實體」；
-               「全月」放在下一堂那一列右邊，不另佔一行。
+            {# 2026-12-24 使用者說「看進度的格子要清楚一點，整個版面太複雜」：只有進度格有顏色，其他都是文字；
+               沒有同步線上的課只寫教室（不寫「僅實體」）。課名只有一行時老師、教材各佔一行補滿（.n1，由下面的 script 判斷）；
+               ▾（本月其他上課日）在進度格右邊。
                每張一樣大、會議 ID／密碼收進滑鼠提示（2026-12-21 使用者要求）照舊 #}
             <div class="top">
                 <div class="tm"><div>{{ co.start }}<span>–{{ co.end }}</span></div>{% if co.level %}<span class="ms-lv" title="程度 {{ co.level }}">{{ co.level }}</span>{% endif %}</div>
@@ -99,12 +99,12 @@
                 {% else %}<div title="教室 {{ co.rooms.get(branch) or '未設定' }}"><span class="w">教室 </span><b>{{ co.rooms.get(branch) or '<span class="no">未設定</span>'|safe }}</b></div>{% endif %}
                 {% if is_on or row.sync %}{% if link and co.live_url %}<a class="sync jn" href="{{ co.live_url }}" target="_blank" rel="noopener" title="{{ tip }}，點選進入會議室">{{ '' if is_on else '+' }}{{ zoom }}<span class="w"> ↗</span></a>
                 {% else %}<span class="sync" title="{{ tip }}">{{ '' if is_on else '+' }}{{ zoom if co.rooms.get(online) or not is_on else '會議室未設定' }}</span>{% endif %}
-                {% else %}<span class="solo">僅實體</span>{% endif %}
+                {% endif %}
             </div>
             {% set nx = (row.cells|selectattr('day', 'ge', today)|first) if today else none %}{% set nx = nx or row.cells|last %}
             <div class="nx">
             <ul class="mw-ss mw-next">{{ session(nx, row, edit) }}</ul>
-            {% if row.cells|length > 1 %}<details class="mw-more"><summary title="展開本月全部上課日" aria-label="展開本月全部上課日"><span class="w">全月 </span></summary>
+            {% if row.cells|length > 1 %}<details class="mw-more"><summary title="展開本月全部上課日" aria-label="展開本月全部上課日"></summary>
                 <ul class="mw-ss">{% for c in row.cells if c.day != nx.day %}{{ session(c, row, edit) }}{% endfor %}</ul></details>
             {% endif %}
             </div>
@@ -122,6 +122,7 @@
         var open = all.dataset.open !== '1';
         w.querySelectorAll('details.mw-more').forEach(function (d) { d.open = open; });
         all.dataset.open = open ? '1' : ''; all.textContent = open ? '全部收合' : '全部展開';
+        var menu = all.closest('details'); if (menu) menu.open = false;
     });
     /* 課名只有一行的卡片：老師、教材各佔一行，不留空白（視窗寬度改變時重新判斷） */
     function fit() {
