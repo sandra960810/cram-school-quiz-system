@@ -2822,10 +2822,10 @@ def month_sheet(branch, ym):
     for i in range(7):
         rows = []
         cut = max(days[i][0], t) if last >= t else days[i][0]
-        # 每天的課依老師排序（2026-12-21 使用者要求「依照老師為依據排序，不要以課程時間排序」）：同一位老師的課排在一起，
-        # 同老師再依時間；沒有老師的課排最後
+        # 每天的課依時間從早到晚（2026-12-24 使用者要求「課表時間都要從早到晚」，取代 12-21 的依老師排序）：
+        # 先看開始、再看結束時間；時間相同才依老師，沒有老師的排最後
         for co in sorted((co for co in cos if co['weekday'] == i),
-                         key=lambda x: (x.get('teacher') in (None, '', '—'), x.get('teacher') or '', x['start'], x['name'])):
+                         key=lambda x: (x['start'], x['end'], x.get('teacher') in (None, '', '—'), x.get('teacher') or '', x['name'])):
             sd, ed = pdate(co['start_date']), pdate(co['end_date'])
             if (ed and ed < cut) or (sd and sd > days[i][-1] + timedelta(days=60)):
                 continue   # 已結業、兩個月後才開的課不列

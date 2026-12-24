@@ -1956,9 +1956,8 @@ check(c_conv in _ids((T.year, T.month)), '月課表：今天是最後一堂的�
 with classes.Tx() as c:
     c.execute('UPDATE courses SET start_date=?, end_date=? WHERE id=?', (_old['start_date'], _old['end_date'], c_conv))
 _secs = classes.month_sheet('台北站前校', (T.year, T.month))
-_ok = all([(r['co']['teacher'] == '—', r['co']['teacher']) for r in sec['rows']]
-          == sorted((r['co']['teacher'] == '—', r['co']['teacher']) for r in sec['rows']) for sec in _secs)
-check(_ok and _secs, '月課表：每天的課依老師排序')
+_tk = [[(r['co']['start'], r['co']['end'], r['co']['teacher'] == '—', r['co']['teacher']) for r in sec['rows']] for sec in _secs]
+check(_secs and any(len({k[0] for k in x}) > 1 for x in _tk) and all(x == sorted(x) for x in _tk), '月課表：每天的課依時間從早到晚，時間相同再依老師')
 print('贈課')
 _p = q1('SELECT p.id FROM plans p JOIN plan_subjects ps ON ps.plan_id=p.id WHERE p.active=1 GROUP BY p.id '
         'HAVING SUM(ps.quota IS NULL)=0 AND COUNT(DISTINCT (SELECT grp FROM subjects WHERE id=ps.subject_id))=1 LIMIT 1')['id']
