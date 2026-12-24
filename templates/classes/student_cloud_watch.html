@@ -28,7 +28,9 @@
         <section class="cw-main">
             <div class="cw-cap"><span class="cc-tag">第 {{ v.ep }} 單元</span><h2>{{ v.title or ('第 %d 單元' % v.ep) }}</h2>{% if v.teacher and v.teacher != ser.teacher %}<span class="cx-muted">{{ v.teacher }}</span>{% endif %}</div>
             {% if expired and not demo %}<p class="cs-note">這個單元的 {{ hours }} 小時觀看期限已於 <b>{{ expired.until[5:].replace('-', '/') }}</b> 到期，重看會再扣 {{ cost }} 堂；講義仍可下載。</p>{% endif %}
-            {% if seen or demo or preview %}
+            {% if (v.pull or '').startswith('ing:') %}
+            <div class="cs-player cw-gate"><div>{{ icon('monitor') }}<p>影片準備中，請稍後再重新整理此頁。目前不會扣堂。</p></div></div>
+            {% elif seen or demo or preview %}
                 {% if v.kind == 'file' %}
                 <div class="cs-player cp cp-file" data-preview="{{ preview }}" data-start="{{ start }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}" data-cuts="{{ cuts|tojson|forceescape }}"><video controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
                     src="{{ url_for('cls.cloud_file', student_id=student.id, vid=v.id) }}"></video>
