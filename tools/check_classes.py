@@ -366,6 +366,7 @@ with classes.Tx() as c:
         _cid = classes.give_plan(c, lidj, c.execute('SELECT id FROM plans WHERE name=?', (_n,)).fetchone()['id'], date.fromisoformat(_s))
         _u = c.execute('SELECT ' + classes.CARD_UNTIL + ' AS u FROM cards WHERE id=?', (_cid,)).fetchone()['u']
         check(_u == _want, f'{_n}：{_s} 開課，可補課到 {_want}（{_u}）')
+check(classes.same_again(date(2026, 9, 1), date(2027, 3, 1)) == date(2027, 9, 1), '結束日填成同一日（9/1～3/1）也照 6 個月算')
 check(classes.same_again(date(2026, 1, 1), date(2026, 1, 10)) == date(2026, 1, 20), '不是整月的方案照天數算')
 with classes.Tx() as c:
     c.execute('DELETE FROM card_subjects WHERE card_id IN (SELECT id FROM cards WHERE learner_id=?)', (lidj,))
