@@ -90,6 +90,13 @@
     });
 
     if (mode === 'fill') {
+        // 重新開啟時：同一項資料的幾格內容相同＝還是帶入的，之後改其中一格另一格照樣跟著變
+        var same = {};
+        doc.querySelectorAll('.fi[data-key]').forEach(function (i) { if (i.dataset.key && i.type !== 'checkbox') (same[i.dataset.key] = same[i.dataset.key] || []).push(i); });
+        Object.keys(same).forEach(function (k) {
+            var g = same[k];
+            if (g.length > 1 && g[0].value && g.every(function (i) { return i.value === g[0].value; })) g.forEach(function (i) { i._auto = true; });
+        });
         doc.addEventListener('input', function (e) {
             touch();
             var k = e.target.dataset.key;      // 同一項資料（姓名、手機…）出現在好幾處時一起帶入
@@ -109,6 +116,11 @@
                 });
             }
             if (e.target.dataset.label === '分期繳納' || e.target.dataset.label === '一次全部繳納') e.target._own = true;      // 自己勾過的不再自動改
+            var loan = doc.querySelector('.loan');      // 沒有辦理分期：消費貸款那一段畫叉
+            if (loan) {
+                var any = function (sel) { return [].some.call(doc.querySelectorAll(sel), function (i) { return i.checked; }); };
+                loan.classList.toggle('xo', !any('.fi[data-label="銀行分期"], .fi[data-label="分期繳納"]') && any('.fi[data-label="現金"], .fi[data-label="刷卡"], .fi[data-label="轉帳"], .fi[data-label="一次全部繳納"]'));
+            }
             if (k === 'instalamt' || k === 'instaln') {      // 月付金＝分期金額÷期數（還沒自己填過才帶入）
                 var num = function (key) { var i = doc.querySelector('.fi[data-key="' + key + '"]'); return i ? parseFloat(String(i.value).replace(/[,，\s]/g, '')) : NaN; };
                 var a = num('instalamt'), n = num('instaln');
