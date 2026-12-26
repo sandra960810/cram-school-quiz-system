@@ -317,7 +317,7 @@ check(x['韓文1級 共幾堂'] == '80' and x['韓文3級 權限'] == '1' and x[
 act(j1, action='plan', plan_id=P1['id'], start='2027-01-01')
 x = labels(j1)
 check(x['韓文1級 共幾堂'] == x['全方位課程 權限'] == '' and x['日文N5 共幾堂'] == x['日文N4 共幾堂'] == '60' and x['課程科目內容／課程名稱'] == 'N5-N4'
-      and x['修業結束日'] == '2027-07-31' and x['課程期限（月）'] == '7' and '日韓文補課結束日' not in x and row(j1)['body'].count('補課期間：') == 1
+      and x['修業結束日'] == '2027-07-31' and x['課程期限（月）'] == '7' and '日韓文補課結束日' not in x and '補課期間：' not in row(j1)['body'] and row(j1)['body'].index('補課期限（月）') < row(j1)['body'].index('data-label="補課開始日"')
       and (x['補課開始日'], x['補課結束日']) == ('2027-08-01', '2027-10-31'), f"換班別：舊的清掉，期間、堂數帶入；補課期間只寫在開課日後面並自動帶入 {x.get('補課開始日')} {x.get('補課結束日')}")
 check(classes.q1('SELECT COUNT(*) n FROM cards WHERE learner_id<0')['n'] == 0, '試算不留下資料')
 check(put(j1, **{'日文N4 共幾堂': '40', '修業結束日': '2027-08-15', '開課日': '2027-01-09', '贈送課程內容': '雲端課程', '贈送課程堂數': '6', '學員編號': 'T900'}), '帶入後仍可修改')
@@ -462,6 +462,10 @@ check([f['label'] for f in ag.fields_of(new_ins)] == ['銀行分期', '分期方
 put(j5c, **{'分期方式': 'MOMO分期'})
 h = amy.get(f'{P}/{j5c}?mode=fill').get_data(as_text=True)
 check('<option value="MOMO分期" selected>' in h and '<option value="銀行分期">' in h and labels(j5c)['分期方式'] == 'MOMO分期' and 'MOMO分期金額' not in labels(j5c), '填寫時分期方式是下拉選單（銀行分期／MOMO分期）')
+mv = ag.clean(ag._expand('<p>開課日為[[o:date:開課日::key=start]]，補課期間：[[o:date:補課開始日]]至[[o:date:補課結束日]]。</p><p class="li">3.可於補課期限[[o:text:補課期限（月）:3:]]個月內完成。</p>'))
+mv2 = ag.clean(ag.with_makeup(mv))
+check(ids(mv2) == [ids(mv)[0], ids(mv)[3], ids(mv)[1], ids(mv)[2]] and '補課期間：' not in mv2 and '個月內（' in mv2 and ag.clean(ag.with_makeup(mv2)) == mv2,
+      '開課日後面的補課期間搬到堂數制課程約定那一條：空格代號（填好的日期）不變、不重複搬')
 old_mk = ag.clean(ag._expand('<table class="wd"><tbody><tr><th>模擬考試</th><th>次數</th></tr><tr><td>[[o:check:韓檢高級 權限]]</td><td>韓檢高級</td><td>[[o:text:韓檢高級 次數:2:]]次</td></tr>'
                              '<tr><td>[[o:check:模考其他1 權限]]</td><td>[[o:text:模考其他1名稱:4:]]</td><td>[[o:text:模考其他1 次數:2:]]次</td></tr></tbody></table>'))
 new_mk = ag.with_ai_mock(old_mk)
@@ -501,7 +505,7 @@ nm = {classes.q1('SELECT name FROM plans WHERE id=?', (i,))['name'] for i in ag.
 check('TE全方位192+KOR1-3' in nm and 'KOR2+3級' not in nm and 'N5-N4' not in nm, '只贈送另一語言發音課的班別不算雙修')
 both = ag.with_langs(row(j6)['body'], {'日文': 'N5', '韓文': '1級'})
 noid = lambda b: re.sub(r' data-f="[^"]*"', '', b)
-check('日文修業開始日' in both and 'data-label="補課開始日"' not in both and both.count('補課期間：') == 2
+check('日文修業開始日' in both and 'data-label="補課開始日"' not in both and '補課期間：' not in both and both.index('韓文補課期限（月）') < both.index('韓文補課開始日')
       and noid(ag.with_langs(both, {})) == noid(ag.clean(row(j6)['body'])), '雙修：補課期間寫在各語言那一行、整份的不寫；拿掉各語言那一段後內文還原')
 old_seed = ag.clean(ag._expand('<p class="li">2.x</p><p class="li">3.補課期間：[[o:date:日韓文補課開始日]]~[[o:date:日韓文補課結束日]]。</p><p class="li">4.堂數制方案-英文課程y</p>'
                                '<p class="li">5.補課期間：[[o:date:英文補課開始日]] 至 [[o:date:英文補課結束日]]。</p><p class="li">6.本中心提供日韓文雲端課程z</p><p class="li">9.如遇教師請假</p>'))
