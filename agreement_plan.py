@@ -146,8 +146,17 @@ AI_START, AI_END = 'AI學習系統開始日', 'AI學習系統結束日'      # �
 AI_LANG = {'toeic': '英文', 'ielts': '英文', 'toefl': '英文', 'basic': '英文', 'general': '英文', 'jlpt': '日文', 'topik': '韓文'}
 ai_start = lambda n: f'{AI_LABEL}{n}開始日'      # 每科一列：使用期間、開通程度、開通功能（使用者要求「每科的日期跟開到甚麼程度跟功能」）
 ai_end = lambda n: f'{AI_LABEL}{n}結束日'
-ai_level = lambda n: f'{AI_LABEL}{n}程度'
-ai_feat = lambda n: f'{AI_LABEL}{n}功能'
+ai_item = lambda n, x: f'{AI_LABEL}{n}｜{x}'      # 那一科的一個勾選：等級（N5、3級）或功能（單字庫…）
+AI_LEVELS = {'jlpt': (5, 4, 3, 2, 1), 'topik': (1, 2, 3, 4, 5, 6)}
+AI_LV_NAME = {'jlpt': lambda n: f'N{n}', 'topik': lambda n: f'{n}級'}
+# 各科可勾的功能（名稱, 功能代號）：和 accounts.OPTIONS 相同，檢查程式會比對
+AI_FEATS = {'ielts': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('聽說讀寫模擬考', ('exam',))),
+            'toeic': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('模擬考', ('mock',))),
+            'toefl': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('模擬考', ('mock',))),
+            'topik': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('TOPIK I 模考', ('mock1',)), ('TOPIK II 模考', ('mock2',))),
+            'jlpt': (('A 單字庫與背單字神器', ('learn', 'vocab_quiz')), ('B 模考', ('mock',))),
+            'basic': (('學發音', ('phonics',)), ('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',))),
+            'general': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)))}
 AI_MOCK_ROW = {'toeic': '多益模考', 'ielts': '雅思模考', 'toefl': '托福模考', 'jlpt': '日檢模考', 'topik': '韓檢模考'}      # 課程表「AI學習系統模考」的列
 
 
