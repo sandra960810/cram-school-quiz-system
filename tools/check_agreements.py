@@ -163,8 +163,8 @@ with classes.Tx() as c:      # 櫃台填的學員編號、課程名稱
     c.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(dict(dd, v=dict(dd['v'], **{k['student_no']: 'T001', k['course']: 'TE全方位192堂+JPN5-N3'}))), aid))
 REG = f'/register?agr={aid}'
 rp = stu.get(REG).get_data(as_text=True)
-check(REG in done and all(f'value="{x}"' in rp for x in ('T001', '測試甲', 'a@example.com', '0912345678')) and '<option value="台北" selected>' in rp
-      and all(f'value="{x}" checked' in rp for x in ('toeic', 'japanese')) and rp.count(' checked') == 2 and 'A123456789' not in rp, '按註冊選課系統自動帶入協議書填過的資料')
+check('最後一步：設定登入密碼' in done and all(f'value="{x}"' in rp for x in ('T001', '測試甲', 'a@example.com', '0912345678')) and '<option value="台北" selected>' in rp
+      and all(f'value="{x}" checked' in rp for x in ('toeic', 'japanese')) and rp.count(' checked') == 2 and 'A123456789' not in rp, '簽完同一頁設定密碼；開註冊頁也會帶入協議書填過的資料')
 check(all('測試甲' not in x and '已帶入' not in x for x in (anon.get(REG).get_data(as_text=True), stu.get('/register').get_data(as_text=True))), '別的瀏覽器、直接開註冊頁不帶入')
 with classes.Tx() as c:
     c.execute('UPDATE agreements SET data=? WHERE id=?', (a['data'], aid))
@@ -1094,6 +1094,90 @@ check(act(c1, action='copy', name='').status_code == 302 and ro.post(f'{P}/{c1}'
       and classes.q1('SELECT COUNT(*) n FROM agreements')['n'] == n0, '沒填姓名不複製，唯讀人員不能複製')
 hc = amy.get(f'{P}/{c1}').get_data(as_text=True)
 check('value="copy"' in hc and 'data-save-first' in hc and 'value="copy"' not in ro.get(f'{P}/{c1}').get_data(as_text=True), '協議書頁有複製給另一位學員，唯讀人員沒有')
+
+print('連結預覽、簽完直接註冊')
+NOTE = '只需簽名＋手機號碼 → 按確認 → 直接註冊 → 直接開通'
+
+
+def sign_in(i, name, phone, email):
+    """用同一個瀏覽器簽署，回 (瀏覽器, 簽署網址, 簽完那一頁)。"""
+    a, c = row(i), app.test_client()
+    u, f_ = f"/agreement/{a['token']}", ag.fields_of(a['body'])
+    vv = {f['id']: {'name': name, 'phone': phone}.get(f['key'], {'date': '2000-01-01', 'check': '1'}.get(f['t'], 'x')) for f in f_ if f['who'] == 's' and f['req'] == '1'}
+    r = c.post(u, json=dict(rev=a['rev'], values=vv, email=email, minor=False, agree=True, signs={f['id']: PNG for f in f_ if f['t'] == 'sign' and f['req'] == '1'}))
+    return c, u, r.json['ok'] and c.get(u).get_data(as_text=True)
+
+
+def set_pw(c, u, pw='abc123', pw2=None, csrf=None):
+    with c.session_transaction() as ss:
+        tok = csrf or ss.get('form_csrf', '')
+    return c.post(u + '/account', data=dict(csrf=tok, password=pw, password2=pw if pw2 is None else pw2))
+
+
+def who(email):
+    with app.app_context():
+        got = [(s.id, s.status, bool(s.password_hash), json.loads(s.access or '{}'), s.name) for s in Student.query.filter_by(email=email)]
+    return got
+
+
+z1 = make('直接註冊', '0944000001', 'z1@example.com')
+act(z1, action='plan', plan_id=P2['id'], start='2027-02-01')
+h = anon.get(f"/agreement/{row(z1)['token']}").get_data(as_text=True)
+check('<meta property="og:title" content="直接註冊 的線上協議書｜驅勢英日韓">' in h and f'<meta property="og:description" content="{NOTE}">' in h, '待簽署的連結預覽有學生姓名與說明字樣')
+h = amy.get(f'{P}/{z1}').get_data(as_text=True)
+check(f'data-text="直接註冊 的線上協議書\n{NOTE}"' in h and '?n=' in h and '尚未填寫電子郵件' not in h, '複製連結一併帶上姓名與說明')
+z0 = make('沒信箱', '0944000009', '')
+check('尚未填寫電子郵件' in amy.get(f'{P}/{z0}').get_data(as_text=True), '沒填電子郵件時提醒櫃台')
+act(z0, action='email', email='不是信箱')
+check(not row(z0)['email'] and ro.post(f'{P}/{z0}', data=dict(csrf='tok', action='email', email='z0@example.com')).status_code == 403, '格式不對不存，唯讀人員不能改')
+act(z0, action='email', email='Z0@example.com')
+check(row(z0)['email'] == 'z0@example.com' and 'value="z0@example.com"' in anon.get(f"/agreement/{row(z0)['token']}").get_data(as_text=True), '櫃台補上電子郵件後，簽署頁直接帶入')
+c, u, h = sign_in(z1, '直接註冊', '0944000001', 'z1@example.com')
+check('最後一步：設定登入密碼' in h and 'AI學習系統已開通：多益、韓檢' in h and 'z1@example.com' in h, '簽完同一頁設定密碼')
+h = anon.get(u).get_data(as_text=True)
+check('直接註冊 的' not in h and 'z1@example.com' not in h and 'name="password"' not in h and set_pw(anon, u).status_code == 404, '別的瀏覽器開已簽署的連結：預覽不顯示姓名、不能設定密碼')
+check(set_pw(c, u, csrf='bad').status_code == 400 and '兩次輸入的密碼不一致' in set_pw(c, u, pw2='zzz').get_data(as_text=True)
+      and '密碼至少須 6 個字元' in set_pw(c, u, pw='123').get_data(as_text=True) and not who('z1@example.com')[0][2], 'csrf 不對、密碼太短、兩次不一致都擋下')
+r = set_pw(c, u)
+sid_, st_, pw_, acc, _n = who('z1@example.com')[0]
+check(r.status_code == 302 and r.location.endswith(f'/dashboard/{sid_}') and c.get(r.location + '/toeic').status_code == 200 and c.get(f'/vocab-quiz/{sid_}').status_code == 200
+      and st_ == 'active' and pw_ and set(acc) == {'toeic', 'topik'}, '設定密碼後直接登入，協議書勾的科目馬上能用')
+with app.app_context():
+    h0 = db.session.get(Student, sid_).password_hash
+check(set_pw(c, u, pw='hacked9').status_code == 302 and '您目前已登入' in c.get(u).get_data(as_text=True), '設定過密碼後顯示已登入')
+with app.app_context():
+    check(db.session.get(Student, sid_).password_hash == h0, '已有密碼的帳號不能從簽署頁改密碼')
+
+z2 = make('直接註冊', '0944000001', 'z1@example.com')
+act(z2, action='plan', plan_id=P2['id'], start='2028-02-01')
+c, u, h = sign_in(z2, '直接註冊', '0944000001', 'z1@example.com')
+check('請以原本的密碼登入' in h and 'name="password"' not in h, '續約、已有密碼的學生：請用原本的密碼登入')
+
+z3 = make('只買課程', '0944000003', 'z3@example.com')
+c, u, h = sign_in(z3, '只買課程', '0944000003', 'z3@example.com')
+check('最後一步：設定登入密碼' in h and 'AI學習系統已開通' not in h and not who('z3@example.com'), '沒勾 AI學習系統也能直接註冊')
+r = set_pw(c, u)
+got = who('z3@example.com')
+check(r.status_code == 302 and len(got) == 1 and got[0][1] == 'active' and got[0][2] and not got[0][3] and c.get(r.location).status_code == 200
+      and c.get(f'/vocab-quiz/{got[0][0]}').status_code == 302 and c.get(f'/classes/{got[0][0]}').status_code == 200, '註冊後可用選課系統，沒有開通 AI學習系統的功能')
+check(classes.q1('SELECT student_id FROM learners WHERE id=?', (row(z3)['learner_id'],))['student_id'] == got[0][0], '帳號連到協議書建立的學員')
+
+with app.app_context():
+    db.session.add_all([Student(token='agr-z4', name='別人的帳號', email='z4@example.com', phone='', status='active', campus='台北'),
+                        Student(token='agr-z5', name='電話不同人', email='z5@example.com', phone='0900000000', status='active', campus='台北'),
+                        Student(token='agr-z6', name='停用學生', email='z6@example.com', phone='0944000006', status='disabled', campus='台北'),
+                        Student(token='agr-z7', name='櫃台建檔', email='z7@example.com', phone='0944000007', status='pending', campus='台北')])
+    db.session.commit()
+for n_, m_, why_ in (('冒用', 4, '姓名、電話都對不上的沒密碼帳號'), ('電話不同人', 5, '電話不同'), ('停用學生', 6, '停用的帳號')):
+    i_ = make(n_, f'094400000{m_}', f'z{m_}@example.com')
+    c, u, h = sign_in(i_, n_, f'094400000{m_}', f'z{m_}@example.com')
+    set_pw(c, u)
+    check('需由櫃台確認' in h and 'name="password"' not in h and not who(f'z{m_}@example.com')[0][2], why_ + '：請洽櫃台，不能設定密碼')
+i_ = make('櫃台建檔', '0944000007', 'z7@example.com')
+c, u, h = sign_in(i_, '櫃台建檔', '0944000007', 'z7@example.com')
+r = set_pw(c, u)
+got = who('z7@example.com')
+check(len(got) == 1 and got[0][2] and c.get(r.location).status_code == 200, '櫃台先建檔、還沒密碼的帳號：直接接手，不多建一筆')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()
