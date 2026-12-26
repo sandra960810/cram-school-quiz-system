@@ -743,6 +743,7 @@ check(b7.index('data-label="英文補課期限（月）"') > i7 and b7.index('da
 check((labels(j7)['信託開始日（簽約日）'], labels(j7)['信託結束日']) == ('2027-01-12', '2028-01-11'), '信託期間帶入開課日起算一年（雙修從最早的開課日）')
 check(labels(j7)['英文補課開始日'] == '2027-04-12' and labels(j7)['韓文補課結束日'] > '2028-03-01', '補課期間照樣自動帶入')
 j8 = make('時間制', '0933000008', 'mk8@example.com')
+j9 = make('啟動改寫', '0933000009', 'mk9@example.com')
 old = '<p class="li">3.堂數制課程約定：每週時數共' + ag._expand('[[o:text:堂數制每週時數:3:]]') + '小時共' + ag._expand('[[o:text:堂數制每週堂數:3:]]') + '堂課。</p>'
 new = ag.with_lesson_hours(old)
 check(re.sub(r'<span[^>]*></span>', '＿', new) == '<p class="li">3.堂數制課程約定：每週＿堂課，一堂課1.5小時。</p>' and '堂數制每週時數' not in new and ag.with_lesson_hours(new) == new
@@ -761,6 +762,21 @@ l8 = labels(j8)
 check(not l8['約定課程名稱'] and not l8['約定課程開始日'] and not l8['約定課程結束日'], '換成扣堂數的班別就清掉')
 old5 = ag._expand('課程[[o:text:約定課程名稱:9:key=course]]開課日[[o:date:約定課程開始日::key=start]]~[[o:date:約定課程結束日::key=end]]')
 check('data-key="tstart"' in ag.timed_keys(old5) and 'data-key="start"' not in ag.timed_keys(old5) and ag.timed_keys(ag.timed_keys(old5)) == ag.timed_keys(old5), '已建立的協議書換成新的代號')
+
+# 啟動時的一次性更新：已有扣堂數班別、那一點還留著帶入內容的未簽協議書，重新啟動後清掉（不會鎖住資料庫）
+act(j9, action='plan', plan_id=P1['id'], start='2027-01-01')
+with ag.Tx() as c_:
+    d9 = ag.data_of(row(j9)); f9 = {f['label']: f['id'] for f in ag.fields_of(row(j9)['body'])}
+    d9['v'].update({f9['約定課程名稱']: P1['name'], f9['約定課程開始日']: '2027-01-01', f9['約定課程結束日']: '2030-05-05'})
+    c_.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(d9), j9))
+    c_.execute("DELETE FROM settings WHERE key='agr_timed_clear_v2'")
+import time as _t
+t0_ = _t.time(); ag.init_db()
+l9 = labels(j9)
+check(_t.time() - t0_ < 8 and not l9['約定課程名稱'] and not l9['約定課程開始日'] and l9['約定課程結束日'] == '2030-05-05' and l9['修業開始日'] == '2027-01-01'
+      and classes.q1("SELECT 1 FROM settings WHERE key='agr_timed_clear_v2'"), '啟動時清掉扣堂數協議書那一點帶入的內容，自己填的留著，不鎖住資料庫')
+oldp = ag._expand('聯絡電話：[[s:text:聯絡電話:9:req]]')
+check('data-key="phone"' in ag.with_party_phone(oldp) and 'key === \'phone\'' in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'static', 'agreement_sign.js'), encoding='utf-8').read(), '立約書人的聯絡電話和手機連動，簽署頁開啟時帶入')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()
