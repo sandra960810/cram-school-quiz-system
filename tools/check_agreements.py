@@ -879,6 +879,28 @@ ag.init_db()
 x = labels(ka)
 check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == '1' and (x['AI學習系統 多益開始日'], x['AI學習系統 韓檢結束日']) == ('2027-03-03', '2027-09-09') and x['AI學習系統 韓檢｜單字庫'] == '1'
       and not x['AI學習系統 雅思開始日'] and 'AI學習系統開始日' not in x and x['修業開始日'] == '2027-02-01', f'啟動時舊版換成每科一列，勾選與使用期間保留')
+# 單字庫、背單字神器移到「開通程度」那一格：舊排法（都在開通功能那一格）啟動時換好，代號與已勾的內容不變
+def _old_cells(k, n):
+    lv = '　'.join(f'[[o:check:{ag.ap.ai_item(n, ag.ap.AI_LV_NAME[k](x))}]]{ag.ap.AI_LV_NAME[k](x)}' for x in ag.ap.AI_LEVELS.get(k, ())) or '不分級'
+    return lv, '　'.join(f'[[o:check:{ag.ap.ai_item(n, f)}]]{f}' for f, _fs in ag.ap.AI_FEATS[k])
+OLD_COLS = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>開通科目</th><th class="n">使用期間</th><th class="n">開通程度</th><th class="n">開通功能</th></tr>'
+            + ''.join(f'<tr><td>[[o:check:AI學習系統 {n}]]{n}</td><td>[[o:date:AI學習系統 {n}開始日]]~[[o:date:AI學習系統 {n}結束日]]</td>' + '<td>{}</td><td>{}</td></tr>'.format(*_old_cells(k, n)) for k, n in ag.ap.AI_EXAMS)
+            + '</tbody></table>')
+kc = make('換格子', '0933000011', 'ai11@example.com')
+act(kc, action='plan', plan_id=P2['id'], start='2027-02-01')
+before = labels(kc)
+oc = ag.clean(ag._AI_NEW.sub(lambda m: ag._expand(OLD_COLS), row(kc)['body']))
+with ag.Tx() as c_:
+    dk = ag.data_of(row(kc)); now_ids, old_ids = ids(row(kc)['body']), ids(oc)
+    dk['v'] = {old_ids[l]: dk['v'][i] for l, i in now_ids.items() if i in dk['v'] and l in old_ids}
+    c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (oc, ag.pack(dk), kc))
+    c_.execute("DELETE FROM settings WHERE key='agr_ai_cols_v1'")
+ag.init_db()
+nb = row(kc)['body']
+cell = lambda b, name: re.search(r'<td>((?:(?!</td>).)*data-label="' + re.escape(name) + r'"(?:(?!</td>).)*)</td>', b, re.S).group(1)
+check(ids(nb) == ids(oc) and labels(kc) == before and 'AI學習系統 韓檢｜3級' in cell(nb, 'AI學習系統 韓檢｜單字庫') and 'AI學習系統 韓檢｜單字庫' not in cell(nb, 'AI學習系統 韓檢｜TOPIK I 模考')
+      and '不分級<br>' in cell(nb, 'AI學習系統 多益｜背單字神器') and 'AI學習系統 日檢｜N5' in cell(nb, 'AI學習系統 日檢｜A 單字庫與背單字神器') and '<td>—</td>' in nb
+      and ag.with_ai_section(nb) == nb, '單字庫、背單字神器移到開通程度那一格，代號與已勾的內容不變')
 t0 = ag.clean(ag._expand('<p>甲</p><p>約定事項:</p><p>乙</p>'))
 t1 = ag.with_ai_section(t0)
 check(t1 != t0 and t1.index('AI學習系統') < t1.index('約定事項') and ag.with_ai_section('<p>沒有約定事項</p>') == '<p>沒有約定事項</p>', '舊範本補上這一段；找不到位置的不動')
