@@ -121,10 +121,35 @@ def _load_users():
 def _update(fn):
     """在鎖裡讀出帳號、交給 fn 修改、再寫回去。fn 回傳的東西原樣傳回。"""
     with _lock:
-        users, _m = _users_from(_read_file())
+        data = _read_file()
+        users, _m = _users_from(data)
         result = fn(users)
-        _write_file({'users': users})
+        gone = data.get('deleted') or {}
+        _write_file({'users': users, **({'deleted': gone} if gone else {})})
         return result
+
+
+def deleted_users():
+    """已刪除的帳號 {帳號: 資料}：不能登入、各處都不列，但資料留著可以復原（2026-12-26）。"""
+    return _read_file().get('deleted') or {}
+
+
+def move_account(username, by=None):
+    """刪除帳號（by＝誰刪的）或復原（by 空白）。回傳說明文字代表沒有成功。能不能刪由呼叫的地方先檢查。"""
+    with _lock:
+        data = _read_file()
+        users, _m = _users_from(data)
+        gone = data.get('deleted') or {}
+        if username not in (users if by else gone):
+            return '查無此帳號'
+        if by:
+            gone[username] = dict(users.pop(username), deleted_at=_now(), deleted_by=by)
+        else:
+            if find_username(users, username):
+                return '已有相同名稱的帳號，無法復原'
+            users[username] = {k: v for k, v in gone.pop(username).items() if k not in ('deleted_at', 'deleted_by')}
+            users[username].update(active=False, version=secrets.token_hex(8))   # 復原後先停用，要用再按「恢復此帳號」
+        _write_file({'users': users, **({'deleted': gone} if gone else {})})
 
 
 def has_admin():
@@ -648,7 +673,7 @@ def register_staff():
                      or password_problem(pw, vals['username']) or (None if pw == pw2 else '兩次輸入的密碼不一致'))
         if not error:
             def add(users):
-                if vals['username'] in users:
+                if vals['username'] in users or find_username(deleted_users(), vals['username']):
                     return False
                 users[vals['username']] = dict(name=vals['name'], role='staff', status='pending', note=vals['note'],
                                                apply_role=vals['apply_role'], campus=vals['campus'], phone=vals['phone'],
@@ -699,7 +724,7 @@ def staff():
                  or password_problem(pw, vals['username']))
 
         def add(users):
-            if vals['username'] in users:
+            if vals['username'] in users or find_username(deleted_users(), vals['username']):
                 return False
             users[vals['username']] = dict(name=vals['name'], role=vals['role'],
                                            password_hash=generate_password_hash(pw), active=True,
@@ -718,7 +743,7 @@ def staff():
                   key=lambda u: (not u.get('active'), u.get('role') != 'admin', u['username']))
     pending = sorted(({**u, 'username': k} for k, u in users.items() if u.get('status') == 'pending'),
                      key=lambda u: u.get('created_at', ''))
-    return render_template('admin/staff.html', rows=rows, pending=pending, error=error, vals=vals, my_name=current_user()['username'],
+    return render_template('admin/staff.html', rows=rows, pending=pending, gone=deleted_users(), error=error, vals=vals, my_name=current_user()['username'],
                            cls_teachers=_cls_teachers(),
                            log=read_log(limit=30), min_pw=MIN_PASSWORD)
 
@@ -748,6 +773,25 @@ def staff_update(username):
         if problem:
             flash(problem, 'warn')
             return redirect(url_for('admin.staff'))
+
+    if action in ('delete', 'undelete'):
+        users = _load_users()
+        u = users.get(username) or {}
+        if action == 'delete' and username == me:
+            problem = '不得刪除本人帳號'
+        elif action == 'delete' and username == owner_of(users):
+            problem = '擁有者帳號不得刪除'
+        elif action == 'delete' and u.get('status') == 'pending':
+            problem = '尚未開通的申請請使用「退回」'
+        else:
+            problem = move_account(username, me if action == 'delete' else None)
+        if problem:
+            flash(problem, 'warn')
+        else:
+            log_action('刪除帳號' if action == 'delete' else '復原已刪除的帳號', username)
+            flash(f'「{username}」已刪除，如需復原請至下方「已刪除的帳號」' if action == 'delete'
+                  else f'「{username}」已復原，目前為停用狀態，請按「恢復此帳號」後使用')
+        return redirect(url_for('admin.staff'))
 
     def change(users):
         u = users.get(username)
@@ -853,7 +897,7 @@ def staff_update(username):
                 return '不得更改本人的登入帳號'
             if new_user == username:
                 return '新帳號與目前帳號相同'
-            if any(k != username and _fold(k) == _fold(new_user) for k in users):
+            if any(k != username and _fold(k) == _fold(new_user) for k in [*users, *deleted_users()]):
                 return '此帳號已有人使用，請更換帳號'
             import staff_hr
             if staff_hr.has_user_data(new_user):

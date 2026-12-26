@@ -138,6 +138,23 @@ boss.post('/admin/view-as', data={'csrf': 'tok', 'role': 'admin'})
 check(boss.get('/admin/staff').status_code == 200, '切回管理者恢復全部功能')
 check(users()['boss']['role'] == 'admin', '切換視角不會改到帳號本身的身分')
 
+print('刪除與復原帳號')
+act = lambda who, name, a: who.post(f'/admin/staff/{name}', data={'csrf': 'tok', 'action': a}, follow_redirects=True).get_data(as_text=True)
+mary = client_as('mary')
+check(mary.post('/admin/staff/boss', data={'csrf': 'tok', 'action': 'delete'}).status_code in (302, 403) and 'boss' in users(), '不是管理者不能刪除帳號')
+check('不得刪除本人' in act(boss, 'boss', 'delete') and 'boss' in users(), '不能刪除自己')
+before = users()['mary']
+html = act(boss, 'mary', 'delete')
+check('mary' not in users() and '已刪除的帳號（1）' in html and any(a == '刪除帳號' and t == 'mary' for a, t in logged), '刪除後不在帳號清單、列在已刪除、記操作紀錄')
+check(mary.get('/admin/').status_code == 302, '被刪除的帳號立即登出')
+act(boss, 'amy', 'make_staff')
+check('mary' in admin.deleted_users(), '之後修改別的帳號，已刪除的資料仍保留')
+r = boss.post('/admin/staff', data=dict(csrf='tok', username='mary', name='別人', role='staff', password='abcd123456'))
+check('mary' not in users(), '已刪除的帳號名稱不能給別人用（避免接到原本的打卡資料）')
+html = act(boss, 'mary', 'undelete')
+check(users()['mary']['password_hash'] == before['password_hash'] and not users()['mary']['active'] and 'deleted_at' not in users()['mary']
+      and not admin.deleted_users() and '已刪除的帳號' not in html, '復原後資料照舊，先為停用狀態')
+
 print()
 if failures:
     print(f'有 {len(failures)} 項失敗：')

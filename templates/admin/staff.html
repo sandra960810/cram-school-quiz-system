@@ -212,6 +212,7 @@
                         {% else %}
                         <button class="btn small" name="action" value="enable">恢復此帳號</button>
                         {% endif %}
+                        <button class="btn small ghost" name="action" value="delete" onclick="return confirm('刪除後 {{ u.name }} 將立即被登出、無法登入，也不再列於帳號清單（可復原）。確定刪除？')">刪除此帳號</button>
                     </form>
                 </div>
                 </details>
@@ -221,7 +222,19 @@
         {% endfor %}
         </tbody>
     </table>
-    {% if is_adm %}<p class="muted">離職人員請點選「停用」，請勿共用帳號。停用或重設密碼後，該人員於所有裝置皆會被登出。</p>{% endif %}
+    {% if is_adm %}<p class="muted">離職人員請點選「停用」，不再使用的帳號可「刪除」，請勿共用帳號。停用、刪除或重設密碼後，該人員於所有裝置皆會被登出。</p>{% endif %}
+    {% if is_adm and gone %}
+    <details>
+        <summary>已刪除的帳號（{{ gone|length }}）</summary>
+        {% for k, u in gone.items() %}
+        <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=k) }}">
+            <input type="hidden" name="csrf" value="{{ admin_csrf }}">
+            <span><b>{{ k }}</b>　{{ u.name }}　<span class="muted">{{ u.deleted_at }} 由 {{ u.deleted_by }} 刪除</span></span>
+            <button class="btn small ghost" name="action" value="undelete">復原</button>
+        </form>
+        {% endfor %}
+    </details>
+    {% endif %}
 </div>
 
 <div class="panel">
