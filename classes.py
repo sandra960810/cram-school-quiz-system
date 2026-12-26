@@ -1706,7 +1706,7 @@ def ai_account(l):
     acc = _exams.access_of(st) or {}
     opened = {k for k, v in acc.items() if isinstance(v, dict) and v.get('on')}
     missing = sorted({accounts.COURSE_BY_KEY[p['course']]['name'] for p in purchases_of_learner(l['id']) if p['exam'] not in opened})
-    return dict(st=st, status=accounts.STATUS_LABELS.get(st.status, st.status), missing=missing,
+    return dict(st=st, status=accounts.account_label(st), missing=missing,
                 has_pw=bool(st.password_hash))
 
 # ---------------------------------------------------------------------------
@@ -3891,8 +3891,8 @@ def _ai_status_of(ids):
     if not ids:
         return {}
     Student = _['Student']
-    from accounts import STATUS_LABELS
-    return {st.id: (st.status, STATUS_LABELS.get(st.status, st.status or ''))
+    from accounts import account_label
+    return {st.id: (st.status, account_label(st))
             for st in Student.query.filter(Student.id.in_(ids)).all()}
 
 
@@ -3906,9 +3906,11 @@ def _ai_scope_query():
 
 
 def ai_pending_counts():
-    """AI學習系統待處理的件數（照帳號可看的校區）：待校區設定、已開通待管理者檢查。"""
+    """AI學習系統待處理的件數（照帳號可看的校區）：待校區設定、已開通待管理者檢查；
+    尚未綁定（學生本人還沒註冊，例如從舊系統搬來的）另外算，不列入待辦件數。"""
     import accounts
-    return dict(pending=_ai_scope_query().filter(_['Student'].status == 'pending').count(),
+    return dict(pending=_ai_scope_query().filter(accounts.waiting_filter()).count(),
+                unbound=_ai_scope_query().filter(accounts.unbound_filter()).count(),
                 review=_ai_scope_query().filter(accounts.check_filter()).count())
 
 
@@ -3917,15 +3919,18 @@ def ai_pending_counts():
 def learner_approvals():
     """學員審核開通（2026-12-17 使用者要求「AI學習系統開通也直接融合到學員這裡」）：
     列出 AI學習系統待校區設定的申請與已開通待檢查的學生，對應的排課選課學員一起列，點選進開通審核頁。"""
-    from accounts import check_filter, course_names, spam_reasons, status_label
+    from accounts import check_filter, course_names, is_unbound, spam_reasons, status_label, unbound_filter, waiting_filter
     Student = _['Student']
-    tab = request.args.get('tab') if request.args.get('tab') in ('pending', 'review') else 'pending'
+    counts = ai_pending_counts()
+    tab = request.args.get('tab')
+    if tab not in ('pending', 'unbound', 'review'):
+        tab = 'unbound' if counts['unbound'] and not counts['pending'] else 'pending'
     s = request.args.get('q', '').strip()
-    qy = _ai_scope_query().filter(check_filter() if tab == 'review' else Student.status == 'pending')
+    qy = _ai_scope_query().filter({'review': check_filter, 'unbound': unbound_filter}.get(tab, waiting_filter)())
     if s:
         like = f'%{s}%'
         qy = qy.filter(Student.name.like(like) | Student.student_no.like(like) | Student.email.like(like) | Student.phone.like(like))
-    sts = qy.order_by(Student.applied_at.desc(), Student.id.desc()).limit(300).all()
+    sts = qy.order_by(Student.applied_at.desc(), Student.id.desc()).limit(1000).all()
     linked = {}
     if sts:
         ids = [st.id for st in sts]
@@ -3944,8 +3949,8 @@ def learner_approvals():
             cards = [c['plan_name'] for c in q('SELECT plan_name FROM cards WHERE learner_id=? AND active=1 ORDER BY end_date', (lr['id'],))]
         items.append(dict(st=st, courses=course_names(st), learner=lr, cards=cards,
                           status=status_label(st),
-                          spam=bool(spam_reasons(st.name, st.student_no, st.email)) if st.status == 'pending' else False))
-    return render_template('classes/approvals.html', items=items, tab=tab, s=s, counts=ai_pending_counts(),
+                          spam=bool(spam_reasons(st.name, st.student_no, st.email)) if st.status == 'pending' and not is_unbound(st) else False))
+    return render_template('classes/approvals.html', items=items, tab=tab, s=s, counts=counts,
                            scope=admin.student_campuses(), is_admin=admin.is_admin())
 
 

@@ -2177,10 +2177,18 @@ print('學員審核開通（2026-12-17）')
 with app.app_context():
     _St = site.Student
     _ap = _St(token='tok-approve-test', name='審核測試甲', email='approve-test@example.com', campus='新竹',
+              status='pending', courses='["toeic"]', password_hash='x')
+    _ub = _St(token='tok-unbound-test', name='尚未綁定測試乙', email='unbound-test@example.com', campus='新竹',
               status='pending', courses='["toeic"]')
-    site.db.session.add(_ap)
+    site.db.session.add_all([_ap, _ub])
     site.db.session.commit()
     _ap_id = _ap.id
+_b = body(boss.get('/admin/classes/approvals?tab=unbound'))
+check('尚未綁定測試乙' in _b and '審核測試甲' not in _b, '學生本人還沒註冊的列在「尚未綁定」')
+_b = body(boss.get('/admin/classes/approvals?tab=pending'))
+check('尚未綁定測試乙' not in _b, '尚未綁定的不列在「待校區設定」')
+_b = body(boss.get('/admin/students?tab=unbound'))
+check('尚未綁定測試乙' in _b and '審核測試甲' not in _b, 'AI學習系統的學生審核開通也分開列')
 _b = body(boss.get('/admin/classes/approvals'))
 check('審核測試甲' in _b and f'/admin/students/{_ap_id}' in _b, '學員審核開通列出待校區設定的申請，連到開通審核頁')
 check('學員審核開通' in body(boss.get('/admin/classes/learners')), '學員列表上方提示待審核件數、側邊選單有學員審核開通')

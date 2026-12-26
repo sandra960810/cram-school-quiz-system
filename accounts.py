@@ -70,6 +70,7 @@ LEVEL_LABELS = {"topik": lambda n: f"{n}級", "jlpt": lambda n: f"N{n}"}
 
 STATUS_LABELS = {'pending': '待校區設定', 'active': '已開通', 'rejected': '已退回', 'disabled': '已停用',
                  'demo': '示範帳號'}
+UNBOUND_LABEL = '尚未綁定'     # 補習班建立或從舊系統搬來、學生本人還沒註冊（沒有密碼）的帳號，不寫「待校區設定」
 CHECK_LABELS = {'todo': '待檢查', 'fix': '待校區修正'}     # 已開通、管理者還沒檢查完（Student.check_state）
 
 # 網址開頭 → 功能。進這些頁面前會檢查目前的考試有沒有開這個功能
@@ -755,7 +756,7 @@ def status():
 # 工作人員：審核開通（掛在後台 /admin 底下，用同一組管理員密碼）
 # ---------------------------------------------------------------------------
 
-TABS = [('pending', '待校區設定'), ('review', '待檢查'), ('active', '已開通'), ('other', '退回／停用／示範')]
+TABS = [('pending', '待校區設定'), ('unbound', UNBOUND_LABEL), ('review', '待檢查'), ('active', '已開通'), ('other', '退回／停用／示範')]
 
 
 def needs_check(student):
@@ -769,8 +770,29 @@ def check_filter(states=tuple(CHECK_LABELS)):
     return _['db'].and_(Student.status == 'active', Student.check_state.in_(states))
 
 
+def is_unbound(student):
+    """補習班建立（購課、從舊系統搬來）、學生本人還沒註冊設定密碼的帳號。"""
+    return student.status == 'pending' and not student.password_hash
+
+
+def unbound_filter():
+    Student, db = _['Student'], _['db']
+    return db.and_(Student.status == 'pending', db.or_(Student.password_hash.is_(None), Student.password_hash == ''))
+
+
+def waiting_filter():
+    """查詢條件：學生本人已註冊、等校區設定開通（件數與待辦只算這些，尚未綁定的另外列）。"""
+    Student = _['Student']
+    return _['db'].and_(Student.status == 'pending', Student.password_hash.isnot(None), Student.password_hash != '')
+
+
+def account_label(student):
+    """帳號狀態名稱（不分有沒有檢查過）。"""
+    return UNBOUND_LABEL if is_unbound(student) else STATUS_LABELS.get(student.status, student.status or '')
+
+
 def status_label(student):
-    return CHECK_LABELS[student.check_state] if needs_check(student) else STATUS_LABELS.get(student.status, student.status or '')
+    return CHECK_LABELS[student.check_state] if needs_check(student) else account_label(student)
 
 
 @admin_bp.route('/students')
@@ -793,7 +815,9 @@ def students():
         ids = {st.id for st in missing} | {st.id for v in dupes.values() for st in v}
         query = query.filter(Student.id.in_(ids or [0]))
     elif tab == 'pending':
-        query = query.filter(Student.status == 'pending')
+        query = query.filter(waiting_filter())
+    elif tab == 'unbound':
+        query = query.filter(unbound_filter())
     elif tab == 'review':
         query = query.filter(check_filter())
     elif tab == 'active':
@@ -810,8 +834,9 @@ def students():
     cq = _['db'].session.query(Student.status, Student.check_state)
     if scope:
         cq = cq.filter(Student.campus.in_(scope))
-    for st, chk in cq.all():
-        counts[st if st in ('pending', 'active') else 'other'] += 1
+    cq = cq.add_columns(Student.password_hash)
+    for st, chk, pw in cq.all():
+        counts['unbound' if st == 'pending' and not pw else st if st in ('pending', 'active') else 'other'] += 1
         if st == 'active' and chk in CHECK_LABELS:      # 待檢查的學生已經開通，兩個分頁都列
             counts['review'] += 1
     exams = _['exams']
@@ -823,8 +848,8 @@ def students():
                           status=status_label(st), checking=needs_check(st),
                           no_email=st.password_hash is not None and st.status != 'rejected' and not _norm_email(st.email),
                           dup_email=_norm_email(st.email) in dupes,
-                          spam=spam_reasons(st.name, st.student_no, st.email) if st.status == 'pending' else []))
-    spam_ids = [st.id for st in Student.query.filter(Student.status == 'pending').all()
+                          spam=spam_reasons(st.name, st.student_no, st.email) if st.status == 'pending' and not is_unbound(st) else []))
+    spam_ids = [st.id for st in Student.query.filter(waiting_filter()).all()
                 if spam_reasons(st.name, st.student_no, st.email) and admin.campus_ok(st.campus)]
     return render_template('admin/students.html', scope=scope, items=items, tab=tab, tabs=TABS, counts=counts, q=q,
                            spam_ids=spam_ids,
@@ -838,7 +863,7 @@ def purge_pending():
     唯讀人員送不了 POST（admin.login_required 擋下）。"""
     Student, db = _['Student'], _['db']
     if request.form.get('mode') == 'spam':
-        ids = [st.id for st in Student.query.filter(Student.status == 'pending').all()
+        ids = [st.id for st in Student.query.filter(waiting_filter()).all()
                if spam_reasons(st.name, st.student_no, st.email)]
     else:
         ids = [int(x) for x in request.form.getlist('ids') if x.isdigit()]

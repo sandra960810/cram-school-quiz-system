@@ -1418,7 +1418,7 @@ def _ai_student(a, sure=False):
 
 def _st_label(st):
     import accounts
-    return accounts.STATUS_LABELS.get(st.status, st.status)
+    return accounts.account_label(st)
 
 
 def ai_open(aid, force=False):
