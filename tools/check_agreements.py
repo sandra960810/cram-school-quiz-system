@@ -449,10 +449,13 @@ new_pay = ag.with_transfer(old_pay)
 ids = lambda b: [f['id'] for f in ag.fields_of(b)]
 check([f['label'] for f in ag.fields_of(new_pay)] == ['現金', '現金金額', '刷卡', '刷卡金額', '轉帳', '轉帳金額', '銀行分期'] and len(set(ids(new_pay))) == 7
       and set(ids(old_pay)) <= set(ids(new_pay)) and ag.with_transfer(new_pay) == new_pay and '轉帳金額' in labels(j5c), '繳費方式加上轉帳：原有空格代號不變、不重複加，新協議書也有')
-old_ins = ag.clean(ag._expand('<p>[[o:check:銀行分期]][[o:text:分期銀行:6:]]銀行分期[[o:text:分期期數:3:]]期，金額[[o:text:分期金額:6:]]</p>'))
-new_ins = ag.with_momo(old_ins)
-check([f['label'] for f in ag.fields_of(new_ins)][4:] == ['MOMO分期', 'MOMO分期期數', 'MOMO分期金額'] and len(set(ids(new_ins))) == 7
-      and set(ids(old_ins)) <= set(ids(new_ins)) and ag.with_momo(new_ins) == new_ins and 'MOMO分期金額' in labels(j5c), '繳費方式加上 MOMO 分期：原有空格代號不變、不重複加，新協議書也有')
+old_ins = ag.clean(ag._expand('<p>[[o:check:銀行分期]][[o:text:分期銀行:6:]]銀行分期[[o:text:分期期數:3:]]期，金額[[o:text:分期金額:6:]]<br>[[o:check:MOMO分期]]MOMO分期[[o:text:MOMO分期期數:3:]]期，金額[[o:text:MOMO分期金額:6:]]</p>'))
+new_ins = ag.with_instal(old_ins)
+check([f['label'] for f in ag.fields_of(new_ins)] == ['銀行分期', '分期方式', '分期期數', '分期金額'] and ids(new_ins) == ids(old_ins)[:4] and 'MOMO' not in new_ins
+      and '銀行分期' not in re.sub(r'<[^>]*>', '', new_ins) and ag.with_instal(new_ins) == new_ins, '分期改成一行下拉選單：原有空格代號不變、另外一行的 MOMO 拿掉、不重複改')
+put(j5c, **{'分期方式': 'MOMO分期'})
+h = amy.get(f'{P}/{j5c}?mode=fill').get_data(as_text=True)
+check('<option value="MOMO分期" selected>' in h and '<option value="銀行分期">' in h and labels(j5c)['分期方式'] == 'MOMO分期' and 'MOMO分期金額' not in labels(j5c), '填寫時分期方式是下拉選單（銀行分期／MOMO分期）')
 tp = ag.clean(ag._expand('<p>自[[o:date:修業開始日::key=start]]至[[o:date:修業結束日::key=end]]止，開課日為[[o:date:開課日::key=start]]。</p>'))
 t2 = ag.clean(ag.with_makeup(tp))
 check(t2.count('補課期間：') == 1 and t2.index('data-label="開課日"') < t2.index('補課期間：') and ag.clean(ag.with_makeup(t2)) == t2, '已建立、尚未簽署的協議書：開課日後面補上補課期間，不重複加')
