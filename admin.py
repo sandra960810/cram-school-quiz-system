@@ -1024,6 +1024,7 @@ def home():
     me = current_user()
     teacher = is_teacher(me)
     todos = []          # (圖示, 文字, 數量, 網址)
+    waiting = []        # 本人已註冊、等校區開通的學生
     c = staff_hr.conn()
     try:
         prof = staff_hr.profile_of(me['username'], c)
@@ -1045,9 +1046,8 @@ def home():
         sq = Student.query
         if student_campuses():
             sq = sq.filter(Student.campus.in_(student_campuses()))
-        n = sq.filter(accounts.waiting_filter()).count()      # 尚未綁定（學生還沒註冊）的不算待辦
-        if n:
-            todos.append(('users', '學生待校區設定', n, url_for('admin.students', tab='pending')))
+        import classes
+        waiting = classes.waiting_students()      # 首頁最上面直接列出姓名，不再另列一項待辦；尚未綁定的不算
         n = sq.filter(accounts.check_filter(('fix',))).count()
         if n:
             todos.append(('users', '學生開通待校區修正', n, url_for('admin.students', tab='review')))
@@ -1092,7 +1092,7 @@ def home():
         classes_today = None
     now = datetime.now(timezone(timedelta(hours=8)))
     hello = '早安' if now.hour < 11 else ('午安' if now.hour < 18 else '晚安')
-    return render_template('admin/hub.html', prof=prof, st=st, sched=sched, todos=todos, live=live,
+    return render_template('admin/hub.html', prof=prof, st=st, sched=sched, todos=todos, waiting=waiting, live=live,
                            classes_today=classes_today, hello=hello, now=now, teacher=teacher, fmt=staff_hr.fmt)
 
 

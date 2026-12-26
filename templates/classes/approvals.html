@@ -2,7 +2,7 @@
 {% import 'classes/_m.html' as m with context %}
 {% block title %}學員審核開通｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block head %}<style>.cx-table .ap-grp td { background: var(--primary-50); padding: 10px 12px; } .cx-table .ap-grp b { margin-right: 8px; }</style><link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
 {% block body %}
 <div class="cx">
     <div class="cx-head">
@@ -26,6 +26,8 @@
     <table class="cx-table cards">
         <thead><tr><th>{{ '學員' if tab == 'unbound' else '申請人' }}</th><th>校區</th><th>選課系統方案</th><th>報名課程</th><th>{{ '建立時間' if tab == 'unbound' else '申請時間' }}</th><th></th></tr></thead>
         <tbody>{% for it in items %}{% set st = it.st %}
+        {% if tab == 'pending' and (loop.first or it.ready != loop.previtem.ready) %}<tr class="ap-grp"><td colspan="6"><b>{{ '可以開通' if it.ready else '請先確認' }}（{{ items|selectattr('ready', 'equalto', it.ready)|list|length }} 位）</b>
+            <span class="cx-muted">{{ '已有方案，核對資料後即可開通' if it.ready else '查無對應的學員或方案：請確認是否已購課，或註冊時使用不同的電子郵件、姓名' }}</span></td></tr>{% endif %}
         <tr class="click" onclick="location.href='{{ url_for('admin.student_review', sid=st.id) }}'">
             <td><a class="nm" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ st.name }}</a> <span class="cx-muted">{{ st.student_no or '' }}</span>
                 {% if it.spam %}<span class="cx-chip warn">疑似垃圾註冊</span>{% endif %}{% if tab == 'unbound' %}<span class="cx-chip">尚未綁定</span>{% endif %}{% if tab == 'review' %}<span class="cx-chip ok">已開通</span> <span class="cx-chip warn">{{ it.status }}</span>{% endif %}
