@@ -363,9 +363,19 @@ def period_labels(start, end, langs=None):
 
 
 def auto_labels(plan, t):
-    """依協議書現在寫的期間，系統會自動帶入的空格（補課期間、各期課程期間）。"""
-    langs = {g: (cls.pdate(x['start']), cls.pdate(x['end'])) for g, x in t.get('langs', {}).items()}
-    return dict(makeup_labels(plan, t), **timed_clause(plan, cls.pdate(t['start']), cls.pdate(t['end']), langs), **trust_dates(cls.pdate(t.get('open')) or cls.pdate(t['start'])), **period_labels(cls.pdate(t['start']), cls.pdate(t['end']), langs), **ai_dates(plan, cls.pdate(t['start']), cls.pdate(t['end']), langs, every=True))
+    """依協議書現在寫的期間，系統會自動帶入的空格（補課期間、各期課程期間）。plan 可以是 None（沒選班別）：只有信託期間與各期課程期間。"""
+    day = cls.pdate
+    langs = {g: (day(x['start']), day(x['end'])) for g, x in t.get('langs', {}).items()}
+    start, end = day(t['start']), day(t['end'])
+    if plan and start and not end and not langs:      # 只填了開始日：結束日照班別的期間
+        end = cls.plan_end(start, plan['months'], plan['days'])
+    # 各期從開課日起算（2026-12-26 使用者要求「都要依照開課日自動帶入日期」），沒填開課日用修業開始日
+    first = day(t.get('open')) or start
+    opens = {g: (day(t['langs'][g].get('open')) or s, e) for g, (s, e) in langs.items()}
+    out = dict(trust_dates(first), **period_labels(first, end, opens))
+    if plan:
+        out = dict(makeup_labels(plan, t), **timed_clause(plan, start, day(t['end']), langs), **out, **ai_dates(plan, start, day(t['end']), langs, every=True))
+    return out
 
 
 TRUST_START, TRUST_END = '信託開始日（簽約日）', '信託結束日'
