@@ -220,6 +220,21 @@ def _drop_id_field(body):
     return re.sub(r'(?:\s|&nbsp;)*身分證字號[：:]\s*<span class="f"[^>]*data-label="身分證字號"[^>]*></span>', '', body or '')
 
 
+LANG_P = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="(?:英文|日文|韓文)修業開始日"(?:(?!</p>).)*</p>', re.S)
+
+
+def with_langs(body, names):
+    """雙修：「修業期間」下面加一段各語言分開寫的期間與開課日（2026-12-26 使用者要求）；names＝{語言: 課程名稱}，空的＝拿掉這一段。"""
+    body = LANG_P.sub('', body or '')
+    if names:
+        both = '日文' in names and '韓文' in names      # 補課期間的條款日韓文合寫一欄，日韓雙修時各自的期限寫在這裡
+        lines = [f'{g}課程' + (f'（{htmllib.escape(re.sub(r"[][]", "", n))}）' if g not in n else '') + f'：自中華民國[[o:date:{g}修業開始日]]至[[o:date:{g}修業結束日]]止，開課日為[[o:date:{g}開課日]]'
+                 + (f'，補課期限至[[o:date:{g}補課結束日]]' if both and g != '英文' else '') + '。' for g, n in names.items()]
+        add = _expand('<p>各語言課程之修業期間及開課日分別約定如下：<br>' + '<br>'.join(lines) + '</p>')
+        body = re.sub(r'<p[^>]*>(?:(?!</p>).)*data-label="修業開始日"(?:(?!</p>).)*</p>', lambda m: m.group(0) + add, body, count=1, flags=re.S)
+    return clean(body)
+
+
 def fields_of(body):
     return [_of(m) for m in FIELD_RE.finditer(body or '')]
 
@@ -352,7 +367,7 @@ def plan_state(a):
     fs, v = fields_of(a['body']), data_of(a).get('v', {})
     t = ap.terms(fs, v, _load(a['plan_opt']))
     p = q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],)) if a['plan_id'] else ap.match_plan(ap.course_text(fs, v))
-    return dict(plan=p, terms=t, lines=ap.summary(t), problem=ap.problem(t), rec=_load(a['plan_rec']), course=ap.course_text(fs, v))
+    return dict(plan=p, terms=t, written='修業開始日' in ' '.join(f['label'] for f in fs if f['label'][:2] in ap.LANGS), lines=ap.summary(t), problem=ap.problem(t), rec=_load(a['plan_rec']), course=ap.course_text(fs, v))
 
 
 def record(aid, force=False):
@@ -669,7 +684,7 @@ def agreement(aid):
     st = plan_state(a)
     st['cards'] = [x for x in cls.cards_of(l['id'], include_inactive=True) if x['id'] in st['rec'].get('cards', [])] if l and st['rec'].get('lid') == l['id'] else []
     return _nostore(render_template('classes/agreement.html', a=a, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
-                                    plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
+                                    plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
                                     doc=Markup(a['body']) if mode == 'edit' else render(a['body'], data, mode)))
 
 
@@ -698,6 +713,16 @@ def _plan_action(a, act):
     if not p:
         flash('請選擇班別', 'warn')
         return back
+    names, langs = ap.plan_langs().get(p['id'], {}), {}
+    if names and (act == 'plan' or any(request.form.get(f'start_{g}') for g in names)):      # 雙修：各語言分開填
+        for g in names:
+            s, e = cls.pdate(request.form.get(f'start_{g}')) or start, cls.pdate(request.form.get(f'end_{g}'))
+            if not s or (e and e < s):
+                flash(f'請填寫{g}開始日' if not s else f'{g}結束日不能早於開始日', 'warn')
+                return back
+            langs[g] = (s, e or (end if not request.form.get(f'start_{g}') else None) or cls.plan_end(s, p['months'], p['days']))
+        start = min(s for s, _ in langs.values())
+        end = max(e for _, e in langs.values()) if all(e for _, e in langs.values()) else None
     if act == 'plan' and not start or (start and end and end < start):
         flash('請填寫開始日' if not start else '結束日不能早於開始日', 'warn')
         return back
@@ -710,14 +735,22 @@ def _plan_action(a, act):
         if rec and rec['plan'] != p['id']:
             flash('方案已錄入學員資料，不能在此更換班別，請至學員頁調整', 'warn')
             return back
-        opt = json.dumps(dict(start=start.isoformat() if start else '', end=end.isoformat() if end else ''))
+        opt = dict(start=start.isoformat() if start else '', end=end.isoformat() if end else '')
         if act == 'plan':
             data, old = data_of(a), None
             if a['plan_id']:
                 old = c.execute('SELECT * FROM plans WHERE id=?', (a['plan_id'],)).fetchone()
-            data['v'] = ap.fill(fields_of(a['body']), data.get('v', {}), p, start, end, old)
-            c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(data), aid))
-        c.execute('UPDATE agreements SET plan_id=?, plan_opt=? WHERE id=?', (p['id'], opt, aid))
+            body = a['body']
+            if names or LANG_P.search(body):
+                if not (names and old and old['id'] == p['id'] and all(f'data-label="{g}修業開始日"' in body for g in names)):      # 同一個班別重新帶入時保留改過的文字
+                    body = with_langs(body, names)
+            fs = fields_of(body)
+            v, have = ap.fill(fs, data.get('v', {}), p, start, end, old, langs), {f['id'] for f in fs}
+            data['v'] = {k: x for k, x in v.items() if k in have}
+            c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), aid))
+        if langs and not (act == 'plan' and LANG_P.search(body)):      # 協議書上沒有各語言的欄位（已簽署、或範本沒有修業期間）：另外記著
+            opt['langs'] = {g: dict(start=s.isoformat(), end=e.isoformat() if e else '', open='') for g, (s, e) in langs.items()}
+        c.execute('UPDATE agreements SET plan_id=?, plan_opt=? WHERE id=?', (p['id'], json.dumps(opt, ensure_ascii=False), aid))
     admin.log_action('協議書：選擇方案', f"{a['name']}：{p['name']}")
     if act == 'plan':
         flash('已將班別、期間與堂數帶入協議書，請核對下方內容，需要時可直接修改', 'ok')
