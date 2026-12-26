@@ -420,12 +420,12 @@ check((x['英文修業開始日'], x['英文修業結束日'], x['韓文修業�
       and (x['修業開始日'], x['修業結束日']) == ('2027-01-12', '2028-02-29') and (x['全方位課程 月數'], x['韓文1級 月數']) == ('3', '12'), f"各語言的期間、開課日、月數分開帶入 {x['韓文修業結束日']}")
 h = amy.get(f'{P}/{j5}').get_data(as_text=True)
 check('英文期間' in h and '2027-03-01 ～ 2028-02-29' in h, '將錄入的內容依語言列出')
-check(all(k in x for k in ('英文堂數制每週時數', '韓文堂數制每週堂數', '英文補課期限（月）', '韓文補課期限（月）')) and '堂數制每週時數' not in x and '補課期限（月）' not in x,
+check(all(k in x for k in ('英文堂數制每週堂數', '韓文堂數制每週堂數', '英文補課期限（月）', '韓文補課期限（月）')) and '堂數制每週堂數' not in x and '韓文堂數制每週時數' not in x and '補課期限（月）' not in x,
       '雙修：堂數制課程約定每個語言各列一行')
-put(j5, **{'韓文堂數制每週時數': '3'})
+put(j5, **{'韓文堂數制每週堂數': '3'})
 b5 = row(j5)['body']
 act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
-check(labels(j5)['韓文堂數制每週時數'] == '3' and ag.with_lang_clause(b5, ['英文', '韓文']) == b5, '同一個班別重新帶入：堂數制課程約定填好的內容不清掉')
+check(labels(j5)['韓文堂數制每週堂數'] == '3' and ag.with_lang_clause(b5, ['英文', '韓文']) == b5, '同一個班別重新帶入：堂數制課程約定填好的內容不清掉')
 mk5 = (x.get('英文補課開始日'), x.get('英文補課結束日'), x.get('韓文補課開始日'), x.get('韓文補課結束日'))
 check('補課開始日' not in x and mk5[0] == '2027-04-12' and mk5[1] > mk5[0] and mk5[2] == '2028-03-01' and mk5[3] > mk5[2], f'雙修：各語言的補課期間寫在開課日後面並自動帶入 {mk5}')
 who5b = ('錄入戊二', '0922000055', 'in5b@example.com')
@@ -437,9 +437,18 @@ x = labels(j5b)
 check(x['韓文補課結束日'] == '2028-12-31' and x['英文補課結束日'] == mk5[1], '同一個班別重新帶入：自己改過的補課期間保留')
 r5 = save(amy, j5b, rev=row(j5b)['rev'], values={f['id']: '2027-05-11' for f in ag.fields_of(row(j5b)['body']) if f['label'] == '英文修業結束日'}).json
 x = labels(j5b)
-check(x['英文補課開始日'] == '2027-05-12' and x['英文補課結束日'] > mk5[1] and x['韓文補課結束日'] == '2028-12-31' and len(r5.get('set', {})) == 2,
+check(x['英文補課開始日'] == '2027-05-12' and x['英文補課結束日'] > mk5[1] and x['韓文補課結束日'] == '2028-12-31' and len(r5.get('set', {})) == 3 and x['英文第1期結束日'] == '2027-05-11',
       f"改修業期間：系統帶入的補課期間跟著重算、自己改過的不動 {x['英文補課開始日']} {x['英文補課結束日']}")
-check(x['修業結束日'] == '2028-02-29' and x['第1期結束日'] == '2027-07-11' and x['共分幾期'] == '3', f"雙修：各期依最早開始日到最晚結束日 {x['共分幾期']} {x['第1期結束日']}")
+check(x['修業結束日'] == '2028-02-29' and x['共分幾期'] == '3' and '第1期結束日' not in x
+      and (x['英文第1期開始日'], x['英文第1期結束日'], x['英文第2期開始日']) == ('2027-01-12', '2027-05-11', '')
+      and (x['韓文第1期開始日'], x['韓文第1期結束日'], x['韓文第2期開始日'], x['韓文第2期結束日'], x['韓文第3期開始日']) == ('2027-03-01', '2027-08-31', '2027-09-01', '2028-02-29', ''),
+      f"雙修：分期表每個語言各一列，各依自己的修業期間切 {x.get('韓文第2期結束日')}")
+b6 = row(j5b)['body']
+check(b6.count('6個月為1期') == 2 and '英文課程</th>' in b6 and '韓文課程</th>' in b6 and ag.with_lang_periods(b6, ['英文', '韓文']) == b6, '雙修的分期表標出語言，重複套用不變')
+one = ag.clean(ag.with_lang_periods(b6, []))
+fid = lambda body, lab: next(f['id'] for f in ag.fields_of(body) if f['label'] == lab)
+check(one.count('6個月為1期') == 1 and fid(one, '第1期學費') == fid(b6, '英文第1期學費') and '韓文第1期學費' not in one
+      and fid(ag.clean(ag.with_lang_periods(one, ['日文', '韓文'])), '日文第1期學費') == fid(one, '第1期學費'), '換回單一語言留第一列；原本那一列的空格代號不變（填好的學費留著）')
 check(sign(j5b, *who5b), '雙修學生簽署')
 mk = {c['groups'][0]['key']: c['makeup_until'] for c in cards(classes.q1("SELECT id FROM learners WHERE email='in5b@example.com'")['id'])}
 check(mk == {'英文': x['英文補課結束日'], '韓文': '2028-12-31'}, f'錄入時補課期限以協議書填的為準 {mk}')
@@ -521,7 +530,7 @@ check(t2.count('補課期間：') == 1 and t2.index('data-label="開課日"') < 
 act(j5, action='plan', plan_id=P1['id'], start='2027-01-01')
 check('韓文修業開始日' not in labels(j5) and '各語言課程' not in row(j5)['body'], '換成單一語言的班別時拿掉各語言那一段')
 x = labels(j5)
-check('堂數制每週時數' in x and '補課期限（月）' in x and '韓文堂數制每週時數' not in x and row(j5)['body'].count('堂數制課程約定') == 1 and '3.堂數制課程約定：每週時數共' in re.sub(r'<span[^>]*></span>', '', row(j5)['body']),
+check('堂數制每週堂數' in x and '補課期限（月）' in x and '韓文堂數制每週堂數' not in x and row(j5)['body'].count('堂數制課程約定') == 1 and '3.堂數制課程約定：每週堂課，一堂課1.5小時。' in re.sub(r'<span[^>]*></span>', '', row(j5)['body']),
       '換成單一語言的班別：堂數制課程約定回到一行')
 act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
 act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-08'})
@@ -713,6 +722,11 @@ with app.app_context():
 t0 = ag.clean(ag._expand('<p>甲</p><p>約定事項:</p><p>乙</p>'))
 t1 = ag.with_ai_section(t0)
 check(t1 != t0 and t1.index('AI學習系統') < t1.index('約定事項') and ag.with_ai_section('<p>沒有約定事項</p>') == '<p>沒有約定事項</p>', '舊範本補上這一段；找不到位置的不動')
+
+old = '<p class="li">3.堂數制課程約定：每週時數共' + ag._expand('[[o:text:堂數制每週時數:3:]]') + '小時共' + ag._expand('[[o:text:堂數制每週堂數:3:]]') + '堂課。</p>'
+new = ag.with_lesson_hours(old)
+check(re.sub(r'<span[^>]*></span>', '＿', new) == '<p class="li">3.堂數制課程約定：每週＿堂課，一堂課1.5小時。</p>' and '堂數制每週時數' not in new and ag.with_lesson_hours(new) == new
+      and '堂數制每週時數' not in classes.q1('SELECT body FROM agr_templates ORDER BY id')['body'], '堂數制課程約定改成「每週＿堂課，一堂課1.5小時」，每週堂數的空格留著')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

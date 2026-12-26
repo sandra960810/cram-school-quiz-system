@@ -115,7 +115,8 @@
         doc.addEventListener('input', function (e) {
             touch();
             var k = e.target.dataset.key;      // 同一項資料（姓名、手機…）出現在好幾處時一起帶入
-            if (k) doc.querySelectorAll('.fi[data-key="' + k + '"]').forEach(function (o) { if (o !== e.target && (!o.value || o._auto)) { o.value = e.target.value; o._auto = true; } });
+            // 清空時不帶到其他格（改日期的途中欄位會暫時變空白，否則其他幾格跟著被清掉、又被自動儲存存起來）
+            if (k && e.target.value) doc.querySelectorAll('.fi[data-key="' + k + '"]').forEach(function (o) { if (o !== e.target && (!o.value || o._auto)) { o.value = e.target.value; o._auto = true; } });
             e.target._auto = false;
             if (e.target.dataset.label === '分期方式') {      // 前面選 MOMO 分期：貸款機構名稱帶入 MOMO（自己填過的不動；改選別的就清掉帶入的）
                 doc.querySelectorAll('.fi[data-label="貸款機構名稱"]').forEach(function (o) {
