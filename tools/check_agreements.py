@@ -742,10 +742,25 @@ i7 = b7.index('逾期恕無法辦理補課。')
 check(b7.index('data-label="英文補課期限（月）"') > i7 and b7.index('data-label="韓文補課結束日"') > i7 and b7.index('data-label="韓文堂數制每週堂數"') < i7, '新帶入的雙修協議書也是這個順序')
 check((labels(j7)['信託開始日（簽約日）'], labels(j7)['信託結束日']) == ('2027-01-12', '2028-01-11'), '信託期間帶入開課日起算一年（雙修從最早的開課日）')
 check(labels(j7)['英文補課開始日'] == '2027-04-12' and labels(j7)['韓文補課結束日'] > '2028-03-01', '補課期間照樣自動帶入')
+j8 = make('時間制', '0933000008', 'mk8@example.com')
 old = '<p class="li">3.堂數制課程約定：每週時數共' + ag._expand('[[o:text:堂數制每週時數:3:]]') + '小時共' + ag._expand('[[o:text:堂數制每週堂數:3:]]') + '堂課。</p>'
 new = ag.with_lesson_hours(old)
 check(re.sub(r'<span[^>]*></span>', '＿', new) == '<p class="li">3.堂數制課程約定：每週＿堂課，一堂課1.5小時。</p>' and '堂數制每週時數' not in new and ag.with_lesson_hours(new) == new
       and '堂數制每週時數' not in classes.q1('SELECT body FROM agr_templates ORDER BY id')['body'], '堂數制課程約定改成「每週＿堂課，一堂課1.5小時」，每週堂數的空格留著')
+
+print('請假那一點（時間制）的課程與期間')
+l7 = labels(j7)
+check(not l7['約定課程名稱'] and not l7['約定課程開始日'] and not l7['約定課程結束日'] and l7['修業開始日'], '扣堂數的班別不帶入，第一頁的修業期間照樣帶入')
+k7 = {f['label']: f['key'] for f in ag.fields_of(row(j7)['body'])}
+check((k7['約定課程名稱'], k7['約定課程開始日'], k7['約定課程結束日']) == ('tcourse', 'tstart', 'tend') and k7['修業開始日'] == 'start', '那三格和第一頁分開，不互相帶入')
+act(j8, action='plan', plan_id=P3['id'], start='2027-02-01')
+l8 = labels(j8)
+check(l8['約定課程名稱'] == P3['name'] and l8['約定課程開始日'] == '2027-02-01' and l8['約定課程結束日'] == l8['修業結束日'] and l8['修業結束日'], '算時間的班別（不限堂數）帶入課程與期間')
+act(j8, action='plan', plan_id=P1['id'], start='2027-02-01')
+l8 = labels(j8)
+check(not l8['約定課程名稱'] and not l8['約定課程開始日'] and not l8['約定課程結束日'], '換成扣堂數的班別就清掉')
+old5 = ag._expand('課程[[o:text:約定課程名稱:9:key=course]]開課日[[o:date:約定課程開始日::key=start]]~[[o:date:約定課程結束日::key=end]]')
+check('data-key="tstart"' in ag.timed_keys(old5) and 'data-key="start"' not in ag.timed_keys(old5) and ag.timed_keys(ag.timed_keys(old5)) == ag.timed_keys(old5), '已建立的協議書換成新的代號')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

@@ -116,6 +116,34 @@ def init_db():
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_trust_v1'").fetchone():
             todo3 = [r['id'] for r in c.execute("SELECT id FROM agreements WHERE status='open' AND plan_id IS NOT NULL").fetchall()]
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_trust_v1', '1')")
+        # 2026-12-26 使用者說明請假那一點的「課程＿開課日＿～＿」是時間制用的：和第一頁的修業期間分開（不再互相帶入），
+        # 尚未簽署、扣堂數班別的協議書把原本跟著帶入的內容清掉（自己另外填的留著）
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_timed_clause_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
+                    body = timed_keys(r['body'])
+                    if body == r['body']:
+                        continue
+                    c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+                    p = table == 'agreements' and r['plan_id'] and c.execute('SELECT * FROM plans WHERE id=?', (r['plan_id'],)).fetchone()
+                    if not p:
+                        continue
+                    try:
+                        d, fs = data_of(r), fields_of(body)
+                        v = d.setdefault('v', {})
+                        t = ap.terms(fs, v, _load(r['plan_opt']))
+                        s0 = cls.pdate(t['start'])
+                        if s0 and ap.timed_clause(p, s0, cls.pdate(t['end']), {g: (cls.pdate(x['start']), cls.pdate(x['end'])) for g, x in t.get('langs', {}).items()}):
+                            continue
+                        page = {f['label']: v.get(f['id']) or '' for f in reversed(fs)}
+                        same = {ap.TIMED_NAME: {p['name'], page.get('課程科目內容／課程名稱')}, ap.TIMED_START: {page.get('修業開始日'), page.get('開課日'), t['start']}, ap.TIMED_END: {page.get('修業結束日'), t['end']}}
+                        drop = [f['id'] for f in fs if f['label'] in same and v.get(f['id']) and v[f['id']] in same[f['label']]]
+                        if drop:
+                            v.update({k: '' for k in drop})
+                            c.execute('UPDATE agreements SET data=? WHERE id=?', (pack(d), r['id']))
+                    except Exception:
+                        log_err(r['id'])
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_timed_clause_v1', '1')")
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_makeup_back_v1'").fetchone():
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
                 for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
@@ -617,6 +645,15 @@ def _drop_makeup(body):
 def log_err(aid):
     import logging
     logging.getLogger(__name__).exception('協議書 %s 帶入補課期間失敗', aid)
+
+
+TIMED_KEYS = {'約定課程名稱': 'tcourse', '約定課程開始日': 'tstart', '約定課程結束日': 'tend'}
+
+
+def timed_keys(body):
+    """請假那一點的課程、開始日、結束日用自己的代號，不和第一頁的修業期間、課程名稱互相帶入。"""
+    return re.sub(r'(<span[^>]*data-key=")[^"]*("[^>]*data-label="([^"]*)"[^>]*></span>)',
+                  lambda m: m.group(1) + TIMED_KEYS[m.group(3)] + m.group(2) if m.group(3) in TIMED_KEYS else m.group(0), body or '')
 
 
 def _fill_makeup(aid, only=''):
