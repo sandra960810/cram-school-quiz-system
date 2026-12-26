@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+{% import 'classes/_student_app.html' as sa with context %}
+{% import 'classes/_month_m.html' as mm with context %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>月課表｜AI學習系統</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='month_sheet.css') }}">
+    {% include '_app_head.html' %}
+    <style>body { font-family: var(--font); background: var(--bg); margin: 0; color: var(--ink); }</style>
+</head>
+<body>
+{# 學生端月課表（2026-12-26 使用者要求「就是看到我們印出來的月課表的感覺」）：欄位與順序照 month_print.html 的 A4 版，
+   校區、課程用選單篩選，選了就換；樣式在 month_sheet.css 的 .sm-* #}
+{% set is_on = branch == online %}
+<div class="cs-wrap cx sa">
+    {% include '_brand.html' %}
+    {% set notice_after_bar = true %}{% include '_app_nav.html' %}
+    {{ sa.appbar('月課表', student.display_name ~ ('・' ~ l.branch if l and l.branch else '')) }}
+    {% include '_stop_notice.html' %}
+    <form method="get" class="sm-filter" id="smf">
+        <input type="hidden" name="month" value="{{ month_key }}">
+        <label><span>校區</span><select name="branch">
+            {% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if b.name == branch }}>{{ b.name }}</option>{% endfor %}
+            <option value="{{ online }}" {{ 'selected' if is_on }}>線上課</option>
+        </select></label>
+        <label><span>課程</span><select name="s">
+            <option value="">全部課程</option>
+            {% for g, subs in groups %}<optgroup label="{{ g }}"><option value="g:{{ g }}" {{ 'selected' if s == 'g:' ~ g }}>全部{{ g }}</option>
+                {% for i, n in subs %}<option value="{{ i }}" {{ 'selected' if s == i }}>{{ n }}</option>{% endfor %}</optgroup>{% endfor %}
+        </select></label>
+        <noscript><button class="cx-btn">查看</button></noscript>
+    </form>
+    <div class="sm-head">
+        <a class="cx-round" href="{{ url_for('cls.my_month', student_id=student.id, branch=branch, s=s or none, month=prev) }}" aria-label="上個月">‹</a>
+        <h2>{{ ym[0] }} 年 {{ ym[1] }} 月</h2>
+        <a class="cx-round" href="{{ url_for('cls.my_month', student_id=student.id, branch=branch, s=s or none, month=nxt) }}" aria-label="下個月">›</a>
+        <a class="cx-btn sm sm-a4" href="{{ url_for('cls.my_month_print', student_id=student.id, branch=branch, s=s or none, month=month_key) }}">{{ icon('printer') }} A4 版・列印</a>
+    </div>
+    {% if sheet %}{% set maxn = sheet|map(attribute='dates')|map('length')|max %}
+    <div class="sm-paper cp{{ campus_tone(branch) }}">
+    <table class="sm" style="--n:{{ maxn }}">
+        <colgroup><col style="width:98px"><col style="width:10%"><col style="width:52px"><col style="width:17%"><col style="width:10.5%"><col style="width:11%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>
+        <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}">本月上課日・進度</th></tr></thead>
+        {% for sec in sheet %}
+        <tbody>
+        <tr class="wd"><th class="wn" colspan="6">週{{ weekdays[sec.wd] }}</th>
+            {% for d in sec.dates %}<th class="dt {{ 'today' if d == today }}">{{ d.month }}/{{ d.day }}</th>{% endfor %}
+            {% for i in range(maxn - sec.dates|length) %}<th class="pad"></th>{% endfor %}</tr>
+        {% for row in sec.rows %}{% set co = row.co %}
+        <tr class="cr {{ 'mine' if co.id in mine_ids }}">
+            <td class="tm">{{ co.start }}–{{ co.end }}</td>
+            {% if is_on %}<td class="rm">{{ co.rooms.get(online) or '線上' }}{% for p in co.places %}<span class="s"><span class="cp-tag cp{{ campus_tone(p) }}">{{ campus_short(p) }}</span> {{ co.rooms.get(p) or '' }}</span>{% endfor %}</td>
+            {% else %}<td class="rm">{{ co.rooms.get(branch) or '—' }}{% if row.sync %}<span class="s on">＋{{ co.rooms.get(online) or '線上' }}</span>{% endif %}</td>{% endif %}
+            <td class="lv">{{ mm.level_chip(row) }}</td>
+            <td class="nm">{{ co.name }}{% if co.id in mine_ids %} <span class="cx-chip ok">已選</span>{% endif %}</td>
+            <td class="tc">{{ co.teacher if co.teacher != '—' else '未定' }}</td>
+            <td class="bk">{{ co.book or '' }}</td>
+            {% for c in row.cells %}<td class="c {{ c.kind }} {{ 'first' if c.kind == 'class' and c.first and c.total }} {{ 'today' if c.day == today }}" data-dd="{{ c.day.month }}/{{ c.day.day }}">
+                {%- if c.kind == 'class' %}{% if c.first and c.total %}<small>新一期開始</small>{% endif %}{{ c.note }}
+                {%- elif c.kind == 'new' %}<small>新班登記中</small>{% elif c.kind == 'end' %}<small>已結業</small>
+                {%- else %}<small>{{ c.label }}</small>{% endif -%}</td>{% endfor %}
+            {% for i in range(maxn - row.cells|length) %}<td class="c pad"></td>{% endfor %}
+        </tr>
+        {% endfor %}
+        </tbody>
+        {% endfor %}
+    </table>
+    </div>
+    {% else %}<div class="cx-empty">{{ '線上課' if is_on else branch }}本月沒有{{ '「' ~ s_name ~ '」的' if s_name }}課程，請選擇其他{{ '課程或' if s_name }}校區。</div>{% endif %}
+    {% if note %}<div class="sm-note"><b>本月公告</b>{{ note }}</div>{% endif %}
+    {% if campus %}<p class="sm-campus">驅勢英日韓 {{ campus.label or campus.name }}{% if campus.phone %}・電話 {{ campus.phone }}{% endif %}{% if campus.address %}・{{ campus.address }}{% endif %}</p>{% endif %}
+</div>
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+<script>document.getElementById('smf').addEventListener('change', function () { this.submit(); });</script>
+</body>
+</html>

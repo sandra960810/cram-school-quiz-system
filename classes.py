@@ -6201,31 +6201,69 @@ def my_classes(student_id, page='courses'):
                            allowed_names=[s['name'] for s in subjects(True) if s['id'] in ok_subs])
 
 
-@bp.route('/classes/<int:student_id>/month', endpoint='my_month_print')
-def my_month(student_id):
-    """學生看自己校區的月課表（2026-12-21 使用者要求「學生也要可以看到這張表，但不能看到會議密碼」）：
-    和工作人員列印的 A4 月課表同一張表，只看所屬校區（沿用校區課表的規則）。
-    會議 ID、密碼、上課連結在伺服器端就拿掉，不只是畫面藏起來。
-    endpoint 結尾是 _print：手機版 APP 外殼不套用，A4 整張照原比例顯示、可以放大看。"""
+def _student_month(student_id):
+    """學生端月課表的資料（畫面與 A4 列印共用）。網址參數：branch 校區或線上（預設學員所屬校區）、
+    s 課程（科目 id，或「g:分類」例如 g:韓文）、month 年-月。
+    2026-12-26 使用者要求「讓學員可以篩選校區跟課程」，取代 12-16「哪個校區就只能看哪個校區的」；選課規則（pickable_modes）不變。
+    會議 ID、密碼、上課連結在伺服器端就拿掉，不只是畫面藏起來。"""
     student = _student_or_404(student_id)
     l = learner_of_student(student)
-    branch = student_branch(l, student) if l else ''
-    if not branch:
+    names = [b['name'] for b in branches()] + [ONLINE]
+    branch = request.args.get('branch') or student_branch(l, student) or names[0]
+    if branch not in names:
         abort(404)
     ym = _ym_arg()
     sheet = month_sheet(branch, ym)
+    smap = subject_map()
+    s = request.args.get('s', '')
+    grp_of = lambda sid: (smap[sid]['grp'] if sid in smap else '') or '其他'  # noqa: E731
+    if s.startswith('g:'):
+        s_name = s[2:] if s[2:] in {grp_of(i) for i in smap} else ''
+        hit = lambda co: grp_of(co['subject_id']) == s_name  # noqa: E731
+    else:
+        sid = int(s) if s.isascii() and s.isdigit() else 0
+        s_name = smap[sid]['name'] if sid in smap else ''
+        hit = lambda co: co['subject_id'] == sid  # noqa: E731
+    if not s_name:      # 沒有這個科目或分類：當成全部課程
+        s = ''
+    # 選單只列這個校區本月有開的科目；換校區後沒有開的那一科仍留在選單上，畫面說明沒有開課
+    have = {row['co']['subject_id'] for sec in sheet for row in sec['rows']} & set(smap)
+    groups = {}
+    for i in have | ({int(s)} if s and not s.startswith('g:') else set()):
+        groups.setdefault(grp_of(i), []).append((str(i), smap[i]['name']))
+    if s.startswith('g:'):
+        groups.setdefault(s_name, [])
+    out = []
     for sec in sheet:
-        for row in sec['rows']:
-            row['co'] = dict(row['co'], meeting='', live_url='')
+        rows = [dict(row, co=dict(row['co'], meeting='', live_url='', own_meeting='', own_live_url='', zoom_room=None))
+                for row in sec['rows'] if not s or hit(row['co'])]
+        if rows:
+            out.append(dict(sec, rows=rows))
     first = date(*ym, 1)
-    key = f'month_note:{branch}:{ym[0]}-{ym[1]:02d}'
-    note = (q1('SELECT value FROM settings WHERE key=?', (key,)) or {'value': ''})['value']
-    return render_template('classes/month_print.html', sheet=sheet, branch=branch, ym=ym, month_key=f'{ym[0]}-{ym[1]:02d}',
-                           online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note,
-                           campus=campus_info(branch) if branch != ONLINE else None, printed=now_str()[:10],
-                           student_view=True, student=student,
-                           prev=(first - timedelta(days=1)).strftime('%Y-%m'),
-                           nxt=(first + timedelta(days=32)).replace(day=1).strftime('%Y-%m'))
+    mk = f'{ym[0]}-{ym[1]:02d}'
+    note = (q1('SELECT value FROM settings WHERE key=?', (f'month_note:{branch}:{mk}',)) or {'value': ''})['value']
+    return dict(student=student, l=l, sheet=out, branch=branch, ym=ym, month_key=mk, s=s, s_name=s_name,
+                groups=[(g, sorted(groups[g], key=lambda x: x[1])) for g in sorted(groups, key=group_rank)],
+                online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note,
+                campus=campus_info(branch) if branch != ONLINE else None, printed=now_str()[:10],
+                prev=(first - timedelta(days=1)).strftime('%Y-%m'),
+                nxt=(first + timedelta(days=32)).replace(day=1).strftime('%Y-%m'))
+
+
+@bp.route('/classes/<int:student_id>/month')
+def my_month(student_id):
+    """學生端「月課表」分頁（2026-12-26 使用者要求「學生這邊要可以看到課表，讓學員可以篩選校區跟課程，
+    就是看到我們印出來的月課表的感覺」）：版面照館前列印的月課表，手機改成一門課一格、日期與進度列在下面。"""
+    d = _student_month(student_id)
+    mine = {e['id'] for e in enrolled(d['l']['id'])} if d['l'] else set()
+    return render_template('classes/student_month.html', branches=branches(), mine_ids=mine, today=today(), **d)
+
+
+@bp.route('/classes/<int:student_id>/month/print', endpoint='my_month_print')
+def my_month_a4(student_id):
+    """學生看、列印 A4 月課表：和工作人員列印的同一張表（2026-12-21 使用者要求「學生也要可以看到這張表，但不能看到會議密碼」），
+    帶著月課表分頁選的校區與課程。endpoint 結尾是 _print：手機版 APP 外殼不套用，A4 整張照原比例顯示、可以放大看。"""
+    return render_template('classes/month_print.html', student_view=True, **_student_month(student_id))
 
 
 def campus_info(branch):

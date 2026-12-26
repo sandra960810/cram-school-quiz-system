@@ -4,7 +4,7 @@
 電腦版只加上方分頁列（.as-dtabs，學生端每一頁都有）；手機（寬度 760px 以下）由 static/app_shell.css／app_shell.js 換成 APP 的操作方式：
 - 畫面不能縮放、不會左右晃、拉到底不回彈，點輸入框 iPhone 不會自動放大
 - 學生端：上方固定 APP 標題列（返回、頁名），下方固定分頁列（學習／單字庫／背單字神器／模考，
-  排課選課看得到時改成學習／個人資料／課程／選課系統／雲端課程，和 templates/_app_nav.html 同一組）
+  排課選課看得到時改成學習／個人資料／課程／選課系統／月課表／雲端課程，和 templates/_app_nav.html 同一組）
 - 作答中的測驗頁、滑卡頁（本來就是全螢幕固定版面）不加標題列與分頁列，只套不縮放、不回彈
 - 後台本來就有手機上方選單列（admin/base.html 的 .mbar），只套不縮放、不回彈、寬表格在自己的框裡左右滑
 
@@ -30,7 +30,7 @@ FOCUS_ENDPOINTS = {
     'learn_study', 'learn_favorites_study', 'word_roots.family_study', 'learn_word',
 }
 # 分頁列上的「第一層」頁面：不顯示返回鍵
-ROOT_ENDPOINTS = {'dashboard', 'cls.my_classes', 'cls.pick_courses', 'cls.my_profile', 'cls.cloud_home'}
+ROOT_ENDPOINTS = {'dashboard', 'cls.my_classes', 'cls.pick_courses', 'cls.my_month', 'cls.my_profile', 'cls.cloud_home'}
 # 各考試的模考入口
 MOCK_ENTRY = {'ielts': ('exam', 'exam_home', '模考'), 'toeic': ('mock', 'toeic_mock.home', '模考'),
               'toefl': ('mock', 'toefl_mock.home', '模考'), 'jlpt': ('mock', 'jlpt_mock.home', '模考'),
@@ -93,9 +93,10 @@ def _tabs(st):
                 ('profile', url_for('cls.my_profile', student_id=sid), 'user', '個人資料'),
                 ('cls', url_for('cls.my_classes', student_id=sid), 'calendar', '課程'),
                 ('pick', url_for('cls.pick_courses', student_id=sid), 'check-circle', '選課系統'),
+                ('month', url_for('cls.my_month', student_id=sid), 'list', '月課表'),
                 ('cloud', url_for('cls.cloud_home', student_id=sid), 'monitor', '雲端課程')]
         cur = ('profile' if ep == 'cls.my_profile' else 'cls' if ep in ('cls.my_classes', 'cls.my_course')
-               else 'pick' if ep == 'cls.pick_courses' else 'cloud' if ep.startswith('cls.cloud') else 'learn')
+               else 'pick' if ep == 'cls.pick_courses' else 'month' if ep == 'cls.my_month' else 'cloud' if ep.startswith('cls.cloud') else 'learn')
         return tabs, cur
     exam = exams.current_exam()
     feats = exams.features_for(st, exam)
