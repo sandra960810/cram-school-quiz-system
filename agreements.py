@@ -347,6 +347,18 @@ def init_db():
                     if body != r['body'] and {f['id'] for f in fields_of(body)} == {f['id'] for f in fields_of(r['body'])}:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_cols_v2', '1')")
+    if not q1("SELECT 1 FROM settings WHERE key='agr_jlpt_words_v1'"):      # 日檢的單字庫、背單字神器分成兩格：範本與尚未簽署的
+        with Tx() as c:
+            for r in c.execute('SELECT id, body FROM agr_templates').fetchall():
+                body = split_jlpt_words(r['body'], {})[0]
+                if body != r['body']:
+                    c.execute('UPDATE agr_templates SET body=?, updated_at=? WHERE id=?', (body, now_str(), r['id']))
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                d = data_of(r)
+                body, d['v'] = split_jlpt_words(r['body'], d.get('v', {}))
+                if body != r['body']:
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_jlpt_words_v1', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
@@ -855,7 +867,7 @@ def _ai_span(aid):
                 c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
 
 
-_AI_WORDS = ('單字庫', '背單字神器', 'A 單字庫與背單字神器')      # 和等級放同一格（2026-12-26 使用者要求「單字庫跟背單字神器的選項移到左邊格子」）
+_AI_WORDS = ('單字庫', '背單字神器')      # 和等級放同一格（2026-12-26 使用者要求「單字庫跟背單字神器的選項移到左邊格子」）
 _AI_FLAT = '<br>不分級'      # 新排法才有：單字庫、背單字神器在上，等級（或不分級）在下面一行（同一天使用者要求「這兩個要放在級數上面」）
 
 
@@ -891,6 +903,27 @@ def with_ai_section(body):
         return body
     new, n = re.subn(r'<p>約定事項[:：]</p>', lambda m: _expand(AI_SECTION) + m.group(0), body, count=1)
     return clean(new) if n else body
+
+
+def _ai_feats(k, n, labels):
+    """協議書上那一科可勾的功能 {空格名稱: 功能代號}；已簽署的日檢還是舊名稱（單字庫與背單字神器合在一格）。"""
+    old = {ap.ai_item(n, f): fx for f, fx in ap.AI_FEATS_OLD.get(k, ())}
+    return old if any(l in labels for l in old) else {ap.ai_item(n, f): fx for f, fx in ap.AI_FEATS[k]}
+
+
+def split_jlpt_words(body, v):
+    """日檢「A 單字庫與背單字神器」拆成兩格、「B 模考」改名「模擬考」（2026-12-26 使用者要求「單字庫跟背單字神器要分開」）。
+    原本有勾的兩格都勾；其他空格的代號與內容不變。回 (內文, 填的內容)。"""
+    item = lambda f: f'data-label="{ap.ai_item("日檢", f)}"'
+    if item('A 單字庫與背單字神器') not in (body or ''):
+        return body, v
+    new = body.replace(item('A 單字庫與背單字神器'), item('單字庫')).replace(item('B 模考'), item('模擬考')).replace('A 單字庫與背單字神器', '單字庫').replace('B 模考', '模擬考')
+    new = clean(re.sub(r'(<span[^>]*' + re.escape(item('單字庫')) + r'[^>]*></span>單字庫)',
+                       lambda m: m.group(1) + '　' + _expand(f'[[o:check:{ap.ai_item("日檢", "背單字神器")}]]背單字神器'), new, count=1))
+    by = {f['label']: f['id'] for f in fields_of(new)}
+    if v.get(by[ap.ai_item('日檢', '單字庫')]):
+        v = {**v, by[ap.ai_item('日檢', '背單字神器')]: '1'}
+    return new, v
 
 
 def _ai_refill(aid, reset=False):
@@ -933,7 +966,7 @@ def ai_fill(a, body, v, reset=False, was=None):
     out = {}
     for k, n in ap.AI_EXAMS:
         on = bool(v.get(by.get(ap.AI_LABEL + n)))
-        feats = {ap.ai_item(n, f): fx for f, fx in ap.AI_FEATS[k]}
+        feats = _ai_feats(k, n, by)
         levels = {ap.ai_item(n, ap.AI_LV_NAME[k](x)): x for x in ap.AI_LEVELS.get(k, ())}
         put = {}
         if not on:
@@ -979,7 +1012,7 @@ def ai_checked(body, v, opt=None):
     for k, n in ap.AI_EXAMS:
         if not by.get(ap.AI_LABEL + n):
             continue
-        feats = [f for name, fx in ap.AI_FEATS[k] if by.get(ap.ai_item(n, name)) for f in fx]
+        feats = [f for l, fx in _ai_feats(k, n, by).items() if by.get(l) for f in fx]
         e = dict(features=feats, levels=[x for x in ap.AI_LEVELS.get(k, ()) if by.get(ap.ai_item(n, ap.AI_LV_NAME[k](x)))])
         old = (opt or {}).get(k)
         if isinstance(old, dict) and isinstance(old.get('mock_open'), list):
@@ -1777,9 +1810,10 @@ def _copy(a):
                 v[f['id']] = known[f['key']]
         elif f['who'] == 'o' and f['t'] not in ('sign', 'signdate') and f['label'] not in COPY_SKIP and old.get(f['id']):
             v[f['id']] = old[f['id']]
+    body, v = split_jlpt_words(with_leave_clause(a['body']), v)
     with Tx() as c:
         aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, data, created_at, created_by, plan_id, plan_opt, ai_opt) '
-                        'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), a['title'], with_leave_clause(a['body']), a['branch'], name, phone, email,
+                        'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), a['title'], body, a['branch'], name, phone, email,
                                                             pack({'v': v, 's': {}}), now_str(), who(), a['plan_id'], a['plan_opt'] or '', a['ai_opt'] or '')).lastrowid
     admin.log_action('協議書：複製給另一位學員', f"{a['name']} → {name}：{a['title']}")
     same = name == a['name'] and ((phone and digits(phone) == digits(a['phone'])) or (email and email == (a['email'] or '').lower()))

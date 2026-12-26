@@ -7,7 +7,7 @@
 聽解的音檔由題庫裡的台詞產生（tools/make_jlpt_audio.py，edge-tts 的日語神經語音），
 所以音檔內容和題目一定一致。音檔放在 static/audio/jlpt_mock/N5.mp3（第 2 回 N5-2.mp3），不進 git。
 
-權限：功能代碼是 mock（後台「B 模考」），開哪幾回看 exams.open_mock_tests()（後台在「B 模考」底下逐回勾選）；
+權限：功能代碼是 mock（後台「模擬考」），開哪幾回看 exams.open_mock_tests()（後台在「模擬考」底下逐回勾選）；
 沒有逐回設定過的學生照舊看 exams.open_levels()（單字等級），有開的等級每一回都能考。
 """
 import json

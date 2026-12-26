@@ -154,9 +154,10 @@ AI_FEATS = {'ielts': (('單字庫', ('learn',)), ('背單字神器', ('vocab_qui
             'toeic': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('模擬考', ('mock',))),
             'toefl': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('模擬考', ('mock',))),
             'topik': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('TOPIK I 模考', ('mock1',)), ('TOPIK II 模考', ('mock2',))),
-            'jlpt': (('A 單字庫與背單字神器', ('learn', 'vocab_quiz')), ('B 模考', ('mock',))),
+            'jlpt': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('模擬考', ('mock',))),
             'basic': (('學發音', ('phonics',)), ('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',))),
             'general': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)))}
+AI_FEATS_OLD = {'jlpt': (('A 單字庫與背單字神器', ('learn', 'vocab_quiz')), ('B 模考', ('mock',)))}      # 2026-12-26 以前的名稱：已簽署的協議書仍是這樣寫，要認得
 AI_MOCK_ROW = {'toeic': '多益模考', 'ielts': '雅思模考', 'toefl': '托福模考', 'jlpt': '日檢模考', 'topik': '韓檢模考'}      # 課程表「AI學習系統模考」的列
 
 
