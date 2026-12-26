@@ -1437,7 +1437,7 @@ def agreement_save(aid):
         body, data = a['body'], data_of(a)
         v = data.setdefault('v', {})
         was = dict(v)
-        if stale:
+        if stale and not raw.get('changed'):     # 新版頁面只送改過的空格（changed），清空也是使用者改的；舊頁面整份送來，空白不蓋掉已存的
             raw['values'] = {k: x for k, x in raw['values'].items() if x not in ('', None, False) or not was.get(k)}
         if isinstance(raw.get('body'), str):
             body = clean(raw['body'])

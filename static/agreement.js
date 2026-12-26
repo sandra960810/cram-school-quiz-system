@@ -17,11 +17,19 @@
     });
     window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
+    function shown() {
+        var v = {};
+        doc.querySelectorAll('.fi').forEach(function (i) { v[i.dataset.f] = i.type === 'checkbox' ? (i.checked ? '1' : '') : i.value; });
+        return v;
+    }
+    var base = mode === 'fill' ? shown() : {}, sent = null;      // base：伺服器上已有的內容（載入時與每次存好後）
     function payload() {
         if (mode === 'fill') {
-            var v = {};
-            doc.querySelectorAll('.fi').forEach(function (i) { v[i.dataset.f] = i.type === 'checkbox' ? (i.checked ? '1' : '') : i.value; });
-            return {rev: rev, values: v};
+            // 只送這個頁面改過的空格：頁面開著時系統更新或別人改過的其他空格，不會被畫面上的舊內容蓋回去
+            var v = {}, now = shown();
+            Object.keys(now).forEach(function (k) { if (now[k] !== (base[k] || '')) v[k] = now[k]; });
+            sent = now;
+            return {rev: rev, values: v, changed: 1};
         }
         var c = doc.cloneNode(true);
         c.querySelectorAll('span.f').forEach(function (f) { f.textContent = ''; });
@@ -46,9 +54,9 @@
                 if (AUTO && d.net) { clearTimeout(timer); timer = setTimeout(auto, 5000); }     // 斷線或網站正在更新：過幾秒自動再試
                 return false;
             }
-            rev = d.rev; if (!dirty) say(d.msg || (AUTO ? '已自動儲存 ' + new Date().toTimeString().slice(0, 5) : '已儲存'));
+            rev = d.rev; if (sent) { base = sent; sent = null; } if (!dirty) say(d.msg || (AUTO ? '已自動儲存 ' + new Date().toTimeString().slice(0, 5) : '已儲存'));
             // 伺服器跟著期間重新帶入的空格（補課期間）：畫面一起更新，下次儲存才不會把舊的送回去
-            Object.keys(d.set || {}).forEach(function (k) { doc.querySelectorAll('.fi').forEach(function (i) { if (i.dataset.f === k) i.value = d.set[k]; }); });
+            Object.keys(d.set || {}).forEach(function (k) { doc.querySelectorAll('.fi').forEach(function (i) { if (i.dataset.f === k) { i.value = d.set[k]; base[k] = d.set[k]; } }); });
             refresh(); return true;
         });
         return saving;
