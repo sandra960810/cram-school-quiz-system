@@ -5,7 +5,7 @@
 只做一次：已經有雲端專用堂數的方案不動。預設試算，加 --apply 才寫入（先備份 instance/classes.db）。
 
 - 舊系統一個方案拆成好幾張（英文＋日文）時只補在第一張使用中的，不會重複給
-- 科目全部不限堂數的方案不補：新系統看雲端本來就不扣堂、沒有 48 小時期限，補了反而多出限制
+- 科目全部不限堂數、或算時間的方案（雙語密集班）不補：新系統看雲端本來就不扣堂、沒有 48 小時期限，補了反而多出限制
 - 停用、已過期不能用的方案不補
 
 用法（主機）：/opt/quiz-system/venv/bin/python tools/import_cloud_lessons.py [--apply]
@@ -39,8 +39,8 @@ def run(classes, c, out=print):
             n['略過：舊系統用 999 代表不限'] += 1
             continue
         quotas = [x['quota'] for x in c.execute('SELECT quota FROM card_subjects WHERE card_id=? AND COALESCE(lent,0)=0', (r['id'],))]
-        if quotas and all(q is None for q in quotas):
-            n['略過：不限堂數的方案（看雲端本來就不扣堂）'] += 1
+        if classes.is_timed(r['plan_name']) or quotas and all(q is None for q in quotas):
+            n['略過：不限堂數或算時間的方案（看雲端本來就不扣堂）'] += 1
             continue
         if (r['learner_id'], r['legacy_no']) in seen:
             n['略過：同一個舊方案拆開的另一張'] += 1
