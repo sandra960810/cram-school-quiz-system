@@ -1643,6 +1643,39 @@ def _create():
     return redirect(url_for('cls.agreement', aid=aid))
 
 
+COPY_SKIP = ('收據編號',)      # 複製給另一位學員時不照抄的櫃台欄位（每人一張）
+
+
+def _copy(a):
+    """複製給另一位學員（2026-12-26 使用者：「有時候學員是兩個人一起來報名，他們的合約方案除了名字學號其他都一樣」）。
+    照抄內文、櫃台填的內容（班別、期間、堂數、費用、AI學習系統…）；學生自己填的、簽名、收據編號不抄，姓名、學號、手機用新填的。
+    新的一份是待簽署、有自己的連結，之後兩份各自獨立。"""
+    fm = request.form
+    name, no = fm.get('name', '').strip()[:50], fm.get('student_no', '').strip()[:30]
+    phone, email = fm.get('phone', '').strip()[:30], fm.get('email', '').strip().lower()[:120]
+    err = ('此協議書已作廢，不能複製' if a['status'] == 'void' else '請填寫另一位學員的姓名' if not name else
+           '電子郵件格式不正確' if email and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email) else '')
+    if err:
+        flash(err, 'warn')
+        return redirect(url_for('cls.agreement', aid=a['id']) + '#copy')
+    old, known = data_of(a).get('v', {}), dict(name=name, student_no=no, phone=phone)
+    v = {}
+    for f in fields_of(a['body']):
+        if f['key'] in known:
+            if known[f['key']]:
+                v[f['id']] = known[f['key']]
+        elif f['who'] == 'o' and f['t'] not in ('sign', 'signdate') and f['label'] not in COPY_SKIP and old.get(f['id']):
+            v[f['id']] = old[f['id']]
+    with Tx() as c:
+        aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, data, created_at, created_by, plan_id, plan_opt, ai_opt) '
+                        'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), a['title'], a['body'], a['branch'], name, phone, email,
+                                                            pack({'v': v, 's': {}}), now_str(), who(), a['plan_id'], a['plan_opt'] or '', a['ai_opt'] or '')).lastrowid
+    admin.log_action('協議書：複製給另一位學員', f"{a['name']} → {name}：{a['title']}")
+    same = name == a['name'] and ((phone and digits(phone) == digits(a['phone'])) or (email and email == (a['email'] or '').lower()))
+    flash(f'已複製一份給 {name}，方案與櫃台欄位照原協議書，個人資料與簽名由 {name} 自己填寫；兩份之後各自獨立' + ('。姓名與聯絡方式和原協議書相同，請確認不是重複建立' if same else ''), 'warn' if same else 'ok')
+    return redirect(url_for('cls.agreement', aid=aid))
+
+
 def _keep_copy(c, a):
     """學生簽好的那一份原樣留底（作廢狀態、copy_of 指回這一份），再退回重簽或修改。"""
     cols = [k for k in a.keys() if k not in ('id', 'token', 'status', 'copy_of')]
@@ -1660,6 +1693,8 @@ def agreement(aid):
             return _plan_action(a, act)
         if act in ('ai', 'ai_open'):
             return _ai_action(a)
+        if act == 'copy':
+            return _copy(a)
         l = cls.learner(a['learner_id']) if a['learner_id'] else None
         with Tx() as c:
             a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()

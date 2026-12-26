@@ -994,6 +994,31 @@ check(_t.time() - t0_ < 8 and not l9['約定課程名稱'] and not l9['約定課
 oldp = ag._expand('聯絡電話：[[s:text:聯絡電話:9:req]]')
 check('data-key="phone"' in ag.with_party_phone(oldp) and 'key === \'phone\'' in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'static', 'agreement_sign.js'), encoding='utf-8').read(), '立約書人的聯絡電話和手機連動，簽署頁開啟時帶入')
 
+# 複製給另一位學員：櫃台填的照抄，個人資料、簽名、收據編號不抄；新的一份待簽署、各自獨立
+new = dict(csrf='tok', template=t['id'], branch=TPE, name='測試甲', phone='0912-345-678', email='A@example.com')
+c1 = make('一起報名甲', '0955000001', 'pair1@example.com')
+act(c1, action='plan', plan_id=P2['id'], start='2027-02-01')
+put(c1, **{'收據編號': 'R-777', '完成註冊金額': '88000', '學員編號': 'A001', '地址': '甲的地址一號', '身分證統一編號': 'A123456789'})
+r1 = row(c1)
+r = act(c1, action='copy', name='一起報名乙', student_no='A002', phone='0955000002', email='pair2@example.com')
+c2 = int(r.location.rsplit('/', 1)[1])
+r2 = row(c2); l1, l2 = labels(c1), labels(c2)
+diff = {k for k in l1 if l1[k] != l2.get(k)}
+blob = r2['body'] + json.dumps(ag.data_of(r2), ensure_ascii=False)
+check(c2 != c1 and r2['status'] == 'open' and r2['token'] != r1['token'] and not r2['learner_id'] and not r2['plan_rec'] and not r2['ai_rec'] and not r2['copy_of']
+      and (r2['name'], r2['phone'], r2['email'], r2['branch'], r2['plan_id'], r2['body']) == ('一起報名乙', '0955000002', 'pair2@example.com', r1['branch'], r1['plan_id'], r1['body'])
+      and r2['plan_opt'] == r1['plan_opt'] and r2['ai_opt'] == r1['ai_opt'], '複製出一份新的待簽署協議書，班別與內文相同、連結不同')
+check(l2['學員編號'] == 'A002' and l2['手機'] == '0955000002' and l2['完成註冊金額'] == '88000' and l2['修業開始日'] == '2027-02-01' and l2['AI學習系統 多益'] == '1' and not l2['收據編號']
+      and diff <= {'學員編號', '手機', '聯絡電話', '收據編號', '地址', '身分證統一編號'} | {f['label'] for f in ag.fields_of(r1['body']) if f['who'] == 's'}
+      and not any(x in blob for x in ('一起報名甲', '0955000001', 'A001', '甲的地址一號', 'A123456789', 'R-777', 'pair1@')), '櫃台內容照抄，原學員的個資、學號、收據編號不會出現在新的一份')
+put(c2, **{'完成註冊金額': '99000'})
+check(labels(c1)['完成註冊金額'] == '88000' and row(c1)['rev'] == r1['rev'], '複製後兩份各自獨立')
+n0 = classes.q1('SELECT COUNT(*) n FROM agreements')['n']
+check(act(c1, action='copy', name='').status_code == 302 and ro.post(f'{P}/{c1}', data=dict(csrf='tok', action='copy', name='丙')).status_code == 403
+      and classes.q1('SELECT COUNT(*) n FROM agreements')['n'] == n0, '沒填姓名不複製，唯讀人員不能複製')
+hc = amy.get(f'{P}/{c1}').get_data(as_text=True)
+check('value="copy"' in hc and 'data-save-first' in hc and 'value="copy"' not in ro.get(f'{P}/{c1}').get_data(as_text=True), '協議書頁有複製給另一位學員，唯讀人員沒有')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not fails else f'{len(fails)} 項失敗：' + '；'.join(fails))
