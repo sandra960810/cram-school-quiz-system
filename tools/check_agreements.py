@@ -338,7 +338,10 @@ check(len(cs) == 1 and (cs[0]['start_date'], cs[0]['end_date'], cs[0]['makeup_un
       and cs[0]['total_quota'] == 106 and cs[0]['gift_cloud'] == 6 and '開課日 2027-01-09' in cs[0]['note'], '期間、堂數（另加贈送的發音 6 堂）、贈課、開課日以協議書為準，補課期限由系統計算')
 with app.app_context():
     st1 = Student.query.filter_by(email='in1@example.com').first()
-    check(st1 and st1.status == 'pending' and not st1.password_hash, '同時送出 AI學習系統開通申請')
+    acc1 = json.loads(st1.access or '{}') if st1 else {}
+    check(st1 and st1.status == 'active' and not st1.password_hash and st1.check_state == 'todo' and acc1.get('jlpt', {}).get('on')
+          and acc1['jlpt']['levels'] == [5, 4] and acc1['jlpt']['course_end'] == '2027-08-15' and list(acc1) == ['jlpt'],
+          f'簽署後自動開通 AI學習系統：日檢 N5、N4，期限跟著修業期間，列入待檢查 {acc1}')
 check('已錄入學員資料' in amy.get(f'{P}/{j1}').get_data(as_text=True) and 'N5-N4' in amy.get(f"/admin/classes/learner/{L1['id']}").get_data(as_text=True), '協議書頁、學員頁都看得到')
 for _ in range(2):
     ag.record(j1)
@@ -630,6 +633,86 @@ check(two not in [x['id'] for x in ag.of_learner(classes.learner(lid))['items']]
 dele(amy, two, 'restore'), dele(amy, one, 'restore')
 check([row(two)['status'], row(one)['status'], see(), row(two)['deleted_at']] == ['signed', 'open', '一二三', ''] and dele(amy, one, 'restore').status_code == 404, '復原後回到刪除前的狀態')
 check(classes.q1("SELECT status, deleted_at FROM agreements WHERE token='old2'")['status'] == 'void' and see(tab='deleted') == '' and '篩二' not in amy.get(P + '?tab=deleted').get_data(as_text=True), '留底版本一起復原，仍是已作廢')
+
+print('AI學習系統：自動帶入科目、專員調整、簽署後自動開通')
+check('AI學習系統 多益' in row(j1)['body'] and ag.with_ai_section(row(j1)['body']) == row(j1)['body'], '協議書有 AI學習系統使用權限，不會重複加入')
+ka = make('開通雙修', '0933000001', 'ai1@example.com')
+act(ka, action='plan', plan_id=P2['id'], start='2027-02-01')
+x = labels(ka)
+check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == x['多益模考 權限'] == x['韓檢模考 權限'] == '1' and x['AI學習系統 日檢'] == x['AI學習系統 雅思'] == ''
+      and (x['AI學習系統開始日'], x['AI學習系統結束日']) == ('2027-02-01', x['修業結束日']), f'選班別：依科目勾好多益、韓檢，使用期間帶入修業期間')
+act(ka, action='plan', plan_id=P1['id'], start='2027-02-01')
+x = labels(ka)
+check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == x['多益模考 權限'] == '' and x['AI學習系統 日檢'] == '1', '換班別：原本帶入的科目清掉')
+act(ka, action='plan', plan_id=P2['id'], start='2027-02-01')
+h = amy.get(f'{P}/{ka}').get_data(as_text=True)
+check('簽署後自動開通' in h and 'name="topik__on" value="1" checked' in h and 'name="jlpt__on" value="1" checked' not in h, '協議書頁列出將開通的科目與細項')
+check(sign(ka, '開通雙修', '0933000001', 'ai1@example.com'), '雙修學生簽署')
+with app.app_context():
+    sa = Student.query.filter_by(email='ai1@example.com').first()
+    acc = json.loads(sa.access or '{}') if sa else {}
+    check(sa and sa.status == 'active' and set(acc) == {'toeic', 'topik'} and acc['topik']['levels'] == [1, 2, 3] and {'mock1', 'mock2'} <= set(acc['topik']['features'])
+          and acc['toeic']['course_start'] == '2027-02-01' and '協議書' in (sa.staff_note or '') and sa.check_state == 'todo', f'雙修：多益、韓檢 1～3 級都開通 {acc}')
+    said = sa.id
+h = amy.get(f'{P}/{ka}').get_data(as_text=True)
+check('已自動開通' in h and f'/admin/students/{said}' in h, '協議書頁顯示已開通並連到審核頁調整細項')
+with app.app_context():
+    sa = db.session.get(Student, said)
+    acc = json.loads(sa.access)
+    acc['toeic']['features'] = ['learn']
+    sa.access = json.dumps(acc)
+    db.session.commit()
+ag.ai_open(ka)
+ag.record(ka)
+with app.app_context():
+    check(json.loads(db.session.get(Student, said).access)['toeic']['features'] == ['learn'], '只自動開通一次：專員之後調整的不會被蓋回去')
+
+kb = make('開通調整', '0933000002', 'ai2@example.com')
+act(kb, action='plan', plan_id=P1['id'], start='2027-02-01')
+r = act(kb, action='ai', jlpt__on='1', jlpt__opt__vocab='1', jlpt__lv__5='1', toeic__on='1')
+check('未勾選任何項目' in amy.get(f'{P}/{kb}').get_data(as_text=True) and not row(kb)['ai_opt'], '細項沒勾功能不能儲存')
+act(kb, action='ai', jlpt__on='1', jlpt__opt__vocab='1', jlpt__lv__5='1', general__on='1', general__opt__learn='1')
+x = labels(kb)
+check(x['AI學習系統 日檢'] == x['AI學習系統 一般英文'] == '1' and x['日檢模考 權限'] == '' and json.loads(row(kb)['ai_opt'])['jlpt']['levels'] == [5], '專員調整：科目同步到協議書，沒開模考就取消模考權限')
+check(act(kb, action='ai', jlpt__on='1').status_code == 302 and ro.post(f'{P}/{kb}', data=dict(csrf='tok', action='ai', toeic__on='1', toeic__opt__learn='1')).status_code == 403, '唯讀人員不能調整')
+check(sign(kb, '開通調整', '0933000002', 'ai2@example.com'), '調整後簽署')
+with app.app_context():
+    sb = Student.query.filter_by(email='ai2@example.com').first()
+    acc = json.loads(sb.access or '{}') if sb else {}
+    check(sb and acc.get('jlpt', {}).get('features') == ['learn', 'vocab_quiz'] and acc['jlpt']['levels'] == [5] and acc['general']['features'] == ['learn'] and set(acc) == {'jlpt', 'general'},
+          f'照專員調整的細項開通 {acc}')
+
+with app.app_context():
+    db.session.add(Student(token='agr-ai3', name='電話不同', email='ai3@example.com', phone='0911111111', status='active', campus='台北', password_hash='x'))
+    old = dict(on=True, features=['learn', 'vocab_quiz', 'mock'], levels=[], open_from='2026-01-01', course_start='', course_end='2029-12-31', mock_open=['P1-1'])
+    db.session.add(Student(token='agr-ai4', name='已開通', email='ai4@example.com', phone='0933000004', status='active', campus='台北', password_hash='x',
+                           access=json.dumps(dict(toeic=old)), check_state='ok'))
+    db.session.commit()
+kc = make('電話不同', '0933000003', 'ai3@example.com')
+act(kc, action='plan', plan_id=P3['id'], start='2027-02-01')
+check(sign(kc, '電話不同', '0933000003', 'ai3@example.com'), '信箱相同、電話不同的學生簽署')
+with app.app_context():
+    sc = Student.query.filter_by(email='ai3@example.com').all()
+    check(len(sc) == 1 and not sc[0].access, '信箱相同但電話不同：不自動開通、不另建帳號')
+check('尚未自動開通' in amy.get(f'{P}/{kc}').get_data(as_text=True) and '電話與協議書不一致' in amy.get(f'{P}/{kc}').get_data(as_text=True), '協議書頁列出原因，由專員確認')
+check(ro.post(f'{P}/{kc}', data=dict(csrf='tok', action='ai_open')).status_code == 403 and act(kc, action='ai_open').status_code == 302, '專員確認是同一人後按開通')
+with app.app_context():
+    sc = Student.query.filter_by(email='ai3@example.com').one()
+    check(json.loads(sc.access or '{}').get('toeic', {}).get('on') and sc.check_state == 'todo', '確認後照協議書開通')
+kd = make('已開通', '0933000004', 'ai4@example.com')
+act(kd, action='plan', plan_id=P2['id'], start='2027-02-01')
+check(sign(kd, '已開通', '0933000004', 'ai4@example.com'), '已開通的學生簽署')
+with app.app_context():
+    sd = Student.query.filter_by(email='ai4@example.com').first()
+    acc = json.loads(sd.access)
+    check(acc['toeic'] == old and acc['topik']['on'] and sd.check_state == 'todo', f'已開通的只加不減：多益期限不縮短，加開韓檢，重新列入待檢查 {acc["toeic"]}')
+ke = make('不開通', '0933000005', 'ai5@example.com')
+check(sign(ke, '不開通', '0933000005', 'ai5@example.com'), '沒勾 AI學習系統的協議書簽署')
+with app.app_context():
+    check(not Student.query.filter_by(email='ai5@example.com').first() and not row(ke)['ai_rec'], '沒勾科目不開通、不建立帳號')
+t0 = ag.clean(ag._expand('<p>甲</p><p>約定事項:</p><p>乙</p>'))
+t1 = ag.with_ai_section(t0)
+check(t1 != t0 and t1.index('AI學習系統') < t1.index('約定事項') and ag.with_ai_section('<p>沒有約定事項</p>') == '<p>沒有約定事項</p>', '舊範本補上這一段；找不到位置的不動')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

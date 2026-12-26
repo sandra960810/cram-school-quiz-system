@@ -73,6 +73,8 @@ def init_db():
         cols = {r[1] for r in c.execute('PRAGMA table_info(agreements)')}
         # 方案錄入（agreement_plan.py）：選的班別、另外填的起訖日、錄入結果 {lid, plan, cards, terms, dup, warn, at}
         for k, typ in (('plan_id', 'INTEGER'), ('plan_opt', "TEXT DEFAULT ''"), ('plan_rec', "TEXT DEFAULT ''"),
+                       # AI學習系統：ai_opt 專員調整的開通細項（格式同 Student.access）、ai_rec 簽署後自動開通的結果
+                       ('ai_opt', "TEXT DEFAULT ''"), ('ai_rec', "TEXT DEFAULT ''"),
                        # 刪除：移到「已刪除」（status 改成 void，所以其他地方都照作廢處理），old_status 是刪除前的狀態，復原時用
                        ('deleted_at', "TEXT DEFAULT ''"), ('deleted_by', "TEXT DEFAULT ''"), ('old_status', "TEXT DEFAULT ''"),
                        # 簽署後由工作人員修改過：最後修改的時間與人（學生簽的那一份另存成 copy_of 留底）
@@ -200,6 +202,26 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_privacy_line_v1', '1')")
+        # 2026-12-26 使用者要求「權益書裡面要寫入 AI學習系統的部分，根據學員買的課程自動帶入科目」：範本與尚未簽署的加上這一段，
+        # 已選班別的依班別勾好科目、帶入使用期間（已簽署的不動，也不會回頭自動開通）
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_ai_section_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
+                    body = with_ai_section(r['body'])
+                    if body == r['body']:
+                        continue
+                    c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+                    p = c.execute('SELECT * FROM plans WHERE id=?', (r['plan_id'],)).fetchone() if table == 'agreements' and r['plan_id'] else None
+                    if p:
+                        fs, data = fields_of(body), data_of(r)
+                        v = data.setdefault('v', {})
+                        t = ap.terms(fs, v, _load(r['plan_opt']))
+                        put = {ap.AI_LABEL + dict(ap.AI_EXAMS)[ex]: '1' for ex in ap.plan_exams(p)}
+                        if put:
+                            put.update({ap.AI_START: t['start'] or '', ap.AI_END: t['end'] or ''})
+                            v.update({f['id']: put[f['label']] for f in fs if f['label'] in put})
+                            c.execute('UPDATE agreements SET data=? WHERE id=?', (pack(data), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_section_v1', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
@@ -420,6 +442,20 @@ def with_total(body):
     """SAME_KEYS 的空格補上 data-key（原本沒有設定的才補）。"""
     return re.sub(r'(<span[^>]*data-key=")("[^>]*data-label="([^"]*)"[^>]*></span>)',
                   lambda m: m.group(1) + SAME_KEYS[m.group(3)] + m.group(2) if m.group(3) in SAME_KEYS else m.group(0), body or '')
+
+
+AI_SECTION = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>使用權限</th><td>開通科目：'
+              + '　'.join(f'[[o:check:{ap.AI_LABEL}{n}]]{n}' for _k, n in ap.AI_EXAMS)
+              + f'<br>使用期間：[[o:date:{ap.AI_START}]]~[[o:date:{ap.AI_END}]]　學員完成簽署後，依上列科目開通 AI學習系統。</td></tr></tbody></table>')
+
+
+def with_ai_section(body):
+    """課程表下面（約定事項前面）加「AI學習系統使用權限」：各科勾選＋使用期間。已經有的、找不到位置的不動。"""
+    body = body or ''
+    if f'data-label="{ap.AI_LABEL}多益"' in body:
+        return body
+    new, n = re.subn(r'<p>約定事項[:：]</p>', lambda m: _expand(AI_SECTION) + m.group(0), body, count=1)
+    return clean(new) if n else body
 
 
 def with_gift_hours(body):
@@ -695,6 +731,177 @@ def record(aid, force=False):
     return ('dup', f"學員已有方案「{p['name']}」，未重複加入") if dup else ('ok', f"方案「{p['name']}」已依協議書錄入學員資料" + ('；' + '；'.join(warn) if warn else ''))
 
 
+def ai_want(a):
+    """協議書上勾的 AI學習系統科目 → 要開通的內容（格式同 Student.access）。
+    細項用專員在協議書頁調整過的（ai_opt）；沒調整過的依班別預設：全部功能，日韓文依方案的級數。"""
+    import accounts
+    fs, v = fields_of(a['body']), data_of(a).get('v', {})
+    by = {f['label']: (v.get(f['id']) or '').strip() for f in fs}
+    opt = _load(a['ai_opt'])
+    lv = ap.plan_exams(q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))) if a['plan_id'] else {}
+    out = {}
+    for k, name in ap.AI_EXAMS:
+        if not by.get(ap.AI_LABEL + name):
+            continue
+        e = opt.get(k) if isinstance(opt.get(k), dict) and opt[k].get('features') else accounts.default_entry(k, lv.get(k))
+        if e:
+            out[k] = dict(e, on=True, open_from=today().isoformat(), course_start=iso_or(by.get(ap.AI_START)), course_end=iso_or(by.get(ap.AI_END)))
+    return out
+
+
+def iso_or(v):
+    d = cls.pdate(v)
+    return d.isoformat() if d else ''
+
+
+def _ai_student(a, sure=False):
+    """協議書對應哪一個 AI學習系統帳號。回 (學生或 None, 不能自動開通的原因)。
+    只有確定是同一人才開：已和學員連結的帳號，或電子郵件相同，而且電話沒有不一致（sure＝專員已確認是同一人，不看電話）；
+    停用、退回、示範帳號不自動開。"""
+    Student, db = cls._['Student'], cls._['db']
+    differ = lambda st: not sure and digits(st.phone) and digits(a['phone']) and digits(st.phone)[-9:] != digits(a['phone'])[-9:]
+    PHONE = '已有對應的 AI學習系統帳號，但電話與協議書不一致，請確認是否為同一人'
+    l = cls.learner(a['learner_id']) if a['learner_id'] else None
+    if l and l['student_id']:
+        st = db.session.get(Student, l['student_id'])
+        if st:
+            if st.status not in ('pending', 'active'):
+                return None, f'{st.name} 的帳號目前是{_st_label(st)}，未自動開通'
+            return (None, PHONE) if differ(st) else (st, '')
+    email = (a['email'] or '').strip().lower()
+    if not email:
+        return None, '協議書沒有電子郵件，無法建立帳號'
+    rows = Student.query.filter(db.func.lower(Student.email) == email, Student.status != 'rejected').order_by(Student.id).all()
+    if not rows:
+        return None, ''
+    if len(rows) > 1:
+        return None, '此電子郵件有多個帳號，請至學生審核開通確認'
+    st = rows[0]
+    if st.status not in ('pending', 'active'):
+        return None, f'{st.name} 的帳號目前是{_st_label(st)}，未自動開通'
+    return (None, PHONE) if differ(st) else (st, '')
+
+
+def _st_label(st):
+    import accounts
+    return accounts.STATUS_LABELS.get(st.status, st.status)
+
+
+def ai_open(aid, force=False):
+    """學生簽署完成後，依協議書勾的科目自動開通 AI學習系統（2026-12-26 使用者要求「合約書填完要自動開通」）。
+    一份只自動做一次（同樣的內容不重複套用，專員之後在審核頁調整的不會被蓋回去）；只加不減；開通後列入管理者「待檢查」。
+    學生還沒有帳號時先建立尚未設定密碼的帳號，本人用同一個電子郵件註冊或「忘記密碼」設定密碼後就能使用。回 (狀態, 說明)。"""
+    import accounts
+    import exams as _exams
+    from datetime import datetime
+    a = q1('SELECT * FROM agreements WHERE id=?', (aid,))
+    if not a or a['status'] != 'signed' or a['copy_of']:
+        return 'none', ''
+    want = ai_want(a)
+    rec = _load(a['ai_rec'])
+    if not want or (rec.get('ok') and rec.get('want') == _sig(want) and not force):
+        return 'none', ''
+    Student, db = cls._['Student'], cls._['db']
+    st, why = _ai_student(a, sure=force)
+    names = '、'.join(n for k, n in ap.AI_EXAMS if k in want)
+    by = admin.staff_name() or '學生簽署'
+    if why:
+        with Tx() as c:
+            c.execute('UPDATE agreements SET ai_rec=? WHERE id=?', (json.dumps(dict(ok=False, why=why, phone='電話' in why, at=now_str()), ensure_ascii=False), aid))
+        return 'wait', why
+    keys = [k for k, x in cls.EXAM_OF_COURSE.items() if x in want]
+    note = f"【協議書】{today().isoformat()} 簽署後自動開通：{names}"
+    if not st:
+        b = _basic(a)
+        st = Student(token=secrets.token_urlsafe(24), name=a['name'], student_no=b['student_no'] or None, email=b['email'], phone=b['phone'] or None,
+                     campus=cls.CAMPUS_OF_BRANCH.get(a['branch'], ''), courses=json.dumps(keys), status='pending', applied_at=datetime.utcnow(), staff_note='')
+        db.session.add(st)
+        if b['student_no'] and Student.query.filter(Student.student_no == b['student_no'], Student.status != 'rejected').first():
+            st.student_no = None      # 學號已被別的帳號使用：先不填，由專員確認
+    new, changed = accounts.merge_access(_exams.access_of(st) or {}, want)
+    if changed or st.status == 'pending':
+        st.access = json.dumps(new, ensure_ascii=False)
+        st.courses = json.dumps(list(dict.fromkeys(accounts.courses_of(st) + keys)))
+        st.status = 'active'
+        st.approved_at = st.approved_at or datetime.utcnow()
+        st.staff_ok_at, st.staff_ok_by = datetime.utcnow(), f'協議書自動開通（{by}）'
+        st.check_state, st.checked_at, st.checked_by = 'todo', None, None
+        st.staff_note = ((st.staff_note or '').rstrip() + '\n' + note).strip()[:2000]
+    db.session.commit()
+    with Tx() as c:
+        c.execute('UPDATE agreements SET ai_rec=? WHERE id=?',
+                  (json.dumps(dict(ok=True, sid=st.id, want=_sig(want), exams=list(want), changed=changed, at=now_str()), ensure_ascii=False), aid))
+        if a['learner_id']:
+            c.execute('UPDATE learners SET student_id=? WHERE id=? AND student_id IS NULL', (st.id, a['learner_id']))
+            if changed:
+                log(c, a['learner_id'], 'AI學習系統', f"依協議書「{a['title']}」自動開通：{names}", by=by)
+    if changed:
+        admin.log_action(f'協議書簽署後自動開通 AI學習系統：{names}（待管理者檢查）', f'學生#{st.id}')
+    return 'ok', (f'AI學習系統已依協議書開通：{names}' if changed else 'AI學習系統已有協議書上的開通內容')
+
+
+def _sig(want):
+    return hashlib.sha256(json.dumps(want, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()[:16]
+
+
+def ai_state(a):
+    """協議書頁的「AI學習系統開通」區塊。"""
+    import accounts
+    want, rec = ai_want(a), _load(a['ai_rec'])
+    has = any(f['label'].startswith(ap.AI_LABEL) for f in fields_of(a['body']))
+    st = cls._['db'].session.get(cls._['Student'], rec['sid']) if rec.get('sid') else None
+    return dict(has=has, want=want, rec=rec, st=st, sections=accounts.access_sections(want) if has else [],
+                names='、'.join(n for k, n in ap.AI_EXAMS if k in want),
+                lines=[(n, _ai_line(k, want[k])) for k, n in ap.AI_EXAMS if k in want])
+
+
+def _ai_line(k, e):
+    import accounts
+    feats = e.get('features') or []
+    out = [n for _k, n, fs, _d in accounts.OPTIONS[k] if all(f in feats for f in fs)]
+    if e.get('levels') and k in accounts.LEVEL_LABELS:
+        out.append('等級 ' + '、'.join(accounts.LEVEL_LABELS[k](n) for n in e['levels']))
+    if isinstance(e.get('mock_open'), list) and any(f.startswith('mock') or f == 'exam' for f in feats) and e['mock_open']:
+        out.append(f"模考 {len(e['mock_open'])} 回")
+    return '；'.join(out)
+
+
+def _ai_action(a):
+    """協議書頁儲存「AI學習系統開通」：待簽署時存專員調整的細項並把科目勾選同步到協議書；已簽署時重新嘗試開通。"""
+    import accounts
+    aid = a['id']
+    back = redirect(url_for('cls.agreement', aid=aid) + '#ai')
+    if request.form.get('action') == 'ai_open':
+        got = ai_open(aid, force=True)
+        flash(got[1] or '協議書沒有勾選 AI學習系統科目', 'ok' if got[0] == 'ok' else 'warn')
+        return back
+    access, errors = accounts._access_from_form(request.form)
+    if errors:
+        for e in errors:
+            flash(e, 'warn')
+        return back
+    access = {k: {x: y for x, y in e.items() if x not in ('open_from', 'course_start', 'course_end')} for k, e in access.items() if e.get('on')}
+    with Tx() as c:
+        a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
+        if a['status'] != 'open':
+            flash('協議書已簽署，開通細項請至學生審核開通頁調整', 'warn')
+            return back
+        fs, data = fields_of(a['body']), data_of(a)
+        v = data.setdefault('v', {})
+        names = dict(ap.AI_EXAMS)
+        for f in fs:
+            k = next((k for k, n in names.items() if f['label'] == ap.AI_LABEL + n), None)
+            if k:
+                v[f['id']] = '1' if k in access else ''
+            k = next((k for k, n in ap.AI_MOCK_ROW.items() if f['label'] == n + ' 權限'), None)
+            if k and (k in access or v.get(f['id'])):
+                v[f['id']] = '1' if k in access and any(x.startswith('mock') or x == 'exam' for x in access[k]['features']) else ''
+        c.execute('UPDATE agreements SET data=?, ai_opt=?, rev=rev+1 WHERE id=?', (pack(data), json.dumps(access, ensure_ascii=False), aid))
+    admin.log_action('協議書：設定 AI學習系統開通內容', f"{a['name']}：{'、'.join(names[k] for k in access) or '不開通'}")
+    flash('已儲存 AI學習系統開通內容，學生簽署後自動開通', 'ok')
+    return back
+
+
 def _fill_learner(c, a, by):
     """學員資料空白的欄位用協議書補上（已經有的不改）。"""
     l = c.execute('SELECT * FROM learners WHERE id=?', (a['learner_id'],)).fetchone()
@@ -924,6 +1131,8 @@ def agreement(aid):
         act = request.form.get('action')
         if act in ('plan', 'record', 'record_new', 'make_learner'):
             return _plan_action(a, act)
+        if act in ('ai', 'ai_open'):
+            return _ai_action(a)
         l = cls.learner(a['learner_id']) if a['learner_id'] else None
         with Tx() as c:
             a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
@@ -975,7 +1184,7 @@ def agreement(aid):
     st = plan_state(a)
     st['cards'] = [x for x in cls.cards_of(l['id'], include_inactive=True) if x['id'] in st['rec'].get('cards', [])] if l and st['rec'].get('lid') == l['id'] else []
     return _nostore(render_template('classes/agreement.html', a=a, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
-                                    plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
+                                    ai=ai_state(a), plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
                                     doc=Markup(a['body']) if mode == 'edit' else render(a['body'], data, mode, live=a['status'] == 'open')))
 
 
@@ -1450,6 +1659,10 @@ def _submit(a):
         record(a['id'])
     else:
         make_learner(a['id'])      # 沒有相同的學員時直接建立；已由 link_all 歸入的不會重複
+    try:
+        ai_open(a['id'])      # 依協議書勾的科目自動開通 AI學習系統；出錯不能影響簽署
+    except Exception:
+        cls._['db'].session.rollback()
     return jsonify(ok=True)
 
 

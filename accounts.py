@@ -936,6 +936,65 @@ def _exam_sections(student, form_access=None):
     return sections
 
 
+def default_entry(key, levels=None):
+    """某個考試預設的開通內容：全部功能；levels 有給就只開那些等級（韓檢模考依級數：1～2 級 TOPIK I、3 級以上 TOPIK II）。"""
+    exams = _['exams']
+    e = next((x for x in exams.EXAMS if x['key'] == key), None)
+    if not e or key not in OPTIONS:
+        return None
+    lv = [n for n in (e.get('levels') or []) if not levels or n in levels]
+    feats = [f for _k, _n, fs, _d in OPTIONS[key] for f in fs]
+    if key == 'topik' and levels:
+        feats = [f for f in feats if f not in ('mock1', 'mock2')] + (['mock1'] if any(n <= 2 for n in lv) else []) + (['mock2'] if any(n >= 3 for n in lv) else [])
+    return {"on": True, "features": feats, "levels": lv}
+
+
+def access_sections(access):
+    """和審核頁同一組勾選欄位（考試、功能、等級、模考回數），給協議書頁的「AI學習系統開通」用。"""
+    exams = _['exams']
+    sections = []
+    for e in exams.EXAMS:
+        if e["key"] not in OPTIONS:
+            continue
+        entry = access.get(e["key"]) if isinstance(access.get(e["key"]), dict) else {}
+        feats = entry.get("features") or []
+        sections.append(dict(exam=e, on=bool(entry.get("on")),
+                             options=[dict(key=k, name=n, desc=d, checked=all(f in feats for f in fs)) for k, n, fs, d in OPTIONS[e["key"]]],
+                             levels=[dict(n=n, label=LEVEL_LABELS[e["key"]](n), checked=n in (entry.get("levels") or [])) for n in (e.get("levels") or [])],
+                             mock=_mock_rows(e, entry, False), mock_hint=MOCK_HINT.get(e["key"], '')))
+    return sections
+
+
+def merge_access(cur, want):
+    """把 want 的開通內容加進 cur：只加不減（已開的功能、等級、回數、期限都不會變少）。回 (新的 access, 有變動的考試代號)。"""
+    out, changed = dict(cur or {}), []
+    for k, w in want.items():
+        c = out.get(k) if isinstance(out.get(k), dict) else None
+        if not c or not c.get('on'):
+            out[k] = dict(w)
+            changed.append(k)
+            continue
+        n = dict(c)
+        n['features'] = list(dict.fromkeys((c.get('features') or []) + (w.get('features') or [])))
+        e = next(x for x in _['exams'].EXAMS if x['key'] == k)
+        both = set(c.get('levels') or []) | set(w.get('levels') or [])
+        n['levels'] = [x for x in (e.get('levels') or []) if x in both]
+        if isinstance(c.get('mock_open'), list):      # 沒有逐回設定過＝依功能全部開放，維持原樣
+            add = w.get('mock_open')
+            if not isinstance(add, list):      # 協議書沒有逐回設定：新開的模考功能整組回數都開
+                add = [t for _l, f, _lv, ids in _mock_tests(e) if f in (w.get('features') or []) and f not in (c.get('features') or []) for t in ids]
+            n['mock_open'] = list(dict.fromkeys(c['mock_open'] + add))
+        for f in ('open_from', 'course_start'):      # 開始日取較早的；原本空白＝不限，維持
+            if c.get(f) and w.get(f) and w[f] < c[f]:
+                n[f] = w[f]
+        if c.get('course_end') and w.get('course_end') and w['course_end'] > c['course_end']:      # 結束日只往後延
+            n['course_end'] = w['course_end']
+        if n != c:
+            out[k] = n
+            changed.append(k)
+    return out, changed
+
+
 def _prefill_from_purchases(student, access):
     """審核頁剛加入選課方案時：方案對應、但 AI學習系統還沒開通的考試，依預設開好（全部功能與等級，日期帶入方案）。"""
     exams = _['exams']
