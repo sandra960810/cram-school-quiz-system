@@ -116,6 +116,14 @@ def init_db():
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
                         todo += [r['id']] if table == 'agreements' else []
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_back_v1', '1')")
+        # 2026-12-26 使用者要求繳費方式「要加一個轉帳」：範本與尚未簽署的補上
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_transfer_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_transfer(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_transfer_v1', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
@@ -266,6 +274,15 @@ def with_langs(body, names):
         add = _expand('<p>各語言課程之修業期間及開課日分別約定如下：<br>' + '<br>'.join(lines) + '</p>')
         body = re.sub(r'<p[^>]*>(?:(?!</p>).)*data-label="修業開始日"(?:(?!</p>).)*</p>', lambda m: m.group(0) + add, body, count=1, flags=re.S)
     return clean(with_makeup(body))
+
+
+def with_transfer(body):
+    """繳費方式的刷卡後面加「轉帳，金額＿」；已經有的、找不到刷卡金額的不動。"""
+    body = body or ''
+    if 'data-label="轉帳金額"' in body:
+        return body
+    new, n = re.subn(r'<span[^>]*data-label="刷卡金額"[^>]*></span>', lambda m: m.group(0) + _expand('<br>[[o:check:轉帳]]轉帳，金額[[o:text:轉帳金額:6:]]'), body, count=1)
+    return clean(new) if n else body
 
 
 MK = '，補課期間：[[o:date:{0}補課開始日]]至[[o:date:{0}補課結束日]]'

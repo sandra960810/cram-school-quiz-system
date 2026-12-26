@@ -444,6 +444,11 @@ from datetime import date as _d
 pp = ag.ap.periods(_d(2027, 8, 31), _d(2031, 1, 30))
 check(len(pp) == 7 and pp[1][0] == _d(2028, 2, 29) and pp[2][0] == _d(2028, 8, 31) and pp[-1][1] == _d(2031, 1, 30) and len(ag.ap.periods(_d(2027, 1, 1), _d(2027, 6, 30))) == 1
       and ag.ap.period_labels(_d(2027, 8, 31), _d(2031, 1, 30))['共分幾期'] == '7' and not ag.ap.periods(_d(2027, 1, 1), None), '月底開始不會越算越偏；剛好 6 個月是 1 期；超過 6 期仍寫實際期數')
+old_pay = ag.clean(ag._expand('<p>[[o:check:現金]]現金，金額[[o:text:現金金額:6:]]　[[o:check:刷卡]]刷卡，金額[[o:text:刷卡金額:6:]]<br>[[o:check:銀行分期]]銀行分期</p>'))
+new_pay = ag.with_transfer(old_pay)
+ids = lambda b: [f['id'] for f in ag.fields_of(b)]
+check([f['label'] for f in ag.fields_of(new_pay)] == ['現金', '現金金額', '刷卡', '刷卡金額', '轉帳', '轉帳金額', '銀行分期'] and len(set(ids(new_pay))) == 7
+      and set(ids(old_pay)) <= set(ids(new_pay)) and ag.with_transfer(new_pay) == new_pay and '轉帳金額' in labels(j5c), '繳費方式加上轉帳：原有空格代號不變、不重複加，新協議書也有')
 tp = ag.clean(ag._expand('<p>自[[o:date:修業開始日::key=start]]至[[o:date:修業結束日::key=end]]止，開課日為[[o:date:開課日::key=start]]。</p>'))
 t2 = ag.clean(ag.with_makeup(tp))
 check(t2.count('補課期間：') == 1 and t2.index('data-label="開課日"') < t2.index('補課期間：') and ag.clean(ag.with_makeup(t2)) == t2, '已建立、尚未簽署的協議書：開課日後面補上補課期間，不重複加')
