@@ -315,6 +315,9 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
 .sm-note b { display: block; margin-bottom: 4px; }
 .sm-campus { margin: 12px 2px 0; font-size: 13.5px; color: var(--muted); }
 @media (max-width: 760px) {
+    .sm-head { gap: 6px; }
+    .sm-head h2 { font-size: 17px; }
+    .sm-head .sm-a4 { padding-left: 10px; padding-right: 10px; font-size: 14px; }
     .sm-paper { padding: 0; overflow: hidden; }
     .sm, .sm tbody { display: block; }
     .sm thead, .sm colgroup, .sm tr.wd th.dt, .sm tr.wd th.pad, .sm td.c.pad { display: none; }
