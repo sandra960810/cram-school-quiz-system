@@ -120,6 +120,12 @@
             var g = same[k];
             if (g.length > 1 && g[0].value && g.every(function (i) { return i.value === g[0].value; })) g.forEach(function (i) { i._auto = true; });
         });
+        var instalTotal = function () {
+            var num = function (key) { var i = doc.querySelector('.fi[data-key="' + key + '"]'); return i ? parseFloat(String(i.value).replace(/[,，\s]/g, '')) : NaN; };
+            var t = Math.round(num('instalpay') * num('instaln'));
+            return t > 0 ? String(t) : '';
+        };
+        doc.querySelectorAll('.fi[data-key="instalamt"]').forEach(function (i) { if (i.value && i.value.replace(/[,，\s]/g, '') === instalTotal()) i._auto = true; });
         doc.addEventListener('input', function (e) {
             touch();
             var k = e.target.dataset.key;      // 同一項資料（姓名、手機…）出現在好幾處時一起帶入
@@ -145,13 +151,9 @@
                 var any = function (sel) { return [].some.call(doc.querySelectorAll(sel), function (i) { return i.checked; }); };
                 loan.classList.toggle('xo', !any('.fi[data-label="銀行分期"], .fi[data-label="分期繳納"]') && any('.fi[data-label="現金"], .fi[data-label="刷卡"], .fi[data-label="轉帳"], .fi[data-label="一次全部繳納"]'));
             }
-            if (k === 'instalamt' || k === 'instaln') {      // 月付金＝分期金額÷期數（還沒自己填過才帶入）
-                var num = function (key) { var i = doc.querySelector('.fi[data-key="' + key + '"]'); return i ? parseFloat(String(i.value).replace(/[,，\s]/g, '')) : NaN; };
-                var a = num('instalamt'), n = num('instaln');
-                doc.querySelectorAll('.fi[data-key="instalpay"]').forEach(function (o) {
-                    if (o.value && !o._auto) return;
-                    o.value = a > 0 && n > 0 && a % n === 0 ? String(a / n) : ''; o._auto = true;      // 除不盡的留給工作人員照實際金額填
-                });
+            if (k === 'instalpay' || k === 'instaln') {      // 分期總金額＝月付金×期數（自己改過的不動；填到一半算不出來時先不動）
+                var t = instalTotal();
+                if (t) doc.querySelectorAll('.fi[data-key="instalamt"]').forEach(function (o) { if (!o.value || o._auto) { o.value = t; o._auto = true; } });
             }
         });
         return;

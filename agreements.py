@@ -239,6 +239,19 @@ def init_db():
                             d.get('v', {}).pop(f['id'], None)
                     c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_gift_after_v1', '1')")
+        # 2026-12-26 使用者要求「金額改月付金，然後下面自動帶入」：繳費方式的分期改填月付金，範本與尚未簽署的一起改
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_monthly_v1'").fetchone():
+            for r in c.execute('SELECT id, body FROM agr_templates').fetchall():
+                body = with_monthly(r['body'])
+                if body != r['body']:
+                    c.execute('UPDATE agr_templates SET body=?, updated_at=? WHERE id=?', (body, now_str(), r['id']))
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                body = with_monthly(r['body'])
+                if body != r['body']:
+                    d = data_of(r)
+                    monthly_values(fields_of(body), d.setdefault('v', {}))
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_monthly_v1', '1')")
         # 2026-12-26 使用者要求「資料保護那邊要移到下一行」：範本與尚未簽署的，甲方簽章後面的「.資料保護：」另起一行
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_privacy_line_v1'").fetchone():
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
@@ -733,6 +746,45 @@ def with_instal(body):
     return clean(new)
 
 
+def with_monthly(body):
+    """繳費方式的分期「期，金額＿」改成「期，月付金＿」，和下面分期繳納的月付金是同一項資料（空格代號不變）；已經改過的不動。"""
+    def swap(m):
+        span = m.group(1).replace('data-label="分期金額"', 'data-label="分期月付金"')
+        return '期，月付金' + re.sub(r'data-key="[^"]*"', 'data-key="instalpay"', span)
+    return re.sub(r'期，金額(<span[^>]*data-label="分期金額"[^>]*></span>)', swap, body or '', count=1)
+
+
+def _money(s):
+    try:
+        return float(re.sub(r'[,，\s元]', '', str(s or '')))
+    except ValueError:
+        return 0
+
+
+def monthly_values(fs, v):
+    """「分期金額」改成月付金時，已填的總金額留在下面的總金額，上面換成月付金；算不出整數月付金的留空。
+    原本就把月付金填在金額格的（乘上期數剛好是完成註冊金額）照留，總金額改成乘出來的。"""
+    f = {x['label']: x['id'] for x in fs}
+    top, pay, total, reg = (f.get(k) for k in ('分期月付金', '月付金', '分期總金額', '完成註冊金額'))
+    old = v.get(top)
+    if not old:
+        if v.get(pay):
+            v[top] = v[pay]
+        return
+    amt, n = _money(old), _money(v.get(f.get('分期期數')))
+    if n > 1 and amt and amt * n == _money(v.get(reg)):
+        if pay:
+            v[pay] = old
+        if total and v.get(total) in (None, '', old):
+            v[total] = str(int(amt * n))
+        return
+    if total and not v.get(total):
+        v[total] = old
+    v[top] = v.get(pay) or (str(int(amt / n)) if n and amt % n == 0 else '')
+    if pay and v[top]:
+        v[pay] = v[top]
+
+
 def with_ai_mock(body):
     """課程表「模擬考試」欄改成「AI學習系統模考」：多益、托福、雅思、日檢、韓檢模考（原本的韓檢高級、第一列自填改成日檢、韓檢），
     線上口試 20 分鐘與最後一列自填的保留。已經改過的、不是這張課程表的不動。"""
@@ -747,8 +799,8 @@ def with_ai_mock(body):
     return clean(new)
 
 
-# 同一項資料出現在兩處：填寫頁填其中一格，另一格自動帶入、可再改（agreement.js 依 data-key 同步）；月付金＝分期金額÷期數
-SAME_KEYS = {'完成註冊金額': 'total', '繳費總金額': 'total', '分期金額': 'instalamt', '分期總金額': 'instalamt', '分期期數': 'instaln', '分期幾期': 'instaln', '月付金': 'instalpay'}
+# 同一項資料出現在兩處：填寫頁填其中一格，另一格自動帶入、可再改（agreement.js 依 data-key 同步）；分期總金額＝月付金×期數
+SAME_KEYS = {'完成註冊金額': 'total', '繳費總金額': 'total', '分期月付金': 'instalpay', '分期總金額': 'instalamt', '分期期數': 'instaln', '分期幾期': 'instaln', '月付金': 'instalpay'}
 
 
 def with_total(body):

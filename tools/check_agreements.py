@@ -495,7 +495,8 @@ check(ids(mv2) == [ids(mv)[0], ids(mv)[3], ids(mv)[1], ids(mv)[2]] and '補課�
       '開課日後面的補課期間搬到堂數制課程約定那一條：空格代號（填好的日期）不變、不重複搬')
 tt = ag.clean(ag._expand('<p>[[o:text:完成註冊金額:8:]]、[[o:text:繳費總金額:7:]]、[[o:text:現金金額:6:]]</p>'))
 kk = {f['label']: f['key'] for f in ag.fields_of(row(j5c)['body'])}
-check((kk['分期金額'], kk['分期總金額'], kk['分期期數'], kk['分期幾期'], kk['月付金']) == ('instalamt', 'instalamt', 'instaln', 'instaln', 'instalpay'), '分期繳納的總金額、期數帶入繳費方式填過的，月付金另外計算')
+check((kk['分期月付金'], kk['月付金'], kk['分期期數'], kk['分期幾期'], kk['分期總金額']) == ('instalpay', 'instalpay', 'instaln', 'instaln', 'instalamt') and '分期金額' not in kk
+      and '期，月付金<span' in row(j5c)['body'], '繳費方式的分期填月付金，下面的月付金、期數帶入，總金額另外計算')
 tt2 = ag.with_total(tt)
 check([f['key'] for f in ag.fields_of(tt2)] == ['total', 'total', ''] and ids(tt2) == ids(tt) and ag.clean(tt2) == tt2 and ag.with_total(tt2) == tt2
       and [f['key'] for f in ag.fields_of(row(j5c)['body']) if f['label'] in ('完成註冊金額', '繳費總金額')] == ['total', 'total'], '完成註冊金額與繳費總金額是同一項資料，填一格另一格自動帶入')
@@ -538,6 +539,28 @@ with ag.Tx() as c_:
 check(gid not in gids_(bg).values() and '原課程結束後開啟' in og, '測試用的舊排法')
 ag.init_db()
 check(row(kg)['body'] == bg and gid not in ag.data_of(row(kg)).get('v', {}), '啟動時未簽署的協議書拿掉這一項，連同勾選的值')
+km = make('分期改月付金', '0933000013', 'km13@example.com')
+bm = row(km)['body']
+om = re.sub(r'期，月付金(<span[^>]*></span>)', lambda m: '期，金額' + m.group(1).replace('分期月付金', '分期金額').replace('instalpay', 'instalamt'), bm, count=1)
+gm = gids_(om)
+
+
+def monthly_case(**vals):
+    """舊排法（分期金額）填好的內容，經過啟動時的更新後各格的值。"""
+    with ag.Tx() as c_:
+        dm = ag.data_of(row(km)); dm['v'] = {gm[k_]: v_ for k_, v_ in vals.items()}
+        c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (om, ag.pack(dm), km))
+        c_.execute("DELETE FROM settings WHERE key='agr_monthly_v1'")
+    ag.init_db()
+    vv, now_ = ag.data_of(row(km)).get('v', {}), gids_(row(km)['body'])
+    assert row(km)['body'] == bm and now_['分期月付金'] == gm['分期金額']
+    return tuple(vv.get(now_[k_], '') for k_ in ('分期月付金', '月付金', '分期總金額'))
+
+
+check(om != bm and monthly_case(**{'分期金額': '36,000', '分期總金額': '36,000', '分期期數': '12', '月付金': '3000'}) == ('3000', '3000', '36,000'), '啟動時：原本填的總金額留在下面，上面換成月付金')
+check(monthly_case(**{'分期金額': '10000', '分期總金額': '10000', '分期期數': '12'}) == ('', '', '10000'), '除不盡的月付金留空，總金額照留')
+check(monthly_case(**{'分期金額': '3000', '分期總金額': '3000', '分期期數': '12', '月付金': '250', '完成註冊金額': '36000'}) == ('3000', '3000', '36000'), '原本就把月付金填在金額格的：照留，總金額改成乘上期數')
+check(monthly_case(**{'分期期數': '12'}) == ('', '', ''), '還沒填金額的不會多出數字')
 pt = ag.clean(ag._expand('<p>[[s:sign:立約書人簽名（甲方）::req]][[s:text:身分證統一編號:9:req,key=id_no]][[s:text:聯絡電話:9:req,key=phone]][[s:text:地址:20:req,key=address]][[s:text:法定代理人地址:20:minor]]</p>'))
 pt2 = ag.with_party_optional(pt)
 rq = {f['label']: f['req'] for f in ag.fields_of(row(j5c)['body'])}
