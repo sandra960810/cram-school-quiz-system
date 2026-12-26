@@ -25,6 +25,8 @@
 .agr .vd.auto { color: var(--muted); font-weight: normal; font-size: .9em; }
 .agr .vc { font-size: 1.15em; line-height: 1; }
 .agr .nw { white-space: nowrap; }
+.agr .rq { font-style: normal; font-size: 12px; font-weight: 700; color: var(--bad-ink); background: var(--bad-50); border-radius: 4px; padding: 1px 5px; margin-left: 4px; white-space: nowrap; }
+@media print { .agr .rq { display: none; } }
 .agr .vs { display: inline-block; min-width: 9em; min-height: 2em; border-bottom: 1px solid var(--ink); vertical-align: middle; text-align: center; color: var(--muted); font-size: .9em; }
 .agr .vs img { height: 3em; max-width: 13em; object-fit: contain; display: block; margin: 0 auto; }
 /* 填寫 */
