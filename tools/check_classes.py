@@ -2307,7 +2307,7 @@ check(_em.lower() in classes.beta_emails(), '只有擁有者能改搶先試用�
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='beta_remove', email=_em))
 check(stu.get(f'/classes/{st_id}').status_code == 404, '移出搶先試用後又看不到')
 
-print('口說線上一對一')
+print('雅思口說線上一對一')
 _sp = q1('SELECT * FROM plans WHERE name=?', (classes.SPEAKING_PLAN,))
 _ss = q1('SELECT * FROM subjects WHERE name=?', (classes.SPEAKING_GRP,))
 check(_sp and _sp['grp'] == classes.SPEAKING_GRP and _sp['active'] and '20 分鐘' in _sp['name'], '方案已建立、自成一個分類')
@@ -2315,7 +2315,7 @@ _m = body(boss.get('/admin/classes/plans'))
 check(f'<b>{classes.SPEAKING_GRP}</b>' in _m and _m.index('<b>雙修／多科</b>') < _m.index(f'<b>{classes.SPEAKING_GRP}</b>') < _m.index('<b>贈課</b>'),
       '方案頁有獨立卡片，排在雙修／多科之後')
 check(classes.SPEAKING_PLAN in body(boss.get('/admin/classes/plans', query_string=dict(grp=classes.SPEAKING_GRP))), '點進卡片看得到方案')
-check(f'data-g="{classes.SPEAKING_GRP}"' in body(boss.get('/admin/classes/learner/new')), '新增學員可以選口說線上一對一')
+check(f'data-g="{classes.SPEAKING_GRP}"' in body(boss.get('/admin/classes/learner/new')), '新增學員可以選雅思口說線上一對一')
 _eng = {r['id'] for r in q("SELECT id FROM subjects WHERE grp='英文'")}
 check(_ss['id'] not in classes.english_ids('TE全方位96堂', _eng) and not classes.english_ids(_sp['name'], {_ss['id']}),
       '英文方案不能互選一對一，一對一方案也不能上英文課')
@@ -2328,7 +2328,17 @@ with classes.Tx() as _c:
     _c.execute('UPDATE plans SET name=? WHERE id=?', ('改名測試', _sp['id']))
     classes.add_speaking_plan(_c)
     check(not _c.execute('SELECT 1 FROM plans WHERE name=?', (classes.SPEAKING_PLAN,)).fetchone(), '後台改名後不會又被加回來')
-    _c.execute('UPDATE plans SET name=? WHERE id=?', (classes.SPEAKING_PLAN, _sp['id']))
+    _og, _op = classes.SPEAKING_OLD
+    _c.execute('UPDATE plans SET name=?, grp=? WHERE id=?', (_op, _og, _sp['id']))
+    _c.execute('UPDATE subjects SET name=?, grp=? WHERE id=?', (_og, _og, _ss['id']))
+    _c.execute('UPDATE cards SET plan_name=? WHERE id=?', (_op, _k))
+    _c.execute("DELETE FROM settings WHERE key='speaking_1on1_v2'")
+    classes.add_speaking_plan(_c)
+    _p = _c.execute('SELECT name, grp FROM plans WHERE grp IN (?,?)', (_og, classes.SPEAKING_GRP)).fetchall()
+    check([tuple(x) for x in _p] == [(classes.SPEAKING_PLAN, classes.SPEAKING_GRP)]
+          and tuple(_c.execute('SELECT name, grp FROM subjects WHERE id=?', (_ss['id'],)).fetchone()) == (classes.SPEAKING_GRP,) * 2
+          and _c.execute('SELECT plan_name FROM cards WHERE id=?', (_k,)).fetchone()[0] == classes.SPEAKING_PLAN,
+          '已用舊名稱建立的科目、方案、方案卡改成有「雅思」的名稱，不會多出一筆')
 
 print('異動紀錄分類')
 check([n for _k, n, _s in classes.LOG_CATS][:7] == ['扣堂', '堂數調整', '方案', '補課', '資料異動', '狀態變更', '課程異動'], '前七類照舊系統的名稱與順序')

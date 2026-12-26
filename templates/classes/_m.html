@@ -66,7 +66,7 @@
    選了班別自動帶入該班別的期間，期間可以改成幾週／幾個月／幾天，結束日自動算、也可以直接改。
    伺服器端由 classes.plan_dates_from_form 讀同一組欄位（plan_id、start、len、unit、end）。 #}
 {% macro plan_picker(plans, today, required=True, prefix='') -%}
-{% set ns = namespace(gs=[]) %}{% for g in ['英文', '日文', '韓文', '雙修／多科', '口說線上一對一', '贈課'] + (plans|map(attribute='grp')|unique|list) %}{% if (g or '其他') not in ns.gs and plans|selectattr('grp', 'equalto', g)|list %}{% set ns.gs = ns.gs + [g or '其他'] %}{% endif %}{% endfor %}
+{% set ns = namespace(gs=[]) %}{% for g in ['英文', '日文', '韓文', '雙修／多科', '雅思口說線上一對一', '贈課'] + (plans|map(attribute='grp')|unique|list) %}{% if (g or '其他') not in ns.gs and plans|selectattr('grp', 'equalto', g)|list %}{% set ns.gs = ns.gs + [g or '其他'] %}{% endif %}{% endfor %}
 <div class="cx-picker" data-picker>
     <div class="pk-step pk-grp"><span class="cx-muted">① 選擇科目</span>
         <div class="cx-pills pk-grps">{% for g in ns.gs %}<button type="button" class="cx-pill" data-g="{{ g }}">{{ g }} <span class="n">{{ plans|selectattr('grp', 'equalto', '' if g == '其他' else g)|list|length }}</span></button>{% endfor %}</div></div>
