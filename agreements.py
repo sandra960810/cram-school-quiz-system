@@ -106,6 +106,21 @@ def init_db():
                     d.setdefault('v', {}).update(new)
                     c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_day_v1', '1')")
+        # 2026-12-26 使用者要求補課期間放回開課日後面：範本與尚未簽署的補上空格
+        todo = []
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_makeup_back_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = clean(with_makeup(r['body']))
+                    if body != clean(r['body']):
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+                        todo += [r['id']] if table == 'agreements' else []
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_back_v1', '1')")
+    for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
+        try:
+            _fill_makeup(aid)
+        except Exception:
+            log_err(aid)
 
 
 # ---------------------------------------------------------------------------
@@ -246,11 +261,28 @@ def with_langs(body, names):
     """雙修：「修業期間」下面加一段各語言分開寫的期間與開課日（2026-12-26 使用者要求）；names＝{語言: 課程名稱}，空的＝拿掉這一段。"""
     body = LANG_P.sub('', body or '')
     if names:
-        lines = [f'{g}課程' + (f'（{htmllib.escape(re.sub(r"[][]", "", n))}）' if g not in n else '') + f'：自中華民國[[o:date:{g}修業開始日]]至[[o:date:{g}修業結束日]]止，開課日為[[o:date:{g}開課日]]' + '。'
+        lines = [f'{g}課程' + (f'（{htmllib.escape(re.sub(r"[][]", "", n))}）' if g not in n else '') + f'：自中華民國[[o:date:{g}修業開始日]]至[[o:date:{g}修業結束日]]止，開課日為[[o:date:{g}開課日]]' + MK.format(g) + '。'
                  for g, n in names.items()]
         add = _expand('<p>各語言課程之修業期間及開課日分別約定如下：<br>' + '<br>'.join(lines) + '</p>')
         body = re.sub(r'<p[^>]*>(?:(?!</p>).)*data-label="修業開始日"(?:(?!</p>).)*</p>', lambda m: m.group(0) + add, body, count=1, flags=re.S)
-    return clean(body)
+    return clean(with_makeup(body))
+
+
+MK = '，補課期間：[[o:date:{0}補課開始日]]至[[o:date:{0}補課結束日]]'
+_MK_GEN = re.compile(r'，補課期間：<span[^>]*data-label="補課開始日"[^>]*></span>至<span[^>]*data-label="補課結束日"[^>]*></span>')
+
+
+def with_makeup(body):
+    """補課期間寫在開課日後面（2026-12-26 使用者要求「剛剛拉掉的補課期間要在開課日期後面，自動帶入、但還是要可以自己改」）。
+    雙修寫在各語言那一行，整份的那一行就不寫（避免兩處不一致）；已經有的不動。"""
+    body = body or ''
+    langs = [g for g in ap.LANGS if f'data-label="{g}開課日"' in body]
+    if langs:
+        body = _MK_GEN.sub('', body)
+    for g in langs or ['']:
+        if f'data-label="{g}補課開始日"' not in body:
+            body = re.sub(rf'<span[^>]*data-label="{g}開課日"[^>]*></span>', lambda m: m.group(0) + _expand(MK.format(g)), body, count=1)
+    return body
 
 
 _RENUM = (('4.堂數制方案-英文課程', '3.'), ('6.本中心提供日韓文雲端課程', '4.'), ('7.若學員需指定補課教師', '5.'), ('8.依人事行政局公告', '6.'), ('9.如遇教師請假', '7.'))
@@ -263,6 +295,29 @@ def _drop_makeup(body):
         for a, b in _RENUM:
             new = new.replace('<p class="li">' + a, '<p class="li">' + b + a.split('.', 1)[1], 1)
     return new if n else body
+
+
+def log_err(aid):
+    import logging
+    logging.getLogger(__name__).exception('協議書 %s 帶入補課期間失敗', aid)
+
+
+def _fill_makeup(aid):
+    with Tx() as c:
+        a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
+        p = a and a['plan_id'] and c.execute('SELECT * FROM plans WHERE id=?', (a['plan_id'],)).fetchone()
+        if not p:
+            return
+        d, fs = data_of(a), fields_of(a['body'])
+        v = d.setdefault('v', {})
+        t = ap.terms(fs, v, _load(a['plan_opt']))
+        if not t['start']:
+            return
+        put = ap.auto_labels(p, t)
+        new = {f['id']: put[f['label']] for f in fs if put.get(f['label']) and not v.get(f['id'])}
+        if new:
+            v.update(new)
+            c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
 
 
 def fields_of(body):
@@ -799,6 +854,9 @@ def _plan_action(a, act):
     admin.log_action('協議書：選擇方案', f"{a['name']}：{p['name']}")
     if act == 'plan':
         flash('已將班別、期間與堂數帶入協議書，請核對下方內容，需要時可直接修改', 'ok')
+        n = len(ap.periods(start, end or cls.plan_end(start, p['months'], p['days'])))
+        if n > ap.PERIOD_MAX:
+            flash(f'修業期間共 {n} 期，協議書的表格只有 {ap.PERIOD_MAX} 期，第 {ap.PERIOD_MAX + 1} 期起請另外註明', 'warn')
     else:
         _flash_record(record(aid) if a['learner_id'] else ('none', '已選擇班別，歸入學員後自動錄入'))
     return back
@@ -866,6 +924,7 @@ def agreement_save(aid):
         have = {f['id'] for f in fields_of(body)}
         data['v'] = {k: x for k, x in v.items() if k in have}
         signed = a['status'] == 'signed'
+        moved = {} if signed else _follow_makeup(c, a, body, was, data['v'])
         diff = [f for f in fields_of(body) if (was.get(f['id']) or '') != (data['v'].get(f['id']) or '')]
         if signed and not diff and body == a['body']:
             return jsonify(ok=True, rev=a['rev'], msg='內容沒有變動')
@@ -883,10 +942,33 @@ def agreement_save(aid):
                 log(c, a['learner_id'], '協議書', f"簽署後修改「{a['title']}」：{what}")
     admin.log_action('協議書：' + ('簽署後修改' if signed else '修改內文' if 'body' in raw else '填寫'), f"{a['name']}：{a['title']}" + (f'（{what}）' if signed else ''))
     if not signed:
-        return jsonify(ok=True, rev=a['rev'] + 1)
+        return jsonify(ok=True, rev=a['rev'] + 1, **(dict(set=moved, msg='已儲存，補課期間與各期課程期間已依新的期間重新帶入，可再修改') if moved else {}))
     # 已錄入過的才跟著更新；還沒錄入的由工作人員在「方案」區塊確認後錄入
     got = record(aid) if _load(a['plan_rec']) else ('none', '')
     return jsonify(ok=True, rev=a['rev'] + 1, msg='已儲存，原簽署版本已留存' + ('；' + got[1] if got[1] else ''))
+
+
+def _follow_makeup(c, a, body, was, v):
+    """改了修業期間、補課期間還是系統帶入的那一組（沒有自己改過）：跟著重新計算。回 {空格代號: 新日期}。"""
+    p = a['plan_id'] and c.execute('SELECT * FROM plans WHERE id=?', (a['plan_id'],)).fetchone()
+    if not p:
+        return {}
+    fs, opt = fields_of(body), _load(a['plan_opt'])
+    t0, t1 = ap.terms(fs, was, opt), ap.terms(fs, v, opt)
+    same = lambda t: (t['start'], t['end'], t.get('langs'))
+    if same(t0) == same(t1) or not (t0['start'] and t1['start']):
+        return {}
+    try:
+        old, new = ap.auto_labels(p, t0), ap.auto_labels(p, t1)
+    except Exception:
+        log_err(a['id'])
+        return {}
+    out = {f['id']: new[f['label']] for f in fs if f['label'] in new and (v.get(f['id']) or '') == (was.get(f['id']) or '') == old[f['label']] != new[f['label']]}
+    if t1.get('langs'):      # 雙修改了某個語言的期間：整份的修業期間（最早開始日～最晚結束日）跟著更新
+        out.update({f['id']: t1[f['key']] for f in fs if f['t'] == 'date' and f['key'] in ('start', 'end') and f['who'] == 'o'
+                    and (v.get(f['id']) or '') == (was.get(f['id']) or '') == t0[f['key']] != t1[f['key']] and t1[f['key']]})
+    v.update(out)
+    return out
 
 
 def _payload():

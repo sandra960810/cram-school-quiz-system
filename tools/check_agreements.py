@@ -11,6 +11,7 @@ import io
 import json
 import os
 import shutil
+import re
 import sys
 import tempfile
 import time
@@ -316,7 +317,8 @@ check(x['韓文1級 共幾堂'] == '80' and x['韓文3級 權限'] == '1' and x[
 act(j1, action='plan', plan_id=P1['id'], start='2027-01-01')
 x = labels(j1)
 check(x['韓文1級 共幾堂'] == x['全方位課程 權限'] == '' and x['日文N5 共幾堂'] == x['日文N4 共幾堂'] == '60' and x['課程科目內容／課程名稱'] == 'N5-N4'
-      and x['修業結束日'] == '2027-07-31' and x['課程期限（月）'] == '7' and '日韓文補課結束日' not in x and '補課期間：' not in row(j1)['body'], '換班別：舊的清掉，期間、堂數帶入；協議書不再有補課期間兩行')
+      and x['修業結束日'] == '2027-07-31' and x['課程期限（月）'] == '7' and '日韓文補課結束日' not in x and row(j1)['body'].count('補課期間：') == 1
+      and (x['補課開始日'], x['補課結束日']) == ('2027-08-01', '2027-10-31'), f"換班別：舊的清掉，期間、堂數帶入；補課期間只寫在開課日後面並自動帶入 {x.get('補課開始日')} {x.get('補課結束日')}")
 check(classes.q1('SELECT COUNT(*) n FROM cards WHERE learner_id<0')['n'] == 0, '試算不留下資料')
 check(put(j1, **{'日文N4 共幾堂': '40', '修業結束日': '2027-08-15', '開課日': '2027-01-09', '贈送課程內容': '雲端課程', '贈送課程堂數': '6', '學員編號': 'T900'}), '帶入後仍可修改')
 h = amy.get(f'{P}/{j1}').get_data(as_text=True)
@@ -408,6 +410,43 @@ check((x['英文修業開始日'], x['英文修業結束日'], x['韓文修業�
       and (x['修業開始日'], x['修業結束日']) == ('2027-01-12', '2028-02-29') and (x['全方位課程 月數'], x['韓文1級 月數']) == ('3', '12'), f"各語言的期間、開課日、月數分開帶入 {x['韓文修業結束日']}")
 h = amy.get(f'{P}/{j5}').get_data(as_text=True)
 check('英文期間' in h and '2027-03-01 ～ 2028-02-29' in h, '將錄入的內容依語言列出')
+mk5 = (x.get('英文補課開始日'), x.get('英文補課結束日'), x.get('韓文補課開始日'), x.get('韓文補課結束日'))
+check('補課開始日' not in x and mk5[0] == '2027-04-12' and mk5[1] > mk5[0] and mk5[2] == '2028-03-01' and mk5[3] > mk5[2], f'雙修：各語言的補課期間寫在開課日後面並自動帶入 {mk5}')
+who5b = ('錄入戊二', '0922000055', 'in5b@example.com')
+j5b = make(*who5b)
+act(j5b, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+put(j5b, **{'韓文補課結束日': '2028-12-31'})
+act(j5b, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+x = labels(j5b)
+check(x['韓文補課結束日'] == '2028-12-31' and x['英文補課結束日'] == mk5[1], '同一個班別重新帶入：自己改過的補課期間保留')
+r5 = save(amy, j5b, rev=row(j5b)['rev'], values={f['id']: '2027-05-11' for f in ag.fields_of(row(j5b)['body']) if f['label'] == '英文修業結束日'}).json
+x = labels(j5b)
+check(x['英文補課開始日'] == '2027-05-12' and x['英文補課結束日'] > mk5[1] and x['韓文補課結束日'] == '2028-12-31' and len(r5.get('set', {})) == 2,
+      f"改修業期間：系統帶入的補課期間跟著重算、自己改過的不動 {x['英文補課開始日']} {x['英文補課結束日']}")
+check(x['修業結束日'] == '2028-02-29' and x['第1期結束日'] == '2027-07-11' and x['共分幾期'] == '3', f"雙修：各期依最早開始日到最晚結束日 {x['共分幾期']} {x['第1期結束日']}")
+check(sign(j5b, *who5b), '雙修學生簽署')
+mk = {c['groups'][0]['key']: c['makeup_until'] for c in cards(classes.q1("SELECT id FROM learners WHERE email='in5b@example.com'")['id'])}
+check(mk == {'英文': x['英文補課結束日'], '韓文': '2028-12-31'}, f'錄入時補課期限以協議書填的為準 {mk}')
+who5c = ('錄入戊三', '0922000056', 'in5c@example.com')
+j5c = make(*who5c)
+act(j5c, action='plan', plan_id=P1['id'], start='2027-01-01')
+put(j5c, **{'補課開始日': '', '補課結束日': ''})
+ag._fill_makeup(j5c)
+x = labels(j5c)
+check((x['補課開始日'], x['補課結束日']) == ('2027-08-01', '2027-10-31'), '已選班別、尚未簽署的協議書：空白的補課期間補上系統算好的')
+check((x['共分幾期'], x['第1期開始日'], x['第1期結束日'], x['第2期開始日'], x['第2期結束日'], x['第3期開始日'], x['第1期學費']) == ('2', '2027-01-01', '2027-06-30', '2027-07-01', '2027-07-31', '', ''),
+      f"各期課程期間依 6 個月一期帶入，學費不帶 {x['共分幾期']} {x['第2期結束日']}")
+put(j5c, **{'第1期學費': '30000', '第2期結束日': '2027-07-20'})
+put(j5c, **{'修業結束日': '2028-02-15'})
+x = labels(j5c)
+check((x['共分幾期'], x['第2期結束日'], x['第3期開始日'], x['第3期結束日'], x['第1期學費']) == ('3', '2027-07-20', '2028-01-01', '2028-02-15', '30000'), f"改修業期間：各期跟著重算，自己改過的日期與學費不動 {x['第3期結束日']}")
+from datetime import date as _d
+pp = ag.ap.periods(_d(2027, 8, 31), _d(2031, 1, 30))
+check(len(pp) == 7 and pp[1][0] == _d(2028, 2, 29) and pp[2][0] == _d(2028, 8, 31) and pp[-1][1] == _d(2031, 1, 30) and len(ag.ap.periods(_d(2027, 1, 1), _d(2027, 6, 30))) == 1
+      and ag.ap.period_labels(_d(2027, 8, 31), _d(2031, 1, 30))['共分幾期'] == '7' and not ag.ap.periods(_d(2027, 1, 1), None), '月底開始不會越算越偏；剛好 6 個月是 1 期；超過 6 期仍寫實際期數')
+tp = ag.clean(ag._expand('<p>自[[o:date:修業開始日::key=start]]至[[o:date:修業結束日::key=end]]止，開課日為[[o:date:開課日::key=start]]。</p>'))
+t2 = ag.clean(ag.with_makeup(tp))
+check(t2.count('補課期間：') == 1 and t2.index('data-label="開課日"') < t2.index('補課期間：') and ag.clean(ag.with_makeup(t2)) == t2, '已建立、尚未簽署的協議書：開課日後面補上補課期間，不重複加')
 act(j5, action='plan', plan_id=P1['id'], start='2027-01-01')
 check('韓文修業開始日' not in labels(j5) and '各語言課程' not in row(j5)['body'], '換成單一語言的班別時拿掉各語言那一段')
 act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
@@ -433,7 +472,9 @@ check(s7 == {'英文': '2027-01-01', '韓文': '2027-02-01'}, f'已簽署的補�
 nm = {classes.q1('SELECT name FROM plans WHERE id=?', (i,))['name'] for i in ag.ap.plan_langs()}
 check('TE全方位192+KOR1-3' in nm and 'KOR2+3級' not in nm and 'N5-N4' not in nm, '只贈送另一語言發音課的班別不算雙修')
 both = ag.with_langs(row(j6)['body'], {'日文': 'N5', '韓文': '1級'})
-check('日文修業開始日' in both and ag.with_langs(both, {}) == ag.clean(row(j6)['body']), '拿掉各語言那一段後內文還原')
+noid = lambda b: re.sub(r' data-f="[^"]*"', '', b)
+check('日文修業開始日' in both and 'data-label="補課開始日"' not in both and both.count('補課期間：') == 2
+      and noid(ag.with_langs(both, {})) == noid(ag.clean(row(j6)['body'])), '雙修：補課期間寫在各語言那一行、整份的不寫；拿掉各語言那一段後內文還原')
 old_seed = ag.clean(ag._expand('<p class="li">2.x</p><p class="li">3.補課期間：[[o:date:日韓文補課開始日]]~[[o:date:日韓文補課結束日]]。</p><p class="li">4.堂數制方案-英文課程y</p>'
                                '<p class="li">5.補課期間：[[o:date:英文補課開始日]] 至 [[o:date:英文補課結束日]]。</p><p class="li">6.本中心提供日韓文雲端課程z</p><p class="li">9.如遇教師請假</p>'))
 check(ag._drop_makeup(old_seed) == '<p class="li">2.x</p><p class="li">3.堂數制方案-英文課程y</p><p class="li">4.本中心提供日韓文雲端課程z</p><p class="li">7.如遇教師請假</p>', '已建立、尚未簽署的協議書：拿掉兩行補課期間並重新編號')

@@ -71,7 +71,7 @@ def terms(fs, v, opt=None):
         end = max(x['end'] for x in langs.values()) if all(x['end'] for x in langs.values()) else ''
     return dict(start=start, end=end, open=open_day, lessons=lessons, **(dict(langs=langs) if langs else {}),
                 gift=num(by.get('贈送課程堂數')) or 0, gift_for=gift_for, gift_cloud='雲端' in gift_for,
-                makeup={k: d for k, d in ((k, iso(cls.pdate(by.get(k + '補課結束日')))) for k in ('日韓文', '日文', '韓文', '英文')) if d})
+                makeup={k: d for k, d in ((k, iso(cls.pdate(by.get(k + '補課結束日')))) for k in MK_KEYS) if d})
 
 
 def span(t, g):
@@ -213,15 +213,16 @@ def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
     for k in rows_of(plan):
         put[f'{k} 月數'] = str(each.get(row_lang(k), months) or '')
     put['課程期限（月）'] = str(months or '')
-    mk = {}      # 各語言的（補課開始日, 補課結束日）；日文、韓文合寫一欄，期間不同時從最早到最晚，各自的期限寫在各語言那一行
-    for x in auto_cards(plan['id'], start, end, langs):
-        last = langs[x['grp']][1] if x['grp'] in langs else end
-        if x['until'] and last and x['until'] > last.isoformat():
-            for g in {'英文'} if x['grp'] == '英文' else {'日韓文', x['grp']}:
-                a, b = mk.get(g, ('9', ''))
-                mk[g] = (min(a, (last + timedelta(days=1)).isoformat()), max(b, x['until']))
-    for g in ('日韓文', '日文', '韓文', '英文'):
-        put[f'{g}補課開始日'], put[f'{g}補課結束日'] = mk.get(g, ('', ''))
+    mk = dict(makeup_spans(plan, start, end, langs), **period_labels(start, end))
+    # 同一個班別重新帶入：工作人員自己改過的補課期間保留（和原本自動算的不一樣＝改過）
+    was, now = {}, {f['label']: v.get(f['id']) or '' for f in reversed(fs)}
+    if old and old['id'] == plan['id']:
+        t0 = terms(fs, v)
+        if t0['start']:
+            was = auto_labels(old, t0)
+    for k, d in mk.items():
+        if not (was and now.get(k) and now[k] != was.get(k, '')):
+            put[k] = d
     for f in fs:
         if f['who'] != 'o':
             continue
@@ -232,6 +233,62 @@ def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
         elif f['label'] in put:
             v[f['id']] = put[f['label']]
     return v
+
+
+MK_KEYS = ('', '日韓文', '日文', '韓文', '英文')      # ''＝單一語言寫在開課日後面的那一組
+
+
+def makeup_spans(plan, start, end, langs=None):
+    """系統依方案算好的補課期間 {空格名稱: 日期}。日文、韓文合寫一欄時從最早到最晚；算時間的方案沒有補課期間＝空白。"""
+    langs = langs or {}
+    end = end or (None if langs else cls.plan_end(start, plan['months'], plan['days']))
+    mk = {}
+    for x in auto_cards(plan['id'], start, end, langs):
+        last = langs[x['grp']][1] if x['grp'] in langs else end
+        if x['until'] and last and x['until'] > last.isoformat():
+            for g in {'', '英文'} if x['grp'] == '英文' else {'', '日韓文', x['grp']}:
+                a, b = mk.get(g, ('9', ''))
+                mk[g] = (min(a, (last + timedelta(days=1)).isoformat()), max(b, x['until']))
+    out = {}
+    for g in MK_KEYS:
+        out[f'{g}補課開始日'], out[f'{g}補課結束日'] = mk.get(g, ('', ''))
+    return out
+
+
+PERIOD_MONTHS, PERIOD_MAX = 6, 6      # 教育局規定 6 個月為 1 期；協議書的表格有 6 期
+
+
+def periods(start, end):
+    """修業期間每 6 個月切一期：[(開始日, 結束日)]，最後一期到修業結束日。每期都從開始日起算，月底才不會越算越偏。"""
+    out = []
+    while start and end and len(out) < 60:
+        a = cls.add_months(start, PERIOD_MONTHS * len(out))
+        if a > end:
+            break
+        out.append((a, min(cls.add_months(start, PERIOD_MONTHS * (len(out) + 1)) - timedelta(days=1), end)))
+    return out
+
+
+def period_labels(start, end):
+    """各期課程期間與「共分幾期」（2026-12-26 使用者要求「自動用教育局的規定 6 個月為一期，依照學生上課的時間填，金額我們自己」）。
+    學費、時數不帶；沒用到的期清空；超過 6 期時表格只寫得下前 6 期。"""
+    ps = periods(start, end)
+    out = {'共分幾期': str(len(ps)) if ps else ''}
+    for i in range(PERIOD_MAX):
+        a, b = ps[i] if i < len(ps) else (None, None)
+        out[f'第{i + 1}期開始日'], out[f'第{i + 1}期結束日'] = (a.isoformat(), b.isoformat()) if a else ('', '')
+    return out
+
+
+def auto_labels(plan, t):
+    """依協議書現在寫的期間，系統會自動帶入的空格（補課期間、各期課程期間）。"""
+    return dict(makeup_labels(plan, t), **period_labels(cls.pdate(t['start']), cls.pdate(t['end'])))
+
+
+def makeup_labels(plan, t):
+    """依協議書現在寫的期間（terms 的結果）算補課期間。"""
+    langs = {g: (cls.pdate(x['start']), cls.pdate(x['end'])) for g, x in t.get('langs', {}).items()}
+    return makeup_spans(plan, cls.pdate(t['start']), cls.pdate(t['end']), langs)
 
 
 # ---- 協議書 → 學員的方案 ----
@@ -306,7 +363,7 @@ def apply(c, lid, ids, t, by, old=None):
         if old is not None and old['makeup'].get(g) == d:
             continue
         for x in _cards(c, lid, min(ids)):
-            mine = lang[x['id']] == g or (g == '日韓文' and lang[x['id']] != '英文' and lang[x['id']] not in t['makeup'])
+            mine = (lang[x['id']] == g if g else lang[x['id']] not in t['makeup']) or (g == '日韓文' and lang[x['id']] != '英文' and lang[x['id']] not in t['makeup'])
             if x['id'] in ids and mine and x['end_date'] and x['until'] != d:
                 if d < x['end_date']:
                     warn.append(f'協議書的{g}補課結束日早於方案結束日，補課期限未套用')
@@ -338,5 +395,5 @@ def summary(t):
     if t['gift']:
         out.append(('贈課', f"{t['gift_for'] or '同方案科目'} {t['gift']} 堂"))
     if t['makeup']:
-        out.append(('補課至', '、'.join(f'{g} {d}' for g, d in t['makeup'].items())))
+        out.append(('補課至', '、'.join(f'{g} {d}'.strip() for g, d in t['makeup'].items())))
     return out

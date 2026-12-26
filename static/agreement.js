@@ -31,7 +31,10 @@
         }).catch(function () { return {ok: false, msg: '網路中斷，尚未儲存，請再試一次'}; }).then(function (d) {
             saving = null;
             if (!d.ok) { dirty = true; say(d.msg, true); return false; }
-            rev = d.rev; if (!dirty) say(d.msg || '已儲存'); refresh(); return true;
+            rev = d.rev; if (!dirty) say(d.msg || '已儲存');
+            // 伺服器跟著期間重新帶入的空格（補課期間）：畫面一起更新，下次儲存才不會把舊的送回去
+            Object.keys(d.set || {}).forEach(function (k) { doc.querySelectorAll('.fi').forEach(function (i) { if (i.dataset.f === k) i.value = d.set[k]; }); });
+            refresh(); return true;
         });
         return saving;
     }
