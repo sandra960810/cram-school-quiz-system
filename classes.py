@@ -296,6 +296,7 @@ def init_db():
             c.execute('ALTER TABLE attendance ADD COLUMN absent_at TEXT')
         if not c.execute('SELECT 1 FROM subjects LIMIT 1').fetchone():
             seed(c)
+        add_speaking_plan(c)
         c.commit()
         c.close()
 
@@ -337,6 +338,27 @@ def seed(c):
                   (co['name'], sid[co['subject']], tid.get(co.get('teacher')), co['weekday'], co['start'], co['end'],
                    co.get('deduct', 1), co.get('level', ''), json.dumps(co.get('modes', []), ensure_ascii=False),
                    co.get('start_date') or None, co.get('end_date') or None, co.get('note', ''), co.get('tag', ''), 1, now_str()))
+
+
+# 口說線上一對一（2026-12-26 使用者要求「方案這邊單獨加一個口說線上一對一20分鐘」）：自成一個分類與科目，不歸在英文，
+# 否則英文多益方案會互選到一對一、買一對一的人也能去上全部英文課（english_ids）。
+SPEAKING_GRP = '口說線上一對一'
+SPEAKING_PLAN = '口說線上一對一 20 分鐘'
+
+
+def add_speaking_plan(c):
+    """已上線的資料庫不會再匯入種子檔，所以啟動時補建一次；之後在後台改名、停用都不會再被加回來。
+    堂數先放 1 堂（一次 20 分鐘）、不設期限，由工作人員在方案頁調整。"""
+    if c.execute("SELECT 1 FROM settings WHERE key='speaking_1on1_v1'").fetchone():
+        return
+    n = c.execute('SELECT COALESCE(MAX(sort),0)+1 n FROM subjects WHERE sort<999').fetchone()['n']
+    c.execute('INSERT OR IGNORE INTO subjects (name, grp, sort, active) VALUES (?,?,?,1)', (SPEAKING_GRP, SPEAKING_GRP, n))
+    sid = c.execute('SELECT id FROM subjects WHERE name=?', (SPEAKING_GRP,)).fetchone()['id']
+    cur = c.execute('INSERT OR IGNORE INTO plans (name, grp, note, months, days, active, updated_at) VALUES (?,?,?,0,0,1,?)',
+                    (SPEAKING_PLAN, SPEAKING_GRP, '線上一對一口說，每堂 20 分鐘', now_str()))
+    if cur.rowcount:
+        c.execute('INSERT INTO plan_subjects VALUES (?,?,1)', (cur.lastrowid, sid))
+    c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('speaking_1on1_v1', '1')")
 
 
 def q(sql, args=()):
@@ -6008,7 +6030,7 @@ def _send_video(v):
 # ---------------------------------------------------------------------------
 
 # 科目分類的顯示順序（後台選班別、學生選課共用）
-SUBJECT_GROUP_ORDER = ['英文', '日文', '韓文', '雙修／多科', '雲端', '贈課']
+SUBJECT_GROUP_ORDER = ['英文', '日文', '韓文', '雙修／多科', SPEAKING_GRP, '雲端', '贈課']
 OTHER_GRP = '其他'       # 沒填分類的方案在方案建立頁歸在這一張卡片
 
 
