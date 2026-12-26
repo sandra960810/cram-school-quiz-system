@@ -36,6 +36,8 @@
         var fd = new FormData(); fd.append('csrf', doc.dataset.csrf); fd.append('payload', JSON.stringify(payload()));
         dirty = false; say('儲存中…');
         saving = fetch(doc.dataset.save, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function (r) {
+            // 網站正在更新重啟（502、503）當成暫時連不上：不要叫使用者重新整理，自動儲存會再試
+            if (r.status >= 502 && r.status <= 504) return {ok: false, net: true, msg: AUTO ? '網站更新中，尚未儲存，稍後會自動再存一次' : '網站更新中，尚未儲存，請稍候一分鐘再按儲存，不要重新整理'};
             return r.json().catch(function () { return {ok: false, msg: '儲存失敗，請重新整理頁面（登入可能已過期）'}; });
         }).catch(function () { return {ok: false, net: true, msg: AUTO ? '網路中斷，尚未儲存，連上後會自動再存一次' : '網路中斷，尚未儲存，請再試一次'}; }).then(function (d) {
             saving = null;
