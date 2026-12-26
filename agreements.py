@@ -148,6 +148,14 @@ def init_db():
                 if body != r['body']:
                     c.execute('UPDATE agreements SET body=?, rev=rev+1 WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_clause_v1', '1')")
+        # 2026-12-26 使用者要求補課期間「放在這裡」（堂數制課程約定那一條）：範本與尚未簽署的，開課日後面那一組連同日期搬過去
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_makeup_clause_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = clean(with_makeup(r['body']))
+                    if body != clean(r['body']):
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_clause_v1', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
@@ -293,7 +301,7 @@ def with_langs(body, names):
     """雙修：「修業期間」下面加一段各語言分開寫的期間與開課日（2026-12-26 使用者要求）；names＝{語言: 課程名稱}，空的＝拿掉這一段。"""
     body = LANG_P.sub('', body or '')
     if names:
-        lines = [f'{g}課程' + (f'（{htmllib.escape(re.sub(r"[][]", "", n))}）' if g not in n else '') + f'：自中華民國[[o:date:{g}修業開始日]]至[[o:date:{g}修業結束日]]止，開課日為[[o:date:{g}開課日]]' + MK.format(g) + '。'
+        lines = [f'{g}課程' + (f'（{htmllib.escape(re.sub(r"[][]", "", n))}）' if g not in n else '') + f'：自中華民國[[o:date:{g}修業開始日]]至[[o:date:{g}修業結束日]]止，開課日為[[o:date:{g}開課日]]' + '。'
                  for g, n in names.items()]
         add = _expand('<p>各語言課程之修業期間及開課日分別約定如下：<br>' + '<br>'.join(lines) + '</p>')
         body = re.sub(r'<p[^>]*>(?:(?!</p>).)*data-label="修業開始日"(?:(?!</p>).)*</p>', lambda m: m.group(0) + add, body, count=1, flags=re.S)
@@ -361,19 +369,31 @@ def with_ai_mock(body):
 
 
 MK = '，補課期間：[[o:date:{0}補課開始日]]至[[o:date:{0}補課結束日]]'
-_MK_GEN = re.compile(r'，補課期間：<span[^>]*data-label="補課開始日"[^>]*></span>至<span[^>]*data-label="補課結束日"[^>]*></span>')
+_SPAN = r'<span[^>]*data-label="{}"[^>]*></span>'
 
 
 def with_makeup(body):
-    """補課期間寫在開課日後面（2026-12-26 使用者要求「剛剛拉掉的補課期間要在開課日期後面，自動帶入、但還是要可以自己改」）。
-    雙修寫在各語言那一行，整份的那一行就不寫（避免兩處不一致）；已經有的不動。"""
+    """補課期間的起訖日寫在約定事項「堂數制課程約定」的「補課期限＿個月內」後面（2026-12-26 使用者先要求放在開課日後面，
+    看過後改成「放在這裡」）；雙修寫在各語言那一行。原本在開課日後面的那一組連同填好的日期搬過去；
+    範本沒有那一條時才寫在開課日後面。已經在位置上的不動。"""
     body = body or ''
     langs = [g for g in ap.LANGS if f'data-label="{g}開課日"' in body]
-    if langs:
-        body = _MK_GEN.sub('', body)
+    if langs:      # 雙修：整份的那一組不寫
+        body = re.sub('，補課期間：' + _SPAN.format('補課開始日') + '至' + _SPAN.format('補課結束日'), '', body)
+        body = re.sub('（' + _SPAN.format('補課開始日') + '至' + _SPAN.format('補課結束日') + '）', '', body)
     for g in langs or ['']:
-        if f'data-label="{g}補課開始日"' not in body:
-            body = re.sub(rf'<span[^>]*data-label="{g}開課日"[^>]*></span>', lambda m: m.group(0) + _expand(MK.format(g)), body, count=1)
+        slot = re.search('(' + _SPAN.format(g + '補課期限（月）') + '個月內?)(?!（)', body)
+        old = re.search('，補課期間：(' + _SPAN.format(g + '補課開始日') + ')至(' + _SPAN.format(g + '補課結束日') + ')', body)
+        if slot and old:
+            a, b = old.group(1), old.group(2)
+            body = body.replace(old.group(0), '', 1)
+            body = body.replace(slot.group(1), f'{slot.group(1)}（{a}至{b}）', 1)
+        elif f'data-label="{g}補課開始日"' in body:
+            continue
+        elif slot:
+            body = body.replace(slot.group(1), slot.group(1) + _expand(f'（[[o:date:{g}補課開始日]]至[[o:date:{g}補課結束日]]）'), 1)
+        else:
+            body = re.sub(_SPAN.format(g + '開課日'), lambda m: m.group(0) + _expand(MK.format(g)), body, count=1)
     return body
 
 
