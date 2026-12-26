@@ -1157,7 +1157,7 @@ r = ''.join(body(amy.get(f"/admin/classes/cloud?series={x['series_id']}")) for x
 check('開場白' in r and '上傳的影片' in r and '雲端課程' in r, '後台列出影片，分頁有「雲端課程」')
 check(amy.get(f"/admin/classes/cloud/{v2['id']}/file").status_code == 200, '工作人員可以預覽上傳的影片')
 r = stu.get(f'/classes/{st_id}/cloud')
-check(r.status_code == 200 and '開場白' in body(r) and '未包含雲端課程' not in body(r), '方案沒有勾「可看雲端課程」也看得到影片清單')
+check(r.status_code == 200 and '開場白' in body(r) and '未包含雲端課程' not in body(r), '方案沒有勾「可看雲端課程」也看得到方案買的科目')
 check(stu.get(f"/classes/{st_id}/cloud/{v1['id']}").status_code == 200, '方案沒有勾「可看雲端課程」也能開影片頁（觀看時扣堂）')
 # 依檔名判斷科目與第幾回
 subs_ = [dict(id=1, name='N4 進階一'), dict(id=2, name='N4 進階二'), dict(id=3, name='TOEIC Listening')]
@@ -1316,8 +1316,38 @@ _nm = [n for n in re.findall(r'<b class="lb-t" title="([^"]*)"', _lb) if '課.pd
 check(list(dict.fromkeys(n.split(' 第')[0] for n in _nm)) == _want and _nm[:2] == ['日語發音 第2課.pdf', '日語發音 第10課.pdf'], '講義庫：和課程同樣順序，同一門課放一起，第 2 單元在第 10 單元前面')
 check(all(x in _lb for x in ('data-f="cat"', 'data-f="lv"', 'data-f="tch"', 'data-f="co"', 'data-f="ext"')) and 'data-f="co"' not in _hm
       and '<option>Hiroshi</option>' in _hm and '<option>Hiroshi老師</option>' not in _hm and '日文 N3' in _hm, '可依分類、程度、老師篩選，講義庫多課程、檔案種類；同一位老師只列一次')
-_st = [t for t in re.findall(r'<b class="cc-t">([^<]*)', body(stu.get(f'/classes/{st_id}/cloud'))) if t in _want]
+_st = [t for t in re.findall(r'<b class="cc-t">([^<]*)', body(anon.get('/classes/1/cloud'))) if t in _want]
 check(list(dict.fromkeys(_st)) == _want, '學生端課程卡片也是同樣順序')
+# 只看得到方案買的科目與級數（2026-12-26 使用者要求：只買韓文 1、2 級的學生只能看到韓文 1、2 級的影片）
+with classes.Tx() as c:
+    _k = {n: c.execute('SELECT id FROM subjects WHERE name=?', (n,)).fetchone()['id'] for n in ('韓語發音', '韓文初級班(1級)', '韓文初級班(2級)', '韓文中級班(3級)')}
+    _kid = {}
+    for _n, _s in _k.items():
+        _kser = c.execute("INSERT INTO cloud_series (subject_id, title, teacher) VALUES (?,?,'Hiroshi')", (_s, '級數測試' + _n)).lastrowid
+        _kid[_n] = (_kser, c.execute("INSERT INTO cloud_videos (subject_id, ep, title, kind, url, series_id) VALUES (?,1,'排序','link','https://youtu.be/zyxwvutsrqp',?)", (_s, _kser)).lastrowid)
+    _kl = c.execute("INSERT INTO learners (name, status, student_id, created_at) VALUES ('韓文測試', 'active', ?, ?)", (-st_id, classes.now_str())).lastrowid
+    _kc = c.execute("INSERT INTO cards (learner_id, plan_name, start_date, end_date, active) VALUES (?, 'KOR1+2級*', ?, ?, 1)",
+                    (_kl, T.isoformat(), (T + timedelta(days=90)).isoformat())).lastrowid
+    for _n in ('韓語發音', '韓文初級班(1級)', '韓文初級班(2級)'):
+        c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,42,0)', (_kc, _k[_n]))
+check(classes.cloud_subjects_for(_kl) == {_k['韓語發音'], _k['韓文初級班(1級)'], _k['韓文初級班(2級)']}, '買韓文 1、2 級：雲端課程範圍只有韓語發音、1 級、2 級')
+_mine = q1('SELECT id FROM learners WHERE student_id=?', (st_id,))['id']
+with classes.Tx() as c:      # 暫時把登入中的學生換成這位只買韓文 1、2 級的學員，實際開網頁檢查
+    c.execute('UPDATE learners SET student_id=NULL WHERE id=?', (_mine,))
+    c.execute('UPDATE learners SET student_id=? WHERE id=?', (st_id, _kl))
+_kt = re.findall(r'<b class="cc-t">([^<]*)', body(stu.get(f'/classes/{st_id}/cloud')))
+check(sorted(_kt) == sorted('級數測試' + n for n in ('韓語發音', '韓文初級班(1級)', '韓文初級班(2級)')), '學生頁只列韓語發音、1 級、2 級，沒有 3 級、日文、英文' + str(_kt))
+check(all(stu.get(f'/classes/{st_id}/cloud/c/{_kid[n][0]}').status_code == stu.get(f'/classes/{st_id}/cloud/{_kid[n][1]}').status_code == want
+          for n, want in (('韓文初級班(1級)', 200), ('韓文初級班(2級)', 200), ('韓文中級班(3級)', 404))), '沒買的級數直接輸入網址也打不開')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET active=0 WHERE id=?', (_kc,))
+_b = body(stu.get(f'/classes/{st_id}/cloud'))
+check('class="cc-card"' not in _b and '未包含雲端課程' in _b, '沒有有效方案：不列課程並說明')
+with classes.Tx() as c:
+    c.execute('DELETE FROM card_subjects WHERE card_id=?', (_kc,))
+    c.execute('DELETE FROM cards WHERE id=?', (_kc,))
+    c.execute('DELETE FROM learners WHERE id=?', (_kl,))
+    c.execute('UPDATE learners SET student_id=? WHERE id=?', (st_id, _mine))
 with classes.Tx() as c:
     c.execute("DELETE FROM cloud_handouts WHERE file='x.pdf'")
     c.execute("DELETE FROM cloud_videos WHERE title='排序'")
