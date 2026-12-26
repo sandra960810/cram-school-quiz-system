@@ -360,7 +360,7 @@ with classes.Tx() as c:
 _got = {x['plan_name']: x['makeup_until'] for x in classes.cards_of(lidj)}
 check(_got['JPN5-N3'] == '2027-05-30' and _got['TE全方位192堂'] == '2027-11-30', '合併方案拆開後，日文 6 個月、英文 192 堂一年')
 check(_got['N5-N4'] == '2027-02-28', '月底結束的方案，三個月後落在當月最後一天')
-print('舊系統搬來的方案先不算補課期間（2026-12-26）')
+print('舊系統搬來的方案先不顯示補課期間（2026-12-26）')
 with classes.Tx() as c:
     _pid = c.execute("SELECT id FROM plans WHERE name='TE全方位192堂+JPN5-N3'").fetchone()['id']
     lido = c.execute("INSERT INTO learners (name, phone, created_at) VALUES ('舊系統補課測試', '0900000006', ?)", (classes.now_str(),)).lastrowid
@@ -374,13 +374,16 @@ check(q1('SELECT COUNT(*) n FROM cards WHERE makeup_off=1')['n'] == 1 and q1('SE
 with classes.Tx() as c:
     classes.split_card(c, _cid)
 _co = classes.cards_of(lido)
-check(len(_co) == 2 and all(x['makeup_until'] == x['end_date'] and x['state'] == 'expired' for x in _co), '搬來的方案（含拆開的）結束日就是最後一天，不進入補課期間')
+check(len(_co) == 2 and all(x['hide_makeup'] and x['state'] == 'makeup' for x in _co), '搬來的方案（含拆開的）標成不顯示補課期間')
+with classes.Tx() as c:
+    check(classes.usable_card(c, lido, _co[0]['subjects'][0]['subject_id'], T, 1) is not None, '結束日已過的搬來方案仍可報到扣堂')
 _h = amy.get(f'/admin/classes/learner/{lido}').get_data(as_text=True)
-check('補課期間至' not in _h and '～ ' + _co[0]['end_date'] in _h, '學員頁只顯示課程起訖日')
-check('暫不計算補課期間' in amy.get(f'/admin/classes/learner/{lido}/card/{_cid}').get_data(as_text=True), '編輯方案頁說明暫不計算補課期間')
+check('補課期間至' not in _h and '補課期間・至' not in _h and '結束日已過・仍可報到' in _h and '～ ' + _co[0]['end_date'] in _h, '學員頁只顯示課程起訖日')
+check('暫不顯示補課期間' in amy.get(f'/admin/classes/learner/{lido}/card/{_cid}').get_data(as_text=True), '編輯方案頁說明暫不顯示補課期間')
 with classes.Tx() as c:
     c.execute('UPDATE cards SET makeup_end=? WHERE id=?', ((T + timedelta(days=9)).isoformat(), _cid))
-check(next(x for x in classes.cards_of(lido) if x['id'] == _cid)['state'] == 'makeup', '工作人員單獨填的補課期限照樣有效')
+_x = next(x for x in classes.cards_of(lido) if x['id'] == _cid)
+check(_x['state'] == 'makeup' and not _x['hide_makeup'] and _x['makeup_until'] == (T + timedelta(days=9)).isoformat(), '工作人員單獨填的補課期限照樣有效並顯示')
 print('英文堂數制：補課期間和上課期間一樣長，從開課日起算（2026-12-24）')
 with classes.Tx() as c:
     for _n, _s, _want in (('TE全方位96堂', '2026-01-01', '2026-12-31'), ('TE全方位48堂(3M)*', '2026-03-15', '2026-09-14'),

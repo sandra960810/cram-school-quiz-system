@@ -54,6 +54,7 @@
 {% macro card_state(card) -%}
 {% if card.state == 'off' %}<span class="cx-chip">已停用</span>
 {% elif card.state == 'expired' %}<span class="cx-chip bad">已到期</span>
+{% elif card.state == 'makeup' and card.hide_makeup %}<span class="cx-chip warn">結束日已過・仍可報到</span>
 {% elif card.state == 'makeup' %}<span class="cx-chip warn">補課期間・至 {{ card.makeup_until }}（剩 {{ card.makeup_left }} 天）</span>
 {% elif card.state == 'soon' %}<span class="cx-chip gold">尚未開始</span>
 {% elif card.days_left is not none and card.days_left <= 30 %}<span class="cx-chip warn">剩 {{ card.days_left }} 天到期</span>

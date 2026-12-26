@@ -224,7 +224,8 @@ def init_db():
         if 'note' not in cols:
             c.execute("ALTER TABLE cards ADD COLUMN note TEXT DEFAULT ''")
         # 舊系統搬來的方案先不算補課期間（2026-12-26 使用者要求「移過來的資料只先顯示課程起訖日，補課期間先不算」）：
-        # makeup_off=1＝結束日就是最後一天；工作人員單獨填的補課期限照樣有效。之後要恢復自動計算，把這一欄改回 0 就好
+        # makeup_off=1＝畫面只顯示起訖日、不顯示自動算的補課期間；結束日已過的仍可照常報到扣堂（使用者選的，直接停用會有 54 位學員不能上課）。
+        # 工作人員單獨填的補課期限照樣顯示。之後要恢復顯示，把這一欄改回 0 就好
         if 'makeup_off' not in cols:
             c.execute('ALTER TABLE cards ADD COLUMN makeup_off INTEGER DEFAULT 0')
             c.execute('UPDATE cards SET makeup_off=1 WHERE created_by=?', (MOVED_BY,))
@@ -701,7 +702,6 @@ CARD_BY_TIME = ("by_time(cards.plan_name, (SELECT group_concat(COALESCE(btc.quot
                 "WHERE btc.card_id=cards.id AND COALESCE(btc.lent,0)=0))")
 if TIMED_NO_MAKEUP:
     CARD_MAKEUP = f'CASE WHEN {CARD_BY_TIME}=1 THEN cards.end_date ELSE {CARD_MAKEUP} END'
-CARD_MAKEUP = f'CASE WHEN COALESCE(cards.makeup_off,0)=1 THEN cards.end_date ELSE {CARD_MAKEUP} END'      # 舊系統搬來的先不算
 CARD_UNTIL = 'COALESCE(cards.makeup_end, ' + CARD_MAKEUP + ')'
 
 
@@ -959,6 +959,7 @@ def cards_of(lid, include_inactive=False):
         sd, ed = pdate(r['start_date']), pdate(r['end_date'])
         mu = pdate(r['until']) if ed else None
         d['makeup_until'] = mu.isoformat() if mu else None
+        d['hide_makeup'] = bool(r['makeup_off'] and not r['makeup_end'])      # 舊系統搬來的方案先不顯示補課期間
         d['state'] = ('off' if not r['active'] else 'soon' if sd and sd > t else 'on' if not ed or ed >= t
                       else 'makeup' if mu and mu >= t else 'expired')
         d['days_left'] = (ed - t).days if ed else None
@@ -2018,6 +2019,8 @@ def stop_records(lid):
         g['suggest_n'] = g['suggest'] // STOP_WEEK_DAYS * STOP_TIMED_LESSONS if g['by_time'] else 0
         g['suggest_end'] = (ed + timedelta(days=g['suggest'])).isoformat() if g['suggest'] else ''
         g['suggest_until'] = (pdate(cd['makeup_until']) + timedelta(days=g['suggest'])).isoformat() if g['suggest'] else ''
+        if cd and cd['hide_makeup']:
+            g['suggest_until'] = g['suggest_end']      # 先不顯示補課期間
         out.append(g)
     out.sort(key=lambda g: (not g['due'], g['card'] is None, (g['card'] or {}).get('end_date') or '9999'))
     return out
@@ -3812,7 +3815,7 @@ def learners():
     data = []
     t = today().isoformat()
     for r in rows:
-        cards = q('SELECT id, plan_name, end_date, ' + CARD_UNTIL + ' AS until FROM cards WHERE learner_id=? AND active=1 '
+        cards = q("SELECT id, plan_name, end_date, COALESCE(makeup_off,0)=1 AND COALESCE(makeup_end,'')='' AS hide_makeup, " + CARD_UNTIL + ' AS until FROM cards WHERE learner_id=? AND active=1 '
                   'AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?) ORDER BY end_date', (r['id'], t))
         n_left, unlim, has = 0, False, False
         for cd in q('SELECT * FROM cards WHERE learner_id=? AND active=1 AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?)', (r['id'], t)):
