@@ -132,6 +132,14 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_instal_v1', '1')")
+        # 2026-12-26 使用者要求課程表的模擬考試欄「模考拉掉，這邊要變成 AI學習系統的模考」：範本與尚未簽署的一起改
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_ai_mock_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_ai_mock(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_mock_v1', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
@@ -303,6 +311,20 @@ def with_instal(body):
     if not n:
         return body
     new = re.sub(r'<br\s*/?>\s*<span[^>]*data-label="MOMO分期"[^>]*></span>MOMO分期<span[^>]*data-label="MOMO分期期數"[^>]*></span>期，金額<span[^>]*data-label="MOMO分期金額"[^>]*></span>', '', new, count=1)
+    return clean(new)
+
+
+def with_ai_mock(body):
+    """課程表「模擬考試」欄改成「AI學習系統模考」：多益、托福、雅思、日檢、韓檢模考（原本的韓檢高級、第一列自填改成日檢、韓檢），
+    線上口試 20 分鐘與最後一列自填的保留。已經改過的、不是這張課程表的不動。"""
+    body = body or ''
+    if '<th>模擬考試</th>' not in body:
+        return body
+    new = body.replace('<th>模擬考試</th>', '<th>AI學習系統模考</th>', 1)
+    new = new.replace('<td>韓檢高級</td>', '<td>日檢模考</td>', 1).replace('data-label="韓檢高級 ', 'data-label="日檢模考 ')
+    new, n = re.subn(r'<td><span[^>]*data-label="模考其他1名稱"[^>]*></span></td>', '<td>韓檢模考</td>', new, count=1)
+    if n:
+        new = new.replace('data-label="模考其他1 ', 'data-label="韓檢模考 ')
     return clean(new)
 
 

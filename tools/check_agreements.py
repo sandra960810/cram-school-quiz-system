@@ -456,6 +456,13 @@ check([f['label'] for f in ag.fields_of(new_ins)] == ['銀行分期', '分期方
 put(j5c, **{'分期方式': 'MOMO分期'})
 h = amy.get(f'{P}/{j5c}?mode=fill').get_data(as_text=True)
 check('<option value="MOMO分期" selected>' in h and '<option value="銀行分期">' in h and labels(j5c)['分期方式'] == 'MOMO分期' and 'MOMO分期金額' not in labels(j5c), '填寫時分期方式是下拉選單（銀行分期／MOMO分期）')
+old_mk = ag.clean(ag._expand('<table class="wd"><tbody><tr><th>模擬考試</th><th>次數</th></tr><tr><td>[[o:check:韓檢高級 權限]]</td><td>韓檢高級</td><td>[[o:text:韓檢高級 次數:2:]]次</td></tr>'
+                             '<tr><td>[[o:check:模考其他1 權限]]</td><td>[[o:text:模考其他1名稱:4:]]</td><td>[[o:text:模考其他1 次數:2:]]次</td></tr></tbody></table>'))
+new_mk = ag.with_ai_mock(old_mk)
+x = labels(j5c)
+check([f['label'] for f in ag.fields_of(new_mk)] == ['日檢模考 權限', '日檢模考 次數', '韓檢模考 權限', '韓檢模考 次數'] and set(ids(new_mk)) < set(ids(old_mk)) and 'AI學習系統模考' in new_mk
+      and ag.with_ai_mock(new_mk) == new_mk and all(k + ' 次數' in x for k in ('多益模考', '托福模考', '雅思模考', '日檢模考', '韓檢模考', '線上口試20分鐘')) and '韓檢高級 次數' not in x
+      and '模擬考試</th>' not in row(j5c)['body'], '課程表模擬考試欄改成 AI學習系統模考（多益、托福、雅思、日檢、韓檢），線上口試保留')
 tp = ag.clean(ag._expand('<p>自[[o:date:修業開始日::key=start]]至[[o:date:修業結束日::key=end]]止，開課日為[[o:date:開課日::key=start]]。</p>'))
 t2 = ag.clean(ag.with_makeup(tp))
 check(t2.count('補課期間：') == 1 and t2.index('data-label="開課日"') < t2.index('補課期間：') and ag.clean(ag.with_makeup(t2)) == t2, '已建立、尚未簽署的協議書：開課日後面補上補課期間，不重複加')
