@@ -2384,9 +2384,9 @@ def _pl(i, pid, name, own=None, shown=None):
                 remaining_hours=dict(subject_hours=shown, cloud_hours=None), adjustment_records=[])
 
 
-def _import(apply=True):
+def _import(apply=True, **kw):
     with classes.Tx() as c:
-        im = ib.Importer(classes, c, _bd, apply)
+        im = ib.Importer(classes, c, _bd, apply, **kw)
         im.run()
         if not apply:
             c.rollback()
@@ -2443,6 +2443,26 @@ check(q1('SELECT COUNT(*) n FROM attendance WHERE learner_id=?', (_a['id'],))['n
 _f = q('SELECT * FROM agr_files WHERE learner_id=?', (_a['id'],))
 check(len(_f) == 1 and _f[0]['name'] == '權益書.pdf', '權益書檔案搬過來、重跑不重複')
 check('測試'.encode() in boss.get(f"/admin/classes/agreement-file/{_f[0]['id']}").data, '搬來的權益書在後台打得開')
+
+# 舊系統同一個人兩筆
+check([r['kind'] for r in classes.learner_logs(_a['id'])[0]].count('服務紀錄') == 2, '同一個人的第二筆沒有方案：紀錄併到有方案的那筆，不另外建學員')
+_n0 = q1('SELECT COUNT(*) n FROM learners')['n']
+_stu(6, '搬移己', 'bb6@x.tw', 'BB6', [_pl(6, 1, 'TE全方位96堂(6M)*', None, 24)], phone='0966000006')
+_stu(7, '搬移己', 'bb7@x.tw', 'BB7', [_pl(7, 1, 'TE全方位96堂(6M)*', {'9': 3}, 15)], phone='0966000006')
+_im = _import()
+check(q1('SELECT COUNT(*) n FROM learners')['n'] == _n0 and any('同一個人有兩筆' in k for k in _im.todo), '兩筆都有方案：先不搬、列出來')
+_import(main={'7'})
+_l7 = q1("SELECT id FROM learners WHERE student_no='BB7'")['id']
+check([x['total_left'] for x in classes.cards_of(_l7, True)] == [15], '指定用哪一筆的方案')
+with classes.Tx() as _c:
+    _c.execute("INSERT INTO learners (name, email, status) VALUES ('別人', 'bb8@x.tw', 'active')")
+_stu(8, '搬移庚', 'bb8@x.tw', 'BB8', [_pl(8, 1, 'TE全方位96堂(6M)*', None, 24)])
+_import(main={'7'}, no_email={'8'})
+check(q1("SELECT email FROM learners WHERE student_no='BB8'")['email'] == '', '信箱重複的可以留白搬進來')
+_two = ib.Importer(classes, classes.conn(), _bd)
+_two.slots = {(1, '18:30'): [dict(id=1, name='BBC Reading', teacher='K', modes=['線上'], active=1, end='20:00'),
+                             dict(id=2, name='Bbc Reading', teacher='K', modes=['線上', '新竹站前校'], active=1, end='20:00')]}
+check([_two.find_course('BBC Reading★新班登記中', 'K', 1, '18:30', m)['id'] for m in ('線上', '新竹站前校')] == [1, 2], '純線上與實體＋線上兩門同時段的課分得出來')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

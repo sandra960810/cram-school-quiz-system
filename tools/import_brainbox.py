@@ -5,12 +5,16 @@
     /opt/quiz-system/venv/bin/python tools/import_brainbox.py 資料夾                # 試算：不寫入，列出結果與需要確認的
     /opt/quiz-system/venv/bin/python tools/import_brainbox.py 資料夾 --apply        # 寫入（先備份 instance/classes.db）
     … --only 87,102     只搬這幾位（舊系統的學員編號）
+    … --main 415,352    同一個人在舊系統有兩筆、兩筆都有方案時，指定用哪一筆的方案（另一筆只搬紀錄）
+    … --both 434        同一個人兩筆的方案都要搬（填其中一筆）
+    … --no-email 823    信箱和新系統別的學員重複，信箱留白搬進來
     … --names           報告列出姓名（預設只列舊系統編號，不把個資印出來）
 
 資料夾要有 full/<id>.json、lookups/（courses_all、saas_plans、saas_plans_subjects）、attendance/（records_*、suspensions）、rights/（權益書檔案）。
 
 規則：
 - 學員用電子郵件或學號加姓名比對；信箱或學號相同但姓名不同、舊系統裡同信箱（或同學號）有好幾筆的不搬，列出來請使用者決定
+- 舊系統裡同一個人（姓名、電話相同）有兩筆：只有一筆有方案就用那一筆、另一筆的紀錄併進來；兩筆都有方案的等使用者決定
 - 新系統已經有人工加過方案的學員：只補空白的基本資料、報到與紀錄，**不動方案、堂數與選課**，方案差異列出來核對
 - 方案卡：期間照舊系統（已含延長的天數），堂數＝舊系統現在的剩餘堂數（學員沒有單獨設定的科目用方案預設值；空白＝不限），已上從 0 起算
 - 可以重複執行（正式切換那天再跑一次更新堂數）：搬過來的方案還沒在新系統扣過堂、也沒被改過的重建，用過或改過的不動並列出來
@@ -76,6 +80,11 @@ def squash(s):
     return re.sub(r'[\s\W_]+', '', clean(s).lower())
 
 
+def course_name(s):
+    """比對用的課名：不分大小寫，去掉「★新班登記中」這類註記。"""
+    return squash(re.sub(r'★.*|新班登記中', '', clean(s))).lower()
+
+
 def digits(s):
     return re.sub(r'\D', '', clean(s))[-9:]
 
@@ -128,7 +137,8 @@ def service_row(s):
 
 
 class Importer:
-    def __init__(self, classes, c, folder, apply=False):
+    def __init__(self, classes, c, folder, apply=False, main=(), both=(), no_email=()):
+        self.main, self.both, self.no_email = set(main), set(both), set(no_email)
         self.K, self.c, self.dir, self.apply = classes, c, folder, apply
         self.n = collections.Counter()
         self.todo = collections.defaultdict(list)      # 需要確認的：種類 → [(舊編號, 姓名, 說明)]
@@ -161,12 +171,16 @@ class Importer:
             self.miss['科目'][name or str(old_id)] += 1
         return sid
 
-    def find_course(self, name, teacher, weekday, start, mode):
+    def find_course(self, name, teacher, weekday, start, mode, end=''):
         """舊課程 → 新課程：同星期、同時間、有開那個上課方式；再比課名，課名改過的比老師。對不到或分不出來回 None。"""
         pool = [x for x in self.slots.get((weekday, start), []) if mode in x['modes']]
-        same = [x for x in pool if squash(x['name']) == squash(name)]
+        same = [x for x in pool if course_name(x['name']) == course_name(name)]
         if teacher and len(same) != 1:
             same = [x for x in (same or pool) if self.K.teacher_key(x['teacher'] or '') == self.K.teacher_key(teacher)]
+        # 同一堂課常有「純線上」和「實體＋線上」兩門：依序用還在開、只有這個上課方式、下課時間相同來分
+        for ok in (lambda x: x['active'], lambda x: x['modes'] == [mode], lambda x: x['end'] == end):
+            if len(same) > 1:
+                same = [x for x in same if ok(x)] or same
         return same[0] if len(same) == 1 else None
 
     def similar(self, name, weekday, start):
@@ -185,7 +199,8 @@ class Importer:
             else:
                 mode = ONLINE if o.get('courseType') == 'ONLINE' else self.branch.get(clean(o.get('branchName')), '')
                 wd = WEEKDAYS.index(o['weekday']) if o.get('weekday') in WEEKDAYS else None
-                self.course_cache[old_id] = (self.find_course(o.get('name'), clean((o.get('teacher') or {}).get('displayName')), wd, o.get('startTime'), mode),
+                self.course_cache[old_id] = (self.find_course(o.get('name'), clean((o.get('teacher') or {}).get('displayName')), wd, o.get('startTime'), mode,
+                                                              o.get('endTime') or ''),
                                              mode, o.get('computedStatus') in ('ENDED', 'INACTIVE') or '已結束' in clean(o.get('name')))
         return self.course_cache[old_id]
 
@@ -202,6 +217,35 @@ class Importer:
                 for i in ids if len(ids) > 1 else ():
                     out[i] = f"舊系統有 {len(ids)} 筆相同{label}（編號 {'、'.join(map(str, ids))}）"
         return out
+
+    def pairs(self, docs):
+        """舊系統裡同一個人有好幾筆（姓名、電話相同）：把資料併到要用的那一筆。回 {不用另外搬的編號: 原因或空白}。"""
+        groups, skip = collections.defaultdict(list), {}
+        for i, d in docs:
+            s = d['student']
+            if len(digits(s.get('phone'))) == 9:
+                groups[(squash(s.get('name')), digits(s['phone']))].append((str(i), d))
+        for g in groups.values():
+            if len(g) < 2:
+                continue
+            ids = [i for i, _d in g]
+            have = [x for x in g if x[1]['student'].get('plans')]
+            pick = [x for x in g if x[0] in self.main | self.both]
+            use = pick or (have if len(have) == 1 else [] if have else g[-1:])
+            if len(use) != 1:
+                skip.update({i: f"舊系統有 {len(g)} 筆同一個人（編號 {'、'.join(ids)}），都有方案，請決定用哪一筆" for i in ids})
+                continue
+            oid, doc = use[0]
+            for i, d in g:
+                if i == oid:
+                    continue
+                skip[i] = ''
+                if oid in self.both:
+                    for k in ('plans', 'enrollments'):
+                        doc['student'][k] = (doc['student'].get(k) or []) + (d['student'].get(k) or [])
+                doc.setdefault('merged', []).append((i, d))
+                self.n['同一個人的第二筆，紀錄併到使用中的那筆'] += 1
+        return skip
 
     def match(self, oid, s):
         """回 (新系統學員 row 或 None, 不能搬的原因)。同一位學員只對一筆舊資料，第二筆不自動合併（會蓋掉前一筆的方案）。"""
@@ -399,8 +443,8 @@ class Importer:
                         self.n['報到：學員沒有搬或沒有學號'] += 1
                         continue
                     mode = ONLINE if r.get('courseType') == 'ONLINE' else self.branch.get(clean(r.get('branch')), '')
-                    start = clean(r.get('sessionTime')).split('-')[0]
-                    co = self.find_course(r.get('courseName'), '', WEEKDAYS.index(day['weekday']), start, mode)
+                    start, _x, end = clean(r.get('sessionTime')).partition('-')
+                    co = self.find_course(r.get('courseName'), '', WEEKDAYS.index(day['weekday']), start, mode, end)
                     if not co:
                         self.K.add_old_logs(self.c, lid, ORIGIN, 'attendance', [dict(
                             old_id=r['id'], cat='charge', kind='報到', by=clean(r.get('operator')), at=f"{day['date']} {start}",
@@ -468,6 +512,7 @@ class Importer:
         docs.sort(key=lambda x: int(x[0]))
         self.n['讀到的學員檔'] = len(docs)
         held = self.held([(i, d['student']) for i, d in docs])
+        dup = self.pairs(docs)
         by_no = {}
         for oid, d in docs:
             if only and str(oid) not in only:
@@ -476,18 +521,25 @@ class Importer:
             if oid in held:
                 self.ask('舊系統重複的學員，先不搬', oid, s, held[oid])
                 continue
+            if str(oid) in dup:
+                if dup[str(oid)]:
+                    self.ask('舊系統同一個人有兩筆，先不搬', oid, s, dup[str(oid)])
+                continue
+            if str(oid) in self.no_email:
+                s['email'] = ''
             row, why = self.match(oid, s)
             if why:
                 self.ask('和新系統的學員對不起來，先不搬', oid, s, why)
                 continue
             lid = self.save_learner(oid, s, row)
-            if clean(s.get('student_id')):
-                by_no[clean(s['student_id'])] = lid
             if self.plans(oid, lid, s):
                 self.enrollments(oid, lid, s)
-            self.n['變更紀錄'] += self.K.add_old_logs(self.c, lid, ORIGIN, 'audit', [log_row(a) for a in d.get('audit_logs') or []])
-            self.n['服務紀錄'] += self.K.add_old_logs(self.c, lid, ORIGIN, 'service', [service_row(a) for a in d.get('service_records') or []])
-            self.rights(oid, lid, d.get('rights_documents') or [])
+            for i, x in [(oid, d)] + d.get('merged', []):
+                if clean(x['student'].get('student_id')):
+                    by_no[clean(x['student']['student_id'])] = lid
+                self.n['變更紀錄'] += self.K.add_old_logs(self.c, lid, ORIGIN, 'audit', [log_row(a) for a in x.get('audit_logs') or []])
+                self.n['服務紀錄'] += self.K.add_old_logs(self.c, lid, ORIGIN, 'service', [service_row(a) for a in x.get('service_records') or []])
+                self.rights(i, lid, x.get('rights_documents') or [])
         self.attendance(by_no)
         if not only:
             self.suspensions()
@@ -508,6 +560,8 @@ def main():
     ap.add_argument('folder')
     ap.add_argument('--apply', action='store_true')
     ap.add_argument('--only', default='')
+    for k in ('--main', '--both', '--no-email'):
+        ap.add_argument(k, default='')
     ap.add_argument('--names', action='store_true')
     a = ap.parse_args()
     folder = os.path.abspath(a.folder)
@@ -516,9 +570,10 @@ def main():
     os.chdir(root)
     import app
     import classes
+    ids = lambda t: {x.strip() for x in t.split(',') if x.strip()}      # noqa: E731
     with app.app.app_context(), classes.Tx() as c:
-        im = Importer(classes, c, folder, a.apply)
-        im.run({x.strip() for x in a.only.split(',') if x.strip()})
+        im = Importer(classes, c, folder, a.apply, ids(a.main), ids(a.both), ids(a.no_email))
+        im.run(ids(a.only))
         print(im.report(a.names))
         if not a.apply:
             c.rollback()
