@@ -156,6 +156,23 @@ def init_db():
                     if body != clean(r['body']):
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_clause_v1', '1')")
+        # 2026-12-26 使用者要求「繳費總金額」自動帶入、分期繳納「要帶入前面 KEY 過的」：設成同一項資料，尚未簽署、前面已填的補到後面空白的
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_same_v1'").fetchone():
+            for table, where in (('agr_templates', '1=1'), ('agreements', "status='open'")):
+                for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
+                    body = with_total(r['body'])
+                    if body == r['body']:
+                        continue
+                    if table == 'agr_templates':
+                        c.execute('UPDATE agr_templates SET body=?, updated_at=? WHERE id=?', (body, now_str(), r['id']))
+                        continue
+                    d, fs = data_of(r), fields_of(body)
+                    v = d.setdefault('v', {})
+                    for k in set(SAME_KEYS.values()):
+                        first = next((v[f['id']] for f in fs if f['key'] == k and v.get(f['id'])), '')
+                        v.update({f['id']: first for f in fs if f['key'] == k and first and not v.get(f['id'])})
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_same_v1', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
@@ -366,6 +383,16 @@ def with_ai_mock(body):
     if n:
         new = new.replace('data-label="模考其他1 ', 'data-label="韓檢模考 ')
     return clean(new)
+
+
+# 同一項資料出現在兩處：填寫頁填其中一格，另一格自動帶入、可再改（agreement.js 依 data-key 同步）；月付金＝分期金額÷期數
+SAME_KEYS = {'完成註冊金額': 'total', '繳費總金額': 'total', '分期金額': 'instalamt', '分期總金額': 'instalamt', '分期期數': 'instaln', '分期幾期': 'instaln', '月付金': 'instalpay'}
+
+
+def with_total(body):
+    """SAME_KEYS 的空格補上 data-key（原本沒有設定的才補）。"""
+    return re.sub(r'(<span[^>]*data-key=")("[^>]*data-label="([^"]*)"[^>]*></span>)',
+                  lambda m: m.group(1) + SAME_KEYS[m.group(3)] + m.group(2) if m.group(3) in SAME_KEYS else m.group(0), body or '')
 
 
 MK = '，補課期間：[[o:date:{0}補課開始日]]至[[o:date:{0}補課結束日]]'

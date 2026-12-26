@@ -466,6 +466,12 @@ mv = ag.clean(ag._expand('<p>開課日為[[o:date:開課日::key=start]]，補�
 mv2 = ag.clean(ag.with_makeup(mv))
 check(ids(mv2) == [ids(mv)[0], ids(mv)[3], ids(mv)[1], ids(mv)[2]] and '補課期間：' not in mv2 and '個月內（' in mv2 and ag.clean(ag.with_makeup(mv2)) == mv2,
       '開課日後面的補課期間搬到堂數制課程約定那一條：空格代號（填好的日期）不變、不重複搬')
+tt = ag.clean(ag._expand('<p>[[o:text:完成註冊金額:8:]]、[[o:text:繳費總金額:7:]]、[[o:text:現金金額:6:]]</p>'))
+kk = {f['label']: f['key'] for f in ag.fields_of(row(j5c)['body'])}
+check((kk['分期金額'], kk['分期總金額'], kk['分期期數'], kk['分期幾期'], kk['月付金']) == ('instalamt', 'instalamt', 'instaln', 'instaln', 'instalpay'), '分期繳納的總金額、期數帶入繳費方式填過的，月付金另外計算')
+tt2 = ag.with_total(tt)
+check([f['key'] for f in ag.fields_of(tt2)] == ['total', 'total', ''] and ids(tt2) == ids(tt) and ag.clean(tt2) == tt2 and ag.with_total(tt2) == tt2
+      and [f['key'] for f in ag.fields_of(row(j5c)['body']) if f['label'] in ('完成註冊金額', '繳費總金額')] == ['total', 'total'], '完成註冊金額與繳費總金額是同一項資料，填一格另一格自動帶入')
 old_mk = ag.clean(ag._expand('<table class="wd"><tbody><tr><th>模擬考試</th><th>次數</th></tr><tr><td>[[o:check:韓檢高級 權限]]</td><td>韓檢高級</td><td>[[o:text:韓檢高級 次數:2:]]次</td></tr>'
                              '<tr><td>[[o:check:模考其他1 權限]]</td><td>[[o:text:模考其他1名稱:4:]]</td><td>[[o:text:模考其他1 次數:2:]]次</td></tr></tbody></table>'))
 new_mk = ag.with_ai_mock(old_mk)
