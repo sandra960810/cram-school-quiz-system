@@ -169,6 +169,12 @@ class Importer:
             same = [x for x in (same or pool) if self.K.teacher_key(x['teacher'] or '') == self.K.teacher_key(teacher)]
         return same[0] if len(same) == 1 else None
 
+    def similar(self, name, weekday, start):
+        """對不到的課：列出新系統同名、或同一時段的課，方便核對。"""
+        rows = [x for v in self.slots.values() for x in v if squash(x['name']) == squash(name) or (x['weekday'], x['start']) == (weekday, start)]
+        rows.sort(key=lambda x: squash(x['name']) != squash(name))
+        return '；'.join(f"{x['name']} {WEEKDAYS[x['weekday']]} {x['start']} {x['teacher'] or ''} {'/'.join(x['modes'])}" for x in rows[:4]) or '沒有相近的課'
+
     def course(self, old_id):
         """回 (新課程或 None, 上課方式, 是否已結束)。"""
         old_id = str(old_id)
@@ -180,7 +186,7 @@ class Importer:
                 mode = ONLINE if o.get('courseType') == 'ONLINE' else self.branch.get(clean(o.get('branchName')), '')
                 wd = WEEKDAYS.index(o['weekday']) if o.get('weekday') in WEEKDAYS else None
                 self.course_cache[old_id] = (self.find_course(o.get('name'), clean((o.get('teacher') or {}).get('displayName')), wd, o.get('startTime'), mode),
-                                             mode, o.get('computedStatus') in ('ENDED', 'INACTIVE'))
+                                             mode, o.get('computedStatus') in ('ENDED', 'INACTIVE') or '已結束' in clean(o.get('name')))
         return self.course_cache[old_id]
 
     # ---- 學員 ----
@@ -266,7 +272,8 @@ class Importer:
         op = self.old_plan.get(str(p.get('plan_id'))) or {}
         base = {str(x['subject_id']): x for x in op.get('subjects') or []}
         out, bought = {}, 0
-        for k in list(base) + [k for k in own if k not in base]:
+        # 舊系統有些學員存著「方案裡沒有的科目」堂數，舊系統畫面不計入，這裡也不算（方案本身查不到時才照學員的）
+        for k in base or own:
             sid = self.subject_id(k, (base.get(k) or {}).get('subject_name'))
             n0 = (base.get(k) or {}).get('class_count')
             n = own.get(k, n0)
@@ -376,8 +383,10 @@ class Importer:
                 self.n['已結束的課程，不搬選課'] += 1
             else:
                 o = self.old_course.get(str(e.get('courseId'))) or {}
+                wd = WEEKDAYS.index(o['weekday']) if o.get('weekday') in WEEKDAYS else None
                 self.miss['進行中的課程'][f"{clean(e.get('courseName'))}｜{o.get('weekday')} {o.get('startTime')}｜{clean((o.get('teacher') or {}).get('displayName'))}"
-                                      f"｜{mode or clean(o.get('branchName')) or o.get('courseType')}"] += 1
+                                      f"｜{mode or clean(o.get('branchName')) or o.get('courseType')}"
+                                      f" ← 新系統：{self.similar(e.get('courseName'), wd, o.get('startTime'))}"] += 1
 
     # ---- 報到、停課 ----
     def attendance(self, by_no):

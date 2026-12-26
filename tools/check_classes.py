@@ -2362,7 +2362,8 @@ def _put(rel, data):
 _co = q1("SELECT c.*, t.name tn FROM courses c JOIN teachers t ON t.id=c.teacher_id WHERE c.modes LIKE '%線上%' AND c.modes LIKE '%台北站前校%' ORDER BY c.id LIMIT 1")
 _oc = dict(id=5, name=_co['name'].replace('&', '&amp;'), teacher={'displayName': _co['tn']}, weekday=ib.WEEKDAYS[_co['weekday']], startTime=_co['start'],
            courseType='PHYSICAL', branchName='台北站前校', computedStatus='ONGOING')
-_put('lookups/courses_all.json', [_oc, dict(_oc, id=6, name='早已結束的課', teacher={'displayName': '別人'}, computedStatus='ENDED')])
+_put('lookups/courses_all.json', [_oc, dict(_oc, id=6, name='早已結束的課', teacher={'displayName': '別人'}, computedStatus='ENDED'),
+                                  dict(_oc, id=7, name='會話(已結束)', teacher={'displayName': '別人'}), dict(_oc, id=8, name='沒有的課', teacher={'displayName': '別人'}, startTime='03:33')])
 _put('lookups/saas_plans_subjects.json', [dict(id=9, name='Conversation'), dict(id=10, name='Writng'), dict(id=20, name='N5日文初級班初級一')])
 _put('lookups/saas_plans.json', [
     dict(id=1, name='TE全方位96堂(6M)*', subjects=[dict(subject_id=9, subject_name='Conversation', class_count=12), dict(subject_id=10, subject_name='Writng', class_count=12)]),
@@ -2395,8 +2396,8 @@ def _import(apply=True):
 with classes.Tx() as _c:
     _man = _c.execute("INSERT INTO learners (name, email, student_no, branch, status, created_at) VALUES ('既有甲', 'bb4@x.tw', '', '台北站前校', 'active', '2026-12-20')").lastrowid
     classes.give_plan(_c, _man, q1("SELECT id FROM plans WHERE name='TE全方位48堂(3M)*'")['id'], date(2026, 12, 20), by='x')
-_en = [dict(courseId='5', courseName=_co['name']), dict(courseId='6', courseName='早已結束的課')]
-_stu(1, '搬移甲', 'bb1@x.tw', 'BB1', [_pl(1, 1, 'TE全方位96堂(6M)*', {'9': 5}, 17)], enrollments=_en)
+_en = [dict(courseId='5', courseName=_co['name']), dict(courseId='6', courseName='早已結束的課'), dict(courseId='7', courseName='會話(已結束)'), dict(courseId='8', courseName='沒有的課')]
+_stu(1, '搬移甲', 'bb1@x.tw', 'BB1', [_pl(1, 1, 'TE全方位96堂(6M)*', {'9': 5, '20': 18}, 17)], enrollments=_en)
 _stu(2, '搬移乙', 'bb2@x.tw', 'BB2', [_pl(2, 2, 'TE全方位192堂+JPN5-N3', None, 30)])
 _stu(3, '搬移丙', 'bb2@X.tw', 'BB3')
 _stu(4, '既有甲', 'bb4@x.tw', 'BB4', [_pl(4, 1, 'TE全方位96堂(6M)*', None, 24)], enrollments=_en)
@@ -2411,7 +2412,8 @@ check(q1('SELECT COUNT(*) n FROM learners')['n'] == _n0, '試算不寫入')
 _im = _import()
 _a = q1("SELECT * FROM learners WHERE student_no='BB1'")
 _cards = classes.cards_of(_a['id'], True)
-check(len(_cards) == 1 and _cards[0]['total_left'] == 17 and _cards[0]['end_date'] == '2027-06-30', '剩餘堂數：單獨設定的科目照設定、其他照方案預設，期間照舊系統')
+check(len(_cards) == 1 and _cards[0]['total_left'] == 17 and _cards[0]['end_date'] == '2027-06-30', '剩餘堂數：單獨設定的科目照設定、其他照方案預設，期間照舊系統，方案外的科目堂數不算')
+check(['沒有的課' in k for k in _im.miss['進行中的課程']] == [True], '課名寫「已結束」的不列入對不到的課')
 check(_a['created_at'] == '2026-01-02 04:00' and _a['origin'] == 'BrainBox', '時間換成台灣時間、標來源')
 check([(e['id'], e['mode']) for e in classes.enrolled(_a['id'])] == [(_co['id'], '台北站前校')], '選課對到同一門課與校區，已結束的課不搬')
 check(q1('SELECT COUNT(*) n FROM attendance WHERE learner_id=? AND card_id IS NULL', (_a['id'],))['n'] == 1 and _cards[0]['total_used'] == 0, '報到紀錄搬過來但不再扣堂')
