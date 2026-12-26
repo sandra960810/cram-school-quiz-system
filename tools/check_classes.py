@@ -2404,6 +2404,7 @@ _stu(4, '既有甲', 'bb4@x.tw', 'BB4', [_pl(4, 1, 'TE全方位96堂(6M)*', None
 _stu(5, '搬移甲', 'other@x.tw', 'BB5', phone='09' + '1' * 8)
 _put('attendance/records_1.json', [dict(date='2026-12-07', weekday=ib.WEEKDAYS[_co['weekday']], records=[
     dict(id=70, studentNo='BB1', courseName=_co['name'], courseType='PHYSICAL', sessionTime=f"{_co['start']}-{_co['end']}", deductedSessions=1, branch='台北站前校', operator='人員', checkedInAt='2026-12-07T21:00:00+08:00'),
+    dict(id=72, studentNo='BB1', courseName=_co['name'], courseType='ONLINE', sessionTime=f"{_co['start']}-{_co['end']}", deductedSessions=1, branch='', operator='人員', checkedInAt='2026-12-07T21:05:00+08:00'),
     dict(id=71, studentNo='BB1', courseName='早已結束的課', courseType='PHYSICAL', sessionTime='01:00-02:00', deductedSessions=1, branch='台北站前校', operator='人員', checkedInAt='2026-12-07T21:00:00+08:00')])])
 _put('rights/1/101.pdf', '%PDF 測試')
 _n0 = q1('SELECT COUNT(*) n FROM learners')['n']
@@ -2455,14 +2456,17 @@ _import(main={'7'})
 _l7 = q1("SELECT id FROM learners WHERE student_no='BB7'")['id']
 check([x['total_left'] for x in classes.cards_of(_l7, True)] == [15], '指定用哪一筆的方案')
 with classes.Tx() as _c:
-    _c.execute("INSERT INTO learners (name, email, status) VALUES ('別人', 'bb8@x.tw', 'active')")
+    _c.execute("INSERT INTO learners (name, email, student_no, status) VALUES ('別人', 'bb8@x.tw', 'BB8', 'active')")
 _stu(8, '搬移庚', 'bb8@x.tw', 'BB8', [_pl(8, 1, 'TE全方位96堂(6M)*', None, 24)])
 _import(main={'7'}, no_email={'8'})
-check(q1("SELECT email FROM learners WHERE student_no='BB8'")['email'] == '', '信箱重複的可以留白搬進來')
+check((lambda x: x and not x['email'] and not x['student_no'])(q1("SELECT * FROM learners WHERE name='搬移庚'")), '信箱、學號重複的可以留白搬進來')
+check(q1("SELECT COUNT(*) n FROM logs WHERE learner_id=? AND text LIKE '合併方案%'", (_l2,))['n'] == 1, '重跑：拆開合併方案的紀錄不會重複')
 _two = ib.Importer(classes, classes.conn(), _bd)
 _two.slots = {(1, '18:30'): [dict(id=1, name='BBC Reading', teacher='K', modes=['線上'], active=1, end='20:00'),
                              dict(id=2, name='Bbc Reading', teacher='K', modes=['線上', '新竹站前校'], active=1, end='20:00')]}
 check([_two.find_course('BBC Reading★新班登記中', 'K', 1, '18:30', m)['id'] for m in ('線上', '新竹站前校')] == [1, 2], '純線上與實體＋線上兩門同時段的課分得出來')
+check(_two.find_course('BBC Reading', 'K', 1, '18:29', '線上')['id'] == 1, '舊系統時間打差一分鐘的課照樣對得到')
+check(q1("SELECT COUNT(*) n FROM old_logs WHERE source='attendance' AND learner_id=?", (_a['id'],))['n'] == 2, '同一堂重複報到的第二筆留在異動紀錄')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

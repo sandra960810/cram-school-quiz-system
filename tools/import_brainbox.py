@@ -7,7 +7,7 @@
     … --only 87,102     只搬這幾位（舊系統的學員編號）
     … --main 415,352    同一個人在舊系統有兩筆、兩筆都有方案時，指定用哪一筆的方案（另一筆只搬紀錄）
     … --both 434        同一個人兩筆的方案都要搬（填其中一筆）
-    … --no-email 823    信箱和新系統別的學員重複，信箱留白搬進來
+    … --no-email 823    信箱（與學號）和新系統別的學員重複，留白搬進來，原本的寫在匯入紀錄
     … --names           報告列出姓名（預設只列舊系統編號，不把個資印出來）
 
 資料夾要有 full/<id>.json、lookups/（courses_all、saas_plans、saas_plans_subjects）、attendance/（records_*、suspensions）、rights/（權益書檔案）。
@@ -83,6 +83,11 @@ def squash(s):
 def course_name(s):
     """比對用的課名：不分大小寫，去掉「★新班登記中」這類註記。"""
     return squash(re.sub(r'★.*|新班登記中', '', clean(s))).lower()
+
+
+def mins(t):
+    h, m = (t or '0:0').split(':')[:2]
+    return int(h) * 60 + int(m)
 
 
 def digits(s):
@@ -173,6 +178,8 @@ class Importer:
 
     def find_course(self, name, teacher, weekday, start, mode, end=''):
         """舊課程 → 新課程：同星期、同時間、有開那個上課方式；再比課名，課名改過的比老師。對不到或分不出來回 None。"""
+        if re.fullmatch(r'\d\d:[0-5][49]', start or ''):      # 舊系統有打成 18:29 的，其實是 18:30
+            start = next((t for d, t in self.slots if d == weekday and mins(t) == mins(start) + 1), start)
         pool = [x for x in self.slots.get((weekday, start), []) if mode in x['modes']]
         same = [x for x in pool if course_name(x['name']) == course_name(name)]
         if teacher and len(same) != 1:
@@ -296,7 +303,7 @@ class Importer:
                      created_at=tw_time(s.get('created_at')) or self.K.now_str(), created_by=BY)
             lid = self.c.execute(f"INSERT INTO learners ({', '.join(f)}) VALUES ({', '.join('?' * len(f))})", tuple(f.values())).lastrowid
             self.n['新增學員'] += 1
-        raw = {'舊系統編號': str(oid), '性別': s.get('gender'), '報名日期': s.get('registration_date'), '報名費': s.get('registrationFee'),
+        raw = {'舊系統編號': str(oid), '舊系統電子郵件': s.get('old_email'), '舊系統學號': s.get('old_no'), '性別': s.get('gender'), '報名日期': s.get('registration_date'), '報名費': s.get('registrationFee'),
                '舊系統狀態': STATUS_NAME.get(st, '啟用' if st == 'ACTIVE' else st), '報名校區': s.get('registration_campus'),
                '上課校區': '、'.join(map(clean, s.get('attendance_campuses') or [])), '建立時間': tw_time(s.get('created_at')),
                '更新時間': tw_time(s.get('updated_at')), '可線上練習': '、'.join(clean(x.get('exam_code')) for x in s.get('exam_access') or [] if x.get('can_practice'))}
@@ -353,6 +360,7 @@ class Importer:
         for cid in ids:
             for tb, col in (('cards', 'id'), ('card_subjects', 'card_id'), ('card_group_pools', 'card_id'), ('import_records', 'card_id')):
                 c.execute(f'DELETE FROM {tb} WHERE {col}=?', (cid,))
+        c.execute("DELETE FROM logs WHERE learner_id=? AND kind='方案' AND by=? AND text LIKE '合併方案「%'", (lid, BY))      # 重建時會再記一次
         for p in old:
             self.add_card(oid, lid, s, p)
         return True
@@ -435,6 +443,7 @@ class Importer:
     # ---- 報到、停課 ----
     def attendance(self, by_no):
         """報到紀錄只有學號：對回學員；已存在同一堂的不重複。"""
+        seen = set()      # 同一人同一堂舊系統報到兩次（例如線上、實體各一筆）：出席只算一筆，第二筆留在異動紀錄
         for path in sorted(glob.glob(os.path.join(self.dir, 'attendance', 'records_*.json'))):
             for day in self.load(os.path.join('attendance', os.path.basename(path))):
                 for r in day.get('records') or []:
@@ -445,13 +454,16 @@ class Importer:
                     mode = ONLINE if r.get('courseType') == 'ONLINE' else self.branch.get(clean(r.get('branch')), '')
                     start, _x, end = clean(r.get('sessionTime')).partition('-')
                     co = self.find_course(r.get('courseName'), '', WEEKDAYS.index(day['weekday']), start, mode, end)
-                    if not co:
+                    twice = co and (lid, co['id'], day['date']) in seen
+                    if co:
+                        seen.add((lid, co['id'], day['date']))
+                    if not co or twice:
                         self.K.add_old_logs(self.c, lid, ORIGIN, 'attendance', [dict(
                             old_id=r['id'], cat='charge', kind='報到', by=clean(r.get('operator')), at=f"{day['date']} {start}",
                             text=f"{day['date']}「{clean(r.get('courseName'))}」（{mode}）報到，扣 {r.get('deductedSessions') or 0} 堂",
                             detail={'時間': clean(r.get('sessionTime')), '報到登記': tw_time(r.get('checkedInAt'))})])
-                        self.n['報到（課程已結束，列在異動紀錄）'] += 1
-                    elif not self.c.execute('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
+                        self.n['報到：同一堂重複報到，列在異動紀錄' if twice else '報到（課程已結束，列在異動紀錄）'] += 1
+                    elif not self.c.execute('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=?',
                                             (lid, co['id'], day['date'])).fetchone():
                         self.c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, by, at) VALUES (?,?,?,?,NULL,?,?,?,?)',
                                        (lid, co['id'], day['date'], mode, co['subject_id'], r.get('deductedSessions') or 0,
@@ -526,7 +538,7 @@ class Importer:
                     self.ask('舊系統同一個人有兩筆，先不搬', oid, s, dup[str(oid)])
                 continue
             if str(oid) in self.no_email:
-                s['email'] = ''
+                s.update(old_email=s.get('email'), old_no=s.get('student_id'), email='', student_id='')
             row, why = self.match(oid, s)
             if why:
                 self.ask('和新系統的學員對不起來，先不搬', oid, s, why)
@@ -535,8 +547,9 @@ class Importer:
             if self.plans(oid, lid, s):
                 self.enrollments(oid, lid, s)
             for i, x in [(oid, d)] + d.get('merged', []):
-                if clean(x['student'].get('student_id')):
-                    by_no[clean(x['student']['student_id'])] = lid
+                no = clean(x['student'].get('student_id') or x['student'].get('old_no'))
+                if no:
+                    by_no[no] = lid
                 self.n['變更紀錄'] += self.K.add_old_logs(self.c, lid, ORIGIN, 'audit', [log_row(a) for a in x.get('audit_logs') or []])
                 self.n['服務紀錄'] += self.K.add_old_logs(self.c, lid, ORIGIN, 'service', [service_row(a) for a in x.get('service_records') or []])
                 self.rights(i, lid, x.get('rights_documents') or [])
