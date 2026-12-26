@@ -300,6 +300,14 @@ def init_db():
                     except Exception:
                         log_err(r['id'])
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_checks_v1', '1')")
+    if not q1("SELECT 1 FROM settings WHERE key='agr_ai_cols_v1'"):      # 單字庫、背單字神器移到「開通程度」那一格：只換位置，空格代號與已勾的內容不變
+        with Tx() as c:
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
+                    body = with_ai_section(r['body']) if _AI_MARK in (r['body'] or '') else r['body']
+                    if body != r['body'] and {f['id'] for f in fields_of(body)} == {f['id'] for f in fields_of(r['body'])}:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_cols_v1', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
@@ -771,9 +779,15 @@ def _ai_span(aid):
                 c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
 
 
+_AI_WORDS = ('單字庫', '背單字神器', 'A 單字庫與背單字神器')      # 和等級放同一格（2026-12-26 使用者要求「單字庫跟背單字神器的選項移到左邊格子」）
+_AI_FLAT = '不分級<br>'      # 新排法才有：等級（或不分級）下面另起一行放單字庫、背單字神器
+
+
 def _ai_cells(k, n):
+    box = lambda fs: '　'.join(f'[[o:check:{ap.ai_item(n, f)}]]{f}' for f in fs)
     lv = '　'.join(f'[[o:check:{ap.ai_item(n, ap.AI_LV_NAME[k](x))}]]{ap.AI_LV_NAME[k](x)}' for x in ap.AI_LEVELS.get(k, ())) or '不分級'
-    return lv, '　'.join(f'[[o:check:{ap.ai_item(n, f)}]]{f}' for f, _fs in ap.AI_FEATS[k])
+    names = [f for f, _fs in ap.AI_FEATS[k]]
+    return lv + '<br>' + box([f for f in names if f in _AI_WORDS]), box([f for f in names if f not in _AI_WORDS]) or '—'
 
 
 AI_SECTION = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>開通科目</th><th class="n">使用期間</th><th class="n">開通程度</th><th class="n">開通功能</th></tr>'
@@ -790,7 +804,7 @@ def with_ai_section(body):
     """課程表下面（約定事項前面）加「AI學習系統開通科目」：每科一列（勾選、使用期間、開通程度與功能都用勾的）。
     舊版（一排勾選＋一組使用期間、或程度功能用文字寫的）換成新版，名稱相同的空格代號不變；已經是新版的、找不到位置的不動。"""
     body = body or ''
-    if _AI_MARK in body:
+    if _AI_MARK in body and _AI_FLAT in body:
         return body
     m = _AI_OLD.search(body) or _AI_NEW.search(body)
     if m:
