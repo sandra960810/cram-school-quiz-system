@@ -248,7 +248,7 @@ def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
             put.update({AI_LABEL + names[ex]: '', AI_MOCK_ROW[ex] + ' 權限': ''})
         for ex in plan_exams(plan):
             put.update({AI_LABEL + names[ex]: '1', AI_MOCK_ROW[ex] + ' 權限': '1'})
-    mk = dict(makeup_spans(plan, start, end, langs), **period_labels(start, end, langs), **ai_dates(plan, start, end))
+    mk = dict(makeup_spans(plan, start, end, langs), **period_labels(start, end, langs), **ai_dates(plan, start, end), **trust_dates(start))
     if old and old['id'] != plan['id'] and plan_exams(old) and not plan_exams(plan):
         mk.update({AI_START: '', AI_END: ''})
     # 同一個班別重新帶入：工作人員自己改過的補課期間保留（和原本自動算的不一樣＝改過）
@@ -323,7 +323,15 @@ def period_labels(start, end, langs=None):
 def auto_labels(plan, t):
     """依協議書現在寫的期間，系統會自動帶入的空格（補課期間、各期課程期間）。"""
     langs = {g: (cls.pdate(x['start']), cls.pdate(x['end'])) for g, x in t.get('langs', {}).items()}
-    return dict(makeup_labels(plan, t), **period_labels(cls.pdate(t['start']), cls.pdate(t['end']), langs), **ai_dates(plan, cls.pdate(t['start']), cls.pdate(t['end'])))
+    return dict(makeup_labels(plan, t), **trust_dates(cls.pdate(t.get('open')) or cls.pdate(t['start'])), **period_labels(cls.pdate(t['start']), cls.pdate(t['end']), langs), **ai_dates(plan, cls.pdate(t['start']), cls.pdate(t['end'])))
+
+
+TRUST_START, TRUST_END = '信託開始日（簽約日）', '信託結束日'
+
+
+def trust_dates(start):
+    """信託期間：從開課日起算一年（2026-12-26 使用者要求「信託就是帶入開課日期開始起算一年」）。"""
+    return {TRUST_START: start.isoformat(), TRUST_END: (cls.add_months(start, 12) - timedelta(days=1)).isoformat()} if start else {}
 
 
 def ai_dates(plan, start, end):

@@ -112,7 +112,10 @@ def init_db():
                     c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_day_v1', '1')")
         # 2026-12-26 使用者要求補課期間放回開課日後面：範本與尚未簽署的補上空格
-        todo, todo2 = [], []
+        todo, todo2, todo3 = [], [], []
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_trust_v1'").fetchone():
+            todo3 = [r['id'] for r in c.execute("SELECT id FROM agreements WHERE status='open' AND plan_id IS NOT NULL").fetchall()]
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_trust_v1', '1')")
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_makeup_back_v1'").fetchone():
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
                 for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
@@ -246,6 +249,11 @@ def init_db():
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
+        except Exception:
+            log_err(aid)
+    for aid in todo3:      # 已選班別、尚未簽署的：空白的信託期間帶入開課日起算一年
+        try:
+            _fill_makeup(aid, only='信託')
         except Exception:
             log_err(aid)
     for aid in todo2:      # 雙修的分期表剛拆成各語言一列：各期課程期間依各語言的修業期間重算（學費、時數不動）
@@ -625,7 +633,8 @@ def _fill_makeup(aid, only=''):
         put = ap.auto_labels(p, t)
         new = {f['id']: put[f['label']] for f in fs if put.get(f['label']) and not v.get(f['id'])}
         if only:      # 只重算各期課程期間（開始日、結束日），原本帶入的整份日期換成各語言的
-            new = {f['id']: put[f['label']] for f in fs if f['label'] in put and only in f['label'] and f['t'] == 'date' and (v.get(f['id']) or '') != put[f['label']]}
+            new = {f['id']: put[f['label']] for f in fs if f['label'] in put and only in f['label'] and f['t'] == 'date' and (v.get(f['id']) or '') != put[f['label']]
+                   and (only != '信託' or not v.get(f['id']))}
         if new:
             v.update(new)
             c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
