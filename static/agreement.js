@@ -56,7 +56,7 @@
             }
             rev = d.rev; if (sent) { base = sent; sent = null; } if (!dirty) say(d.msg || (AUTO ? '已自動儲存 ' + new Date().toTimeString().slice(0, 5) : '已儲存'));
             // 伺服器跟著期間重新帶入的空格（補課期間）：畫面一起更新，下次儲存才不會把舊的送回去
-            Object.keys(d.set || {}).forEach(function (k) { doc.querySelectorAll('.fi').forEach(function (i) { if (i.dataset.f === k) { i.value = d.set[k]; base[k] = d.set[k]; } }); });
+            Object.keys(d.set || {}).forEach(function (k) { doc.querySelectorAll('.fi').forEach(function (i) { if (i.dataset.f === k) { if (i.type === 'checkbox') i.checked = !!d.set[k]; else i.value = d.set[k]; base[k] = d.set[k]; } }); });
             refresh(); return true;
         });
         return saving;

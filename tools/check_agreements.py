@@ -654,16 +654,23 @@ act(ka, action='plan', plan_id=P2['id'], start='2027-02-01')
 x = labels(ka)
 check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == x['多益模考 權限'] == x['韓檢模考 權限'] == '1' and x['AI學習系統 日檢'] == x['AI學習系統 雅思'] == ''
       and (x['AI學習系統 多益開始日'], x['AI學習系統 韓檢結束日']) == ('2027-02-01', x['修業結束日']) and not x['AI學習系統 日檢開始日'], f'選班別：依科目勾好多益、韓檢，各科使用期間帶入修業期間')
-check(x['AI學習系統 多益程度'].startswith('不分級') and '模考' in x['AI學習系統 多益程度'] and '單字庫' in x['AI學習系統 多益功能'] and '級' in x['AI學習系統 韓檢程度'] and not x['AI學習系統 日檢功能'],
-      f"每科一列寫出開通程度與功能 {x['AI學習系統 多益程度']}｜{x['AI學習系統 多益功能']}｜{x['AI學習系統 韓檢程度']}")
+check(x['AI學習系統 多益｜單字庫'] == x['AI學習系統 多益｜模擬考'] == x['AI學習系統 韓檢｜單字庫'] == '1' and '1' in [x[f'AI學習系統 韓檢｜{n}級'] for n in range(1, 7)] and not x['AI學習系統 日檢｜B 模考'],
+      '每科一列：等級與功能依班別勾好，沒勾的科目空白')
+import accounts as _acc
+check(all([(n, tuple(fx)) for _k, n, fx, _d in _acc.OPTIONS[k]] == [(n, tuple(fx)) for n, fx in ag.ap.AI_FEATS[k]] for k, _n in ag.ap.AI_EXAMS), '協議書上可勾的功能和審核頁相同')
 vw = str(ag.render(row(ka)['body'], ag.data_of(row(ka)), 'view'))
 check('>多益</td>' in vw and '>韓檢</td>' in vw and '>日檢</td>' not in vw and '>日檢</td>' in str(ag.render(row(ka)['body'], ag.data_of(row(ka)), 'fill')), '簽署、查看、列印只列有勾的科目，填寫頁全部列出')
 fa = {f['label']: f['id'] for f in ag.fields_of(row(ka)['body'])}
 ra = save(amy, ka, rev=row(ka)['rev'], changed=1, values={fa['AI學習系統 雅思']: '1', fa['AI學習系統 多益']: ''}).json
 x = labels(ka)
-check(ra['ok'] and x['AI學習系統 雅思開始日'] == '2027-02-01' and x['AI學習系統 雅思功能'] and not x['AI學習系統 多益功能'] and not x['AI學習系統 多益開始日'] and fa['AI學習系統 雅思功能'] in ra.get('set', {}),
+check(ra['ok'] and x['AI學習系統 雅思開始日'] == '2027-02-01' and x['AI學習系統 雅思｜聽說讀寫模擬考'] == '1' and not x['AI學習系統 多益｜單字庫'] and not x['AI學習系統 多益開始日'] and fa['AI學習系統 雅思｜單字庫'] in ra.get('set', {}),
       '在協議書上勾科目：那一列的期間、程度、功能帶入；取消勾選就清空')
 save(amy, ka, rev=row(ka)['rev'], changed=1, values={fa['AI學習系統 雅思']: '', fa['AI學習系統 多益']: '1'})
+save(amy, ka, rev=row(ka)['rev'], changed=1, values={fa['AI學習系統 多益｜模擬考']: '', fa['AI學習系統 韓檢｜2級']: '', fa['AI學習系統 韓檢｜1級']: '1'})
+wa = ag.ai_want(row(ka))
+check('mock' not in wa['toeic']['features'] and 'learn' in wa['toeic']['features'] and 2 not in wa['topik']['levels'] and 1 in wa['topik']['levels']
+      and labels(ka)['AI學習系統 多益｜模擬考'] == '' and json.loads(row(ka)['ai_opt'])['toeic']['features'] == wa['toeic']['features'], '在協議書上取消功能、等級：開通內容照勾選，存檔不會被換回去')
+save(amy, ka, rev=row(ka)['rev'], changed=1, values={fa['AI學習系統 多益｜模擬考']: '1', fa['AI學習系統 韓檢｜2級']: '1'})
 act(ka, action='plan', plan_id=P1['id'], start='2027-02-01')
 x = labels(ka)
 check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == x['多益模考 權限'] == '' and x['AI學習系統 日檢'] == '1', '換班別：原本帶入的科目清掉')
@@ -738,8 +745,15 @@ OLD_AI = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>使用�
 o0 = ag.clean(ag._expand('<p>甲</p>' + OLD_AI + '<p>約定事項:</p>'))
 o1 = ag.with_ai_section(o0)
 ids = lambda b: {f['label']: f['id'] for f in ag.fields_of(b)}
-check('AI學習系統開始日' not in o1 and 'AI學習系統 多益功能' in ids(o1) and ids(o1)['AI學習系統 韓檢'] == ids(o0)['AI學習系統 韓檢'] and ag.with_ai_section(o1) == o1
+check('AI學習系統開始日' not in o1 and 'AI學習系統 多益｜單字庫' in ids(o1) and ids(o1)['AI學習系統 韓檢'] == ids(o0)['AI學習系統 韓檢'] and ag.with_ai_section(o1) == o1
       and len(set(ids(o1).values())) == len(ids(o1)), '舊版那一段換成每科一列，勾選的代號不變')
+TXT_AI = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>開通科目</th><th class="n">使用期間</th><th class="n">開通程度</th><th class="n">開通功能</th></tr>'
+          + ''.join(f'<tr><td>[[o:check:AI學習系統 {n}]]{n}</td><td>[[o:date:AI學習系統 {n}開始日]]~[[o:date:AI學習系統 {n}結束日]]</td><td>[[o:area:AI學習系統 {n}程度:11]]</td><td>[[o:area:AI學習系統 {n}功能:20]]</td></tr>' for _k, n in ag.ap.AI_EXAMS)
+          + '</tbody></table>')
+x0 = ag.clean(ag._expand('<p>甲</p>' + TXT_AI + '<p>約定事項:</p>'))
+x1 = ag.with_ai_section(x0)
+check('AI學習系統 韓檢程度' not in ids(x1) and ids(x1)['AI學習系統 韓檢'] == ids(x0)['AI學習系統 韓檢'] and ids(x1)['AI學習系統 韓檢開始日'] == ids(x0)['AI學習系統 韓檢開始日']
+      and 'AI學習系統 韓檢｜3級' in ids(x1) and len(set(ids(x1).values())) == len(ids(x1)) and ag.with_ai_section(x1) == x1, '程度、功能用文字寫的版本換成勾選，科目與日期的代號不變')
 # 啟動時把已建立、尚未簽署的舊版換成每科一列：勾選保留、共用的使用期間帶到各科、寫上程度與功能
 ka = make('舊版換新', '0933000010', 'ai10@example.com')
 act(ka, action='plan', plan_id=P2['id'], start='2027-02-01')
@@ -750,10 +764,10 @@ with ag.Tx() as c_:
     dk['v'] = {k: x for k, x in dk['v'].items() if k in fo.values()}
     dk['v'].update({fo['AI學習系統 多益']: '1', fo['AI學習系統 韓檢']: '1', fo['AI學習系統開始日']: '2027-03-03', fo['AI學習系統結束日']: '2027-09-09'})
     c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (ob, ag.pack(dk), ka))
-    c_.execute("DELETE FROM settings WHERE key='agr_ai_detail_v1'")
+    c_.execute("DELETE FROM settings WHERE key='agr_ai_checks_v1'")
 ag.init_db()
 x = labels(ka)
-check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == '1' and (x['AI學習系統 多益開始日'], x['AI學習系統 韓檢結束日']) == ('2027-03-03', '2027-09-09') and x['AI學習系統 韓檢功能']
+check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == '1' and (x['AI學習系統 多益開始日'], x['AI學習系統 韓檢結束日']) == ('2027-03-03', '2027-09-09') and x['AI學習系統 韓檢｜單字庫'] == '1'
       and not x['AI學習系統 雅思開始日'] and 'AI學習系統開始日' not in x and x['修業開始日'] == '2027-02-01', f'啟動時舊版換成每科一列，勾選與使用期間保留')
 t0 = ag.clean(ag._expand('<p>甲</p><p>約定事項:</p><p>乙</p>'))
 t1 = ag.with_ai_section(t0)
