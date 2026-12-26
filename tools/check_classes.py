@@ -2307,6 +2307,29 @@ check(_em.lower() in classes.beta_emails(), '只有擁有者能改搶先試用�
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='beta_remove', email=_em))
 check(stu.get(f'/classes/{st_id}').status_code == 404, '移出搶先試用後又看不到')
 
+print('口說線上一對一')
+_sp = q1('SELECT * FROM plans WHERE name=?', (classes.SPEAKING_PLAN,))
+_ss = q1('SELECT * FROM subjects WHERE name=?', (classes.SPEAKING_GRP,))
+check(_sp and _sp['grp'] == classes.SPEAKING_GRP and _sp['active'] and '20 分鐘' in _sp['name'], '方案已建立、自成一個分類')
+_m = body(boss.get('/admin/classes/plans'))
+check(f'<b>{classes.SPEAKING_GRP}</b>' in _m and _m.index('<b>雙修／多科</b>') < _m.index(f'<b>{classes.SPEAKING_GRP}</b>') < _m.index('<b>贈課</b>'),
+      '方案頁有獨立卡片，排在雙修／多科之後')
+check(classes.SPEAKING_PLAN in body(boss.get('/admin/classes/plans', query_string=dict(grp=classes.SPEAKING_GRP))), '點進卡片看得到方案')
+check(f'data-g="{classes.SPEAKING_GRP}"' in body(boss.get('/admin/classes/learner/new')), '新增學員可以選口說線上一對一')
+_eng = {r['id'] for r in q("SELECT id FROM subjects WHERE grp='英文'")}
+check(_ss['id'] not in classes.english_ids('TE全方位96堂', _eng) and not classes.english_ids(_sp['name'], {_ss['id']}),
+      '英文方案不能互選一對一，一對一方案也不能上英文課')
+with classes.Tx() as _c:
+    _l1 = _c.execute("INSERT INTO learners (name, status, created_at) VALUES ('一對一測試', 'active', ?)", (classes.now_str(),)).lastrowid
+    _k = classes.give_plan(_c, _l1, _sp['id'], T)
+    check(classes.usable_card(_c, _l1, _ss['id'], T, 1) == (_k, False) and classes.usable_card(_c, _l1, _ss['id'], T, 2)[0] is None,
+          '給學員後可扣 1 堂，超過就擋下')
+    check(classes.usable_card(_c, _l1, min(_eng), T, 1)[0] is None, '一對一方案不能拿去上英文課')
+    _c.execute('UPDATE plans SET name=? WHERE id=?', ('改名測試', _sp['id']))
+    classes.add_speaking_plan(_c)
+    check(not _c.execute('SELECT 1 FROM plans WHERE name=?', (classes.SPEAKING_PLAN,)).fetchone(), '後台改名後不會又被加回來')
+    _c.execute('UPDATE plans SET name=? WHERE id=?', (classes.SPEAKING_PLAN, _sp['id']))
+
 print('異動紀錄分類')
 check([n for _k, n, _s in classes.LOG_CATS][:7] == ['扣堂', '堂數調整', '方案', '補課', '資料異動', '狀態變更', '課程異動'], '前七類照舊系統的名稱與順序')
 _src = ''.join(open(os.path.join(ROOT, f), encoding='utf-8').read() for f in ('classes.py', 'agreements.py'))
