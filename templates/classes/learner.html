@@ -230,7 +230,8 @@
         <div class="lg-list">
             {% for g in logs %}<details class="lg-row" data-cat="{{ g.cat }}"><summary>
                 <span class="lg-tag {{ g.cat }}">{{ g.cat_name }}</span>{% if g.kind != g.cat_name %}<span class="k">{{ g.kind }}</span>{% endif %}
-                <span class="t">{{ g.text }}</span><span class="w">{{ g.at }} · {{ g.by }}</span></summary></details>
+                <span class="t">{{ g.text }}</span><span class="w">{% if g.old %}{{ g.old }}（舊系統） · {% endif %}{{ g.at[:16] }} · {{ g.by }}</span></summary>
+                {% if g.detail %}<dl class="lg-old">{% for k, v in g.detail.items() %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>{% endif %}</details>
             {% endfor %}
         </div>
         <p class="lg-foot"><span id="lg-n" aria-live="polite">已顯示全部 {{ logs|length }} 筆紀錄</span> <button type="button" class="cx-btn sm" id="lg-more" hidden>顯示更多</button></p>

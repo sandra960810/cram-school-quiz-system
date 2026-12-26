@@ -1060,6 +1060,9 @@ html.cp-lock, html.cp-lock body { overflow: hidden; }
 .lg-tag.charge { --c: var(--bad); } .lg-tag.quota { --c: var(--campus-on); } .lg-tag.plan { --c: var(--chart-3); }
 .lg-tag.makeup { --c: var(--ok); } .lg-tag.status { --c: var(--warn); } .lg-tag.course { --c: var(--chart-4); }
 .lg-tag.stop { --c: var(--campus-3); } .lg-tag.file { --c: var(--campus-5); }
+.lg-old { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; padding: 0 14px 12px; font-size: 13px; }
+.lg-old dt { color: var(--muted); }
+.lg-old dd { margin: 0; overflow-wrap: anywhere; }
 .lg-foot { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 14px 0 0; font-size: 13px; color: var(--muted); }
 @media (max-width: 760px) {
     .lg-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
