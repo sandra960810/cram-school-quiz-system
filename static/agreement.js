@@ -106,9 +106,13 @@
     if (cp) cp.addEventListener('click', function () {
         var i = document.getElementById('agr-url'), t = cp.lastChild;
         function done(ok) { t.textContent = ok ? ' 已複製' : ' 請手動複製'; setTimeout(function () { t.textContent = ' 複製連結'; }, 2500); }
-        i.select();
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(i.value).then(function () { done(true); }, function () { done(document.execCommand('copy')); });
-        else done(document.execCommand('copy'));
+        var all = cp.dataset.text + '\n' + i.value;      // 姓名＋說明文字＋連結一起複製，貼到 LINE 就看得到
+        function old() {
+            var x = document.createElement('textarea'); x.value = all; x.style.cssText = 'position:fixed;top:0;opacity:0';
+            document.body.appendChild(x); x.select(); var ok = document.execCommand('copy'); x.remove(); i.select(); done(ok);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(all).then(function () { done(true); }, old);
+        else old();
         if (dirty) store();
     });
 

@@ -1435,12 +1435,7 @@ def ai_open(aid, force=False):
     keys = [k for k, x in cls.EXAM_OF_COURSE.items() if x in want]
     note = f"【協議書】{today().isoformat()} 簽署後自動開通：{names}"
     if not st:
-        b = _basic(a)
-        st = Student(token=secrets.token_urlsafe(24), name=a['name'], student_no=b['student_no'] or None, email=b['email'], phone=b['phone'] or None,
-                     campus=cls.CAMPUS_OF_BRANCH.get(a['branch'], ''), courses=json.dumps(keys), status='pending', applied_at=datetime.utcnow(), staff_note='')
-        db.session.add(st)
-        if b['student_no'] and Student.query.filter(Student.student_no == b['student_no'], Student.status != 'rejected').first():
-            st.student_no = None      # 學號已被別的帳號使用：先不填，由專員確認
+        st = _new_student(a, keys)
     new, changed = accounts.merge_access(_exams.access_of(st) or {}, want)
     if changed or st.status == 'pending':
         st.access = json.dumps(new, ensure_ascii=False)
@@ -1461,6 +1456,42 @@ def ai_open(aid, force=False):
     if changed:
         admin.log_action(f'協議書簽署後自動開通 AI學習系統：{names}（待管理者檢查）', f'學生#{st.id}')
     return 'ok', (f'AI學習系統已依協議書開通：{names}' if changed else 'AI學習系統已有協議書上的開通內容')
+
+
+def _new_student(a, courses):
+    """依協議書建立學生帳號（待設定、沒有密碼），由呼叫的地方開通與 commit。"""
+    from datetime import datetime
+    Student, db = cls._['Student'], cls._['db']
+    b = _basic(a)
+    if b['student_no'] and Student.query.filter(Student.student_no == b['student_no'], Student.status != 'rejected').first():
+        b['student_no'] = ''      # 學號已被別的帳號使用：先不填，由專員確認
+    st = Student(token=secrets.token_urlsafe(24), name=a['name'], student_no=b['student_no'] or None, email=b['email'], phone=b['phone'] or None,
+                 campus=cls.CAMPUS_OF_BRANCH.get(a['branch'], ''), courses=json.dumps(courses), status='pending', applied_at=datetime.utcnow(), staff_note='')
+    db.session.add(st)
+    return st
+
+
+def account_for(a):
+    """剛簽完的學生接下來怎麼登入（2026-12-26 使用者要求「按確認→直接註冊→直接開通」）。回 (狀態, 帳號)：
+    set＝同一頁設定密碼就註冊完成（帳號 None＝設定時才建立）、has＝已有密碼，用原本的密碼登入、wait＝不能確定是同一人，由櫃台確認。
+    已有密碼的帳號絕對不能從這裡改密碼；沒有密碼的也要電話或姓名和協議書相同，避免拿到連結的人填別人的信箱接手帳號。"""
+    rec = _load(a['ai_rec'])
+    if rec.get('why') and not rec.get('ok'):
+        return 'wait', None
+    st = cls._['db'].session.get(cls._['Student'], rec['sid']) if rec.get('sid') else None
+    if not st:
+        st, why = _ai_student(a)
+        if why:
+            return 'wait', None
+    if not st:
+        return 'set', None
+    if st.status not in ('pending', 'active'):
+        return 'wait', None
+    if st.password_hash:
+        return 'has', st
+    tel = digits(st.phone)
+    same = (tel and tel[-9:] == digits(a['phone'])[-9:]) or norm(st.name) == norm(a['name'])
+    return ('set', st) if same else ('wait', None)
 
 
 def _sig(want):
@@ -1602,7 +1633,11 @@ def get_or_404(aid, deleted=False):
 
 def sign_url(a):
     import school_site
-    return school_site.base_url() + url_for('agr.sign', token=a['token'])
+    # 尾巴的 n 跟著姓名變：LINE 會記住同一個網址的舊預覽，姓名改過或以前傳過的連結重新複製後才會顯示新的預覽
+    return school_site.base_url() + url_for('agr.sign', token=a['token'], n=hashlib.sha256(a['name'].encode('utf-8')).hexdigest()[:4])
+
+
+SHARE_NOTE = '只需簽名＋手機號碼 → 按確認 → 直接註冊 → 直接開通'      # 2026-12-26 使用者指定的字樣（連結預覽、複製連結的文字、簽署頁）
 
 
 def missing(body, data, minor):
@@ -1810,6 +1845,13 @@ def agreement(aid):
                 d.pop('x', None)
                 c.execute("UPDATE agreements SET status='open', data=?, rev=rev+1, signed_at='', sign_ip='', sign_ua='', digest='', seen_at='', edited_at='', edited_by='' WHERE id=?", (pack(d), aid))
                 msg = '已退回重簽，請將同一個連結再傳給學生（原簽署版本已留存於「已作廢」）'
+            elif act == 'email' and a['status'] == 'open':      # 登入帳號：櫃台先填好，學生就只要簽名和填手機
+                email = request.form.get('email', '').strip().lower()[:120]
+                if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
+                    flash('電子郵件格式不正確', 'warn')
+                    return redirect(url_for('cls.agreement', aid=aid))
+                c.execute('UPDATE agreements SET email=? WHERE id=?', (email, aid))
+                msg, l = '已儲存學生的電子郵件', None
             elif act == 'link':
                 l = c.execute('SELECT * FROM learners WHERE id=?', (request.form.get('learner', type=int),)).fetchone()
                 if not l or not cls.branch_ok(l['branch']):
@@ -1844,7 +1886,7 @@ def agreement(aid):
     st = plan_state(a)
     st['cards'] = [x for x in cls.cards_of(l['id'], include_inactive=True) if x['id'] in st['rec'].get('cards', [])] if l and st['rec'].get('lid') == l['id'] else []
     return _nostore(render_template('classes/agreement.html', a=a, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
-                                    ai=ai_state(a), plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
+                                    ai=ai_state(a), share=SHARE_NOTE, plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
                                     doc=Markup(a['body']) if mode == 'edit' else render(a['body'], data, mode, live=a['status'] == 'open')))
 
 
@@ -2294,9 +2336,51 @@ def sign(token):
     mine = a['id'] in (session.get('agr_done') or [])
     if a['status'] == 'signed' and mine and request.args.get('print'):
         return _print_page(a, url_for('agr.sign', token=token))
+    return _sign_page(a, mine)
+
+
+def _sign_page(a, mine, error=''):
+    import accounts
     data = data_of(a) if a['status'] == 'open' else {}
-    return _nostore(render_template('agreement_sign.html', a=a, mine=mine, visible=student_visible(),
+    acct, st = account_for(a) if a['status'] == 'signed' and mine else ('', None)
+    return _nostore(render_template('agreement_sign.html', a=a, mine=mine, visible=student_visible(), share=SHARE_NOTE, acct=acct, error=error,
+                                    here=bool(st and accounts.current_student() is st), csrf=accounts._csrf() if acct == 'set' else '',
+                                    names='、'.join(n for k, n in ap.AI_EXAMS if k in ai_want(a)) if acct else '',
                                     doc=render(a['body'], data, 'sign', live=True) if a['status'] == 'open' else ''))
+
+
+@pub.route('/agreement/<token>/account', methods=['POST'])
+def sign_account(token):
+    """簽完協議書在同一頁設定密碼：註冊完成並直接登入，不用再填註冊表單。只有簽署當下的瀏覽器能用。"""
+    import accounts
+    from datetime import datetime
+    from werkzeug.security import generate_password_hash
+    a = q1("SELECT * FROM agreements WHERE token=? AND status='signed'", (token,))
+    if not a or a['id'] not in (session.get('agr_done') or []):
+        abort(404)
+    accounts._check_csrf()
+    acct, st = account_for(a)
+    if acct != 'set':
+        return redirect(url_for('agr.sign', token=token))      # 已設定過密碼（例如連按兩次）或要由櫃台確認：回簽署頁看說明
+    pw = request.form.get('password') or ''
+    if len(pw) < 6 or pw != (request.form.get('password2') or ''):
+        return _sign_page(a, True, '密碼至少須 6 個字元' if len(pw) < 6 else '兩次輸入的密碼不一致')
+    if not st:      # 沒有勾 AI學習系統科目的協議書：這時才建立帳號，只開通選課系統
+        st = _new_student(a, (register_values(a['id']) or {}).get('courses') or [])
+        st.status, st.access = 'active', '{}'
+        st.approved_at = st.staff_ok_at = datetime.utcnow()
+        st.staff_ok_by, st.staff_note = '協議書自動開通（學生簽署）', f'【協議書】{today().isoformat()} 簽署後自行設定密碼，協議書未勾選 AI學習系統科目'
+    elif st.status == 'pending':
+        st.cls_ok_at = st.cls_ok_at or datetime.utcnow()      # 櫃台購課時建立、AI學習系統尚未設定的帳號：先能用選課系統
+    st.password_hash = generate_password_hash(pw)
+    cls._['db'].session.commit()
+    if a['learner_id']:
+        with Tx() as c:
+            c.execute('UPDATE learners SET student_id=? WHERE id=? AND student_id IS NULL', (st.id, a['learner_id']))
+            log(c, a['learner_id'], 'AI學習系統', '學生簽署協議書後設定密碼，完成註冊', by='學生')
+    session['student_id'], session['student_pw'] = st.id, accounts.pw_tag(st)
+    session.permanent = True
+    return redirect(accounts.home_url(st))
 
 
 PHONE_OK = re.compile(r'^(09\d{8}|\+\d{8,15})$')      # 台灣手機 09 開頭 10 碼；國外號碼 + 開頭

@@ -23,8 +23,13 @@
     </div>
     {% if a.status == 'open' %}
     <div class="cx-card"><h2>{{ icon('file') }} 傳給學生的簽署連結</h2>
-        <div class="agr-link"><input id="agr-url" readonly value="{{ link }}" aria-label="簽署連結"><button type="button" class="cx-btn go" id="agr-copy">{{ icon('clipboard') }} 複製連結</button></div>
-        <p class="cx-muted" style="margin:8px 0 0">請先填好下方櫃台欄位並儲存，再將連結以 LINE 或簡訊傳給學生。學生無須登入即可簽名，請勿傳給他人。</p></div>
+        <div class="agr-link"><input id="agr-url" readonly value="{{ link }}" aria-label="簽署連結"><button type="button" class="cx-btn go" id="agr-copy" data-text="{{ a.name }} 的線上協議書
+{{ share }}">{{ icon('clipboard') }} 複製連結</button></div>
+        <p class="cx-muted" style="margin:8px 0 0">請先填好下方櫃台欄位並儲存，再將連結以 LINE 或簡訊傳給學生。複製時會一併帶上學生姓名與說明文字。學生無須登入即可簽名，請勿傳給他人。</p>
+        {% if not ro %}<form method="post" class="cx-inline" data-save-first>{{ m.csrf() }}
+            <label>學生的電子郵件（登入帳號）<br><input type="email" name="email" maxlength="120" required value="{{ a.email }}"></label>
+            <button class="cx-btn{{ '' if a.email else ' go' }}" name="action" value="email">儲存電子郵件</button></form>{% endif %}
+        {% if not a.email %}<p class="cx-chip warn" style="white-space:normal;margin:8px 0 0">尚未填寫電子郵件：先填好，學生就只需簽名與填手機；未填時由學生自行填寫。</p>{% endif %}</div>
     {% endif %}
     <div class="cx-card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="cx-sec" style="margin:0">{{ icon('user') }} 學員資訊</span>
         {% if l %}<span>已歸入 <a href="{{ url_for('cls.learner_page', lid=l.id) }}#agreements"><b>{{ l.name }}</b></a>（{{ l.branch or '未定校區' }}）</span>
@@ -83,7 +88,7 @@
         {% if ai.lines %}<table class="cx-table" style="margin-top:12px"><tbody>{% for n, x in ai.lines %}<tr><td class="cx-muted" style="width:90px">{{ n }}</td><td>{{ x }}</td></tr>{% endfor %}
             {% set w = ai.want.values()|list|first %}<tr><td class="cx-muted">使用期間</td><td>{{ w.course_start or '未填' }} ～ {{ w.course_end or '未填（無使用期限）' }}</td></tr></tbody></table>{% endif %}
         {% if a.status == 'signed' %}
-            {% if ai.rec.ok and ai.st %}<p style="margin:12px 0 0">已開通帳號 <b>{{ ai.st.name }}</b>（{{ ai.st.email }}）{% if not ai.st.password_hash %}，學生尚未設定密碼：請學生用此電子郵件註冊，或在登入頁按「忘記密碼」設定{% endif %}。
+            {% if ai.rec.ok and ai.st %}<p style="margin:12px 0 0">已開通帳號 <b>{{ ai.st.name }}</b>（{{ ai.st.email }}）{% if not ai.st.password_hash %}，學生尚未設定密碼：簽署後可在同一頁設定，離開頁面後請在登入頁按「忘記密碼」設定{% endif %}。
                 <a class="cx-link" href="{{ url_for('admin.student_review', sid=ai.st.id) }}">調整開通細項</a></p>
             {% elif ai.rec.why %}<p class="cx-chip warn" style="white-space:normal;margin:10px 0 0">尚未自動開通：{{ ai.rec.why }}</p>
             {% elif not ai.want %}<p class="cx-muted" style="margin:0">協議書沒有勾選 AI學習系統科目，未自動開通。</p>{% endif %}
