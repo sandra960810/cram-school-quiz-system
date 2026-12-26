@@ -116,17 +116,15 @@ def init_db():
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_trust_v1'").fetchone():
             todo3 = [r['id'] for r in c.execute("SELECT id FROM agreements WHERE status='open' AND plan_id IS NOT NULL").fetchall()]
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_trust_v1', '1')")
-        # 2026-12-26 使用者說明請假那一點的「課程＿開課日＿～＿」是時間制用的：和第一頁的修業期間分開（不再互相帶入）。
-        # 扣堂數班別原本跟著帶入的內容，離開這個交易後才清（_drop_timed：試算方案卡要另開連線寫入，在交易裡會互相鎖住）
-        if not c.execute("SELECT 1 FROM settings WHERE key='agr_timed_keys_v2'").fetchone():
+        # 2026-12-26 使用者要求請假那一點改寫，後面另加一點「請假 7天至30天／7天至90天」用勾的：範本與尚未簽署的一起改
+        # （拿掉的「課程＿開課日＿～＿」原本填的值仍留在 data，只是不再顯示）
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_leave_clause_v1'").fetchone():
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
                 for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
-                    body = timed_keys(r['body'])
+                    body = with_leave_clause(r['body'])
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
-            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_timed_keys_v2', '1')")
-        todo4 = [] if c.execute("SELECT 1 FROM settings WHERE key='agr_timed_clear_v2'").fetchone() else \
-            [r['id'] for r in c.execute("SELECT id FROM agreements WHERE status='open' AND plan_id IS NOT NULL").fetchall()]
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_leave_clause_v1', '1')")
         # 2026-12-26 使用者要求立約書人的「連絡電話要自動帶入」：較早建立的範本與協議書那一格還沒有和手機連動，補上；空白的帶入已填的手機
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_party_phone_v1'").fetchone():
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
@@ -401,16 +399,6 @@ def init_db():
         if not miss:
             with Tx() as c:
                 c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_period_fill_v1', '1')")
-    bad = False
-    for aid in todo4:      # 扣堂數班別：請假那一點跟著帶入的課程與期間清掉；全部做完才記下，失敗的下次啟動再做
-        try:
-            _drop_timed(aid)
-        except Exception:
-            bad = True
-            log_err(aid)
-    if not bad and not q1("SELECT 1 FROM settings WHERE key='agr_timed_clear_v2'"):
-        with Tx() as c:
-            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_timed_clear_v2', '1')")
     for aid in todo3:      # 已選班別、尚未簽署的：空白的信託期間帶入開課日起算一年
         try:
             _fill_makeup(aid, only='信託')
@@ -1076,42 +1064,32 @@ def log_err(aid):
     logging.getLogger(__name__).exception('協議書 %s 帶入補課期間失敗', aid)
 
 
-TIMED_KEYS = {'約定課程名稱': 'tcourse', '約定課程開始日': 'tstart', '約定課程結束日': 'tend'}
-
-
 def with_party_phone(body):
     """立約書人的「聯絡電話」和前面的手機是同一項資料（data-key=phone），填其中一格另一格自動帶入。"""
     return re.sub(r'(<span[^>]*data-key=")("[^>]*data-label="聯絡電話"[^>]*></span>)', r'\1phone\2', body or '')
 
 
-def _drop_timed(aid):
-    """扣堂數班別、尚未簽署的協議書：請假那一點裡跟著第一頁帶入的課程與期間清掉（自己另外填的留著）。"""
-    a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
-    p = a and a['plan_id'] and q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))
-    if not p:
-        return
-    fs, v = fields_of(a['body']), data_of(a).get('v', {})
-    t = ap.terms(fs, v, _load(a['plan_opt']))
-    s0 = cls.pdate(t['start'])
-    if s0 and ap.timed_clause(p, s0, cls.pdate(t['end']), {g: (cls.pdate(x['start']), cls.pdate(x['end'])) for g, x in t.get('langs', {}).items()}):
-        return
-    page = {f['label']: v.get(f['id']) or '' for f in reversed(fs)}
-    same = {ap.TIMED_NAME: {p['name'], page.get('課程科目內容／課程名稱')}, ap.TIMED_START: {page.get('修業開始日'), page.get('開課日'), t['start']},
-            ap.TIMED_END: {page.get('修業結束日'), t['end']}}
-    with Tx() as c:
-        a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
-        d = data_of(a) if a else {}
-        v = d.setdefault('v', {})
-        drop = [f['id'] for f in fields_of(a['body']) if f['label'] in same and v.get(f['id']) and v[f['id']] in same[f['label']]] if a else []
-        if drop:
-            v.update({k: '' for k in drop})
-            c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
+LEAVE_TERMS = ('請假7天至30天', '請假7天至90天')
 
 
-def timed_keys(body):
-    """請假那一點的課程、開始日、結束日用自己的代號，不和第一頁的修業期間、課程名稱互相帶入。"""
-    return re.sub(r'(<span[^>]*data-key=")[^"]*("[^>]*data-label="([^"]*)"[^>]*></span>)',
-                  lambda m: m.group(1) + TIMED_KEYS[m.group(3)] + m.group(2) if m.group(3) in TIMED_KEYS else m.group(0), body or '')
+def with_leave_clause(body):
+    """約定事項的請假服務拆成兩點（使用者給的文字）：前一點是在班期間與退費的算法，後一點勾選可請假的天數；
+    原本的「課程＿開課日＿～＿」拿掉，後面各點往後編號。已經改過的、找不到這一點的不動。"""
+    body = body or ''
+    m = re.search(r'<p class="li">(\d+)\.補習班雖有提供請假服務[（(]時間制或密集班[）)]，(.*?)課程<span[^>]*data-label="約定課程名稱"[^>]*></span>.*?</p>', body, re.S)
+    if not m:
+        return body
+    n = int(m.group(1))
+    new = (f'<p class="li">{n}.補習班時間制或密集班提供請假制度，{m.group(2)}</p>\n<p class="li">{n + 1}.時間制或密集班在課程期間內請假　'
+           + _expand('　'.join(f'[[o:check:{x}]]{x[2:]}' for x in LEAVE_TERMS)) + '。且課程到期之申請補課期間亦不得要求退費。</p>')
+    rest, k = body[m.end():], n
+    while True:      # 緊接著的各點依序往後一號，遇到下一個標題就停
+        x = re.match(r'((?:\s*<p class="li">(?!\d+\.).*?</p>)*\s*<p class="li">)(\d+)\.(.*?</p>)', rest, re.S)
+        if not x or int(x.group(2)) != k + 1:
+            break
+        new += f'{x.group(1)}{k + 2}.{x.group(3)}'
+        rest, k = rest[x.end():], k + 1
+    return clean(body[:m.start()] + new + rest)
 
 
 def _fill_months(aid):
@@ -1801,7 +1779,7 @@ def _copy(a):
             v[f['id']] = old[f['id']]
     with Tx() as c:
         aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, data, created_at, created_by, plan_id, plan_opt, ai_opt) '
-                        'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), a['title'], a['body'], a['branch'], name, phone, email,
+                        'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), a['title'], with_leave_clause(a['body']), a['branch'], name, phone, email,
                                                             pack({'v': v, 's': {}}), now_str(), who(), a['plan_id'], a['plan_opt'] or '', a['ai_opt'] or '')).lastrowid
     admin.log_action('協議書：複製給另一位學員', f"{a['name']} → {name}：{a['title']}")
     same = name == a['name'] and ((phone and digits(phone) == digits(a['phone'])) or (email and email == (a['email'] or '').lower()))

@@ -278,40 +278,16 @@ def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
     for k, d in mk.items():
         if not (was and now.get(k) and now[k] != was.get(k, '')):
             put[k] = d
-    # 約定事項「請假服務（時間制或密集班）」那一點的課程與期間：算時間的班別才帶入，扣堂數的留空（使用者要求）
-    tc = timed_clause(plan, start, end, langs)
-    prev = {f['label']: v.get(f['id']) or '' for f in reversed(fs) if f['label'] in ('修業開始日', '修業結束日')}
-    mine = {TIMED_NAME: {plan['name'], old['name'] if old else ''}, TIMED_START: {prev.get('修業開始日'), start.isoformat()},
-            TIMED_END: {prev.get('修業結束日'), end.isoformat() if end else ''}}
     for f in fs:
         if f['who'] != 'o':
             continue
-        if f['label'] in mine:
-            if tc:
-                v[f['id']] = tc[f['label']]
-            elif (v.get(f['id']) or '') in mine[f['label']]:      # 原本帶入的才清掉，自己另外填的留著
-                v[f['id']] = ''
-        elif f['key'] == 'course' and (not v.get(f['id']) or (old and v[f['id']] == old['name'])):
+        if f['key'] == 'course' and (not v.get(f['id']) or (old and v[f['id']] == old['name'])):
             v[f['id']] = plan['name']
         elif f['t'] == 'date' and f['key'] in ('start', 'end'):
             v[f['id']] = start.isoformat() if f['key'] == 'start' else end.isoformat() if end else ''
         elif f['label'] in put:
             v[f['id']] = put[f['label']]
     return v
-
-
-TIMED_NAME, TIMED_START, TIMED_END = '約定課程名稱', '約定課程開始日', '約定課程結束日'
-
-
-def timed_clause(plan, start, end, langs=None):
-    """算時間的班別（雙語密集班、多益雅思托福不限堂數）：請假那一點要寫的課程與期間；扣堂數的班別回 {}。
-    雙修只有一個課程算時間時，寫那個課程的期間。"""
-    end = end or (None if langs else cls.plan_end(start, plan['months'], plan['days']))
-    xs = [x for x in auto_cards(plan['id'], start, end, langs or {}) if x['timed']]
-    if not xs:
-        return {}
-    ends = [x['end_date'] for x in xs]
-    return {TIMED_NAME: plan['name'][:200], TIMED_START: min(x['start_date'] for x in xs), TIMED_END: max(ends) if all(ends) else ''}
 
 
 MK_KEYS = ('', '日韓文', '日文', '韓文', '英文')      # ''＝單一語言寫在開課日後面的那一組
@@ -395,7 +371,7 @@ def auto_labels(plan, t, months=None):
     opens = {g: (day(t['langs'][g].get('open')) or s, e) for g, (s, e) in langs.items()}
     out = dict(trust_dates(first), **period_labels(first, end, opens))
     if plan:
-        out = dict(makeup_labels(plan, t), **timed_clause(plan, start, day(t['end']), langs), **out, **ai_dates(plan, start, day(t['end']), langs, every=True))
+        out = dict(makeup_labels(plan, t), **out, **ai_dates(plan, start, day(t['end']), langs, every=True))
     out.update(month_spans(months or {}, end, langs))
     return out
 
