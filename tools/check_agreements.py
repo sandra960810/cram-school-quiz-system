@@ -1041,32 +1041,32 @@ new = ag.with_lesson_hours(old)
 check(re.sub(r'<span[^>]*></span>', '＿', new) == '<p class="li">3.堂數制課程約定：每週＿堂課，一堂課1.5小時。</p>' and '堂數制每週時數' not in new and ag.with_lesson_hours(new) == new
       and '堂數制每週時數' not in classes.q1('SELECT body FROM agr_templates ORDER BY id')['body'], '堂數制課程約定改成「每週＿堂課，一堂課1.5小時」，每週堂數的空格留著')
 
-print('請假那一點（時間制）的課程與期間')
-l7 = labels(j7)
-check(not l7['約定課程名稱'] and not l7['約定課程開始日'] and not l7['約定課程結束日'] and l7['修業開始日'], '扣堂數的班別不帶入，第一頁的修業期間照樣帶入')
-k7 = {f['label']: f['key'] for f in ag.fields_of(row(j7)['body'])}
-check((k7['約定課程名稱'], k7['約定課程開始日'], k7['約定課程結束日']) == ('tcourse', 'tstart', 'tend') and k7.get('修業開始日', 'start') == 'start', '那三格和第一頁分開，不互相帶入')
-act(j8, action='plan', plan_id=P3['id'], start='2027-02-01')
-l8 = labels(j8)
-check(l8['約定課程名稱'] == P3['name'] and l8['約定課程開始日'] == '2027-02-01' and l8['約定課程結束日'] == l8['修業結束日'] and l8['修業結束日'], '算時間的班別（不限堂數）帶入課程與期間')
-act(j8, action='plan', plan_id=P1['id'], start='2027-02-01')
-l8 = labels(j8)
-check(not l8['約定課程名稱'] and not l8['約定課程開始日'] and not l8['約定課程結束日'], '換成扣堂數的班別就清掉')
-old5 = ag._expand('課程[[o:text:約定課程名稱:9:key=course]]開課日[[o:date:約定課程開始日::key=start]]~[[o:date:約定課程結束日::key=end]]')
-check('data-key="tstart"' in ag.timed_keys(old5) and 'data-key="start"' not in ag.timed_keys(old5) and ag.timed_keys(ag.timed_keys(old5)) == ag.timed_keys(old5), '已建立的協議書換成新的代號')
-
-# 啟動時的一次性更新：已有扣堂數班別、那一點還留著帶入內容的未簽協議書，重新啟動後清掉（不會鎖住資料庫）
+print('請假那一點改成兩點')
+seed_ = classes.q1('SELECT body FROM agr_templates ORDER BY id')['body']
+check('5.補習班時間制或密集班提供請假制度，學員辦理請假期間仍屬在班期間計算' in seed_ and '6.時間制或密集班在課程期間內請假' in seed_ and '7.學員因個人因素申請至其他分校上課' in seed_
+      and 'data-label="約定課程' not in seed_ and '雖有提供請假服務' not in seed_, '新範本是使用者給的文字，三格日期拿掉、後面的點往後編號')
+new5 = ('<p class="li">5.補習班時間制或密集班提供請假制度，甲，將會依原本約定課程期間辦理。</p>\n<p class="li">6.時間制或密集班在課程期間內請假　＿7天至30天　＿7天至90天。且課程到期之申請補課期間亦不得要求退費。</p>'
+        '\n<p class="li">7.分校。</p><p>師資：</p><p class="li">6.不動。</p>')
+old5 = ag._expand('<p class="li">5.補習班雖有提供請假服務（時間制或密集班），甲，將會依原本約定課程期間辦理。課程[[o:text:約定課程名稱:9:key=tcourse]]開課日[[o:date:約定課程開始日::key=tstart]]~'
+                  '[[o:date:約定課程結束日::key=tend]]。且課程到期之申請補課期間亦不得要求退費。</p>\n<p class="li">6.分校。</p><p>師資：</p><p class="li">6.不動。</p>')
+got5 = ag.with_leave_clause(old5)
+check(T(got5) == new5 and ag.with_leave_clause(got5) == got5 and [(f['t'], f['who']) for f in ag.fields_of(got5)] == [('check', 'o')] * 2, f'舊條文換成新的兩點，兩個勾選由櫃台填，重跑不變 {T(got5)}')
+# 啟動時的一次性更新：未簽署的換掉、已填的其他內容不變；已簽署的不動
 act(j9, action='plan', plan_id=P1['id'], start='2027-01-01')
+b9, l9 = row(j9)['body'], labels(j9)
+i_ = b9.index('<p class="li">5.補習班'); e_ = b9.index('<p>師資：</p>')
+was9 = b9[:i_] + ag.clean(old5.split('<p>師資')[0]) + b9[e_:]
+sg_ = classes.q1("SELECT id, body FROM agreements WHERE status='signed' ORDER BY id")
 with ag.Tx() as c_:
-    d9 = ag.data_of(row(j9)); f9 = {f['label']: f['id'] for f in ag.fields_of(row(j9)['body'])}
-    d9['v'].update({f9['約定課程名稱']: P1['name'], f9['約定課程開始日']: '2027-01-01', f9['約定課程結束日']: '2030-05-05'})
-    c_.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(d9), j9))
-    c_.execute("DELETE FROM settings WHERE key='agr_timed_clear_v2'")
-import time as _t
-t0_ = _t.time(); ag.init_db()
-l9 = labels(j9)
-check(_t.time() - t0_ < 8 and not l9['約定課程名稱'] and not l9['約定課程開始日'] and l9['約定課程結束日'] == '2030-05-05' and l9['修業開始日'] == '2027-01-01'
-      and classes.q1("SELECT 1 FROM settings WHERE key='agr_timed_clear_v2'"), '啟動時清掉扣堂數協議書那一點帶入的內容，自己填的留著，不鎖住資料庫')
+    c_.execute('UPDATE agreements SET body=? WHERE id=?', (was9, j9))
+    c_.execute('UPDATE agreements SET body=? WHERE id=?', (was9, sg_['id']))
+    c_.execute("DELETE FROM settings WHERE key='agr_leave_clause_v1'")
+ag.init_db()
+n9 = labels(j9)
+check('約定課程名稱' not in n9 and '請假7天至90天' in n9 and not n9['請假7天至30天'] and {k: x for k, x in n9.items() if '請假7' not in k} == {k: x for k, x in l9.items() if '請假7' not in k}
+      and row(sg_['id'])['body'] == was9, '啟動時未簽署的換成新條文、已填內容不變、不預先勾選；已簽署的不動')
+with ag.Tx() as c_:
+    c_.execute('UPDATE agreements SET body=? WHERE id=?', (sg_['body'], sg_['id']))
 oldp = ag._expand('聯絡電話：[[s:text:聯絡電話:9:req]]')
 check('data-key="phone"' in ag.with_party_phone(oldp) and 'key === \'phone\'' in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'static', 'agreement_sign.js'), encoding='utf-8').read(), '立約書人的聯絡電話和手機連動，簽署頁開啟時帶入')
 
