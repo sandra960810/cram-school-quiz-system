@@ -248,7 +248,7 @@ def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
             put.update({AI_LABEL + names[ex]: '', AI_MOCK_ROW[ex] + ' 權限': ''})
         for ex in plan_exams(plan):
             put.update({AI_LABEL + names[ex]: '1', AI_MOCK_ROW[ex] + ' 權限': '1'})
-    mk = dict(makeup_spans(plan, start, end, langs), **period_labels(start, end), **ai_dates(plan, start, end))
+    mk = dict(makeup_spans(plan, start, end, langs), **period_labels(start, end, langs), **ai_dates(plan, start, end))
     if old and old['id'] != plan['id'] and plan_exams(old) and not plan_exams(plan):
         mk.update({AI_START: '', AI_END: ''})
     # 同一個班別重新帶入：工作人員自己改過的補課期間保留（和原本自動算的不一樣＝改過）
@@ -306,20 +306,24 @@ def periods(start, end):
     return out
 
 
-def period_labels(start, end):
+def period_labels(start, end, langs=None):
     """各期課程期間與「共分幾期」（2026-12-26 使用者要求「自動用教育局的規定 6 個月為一期，依照學生上課的時間填，金額我們自己」）。
     學費、時數不帶；沒用到的期清空；超過 6 期時表格只寫得下前 6 期。"""
     ps = periods(start, end)
     out = {'共分幾期': str(len(ps)) if ps else ''}
-    for i in range(PERIOD_MAX):
-        a, b = ps[i] if i < len(ps) else (None, None)
-        out[f'第{i + 1}期開始日'], out[f'第{i + 1}期結束日'] = (a.isoformat(), b.isoformat()) if a else ('', '')
+    # 雙修：分期表每個語言各一列，各依自己的修業期間切（2026-12-26 使用者要求「如果有兩個課的話要分兩個」）
+    for g, (s, e) in (langs or {'': (start, end)}).items():
+        ps = periods(s, e or end)
+        for i in range(PERIOD_MAX):
+            a, b = ps[i] if i < len(ps) else (None, None)
+            out[f'{g}第{i + 1}期開始日'], out[f'{g}第{i + 1}期結束日'] = (a.isoformat(), b.isoformat()) if a else ('', '')
     return out
 
 
 def auto_labels(plan, t):
     """依協議書現在寫的期間，系統會自動帶入的空格（補課期間、各期課程期間）。"""
-    return dict(makeup_labels(plan, t), **period_labels(cls.pdate(t['start']), cls.pdate(t['end'])), **ai_dates(plan, cls.pdate(t['start']), cls.pdate(t['end'])))
+    langs = {g: (cls.pdate(x['start']), cls.pdate(x['end'])) for g, x in t.get('langs', {}).items()}
+    return dict(makeup_labels(plan, t), **period_labels(cls.pdate(t['start']), cls.pdate(t['end']), langs), **ai_dates(plan, cls.pdate(t['start']), cls.pdate(t['end'])))
 
 
 def ai_dates(plan, start, end):

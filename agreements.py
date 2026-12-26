@@ -112,7 +112,7 @@ def init_db():
                     c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_day_v1', '1')")
         # 2026-12-26 使用者要求補課期間放回開課日後面：範本與尚未簽署的補上空格
-        todo = []
+        todo, todo2 = [], []
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_makeup_back_v1'").fetchone():
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
                 for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
@@ -202,6 +202,20 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_privacy_line_v1', '1')")
+        # 2026-12-26 使用者要求「改成每周幾堂課一堂課1.5小時」「如果有兩個課的話要分兩個」（6個月為1期的表）：範本與尚未簽署的一起改
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_lesson_periods_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
+                    body = with_lesson_hours(r['body'])
+                    langs = [g for g in ap.LANGS if f'data-label="{g}修業開始日"' in body] if table == 'agreements' else []
+                    if langs:
+                        body = clean(with_lang_periods(body, langs))
+                    if body == r['body']:
+                        continue
+                    c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+                    if langs and r['plan_id']:
+                        todo2.append(r['id'])
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_lesson_periods_v1', '1')")
         # 2026-12-26 使用者要求「權益書裡面要寫入 AI學習系統的部分，根據學員買的課程自動帶入科目」：範本與尚未簽署的加上這一段，
         # 已選班別的依班別勾好科目、帶入使用期間（已簽署的不動，也不會回頭自動開通）
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_ai_section_v1'").fetchone():
@@ -225,6 +239,11 @@ def init_db():
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
+        except Exception:
+            log_err(aid)
+    for aid in todo2:      # 雙修的分期表剛拆成各語言一列：各期課程期間依各語言的修業期間重算（學費、時數不動）
+        try:
+            _fill_makeup(aid, only='期')
         except Exception:
             log_err(aid)
 
@@ -371,10 +390,10 @@ def with_langs(body, names):
                  for g, n in names.items()]
         add = _expand('<p>各語言課程之修業期間及開課日分別約定如下：<br>' + '<br>'.join(lines) + '</p>')
         body = re.sub(r'<p[^>]*>(?:(?!</p>).)*data-label="修業開始日"(?:(?!</p>).)*</p>', lambda m: m.group(0) + add, body, count=1, flags=re.S)
-    return clean(with_makeup(with_lang_clause(body, list(names or {}))))
+    return clean(with_lang_periods(with_makeup(with_lang_clause(body, list(names or {}))), list(names or {})))
 
 
-_CLAUSE = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="(?:英文|日文|韓文)?堂數制每週時數"(?:(?!</p>).)*</p>', re.S)
+_CLAUSE = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="(?:英文|日文|韓文)?堂數制每週(?:時數|堂數)"(?:(?!</p>).)*</p>', re.S)
 _CLAUSE_END = '如學員因自行缺課，排課系統顯示未扣課，以便學員安排補課，可於{}完成，逾期恕無法辦理補課。</p>'
 
 
@@ -385,17 +404,62 @@ def with_lang_clause(body, langs):
     m = _CLAUSE.search(body)
     if not m:
         return body
-    have = [g for g in ap.LANGS if f'data-label="{g}堂數制每週時數"' in m.group(0)]
+    have = [g for g in ap.LANGS if f'data-label="{g}堂數制每週堂數"' in m.group(0)]
     if have == [g for g in ap.LANGS if g in langs]:
         return body
     no = re.match(r'<p[^>]*>\s*(\d+\.)?', m.group(0)).group(1) or ''
     if langs:
-        rows = '<br>'.join(f'{g}課程：每週時數共[[o:text:{g}堂數制每週時數:3:]]小時共[[o:text:{g}堂數制每週堂數:3:]]堂課，補課期限[[o:text:{g}補課期限（月）:3:]]個月。' for g in ap.LANGS if g in langs)
+        rows = '<br>'.join(f'{g}課程：每週[[o:text:{g}堂數制每週堂數:3:]]堂課，一堂課{LESSON_HOURS}小時，補課期限[[o:text:{g}補課期限（月）:3:]]個月。' for g in ap.LANGS if g in langs)
         new = f'<p class="li">{no}堂數制課程約定：<br>{rows}<br>' + _CLAUSE_END.format('各課程補課期限內')
     else:
-        new = (f'<p class="li">{no}堂數制課程約定：每週時數共[[o:text:堂數制每週時數:3:]]小時共[[o:text:堂數制每週堂數:3:]]堂課。'
+        new = (f'<p class="li">{no}堂數制課程約定：每週[[o:text:堂數制每週堂數:3:]]堂課，一堂課{LESSON_HOURS}小時。'
                + _CLAUSE_END.format('補課期限[[o:text:補課期限（月）:3:]]個月內'))
     return body[:m.start()] + _expand(new) + body[m.end():]
+
+
+LESSON_HOURS = '1.5'      # 堂數制課程約定固定寫「每週＿堂課，一堂課1.5小時」（2026-12-26 使用者要求「改成每周幾堂課一堂課1.5小時」）
+
+
+def with_lesson_hours(body):
+    """堂數制課程約定的「每週時數共＿小時共＿堂課」改成「每週＿堂課，一堂課1.5小時」（單一語言、雙修各語言那幾行都改）。"""
+    return re.sub(r'每週時數共<span[^>]*data-label="(?:英文|日文|韓文)?堂數制每週時數"[^>]*></span>小時共(<span[^>]*data-label="(?:英文|日文|韓文)?堂數制每週堂數"[^>]*></span>)堂課',
+                  lambda m: f'每週{m.group(1)}堂課，一堂課{LESSON_HOURS}小時', body or '')
+
+
+_PTABLE = re.compile(r'(<table class="st sm"><tbody>)((?:(?!</table>).)*data-label="(?:英文|日文|韓文)?第1期學費"(?:(?!</table>).)*)(</tbody></table>)', re.S)
+_PHEAD = '驅勢語言課程規劃<br>6個月為1期'
+
+
+def _period_row(g):
+    one = lambda i: f'第{i}期學費：[[o:text:{g}第{i}期學費:4:]]元，約定[[o:text:{g}第{i}期時數:3:]]時數；課程期間：[[o:date:{g}第{i}期開始日]]~[[o:date:{g}第{i}期結束日]]。'
+    return (f'<tr><th class="n">{_PHEAD}<br>{g}課程</th><td>' + '<br>'.join(one(i) for i in (1, 2, 3)) + '</td><td>' + '<br>'.join(one(i) for i in (4, 5, 6)) + '</td></tr>')
+
+
+def with_lang_periods(body, langs):
+    """「6個月為1期」的表：雙修時每個語言各一列（2026-12-26 使用者要求「如果有兩個課的話要分兩個」），單一語言是原本的一列。
+    已經是要的樣子就不動；原本那一列改給第一個語言用（空格代號不變，填好的學費、時數留著），換回單一語言時留第一列。"""
+    body = body or ''
+    m = _PTABLE.search(body)
+    if not m:
+        return body
+    every = re.findall(r'<tr>.*?</tr>', m.group(2), re.S)
+    rows, rest = [r for r in every if '期學費"' in r], [r for r in every if '期學費"' not in r]      # rest＝下面的「※若同時購買2期以上課程」說明列
+    lang_of = lambda r: next((g for g in ap.LANGS if f'data-label="{g}第1期學費"' in r), '')
+    have = {lang_of(r): r for r in rows}
+    want = [g for g in ap.LANGS if g in langs] or ['']
+    if list(have) == want:
+        return body
+    spare = [r for g, r in have.items() if g not in want]      # 用不到的列：第一列改給還沒有列的語言
+    out = []
+    for g in want:
+        r = have.get(g)
+        if r is None and spare:
+            r, old = spare.pop(0), None
+            old = lang_of(r)
+            r = re.sub(r'data-label="' + old + r'(第\d期)', lambda x: f'data-label="{g}{x.group(1)}', r)
+            r = re.sub(r'<th class="n">.*?</th>', f'<th class="n">{_PHEAD}' + (f'<br>{g}課程' if g else '') + '</th>', r, count=1, flags=re.S)
+        out.append(r if r is not None else _expand(_period_row(g)))
+    return body[:m.start()] + m.group(1) + ''.join(out + rest) + m.group(3) + body[m.end():]
 
 
 def with_transfer(body):
@@ -520,7 +584,7 @@ def log_err(aid):
     logging.getLogger(__name__).exception('協議書 %s 帶入補課期間失敗', aid)
 
 
-def _fill_makeup(aid):
+def _fill_makeup(aid, only=''):
     with Tx() as c:
         a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
         p = a and a['plan_id'] and c.execute('SELECT * FROM plans WHERE id=?', (a['plan_id'],)).fetchone()
@@ -533,6 +597,8 @@ def _fill_makeup(aid):
             return
         put = ap.auto_labels(p, t)
         new = {f['id']: put[f['label']] for f in fs if put.get(f['label']) and not v.get(f['id'])}
+        if only:      # 只重算各期課程期間（開始日、結束日），原本帶入的整份日期換成各語言的
+            new = {f['id']: put[f['label']] for f in fs if f['label'] in put and only in f['label'] and f['t'] == 'date' and (v.get(f['id']) or '') != put[f['label']]}
         if new:
             v.update(new)
             c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
@@ -841,6 +907,7 @@ def ai_open(aid, force=False):
 
 
 def _sig(want):
+    want = {k: {x: y for x, y in e.items() if x != 'open_from'} for k, e in want.items()}      # 開通日期是當天，不算內容有沒有變
     return hashlib.sha256(json.dumps(want, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()[:16]
 
 
@@ -1258,6 +1325,8 @@ def _plan_action(a, act):
             if names or LANG_P.search(body):
                 if not (names and old and old['id'] == p['id'] and all(f'data-label="{g}修業開始日"' in body for g in names)):      # 同一個班別重新帶入時保留改過的文字
                     body = with_langs(body, names)
+                elif with_lang_periods(body, list(names)) != body:      # 同一個班別重新帶入：只補上各語言的分期表
+                    body = clean(with_lang_periods(body, list(names)))
             fs = fields_of(body)
             v, have = ap.fill(fs, data.get('v', {}), p, start, end, old, langs, {g: n for g, n in typed.items() if g in inrow}), {f['id'] for f in fs}
             data['v'] = {k: x for k, x in v.items() if k in have}
