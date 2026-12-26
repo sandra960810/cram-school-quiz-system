@@ -410,6 +410,12 @@ check((x['英文修業開始日'], x['英文修業結束日'], x['韓文修業�
       and (x['修業開始日'], x['修業結束日']) == ('2027-01-12', '2028-02-29') and (x['全方位課程 月數'], x['韓文1級 月數']) == ('3', '12'), f"各語言的期間、開課日、月數分開帶入 {x['韓文修業結束日']}")
 h = amy.get(f'{P}/{j5}').get_data(as_text=True)
 check('英文期間' in h and '2027-03-01 ～ 2028-02-29' in h, '將錄入的內容依語言列出')
+check(all(k in x for k in ('英文堂數制每週時數', '韓文堂數制每週堂數', '英文補課期限（月）', '韓文補課期限（月）')) and '堂數制每週時數' not in x and '補課期限（月）' not in x,
+      '雙修：堂數制課程約定每個語言各列一行')
+put(j5, **{'韓文堂數制每週時數': '3'})
+b5 = row(j5)['body']
+act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+check(labels(j5)['韓文堂數制每週時數'] == '3' and ag.with_lang_clause(b5, ['英文', '韓文']) == b5, '同一個班別重新帶入：堂數制課程約定填好的內容不清掉')
 mk5 = (x.get('英文補課開始日'), x.get('英文補課結束日'), x.get('韓文補課開始日'), x.get('韓文補課結束日'))
 check('補課開始日' not in x and mk5[0] == '2027-04-12' and mk5[1] > mk5[0] and mk5[2] == '2028-03-01' and mk5[3] > mk5[2], f'雙修：各語言的補課期間寫在開課日後面並自動帶入 {mk5}')
 who5b = ('錄入戊二', '0922000055', 'in5b@example.com')
@@ -456,11 +462,21 @@ check([f['label'] for f in ag.fields_of(new_ins)] == ['銀行分期', '分期方
 put(j5c, **{'分期方式': 'MOMO分期'})
 h = amy.get(f'{P}/{j5c}?mode=fill').get_data(as_text=True)
 check('<option value="MOMO分期" selected>' in h and '<option value="銀行分期">' in h and labels(j5c)['分期方式'] == 'MOMO分期' and 'MOMO分期金額' not in labels(j5c), '填寫時分期方式是下拉選單（銀行分期／MOMO分期）')
+old_mk = ag.clean(ag._expand('<table class="wd"><tbody><tr><th>模擬考試</th><th>次數</th></tr><tr><td>[[o:check:韓檢高級 權限]]</td><td>韓檢高級</td><td>[[o:text:韓檢高級 次數:2:]]次</td></tr>'
+                             '<tr><td>[[o:check:模考其他1 權限]]</td><td>[[o:text:模考其他1名稱:4:]]</td><td>[[o:text:模考其他1 次數:2:]]次</td></tr></tbody></table>'))
+new_mk = ag.with_ai_mock(old_mk)
+x = labels(j5c)
+check([f['label'] for f in ag.fields_of(new_mk)] == ['日檢模考 權限', '日檢模考 次數', '韓檢模考 權限', '韓檢模考 次數'] and set(ids(new_mk)) < set(ids(old_mk)) and 'AI學習系統模考' in new_mk
+      and ag.with_ai_mock(new_mk) == new_mk and all(k + ' 次數' in x for k in ('多益模考', '托福模考', '雅思模考', '日檢模考', '韓檢模考', '線上口試20分鐘')) and '韓檢高級 次數' not in x
+      and '模擬考試</th>' not in row(j5c)['body'], '課程表模擬考試欄改成 AI學習系統模考（多益、托福、雅思、日檢、韓檢），線上口試保留')
 tp = ag.clean(ag._expand('<p>自[[o:date:修業開始日::key=start]]至[[o:date:修業結束日::key=end]]止，開課日為[[o:date:開課日::key=start]]。</p>'))
 t2 = ag.clean(ag.with_makeup(tp))
 check(t2.count('補課期間：') == 1 and t2.index('data-label="開課日"') < t2.index('補課期間：') and ag.clean(ag.with_makeup(t2)) == t2, '已建立、尚未簽署的協議書：開課日後面補上補課期間，不重複加')
 act(j5, action='plan', plan_id=P1['id'], start='2027-01-01')
 check('韓文修業開始日' not in labels(j5) and '各語言課程' not in row(j5)['body'], '換成單一語言的班別時拿掉各語言那一段')
+x = labels(j5)
+check('堂數制每週時數' in x and '補課期限（月）' in x and '韓文堂數制每週時數' not in x and row(j5)['body'].count('堂數制課程約定') == 1 and '3.堂數制課程約定：每週時數共' in re.sub(r'<span[^>]*></span>', '', row(j5)['body']),
+      '換成單一語言的班別：堂數制課程約定回到一行')
 act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
 act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-08'})
 check(row(j5)['body'].count('data-label="韓文修業開始日"') == 1 and labels(j5)['韓文修業開始日'] == '2027-03-08', '重新帶入不會重複加一段')
