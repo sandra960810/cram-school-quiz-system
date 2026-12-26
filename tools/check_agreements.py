@@ -108,7 +108,14 @@ check(hsin.get(U).status_code == 404 and a['token'] not in hsin.get(P).get_data(
 of = next(f for f in fs if f['who'] == 'o' and f['t'] == 'date')
 save = lambda c, i, **kw: c.post(f'{P}/{i}/save', data=dict(csrf='tok', payload=json.dumps(kw)))
 check(save(amy, aid, rev=1, values={of['id']: '2026-12-24', 'zzz': '1'}).json['ok'], '儲存櫃台欄位')
-check(save(amy, aid, rev=1, values={}).status_code == 409, '別人改過就不能蓋掉')
+check(save(amy, aid, rev=1, body=row(aid)['body']).status_code == 409 and save(amy, aid, rev=1).status_code == 409, '別人改過就不能用舊頁面蓋掉內文')
+of2 = next(f for f in fs if f['who'] == 'o' and f['t'] == 'text')
+r_ = save(amy, aid, rev=1, values={of['id']: '', of2['id']: '舊頁面填的'})
+check(r_.json['ok'] and r_.json['rev'] == row(aid)['rev'] and ag.data_of(row(aid))['v'].get(of['id']) == '2026-12-24' and ag.data_of(row(aid))['v'].get(of2['id']) == '舊頁面填的',
+      '系統更新後，還開著的舊頁面填的內容照樣存得進去，空白不蓋掉已存的')
+save(amy, aid, rev=row(aid)['rev'], values={of2['id']: ''})
+with ag.Tx() as c_:
+    c_.execute('UPDATE agreements SET rev=2 WHERE id=?', (aid,))
 check('115年12月24日' in anon.get(S).get_data(as_text=True) and 'zzz' not in ag.data_of(row(aid))['v'], '學生看得到櫃台填的日期（民國年），不收不存在的欄位')
 body2 = row(aid)['body'].replace('非常開心', '這份改過內文，非常開心')
 check(save(amy, aid, rev=2, body=body2).json['ok'] and '這份改過內文' in anon.get(S).get_data(as_text=True)
@@ -118,7 +125,7 @@ check(ag.data_of(row(aid))['v'].get(of['id']) == '2026-12-24', '改內文後填�
 
 print('學生簽署')
 fs = ag.fields_of(row(aid)['body'])
-vals = {f['id']: {'text': '測試甲', 'area': 'x', 'date': '2026-12-24', 'check': '1'}.get(f['t'], '') for f in fs if f['who'] == 's' and f['req'] == '1'}
+vals = {f['id']: {'text': '測試甲', 'area': 'x', 'date': '2026-12-24', 'check': '1'}.get(f['t'], '') for f in fs if f['who'] == 's' and (f['req'] == '1' or f['key'] in ('id_no', 'address'))}
 for f in fs:
     if f['key'] in ('phone', 'id_no') and f['id'] in vals:
         vals[f['id']] = {'phone': '0912345678', 'id_no': 'A123456789'}[f['key']]
@@ -129,7 +136,7 @@ page = stu.get(S)
 check(page.headers['Cache-Control'].endswith('no-store') and 'noindex' in page.headers['X-Robots-Tag'], '簽署頁不快取、不收錄')
 check(page.get_data(as_text=True).count('data-t="sign"') == sum(f['t'] == 'sign' for f in fs), '每個簽名處都有按鈕')
 post = lambda **kw: stu.post(S, json=dict(good, **kw))
-check(post(signs={}).status_code == 400 and post(values={}).status_code == 400 and post(agree=False).status_code == 400 and post(email='x').status_code == 400, '少簽名、少填、沒勾同意、信箱不對都擋下')
+check(post(signs={}).status_code == 400 and post(values={f['id']: '' for f in fs if f['key'] == 'phone'}).status_code == 400 and post(agree=False).status_code == 400 and post(email='x').status_code == 400, '少簽名、少填、沒勾同意、信箱不對都擋下')
 check(post(signs={k: 'data:image/png;base64,AAAA' for k in signs}).status_code == 400, '不是圖片的簽名不收')
 check(post(minor=True).status_code == 400, '未滿 18 歲要有法定代理人資料')
 check(post(rev=1).status_code == 409, '內容更新過要重新整理')
@@ -488,6 +495,11 @@ check(sign(j5d, '錄入戊四', '0922000057', 'in5d@example.com') and ag.data_of
 pv = ag.clean(ag._expand('<p class="li">●應退還費用予甲方。甲方簽章：[[s:sign:甲方簽章（停辦退費與資料保護）::req]].資料保護：未經甲方書面同意。</p>'))
 pv2 = ag.with_privacy_line(pv)
 check('</span></p><p class="li">●資料保護：未經甲方書面同意。</p>' in pv2 and ids(pv2) == ids(pv) and ag.with_privacy_line(pv2) == pv2 and '.資料保護' not in row(j5d)['body'], '資料保護另起一行，簽名格不變')
+pt = ag.clean(ag._expand('<p>[[s:sign:立約書人簽名（甲方）::req]][[s:text:身分證統一編號:9:req,key=id_no]][[s:text:聯絡電話:9:req,key=phone]][[s:text:地址:20:req,key=address]][[s:text:法定代理人地址:20:minor]]</p>'))
+pt2 = ag.with_party_optional(pt)
+rq = {f['label']: f['req'] for f in ag.fields_of(row(j5c)['body'])}
+check([f['req'] for f in ag.fields_of(pt2)] == ['1', '', '1', '', 'minor'] and ids(pt2) == ids(pt) and ag.clean(pt2) == pt2
+      and (rq['立約書人簽名（甲方）'], rq['身分證統一編號'], rq['聯絡電話'], rq['地址'], rq['手機']) == ('1', '', '1', '', '1'), '立約書人：身分證統一編號、地址不一定要填，簽名、聯絡電話、手機仍必填')
 old_mk = ag.clean(ag._expand('<table class="wd"><tbody><tr><th>模擬考試</th><th>次數</th></tr><tr><td>[[o:check:韓檢高級 權限]]</td><td>韓檢高級</td><td>[[o:text:韓檢高級 次數:2:]]次</td></tr>'
                              '<tr><td>[[o:check:模考其他1 權限]]</td><td>[[o:text:模考其他1名稱:4:]]</td><td>[[o:text:模考其他1 次數:2:]]次</td></tr></tbody></table>'))
 new_mk = ag.with_ai_mock(old_mk)

@@ -173,6 +173,14 @@ def init_db():
                         v.update({f['id']: first for f in fs if f['key'] == k and first and not v.get(f['id'])})
                     c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_same_v1', '1')")
+        # 2026-12-26 使用者要求立約書人那一行「聯絡電話自動帶入，其他不一定要填」：範本與尚未簽署的，身分證統一編號、地址改成非必填
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_party_opt_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_party_optional(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_party_opt_v1', '1')")
         # 2026-12-26 使用者要求「資料保護那邊要移到下一行」：範本與尚未簽署的，甲方簽章後面的「.資料保護：」另起一行
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_privacy_line_v1'").fetchone():
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
@@ -401,6 +409,11 @@ def with_total(body):
     """SAME_KEYS 的空格補上 data-key（原本沒有設定的才補）。"""
     return re.sub(r'(<span[^>]*data-key=")("[^>]*data-label="([^"]*)"[^>]*></span>)',
                   lambda m: m.group(1) + SAME_KEYS[m.group(3)] + m.group(2) if m.group(3) in SAME_KEYS else m.group(0), body or '')
+
+
+def with_party_optional(body):
+    """立約書人（甲方）的身分證統一編號、地址改成非必填；簽名與聯絡電話（帶入手機）仍必填。"""
+    return re.sub(r'(<span[^>]*data-req=")1("[^>]*data-label="(?:身分證統一編號|地址)"[^>]*></span>)', r'\1\2', body or '')
 
 
 def with_privacy_line(body):
@@ -1086,11 +1099,16 @@ def agreement_save(aid):
         a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
         if a['status'] == 'void':
             return jsonify(ok=False, msg='這份協議書已作廢，不能修改'), 409
-        if raw.get('rev') != a['rev']:
+        # 頁面開著時系統更新過這一份（或別人先存過）：只填空格的儲存照樣收下，不讓剛填的內容消失；
+        # 這時送來的空白不蓋掉已經存好的內容。修改內文（整份 body）仍要重新整理，才不會把更新蓋回去
+        stale = raw.get('rev') != a['rev']
+        if stale and (a['status'] == 'signed' or isinstance(raw.get('body'), str) or not isinstance(raw.get('values'), dict)):
             return jsonify(ok=False, msg='內容已由其他人更新，請重新整理頁面後再修改'), 409
         body, data = a['body'], data_of(a)
         v = data.setdefault('v', {})
         was = dict(v)
+        if stale:
+            raw['values'] = {k: x for k, x in raw['values'].items() if x not in ('', None, False) or not was.get(k)}
         if isinstance(raw.get('body'), str):
             body = clean(raw['body'])
             err = body_error(body)
