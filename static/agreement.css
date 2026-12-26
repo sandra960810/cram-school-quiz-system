@@ -109,3 +109,5 @@
 .agr-dlg input:not([type=hidden]) { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; }
 .agr-dlg-b { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
 @media (max-width: 640px) { .cx-acts [data-copy-next] { flex: 1 1 100%; } }
+#agr-link { scroll-margin-top: 76px; }
+#agr-saved:empty { display: none; }

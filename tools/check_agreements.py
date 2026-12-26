@@ -752,7 +752,7 @@ act(ka, action='plan', plan_id=P2['id'], start='2027-02-01')
 x = labels(ka)
 check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == x['多益模考 權限'] == x['韓檢模考 權限'] == '1' and x['AI學習系統 日檢'] == x['AI學習系統 雅思'] == ''
       and (x['AI學習系統 多益開始日'], x['AI學習系統 韓檢結束日']) == ('2027-02-01', x['修業結束日']) and not x['AI學習系統 日檢開始日'], f'選班別：依科目勾好多益、韓檢，各科使用期間帶入修業期間')
-check(x['AI學習系統 多益｜單字庫'] == x['AI學習系統 多益｜模擬考'] == x['AI學習系統 韓檢｜單字庫'] == '1' and '1' in [x[f'AI學習系統 韓檢｜{n}級'] for n in range(1, 7)] and not x['AI學習系統 日檢｜B 模考'],
+check(x['AI學習系統 多益｜單字庫'] == x['AI學習系統 多益｜模擬考'] == x['AI學習系統 韓檢｜單字庫'] == '1' and '1' in [x[f'AI學習系統 韓檢｜{n}級'] for n in range(1, 7)] and not x['AI學習系統 日檢｜模擬考'],
       '每科一列：等級與功能依班別勾好，沒勾的科目空白')
 import accounts as _acc
 check(all([(n, tuple(fx)) for _k, n, fx, _d in _acc.OPTIONS[k]] == [(n, tuple(fx)) for n, fx in ag.ap.AI_FEATS[k]] for k, _n in ag.ap.AI_EXAMS), '協議書上可勾的功能和審核頁相同')
@@ -797,9 +797,9 @@ with app.app_context():
 
 kb = make('開通調整', '0933000002', 'ai2@example.com')
 act(kb, action='plan', plan_id=P1['id'], start='2027-02-01')
-r = act(kb, action='ai', jlpt__on='1', jlpt__opt__vocab='1', jlpt__lv__5='1', toeic__on='1')
+r = act(kb, action='ai', jlpt__on='1', jlpt__opt__learn='1', jlpt__opt__vocab_quiz='1', jlpt__lv__5='1', toeic__on='1')
 check('未勾選任何項目' in amy.get(f'{P}/{kb}').get_data(as_text=True) and 'toeic' not in row(kb)['ai_opt'], '細項沒勾功能不能儲存')
-act(kb, action='ai', jlpt__on='1', jlpt__opt__vocab='1', jlpt__lv__5='1', general__on='1', general__opt__learn='1')
+act(kb, action='ai', jlpt__on='1', jlpt__opt__learn='1', jlpt__opt__vocab_quiz='1', jlpt__lv__5='1', general__on='1', general__opt__learn='1')
 x = labels(kb)
 check(x['AI學習系統 日檢'] == x['AI學習系統 一般英文'] == '1' and x['日檢模考 權限'] == '' and json.loads(row(kb)['ai_opt'])['jlpt']['levels'] == [5], '專員調整：科目同步到協議書，沒開模考就取消模考權限')
 check(act(kb, action='ai', jlpt__on='1').status_code == 302 and ro.post(f'{P}/{kb}', data=dict(csrf='tok', action='ai', toeic__on='1', toeic__opt__learn='1')).status_code == 403, '唯讀人員不能調整')
@@ -993,10 +993,10 @@ ag.init_db()
 nb = row(kc)['body']
 cell = lambda b, name: re.search(r'<td>((?:(?!</td>).)*data-label="' + re.escape(name) + r'"(?:(?!</td>).)*)</td>', b, re.S).group(1)
 check(ids(nb) == ids(oc) and labels(kc) == before and 'AI學習系統 韓檢｜3級' in cell(nb, 'AI學習系統 韓檢｜單字庫') and 'AI學習系統 韓檢｜單字庫' not in cell(nb, 'AI學習系統 韓檢｜TOPIK I 模考')
-      and '<br>不分級' in cell(nb, 'AI學習系統 多益｜背單字神器') and 'AI學習系統 日檢｜N5' in cell(nb, 'AI學習系統 日檢｜A 單字庫與背單字神器') and '<td>—</td>' in nb
+      and '<br>不分級' in cell(nb, 'AI學習系統 多益｜背單字神器') and 'AI學習系統 日檢｜N5' in cell(nb, 'AI學習系統 日檢｜單字庫') and '<td>—</td>' in nb
       and ag.with_ai_section(nb) == nb, '單字庫、背單字神器移到開通程度那一格，代號與已勾的內容不變')
 cl = cell(nb, 'AI學習系統 韓檢｜單字庫'); cj = cell(nb, 'AI學習系統 日檢｜N5')
-check(cl.index('韓檢｜背單字神器') < cl.index('<br>') < cl.index('韓檢｜1級') and cj.index('A 單字庫與背單字神器') < cj.index('<br>') < cj.index('日檢｜N5'), '單字庫、背單字神器在級數上面')
+check(cl.index('韓檢｜背單字神器') < cl.index('<br>') < cl.index('韓檢｜1級') and cj.index('日檢｜背單字神器') < cj.index('<br>') < cj.index('日檢｜N5'), '單字庫、背單字神器在級數上面')
 # 前一版（等級在上、單字庫在下）啟動時也換成新排法
 def _mid_cells(k, n):
     lv, fs = _old_cells(k, n)
@@ -1015,6 +1015,33 @@ nb2 = row(kc)['body']
 cl = cell(nb2, 'AI學習系統 韓檢｜單字庫')
 check(ids(nb2) == ids(mc) and labels(kc) == before and cl.index('韓檢｜單字庫') < cl.index('韓檢｜1級') and '<br>不分級' in nb2 and '不分級<br>' not in nb2 and ag.with_ai_section(nb2) == nb2,
       '前一版排法啟動時換成單字庫在上，代號與已勾的內容不變')
+# 日檢的單字庫、背單字神器原本合成一格：啟動時拆開，原本有勾的兩格都勾；已簽署的不動、照樣認得
+def _joined(b):
+    b = re.sub(r'　<span[^>]*data-label="AI學習系統 日檢｜背單字神器"[^>]*></span>背單字神器', '', b)
+    b = re.sub(r'(data-label="AI學習系統 日檢｜)單字庫("[^>]*></span>)單字庫', r'\1A 單字庫與背單字神器\2A 單字庫與背單字神器', b)
+    return re.sub(r'(data-label="AI學習系統 日檢｜)模擬考("[^>]*></span>)模擬考', r'\1B 模考\2B 模考', b)
+jl = 'AI學習系統 日檢'
+for tick in ('1', ''):
+    jo = _joined(row(kc)['body']); jid = ids(jo)
+    check(jl + '｜A 單字庫與背單字神器' in jid and jl + '｜B 模考' in jid and jl + '｜背單字神器' not in jid, '測試用的合併一格')
+    with ag.Tx() as c_:
+        dk = ag.data_of(row(kc))
+        dk['v'] = {k: x for k, x in dk['v'].items() if k in jid.values()}
+        dk['v'].update({jid[jl]: '1', jid[jl + '｜A 單字庫與背單字神器']: tick, jid[jl + '｜B 模考']: '1', jid[jl + '｜N5']: '1'})
+        c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (jo, ag.pack(dk), kc))
+        c_.execute("DELETE FROM settings WHERE key='agr_jlpt_words_v1'")
+    old_got = ag.ai_checked(jo, dk['v'])['jlpt']
+    ag.init_db()
+    jr = row(kc); jv = ag.data_of(jr)['v']; jn = ids(jr['body'])
+    keep = lambda b, v: {l: v.get(i) or '' for l, i in ids(b).items() if '日檢｜' not in l}
+    check(jv.get(jn[jl + '｜單字庫'], '') == jv.get(jn[jl + '｜背單字神器'], '') == tick and jv[jn[jl + '｜模擬考']] == '1' and 'A 單字庫' not in jr['body'] and 'B 模考' not in jr['body']
+          and keep(jo, dk['v']) == keep(jr['body'], jv) and len(set(jn.values())) == len(jn), f'日檢拆成單字庫、背單字神器兩格（原本{"有" if tick else "沒"}勾），其他內容不變')
+    check(set(old_got['features']) == set(ag.ai_checked(jr['body'], jv)['jlpt']['features']) == ({'learn', 'vocab_quiz', 'mock'} if tick else {'mock'}), '拆開前後開通的功能相同，舊名稱仍認得')
+jv[jn[jl + '｜單字庫']] = '1'
+check(ag.ai_checked(jr['body'], jv)['jlpt']['features'] == ['learn', 'mock'], '日檢可以只開單字庫')
+with app.app_context():
+    f_, e_ = _acc._access_from_form({'jlpt__on': '1', 'jlpt__opt__vocab': '1', 'jlpt__lv__5': '1'})
+check(f_['jlpt']['features'] == ['learn', 'vocab_quiz'] and not e_, '更新前開著的審核頁照樣存得進去')
 t0 = ag.clean(ag._expand('<p>甲</p><p>約定事項:</p><p>乙</p>'))
 t1 = ag.with_ai_section(t0)
 check(t1 != t0 and t1.index('AI學習系統') < t1.index('約定事項') and ag.with_ai_section('<p>沒有約定事項</p>') == '<p>沒有約定事項</p>', '舊範本補上這一段；找不到位置的不動')

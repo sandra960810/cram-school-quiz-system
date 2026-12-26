@@ -23,7 +23,7 @@
         </div>
     </div>
     {% if a.status == 'open' %}
-    <div class="cx-card"><h2>{{ icon('file') }} 傳給學生的簽署連結</h2>
+    <div class="cx-card" id="agr-link"><h2>{{ icon('file') }} 傳給學生的簽署連結 <span class="cx-chip ok" id="agr-saved" role="status"></span></h2>
         <div class="agr-link"><input id="agr-url" readonly value="{{ link }}" aria-label="簽署連結"><button type="button" class="cx-btn go" id="agr-copy" data-text="{{ a.name }} 的線上協議書
 {{ share }}">{{ icon('clipboard') }} 複製連結</button></div>
         <p class="cx-muted" style="margin:8px 0 0">請先填好下方櫃台欄位並儲存，再將連結以 LINE 或簡訊傳給學生。複製時會一併帶上學生姓名與說明文字。學生無須登入即可簽名，請勿傳給他人。</p>

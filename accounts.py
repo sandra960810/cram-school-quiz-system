@@ -48,7 +48,7 @@ COURSE_BY_KEY = {c["key"]: c for c in COURSES}
 PLACEHOLDER_STATUS = ('pending', 'active')
 
 # 後台每個考試可以開的項目：(項目代碼, 名稱, 對應的功能, 說明)。
-# 日檢照櫃台的說法分成 A 單字庫與背單字神器、B 模考（jlpt_mock.py，N5～N1 每級多回，開哪幾回逐回勾選，存在 mock_open）
+# 日檢原本「單字庫與背單字神器」合成一項，2026-12-26 使用者要求分開，和其他科一樣（模擬考見 jlpt_mock.py，N5～N1 每級多回，開哪幾回逐回勾選，存在 mock_open）
 OPTIONS = {
     "ielts": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
               ("exam", "聽說讀寫模擬考", ["exam"], "")],
@@ -60,8 +60,8 @@ OPTIONS = {
     "topik": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
               ("mock1", "TOPIK I 模考", ["mock1"], "初級（1～2 級）：聽力＋閱讀，滿分 200"),
               ("mock2", "TOPIK II 模考", ["mock2"], "中高級（3～6 級）：聽力＋寫作＋閱讀，滿分 300；寫作由 AI 老師批改")],
-    "jlpt": [("vocab", "A 單字庫與背單字神器", ["learn", "vocab_quiz"], ""),
-             ("mock", "B 模考", ["mock"], "N5～N1 模擬考，請於下方「模考開放的回數」逐回勾選，與單字等級分開設定")],
+    "jlpt": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
+             ("mock", "模擬考", ["mock"], "N5～N1 模擬考，請於下方「模考開放的回數」逐回勾選，與單字等級分開設定")],
     "basic": [("phonics", "學發音", ["phonics"], ""), ("learn", "單字庫", ["learn"], ""),
               ("vocab_quiz", "背單字神器", ["vocab_quiz"], "")],
     "general": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], "")],
@@ -853,7 +853,7 @@ def purge_pending():
 
 
 # 模擬考逐回勾選：每列的名稱、這一列要搭配哪個功能、審核頁的提示
-MOCK_HINT = {"jlpt": "須勾選「B 模考」方生效；與上方單字等級分開設定",
+MOCK_HINT = {"jlpt": "須勾選「模擬考」方生效；與上方單字等級分開設定",
              "toeic": "須勾選「模擬考」方生效；Part 1～7 各回分別勾選",
              "toefl": "須勾選「模擬考」方生效；閱讀、聽力各回分別勾選",
              "topik": "TOPIK I 須勾選「TOPIK I 模考」、TOPIK II 須勾選「TOPIK II 模考」方生效；與上方單字等級無關"}
@@ -1029,6 +1029,8 @@ def _access_from_form(form):
         for k, _n, fs, _d in OPTIONS[key]:
             if form.get(f'{key}__opt__{k}'):
                 feats += fs
+        if key == 'jlpt' and form.get('jlpt__opt__vocab'):      # 更新前就開著的頁面：單字庫與背單字神器還是合在一起的一格
+            feats = ['learn', 'vocab_quiz'] + [f for f in feats if f == 'mock']
         levels = [n for n in (e.get("levels") or []) if form.get(f'{key}__lv__{n}')]
         dates = {}
         for field, label in (('open_from', '開通日期'), ('course_start', '課程開始日'), ('course_end', '課程結束日')):

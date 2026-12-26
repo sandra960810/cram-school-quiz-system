@@ -8,7 +8,7 @@
     // 填寫尚未簽署的協議書：停下來幾秒就自動儲存（使用者要求）；已簽署的與修改內文要自己按儲存，才不會一直產生修改紀錄
     var AUTO = doc.dataset.auto === '1', timer = null;
     function auto() { if (saving) return saving.then(function () { if (dirty) auto(); }); if (dirty) store(); }
-    function touch() { dirty = true; say(AUTO ? '尚未儲存，稍後自動儲存' : '尚未儲存'); if (AUTO) { clearTimeout(timer); timer = setTimeout(auto, 2500); } }
+    function touch() { var s = document.getElementById('agr-saved'); if (s) s.textContent = ''; dirty = true; say(AUTO ? '尚未儲存，稍後自動儲存' : '尚未儲存'); if (AUTO) { clearTimeout(timer); timer = setTimeout(auto, 2500); } }
     // 還沒存就離開頁面：送出最後一次（頁面關掉也送得出去）
     window.addEventListener('pagehide', function () {
         if (!AUTO || !dirty || !navigator.sendBeacon) return;
@@ -61,7 +61,16 @@
         });
         return saving;
     }
-    if (save) save.addEventListener('click', store);
+    // 自己按「儲存」存好後：跳到最上面的簽署連結，可以直接複製（使用者要求）。自動儲存不跳，才不會打斷填寫；存不進去時留在原處看訊息
+    if (save) save.addEventListener('click', function () {
+        var link = AUTO && document.getElementById('agr-link');
+        store().then(function (ok) { return ok && dirty ? store() : ok; }).then(function (ok) {
+            if (!ok || !link) return;
+            document.getElementById('agr-saved').textContent = '已儲存，可以複製連結傳給學生';
+            link.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+            document.getElementById('agr-copy').focus({preventScroll: true});
+        });
+    });
     // 「將錄入的內容」跟著剛存的協議書更新
     function refresh() {
         var old = document.querySelector('#plan table');
