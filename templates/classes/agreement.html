@@ -61,7 +61,7 @@
     {% elif mode == 'fill' %}
     <div class="agr-tools"><b>{{ '編輯內容' if a.status == 'signed' else '填寫櫃台欄位' }}</b><span class="msg">{{ '藍底為學生填寫的欄位' if a.status == 'signed' else '藍底為學生欄位，可先代填，簽名由學生完成' }}</span><span class="grow"></span><span class="msg" id="agr-msg" role="status"></span><button type="button" class="cx-btn go" id="agr-save">儲存</button></div>
     {% endif %}
-    <div class="agr agr-{{ mode }}" id="agr" data-mode="{{ mode }}" data-rev="{{ a.rev }}" data-csrf="{{ admin_csrf }}" data-types='{{ types|tojson }}' data-save="{{ url_for('cls.agreement_save', aid=a.id) }}" {% if mode == 'edit' %}contenteditable="true" spellcheck="false"{% endif %}>{{ doc }}</div>
+    <div class="agr agr-{{ mode }}" id="agr" data-mode="{{ mode }}" data-rev="{{ a.rev }}"{% if mode == 'fill' and a.status == 'open' %} data-auto="1"{% endif %} data-csrf="{{ admin_csrf }}" data-types='{{ types|tojson }}' data-save="{{ url_for('cls.agreement_save', aid=a.id) }}" {% if mode == 'edit' %}contenteditable="true" spellcheck="false"{% endif %}>{{ doc }}</div>
     {% if not ro and a.status != 'void' %}
     <div class="cx-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><form method="post" style="display:contents">{{ m.csrf() }}
         {% if a.status == 'signed' %}<button class="cx-btn" name="action" value="reopen" onclick="return confirm('退回重簽？學生需重新簽名，原簽署版本會留存')">退回重簽</button>{% endif %}
