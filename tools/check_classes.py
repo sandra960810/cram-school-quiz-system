@@ -379,9 +379,19 @@ with classes.Tx() as c:
     check(classes.usable_card(c, lido, _co[0]['subjects'][0]['subject_id'], T, 1) is not None, '結束日已過的搬來方案仍可報到扣堂')
 _h = amy.get(f'/admin/classes/learner/{lido}').get_data(as_text=True)
 check('補課期間至' not in _h and '補課期間・至' not in _h and '結束日已過・仍可報到' in _h and '～ ' + _co[0]['end_date'] in _h, '學員頁只顯示課程起訖日')
-check('暫不顯示補課期間' in amy.get(f'/admin/classes/learner/{lido}/card/{_cid}').get_data(as_text=True), '編輯方案頁說明暫不顯示補課期間')
-with classes.Tx() as c:
-    c.execute('UPDATE cards SET makeup_end=? WHERE id=?', ((T + timedelta(days=9)).isoformat(), _cid))
+check('請設定補課日期' in amy.get(f'/admin/classes/learner/{lido}/card/{_cid}').get_data(as_text=True), '編輯方案頁提醒設定補課日期')
+_td = [x for x in classes.makeup_todo() if x['learner_id'] == lido]
+_pg = body(amy.get('/admin/classes/makeup-dates'))
+check(len(_td) == 2 and '舊系統補課測試' in _pg and _td[0]['auto'] in _pg and '尚未設定補課日期' in _h, '列出待設定補課日期的方案並帶入建議日期')
+check('待設定補課日期' in body(amy.get('/admin/')), '後台首頁待辦提醒設定補課日期')
+_o2 = next(x['id'] for x in _td if x['id'] != _cid)
+amy.post('/admin/classes/makeup-dates', data={'csrf': 'tok-amy', 'one': _cid, f'd_{_cid}': '2020-01-01'})
+check(q1('SELECT makeup_end FROM cards WHERE id=?', (_cid,))['makeup_end'] is None, '補課日期早於結束日不儲存')
+amy.post('/admin/classes/makeup-dates', data={'csrf': 'tok-amy', 'act': 'none', 'id': _o2})
+check(next(x for x in classes.cards_of(lido) if x['id'] == _o2)['state'] == 'expired', '不另給補課期間：結束日就是最後一天')
+amy.post('/admin/classes/makeup-dates', data={'csrf': 'tok-amy', 'one': _cid, f'd_{_cid}': (T + timedelta(days=9)).isoformat(), 'id': _o2, f'd_{_o2}': '2030-01-01'})
+check(not [x for x in classes.makeup_todo() if x['learner_id'] == lido] and q1('SELECT makeup_end FROM cards WHERE id=?', (_o2,))['makeup_end'] < T.isoformat(),
+      '設定後不再提醒，已設定過的不會被蓋掉')
 _x = next(x for x in classes.cards_of(lido) if x['id'] == _cid)
 check(_x['state'] == 'makeup' and not _x['hide_makeup'] and _x['makeup_until'] == (T + timedelta(days=9)).isoformat(), '工作人員單獨填的補課期限照樣有效並顯示')
 print('英文堂數制：補課期間和上課期間一樣長，從開課日起算（2026-12-24）')
