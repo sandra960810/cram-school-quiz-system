@@ -172,6 +172,17 @@
             });
             </script>
             {% endif %}
+            {# LINE 綁定（2026-12-26 使用者要求）：設定好連線後才顯示 #}
+            {% set lc = line_card(l) %}
+            {% if lc.links or lc.url or lc.ready %}
+            <div class="cx-card" id="line">
+                <h2>{{ icon('speech') }} LINE 通知 <span class="r">{% if lc.links %}<span class="cx-chip ok">已綁定 {{ lc.links|length }} 個</span>{% else %}<span class="cx-chip">尚未綁定</span>{% endif %}</span></h2>
+                {% if lc.links %}<ul class="cx-log">{% for k in lc.links %}<li style="align-items:center"><time>{{ k.created_at[2:10] }}</time><span style="flex:1">{{ k.name or 'LINE 使用者' }} <span class="cx-muted">{{ k.source }}</span></span>
+                    {% if not ro %}<form method="post" action="{{ url_for('cls.line_learner', lid=l.id) }}">{{ m.csrf() }}<input type="hidden" name="link" value="{{ k.id }}"><button class="cx-link" style="font-size:12px" name="action" value="unbind" onclick="return confirm('解除此 LINE 綁定？')">解除</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
+                {% if lc.url and not ro %}<p class="cx-muted" style="margin:8px 0 4px">將綁定連結傳給學員，點開後按同意即完成（7 天內有效，只能使用一次）。</p>
+                <div class="cx-inline"><input type="text" readonly value="{{ lc.url }}" aria-label="LINE 綁定連結" onclick="this.select()"></div>{% endif %}
+                {% if lc.links and lc.ready and not ro %}<form method="post" action="{{ url_for('cls.line_learner', lid=l.id) }}" style="margin-top:8px">{{ m.csrf() }}<button class="cx-btn sm" name="action" value="test">傳送測試訊息</button></form>{% endif %}
+            </div>{% endif %}
             {# 協議書・權益書（2026-12-24 使用者要求）：線上簽好的自動帶入，紙本掃描檔在這裡上傳 #}
             {% set ag = agr_of(l) %}
             <div class="cx-card" id="agreements">

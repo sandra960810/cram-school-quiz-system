@@ -611,6 +611,19 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   搬移程式 `tools/import_brainbox.py`（預設試算，`--apply` 才寫入，可重跑更新堂數；規則寫在檔頭）：人工加過方案的學員不動方案，同一人兩筆的自動用有方案的那筆（兩筆都有方案用 `--main`／`--both` 指定）；信箱或學號和別人重複的先不搬，使用者同意留白時加 `--no-email`。2026-12-26 使用者同意的參數：`--main 352,415 --both 434 --no-email 823`，切換日重跑要用同一組；報到寫進 `attendance` 但不綁方案卡、不再扣堂
 - 改完必跑 `python tools/check_classes.py`（暫存資料庫，不動真的資料）
 
+## LINE 通知與登入（line_notify.py）
+
+2026-12-26 使用者要求：沿用補習班自己的 LINE 官方帳號，**請學員重新綁定一次**（舊系統 BrainBox 搬來的資料沒有綁定名單），要上課提醒、扣課通知、停課通知、LINE 登入：
+
+- 後台「系統設定 › LINE 通知」`/admin/classes/line`：四個開關各自獨立、**預設全部關閉**；只有擁有者能填連線設定（Messaging API 與 LINE Login 的 Channel ID／secret，存 `instance/line.json`、加密、不進 git，畫面不再顯示）。
+  不要請使用者把 secret 貼在對話裡。兩個 Channel 要在同一個 Provider，否則登入拿到的 User ID 不能用來推播
+- 綁定（classes.db 的 `line_links`）：共用連結 `/line/login`（第一次用電子郵件登入一次就自動綁定）、學員頁的個人綁定連結（7 天、只能用一次）、學生端「基本資料」；一個 LINE 可綁多位學員（兄弟姊妹），登入時先選人
+- 傳送：`line_outbox` 由網站內的背景執行緒傳（收到第一個請求才啟動）。扣課、停課延後 3 分鐘才傳，按錯馬上取消就不傳；已傳出的取消會傳更正；夜間 23:00～8:00 不傳；上課提醒前一天 19:00，一人一則。
+  通知出錯不能影響報到扣堂（`_safe`）。用 15 分鐘的 stateless token，不影響其他系統的 token，也不用改 webhook
+- 主動推播會算官方帳號的每月則數；群發請學員綁定也算，放圖文選單不算
+- 「全部開放」連按曾讓同一位學員重複建立開通申請（222 筆，`tools/dedupe_applications.py` 清掉），`sync_ai_application` 一次只處理一位、已開放時再按不重跑
+- 改完必跑 `python tools/check_line.py`（假的 LINE，不會真的傳）
+
 ## 線上協議書・權益書（agreements.py）
 
 2026-12-24 使用者要求：紙本服務契約書轉成電子版（空格可填、內文也能改），傳連結給學生線上填寫簽名，收到後自動錄進學員資訊，學生端看得到，後台可列印：
@@ -1059,6 +1072,7 @@ python tools/check_staff_approval.py     # 檢查工作人員／教師帳號申�
 python tools/check_two_step_approval.py  # 檢查學生開通流程（校區開通→管理者事後檢查）與諮詢表單校區必填
 python tools/check_classes.py            # 檢查排課選課扣課系統（點名扣堂、雲端補課、和 AI學習系統同步）
 node tools/check_smart_cut.js            # 檢查雲端課程智慧剪輯的判斷（改 static/smart_cut.js 後必跑，開發環境跑）
+python tools/check_line.py               # 檢查 LINE 綁定、通知、登入（假的 LINE，不會真的傳訊息）
 python tools/check_agreements.py         # 檢查線上協議書（簽署、加密、自動歸入學員、學生端開關、權限、方案錄入）
 python tools/check_staff_hr.py           # 檢查打卡區（建檔、加密、GPS 打卡、公告簽名、排班審核、權限）
 python app.py                            # 開發時本機起 server（正式網站在雲端主機，部署用 deploy/update.sh）

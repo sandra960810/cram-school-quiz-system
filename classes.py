@@ -412,6 +412,12 @@ def who():
     return admin.staff_name() or '學生'
 
 
+def line():
+    """LINE 通知（line_notify.py）；它要用到這個模組，所以用到時才載入。"""
+    import line_notify
+    return line_notify
+
+
 def log(c, learner_id, kind, text, by=None):
     c.execute('INSERT INTO logs (learner_id, kind, text, by, at) VALUES (?,?,?,?,?)', (learner_id, kind, text, by or who(), now_str()))
 
@@ -1622,8 +1628,18 @@ def approval_apply(student, form, by=None):
     return f'已開通選課系統方案「{p["name"]}」' + ('' if l else '（已建立學員）'), []
 
 
+_sync_lock = threading.Lock()
+
+
 def sync_ai_application(lid, by=None):
-    """學員有購課時，自動向 AI學習系統送出開通申請（或把新的購課加進報名課程）。回傳說明文字（沒有動作回 ''）。"""
+    """學員有購課時，自動向 AI學習系統送出開通申請（或把新的購課加進報名課程）。回傳說明文字（沒有動作回 ''）。
+    一次只處理一位：查信箱與建立帳號之間不能有別的請求插進來，否則同一人會建立好幾筆
+    （2026-12-26 「全部開放」處理一兩分鐘，被連按 5 次，多出 222 筆重複申請）。"""
+    with _sync_lock:
+        return _sync_ai_application(lid, by)
+
+
+def _sync_ai_application(lid, by=None):
     import accounts
     if not is_open():
         return ''
@@ -1769,8 +1785,9 @@ def check_in(c, lid, co, day, mode, enrolled=None):
         return False, info
     deducted = co['deduct'] or 0     # 不限堂數也照扣（累計已上堂數），只是不會用完
     gift_n = charge(c, card_id, co['subject_id'], deducted, info is True) if deducted else 0
-    c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at) VALUES (?,?,?,?,?,?,?,?,?,?)',
-              (lid, co['id'], day.isoformat(), mode, card_id, co['subject_id'], deducted, gift_n, who(), now_str()))
+    aid = c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+                    (lid, co['id'], day.isoformat(), mode, card_id, co['subject_id'], deducted, gift_n, who(), now_str())).lastrowid
+    line().on_charge(c, aid)
     note = f'，原選{enrolled}、本堂改{mode}' if enrolled and enrolled != mode else ''
     log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」（{mode}）報到" + note
         + (f'，扣 {deducted} 堂' + (free_note(c, card_id, day) if info is True else gift_note(deducted, gift_n)) if deducted else '，本課程不扣堂'))
@@ -1804,9 +1821,10 @@ def mark_absent(c, lid, co, day):
         return False, info
     deducted = co['deduct'] or 0     # 不限堂數也照扣（累計已上堂數），只是不會用完
     gift_n = charge(c, card_id, co['subject_id'], deducted, info is True) if deducted else 0
-    c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at, absent_at) '
-              'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-              (lid, co['id'], day.isoformat(), ABSENT_MODE, card_id, co['subject_id'], deducted, gift_n, who(), now_str(), now_str()))
+    aid = c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at, absent_at) '
+                    'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                    (lid, co['id'], day.isoformat(), ABSENT_MODE, card_id, co['subject_id'], deducted, gift_n, who(), now_str(), now_str())).lastrowid
+    line().on_charge(c, aid)
     log(c, lid, '缺課', f"{day.isoformat()}「{co['name']}」缺課"
         + (f'，扣 {deducted} 堂' + (free_note(c, card_id, day) if info is True else gift_note(deducted, gift_n)) + '（可雲端補課）' if deducted else '，本課程不扣堂'))
     return True, ''
@@ -1836,6 +1854,7 @@ def cancel_check_in(c, att_id):
     c.execute('UPDATE attendance SET cancelled_at=?, cancelled_by=? WHERE id=?', (now_str(), who(), att_id))
     co = c.execute('SELECT name FROM courses WHERE id=?', (a['course_id'],)).fetchone()
     log(c, a['learner_id'], '扣堂', f"取消 {a['day']}「{co['name'] if co else ''}」的報到{msg}")
+    line().on_charge_cancelled(c, att_id)
     return True, msg
 
 
@@ -1919,6 +1938,7 @@ def suspend_course(c, co, day, reason=''):
         (co['id'], ds, ds)).fetchall()})
     for lid in lids:
         log(c, lid, '停課紀錄', f"{ds}「{co['name']}」停課{('（' + reason + '）') if reason else ''}，已記錄，方案期限不變（到期前由工作人員判斷延期）")
+    line().on_stop(c, sid)
     return sid, len(lids)
 
 
@@ -1935,6 +1955,7 @@ def unsuspend(c, sid):
         if card:
             log(c, card['learner_id'], '停課延期', f"取消 {s['day']}「{s['course_name']}」停課，方案「{card['plan_name']}」扣回 {it['added']} 天（{before} → {after}）")
     c.execute('DELETE FROM suspension_items WHERE susp_id=?', (sid,))
+    line().on_stop(c, sid, back=True)
     return True
 
 
@@ -2116,7 +2137,10 @@ def set_staff_open(on):
 
 def set_open(on):
     with Tx() as c:
+        was = c.execute("SELECT 1 FROM settings WHERE key='open' AND value='1'").fetchone()
         c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('open', ?)", ('1' if on else '0',))
+    if on and was:      # 已經開放（按鈕被連按）：第一次按的那個請求正在補送，不用再跑一次
+        return 0
     sent = 0
     if on:
         for r in q("SELECT DISTINCT learner_id FROM cards"):
@@ -4658,8 +4682,9 @@ def breaks():
                     plan = extension_plan(c, first, days)
                     if act == 'create':
                         # 2026-12-21 起只記錄、不延長方案期限：受影響的上課日列進各學員的停課影響紀錄，到期前由工作人員手動延期
-                        c.execute('INSERT INTO extensions (name, first_day, days, by, at) VALUES (?,?,?,?,?)',
-                                  (name, first.isoformat(), days, who(), now_str()))
+                        eid = c.execute('INSERT INTO extensions (name, first_day, days, by, at) VALUES (?,?,?,?,?)',
+                                        (name, first.isoformat(), days, who(), now_str())).lastrowid
+                        line().on_break(c, eid)
                         for it in plan:
                             log(c, it['card']['learner_id'], '停課紀錄', f"「{name}」停課影響 {it['added']} 堂（方案「{it['card']['plan_name']}」），"
                                                                        f"已記錄，方案期限不變（到期前由工作人員判斷延期）")
@@ -4679,6 +4704,7 @@ def breaks():
                         if card:
                             log(c, card['learner_id'], '停課延期', f"撤銷「{e['name']}」，方案「{card['plan_name']}」扣回 {it['added']} 天（{before} → {after}）")
                     c.execute('UPDATE extensions SET revoked_at=?, revoked_by=? WHERE id=?', (now_str(), who(), eid))
+                    line().on_break(c, eid, back=True)
                     flash('已撤銷，停課紀錄一併移除', 'ok')
             return redirect(url_for('cls.breaks'))
     exts = []
@@ -6659,6 +6685,7 @@ def register(app, db, deps):
     init_db()
     import agreements      # 線上協議書：後台、學生頁掛在同一個藍圖，要在註冊之前載入
     agreements.register(app)
+    line().register(app)   # LINE 綁定、通知、登入
     app.register_blueprint(bp)
     app.jinja_env.globals['cls_nav_counts'] = nav_counts
     app.jinja_env.globals['cls_learner_of'] = learner_of_student
