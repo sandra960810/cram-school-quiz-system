@@ -5288,18 +5288,18 @@ def cloud_cards(lid, day=None):
 # 還沒看過的 YouTube／影片檔單元可以直接播放前 FREE_PREVIEW_SEC 秒，播到那裡（或往後拖）先暫停並詢問，學生確定才扣堂。
 # 試看由播放器（static/cloud_player.js）擋，懂電腦的人可以繞過，只擋一般學生。Google 雲端硬碟等其他連結照舊先按「開始觀看」。
 FREE_PREVIEW_SEC = 240
-CLOUD_LIST_ALL = True   # 所有學員都看得到全部影片清單，觀看時再扣堂（2026-12-16 使用者要求）
 
 
 def cloud_subjects_for(lid):
-    """學員看得到哪些科目的影片（科目id集合；None＝全部）。"""
-    if CLOUD_LIST_ALL:
+    """學員看得到哪些科目的雲端課程（科目id集合；None＝全部）。
+    只列方案買的科目（2026-12-26 使用者要求「只買韓文 1、2 級，就只能看到韓文 1、2 級的影片」，取代 2026-12-16 的「全部學員都看得到」）：
+    和選課、報到同一套範圍，日韓文含較低級數、英文多益方案含可互選的英文科目。
+    方案含「雲端」分類科目的照舊全部都能看；只有贈送雲端課、方案沒有任何科目的學員也是全部（贈課不限科目，不擋下）。"""
+    if any(cloud_sub for _r, _subs, cloud_sub in cloud_cards(lid)):
         return None
-    allowed = set()
-    for _r, subs, cloud_sub in cloud_cards(lid):
-        if cloud_sub:
-            return None
-        allowed |= subs
+    allowed = subject_ids_of_learner(lid)
+    if not allowed and any(c['gift_cloud_left'] for c in cards_of(lid) if c['state'] in ('on', 'makeup')):
+        return None
     return allowed
 
 
@@ -5348,7 +5348,7 @@ def cloud_charge(c, lid, video, n=1):
         cid = pool_card(c, lid, today(), n, [r['id']], sid)
         if cid:
             return cid, sid, True, None
-    # 方案沒有勾「可看雲端課程」也能看（2026-12-16 使用者要求「方案沒有也會出現，看得到課程清單，看了就扣課」）：
+    # 方案沒有勾「可看雲端課程」也能看方案買的科目：
     # 和實體報到同一套，從含影片那一科（或日韓文更高級數）的有效方案扣 1 堂
     if video['subject_id']:
         cid, info = usable_card(c, lid, video['subject_id'], today(), n)
@@ -6464,7 +6464,7 @@ def cloud_home(student_id):
                   for x in cloud_series() if by.get(x['id'])]
         total = len(vids)
         groups = series_groups(series)
-    eligible = bool(l and (demo or CLOUD_LIST_ALL or cloud_cards(l['id'])))
+    eligible = bool(l and (demo or allowed is None or allowed))
     left = None
     if l:
         cards = [c for c in cards_of(l['id']) if c['state'] in ('on', 'makeup')]
@@ -6493,7 +6493,7 @@ def _student_video(student, vid):
 
 def _series_page(student, l, ser, v):
     """課程頁：左邊播放目前這一單元，右邊是課程內容（各單元清單）。"""
-    units = cloud_videos(series_id=ser['id'])
+    units = cloud_videos(None if student.status == 'demo' else cloud_subjects_for(l['id']), series_id=ser['id'])
     watched = {r['video_id']: r for r in q('SELECT * FROM cloud_views WHERE learner_id=?', (l['id'],))}
     if v is None:
         if not units:
