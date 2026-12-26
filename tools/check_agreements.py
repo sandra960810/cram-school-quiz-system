@@ -305,7 +305,11 @@ def put(i, **labels):
 def labels(i):
     a = row(i)
     v = ag.data_of(a)['v']
-    return {f['label']: v.get(f['id'], '') for f in ag.fields_of(a['body'])}
+    out = {f['label']: v.get(f['id'], '') for f in ag.fields_of(a['body'])}
+    if '修業開始日' not in out:      # 雙修：整份的那一行已拿掉，整份期間＝各語言最早開始日～最晚結束日
+        t = ag.ap.terms(ag.fields_of(a['body']), v, json.loads(a['plan_opt'] or '{}'))
+        out.update({'修業開始日': t['start'], '修業結束日': t['end']})
+    return out
 
 
 def sign(i, name, phone, email):
@@ -443,7 +447,7 @@ r5 = save(amy, j5b, rev=row(j5b)['rev'], values={f['id']: '2027-05-11' for f in 
 x = labels(j5b)
 check(x['英文補課開始日'] == '2027-05-12' and x['英文補課結束日'] > mk5[1] and x['韓文補課結束日'] == '2028-12-31' and len(r5.get('set', {})) >= 3 and x['英文第1期結束日'] == '2027-05-11',
       f"改修業期間：系統帶入的補課期間跟著重算、自己改過的不動 {x['英文補課開始日']} {x['英文補課結束日']}")
-check(x['修業結束日'] == '2028-02-29' and x['共分幾期'] == '3' and '第1期結束日' not in x
+check(x['修業結束日'] == '2028-02-29' and (x['英文共分幾期'], x['韓文共分幾期']) == ('1', '2') and '共分幾期' not in x and 'data-label="修業開始日"' not in row(j5b)['body'] and '第1期結束日' not in x
       and (x['英文第1期開始日'], x['英文第1期結束日'], x['英文第2期開始日']) == ('2027-01-12', '2027-05-11', '')
       and (x['韓文第1期開始日'], x['韓文第1期結束日'], x['韓文第2期開始日'], x['韓文第2期結束日'], x['韓文第3期開始日']) == ('2027-03-01', '2027-08-31', '2027-09-01', '2028-02-29', ''),
       f"雙修：分期表每個語言各一列，各依自己的修業期間切 {x.get('韓文第2期結束日')}")
@@ -791,6 +795,30 @@ x = labels(kg)
 check(span(x, '多益') == ('2027-01-14', '2027-04-13') and span(x, '一般英文') == ('2027-01-12', '2027-06-30') and span(x, '韓檢') == ('2027-01-12', '2027-08-11')
       and {l: x[l] for l in eng} == was_p and classes.q1("SELECT 1 FROM settings WHERE key='agr_ai_span_v1'"),
       '啟動時：英文各科與英文分期表還是整份期間的換成英文方案的期間；自己改過的、韓檢不動')
+kh = make('手機格式', '', 'ai8@example.com')
+fh = {f['label']: f for f in ag.fields_of(row(kh)['body'])}
+check('class="rq">必填' in str(ag.render(row(kh)['body'], ag.data_of(row(kh)), 'fill')) and 'class="rq"' in str(ag.render(row(kh)['body'], ag.data_of(row(kh)), 'sign'))
+      and 'class="rq"' not in str(ag.render(row(kh)['body'], ag.data_of(row(kh)), 'view')), '手機標示必填（填寫頁、簽署頁），查看與列印不顯示')
+check(not sign(kh, '手機格式', '12345', 'ai8@example.com') and row(kh)['status'] == 'open', '手機號碼格式不對不能送出')
+check(sign(kh, '手機格式', '0933-000-008', 'ai8@example.com'), '09 開頭 10 碼（可有 -）可以送出')
+# 雙修：整份的修業期間那一行拿掉、期數寫在各課程那一行；舊版（兩種都有）啟動時換好
+old_t = ag.clean(ag._expand(ag.WHOLE + '<p>' + ag.LANG_INTRO + '韓文課程：自中華民國[[o:date:韓文修業開始日]]至[[o:date:韓文修業結束日]]止，開課日為[[o:date:韓文開課日]]。<br>英文課程：自中華民國[[o:date:英文修業開始日]]至[[o:date:英文修業結束日]]止，開課日為[[o:date:英文開課日]]。</p>'))
+new_t = ag.with_term_lines(old_t)
+io, in_ = {f['label']: f['id'] for f in ag.fields_of(old_t)}, {f['label']: f['id'] for f in ag.fields_of(new_t)}
+check('修業開始日' not in in_ and '共分幾期' not in in_ and in_['韓文修業結束日'] == io['韓文修業結束日'] and {'韓文共分幾期', '英文共分幾期'} <= set(in_)
+      and len(set(in_.values())) == len(in_) and ag.with_term_lines(new_t) == new_t and ag.LANG_INTRO in new_t, '雙修：整份那一行拿掉，各課程那一行加期數，原本的空格代號不變')
+back_t = ag.with_langs(new_t, {})
+check('data-label="修業開始日"' in back_t and '韓文修業開始日' not in back_t and 'data-label="共分幾期"' in back_t, '換回單一語言的班別：放回整份的那一行')
+with classes.Tx() as c_:
+    c_.execute('UPDATE agreements SET body=? WHERE id=?', (ag.clean(row(kg)['body'].replace('<p>' + ag.LANG_INTRO, ag._expand(ag.WHOLE) + '<p>' + ag.LANG_INTRO)), kg))
+    c_.execute("DELETE FROM settings WHERE key='agr_term_lines_v1'")
+ag.init_db()
+x = labels(kg)
+check('data-label="修業開始日"' not in row(kg)['body'] and (x['英文共分幾期'], x['韓文共分幾期']) == ('1', '2') and span(x, '多益') == ('2027-01-14', '2027-04-13')
+      and classes.q1("SELECT 1 FROM settings WHERE key='agr_term_lines_v1'"), '啟動時：尚未簽署的雙修協議書換成新的寫法，期數照各語言帶入')
+act(kg, action='plan', plan_id=P3['id'], start='2027-02-01')
+x = labels(kg)
+check('data-label="修業開始日"' in row(kg)['body'] and x['修業開始日'] == '2027-02-01' and x['共分幾期'] and '韓文共分幾期' not in x, '雙修換成單一課程的班別：整份那一行回來並帶入日期與期數')
 OLD_AI = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>使用權限</th><td>開通科目：' + '　'.join(f'[[o:check:AI學習系統 {n}]]{n}' for _k, n in ag.ap.AI_EXAMS)
           + '<br>使用期間：[[o:date:AI學習系統開始日]]~[[o:date:AI學習系統結束日]]　學員完成簽署後，依上列科目開通 AI學習系統。</td></tr></tbody></table>')
 o0 = ag.clean(ag._expand('<p>甲</p>' + OLD_AI + '<p>約定事項:</p>'))
@@ -850,7 +878,7 @@ print('請假那一點（時間制）的課程與期間')
 l7 = labels(j7)
 check(not l7['約定課程名稱'] and not l7['約定課程開始日'] and not l7['約定課程結束日'] and l7['修業開始日'], '扣堂數的班別不帶入，第一頁的修業期間照樣帶入')
 k7 = {f['label']: f['key'] for f in ag.fields_of(row(j7)['body'])}
-check((k7['約定課程名稱'], k7['約定課程開始日'], k7['約定課程結束日']) == ('tcourse', 'tstart', 'tend') and k7['修業開始日'] == 'start', '那三格和第一頁分開，不互相帶入')
+check((k7['約定課程名稱'], k7['約定課程開始日'], k7['約定課程結束日']) == ('tcourse', 'tstart', 'tend') and k7.get('修業開始日', 'start') == 'start', '那三格和第一頁分開，不互相帶入')
 act(j8, action='plan', plan_id=P3['id'], start='2027-02-01')
 l8 = labels(j8)
 check(l8['約定課程名稱'] == P3['name'] and l8['約定課程開始日'] == '2027-02-01' and l8['約定課程結束日'] == l8['修業結束日'] and l8['修業結束日'], '算時間的班別（不限堂數）帶入課程與期間')

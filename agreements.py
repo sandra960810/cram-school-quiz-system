@@ -321,6 +321,26 @@ def init_db():
         if not miss:
             with Tx() as c:
                 c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_span_v1', '1')")
+    if not q1("SELECT 1 FROM settings WHERE key='agr_term_lines_v1'"):      # 雙修：整份的修業期間那一行拿掉、期數寫在各課程那一行
+        miss, ids = False, []
+        with Tx() as c:
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                body = with_term_lines(r['body'])
+                if body != r['body']:
+                    have = {f['id'] for f in fields_of(body)}
+                    d = data_of(r)
+                    d['v'] = {k: x for k, x in d.get('v', {}).items() if k in have}
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+                    ids.append(r['id'])
+        for aid in ids:
+            try:
+                _fill_counts(aid)
+            except Exception:
+                miss = True
+                log_err(aid)
+        if not miss:
+            with Tx() as c:
+                c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_term_lines_v1', '1')")
     bad = False
     for aid in todo4:      # 扣堂數班別：請假那一點跟著帶入的課程與期間清掉；全部做完才記下，失敗的下次啟動再做
         try:
@@ -477,15 +497,63 @@ def _drop_id_field(body):
 LANG_P = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="(?:英文|日文|韓文)修業開始日"(?:(?!</p>).)*</p>', re.S)
 
 
+WHOLE_P = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="修業開始日"(?:(?!</p>).)*</p>', re.S)
+WHOLE = '<p>自中華民國[[o:date:修業開始日::key=start]]至[[o:date:修業結束日::key=end]]止(共分[[o:text:共分幾期:3:]]期)，開課日為[[o:date:開課日::key=start]]。</p>'
+LANG_INTRO = '各語言課程之修業期間及開課日分別約定如下：<br>'
+
+
+def with_term_lines(body):
+    """雙修：整份的「自中華民國＿至＿止(共分＿期)，開課日為＿」那一行拿掉，期數寫在各課程那一行
+    （2026-12-26 使用者要求「上面那個自民國幾年幾月那個就拉掉，但還是要 6 個月為一期算期數」）。空格代號與填好的內容不變。"""
+    body = body or ''
+    if not LANG_P.search(body):
+        return body
+    new = WHOLE_P.sub('', body, count=1)
+    for g in ap.LANGS:
+        if f'data-label="{g}共分幾期"' not in new:
+            new = re.sub(r'(<span[^>]*data-label="' + g + r'修業結束日"[^>]*></span>)止，',
+                         lambda m: m.group(1) + _expand(f'止(共分[[o:text:{g}共分幾期:3:]]期)，'), new, count=1)
+    return new if new == body else clean(new)
+
+
 def with_langs(body, names):
-    """雙修：「修業期間」下面加一段各語言分開寫的期間與開課日（2026-12-26 使用者要求）；names＝{語言: 課程名稱}，空的＝拿掉這一段。"""
-    body = LANG_P.sub('', body or '')
+    """雙修：各語言分開寫期間、期數與開課日（2026-12-26 使用者要求），整份的那一行拿掉；names＝{語言: 課程名稱}，空的＝換回整份的一行。"""
+    body = body or ''
+    had = LANG_P.search(body)
     if names:
         lines = [f'{g}課程' + (f'（{htmllib.escape(re.sub(r"[][]", "", n))}）' if g not in n else '') + f'：自中華民國[[o:date:{g}修業開始日]]至[[o:date:{g}修業結束日]]止，開課日為[[o:date:{g}開課日]]' + '。'
                  for g, n in names.items()]
-        add = _expand('<p>各語言課程之修業期間及開課日分別約定如下：<br>' + '<br>'.join(lines) + '</p>')
-        body = re.sub(r'<p[^>]*>(?:(?!</p>).)*data-label="修業開始日"(?:(?!</p>).)*</p>', lambda m: m.group(0) + add, body, count=1, flags=re.S)
-    return clean(with_lang_periods(with_makeup(with_lang_clause(body, list(names or {}))), list(names or {})))
+        add = _expand('<p>' + LANG_INTRO + '<br>'.join(lines) + '</p>')
+        if WHOLE_P.search(body):
+            body = WHOLE_P.sub(lambda m: m.group(0) + add, LANG_P.sub('', body), count=1)
+        elif had:
+            body = body[:had.start()] + add + LANG_P.sub('', body[had.end():])
+    elif had and not WHOLE_P.search(body):      # 換回單一語言：放回整份的那一行
+        body = body[:had.start()] + _expand(WHOLE) + LANG_P.sub('', body[had.end():])
+    else:
+        body = LANG_P.sub('', body)
+    return clean(with_term_lines(with_lang_periods(with_makeup(with_lang_clause(body, list(names or {}))), list(names or {}))))
+
+
+def _fill_counts(aid):
+    """雙修：各課程那一行的「共分幾期」依各語言的修業期間帶入（空白的才帶）。交易外試算、再寫入。"""
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
+    p = a and a['plan_id'] and q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))
+    if not p:
+        return
+    fs, v = fields_of(a['body']), data_of(a).get('v', {})
+    t = ap.terms(fs, v, _load(a['plan_opt']))
+    if not (t.get('langs') and t['start']):
+        return
+    new = ap.auto_labels(p, t)
+    put = {f['id']: new[f['label']] for f in fs if f['label'].endswith('共分幾期') and new.get(f['label']) and not v.get(f['id'])}
+    if put:
+        with Tx() as c:
+            a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
+            if a:
+                d = data_of(a)
+                d.setdefault('v', {}).update({k: x for k, x in put.items() if not d['v'].get(k)})
+                c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
 
 
 _CLAUSE = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="(?:英文|日文|韓文)?堂數制每週(?:時數|堂數)"(?:(?!</p>).)*</p>', re.S)
@@ -982,7 +1050,8 @@ def render(body, data, mode, live=False):
             opts = ('',) + CHOICES[f['label']] + ((v,) if v and v not in CHOICES[f['label']] else ())
             return f'<select {at}>' + ''.join(f'<option value="{e(o)}"{" selected" if o == v else ""}>{e(o) or "請選擇"}</option>' for o in opts) + '</select>'
         im = ' inputmode="tel"' if f['key'] == 'phone' or '電話' in f['label'] or '手機' in f['label'] else ''
-        return f'<input type="text" maxlength="200" autocomplete="off"{im} {at} style="width:{max(f["w"], 2) + 1}em" value="{e(v)}">'
+        mark = '<i class="rq">必填</i>' if f['req'] == '1' and f['who'] == 's' and f['label'] == '手機' else ''      # 2026-12-26 使用者要求手機必填要看得出來
+        return f'<input type="text" maxlength="200" autocomplete="off"{im} {at} style="width:{max(f["w"], 2) + 1}em" value="{e(v)}">' + mark
     return Markup(_NOWRAP.sub(r'<span class="nw">\1\2</span>', FIELD_RE.sub(one, body or '')))
 
 
@@ -2014,6 +2083,9 @@ def sign(token):
                                     doc=render(a['body'], data, 'sign', live=True) if a['status'] == 'open' else ''))
 
 
+PHONE_OK = re.compile(r'^(09\d{8}|\+\d{8,15})$')      # 台灣手機 09 開頭 10 碼；國外號碼 + 開頭
+
+
 def _submit(a):
     raw = _json()
     email, minor = str(raw.get('email') or '').strip().lower()[:120], bool(raw.get('minor'))
@@ -2036,6 +2108,9 @@ def _submit(a):
         lack = missing(a['body'], data, minor)
         if lack:
             return jsonify(ok=False, msg='尚有未完成的項目：' + '、'.join(lack[:5]) + ('…' if len(lack) > 5 else '')), 400
+        tel = next((v[f['id']] for f in fs if f['label'] == '手機' and f['who'] == 's' and v.get(f['id'])), '')
+        if tel and not PHONE_OK.match(re.sub(r'[\s\-()（）]', '', tel)):
+            return jsonify(ok=False, msg='手機號碼格式不正確，請填寫 09 開頭共 10 碼的號碼（國外號碼請以 + 開頭）'), 400
         for f in fs:
             if f['t'] == 'signdate':
                 v[f['id']] = today().isoformat()

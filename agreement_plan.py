@@ -354,6 +354,8 @@ def period_labels(start, end, langs=None):
     # 雙修：分期表每個語言各一列，各依自己的修業期間切（2026-12-26 使用者要求「如果有兩個課的話要分兩個」）
     for g, (s, e) in (langs or {'': (start, end)}).items():
         ps = periods(s, e or end)
+        if g:
+            out[f'{g}共分幾期'] = str(len(ps)) if ps else ''
         for i in range(PERIOD_MAX):
             a, b = ps[i] if i < len(ps) else (None, None)
             out[f'{g}第{i + 1}期開始日'], out[f'{g}第{i + 1}期結束日'] = (a.isoformat(), b.isoformat()) if a else ('', '')
