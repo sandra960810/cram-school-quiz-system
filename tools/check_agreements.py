@@ -154,7 +154,7 @@ check(a['status'] == 'signed' and a['digest'] and d['v'][of['id']] == '2026-12-2
 check(any(d['v'].get(f['id']) == classes.today().isoformat() for f in fs if f['t'] == 'signdate'), '簽署日期自動帶入')
 check('A123456789' not in a['data'] and 'image/png' not in a['data'], '填寫內容與簽名加密存放')
 check(post().status_code == 409, '不能重複送出')
-check(save(amy, aid, rev=a['rev'], values={}).get_json()['rev'] == a['rev'] and not row(aid)['edited_at'], '已簽署的沒有改內容就不留底、不標示')
+check(save(amy, aid, rev=a['rev'], values={of['id']: '2027-01-01'}).status_code == 409 and tuple(row(aid)) == tuple(a), '已簽署的不能再修改')
 check('A123456789' in stu.get(S + '?print=1').get_data(as_text=True) and 'A123456789' not in anon.get(S + '?print=1').get_data(as_text=True), '簽完只有同一個瀏覽器看得到內容')
 done = stu.get(S).get_data(as_text=True)
 with classes.Tx() as c:      # 櫃台填的學員編號、課程名稱
@@ -356,21 +356,20 @@ for _ in range(2):
     ag.link_all()
 check(len(cards(L1['id'])) == 1, '重複觸發不會再加一次')
 
-print('簽署後編輯')
+print('簽署後不能修改')
 o1 = row(j1)
 h = amy.get(f'{P}/{j1}').get_data(as_text=True)
-check('編輯內容' in h and 'id="agr-save"' not in h and 'id="agr-save"' in amy.get(f'{P}/{j1}?mode=fill').get_data(as_text=True) and 'id="agr-save"' not in ro.get(f'{P}/{j1}?mode=fill').get_data(as_text=True), '已簽署的先顯示完成的樣子，按編輯內容才能改，唯讀人員不能')
+pages = [amy.get(f'{P}/{j1}{x}').get_data(as_text=True) for x in ('', '?mode=fill', '?mode=edit')]
+check(all('id="agr-save"' not in x and 'contenteditable' not in x and '編輯內容' not in x and '>修改內文<' not in x and '退回重簽' in x for x in pages), '已簽署的只能看，沒有修改的按鈕，直接輸入網址也不行')
 n4 = next(f['id'] for f in ag.fields_of(o1['body']) if f['label'] == '日文N4 共幾堂')
-q0 = cards(L1['id'])[0]['total_quota']
-r = save(amy, j1, rev=o1['rev'], values={n4: str(int(ag.data_of(o1)['v'][n4]) + 5)}).get_json()
-e1, cp = row(j1), classes.q('SELECT * FROM agreements WHERE copy_of=?', (j1,))
-check(r['ok'] and e1['status'] == 'signed' and e1['signed_at'] == o1['signed_at'] and ag.data_of(e1)['s'] == ag.data_of(o1)['s'] and e1['edited_at'] and 'amy' in e1['edited_by'], '可以修改，簽名與簽署時間不動，記下修改的人')
-check(len(cp) == 1 and cp[0]['data'] == o1['data'] and cp[0]['digest'] == o1['digest'] and cp[0]['status'] == 'void', '學生簽的版本原樣留底')
-check(cards(L1['id'])[0]['total_quota'] == q0 + 5 and len(cards(L1['id'])) == 1, '學員資料的堂數跟著更新，不重複加方案')
-save(amy, j1, rev=r['rev'], values={n4: ag.data_of(o1)['v'][n4]})
-check(len(classes.q('SELECT id FROM agreements WHERE copy_of=?', (j1,))) == 1 and cards(L1['id'])[0]['total_quota'] == q0, '再次修改不會重複留底')
-check(save(amy, j1, rev=row(j1)['rev'], body=e1['body'].replace('一般注意事項', '一般注意事項（更正）', 1)).get_json()['ok'] and '（更正）' in row(j1)['body'] and ag.data_of(row(j1))['s'], '內文也能改，簽名保留')
-check(save(ro, j1, rev=row(j1)['rev'], values={n4: '1'}).status_code == 403 and save(tea, j1, rev=row(j1)['rev'], values={n4: '1'}).status_code != 200 and save(amy, cp[0]['id'], rev=cp[0]['rev'], values={n4: '1'}).status_code == 409, '唯讀、教師不能改，留底版本不能改')
+bad = [save(u, j1, rev=o1['rev'], **kw) for u in (amy, boss) for kw in (dict(values={n4: '99'}), dict(values={n4: '99'}, changed=[n4]), dict(body=o1['body'].replace('一般注意事項', '更正', 1)))]
+check(all(r.status_code == 409 and '學生已簽署' in r.get_json()['msg'] for r in bad) and tuple(row(j1)) == tuple(o1), '工作人員、管理者都不能改空格或內文，資料原封不動')
+check(save(ro, j1, rev=o1['rev'], values={n4: '1'}).status_code == 403 and save(tea, j1, rev=o1['rev'], values={n4: '1'}).status_code != 200, '唯讀、教師不能改')
+with classes.Tx() as c:      # 2026-12-26 以前改過的：標示與留底照樣看得到
+    ag._keep_copy(c, o1)
+    c.execute("UPDATE agreements SET body=?, edited_at='2026-12-25 10:00', edited_by='amy' WHERE id=?", (o1['body'].replace('一般注意事項', '一般注意事項（更正）', 1), j1))
+cp = classes.q('SELECT * FROM agreements WHERE copy_of=?', (j1,))
+check(save(amy, cp[0]['id'], rev=cp[0]['rev'], values={n4: '1'}).status_code == 409, '留底版本不能改')
 J = lambda x: json.dumps(x)[1:-1]      # 頁尾文字在 script 裡是 \\uXXXX
 check(J('由櫃台修改') in amy.get(f'{P}/{j1}/print').get_data(as_text=True) and '簽署後已修改' in amy.get(P).get_data(as_text=True) and '留存的簽署版本' in amy.get(f'{P}/{j1}').get_data(as_text=True), '列印、清單、協議書頁都標示簽署後修改')
 with app.app_context():
@@ -643,9 +642,11 @@ L5 = row(j5)['learner_id']
 span5 = lambda: {x['groups'][0]['key']: (x['start_date'], x['end_date'], '2027-03-10' in (x['note'] or ''), x['makeup_until']) for x in cards(L5)}
 s5 = span5()
 check(len(s5) == 2 and s5['英文'][:3] == ('2027-01-12', '2027-04-11', False) and s5['韓文'][:3] == ('2027-03-08', '2028-03-07', True), f'各語言的方案照自己的期間、開課日錄入 {s5}')
+act(j5, action='reopen')
 put(j5, **{'韓文修業結束日': '2028-04-07'})
+sign(j5, *who5)
 s6 = span5()
-check(s6['英文'] == s5['英文'] and s6['韓文'][1] == '2028-04-07' and len(cards(L5)) == 2, '簽署後只改其中一個語言，另一個不動')
+check(s6['英文'] == s5['英文'] and s6['韓文'][1] == '2028-04-07' and len(cards(L5)) == 2, '退回重簽只改其中一個語言，另一個不動')
 who6 = ('錄入己', '0922000006', 'in6@example.com')
 j6 = make(*who6)
 put(j6, **{'修業開始日': '2027-01-01', '修業結束日': '2027-12-31'})

@@ -1822,7 +1822,7 @@ def _copy(a):
 
 
 def _keep_copy(c, a):
-    """學生簽好的那一份原樣留底（作廢狀態、copy_of 指回這一份），再退回重簽或修改。"""
+    """學生簽好的那一份原樣留底（作廢狀態、copy_of 指回這一份），再退回重簽。"""
     cols = [k for k in a.keys() if k not in ('id', 'token', 'status', 'copy_of')]
     c.execute(f"INSERT INTO agreements ({','.join(cols)}, token, status, copy_of) VALUES ({','.join('?' * len(cols))}, ?, 'void', ?)",
               [a[k] for k in cols] + [secrets.token_urlsafe(24), a['id']])
@@ -1891,8 +1891,8 @@ def agreement(aid):
         with Tx() as c:
             c.execute('UPDATE agreements SET seen_at=? WHERE id=?', (now_str(), aid))
     data = data_of(a)
-    want = request.args.get('mode')      # 已簽署的先顯示完成的樣子，按「編輯內容」才進入編輯（2026-12-24 使用者要求簽署後還要可以編輯）
-    mode = 'view' if a['status'] == 'void' or not cls.can_write() else 'edit' if want == 'edit' else 'fill' if a['status'] == 'open' or want == 'fill' else 'view'
+    want = request.args.get('mode')
+    mode = 'view' if a['status'] != 'open' or not cls.can_write() else 'edit' if want == 'edit' else 'fill'      # 已簽署的只能看（2026-12-26 使用者要求）
     l = cls.learner(a['learner_id']) if a['learner_id'] else None
     cand = [x for x in candidates(a) if cls.branch_ok(x['branch'])][:8] if not l and a['status'] != 'void' else []      # 可能是同一人，由工作人員確認
     st = plan_state(a)
@@ -2039,17 +2039,19 @@ def agreement_restore(aid):
 @staff_only
 def agreement_save(aid):
     """儲存櫃台填的空格（values）或這一份的內文（body）。
-    已簽署的也可以改：第一次修改前把學生簽的版本留底，之後標示「簽署後修改」，簽名與簽署日期不動，方案有變動時一起更新學員資料。"""
+    只有尚未簽署的能改（2026-12-26 使用者要求「簽完名的就不可以改」）；已簽署的要更正時退回重簽，由學生重新簽名。"""
     a = get_or_404(aid)
     raw = _payload()
     with Tx() as c:
         a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
         if a['status'] == 'void':
             return jsonify(ok=False, msg='這份協議書已作廢，不能修改'), 409
+        if a['status'] != 'open':
+            return jsonify(ok=False, msg='學生已簽署，協議書不能再修改；需要更正時請重新整理頁面，按「退回重簽」'), 409
         # 頁面開著時系統更新過這一份（或別人先存過）：只填空格的儲存照樣收下，不讓剛填的內容消失；
         # 這時送來的空白不蓋掉已經存好的內容。修改內文（整份 body）仍要重新整理，才不會把更新蓋回去
         stale = raw.get('rev') != a['rev']
-        if stale and (a['status'] == 'signed' or isinstance(raw.get('body'), str) or not isinstance(raw.get('values'), dict)):
+        if stale and (isinstance(raw.get('body'), str) or not isinstance(raw.get('values'), dict)):
             return jsonify(ok=False, msg='內容已由其他人更新，請重新整理頁面後再修改'), 409
         body, data = a['body'], data_of(a)
         v = data.setdefault('v', {})
@@ -2064,39 +2066,17 @@ def agreement_save(aid):
         v.update(take_values(body, raw.get('values'), ('o', 's')))
         have = {f['id'] for f in fields_of(body)}
         data['v'] = {k: x for k, x in v.items() if k in have}
-        signed = a['status'] == 'signed'
-        if signed and 'x' in data:      # 簽署後修改了分期：貸款那一段的畫叉跟著現在的內容
-            data['x'] = int(no_instal(body, data['v']))
-        moved = {} if signed else _follow_makeup(c, a, body, was, data['v'])
-        if not signed:      # 勾了或取消 AI學習系統科目：那一列的期間、程度、功能跟著帶入或清空
-            try:
-                moved.update(ai_fill(a, body, data['v'], was=was))
-                got = ai_checked(body, data['v'], _load(a['ai_opt']))
-                if got is not None and got != _load(a['ai_opt']):      # 專員調整的細項跟著協議書上勾的（同一份內容只有一個來源）
-                    c.execute('UPDATE agreements SET ai_opt=? WHERE id=?', (json.dumps(got, ensure_ascii=False), aid))
-            except Exception:
-                log_err(aid)
-        diff = [f for f in fields_of(body) if (was.get(f['id']) or '') != (data['v'].get(f['id']) or '')]
-        if signed and not diff and body == a['body']:
-            return jsonify(ok=True, rev=a['rev'], msg='內容沒有變動')
+        moved = _follow_makeup(c, a, body, was, data['v'])
+        try:      # 勾了或取消 AI學習系統科目：那一列的期間、程度、功能跟著帶入或清空
+            moved.update(ai_fill(a, body, data['v'], was=was))
+            got = ai_checked(body, data['v'], _load(a['ai_opt']))
+            if got is not None and got != _load(a['ai_opt']):      # 專員調整的細項跟著協議書上勾的（同一份內容只有一個來源）
+                c.execute('UPDATE agreements SET ai_opt=? WHERE id=?', (json.dumps(got, ensure_ascii=False), aid))
+        except Exception:
+            log_err(aid)
         c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), aid))
-        what = '、'.join(dict.fromkeys((['內文'] if body != a['body'] else []) + [f['label'] for f in diff]))[:200]
-        if signed:
-            if any(f['label'].endswith(('共幾堂', '次數')) for f in diff) and _load(a['plan_opt']).get('lessons'):      # 之後直接改協議書的堂數：以協議書為準
-                c.execute('UPDATE agreements SET plan_opt=? WHERE id=?', (json.dumps({k: x for k, x in _load(a['plan_opt']).items() if k != 'lessons'}, ensure_ascii=False), aid))
-            if not a['edited_at']:
-                _keep_copy(c, a)
-            new = lambda k, old: next((data['v'][f['id']] for f in diff if f['key'] == k and f['who'] == 's' and data['v'].get(f['id'])), old)
-            c.execute('UPDATE agreements SET edited_at=?, edited_by=?, name=?, phone=? WHERE id=?',
-                      (now_str(), who(), new('name', a['name'])[:50], new('phone', a['phone'])[:30], aid))
-            if a['learner_id']:
-                log(c, a['learner_id'], '協議書', f"簽署後修改「{a['title']}」：{what}")
-    admin.log_action('協議書：' + ('簽署後修改' if signed else '修改內文' if 'body' in raw else '填寫'), f"{a['name']}：{a['title']}" + (f'（{what}）' if signed else ''))
-    if not signed:
-        return jsonify(ok=True, rev=a['rev'] + 1, **(dict(set=moved, msg='已儲存，補課期間與各期課程期間已依新的期間重新帶入，可再修改') if moved else {}))
-    # 已錄入過的才跟著更新；還沒錄入的由工作人員在「方案」區塊確認後錄入
-    got = record(aid) if _load(a['plan_rec']) else ('none', '')
-    return jsonify(ok=True, rev=a['rev'] + 1, msg='已儲存，原簽署版本已留存' + ('；' + got[1] if got[1] else ''))
+    admin.log_action('協議書：' + ('修改內文' if 'body' in raw else '填寫'), f"{a['name']}：{a['title']}")
+    return jsonify(ok=True, rev=a['rev'] + 1, **(dict(set=moved, msg='已儲存，補課期間與各期課程期間已依新的期間重新帶入，可再修改') if moved else {}))
 
 
 def _follow_makeup(c, a, body, was, v):
