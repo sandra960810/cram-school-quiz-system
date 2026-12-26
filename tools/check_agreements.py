@@ -819,6 +819,37 @@ check('data-label="修業開始日"' not in row(kg)['body'] and (x['英文共分
 act(kg, action='plan', plan_id=P3['id'], start='2027-02-01')
 x = labels(kg)
 check('data-label="修業開始日"' in row(kg)['body'] and x['修業開始日'] == '2027-02-01' and x['共分幾期'] and '韓文共分幾期' not in x, '雙修換成單一課程的班別：整份那一行回來並帶入日期與期數')
+# 建立後才在協議書上填日期：各期課程期間、共分幾期、信託期間依開課日帶入（沒選班別也帶）
+ki = make('後填日期', '0933000009', 'ai9@example.com')
+put(ki, 修業開始日='2026-12-23', 開課日='2026-12-23')
+check(not labels(ki)['第1期開始日'] and labels(ki)[ag.ap.TRUST_END] == '2027-12-22', '只填了開始日：還切不出各期，信託期間先帶入')
+put(ki, 修業結束日='2028-03-22')
+x = labels(ki)
+check([(x[f'第{n}期開始日'], x[f'第{n}期結束日']) for n in (1, 2, 3, 4)] == [('2026-12-23', '2027-06-22'), ('2027-06-23', '2027-12-22'), ('2027-12-23', '2028-03-22'), ('', '')]
+      and x['共分幾期'] == '3' and not x['第1期學費'], '後來才填日期：各期課程期間與共分幾期自動帶入，學費不帶')
+put(ki, 第2期結束日='2027-12-31')
+put(ki, 開課日='2027-01-05')
+x = labels(ki)
+check((x['第1期開始日'], x['第1期結束日'], x['第2期開始日'], x['第2期結束日']) == ('2027-01-05', '2027-07-04', '2027-07-05', '2027-12-31') and x[ag.ap.TRUST_END] == '2028-01-04',
+      '改開課日：各期從開課日起算跟著重算，自己改過的保留')
+kj = make('先填結束', '0933000010', 'ai10@example.com')
+put(kj, 修業結束日='2027-12-31')
+put(kj, 修業開始日='2027-01-01', 開課日='2027-01-01')
+check((labels(kj)['第2期開始日'], labels(kj)['第2期結束日'], labels(kj)['共分幾期']) == ('2027-07-01', '2027-12-31', '2'), '先填結束日、後填開始日也帶入')
+with classes.Tx() as c_:
+    for i_ in (ki, kj):
+        a_ = c_.execute('SELECT * FROM agreements WHERE id=?', (i_,)).fetchone()
+        d_ = ag.data_of(a_)
+        for f in ag.fields_of(a_['body']):
+            if i_ == kj and (f['label'].startswith('第') and f['label'].endswith('日') or f['label'] == '共分幾期'):
+                d_['v'].pop(f['id'], None)
+            if i_ == ki and f['label'] == '第1期結束日':
+                d_['v'][f['id']] = '2028-03-22'
+        c_.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(d_), i_))
+    c_.execute("DELETE FROM settings WHERE key='agr_period_fill_v1'")
+ag.init_db()
+check((labels(kj)['第1期結束日'], labels(kj)['第2期結束日'], labels(kj)['共分幾期']) == ('2027-06-30', '2027-12-31', '2') and labels(ki)['第1期結束日'] == '2027-07-04'
+      and labels(ki)['第2期結束日'] == '2027-12-31', '啟動時：空白的各期課程期間補上；第 1 期結束日寫成修業結束日的改回來，自己改過的不動')
 OLD_AI = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>使用權限</th><td>開通科目：' + '　'.join(f'[[o:check:AI學習系統 {n}]]{n}' for _k, n in ag.ap.AI_EXAMS)
           + '<br>使用期間：[[o:date:AI學習系統開始日]]~[[o:date:AI學習系統結束日]]　學員完成簽署後，依上列科目開通 AI學習系統。</td></tr></tbody></table>')
 o0 = ag.clean(ag._expand('<p>甲</p>' + OLD_AI + '<p>約定事項:</p>'))

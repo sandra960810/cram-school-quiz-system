@@ -341,6 +341,17 @@ def init_db():
         if not miss:
             with Tx() as c:
                 c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_term_lines_v1', '1')")
+    if not q1("SELECT 1 FROM settings WHERE key='agr_period_fill_v1'"):      # 建立後才填日期的：空白的各期課程期間、信託期間補上
+        miss = False
+        for r in q("SELECT id FROM agreements WHERE status='open'"):
+            try:
+                _fill_periods(r['id'])
+            except Exception:
+                miss = True
+                log_err(r['id'])
+        if not miss:
+            with Tx() as c:
+                c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_period_fill_v1', '1')")
     bad = False
     for aid in todo4:      # 扣堂數班別：請假那一點跟著帶入的課程與期間清掉；全部做完才記下，失敗的下次啟動再做
         try:
@@ -553,6 +564,38 @@ def _fill_counts(aid):
             if a:
                 d = data_of(a)
                 d.setdefault('v', {}).update({k: x for k, x in put.items() if not d['v'].get(k)})
+                c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
+
+
+_PERIOD = re.compile(r'^(?:英文|日文|韓文)?(?:第\d期(?:開始日|結束日)|共分幾期)$')
+
+
+def _fill_periods(aid):
+    """尚未簽署的：空白的各期課程期間、共分幾期、信託期間依協議書上的日期帶入（建立後才填日期的以前不會帶）。
+    第 1 期結束日還是修業結束日（早期留下的）、第 2 期又是系統算的：改成第 1 期真正的結束日。學費、時數不動。交易外試算、再寫入。"""
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
+    if not a:
+        return
+    p = (a['plan_id'] and q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))) or None
+    fs, v = fields_of(a['body']), data_of(a).get('v', {})
+    t = ap.terms(fs, v, _load(a['plan_opt']))
+    if not t['start']:
+        return
+    new = ap.auto_labels(p, t)
+    val = {f['label']: v.get(f['id']) or '' for f in fs}
+    put = {f['id']: ('', new[f['label']]) for f in fs if (_PERIOD.match(f['label']) or f['label'] in (ap.TRUST_START, ap.TRUST_END)) and new.get(f['label']) and not v.get(f['id'])}
+    for f in fs:
+        m = re.match(r'^(英文|日文|韓文)?第1期結束日$', f['label'])
+        g = m and (m.group(1) or '')
+        last = m and ((t.get('langs', {}).get(g) or {}).get('end') if g else t['end'])
+        if m and last and v.get(f['id']) == last != new.get(f['label']) and new.get(f['label']) and val.get(f'{g}第2期開始日') == new.get(f'{g}第2期開始日') != '':
+            put[f['id']] = (last, new[f['label']])
+    if put:
+        with Tx() as c:
+            a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
+            if a:
+                d = data_of(a)
+                d.setdefault('v', {}).update({k: x for k, (was, x) in put.items() if (d['v'].get(k) or '') == was})
                 c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
 
 
@@ -1833,22 +1876,21 @@ def agreement_save(aid):
 
 
 def _follow_makeup(c, a, body, was, v):
-    """改了修業期間、補課期間還是系統帶入的那一組（沒有自己改過）：跟著重新計算。回 {空格代號: 新日期}。"""
-    p = a['plan_id'] and c.execute('SELECT * FROM plans WHERE id=?', (a['plan_id'],)).fetchone()
-    if not p:
-        return {}
+    """改了修業期間或開課日、補課期間與各期課程期間還是系統帶入的那一組（沒有自己改過）：跟著重新計算。回 {空格代號: 新日期}。
+    原本沒填日期、現在才填的也帶入（只帶空白的格子）；沒選班別的只帶信託期間與各期課程期間。"""
+    p = (a['plan_id'] and c.execute('SELECT * FROM plans WHERE id=?', (a['plan_id'],)).fetchone()) or None
     fs, opt = fields_of(body), _load(a['plan_opt'])
     t0, t1 = ap.terms(fs, was, opt), ap.terms(fs, v, opt)
-    same = lambda t: (t['start'], t['end'], t.get('langs'))
-    if same(t0) == same(t1) or not (t0['start'] and t1['start']):
+    same = lambda t: (t['start'], t['end'], t.get('open'), t.get('langs'))
+    if same(t0) == same(t1) or not t1['start']:
         return {}
     try:
-        old, new = ap.auto_labels(p, t0), ap.auto_labels(p, t1)
+        old, new = (ap.auto_labels(p, t0) if t0['start'] else {}), ap.auto_labels(p, t1)
     except Exception:
         log_err(a['id'])
         return {}
-    out = {f['id']: new[f['label']] for f in fs if f['label'] in new and (v.get(f['id']) or '') == (was.get(f['id']) or '') == old[f['label']] != new[f['label']]}
-    if t1.get('langs'):      # 雙修改了某個語言的期間：整份的修業期間（最早開始日～最晚結束日）跟著更新
+    out = {f['id']: new[f['label']] for f in fs if f['label'] in new and (v.get(f['id']) or '') == (was.get(f['id']) or '') == old.get(f['label'], '') != new[f['label']]}
+    if t1.get('langs') and t0['start']:      # 雙修改了某個語言的期間：整份的修業期間（最早開始日～最晚結束日）跟著更新
         out.update({f['id']: t1[f['key']] for f in fs if f['t'] == 'date' and f['key'] in ('start', 'end') and f['who'] == 'o'
                     and (v.get(f['id']) or '') == (was.get(f['id']) or '') == t0[f['key']] != t1[f['key']] and t1[f['key']]})
     v.update(out)
