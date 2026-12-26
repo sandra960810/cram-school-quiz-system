@@ -736,6 +736,7 @@ act(j7, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_�
 b7 = row(j7)['body']
 i7 = b7.index('逾期恕無法辦理補課。')
 check(b7.index('data-label="英文補課期限（月）"') > i7 and b7.index('data-label="韓文補課結束日"') > i7 and b7.index('data-label="韓文堂數制每週堂數"') < i7, '新帶入的雙修協議書也是這個順序')
+check((labels(j7)['信託開始日（簽約日）'], labels(j7)['信託結束日']) == ('2027-01-12', '2028-01-11'), '信託期間帶入開課日起算一年（雙修從最早的開課日）')
 check(labels(j7)['英文補課開始日'] == '2027-04-12' and labels(j7)['韓文補課結束日'] > '2028-03-01', '補課期間照樣自動帶入')
 old = '<p class="li">3.堂數制課程約定：每週時數共' + ag._expand('[[o:text:堂數制每週時數:3:]]') + '小時共' + ag._expand('[[o:text:堂數制每週堂數:3:]]') + '堂課。</p>'
 new = ag.with_lesson_hours(old)
