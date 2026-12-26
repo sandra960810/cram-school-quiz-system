@@ -87,9 +87,9 @@
 }
 </style>{% endblock %}
 {% block body %}
-{% set back_tab = 'review' if to_check else st.status if st.status in ('pending', 'active') else 'other' %}
+{% set back_tab = 'review' if to_check else 'unbound' if st.status == 'pending' and not st.password_hash else st.status if st.status in ('pending', 'active') else 'other' %}
 <p><a href="{{ url_for('admin.students', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a>
-{% if cls_open() and back_tab in ('pending', 'review') %}<a href="{{ url_for('cls.learner_approvals', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none;margin-left:18px">← 返回學員審核開通</a>{% endif %}</p>
+{% if cls_open() and back_tab in ('pending', 'unbound', 'review') %}<a href="{{ url_for('cls.learner_approvals', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none;margin-left:18px">← 返回學員審核開通</a>{% endif %}</p>
 <div class="hero">
     <div class="st-head"><h1 style="margin:0">{{ icon('user') }} {{ st.name }}</h1>{% if to_check %}<span class="tag active">已開通</span><span class="tag pending">{{ status }}</span>{% else %}<span class="tag {{ st.status }}">{{ status }}</span>{% endif %}</div>
     <p style="margin-top:8px">{% if cls and st.status == 'pending' %}請先開通<b>選課系統</b>：核對學生資料後，加入學生購買的班別（方案）。<b>AI學習系統</b>為下方的細項，已依方案預先勾選，可再調整。設定完成後請點選「開通」，<b>學生即可登入使用</b>；管理者將於事後檢查開通內容。

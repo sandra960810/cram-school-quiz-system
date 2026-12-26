@@ -1001,7 +1001,7 @@ def home():
         sq = Student.query
         if student_campuses():
             sq = sq.filter(Student.campus.in_(student_campuses()))
-        n = sq.filter_by(status='pending').count()
+        n = sq.filter(accounts.waiting_filter()).count()      # 尚未綁定（學生還沒註冊）的不算待辦
         if n:
             todos.append(('users', '學生待校區設定', n, url_for('admin.students', tab='pending')))
         n = sq.filter(accounts.check_filter(('fix',))).count()

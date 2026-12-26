@@ -53,7 +53,7 @@ td.c-pick input { width: 18px; height: 18px; }
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 學生審核開通</h1>
-<p>學生註冊後列於「待校區設定」，由校區工作人員點選「審核」核對報名資料，勾選欲開通的課程、功能、等級與日期後「開通」，<b>學生即可登入使用</b>。開通後同時列於「待檢查」，由管理者確認開通內容與報名方案是否相符。</p>
+<p>學生註冊後列於「待校區設定」（資料已建立但本人尚未註冊者列於「尚未綁定」），由校區工作人員點選「審核」核對報名資料，勾選欲開通的課程、功能、等級與日期後「開通」，<b>學生即可登入使用</b>。開通後同時列於「待檢查」，由管理者確認開通內容與報名方案是否相符。</p>
 {% if scope %}<p><b>{{ icon('building') }} 本帳號僅顯示{{ scope|join('、') }}校區的學生。</b>如需查看其他校區，請洽管理者於「工作人員帳號」調整。</p>{% endif %}</div>
 {% if missing_count or dupe_count %}
 <div class="fixbox">{{ icon('alert') }} 學生目前僅能以<b>電子郵件</b>登入。
@@ -97,7 +97,7 @@ td.c-pick input { width: 18px; height: 18px; }
         <td class="c-go"><a class="btn small" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '查看' if staff_readonly() else ('檢查' if it.checking and staff_user().role == 'admin' else '審核' if st.status == 'pending' else '調整') }}</a></td>
     </tr>
     {% else %}
-    <tr><td colspan="{{ 9 if can_delete else 8 }}" class="empty">{{ '目前無待校區設定的申請' if tab == 'pending' else '目前無待檢查的學生' if tab == 'review' else '所有學生皆已填寫電子郵件' if tab == 'fix' else '查無符合的學生' }}</td></tr>
+    <tr><td colspan="{{ 9 if can_delete else 8 }}" class="empty">{{ '目前無待校區設定的申請' if tab == 'pending' else '目前無尚未綁定的學員' if tab == 'unbound' else '目前無待檢查的學生' if tab == 'review' else '所有學生皆已填寫電子郵件' if tab == 'fix' else '查無符合的學生' }}</td></tr>
     {% endfor %}
 </table>
 {% if can_delete and items %}<div class="bulkbar"><button class="btn small ghost" form="bulk">刪除勾選的申請</button></div>{% endif %}
