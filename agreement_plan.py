@@ -59,6 +59,8 @@ def terms(fs, v, opt=None):
             lessons[g] = lessons.get(g, 0) + n
     open_day = iso(cls.pdate(by.get('開課日')))
     gift_for = by.get('贈送課程內容', '')
+    for g, n in (opt.get('lessons') or {}).items():      # 工作人員手動輸入、協議書上沒有對應列的堂數
+        lessons[g] = int(n)
     start, end, open_day = iso(start), iso(end), open_day if open_day != iso(start) else ''
     if langs:
         start, open_day = min(x['start'] for x in langs.values()), ''
@@ -111,6 +113,28 @@ def plan_langs():
     return {i: cls._split_names(name, [g for g in LANGS if g in gs]) for i, (name, gs) in out.items() if len(gs) > 1}
 
 
+def row_lang(k):
+    return k[:2] if k[:2] in LANGS else '英文'
+
+
+def plan_lang(plan_id):
+    """單一語言班別的語言（沒有語言科目、或雙修時回空字串）。"""
+    gs = {r['grp'] for r in cls.q('SELECT DISTINCT s.grp FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id '
+                                  "WHERE ps.plan_id=? AND s.name NOT LIKE '%發音%'", (plan_id,))} & set(LANGS)
+    return next(iter(gs)) if len(gs) == 1 else ''
+
+
+def spread(base, n):
+    """手動輸入的總堂數分到這個語言的各列：前面幾列照班別，差額算在最後一列；不夠分時依比例。"""
+    base = [b or 0 for b in base]
+    rest = n - sum(base[:-1])
+    if len(base) == 1 or rest > 0:
+        return base[:-1] + [rest]
+    out = [n * b // (sum(base) or 1) for b in base]
+    out[-1] += n - sum(out)
+    return out
+
+
 def months_of(start, end):
     return next((m for m in range(1, 61) if end and cls.plan_end(start, m, 0) == end), None)
 
@@ -158,9 +182,10 @@ def card_lang(c, card_id):
     return next((g for g in LANGS if g in gs), '')
 
 
-def fill(fs, v, plan, start, end, old=None, langs=None):
+def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
     """回新的填寫內容：帶入課程名稱、期間、堂數、補課期間。old＝原本選的班別（換班別時清掉它帶入的列）。只動有對應名稱的空格。
-    langs＝雙修各語言的 {語言: (開始日, 結束日)}，這時 start、end 是最早開始日與最晚結束日。"""
+    langs＝雙修各語言的 {語言: (開始日, 結束日)}，這時 start、end 是最早開始日與最晚結束日。
+    lessons＝工作人員手動輸入的 {語言: 總堂數}，寫進該語言的各列。"""
     v = dict(v)
     langs = langs or {}
     end = end or (None if langs else cls.plan_end(start, plan['months'], plan['days']))
@@ -172,6 +197,11 @@ def fill(fs, v, plan, start, end, old=None, langs=None):
             put.update({f'{k} 權限': '', f'{k} 共幾堂': '', f'{k} 月數': ''})
         for k, n in rows_of(plan).items():
             put.update({f'{k} 權限': '1', f'{k} 共幾堂': '不限' if n is None else str(n) if n else ''})
+    rows = rows_of(plan)
+    for g, n in (lessons or {}).items():
+        ks = [k for k in rows if row_lang(k) == g]
+        for k, x in zip(ks, spread([rows[k] for k in ks], n) if ks else []):
+            put.update({f'{k} 權限': '1', f'{k} 共幾堂': str(x) if x else ''})
     each = {g: months_of(*d) for g, d in langs.items()}
     months = months_of(start, end) if len(set(each.values())) != 1 else next(iter(each.values()))      # 雙修各語言月數相同就寫那個月數
     for k in rows_of(plan):
@@ -253,9 +283,10 @@ def apply(c, lid, ids, t, by, old=None):
     for g, n in t['lessons'].items():
         if old is not None and old['lessons'].get(g) == n:
             continue
-        x = next((x for x in cards if lang[x['id']] == g), None)
+        x = next((x for x in cards if lang[x['id']] == g), None) if g else cards[0] if len(cards) == 1 else None
         card = c.execute('SELECT * FROM cards WHERE id=?', (x['id'],)).fetchone() if x else None
-        pool = next((p for p in cls.group_pools(c, card) if p['key'] == g), None) if card else None
+        pools = cls.group_pools(c, card) if card else []
+        pool = next((p for p in pools if p['key'] == g), None) if g else pools[0] if len(pools) == 1 else None
         if not pool:
             warn.append(f'協議書寫{g} {n} 堂，但此方案' + (f'的{g}不限堂數或算時間' if card else f'沒有{g}課程') + '，堂數未套用')
             continue
@@ -263,7 +294,7 @@ def apply(c, lid, ids, t, by, old=None):
         extra = sum(r['quota'] or 0 for r in c.execute("SELECT cs.quota FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id WHERE cs.card_id=? AND s.grp=? "
                                                        "AND s.name LIKE '%發音%'", (card['id'], g)))
         if n + extra != pool['paid']:
-            cls.set_group_total(c, card, g, n + extra + pool['gift'])
+            cls.set_group_total(c, card, pool['key'], n + extra + pool['gift'])
             done.append(f"{g}總堂數 {pool['paid']} → {n + extra} 堂")
     for g, d in t['makeup'].items():
         if old is not None and old['makeup'].get(g) == d:
@@ -297,7 +328,7 @@ def summary(t):
     if t['open']:
         out.append(('開課日', t['open']))
     if t['lessons']:
-        out.append(('堂數', '、'.join(f'{g} {n} 堂' for g, n in t['lessons'].items())))
+        out.append(('堂數', '、'.join(f'{g} {n} 堂'.strip() for g, n in t['lessons'].items())))
     if t['gift']:
         out.append(('贈課', f"{t['gift_for'] or '同方案科目'} {t['gift']} 堂"))
     if t['makeup']:

@@ -57,7 +57,7 @@
             });
             pf.querySelectorAll('.one').forEach(function (l) { l.hidden = dual; l.querySelector('input').disabled = dual; });
         };
-        pick.addEventListener('change', function () { pf.querySelectorAll('[name^="end"]').forEach(function (i) { i.value = ''; }); langs(); });
+        pick.addEventListener('change', function () { pf.querySelectorAll('[name^="end"], [name^="lessons"]').forEach(function (i) { i.value = ''; }); langs(); });
         langs();
     }
     // 換頁、列印、複製連結之前先存檔，學生看到的才是最新內容

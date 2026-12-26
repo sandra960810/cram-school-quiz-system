@@ -35,16 +35,18 @@
     </div>
     {% if a.status != 'void' %}{% set done = st.rec and l and st.rec.lid == l.id %}
     <div class="cx-card" id="plan"><h2>{{ icon('book-open') }} 方案・堂數・期間 {% if done %}<span class="cx-chip ok">{{ '學員已有相同方案' if st.rec.dup else '已錄入學員資料' }}</span>{% elif a.status == 'signed' %}<span class="cx-chip warn">尚未錄入</span>{% endif %}</h2>
-        {% if a.status == 'open' %}<p class="cx-muted" style="margin:0 0 10px">選擇班別後，課程名稱、期間、堂數與補課期限會帶入下方協議書。學生簽署後，系統依協議書內容自動錄入學員資料。</p>{% endif %}
+        {% if a.status == 'open' %}<p class="cx-muted" style="margin:0 0 10px">選擇班別後，課程名稱、期間、堂數與補課期限會帶入下方協議書；堂數可直接輸入，空白則依班別設定。學生簽署後，系統依協議書內容自動錄入學員資料。</p>{% endif %}
         {% if not ro and not done %}
         <form method="post" class="cx-inline" id="plan-f" data-save-first>{{ m.csrf() }}
             <label class="cx-muted">班別<select name="plan_id" required><option value="">請選擇</option>{% for g in groups + ['其他'] %}{% set ps = plans|selectattr('grp', 'equalto', g if g != '其他' else '')|list %}{% if ps %}<optgroup label="{{ g }}">{% for p in ps %}<option value="{{ p.id }}"{% if p.id in dual %} data-langs='{{ dual[p.id]|tojson }}'{% endif %} {{ 'selected' if st.plan and st.plan.id == p.id }}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></label>
             {% if a.status == 'open' or st.problem %}<label class="cx-muted one">開始日<input type="date" name="start" required value="{{ st.terms.start or today.isoformat() }}"></label>
             <label class="cx-muted one">結束日（空白＝依班別）<input type="date" name="end" value="{{ st.terms.end }}"></label>{% endif %}
-            {% if a.status == 'open' or not st.written %}{% for g in ('英文', '日文', '韓文') %}{% set x = st.terms.langs[g] if st.terms.langs and g in st.terms.langs else st.terms %}
+            <label class="cx-muted one">堂數（空白＝依班別）<input type="text" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" name="lessons" value="{{ st.terms.lessons.values()|sum if st.terms.lessons }}"></label>
+            {% for g in ('英文', '日文', '韓文') %}{% set x = st.terms.langs[g] if st.terms.langs and g in st.terms.langs else st.terms %}
             <fieldset class="agr-lang" data-lang="{{ g }}" hidden disabled><legend>{{ g }}<span></span></legend>
-                <label class="cx-muted">{{ g }}開始日<input type="date" name="start_{{ g }}" required value="{{ x.start or today.isoformat() }}"></label>
-                <label class="cx-muted">{{ g }}結束日（空白＝依班別）<input type="date" name="end_{{ g }}" value="{{ x.end }}"></label></fieldset>{% endfor %}{% endif %}
+                {% if a.status == 'open' or not st.written %}<label class="cx-muted">{{ g }}開始日<input type="date" name="start_{{ g }}" required value="{{ x.start or today.isoformat() }}"></label>
+                <label class="cx-muted">{{ g }}結束日（空白＝依班別）<input type="date" name="end_{{ g }}" value="{{ x.end }}"></label>{% endif %}
+                <label class="cx-muted">{{ g }}堂數（空白＝依班別）<input type="text" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" name="lessons_{{ g }}" value="{{ st.terms.lessons[g] if g in st.terms.lessons }}"></label></fieldset>{% endfor %}
             <button class="cx-btn go" name="action" value="{{ 'plan' if a.status == 'open' else 'record' }}">{{ '帶入協議書' if a.status == 'open' else '錄入學員資料' }}</button></form>
         {% if a.status == 'signed' and st.course and not st.plan %}<p class="cx-muted" style="margin:8px 0 0">協議書上的課程名稱：{{ st.course }}</p>{% endif %}
         {% endif %}
