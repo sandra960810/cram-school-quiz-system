@@ -2553,6 +2553,19 @@ check([_two.find_course('BBC Reading★新班登記中', 'K', 1, '18:30', m)['id
 check(_two.find_course('BBC Reading', 'K', 1, '18:29', '線上')['id'] == 1, '舊系統時間打差一分鐘的課照樣對得到')
 check(q1("SELECT COUNT(*) n FROM old_logs WHERE source='attendance' AND learner_id=?", (_a['id'],))['n'] == 2, '同一堂重複報到的第二筆留在異動紀錄')
 
+# 學員很多時列表分頁，每一位都列得到
+with classes.Tx() as _c:
+    for _i in range(320):
+        _c.execute("INSERT INTO learners (name, branch, status, created_at) VALUES (?, '中壢站前校', 'active', '2026-12-26')", (f'分頁{_i:03d}號',))
+_seen, _pg = set(), 1
+while True:
+    _h = boss.get(f'/admin/classes/learners?q=分頁&page={_pg}').get_data(as_text=True)
+    _seen |= set(re.findall(r'分頁\d{3}號', _h))
+    if '下一頁' not in _h:
+        break
+    _pg += 1
+check(len(_seen) == 320 and _pg == 4 and '符合 320 位' in _h, '學員超過 300 位時列表分頁，每一位都列得到')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not failures else f'{len(failures)} 項失敗：' + '；'.join(failures))

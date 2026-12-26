@@ -1564,6 +1564,9 @@ def campus_of(branch):
     return CAMPUS_OF_BRANCH.get(branch) or next((v for v in CAMPUS_OF_BRANCH.values() if v and branch.startswith(v)), branch)
 
 
+LEARNERS_PER_PAGE = 100      # 學員列表一頁幾位
+
+
 def branch_ok(branch):
     """校區工作人員只看得到自己校區的學員（2026-12-15 使用者要求，和 AI學習系統審核開通同一套設定）。"""
     return admin.campus_ok(campus_of(branch))
@@ -3768,7 +3771,11 @@ def learners():
     if st:
         sql += ' AND status=?'
         args.append(st)
-    rows = [r for r in q(sql + ' ORDER BY id DESC LIMIT 300', args) if branch_ok(r['branch'])]
+    # 先篩帳號可看的校區再分頁（以前只取最新 300 位，搬入舊系統 770 位後較早的學員會列不出來）
+    rows = [r for r in q(sql + ' ORDER BY id DESC', args) if branch_ok(r['branch'])]
+    found, pages = len(rows), max(1, -(-len(rows) // LEARNERS_PER_PAGE))
+    page = min(max(1, request.args.get('page', 1, type=int)), pages)
+    rows = rows[(page - 1) * LEARNERS_PER_PAGE:page * LEARNERS_PER_PAGE]
     data = []
     t = today().isoformat()
     for r in rows:
@@ -3787,6 +3794,7 @@ def learners():
     total = sum(1 for r in q("SELECT branch FROM learners WHERE status<>'demo'") if branch_ok(r['branch']))
     ai_st = _ai_status_of([r['student_id'] for r in rows if r['student_id']])
     return render_template('classes/learners.html', rows=data, ai_st=ai_st, ai_counts=ai_pending_counts(), s=s, br=br, st=st, total=total, today_str=t,
+                           found=found, page=page, pages=pages,
                            branches=[b for b in branches() if branch_ok(b['name'])], scope=admin.student_campuses(),
                            statuses=LEARNER_STATUS)
 
