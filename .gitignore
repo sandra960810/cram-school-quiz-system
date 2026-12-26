@@ -72,3 +72,7 @@ instance/class_files/
 # 學員的協議書、權益書上傳檔（加密個資，不進 git）
 instance/agreement_files/
 instance/cloud_covers/
+
+# LINE 官方帳號的連線設定（Channel secret，只存在主機）
+instance/line.json
+instance/line.json.tmp

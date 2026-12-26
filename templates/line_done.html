@@ -1,0 +1,6 @@
+{% extends 'account_base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<div class="hero"><h1>{{ icon('check-circle' if ok else 'alert') }} {{ title }}</h1><p>{{ text }}</p></div>
+<div class="panel"><a class="btn" href="{{ url_for('accounts.login') }}">前往 AI學習系統</a></div>
+{% endblock %}

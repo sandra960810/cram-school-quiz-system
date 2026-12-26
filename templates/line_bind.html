@@ -1,0 +1,9 @@
+{% extends 'account_base.html' %}
+{% block title %}綁定 LINE 通知{% endblock %}
+{% block body %}
+<div class="hero"><h1>{{ icon('speech') }} 綁定 LINE 通知</h1><p>{{ name }} 同學，綁定後可在 LINE 收到上課、扣課與停課通知。</p></div>
+<div class="panel">
+    <form method="post"><button class="btn" style="background:var(--line-green);border-color:var(--line-green);color:#fff">使用 LINE 綁定</button></form>
+    <p class="tip">請在 LINE 的畫面按「同意」，並加入補習班官方帳號為好友。</p>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}LINE 通知｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+<style>
+.ln-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.ln-row:first-of-type { border-top: 0; }
+.ln-row .t { flex: 1; min-width: 0; }
+.ln-row .t b { display: block; }
+.ln-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+.ln-form label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.ln-form input { width: 100%; }
+.ln-url { overflow-wrap: anywhere; user-select: all; }
+.ln-msg { white-space: pre-line; }
+@media (max-width: 640px) { .ln-form { grid-template-columns: 1fr; } }
+</style>{% endblock %}
+{% block body %}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('speech') }} LINE 通知</h1><div class="sub">已綁定 {{ linked }} 位，共 {{ n }} 位在學學員。綁定連結請至各學員頁的「LINE 通知」複製。</div></div></div>
+
+    <div class="cx-card" id="switch">
+        <h2>{{ icon('check-circle') }} 功能開關</h2>
+        {% for k, name, desc, on in kinds %}<div class="ln-row"><div class="t"><b>{{ name }} <span class="cx-chip {{ 'ok' if on }}">{{ '已開啟' if on else '關閉' }}</span></b><span class="cx-muted">{{ desc }}</span></div>
+            {% if own %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="switch"><input type="hidden" name="kind" value="{{ k }}"><button class="cx-btn sm {{ '' if on else 'dark' }}" name="on" value="{{ 0 if on else 1 }}"{% if not on and k != 'login' %} onclick="return confirm('開啟後會自動傳 LINE 給已綁定的學員，確定開啟？')"{% endif %}>{{ '關閉' if on else '開啟' }}</button></form>{% endif %}</div>{% endfor %}
+    </div>
+
+    {% if line_login_on() %}<div class="cx-card" id="ask">
+        <h2>{{ icon('megaphone') }} 請學員綁定的連結</h2>
+        <p style="margin:0 0 4px"><b class="ln-url">{{ login_url }}</b></p>
+        <p class="cx-muted">所有學員共用同一條。學員點開並按同意後，以電子郵件登入一次即完成綁定。建議放在官方帳號的圖文選單（不計訊息則數）；群發則會依好友人數計算則數。</p>
+    </div>{% endif %}
+
+    {% if own %}
+    <div class="cx-card" id="config">
+        <h2>{{ icon('key') }} 連線設定 {% if info and info.name %}<span class="cx-chip ok">已連線：{{ info.name }} {{ info.basic }}</span>{% elif info %}<span class="cx-chip bad">連線失敗</span>{% else %}<span class="cx-chip">尚未設定</span>{% endif %}</h2>
+        {% if info and info.error %}<p class="cx-muted">{{ info.error }}</p>{% elif info %}<p>本月已傳 <b>{{ info.used }}</b> 則{% if info.quota is not none %}，方案上限 {{ info.quota }} 則{% endif %}。</p>{% endif %}
+        <p class="cx-muted">資料在 LINE Developers 的補習班帳號內，請自行貼入，勿以訊息傳給他人。兩個 Channel 必須在同一個提供者（Provider）底下。已儲存的 secret 不會再顯示，留空表示不變更。</p>
+        <form method="post" autocomplete="off">{{ m.csrf() }}<input type="hidden" name="action" value="config">
+            <div class="ln-form">
+                <div><label for="bi">Messaging API・Channel ID</label><input id="bi" type="text" name="bot_id" inputmode="numeric" value="{{ cfg.bot_id }}"></div>
+                <div><label for="bs">Messaging API・Channel secret</label><input id="bs" type="password" name="bot_secret" autocomplete="new-password" placeholder="{{ '已儲存' if cfg.bot_secret else '尚未設定' }}"></div>
+                <div><label for="li">LINE Login・Channel ID</label><input id="li" type="text" name="login_id" inputmode="numeric" value="{{ cfg.login_id }}"></div>
+                <div><label for="ls">LINE Login・Channel secret</label><input id="ls" type="password" name="login_secret" autocomplete="new-password" placeholder="{{ '已儲存' if cfg.login_secret else '尚未設定' }}"></div>
+            </div>
+            <p class="cx-muted">LINE Login 的 Callback URL 請填：<b class="ln-url">{{ callback }}</b></p>
+            <button class="cx-btn dark">儲存設定</button></form>
+    </div>
+
+    {% if bot_ready %}
+    <div class="cx-card" id="import">
+        <h2>{{ icon('download') }} 匯入舊系統的綁定</h2>
+        <p class="cx-muted">每行一位：學號、LINE User ID（可直接從 Excel 貼上兩欄）。系統會先向 LINE 抽查是否為此官方帳號的好友，查不到就不匯入。</p>
+        <form method="post" action="#import">{{ m.csrf() }}
+            <textarea name="ids" rows="5" style="width:100%" aria-label="學號與 LINE User ID">{{ preview.text if preview }}</textarea>
+            {% if preview %}
+            <p>可匯入 <b>{{ preview.rows|length }}</b> 筆{% if preview.bad %}，有問題 {{ preview.bad|length }} 筆{% endif %}{% if preview.asked %}；抽查 {{ preview.asked }} 筆，LINE 查得到 {{ preview.hit }} 筆{% endif %}。</p>
+            {% if preview.asked and not preview.hit %}<p class="cx-chip bad">這份名單不屬於此官方帳號的提供者，無法照搬，請改請學員重新綁定。</p>{% endif %}
+            {% if preview.bad %}<ul class="cx-log">{% for i, why in preview.bad[:30] %}<li>第 {{ i }} 行：{{ why }}</li>{% endfor %}</ul>{% endif %}{% endif %}
+            <button class="cx-btn" name="action" value="check">檢查名單</button>
+            {% if preview and preview.hit %}<button class="cx-btn dark" name="action" value="import">匯入 {{ preview.rows|length }} 筆</button>{% endif %}</form>
+    </div>{% endif %}
+    {% endif %}
+
+    <div class="cx-card" id="box">
+        <h2>{{ icon('file') }} 最近傳送紀錄 <span class="r cx-muted">最近 100 則</span></h2>
+        {% if box %}<ul class="cx-log">{% for r in box %}<li><time>{{ (r.sent_at or r.created_at)[5:16] }}</time><span style="flex:1;min-width:0">
+            <span class="cx-chip {{ {'sent': 'ok', 'failed': 'bad'}.get(r.status, '') }}">{{ status[r.status] }}</span> <a href="{{ url_for('cls.learner_page', lid=r.learner_id) }}">{{ r.name }}</a>・{{ kind_names.get(r.kind, r.kind) }}{% if r.error %}<br><span class="cx-muted">{{ r.error }}</span>{% endif %}
+            <details class="cx-more"><summary>內容</summary><p class="ln-msg">{{ r.text }}</p></details></span></li>{% endfor %}</ul>
+        {% else %}<p class="cx-muted">尚無傳送紀錄。</p>{% endif %}
+    </div>
+</div>
+{% endblock %}
