@@ -480,6 +480,8 @@ def login():
             session['student_id'], session['student_pw'] = st.id, pw_tag(st)
             session.permanent = True
             g.pop('login_student', None)
+            import line_notify      # 剛才用 LINE 登入但尚未綁定：電子郵件登入成功後自動綁定
+            line_notify.claim_pending(st)
             if not cls_usable(st):
                 return redirect(url_for('accounts.status'))
             if nxt and re.match(rf'^/[\w-]+/{st.id}(/|$|\?)', nxt):
@@ -618,6 +620,8 @@ def reset_password(token):
             session['student_id'], session['student_pw'] = st.id, pw_tag(st)
             session.permanent = True
             g.pop('login_student', None)
+            import line_notify
+            line_notify.claim_pending(st)
             return redirect(url_for('accounts.status') if not cls_usable(st) else home_url(st))
     return render_template('account_reset.html', bad=None, st=st, errors=errors, csrf=_csrf())
 

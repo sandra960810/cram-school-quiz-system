@@ -1,0 +1,768 @@
+"""LINE 綁定、通知與登入（2026-12-26 使用者要求：補習班自己的官方帳號，要上課提醒、扣課通知、停課通知、LINE 登入）。
+
+- 設定（擁有者在後台「系統設定 › LINE 通知」自己填）：Messaging API 的 Channel ID／Channel secret、LINE Login 的 Channel ID／Channel secret。
+  存在 instance/line.json（不進 git），兩個 secret 用打卡區的金鑰加密，存檔後畫面不再顯示
+- 四個開關各自獨立、預設全部關閉（classes.db 的 settings：line_remind、line_charge、line_stop、line_login）
+- 綁定存在 classes.db 的 line_links：一位學員可以綁多個 LINE（學生、家長），一個 LINE 也可以綁多位學員（兄弟姊妹）。
+  綁定方式：①舊系統的 User ID 名單匯入 ②工作人員把學員頁的綁定連結傳給學員（7 天、只能用一次）③學生按「使用 LINE 登入」後以電子郵件登入一次
+- LINE 的 User ID 每個「提供者」（Provider）不同：匯入時先向 LINE 查詢，一筆都查不到就不讓匯入
+- 傳送：先寫進 line_outbox，由背景執行緒傳。扣課、停課延後 HOLD_MINUTES 分鐘才傳，按錯馬上取消就不會傳出去；
+  夜間（QUIET）不傳。每筆固定一組 retry key，重試時 LINE 不會重複送
+- access token 用 15 分鐘的 stateless token，不會讓其他系統正在用的長效 token 失效；也不需要設定 webhook
+"""
+import csv
+import io
+import json
+import os
+import re
+import secrets
+import sqlite3
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from datetime import datetime, timedelta
+
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, session, url_for
+from itsdangerous import BadData, URLSafeTimedSerializer
+
+import admin
+import classes as K
+
+pub = Blueprint('line', __name__)      # 學生點的連結（不用先登入）
+
+KINDS = [('remind', '上課提醒', '前一天晚上 7 點傳送隔天的課，同一位學員合併成一則；停課、請假中的不傳'),
+         ('charge', '扣課通知', '報到、缺課、雲端補課扣堂後傳送，附方案剩餘堂數；取消報到時另外通知'),
+         ('stop', '停課通知', '登記單一課程停課或全校停課後傳給受影響的學員；取消停課時通知恢復上課'),
+         ('login', 'LINE 登入', '學生登入頁出現「使用 LINE 登入」按鈕，已綁定的學員不用輸入密碼')]
+KIND_NAMES = dict([(k, n) for k, n, _d in KINDS] + [('test', '測試訊息')])
+REMIND_HOUR = 19
+HOLD_MINUTES = 3
+QUIET = (8, 23)              # 只在這兩個整點之間傳送
+MAX_TRIES = 5
+LINK_DAYS = 7
+UID = re.compile(r'^U[0-9a-f]{32}$')
+API = 'https://api.line.me'
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS line_links (id INTEGER PRIMARY KEY, learner_id INTEGER, student_id INTEGER, line_id TEXT NOT NULL,
+    name TEXT DEFAULT '', source TEXT DEFAULT '', created_at TEXT, created_by TEXT DEFAULT '', removed_at TEXT, removed_by TEXT DEFAULT '');
+CREATE INDEX IF NOT EXISTS i_line_l ON line_links (learner_id);
+CREATE INDEX IF NOT EXISTS i_line_u ON line_links (line_id);
+CREATE TABLE IF NOT EXISTS line_outbox (id INTEGER PRIMARY KEY, learner_id INTEGER, line_id TEXT NOT NULL, kind TEXT, key TEXT,
+    text TEXT, status TEXT DEFAULT 'new', tries INTEGER DEFAULT 0, error TEXT DEFAULT '', retry_key TEXT, send_after REAL, expires REAL,
+    created_at TEXT, sent_at TEXT, UNIQUE (key, line_id, learner_id));
+CREATE INDEX IF NOT EXISTS i_line_o ON line_outbox (status, send_after);
+"""
+STATUS = {'new': '等待傳送', 'sending': '傳送中', 'sent': '已傳送', 'failed': '傳送失敗', 'skip': '未傳送'}
+
+
+# ---------------------------------------------------------------------------
+# 設定
+# ---------------------------------------------------------------------------
+
+def _path():
+    return os.path.join(K._['app'].instance_path, 'line.json')
+
+
+def config():
+    """{bot_id, bot_secret, login_id, login_secret}，secret 已解密；沒設定的是空字串。"""
+    import staff_hr
+    try:
+        with open(_path(), encoding='utf-8') as f:
+            raw = json.load(f)
+    except (OSError, ValueError):
+        raw = {}
+    out = {k: raw.get(k, '') for k in ('bot_id', 'login_id')}
+    for k in ('bot_secret', 'login_secret'):
+        v = staff_hr.dec(raw.get(k, ''))
+        out[k] = v if re.fullmatch(r'[0-9a-f]{32}', v) else ''
+    return out
+
+
+def save_config(cfg):
+    import staff_hr
+    raw = dict(bot_id=cfg['bot_id'], login_id=cfg['login_id'], bot_secret=staff_hr.enc(cfg['bot_secret']),
+               login_secret=staff_hr.enc(cfg['login_secret']))
+    tmp = _path() + '.tmp'
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w', encoding='utf-8') as f:
+        json.dump(raw, f)
+    os.replace(tmp, _path())
+    _token.clear()
+
+
+def bot_ready(cfg=None):
+    cfg = cfg or config()
+    return bool(cfg['bot_id'] and cfg['bot_secret'])
+
+
+def login_ready(cfg=None):
+    cfg = cfg or config()
+    return bool(cfg['login_id'] and cfg['login_secret'])
+
+
+def switch(kind, c=None):
+    sql = 'SELECT value FROM settings WHERE key=?'
+    r = c.execute(sql, ('line_' + kind,)).fetchone() if c else K.q1(sql, ('line_' + kind,))
+    return bool(r and r['value'] == '1')
+
+
+def login_on():
+    """登入頁要不要顯示「使用 LINE 登入」。"""
+    try:
+        return switch('login') and login_ready()
+    except sqlite3.Error:
+        return False
+
+
+# ---------------------------------------------------------------------------
+# 呼叫 LINE
+# ---------------------------------------------------------------------------
+
+class LineError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code, self.message = code, message
+
+
+_token = {}
+
+
+def _http(method, url, headers=None, body=None):
+    """真正連到 LINE 的地方（檢查程式會換掉它）。回 (HTTP 狀態碼, JSON)；連不上時狀態碼是 0。"""
+    req = urllib.request.Request(url, data=body, headers=headers or {}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            code, text = r.status, r.read()
+    except urllib.error.HTTPError as e:
+        code, text = e.code, e.read()
+    except OSError:
+        return 0, {}
+    try:
+        return code, json.loads(text or b'{}')
+    except ValueError:
+        return code, {}
+
+
+def _form(url, **data):
+    code, d = _http('POST', url, {'Content-Type': 'application/x-www-form-urlencoded'}, urllib.parse.urlencode(data).encode())
+    if code != 200:
+        raise LineError(code, d.get('error_description') or d.get('message') or d.get('error') or '')
+    return d
+
+
+def bot_token():
+    if _token.get('until', 0) > time.time():
+        return _token['v']
+    cfg = config()
+    if not bot_ready(cfg):
+        raise LineError(0, '尚未設定 Messaging API')
+    d = _form(API + '/oauth2/v3/token', grant_type='client_credentials', client_id=cfg['bot_id'], client_secret=cfg['bot_secret'])
+    _token.update(v=d['access_token'], until=time.time() + int(d.get('expires_in', 900)) - 120)
+    return _token['v']
+
+
+def bot_get(path):
+    code, d = _http('GET', API + path, {'Authorization': 'Bearer ' + bot_token()})
+    if code != 200:
+        raise LineError(code, d.get('message', ''))
+    return d
+
+
+def push(line_id, text, retry_key):
+    code, d = _http('POST', API + '/v2/bot/message/push',
+                    {'Authorization': 'Bearer ' + bot_token(), 'Content-Type': 'application/json', 'X-Line-Retry-Key': retry_key},
+                    json.dumps(dict(to=line_id, messages=[dict(type='text', text=text)]), ensure_ascii=False).encode('utf-8'))
+    if code not in (200, 409):      # 409＝同一組 retry key 先前已經收下，不用再傳
+        raise LineError(code, d.get('message', ''))
+
+
+# ---------------------------------------------------------------------------
+# 綁定
+# ---------------------------------------------------------------------------
+
+LINKS_OF = ('SELECT k.* FROM line_links k WHERE k.removed_at IS NULL AND (k.learner_id=? OR (k.student_id IS NOT NULL AND k.student_id='
+            '(SELECT student_id FROM learners WHERE id=?)))')
+
+
+def links_of(lid, c=None):
+    rows = c.execute(LINKS_OF, (lid, lid)).fetchall() if c else K.q(LINKS_OF, (lid, lid))
+    return list({r['line_id']: r for r in rows}.values())
+
+
+def bind(c, line_id, name='', learner_id=None, student_id=None, source='', by=None):
+    """綁定；已經綁過同一位的不重複。回傳有沒有新增。"""
+    if not UID.match(line_id or '') or not (learner_id or student_id):
+        return False
+    if c.execute('SELECT 1 FROM line_links WHERE line_id=? AND removed_at IS NULL AND ((learner_id IS NOT NULL AND learner_id=?) '
+                 'OR (student_id IS NOT NULL AND student_id=?))', (line_id, learner_id, student_id)).fetchone():
+        return False
+    c.execute('INSERT INTO line_links (learner_id, student_id, line_id, name, source, created_at, created_by) VALUES (?,?,?,?,?,?,?)',
+              (learner_id, student_id, line_id, (name or '')[:60], source, K.now_str(), by or K.who()))
+    if learner_id:
+        K.log(c, learner_id, '資料', f"綁定 LINE{'「' + name + '」' if name else ''}（{source}）", by=by)
+    return True
+
+
+def unbind(c, link_id, lid):
+    r = next((x for x in links_of(lid, c) if x['id'] == link_id), None)
+    if not r:
+        return False
+    c.execute('UPDATE line_links SET removed_at=?, removed_by=? WHERE line_id=? AND removed_at IS NULL AND (learner_id=? OR (student_id IS NOT NULL '
+              'AND student_id=(SELECT student_id FROM learners WHERE id=?)))', (K.now_str(), K.who(), r['line_id'], lid, lid))
+    c.execute("UPDATE line_outbox SET status='skip', error='已解除綁定' WHERE status='new' AND line_id=? AND learner_id=?", (r['line_id'], lid))
+    K.log(c, lid, '資料', f"解除 LINE 綁定{'「' + r['name'] + '」' if r['name'] else ''}")
+    return True
+
+
+def _signer():
+    return URLSafeTimedSerializer(K._['app'].secret_key, salt='line-bind')
+
+
+def _used(lid):
+    return K.q1('SELECT COUNT(*) n FROM line_links WHERE learner_id=?', (lid,))['n']
+
+
+def bind_url(lid):
+    """給學員的一鍵綁定連結：7 天有效；綁定成功後次數改變，舊連結就失效。"""
+    import school_site
+    return school_site.base_url().rstrip('/') + url_for('line.bind_page', token=_signer().dumps([lid, _used(lid)]))
+
+
+def read_bind_token(token):
+    try:
+        lid, n = _signer().loads(token, max_age=LINK_DAYS * 86400)
+    except (BadData, ValueError, TypeError):
+        return None
+    l = K.learner(lid)
+    return l if l and n == _used(lid) else None
+
+
+# ---------------------------------------------------------------------------
+# 產生通知（在 classes 的交易裡呼叫，不能讓通知出錯擋住扣堂）
+# ---------------------------------------------------------------------------
+
+def _day(day):
+    return f'{day.month}/{day.day}（{K.WEEKDAYS[day.weekday()]}）'
+
+
+def _end_of(day):
+    return datetime(day.year, day.month, day.day, 23, 59, tzinfo=K.TW).timestamp()
+
+
+def queue(c, lid, kind, key, text, hold=HOLD_MINUTES * 60, expires=None):
+    n = 0
+    for k in links_of(lid, c):
+        n += c.execute('INSERT OR IGNORE INTO line_outbox (learner_id, line_id, kind, key, text, retry_key, send_after, expires, created_at) '
+                       'VALUES (?,?,?,?,?,?,?,?,?)', (lid, k['line_id'], kind, key, text, str(uuid.uuid4()), time.time() + hold,
+                                                    expires or time.time() + 86400, K.now_str())).rowcount
+    return n
+
+
+def _undo(c, key, lid=None):
+    """取消還沒傳的；回 True＝先前已經傳出去（要另外通知更正）。"""
+    more, args = (' AND learner_id=?', (key, lid)) if lid else ('', (key,))
+    gone = c.execute("SELECT 1 FROM line_outbox WHERE key=? AND status IN ('sent','sending')" + more, args).fetchone()
+    c.execute("DELETE FROM line_outbox WHERE key=? AND status='new'" + more, args)
+    return bool(gone)
+
+
+def _safe(fn):
+    """通知是附加功能：資料表有問題也不能讓報到、停課失敗。"""
+    def run(c, *a, **kw):
+        c.execute('SAVEPOINT line_q')
+        try:
+            fn(c, *a, **kw)
+        except Exception as e:      # noqa: BLE001
+            c.execute('ROLLBACK TO line_q')
+            K._['app'].logger.warning('LINE 通知未建立（%s）：%r', fn.__name__, e)
+        finally:
+            c.execute('RELEASE line_q')
+    return run
+
+
+def _names(c, lid):
+    r = c.execute('SELECT name, status, created_by FROM learners WHERE id=?', (lid,)).fetchone()
+    return r['name'] if r and r['status'] != 'demo' else None
+
+
+@_safe
+def on_charge(c, att_id):
+    """報到、缺課、雲端補課扣堂。"""
+    if not switch('charge', c):
+        return
+    a = c.execute('SELECT a.*, co.name AS course, co.start FROM attendance a JOIN courses co ON co.id=a.course_id WHERE a.id=?', (att_id,)).fetchone()
+    name = _names(c, a['learner_id'])
+    if not name or not a['deducted']:
+        return
+    day = K.pdate(a['day'])
+    quota = c.execute('SELECT plan_name FROM cards WHERE id=?', (a['card_id'],)).fetchone()
+    left = K.stop_left(c, a['card_id'], day)
+    if left is None:
+        cs = c.execute('SELECT quota FROM card_subjects WHERE card_id=? AND subject_id=?', (a['card_id'], a['subject_id'])).fetchone()
+        left = None if cs and cs['quota'] is None else K.pool_left(c, a['card_id'], a['subject_id'])
+        if K.is_timed(quota['plan_name']):
+            left = None
+    what = {K.ABSENT_MODE: '缺課', K.MAKEUP_MODE: '雲端補課'}.get(a['mode'], '已報到')
+    text = f"【扣課通知】\n{name} 同學您好：\n{_day(day)} {a['start']}「{a['course']}」{what}，扣 {a['deducted']} 堂。\n方案「{quota['plan_name']}」" \
+           + ('不限堂數。' if left is None else f'剩餘 {left} 堂。')
+    if a['mode'] == K.ABSENT_MODE:
+        text += '\n此堂可申請雲端補課，不再扣堂。'
+    queue(c, a['learner_id'], 'charge', f'a:{att_id}', text + '\n如有疑問請洽櫃台。')
+
+
+@_safe
+def on_charge_cancelled(c, att_id):
+    if not _undo(c, f'a:{att_id}') or not switch('charge', c):
+        return
+    a = c.execute('SELECT a.*, co.name AS course FROM attendance a JOIN courses co ON co.id=a.course_id WHERE a.id=?', (att_id,)).fetchone()
+    name = _names(c, a['learner_id'])
+    if name:
+        queue(c, a['learner_id'], 'charge', f'ax:{att_id}', f"【扣課更正】\n{name} 同學您好：\n{_day(K.pdate(a['day']))}「{a['course']}」的扣課紀錄已取消。\n如有疑問請洽櫃台。")
+
+
+@_safe
+def on_stop(c, sid, back=False):
+    """單一課程停課；back＝取消停課。"""
+    s = c.execute('SELECT s.*, co.name AS course, co.start, co.end FROM suspensions s JOIN courses co ON co.id=s.course_id WHERE s.id=?', (sid,)).fetchone()
+    day = K.pdate(s['day'])
+    on = switch('stop', c) and day >= K.today()
+    for r in c.execute("SELECT DISTINCT e.learner_id, l.name FROM enrollments e JOIN learners l ON l.id=e.learner_id "
+                       "WHERE e.course_id=? AND e.removed_at IS NULL AND l.status='active'", (s['course_id'],)).fetchall():
+        _stop_msg(c, r, f's:{sid}', on, back, f"{_day(day)} {s['start']}–{s['end']}「{s['course']}」", s['reason'], day)
+
+
+@_safe
+def on_break(c, ext_id, back=False):
+    """全校停課：傳給停課期間內有課的學員，一人一則。"""
+    e = c.execute('SELECT * FROM extensions WHERE id=?', (ext_id,)).fetchone()
+    first = K.pdate(e['first_day'])
+    last = first + timedelta(days=e['days'] - 1)
+    days = [d for d in (first + timedelta(days=i) for i in range(e['days'])) if d >= K.today()]
+    on = switch('stop', c) and bool(days)
+    seen = {}
+    for r in c.execute("SELECT DISTINCT e.learner_id, l.name, co.* FROM enrollments e JOIN learners l ON l.id=e.learner_id JOIN courses co ON co.id=e.course_id "
+                       "WHERE e.removed_at IS NULL AND l.status='active' AND co.active=1").fetchall():
+        if any(K.runs_on(r, d) for d in days):
+            seen.setdefault(r['learner_id'], dict(learner_id=r['learner_id'], name=r[1]))
+    when = _day(first) + (f'～{_day(last)}' if last != first else '')
+    for r in seen.values():
+        _stop_msg(c, r, f'b:{ext_id}', on, back, f'{when} 全校', e['name'], last)
+
+
+def _stop_msg(c, r, key, on, back, what, reason, day):
+    if back:
+        if not _undo(c, key, r['learner_id']) or not on:
+            return
+        text = f"【恢復上課】\n{r['name']} 同學您好：\n{what}原通知停課，現已取消停課，照常上課。"
+        key += ':x'
+    elif not on:
+        return
+    else:
+        text = f"【停課通知】\n{r['name']} 同學您好：\n{what}停課" + (f'（{reason}）' if reason else '') + '，請勿前往。'
+    queue(c, r['learner_id'], 'stop', key, text + '\n如有疑問請洽櫃台。', expires=_end_of(day))
+
+
+def make_reminders(day):
+    """隔天的上課提醒：同一位學員的課合併成一則。回傳建立幾則。"""
+    if day in K.closures(day, day):
+        return 0
+    todo = {}
+    for co in K.all_courses():
+        if not K.runs_on(co, day) or K.suspended(co['id'], day):
+            continue
+        for r in K.roster(co['id']):
+            if r['status'] == 'active':
+                todo.setdefault(r['id'], dict(name=r['name'], rows=[]))['rows'].append((co['start'], co['end'], co['name'], r['mode']))
+    n = 0
+    with K.Tx() as c:
+        for lid, x in todo.items():
+            if K.on_leave(c, lid, day):
+                continue
+            done = {r['course_id'] for r in c.execute('SELECT course_id FROM attendance WHERE learner_id=? AND day=? AND cancelled_at IS NULL', (lid, day.isoformat()))}
+            if len(done) >= len(x['rows']):      # 已預先改成雲端補課
+                continue
+            lines = '\n'.join(f'・{s}–{e}「{nm}」{md}' for s, e, nm, md in sorted(x['rows']))
+            n += queue(c, lid, 'remind', f'r:{day}', f"【上課提醒】\n{x['name']} 同學您好，明天 {_day(day)} 有課：\n{lines}", hold=0,
+                       expires=datetime(day.year, day.month, day.day, 8, tzinfo=K.TW).timestamp())
+    return n
+
+
+# ---------------------------------------------------------------------------
+# 背景傳送
+# ---------------------------------------------------------------------------
+
+def send_due(now=None, limit=200):
+    """傳送到時間的通知，回傳 (傳出幾則, 失敗幾則)。"""
+    now = now or datetime.now(K.TW)
+    ts = now.timestamp()
+    if not bot_ready():
+        return 0, 0
+    with K.Tx() as c:
+        c.execute("UPDATE line_outbox SET status='skip', error='已過時效' WHERE status='new' AND expires<?", (ts,))
+        c.execute("UPDATE line_outbox SET status='new' WHERE status='sending' AND send_after<?", (ts - 600,))      # 傳到一半網站重啟
+        for kind, _n, _d in KINDS:
+            if not switch(kind, c):
+                c.execute("UPDATE line_outbox SET status='skip', error='通知已關閉' WHERE status='new' AND kind=?", (kind,))
+    ok = bad = 0
+    quiet = not QUIET[0] <= now.hour < QUIET[1]
+    for r in K.q("SELECT * FROM line_outbox WHERE status='new' AND send_after<=?" + (" AND kind='test'" if quiet else '') + ' ORDER BY id LIMIT ?', (ts, limit)):
+        with K.Tx() as c:
+            if not c.execute("UPDATE line_outbox SET status='sending', tries=tries+1, send_after=? WHERE id=? AND status='new'", (ts, r['id'])).rowcount:
+                continue
+        stop = False
+        try:
+            push(r['line_id'], r['text'], r['retry_key'])
+            st, err, after, ok = 'sent', '', ts, ok + 1
+        except LineError as e:
+            quota = e.code == 429 and 'monthly' in e.message.lower()
+            again = (e.code in (0, 429) or e.code >= 500) and not quota and r['tries'] + 1 < MAX_TRIES
+            err = '本月訊息則數已用完' if quota else f"LINE 回應 {e.code or '無法連線'} {e.message}".strip()[:200]
+            st, after, bad = 'new' if again else 'failed', ts + 60 * 2 ** r['tries'], bad + 1
+            stop = again       # 連不上或限流：這一輪先停，等下一輪
+        with K.Tx() as c:
+            c.execute('UPDATE line_outbox SET status=?, error=?, send_after=?, sent_at=? WHERE id=?', (st, err, after, K.now_str() if st == 'sent' else None, r['id']))
+        if stop:
+            break
+    return ok, bad
+
+
+def tick(now=None):
+    now = now or datetime.now(K.TW)
+    if not bot_ready():
+        return
+    if now.hour >= REMIND_HOUR and switch('remind'):
+        day = now.date() + timedelta(days=1)
+        with K.Tx() as c:
+            first = c.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?,?)', (f'line_reminded:{day}', K.now_str())).rowcount
+            c.execute("DELETE FROM settings WHERE key LIKE 'line_reminded:%' AND key<?", (f'line_reminded:{now.date()}',))
+        if first:
+            make_reminders(day)
+    send_due(now)
+
+
+_started = threading.Event()
+
+
+def _loop():
+    while True:
+        try:
+            tick()
+        except Exception as e:      # noqa: BLE001 背景執行緒不能停
+            K._['app'].logger.warning('LINE 背景傳送出錯：%r', e)
+        time.sleep(30)
+
+
+def _start():
+    """網站收到第一個請求才啟動，匯入單字、檢查程式等只載入 app 的工具不會傳訊息。"""
+    if not _started.is_set() and not K._['app'].testing:
+        _started.set()
+        threading.Thread(target=_loop, daemon=True, name='line-notify').start()
+
+
+# ---------------------------------------------------------------------------
+# LINE 登入與綁定（LINE Login v2.1）
+# ---------------------------------------------------------------------------
+
+def _callback():
+    import school_site
+    return school_site.base_url().rstrip('/') + url_for('line.callback')
+
+
+def _go(purpose):
+    cfg = config()
+    if not login_ready(cfg):
+        abort(404)
+    st = dict(purpose, state=secrets.token_urlsafe(24), nonce=secrets.token_urlsafe(24), at=time.time())
+    session['line_oauth'] = st
+    return redirect('https://access.line.me/oauth2/v2.1/authorize?' + urllib.parse.urlencode(dict(
+        response_type='code', client_id=cfg['login_id'], redirect_uri=_callback(), state=st['state'], nonce=st['nonce'],
+        scope='openid profile', bot_prompt='aggressive'), quote_via=urllib.parse.quote))
+
+
+def _identity(code, nonce):
+    """用授權碼換身分，並請 LINE 驗證 ID token。回 (User ID, 顯示名稱)。"""
+    cfg = config()
+    d = _form(API + '/oauth2/v2.1/token', grant_type='authorization_code', code=code, redirect_uri=_callback(),
+              client_id=cfg['login_id'], client_secret=cfg['login_secret'])
+    p = _form(API + '/oauth2/v2.1/verify', id_token=d.get('id_token', ''), client_id=cfg['login_id'], nonce=nonce)
+    if p.get('aud') != cfg['login_id'] or p.get('nonce') != nonce or not UID.match(p.get('sub', '')):
+        raise LineError(400, 'ID token 不正確')
+    return p['sub'], p.get('name', '')
+
+
+def _done(title, text, ok=True):
+    return render_template('line_done.html', title=title, text=text, ok=ok)
+
+
+def accounts_of(line_id):
+    """這個 LINE 可以登入哪些學生帳號（家長可能綁了兩個孩子）。"""
+    import accounts
+    ids = {r['sid'] for r in K.q('SELECT COALESCE(l.student_id, k.student_id) sid FROM line_links k LEFT JOIN learners l ON l.id=k.learner_id '
+                                 'WHERE k.line_id=? AND k.removed_at IS NULL', (line_id,)) if r['sid']}
+    rows = [accounts._['db'].session.get(accounts._['Student'], i) for i in sorted(ids)]
+    return [s for s in rows if s and s.status not in ('demo', 'disabled', 'rejected')]
+
+
+def _login_as(st):
+    import accounts
+    session['student_id'], session['student_pw'] = st.id, accounts.pw_tag(st)
+    session.permanent = True
+    g.pop('login_student', None)
+    return redirect(accounts.home_url(st) if accounts.cls_usable(st) else url_for('accounts.status'))
+
+
+@pub.route('/line/login')
+def login():
+    if not login_on():
+        abort(404)
+    return _go(dict(do='login'))
+
+
+@pub.route('/line/connect')
+def connect():
+    """已登入的學生在「個人資料」綁定自己的 LINE。"""
+    import accounts
+    st = accounts.current_student()
+    if not st:
+        return redirect(url_for('accounts.login'))
+    return _go(dict(do='connect', sid=st.id))
+
+
+@pub.route('/line/bind/<token>', methods=['GET', 'POST'])
+def bind_page(token):
+    l = read_bind_token(token)
+    if not l or not login_ready():
+        return _done('連結已失效', '此綁定連結已使用過或超過 7 天，請向櫃台索取新的連結。', ok=False), 410
+    if request.method == 'POST':      # 按了才前往 LINE：通訊軟體自動預覽連結時不會用掉
+        return _go(dict(do='bind', token=token))
+    return render_template('line_bind.html', name=l['name'])
+
+
+@pub.route('/line/callback')
+def callback():
+    st = session.pop('line_oauth', None)
+    if not st or not secrets.compare_digest(st['state'], request.args.get('state', '')) or time.time() - st['at'] > 900:
+        return _done('操作逾時', '請回到原本的頁面重新操作一次。', ok=False), 400
+    if request.args.get('error') or not request.args.get('code'):
+        return _done('尚未完成', '您已取消 LINE 授權，未進行任何變更。', ok=False)
+    try:
+        uid, name = _identity(request.args['code'], st['nonce'])
+    except LineError as e:
+        K._['app'].logger.warning('LINE 登入失敗：%s %s', e.code, e.message)
+        return _done('LINE 驗證失敗', '請稍後再試一次；若持續發生請洽櫃台。', ok=False), 502
+    if st['do'] == 'bind':
+        l = read_bind_token(st['token'])
+        if not l:
+            return _done('連結已失效', '此綁定連結已使用過或超過 7 天，請向櫃台索取新的連結。', ok=False), 410
+        with K.Tx() as c:
+            bind(c, uid, name, learner_id=l['id'], student_id=l['student_id'], source='綁定連結', by='學生')
+        return _done('LINE 綁定完成', f"{l['name']} 同學，之後的上課與扣課通知會傳到此 LINE。請保持補習班官方帳號為好友，封鎖後將無法收到通知。")
+    if st['do'] == 'connect':
+        import accounts
+        me = accounts.current_student()
+        if not me or me.id != st['sid']:
+            return redirect(url_for('accounts.login'))
+        l = K.learner_of_student(me)
+        with K.Tx() as c:
+            bind(c, uid, name, learner_id=l['id'] if l else None, student_id=me.id, source='學生綁定', by='學生')
+        return _done('LINE 綁定完成', '之後的上課與扣課通知會傳到此 LINE。請保持補習班官方帳號為好友，封鎖後將無法收到通知。')
+    if not login_on():
+        abort(404)
+    rows = accounts_of(uid)
+    if len(rows) == 1:
+        return _login_as(rows[0])
+    if rows:
+        session['line_pick'] = dict(ids=[s.id for s in rows], at=time.time())
+        return redirect(url_for('line.pick'))
+    session['line_pending'] = dict(uid=uid, name=name, at=time.time())
+    flash('此 LINE 尚未綁定。請先以電子郵件登入一次，登入後會自動綁定，之後即可使用 LINE 登入。', 'warn')
+    return redirect(url_for('accounts.login'))
+
+
+@pub.route('/line/pick', methods=['GET', 'POST'])
+def pick():
+    import accounts
+    p = session.get('line_pick')
+    if not p or time.time() - p['at'] > 600:
+        return redirect(url_for('accounts.login'))
+    rows = [s for s in (accounts._['db'].session.get(accounts._['Student'], i) for i in p['ids']) if s]
+    if request.method == 'POST':
+        accounts._check_csrf()
+        s = next((s for s in rows if s.id == request.form.get('id', type=int)), None)
+        if not s:
+            abort(400)
+        session.pop('line_pick')
+        return _login_as(s)
+    return render_template('line_pick.html', rows=rows, csrf=accounts._csrf())
+
+
+def claim_pending(st):
+    """學生用電子郵件登入成功後，把剛才 LINE 登入過的帳號綁上去（accounts.login 呼叫）。"""
+    p = session.pop('line_pending', None)
+    if not p or time.time() - p['at'] > 1800 or not login_on() or st.status == 'demo':
+        return
+    l = K.learner_of_student(st)
+    with K.Tx() as c:
+        bind(c, p['uid'], p['name'], learner_id=l['id'] if l else None, student_id=st.id, source='LINE 登入', by='學生')
+
+
+# ---------------------------------------------------------------------------
+# 後台
+# ---------------------------------------------------------------------------
+
+def read_ids(text):
+    """匯入名單：每行「學號,LINE User ID」，也可以直接貼 Excel 的兩欄。回 (可匯入 [(學員, User ID)], 問題 [(行號, 原因)])。"""
+    rows, bad, seen = [], [], set()
+    by_no = {}
+    for r in K.q("SELECT * FROM learners WHERE student_no<>'' AND status<>'demo'"):
+        by_no.setdefault(r['student_no'].strip().upper(), []).append(r)
+    dialect = 'excel-tab' if '\t' in text else 'excel'
+    for i, cols in enumerate(csv.reader(io.StringIO(text.lstrip('\ufeff')), dialect), 1):
+        cols = [x.strip() for x in cols]
+        if not any(cols):
+            continue
+        uid = next((x for x in cols if UID.match(x)), '')
+        no = next((x for x in cols if x and x != uid), '')
+        if not uid:
+            if i > 1:
+                bad.append((i, '沒有正確的 LINE User ID（U 開頭共 33 碼）'))
+            continue
+        ls = by_no.get(no.upper(), [])
+        if len(ls) != 1:
+            bad.append((i, '學號對到多位學員' if ls else '找不到這個學號'))
+        elif (ls[0]['id'], uid) not in seen:
+            seen.add((ls[0]['id'], uid))
+            rows.append((ls[0], uid))
+    return rows, bad
+
+
+def probe(rows, n=20):
+    """向 LINE 查前幾筆是不是這個官方帳號看得到的好友。回 (查幾筆, 查得到幾筆)。"""
+    ids = list(dict.fromkeys(u for _l, u in rows))
+    ids = ids[::max(1, len(ids) // n)][:n]
+    hit = 0
+    for u in ids:
+        try:
+            bot_get('/v2/bot/profile/' + u)
+            hit += 1
+        except LineError as e:
+            if e.code != 404:
+                raise
+    return len(ids), hit
+
+
+@K.bp.route('/admin/classes/line', methods=['GET', 'POST'], endpoint='line_page')
+@K.staff_only
+def line_page():
+    own = admin.is_owner()
+    here = redirect(url_for('cls.line_page'))
+    preview = None
+    if request.method == 'POST':
+        if not own:
+            abort(403)
+        act = request.form.get('action')
+        if act == 'config':
+            cfg = config()
+            for k in ('bot_id', 'login_id'):
+                v = request.form.get(k, '').strip()
+                if v and not re.fullmatch(r'\d{6,15}', v):
+                    flash('Channel ID 是一串數字，請確認後重新填寫', 'warn')
+                    return here
+                cfg[k] = v
+            for k in ('bot_secret', 'login_secret'):
+                v = request.form.get(k, '').strip()
+                if v and not re.fullmatch(r'[0-9a-f]{32}', v):
+                    flash('Channel secret 是 32 碼英數字，請確認後重新填寫', 'warn')
+                    return here
+                cfg[k] = v or cfg[k]      # 留空＝不變
+            save_config(cfg)
+            admin.log_action('LINE：修改連線設定', '')
+            flash('已儲存設定', 'ok')
+        elif act == 'switch':
+            kind = request.form.get('kind')
+            if kind not in dict((k, 1) for k, _n, _d in KINDS):
+                abort(400)
+            on = request.form.get('on') == '1'
+            if on and not (login_ready() if kind == 'login' else bot_ready()):
+                flash('請先填寫下方的連線設定', 'warn')
+                return here
+            with K.Tx() as c:
+                c.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?,?)', ('line_' + kind, '1' if on else '0'))
+            admin.log_action('LINE：' + ('開啟' if on else '關閉'), KIND_NAMES[kind])
+            flash(f"已{'開啟' if on else '關閉'}{KIND_NAMES[kind]}", 'ok')
+        elif act in ('check', 'import'):
+            text = request.form.get('ids', '')[:400000]
+            rows, bad = read_ids(text)
+            try:
+                asked, hit = probe(rows) if rows else (0, 0)
+            except LineError as e:
+                flash(f'無法向 LINE 查詢（{e.code or "連線失敗"}），請確認連線設定後再試', 'warn')
+                return here
+            if act == 'import' and hit:
+                with K.Tx() as c:
+                    n = sum(bind(c, u, learner_id=l['id'], student_id=l['student_id'], source='舊系統匯入') for l, u in rows)
+                admin.log_action('LINE：匯入舊系統綁定', f'{n} 筆')
+                flash(f'已匯入 {n} 筆綁定' + (f'，{len(rows) - n} 筆先前已綁定' if len(rows) > n else ''), 'ok')
+                return here
+            preview = dict(text=text, rows=rows, bad=bad, asked=asked, hit=hit)
+        if not preview:
+            return here
+    cfg = config()
+    info = None
+    if own and bot_ready(cfg):
+        try:
+            b, qt, used = bot_get('/v2/bot/info'), bot_get('/v2/bot/message/quota'), bot_get('/v2/bot/message/quota/consumption')
+            info = dict(name=b.get('displayName', ''), basic=b.get('basicId', ''), quota=qt.get('value') if qt.get('type') == 'limited' else None,
+                        used=used.get('totalUsage', 0))
+        except LineError as e:
+            info = dict(error=f"LINE 回應 {e.code or '無法連線'} {e.message}".strip())
+    n = K.q1("SELECT COUNT(*) n FROM learners WHERE status='active' AND created_by<>?", (K.TEST_BY,))['n']
+    linked = K.q1("SELECT COUNT(DISTINCT l.id) n FROM learners l JOIN line_links k ON k.removed_at IS NULL AND (k.learner_id=l.id OR k.student_id=l.student_id) "
+                  "WHERE l.status='active'")['n']
+    box = [r for r in K.q('SELECT o.*, l.name, l.branch FROM line_outbox o JOIN learners l ON l.id=o.learner_id ORDER BY o.id DESC LIMIT 100') if K.branch_ok(r['branch'])]
+    return render_template('classes/line.html', own=own, cfg=cfg, info=info, kinds=[(k, nm, d, switch(k)) for k, nm, d in KINDS], n=n, linked=linked,
+                           box=box, kind_names=KIND_NAMES, status=STATUS, preview=preview, callback=_callback(), login_url=_callback().replace('/line/callback', '/line/login'), bot_ready=bot_ready(cfg), login_ready=login_ready(cfg))
+
+
+@K.bp.route('/admin/classes/learner/<int:lid>/line', methods=['POST'], endpoint='line_learner')
+@K.staff_only
+def line_learner(lid):
+    l = K.learner(lid)
+    if not l or not K.branch_ok(l['branch']):
+        abort(404)
+    if request.form.get('action') == 'unbind':
+        with K.Tx() as c:
+            ok = unbind(c, request.form.get('link', type=int), lid)
+        flash('已解除 LINE 綁定' if ok else '找不到這筆綁定', 'ok' if ok else 'warn')
+    elif request.form.get('action') == 'test' and bot_ready():
+        with K.Tx() as c:
+            n = queue(c, lid, 'test', f't:{uuid.uuid4()}', f"【測試訊息】\n{l['name']} 同學您好，此為驅勢英日韓的 LINE 通知測試，無須回覆。", hold=0)
+        flash('測試訊息約一分鐘內送達，結果請至「LINE 通知」查看' if n else '此學員尚未綁定 LINE', 'ok' if n else 'warn')
+    return redirect(url_for('cls.learner_page', lid=lid) + '#line')
+
+
+def learner_card(l):
+    """學員頁的 LINE 卡片。"""
+    return dict(links=links_of(l['id']), url=bind_url(l['id']) if login_ready() else '', ready=bot_ready())
+
+
+def init_db():
+    c = K.conn()
+    c.executescript(SCHEMA)
+    c.commit()
+    c.close()
+
+
+def register(app):
+    """由 classes.register 在註冊藍圖之前呼叫。"""
+    init_db()
+    app.register_blueprint(pub)
+    app.before_request(_start)
+    app.jinja_env.globals['line_card'] = learner_card
+    app.jinja_env.globals['line_login_on'] = login_on
+    app.jinja_env.globals['line_can_bind'] = login_ready
+    app.jinja_env.globals['line_links_of'] = links_of

@@ -35,7 +35,8 @@
         {% else %}
         <p class="cx-muted">{% if st == 'staff' %}所有工作人員皆可使用排課選課後台（點名、課表、學員、方案等）；學生端仍看不到入口，也不會自動送出 AI學習系統開通申請。{% else %}目前僅擁有者可見，其他工作人員與學生皆看不到入口，也不會自動送出 AI學習系統開通申請。{% endif %}
             確認無誤後按「全部開放」即可讓學生使用；全部開放時會替已有購課的學員一次補送開通申請。</p>
-        <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="kind" value="open">
+        {# 全部開放要替每位學員補送申請，約一兩分鐘：按過就停用按鈕，避免連按 #}
+        <form method="post" class="cx-inline" onsubmit="var f=this;setTimeout(function(){f.querySelectorAll('button').forEach(function(b){b.disabled=true});f.querySelector('.dark').textContent='處理中，請稍候…'})">{{ m.csrf() }}<input type="hidden" name="kind" value="open">
             {% if st == 'staff' %}<button class="cx-btn" name="action" value="staff_off">後台改回僅擁有者</button>{% else %}<button class="cx-btn" name="action" value="staff">開放後台給工作人員</button>{% endif %}
             <button class="cx-btn dark" name="action" value="on">全部開放（含學生端）</button></form>
         <h3 style="margin:16px 0 4px;font-size:15px">學生端搶先試用 <span class="cx-chip">{{ beta|length }} 個帳號</span></h3>
