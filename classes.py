@@ -164,6 +164,9 @@ CREATE TABLE IF NOT EXISTS legacy_charges (id INTEGER PRIMARY KEY, legacy_id INT
 CREATE TABLE IF NOT EXISTS import_records (id INTEGER PRIMARY KEY, learner_id INTEGER, card_id INTEGER, origin TEXT DEFAULT '',
     legacy_no TEXT DEFAULT '', bought TEXT DEFAULT '', left_text TEXT DEFAULT '', left_total INTEGER, raw TEXT DEFAULT '{}',
     at TEXT, by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS old_logs (id INTEGER PRIMARY KEY, learner_id INTEGER, origin TEXT DEFAULT '', source TEXT DEFAULT '', old_id TEXT,
+    cat TEXT DEFAULT 'data', kind TEXT DEFAULT '', text TEXT DEFAULT '', detail TEXT DEFAULT '{}', by TEXT DEFAULT '', at TEXT,
+    imported_at TEXT, UNIQUE (origin, source, old_id));
 CREATE TABLE IF NOT EXISTS sign_sheets (course_id INTEGER, day TEXT, items TEXT DEFAULT '[]', updated_at TEXT, updated_by TEXT DEFAULT '',
     PRIMARY KEY (course_id, day));
 CREATE INDEX IF NOT EXISTS i_legacy_c ON legacy_charges (course_id, day);
@@ -172,6 +175,7 @@ CREATE INDEX IF NOT EXISTS i_att_l ON attendance (learner_id);
 CREATE INDEX IF NOT EXISTS i_enr ON enrollments (course_id);
 CREATE INDEX IF NOT EXISTS i_enr_l ON enrollments (learner_id);
 CREATE INDEX IF NOT EXISTS i_log ON logs (learner_id);
+CREATE INDEX IF NOT EXISTS i_old_log ON old_logs (learner_id);
 """
 
 
@@ -435,13 +439,35 @@ def log_cat(kind, text):
     return LOG_CAT_OF.get(kind, 'data')
 
 
+def add_old_logs(c, lid, origin, source, rows):
+    """寫入舊系統的紀錄（2026-12-23 使用者要求搬移時「全部搬，所有資料」）。只供查閱：不影響堂數、方案與出席。
+    rows：dict(old_id, cat, kind, text, by, at, detail)；cat 是 LOG_CATS 的代號，不認得的歸「資料異動」。
+    同一筆（來源＋種類＋舊編號）重複匯入只更新，不會多出一筆。回傳處理筆數。"""
+    cats, n = {key for key, _n, _k in LOG_CATS}, 0
+    for r in rows:
+        cat = r.get('cat') if r.get('cat') in cats else 'data'
+        vals = (lid, cat, r.get('kind') or '', r.get('text') or '', json.dumps(r.get('detail') or {}, ensure_ascii=False),
+                r.get('by') or '', r.get('at') or '', now_str())
+        c.execute('INSERT INTO old_logs (learner_id, cat, kind, text, detail, by, at, imported_at, origin, source, old_id) VALUES (?,?,?,?,?,?,?,?,?,?,?) '
+                  'ON CONFLICT (origin, source, old_id) DO UPDATE SET learner_id=excluded.learner_id, cat=excluded.cat, kind=excluded.kind, '
+                  'text=excluded.text, detail=excluded.detail, by=excluded.by, at=excluded.at, imported_at=excluded.imported_at',
+                  vals + (origin, source, str(r['old_id'])))
+        n += 1
+    return n
+
+
 def learner_logs(lid):
-    """學員的異動紀錄（新的在前）與各類筆數。回 (rows, [(代號, 名稱, 筆數)])。"""
+    """學員的異動紀錄（新的在前，含舊系統搬來的紀錄）與各類筆數。回 (rows, [(代號, 名稱, 筆數)])。"""
     names = {key: name for key, name, _k in LOG_CATS}
     rows = []
     for g in q('SELECT * FROM logs WHERE learner_id=? ORDER BY id DESC', (lid,)):
         cat = log_cat(g['kind'], g['text'] or '')
-        rows.append(dict(g, cat=cat, cat_name=names[cat]))
+        rows.append(dict(g, cat=cat, cat_name=names[cat], old='', detail={}))
+    old = q('SELECT * FROM old_logs WHERE learner_id=? ORDER BY at DESC, id DESC', (lid,))
+    if old:
+        for g in old:
+            rows.append(dict(g, cat_name=names.get(g['cat'], names['data']), old=g['origin'] or '舊系統', detail=json.loads(g['detail'] or '{}')))
+        rows.sort(key=lambda r: (r['at'] or '')[:16], reverse=True)     # 穩定排序：同一分鐘內維持原本的先後
     return rows, [(key, name, sum(r['cat'] == key for r in rows)) for key, name, _k in LOG_CATS]
 
 
@@ -856,7 +882,7 @@ def remove_test_learners(c):
             c.execute('DELETE FROM card_subjects WHERE card_id=?', (cid,))
             c.execute('DELETE FROM card_group_pools WHERE card_id=?', (cid,))
             c.execute('DELETE FROM extension_items WHERE card_id=?', (cid,))
-        for tbl in ('cards', 'enrollments', 'attendance', 'leaves', 'logs', 'cloud_views'):
+        for tbl in ('cards', 'enrollments', 'attendance', 'leaves', 'logs', 'old_logs', 'cloud_views'):
             c.execute(f'DELETE FROM {tbl} WHERE learner_id=?', (lid,))
         c.execute('DELETE FROM learners WHERE id=?', (lid,))
     return len(ids)

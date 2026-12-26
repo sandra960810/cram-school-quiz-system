@@ -2411,6 +2411,148 @@ _b = body(boss.get(f'/admin/classes/learner/{_lg}'))
 check('修改學員資料（電話）' in _b and '學員狀態「在學」改為「暫停」' in _b, '修改學員資料時記下改了哪些欄位，狀態改變另記一筆')
 check('全部 <small>(107)</small>' in _b and '扣堂 <small>(105)</small>' in _b and '補課 <small>(0)</small>' in _b, '學員頁的分類列標出各類筆數')
 
+print('舊系統搬來的異動紀錄')
+_old = [dict(old_id=1, cat='charge', kind='雲端補課扣堂', text='舊扣堂紀錄', by='舊系統人員', at='2026-01-02 10:00', detail={'扣堂前': 12, '扣堂後': 11}),
+        dict(old_id=2, cat='不認得', kind='其他', text='舊的其他紀錄', by='x', at='2099-01-01 00:00')]
+for _t in range(2):
+    with classes.Tx() as _c:
+        classes.add_old_logs(_c, _lg, 'BrainBox', 'audit', _old)
+_rows, _cats = classes.learner_logs(_lg)
+_n = {n: k for _k, n, k in _cats}
+check(len(_rows) == 109 and _n['扣堂'] == 106 and _n['資料異動'] == 2, '舊紀錄併進同一份分類、重複匯入不會多出來')
+check(_rows[0]['text'] == '舊的其他紀錄' and _rows[-1]['text'] == '舊扣堂紀錄', '新舊紀錄依時間排在一起')
+_b = body(boss.get(f'/admin/classes/learner/{_lg}'))
+check('BrainBox（舊系統）' in _b and '<dt>扣堂後</dt><dd>11</dd>' in _b, '學員頁標出來自舊系統，點開看得到變更前後')
+check(not q1('SELECT 1 FROM cards WHERE learner_id=?', (_lg,)), '舊紀錄只供查閱，不產生方案或扣堂')
+
+print('舊系統資料搬移（tools/import_brainbox.py）')
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import import_brainbox as ib  # noqa: E402
+import agreements  # noqa: E402
+import staff_hr  # noqa: E402
+from cryptography.fernet import Fernet  # noqa: E402
+
+staff_hr._fernet = Fernet(Fernet.generate_key())      # 不用真的金鑰、檔案放暫存資料夾
+agreements.file_dir = lambda: tmp
+
+_bd = os.path.join(tmp, 'bb')
+
+
+def _put(rel, data):
+    os.makedirs(os.path.dirname(os.path.join(_bd, rel)), exist_ok=True)
+    with open(os.path.join(_bd, rel), 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False)
+
+
+_co = q1("SELECT c.*, t.name tn FROM courses c JOIN teachers t ON t.id=c.teacher_id WHERE c.modes LIKE '%線上%' AND c.modes LIKE '%台北站前校%' ORDER BY c.id LIMIT 1")
+_oc = dict(id=5, name=_co['name'].replace('&', '&amp;'), teacher={'displayName': _co['tn']}, weekday=ib.WEEKDAYS[_co['weekday']], startTime=_co['start'],
+           courseType='PHYSICAL', branchName='台北站前校', computedStatus='ONGOING')
+_put('lookups/courses_all.json', [_oc, dict(_oc, id=6, name='早已結束的課', teacher={'displayName': '別人'}, computedStatus='ENDED'),
+                                  dict(_oc, id=7, name='會話(已結束)', teacher={'displayName': '別人'}), dict(_oc, id=8, name='沒有的課', teacher={'displayName': '別人'}, startTime='03:33')])
+_put('lookups/saas_plans_subjects.json', [dict(id=9, name='Conversation'), dict(id=10, name='Writng'), dict(id=20, name='N5日文初級班初級一')])
+_put('lookups/saas_plans.json', [
+    dict(id=1, name='TE全方位96堂(6M)*', subjects=[dict(subject_id=9, subject_name='Conversation', class_count=12), dict(subject_id=10, subject_name='Writng', class_count=12)]),
+    dict(id=2, name='TE全方位192堂+JPN5-N3', subjects=[dict(subject_id=9, subject_name='Conversation', class_count=999), dict(subject_id=20, subject_name='N5日文初級班初級一', class_count=30)])])
+
+
+def _stu(i, name, email, no, plans=(), **kw):
+    s = dict(id=i, student_id=no, name=name, phone='09' + str(i) * 8, email=email, status='ACTIVE', registration_campus='台北站前校', plans=list(plans), enrollments=[], created_at='2026-01-01T20:00:00Z')
+    s.update(kw)
+    _put(f'full/{i}.json', dict(id=i, student=s, service_records=[dict(id=i, tagLabel='現場輔導', description='說明', createdBy='人員', createdAt='2026-02-01T01:00:00Z')],
+                                rights_documents=[dict(id=i + 100, fileName='權益書.pdf', uploadedBy='人員', createdAt='2026-02-01T01:00:00Z')],
+                                audit_logs=[dict(id=i, createdAt='2026-03-01T20:30:00Z', actorName='人員', changeType='HOURS_ADJUSTMENT', operationType='SUBJECT_HOURS_ADJUSTMENT', description='',
+                                                 changes={'plan:3.subject:9': dict(before=19, after=9, plan_name='某方案', subject_name='Idioms')})]))
+
+
+def _pl(i, pid, name, own=None, shown=None):
+    return dict(id=i, plan_id=pid, plan_name=name, valid_from='2026-07-01', valid_until='2027-06-30', is_active=True, student_subject_class_counts=own or {},
+                remaining_hours=dict(subject_hours=shown, cloud_hours=None), adjustment_records=[])
+
+
+def _import(apply=True, **kw):
+    with classes.Tx() as c:
+        im = ib.Importer(classes, c, _bd, apply, **kw)
+        im.run()
+        if not apply:
+            c.rollback()
+    return im
+
+
+with classes.Tx() as _c:
+    _man = _c.execute("INSERT INTO learners (name, email, student_no, branch, status, created_at) VALUES ('既有甲', 'bb4@x.tw', '', '台北站前校', 'active', '2026-12-20')").lastrowid
+    classes.give_plan(_c, _man, q1("SELECT id FROM plans WHERE name='TE全方位48堂(3M)*'")['id'], date(2026, 12, 20), by='x')
+_en = [dict(courseId='5', courseName=_co['name']), dict(courseId='6', courseName='早已結束的課'), dict(courseId='7', courseName='會話(已結束)'), dict(courseId='8', courseName='沒有的課')]
+_stu(1, '搬移甲', 'bb1@x.tw', 'BB1', [_pl(1, 1, 'TE全方位96堂(6M)*', {'9': 5, '20': 18}, 17)], enrollments=_en)
+_stu(2, '搬移乙', 'bb2@x.tw', 'BB2', [_pl(2, 2, 'TE全方位192堂+JPN5-N3', None, 30)])
+_stu(3, '搬移丙', 'bb2@X.tw', 'BB3')
+_stu(4, '既有甲', 'bb4@x.tw', 'BB4', [_pl(4, 1, 'TE全方位96堂(6M)*', None, 24)], enrollments=_en)
+_stu(5, '搬移甲', 'other@x.tw', 'BB5', phone='09' + '1' * 8)
+_put('attendance/records_1.json', [dict(date='2026-12-07', weekday=ib.WEEKDAYS[_co['weekday']], records=[
+    dict(id=70, studentNo='BB1', courseName=_co['name'], courseType='PHYSICAL', sessionTime=f"{_co['start']}-{_co['end']}", deductedSessions=1, branch='台北站前校', operator='人員', checkedInAt='2026-12-07T21:00:00+08:00'),
+    dict(id=72, studentNo='BB1', courseName=_co['name'], courseType='ONLINE', sessionTime=f"{_co['start']}-{_co['end']}", deductedSessions=1, branch='', operator='人員', checkedInAt='2026-12-07T21:05:00+08:00'),
+    dict(id=71, studentNo='BB1', courseName='早已結束的課', courseType='PHYSICAL', sessionTime='01:00-02:00', deductedSessions=1, branch='台北站前校', operator='人員', checkedInAt='2026-12-07T21:00:00+08:00')])])
+_put('rights/1/101.pdf', '%PDF 測試')
+_n0 = q1('SELECT COUNT(*) n FROM learners')['n']
+_import(False)
+check(q1('SELECT COUNT(*) n FROM learners')['n'] == _n0, '試算不寫入')
+_im = _import()
+_a = q1("SELECT * FROM learners WHERE student_no='BB1'")
+_cards = classes.cards_of(_a['id'], True)
+check(len(_cards) == 1 and _cards[0]['total_left'] == 17 and _cards[0]['end_date'] == '2027-06-30', '剩餘堂數：單獨設定的科目照設定、其他照方案預設，期間照舊系統，方案外的科目堂數不算')
+check(['沒有的課' in k for k in _im.miss['進行中的課程']] == [True], '課名寫「已結束」的不列入對不到的課')
+check(_a['created_at'] == '2026-01-02 04:00' and _a['origin'] == 'BrainBox', '時間換成台灣時間、標來源')
+check([(e['id'], e['mode']) for e in classes.enrolled(_a['id'])] == [(_co['id'], '台北站前校')], '選課對到同一門課與校區，已結束的課不搬')
+check(q1('SELECT COUNT(*) n FROM attendance WHERE learner_id=? AND card_id IS NULL', (_a['id'],))['n'] == 1 and _cards[0]['total_used'] == 0, '報到紀錄搬過來但不再扣堂')
+_t = {r['kind']: r for r in classes.learner_logs(_a['id'])[0]}
+check('19 → 9' in str(_t['科目堂數調整']['detail']) and _t['科目堂數調整']['cat'] == 'quota' and '服務紀錄' in _t and '報到' in _t, '變更、服務紀錄與已結束課程的報到都看得到')
+check(not q1("SELECT 1 FROM learners WHERE student_no IN ('BB2','BB3','BB5')"), '舊系統同信箱、同姓名同電話的重複資料先不搬')
+check(len(classes.cards_of(_man, True)) == 1 and not classes.enrolled(_man) and q1('SELECT 1 FROM old_logs WHERE learner_id=?', (_man,)), '人工加過方案的學員：方案、選課不動，只補紀錄')
+check(any('人工加的方案' in k for k in _im.todo), '方案差異列出來核對')
+_im.old_plan['1']['allow_cloud_course'] = True
+check([_im.cloud(dict(plan_id=x, student_allow_cloud_course=y, remaining_hours=dict(cloud_hours=z)))[1] for x, y, z in ((1, None, None), (1, None, 5), (2, None, None), (1, False, 33))]
+      == ['不限', '剩 5 堂', '未開放', '未開放（存有 33 堂）'], '雲端權限：學員設定優先、其次方案，未開放的堂數另外標出')
+_b = body(boss.get(f"/admin/classes/learner/{_a['id']}"))
+check('匯入原文' in _b and '_check' not in _b, '學員頁看得到匯入原文')
+_stu(3, '搬移丙', 'bb3@x.tw', 'BB3')
+_stu(1, '搬移甲', 'bb1@x.tw', 'BB1', [_pl(1, 1, 'TE全方位96堂(6M)*', {'9': 3}, 15)])
+_import()
+check([x['total_left'] for x in classes.cards_of(_a['id'], True)] == [15] and not classes.enrolled(_a['id']), '重跑：更新堂數與退選，不會多一張方案')
+_l2 = q1("SELECT id FROM learners WHERE student_no='BB2'")['id']
+_c2 = {x['plan_name']: x for x in classes.cards_of(_l2, True)}
+check(len(_c2) == 2 and _c2['JPN5-N3']['total_left'] == 30 and _c2['TE全方位192堂']['unlimited'], '合併方案拆成各語言一張，999 堂當不限')
+with classes.Tx() as _c:
+    _c.execute('UPDATE card_subjects SET used=1 WHERE card_id=?', (classes.cards_of(_a['id'], True)[0]['id'],))
+_stu(1, '搬移甲', 'bb1@x.tw', 'BB1', [_pl(1, 1, 'TE全方位96堂(6M)*', {'9': 1}, 13)])
+_im = _import()
+check(classes.cards_of(_a['id'], True)[0]['total_quota'] == 15 and any('已在新系統使用' in k for k in _im.todo), '重跑：已在新系統扣過堂的方案不動、列出來')
+check(q1('SELECT COUNT(*) n FROM attendance WHERE learner_id=?', (_a['id'],))['n'] == 1, '重跑：報到不會重複')
+_f = q('SELECT * FROM agr_files WHERE learner_id=?', (_a['id'],))
+check(len(_f) == 1 and _f[0]['name'] == '權益書.pdf', '權益書檔案搬過來、重跑不重複')
+check('測試'.encode() in boss.get(f"/admin/classes/agreement-file/{_f[0]['id']}").data, '搬來的權益書在後台打得開')
+
+# 舊系統同一個人兩筆
+check([r['kind'] for r in classes.learner_logs(_a['id'])[0]].count('服務紀錄') == 2, '同一個人的第二筆沒有方案：紀錄併到有方案的那筆，不另外建學員')
+_n0 = q1('SELECT COUNT(*) n FROM learners')['n']
+_stu(6, '搬移己', 'bb6@x.tw', 'BB6', [_pl(6, 1, 'TE全方位96堂(6M)*', None, 24)], phone='0966000006')
+_stu(7, '搬移己', 'bb7@x.tw', 'BB7', [_pl(7, 1, 'TE全方位96堂(6M)*', {'9': 3}, 15)], phone='0966000006')
+_im = _import()
+check(q1('SELECT COUNT(*) n FROM learners')['n'] == _n0 and any('同一個人有兩筆' in k for k in _im.todo), '兩筆都有方案：先不搬、列出來')
+_import(main={'7'})
+_l7 = q1("SELECT id FROM learners WHERE student_no='BB7'")['id']
+check([x['total_left'] for x in classes.cards_of(_l7, True)] == [15], '指定用哪一筆的方案')
+with classes.Tx() as _c:
+    _c.execute("INSERT INTO learners (name, email, student_no, status) VALUES ('別人', 'bb8@x.tw', 'BB8', 'active')")
+_stu(8, '搬移庚', 'bb8@x.tw', 'BB8', [_pl(8, 1, 'TE全方位96堂(6M)*', None, 24)])
+_import(main={'7'}, no_email={'8'})
+check((lambda x: x and not x['email'] and not x['student_no'])(q1("SELECT * FROM learners WHERE name='搬移庚'")), '信箱、學號重複的可以留白搬進來')
+check(q1("SELECT COUNT(*) n FROM logs WHERE learner_id=? AND text LIKE '合併方案%'", (_l2,))['n'] == 1, '重跑：拆開合併方案的紀錄不會重複')
+_two = ib.Importer(classes, classes.conn(), _bd)
+_two.slots = {(1, '18:30'): [dict(id=1, name='BBC Reading', teacher='K', modes=['線上'], active=1, end='20:00'),
+                             dict(id=2, name='Bbc Reading', teacher='K', modes=['線上', '新竹站前校'], active=1, end='20:00')]}
+check([_two.find_course('BBC Reading★新班登記中', 'K', 1, '18:30', m)['id'] for m in ('線上', '新竹站前校')] == [1, 2], '純線上與實體＋線上兩門同時段的課分得出來')
+check(_two.find_course('BBC Reading', 'K', 1, '18:29', '線上')['id'] == 1, '舊系統時間打差一分鐘的課照樣對得到')
+check(q1("SELECT COUNT(*) n FROM old_logs WHERE source='attendance' AND learner_id=?", (_a['id'],))['n'] == 2, '同一堂重複報到的第二筆留在異動紀錄')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not failures else f'{len(failures)} 項失敗：' + '；'.join(failures))
