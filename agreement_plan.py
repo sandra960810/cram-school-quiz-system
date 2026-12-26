@@ -363,7 +363,7 @@ def period_labels(start, end, langs=None):
 def auto_labels(plan, t):
     """依協議書現在寫的期間，系統會自動帶入的空格（補課期間、各期課程期間）。"""
     langs = {g: (cls.pdate(x['start']), cls.pdate(x['end'])) for g, x in t.get('langs', {}).items()}
-    return dict(makeup_labels(plan, t), **timed_clause(plan, cls.pdate(t['start']), cls.pdate(t['end']), langs), **trust_dates(cls.pdate(t.get('open')) or cls.pdate(t['start'])), **period_labels(cls.pdate(t['start']), cls.pdate(t['end']), langs), **ai_dates(plan, cls.pdate(t['start']), cls.pdate(t['end']), langs))
+    return dict(makeup_labels(plan, t), **timed_clause(plan, cls.pdate(t['start']), cls.pdate(t['end']), langs), **trust_dates(cls.pdate(t.get('open')) or cls.pdate(t['start'])), **period_labels(cls.pdate(t['start']), cls.pdate(t['end']), langs), **ai_dates(plan, cls.pdate(t['start']), cls.pdate(t['end']), langs, every=True))
 
 
 TRUST_START, TRUST_END = '信託開始日（簽約日）', '信託結束日'
@@ -374,11 +374,12 @@ def trust_dates(start):
     return {TRUST_START: start.isoformat(), TRUST_END: (cls.add_months(start, 12) - timedelta(days=1)).isoformat()} if start else {}
 
 
-def ai_dates(plan, start, end, langs=None):
-    """AI學習系統各科的使用期間：跟著修業期間，雙修時跟著那個語言的期間（班別沒有對應的科目時不帶）。"""
+def ai_dates(plan, start, end, langs=None, every=False):
+    """AI學習系統各科的使用期間：跟著修業期間，雙修時跟著那個語言的期間（2026-12-26 使用者要求「英文的開通期間要跟方案一樣」）。
+    班別沒有對應的科目不帶；every＝另外加勾的科目（英文零基礎、一般英文…）也算，改修業期間時才會一起跟著。"""
     out, names = {}, dict(AI_EXAMS)
     iso = lambda d: d.isoformat() if d else ''
-    for ex in plan_exams(plan):
+    for ex in (names if every else plan_exams(plan)):
         a, b = (langs or {}).get(AI_LANG[ex]) or (start, end)
         out.update({ai_start(names[ex]): iso(a), ai_end(names[ex]): iso(b)})
     if out:

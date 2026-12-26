@@ -659,7 +659,7 @@ check(x['AI學習系統 多益｜單字庫'] == x['AI學習系統 多益｜模�
 import accounts as _acc
 check(all([(n, tuple(fx)) for _k, n, fx, _d in _acc.OPTIONS[k]] == [(n, tuple(fx)) for n, fx in ag.ap.AI_FEATS[k]] for k, _n in ag.ap.AI_EXAMS), '協議書上可勾的功能和審核頁相同')
 vw = str(ag.render(row(ka)['body'], ag.data_of(row(ka)), 'view'))
-check('>多益</td>' in vw and '>韓檢</td>' in vw and '>日檢</td>' not in vw and '>日檢</td>' in str(ag.render(row(ka)['body'], ag.data_of(row(ka)), 'fill')), '簽署、查看、列印只列有勾的科目，填寫頁全部列出')
+check('多益</span></td>' in vw and '韓檢</span></td>' in vw and '日檢</span></td>' not in vw and 'class="nw"' in vw and '日檢</span></td>' in str(ag.render(row(ka)['body'], ag.data_of(row(ka)), 'fill')), '簽署、查看、列印只列有勾的科目，填寫頁全部列出')
 fa = {f['label']: f['id'] for f in ag.fields_of(row(ka)['body'])}
 ra = save(amy, ka, rev=row(ka)['rev'], changed=1, values={fa['AI學習系統 雅思']: '1', fa['AI學習系統 多益']: ''}).json
 x = labels(ka)
@@ -765,6 +765,32 @@ check([x[f'AI學習系統 韓檢｜{n}級'] for n in range(1, 7)] == ['1', '1', 
 m1 = ag._mock_rounds('topik', ['learn', 'mock1', 'mock2'], ['TOPIK1'])
 check('TOPIK1' in m1 and 'TOPIK1-2' not in m1 and 'TOPIK2' in m1 and 'TOPIK2-2' in m1 and ag._mock_rounds('topik', ['mock2'], ['TOPIK1', 'TOPIK2-3']) == ['TOPIK2-3'],
       '模考回數：新勾的模考補上全部回數，取消的拿掉，原本逐回設定的保留')
+kg = make('英文期間', '0933000007', 'ai7@example.com')
+DU = {'start_英文': '2027-01-14', 'end_英文': '2027-04-13', 'start_韓文': '2027-01-12', 'end_韓文': '2027-08-11'}
+act(kg, action='plan', plan_id=P2['id'], **DU)
+fg = {f['label']: f['id'] for f in ag.fields_of(row(kg)['body'])}
+save(amy, kg, rev=row(kg)['rev'], changed=1, values={fg['AI學習系統 一般英文']: '1'})
+x = labels(kg)
+span = lambda x, n: (x[f'AI學習系統 {n}開始日'], x[f'AI學習系統 {n}結束日'])
+check(span(x, '多益') == span(x, '一般英文') == ('2027-01-14', '2027-04-13') and span(x, '韓檢') == ('2027-01-12', '2027-08-11'), f'雙修：英文各科的使用期間跟英文方案一樣，韓檢跟韓文 {span(x, "多益")}')
+save(amy, kg, rev=row(kg)['rev'], changed=1, values={fg['英文修業結束日']: '2027-05-13'})
+x = labels(kg)
+check(span(x, '多益') == span(x, '一般英文') == ('2027-01-14', '2027-05-13') and span(x, '韓檢') == ('2027-01-12', '2027-08-11'), '改英文的修業期間：英文各科（含另外加勾的）跟著變，韓檢不動')
+save(amy, kg, rev=row(kg)['rev'], changed=1, values={fg['英文修業結束日']: '2027-04-13'})
+with classes.Tx() as c_:
+    dg = ag.data_of(row(kg))
+    eng = [l for l in fg if re.match(r'英文第\d期(開始|結束)日$', l)]
+    was_p = {l: dg['v'].get(fg[l], '') for l in eng}
+    whole = ag.ap.period_labels(ag.cls.pdate('2027-01-12'), ag.cls.pdate('2027-08-11'))
+    dg['v'].update({fg[l]: whole[l[2:]] for l in eng})
+    dg['v'].update({fg['AI學習系統 多益開始日']: '2027-01-12', fg['AI學習系統 多益結束日']: '2027-08-11', fg['AI學習系統 一般英文開始日']: '2027-01-12', fg['AI學習系統 一般英文結束日']: '2027-06-30'})
+    c_.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(dg), kg))
+    c_.execute("DELETE FROM settings WHERE key='agr_ai_span_v1'")
+ag.init_db()
+x = labels(kg)
+check(span(x, '多益') == ('2027-01-14', '2027-04-13') and span(x, '一般英文') == ('2027-01-12', '2027-06-30') and span(x, '韓檢') == ('2027-01-12', '2027-08-11')
+      and {l: x[l] for l in eng} == was_p and classes.q1("SELECT 1 FROM settings WHERE key='agr_ai_span_v1'"),
+      '啟動時：英文各科與英文分期表還是整份期間的換成英文方案的期間；自己改過的、韓檢不動')
 OLD_AI = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>使用權限</th><td>開通科目：' + '　'.join(f'[[o:check:AI學習系統 {n}]]{n}' for _k, n in ag.ap.AI_EXAMS)
           + '<br>使用期間：[[o:date:AI學習系統開始日]]~[[o:date:AI學習系統結束日]]　學員完成簽署後，依上列科目開通 AI學習系統。</td></tr></tbody></table>')
 o0 = ag.clean(ag._expand('<p>甲</p>' + OLD_AI + '<p>約定事項:</p>'))
