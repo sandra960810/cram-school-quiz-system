@@ -2420,6 +2420,9 @@ check('19 → 9' in str(_t['科目堂數調整']['detail']) and _t['科目堂數
 check(not q1("SELECT 1 FROM learners WHERE student_no IN ('BB2','BB3','BB5')"), '舊系統同信箱、同姓名同電話的重複資料先不搬')
 check(len(classes.cards_of(_man, True)) == 1 and not classes.enrolled(_man) and q1('SELECT 1 FROM old_logs WHERE learner_id=?', (_man,)), '人工加過方案的學員：方案、選課不動，只補紀錄')
 check(any('人工加的方案' in k for k in _im.todo), '方案差異列出來核對')
+_im.old_plan['1']['allow_cloud_course'] = True
+check([_im.cloud(dict(plan_id=x, student_allow_cloud_course=y, remaining_hours=dict(cloud_hours=z)))[1] for x, y, z in ((1, None, None), (1, None, 5), (2, None, None), (1, False, 33))]
+      == ['不限', '剩 5 堂', '未開放', '未開放（存有 33 堂）'], '雲端權限：學員設定優先、其次方案，未開放的堂數另外標出')
 _b = body(boss.get(f"/admin/classes/learner/{_a['id']}"))
 check('匯入原文' in _b and '_check' not in _b, '學員頁看得到匯入原文')
 _stu(3, '搬移丙', 'bb3@x.tw', 'BB3')

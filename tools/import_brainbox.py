@@ -45,7 +45,8 @@ OP_NAME = {'INPERSON_CLASS_DEDUCTION': '實體課扣堂', 'ONLINE_CLASS_DEDUCTIO
            'PLAN_REPLACE': '方案整體替換', 'ENROLLMENT_MUTATION': '選課變更', 'ENROLLMENT_AUTO_CANCEL_PLAN_CHANGE': '換方案自動取消選課',
            'MAKEUP_BATCH_AFFECTED': '停課補課延期', 'MAKEUP_BATCH_REVOKED': '停課補課撤銷', 'PLAN_EXPIRY_MAKEUP': '方案期限調整',
            'STUDENT_APPROVE': '開通學員', 'STUDENT_PROFILE_UPDATE': '修改學員資料', 'LIVE_CLASSROOM_ENTER': '進入線上教室',
-           'HANDOUT_DOWNLOAD': '下載講義', 'STUDENT_RIGHTS_UPLOAD': '上傳權益書'}
+           'HANDOUT_DOWNLOAD': '下載講義', 'STUDENT_RIGHTS_UPLOAD': '上傳權益書',
+           'ATTENDANCE_CHECKIN_CANCEL': '取消報到', 'STUDENT_CREATE': '建立學員', 'STUDENT_REJECT': '退回學員', 'PLAN_ADJUSTMENT_DELETE': '刪除期限調整'}
 FILE_OPS = {'HANDOUT_DOWNLOAD', 'STUDENT_RIGHTS_UPLOAD'}
 FIELD_NAME = {'is_active': '啟用', 'valid_from': '開始日', 'valid_until': '結束日', 'subscription_plan': '方案', 'registration_status': '審核狀態',
               'student_cloud_class_type': '雲端堂數類型', 'student_cloud_class_count': '雲端堂數', 'student_allow_cloud_course': '可看雲端課程',
@@ -310,6 +311,17 @@ class Importer:
         lim = [n for n in qs.values() if n is not None]
         return f"{clean(p.get('plan_name'))}（至 {p.get('valid_until') or '不限'}，" + (f'剩 {sum(lim)} 堂）' if lim else '不限堂數）')
 
+    def cloud(self, p):
+        """舊系統的雲端權限與堂數：回 (剩餘堂數或 None, 說明)。學員沒單獨設定時看方案；沒開放時就算存有堂數，舊系統畫面也是未開放。"""
+        n, ok = (p.get('remaining_hours') or {}).get('cloud_hours'), p.get('student_allow_cloud_course')
+        if n is None:
+            n = p.get('student_cloud_class_count')
+        if ok is None:
+            ok = (self.old_plan.get(str(p.get('plan_id'))) or {}).get('allow_cloud_course')
+        if not ok:
+            return None, f'未開放（存有 {n} 堂）' if n else '未開放'
+        return (n, f'剩 {n} 堂') if n is not None else (None, '不限')
+
     def add_card(self, oid, lid, s, p):
         c, name = self.c, clean(p.get('plan_name'))
         new = self.plan.get(name)
@@ -323,9 +335,13 @@ class Importer:
         left = sum(lim) if lim else None
         if shown is not None and left is not None and int(shown) != left:
             self.ask('各科加總和舊系統畫面的剩餘堂數不同', oid, s, f'{name}：各科 {left}、畫面 {shown}')
-        cloud = (p.get('remaining_hours') or {}).get('cloud_hours')
+        cloud, cloud_text = self.cloud(p)
+        if p.get('is_active') and cloud_text != '未開放':
+            self.n[f"雲端：{re.sub(r'[0-9]+', 'N', cloud_text)}"] += 1
+            if '存有' in cloud_text:
+                self.ask('雲端未開放、但存有雲端堂數', oid, s, f'{name}：{cloud_text}')
         last = c.execute('SELECT COALESCE(MAX(id),0) FROM cards').fetchone()[0]
-        note = f'舊系統雲端剩 {cloud} 堂' if cloud is not None else ''
+        note = '' if cloud_text == '未開放' else f'舊系統雲端課程：{cloud_text}'
         cid = c.execute('INSERT INTO cards (learner_id, plan_id, plan_name, start_date, end_date, cloud, can_leave, leave_max, active, created_at, created_by, note) '
                         'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
                         (lid, new['id'] if new else None, name, (p.get('valid_from') or '')[:10] or None, (p.get('valid_until') or '')[:10] or None, cloud,
@@ -335,7 +351,7 @@ class Importer:
         self.K.split_card(c, cid, by=BY)
         sub_name = {v: k for k, v in ((r['name'], r['id']) for r in c.execute('SELECT id, name FROM subjects'))}
         raw = {'舊系統方案編號': str(p.get('id')), '方案': name, '舊系統剩餘堂數': show(shown) if shown is not None else '不限',
-               '舊系統雲端堂數': show(cloud) if cloud is not None else '不限或未開放'}
+               '舊系統雲端課程': cloud_text}
         for i, a in enumerate(p.get('adjustment_records') or [], 1):
             raw[f'期限調整 {i}'] = f"{tw_time(a.get('created_at'))}　{a.get('days_added')} 天（{a.get('valid_until_before')} → {a.get('valid_until_after')}）{clean(a.get('reason'))}　{clean(a.get('operator'))}"
         for r in c.execute('SELECT id FROM cards WHERE id>? AND learner_id=? ORDER BY id', (last, lid)).fetchall():
