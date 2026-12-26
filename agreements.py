@@ -300,14 +300,14 @@ def init_db():
                     except Exception:
                         log_err(r['id'])
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_checks_v1', '1')")
-    if not q1("SELECT 1 FROM settings WHERE key='agr_ai_cols_v1'"):      # 單字庫、背單字神器移到「開通程度」那一格：只換位置，空格代號與已勾的內容不變
+    if not q1("SELECT 1 FROM settings WHERE key='agr_ai_cols_v2'"):      # 單字庫、背單字神器移到「開通程度」那一格、放在級數上面：只換位置，空格代號與已勾的內容不變
         with Tx() as c:
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
                 for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
                     body = with_ai_section(r['body']) if _AI_MARK in (r['body'] or '') else r['body']
                     if body != r['body'] and {f['id'] for f in fields_of(body)} == {f['id'] for f in fields_of(r['body'])}:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
-            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_cols_v1', '1')")
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_cols_v2', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
@@ -780,14 +780,14 @@ def _ai_span(aid):
 
 
 _AI_WORDS = ('單字庫', '背單字神器', 'A 單字庫與背單字神器')      # 和等級放同一格（2026-12-26 使用者要求「單字庫跟背單字神器的選項移到左邊格子」）
-_AI_FLAT = '不分級<br>'      # 新排法才有：等級（或不分級）下面另起一行放單字庫、背單字神器
+_AI_FLAT = '<br>不分級'      # 新排法才有：單字庫、背單字神器在上，等級（或不分級）在下面一行（同一天使用者要求「這兩個要放在級數上面」）
 
 
 def _ai_cells(k, n):
     box = lambda fs: '　'.join(f'[[o:check:{ap.ai_item(n, f)}]]{f}' for f in fs)
     lv = '　'.join(f'[[o:check:{ap.ai_item(n, ap.AI_LV_NAME[k](x))}]]{ap.AI_LV_NAME[k](x)}' for x in ap.AI_LEVELS.get(k, ())) or '不分級'
     names = [f for f, _fs in ap.AI_FEATS[k]]
-    return lv + '<br>' + box([f for f in names if f in _AI_WORDS]), box([f for f in names if f not in _AI_WORDS]) or '—'
+    return box([f for f in names if f in _AI_WORDS]) + '<br>' + lv, box([f for f in names if f not in _AI_WORDS]) or '—'
 
 
 AI_SECTION = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>開通科目</th><th class="n">使用期間</th><th class="n">開通程度</th><th class="n">開通功能</th></tr>'

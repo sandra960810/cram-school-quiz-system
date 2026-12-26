@@ -894,13 +894,33 @@ with ag.Tx() as c_:
     dk = ag.data_of(row(kc)); now_ids, old_ids = ids(row(kc)['body']), ids(oc)
     dk['v'] = {old_ids[l]: dk['v'][i] for l, i in now_ids.items() if i in dk['v'] and l in old_ids}
     c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (oc, ag.pack(dk), kc))
-    c_.execute("DELETE FROM settings WHERE key='agr_ai_cols_v1'")
+    c_.execute("DELETE FROM settings WHERE key='agr_ai_cols_v2'")
 ag.init_db()
 nb = row(kc)['body']
 cell = lambda b, name: re.search(r'<td>((?:(?!</td>).)*data-label="' + re.escape(name) + r'"(?:(?!</td>).)*)</td>', b, re.S).group(1)
 check(ids(nb) == ids(oc) and labels(kc) == before and 'AI學習系統 韓檢｜3級' in cell(nb, 'AI學習系統 韓檢｜單字庫') and 'AI學習系統 韓檢｜單字庫' not in cell(nb, 'AI學習系統 韓檢｜TOPIK I 模考')
-      and '不分級<br>' in cell(nb, 'AI學習系統 多益｜背單字神器') and 'AI學習系統 日檢｜N5' in cell(nb, 'AI學習系統 日檢｜A 單字庫與背單字神器') and '<td>—</td>' in nb
+      and '<br>不分級' in cell(nb, 'AI學習系統 多益｜背單字神器') and 'AI學習系統 日檢｜N5' in cell(nb, 'AI學習系統 日檢｜A 單字庫與背單字神器') and '<td>—</td>' in nb
       and ag.with_ai_section(nb) == nb, '單字庫、背單字神器移到開通程度那一格，代號與已勾的內容不變')
+cl = cell(nb, 'AI學習系統 韓檢｜單字庫'); cj = cell(nb, 'AI學習系統 日檢｜N5')
+check(cl.index('韓檢｜背單字神器') < cl.index('<br>') < cl.index('韓檢｜1級') and cj.index('A 單字庫與背單字神器') < cj.index('<br>') < cj.index('日檢｜N5'), '單字庫、背單字神器在級數上面')
+# 前一版（等級在上、單字庫在下）啟動時也換成新排法
+def _mid_cells(k, n):
+    lv, fs = _old_cells(k, n)
+    box = lambda keep: '　'.join(f'[[o:check:{ag.ap.ai_item(n, f)}]]{f}' for f, _fs in ag.ap.AI_FEATS[k] if (f in ag._AI_WORDS) == keep)
+    return lv + '<br>' + box(True), box(False) or '—'
+MID_COLS = OLD_COLS.split('</th></tr>')[0] + '</th></tr>' + ''.join(f'<tr><td>[[o:check:AI學習系統 {n}]]{n}</td><td>[[o:date:AI學習系統 {n}開始日]]~[[o:date:AI學習系統 {n}結束日]]</td>' + '<td>{}</td><td>{}</td></tr>'.format(*_mid_cells(k, n)) for k, n in ag.ap.AI_EXAMS) + '</tbody></table>'
+mc = ag.clean(ag._AI_NEW.sub(lambda m: ag._expand(MID_COLS), nb))
+with ag.Tx() as c_:
+    dk = ag.data_of(row(kc)); now_ids, mid_ids = ids(nb), ids(mc)
+    dk['v'] = {mid_ids[l]: dk['v'][i] for l, i in now_ids.items() if i in dk['v'] and l in mid_ids}
+    c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (mc, ag.pack(dk), kc))
+    c_.execute("DELETE FROM settings WHERE key='agr_ai_cols_v2'")
+check('不分級<br>' in mc and '<br>不分級' not in mc, '測試用的前一版排法')
+ag.init_db()
+nb2 = row(kc)['body']
+cl = cell(nb2, 'AI學習系統 韓檢｜單字庫')
+check(ids(nb2) == ids(mc) and labels(kc) == before and cl.index('韓檢｜單字庫') < cl.index('韓檢｜1級') and '<br>不分級' in nb2 and '不分級<br>' not in nb2 and ag.with_ai_section(nb2) == nb2,
+      '前一版排法啟動時換成單字庫在上，代號與已勾的內容不變')
 t0 = ag.clean(ag._expand('<p>甲</p><p>約定事項:</p><p>乙</p>'))
 t1 = ag.with_ai_section(t0)
 check(t1 != t0 and t1.index('AI學習系統') < t1.index('約定事項') and ag.with_ai_section('<p>沒有約定事項</p>') == '<p>沒有約定事項</p>', '舊範本補上這一段；找不到位置的不動')
