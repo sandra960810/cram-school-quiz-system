@@ -47,6 +47,8 @@ FILE_MAX_MB = 20
 MAX_BODY = 400_000
 MAX_SIGN = 300_000
 
+TODAY_LABELS = ('契約攜回審閱日', '收受契約日')      # 建立協議書時自動帶入當天，可再修改
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS agr_templates (id INTEGER PRIMARY KEY, name TEXT, body TEXT, active INTEGER DEFAULT 1,
     updated_at TEXT, updated_by TEXT DEFAULT '');
@@ -87,6 +89,23 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_no_id_v1', '1')")
+        # 2026-12-26 使用者要求拿掉「關於補課事項」的兩行補課期間：同樣只改範本與尚未簽署的
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_no_makeup_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = _drop_makeup(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_no_makeup_v1', '1')")
+        # 2026-12-26 使用者要求契約攜回審閱日、收受契約日直接帶入當天：尚未簽署、這兩格空白的補上建立那天
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_day_v1'").fetchone():
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                d, day = data_of(r), (r['created_at'] or '')[:10]
+                new = {f['id']: day for f in fields_of(r['body']) if f['label'] in TODAY_LABELS and not d.get('v', {}).get(f['id'])}
+                if new and cls.pdate(day):
+                    d.setdefault('v', {}).update(new)
+                    c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_day_v1', '1')")
 
 
 # ---------------------------------------------------------------------------
@@ -218,6 +237,32 @@ def _of(m):
 def _drop_id_field(body):
     """拿掉「身分證字號：＿＿」（只有第一頁簽名列；立約書人的「身分證統一編號」不動）。"""
     return re.sub(r'(?:\s|&nbsp;)*身分證字號[：:]\s*<span class="f"[^>]*data-label="身分證字號"[^>]*></span>', '', body or '')
+
+
+LANG_P = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="(?:英文|日文|韓文)修業開始日"(?:(?!</p>).)*</p>', re.S)
+
+
+def with_langs(body, names):
+    """雙修：「修業期間」下面加一段各語言分開寫的期間與開課日（2026-12-26 使用者要求）；names＝{語言: 課程名稱}，空的＝拿掉這一段。"""
+    body = LANG_P.sub('', body or '')
+    if names:
+        lines = [f'{g}課程' + (f'（{htmllib.escape(re.sub(r"[][]", "", n))}）' if g not in n else '') + f'：自中華民國[[o:date:{g}修業開始日]]至[[o:date:{g}修業結束日]]止，開課日為[[o:date:{g}開課日]]' + '。'
+                 for g, n in names.items()]
+        add = _expand('<p>各語言課程之修業期間及開課日分別約定如下：<br>' + '<br>'.join(lines) + '</p>')
+        body = re.sub(r'<p[^>]*>(?:(?!</p>).)*data-label="修業開始日"(?:(?!</p>).)*</p>', lambda m: m.group(0) + add, body, count=1, flags=re.S)
+    return clean(body)
+
+
+_RENUM = (('4.堂數制方案-英文課程', '3.'), ('6.本中心提供日韓文雲端課程', '4.'), ('7.若學員需指定補課教師', '5.'), ('8.依人事行政局公告', '6.'), ('9.如遇教師請假', '7.'))
+
+
+def _drop_makeup(body):
+    """拿掉「3.補課期間：＿～＿。」「5.補課期間：＿至＿。」兩行，後面的條款往前編號（兩行都拿掉了才重新編號）。"""
+    new, n = re.subn(r'<p class="li">\d\.補課期間：(?:(?!</p>).)*data-label="(?:日韓文|英文)補課開始日"(?:(?!</p>).)*</p>\s*', '', body or '', flags=re.S)
+    if n == 2:
+        for a, b in _RENUM:
+            new = new.replace('<p class="li">' + a, '<p class="li">' + b + a.split('.', 1)[1], 1)
+    return new if n else body
 
 
 def fields_of(body):
@@ -352,7 +397,7 @@ def plan_state(a):
     fs, v = fields_of(a['body']), data_of(a).get('v', {})
     t = ap.terms(fs, v, _load(a['plan_opt']))
     p = q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],)) if a['plan_id'] else ap.match_plan(ap.course_text(fs, v))
-    return dict(plan=p, terms=t, lines=ap.summary(t), problem=ap.problem(t), rec=_load(a['plan_rec']), course=ap.course_text(fs, v))
+    return dict(plan=p, terms=t, written='修業開始日' in ' '.join(f['label'] for f in fs if f['label'][:2] in ap.LANGS), lines=ap.summary(t), problem=ap.problem(t), rec=_load(a['plan_rec']), course=ap.course_text(fs, v))
 
 
 def record(aid, force=False):
@@ -594,6 +639,7 @@ def _create():
     if l and known.get('course'):
         plan_id = cards[0]['plan_id']
     data = {'v': {f['id']: known[f['key']] for f in fields_of(t['body']) if known.get(f['key'])}, 's': {}}
+    data['v'].update({f['id']: today().isoformat() for f in fields_of(t['body']) if f['label'] in TODAY_LABELS})
     with Tx() as c:
         aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, learner_id, data, created_at, created_by, plan_id) '
                         'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), t['name'], t['body'], branch, name, phone, email, lid if l else None,
@@ -669,7 +715,7 @@ def agreement(aid):
     st = plan_state(a)
     st['cards'] = [x for x in cls.cards_of(l['id'], include_inactive=True) if x['id'] in st['rec'].get('cards', [])] if l and st['rec'].get('lid') == l['id'] else []
     return _nostore(render_template('classes/agreement.html', a=a, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
-                                    plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
+                                    plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
                                     doc=Markup(a['body']) if mode == 'edit' else render(a['body'], data, mode)))
 
 
@@ -698,6 +744,22 @@ def _plan_action(a, act):
     if not p:
         flash('請選擇班別', 'warn')
         return back
+    names, langs = ap.plan_langs().get(p['id'], {}), {}
+    if names and (act == 'plan' or any(request.form.get(f'start_{g}') for g in names)):      # 雙修：各語言分開填
+        for g in names:
+            s, e = cls.pdate(request.form.get(f'start_{g}')) or start, cls.pdate(request.form.get(f'end_{g}'))
+            if not s or (e and e < s):
+                flash(f'請填寫{g}開始日' if not s else f'{g}結束日不能早於開始日', 'warn')
+                return back
+            langs[g] = (s, e or (end if not request.form.get(f'start_{g}') else None) or cls.plan_end(s, p['months'], p['days']))
+        start = min(s for s, _ in langs.values())
+        end = max(e for _, e in langs.values()) if all(e for _, e in langs.values()) else None
+    # 手動輸入的堂數（2026-12-26 使用者要求「堂數工作人員 KEY 在線上合約書要可以手動加入」）：雙修各語言分開填
+    typed = {g: request.form.get(k, '').strip() for g, k in ([(g, f'lessons_{g}') for g in names] if names else [(ap.plan_lang(p['id']), 'lessons')])}
+    if any(x and not re.fullmatch(r'\d{1,4}', x) for x in typed.values()):
+        flash('堂數請填寫數字', 'warn')
+        return back
+    typed = {g: int(x) for g, x in typed.items() if x}
     if act == 'plan' and not start or (start and end and end < start):
         flash('請填寫開始日' if not start else '結束日不能早於開始日', 'warn')
         return back
@@ -710,14 +772,30 @@ def _plan_action(a, act):
         if rec and rec['plan'] != p['id']:
             flash('方案已錄入學員資料，不能在此更換班別，請至學員頁調整', 'warn')
             return back
-        opt = json.dumps(dict(start=start.isoformat() if start else '', end=end.isoformat() if end else ''))
+        opt = dict(start=start.isoformat() if start else '', end=end.isoformat() if end else '')
+        now_ = ap.terms(fields_of(a['body']), data_of(a).get('v', {}), _load(a['plan_opt']))['lessons']
+        if a['plan_id'] == p['id']:      # 和協議書上現在的堂數一樣＝沒有要改（各列改過的分配不動）
+            typed = {g: n for g, n in typed.items() if now_.get(g) != n}
+        inrow = {ap.row_lang(k) for k in ap.rows_of(p)} if act == 'plan' else set()
+        keep = {g: n for g, n in (_load(a['plan_opt']).get('lessons') or {}).items() if a['plan_id'] == p['id'] and g not in inrow}
+        keep.update({g: n for g, n in typed.items() if g not in inrow})      # 協議書課程表沒有對應的列（或已簽署）：另外記著
+        if keep:
+            opt['lessons'] = keep
         if act == 'plan':
             data, old = data_of(a), None
             if a['plan_id']:
                 old = c.execute('SELECT * FROM plans WHERE id=?', (a['plan_id'],)).fetchone()
-            data['v'] = ap.fill(fields_of(a['body']), data.get('v', {}), p, start, end, old)
-            c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(data), aid))
-        c.execute('UPDATE agreements SET plan_id=?, plan_opt=? WHERE id=?', (p['id'], opt, aid))
+            body = a['body']
+            if names or LANG_P.search(body):
+                if not (names and old and old['id'] == p['id'] and all(f'data-label="{g}修業開始日"' in body for g in names)):      # 同一個班別重新帶入時保留改過的文字
+                    body = with_langs(body, names)
+            fs = fields_of(body)
+            v, have = ap.fill(fs, data.get('v', {}), p, start, end, old, langs, {g: n for g, n in typed.items() if g in inrow}), {f['id'] for f in fs}
+            data['v'] = {k: x for k, x in v.items() if k in have}
+            c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), aid))
+        if langs and not (act == 'plan' and LANG_P.search(body)):      # 協議書上沒有各語言的欄位（已簽署、或範本沒有修業期間）：另外記著
+            opt['langs'] = {g: dict(start=s.isoformat(), end=e.isoformat() if e else '', open='') for g, (s, e) in langs.items()}
+        c.execute('UPDATE agreements SET plan_id=?, plan_opt=? WHERE id=?', (p['id'], json.dumps(opt, ensure_ascii=False), aid))
     admin.log_action('協議書：選擇方案', f"{a['name']}：{p['name']}")
     if act == 'plan':
         flash('已將班別、期間與堂數帶入協議書，請核對下方內容，需要時可直接修改', 'ok')
@@ -794,6 +872,8 @@ def agreement_save(aid):
         c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), aid))
         what = '、'.join(dict.fromkeys((['內文'] if body != a['body'] else []) + [f['label'] for f in diff]))[:200]
         if signed:
+            if any(f['label'].endswith(('共幾堂', '次數')) for f in diff) and _load(a['plan_opt']).get('lessons'):      # 之後直接改協議書的堂數：以協議書為準
+                c.execute('UPDATE agreements SET plan_opt=? WHERE id=?', (json.dumps({k: x for k, x in _load(a['plan_opt']).items() if k != 'lessons'}, ensure_ascii=False), aid))
             if not a['edited_at']:
                 _keep_copy(c, a)
             new = lambda k, old: next((data['v'][f['id']] for f in diff if f['key'] == k and f['who'] == 's' and data['v'].get(f['id'])), old)

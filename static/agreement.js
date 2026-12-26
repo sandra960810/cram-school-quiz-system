@@ -46,7 +46,20 @@
         }).catch(function () {});
     }
     var pf = document.getElementById('plan-f');      // 換班別時結束日重新依班別計算
-    if (pf && pf.elements.end) pf.elements.plan_id.addEventListener('change', function () { pf.elements.end.value = ''; });
+    if (pf) {
+        // 雙修（班別含兩種以上語言）：各語言分開填開始日、結束日
+        var pick = pf.elements.plan_id, langs = function () {
+            var o = pick.selectedOptions[0], names = JSON.parse(o && o.dataset.langs || '{}'), dual = false;
+            pf.querySelectorAll('.agr-lang').forEach(function (b) {
+                var n = names[b.dataset.lang], on = !!n;
+                b.hidden = b.disabled = !on; dual = dual || on;
+                b.querySelector('legend span').textContent = on && n.indexOf(b.dataset.lang) < 0 ? '・' + n : '';
+            });
+            pf.querySelectorAll('.one').forEach(function (l) { l.hidden = dual; l.querySelector('input').disabled = dual; });
+        };
+        pick.addEventListener('change', function () { pf.querySelectorAll('[name^="end"], [name^="lessons"]').forEach(function (i) { i.value = ''; }); langs(); });
+        langs();
+    }
     // 換頁、列印、複製連結之前先存檔，學生看到的才是最新內容
     document.querySelectorAll('form[data-save-first]').forEach(function (f) {      // 選班別會整頁重新載入：先存好填到一半的內容
         f.addEventListener('submit', function (e) {
