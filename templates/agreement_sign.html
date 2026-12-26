@@ -67,7 +67,7 @@
         {% if visible %}<p class="mut" style="margin-top:10px">協議書可於登入後的「個人資料 → 協議書」查看。</p>{% endif %}
         <p><a class="b" href="{{ url_for('agr.sign', token=a.token, print=1) }}">查看・列印協議書</a></p></div>
         {% elif acct %}
-        {% if acct == 'has' %}<p>此電子郵件（{{ a.email }}）已有帳號{% if names %}，AI學習系統已開通：{{ names }}{% endif %}。{{ '您目前已登入。' if here else '請以原本的密碼登入。' }}</p>
+        {% if acct == 'has' %}<p>{% if login %}您已註冊過帳號（電子郵件 {{ login }}）{% else %}此電子郵件（{{ a.email }}）已有帳號{% endif %}{% if names %}，AI學習系統已開通：{{ names }}{% endif %}。{{ '您目前已登入。' if here else '請以原本的密碼登入。' }}</p>
         {% else %}<p>您的帳號需由櫃台確認後開通，請洽櫃台。</p>{% endif %}
         <p style="margin-top:14px">{% if acct == 'has' %}<a class="b go" href="/login">{{ '進入系統' if here else '學生登入' }}</a> {% endif %}<a class="b" href="{{ url_for('agr.sign', token=a.token, print=1) }}">查看・列印協議書</a></p></div>
         {% else %}{% if visible %}<p class="mut">以相同的姓名、手機與電子郵件註冊選課系統後，可於「個人資料 → 協議書」隨時查看與列印。</p>{% endif %}

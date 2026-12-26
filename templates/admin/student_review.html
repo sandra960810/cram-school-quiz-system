@@ -99,6 +99,8 @@
     {% elif st.status == 'demo' %}此為示範帳號：無須登入、開放所有內容（供主管檢視的分享連結即使用此帳號）。{% else %}可隨時調整開通內容與日期，學生重新整理頁面後即套用。{% endif %}</p>
 </div>
 {% if errors %}<div class="err"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% if agr %}<div class="plan"><b>{{ icon('file') }} {{ agr.text }}</b>{% if agr.aid %}　<a href="{{ url_for('cls.agreement', aid=agr.aid) }}" style="color:var(--primary);font-weight:bold">查看協議書 →</a>{% endif %}
+    {% if agr.ok %}<p class="muted" style="margin:6px 0 0">無須在此另行開通：學生簽署後，選課方案與協議書勾選的 AI學習系統科目會自動合併至此帳號。</p>{% endif %}</div>{% endif %}
 {% if st.status == 'pending' or to_check %}
 <ol class="steps">
     <li class="{{ 'done' if to_check else 'now' }}"><b>① 校區工作人員開通</b>{% if to_check %}{{ st.staff_ok_by or '' }} 已於 {{ st.staff_ok_at | twtime('%m/%d %H:%M') if st.staff_ok_at else '' }} 開通，學生可使用{% else %}{{ '加入選課方案、設定 AI學習系統細項' if cls else '設定課程、功能、等級與日期' }}，開通後立即生效{% endif %}</li>

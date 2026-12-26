@@ -27,14 +27,15 @@
         <thead><tr><th>{{ '學員' if tab == 'unbound' else '申請人' }}</th><th>校區</th><th>選課系統方案</th><th>報名課程</th><th>{{ '建立時間' if tab == 'unbound' else '申請時間' }}</th><th></th></tr></thead>
         <tbody>{% for it in items %}{% set st = it.st %}
         {% if tab == 'pending' and (loop.first or it.ready != loop.previtem.ready) %}<tr class="ap-grp"><td colspan="6"><b>{{ '可以開通' if it.ready else '請先確認' }}（{{ items|selectattr('ready', 'equalto', it.ready)|list|length }} 位）</b>
-            <span class="cx-muted">{{ '已有方案，核對資料後即可開通' if it.ready else '查無對應的學員或方案：請確認是否已購課，或註冊時使用不同的電子郵件、姓名' }}</span></td></tr>{% endif %}
+            <span class="cx-muted">{{ '已有方案，核對資料後即可開通' if it.ready else '查無對應的學員或方案：請確認是否已購課，或註冊時使用不同的電子郵件、姓名；已傳送協議書者，簽署後自動開通' }}</span></td></tr>{% endif %}
         <tr class="click" onclick="location.href='{{ url_for('admin.student_review', sid=st.id) }}'">
             <td><a class="nm" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ st.name }}</a> <span class="cx-muted">{{ st.student_no or '' }}</span>
                 {% if it.spam %}<span class="cx-chip warn">疑似垃圾註冊</span>{% endif %}{% if tab == 'unbound' %}<span class="cx-chip">尚未綁定</span>{% endif %}{% if tab == 'review' %}<span class="cx-chip ok">已開通</span> <span class="cx-chip warn">{{ it.status }}</span>{% endif %}
                 <div class="cx-muted">{{ st.email or '尚無電子郵件' }}</div></td>
             <td data-label="校區">{{ st.campus or '—' }}</td>
             <td data-label="選課系統方案">{% if it.learner %}<a href="{{ url_for('cls.learner_page', lid=it.learner.id) }}" onclick="event.stopPropagation()">{{ it.learner.name }}</a>
-                {% for c in it.cards %}<div>{{ c }}</div>{% else %}<div class="cx-chip warn">尚無方案</div>{% endfor %}{% else %}<span class="cx-chip warn">尚未加入方案</span>{% endif %}</td>
+                {% for c in it.cards %}<div>{{ c }}</div>{% else %}<div class="cx-chip warn">尚無方案</div>{% endfor %}{% else %}<span class="cx-chip warn">尚未加入方案</span>{% endif %}
+                {% if it.agr %}<div class="cx-chip {{ 'ok' if it.agr.ok else 'warn' }}">{% if it.agr.aid %}<a href="{{ url_for('cls.agreement', aid=it.agr.aid) }}" onclick="event.stopPropagation()">{{ it.agr.text }}</a>{% else %}{{ it.agr.text }}{% endif %}</div>{% endif %}</td>
             <td data-label="報名課程" class="cx-muted">{{ it.courses|join('、') or '—' }}</td>
             <td data-label="{{ '建立時間' if tab == 'unbound' else '申請時間' }}" class="cx-muted">{{ (st.applied_at|string)[:16] if st.applied_at else '—' }}</td>
             <td><a class="cx-btn sm go" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '設定開通' if tab == 'pending' else '預先開通' if tab == 'unbound' else ('檢查' if is_admin else '查看') }} →</a></td>

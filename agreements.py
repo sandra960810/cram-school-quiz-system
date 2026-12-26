@@ -1407,7 +1407,10 @@ def _ai_student(a, sure=False):
         return None, '協議書沒有電子郵件，無法建立帳號'
     rows = Student.query.filter(db.func.lower(Student.email) == email, Student.status != 'rejected').order_by(Student.id).all()
     if not rows:
-        return None, ''
+        # 協議書和註冊用了不同的電子郵件：姓名與手機都相同、本人已註冊的帳號只有一個時就是同一人，不另建一筆
+        same = [x for x in Student.query.filter(Student.status.in_(('pending', 'active')), Student.password_hash.isnot(None))
+                if x.password_hash and digits(a['phone']) and digits(x.phone) == digits(a['phone']) and norm(x.name) == norm(a['name'])]
+        return (same[0] if len(same) == 1 else None), ''
     if len(rows) > 1:
         return None, '此電子郵件有多個帳號，請至學生審核開通確認'
     st = rows[0]
@@ -1433,6 +1436,8 @@ def ai_open(aid, force=False):
         return 'none', ''
     want = ai_want(a)
     rec = _load(a['ai_rec'])
+    if not want and not rec.get('ok'):
+        return _open_pending(a)
     if not want or (rec.get('ok') and rec.get('want') == _sig(want) and not force):
         return 'none', ''
     Student, db = cls._['Student'], cls._['db']
@@ -1467,6 +1472,53 @@ def ai_open(aid, force=False):
     if changed:
         admin.log_action(f'協議書簽署後自動開通 AI學習系統：{names}（待管理者檢查）', f'學生#{st.id}')
     return 'ok', (f'AI學習系統已依協議書開通：{names}' if changed else 'AI學習系統已有協議書上的開通內容')
+
+
+def _open_pending(a):
+    """協議書沒有勾 AI學習系統科目：學生已自行註冊、還在等校區設定的帳號，簽完一樣直接開通（2026-12-26 使用者說明
+    「AI學習系統跟選課系統是同一個系統，不需要再另外開通」）；沒有開 AI 課程，所以不列入待檢查。"""
+    st, why = _ai_student(a)
+    if why or not st or st.status != 'pending' or not st.password_hash:
+        return 'none', ''
+    _activate(st)
+    cls._['db'].session.commit()
+    if a['learner_id']:
+        with Tx() as c:
+            c.execute('UPDATE learners SET student_id=? WHERE id=? AND student_id IS NULL', (st.id, a['learner_id']))
+    admin.log_action('協議書簽署後自動開通選課系統', f'學生#{st.id}')
+    return 'ok', '已依協議書開通選課系統'
+
+
+def _activate(st):
+    """簽完協議書、沒有 AI學習系統科目的帳號：直接開通，由呼叫的地方 commit。"""
+    from datetime import datetime
+    st.status, st.access = 'active', st.access or '{}'
+    st.approved_at = st.approved_at or datetime.utcnow()
+    st.staff_ok_at, st.staff_ok_by = datetime.utcnow(), '協議書自動開通（學生簽署）'
+    st.staff_note = ((st.staff_note or '').rstrip() + f'\n【協議書】{today().isoformat()} 簽署後自動開通，協議書未勾選 AI學習系統科目').strip()[:2000]
+
+
+def pending_notes(sts):
+    """等待開通的學生有沒有協議書（後台首頁、審核名單、審核頁）：{學生 id: dict(aid, text, ok)}。
+    ok＝簽完就會自動開通，不用再到審核頁設定。協議書連結只給看得到那個校區的帳號。"""
+    rows = q("SELECT id, name, email, phone, status, branch, ai_rec FROM agreements WHERE status IN ('open','signed') AND copy_of IS NULL ORDER BY (status='open') DESC, id DESC") if sts else []
+    out = {}
+    for st in sts:
+        mine = [a for a in rows if norm(a['name']) == norm(st.name)]
+        if not mine:
+            continue
+        a = next((a for a in mine if _same(a, dict(name=st.name, email=st.email, phone=st.phone))), mine[0])
+        mail, tel = norm(a['email']) == norm(st.email), digits(a['phone']) == digits(st.phone)
+        if a['status'] == 'signed':
+            ok, text = False, '協議書已簽署，尚未自動開通：' + (_load(a['ai_rec']).get('why') or '請核對是否為同一人')
+        elif (a['email'] and mail and (tel or not digits(a['phone']) or not digits(st.phone))) or (tel and digits(st.phone)):
+            ok, text = True, '協議書待簽署，簽完自動開通'
+        elif not a['email'] and not a['phone']:
+            ok, text = True, '協議書待簽署，填寫與註冊相同的手機、電子郵件即自動開通'
+        else:
+            ok, text = False, '協議書待簽署，但' + ('手機' if mail else '電子郵件、手機') + '與註冊資料不同，請先核對'
+        out[st.id] = dict(aid=a['id'] if branch_ok(a['branch']) else None, text=text, ok=ok)
+    return out
 
 
 def _new_student(a, courses):
@@ -2360,11 +2412,17 @@ def sign(token):
     return _sign_page(a, mine)
 
 
+def _mask(email):
+    """註冊用的是另一個電子郵件時提示是哪一個，只露出頭尾。"""
+    who, _at, host = (email or '').partition('@')
+    return f'{who[:2]}***@{host}'
+
+
 def _sign_page(a, mine, error=''):
     import accounts
     data = data_of(a) if a['status'] == 'open' else {}
     acct, st = account_for(a) if a['status'] == 'signed' and mine else ('', None)
-    return _nostore(render_template('agreement_sign.html', a=a, mine=mine, visible=student_visible(), share=SHARE_NOTE, acct=acct, error=error,
+    return _nostore(render_template('agreement_sign.html', a=a, mine=mine, visible=student_visible(), share=SHARE_NOTE, acct=acct, login=_mask(st.email) if st and norm(st.email) != norm(a['email']) else '', error=error,
                                     here=bool(st and accounts.current_student() is st), csrf=accounts._csrf() if acct == 'set' else '',
                                     names='、'.join(n for k, n in ap.AI_EXAMS if k in ai_want(a)) if acct else '',
                                     doc=render(a['body'], data, 'sign', live=True) if a['status'] == 'open' else ''))
@@ -2374,7 +2432,6 @@ def _sign_page(a, mine, error=''):
 def sign_account(token):
     """簽完協議書在同一頁設定密碼：註冊完成並直接登入，不用再填註冊表單。只有簽署當下的瀏覽器能用。"""
     import accounts
-    from datetime import datetime
     from werkzeug.security import generate_password_hash
     a = q1("SELECT * FROM agreements WHERE token=? AND status='signed'", (token,))
     if not a or a['id'] not in (session.get('agr_done') or []):
@@ -2388,11 +2445,9 @@ def sign_account(token):
         return _sign_page(a, True, '密碼至少須 6 個字元' if len(pw) < 6 else '兩次輸入的密碼不一致')
     if not st:      # 沒有勾 AI學習系統科目的協議書：這時才建立帳號，只開通選課系統
         st = _new_student(a, (register_values(a['id']) or {}).get('courses') or [])
-        st.status, st.access = 'active', '{}'
-        st.approved_at = st.staff_ok_at = datetime.utcnow()
-        st.staff_ok_by, st.staff_note = '協議書自動開通（學生簽署）', f'【協議書】{today().isoformat()} 簽署後自行設定密碼，協議書未勾選 AI學習系統科目'
+        _activate(st)
     elif st.status == 'pending':
-        st.cls_ok_at = st.cls_ok_at or datetime.utcnow()      # 櫃台購課時建立、AI學習系統尚未設定的帳號：先能用選課系統
+        _activate(st)      # 櫃台購課時建立的帳號：簽完協議書、設定密碼就開通，不用再審核
     st.password_hash = generate_password_hash(pw)
     cls._['db'].session.commit()
     if a['learner_id']:

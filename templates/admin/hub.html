@@ -34,6 +34,7 @@
 .wt .nm { font-weight: bold; font-size: 16px; }
 .wt .nm small { display: block; font-weight: normal; font-size: 13px; color: var(--muted); }
 .wt .pl { font-size: 14px; }
+.wt .pl small { display: block; font-size: 13px; color: var(--muted-strong, var(--muted)); }
 .wt .tg { border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: bold; background: var(--warn-50); color: var(--warn-ink); white-space: nowrap; }
 .wt .tg.ok { background: var(--ok-50); color: var(--ok-ink); }
 .wt .arr { color: var(--muted); }
@@ -62,12 +63,12 @@
     {% if waiting %}{# 2026-12-26 使用者要求等待開通的學生放在清楚的地方 #}
     <section class="card full wt">
         <h2>{{ icon('users') }} 等待開通的學生（{{ waiting|length }} 位）<a class="more" href="{{ url_for('cls.learner_approvals', tab='pending') if cls_open() else url_for('admin.students', tab='pending') }}">查看全部 →</a></h2>
-        <p class="note">以下學生已自行註冊，須由校區開通後方可使用。</p>
+        <p class="note">以下學生已自行註冊。已傳送線上協議書者，學生簽署後自動開通，無須另行設定；其餘由校區開通後方可使用。</p>
         <ul>{% for it in waiting[:12] %}
             <li><a href="{{ url_for('admin.student_review', sid=it.st.id) }}">
                 <span class="nm">{{ it.st.name }}<small>{{ it.st.campus or '未填校區' }}・{{ it.st.applied_at|twtime('%m/%d') if it.st.applied_at else '' }} 註冊</small></span>
-                <span class="pl">{% if it.ready %}{{ it.cards|join('、') }}{% else %}報名：{{ it.courses|join('、') or '未填' }}{% endif %}</span>
-                <span class="tg {{ 'ok' if it.ready }}">{{ '可以開通' if it.ready else '查無方案，請先確認' }}</span><span class="arr">›</span></a></li>{% endfor %}</ul>
+                <span class="pl">{% if it.ready %}{{ it.cards|join('、') }}{% else %}報名：{{ it.courses|join('、') or '未填' }}{% endif %}{% if it.agr %}<small>{{ it.agr.text }}</small>{% endif %}</span>
+                <span class="tg {{ 'ok' if it.ready }}">{{ '等待簽署協議書' if it.agr and it.agr.ok else '可以開通' if it.ready else '協議書請核對' if it.agr else '查無方案，請先確認' }}</span><span class="arr">›</span></a></li>{% endfor %}</ul>
         {% if waiting|length > 12 %}<p class="note" style="margin:10px 0 0">另有 {{ waiting|length - 12 }} 位，請點選「查看全部」。</p>{% endif %}
     </section>
     {% endif %}
