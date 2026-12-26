@@ -14,10 +14,8 @@
             {% if a.edited_at and a.status == 'signed' %}<div class="sub">簽署後於 {{ a.edited_at }} 由 {{ a.edited_by }} 修改，列印與學生端會標示</div>{% endif %}
             {% if olds %}<div class="sub">留存的簽署版本：{% for o in olds %}<a href="{{ url_for('cls.agreement', aid=o.id) }}">{{ o.signed_at }} 簽署</a>{{ '、' if not loop.last }}{% endfor %}</div>{% endif %}</div>
         <div class="cx-acts">
-            {% set sg = a.status == 'signed' %}{% if mode == 'view' and sg and not ro %}<a class="cx-btn go" href="{{ url_for('cls.agreement', aid=a.id, mode='fill') }}#agr">{{ icon('pencil') }} 編輯內容</a>{% endif %}
             {% if mode == 'fill' %}<a class="cx-btn" data-save-first href="{{ url_for('cls.agreement', aid=a.id, mode='edit') }}">{{ icon('pencil') }} 修改內文</a>
-            {% elif mode == 'edit' %}<a class="cx-btn" data-save-first href="{{ url_for('cls.agreement', aid=a.id, mode='fill' if sg else None) }}">{{ icon('pen') }} 返回填寫</a>{% endif %}
-            {% if sg and mode != 'view' %}<a class="cx-btn" data-save-first href="{{ url_for('cls.agreement', aid=a.id) }}">{{ icon('check-circle') }} 完成編輯</a>{% endif %}
+            {% elif mode == 'edit' %}<a class="cx-btn" data-save-first href="{{ url_for('cls.agreement', aid=a.id) }}">{{ icon('pen') }} 返回填寫</a>{% endif %}
             <a class="cx-btn" data-save-first href="{{ url_for('cls.agreement_print', aid=a.id) }}">{{ icon('printer') }} 列印</a>
             {% if not ro and a.status != 'void' %}<button type="button" class="cx-btn" data-copy-next aria-haspopup="dialog">{{ icon('user') }} 複製內容給下一位學生</button>{% endif %}
         </div>
@@ -97,12 +95,11 @@
         {% endif %}
     </div>{% endif %}
     {% endif %}
-    {% if a.status == 'signed' and mode != 'view' %}<p class="cx-chip warn" style="white-space:normal;margin:0 0 12px">此協議書已由學生簽署。修改後保留原簽名並標示「簽署後修改」，原簽署版本另外留存。修改堂數、期間、費用等約定時，建議改用「退回重簽」讓學生重新確認。</p>{% endif %}
     {% if mode == 'edit' %}{% include 'classes/_agr_tools.html' %}
     {% elif mode == 'fill' %}
-    <div class="agr-tools"><b>{{ '編輯內容' if a.status == 'signed' else '填寫櫃台欄位' }}</b><span class="msg">{{ '藍底為學生填寫的欄位' if a.status == 'signed' else '藍底為學生欄位，可先代填，簽名由學生完成' }}</span><span class="grow"></span><span class="msg" id="agr-msg" role="status"></span><button type="button" class="cx-btn go" id="agr-save">儲存</button></div>
+    <div class="agr-tools"><b>填寫櫃台欄位</b><span class="msg">藍底為學生欄位，可先代填，簽名由學生完成</span><span class="grow"></span><span class="msg" id="agr-msg" role="status"></span><button type="button" class="cx-btn go" id="agr-save">儲存</button></div>
     {% endif %}
-    <div class="agr agr-{{ mode }}" id="agr" data-mode="{{ mode }}" data-rev="{{ a.rev }}"{% if mode == 'fill' and a.status == 'open' %} data-auto="1"{% endif %} data-csrf="{{ admin_csrf }}" data-types='{{ types|tojson }}' data-save="{{ url_for('cls.agreement_save', aid=a.id) }}" {% if mode == 'edit' %}contenteditable="true" spellcheck="false"{% endif %}>{{ doc }}</div>
+    <div class="agr agr-{{ mode }}" id="agr" data-mode="{{ mode }}" data-rev="{{ a.rev }}"{% if mode == 'fill' %} data-auto="1"{% endif %} data-csrf="{{ admin_csrf }}" data-types='{{ types|tojson }}' data-save="{{ url_for('cls.agreement_save', aid=a.id) }}" {% if mode == 'edit' %}contenteditable="true" spellcheck="false"{% endif %}>{{ doc }}</div>
     {% if not ro and a.status != 'void' %}
     {# 最上面與最下面各一顆按鈕，開同一個視窗（2026-12-26 使用者要求） #}
     <div class="cx-card"><button type="button" class="cx-btn" data-copy-next aria-haspopup="dialog">{{ icon('user') }} 複製內容給下一位學生</button></div>
@@ -111,7 +108,7 @@
         {% if a.status == 'signed' %}<button class="cx-btn" name="action" value="reopen" onclick="return confirm('退回重簽？學生需重新簽名，原簽署版本會留存')">退回重簽</button>{% endif %}
         <button class="cx-btn danger" name="action" value="void" onclick="return confirm('作廢此協議書？作廢後連結不能再使用')">作廢</button></form>
         <form method="post" style="display:inline" action="{{ url_for('cls.agreement_delete', aid=a.id) }}">{{ m.csrf() }}<button class="cx-btn danger" onclick="return confirm('刪除此協議書？刪除後連結不能再使用，可於「已刪除」復原')">刪除</button></form>
-        <span class="cx-muted">{% if a.status == 'signed' %}小幅更正可按上方「編輯內容」；需要學生重新確認時請退回重簽。{% else %}建立錯誤時可作廢或刪除。{% endif %}</span></div>
+        <span class="cx-muted">{% if a.status == 'signed' %}學生已簽署，內容不能再修改；需要更正時請按「退回重簽」，修改後由學生重新簽名。{% else %}建立錯誤時可作廢或刪除。{% endif %}</span></div>
     {% endif %}
 </div>
 {% endblock %}

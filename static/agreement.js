@@ -5,7 +5,7 @@
     var msg = document.getElementById('agr-msg'), save = document.getElementById('agr-save'), dirty = false, saving = null;
 
     function say(t, bad) { if (msg) { msg.textContent = t; msg.classList.toggle('bad', !!bad); } }
-    // 填寫尚未簽署的協議書：停下來幾秒就自動儲存（使用者要求）；已簽署的與修改內文要自己按儲存，才不會一直產生修改紀錄
+    // 填寫尚未簽署的協議書：停下來幾秒就自動儲存（使用者要求）；修改內文要自己按儲存（已簽署的不能改）
     var AUTO = doc.dataset.auto === '1', timer = null;
     function auto() { if (saving) return saving.then(function () { if (dirty) auto(); }); if (dirty) store(); }
     function touch() { var s = document.getElementById('agr-saved'); if (s) s.textContent = ''; dirty = true; say(AUTO ? '尚未儲存，稍後自動儲存' : '尚未儲存'); if (AUTO) { clearTimeout(timer); timer = setTimeout(auto, 2500); } }
