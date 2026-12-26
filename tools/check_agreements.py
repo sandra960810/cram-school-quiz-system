@@ -45,6 +45,7 @@ from werkzeug.security import generate_password_hash  # noqa: E402
 key = Fernet(Fernet.generate_key())
 staff_hr.fernet = lambda: key
 ag.file_dir = lambda: tmp
+staff_hr.db_path = lambda: os.path.join(tmp, 'hr.db')
 admin._admin_file = lambda: os.path.join(tmp, 'admin.json')
 admin.log_action = lambda action, target='': None
 app = site.app
@@ -64,7 +65,8 @@ def user(role, name, **kw):
 
 
 with open(os.path.join(tmp, 'admin.json'), 'w', encoding='utf-8') as f:
-    json.dump({'users': {'boss': user('admin', 'boss', owner=True), 'amy': user('staff', 'amy'), 'ro': user('viewer', 'ro'),
+    json.dump({'users': {'boss': user('admin', 'boss', owner=True), 'amy': user('staff', 'amy', student_campuses=[]), 'ro': user('viewer', 'ro', student_campuses=[]),
+                         'tpe': user('staff', 'tpe'), 'zl': user('viewer', 'zl'), 'two': user('staff', 'two'), 'non': user('staff', 'non'), 'mgr': user('admin', 'mgr'),
                          'tea': user('teacher', 'tea'), 'hsin': user('staff', 'hsin', student_campuses=['新竹'])}}, f)
 with classes.Tx() as c:
     for k in ('open', 'staff_open'):
@@ -728,6 +730,31 @@ check([see(), see(tab='open'), see(tab='new'), see(tab='signed'), see(tab='void'
 check([see(branch=TPE), see(link='1'), see(link='0'), see(title='契約甲'), see(q='篩三'), see(title='契約甲', link='0', branch=TPE)] == ['一二', '二', '一三', '一三', '三', '一'], '校區、歸入學員、種類、關鍵字，可合併使用')
 check([see(d1='2026-12-10'), see(d2='2026-12-10'), see(d1='2026-12-20', d2='2026-12-20'), see(d1='亂填')] == ['二三', '一三', '二', '一二三'], '日期區間（頭尾都算），亂填的日期忽略')
 check(see(hsin) == '三' and see(hsin, branch=TPE) == '', '校區工作人員照樣只看得到自己校區')
+
+print('依校區限制')
+hc = staff_hr.conn()
+for u, slug, more in (('tpe', 'taipei', '[]'), ('zl', 'zhongli', '[]'), ('two', 'zhongli', '["hsinchu"]')):
+    hc.execute('INSERT INTO profiles (username, name, emp_type, campus, extra_campuses) VALUES (?,?,?,?,?)', (u, u, 'full', slug, more))
+hc.commit()
+hc.close()
+tpe, zl, two_, non, mgr = [staff(x) for x in ('tpe', 'zl', 'two', 'non', 'mgr')]
+check([see(x) for x in (tpe, zl, two_, non, mgr, boss, hsin)] == ['一二', '', '三', '', '一二三', '一二三', '三'], '帳號沒有校區時依打卡區任職校區（含另外勾的校區），沒有資料的看不到，管理者看全部')
+f1 = classes.q1("SELECT id, learner_id FROM agreements WHERE name='篩一'")
+f3 = classes.q1("SELECT id FROM agreements WHERE name='篩三'")['id']
+check([x.get(f'{P}/{i}{y}').status_code for x, i in ((tpe, f3), (zl, f1['id']), (non, f1['id'])) for y in ('', '/print')] == [404] * 6 and tpe.get(f"{P}/{f1['id']}").status_code == 200, '直接輸入網址看內容、列印也擋別校區')
+check([x.post(f'{P}/{i}/save', data=dict(csrf='tok', payload='{}')).status_code for x, i in ((tpe, f3), (non, f1['id']))] == [404, 404]
+      and tpe.post(f'{P}/{f3}', data=dict(csrf='tok', action='copy', name='偷看')).status_code == 404 and tpe.post(f'{P}/{f3}/delete', data=dict(csrf='tok')).status_code == 404, '別校區的不能存、不能複製、不能刪')
+h, h2, h3 = [x.get(P).get_data(as_text=True) for x in (tpe, non, mgr)]
+check('僅顯示 台北 校區' in h and '<option value="">我的校區' in h and '新竹站前校' not in h and '尚未設定校區' in h2 and 'id="new"' not in h2 and '全部校區' in h3 and '僅顯示' not in h3, '頁面標示目前看到的校區')
+LP = f'/admin/classes/learner/{lid}'
+h, h2 = tpe.get(LP).get_data(as_text=True), zl.get(LP).get_data(as_text=True)
+check('僅該校區的工作人員可查看' not in h and '契約乙' in h and '僅該校區的工作人員可查看' in h2 and '契約乙' not in h2, '學員頁：別校區的協議書不顯示')
+h = boss.get('/admin/staff').get_data(as_text=True)
+check('協議書：僅限台北' in h and '協議書：僅限中壢、新竹' in h and '協議書：未設定校區，無法查看' in h, '帳號管理標出每個人看得到哪些校區的協議書')
+boss.post('/admin/staff/zl', data=dict(csrf='tok', action='student_scope', campus=''))
+all_ = see(zl)
+boss.post('/admin/staff/zl', data=dict(csrf='tok', action='student_scope', campus='auto'))
+check((all_, see(zl)) == ('一二三', ''), '管理者可改成全部校區，也可改回依任職校區')
 
 print('刪除與復原')
 with classes.Tx() as c:
