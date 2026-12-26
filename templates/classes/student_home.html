@@ -30,7 +30,7 @@
     {% if not l %}
     <div class="cx-empty">{{ icon('calendar') }}<br>尚未找到您的上課資料。<br>櫃台建立您的學員資料（使用與本系統相同的電子郵件 {{ student.email or '' }}）後，此處會顯示您的方案、剩餘堂數與課表，也可以自己選課與改看雲端補課。<br>如有疑問請洽櫃台。</div>
     {% elif page == 'profile' %}
-    {{ sa.seg([('plans', '方案', cards|length), ('hist', '扣課紀錄', none), ('leave', '請假', none)] + ([('agreements', '協議書', none)] if agr_visible() else []) + [('me', '基本資料', none)]) }}
+    {{ sa.seg([('plans', '方案', cards|length), ('hist', '扣課紀錄', none)] + ([('leave', '請假', none)] if can_leave or leaves else []) + ([('agreements', '協議書', none)] if agr_visible() else []) + [('me', '基本資料', none)]) }}
     {{ sa.wallet(cards, detail=True) }}
     <section class="cx-card sa-pane" id="hist">
         <h2>{{ icon('check-circle') }} 扣課紀錄 <span class="r cx-muted">最近 30 筆</span></h2>
@@ -39,17 +39,19 @@
             <span class="cx-muted">{{ '扣 %d 堂' % a.deducted if a.deducted else '' }}</span></span></li>{% endfor %}</ul>
         {% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
     </section>
-    {# 請假一律顯示（2026-12-16 使用者要求「學生端也要有」）；方案未開放請假時說明請洽櫃台 #}
+    {# 方案沒有開放請假的學生不顯示這一區（2026-12-26 使用者要求）；申請過的仍看得到紀錄 #}
+    {% if can_leave or leaves %}
     <section class="cx-card sa-pane" id="leave">
-        <h2>{{ icon('clipboard') }} 申請請假（暫停方案）</h2>
+        <h2>{{ icon('clipboard') }} {{ '申請請假（暫停方案）' if can_leave else '請假紀錄' }}</h2>
         {% if can_leave %}<p class="cx-muted" style="margin-top:0">長期無法上課（出國、生病）時申請，櫃台核准後方案結束日會延後請假天數。<b>{% if leave_min > 1 %}一次最少 {{ leave_min }} 天、最多 {{ leave_max }} 天{% else %}一次最多 {{ leave_max }} 天{% endif %}</b>。單堂缺課請改用雲端補課。</p>
         <form method="post" action="{{ url_for('cls.apply_leave', student_id=student.id) }}" class="cx-inline"><input type="hidden" name="csrf" value="{{ cls_csrf() }}">
             <label class="cx-muted">從<input type="date" name="start" required></label><label class="cx-muted">到<input type="date" name="end" required></label>
             <input type="text" name="reason" placeholder="原因" maxlength="200" style="flex-basis:100%">
             <button class="cx-btn go">送出申請</button></form>
-        {% else %}<p class="cx-muted" style="margin-top:0">長期無法上課（出國、生病）可申請請假，核准後方案結束日延後請假天數。<b>您目前的方案尚未開放線上申請請假</b>，如有需要請洽櫃台，櫃台可為您的方案開放請假。單堂缺課請改用雲端補課。</p>{% endif %}
+        {% endif %}
         {% if leaves %}<ul class="cx-log" style="margin-top:10px">{% for lv in leaves %}<li><time>{{ lv.start[5:] }}～{{ lv.end[5:] }}</time><span>{{ leave_status[lv.status] }}{% if lv.reply %}<br><span class="cx-muted">{{ lv.reply }}</span>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
     </section>
+    {% endif %}
     {% if agr_visible() %}{% set ag = agr_of(l, true) %}
     <section class="cx-card sa-pane" id="agreements">
         <h2>{{ icon('file') }} 協議書・權益書</h2>
@@ -111,7 +113,7 @@
                 </div>
             </li>{% endfor %}</ul>
         {% else %}<div class="cx-empty">這一週沒有課。{% if not mine %}<br><a class="cx-btn go" href="{{ url_for('cls.pick_courses', student_id=student.id) }}" style="margin-top:10px">去選課</a>{% endif %}</div>{% endif %}
-        <div class="sa-quick"><a class="cx-btn" href="{{ url_for('cls.my_profile', student_id=student.id) }}#leave">{{ icon('clipboard') }} 請假</a><a class="cx-btn" href="#makeup" data-go="makeup">{{ icon('monitor') }} 雲端補課</a></div>
+        <div class="sa-quick">{% if can_leave or leaves %}<a class="cx-btn" href="{{ url_for('cls.my_profile', student_id=student.id) }}#leave">{{ icon('clipboard') }} 請假</a>{% endif %}<a class="cx-btn" href="#makeup" data-go="makeup">{{ icon('monitor') }} 雲端補課</a></div>
     </section>
     {% if branch %}
     {# 校區課表（2026-12-16 使用者要求「學生也要可以看課表，哪個校區就只能看哪個校區的」）：只列學員所屬校區有實體上課的課程 #}

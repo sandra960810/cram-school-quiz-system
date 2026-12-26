@@ -829,6 +829,21 @@ end0 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='7'))
 check(q1('SELECT leave_max FROM cards WHERE id=?', (card['id'],))['leave_max'] == 7, '工作人員設定這張方案請假最多 7 天')
 check('一次最多 7 天' in body(stu.get(f'/classes/{st_id}/profile')), '學生請假區顯示最多天數')
+with classes.Tx() as c:      # 方案沒有開放請假的學生不顯示請假區（2026-12-26 使用者要求）
+    _cl = [(r['id'], r['can_leave']) for r in c.execute('SELECT id, can_leave FROM cards WHERE learner_id=?', (lid,))]
+    c.execute('UPDATE cards SET can_leave=0 WHERE learner_id=?', (lid,))
+_pg, _hm = body(stu.get(f'/classes/{st_id}/profile')), body(stu.get(f'/classes/{st_id}'))
+check('id="leave"' not in _pg and '#leave' not in _pg and '申請請假' not in _pg and '#leave' not in _hm and '#makeup' in _hm, '方案沒有開放請假：不顯示請假分頁與按鈕')
+with classes.Tx() as c:
+    c.execute("INSERT INTO leaves (learner_id, start, end, reason, at) VALUES (?,'2026-01-01','2026-01-02','舊紀錄',?)", (lid, classes.now_str()))
+_pg = body(stu.get(f'/classes/{st_id}/profile'))
+check('請假紀錄' in _pg and '送出申請' not in _pg, '申請過請假的仍看得到紀錄、不能再申請')
+with classes.Tx() as c:
+    c.execute("DELETE FROM leaves WHERE reason='舊紀錄'")
+    for i, v in _cl:
+        c.execute('UPDATE cards SET can_leave=? WHERE id=?', (v, i))
+_pg, _hm = body(stu.get(f'/classes/{st_id}/profile')), body(stu.get(f'/classes/{st_id}'))
+check('id="leave"' in _pg and '送出申請' in _pg and '#leave' in _hm, '方案開放請假：請假分頁與按鈕照常顯示')
 r = stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(days=30)).isoformat(), end=(T + timedelta(days=39)).isoformat(), reason='太長'), follow_redirects=True)
 check(not q1("SELECT 1 FROM leaves WHERE reason='太長'") and '最多 7 天' in body(r), '超過請假天數上限被擋下')
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='30'))
