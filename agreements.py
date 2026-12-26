@@ -124,14 +124,14 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_transfer_v1', '1')")
-        # 2026-12-26 使用者要求「分期加一個 MOMO 分期」：範本與尚未簽署的補上
-        if not c.execute("SELECT 1 FROM settings WHERE key='agr_momo_v1'").fetchone():
+        # 2026-12-26 使用者要求分期「可以選擇銀行或是 MOMO 分期（下拉式選單）」：範本與尚未簽署的改成一行下拉選單
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_instal_v1'").fetchone():
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
                 for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
-                    body = with_momo(r['body'])
+                    body = with_instal(r['body'])
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
-            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_momo_v1', '1')")
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_instal_v1', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
@@ -293,14 +293,17 @@ def with_transfer(body):
     return clean(new) if n else body
 
 
-def with_momo(body):
-    """繳費方式的銀行分期下面加一行「MOMO分期＿期，金額＿」；已經有的、找不到分期金額的不動。"""
+CHOICES = {'分期方式': ('銀行分期', 'MOMO分期')}      # 這些名稱的文字空格在填寫時是下拉選單
+
+
+def with_instal(body):
+    """繳費方式的分期改成一行：勾選＋下拉選單（銀行分期／MOMO分期）＋期數＋金額。原本另外一行的 MOMO 分期拿掉；已經改過的不動。"""
     body = body or ''
-    if 'data-label="MOMO分期金額"' in body:
+    new, n = re.subn(r'(<span[^>]*data-label=")分期銀行("[^>]*></span>)銀行分期', r'\g<1>分期方式\g<2>', body, count=1)
+    if not n:
         return body
-    new, n = re.subn(r'<span[^>]*data-label="分期金額"[^>]*></span>',
-                     lambda m: m.group(0) + _expand('<br>[[o:check:MOMO分期]]MOMO分期[[o:text:MOMO分期期數:3:]]期，金額[[o:text:MOMO分期金額:6:]]'), body, count=1)
-    return clean(new) if n else body
+    new = re.sub(r'<br\s*/?>\s*<span[^>]*data-label="MOMO分期"[^>]*></span>MOMO分期<span[^>]*data-label="MOMO分期期數"[^>]*></span>期，金額<span[^>]*data-label="MOMO分期金額"[^>]*></span>', '', new, count=1)
+    return clean(new)
 
 
 MK = '，補課期間：[[o:date:{0}補課開始日]]至[[o:date:{0}補課結束日]]'
@@ -401,6 +404,9 @@ def render(body, data, mode):
             return f'<input type="date" {at} value="{e(v)}">'
         if t == 'area':
             return f'<textarea rows="2" maxlength="600" {at}>{e(v)}</textarea>'
+        if f['label'] in CHOICES:      # 下拉選單；原本填的其他內容（例如銀行名稱）保留成一個選項
+            opts = ('',) + CHOICES[f['label']] + ((v,) if v and v not in CHOICES[f['label']] else ())
+            return f'<select {at}>' + ''.join(f'<option value="{e(o)}"{" selected" if o == v else ""}>{e(o) or "請選擇"}</option>' for o in opts) + '</select>'
         im = ' inputmode="tel"' if f['key'] == 'phone' or '電話' in f['label'] or '手機' in f['label'] else ''
         return f'<input type="text" maxlength="200" autocomplete="off"{im} {at} style="width:{max(f["w"], 2) + 1}em" value="{e(v)}">'
     return Markup(FIELD_RE.sub(one, body or ''))
