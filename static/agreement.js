@@ -5,7 +5,16 @@
     var msg = document.getElementById('agr-msg'), save = document.getElementById('agr-save'), dirty = false, saving = null;
 
     function say(t, bad) { if (msg) { msg.textContent = t; msg.classList.toggle('bad', !!bad); } }
-    function touch() { dirty = true; say('尚未儲存'); }
+    // 填寫尚未簽署的協議書：停下來幾秒就自動儲存（使用者要求）；已簽署的與修改內文要自己按儲存，才不會一直產生修改紀錄
+    var AUTO = doc.dataset.auto === '1', timer = null;
+    function auto() { if (saving) return saving.then(function () { if (dirty) auto(); }); if (dirty) store(); }
+    function touch() { dirty = true; say(AUTO ? '尚未儲存，稍後自動儲存' : '尚未儲存'); if (AUTO) { clearTimeout(timer); timer = setTimeout(auto, 2500); } }
+    // 還沒存就離開頁面：送出最後一次（頁面關掉也送得出去）
+    window.addEventListener('pagehide', function () {
+        if (!AUTO || !dirty || !navigator.sendBeacon) return;
+        var fd = new FormData(); fd.append('csrf', doc.dataset.csrf); fd.append('payload', JSON.stringify(payload()));
+        if (navigator.sendBeacon(doc.dataset.save, fd)) dirty = false;
+    });
     window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
     function payload() {
@@ -31,7 +40,7 @@
         }).catch(function () { return {ok: false, msg: '網路中斷，尚未儲存，請再試一次'}; }).then(function (d) {
             saving = null;
             if (!d.ok) { dirty = true; say(d.msg, true); return false; }
-            rev = d.rev; if (!dirty) say(d.msg || '已儲存');
+            rev = d.rev; if (!dirty) say(d.msg || (AUTO ? '已自動儲存' : '已儲存'));
             // 伺服器跟著期間重新帶入的空格（補課期間）：畫面一起更新，下次儲存才不會把舊的送回去
             Object.keys(d.set || {}).forEach(function (k) { doc.querySelectorAll('.fi').forEach(function (i) { if (i.dataset.f === k) i.value = d.set[k]; }); });
             refresh(); return true;
