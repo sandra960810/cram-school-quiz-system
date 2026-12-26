@@ -310,6 +310,17 @@ def init_db():
             _ai_refill(aid, reset=True)
         except Exception:
             log_err(aid)
+    if not q1("SELECT 1 FROM settings WHERE key='agr_ai_span_v1'"):      # 2026-12-26 使用者要求「英文的開通期間要跟方案一樣」
+        miss = False
+        for r in q("SELECT id FROM agreements WHERE status='open' AND COALESCE(plan_id, 0)>0"):
+            try:
+                _ai_span(r['id'])
+            except Exception:
+                miss = True
+                log_err(r['id'])
+        if not miss:
+            with Tx() as c:
+                c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_span_v1', '1')")
     bad = False
     for aid in todo4:      # 扣堂數班別：請假那一點跟著帶入的課程與期間清掉；全部做完才記下，失敗的下次啟動再做
         try:
@@ -610,6 +621,43 @@ def with_total(body):
     """SAME_KEYS 的空格補上 data-key（原本沒有設定的才補）。"""
     return re.sub(r'(<span[^>]*data-key=")("[^>]*data-label="([^"]*)"[^>]*></span>)',
                   lambda m: m.group(1) + SAME_KEYS[m.group(3)] + m.group(2) if m.group(3) in SAME_KEYS else m.group(0), body or '')
+
+
+# 勾選框和後面的短文字不拆成兩行（「☐／N2」「模／擬考」；填寫、簽署、列印都一樣）
+_NOWRAP = re.compile(r'(<input type="checkbox"[^>]*>|<span class="vc">[☑☐]</span>)([^<>\s　、，。；：（）()]{1,14})')
+
+
+def _ai_span(aid):
+    """雙修：AI學習系統各科的使用期間、分期表各語言那一列，還是整份的修業期間（改成每科一列以前共用一組日期）→ 換成那個語言自己的期間。
+    自己改成別的日期的不動。交易外先試算、再寫入。"""
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
+    p = a and a['plan_id'] and q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))
+    if not p:
+        return
+    fs, v = fields_of(a['body']), data_of(a).get('v', {})
+    t = ap.terms(fs, v, _load(a['plan_opt']))
+    if not (t.get('langs') and t['start'] and t['end']):
+        return
+    whole = dict(t, langs={g: dict(x, start=t['start'], end=t['end']) for g, x in t['langs'].items()})
+    old, new = ap.auto_labels(p, whole), ap.auto_labels(p, t)
+    ok = lambda l: l.startswith(ap.AI_LABEL) or re.match(r'.+第\d期(開始|結束)日$', l)
+    by = {f['label']: f['id'] for f in fs}
+    put = {}
+    for g in t['langs']:      # 分期表：那個語言整列都還是整份期間切出來的才換（改過其中一格就整列不動）
+        row = [l for l in new if re.match(re.escape(g) + r'第\d期(開始|結束)日$', l) and l in by]
+        if row and all((v.get(by[l]) or '') == old[l] for l in row):
+            put.update({by[l]: new[l] for l in row if new[l] != old[l]})
+    for k, n in ap.AI_EXAMS:
+        row = [l for l in (ap.ai_start(n), ap.ai_end(n)) if l in by and l in new]
+        if len(row) == 2 and v.get(by.get(ap.AI_LABEL + n)) and all((v.get(by[l]) or '') == old[l] for l in row):
+            put.update({by[l]: new[l] for l in row if new[l] != old[l]})
+    if put:
+        with Tx() as c:
+            a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
+            if a:
+                d = data_of(a)
+                d.setdefault('v', {}).update({k: x for k, x in put.items() if (d['v'].get(k) or '') == (v.get(k) or '')})
+                c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
 
 
 def _ai_cells(k, n):
@@ -935,7 +983,7 @@ def render(body, data, mode, live=False):
             return f'<select {at}>' + ''.join(f'<option value="{e(o)}"{" selected" if o == v else ""}>{e(o) or "請選擇"}</option>' for o in opts) + '</select>'
         im = ' inputmode="tel"' if f['key'] == 'phone' or '電話' in f['label'] or '手機' in f['label'] else ''
         return f'<input type="text" maxlength="200" autocomplete="off"{im} {at} style="width:{max(f["w"], 2) + 1}em" value="{e(v)}">'
-    return Markup(FIELD_RE.sub(one, body or ''))
+    return Markup(_NOWRAP.sub(r'<span class="nw">\1\2</span>', FIELD_RE.sub(one, body or '')))
 
 
 # ---------------------------------------------------------------------------
