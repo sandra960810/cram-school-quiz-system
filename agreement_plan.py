@@ -139,6 +139,34 @@ def spread(base, n):
     return out
 
 
+# 協議書「AI學習系統使用權限」的科目勾選：(考試代號, 協議書上的名稱)，空格名稱是「AI學習系統 多益」…
+AI_EXAMS = (('toeic', '多益'), ('ielts', '雅思'), ('toefl', '托福'), ('jlpt', '日檢'), ('topik', '韓檢'), ('basic', '英文零基礎'), ('general', '一般英文'))
+AI_LABEL = 'AI學習系統 '
+AI_START, AI_END = 'AI學習系統開始日', 'AI學習系統結束日'
+AI_MOCK_ROW = {'toeic': '多益模考', 'ielts': '雅思模考', 'toefl': '托福模考', 'jlpt': '日檢模考', 'topik': '韓檢模考'}      # 課程表「AI學習系統模考」的列
+
+
+def plan_exams(plan):
+    """班別含的科目 → AI學習系統要開的考試 {考試代號: 等級清單或 None（全部）}。
+    日韓文依方案的級數：方案列的級數與比它簡單的級數（只有發音課＝最初級）；雅思口說一對一不是 AI學習系統的科目。"""
+    out, top = {}, {}
+    if not plan:
+        return out
+    for s in cls.q('SELECT s.name, s.grp FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id WHERE ps.plan_id=?', (plan['id'],)):
+        k = cls.course_key_of_subject(s['name'], s['grp'])
+        if not k:
+            continue
+        ex = cls.EXAM_OF_COURSE[k]
+        out.setdefault(ex, None)
+        lv = cls.subject_level(s)
+        if lv:
+            top[ex] = max(top.get(ex, 0), lv[1] // 10)
+    for ex, n in top.items():
+        n = max(n, 1)
+        out[ex] = [x for x in range(5, 0, -1) if x >= 6 - n] if ex == 'jlpt' else list(range(1, n + 1))
+    return out
+
+
 def months_of(start, end):
     return next((m for m in range(1, 61) if end and cls.plan_end(start, m, 0) == end), None)
 
@@ -213,7 +241,16 @@ def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
     for k in rows_of(plan):
         put[f'{k} 月數'] = str(each.get(row_lang(k), months) or '')
     put['課程期限（月）'] = str(months or '')
-    mk = dict(makeup_spans(plan, start, end, langs), **period_labels(start, end))
+    # AI學習系統：依班別的科目勾好（換班別時先清掉原班別帶入的），使用期間帶入修業期間；工作人員可以再改
+    names = dict(AI_EXAMS)
+    if not old or old['id'] != plan['id']:
+        for ex in (plan_exams(old) if old else {}):
+            put.update({AI_LABEL + names[ex]: '', AI_MOCK_ROW[ex] + ' 權限': ''})
+        for ex in plan_exams(plan):
+            put.update({AI_LABEL + names[ex]: '1', AI_MOCK_ROW[ex] + ' 權限': '1'})
+    mk = dict(makeup_spans(plan, start, end, langs), **period_labels(start, end), **ai_dates(plan, start, end))
+    if old and old['id'] != plan['id'] and plan_exams(old) and not plan_exams(plan):
+        mk.update({AI_START: '', AI_END: ''})
     # 同一個班別重新帶入：工作人員自己改過的補課期間保留（和原本自動算的不一樣＝改過）
     was, now = {}, {f['label']: v.get(f['id']) or '' for f in reversed(fs)}
     if old and old['id'] == plan['id']:
@@ -282,7 +319,12 @@ def period_labels(start, end):
 
 def auto_labels(plan, t):
     """依協議書現在寫的期間，系統會自動帶入的空格（補課期間、各期課程期間）。"""
-    return dict(makeup_labels(plan, t), **period_labels(cls.pdate(t['start']), cls.pdate(t['end'])))
+    return dict(makeup_labels(plan, t), **period_labels(cls.pdate(t['start']), cls.pdate(t['end'])), **ai_dates(plan, cls.pdate(t['start']), cls.pdate(t['end'])))
+
+
+def ai_dates(plan, start, end):
+    """AI學習系統使用期間：跟著修業期間（班別沒有對應的 AI學習系統科目時不帶）。"""
+    return {AI_START: start.isoformat() if start else '', AI_END: end.isoformat() if end else ''} if plan_exams(plan) else {}
 
 
 def makeup_labels(plan, t):
