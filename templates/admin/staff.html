@@ -129,7 +129,7 @@
             <td>{{ u.name }}<br>
                 <span class="tag {{ u.role if u.role in ('admin', 'viewer') }}">{{ staff_roles[u.role] }}</span>
                 {% if can_view_leads(u) %}<span class="tag new">可查看諮詢名單{% set sc = leads_campuses(u) %}{% if sc %}：僅限{{ sc|join('、') }}{% endif %}</span>{% else %}<span class="tag">不可查看諮詢名單</span>{% endif %}
-                {% if u.role != 'teacher' %}{% set ssc = student_campuses(u) %}<span class="tag">學生：{{ '僅限' ~ ssc|join('、') if ssc else '全部校區' }}</span>{% endif %}
+                {% if u.role != 'teacher' %}{% set ssc = student_campuses(u) %}<span class="tag">學生：{{ '僅限' ~ ssc|join('、') if ssc else '全部校區' }}</span>{% set asc = agr_campuses(u) %}<span class="tag{{ ' new' if asc is not none and not asc }}">協議書：{{ '全部校區' if asc is none else '僅限' ~ asc|join('、') if asc else '未設定校區，無法查看' }}</span>{% endif %}
                 {% if not u.active %}<span class="tag off">已停用</span>{% elif u.must_change %}<span class="tag new">待本人修改密碼</span>{% endif %}</td>
             <td class="muted">{{ u.last_login or '尚未登入' }}<br>建立：{{ u.created_at }}</td>
             <td>
@@ -193,10 +193,12 @@
                     {% if u.username != own and u.role != 'teacher' %}{% set ssc = student_campuses(u) or [] %}
                     <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
-                        <span class="opl">學生校區</span>
+                        <span class="opl">學生・協議書校區</span>
                         <select name="campus" class="opsel" aria-label="{{ u.name }} 可查看的學生校區">
-                            <option value="" {{ 'selected' if not ssc }}>全部校區</option>
-                            {% for n in lead_campus_names() %}<option value="{{ n }}" {{ 'selected' if ssc == [n] }}>僅限{{ n }}</option>{% endfor %}
+                            {% set own_set = u.student_campuses is defined and u.student_campuses is not none %}
+                            <option value="auto" {{ 'selected' if not own_set }}>未指定（協議書依任職校區）</option>
+                            <option value="" {{ 'selected' if own_set and not ssc }}>全部校區</option>
+                            {% for n in lead_campus_names() %}<option value="{{ n }}" {{ 'selected' if own_set and ssc == [n] }}>僅限{{ n }}</option>{% endfor %}
                         </select>
                         <button class="btn small ghost" name="action" value="student_scope">儲存</button>
                     </form>

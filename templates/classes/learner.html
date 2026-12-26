@@ -184,7 +184,7 @@
                 {% if lc.links and lc.ready and not ro %}<form method="post" action="{{ url_for('cls.line_learner', lid=l.id) }}" style="margin-top:8px">{{ m.csrf() }}<button class="cx-btn sm" name="action" value="test">傳送測試訊息</button></form>{% endif %}
             </div>{% endif %}
             {# 協議書・權益書（2026-12-24 使用者要求）：線上簽好的自動帶入，紙本掃描檔在這裡上傳 #}
-            {% set ag = agr_of(l) %}
+            {% set ag = agr_of_staff(l) %}
             <div class="cx-card" id="agreements">
                 <h2>{{ icon('file') }} 協議書・權益書 <span class="r cx-muted">學生端{{ '可查看' if agr_visible() else '目前隱藏' }}</span></h2>
                 {% if ag['items'] or ag.files %}<ul class="cx-log">{% for a in ag['items'] %}
@@ -193,10 +193,11 @@
                     {% for f in ag.files %}<li><time>{{ f.created_at[2:10] }}</time><span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ f.name }}{% if f.note %}<br><span class="cx-muted">{{ f.note }}</span>{% endif %}<br><span class="cx-muted">{{ f.created_by }} 上傳</span></span>
                         <a class="cx-btn sm" style="align-self:center;white-space:nowrap" href="{{ url_for('cls.agreement_file', fid=f.id, print=1) }}">{{ icon('printer') }} 查看・列印</a>
                         {% if not ro %}<form method="post" action="{{ url_for('cls.agreement_upload', lid=l.id) }}">{{ m.csrf() }}<button class="cx-link" style="font-size:12px" name="delete" value="{{ f.id }}" onclick="return confirm('刪除這份檔案？')">刪除</button></form>{% endif %}</li>{% endfor %}</ul>
-                {% else %}<p class="cx-muted">尚無協議書或權益書。</p>{% endif %}
+                {% elif not ag.locked %}<p class="cx-muted">尚無協議書或權益書。</p>{% endif %}
+                {% if ag.locked %}<p class="cx-muted">此學員屬其他校區，協議書與權益書僅該校區的工作人員可查看。</p>{% endif %}
                 {# 已經有協議書（作廢的不算）或權益書時不再顯示新增（2026-12-24 使用者要求）；要補充檔案時點開 #}
                 {% set has = ag.files or ag['items']|rejectattr('status', 'equalto', 'void')|list %}
-                {% if not ro %}{% if has %}<details style="margin-top:10px"><summary class="cx-muted" style="cursor:pointer">上傳其他檔案</summary>{% endif %}<form method="post" enctype="multipart/form-data" action="{{ url_for('cls.agreement_upload', lid=l.id) }}" class="cx-inline">{{ m.csrf() }}
+                {% if not ro and not ag.locked %}{% if has %}<details style="margin-top:10px"><summary class="cx-muted" style="cursor:pointer">上傳其他檔案</summary>{% endif %}<form method="post" enctype="multipart/form-data" action="{{ url_for('cls.agreement_upload', lid=l.id) }}" class="cx-inline">{{ m.csrf() }}
                     <input type="file" name="file" multiple required accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx" aria-label="選擇權益書檔案" style="flex-basis:100%">
                     <input type="text" name="note" maxlength="100" placeholder="備註（選填）"><button class="cx-btn dark">上傳權益書</button></form>
                 {% if has %}</details>{% else %}<p style="margin:10px 0 0"><a class="cx-btn sm" href="{{ url_for('cls.agreements', learner=l.id) }}">{{ icon('pen') }} 建立線上協議書</a></p>{% endif %}{% endif %}

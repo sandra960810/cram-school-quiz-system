@@ -511,6 +511,16 @@ def staff_campuses(prof, c=None, first=None):
     return [x for x in (campus_of(sl, c) for sl in slugs) if x]
 
 
+def work_campuses(username):
+    """任職校區與管理者另外勾的校區的簡稱（例如 ['台北']）；還沒建檔回空的。線上協議書依校區限制用（agreements.my_campuses）。"""
+    c = conn()
+    try:
+        r = c.execute('SELECT campus, extra_campuses FROM profiles WHERE username = ?', (username,)).fetchone()
+        return [x['name'] for x in staff_campuses(dict(r), c)] if r else []
+    finally:
+        c.close()
+
+
 def locate_campus(camps, data):
     """在可以打卡的校區裡找定位符合的那一個。回傳 (校區, 成功?, 距離, 訊息, lat, lng)；都不符合時回最近的那個校區的訊息。"""
     if not camps:
@@ -809,6 +819,8 @@ def profile_form(username, existing, by_admin=False):
                 if problem:
                     c.rollback()
                     return problem, vals
+        if existing and existing.get('campus') != vals['campus']:      # 協議書依任職校區限制（agreements.my_campuses），改了要查得到
+            admin.log_action('修改任職校區', f"{username}：{existing.get('campus')} → {vals['campus']}")
         now = admin._now()
         row = dict(vals, national_id=enc(vals['national_id']), updated_at=now, updated_by=me()['username'])
         if existing:

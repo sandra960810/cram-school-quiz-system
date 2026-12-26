@@ -836,6 +836,8 @@ def staff_update(username):
             pick = request.form.get('campus', '')
             if pick in lead_campus_names():
                 u['student_campuses'] = [pick]
+            elif pick == 'auto':
+                u.pop('student_campuses', None)     # 未指定：協議書依任職校區（agreements.my_campuses）
             else:
                 u['student_campuses'] = []     # 明確設定為全部校區
             return None
