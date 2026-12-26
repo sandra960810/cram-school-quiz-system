@@ -22,7 +22,7 @@
     {% if not ro %}<div class="md-bar">
         <label><input type="checkbox" class="md-ck" id="md-all"> 全選本頁</label>
         <button class="cx-btn go sm" name="act" value="save">儲存勾選的補課日期</button>
-        <button class="cx-btn sm" name="act" value="none">勾選的不另給補課期間</button>
+        <button class="cx-btn sm" name="act" value="none" onclick="return confirm('結束日已過的方案選「不另給補課期間」後，學員將立即不能報到。')">勾選的不另給補課期間</button>
         <span class="cx-muted">符合條件 {{ found }} 張</span></div>{% endif %}
     <table class="cx-table cards"><thead><tr>{% if not ro %}<th></th>{% endif %}<th>學員</th><th>方案</th><th>課程起訖日</th><th>補課至</th>{% if not ro %}<th></th>{% endif %}</tr></thead><tbody>
         {% for r in rows %}<tr>
