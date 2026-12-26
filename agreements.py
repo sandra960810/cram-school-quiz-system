@@ -252,6 +252,19 @@ def init_db():
                     monthly_values(fields_of(body), d.setdefault('v', {}))
                     c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_monthly_v1', '1')")
+        # 2026-12-26 使用者要求「一堂幾小時都改成1.5小時」：課程表各課程的小時數改成固定文字，範本與尚未簽署的一起改
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_course_hours_v1'").fetchone():
+            for r in c.execute('SELECT id, body FROM agr_templates').fetchall():
+                body = with_course_hours(r['body'])
+                if body != r['body']:
+                    c.execute('UPDATE agr_templates SET body=?, updated_at=? WHERE id=?', (body, now_str(), r['id']))
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                body = with_course_hours(r['body'])
+                if body != r['body']:
+                    d, keep = data_of(r), {f['id'] for f in fields_of(body)}
+                    d['v'] = {i: x for i, x in (d.get('v') or {}).items() if i in keep}
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_course_hours_v1', '1')")
         # 2026-12-26 使用者要求「資料保護那邊要移到下一行」：範本與尚未簽署的，甲方簽章後面的「.資料保護：」另起一行
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_privacy_line_v1'").fetchone():
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
@@ -983,6 +996,11 @@ def ai_checked(body, v, opt=None):
 def with_gift_hours(body):
     """贈送課程「(＿小時)」的空格換成固定的 1.5。"""
     return re.sub(r'<span[^>]*data-label="贈送課程小時"[^>]*></span>', GIFT_HOURS, body or '')
+
+
+def with_course_hours(body):
+    """課程表各課程「(＿小時)/共＿堂」的小時數換成固定的 1.5（一堂課都是 1.5 小時）。"""
+    return re.sub(r'<span[^>]*data-label="[^"]+ 小時"[^>]*></span>(?=小時)', LESSON_HOURS, body or '')
 
 
 GIFT_AFTER = '原課程結束後開啟'

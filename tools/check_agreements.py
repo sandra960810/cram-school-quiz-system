@@ -539,6 +539,20 @@ with ag.Tx() as c_:
 check(gid not in gids_(bg).values() and '原課程結束後開啟' in og, '測試用的舊排法')
 ag.init_db()
 check(row(kg)['body'] == bg and gid not in ag.data_of(row(kg)).get('v', {}), '啟動時未簽署的協議書拿掉這一項，連同勾選的值')
+# 課程表每一列的小時數固定 1.5：新範本沒有空格；舊排法啟動時換掉，連同填過的值，其他空格不變
+kh = make('課程小時數', '0933000014', 'kh14@example.com')
+bh = row(kh)['body']
+oh = ag.clean(bh.replace('(1.5小時)/共<span', '(' + ag._expand('[[o:text:韓文1級 小時:1:]]') + '小時)/共<span', 2))
+hid = [f['id'] for f in ag.fields_of(oh) if f['label'].endswith(' 小時')]
+other = next(f['id'] for f in ag.fields_of(oh) if f['label'] == '韓文1級 共幾堂')
+with ag.Tx() as c_:
+    dh = ag.data_of(row(kh)); dh.setdefault('v', {}).update({i_: '3' for i_ in hid}); dh['v'][other] = '48'
+    c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (oh, ag.pack(dh), kh))
+    c_.execute("DELETE FROM settings WHERE key='agr_course_hours_v1'")
+ag.init_db()
+vh = ag.data_of(row(kh)).get('v', {})
+check(len(hid) == 2 and not [l_ for l_ in gids_(bh) if l_.endswith(' 小時')] and bh.count('(1.5小時)/共') >= 15 and row(kh)['body'] == bh
+      and vh.get(other) == '48' and not set(hid) & set(vh), '課程表每一列固定寫 1.5 小時，舊的空格換掉、堂數不變')
 km = make('分期改月付金', '0933000013', 'km13@example.com')
 bm = row(km)['body']
 om = re.sub(r'期，月付金(<span[^>]*></span>)', lambda m: '期，金額' + m.group(1).replace('分期月付金', '分期金額').replace('instalpay', 'instalamt'), bm, count=1)
