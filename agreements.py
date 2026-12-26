@@ -47,6 +47,8 @@ FILE_MAX_MB = 20
 MAX_BODY = 400_000
 MAX_SIGN = 300_000
 
+TODAY_LABELS = ('契約攜回審閱日', '收受契約日')      # 建立協議書時自動帶入當天，可再修改
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS agr_templates (id INTEGER PRIMARY KEY, name TEXT, body TEXT, active INTEGER DEFAULT 1,
     updated_at TEXT, updated_by TEXT DEFAULT '');
@@ -95,6 +97,15 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_no_makeup_v1', '1')")
+        # 2026-12-26 使用者要求契約攜回審閱日、收受契約日直接帶入當天：尚未簽署、這兩格空白的補上建立那天
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_day_v1'").fetchone():
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                d, day = data_of(r), (r['created_at'] or '')[:10]
+                new = {f['id']: day for f in fields_of(r['body']) if f['label'] in TODAY_LABELS and not d.get('v', {}).get(f['id'])}
+                if new and cls.pdate(day):
+                    d.setdefault('v', {}).update(new)
+                    c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_day_v1', '1')")
 
 
 # ---------------------------------------------------------------------------
@@ -628,6 +639,7 @@ def _create():
     if l and known.get('course'):
         plan_id = cards[0]['plan_id']
     data = {'v': {f['id']: known[f['key']] for f in fields_of(t['body']) if known.get(f['key'])}, 's': {}}
+    data['v'].update({f['id']: today().isoformat() for f in fields_of(t['body']) if f['label'] in TODAY_LABELS})
     with Tx() as c:
         aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, learner_id, data, created_at, created_by, plan_id) '
                         'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), t['name'], t['body'], branch, name, phone, email, lid if l else None,

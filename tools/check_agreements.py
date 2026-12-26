@@ -466,6 +466,8 @@ check('24 堂' in amy.get(f'{P}/{j9}').get_data(as_text=True), '課程表沒有�
 sign(j9, *who9)
 cs = cards(row(j9)['learner_id'])
 check(len(cs) == 1 and cs[0]['total_quota'] == 24, f"錄入時套用手動輸入的堂數 {cs and cs[0]['total_quota']}")
+x = labels(j9)
+check(x['契約攜回審閱日'] == x['收受契約日'] == classes.today().isoformat() and x['插班開課日'] == '', '建立時契約攜回審閱日、收受契約日帶入當天，其他日期不帶')
 PS = classes.q1('SELECT * FROM plans WHERE name=?', (classes.SPEAKING_PLAN,))
 who10 = ('錄入癸', '0922000010', 'in10@example.com')
 j10 = make(*who10)
