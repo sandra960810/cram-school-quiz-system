@@ -37,7 +37,7 @@
                 {% if r.l.origin %}<span class="cx-chip" title="資料來源">{{ r.l.origin }}</span>{% endif %}
                 {% if r.l.status != 'active' %}<span class="cx-chip">{{ statuses.get(r.l.status, r.l.status) }}</span>{% endif %}</td>
             <td data-label="校區">{{ r.l.branch or '—' }}</td>
-            <td data-label="方案">{% for c in r.cards %}<div>{{ c.plan_name }} {% if c.end_date and c.end_date < today_str %}<span class="cx-chip warn">補課期間・至 {{ c.until }}</span>{% else %}<span class="cx-muted">至 {{ c.end_date or '不限' }}</span>{% endif %}</div>{% else %}<span class="cx-chip warn">無有效方案</span>{% endfor %}</td>
+            <td data-label="方案">{% for c in r.cards %}<div>{{ c.plan_name }} {% if c.end_date and c.end_date < today_str %}<span class="cx-chip warn">{% if c.hide_makeup %}結束日已過・仍可報到{% else %}補課期間・至 {{ c.until }}{% endif %}</span>{% else %}<span class="cx-muted">至 {{ c.end_date or '不限' }}</span>{% endif %}</div>{% else %}<span class="cx-chip warn">無有效方案</span>{% endfor %}</td>
             <td data-label="剩餘">{% if r.unlimited %}含不限科目{% if r.left %}，其餘 {{ r.left }} 堂{% endif %}{% elif r.left is not none %}{{ r.left }} 堂{% else %}—{% endif %}</td>
             <td data-label="選課">{{ r.courses }} 門</td>
             <td data-label="AI學習系統" class="{{ 'hide-m' if not r.l.student_id }}">{% set a = ai_st.get(r.l.student_id) if r.l.student_id else none %}{% if a %}<a href="{{ url_for('admin.student_review', sid=r.l.student_id) }}" onclick="event.stopPropagation()" class="cx-chip {{ 'ok' if a[0] == 'active' else ('warn' if a[0] == 'pending' else '') }}">{{ a[1] }}</a>{% else %}<span class="cx-muted">尚未申請</span>{% endif %}</td>
