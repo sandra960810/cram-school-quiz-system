@@ -1078,3 +1078,6 @@ html.cp-lock, html.cp-lock body { overflow: hidden; }
     .lg-row .t { flex: 1 0 100%; order: 3; white-space: normal; overflow-wrap: anywhere; line-height: 1.55; }
     .lg-row .w { flex: 1 0 100%; order: 4; }
 }
+
+/* 學員列表分頁 */
+.cx-pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 14px 0; color: var(--muted-strong, var(--muted)); font-size: 14px; }

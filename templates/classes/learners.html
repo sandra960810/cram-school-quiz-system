@@ -43,6 +43,11 @@
             <td data-label="AI學習系統" class="{{ 'hide-m' if not r.l.student_id }}">{% set a = ai_st.get(r.l.student_id) if r.l.student_id else none %}{% if a %}<a href="{{ url_for('admin.student_review', sid=r.l.student_id) }}" onclick="event.stopPropagation()" class="cx-chip {{ 'ok' if a[0] == 'active' else ('warn' if a[0] == 'pending' else '') }}">{{ a[1] }}</a>{% else %}<span class="cx-muted">尚未申請</span>{% endif %}</td>
         </tr>{% endfor %}</tbody>
     </table></div>
+    <div class="cx-pager">
+        {% if page > 1 %}<a class="cx-btn sm" href="{{ url_for('cls.learners', q=s, branch=br, status=st, page=page - 1) }}">← 上一頁</a>{% endif %}
+        <span>符合 {{ found }} 位{% if pages > 1 %}・第 {{ page }}／{{ pages }} 頁{% endif %}</span>
+        {% if page < pages %}<a class="cx-btn sm" href="{{ url_for('cls.learners', q=s, branch=br, status=st, page=page + 1) }}">下一頁 →</a>{% endif %}
+    </div>
     {% else %}
     <div class="cx-empty">{% if total %}找不到符合的學員。{% else %}尚未建立學員。<br>學員資料與剩餘堂數可以從舊系統整理成 CSV 一次匯入，或逐筆新增。<br><br>
         <a class="cx-btn go" href="{{ url_for('cls.learner_import') }}">匯入學員與堂數</a>{% endif %}</div>
