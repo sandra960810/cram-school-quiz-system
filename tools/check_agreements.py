@@ -520,6 +520,24 @@ gh2 = ag.with_gift_hours(gh)
 lb = [f['label'] for f in ag.fields_of(row(j5c)['body'])]
 check('(1.5小時)/共' in gh2 and [f['label'] for f in ag.fields_of(gh2)] == ['贈送課程內容', '贈送課程堂數'] and ag.clean(gh2) == gh2 and ag.with_gift_hours(gh2) == gh2
       and '贈送課程小時' not in lb and '贈送課程堂數' in lb and '(1.5小時)/共' in row(j5c)['body'], '贈送課程固定寫 1.5 小時，不是空格')
+gids_ = lambda b: {f['label']: f['id'] for f in ag.fields_of(b)}
+# 贈送課程的「原課程結束後開啟」拿掉：新範本沒有；舊排法啟動時拿掉，前面那一項與其他空格不變
+GA = '[[o:check:贈送課程直接開啟]]贈送課程直接開啟，原課程期限+[[o:text:原課程期限加幾個月:3:]]個月'
+ga = ag.clean(ag._expand('<p>' + GA + '　[[o:check:原課程結束後開啟]]原課程結束後開啟(最晚需課程結束1個月內開啟)</p><p>[[o:text:後面:3:]]</p>'))
+ga2 = ag.without_gift_after(ga)
+check('原課程結束後開啟' not in ga2 and '個月</p>' in ga2 and {k: x for k, x in gids_(ga).items() if k != '原課程結束後開啟'} == gids_(ga2) and ag.clean(ga2) == ga2 and ag.without_gift_after(ga2) == ga2
+      and '原課程結束後開啟' not in row(j5c)['body'] and '贈送課程直接開啟' in row(j5c)['body'], '「原課程結束後開啟」整句拿掉，其他空格不變')
+kg = make('拿掉結束後開啟', '0933000012', 'ga12@example.com')
+bg = row(kg)['body']
+og = ag.clean(bg.replace('個月</td>', '個月　' + ag._expand('[[o:check:原課程結束後開啟]]') + '原課程結束後開啟(最晚需課程結束1個月內開啟)</td>', 1))
+gid = gids_(og)['原課程結束後開啟']
+with ag.Tx() as c_:
+    dg = ag.data_of(row(kg)); dg.setdefault('v', {})[gid] = '1'
+    c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (og, ag.pack(dg), kg))
+    c_.execute("DELETE FROM settings WHERE key='agr_gift_after_v1'")
+check(gid not in gids_(bg).values() and '原課程結束後開啟' in og, '測試用的舊排法')
+ag.init_db()
+check(row(kg)['body'] == bg and gid not in ag.data_of(row(kg)).get('v', {}), '啟動時未簽署的協議書拿掉這一項，連同勾選的值')
 pt = ag.clean(ag._expand('<p>[[s:sign:立約書人簽名（甲方）::req]][[s:text:身分證統一編號:9:req,key=id_no]][[s:text:聯絡電話:9:req,key=phone]][[s:text:地址:20:req,key=address]][[s:text:法定代理人地址:20:minor]]</p>'))
 pt2 = ag.with_party_optional(pt)
 rq = {f['label']: f['req'] for f in ag.fields_of(row(j5c)['body'])}

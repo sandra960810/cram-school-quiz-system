@@ -224,6 +224,21 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_gift_hours_v1', '1')")
+        # 2026-12-26 使用者要求「這個拉掉」：贈送課程的「原課程結束後開啟(最晚需課程結束1個月內開啟)」拿掉，範本與尚未簽署的一起改
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_gift_after_v1'").fetchone():
+            for r in c.execute('SELECT id, body FROM agr_templates').fetchall():
+                body = without_gift_after(r['body'])
+                if body != r['body']:
+                    c.execute('UPDATE agr_templates SET body=?, updated_at=? WHERE id=?', (body, now_str(), r['id']))
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                body = without_gift_after(r['body'])
+                if body != r['body']:
+                    d = data_of(r)
+                    for f in fields_of(r['body']):
+                        if f['label'] == GIFT_AFTER:
+                            d.get('v', {}).pop(f['id'], None)
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_gift_after_v1', '1')")
         # 2026-12-26 使用者要求「資料保護那邊要移到下一行」：範本與尚未簽署的，甲方簽章後面的「.資料保護：」另起一行
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_privacy_line_v1'").fetchone():
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
@@ -916,6 +931,14 @@ def ai_checked(body, v, opt=None):
 def with_gift_hours(body):
     """贈送課程「(＿小時)」的空格換成固定的 1.5。"""
     return re.sub(r'<span[^>]*data-label="贈送課程小時"[^>]*></span>', GIFT_HOURS, body or '')
+
+
+GIFT_AFTER = '原課程結束後開啟'
+
+
+def without_gift_after(body):
+    """贈送課程的「☐原課程結束後開啟(最晚需課程結束1個月內開啟)」整句拿掉（2026-12-26 使用者要求「這個拉掉」，不要加回去）。"""
+    return re.sub(r'[\s\u3000]*<span[^>]*data-label="' + GIFT_AFTER + r'"[^>]*></span>' + GIFT_AFTER + r'(?:[(（]最晚需課程結束1個月內開啟[)）])?', '', body or '')
 
 
 def with_party_optional(body):
