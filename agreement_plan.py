@@ -263,6 +263,8 @@ def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
         for ex in plan_exams(plan):
             put.update({AI_LABEL + names[ex]: '1', AI_MOCK_ROW[ex] + ' 權限': '1'})
     mk = dict(makeup_spans(plan, start, end, langs), **period_labels(start, end, langs), **ai_dates(plan, start, end, langs), **trust_dates(start))
+    months_mk = makeup_months(fs, v)
+    mk.update(month_spans(months_mk, end, langs))
     if old and old['id'] != plan['id'] and plan_exams(old) and not plan_exams(plan):
         mk.update({AI_START: '', AI_END: ''})
     if old and old['id'] != plan['id']:      # 換班別：原班別帶入的各科使用期間清掉（新班別也有的科目下面會重新帶入）
@@ -272,7 +274,7 @@ def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
     if old and old['id'] == plan['id']:
         t0 = terms(fs, v)
         if t0['start']:
-            was = auto_labels(old, t0)
+            was = auto_labels(old, t0, months_mk)
     for k, d in mk.items():
         if not (was and now.get(k) and now[k] != was.get(k, '')):
             put[k] = d
@@ -332,6 +334,24 @@ def makeup_spans(plan, start, end, langs=None):
     return out
 
 
+def makeup_months(fs, v):
+    """協議書「補課期限＿個月」填的月數 {語言（單一語言是空白）: 月數}。"""
+    by = {f['label']: num(v.get(f['id'])) for f in reversed(fs) if f['label'].endswith('補課期限（月）')}
+    return {g: by[g + '補課期限（月）'] for g in MK_KEYS if by.get(g + '補課期限（月）')}
+
+
+def month_spans(months, end, langs=None):
+    """有填補課期限幾個月：補課期間從課程結束隔天起算那幾個月（2026-12-26 使用者要求「從課程結束後開始結算，自動帶入前面我填的月數」）。
+    end 是修業結束日，雙修用各語言自己的（langs）。"""
+    out = {}
+    for g, n in months.items():
+        last = langs[g][1] if langs and g in langs else end
+        if last:
+            a = last + timedelta(days=1)
+            out.update({f'{g}補課開始日': a.isoformat(), f'{g}補課結束日': (cls.add_months(a, n) - timedelta(days=1)).isoformat()})
+    return out
+
+
 PERIOD_MONTHS, PERIOD_MAX = 6, 6      # 教育局規定 6 個月為 1 期；協議書的表格有 6 期
 
 
@@ -362,8 +382,9 @@ def period_labels(start, end, langs=None):
     return out
 
 
-def auto_labels(plan, t):
-    """依協議書現在寫的期間，系統會自動帶入的空格（補課期間、各期課程期間）。plan 可以是 None（沒選班別）：只有信託期間與各期課程期間。"""
+def auto_labels(plan, t, months=None):
+    """依協議書現在寫的期間，系統會自動帶入的空格（補課期間、各期課程期間）。plan 可以是 None（沒選班別）：只有信託期間與各期課程期間。
+    months＝協議書上填的補課期限月數（makeup_months），有填的以它計算補課期間，沒填的照班別。"""
     day = cls.pdate
     langs = {g: (day(x['start']), day(x['end'])) for g, x in t.get('langs', {}).items()}
     start, end = day(t['start']), day(t['end'])
@@ -375,6 +396,7 @@ def auto_labels(plan, t):
     out = dict(trust_dates(first), **period_labels(first, end, opens))
     if plan:
         out = dict(makeup_labels(plan, t), **timed_clause(plan, start, day(t['end']), langs), **out, **ai_dates(plan, start, day(t['end']), langs, every=True))
+    out.update(month_spans(months or {}, end, langs))
     return out
 
 
