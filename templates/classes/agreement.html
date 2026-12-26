@@ -35,7 +35,7 @@
     </div>
     {% if a.status != 'void' %}{% set done = st.rec and l and st.rec.lid == l.id %}
     <div class="cx-card" id="plan"><h2>{{ icon('book-open') }} 方案・堂數・期間 {% if done %}<span class="cx-chip ok">{{ '學員已有相同方案' if st.rec.dup else '已錄入學員資料' }}</span>{% elif a.status == 'signed' %}<span class="cx-chip warn">尚未錄入</span>{% endif %}</h2>
-        {% if a.status == 'open' %}<p class="cx-muted" style="margin:0 0 10px">選擇班別後，課程名稱、期間、堂數與補課期限會帶入下方協議書；堂數可直接輸入，空白則依班別設定。學生簽署後，系統依協議書內容自動錄入學員資料。</p>{% endif %}
+        {% if a.status == 'open' %}<p class="cx-muted" style="margin:0 0 10px">選擇班別後，課程名稱、期間與堂數會帶入下方協議書；堂數可直接輸入，空白則依班別設定。學生簽署後，系統依協議書內容自動錄入學員資料。</p>{% endif %}
         {% if not ro and not done %}
         <form method="post" class="cx-inline" id="plan-f" data-save-first>{{ m.csrf() }}
             <label class="cx-muted">班別<select name="plan_id" required><option value="">請選擇</option>{% for g in groups + ['其他'] %}{% set ps = plans|selectattr('grp', 'equalto', g if g != '其他' else '')|list %}{% if ps %}<optgroup label="{{ g }}">{% for p in ps %}<option value="{{ p.id }}"{% if p.id in dual %} data-langs='{{ dual[p.id]|tojson }}'{% endif %} {{ 'selected' if st.plan and st.plan.id == p.id }}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></label>

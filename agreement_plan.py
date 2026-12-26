@@ -16,6 +16,8 @@ from datetime import timedelta
 import classes as cls
 
 LANGS = ('英文', '日文', '韓文')
+SPEAK_ROW = '線上口試20分鐘'      # 課程表「模擬考試」欄的這一列＝雅思口說線上一對一 20 分鐘（classes.SPEAKING_GRP），欄位是「次數」
+cnt = lambda k: f"{k} {'次數' if k == SPEAK_ROW else '共幾堂'}"
 ROW = re.compile(r'^(.+?)\s*共幾堂$')      # 課程表每一列的欄位名稱：「日文N5 共幾堂」「日文N5 權限」「日文N5 月數」
 
 
@@ -59,6 +61,8 @@ def terms(fs, v, opt=None):
             lessons[g] = lessons.get(g, 0) + n
     open_day = iso(cls.pdate(by.get('開課日')))
     gift_for = by.get('贈送課程內容', '')
+    if num(by.get(cnt(SPEAK_ROW))) is not None:
+        lessons[cls.SPEAKING_GRP] = num(by[cnt(SPEAK_ROW)])
     for g, n in (opt.get('lessons') or {}).items():      # 工作人員手動輸入、協議書上沒有對應列的堂數
         lessons[g] = int(n)
     start, end, open_day = iso(start), iso(end), open_day if open_day != iso(start) else ''
@@ -114,13 +118,13 @@ def plan_langs():
 
 
 def row_lang(k):
-    return k[:2] if k[:2] in LANGS else '英文'
+    return cls.SPEAKING_GRP if k == SPEAK_ROW else k[:2] if k[:2] in LANGS else '英文'
 
 
 def plan_lang(plan_id):
     """單一語言班別的語言（沒有語言科目、或雙修時回空字串）。"""
     gs = {r['grp'] for r in cls.q('SELECT DISTINCT s.grp FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id '
-                                  "WHERE ps.plan_id=? AND s.name NOT LIKE '%發音%'", (plan_id,))} & set(LANGS)
+                                  "WHERE ps.plan_id=? AND s.name NOT LIKE '%發音%'", (plan_id,))} & {*LANGS, cls.SPEAKING_GRP}
     return next(iter(gs)) if len(gs) == 1 else ''
 
 
@@ -150,6 +154,8 @@ def rows_of(plan):
             out[k] = None if s['quota'] is None or old is None else old + s['quota']
         elif s['grp'] == '英文':
             en.append(s)
+        elif s['grp'] == cls.SPEAKING_GRP:
+            out[SPEAK_ROW] = s['quota']
     if en:
         n = plan['name']
         k = ('雅思課程' if re.search(r'IELTS|雅思', n, re.I) else '托福課程' if re.search(r'TOEFL|托福|(?<![A-Z])TF(?![A-Z])', n, re.I) else
@@ -179,7 +185,7 @@ def _cards(c, lid, first):
 
 def card_lang(c, card_id):
     gs = {r['grp'] for r in c.execute('SELECT DISTINCT s.grp FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id WHERE cs.card_id=? AND COALESCE(cs.lent,0)=0', (card_id,))}
-    return next((g for g in LANGS if g in gs), '')
+    return next((g for g in (*LANGS, cls.SPEAKING_GRP) if g in gs), '')
 
 
 def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
@@ -194,18 +200,18 @@ def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
         put.update({f'{g}修業開始日': s.isoformat(), f'{g}修業結束日': e.isoformat() if e else '', f'{g}開課日': s.isoformat()})
     if not old or old['id'] != plan['id']:
         for k in (rows_of(old) if old else {}):
-            put.update({f'{k} 權限': '', f'{k} 共幾堂': '', f'{k} 月數': ''})
+            put.update({f'{k} 權限': '', cnt(k): '', f'{k} 月數': ''})
         for k, n in rows_of(plan).items():
-            put.update({f'{k} 權限': '1', f'{k} 共幾堂': '不限' if n is None else str(n) if n else ''})
+            put.update({f'{k} 權限': '1', cnt(k): '不限' if n is None else str(n) if n else ''})
     rows = rows_of(plan)
     for g, n in (lessons or {}).items():
         ks = [k for k in rows if row_lang(k) == g]
         for k, x in zip(ks, spread([rows[k] for k in ks], n) if ks else []):
-            put.update({f'{k} 權限': '1', f'{k} 共幾堂': str(x) if x else ''})
+            put.update({f'{k} 權限': '1', cnt(k): str(x) if x else ''})
     each = {g: months_of(*d) for g, d in langs.items()}
     months = months_of(start, end) if len(set(each.values())) != 1 else next(iter(each.values()))      # 雙修各語言月數相同就寫那個月數
     for k in rows_of(plan):
-        put[f'{k} 月數'] = str(each.get(k[:2] if k[:2] in LANGS else '英文', months) or '')
+        put[f'{k} 月數'] = str(each.get(row_lang(k), months) or '')
     put['課程期限（月）'] = str(months or '')
     mk = {}      # 各語言的（補課開始日, 補課結束日）；日文、韓文合寫一欄，期間不同時從最早到最晚，各自的期限寫在各語言那一行
     for x in auto_cards(plan['id'], start, end, langs):

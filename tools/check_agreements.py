@@ -316,17 +316,17 @@ check(x['韓文1級 共幾堂'] == '80' and x['韓文3級 權限'] == '1' and x[
 act(j1, action='plan', plan_id=P1['id'], start='2027-01-01')
 x = labels(j1)
 check(x['韓文1級 共幾堂'] == x['全方位課程 權限'] == '' and x['日文N5 共幾堂'] == x['日文N4 共幾堂'] == '60' and x['課程科目內容／課程名稱'] == 'N5-N4'
-      and x['修業結束日'] == '2027-07-31' and x['課程期限（月）'] == '7' and x['日韓文補課結束日'] == '2027-10-31' and x['英文補課結束日'] == '', '換班別：舊的清掉，期間、堂數、補課期限帶入')
+      and x['修業結束日'] == '2027-07-31' and x['課程期限（月）'] == '7' and '日韓文補課結束日' not in x and '補課期間：' not in row(j1)['body'], '換班別：舊的清掉，期間、堂數帶入；協議書不再有補課期間兩行')
 check(classes.q1('SELECT COUNT(*) n FROM cards WHERE learner_id<0')['n'] == 0, '試算不留下資料')
-check(put(j1, **{'日文N4 共幾堂': '40', '修業結束日': '2027-08-15', '開課日': '2027-01-09', '贈送課程內容': '雲端課程', '贈送課程堂數': '6', '日韓文補課結束日': '2027-12-31', '學員編號': 'T900'}), '帶入後仍可修改')
+check(put(j1, **{'日文N4 共幾堂': '40', '修業結束日': '2027-08-15', '開課日': '2027-01-09', '贈送課程內容': '雲端課程', '贈送課程堂數': '6', '學員編號': 'T900'}), '帶入後仍可修改')
 h = amy.get(f'{P}/{j1}').get_data(as_text=True)
 check('日文 100 堂' in h and '2027-01-09' in h and '雲端課程 6 堂' in h, '簽署前看得到將錄入的內容')
 check(sign(j1, *who1), '學生簽署')
 L1 = classes.q1("SELECT * FROM learners WHERE email='in1@example.com'")
 cs = cards(L1['id']) if L1 else []
 check(L1 and (L1['student_no'], L1['name'], L1['phone'], L1['branch'], L1['class_note']) == ('T900', '錄入甲', '0922000001', TPE, 'N5-N4'), '沒有學員資料時依協議書建立')
-check(len(cs) == 1 and (cs[0]['start_date'], cs[0]['end_date'], cs[0]['makeup_until']) == ('2027-01-01', '2027-08-15', '2027-12-31')
-      and cs[0]['total_quota'] == 106 and cs[0]['gift_cloud'] == 6 and '開課日 2027-01-09' in cs[0]['note'], '期間、堂數（另加贈送的發音 6 堂）、贈課、補課期限、開課日以協議書為準')
+check(len(cs) == 1 and (cs[0]['start_date'], cs[0]['end_date'], cs[0]['makeup_until']) == ('2027-01-01', '2027-08-15', '2027-11-15')
+      and cs[0]['total_quota'] == 106 and cs[0]['gift_cloud'] == 6 and '開課日 2027-01-09' in cs[0]['note'], '期間、堂數（另加贈送的發音 6 堂）、贈課、開課日以協議書為準，補課期限由系統計算')
 with app.app_context():
     st1 = Student.query.filter_by(email='in1@example.com').first()
     check(st1 and st1.status == 'pending' and not st1.password_hash, '同時送出 AI學習系統開通申請')
@@ -433,7 +433,10 @@ check(s7 == {'英文': '2027-01-01', '韓文': '2027-02-01'}, f'已簽署的補�
 nm = {classes.q1('SELECT name FROM plans WHERE id=?', (i,))['name'] for i in ag.ap.plan_langs()}
 check('TE全方位192+KOR1-3' in nm and 'KOR2+3級' not in nm and 'N5-N4' not in nm, '只贈送另一語言發音課的班別不算雙修')
 both = ag.with_langs(row(j6)['body'], {'日文': 'N5', '韓文': '1級'})
-check('韓文補課結束日' in both and ag.with_langs(both, {}) == ag.clean(row(j6)['body']), '日韓雙修另列各自的補課期限，拿掉後內文還原')
+check('日文修業開始日' in both and ag.with_langs(both, {}) == ag.clean(row(j6)['body']), '拿掉各語言那一段後內文還原')
+old_seed = ag.clean(ag._expand('<p class="li">2.x</p><p class="li">3.補課期間：[[o:date:日韓文補課開始日]]~[[o:date:日韓文補課結束日]]。</p><p class="li">4.堂數制方案-英文課程y</p>'
+                               '<p class="li">5.補課期間：[[o:date:英文補課開始日]] 至 [[o:date:英文補課結束日]]。</p><p class="li">6.本中心提供日韓文雲端課程z</p><p class="li">9.如遇教師請假</p>'))
+check(ag._drop_makeup(old_seed) == '<p class="li">2.x</p><p class="li">3.堂數制方案-英文課程y</p><p class="li">4.本中心提供日韓文雲端課程z</p><p class="li">7.如遇教師請假</p>', '已建立、尚未簽署的協議書：拿掉兩行補課期間並重新編號')
 print('手動輸入堂數')
 who7 = ('錄入庚', '0922000007', 'in7@example.com')
 j7 = make(*who7)
@@ -463,6 +466,16 @@ check('24 堂' in amy.get(f'{P}/{j9}').get_data(as_text=True), '課程表沒有�
 sign(j9, *who9)
 cs = cards(row(j9)['learner_id'])
 check(len(cs) == 1 and cs[0]['total_quota'] == 24, f"錄入時套用手動輸入的堂數 {cs and cs[0]['total_quota']}")
+PS = classes.q1('SELECT * FROM plans WHERE name=?', (classes.SPEAKING_PLAN,))
+who10 = ('錄入癸', '0922000010', 'in10@example.com')
+j10 = make(*who10)
+act(j10, action='plan', plan_id=PS['id'], start='2027-01-05', lessons='8')
+x = labels(j10)
+check((x['線上口試20分鐘 權限'], x['線上口試20分鐘 次數'], x['修業結束日']) == ('1', '8', ''), '雅思口說線上一對一：協議書課程表自動勾選並帶入手動輸入的堂數，沒有期限')
+put(j10, **{'線上口試20分鐘 次數': '10'})
+sign(j10, *who10)
+cs = cards(row(j10)['learner_id'])
+check(len(cs) == 1 and cs[0]['plan_name'] == classes.SPEAKING_PLAN and cs[0]['total_quota'] == 10 and not cs[0]['end_date'] and not row(j10)['plan_rec'].count('未套用'), f"簽署後依協議書上的堂數錄入 {cs and cs[0]['total_quota']}")
 reg = app.test_client()
 with reg.session_transaction() as ss:
     ss['agr_done'] = [j4]

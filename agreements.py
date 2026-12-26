@@ -87,6 +87,14 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_no_id_v1', '1')")
+        # 2026-12-26 使用者要求拿掉「關於補課事項」的兩行補課期間：同樣只改範本與尚未簽署的
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_no_makeup_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = _drop_makeup(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_no_makeup_v1', '1')")
 
 
 # ---------------------------------------------------------------------------
@@ -227,12 +235,23 @@ def with_langs(body, names):
     """雙修：「修業期間」下面加一段各語言分開寫的期間與開課日（2026-12-26 使用者要求）；names＝{語言: 課程名稱}，空的＝拿掉這一段。"""
     body = LANG_P.sub('', body or '')
     if names:
-        both = '日文' in names and '韓文' in names      # 補課期間的條款日韓文合寫一欄，日韓雙修時各自的期限寫在這裡
-        lines = [f'{g}課程' + (f'（{htmllib.escape(re.sub(r"[][]", "", n))}）' if g not in n else '') + f'：自中華民國[[o:date:{g}修業開始日]]至[[o:date:{g}修業結束日]]止，開課日為[[o:date:{g}開課日]]'
-                 + (f'，補課期限至[[o:date:{g}補課結束日]]' if both and g != '英文' else '') + '。' for g, n in names.items()]
+        lines = [f'{g}課程' + (f'（{htmllib.escape(re.sub(r"[][]", "", n))}）' if g not in n else '') + f'：自中華民國[[o:date:{g}修業開始日]]至[[o:date:{g}修業結束日]]止，開課日為[[o:date:{g}開課日]]' + '。'
+                 for g, n in names.items()]
         add = _expand('<p>各語言課程之修業期間及開課日分別約定如下：<br>' + '<br>'.join(lines) + '</p>')
         body = re.sub(r'<p[^>]*>(?:(?!</p>).)*data-label="修業開始日"(?:(?!</p>).)*</p>', lambda m: m.group(0) + add, body, count=1, flags=re.S)
     return clean(body)
+
+
+_RENUM = (('4.堂數制方案-英文課程', '3.'), ('6.本中心提供日韓文雲端課程', '4.'), ('7.若學員需指定補課教師', '5.'), ('8.依人事行政局公告', '6.'), ('9.如遇教師請假', '7.'))
+
+
+def _drop_makeup(body):
+    """拿掉「3.補課期間：＿～＿。」「5.補課期間：＿至＿。」兩行，後面的條款往前編號（兩行都拿掉了才重新編號）。"""
+    new, n = re.subn(r'<p class="li">\d\.補課期間：(?:(?!</p>).)*data-label="(?:日韓文|英文)補課開始日"(?:(?!</p>).)*</p>\s*', '', body or '', flags=re.S)
+    if n == 2:
+        for a, b in _RENUM:
+            new = new.replace('<p class="li">' + a, '<p class="li">' + b + a.split('.', 1)[1], 1)
+    return new if n else body
 
 
 def fields_of(body):
@@ -841,7 +860,7 @@ def agreement_save(aid):
         c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), aid))
         what = '、'.join(dict.fromkeys((['內文'] if body != a['body'] else []) + [f['label'] for f in diff]))[:200]
         if signed:
-            if any(f['label'].endswith('共幾堂') for f in diff) and _load(a['plan_opt']).get('lessons'):      # 之後直接改協議書的堂數：以協議書為準
+            if any(f['label'].endswith(('共幾堂', '次數')) for f in diff) and _load(a['plan_opt']).get('lessons'):      # 之後直接改協議書的堂數：以協議書為準
                 c.execute('UPDATE agreements SET plan_opt=? WHERE id=?', (json.dumps({k: x for k, x in _load(a['plan_opt']).items() if k != 'lessons'}, ensure_ascii=False), aid))
             if not a['edited_at']:
                 _keep_copy(c, a)
