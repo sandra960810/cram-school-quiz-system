@@ -340,22 +340,34 @@ def seed(c):
                    co.get('start_date') or None, co.get('end_date') or None, co.get('note', ''), co.get('tag', ''), 1, now_str()))
 
 
-# 口說線上一對一（2026-12-26 使用者要求「方案這邊單獨加一個口說線上一對一20分鐘」）：自成一個分類與科目，不歸在英文，
+# 雅思口說線上一對一（2026-12-26 使用者要求「方案這邊單獨加一個口說線上一對一20分鐘」「要加上雅思兩個字」）：自成一個分類與科目，不歸在英文，
 # 否則英文多益方案會互選到一對一、買一對一的人也能去上全部英文課（english_ids）。
-SPEAKING_GRP = '口說線上一對一'
-SPEAKING_PLAN = '口說線上一對一 20 分鐘'
+SPEAKING_GRP = '雅思口說線上一對一'
+SPEAKING_PLAN = '雅思口說線上一對一 20 分鐘'
+SPEAKING_OLD = ('口說線上一對一', '口說線上一對一 20 分鐘')    # 加上「雅思」之前的名稱
 
 
 def add_speaking_plan(c):
     """已上線的資料庫不會再匯入種子檔，所以啟動時補建一次；之後在後台改名、停用都不會再被加回來。
     堂數先放 1 堂（一次 20 分鐘）、不設期限，由工作人員在方案頁調整。"""
-    if c.execute("SELECT 1 FROM settings WHERE key='speaking_1on1_v1'").fetchone():
+    done = {r['key'] for r in c.execute("SELECT key FROM settings WHERE key IN ('speaking_1on1_v1', 'speaking_1on1_v2')")}
+    if 'speaking_1on1_v2' in done:
+        return
+    c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('speaking_1on1_v2', '1')")
+    if 'speaking_1on1_v1' in done:
+        # 已用舊名稱建立過：只改名（工作人員自己改過名的不動），已加給學員的方案卡一起改
+        old_grp, old_plan = SPEAKING_OLD
+        c.execute('UPDATE OR IGNORE subjects SET name=? WHERE name=?', (SPEAKING_GRP, old_grp))
+        c.execute('UPDATE subjects SET grp=? WHERE grp=?', (SPEAKING_GRP, old_grp))
+        c.execute('UPDATE OR IGNORE plans SET name=? WHERE name=?', (SPEAKING_PLAN, old_plan))
+        c.execute("UPDATE plans SET grp=?, note=REPLACE(note, '線上一對一口說，', '雅思口說線上一對一，') WHERE grp=?", (SPEAKING_GRP, old_grp))
+        c.execute('UPDATE cards SET plan_name=? WHERE plan_name=?', (SPEAKING_PLAN, old_plan))
         return
     n = c.execute('SELECT COALESCE(MAX(sort),0)+1 n FROM subjects WHERE sort<999').fetchone()['n']
     c.execute('INSERT OR IGNORE INTO subjects (name, grp, sort, active) VALUES (?,?,?,1)', (SPEAKING_GRP, SPEAKING_GRP, n))
     sid = c.execute('SELECT id FROM subjects WHERE name=?', (SPEAKING_GRP,)).fetchone()['id']
     cur = c.execute('INSERT OR IGNORE INTO plans (name, grp, note, months, days, active, updated_at) VALUES (?,?,?,0,0,1,?)',
-                    (SPEAKING_PLAN, SPEAKING_GRP, '線上一對一口說，每堂 20 分鐘', now_str()))
+                    (SPEAKING_PLAN, SPEAKING_GRP, '雅思口說線上一對一，每堂 20 分鐘', now_str()))
     if cur.rowcount:
         c.execute('INSERT INTO plan_subjects VALUES (?,?,1)', (cur.lastrowid, sid))
     c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('speaking_1on1_v1', '1')")
