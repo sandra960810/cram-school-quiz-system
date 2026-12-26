@@ -37,10 +37,14 @@
         dirty = false; say('儲存中…');
         saving = fetch(doc.dataset.save, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function (r) {
             return r.json().catch(function () { return {ok: false, msg: '儲存失敗，請重新整理頁面（登入可能已過期）'}; });
-        }).catch(function () { return {ok: false, msg: '網路中斷，尚未儲存，請再試一次'}; }).then(function (d) {
+        }).catch(function () { return {ok: false, net: true, msg: AUTO ? '網路中斷，尚未儲存，連上後會自動再存一次' : '網路中斷，尚未儲存，請再試一次'}; }).then(function (d) {
             saving = null;
-            if (!d.ok) { dirty = true; say(d.msg, true); return false; }
-            rev = d.rev; if (!dirty) say(d.msg || (AUTO ? '已自動儲存' : '已儲存'));
+            if (!d.ok) {
+                dirty = true; say(d.msg, true);
+                if (AUTO && d.net) { clearTimeout(timer); timer = setTimeout(auto, 5000); }     // 斷線或網站正在更新：過幾秒自動再試
+                return false;
+            }
+            rev = d.rev; if (!dirty) say(d.msg || (AUTO ? '已自動儲存 ' + new Date().toTimeString().slice(0, 5) : '已儲存'));
             // 伺服器跟著期間重新帶入的空格（補課期間）：畫面一起更新，下次儲存才不會把舊的送回去
             Object.keys(d.set || {}).forEach(function (k) { doc.querySelectorAll('.fi').forEach(function (i) { if (i.dataset.f === k) i.value = d.set[k]; }); });
             refresh(); return true;
