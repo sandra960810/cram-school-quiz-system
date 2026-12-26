@@ -938,6 +938,8 @@ def cards_of(lid, include_inactive=False):
                + ('' if include_inactive else ' AND active=1') + ' ORDER BY start_date DESC, id DESC', (lid,)):
         d = dict(r)
         subs = []
+        d['makeup_todo'] = bool(r['active'] and r['makeup_off'] and not r['makeup_end'] and r['end_date'] and r['makeup_auto'] > r['end_date']
+                                and r['makeup_auto'] >= t.isoformat())      # 提醒工作人員設定補課日期
         d['timed'] = is_timed(r['plan_name'])
         rows = [dict(x) for x in q('SELECT * FROM card_subjects WHERE card_id=?', (r['id'],))]
         if d['timed']:      # 時間制：每一科都當成不限堂數，只累計已上堂數
@@ -3771,6 +3773,55 @@ def stop_records_page():
     """停課影響紀錄（2026-12-21 使用者要求）：所有還有待處理停課紀錄的學員，方案快到期的排前面，點進學員頁手動延期。"""
     rows = stop_due_list(branch_ok)
     return render_template('classes/stop_records.html', rows=rows, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS)
+
+
+def makeup_todo(branch_check=None):
+    """舊系統搬來、還沒設定補課日期的方案（2026-12-26 使用者要求「要提醒工作人員設定補課日期」）：使用中、可用期限還沒過、
+    依規則有補課期間的（算時間的方案沒有補課期間，不用設定）。auto＝依規則算的日期，當作建議值；結束日早的排前面。"""
+    rows = q('SELECT * FROM (SELECT cards.id, cards.learner_id, cards.plan_name, cards.start_date, cards.end_date, l.name, l.student_no, l.branch, '
+             + CARD_MAKEUP + " AS auto FROM cards JOIN learners l ON l.id=cards.learner_id WHERE cards.makeup_off=1 AND COALESCE(cards.makeup_end,'')='' "
+             "AND cards.active=1 AND l.status='active' AND cards.end_date IS NOT NULL) WHERE auto>end_date AND auto>=? ORDER BY end_date, name, id", (today().isoformat(),))
+    return [r for r in rows if not branch_check or branch_check(r['branch'])]
+
+
+@bp.route('/admin/classes/makeup-dates', methods=['GET', 'POST'])
+@staff_only
+def makeup_dates():
+    """設定補課日期：搬來的方案一張一列，日期先帶建議值，可逐筆或勾選多筆儲存。"""
+    todo = makeup_todo(branch_ok)
+    if request.method == 'POST':
+        one = request.form.get('one', type=int)
+        ids = {one} if one else {int(x) for x in request.form.getlist('id') if x.isdigit()}
+        none = not one and request.form.get('act') == 'none'
+        done, bad = 0, []
+        with Tx() as c:
+            for r in todo:      # 只處理還沒設定、而且這個帳號看得到的
+                if r['id'] not in ids:
+                    continue
+                d = pdate(r['end_date']) if none else pdate(request.form.get(f"d_{r['id']}"))
+                if not d or d < pdate(r['end_date']):
+                    bad.append(r['name'])
+                    continue
+                c.execute('UPDATE cards SET makeup_end=? WHERE id=?', (d.isoformat(), r['id']))
+                log(c, r['learner_id'], '方案', f"設定補課日期「{r['plan_name']}」：" + ('不另給補課期間' if d.isoformat() == r['end_date'] else f'可補課至 {d}'))
+                done += 1
+        if done:
+            admin.log_action('排課系統：設定補課日期', f'{done} 張方案')
+            flash(f'已設定 {done} 張方案的補課日期', 'ok')
+        if bad:
+            flash('補課日期未填或早於課程結束日，未儲存：' + '、'.join(bad[:10]), 'warn')
+        if not done and not bad:
+            flash('請先勾選要設定的方案', 'warn')
+        return redirect(request.full_path.rstrip('?'))
+    s, br, due = request.args.get('q', '').strip(), request.args.get('branch', ''), request.args.get('due', '')
+    t = today().isoformat()
+    lim = (today() + timedelta(days=30)).isoformat()
+    rows = [r for r in todo if (not s or s.lower() in f"{r['name']} {r['student_no'] or ''} {r['plan_name']}".lower()) and (not br or r['branch'] == br)
+            and (due != 'past' or r['end_date'] < t) and (due != '30' or t <= r['end_date'] <= lim)]
+    pages = max(1, -(-len(rows) // 50))
+    page = min(max(1, request.args.get('page', 1, type=int)), pages)
+    return render_template('classes/makeup_dates.html', rows=rows[(page - 1) * 50:page * 50], found=len(rows), total=len(todo), page=page, pages=pages,
+                           s=s, br=br, due=due, today=t, branches=sorted({r['branch'] for r in todo if r['branch']}))
 
 
 @bp.route('/admin/classes/api/learners')

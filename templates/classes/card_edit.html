@@ -23,7 +23,7 @@
             <div class="grid">
                 <div><label class="f">開始日期</label><input type="date" name="start" value="{{ request.form.start or c.start_date }}" required></div>
                 <div><label class="f">結束日期 <span class="cx-muted">（空白＝不限期）</span></label><input type="date" name="end" value="{{ request.form.end if request.method == 'POST' else (c.end_date or '') }}"></div>
-                <div><label class="f">補課期限 <span class="cx-muted">{% if card.makeup_off %}（舊系統搬來的方案暫不顯示補課期間；要指定期限請填日期）{% else %}（空白＝自動{% if c.makeup_auto %}：{{ c.makeup_auto }}{% endif %}；日韓文兩個級數以下 3 個月、三個級數以上 6 個月，英文堂數制與上課期間相同（192 堂以上一年），算時間的方案不另給，其他為方案期間的 {{ ratio }}%）{% endif %}</span></label>
+                <div><label class="f">補課期限 <span class="cx-muted">{% if card.makeup_off %}（舊系統搬來的方案，請設定補課日期{% if c.makeup_todo %}；依規則建議 {{ c.makeup_auto }}{% endif %}）{% else %}（空白＝自動{% if c.makeup_auto %}：{{ c.makeup_auto }}{% endif %}；日韓文兩個級數以下 3 個月、三個級數以上 6 個月，英文堂數制與上課期間相同（192 堂以上一年），算時間的方案不另給，其他為方案期間的 {{ ratio }}%）{% endif %}</span></label>
                     <input type="date" name="makeup_end" value="{{ request.form.makeup_end if request.method == 'POST' else (card.makeup_end or '') }}"></div>
                 {% if card.stop_from %}<div><label class="f">停課補課：不限堂數上課至 <span class="cx-muted">（清空＝取消停課補課）</span></label><input type="date" name="stop_from" value="{{ request.form.stop_from if request.method == 'POST' else card.stop_from }}"></div>
                 <div><label class="f">之後至結束日可上幾堂</label><input type="text" inputmode="numeric" name="stop_n" value="{{ request.form.stop_n if request.method == 'POST' else card.stop_n }}"></div>{% endif %}
