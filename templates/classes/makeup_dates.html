@@ -1,0 +1,44 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}設定補課日期｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+<style>.md-date{min-width:150px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit}.md-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}.md-ck{width:20px;height:20px}
+@media (max-width:640px){.md-date{width:100%}.md-ck{width:24px;height:24px}}</style>{% endblock %}
+{% block body %}
+{# 舊系統搬來的方案先不顯示補課期間（2026-12-26 使用者要求「補課期間先不算」「然後要提醒工作人員設定補課日期」） #}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('calendar') }} 設定補課日期</h1>
+        <div class="sub">從舊系統搬來、尚未設定補課日期的方案共 {{ total }} 張，結束日已過與最接近的排在前面。日期已依現行規則帶入，請確認或修改後儲存；儲存後學員才看得到補課期限。</div></div></div>
+    <form class="cx-filter" method="get">
+        <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號、方案">
+        <select name="branch" onchange="this.form.submit()"><option value="">全部校區</option>{% for b in branches %}<option value="{{ b }}" {{ 'selected' if br == b }}>{{ b }}</option>{% endfor %}</select>
+        <select name="due" onchange="this.form.submit()"><option value="">全部結束日</option><option value="past" {{ 'selected' if due == 'past' }}>結束日已過</option><option value="30" {{ 'selected' if due == '30' }}>30 天內結束</option></select>
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
+    </form>
+    {% if rows %}
+    <form method="post">{{ m.csrf() }}
+    {% if not ro %}<div class="md-bar">
+        <label><input type="checkbox" class="md-ck" id="md-all"> 全選本頁</label>
+        <button class="cx-btn go sm" name="act" value="save">儲存勾選的補課日期</button>
+        <button class="cx-btn sm" name="act" value="none" onclick="return confirm('結束日已過的方案選「不另給補課期間」後，學員將立即不能報到。')">勾選的不另給補課期間</button>
+        <span class="cx-muted">符合條件 {{ found }} 張</span></div>{% endif %}
+    <table class="cx-table cards"><thead><tr>{% if not ro %}<th></th>{% endif %}<th>學員</th><th>方案</th><th>課程起訖日</th><th>補課至</th>{% if not ro %}<th></th>{% endif %}</tr></thead><tbody>
+        {% for r in rows %}<tr>
+            {% if not ro %}<td><input type="checkbox" class="md-ck md-one" name="id" value="{{ r.id }}" aria-label="選取 {{ r.name }} 的 {{ r.plan_name }}"></td>{% endif %}
+            <td><a href="{{ url_for('cls.learner_page', lid=r.learner_id) }}#plans"><b>{{ r.name }}</b></a>{% if r.student_no %} <span class="cx-muted">{{ r.student_no }}</span>{% endif %}<br><span class="cx-muted">{{ r.branch or '' }}</span></td>
+            <td data-label="方案">{{ r.plan_name }}</td>
+            <td data-label="起訖日">{{ r.start_date or '' }} ～ {{ r.end_date }}{% if r.end_date < today %}<br><span class="cx-chip warn">結束日已過</span>{% endif %}</td>
+            <td data-label="補課至">{% if ro %}尚未設定{% else %}<input class="md-date" type="date" name="d_{{ r.id }}" value="{{ r.auto }}" min="{{ r.end_date }}" aria-label="{{ r.name }} {{ r.plan_name }} 補課至">{% endif %}</td>
+            {% if not ro %}<td><button class="cx-btn sm" name="one" value="{{ r.id }}">儲存</button></td>{% endif %}</tr>{% endfor %}
+    </tbody></table></form>
+    {% if pages > 1 %}<p class="cx-acts" style="margin-top:12px;align-items:center">
+        {% if page > 1 %}<a class="cx-btn sm" href="{{ url_for('cls.makeup_dates', q=s, branch=br, due=due, page=page - 1) }}">← 上一頁</a>{% endif %}
+        <span class="cx-muted">第 {{ page }} / {{ pages }} 頁</span>
+        {% if page < pages %}<a class="cx-btn sm" href="{{ url_for('cls.makeup_dates', q=s, branch=br, due=due, page=page + 1) }}">下一頁 →</a>{% endif %}</p>{% endif %}
+    <script>(function(){var a=document.getElementById('md-all');if(a)a.addEventListener('change',function(){document.querySelectorAll('.md-one').forEach(function(c){c.checked=a.checked})});
+        document.querySelectorAll('.md-date').forEach(function(d){d.addEventListener('change',function(){var c=d.closest('tr').querySelector('.md-one');if(c)c.checked=true})})})();</script>
+    {% else %}<div class="cx-card"><p class="cx-muted">{{ '沒有符合條件的方案。' if total else '搬來的方案都已設定補課日期。' }}</p></div>{% endif %}
+</div>
+{% endblock %}

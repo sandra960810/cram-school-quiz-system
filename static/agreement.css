@@ -100,3 +100,12 @@
 .xb-lv { min-width: 34px; font-weight: bold; color: var(--tone); }
 .xb-all { font-weight: normal; color: var(--primary); }
 @media (max-width: 640px) { .xb-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .xb-row .xb-checks { grid-template-columns: repeat(3, 1fr); } }
+
+/* 複製內容給下一位學生 */
+.agr-dlg { border: 0; border-radius: 16px; box-shadow: var(--edge-pop); padding: 20px; width: min(94vw, 460px); max-height: 92vh; overflow: auto; box-sizing: border-box; color: var(--ink); background: #fff; }
+.agr-dlg::backdrop { background: rgba(20, 20, 20, .5); }
+.agr-dlg h2 { margin: 0 0 6px; font-size: 19px; }
+.agr-dlg label { display: block; margin-top: 12px; font-weight: 700; }
+.agr-dlg input:not([type=hidden]) { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; }
+.agr-dlg-b { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+@media (max-width: 640px) { .cx-acts [data-copy-next] { flex: 1 1 100%; } }

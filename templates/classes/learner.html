@@ -40,10 +40,10 @@
                 {% for c in cards %}
                 <div class="cx-plan {{ c.state }}">
                     <div class="cx-plan-h">
-                        <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.makeup_until and c.makeup_until != c.end_date %}・補課期間至 {{ c.makeup_until }}{% endif %}{% if c.stop_left is not none %}・停課補課 {{ c.stop_from }} 之後可上 {{ c.stop_n }} 堂（剩 {{ [c.stop_left, 0]|max }} 堂）{% endif %}{% if c.timed %}・時間制{% endif %}{% if c.leave_ok %}・可請假（{% if c.leave_min > 1 %}一次 {{ c.leave_min }}～{{ c.leave_cap }} 天{% else %}最多 {{ c.leave_cap }} 天{% endif %}）{% endif %}</div>
+                        <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.makeup_until and not c.hide_makeup and c.makeup_until != c.end_date %}・補課期間至 {{ c.makeup_until }}{% endif %}{% if c.stop_left is not none %}・停課補課 {{ c.stop_from }} 之後可上 {{ c.stop_n }} 堂（剩 {{ [c.stop_left, 0]|max }} 堂）{% endif %}{% if c.timed %}・時間制{% endif %}{% if c.leave_ok %}・可請假（{% if c.leave_min > 1 %}一次 {{ c.leave_min }}～{{ c.leave_cap }} 天{% else %}最多 {{ c.leave_cap }} 天{% endif %}）{% endif %}</div>
                             {% if c.gift or c.gift_cloud %}<div class="when cx-gift">{% if c.gift %}含贈課 {{ c.gift }} 堂（已用 {{ c.gift_used }}、剩 {{ c.gift_left }}；先扣付費堂，付費堂剩 {{ c.paid_left }} 堂）{% endif %}{% if c.gift and c.gift_cloud %}・{% endif %}{% if c.gift_cloud %}贈送雲端課 {{ c.gift_cloud }} 堂（已用 {{ c.gift_cloud_used }}，僅限雲端課程）{% endif %}</div>{% endif %}
                             {% if c.note %}<div class="when">備註：{{ c.note }}</div>{% endif %}</div>
-                        <div class="r">{{ m.card_state(c) }} {% if c.groups|map(attribute='key')|select('in', ['英文', '日文', '韓文'])|list|length > 1 and not ro %}<a class="cx-chip warn" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">合併方案・可拆分</a> {% endif %}<a class="cx-btn sm dark" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">{{ icon('pencil') }} {{ '檢視方案' if ro else '編輯方案' }}</a></div>
+                        <div class="r">{{ m.card_state(c) }} {% if c.makeup_todo %}<a class="cx-chip warn" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">尚未設定補課日期</a> {% endif %}{% if c.groups|map(attribute='key')|select('in', ['英文', '日文', '韓文'])|list|length > 1 and not ro %}<a class="cx-chip warn" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">合併方案・可拆分</a> {% endif %}<a class="cx-btn sm dark" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">{{ icon('pencil') }} {{ '檢視方案' if ro else '編輯方案' }}</a></div>
                     </div>
                     {{ m.quota_grid(c) }}
                     {% if not ro %}
@@ -113,7 +113,7 @@
                         {% else %}<b>找不到對應的方案</b>{% endif %}
                         {% if g.due %}<span class="cx-chip bad">方案快到期・請判斷延期</span>{% elif g.pending %}<span class="cx-chip warn">待處理 {{ g.pending|length }} 堂</span>{% endif %}
                     </div>
-                    {% if g.suggest %}<p class="stop-sg">建議延長 <b>{{ g.suggest }} 天</b>：上課至 <b>{{ g.suggest_end }}</b>{% if g.by_time %}，延長期間可上 <b>{{ g.suggest_n }} 堂</b>{% else %}、可補課至 <b>{{ g.suggest_until }}</b>{% endif %}</p>
+                    {% if g.suggest %}<p class="stop-sg">建議延長 <b>{{ g.suggest }} 天</b>：上課至 <b>{{ g.suggest_end }}</b>{% if g.by_time %}，延長期間可上 <b>{{ g.suggest_n }} 堂</b>{% elif g.suggest_until != g.suggest_end %}、可補課至 <b>{{ g.suggest_until }}</b>{% endif %}</p>
                     {% elif g.pending and g.card and not g.by_week %}<p class="stop-sg">此方案沒有結束日或不適用自動計算，請自行判斷是否延期。</p>{% endif %}
                     <form method="post" class="stop-f"{% if g.card and g.card.end_date %} data-end="{{ g.card.end_date }}"{% endif %}>{{ m.csrf() }}<input type="hidden" name="anchor" value="#owed">{% if g.card %}<input type="hidden" name="card" value="{{ g.card.id }}">{% endif %}
                     <ul class="cs-list">{% for r in g.rows %}<li class="cs-item">

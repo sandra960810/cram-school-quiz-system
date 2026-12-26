@@ -360,6 +360,40 @@ with classes.Tx() as c:
 _got = {x['plan_name']: x['makeup_until'] for x in classes.cards_of(lidj)}
 check(_got['JPN5-N3'] == '2027-05-30' and _got['TE全方位192堂'] == '2027-11-30', '合併方案拆開後，日文 6 個月、英文 192 堂一年')
 check(_got['N5-N4'] == '2027-02-28', '月底結束的方案，三個月後落在當月最後一天')
+print('舊系統搬來的方案先不顯示補課期間（2026-12-26）')
+with classes.Tx() as c:
+    _pid = c.execute("SELECT id FROM plans WHERE name='TE全方位192堂+JPN5-N3'").fetchone()['id']
+    lido = c.execute("INSERT INTO learners (name, phone, created_at) VALUES ('舊系統補課測試', '0900000006', ?)", (classes.now_str(),)).lastrowid
+    _cid = c.execute('INSERT INTO cards (learner_id, plan_id, plan_name, start_date, end_date, active, created_at, created_by) VALUES (?,?,?,?,?,1,?,?)',
+                     (lido, _pid, 'TE全方位192堂+JPN5-N3', '2026-01-01', (T - timedelta(days=3)).isoformat(), classes.now_str(), classes.MOVED_BY)).lastrowid
+    c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used) SELECT ?, subject_id, quota, 0 FROM plan_subjects WHERE plan_id=?', (_cid, _pid))
+    c.execute('ALTER TABLE cards DROP COLUMN makeup_off')
+    _others = c.execute("SELECT COUNT(*) n FROM cards WHERE COALESCE(created_by,'')<>?", (classes.MOVED_BY,)).fetchone()['n']
+classes.init_db()      # 更新程式後第一次啟動：只標記搬來的方案
+check(q1('SELECT COUNT(*) n FROM cards WHERE makeup_off=1')['n'] == 1 and q1('SELECT COUNT(*) n FROM cards WHERE makeup_off=0')['n'] == _others, '只有舊系統搬來的方案標成不算補課期間')
+with classes.Tx() as c:
+    classes.split_card(c, _cid)
+_co = classes.cards_of(lido)
+check(len(_co) == 2 and all(x['hide_makeup'] and x['state'] == 'makeup' for x in _co), '搬來的方案（含拆開的）標成不顯示補課期間')
+with classes.Tx() as c:
+    check(classes.usable_card(c, lido, _co[0]['subjects'][0]['subject_id'], T, 1) is not None, '結束日已過的搬來方案仍可報到扣堂')
+_h = amy.get(f'/admin/classes/learner/{lido}').get_data(as_text=True)
+check('補課期間至' not in _h and '補課期間・至' not in _h and '結束日已過・仍可報到' in _h and '～ ' + _co[0]['end_date'] in _h, '學員頁只顯示課程起訖日')
+check('請設定補課日期' in amy.get(f'/admin/classes/learner/{lido}/card/{_cid}').get_data(as_text=True), '編輯方案頁提醒設定補課日期')
+_td = [x for x in classes.makeup_todo() if x['learner_id'] == lido]
+_pg = body(amy.get('/admin/classes/makeup-dates'))
+check(len(_td) == 2 and '舊系統補課測試' in _pg and _td[0]['auto'] in _pg and '尚未設定補課日期' in _h, '列出待設定補課日期的方案並帶入建議日期')
+check('待設定補課日期' in body(amy.get('/admin/')), '後台首頁待辦提醒設定補課日期')
+_o2 = next(x['id'] for x in _td if x['id'] != _cid)
+amy.post('/admin/classes/makeup-dates', data={'csrf': 'tok-amy', 'one': _cid, f'd_{_cid}': '2020-01-01'})
+check(q1('SELECT makeup_end FROM cards WHERE id=?', (_cid,))['makeup_end'] is None, '補課日期早於結束日不儲存')
+amy.post('/admin/classes/makeup-dates', data={'csrf': 'tok-amy', 'act': 'none', 'id': _o2})
+check(next(x for x in classes.cards_of(lido) if x['id'] == _o2)['state'] == 'expired', '不另給補課期間：結束日就是最後一天')
+amy.post('/admin/classes/makeup-dates', data={'csrf': 'tok-amy', 'one': _cid, f'd_{_cid}': (T + timedelta(days=9)).isoformat(), 'id': _o2, f'd_{_o2}': '2030-01-01'})
+check(not [x for x in classes.makeup_todo() if x['learner_id'] == lido] and q1('SELECT makeup_end FROM cards WHERE id=?', (_o2,))['makeup_end'] < T.isoformat(),
+      '設定後不再提醒，已設定過的不會被蓋掉')
+_x = next(x for x in classes.cards_of(lido) if x['id'] == _cid)
+check(_x['state'] == 'makeup' and not _x['hide_makeup'] and _x['makeup_until'] == (T + timedelta(days=9)).isoformat(), '工作人員單獨填的補課期限照樣有效並顯示')
 print('英文堂數制：補課期間和上課期間一樣長，從開課日起算（2026-12-24）')
 with classes.Tx() as c:
     for _n, _s, _want in (('TE全方位96堂', '2026-01-01', '2026-12-31'), ('TE全方位48堂(3M)*', '2026-03-15', '2026-09-14'),
@@ -795,6 +829,21 @@ end0 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='7'))
 check(q1('SELECT leave_max FROM cards WHERE id=?', (card['id'],))['leave_max'] == 7, '工作人員設定這張方案請假最多 7 天')
 check('一次最多 7 天' in body(stu.get(f'/classes/{st_id}/profile')), '學生請假區顯示最多天數')
+with classes.Tx() as c:      # 方案沒有開放請假的學生不顯示請假區（2026-12-26 使用者要求）
+    _cl = [(r['id'], r['can_leave']) for r in c.execute('SELECT id, can_leave FROM cards WHERE learner_id=?', (lid,))]
+    c.execute('UPDATE cards SET can_leave=0 WHERE learner_id=?', (lid,))
+_pg, _hm = body(stu.get(f'/classes/{st_id}/profile')), body(stu.get(f'/classes/{st_id}'))
+check('id="leave"' not in _pg and '#leave' not in _pg and '申請請假' not in _pg and '#leave' not in _hm and '#makeup' in _hm, '方案沒有開放請假：不顯示請假分頁與按鈕')
+with classes.Tx() as c:
+    c.execute("INSERT INTO leaves (learner_id, start, end, reason, at) VALUES (?,'2026-01-01','2026-01-02','舊紀錄',?)", (lid, classes.now_str()))
+_pg = body(stu.get(f'/classes/{st_id}/profile'))
+check('請假紀錄' in _pg and '送出申請' not in _pg, '申請過請假的仍看得到紀錄、不能再申請')
+with classes.Tx() as c:
+    c.execute("DELETE FROM leaves WHERE reason='舊紀錄'")
+    for i, v in _cl:
+        c.execute('UPDATE cards SET can_leave=? WHERE id=?', (v, i))
+_pg, _hm = body(stu.get(f'/classes/{st_id}/profile')), body(stu.get(f'/classes/{st_id}'))
+check('id="leave"' in _pg and '送出申請' in _pg and '#leave' in _hm, '方案開放請假：請假分頁與按鈕照常顯示')
 r = stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(days=30)).isoformat(), end=(T + timedelta(days=39)).isoformat(), reason='太長'), follow_redirects=True)
 check(not q1("SELECT 1 FROM leaves WHERE reason='太長'") and '最多 7 天' in body(r), '超過請假天數上限被擋下')
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='30'))

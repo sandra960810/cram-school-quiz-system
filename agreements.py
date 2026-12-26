@@ -1786,7 +1786,7 @@ def _copy(a):
     fm = request.form
     name, no = fm.get('name', '').strip()[:50], fm.get('student_no', '').strip()[:30]
     phone, email = fm.get('phone', '').strip()[:30], fm.get('email', '').strip().lower()[:120]
-    err = ('此協議書已作廢，不能複製' if a['status'] == 'void' else '請填寫另一位學員的姓名' if not name else
+    err = ('此協議書已作廢，不能複製' if a['status'] == 'void' else '請填寫下一位學生的姓名' if not name else
            '電子郵件格式不正確' if email and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email) else '')
     if err:
         flash(err, 'warn')

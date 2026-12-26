@@ -1034,6 +1034,10 @@ def home():
             n = sum(1 for x in classes.stop_due_list(classes.branch_ok) if x['due'])
             if n:
                 todos.append(('calendar', '停課影響・方案快到期待判斷延期', n, url_for('cls.stop_records_page')))
+            # 舊系統搬來的方案還沒設定補課日期（2026-12-26 使用者要求提醒工作人員設定）
+            n = len(classes.makeup_todo(classes.branch_ok))
+            if n:
+                todos.append(('calendar', '舊系統搬來的方案待設定補課日期', n, url_for('cls.makeup_dates')))
             ss = [x for x in classes.sessions_on(classes.today()) if not x.get('suspended')]
             classes_today = dict(n=len(ss), checked=sum(x['checked'] for x in ss), size=sum(x['size'] for x in ss),
                                  next=[x for x in sorted(ss, key=lambda x: x['start'])
