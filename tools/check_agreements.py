@@ -539,6 +539,42 @@ with ag.Tx() as c_:
 check(gid not in gids_(bg).values() and '原課程結束後開啟' in og, '測試用的舊排法')
 ag.init_db()
 check(row(kg)['body'] == bg and gid not in ag.data_of(row(kg)).get('v', {}), '啟動時未簽署的協議書拿掉這一項，連同勾選的值')
+# 補課期限填幾個月：補課期間從課程結束隔天起算那幾個月；沒選班別也帶
+km_ = make('補課月數', '0933000015', 'km15@example.com')
+MK_ = lambda i, g='': tuple(labels(i).get(g + k_, '') for k_ in ('補課開始日', '補課結束日'))
+
+
+def fill_in(i, **vals):
+    """像填寫頁一樣只送改過的空格。"""
+    f_ = gids_(row(i)['body'])
+    return save(amy, i, rev=row(i)['rev'], changed=1, values={f_[k_]: v_ for k_, v_ in vals.items()}).json
+
+
+fill_in(km_, **{'修業開始日': '2027-01-01', '修業結束日': '2027-03-31'})
+r_ = fill_in(km_, **{'補課期限（月）': '3'})
+check(MK_(km_) == ('2027-04-01', '2027-06-30') and len(r_.get('set', {})) == 2, f'填補課期限 3 個月：從課程結束隔天起算 3 個月，畫面一起更新 {MK_(km_)}')
+fill_in(km_, **{'補課期限（月）': '6'})
+check(MK_(km_) == ('2027-04-01', '2027-09-30'), '改月數跟著重算')
+fill_in(km_, **{'修業結束日': '2027-04-30'})
+check(MK_(km_) == ('2027-05-01', '2027-10-31'), '改課程結束日跟著重算')
+fill_in(km_, **{'補課結束日': '2027-12-31'}); fill_in(km_, **{'修業結束日': '2027-05-31'})
+check(MK_(km_) == ('2027-06-01', '2027-12-31'), '自己改過的補課結束日保留')
+act(km_, action='plan', plan_id=P1['id'], start='2027-01-01')
+fill_in(km_, **{'補課期限（月）': '2'})
+check(MK_(km_) == ('2027-08-01', '2027-09-30'), f'選了班別，仍以填的月數為準 {MK_(km_)}')
+act(km_, action='plan', plan_id=P1['id'], start='2027-02-01')
+check(MK_(km_) == ('2027-09-01', '2027-10-31'), f'重新帶入班別也照填的月數 {MK_(km_)}')
+km2 = make('補課月數雙修', '0933000016', 'km16@example.com')
+act(km2, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+en_ = MK_(km2, '英文')
+fill_in(km2, **{'韓文補課期限（月）': '3'})
+check(MK_(km2, '韓文') == ('2028-03-01', '2028-05-31') and MK_(km2, '英文') == en_, '雙修：各語言用自己的結束日與月數，沒填月數的照班別')
+with ag.Tx() as c_:      # 更新前就填好月數、日期空白的：啟動時補上
+    d_ = ag.data_of(row(km_)); f_ = gids_(row(km_)['body']); d_['v'].update({f_['補課開始日']: '', f_['補課結束日']: ''})
+    c_.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(d_), km_))
+    c_.execute("DELETE FROM settings WHERE key='agr_makeup_months_v1'")
+ag.init_db()
+check(MK_(km_) == ('2027-09-01', '2027-10-31'), '更新前已填月數、日期空白的協議書，啟動時補上')
 # 課程表每一列的小時數固定 1.5：新範本沒有空格；舊排法啟動時換掉，連同填過的值，其他空格不變
 kh = make('課程小時數', '0933000014', 'kh14@example.com')
 bh = row(kh)['body']

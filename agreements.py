@@ -421,6 +421,14 @@ def init_db():
             _fill_makeup(aid, only='期')
         except Exception:
             log_err(aid)
+    if not q1("SELECT 1 FROM settings WHERE key='agr_makeup_months_v1'"):      # 2026-12-26 使用者要求補課期間「從課程結束後開始結算，自動帶入前面我填的月數」
+        for r in q("SELECT id FROM agreements WHERE status='open'"):
+            try:
+                _fill_months(r['id'])
+            except Exception:
+                log_err(r['id'])
+        with Tx() as c:
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_months_v1', '1')")
 
 
 # ---------------------------------------------------------------------------
@@ -1106,6 +1114,26 @@ def timed_keys(body):
                   lambda m: m.group(1) + TIMED_KEYS[m.group(3)] + m.group(2) if m.group(3) in TIMED_KEYS else m.group(0), body or '')
 
 
+def _fill_months(aid):
+    """已填補課期限幾個月的：補課期間依月數帶入，只動空白或仍是照班別帶入的日期（自己改過的保留）。"""
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
+    if not a:
+        return
+    fs, v = fields_of(a['body']), data_of(a).get('v', {})
+    t, months = ap.terms(fs, v, _load(a['plan_opt'])), ap.makeup_months(fs, v)
+    if not months or not t['start']:
+        return
+    p = a['plan_id'] and q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))
+    was, now = (ap.auto_labels(p, t) if p else {}), ap.auto_labels(p or None, t, months)
+    new = {f['id']: now[f['label']] for f in fs if '補課' in f['label'] and f['t'] == 'date' and now.get(f['label']) and v.get(f['id']) in (None, '', was.get(f['label']))}
+    if not any(v.get(k) != x for k, x in new.items()):
+        return
+    with Tx() as c:
+        d = data_of(c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone())
+        d.setdefault('v', {}).update(new)
+        c.execute("UPDATE agreements SET data=?, rev=rev+1 WHERE id=? AND status='open'", (pack(d), aid))
+
+
 def _fill_makeup(aid, only=''):
     with Tx() as c:
         a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
@@ -1117,7 +1145,7 @@ def _fill_makeup(aid, only=''):
         t = ap.terms(fs, v, _load(a['plan_opt']))
         if not t['start']:
             return
-        put = ap.auto_labels(p, t)
+        put = ap.auto_labels(p, t, ap.makeup_months(fs, v))
         new = {f['id']: put[f['label']] for f in fs if put.get(f['label']) and not v.get(f['id'])}
         if only:      # 只重算各期課程期間（開始日、結束日），原本帶入的整份日期換成各語言的
             new = {f['id']: put[f['label']] for f in fs if f['label'] in put and only in f['label'] and f['t'] == 'date' and (v.get(f['id']) or '') != put[f['label']]
@@ -2024,14 +2052,18 @@ def _follow_makeup(c, a, body, was, v):
     fs, opt = fields_of(body), _load(a['plan_opt'])
     t0, t1 = ap.terms(fs, was, opt), ap.terms(fs, v, opt)
     same = lambda t: (t['start'], t['end'], t.get('open'), t.get('langs'))
-    if same(t0) == same(t1) or not t1['start']:
+    m0, m1 = ap.makeup_months(fs, was), ap.makeup_months(fs, v)
+    if (same(t0) == same(t1) and m0 == m1) or not t1['start']:
         return {}
     try:
-        old, new = (ap.auto_labels(p, t0) if t0['start'] else {}), ap.auto_labels(p, t1)
+        old, new = (ap.auto_labels(p, t0, m0) if t0['start'] else {}), ap.auto_labels(p, t1, m1)
     except Exception:
         log_err(a['id'])
         return {}
     out = {f['id']: new[f['label']] for f in fs if f['label'] in new and (v.get(f['id']) or '') == (was.get(f['id']) or '') == old.get(f['label'], '') != new[f['label']]}
+    # 剛改了補課期限的月數：補課期間依新的月數重算（原本自己填的日期也換掉，月數和日期才會一致；同一次一起改日期的不動）
+    hit = {g + k for g in m1 if m1[g] != m0.get(g) for k in ('補課開始日', '補課結束日')}
+    out.update({f['id']: new[f['label']] for f in fs if f['label'] in hit and f['label'] in new and (v.get(f['id']) or '') == (was.get(f['id']) or '') != new[f['label']]})
     if t1.get('langs') and t0['start']:      # 雙修改了某個語言的期間：整份的修業期間（最早開始日～最晚結束日）跟著更新
         out.update({f['id']: t1[f['key']] for f in fs if f['t'] == 'date' and f['key'] in ('start', 'end') and f['who'] == 'o'
                     and (v.get(f['id']) or '') == (was.get(f['id']) or '') == t0[f['key']] != t1[f['key']] and t1[f['key']]})
