@@ -1239,7 +1239,9 @@ def student_review(sid):
     v = info or dict(student_no=st.student_no or '', name=st.name, email=st.email or '', phone=st.phone or '',
                      campus=st.campus or '', courses=courses_of(st))
     check = plan_check(st, form_access) if st.status != 'demo' else None
-    return render_template('admin/student_review.html', st=st, v=v, errors=errors, check=check, purchases=purchases(st),
+    import agreements
+    agr = agreements.pending_notes([st]).get(st.id) if st.status == 'pending' and st.password_hash and cls_panel(st) else None
+    return render_template('admin/student_review.html', agr=agr, st=st, v=v, errors=errors, check=check, purchases=purchases(st),
                            cls=cls_panel(st),
                            is_admin=admin.is_admin(),
                            sections=_exam_sections(st, form_access), campuses=CAMPUSES, course_list=COURSES,

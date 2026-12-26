@@ -1240,7 +1240,45 @@ i_ = make('櫃台建檔', '0944000007', 'z7@example.com')
 c, u, h = sign_in(i_, '櫃台建檔', '0944000007', 'z7@example.com')
 r = set_pw(c, u)
 got = who('z7@example.com')
-check(len(got) == 1 and got[0][2] and c.get(r.location).status_code == 200, '櫃台先建檔、還沒密碼的帳號：直接接手，不多建一筆')
+check(len(got) == 1 and got[0][2] and got[0][1] == 'active' and c.get(r.location).status_code == 200, '櫃台先建檔、還沒密碼的帳號：直接接手並開通，不多建一筆')
+
+print('— 已自行註冊、等待開通的學生：簽完協議書自動合併並開通')
+with app.app_context():
+    from werkzeug.security import generate_password_hash
+    for m_, n_ in ((1, '先註冊甲'), (2, '先註冊乙'), (3, '先註冊丙'), (4, '先註冊丁')):
+        db.session.add(Student(token=f'agr-y{m_}', name=n_, email=f'y{m_}@example.com', phone=f'094500000{m_}', status='pending', campus='台北',
+                               password_hash=generate_password_hash('mypass1'), courses='["ielts", "korean"]'))
+    db.session.commit()
+    sid = {m_: Student.query.filter_by(email=f'y{m_}@example.com').one().id for m_ in (1, 2, 3, 4)}
+y1 = make('先註冊甲', '0945000001', 'y1@example.com')
+act(y1, action='plan', plan_id=P2['id'], start='2027-02-01')
+y3 = make('先註冊丙', '0945000099', 'other@example.com')
+with app.app_context():
+    db.session.add(Student(token='agr-y9', name='先註冊戊', email='y9@example.com', phone='0945000009', status='pending', campus='台北', password_hash='x'))
+    db.session.commit()
+make('先註冊戊', '', '')
+h = amy.get('/admin/classes/approvals?tab=pending').get_data(as_text=True)
+check('協議書待簽署，簽完自動開通' in h and '協議書待簽署，但電子郵件、手機與註冊資料不同，請先核對' in h and '填寫與註冊相同的手機、電子郵件即自動開通' in h, '審核名單標出協議書簽完會不會自動開通')
+h = amy.get('/admin/').get_data(as_text=True)
+check('等待簽署協議書' in h and '協議書請核對' in h, '後台首頁也標出')
+h = amy.get(f'/admin/students/{sid[1]}').get_data(as_text=True)
+check('無須在此另行開通' in h and f'{P}/{y1}' in h, '審核頁說明簽完會自動合併，並連到協議書')
+c, u, h = sign_in(y1, '先註冊甲', '0945000001', 'y1@example.com')
+got = who('y1@example.com')
+check(len(got) == 1 and got[0][1] == 'active' and set(got[0][3]) == {'toeic', 'topik'} and '請以原本的密碼登入' in h, '同一個電子郵件：合併到原本的帳號並開通，用原本的密碼登入')
+check(classes.q1('SELECT student_id FROM learners WHERE id=?', (row(y1)['learner_id'],))['student_id'] == sid[1], '方案與註冊帳號連在一起')
+y2 = make('先註冊乙', '0945000002', '')
+c, u, h = sign_in(y2, '先註冊乙', '0945000002', 'y2-new@example.com')
+got = who('y2@example.com')
+check(got[0][1] == 'active' and not who('y2-new@example.com') and 'y2***@example.com' in h and 'y2-new@example.com' not in h
+      and classes.q1('SELECT student_id FROM learners WHERE id=?', (row(y2)['learner_id'],))['student_id'] == sid[2], '電子郵件不同但姓名、手機相同，也沒勾 AI學習系統：一樣合併並開通，不多建帳號')
+c, u, h = sign_in(y3, '先註冊丙', '0945000099', 'other@example.com')
+check(who('y3@example.com')[0][1] == 'pending', '只有姓名相同的不會自動合併')
+h = amy.get('/admin/classes/approvals?tab=pending').get_data(as_text=True)
+check('協議書已簽署，尚未自動開通' in h, '簽完仍對不上的，名單提醒核對')
+y4 = make('先註冊丁', '0945000088', 'y4@example.com')
+sign_in(y4, '先註冊丁', '0945000088', 'y4@example.com')
+check(who('y4@example.com')[0][1] == 'pending', '電子郵件相同、手機不同：不自動開通，由櫃台確認')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

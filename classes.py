@@ -3916,7 +3916,9 @@ def ai_pending_counts():
 
 def approval_items(sts):
     """審核名單的每一列：學生、報名課程、對應的排課選課學員與使用中的方案（ready＝已有方案，核對後即可開通）。"""
+    import agreements
     from accounts import course_names, is_unbound, spam_reasons, status_label
+    notes = agreements.pending_notes([st for st in sts if st.status == 'pending' and not is_unbound(st)])      # 協議書簽完會不會自動開通
     linked = {}
     if sts:
         ids = [st.id for st in sts]
@@ -3933,7 +3935,7 @@ def approval_items(sts):
         cards = []
         if lr:
             cards = [c['plan_name'] for c in q('SELECT plan_name FROM cards WHERE learner_id=? AND active=1 ORDER BY end_date', (lr['id'],))]
-        items.append(dict(st=st, courses=course_names(st), learner=lr, cards=cards, ready=bool(cards),
+        items.append(dict(st=st, courses=course_names(st), learner=lr, cards=cards, ready=bool(cards), agr=notes.get(st.id),
                           status=status_label(st),
                           spam=bool(spam_reasons(st.name, st.student_no, st.email)) if st.status == 'pending' and not is_unbound(st) else False))
     return items
