@@ -113,7 +113,11 @@ of2 = next(f for f in fs if f['who'] == 'o' and f['t'] == 'text')
 r_ = save(amy, aid, rev=1, values={of['id']: '', of2['id']: '舊頁面填的'})
 check(r_.json['ok'] and r_.json['rev'] == row(aid)['rev'] and ag.data_of(row(aid))['v'].get(of['id']) == '2026-12-24' and ag.data_of(row(aid))['v'].get(of2['id']) == '舊頁面填的',
       '系統更新後，還開著的舊頁面填的內容照樣存得進去，空白不蓋掉已存的')
-save(amy, aid, rev=row(aid)['rev'], values={of2['id']: ''})
+r_ = save(amy, aid, rev=1, changed=1, values={of2['id']: ''})
+check(r_.json['ok'] and ag.data_of(row(aid))['v'].get(of['id']) == '2026-12-24' and not ag.data_of(row(aid))['v'].get(of2['id']),
+      '新版頁面只送改過的空格：沒碰的不被舊畫面蓋回去，清空的照樣清空')
+js_ = open(os.path.join(ROOT, 'static', 'agreement.js'), encoding='utf-8').read() if 'ROOT' in dir() else open('static/agreement.js', encoding='utf-8').read()
+check('changed: 1' in js_ and 'base[k]' in js_, '填寫頁只送改過的空格')
 with ag.Tx() as c_:
     c_.execute('UPDATE agreements SET rev=2 WHERE id=?', (aid,))
 check('115年12月24日' in anon.get(S).get_data(as_text=True) and 'zzz' not in ag.data_of(row(aid))['v'], '學生看得到櫃台填的日期（民國年），不收不存在的欄位')
