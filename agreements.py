@@ -124,6 +124,14 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_transfer_v1', '1')")
+        # 2026-12-26 使用者要求「分期加一個 MOMO 分期」：範本與尚未簽署的補上
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_momo_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_momo(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_momo_v1', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
@@ -282,6 +290,16 @@ def with_transfer(body):
     if 'data-label="轉帳金額"' in body:
         return body
     new, n = re.subn(r'<span[^>]*data-label="刷卡金額"[^>]*></span>', lambda m: m.group(0) + _expand('<br>[[o:check:轉帳]]轉帳，金額[[o:text:轉帳金額:6:]]'), body, count=1)
+    return clean(new) if n else body
+
+
+def with_momo(body):
+    """繳費方式的銀行分期下面加一行「MOMO分期＿期，金額＿」；已經有的、找不到分期金額的不動。"""
+    body = body or ''
+    if 'data-label="MOMO分期金額"' in body:
+        return body
+    new, n = re.subn(r'<span[^>]*data-label="分期金額"[^>]*></span>',
+                     lambda m: m.group(0) + _expand('<br>[[o:check:MOMO分期]]MOMO分期[[o:text:MOMO分期期數:3:]]期，金額[[o:text:MOMO分期金額:6:]]'), body, count=1)
     return clean(new) if n else body
 
 
