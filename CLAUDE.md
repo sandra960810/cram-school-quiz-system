@@ -1076,6 +1076,7 @@ python tools/check_staff_approval.py     # 檢查工作人員／教師帳號申�
 python tools/check_two_step_approval.py  # 檢查學生開通流程（校區開通→管理者事後檢查）與諮詢表單校區必填
 python tools/check_classes.py            # 檢查排課選課扣課系統（點名扣堂、雲端補課、和 AI學習系統同步）
 node tools/check_smart_cut.js            # 檢查雲端課程智慧剪輯的判斷（改 static/smart_cut.js 後必跑，開發環境跑）
+python tools/simulate_learners.py 資料夾  # 用正式資料的複本替每位學員模擬扣課、選課、請假、雲端課程與每一頁（主機上跑，不動正式資料）
 python tools/check_line.py               # 檢查 LINE 綁定、通知、登入（假的 LINE，不會真的傳訊息）
 python tools/check_agreements.py         # 檢查線上協議書（簽署、加密、自動歸入學員、學生端開關、權限、方案錄入）
 python tools/check_staff_hr.py           # 檢查打卡區（建檔、加密、GPS 打卡、公告簽名、排班審核、權限）
