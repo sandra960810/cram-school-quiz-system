@@ -142,7 +142,12 @@ def spread(base, n):
 # 協議書「AI學習系統使用權限」的科目勾選：(考試代號, 協議書上的名稱)，空格名稱是「AI學習系統 多益」…
 AI_EXAMS = (('toeic', '多益'), ('ielts', '雅思'), ('toefl', '托福'), ('jlpt', '日檢'), ('topik', '韓檢'), ('basic', '英文零基礎'), ('general', '一般英文'))
 AI_LABEL = 'AI學習系統 '
-AI_START, AI_END = 'AI學習系統開始日', 'AI學習系統結束日'
+AI_START, AI_END = 'AI學習系統開始日', 'AI學習系統結束日'      # 舊版整段共用的使用期間（已簽署的舊協議書還有）
+AI_LANG = {'toeic': '英文', 'ielts': '英文', 'toefl': '英文', 'basic': '英文', 'general': '英文', 'jlpt': '日文', 'topik': '韓文'}
+ai_start = lambda n: f'{AI_LABEL}{n}開始日'      # 每科一列：使用期間、開通程度、開通功能（使用者要求「每科的日期跟開到甚麼程度跟功能」）
+ai_end = lambda n: f'{AI_LABEL}{n}結束日'
+ai_level = lambda n: f'{AI_LABEL}{n}程度'
+ai_feat = lambda n: f'{AI_LABEL}{n}功能'
 AI_MOCK_ROW = {'toeic': '多益模考', 'ielts': '雅思模考', 'toefl': '托福模考', 'jlpt': '日檢模考', 'topik': '韓檢模考'}      # 課程表「AI學習系統模考」的列
 
 
@@ -248,9 +253,11 @@ def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
             put.update({AI_LABEL + names[ex]: '', AI_MOCK_ROW[ex] + ' 權限': ''})
         for ex in plan_exams(plan):
             put.update({AI_LABEL + names[ex]: '1', AI_MOCK_ROW[ex] + ' 權限': '1'})
-    mk = dict(makeup_spans(plan, start, end, langs), **period_labels(start, end, langs), **ai_dates(plan, start, end), **trust_dates(start))
+    mk = dict(makeup_spans(plan, start, end, langs), **period_labels(start, end, langs), **ai_dates(plan, start, end, langs), **trust_dates(start))
     if old and old['id'] != plan['id'] and plan_exams(old) and not plan_exams(plan):
         mk.update({AI_START: '', AI_END: ''})
+    if old and old['id'] != plan['id']:      # 換班別：原班別帶入的各科使用期間清掉（新班別也有的科目下面會重新帶入）
+        mk = dict({f(names[ex]): '' for ex in plan_exams(old) for f in (ai_start, ai_end)}, **mk)
     # 同一個班別重新帶入：工作人員自己改過的補課期間保留（和原本自動算的不一樣＝改過）
     was, now = {}, {f['label']: v.get(f['id']) or '' for f in reversed(fs)}
     if old and old['id'] == plan['id']:
@@ -347,7 +354,7 @@ def period_labels(start, end, langs=None):
 def auto_labels(plan, t):
     """依協議書現在寫的期間，系統會自動帶入的空格（補課期間、各期課程期間）。"""
     langs = {g: (cls.pdate(x['start']), cls.pdate(x['end'])) for g, x in t.get('langs', {}).items()}
-    return dict(makeup_labels(plan, t), **timed_clause(plan, cls.pdate(t['start']), cls.pdate(t['end']), langs), **trust_dates(cls.pdate(t.get('open')) or cls.pdate(t['start'])), **period_labels(cls.pdate(t['start']), cls.pdate(t['end']), langs), **ai_dates(plan, cls.pdate(t['start']), cls.pdate(t['end'])))
+    return dict(makeup_labels(plan, t), **timed_clause(plan, cls.pdate(t['start']), cls.pdate(t['end']), langs), **trust_dates(cls.pdate(t.get('open')) or cls.pdate(t['start'])), **period_labels(cls.pdate(t['start']), cls.pdate(t['end']), langs), **ai_dates(plan, cls.pdate(t['start']), cls.pdate(t['end']), langs))
 
 
 TRUST_START, TRUST_END = '信託開始日（簽約日）', '信託結束日'
@@ -358,9 +365,16 @@ def trust_dates(start):
     return {TRUST_START: start.isoformat(), TRUST_END: (cls.add_months(start, 12) - timedelta(days=1)).isoformat()} if start else {}
 
 
-def ai_dates(plan, start, end):
-    """AI學習系統使用期間：跟著修業期間（班別沒有對應的 AI學習系統科目時不帶）。"""
-    return {AI_START: start.isoformat() if start else '', AI_END: end.isoformat() if end else ''} if plan_exams(plan) else {}
+def ai_dates(plan, start, end, langs=None):
+    """AI學習系統各科的使用期間：跟著修業期間，雙修時跟著那個語言的期間（班別沒有對應的科目時不帶）。"""
+    out, names = {}, dict(AI_EXAMS)
+    iso = lambda d: d.isoformat() if d else ''
+    for ex in plan_exams(plan):
+        a, b = (langs or {}).get(AI_LANG[ex]) or (start, end)
+        out.update({ai_start(names[ex]): iso(a), ai_end(names[ex]): iso(b)})
+    if out:
+        out.update({AI_START: iso(start), AI_END: iso(end)})
+    return out
 
 
 def makeup_labels(plan, t):

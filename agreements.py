@@ -273,9 +273,40 @@ def init_db():
                             v.update({f['id']: put[f['label']] for f in fs if f['label'] in put})
                             c.execute('UPDATE agreements SET data=? WHERE id=?', (pack(data), r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_section_v1', '1')")
+        # 2026-12-26 使用者要求 AI學習系統那一段「要很詳細，每科的日期跟開到甚麼程度跟功能」：範本與尚未簽署的換成每科一列
+        todo5 = []
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_ai_detail_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
+                    body = with_ai_section(r['body'])
+                    if body == r['body']:
+                        continue
+                    c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+                    if table != 'agreements':
+                        continue
+                    try:
+                        d, old_fs, fs = data_of(r), fields_of(r['body']), fields_of(body)
+                        v = d.setdefault('v', {})
+                        was = {f['label']: v.get(f['id']) or '' for f in old_fs}
+                        for k in {f['id'] for f in old_fs} ^ {f['id'] for f in fs}:      # 拿掉的與新加的空格：不留舊內容
+                            v.pop(k, None)
+                        for f in fs:
+                            n = next((n for _k, n in ap.AI_EXAMS if f['label'] in (ap.ai_start(n), ap.ai_end(n))), None)
+                            if n and was.get(ap.AI_LABEL + n):
+                                v[f['id']] = was.get(ap.AI_START if f['label'] == ap.ai_start(n) else ap.AI_END, '')
+                        c.execute('UPDATE agreements SET data=? WHERE id=?', (pack(d), r['id']))
+                        todo5.append(r['id'])
+                    except Exception:
+                        log_err(r['id'])
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_detail_v1', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
+        except Exception:
+            log_err(aid)
+    for aid in todo5:      # AI學習系統每科一列：程度、功能照會開通的內容寫上（交易外做，才不會和其他連線互相鎖住）
+        try:
+            _ai_refill(aid)
         except Exception:
             log_err(aid)
     bad = False
@@ -580,18 +611,91 @@ def with_total(body):
                   lambda m: m.group(1) + SAME_KEYS[m.group(3)] + m.group(2) if m.group(3) in SAME_KEYS else m.group(0), body or '')
 
 
-AI_SECTION = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>使用權限</th><td>開通科目：'
-              + '　'.join(f'[[o:check:{ap.AI_LABEL}{n}]]{n}' for _k, n in ap.AI_EXAMS)
-              + f'<br>使用期間：[[o:date:{ap.AI_START}]]~[[o:date:{ap.AI_END}]]　學員完成簽署後，依上列科目開通 AI學習系統。</td></tr></tbody></table>')
+AI_SECTION = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>開通科目</th><th class="n">使用期間</th><th class="n">開通程度</th><th class="n">開通功能</th></tr>'
+              + ''.join(f'<tr><td>[[o:check:{ap.AI_LABEL}{n}]]{n}</td><td>[[o:date:{ap.ai_start(n)}]]~[[o:date:{ap.ai_end(n)}]]</td>'
+                        f'<td>[[o:area:{ap.ai_level(n)}:11]]</td><td>[[o:area:{ap.ai_feat(n)}:20]]</td></tr>' for _k, n in ap.AI_EXAMS)
+              + '<tr><td colspan="4">學員完成簽署後，依上列科目、期間與內容開通 AI學習系統。</td></tr></tbody></table>')
+_AI_NEW = re.compile(r'<table class="st"><tbody><tr><th class="n">AI學習系統<br>開通科目</th>.*?</table>', re.S)
+_AI_OLD = re.compile(r'<table class="st"><tbody><tr><th class="n">AI學習系統<br>使用權限</th>.*?</table>', re.S)
+
+
+_AI_ROW = re.compile(r'<tr><td><span[^>]*data-t="check"[^>]*data-label="(' + re.escape(ap.AI_LABEL) + r'[^"]*)"[^>]*></span>[^<]*</td>.*?</tr>', re.S)
 
 
 def with_ai_section(body):
-    """課程表下面（約定事項前面）加「AI學習系統使用權限」：各科勾選＋使用期間。已經有的、找不到位置的不動。"""
+    """課程表下面（約定事項前面）加「AI學習系統開通科目」：每科一列（勾選、使用期間、開通程度、開通功能）。
+    舊版（各科勾選＋一組使用期間）換成新版，勾選的空格代號不變；已經是新版的、找不到位置的不動。"""
     body = body or ''
+    if f'data-label="{ap.ai_feat("多益")}"' in body:
+        return body
+    m = _AI_OLD.search(body)
+    if m:
+        keep = {f['label']: x.group(0) for x in FIELD_RE.finditer(m.group(0)) for f in [_of(x)] if f['t'] == 'check'}
+        new = re.sub(r'<span[^>]*data-label="([^"]*)"[^>]*></span>', lambda x: keep.get(x.group(1), x.group(0)), _expand(AI_SECTION))
+        return clean(body[:m.start()] + new + body[m.end():])
     if f'data-label="{ap.AI_LABEL}多益"' in body:
         return body
     new, n = re.subn(r'<p>約定事項[:：]</p>', lambda m: _expand(AI_SECTION) + m.group(0), body, count=1)
     return clean(new) if n else body
+
+
+def ai_texts(e, k):
+    """開通內容 → 協議書上寫的（開通程度, 開通功能）。"""
+    import accounts
+    feats = e.get('features') or []
+    names = [n for _k, n, fs, _d in accounts.OPTIONS[k] if all(f in feats for f in fs)]
+    lv = []
+    if k in accounts.LEVEL_LABELS:
+        lv.append('、'.join(accounts.LEVEL_LABELS[k](n) for n in e['levels']) if e.get('levels') else '全部等級')
+    if any(f.startswith('mock') or f == 'exam' for f in feats):
+        lv.append(f"模考 {len(e['mock_open'])} 回" if isinstance(e.get('mock_open'), list) else '模考全部回數')
+    if k not in accounts.LEVEL_LABELS:
+        lv.insert(0, '不分級')
+    return '；'.join(lv), '、'.join(names)
+
+
+def _ai_refill(aid):
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
+    if not a:
+        return
+    d = data_of(a)
+    put = ai_fill(a, a['body'], dict(d.get('v', {})))
+    if put:
+        with Tx() as c:
+            a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
+            d = data_of(a) if a else {}
+            have = {f['id'] for f in fields_of(a['body'])} if a else set()
+            d.setdefault('v', {}).update({k: x for k, x in put.items() if k in have})
+            if a:
+                c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
+
+
+def ai_fill(a, body, v):
+    """協議書上各科的「開通程度、開通功能」照實際會開通的內容寫（專員調整過的細項，否則依班別預設）；
+    有勾的科目使用期間空白時帶入修業期間，沒勾的那一列清空。回 {空格代號: 新內容}（只有有變的）。"""
+    import accounts
+    fs = fields_of(body)
+    by = {f['label']: f['id'] for f in fs}
+    if ap.ai_feat('多益') not in by:
+        return {}
+    opt = _load(a['ai_opt'])
+    lv = ap.plan_exams(q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))) if a['plan_id'] else {}
+    t = ap.terms(fs, v, _load(a['plan_opt']))
+    out = {}
+    for k, n in ap.AI_EXAMS:
+        on = bool(v.get(by.get(ap.AI_LABEL + n)))
+        e = (opt.get(k) if isinstance(opt.get(k), dict) and opt[k].get('features') else accounts.default_entry(k, lv.get(k))) if on else None
+        level, feat = ai_texts(e, k) if e else ('', '')
+        x = (t.get('langs') or {}).get(ap.AI_LANG[k]) or t
+        put = {ap.ai_level(n): level, ap.ai_feat(n): feat}
+        for lab, d in ((ap.ai_start(n), x['start']), (ap.ai_end(n), x['end'])):
+            if not on:
+                put[lab] = ''
+            elif not v.get(by.get(lab)) and d:
+                put[lab] = d
+        out.update({by[l]: x for l, x in put.items() if l in by and (v.get(by[l]) or '') != x})
+    v.update(out)
+    return out
 
 
 def with_gift_hours(body):
@@ -747,6 +851,10 @@ def render(body, data, mode, live=False):
     live＝尚未簽署：貸款那一段要不要畫叉依現在填的內容；已簽署的照簽署當時記下的（data['x']，以前簽的沒有記＝不畫）。"""
     vals, signs = data.get('v', {}), data.get('s', {})
     body = loan_box(body, no_instal(body, vals) if live else bool(data.get('x')))
+    if mode != 'fill':      # 學生簽署、查看、列印：AI學習系統只列有勾的科目（都沒勾＝整張表照印）
+        on = {f['label'] for f in fields_of(body) if f['t'] == 'check' and f['label'].startswith(ap.AI_LABEL) and vals.get(f['id'])}
+        if on:
+            body = _AI_ROW.sub(lambda m: m.group(0) if m.group(1) in on else '', body)
     e = lambda v: htmllib.escape(str(v), quote=True)
 
     def one(m):
@@ -922,7 +1030,7 @@ def ai_want(a):
             continue
         e = opt.get(k) if isinstance(opt.get(k), dict) and opt[k].get('features') else accounts.default_entry(k, lv.get(k))
         if e:
-            out[k] = dict(e, on=True, open_from=today().isoformat(), course_start=iso_or(by.get(ap.AI_START)), course_end=iso_or(by.get(ap.AI_END)))
+            out[k] = dict(e, on=True, open_from=today().isoformat(), course_start=iso_or(by.get(ap.ai_start(name)) or by.get(ap.AI_START)), course_end=iso_or(by.get(ap.ai_end(name)) or by.get(ap.AI_END)))
     return out
 
 
@@ -1074,6 +1182,7 @@ def _ai_action(a):
             k = next((k for k, n in ap.AI_MOCK_ROW.items() if f['label'] == n + ' 權限'), None)
             if k and (k in access or v.get(f['id'])):
                 v[f['id']] = '1' if k in access and any(x.startswith('mock') or x == 'exam' for x in access[k]['features']) else ''
+        ai_fill(dict(a, ai_opt=json.dumps(access, ensure_ascii=False)), a['body'], v)
         c.execute('UPDATE agreements SET data=?, ai_opt=?, rev=rev+1 WHERE id=?', (pack(data), json.dumps(access, ensure_ascii=False), aid))
     admin.log_action('協議書：設定 AI學習系統開通內容', f"{a['name']}：{'、'.join(names[k] for k in access) or '不開通'}")
     flash('已儲存 AI學習系統開通內容，學生簽署後自動開通', 'ok')
@@ -1447,6 +1556,10 @@ def _plan_action(a, act):
         c.execute('UPDATE agreements SET plan_id=?, plan_opt=? WHERE id=?', (p['id'], json.dumps(opt, ensure_ascii=False), aid))
     admin.log_action('協議書：選擇方案', f"{a['name']}：{p['name']}")
     if act == 'plan':
+        try:
+            _ai_refill(aid)      # AI學習系統各科的程度、功能照新班別寫上
+        except Exception:
+            log_err(aid)
         flash('已將班別、期間與堂數帶入協議書，請核對下方內容，需要時可直接修改', 'ok')
         n = len(ap.periods(start, end or cls.plan_end(start, p['months'], p['days'])))
         if n > ap.PERIOD_MAX:
@@ -1526,6 +1639,11 @@ def agreement_save(aid):
         if signed and 'x' in data:      # 簽署後修改了分期：貸款那一段的畫叉跟著現在的內容
             data['x'] = int(no_instal(body, data['v']))
         moved = {} if signed else _follow_makeup(c, a, body, was, data['v'])
+        if not signed:      # 勾了或取消 AI學習系統科目：那一列的期間、程度、功能跟著帶入或清空
+            try:
+                moved.update(ai_fill(a, body, data['v']))
+            except Exception:
+                log_err(aid)
         diff = [f for f in fields_of(body) if (was.get(f['id']) or '') != (data['v'].get(f['id']) or '')]
         if signed and not diff and body == a['body']:
             return jsonify(ok=True, rev=a['rev'], msg='內容沒有變動')
