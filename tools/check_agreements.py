@@ -495,6 +495,11 @@ check(sign(j5d, '錄入戊四', '0922000057', 'in5d@example.com') and ag.data_of
 pv = ag.clean(ag._expand('<p class="li">●應退還費用予甲方。甲方簽章：[[s:sign:甲方簽章（停辦退費與資料保護）::req]].資料保護：未經甲方書面同意。</p>'))
 pv2 = ag.with_privacy_line(pv)
 check('</span></p><p class="li">●資料保護：未經甲方書面同意。</p>' in pv2 and ids(pv2) == ids(pv) and ag.with_privacy_line(pv2) == pv2 and '.資料保護' not in row(j5d)['body'], '資料保護另起一行，簽名格不變')
+gh = ag.clean(ag._expand('<p>課程內容：[[o:text:贈送課程內容:12:]]([[o:text:贈送課程小時:2:]]小時)/共[[o:text:贈送課程堂數:3:]]堂</p>'))
+gh2 = ag.with_gift_hours(gh)
+lb = [f['label'] for f in ag.fields_of(row(j5c)['body'])]
+check('(1.5小時)/共' in gh2 and [f['label'] for f in ag.fields_of(gh2)] == ['贈送課程內容', '贈送課程堂數'] and ag.clean(gh2) == gh2 and ag.with_gift_hours(gh2) == gh2
+      and '贈送課程小時' not in lb and '贈送課程堂數' in lb and '(1.5小時)/共' in row(j5c)['body'], '贈送課程固定寫 1.5 小時，不是空格')
 pt = ag.clean(ag._expand('<p>[[s:sign:立約書人簽名（甲方）::req]][[s:text:身分證統一編號:9:req,key=id_no]][[s:text:聯絡電話:9:req,key=phone]][[s:text:地址:20:req,key=address]][[s:text:法定代理人地址:20:minor]]</p>'))
 pt2 = ag.with_party_optional(pt)
 rq = {f['label']: f['req'] for f in ag.fields_of(row(j5c)['body'])}
