@@ -410,6 +410,12 @@ check((x['英文修業開始日'], x['英文修業結束日'], x['韓文修業�
       and (x['修業開始日'], x['修業結束日']) == ('2027-01-12', '2028-02-29') and (x['全方位課程 月數'], x['韓文1級 月數']) == ('3', '12'), f"各語言的期間、開課日、月數分開帶入 {x['韓文修業結束日']}")
 h = amy.get(f'{P}/{j5}').get_data(as_text=True)
 check('英文期間' in h and '2027-03-01 ～ 2028-02-29' in h, '將錄入的內容依語言列出')
+check(all(k in x for k in ('英文堂數制每週時數', '韓文堂數制每週堂數', '英文補課期限（月）', '韓文補課期限（月）')) and '堂數制每週時數' not in x and '補課期限（月）' not in x,
+      '雙修：堂數制課程約定每個語言各列一行')
+put(j5, **{'韓文堂數制每週時數': '3'})
+b5 = row(j5)['body']
+act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+check(labels(j5)['韓文堂數制每週時數'] == '3' and ag.with_lang_clause(b5, ['英文', '韓文']) == b5, '同一個班別重新帶入：堂數制課程約定填好的內容不清掉')
 mk5 = (x.get('英文補課開始日'), x.get('英文補課結束日'), x.get('韓文補課開始日'), x.get('韓文補課結束日'))
 check('補課開始日' not in x and mk5[0] == '2027-04-12' and mk5[1] > mk5[0] and mk5[2] == '2028-03-01' and mk5[3] > mk5[2], f'雙修：各語言的補課期間寫在開課日後面並自動帶入 {mk5}')
 who5b = ('錄入戊二', '0922000055', 'in5b@example.com')
@@ -468,6 +474,9 @@ t2 = ag.clean(ag.with_makeup(tp))
 check(t2.count('補課期間：') == 1 and t2.index('data-label="開課日"') < t2.index('補課期間：') and ag.clean(ag.with_makeup(t2)) == t2, '已建立、尚未簽署的協議書：開課日後面補上補課期間，不重複加')
 act(j5, action='plan', plan_id=P1['id'], start='2027-01-01')
 check('韓文修業開始日' not in labels(j5) and '各語言課程' not in row(j5)['body'], '換成單一語言的班別時拿掉各語言那一段')
+x = labels(j5)
+check('堂數制每週時數' in x and '補課期限（月）' in x and '韓文堂數制每週時數' not in x and row(j5)['body'].count('堂數制課程約定') == 1 and '3.堂數制課程約定：每週時數共' in re.sub(r'<span[^>]*></span>', '', row(j5)['body']),
+      '換成單一語言的班別：堂數制課程約定回到一行')
 act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
 act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-08'})
 check(row(j5)['body'].count('data-label="韓文修業開始日"') == 1 and labels(j5)['韓文修業開始日'] == '2027-03-08', '重新帶入不會重複加一段')

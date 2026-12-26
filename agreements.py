@@ -140,6 +140,14 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_mock_v1', '1')")
+        # 2026-12-26 使用者要求「有兩個課程的情況要列兩個」：尚未簽署的雙修協議書，堂數制課程約定改成各語言一行
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_clause_v1'").fetchone():
+            for r in c.execute("SELECT id, body FROM agreements WHERE status='open'").fetchall():
+                langs = [g for g in ap.LANGS if f'data-label="{g}修業開始日"' in (r['body'] or '')]
+                body = clean(with_lang_clause(r['body'], langs)) if langs else r['body']
+                if body != r['body']:
+                    c.execute('UPDATE agreements SET body=?, rev=rev+1 WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_clause_v1', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
@@ -289,7 +297,31 @@ def with_langs(body, names):
                  for g, n in names.items()]
         add = _expand('<p>各語言課程之修業期間及開課日分別約定如下：<br>' + '<br>'.join(lines) + '</p>')
         body = re.sub(r'<p[^>]*>(?:(?!</p>).)*data-label="修業開始日"(?:(?!</p>).)*</p>', lambda m: m.group(0) + add, body, count=1, flags=re.S)
-    return clean(with_makeup(body))
+    return clean(with_makeup(with_lang_clause(body, list(names or {}))))
+
+
+_CLAUSE = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="(?:英文|日文|韓文)?堂數制每週時數"(?:(?!</p>).)*</p>', re.S)
+_CLAUSE_END = '如學員因自行缺課，排課系統顯示未扣課，以便學員安排補課，可於{}完成，逾期恕無法辦理補課。</p>'
+
+
+def with_lang_clause(body, langs):
+    """約定事項「堂數制課程約定」：雙修時每個語言各列一行（2026-12-26 使用者要求「有兩個課程的情況要列兩個」），單一語言是原本的一行。
+    已經是要的樣子就不動（填好的內容才不會被清掉）；範本沒有這一條的不動。"""
+    body = body or ''
+    m = _CLAUSE.search(body)
+    if not m:
+        return body
+    have = [g for g in ap.LANGS if f'data-label="{g}堂數制每週時數"' in m.group(0)]
+    if have == [g for g in ap.LANGS if g in langs]:
+        return body
+    no = re.match(r'<p[^>]*>\s*(\d+\.)?', m.group(0)).group(1) or ''
+    if langs:
+        rows = '<br>'.join(f'{g}課程：每週時數共[[o:text:{g}堂數制每週時數:3:]]小時共[[o:text:{g}堂數制每週堂數:3:]]堂課，補課期限[[o:text:{g}補課期限（月）:3:]]個月。' for g in ap.LANGS if g in langs)
+        new = f'<p class="li">{no}堂數制課程約定：<br>{rows}<br>' + _CLAUSE_END.format('各課程補課期限內')
+    else:
+        new = (f'<p class="li">{no}堂數制課程約定：每週時數共[[o:text:堂數制每週時數:3:]]小時共[[o:text:堂數制每週堂數:3:]]堂課。'
+               + _CLAUSE_END.format('補課期限[[o:text:補課期限（月）:3:]]個月內'))
+    return body[:m.start()] + _expand(new) + body[m.end():]
 
 
 def with_transfer(body):
