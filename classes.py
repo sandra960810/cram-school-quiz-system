@@ -3914,23 +3914,9 @@ def ai_pending_counts():
                 review=_ai_scope_query().filter(accounts.check_filter()).count())
 
 
-@bp.route('/admin/classes/approvals')
-@staff_only
-def learner_approvals():
-    """學員審核開通（2026-12-17 使用者要求「AI學習系統開通也直接融合到學員這裡」）：
-    列出 AI學習系統待校區設定的申請與已開通待檢查的學生，對應的排課選課學員一起列，點選進開通審核頁。"""
-    from accounts import check_filter, course_names, is_unbound, spam_reasons, status_label, unbound_filter, waiting_filter
-    Student = _['Student']
-    counts = ai_pending_counts()
-    tab = request.args.get('tab')
-    if tab not in ('pending', 'unbound', 'review'):
-        tab = 'unbound' if counts['unbound'] and not counts['pending'] else 'pending'
-    s = request.args.get('q', '').strip()
-    qy = _ai_scope_query().filter({'review': check_filter, 'unbound': unbound_filter}.get(tab, waiting_filter)())
-    if s:
-        like = f'%{s}%'
-        qy = qy.filter(Student.name.like(like) | Student.student_no.like(like) | Student.email.like(like) | Student.phone.like(like))
-    sts = qy.order_by(Student.applied_at.desc(), Student.id.desc()).limit(1000).all()
+def approval_items(sts):
+    """審核名單的每一列：學生、報名課程、對應的排課選課學員與使用中的方案（ready＝已有方案，核對後即可開通）。"""
+    from accounts import course_names, is_unbound, spam_reasons, status_label
     linked = {}
     if sts:
         ids = [st.id for st in sts]
@@ -3947,9 +3933,40 @@ def learner_approvals():
         cards = []
         if lr:
             cards = [c['plan_name'] for c in q('SELECT plan_name FROM cards WHERE learner_id=? AND active=1 ORDER BY end_date', (lr['id'],))]
-        items.append(dict(st=st, courses=course_names(st), learner=lr, cards=cards,
+        items.append(dict(st=st, courses=course_names(st), learner=lr, cards=cards, ready=bool(cards),
                           status=status_label(st),
                           spam=bool(spam_reasons(st.name, st.student_no, st.email)) if st.status == 'pending' and not is_unbound(st) else False))
+    return items
+
+
+def waiting_students():
+    """後台首頁「等待開通的學生」：本人已註冊、等校區開通的，已有方案的排前面（照帳號可看的校區）。"""
+    from accounts import waiting_filter
+    Student = _['Student']
+    items = approval_items(_ai_scope_query().filter(waiting_filter()).order_by(Student.applied_at, Student.id).all())
+    return sorted((it for it in items if not it['spam']), key=lambda it: not it['ready'])
+
+
+@bp.route('/admin/classes/approvals')
+@staff_only
+def learner_approvals():
+    """學員審核開通（2026-12-17 使用者要求「AI學習系統開通也直接融合到學員這裡」）：
+    列出 AI學習系統待校區設定的申請與已開通待檢查的學生，對應的排課選課學員一起列，點選進開通審核頁。"""
+    from accounts import check_filter, unbound_filter, waiting_filter
+    Student = _['Student']
+    counts = ai_pending_counts()
+    tab = request.args.get('tab')
+    if tab not in ('pending', 'unbound', 'review'):
+        tab = 'unbound' if counts['unbound'] and not counts['pending'] else 'pending'
+    s = request.args.get('q', '').strip()
+    qy = _ai_scope_query().filter({'review': check_filter, 'unbound': unbound_filter}.get(tab, waiting_filter)())
+    if s:
+        like = f'%{s}%'
+        qy = qy.filter(Student.name.like(like) | Student.student_no.like(like) | Student.email.like(like) | Student.phone.like(like))
+    sts = qy.order_by(Student.applied_at.desc(), Student.id.desc()).limit(1000).all()
+    items = approval_items(sts)
+    if tab == 'pending':
+        items.sort(key=lambda it: not it['ready'])      # 已有方案、可以直接開通的排前面
     return render_template('classes/approvals.html', items=items, tab=tab, s=s, counts=counts,
                            scope=admin.student_campuses(), is_admin=admin.is_admin())
 
