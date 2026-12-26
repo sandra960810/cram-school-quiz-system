@@ -472,6 +472,22 @@ check((kk['分期金額'], kk['分期總金額'], kk['分期期數'], kk['分期
 tt2 = ag.with_total(tt)
 check([f['key'] for f in ag.fields_of(tt2)] == ['total', 'total', ''] and ids(tt2) == ids(tt) and ag.clean(tt2) == tt2 and ag.with_total(tt2) == tt2
       and [f['key'] for f in ag.fields_of(row(j5c)['body']) if f['label'] in ('完成註冊金額', '繳費總金額')] == ['total', 'total'], '完成註冊金額與繳費總金額是同一項資料，填一格另一格自動帶入')
+j5d = make('錄入戊四', '0922000057', 'in5d@example.com')
+h0 = amy.get(f'{P}/{j5d}').get_data(as_text=True)
+put(j5d, **{'現金': '1'})
+h = amy.get(f'{P}/{j5d}').get_data(as_text=True)
+box = h[h.index('<div class="loan xo">'):] if '<div class="loan xo">' in h else ''
+check('loan xo' not in h0 and '<div class="loan">' in h0 and box and box.index('分期繳納') < box.index('貸款機構名稱') < box.index('可歸責於甲方') < box.index('</div>') < box.index('甲方簽章') and '乙方收取費用應開立正式收據' not in box[:box.index('</div>')],
+      '繳費方式還沒填不畫；勾現金、沒有分期：消費貸款那一段（到甲方簽章之前）畫叉，後面的收據、履約保證不畫')
+put(j5d, **{'銀行分期': '1'})
+h = amy.get(f'{P}/{j5d}').get_data(as_text=True)
+check('<div class="loan">' in h and 'loan xo' not in h, '有勾分期就不畫叉')
+put(j5d, **{'銀行分期': ''})
+check(sign(j5d, '錄入戊四', '0922000057', 'in5d@example.com') and ag.data_of(row(j5d)).get('x') == 1 and 'loan xo' in amy.get(f'{P}/{j5d}/print').get_data(as_text=True)
+      and 'loan xo' not in ag.render(row(j5d)['body'], {'v': {}}, 'view'), '簽署時記下有沒有畫叉；以前簽署的（沒有記）不畫')
+pv = ag.clean(ag._expand('<p class="li">●應退還費用予甲方。甲方簽章：[[s:sign:甲方簽章（停辦退費與資料保護）::req]].資料保護：未經甲方書面同意。</p>'))
+pv2 = ag.with_privacy_line(pv)
+check('</span></p><p class="li">●資料保護：未經甲方書面同意。</p>' in pv2 and ids(pv2) == ids(pv) and ag.with_privacy_line(pv2) == pv2 and '.資料保護' not in row(j5d)['body'], '資料保護另起一行，簽名格不變')
 old_mk = ag.clean(ag._expand('<table class="wd"><tbody><tr><th>模擬考試</th><th>次數</th></tr><tr><td>[[o:check:韓檢高級 權限]]</td><td>韓檢高級</td><td>[[o:text:韓檢高級 次數:2:]]次</td></tr>'
                              '<tr><td>[[o:check:模考其他1 權限]]</td><td>[[o:text:模考其他1名稱:4:]]</td><td>[[o:text:模考其他1 次數:2:]]次</td></tr></tbody></table>'))
 new_mk = ag.with_ai_mock(old_mk)

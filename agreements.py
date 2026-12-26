@@ -173,6 +173,14 @@ def init_db():
                         v.update({f['id']: first for f in fs if f['key'] == k and first and not v.get(f['id'])})
                     c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_same_v1', '1')")
+        # 2026-12-26 使用者要求「資料保護那邊要移到下一行」：範本與尚未簽署的，甲方簽章後面的「.資料保護：」另起一行
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_privacy_line_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_privacy_line(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_privacy_line_v1', '1')")
     for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
         try:
             _fill_makeup(aid)
@@ -395,6 +403,12 @@ def with_total(body):
                   lambda m: m.group(1) + SAME_KEYS[m.group(3)] + m.group(2) if m.group(3) in SAME_KEYS else m.group(0), body or '')
 
 
+def with_privacy_line(body):
+    """「甲方簽章：＿.資料保護：…」的資料保護另起一行。"""
+    new, n = re.subn(r'(<span[^>]*data-label="甲方簽章（停辦退費與資料保護）"[^>]*></span>)\s*[.．。]?\s*資料保護：', r'\1</p><p class="li">●資料保護：', body or '', count=1)
+    return clean(new) if n else body
+
+
 MK = '，補課期間：[[o:date:{0}補課開始日]]至[[o:date:{0}補課結束日]]'
 _SPAN = r'<span[^>]*data-label="{}"[^>]*></span>'
 
@@ -469,9 +483,28 @@ def roc(v):
     return f'{d.year - 1911}年{d.month}月{d.day}日' if d else ''
 
 
-def render(body, data, mode):
-    """內文換成畫面。mode：view 唯讀／列印、fill 工作人員填寫、sign 學生填寫。"""
+_P = r'<p[^>]*>(?:(?!</p>).)*</p>'
+_LOAN = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="分期繳納"(?:(?!</p>).)*</p>(?:\s*<p class="li">●(?:(?!</p>).)*</p>)*', re.S)
+
+
+def no_instal(body, v):
+    """沒有辦理分期：繳費方式的分期、收費手續的「分期繳納」都沒勾，而且勾了現金、刷卡、轉帳或一次全部繳納。"""
+    by = {f['label']: f['id'] for f in fields_of(body) if f['t'] == 'check'}
+    on = lambda *ls: any(v.get(by[l]) for l in ls if l in by)
+    return not on('銀行分期', '分期繳納') and on('現金', '刷卡', '轉帳', '一次全部繳納')      # 繳費方式都還沒填時先不畫
+
+
+def loan_box(body, crossed):
+    """消費貸款那一段（分期繳納與後面的 ● 條款，到甲方簽章之前）包成一塊；沒有分期時畫叉
+    （2026-12-26 使用者要求「如果前面沒有跟分期相關，那貸款相關的內容都自動畫叉叉」）。"""
+    return _LOAN.sub(lambda m: f'<div class="loan{" xo" if crossed else ""}">{m.group(0)}</div>', body or '', count=1)
+
+
+def render(body, data, mode, live=False):
+    """內文換成畫面。mode：view 唯讀／列印、fill 工作人員填寫、sign 學生填寫。
+    live＝尚未簽署：貸款那一段要不要畫叉依現在填的內容；已簽署的照簽署當時記下的（data['x']，以前簽的沒有記＝不畫）。"""
     vals, signs = data.get('v', {}), data.get('s', {})
+    body = loan_box(body, no_instal(body, vals) if live else bool(data.get('x')))
     e = lambda v: htmllib.escape(str(v), quote=True)
 
     def one(m):
@@ -876,6 +909,7 @@ def agreement(aid):
                     if f['t'] == 'signdate':
                         d.get('v', {}).pop(f['id'], None)
                 d['s'] = {}
+                d.pop('x', None)
                 c.execute("UPDATE agreements SET status='open', data=?, rev=rev+1, signed_at='', sign_ip='', sign_ua='', digest='', seen_at='', edited_at='', edited_by='' WHERE id=?", (pack(d), aid))
                 msg = '已退回重簽，請將同一個連結再傳給學生（原簽署版本已留存於「已作廢」）'
             elif act == 'link':
@@ -913,7 +947,7 @@ def agreement(aid):
     st['cards'] = [x for x in cls.cards_of(l['id'], include_inactive=True) if x['id'] in st['rec'].get('cards', [])] if l and st['rec'].get('lid') == l['id'] else []
     return _nostore(render_template('classes/agreement.html', a=a, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
                                     plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
-                                    doc=Markup(a['body']) if mode == 'edit' else render(a['body'], data, mode)))
+                                    doc=Markup(a['body']) if mode == 'edit' else render(a['body'], data, mode, live=a['status'] == 'open')))
 
 
 def _flash_record(got):
@@ -1066,6 +1100,8 @@ def agreement_save(aid):
         have = {f['id'] for f in fields_of(body)}
         data['v'] = {k: x for k, x in v.items() if k in have}
         signed = a['status'] == 'signed'
+        if signed and 'x' in data:      # 簽署後修改了分期：貸款那一段的畫叉跟著現在的內容
+            data['x'] = int(no_instal(body, data['v']))
         moved = {} if signed else _follow_makeup(c, a, body, was, data['v'])
         diff = [f for f in fields_of(body) if (was.get(f['id']) or '') != (data['v'].get(f['id']) or '')]
         if signed and not diff and body == a['body']:
@@ -1145,7 +1181,7 @@ def agreement_print(aid):
 
 
 def _print_page(a, back, orig=''):
-    return _nostore(render_template('classes/agreement_print.html', a=a, back=back, orig=orig, status=STATUS, doc=render(a['body'], data_of(a), 'view')))
+    return _nostore(render_template('classes/agreement_print.html', a=a, back=back, orig=orig, status=STATUS, doc=render(a['body'], data_of(a), 'view', live=a['status'] == 'open')))
 
 
 @cls.bp.route('/admin/classes/agreements/template/<int:tid>', methods=['GET', 'POST'])
@@ -1338,7 +1374,7 @@ def sign(token):
         return _print_page(a, url_for('agr.sign', token=token))
     data = data_of(a) if a['status'] == 'open' else {}
     return _nostore(render_template('agreement_sign.html', a=a, mine=mine, visible=student_visible(),
-                                    doc=render(a['body'], data, 'sign') if a['status'] == 'open' else ''))
+                                    doc=render(a['body'], data, 'sign', live=True) if a['status'] == 'open' else ''))
 
 
 def _submit(a):
@@ -1367,6 +1403,7 @@ def _submit(a):
             if f['t'] == 'signdate':
                 v[f['id']] = today().isoformat()
         key = lambda k: next((v[f['id']] for f in fs if f['key'] == k and f['who'] == 's' and v.get(f['id'])), '')
+        data['x'] = int(no_instal(a['body'], v))      # 簽署當時貸款那一段有沒有畫叉
         blob = json.dumps(data, ensure_ascii=False, sort_keys=True)
         c.execute("UPDATE agreements SET status='signed', data=?, minor=?, name=?, phone=?, email=?, signed_at=?, sign_ip=?, sign_ua=?, digest=?, seen_at='' WHERE id=?",
                   (pack(data), int(minor), (key('name') or a['name'])[:50], (key('phone') or a['phone'])[:30], email, now_str(), admin.client_ip(),

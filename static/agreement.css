@@ -30,6 +30,10 @@
 .agr .fi { font: inherit; font-weight: bold; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; background: var(--brand-paper); padding: 2px 6px; margin: 1px 2px; max-width: 100%; box-sizing: border-box; text-indent: 0; vertical-align: middle; }
 .agr input.fi { display: inline-block; width: auto; min-height: 0; }
 .agr input[type=date].fi { width: 9.6em; }
+/* 沒有辦理分期：消費貸款那一段畫叉 */
+.agr .loan.xo { color: var(--muted); -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  background: linear-gradient(to top right, transparent calc(50% - 0.8px), var(--ink) calc(50% - 0.8px), var(--ink) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+              linear-gradient(to bottom right, transparent calc(50% - 0.8px), var(--ink) calc(50% - 0.8px), var(--ink) calc(50% + 0.8px), transparent calc(50% + 0.8px)); }
 .agr select.fi { display: inline-block; width: auto; min-height: 0; padding-right: 4px; }
 .agr textarea.fi { width: 100%; }
 .agr input[type=checkbox].fi { width: 18px; height: 18px; padding: 0; accent-color: var(--ink); }
