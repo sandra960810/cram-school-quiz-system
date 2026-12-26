@@ -763,7 +763,7 @@ def _money(s):
 
 def monthly_values(fs, v):
     """「分期金額」改成月付金時，已填的總金額留在下面的總金額，上面換成月付金；算不出整數月付金的留空。
-    原本就把月付金填在金額格的（乘上期數剛好是完成註冊金額）照留，總金額改成乘出來的。"""
+    原本就把月付金填在金額格的（乘上期數和完成註冊金額差不多，實際常有零頭）照留，總金額改成乘出來的。"""
     f = {x['label']: x['id'] for x in fs}
     top, pay, total, reg = (f.get(k) for k in ('分期月付金', '月付金', '分期總金額', '完成註冊金額'))
     old = v.get(top)
@@ -772,7 +772,7 @@ def monthly_values(fs, v):
             v[top] = v[pay]
         return
     amt, n = _money(old), _money(v.get(f.get('分期期數')))
-    if n > 1 and amt and amt * n == _money(v.get(reg)):
+    if n > 1 and amt and 0.5 <= amt * n / (_money(v.get(reg)) or float('inf')) <= 1.2:
         if pay:
             v[pay] = old
         if total and v.get(total) in (None, '', old):
