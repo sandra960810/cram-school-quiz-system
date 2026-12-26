@@ -1041,6 +1041,11 @@ new = ag.with_lesson_hours(old)
 check(re.sub(r'<span[^>]*></span>', '＿', new) == '<p class="li">3.堂數制課程約定：每週＿堂課，一堂課1.5小時。</p>' and '堂數制每週時數' not in new and ag.with_lesson_hours(new) == new
       and '堂數制每週時數' not in classes.q1('SELECT body FROM agr_templates ORDER BY id')['body'], '堂數制課程約定改成「每週＿堂課，一堂課1.5小時」，每週堂數的空格留著')
 
+print('側邊選單：業務專區')
+sd_ = lambda c, u=P: c.get(u).get_data(as_text=True)
+h_ = sd_(amy); i_ = h_.index('業務專區'); j_ = h_.index('排課選課', i_)
+check(h_.count(f'href="{P}">線上協議書') == 1 and f'sd-link on" href="{P}">線上協議書' in h_[i_:j_] and '業務專區' in sd_(ro) and '業務專區' in sd_(ro, '/admin/') and 'sd-link' in sd_(tea, '/admin/') and '業務專區' not in sd_(tea, '/admin/'),
+      '線上協議書在業務專區，排課選課裡不重複；教師看不到')
 print('請假那一點改成兩點')
 seed_ = classes.q1('SELECT body FROM agr_templates ORDER BY id')['body']
 check('5.補習班時間制或密集班提供請假制度，學員辦理請假期間仍屬在班期間計算' in seed_ and '6.時間制或密集班在課程期間內請假' in seed_ and '7.學員因個人因素申請至其他分校上課' in seed_
