@@ -723,6 +723,20 @@ t0 = ag.clean(ag._expand('<p>甲</p><p>約定事項:</p><p>乙</p>'))
 t1 = ag.with_ai_section(t0)
 check(t1 != t0 and t1.index('AI學習系統') < t1.index('約定事項') and ag.with_ai_section('<p>沒有約定事項</p>') == '<p>沒有約定事項</p>', '舊範本補上這一段；找不到位置的不動')
 
+E = ag._expand
+od = ('<p class="li">3.堂數制課程約定：<br>' + E('英文課程：每週[[o:text:英文堂數制每週堂數:3:]]堂課，一堂課1.5小時，補課期限[[o:text:英文補課期限（月）:3:]]個月（[[o:date:英文補課開始日]]至[[o:date:英文補課結束日]]）。<br>'
+      '韓文課程：每週[[o:text:韓文堂數制每週堂數:3:]]堂課，一堂課1.5小時，補課期限[[o:text:韓文補課期限（月）:3:]]個月。<br>') + ag._CLAUSE_END.format('各課程補課期限內'))
+nd = ag.with_makeup_after(od)
+T = lambda b: re.sub(r'<span[^>]*data-label="([^"]*)"[^>]*></span>', '＿', b)
+check(T(nd) == '<p class="li">3.堂數制課程約定：<br>英文課程：每週＿堂課，一堂課1.5小時。<br>韓文課程：每週＿堂課，一堂課1.5小時。<br>如學員因自行缺課，排課系統顯示未扣課，以便學員安排補課，可於各課程補課期限內完成，逾期恕無法辦理補課。'
+      '<br>英文課程補課期限＿個月（＿至＿）。<br>韓文課程補課期限＿個月。</p>' and [f['id'] for f in ag.fields_of(ag.clean(nd))] and sorted(f['label'] for f in ag.fields_of(nd)) == sorted(f['label'] for f in ag.fields_of(od))
+      and ag.with_makeup_after(nd) == nd and ag.with_lang_clause(nd, ['英文', '韓文']) == nd, f'雙修：補課期限與日期移到「逾期恕無法辦理補課。」後面，空格都留著 {T(nd)[-60:]}')
+j7 = make('補課順序', '0933000007', 'mk7@example.com')
+act(j7, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+b7 = row(j7)['body']
+i7 = b7.index('逾期恕無法辦理補課。')
+check(b7.index('data-label="英文補課期限（月）"') > i7 and b7.index('data-label="韓文補課結束日"') > i7 and b7.index('data-label="韓文堂數制每週堂數"') < i7, '新帶入的雙修協議書也是這個順序')
+check(labels(j7)['英文補課開始日'] == '2027-04-12' and labels(j7)['韓文補課結束日'] > '2028-03-01', '補課期間照樣自動帶入')
 old = '<p class="li">3.堂數制課程約定：每週時數共' + ag._expand('[[o:text:堂數制每週時數:3:]]') + '小時共' + ag._expand('[[o:text:堂數制每週堂數:3:]]') + '堂課。</p>'
 new = ag.with_lesson_hours(old)
 check(re.sub(r'<span[^>]*></span>', '＿', new) == '<p class="li">3.堂數制課程約定：每週＿堂課，一堂課1.5小時。</p>' and '堂數制每週時數' not in new and ag.with_lesson_hours(new) == new

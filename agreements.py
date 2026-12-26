@@ -216,6 +216,13 @@ def init_db():
                     if langs and r['plan_id']:
                         todo2.append(r['id'])
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_lesson_periods_v1', '1')")
+        # 2026-12-26 使用者要求雙修的補課期間「是要接在這個後面」（逾期恕無法辦理補課。）：尚未簽署的雙修協議書搬過去
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_makeup_after_v1'").fetchone():
+            for r in c.execute("SELECT id, body FROM agreements WHERE status='open'").fetchall():
+                body = with_makeup_after(r['body'])
+                if body != r['body']:
+                    c.execute('UPDATE agreements SET body=?, rev=rev+1 WHERE id=?', (clean(body), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_after_v1', '1')")
         # 2026-12-26 使用者要求「權益書裡面要寫入 AI學習系統的部分，根據學員買的課程自動帶入科目」：範本與尚未簽署的加上這一段，
         # 已選班別的依班別勾好科目、帶入使用期間（已簽署的不動，也不會回頭自動開通）
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_ai_section_v1'").fetchone():
@@ -409,12 +416,32 @@ def with_lang_clause(body, langs):
         return body
     no = re.match(r'<p[^>]*>\s*(\d+\.)?', m.group(0)).group(1) or ''
     if langs:
-        rows = '<br>'.join(f'{g}課程：每週[[o:text:{g}堂數制每週堂數:3:]]堂課，一堂課{LESSON_HOURS}小時，補課期限[[o:text:{g}補課期限（月）:3:]]個月。' for g in ap.LANGS if g in langs)
-        new = f'<p class="li">{no}堂數制課程約定：<br>{rows}<br>' + _CLAUSE_END.format('各課程補課期限內')
+        rows = '<br>'.join(f'{g}課程：每週[[o:text:{g}堂數制每週堂數:3:]]堂課，一堂課{LESSON_HOURS}小時。' for g in ap.LANGS if g in langs)
+        # 各課程的補課期限與日期接在「逾期恕無法辦理補課。」後面（2026-12-26 使用者要求「補課期間是要接在這個後面」）
+        tail = ''.join(f'<br>{g}課程補課期限[[o:text:{g}補課期限（月）:3:]]個月。' for g in ap.LANGS if g in langs)
+        new = f'<p class="li">{no}堂數制課程約定：<br>{rows}<br>' + _CLAUSE_END.format('各課程補課期限內').replace('</p>', tail + '</p>')
     else:
         new = (f'<p class="li">{no}堂數制課程約定：每週[[o:text:堂數制每週堂數:3:]]堂課，一堂課{LESSON_HOURS}小時。'
                + _CLAUSE_END.format('補課期限[[o:text:補課期限（月）:3:]]個月內'))
     return body[:m.start()] + _expand(new) + body[m.end():]
+
+
+def with_makeup_after(body):
+    """雙修的堂數制課程約定：各語言那一行後面的「，補課期限＿個月（＿至＿）」移到「逾期恕無法辦理補課。」後面，各課程一行。
+    只換位置，空格代號與填好的內容不變；已經移過的、單一語言的不動。"""
+    body = body or ''
+    m = _CLAUSE.search(body)
+    if not m:
+        return body
+    p, tail = m.group(0), ''
+    for g in ap.LANGS:
+        x = re.search('，補課期限(' + _SPAN.format(g + '補課期限（月）') + '個月(?:（' + _SPAN.format(g + '補課開始日') + '至' + _SPAN.format(g + '補課結束日') + '）)?)。', p)
+        if x:
+            p = p.replace(x.group(0), '。', 1)
+            tail += f'<br>{g}課程補課期限{x.group(1)}。'
+    if not tail or '逾期恕無法辦理補課。' not in p:
+        return body
+    return body[:m.start()] + p.replace('逾期恕無法辦理補課。', '逾期恕無法辦理補課。' + tail, 1) + body[m.end():]
 
 
 LESSON_HOURS = '1.5'      # 堂數制課程約定固定寫「每週＿堂課，一堂課1.5小時」（2026-12-26 使用者要求「改成每周幾堂課一堂課1.5小時」）
