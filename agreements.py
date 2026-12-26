@@ -64,6 +64,9 @@ CREATE INDEX IF NOT EXISTS i_agrf_l ON agr_files (learner_id);
 """
 
 
+GIFT_HOURS = '1.5'      # 贈送課程每堂的時數，協議書上固定寫這個數字（使用者要求「贈課1.5小時要寫死」）
+
+
 def init_db():
     with Tx() as c:
         c.executescript(SCHEMA)
@@ -181,6 +184,14 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_party_opt_v1', '1')")
+        # 2026-12-26 使用者要求「贈課1.5小時要寫死」：範本與尚未簽署的，贈送課程的小時數改成固定文字
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_gift_hours_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_gift_hours(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_gift_hours_v1', '1')")
         # 2026-12-26 使用者要求「資料保護那邊要移到下一行」：範本與尚未簽署的，甲方簽章後面的「.資料保護：」另起一行
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_privacy_line_v1'").fetchone():
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
@@ -409,6 +420,11 @@ def with_total(body):
     """SAME_KEYS 的空格補上 data-key（原本沒有設定的才補）。"""
     return re.sub(r'(<span[^>]*data-key=")("[^>]*data-label="([^"]*)"[^>]*></span>)',
                   lambda m: m.group(1) + SAME_KEYS[m.group(3)] + m.group(2) if m.group(3) in SAME_KEYS else m.group(0), body or '')
+
+
+def with_gift_hours(body):
+    """贈送課程「(＿小時)」的空格換成固定的 1.5。"""
+    return re.sub(r'<span[^>]*data-label="贈送課程小時"[^>]*></span>', GIFT_HOURS, body or '')
 
 
 def with_party_optional(body):
