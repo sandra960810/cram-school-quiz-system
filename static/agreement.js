@@ -95,6 +95,28 @@
             var k = e.target.dataset.key;      // 同一項資料（姓名、手機…）出現在好幾處時一起帶入
             if (k) doc.querySelectorAll('.fi[data-key="' + k + '"]').forEach(function (o) { if (o !== e.target && (!o.value || o._auto)) { o.value = e.target.value; o._auto = true; } });
             e.target._auto = false;
+            if (e.target.dataset.label === '分期方式') {      // 前面選 MOMO 分期：貸款機構名稱帶入 MOMO（自己填過的不動；改選別的就清掉帶入的）
+                doc.querySelectorAll('.fi[data-label="貸款機構名稱"]').forEach(function (o) {
+                    if (e.target.value === 'MOMO分期') { if (!o.value || o._auto) { o.value = 'MOMO'; o._auto = true; } }
+                    else if (o._auto || o.value === 'MOMO') { o.value = ''; o._auto = true; }
+                });
+            }
+            if (['現金', '刷卡', '轉帳', '銀行分期'].indexOf(e.target.dataset.label) >= 0) {      // 收費手續的「一次全部繳納／分期繳納」跟著繳費方式勾選
+                var on = function (l) { var i = doc.querySelector('.fi[data-label="' + l + '"]'); return !!(i && i.checked); };
+                var inst = on('銀行分期'), once = !inst && (on('現金') || on('刷卡') || on('轉帳'));
+                [['分期繳納', inst], ['一次全部繳納', once]].forEach(function (p) {
+                    doc.querySelectorAll('.fi[data-label="' + p[0] + '"]').forEach(function (o) { if (!o._own) o.checked = p[1]; });
+                });
+            }
+            if (e.target.dataset.label === '分期繳納' || e.target.dataset.label === '一次全部繳納') e.target._own = true;      // 自己勾過的不再自動改
+            if (k === 'instalamt' || k === 'instaln') {      // 月付金＝分期金額÷期數（還沒自己填過才帶入）
+                var num = function (key) { var i = doc.querySelector('.fi[data-key="' + key + '"]'); return i ? parseFloat(String(i.value).replace(/[,，\s]/g, '')) : NaN; };
+                var a = num('instalamt'), n = num('instaln');
+                doc.querySelectorAll('.fi[data-key="instalpay"]').forEach(function (o) {
+                    if (o.value && !o._auto) return;
+                    o.value = a > 0 && n > 0 && a % n === 0 ? String(a / n) : ''; o._auto = true;      // 除不盡的留給工作人員照實際金額填
+                });
+            }
         });
         return;
     }
