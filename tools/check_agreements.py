@@ -1093,6 +1093,7 @@ n0 = classes.q1('SELECT COUNT(*) n FROM agreements')['n']
 check(act(c1, action='copy', name='').status_code == 302 and ro.post(f'{P}/{c1}', data=dict(csrf='tok', action='copy', name='丙')).status_code == 403
       and classes.q1('SELECT COUNT(*) n FROM agreements')['n'] == n0, '沒填姓名不複製，唯讀人員不能複製')
 hc = amy.get(f'{P}/{c1}').get_data(as_text=True)
+check(hc.count('data-copy-next aria') == 2 and '兩位學員一起報名' not in hc and 'data-copy-next aria' not in ro.get(f'{P}/{c1}').get_data(as_text=True), '最上面與最下面都有「複製內容給下一位學生」')
 check('value="copy"' in hc and 'data-save-first' in hc and 'value="copy"' not in ro.get(f'{P}/{c1}').get_data(as_text=True), '協議書頁有複製給另一位學員，唯讀人員沒有')
 
 print('連結預覽、簽完直接註冊')
