@@ -649,15 +649,19 @@ def _ai_refill(aid, reset=False):
     if not a:
         return
     d = data_of(a)
-    put = ai_fill(a, a['body'], dict(d.get('v', {})), reset)
-    if put:
+    v = dict(d.get('v', {}))
+    put = ai_fill(a, a['body'], v, reset)
+    got = ai_checked(a['body'], v, _load(a['ai_opt']))      # 模考回數等先在交易外算好
+    if put or (got is not None and got != _load(a['ai_opt'])):
         with Tx() as c:
             a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
             d = data_of(a) if a else {}
             have = {f['id'] for f in fields_of(a['body'])} if a else set()
             d.setdefault('v', {}).update({k: x for k, x in put.items() if k in have})
-            if a:
+            if a and put:
                 c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
+            if a and got is not None:
+                c.execute('UPDATE agreements SET ai_opt=? WHERE id=?', (json.dumps(got, ensure_ascii=False), aid))
 
 
 def _ai_default(a, k, lv):
@@ -666,9 +670,11 @@ def _ai_default(a, k, lv):
     return opt.get(k) if isinstance(opt.get(k), dict) and opt[k].get('features') else accounts.default_entry(k, lv.get(k))
 
 
-def ai_fill(a, body, v, reset=False):
+def ai_fill(a, body, v, reset=False, was=None):
     """協議書上各科的等級、功能勾選與使用期間。剛勾選的科目（功能都還沒勾）或 reset：照專員調整過的細項、否則依班別預設勾好；
-    已經勾過的照協議書上的不動；沒勾的科目那一列清空。有勾的科目使用期間空白時帶入修業期間。回 {空格代號: 新內容}（只有有變的）。"""
+    已經勾過的照協議書上的不動（功能全部取消也不會勾回來；was 是存檔前的內容，用來分辨是不是剛勾的科目）；沒勾的科目那一列清空。
+    有勾的科目使用期間空白時帶入修業期間；日檢、韓檢勾了單字庫或背單字神器卻一級都沒勾時，補上預設的等級（否則學生的單字庫是空的）。
+    回 {空格代號: 新內容}（只有有變的）。"""
     fs = fields_of(body)
     by = {f['label']: f['id'] for f in fs}
     if ap.ai_item('多益', '單字庫') not in by:
@@ -684,15 +690,34 @@ def ai_fill(a, body, v, reset=False):
         if not on:
             put = {l: '' for l in (*feats, *levels, ap.ai_start(n), ap.ai_end(n))}
         else:
-            if reset or not any(v.get(by.get(l)) for l in feats):
+            fresh = not was.get(by.get(ap.AI_LABEL + n)) if was is not None else not any(v.get(by.get(l)) for l in feats)
+            if reset or fresh:
                 e = _ai_default(a, k, lv) or {}
                 has = e.get('features') or []
                 put.update({l: '1' if all(f in has for f in fx) else '' for l, fx in feats.items()})
                 put.update({l: '1' if not e.get('levels') or x in e['levels'] else '' for l, x in levels.items()})
+            elif levels and not any(v.get(by.get(l)) for l in levels) and any(
+                    v.get(by.get(l)) and set(fx) & {'learn', 'vocab_quiz'} for l, fx in feats.items()):
+                import accounts
+                e = accounts.default_entry(k, lv.get(k)) or {}
+                put.update({l: '1' for l, x in levels.items() if not e.get('levels') or x in e['levels']})
             x = (t.get('langs') or {}).get(ap.AI_LANG[k]) or t
             put.update({l: d for l, d in ((ap.ai_start(n), x['start']), (ap.ai_end(n), x['end'])) if d and not v.get(by.get(l))})
         out.update({by[l]: x for l, x in put.items() if l in by and (v.get(by[l]) or '') != x})
     v.update(out)
+    return out
+
+
+def _mock_rounds(k, feats, chosen):
+    """逐回設定過的模考回數跟著協議書上勾的功能：取消的模考拿掉它的回數；新勾的模考（清單裡一回都沒有）補上全部回數，否則開了功能卻 0 回。"""
+    import accounts
+    exam = next((e for e in accounts._['exams'].EXAMS if e['key'] == k), None)
+    tests = accounts._mock_tests(exam) if exam else []
+    out = []
+    for feat in dict.fromkeys(t[1] for t in tests):
+        ids = [x for _l, f, _lv, xs in tests if f == feat for x in xs]
+        if feat in feats:
+            out += [x for x in ids if x in chosen] or ids
     return out
 
 
@@ -709,7 +734,7 @@ def ai_checked(body, v, opt=None):
         e = dict(features=feats, levels=[x for x in ap.AI_LEVELS.get(k, ()) if by.get(ap.ai_item(n, ap.AI_LV_NAME[k](x)))])
         old = (opt or {}).get(k)
         if isinstance(old, dict) and isinstance(old.get('mock_open'), list):
-            e['mock_open'] = old['mock_open']
+            e['mock_open'] = _mock_rounds(k, feats, old['mock_open'])
         if feats:
             out[k] = e
     return out
@@ -1572,6 +1597,8 @@ def _plan_action(a, act):
         if langs and not (act == 'plan' and LANG_P.search(body)):      # 協議書上沒有各語言的欄位（已簽署、或範本沒有修業期間）：另外記著
             opt['langs'] = {g: dict(start=s.isoformat(), end=e.isoformat() if e else '', open='') for g, (s, e) in langs.items()}
         c.execute('UPDATE agreements SET plan_id=?, plan_opt=? WHERE id=?', (p['id'], json.dumps(opt, ensure_ascii=False), aid))
+        if act == 'plan' and a['plan_id'] != p['id']:      # 換成別的班別：舊班別勾的級數、功能不沿用（同班別重新帶入則保留）
+            c.execute("UPDATE agreements SET ai_opt='' WHERE id=?", (aid,))
     admin.log_action('協議書：選擇方案', f"{a['name']}：{p['name']}")
     if act == 'plan':
         try:
@@ -1659,7 +1686,7 @@ def agreement_save(aid):
         moved = {} if signed else _follow_makeup(c, a, body, was, data['v'])
         if not signed:      # 勾了或取消 AI學習系統科目：那一列的期間、程度、功能跟著帶入或清空
             try:
-                moved.update(ai_fill(a, body, data['v']))
+                moved.update(ai_fill(a, body, data['v'], was=was))
                 got = ai_checked(body, data['v'], _load(a['ai_opt']))
                 if got is not None and got != _load(a['ai_opt']):      # 專員調整的細項跟著協議書上勾的（同一份內容只有一個來源）
                     c.execute('UPDATE agreements SET ai_opt=? WHERE id=?', (json.dumps(got, ensure_ascii=False), aid))
