@@ -161,8 +161,7 @@
                                                              'cls.legacy_page', 'cls.legacy_detail', 'cls.legacy_template')),
                           ('cls.learner_approvals', 'check-circle', '學員審核開通', ()),
                           ('cls.learner_new', 'user', '新增學員', ()),
-                          ('cls.makeup_dates', 'calendar', '設定補課日期', ()),
-                          ('cls.agreements', 'file', '線上協議書', ('cls.agreement', 'cls.agreement_template'))]),
+                          ('cls.makeup_dates', 'calendar', '設定補課日期', ())]),
     ('出缺管理', 'check-circle', [('cls.home', 'check-circle', '課程報到', ('cls.roll_call', 'cls.unit_print', 'cls.attendance_query', 'cls.leaves_page')),
                           ('cls.signsheets', 'printer', '實體簽到表', ('cls.sign_edit', 'cls.sign_print')),
                           ('cls.suspensions_page', 'alert', '停課管理', ('cls.breaks',)),
@@ -198,14 +197,22 @@
         {% endif %}{% endfor %}
         </details>
         {% endif %}
+        {# 業務專區（2026-12-26 使用者要求線上協議書從學員管理拉出來）：和打卡區、排課選課同一層，項目少所以固定展開 #}
+        {% set sales_on = ep in ('cls.agreements', 'cls.agreement', 'cls.agreement_template') %}
+        {% if cls_open() and not teacher %}
+        <details class="sd-area" open><summary class="sd-sec">{{ icon('file') }} 業務專區<span class="chev">{{ icon('chevron') }}</span></summary>
+        <a class="sd-link {{ 'on' if sales_on }}" href="{{ url_for('cls.agreements') }}">線上協議書{% if cn.agr %} <span class="tb-badge" title="新收到的協議書">{{ cn.agr }}</span>{% endif %}</a>
+        {% if sales_on %}{% set ns.cur, ns.area = '線上協議書', '業務專區' %}{% endif %}
+        </details>
+        {% endif %}
         {% if cls_open() %}
-        <details class="sd-area" {{ 'open' if nav_tab == 'cls' or teacher }}><summary class="sd-sec">{{ icon('calendar') }} 排課選課{% if cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
+        <details class="sd-area" {{ 'open' if (nav_tab == 'cls' and not sales_on) or teacher }}><summary class="sd-sec">{{ icon('calendar') }} 排課選課{% if cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
         {% for gname, gic, items in cls_groups %}{% set vis = items if not teacher else items|selectattr('0', 'in', teacher_ok)|list %}{% if vis %}
         {% set gcur = namespace(on=false) %}{% for key, ic, label, more in vis %}{% if ep == key or ep in more %}{% set gcur.on = true %}{% set ns.cur, ns.area = label, gname %}{% endif %}{% endfor %}
         <details class="sd-grp {{ 'cur' if gcur.on }}" {{ 'open' if gcur.on or teacher }}>
-            <summary>{{ icon(gic) }} {{ gname }}{% if gname == '出缺管理' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}{% if gname == '學員管理' and cn.ai|default(0) + cn.agr|default(0) and not teacher %} <span class="tb-badge">{{ cn.ai|default(0) + cn.agr|default(0) }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
+            <summary>{{ icon(gic) }} {{ gname }}{% if gname == '出缺管理' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}{% if gname == '學員管理' and cn.ai|default(0) and not teacher %} <span class="tb-badge">{{ cn.ai }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
             <div class="sd-sub">{% for key, ic, label, more in vis %}
-                <a class="sd-link {{ 'on' if ep == key or ep in more }}" href="{{ url_for(key) }}">{{ label }}{% if key == 'cls.home' and cn.leaves %} <span class="tb-badge" title="學員請假待審核">{{ cn.leaves }}</span>{% endif %}{% if key == 'cls.learner_approvals' and cn.ai %} <span class="tb-badge">{{ cn.ai }}</span>{% endif %}{% if key == 'cls.agreements' and cn.agr %} <span class="tb-badge" title="新收到已簽署的協議書">{{ cn.agr }}</span>{% endif %}</a>{% endfor %}</div>
+                <a class="sd-link {{ 'on' if ep == key or ep in more }}" href="{{ url_for(key) }}">{{ label }}{% if key == 'cls.home' and cn.leaves %} <span class="tb-badge" title="學員請假待審核">{{ cn.leaves }}</span>{% endif %}{% if key == 'cls.learner_approvals' and cn.ai %} <span class="tb-badge">{{ cn.ai }}</span>{% endif %}</a>{% endfor %}</div>
         </details>
         {% endif %}{% endfor %}
         </details>
