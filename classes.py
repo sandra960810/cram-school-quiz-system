@@ -179,6 +179,9 @@ CREATE INDEX IF NOT EXISTS i_old_log ON old_logs (learner_id);
 """
 
 
+MOVED_BY = '系統（舊系統搬移）'      # tools/import_brainbox.py 建立的資料
+
+
 def db_path():
     return os.path.join(_['app'].instance_path, 'classes.db')
 
@@ -220,6 +223,11 @@ def init_db():
             c.execute('ALTER TABLE cards ADD COLUMN makeup_end TEXT')
         if 'note' not in cols:
             c.execute("ALTER TABLE cards ADD COLUMN note TEXT DEFAULT ''")
+        # 舊系統搬來的方案先不算補課期間（2026-12-26 使用者要求「移過來的資料只先顯示課程起訖日，補課期間先不算」）：
+        # makeup_off=1＝結束日就是最後一天；工作人員單獨填的補課期限照樣有效。之後要恢復自動計算，把這一欄改回 0 就好
+        if 'makeup_off' not in cols:
+            c.execute('ALTER TABLE cards ADD COLUMN makeup_off INTEGER DEFAULT 0')
+            c.execute('UPDATE cards SET makeup_off=1 WHERE created_by=?', (MOVED_BY,))
         # 算時間的方案停課補課（見 STOP_TIMED_LESSONS）：stop_from＝原本可以不限堂數上課到哪一天，之後到結束日為止共可上 stop_n 堂
         if 'stop_from' not in cols:
             c.execute('ALTER TABLE cards ADD COLUMN stop_from TEXT')
@@ -693,6 +701,7 @@ CARD_BY_TIME = ("by_time(cards.plan_name, (SELECT group_concat(COALESCE(btc.quot
                 "WHERE btc.card_id=cards.id AND COALESCE(btc.lent,0)=0))")
 if TIMED_NO_MAKEUP:
     CARD_MAKEUP = f'CASE WHEN {CARD_BY_TIME}=1 THEN cards.end_date ELSE {CARD_MAKEUP} END'
+CARD_MAKEUP = f'CASE WHEN COALESCE(cards.makeup_off,0)=1 THEN cards.end_date ELSE {CARD_MAKEUP} END'      # 舊系統搬來的先不算
 CARD_UNTIL = 'COALESCE(cards.makeup_end, ' + CARD_MAKEUP + ')'
 
 
@@ -1477,7 +1486,7 @@ def split_card(c, card_id, by=None):
                          card['leave_max'], card['active'], card['created_at'], card['created_by'], card['makeup_end'], card['note'] or '',
                          pools.get(k), (card['gift'] or 0) if ggrp == k else 0, '')).lastrowid
         marks = ','.join('?' * len(subs))
-        c.execute('UPDATE cards SET stop_from=?, stop_n=? WHERE id=?', (card['stop_from'], card['stop_n'], nid))
+        c.execute('UPDATE cards SET stop_from=?, stop_n=?, makeup_off=? WHERE id=?', (card['stop_from'], card['stop_n'], card['makeup_off'] or 0, nid))
         c.execute(f'UPDATE card_subjects SET card_id=? WHERE card_id=? AND subject_id IN ({marks})', (nid, card_id, *subs))
         c.execute(f'UPDATE attendance SET card_id=? WHERE card_id=? AND subject_id IN ({marks})', (nid, card_id, *subs))
         c.execute(f'UPDATE cloud_views SET card_id=? WHERE card_id=? AND subject_id IN ({marks})', (nid, card_id, *subs))
