@@ -2622,17 +2622,17 @@ with classes.Tx() as c:
     _cl = c.execute("INSERT INTO learners (name, created_at) VALUES ('雲端堂數學員','2026-12-01')").lastrowid
     _cs = c.execute("SELECT id FROM subjects WHERE grp='英文' ORDER BY id LIMIT 1").fetchone()['id']
 
-    def _ccard(no, text, quota=10, active=1, end='2099-01-01'):
-        k = c.execute("INSERT INTO cards (learner_id, plan_name, start_date, end_date, active) VALUES (?,'測試方案','2026-01-01',?,?)", (_cl, end, active)).lastrowid
+    def _ccard(no, text, quota=10, active=1, end='2099-01-01', name='測試方案'):
+        k = c.execute("INSERT INTO cards (learner_id, plan_name, start_date, end_date, active) VALUES (?,?,'2026-01-01',?,?)", (_cl, name, end, active)).lastrowid
         c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,?,0)', (k, _cs, quota))
         c.execute("INSERT INTO import_records (learner_id, card_id, origin, legacy_no, raw) VALUES (?,?,'BrainBox',?,?)",
                   (_cl, k, no, json.dumps({'舊系統雲端課程': text}, ensure_ascii=False)))
         return k
     _ck = [_ccard('1', '剩 12 堂'), _ccard('1', '剩 12 堂'), _ccard('2', '未開放（存有 5 堂）'), _ccard('3', '不限'), _ccard('4', '剩 0 堂'),
-           _ccard('5', '剩 8 堂', quota=None), _ccard('6', '剩 8 堂', active=0), _ccard('7', '剩 8 堂', end='2020-01-01'), _ccard('8', '剩 999 堂')]
+           _ccard('5', '剩 8 堂', quota=None), _ccard('6', '剩 8 堂', active=0), _ccard('7', '剩 8 堂', end='2020-01-01'), _ccard('8', '剩 999 堂'), _ccard('9', '剩 462 堂', name='日韓雙語密集班(12M)')]
     _n1, _n2 = icl.run(classes, c, out=lambda *_: None), icl.run(classes, c, out=lambda *_: None)
     _got = [c.execute('SELECT gift_cloud FROM cards WHERE id=?', (k,)).fetchone()[0] or 0 for k in _ck]
-check(_got == [12] + [0] * 8 and _n1['補上'] == 1 and _n1['堂數合計'] == 12, '只補使用中、有剩餘堂數的方案，拆開的不重複給，未開放、不限、停用、過期的不補')
+check(_got == [12] + [0] * 9 and _n1['補上'] == 1 and _n1['堂數合計'] == 12, '只補使用中、有剩餘堂數的方案，拆開的不重複給，未開放、不限、停用、過期的不補')
 check(not _n2['補上'], '重複執行不會再加')
 check(q1("SELECT COUNT(*) n FROM logs WHERE learner_id=? AND kind='堂數調整'", (_cl,))['n'] == 1, '補上的堂數記在學員異動紀錄')
 
