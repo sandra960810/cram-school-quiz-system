@@ -1,0 +1,22 @@
+{# 複製內容給下一位學生的視窗：協議書頁與協議書清單共用。按鈕加 data-copy-next；清單上再加 data-url（那一份的網址）與 data-name。 #}
+{% macro dialog() %}
+    <dialog class="agr-dlg" id="copy" aria-labelledby="copy-h"><h2 id="copy-h">複製內容給下一位學生</h2>
+        <p class="cx-muted"><b data-copy-from></b>班別、期間、堂數、費用、AI學習系統等櫃台填寫的內容照這一份。學生自己填的資料、簽名與收據編號不會複製；複製後兩份各自獨立，各有自己的簽署連結。</p>
+        <form method="post" data-save-first><input type="hidden" name="csrf" value="{{ admin_csrf }}">
+            <label>姓名（必填）<input type="text" name="name" required maxlength="50" autofocus></label>
+            <label>學號<input type="text" name="student_no" maxlength="30"></label>
+            <label>手機<input type="text" name="phone" maxlength="30" inputmode="tel"></label>
+            <label>電子郵件（登入帳號）<input name="email" type="email" maxlength="120"></label>
+            <div class="agr-dlg-b"><button type="button" class="cx-btn" data-close>取消</button><button class="cx-btn go" name="action" value="copy">複製給這位學生</button></div></form></dialog>
+    <script>(function () {
+        var d = document.getElementById('copy'), f = d.querySelector('form');
+        document.querySelectorAll('[data-copy-next]').forEach(function (b) { b.addEventListener('click', function () {
+            if (b.dataset.url && f.getAttribute('action') !== b.dataset.url) {      // 清單：換成那一列的協議書，不留上一列填的字
+                f.reset(); f.setAttribute('action', b.dataset.url);
+                d.querySelector('[data-copy-from]').textContent = '複製自：' + b.dataset.name + '。';
+            }
+            if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+        }); });
+        d.querySelector('[data-close]').addEventListener('click', function () { if (d.close) d.close(); else d.removeAttribute('open'); });
+    })();</script>
+{% endmacro %}
