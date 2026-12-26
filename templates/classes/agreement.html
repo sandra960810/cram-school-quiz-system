@@ -98,6 +98,14 @@
     {% endif %}
     <div class="agr agr-{{ mode }}" id="agr" data-mode="{{ mode }}" data-rev="{{ a.rev }}"{% if mode == 'fill' and a.status == 'open' %} data-auto="1"{% endif %} data-csrf="{{ admin_csrf }}" data-types='{{ types|tojson }}' data-save="{{ url_for('cls.agreement_save', aid=a.id) }}" {% if mode == 'edit' %}contenteditable="true" spellcheck="false"{% endif %}>{{ doc }}</div>
     {% if not ro and a.status != 'void' %}
+    <details class="cx-card" id="copy"><summary style="cursor:pointer;font-weight:700">兩位學員一起報名？複製一份給另一位學員</summary>
+        <p class="cx-muted" style="margin:8px 0">班別、期間、堂數、費用、AI學習系統等櫃台填寫的內容照這一份；姓名、學號請填另一位的。學生自己填的資料、簽名與收據編號不會複製，另一位有自己的簽署連結。複製後兩份各自獨立，請先確認這一份的內容再複製。</p>
+        <form method="post" data-save-first style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">{{ m.csrf() }}
+            <label>姓名（必填）<br><input name="name" required maxlength="50" style="width:150px"></label>
+            <label>學號<br><input name="student_no" maxlength="30" style="width:130px"></label>
+            <label>手機<br><input name="phone" maxlength="30" inputmode="tel" style="width:140px"></label>
+            <label>電子郵件<br><input name="email" type="email" maxlength="120" style="width:210px"></label>
+            <button class="cx-btn go" name="action" value="copy">複製給這位學員</button></form></details>
     <div class="cx-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><form method="post" style="display:contents">{{ m.csrf() }}
         {% if a.status == 'signed' %}<button class="cx-btn" name="action" value="reopen" onclick="return confirm('退回重簽？學生需重新簽名，原簽署版本會留存')">退回重簽</button>{% endif %}
         <button class="cx-btn danger" name="action" value="void" onclick="return confirm('作廢此協議書？作廢後連結不能再使用')">作廢</button></form>
