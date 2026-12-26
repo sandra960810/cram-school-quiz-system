@@ -642,7 +642,7 @@ check('我的線上教室' in h and 'https://zoom.us/j/9988776655' in h and '998
 check('上課連結尚未提供' in h, '尚未設定連結的線上課提示櫃台設定後顯示')
 print('學生看月課表（2026-12-21 使用者要求「學生也要可以看到這張表，但不能看到會議密碼」）')
 check(f'/classes/{st_id}/month' in h, '學生課程頁有「本月月課表」入口')
-_r = stu.get(f'/classes/{st_id}/month')
+_r = stu.get(f'/classes/{st_id}/month/print')
 _h = body(_r)
 check(_r.status_code == 200 and '月課表' in _h and q1('SELECT name FROM courses WHERE id=?', (c_read2,))['name'] in _h, '學生打得開所屬校區的月課表')
 check('998 877 6655' not in _h and '密碼' not in _h and 'zoom.us' not in _h and '線上會議室' not in _h, '學生的月課表沒有會議 ID、密碼與上課連結')
@@ -650,6 +650,28 @@ check('window.print(); }, 300)' not in _h, '學生打開月課表不會自動跳
 check('998 877 6655' in body(amy.get('/admin/classes/month?branch=台北站前校')), '工作人員的月課表畫面照舊看得到會議 ID 與密碼')
 check('998 877 6655' not in body(amy.get('/admin/classes/month?branch=台北站前校&print=1')), '工作人員列印的月課表不印會議 ID 與密碼')
 check(app.test_client().get(f'/classes/{st_id}/month').status_code == 302, '沒登入不能看學生的月課表')
+print('學生端月課表分頁（2026-12-26 使用者要求「讓學員可以篩選校區跟課程」）')
+_mon = lambda **a: stu.get(f'/classes/{st_id}/month', query_string=a)
+_h = body(_mon())
+_c2 = q1('SELECT name, subject_id FROM courses WHERE id=?', (c_read2,))
+_row = lambda name: f'<td class="nm">{name}'
+check('value="台北站前校" selected' in _h and _row(_c2['name']) in _h and '已選</span>' in _h, '預設所屬校區，已選的課標「已選」')
+check(all(f'value="{b["name"]}"' in _h for b in classes.branches()) and 'value="線上"' in _h, '可以選每個校區與線上課')
+check(f'href="/classes/{st_id}/month"' in body(stu.get(f'/classes/{st_id}/pick')), '選課系統頁的分頁列有「月課表」')
+_sec = classes.month_sheet('台北站前校', (T.year, T.month))
+_other = next(r['co']['name'] for x in _sec for r in x['rows'] if r['co']['subject_id'] != _c2['subject_id'])
+_h = body(_mon(s=_c2['subject_id']))
+check(_row(_c2['name']) in _h and _row(_other) not in _h, '篩選課程：只列那一科')
+_h = body(_mon(s='g:韓文'))
+check('value="g:韓文" selected' in _h and _row(_c2['name']) not in _h, '篩選課程：可以選整個語言')
+_ob = next(b['name'] for b in classes.branches() if b['name'] != '台北站前校' and classes.month_sheet(b['name'], (T.year, T.month)))
+_h = body(_mon(branch=_ob))
+check(f'value="{_ob}" selected' in _h and _row(classes.month_sheet(_ob, (T.year, T.month))[0]['rows'][0]['co']['name']) in _h.replace('&amp;', '&'), '可以看其他校區的課表')
+check(_mon(branch='沒有這個校區').status_code == 404 and _mon(s='abc').status_code == 200 and _mon(s='²').status_code == 200 and _mon(month='x').status_code == 200, '網址亂填不會出錯')
+_hs = ''.join(body(stu.get(f'/classes/{st_id}/month{p}', query_string={'branch': b})) for p in ('', '/print') for b in ('台北站前校', '線上'))
+check('998 877 6655' not in _hs and '密碼' not in _hs and 'zoom.us' not in _hs, '各校區與線上的月課表都沒有會議 ID、密碼與上課連結')
+_h = body(stu.get(f'/classes/{st_id}/month/print', query_string={'branch': _ob, 's': 'g:英文'}))
+check(f'{_ob} ' in _h and '（英文）' in _h, 'A4 版沿用選的校區與課程')
 check('尚未設定上課連結' in body(amy.get(f'/admin/classes/course/{c_conv}')), '後台課程頁提醒線上課尚未設定上課連結')
 print('課堂資訊（學生從課表點進去）')
 check(f'/classes/{st_id}/course/{c_read2}' in h, '課表與線上教室的課程可以點進課堂資訊')
@@ -1157,7 +1179,7 @@ r = ''.join(body(amy.get(f"/admin/classes/cloud?series={x['series_id']}")) for x
 check('開場白' in r and '上傳的影片' in r and '雲端課程' in r, '後台列出影片，分頁有「雲端課程」')
 check(amy.get(f"/admin/classes/cloud/{v2['id']}/file").status_code == 200, '工作人員可以預覽上傳的影片')
 r = stu.get(f'/classes/{st_id}/cloud')
-check(r.status_code == 200 and '開場白' in body(r) and '未包含雲端課程' not in body(r), '方案沒有勾「可看雲端課程」也看得到影片清單')
+check(r.status_code == 200 and '開場白' in body(r) and '未包含雲端課程' not in body(r), '方案沒有勾「可看雲端課程」也看得到方案買的科目')
 check(stu.get(f"/classes/{st_id}/cloud/{v1['id']}").status_code == 200, '方案沒有勾「可看雲端課程」也能開影片頁（觀看時扣堂）')
 # 依檔名判斷科目與第幾回
 subs_ = [dict(id=1, name='N4 進階一'), dict(id=2, name='N4 進階二'), dict(id=3, name='TOEIC Listening')]
@@ -1316,8 +1338,38 @@ _nm = [n for n in re.findall(r'<b class="lb-t" title="([^"]*)"', _lb) if '課.pd
 check(list(dict.fromkeys(n.split(' 第')[0] for n in _nm)) == _want and _nm[:2] == ['日語發音 第2課.pdf', '日語發音 第10課.pdf'], '講義庫：和課程同樣順序，同一門課放一起，第 2 單元在第 10 單元前面')
 check(all(x in _lb for x in ('data-f="cat"', 'data-f="lv"', 'data-f="tch"', 'data-f="co"', 'data-f="ext"')) and 'data-f="co"' not in _hm
       and '<option>Hiroshi</option>' in _hm and '<option>Hiroshi老師</option>' not in _hm and '日文 N3' in _hm, '可依分類、程度、老師篩選，講義庫多課程、檔案種類；同一位老師只列一次')
-_st = [t for t in re.findall(r'<b class="cc-t">([^<]*)', body(stu.get(f'/classes/{st_id}/cloud'))) if t in _want]
+_st = [t for t in re.findall(r'<b class="cc-t">([^<]*)', body(anon.get('/classes/1/cloud'))) if t in _want]
 check(list(dict.fromkeys(_st)) == _want, '學生端課程卡片也是同樣順序')
+# 只看得到方案買的科目與級數（2026-12-26 使用者要求：只買韓文 1、2 級的學生只能看到韓文 1、2 級的影片）
+with classes.Tx() as c:
+    _k = {n: c.execute('SELECT id FROM subjects WHERE name=?', (n,)).fetchone()['id'] for n in ('韓語發音', '韓文初級班(1級)', '韓文初級班(2級)', '韓文中級班(3級)')}
+    _kid = {}
+    for _n, _s in _k.items():
+        _kser = c.execute("INSERT INTO cloud_series (subject_id, title, teacher) VALUES (?,?,'Hiroshi')", (_s, '級數測試' + _n)).lastrowid
+        _kid[_n] = (_kser, c.execute("INSERT INTO cloud_videos (subject_id, ep, title, kind, url, series_id) VALUES (?,1,'排序','link','https://youtu.be/zyxwvutsrqp',?)", (_s, _kser)).lastrowid)
+    _kl = c.execute("INSERT INTO learners (name, status, student_id, created_at) VALUES ('韓文測試', 'active', ?, ?)", (-st_id, classes.now_str())).lastrowid
+    _kc = c.execute("INSERT INTO cards (learner_id, plan_name, start_date, end_date, active) VALUES (?, 'KOR1+2級*', ?, ?, 1)",
+                    (_kl, T.isoformat(), (T + timedelta(days=90)).isoformat())).lastrowid
+    for _n in ('韓語發音', '韓文初級班(1級)', '韓文初級班(2級)'):
+        c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,42,0)', (_kc, _k[_n]))
+check(classes.cloud_subjects_for(_kl) == {_k['韓語發音'], _k['韓文初級班(1級)'], _k['韓文初級班(2級)']}, '買韓文 1、2 級：雲端課程範圍只有韓語發音、1 級、2 級')
+_mine = q1('SELECT id FROM learners WHERE student_id=?', (st_id,))['id']
+with classes.Tx() as c:      # 暫時把登入中的學生換成這位只買韓文 1、2 級的學員，實際開網頁檢查
+    c.execute('UPDATE learners SET student_id=NULL WHERE id=?', (_mine,))
+    c.execute('UPDATE learners SET student_id=? WHERE id=?', (st_id, _kl))
+_kt = re.findall(r'<b class="cc-t">([^<]*)', body(stu.get(f'/classes/{st_id}/cloud')))
+check(sorted(_kt) == sorted('級數測試' + n for n in ('韓語發音', '韓文初級班(1級)', '韓文初級班(2級)')), '學生頁只列韓語發音、1 級、2 級，沒有 3 級、日文、英文' + str(_kt))
+check(all(stu.get(f'/classes/{st_id}/cloud/c/{_kid[n][0]}').status_code == stu.get(f'/classes/{st_id}/cloud/{_kid[n][1]}').status_code == want
+          for n, want in (('韓文初級班(1級)', 200), ('韓文初級班(2級)', 200), ('韓文中級班(3級)', 404))), '沒買的級數直接輸入網址也打不開')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET active=0 WHERE id=?', (_kc,))
+_b = body(stu.get(f'/classes/{st_id}/cloud'))
+check('class="cc-card"' not in _b and '未包含雲端課程' in _b, '沒有有效方案：不列課程並說明')
+with classes.Tx() as c:
+    c.execute('DELETE FROM card_subjects WHERE card_id=?', (_kc,))
+    c.execute('DELETE FROM cards WHERE id=?', (_kc,))
+    c.execute('DELETE FROM learners WHERE id=?', (_kl,))
+    c.execute('UPDATE learners SET student_id=? WHERE id=?', (st_id, _mine))
 with classes.Tx() as c:
     c.execute("DELETE FROM cloud_handouts WHERE file='x.pdf'")
     c.execute("DELETE FROM cloud_videos WHERE title='排序'")
@@ -2306,6 +2358,39 @@ amy.post('/admin/classes/settings', data=dict(csrf='tok-amy', kind='open', actio
 check(_em.lower() in classes.beta_emails(), '只有擁有者能改搶先試用名單')
 boss.post('/admin/classes/settings', data=dict(csrf='tok-boss', kind='open', action='beta_remove', email=_em))
 check(stu.get(f'/classes/{st_id}').status_code == 404, '移出搶先試用後又看不到')
+
+print('雅思口說線上一對一')
+_sp = q1('SELECT * FROM plans WHERE name=?', (classes.SPEAKING_PLAN,))
+_ss = q1('SELECT * FROM subjects WHERE name=?', (classes.SPEAKING_GRP,))
+check(_sp and _sp['grp'] == classes.SPEAKING_GRP and _sp['active'] and '20 分鐘' in _sp['name'], '方案已建立、自成一個分類')
+_m = body(boss.get('/admin/classes/plans'))
+check(f'<b>{classes.SPEAKING_GRP}</b>' in _m and _m.index('<b>雙修／多科</b>') < _m.index(f'<b>{classes.SPEAKING_GRP}</b>') < _m.index('<b>贈課</b>'),
+      '方案頁有獨立卡片，排在雙修／多科之後')
+check(classes.SPEAKING_PLAN in body(boss.get('/admin/classes/plans', query_string=dict(grp=classes.SPEAKING_GRP))), '點進卡片看得到方案')
+check(f'data-g="{classes.SPEAKING_GRP}"' in body(boss.get('/admin/classes/learner/new')), '新增學員可以選雅思口說線上一對一')
+_eng = {r['id'] for r in q("SELECT id FROM subjects WHERE grp='英文'")}
+check(_ss['id'] not in classes.english_ids('TE全方位96堂', _eng) and not classes.english_ids(_sp['name'], {_ss['id']}),
+      '英文方案不能互選一對一，一對一方案也不能上英文課')
+with classes.Tx() as _c:
+    _l1 = _c.execute("INSERT INTO learners (name, status, created_at) VALUES ('一對一測試', 'active', ?)", (classes.now_str(),)).lastrowid
+    _k = classes.give_plan(_c, _l1, _sp['id'], T)
+    check(classes.usable_card(_c, _l1, _ss['id'], T, 1) == (_k, False) and classes.usable_card(_c, _l1, _ss['id'], T, 2)[0] is None,
+          '給學員後可扣 1 堂，超過就擋下')
+    check(classes.usable_card(_c, _l1, min(_eng), T, 1)[0] is None, '一對一方案不能拿去上英文課')
+    _c.execute('UPDATE plans SET name=? WHERE id=?', ('改名測試', _sp['id']))
+    classes.add_speaking_plan(_c)
+    check(not _c.execute('SELECT 1 FROM plans WHERE name=?', (classes.SPEAKING_PLAN,)).fetchone(), '後台改名後不會又被加回來')
+    _og, _op = classes.SPEAKING_OLD
+    _c.execute('UPDATE plans SET name=?, grp=? WHERE id=?', (_op, _og, _sp['id']))
+    _c.execute('UPDATE subjects SET name=?, grp=? WHERE id=?', (_og, _og, _ss['id']))
+    _c.execute('UPDATE cards SET plan_name=? WHERE id=?', (_op, _k))
+    _c.execute("DELETE FROM settings WHERE key='speaking_1on1_v2'")
+    classes.add_speaking_plan(_c)
+    _p = _c.execute('SELECT name, grp FROM plans WHERE grp IN (?,?)', (_og, classes.SPEAKING_GRP)).fetchall()
+    check([tuple(x) for x in _p] == [(classes.SPEAKING_PLAN, classes.SPEAKING_GRP)]
+          and tuple(_c.execute('SELECT name, grp FROM subjects WHERE id=?', (_ss['id'],)).fetchone()) == (classes.SPEAKING_GRP,) * 2
+          and _c.execute('SELECT plan_name FROM cards WHERE id=?', (_k,)).fetchone()[0] == classes.SPEAKING_PLAN,
+          '已用舊名稱建立的科目、方案、方案卡改成有「雅思」的名稱，不會多出一筆')
 
 print('異動紀錄分類')
 check([n for _k, n, _s in classes.LOG_CATS][:7] == ['扣堂', '堂數調整', '方案', '補課', '資料異動', '狀態變更', '課程異動'], '前七類照舊系統的名稱與順序')

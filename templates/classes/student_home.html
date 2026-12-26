@@ -114,7 +114,7 @@
     {% if branch %}
     {# 校區課表（2026-12-16 使用者要求「學生也要可以看課表，哪個校區就只能看哪個校區的」）：只列學員所屬校區有實體上課的課程 #}
     <section class="cx-card sa-pane" id="campus">
-        <h2>{{ icon('calendar') }} {{ branch }}課表 <span class="r"><a class="cx-btn sm" href="{{ url_for('cls.my_month_print', student_id=student.id) }}">{{ icon('calendar') }} 本月月課表</a></span></h2>
+        <h2>{{ icon('calendar') }} {{ branch }}課表 <span class="r"><a class="cx-btn sm" href="{{ url_for('cls.my_month', student_id=student.id) }}">{{ icon('calendar') }} 本月月課表</a></span></h2>
         <div class="cs-note">{{ branch }}每週開設的課程（含同步線上的課）。已選的課標示「已選」，要加選或退選請到「選課系統」。</div>
         {% set cns = namespace(any=False) %}
         {% for i in range(7) %}{% if campus_days[i] %}{% set cns.any = True %}

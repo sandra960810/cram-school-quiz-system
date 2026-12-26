@@ -5,14 +5,31 @@
     var msg = document.getElementById('agr-msg'), save = document.getElementById('agr-save'), dirty = false, saving = null;
 
     function say(t, bad) { if (msg) { msg.textContent = t; msg.classList.toggle('bad', !!bad); } }
-    function touch() { dirty = true; say('尚未儲存'); }
+    // 填寫尚未簽署的協議書：停下來幾秒就自動儲存（使用者要求）；已簽署的與修改內文要自己按儲存，才不會一直產生修改紀錄
+    var AUTO = doc.dataset.auto === '1', timer = null;
+    function auto() { if (saving) return saving.then(function () { if (dirty) auto(); }); if (dirty) store(); }
+    function touch() { dirty = true; say(AUTO ? '尚未儲存，稍後自動儲存' : '尚未儲存'); if (AUTO) { clearTimeout(timer); timer = setTimeout(auto, 2500); } }
+    // 還沒存就離開頁面：送出最後一次（頁面關掉也送得出去）
+    window.addEventListener('pagehide', function () {
+        if (!AUTO || !dirty || !navigator.sendBeacon) return;
+        var fd = new FormData(); fd.append('csrf', doc.dataset.csrf); fd.append('payload', JSON.stringify(payload()));
+        if (navigator.sendBeacon(doc.dataset.save, fd)) dirty = false;
+    });
     window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
+    function shown() {
+        var v = {};
+        doc.querySelectorAll('.fi').forEach(function (i) { v[i.dataset.f] = i.type === 'checkbox' ? (i.checked ? '1' : '') : i.value; });
+        return v;
+    }
+    var base = mode === 'fill' ? shown() : {}, sent = null;      // base：伺服器上已有的內容（載入時與每次存好後）
     function payload() {
         if (mode === 'fill') {
-            var v = {};
-            doc.querySelectorAll('.fi').forEach(function (i) { v[i.dataset.f] = i.type === 'checkbox' ? (i.checked ? '1' : '') : i.value; });
-            return {rev: rev, values: v};
+            // 只送這個頁面改過的空格：頁面開著時系統更新或別人改過的其他空格，不會被畫面上的舊內容蓋回去
+            var v = {}, now = shown();
+            Object.keys(now).forEach(function (k) { if (now[k] !== (base[k] || '')) v[k] = now[k]; });
+            sent = now;
+            return {rev: rev, values: v, changed: 1};
         }
         var c = doc.cloneNode(true);
         c.querySelectorAll('span.f').forEach(function (f) { f.textContent = ''; });
@@ -27,11 +44,20 @@
         var fd = new FormData(); fd.append('csrf', doc.dataset.csrf); fd.append('payload', JSON.stringify(payload()));
         dirty = false; say('儲存中…');
         saving = fetch(doc.dataset.save, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function (r) {
+            // 網站正在更新重啟（502、503）當成暫時連不上：不要叫使用者重新整理，自動儲存會再試
+            if (r.status >= 502 && r.status <= 504) return {ok: false, net: true, msg: AUTO ? '網站更新中，尚未儲存，稍後會自動再存一次' : '網站更新中，尚未儲存，請稍候一分鐘再按儲存，不要重新整理'};
             return r.json().catch(function () { return {ok: false, msg: '儲存失敗，請重新整理頁面（登入可能已過期）'}; });
-        }).catch(function () { return {ok: false, msg: '網路中斷，尚未儲存，請再試一次'}; }).then(function (d) {
+        }).catch(function () { return {ok: false, net: true, msg: AUTO ? '網路中斷，尚未儲存，連上後會自動再存一次' : '網路中斷，尚未儲存，請再試一次'}; }).then(function (d) {
             saving = null;
-            if (!d.ok) { dirty = true; say(d.msg, true); return false; }
-            rev = d.rev; if (!dirty) say(d.msg || '已儲存'); refresh(); return true;
+            if (!d.ok) {
+                dirty = true; say(d.msg, true);
+                if (AUTO && d.net) { clearTimeout(timer); timer = setTimeout(auto, 5000); }     // 斷線或網站正在更新：過幾秒自動再試
+                return false;
+            }
+            rev = d.rev; if (sent) { base = sent; sent = null; } if (!dirty) say(d.msg || (AUTO ? '已自動儲存 ' + new Date().toTimeString().slice(0, 5) : '已儲存'));
+            // 伺服器跟著期間重新帶入的空格（補課期間）：畫面一起更新，下次儲存才不會把舊的送回去
+            Object.keys(d.set || {}).forEach(function (k) { doc.querySelectorAll('.fi').forEach(function (i) { if (i.dataset.f === k) { if (i.type === 'checkbox') i.checked = !!d.set[k]; else i.value = d.set[k]; base[k] = d.set[k]; } }); });
+            refresh(); return true;
         });
         return saving;
     }
@@ -46,7 +72,20 @@
         }).catch(function () {});
     }
     var pf = document.getElementById('plan-f');      // 換班別時結束日重新依班別計算
-    if (pf && pf.elements.end) pf.elements.plan_id.addEventListener('change', function () { pf.elements.end.value = ''; });
+    if (pf) {
+        // 雙修（班別含兩種以上語言）：各語言分開填開始日、結束日
+        var pick = pf.elements.plan_id, langs = function () {
+            var o = pick.selectedOptions[0], names = JSON.parse(o && o.dataset.langs || '{}'), dual = false;
+            pf.querySelectorAll('.agr-lang').forEach(function (b) {
+                var n = names[b.dataset.lang], on = !!n;
+                b.hidden = b.disabled = !on; dual = dual || on;
+                b.querySelector('legend span').textContent = on && n.indexOf(b.dataset.lang) < 0 ? '・' + n : '';
+            });
+            pf.querySelectorAll('.one').forEach(function (l) { l.hidden = dual; l.querySelector('input').disabled = dual; });
+        };
+        pick.addEventListener('change', function () { pf.querySelectorAll('[name^="end"], [name^="lessons"]').forEach(function (i) { i.value = ''; }); langs(); });
+        langs();
+    }
     // 換頁、列印、複製連結之前先存檔，學生看到的才是最新內容
     document.querySelectorAll('form[data-save-first]').forEach(function (f) {      // 選班別會整頁重新載入：先存好填到一半的內容
         f.addEventListener('submit', function (e) {
@@ -67,18 +106,59 @@
     if (cp) cp.addEventListener('click', function () {
         var i = document.getElementById('agr-url'), t = cp.lastChild;
         function done(ok) { t.textContent = ok ? ' 已複製' : ' 請手動複製'; setTimeout(function () { t.textContent = ' 複製連結'; }, 2500); }
-        i.select();
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(i.value).then(function () { done(true); }, function () { done(document.execCommand('copy')); });
-        else done(document.execCommand('copy'));
+        var all = cp.dataset.text + '\n' + i.value;      // 姓名＋說明文字＋連結一起複製，貼到 LINE 就看得到
+        function old() {
+            var x = document.createElement('textarea'); x.value = all; x.style.cssText = 'position:fixed;top:0;opacity:0';
+            document.body.appendChild(x); x.select(); var ok = document.execCommand('copy'); x.remove(); i.select(); done(ok);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(all).then(function () { done(true); }, old);
+        else old();
         if (dirty) store();
     });
 
     if (mode === 'fill') {
+        // 重新開啟時：同一項資料的幾格內容相同＝還是帶入的，之後改其中一格另一格照樣跟著變
+        var same = {};
+        doc.querySelectorAll('.fi[data-key]').forEach(function (i) { if (i.dataset.key && i.type !== 'checkbox') (same[i.dataset.key] = same[i.dataset.key] || []).push(i); });
+        Object.keys(same).forEach(function (k) {
+            var g = same[k];
+            if (g.length > 1 && g[0].value && g.every(function (i) { return i.value === g[0].value; })) g.forEach(function (i) { i._auto = true; });
+        });
+        var instalTotal = function () {
+            var num = function (key) { var i = doc.querySelector('.fi[data-key="' + key + '"]'); return i ? parseFloat(String(i.value).replace(/[,，\s]/g, '')) : NaN; };
+            var t = Math.round(num('instalpay') * num('instaln'));
+            return t > 0 ? String(t) : '';
+        };
+        doc.querySelectorAll('.fi[data-key="instalamt"]').forEach(function (i) { if (i.value && i.value.replace(/[,，\s]/g, '') === instalTotal()) i._auto = true; });
         doc.addEventListener('input', function (e) {
             touch();
             var k = e.target.dataset.key;      // 同一項資料（姓名、手機…）出現在好幾處時一起帶入
-            if (k) doc.querySelectorAll('.fi[data-key="' + k + '"]').forEach(function (o) { if (o !== e.target && (!o.value || o._auto)) { o.value = e.target.value; o._auto = true; } });
+            // 清空時不帶到其他格（改日期的途中欄位會暫時變空白，否則其他幾格跟著被清掉、又被自動儲存存起來）
+            if (k && e.target.value) doc.querySelectorAll('.fi[data-key="' + k + '"]').forEach(function (o) { if (o !== e.target && (!o.value || o._auto)) { o.value = e.target.value; o._auto = true; } });
             e.target._auto = false;
+            if (e.target.dataset.label === '分期方式') {      // 前面選 MOMO 分期：貸款機構名稱帶入 MOMO（自己填過的不動；改選別的就清掉帶入的）
+                doc.querySelectorAll('.fi[data-label="貸款機構名稱"]').forEach(function (o) {
+                    if (e.target.value === 'MOMO分期') { if (!o.value || o._auto) { o.value = 'MOMO'; o._auto = true; } }
+                    else if (o._auto || o.value === 'MOMO') { o.value = ''; o._auto = true; }
+                });
+            }
+            if (['現金', '刷卡', '轉帳', '銀行分期'].indexOf(e.target.dataset.label) >= 0) {      // 收費手續的「一次全部繳納／分期繳納」跟著繳費方式勾選
+                var on = function (l) { var i = doc.querySelector('.fi[data-label="' + l + '"]'); return !!(i && i.checked); };
+                var inst = on('銀行分期'), once = !inst && (on('現金') || on('刷卡') || on('轉帳'));
+                [['分期繳納', inst], ['一次全部繳納', once]].forEach(function (p) {
+                    doc.querySelectorAll('.fi[data-label="' + p[0] + '"]').forEach(function (o) { if (!o._own) o.checked = p[1]; });
+                });
+            }
+            if (e.target.dataset.label === '分期繳納' || e.target.dataset.label === '一次全部繳納') e.target._own = true;      // 自己勾過的不再自動改
+            var loan = doc.querySelector('.loan');      // 沒有辦理分期：消費貸款那一段畫叉
+            if (loan) {
+                var any = function (sel) { return [].some.call(doc.querySelectorAll(sel), function (i) { return i.checked; }); };
+                loan.classList.toggle('xo', !any('.fi[data-label="銀行分期"], .fi[data-label="分期繳納"]') && any('.fi[data-label="現金"], .fi[data-label="刷卡"], .fi[data-label="轉帳"], .fi[data-label="一次全部繳納"]'));
+            }
+            if (k === 'instalpay' || k === 'instaln') {      // 分期總金額＝月付金×期數（自己改過的不動；填到一半算不出來時先不動）
+                var t = instalTotal();
+                if (t) doc.querySelectorAll('.fi[data-key="instalamt"]').forEach(function (o) { if (!o.value || o._auto) { o.value = t; o._auto = true; } });
+            }
         });
         return;
     }

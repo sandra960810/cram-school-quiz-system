@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ a.title if a.status == 'open' else '線上協議書' }}｜驅勢英日韓</title>
-    {% with og_title='線上協議書｜驅勢英日韓', og_desc='請閱讀內容、填寫資料並線上簽名。' %}{% include '_og.html' %}{% endwith %}
+    {# 傳到 LINE 時的預覽：待簽署的寫學生姓名（2026-12-26 使用者要求），已簽署或失效的不再顯示姓名 #}
+    {% with og_title=(a.name ~ ' 的線上協議書' if a.status == 'open' else '線上協議書') ~ '｜驅勢英日韓', og_desc=share if a.status == 'open' else '此協議書已完成簽署或連結已失效。' %}{% include '_og.html' %}{% endwith %}
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='agreement.css') }}">
     <style>
@@ -18,7 +19,8 @@
         .box h2 { margin: 0 0 6px; font-size: 19px; }
         .box p { margin: 0 0 8px; }
         .mut { color: var(--muted-strong); font-size: 15px; }
-        .box input[type=email] { width: 100%; box-sizing: border-box; font: inherit; padding: 11px 12px; border: 1px solid var(--line-strong); border-radius: 10px; }
+        .box input[type=email], .box input[type=password] { width: 100%; box-sizing: border-box; font: inherit; padding: 11px 12px; border: 1px solid var(--line-strong); border-radius: 10px; }
+        .lb { display: block; margin-top: 12px; }
         .ck { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; cursor: pointer; }
         .ck input { width: 22px; height: 22px; flex: none; margin: 2px 0 0; accent-color: var(--ink); }
         .b { font: inherit; font-weight: bold; padding: 11px 20px; border-radius: 999px; border: 1px solid var(--line-strong); background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; margin: 0 0 6px; }
@@ -52,21 +54,37 @@
     <div class="box"><h2>此連結已失效</h2><p>這份協議書已由櫃台作廢，請洽櫃台取得新的連結。</p></div>
 {% elif a.status == 'signed' %}
     <div class="box"><h2>協議書已完成簽署</h2><p>我們已收到您簽署的協議書（{{ a.signed_at }}）。</p>
-        {% if visible %}<p class="mut">以相同的姓名、手機與電子郵件註冊選課系統後，可於「個人資料 → 協議書」隨時查看與列印。</p>{% endif %}
-        {% if mine %}<p style="margin-top:14px"><a class="b go" href="{{ url_for('agr.sign', token=a.token, print=1) }}">查看・列印協議書</a> <a class="b" href="{{ url_for('accounts.register_page', agr=a.id) }}">註冊選課系統</a></p>
-        {% else %}<p class="mut">為保護個人資料，此連結不再顯示內容。如需副本，請登入學生帳號查看或洽櫃台。</p><p style="margin-top:14px"><a class="b" href="/login">學生登入</a></p>{% endif %}</div>
+        {% if acct == 'set' %}</div>
+    <div class="box"><h2>最後一步：設定登入密碼</h2>
+        <p>設定後即完成註冊並直接登入{% if names %}，AI學習系統已開通：{{ names }}{% endif %}。</p>
+        {% if error %}<p class="err" role="alert">{{ error }}</p>{% endif %}
+        <form method="post" action="{{ url_for('agr.sign_account', token=a.token) }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <label for="em"><b>登入帳號</b>（電子郵件）</label><input type="email" id="em" value="{{ a.email }}" autocomplete="username" readonly>
+            <label for="pw" class="lb"><b>密碼</b>（至少 6 個字元）</label><input type="password" id="pw" name="password" required minlength="6" autocomplete="new-password">
+            <label for="pw2" class="lb"><b>再次輸入密碼</b></label><input type="password" id="pw2" name="password2" required minlength="6" autocomplete="new-password">
+            <button class="b go" style="margin-top:16px;width:100%">確認，完成註冊並登入</button></form>
+        {% if visible %}<p class="mut" style="margin-top:10px">協議書可於登入後的「個人資料 → 協議書」查看。</p>{% endif %}
+        <p><a class="b" href="{{ url_for('agr.sign', token=a.token, print=1) }}">查看・列印協議書</a></p></div>
+        {% elif acct %}
+        {% if acct == 'has' %}<p>此電子郵件（{{ a.email }}）已有帳號{% if names %}，AI學習系統已開通：{{ names }}{% endif %}。{{ '您目前已登入。' if here else '請以原本的密碼登入。' }}</p>
+        {% else %}<p>您的帳號需由櫃台確認後開通，請洽櫃台。</p>{% endif %}
+        <p style="margin-top:14px">{% if acct == 'has' %}<a class="b go" href="/login">{{ '進入系統' if here else '學生登入' }}</a> {% endif %}<a class="b" href="{{ url_for('agr.sign', token=a.token, print=1) }}">查看・列印協議書</a></p></div>
+        {% else %}{% if visible %}<p class="mut">以相同的姓名、手機與電子郵件註冊選課系統後，可於「個人資料 → 協議書」隨時查看與列印。</p>{% endif %}
+        <p class="mut">為保護個人資料，此連結不再顯示內容。如需副本，請登入學生帳號查看或洽櫃台。</p><p style="margin-top:14px"><a class="b" href="/login">學生登入</a></p></div>{% endif %}
 {% else %}
     <div class="box"><h2>{{ a.name }} 您好，請閱讀後填寫並簽名</h2>
-        <p>橘框處需要您填寫或簽名，可按下方「下一處」依序完成，最後按「儲存並送出」。</p>
-        <label for="email"><b>電子郵件</b>（必填）</label><input type="email" id="email" autocomplete="email" maxlength="120" value="{{ a.email }}">
-        <p class="mut" style="margin-top:6px">之後註冊選課系統請使用同一個電子郵件，協議書會自動存入您的個人資料。</p>
+        <p>橘框處需要您填寫或簽名，可按下方「下一處」依序完成，最後按「確認送出」。</p>
+        <p><b>{{ share }}</b></p>
+        <label for="email"><b>電子郵件</b>（必填，即登入帳號）</label><input type="email" id="email" autocomplete="email" maxlength="120" value="{{ a.email }}">
+        <p class="mut" style="margin-top:6px">送出後於同一頁設定密碼，即完成註冊並開通。</p>
         <label class="ck"><input type="checkbox" id="minor"><span>學員未滿 18 歲（需由法定代理人一併填寫與簽名）</span></label></div>
     <div class="agr agr-sign" id="agr">{{ doc }}</div>
     <div class="box"><label class="ck" style="margin-top:0"><input type="checkbox" id="agree"><span>我已閱讀並了解以上內容，同意以電子方式簽署本協議書，其效力與紙本親筆簽名相同。</span></label></div>
 {% endif %}
 </main>
 {% if a.status == 'open' %}
-<div class="dock"><div><span class="st" id="st" role="status"></span><button type="button" class="b" id="next">下一處</button><button type="button" class="b go" id="send" hidden>儲存並送出</button></div></div>
+<div class="dock"><div><span class="st" id="st" role="status"></span><button type="button" class="b" id="next">下一處</button><button type="button" class="b go" id="send" hidden>確認送出</button></div></div>
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><span class="mut">請以手指或滑鼠於框內簽名</span><canvas id="pad"></canvas>
     <div class="acts"><button type="button" class="b" id="no">取消</button><button type="button" class="b" id="clr">清除重簽</button><button type="button" class="b" id="again" hidden>使用剛才的簽名</button><button type="button" class="b go" id="yes">確定</button></div></dialog>
 <script src="{{ url_for('static', filename='agreement_sign.js') }}" data-rev="{{ a.rev }}" data-key="{{ a.token[:12] }}" id="js"></script>

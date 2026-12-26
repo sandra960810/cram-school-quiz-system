@@ -23,8 +23,13 @@
     </div>
     {% if a.status == 'open' %}
     <div class="cx-card"><h2>{{ icon('file') }} 傳給學生的簽署連結</h2>
-        <div class="agr-link"><input id="agr-url" readonly value="{{ link }}" aria-label="簽署連結"><button type="button" class="cx-btn go" id="agr-copy">{{ icon('clipboard') }} 複製連結</button></div>
-        <p class="cx-muted" style="margin:8px 0 0">請先填好下方櫃台欄位並儲存，再將連結以 LINE 或簡訊傳給學生。學生無須登入即可簽名，請勿傳給他人。</p></div>
+        <div class="agr-link"><input id="agr-url" readonly value="{{ link }}" aria-label="簽署連結"><button type="button" class="cx-btn go" id="agr-copy" data-text="{{ a.name }} 的線上協議書
+{{ share }}">{{ icon('clipboard') }} 複製連結</button></div>
+        <p class="cx-muted" style="margin:8px 0 0">請先填好下方櫃台欄位並儲存，再將連結以 LINE 或簡訊傳給學生。複製時會一併帶上學生姓名與說明文字。學生無須登入即可簽名，請勿傳給他人。</p>
+        {% if not ro %}<form method="post" class="cx-inline" data-save-first>{{ m.csrf() }}
+            <label>學生的電子郵件（登入帳號）<br><input type="email" name="email" maxlength="120" required value="{{ a.email }}"></label>
+            <button class="cx-btn{{ '' if a.email else ' go' }}" name="action" value="email">儲存電子郵件</button></form>{% endif %}
+        {% if not a.email %}<p class="cx-chip warn" style="white-space:normal;margin:8px 0 0">尚未填寫電子郵件：先填好，學生就只需簽名與填手機；未填時由學生自行填寫。</p>{% endif %}</div>
     {% endif %}
     <div class="cx-card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="cx-sec" style="margin:0">{{ icon('user') }} 學員資訊</span>
         {% if l %}<span>已歸入 <a href="{{ url_for('cls.learner_page', lid=l.id) }}#agreements"><b>{{ l.name }}</b></a>（{{ l.branch or '未定校區' }}）</span>
@@ -35,12 +40,18 @@
     </div>
     {% if a.status != 'void' %}{% set done = st.rec and l and st.rec.lid == l.id %}
     <div class="cx-card" id="plan"><h2>{{ icon('book-open') }} 方案・堂數・期間 {% if done %}<span class="cx-chip ok">{{ '學員已有相同方案' if st.rec.dup else '已錄入學員資料' }}</span>{% elif a.status == 'signed' %}<span class="cx-chip warn">尚未錄入</span>{% endif %}</h2>
-        {% if a.status == 'open' %}<p class="cx-muted" style="margin:0 0 10px">選擇班別後，課程名稱、期間、堂數與補課期限會帶入下方協議書。學生簽署後，系統依協議書內容自動錄入學員資料。</p>{% endif %}
+        {% if a.status == 'open' %}<p class="cx-muted" style="margin:0 0 10px">選擇班別後，課程名稱、期間與堂數會帶入下方協議書；堂數可直接輸入，空白則依班別設定。學生簽署後，系統依協議書內容自動錄入學員資料。</p>{% endif %}
         {% if not ro and not done %}
         <form method="post" class="cx-inline" id="plan-f" data-save-first>{{ m.csrf() }}
-            <label class="cx-muted">班別<select name="plan_id" required><option value="">請選擇</option>{% for g in groups + ['其他'] %}{% set ps = plans|selectattr('grp', 'equalto', g if g != '其他' else '')|list %}{% if ps %}<optgroup label="{{ g }}">{% for p in ps %}<option value="{{ p.id }}" {{ 'selected' if st.plan and st.plan.id == p.id }}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></label>
-            {% if a.status == 'open' or st.problem %}<label class="cx-muted">開始日<input type="date" name="start" required value="{{ st.terms.start or today.isoformat() }}"></label>
-            <label class="cx-muted">結束日（空白＝依班別）<input type="date" name="end" value="{{ st.terms.end }}"></label>{% endif %}
+            <label class="cx-muted">班別<select name="plan_id" required><option value="">請選擇</option>{% for g in groups + ['其他'] %}{% set ps = plans|selectattr('grp', 'equalto', g if g != '其他' else '')|list %}{% if ps %}<optgroup label="{{ g }}">{% for p in ps %}<option value="{{ p.id }}"{% if p.id in dual %} data-langs='{{ dual[p.id]|tojson }}'{% endif %} {{ 'selected' if st.plan and st.plan.id == p.id }}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></label>
+            {% if a.status == 'open' or st.problem %}<label class="cx-muted one">開始日<input type="date" name="start" required value="{{ st.terms.start or today.isoformat() }}"></label>
+            <label class="cx-muted one">結束日（空白＝依班別）<input type="date" name="end" value="{{ st.terms.end }}"></label>{% endif %}
+            <label class="cx-muted one">堂數（空白＝依班別）<input type="text" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" name="lessons" value="{{ st.terms.lessons.values()|sum if st.terms.lessons }}"></label>
+            {% for g in ('英文', '日文', '韓文') %}{% set x = st.terms.langs[g] if st.terms.langs and g in st.terms.langs else st.terms %}
+            <fieldset class="agr-lang" data-lang="{{ g }}" hidden disabled><legend>{{ g }}<span></span></legend>
+                {% if a.status == 'open' or not st.written %}<label class="cx-muted">{{ g }}開始日<input type="date" name="start_{{ g }}" required value="{{ x.start or today.isoformat() }}"></label>
+                <label class="cx-muted">{{ g }}結束日（空白＝依班別）<input type="date" name="end_{{ g }}" value="{{ x.end }}"></label>{% endif %}
+                <label class="cx-muted">{{ g }}堂數（空白＝依班別）<input type="text" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" name="lessons_{{ g }}" value="{{ st.terms.lessons[g] if g in st.terms.lessons }}"></label></fieldset>{% endfor %}
             <button class="cx-btn go" name="action" value="{{ 'plan' if a.status == 'open' else 'record' }}">{{ '帶入協議書' if a.status == 'open' else '錄入學員資料' }}</button></form>
         {% if a.status == 'signed' and st.course and not st.plan %}<p class="cx-muted" style="margin:8px 0 0">協議書上的課程名稱：{{ st.course }}</p>{% endif %}
         {% endif %}
@@ -49,14 +60,57 @@
         {% if done %}{% for x in st.rec.warn %}<p class="cx-chip warn" style="white-space:normal;margin:10px 0 0">{{ x }}</p>{% endfor %}
         <p style="margin:12px 0 0">{% if st.rec.dup %}學員已有相同班別且期間重疊的方案，未重複加入堂數。{% endif %}{% for x in st.cards %}<span>{{ x.plan_name }}（{{ x.start_date }} ～ {{ x.end_date or '不限' }}）</span>{{ '、' if not loop.last }}{% endfor %} <a href="{{ url_for('cls.learner_page', lid=l.id) }}#plans">查看學員方案</a></p>
         {% if st.rec.dup and not ro %}<form method="post" style="margin-top:8px">{{ m.csrf() }}<button class="cx-link" name="action" value="record_new" onclick="return confirm('另外加入一個方案？學員的堂數會增加')">這是另外購買的方案，仍要加入</button></form>{% endif %}{% endif %}
+    </div>
+    {% if ai.has or ai.rec %}
+    <div class="cx-card" id="ai"><h2>{{ icon('sparkle') }} AI學習系統開通
+        {% if ai.rec.ok %}<span class="cx-chip ok">已自動開通</span>{% elif ai.rec.why %}<span class="cx-chip warn">待處理</span>{% elif a.status == 'open' and ai.want %}<span class="cx-chip">簽署後自動開通</span>{% endif %}</h2>
+        {% if a.status == 'open' %}
+        <p class="cx-muted" style="margin:0 0 10px">選擇班別後會依課程勾好科目。{% if ai.want %}目前協議書勾選：<b>{{ ai.names }}</b>，學生簽署完成後自動開通，使用期間依協議書「AI學習系統使用權限」填的日期。{% else %}目前協議書沒有勾選科目，簽署後不會開通 AI學習系統。{% endif %}</p>
+        {% if not ro %}
+        <details class="xb"{% if request.args.get('ai') %} open{% endif %}><summary>調整開通科目與細項（功能、等級、模考回數）</summary>
+        <form method="post" data-save-first>{{ m.csrf() }}
+            {% for s in ai.sections %}{% set k = s.exam.key %}
+            <div class="xb-exam exam-tone-{{ k }}{{ '' if s.on else ' off' }}">
+                <div class="xb-top"><span class="xb-nm">{{ s.exam.name }}</span><label class="xb-switch"><input type="checkbox" name="{{ k }}__on" value="1" {% if s.on %}checked{% endif %} data-xb="{{ k }}"> 開通</label></div>
+                <div class="xb-body" id="xb-{{ k }}" {% if not s.on %}hidden{% endif %}>
+                    <div class="xb-sub">開放的功能</div>
+                    <div class="xb-checks">{% for o in s.options %}<label><input type="checkbox" name="{{ k }}__opt__{{ o.key }}" value="1" {% if o.checked or not s.on %}checked{% endif %}> {{ o.name }}</label>{% endfor %}</div>
+                    {% if s.levels %}<div class="xb-sub">單字學習區開放的等級</div>
+                    <div class="xb-checks">{% for lv in s.levels %}<label><input type="checkbox" name="{{ k }}__lv__{{ lv.n }}" value="1" {% if lv.checked or not s.on %}checked{% endif %}> {{ lv.label }}</label>{% endfor %}</div>{% endif %}
+                    {% if s.mock %}<div class="xb-sub">模考開放的回數 <span style="font-weight:normal">（{{ s.mock_hint }}）</span> <a href="#" class="xb-all" data-on="1">全部勾選</a>・<a href="#" class="xb-all" data-on="">全部取消</a></div>
+                    <div class="xb-grid">{% for row in s.mock %}<div class="xb-row"><span class="xb-lv">{{ row.label }}</span>
+                        <div class="xb-checks">{% for c in row.cells %}<label><input type="checkbox" name="{{ k }}__mock__{{ c.id }}" value="1" {% if c.checked or not s.on %}checked{% endif %}> {{ c.label }}</label>{% endfor %}</div></div>{% endfor %}</div>{% endif %}
+                </div>
+            </div>{% endfor %}
+            <button class="cx-btn go" name="action" value="ai">儲存開通內容</button>
+        </form></details>{% endif %}
+        {% endif %}
+        {% if ai.lines %}<table class="cx-table" style="margin-top:12px"><tbody>{% for n, x in ai.lines %}<tr><td class="cx-muted" style="width:90px">{{ n }}</td><td>{{ x }}</td></tr>{% endfor %}
+            {% set w = ai.want.values()|list|first %}<tr><td class="cx-muted">使用期間</td><td>{{ w.course_start or '未填' }} ～ {{ w.course_end or '未填（無使用期限）' }}</td></tr></tbody></table>{% endif %}
+        {% if a.status == 'signed' %}
+            {% if ai.rec.ok and ai.st %}<p style="margin:12px 0 0">已開通帳號 <b>{{ ai.st.name }}</b>（{{ ai.st.email }}）{% if not ai.st.password_hash %}，學生尚未設定密碼：簽署後可在同一頁設定，離開頁面後請在登入頁按「忘記密碼」設定{% endif %}。
+                <a class="cx-link" href="{{ url_for('admin.student_review', sid=ai.st.id) }}">調整開通細項</a></p>
+            {% elif ai.rec.why %}<p class="cx-chip warn" style="white-space:normal;margin:10px 0 0">尚未自動開通：{{ ai.rec.why }}</p>
+            {% elif not ai.want %}<p class="cx-muted" style="margin:0">協議書沒有勾選 AI學習系統科目，未自動開通。</p>{% endif %}
+            {% if not ro and ai.want and not ai.rec.ok %}<form method="post" style="margin-top:8px">{{ m.csrf() }}<button class="cx-btn" name="action" value="ai_open"{% if ai.rec.phone %} onclick="return confirm('確認這個帳號和簽署協議書的是同一人？')"{% endif %}>{{ '確認為同一人，依協議書開通' if ai.rec.phone else '依協議書開通 AI學習系統' }}</button></form>{% endif %}
+        {% endif %}
     </div>{% endif %}
+    {% endif %}
     {% if a.status == 'signed' and mode != 'view' %}<p class="cx-chip warn" style="white-space:normal;margin:0 0 12px">此協議書已由學生簽署。修改後保留原簽名並標示「簽署後修改」，原簽署版本另外留存。修改堂數、期間、費用等約定時，建議改用「退回重簽」讓學生重新確認。</p>{% endif %}
     {% if mode == 'edit' %}{% include 'classes/_agr_tools.html' %}
     {% elif mode == 'fill' %}
     <div class="agr-tools"><b>{{ '編輯內容' if a.status == 'signed' else '填寫櫃台欄位' }}</b><span class="msg">{{ '藍底為學生填寫的欄位' if a.status == 'signed' else '藍底為學生欄位，可先代填，簽名由學生完成' }}</span><span class="grow"></span><span class="msg" id="agr-msg" role="status"></span><button type="button" class="cx-btn go" id="agr-save">儲存</button></div>
     {% endif %}
-    <div class="agr agr-{{ mode }}" id="agr" data-mode="{{ mode }}" data-rev="{{ a.rev }}" data-csrf="{{ admin_csrf }}" data-types='{{ types|tojson }}' data-save="{{ url_for('cls.agreement_save', aid=a.id) }}" {% if mode == 'edit' %}contenteditable="true" spellcheck="false"{% endif %}>{{ doc }}</div>
+    <div class="agr agr-{{ mode }}" id="agr" data-mode="{{ mode }}" data-rev="{{ a.rev }}"{% if mode == 'fill' and a.status == 'open' %} data-auto="1"{% endif %} data-csrf="{{ admin_csrf }}" data-types='{{ types|tojson }}' data-save="{{ url_for('cls.agreement_save', aid=a.id) }}" {% if mode == 'edit' %}contenteditable="true" spellcheck="false"{% endif %}>{{ doc }}</div>
     {% if not ro and a.status != 'void' %}
+    <details class="cx-card" id="copy"><summary style="cursor:pointer;font-weight:700">兩位學員一起報名？複製一份給另一位學員</summary>
+        <p class="cx-muted" style="margin:8px 0">班別、期間、堂數、費用、AI學習系統等櫃台填寫的內容照這一份；姓名、學號請填另一位的。學生自己填的資料、簽名與收據編號不會複製，另一位有自己的簽署連結。複製後兩份各自獨立，請先確認這一份的內容再複製。</p>
+        <form method="post" data-save-first style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">{{ m.csrf() }}
+            <label>姓名（必填）<br><input name="name" required maxlength="50" style="width:150px"></label>
+            <label>學號<br><input name="student_no" maxlength="30" style="width:130px"></label>
+            <label>手機<br><input name="phone" maxlength="30" inputmode="tel" style="width:140px"></label>
+            <label>電子郵件<br><input name="email" type="email" maxlength="120" style="width:210px"></label>
+            <button class="cx-btn go" name="action" value="copy">複製給這位學員</button></form></details>
     <div class="cx-card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><form method="post" style="display:contents">{{ m.csrf() }}
         {% if a.status == 'signed' %}<button class="cx-btn" name="action" value="reopen" onclick="return confirm('退回重簽？學生需重新簽名，原簽署版本會留存')">退回重簽</button>{% endif %}
         <button class="cx-btn danger" name="action" value="void" onclick="return confirm('作廢此協議書？作廢後連結不能再使用')">作廢</button></form>
@@ -65,4 +119,9 @@
     {% endif %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='agreement.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='agreement.js') }}"></script><script>
+document.querySelectorAll('[data-xb]').forEach(function (cb) { cb.addEventListener('change', function () {
+    document.getElementById('xb-' + cb.dataset.xb).hidden = !cb.checked; cb.closest('.xb-exam').classList.toggle('off', !cb.checked); }); });
+document.querySelectorAll('.xb-all').forEach(function (a) { a.addEventListener('click', function (e) {
+    e.preventDefault(); a.closest('.xb-body').querySelectorAll('.xb-grid input').forEach(function (cb) { cb.checked = !!a.dataset.on; }); }); });
+</script>{% endblock %}

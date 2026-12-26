@@ -5,6 +5,9 @@
 - 一份協議書只錄入一次（agreements.plan_rec 記錄錄入了哪些方案卡）：退回重簽只更新有改的項目，不會再加一次；
   學員已有同一個班別、期間重疊的方案時不重複加入，由工作人員確認
 
+- 雙修（班別含兩種以上語言）：各語言的開始日、結束日、開課日分開填寫（2026-12-26 使用者要求），協議書多一段「各語言修業期間及開課日」，
+  錄入時各語言的方案卡照自己的期間；整份的修業期間是最早開始日到最晚結束日
+
 這裡不碰協議書的存取與畫面（agreements.py），只收空格清單 fs 與填寫內容 v。
 """
 import re
@@ -13,6 +16,8 @@ from datetime import timedelta
 import classes as cls
 
 LANGS = ('英文', '日文', '韓文')
+SPEAK_ROW = '線上口試20分鐘'      # 課程表「模擬考試」欄的這一列＝雅思口說線上一對一 20 分鐘（classes.SPEAKING_GRP），欄位是「次數」
+cnt = lambda k: f"{k} {'次數' if k == SPEAK_ROW else '共幾堂'}"
 ROW = re.compile(r'^(.+?)\s*共幾堂$')      # 課程表每一列的欄位名稱：「日文N5 共幾堂」「日文N5 權限」「日文N5 月數」
 
 
@@ -40,18 +45,39 @@ def terms(fs, v, opt=None):
     months = num(by.get('課程期限（月）'))
     if start and not end and months:
         end = cls.plan_end(start, months, 0)
+    iso = lambda d: d.isoformat() if d else ''
+    # 雙修：各語言自己的期間；協議書上沒有這一段時，用工作人員另外選的
+    langs = {}
+    for g in LANGS:
+        s, e, o = (iso(cls.pdate(by.get(g + k))) for k in ('修業開始日', '修業結束日', '開課日'))
+        if s or e:
+            langs[g] = dict(start=s or iso(start), end=e, open=o if o != s else '')
+    langs = langs or opt.get('langs') or {}
     lessons = {}
     for label, x in by.items():
         m, n = ROW.match(label), num(x)
         if m and n is not None:
             g = m.group(1)[:2] if m.group(1)[:2] in ('日文', '韓文') else '英文'
             lessons[g] = lessons.get(g, 0) + n
-    iso = lambda d: d.isoformat() if d else ''
     open_day = iso(cls.pdate(by.get('開課日')))
     gift_for = by.get('贈送課程內容', '')
-    return dict(start=iso(start), end=iso(end), open=open_day if open_day != iso(start) else '', lessons=lessons,
+    if num(by.get(cnt(SPEAK_ROW))) is not None:
+        lessons[cls.SPEAKING_GRP] = num(by[cnt(SPEAK_ROW)])
+    for g, n in (opt.get('lessons') or {}).items():      # 工作人員手動輸入、協議書上沒有對應列的堂數
+        lessons[g] = int(n)
+    start, end, open_day = iso(start), iso(end), open_day if open_day != iso(start) else ''
+    if langs:
+        start, open_day = min(x['start'] for x in langs.values()), ''
+        end = max(x['end'] for x in langs.values()) if all(x['end'] for x in langs.values()) else ''
+    return dict(start=start, end=end, open=open_day, lessons=lessons, **(dict(langs=langs) if langs else {}),
                 gift=num(by.get('贈送課程堂數')) or 0, gift_for=gift_for, gift_cloud='雲端' in gift_for,
-                makeup={k: d for k, d in (('日韓文', iso(cls.pdate(by.get('日韓文補課結束日')))), ('英文', iso(cls.pdate(by.get('英文補課結束日'))))) if d})
+                makeup={k: d for k, d in ((k, iso(cls.pdate(by.get(k + '補課結束日')))) for k in MK_KEYS) if d})
+
+
+def span(t, g):
+    """這個語言的（開始日, 結束日, 開課日）。"""
+    x = t.get('langs', {}).get(g)
+    return (x['start'], x['end'], x['open']) if x else (t['start'], t['end'], t['open'])
 
 
 def problem(t):
@@ -60,6 +86,11 @@ def problem(t):
         return '協議書沒有填寫修業開始日'
     if t['end'] and t['end'] < t['start']:
         return '協議書的修業結束日早於開始日'
+    for g, x in t.get('langs', {}).items():
+        if not x['start']:
+            return f'協議書沒有填寫{g}修業開始日'
+        if x['end'] and x['end'] < x['start']:
+            return f'協議書的{g}修業結束日早於開始日'
     return ''
 
 
@@ -76,6 +107,84 @@ def match_plan(text):
 
 # ---- 選班別 → 帶進協議書 ----
 
+def plan_langs():
+    """雙修班別（含兩種以上語言）：{班別 id: {語言: 這個語言的課程名稱}}。"""
+    out = {}
+    for r in cls.q('SELECT DISTINCT p.id, p.name, s.grp FROM plans p JOIN plan_subjects ps ON ps.plan_id=p.id JOIN subjects s ON s.id=ps.subject_id '
+                   "WHERE s.name NOT LIKE '%發音%'"):      # 只贈送另一語言發音課的不算雙修
+        if r['grp'] in LANGS:
+            out.setdefault(r['id'], (r['name'], []))[1].append(r['grp'])
+    return {i: cls._split_names(name, [g for g in LANGS if g in gs]) for i, (name, gs) in out.items() if len(gs) > 1}
+
+
+def row_lang(k):
+    return cls.SPEAKING_GRP if k == SPEAK_ROW else k[:2] if k[:2] in LANGS else '英文'
+
+
+def plan_lang(plan_id):
+    """單一語言班別的語言（沒有語言科目、或雙修時回空字串）。"""
+    gs = {r['grp'] for r in cls.q('SELECT DISTINCT s.grp FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id '
+                                  "WHERE ps.plan_id=? AND s.name NOT LIKE '%發音%'", (plan_id,))} & {*LANGS, cls.SPEAKING_GRP}
+    return next(iter(gs)) if len(gs) == 1 else ''
+
+
+def spread(base, n):
+    """手動輸入的總堂數分到這個語言的各列：前面幾列照班別，差額算在最後一列；不夠分時依比例。"""
+    base = [b or 0 for b in base]
+    rest = n - sum(base[:-1])
+    if len(base) == 1 or rest > 0:
+        return base[:-1] + [rest]
+    out = [n * b // (sum(base) or 1) for b in base]
+    out[-1] += n - sum(out)
+    return out
+
+
+# 協議書「AI學習系統使用權限」的科目勾選：(考試代號, 協議書上的名稱)，空格名稱是「AI學習系統 多益」…
+AI_EXAMS = (('toeic', '多益'), ('ielts', '雅思'), ('toefl', '托福'), ('jlpt', '日檢'), ('topik', '韓檢'), ('basic', '英文零基礎'), ('general', '一般英文'))
+AI_LABEL = 'AI學習系統 '
+AI_START, AI_END = 'AI學習系統開始日', 'AI學習系統結束日'      # 舊版整段共用的使用期間（已簽署的舊協議書還有）
+AI_LANG = {'toeic': '英文', 'ielts': '英文', 'toefl': '英文', 'basic': '英文', 'general': '英文', 'jlpt': '日文', 'topik': '韓文'}
+ai_start = lambda n: f'{AI_LABEL}{n}開始日'      # 每科一列：使用期間、開通程度、開通功能（使用者要求「每科的日期跟開到甚麼程度跟功能」）
+ai_end = lambda n: f'{AI_LABEL}{n}結束日'
+ai_item = lambda n, x: f'{AI_LABEL}{n}｜{x}'      # 那一科的一個勾選：等級（N5、3級）或功能（單字庫…）
+AI_LEVELS = {'jlpt': (5, 4, 3, 2, 1), 'topik': (1, 2, 3, 4, 5, 6)}
+AI_LV_NAME = {'jlpt': lambda n: f'N{n}', 'topik': lambda n: f'{n}級'}
+# 各科可勾的功能（名稱, 功能代號）：和 accounts.OPTIONS 相同，檢查程式會比對
+AI_FEATS = {'ielts': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('聽說讀寫模擬考', ('exam',))),
+            'toeic': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('模擬考', ('mock',))),
+            'toefl': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('模擬考', ('mock',))),
+            'topik': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('TOPIK I 模考', ('mock1',)), ('TOPIK II 模考', ('mock2',))),
+            'jlpt': (('A 單字庫與背單字神器', ('learn', 'vocab_quiz')), ('B 模考', ('mock',))),
+            'basic': (('學發音', ('phonics',)), ('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',))),
+            'general': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)))}
+AI_MOCK_ROW = {'toeic': '多益模考', 'ielts': '雅思模考', 'toefl': '托福模考', 'jlpt': '日檢模考', 'topik': '韓檢模考'}      # 課程表「AI學習系統模考」的列
+
+
+def plan_exams(plan):
+    """班別含的科目 → AI學習系統要開的考試 {考試代號: 等級清單或 None（全部）}。
+    日韓文依方案的級數：方案列的級數與比它簡單的級數（只有發音課＝最初級）；雅思口說一對一不是 AI學習系統的科目。"""
+    out, top = {}, {}
+    if not plan:
+        return out
+    for s in cls.q('SELECT s.name, s.grp FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id WHERE ps.plan_id=?', (plan['id'],)):
+        k = cls.course_key_of_subject(s['name'], s['grp'])
+        if not k:
+            continue
+        ex = cls.EXAM_OF_COURSE[k]
+        out.setdefault(ex, None)
+        lv = cls.subject_level(s)
+        if lv:
+            top[ex] = max(top.get(ex, 0), lv[1] // 10)
+    for ex, n in top.items():
+        n = max(n, 1)
+        out[ex] = [x for x in range(5, 0, -1) if x >= 6 - n] if ex == 'jlpt' else list(range(1, n + 1))
+    return out
+
+
+def months_of(start, end):
+    return next((m for m in range(1, 61) if end and cls.plan_end(start, m, 0) == end), None)
+
+
 def rows_of(plan):
     """班別含的科目對到協議書課程表的哪幾列：{'日文N5': 堂數或 None（不限）}。發音課是贈送的，不列。"""
     out, en = {}, []
@@ -87,6 +196,8 @@ def rows_of(plan):
             out[k] = None if s['quota'] is None or old is None else old + s['quota']
         elif s['grp'] == '英文':
             en.append(s)
+        elif s['grp'] == cls.SPEAKING_GRP:
+            out[SPEAK_ROW] = s['quota']
     if en:
         n = plan['name']
         k = ('雅思課程' if re.search(r'IELTS|雅思', n, re.I) else '托福課程' if re.search(r'TOEFL|托福|(?<![A-Z])TF(?![A-Z])', n, re.I) else
@@ -95,11 +206,15 @@ def rows_of(plan):
     return out
 
 
-def auto_cards(plan_id, start, end):
+def auto_cards(plan_id, start, end, langs=None):
     """這個班別加進去會變成哪幾張方案卡（自動算的補課期限、語言），只試算、不寫入。"""
     c = cls.conn()
     try:
         cid = cls.give_plan(c, -1, plan_id, start, end, by='試算')
+        for x in _cards(c, -1, cid):
+            d = (langs or {}).get(card_lang(c, x['id']))
+            if d:
+                c.execute('UPDATE cards SET start_date=?, end_date=? WHERE id=?', (d[0].isoformat(), d[1].isoformat() if d[1] else None, x['id']))
         return [dict(x, grp=card_lang(c, x['id'])) for x in _cards(c, -1, cid)]
     finally:
         c.rollback()
@@ -107,46 +222,209 @@ def auto_cards(plan_id, start, end):
 
 
 def _cards(c, lid, first):
-    return c.execute(f'SELECT cards.*, {cls.CARD_UNTIL} AS until FROM cards WHERE learner_id=? AND id>=? ORDER BY id', (lid, first)).fetchall()
+    return c.execute(f'SELECT cards.*, {cls.CARD_UNTIL} AS until, {cls.CARD_BY_TIME} AS timed FROM cards WHERE learner_id=? AND id>=? ORDER BY id', (lid, first)).fetchall()
 
 
 def card_lang(c, card_id):
     gs = {r['grp'] for r in c.execute('SELECT DISTINCT s.grp FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id WHERE cs.card_id=? AND COALESCE(cs.lent,0)=0', (card_id,))}
-    return next((g for g in LANGS if g in gs), '')
+    return next((g for g in (*LANGS, cls.SPEAKING_GRP) if g in gs), '')
 
 
-def fill(fs, v, plan, start, end, old=None):
-    """回新的填寫內容：帶入課程名稱、期間、堂數、補課期間。old＝原本選的班別（換班別時清掉它帶入的列）。只動有對應名稱的空格。"""
+def fill(fs, v, plan, start, end, old=None, langs=None, lessons=None):
+    """回新的填寫內容：帶入課程名稱、期間、堂數、補課期間。old＝原本選的班別（換班別時清掉它帶入的列）。只動有對應名稱的空格。
+    langs＝雙修各語言的 {語言: (開始日, 結束日)}，這時 start、end 是最早開始日與最晚結束日。
+    lessons＝工作人員手動輸入的 {語言: 總堂數}，寫進該語言的各列。"""
     v = dict(v)
-    end = end or cls.plan_end(start, plan['months'], plan['days'])
+    langs = langs or {}
+    end = end or (None if langs else cls.plan_end(start, plan['months'], plan['days']))
     put = {}
+    for g, (s, e) in langs.items():
+        put.update({f'{g}修業開始日': s.isoformat(), f'{g}修業結束日': e.isoformat() if e else '', f'{g}開課日': s.isoformat()})
     if not old or old['id'] != plan['id']:
         for k in (rows_of(old) if old else {}):
-            put.update({f'{k} 權限': '', f'{k} 共幾堂': '', f'{k} 月數': ''})
+            put.update({f'{k} 權限': '', cnt(k): '', f'{k} 月數': ''})
         for k, n in rows_of(plan).items():
-            put.update({f'{k} 權限': '1', f'{k} 共幾堂': '不限' if n is None else str(n) if n else ''})
-    months = next((m for m in range(1, 61) if end and cls.plan_end(start, m, 0) == end), None)
+            put.update({f'{k} 權限': '1', cnt(k): '不限' if n is None else str(n) if n else ''})
+    rows = rows_of(plan)
+    for g, n in (lessons or {}).items():
+        ks = [k for k in rows if row_lang(k) == g]
+        for k, x in zip(ks, spread([rows[k] for k in ks], n) if ks else []):
+            put.update({f'{k} 權限': '1', cnt(k): str(x) if x else ''})
+    each = {g: months_of(*d) for g, d in langs.items()}
+    months = months_of(start, end) if len(set(each.values())) != 1 else next(iter(each.values()))      # 雙修各語言月數相同就寫那個月數
     for k in rows_of(plan):
-        put[f'{k} 月數'] = str(months or '')
+        put[f'{k} 月數'] = str(each.get(row_lang(k), months) or '')
     put['課程期限（月）'] = str(months or '')
-    mk = {}
-    for x in auto_cards(plan['id'], start, end):
-        if x['until'] and end and x['until'] > end.isoformat():
-            g = '英文' if x['grp'] == '英文' else '日韓文'
-            mk[g] = max(mk.get(g, ''), x['until'])
-    for g in ('日韓文', '英文'):
-        put[f'{g}補課開始日'] = (end + timedelta(days=1)).isoformat() if g in mk else ''
-        put[f'{g}補課結束日'] = mk.get(g, '')
+    # AI學習系統：依班別的科目勾好（換班別時先清掉原班別帶入的），使用期間帶入修業期間；工作人員可以再改
+    names = dict(AI_EXAMS)
+    if not old or old['id'] != plan['id']:
+        for ex in (plan_exams(old) if old else {}):
+            put.update({AI_LABEL + names[ex]: '', AI_MOCK_ROW[ex] + ' 權限': ''})
+        for ex in plan_exams(plan):
+            put.update({AI_LABEL + names[ex]: '1', AI_MOCK_ROW[ex] + ' 權限': '1'})
+    mk = dict(makeup_spans(plan, start, end, langs), **period_labels(start, end, langs), **ai_dates(plan, start, end, langs), **trust_dates(start))
+    months_mk = makeup_months(fs, v)
+    mk.update(month_spans(months_mk, end, langs))
+    if old and old['id'] != plan['id'] and plan_exams(old) and not plan_exams(plan):
+        mk.update({AI_START: '', AI_END: ''})
+    if old and old['id'] != plan['id']:      # 換班別：原班別帶入的各科使用期間清掉（新班別也有的科目下面會重新帶入）
+        mk = dict({f(names[ex]): '' for ex in plan_exams(old) for f in (ai_start, ai_end)}, **mk)
+    # 同一個班別重新帶入：工作人員自己改過的補課期間保留（和原本自動算的不一樣＝改過）
+    was, now = {}, {f['label']: v.get(f['id']) or '' for f in reversed(fs)}
+    if old and old['id'] == plan['id']:
+        t0 = terms(fs, v)
+        if t0['start']:
+            was = auto_labels(old, t0, months_mk)
+    for k, d in mk.items():
+        if not (was and now.get(k) and now[k] != was.get(k, '')):
+            put[k] = d
+    # 約定事項「請假服務（時間制或密集班）」那一點的課程與期間：算時間的班別才帶入，扣堂數的留空（使用者要求）
+    tc = timed_clause(plan, start, end, langs)
+    prev = {f['label']: v.get(f['id']) or '' for f in reversed(fs) if f['label'] in ('修業開始日', '修業結束日')}
+    mine = {TIMED_NAME: {plan['name'], old['name'] if old else ''}, TIMED_START: {prev.get('修業開始日'), start.isoformat()},
+            TIMED_END: {prev.get('修業結束日'), end.isoformat() if end else ''}}
     for f in fs:
         if f['who'] != 'o':
             continue
-        if f['key'] == 'course' and (not v.get(f['id']) or (old and v[f['id']] == old['name'])):
+        if f['label'] in mine:
+            if tc:
+                v[f['id']] = tc[f['label']]
+            elif (v.get(f['id']) or '') in mine[f['label']]:      # 原本帶入的才清掉，自己另外填的留著
+                v[f['id']] = ''
+        elif f['key'] == 'course' and (not v.get(f['id']) or (old and v[f['id']] == old['name'])):
             v[f['id']] = plan['name']
         elif f['t'] == 'date' and f['key'] in ('start', 'end'):
             v[f['id']] = start.isoformat() if f['key'] == 'start' else end.isoformat() if end else ''
         elif f['label'] in put:
             v[f['id']] = put[f['label']]
     return v
+
+
+TIMED_NAME, TIMED_START, TIMED_END = '約定課程名稱', '約定課程開始日', '約定課程結束日'
+
+
+def timed_clause(plan, start, end, langs=None):
+    """算時間的班別（雙語密集班、多益雅思托福不限堂數）：請假那一點要寫的課程與期間；扣堂數的班別回 {}。
+    雙修只有一個課程算時間時，寫那個課程的期間。"""
+    end = end or (None if langs else cls.plan_end(start, plan['months'], plan['days']))
+    xs = [x for x in auto_cards(plan['id'], start, end, langs or {}) if x['timed']]
+    if not xs:
+        return {}
+    ends = [x['end_date'] for x in xs]
+    return {TIMED_NAME: plan['name'][:200], TIMED_START: min(x['start_date'] for x in xs), TIMED_END: max(ends) if all(ends) else ''}
+
+
+MK_KEYS = ('', '日韓文', '日文', '韓文', '英文')      # ''＝單一語言寫在開課日後面的那一組
+
+
+def makeup_spans(plan, start, end, langs=None):
+    """系統依方案算好的補課期間 {空格名稱: 日期}。日文、韓文合寫一欄時從最早到最晚；算時間的方案沒有補課期間＝空白。"""
+    langs = langs or {}
+    end = end or (None if langs else cls.plan_end(start, plan['months'], plan['days']))
+    mk = {}
+    for x in auto_cards(plan['id'], start, end, langs):
+        last = langs[x['grp']][1] if x['grp'] in langs else end
+        if x['until'] and last and x['until'] > last.isoformat():
+            for g in {'', '英文'} if x['grp'] == '英文' else {'', '日韓文', x['grp']}:
+                a, b = mk.get(g, ('9', ''))
+                mk[g] = (min(a, (last + timedelta(days=1)).isoformat()), max(b, x['until']))
+    out = {}
+    for g in MK_KEYS:
+        out[f'{g}補課開始日'], out[f'{g}補課結束日'] = mk.get(g, ('', ''))
+    return out
+
+
+def makeup_months(fs, v):
+    """協議書「補課期限＿個月」填的月數 {語言（單一語言是空白）: 月數}。"""
+    by = {f['label']: num(v.get(f['id'])) for f in reversed(fs) if f['label'].endswith('補課期限（月）')}
+    return {g: by[g + '補課期限（月）'] for g in MK_KEYS if by.get(g + '補課期限（月）')}
+
+
+def month_spans(months, end, langs=None):
+    """有填補課期限幾個月：補課期間從課程結束隔天起算那幾個月（2026-12-26 使用者要求「從課程結束後開始結算，自動帶入前面我填的月數」）。
+    end 是修業結束日，雙修用各語言自己的（langs）。"""
+    out = {}
+    for g, n in months.items():
+        last = langs[g][1] if langs and g in langs else end
+        if last:
+            a = last + timedelta(days=1)
+            out.update({f'{g}補課開始日': a.isoformat(), f'{g}補課結束日': (cls.add_months(a, n) - timedelta(days=1)).isoformat()})
+    return out
+
+
+PERIOD_MONTHS, PERIOD_MAX = 6, 6      # 教育局規定 6 個月為 1 期；協議書的表格有 6 期
+
+
+def periods(start, end):
+    """修業期間每 6 個月切一期：[(開始日, 結束日)]，最後一期到修業結束日。每期都從開始日起算，月底才不會越算越偏。"""
+    out = []
+    while start and end and len(out) < 60:
+        a = cls.add_months(start, PERIOD_MONTHS * len(out))
+        if a > end:
+            break
+        out.append((a, min(cls.add_months(start, PERIOD_MONTHS * (len(out) + 1)) - timedelta(days=1), end)))
+    return out
+
+
+def period_labels(start, end, langs=None):
+    """各期課程期間與「共分幾期」（2026-12-26 使用者要求「自動用教育局的規定 6 個月為一期，依照學生上課的時間填，金額我們自己」）。
+    學費、時數不帶；沒用到的期清空；超過 6 期時表格只寫得下前 6 期。"""
+    ps = periods(start, end)
+    out = {'共分幾期': str(len(ps)) if ps else ''}
+    # 雙修：分期表每個語言各一列，各依自己的修業期間切（2026-12-26 使用者要求「如果有兩個課的話要分兩個」）
+    for g, (s, e) in (langs or {'': (start, end)}).items():
+        ps = periods(s, e or end)
+        if g:
+            out[f'{g}共分幾期'] = str(len(ps)) if ps else ''
+        for i in range(PERIOD_MAX):
+            a, b = ps[i] if i < len(ps) else (None, None)
+            out[f'{g}第{i + 1}期開始日'], out[f'{g}第{i + 1}期結束日'] = (a.isoformat(), b.isoformat()) if a else ('', '')
+    return out
+
+
+def auto_labels(plan, t, months=None):
+    """依協議書現在寫的期間，系統會自動帶入的空格（補課期間、各期課程期間）。plan 可以是 None（沒選班別）：只有信託期間與各期課程期間。
+    months＝協議書上填的補課期限月數（makeup_months），有填的以它計算補課期間，沒填的照班別。"""
+    day = cls.pdate
+    langs = {g: (day(x['start']), day(x['end'])) for g, x in t.get('langs', {}).items()}
+    start, end = day(t['start']), day(t['end'])
+    if plan and start and not end and not langs:      # 只填了開始日：結束日照班別的期間
+        end = cls.plan_end(start, plan['months'], plan['days'])
+    # 各期從開課日起算（2026-12-26 使用者要求「都要依照開課日自動帶入日期」），沒填開課日用修業開始日
+    first = day(t.get('open')) or start
+    opens = {g: (day(t['langs'][g].get('open')) or s, e) for g, (s, e) in langs.items()}
+    out = dict(trust_dates(first), **period_labels(first, end, opens))
+    if plan:
+        out = dict(makeup_labels(plan, t), **timed_clause(plan, start, day(t['end']), langs), **out, **ai_dates(plan, start, day(t['end']), langs, every=True))
+    out.update(month_spans(months or {}, end, langs))
+    return out
+
+
+TRUST_START, TRUST_END = '信託開始日（簽約日）', '信託結束日'
+
+
+def trust_dates(start):
+    """信託期間：從開課日起算一年（2026-12-26 使用者要求「信託就是帶入開課日期開始起算一年」）。"""
+    return {TRUST_START: start.isoformat(), TRUST_END: (cls.add_months(start, 12) - timedelta(days=1)).isoformat()} if start else {}
+
+
+def ai_dates(plan, start, end, langs=None, every=False):
+    """AI學習系統各科的使用期間：跟著修業期間，雙修時跟著那個語言的期間（2026-12-26 使用者要求「英文的開通期間要跟方案一樣」）。
+    班別沒有對應的科目不帶；every＝另外加勾的科目（英文零基礎、一般英文…）也算，改修業期間時才會一起跟著。"""
+    out, names = {}, dict(AI_EXAMS)
+    iso = lambda d: d.isoformat() if d else ''
+    for ex in (names if every else plan_exams(plan)):
+        a, b = (langs or {}).get(AI_LANG[ex]) or (start, end)
+        out.update({ai_start(names[ex]): iso(a), ai_end(names[ex]): iso(b)})
+    if out:
+        out.update({AI_START: iso(start), AI_END: iso(end)})
+    return out
+
+
+def makeup_labels(plan, t):
+    """依協議書現在寫的期間（terms 的結果）算補課期間。"""
+    langs = {g: (cls.pdate(x['start']), cls.pdate(x['end'])) for g, x in t.get('langs', {}).items()}
+    return makeup_spans(plan, cls.pdate(t['start']), cls.pdate(t['end']), langs)
 
 
 # ---- 協議書 → 學員的方案 ----
@@ -174,10 +452,23 @@ def apply(c, lid, ids, t, by, old=None):
         return ['先前錄入的方案已不存在，請至學員頁確認']
     lang = {x['id']: card_lang(c, x['id']) for x in cards}
     warn, done = [], []
-    if old is not None and (changed('start') or (changed('end') and t['end'])):
+    if old is not None or t.get('langs'):
+        moved = {}
         for x in cards:
-            c.execute('UPDATE cards SET start_date=?, end_date=COALESCE(?, end_date) WHERE id=?', (t['start'], t['end'] or None, x['id']))
-        done.append(f"期間 {t['start']} ～ {t['end'] or '照原方案'}")
+            s, e, _ = span(t, lang[x['id']])
+            if old is None:      # 雙修剛加進來：各語言改成自己的期間，沒寫結束日的照班別算
+                p = c.execute('SELECT months, days FROM plans WHERE id=?', (x['plan_id'],)).fetchone()
+                last = cls.plan_end(cls.pdate(s), p['months'], p['days']) if p and not e else None
+                e = e or (last.isoformat() if last else '')
+                same = (s, e) == (x['start_date'], x['end_date'] or '')
+            else:
+                s0, e0, _ = span(old, lang[x['id']])
+                same = s == s0 and (e == e0 or not e)
+            if not same:
+                c.execute('UPDATE cards SET start_date=?, end_date=COALESCE(?, end_date) WHERE id=?', (s, e or None, x['id']))
+                moved[lang[x['id']]] = f"{s} ～ {e or '照原方案'}"
+        if moved:
+            done.append('期間 ' + ('、'.join(f'{g} {d}' for g, d in moved.items()) if t.get('langs') else next(iter(moved.values()))))
     if changed('gift') or changed('gift_for'):
         want = lang_of(t['gift_for'])
         to = cards[0] if t['gift_cloud'] or not want else next((x for x in cards if lang[x['id']] == want), None)
@@ -191,9 +482,10 @@ def apply(c, lid, ids, t, by, old=None):
     for g, n in t['lessons'].items():
         if old is not None and old['lessons'].get(g) == n:
             continue
-        x = next((x for x in cards if lang[x['id']] == g), None)
+        x = next((x for x in cards if lang[x['id']] == g), None) if g else cards[0] if len(cards) == 1 else None
         card = c.execute('SELECT * FROM cards WHERE id=?', (x['id'],)).fetchone() if x else None
-        pool = next((p for p in cls.group_pools(c, card) if p['key'] == g), None) if card else None
+        pools = cls.group_pools(c, card) if card else []
+        pool = next((p for p in pools if p['key'] == g), None) if g else pools[0] if len(pools) == 1 else None
         if not pool:
             warn.append(f'協議書寫{g} {n} 堂，但此方案' + (f'的{g}不限堂數或算時間' if card else f'沒有{g}課程') + '，堂數未套用')
             continue
@@ -201,23 +493,28 @@ def apply(c, lid, ids, t, by, old=None):
         extra = sum(r['quota'] or 0 for r in c.execute("SELECT cs.quota FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id WHERE cs.card_id=? AND s.grp=? "
                                                        "AND s.name LIKE '%發音%'", (card['id'], g)))
         if n + extra != pool['paid']:
-            cls.set_group_total(c, card, g, n + extra + pool['gift'])
+            cls.set_group_total(c, card, pool['key'], n + extra + pool['gift'])
             done.append(f"{g}總堂數 {pool['paid']} → {n + extra} 堂")
     for g, d in t['makeup'].items():
         if old is not None and old['makeup'].get(g) == d:
             continue
         for x in _cards(c, lid, min(ids)):
-            if x['id'] in ids and (lang[x['id']] == '英文') == (g == '英文') and x['end_date'] and x['until'] != d:
+            mine = (lang[x['id']] == g if g else lang[x['id']] not in t['makeup']) or (g == '日韓文' and lang[x['id']] != '英文' and lang[x['id']] not in t['makeup'])
+            if x['id'] in ids and mine and x['end_date'] and x['until'] != d:
                 if d < x['end_date']:
                     warn.append(f'協議書的{g}補課結束日早於方案結束日，補課期限未套用')
                     continue
                 c.execute('UPDATE cards SET makeup_end=? WHERE id=?', (d, x['id']))
                 done.append(f'{g}補課期限 {d}')
-    if t['open'] and changed('open'):
-        for x in cards:
+    opened = {}
+    for x in cards:
+        d = span(t, lang[x['id']])[2]
+        if d and (old is None or span(old, lang[x['id']])[2] != d):
             note = re.sub(r'協議書開課日 \d{4}-\d\d-\d\d', '', x['note'] or '').strip()
-            c.execute('UPDATE cards SET note=? WHERE id=?', ((f"協議書開課日 {t['open']}\n{note}").strip(), x['id']))
-        done.append(f"開課日 {t['open']}")
+            c.execute('UPDATE cards SET note=? WHERE id=?', ((f"協議書開課日 {d}\n{note}").strip(), x['id']))
+            opened[lang[x['id']]] = d
+    if opened:
+        done.append('開課日 ' + ('、'.join(f'{g} {d}' for g, d in opened.items()) if t.get('langs') else t['open']))
     if done:
         cls.log(c, lid, '方案', ('協議書重新簽署，方案更新：' if old is not None else '方案依協議書內容調整：') + '、'.join(done), by=by)
     return warn
@@ -225,13 +522,14 @@ def apply(c, lid, ids, t, by, old=None):
 
 def summary(t):
     """畫面用：將錄入的內容。"""
-    out = [('期間', f"{t['start'] or '未填開始日'} ～ {t['end'] or '依班別設定'}")]
+    line = lambda x: f"{x['start'] or '未填開始日'} ～ {x['end'] or '依班別設定'}"
+    out = [(f'{g}期間', line(x) + (f"，開課日 {x['open']}" if x['open'] else '')) for g, x in t.get('langs', {}).items()] or [('期間', line(t))]
     if t['open']:
         out.append(('開課日', t['open']))
     if t['lessons']:
-        out.append(('堂數', '、'.join(f'{g} {n} 堂' for g, n in t['lessons'].items())))
+        out.append(('堂數', '、'.join(f'{g} {n} 堂'.strip() for g, n in t['lessons'].items())))
     if t['gift']:
         out.append(('贈課', f"{t['gift_for'] or '同方案科目'} {t['gift']} 堂"))
     if t['makeup']:
-        out.append(('補課至', '、'.join(f'{g} {d}' for g, d in t['makeup'].items())))
+        out.append(('補課至', '、'.join(f'{g} {d}'.strip() for g, d in t['makeup'].items())))
     return out

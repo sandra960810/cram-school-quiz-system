@@ -47,6 +47,8 @@ FILE_MAX_MB = 20
 MAX_BODY = 400_000
 MAX_SIGN = 300_000
 
+TODAY_LABELS = ('契約攜回審閱日', '收受契約日')      # 建立協議書時自動帶入當天，可再修改
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS agr_templates (id INTEGER PRIMARY KEY, name TEXT, body TEXT, active INTEGER DEFAULT 1,
     updated_at TEXT, updated_by TEXT DEFAULT '');
@@ -62,12 +64,17 @@ CREATE INDEX IF NOT EXISTS i_agrf_l ON agr_files (learner_id);
 """
 
 
+GIFT_HOURS = '1.5'      # 贈送課程每堂的時數，協議書上固定寫這個數字（使用者要求「贈課1.5小時要寫死」）
+
+
 def init_db():
     with Tx() as c:
         c.executescript(SCHEMA)
         cols = {r[1] for r in c.execute('PRAGMA table_info(agreements)')}
         # 方案錄入（agreement_plan.py）：選的班別、另外填的起訖日、錄入結果 {lid, plan, cards, terms, dup, warn, at}
         for k, typ in (('plan_id', 'INTEGER'), ('plan_opt', "TEXT DEFAULT ''"), ('plan_rec', "TEXT DEFAULT ''"),
+                       # AI學習系統：ai_opt 專員調整的開通細項（格式同 Student.access）、ai_rec 簽署後自動開通的結果
+                       ('ai_opt', "TEXT DEFAULT ''"), ('ai_rec', "TEXT DEFAULT ''"),
                        # 刪除：移到「已刪除」（status 改成 void，所以其他地方都照作廢處理），old_status 是刪除前的狀態，復原時用
                        ('deleted_at', "TEXT DEFAULT ''"), ('deleted_by', "TEXT DEFAULT ''"), ('old_status', "TEXT DEFAULT ''"),
                        # 簽署後由工作人員修改過：最後修改的時間與人（學生簽的那一份另存成 copy_of 留底）
@@ -87,6 +94,341 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_no_id_v1', '1')")
+        # 2026-12-26 使用者要求拿掉「關於補課事項」的兩行補課期間：同樣只改範本與尚未簽署的
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_no_makeup_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = _drop_makeup(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_no_makeup_v1', '1')")
+        # 2026-12-26 使用者要求契約攜回審閱日、收受契約日直接帶入當天：尚未簽署、這兩格空白的補上建立那天
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_day_v1'").fetchone():
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                d, day = data_of(r), (r['created_at'] or '')[:10]
+                new = {f['id']: day for f in fields_of(r['body']) if f['label'] in TODAY_LABELS and not d.get('v', {}).get(f['id'])}
+                if new and cls.pdate(day):
+                    d.setdefault('v', {}).update(new)
+                    c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_day_v1', '1')")
+        # 2026-12-26 使用者要求補課期間放回開課日後面：範本與尚未簽署的補上空格
+        todo, todo2, todo3 = [], [], []
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_trust_v1'").fetchone():
+            todo3 = [r['id'] for r in c.execute("SELECT id FROM agreements WHERE status='open' AND plan_id IS NOT NULL").fetchall()]
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_trust_v1', '1')")
+        # 2026-12-26 使用者說明請假那一點的「課程＿開課日＿～＿」是時間制用的：和第一頁的修業期間分開（不再互相帶入）。
+        # 扣堂數班別原本跟著帶入的內容，離開這個交易後才清（_drop_timed：試算方案卡要另開連線寫入，在交易裡會互相鎖住）
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_timed_keys_v2'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = timed_keys(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_timed_keys_v2', '1')")
+        todo4 = [] if c.execute("SELECT 1 FROM settings WHERE key='agr_timed_clear_v2'").fetchone() else \
+            [r['id'] for r in c.execute("SELECT id FROM agreements WHERE status='open' AND plan_id IS NOT NULL").fetchall()]
+        # 2026-12-26 使用者要求立約書人的「連絡電話要自動帶入」：較早建立的範本與協議書那一格還沒有和手機連動，補上；空白的帶入已填的手機
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_party_phone_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
+                    body = with_party_phone(r['body'])
+                    if table == 'agreements':
+                        d, fs = data_of(r), fields_of(body)
+                        v = d.setdefault('v', {})
+                        ph = next((v[f['id']] for f in fs if f['key'] == 'phone' and v.get(f['id'])), '')
+                        new = {f['id']: ph for f in fs if f['key'] == 'phone' and ph and not v.get(f['id'])}
+                        if new or body != r['body']:
+                            v.update(new)
+                            c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+                    elif body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_party_phone_v1', '1')")
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_makeup_back_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = clean(with_makeup(r['body']))
+                    if body != clean(r['body']):
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+                        todo += [r['id']] if table == 'agreements' else []
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_back_v1', '1')")
+        # 2026-12-26 使用者要求繳費方式「要加一個轉帳」：範本與尚未簽署的補上
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_transfer_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_transfer(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_transfer_v1', '1')")
+        # 2026-12-26 使用者要求分期「可以選擇銀行或是 MOMO 分期（下拉式選單）」：範本與尚未簽署的改成一行下拉選單
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_instal_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_instal(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_instal_v1', '1')")
+        # 2026-12-26 使用者要求課程表的模擬考試欄「模考拉掉，這邊要變成 AI學習系統的模考」：範本與尚未簽署的一起改
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_ai_mock_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_ai_mock(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_mock_v1', '1')")
+        # 2026-12-26 使用者要求「有兩個課程的情況要列兩個」：尚未簽署的雙修協議書，堂數制課程約定改成各語言一行
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_clause_v1'").fetchone():
+            for r in c.execute("SELECT id, body FROM agreements WHERE status='open'").fetchall():
+                langs = [g for g in ap.LANGS if f'data-label="{g}修業開始日"' in (r['body'] or '')]
+                body = clean(with_lang_clause(r['body'], langs)) if langs else r['body']
+                if body != r['body']:
+                    c.execute('UPDATE agreements SET body=?, rev=rev+1 WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_clause_v1', '1')")
+        # 2026-12-26 使用者要求補課期間「放在這裡」（堂數制課程約定那一條）：範本與尚未簽署的，開課日後面那一組連同日期搬過去
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_makeup_clause_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = clean(with_makeup(r['body']))
+                    if body != clean(r['body']):
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_clause_v1', '1')")
+        # 2026-12-26 使用者要求「繳費總金額」自動帶入、分期繳納「要帶入前面 KEY 過的」：設成同一項資料，尚未簽署、前面已填的補到後面空白的
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_same_v1'").fetchone():
+            for table, where in (('agr_templates', '1=1'), ('agreements', "status='open'")):
+                for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
+                    body = with_total(r['body'])
+                    if body == r['body']:
+                        continue
+                    if table == 'agr_templates':
+                        c.execute('UPDATE agr_templates SET body=?, updated_at=? WHERE id=?', (body, now_str(), r['id']))
+                        continue
+                    d, fs = data_of(r), fields_of(body)
+                    v = d.setdefault('v', {})
+                    for k in set(SAME_KEYS.values()):
+                        first = next((v[f['id']] for f in fs if f['key'] == k and v.get(f['id'])), '')
+                        v.update({f['id']: first for f in fs if f['key'] == k and first and not v.get(f['id'])})
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_same_v1', '1')")
+        # 2026-12-26 使用者要求立約書人那一行「聯絡電話自動帶入，其他不一定要填」：範本與尚未簽署的，身分證統一編號、地址改成非必填
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_party_opt_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_party_optional(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_party_opt_v1', '1')")
+        # 2026-12-26 使用者要求「贈課1.5小時要寫死」：範本與尚未簽署的，贈送課程的小時數改成固定文字
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_gift_hours_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_gift_hours(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_gift_hours_v1', '1')")
+        # 2026-12-26 使用者要求「這個拉掉」：贈送課程的「原課程結束後開啟(最晚需課程結束1個月內開啟)」拿掉，範本與尚未簽署的一起改
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_gift_after_v1'").fetchone():
+            for r in c.execute('SELECT id, body FROM agr_templates').fetchall():
+                body = without_gift_after(r['body'])
+                if body != r['body']:
+                    c.execute('UPDATE agr_templates SET body=?, updated_at=? WHERE id=?', (body, now_str(), r['id']))
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                body = without_gift_after(r['body'])
+                if body != r['body']:
+                    d = data_of(r)
+                    for f in fields_of(r['body']):
+                        if f['label'] == GIFT_AFTER:
+                            d.get('v', {}).pop(f['id'], None)
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_gift_after_v1', '1')")
+        # 2026-12-26 使用者要求「金額改月付金，然後下面自動帶入」：繳費方式的分期改填月付金，範本與尚未簽署的一起改
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_monthly_v1'").fetchone():
+            for r in c.execute('SELECT id, body FROM agr_templates').fetchall():
+                body = with_monthly(r['body'])
+                if body != r['body']:
+                    c.execute('UPDATE agr_templates SET body=?, updated_at=? WHERE id=?', (body, now_str(), r['id']))
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                body = with_monthly(r['body'])
+                if body != r['body']:
+                    d = data_of(r)
+                    monthly_values(fields_of(body), d.setdefault('v', {}))
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_monthly_v1', '1')")
+        # 2026-12-26 使用者要求「一堂幾小時都改成1.5小時」：課程表各課程的小時數改成固定文字，範本與尚未簽署的一起改
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_course_hours_v1'").fetchone():
+            for r in c.execute('SELECT id, body FROM agr_templates').fetchall():
+                body = with_course_hours(r['body'])
+                if body != r['body']:
+                    c.execute('UPDATE agr_templates SET body=?, updated_at=? WHERE id=?', (body, now_str(), r['id']))
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                body = with_course_hours(r['body'])
+                if body != r['body']:
+                    d, keep = data_of(r), {f['id'] for f in fields_of(body)}
+                    d['v'] = {i: x for i, x in (d.get('v') or {}).items() if i in keep}
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_course_hours_v1', '1')")
+        # 2026-12-26 使用者要求「資料保護那邊要移到下一行」：範本與尚未簽署的，甲方簽章後面的「.資料保護：」另起一行
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_privacy_line_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_privacy_line(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_privacy_line_v1', '1')")
+        # 2026-12-26 使用者要求「改成每周幾堂課一堂課1.5小時」「如果有兩個課的話要分兩個」（6個月為1期的表）：範本與尚未簽署的一起改
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_lesson_periods_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
+                    body = with_lesson_hours(r['body'])
+                    langs = [g for g in ap.LANGS if f'data-label="{g}修業開始日"' in body] if table == 'agreements' else []
+                    if langs:
+                        body = clean(with_lang_periods(body, langs))
+                    if body == r['body']:
+                        continue
+                    c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+                    if langs and r['plan_id']:
+                        todo2.append(r['id'])
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_lesson_periods_v1', '1')")
+        # 2026-12-26 使用者要求雙修的補課期間「是要接在這個後面」（逾期恕無法辦理補課。）：尚未簽署的雙修協議書搬過去
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_makeup_after_v1'").fetchone():
+            for r in c.execute("SELECT id, body FROM agreements WHERE status='open'").fetchall():
+                body = with_makeup_after(r['body'])
+                if body != r['body']:
+                    c.execute('UPDATE agreements SET body=?, rev=rev+1 WHERE id=?', (clean(body), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_after_v1', '1')")
+        # 2026-12-26 使用者要求「權益書裡面要寫入 AI學習系統的部分，根據學員買的課程自動帶入科目」：範本與尚未簽署的加上這一段，
+        # 已選班別的依班別勾好科目、帶入使用期間（已簽署的不動，也不會回頭自動開通）
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_ai_section_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
+                    body = with_ai_section(r['body'])
+                    if body == r['body']:
+                        continue
+                    c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+                    p = c.execute('SELECT * FROM plans WHERE id=?', (r['plan_id'],)).fetchone() if table == 'agreements' and r['plan_id'] else None
+                    if p:
+                        fs, data = fields_of(body), data_of(r)
+                        v = data.setdefault('v', {})
+                        t = ap.terms(fs, v, _load(r['plan_opt']))
+                        put = {ap.AI_LABEL + dict(ap.AI_EXAMS)[ex]: '1' for ex in ap.plan_exams(p)}
+                        if put:
+                            put.update({ap.AI_START: t['start'] or '', ap.AI_END: t['end'] or ''})
+                            v.update({f['id']: put[f['label']] for f in fs if f['label'] in put})
+                            c.execute('UPDATE agreements SET data=? WHERE id=?', (pack(data), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_section_v1', '1')")
+        # 2026-12-26 使用者要求 AI學習系統那一段「要很詳細，每科的日期跟開到甚麼程度跟功能」：範本與尚未簽署的換成每科一列
+        todo5 = []
+        # 2026-12-26 使用者要求 AI學習系統那一段「每科的日期跟開到甚麼程度跟功能」「這邊用勾的」：範本與尚未簽署的換成每科一列、等級與功能用勾選
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_ai_checks_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
+                    body = with_ai_section(r['body'])
+                    if body == r['body']:
+                        continue
+                    c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+                    if table != 'agreements':
+                        continue
+                    try:
+                        d, old_fs, fs = data_of(r), fields_of(r['body']), fields_of(body)
+                        v = d.setdefault('v', {})
+                        was = {f['label']: v.get(f['id']) or '' for f in old_fs}
+                        for k in {f['id'] for f in old_fs} ^ {f['id'] for f in fs}:      # 拿掉的與新加的空格：不留舊內容
+                            v.pop(k, None)
+                        for f in fs:      # 最早的版本各科共用一組使用期間：帶到有勾的各科
+                            n = next((n for _k, n in ap.AI_EXAMS if f['label'] in (ap.ai_start(n), ap.ai_end(n))), None)
+                            if n and was.get(ap.AI_LABEL + n) and not v.get(f['id']):
+                                v[f['id']] = was.get(ap.AI_START if f['label'] == ap.ai_start(n) else ap.AI_END, '')
+                        c.execute('UPDATE agreements SET data=? WHERE id=?', (pack(d), r['id']))
+                        todo5.append(r['id'])
+                    except Exception:
+                        log_err(r['id'])
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_checks_v1', '1')")
+    if not q1("SELECT 1 FROM settings WHERE key='agr_ai_cols_v2'"):      # 單字庫、背單字神器移到「開通程度」那一格、放在級數上面：只換位置，空格代號與已勾的內容不變
+        with Tx() as c:
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT * FROM {table} WHERE {where}').fetchall():
+                    body = with_ai_section(r['body']) if _AI_MARK in (r['body'] or '') else r['body']
+                    if body != r['body'] and {f['id'] for f in fields_of(body)} == {f['id'] for f in fields_of(r['body'])}:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_cols_v2', '1')")
+    for aid in todo:      # 已選班別的順便帶入系統算好的補課期間（只填空白的）
+        try:
+            _fill_makeup(aid)
+        except Exception:
+            log_err(aid)
+    for aid in todo5:      # AI學習系統每科一列：等級、功能照會開通的內容勾好（交易外做，才不會和其他連線互相鎖住）
+        try:
+            _ai_refill(aid, reset=True)
+        except Exception:
+            log_err(aid)
+    if not q1("SELECT 1 FROM settings WHERE key='agr_ai_span_v1'"):      # 2026-12-26 使用者要求「英文的開通期間要跟方案一樣」
+        miss = False
+        for r in q("SELECT id FROM agreements WHERE status='open' AND COALESCE(plan_id, 0)>0"):
+            try:
+                _ai_span(r['id'])
+            except Exception:
+                miss = True
+                log_err(r['id'])
+        if not miss:
+            with Tx() as c:
+                c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_span_v1', '1')")
+    if not q1("SELECT 1 FROM settings WHERE key='agr_term_lines_v1'"):      # 雙修：整份的修業期間那一行拿掉、期數寫在各課程那一行
+        miss, ids = False, []
+        with Tx() as c:
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                body = with_term_lines(r['body'])
+                if body != r['body']:
+                    have = {f['id'] for f in fields_of(body)}
+                    d = data_of(r)
+                    d['v'] = {k: x for k, x in d.get('v', {}).items() if k in have}
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+                    ids.append(r['id'])
+        for aid in ids:
+            try:
+                _fill_counts(aid)
+            except Exception:
+                miss = True
+                log_err(aid)
+        if not miss:
+            with Tx() as c:
+                c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_term_lines_v1', '1')")
+    if not q1("SELECT 1 FROM settings WHERE key='agr_period_fill_v1'"):      # 建立後才填日期的：空白的各期課程期間、信託期間補上
+        miss = False
+        for r in q("SELECT id FROM agreements WHERE status='open'"):
+            try:
+                _fill_periods(r['id'])
+            except Exception:
+                miss = True
+                log_err(r['id'])
+        if not miss:
+            with Tx() as c:
+                c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_period_fill_v1', '1')")
+    bad = False
+    for aid in todo4:      # 扣堂數班別：請假那一點跟著帶入的課程與期間清掉；全部做完才記下，失敗的下次啟動再做
+        try:
+            _drop_timed(aid)
+        except Exception:
+            bad = True
+            log_err(aid)
+    if not bad and not q1("SELECT 1 FROM settings WHERE key='agr_timed_clear_v2'"):
+        with Tx() as c:
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_timed_clear_v2', '1')")
+    for aid in todo3:      # 已選班別、尚未簽署的：空白的信託期間帶入開課日起算一年
+        try:
+            _fill_makeup(aid, only='信託')
+        except Exception:
+            log_err(aid)
+    for aid in todo2:      # 雙修的分期表剛拆成各語言一列：各期課程期間依各語言的修業期間重算（學費、時數不動）
+        try:
+            _fill_makeup(aid, only='期')
+        except Exception:
+            log_err(aid)
+    if not q1("SELECT 1 FROM settings WHERE key='agr_makeup_months_v1'"):      # 2026-12-26 使用者要求補課期間「從課程結束後開始結算，自動帶入前面我填的月數」
+        for r in q("SELECT id FROM agreements WHERE status='open'"):
+            try:
+                _fill_months(r['id'])
+            except Exception:
+                log_err(r['id'])
+        with Tx() as c:
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_months_v1', '1')")
 
 
 # ---------------------------------------------------------------------------
@@ -220,6 +562,599 @@ def _drop_id_field(body):
     return re.sub(r'(?:\s|&nbsp;)*身分證字號[：:]\s*<span class="f"[^>]*data-label="身分證字號"[^>]*></span>', '', body or '')
 
 
+LANG_P = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="(?:英文|日文|韓文)修業開始日"(?:(?!</p>).)*</p>', re.S)
+
+
+WHOLE_P = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="修業開始日"(?:(?!</p>).)*</p>', re.S)
+WHOLE = '<p>自中華民國[[o:date:修業開始日::key=start]]至[[o:date:修業結束日::key=end]]止(共分[[o:text:共分幾期:3:]]期)，開課日為[[o:date:開課日::key=start]]。</p>'
+LANG_INTRO = '各語言課程之修業期間及開課日分別約定如下：<br>'
+
+
+def with_term_lines(body):
+    """雙修：整份的「自中華民國＿至＿止(共分＿期)，開課日為＿」那一行拿掉，期數寫在各課程那一行
+    （2026-12-26 使用者要求「上面那個自民國幾年幾月那個就拉掉，但還是要 6 個月為一期算期數」）。空格代號與填好的內容不變。"""
+    body = body or ''
+    if not LANG_P.search(body):
+        return body
+    new = WHOLE_P.sub('', body, count=1)
+    for g in ap.LANGS:
+        if f'data-label="{g}共分幾期"' not in new:
+            new = re.sub(r'(<span[^>]*data-label="' + g + r'修業結束日"[^>]*></span>)止，',
+                         lambda m: m.group(1) + _expand(f'止(共分[[o:text:{g}共分幾期:3:]]期)，'), new, count=1)
+    return new if new == body else clean(new)
+
+
+def with_langs(body, names):
+    """雙修：各語言分開寫期間、期數與開課日（2026-12-26 使用者要求），整份的那一行拿掉；names＝{語言: 課程名稱}，空的＝換回整份的一行。"""
+    body = body or ''
+    had = LANG_P.search(body)
+    if names:
+        lines = [f'{g}課程' + (f'（{htmllib.escape(re.sub(r"[][]", "", n))}）' if g not in n else '') + f'：自中華民國[[o:date:{g}修業開始日]]至[[o:date:{g}修業結束日]]止，開課日為[[o:date:{g}開課日]]' + '。'
+                 for g, n in names.items()]
+        add = _expand('<p>' + LANG_INTRO + '<br>'.join(lines) + '</p>')
+        if WHOLE_P.search(body):
+            body = WHOLE_P.sub(lambda m: m.group(0) + add, LANG_P.sub('', body), count=1)
+        elif had:
+            body = body[:had.start()] + add + LANG_P.sub('', body[had.end():])
+    elif had and not WHOLE_P.search(body):      # 換回單一語言：放回整份的那一行
+        body = body[:had.start()] + _expand(WHOLE) + LANG_P.sub('', body[had.end():])
+    else:
+        body = LANG_P.sub('', body)
+    return clean(with_term_lines(with_lang_periods(with_makeup(with_lang_clause(body, list(names or {}))), list(names or {}))))
+
+
+def _fill_counts(aid):
+    """雙修：各課程那一行的「共分幾期」依各語言的修業期間帶入（空白的才帶）。交易外試算、再寫入。"""
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
+    p = a and a['plan_id'] and q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))
+    if not p:
+        return
+    fs, v = fields_of(a['body']), data_of(a).get('v', {})
+    t = ap.terms(fs, v, _load(a['plan_opt']))
+    if not (t.get('langs') and t['start']):
+        return
+    new = ap.auto_labels(p, t)
+    put = {f['id']: new[f['label']] for f in fs if f['label'].endswith('共分幾期') and new.get(f['label']) and not v.get(f['id'])}
+    if put:
+        with Tx() as c:
+            a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
+            if a:
+                d = data_of(a)
+                d.setdefault('v', {}).update({k: x for k, x in put.items() if not d['v'].get(k)})
+                c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
+
+
+_PERIOD = re.compile(r'^(?:英文|日文|韓文)?(?:第\d期(?:開始日|結束日)|共分幾期)$')
+
+
+def _fill_periods(aid):
+    """尚未簽署的：空白的各期課程期間、共分幾期、信託期間依協議書上的日期帶入（建立後才填日期的以前不會帶）。
+    第 1 期結束日還是修業結束日（早期留下的）、第 2 期又是系統算的：改成第 1 期真正的結束日。學費、時數不動。交易外試算、再寫入。"""
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
+    if not a:
+        return
+    p = (a['plan_id'] and q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))) or None
+    fs, v = fields_of(a['body']), data_of(a).get('v', {})
+    t = ap.terms(fs, v, _load(a['plan_opt']))
+    if not t['start']:
+        return
+    new = ap.auto_labels(p, t)
+    val = {f['label']: v.get(f['id']) or '' for f in fs}
+    put = {f['id']: ('', new[f['label']]) for f in fs if (_PERIOD.match(f['label']) or f['label'] in (ap.TRUST_START, ap.TRUST_END)) and new.get(f['label']) and not v.get(f['id'])}
+    for f in fs:
+        m = re.match(r'^(英文|日文|韓文)?第1期結束日$', f['label'])
+        g = m and (m.group(1) or '')
+        last = m and ((t.get('langs', {}).get(g) or {}).get('end') if g else t['end'])
+        if m and last and v.get(f['id']) == last != new.get(f['label']) and new.get(f['label']) and val.get(f'{g}第2期開始日') == new.get(f'{g}第2期開始日') != '':
+            put[f['id']] = (last, new[f['label']])
+    if put:
+        with Tx() as c:
+            a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
+            if a:
+                d = data_of(a)
+                d.setdefault('v', {}).update({k: x for k, (was, x) in put.items() if (d['v'].get(k) or '') == was})
+                c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
+
+
+_CLAUSE = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="(?:英文|日文|韓文)?堂數制每週(?:時數|堂數)"(?:(?!</p>).)*</p>', re.S)
+_CLAUSE_END = '如學員因自行缺課，排課系統顯示未扣課，以便學員安排補課，可於{}完成，逾期恕無法辦理補課。</p>'
+
+
+def with_lang_clause(body, langs):
+    """約定事項「堂數制課程約定」：雙修時每個語言各列一行（2026-12-26 使用者要求「有兩個課程的情況要列兩個」），單一語言是原本的一行。
+    已經是要的樣子就不動（填好的內容才不會被清掉）；範本沒有這一條的不動。"""
+    body = body or ''
+    m = _CLAUSE.search(body)
+    if not m:
+        return body
+    have = [g for g in ap.LANGS if f'data-label="{g}堂數制每週堂數"' in m.group(0)]
+    if have == [g for g in ap.LANGS if g in langs]:
+        return body
+    no = re.match(r'<p[^>]*>\s*(\d+\.)?', m.group(0)).group(1) or ''
+    if langs:
+        rows = '<br>'.join(f'{g}課程：每週[[o:text:{g}堂數制每週堂數:3:]]堂課，一堂課{LESSON_HOURS}小時。' for g in ap.LANGS if g in langs)
+        # 各課程的補課期限與日期接在「逾期恕無法辦理補課。」後面（2026-12-26 使用者要求「補課期間是要接在這個後面」）
+        tail = ''.join(f'<br>{g}課程補課期限[[o:text:{g}補課期限（月）:3:]]個月。' for g in ap.LANGS if g in langs)
+        new = f'<p class="li">{no}堂數制課程約定：<br>{rows}<br>' + _CLAUSE_END.format('各課程補課期限內').replace('</p>', tail + '</p>')
+    else:
+        new = (f'<p class="li">{no}堂數制課程約定：每週[[o:text:堂數制每週堂數:3:]]堂課，一堂課{LESSON_HOURS}小時。'
+               + _CLAUSE_END.format('補課期限[[o:text:補課期限（月）:3:]]個月內'))
+    return body[:m.start()] + _expand(new) + body[m.end():]
+
+
+def with_makeup_after(body):
+    """雙修的堂數制課程約定：各語言那一行後面的「，補課期限＿個月（＿至＿）」移到「逾期恕無法辦理補課。」後面，各課程一行。
+    只換位置，空格代號與填好的內容不變；已經移過的、單一語言的不動。"""
+    body = body or ''
+    m = _CLAUSE.search(body)
+    if not m:
+        return body
+    p, tail = m.group(0), ''
+    for g in ap.LANGS:
+        x = re.search('，補課期限(' + _SPAN.format(g + '補課期限（月）') + '個月(?:（' + _SPAN.format(g + '補課開始日') + '至' + _SPAN.format(g + '補課結束日') + '）)?)。', p)
+        if x:
+            p = p.replace(x.group(0), '。', 1)
+            tail += f'<br>{g}課程補課期限{x.group(1)}。'
+    if not tail or '逾期恕無法辦理補課。' not in p:
+        return body
+    return body[:m.start()] + p.replace('逾期恕無法辦理補課。', '逾期恕無法辦理補課。' + tail, 1) + body[m.end():]
+
+
+LESSON_HOURS = '1.5'      # 堂數制課程約定固定寫「每週＿堂課，一堂課1.5小時」（2026-12-26 使用者要求「改成每周幾堂課一堂課1.5小時」）
+
+
+def with_lesson_hours(body):
+    """堂數制課程約定的「每週時數共＿小時共＿堂課」改成「每週＿堂課，一堂課1.5小時」（單一語言、雙修各語言那幾行都改）。"""
+    return re.sub(r'每週時數共<span[^>]*data-label="(?:英文|日文|韓文)?堂數制每週時數"[^>]*></span>小時共(<span[^>]*data-label="(?:英文|日文|韓文)?堂數制每週堂數"[^>]*></span>)堂課',
+                  lambda m: f'每週{m.group(1)}堂課，一堂課{LESSON_HOURS}小時', body or '')
+
+
+_PTABLE = re.compile(r'(<table class="st sm"><tbody>)((?:(?!</table>).)*data-label="(?:英文|日文|韓文)?第1期學費"(?:(?!</table>).)*)(</tbody></table>)', re.S)
+_PHEAD = '驅勢語言課程規劃<br>6個月為1期'
+
+
+def _period_row(g):
+    one = lambda i: f'第{i}期學費：[[o:text:{g}第{i}期學費:4:]]元，約定[[o:text:{g}第{i}期時數:3:]]時數；課程期間：[[o:date:{g}第{i}期開始日]]~[[o:date:{g}第{i}期結束日]]。'
+    return (f'<tr><th class="n">{_PHEAD}<br>{g}課程</th><td>' + '<br>'.join(one(i) for i in (1, 2, 3)) + '</td><td>' + '<br>'.join(one(i) for i in (4, 5, 6)) + '</td></tr>')
+
+
+def with_lang_periods(body, langs):
+    """「6個月為1期」的表：雙修時每個語言各一列（2026-12-26 使用者要求「如果有兩個課的話要分兩個」），單一語言是原本的一列。
+    已經是要的樣子就不動；原本那一列改給第一個語言用（空格代號不變，填好的學費、時數留著），換回單一語言時留第一列。"""
+    body = body or ''
+    m = _PTABLE.search(body)
+    if not m:
+        return body
+    every = re.findall(r'<tr>.*?</tr>', m.group(2), re.S)
+    rows, rest = [r for r in every if '期學費"' in r], [r for r in every if '期學費"' not in r]      # rest＝下面的「※若同時購買2期以上課程」說明列
+    lang_of = lambda r: next((g for g in ap.LANGS if f'data-label="{g}第1期學費"' in r), '')
+    have = {lang_of(r): r for r in rows}
+    want = [g for g in ap.LANGS if g in langs] or ['']
+    if list(have) == want:
+        return body
+    spare = [r for g, r in have.items() if g not in want]      # 用不到的列：第一列改給還沒有列的語言
+    out = []
+    for g in want:
+        r = have.get(g)
+        if r is None and spare:
+            r, old = spare.pop(0), None
+            old = lang_of(r)
+            r = re.sub(r'data-label="' + old + r'(第\d期)', lambda x: f'data-label="{g}{x.group(1)}', r)
+            r = re.sub(r'<th class="n">.*?</th>', f'<th class="n">{_PHEAD}' + (f'<br>{g}課程' if g else '') + '</th>', r, count=1, flags=re.S)
+        out.append(r if r is not None else _expand(_period_row(g)))
+    return body[:m.start()] + m.group(1) + ''.join(out + rest) + m.group(3) + body[m.end():]
+
+
+def with_transfer(body):
+    """繳費方式的刷卡後面加「轉帳，金額＿」；已經有的、找不到刷卡金額的不動。"""
+    body = body or ''
+    if 'data-label="轉帳金額"' in body:
+        return body
+    new, n = re.subn(r'<span[^>]*data-label="刷卡金額"[^>]*></span>', lambda m: m.group(0) + _expand('<br>[[o:check:轉帳]]轉帳，金額[[o:text:轉帳金額:6:]]'), body, count=1)
+    return clean(new) if n else body
+
+
+CHOICES = {'分期方式': ('銀行分期', 'MOMO分期')}      # 這些名稱的文字空格在填寫時是下拉選單
+
+
+def with_instal(body):
+    """繳費方式的分期改成一行：勾選＋下拉選單（銀行分期／MOMO分期）＋期數＋金額。原本另外一行的 MOMO 分期拿掉；已經改過的不動。"""
+    body = body or ''
+    new, n = re.subn(r'(<span[^>]*data-label=")分期銀行("[^>]*></span>)銀行分期', r'\g<1>分期方式\g<2>', body, count=1)
+    if not n:
+        return body
+    new = re.sub(r'<br\s*/?>\s*<span[^>]*data-label="MOMO分期"[^>]*></span>MOMO分期<span[^>]*data-label="MOMO分期期數"[^>]*></span>期，金額<span[^>]*data-label="MOMO分期金額"[^>]*></span>', '', new, count=1)
+    return clean(new)
+
+
+def with_monthly(body):
+    """繳費方式的分期「期，金額＿」改成「期，月付金＿」，和下面分期繳納的月付金是同一項資料（空格代號不變）；已經改過的不動。"""
+    def swap(m):
+        span = m.group(1).replace('data-label="分期金額"', 'data-label="分期月付金"')
+        return '期，月付金' + re.sub(r'data-key="[^"]*"', 'data-key="instalpay"', span)
+    return re.sub(r'期，金額(<span[^>]*data-label="分期金額"[^>]*></span>)', swap, body or '', count=1)
+
+
+def _money(s):
+    try:
+        return float(re.sub(r'[,，\s元]', '', str(s or '')))
+    except ValueError:
+        return 0
+
+
+def monthly_values(fs, v):
+    """「分期金額」改成月付金時，已填的總金額留在下面的總金額，上面換成月付金；算不出整數月付金的留空。
+    原本就把月付金填在金額格的（乘上期數和完成註冊金額差不多，實際常有零頭）照留，總金額改成乘出來的。"""
+    f = {x['label']: x['id'] for x in fs}
+    top, pay, total, reg = (f.get(k) for k in ('分期月付金', '月付金', '分期總金額', '完成註冊金額'))
+    old = v.get(top)
+    if not old:
+        if v.get(pay):
+            v[top] = v[pay]
+        return
+    amt, n = _money(old), _money(v.get(f.get('分期期數')))
+    if n > 1 and amt and 0.5 <= amt * n / (_money(v.get(reg)) or float('inf')) <= 1.2:
+        if pay:
+            v[pay] = old
+        if total and v.get(total) in (None, '', old):
+            v[total] = str(int(amt * n))
+        return
+    if total and not v.get(total):
+        v[total] = old
+    v[top] = v.get(pay) or (str(int(amt / n)) if n and amt % n == 0 else '')
+    if pay and v[top]:
+        v[pay] = v[top]
+
+
+def with_ai_mock(body):
+    """課程表「模擬考試」欄改成「AI學習系統模考」：多益、托福、雅思、日檢、韓檢模考（原本的韓檢高級、第一列自填改成日檢、韓檢），
+    線上口試 20 分鐘與最後一列自填的保留。已經改過的、不是這張課程表的不動。"""
+    body = body or ''
+    if '<th>模擬考試</th>' not in body:
+        return body
+    new = body.replace('<th>模擬考試</th>', '<th>AI學習系統模考</th>', 1)
+    new = new.replace('<td>韓檢高級</td>', '<td>日檢模考</td>', 1).replace('data-label="韓檢高級 ', 'data-label="日檢模考 ')
+    new, n = re.subn(r'<td><span[^>]*data-label="模考其他1名稱"[^>]*></span></td>', '<td>韓檢模考</td>', new, count=1)
+    if n:
+        new = new.replace('data-label="模考其他1 ', 'data-label="韓檢模考 ')
+    return clean(new)
+
+
+# 同一項資料出現在兩處：填寫頁填其中一格，另一格自動帶入、可再改（agreement.js 依 data-key 同步）；分期總金額＝月付金×期數
+SAME_KEYS = {'完成註冊金額': 'total', '繳費總金額': 'total', '分期月付金': 'instalpay', '分期總金額': 'instalamt', '分期期數': 'instaln', '分期幾期': 'instaln', '月付金': 'instalpay'}
+
+
+def with_total(body):
+    """SAME_KEYS 的空格補上 data-key（原本沒有設定的才補）。"""
+    return re.sub(r'(<span[^>]*data-key=")("[^>]*data-label="([^"]*)"[^>]*></span>)',
+                  lambda m: m.group(1) + SAME_KEYS[m.group(3)] + m.group(2) if m.group(3) in SAME_KEYS else m.group(0), body or '')
+
+
+# 勾選框和後面的短文字不拆成兩行（「☐／N2」「模／擬考」；填寫、簽署、列印都一樣）
+_NOWRAP = re.compile(r'(<input type="checkbox"[^>]*>|<span class="vc">[☑☐]</span>)([^<>\s　、，。；：（）()]{1,14})')
+
+
+def _ai_span(aid):
+    """雙修：AI學習系統各科的使用期間、分期表各語言那一列，還是整份的修業期間（改成每科一列以前共用一組日期）→ 換成那個語言自己的期間。
+    自己改成別的日期的不動。交易外先試算、再寫入。"""
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
+    p = a and a['plan_id'] and q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))
+    if not p:
+        return
+    fs, v = fields_of(a['body']), data_of(a).get('v', {})
+    t = ap.terms(fs, v, _load(a['plan_opt']))
+    if not (t.get('langs') and t['start'] and t['end']):
+        return
+    whole = dict(t, langs={g: dict(x, start=t['start'], end=t['end']) for g, x in t['langs'].items()})
+    old, new = ap.auto_labels(p, whole), ap.auto_labels(p, t)
+    ok = lambda l: l.startswith(ap.AI_LABEL) or re.match(r'.+第\d期(開始|結束)日$', l)
+    by = {f['label']: f['id'] for f in fs}
+    put = {}
+    for g in t['langs']:      # 分期表：那個語言整列都還是整份期間切出來的才換（改過其中一格就整列不動）
+        row = [l for l in new if re.match(re.escape(g) + r'第\d期(開始|結束)日$', l) and l in by]
+        if row and all((v.get(by[l]) or '') == old[l] for l in row):
+            put.update({by[l]: new[l] for l in row if new[l] != old[l]})
+    for k, n in ap.AI_EXAMS:
+        row = [l for l in (ap.ai_start(n), ap.ai_end(n)) if l in by and l in new]
+        if len(row) == 2 and v.get(by.get(ap.AI_LABEL + n)) and all((v.get(by[l]) or '') == old[l] for l in row):
+            put.update({by[l]: new[l] for l in row if new[l] != old[l]})
+    if put:
+        with Tx() as c:
+            a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
+            if a:
+                d = data_of(a)
+                d.setdefault('v', {}).update({k: x for k, x in put.items() if (d['v'].get(k) or '') == (v.get(k) or '')})
+                c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
+
+
+_AI_WORDS = ('單字庫', '背單字神器', 'A 單字庫與背單字神器')      # 和等級放同一格（2026-12-26 使用者要求「單字庫跟背單字神器的選項移到左邊格子」）
+_AI_FLAT = '<br>不分級'      # 新排法才有：單字庫、背單字神器在上，等級（或不分級）在下面一行（同一天使用者要求「這兩個要放在級數上面」）
+
+
+def _ai_cells(k, n):
+    box = lambda fs: '　'.join(f'[[o:check:{ap.ai_item(n, f)}]]{f}' for f in fs)
+    lv = '　'.join(f'[[o:check:{ap.ai_item(n, ap.AI_LV_NAME[k](x))}]]{ap.AI_LV_NAME[k](x)}' for x in ap.AI_LEVELS.get(k, ())) or '不分級'
+    names = [f for f, _fs in ap.AI_FEATS[k]]
+    return box([f for f in names if f in _AI_WORDS]) + '<br>' + lv, box([f for f in names if f not in _AI_WORDS]) or '—'
+
+
+AI_SECTION = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>開通科目</th><th class="n">使用期間</th><th class="n">開通程度</th><th class="n">開通功能</th></tr>'
+              + ''.join(f'<tr><td>[[o:check:{ap.AI_LABEL}{n}]]{n}</td><td>[[o:date:{ap.ai_start(n)}]]~[[o:date:{ap.ai_end(n)}]]</td>'
+                        + '<td>{}</td><td>{}</td></tr>'.format(*_ai_cells(k, n)) for k, n in ap.AI_EXAMS)
+              + '<tr><td colspan="4">學員完成簽署後，依上列科目、期間與勾選的內容開通 AI學習系統。</td></tr></tbody></table>')
+_AI_NEW = re.compile(r'<table class="st"><tbody><tr><th class="n">AI學習系統<br>開通科目</th>.*?</table>', re.S)
+_AI_OLD = re.compile(r'<table class="st"><tbody><tr><th class="n">AI學習系統<br>使用權限</th>.*?</table>', re.S)
+_AI_ROW = re.compile(r'<tr><td><span[^>]*data-t="check"[^>]*data-label="(' + re.escape(ap.AI_LABEL) + r'[^"]*)"[^>]*></span>[^<]*</td>.*?</tr>', re.S)
+_AI_MARK = f'data-label="{ap.ai_item("多益", "單字庫")}"'
+
+
+def with_ai_section(body):
+    """課程表下面（約定事項前面）加「AI學習系統開通科目」：每科一列（勾選、使用期間、開通程度與功能都用勾的）。
+    舊版（一排勾選＋一組使用期間、或程度功能用文字寫的）換成新版，名稱相同的空格代號不變；已經是新版的、找不到位置的不動。"""
+    body = body or ''
+    if _AI_MARK in body and _AI_FLAT in body:
+        return body
+    m = _AI_OLD.search(body) or _AI_NEW.search(body)
+    if m:
+        keep = {_of(x)['label']: x.group(0) for x in FIELD_RE.finditer(m.group(0))}
+        new = re.sub(r'<span[^>]*data-label="([^"]*)"[^>]*></span>', lambda x: keep.get(x.group(1), x.group(0)), _expand(AI_SECTION))
+        return clean(body[:m.start()] + new + body[m.end():])
+    if f'data-label="{ap.AI_LABEL}多益"' in body:
+        return body
+    new, n = re.subn(r'<p>約定事項[:：]</p>', lambda m: _expand(AI_SECTION) + m.group(0), body, count=1)
+    return clean(new) if n else body
+
+
+def _ai_refill(aid, reset=False):
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
+    if not a:
+        return
+    d = data_of(a)
+    v = dict(d.get('v', {}))
+    put = ai_fill(a, a['body'], v, reset)
+    got = ai_checked(a['body'], v, _load(a['ai_opt']))      # 模考回數等先在交易外算好
+    if put or (got is not None and got != _load(a['ai_opt'])):
+        with Tx() as c:
+            a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
+            d = data_of(a) if a else {}
+            have = {f['id'] for f in fields_of(a['body'])} if a else set()
+            d.setdefault('v', {}).update({k: x for k, x in put.items() if k in have})
+            if a and put:
+                c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
+            if a and got is not None:
+                c.execute('UPDATE agreements SET ai_opt=? WHERE id=?', (json.dumps(got, ensure_ascii=False), aid))
+
+
+def _ai_default(a, k, lv):
+    import accounts
+    opt = _load(a['ai_opt'])
+    return opt.get(k) if isinstance(opt.get(k), dict) and opt[k].get('features') else accounts.default_entry(k, lv.get(k))
+
+
+def ai_fill(a, body, v, reset=False, was=None):
+    """協議書上各科的等級、功能勾選與使用期間。剛勾選的科目（功能都還沒勾）或 reset：照專員調整過的細項、否則依班別預設勾好；
+    已經勾過的照協議書上的不動（功能全部取消也不會勾回來；was 是存檔前的內容，用來分辨是不是剛勾的科目）；沒勾的科目那一列清空。
+    有勾的科目使用期間空白時帶入修業期間；日檢、韓檢勾了單字庫或背單字神器卻一級都沒勾時，補上預設的等級（否則學生的單字庫是空的）。
+    回 {空格代號: 新內容}（只有有變的）。"""
+    fs = fields_of(body)
+    by = {f['label']: f['id'] for f in fs}
+    if ap.ai_item('多益', '單字庫') not in by:
+        return {}
+    lv = ap.plan_exams(q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))) if a['plan_id'] else {}
+    t = ap.terms(fs, v, _load(a['plan_opt']))
+    out = {}
+    for k, n in ap.AI_EXAMS:
+        on = bool(v.get(by.get(ap.AI_LABEL + n)))
+        feats = {ap.ai_item(n, f): fx for f, fx in ap.AI_FEATS[k]}
+        levels = {ap.ai_item(n, ap.AI_LV_NAME[k](x)): x for x in ap.AI_LEVELS.get(k, ())}
+        put = {}
+        if not on:
+            put = {l: '' for l in (*feats, *levels, ap.ai_start(n), ap.ai_end(n))}
+        else:
+            fresh = not was.get(by.get(ap.AI_LABEL + n)) if was is not None else not any(v.get(by.get(l)) for l in feats)
+            if reset or fresh:
+                e = _ai_default(a, k, lv) or {}
+                has = e.get('features') or []
+                put.update({l: '1' if all(f in has for f in fx) else '' for l, fx in feats.items()})
+                put.update({l: '1' if not e.get('levels') or x in e['levels'] else '' for l, x in levels.items()})
+            elif levels and not any(v.get(by.get(l)) for l in levels) and any(
+                    v.get(by.get(l)) and set(fx) & {'learn', 'vocab_quiz'} for l, fx in feats.items()):
+                import accounts
+                e = accounts.default_entry(k, lv.get(k)) or {}
+                put.update({l: '1' for l, x in levels.items() if not e.get('levels') or x in e['levels']})
+            x = (t.get('langs') or {}).get(ap.AI_LANG[k]) or t
+            put.update({l: d for l, d in ((ap.ai_start(n), x['start']), (ap.ai_end(n), x['end'])) if d and not v.get(by.get(l))})
+        out.update({by[l]: x for l, x in put.items() if l in by and (v.get(by[l]) or '') != x})
+    v.update(out)
+    return out
+
+
+def _mock_rounds(k, feats, chosen):
+    """逐回設定過的模考回數跟著協議書上勾的功能：取消的模考拿掉它的回數；新勾的模考（清單裡一回都沒有）補上全部回數，否則開了功能卻 0 回。"""
+    import accounts
+    exam = next((e for e in accounts._['exams'].EXAMS if e['key'] == k), None)
+    tests = accounts._mock_tests(exam) if exam else []
+    out = []
+    for feat in dict.fromkeys(t[1] for t in tests):
+        ids = [x for _l, f, _lv, xs in tests if f == feat for x in xs]
+        if feat in feats:
+            out += [x for x in ids if x in chosen] or ids
+    return out
+
+
+def ai_checked(body, v, opt=None):
+    """協議書上勾的各科細項 → {考試: {features, levels, mock_open?}}；舊版（沒有細項勾選）回 None。模考回數沿用專員調整過的。"""
+    by = {f['label']: v.get(f['id']) for f in fields_of(body)}
+    if ap.ai_item('多益', '單字庫') not in by:
+        return None
+    out = {}
+    for k, n in ap.AI_EXAMS:
+        if not by.get(ap.AI_LABEL + n):
+            continue
+        feats = [f for name, fx in ap.AI_FEATS[k] if by.get(ap.ai_item(n, name)) for f in fx]
+        e = dict(features=feats, levels=[x for x in ap.AI_LEVELS.get(k, ()) if by.get(ap.ai_item(n, ap.AI_LV_NAME[k](x)))])
+        old = (opt or {}).get(k)
+        if isinstance(old, dict) and isinstance(old.get('mock_open'), list):
+            e['mock_open'] = _mock_rounds(k, feats, old['mock_open'])
+        if feats:
+            out[k] = e
+    return out
+
+
+def with_gift_hours(body):
+    """贈送課程「(＿小時)」的空格換成固定的 1.5。"""
+    return re.sub(r'<span[^>]*data-label="贈送課程小時"[^>]*></span>', GIFT_HOURS, body or '')
+
+
+def with_course_hours(body):
+    """課程表各課程「(＿小時)/共＿堂」的小時數換成固定的 1.5（一堂課都是 1.5 小時）。"""
+    return re.sub(r'<span[^>]*data-label="[^"]+ 小時"[^>]*></span>(?=小時)', LESSON_HOURS, body or '')
+
+
+GIFT_AFTER = '原課程結束後開啟'
+
+
+def without_gift_after(body):
+    """贈送課程的「☐原課程結束後開啟(最晚需課程結束1個月內開啟)」整句拿掉（2026-12-26 使用者要求「這個拉掉」，不要加回去）。"""
+    return re.sub(r'[\s\u3000]*<span[^>]*data-label="' + GIFT_AFTER + r'"[^>]*></span>' + GIFT_AFTER + r'(?:[(（]最晚需課程結束1個月內開啟[)）])?', '', body or '')
+
+
+def with_party_optional(body):
+    """立約書人（甲方）的身分證統一編號、地址改成非必填；簽名與聯絡電話（帶入手機）仍必填。"""
+    return re.sub(r'(<span[^>]*data-req=")1("[^>]*data-label="(?:身分證統一編號|地址)"[^>]*></span>)', r'\1\2', body or '')
+
+
+def with_privacy_line(body):
+    """「甲方簽章：＿.資料保護：…」的資料保護另起一行。"""
+    new, n = re.subn(r'(<span[^>]*data-label="甲方簽章（停辦退費與資料保護）"[^>]*></span>)\s*[.．。]?\s*資料保護：', r'\1</p><p class="li">●資料保護：', body or '', count=1)
+    return clean(new) if n else body
+
+
+MK = '，補課期間：[[o:date:{0}補課開始日]]至[[o:date:{0}補課結束日]]'
+_SPAN = r'<span[^>]*data-label="{}"[^>]*></span>'
+
+
+def with_makeup(body):
+    """補課期間的起訖日寫在約定事項「堂數制課程約定」的「補課期限＿個月內」後面（2026-12-26 使用者先要求放在開課日後面，
+    看過後改成「放在這裡」）；雙修寫在各語言那一行。原本在開課日後面的那一組連同填好的日期搬過去；
+    範本沒有那一條時才寫在開課日後面。已經在位置上的不動。"""
+    body = body or ''
+    langs = [g for g in ap.LANGS if f'data-label="{g}開課日"' in body]
+    if langs:      # 雙修：整份的那一組不寫
+        body = re.sub('，補課期間：' + _SPAN.format('補課開始日') + '至' + _SPAN.format('補課結束日'), '', body)
+        body = re.sub('（' + _SPAN.format('補課開始日') + '至' + _SPAN.format('補課結束日') + '）', '', body)
+    for g in langs or ['']:
+        slot = re.search('(' + _SPAN.format(g + '補課期限（月）') + '個月內?)(?!（)', body)
+        old = re.search('，補課期間：(' + _SPAN.format(g + '補課開始日') + ')至(' + _SPAN.format(g + '補課結束日') + ')', body)
+        if slot and old:
+            a, b = old.group(1), old.group(2)
+            body = body.replace(old.group(0), '', 1)
+            body = body.replace(slot.group(1), f'{slot.group(1)}（{a}至{b}）', 1)
+        elif f'data-label="{g}補課開始日"' in body:
+            continue
+        elif slot:
+            body = body.replace(slot.group(1), slot.group(1) + _expand(f'（[[o:date:{g}補課開始日]]至[[o:date:{g}補課結束日]]）'), 1)
+        else:
+            body = re.sub(_SPAN.format(g + '開課日'), lambda m: m.group(0) + _expand(MK.format(g)), body, count=1)
+    return body
+
+
+_RENUM = (('4.堂數制方案-英文課程', '3.'), ('6.本中心提供日韓文雲端課程', '4.'), ('7.若學員需指定補課教師', '5.'), ('8.依人事行政局公告', '6.'), ('9.如遇教師請假', '7.'))
+
+
+def _drop_makeup(body):
+    """拿掉「3.補課期間：＿～＿。」「5.補課期間：＿至＿。」兩行，後面的條款往前編號（兩行都拿掉了才重新編號）。"""
+    new, n = re.subn(r'<p class="li">\d\.補課期間：(?:(?!</p>).)*data-label="(?:日韓文|英文)補課開始日"(?:(?!</p>).)*</p>\s*', '', body or '', flags=re.S)
+    if n == 2:
+        for a, b in _RENUM:
+            new = new.replace('<p class="li">' + a, '<p class="li">' + b + a.split('.', 1)[1], 1)
+    return new if n else body
+
+
+def log_err(aid):
+    import logging
+    logging.getLogger(__name__).exception('協議書 %s 帶入補課期間失敗', aid)
+
+
+TIMED_KEYS = {'約定課程名稱': 'tcourse', '約定課程開始日': 'tstart', '約定課程結束日': 'tend'}
+
+
+def with_party_phone(body):
+    """立約書人的「聯絡電話」和前面的手機是同一項資料（data-key=phone），填其中一格另一格自動帶入。"""
+    return re.sub(r'(<span[^>]*data-key=")("[^>]*data-label="聯絡電話"[^>]*></span>)', r'\1phone\2', body or '')
+
+
+def _drop_timed(aid):
+    """扣堂數班別、尚未簽署的協議書：請假那一點裡跟著第一頁帶入的課程與期間清掉（自己另外填的留著）。"""
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
+    p = a and a['plan_id'] and q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))
+    if not p:
+        return
+    fs, v = fields_of(a['body']), data_of(a).get('v', {})
+    t = ap.terms(fs, v, _load(a['plan_opt']))
+    s0 = cls.pdate(t['start'])
+    if s0 and ap.timed_clause(p, s0, cls.pdate(t['end']), {g: (cls.pdate(x['start']), cls.pdate(x['end'])) for g, x in t.get('langs', {}).items()}):
+        return
+    page = {f['label']: v.get(f['id']) or '' for f in reversed(fs)}
+    same = {ap.TIMED_NAME: {p['name'], page.get('課程科目內容／課程名稱')}, ap.TIMED_START: {page.get('修業開始日'), page.get('開課日'), t['start']},
+            ap.TIMED_END: {page.get('修業結束日'), t['end']}}
+    with Tx() as c:
+        a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
+        d = data_of(a) if a else {}
+        v = d.setdefault('v', {})
+        drop = [f['id'] for f in fields_of(a['body']) if f['label'] in same and v.get(f['id']) and v[f['id']] in same[f['label']]] if a else []
+        if drop:
+            v.update({k: '' for k in drop})
+            c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
+
+
+def timed_keys(body):
+    """請假那一點的課程、開始日、結束日用自己的代號，不和第一頁的修業期間、課程名稱互相帶入。"""
+    return re.sub(r'(<span[^>]*data-key=")[^"]*("[^>]*data-label="([^"]*)"[^>]*></span>)',
+                  lambda m: m.group(1) + TIMED_KEYS[m.group(3)] + m.group(2) if m.group(3) in TIMED_KEYS else m.group(0), body or '')
+
+
+def _fill_months(aid):
+    """已填補課期限幾個月的：補課期間依月數帶入，只動空白或仍是照班別帶入的日期（自己改過的保留）。"""
+    a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
+    if not a:
+        return
+    fs, v = fields_of(a['body']), data_of(a).get('v', {})
+    t, months = ap.terms(fs, v, _load(a['plan_opt'])), ap.makeup_months(fs, v)
+    if not months or not t['start']:
+        return
+    p = a['plan_id'] and q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))
+    was, now = (ap.auto_labels(p, t) if p else {}), ap.auto_labels(p or None, t, months)
+    new = {f['id']: now[f['label']] for f in fs if '補課' in f['label'] and f['t'] == 'date' and now.get(f['label']) and v.get(f['id']) in (None, '', was.get(f['label']))}
+    if not any(v.get(k) != x for k, x in new.items()):
+        return
+    with Tx() as c:
+        d = data_of(c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone())
+        d.setdefault('v', {}).update(new)
+        c.execute("UPDATE agreements SET data=?, rev=rev+1 WHERE id=? AND status='open'", (pack(d), aid))
+
+
+def _fill_makeup(aid, only=''):
+    with Tx() as c:
+        a = c.execute("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,)).fetchone()
+        p = a and a['plan_id'] and c.execute('SELECT * FROM plans WHERE id=?', (a['plan_id'],)).fetchone()
+        if not p:
+            return
+        d, fs = data_of(a), fields_of(a['body'])
+        v = d.setdefault('v', {})
+        t = ap.terms(fs, v, _load(a['plan_opt']))
+        if not t['start']:
+            return
+        put = ap.auto_labels(p, t, ap.makeup_months(fs, v))
+        new = {f['id']: put[f['label']] for f in fs if put.get(f['label']) and not v.get(f['id'])}
+        if only:      # 只重算各期課程期間（開始日、結束日），原本帶入的整份日期換成各語言的
+            new = {f['id']: put[f['label']] for f in fs if f['label'] in put and only in f['label'] and f['t'] == 'date' and (v.get(f['id']) or '') != put[f['label']]
+                   and (only != '信託' or not v.get(f['id']))}
+        if new:
+            v.update(new)
+            c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
+
+
 def fields_of(body):
     return [_of(m) for m in FIELD_RE.finditer(body or '')]
 
@@ -230,9 +1165,32 @@ def roc(v):
     return f'{d.year - 1911}年{d.month}月{d.day}日' if d else ''
 
 
-def render(body, data, mode):
-    """內文換成畫面。mode：view 唯讀／列印、fill 工作人員填寫、sign 學生填寫。"""
+_P = r'<p[^>]*>(?:(?!</p>).)*</p>'
+_LOAN = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="分期繳納"(?:(?!</p>).)*</p>(?:\s*<p class="li">●(?:(?!</p>).)*</p>)*', re.S)
+
+
+def no_instal(body, v):
+    """沒有辦理分期：繳費方式的分期、收費手續的「分期繳納」都沒勾，而且勾了現金、刷卡、轉帳或一次全部繳納。"""
+    by = {f['label']: f['id'] for f in fields_of(body) if f['t'] == 'check'}
+    on = lambda *ls: any(v.get(by[l]) for l in ls if l in by)
+    return not on('銀行分期', '分期繳納') and on('現金', '刷卡', '轉帳', '一次全部繳納')      # 繳費方式都還沒填時先不畫
+
+
+def loan_box(body, crossed):
+    """消費貸款那一段（分期繳納與後面的 ● 條款，到甲方簽章之前）包成一塊；沒有分期時畫叉
+    （2026-12-26 使用者要求「如果前面沒有跟分期相關，那貸款相關的內容都自動畫叉叉」）。"""
+    return _LOAN.sub(lambda m: f'<div class="loan{" xo" if crossed else ""}">{m.group(0)}</div>', body or '', count=1)
+
+
+def render(body, data, mode, live=False):
+    """內文換成畫面。mode：view 唯讀／列印、fill 工作人員填寫、sign 學生填寫。
+    live＝尚未簽署：貸款那一段要不要畫叉依現在填的內容；已簽署的照簽署當時記下的（data['x']，以前簽的沒有記＝不畫）。"""
     vals, signs = data.get('v', {}), data.get('s', {})
+    body = loan_box(body, no_instal(body, vals) if live else bool(data.get('x')))
+    if mode != 'fill':      # 學生簽署、查看、列印：AI學習系統只列有勾的科目（都沒勾＝整張表照印）
+        on = {f['label'] for f in fields_of(body) if f['t'] == 'check' and f['label'].startswith(ap.AI_LABEL) and vals.get(f['id'])}
+        if on:
+            body = _AI_ROW.sub(lambda m: m.group(0) if m.group(1) in on else '', body)
     e = lambda v: htmllib.escape(str(v), quote=True)
 
     def one(m):
@@ -266,9 +1224,13 @@ def render(body, data, mode):
             return f'<input type="date" {at} value="{e(v)}">'
         if t == 'area':
             return f'<textarea rows="2" maxlength="600" {at}>{e(v)}</textarea>'
+        if f['label'] in CHOICES:      # 下拉選單；原本填的其他內容（例如銀行名稱）保留成一個選項
+            opts = ('',) + CHOICES[f['label']] + ((v,) if v and v not in CHOICES[f['label']] else ())
+            return f'<select {at}>' + ''.join(f'<option value="{e(o)}"{" selected" if o == v else ""}>{e(o) or "請選擇"}</option>' for o in opts) + '</select>'
         im = ' inputmode="tel"' if f['key'] == 'phone' or '電話' in f['label'] or '手機' in f['label'] else ''
-        return f'<input type="text" maxlength="200" autocomplete="off"{im} {at} style="width:{max(f["w"], 2) + 1}em" value="{e(v)}">'
-    return Markup(FIELD_RE.sub(one, body or ''))
+        mark = '<i class="rq">必填</i>' if f['req'] == '1' and f['who'] == 's' and f['label'] == '手機' else ''      # 2026-12-26 使用者要求手機必填要看得出來
+        return f'<input type="text" maxlength="200" autocomplete="off"{im} {at} style="width:{max(f["w"], 2) + 1}em" value="{e(v)}">' + mark
+    return Markup(_NOWRAP.sub(r'<span class="nw">\1\2</span>', FIELD_RE.sub(one, body or '')))
 
 
 # ---------------------------------------------------------------------------
@@ -352,7 +1314,7 @@ def plan_state(a):
     fs, v = fields_of(a['body']), data_of(a).get('v', {})
     t = ap.terms(fs, v, _load(a['plan_opt']))
     p = q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],)) if a['plan_id'] else ap.match_plan(ap.course_text(fs, v))
-    return dict(plan=p, terms=t, lines=ap.summary(t), problem=ap.problem(t), rec=_load(a['plan_rec']), course=ap.course_text(fs, v))
+    return dict(plan=p, terms=t, written='修業開始日' in ' '.join(f['label'] for f in fs if f['label'][:2] in ap.LANGS), lines=ap.summary(t), problem=ap.problem(t), rec=_load(a['plan_rec']), course=ap.course_text(fs, v))
 
 
 def record(aid, force=False):
@@ -389,6 +1351,211 @@ def record(aid, force=False):
     if not dup:
         cls.sync_ai_application(lid)
     return ('dup', f"學員已有方案「{p['name']}」，未重複加入") if dup else ('ok', f"方案「{p['name']}」已依協議書錄入學員資料" + ('；' + '；'.join(warn) if warn else ''))
+
+
+def ai_want(a):
+    """協議書上勾的 AI學習系統科目 → 要開通的內容（格式同 Student.access）。
+    細項用專員在協議書頁調整過的（ai_opt）；沒調整過的依班別預設：全部功能，日韓文依方案的級數。"""
+    import accounts
+    fs, v = fields_of(a['body']), data_of(a).get('v', {})
+    by = {f['label']: (v.get(f['id']) or '').strip() for f in fs}
+    opt = _load(a['ai_opt'])
+    lv = ap.plan_exams(q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))) if a['plan_id'] else {}
+    picked = ai_checked(a['body'], v, opt)      # 新版協議書：以協議書上勾的等級、功能為準
+    out = {}
+    for k, name in ap.AI_EXAMS:
+        if not by.get(ap.AI_LABEL + name):
+            continue
+        e = picked.get(k) if picked is not None else opt.get(k) if isinstance(opt.get(k), dict) and opt[k].get('features') else accounts.default_entry(k, lv.get(k))
+        if e:
+            out[k] = dict(e, on=True, open_from=today().isoformat(), course_start=iso_or(by.get(ap.ai_start(name)) or by.get(ap.AI_START)), course_end=iso_or(by.get(ap.ai_end(name)) or by.get(ap.AI_END)))
+    return out
+
+
+def iso_or(v):
+    d = cls.pdate(v)
+    return d.isoformat() if d else ''
+
+
+def _ai_student(a, sure=False):
+    """協議書對應哪一個 AI學習系統帳號。回 (學生或 None, 不能自動開通的原因)。
+    只有確定是同一人才開：已和學員連結的帳號，或電子郵件相同，而且電話沒有不一致（sure＝專員已確認是同一人，不看電話）；
+    停用、退回、示範帳號不自動開。"""
+    Student, db = cls._['Student'], cls._['db']
+    differ = lambda st: not sure and digits(st.phone) and digits(a['phone']) and digits(st.phone)[-9:] != digits(a['phone'])[-9:]
+    PHONE = '已有對應的 AI學習系統帳號，但電話與協議書不一致，請確認是否為同一人'
+    l = cls.learner(a['learner_id']) if a['learner_id'] else None
+    if l and l['student_id']:
+        st = db.session.get(Student, l['student_id'])
+        if st:
+            if st.status not in ('pending', 'active'):
+                return None, f'{st.name} 的帳號目前是{_st_label(st)}，未自動開通'
+            return (None, PHONE) if differ(st) else (st, '')
+    email = (a['email'] or '').strip().lower()
+    if not email:
+        return None, '協議書沒有電子郵件，無法建立帳號'
+    rows = Student.query.filter(db.func.lower(Student.email) == email, Student.status != 'rejected').order_by(Student.id).all()
+    if not rows:
+        return None, ''
+    if len(rows) > 1:
+        return None, '此電子郵件有多個帳號，請至學生審核開通確認'
+    st = rows[0]
+    if st.status not in ('pending', 'active'):
+        return None, f'{st.name} 的帳號目前是{_st_label(st)}，未自動開通'
+    return (None, PHONE) if differ(st) else (st, '')
+
+
+def _st_label(st):
+    import accounts
+    return accounts.STATUS_LABELS.get(st.status, st.status)
+
+
+def ai_open(aid, force=False):
+    """學生簽署完成後，依協議書勾的科目自動開通 AI學習系統（2026-12-26 使用者要求「合約書填完要自動開通」）。
+    一份只自動做一次（同樣的內容不重複套用，專員之後在審核頁調整的不會被蓋回去）；只加不減；開通後列入管理者「待檢查」。
+    學生還沒有帳號時先建立尚未設定密碼的帳號，本人用同一個電子郵件註冊或「忘記密碼」設定密碼後就能使用。回 (狀態, 說明)。"""
+    import accounts
+    import exams as _exams
+    from datetime import datetime
+    a = q1('SELECT * FROM agreements WHERE id=?', (aid,))
+    if not a or a['status'] != 'signed' or a['copy_of']:
+        return 'none', ''
+    want = ai_want(a)
+    rec = _load(a['ai_rec'])
+    if not want or (rec.get('ok') and rec.get('want') == _sig(want) and not force):
+        return 'none', ''
+    Student, db = cls._['Student'], cls._['db']
+    st, why = _ai_student(a, sure=force)
+    names = '、'.join(n for k, n in ap.AI_EXAMS if k in want)
+    by = admin.staff_name() or '學生簽署'
+    if why:
+        with Tx() as c:
+            c.execute('UPDATE agreements SET ai_rec=? WHERE id=?', (json.dumps(dict(ok=False, why=why, phone='電話' in why, at=now_str()), ensure_ascii=False), aid))
+        return 'wait', why
+    keys = [k for k, x in cls.EXAM_OF_COURSE.items() if x in want]
+    note = f"【協議書】{today().isoformat()} 簽署後自動開通：{names}"
+    if not st:
+        st = _new_student(a, keys)
+    new, changed = accounts.merge_access(_exams.access_of(st) or {}, want)
+    if changed or st.status == 'pending':
+        st.access = json.dumps(new, ensure_ascii=False)
+        st.courses = json.dumps(list(dict.fromkeys(accounts.courses_of(st) + keys)))
+        st.status = 'active'
+        st.approved_at = st.approved_at or datetime.utcnow()
+        st.staff_ok_at, st.staff_ok_by = datetime.utcnow(), f'協議書自動開通（{by}）'
+        st.check_state, st.checked_at, st.checked_by = 'todo', None, None
+        st.staff_note = ((st.staff_note or '').rstrip() + '\n' + note).strip()[:2000]
+    db.session.commit()
+    with Tx() as c:
+        c.execute('UPDATE agreements SET ai_rec=? WHERE id=?',
+                  (json.dumps(dict(ok=True, sid=st.id, want=_sig(want), exams=list(want), changed=changed, at=now_str()), ensure_ascii=False), aid))
+        if a['learner_id']:
+            c.execute('UPDATE learners SET student_id=? WHERE id=? AND student_id IS NULL', (st.id, a['learner_id']))
+            if changed:
+                log(c, a['learner_id'], 'AI學習系統', f"依協議書「{a['title']}」自動開通：{names}", by=by)
+    if changed:
+        admin.log_action(f'協議書簽署後自動開通 AI學習系統：{names}（待管理者檢查）', f'學生#{st.id}')
+    return 'ok', (f'AI學習系統已依協議書開通：{names}' if changed else 'AI學習系統已有協議書上的開通內容')
+
+
+def _new_student(a, courses):
+    """依協議書建立學生帳號（待設定、沒有密碼），由呼叫的地方開通與 commit。"""
+    from datetime import datetime
+    Student, db = cls._['Student'], cls._['db']
+    b = _basic(a)
+    if b['student_no'] and Student.query.filter(Student.student_no == b['student_no'], Student.status != 'rejected').first():
+        b['student_no'] = ''      # 學號已被別的帳號使用：先不填，由專員確認
+    st = Student(token=secrets.token_urlsafe(24), name=a['name'], student_no=b['student_no'] or None, email=b['email'], phone=b['phone'] or None,
+                 campus=cls.CAMPUS_OF_BRANCH.get(a['branch'], ''), courses=json.dumps(courses), status='pending', applied_at=datetime.utcnow(), staff_note='')
+    db.session.add(st)
+    return st
+
+
+def account_for(a):
+    """剛簽完的學生接下來怎麼登入（2026-12-26 使用者要求「按確認→直接註冊→直接開通」）。回 (狀態, 帳號)：
+    set＝同一頁設定密碼就註冊完成（帳號 None＝設定時才建立）、has＝已有密碼，用原本的密碼登入、wait＝不能確定是同一人，由櫃台確認。
+    已有密碼的帳號絕對不能從這裡改密碼；沒有密碼的也要電話或姓名和協議書相同，避免拿到連結的人填別人的信箱接手帳號。"""
+    rec = _load(a['ai_rec'])
+    if rec.get('why') and not rec.get('ok'):
+        return 'wait', None
+    st = cls._['db'].session.get(cls._['Student'], rec['sid']) if rec.get('sid') else None
+    if not st:
+        st, why = _ai_student(a)
+        if why:
+            return 'wait', None
+    if not st:
+        return 'set', None
+    if st.status not in ('pending', 'active'):
+        return 'wait', None
+    if st.password_hash:
+        return 'has', st
+    tel = digits(st.phone)
+    same = (tel and tel[-9:] == digits(a['phone'])[-9:]) or norm(st.name) == norm(a['name'])
+    return ('set', st) if same else ('wait', None)
+
+
+def _sig(want):
+    want = {k: {x: y for x, y in e.items() if x != 'open_from'} for k, e in want.items()}      # 開通日期是當天，不算內容有沒有變
+    return hashlib.sha256(json.dumps(want, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()[:16]
+
+
+def ai_state(a):
+    """協議書頁的「AI學習系統開通」區塊。"""
+    import accounts
+    want, rec = ai_want(a), _load(a['ai_rec'])
+    has = any(f['label'].startswith(ap.AI_LABEL) for f in fields_of(a['body']))
+    st = cls._['db'].session.get(cls._['Student'], rec['sid']) if rec.get('sid') else None
+    return dict(has=has, want=want, rec=rec, st=st, sections=accounts.access_sections(want) if has else [],
+                names='、'.join(n for k, n in ap.AI_EXAMS if k in want),
+                lines=[(n, _ai_line(k, want[k])) for k, n in ap.AI_EXAMS if k in want])
+
+
+def _ai_line(k, e):
+    import accounts
+    feats = e.get('features') or []
+    out = [n for _k, n, fs, _d in accounts.OPTIONS[k] if all(f in feats for f in fs)]
+    if e.get('levels') and k in accounts.LEVEL_LABELS:
+        out.append('等級 ' + '、'.join(accounts.LEVEL_LABELS[k](n) for n in e['levels']))
+    if isinstance(e.get('mock_open'), list) and any(f.startswith('mock') or f == 'exam' for f in feats) and e['mock_open']:
+        out.append(f"模考 {len(e['mock_open'])} 回")
+    return '；'.join(out)
+
+
+def _ai_action(a):
+    """協議書頁儲存「AI學習系統開通」：待簽署時存專員調整的細項並把科目勾選同步到協議書；已簽署時重新嘗試開通。"""
+    import accounts
+    aid = a['id']
+    back = redirect(url_for('cls.agreement', aid=aid) + '#ai')
+    if request.form.get('action') == 'ai_open':
+        got = ai_open(aid, force=True)
+        flash(got[1] or '協議書沒有勾選 AI學習系統科目', 'ok' if got[0] == 'ok' else 'warn')
+        return back
+    access, errors = accounts._access_from_form(request.form)
+    if errors:
+        for e in errors:
+            flash(e, 'warn')
+        return back
+    access = {k: {x: y for x, y in e.items() if x not in ('open_from', 'course_start', 'course_end')} for k, e in access.items() if e.get('on')}
+    with Tx() as c:
+        a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
+        if a['status'] != 'open':
+            flash('協議書已簽署，開通細項請至學生審核開通頁調整', 'warn')
+            return back
+        fs, data = fields_of(a['body']), data_of(a)
+        v = data.setdefault('v', {})
+        names = dict(ap.AI_EXAMS)
+        for f in fs:
+            k = next((k for k, n in names.items() if f['label'] == ap.AI_LABEL + n), None)
+            if k:
+                v[f['id']] = '1' if k in access else ''
+            k = next((k for k, n in ap.AI_MOCK_ROW.items() if f['label'] == n + ' 權限'), None)
+            if k and (k in access or v.get(f['id'])):
+                v[f['id']] = '1' if k in access and any(x.startswith('mock') or x == 'exam' for x in access[k]['features']) else ''
+        ai_fill(dict(a, ai_opt=json.dumps(access, ensure_ascii=False)), a['body'], v, reset=True)
+        c.execute('UPDATE agreements SET data=?, ai_opt=?, rev=rev+1 WHERE id=?', (pack(data), json.dumps(access, ensure_ascii=False), aid))
+    admin.log_action('協議書：設定 AI學習系統開通內容', f"{a['name']}：{'、'.join(names[k] for k in access) or '不開通'}")
+    flash('已儲存 AI學習系統開通內容，學生簽署後自動開通', 'ok')
+    return back
 
 
 def _fill_learner(c, a, by):
@@ -466,7 +1633,11 @@ def get_or_404(aid, deleted=False):
 
 def sign_url(a):
     import school_site
-    return school_site.base_url() + url_for('agr.sign', token=a['token'])
+    # 尾巴的 n 跟著姓名變：LINE 會記住同一個網址的舊預覽，姓名改過或以前傳過的連結重新複製後才會顯示新的預覽
+    return school_site.base_url() + url_for('agr.sign', token=a['token'], n=hashlib.sha256(a['name'].encode('utf-8')).hexdigest()[:4])
+
+
+SHARE_NOTE = '只需簽名＋手機號碼 → 按確認 → 直接註冊 → 直接開通'      # 2026-12-26 使用者指定的字樣（連結預覽、複製連結的文字、簽署頁）
 
 
 def missing(body, data, minor):
@@ -594,6 +1765,7 @@ def _create():
     if l and known.get('course'):
         plan_id = cards[0]['plan_id']
     data = {'v': {f['id']: known[f['key']] for f in fields_of(t['body']) if known.get(f['key'])}, 's': {}}
+    data['v'].update({f['id']: today().isoformat() for f in fields_of(t['body']) if f['label'] in TODAY_LABELS})
     with Tx() as c:
         aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, learner_id, data, created_at, created_by, plan_id) '
                         'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), t['name'], t['body'], branch, name, phone, email, lid if l else None,
@@ -601,6 +1773,39 @@ def _create():
         if l:
             log(c, lid, '協議書', f"建立線上協議書「{t['name']}」")
     admin.log_action('協議書：建立', f'{name}：{t["name"]}')
+    return redirect(url_for('cls.agreement', aid=aid))
+
+
+COPY_SKIP = ('收據編號',)      # 複製給另一位學員時不照抄的櫃台欄位（每人一張）
+
+
+def _copy(a):
+    """複製給另一位學員（2026-12-26 使用者：「有時候學員是兩個人一起來報名，他們的合約方案除了名字學號其他都一樣」）。
+    照抄內文、櫃台填的內容（班別、期間、堂數、費用、AI學習系統…）；學生自己填的、簽名、收據編號不抄，姓名、學號、手機用新填的。
+    新的一份是待簽署、有自己的連結，之後兩份各自獨立。"""
+    fm = request.form
+    name, no = fm.get('name', '').strip()[:50], fm.get('student_no', '').strip()[:30]
+    phone, email = fm.get('phone', '').strip()[:30], fm.get('email', '').strip().lower()[:120]
+    err = ('此協議書已作廢，不能複製' if a['status'] == 'void' else '請填寫另一位學員的姓名' if not name else
+           '電子郵件格式不正確' if email and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email) else '')
+    if err:
+        flash(err, 'warn')
+        return redirect(url_for('cls.agreement', aid=a['id']) + '#copy')
+    old, known = data_of(a).get('v', {}), dict(name=name, student_no=no, phone=phone)
+    v = {}
+    for f in fields_of(a['body']):
+        if f['key'] in known:
+            if known[f['key']]:
+                v[f['id']] = known[f['key']]
+        elif f['who'] == 'o' and f['t'] not in ('sign', 'signdate') and f['label'] not in COPY_SKIP and old.get(f['id']):
+            v[f['id']] = old[f['id']]
+    with Tx() as c:
+        aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, data, created_at, created_by, plan_id, plan_opt, ai_opt) '
+                        'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), a['title'], a['body'], a['branch'], name, phone, email,
+                                                            pack({'v': v, 's': {}}), now_str(), who(), a['plan_id'], a['plan_opt'] or '', a['ai_opt'] or '')).lastrowid
+    admin.log_action('協議書：複製給另一位學員', f"{a['name']} → {name}：{a['title']}")
+    same = name == a['name'] and ((phone and digits(phone) == digits(a['phone'])) or (email and email == (a['email'] or '').lower()))
+    flash(f'已複製一份給 {name}，方案與櫃台欄位照原協議書，個人資料與簽名由 {name} 自己填寫；兩份之後各自獨立' + ('。姓名與聯絡方式和原協議書相同，請確認不是重複建立' if same else ''), 'warn' if same else 'ok')
     return redirect(url_for('cls.agreement', aid=aid))
 
 
@@ -619,6 +1824,10 @@ def agreement(aid):
         act = request.form.get('action')
         if act in ('plan', 'record', 'record_new', 'make_learner'):
             return _plan_action(a, act)
+        if act in ('ai', 'ai_open'):
+            return _ai_action(a)
+        if act == 'copy':
+            return _copy(a)
         l = cls.learner(a['learner_id']) if a['learner_id'] else None
         with Tx() as c:
             a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
@@ -633,8 +1842,16 @@ def agreement(aid):
                     if f['t'] == 'signdate':
                         d.get('v', {}).pop(f['id'], None)
                 d['s'] = {}
+                d.pop('x', None)
                 c.execute("UPDATE agreements SET status='open', data=?, rev=rev+1, signed_at='', sign_ip='', sign_ua='', digest='', seen_at='', edited_at='', edited_by='' WHERE id=?", (pack(d), aid))
                 msg = '已退回重簽，請將同一個連結再傳給學生（原簽署版本已留存於「已作廢」）'
+            elif act == 'email' and a['status'] == 'open':      # 登入帳號：櫃台先填好，學生就只要簽名和填手機
+                email = request.form.get('email', '').strip().lower()[:120]
+                if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
+                    flash('電子郵件格式不正確', 'warn')
+                    return redirect(url_for('cls.agreement', aid=aid))
+                c.execute('UPDATE agreements SET email=? WHERE id=?', (email, aid))
+                msg, l = '已儲存學生的電子郵件', None
             elif act == 'link':
                 l = c.execute('SELECT * FROM learners WHERE id=?', (request.form.get('learner', type=int),)).fetchone()
                 if not l or not cls.branch_ok(l['branch']):
@@ -669,8 +1886,8 @@ def agreement(aid):
     st = plan_state(a)
     st['cards'] = [x for x in cls.cards_of(l['id'], include_inactive=True) if x['id'] in st['rec'].get('cards', [])] if l and st['rec'].get('lid') == l['id'] else []
     return _nostore(render_template('classes/agreement.html', a=a, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
-                                    plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
-                                    doc=Markup(a['body']) if mode == 'edit' else render(a['body'], data, mode)))
+                                    ai=ai_state(a), share=SHARE_NOTE, plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
+                                    doc=Markup(a['body']) if mode == 'edit' else render(a['body'], data, mode, live=a['status'] == 'open')))
 
 
 def _flash_record(got):
@@ -698,6 +1915,22 @@ def _plan_action(a, act):
     if not p:
         flash('請選擇班別', 'warn')
         return back
+    names, langs = ap.plan_langs().get(p['id'], {}), {}
+    if names and (act == 'plan' or any(request.form.get(f'start_{g}') for g in names)):      # 雙修：各語言分開填
+        for g in names:
+            s, e = cls.pdate(request.form.get(f'start_{g}')) or start, cls.pdate(request.form.get(f'end_{g}'))
+            if not s or (e and e < s):
+                flash(f'請填寫{g}開始日' if not s else f'{g}結束日不能早於開始日', 'warn')
+                return back
+            langs[g] = (s, e or (end if not request.form.get(f'start_{g}') else None) or cls.plan_end(s, p['months'], p['days']))
+        start = min(s for s, _ in langs.values())
+        end = max(e for _, e in langs.values()) if all(e for _, e in langs.values()) else None
+    # 手動輸入的堂數（2026-12-26 使用者要求「堂數工作人員 KEY 在線上合約書要可以手動加入」）：雙修各語言分開填
+    typed = {g: request.form.get(k, '').strip() for g, k in ([(g, f'lessons_{g}') for g in names] if names else [(ap.plan_lang(p['id']), 'lessons')])}
+    if any(x and not re.fullmatch(r'\d{1,4}', x) for x in typed.values()):
+        flash('堂數請填寫數字', 'warn')
+        return back
+    typed = {g: int(x) for g, x in typed.items() if x}
     if act == 'plan' and not start or (start and end and end < start):
         flash('請填寫開始日' if not start else '結束日不能早於開始日', 'warn')
         return back
@@ -710,17 +1943,44 @@ def _plan_action(a, act):
         if rec and rec['plan'] != p['id']:
             flash('方案已錄入學員資料，不能在此更換班別，請至學員頁調整', 'warn')
             return back
-        opt = json.dumps(dict(start=start.isoformat() if start else '', end=end.isoformat() if end else ''))
+        opt = dict(start=start.isoformat() if start else '', end=end.isoformat() if end else '')
+        now_ = ap.terms(fields_of(a['body']), data_of(a).get('v', {}), _load(a['plan_opt']))['lessons']
+        if a['plan_id'] == p['id']:      # 和協議書上現在的堂數一樣＝沒有要改（各列改過的分配不動）
+            typed = {g: n for g, n in typed.items() if now_.get(g) != n}
+        inrow = {ap.row_lang(k) for k in ap.rows_of(p)} if act == 'plan' else set()
+        keep = {g: n for g, n in (_load(a['plan_opt']).get('lessons') or {}).items() if a['plan_id'] == p['id'] and g not in inrow}
+        keep.update({g: n for g, n in typed.items() if g not in inrow})      # 協議書課程表沒有對應的列（或已簽署）：另外記著
+        if keep:
+            opt['lessons'] = keep
         if act == 'plan':
             data, old = data_of(a), None
             if a['plan_id']:
                 old = c.execute('SELECT * FROM plans WHERE id=?', (a['plan_id'],)).fetchone()
-            data['v'] = ap.fill(fields_of(a['body']), data.get('v', {}), p, start, end, old)
-            c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(data), aid))
-        c.execute('UPDATE agreements SET plan_id=?, plan_opt=? WHERE id=?', (p['id'], opt, aid))
+            body = a['body']
+            if names or LANG_P.search(body):
+                if not (names and old and old['id'] == p['id'] and all(f'data-label="{g}修業開始日"' in body for g in names)):      # 同一個班別重新帶入時保留改過的文字
+                    body = with_langs(body, names)
+                elif with_lang_periods(body, list(names)) != body:      # 同一個班別重新帶入：只補上各語言的分期表
+                    body = clean(with_lang_periods(body, list(names)))
+            fs = fields_of(body)
+            v, have = ap.fill(fs, data.get('v', {}), p, start, end, old, langs, {g: n for g, n in typed.items() if g in inrow}), {f['id'] for f in fs}
+            data['v'] = {k: x for k, x in v.items() if k in have}
+            c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), aid))
+        if langs and not (act == 'plan' and LANG_P.search(body)):      # 協議書上沒有各語言的欄位（已簽署、或範本沒有修業期間）：另外記著
+            opt['langs'] = {g: dict(start=s.isoformat(), end=e.isoformat() if e else '', open='') for g, (s, e) in langs.items()}
+        c.execute('UPDATE agreements SET plan_id=?, plan_opt=? WHERE id=?', (p['id'], json.dumps(opt, ensure_ascii=False), aid))
+        if act == 'plan' and a['plan_id'] != p['id']:      # 換成別的班別：舊班別勾的級數、功能不沿用（同班別重新帶入則保留）
+            c.execute("UPDATE agreements SET ai_opt='' WHERE id=?", (aid,))
     admin.log_action('協議書：選擇方案', f"{a['name']}：{p['name']}")
     if act == 'plan':
+        try:
+            _ai_refill(aid, reset=True)      # AI學習系統各科的等級、功能照新班別勾好
+        except Exception:
+            log_err(aid)
         flash('已將班別、期間與堂數帶入協議書，請核對下方內容，需要時可直接修改', 'ok')
+        n = len(ap.periods(start, end or cls.plan_end(start, p['months'], p['days'])))
+        if n > ap.PERIOD_MAX:
+            flash(f'修業期間共 {n} 期，協議書的表格只有 {ap.PERIOD_MAX} 期，第 {ap.PERIOD_MAX + 1} 期起請另外註明', 'warn')
     else:
         _flash_record(record(aid) if a['learner_id'] else ('none', '已選擇班別，歸入學員後自動錄入'))
     return back
@@ -774,11 +2034,16 @@ def agreement_save(aid):
         a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
         if a['status'] == 'void':
             return jsonify(ok=False, msg='這份協議書已作廢，不能修改'), 409
-        if raw.get('rev') != a['rev']:
+        # 頁面開著時系統更新過這一份（或別人先存過）：只填空格的儲存照樣收下，不讓剛填的內容消失；
+        # 這時送來的空白不蓋掉已經存好的內容。修改內文（整份 body）仍要重新整理，才不會把更新蓋回去
+        stale = raw.get('rev') != a['rev']
+        if stale and (a['status'] == 'signed' or isinstance(raw.get('body'), str) or not isinstance(raw.get('values'), dict)):
             return jsonify(ok=False, msg='內容已由其他人更新，請重新整理頁面後再修改'), 409
         body, data = a['body'], data_of(a)
         v = data.setdefault('v', {})
         was = dict(v)
+        if stale and not raw.get('changed'):     # 新版頁面只送改過的空格（changed），清空也是使用者改的；舊頁面整份送來，空白不蓋掉已存的
+            raw['values'] = {k: x for k, x in raw['values'].items() if x not in ('', None, False) or not was.get(k)}
         if isinstance(raw.get('body'), str):
             body = clean(raw['body'])
             err = body_error(body)
@@ -788,12 +2053,25 @@ def agreement_save(aid):
         have = {f['id'] for f in fields_of(body)}
         data['v'] = {k: x for k, x in v.items() if k in have}
         signed = a['status'] == 'signed'
+        if signed and 'x' in data:      # 簽署後修改了分期：貸款那一段的畫叉跟著現在的內容
+            data['x'] = int(no_instal(body, data['v']))
+        moved = {} if signed else _follow_makeup(c, a, body, was, data['v'])
+        if not signed:      # 勾了或取消 AI學習系統科目：那一列的期間、程度、功能跟著帶入或清空
+            try:
+                moved.update(ai_fill(a, body, data['v'], was=was))
+                got = ai_checked(body, data['v'], _load(a['ai_opt']))
+                if got is not None and got != _load(a['ai_opt']):      # 專員調整的細項跟著協議書上勾的（同一份內容只有一個來源）
+                    c.execute('UPDATE agreements SET ai_opt=? WHERE id=?', (json.dumps(got, ensure_ascii=False), aid))
+            except Exception:
+                log_err(aid)
         diff = [f for f in fields_of(body) if (was.get(f['id']) or '') != (data['v'].get(f['id']) or '')]
         if signed and not diff and body == a['body']:
             return jsonify(ok=True, rev=a['rev'], msg='內容沒有變動')
         c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), aid))
         what = '、'.join(dict.fromkeys((['內文'] if body != a['body'] else []) + [f['label'] for f in diff]))[:200]
         if signed:
+            if any(f['label'].endswith(('共幾堂', '次數')) for f in diff) and _load(a['plan_opt']).get('lessons'):      # 之後直接改協議書的堂數：以協議書為準
+                c.execute('UPDATE agreements SET plan_opt=? WHERE id=?', (json.dumps({k: x for k, x in _load(a['plan_opt']).items() if k != 'lessons'}, ensure_ascii=False), aid))
             if not a['edited_at']:
                 _keep_copy(c, a)
             new = lambda k, old: next((data['v'][f['id']] for f in diff if f['key'] == k and f['who'] == 's' and data['v'].get(f['id'])), old)
@@ -803,10 +2081,36 @@ def agreement_save(aid):
                 log(c, a['learner_id'], '協議書', f"簽署後修改「{a['title']}」：{what}")
     admin.log_action('協議書：' + ('簽署後修改' if signed else '修改內文' if 'body' in raw else '填寫'), f"{a['name']}：{a['title']}" + (f'（{what}）' if signed else ''))
     if not signed:
-        return jsonify(ok=True, rev=a['rev'] + 1)
+        return jsonify(ok=True, rev=a['rev'] + 1, **(dict(set=moved, msg='已儲存，補課期間與各期課程期間已依新的期間重新帶入，可再修改') if moved else {}))
     # 已錄入過的才跟著更新；還沒錄入的由工作人員在「方案」區塊確認後錄入
     got = record(aid) if _load(a['plan_rec']) else ('none', '')
     return jsonify(ok=True, rev=a['rev'] + 1, msg='已儲存，原簽署版本已留存' + ('；' + got[1] if got[1] else ''))
+
+
+def _follow_makeup(c, a, body, was, v):
+    """改了修業期間或開課日、補課期間與各期課程期間還是系統帶入的那一組（沒有自己改過）：跟著重新計算。回 {空格代號: 新日期}。
+    原本沒填日期、現在才填的也帶入（只帶空白的格子）；沒選班別的只帶信託期間與各期課程期間。"""
+    p = (a['plan_id'] and c.execute('SELECT * FROM plans WHERE id=?', (a['plan_id'],)).fetchone()) or None
+    fs, opt = fields_of(body), _load(a['plan_opt'])
+    t0, t1 = ap.terms(fs, was, opt), ap.terms(fs, v, opt)
+    same = lambda t: (t['start'], t['end'], t.get('open'), t.get('langs'))
+    m0, m1 = ap.makeup_months(fs, was), ap.makeup_months(fs, v)
+    if (same(t0) == same(t1) and m0 == m1) or not t1['start']:
+        return {}
+    try:
+        old, new = (ap.auto_labels(p, t0, m0) if t0['start'] else {}), ap.auto_labels(p, t1, m1)
+    except Exception:
+        log_err(a['id'])
+        return {}
+    out = {f['id']: new[f['label']] for f in fs if f['label'] in new and (v.get(f['id']) or '') == (was.get(f['id']) or '') == old.get(f['label'], '') != new[f['label']]}
+    # 剛改了補課期限的月數：補課期間依新的月數重算（原本自己填的日期也換掉，月數和日期才會一致；同一次一起改日期的不動）
+    hit = {g + k for g in m1 if m1[g] != m0.get(g) for k in ('補課開始日', '補課結束日')}
+    out.update({f['id']: new[f['label']] for f in fs if f['label'] in hit and f['label'] in new and (v.get(f['id']) or '') == (was.get(f['id']) or '') != new[f['label']]})
+    if t1.get('langs') and t0['start']:      # 雙修改了某個語言的期間：整份的修業期間（最早開始日～最晚結束日）跟著更新
+        out.update({f['id']: t1[f['key']] for f in fs if f['t'] == 'date' and f['key'] in ('start', 'end') and f['who'] == 'o'
+                    and (v.get(f['id']) or '') == (was.get(f['id']) or '') == t0[f['key']] != t1[f['key']] and t1[f['key']]})
+    v.update(out)
+    return out
 
 
 def _payload():
@@ -841,7 +2145,7 @@ def agreement_print(aid):
 
 
 def _print_page(a, back, orig=''):
-    return _nostore(render_template('classes/agreement_print.html', a=a, back=back, orig=orig, status=STATUS, doc=render(a['body'], data_of(a), 'view')))
+    return _nostore(render_template('classes/agreement_print.html', a=a, back=back, orig=orig, status=STATUS, doc=render(a['body'], data_of(a), 'view', live=a['status'] == 'open')))
 
 
 @cls.bp.route('/admin/classes/agreements/template/<int:tid>', methods=['GET', 'POST'])
@@ -1032,9 +2336,54 @@ def sign(token):
     mine = a['id'] in (session.get('agr_done') or [])
     if a['status'] == 'signed' and mine and request.args.get('print'):
         return _print_page(a, url_for('agr.sign', token=token))
+    return _sign_page(a, mine)
+
+
+def _sign_page(a, mine, error=''):
+    import accounts
     data = data_of(a) if a['status'] == 'open' else {}
-    return _nostore(render_template('agreement_sign.html', a=a, mine=mine, visible=student_visible(),
-                                    doc=render(a['body'], data, 'sign') if a['status'] == 'open' else ''))
+    acct, st = account_for(a) if a['status'] == 'signed' and mine else ('', None)
+    return _nostore(render_template('agreement_sign.html', a=a, mine=mine, visible=student_visible(), share=SHARE_NOTE, acct=acct, error=error,
+                                    here=bool(st and accounts.current_student() is st), csrf=accounts._csrf() if acct == 'set' else '',
+                                    names='、'.join(n for k, n in ap.AI_EXAMS if k in ai_want(a)) if acct else '',
+                                    doc=render(a['body'], data, 'sign', live=True) if a['status'] == 'open' else ''))
+
+
+@pub.route('/agreement/<token>/account', methods=['POST'])
+def sign_account(token):
+    """簽完協議書在同一頁設定密碼：註冊完成並直接登入，不用再填註冊表單。只有簽署當下的瀏覽器能用。"""
+    import accounts
+    from datetime import datetime
+    from werkzeug.security import generate_password_hash
+    a = q1("SELECT * FROM agreements WHERE token=? AND status='signed'", (token,))
+    if not a or a['id'] not in (session.get('agr_done') or []):
+        abort(404)
+    accounts._check_csrf()
+    acct, st = account_for(a)
+    if acct != 'set':
+        return redirect(url_for('agr.sign', token=token))      # 已設定過密碼（例如連按兩次）或要由櫃台確認：回簽署頁看說明
+    pw = request.form.get('password') or ''
+    if len(pw) < 6 or pw != (request.form.get('password2') or ''):
+        return _sign_page(a, True, '密碼至少須 6 個字元' if len(pw) < 6 else '兩次輸入的密碼不一致')
+    if not st:      # 沒有勾 AI學習系統科目的協議書：這時才建立帳號，只開通選課系統
+        st = _new_student(a, (register_values(a['id']) or {}).get('courses') or [])
+        st.status, st.access = 'active', '{}'
+        st.approved_at = st.staff_ok_at = datetime.utcnow()
+        st.staff_ok_by, st.staff_note = '協議書自動開通（學生簽署）', f'【協議書】{today().isoformat()} 簽署後自行設定密碼，協議書未勾選 AI學習系統科目'
+    elif st.status == 'pending':
+        st.cls_ok_at = st.cls_ok_at or datetime.utcnow()      # 櫃台購課時建立、AI學習系統尚未設定的帳號：先能用選課系統
+    st.password_hash = generate_password_hash(pw)
+    cls._['db'].session.commit()
+    if a['learner_id']:
+        with Tx() as c:
+            c.execute('UPDATE learners SET student_id=? WHERE id=? AND student_id IS NULL', (st.id, a['learner_id']))
+            log(c, a['learner_id'], 'AI學習系統', '學生簽署協議書後設定密碼，完成註冊', by='學生')
+    session['student_id'], session['student_pw'] = st.id, accounts.pw_tag(st)
+    session.permanent = True
+    return redirect(accounts.home_url(st))
+
+
+PHONE_OK = re.compile(r'^(09\d{8}|\+\d{8,15})$')      # 台灣手機 09 開頭 10 碼；國外號碼 + 開頭
 
 
 def _submit(a):
@@ -1059,10 +2408,14 @@ def _submit(a):
         lack = missing(a['body'], data, minor)
         if lack:
             return jsonify(ok=False, msg='尚有未完成的項目：' + '、'.join(lack[:5]) + ('…' if len(lack) > 5 else '')), 400
+        tel = next((v[f['id']] for f in fs if f['label'] == '手機' and f['who'] == 's' and v.get(f['id'])), '')
+        if tel and not PHONE_OK.match(re.sub(r'[\s\-()（）]', '', tel)):
+            return jsonify(ok=False, msg='手機號碼格式不正確，請填寫 09 開頭共 10 碼的號碼（國外號碼請以 + 開頭）'), 400
         for f in fs:
             if f['t'] == 'signdate':
                 v[f['id']] = today().isoformat()
         key = lambda k: next((v[f['id']] for f in fs if f['key'] == k and f['who'] == 's' and v.get(f['id'])), '')
+        data['x'] = int(no_instal(a['body'], v))      # 簽署當時貸款那一段有沒有畫叉
         blob = json.dumps(data, ensure_ascii=False, sort_keys=True)
         c.execute("UPDATE agreements SET status='signed', data=?, minor=?, name=?, phone=?, email=?, signed_at=?, sign_ip=?, sign_ua=?, digest=?, seen_at='' WHERE id=?",
                   (pack(data), int(minor), (key('name') or a['name'])[:50], (key('phone') or a['phone'])[:30], email, now_str(), admin.client_ip(),
@@ -1075,6 +2428,10 @@ def _submit(a):
         record(a['id'])
     else:
         make_learner(a['id'])      # 沒有相同的學員時直接建立；已由 link_all 歸入的不會重複
+    try:
+        ai_open(a['id'])      # 依協議書勾的科目自動開通 AI學習系統；出錯不能影響簽署
+    except Exception:
+        cls._['db'].session.rollback()
     return jsonify(ok=True)
 
 

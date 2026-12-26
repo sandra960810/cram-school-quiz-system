@@ -24,12 +24,20 @@
 .agr .vd.blank { font-weight: normal; }
 .agr .vd.auto { color: var(--muted); font-weight: normal; font-size: .9em; }
 .agr .vc { font-size: 1.15em; line-height: 1; }
+.agr .nw { white-space: nowrap; }
+.agr .rq { font-style: normal; font-size: 12px; font-weight: 700; color: var(--bad-ink); background: var(--bad-50); border-radius: 4px; padding: 1px 5px; margin-left: 4px; white-space: nowrap; }
+@media print { .agr .rq { display: none; } }
 .agr .vs { display: inline-block; min-width: 9em; min-height: 2em; border-bottom: 1px solid var(--ink); vertical-align: middle; text-align: center; color: var(--muted); font-size: .9em; }
 .agr .vs img { height: 3em; max-width: 13em; object-fit: contain; display: block; margin: 0 auto; }
 /* 填寫 */
 .agr .fi { font: inherit; font-weight: bold; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; background: var(--brand-paper); padding: 2px 6px; margin: 1px 2px; max-width: 100%; box-sizing: border-box; text-indent: 0; vertical-align: middle; }
 .agr input.fi { display: inline-block; width: auto; min-height: 0; }
 .agr input[type=date].fi { width: 9.6em; }
+/* 沒有辦理分期：消費貸款那一段畫叉 */
+.agr .loan.xo { color: var(--muted); -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  background: linear-gradient(to top right, transparent calc(50% - 0.8px), var(--ink) calc(50% - 0.8px), var(--ink) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+              linear-gradient(to bottom right, transparent calc(50% - 0.8px), var(--ink) calc(50% - 0.8px), var(--ink) calc(50% + 0.8px), transparent calc(50% + 0.8px)); }
+.agr select.fi { display: inline-block; width: auto; min-height: 0; padding-right: 4px; }
 .agr textarea.fi { width: 100%; }
 .agr input[type=checkbox].fi { width: 18px; height: 18px; padding: 0; accent-color: var(--ink); }
 .agr .fi:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -70,3 +78,25 @@
   .agr input[type=date].fi { width: 10.5em; }
   .agr-tools { position: static; }
 }
+
+/* 協議書頁「AI學習系統開通」：和審核頁同一組勾選欄位 */
+.xb > summary { cursor: pointer; font-weight: bold; color: var(--primary); padding: 6px 0; }
+.xb[open] > summary { margin-bottom: 10px; }
+.xb-exam { border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--line); border-left: 6px solid var(--tone); padding: 12px 16px; margin-bottom: 10px; }
+.xb-exam.off { opacity: .75; }
+.xb-top { display: flex; align-items: center; gap: 10px; }
+.xb-nm { font-size: 17px; font-weight: bold; color: var(--tone); }
+.xb-switch { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-weight: bold; cursor: pointer; }
+.xb-switch input { width: 20px; height: 20px; accent-color: var(--ok); }
+.xb-body { margin-top: 8px; }
+.xb-body[hidden] { display: none; }
+.xb-sub { font-size: 13px; font-weight: bold; color: var(--muted); margin: 10px 0 6px; }
+.xb-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.xb-checks label { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14px; background: #fff; }
+.xb-checks label:has(input:checked) { border-color: var(--primary); background: var(--primary-50); font-weight: bold; }
+.xb-checks input { width: 17px; height: 17px; accent-color: var(--primary); margin: 0; }
+.xb-grid { display: grid; gap: 6px; }
+.xb-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.xb-lv { min-width: 34px; font-weight: bold; color: var(--tone); }
+.xb-all { font-weight: normal; color: var(--primary); }
+@media (max-width: 640px) { .xb-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .xb-row .xb-checks { grid-template-columns: repeat(3, 1fr); } }

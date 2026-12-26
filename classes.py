@@ -300,6 +300,7 @@ def init_db():
             c.execute('ALTER TABLE attendance ADD COLUMN absent_at TEXT')
         if not c.execute('SELECT 1 FROM subjects LIMIT 1').fetchone():
             seed(c)
+        add_speaking_plan(c)
         c.commit()
         c.close()
 
@@ -341,6 +342,39 @@ def seed(c):
                   (co['name'], sid[co['subject']], tid.get(co.get('teacher')), co['weekday'], co['start'], co['end'],
                    co.get('deduct', 1), co.get('level', ''), json.dumps(co.get('modes', []), ensure_ascii=False),
                    co.get('start_date') or None, co.get('end_date') or None, co.get('note', ''), co.get('tag', ''), 1, now_str()))
+
+
+# 雅思口說線上一對一（2026-12-26 使用者要求「方案這邊單獨加一個口說線上一對一20分鐘」「要加上雅思兩個字」）：自成一個分類與科目，不歸在英文，
+# 否則英文多益方案會互選到一對一、買一對一的人也能去上全部英文課（english_ids）。
+SPEAKING_GRP = '雅思口說線上一對一'
+SPEAKING_PLAN = '雅思口說線上一對一 20 分鐘'
+SPEAKING_OLD = ('口說線上一對一', '口說線上一對一 20 分鐘')    # 加上「雅思」之前的名稱
+
+
+def add_speaking_plan(c):
+    """已上線的資料庫不會再匯入種子檔，所以啟動時補建一次；之後在後台改名、停用都不會再被加回來。
+    堂數先放 1 堂（一次 20 分鐘）、不設期限，由工作人員在方案頁調整。"""
+    done = {r['key'] for r in c.execute("SELECT key FROM settings WHERE key IN ('speaking_1on1_v1', 'speaking_1on1_v2')")}
+    if 'speaking_1on1_v2' in done:
+        return
+    c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('speaking_1on1_v2', '1')")
+    if 'speaking_1on1_v1' in done:
+        # 已用舊名稱建立過：只改名（工作人員自己改過名的不動），已加給學員的方案卡一起改
+        old_grp, old_plan = SPEAKING_OLD
+        c.execute('UPDATE OR IGNORE subjects SET name=? WHERE name=?', (SPEAKING_GRP, old_grp))
+        c.execute('UPDATE subjects SET grp=? WHERE grp=?', (SPEAKING_GRP, old_grp))
+        c.execute('UPDATE OR IGNORE plans SET name=? WHERE name=?', (SPEAKING_PLAN, old_plan))
+        c.execute("UPDATE plans SET grp=?, note=REPLACE(note, '線上一對一口說，', '雅思口說線上一對一，') WHERE grp=?", (SPEAKING_GRP, old_grp))
+        c.execute('UPDATE cards SET plan_name=? WHERE plan_name=?', (SPEAKING_PLAN, old_plan))
+        return
+    n = c.execute('SELECT COALESCE(MAX(sort),0)+1 n FROM subjects WHERE sort<999').fetchone()['n']
+    c.execute('INSERT OR IGNORE INTO subjects (name, grp, sort, active) VALUES (?,?,?,1)', (SPEAKING_GRP, SPEAKING_GRP, n))
+    sid = c.execute('SELECT id FROM subjects WHERE name=?', (SPEAKING_GRP,)).fetchone()['id']
+    cur = c.execute('INSERT OR IGNORE INTO plans (name, grp, note, months, days, active, updated_at) VALUES (?,?,?,0,0,1,?)',
+                    (SPEAKING_PLAN, SPEAKING_GRP, '雅思口說線上一對一，每堂 20 分鐘', now_str()))
+    if cur.rowcount:
+        c.execute('INSERT INTO plan_subjects VALUES (?,?,1)', (cur.lastrowid, sid))
+    c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('speaking_1on1_v1', '1')")
 
 
 def q(sql, args=()):
@@ -5280,18 +5314,18 @@ def cloud_cards(lid, day=None):
 # 還沒看過的 YouTube／影片檔單元可以直接播放前 FREE_PREVIEW_SEC 秒，播到那裡（或往後拖）先暫停並詢問，學生確定才扣堂。
 # 試看由播放器（static/cloud_player.js）擋，懂電腦的人可以繞過，只擋一般學生。Google 雲端硬碟等其他連結照舊先按「開始觀看」。
 FREE_PREVIEW_SEC = 240
-CLOUD_LIST_ALL = True   # 所有學員都看得到全部影片清單，觀看時再扣堂（2026-12-16 使用者要求）
 
 
 def cloud_subjects_for(lid):
-    """學員看得到哪些科目的影片（科目id集合；None＝全部）。"""
-    if CLOUD_LIST_ALL:
+    """學員看得到哪些科目的雲端課程（科目id集合；None＝全部）。
+    只列方案買的科目（2026-12-26 使用者要求「只買韓文 1、2 級，就只能看到韓文 1、2 級的影片」，取代 2026-12-16 的「全部學員都看得到」）：
+    和選課、報到同一套範圍，日韓文含較低級數、英文多益方案含可互選的英文科目。
+    方案含「雲端」分類科目的照舊全部都能看；只有贈送雲端課、方案沒有任何科目的學員也是全部（贈課不限科目，不擋下）。"""
+    if any(cloud_sub for _r, _subs, cloud_sub in cloud_cards(lid)):
         return None
-    allowed = set()
-    for _r, subs, cloud_sub in cloud_cards(lid):
-        if cloud_sub:
-            return None
-        allowed |= subs
+    allowed = subject_ids_of_learner(lid)
+    if not allowed and any(c['gift_cloud_left'] for c in cards_of(lid) if c['state'] in ('on', 'makeup')):
+        return None
     return allowed
 
 
@@ -5340,7 +5374,7 @@ def cloud_charge(c, lid, video, n=1):
         cid = pool_card(c, lid, today(), n, [r['id']], sid)
         if cid:
             return cid, sid, True, None
-    # 方案沒有勾「可看雲端課程」也能看（2026-12-16 使用者要求「方案沒有也會出現，看得到課程清單，看了就扣課」）：
+    # 方案沒有勾「可看雲端課程」也能看方案買的科目：
     # 和實體報到同一套，從含影片那一科（或日韓文更高級數）的有效方案扣 1 堂
     if video['subject_id']:
         cid, info = usable_card(c, lid, video['subject_id'], today(), n)
@@ -6034,7 +6068,7 @@ def _send_video(v):
 # ---------------------------------------------------------------------------
 
 # 科目分類的顯示順序（後台選班別、學生選課共用）
-SUBJECT_GROUP_ORDER = ['英文', '日文', '韓文', '雙修／多科', '雲端', '贈課']
+SUBJECT_GROUP_ORDER = ['英文', '日文', '韓文', '雙修／多科', SPEAKING_GRP, '雲端', '贈課']
 OTHER_GRP = '其他'       # 沒填分類的方案在方案建立頁歸在這一張卡片
 
 
@@ -6193,31 +6227,69 @@ def my_classes(student_id, page='courses'):
                            allowed_names=[s['name'] for s in subjects(True) if s['id'] in ok_subs])
 
 
-@bp.route('/classes/<int:student_id>/month', endpoint='my_month_print')
-def my_month(student_id):
-    """學生看自己校區的月課表（2026-12-21 使用者要求「學生也要可以看到這張表，但不能看到會議密碼」）：
-    和工作人員列印的 A4 月課表同一張表，只看所屬校區（沿用校區課表的規則）。
-    會議 ID、密碼、上課連結在伺服器端就拿掉，不只是畫面藏起來。
-    endpoint 結尾是 _print：手機版 APP 外殼不套用，A4 整張照原比例顯示、可以放大看。"""
+def _student_month(student_id):
+    """學生端月課表的資料（畫面與 A4 列印共用）。網址參數：branch 校區或線上（預設學員所屬校區）、
+    s 課程（科目 id，或「g:分類」例如 g:韓文）、month 年-月。
+    2026-12-26 使用者要求「讓學員可以篩選校區跟課程」，取代 12-16「哪個校區就只能看哪個校區的」；選課規則（pickable_modes）不變。
+    會議 ID、密碼、上課連結在伺服器端就拿掉，不只是畫面藏起來。"""
     student = _student_or_404(student_id)
     l = learner_of_student(student)
-    branch = student_branch(l, student) if l else ''
-    if not branch:
+    names = [b['name'] for b in branches()] + [ONLINE]
+    branch = request.args.get('branch') or student_branch(l, student) or names[0]
+    if branch not in names:
         abort(404)
     ym = _ym_arg()
     sheet = month_sheet(branch, ym)
+    smap = subject_map()
+    s = request.args.get('s', '')
+    grp_of = lambda sid: (smap[sid]['grp'] if sid in smap else '') or '其他'  # noqa: E731
+    if s.startswith('g:'):
+        s_name = s[2:] if s[2:] in {grp_of(i) for i in smap} else ''
+        hit = lambda co: grp_of(co['subject_id']) == s_name  # noqa: E731
+    else:
+        sid = int(s) if s.isascii() and s.isdigit() else 0
+        s_name = smap[sid]['name'] if sid in smap else ''
+        hit = lambda co: co['subject_id'] == sid  # noqa: E731
+    if not s_name:      # 沒有這個科目或分類：當成全部課程
+        s = ''
+    # 選單只列這個校區本月有開的科目；換校區後沒有開的那一科仍留在選單上，畫面說明沒有開課
+    have = {row['co']['subject_id'] for sec in sheet for row in sec['rows']} & set(smap)
+    groups = {}
+    for i in have | ({int(s)} if s and not s.startswith('g:') else set()):
+        groups.setdefault(grp_of(i), []).append((str(i), smap[i]['name']))
+    if s.startswith('g:'):
+        groups.setdefault(s_name, [])
+    out = []
     for sec in sheet:
-        for row in sec['rows']:
-            row['co'] = dict(row['co'], meeting='', live_url='')
+        rows = [dict(row, co=dict(row['co'], meeting='', live_url='', own_meeting='', own_live_url='', zoom_room=None))
+                for row in sec['rows'] if not s or hit(row['co'])]
+        if rows:
+            out.append(dict(sec, rows=rows))
     first = date(*ym, 1)
-    key = f'month_note:{branch}:{ym[0]}-{ym[1]:02d}'
-    note = (q1('SELECT value FROM settings WHERE key=?', (key,)) or {'value': ''})['value']
-    return render_template('classes/month_print.html', sheet=sheet, branch=branch, ym=ym, month_key=f'{ym[0]}-{ym[1]:02d}',
-                           online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note,
-                           campus=campus_info(branch) if branch != ONLINE else None, printed=now_str()[:10],
-                           student_view=True, student=student,
-                           prev=(first - timedelta(days=1)).strftime('%Y-%m'),
-                           nxt=(first + timedelta(days=32)).replace(day=1).strftime('%Y-%m'))
+    mk = f'{ym[0]}-{ym[1]:02d}'
+    note = (q1('SELECT value FROM settings WHERE key=?', (f'month_note:{branch}:{mk}',)) or {'value': ''})['value']
+    return dict(student=student, l=l, sheet=out, branch=branch, ym=ym, month_key=mk, s=s, s_name=s_name,
+                groups=[(g, sorted(groups[g], key=lambda x: x[1])) for g in sorted(groups, key=group_rank)],
+                online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note,
+                campus=campus_info(branch) if branch != ONLINE else None, printed=now_str()[:10],
+                prev=(first - timedelta(days=1)).strftime('%Y-%m'),
+                nxt=(first + timedelta(days=32)).replace(day=1).strftime('%Y-%m'))
+
+
+@bp.route('/classes/<int:student_id>/month')
+def my_month(student_id):
+    """學生端「月課表」分頁（2026-12-26 使用者要求「學生這邊要可以看到課表，讓學員可以篩選校區跟課程，
+    就是看到我們印出來的月課表的感覺」）：版面照館前列印的月課表，手機改成一門課一格、日期與進度列在下面。"""
+    d = _student_month(student_id)
+    mine = {e['id'] for e in enrolled(d['l']['id'])} if d['l'] else set()
+    return render_template('classes/student_month.html', branches=branches(), mine_ids=mine, today=today(), **d)
+
+
+@bp.route('/classes/<int:student_id>/month/print', endpoint='my_month_print')
+def my_month_a4(student_id):
+    """學生看、列印 A4 月課表：和工作人員列印的同一張表（2026-12-21 使用者要求「學生也要可以看到這張表，但不能看到會議密碼」），
+    帶著月課表分頁選的校區與課程。endpoint 結尾是 _print：手機版 APP 外殼不套用，A4 整張照原比例顯示、可以放大看。"""
+    return render_template('classes/month_print.html', student_view=True, **_student_month(student_id))
 
 
 def campus_info(branch):
@@ -6456,7 +6528,7 @@ def cloud_home(student_id):
                   for x in cloud_series() if by.get(x['id'])]
         total = len(vids)
         groups = series_groups(series)
-    eligible = bool(l and (demo or CLOUD_LIST_ALL or cloud_cards(l['id'])))
+    eligible = bool(l and (demo or allowed is None or allowed))
     left = None
     if l:
         cards = [c for c in cards_of(l['id']) if c['state'] in ('on', 'makeup')]
@@ -6485,7 +6557,7 @@ def _student_video(student, vid):
 
 def _series_page(student, l, ser, v):
     """課程頁：左邊播放目前這一單元，右邊是課程內容（各單元清單）。"""
-    units = cloud_videos(series_id=ser['id'])
+    units = cloud_videos(None if student.status == 'demo' else cloud_subjects_for(l['id']), series_id=ser['id'])
     watched = {r['video_id']: r for r in q('SELECT * FROM cloud_views WHERE learner_id=?', (l['id'],))}
     if v is None:
         if not units:

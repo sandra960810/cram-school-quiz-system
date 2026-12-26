@@ -2,13 +2,15 @@
    電腦：品牌列下方一排分段按鈕；手機：固定在畫面最下方的分頁列。需要 student。 #}
 {% if cls_open() %}{# 排課選課系統尚未開放時不顯示（classes.is_open） #}
 {% set ep = request.endpoint or '' %}
-{% set tab = 'profile' if ep == 'cls.my_profile' else ('cls' if ep in ('cls.my_classes', 'cls.my_course') else ('pick' if ep == 'cls.pick_courses' else ('cloud' if ep.startswith('cls.cloud') else 'learn'))) %}
-{# 名稱與順序照舊選課系統（2026-12-15 使用者要求）：學習、個人資料、課程、選課系統，再加雲端課程 #}
+{% set tab = 'profile' if ep == 'cls.my_profile' else ('cls' if ep in ('cls.my_classes', 'cls.my_course') else ('pick' if ep == 'cls.pick_courses' else ('month' if ep == 'cls.my_month' else 'cloud' if ep.startswith('cls.cloud') else 'learn'))) %}
+{# 名稱與順序照舊選課系統（2026-12-15 使用者要求）：學習、個人資料、課程、選課系統，再加雲端課程；
+   「月課表」2026-12-26 使用者要求「學生這邊要可以看到課表」時加入 #}
 <nav class="app-tabs" aria-label="主要功能">
     {% for key, url, ic, label in [('learn', url_for('dashboard', student_id=student.id), 'book-open', '學習'),
                                     ('profile', url_for('cls.my_profile', student_id=student.id), 'user', '個人資料'),
                                     ('cls', url_for('cls.my_classes', student_id=student.id), 'calendar', '課程'),
                                     ('pick', url_for('cls.pick_courses', student_id=student.id), 'check-circle', '選課系統'),
+                                    ('month', url_for('cls.my_month', student_id=student.id), 'list', '月課表'),
                                     ('cloud', url_for('cls.cloud_home', student_id=student.id), 'monitor', '雲端課程')] %}
     <a href="{{ url }}" class="{{ 'on' if tab == key }}" {{ 'aria-current=page' if tab == key }}>{{ icon(ic) }}<span>{{ label }}</span></a>
     {% endfor %}

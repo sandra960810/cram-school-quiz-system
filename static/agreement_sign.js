@@ -33,6 +33,11 @@
         if (d.minor) $('minor').checked = true;
     } catch (e) {}
 
+    // 手機已經填好（櫃台代填）時，立約書人的聯絡電話直接帶入
+    fis.forEach(function (i) {
+        if (i.dataset.key !== 'phone' || !i.value) return;
+        fis.forEach(function (o) { if (o.dataset.key === 'phone' && !o.value) { o.value = i.value; o._auto = true; } });
+    });
     document.addEventListener('input', function (e) {
         var t = e.target, k = t.dataset && t.dataset.key;
         if (k) fis.forEach(function (o) { if (o !== t && o.dataset.key === k && (!o.value || o._auto)) { o.value = t.value; o._auto = true; } });

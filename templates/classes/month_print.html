@@ -38,7 +38,7 @@
     .pt td.rm .s { display: inline-block; margin-left: 2px; font-size: 9.5px; font-weight: 700; color: var(--campus-on); }
     .pt td.nm { font-weight: 700; text-align: left; }
     .pt td.bk { font-size: 11px; }
-    .pt td.lv .ms-lv { margin: 0; }
+    .pt td.lv .ms-lv { margin: 0; }{% if student_view and s %} .pt td.lv { white-space: nowrap; padding: 2px; }{% endif %}
     .pt td.ms-c { font-size: 11.5px; text-align: center; }
     .pt td.ms-c .nt { margin: 0; font-size: 11.5px; font-weight: 600; color: #111; }
     .pt td.ms-c .tag { margin: 0; font-size: 10px; color: #222; }
@@ -53,20 +53,21 @@
     .none { color: #555; padding: 20px 0; }
 </style></head>
 <body class="ms-print">
-{% if student_view %}{# 學生看的月課表：回課程頁、切換月份、可以自己列印（不自動跳出列印） #}
-<div class="bar"><button type="button" onclick="location.href='{{ url_for('cls.my_classes', student_id=student.id) }}'">返回</button><button onclick="window.print()">列印</button>
-    <a class="mo" href="{{ url_for('cls.my_month_print', student_id=student.id, month=prev) }}">‹ 上個月</a><a class="mo" href="{{ url_for('cls.my_month_print', student_id=student.id, month=nxt) }}">下個月 ›</a>
+{% if student_view %}{# 學生看的月課表：回月課表分頁、切換月份、可以自己列印（不自動跳出列印）；校區與課程照分頁上選的 #}
+<div class="bar"><button type="button" onclick="location.href='{{ url_for('cls.my_month', student_id=student.id, branch=branch, s=s or none, month=month_key) }}'">返回</button><button onclick="window.print()">列印</button>
+    <a class="mo" href="{{ url_for('cls.my_month_print', student_id=student.id, branch=branch, s=s or none, month=prev) }}">‹ 上個月</a><a class="mo" href="{{ url_for('cls.my_month_print', student_id=student.id, branch=branch, s=s or none, month=nxt) }}">下個月 ›</a>
 {% else %}
 <div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.month_page', branch=branch, month=month_key) }}')">返回</button><button onclick="window.print()">列印</button><button type="button" id="pdf">下載 PDF</button>{% endif %}
     <span>{{ branch }}・{{ ym[0] }} 年 {{ ym[1] }} 月</span></div>
 {% set is_on = branch == online %}
 {% set en = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
 <div id="page"><div id="sheet">
-<div class="hd"><h1>驅勢英日韓｜{{ branch }} {{ ym[0] }} 年 {{ ym[1] }} 月課表</h1>
+<div class="hd"><h1>驅勢英日韓｜{{ branch }} {{ ym[0] }} 年 {{ ym[1] }} 月課表{% if student_view and s_name %}（{{ s_name }}）{% endif %}</h1>
     <div class="r">列印日期 {{ printed }}</div></div>
 {% if sheet %}{% set maxn = sheet|map(attribute='dates')|map('length')|max %}
 <table class="pt cp{{ campus_tone(branch) }}">
-    <colgroup><col style="width:9.5%"><col style="width:{{ 11 if is_on else 11 }}%"><col style="width:4.5%"><col style="width:{{ 16 if is_on else 16 }}%"><col style="width:10.5%"><col style="width:10%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>
+    {% set wide = student_view and s %}{# 學生篩選了課程時列數少、不會等比例縮小，時間與程度欄加寬才放得下 #}
+    <colgroup><col style="width:{{ 11.5 if wide else 9.5 }}%"><col style="width:{{ 11 if is_on else 11 }}%"><col style="width:{{ 7 if wide else 4.5 }}%"><col style="width:{{ 16 if is_on else 16 }}%"><col style="width:10.5%"><col style="width:10%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>
     <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}">本月上課日・進度</th></tr></thead>
     {% for sec in sheet %}
     <tbody>
@@ -89,7 +90,7 @@
     </tbody>
     {% endfor %}
 </table>
-{% else %}<div class="none">{{ branch }}本月沒有課程。</div>{% endif %}
+{% else %}<div class="none">{{ branch }}本月沒有{{ s_name if student_view and s_name }}課程。</div>{% endif %}
 {# 圖例說明不印（2026-12-21 使用者要求「這種說明不需要」） #}
 {# 會議 ID、密碼不印（2026-12-23 使用者要求「會議室帳密要拿掉」）：要看或要進會議室用月課表畫面版 #}
 <div class="foot">

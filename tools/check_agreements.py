@@ -11,6 +11,7 @@ import io
 import json
 import os
 import shutil
+import re
 import sys
 import tempfile
 import time
@@ -107,7 +108,18 @@ check(hsin.get(U).status_code == 404 and a['token'] not in hsin.get(P).get_data(
 of = next(f for f in fs if f['who'] == 'o' and f['t'] == 'date')
 save = lambda c, i, **kw: c.post(f'{P}/{i}/save', data=dict(csrf='tok', payload=json.dumps(kw)))
 check(save(amy, aid, rev=1, values={of['id']: '2026-12-24', 'zzz': '1'}).json['ok'], '儲存櫃台欄位')
-check(save(amy, aid, rev=1, values={}).status_code == 409, '別人改過就不能蓋掉')
+check(save(amy, aid, rev=1, body=row(aid)['body']).status_code == 409 and save(amy, aid, rev=1).status_code == 409, '別人改過就不能用舊頁面蓋掉內文')
+of2 = next(f for f in fs if f['who'] == 'o' and f['t'] == 'text')
+r_ = save(amy, aid, rev=1, values={of['id']: '', of2['id']: '舊頁面填的'})
+check(r_.json['ok'] and r_.json['rev'] == row(aid)['rev'] and ag.data_of(row(aid))['v'].get(of['id']) == '2026-12-24' and ag.data_of(row(aid))['v'].get(of2['id']) == '舊頁面填的',
+      '系統更新後，還開著的舊頁面填的內容照樣存得進去，空白不蓋掉已存的')
+r_ = save(amy, aid, rev=1, changed=1, values={of2['id']: ''})
+check(r_.json['ok'] and ag.data_of(row(aid))['v'].get(of['id']) == '2026-12-24' and not ag.data_of(row(aid))['v'].get(of2['id']),
+      '新版頁面只送改過的空格：沒碰的不被舊畫面蓋回去，清空的照樣清空')
+js_ = open(os.path.join(ROOT, 'static', 'agreement.js'), encoding='utf-8').read() if 'ROOT' in dir() else open('static/agreement.js', encoding='utf-8').read()
+check('changed: 1' in js_ and 'base[k]' in js_, '填寫頁只送改過的空格')
+with ag.Tx() as c_:
+    c_.execute('UPDATE agreements SET rev=2 WHERE id=?', (aid,))
 check('115年12月24日' in anon.get(S).get_data(as_text=True) and 'zzz' not in ag.data_of(row(aid))['v'], '學生看得到櫃台填的日期（民國年），不收不存在的欄位')
 body2 = row(aid)['body'].replace('非常開心', '這份改過內文，非常開心')
 check(save(amy, aid, rev=2, body=body2).json['ok'] and '這份改過內文' in anon.get(S).get_data(as_text=True)
@@ -117,7 +129,7 @@ check(ag.data_of(row(aid))['v'].get(of['id']) == '2026-12-24', '改內文後填�
 
 print('學生簽署')
 fs = ag.fields_of(row(aid)['body'])
-vals = {f['id']: {'text': '測試甲', 'area': 'x', 'date': '2026-12-24', 'check': '1'}.get(f['t'], '') for f in fs if f['who'] == 's' and f['req'] == '1'}
+vals = {f['id']: {'text': '測試甲', 'area': 'x', 'date': '2026-12-24', 'check': '1'}.get(f['t'], '') for f in fs if f['who'] == 's' and (f['req'] == '1' or f['key'] in ('id_no', 'address'))}
 for f in fs:
     if f['key'] in ('phone', 'id_no') and f['id'] in vals:
         vals[f['id']] = {'phone': '0912345678', 'id_no': 'A123456789'}[f['key']]
@@ -128,7 +140,7 @@ page = stu.get(S)
 check(page.headers['Cache-Control'].endswith('no-store') and 'noindex' in page.headers['X-Robots-Tag'], '簽署頁不快取、不收錄')
 check(page.get_data(as_text=True).count('data-t="sign"') == sum(f['t'] == 'sign' for f in fs), '每個簽名處都有按鈕')
 post = lambda **kw: stu.post(S, json=dict(good, **kw))
-check(post(signs={}).status_code == 400 and post(values={}).status_code == 400 and post(agree=False).status_code == 400 and post(email='x').status_code == 400, '少簽名、少填、沒勾同意、信箱不對都擋下')
+check(post(signs={}).status_code == 400 and post(values={f['id']: '' for f in fs if f['key'] == 'phone'}).status_code == 400 and post(agree=False).status_code == 400 and post(email='x').status_code == 400, '少簽名、少填、沒勾同意、信箱不對都擋下')
 check(post(signs={k: 'data:image/png;base64,AAAA' for k in signs}).status_code == 400, '不是圖片的簽名不收')
 check(post(minor=True).status_code == 400, '未滿 18 歲要有法定代理人資料')
 check(post(rev=1).status_code == 409, '內容更新過要重新整理')
@@ -151,8 +163,8 @@ with classes.Tx() as c:      # 櫃台填的學員編號、課程名稱
     c.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(dict(dd, v=dict(dd['v'], **{k['student_no']: 'T001', k['course']: 'TE全方位192堂+JPN5-N3'}))), aid))
 REG = f'/register?agr={aid}'
 rp = stu.get(REG).get_data(as_text=True)
-check(REG in done and all(f'value="{x}"' in rp for x in ('T001', '測試甲', 'a@example.com', '0912345678')) and '<option value="台北" selected>' in rp
-      and all(f'value="{x}" checked' in rp for x in ('toeic', 'japanese')) and rp.count(' checked') == 2 and 'A123456789' not in rp, '按註冊選課系統自動帶入協議書填過的資料')
+check('最後一步：設定登入密碼' in done and all(f'value="{x}"' in rp for x in ('T001', '測試甲', 'a@example.com', '0912345678')) and '<option value="台北" selected>' in rp
+      and all(f'value="{x}" checked' in rp for x in ('toeic', 'japanese')) and rp.count(' checked') == 2 and 'A123456789' not in rp, '簽完同一頁設定密碼；開註冊頁也會帶入協議書填過的資料')
 check(all('測試甲' not in x and '已帶入' not in x for x in (anon.get(REG).get_data(as_text=True), stu.get('/register').get_data(as_text=True))), '別的瀏覽器、直接開註冊頁不帶入')
 with classes.Tx() as c:
     c.execute('UPDATE agreements SET data=? WHERE id=?', (a['data'], aid))
@@ -293,7 +305,11 @@ def put(i, **labels):
 def labels(i):
     a = row(i)
     v = ag.data_of(a)['v']
-    return {f['label']: v.get(f['id'], '') for f in ag.fields_of(a['body'])}
+    out = {f['label']: v.get(f['id'], '') for f in ag.fields_of(a['body'])}
+    if '修業開始日' not in out:      # 雙修：整份的那一行已拿掉，整份期間＝各語言最早開始日～最晚結束日
+        t = ag.ap.terms(ag.fields_of(a['body']), v, json.loads(a['plan_opt'] or '{}'))
+        out.update({'修業開始日': t['start'], '修業結束日': t['end']})
+    return out
 
 
 def sign(i, name, phone, email):
@@ -316,20 +332,24 @@ check(x['韓文1級 共幾堂'] == '80' and x['韓文3級 權限'] == '1' and x[
 act(j1, action='plan', plan_id=P1['id'], start='2027-01-01')
 x = labels(j1)
 check(x['韓文1級 共幾堂'] == x['全方位課程 權限'] == '' and x['日文N5 共幾堂'] == x['日文N4 共幾堂'] == '60' and x['課程科目內容／課程名稱'] == 'N5-N4'
-      and x['修業結束日'] == '2027-07-31' and x['課程期限（月）'] == '7' and x['日韓文補課結束日'] == '2027-10-31' and x['英文補課結束日'] == '', '換班別：舊的清掉，期間、堂數、補課期限帶入')
+      and x['修業結束日'] == '2027-07-31' and x['課程期限（月）'] == '7' and '日韓文補課結束日' not in x and '補課期間：' not in row(j1)['body'] and row(j1)['body'].index('補課期限（月）') < row(j1)['body'].index('data-label="補課開始日"')
+      and (x['補課開始日'], x['補課結束日']) == ('2027-08-01', '2027-10-31'), f"換班別：舊的清掉，期間、堂數帶入；補課期間只寫在開課日後面並自動帶入 {x.get('補課開始日')} {x.get('補課結束日')}")
 check(classes.q1('SELECT COUNT(*) n FROM cards WHERE learner_id<0')['n'] == 0, '試算不留下資料')
-check(put(j1, **{'日文N4 共幾堂': '40', '修業結束日': '2027-08-15', '開課日': '2027-01-09', '贈送課程內容': '雲端課程', '贈送課程堂數': '6', '日韓文補課結束日': '2027-12-31', '學員編號': 'T900'}), '帶入後仍可修改')
+check(put(j1, **{'日文N4 共幾堂': '40', '修業結束日': '2027-08-15', '開課日': '2027-01-09', '贈送課程內容': '雲端課程', '贈送課程堂數': '6', '學員編號': 'T900'}), '帶入後仍可修改')
 h = amy.get(f'{P}/{j1}').get_data(as_text=True)
 check('日文 100 堂' in h and '2027-01-09' in h and '雲端課程 6 堂' in h, '簽署前看得到將錄入的內容')
 check(sign(j1, *who1), '學生簽署')
 L1 = classes.q1("SELECT * FROM learners WHERE email='in1@example.com'")
 cs = cards(L1['id']) if L1 else []
 check(L1 and (L1['student_no'], L1['name'], L1['phone'], L1['branch'], L1['class_note']) == ('T900', '錄入甲', '0922000001', TPE, 'N5-N4'), '沒有學員資料時依協議書建立')
-check(len(cs) == 1 and (cs[0]['start_date'], cs[0]['end_date'], cs[0]['makeup_until']) == ('2027-01-01', '2027-08-15', '2027-12-31')
-      and cs[0]['total_quota'] == 106 and cs[0]['gift_cloud'] == 6 and '開課日 2027-01-09' in cs[0]['note'], '期間、堂數（另加贈送的發音 6 堂）、贈課、補課期限、開課日以協議書為準')
+check(len(cs) == 1 and (cs[0]['start_date'], cs[0]['end_date'], cs[0]['makeup_until']) == ('2027-01-01', '2027-08-15', '2027-11-15')
+      and cs[0]['total_quota'] == 106 and cs[0]['gift_cloud'] == 6 and '開課日 2027-01-09' in cs[0]['note'], '期間、堂數（另加贈送的發音 6 堂）、贈課、開課日以協議書為準，補課期限由系統計算')
 with app.app_context():
     st1 = Student.query.filter_by(email='in1@example.com').first()
-    check(st1 and st1.status == 'pending' and not st1.password_hash, '同時送出 AI學習系統開通申請')
+    acc1 = json.loads(st1.access or '{}') if st1 else {}
+    check(st1 and st1.status == 'active' and not st1.password_hash and st1.check_state == 'todo' and acc1.get('jlpt', {}).get('on')
+          and acc1['jlpt']['levels'] == [5, 4] and acc1['jlpt']['course_end'] == '2027-08-15' and list(acc1) == ['jlpt'],
+          f'簽署後自動開通 AI學習系統：日檢 N5、N4，期限跟著修業期間，列入待檢查 {acc1}')
 check('已錄入學員資料' in amy.get(f'{P}/{j1}').get_data(as_text=True) and 'N5-N4' in amy.get(f"/admin/classes/learner/{L1['id']}").get_data(as_text=True), '協議書頁、學員頁都看得到')
 for _ in range(2):
     ag.record(j1)
@@ -397,6 +417,293 @@ sign(j4, *who4)
 cs = cards(row(j4)['learner_id'])
 t4 = sorted((x['groups'][0]['key'], x['groups'][0]['paid'], x['gift']) for x in cs)
 check(t4 == [('英文', 192, 0), ('韓文', 226, 4)], f'合併班別拆成兩張，堂數（韓文 220＋贈送的發音 6）、贈課各自錄入 {t4}')
+print('雙修：各語言期間分開')
+who5 = ('錄入戊', '0922000005', 'in5@example.com')
+j5 = make(*who5)
+act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01', 'end_韓文': '2027-02-01'})
+check(not row(j5)['plan_id'], '某個語言的結束日早於開始日時不能帶入')
+act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+x = labels(j5)
+check((x['英文修業開始日'], x['英文修業結束日'], x['韓文修業開始日'], x['韓文修業結束日'], x['韓文開課日']) == ('2027-01-12', '2027-04-11', '2027-03-01', '2028-02-29', '2027-03-01')
+      and (x['修業開始日'], x['修業結束日']) == ('2027-01-12', '2028-02-29') and (x['全方位課程 月數'], x['韓文1級 月數']) == ('3', '12'), f"各語言的期間、開課日、月數分開帶入 {x['韓文修業結束日']}")
+h = amy.get(f'{P}/{j5}').get_data(as_text=True)
+check('英文期間' in h and '2027-03-01 ～ 2028-02-29' in h, '將錄入的內容依語言列出')
+check(all(k in x for k in ('英文堂數制每週堂數', '韓文堂數制每週堂數', '英文補課期限（月）', '韓文補課期限（月）')) and '堂數制每週堂數' not in x and '韓文堂數制每週時數' not in x and '補課期限（月）' not in x,
+      '雙修：堂數制課程約定每個語言各列一行')
+put(j5, **{'韓文堂數制每週堂數': '3'})
+b5 = row(j5)['body']
+act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+check(labels(j5)['韓文堂數制每週堂數'] == '3' and ag.with_lang_clause(b5, ['英文', '韓文']) == b5, '同一個班別重新帶入：堂數制課程約定填好的內容不清掉')
+mk5 = (x.get('英文補課開始日'), x.get('英文補課結束日'), x.get('韓文補課開始日'), x.get('韓文補課結束日'))
+check('補課開始日' not in x and mk5[0] == '2027-04-12' and mk5[1] > mk5[0] and mk5[2] == '2028-03-01' and mk5[3] > mk5[2], f'雙修：各語言的補課期間寫在開課日後面並自動帶入 {mk5}')
+who5b = ('錄入戊二', '0922000055', 'in5b@example.com')
+j5b = make(*who5b)
+act(j5b, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+put(j5b, **{'韓文補課結束日': '2028-12-31'})
+act(j5b, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+x = labels(j5b)
+check(x['韓文補課結束日'] == '2028-12-31' and x['英文補課結束日'] == mk5[1], '同一個班別重新帶入：自己改過的補課期間保留')
+r5 = save(amy, j5b, rev=row(j5b)['rev'], values={f['id']: '2027-05-11' for f in ag.fields_of(row(j5b)['body']) if f['label'] == '英文修業結束日'}).json
+x = labels(j5b)
+check(x['英文補課開始日'] == '2027-05-12' and x['英文補課結束日'] > mk5[1] and x['韓文補課結束日'] == '2028-12-31' and len(r5.get('set', {})) >= 3 and x['英文第1期結束日'] == '2027-05-11',
+      f"改修業期間：系統帶入的補課期間跟著重算、自己改過的不動 {x['英文補課開始日']} {x['英文補課結束日']}")
+check(x['修業結束日'] == '2028-02-29' and (x['英文共分幾期'], x['韓文共分幾期']) == ('1', '2') and '共分幾期' not in x and 'data-label="修業開始日"' not in row(j5b)['body'] and '第1期結束日' not in x
+      and (x['英文第1期開始日'], x['英文第1期結束日'], x['英文第2期開始日']) == ('2027-01-12', '2027-05-11', '')
+      and (x['韓文第1期開始日'], x['韓文第1期結束日'], x['韓文第2期開始日'], x['韓文第2期結束日'], x['韓文第3期開始日']) == ('2027-03-01', '2027-08-31', '2027-09-01', '2028-02-29', ''),
+      f"雙修：分期表每個語言各一列，各依自己的修業期間切 {x.get('韓文第2期結束日')}")
+b6 = row(j5b)['body']
+check(b6.count('6個月為1期') == 2 and '英文課程</th>' in b6 and '韓文課程</th>' in b6 and ag.with_lang_periods(b6, ['英文', '韓文']) == b6, '雙修的分期表標出語言，重複套用不變')
+one = ag.clean(ag.with_lang_periods(b6, []))
+fid = lambda body, lab: next(f['id'] for f in ag.fields_of(body) if f['label'] == lab)
+check(one.count('6個月為1期') == 1 and fid(one, '第1期學費') == fid(b6, '英文第1期學費') and '韓文第1期學費' not in one
+      and fid(ag.clean(ag.with_lang_periods(one, ['日文', '韓文'])), '日文第1期學費') == fid(one, '第1期學費'), '換回單一語言留第一列；原本那一列的空格代號不變（填好的學費留著）')
+check(sign(j5b, *who5b), '雙修學生簽署')
+mk = {c['groups'][0]['key']: c['makeup_until'] for c in cards(classes.q1("SELECT id FROM learners WHERE email='in5b@example.com'")['id'])}
+check(mk == {'英文': x['英文補課結束日'], '韓文': '2028-12-31'}, f'錄入時補課期限以協議書填的為準 {mk}')
+who5c = ('錄入戊三', '0922000056', 'in5c@example.com')
+j5c = make(*who5c)
+act(j5c, action='plan', plan_id=P1['id'], start='2027-01-01')
+put(j5c, **{'補課開始日': '', '補課結束日': ''})
+ag._fill_makeup(j5c)
+x = labels(j5c)
+check((x['補課開始日'], x['補課結束日']) == ('2027-08-01', '2027-10-31'), '已選班別、尚未簽署的協議書：空白的補課期間補上系統算好的')
+check((x['共分幾期'], x['第1期開始日'], x['第1期結束日'], x['第2期開始日'], x['第2期結束日'], x['第3期開始日'], x['第1期學費']) == ('2', '2027-01-01', '2027-06-30', '2027-07-01', '2027-07-31', '', ''),
+      f"各期課程期間依 6 個月一期帶入，學費不帶 {x['共分幾期']} {x['第2期結束日']}")
+put(j5c, **{'第1期學費': '30000', '第2期結束日': '2027-07-20'})
+put(j5c, **{'修業結束日': '2028-02-15'})
+x = labels(j5c)
+check((x['共分幾期'], x['第2期結束日'], x['第3期開始日'], x['第3期結束日'], x['第1期學費']) == ('3', '2027-07-20', '2028-01-01', '2028-02-15', '30000'), f"改修業期間：各期跟著重算，自己改過的日期與學費不動 {x['第3期結束日']}")
+from datetime import date as _d
+pp = ag.ap.periods(_d(2027, 8, 31), _d(2031, 1, 30))
+check(len(pp) == 7 and pp[1][0] == _d(2028, 2, 29) and pp[2][0] == _d(2028, 8, 31) and pp[-1][1] == _d(2031, 1, 30) and len(ag.ap.periods(_d(2027, 1, 1), _d(2027, 6, 30))) == 1
+      and ag.ap.period_labels(_d(2027, 8, 31), _d(2031, 1, 30))['共分幾期'] == '7' and not ag.ap.periods(_d(2027, 1, 1), None), '月底開始不會越算越偏；剛好 6 個月是 1 期；超過 6 期仍寫實際期數')
+old_pay = ag.clean(ag._expand('<p>[[o:check:現金]]現金，金額[[o:text:現金金額:6:]]　[[o:check:刷卡]]刷卡，金額[[o:text:刷卡金額:6:]]<br>[[o:check:銀行分期]]銀行分期</p>'))
+new_pay = ag.with_transfer(old_pay)
+ids = lambda b: [f['id'] for f in ag.fields_of(b)]
+check([f['label'] for f in ag.fields_of(new_pay)] == ['現金', '現金金額', '刷卡', '刷卡金額', '轉帳', '轉帳金額', '銀行分期'] and len(set(ids(new_pay))) == 7
+      and set(ids(old_pay)) <= set(ids(new_pay)) and ag.with_transfer(new_pay) == new_pay and '轉帳金額' in labels(j5c), '繳費方式加上轉帳：原有空格代號不變、不重複加，新協議書也有')
+old_ins = ag.clean(ag._expand('<p>[[o:check:銀行分期]][[o:text:分期銀行:6:]]銀行分期[[o:text:分期期數:3:]]期，金額[[o:text:分期金額:6:]]<br>[[o:check:MOMO分期]]MOMO分期[[o:text:MOMO分期期數:3:]]期，金額[[o:text:MOMO分期金額:6:]]</p>'))
+new_ins = ag.with_instal(old_ins)
+check([f['label'] for f in ag.fields_of(new_ins)] == ['銀行分期', '分期方式', '分期期數', '分期金額'] and ids(new_ins) == ids(old_ins)[:4] and 'MOMO' not in new_ins
+      and '銀行分期' not in re.sub(r'<[^>]*>', '', new_ins) and ag.with_instal(new_ins) == new_ins, '分期改成一行下拉選單：原有空格代號不變、另外一行的 MOMO 拿掉、不重複改')
+put(j5c, **{'分期方式': 'MOMO分期'})
+h = amy.get(f'{P}/{j5c}?mode=fill').get_data(as_text=True)
+check('<option value="MOMO分期" selected>' in h and '<option value="銀行分期">' in h and labels(j5c)['分期方式'] == 'MOMO分期' and 'MOMO分期金額' not in labels(j5c), '填寫時分期方式是下拉選單（銀行分期／MOMO分期）')
+mv = ag.clean(ag._expand('<p>開課日為[[o:date:開課日::key=start]]，補課期間：[[o:date:補課開始日]]至[[o:date:補課結束日]]。</p><p class="li">3.可於補課期限[[o:text:補課期限（月）:3:]]個月內完成。</p>'))
+mv2 = ag.clean(ag.with_makeup(mv))
+check(ids(mv2) == [ids(mv)[0], ids(mv)[3], ids(mv)[1], ids(mv)[2]] and '補課期間：' not in mv2 and '個月內（' in mv2 and ag.clean(ag.with_makeup(mv2)) == mv2,
+      '開課日後面的補課期間搬到堂數制課程約定那一條：空格代號（填好的日期）不變、不重複搬')
+tt = ag.clean(ag._expand('<p>[[o:text:完成註冊金額:8:]]、[[o:text:繳費總金額:7:]]、[[o:text:現金金額:6:]]</p>'))
+kk = {f['label']: f['key'] for f in ag.fields_of(row(j5c)['body'])}
+check((kk['分期月付金'], kk['月付金'], kk['分期期數'], kk['分期幾期'], kk['分期總金額']) == ('instalpay', 'instalpay', 'instaln', 'instaln', 'instalamt') and '分期金額' not in kk
+      and '期，月付金<span' in row(j5c)['body'], '繳費方式的分期填月付金，下面的月付金、期數帶入，總金額另外計算')
+tt2 = ag.with_total(tt)
+check([f['key'] for f in ag.fields_of(tt2)] == ['total', 'total', ''] and ids(tt2) == ids(tt) and ag.clean(tt2) == tt2 and ag.with_total(tt2) == tt2
+      and [f['key'] for f in ag.fields_of(row(j5c)['body']) if f['label'] in ('完成註冊金額', '繳費總金額')] == ['total', 'total'], '完成註冊金額與繳費總金額是同一項資料，填一格另一格自動帶入')
+j5d = make('錄入戊四', '0922000057', 'in5d@example.com')
+h0 = amy.get(f'{P}/{j5d}').get_data(as_text=True)
+put(j5d, **{'現金': '1'})
+h = amy.get(f'{P}/{j5d}').get_data(as_text=True)
+box = h[h.index('<div class="loan xo">'):] if '<div class="loan xo">' in h else ''
+check('loan xo' not in h0 and '<div class="loan">' in h0 and box and box.index('分期繳納') < box.index('貸款機構名稱') < box.index('可歸責於甲方') < box.index('</div>') < box.index('甲方簽章') and '乙方收取費用應開立正式收據' not in box[:box.index('</div>')],
+      '繳費方式還沒填不畫；勾現金、沒有分期：消費貸款那一段（到甲方簽章之前）畫叉，後面的收據、履約保證不畫')
+put(j5d, **{'銀行分期': '1'})
+h = amy.get(f'{P}/{j5d}').get_data(as_text=True)
+check('<div class="loan">' in h and 'loan xo' not in h, '有勾分期就不畫叉')
+put(j5d, **{'銀行分期': ''})
+check(sign(j5d, '錄入戊四', '0922000057', 'in5d@example.com') and ag.data_of(row(j5d)).get('x') == 1 and 'loan xo' in amy.get(f'{P}/{j5d}/print').get_data(as_text=True)
+      and 'loan xo' not in ag.render(row(j5d)['body'], {'v': {}}, 'view'), '簽署時記下有沒有畫叉；以前簽署的（沒有記）不畫')
+pv = ag.clean(ag._expand('<p class="li">●應退還費用予甲方。甲方簽章：[[s:sign:甲方簽章（停辦退費與資料保護）::req]].資料保護：未經甲方書面同意。</p>'))
+pv2 = ag.with_privacy_line(pv)
+check('</span></p><p class="li">●資料保護：未經甲方書面同意。</p>' in pv2 and ids(pv2) == ids(pv) and ag.with_privacy_line(pv2) == pv2 and '.資料保護' not in row(j5d)['body'], '資料保護另起一行，簽名格不變')
+gh = ag.clean(ag._expand('<p>課程內容：[[o:text:贈送課程內容:12:]]([[o:text:贈送課程小時:2:]]小時)/共[[o:text:贈送課程堂數:3:]]堂</p>'))
+gh2 = ag.with_gift_hours(gh)
+lb = [f['label'] for f in ag.fields_of(row(j5c)['body'])]
+check('(1.5小時)/共' in gh2 and [f['label'] for f in ag.fields_of(gh2)] == ['贈送課程內容', '贈送課程堂數'] and ag.clean(gh2) == gh2 and ag.with_gift_hours(gh2) == gh2
+      and '贈送課程小時' not in lb and '贈送課程堂數' in lb and '(1.5小時)/共' in row(j5c)['body'], '贈送課程固定寫 1.5 小時，不是空格')
+gids_ = lambda b: {f['label']: f['id'] for f in ag.fields_of(b)}
+# 贈送課程的「原課程結束後開啟」拿掉：新範本沒有；舊排法啟動時拿掉，前面那一項與其他空格不變
+GA = '[[o:check:贈送課程直接開啟]]贈送課程直接開啟，原課程期限+[[o:text:原課程期限加幾個月:3:]]個月'
+ga = ag.clean(ag._expand('<p>' + GA + '　[[o:check:原課程結束後開啟]]原課程結束後開啟(最晚需課程結束1個月內開啟)</p><p>[[o:text:後面:3:]]</p>'))
+ga2 = ag.without_gift_after(ga)
+check('原課程結束後開啟' not in ga2 and '個月</p>' in ga2 and {k: x for k, x in gids_(ga).items() if k != '原課程結束後開啟'} == gids_(ga2) and ag.clean(ga2) == ga2 and ag.without_gift_after(ga2) == ga2
+      and '原課程結束後開啟' not in row(j5c)['body'] and '贈送課程直接開啟' in row(j5c)['body'], '「原課程結束後開啟」整句拿掉，其他空格不變')
+kg = make('拿掉結束後開啟', '0933000012', 'ga12@example.com')
+bg = row(kg)['body']
+og = ag.clean(bg.replace('個月</td>', '個月　' + ag._expand('[[o:check:原課程結束後開啟]]') + '原課程結束後開啟(最晚需課程結束1個月內開啟)</td>', 1))
+gid = gids_(og)['原課程結束後開啟']
+with ag.Tx() as c_:
+    dg = ag.data_of(row(kg)); dg.setdefault('v', {})[gid] = '1'
+    c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (og, ag.pack(dg), kg))
+    c_.execute("DELETE FROM settings WHERE key='agr_gift_after_v1'")
+check(gid not in gids_(bg).values() and '原課程結束後開啟' in og, '測試用的舊排法')
+ag.init_db()
+check(row(kg)['body'] == bg and gid not in ag.data_of(row(kg)).get('v', {}), '啟動時未簽署的協議書拿掉這一項，連同勾選的值')
+# 補課期限填幾個月：補課期間從課程結束隔天起算那幾個月；沒選班別也帶
+km_ = make('補課月數', '0933000015', 'km15@example.com')
+MK_ = lambda i, g='': tuple(labels(i).get(g + k_, '') for k_ in ('補課開始日', '補課結束日'))
+
+
+def fill_in(i, **vals):
+    """像填寫頁一樣只送改過的空格。"""
+    f_ = gids_(row(i)['body'])
+    return save(amy, i, rev=row(i)['rev'], changed=1, values={f_[k_]: v_ for k_, v_ in vals.items()}).json
+
+
+fill_in(km_, **{'修業開始日': '2027-01-01', '修業結束日': '2027-03-31'})
+r_ = fill_in(km_, **{'補課期限（月）': '3'})
+check(MK_(km_) == ('2027-04-01', '2027-06-30') and len(r_.get('set', {})) == 2, f'填補課期限 3 個月：從課程結束隔天起算 3 個月，畫面一起更新 {MK_(km_)}')
+fill_in(km_, **{'補課期限（月）': '6'})
+check(MK_(km_) == ('2027-04-01', '2027-09-30'), '改月數跟著重算')
+fill_in(km_, **{'修業結束日': '2027-04-30'})
+check(MK_(km_) == ('2027-05-01', '2027-10-31'), '改課程結束日跟著重算')
+fill_in(km_, **{'補課結束日': '2027-12-31'}); fill_in(km_, **{'修業結束日': '2027-05-31'})
+check(MK_(km_) == ('2027-06-01', '2027-12-31'), '自己改過的補課結束日保留')
+act(km_, action='plan', plan_id=P1['id'], start='2027-01-01')
+fill_in(km_, **{'補課期限（月）': '2'})
+check(MK_(km_) == ('2027-08-01', '2027-09-30'), f'選了班別，仍以填的月數為準 {MK_(km_)}')
+act(km_, action='plan', plan_id=P1['id'], start='2027-02-01')
+check(MK_(km_) == ('2027-09-01', '2027-10-31'), f'重新帶入班別也照填的月數 {MK_(km_)}')
+km2 = make('補課月數雙修', '0933000016', 'km16@example.com')
+act(km2, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+en_ = MK_(km2, '英文')
+fill_in(km2, **{'韓文補課期限（月）': '3'})
+check(MK_(km2, '韓文') == ('2028-03-01', '2028-05-31') and MK_(km2, '英文') == en_, '雙修：各語言用自己的結束日與月數，沒填月數的照班別')
+with ag.Tx() as c_:      # 更新前就填好月數、日期空白的：啟動時補上
+    d_ = ag.data_of(row(km_)); f_ = gids_(row(km_)['body']); d_['v'].update({f_['補課開始日']: '', f_['補課結束日']: ''})
+    c_.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(d_), km_))
+    c_.execute("DELETE FROM settings WHERE key='agr_makeup_months_v1'")
+ag.init_db()
+check(MK_(km_) == ('2027-09-01', '2027-10-31'), '更新前已填月數、日期空白的協議書，啟動時補上')
+# 課程表每一列的小時數固定 1.5：新範本沒有空格；舊排法啟動時換掉，連同填過的值，其他空格不變
+kh = make('課程小時數', '0933000014', 'kh14@example.com')
+bh = row(kh)['body']
+oh = ag.clean(bh.replace('(1.5小時)/共<span', '(' + ag._expand('[[o:text:韓文1級 小時:1:]]') + '小時)/共<span', 2))
+hid = [f['id'] for f in ag.fields_of(oh) if f['label'].endswith(' 小時')]
+other = next(f['id'] for f in ag.fields_of(oh) if f['label'] == '韓文1級 共幾堂')
+with ag.Tx() as c_:
+    dh = ag.data_of(row(kh)); dh.setdefault('v', {}).update({i_: '3' for i_ in hid}); dh['v'][other] = '48'
+    c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (oh, ag.pack(dh), kh))
+    c_.execute("DELETE FROM settings WHERE key='agr_course_hours_v1'")
+ag.init_db()
+vh = ag.data_of(row(kh)).get('v', {})
+check(len(hid) == 2 and not [l_ for l_ in gids_(bh) if l_.endswith(' 小時')] and bh.count('(1.5小時)/共') >= 15 and row(kh)['body'] == bh
+      and vh.get(other) == '48' and not set(hid) & set(vh), '課程表每一列固定寫 1.5 小時，舊的空格換掉、堂數不變')
+km = make('分期改月付金', '0933000013', 'km13@example.com')
+bm = row(km)['body']
+om = re.sub(r'期，月付金(<span[^>]*></span>)', lambda m: '期，金額' + m.group(1).replace('分期月付金', '分期金額').replace('instalpay', 'instalamt'), bm, count=1)
+gm = gids_(om)
+
+
+def monthly_case(**vals):
+    """舊排法（分期金額）填好的內容，經過啟動時的更新後各格的值。"""
+    with ag.Tx() as c_:
+        dm = ag.data_of(row(km)); dm['v'] = {gm[k_]: v_ for k_, v_ in vals.items()}
+        c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (om, ag.pack(dm), km))
+        c_.execute("DELETE FROM settings WHERE key='agr_monthly_v1'")
+    ag.init_db()
+    vv, now_ = ag.data_of(row(km)).get('v', {}), gids_(row(km)['body'])
+    assert row(km)['body'] == bm and now_['分期月付金'] == gm['分期金額']
+    return tuple(vv.get(now_[k_], '') for k_ in ('分期月付金', '月付金', '分期總金額'))
+
+
+check(om != bm and monthly_case(**{'分期金額': '36,000', '分期總金額': '36,000', '分期期數': '12', '月付金': '3000'}) == ('3000', '3000', '36,000'), '啟動時：原本填的總金額留在下面，上面換成月付金')
+check(monthly_case(**{'分期金額': '10000', '分期總金額': '10000', '分期期數': '12'}) == ('', '', '10000'), '除不盡的月付金留空，總金額照留')
+check(monthly_case(**{'分期金額': '3000', '分期總金額': '3000', '分期期數': '12', '月付金': '250', '完成註冊金額': '36000'}) == ('3000', '3000', '36000'), '原本就把月付金填在金額格的：照留，總金額改成乘上期數')
+check(monthly_case(**{'分期金額': '2889', '分期總金額': '2889', '分期期數': '12', '完成註冊金額': '35200'}) == ('2889', '2889', '34668'), '月付金有零頭、乘上期數不等於完成註冊金額，也認得是月付金')
+check(monthly_case(**{'分期金額': '19760+19760', '分期總金額': '19760+19760', '分期期數': '12', '月付金': '3293', '完成註冊金額': '39520'}) == ('3293', '3293', '19760+19760'), '總金額寫成算式的照留，上面換成月付金')
+check(monthly_case(**{'分期金額': '35200', '分期總金額': '35200', '分期期數': '12', '完成註冊金額': '35200'}) == ('', '', '35200'), '填的是總金額時不會當成月付金')
+check(monthly_case(**{'分期期數': '12'}) == ('', '', ''), '還沒填金額的不會多出數字')
+pt = ag.clean(ag._expand('<p>[[s:sign:立約書人簽名（甲方）::req]][[s:text:身分證統一編號:9:req,key=id_no]][[s:text:聯絡電話:9:req,key=phone]][[s:text:地址:20:req,key=address]][[s:text:法定代理人地址:20:minor]]</p>'))
+pt2 = ag.with_party_optional(pt)
+rq = {f['label']: f['req'] for f in ag.fields_of(row(j5c)['body'])}
+check([f['req'] for f in ag.fields_of(pt2)] == ['1', '', '1', '', 'minor'] and ids(pt2) == ids(pt) and ag.clean(pt2) == pt2
+      and (rq['立約書人簽名（甲方）'], rq['身分證統一編號'], rq['聯絡電話'], rq['地址'], rq['手機']) == ('1', '', '1', '', '1'), '立約書人：身分證統一編號、地址不一定要填，簽名、聯絡電話、手機仍必填')
+old_mk = ag.clean(ag._expand('<table class="wd"><tbody><tr><th>模擬考試</th><th>次數</th></tr><tr><td>[[o:check:韓檢高級 權限]]</td><td>韓檢高級</td><td>[[o:text:韓檢高級 次數:2:]]次</td></tr>'
+                             '<tr><td>[[o:check:模考其他1 權限]]</td><td>[[o:text:模考其他1名稱:4:]]</td><td>[[o:text:模考其他1 次數:2:]]次</td></tr></tbody></table>'))
+new_mk = ag.with_ai_mock(old_mk)
+x = labels(j5c)
+check([f['label'] for f in ag.fields_of(new_mk)] == ['日檢模考 權限', '日檢模考 次數', '韓檢模考 權限', '韓檢模考 次數'] and set(ids(new_mk)) < set(ids(old_mk)) and 'AI學習系統模考' in new_mk
+      and ag.with_ai_mock(new_mk) == new_mk and all(k + ' 次數' in x for k in ('多益模考', '托福模考', '雅思模考', '日檢模考', '韓檢模考', '線上口試20分鐘')) and '韓檢高級 次數' not in x
+      and '模擬考試</th>' not in row(j5c)['body'], '課程表模擬考試欄改成 AI學習系統模考（多益、托福、雅思、日檢、韓檢），線上口試保留')
+tp = ag.clean(ag._expand('<p>自[[o:date:修業開始日::key=start]]至[[o:date:修業結束日::key=end]]止，開課日為[[o:date:開課日::key=start]]。</p>'))
+t2 = ag.clean(ag.with_makeup(tp))
+check(t2.count('補課期間：') == 1 and t2.index('data-label="開課日"') < t2.index('補課期間：') and ag.clean(ag.with_makeup(t2)) == t2, '已建立、尚未簽署的協議書：開課日後面補上補課期間，不重複加')
+act(j5, action='plan', plan_id=P1['id'], start='2027-01-01')
+check('韓文修業開始日' not in labels(j5) and '各語言課程' not in row(j5)['body'], '換成單一語言的班別時拿掉各語言那一段')
+x = labels(j5)
+check('堂數制每週堂數' in x and '補課期限（月）' in x and '韓文堂數制每週堂數' not in x and row(j5)['body'].count('堂數制課程約定') == 1 and '3.堂數制課程約定：每週堂課，一堂課1.5小時。' in re.sub(r'<span[^>]*></span>', '', row(j5)['body']),
+      '換成單一語言的班別：堂數制課程約定回到一行')
+act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+act(j5, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-08'})
+check(row(j5)['body'].count('data-label="韓文修業開始日"') == 1 and labels(j5)['韓文修業開始日'] == '2027-03-08', '重新帶入不會重複加一段')
+put(j5, **{'韓文開課日': '2027-03-10'})
+check(sign(j5, *who5), '學生簽署')
+L5 = row(j5)['learner_id']
+span5 = lambda: {x['groups'][0]['key']: (x['start_date'], x['end_date'], '2027-03-10' in (x['note'] or ''), x['makeup_until']) for x in cards(L5)}
+s5 = span5()
+check(len(s5) == 2 and s5['英文'][:3] == ('2027-01-12', '2027-04-11', False) and s5['韓文'][:3] == ('2027-03-08', '2028-03-07', True), f'各語言的方案照自己的期間、開課日錄入 {s5}')
+put(j5, **{'韓文修業結束日': '2028-04-07'})
+s6 = span5()
+check(s6['英文'] == s5['英文'] and s6['韓文'][1] == '2028-04-07' and len(cards(L5)) == 2, '簽署後只改其中一個語言，另一個不動')
+who6 = ('錄入己', '0922000006', 'in6@example.com')
+j6 = make(*who6)
+put(j6, **{'修業開始日': '2027-01-01', '修業結束日': '2027-12-31'})
+sign(j6, *who6)
+check('name="start_韓文"' in amy.get(f'{P}/{j6}').get_data(as_text=True), '已簽署、協議書沒有各語言欄位時可以另外填')
+act(j6, action='record', plan_id=P2['id'], **{'start_英文': '2027-01-01', 'end_英文': '2027-12-31', 'start_韓文': '2027-02-01', 'end_韓文': '2027-12-31'})
+s7 = {x['groups'][0]['key']: x['start_date'] for x in cards(row(j6)['learner_id'])}
+check(s7 == {'英文': '2027-01-01', '韓文': '2027-02-01'}, f'已簽署的補選雙修班別也能分開錄入 {s7}')
+nm = {classes.q1('SELECT name FROM plans WHERE id=?', (i,))['name'] for i in ag.ap.plan_langs()}
+check('TE全方位192+KOR1-3' in nm and 'KOR2+3級' not in nm and 'N5-N4' not in nm, '只贈送另一語言發音課的班別不算雙修')
+both = ag.with_langs(row(j6)['body'], {'日文': 'N5', '韓文': '1級'})
+noid = lambda b: re.sub(r' data-f="[^"]*"', '', b)
+check('日文修業開始日' in both and 'data-label="補課開始日"' not in both and '補課期間：' not in both and both.index('韓文補課期限（月）') < both.index('韓文補課開始日')
+      and noid(ag.with_langs(both, {})) == noid(ag.clean(row(j6)['body'])), '雙修：補課期間寫在各語言那一行、整份的不寫；拿掉各語言那一段後內文還原')
+old_seed = ag.clean(ag._expand('<p class="li">2.x</p><p class="li">3.補課期間：[[o:date:日韓文補課開始日]]~[[o:date:日韓文補課結束日]]。</p><p class="li">4.堂數制方案-英文課程y</p>'
+                               '<p class="li">5.補課期間：[[o:date:英文補課開始日]] 至 [[o:date:英文補課結束日]]。</p><p class="li">6.本中心提供日韓文雲端課程z</p><p class="li">9.如遇教師請假</p>'))
+check(ag._drop_makeup(old_seed) == '<p class="li">2.x</p><p class="li">3.堂數制方案-英文課程y</p><p class="li">4.本中心提供日韓文雲端課程z</p><p class="li">7.如遇教師請假</p>', '已建立、尚未簽署的協議書：拿掉兩行補課期間並重新編號')
+print('手動輸入堂數')
+who7 = ('錄入庚', '0922000007', 'in7@example.com')
+j7 = make(*who7)
+check(act(j7, action='plan', plan_id=P1['id'], start='2027-01-01', lessons='abc').status_code == 302 and not row(j7)['plan_id'], '堂數不是數字時不能帶入')
+act(j7, action='plan', plan_id=P1['id'], start='2027-01-01', lessons='100')
+x = labels(j7)
+check((x['日文N5 共幾堂'], x['日文N4 共幾堂']) == ('60', '40') and '日文 100 堂' in amy.get(f'{P}/{j7}').get_data(as_text=True), '手動輸入的堂數寫進協議書的課程表')
+put(j7, **{'日文N5 共幾堂': '50', '日文N4 共幾堂': '50'})
+act(j7, action='plan', plan_id=P1['id'], start='2027-01-01', lessons='100')
+check(labels(j7)['日文N5 共幾堂'] == '50', '堂數沒有改時，各列改過的分配不動')
+sign(j7, *who7)
+cs = cards(row(j7)['learner_id'])
+check(len(cs) == 1 and cs[0]['total_quota'] == 106, f"錄入學員資料（另加贈送的發音 6 堂）{cs[0]['total_quota']}")
+who8 = ('錄入辛', '0922000008', 'in8@example.com')
+j8 = make(*who8)
+act(j8, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-01', 'start_韓文': '2027-02-01', 'lessons_英文': '150'})
+x = labels(j8)
+check(x['全方位課程 共幾堂'] == '150' and x['韓文1級 共幾堂'] == '80', '雙修：各語言分開輸入，沒填的依班別')
+with classes.Tx() as c:
+    sid = c.execute("INSERT INTO subjects (name, grp, sort) VALUES ('口說一對一測試', '', 99)").lastrowid
+    P9 = c.execute("INSERT INTO plans (name, months, active) VALUES ('口說一對一測試方案', 3, 1)").lastrowid
+    c.execute('INSERT INTO plan_subjects (plan_id, subject_id, quota) VALUES (?,?,10)', (P9, sid))
+who9 = ('錄入壬', '0922000009', 'in9@example.com')
+j9 = make(*who9)
+act(j9, action='plan', plan_id=P9, start='2027-01-01', lessons='24')
+check('24 堂' in amy.get(f'{P}/{j9}').get_data(as_text=True), '課程表沒有對應列的班別：堂數另外記著並顯示')
+sign(j9, *who9)
+cs = cards(row(j9)['learner_id'])
+check(len(cs) == 1 and cs[0]['total_quota'] == 24, f"錄入時套用手動輸入的堂數 {cs and cs[0]['total_quota']}")
+x = labels(j9)
+check(x['契約攜回審閱日'] == x['收受契約日'] == classes.today().isoformat() and x['插班開課日'] == '', '建立時契約攜回審閱日、收受契約日帶入當天，其他日期不帶')
+PS = classes.q1('SELECT * FROM plans WHERE name=?', (classes.SPEAKING_PLAN,))
+who10 = ('錄入癸', '0922000010', 'in10@example.com')
+j10 = make(*who10)
+act(j10, action='plan', plan_id=PS['id'], start='2027-01-05', lessons='8')
+x = labels(j10)
+check((x['線上口試20分鐘 權限'], x['線上口試20分鐘 次數'], x['修業結束日']) == ('1', '8', ''), '雅思口說線上一對一：協議書課程表自動勾選並帶入手動輸入的堂數，沒有期限')
+put(j10, **{'線上口試20分鐘 次數': '10'})
+sign(j10, *who10)
+cs = cards(row(j10)['learner_id'])
+check(len(cs) == 1 and cs[0]['plan_name'] == classes.SPEAKING_PLAN and cs[0]['total_quota'] == 10 and not cs[0]['end_date'] and not row(j10)['plan_rec'].count('未套用'), f"簽署後依協議書上的堂數錄入 {cs and cs[0]['total_quota']}")
 reg = app.test_client()
 with reg.session_transaction() as ss:
     ss['agr_done'] = [j4]
@@ -437,6 +744,440 @@ check(two not in [x['id'] for x in ag.of_learner(classes.learner(lid))['items']]
 dele(amy, two, 'restore'), dele(amy, one, 'restore')
 check([row(two)['status'], row(one)['status'], see(), row(two)['deleted_at']] == ['signed', 'open', '一二三', ''] and dele(amy, one, 'restore').status_code == 404, '復原後回到刪除前的狀態')
 check(classes.q1("SELECT status, deleted_at FROM agreements WHERE token='old2'")['status'] == 'void' and see(tab='deleted') == '' and '篩二' not in amy.get(P + '?tab=deleted').get_data(as_text=True), '留底版本一起復原，仍是已作廢')
+
+print('AI學習系統：自動帶入科目、專員調整、簽署後自動開通')
+check('AI學習系統 多益' in row(j1)['body'] and ag.with_ai_section(row(j1)['body']) == row(j1)['body'], '協議書有 AI學習系統使用權限，不會重複加入')
+ka = make('開通雙修', '0933000001', 'ai1@example.com')
+act(ka, action='plan', plan_id=P2['id'], start='2027-02-01')
+x = labels(ka)
+check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == x['多益模考 權限'] == x['韓檢模考 權限'] == '1' and x['AI學習系統 日檢'] == x['AI學習系統 雅思'] == ''
+      and (x['AI學習系統 多益開始日'], x['AI學習系統 韓檢結束日']) == ('2027-02-01', x['修業結束日']) and not x['AI學習系統 日檢開始日'], f'選班別：依科目勾好多益、韓檢，各科使用期間帶入修業期間')
+check(x['AI學習系統 多益｜單字庫'] == x['AI學習系統 多益｜模擬考'] == x['AI學習系統 韓檢｜單字庫'] == '1' and '1' in [x[f'AI學習系統 韓檢｜{n}級'] for n in range(1, 7)] and not x['AI學習系統 日檢｜B 模考'],
+      '每科一列：等級與功能依班別勾好，沒勾的科目空白')
+import accounts as _acc
+check(all([(n, tuple(fx)) for _k, n, fx, _d in _acc.OPTIONS[k]] == [(n, tuple(fx)) for n, fx in ag.ap.AI_FEATS[k]] for k, _n in ag.ap.AI_EXAMS), '協議書上可勾的功能和審核頁相同')
+vw = str(ag.render(row(ka)['body'], ag.data_of(row(ka)), 'view'))
+check('多益</span></td>' in vw and '韓檢</span></td>' in vw and '日檢</span></td>' not in vw and 'class="nw"' in vw and '日檢</span></td>' in str(ag.render(row(ka)['body'], ag.data_of(row(ka)), 'fill')), '簽署、查看、列印只列有勾的科目，填寫頁全部列出')
+fa = {f['label']: f['id'] for f in ag.fields_of(row(ka)['body'])}
+ra = save(amy, ka, rev=row(ka)['rev'], changed=1, values={fa['AI學習系統 雅思']: '1', fa['AI學習系統 多益']: ''}).json
+x = labels(ka)
+check(ra['ok'] and x['AI學習系統 雅思開始日'] == '2027-02-01' and x['AI學習系統 雅思｜聽說讀寫模擬考'] == '1' and not x['AI學習系統 多益｜單字庫'] and not x['AI學習系統 多益開始日'] and fa['AI學習系統 雅思｜單字庫'] in ra.get('set', {}),
+      '在協議書上勾科目：那一列的期間、程度、功能帶入；取消勾選就清空')
+save(amy, ka, rev=row(ka)['rev'], changed=1, values={fa['AI學習系統 雅思']: '', fa['AI學習系統 多益']: '1'})
+save(amy, ka, rev=row(ka)['rev'], changed=1, values={fa['AI學習系統 多益｜模擬考']: '', fa['AI學習系統 韓檢｜2級']: '', fa['AI學習系統 韓檢｜1級']: '1'})
+wa = ag.ai_want(row(ka))
+check('mock' not in wa['toeic']['features'] and 'learn' in wa['toeic']['features'] and 2 not in wa['topik']['levels'] and 1 in wa['topik']['levels']
+      and labels(ka)['AI學習系統 多益｜模擬考'] == '' and json.loads(row(ka)['ai_opt'])['toeic']['features'] == wa['toeic']['features'], '在協議書上取消功能、等級：開通內容照勾選，存檔不會被換回去')
+save(amy, ka, rev=row(ka)['rev'], changed=1, values={fa['AI學習系統 多益｜模擬考']: '1', fa['AI學習系統 韓檢｜2級']: '1'})
+act(ka, action='plan', plan_id=P1['id'], start='2027-02-01')
+x = labels(ka)
+check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == x['多益模考 權限'] == '' and x['AI學習系統 日檢'] == '1', '換班別：原本帶入的科目清掉')
+act(ka, action='plan', plan_id=P2['id'], start='2027-02-01')
+h = amy.get(f'{P}/{ka}').get_data(as_text=True)
+check('簽署後自動開通' in h and 'name="topik__on" value="1" checked' in h and 'name="jlpt__on" value="1" checked' not in h, '協議書頁列出將開通的科目與細項')
+check(sign(ka, '開通雙修', '0933000001', 'ai1@example.com'), '雙修學生簽署')
+with app.app_context():
+    sa = Student.query.filter_by(email='ai1@example.com').first()
+    acc = json.loads(sa.access or '{}') if sa else {}
+    check(sa and sa.status == 'active' and set(acc) == {'toeic', 'topik'} and acc['topik']['levels'] == [1, 2, 3] and {'mock1', 'mock2'} <= set(acc['topik']['features'])
+          and acc['toeic']['course_start'] == '2027-02-01' and '協議書' in (sa.staff_note or '') and sa.check_state == 'todo', f'雙修：多益、韓檢 1～3 級都開通 {acc}')
+    said = sa.id
+h = amy.get(f'{P}/{ka}').get_data(as_text=True)
+check('已自動開通' in h and f'/admin/students/{said}' in h, '協議書頁顯示已開通並連到審核頁調整細項')
+with app.app_context():
+    sa = db.session.get(Student, said)
+    acc = json.loads(sa.access)
+    acc['toeic']['features'] = ['learn']
+    sa.access = json.dumps(acc)
+    db.session.commit()
+ag.ai_open(ka)
+ag.record(ka)
+with app.app_context():
+    check(json.loads(db.session.get(Student, said).access)['toeic']['features'] == ['learn'], '只自動開通一次：專員之後調整的不會被蓋回去')
+
+kb = make('開通調整', '0933000002', 'ai2@example.com')
+act(kb, action='plan', plan_id=P1['id'], start='2027-02-01')
+r = act(kb, action='ai', jlpt__on='1', jlpt__opt__vocab='1', jlpt__lv__5='1', toeic__on='1')
+check('未勾選任何項目' in amy.get(f'{P}/{kb}').get_data(as_text=True) and 'toeic' not in row(kb)['ai_opt'], '細項沒勾功能不能儲存')
+act(kb, action='ai', jlpt__on='1', jlpt__opt__vocab='1', jlpt__lv__5='1', general__on='1', general__opt__learn='1')
+x = labels(kb)
+check(x['AI學習系統 日檢'] == x['AI學習系統 一般英文'] == '1' and x['日檢模考 權限'] == '' and json.loads(row(kb)['ai_opt'])['jlpt']['levels'] == [5], '專員調整：科目同步到協議書，沒開模考就取消模考權限')
+check(act(kb, action='ai', jlpt__on='1').status_code == 302 and ro.post(f'{P}/{kb}', data=dict(csrf='tok', action='ai', toeic__on='1', toeic__opt__learn='1')).status_code == 403, '唯讀人員不能調整')
+check(sign(kb, '開通調整', '0933000002', 'ai2@example.com'), '調整後簽署')
+with app.app_context():
+    sb = Student.query.filter_by(email='ai2@example.com').first()
+    acc = json.loads(sb.access or '{}') if sb else {}
+    check(sb and acc.get('jlpt', {}).get('features') == ['learn', 'vocab_quiz'] and acc['jlpt']['levels'] == [5] and acc['general']['features'] == ['learn'] and set(acc) == {'jlpt', 'general'},
+          f'照專員調整的細項開通 {acc}')
+
+with app.app_context():
+    db.session.add(Student(token='agr-ai3', name='電話不同', email='ai3@example.com', phone='0911111111', status='active', campus='台北', password_hash='x'))
+    old = dict(on=True, features=['learn', 'vocab_quiz', 'mock'], levels=[], open_from='2026-01-01', course_start='', course_end='2029-12-31', mock_open=['P1-1'])
+    db.session.add(Student(token='agr-ai4', name='已開通', email='ai4@example.com', phone='0933000004', status='active', campus='台北', password_hash='x',
+                           access=json.dumps(dict(toeic=old)), check_state='ok'))
+    db.session.commit()
+kc = make('電話不同', '0933000003', 'ai3@example.com')
+act(kc, action='plan', plan_id=P3['id'], start='2027-02-01')
+check(sign(kc, '電話不同', '0933000003', 'ai3@example.com'), '信箱相同、電話不同的學生簽署')
+with app.app_context():
+    sc = Student.query.filter_by(email='ai3@example.com').all()
+    check(len(sc) == 1 and not sc[0].access, '信箱相同但電話不同：不自動開通、不另建帳號')
+check('尚未自動開通' in amy.get(f'{P}/{kc}').get_data(as_text=True) and '電話與協議書不一致' in amy.get(f'{P}/{kc}').get_data(as_text=True), '協議書頁列出原因，由專員確認')
+check(ro.post(f'{P}/{kc}', data=dict(csrf='tok', action='ai_open')).status_code == 403 and act(kc, action='ai_open').status_code == 302, '專員確認是同一人後按開通')
+with app.app_context():
+    sc = Student.query.filter_by(email='ai3@example.com').one()
+    check(json.loads(sc.access or '{}').get('toeic', {}).get('on') and sc.check_state == 'todo', '確認後照協議書開通')
+kd = make('已開通', '0933000004', 'ai4@example.com')
+act(kd, action='plan', plan_id=P2['id'], start='2027-02-01')
+check(sign(kd, '已開通', '0933000004', 'ai4@example.com'), '已開通的學生簽署')
+with app.app_context():
+    sd = Student.query.filter_by(email='ai4@example.com').first()
+    acc = json.loads(sd.access)
+    check(acc['toeic'] == old and acc['topik']['on'] and sd.check_state == 'todo', f'已開通的只加不減：多益期限不縮短，加開韓檢，重新列入待檢查 {acc["toeic"]}')
+ke = make('不開通', '0933000005', 'ai5@example.com')
+check(sign(ke, '不開通', '0933000005', 'ai5@example.com'), '沒勾 AI學習系統的協議書簽署')
+with app.app_context():
+    check(not Student.query.filter_by(email='ai5@example.com').first() and not row(ke)['ai_rec'], '沒勾科目不開通、不建立帳號')
+kf = make('換班別', '0933000006', 'ai6@example.com')
+act(kf, action='plan', plan_id=P2['id'], start='2027-02-01')
+ff = {f['label']: f['id'] for f in ag.fields_of(row(kf)['body'])}
+save(amy, kf, rev=row(kf)['rev'], changed=1, values={ff['AI學習系統 韓檢｜3級']: ''})
+check(json.loads(row(kf)['ai_opt'])['topik']['levels'] == [1, 2], '取消 3 級後細項記著 1、2 級')
+act(kf, action='plan', plan_id=P2['id'], start='2027-02-01')
+check(labels(kf)['AI學習系統 韓檢｜3級'] == '', '同班別重新帶入：保留自己改過的級數')
+act(kf, action='plan', plan_id=P1['id'], start='2027-02-01')
+check(not row(kf)['ai_opt'].strip('{}') or 'topik' not in json.loads(row(kf)['ai_opt']), '換班別：舊班別的細項不沿用')
+act(kf, action='plan', plan_id=P2['id'], start='2027-02-01')
+x = labels(kf)
+check(x['AI學習系統 韓檢｜3級'] == x['AI學習系統 韓檢｜1級'] == '1' and json.loads(row(kf)['ai_opt'])['topik']['levels'] == [1, 2, 3], '換班別後級數照新班別勾好，不停在舊的級數')
+ff = {f['label']: f['id'] for f in ag.fields_of(row(kf)['body'])}
+rf = save(amy, kf, rev=row(kf)['rev'], changed=1, values={ff[l]: '' for l in ff if l.startswith('AI學習系統 多益｜')}).json
+x = labels(kf)
+check(rf['ok'] and x['AI學習系統 多益'] == '1' and not any(x[l] for l in x if l.startswith('AI學習系統 多益｜')) and 'toeic' not in ag.ai_want(row(kf)), '功能全部取消不會被自動勾回來，那一科不開通')
+save(amy, kf, rev=row(kf)['rev'], changed=1, values={ff['AI學習系統 多益']: ''})
+save(amy, kf, rev=row(kf)['rev'], changed=1, values={ff['AI學習系統 多益']: '1'})
+check(labels(kf)['AI學習系統 多益｜單字庫'] == '1', '重新勾科目才帶入預設的功能')
+rf = save(amy, kf, rev=row(kf)['rev'], changed=1, values={ff[f'AI學習系統 韓檢｜{n}級']: '' for n in range(1, 7)}).json
+x = labels(kf)
+check([x[f'AI學習系統 韓檢｜{n}級'] for n in range(1, 7)] == ['1', '1', '1', '', '', ''] and ff['AI學習系統 韓檢｜1級'] in rf.get('set', {}), '韓檢勾了單字庫卻一級都沒勾：補上班別的級數')
+m1 = ag._mock_rounds('topik', ['learn', 'mock1', 'mock2'], ['TOPIK1'])
+check('TOPIK1' in m1 and 'TOPIK1-2' not in m1 and 'TOPIK2' in m1 and 'TOPIK2-2' in m1 and ag._mock_rounds('topik', ['mock2'], ['TOPIK1', 'TOPIK2-3']) == ['TOPIK2-3'],
+      '模考回數：新勾的模考補上全部回數，取消的拿掉，原本逐回設定的保留')
+kg = make('英文期間', '0933000007', 'ai7@example.com')
+DU = {'start_英文': '2027-01-14', 'end_英文': '2027-04-13', 'start_韓文': '2027-01-12', 'end_韓文': '2027-08-11'}
+act(kg, action='plan', plan_id=P2['id'], **DU)
+fg = {f['label']: f['id'] for f in ag.fields_of(row(kg)['body'])}
+save(amy, kg, rev=row(kg)['rev'], changed=1, values={fg['AI學習系統 一般英文']: '1'})
+x = labels(kg)
+span = lambda x, n: (x[f'AI學習系統 {n}開始日'], x[f'AI學習系統 {n}結束日'])
+check(span(x, '多益') == span(x, '一般英文') == ('2027-01-14', '2027-04-13') and span(x, '韓檢') == ('2027-01-12', '2027-08-11'), f'雙修：英文各科的使用期間跟英文方案一樣，韓檢跟韓文 {span(x, "多益")}')
+save(amy, kg, rev=row(kg)['rev'], changed=1, values={fg['英文修業結束日']: '2027-05-13'})
+x = labels(kg)
+check(span(x, '多益') == span(x, '一般英文') == ('2027-01-14', '2027-05-13') and span(x, '韓檢') == ('2027-01-12', '2027-08-11'), '改英文的修業期間：英文各科（含另外加勾的）跟著變，韓檢不動')
+save(amy, kg, rev=row(kg)['rev'], changed=1, values={fg['英文修業結束日']: '2027-04-13'})
+with classes.Tx() as c_:
+    dg = ag.data_of(row(kg))
+    eng = [l for l in fg if re.match(r'英文第\d期(開始|結束)日$', l)]
+    was_p = {l: dg['v'].get(fg[l], '') for l in eng}
+    whole = ag.ap.period_labels(ag.cls.pdate('2027-01-12'), ag.cls.pdate('2027-08-11'))
+    dg['v'].update({fg[l]: whole[l[2:]] for l in eng})
+    dg['v'].update({fg['AI學習系統 多益開始日']: '2027-01-12', fg['AI學習系統 多益結束日']: '2027-08-11', fg['AI學習系統 一般英文開始日']: '2027-01-12', fg['AI學習系統 一般英文結束日']: '2027-06-30'})
+    c_.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(dg), kg))
+    c_.execute("DELETE FROM settings WHERE key='agr_ai_span_v1'")
+ag.init_db()
+x = labels(kg)
+check(span(x, '多益') == ('2027-01-14', '2027-04-13') and span(x, '一般英文') == ('2027-01-12', '2027-06-30') and span(x, '韓檢') == ('2027-01-12', '2027-08-11')
+      and {l: x[l] for l in eng} == was_p and classes.q1("SELECT 1 FROM settings WHERE key='agr_ai_span_v1'"),
+      '啟動時：英文各科與英文分期表還是整份期間的換成英文方案的期間；自己改過的、韓檢不動')
+kh = make('手機格式', '', 'ai8@example.com')
+fh = {f['label']: f for f in ag.fields_of(row(kh)['body'])}
+check('class="rq">必填' in str(ag.render(row(kh)['body'], ag.data_of(row(kh)), 'fill')) and 'class="rq"' in str(ag.render(row(kh)['body'], ag.data_of(row(kh)), 'sign'))
+      and 'class="rq"' not in str(ag.render(row(kh)['body'], ag.data_of(row(kh)), 'view')), '手機標示必填（填寫頁、簽署頁），查看與列印不顯示')
+check(not sign(kh, '手機格式', '12345', 'ai8@example.com') and row(kh)['status'] == 'open', '手機號碼格式不對不能送出')
+check(sign(kh, '手機格式', '0933-000-008', 'ai8@example.com'), '09 開頭 10 碼（可有 -）可以送出')
+# 雙修：整份的修業期間那一行拿掉、期數寫在各課程那一行；舊版（兩種都有）啟動時換好
+old_t = ag.clean(ag._expand(ag.WHOLE + '<p>' + ag.LANG_INTRO + '韓文課程：自中華民國[[o:date:韓文修業開始日]]至[[o:date:韓文修業結束日]]止，開課日為[[o:date:韓文開課日]]。<br>英文課程：自中華民國[[o:date:英文修業開始日]]至[[o:date:英文修業結束日]]止，開課日為[[o:date:英文開課日]]。</p>'))
+new_t = ag.with_term_lines(old_t)
+io, in_ = {f['label']: f['id'] for f in ag.fields_of(old_t)}, {f['label']: f['id'] for f in ag.fields_of(new_t)}
+check('修業開始日' not in in_ and '共分幾期' not in in_ and in_['韓文修業結束日'] == io['韓文修業結束日'] and {'韓文共分幾期', '英文共分幾期'} <= set(in_)
+      and len(set(in_.values())) == len(in_) and ag.with_term_lines(new_t) == new_t and ag.LANG_INTRO in new_t, '雙修：整份那一行拿掉，各課程那一行加期數，原本的空格代號不變')
+back_t = ag.with_langs(new_t, {})
+check('data-label="修業開始日"' in back_t and '韓文修業開始日' not in back_t and 'data-label="共分幾期"' in back_t, '換回單一語言的班別：放回整份的那一行')
+with classes.Tx() as c_:
+    c_.execute('UPDATE agreements SET body=? WHERE id=?', (ag.clean(row(kg)['body'].replace('<p>' + ag.LANG_INTRO, ag._expand(ag.WHOLE) + '<p>' + ag.LANG_INTRO)), kg))
+    c_.execute("DELETE FROM settings WHERE key='agr_term_lines_v1'")
+ag.init_db()
+x = labels(kg)
+check('data-label="修業開始日"' not in row(kg)['body'] and (x['英文共分幾期'], x['韓文共分幾期']) == ('1', '2') and span(x, '多益') == ('2027-01-14', '2027-04-13')
+      and classes.q1("SELECT 1 FROM settings WHERE key='agr_term_lines_v1'"), '啟動時：尚未簽署的雙修協議書換成新的寫法，期數照各語言帶入')
+act(kg, action='plan', plan_id=P3['id'], start='2027-02-01')
+x = labels(kg)
+check('data-label="修業開始日"' in row(kg)['body'] and x['修業開始日'] == '2027-02-01' and x['共分幾期'] and '韓文共分幾期' not in x, '雙修換成單一課程的班別：整份那一行回來並帶入日期與期數')
+# 建立後才在協議書上填日期：各期課程期間、共分幾期、信託期間依開課日帶入（沒選班別也帶）
+ki = make('後填日期', '0933000009', 'ai9@example.com')
+put(ki, 修業開始日='2026-12-23', 開課日='2026-12-23')
+check(not labels(ki)['第1期開始日'] and labels(ki)[ag.ap.TRUST_END] == '2027-12-22', '只填了開始日：還切不出各期，信託期間先帶入')
+put(ki, 修業結束日='2028-03-22')
+x = labels(ki)
+check([(x[f'第{n}期開始日'], x[f'第{n}期結束日']) for n in (1, 2, 3, 4)] == [('2026-12-23', '2027-06-22'), ('2027-06-23', '2027-12-22'), ('2027-12-23', '2028-03-22'), ('', '')]
+      and x['共分幾期'] == '3' and not x['第1期學費'], '後來才填日期：各期課程期間與共分幾期自動帶入，學費不帶')
+put(ki, 第2期結束日='2027-12-31')
+put(ki, 開課日='2027-01-05')
+x = labels(ki)
+check((x['第1期開始日'], x['第1期結束日'], x['第2期開始日'], x['第2期結束日']) == ('2027-01-05', '2027-07-04', '2027-07-05', '2027-12-31') and x[ag.ap.TRUST_END] == '2028-01-04',
+      '改開課日：各期從開課日起算跟著重算，自己改過的保留')
+kj = make('先填結束', '0933000010', 'ai10@example.com')
+put(kj, 修業結束日='2027-12-31')
+put(kj, 修業開始日='2027-01-01', 開課日='2027-01-01')
+check((labels(kj)['第2期開始日'], labels(kj)['第2期結束日'], labels(kj)['共分幾期']) == ('2027-07-01', '2027-12-31', '2'), '先填結束日、後填開始日也帶入')
+with classes.Tx() as c_:
+    for i_ in (ki, kj):
+        a_ = c_.execute('SELECT * FROM agreements WHERE id=?', (i_,)).fetchone()
+        d_ = ag.data_of(a_)
+        for f in ag.fields_of(a_['body']):
+            if i_ == kj and (f['label'].startswith('第') and f['label'].endswith('日') or f['label'] == '共分幾期'):
+                d_['v'].pop(f['id'], None)
+            if i_ == ki and f['label'] == '第1期結束日':
+                d_['v'][f['id']] = '2028-03-22'
+        c_.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(d_), i_))
+    c_.execute("DELETE FROM settings WHERE key='agr_period_fill_v1'")
+ag.init_db()
+check((labels(kj)['第1期結束日'], labels(kj)['第2期結束日'], labels(kj)['共分幾期']) == ('2027-06-30', '2027-12-31', '2') and labels(ki)['第1期結束日'] == '2027-07-04'
+      and labels(ki)['第2期結束日'] == '2027-12-31', '啟動時：空白的各期課程期間補上；第 1 期結束日寫成修業結束日的改回來，自己改過的不動')
+OLD_AI = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>使用權限</th><td>開通科目：' + '　'.join(f'[[o:check:AI學習系統 {n}]]{n}' for _k, n in ag.ap.AI_EXAMS)
+          + '<br>使用期間：[[o:date:AI學習系統開始日]]~[[o:date:AI學習系統結束日]]　學員完成簽署後，依上列科目開通 AI學習系統。</td></tr></tbody></table>')
+o0 = ag.clean(ag._expand('<p>甲</p>' + OLD_AI + '<p>約定事項:</p>'))
+o1 = ag.with_ai_section(o0)
+ids = lambda b: {f['label']: f['id'] for f in ag.fields_of(b)}
+check('AI學習系統開始日' not in o1 and 'AI學習系統 多益｜單字庫' in ids(o1) and ids(o1)['AI學習系統 韓檢'] == ids(o0)['AI學習系統 韓檢'] and ag.with_ai_section(o1) == o1
+      and len(set(ids(o1).values())) == len(ids(o1)), '舊版那一段換成每科一列，勾選的代號不變')
+TXT_AI = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>開通科目</th><th class="n">使用期間</th><th class="n">開通程度</th><th class="n">開通功能</th></tr>'
+          + ''.join(f'<tr><td>[[o:check:AI學習系統 {n}]]{n}</td><td>[[o:date:AI學習系統 {n}開始日]]~[[o:date:AI學習系統 {n}結束日]]</td><td>[[o:area:AI學習系統 {n}程度:11]]</td><td>[[o:area:AI學習系統 {n}功能:20]]</td></tr>' for _k, n in ag.ap.AI_EXAMS)
+          + '</tbody></table>')
+x0 = ag.clean(ag._expand('<p>甲</p>' + TXT_AI + '<p>約定事項:</p>'))
+x1 = ag.with_ai_section(x0)
+check('AI學習系統 韓檢程度' not in ids(x1) and ids(x1)['AI學習系統 韓檢'] == ids(x0)['AI學習系統 韓檢'] and ids(x1)['AI學習系統 韓檢開始日'] == ids(x0)['AI學習系統 韓檢開始日']
+      and 'AI學習系統 韓檢｜3級' in ids(x1) and len(set(ids(x1).values())) == len(ids(x1)) and ag.with_ai_section(x1) == x1, '程度、功能用文字寫的版本換成勾選，科目與日期的代號不變')
+# 啟動時把已建立、尚未簽署的舊版換成每科一列：勾選保留、共用的使用期間帶到各科、寫上程度與功能
+ka = make('舊版換新', '0933000010', 'ai10@example.com')
+act(ka, action='plan', plan_id=P2['id'], start='2027-02-01')
+bk = row(ka)['body']
+ob = ag.clean(ag._AI_NEW.sub(lambda m: ag._expand(OLD_AI), bk))
+with ag.Tx() as c_:
+    dk = ag.data_of(row(ka)); fo = ids(ob)
+    dk['v'] = {k: x for k, x in dk['v'].items() if k in fo.values()}
+    dk['v'].update({fo['AI學習系統 多益']: '1', fo['AI學習系統 韓檢']: '1', fo['AI學習系統開始日']: '2027-03-03', fo['AI學習系統結束日']: '2027-09-09'})
+    c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (ob, ag.pack(dk), ka))
+    c_.execute("DELETE FROM settings WHERE key='agr_ai_checks_v1'")
+ag.init_db()
+x = labels(ka)
+check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == '1' and (x['AI學習系統 多益開始日'], x['AI學習系統 韓檢結束日']) == ('2027-03-03', '2027-09-09') and x['AI學習系統 韓檢｜單字庫'] == '1'
+      and not x['AI學習系統 雅思開始日'] and 'AI學習系統開始日' not in x and x['修業開始日'] == '2027-02-01', f'啟動時舊版換成每科一列，勾選與使用期間保留')
+# 單字庫、背單字神器移到「開通程度」那一格：舊排法（都在開通功能那一格）啟動時換好，代號與已勾的內容不變
+def _old_cells(k, n):
+    lv = '　'.join(f'[[o:check:{ag.ap.ai_item(n, ag.ap.AI_LV_NAME[k](x))}]]{ag.ap.AI_LV_NAME[k](x)}' for x in ag.ap.AI_LEVELS.get(k, ())) or '不分級'
+    return lv, '　'.join(f'[[o:check:{ag.ap.ai_item(n, f)}]]{f}' for f, _fs in ag.ap.AI_FEATS[k])
+OLD_COLS = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>開通科目</th><th class="n">使用期間</th><th class="n">開通程度</th><th class="n">開通功能</th></tr>'
+            + ''.join(f'<tr><td>[[o:check:AI學習系統 {n}]]{n}</td><td>[[o:date:AI學習系統 {n}開始日]]~[[o:date:AI學習系統 {n}結束日]]</td>' + '<td>{}</td><td>{}</td></tr>'.format(*_old_cells(k, n)) for k, n in ag.ap.AI_EXAMS)
+            + '</tbody></table>')
+kc = make('換格子', '0933000011', 'ai11@example.com')
+act(kc, action='plan', plan_id=P2['id'], start='2027-02-01')
+before = labels(kc)
+oc = ag.clean(ag._AI_NEW.sub(lambda m: ag._expand(OLD_COLS), row(kc)['body']))
+with ag.Tx() as c_:
+    dk = ag.data_of(row(kc)); now_ids, old_ids = ids(row(kc)['body']), ids(oc)
+    dk['v'] = {old_ids[l]: dk['v'][i] for l, i in now_ids.items() if i in dk['v'] and l in old_ids}
+    c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (oc, ag.pack(dk), kc))
+    c_.execute("DELETE FROM settings WHERE key='agr_ai_cols_v2'")
+ag.init_db()
+nb = row(kc)['body']
+cell = lambda b, name: re.search(r'<td>((?:(?!</td>).)*data-label="' + re.escape(name) + r'"(?:(?!</td>).)*)</td>', b, re.S).group(1)
+check(ids(nb) == ids(oc) and labels(kc) == before and 'AI學習系統 韓檢｜3級' in cell(nb, 'AI學習系統 韓檢｜單字庫') and 'AI學習系統 韓檢｜單字庫' not in cell(nb, 'AI學習系統 韓檢｜TOPIK I 模考')
+      and '<br>不分級' in cell(nb, 'AI學習系統 多益｜背單字神器') and 'AI學習系統 日檢｜N5' in cell(nb, 'AI學習系統 日檢｜A 單字庫與背單字神器') and '<td>—</td>' in nb
+      and ag.with_ai_section(nb) == nb, '單字庫、背單字神器移到開通程度那一格，代號與已勾的內容不變')
+cl = cell(nb, 'AI學習系統 韓檢｜單字庫'); cj = cell(nb, 'AI學習系統 日檢｜N5')
+check(cl.index('韓檢｜背單字神器') < cl.index('<br>') < cl.index('韓檢｜1級') and cj.index('A 單字庫與背單字神器') < cj.index('<br>') < cj.index('日檢｜N5'), '單字庫、背單字神器在級數上面')
+# 前一版（等級在上、單字庫在下）啟動時也換成新排法
+def _mid_cells(k, n):
+    lv, fs = _old_cells(k, n)
+    box = lambda keep: '　'.join(f'[[o:check:{ag.ap.ai_item(n, f)}]]{f}' for f, _fs in ag.ap.AI_FEATS[k] if (f in ag._AI_WORDS) == keep)
+    return lv + '<br>' + box(True), box(False) or '—'
+MID_COLS = OLD_COLS.split('</th></tr>')[0] + '</th></tr>' + ''.join(f'<tr><td>[[o:check:AI學習系統 {n}]]{n}</td><td>[[o:date:AI學習系統 {n}開始日]]~[[o:date:AI學習系統 {n}結束日]]</td>' + '<td>{}</td><td>{}</td></tr>'.format(*_mid_cells(k, n)) for k, n in ag.ap.AI_EXAMS) + '</tbody></table>'
+mc = ag.clean(ag._AI_NEW.sub(lambda m: ag._expand(MID_COLS), nb))
+with ag.Tx() as c_:
+    dk = ag.data_of(row(kc)); now_ids, mid_ids = ids(nb), ids(mc)
+    dk['v'] = {mid_ids[l]: dk['v'][i] for l, i in now_ids.items() if i in dk['v'] and l in mid_ids}
+    c_.execute('UPDATE agreements SET body=?, data=? WHERE id=?', (mc, ag.pack(dk), kc))
+    c_.execute("DELETE FROM settings WHERE key='agr_ai_cols_v2'")
+check('不分級<br>' in mc and '<br>不分級' not in mc, '測試用的前一版排法')
+ag.init_db()
+nb2 = row(kc)['body']
+cl = cell(nb2, 'AI學習系統 韓檢｜單字庫')
+check(ids(nb2) == ids(mc) and labels(kc) == before and cl.index('韓檢｜單字庫') < cl.index('韓檢｜1級') and '<br>不分級' in nb2 and '不分級<br>' not in nb2 and ag.with_ai_section(nb2) == nb2,
+      '前一版排法啟動時換成單字庫在上，代號與已勾的內容不變')
+t0 = ag.clean(ag._expand('<p>甲</p><p>約定事項:</p><p>乙</p>'))
+t1 = ag.with_ai_section(t0)
+check(t1 != t0 and t1.index('AI學習系統') < t1.index('約定事項') and ag.with_ai_section('<p>沒有約定事項</p>') == '<p>沒有約定事項</p>', '舊範本補上這一段；找不到位置的不動')
+
+E = ag._expand
+od = ('<p class="li">3.堂數制課程約定：<br>' + E('英文課程：每週[[o:text:英文堂數制每週堂數:3:]]堂課，一堂課1.5小時，補課期限[[o:text:英文補課期限（月）:3:]]個月（[[o:date:英文補課開始日]]至[[o:date:英文補課結束日]]）。<br>'
+      '韓文課程：每週[[o:text:韓文堂數制每週堂數:3:]]堂課，一堂課1.5小時，補課期限[[o:text:韓文補課期限（月）:3:]]個月。<br>') + ag._CLAUSE_END.format('各課程補課期限內'))
+nd = ag.with_makeup_after(od)
+T = lambda b: re.sub(r'<span[^>]*data-label="([^"]*)"[^>]*></span>', '＿', b)
+check(T(nd) == '<p class="li">3.堂數制課程約定：<br>英文課程：每週＿堂課，一堂課1.5小時。<br>韓文課程：每週＿堂課，一堂課1.5小時。<br>如學員因自行缺課，排課系統顯示未扣課，以便學員安排補課，可於各課程補課期限內完成，逾期恕無法辦理補課。'
+      '<br>英文課程補課期限＿個月（＿至＿）。<br>韓文課程補課期限＿個月。</p>' and [f['id'] for f in ag.fields_of(ag.clean(nd))] and sorted(f['label'] for f in ag.fields_of(nd)) == sorted(f['label'] for f in ag.fields_of(od))
+      and ag.with_makeup_after(nd) == nd and ag.with_lang_clause(nd, ['英文', '韓文']) == nd, f'雙修：補課期限與日期移到「逾期恕無法辦理補課。」後面，空格都留著 {T(nd)[-60:]}')
+j7 = make('補課順序', '0933000007', 'mk7@example.com')
+act(j7, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-12', 'end_英文': '2027-04-11', 'start_韓文': '2027-03-01'})
+b7 = row(j7)['body']
+i7 = b7.index('逾期恕無法辦理補課。')
+check(b7.index('data-label="英文補課期限（月）"') > i7 and b7.index('data-label="韓文補課結束日"') > i7 and b7.index('data-label="韓文堂數制每週堂數"') < i7, '新帶入的雙修協議書也是這個順序')
+check((labels(j7)['信託開始日（簽約日）'], labels(j7)['信託結束日']) == ('2027-01-12', '2028-01-11'), '信託期間帶入開課日起算一年（雙修從最早的開課日）')
+check(labels(j7)['英文補課開始日'] == '2027-04-12' and labels(j7)['韓文補課結束日'] > '2028-03-01', '補課期間照樣自動帶入')
+j8 = make('時間制', '0933000008', 'mk8@example.com')
+j9 = make('啟動改寫', '0933000009', 'mk9@example.com')
+old = '<p class="li">3.堂數制課程約定：每週時數共' + ag._expand('[[o:text:堂數制每週時數:3:]]') + '小時共' + ag._expand('[[o:text:堂數制每週堂數:3:]]') + '堂課。</p>'
+new = ag.with_lesson_hours(old)
+check(re.sub(r'<span[^>]*></span>', '＿', new) == '<p class="li">3.堂數制課程約定：每週＿堂課，一堂課1.5小時。</p>' and '堂數制每週時數' not in new and ag.with_lesson_hours(new) == new
+      and '堂數制每週時數' not in classes.q1('SELECT body FROM agr_templates ORDER BY id')['body'], '堂數制課程約定改成「每週＿堂課，一堂課1.5小時」，每週堂數的空格留著')
+
+print('請假那一點（時間制）的課程與期間')
+l7 = labels(j7)
+check(not l7['約定課程名稱'] and not l7['約定課程開始日'] and not l7['約定課程結束日'] and l7['修業開始日'], '扣堂數的班別不帶入，第一頁的修業期間照樣帶入')
+k7 = {f['label']: f['key'] for f in ag.fields_of(row(j7)['body'])}
+check((k7['約定課程名稱'], k7['約定課程開始日'], k7['約定課程結束日']) == ('tcourse', 'tstart', 'tend') and k7.get('修業開始日', 'start') == 'start', '那三格和第一頁分開，不互相帶入')
+act(j8, action='plan', plan_id=P3['id'], start='2027-02-01')
+l8 = labels(j8)
+check(l8['約定課程名稱'] == P3['name'] and l8['約定課程開始日'] == '2027-02-01' and l8['約定課程結束日'] == l8['修業結束日'] and l8['修業結束日'], '算時間的班別（不限堂數）帶入課程與期間')
+act(j8, action='plan', plan_id=P1['id'], start='2027-02-01')
+l8 = labels(j8)
+check(not l8['約定課程名稱'] and not l8['約定課程開始日'] and not l8['約定課程結束日'], '換成扣堂數的班別就清掉')
+old5 = ag._expand('課程[[o:text:約定課程名稱:9:key=course]]開課日[[o:date:約定課程開始日::key=start]]~[[o:date:約定課程結束日::key=end]]')
+check('data-key="tstart"' in ag.timed_keys(old5) and 'data-key="start"' not in ag.timed_keys(old5) and ag.timed_keys(ag.timed_keys(old5)) == ag.timed_keys(old5), '已建立的協議書換成新的代號')
+
+# 啟動時的一次性更新：已有扣堂數班別、那一點還留著帶入內容的未簽協議書，重新啟動後清掉（不會鎖住資料庫）
+act(j9, action='plan', plan_id=P1['id'], start='2027-01-01')
+with ag.Tx() as c_:
+    d9 = ag.data_of(row(j9)); f9 = {f['label']: f['id'] for f in ag.fields_of(row(j9)['body'])}
+    d9['v'].update({f9['約定課程名稱']: P1['name'], f9['約定課程開始日']: '2027-01-01', f9['約定課程結束日']: '2030-05-05'})
+    c_.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(d9), j9))
+    c_.execute("DELETE FROM settings WHERE key='agr_timed_clear_v2'")
+import time as _t
+t0_ = _t.time(); ag.init_db()
+l9 = labels(j9)
+check(_t.time() - t0_ < 8 and not l9['約定課程名稱'] and not l9['約定課程開始日'] and l9['約定課程結束日'] == '2030-05-05' and l9['修業開始日'] == '2027-01-01'
+      and classes.q1("SELECT 1 FROM settings WHERE key='agr_timed_clear_v2'"), '啟動時清掉扣堂數協議書那一點帶入的內容，自己填的留著，不鎖住資料庫')
+oldp = ag._expand('聯絡電話：[[s:text:聯絡電話:9:req]]')
+check('data-key="phone"' in ag.with_party_phone(oldp) and 'key === \'phone\'' in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'static', 'agreement_sign.js'), encoding='utf-8').read(), '立約書人的聯絡電話和手機連動，簽署頁開啟時帶入')
+
+# 複製給另一位學員：櫃台填的照抄，個人資料、簽名、收據編號不抄；新的一份待簽署、各自獨立
+new = dict(csrf='tok', template=t['id'], branch=TPE, name='測試甲', phone='0912-345-678', email='A@example.com')
+c1 = make('一起報名甲', '0955000001', 'pair1@example.com')
+act(c1, action='plan', plan_id=P2['id'], start='2027-02-01')
+put(c1, **{'收據編號': 'R-777', '完成註冊金額': '88000', '學員編號': 'A001', '地址': '甲的地址一號', '身分證統一編號': 'A123456789'})
+r1 = row(c1)
+r = act(c1, action='copy', name='一起報名乙', student_no='A002', phone='0955000002', email='pair2@example.com')
+c2 = int(r.location.rsplit('/', 1)[1])
+r2 = row(c2); l1, l2 = labels(c1), labels(c2)
+diff = {k for k in l1 if l1[k] != l2.get(k)}
+blob = r2['body'] + json.dumps(ag.data_of(r2), ensure_ascii=False)
+check(c2 != c1 and r2['status'] == 'open' and r2['token'] != r1['token'] and not r2['learner_id'] and not r2['plan_rec'] and not r2['ai_rec'] and not r2['copy_of']
+      and (r2['name'], r2['phone'], r2['email'], r2['branch'], r2['plan_id'], r2['body']) == ('一起報名乙', '0955000002', 'pair2@example.com', r1['branch'], r1['plan_id'], r1['body'])
+      and r2['plan_opt'] == r1['plan_opt'] and r2['ai_opt'] == r1['ai_opt'], '複製出一份新的待簽署協議書，班別與內文相同、連結不同')
+check(l2['學員編號'] == 'A002' and l2['手機'] == '0955000002' and l2['完成註冊金額'] == '88000' and l2['修業開始日'] == '2027-02-01' and l2['AI學習系統 多益'] == '1' and not l2['收據編號']
+      and diff <= {'學員編號', '手機', '聯絡電話', '收據編號', '地址', '身分證統一編號'} | {f['label'] for f in ag.fields_of(r1['body']) if f['who'] == 's'}
+      and not any(x in blob for x in ('一起報名甲', '0955000001', 'A001', '甲的地址一號', 'A123456789', 'R-777', 'pair1@')), '櫃台內容照抄，原學員的個資、學號、收據編號不會出現在新的一份')
+put(c2, **{'完成註冊金額': '99000'})
+check(labels(c1)['完成註冊金額'] == '88000' and row(c1)['rev'] == r1['rev'], '複製後兩份各自獨立')
+n0 = classes.q1('SELECT COUNT(*) n FROM agreements')['n']
+check(act(c1, action='copy', name='').status_code == 302 and ro.post(f'{P}/{c1}', data=dict(csrf='tok', action='copy', name='丙')).status_code == 403
+      and classes.q1('SELECT COUNT(*) n FROM agreements')['n'] == n0, '沒填姓名不複製，唯讀人員不能複製')
+hc = amy.get(f'{P}/{c1}').get_data(as_text=True)
+check('value="copy"' in hc and 'data-save-first' in hc and 'value="copy"' not in ro.get(f'{P}/{c1}').get_data(as_text=True), '協議書頁有複製給另一位學員，唯讀人員沒有')
+
+print('連結預覽、簽完直接註冊')
+NOTE = '只需簽名＋手機號碼 → 按確認 → 直接註冊 → 直接開通'
+
+
+def sign_in(i, name, phone, email):
+    """用同一個瀏覽器簽署，回 (瀏覽器, 簽署網址, 簽完那一頁)。"""
+    a, c = row(i), app.test_client()
+    u, f_ = f"/agreement/{a['token']}", ag.fields_of(a['body'])
+    vv = {f['id']: {'name': name, 'phone': phone}.get(f['key'], {'date': '2000-01-01', 'check': '1'}.get(f['t'], 'x')) for f in f_ if f['who'] == 's' and f['req'] == '1'}
+    r = c.post(u, json=dict(rev=a['rev'], values=vv, email=email, minor=False, agree=True, signs={f['id']: PNG for f in f_ if f['t'] == 'sign' and f['req'] == '1'}))
+    return c, u, r.json['ok'] and c.get(u).get_data(as_text=True)
+
+
+def set_pw(c, u, pw='abc123', pw2=None, csrf=None):
+    with c.session_transaction() as ss:
+        tok = csrf or ss.get('form_csrf', '')
+    return c.post(u + '/account', data=dict(csrf=tok, password=pw, password2=pw if pw2 is None else pw2))
+
+
+def who(email):
+    with app.app_context():
+        got = [(s.id, s.status, bool(s.password_hash), json.loads(s.access or '{}'), s.name) for s in Student.query.filter_by(email=email)]
+    return got
+
+
+z1 = make('直接註冊', '0944000001', 'z1@example.com')
+act(z1, action='plan', plan_id=P2['id'], start='2027-02-01')
+h = anon.get(f"/agreement/{row(z1)['token']}").get_data(as_text=True)
+check('<meta property="og:title" content="直接註冊 的線上協議書｜驅勢英日韓">' in h and f'<meta property="og:description" content="{NOTE}">' in h, '待簽署的連結預覽有學生姓名與說明字樣')
+h = amy.get(f'{P}/{z1}').get_data(as_text=True)
+check(f'data-text="直接註冊 的線上協議書\n{NOTE}"' in h and '?n=' in h and '尚未填寫電子郵件' not in h, '複製連結一併帶上姓名與說明')
+z0 = make('沒信箱', '0944000009', '')
+check('尚未填寫電子郵件' in amy.get(f'{P}/{z0}').get_data(as_text=True), '沒填電子郵件時提醒櫃台')
+act(z0, action='email', email='不是信箱')
+check(not row(z0)['email'] and ro.post(f'{P}/{z0}', data=dict(csrf='tok', action='email', email='z0@example.com')).status_code == 403, '格式不對不存，唯讀人員不能改')
+act(z0, action='email', email='Z0@example.com')
+check(row(z0)['email'] == 'z0@example.com' and 'value="z0@example.com"' in anon.get(f"/agreement/{row(z0)['token']}").get_data(as_text=True), '櫃台補上電子郵件後，簽署頁直接帶入')
+c, u, h = sign_in(z1, '直接註冊', '0944000001', 'z1@example.com')
+check('最後一步：設定登入密碼' in h and 'AI學習系統已開通：多益、韓檢' in h and 'z1@example.com' in h, '簽完同一頁設定密碼')
+h = anon.get(u).get_data(as_text=True)
+check('直接註冊 的' not in h and 'z1@example.com' not in h and 'name="password"' not in h and set_pw(anon, u).status_code == 404, '別的瀏覽器開已簽署的連結：預覽不顯示姓名、不能設定密碼')
+check(set_pw(c, u, csrf='bad').status_code == 400 and '兩次輸入的密碼不一致' in set_pw(c, u, pw2='zzz').get_data(as_text=True)
+      and '密碼至少須 6 個字元' in set_pw(c, u, pw='123').get_data(as_text=True) and not who('z1@example.com')[0][2], 'csrf 不對、密碼太短、兩次不一致都擋下')
+r = set_pw(c, u)
+sid_, st_, pw_, acc, _n = who('z1@example.com')[0]
+check(r.status_code == 302 and r.location.endswith(f'/dashboard/{sid_}') and c.get(r.location + '/toeic').status_code == 200 and c.get(f'/vocab-quiz/{sid_}').status_code == 200
+      and st_ == 'active' and pw_ and set(acc) == {'toeic', 'topik'}, '設定密碼後直接登入，協議書勾的科目馬上能用')
+with app.app_context():
+    h0 = db.session.get(Student, sid_).password_hash
+check(set_pw(c, u, pw='hacked9').status_code == 302 and '您目前已登入' in c.get(u).get_data(as_text=True), '設定過密碼後顯示已登入')
+with app.app_context():
+    check(db.session.get(Student, sid_).password_hash == h0, '已有密碼的帳號不能從簽署頁改密碼')
+
+z2 = make('直接註冊', '0944000001', 'z1@example.com')
+act(z2, action='plan', plan_id=P2['id'], start='2028-02-01')
+c, u, h = sign_in(z2, '直接註冊', '0944000001', 'z1@example.com')
+check('請以原本的密碼登入' in h and 'name="password"' not in h, '續約、已有密碼的學生：請用原本的密碼登入')
+
+z3 = make('只買課程', '0944000003', 'z3@example.com')
+c, u, h = sign_in(z3, '只買課程', '0944000003', 'z3@example.com')
+check('最後一步：設定登入密碼' in h and 'AI學習系統已開通' not in h and not who('z3@example.com'), '沒勾 AI學習系統也能直接註冊')
+r = set_pw(c, u)
+got = who('z3@example.com')
+check(r.status_code == 302 and len(got) == 1 and got[0][1] == 'active' and got[0][2] and not got[0][3] and c.get(r.location).status_code == 200
+      and c.get(f'/vocab-quiz/{got[0][0]}').status_code == 302 and c.get(f'/classes/{got[0][0]}').status_code == 200, '註冊後可用選課系統，沒有開通 AI學習系統的功能')
+check(classes.q1('SELECT student_id FROM learners WHERE id=?', (row(z3)['learner_id'],))['student_id'] == got[0][0], '帳號連到協議書建立的學員')
+
+with app.app_context():
+    db.session.add_all([Student(token='agr-z4', name='別人的帳號', email='z4@example.com', phone='', status='active', campus='台北'),
+                        Student(token='agr-z5', name='電話不同人', email='z5@example.com', phone='0900000000', status='active', campus='台北'),
+                        Student(token='agr-z6', name='停用學生', email='z6@example.com', phone='0944000006', status='disabled', campus='台北'),
+                        Student(token='agr-z7', name='櫃台建檔', email='z7@example.com', phone='0944000007', status='pending', campus='台北')])
+    db.session.commit()
+for n_, m_, why_ in (('冒用', 4, '姓名、電話都對不上的沒密碼帳號'), ('電話不同人', 5, '電話不同'), ('停用學生', 6, '停用的帳號')):
+    i_ = make(n_, f'094400000{m_}', f'z{m_}@example.com')
+    c, u, h = sign_in(i_, n_, f'094400000{m_}', f'z{m_}@example.com')
+    set_pw(c, u)
+    check('需由櫃台確認' in h and 'name="password"' not in h and not who(f'z{m_}@example.com')[0][2], why_ + '：請洽櫃台，不能設定密碼')
+i_ = make('櫃台建檔', '0944000007', 'z7@example.com')
+c, u, h = sign_in(i_, '櫃台建檔', '0944000007', 'z7@example.com')
+r = set_pw(c, u)
+got = who('z7@example.com')
+check(len(got) == 1 and got[0][2] and c.get(r.location).status_code == 200, '櫃台先建檔、還沒密碼的帳號：直接接手，不多建一筆')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()
