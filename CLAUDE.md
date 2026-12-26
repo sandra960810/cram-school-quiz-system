@@ -786,6 +786,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   第一個管理者帳號只能在櫃台電腦本機建立（`/admin/setup`，看 `Cf-Connecting-Ip` 等標頭分辨是不是經過 Cloudflare 通道）；
   session 金鑰存 `instance/secret_key.txt`；同來源輸錯 5 次、同帳號輸錯 10 次鎖 10 分鐘；表單都帶 csrf
 - **LINE／FB／IG 裡面開的後台頁面**（2026-12-09 員工從 LINE 點連結建檔，按確認一直被踢回登入頁：內建瀏覽器留不住登入）：`admin/base.html` 開頭的 script 看 User-Agent，LINE 自動加 `openExternalBrowser=1` 改用手機瀏覽器開（LINE 支援的參數），仍在內建瀏覽器裡就顯示橘色提示 `.inapp-note` 請改用 Safari／Chrome；打卡區也套用（同一個 base）
+- **刪除帳號**（2026-12-26 使用者要求刪掉沒有在用的帳號 hsinchu）：`/admin/staff` 每個帳號的「刪除此帳號」（只有管理者，不能刪自己與擁有者），`admin.move_account` 把資料移到 admin.json 的 `deleted`，立即登出、各處不列，可在「已刪除的帳號」復原（復原後先是停用）；打卡區紀錄保留，帳號名稱不能給別人用
 - **操作紀錄**：`admin.log_action()` 寫進 `instance/staff_log.jsonl`（不進 git）：登入、開通／修改／退回／停用學生、諮詢名單、帳號管理。
   學生審核頁下方有該學生的「處理紀錄」，`/admin/staff` 有最近的操作紀錄。新增後台操作時記得呼叫 `log_action`
 - **唯讀人員**（`viewer`，2026-12 使用者要求「只能瀏覽學生資料、不能開通任何權限」）：看得到學生列表、學生資料、預覽學生畫面；
