@@ -101,8 +101,9 @@ add(amy, '台北', '一月生', day='2027-01-02')
 check(last()['no'] == 'A21311601001', f"跨年換月從 001 開始：{last()['no']}")
 with classes.Tx() as c:
     c.execute("INSERT INTO learners (student_no, name, status) VALUES ('d21311512040', '已有學員', 'active')")
+    c.execute("INSERT INTO learners (student_no, name, status) VALUES ('G21311512100', '跳號學員', 'active')")
 add(amy, '台北', '接學員')
-check(last()['seq'] == 41, '學員資料已有 040，下一號是 041')
+check(last()['seq'] == 41, '學員資料已有 040，下一號是 041（單獨一筆 100 不影響）')
 n = len(rows())
 h = add(amy, '台北', '重號', seq='40', auto='42')
 check(len(rows()) == n and '已使用' in h and 'value="重號"' in h, '自己填到已用過的號碼會擋下，填的內容保留')
@@ -118,6 +119,10 @@ n = len(rows())
 for kw in (dict(name=''), dict(day=''), dict(day='2026-06-01'), dict(branch='xx'), dict(pay_m='現金', pay_a='abc'), dict(pay_m='支票', pay_a='1'), dict(seq='0'), dict(seq='1000')):
     amy.post(P, data=dict(dict(csrf='tok', action='add', branch=BR['台北'], name='錯', day='2026-12-28'), **kw))
 check(len(rows()) == n, '姓名、日期、校區、金額、號碼不正確都擋下')
+
+add(amy, '台北', '到九九', seq='99', auto='58')
+add(amy, '台北', '避開一百')
+check(last()['seq'] == 101, '學員資料單獨跳到 100 時不跟著跳，編到那裡時會避開')
 
 print('修改與作廢')
 r1 = rows()[0]
