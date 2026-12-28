@@ -2087,6 +2087,12 @@ _c2 = classes.session_cells(dict(_co, start_date='2026-12-20'), _days[0], {}, {}
 check([c['kind'] for c in _c2] == ['new', 'new', 'class', 'class'] and _c2[2]['k'] == 1, '月課表：開課日以前標「新班登記中」')
 _c3 = classes.session_cells(dict(_co, end_date='2026-12-15'), _days[0], {}, {}, {})
 check(_c3[-1]['kind'] == 'end', '月課表：結束日以後標「已結業」')
+_fin = lambda cs: [c['day'].day for c in cs if c.get('fin')]
+_ce = lambda e: dict(_co, id=999999, weekday=0, start_date='2026-11-02', end_date=e, term_len=0)
+_dd = [date(2026, 12, x) for x in (7, 14, 21, 28)]
+check(_fin(classes.session_cells(_ce('2026-12-23'), _dd, {}, {}, {})) == [21], '月課表：結業前最後一堂課標出（淡灰底）')
+check(_fin(classes.session_cells(_ce('2026-12-23'), _dd, {(999999, date(2026, 12, 21)): '老師請假'}, {}, {})) == [14], '月課表：最後一次停課時，前一堂才是最後一堂')
+check(_fin(classes.session_cells(_ce('2027-01-04'), _dd, {}, {}, {})) == [] and _fin(classes.session_cells(_ce(None), _dd, {}, {}, {})) == [], '月課表：還沒到最後一堂、沒填結束日的不標')
 check(classes.level_tone('I1-I2') == 4 and classes.level_tone('F-B1') == 1 and classes.level_tone('初級') == 0, '月課表：程度代號對應 LEVEL 顏色')
 _ym = T.strftime('%Y-%m')
 _b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}'))

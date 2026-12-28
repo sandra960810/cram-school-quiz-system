@@ -3063,6 +3063,17 @@ def session_cells(co, dates, susp, closed, notes):
                 k += 1
             d += timedelta(days=7)
     L = co.get('term_len') or 0
+
+    def final(d):
+        """結業前的最後一堂：到結束日為止，後面沒有其他要上的課（停課的不算）。"""
+        if not ed:
+            return False
+        d += timedelta(days=7)
+        while d <= ed:
+            if d not in closed and (co['id'], d) not in susp:
+                return False
+            d += timedelta(days=7)
+        return True
     cells = []
     for d in dates:
         note = notes.get((co['id'], d), '')
@@ -3077,7 +3088,7 @@ def session_cells(co, dates, susp, closed, notes):
         else:
             k += 1
             n = (k - 1) % L + 1 if L else k
-            cells.append(dict(day=d, kind='class', k=k, n=n, total=L, first=n == 1, last=bool(L) and n == L, note=note))
+            cells.append(dict(day=d, kind='class', k=k, n=n, total=L, first=n == 1, last=bool(L) and n == L, fin=final(d), note=note))
     return cells
 
 
@@ -3085,9 +3096,10 @@ def month_sheet(branch, ym):
     """月課表：某校區（或線上）某個月，依星期分段、每門課一列（同一位老師的課排在一起）、每個上課日一格。"""
     first, days = month_dates(ym)
     last = max(d for ds in days for d in ds)
-    closed = closures(first, last)
+    ahead = last + timedelta(days=35)   # 多看一個月的停課：下個月剩下的課都停課時，這個月就有最後一堂
+    closed = closures(first, ahead)
     susp = {(r['course_id'], pdate(r['day'])): r['reason'] for r in
-            q('SELECT course_id, day, reason FROM suspensions WHERE cancelled_at IS NULL AND day>=? AND day<=?', (first.isoformat(), last.isoformat()))}
+            q('SELECT course_id, day, reason FROM suspensions WHERE cancelled_at IS NULL AND day>=? AND day<=?', (first.isoformat(), ahead.isoformat()))}
     notes = {(r['course_id'], pdate(r['day'])): r['text'] for r in
              q('SELECT course_id, day, text FROM session_notes WHERE day>=? AND day<=?', (first.isoformat(), last.isoformat()))}
     cos = [co for co in all_courses() if branch in co['modes']]
@@ -3297,11 +3309,11 @@ def month_xlsx(branch, ym, sheet, note='', campus=None):
                     t, fill = '', 'F4F4F2'
                 elif x['kind'] == 'class':
                     tag = '新一期開始' if x['first'] and x['total'] else '本期最後一堂' if x['last'] else ''
-                    t, fill = '\n'.join(v for v in (tag, x['note']) if v), 'E3F4EA' if x['first'] else None
+                    t, fill = '\n'.join(v for v in (tag, x['note']) if v), 'E6E6E4' if x['fin'] else 'E3F4EA' if x['first'] else None   # 最後一堂淡灰，同畫面的 --ended
                 elif x['kind'] == 'stop':
                     t, fill = '\n'.join(v for v in (x['label'], x['note']) if v), 'FDF1E2'
                 else:
-                    t, fill = x['label'], {'closed': 'EDEDEA', 'end': 'E6E6E4'}.get(x['kind'])   # 結束日之後淡灰，同畫面的 --ended
+                    t, fill = x['label'], 'EDEDEA' if x['kind'] == 'closed' else None
                 put(ws, r, 7 + i, t, fill=fill)
                 texts.append(t)
             ws.row_dimensions[r].height = 16 * max(2, *(_text_lines(t, w) for t, w in zip(texts, widths))) + 4

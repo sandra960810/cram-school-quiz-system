@@ -46,8 +46,9 @@
 .ms-c.closed { background: repeating-linear-gradient(135deg, #f1f1ef 0 6px, #e7e7e4 6px 12px); color: var(--muted); }
 .ms-c.new { background: #fff; color: var(--muted); }
 .ms-c.new .st { border: 1px dashed var(--line-strong); border-radius: 4px; padding: 1px 5px; display: inline-block; font-weight: 400; }
-/* 課程結束日之後整格淡灰（2026-12-28 使用者要求），比沒有上課日的空格深，一眼分得出來 */
-.ms-c.end { color: var(--muted-strong); background: var(--ended); }
+.ms-c.end { color: var(--muted-2, var(--muted)); background: #fafaf8; }
+/* 結業前的最後一堂課淡灰底（2026-12-28 使用者要求）；和今天、新一期同一格時以淡灰為準 */
+.ms-c.fin, .ms-wrap .ms-c.fin, .pt td.ms-c.fin { background: var(--ended); }
 .ms-c.end .st { font-weight: 400; }
 .ms-c.pad { background: #fafaf8; }
 input.ms-note { width: 100%; min-height: 0; height: auto; box-sizing: border-box; margin-top: 4px; font: inherit; font-size: 12px; padding: 3px 5px; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 4px; background: transparent; }
@@ -66,7 +67,7 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 .ms-legend .sw.stop { background: var(--warn-50); }
 .ms-legend .sw.closed { background: repeating-linear-gradient(135deg, #f1f1ef 0 3px, #e0e0dc 3px 6px); }
 .ms-legend .sw.new { border-style: dashed; }
-.ms-legend .sw.end { background: var(--ended); }
+.ms-legend .sw.fin { background: var(--ended); }
 .ms-legend .sync { font-weight: 700; color: var(--warn-ink); }
 .ms-legend .lvs .ms-lv { margin-left: 4px; margin-right: 2px; }
 
@@ -203,6 +204,7 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 .mw-co .nx { position: relative; margin-top: auto; padding-top: 6px; }
 .mw-co .mw-next li { display: flex; align-items: baseline; gap: 6px; height: 34px; line-height: 34px; padding-right: 24px; box-sizing: border-box; border-bottom: 2px solid var(--cta); overflow: hidden; white-space: nowrap; }
 .mw-co .mw-next li:has(input:placeholder-shown) { border-bottom: 1px dashed var(--muted-2); }
+.mw-ss li.fin { background: var(--ended); }
 .mw-co .mw-next li:is(.stop, .closed, .new, .end) { border-bottom: 1px solid var(--line-strong); }
 .mw-co .mw-next li:focus-within { border-bottom: 2px solid var(--ink); }
 .mw-co .mw-next li .h .tag { display: none; }
@@ -240,7 +242,8 @@ body:not(.site) .mw-co input.ms-note.err { background: var(--bad-50); box-shadow
 .ms-wrap .ms .ms-rm .sync { display: block; padding: 0; border: 0; background: none; color: var(--muted-strong); font-size: 13px; font-weight: 400; }
 .ms-wrap .ms .ms-lv { padding: 0; border: 0; background: none; color: var(--muted-strong); font-size: 13px; font-weight: 400; }
 .ms-wrap .ms-link { border-bottom: 0; }
-.ms-wrap .ms-c.today { box-shadow: none; background: var(--primary-50); }
+.ms-wrap .ms-c.today:not(.fin) { box-shadow: none; background: var(--primary-50); }
+.ms-wrap .ms-c.today.fin { box-shadow: none; }
 .ms-wrap .ms-c input.ms-note:not(:focus):not(.err) { border-color: transparent; }
 @media (min-width: 961px) { .main .wrap.wide:has(.mw, .ms-wrap) { max-width: 1640px; } }
 @media (min-width: 761px) and (max-width: 1320px) {
@@ -336,8 +339,8 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
 .sm td.c small { display: block; font-size: 12px; font-weight: 400; }
 .sm td.c.first { background: var(--ok-50); }
 .sm td.c.stop, .sm td.c.closed { background: var(--warn-50); color: var(--warn-ink); }
-.sm td.c.new { color: var(--muted); }
-.sm td.c.end { background: var(--ended); color: var(--muted-strong); }
+.sm td.c.new, .sm td.c.end { color: var(--muted); }
+.sm td.c.fin { background: var(--ended); }
 .sm td.c.pad, .sm tr.wd th.pad { background: #f4f4f2; }
 .sm tr.mine td.nm { box-shadow: inset 4px 0 0 var(--cta); }
 .sm-note { margin-top: 12px; padding: 12px 14px; background: #fff; border-radius: 12px; white-space: pre-wrap; font-size: 15px; }
@@ -370,6 +373,6 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
     .sm td.c::before { content: attr(data-dd); display: block; margin: 0 -2px 4px; background: var(--primary-50); font-size: 12.5px; font-weight: 700; color: var(--ink); line-height: 1.6; }
     .sm td.c.today::before { background: var(--cta); }
     .sm tr.cr > td.c.first { background: var(--ok-50); }
-    .sm tr.cr > td.c.end { background: var(--ended); }
+    .sm tr.cr > td.c.fin { background: var(--ended); }
     .sm tr.cr > td.c.stop, .sm tr.cr > td.c.closed { background: var(--warn-50); }
 }

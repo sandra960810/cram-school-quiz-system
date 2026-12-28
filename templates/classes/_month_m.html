@@ -5,7 +5,7 @@
 
 {% macro cell(c, row, edit) %}
 {% if c.kind == 'class' %}
-<td class="ms-c {{ 'first' if c.first }} {{ 'last' if c.last }} {{ 'today' if today is defined and c.day == today }}">
+<td class="ms-c {{ 'first' if c.first }} {{ 'last' if c.last }} {{ 'fin' if c.fin }} {{ 'today' if today is defined and c.day == today }}">
     {# 堂數不顯示（2026-12-17 使用者要求），只標新一期與本期最後一堂 #}
     {% if c.first and c.total %}<div class="tag ok">新一期開始</div>{% elif c.last %}<div class="tag">本期最後一堂</div>{% endif %}
     {% if edit %}<input class="ms-note" type="text" value="{{ c.note }}" maxlength="60" placeholder="進度" data-c="{{ row.co.id }}" data-d="{{ c.day.isoformat() }}" aria-label="{{ c.day.month }}/{{ c.day.day }} 進度">
@@ -57,7 +57,7 @@
 {# 週欄檢視（2026-12-17 使用者要求「月課表要長成週課表那樣，但排版跟月課表一樣」）：週一～週日七欄，
    一門課一張卡片（時間、課名＋程度、老師・教材、教室／會議室），卡片下面依序列出本月每個上課日的第幾堂、狀態與進度 #}
 {% macro session(c, row, edit) %}
-<li class="{{ c.kind if c.kind != 'class' }} {{ 'first' if c.kind == 'class' and c.first and c.total }} {{ 'today' if today is defined and c.day == today }}">
+<li class="{{ c.kind if c.kind != 'class' }} {{ 'first' if c.kind == 'class' and c.first and c.total }} {{ 'fin' if c.fin }} {{ 'today' if today is defined and c.day == today }}">
     <div class="h"><span class="d">{{ c.day.month }}/{{ c.day.day }}</span>
     {% if c.kind == 'class' %}
         {% if c.first and c.total %}<span class="tag ok">新一期開始</span>{% elif c.last %}<span class="tag">本期最後一堂</span>{% endif %}
@@ -153,7 +153,7 @@
     <span><i class="sw stop"></i>停課／老師請假</span>
     <span><i class="sw closed"></i>全校停課</span>
     <span><i class="sw new"></i>新班登記中</span>
-    <span><i class="sw end"></i>已結業</span>
+    <span><i class="sw fin"></i>結業前最後一堂</span>
     <span class="sync">＋線上＝實體與線上同步</span>
     {% if campuses %}<span class="lvs">校區：{% for b in campuses %}<span class="cp-tag cp{{ campus_tone(b) }}">{{ campus_short(b) }}</span> {% endfor %}</span>{% endif %}
     <span class="lvs">程度：{% for code, n, name in levels %}<span class="ms-lv lv{{ n }}">{{ code }}</span>{{ name }} {% endfor %}</span>
