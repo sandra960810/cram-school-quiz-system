@@ -868,6 +868,60 @@ amy.post('/admin/classes/breaks', data=dict(csrf='tok-amy', action='revoke', id=
 check(q1('SELECT revoked_at FROM extensions WHERE id=?', (ext['id'],))['revoked_at'] and
       q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date'] == end1, '撤銷全校停課，期限照舊')
 
+print('請假專區：非扣堂制方案、工作人員代為登記（2026-12-28）')
+with classes.Tx() as c:
+    _pid = c.execute("INSERT INTO plans (name, grp, months, active) VALUES ('英語密集測試6M','英文',6,1)").lastrowid
+    c.execute('INSERT INTO plan_subjects VALUES (?,?,NULL)', (_pid, sid['Reading']))
+    _dp = c.execute("INSERT INTO plans (name, grp, months, active) VALUES ('扣堂測試6M','英文',6,1)").lastrowid
+    c.execute('INSERT INTO plan_subjects VALUES (?,?,10)', (_dp, sid['Reading']))
+    _new = lambda n, no, br: c.execute("INSERT INTO learners (name, student_no, branch, status, created_at) VALUES (?,?,?,'active',?)", (n, no, br, classes.now_str())).lastrowid
+    _nl, _dl = _new('請假學員', 'LV001', '台北站前校'), _new('扣堂學員', 'LV002', '台北站前校')
+    _nc = classes.give_plan(c, _nl, _pid, T - timedelta(days=20), by='x')
+    _dc = classes.give_plan(c, _dl, _dp, T - timedelta(days=20), by='x')
+    c.execute("INSERT INTO cards (learner_id, plan_name, start_date, end_date, active) VALUES (?,'英語密集之後續約',?,?,1)",
+              (_nl, (T + timedelta(days=100)).isoformat(), (T + timedelta(days=200)).isoformat()))
+    _fut = c.execute('SELECT MAX(id) n FROM cards').fetchone()['n']
+    c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,NULL,0)', (_fut, sid['Reading']))
+_x = next(k for k in classes.cards_of(_nl) if k['id'] == _nc)
+check(_x['leave_ok'] and (_x['leave_min'], _x['leave_cap']) == (7, 90) and not _x['by_time'], '科目全部不限堂數的方案一律可請假 7～90 天，停課規則不變')
+check(not classes.no_deduct('日韓(堂數制)', [('N5', None)]) and not classes.no_deduct('x', [('N5', None), ('N4', 3)]) and not classes.leave_rule('日文終身班', [('N5', None)], None)[0],
+      '堂數制、部分限堂數、沒有結束日的方案不套用')
+_ppl = {p['id']: p for p in classes.leave_people()}
+check(_nl in _ppl and _dl not in _ppl and (_ppl[_nl]['min'], _ppl[_nl]['max']) == (7, 90), '請假專區只列可請假的學員')
+def _key(who_, a, n, lid_=None, why='電話請假'):
+    s_ = T + timedelta(days=a)
+    return body(who_.post('/admin/classes/leaves', data=dict(csrf='tok-ro' if who_ is ro else 'tok-amy', action='add', learner=lid_ or _nl, start=s_.isoformat(),
+                                                             end=(s_ + timedelta(days=n - 1)).isoformat(), reason=why), follow_redirects=True))
+_end = lambda i: classes.pdate(q1('SELECT end_date FROM cards WHERE id=?', (i,))['end_date'])
+_e0, _f0 = _end(_nc), _end(_fut)
+check('最少 7 天' in _key(amy, 1, 6) and '最多 90 天' in _key(amy, 1, 91) and '未開放請假' in _key(amy, 1, 7, _dl) and _end(_nc) == _e0, '天數不符、扣堂方案的登記擋下')
+_key(ro, 1, 7)
+check(not q1('SELECT 1 FROM leaves WHERE learner_id=?', (_nl,)), '唯讀人員不能登記')
+check('已登記 請假學員' in _key(amy, 1, 10) and _end(_nc) - _e0 == timedelta(days=10), '工作人員登記後立即生效，結束日延後 10 天')
+check(_end(_fut) == _f0, '請假期間還沒開始的續約方案不跟著延長')
+check('已申請過請假' in _key(amy, 5, 7) and _end(_nc) - _e0 == timedelta(days=10), '日期重疊擋下')
+_rec = body(amy.get('/admin/classes/stop-records?tab=leave'))
+check('請假學員' in _rec and '電話請假' in _rec and '即將請假' in _rec, '請假紀錄列在影響紀錄裡')
+check('請假學員' not in body(amy.get('/admin/classes/stop-records?tab=leave&st=已結束')) and '請假學員' in body(amy.get('/admin/classes/stop-records?tab=leave&q=LV001')), '請假紀錄可搜尋、篩選')
+_lpg = body(amy.get(f'/admin/classes/learner/{_nl}'))
+check('請假紀錄' in _lpg and '電話請假' in _lpg and f'/admin/classes/leaves?learner={_nl}' in _lpg, '學員頁的影響紀錄有請假紀錄與登記請假')
+_lv = q1('SELECT * FROM leaves WHERE learner_id=?', (_nl,))
+ro.post('/admin/classes/leaves', data=dict(csrf='tok-ro', action='cancel', id=_lv['id']))
+check(_end(_nc) - _e0 == timedelta(days=10), '唯讀人員不能取消')
+for _i in range(2):
+    amy.post('/admin/classes/leaves', data=dict(csrf='tok-amy', action='cancel', id=_lv['id']))
+check(_end(_nc) == _e0 and q1('SELECT status FROM leaves WHERE id=?', (_lv['id'],))['status'] == 'cancelled', '取消請假扣回天數，重複按不會多扣')
+_bo = classes.branch_ok
+classes.branch_ok = lambda b: '台北' not in (b or '')
+check('請假學員' not in body(amy.get('/admin/classes/leaves')) and '請假學員' not in body(amy.get('/admin/classes/stop-records?tab=leave')) and '請先從清單選擇學員' in _key(amy, 1, 7), '別校區的學員看不到、不能登記')
+classes.branch_ok = _bo
+with classes.Tx() as c:
+    for _i in (_nl, _dl):
+        for tb in ('card_subjects WHERE card_id IN (SELECT id FROM cards WHERE learner_id=?)', 'cards WHERE learner_id=?', 'leaves WHERE learner_id=?', 'logs WHERE learner_id=?', 'learners WHERE id=?'):
+            c.execute('DELETE FROM ' + tb, (_i,))
+    for _i in (_pid, _dp):
+        c.execute('DELETE FROM plan_subjects WHERE plan_id=?', (_i,))
+        c.execute('DELETE FROM plans WHERE id=?', (_i,))
 print('雙語密集班：時間制、請假一次 7～90 天（2026-12-24）')
 with classes.Tx() as c:
     _pt = c.execute("SELECT id FROM plans WHERE name='日韓雙語密集班(24M)'").fetchone()['id']
@@ -965,8 +1019,9 @@ def _only(name, days):
     return x, classes.leave_range(classes.cards_of(lid))
 check(_only('IELTS 6M保證班', 181)[1] == (7, 90) and _only('IELTS 6M保證班', 365)[1] == (7, 90), '6 個月、12 個月雅思 7～90 天')
 check(_only('TF3M保證班', 91)[1] == (7, 30), '3 個月托福 7～30 天')
-check(_only('IELTS3M', 91)[1] == (0, 0) and _only('TE全方位192堂+IELTS一期', 365)[1] == (0, 0) and _only('英日韓3修(限內部點選使用)', 365)[1] == (0, 0),
-      '限堂數的雅思、多益方案附雅思、三修不套用')
+check(_only('IELTS3M', 91)[1] == (0, 0) and _only('TE全方位192堂+IELTS一期', 365)[1] == (0, 0),
+      '限堂數的雅思、多益方案附雅思不套用')
+check(_only('英日韓3修(限內部點選使用)', 365)[1] == (7, 90) and not _tc[-1]['by_time'], '三修不限堂數：可請假 7～90 天，停課補課規則不變（2026-12-28 非扣堂制都可請假）')
 check(_only('TE全方位3M(不限)', 91)[1] == (7, 30), '3 個月多益不限堂數 7～30 天')
 check(_only('TE全方位6M不限', 181)[1] == (7, 90) and _only('TE全方位12M不限', 365)[1] == (7, 90), '6、12 個月多益不限堂數 7～90 天')
 _only('TE/JP雙修(24M)', 730)
@@ -1636,7 +1691,7 @@ check(q1("SELECT 1 FROM subjects WHERE name='測試新科目'"), '科目建立�
 
 print('出席查詢、停課管理')
 _m = body(amy.get('/admin/classes/plans'))
-check('/admin/classes/attendance' not in _m and '/admin/classes/leaves' not in _m, '側邊選單不列出席查詢、請假審核')
+check('/admin/classes/attendance' not in _m and '/admin/classes/leaves' in _m and '請假專區' in _m, '側邊選單不列出席查詢、列請假專區')
 r = amy.get(f'/admin/classes/attendance?from={(T - timedelta(days=30)).isoformat()}&to={T.isoformat()}')
 check(r.status_code == 200 and '測試學員甲' in body(r) and '雲端補課' in body(r), '出席查詢列出報到與雲端補課')
 r = amy.get(f'/admin/classes/attendance?from={(T - timedelta(days=30)).isoformat()}&to={T.isoformat()}&kind=onsite')

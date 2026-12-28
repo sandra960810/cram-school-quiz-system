@@ -1,15 +1,36 @@
 {% extends 'admin/base.html' %}
 {% import 'classes/_m.html' as m with context %}
-{% block title %}停課影響紀錄｜排課選課{% endblock %}
+{% from '_row_menu.html' import row_menu with context %}
+{% block title %}停課・請假紀錄｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
 {% block body %}
+{% set ro = staff_readonly() %}
 {# 停課影響紀錄（2026-12-21 使用者要求「國定假日跟老師請假造成的，學生端只顯示紀錄、日期不變；後台每個學生被影響的上課日都要有紀錄，
    等方案要到期了再由工作人員手動調整，判斷應該延期多久」） #}
 <div class="cx">
-    <div class="cx-head"><div><h1>{{ icon('clipboard') }} 停課影響紀錄</h1>
-        <div class="sub">列出當月該課出席 {{ stop_min }} 次以上的學員，方案期限不會自動延長。</div></div></div>
-    {% if rows %}
+    <div class="cx-head"><div><h1>{{ icon('clipboard') }} 停課・請假紀錄</h1></div>
+        {% if tab == 'leave' and not ro %}<div class="cx-acts"><a class="cx-btn go" href="{{ url_for('cls.leaves_page') }}">登記請假</a></div>{% endif %}</div>
+    <div class="cx-filter cx-pills"><a class="cx-pill {{ 'on' if tab == 'stop' }}" href="{{ url_for('cls.stop_records_page') }}">停課影響紀錄</a><a class="cx-pill {{ 'on' if tab == 'leave' }}" href="{{ url_for('cls.stop_records_page', tab='leave') }}">請假紀錄</a></div>
+    {% if tab == 'leave' %}
+    {# 請假紀錄（2026-12-28 使用者要求「請假紀錄要在影響紀錄裡面」） #}
+    <form class="cx-filter" method="get"><input type="hidden" name="tab" value="leave">
+        <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號" aria-label="搜尋學員">
+        <select name="st" onchange="this.form.submit()" aria-label="請假狀態"><option value="">全部狀態</option>{% for x in leave_labels %}<option {{ 'selected' if st == x }}>{{ x }}</option>{% endfor %}</select>
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
+    {% if leaves %}
+    <table class="cx-table cards"><thead><tr><th>學員</th><th>請假期間</th><th>方案結束日</th><th>原因</th><th>狀態</th><th></th></tr></thead><tbody>
+        {% for x in leaves %}<tr>
+            <td><a href="{{ url_for('cls.learner_page', lid=x.learner_id) }}#owed"><b>{{ x.name }}</b></a>{% if x.student_no %} <span class="cx-muted">{{ x.student_no }}</span>{% endif %}<br><span class="cx-muted">{{ x.branch or '' }}</span></td>
+            <td data-label="請假期間">{{ x.start }}～{{ x.end }}<br><span class="cx-muted">{{ x.days }} 天</span></td>
+            <td data-label="方案結束日">{% if x.added and x.status == 'approved' %}{% for a in x.added.split('；') %}{{ a }}{{ '' if loop.last else '<br>'|safe }}{% endfor %}{% else %}—{% endif %}</td>
+            <td data-label="原因">{{ [x.reason, x.reply]|select|join('・') or '—' }}</td>
+            <td data-label="狀態"><span class="cx-chip {{ x.tone }}">{{ x.label }}</span><br><span class="cx-muted">{{ x.by }}</span></td>
+            <td class="row-act">{% if x.can_cancel and not ro %}{% call row_menu(x.name) %}<form method="post" action="{{ url_for('cls.leaves_page') }}">{{ m.csrf() }}<input type="hidden" name="id" value="{{ x.id }}"><button class="danger" name="action" value="cancel" onclick="return confirm('取消這筆請假並把方案結束日扣回？')">取消請假</button></form>{% endcall %}{% endif %}</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<div class="cx-card"><p class="cx-muted">沒有請假紀錄。</p></div>{% endif %}
+    {% elif rows %}
+    <p class="cx-muted">列出當月該課出席 {{ stop_min }} 次以上的學員，方案期限不會自動延長。</p>
     <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>結束日</th><th>待處理</th><th>建議延至</th><th></th></tr></thead><tbody>
         {% for x in rows %}<tr style="{{ 'box-shadow:inset 4px 0 0 var(--bad)' if x.due }}">
             <td><b>{{ x.l.name }}</b>{% if x.l.student_no %} <span class="cx-muted">{{ x.l.student_no }}</span>{% endif %}<br><span class="cx-muted">{{ x.l.branch }}</span></td>
