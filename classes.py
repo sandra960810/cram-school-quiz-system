@@ -2813,8 +2813,17 @@ def _my_branch():
     return next((b['name'] for b in branches() if scope and campus_of(b['name']) in scope), '')
 
 
+def by_teacher(cos):
+    """同一天的課：同一位老師的排在一起、依時間從早到晚；老師之間最早開始上課的在前面，沒有老師的排最後。
+    2026-12-28 使用者要求「同一個老師的課要放在一起」，課表的畫面、列印、匯出、學生端都用這個順序。"""
+    none = lambda co: co.get('teacher') in (None, '', '—')  # noqa: E731
+    cos = sorted(cos, key=lambda x: (x['start'], x['end'], none(x), x.get('teacher') or '', x['name']))
+    who = [co.get('teacher') for co in cos]
+    return sorted(cos, key=lambda x: (none(x), 0 if none(x) else who.index(x.get('teacher'))))
+
+
 def print_sheets(branch=''):
-    """列印課表：每個校區一張（線上也一張），只列進行中與未開課的課，依星期、時間排。
+    """列印課表：每個校區一張（線上也一張），只列進行中與未開課的課，依星期排、同一位老師的課排在一起。
     branch 空白＝全部校區各一張；'線上'＝線上課表。"""
     cos = [co for co in all_courses() if co['state'] in ('on', 'soon')]
     tid = admin.own_teacher_id()
@@ -2827,7 +2836,7 @@ def print_sheets(branch=''):
     for n in names:
         mine = [co for co in cos if n in co['modes']]
         if branch or mine:
-            sheets.append(dict(name=n, online=n == ONLINE, days=[[co for co in mine if co['weekday'] == i] for i in range(7)],
+            sheets.append(dict(name=n, online=n == ONLINE, days=[by_teacher(co for co in mine if co['weekday'] == i) for i in range(7)],
                                count=len(mine)))
     return sheets
 
@@ -2906,9 +2915,8 @@ def session_cells(co, dates, susp, closed, notes):
     return cells
 
 
-def month_sheet(branch, ym, by_teacher=False):
-    """月課表：某校區（或線上）某個月，依星期分段、每門課一列、每個上課日一格。
-    by_teacher＝同一位老師的課排在一起（畫面的表格檢視用），其他一律依時間從早到晚。"""
+def month_sheet(branch, ym):
+    """月課表：某校區（或線上）某個月，依星期分段、每門課一列（同一位老師的課排在一起）、每個上課日一格。"""
     first, days = month_dates(ym)
     last = max(d for ds in days for d in ds)
     closed = closures(first, last)
@@ -2924,20 +2932,12 @@ def month_sheet(branch, ym, by_teacher=False):
     for i in range(7):
         rows = []
         cut = max(days[i][0], t) if last >= t else days[i][0]
-        # 每天的課依時間從早到晚（2026-12-24 使用者要求「課表時間都要從早到晚」，取代 12-21 的依老師排序）：
-        # 先看開始、再看結束時間；時間相同才依老師，沒有老師的排最後
-        for co in sorted((co for co in cos if co['weekday'] == i),
-                         key=lambda x: (x['start'], x['end'], x.get('teacher') in (None, '', '—'), x.get('teacher') or '', x['name'])):
+        for co in by_teacher(co for co in cos if co['weekday'] == i):
             sd, ed = pdate(co['start_date']), pdate(co['end_date'])
             if (ed and ed < cut) or (sd and sd > days[i][-1] + timedelta(days=60)):
                 continue   # 已結業、兩個月後才開的課不列
             rows.append(dict(co=co, tone=level_tone(co['level']), sync=branch != ONLINE and co['online'],
                              cells=session_cells(co, days[i], susp, closed, notes)))
-        if by_teacher:
-            # 表格檢視照老師排（2026-12-24 使用者看表格檢視要求「這裡也要照老師排」）：同一位老師的課排在一起、依時間從早到晚，
-            # 老師之間最早開始上課的在前面；沒有老師的排最後。rows 已依時間排好，每位老師第一次出現的位置就是先後順序
-            who = [r['co'].get('teacher') or '—' for r in rows]
-            rows.sort(key=lambda r: (r['co'].get('teacher') in (None, '', '—'), who.index(r['co'].get('teacher') or '—')))
         if rows:
             out.append(dict(wd=i, dates=days[i], rows=rows))
     return out
@@ -3014,8 +3014,7 @@ def month_page():
     nxt = (first + timedelta(days=32)).replace(day=1).strftime('%Y-%m')
     note = (q1('SELECT value FROM settings WHERE key=?', (key,)) or {'value': ''})['value']
     tpl = 'classes/month_print.html' if request.args.get('print') else 'classes/month.html'
-    by_teacher = request.args.get('view') == 'table' and not request.args.get('print')
-    return render_template(tpl, sheet=month_sheet(br, ym, by_teacher), branch=br, print_branch=br, link=not request.args.get('print'), ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
+    return render_template(tpl, sheet=month_sheet(br, ym), branch=br, print_branch=br, link=not request.args.get('print'), ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
                            branches=branches(), online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note, level_choices=level_choices(),
                            campus=campus_info(br) if br != ONLINE else None,
                            campus_names=[b['name'] for b in branches()], view=request.args.get('view', ''),
@@ -6267,7 +6266,7 @@ def campus_timetable(branch):
     if not branch:
         return [[] for _ in range(7)]
     cos = [co for co in all_courses() if co['state'] in ('on', 'soon') and branch in co['modes']]
-    return [sorted([co for co in cos if co['weekday'] == i], key=lambda x: x['start']) for i in range(7)]
+    return [by_teacher(co for co in cos if co['weekday'] == i) for i in range(7)]
 
 
 STOP_NOTICE_DAYS = 14
