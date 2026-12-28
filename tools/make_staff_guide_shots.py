@@ -245,7 +245,7 @@ SHOTS = {
     'cls_plans': ('s', f'/classes/{SID}/profile', ['.sa-seg', '.pt-p'], {'hide': '.stop-notice'}),
     'cls_hist': ('s', f'/classes/{SID}/profile#hist', ['#hist .cx-log'], {'js': 'scrollTo(0, 0)', 'hide': '.stop-notice'}),
     'cls_leave': ('s', f'/classes/{SID}/profile#leave', ['#leave input[type=date]', '#leave .cx-btn'], {'hide': '.stop-notice'}),
-    'staff_list': ('w', '/admin/classes/approvals?tab=pending', ['.side .sd-link.on', '.cx-pills a[href*="tab=pending"]', f'.main a.cx-btn[href*="/students/{NEW}"]'], {'h': 660}),
+    'staff_list': ('w', '/admin/classes/approvals?tab=pending', ['.side .sd-link.on', '.cx-tabs a[href*="tab=pending"]', f'.main a.cx-btn[href*="/students/{NEW}"]'], {'h': 660}),
     'staff_info': ('w', f'/admin/students/{NEW}', ['form .row2', 'form .row2 ~ .checks'], {'h': 640, 'top': 'form .panel', 'gap': 20, 'main': True}),
     'staff_open': ('w', f'/admin/students/{NEW}', ['.exam-tone-jlpt .switch', '.exam-tone-jlpt .body > .checks', '.exam-tone-jlpt .checks.lvl',
                                                    '.exam-tone-jlpt .mock-grid', '.exam-tone-jlpt .dates', '.actions .btn'],
