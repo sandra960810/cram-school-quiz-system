@@ -631,7 +631,7 @@ REGISTER_PER_HOUR = 5
 # 自己申請帳號時可以選的身分（管理者、唯讀人員只能由管理者開通時指定）
 APPLY_ROLES = {'staff': '工作人員', 'teacher': '教師'}
 # 開通審核頁每種身分的一句說明
-ROLE_DESC = {'staff': '打卡區、排課選課（點名、學員、課表）、AI學習系統學生審核開通',
+ROLE_DESC = {'staff': '打卡區、排課選課（點名、學員、課表）、學員審核開通',
              'teacher': '僅打卡區與上傳課程講義',
              'viewer': '打卡區；僅可瀏覽學生資料，無法開通或修改',
              'admin': '全部功能，含核准學生開通與管理人員帳號'}
@@ -1048,13 +1048,14 @@ def home():
             sq = sq.filter(Student.campus.in_(student_campuses()))
         import classes
         waiting = classes.waiting_students()      # 首頁最上面直接列出姓名，不再另列一項待辦；尚未綁定的不算
+        review_url = url_for('cls.learner_approvals' if classes.can_see() else 'admin.students', tab='review')
         n = sq.filter(accounts.check_filter(('fix',))).count()
         if n:
-            todos.append(('users', '學生開通待校區修正', n, url_for('admin.students', tab='review')))
+            todos.append(('users', '學生開通待校區修正', n, review_url))
         if me.get('role') == 'admin':
             n = sq.filter(accounts.check_filter(('todo',))).count()
             if n:
-                todos.append(('shield', '學生開通待檢查', n, url_for('admin.students', tab='review')))
+                todos.append(('shield', '學生開通待檢查', n, review_url))
             n = sum(u.get('status') == 'pending' for u in _load_users().values())
             if n:
                 todos.append(('user', '工作人員／教師帳號待開通', n, url_for('admin.staff_review', username=next_pending_staff())))
@@ -1120,7 +1121,7 @@ def _editor_paused():
     """單字、題庫編輯先暫停：進去一律回到學生審核頁。"""
     ep = request.endpoint or ''
     if not EDITOR_ENABLED and (ep.startswith('admin.vocab') or ep.startswith('admin.bank')):
-        flash('編輯單字、題目的後台目前暫停使用，後台改成學生審核開通。', 'warn')
+        flash('編輯單字、題目的後台目前暫停使用，後台改成學員審核開通。', 'warn')
         return redirect(url_for('admin.students'))
 
 

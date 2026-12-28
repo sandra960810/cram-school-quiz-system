@@ -15,6 +15,7 @@
         <a class="cx-pill {{ 'on' if tab == 'review' }}" href="{{ url_for('cls.learner_approvals', tab='review') }}">② 待檢查 {{ counts.review }}</a>
         <a class="cx-pill {{ 'on' if tab == 'unbound' }}" href="{{ url_for('cls.learner_approvals', tab='unbound') }}">尚未綁定 {{ counts.unbound }}</a>
         <a class="cx-pill" href="{{ url_for('admin.students', tab='active') }}">已開通・退回停用 →</a>
+        {% if tab == 'pending' and counts.pending and not staff_readonly() %}<a class="cx-pill" href="{{ url_for('admin.students', tab='pending') }}">刪除申請 →</a>{% endif %}
     </div>
     <form class="cx-filter" method="get"><input type="hidden" name="tab" value="{{ tab }}">
         <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電子郵件、電話">
