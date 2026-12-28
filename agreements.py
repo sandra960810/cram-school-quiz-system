@@ -40,6 +40,14 @@ pub = Blueprint('agr', __name__)      # 學生開的簽署連結（不用登入�
 SEED = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'agreements_seed', 'service_contract.html')
 SEED_NAME = '服務契約書（館前分校・20260826版）'
 
+# 各校區自己的最後一張（2026-12-28 使用者：「每個分校的最後一張內容都不一樣」「內容只有最後一個不一樣」）：
+# 前面幾頁和館前分校版相同，最後一頁（2-3）換成該校區的檔案。加校區：放一個檔案、在這裡加一列；或在後台複製範本、設定適用校區。
+LAST_SHEETS = {'新竹': dict(file='last_hsinchu.html', name='服務契約書（新竹分校・20240821版）', head='新竹分校', addr='新竹市中華路二段417號2樓、3樓')}
+HEAD_1, ADDR_1 = '館前分校', '台北市中正區館前路36號3樓'
+# 前面幾頁與最後一張都有的項目：設成同一項資料，填一格另一格跟著帶入
+LAST_KEYS = {'公司/學校': 'company', '職稱/科系': 'jobtitle', '電話': 'tel', '收受契約日': 'received', '現金': 'paycash', '刷卡': 'paycard', '銀行分期': 'payinst',
+             '現金金額': 'cashamt', '刷卡金額': 'cardamt'}
+
 STATUS = {'open': '待簽署', 'signed': '已簽署', 'void': '已作廢'}
 TYPES = {'text': '文字', 'area': '多行文字', 'date': '日期', 'check': '勾選框', 'sign': '簽名', 'signdate': '簽署日期（自動）'}
 FILE_EXT = ('.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.doc', '.docx')
@@ -47,7 +55,7 @@ FILE_MAX_MB = 20
 MAX_BODY = 400_000
 MAX_SIGN = 300_000
 
-TODAY_LABELS = ('契約攜回審閱日', '收受契約日')      # 建立協議書時自動帶入當天，可再修改
+TODAY_LABELS = ('契約攜回審閱日', '收受契約日', '收受定型化契約日')      # 建立協議書時自動帶入當天，可再修改
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS agr_templates (id INTEGER PRIMARY KEY, name TEXT, body TEXT, active INTEGER DEFAULT 1,
@@ -81,6 +89,8 @@ def init_db():
                        ('edited_at', "TEXT DEFAULT ''"), ('edited_by', "TEXT DEFAULT ''")):
             if k not in cols:
                 c.execute(f'ALTER TABLE agreements ADD COLUMN {k} {typ}')
+        if 'campus' not in {r[1] for r in c.execute('PRAGMA table_info(agr_templates)')}:      # 適用校區（簡稱）；空白＝沒有專用範本的校區都用
+            c.execute("ALTER TABLE agr_templates ADD COLUMN campus TEXT DEFAULT ''")
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_seed_v1'").fetchone():
             with open(SEED, encoding='utf-8') as f:
                 c.execute('INSERT INTO agr_templates (name, body, updated_at, updated_by) VALUES (?,?,?,?)',
@@ -429,6 +439,37 @@ def init_db():
                 log_err(r['id'])
         with Tx() as c:
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_months_v1', '1')")
+    for campus in LAST_SHEETS:
+        _add_campus_template(campus)
+
+
+def campus_body(body, campus):
+    """館前分校版的內文 → 該校區版：最後一頁換成該校區的，前面幾頁的分校名稱、上課地點換掉。回空字串＝內文不是一頁一塊，沒辦法換。"""
+    x = LAST_SHEETS[campus]
+    pages = re.split(r'(?=<div class="pg">)', (body or '').strip())
+    pages = [p for p in pages if p.strip()]
+    if len(pages) < 2 or not all(p.startswith('<div class="pg">') for p in pages):
+        return ''
+    front = ''.join(pages[:-1]).replace(HEAD_1, x['head']).replace(ADDR_1, x['addr'])
+    front = re.sub(r'(<span[^>]*data-key=")("[^>]*data-label="([^"]*)"[^>]*></span>)',
+                   lambda m: m.group(1) + LAST_KEYS.get(m.group(3), '') + m.group(2), front)
+    with open(os.path.join(os.path.dirname(SEED), x['file']), encoding='utf-8') as f:
+        return clean(front + _expand(f.read()))
+
+
+def _add_campus_template(campus):
+    """第一次啟動時由目前的館前分校範本做出該校區的範本；之後在後台改，這裡不再動它。"""
+    flag = f'agr_last:{campus}'
+    if q1('SELECT 1 FROM settings WHERE key=?', (flag,)):
+        return
+    with Tx() as c:
+        for t in c.execute("SELECT * FROM agr_templates WHERE active=1 AND COALESCE(campus,'')='' ORDER BY id").fetchall():
+            body = campus_body(t['body'], campus) if HEAD_1 in t['body'] else ''
+            if body:
+                c.execute('INSERT INTO agr_templates (name, body, campus, updated_at, updated_by) VALUES (?,?,?,?,?)',
+                          (LAST_SHEETS[campus]['name'], body, campus, now_str(), '系統'))
+                c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, '1')", (flag,))
+                break
 
 
 # ---------------------------------------------------------------------------
@@ -1833,7 +1874,7 @@ def agreements():
     reg = next((r for r in numbers if r['id'] == request.args.get('reg', type=int)), None)
     return _nostore(render_template('classes/agreements.html', rows=rows[:300], total=len(rows), n=n, tab=tab, kw=kw, f=f, opts=opts, keep=keep, status=STATUS, pre=pre, reg=reg, numbers=numbers, visible=student_visible(), can_switch=admin.is_admin(),
                                     templates=q('SELECT * FROM agr_templates WHERE active=1 ORDER BY id'), my_branch=next((b['name'] for b in cls.branches() if my_campuses() and branch_ok(b['name'])), ''), scope=my_campuses(),
-                                    branches=[b for b in cls.branches() if branch_ok(b['name'])]))
+                                    branches=[b for b in cls.branches() if branch_ok(b['name'])], campus_of=cls.campus_of))
 
 
 def _create():
@@ -1850,11 +1891,12 @@ def _create():
     email, branch = fm.get('email', '').strip().lower()[:120], reg['branch'] if reg else fm.get('branch', '').strip()
     err = ('此學號已有協議書或已作廢，請重新選擇學員' if rid and not reg else '請選擇範本' if not t else '請填寫學生姓名' if not name else
            '請選擇校區' if branch not in {b['name'] for b in cls.branches()} or not branch_ok(branch) else
+           f"「{t['name']}」僅適用於{t['campus']}校區，請重新選擇範本" if t['campus'] and t['campus'] != cls.campus_of(branch) else
            '電子郵件格式不正確' if email and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email) else '')
     if err:
         flash(err, 'warn')
         return redirect(url_for('cls.agreements', learner=lid or None, reg=rid))
-    known = dict(name=name, phone=phone, student_no=reg['no'] if reg else l['student_no'] if l else '')
+    known = dict(name=name, phone=phone, email=email, student_no=reg['no'] if reg else l['student_no'] if l else '')
     if l:
         cards = [x for x in cls.cards_of(lid) if x['state'] != 'expired']
         if len(cards) == 1:       # 只有一個使用中的方案時，課程名稱與期間直接帶入
@@ -1891,7 +1933,7 @@ def _copy(a):
     if err:
         flash(err, 'warn')
         return redirect(url_for('cls.agreement', aid=a['id']) + '#copy')
-    old, known = data_of(a).get('v', {}), dict(name=name, student_no=no, phone=phone)
+    old, known = data_of(a).get('v', {}), dict(name=name, student_no=no, phone=phone, email=email)
     v = {}
     for f in fields_of(a['body']):
         if f['key'] in known:
@@ -2229,6 +2271,10 @@ def _print_page(a, back, orig=''):
     return _nostore(render_template('classes/agreement_print.html', a=a, back=back, orig=orig, status=STATUS, doc=render(a['body'], data_of(a), 'view', live=a['status'] == 'open')))
 
 
+def campus_names():
+    return [cls.campus_of(b['name']) for b in cls.branches()]
+
+
 @cls.bp.route('/admin/classes/agreements/template/<int:tid>', methods=['GET', 'POST'])
 @staff_only
 def agreement_template(tid):
@@ -2245,8 +2291,8 @@ def agreement_template(tid):
             flash('已複製成新的範本，請修改名稱與內文', 'ok')
             return redirect(url_for('cls.agreement_template', tid=tid))
         if act == 'off':
-            if len(q('SELECT id FROM agr_templates WHERE active=1')) < 2:
-                flash('至少要保留一份範本', 'warn')
+            if not t['campus'] and not q1("SELECT 1 FROM agr_templates WHERE active=1 AND campus='' AND id<>?", (tid,)):
+                flash('至少要保留一份不限校區的範本', 'warn')
                 return redirect(url_for('cls.agreement_template', tid=tid))
             with Tx() as c:
                 c.execute('UPDATE agr_templates SET active=0 WHERE id=?', (tid,))
@@ -2255,17 +2301,19 @@ def agreement_template(tid):
             return redirect(url_for('cls.agreements'))
         raw = _payload()
         body, name = clean(str(raw.get('body') or '')), str(raw.get('name') or '').strip()[:80]
-        err = body_error(body) or ('請填寫範本名稱' if not name else '')
+        campus = str(raw.get('campus', t['campus']) or '')
+        err = body_error(body) or ('請填寫範本名稱' if not name else '請重新選擇適用校區' if campus and campus not in campus_names() else
+                                   '至少要保留一份不限校區的範本' if campus and not t['campus'] and not q1("SELECT 1 FROM agr_templates WHERE active=1 AND campus='' AND id<>?", (tid,)) else '')
         if err:
             return jsonify(ok=False, msg=err), 400
         with Tx() as c:
             if raw.get('rev') != c.execute('SELECT updated_at FROM agr_templates WHERE id=?', (tid,)).fetchone()[0]:
                 return jsonify(ok=False, msg='範本已由其他人更新，請重新整理頁面後再修改'), 409
             at = now_str() + '.' + secrets.token_hex(2)      # 同一分鐘內存兩次也分得出來
-            c.execute('UPDATE agr_templates SET name=?, body=?, updated_at=?, updated_by=? WHERE id=?', (name, body, at, who(), tid))
+            c.execute('UPDATE agr_templates SET name=?, body=?, campus=?, updated_at=?, updated_by=? WHERE id=?', (name, body, campus, at, who(), tid))
         admin.log_action('協議書範本：修改', name)
         return jsonify(ok=True, rev=at)
-    return render_template('classes/agreement_template.html', t=t, types=TYPES, doc=Markup(t['body']))
+    return render_template('classes/agreement_template.html', t=t, types=TYPES, doc=Markup(t['body']), campuses=campus_names())
 
 
 # ---- 學員頁：上傳紙本權益書 ----

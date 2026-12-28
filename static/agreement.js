@@ -35,6 +35,7 @@
         c.querySelectorAll('span.f').forEach(function (f) { f.textContent = ''; });
         var nm = document.getElementById('agr-name'), p = {rev: rev, body: c.innerHTML};
         if (nm) p.name = nm.value;
+        var cam = document.getElementById('agr-campus'); if (cam) p.campus = cam.value;
         return p;
     }
     // 儲存成功回傳 true；同時按兩次只送一次
@@ -143,7 +144,8 @@
             touch();
             var k = e.target.dataset.key;      // 同一項資料（姓名、手機…）出現在好幾處時一起帶入
             // 清空時不帶到其他格（改日期的途中欄位會暫時變空白，否則其他幾格跟著被清掉、又被自動儲存存起來）
-            if (k && e.target.value) doc.querySelectorAll('.fi[data-key="' + k + '"]').forEach(function (o) { if (o !== e.target && (!o.value || o._auto)) { o.value = e.target.value; o._auto = true; } });
+            if (k && e.target.type === 'checkbox') doc.querySelectorAll('.fi[data-key="' + k + '"]').forEach(function (o) { o.checked = e.target.checked; });
+            else if (k && e.target.value) doc.querySelectorAll('.fi[data-key="' + k + '"]').forEach(function (o) { if (o !== e.target && (!o.value || o._auto)) { o.value = e.target.value; o._auto = true; } });
             e.target._auto = false;
             if (e.target.dataset.label === '分期方式') {      // 前面選 MOMO 分期：貸款機構名稱帶入 MOMO（自己填過的不動；改選別的就清掉帶入的）
                 doc.querySelectorAll('.fi[data-label="貸款機構名稱"]').forEach(function (o) {
@@ -151,7 +153,7 @@
                     else if (o._auto || o.value === 'MOMO') { o.value = ''; o._auto = true; }
                 });
             }
-            if (['現金', '刷卡', '轉帳', '銀行分期'].indexOf(e.target.dataset.label) >= 0) {      // 收費手續的「一次全部繳納／分期繳納」跟著繳費方式勾選
+            if (['現金', '刷卡', '轉帳', '銀行分期'].indexOf(e.target.dataset.label.replace('（契約）', '')) >= 0) {      // 收費手續的「一次全部繳納／分期繳納」跟著繳費方式勾選
                 var on = function (l) { var i = doc.querySelector('.fi[data-label="' + l + '"]'); return !!(i && i.checked); };
                 var inst = on('銀行分期'), once = !inst && (on('現金') || on('刷卡') || on('轉帳'));
                 [['分期繳納', inst], ['一次全部繳納', once]].forEach(function (p) {
@@ -249,4 +251,5 @@
         });
     });
     var nm = document.getElementById('agr-name'); if (nm) nm.addEventListener('input', touch);
+    var cam = document.getElementById('agr-campus'); if (cam) cam.addEventListener('change', touch);
 })();
