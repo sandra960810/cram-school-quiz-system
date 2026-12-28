@@ -559,6 +559,10 @@ check(c_kor in shown('status=none') and c_read not in shown('status=none'), '報
 check(not shown('q=不存在的課zzz') and '沒有符合條件的課程' in body(amy.get(f'/admin/classes?day={day}&q=不存在的課zzz')), '查無結果時說明並可清除篩選')
 h = body(amy.get(f"/admin/classes?day={day}&teacher={co_k['teacher_id']}"))
 check(f"teacher={co_k['teacher_id']}" in h.split('aria-label="後一天"')[0].rsplit('<a', 1)[-1] and '清除篩選' in h, '換日期、換校區時保留篩選條件')
+h = body(amy.get(f"/admin/classes?day={day}&branch=線上&teacher={co_k['teacher_id']}"))
+rf = h.split('id="rf"')[1].split('</form>')[0]
+check('<select name="branch"' in rf and '<option value="線上" selected>' in rf and 'type="hidden" name="branch"' not in rf and 'cx-pill' not in h,
+      '校區是下拉選單，和老師、科目等篩選同一排')
 # 改剩餘堂數要原因
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='pool', card=card['id'], left='3', reason=''))
 check(left('Conversation') == 6, '改總剩餘堂數沒填原因不會改')
