@@ -4071,6 +4071,31 @@ def origins_of(l):
     return [x for x in (l['origin'] or '').split('＋') if x] or [ORIGIN_NEW]
 
 
+def plan_lines(cards, langs, day):
+    """學員列表的方案欄：一個語言一行（2026-12-28 使用者要求「方案就不用全部展示 太亂」），完整清單在學員頁。
+    cards 是有效方案（依結束日排好），langs 是 {方案卡id: 科目分類集合}。回 [dict]：
+    name（只有一項時是方案名稱，否則是語言）、n 項數、end 最近的到期日（None＝不限）、mixed 到期日不只一種、
+    past 已過結束日的項數、until 全部都在補課期間時最早的補課期限、full 全部方案（滑鼠提示）。"""
+    groups = {}
+    for c in cards:
+        g = langs.get(c['id'], set()) - {''}
+        if len(g) > 1:
+            g -= {'雲端', '贈課'}
+        groups.setdefault('雙修／多科' if len(g) > 1 else (min(g) if g else '其他'), []).append(c)
+    order = {g: i for i, g in enumerate(SUBJECT_GROUP_ORDER)}
+    out = []
+    for g in sorted(groups, key=lambda k: (order.get(k, len(order)), k)):
+        cs = groups[g]
+        now = [c for c in cs if not c['end_date'] or c['end_date'] >= day]
+        past = [c for c in cs if c not in now]
+        ends = {c['end_date'] or '' for c in now}
+        out.append(dict(name=cs[0]['plan_name'] if len(cs) == 1 else g, n=len(cs), end=min(ends - {''}, default=None),
+                        mixed=len(ends) > 1, past=len(past),
+                        until=None if now or any(c['hide_makeup'] for c in past) else min(c['until'] for c in past),
+                        full='\n'.join(f"{c['plan_name']} 至 {c['end_date'] or '不限'}" for c in cs)))
+    return out
+
+
 @bp.route('/admin/classes/learners')
 @staff_only
 def learners():
@@ -4096,19 +4121,21 @@ def learners():
     rows = rows[(page - 1) * LEARNERS_PER_PAGE:page * LEARNERS_PER_PAGE]
     data = []
     t = today().isoformat()
+    gmap = {x['id']: x['grp'] or '' for x in q('SELECT id, grp FROM subjects')}
     for r in rows:
         cards = q("SELECT id, plan_name, end_date, COALESCE(makeup_off,0)=1 AND COALESCE(makeup_end,'')='' AS hide_makeup, " + CARD_UNTIL + ' AS until FROM cards WHERE learner_id=? AND active=1 '
                   'AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?) ORDER BY end_date', (r['id'], t))
-        n_left, unlim, has = 0, False, False
+        n_left, unlim, has, langs = 0, False, False, {}
         for cd in q('SELECT * FROM cards WHERE learner_id=? AND active=1 AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?)', (r['id'], t)):
             subs = q('SELECT * FROM card_subjects WHERE card_id=?', (cd['id'],))
+            langs[cd['id']] = {gmap.get(x['subject_id'], '') for x in subs if not x['lent']}
             unlim = unlim or is_timed(cd['plan_name']) or any(x['quota'] is None for x in subs)
             total, used = pool_numbers(cd, subs)
             if total is not None:
                 has = True
                 n_left += max(0, total - used)
         nc = q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (r['id'],))['n']
-        data.append(dict(l=r, cards=cards, left=n_left if has else None, unlimited=unlim, courses=nc))
+        data.append(dict(l=r, plans=plan_lines(cards, langs, t), left=n_left if has else None, unlimited=unlim, courses=nc))
     mine = [r for r in q("SELECT branch, student_no, origin FROM learners WHERE status<>'demo'") if learner_ok(r)]
     total = len(mine)
     olds = sorted({x for r in mine for x in origins_of(r)} - {ORIGIN_NEW})
