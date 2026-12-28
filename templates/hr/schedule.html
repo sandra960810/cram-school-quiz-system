@@ -38,7 +38,7 @@
 {% if not weekly and not pending %}
 <form class="panel" method="post">
   <h2>{{ icon('pen') }} 首次填寫固定班表</h2>
-  <p class="muted">正職與兼職（PT）的班表多為固定，請先填寫每週固定上班時間，儲存後立即生效。日後如需變更，可於本頁自行修改；請假須經主管審核。</p>
+  <p class="muted">請填寫每週固定上班時間。</p>
   <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="initial">
   {{ week_form([]) }}
   <button class="btn">儲存固定班表</button>
@@ -52,7 +52,7 @@
   </div>
   <form method="post" data-pane="temp" {{ 'hidden' if tab == 'change' }}>
     <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="kind" value="temp">
-    <p class="muted">適用於請假、代班、調課等僅影響單日的變動。單日改班儲存後立即生效；請假須選擇假別並填寫請假時數，並經主管審核；當日全天不上班者，上班時間請留空。</p>
+    <p class="muted">單日改班儲存後立即生效，請假須經主管審核；全天不上班者，上班時間請留空。</p>
     <div class="row2"><div><label class="f">日期</label><input type="date" name="day" min="{{ today.isoformat() }}" required></div>
     <div><label class="f">假別</label><select name="leave_type" id="leave_type"><option value="">非請假（代班、調課等）</option>{% for t in hr_leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div></div>
     <div class="row2" id="leave_row" hidden><div><label class="f">請假時數</label><input type="number" name="leave_hours" min="0.5" max="24" step="0.5" placeholder="例如 8（一天）、4（半天）"></div>
@@ -69,7 +69,7 @@
     <div class="row2"><div><label class="f">生效日期</label><input type="date" name="effective" min="{{ today.isoformat() }}" required></div>
     <div><label class="f">原因</label><input type="text" name="reason" maxlength="300" required placeholder="例如 學期課表調整"></div></div>
     <label class="f">新的每週班表</label>
-    <p class="muted">儲存後自生效日期起立即適用，無須審核；主管會收到通知。</p>
+    <p class="muted">無須審核，主管會收到通知。</p>
     {{ week_form(weekly['items']) }}
     <button class="btn">儲存新班表</button>
   </form>

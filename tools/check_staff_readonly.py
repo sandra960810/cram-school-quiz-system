@@ -270,7 +270,7 @@ fel, bella, owner2 = client_as('felicity E.'), client_as('bella'), client_as('bo
 users_now = lambda: json.load(open(admin_file, encoding='utf-8'))['users']
 check(admin.can_manage_leads(dict(users_now()['felicity E.'], username='felicity E.')), '改名後的 felicity E. 預設是諮詢名單權限管理者')
 h_ = fel.get('/admin/staff').get_data(as_text=True)
-check(fel.get('/admin/staff').status_code == 200 and '諮詢名單權限設定' in h_, 'FELICITY（工作人員身分）可開人員管理頁')
+check(fel.get('/admin/staff').status_code == 200 and '設定諮詢名單' in h_, 'FELICITY（工作人員身分）可開人員管理頁')
 check('直接新增帳號' not in h_ and 'value="reset"' not in h_ and 'value="disable"' not in h_ and 'value="make_admin"' not in h_, 'FELICITY 只看到諮詢名單的設定，看不到其他帳號管理')
 check('諮詢名單權限' in fel.get('/admin/students').get_data(as_text=True), '側邊選單有「諮詢名單權限」')
 check(fel.get('/admin/leads').status_code == 200 and '台北乙' in fel.get('/admin/leads?status=all').get_data(as_text=True), 'FELICITY 自己看得到全部校區的名單')

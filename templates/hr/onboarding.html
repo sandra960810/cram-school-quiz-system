@@ -31,13 +31,10 @@
 <div class="hero">
   <h1>{{ icon('user') }} {% if by_admin %}員工資料：{{ vals.name or target }}{% elif existing %}我的員工資料{% else %}員工建檔{% endif %}</h1>
   <p>{% if by_admin %}帳號 {{ target }}{% if acct %}（{{ staff_roles[acct.role] }}）{% endif %}。{% if not existing %}此員工尚未建檔。{% endif %}
-  {% elif existing %}資料如有異動（電話、地址、學歷等），請於此更新。身分證字號採加密保存，僅打卡區管理者可查閱。
-  {% else %}首次使用打卡區，請先填寫依勞動基準法應建立之員工資料。正職與兼職（PT）皆須填寫學歷。{% endif %}</p>
+  {% elif existing %}身分證字號採加密保存，僅打卡區管理者可查閱。
+  {% else %}依勞動基準法應建立之員工資料，填寫後即可打卡。{% endif %}</p>
 </div>
 {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
-{% if by_admin and not existing %}
-<div class="panel"><p class="muted" style="margin:0">員工首次進入打卡區時須自行建檔，您亦可先行代為填寫。</p></div>
-{% endif %}
 {% set fold = by_admin and existing %}
 {% if fold %}
 <div class="panel pfold-bar">

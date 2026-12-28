@@ -8,7 +8,6 @@
     <div class="cx-head">
         <div>
             <h1>{{ icon('check-circle') }} {{ '課程報到' }}</h1>
-            <div class="sub">點選課程進入點名單，勾選到課學員即自動從學員的總堂數扣除。</div>
         </div>
         <div class="cx-daynav">
             <a class="cx-round" href="{{ url_for('cls.home', day=(day - timedelta(days=1)).isoformat(), branch=branch, **keep) }}" aria-label="前一天">‹</a>
@@ -34,7 +33,7 @@
         <select name="subject" aria-label="科目"><option value="">全部科目</option>{% for sid, sn in s_opts %}<option value="{{ sid }}" {{ 'selected' if f.subject == sid|string }}>{{ sn }}</option>{% endfor %}</select>
         <select name="period" aria-label="時段"><option value="">全部時段</option>{% for k, p in periods.items() %}<option value="{{ k }}" {{ 'selected' if f.period == k }}>{{ p[0] }}</option>{% endfor %}</select>
         <select name="status" aria-label="報到狀態"><option value="">全部狀態</option>{% for k, n in statuses.items() %}<option value="{{ k }}" {{ 'selected' if f.status == k }}>{{ n }}</option>{% endfor %}</select>
-        <button class="cx-btn sm go" type="submit">搜尋</button>
+        <button class="cx-btn sm" type="submit">搜尋</button>
         {% if filtering %}<a class="cx-btn sm" href="{{ url_for('cls.home', day=day.isoformat(), branch=branch) }}">清除篩選</a>{% endif %}
     </form>
     {% if filtering %}<div class="cx-muted cx-rf-n">符合條件 {{ sessions|length }} 堂（當天共 {{ all_n }} 堂）</div>{% endif %}
@@ -48,8 +47,8 @@
         <div class="cl-list" style="margin-top:12px">{% for s in hs|sort(attribute='start') %}{% for u in s.units if u.file %}
             <div class="cl-row"><div class="ep" style="width:auto;min-width:54px"><b style="font-size:16px">{{ s.start }}</b></div>
                 <div class="m"><div class="nm">{{ s.name }}｜{{ u.title }}</div><div class="meta">{{ s.teacher }}・{{ u.file_name }}</div>
-                    <div class="cx-copies sm">{% if s.last %}建議印 <b>{{ s.last.copies }}</b> 份<span class="cx-muted">（上次 {{ s.last.day[5:] }} {{ s.last.n }} 人－1）</span>{% else %}<span class="cx-muted">尚無上次上課紀錄，請依選課人數（{{ s.size }} 人）斟酌</span>{% endif %}</div></div>
-                <div class="acts"><a class="cx-btn sm go" href="{{ url_for('cls.unit_print', uid=u.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a>
+                    <div class="cx-copies sm">{% if s.last %}建議印 <b>{{ s.last.copies }}</b> 份<span class="cx-muted">（上次 {{ s.last.day[5:] }} {{ s.last.n }} 人－1）</span>{% else %}<span class="cx-muted">尚無上次上課紀錄，選課 {{ s.size }} 人</span>{% endif %}</div></div>
+                <div class="acts"><a class="cx-btn sm" href="{{ url_for('cls.unit_print', uid=u.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a>
                     <a class="cx-btn sm" href="{{ url_for('cls.unit_file_staff', uid=u.id) }}">{{ icon('download') }} 下載</a></div></div>
         {% endfor %}{% endfor %}</div>
     </details>

@@ -60,7 +60,7 @@
                 {% else %}
                 <div class="cs-player cw-gate"><div>{{ icon('monitor') }}<p>此影片於新視窗開啟。</p><a class="cx-btn go" href="{{ v.url }}" target="_blank" rel="noopener">開啟影片</a></div></div>
                 {% endif %}
-                {% if preview %}<p class="cs-note cp-free">前 {{ preview // 60 }} 分鐘<b>免費試看</b>；超過 {{ preview // 60 }} 分鐘會先詢問，確定後才從您的方案扣 {{ cost }} 堂，{{ hours }} 小時內可重複觀看，逾時重看會再扣堂（方案不限堂數的科目不扣）。</p>
+                {% if preview %}<p class="cs-note cp-free">前 {{ preview // 60 }} 分鐘<b>免費試看</b>，繼續觀看會先詢問，再從您的方案扣 {{ cost }} 堂，{{ hours }} 小時內可重複觀看，逾時重看會再扣堂（方案不限堂數的科目不扣）。</p>
                 <form class="cp-charge" method="post" action="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=v.id) }}" hidden><input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="t" value="{{ preview }}"></form>{% endif %}
                 {% if seen and seen.counted %}<p class="cx-muted">已於 {{ seen.at[:16] }} 開始觀看（{{ '使用贈送雲端課' if seen.counted == 2 else '扣' }} {{ seen.n if seen.n is not none else 1 }} 堂），<b>{{ seen.until[5:].replace('-', '/') }} 前</b>可重複觀看，逾時重看會再扣堂。</p>{% endif %}
             {% else %}

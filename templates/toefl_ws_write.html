@@ -101,7 +101,7 @@
     {% if not review %}<span class="clock" id="clock">--:--</span>{% else %}<span class="clock">檢討</span>{% endif %}
     <a class="leave" href="{{ url_for('toefl_mock.home', student_id=student.id, sel='W') }}" id="leave">離開</a>
 </header>
-<div class="notice">{{ icon('flask') }} <b>AI 老師的評分不等於真實考試，只是模擬。</b>排句子由程式批改；電子郵件與學術討論由 AI 老師依 ETS 的 0～5 分標準評分。</div>
+<div class="notice">{{ icon('flask') }} <b>AI 老師的評分不等於真實考試，只是模擬。</b></div>
 
 {% if not review %}
 {# ================= 作答 ================= #}
@@ -258,7 +258,7 @@
             <span>排句子答對 <b>{{ review.build_correct }} / {{ review.build_total }}</b> 題</span>
             {% if res %}<span>電子郵件 <b>{{ res.email.score }} / 5</b></span><span>學術討論 <b>{{ res.discussion.score }} / 5</b></span>{% endif %}
         </div>
-        <div class="dir" style="margin-top:6px">交卷時間 {{ review.created_at|twtime }}。級數由排句子答對率與 AI 老師的兩題分數平均，近似換算新制 1～6 級，只是參考。</div>
+        <div class="dir" style="margin-top:6px">交卷時間 {{ review.created_at|twtime }}。級數僅供參考。</div>
     </div>
 
     <div class="box" id="aiBox">
@@ -270,7 +270,7 @@
             <div class="errbox">AI 老師尚未設定。作答已經存好，設定後回到這一頁即可評分。</div>
         {% else %}
             {% if review.ai_status == 'error' and review.ai_error %}<div class="errbox" id="gradeErr">{{ review.ai_error }}</div>{% else %}<div class="errbox" id="gradeErr" hidden></div>{% endif %}
-            <p class="dir">AI 老師會依 ETS 的 0～5 分標準評電子郵件和學術討論，指出文法用字問題並給示範，約需 1 分鐘。</p>
+            <p class="dir">約需 1 分鐘</p>
             <button type="button" class="gradebtn" id="gradeBtn">{{ icon('sparkle') }} 請 AI 老師評分</button>
             {{ ai_quota_note(student.id, 'toefl_writing') }}
         {% endif %}

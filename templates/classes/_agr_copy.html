@@ -1,7 +1,7 @@
 {# 複製內容給下一位學生的視窗：協議書頁與協議書清單共用。按鈕加 data-copy-next；清單上再加 data-url（那一份的網址）與 data-name。 #}
 {% macro dialog() %}
     <dialog class="agr-dlg" id="copy" aria-labelledby="copy-h"><h2 id="copy-h">複製內容給下一位學生</h2>
-        <p class="cx-muted"><b data-copy-from></b>班別、期間、堂數、費用、AI學習系統等櫃台填寫的內容照這一份。學生自己填的資料、簽名與收據編號不會複製；複製後兩份各自獨立，各有自己的簽署連結。</p>
+        <p class="cx-muted"><b data-copy-from></b>學生自己填的資料、簽名與收據編號不會複製。</p>
         <form method="post" data-save-first><input type="hidden" name="csrf" value="{{ admin_csrf }}">
             <label>姓名（必填）<input type="text" name="name" required maxlength="50" autofocus></label>
             <label>學號<input type="text" name="student_no" maxlength="30"></label>

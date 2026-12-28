@@ -29,7 +29,7 @@
 </style>{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('clipboard') }} 官網諮詢名單</h1>
-    <p>以下為官網「免費諮詢」表單送出的資料。內容屬個人資料，僅限於後台查看，請勿截圖外傳；聯絡完成後請點選「已聯絡」。</p>
+    <p>個人資料僅限於後台查看，請勿截圖外傳。</p>
     {% if scope %}<p><b>您僅可查看 {{ scope|join('、') }} 校區的名單</b>（由擁有者設定）。</p>{% endif %}</div>
 <div class="tabs">
     <a class="{{ 'on' if status == 'new' }}" href="{{ url_for('admin.leads', status='new') }}">未聯絡（{{ counts.get('new', 0) }}）</a>

@@ -96,7 +96,7 @@
         （51 번 {{ ai.q51.total }}／10、52 번 {{ ai.q52.total }}／10、53 번 {{ ai.q53.total }}／30、54 번 {{ ai.q54.total }}／50）<br>
         {{ ai.summary }}
         {% if ai.next_steps %}<br><b>接下來先改：</b>{% for s in ai.next_steps %}{{ loop.index }}. {{ s }}{% if not loop.last %}　{% endif %}{% endfor %}{% endif %}
-        <div class="ai-note">AI 老師的評分不等於真實考試，只是模擬。{% if ai.model %}（{{ ai.model }}）{% endif %} <a href="{{ home }}">回模擬考首頁</a>看總分與級數。</div>
+        <div class="ai-note">AI 老師的評分不等於真實考試，只是模擬。{% if ai.model %}（{{ ai.model }}）{% endif %} <a href="{{ home }}">回模擬考首頁</a></div>
         {% else %}
         <b class="big">已交卷</b><br>
         {% if not ai_ready %}
@@ -120,9 +120,8 @@
     </div>
     {% else %}
     <div class="summary">
-        比照正式 TOPIK II 寫作：51、52 題各填兩句（各 10 分）、53 題 200～300 字（30 分）、54 題 600～700 字（50 分），共 50 分鐘，時間到自動交卷。
+        51、52 題各填兩句（各 10 分）、53 題 200～300 字（30 分）、54 題 600～700 字（50 分），共 50 分鐘，時間到自動交卷。
         字數含空格。請用書面語作答（51 題用「-습니다」，52～54 題用「-ㄴ다／-다」）。
-        {% if can_grade %}<b>寫完按最下面的「交卷並請 AI 老師批改」，AI 老師會立即批改</b>，並顯示參考答案。{% else %}交卷後可看參考答案。{% endif %}
     </div>
     {% endif %}
 
@@ -178,7 +177,7 @@
         <span class="count">寫完的題目 <b id="done">0</b> / 4</span>
         {% if can_grade %}
         <button type="submit" class="btn-submit go-grade" id="submitBtn">{{ icon('sparkle') }} 交卷並請 AI 老師批改</button>
-        <span class="sub">交卷後 AI 老師立即批改四題並給分數。{% if ai_left is not none %}本月還可批改 <b>{{ ai_left }}</b> 次（每月 {{ ai_limit }} 次），寫完再交。{% endif %}</span>
+        <span class="sub">{% if ai_left is not none %}本月還可批改 <b>{{ ai_left }}</b> 次（每月 {{ ai_limit }} 次）{% endif %}</span>
         {% else %}
         <button type="submit" class="btn-submit" id="submitBtn">交卷</button>
         <span class="sub warn">{% if not ai_ready %}AI 老師尚未設定，交卷後只能看參考答案。{% else %}{{ quota_msg }}交卷後可看參考答案。{% endif %}</span>

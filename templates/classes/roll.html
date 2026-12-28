@@ -19,10 +19,10 @@
 
     {% if not runs %}<div class="flash warn">這門課在 {{ day.isoformat() }} 沒有排課（星期不同、尚未開課或已結束）。</div>{% endif %}
     {% if sus %}
-    <div class="cx-card" style="border-left:5px solid var(--bad)">
+    <div class="cx-card">
         <h2>{{ icon('alert') }} 本堂停課{% if sus.reason %}：{{ sus.reason }}{% endif %}</h2>
-        <p class="cx-muted">停課當天不點名、不扣堂；當天有選這門課的學員都記在各自的「停課影響紀錄」，方案期限不自動延長，到期前由工作人員判斷延期多久。</p>
-        <div class="cx-inline"><a class="cx-btn go sm" href="{{ url_for('cls.course_phones', course_id=co.id, day=day.isoformat()) }}">{{ icon('users') }} 學生電話（簡訊通知）</a>
+        <p class="cx-muted">停課不扣堂，方案期限不自動延長。</p>
+        <div class="cx-inline"><a class="cx-btn sm" href="{{ url_for('cls.course_phones', course_id=co.id, day=day.isoformat()) }}">{{ icon('users') }} 學生電話（簡訊通知）</a>
         {% if not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><button class="cx-btn sm" name="action" value="unsuspend">取消停課</button></form>{% endif %}</div>
     </div>
     {% endif %}
@@ -30,12 +30,12 @@
     {% if units %}
     <div class="cx-card" id="handouts">
         <h2>{{ icon('printer') }} 本堂講義 <span class="r cx-muted">老師上傳的課程單元</span></h2>
-        <p class="cx-copies">{% if last %}{{ icon('printer') }} 建議列印 <b>{{ last.copies }}</b> 份<span class="cx-muted">（上次上課 {{ last.day[5:] }} 共 {{ last.n }} 人，份數＝人數－1）</span>{% else %}<span class="cx-muted">尚無上次上課紀錄，請依選課人數斟酌列印份數。</span>{% endif %}</p>
+        <p class="cx-copies">{% if last %}{{ icon('printer') }} 建議列印 <b>{{ last.copies }}</b> 份<span class="cx-muted">（上次上課 {{ last.day[5:] }} 共 {{ last.n }} 人）</span>{% else %}<span class="cx-muted">尚無上次上課紀錄</span>{% endif %}</p>
         <div class="cl-list">{% for u in units %}
             <div class="cl-row"><div class="m"><div class="nm">{% if u.day %}{{ u.day[5:7]|int }}/{{ u.day[8:]|int }} {% endif %}{{ u.title }}</div>
                 <div class="meta">{% if u.file %}{{ u.file_name }}{% endif %}{% if u.note %}・{{ u.note }}{% endif %}・{{ (u.created_at or '')[:10] }} {{ u.created_by }}</div></div>
                 <div class="acts">
-                    {% if u.file %}<a class="cx-btn sm go" href="{{ url_for('cls.unit_print', uid=u.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a>
+                    {% if u.file %}<a class="cx-btn sm" href="{{ url_for('cls.unit_print', uid=u.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a>
                     <a class="cx-btn sm" href="{{ url_for('cls.unit_file_staff', uid=u.id) }}">{{ icon('download') }} 下載</a>{% endif %}
                     {% if u.video_url %}<a class="cx-btn sm" href="{{ u.video_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 影片</a>{% endif %}
                 </div></div>{% endfor %}</div>
@@ -51,7 +51,7 @@
         {% if hybrid %}
         <div class="cx-modes">{% for gm, grows in groups %}
             <a href="#g-{{ loop.index }}" class="cx-mode"><b>{{ gm }}</b><span>{{ grows|selectattr('att')|list|length }} / {{ grows|length }}</span></a>{% endfor %}</div>
-        <p class="cx-muted" style="margin:0 0 6px">本課程同時開放{{ co.modes|join('、') }}，學員依選課方式分組。當天改用其他方式上課者，請於報到前在右側選擇「本堂上課方式」。</p>
+        <p class="cx-muted" style="margin:0 0 6px">當天改用其他方式上課者，請於報到前選擇「本堂上課方式」。</p>
         {% endif %}
         {% for gm, grows in groups %}
         {% if hybrid %}
@@ -94,7 +94,7 @@
         <input type="hidden" name="action" value="checkin">
         {% if can and not ro and not sus %}
         <div class="cx-sticky"><span class="info" id="cnt">尚未勾選</span><button class="cx-btn" id="go-absent" disabled formnovalidate onclick="this.form.elements['action'].value='absent'">標記缺課</button><button class="cx-btn go" id="go" disabled>{{ icon('check-circle') }} 報到並扣堂</button></div>
-        <p class="cx-muted" style="margin:6px 2px 0;font-size:12.5px">未到課的學員勾選後按「標記缺課」：照扣堂，學生可在方案期間內雲端補課，補課不再扣堂；事後補報到也不重複扣。已核准請假的日子無法標缺課。</p>
+        <p class="cx-muted" style="margin:6px 2px 0;font-size:12.5px">標記缺課照扣堂，之後雲端補課不再扣；已核准請假的日子無法標缺課。</p>
         {% endif %}
         {% else %}
         <div class="cx-empty">這門課尚無學員選課。<br><a class="cx-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">加入學員</a></div>
@@ -115,7 +115,7 @@
                     <a class="cx-link" style="font-size:12px" href="{{ url_for('cls.learner_page', lid=a.learner_id) }}">學員頁</a></span></li>{% endfor %}</ul>
         {% endif %}
         {% if not sus and not ro %}
-        <p class="cx-muted" style="margin-top:0">學員確實來上課、但點名單上沒有（例如尚未在新系統選這門課），請以姓名、學號或電話搜尋後直接報到，堂數從該學員自己的方案扣。無須再到舊系統扣課。</p>
+        <p class="cx-muted" style="margin-top:0">堂數從該學員自己的方案扣。</p>
         <form method="post" class="cx-form" id="wk-form">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="action" value="walkin">
             <input type="hidden" name="walk_lid" id="wk-lid">
             <div class="grid">
@@ -132,7 +132,7 @@
 
     {# 舊系統學員扣課：舊系統的學員不選課、不轉成新系統學員，只扣匯入的舊系統剩餘堂數 #}
     {% if olds or (not sus and not ro) %}
-    <div class="cx-card" id="legacy" style="border-left:5px solid var(--bar)">
+    <div class="cx-card" id="legacy">
         <h2>{{ icon('file') }} 舊系統學員扣課 <span class="r cx-muted">今日 {{ olds|length }} 位</span></h2>
         {% if olds %}
         <ul class="cx-roll">{% for o in olds %}
@@ -144,7 +144,7 @@
                     <a class="cx-link" style="font-size:12px" href="{{ url_for('cls.legacy_detail', lid=o.legacy_id) }}">紀錄</a></span></li>{% endfor %}</ul>
         {% endif %}
         {% if not sus and not ro %}
-        <p class="cx-muted" style="margin-top:12px">舊系統學員無須選課，也不必轉到新系統。依出席情況搜尋後直接扣舊系統的剩餘堂數。{% if not staff_readonly() %}<a class="cx-link" href="{{ url_for('cls.legacy_page') }}">舊系統學員名單</a>{% endif %}</p>
+        <p class="cx-muted" style="margin-top:12px">{% if not staff_readonly() %}<a class="cx-link" href="{{ url_for('cls.legacy_page') }}">舊系統學員名單</a>{% endif %}</p>
         <form method="post" class="cx-form">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="action" value="legacy">
             <input type="hidden" name="legacy_id" id="lg-id">
             <div class="grid">
@@ -164,7 +164,7 @@
         <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}">
             <input type="text" name="reason" placeholder="停課原因（例如：老師請假、颱風）" maxlength="200">
             <button class="cx-btn danger" name="action" value="suspend">登記停課</button></form>
-        <p class="cx-muted">登記後，學生的「我的課程」會顯示這堂停課，也無法再改成雲端補課。停課不扣堂數。</p>
+        <p class="cx-muted">停課不扣堂。</p>
     </details>
     {% endif %}
 </div>

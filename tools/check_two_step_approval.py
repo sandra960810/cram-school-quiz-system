@@ -131,7 +131,7 @@ check('學生開通待檢查' not in amy.get('/admin/').get_data(as_text=True), 
 
 print('管理者檢查')
 html = amy.get(f'/admin/students/{sid}').get_data(as_text=True)
-check('value="checked"' not in html and '待管理者檢查' in html, '工作人員看不到「檢查無誤」按鈕')
+check('value="checked"' not in html and '學生已可登入使用' in html, '工作人員看不到「檢查無誤」按鈕')
 check(amy.post(f'/admin/students/{sid}', data=form('checked')).status_code == 403 and student().check_state == 'todo',
       '工作人員直接送「檢查無誤」被擋下（403）')
 html = boss.get(f'/admin/students/{sid}').get_data(as_text=True)

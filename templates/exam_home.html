@@ -16,7 +16,7 @@
 
         .skill-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 22px; }
         .skill { background: #fff; border-radius: 12px; padding: 20px; text-align: center; text-decoration: none;
-                 color: var(--ink); box-shadow: var(--edge); display: block; border-top: 3px solid var(--bar); }
+                 color: var(--ink); box-shadow: var(--edge); display: block; }
         a.skill:hover { transform: translateY(-4px); box-shadow: var(--edge-raised); }
         .skill .icon { font-size: 36px; margin-bottom: 8px; }
         .skill .name { font-size: 19px; font-weight: bold; margin-bottom: 5px; }
@@ -55,7 +55,6 @@
 
     <div class="banner">
         <h1>{{ icon('exam') }} 模擬考</h1>
-        <p>請選擇科目開始。交卷後自動批改，答錯的題目將收錄於下方錯題本。</p>
     </div>
 
     <div class="skill-grid ui-stagger">
@@ -83,11 +82,11 @@
             <h2>{{ icon('notebook') }} 錯題本</h2>
             <a class="mistake-cta" href="{{ url_for('exam_mistakes', student_id=student.id) }}">
                 <span class="n">{{ pending }}</span>
-                <span class="t"><b>題待訂正</b>再次答對即完成訂正</span>
+                <span class="t"><b>題待訂正</b></span>
             </a>
             <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='ielts') }}">
             <span class="ai-cta-ic">{{ icon('target') }}</span>
-            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本與各題型錯誤率出題，加強最常答錯的題型</span>
+            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b></span>
         </a>
         </div>
 

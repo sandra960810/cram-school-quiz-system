@@ -7,7 +7,7 @@
     {% if cards is none %}<a class="cs-back" href="{{ url_for('cls.plans_page') }}">‹ 全部分類</a>{% endif %}
     <div class="cx-head">
         <div><h1>{{ icon('layers') }} {{ grp ~ '方案' if grp else ('搜尋方案' if cards is none else '方案') }}</h1>
-            {% if cards is not none %}<div class="sub">請先選擇分類，再查看或修改該分類的方案。修改方案不影響已發給學員的方案卡。</div>{% endif %}</div>
+            </div>
         <div class="cx-acts">{% if not staff_readonly() %}<a class="cx-btn go" href="{{ url_for('cls.plan_edit', grp=grp or none) }}">＋ 新增方案</a>{% endif %}</div>
     </div>
     <form class="cx-filter pl-f" method="get">

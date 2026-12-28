@@ -87,7 +87,7 @@
             <div class="cx-muted">第 {{ v.ep }} 單元　{{ v.title }}{% if not v.active %} <span class="cx-chip">尚未上架，學生看不到</span>{% endif %}</div></div>
         <a class="cx-btn sm" href="{{ url_for('cls.cloud_admin', series=v.series_id or '') }}#u{{ v.id }}">‹ 返回雲端課程</a>
     </div>
-    <p class="cx-muted">把影片停在要剪的地方按「在這裡切開」，點選不要的段落再按「刪除選取的段落」；也可以拖曳段落的邊緣調整。時間軸與影片會立即更新，原始影片不會更動。</p>
+    <p class="cx-muted">原始影片不會更動。</p>
 
     <div class="cx-card ec-smart">
         <div class="ec-smart-r">
@@ -97,10 +97,9 @@
             <button type="button" class="cx-btn dark sm" id="ec-auto">開始偵測</button>
             <button type="button" class="cx-btn sm" id="ec-stop" hidden>取消</button>
         </div>
-        <div class="cx-muted ec-smart-n">找到後先剪好，並列出每個位置供您確認。{% if yt %}按下後請允許分享此分頁（含音訊），影片會自動快速播放來找空白。{% endif %}依聲音判斷，休息時有人聊天或播放音樂的段落偵測不到。{% if yt %}<label id="ec-pick">電腦裡有原始檔時，也可以<u>選擇檔案</u>，速度較快<input type="file" id="ec-src" accept="video/*,audio/*,.mkv" hidden></label>{% endif %}</div>
+        <div class="cx-muted ec-smart-n">{% if yt %}按下後請允許分享此分頁（含音訊）。{% endif %}有人聊天或播放音樂的段落偵測不到。{% if yt %}<label id="ec-pick">電腦裡有原始檔時，也可以<u>選擇檔案</u>，速度較快<input type="file" id="ec-src" accept="video/*,audio/*,.mkv" hidden></label>{% endif %}</div>
         <div id="ec-smart-m" role="status"></div>
         <div id="ec-found" hidden>
-            <div class="cx-muted ec-smart-n">請逐一按「看起點」「看終點」確認（播放交界前後幾秒），再決定剪掉或保留；編號對應下方時間軸。</div>
             <div id="ec-found-l"></div>
         </div>
     </div>

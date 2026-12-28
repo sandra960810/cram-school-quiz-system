@@ -29,7 +29,7 @@ html.as-student .sa .cx-plan .when, html.as-student .sa .cx-ps :is(b, i, em, spa
                      /* body 有位移動畫時，固定在畫面上的標題列、分頁列會跟著跑：只淡入、不位移 */
                      animation-name: as-fade-in !important; transform: none !important; }
     html.as-m img, html.as-m video, html.as-m iframe, html.as-m svg:not([width]) { max-width: 100%; }
-    html.as-m img { height: auto; }
+    html.as-m img:not(.sys-brand-id img) { height: auto; }
     /* iPhone 點輸入框時字小於 16px 會自動放大整頁 */
     html.as-m :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]), select, textarea) { font-size: 16px !important; }
     /* 按鈕、連結像 APP：長按不跳出選字與預覽，按下有回饋 */
@@ -54,7 +54,7 @@ html.as-student .sa .cx-plan .when, html.as-student .sa .cx-ps :is(b, i, em, spa
         display: inline-flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; }
     html.as-m .as-top-space { display: block; height: calc(54px + env(safe-area-inset-top)); flex: 0 0 auto; }
     /* 標題列已經有返回鍵與品牌：頁面裡原本的品牌列、「回主介面」收起來 */
-    html.as-m.as-has-bar :is(.sys-brand, .nav-back) { display: none !important; }
+    html.as-m.as-has-bar :is(.sys-brand, .nav-back, .as-same) { display: none !important; }
 
     /* ── 3. 學生端：下方固定分頁列 ── */
     html.as-m .as-tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; justify-content: space-around;

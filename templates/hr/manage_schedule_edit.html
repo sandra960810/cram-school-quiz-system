@@ -13,8 +13,7 @@
 </div>
 <div class="panel">
   <h2>{{ icon('pencil') }} 管理者直接調整</h2>
-  <p class="muted">此處調整的班表無須員工申請，儲存後立即生效，員工可於「我的排班」查看。同一日期或同一份班表尚待審核的申請將一併結案。
-    如需修改實際上下班時間（打卡紀錄），請至 <a href="{{ url_for('hr.calendar', user=username) }}">工時日曆</a>。</p>
+  <p class="muted">儲存後立即生效，同一日期待審核的申請將一併結案。修改打卡紀錄請至 <a href="{{ url_for('hr.calendar', user=username) }}">工時日曆</a>。</p>
   <div class="hrnav" style="margin:8px 0 4px">
     <a href="#" data-tab="temp" class="on">單日班表／請假</a>
     <a href="#" data-tab="weekly">固定班表</a>
@@ -26,7 +25,7 @@
       <option value="change">改班（調整時段、代班）</option><option value="overtime">加班</option><option value="leave">請假</option></select></div></div>
     <div class="row2" id="leave_row" hidden><div><label class="f">假別</label><select name="leave_type" id="leave_type"><option value="">請選擇假別</option>{% for t in hr_leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></div>
     <div><label class="f">請假時數</label><input type="number" name="leave_hours" min="0.5" max="24" step="0.5" placeholder="例如 8（一天）、4（半天）"></div></div>
-    <p class="muted" id="ot_note" hidden>加班時數由系統計算：當日填寫的上班時數減去固定班表當日時數（原為休假日者，全段計為加班）。例如固定於週二、三、四上班，週六加班 10:00–14:00，即為加班 4 小時。</p>
+    <p class="muted" id="ot_note" hidden>加班時數＝當日時數－固定班表時數（休假日全段計為加班）</p>
     <label class="f">原因（可留空）</label><input type="text" name="reason" maxlength="300" placeholder="例如 與同事換班">
     <label class="f">當日上班時間（全天不上班請留空）</label>
     <div class="wf-seg"><input type="time" name="s_d_0" step="300"> – <input type="time" name="e_d_0" step="300"></div>

@@ -42,12 +42,12 @@
                 <input type="text" name="room_b_{{ b.id }}" value="{{ (co.rooms or {}).get(b.name, '') }}" placeholder="教室，例如：A 教室、301" maxlength="60"></div>{% endfor %}
         </div>
         <datalist id="zr-list">{% for r in zrooms %}<option value="{{ r.name }}">{{ r.meeting }}</option>{% endfor %}</datalist>
-        <p class="cx-muted" style="margin:4px 0 0;font-size:13px">教室與線上會議室會顯示於列印的課表；僅勾選的上課方式會儲存。{% if zrooms %}線上請點欄位選擇固定的<a class="cx-link" href="{{ url_for('cls.rooms_page') }}">線上教室</a>，上課連結與會議號碼會自動帶入。{% endif %}</p>
+        <p class="cx-muted" style="margin:4px 0 0;font-size:13px">{% if zrooms %}選擇固定的<a class="cx-link" href="{{ url_for('cls.rooms_page') }}">線上教室</a>後，自動帶入上課連結與會議號碼。{% endif %}</p>
         <div class="grid">
             <div><label class="f">開課日期</label><input type="date" name="start_date" value="{{ co.start_date or '' }}" required></div>
             <div><label class="f">結束日期 <span class="cx-muted">（空白＝持續開課）</span></label><input type="date" name="end_date" value="{{ co.end_date or '' }}"></div>
         </div>
-        <label class="f">雲端補課錄影連結 <span class="cx-muted">（學生缺課改看雲端補課時看到的連結，例如雲端硬碟資料夾）</span></label>
+        <label class="f">雲端補課錄影連結 <span class="cx-muted">（例如雲端硬碟資料夾）</span></label>
         <input type="text" name="replay_url" value="{{ co.replay_url or '' }}" placeholder="https://…">
         {# 線上上課資訊（2026-12-15 使用者要求「學生選該課程後需要自動給該課程的線上連結或 Zoom 會議代碼」）：選線上上課的學生在「課程」頁直接看到 #}
         <div class="cx-online-set">

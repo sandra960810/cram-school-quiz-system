@@ -8,8 +8,7 @@
 {# 固定的線上教室（2026-12-16 使用者要求「線上課教室固定這幾個」）：課程選教室，上課連結與會議號碼由這裡連動 #}
 <div class="cx">
     <div class="cx-head"><div><h1>{{ icon('monitor') }} 線上教室</h1>
-        <div class="sub">固定的 Zoom 會議室。課程設定的「線上」選擇其中一間後，學生看到的上課連結與會議號碼一律以此處為準；修改一次，所有使用這間教室的課程同步更新。<br>
-        Zoom 帳號的登入信箱與密碼請勿填入此處（學生看得到上課連結與會議號碼）。</div></div></div>
+        <div class="sub">修改後，使用這間教室的課程同步更新。學生看得到此處內容，請勿填入 Zoom 帳號的登入信箱與密碼。</div></div></div>
 
     {% if nobody %}
     <div class="cx-card zr-none"><h2>{{ icon('alert') }} 尚未指定線上教室的線上課 <span class="cx-chip warn">{{ nobody|length }} 門</span></h2>

@@ -6,7 +6,7 @@
 .camp label { font-size: 12px; color: var(--muted); }
 .camp .tools { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; margin-top: 6px; }
 form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; color: var(--muted); } form.notify .row { display: flex; gap: 8px; flex-wrap: wrap; }
-.nets { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.nets { margin-top: 10px; padding: 14px 0 4px; border-top: 1px solid var(--line); }
 .nets .nt { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .nets form { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 6px 0 0; grid-template-columns: none; }
 .nets .net-row { border-top: 1px solid var(--line); padding-top: 6px; }
@@ -18,8 +18,7 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
 {% block hrbody %}
 <div class="panel">
   <h2>{{ icon('building') }} 校區打卡位置</h2>
-  <p class="muted">員工須位於任職校區範圍內方可上下班打卡；校區若已登記辦公室網路，另須連接辦公室 Wi-Fi（登記方式：於校區內連接辦公室 Wi-Fi 後，點選該校區的「登記目前連線的網路」；不在校區時，請校區同事連接 Wi-Fi 後開啟 <a href="{{ url_for('hr.my_ip') }}">查詢網路位址</a>，將頁面上的位址提供給您，貼入「手動輸入」後點選「手動登記」；辦公室網路更換後須重新登記）。座標已依地址由 Google 地圖查得；若員工於校區內經常打卡失敗，可將範圍調大，
-    或於校區內點選「使用目前位置」。</p>
+  <p class="muted">經常打卡失敗時，可調大範圍或點選「使用目前位置」。校區外登記網路：請同事連接辦公室 Wi-Fi 後開啟 <a href="{{ url_for('hr.my_ip') }}">查詢網路位址</a>，將位址貼入「手動輸入」。</p>
   {% for c in campuses %}
   <div class="camp">
     <b>{{ c.label }}</b> <span class="muted">{{ c.address }}</span>
@@ -39,7 +38,7 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
     {% set cp = pcs.get(c.slug, []) %}
     <div class="nets">
       <p class="nt">{{ icon('wifi') }} 辦公室電腦：{% if cp %}<b>以辦公室網路為準，位址變更時將自動更新</b>{% else %}<span class="muted">尚未設定</span>{% endif %}</p>
-      <p class="muted" style="margin:0 0 6px"><b>建議設定方式</b>：複製下方連結並提供給{{ c.label }}的同事，請其於辦公室內一台固定、不會攜出的電腦上開啟，點選畫面上的按鈕即完成設定（無須登入，連結 7 天內有效）。設定完成後，{{ c.label }}的員工須連接辦公室網路方可上下班打卡，位址變更時該電腦將自動回報。</p>
+      <p class="muted" style="margin:0 0 6px">請於辦公室固定的電腦開啟下方連結（7 天內有效）。設定後，{{ c.label }}的員工須連接辦公室網路方可上下班打卡。</p>
       <div class="net-add" style="display:flex;gap:8px;margin:0 0 8px">
         <input type="text" readonly value="{{ office_links.get(c.slug, '') }}" onclick="this.select()" style="flex:1;min-width:0">
         <button type="button" class="btn small" onclick="var i=this.previousElementSibling;i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).catch(function(){document.execCommand('copy')});this.textContent='已複製'">複製設定連結</button>
@@ -86,7 +85,7 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
 </div>
 <div class="panel" id="device">
   <h2>{{ icon('lock') }} 僅限個人手機打卡</h2>
-  <p class="muted">開啟後，上下班打卡僅限手機，電腦無法打卡；每位員工首次打卡成功的手機將綁定為其打卡手機，此後僅能以該手機（同一瀏覽器）打卡，且一支手機僅能綁定一位員工。員工更換手機或清除瀏覽器資料後，請於下方重設綁定。休息開始／結束不受限制。</p>
+  <p class="muted">每位員工綁定首次打卡成功的手機，一支手機僅能綁定一人；更換手機請於下方重設綁定。</p>
   <form method="post" class="notify">
     <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="action" value="device_lock">
     <div class="row"><span class="chip {{ 'ok' if device_lock else 'warn' }}">目前：{{ '已開啟' if device_lock else '已關閉' }}</span>
@@ -103,7 +102,7 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
 </div>
 <div class="panel">
   <h2>{{ icon('mail') }} 請假／排班申請通知信</h2>
-  <p class="muted">員工送出請假、單日改班或固定班表申請時，系統將寄信通知下列信箱。可填寫多個信箱，以逗號分隔；留空則不寄送。</p>
+  <p class="muted">員工送出請假或排班申請時通知，多個信箱以逗號分隔，留空則不寄送。</p>
   {% if not mail_ready %}<p class="chip warn">系統尚未設定寄件帳號，暫時無法寄送</p>{% endif %}
   <form method="post" class="notify">
     <input type="hidden" name="csrf" value="{{ admin_csrf }}">
@@ -114,8 +113,7 @@ form.notify { display: grid; gap: 8px; } form.notify label { font-size: 12px; co
 </div>
 <div class="panel">
   <h2>{{ icon('shield') }} 打卡區管理者</h2>
-  <p class="muted">打卡區管理者可發布公告、查看全體員工工時並修正打卡、審核排班、查閱員工資料與證件照片。
-    {{ owner_name }}（擁有者）與 admin 帳號具備全部權限，固定為管理者。{% if owner %}新進同仁請先於登入頁「申請工作人員／教師帳號」，經「工作人員帳號」開通後即會列於下方，再點選「設為打卡區管理者」。{% else %}僅擁有者或 admin 帳號可更改。{% endif %}</p>
+  <p class="muted">{{ owner_name }}（擁有者）與 admin 帳號固定為管理者。{% if not owner %}僅擁有者或 admin 帳號可更改。{% endif %}</p>
   <table class="t cards"><thead><tr><th>帳號</th><th>後台身分</th><th>打卡區</th><th></th></tr></thead><tbody>
   {% for a in accounts %}
   <tr><td><b>{{ a.name }}</b> <span class="muted">{{ a.username }}</span></td>

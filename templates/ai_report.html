@@ -95,7 +95,6 @@
         {% elif left == 0 %}
         <p class="empty">本月的報告次數已使用完畢，每月 1 號恢復。</p>
         {% else %}
-        <p>AI 老師會依作答紀錄寫出一句診斷與兩週計畫。</p>
         <button class="go" id="make" data-sound="tap">{{ icon('sparkle') }} 產生學習報告</button>
         {% if left is not none %}<span class="meta">每月 {{ monthly_limit }} 次</span>{% endif %}
         {% endif %}

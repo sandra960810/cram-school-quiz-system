@@ -28,7 +28,7 @@
     {% if line_login_on() %}<div class="cx-card" id="ask">
         <h2>{{ icon('megaphone') }} 請學員綁定的連結</h2>
         <p style="margin:0 0 4px"><b class="ln-url">{{ login_url }}</b></p>
-        <p class="cx-muted">所有學員共用同一條。學員點開並按同意後，以電子郵件登入一次即完成綁定。建議放在官方帳號的圖文選單（不計訊息則數）；群發則會依好友人數計算則數。</p>
+        <p class="cx-muted">所有學員共用。放在官方帳號的圖文選單不計訊息則數，群發則會計算。</p>
     </div>{% endif %}
 
     {% if own %}

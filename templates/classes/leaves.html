@@ -5,7 +5,7 @@
 {% block body %}
 {% set ro = staff_readonly() %}
 <div class="cx">
-    <div class="cx-head"><div><h1>{{ icon('clipboard') }} 請假審核</h1><div class="sub">學生申請暫停方案（出國、生病等）。核准後，學員可請假的方案結束日自動延後請假天數。</div></div></div>
+    <div class="cx-head"><div><h1>{{ icon('clipboard') }} 請假審核</h1><div class="sub">核准後，方案結束日自動延後請假天數。</div></div></div>
     <div class="cx-filter cx-pills">
         {% for k, v in leave_status.items() if k != 'cancelled' %}<a class="cx-pill {{ 'on' if st == k }}" href="{{ url_for('cls.leaves_page', status=k) }}">{{ v }}</a>{% endfor %}
         <a class="cx-pill {{ 'on' if not st }}" href="{{ url_for('cls.leaves_page', status='') }}">全部</a>

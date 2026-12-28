@@ -45,12 +45,7 @@
         {% endfor %}
     </div>
     <p class="ts-note">
-        {% if est.complete %}
-        200 題全部考完，依答對題數換算聽力、閱讀各 5～495 分。正式多益每次依難度等化，這只是預估。
-        {% else %}
-        {% set left = est.parts|rejectattr('done')|map(attribute='part')|list %}
-        還有 {% for n in left %}Part {{ n }}{{ '、' if not loop.last }}{% endfor %} 沒考，考完分數會繼續往上加；7 個 Part 都考完就是完整的預估總分。
-        {% endif %}
+        預估分數僅供參考。
     </p>
 </div>
 {% endmacro %}

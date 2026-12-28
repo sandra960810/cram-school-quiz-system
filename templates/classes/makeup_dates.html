@@ -10,7 +10,7 @@
 {% set ro = staff_readonly() %}
 <div class="cx">
     <div class="cx-head"><div><h1>{{ icon('calendar') }} 設定補課日期</h1>
-        <div class="sub">從舊系統搬來、尚未設定補課日期的方案共 {{ total }} 張，結束日已過與最接近的排在前面。日期已依現行規則帶入，請確認或修改後儲存；儲存後學員才看得到補課期限。</div></div></div>
+        <div class="sub">從舊系統搬來、尚未設定補課日期的方案共 {{ total }} 張，儲存後學員才看得到補課期限。</div></div></div>
     <form class="cx-filter" method="get">
         <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號、方案">
         <select name="branch" onchange="this.form.submit()"><option value="">全部校區</option>{% for b in branches %}<option value="{{ b }}" {{ 'selected' if br == b }}>{{ b }}</option>{% endfor %}</select>

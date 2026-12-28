@@ -81,7 +81,7 @@
         <span style="color:var(--muted);font-size:14px">交卷 {{ sub.submitted_at|twtime }}｜全程 {{ (sub.seconds_used // 60) }} 分 {{ sub.seconds_used % 60 }} 秒</span>
     </div>
 
-    <div class="disclaimer">{{ icon('alert') }} <b>AI 評分不等於真實考試，只是模擬。</b>分數從嚴估計，重點看下方的問題與改法。</div>
+    <div class="disclaimer">{{ icon('alert') }} <b>AI 評分不等於真實考試，只是模擬。</b></div>
 
     {% if result %}
         <div class="overall">
@@ -93,7 +93,7 @@
             {% endfor %}
         </div>
         {% if result.transcript_source == 'browser' %}
-        <div class="note" style="margin:-8px 0 14px">ℹ 逐字稿來自瀏覽器語音辨識，可能有誤；發音分數為推估。改用 Gemini 金鑰可直接聽發音。</div>
+        <div class="note" style="margin:-8px 0 14px">ℹ 逐字稿來自瀏覽器語音辨識，可能有誤；發音分數為推估。</div>
         {% endif %}
     {% else %}
         <div class="sheet grading" id="gradingBox">
@@ -107,7 +107,7 @@
                 <button type="button" class="btn-submit" id="gradeBtn" {% if sub.ai_status != 'error' %}hidden{% endif %}>{{ icon('refresh') }} 再請 AI 老師評分一次</button>
                 {{ ai_quota_note(student.id, 'speaking') }}
             {% else %}
-                <div class="errbox">{{ icon('key') }} AI 老師未設定，錄音已存。請在櫃台電腦雙擊 <b>set_ai_key.bat</b> 後重新整理此頁。</div>
+                <div class="errbox">{{ icon('key') }} AI 老師尚未設定，錄音已保存，請洽櫃台人員。</div>
             {% endif %}
         </div>
     {% endif %}
@@ -180,7 +180,7 @@
     </div>
 
     <p style="color:var(--muted-2);font-size:12px;text-align:center;margin:10px 0 30px">
-        {{ icon('alert') }} AI 模擬估分，非正式成績。{% if result %}評分模型：{{ result.model }}，{{ sub.graded_at|twtime }}{% endif %}</p>
+        {% if result %}評分模型：{{ result.model }}，{{ sub.graded_at|twtime }}{% endif %}</p>
 </div>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
 <script>

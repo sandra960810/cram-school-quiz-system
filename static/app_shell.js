@@ -28,6 +28,20 @@
     if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply);
     window.addEventListener('load', wrapTables);
 
+    // 手機標題列已經寫了頁名：頁面裡一模一樣的大標題收起來，不重複
+    function hideSameTitle() {
+        var bar = document.querySelector('.as-title');
+        if (!bar) return;
+        var name = bar.textContent.replace(/\s+/g, '');
+        document.querySelectorAll('h1').forEach(function (h) {
+            if (h.textContent.replace(/\s+/g, '') !== name) return;
+            h.classList.add('as-same');
+            var box = h.parentElement;   // 標題區只剩這個大標題：整塊收起來，不留空白
+            if (box.children.length === 1 && box.matches('.banner, .summary, .welcome-banner')) box.classList.add('as-same');
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hideSameTitle); else hideSameTitle();
+
     // 雙指縮放（iPhone 不理會 maximum-scale 時）擋下；連點兩下放大由 CSS 的 touch-action: manipulation 擋
     document.addEventListener('gesturestart', function (e) { if (mq.matches) e.preventDefault(); }, { passive: false });
     // 讓 iPhone 的 :active 按下回饋生效

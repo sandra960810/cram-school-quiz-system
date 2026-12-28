@@ -3,7 +3,7 @@
 {% block hrbody %}
 <div class="panel">
   <h2>{{ icon('megaphone') }} 發布內部公告</h2>
-  <p class="muted">發布後，每位已建檔的員工進入打卡區時將優先看到公告，並須簽名確認。</p>
+  <p class="muted">發布後，已建檔的員工須簽名確認。</p>
   <form method="post">
     <input type="hidden" name="csrf" value="{{ admin_csrf }}">
     <label class="f">標題</label><input type="text" name="title" maxlength="100" required>

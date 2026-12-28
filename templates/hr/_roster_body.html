@@ -1,7 +1,7 @@
 {# 校區排班表的內容：排班表頁與「我的排班」頁共用。rs_ep 換月份連到哪一頁、rs_hash 錨點、rs_next 存檔後回哪裡 #}
 <div class="panel">
   <h2>{{ icon('calendar') }} {{ camp.label }}排班表</h2>
-  <p class="muted" style="margin:0">本校區同仁皆可查看每日上班人員，並可直接修改，儲存後立即生效。可排至 {{ edit_to.strftime('%Y 年 %m 月') }}。</p>
+  <p class="muted" style="margin:0">可排至 {{ edit_to.strftime('%Y 年 %m 月') }}。</p>
   <p style="margin:12px 0 0"><b>今日（{{ today.strftime('%m/%d') }}）上班</b></p>
   <div class="rs-now">{% for w in working %}<span class="who-{{ w.color }}"><b>{{ w.name }}</b>{% for x in w['items'] %}{{ x.start }}–{{ x.end }}{% if not loop.last %}、{% endif %}{% endfor %}</span>{% else %}<span style="background:var(--surface-2);color:var(--muted)">今日無人排班</span>{% endfor %}</div>
 </div>
@@ -23,7 +23,7 @@
   </div>
   {% if view == 'table' %}
   {% if rows %}
-  <p class="muted" style="margin:0 0 8px;font-size:13px">點選要修改的格子（可一次選取多格、多人），再於下方設定時間。點選上方日期可設定公司放假日（當日全校區不排班）。</p>
+  <p class="muted" style="margin:0 0 8px;font-size:13px">可一次選取多格、多人；點選上方日期可設定公司放假日。</p>
   <div class="rs-wrap"><table class="rs">
     <thead><tr><th class="who">姓名</th>{% for d in days %}{% set cn = closed.get(d.isoformat()) %}<th class="{{ 'we' if d.weekday() >= 5 }} {{ 'td' if d == today }} {{ 'cl' if cn }}" {% if d == today %}id="rs-today"{% endif %}>{% if day_from <= d <= edit_to %}<button type="button" class="rd" data-day="{{ d.isoformat() }}" data-label="{{ d.strftime('%m/%d') }}（{{ hr_weekdays[d.weekday()] }}）" data-closed="{{ cn or '' }}" title="{{ cn or '點選可設為公司放假日' }}">{{ d.day }}<br>{{ hr_weekdays[d.weekday()] }}{% if cn %}<br><i>放假</i>{% endif %}</button>{% else %}{{ d.day }}<br>{{ hr_weekdays[d.weekday()] }}{% if cn %}<br><i>放假</i>{% endif %}{% endif %}</th>{% endfor %}</tr></thead>
     <tbody>
@@ -40,7 +40,6 @@
   <div class="rs-legend"><span><i class="on"></i>上班</span><span><i></i>休</span><span><i class="change"></i>與固定班表不同</span><span><i class="leave"></i>請假（由管理者調整）</span><span><i class="closed"></i>公司放假（點選上方日期設定）</span></div>
   {% else %}<p class="muted">本校區尚無已建檔的員工。</p>{% endif %}
   {% else %}
-  <p class="muted" style="margin:0 0 8px;font-size:13px">點選任一天，即可查看並安排當日上班人員，亦可設定公司放假日。</p>
   <div class="rcal">
     {% for w in hr_weekdays %}<div class="rcal-h {{ 'we' if loop.index0 >= 5 }}">{{ w }}</div>{% endfor %}
     {% for i in grid %}{% if i is none %}<div class="rcal-x"></div>{% else %}{% set d = days[i] %}{% set cn = closed.get(d.isoformat()) %}

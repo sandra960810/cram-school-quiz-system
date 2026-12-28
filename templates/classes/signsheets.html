@@ -7,8 +7,8 @@
 <div class="cx">
     <a class="cs-back" href="{{ url_for('cls.timetable') }}">‹ 課表</a>
     <div class="cx-head"><div><h1>{{ icon('printer') }} 實體簽到表</h1>
-        <div class="sub">選擇日期，列出當天有實體上課的課程。名單依選課與前 {{ 4 }} 次出席自動帶入（含舊系統學員），可先增刪再列印。</div></div></div>
-    <form class="cx-card cx-filter" method="get">
+        </div></div>
+    <form class="cx-filter" method="get">
         <a class="cx-btn sm" href="{{ url_for('cls.signsheets', day=prev.isoformat(), branch=branch) }}">‹ 前一天</a>
         <input type="date" name="day" value="{{ day.isoformat() }}" onchange="this.form.submit()">
         <a class="cx-btn sm" href="{{ url_for('cls.signsheets', day=next.isoformat(), branch=branch) }}">後一天 ›</a>
@@ -27,7 +27,7 @@
                 <td data-label="校區">{{ r.phys|join('、') }}</td>
                 <td data-label="名單">{{ r.n }} 人{% if r.saved %} <span class="cx-chip ok">已編輯</span>{% endif %}</td>
                 <td style="text-align:right;white-space:nowrap"><a class="cx-btn sm" href="{{ url_for('cls.sign_edit', course_id=r.co.id, day=day.isoformat()) }}">{{ icon('pencil') }} 編輯名單</a>
-                    <a class="cx-btn sm go" href="{{ url_for('cls.sign_print', course_id=r.co.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a></td></tr>
+                    <a class="cx-btn sm" href="{{ url_for('cls.sign_print', course_id=r.co.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a></td></tr>
             {% endfor %}</tbody>
         </table>
         {% else %}<div class="cx-empty">這一天沒有實體課程。</div>{% endif %}

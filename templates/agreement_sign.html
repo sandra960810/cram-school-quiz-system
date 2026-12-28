@@ -74,10 +74,9 @@
         <p class="mut">為保護個人資料，此連結不再顯示內容。如需副本，請登入學生帳號查看或洽櫃台。</p><p style="margin-top:14px"><a class="b" href="/login">學生登入</a></p></div>{% endif %}
 {% else %}
     <div class="box"><h2>{{ a.name }} 您好，請閱讀後填寫並簽名</h2>
-        <p>橘框處需要您填寫或簽名，可按下方「下一處」依序完成，最後按「確認送出」。</p>
+        <p>請填寫橘框處並簽名。</p>
         <p><b>{{ share }}</b></p>
         <label for="email"><b>電子郵件</b>（必填，即登入帳號）</label><input type="email" id="email" autocomplete="email" maxlength="120" value="{{ a.email }}">
-        <p class="mut" style="margin-top:6px">送出後於同一頁設定密碼，即完成註冊並開通。</p>
         <label class="ck"><input type="checkbox" id="minor"><span>學員未滿 18 歲（需由法定代理人一併填寫與簽名）</span></label></div>
     <div class="agr agr-sign" id="agr">{{ doc }}</div>
     <div class="box"><label class="ck" style="margin-top:0"><input type="checkbox" id="agree"><span>我已閱讀並了解以上內容，同意以電子方式簽署本協議書，其效力與紙本親筆簽名相同。</span></label></div>

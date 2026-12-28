@@ -12,8 +12,7 @@
                   border-radius: 14px; margin-bottom: 20px; box-shadow: var(--edge-hero); }
         .banner h1 { margin: 0 0 6px; font-size: 24px; }
         .banner p { margin: 0; line-height: 1.7; font-size: 14px; }
-        .lv { background: #fff; border-radius: 12px; padding: 20px 22px; box-shadow: var(--edge);
-              border-left: 3px solid var(--bar); margin-bottom: 16px; }
+        .lv { background: #fff; border-radius: 12px; padding: 20px 22px; box-shadow: var(--edge); margin-bottom: 16px; }
         .lv.off { opacity: .6; border-left-color: var(--line-strong); }
         .lv h2 { margin: 0 0 4px; font-size: 20px; color: var(--deep); }
         .lv .sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
@@ -46,10 +45,9 @@
     </div>
     <div class="banner">
         <h1>{{ icon('exam') }} 日檢模擬考</h1>
-        <p>比照正式日檢的題型與時間，每一級有多回可練習。一節一節作答，交卷立即看正解與中文解析。</p>
         <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='jlpt') }}">
             <span class="ai-cta-ic">{{ icon('target') }}</span>
-            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依您各科的答對率和不熟的字出題</span>
+            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b></span>
         </a>
     </div>
 
@@ -61,7 +59,7 @@
         {% elif not c.ready %}
             <div class="sub">題目準備中</div>
         {% else %}
-            <div class="sub">共 {{ c.rounds|length }} 回，每回 {{ c.rounds[0].sections|length }} 節，可分開考{% if c.hidden_rounds %}（另有 {{ c.hidden_rounds }} 回尚未開通）{% endif %}</div>
+            <div class="sub">共 {{ c.rounds|length }} 回{% if c.hidden_rounds %}（另有 {{ c.hidden_rounds }} 回尚未開通）{% endif %}</div>
             {% for r in c.rounds %}
             <details class="round"{% if r.open %} open{% endif %}>
                 <summary>第 {{ r.round }} 回
@@ -90,7 +88,7 @@
                     {% for p in r.estimate.parts %}
                     <span lang="ja">{{ p.name }}</span>：<b class="{{ 'ok' if p.ok else 'bad' }}">{{ p.score }}</b> / {{ p.full }}（門檻 {{ p.floor }}）{% if not loop.last %}<br>{% endif %}
                     {% endfor %}
-                    <div class="note">分數是依答對比例換算的推估。正式日檢用等化計分，實際分數會有出入，這只是模擬。</div>
+                    <div class="note">推估分數只是模擬，實際分數會有出入。</div>
                 </div>
                 {% endif %}
             </details>

@@ -15,7 +15,7 @@
   {% endfor %}
   </div></div>
 {% endfor %}
-<p class="muted">不上班的日期請留空。同一天分為兩段（例如上午與晚上）時，請點選「＋一段」。</p>
+<p class="muted">不上班的日期請留空。</p>
 </div>
 {% endmacro %}
 {# 這週＋下週的實際班表，標出請假（深色）、加班（藍色）、改班（橘色）、等審核（虛線）：days 由 staff_hr.two_weeks() 產生 #}
@@ -35,7 +35,7 @@
   </div>
 {% endfor %}
 </div>
-<p class="dw-key"><span><i class="k leave"></i>請假</span><span><i class="k ot"></i>加班</span><span><i class="k change"></i>單日改班</span><span><i class="k pend"></i>申請待審核</span><span><i class="k"></i>依固定班表</span>{% if edit_user %}<span class="dw-hint">點選任一日期即可直接修改</span>{% endif %}</p>
+<p class="dw-key"><span><i class="k leave"></i>請假</span><span><i class="k ot"></i>加班</span><span><i class="k change"></i>單日改班</span><span><i class="k pend"></i>申請待審核</span><span><i class="k"></i>依固定班表</span></p>
 {% endmacro %}
 {# 管理者點排班表方塊時跳出的修改視窗（頁面放一次）：送到 hr.manage_schedule_edit，改完回到原本那頁 #}
 {# 月份切換（日曆形式的班表上方）：cal＝{year, month, prev, next}，endpoint 與其餘參數由呼叫端給 #}
@@ -60,8 +60,8 @@
       <div class="wf-seg"><input type="time" name="s_d_0" step="300"> – <input type="time" name="e_d_0" step="300"></div>
       <div class="wf-seg" style="margin-top:6px"><input type="time" name="s_d_1" step="300"> – <input type="time" name="e_d_1" step="300"> <span class="muted">第二段</span></div>
     </div>
-    <p class="muted" id="de-ot" hidden>加班時數由系統計算：當日時數減去固定班表當日時數。</p>
-    <p class="muted" id="de-reset" hidden>撤銷當日的改班、加班或請假，恢復為固定班表（將保留紀錄）。</p>
+    <p class="muted" id="de-ot" hidden>加班時數＝當日時數－固定班表時數</p>
+    <p class="muted" id="de-reset" hidden>恢復為固定班表</p>
     <div id="de-reason"><label class="f">原因（可留空）</label><input type="text" name="reason" maxlength="300" placeholder="例如 主管指派加班"></div>
     <div class="de-btns"><button type="button" class="btn ghost de-x">取消</button><button class="btn">儲存並生效</button></div>
   </form>
