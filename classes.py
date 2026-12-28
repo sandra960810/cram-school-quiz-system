@@ -6480,11 +6480,11 @@ def campus_timetable(branch):
 STOP_NOTICE_DAYS = 14
 
 
-def stop_notices(student):
+def stop_notices(student, l=None):
     """學生端最上方的停課公告（2026-12-16 使用者要求「停課公告要放在學生端明顯的地方」）：
     接下來 STOP_NOTICE_DAYS 天內的全校停課（每位學生都看得到），以及自己選的課的單一課程停課。"""
     try:
-        l = learner_of_student(student)
+        l = l or learner_of_student(student)
         if not l:
             return []
         t = today()

@@ -648,6 +648,9 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   學員按傳送，`/line/webhook` 驗簽章後綁定並回覆（回覆不計則數）。擁有者在設定頁按「啟用」，程式先請 LINE 測試連得到本站才改 webhook；一個官方帳號只有一個 webhook，
   所以**其他訊息原封不動轉給原本的網址**（settings `line_forward`，舊系統 BrainBox），「停用並還原」會改回去。共用連結是 `/line/connect`。
   **還沒綁定的學生，主頁（選擇考試頁）科目上方顯示「綁定 LINE」**（同一天使用者要求，`needs_bind`），綁定後自動消失；解除綁定會再出現，示範帳號與尚未啟用綁定時不顯示，工作人員預覽只看得到、不能按。「LINE 登入」仍需要 LINE Login，之後拿到再填
+- **查詢選單**（2026-12-28 使用者要求「內建按鈕，可以在 LINE 上面看課表查堂數停課通知」）：聊天室下方的圖文選單「近期課表（7 天）、剩餘堂數、停課通知」，按了由 `/line/webhook` 收到 postback（`tlc:` 開頭，不轉給舊系統）直接回覆，不計則數；
+  綁兩位學員各回一則，尚未綁定的回綁定連結。擁有者在設定頁開啟／關閉（`menu_on`、`menu_off`，要先啟用傳訊息綁定），原本用 API 設定的選單記在 settings `line_menu_old`、關閉時還原；
+  官方帳號後台做的選單查不到，會被蓋過、關閉後自動恢復。圖片 `static/images/line_menu.png`（2500×843、1 MB 以內），改按鈕時圖與 `MENU` 順序要一致
 - 主動推播會算官方帳號的每月則數；群發請學員綁定也算，放圖文選單不算
 - 「全部開放」連按曾讓同一位學員重複建立開通申請（222 筆，`tools/dedupe_applications.py` 清掉），`sync_ai_application` 一次只處理一位、已開放時再按不重跑
 - 改完必跑 `python tools/check_line.py`（假的 LINE，不會真的傳）

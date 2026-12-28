@@ -11,6 +11,8 @@
 - access token 用 15 分鐘的 stateless token，不會讓其他系統正在用的長效 token 失效
 - 傳訊息綁定（2026-12-28：LINE Developers 在原工程師手上、拿不到 LINE Login）：學員把帶綁定碼的訊息傳給官方帳號，由 webhook 收到後綁定，
   只要 Messaging API 就能用。官方帳號只能設一個 webhook，所以其他訊息原封不動轉給原本的網址（舊系統），綁定碼不轉
+- 查詢選單（2026-12-28 使用者要求「內建按鈕，可以在 LINE 上面看課表、查堂數、停課通知」）：聊天室下方的圖文選單三個按鈕，
+  按了由 webhook 收到 postback 直接回覆（回覆不計則數），不轉給舊系統；原本的預設選單記下來，關閉時還原
 """
 import base64
 import csv
@@ -202,6 +204,13 @@ def bot_get(path):
     if code != 200:
         raise LineError(code, d.get('message', ''))
     return d
+
+
+def bot_call(method, url, body=None, kind='application/json'):
+    """不看回傳內容的呼叫（上傳選單圖片、設定與刪除選單）。"""
+    code, d = _http(method, url, dict({'Authorization': 'Bearer ' + bot_token()}, **({'Content-Type': kind} if body else {})), body)
+    if code != 200:
+        raise LineError(code, d.get('message', ''))
 
 
 def push(line_id, text, retry_key):
@@ -547,6 +556,157 @@ def _use_code(code, uid):
     return f"LINE 綁定完成。\n{l['name'] + ' 同學，' if l else ''}之後的上課、扣課與停課通知會傳到此 LINE。請保持本帳號為好友，封鎖後將無法收到通知。"
 
 
+# ---------------------------------------------------------------------------
+# 查詢選單（圖文選單）：課表、堂數、停課
+# ---------------------------------------------------------------------------
+
+MENU = [('week', '近期課表'), ('left', '剩餘堂數'), ('stop', '停課通知')]      # 順序和 static/images/line_menu.png 由左到右一致
+MENU_SIZE = (2500, 843)
+MENU_KEY = 'tlc:'            # postback 資料的開頭，舊系統的按鈕不會誤認
+MENU_DAYS = 7
+MAX_REPLY = 5                # LINE 一次最多回覆 5 則
+
+
+def _site():
+    import school_site
+    return (school_site.info().get('site_url') or '').strip().rstrip('/')
+
+
+def learners_of(line_id):
+    """這個 LINE 綁定的在學學員（家長可能綁兩個孩子）。"""
+    return K.q("SELECT DISTINCT l.* FROM learners l JOIN line_links k ON k.learner_id=l.id OR (k.student_id IS NOT NULL AND k.student_id=l.student_id) "
+               "WHERE k.line_id=? AND k.removed_at IS NULL AND l.status='active' ORDER BY l.id", (line_id,))
+
+
+def week_text(l):
+    t = K.today()
+    mine, closed, out = K.enrolled(l['id']), K.closures(t, t + timedelta(days=MENU_DAYS - 1)), []
+    if not mine:
+        return '目前沒有選課。'
+    c = K.conn()
+    try:
+        for i in range(MENU_DAYS):
+            d = t + timedelta(days=i)
+            rows = []
+            for co in sorted(mine, key=lambda x: x['start']):
+                if not K.runs_on(co, d):
+                    continue
+                room = (co.get('rooms') or {}).get(co['mode'], '')
+                note = ('停課' if d in closed or K.suspended(co['id'], d) else '請假' if K.on_leave(c, l['id'], d) else '')
+                rows.append(f"・{co['start']}–{co['end']} {co['name']}" + (f'【{note}】' if note else '') + f"\n　{co['mode']}{' ' + room if room else ''}")
+            if rows:
+                out.append(('今天 ' if i == 0 else '明天 ' if i == 1 else '') + _day(d) + '\n' + '\n'.join(rows))
+    finally:
+        c.close()
+    return '\n\n'.join(out) or f'{MENU_DAYS} 天內沒有課程。'
+
+
+def left_text(l):
+    out = []
+    for x in K.cards_of(l['id']):
+        if x['state'] not in ('on', 'makeup'):
+            continue
+        rows = [f"・{g['grp']}：剩餘 {max(g['left'], 0)} 堂（共 {g['total']} 堂）" for g in x['groups']] if x['has_pool'] else []
+        if x['unlimited_names']:
+            rows.append('・' + ('其他科目：' if rows else '') + '不限堂數')
+        if x['gift_cloud_left']:
+            rows.append(f"・贈送雲端課：剩餘 {x['gift_cloud_left']} 堂")
+        if x['stop_left'] is not None:
+            rows.append(f"・停課補課：剩餘 {max(x['stop_left'], 0)} 堂")
+        when = f"期限至 {x['end_date'].replace('-', '/')}" if x['end_date'] else '不限期'
+        if x['state'] == 'makeup':
+            when += '（已到期，仍可上課）' if x['hide_makeup'] else f"，可補課至 {x['makeup_until'].replace('-', '/')}"
+        out.append(f"{x['plan_name']}\n{when}\n" + '\n'.join(rows))
+    return '\n\n'.join(out) or '目前沒有有效方案，如有疑問請洽櫃台。'
+
+
+def stop_text(l):
+    rows = [_day(x['first']) + (f"～{_day(x['last'])}" if x['last'] != x['first'] else '') + '\n' + f"・{x['title']}（{x['text']}）" for x in K.stop_notices(None, l)]
+    return '\n\n'.join(rows) or f'接下來 {K.STOP_NOTICE_DAYS} 天沒有停課。'
+
+
+def answer(what, uid):
+    """按了選單按鈕要回覆的訊息（一位學員一則）。"""
+    rows = learners_of(uid)
+    if not rows:
+        return [f'此 LINE 尚未綁定學員，綁定後即可查詢課表、堂數與停課。\n綁定請點：{_site()}/line/connect']
+    fn = dict(week=week_text, left=left_text, stop=stop_text)[what]
+    out = [f"【{dict(MENU)[what]}】{l['name']}\n\n{fn(l)}"[:4900] for l in rows[:MAX_REPLY]]
+    if K.is_open() and len(rows) == 1 and rows[0]['student_id']:
+        out[0] += f"\n\n詳細內容：{_site()}/classes/{rows[0]['student_id']}" + ('/profile' if what == 'left' else '')
+    return out
+
+
+def _menu_body():
+    w, h = MENU_SIZE
+    n = len(MENU)
+    xs = [round(w * i / n) for i in range(n + 1)]
+    return dict(size=dict(width=w, height=h), selected=True, name='官網查詢選單', chatBarText='查詢選單',
+                areas=[dict(bounds=dict(x=xs[i], y=0, width=xs[i + 1] - xs[i], height=h),
+                            action=dict(type='postback', data=MENU_KEY + k, displayText=nm)) for i, (k, nm) in enumerate(MENU)])
+
+
+def menu_now():
+    """目前對所有好友顯示的選單代號（只查得到用 API 設定的；在官方帳號後台做的查不到）。"""
+    try:
+        return bot_get('/v2/bot/user/all/richmenu').get('richMenuId', '')
+    except LineError as e:
+        if e.code == 404:
+            return ''
+        raise
+
+
+def menu_info():
+    """設定頁用：{on, other}，other 是別的系統設定的選單名稱與按鈕。"""
+    now = menu_now()
+    ours = _setting('line_menu')
+    other = None
+    if now and now != ours:
+        m = bot_get('/v2/bot/richmenu/' + now)
+        other = dict(name=m.get('name', ''), items=[(a.get('action') or {}).get('label') or (a.get('action') or {}).get('displayText') or (a.get('action') or {}).get('text')
+                                                   or (a.get('action') or {}).get('uri') or '按鈕' for a in m.get('areas', [])])
+    return dict(on=bool(ours and now == ours), other=other)
+
+
+def menu_on():
+    """建立選單、上傳圖片、設成預設。中途失敗就刪掉新建的，原本的選單不動。"""
+    now, ours = menu_now(), _setting('line_menu')
+    with open(os.path.join(K._['app'].static_folder, 'images', 'line_menu.png'), 'rb') as f:
+        img = f.read()
+    new = bot_send('POST', '/v2/bot/richmenu', _menu_body())['richMenuId']
+    try:
+        bot_call('POST', f'https://api-data.line.me/v2/bot/richmenu/{new}/content', img, 'image/png')
+        bot_call('POST', f'{API}/v2/bot/user/all/richmenu/{new}')
+    except LineError:
+        _menu_delete(new)
+        raise
+    _save_settings(line_menu=new, line_menu_old=_setting('line_menu_old') if now and now == ours else now)
+    if ours:
+        _menu_delete(ours)
+
+
+def menu_off():
+    """還原成原本的選單；原本沒有就取消預設。"""
+    ours, old = _setting('line_menu'), _setting('line_menu_old')
+    if ours and menu_now() == ours:
+        try:
+            bot_call(*(('POST', f'{API}/v2/bot/user/all/richmenu/{old}') if old else ('DELETE', f'{API}/v2/bot/user/all/richmenu')))
+        except LineError as e:
+            if not old or e.code not in (400, 404):
+                raise
+            bot_call('DELETE', f'{API}/v2/bot/user/all/richmenu')      # 原本的選單已被刪除
+    if ours:
+        _menu_delete(ours)
+    _save_settings(line_menu='', line_menu_old='')
+
+
+def _menu_delete(mid):
+    try:
+        bot_call('DELETE', f'{API}/v2/bot/richmenu/{mid}')
+    except LineError as e:
+        K._['app'].logger.warning('LINE 舊選單未刪除：%s %s', e.code, e.message)
+
+
 def _relay(url, raw, headers):
     """轉給舊系統（檢查程式會換掉它）。回 HTTP 狀態碼，連不上是 0。"""
     try:
@@ -570,11 +730,14 @@ def _forward(url, raw, headers):
 def _handle(mine):
     for token, uid, code in mine:
         try:
-            text = _use_code(code, uid)
-            if text and token:
-                bot_send('POST', '/v2/bot/message/reply', dict(replyToken=token, messages=[dict(type='text', text=text)]))
+            if code.startswith(MENU_KEY):
+                texts = answer(code[len(MENU_KEY):], uid)
+            else:
+                texts = [x for x in [_use_code(code, uid)] if x]
+            if texts and token:
+                bot_send('POST', '/v2/bot/message/reply', dict(replyToken=token, messages=[dict(type='text', text=x) for x in texts]))
         except Exception as e:      # noqa: BLE001 一則出錯不影響其他則
-            K._['app'].logger.warning('LINE 傳訊息綁定出錯：%r', e)
+            K._['app'].logger.warning('LINE 訊息處理出錯：%r', e)
 
 
 @pub.route('/line/webhook', methods=['POST'])
@@ -593,8 +756,12 @@ def webhook():
     for e in events:
         src, msg = e.get('source') or {}, e.get('message') or {}
         m = CODE_RE.search(msg.get('text') or '') if e.get('type') == 'message' and msg.get('type') == 'text' and src.get('type') == 'user' else None
+        data = str((e.get('postback') or {}).get('data') or '') if e.get('type') == 'postback' else ''
         if m and UID.match(src.get('userId') or ''):
             mine.append((e.get('replyToken'), src['userId'], m.group(1)))
+        elif data.startswith(MENU_KEY):      # 本站的查詢選單，不轉給舊系統
+            if data[len(MENU_KEY):] in dict(MENU) and src.get('type') == 'user' and UID.match(src.get('userId') or ''):
+                mine.append((e.get('replyToken'), src['userId'], data))
         else:
             other = True
     # LINE 要求盡快回應，處理與轉送都放到背景
@@ -641,6 +808,8 @@ def hook_on():
 
 def hook_off():
     """還原成原本的網址。"""
+    if _setting('line_menu'):      # 按鈕要靠 webhook 才會回覆
+        menu_off()
     old = _setting('line_forward')
     if old and hook_info()[0] == hook_url():
         bot_send('PUT', '/v2/bot/channel/webhook/endpoint', dict(endpoint=old))
@@ -895,6 +1064,16 @@ def line_page():
                 admin.log_action('LINE：' + ('啟用' if act == 'hook_on' else '停用') + '傳訊息綁定', '')
             except LineError as e:
                 flash(f"未能完成，LINE 回應 {e.code or '無法連線'} {e.message}".strip(), 'warn')
+        elif act in ('menu_on', 'menu_off'):
+            if not hook_ready():
+                flash('請先啟用傳訊息綁定', 'warn')
+                return here
+            try:
+                menu_on() if act == 'menu_on' else menu_off()
+                flash('已開啟查詢選單，好友重新開啟聊天室後即可看到' if act == 'menu_on' else '已關閉查詢選單，並還原為原本的選單', 'ok')
+                admin.log_action('LINE：' + ('開啟' if act == 'menu_on' else '關閉') + '查詢選單', '')
+            except LineError as e:
+                flash(f"未能完成，LINE 回應 {e.code or '無法連線'} {e.message}".strip(), 'warn')
         elif act == 'switch':
             kind = request.form.get('kind')
             if kind not in dict((k, 1) for k, _n, _d in KINDS):
@@ -925,7 +1104,7 @@ def line_page():
         if not preview:
             return here
     cfg = config()
-    info = hook = None
+    info = hook = menu = None
     if own and bot_ready(cfg):
         try:
             b, qt, used = bot_get('/v2/bot/info'), bot_get('/v2/bot/message/quota'), bot_get('/v2/bot/message/quota/consumption')
@@ -933,6 +1112,7 @@ def line_page():
                         used=used.get('totalUsage', 0))
             ep, active = hook_info()
             hook = dict(ours=ep == hook_url(), active=active, forward=_setting('line_forward') if ep == hook_url() else ep)
+            menu = menu_info()
         except LineError as e:
             info = dict(error=f"LINE 回應 {e.code or '無法連線'} {e.message}".strip())
     n = K.q1("SELECT COUNT(*) n FROM learners WHERE status='active' AND created_by<>?", (K.TEST_BY,))['n']
@@ -941,7 +1121,7 @@ def line_page():
     box = [r for r in K.q('SELECT o.*, l.name, l.branch FROM line_outbox o JOIN learners l ON l.id=o.learner_id ORDER BY o.id DESC LIMIT 100') if K.branch_ok(r['branch'])]
     return render_template('classes/line.html', own=own, cfg=cfg, info=info, kinds=[(k, nm, d, switch(k)) for k, nm, d in KINDS], n=n, linked=linked,
                            box=box, kind_names=KIND_NAMES, status=STATUS, preview=preview, callback=_callback(), login_url=_callback().replace('/line/callback', '/line/login'), bot_ready=bot_ready(cfg), login_ready=login_ready(cfg),
-                           hook=hook, hook_ready=hook_ready(cfg), connect_url=_callback().replace('/line/callback', '/line/connect'))
+                           hook=hook, menu=menu, hook_ready=hook_ready(cfg), connect_url=_callback().replace('/line/callback', '/line/connect'))
 
 
 @K.bp.route('/admin/classes/learner/<int:lid>/line', methods=['POST'], endpoint='line_learner')
