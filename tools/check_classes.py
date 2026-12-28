@@ -2856,6 +2856,36 @@ while True:
     _pg += 1
 check(len(_seen) == 320 and _pg == 4 and '符合 320 位' in _h, '學員超過 300 位時列表分頁，每一位都列得到')
 
+print('學員列表的方案欄一個語言一行')
+with classes.Tx() as _c:
+    _pl_l = _c.execute("INSERT INTO learners (name, branch, status, created_at) VALUES ('方案精簡學員', '中壢站前校', 'active', '2026-12-28')").lastrowid
+
+    def _pcard(grp, name, end, off=0):
+        k = _c.execute("INSERT INTO cards (learner_id, plan_name, start_date, end_date, active, makeup_off) VALUES (?,?,'2026-01-01',?,1,?)", (_pl_l, name, end, off)).lastrowid
+        _c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,(SELECT id FROM subjects WHERE grp=? ORDER BY id LIMIT 1),10,0)', (k, grp))
+    for _n in range(1, 7):
+        _pcard('韓文', f'韓文測試{_n}級', '2099-03-03')
+    _pcard('日文', '日文測試N5', '2099-05-05')
+    _pcard('日文', '日文測試N4', '2099-04-04')
+    _pcard('英文', '英文測試單一方案', '2099-06-06')
+
+
+def _plan_cell():
+    h = body(boss.get('/admin/classes/learners?q=方案精簡學員'))
+    cell = re.search(r'<td data-label="方案">(.*?)</td>', h, re.S).group(1)
+    return cell, ' '.join(re.sub(r'<[^>]+>', ' ', cell).split())
+
+
+_cell, _txt = _plan_cell()
+check(_txt == '英文測試單一方案 至 2099-06-06 日文 2 項 最近至 2099-04-04 韓文 6 項 至 2099-03-03', f'每個語言一行，只有一項時寫方案名稱，到期日不同標最近的：{_txt}')
+check('title="韓文測試1級 至 2099-03-03' in _cell, '滑鼠提示看得到全部方案')
+_yday = (classes.today() - timedelta(days=1)).isoformat()
+with classes.Tx() as _c:
+    _c.execute("UPDATE cards SET end_date=?, makeup_end='2099-01-01' WHERE learner_id=? AND plan_name IN ('日文測試N5', '英文測試單一方案')", (_yday, _pl_l))
+    _c.execute("UPDATE cards SET end_date=?, makeup_end='2099-02-02' WHERE learner_id=? AND plan_name LIKE '韓文%'", (_yday, _pl_l))
+_txt = _plan_cell()[1]
+check(_txt == '英文測試單一方案 補課期間・至 2099-01-01 日文 2 項 至 2099-04-04 1 項已過結束日 韓文 6 項 補課期間・至 2099-02-02', f'已過結束日與補課期間照樣標示：{_txt}')
+
 print('舊系統的雲端堂數搬成雲端專用堂數（tools/import_cloud_lessons.py）')
 import import_cloud_lessons as icl  # noqa: E402
 with classes.Tx() as c:
