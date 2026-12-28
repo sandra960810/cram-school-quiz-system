@@ -12,6 +12,7 @@
 .ln-form label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
 .ln-form input { width: 100%; }
 .ln-url { overflow-wrap: anywhere; user-select: all; }
+.ln-menu { display: block; width: 100%; max-width: 480px; height: auto; margin-bottom: 8px; }
 .ln-msg { white-space: pre-line; }
 @media (max-width: 640px) { .ln-form { grid-template-columns: 1fr; } }
 </style>{% endblock %}
@@ -60,6 +61,16 @@
         {% if hook.forward %}<p class="cx-muted">{{ '其他訊息會繼續轉送至' if hook_ready and hook.ours else '目前的 Webhook，啟用後其他訊息會繼續轉送至' }}：<span class="ln-url">{{ hook.forward }}</span></p>{% endif %}
         <form method="post">{{ m.csrf() }}{% if not (hook_ready and hook.ours) %}<button class="cx-btn dark" name="action" value="hook_on" onclick="return confirm('官方帳號的 Webhook 會改接本站，其他訊息繼續轉送至原本的系統，確定啟用？')">{{ '重新接通' if hook_ready else '啟用' }}</button>{% endif %}
             {% if hook_ready %}<button class="cx-btn" name="action" value="hook_off" onclick="return confirm('停用後學員無法再綁定，Webhook 會還原為原本的網址，確定停用？')">停用並還原</button>{% endif %}</form>
+    </div>{% endif %}
+
+    {% if menu and hook_ready %}
+    <div class="cx-card" id="menu">
+        <h2>{{ icon('list') }} 查詢選單 <span class="cx-chip {{ 'ok' if menu.on }}">{{ '已開啟' if menu.on else '關閉' }}</span></h2>
+        <img class="ln-menu" src="{{ url_for('static', filename='images/line_menu.png') }}" alt="選單按鈕：近期課表、剩餘堂數、停課通知" width="2500" height="843">
+        <p class="cx-muted">顯示在官方帳號聊天室下方，已綁定的學員按下即回覆，不計訊息則數；尚未綁定的會收到綁定連結。</p>
+        {% if menu.other %}<p>目前使用其他系統的選單「{{ menu.other.name }}」（{{ menu.other['items']|join('、') }}），開啟後會被取代，關閉時還原。</p>{% endif %}
+        <form method="post">{{ m.csrf() }}{% if menu.on %}<button class="cx-btn" name="action" value="menu_off" onclick="return confirm('關閉後會還原為原本的選單，確定關閉？')">關閉選單</button>
+            {% else %}<button class="cx-btn dark" name="action" value="menu_on" onclick="return confirm('所有好友的聊天室都會顯示此選單，確定開啟？')">開啟選單</button>{% endif %}</form>
     </div>{% endif %}
 
     {% if bot_ready %}

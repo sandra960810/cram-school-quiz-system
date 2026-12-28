@@ -71,12 +71,12 @@ def body(r):
 
 # 假的 LINE：記下推播、依設定回應
 sent, mode = [], dict(push=200, msg='', friends=set(), me=None, tokens=0)
-replies = []
+replies, packs, menus = [], [], {}      # menus：官方帳號的圖文選單
 SECRET, SECRET2 = 'a' * 32, 'b' * 32
 
 
 def fake(method, url, headers=None, data=None):
-    form = dict(urllib.parse.parse_qsl(data.decode())) if data and b'{' not in data[:1] else {}
+    form = dict(urllib.parse.parse_qsl(data.decode())) if data and data[:1] not in (b'{', b'\x89') else {}
     if url.endswith('/oauth2/v3/token'):
         mode['tokens'] += 1
         return (200, dict(access_token='T', expires_in=900)) if form['client_secret'] == SECRET else (400, dict(error_description='invalid client'))
@@ -96,7 +96,25 @@ def fake(method, url, headers=None, data=None):
         return 200, dict(success=mode.get('reach', True), statusCode=200, reason='OK')
     if url.endswith('/message/reply'):
         replies.append(json.loads(data)['messages'][0]['text'])
+        packs.append([x['text'] for x in json.loads(data)['messages']])
         return 200, {}
+    if '/richmenu' in url:
+        mid = url.rsplit('/', 1)[1]
+        if url.endswith('/v2/bot/richmenu') and method == 'POST':
+            mode['made'] = mode.get('made', 0) + 1
+            menus[f"m{mode['made']}"] = json.loads(data)
+            return 200, dict(richMenuId=f"m{mode['made']}")
+        if url.startswith('https://api-data.line.me/'):
+            check(data[:4] == b'\x89PNG' and len(data) < 1000000 and headers['Content-Type'] == 'image/png', '選單圖片是 1 MB 以內的 PNG')
+            return (200, {}) if mode.get('img', True) else (400, dict(message='bad image'))
+        if '/user/all/richmenu' in url:
+            if method == 'GET':
+                return (200, dict(richMenuId=mode['menu'])) if mode.get('menu') else (404, {})
+            mode['menu'] = '' if method == 'DELETE' else mid
+            return 200, {}
+        if method == 'DELETE':
+            return (200, {}) if menus.pop(mid, None) else (404, {})
+        return (200, menus[mid]) if mid in menus else (404, {})
     if url.endswith('/v2/bot/info'):
         return 200, dict(displayName='驅勢測試', basicId='@test')
     if url.endswith('/quota'):
@@ -453,7 +471,60 @@ hook(msg)
 check('class="report-box rb-row line-row"' not in body(g.get(HOME)), '綁定後主頁自動消失')
 check(N.links_of(lid[1])[0]['line_id'] == U[8], '共用連結綁定成功；一個 LINE 可綁多位學員')
 check('/line/connect' in body(amy.get(P)), '工作人員看得到共用綁定連結')
+
+print('查詢選單')
+
+
+def press_menu(data, uid=U[8]):
+    packs.clear()
+    raw = json.dumps(dict(events=[dict(type='postback', replyToken='r', source=dict(type='user', userId=uid), postback=dict(data=data))])).encode()
+    app.test_client().post('/line/webhook', data=raw, headers={'X-Line-Signature': base64.b64encode(hmac.new(SECRET.encode(), raw, hashlib.sha256).digest()).decode()})
+    return packs[-1] if packs else []
+
+
+menus['old'] = dict(name='舊選單', areas=[dict(action=dict(type='uri', label='官網', uri='https://x'))])
+mode['menu'] = 'old'
+t = body(boss.get(P))
+check('id="menu"' in t and '舊選單' in t and '官網' in t, '後台列出目前其他系統的選單')
+check(amy.post(P, data=dict(csrf='tok-amy', action='menu_on')).status_code == 403 and mode['menu'] == 'old', '只有擁有者能開啟')
+mode['img'] = False
+boss.post(P, data=dict(csrf='tok-boss', action='menu_on'))
+check(mode['menu'] == 'old' and list(menus) == ['old'], '圖片上傳失敗：原本的選單不動、不留下半成品')
+mode['img'] = True
+for _i in range(2):
+    boss.post(P, data=dict(csrf='tok-boss', action='menu_on'))
+check(mode['menu'] not in ('', 'old') and len(menus) == 2 and N._setting('line_menu_old') == 'old', '開啟後換成查詢選單；重複按不多留、仍記得原本的')
+mm = menus[mode['menu']]
+check(sum(a['bounds']['width'] for a in mm['areas']) == 2500 and [a['action']['data'] for a in mm['areas']] == ['tlc:week', 'tlc:left', 'tlc:stop'], '三個按鈕剛好佔滿整張圖')
+check('已開啟' in body(boss.get(P)), '後台顯示已開啟')
+n0 = len(relayed)
+r = press_menu('tlc:week', U[9])
+check(len(r) == 1 and '尚未綁定' in r[0] and '/line/connect' in r[0], '尚未綁定的回綁定連結')
+r = press_menu('tlc:week')
+check(len(r) == 2 and '學員1' in r[0] and '學員3' in r[1] and '目前沒有選課' in r[1], '綁兩位學員：各回一則')
+check('19:00–20:30' in r[0] and '明天' in r[0] and '線上' in r[0], '近期課表列出日期、時間、上課方式')
+have = K.cards_of(lid[1])[0]['groups'][0]['left']
+r = press_menu('tlc:left')
+check('測試方案' in r[0] and f'剩餘 {have} 堂' in r[0] and '期限至' in r[0], '剩餘堂數和系統一致，並列出期限')
+co = next(x for x in K.enrolled(lid[1]) if K.runs_on(x, tomorrow))
+with K.Tx() as c:
+    c.execute('DELETE FROM suspensions')
+check('沒有停課' in press_menu('tlc:stop')[0], '沒有停課時說明清楚')
+with K.Tx() as c:
+    c.execute('INSERT INTO suspensions (course_id, day, reason, at) VALUES (?,?,?,?)', (co['id'], tomorrow.isoformat(), '老師請假', K.now_str()))
+r = press_menu('tlc:stop')
+check(co['name'] in r[0] and '老師請假' in r[0], '停課通知列出課名與原因')
+check('【停課】' in press_menu('tlc:week')[0], '課表上停課的那堂標出停課')
+check(len(relayed) == n0, '選單按鈕不轉給舊系統')
+check(not press_menu('tlc:xxx') and len(relayed) == n0, '不認得的按鈕不回覆')
+press_menu('action=booking')
+check(len(relayed) == n0 + 1, '舊系統的按鈕照樣轉過去')
+boss.post(P, data=dict(csrf='tok-boss', action='menu_off'))
+check(mode['menu'] == 'old' and list(menus) == ['old'], '關閉後還原成原本的選單')
+mode['menu'] = ''
+boss.post(P, data=dict(csrf='tok-boss', action='menu_on'))
 boss.post(P, data=dict(csrf='tok-boss', action='hook_off'))
+check(mode['menu'] == '' and list(menus) == ['old'], '停用傳訊息綁定時一併關閉選單')
 check(mode['hook'] == OLD and not N.hook_ready(), '停用時還原成原本的網址')
 with K.Tx() as c:
     c.execute('UPDATE line_links SET removed_at=?', (K.now_str(),))
