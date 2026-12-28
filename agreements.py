@@ -1650,7 +1650,7 @@ def ai_open(aid, force=False):
             if changed:
                 log(c, a['learner_id'], 'AI學習系統', f"依協議書「{a['title']}」自動開通：{names}", by=by)
     if changed:
-        admin.log_action(f'協議書簽署後自動開通 AI學習系統：{names}（待管理者檢查）', f'學生#{st.id}')
+        admin.log_action(f'協議書簽署後自動開通 AI學習系統：{names}', f'學生#{st.id}')
     return 'ok', (f'AI學習系統已依協議書開通：{names}' if changed else 'AI學習系統已有協議書上的開通內容')
 
 

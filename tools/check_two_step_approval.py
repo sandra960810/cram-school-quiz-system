@@ -26,6 +26,17 @@ if os.path.exists(src):
     shutil.copy(src, os.path.join(tmp, 'quiz.db'))
 os.environ['QUIZ_DB_URI'] = 'sqlite:///' + os.path.join(tmp, 'quiz.db').replace('\\', '/')
 
+import classes  # noqa: E402
+_real_register = classes.register
+
+
+def _register(app, db, deps):     # 在 app 匯入時就把排課選課的資料庫換到暫存資料夾
+    classes.db_path = lambda: os.path.join(tmp, 'classes.db')
+    _real_register(app, db, deps)
+
+
+classes.register = _register
+
 import app as site  # noqa: E402
 import admin  # noqa: E402
 import school_site  # noqa: E402
@@ -59,6 +70,7 @@ def user(role, name):
 
 with open(admin_file, 'w', encoding='utf-8') as f:
     json.dump({'users': {'boss': dict(user('admin', '主管'), owner=True), 'amy': user('staff', '桃園Amy'),
+                         'vera': user('viewer', '唯讀Vera'),
                          'bella': dict(user('staff', '新竹Bella'), campus='新竹')}}, f)
 
 with app.app_context():
@@ -74,7 +86,7 @@ with app.app_context():
 def client_as(username):
     c = app.test_client()
     with c.session_transaction() as s:
-        s['admin'], s['admin_user'], s['admin_at'], s['admin_csrf'] = 'v-' + ('admin' if username == 'boss' else 'staff'), username, time.time(), 'tok'
+        s['admin'], s['admin_user'], s['admin_at'], s['admin_csrf'] = 'v-' + {'boss': 'admin', 'vera': 'viewer'}.get(username, 'staff'), username, time.time(), 'tok'
         s['admin_csrf'] = 'tok'
     return c
 
@@ -122,16 +134,33 @@ check(lg.get(f'/dashboard/{sid}/toeic').status_code == 200 and lg.get(f'/vocab-q
       '還沒檢查前 AI學習系統的功能就能用')
 
 print('列表分頁')
-html = amy.get('/admin/students?tab=review').get_data(as_text=True)
+html = boss.get('/admin/students?tab=review').get_data(as_text=True)
 check('兩階段檢查' in html and '待檢查' in html and '待管理者核准' not in html, '「待檢查」分頁列出這位學生')
 check('兩階段檢查' in amy.get('/admin/students?tab=active').get_data(as_text=True), '「已開通」分頁也有')
 check('兩階段檢查' not in amy.get('/admin/students?tab=pending').get_data(as_text=True), '不再出現在「待校區設定」')
 check('學生開通待檢查' in boss.get('/admin/').get_data(as_text=True), '管理者的後台首頁提醒待檢查')
 check('學生開通待檢查' not in amy.get('/admin/').get_data(as_text=True), '工作人員首頁不顯示待檢查（不是他們要做的）')
 
+
+print('只有管理者看得到待檢查')
+PAGES = ('/admin/students?tab=review', '/admin/students?tab=active', '/admin/classes/approvals?tab=review', '/admin/classes/learners',
+         f'/admin/students/{sid}', '/admin/')
+WORDS = ('待檢查', '管理者檢查', '檢查無誤')
+classes.set_staff_open(True)
+for who_, c in (('工作人員', amy), ('唯讀人員', client_as('vera'))):
+    for u in PAGES:
+        r = c.get(u)
+        h = r.get_data(as_text=True)
+        check(r.status_code == 200 and not any(w in h for w in WORDS), f'{who_}開 {u.replace(str(sid), "學生")} 看不到待檢查')
+    check('兩階段檢查' not in c.get('/admin/students?tab=review').get_data(as_text=True)
+          and '兩階段檢查' not in c.get('/admin/classes/approvals?tab=review').get_data(as_text=True), f'{who_}直接輸入網址也看不到名單')
+h = boss.get('/admin/classes/approvals?tab=review').get_data(as_text=True)
+check('兩階段檢查' in h and '待檢查' in h, '管理者在學員審核開通看得到待檢查名單')
+check('待檢查' in boss.get('/admin/classes/learners').get_data(as_text=True), '管理者在學員列表看得到待檢查件數')
+
 print('管理者檢查')
 html = amy.get(f'/admin/students/{sid}').get_data(as_text=True)
-check('value="checked"' not in html and '學生已可登入使用' in html, '工作人員看不到「檢查無誤」按鈕')
+check('value="checked"' not in html and '核對報名方案' not in html, '工作人員看不到「檢查無誤」按鈕')
 check(amy.post(f'/admin/students/{sid}', data=form('checked')).status_code == 403 and student().check_state == 'todo',
       '工作人員直接送「檢查無誤」被擋下（403）')
 html = boss.get(f'/admin/students/{sid}').get_data(as_text=True)
@@ -151,8 +180,12 @@ s = student()
 check(s.status == 'active' and s.check_state == 'fix' and '報名的是多益' in (s.staff_note or ''), '請校區修正：學生仍是已開通、原因寫進備註')
 check(lg.get(f'/dashboard/{sid}').status_code == 200, '等待修正時學生照樣可以用')
 check('學生開通待校區修正' in amy.get('/admin/').get_data(as_text=True), '工作人員的後台首頁提醒待修正')
+h = amy.get('/admin/classes/approvals?tab=review').get_data(as_text=True)
+check('兩階段檢查' in h and '待校區修正' in h and '待檢查' not in h, '退給校區修正的，工作人員在「待校區修正」看得到')
+check('請修正開通內容' in amy.get(f'/admin/students/{sid}').get_data(as_text=True), '審核頁提醒工作人員修正')
 amy.post(f'/admin/students/{sid}', data=form('save'))
 check(student().check_state == 'todo', '校區修正存檔後回到待檢查')
+check('兩階段檢查' not in amy.get('/admin/classes/approvals?tab=review').get_data(as_text=True), '修正後工作人員就看不到了')
 boss.post(f'/admin/students/{sid}', data=form('checked'))
 s = student()
 check(s.status == 'active' and s.check_state == 'ok' and 'boss' in (s.checked_by or ''), '管理者按「檢查無誤」：結案並記下是誰')
@@ -160,6 +193,10 @@ check(any('檢查無誤' in a for a, _t in logged), '檢查寫進操作紀錄')
 check(f'/admin/students/{sid}"' not in boss.get('/admin/students?tab=review').get_data(as_text=True), '檢查完不再出現在「待檢查」')
 amy.post(f'/admin/students/{sid}', data=form('save'))
 check(student().check_state == 'ok', '檢查完之後的一般修改不會重新列入')
+
+h = amy.get(f'/admin/students/{sid}').get_data(as_text=True)
+check('檢查無誤' not in h, '檢查完之後工作人員的審核頁也不顯示檢查紀錄')
+check('檢查無誤' in boss.get(f'/admin/students/{sid}').get_data(as_text=True), '管理者看得到檢查紀錄')
 
 print('諮詢表單：校區必填')
 
