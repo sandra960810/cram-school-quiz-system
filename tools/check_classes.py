@@ -2872,6 +2872,19 @@ _af['users']['amy'].pop('student_campuses')
 json.dump(_af, open(admin_file, 'w', encoding='utf-8'))
 check(boss.get(f"/admin/classes/learner/{_o1['id']}").status_code == 200 and boss.get(f'/admin/classes/learner/{_o2id}').status_code == 200, '搬來的學員頁打得開')
 
+# 學員列表篩選來源系統
+with classes.Tx() as c:
+    for _n, _o in (('來源甲', ''), ('來源乙', 'BrainBox'), ('來源丙', '最舊系統'), ('來源丁', 'BrainBox＋最舊系統')):
+        c.execute("INSERT INTO learners (name, branch, status, origin, created_at) VALUES (?, '中壢站前校', 'active', ?, '2026-12-28')", (_n, _o))
+def _by_origin(**kw):
+    return set(re.findall('來源[甲乙丙丁]', body(boss.get('/admin/classes/learners', query_string=dict(q='來源', **kw)))))
+check(_by_origin() == {'來源甲', '來源乙', '來源丙', '來源丁'}, '沒選來源系統：全部都列')
+check(_by_origin(origin='new') == {'來源甲'}, '篩選新系統：只列沒有來源的學員')
+check(_by_origin(origin='BrainBox') == {'來源乙', '來源丁'} and _by_origin(origin='最舊系統') == {'來源丙', '來源丁'}, '篩選舊系統、最舊系統：合併成一人的兩邊都列')
+check(_by_origin(origin='最舊系統', branch='台北站前校') == set() and _by_origin(origin='最舊系統', branch='中壢站前校') == {'來源丙', '來源丁'}, '來源系統可以和校區一起篩')
+_h = body(boss.get('/admin/classes/learners', query_string=dict(q='分頁')))
+check('origin=new' in body(boss.get('/admin/classes/learners', query_string=dict(q='分頁', origin='new'))) and '舊系統（BrainBox）' in _h, '換頁保留來源系統，選單列出實際有的來源')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not failures else f'{len(failures)} 項失敗：' + '；'.join(failures))

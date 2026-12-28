@@ -275,7 +275,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
     form.cx-filter > * { min-width: 0; width: 100%; }
     form.cx-filter select, form.cx-filter input { min-width: 0 !important; width: 100%; }
     form.cx-filter input[type=search], form.cx-filter > button, form.cx-filter > .cx-btn { grid-column: 1 / -1; justify-content: center; }
-    form.cx-filter select[name=course], form.cx-filter select[name=kind] { grid-column: 1 / -1; }
+    form.cx-filter select[name=course], form.cx-filter select[name=kind], form.cx-filter select[name=origin] { grid-column: 1 / -1; }
     form.cx-filter label input { display: block; width: 100% !important; box-sizing: border-box; }
     .cx-daynav { width: 100%; }
     .cx-daynav .d { flex: 1; min-width: 0; }
