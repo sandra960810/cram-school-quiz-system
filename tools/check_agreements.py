@@ -260,8 +260,9 @@ check(amy.get(T).status_code == 200 and ro.get(P + '/9999').status_code == 404, 
 r = amy.post(T, data=dict(csrf='tok', payload=json.dumps(dict(rev=t['updated_at'], name='新名稱', body=t['body'].replace('非常開心', '範本改過')))))
 check(r.json['ok'] and '範本改過' in classes.q1('SELECT body FROM agr_templates')['body'] and '範本改過' not in row(i3)['body'], '改範本不影響已建立的協議書')
 check(amy.post(T, data=dict(csrf='tok', payload=json.dumps(dict(rev='x', name='a', body=t['body'])))).status_code == 409, '範本被別人改過會提醒')
+n_t = classes.q1('SELECT COUNT(*) n FROM agr_templates')['n']
 amy.post(T, data=dict(csrf='tok', action='copy'))
-check(classes.q1('SELECT COUNT(*) n FROM agr_templates')['n'] == 3, '可複製成其他校區的範本')
+check(classes.q1('SELECT COUNT(*) n FROM agr_templates')['n'] == n_t + 1, '可複製成其他校區的範本')
 amy.post(lp + '/agreement-file', data=dict(csrf='tok', delete=fl[0]['id']))
 check(not os.path.exists(os.path.join(tmp, fl[0]['file'])) and me.get(MF).status_code == 404, '刪除權益書檔案')
 
@@ -1370,6 +1371,25 @@ r = amy.post(f"{P}/template/{th['id']}", data=dict(csrf='tok', action='copy'))
 tc = classes.q1('SELECT * FROM agr_templates ORDER BY id DESC')
 r = amy.post(f"{P}/template/{tc['id']}", data=dict(csrf='tok', payload=json.dumps(dict(rev=tc['updated_at'], name='桃園版', body=tc['body'], campus='桃園'))))
 check(tc['campus'] == '' and r.json['ok'] and classes.q1('SELECT campus FROM agr_templates WHERE id=?', (tc['id'],))['campus'] == '桃園', '其他校區：複製範本後設定適用校區')
+
+print('桃園、中壢、南崁分校版（只有最後一頁的退費規定與乙方資料不同）')
+txt = lambda b: re.sub(r'\s+', '', re.sub(r'<[^>]+>', '', b))
+for cam, x in ag.CITY_SHEETS.items():
+    tt = classes.q1('SELECT * FROM agr_templates WHERE campus=? ORDER BY id', (cam,))
+    a_, b_ = t0['body'], tt['body']
+    la, lb = pg(a_)[-1].split('</p>'), pg(b_)[-1].split('</p>')
+    diff = [txt(v) for u, v in zip(la, lb) if u != v]
+    check(tt['name'] == x['name'] and len(pg(b_)) == len(pg(a_)) and ag.clean(b_) == b_ and ag.fields_of(a_) == ag.fields_of(b_) and not re.search('館前|[臺台]北', b_), f'{cam}：自動做出一份，空格和館前分校版一樣，沒有台北的內容')
+    check(len(la) == len(lb) and len(diff) == 14 and all(any(v in d for d in diff) for v in (*x['info'], *(r_ for r_ in x['refund'][:4]))), f'{cam}：最後一頁只換退費規定與乙方資料 {len(diff)}')
+    check(pg(b_)[0] == pg(FIRST)[0] and pg(b_)[1] == pg(a_)[1].replace('館前分校', x['head']).replace(ag.ADDR_1, x['info'][3]), f'{cam}：前兩頁只換分校名稱與上課地點')
+    br = next(b['name'] for b in classes.branches() if classes.campus_of(b['name']) == cam)
+    i_ = make(cam + '生', '09330000' + str(len(cam) + tt['id']).zfill(2), f"c{tt['id']}@example.com", template=tt['id'], branch=br)
+    act(i_, action='plan', plan_id=P1['id'], start='2027-01-01')
+    h = amy.get(f'{P}/{i_}/print').get_data(as_text=True)
+    check(h.count('class="pg"') == len(pg(a_)) and x['info'][2] in h and '2027' in str(labels(i_)['修業開始日']) and '百分之80' in h, f'{cam}：建立、帶入班別、列印')
+ag.init_db()
+check(all(classes.q1('SELECT COUNT(*) n FROM agr_templates WHERE campus=? AND name=?', (k_, v_['name']))['n'] == 1 for k_, v_ in ag.CITY_SHEETS.items()), '重新啟動不會重複建立')
+check(ag.city_body(t0['body'].replace('核准字號：', '字號：'), '桃園') == '' and ag.city_body(t0['body'].replace('</h1>', '台北</h1>', 1), '桃園') == '', '有一處對不上就不建立，不會做出一半的契約')
 
 print('課程科目內容下面的「雲端課」、堂數制的請假兩格打叉')
 whoc = ('雲端甲', '0922000081', 'cloud1@example.com')
