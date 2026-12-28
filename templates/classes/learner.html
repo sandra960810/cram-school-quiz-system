@@ -25,6 +25,7 @@
             <span class="cx-chip {{ 'ok' if ai.st.status == 'active' else 'warn' }}">{{ ai.status }}</span>
             {% if not ai.has_pw %}<span class="cx-muted">學生尚未設定密碼：請學生以 {{ ai.st.email }} 與櫃台登記的手機至 AI學習系統「註冊」即可接手此帳號</span>{% endif %}
             {% if ai.missing %}<span class="cx-chip warn">購課尚未開通：{{ ai.missing|join('、') }}</span>{% endif %}
+            {% if ai.no_ai %}<span class="cx-muted">{% if ai.st.status == 'active' %}僅開通選課系統，{% endif %}AI學習系統未開通（舊系統搬過來）</span>{% endif %}
             <a class="cx-btn sm" style="margin-left:auto" href="{{ url_for('admin.student_review', sid=ai.st.id) }}">開通設定 →</a>
         {% else %}
             <span class="cx-muted">{% if not l.email %}請先填入學員的電子郵件；{% endif %}加入方案後會自動送出開通申請（依購課內容）。</span>
