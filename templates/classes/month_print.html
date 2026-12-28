@@ -1,10 +1,11 @@
 {% import 'classes/_month_m.html' as mm with context %}
-{% set doc = '老師簽到表' if sign else '月課表' %}
+{% set doc = sign.name if sign else '月課表' %}
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="robots" content="noindex">
 <title>{{ doc }}｜{{ branch }} {{ ym[0] }}-{{ '%02d' % ym[1] }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='month_sheet.css') }}">
+{# sign：要簽名的月課表（classes.SIGN_SHEETS：老師簽到表、錄影簽名表），版面相同、名稱與簽名格文字不同 #}
 {# 月課表列印：照館前紙本課表的版面（2026-12-21 使用者給紙本照片「參考這個」）：A4 直式一張，週一～週日由上往下，
    每門課一行，時間、教室、程度、課程、老師、教材各一欄，右邊是本月每個上課日的進度；剛好填滿一張 A4。
    sign：老師簽到表（2026-12-28 使用者要求），月課表的內容（含進度）都不動，每個上課日的進度下面加一格老師簽名；
@@ -15,10 +16,12 @@
     .bar button { font: inherit; padding: 8px 18px; border-radius: 999px; border: 1px solid #111; background: #111; color: #fff; cursor: pointer; }
     .bar button:first-child { background: #fff; color: #111; }
     .bar .mo { color: #111; text-decoration: none; padding: 8px 12px; border: 1px solid #ccc; border-radius: 999px; }
-    @media print { .bar { display: none; } body { margin: 0; } @page { size: A4 portrait; margin: 7mm; } }
-    /* A4 直式可印範圍 196×283mm（96dpi）；外框固定這個大小，一定只有一頁 */
-    #page { width: 741px; height: 1066px; overflow: hidden; }
-    #sheet { width: 741px; transform-origin: 0 0; }
+    @media print { .bar { display: none; } body { margin: 0; } @page { size: A4 portrait; margin: 8mm 8mm 14mm; } }
+    /* A4 直式扣掉邊界是 194×275mm（96dpi）；外框固定這個大小，一定只有一頁。
+       下緣留 14mm、內容只排到 1010px：很多印表機最下面十幾 mm 印不到，列印時文字也可能比畫面略高
+       （2026-12-28 使用者反映印出來最下面被切到，原本四邊 7mm、排滿到底），不要再排滿 */
+    #page { width: 733px; height: 1036px; overflow: hidden; }
+    #sheet { width: 733px; transform-origin: 0 0; }
     @media print { #page { break-inside: avoid; } }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .hd { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 5px; margin-bottom: 6px; }
@@ -56,7 +59,7 @@
     .none { color: #555; padding: 20px 0; }
     {% if sign %}
     #page { height: auto; overflow: visible; }
-    .pg { width: 741px; height: 1066px; overflow: hidden; margin-bottom: 24px; }
+    .pg { width: 733px; height: 1036px; overflow: hidden; margin-bottom: 24px; }
     .pt tr.cr { height: 20px; }
     .pt tr.sr { height: 32px; }
     .pt tr.cr td.ms-c { border-bottom: 1px dotted #aaa; }
@@ -77,14 +80,14 @@
 {% set rs = ' rowspan=2' if sign else '' %}
 {% set en = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
 <div id="page"><div id="sheet">
-<div class="hd"><h1>驅勢英日韓｜{{ branch }} {{ ym[0] }} 年 {{ ym[1] }} 月{{ '老師簽到表' if sign else '課表' }}{% if student_view and s_name %}（{{ s_name }}）{% endif %}</h1>
+<div class="hd"><h1>驅勢英日韓｜{{ branch }} {{ ym[0] }} 年 {{ ym[1] }} 月{{ sign.name if sign else '課表' }}{% if student_view and s_name %}（{{ s_name }}）{% endif %}</h1>
     <div class="r">列印日期 {{ printed }}</div></div>
 {% if sheet %}{% set maxn = sheet|map(attribute='dates')|map('length')|max %}
 <table class="pt cp{{ campus_tone(branch) }}">
     {% set wide = student_view and s %}{# 學生篩選了課程時列數少、不會等比例縮小，時間與程度欄加寬才放得下 #}
     {% if sign %}<colgroup><col style="width:9.5%"><col style="width:10%"><col style="width:4.5%"><col style="width:14.5%"><col style="width:9.5%"><col style="width:9%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>
     {% else %}<colgroup><col style="width:{{ 11.5 if wide else 9.5 }}%"><col style="width:{{ 11 if is_on else 11 }}%"><col style="width:{{ 7 if wide else 4.5 }}%"><col style="width:{{ 16 if is_on else 16 }}%"><col style="width:10.5%"><col style="width:10%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>{% endif %}
-    <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}">本月上課日・進度{{ '／老師簽名' if sign }}</th></tr></thead>
+    <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}">本月上課日・進度{{ '／' ~ sign.col if sign }}</th></tr></thead>
     {% for sec in sheet %}
     <tbody>
     <tr class="wd"><th class="wn" colspan="6">週{{ weekdays[sec.wd] }}<small>{{ en[sec.wd] }}</small></th>
@@ -102,12 +105,12 @@
         {% for c in row.cells %}{{ mm.cell(c, row, false) }}{% endfor %}
         {% for i in range(maxn - row.cells|length) %}<td class="ms-c pad"></td>{% endfor %}
     </tr>
-    {% if sign %}<tr class="sr">{% for c in row.cells %}<td class="{{ 'sg' if c.kind == 'class' else 'no' }}">{{ '簽名' if c.kind == 'class' }}</td>{% endfor %}{% for i in range(maxn - row.cells|length) %}<td class="no"></td>{% endfor %}</tr>{% endif %}
+    {% if sign %}<tr class="sr">{% for c in row.cells %}<td class="{{ 'sg' if c.kind == 'class' else 'no' }}">{{ sign.cell if c.kind == 'class' }}</td>{% endfor %}{% for i in range(maxn - row.cells|length) %}<td class="no"></td>{% endfor %}</tr>{% endif %}
     {% endfor %}
     </tbody>
     {% endfor %}
 </table>
-{% else %}<div class="none">{{ branch }}本月沒有{{ s_name if student_view and s_name }}課程。</div>{% endif %}
+{% else %}<div class="none">{{ branch }}本月沒有{{ s_name if student_view and s_name }}{{ '需要錄影的線上' if sign_kind == 'rec' }}課程。</div>{% endif %}
 {# 圖例說明不印（2026-12-21 使用者要求「這種說明不需要」） #}
 {# 會議 ID、密碼不印（2026-12-23 使用者要求「會議室帳密要拿掉」）：要看或要進會議室用月課表畫面版 #}
 <div class="foot">
@@ -119,7 +122,7 @@
 <script>
 (function () {
     /* 老師簽到表分頁：一頁放不下就接下一張 A4，每張都有標題、欄名與星期列（接續的標「續」），剩下的空間平均加高簽名列 */
-    var PAGE_H = 1066, page = document.getElementById('page'), src = document.getElementById('sheet'), table = src.querySelector('.pt');
+    var PAGE_H = 1010, page = document.getElementById('page'), src = document.getElementById('sheet'), table = src.querySelector('.pt');
     if (!table) { src.className = 'pg'; return; }
     var hd = src.querySelector('.hd'), foot = src.querySelector('.foot'), pages = [], cur;
     function add() {
@@ -166,7 +169,7 @@
     /* 剛好填滿一張 A4 直式（2026-12-21 使用者要求「整張課表要在一張 A4 紙上」「要跟 A4 剛好吻合」）：
        版面依內容放寬後用 transform 等比例縮到紙寬，高度不足的部分平均加到每一門課的列（星期列不動）。
        量尺寸只用 offsetHeight（不受縮放影響），各瀏覽器算出來一樣；外框固定 A4 大小，一定只有一頁 */
-    var PAGE_W = 741, PAGE_H = 1066;
+    var PAGE_W = 733, PAGE_H = 1010;
     var s = document.getElementById('sheet');
     var rows = [].slice.call(s.querySelectorAll('.pt tr.cr'));
     function over(z) { s.style.width = (PAGE_W / z) + 'px'; return s.offsetHeight * z > PAGE_H; }
@@ -204,6 +207,6 @@
 {% if not student_view %}
 <script src="{{ url_for('static', filename='writing_export.js') }}?v=2"></script>
 <script src="{{ url_for('static', filename='sheet_pdf.js') }}"></script>
-<script>SheetPdf.init({ button: 'pdf', pages: '{{ '.pg' if sign else '#page' }}', name: {{ ('%s_%s_%s.pdf' % (doc, branch, month_key))|tojson }}, margin: 7, auto: {{ 'true' if request.args.get('pdf') else 'false' }} });</script>
+<script>SheetPdf.init({ button: 'pdf', pages: '{{ '.pg' if sign else '#page' }}', name: {{ ('%s_%s_%s.pdf' % (doc, branch, month_key))|tojson }}, margin: 8, auto: {{ 'true' if request.args.get('pdf') else 'false' }} });</script>
 {% endif %}
 </body></html>

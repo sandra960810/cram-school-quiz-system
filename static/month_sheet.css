@@ -292,7 +292,7 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
 .mi { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
 .mi h3 { margin: 0; padding: 8px 14px; font-size: 14px; background: var(--primary-50); border-bottom: 1px solid var(--line); }
 .mi-r + h3 { border-top: 1px solid var(--line); }
-.mi-r { display: grid; grid-template-columns: 104px minmax(0, 1.2fr) 170px minmax(0, 1.4fr); gap: 6px 14px; align-items: center; padding: 8px 14px; }
+.mi-r { display: grid; grid-template-columns: 104px minmax(0, 1.2fr) 170px minmax(0, 1.4fr) 70px; gap: 6px 14px; align-items: center; padding: 8px 14px; }
 .mi-r + .mi-r { border-top: 1px solid var(--line); }
 .mi-r .tm { font-size: 14px; font-weight: 700; white-space: nowrap; }
 .mi-r .nm { font-weight: 700; line-height: 1.35; }
@@ -300,6 +300,9 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
 .mi-r label { margin: 0; padding: 0; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .mi-r label span { flex: 0 0 auto; font-size: 13px; color: var(--muted); }
 .mi-r input.ms-note { flex: 1; min-width: 0; margin: 0; font-size: 15px; padding: 8px 10px; border-color: var(--line); border-radius: 8px; background: #fff; }
+.mi-r label.rc { cursor: pointer; }
+.mi-r label.rc input { width: 20px; height: 20px; margin: 0; flex: 0 0 auto; }
+.mi-r label.rc span { color: var(--ink); }
 .mi-r input.ms-note:focus { border-color: var(--accent); }
 .mi-r input.ms-note.ok { border-color: var(--ok); }
 .mi-r input.ms-note.err { border-color: var(--bad); }
@@ -307,6 +310,7 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
     .mi-r { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); padding: 12px 14px; }
     .mi-r .tm, .mi-r .nm { grid-column: 1 / -1; }
     .mi-r label { flex-direction: column; align-items: stretch; gap: 3px; }
+    .mi-r label.rc { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 8px; min-height: 44px; }
     .mi-r input.ms-note { min-height: 44px; font-size: 16px; }
 }
 

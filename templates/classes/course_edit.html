@@ -56,6 +56,8 @@
                 <div><label class="f">上課連結 <span class="cx-muted">（Zoom、Google Meet、Teams…）</span></label><input type="text" name="live_url" value="{{ (co.own_live_url if 'own_live_url' in co else co.live_url) or '' }}" placeholder="https://zoom.us/j/…"></div>
                 <div><label class="f">會議號碼／密碼</label><input type="text" name="meeting" value="{{ (co.own_meeting if 'own_meeting' in co else co.meeting) or '' }}" placeholder="例如：會議 ID 123 456 7890　密碼 abc123"></div>
             </div>
+            <input type="hidden" name="rec_set" value="1">
+            <label class="cx-check" style="margin-top:10px"><input type="checkbox" name="rec" value="1" {{ 'checked' if co.rec }}> 需要錄影（列入錄影簽名表）</label>
         </div>
         <details class="cx-more" {{ 'open' if co.note or co.tag or co.capacity or co.term_len }}><summary>更多設定（每期堂數、人數上限、標籤、備註）</summary>
             <div class="grid">
