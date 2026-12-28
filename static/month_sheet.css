@@ -151,7 +151,7 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 /* 進度自動往後填的提示與復原 */
 .ms-fill { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); padding: 10px 14px; border-radius: 12px; background: #fff; color: var(--ink); font-size: 14px; box-shadow: var(--edge-pop); }
 .ms-fill[hidden] { display: none; }
-.ms-fill .cx-btn { flex: none; }
+.cx .ms-fill .cx-btn { flex: none; width: auto; }
 .ms-tools { position: relative; }
 @media (max-width: 760px) {
     .ms-tools { margin-left: 0; width: 100%; justify-content: flex-start; }
@@ -204,7 +204,13 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 .mw-co .mw-next li:is(.stop, .closed, .new, .end) { border-bottom: 1px solid var(--line-strong); }
 .mw-co .mw-next li:focus-within { border-bottom: 2px solid var(--ink); }
 .mw-co .mw-next li .h .tag { display: none; }
-.mw-co .mw-next li:has(> .nt) .h { min-width: 0; }
+.mw-co .mw-next li:has(> .nt) .h, .mw-co .mw-next li.stop .h { min-width: 0; flex: 0 1 auto; }
+/* 停課那天也能填進度：欄位窄時「日期」和「老師請假」疊成兩行，進度才有位置，整列高度不變 */
+.mw-co { container-type: inline-size; }
+@container (max-width: 210px) {
+    .mw-co .mw-next li.stop .h { flex-direction: column; gap: 0; flex: none; align-self: center; max-width: 55%; line-height: 16px; font-size: 13px; }
+    .mw-co .mw-next li.stop .h .st { max-width: 100%; }
+}
 .mw-co .mw-next li .nt { min-width: 0; font-size: 20px; overflow: hidden; text-overflow: ellipsis; }
 .mw-co .mw-next li:is(.stop, .closed) .nt { font-size: 13.5px; font-weight: 400; color: var(--muted-strong); }
 .mw-co .mw-next li .st { overflow: hidden; text-overflow: ellipsis; }

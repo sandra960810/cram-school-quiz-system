@@ -115,7 +115,7 @@
         all.forEach(function (x) { if (new Date(x.dataset.d).getUTCDay() === wd && ids.indexOf(x.dataset.c) < 0) ids.push(x.dataset.c); });
         ids = ids.slice(ids.indexOf(el.dataset.c));
         rows.forEach(function (row, n) {
-            var cells = all.filter(function (x) { return x.dataset.c === ids[n] && x.dataset.d >= el.dataset.d; }).sort(function (a, b) { return a.dataset.d < b.dataset.d ? -1 : 1; });
+            var cells = all.filter(function (x) { return x.dataset.c === ids[n] && x.dataset.d >= el.dataset.d && (x === el || !x.dataset.stop); }).sort(function (a, b) { return a.dataset.d < b.dataset.d ? -1 : 1; });
             row.forEach(function (v, i) {
                 v = v.slice(0, 60);
                 if (!v) return;                                    /* 空白的格子不動 */
@@ -133,8 +133,8 @@
     function fill(el) {
         var was = el._o, now = el.value.trim();
         el._o = el.value;
-        if (el.dataset.f || was === el.value) return;
-        var later = Array.prototype.filter.call(document.querySelectorAll('.ms-note[data-d]'), function (x) { return x.dataset.c === el.dataset.c && x.dataset.d > el.dataset.d; })
+        if (el.dataset.f || el.dataset.stop || was === el.value) return;   /* 停課那天只改自己這一格 */
+        var later = Array.prototype.filter.call(document.querySelectorAll('.ms-note[data-d]'), function (x) { return x.dataset.c === el.dataset.c && x.dataset.d > el.dataset.d && !x.dataset.stop; })
             .sort(function (a, b) { return a.dataset.d < b.dataset.d ? -1 : 1; });
         var todo = ProgressFill.plan(was, now, later.map(function (x) { return x.value; }));
         if (!todo.length) return;

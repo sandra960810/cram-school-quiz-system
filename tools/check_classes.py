@@ -2097,6 +2097,14 @@ r = amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北�
                                           'day': _day.isoformat(), 'text': 'Unit 3-1'}, headers={'X-Requested-With': 'fetch'})
 check(r.status_code == 200 and classes.q1('SELECT text FROM session_notes WHERE course_id=? AND day=?', (c_conv, _day.isoformat()))['text'] == 'Unit 3-1',
       '月課表：進度輸入後自動儲存')
+with classes.Tx() as c:
+    c.execute('INSERT INTO suspensions (course_id, day, reason, at) VALUES (?,?,?,?)', (c_conv, _day.isoformat(), '月課表測試停課', classes.now_str()))
+_cell = f'data-c="{c_conv}" data-d="{_day.isoformat()}" data-stop'
+_url = f'/admin/classes/month?branch=台北站前校&month={_ym}'
+check(_cell in re.sub(r'\s+', ' ', body(amy.get(_url))) and _cell in body(amy.get(_url + '&view=table')), '月課表：老師請假那天也能編輯進度（卡片、表格檢視）')
+check('ms-note"' not in body(amy.get(_url + '&print=1')), '月課表：列印版不出現輸入格')
+with classes.Tx() as c:
+    c.execute("DELETE FROM suspensions WHERE reason='月課表測試停課'")
 print('月課表：編輯程度・教材')
 _info = lambda who_, field, text, cid=c_conv, tok='tok-amy': who_.post('/admin/classes/month', data={
     'csrf': tok, 'branch': '台北站前校', 'month': _ym, 'action': 'course_info', 'course_id': cid, 'field': field, 'text': text},
