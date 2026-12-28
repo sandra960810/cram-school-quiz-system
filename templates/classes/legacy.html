@@ -16,7 +16,7 @@
     </div>
 
     <form class="cx-filter" method="get">
-        <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電話或電子郵件">
+        <input aria-label="姓名、學號、電話或電子郵件" type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電話或電子郵件">
         <select name="show" onchange="this.form.submit()"><option value="left" {{ 'selected' if show == 'left' }}>只看尚有堂數</option><option value="all" {{ 'selected' if show == 'all' }}>全部</option></select>
         <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
     </form>

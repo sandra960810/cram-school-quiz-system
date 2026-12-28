@@ -1037,6 +1037,19 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - **提示字只留必要的**：扣堂、費用、期限、不可復原、考試規則、個資、「AI 評分只是模擬」「AI 內容可能有錯」、錯誤訊息、空白狀態、圖例。**不要寫**頁面介紹、操作教學、重複標題或按鈕的句子、宣傳語；看按鈕就懂的不再解釋
 - 規則集中在 `theme.css` 的「一層底、少框線」段、`classes.css`、`admin/base.html`，先改那裡，不要各頁自己加外框
 
+### 介面細節檢查表（2026-12-28，取自 9 個開源設計 skill）
+
+使用者貼小紅書「讓 Vibe Coding 審美開掛的 9 個 skill」說「去這些開源學習」。來源：anthropics/skills（frontend-design）、nextlevelbuilder/ui-ux-pro-max-skill、
+Leonxlnx/taste-skill、pbakaus/impeccable、Nutlope/hallmark、emilkowalski/skills、vercel-labs/web-interface-guidelines、jakubkrehel/skills、ibelick/skills。
+只學規則，沒有安裝；和使用者已經定案的風格衝突時，以使用者的為準。改介面時照這幾條檢查：
+
+- **字的對比至少 4.5**：小字不要用 `--accent`（圖示、進度條用），文字用 `--accent-ink`；`--muted-2`、`--ok`、`--warn`、`--dex-ok`、`--dex-weak`、`--star-ink` 已調深到可以當字色，不要調淺
+- **不加裝飾**：淺底框左側色條、卡片上緣色條、等寬字加字距的英文小標、漸層、光暈都不要；狀態用底色加文字表示，不只靠顏色
+- **動畫**：換頁只做很短的淡入淡出（`ui.css`、`ui.js` 的 `LEAVE_MS`）；回饋 200ms 以內；用 `ease-out`，不用 `ease-in`；`transition` 寫明屬性，不寫 `all` 或只寫秒數；只動 `transform`、`opacity`；浮起效果放在 `@media (hover: hover)`
+- **手機按鈕至少 40px 高**；圓形小鈕外觀不變時用 `::after` 放大可點範圍
+- **表單**：每個輸入框都有名稱（`<label for>` 或 `aria-label`），只有圖示的按鈕要有 `aria-label`；鍵盤操作看得到目前位置
+- 數字等寬（`tabular-nums`）、標題 `text-wrap: balance`、面板捲到底不帶動後面的頁面（`overscroll-behavior: contain`）；共用規則在 `theme.css` 的「細節打磨」段
+
 - **學習系統和官網同一套風格**（2026-11 使用者要求「測驗系統的設計直接跟官網風格一樣」，只改外觀、不動功能）：米白底、近黑字、細灰線、
   圓角卡片與膠囊按鈕；主要按鈕是橘底黑字（`--cta`），圖示、進度條用霧藍（`--accent`），卡片邊上的細色條與編號用芥末黃（`--bar`）；
   標題不加底、不加框（2026-12-28 拿掉原本的細格線橫幅）。選擇考試、各考試主選單、登入註冊頁最上面有品牌列 `templates/_brand.html`（透明底 Logo）

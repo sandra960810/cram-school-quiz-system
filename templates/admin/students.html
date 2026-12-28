@@ -75,7 +75,7 @@ td.c-pick input { width: 18px; height: 18px; }
 </div>
 <form class="search" method="get">
     <input type="hidden" name="tab" value="{{ tab }}">
-    <input type="search" name="q" value="{{ q }}" placeholder="搜尋學生：姓名、學號、電子郵件或電話">
+    <input aria-label="搜尋學生：姓名、學號、電子郵件或電話" type="search" name="q" value="{{ q }}" placeholder="搜尋學生：姓名、學號、電子郵件或電話">
     <button class="btn">{{ icon('search') }} 搜尋</button>
 </form>
 {% if can_delete %}<form id="bulk" method="post" action="{{ url_for('admin.purge_pending') }}" onsubmit="return confirm('確定刪除勾選的申請？刪除後無法復原。')"><input type="hidden" name="csrf" value="{{ admin_csrf }}"></form>{% endif %}

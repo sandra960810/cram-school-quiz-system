@@ -23,7 +23,7 @@
     {% set campuses = places|reject('equalto', '線上')|list %}
     {% if first %}<div class="sp-first">{{ icon('calendar') }}<span><b>第一次選課</b>：儲存後每週自動排進課表，之後可隨時加選或退選。</span></div>{% endif %}
     <div class="sp-bar">
-        <label class="sp-search">{{ icon('search') }}<input type="search" id="kw" placeholder="搜尋課名、老師" autocomplete="off"></label>
+        <label class="sp-search">{{ icon('search') }}<input aria-label="搜尋課名、老師" type="search" id="kw" placeholder="搜尋課名、老師" autocomplete="off"></label>
         <button type="button" class="cx-btn sp-fbtn" id="fbtn" aria-expanded="false" aria-controls="flt">篩選<span id="fn" hidden></span></button>
     </div>
     <div class="sp-filter" id="flt" hidden>

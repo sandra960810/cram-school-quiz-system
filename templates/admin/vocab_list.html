@@ -51,7 +51,7 @@ td.a { text-align: right; white-space: nowrap; }
     <form method="get" class="filters">
         {% if trash %}<input type="hidden" name="trash" value="1">{% endif %}
         <div><label class="f" style="margin-top:0">搜尋</label>
-            <input type="search" name="q" value="{{ q }}" placeholder="例如 apple 或 蘋果"></div>
+            <input aria-label="例如 apple 或 蘋果" type="search" name="q" value="{{ q }}" placeholder="例如 apple 或 蘋果"></div>
         <div><label class="f" style="margin-top:0">主題</label>
             <select name="theme" onchange="this.form.submit()">
                 <option value="">全部主題</option>

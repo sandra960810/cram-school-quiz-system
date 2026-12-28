@@ -28,7 +28,7 @@
 
     <form class="cx-rf" method="get" id="rf" role="search">
         <input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="branch" value="{{ branch }}">
-        <label class="cx-rf-q">{{ icon('search') }}<input type="search" name="q" value="{{ f.q }}" placeholder="搜尋課程名稱、老師、科目" autocomplete="off" id="rf-q"></label>
+        <label class="cx-rf-q">{{ icon('search') }}<input aria-label="搜尋課程名稱、老師、科目" type="search" name="q" value="{{ f.q }}" placeholder="搜尋課程名稱、老師、科目" autocomplete="off" id="rf-q"></label>
         <select name="teacher" aria-label="老師"><option value="">全部老師</option>{% for tid, tn in t_opts %}<option value="{{ tid }}" {{ 'selected' if f.teacher == tid|string }}>{{ tn }}</option>{% endfor %}</select>
         <select name="subject" aria-label="科目"><option value="">全部科目</option>{% for sid, sn in s_opts %}<option value="{{ sid }}" {{ 'selected' if f.subject == sid|string }}>{{ sn }}</option>{% endfor %}</select>
         <select name="period" aria-label="時段"><option value="">全部時段</option>{% for k, p in periods.items() %}<option value="{{ k }}" {{ 'selected' if f.period == k }}>{{ p[0] }}</option>{% endfor %}</select>

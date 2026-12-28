@@ -233,7 +233,7 @@
     {% endif %}
 
     {% if cur or not series %}
-    {% if vids|length > 1 %}<div class="cl-search"><input type="search" id="cl-q" placeholder="搜尋這門課的單元，例如：第3單元" autocomplete="off">
+    {% if vids|length > 1 %}<div class="cl-search"><input aria-label="搜尋這門課的單元，例如：第3單元" type="search" id="cl-q" placeholder="搜尋這門課的單元，例如：第3單元" autocomplete="off">
         <span class="cx-muted" id="cl-count"></span></div>{% endif %}
     {% for v in vids %}
     {% set clipped = v.t0 or v.t1 or cuts_of(v) %}

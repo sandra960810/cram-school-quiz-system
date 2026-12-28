@@ -19,10 +19,10 @@
         <span style="margin-left:auto" class="cx-btn sm">前往審核 →</span></a>
     {% endif %}
     <form class="cx-filter" method="get">
-        <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電子郵件、電話" autofocus>
-        <select name="branch" onchange="this.form.submit()"><option value="">全部校區</option>
+        <input aria-label="姓名、學號、電子郵件、電話" type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電子郵件、電話" autofocus>
+        <select name="branch" aria-label="校區" onchange="this.form.submit()"><option value="">全部校區</option>
             {% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if br == b.name }}>{{ b.name }}</option>{% endfor %}</select>
-        <select name="status" onchange="this.form.submit()"><option value="">全部狀態</option>
+        <select name="status" aria-label="狀態" onchange="this.form.submit()"><option value="">全部狀態</option>
             {% for k, v in statuses.items() %}<option value="{{ k }}" {{ 'selected' if st == k }}>{{ v }}</option>{% endfor %}</select>
         <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
     </form>
