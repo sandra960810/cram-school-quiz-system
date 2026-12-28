@@ -1829,8 +1829,9 @@ def agreements():
     if pre and not branch_ok(pre['branch']):
         pre = None
     import student_numbers
-    reg = student_numbers.get(request.args.get('reg', type=int))
-    return _nostore(render_template('classes/agreements.html', rows=rows[:300], total=len(rows), n=n, tab=tab, kw=kw, f=f, opts=opts, keep=keep, status=STATUS, pre=pre, reg=reg, visible=student_visible(), can_switch=admin.is_admin(),
+    numbers = [] if pre else student_numbers.pickable()
+    reg = next((r for r in numbers if r['id'] == request.args.get('reg', type=int)), None)
+    return _nostore(render_template('classes/agreements.html', rows=rows[:300], total=len(rows), n=n, tab=tab, kw=kw, f=f, opts=opts, keep=keep, status=STATUS, pre=pre, reg=reg, numbers=numbers, visible=student_visible(), can_switch=admin.is_admin(),
                                     templates=q('SELECT * FROM agr_templates WHERE active=1 ORDER BY id'), my_branch=next((b['name'] for b in cls.branches() if my_campuses() and branch_ok(b['name'])), ''), scope=my_campuses(),
                                     branches=[b for b in cls.branches() if branch_ok(b['name'])]))
 
@@ -1842,16 +1843,17 @@ def _create():
     l = cls.learner(lid) if lid else None
     if l and not branch_ok(l['branch']):
         abort(404)
-    name, phone = fm.get('name', '').strip()[:50], fm.get('phone', '').strip()[:30]
-    email, branch = fm.get('email', '').strip().lower()[:120], fm.get('branch', '').strip()
-    err = ('請選擇範本' if not t else '請填寫學生姓名' if not name else
+    import student_numbers
+    rid = fm.get('reg', type=int)      # 「選擇學員」挑的學號：姓名、校區以學號那一筆為準，學號寫進協議書並記住是哪一份
+    reg = next((r for r in student_numbers.pickable() if r['id'] == rid), None) if rid else None
+    name, phone = reg['name'] if reg else fm.get('name', '').strip()[:50], fm.get('phone', '').strip()[:30]
+    email, branch = fm.get('email', '').strip().lower()[:120], reg['branch'] if reg else fm.get('branch', '').strip()
+    err = ('此學號已有協議書或已作廢，請重新選擇學員' if rid and not reg else '請選擇範本' if not t else '請填寫學生姓名' if not name else
            '請選擇校區' if branch not in {b['name'] for b in cls.branches()} or not branch_ok(branch) else
            '電子郵件格式不正確' if email and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email) else '')
     if err:
         flash(err, 'warn')
-        return redirect(url_for('cls.agreements', learner=lid or None, reg=fm.get('reg', type=int)))
-    import student_numbers
-    reg = student_numbers.get(fm.get('reg', type=int))      # 從「新增學號」帶過來的：學號直接寫進協議書，並記住是哪一份
+        return redirect(url_for('cls.agreements', learner=lid or None, reg=rid))
     known = dict(name=name, phone=phone, student_no=reg['no'] if reg else l['student_no'] if l else '')
     if l:
         cards = [x for x in cls.cards_of(lid) if x['state'] != 'expired']

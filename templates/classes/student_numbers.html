@@ -65,18 +65,9 @@
         </tr>{% endfor %}</tbody></table></div>
     {% else %}<div class="cx-empty">沒有符合的學號。</div>{% endif %}
 </div>
+<script src="{{ url_for('static', filename='copy_line.js') }}"></script>
 <script>(function () {
     document.querySelectorAll('#sn-q select').forEach(function (s) { s.addEventListener('change', function () { this.form.submit(); }); });
-    document.querySelectorAll('[data-line]').forEach(function (b) { b.addEventListener('click', function () {
-        var t = b.dataset.line, old = b.innerHTML;
-        function done() { b.textContent = '已複製'; setTimeout(function () { b.innerHTML = old; }, 1500); }
-        function plain() {      // 瀏覽器不准用剪貼簿 API 時的舊方法
-            var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = 0;
-            document.body.appendChild(a); a.select(); var ok = document.execCommand('copy'); a.remove();
-            if (ok) done(); else window.prompt('請手動複製', t);
-        }
-        if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, plain); else plain();
-    }); });
     var f = document.getElementById('sn-f');
     if (!f) return;
     document.getElementById('sn-more').addEventListener('click', function () {
