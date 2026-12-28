@@ -153,6 +153,7 @@
     <span><i class="sw stop"></i>停課／老師請假</span>
     <span><i class="sw closed"></i>全校停課</span>
     <span><i class="sw new"></i>新班登記中</span>
+    <span><i class="sw end"></i>已結業</span>
     <span class="sync">＋線上＝實體與線上同步</span>
     {% if campuses %}<span class="lvs">校區：{% for b in campuses %}<span class="cp-tag cp{{ campus_tone(b) }}">{{ campus_short(b) }}</span> {% endfor %}</span>{% endif %}
     <span class="lvs">程度：{% for code, n, name in levels %}<span class="ms-lv lv{{ n }}">{{ code }}</span>{{ name }} {% endfor %}</span>

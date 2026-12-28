@@ -53,6 +53,7 @@
     --ink-2: var(--brand-ink-2);
     --muted: #6f6a5f;
     --muted-strong: #4f4a40;      /* 學生端的灰字：比 --muted 深，手機上才看得清楚（app_shell.css 套用） */
+    --ended: #e6e6e4;             /* 月課表：課程結束日之後的格子 */
     --muted-2: #706b60;
     --line: #e0dacd;
     --line-strong: #c9c2b3;
@@ -305,7 +306,8 @@ body:not(.site) :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 3
    一列最多一顆按鈕，其他收進「⋯」（templates/_row_menu.html、static/row_menu.js） */
 .row-act { display: flex; align-items: center; justify-content: flex-end; gap: 4px; white-space: nowrap; }
 .row-act form { margin: 0; }
-.rm { position: relative; flex: none; display: inline-block; width: auto; }
+/* 只套在選單上：課表教室欄的 class 也叫 rm，套到會讓格線斷掉 */
+:where(details).rm { position: relative; flex: none; display: inline-block; width: auto; }
 .rm > summary { list-style: none; cursor: pointer; }
 .rm > summary::-webkit-details-marker { display: none; }
 .rm-b { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 999px; color: var(--muted); box-sizing: border-box; }
