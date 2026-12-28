@@ -868,6 +868,19 @@ amy.post('/admin/classes/breaks', data=dict(csrf='tok-amy', action='revoke', id=
 check(q1('SELECT revoked_at FROM extensions WHERE id=?', (ext['id'],))['revoked_at'] and
       q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date'] == end1, '撤銷全校停課，期限照舊')
 
+print('停課：工作人員都能登記（2026-12-28）')
+_bf = body(amy.get('/admin/classes/breaks'))
+check('value="create"' in _bf and 'value="add"' in body(amy.get('/admin/classes/suspensions')), '工作人員看得到兩種停課的登記按鈕')
+check('value="create"' not in body(ro.get('/admin/classes/breaks')), '唯讀人員沒有登記按鈕')
+_far = (T + timedelta(days=3000)).isoformat()
+check('value="create"' in body(amy.post('/admin/classes/breaks', data=dict(csrf='tok-amy', action='preview', name='直接登記', first=_far, days='2'))).split('受影響學員：')[-1], '沒有學員受影響也能登記')
+ro.post('/admin/classes/breaks', data=dict(csrf='tok-ro', action='create', name='直接登記', first=_far, days='2'))
+check(not q1("SELECT 1 FROM extensions WHERE name='直接登記'"), '唯讀人員不能登記全校停課')
+amy.post('/admin/classes/breaks', data=dict(csrf='tok-amy', action='create', name='直接登記', first=_far, days='2'))
+_ex = q1("SELECT * FROM extensions WHERE name='直接登記'")
+check(_ex and 'amy' in _ex['by'], '工作人員不用先試算，直接登記全校停課')
+with classes.Tx() as c:
+    c.execute("DELETE FROM extensions WHERE name='直接登記'")
 print('請假專區：非扣堂制方案、工作人員代為登記（2026-12-28）')
 with classes.Tx() as c:
     _pid = c.execute("INSERT INTO plans (name, grp, months, active) VALUES ('英語密集測試6M','英文',6,1)").lastrowid

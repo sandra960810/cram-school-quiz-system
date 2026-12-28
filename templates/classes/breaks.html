@@ -18,19 +18,21 @@
             <div><label class="f">停課第一天</label><input type="date" name="first" value="{{ preview.first.isoformat() if preview else '' }}" required></div>
             <div><label class="f">停課天數</label><input type="text" inputmode="numeric" name="days" value="{{ preview.days if preview else '' }}" placeholder="1～60" required></div>
         </div>
-        <div class="cx-acts" style="margin-top:14px"><button class="cx-btn dark" name="action" value="preview">{{ icon('search') }} 試算</button></div>
+        <div class="cx-acts" style="margin-top:14px">{# 工作人員可以直接登記，不用先試算（2026-12-28 使用者要求「停課工作人員也要可以 KEY」） #}
+            <button class="cx-btn go" name="action" value="create" onclick="return confirm('全部校區這幾天都會標示停課，確定登記？')">{{ icon('check-circle') }} 登記停課</button>
+            <button class="cx-btn" name="action" value="preview">{{ icon('search') }} 先看受影響學員</button></div>
     </form>
     {% endif %}
     {% if preview %}
     <div class="cx-card">
-        <h2>{{ icon('chart') }} 試算：{{ preview.name }} <span class="r cx-muted">{{ preview.rows|length }} 張方案受影響</span></h2>
+        <h2>{{ icon('chart') }} 受影響學員：{{ preview.name }} <span class="r cx-muted">{{ preview.rows|length }} 張方案受影響</span></h2>
         {% if preview.rows %}
         <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>停到</th><th>結束日（不變）</th></tr></thead><tbody>
             {% for it in preview.rows %}<tr><td><b>{{ preview.names.get(it.card.learner_id, '') }}</b></td><td data-label="方案">{{ it.card.plan_name }}</td><td data-label="停到">{{ it.added }} 堂</td><td data-label="結束日">{{ it.before }}</td></tr>{% endfor %}
         </tbody></table>
+        {% else %}<p class="cx-muted">這段期間沒有學員有課，仍可登記。</p>{% endif %}
         <form method="post" style="margin-top:14px">{{ m.csrf() }}<input type="hidden" name="name" value="{{ preview.name }}"><input type="hidden" name="first" value="{{ preview.first.isoformat() }}"><input type="hidden" name="days" value="{{ preview.days }}">
-            <button class="cx-btn go" name="action" value="create">{{ icon('check-circle') }} 確認並記錄</button></form>
-        {% else %}<p class="cx-muted">這段期間沒有學員有課。</p>{% endif %}
+            <button class="cx-btn go" name="action" value="create">{{ icon('check-circle') }} 登記停課</button></form>
     </div>
     {% endif %}
     <div class="cx-card"><h2>{{ icon('file') }} 已登記的全校停課</h2>
