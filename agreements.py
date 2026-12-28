@@ -43,7 +43,8 @@ SEED_NAME = '服務契約書（館前分校・20260826版）'
 # 各校區自己的最後一張（2026-12-28 使用者：「每個分校的最後一張內容都不一樣」「內容只有最後一個不一樣」）：
 # 前面幾頁和館前分校版相同，最後一頁（2-3）換成該校區的檔案。加校區：放一個檔案、在這裡加一列；或在後台複製範本、設定適用校區。
 # front＝館前分校版的前面幾頁要留幾頁（新竹：只有第一頁，使用者要求「新竹總共有三張，台北的第一張加檔案裡的兩張」）
-LAST_SHEETS = {'新竹': dict(file='last_hsinchu.html', name='服務契約書（新竹分校・20240821版）', head='新竹分校', front=1, addr='新竹市中華路二段417號2樓、3樓', card='酌收工本費100元')}
+LAST_SHEETS = {'新竹': dict(file='last_hsinchu.html', name='服務契約書（新竹分校・20240821版）', head='新竹分校', front=1, addr='新竹市中華路二段417號2樓、3樓', card='酌收工本費100元',
+                           prevail='*本頁內容與後附新竹分校服務契約條文不一致時，以新竹分校服務契約條文為準。')}
 CARD_FEE = '酌收工本費20元'      # 館前分校版第一頁的上課證補辦費，各校區不同時換成 card
 HEAD_1, ADDR_1 = '館前分校', '台北市中正區館前路36號3樓'
 # 前面幾頁與最後一張都有的項目：設成同一項資料，填一格另一格跟著帶入
@@ -460,6 +461,23 @@ def init_db():
                     if '第三條修業開始日' in r['body'] and CARD_FEE in r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (r['body'].replace(CARD_FEE, LAST_SHEETS['新竹']['card']), r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_hsinchu_card_v1', '1')")
+    # 同一天使用者選「加上這一句」：第一張和新竹條文不一致時以新竹為準
+    if not q1("SELECT 1 FROM settings WHERE key='agr_hsinchu_prevail_v1'"):
+        with Tx() as c:
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", "campus='新竹'"), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_prevail(r['body'], '新竹') if '第三條修業開始日' in r['body'] else r['body']
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_hsinchu_prevail_v1', '1')")
+
+
+def with_prevail(body, campus):
+    """第一張簽名那一行上面加「和該校區條文不一致時以該校區為準」；已經有或找不到那一行就不動。"""
+    line = LAST_SHEETS[campus].get('prevail', '')
+    if not line or line in body:
+        return body
+    return re.sub(r'(?=<p[^>]*>確認以上資料無誤)', lambda m: f'<p class="li">{line}</p>\n', body, count=1)
 
 
 def without_second_page(body):
@@ -488,7 +506,7 @@ def campus_body(body, campus):
     front = re.sub(r'(<span[^>]*data-key=")("[^>]*data-label="([^"]*)"[^>]*></span>)',
                    lambda m: m.group(1) + LAST_KEYS.get(m.group(3), '') + m.group(2), front)
     with open(os.path.join(os.path.dirname(SEED), x['file']), encoding='utf-8') as f:
-        return clean(front + _expand(f.read()))
+        return clean(with_prevail(front, campus) + _expand(f.read()))
 
 
 def _add_campus_template(campus):

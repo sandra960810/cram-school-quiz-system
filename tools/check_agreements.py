@@ -1294,7 +1294,9 @@ th = classes.q1("SELECT * FROM agr_templates WHERE campus='新竹'")
 t0 = classes.q1("SELECT * FROM agr_templates WHERE campus='' ORDER BY id")
 pg = lambda b: b.split('<div class="pg">')[1:]
 fh = ag.fields_of(th['body'])
-check(classes.q1("SELECT COUNT(*) n FROM agr_templates WHERE campus='新竹'")['n'] == 1 and len(pg(th['body'])) == 3 and pg(th['body'])[0] == pg(FIRST)[0].replace('工本費20元', '工本費100元'), '自動做出一份，第一頁和館前分校版相同，只有上課證補辦費照新竹')
+PV = f'<p class="li">{ag.LAST_SHEETS["新竹"]["prevail"]}</p>\n'
+check(classes.q1("SELECT COUNT(*) n FROM agr_templates WHERE campus='新竹'")['n'] == 1 and len(pg(th['body'])) == 3 and pg(th['body'])[0].replace(PV, '') == pg(FIRST)[0].replace('工本費20元', '工本費100元'), '自動做出一份，第一頁和館前分校版相同，只有上課證補辦費照新竹')
+check(th['body'].count(PV + '<p class="sg">確認以上資料無誤') == 1 and '條文為準' not in t0['body'], '第一張簽名上面有「以新竹為準」，館前分校版沒有')
 check('工本費20元' not in th['body'] and th['body'].count('100元') == 2 and '工本費20元' in t0['body'], '上課證補辦費：新竹版兩處都是 100 元，館前分校版不變')
 check('服務契約書2-2' not in th['body'] and '套裝課程' in pg(th['body'])[1] and '第十七條' in pg(th['body'])[2], '後面兩頁是新竹自己的，沒有台北的第二張')
 check(not re.search('館前|臺北市|台北市', th['body']) and '第36條規定' in th['body'] and '第十七條' in th['body'] and '20240821版' in th['body'] and '館前' in t0['body'], '最後一張是新竹的條文，沒有台北的內容；館前分校版不變')
@@ -1303,11 +1305,11 @@ ag.init_db()
 check(classes.q1("SELECT COUNT(*) n FROM agr_templates WHERE campus='新竹'")['n'] == 1, '重新啟動不會重複建立')
 zc = make('竹校舊', '0977000111', 'hs0@example.com', template=th['id'], branch=HS)
 with classes.Tx() as c:      # 上線前已建立的範本與待簽署協議書
-    c.execute("DELETE FROM settings WHERE key='agr_hsinchu_card_v1'")
+    c.execute("DELETE FROM settings WHERE key IN ('agr_hsinchu_card_v1', 'agr_hsinchu_prevail_v1')")
     for tb, i in (('agr_templates', th['id']), ('agreements', zc)):
-        c.execute(f"UPDATE {tb} SET body=REPLACE(body, '工本費100元', '工本費20元') WHERE id=?", (i,))
+        c.execute(f"UPDATE {tb} SET body=REPLACE(REPLACE(body, '工本費100元', '工本費20元'), ?, '') WHERE id=?", (PV, i))
 ag.init_db()
-check(all('工本費100元' in b and '工本費20元' not in b for b in (row(zc)['body'], classes.q1('SELECT body FROM agr_templates WHERE id=?', (th['id'],))['body'])), '已建立的新竹範本與待簽署協議書一起改')
+check(all(b.count(PV) == 1 and '工本費100元' in b and '工本費20元' not in b for b in (row(zc)['body'], classes.q1('SELECT body FROM agr_templates WHERE id=?', (th['id'],))['body'])), '已建立的新竹範本與待簽署協議書一起改')
 check(classes.q1('SELECT body FROM agr_templates WHERE id=?', (t0['id'],))['body'] == t0['body'], '館前分校範本不動')
 n0 = classes.q1('SELECT COUNT(*) n FROM agreements')['n']
 make_err = amy.post(P, data=dict(new, template=th['id'], branch=TPE, name='新竹錯'))
