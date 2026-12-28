@@ -89,6 +89,9 @@ def add(cl, campus, name, day='2026-12-28', **kw):
 
 
 print('編號')
+with app.app_context(), classes.Tx() as c:
+    check(sn.next_seq(c, '11512') == 39, '115 年 12 月從 039 開始（LINE 記事本已編到 038）')
+sn.FLOOR = {'11512': 30}      # 以下的檢查用固定的起始號，不受實際編到幾號影響
 h = add(amy, '中壢', '測試甲', course='kor', hours='189小時', pay_m=['momo', '現金', '現金'], pay_a=['36,100', '313', ''], specialist='amy')
 check(last()['no'] == 'D21311512031', f"中壢接在已編到的 030 後面：{last()['no']}")
 check('D21311512031 測試甲 kor 189小時 momo 36100 現金313' in h, '複製的那一行格式照使用者的例子')
@@ -142,7 +145,7 @@ check(classes.q1('SELECT status FROM student_numbers WHERE id=?', (v['id'],))['s
 print('帶入協議書')
 r1 = rows()[0]
 h = amy.get(f"/admin/classes/agreements?reg={r1['id']}").get_data(as_text=True)
-check(re.search(r'selected>測試乙　C21311512031', h) and 'value="測試乙"' in h and re.search(r'<option selected>' + BR['桃園'], h), '建立協議書時姓名、校區、學號已帶入')
+check(re.search(r'selected>測試乙　C21311512031', h) and 'value="測試乙"' in h and re.search(r'<option [^>]*selected>' + BR['桃園'], h), '建立協議書時姓名、校區、學號已帶入')
 t = classes.q1('SELECT id FROM agr_templates')
 aid = int(amy.post('/admin/classes/agreements', data=dict(csrf='tok', template=t['id'], branch=r1['branch'], name='別人', reg=r1['id'])).location.rsplit('/', 1)[1])
 a = classes.q1('SELECT * FROM agreements WHERE id=?', (aid,))
