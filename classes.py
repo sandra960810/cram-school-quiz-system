@@ -3193,7 +3193,7 @@ def month_page():
     nxt = (first + timedelta(days=32)).replace(day=1).strftime('%Y-%m')
     note = (q1('SELECT value FROM settings WHERE key=?', (key,)) or {'value': ''})['value']
     tpl = 'classes/month_print.html' if request.args.get('print') else 'classes/month.html'
-    # 老師簽到表（2026-12-28 使用者要求「跟月課表一樣，只是進度部分改成可以拿來簽名的空格」）：列印頁帶 sign=1
+    # 老師簽到表（2026-12-28 使用者要求「在原有的月課表之上（進度不動）加入給老師簽名的格子」）：列印頁帶 sign=1
     sign = bool(request.args.get('print') and request.args.get('sign'))
     return render_template(tpl, sheet=month_sheet(br, ym, ended=sign), sign=sign, branch=br, print_branch=br, link=not request.args.get('print'), ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
                            branches=branches(), online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note, level_choices=level_choices(),
@@ -3265,7 +3265,7 @@ def _text_lines(text, width):
 
 def month_xlsx(branch, ym, sheet, note='', campus=None, sign=False):
     """月課表 Excel：欄位照列印的 A4 月課表（時間、教室、程度、課程、老師、教材、本月每個上課日的進度）。
-    sign=True 是老師簽到表：有上課的格子留白給老師簽名。"""
+    sign=True 是老師簽到表：內容照月課表，每門課下面多一列給老師簽名。"""
     from openpyxl import Workbook
     from openpyxl.styles import Font
     from openpyxl.utils import get_column_letter
@@ -3283,7 +3283,7 @@ def month_xlsx(branch, ym, sheet, note='', campus=None, sign=False):
     ws['A1'] = f'驅勢英日韓｜{branch} {ym[0]} 年 {ym[1]} 月{'老師簽到表' if sign else '課表'}'
     ws['A1'].font = Font(bold=True, size=16)
     ws.row_dimensions[1].height = 28
-    for i, h in enumerate(['時間', '會議室' if online else '教室', '程度', '課程', '老師', '教材'] + ['本月上課日・老師簽名' if sign else '本月上課日・進度'] + [''] * (maxn - 1)):
+    for i, h in enumerate(['時間', '會議室' if online else '教室', '程度', '課程', '老師', '教材'] + ['本月上課日・進度／老師簽名' if sign else '本月上課日・進度'] + [''] * (maxn - 1)):
         put(ws, 2, i + 1, h, bold=True, fill='111111', color='FFFFFF')
     ws.merge_cells(start_row=2, start_column=7, end_row=2, end_column=ncol)
     r = 3
@@ -3311,8 +3311,6 @@ def month_xlsx(branch, ym, sheet, note='', campus=None, sign=False):
                 x = row['cells'][i] if i < len(row['cells']) else None
                 if not x:
                     t, fill = '', 'F4F4F2'
-                elif sign:
-                    t, fill = ('', None) if x['kind'] == 'class' else (x['label'], 'EDEDEA')
                 elif x['kind'] == 'class':
                     tag = '新一期開始' if x['first'] and x['total'] else '本期最後一堂' if x['last'] else ''
                     t, fill = '\n'.join(v for v in (tag, x['note']) if v), 'E6E6E4' if x['fin'] else 'E3F4EA' if x['first'] else None   # 最後一堂淡灰，同畫面的 --ended
@@ -3322,8 +3320,16 @@ def month_xlsx(branch, ym, sheet, note='', campus=None, sign=False):
                     t, fill = x['label'], 'EDEDEA' if x['kind'] == 'closed' else None
                 put(ws, r, 7 + i, t, fill=fill)
                 texts.append(t)
-            ws.row_dimensions[r].height = 16 * max(2.5 if sign else 2, *(_text_lines(t, w) for t, w in zip(texts, widths))) + 4
+            ws.row_dimensions[r].height = 16 * max(2, *(_text_lines(t, w) for t, w in zip(texts, widths))) + 4
             r += 1
+            if sign:      # 簽名列：課程資料的格子上下合併，不用上課的日子灰底
+                for i in range(ncol):
+                    x = row['cells'][i - 6] if 6 <= i < 6 + len(row['cells']) else None
+                    put(ws, r, i + 1, None, fill=None if i < 6 or (x and x['kind'] == 'class') else 'EDEDEA')
+                for i in range(6):
+                    ws.merge_cells(start_row=r - 1, start_column=i + 1, end_row=r, end_column=i + 1)
+                ws.row_dimensions[r].height = 34
+                r += 1
     foot = [f'本月公告：{note}'] if note else []
     if not sheet:
         foot.insert(0, f'{branch}本月沒有課程。')

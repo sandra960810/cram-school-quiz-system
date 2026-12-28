@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='month_sheet.css') }}">
 {# 月課表列印：照館前紙本課表的版面（2026-12-21 使用者給紙本照片「參考這個」）：A4 直式一張，週一～週日由上往下，
    每門課一行，時間、教室、程度、課程、老師、教材各一欄，右邊是本月每個上課日的進度；剛好填滿一張 A4。
-   sign：老師簽到表（2026-12-28 使用者要求），同一個版面，有上課的格子留白給老師簽名，停課、新班登記中、已結業照樣標示；
-   簽名格要夠大才能簽，所以不硬縮成一張：每列至少 9mm 高，放不下就分成幾張 A4（下面的 script） #}
+   sign：老師簽到表（2026-12-28 使用者要求），月課表的內容（含進度）都不動，每個上課日的進度下面加一格老師簽名；
+   停課、新班登記中、已結業的不用簽（灰底）。簽名格要夠大才能簽，所以不硬縮成一張，放不下就分成幾張 A4（下面的 script） #}
 <style>
     body { font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #111; margin: 20px; background: #fff; }
     .bar { margin-bottom: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
@@ -47,7 +47,6 @@
     .pt td.ms-c .tag { margin: 0; font-size: 10px; color: #222; }
     .pt td.ms-c .st { font-size: 11px; color: #111; }
     .pt td.ms-c.first:not(.fin) { background: var(--ok-50); }
-    .pt td.ms-c.no { background: #ededea; }
     .pt td.ms-c.pad { background: #f4f4f2; }
     .ms-legend { margin: 6px 0 0; font-size: 11px; }
     .foot { display: flex; gap: 16px; margin-top: 6px; font-size: 11px; }
@@ -58,7 +57,11 @@
     {% if sign %}
     #page { height: auto; overflow: visible; }
     .pg { width: 741px; height: 1066px; overflow: hidden; margin-bottom: 24px; }
-    .pt tr.cr { height: 35px; }
+    .pt tr.cr { height: 20px; }
+    .pt tr.sr { height: 32px; }
+    .pt tr.cr td.ms-c { border-bottom: 1px dotted #aaa; }
+    .pt tr.sr td { border-top: 0; padding: 1px 3px; text-align: left; vertical-align: top; font-size: 8.5px; line-height: 1; color: #888; }
+    .pt tr.sr td.no { background: #ededea; }
     .pt td.tm { font-size: 10px; padding: 2px 1px; }
     @media print { .pg { margin: 0; break-inside: avoid; } .pg + .pg { break-before: page; } }
     {% endif %}
@@ -71,6 +74,7 @@
 <div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.month_page', branch=branch, month=month_key) }}')">返回</button><button onclick="window.print()">列印</button><button type="button" id="pdf">下載 PDF</button>{% endif %}
     <span>{{ branch }}・{{ ym[0] }} 年 {{ ym[1] }} 月</span></div>
 {% set is_on = branch == online %}
+{% set rs = ' rowspan=2' if sign else '' %}
 {% set en = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
 <div id="page"><div id="sheet">
 <div class="hd"><h1>驅勢英日韓｜{{ branch }} {{ ym[0] }} 年 {{ ym[1] }} 月{{ '老師簽到表' if sign else '課表' }}{% if student_view and s_name %}（{{ s_name }}）{% endif %}</h1>
@@ -80,7 +84,7 @@
     {% set wide = student_view and s %}{# 學生篩選了課程時列數少、不會等比例縮小，時間與程度欄加寬才放得下 #}
     {% if sign %}<colgroup><col style="width:9.5%"><col style="width:10%"><col style="width:4.5%"><col style="width:14.5%"><col style="width:9.5%"><col style="width:9%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>
     {% else %}<colgroup><col style="width:{{ 11.5 if wide else 9.5 }}%"><col style="width:{{ 11 if is_on else 11 }}%"><col style="width:{{ 7 if wide else 4.5 }}%"><col style="width:{{ 16 if is_on else 16 }}%"><col style="width:10.5%"><col style="width:10%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>{% endif %}
-    <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}">本月上課日・{{ '老師簽名' if sign else '進度' }}</th></tr></thead>
+    <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}">本月上課日・進度{{ '／老師簽名' if sign }}</th></tr></thead>
     {% for sec in sheet %}
     <tbody>
     <tr class="wd"><th class="wn" colspan="6">週{{ weekdays[sec.wd] }}<small>{{ en[sec.wd] }}</small></th>
@@ -88,16 +92,17 @@
         {% for i in range(maxn - sec.dates|length) %}<th class="pad"></th>{% endfor %}</tr>
     {% for row in sec.rows %}{% set co = row.co %}
     <tr class="cr">
-        <td class="tm">{{ co.start }}–{{ co.end }}</td>
-        {% if is_on %}<td class="rm">{{ co.rooms.get(online) or '—' }}{% for p in co.places %}<span class="s pl"><span class="cp-tag cp{{ campus_tone(p) }}">{{ campus_short(p) }}</span> {{ co.rooms.get(p) or '' }}</span>{% endfor %}</td>
-        {% else %}<td class="rm">{{ co.rooms.get(branch) or '—' }}{% if row.sync %}<span class="s">＋{{ co.rooms.get(online) or '線上' }}</span>{% endif %}</td>{% endif %}
-        <td class="lv">{{ mm.level_chip(row) }}</td>
-        <td class="nm">{{ co.name }}</td>
-        <td>{{ co.teacher if co.teacher != '—' else '未定' }}</td>
-        <td class="bk">{{ co.book or '' }}</td>
-        {% for c in row.cells %}{% if sign %}<td class="ms-c {{ 'sg' if c.kind == 'class' else 'no' }}">{% if c.kind != 'class' %}<div class="st">{{ c.label }}</div>{% endif %}</td>{% else %}{{ mm.cell(c, row, false) }}{% endif %}{% endfor %}
+        <td{{ rs }} class="tm">{{ co.start }}–{{ co.end }}</td>
+        {% if is_on %}<td{{ rs }} class="rm">{{ co.rooms.get(online) or '—' }}{% for p in co.places %}<span class="s pl"><span class="cp-tag cp{{ campus_tone(p) }}">{{ campus_short(p) }}</span> {{ co.rooms.get(p) or '' }}</span>{% endfor %}</td>
+        {% else %}<td{{ rs }} class="rm">{{ co.rooms.get(branch) or '—' }}{% if row.sync %}<span class="s">＋{{ co.rooms.get(online) or '線上' }}</span>{% endif %}</td>{% endif %}
+        <td{{ rs }} class="lv">{{ mm.level_chip(row) }}</td>
+        <td{{ rs }} class="nm">{{ co.name }}</td>
+        <td{{ rs }}>{{ co.teacher if co.teacher != '—' else '未定' }}</td>
+        <td{{ rs }} class="bk">{{ co.book or '' }}</td>
+        {% for c in row.cells %}{{ mm.cell(c, row, false) }}{% endfor %}
         {% for i in range(maxn - row.cells|length) %}<td class="ms-c pad"></td>{% endfor %}
     </tr>
+    {% if sign %}<tr class="sr">{% for c in row.cells %}<td class="{{ 'sg' if c.kind == 'class' else 'no' }}">{{ '簽名' if c.kind == 'class' }}</td>{% endfor %}{% for i in range(maxn - row.cells|length) %}<td class="no"></td>{% endfor %}</tr>{% endif %}
     {% endfor %}
     </tbody>
     {% endfor %}
@@ -113,7 +118,7 @@
 {% if sign %}
 <script>
 (function () {
-    /* 老師簽到表分頁：一頁放不下就接下一張 A4，每張都有標題、欄名與星期列（接續的標「續」），剩下的空間平均加高每一列 */
+    /* 老師簽到表分頁：一頁放不下就接下一張 A4，每張都有標題、欄名與星期列（接續的標「續」），剩下的空間平均加高簽名列 */
     var PAGE_H = 1066, page = document.getElementById('page'), src = document.getElementById('sheet'), table = src.querySelector('.pt');
     if (!table) { src.className = 'pg'; return; }
     var hd = src.querySelector('.hd'), foot = src.querySelector('.foot'), pages = [], cur;
@@ -137,18 +142,19 @@
         }
         open(false);
         [].forEach.call(sec.querySelectorAll('tr.cr'), function (r, i) {
-            var c = r.cloneNode(true);
-            tb.appendChild(c);
+            var c = r.cloneNode(true), g = r.nextElementSibling.cloneNode(true);   /* 進度列＋下面的簽名列，不拆到兩頁 */
+            function put() { tb.appendChild(c); tb.appendChild(g); }
+            put();
             if (!full() || !cur.t.querySelectorAll('tr.cr')[1]) return;
-            tb.removeChild(c);
+            tb.removeChild(c); tb.removeChild(g);
             if (!tb.querySelector('tr.cr')) tb.parentNode.removeChild(tb);   /* 星期列不單獨留在頁尾 */
-            add(); open(i > 0); tb.appendChild(c);
+            add(); open(i > 0); put();
         });
     });
     page.removeChild(src);
     pages.forEach(function (p, n) {
         if (pages.length > 1) p.querySelector('.hd .r').textContent += '　第 ' + (n + 1) + '／' + pages.length + ' 頁';
-        var rows = [].slice.call(p.querySelectorAll('tr.cr')), extra = Math.min(12, Math.floor((PAGE_H - p.b.offsetHeight) / rows.length));
+        var rows = [].slice.call(p.querySelectorAll('tr.sr')), extra = Math.min(12, Math.floor((PAGE_H - p.b.offsetHeight) / rows.length));
         if (extra > 0) rows.map(function (r) { return r.offsetHeight; }).forEach(function (h, i) { rows[i].style.height = (h + extra) + 'px'; });
     });
     {% if not request.args.get('pdf') %}window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });{% endif %}
