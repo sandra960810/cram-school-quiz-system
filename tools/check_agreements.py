@@ -104,6 +104,13 @@ r = amy.post(P, data=new)
 aid = int(r.location.rsplit('/', 1)[1])
 a = row(aid)
 U, S = f'{P}/{aid}', f"/agreement/{a['token']}"
+l_ = amy.get(P).get_data(as_text=True)
+l_ = l_[l_.index('<div class="row-act">'):]
+l_ = l_[:l_.index('</td>')]
+check(l_.count('cx-btn') == 1 and '填寫・傳連結' in l_.split('<details')[0] and all(x in l_.split('rm-list')[1] for x in ('列印', 'data-copy-next', '/delete')),
+      '清單每列只有一顆按鈕，列印、複製、刪除收在「⋯」')
+l_ = ro.get(P).get_data(as_text=True)
+check('data-copy-next data-url' not in l_ and f'{U}/delete' not in l_, '唯讀人員的「⋯」沒有複製與刪除')
 html = amy.get(U).get_data(as_text=True)
 check(a['email'] == 'a@example.com' and S in html and '0912-345-678' in html, '建立後有簽署連結，手機已代填')
 check(hsin.get(U).status_code == 404 and a['token'] not in hsin.get(P).get_data(as_text=True), '別校區的帳號看不到')

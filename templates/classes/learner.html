@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% from '_row_menu.html' import row_menu with context %}
 {% import 'classes/_m.html' as m with context %}
 {% block title %}{{ l.name }}｜學員｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
@@ -190,8 +191,8 @@
                     <li><time>{{ (a.signed_at or a.created_at)[2:10] }}</time><span style="flex:1"><a href="{{ url_for('cls.agreement', aid=a.id) }}">{{ a.title }}</a> <span class="cx-chip {{ {'signed': 'ok', 'open': 'warn'}.get(a.status, '') }}">{{ ag.status[a.status] }}</span></span>
                         <a class="cx-btn sm" style="align-self:center;white-space:nowrap" href="{{ url_for('cls.agreement_print', aid=a.id) }}">{{ icon('printer') }} 列印</a></li>{% endfor %}
                     {% for f in ag.files %}<li><time>{{ f.created_at[2:10] }}</time><span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ f.name }}{% if f.note %}<br><span class="cx-muted">{{ f.note }}</span>{% endif %}<br><span class="cx-muted">{{ f.created_by }} 上傳</span></span>
-                        <a class="cx-btn sm" style="align-self:center;white-space:nowrap" href="{{ url_for('cls.agreement_file', fid=f.id, print=1) }}">{{ icon('printer') }} 查看・列印</a>
-                        {% if not ro %}<form method="post" action="{{ url_for('cls.agreement_upload', lid=l.id) }}">{{ m.csrf() }}<button class="cx-link" style="font-size:12px" name="delete" value="{{ f.id }}" onclick="return confirm('刪除這份檔案？')">刪除</button></form>{% endif %}</li>{% endfor %}</ul>
+                        <div class="row-act"><a class="cx-btn sm" href="{{ url_for('cls.agreement_file', fid=f.id, print=1) }}">{{ icon('printer') }} 查看・列印</a>
+                        {% if not ro %}{% call row_menu(f.name) %}<form method="post" action="{{ url_for('cls.agreement_upload', lid=l.id) }}">{{ m.csrf() }}<button class="danger" name="delete" value="{{ f.id }}" onclick="return confirm('刪除這份檔案？')">{{ icon('x-circle') }} 刪除</button></form>{% endcall %}{% endif %}</div></li>{% endfor %}</ul>
                 {% elif not ag.locked %}<p class="cx-muted">尚無協議書或權益書。</p>{% endif %}
                 {% if ag.locked %}<p class="cx-muted">此學員屬其他校區，協議書與權益書僅該校區的工作人員可查看。</p>{% endif %}
                 {# 已經有協議書（作廢的不算）或權益書時不再顯示新增（2026-12-24 使用者要求）；要補充檔案時點開 #}

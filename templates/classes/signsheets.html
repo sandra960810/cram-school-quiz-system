@@ -25,9 +25,8 @@
             <tr><td><b>{{ r.co.start }}–{{ r.co.end }}</b></td>
                 <td data-label="課程"><b>{{ r.co.name }}</b> <span class="cx-muted">{{ r.co.teacher }}</span>{% if r.sus %} <span class="cx-chip bad">停課</span>{% endif %}</td>
                 <td data-label="校區">{{ r.phys|join('、') }}</td>
-                <td data-label="名單">{{ r.n }} 人{% if r.saved %} <span class="cx-chip ok">已編輯</span>{% endif %}</td>
-                <td style="text-align:right;white-space:nowrap"><a class="cx-btn sm" href="{{ url_for('cls.sign_edit', course_id=r.co.id, day=day.isoformat()) }}">{{ icon('pencil') }} 編輯名單</a>
-                    <a class="cx-btn sm" href="{{ url_for('cls.sign_print', course_id=r.co.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a></td></tr>
+                <td data-label="名單">{{ r.n }} 人 <a class="cx-link" href="{{ url_for('cls.sign_edit', course_id=r.co.id, day=day.isoformat()) }}">編輯名單</a>{% if r.saved %} <span class="cx-chip ok">已編輯</span>{% endif %}</td>
+                <td><div class="row-act"><a class="cx-btn sm" href="{{ url_for('cls.sign_print', course_id=r.co.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a></div></td></tr>
             {% endfor %}</tbody>
         </table>
         {% else %}<div class="cx-empty">這一天沒有實體課程。</div>{% endif %}

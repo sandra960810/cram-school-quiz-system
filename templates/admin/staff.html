@@ -24,12 +24,17 @@
     table.st.acc td { padding: 8px 8px; }
     table.st.acc td:nth-child(1) { width: 18%; } table.st.acc td:nth-child(2) { width: 30%; } table.st.acc td:nth-child(3) { width: 20%; }
     table.st.acc .muted { font-size: 13px; }
-    .opbox summary { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: bold; list-style: none; }
-    .opbox summary::-webkit-details-marker { display: none; }
-    .opbox summary::after { content: '▾'; color: var(--muted); }
-    .opbox[open] summary::after { content: '▴'; }
-    .opbox .ops { margin-top: 8px; gap: 6px; }
-    .opbox .ops form.oprow { grid-template-columns: 88px minmax(0, 200px) auto; gap: 6px; }
+    table.st.acc td:last-child { text-align: right; white-space: nowrap; }
+    table.st tr.ops-tr[hidden] { display: none; }
+    table.st.acc tr.ops-tr td { width: auto; text-align: left; white-space: normal; padding: 14px 16px 18px; background: var(--surface-2); }
+    table.st.acc tr.is-open td { border-bottom-color: transparent; }
+    .ops-tr .ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 10px 32px; }
+    .ops-tr .ops form.oprow { grid-template-columns: 116px minmax(0, 1fr) auto; }
+    .ops-tr .ops .btn { min-width: 64px; justify-content: center; }
+    @media (max-width: 480px) { .ops-tr .ops form.oprow { grid-template-columns: minmax(0, 1fr) auto; } .ops-tr .opbtns { grid-column: 1 / -1; } }
+    .opbtns { display: flex; gap: 8px; grid-column: 2 / -1; }
+    body:not(.site) .ops .btn.del { color: var(--bad-ink); }
+    @media (max-width: 760px) { table.st.acc td:nth-child(n) { width: auto; } }
     .log { font-size: 13px; line-height: 1.8; color: var(--muted); }
     .log b { color: var(--ink); font-weight: normal; }
     @media (max-width: 480px) { .row3 { grid-template-columns: 1fr; } .ops form.oprow { grid-template-columns: minmax(0, 1fr) auto; } .ops .opl { grid-column: 1 / -1; } .ops form.oprow input[type=text], .ops select.opsel { font-size: 16px; } }
@@ -112,7 +117,7 @@
     <h2>所有帳號</h2>
     {% set own = owner_name() %}{% set i_own = (my_name == own) %}
     <table class="st acc">
-        <thead><tr><th>帳號</th><th>名稱／身分</th><th>最後登入</th><th>操作</th></tr></thead>
+        <thead><tr><th>帳號</th><th>名稱／身分</th><th>最後登入</th><th></th></tr></thead>
         <tbody>
         {% for u in rows %}
         <tr>
@@ -133,12 +138,17 @@
                 {% if not can_ml %}
                 {% elif can_manage_leads(u) and not i_own %}<span class="muted">諮詢名單權限管理者的設定僅限擁有者調整</span>
                 {% else %}
-                <details class="opbox"><summary>設定諮詢名單</summary>
-                <div class="ops">{{ leads_forms(u) }}</div>
-                </details>
+                <button type="button" class="btn small ghost" data-ops="{{ loop.index }}" aria-expanded="false">設定諮詢名單</button>
                 {% endif %}
             {% else %}
-                <details class="opbox"><summary>管理此帳號</summary>
+                <button type="button" class="btn small ghost" data-ops="{{ loop.index }}" aria-expanded="false">管理</button>
+            {% endif %}
+            </td>
+        </tr>
+        {# 設定展開在這一列下面、用整列寬度，不擠在最右邊那一欄 #}
+        {% if u.username != my_name and u.username != own and (is_adm or (can_ml and (i_own or not can_manage_leads(u)))) %}
+        <tr class="ops-tr" id="ops-{{ loop.index }}" hidden><td colspan="4">
+                {% if not is_adm %}<div class="ops">{{ leads_forms(u) }}</div>{% else %}
                 <div class="ops">
                     <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
@@ -199,18 +209,19 @@
                     <form class="oprow" method="post" action="{{ url_for('admin.staff_update', username=u.username) }}">
                         <input type="hidden" name="csrf" value="{{ admin_csrf }}">
                         <span class="opl">帳號</span>
+                        <span class="opbtns">
                         {% if u.active %}
-                        <button class="btn small danger" name="action" value="disable" onclick="return confirm('停用後 {{ u.name }} 將立即被登出且無法再登入。確定停用？')">停用此帳號</button>
+                        <button class="btn small ghost" name="action" value="disable" onclick="return confirm('停用後 {{ u.name }} 將立即被登出且無法再登入。確定停用？')">停用此帳號</button>
                         {% else %}
                         <button class="btn small" name="action" value="enable">恢復此帳號</button>
                         {% endif %}
-                        <button class="btn small ghost" name="action" value="delete" onclick="return confirm('刪除後 {{ u.name }} 將立即被登出、無法登入，也不再列於帳號清單（可復原）。確定刪除？')">刪除此帳號</button>
+                        <button class="btn small ghost del" name="action" value="delete" onclick="return confirm('刪除後 {{ u.name }} 將立即被登出、無法登入，也不再列於帳號清單（可復原）。確定刪除？')">刪除此帳號</button>
+                        </span>
                     </form>
                 </div>
-                </details>
-            {% endif %}
-            </td>
-        </tr>
+                {% endif %}
+        </td></tr>
+        {% endif %}
         {% endfor %}
         </tbody>
     </table>
@@ -237,6 +248,17 @@
     </div>
 </div>
 <script>
+// 「管理」：展開或收起這個帳號下面的設定，一次只開一個
+document.querySelectorAll('[data-ops]').forEach(b => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    document.querySelectorAll('[data-ops]').forEach(x => {
+        const on = open && x === b;
+        x.setAttribute('aria-expanded', on);
+        x.textContent = on ? '收合' : x.dataset.label || (x.dataset.label = x.textContent);
+        x.closest('tr').classList.toggle('is-open', on);
+        document.getElementById('ops-' + x.dataset.ops).hidden = !on;
+    });
+}));
 // 變更身分／權限的下拉選單：要先選一項；有些選項按確定前再問一次
 document.querySelectorAll('select.opsel[name=action]').forEach(sel => {
     sel.form.addEventListener('submit', e => {

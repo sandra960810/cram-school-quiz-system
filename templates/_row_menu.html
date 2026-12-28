@@ -1,0 +1,7 @@
+{# 清單每一列右邊的操作：只留一顆最常用的按鈕，其他收進「⋯」選單（2026-12-28 使用者說「最右邊那樣的按鈕很亂」）。
+   用法：{% call row_menu('王小明') %}<a …>列印</a><form …><button>刪除</button></form>{% endcall %}
+   選單裡直接放 a、button、form、label，不用加按鈕樣式；不可復原或刪除的放最後，加 class="danger"。
+   開關與定位在 static/row_menu.js，樣式在 theme.css。 #}
+{% macro row_menu(who='', text='') -%}
+<details class="rm"><summary class="rm-b{{ ' rm-t' if text }}" aria-label="{{ who ~ '：' if who }}更多操作" title="更多操作">{% if text %}{{ text }} ▾{% else %}{{ icon('more') }}{% endif %}</summary><div class="rm-list">{{ caller() }}</div></details>
+{%- endmacro %}
