@@ -96,7 +96,7 @@ td.c-pick input { width: 18px; height: 18px; }
         <td class="c-go"><a class="btn small" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '查看' if staff_readonly() else ('檢查' if it.checking and staff_user().role == 'admin' else '審核' if st.status == 'pending' else '調整') }}</a></td>
     </tr>
     {% else %}
-    <tr><td colspan="{{ 9 if can_delete else 8 }}" class="empty">{{ '目前無待校區設定的申請' if tab == 'pending' else '目前無尚未綁定的學員' if tab == 'unbound' else '目前無待檢查的學生' if tab == 'review' else '所有學生皆已填寫電子郵件' if tab == 'fix' else '查無符合的學生' }}</td></tr>
+    <tr><td colspan="{{ 9 if can_delete else 8 }}" class="empty">{{ '目前無待校區設定的申請' if tab == 'pending' else '目前無尚未綁定的學員' if tab == 'unbound' else '目前無需要處理的學生' if tab == 'review' else '所有學生皆已填寫電子郵件' if tab == 'fix' else '查無符合的學生' }}</td></tr>
     {% endfor %}
 </table>
 {% if can_delete and items %}<div class="bulkbar"><button class="btn small ghost" form="bulk">刪除勾選的申請</button></div>{% endif %}

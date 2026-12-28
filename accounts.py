@@ -789,6 +789,21 @@ def check_filter(states=tuple(CHECK_LABELS)):
     return _['db'].and_(Student.status == 'active', Student.check_state.in_(states))
 
 
+def check_states():
+    """目前登入的人看得到的檢查狀態：只有管理者看得到「待檢查」（2026-12-28 使用者要求），
+    其他人只看得到管理者退給校區修正的（要由校區改好）。"""
+    return tuple(CHECK_LABELS) if admin.is_admin() else ('fix',)
+
+
+def check_name():
+    """上面那些學生的分頁名稱。"""
+    return CHECK_LABELS['todo' if admin.is_admin() else 'fix']
+
+
+def check_visible(student):
+    return needs_check(student) and student.check_state in check_states()
+
+
 def is_unbound(student):
     """補習班建立（購課、從舊系統搬來）、學生本人還沒註冊設定密碼的帳號。"""
     return student.status == 'pending' and not student.password_hash
@@ -811,7 +826,7 @@ def account_label(student):
 
 
 def status_label(student):
-    return CHECK_LABELS[student.check_state] if needs_check(student) else account_label(student)
+    return CHECK_LABELS[student.check_state] if check_visible(student) else account_label(student)
 
 
 @admin_bp.route('/students')
@@ -838,7 +853,7 @@ def students():
     elif tab == 'unbound':
         query = query.filter(unbound_filter())
     elif tab == 'review':
-        query = query.filter(check_filter())
+        query = query.filter(check_filter(check_states()))
     elif tab == 'active':
         query = query.filter(Student.status == 'active')
     else:
@@ -856,21 +871,23 @@ def students():
     cq = cq.add_columns(Student.password_hash)
     for st, chk, pw in cq.all():
         counts['unbound' if st == 'pending' and not pw else st if st in ('pending', 'active') else 'other'] += 1
-        if st == 'active' and chk in CHECK_LABELS:      # 待檢查的學生已經開通，兩個分頁都列
+        if st == 'active' and chk in check_states():      # 待檢查的學生已經開通，兩個分頁都列
             counts['review'] += 1
+    # 「待檢查」只給管理者看；其他人這一格是「待校區修正」，有需要修正的才出現
+    tabs = [(k, check_name() if k == 'review' else n) for k, n in TABS if k != 'review' or admin.is_admin() or counts[k] or tab == k]
     exams = _['exams']
     items = []
     for st in rows:
         access = exams.access_of(st) or {}
         opened = [e["name"] for e in exams.EXAMS if exams.entry_state(access.get(e["key"])) != 'off']
         items.append(dict(st=st, courses=course_names(st), opened=opened,
-                          status=status_label(st), checking=needs_check(st),
+                          status=status_label(st), checking=check_visible(st),
                           no_email=st.password_hash is not None and st.status != 'rejected' and not _norm_email(st.email),
                           dup_email=_norm_email(st.email) in dupes,
                           spam=spam_reasons(st.name, st.student_no, st.email) if st.status == 'pending' and not is_unbound(st) else []))
     spam_ids = [st.id for st in Student.query.filter(waiting_filter()).all()
                 if spam_reasons(st.name, st.student_no, st.email) and admin.campus_ok(st.campus)]
-    return render_template('admin/students.html', scope=scope, items=items, tab=tab, tabs=TABS, counts=counts, q=q,
+    return render_template('admin/students.html', scope=scope, items=items, tab=tab, tabs=tabs, counts=counts, q=q,
                            spam_ids=spam_ids,
                            missing_count=len(missing), dupe_count=sum(len(v) for v in dupes.values()))
 
@@ -1155,6 +1172,15 @@ def _log_target(st):
     return f'學生#{st.id}'
 
 
+def _history(st):
+    """審核頁的處理紀錄；檢查的紀錄只有管理者看得到。"""
+    rows = admin.read_log(target=_log_target(st), limit=15)
+    if admin.is_admin():
+        return rows
+    return [dict(r, action=(r.get('action') or '').replace('（待管理者檢查）', '')) for r in rows
+            if not (r.get('action') or '').startswith('管理者檢查無誤')]
+
+
 @admin_bp.route('/students/<int:sid>', methods=['GET', 'POST'])
 @staff_required
 def student_review(sid):
@@ -1249,14 +1275,14 @@ def student_review(sid):
                     action = 'fixed'
             st.staff_note = (request.form.get('staff_note') or '').strip()[:2000]
             db.session.commit()
-            admin.log_action({'checked': '管理者檢查無誤（已核對報名方案）', 'submit': '校區開通學生（待管理者檢查）',
-                              'fixed': '校區修正開通內容（待管理者檢查）',
+            admin.log_action({'checked': '管理者檢查無誤（已核對報名方案）', 'submit': '校區開通學生',
+                              'fixed': '校區修正開通內容',
                               'cls_only': '校區開通選課系統（未開 AI學習系統，無須檢查）'}
                              .get(action, '修改學生') + ('（重設學生密碼）' if newpw_set else ''), _log_target(st))
             if cls_msg:
                 flash(cls_msg)
-            flash({'checked': f'{st.name} 已檢查無誤', 'submit': f'已開通 {st.name}，學生現在即可登入使用；已列入待檢查',
-                   'fixed': '已儲存修正，並重新列入待檢查',
+            flash({'checked': f'{st.name} 已檢查無誤', 'submit': f'已開通 {st.name}，學生現在即可登入使用' + ('；已列入待檢查' if admin.is_admin() else ''),
+                   'fixed': '已儲存修正',
                    'cls_only': f'已開通 {st.name} 的選課系統，學生現在即可登入選課'}.get(action, '已儲存'))
             return redirect(url_for('admin.student_review', sid=st.id))
     v = info or dict(student_no=st.student_no or '', name=st.name, email=st.email or '', phone=st.phone or '',
@@ -1268,8 +1294,8 @@ def student_review(sid):
                            cls=cls_panel(st), moved=is_moved(st),
                            is_admin=admin.is_admin(),
                            sections=_exam_sections(st, form_access), campuses=CAMPUSES, course_list=COURSES,
-                           status=status_label(st), to_check=needs_check(st),
-                           history=admin.read_log(target=_log_target(st), limit=15),
+                           status=status_label(st), to_check=check_visible(st),
+                           history=_history(st),
                            wanted_soon=[COURSE_BY_KEY[k]["name"] for k in courses_of(st)
                                         if COURSE_BY_KEY[k].get('soon')])
 

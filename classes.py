@@ -4141,7 +4141,8 @@ def learners():
     olds = sorted({x for r in mine for x in origins_of(r)} - {ORIGIN_NEW})
     origins = [(ORIGIN_NEW, '新系統')] + [(x, ORIGIN_NAMES.get(x, x)) for x in olds]
     ai_st = _ai_status_of([r['student_id'] for r in rows if r['student_id']])
-    return render_template('classes/learners.html', rows=data, ai_st=ai_st, ai_counts=ai_pending_counts(), s=s, br=br, st=st, og=og, origins=origins, total=total, today_str=t,
+    from accounts import check_name
+    return render_template('classes/learners.html', rows=data, ai_st=ai_st, ai_counts=ai_pending_counts(), check_name=check_name(), s=s, br=br, st=st, og=og, origins=origins, total=total, today_str=t,
                            found=found, page=page, pages=pages,
                            branches=[b for b in branches() if branch_ok(b['name'])], scope=admin.student_campuses(),
                            statuses=LEARNER_STATUS)
@@ -4167,12 +4168,12 @@ def _ai_scope_query():
 
 
 def ai_pending_counts():
-    """AI學習系統待處理的件數（照帳號可看的校區）：待校區設定、已開通待管理者檢查；
+    """AI學習系統待處理的件數（照帳號可看的校區）：待校區設定、已開通待管理者檢查（只有管理者看得到，其他人只算請校區修正的）；
     尚未綁定（學生本人還沒註冊，例如從舊系統搬來的）另外算，不列入待辦件數。"""
     import accounts
     return dict(pending=_ai_scope_query().filter(accounts.waiting_filter()).count(),
                 unbound=_ai_scope_query().filter(accounts.unbound_filter()).count(),
-                review=_ai_scope_query().filter(accounts.check_filter()).count())
+                review=_ai_scope_query().filter(accounts.check_filter(accounts.check_states())).count())
 
 
 def approval_items(sts):
@@ -4215,7 +4216,7 @@ def waiting_students():
 def learner_approvals():
     """學員審核開通（2026-12-17 使用者要求「AI學習系統開通也直接融合到學員這裡」）：
     列出 AI學習系統待校區設定的申請與已開通待檢查的學生，對應的排課選課學員一起列，點選進開通審核頁。"""
-    from accounts import CAMPUSES, check_filter, unbound_filter, waiting_filter
+    from accounts import CAMPUSES, check_filter, check_name, check_states, unbound_filter, waiting_filter
     Student = _['Student']
     scope = admin.student_campuses()
     campuses = [x for x in CAMPUSES if not scope or x in scope]
@@ -4228,10 +4229,13 @@ def learner_approvals():
     if s:
         like = f'%{s}%'
         base = base.filter(Student.name.like(like) | Student.student_no.like(like) | Student.email.like(like) | Student.phone.like(like))
-    lists = dict(pending=base.filter(waiting_filter()), review=base.filter(check_filter()), unbound=base.filter(unbound_filter()))
+    lists = dict(pending=base.filter(waiting_filter()), review=base.filter(check_filter(check_states())), unbound=base.filter(unbound_filter()))
     counts = {k: v.count() for k, v in lists.items()}      # 件數跟著搜尋與校區，看得出要找的人在哪一個分頁
+    # 「待檢查」只給管理者看（2026-12-28 使用者要求）；其他人這一格是「待校區修正」，有需要修正的才出現
+    tabs = [(k, n) for k, n in (('pending', '待校區設定'), ('review', check_name()), ('unbound', '尚未綁定'))
+            if k != 'review' or admin.is_admin() or counts[k]]
     tab = request.args.get('tab')
-    if tab not in lists:
+    if tab not in dict(tabs):
         tab = next((k for k in lists if counts[k]), 'pending')
     qy = lists[tab].order_by(Student.applied_at.desc(), Student.id.desc())
     page, pages, groups = 1, 1, {}
@@ -4243,7 +4247,7 @@ def learner_approvals():
         page = min(max(1, request.args.get('page', 1, type=int)), pages)
         items = approval_items(qy.offset((page - 1) * LEARNERS_PER_PAGE).limit(LEARNERS_PER_PAGE).all())
     keep = {k: v for k, v in (('q', s), ('campus', campus)) if v}
-    return render_template('classes/approvals.html', items=items, tab=tab, s=s, campus=campus, campuses=campuses, keep=keep,
+    return render_template('classes/approvals.html', items=items, tab=tab, tabs=tabs, s=s, campus=campus, campuses=campuses, keep=keep,
                            counts=counts, groups=groups, page=page, pages=pages, scope=scope, is_admin=admin.is_admin())
 
 
@@ -6919,9 +6923,9 @@ def nav_counts():
     except sqlite3.Error:
         d = dict(leaves=0)
     try:
-        # 學員審核開通：校區工作人員看待校區設定，管理者另加待檢查
+        # 學員審核開通：校區工作人員看待校區設定與請校區修正的，管理者另加待檢查
         c = ai_pending_counts()
-        d['ai'] = c['pending'] + (c['review'] if admin.is_admin() else 0)
+        d['ai'] = c['pending'] + c['review']
     except Exception:
         d['ai'] = 0
     try:
