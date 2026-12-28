@@ -1,0 +1,99 @@
+{% extends 'admin/base.html' %}
+{% from '_row_menu.html' import row_menu with context %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}新增學號｜業務專區{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+<style>
+    .sn-no { font-size: 26px; font-weight: 800; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+    .sn-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .sn-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
+    .sn-line { font-size: 17px; font-weight: bold; margin: 0 0 12px; overflow-wrap: anywhere; user-select: all; }
+    .sn-t { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    tr.void b { text-decoration: line-through; opacity: .6; }
+</style>{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+{% set ed = keep and keep.id %}
+{% set k = keep or {} %}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('user') }} {{ '修改 ' ~ keep.no if ed else '新增學號' }}</h1></div></div>
+    {% if scope is not none and not scope %}<p class="cx-chip warn" style="white-space:normal;margin:0 0 12px">您的帳號尚未設定校區。請至打卡區填寫任職校區，或洽管理者設定。</p>{% endif %}
+    {% if just and not keep %}
+    <div class="cx-card" id="done"><p class="sn-line">{{ just.line }}</p>
+        <div class="sn-end" style="margin:0"><button type="button" class="cx-btn" data-line="{{ just.line }}">{{ icon('clipboard') }} 複製這一行</button>
+        {% if not ro and not just.agr %}<a class="cx-btn" href="{{ url_for('cls.agreements', reg=just.id) }}">{{ icon('file') }} 建立協議書</a>{% endif %}</div></div>
+    {% endif %}
+    {% if not ro and branches %}
+    <form method="post" class="cx-card cx-form" id="sn-f">{{ m.csrf() }}<input type="hidden" name="action" value="{{ 'edit' if ed else 'add' }}">{% if ed %}<input type="hidden" name="id" value="{{ keep.id }}">{% endif %}
+        <div class="grid">
+            <div><label class="f" for="sn-b">校區</label><select name="branch" id="sn-b" required>{% if not my_branch %}<option value="">請選擇</option>{% endif %}{% for b in branches %}<option value="{{ b.name }}" data-l="{{ letters[b.name] }}" {{ 'selected' if b.name == (k.branch or my_branch) }}>{{ letters[b.name] }}　{{ b.name }}</option>{% endfor %}</select></div>
+            <div><label class="f" for="sn-n">學生姓名</label><input type="text" name="name" id="sn-n" maxlength="50" required value="{{ k.name }}"></div>
+            <div><label class="f" for="sn-d">日期</label><input type="date" name="day" id="sn-d" required value="{{ k.day or today }}"></div>
+            {% if not ed %}<div><label class="f" for="sn-s">本月第幾位 <span class="tip">全區共用，可修改</span></label><input type="number" name="seq" id="sn-s" min="1" max="999" inputmode="numeric" value="{{ k.seq }}"><input type="hidden" name="auto" id="sn-a"></div>{% endif %}
+            <div><label class="f" for="sn-c">方案</label><input type="text" name="course" id="sn-c" maxlength="60" list="sn-cl" placeholder="KOR" value="{{ k.course }}"><datalist id="sn-cl">{% for x in ('KOR', 'JPN', 'TE', 'IELTS', 'TOEFL', '英文零基礎') %}<option value="{{ x }}">{% endfor %}</datalist></div>
+            <div><label class="f" for="sn-h">時數／堂數</label><input type="text" name="hours" id="sn-h" maxlength="30" placeholder="189小時" value="{{ k.hours }}"></div>
+            <div><label class="f" for="sn-p">專員</label><input type="text" name="specialist" id="sn-p" maxlength="50" value="{{ k.specialist if keep else my_name }}"></div>
+            <div><label class="f" for="sn-o">備註・來源</label><input type="text" name="note" id="sn-o" maxlength="100" value="{{ k.note }}"></div>
+        </div>
+        <label class="f">實收費用</label>
+        <div id="sn-pays" style="max-width:460px">{% set ps = k.pays or [] %}{% for i in range([ps|length, 1]|max) %}{% set p = ps[i] if i < ps|length else {} %}
+            <div class="sn-pay"><select name="pay_m" aria-label="付款方式">{% for x in pays %}<option {{ 'selected' if x == p.m }}>{{ x }}</option>{% endfor %}</select><input type="text" name="pay_a" inputmode="numeric" maxlength="12" placeholder="金額" aria-label="金額" value="{{ p.amt }}"></div>{% endfor %}</div>
+        <button type="button" class="cx-btn sm" id="sn-more">＋ 另一種付款方式</button>
+        <div class="sn-end">{% if not ed %}<span class="sn-no" id="sn-no" aria-live="polite"></span>{% endif %}<button class="cx-btn go">{{ '儲存' if ed else '新增學號' }}</button>{% if ed %}<a class="cx-btn" href="{{ url_for('cls.student_numbers') }}">取消</a>{% endif %}</div>
+    </form>
+    {% endif %}
+    <form class="cx-filter" method="get" id="sn-q">
+        <input type="search" name="q" value="{{ f.q }}" placeholder="學號、姓名、專員" aria-label="關鍵字">
+        <select name="month" aria-label="月份">{% for y in yms %}<option value="{{ y }}" {{ 'selected' if y == f.month }}>{{ y[:3]|int }} 年 {{ y[3:]|int }} 月</option>{% endfor %}<option value="all" {{ 'selected' if f.month == 'all' }}>全部月份</option></select>
+        <select name="branch" aria-label="校區"><option value="">{{ '全部校區' if scope is none else '我的校區' }}</option>{% for b in branches %}<option {{ 'selected' if b.name == f.branch }}>{{ b.name }}</option>{% endfor %}</select>
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
+    {% if rows %}
+    <div class="cx-card" style="padding:6px 10px"><table class="cx-table cards">
+        <thead><tr><th>學號</th><th>姓名</th><th>方案</th><th>實收費用</th><th>專員</th><th>日期</th><th></th></tr></thead>
+        <tbody>{% for r in rows %}<tr class="{{ 'void' if r.status == 'void' }}">
+            <td><b class="sn-t">{{ r.no }}</b>{% if r.status == 'void' %} <span class="cx-chip">已作廢</span>{% endif %}</td>
+            <td><b class="nm">{{ r.name }}</b>{% if r.linked %} <span class="cx-chip ok">已建立學員</span>{% endif %}{% if r.note %}<div class="cx-muted">{{ r.note }}</div>{% endif %}</td>
+            <td{% if r.course or r.hours %} data-label="方案"{% endif %}>{{ r.course }} {{ r.hours }}</td>
+            <td{% if r.pays %} data-label="實收費用"{% endif %}>{% for p in r.pays %}{{ p.m }} {{ '{:,}'.format(p.amt) }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% if r.pays|length > 1 %}<div class="cx-muted">共 {{ '{:,}'.format(r.total) }}</div>{% endif %}</td>
+            <td data-label="專員">{{ r.specialist }}</td><td data-label="日期" class="sn-t">{{ r.day[5:]|replace('-', '/') }}</td>
+            <td><div class="row-act">{% if r.status == 'void' %}{% if not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}"><button class="cx-btn sm" name="action" value="restore">復原</button></form>{% endif %}{% else %}
+                <button type="button" class="cx-btn sm" data-line="{{ r.line }}">複製</button>
+                {% if r.agr or not ro %}{% call row_menu(r.name) %}{% if r.agr %}<a href="{{ url_for('cls.agreement', aid=r.agr_id) }}">{{ icon('file') }} 查看協議書</a>{% else %}<a href="{{ url_for('cls.agreements', reg=r.id) }}">{{ icon('file') }} 建立協議書</a>{% endif %}
+                {% if not ro %}<a href="{{ url_for('cls.student_numbers', edit=r.id) }}">{{ icon('pencil') }} 修改</a>
+                <form class="sep" method="post">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}"><button class="danger" name="action" value="void" onclick="return confirm('作廢 {{ r.no }}？號碼保留，不會再給其他學生')">{{ icon('x-circle') }} 作廢</button></form>{% endif %}{% endcall %}{% endif %}{% endif %}</div></td>
+        </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="cx-empty">沒有符合的學號。</div>{% endif %}
+</div>
+<script>(function () {
+    document.querySelectorAll('#sn-q select').forEach(function (s) { s.addEventListener('change', function () { this.form.submit(); }); });
+    document.querySelectorAll('[data-line]').forEach(function (b) { b.addEventListener('click', function () {
+        var t = b.dataset.line, old = b.innerHTML;
+        function done() { b.textContent = '已複製'; setTimeout(function () { b.innerHTML = old; }, 1500); }
+        function plain() {      // 瀏覽器不准用剪貼簿 API 時的舊方法
+            var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = 0;
+            document.body.appendChild(a); a.select(); var ok = document.execCommand('copy'); a.remove();
+            if (ok) done(); else window.prompt('請手動複製', t);
+        }
+        if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, plain); else plain();
+    }); });
+    var f = document.getElementById('sn-f');
+    if (!f) return;
+    document.getElementById('sn-more').addEventListener('click', function () {
+        var box = document.getElementById('sn-pays'), n = box.lastElementChild.cloneNode(true), s = n.querySelector('select');
+        n.querySelector('input').value = ''; s.selectedIndex = 0; box.appendChild(n); s.focus();
+    });
+    var nexts = {{ nexts|tojson }}, seq = document.getElementById('sn-s'), auto = document.getElementById('sn-a'), out = document.getElementById('sn-no'),
+        day = document.getElementById('sn-d'), br = document.getElementById('sn-b'), typed = seq && !!seq.value;
+    if (!seq) return;
+    function show() {
+        var d = day.value.split('-'), ym = d.length === 3 ? String(d[0] - 1911).padStart(3, '0') + d[1] : '';
+        auto.value = nexts[ym] || '';
+        if (!typed) seq.value = auto.value;
+        var o = br.selectedOptions[0], l = o && o.dataset.l;
+        out.textContent = (l || '？') + '{{ fixed }}' + ym + (seq.value ? seq.value.padStart(3, '0') : '');
+    }
+    seq.addEventListener('input', function () { typed = !!seq.value && seq.value !== auto.value; show(); });
+    day.addEventListener('change', show); br.addEventListener('change', show); show();
+})();</script>
+{% endblock %}

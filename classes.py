@@ -6787,6 +6787,9 @@ def register(app, db, deps):
     init_db()
     import agreements      # 線上協議書：後台、學生頁掛在同一個藍圖，要在註冊之前載入
     agreements.register(app)
+    import student_numbers      # 業務專區「新增學號」（後台頁面掛在同一個藍圖）
+    with Tx() as c:
+        c.executescript(student_numbers.SCHEMA)
     line().register(app)   # LINE 綁定、通知、登入
     app.register_blueprint(bp)
     app.jinja_env.globals['cls_nav_counts'] = nav_counts
