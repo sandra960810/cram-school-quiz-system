@@ -3,7 +3,7 @@
 原本專員在 LINE 記事本自己往下編號、貼一行「D21311512029 吳○○ kor 189小時 momo 36100 現金313」，現在由系統編：
   D 213 115 12 029 ＝ 校區代號＋固定 213＋民國年＋月份＋本月第幾位學生
 - 全區共用同一組流水號（A…029 之後是 D…030，不分校區），每個月從 001 重新開始
-- 下一號＝這裡登記過的、學員與 AI學習系統帳號裡已經有的同月份學號，取最大的 +1；第幾位也可以自己填（例如 LINE 上已先編到更後面）
+- 下一號＝這裡登記過的、學員與 AI學習系統帳號裡已經有的同月份學號，取最大的 +1（單獨跳太遠的當成打錯，不跟著跳）；第幾位也可以自己填（例如 LINE 上已先編到更後面）
 - 作廢的號碼保留不再發給別人，可以復原
 - 登記後可直接「建立協議書」，姓名、校區、學號自動帶入；學生簽署後學號跟著進學員資料（agreements.py 原本的流程）
 資料表 student_numbers 在 instance/classes.db（不進 git）。看得到哪些校區和線上協議書同一套規則（agreements.my_campuses）。
@@ -22,6 +22,7 @@ from classes import Tx, now_str, q, q1, staff_only, today, who
 FIXED = '213'
 LETTERS = {'台北': 'A', '內湖': 'B', '桃園': 'C', '中壢': 'D', '新竹': 'E', '南崁': 'G'}      # 使用者指定；B 是以前的內湖校
 FLOOR = {'11512': 30}      # 系統上線前 LINE 記事本已編到的號碼（使用者截圖：12 月到 030），從下一號接著編
+JUMP = 30
 PAYS = ('現金', '轉帳', '刷卡', 'momo', '銀行分期')
 NO_RE = re.compile(r'^[A-Z]?' + FIXED + r'(\d{3}(?:0[1-9]|1[0-2]))(\d{3})$')
 
@@ -58,7 +59,17 @@ def used(c, ym):
 
 
 def next_seq(c, ym):
-    return max([FLOOR.get(ym, 0), *used(c, ym)]) + 1
+    """下一號。學員資料裡單獨跳太遠的號碼（超過 JUMP，多半是打錯，例如編到 036 時有一筆 100）不跟著跳，
+    但輪到時會避開；在這裡登記的（含自己填的）一定接著編。"""
+    taken = used(c, ym)
+    n = max([FLOOR.get(ym, 0)] + [r['seq'] for r in c.execute('SELECT seq FROM student_numbers WHERE ym=?', (ym,))])
+    for x in sorted(taken):
+        if n < x <= n + JUMP:
+            n = x
+    n += 1
+    while n in taken:
+        n += 1
+    return n
 
 
 def line_of(r):
