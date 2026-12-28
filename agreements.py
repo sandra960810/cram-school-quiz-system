@@ -43,7 +43,8 @@ SEED_NAME = '服務契約書（館前分校・20260826版）'
 # 各校區自己的最後一張（2026-12-28 使用者：「每個分校的最後一張內容都不一樣」「內容只有最後一個不一樣」）：
 # 前面幾頁和館前分校版相同，最後一頁（2-3）換成該校區的檔案。加校區：放一個檔案、在這裡加一列；或在後台複製範本、設定適用校區。
 # front＝館前分校版的前面幾頁要留幾頁（新竹：只有第一頁，使用者要求「新竹總共有三張，台北的第一張加檔案裡的兩張」）
-LAST_SHEETS = {'新竹': dict(file='last_hsinchu.html', name='服務契約書（新竹分校・20240821版）', head='新竹分校', front=1, addr='新竹市中華路二段417號2樓、3樓')}
+LAST_SHEETS = {'新竹': dict(file='last_hsinchu.html', name='服務契約書（新竹分校・20240821版）', head='新竹分校', front=1, addr='新竹市中華路二段417號2樓、3樓', card='酌收工本費100元')}
+CARD_FEE = '酌收工本費20元'      # 館前分校版第一頁的上課證補辦費，各校區不同時換成 card
 HEAD_1, ADDR_1 = '館前分校', '台北市中正區館前路36號3樓'
 # 前面幾頁與最後一張都有的項目：設成同一項資料，填一格另一格跟著帶入
 LAST_KEYS = {'公司/學校': 'company', '職稱/科系': 'jobtitle', '電話': 'tel', '收受契約日': 'received', '現金': 'paycash', '刷卡': 'paycard', '銀行分期': 'payinst',
@@ -451,6 +452,14 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_hsinchu_3p_v1', '1')")
+    # 同一天使用者：上課證補辦費第一張 20 元、新竹那張 100 元，「以新竹為準」
+    if not q1("SELECT 1 FROM settings WHERE key='agr_hsinchu_card_v1'"):
+        with Tx() as c:
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", "campus='新竹'"), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    if '第三條修業開始日' in r['body'] and CARD_FEE in r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (r['body'].replace(CARD_FEE, LAST_SHEETS['新竹']['card']), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_hsinchu_card_v1', '1')")
 
 
 def without_second_page(body):
@@ -475,7 +484,7 @@ def campus_body(body, campus):
     pages = [p for p in pages if p.strip()]
     if len(pages) < 2 or not all(p.startswith('<div class="pg">') for p in pages):
         return ''
-    front = ''.join(pages[:x['front']]).replace(HEAD_1, x['head']).replace(ADDR_1, x['addr'])
+    front = ''.join(pages[:x['front']]).replace(HEAD_1, x['head']).replace(ADDR_1, x['addr']).replace(CARD_FEE, x.get('card', CARD_FEE))
     front = re.sub(r'(<span[^>]*data-key=")("[^>]*data-label="([^"]*)"[^>]*></span>)',
                    lambda m: m.group(1) + LAST_KEYS.get(m.group(3), '') + m.group(2), front)
     with open(os.path.join(os.path.dirname(SEED), x['file']), encoding='utf-8') as f:
