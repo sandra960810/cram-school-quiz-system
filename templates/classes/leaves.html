@@ -1,29 +1,77 @@
 {% extends 'admin/base.html' %}
 {% import 'classes/_m.html' as m with context %}
-{% block title %}請假審核｜排課選課{% endblock %}
+{% block title %}請假專區｜排課選課{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
 {% block body %}
+{# 請假專區（2026-12-28 使用者要求「非扣堂制方案的學生需要請假，專員也要可以幫忙 KEY」）：代學生登記直接生效；學生自己申請的在下面審核。
+   處理過的紀錄在「停課・請假紀錄」 #}
 {% set ro = staff_readonly() %}
 <div class="cx">
-    <div class="cx-head"><div><h1>{{ icon('clipboard') }} 請假審核</h1><div class="sub">核准後，方案結束日自動延後請假天數。</div></div></div>
-    <div class="cx-filter cx-pills">
-        {% for k, v in leave_status.items() if k != 'cancelled' %}<a class="cx-pill {{ 'on' if st == k }}" href="{{ url_for('cls.leaves_page', status=k) }}">{{ v }}</a>{% endfor %}
-        <a class="cx-pill {{ 'on' if not st }}" href="{{ url_for('cls.leaves_page', status='') }}">全部</a>
-    </div>
+    <div class="cx-head"><div><h1>{{ icon('clipboard') }} 請假專區</h1></div>
+        <div class="cx-acts"><a class="cx-btn" href="{{ url_for('cls.stop_records_page', tab='leave') }}">請假紀錄</a></div></div>
+    {% if not ro %}
+    <form method="post" class="cx-card cx-form" id="lv-form">{{ m.csrf() }}<input type="hidden" name="action" value="add"><input type="hidden" name="learner" id="lv-id">
+        <h2>代學生登記請假</h2>
+        <div class="grid">
+            <div style="position:relative;grid-column:1/-1"><label class="f" for="lv-q">學員</label><input type="text" id="lv-q" placeholder="姓名、學號或電話" autocomplete="off">
+                <div class="cx-sugg" id="lv-s" hidden></div>
+                <p class="cx-muted" id="lv-info" style="margin:6px 0 0" hidden></p></div>
+            <div><label class="f" for="lv-a">開始日</label><input type="date" name="start" id="lv-a" value="{{ f.start }}" required></div>
+            <div><label class="f" for="lv-b">結束日</label><input type="date" name="end" id="lv-b" value="{{ f.end }}" required></div>
+            <div style="grid-column:1/-1"><label class="f" for="lv-r">原因</label><input type="text" name="reason" id="lv-r" maxlength="200" value="{{ f.reason }}"></div>
+        </div>
+        <p class="cx-muted" id="lv-n" style="margin:10px 0 0">登記後立即生效，方案結束日延後請假天數。</p>
+        <button class="cx-btn go" id="lv-go" style="margin-top:12px" disabled>登記請假</button>
+    </form>
+    <script>
+    (function () {
+        var P = {{ people|tojson }}, pick = {{ pick|tojson }}, cur = null, $ = function (i) { return document.getElementById(i); };
+        var q = $('lv-q'), box = $('lv-s'), a = $('lv-a'), b = $('lv-b'), note = $('lv-n'), base = note.textContent;
+        function check() {
+            var n = a.value && b.value ? Math.round((Date.parse(b.value) - Date.parse(a.value)) / 864e5) + 1 : 0;
+            var bad = cur && a.value && b.value ? (n < 1 ? '結束日不可早於開始日' : n < cur.min ? '最少 ' + cur.min + ' 天' : n > cur.max ? '最多 ' + cur.max + ' 天' : '') : '';
+            note.textContent = n > 0 ? '共 ' + n + ' 天' + (bad ? '，' + bad : '，登記後立即生效，方案結束日延後請假天數。') : bad || base;
+            note.style.color = bad ? 'var(--bad-ink)' : '';
+            $('lv-go').disabled = !cur || !!bad;
+        }
+        function choose(p) {
+            cur = p; $('lv-id').value = p ? p.id : ''; box.hidden = true;
+            $('lv-info').hidden = !p;
+            if (p) { q.value = p.name + (p.no ? '　' + p.no : ''); $('lv-info').textContent = p.plans.join('、') + '・一次 ' + p.min + '～' + p.max + ' 天'; }
+            check();
+        }
+        function list() {
+            var s = q.value.trim().toLowerCase(); box.textContent = '';
+            if (!s) { box.hidden = true; return; }
+            P.filter(function (p) { return (p.name + ' ' + p.no + ' ' + p.phone).toLowerCase().indexOf(s) >= 0; }).slice(0, 12).forEach(function (p) {
+                var x = document.createElement('button'), t = document.createElement('b'), d = document.createElement('small');
+                x.type = 'button'; t.textContent = p.name; d.textContent = ' ' + [p.no, p.branch, p.plans.join('、')].filter(Boolean).join('・');
+                x.append(t, d); x.addEventListener('click', function () { choose(p); }); box.append(x);
+            });
+            if (!box.children.length) { var e = document.createElement('div'); e.className = 'cx-muted'; e.style.padding = '10px 12px'; e.textContent = '找不到可請假的學員（方案須在期間內且可請假）'; box.append(e); }
+            box.hidden = false;
+        }
+        q.addEventListener('input', function () { cur = null; $('lv-id').value = ''; $('lv-info').hidden = true; check(); list(); });
+        q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var x = box.querySelector('button'); if (!box.hidden && x) x.click(); } });
+        document.addEventListener('click', function (e) { if (!box.contains(e.target) && e.target !== q) box.hidden = true; });
+        a.addEventListener('change', check); b.addEventListener('change', check);
+        choose(P.filter(function (p) { return p.id === pick; })[0] || null);
+    })();
+    </script>
+    {% endif %}
+
+    <h2 class="cx-sec">學生申請待審核</h2>
     {% for r in rows %}
-    {% set days = (pdate(r.end) - pdate(r.start)).days + 1 %}
     <div class="cx-card">
         <div class="cx-plan-h" style="margin:0"><div><b style="font-size:17px"><a class="cx-link" style="color:var(--ink)" href="{{ url_for('cls.learner_page', lid=r.learner_id) }}">{{ r.name }}</a></b>
-            <div class="cx-muted">{{ r.student_no or '' }} {{ r.branch or '' }}・申請於 {{ r.at }}</div></div>
-            <div class="r"><span class="cx-chip {{ 'warn' if r.status == 'pending' else ('ok' if r.status == 'approved' else '') }}">{{ leave_status[r.status] }}</span></div></div>
-        <p style="margin:10px 0 0;font-size:16px"><b>{{ r.start }} ～ {{ r.end }}</b>（{{ days }} 天）{% if r.reason %}<br><span class="cx-muted">原因：{{ r.reason }}</span>{% endif %}</p>
-        {% if r.added %}<p class="cx-muted">已延長：{{ r.added }}</p>{% endif %}{% if r.reply and r.status != 'pending' %}<p class="cx-muted">回覆：{{ r.reply }}</p>{% endif %}
-        {% if r.status == 'pending' and not ro %}
+            <div class="cx-muted">{{ r.student_no or '' }} {{ r.branch or '' }}・申請於 {{ r.at }}</div></div></div>
+        <p style="margin:10px 0 0;font-size:16px"><b>{{ r.start }} ～ {{ r.end }}</b>（{{ r.days }} 天）{% if r.reason %}<br><span class="cx-muted">原因：{{ r.reason }}</span>{% endif %}</p>
+        {% if not ro %}
         <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}">
             <input type="text" name="reply" placeholder="回覆學生（未通過時必填）">
-            <button class="cx-btn go sm" name="action" value="approve">核准並延長 {{ days }} 天</button>
+            <button class="cx-btn go sm" name="action" value="approve">核准並延長 {{ r.days }} 天</button>
             <button class="cx-btn sm danger" name="action" value="reject">未通過</button></form>{% endif %}
     </div>
-    {% else %}<div class="cx-empty">{{ '目前沒有待審核的請假' if st == 'pending' else '沒有資料' }}</div>{% endfor %}
+    {% else %}<div class="cx-empty">目前沒有待審核的請假</div>{% endfor %}
 </div>
 {% endblock %}

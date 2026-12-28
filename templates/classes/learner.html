@@ -99,11 +99,18 @@
         </div>
 
         <div>
-            {% if owed %}
+            {% if owed or leaves or can_leave %}
             {# 停課影響紀錄（2026-12-21 使用者要求）：國定假日、老師請假停到的上課日都記在這裡，方案期限不會自動改；
                方案快到期時工作人員勾選紀錄、判斷延期幾天，按「延長方案期限」才改結束日 #}
             <div class="cx-card" id="owed">
-                <h2>{{ icon('clipboard') }} 停課影響紀錄</h2>
+                <h2>{{ icon('clipboard') }} 停課・請假紀錄</h2>
+                {# 請假紀錄放在影響紀錄裡（2026-12-28 使用者要求） #}
+                {% if leaves or can_leave %}<div class="stop-grp" id="leaves" style="padding-top:0">
+                    <div class="stop-h"><b>請假紀錄</b>{% if can_leave and not ro %}<a class="cx-btn sm" style="margin-left:auto" href="{{ url_for('cls.leaves_page', learner=l.id) }}">登記請假</a>{% endif %}</div>
+                    {% if leaves %}<ul class="cs-list">{% for lv in leaves %}<li class="cs-item"><div class="m"><b>{{ lv.start }}～{{ lv.end }}（{{ lv.days }} 天）</b><div class="meta">{{ [lv.reason, lv.added, lv.reply, lv.by]|select|join('・') }}</div></div>
+                        <div class="a"><span class="cx-chip {{ lv.tone }}">{{ lv.label }}</span></div></li>{% endfor %}</ul>{% else %}<p class="cx-muted" style="margin:0">尚無請假紀錄。</p>{% endif %}
+                </div>{% endif %}
+                {% if owed %}<div class="stop-h" style="margin-top:12px"><b>停課影響紀錄</b></div>
                 <p class="cx-muted" style="margin:0 0 10px">當月這門課出席 {{ stop_min }} 次以上才列入，方案期限不會自動更新。</p>
                 {% for g in owed %}
                 <div class="stop-grp{{ ' due' if g.due }}">
@@ -137,7 +144,7 @@
                     {% endif %}
                     </form>
                 </div>
-                {% endfor %}
+                {% endfor %}{% endif %}
             </div>
             <style>
             .stop-grp { padding: 12px 0; }
@@ -213,10 +220,6 @@
                             <button class="cx-link" style="font-size:12px" onclick="return confirm('取消這筆報到並補回堂數？')">取消</button></form>{% endif %}</li>
                 {% endfor %}</ul>{% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
             </div>
-            {% if leaves %}
-            <div class="cx-card"><h2>{{ icon('clipboard') }} 請假</h2>
-                <ul class="cx-log">{% for lv in leaves %}<li><time>{{ lv.start[5:] }}～{{ lv.end[5:] }}</time><span>{{ leave_status[lv.status] }}{% if lv.reason %}・{{ lv.reason }}{% endif %}{% if lv.reply %}<br><span class="cx-muted">{{ lv.reply }}</span>{% endif %}</span></li>{% endfor %}</ul>
-            </div>{% endif %}
             {% if imports %}
             <div class="cx-card"><h2>{{ icon('download') }} 舊系統匯入紀錄 <span class="r cx-muted">匯入當時的原始資料，供核對</span></h2>
                 <ul class="cx-log">{% for ir in imports %}<li><time>{{ ir.at[2:16] }}</time><span>
