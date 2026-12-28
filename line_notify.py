@@ -579,11 +579,26 @@ def learners_of(line_id):
                "WHERE k.line_id=? AND k.removed_at IS NULL AND l.status='active' ORDER BY l.id", (line_id,))
 
 
-def week_text(l):
+# 回覆做成表格卡片（LINE Flex Message；2026-12-28 使用者說純文字「太陽春了」「做成表格之類的」）。
+# 內容先整理成 blocks：[{head, sub, side, rows: [[格, …], …], note}]，格是文字或 {t, sub, bad, big}；
+# 同一份再轉成卡片（_bubble）與純文字（_plain，LINE 不收卡片時改傳）。
+PAPER, SOFT, RULE = '#F4F1EA', '#F3ECDB', '#E0DACD'      # LINE 卡片讀不到 theme.css，色碼照抄那裡的變數
+INK, MUTED, ORANGE, BAD = '#141414', '#6F6A5F', '#E3AA7C', '#C23B2E'
+COLS = dict(week=[('時間', 3, 'start'), ('課程', 7, 'start'), ('上課地點', 5, 'start')],
+            left=[('堂數類別', 6, 'start'), ('總堂數', 4, 'end'), ('已使用', 4, 'end'), ('剩餘', 4, 'end')],
+            stop=[('日期', 5, 'start'), ('停課課程', 6, 'start'), ('原因', 6, 'start')])
+MAX_ROWS = 20                # 一張卡片的列數上限（LINE 一張卡片最多 30 KB）
+
+
+def _slash(day):
+    return str(day).replace('-', '/')
+
+
+def week_blocks(l):
     t = K.today()
     mine, closed, out = K.enrolled(l['id']), K.closures(t, t + timedelta(days=MENU_DAYS - 1)), []
     if not mine:
-        return '目前沒有選課。'
+        return [], '目前沒有選課。'
     c = K.conn()
     try:
         for i in range(MENU_DAYS):
@@ -592,50 +607,144 @@ def week_text(l):
             for co in sorted(mine, key=lambda x: x['start']):
                 if not K.runs_on(co, d):
                     continue
-                room = (co.get('rooms') or {}).get(co['mode'], '')
                 note = ('停課' if d in closed or K.suspended(co['id'], d) else '請假' if K.on_leave(c, l['id'], d) else '')
-                rows.append(f"・{co['start']}–{co['end']} {co['name']}" + (f'【{note}】' if note else '') + f"\n　{co['mode']}{' ' + room if room else ''}")
+                rows.append([dict(t=co['start'], sub='至 ' + co['end']), dict(t=co['name'], bad=note),
+                             dict(t=co['mode'], sub=(co.get('rooms') or {}).get(co['mode'], ''))])
             if rows:
-                out.append(('今天 ' if i == 0 else '明天 ' if i == 1 else '') + _day(d) + '\n' + '\n'.join(rows))
+                out.append(dict(head=_day(d), side='今天' if i == 0 else '明天' if i == 1 else '', rows=rows))
     finally:
         c.close()
-    return '\n\n'.join(out) or f'{MENU_DAYS} 天內沒有課程。'
+    return out, f'{MENU_DAYS} 天內沒有課程。'
 
 
-def left_text(l):
+def left_blocks(l):
     out = []
     for x in K.cards_of(l['id']):
         if x['state'] not in ('on', 'makeup'):
             continue
-        rows = [f"・{g['grp']}：剩餘 {max(g['left'], 0)} 堂（共 {g['total']} 堂）" for g in x['groups']] if x['has_pool'] else []
+
+        def row(name, total, used, left):
+            return [name, str(total), str(used), dict(t=str(left), big=True, bad=isinstance(left, int) and left <= 0)]
+        rows = [row(g['grp'], g['total'], g['used'], max(g['left'], 0)) for g in x['groups']] if x['has_pool'] else []
         if x['unlimited_names']:
-            rows.append('・' + ('其他科目：' if rows else '') + '不限堂數')
+            rows.append(row('其他科目' if rows else '全部科目', '時間制' if x['timed'] else '不限', x['free_used'], '不限'))
         if x['gift_cloud_left']:
-            rows.append(f"・贈送雲端課：剩餘 {x['gift_cloud_left']} 堂")
+            rows.append(row('贈送雲端課', x['gift_cloud'], x['gift_cloud_used'], x['gift_cloud_left']))
         if x['stop_left'] is not None:
-            rows.append(f"・停課補課：剩餘 {max(x['stop_left'], 0)} 堂")
-        when = f"期限至 {x['end_date'].replace('-', '/')}" if x['end_date'] else '不限期'
+            rows.append(row('停課補課', x['stop_n'] or 0, (x['stop_n'] or 0) - x['stop_left'], max(x['stop_left'], 0)))
+        when = f"期限至 {_slash(x['end_date'])}" if x['end_date'] else '不限期'
         if x['state'] == 'makeup':
-            when += '（已到期，仍可上課）' if x['hide_makeup'] else f"，可補課至 {x['makeup_until'].replace('-', '/')}"
-        out.append(f"{x['plan_name']}\n{when}\n" + '\n'.join(rows))
-    return '\n\n'.join(out) or '目前沒有有效方案，如有疑問請洽櫃台。'
+            when += '（已到期，仍可上課）' if x['hide_makeup'] else f"，可補課至 {_slash(x['makeup_until'])}"
+        out.append(dict(head=x['plan_name'], sub=when, rows=rows))
+    return out, '目前沒有有效方案，如有疑問請洽櫃台。'
 
 
-def stop_text(l):
-    rows = [_day(x['first']) + (f"～{_day(x['last'])}" if x['last'] != x['first'] else '') + '\n' + f"・{x['title']}（{x['text']}）" for x in K.stop_notices(None, l)]
-    return '\n\n'.join(rows) or f'接下來 {K.STOP_NOTICE_DAYS} 天沒有停課。'
+def stop_blocks(l):
+    rows = []
+    for x in K.stop_notices(None, l):
+        rows.append([dict(t=_day(x['first']), sub=f"至 {_day(x['last'])}" if x['last'] != x['first'] else ''), x['title'], x['text'].replace('・', '\n', 1)])
+    return [dict(rows=rows)] if rows else [], f'接下來 {K.STOP_NOTICE_DAYS} 天沒有停課。'
+
+
+def _t(text, **kw):
+    return dict(type='text', text=str(text) or '－', color=kw.pop('color', INK), size=kw.pop('size', 'sm'), wrap=True, **kw)
+
+
+def _cell(x, flex, align):
+    x = x if isinstance(x, dict) else dict(t=x)
+    late = isinstance(x.get('bad'), str) and x['bad']      # 停課、請假：課名變灰，下面標紅字
+    out = [_t(x['t'], weight='bold' if x.get('big') else 'regular', align=align, size='md' if x.get('big') else 'sm',
+              color=MUTED if late else BAD if x.get('bad') else INK)]
+    if late:
+        out.append(_t(late, color=BAD, weight='bold', align=align))
+    if x.get('sub'):
+        out.append(_t(x['sub'], color=MUTED, size='xs', align=align))
+    return dict(type='box', layout='vertical', flex=flex, contents=out)
+
+
+def _bubble(what, l, blocks, empty, link=None):
+    cols, body = COLS[what], []
+    if not blocks:
+        body.append(_t(empty, color=MUTED))
+    else:
+        body.append(dict(type='box', layout='horizontal', spacing='md', contents=[_t(n, flex=f, align=a, color=MUTED, size='xs') for n, f, a in cols]))
+    n = 0
+    for b in blocks:
+        if n >= MAX_ROWS:
+            body.append(_t('其餘內容請至網站查看。', color=MUTED, size='xs', margin='lg'))
+            break
+        if b.get('head'):
+            line = [_t(b['head'], weight='bold', flex=1)]
+            if b.get('side'):
+                line.append(_t(b['side'], weight='bold', flex=0, align='end'))
+            head = [dict(type='box', layout='horizontal', spacing='md', contents=line)]
+            if b.get('sub'):
+                head.append(_t(b['sub'], color=MUTED, size='xs', margin='xs'))
+            body.append(dict(type='box', layout='vertical', backgroundColor=SOFT, cornerRadius='6px', paddingAll='10px', margin='lg' if n else 'md', contents=head))
+        for i, r in enumerate(b['rows'][:MAX_ROWS - n]):
+            if i or not b.get('head'):
+                body.append(dict(type='separator', color=RULE, margin='md'))
+            body.append(dict(type='box', layout='horizontal', spacing='md', margin='md', contents=[_cell(x, f, a) for x, (_n, f, a) in zip(r, cols)]))
+        n += len(b['rows'])
+    out = dict(type='bubble', size='giga',
+               header=dict(type='box', layout='horizontal', backgroundColor=PAPER, paddingAll='18px', alignItems='center', contents=[
+                   _t(dict(MENU)[what], size='xl', weight='bold', flex=0), _t(l['name'], color=MUTED, align='end', flex=1)]),
+               body=dict(type='box', layout='vertical', paddingAll='18px', contents=body))
+    if link:
+        out['footer'] = dict(type='box', layout='vertical', paddingAll='14px', contents=[_button(*link)])
+    return out
+
+
+def _button(label, uri):
+    return dict(type='button', style='secondary', color=ORANGE, height='sm', action=dict(type='uri', label=label, uri=uri))
+
+
+def _plain(what, l, blocks, empty):
+    out = []
+    for b in blocks:
+        rows = []
+        for r in b['rows']:
+            cells = [x if isinstance(x, dict) else dict(t=x) for x in r]
+            rows.append('・' + '　'.join((n + ' ' if what == 'left' and i else '') + str(x['t']).replace('\n', ' ') + (f"【{x['bad']}】" if isinstance(x.get('bad'), str) and x['bad'] else '')
+                                       + (' ' + x['sub'] if x.get('sub') else '') for i, (x, (n, _f, _a)) in enumerate(zip(cells, COLS[what]))))
+        out.append('\n'.join([x for x in [' '.join(y for y in [b.get('side'), b.get('head')] if y), b.get('sub')] if x] + rows))
+    return f"【{dict(MENU)[what]}】{l['name']}\n\n" + ('\n\n'.join(out) or empty)
+
+
+def _card(text, bubble):
+    """一則卡片訊息；text 是 LINE 不收卡片時改傳的文字，聊天列表與通知只顯示第一行。"""
+    return dict(type='flex', altText=text.split('\n')[0][:300], contents=bubble), text[:4900]
 
 
 def answer(what, uid):
-    """按了選單按鈕要回覆的訊息（一位學員一則）。"""
+    """按了選單按鈕要回覆的訊息（一位學員一則）：[(卡片, 純文字)]。"""
     rows = learners_of(uid)
     if not rows:
-        return [f'此 LINE 尚未綁定學員，綁定後即可查詢課表、堂數與停課。\n綁定請點：{_site()}/line/connect']
-    fn = dict(week=week_text, left=left_text, stop=stop_text)[what]
-    out = [f"【{dict(MENU)[what]}】{l['name']}\n\n{fn(l)}"[:4900] for l in rows[:MAX_REPLY]]
-    if K.is_open() and len(rows) == 1 and rows[0]['student_id']:
-        out[0] += f"\n\n詳細內容：{_site()}/classes/{rows[0]['student_id']}" + ('/profile' if what == 'left' else '')
+        url = _site() + '/line/connect'
+        note = '此 LINE 尚未綁定學員，綁定後即可查詢課表、堂數與停課。'
+        return [_card(f'{note}\n綁定請點：{url}', dict(
+            type='bubble', body=dict(type='box', layout='vertical', paddingAll='18px', contents=[_t('尚未綁定學員', size='lg', weight='bold'), _t(note, color=MUTED, margin='md')]),
+            footer=dict(type='box', layout='vertical', paddingAll='14px', contents=[_button('綁定 LINE', url)])))]
+    out = []
+    for l in rows[:MAX_REPLY]:
+        blocks, empty = dict(week=week_blocks, left=left_blocks, stop=stop_blocks)[what](l)
+        link, text = None, _plain(what, l, blocks, empty)
+        if K.is_open() and len(rows) == 1 and l['student_id']:
+            link = ('方案明細' if what == 'left' else '前往課程頁', f"{_site()}/classes/{l['student_id']}" + ('/profile' if what == 'left' else ''))
+            text += '\n\n詳細內容：' + link[1]
+        out.append(_card(text, _bubble(what, l, blocks, empty, link)))
     return out
+
+
+def _reply(token, pairs):
+    """回覆；LINE 不收卡片格式時改傳純文字，學員一定收得到內容。"""
+    try:
+        bot_send('POST', '/v2/bot/message/reply', dict(replyToken=token, messages=[c for c, _x in pairs]))
+    except LineError as e:
+        if e.code != 400:
+            raise
+        K._['app'].logger.warning('LINE 卡片未送出，改傳文字：%s', e.message)
+        bot_send('POST', '/v2/bot/message/reply', dict(replyToken=token, messages=[dict(type='text', text=x) for _c, x in pairs]))
 
 
 def _menu_body():
@@ -732,11 +841,11 @@ def _handle(mine):
     for token, uid, code in mine:
         try:
             if code.startswith(MENU_KEY):
-                texts = answer(code[len(MENU_KEY):], uid)
+                pairs = answer(code[len(MENU_KEY):], uid)
             else:
-                texts = [x for x in [_use_code(code, uid)] if x]
-            if texts and token:
-                bot_send('POST', '/v2/bot/message/reply', dict(replyToken=token, messages=[dict(type='text', text=x) for x in texts]))
+                pairs = [(dict(type='text', text=x), x) for x in [_use_code(code, uid)] if x]
+            if pairs and token:
+                _reply(token, pairs)
         except Exception as e:      # noqa: BLE001 一則出錯不影響其他則
             K._['app'].logger.warning('LINE 訊息處理出錯：%r', e)
 

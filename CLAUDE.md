@@ -654,6 +654,8 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   綁兩位學員各回一則，尚未綁定的回綁定連結。擁有者在設定頁開啟／關閉（`menu_on`、`menu_off`，要先啟用傳訊息綁定），原本用 API 設定的選單記在 settings `line_menu_old`、關閉時還原；
   官方帳號後台做的選單查不到，會被蓋過、關閉後自動恢復。圖片 `static/images/line_menu.png`（2500×843、1 MB 以內），改按鈕時圖與 `MENU` 順序要一致。
   最右邊第四格「學員登入」（`MENU_LINK`，直接開 `/login`，用手機瀏覽器開）：同一天使用者選「取代舊系統的選單並加上學員登入」，舊選單原本有平台登入
+  **回覆是表格卡片**（同一天使用者說純文字「太陽春了」「做成表格之類的」）：LINE Flex Message，內容由 `week_blocks`／`left_blocks`／`stop_blocks` 整理一次，`_bubble` 畫成卡片、`_plain` 是純文字（LINE 不收卡片時改傳）；
+  課表分「時間／課程／上課地點」、堂數分「總堂數／已使用／剩餘」（和學生端方案表同一套數字）。文字不能是空字串、一張卡片 30 KB 以內。自動傳送的提醒、扣課、停課通知與綁定訊息照舊是文字
 - 主動推播會算官方帳號的每月則數；群發請學員綁定也算，放圖文選單不算
 - 「全部開放」連按曾讓同一位學員重複建立開通申請（222 筆，`tools/dedupe_applications.py` 清掉），`sync_ai_application` 一次只處理一位、已開放時再按不重跑
 - 改完必跑 `python tools/check_line.py`（假的 LINE，不會真的傳）
