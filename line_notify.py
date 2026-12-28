@@ -619,7 +619,7 @@ def week_blocks(l):
 
 def left_blocks(l):
     out = []
-    for x in K.cards_of(l['id']):
+    for x in K.student_cards(l['id']):
         if x['state'] not in ('on', 'makeup'):
             continue
 

@@ -1091,6 +1091,10 @@ def home():
             n = sum(1 for x in classes.stop_due_list(classes.learner_ok) if x['due'])
             if n:
                 todos.append(('calendar', '停課影響・方案快到期待判斷延期', n, url_for('cls.stop_records_page')))
+            # 舊系統停課自動延長的期限還沒判斷、學生端顯示的期限快到了（2026-12-28 使用者要求）
+            n = sum(1 for x in classes.old_ext_list() if x['due'])
+            if n:
+                todos.append(('calendar', '舊系統停課延長・方案快到期待判斷延期', n, url_for('cls.stop_records_page', tab='old')))
             # 舊系統搬來的方案還沒設定補課日期（2026-12-26 使用者要求提醒工作人員設定）
             n = len(classes.makeup_todo(classes.learner_ok))
             if n:

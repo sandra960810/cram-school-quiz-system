@@ -11,7 +11,7 @@
 <div class="cx">
     <div class="cx-head"><div><h1>{{ icon('clipboard') }} 停課・請假紀錄</h1></div>
         {% if tab == 'leave' and not ro %}<div class="cx-acts"><a class="cx-btn go" href="{{ url_for('cls.leaves_page') }}">登記請假</a></div>{% endif %}</div>
-    <div class="cx-filter cx-pills"><a class="cx-pill {{ 'on' if tab == 'stop' }}" href="{{ url_for('cls.stop_records_page') }}">停課影響紀錄</a><a class="cx-pill {{ 'on' if tab == 'leave' }}" href="{{ url_for('cls.stop_records_page', tab='leave') }}">請假紀錄</a></div>
+    <div class="cx-filter cx-pills"><a class="cx-pill {{ 'on' if tab == 'stop' }}" href="{{ url_for('cls.stop_records_page') }}">停課影響紀錄</a><a class="cx-pill {{ 'on' if tab == 'leave' }}" href="{{ url_for('cls.stop_records_page', tab='leave') }}">請假紀錄</a><a class="cx-pill {{ 'on' if tab == 'old' }}" href="{{ url_for('cls.stop_records_page', tab='old') }}">舊系統延長</a></div>
     {% if tab == 'leave' %}
     {# 請假紀錄（2026-12-28 使用者要求「請假紀錄要在影響紀錄裡面」） #}
     <form class="cx-filter" method="get"><input type="hidden" name="tab" value="leave">
@@ -29,6 +29,27 @@
             <td class="row-act">{% if x.can_cancel and not ro %}{% call row_menu(x.name) %}<form method="post" action="{{ url_for('cls.leaves_page') }}">{{ m.csrf() }}<input type="hidden" name="id" value="{{ x.id }}"><button class="danger" name="action" value="cancel" onclick="return confirm('取消這筆請假並把方案結束日扣回？')">取消請假</button></form>{% endcall %}{% endif %}</td></tr>{% endfor %}
     </tbody></table>
     {% else %}<div class="cx-card"><p class="cx-muted">沒有請假紀錄。</p></div>{% endif %}
+    {% elif tab == 'old' %}
+    {# 舊系統停課自動延長的期限（2026-12-28 使用者要求「有被影響到的紀錄都在停課影響那邊列出來，方便之後判斷延期」） #}
+    <form class="cx-filter" method="get"><input type="hidden" name="tab" value="old">
+        <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號" aria-label="搜尋學員">
+        <select name="kind" onchange="this.form.submit()" aria-label="延長原因">{% for k, n in kinds.items() %}<option value="{{ k }}" {{ 'selected' if kind == k }}>{{ n }}</option>{% endfor %}</select>
+        {% if kind in ('auto', 'stop') %}<select name="st" onchange="this.form.submit()" aria-label="處理狀態"><option value="">全部狀態</option>{% for k, n in ext_status.items() %}<option value="{{ k }}" {{ 'selected' if st == k }}>{{ n }}</option>{% endfor %}</select>{% endif %}
+        <select name="branch" onchange="this.form.submit()" aria-label="校區"><option value="">全部校區</option>{% for b in branches %}<option {{ 'selected' if br == b.name }}>{{ b.name }}</option>{% endfor %}</select>
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
+    <p class="cx-muted">{{ old_people }} 位學員、{{ old_n }} 張方案。{% if kind == 'auto' %}待處理的延長天數不顯示在學生端；報到與選課照延長後的結束日。{% elif kind == 'stop' %}工作人員在舊系統手動延長、原因為停課，學生端顯示延長後的日期。{% else %}僅供查閱，學生端顯示延長後的日期。{% endif %}</p>
+    {% if old %}
+    <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>學生端期限</th><th>延長後</th><th>延長紀錄</th><th></th></tr></thead><tbody>
+        {% for x in old %}<tr>
+            <td><b>{{ x.name }}</b>{% if x.student_no %} <span class="cx-muted">{{ x.student_no }}</span>{% endif %}<br><span class="cx-muted">{{ x.branch or '' }}</span></td>
+            <td data-label="方案">{{ x.plan }}</td>
+            <td data-label="學生端期限">{{ x.show_end or '不限期' }}{% if not x.live %}<br><span class="cx-chip">已到期或停用</span>{% elif x.due %}<br><span class="cx-chip bad">{% if x.left >= 0 %}還有 {{ x.left }} 天{% else %}已過 {{ -x.left }} 天{% endif %}</span>{% endif %}</td>
+            <td data-label="延長後">{{ x.end_date or '不限期' }}</td>
+            <td data-label="延長紀錄">{% for r in x.rows %}<div>{{ r.stop_date or r.at[:10] }} {{ r.reason or '未填原因' }} <span class="cx-muted">{{ '%+d'|format(r.days) }} 天{% if kind in ('auto', 'stop') and st != r.status %}・{{ ext_status[r.status] }}{% endif %}</span></div>{% endfor %}</td>
+            <td class="row-act"><a class="cx-btn sm" href="{{ url_for('cls.learner_page', lid=x.lid) }}#oldext">{{ '判斷延期' if x.pending and kind == 'auto' and not ro else '查看' }}</a></td></tr>{% endfor %}
+    </tbody></table>
+    {% if pages > 1 %}<div class="cx-filter" style="justify-content:center">{% if page > 1 %}<a class="cx-btn sm" href="{{ url_for('cls.stop_records_page', tab='old', kind=kind, st=st, q=s, branch=br, page=page - 1) }}">‹ 上一頁</a>{% endif %}<span class="cx-muted">第 {{ page }}／{{ pages }} 頁</span>{% if page < pages %}<a class="cx-btn sm" href="{{ url_for('cls.stop_records_page', tab='old', kind=kind, st=st, q=s, branch=br, page=page + 1) }}">下一頁 ›</a>{% endif %}</div>{% endif %}
+    {% else %}<div class="cx-card"><p class="cx-muted">沒有符合條件的紀錄。</p></div>{% endif %}
     {% elif rows %}
     <p class="cx-muted">列出當月該課出席 {{ stop_min }} 次以上的學員，方案期限不會自動延長。</p>
     <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>結束日</th><th>待處理</th><th>建議延至</th><th></th></tr></thead><tbody>
