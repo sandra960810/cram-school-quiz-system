@@ -247,6 +247,9 @@ def init_db():
         for tb in ('plans', 'cards'):
             if 'leave_max' not in {r[1] for r in c.execute(f'PRAGMA table_info({tb})')}:
                 c.execute(f'ALTER TABLE {tb} ADD COLUMN leave_max INTEGER')
+            if 'week_max' not in {r[1] for r in c.execute(f'PRAGMA table_info({tb})')}:
+                # 不限堂數、時間制的方案一週最多上幾堂（空白＝不限制，見 week_left）
+                c.execute(f'ALTER TABLE {tb} ADD COLUMN week_max INTEGER')
         if 'lent' not in {r[1] for r in c.execute('PRAGMA table_info(card_subjects)')}:
             # 學員所有方案共用堂數：某科從「沒有這一科的方案」扣堂時，在那張卡記一筆 lent=1（quota 0，只記已上幾堂）
             c.execute('ALTER TABLE card_subjects ADD COLUMN lent INTEGER DEFAULT 0')
@@ -1004,6 +1007,13 @@ def cards_of(lid, include_inactive=False):
         d['gift_cloud_used'] = r['gift_cloud_used'] or 0
         d['gift_cloud_left'] = max(0, d['gift_cloud'] - d['gift_cloud_used'])
         d['unlimited'] = any(s['quota'] is None for s in d['subjects'])
+        d['week_max'] = r['week_max'] if d['unlimited'] else None      # 每週最多上幾堂（只對不限堂數的科目有作用）
+        if d['week_max']:
+            c = conn()
+            try:
+                d['week_used'] = week_used(c, r['id'], t)
+            finally:
+                c.close()
         d['unlimited_names'] = [s['name'] for s in d['subjects'] if s['quota'] is None]
         out.append(d)
     return out
@@ -1212,17 +1222,36 @@ def stop_left(c, card_id, day):
     return max(0, (card['stop_n'] or 0) - stop_used(c, card))
 
 
+def week_used(c, card_id, day):
+    """這張方案在 day 那一週（週一～週日）不限堂數的科目已經上了幾堂（含缺課，不含取消的；有限堂數的科目不算）。"""
+    mon = day - timedelta(days=day.weekday())
+    timed = is_timed(c.execute('SELECT plan_name FROM cards WHERE id=?', (card_id,)).fetchone()['plan_name'])
+    return c.execute('SELECT COALESCE(SUM(a.deducted),0) n FROM attendance a WHERE a.card_id=? AND a.day BETWEEN ? AND ? AND a.cancelled_at IS NULL'
+                     + ('' if timed else ' AND NOT EXISTS (SELECT 1 FROM card_subjects cs WHERE cs.card_id=a.card_id AND cs.subject_id=a.subject_id '
+                                         'AND cs.quota IS NOT NULL AND COALESCE(cs.lent,0)=0)'),
+                     (card_id, mon.isoformat(), (mon + timedelta(days=6)).isoformat())).fetchone()['n']
+
+
+def week_left(c, card_id, day):
+    """不限堂數、時間制的方案，day 那一週還可以上幾堂；沒有設定每週堂數回 None
+    （2026-12-28 使用者要求「不限堂數或時間制的 員工可以設定一個禮拜上幾堂」）。"""
+    r = c.execute('SELECT week_max FROM cards WHERE id=?', (card_id,)).fetchone()
+    return max(0, r['week_max'] - week_used(c, card_id, day)) if r and r['week_max'] else None
+
+
 def free_note(c, card_id, day):
     """不限堂數扣堂紀錄的註記；停課延長期間寫還剩幾堂（在寫入出席之後呼叫）。"""
     left = stop_left(c, card_id, day)
-    return '（不限堂數，累計）' if left is None else f'（停課補課，剩 {left} 堂）'
+    wk = week_left(c, card_id, day)
+    return ('（不限堂數，累計' if left is None else f'（停課補課，剩 {left} 堂') + ('' if wk is None else f'，該週還可上 {wk} 堂') + '）'
 
 
-def usable_card(c, lid, subject_id, day, need):
+def usable_card(c, lid, subject_id, day, need, weekly=True):
     """報到要扣哪一張卡。同一張方案卡的科目共用該方案的總堂數，**不同方案不互相借用**
     （2026-12-16 使用者更正「方案不能共用堂數」，取代 12-15 的跨方案共用）：
     ①要有一張當天有效的方案含這一科；該科在那張方案不限堂數 → 不會被堂數擋下（報到照樣記已上堂數，見 charge）。
-    ②只扣含這一科的方案（先到期的先）；那些方案的堂數都不夠時擋下。回 (card_id, 不限?) 或 (None, 原因)。"""
+    ②只扣含這一科的方案（先到期的先）；那些方案的堂數都不夠時擋下。回 (card_id, 不限?) 或 (None, 原因)。
+    ③不限堂數的方案有設定每週堂數時，那一週上滿就擋下；weekly=False 不看每週堂數（看雲端課程）。"""
     d = day.isoformat()
     rows = c.execute('SELECT cards.id, cards.plan_name, cards.end_date, cs.quota FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
                      'WHERE cards.learner_id=? AND cards.active=1 AND cs.subject_id=? AND COALESCE(cs.lent,0)=0 AND cards.start_date<=? '
@@ -1239,15 +1268,19 @@ def usable_card(c, lid, subject_id, day, need):
                 rows.append(dict(id=r['id'], plan_name=r['plan_name'], end_date=r['end_date'], quota=quota))
     if not rows:
         return None, '沒有含這一科的有效方案'
-    full = False
+    full = ''
     for r in rows:
         if r['quota'] is None or is_timed(r['plan_name']):
             left = stop_left(c, r['id'], day)      # 停課延長期間只能上補課的堂數
-            if left is None or left >= (need or 0):
+            wk = week_left(c, r['id'], day) if weekly else None
+            if left is not None and left < (need or 0):
+                full = '停課補課堂數不足'
+            elif wk is not None and wk < (need or 0):
+                full = f"已達每週 {c.execute('SELECT week_max FROM cards WHERE id=?', (r['id'],)).fetchone()['week_max']} 堂上限"
+            else:
                 return r['id'], True
-            full = True
     cid = pool_card(c, lid, day, need, [r['id'] for r in rows], subject_id)
-    return (cid, False) if cid else (None, '停課補課堂數不足' if full else '堂數不足')
+    return (cid, False) if cid else (None, full or '堂數不足')
 
 
 def pool_card(c, lid, day, need, prefer=(), subject_id=None):
@@ -1383,6 +1416,12 @@ def leave_max_of(raw):
     """表單的「請假最多幾天」：1～365 的整數，空白或不正確回 None（＝預設 LEAVE_MAX_DEFAULT）。"""
     raw = str(raw or '').strip()
     return min(int(raw), 365) if raw.isdigit() and int(raw) >= 1 else None
+
+
+def week_max_of(raw):
+    """表單的「每週最多上幾堂」：1～50 的整數，空白、0 或不正確回 None（＝不限制）。"""
+    raw = str(raw or '').strip()
+    return min(int(raw), 50) if raw.isdigit() and int(raw) >= 1 else None
 
 
 # 多益、雅思、托福不限堂數的方案也是走時間（2026-12-24 使用者要求「三個月不限堂數請假 7-30 天，6 個月 12 個月是 7-90 天」）
@@ -1530,9 +1569,9 @@ def give_plan(c, lid, plan_id, start, end=None, quotas=None, by=None, gift=0, gi
     if not p:
         return None
     end = end or plan_end(start, p['months'], p['days'])
-    cur = c.execute('INSERT INTO cards (learner_id, plan_id, plan_name, start_date, end_date, cloud, can_leave, leave_max, created_at, created_by) '
-                    'VALUES (?,?,?,?,?,?,?,?,?,?)', (lid, plan_id, p['name'], start.isoformat(), end.isoformat() if end else None,
-                                                     p['cloud'], p['can_leave'], p['leave_max'], now_str(), by or who()))
+    cur = c.execute('INSERT INTO cards (learner_id, plan_id, plan_name, start_date, end_date, cloud, can_leave, leave_max, week_max, created_at, created_by) '
+                    'VALUES (?,?,?,?,?,?,?,?,?,?,?)', (lid, plan_id, p['name'], start.isoformat(), end.isoformat() if end else None,
+                                                     p['cloud'], p['can_leave'], p['leave_max'], p['week_max'], now_str(), by or who()))
     cid = cur.lastrowid
     for s in c.execute('SELECT * FROM plan_subjects WHERE plan_id=?', (plan_id,)).fetchall():
         quota = s['quota']
@@ -1593,7 +1632,7 @@ def split_card(c, card_id, by=None):
                          card['leave_max'], card['active'], card['created_at'], card['created_by'], card['makeup_end'], card['note'] or '',
                          pools.get(k), (card['gift'] or 0) if ggrp == k else 0, '')).lastrowid
         marks = ','.join('?' * len(subs))
-        c.execute('UPDATE cards SET stop_from=?, stop_n=?, makeup_off=? WHERE id=?', (card['stop_from'], card['stop_n'], card['makeup_off'] or 0, nid))
+        c.execute('UPDATE cards SET stop_from=?, stop_n=?, makeup_off=?, week_max=? WHERE id=?', (card['stop_from'], card['stop_n'], card['makeup_off'] or 0, card['week_max'], nid))
         c.execute(f'UPDATE card_subjects SET card_id=? WHERE card_id=? AND subject_id IN ({marks})', (nid, card_id, *subs))
         c.execute(f'UPDATE attendance SET card_id=? WHERE card_id=? AND subject_id IN ({marks})', (nid, card_id, *subs))
         c.execute(f'UPDATE cloud_views SET card_id=? WHERE card_id=? AND subject_id IN ({marks})', (nid, card_id, *subs))
@@ -1876,11 +1915,13 @@ def roll(co, day):
         finally:
             c.close()
         left = None
+        wk = None
         plan = ''
         if card_id:
             c = conn()
             try:
                 left = stop_left(c, card_id, day) if info is True else pool_left(c, card_id, co['subject_id'])
+                wk = week_left(c, card_id, day) if info is True else None
             finally:
                 c.close()
             plan = q1('SELECT plan_name FROM cards WHERE id=?', (card_id,))['plan_name']
@@ -1888,7 +1929,7 @@ def roll(co, day):
         if absent:
             att = None
         rows.append(dict(learner=r, mode=r['mode'], att=att, absent=absent, ok=bool(card_id) or bool(absent), unlimited=info is True and left is None,
-                         left=left, plan=plan, problem='' if card_id else info))
+                         left=left, week=wk, plan=plan, problem='' if card_id else info))
     return rows
 
 
@@ -4218,6 +4259,7 @@ def card_edit(lid, card_id):
         note = fm.get('note', '').strip()[:300]
         can_leave = (card['can_leave'] or 0) if cd['leave_always'] else 1 if fm.get('can_leave') else 0   # 走時間的方案一律可請假，不看這個設定
         lmax = leave_max_of(fm.get('leave_max'))
+        wmax = week_max_of(fm.get('week_max')) if 'week_max' in fm else card['week_max']
         active = 1 if fm.get('active') == '1' else 0
         # 停課補課：不限堂數上到哪一天、之後可上幾堂（有延長過才有這兩欄；日期清空或不早於結束日＝取消）
         sf, sn = card['stop_from'], card['stop_n'] or 0
@@ -4281,6 +4323,9 @@ def card_edit(lid, card_id):
                         changes.append(f"{g['grp'] or '總'}剩餘 {max(0, g['left'])} → {lefts[g['key']]} 堂")
                 if can_leave != (card['can_leave'] or 0) or lmax != card['leave_max']:
                     changes.append(f"請假{'開放' if can_leave or cd['leave_always'] else '關閉'}（最多 {lmax or cd['leave_default']} 天）")
+                if wmax != card['week_max']:
+                    c.execute('UPDATE cards SET week_max=? WHERE id=?', (wmax, card_id))
+                    changes.append(f'每週最多上 {wmax} 堂' if wmax else '取消每週堂數限制')
                 if active != card['active']:
                     changes.append('恢復方案' if active else '停用方案')
                 if note != (card['note'] or ''):
@@ -4732,7 +4777,7 @@ def plan_edit(plan_id=None):
                     cloud=int(cloud_raw) if cloud_raw.isdigit() else None,
                     can_exam=1 if fm.get('can_exam') else 0, can_cloud=1 if fm.get('can_cloud') else 0,
                     can_leave=1 if fm.get('can_leave') else 0, active=1 if fm.get('active') else 0,
-                    leave_max=leave_max_of(fm.get('leave_max')))
+                    leave_max=leave_max_of(fm.get('leave_max')), week_max=week_max_of(fm.get('week_max')))
         chosen = {}
         for s in subs:
             if fm.get(f's_{s["id"]}'):
@@ -4767,7 +4812,7 @@ def plan_edit(plan_id=None):
         cur = {r['subject_id']: r['quota'] for r in q('SELECT * FROM plan_subjects WHERE plan_id=?', (plan_id,))} if p else {}
         if not p:
             g0 = request.args.get('grp', '').strip()[:30]     # 從某個分類的清單按新增：分類先帶好
-            p = dict(id=None, name='', grp='' if g0 == OTHER_GRP else g0, note='', months=6, days=0, cloud=None, can_exam=0, can_cloud=0, can_leave=0, active=1, leave_max=None)
+            p = dict(id=None, name='', grp='' if g0 == OTHER_GRP else g0, note='', months=6, days=0, cloud=None, can_exam=0, can_cloud=0, can_leave=0, active=1, leave_max=None, week_max=None)
     groups = {}
     for s in subs:
         groups.setdefault(s['grp'] or '其他', []).append(s)
@@ -5660,7 +5705,7 @@ def cloud_charge(c, lid, video, n=1):
     # 方案沒有勾「可看雲端課程」也能看方案買的科目：
     # 和實體報到同一套，從含影片那一科（或日韓文更高級數）的有效方案扣 1 堂
     if video['subject_id']:
-        cid, info = usable_card(c, lid, video['subject_id'], today(), n)
+        cid, info = usable_card(c, lid, video['subject_id'], today(), n, weekly=False)
         if cid:
             return cid, video['subject_id'], CLOUD_DEDUCT and info is not True, None
         if info == '堂數不足':

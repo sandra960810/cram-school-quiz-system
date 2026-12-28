@@ -30,7 +30,7 @@
     <span class="ab">總 {{ card.total_quota }} 堂－已上 {{ card.attended }} 堂－缺課 <b>{{ card.pool_absent }}</b> 堂＝剩 {{ lf }} 堂{% if card.absent %}・<span class="mk">可補課 {{ card.can_makeup }} 堂</span>{% endif %}</span>
 </div>
 {% endif %}
-{% if card.unlimited %}<p class="cx-muted cx-free">{{ '時間制・不計堂數' if card.timed else ('不限堂數的科目' if card.has_pool else '不限堂數') }}：已上 <b>{{ card.free_used - card.free_absent }}</b> 堂・缺課 <b>{{ card.free_absent }}</b> 堂{% if card.free_absent and card.can_makeup %}・可補課 {{ card.can_makeup }} 堂{% endif %}</p>{% endif %}
+{% if card.unlimited %}<p class="cx-muted cx-free">{{ '時間制・不計堂數' if card.timed else ('不限堂數的科目' if card.has_pool else '不限堂數') }}：已上 <b>{{ card.free_used - card.free_absent }}</b> 堂・缺課 <b>{{ card.free_absent }}</b> 堂{% if card.free_absent and card.can_makeup %}・可補課 {{ card.can_makeup }} 堂{% endif %}{% if card.week_max %}・每週最多 <b>{{ card.week_max }}</b> 堂（本週已上 {{ card.week_used }} 堂）{% endif %}</p>{% endif %}
 <div class="cx-pool-subs">
     {% for s in card.subjects %}
     <span class="cx-ps {{ 'free' if s.quota is none }}"><b>{{ s.name }}</b>{% if s.quota is none and not card.timed %}<i>不限堂數</i>{% endif %}{% if show_used %}<em>已上 {{ s.used }}</em>{% endif %}</span>

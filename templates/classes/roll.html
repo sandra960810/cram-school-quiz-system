@@ -76,7 +76,7 @@
                         {% if r.att.mode != r.mode %}<span class="cx-chip warn">本堂改{{ r.att.mode }}</span>{% endif %}
                     {% elif r.ok %}{% if r.absent %}<span class="cx-chip bad">缺課{{ '・已扣 %d 堂' % r.absent.deducted if r.absent.deducted }}</span>
                         {% if not ro %}<button class="cx-link" style="font-size:12px" name="att" value="{{ r.absent.id }}" formnovalidate onclick="this.form.elements['action'].value='cancel'">取消缺課</button>{% endif %}
-                        {% else %}{{ m.left(r.left, r.unlimited) }}{% endif %}
+                        {% else %}{{ m.left(r.left, r.unlimited) }}{% if r.week is not none %}<small class="cx-muted">本週還可上 {{ r.week }} 堂</small>{% endif %}{% endif %}
                         {% if hybrid and not ro and not sus %}<select class="cx-msel" name="mode_{{ r.learner.id }}" aria-label="本堂上課方式">
                             {% for mm in co.modes %}<option value="{{ mm }}" {{ 'selected' if mm == r.mode }}>{{ mm if mm == r.mode else '本堂改' ~ mm }}</option>{% endfor %}
                             {% if r.mode not in co.modes %}<option value="{{ r.mode }}" selected>{{ r.mode }}</option>{% endif %}</select>{% endif %}

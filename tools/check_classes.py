@@ -952,6 +952,42 @@ with classes.Tx() as c:
     check(classes.usable_card(c, lid, _ts, T, 500) == (_tj['id'], True), '時間制報到不會因堂數擋下')
     classes.charge(c, _tj['id'], _ts, 3, True)
 check(next(x for x in classes.cards_of(lid) if x['id'] == _tj['id'])['free_used'] == 3, '出席照樣累計已上堂數')
+
+print('不限堂數、時間制：每週最多上幾堂（2026-12-28）')
+_wu = f"/admin/classes/learner/{lid}/card/{_tj['id']}"
+_wrow = lambda: q1('SELECT * FROM cards WHERE id=?', (_tj['id'],))
+_wf = lambda n: dict(csrf='tok-amy', plan_name=_tj['plan_name'], start=_wrow()['start_date'], end=_wrow()['end_date'], active='1', week_max=n)
+check('每週最多上幾堂' in body(amy.get(_wu)), '方案編輯頁可設定每週堂數')
+amy.post(_wu, data=_wf('2'))
+check(_wrow()['week_max'] == 2 and '每週最多上 2 堂' in q1("SELECT text FROM logs WHERE learner_id=? AND kind='方案' ORDER BY id DESC", (lid,))['text'], '工作人員設定每週 2 堂，記在異動紀錄')
+ro.post(_wu, data=dict(_wf('9'), csrf='tok-ro'))
+check(_wrow()['week_max'] == 2, '唯讀人員不能設定')
+_mon = T - timedelta(days=T.weekday())
+with classes.Tx() as c:
+    _wa = [c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, at) VALUES (?,-9,?,?,?,?,1,'')",
+                     (lid, (_mon + timedelta(days=k)).isoformat(), md, _tj['id'], _ts)).lastrowid for k, md in ((0, '線上'), (6, classes.ABSENT_MODE), (7, '線上'))]
+    check(classes.week_used(c, _tj['id'], T) == 2 and classes.usable_card(c, lid, _ts, T, 1) == (None, '已達每週 2 堂上限'), '週一到週日算一週、缺課也算，上滿擋下')
+    check(classes.usable_card(c, lid, _ts, T + timedelta(days=7), 1) == (_tj['id'], True) and classes.usable_card(c, lid, _ts, T + timedelta(days=7), 2)[0] is None, '下一週重新計算')
+    check(classes.usable_card(c, lid, _ts, T, 1, weekly=False)[0] == _tj['id'], '看雲端課程不受每週堂數限制')
+    c.execute("UPDATE attendance SET cancelled_at='x' WHERE id=?", (_wa[0],))
+    check(classes.usable_card(c, lid, _ts, T, 1) == (_tj['id'], True), '取消報到後可再上')
+check('每週最多上 2 堂，本週已上 1 堂' in body(stu.get(f'/classes/{st_id}/profile')) and '本週已上 1 堂' in body(amy.get(f'/admin/classes/learner/{lid}')), '學生頁與學員頁都看得到')
+amy.post(_wu, data=_wf(''))
+check(_wrow()['week_max'] is None, '清空＝不限制')
+with classes.Tx() as c:
+    c.execute('DELETE FROM attendance WHERE course_id=-9')
+    _wp = c.execute("INSERT INTO plans (name, grp, months, active, week_max) VALUES ('日韓雙語密集每週3堂','雙修／多科',6,1,3)").lastrowid
+    for _s in (sid['N5日文初級班初級一'], next(v for k, v in sid.items() if '韓文' in k)):
+        c.execute('INSERT INTO plan_subjects VALUES (?,?,NULL)', (_wp, _s))
+    _wl = c.execute("INSERT INTO learners (name, status, created_at) VALUES ('每週學員','active',?)", (classes.now_str(),)).lastrowid
+    classes.give_plan(c, _wl, _wp, T, by='x')
+check([x['week_max'] for x in classes.cards_of(_wl)] == [3, 3], '方案設定的每週堂數帶到方案卡，拆成兩張各自計算')
+with classes.Tx() as c:      # 收回測試資料，不影響後面的檢查
+    c.execute('DELETE FROM card_subjects WHERE card_id IN (SELECT id FROM cards WHERE learner_id=?)', (_wl,))
+    c.execute('DELETE FROM cards WHERE learner_id=?', (_wl,))
+    c.execute('DELETE FROM learners WHERE id=?', (_wl,))
+    c.execute('DELETE FROM plan_subjects WHERE plan_id=?', (_wp,))
+    c.execute('DELETE FROM plans WHERE id=?', (_wp,))
 _pg = body(stu.get(f'/classes/{st_id}/profile'))
 check('一次最少 7 天、最多 90 天' in _pg and '時間制' in _pg, '學生頁寫出請假天數與時間制')
 check('時間制' in body(amy.get(f'/admin/classes/learner/{lid}')) and '一律開放' in body(amy.get(f"/admin/classes/learner/{lid}/card/{_tj['id']}"))
