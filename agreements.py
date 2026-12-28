@@ -1828,7 +1828,9 @@ def agreements():
     pre = cls.learner(request.args.get('learner', type=int) or 0)
     if pre and not branch_ok(pre['branch']):
         pre = None
-    return _nostore(render_template('classes/agreements.html', rows=rows[:300], total=len(rows), n=n, tab=tab, kw=kw, f=f, opts=opts, keep=keep, status=STATUS, pre=pre, visible=student_visible(), can_switch=admin.is_admin(),
+    import student_numbers
+    reg = student_numbers.get(request.args.get('reg', type=int))
+    return _nostore(render_template('classes/agreements.html', rows=rows[:300], total=len(rows), n=n, tab=tab, kw=kw, f=f, opts=opts, keep=keep, status=STATUS, pre=pre, reg=reg, visible=student_visible(), can_switch=admin.is_admin(),
                                     templates=q('SELECT * FROM agr_templates WHERE active=1 ORDER BY id'), my_branch=next((b['name'] for b in cls.branches() if my_campuses() and branch_ok(b['name'])), ''), scope=my_campuses(),
                                     branches=[b for b in cls.branches() if branch_ok(b['name'])]))
 
@@ -1847,8 +1849,10 @@ def _create():
            '電子郵件格式不正確' if email and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email) else '')
     if err:
         flash(err, 'warn')
-        return redirect(url_for('cls.agreements', learner=lid or None))
-    known = dict(name=name, phone=phone, student_no=l['student_no'] if l else '')
+        return redirect(url_for('cls.agreements', learner=lid or None, reg=fm.get('reg', type=int)))
+    import student_numbers
+    reg = student_numbers.get(fm.get('reg', type=int))      # 從「新增學號」帶過來的：學號直接寫進協議書，並記住是哪一份
+    known = dict(name=name, phone=phone, student_no=reg['no'] if reg else l['student_no'] if l else '')
     if l:
         cards = [x for x in cls.cards_of(lid) if x['state'] != 'expired']
         if len(cards) == 1:       # 只有一個使用中的方案時，課程名稱與期間直接帶入
@@ -1862,6 +1866,8 @@ def _create():
         aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, learner_id, data, created_at, created_by, plan_id) '
                         'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), t['name'], t['body'], branch, name, phone, email, lid if l else None,
                                                           pack(data), now_str(), who(), plan_id)).lastrowid
+        if reg:
+            c.execute('UPDATE student_numbers SET agr_id=? WHERE id=?', (aid, reg['id']))
         if l:
             log(c, lid, '協議書', f"建立線上協議書「{t['name']}」")
     admin.log_action('協議書：建立', f'{name}：{t["name"]}')

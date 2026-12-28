@@ -722,6 +722,16 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 列印（`agreement_print.html`）一頁內容固定一張 A4，字級自動縮到放得下
 - 改完必跑 `python tools/check_agreements.py`
 
+## 新增學號（student_numbers.py）
+
+2026-12-28 使用者要求「在業務專區加一個新增學號的功能」，取代專員在 LINE 記事本自己往下編號：
+
+- 後台「業務專區 → 新增學號」`/admin/classes/student-numbers`（表 classes.db `student_numbers`）。學號＝校區代號＋固定 213＋民國年 3 碼＋月 2 碼＋本月第幾位 3 碼，例如 D21311512029；代號 `LETTERS`：A 台北、B 內湖（已停）、C 桃園、D 中壢、E 新竹、G 南崁
+- **全區共用同一組流水號**（不分校區，照 LINE 記事本 D…029 → A…030），每月從 001 開始；下一號取登記過的、學員與 AI學習系統帳號裡同月份學號的最大值 +1（`used`、`next_seq`），「本月第幾位」可自己改，用過的擋下；作廢的號碼保留。115 年 12 月上線前已編到 030（`FLOOR`）
+- 「複製這一行」的格式照使用者的例子（`D21311512029 姓名 kor 189小時 momo 36100 現金313`，`line_of`）
+- 「建立協議書」（`agreements?reg=`）帶入姓名、校區、學號，簽署後照原本流程進學員資料；可看的校區同線上協議書（`agreements.my_campuses`）
+- 改完必跑 `python tools/check_student_numbers.py`
+
 ## 打卡區（staff_hr.py）
 
 2026-12 使用者要求打卡區做在後台裡。**後台首頁 `/admin`（`templates/admin/hub.html`）是今日總覽**（2026-12-15 使用者說原本三個區塊入口卡片「首頁內容無意義」，入口都在側邊選單）：我的今日（打卡狀態、今天的班、前往打卡）、待辦事項（公告待簽名、請假／排班待審核、學生待校區設定／待管理者核准、工作人員待開通、諮詢名單尚未聯絡、學員請假待審核，只列有件數的、點了直接去處理）、今日員工打卡（打卡區管理者）、今日課程（看得到排課選課的人；堂數、報到人次、接下來的課，點了進點名）；教師帳號的待辦換成「上傳課程講義」。資料在 `admin.home()`，新增需要處理的事項時加進 `todos`
@@ -1114,6 +1124,7 @@ node tools/check_smart_cut.js            # 檢查雲端課程智慧剪輯的判�
 python tools/simulate_learners.py 資料夾  # 用正式資料的複本替每位學員模擬扣課、選課、請假、雲端課程與每一頁（主機上跑，不動正式資料）
 python tools/check_line.py               # 檢查 LINE 綁定、通知、登入（假的 LINE，不會真的傳訊息）
 python tools/check_agreements.py         # 檢查線上協議書（簽署、加密、自動歸入學員、學生端開關、權限、方案錄入）
+python tools/check_student_numbers.py    # 檢查業務專區「新增學號」（編號規則、不重號、帶入協議書、權限）
 python tools/check_staff_hr.py           # 檢查打卡區（建檔、加密、GPS 打卡、公告簽名、排班審核、權限）
 python app.py                            # 開發時本機起 server（正式網站在雲端主機，部署用 deploy/update.sh）
 ```
