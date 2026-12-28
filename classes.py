@@ -3301,7 +3301,7 @@ def month_xlsx(branch, ym, sheet, note='', campus=None):
                 elif x['kind'] == 'stop':
                     t, fill = '\n'.join(v for v in (x['label'], x['note']) if v), 'FDF1E2'
                 else:
-                    t, fill = x['label'], 'EDEDEA' if x['kind'] == 'closed' else None
+                    t, fill = x['label'], {'closed': 'EDEDEA', 'end': 'E6E6E4'}.get(x['kind'])   # 結束日之後淡灰，同畫面的 --ended
                 put(ws, r, 7 + i, t, fill=fill)
                 texts.append(t)
             ws.row_dimensions[r].height = 16 * max(2, *(_text_lines(t, w) for t, w in zip(texts, widths))) + 4
