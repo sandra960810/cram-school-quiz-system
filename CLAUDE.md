@@ -316,6 +316,8 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   閱讀：75 分鐘倒數、時間到自動交卷。開始時間記在 Flask session（`section_clock`，重新整理不重設；重新整理聽力不會重播錄音，改顯示剩餘時間＝估計錄音長度＋5 分鐘），作答暫存在 localStorage。
   交卷照 Part 拆成一般的 `ToeicMockAttempt`（`batch` 同一次交卷相同、`used_sec` 作答秒數；分 Part 練習這兩欄是空的），所以預估分數、錯題本、AI 解釋都照舊；
   檢討頁 `/section/<作答id>`（`toeic_mock_section_result.html`）。首頁順序：預估分數 → 正式模考（每回聽力、閱讀兩顆）→ 分 Part 練習（不限時，原本的 `/P3-2` 照舊）
+  **首頁只留重點、不重複**（2026-12-28 使用者要求「簡化這個介面」「只留重點」「不要重複資訊」）：正式模考一回一列、聽力與閱讀各一顆按鈕（考過的顯示分數），題數、時間與規則只在標題下寫一次；
+  Part 卡片只有名稱、每回題數、考過幾回；還沒有成績時不顯示「預估分數」。不要把規則放回每一回
 - 網址 `/toeic-mock/<id>`（首頁：比照雅思模擬考首頁，Part 1～7 一個 Part 一張大卡片（圖示、名稱、說明、「N 回可以考」），錯題本＋最近成績在最下面；2026-12 使用者要求）、`/part/<n>`（那個 Part 的各回卡片）、`/P3-2`（作答，POST 交卷）、`/result/<作答id>`（檢討）、`/mistakes?part=3`（錯題本：每回最近一次答錯的題目）、
   `/audio/P3-2/<第幾段>`（錄音）。作答紀錄 `ToeicMockAttempt`（part、rnd、answers、correct、total）
 - **聽力錄音不用另外產生**：伺服器依題庫文字一句一句用 edge-tts 產生（`word_audio.ensure_audio`，共用快取），網址只有編號、不送文字；

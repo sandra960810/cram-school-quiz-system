@@ -86,7 +86,7 @@ P = [('ielts', '/dashboard/{}', 'home', []), ('ielts', '/dashboard/{}/ielts', 'm
      ('ielts', '/exam/{}/reading', 'ielts_reading', []), ('ielts', '/exam/{}/writing', 'ielts_writing', []),
      ('ielts', '/exam/{}/speaking', 'ielts_speaking', []), ('basic', '/phonics/{}', 'phonics', []),
      ('jlpt', '/kana/{}', 'alphabet', []), ('topik', '/hangul/{}', 'hangul', []),
-     ('toeic', '/toeic-mock/{}', 'mock_toeic', []), ('toefl', '/toefl-mock/{}', 'mock_toefl', []),
+     ('toeic', '/toeic-mock/{}', 'mock_toeic', ['.ts-grid']), ('toefl', '/toefl-mock/{}', 'mock_toefl', []),
      ('jlpt', '/jlpt-mock/{}', 'mock_jlpt', []), ('topik', '/topik-mock/{}', 'mock_topik', []),
      ('toeic', '/ai/{}/practice?exam=toeic', 'practice', ['#go']), ('toeic', '/ai/{}/report?exam=toeic', 'report', ['#make'])]
 for exam, url, key, optional in P:
