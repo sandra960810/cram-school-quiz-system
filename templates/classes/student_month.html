@@ -60,7 +60,7 @@
             <td class="nm">{{ co.name }}{% if co.id in mine_ids %} <span class="cx-chip ok">已選</span>{% endif %}</td>
             <td class="tc">{{ co.teacher if co.teacher != '—' else '未定' }}</td>
             <td class="bk">{{ co.book or '' }}</td>
-            {% for c in row.cells %}<td class="c {{ c.kind }} {{ 'first' if c.kind == 'class' and c.first and c.total }} {{ 'today' if c.day == today }}" data-dd="{{ c.day.month }}/{{ c.day.day }}">
+            {% for c in row.cells %}<td class="c {{ c.kind }} {{ 'first' if c.kind == 'class' and c.first and c.total }} {{ 'fin' if c.fin }} {{ 'today' if c.day == today }}" data-dd="{{ c.day.month }}/{{ c.day.day }}">
                 {%- if c.kind == 'class' %}{% if c.first and c.total %}<small>新一期開始</small>{% endif %}{{ c.note }}
                 {%- elif c.kind == 'new' %}<small>新班登記中</small>{% elif c.kind == 'end' %}<small>已結業</small>
                 {%- else %}<small>{{ c.label }}</small>{% endif -%}</td>{% endfor %}
