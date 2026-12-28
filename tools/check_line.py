@@ -495,7 +495,8 @@ for _i in range(2):
     boss.post(P, data=dict(csrf='tok-boss', action='menu_on'))
 check(mode['menu'] not in ('', 'old') and len(menus) == 2 and N._setting('line_menu_old') == 'old', '開啟後換成查詢選單；重複按不多留、仍記得原本的')
 mm = menus[mode['menu']]
-check(sum(a['bounds']['width'] for a in mm['areas']) == 2500 and [a['action']['data'] for a in mm['areas']] == ['tlc:week', 'tlc:left', 'tlc:stop'], '三個按鈕剛好佔滿整張圖')
+check(sum(a['bounds']['width'] for a in mm['areas']) == 2500 and [a['action'].get('data') for a in mm['areas']] == ['tlc:week', 'tlc:left', 'tlc:stop', None], '四個按鈕剛好佔滿整張圖')
+check(mm['areas'][3]['action']['uri'].startswith('https://') and mm['areas'][3]['action']['uri'].endswith('/login?openExternalBrowser=1'), '學員登入用手機瀏覽器開登入頁')
 check('已開啟' in body(boss.get(P)), '後台顯示已開啟')
 n0 = len(relayed)
 r = press_menu('tlc:week', U[9])
