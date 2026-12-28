@@ -211,6 +211,9 @@ def init_db():
             # 月課表（2026-12-16 使用者要求重新整理每月印的實體課表）：教材、每期堂數
             c.execute("ALTER TABLE courses ADD COLUMN book TEXT DEFAULT ''")
             c.execute('ALTER TABLE courses ADD COLUMN term_len INTEGER DEFAULT 0')
+        if 'rec' not in cols:
+            # 線上課要不要錄影（2026-12-28 使用者要求錄影簽名表「只有指定的課程，但大部分都要」）：預設要錄，不用錄的再取消
+            c.execute('ALTER TABLE courses ADD COLUMN rec INTEGER DEFAULT 1')
         if 'pool' not in {r[1] for r in c.execute('PRAGMA table_info(cards)')}:
             # 總堂數池：空白＝各科堂數加總；工作人員調整總剩餘堂數時才寫入
             c.execute('ALTER TABLE cards ADD COLUMN pool INTEGER')
@@ -3092,9 +3095,15 @@ def session_cells(co, dates, susp, closed, notes):
     return cells
 
 
-def month_sheet(branch, ym, ended=False):
+# 要簽名的月課表（列印、匯出帶 sign=）：1 老師簽到表、rec 錄影簽名表（只列需要錄影的線上課，工作人員簽名確認有錄）
+SIGN_SHEETS = {'1': dict(name='老師簽到表', col='老師簽名', cell='簽名', file='teacher_sign'),
+               'rec': dict(name='錄影簽名表', col='錄影確認簽名', cell='錄影簽名', file='record_sign')}
+
+
+def month_sheet(branch, ym, ended=False, rec=False):
     """月課表：某校區（或線上）某個月，依星期分段、每門課一列（同一位老師的課排在一起）、每個上課日一格。
-    ended=True（老師簽到表）：本月上過課、現在已結業的課照樣列出，月底補印時老師才有格子可簽。"""
+    rec=True（錄影簽名表）：只列有開線上、設定要錄影的課。
+    ended=True（要簽名的表）：本月上過課、現在已結業的課照樣列出，月底補印時老師才有格子可簽。"""
     first, days = month_dates(ym)
     last = max(d for ds in days for d in ds)
     ahead = last + timedelta(days=35)   # 多看一個月的停課：下個月剩下的課都停課時，這個月就有最後一堂
@@ -3103,7 +3112,7 @@ def month_sheet(branch, ym, ended=False):
             q('SELECT course_id, day, reason FROM suspensions WHERE cancelled_at IS NULL AND day>=? AND day<=?', (first.isoformat(), ahead.isoformat()))}
     notes = {(r['course_id'], pdate(r['day'])): r['text'] for r in
              q('SELECT course_id, day, text FROM session_notes WHERE day>=? AND day<=?', (first.isoformat(), last.isoformat()))}
-    cos = [co for co in all_courses() if branch in co['modes']]
+    cos = [co for co in all_courses() if branch in co['modes'] and (not rec or (co['online'] and co['rec']))]
     # 已結業的課自動不列（2026-12-21 使用者要求「已結業的課程要自動消失」）：看本月或之後的月份時，
     # 結束日在今天以前的課不再出現；看過去的月份照舊列出當月上過的課，方便查舊紀錄
     t = today()
@@ -3161,13 +3170,19 @@ def month_page():
                 # 整張表直接改每門課的程度、教材（2026-12-23 使用者要求）；改前改後都記進操作紀錄，誤刪時查得到原本的內容
                 f = request.form.get('field')
                 old = c.execute('SELECT * FROM courses WHERE id=?', (request.form.get('course_id', type=int),)).fetchone()
-                if f not in COURSE_INFO or not old:
+                if f == 'rec' and old:      # 需要錄影的勾選
+                    on = 1 if request.form.get('text') == '1' else 0
+                    if on != old['rec']:
+                        c.execute('UPDATE courses SET rec=?, updated_at=? WHERE id=?', (on, now_str(), old['id']))
+                        logged = ('排課系統：修改課程錄影', f"{old['name']}（{'需要錄影' if on else '不需錄影'}）")
+                elif f not in COURSE_INFO or not old:
                     abort(400)
-                label, size = COURSE_INFO[f]
-                text = request.form.get('text', '').strip()[:size]
-                if text != (old[f] or ''):
-                    c.execute(f'UPDATE courses SET {f}=?, updated_at=? WHERE id=?', (text, now_str(), old['id']))
-                    logged = (f'排課系統：修改課程{label}', f"{old['name']}（{old[f] or '空白'} → {text or '空白'}）")
+                else:
+                    label, size = COURSE_INFO[f]
+                    text = request.form.get('text', '').strip()[:size]
+                    if text != (old[f] or ''):
+                        c.execute(f'UPDATE courses SET {f}=?, updated_at=? WHERE id=?', (text, now_str(), old['id']))
+                        logged = (f'排課系統：修改課程{label}', f"{old['name']}（{old[f] or '空白'} → {text or '空白'}）")
             else:
                 cid, d = request.form.get('course_id', type=int), pdate(request.form.get('day'))
                 if not cid or not d:
@@ -3193,9 +3208,10 @@ def month_page():
     nxt = (first + timedelta(days=32)).replace(day=1).strftime('%Y-%m')
     note = (q1('SELECT value FROM settings WHERE key=?', (key,)) or {'value': ''})['value']
     tpl = 'classes/month_print.html' if request.args.get('print') else 'classes/month.html'
-    # 老師簽到表（2026-12-28 使用者要求「在原有的月課表之上（進度不動）加入給老師簽名的格子」）：列印頁帶 sign=1
-    sign = bool(request.args.get('print') and request.args.get('sign'))
-    return render_template(tpl, sheet=month_sheet(br, ym, ended=sign), sign=sign, branch=br, print_branch=br, link=not request.args.get('print'), ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
+    # 老師簽到表（2026-12-28 使用者要求「在原有的月課表之上（進度不動）加入給老師簽名的格子」）：列印頁帶 sign=1；錄影簽名表 sign=rec
+    kind = request.args.get('sign') if request.args.get('print') else None
+    sign = SIGN_SHEETS.get(kind)
+    return render_template(tpl, sheet=month_sheet(br, ym, ended=bool(sign), rec=kind == 'rec'), sign=sign, sign_kind=kind, branch=br, print_branch=br, link=not request.args.get('print'), ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
                            branches=branches(), online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note, level_choices=level_choices(),
                            campus=campus_info(br) if br != ONLINE else None,
                            campus_names=[b['name'] for b in branches()], view=request.args.get('view', ''),
@@ -3263,9 +3279,9 @@ def _text_lines(text, width):
                for line in str(text or '').split('\n'))
 
 
-def month_xlsx(branch, ym, sheet, note='', campus=None, sign=False):
+def month_xlsx(branch, ym, sheet, note='', campus=None, sign=None):
     """月課表 Excel：欄位照列印的 A4 月課表（時間、教室、程度、課程、老師、教材、本月每個上課日的進度）。
-    sign=True 是老師簽到表：內容照月課表，每門課下面多一列給老師簽名。"""
+    sign（SIGN_SHEETS 的一種）：內容照月課表，每門課下面多一列簽名格。"""
     from openpyxl import Workbook
     from openpyxl.styles import Font
     from openpyxl.utils import get_column_letter
@@ -3280,10 +3296,10 @@ def month_xlsx(branch, ym, sheet, note='', campus=None, sign=False):
     for i, w in enumerate(widths):
         ws.column_dimensions[get_column_letter(i + 1)].width = w
     ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=ncol)
-    ws['A1'] = f'驅勢英日韓｜{branch} {ym[0]} 年 {ym[1]} 月{'老師簽到表' if sign else '課表'}'
+    ws['A1'] = f'驅勢英日韓｜{branch} {ym[0]} 年 {ym[1]} 月{sign['name'] if sign else '課表'}'
     ws['A1'].font = Font(bold=True, size=16)
     ws.row_dimensions[1].height = 28
-    for i, h in enumerate(['時間', '會議室' if online else '教室', '程度', '課程', '老師', '教材'] + ['本月上課日・進度／老師簽名' if sign else '本月上課日・進度'] + [''] * (maxn - 1)):
+    for i, h in enumerate(['時間', '會議室' if online else '教室', '程度', '課程', '老師', '教材'] + ['本月上課日・進度' + ('／' + sign['col'] if sign else '')] + [''] * (maxn - 1)):
         put(ws, 2, i + 1, h, bold=True, fill='111111', color='FFFFFF')
     ws.merge_cells(start_row=2, start_column=7, end_row=2, end_column=ncol)
     r = 3
@@ -3332,7 +3348,7 @@ def month_xlsx(branch, ym, sheet, note='', campus=None, sign=False):
                 r += 1
     foot = [f'本月公告：{note}'] if note else []
     if not sheet:
-        foot.insert(0, f'{branch}本月沒有課程。')
+        foot.insert(0, f"{branch}本月沒有{'需要簽名的' if sign else ''}課程。")
     if campus:
         foot.append('　'.join(v for v in (f"驅勢英日韓 {campus.get('label') or campus.get('name') or ''}",
                                          f"電話 {campus['phone']}" if campus.get('phone') else '', campus.get('address') or '') if v))
@@ -3403,11 +3419,12 @@ def month_export():
     ym = _ym_arg()
     key = f'{ym[0]}-{ym[1]:02d}'
     note = (q1('SELECT value FROM settings WHERE key=?', (f'month_note:{br}:{key}',)) or {'value': ''})['value']
-    sign = bool(request.args.get('sign'))
-    name = '老師簽到表' if sign else '月課表'
-    data = month_xlsx(br, ym, month_sheet(br, ym, ended=sign), note, campus_info(br) if br != ONLINE else None, sign)
+    kind = request.args.get('sign')
+    sign = SIGN_SHEETS.get(kind)
+    name = sign['name'] if sign else '月課表'
+    data = month_xlsx(br, ym, month_sheet(br, ym, ended=bool(sign), rec=kind == 'rec'), note, campus_info(br) if br != ONLINE else None, sign)
     admin.log_action(f'排課系統：匯出{name}', f'{br} {key}')
-    return _xlsx_response(data, f"{'teacher_sign' if sign else 'timetable'}_{key}.xlsx", f'{name}_{br}_{key}.xlsx')
+    return _xlsx_response(data, f"{sign['file'] if sign else 'timetable'}_{key}.xlsx", f'{name}_{br}_{key}.xlsx')
 
 
 @bp.route('/admin/classes/timetable/export')
@@ -3436,7 +3453,9 @@ def _course_form(co=None):
                 start_date=fm.get('start_date') or None, end_date=fm.get('end_date') or None,
                 live_url=fm.get('live_url', '').strip()[:300], replay_url=fm.get('replay_url', '').strip()[:300], meeting=fm.get('meeting', '').strip()[:300],
                 note=fm.get('note', '').strip()[:300], tag=fm.get('tag', '').strip()[:20], capacity=fm.get('capacity', 0, type=int) or 0,
-                rooms=rooms, book=fm.get('book', '').strip()[:80], term_len=min(max(fm.get('term_len', 0, type=int) or 0, 0), 200))
+                rooms=rooms, book=fm.get('book', '').strip()[:80], term_len=min(max(fm.get('term_len', 0, type=int) or 0, 0), 200),
+                # 表單沒有這個欄位（更新前就開著的頁面）時不更動
+                rec=(1 if fm.get('rec') else 0) if fm.get('rec_set') else (co['rec'] if co else 1))
     errs = []
     if not vals['name']:
         errs.append('請填課程名稱')
@@ -3470,7 +3489,7 @@ def course_edit(course_id=None):
         vals, errs = _course_form(co)
         if not errs:
             cols = ['name', 'subject_id', 'teacher_id', 'weekday', 'start', 'end', 'deduct', 'level', 'modes', 'start_date', 'end_date',
-                    'live_url', 'replay_url', 'meeting', 'note', 'tag', 'capacity', 'rooms', 'book', 'term_len']
+                    'live_url', 'replay_url', 'meeting', 'note', 'tag', 'capacity', 'rooms', 'book', 'term_len', 'rec']
             args = [json.dumps(vals[k], ensure_ascii=False) if k in ('modes', 'rooms') else vals[k] for k in cols]
             with Tx() as c:
                 if co:
@@ -3486,7 +3505,7 @@ def course_edit(course_id=None):
     if not co:
         co = dict(name='', subject_id=None, teacher_id=None, weekday=None, start='19:00', end='20:30', deduct=1, level='', modes=[],
                   start_date=today().isoformat(), end_date='', live_url='', replay_url='', meeting='', note='', tag='', capacity=0, rooms={},
-                  book='', term_len=0)
+                  book='', term_len=0, rec=1)
     return render_template('classes/course_edit.html', co=co, errs=errs, subjects=subjects(True), teachers=teachers(True),
                            branches=branches(), new=not course_id, zrooms=online_rooms(), level_choices=level_choices())
 

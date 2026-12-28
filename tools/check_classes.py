@@ -2201,6 +2201,27 @@ check(not _has() and _has(ended=True) == (_wdays[0] < T), '老師簽到表：本
 with classes.Tx() as c:
     c.execute('UPDATE courses SET end_date=? WHERE id=?', (_old, c_conv))
 check(kate.get(_su + '&print=1&sign=1').status_code == 302, '教師不能開老師簽到表')
+# 錄影簽名表（2026-12-28 使用者要求「長一樣，工作人員要簽名確認線上課有沒有錄，只有指定的課程但大部分都要」）
+_ru = lambda br_: body(amy.get(f'/admin/classes/month?branch={br_}&month={_ym}&print=1&sign=rec'))
+_recs = lambda br_: [r_['co'] for s_ in classes.month_sheet(br_, (T.year, T.month), ended=True, rec=True) for r_ in s_['rows']]
+check(classes.course(c_conv)['rec'] == 1, '錄影：線上課預設需要錄影')
+_b = _ru('線上')
+check('月錄影簽名表' in _b and '錄影確認簽名' in _b and '測試會話' in _b and 'class="sg">錄影簽名</td>' in _b and 'Unit 3-1' in _b, '錄影簽名表：版面同老師簽到表，列出線上課')
+check(all(co_['online'] and co_['rec'] for b_ in ('線上', '台北站前校') for co_ in _recs(b_)) and c_conv in [co_['id'] for co_ in _recs('台北站前校')], '錄影簽名表：校區只列同步線上的課')
+_b = body(amy.get(_su + '&view=info'))
+check('class="mi-rec"' in _b and 'sign=rec' in _b, '錄影：可以在課表上勾選，列印、匯出選單有錄影簽名表')
+check(_info(amy, 'rec', '0').status_code == 200 and classes.course(c_conv)['rec'] == 0 and c_conv not in [co_['id'] for co_ in _recs('線上')]
+      and '測試會話' in body(amy.get(f'/admin/classes/month?branch=線上&month={_ym}&print=1&sign=1')), '錄影：取消勾選後不列入錄影簽名表，老師簽到表照列')
+_info(kate, 'rec', '1', tok='tok-kate')
+check(classes.course(c_conv)['rec'] == 0, '教師不能改錄影設定')
+_info(amy, 'rec', '1')
+check('錄影簽名' in _txt(_xl(amy.get(f'/admin/classes/month/export?branch=線上&month={_ym}&sign=rec'))), '錄影簽名表 Excel')
+_co = classes.course(c_conv)
+with app.test_request_context('/', method='POST', data={'name': 'x'}):
+    check(classes._course_form(dict(_co, rec=0))[0]['rec'] == 0 and classes._course_form()[0]['rec'] == 1, '更新前開著的編輯頁儲存時，錄影設定不變')
+with app.test_request_context('/', method='POST', data={'name': 'x', 'rec_set': '1'}):
+    check(classes._course_form(_co)[0]['rec'] == 0, '課程編輯頁可取消錄影')
+check('name="rec"' in body(amy.get(f'/admin/classes/course/{c_conv}/edit')) and '需要錄影' in body(amy.get(f'/admin/classes/course/{c_conv}')), '課程頁、編輯頁有錄影設定')
 # 進度自動往後填（2026-12-24 使用者要求像 Excel）：畫面上原本是空白、別人已先填的格子不能蓋掉
 _fill = lambda text, was: amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北站前校', 'month': _ym, 'course_id': c_conv, 'day': _day.isoformat(),
                                    'text': text, 'was': was}, headers={'X-Requested-With': 'fetch'}).get_json()

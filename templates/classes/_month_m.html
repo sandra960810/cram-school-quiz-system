@@ -141,6 +141,7 @@
         <div class="nm"><a class="ms-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a><small>{{ co.teacher if co.teacher != '—' else '老師未定' }}</small></div>
         <label class="lv"><span>程度</span><input class="ms-note" type="text" value="{{ co.level or '' }}" maxlength="30" list="lv-list" autocomplete="off" placeholder="未設定" data-c="{{ co.id }}" data-f="level" aria-label="{{ co.name }} 程度"></label>
         <label class="bk"><span>教材</span><input class="ms-note" type="text" value="{{ co.book or '' }}" maxlength="80" autocomplete="off" placeholder="未設定" data-c="{{ co.id }}" data-f="book" aria-label="{{ co.name }} 教材"></label>
+        {% if co.online %}<label class="rc"><input class="mi-rec" type="checkbox" {{ 'checked' if co.rec }} autocomplete="off" data-c="{{ co.id }}" aria-label="{{ co.name }} 錄影"><span>錄影</span></label>{% endif %}
     </div>
     {% endfor %}{% endfor %}
     <datalist id="lv-list">{% for l in level_choices %}<option value="{{ l }}">{% endfor %}</datalist>
