@@ -398,7 +398,19 @@ check(s3 is None or not s3['temp'], '恢復照固定班表後那天不再是加�
 check(amy.post('/admin/hr/manage/schedule/amy', data={'csrf': 'tok-amy', 'kind': 'temp', 'day_type': 'reset', 'day': str(mon)}).status_code == 403,
       '員工不能用修改視窗改班')
 
-print('特休與假別')
+print('特休時數停用（2026-12-28 使用者要求先拿掉）')
+check(staff_hr.ANNUAL_LEAVE_ON is False, '特休時數預設停用')
+offday = staff_hr.today_tw() + staff_hr.timedelta(days=40)
+amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'temp', 'day': str(offday), 'leave_type': '特休', 'leave_hours': '8'})
+check(db.execute("SELECT COUNT(*) FROM schedules WHERE leave_type = '特休' AND status = 'pending'").fetchone()[0] == 1,
+      '停用時照樣可以申請特休、不檢查剩餘時數，仍要審核')
+check('我的特休' not in amy.get('/admin/hr/').get_data(as_text=True) and
+      '我的特休' not in amy.get('/admin/hr/schedule').get_data(as_text=True), '員工頁面不顯示特休時數')
+check('<th>特休</th>' not in fel.get('/admin/hr/manage/people').get_data(as_text=True), '員工列表沒有特休欄')
+db.execute("DELETE FROM schedules WHERE leave_type = '特休'"); db.commit()
+
+print('特休與假別（恢復計算時）')
+staff_hr.ANNUAL_LEAVE_ON = True
 D = staff_hr.date
 al = staff_hr.annual_leave
 check([staff_hr.leave_days_for(m) for m in (5, 6, 12, 24, 36, 48, 60, 108, 120, 132, 240, 300)] ==
@@ -419,7 +431,7 @@ amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'temp', 'day': s
 row = db.execute("SELECT id, leave_hours, status FROM schedules WHERE leave_type = '特休'").fetchone()
 check(row and row['leave_hours'] == 8 and row['status'] == 'pending', '年資 3 年可以請特休（不用寫原因）')
 c2 = staff_hr.conn()
-b = staff_hr.leave_balance(c2, 'amy', staff_hr.profile_of('amy', c2))
+b = staff_hr.leave_balance(c2, 'amy', staff_hr.profile_of('amy', c2), lday)
 c2.close()
 check(b['days'] == 14 and b['left'] == 14 * 8 - 8, '等審核的特休先從剩餘時數扣掉')
 amy.post('/admin/hr/schedule', data={'csrf': 'tok-amy', 'kind': 'temp', 'day': str(lday + staff_hr.timedelta(days=1)), 'leave_type': '特休', 'leave_hours': '23'})
