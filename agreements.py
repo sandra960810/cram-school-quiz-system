@@ -42,7 +42,8 @@ SEED_NAME = '服務契約書（館前分校・20260826版）'
 
 # 各校區自己的最後一張（2026-12-28 使用者：「每個分校的最後一張內容都不一樣」「內容只有最後一個不一樣」）：
 # 前面幾頁和館前分校版相同，最後一頁（2-3）換成該校區的檔案。加校區：放一個檔案、在這裡加一列；或在後台複製範本、設定適用校區。
-LAST_SHEETS = {'新竹': dict(file='last_hsinchu.html', name='服務契約書（新竹分校・20240821版）', head='新竹分校', addr='新竹市中華路二段417號2樓、3樓')}
+# front＝館前分校版的前面幾頁要留幾頁（新竹：只有第一頁，使用者要求「新竹總共有三張，台北的第一張加檔案裡的兩張」）
+LAST_SHEETS = {'新竹': dict(file='last_hsinchu.html', name='服務契約書（新竹分校・20240821版）', head='新竹分校', front=1, addr='新竹市中華路二段417號2樓、3樓')}
 HEAD_1, ADDR_1 = '館前分校', '台北市中正區館前路36號3樓'
 # 前面幾頁與最後一張都有的項目：設成同一項資料，填一格另一格跟著帶入
 LAST_KEYS = {'公司/學校': 'company', '職稱/科系': 'jobtitle', '電話': 'tel', '收受契約日': 'received', '現金': 'paycash', '刷卡': 'paycard', '銀行分期': 'payinst',
@@ -441,16 +442,40 @@ def init_db():
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_months_v1', '1')")
     for campus in LAST_SHEETS:
         _add_campus_template(campus)
+    # 2026-12-28 使用者更正「新竹總共有三張，台北的第一張加檔案裡的兩張」：已建立的新竹範本與尚未簽署的協議書拿掉台北的第二張
+    if not q1("SELECT 1 FROM settings WHERE key='agr_hsinchu_3p_v1'"):
+        with Tx() as c:
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", "campus='新竹'"), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = without_second_page(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_hsinchu_3p_v1', '1')")
+
+
+def without_second_page(body):
+    """四頁的新竹版（第一頁、台北的第二頁、新竹兩頁）→ 拿掉第二頁；不是這個樣子的不動。"""
+    pages = re.split(r'(?=<div class="pg">)', (body or '').strip())
+    if len(pages) and not pages[0].strip():
+        pages = pages[1:]
+    if len(pages) != 4 or '第三條修業開始日' not in pages[3] or '服務契約書2-2' not in pages[1]:
+        return body
+    return ''.join((pages[0], *pages[2:]))
+
+
+def no_course_table(body):
+    """內文沒有課程表與 AI學習系統開通表（新竹版）：堂數另外記在 plan_opt，AI學習系統依班別或專員在協議書頁選的科目開通，不印在協議書上。"""
+    return not any(f['label'].startswith(ap.AI_LABEL) or ap.ROW.match(f['label']) for f in fields_of(body))
 
 
 def campus_body(body, campus):
-    """館前分校版的內文 → 該校區版：最後一頁換成該校區的，前面幾頁的分校名稱、上課地點換掉。回空字串＝內文不是一頁一塊，沒辦法換。"""
+    """館前分校版的內文 → 該校區版：留前面 front 頁（分校名稱、上課地點換掉），後面接該校區自己的。回空字串＝內文不是一頁一塊，沒辦法換。"""
     x = LAST_SHEETS[campus]
     pages = re.split(r'(?=<div class="pg">)', (body or '').strip())
     pages = [p for p in pages if p.strip()]
     if len(pages) < 2 or not all(p.startswith('<div class="pg">') for p in pages):
         return ''
-    front = ''.join(pages[:-1]).replace(HEAD_1, x['head']).replace(ADDR_1, x['addr'])
+    front = ''.join(pages[:x['front']]).replace(HEAD_1, x['head']).replace(ADDR_1, x['addr'])
     front = re.sub(r'(<span[^>]*data-key=")("[^>]*data-label="([^"]*)"[^>]*></span>)',
                    lambda m: m.group(1) + LAST_KEYS.get(m.group(3), '') + m.group(2), front)
     with open(os.path.join(os.path.dirname(SEED), x['file']), encoding='utf-8') as f:
@@ -1223,8 +1248,8 @@ _LOAN = re.compile(r'<p[^>]*>(?:(?!</p>).)*data-label="分期繳納"(?:(?!</p>).
 
 def no_instal(body, v):
     """沒有辦理分期：繳費方式的分期、收費手續的「分期繳納」都沒勾，而且勾了現金、刷卡、轉帳或一次全部繳納。"""
-    by = {f['label']: f['id'] for f in fields_of(body) if f['t'] == 'check'}
-    on = lambda *ls: any(v.get(by[l]) for l in ls if l in by)
+    fs = [f for f in fields_of(body) if f['t'] == 'check']
+    on = lambda *ls: any(v.get(f['id']) for f in fs if f['label'].replace('（契約）', '') in ls)
     return not on('銀行分期', '分期繳納') and on('現金', '刷卡', '轉帳', '一次全部繳納')      # 繳費方式都還沒填時先不畫
 
 
@@ -1280,7 +1305,7 @@ def render(body, data, mode, live=False):
             opts = ('',) + CHOICES[f['label']] + ((v,) if v and v not in CHOICES[f['label']] else ())
             return f'<select {at}>' + ''.join(f'<option value="{e(o)}"{" selected" if o == v else ""}>{e(o) or "請選擇"}</option>' for o in opts) + '</select>'
         im = ' inputmode="tel"' if f['key'] == 'phone' or '電話' in f['label'] or '手機' in f['label'] else ''
-        mark = '<i class="rq">必填</i>' if f['req'] == '1' and f['who'] == 's' and f['label'] == '手機' else ''      # 2026-12-26 使用者要求手機必填要看得出來
+        mark = '<i class="rq">必填</i>' if f['req'] == '1' and f['who'] == 's' and f['label'].replace('（甲方）', '') == '手機' else ''      # 2026-12-26 使用者要求手機必填要看得出來
         return f'<input type="text" maxlength="200" autocomplete="off"{im} {at} style="width:{max(f["w"], 2) + 1}em" value="{e(v)}">' + mark
     return Markup(_NOWRAP.sub(r'<span class="nw">\1\2</span>', FIELD_RE.sub(one, body or '')))
 
@@ -1415,6 +1440,14 @@ def ai_want(a):
     lv = ap.plan_exams(q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))) if a['plan_id'] else {}
     picked = ai_checked(a['body'], v, opt)      # 新版協議書：以協議書上勾的等級、功能為準
     out = {}
+    if no_course_table(a['body']):      # 協議書沒有開通表：專員選過的照選的（全部不勾＝不開通），沒選過的依班別
+        t = ap.terms(fs, v, _load(a['plan_opt']))
+        for k, _name in ap.AI_EXAMS:
+            e = opt.get(k) if a['ai_opt'] else accounts.default_entry(k, lv[k]) if k in lv else None
+            if e and e.get('features'):
+                x = (t.get('langs') or {}).get(ap.AI_LANG[k]) or t
+                out[k] = dict(e, on=True, open_from=today().isoformat(), course_start=iso_or(x['start']), course_end=iso_or(x['end']))
+        return out
     for k, name in ap.AI_EXAMS:
         if not by.get(ap.AI_LABEL + name):
             continue
@@ -1607,9 +1640,10 @@ def ai_state(a):
     """協議書頁的「AI學習系統開通」區塊。"""
     import accounts
     want, rec = ai_want(a), _load(a['ai_rec'])
-    has = any(f['label'].startswith(ap.AI_LABEL) for f in fields_of(a['body']))
+    off = no_course_table(a['body'])
+    has = off or any(f['label'].startswith(ap.AI_LABEL) for f in fields_of(a['body']))
     st = cls._['db'].session.get(cls._['Student'], rec['sid']) if rec.get('sid') else None
-    return dict(has=has, want=want, rec=rec, st=st, sections=accounts.access_sections(want) if has else [],
+    return dict(has=has, off=off, want=want, rec=rec, st=st, sections=accounts.access_sections(want) if has else [],
                 names='、'.join(n for k, n in ap.AI_EXAMS if k in want),
                 lines=[(n, _ai_line(k, want[k])) for k, n in ap.AI_EXAMS if k in want])
 
@@ -2090,7 +2124,8 @@ def _plan_action(a, act):
         now_ = ap.terms(fields_of(a['body']), data_of(a).get('v', {}), _load(a['plan_opt']))['lessons']
         if a['plan_id'] == p['id']:      # 和協議書上現在的堂數一樣＝沒有要改（各列改過的分配不動）
             typed = {g: n for g, n in typed.items() if now_.get(g) != n}
-        inrow = {ap.row_lang(k) for k in ap.rows_of(p)} if act == 'plan' else set()
+        labels_ = {f['label'] for f in fields_of(a['body'])}
+        inrow = {ap.row_lang(k) for k in ap.rows_of(p) if ap.cnt(k) in labels_} if act == 'plan' else set()
         keep = {g: n for g, n in (_load(a['plan_opt']).get('lessons') or {}).items() if a['plan_id'] == p['id'] and g not in inrow}
         keep.update({g: n for g, n in typed.items() if g not in inrow})      # 協議書課程表沒有對應的列（或已簽署）：另外記著
         if keep:
@@ -2540,7 +2575,7 @@ def _submit(a):
         lack = missing(a['body'], data, minor)
         if lack:
             return jsonify(ok=False, msg='尚有未完成的項目：' + '、'.join(lack[:5]) + ('…' if len(lack) > 5 else '')), 400
-        tel = next((v[f['id']] for f in fs if f['label'] == '手機' and f['who'] == 's' and v.get(f['id'])), '')
+        tel = next((v[f['id']] for f in fs if f['label'].replace('（甲方）', '') == '手機' and f['who'] == 's' and v.get(f['id'])), '')
         if tel and not PHONE_OK.match(re.sub(r'[\s\-()（）]', '', tel)):
             return jsonify(ok=False, msg='手機號碼格式不正確，請填寫 09 開頭共 10 碼的號碼（國外號碼請以 + 開頭）'), 400
         for f in fs:
