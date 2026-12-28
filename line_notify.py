@@ -561,6 +561,7 @@ def _use_code(code, uid):
 # ---------------------------------------------------------------------------
 
 MENU = [('week', '近期課表'), ('left', '剩餘堂數'), ('stop', '停課通知')]      # 順序和 static/images/line_menu.png 由左到右一致
+MENU_LINK = ('學員登入', '/login?openExternalBrowser=1')      # 最右邊一格直接開網站；用手機瀏覽器開，LINE 內建瀏覽器留不住登入
 MENU_SIZE = (2500, 843)
 MENU_KEY = 'tlc:'            # postback 資料的開頭，舊系統的按鈕不會誤認
 MENU_DAYS = 7
@@ -639,11 +640,11 @@ def answer(what, uid):
 
 def _menu_body():
     w, h = MENU_SIZE
-    n = len(MENU)
+    acts = [dict(type='postback', data=MENU_KEY + k, displayText=nm) for k, nm in MENU] + [dict(type='uri', label=MENU_LINK[0], uri=_site() + MENU_LINK[1])]
+    n = len(acts)
     xs = [round(w * i / n) for i in range(n + 1)]
     return dict(size=dict(width=w, height=h), selected=True, name='官網查詢選單', chatBarText='查詢選單',
-                areas=[dict(bounds=dict(x=xs[i], y=0, width=xs[i + 1] - xs[i], height=h),
-                            action=dict(type='postback', data=MENU_KEY + k, displayText=nm)) for i, (k, nm) in enumerate(MENU)])
+                areas=[dict(bounds=dict(x=xs[i], y=0, width=xs[i + 1] - xs[i], height=h), action=a) for i, a in enumerate(acts)])
 
 
 def menu_now():
