@@ -58,6 +58,17 @@ y = sampled([['talk', 900], ['quiet', 200], ['cough', 0], ['talk', 2], ['quiet',
 ok(near(y.cuts, [[902, 1300]]), 'YouTube：休息中咳嗽、關門仍算同一段');
 y = sampled([['talk', 903], ['quiet', 75], ['talk', 900]], 60);
 ok(near(y.cuts, [[905, 976]]), 'YouTube：改成找超過 1 分鐘的空白也找得到');
+// 找 30 秒的空白（2026-12-28 使用者要求最短可以偵測 30 秒）
+r = run([['talk', 900], ['quiet', 35], ['talk', 900], ['quiet', 24], ['talk', 900]], 30);
+ok(near(r.cuts, [[902, 933]]) && !r.short.length, '超過 30 秒就剪：35 秒的剪掉，24 秒的不動');
+r = run([['talk', 900], ['quiet', 35], ['talk', 12], ['quiet', 35], ['talk', 900]], 30);
+ok(near(r.cuts, [[902, 933], [949, 980]]), '超過 30 秒就剪：兩次練習之間老師講的一句話要留著');
+let far = 0;
+for (let i = 0; i < 40; i++) {
+    const a = 600 + i * 1.3, g = 32 + i % 20;
+    if (!near(sampled([['talk', a], ['quiet', g], ['talk', 900]], 30).cuts, [[a + 2, a + g - 2]])) far++;
+}
+ok(far === 0, `YouTube：32～51 秒的空白落在 40 種位置都找得到（${far} 種不準）`);
 let miss = 0;
 for (let i = 0; i < 60; i++) {      // 休息落在不同位置都要找得到
     const a = 600 + i * 7, g = 185 + (i * 13) % 300;

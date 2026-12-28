@@ -80,7 +80,7 @@
 }
 </style>{% endblock %}
 {% block body %}
-<div class="cx" id="ec" {% if not yt %}data-file="{{ url_for('cls.cloud_file_staff', vid=v.id) }}" {% endif %}data-yt="{{ yt }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}" data-cuts="{{ cuts|tojson|forceescape }}" data-max="{{ max_segs }}"{% if request.args.get('view') %} data-view="1"{% endif %}
+<div class="cx" id="ec" {% if not yt %}data-file="{{ url_for('cls.cloud_file_staff', vid=v.id) }}" {% endif %}data-yt="{{ yt }}" data-t0="{{ v.t0 or 0 }}" data-t1="{{ v.t1 or 0 }}" data-cuts="{{ cuts|tojson|forceescape }}" data-max="{{ max_segs }}" data-keep="{{ max_keep }}"{% if request.args.get('view') %} data-view="1"{% endif %}
      data-title="{{ v.title or ('第 %d 單元' % v.ep) }}">
     <div class="ec-top">
         <div><h1 style="margin:0">{{ icon('scissors') }} 影片剪輯</h1>
@@ -93,7 +93,7 @@
         <div class="ec-smart-r">
             <b>智慧剪輯</b>
             <label>找出開頭、結尾，以及中間超過
-                <select id="ec-gap">{% for n in (1, 2, 3, 5, 10) %}<option value="{{ n * 60 }}" {{ 'selected' if n == 3 }}>{{ n }} 分鐘</option>{% endfor %}</select> 的空白</label>
+                <select id="ec-gap"><option value="30">30 秒</option>{% for n in (1, 2, 3, 5, 10) %}<option value="{{ n * 60 }}" {{ 'selected' if n == 3 }}>{{ n }} 分鐘</option>{% endfor %}</select> 的空白</label>
             <button type="button" class="cx-btn dark sm" id="ec-auto">開始偵測</button>
             <button type="button" class="cx-btn sm" id="ec-stop" hidden>取消</button>
         </div>

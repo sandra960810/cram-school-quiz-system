@@ -41,10 +41,13 @@
             if (g && s - g.e <= 8) { g.e = s + 1; g.n++; } else seg.push({s: s, e: s + 1, n: 1});
         });
         // 咳嗽、關門（不到 4 秒）不算上課；前後都安靜 30 秒以上的零星說話（不到 20 秒）也不算
+        // 找 30 秒的空白時，課堂中間的要前後都安靜 1 分鐘以上才不算：兩次練習之間老師講的一句話不能一起剪掉
+        var lone = minGap < 60 ? 60 : 30;
         seg = seg.filter(function (g) { return g.n >= 4; });
         seg = seg.filter(function (g, i) {
             var before = i ? g.s - seg[i - 1].e : Infinity, after = i < seg.length - 1 ? seg[i + 1].s - g.e : Infinity;
-            return g.n >= 20 || before < 30 || after < 30;
+            var need = i && i < seg.length - 1 ? lone : 30;
+            return g.n >= 20 || before < need || after < need;
         });
         if (!seg.length) return null;
         var PAD = 2, out = {cuts: [], head: 0, tail: 0, gaps: [], short: []};      // 前後各多留 2 秒，不會切到第一個字
