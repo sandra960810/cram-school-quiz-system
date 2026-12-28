@@ -682,7 +682,7 @@ def profile_required(view):
 
 @bp.app_context_processor
 def _inject():
-    return {'hr_annual_leave': annual_leave, 'hr_fmt_hours': fmt_hours, 'hr_leave_types': LEAVE_TYPES, 'hr_is_admin': is_hr_admin, 'hr_roster': lambda: bool(me()) and bool(roster_slugs()), 'hr_is_owner': lambda: bool(me()) and admin.is_owner(me()), 'hr_hm': hm, 'hr_fmt': fmt, 'hr_weekdays': WEEKDAYS, 'hr_emp_types': EMP_TYPES}
+    return {'hr_annual_leave_on': ANNUAL_LEAVE_ON, 'hr_annual_leave': annual_leave, 'hr_fmt_hours': fmt_hours, 'hr_leave_types': LEAVE_TYPES, 'hr_is_admin': is_hr_admin, 'hr_roster': lambda: bool(me()) and bool(roster_slugs()), 'hr_is_owner': lambda: bool(me()) and admin.is_owner(me()), 'hr_hm': hm, 'hr_fmt': fmt, 'hr_weekdays': WEEKDAYS, 'hr_emp_types': EMP_TYPES}
 
 
 # ---------------------------------------------------------------------------
@@ -1019,6 +1019,8 @@ def day_bounds(d):
 
 # 假別（勞動基準法、性別平等工作法、勞工請假規則）；請假時在「請假／改班」選（2026-12 使用者要求「請假可以選擇特休或其他假別」）
 LEAVE_TYPES = ['特休', '事假', '病假', '生理假', '婚假', '喪假', '公假', '公傷病假', '產假', '陪產檢及陪產假', '家庭照顧假', '補休', '其他']
+# 2026-12-28 使用者要求「特休時數先拉掉」：不顯示、不計算剩餘特休，也不因時數不足擋下申請（假別照樣可以選特休）；要恢復改成 True
+ANNUAL_LEAVE_ON = False
 DAY_HOURS = 8    # 特休一天以 8 小時計
 
 
@@ -1031,8 +1033,8 @@ def leave_used(c, username, start, end):
 
 
 def leave_balance(c, username, prof, day=None):
-    """那一天所在年度的特休：annual_leave 再加 {hours, used, left}（時數）；兼職或還沒有特休回 None。"""
-    if not prof or prof.get('emp_type') != 'full':
+    """那一天所在年度的特休：annual_leave 再加 {hours, used, left}（時數）；兼職、還沒有特休或特休時數停用時回 None。"""
+    if not ANNUAL_LEAVE_ON or not prof or prof.get('emp_type') != 'full':
         return None
     al = annual_leave(prof.get('start_date'), day)
     if not al or not al['days']:
@@ -1640,7 +1642,7 @@ def schedule():
                         leave_hours = 0
                     if not (0.5 <= leave_hours <= 24):
                         error = '請填寫請假時數（以半小時為單位）'
-                if leave_type == '特休' and not error:
+                if ANNUAL_LEAVE_ON and leave_type == '特休' and not error:
                     bal = leave_balance(c, u['username'], profile_of(u['username'], c), date.fromisoformat(day))
                     if not bal:
                         error = '您於該日尚無特休可申請（正職到職滿 6 個月起方有特休）'
@@ -1663,7 +1665,7 @@ def schedule():
                 flash(error, 'warn')
                 return redirect(url_for('hr.schedule', tab=kind))
             # 2026-12-09 使用者決定「員工自己改，直接生效」：固定班表、長期更改、單日改班送出就是核准狀態，
-            # 管理者照樣收到通知信、可以事後在排班審核調整；請假（有假別）牽涉特休時數，仍要管理者審核
+            # 管理者照樣收到通知信、可以事後在排班審核調整；請假（有假別）仍要管理者審核
             direct = SELF_SCHEDULE and not leave_type
             c.execute('INSERT INTO schedules (username, kind, status, items, day, effective, reason, submitted_at, '
                       'leave_type, leave_hours, reviewed_by, reviewed_at, review_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',

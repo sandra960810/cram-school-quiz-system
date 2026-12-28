@@ -79,7 +79,7 @@
   <div class="where">{{ icon('building') }} {% if camps|length > 1 %}可打卡校區：{% for x in camps %}{{ x.label }}{{ '、' if not loop.last }}{% endfor %}{% else %}任職校區：{{ camp.label if camp else '未設定' }}{% if camp and camp.lat is not none %}（須在 {{ camp.radius }} 公尺範圍內）{% endif %}{% endif %}</div>
 </div>
 
-{% if prof.emp_type == 'full' %}{% set al = hr_annual_leave(prof.start_date) %}{% if al %}
+{% if hr_annual_leave_on and prof.emp_type == 'full' %}{% set al = hr_annual_leave(prof.start_date) %}{% if al %}
 <div class="panel leave">
   <h2>{{ icon('calendar') }} 我的特休</h2>
   {% if al.days %}
