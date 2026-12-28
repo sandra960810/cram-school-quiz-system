@@ -23,8 +23,8 @@
             {% if reg %}<p style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 0"><b style="overflow-wrap:anywhere">{{ reg.line }}</b><button type="button" class="cx-btn sm" data-line="{{ reg.line }}">{{ icon('clipboard') }} 複製這一行</button></p>{% endif %}
             <div class="grid">
                 {% if numbers %}<div><label class="f" for="agr-reg">選擇學員</label><select name="reg" id="agr-reg"><option value="">自行填寫</option>{% for r in numbers %}<option value="{{ r.id }}" data-name="{{ r.name }}" data-branch="{{ r.branch }}" {{ 'selected' if reg and reg.id == r.id }}>{{ r.name }}　{{ r.no }}</option>{% endfor %}</select></div>{% endif %}
-                <div><label class="f">範本</label><select name="template" required>{% for t in templates %}<option value="{{ t.id }}" data-campus="{{ t.campus }}">{{ t.name }}</option>{% endfor %}</select></div>
                 <div><label class="f">校區</label><select name="branch" required><option value="">請選擇</option>{% for b in branches %}<option data-campus="{{ campus_of(b.name) }}" {{ 'selected' if b.name == (pre.branch if pre else reg.branch if reg else my_branch) }}>{{ b.name }}</option>{% endfor %}</select></div>
+                <div><label class="f">範本</label><select name="template" required>{% for t in templates %}<option value="{{ t.id }}" data-campus="{{ t.campus }}">{{ t.name }}</option>{% endfor %}</select></div>
                 <div><label class="f">學生姓名</label><input type="text" name="name" maxlength="50" required value="{{ pre.name if pre else reg.name if reg else '' }}"></div>
                 <div><label class="f">手機</label><input type="text" name="phone" maxlength="30" inputmode="tel" value="{{ pre.phone if pre else '' }}"></div>
                 <div><label class="f">電子郵件</label><input type="email" name="email" maxlength="120" value="{{ pre.email if pre else '' }}"></div>
@@ -32,14 +32,25 @@
             <p style="margin:14px 0 0"><button class="cx-btn go">建立協議書</button></p>
         </form></details>
     <script src="{{ url_for('static', filename='copy_line.js') }}"></script>
-    <script>(function () {      // 範本跟著校區：有該校區專用的就用那一份，沒有的用不限校區的
-        var f = document.querySelector('#new form').elements, b = f.branch, t = f.template, all = [].slice.call(t.options);
+    <script>(function () {      // 範本跟著校區；也可以直接選某校區專用的範本，校區跟著帶入
+        var f = document.querySelector('#new form').elements, b = f.branch, t = f.template;
+        var all = [].slice.call(t.options), places = [].slice.call(b.options);
+        function campus() { return (b.selectedOptions[0] || {dataset: {}}).dataset.campus || ''; }
+        function has(c) { return places.some(function (o) { return o.dataset.campus === c; }); }
+        function own(c) { return all.filter(function (o) { return c && o.dataset.campus === c; }); }
         function pick() {
-            var c = (b.selectedOptions[0] || {dataset: {}}).dataset.campus || '', own = all.filter(function (o) { return c && o.dataset.campus === c; });
-            all.forEach(function (o) { o.hidden = o.disabled = !!o.dataset.campus && o.dataset.campus !== c; });
-            var now = t.selectedOptions[0];
-            if (own.length ? own.indexOf(now) < 0 : !now || now.disabled) t.value = (own[0] || all.filter(function (o) { return !o.dataset.campus; })[0] || {}).value;
+            var c = campus(), now = t.selectedOptions[0], mine = own(c);
+            // 校區已由學號決定、或這個帳號沒有那個校區時，才不列別校區的範本
+            all.forEach(function (o) { var x = o.dataset.campus; o.hidden = o.disabled = !!x && x !== c && (b.disabled || !has(x)); });
+            if (!c && now && !now.disabled) return;
+            if (mine.length ? mine.indexOf(now) < 0 : !now || now.dataset.campus) t.value = (mine[0] || all.filter(function (o) { return !o.dataset.campus; })[0] || {}).value;
         }
+        t.addEventListener('change', function () {
+            var x = t.selectedOptions[0].dataset.campus, c = campus();
+            if (b.disabled) return pick();
+            if (x && x !== c) b.value = places.filter(function (o) { return o.dataset.campus === x; })[0].value;
+            else if (!x && own(c).length) b.value = '';      // 改選不限校區的範本：校區請重新選
+        });
         b.addEventListener('change', pick); window.agrPick = pick; pick();
         window.addEventListener('pageshow', pick);
     })();</script>
@@ -50,8 +61,8 @@
         function show(first) {
             var o = s.selectedOptions[0], on = !!s.value;
             if (on) { n.value = o.dataset.name; b.value = o.dataset.branch; } else if (had && !first) n.value = '';
-            agrPick();
             n.readOnly = b.disabled = had = on;
+            agrPick();
         }
         s.addEventListener('change', function () { show(); });
         window.addEventListener('pageshow', function () { show(true); });      // 按上一頁回來時瀏覽器會還原選項
