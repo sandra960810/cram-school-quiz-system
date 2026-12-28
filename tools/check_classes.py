@@ -2808,6 +2808,48 @@ check(_got == [12] + [0] * 9 and _n1['補上'] == 1 and _n1['堂數合計'] == 1
 check(not _n2['補上'], '重複執行不會再加')
 check(q1("SELECT COUNT(*) n FROM logs WHERE learner_id=? AND kind='堂數調整'", (_cl,))['n'] == 1, '補上的堂數記在學員異動紀錄')
 
+print('最舊系統的學員搬移（tools/import_oldest.py）')
+import import_oldest as iold  # noqa: E402
+
+
+def _oc_(course, used, quota, week=None):
+    return dict(course=course, used=used, quota=quota, week=week)
+
+
+def _os_(no, phone, *plans, **kw):
+    return dict(dict(no=no, name='最舊' + no, phone=phone, email='', phone2='', branch='台北校', specialist='Eva', class_note='班別', gifts='',
+                     plans=[dict(name=n, start='2026-01-01', end='2099-12-31', courses=list(cs)) for n, cs in plans]), **kw)
+
+
+_old = [_os_('OLD001', '0900111001(I)', ('英文全修12M', [_oc_('TOEIC', 4, 24), _oc_('Reading', 0, 12)]), ('韓文初級班(1級)', [_oc_('韓文初級班(1級)', 18, 60)]), gifts='贈24堂'),
+        _os_('OLD002', '0900111002', ('TF時數+全方位', [_oc_('TOEFL', 0, None), _oc_('托福上機模考', 30, 48, 3), _oc_('全方位', 0, 48)]), ('日文密集班', [_oc_('日文N5', 3, None)])),
+        _os_('OLD003', '0900111003', ('航空培訓班', [_oc_('航空培訓班', 20, 28)])),
+        _os_('OLD004', '0900111001'), _os_('OLD005', '0900111005')]
+with classes.Tx() as c:
+    iold.Importer(classes, c, ['OLD005']).run(_old)
+    c.rollback()
+check(not q1("SELECT 1 FROM learners WHERE origin='最舊系統'"), '試算不寫入')
+with classes.Tx() as c:
+    _i1 = iold.Importer(classes, c, ['OLD005']).run(_old)
+with classes.Tx() as c:
+    _i2 = iold.Importer(classes, c, ['OLD005']).run(_old)
+check(_i1.n['學員'] == 3 and _i1.n['方案'] == 4 and not _i2.n['學員'] and _i2.n['之前已搬過'] == 3, '搬三位；重複執行不會再建一次')
+check([x[0] for x in _i1.todo if '沒有搬' in x[1] or '先不搬' in x[1]] == ['OLD004', 'OLD005'], '電話和網站學員一樣的、指定先不搬的都不搬並列出來')
+_o1 = q1("SELECT * FROM learners WHERE student_no='OLD001'")
+_ok = q("SELECT * FROM cards WHERE learner_id=? ORDER BY id", (_o1['id'],))
+_oq = {r['name']: r['quota'] for r in q('SELECT s.name, cs.quota FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id WHERE cs.card_id=?', (_ok[0]['id'],))}
+check(_oq == {'TE': 20, 'Reading': 12} and _ok[0]['end_date'] == '2099-12-31' and _ok[0]['makeup_off'] == 1, '剩餘堂數＝權限－已上，到期日照舊，不另外給補課期間')
+check(_o1['branch'] == '台北站前校' and _o1['phone'] == '0900111001' and '贈24堂' in _o1['note'] and classes.is_moved(_o1), '校區對到網站、贈課寫備註、AI學習系統預設不開')
+_o2 = {r['name']: r['quota'] for r in q("SELECT s.name, cs.quota FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id JOIN cards k ON k.id=cs.card_id "
+                                        "JOIN learners l ON l.id=k.learner_id WHERE l.student_no='OLD002'")}
+check(_o2['TOEFL'] is None and _o2['TE'] == 48 and _o2['Reading'] == 0 and _o2['N5日文初級班初級一'] is None, '全方位的堂數各科共用，不限的照樣不限')
+_o2id = q1("SELECT id FROM learners WHERE student_no='OLD002'")['id']
+_sid = {r['name']: r['id'] for r in q('SELECT id, name FROM subjects')}
+with classes.Tx() as c:
+    check(classes.usable_card(c, _o2id, _sid['Reading'], date.today(), 48)[0] and not classes.usable_card(c, _o2id, _sid['Reading'], date.today(), 49)[0], '全方位 48 堂上 Reading 可以扣，超過就擋下')
+check('網站沒有這個科目' in q1("SELECT note FROM learners WHERE student_no='OLD003'")['note'], '網站沒有的課程寫在備註，不建立方案')
+check(boss.get(f"/admin/classes/learner/{_o1['id']}").status_code == 200 and boss.get(f'/admin/classes/learner/{_o2id}').status_code == 200, '搬來的學員頁打得開')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not failures else f'{len(failures)} 項失敗：' + '；'.join(failures))
