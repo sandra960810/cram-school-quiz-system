@@ -88,8 +88,7 @@
 </style>{% endblock %}
 {% block body %}
 {% set back_tab = 'review' if to_check else 'unbound' if st.status == 'pending' and not st.password_hash else st.status if st.status in ('pending', 'active') else 'other' %}
-<p><a href="{{ url_for('admin.students', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a>
-{% if cls_open() and back_tab in ('pending', 'unbound', 'review') %}<a href="{{ url_for('cls.learner_approvals', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none;margin-left:18px">← 返回學員審核開通</a>{% endif %}</p>
+<p>{% if cls_open() and back_tab in ('pending', 'unbound', 'review') %}<a href="{{ url_for('cls.learner_approvals', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學員審核開通</a>{% else %}<a href="{{ url_for('admin.students', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a>{% endif %}</p>
 <div class="hero">
     <div class="st-head"><h1 style="margin:0">{{ icon('user') }} {{ st.name }}</h1>{% if to_check %}<span class="tag active">已開通</span><span class="tag pending">{{ status }}</span>{% else %}<span class="tag {{ st.status }}">{{ status }}</span>{% endif %}</div>
     {% if to_check %}<p style="margin-top:8px">{% if st.check_state == 'fix' %}請修正開通內容後點選「儲存」（原因請見工作人員備註）。{% endif %}<b>學生已可登入使用。</b></p>

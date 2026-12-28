@@ -1412,7 +1412,7 @@ def _ai_student(a, sure=False):
                 if x.password_hash and digits(a['phone']) and digits(x.phone) == digits(a['phone']) and norm(x.name) == norm(a['name'])]
         return (same[0] if len(same) == 1 else None), ''
     if len(rows) > 1:
-        return None, '此電子郵件有多個帳號，請至學生審核開通確認'
+        return None, '此電子郵件有多個帳號，請至學員審核開通確認'
     st = rows[0]
     if st.status not in ('pending', 'active'):
         return None, f'{st.name} 的帳號目前是{_st_label(st)}，未自動開通'
@@ -1602,7 +1602,7 @@ def _ai_action(a):
     with Tx() as c:
         a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
         if a['status'] != 'open':
-            flash('協議書已簽署，開通細項請至學生審核開通頁調整', 'warn')
+            flash('協議書已簽署，開通細項請至學員審核開通頁調整', 'warn')
             return back
         fs, data = fields_of(a['body']), data_of(a)
         v = data.setdefault('v', {})

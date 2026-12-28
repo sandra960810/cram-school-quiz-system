@@ -1,5 +1,5 @@
 {% extends 'admin/base.html' %}
-{% block title %}學生審核開通{% endblock %}
+{% block title %}學員審核開通{% endblock %}
 {% block head %}<style>
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .tabs a { padding: 8px 16px; border-radius: 999px; text-decoration: none; font-weight: bold; font-size: 14px; color: var(--ink-2); background: #fff; box-shadow: 0 0 0 1px var(--line); }
@@ -52,7 +52,7 @@ td.c-pick input { width: 18px; height: 18px; }
 }
 </style>{% endblock %}
 {% block body %}
-<div class="hero"><h1>{{ icon('users') }} 學生審核開通</h1>
+<div class="hero"><h1>{{ icon('users') }} 學員審核開通</h1>
 {% if scope %}<p><b>{{ icon('building') }} 本帳號僅顯示{{ scope|join('、') }}校區的學生。</b></p>{% endif %}</div>
 {% if missing_count or dupe_count %}
 <div class="fixbox">{{ icon('alert') }} 學生目前僅能以<b>電子郵件</b>登入。

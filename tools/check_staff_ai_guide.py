@@ -3,7 +3,7 @@
 用法：python tools/check_staff_ai_guide.py
 
 - 頁面寫的模考回數、單字數和題庫、單字檔一致（題庫增加後會提醒改頁面）
-- 工作人員、唯讀人員看得到；沒登入與教師看不到；側邊選單有入口
+- 工作人員、唯讀人員看得到；沒登入與教師看不到；側邊選單 2026-12-28 起不放入口
 資料庫用複本、帳號檔用暫存的，不會動到真的資料。
 """
 import csv
@@ -74,7 +74,7 @@ check(client_as('teacher').get('/admin/ai-guide').status_code == 302, '教師導
 for name in ('admin', 'staff', 'viewer'):
     r = client_as(name).get('/admin/ai-guide')
     html = r.get_data(as_text=True)
-    check(r.status_code == 200 and '系統功能介紹</a>' in html, f'{name} 看得到，側邊選單有入口')
+    check(r.status_code == 200 and '系統功能介紹</a>' not in html, f'{name} 直接開網址看得到，側邊選單沒有入口')
 check('系統功能介紹</a>' not in client_as('teacher').get('/admin/').get_data(as_text=True), '教師的選單沒有入口')
 
 print('內容和系統一致')
@@ -118,7 +118,7 @@ check(client_as('teacher').get('/admin/class-guide').status_code == 302, '選課
 for name in ('admin', 'staff', 'viewer'):
     r = client_as(name).get('/admin/class-guide')
     cg = r.get_data(as_text=True)
-    check(r.status_code == 200 and '選課・上課介紹</a>' in cg, f'選課・上課介紹：{name} 看得到，側邊選單有入口')
+    check(r.status_code == 200 and '選課・上課介紹</a>' not in cg, f'選課・上課介紹：{name} 直接開網址看得到，側邊選單沒有入口')
 check(f'前 {classes.FREE_PREVIEW_SEC // 60} 分鐘免費' in cg and f'{classes.CLOUD_HOURS} 小時內' in cg and f'{classes.MAKEUP_BACK} 天內' in cg,
       '選課・上課介紹：試看、觀看時限、補課天數和設定一致')
 check(classes.CLOUD_COST_BY_GROUP == {'日文': 2, '韓文': 2} and classes.MAKEUP_RATIO == 0.5
