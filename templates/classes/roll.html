@@ -33,11 +33,9 @@
         <p class="cx-copies">{% if last %}{{ icon('printer') }} 建議列印 <b>{{ last.copies }}</b> 份<span class="cx-muted">（上次上課 {{ last.day[5:] }} 共 {{ last.n }} 人）</span>{% else %}<span class="cx-muted">尚無上次上課紀錄</span>{% endif %}</p>
         <div class="cl-list">{% for u in units %}
             <div class="cl-row"><div class="m"><div class="nm">{% if u.day %}{{ u.day[5:7]|int }}/{{ u.day[8:]|int }} {% endif %}{{ u.title }}</div>
-                <div class="meta">{% if u.file %}{{ u.file_name }}{% endif %}{% if u.note %}・{{ u.note }}{% endif %}・{{ (u.created_at or '')[:10] }} {{ u.created_by }}</div></div>
-                <div class="acts">
-                    {% if u.file %}<a class="cx-btn sm" href="{{ url_for('cls.unit_print', uid=u.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a>
-                    <a class="cx-btn sm" href="{{ url_for('cls.unit_file_staff', uid=u.id) }}">{{ icon('download') }} 下載</a>{% endif %}
-                    {% if u.video_url %}<a class="cx-btn sm" href="{{ u.video_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 影片</a>{% endif %}
+                <div class="meta">{% if u.file %}<a href="{{ url_for('cls.unit_file_staff', uid=u.id) }}" title="下載講義">{{ u.file_name }}</a>{% endif %}{% if u.video_url %}{{ '・' if u.file }}<a href="{{ u.video_url }}" target="_blank" rel="noopener">影片連結</a>{% endif %}{% if u.note %}・{{ u.note }}{% endif %}・{{ (u.created_at or '')[:10] }} {{ u.created_by }}</div></div>
+                <div class="acts row-act">
+                    {% if u.file %}<a class="cx-btn sm" href="{{ url_for('cls.unit_print', uid=u.id, day=day.isoformat()) }}">{{ icon('printer') }} 列印</a>{% endif %}
                 </div></div>{% endfor %}</div>
     </div>
     {% endif %}

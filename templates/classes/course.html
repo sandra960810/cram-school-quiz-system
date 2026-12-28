@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% from '_row_menu.html' import row_menu with context %}
 {% import 'classes/_m.html' as m with context %}
 {% block title %}{{ co.name }}｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
@@ -38,14 +39,13 @@
                 <div class="cl-row {{ 'off' if not u.active }}">
                     <div class="ep">{% if u.day %}{{ '今天' if u.day == today else '週' ~ co.wd }}<b>{{ u.day[5:7]|int }}/{{ u.day[8:]|int }}</b>{% else %}不限日期<b>—</b>{% endif %}</div>
                     <div class="m"><div class="nm">{{ u.title }} {% if not u.active %}<span class="cx-chip">已下架</span>{% endif %}</div>
-                        <div class="meta">{% if u.file %}講義：{{ u.file_name }}（{{ '%.1f'|format((u.size or 0) / 1048576) }} MB）{% endif %}{% if u.file and u.video_url %}・{% endif %}{% if u.video_url %}影片連結{% endif %}{% if u.note %}・{{ u.note }}{% endif %}・{{ (u.created_at or '')[:10] }} {{ u.created_by }}</div></div>
-                    <div class="acts">
+                        <div class="meta">{% if u.file %}講義：<a href="{{ url_for('cls.unit_file_staff', uid=u.id) }}" title="下載講義">{{ u.file_name }}</a>（{{ '%.1f'|format((u.size or 0) / 1048576) }} MB）{% endif %}{% if u.file and u.video_url %}・{% endif %}{% if u.video_url %}<a href="{{ u.video_url }}" target="_blank" rel="noopener">影片連結</a>{% endif %}{% if u.note %}・{{ u.note }}{% endif %}・{{ (u.created_at or '')[:10] }} {{ u.created_by }}</div></div>
+                    <div class="acts row-act">
                         {% if u.file and not teacher and u.active %}<a class="cx-btn sm" href="{{ url_for('cls.unit_print', uid=u.id) }}">{{ icon('printer') }} 列印</a>{% endif %}
-                        {% if u.file %}<a class="cx-btn sm" href="{{ url_for('cls.unit_file_staff', uid=u.id) }}">{{ icon('download') }} 講義</a>{% endif %}
-                        {% if u.video_url %}<a class="cx-btn sm" href="{{ u.video_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 影片</a>{% endif %}
-                        {% if teacher %}<form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="unit_toggle"><input type="hidden" name="id" value="{{ u.id }}"><button class="cx-btn sm">{{ '下架' if u.active else '重新上架' }}</button></form>{% endif %}
+                        {% if teacher %}<button type="button" class="cx-btn sm" data-edit-row>{{ icon('pencil') }} 修改</button>
+                        {% call row_menu(u.title) %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="unit_toggle"><input type="hidden" name="id" value="{{ u.id }}"><button>{{ icon('eye-off' if u.active else 'check-circle') }} {{ '下架' if u.active else '重新上架' }}</button></form>{% endcall %}{% endif %}
                     </div>
-                    {% if teacher %}<details><summary class="cx-muted" style="cursor:pointer;font-size:13px">修改</summary>
+                    {% if teacher %}<details class="row-edit"><summary hidden>修改</summary>
                         <form method="post" enctype="multipart/form-data" class="cx-form cl-edit">{{ m.csrf() }}<input type="hidden" name="action" value="unit_edit"><input type="hidden" name="id" value="{{ u.id }}">
                             <div class="grid"><div><label class="f">單元名稱</label><input type="text" name="title" value="{{ u.title }}" maxlength="100" required></div>
                                 <div><label class="f">上課日期</label>{{ day_select(u.day) }}</div></div>

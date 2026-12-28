@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% from '_row_menu.html' import row_menu with context %}
 {% import 'classes/_m.html' as m with context %}
 {% block title %}雲端課程｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
@@ -243,25 +244,35 @@
                 {% set ps = pull_state(v) %}{% if ps %}<span class="cx-chip warn ca-pull" data-pull="{{ v.id }}" {% if ps.ing %}data-ing="1"{% endif %} role="status">{{ '存入系統中 ' ~ ps.text if ps.ing else '存入失敗：' ~ ps.text }}</span>{% endif %}</div>
             <div class="meta">{% if v.kind == 'file' %}{{ '雲端硬碟影片（已存入系統）' if v.src else '影片檔' }}{% if v.fname %}「{{ v.fname }}」{% endif %} {{ '%.1f'|format((v.size or 0) / 1048576) }} MB{% else %}連結：{{ v.url }}{% endif %}{% if v.t0 or v.t1 %}・播放 {{ tc(v.t0) }}～{{ tc(v.t1) if v.t1 else '最後' }}{% endif %}{% if cuts_of(v) %}・中間剪掉 {{ cuts_of(v)|length }} 段{% endif %}・{{ views.get(v.id, 0) }} 人看過{% if v.handouts %}・講義 {{ v.handouts|length }} 份：{% for h in v.handouts %}<a href="{{ url_for('cls.cloud_handout_staff', vid=v.id, hid=h.id) }}">{{ h.name }}</a>{{ '、' if not loop.last }}{% endfor %}{% else %}・尚無講義{% if not ro %}（可拖曳講義到這一列）{% endif %}{% endif %}{% if v.note %}・{{ v.note }}{% endif %}</div>
         </div>
-        <div class="acts">
-            {% if clipped and can_cut(v) and not ro %}<a class="cx-btn sm" href="{{ url_for('cls.cloud_cut', vid=v.id, view=1) }}" title="播放剪輯後的結果">{{ icon('eye') }} 預覽</a>
-            {% else %}<a class="cx-btn sm" target="_blank" rel="noopener" href="{{ url_for('cls.cloud_file_staff', vid=v.id) if v.kind == 'file' else v.url }}">{{ icon('eye') }} 預覽</a>{% endif %}
-            {% if not ro and can_cut(v) %}<a class="cx-btn sm" href="{{ url_for('cls.cloud_cut', vid=v.id) }}">{{ icon('scissors') }} 剪輯</a>{% endif %}
-            {% if not ro and v.kind == 'link' and drive_id(v.url) and not (ps and ps.ing) %}<form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="drive_pull"><input type="hidden" name="id" value="{{ v.id }}">
-                <button class="cx-btn sm dark" title="存入後可以剪輯、試看，學生看不到硬碟連結">{{ '重試' if ps else '存入系統' }}</button></form>{% endif %}
-            {% if not ro and cur %}<label class="cx-btn sm ca-addh" title="可一次選多個檔案">＋ 講義<input type="file" multiple hidden></label>{% endif %}
-            {% if not ro and cur and vids|length > 1 %}
-            <form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="move"><input type="hidden" name="id" value="{{ v.id }}"><input type="hidden" name="series_id" value="{{ cur.id }}">
-                <button class="cx-btn sm" name="dir" value="up" title="往前移一個單元" aria-label="往前移" {{ 'disabled' if loop.first }}>↑</button>
-                <button class="cx-btn sm" name="dir" value="down" title="往後移一個單元" aria-label="往後移" {{ 'disabled' if loop.last }}>↓</button></form>
+        {# 一顆最需要做的：尚未上架→上架、硬碟影片→存入系統、其他→加講義；其餘收進「⋯」 #}
+        {% set pull = not ro and v.kind == 'link' and drive_id(v.url) and not (ps and ps.ing) %}
+        {% set main = 'view' if ro else 'pull' if pull else 'up' if v.draft else 'hand' if cur else 'view' %}
+        <div class="acts row-act">
+            {% macro preview(cls='') %}{% if clipped and can_cut(v) and not ro %}<a class="{{ cls }}" href="{{ url_for('cls.cloud_cut', vid=v.id, view=1) }}" title="播放剪輯後的結果">{{ icon('eye') }} 預覽</a>
+            {% else %}<a class="{{ cls }}" target="_blank" rel="noopener" href="{{ url_for('cls.cloud_file_staff', vid=v.id) if v.kind == 'file' else v.url }}">{{ icon('eye') }} 預覽</a>{% endif %}{% endmacro %}
+            {% macro hand(cls='') %}<label class="{{ cls }} ca-addh" title="可一次選多個檔案">{{ icon('file') }} 加講義<input type="file" multiple hidden></label>{% endmacro %}
+            {% macro toggle(cls='', wrap='') %}<form method="post" class="{{ wrap }}">{{ m.csrf() }}<input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="{{ v.id }}"><input type="hidden" name="series_id" value="{{ v.series_id or '' }}">
+                <button class="{{ cls }}">{{ icon('eye-off' if v.active else 'check-circle') }} {{ '下架' if v.active else '上架' if v.draft else '重新上架' }}</button></form>{% endmacro %}
+            {% if main == 'view' %}{{ preview('cx-btn sm') }}
+            {% elif main == 'pull' %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="drive_pull"><input type="hidden" name="id" value="{{ v.id }}">
+                <button class="cx-btn sm" title="存入後可以剪輯、試看，學生看不到硬碟連結">{{ '重試' if ps else '存入系統' }}</button></form>
+            {% elif main == 'up' %}{{ toggle('cx-btn sm') }}
+            {% else %}{{ hand('cx-btn sm') }}{% endif %}
+            {% if not ro %}{% call row_menu('第 %d 單元' % v.ep) %}
+            {% if main != 'view' %}{{ preview() }}{% endif %}
+            {% if can_cut(v) %}<a href="{{ url_for('cls.cloud_cut', vid=v.id) }}">{{ icon('scissors') }} 剪輯</a>{% endif %}
+            <button type="button" data-edit-row>{{ icon('pencil') }} 修改</button>
+            {% if cur and main != 'hand' %}{{ hand() }}{% endif %}
+            {% if cur and vids|length > 1 %}
+            <form method="post" class="sep">{{ m.csrf() }}<input type="hidden" name="action" value="move"><input type="hidden" name="id" value="{{ v.id }}"><input type="hidden" name="series_id" value="{{ cur.id }}">
+                <button name="dir" value="up" {{ 'disabled' if loop.first }}>↑ 往前移</button>
+                <button name="dir" value="down" {{ 'disabled' if loop.last }}>↓ 往後移</button></form>
             {% endif %}
-            {% if not ro %}
-            <form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="{{ v.id }}"><input type="hidden" name="series_id" value="{{ v.series_id or '' }}">
-                <button class="cx-btn sm {{ 'dark' if v.draft }}">{{ '下架' if v.active else '上架' if v.draft else '重新上架' }}</button></form>
-            {% endif %}
+            {% if main != 'up' %}{{ toggle('', 'sep') }}{% endif %}
+            {% endcall %}{% endif %}
         </div>
         {% if not ro %}
-        <details><summary class="cx-muted" style="cursor:pointer;font-size:13px">修改</summary>
+        <details class="row-edit"><summary hidden>修改</summary>
             <form method="post" enctype="multipart/form-data" class="cx-form cl-edit">{{ m.csrf() }}<input type="hidden" name="action" value="edit"><input type="hidden" name="id" value="{{ v.id }}">
                 {{ video_fields(v) }}
                 <button class="cx-btn dark sm" style="margin-top:12px">{{ icon('check-circle') }} 儲存修改</button>

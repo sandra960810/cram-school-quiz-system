@@ -335,19 +335,19 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-card .cl-row { padding: 12px 0; }
 .cl-row:last-child { border-bottom: 0; }
 .ca-unit { border-radius: 0; }
-.cl-row.off { opacity: .55; }
+.cl-row.off .ep, .cl-row.off .m, .cx-table tr.past td:not(:last-child) { opacity: .55; }   /* 按鈕與「⋯」選單不變淡 */
+.row-edit:not([open]) { display: none; }
 .cl-row .ep { flex: none; width: 54px; text-align: center; font-weight: bold; color: var(--muted); font-size: 13px; }
 .cl-row .ep b { display: block; font-size: 22px; color: var(--ink); }
 .cl-row .m { flex: 1; min-width: 0; }
 .cl-row .m .nm { font-weight: bold; }
 .cl-row .m .meta { font-size: 13px; color: var(--muted); margin-top: 2px; word-break: break-all; }
 .cl-row .acts { display: flex; gap: 6px; flex: none; }
-.cl-row details { width: 100%; }
+.cl-row > details { width: 100%; }
 .cl-edit { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
 @media (max-width: 640px) {
     .cl-row { flex-wrap: wrap; }
     .cl-row .acts { width: 100%; flex-wrap: wrap; }
-    .cl-row .acts > * { flex: 1; }
 }
 .cx-form input[type=file] { font-size: 14px; padding: 8px 0; max-width: 100%; }
 /* 學生端課程單元・講義 */

@@ -280,3 +280,29 @@ body:not(.site) .btn.small:not(.ghost):not(.danger):hover { box-shadow: inset 0 
     color: #fff; background: var(--cp, var(--ink)); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .cp-tag.no { background: #fff; color: var(--cp, var(--ink)); border: 1px dashed var(--cp, var(--line-strong)); font-weight: 400; }
 
+
+/* ================= 清單每一列的操作 =================
+   一列最多一顆按鈕，其他收進「⋯」（templates/_row_menu.html、static/row_menu.js） */
+.row-act { display: flex; align-items: center; justify-content: flex-end; gap: 4px; white-space: nowrap; }
+.row-act form { margin: 0; }
+.rm { position: relative; flex: none; display: inline-block; width: auto; }
+.rm > summary { list-style: none; cursor: pointer; }
+.rm > summary::-webkit-details-marker { display: none; }
+.rm-b { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 999px; color: var(--muted); box-sizing: border-box; }
+.rm-b svg { width: 20px; height: 20px; }
+.rm-b:hover, .rm[open] > .rm-b { background: var(--surface-2); color: var(--ink); }
+.rm-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rm-b.rm-t { width: auto; padding: 0 14px; font-size: 14px; font-weight: bold; color: var(--ink); }
+.rm-list { position: fixed; z-index: 1300; min-width: 168px; max-width: calc(100vw - 16px); overflow-y: auto; box-sizing: border-box; padding: 6px; border-radius: 12px; background: #fff; box-shadow: var(--edge-pop); text-align: left; }
+.rm-list form { display: block; margin: 0; }
+.rm-list a, .rm-list button, .rm-list label { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; box-sizing: border-box; margin: 0; padding: 8px 12px; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: normal; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.rm-list svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
+.rm-list a:hover, .rm-list button:hover, .rm-list label:hover, .rm-list a:focus-visible, .rm-list button:focus-visible { background: var(--surface-2); outline: none; filter: none; }
+.rm-list button[disabled] { opacity: .4; cursor: default; }
+.rm-list .danger { color: var(--bad-ink); }
+.rm-list .danger svg { color: inherit; }
+.rm-list .sep { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+@media (max-width: 760px) {
+    .rm-b { width: 44px; height: 44px; }
+    .rm-list a, .rm-list button, .rm-list label { min-height: 46px; font-size: 16px; }
+}
