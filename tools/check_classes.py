@@ -2829,6 +2829,7 @@ def _os_(no, phone, *plans, **kw):
                      plans=[dict(name=n, start='2026-01-01', end='2099-12-31', courses=list(cs)) for n, cs in plans]), **kw)
 
 
+_neihu = _os_('B21300001', '0900111009', ('日文密集班', [_oc_('日文N5', 3, None)]))
 _old = [_os_('OLD001', '0900111001(I)', ('英文全修12M', [_oc_('TOEIC', 4, 24), _oc_('Reading', 0, 12)]), ('韓文初級班(1級)', [_oc_('韓文初級班(1級)', 18, 60)]), gifts='贈24堂'),
         _os_('OLD002', '0900111002', ('TF時數+全方位', [_oc_('TOEFL', 0, None), _oc_('托福上機模考', 30, 48, 3), _oc_('全方位', 0, 48)]), ('日文密集班', [_oc_('日文N5', 3, None)])),
         _os_('OLD003', '0900111003', ('航空培訓班', [_oc_('航空培訓班', 20, 28)])),
@@ -2856,6 +2857,19 @@ _sid = {r['name']: r['id'] for r in q('SELECT id, name FROM subjects')}
 with classes.Tx() as c:
     check(classes.usable_card(c, _o2id, _sid['Reading'], date.today(), 48)[0] and not classes.usable_card(c, _o2id, _sid['Reading'], date.today(), 49)[0], '全方位 48 堂上 Reading 可以扣，超過就擋下')
 check('網站沒有這個科目' in q1("SELECT note FROM learners WHERE student_no='OLD003'")['note'], '網站沒有的課程寫在備註，不建立方案')
+with classes.Tx() as c:
+    iold.Importer(classes, c).run([_neihu])
+_nh = q1("SELECT * FROM learners WHERE student_no='B21300001'")
+with app.app_context():
+    classes.set_staff_open(True)
+_af = json.load(open(admin_file, encoding='utf-8'))
+_af['users']['amy']['student_campuses'] = ['新竹']
+json.dump(_af, open(admin_file, 'w', encoding='utf-8'))
+check(amy.get(f"/admin/classes/learner/{_nh['id']}").status_code == 200 and amy.get(f"/admin/classes/learner/{_nh['id']}/edit").status_code == 200
+      and '最舊B21300001' in body(amy.get('/admin/classes/learners?q=B21300001')), '以前內湖校的學員（學號 B 開頭）每個校區的工作人員都看得到')
+check(amy.get(f"/admin/classes/learner/{_o1['id']}").status_code == 404 and '最舊OLD001' not in body(amy.get('/admin/classes/learners?q=OLD001')), '其他學員照舊只有自己校區看得到')
+_af['users']['amy'].pop('student_campuses')
+json.dump(_af, open(admin_file, 'w', encoding='utf-8'))
 check(boss.get(f"/admin/classes/learner/{_o1['id']}").status_code == 200 and boss.get(f'/admin/classes/learner/{_o2id}').status_code == 200, '搬來的學員頁打得開')
 
 shutil.rmtree(tmp, ignore_errors=True)
