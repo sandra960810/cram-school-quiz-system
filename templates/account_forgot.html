@@ -13,8 +13,8 @@
     <form method="post" action="{{ url_for('accounts.forgot') }}">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-        <label class="f">電子郵件</label>
-        <input type="email" name="email" value="{{ email }}" autocomplete="email" inputmode="email" required autofocus placeholder="註冊時填寫的電子郵件">
+        <label class="f" for="f-email">電子郵件</label>
+        <input type="email" id="f-email" name="email" value="{{ email }}" autocomplete="email" inputmode="email" required autofocus placeholder="註冊時填寫的電子郵件">
         <button class="btn">寄送重設密碼信件</button>
     </form>
     <p class="links"><a href="{{ url_for('accounts.login') }}">返回登入</a></p>

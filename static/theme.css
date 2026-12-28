@@ -7,12 +7,12 @@
     --brand-soft: #ebe6db;        /* 圖片底、淺色區塊 */
     --brand-ink: #141414;         /* 標題、按鈕、頁尾的近黑 */
     --brand-ink-2: #48453f;
-    --brand-muted: #858074;
+    --brand-muted: #6f6a5f;
     --brand-line: #d8d2c5;        /* 細分隔線 */
     /* 2026-11 使用者要求結合黃色跟藍色，但兩個顏色都不能太搶眼：用帶灰的芥末黃、霧藍，只當小重點 */
     --brand-gold: #c4a052;        /* 芥末黃：眉標短線、編號、連結底線、招生區淺底 */
     --brand-gold-50: #f3ecdb;
-    --brand-gold-ink: #8a6d2c;
+    --brand-gold-ink: #7a5f22;
     --brand-orange: #e3aa7c;      /* 橘：首頁「進入測驗」主按鈕的底色（2026-11 使用者指定 Claude 的那種橘、橘底黑字，再要求飽和度低一點、明亮一點、黃一點點） */
     --brand-orange-2: #ecbb94;    /* 滑過時稍亮 */
     --brand-ai: #5b7ea6;          /* 霧藍：AI 元素（晶片、AI 標籤、AI 弱點診斷） */
@@ -41,7 +41,8 @@
     --cta: var(--brand-orange);   /* 主要按鈕：橘底黑字 */
     --cta-2: var(--brand-orange-2);
     --cta-ink: var(--brand-ink);
-    --accent: var(--brand-ai);    /* 圖示、進度條、連結重點 */
+    --accent: var(--brand-ai);    /* 圖示、進度條（圖形用） */
+    --accent-ink: #44658b;        /* 霧藍的文字版：連結、標籤的字（--accent 當小字太淡，對比不到 4.5） */
     --bar: var(--brand-gold);     /* 卡片邊上的細色條（主題卡、題庫卡） */
     /* 頁面標題：直接寫在底色上，不加底、不加框（2026-12-28 使用者要求「不要框套框」） */
     --hero: transparent;
@@ -52,21 +53,23 @@
     --ink-2: var(--brand-ink-2);
     --muted: #6f6a5f;
     --muted-strong: #4f4a40;      /* 學生端的灰字：比 --muted 深，手機上才看得清楚（app_shell.css 套用） */
-    --muted-2: #a09a8d;
+    --muted-2: #706b60;
     --line: #e0dacd;
     --line-strong: #c9c2b3;
     --bg: var(--brand-bg);
     --surface-2: #efebe2;
 
     /* 狀態色：對／錯／提醒／收藏 */
-    --ok: #1f8a4c;     --ok-ink: #176b3a;   --ok-300: #9fd5b4;  --ok-50: #e3f4ea;
+    --ok: #1a7440;     --ok-ink: #176b3a;   --ok-300: #9fd5b4;  --ok-50: #e3f4ea;
     --bad: #c23b2e;    --bad-ink: #93281e;  --bad-300: #f0a49b; --bad-50: #fbe6e3;
-    --warn: #c46a12;   --warn-ink: #8a4a0c; --warn-300: #f2c48f; --warn-50: #fdf1e2;
+    --warn: #a3530a;   --warn-ink: #8a4a0c; --warn-300: #f2c48f; --warn-50: #fdf1e2;
     /* 單字圖鑑卡片的熟／不熟（2026-12 使用者反映 --ok／--warn 的綠、橘整張上色太突兀）：同色相、低彩度，和米白底、芥末黃協調 */
     /* 2026-12 起單字學習的進度條、熟／不熟按鈕、標籤也統一用這組（使用者要求「符合系統配色」）；-ink 是淺底上的字色 */
-    --dex-ok: #5e8a6e;    --dex-ok-50: #edf2ec;   --dex-ok-ink: #476b54;
-    --dex-weak: #b07d3c;  --dex-weak-50: #f6eee0; --dex-weak-ink: #87602c;
-    --star: #f2b705;   --star-ink: #a87d00; --star-50: #fff8e0;
+    --dex-ok: #4b755a;    --dex-ok-50: #edf2ec;   --dex-ok-ink: #476b54;
+    --dex-weak: #906123;  --dex-weak-50: #f6eee0; --dex-weak-ink: #87602c;
+    /* 進度條、滑卡大按鈕的底色維持原本的柔和綠、土橘；--dex-ok／--dex-weak 是當字色與小標籤底色用的深一階 */
+    --dex-ok-fill: #5e8a6e; --dex-weak-fill: #b07d3c;
+    --star: #f2b705;   --star-ink: #826100; --star-50: #fff8e0;
     /* 圖表的系列色（AI 學習報告）：依序使用，不循環；已用色盲檢查工具驗過（白底、相鄰兩色色盲也分得出來） */
     --chart-1: #3a6ea5; --chart-2: #d07b35; --chart-3: #7a5aa6; --chart-4: #2b9470;
     /* 排班表每位員工的顏色（2026-12-15 使用者要求「每個員工顏色要不一樣」）：色條用原色、底色由 color-mix 調淡；相鄰編號色相差開 */
@@ -131,7 +134,7 @@ body:not(.site) h1, body:not(.site) h2 { letter-spacing: -.01em; }
 .sys-brand-id span { display: flex; flex-direction: column; line-height: 1.15; }
 .sys-brand-id small { font-size: 10.5px; font-weight: 700; color: var(--brand-ink-2); letter-spacing: .16em; margin-top: 2px; }
 .sys-brand-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; line-height: 1; letter-spacing: .06em;
-    color: var(--brand-ai); white-space: nowrap; }
+    color: var(--accent-ink); white-space: nowrap; }
 .sys-brand-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--brand-ai); box-shadow: 0 0 0 3px var(--brand-ai-50); }
 @media (max-width: 480px) { .sys-brand-id { font-size: 18px; } .sys-brand-id img { height: 38px; } .sys-brand-tag { font-size: 12px; letter-spacing: .04em; } }
 @media (max-width: 360px) { .sys-brand-tag { display: none; } }
@@ -150,7 +153,7 @@ body:not(.site) .nav-back, body:not(.site) .nav-next { background: var(--brand-p
 
 /* 卡片、面板：圓角 16、細線框 */
 body:not(.site) :is(.menu-card, .exam-card, .theme-card, .panel, .empty-box) { border-radius: 16px; }
-body:not(.site) :is(.menu-card, .theme-card):hover { transform: translateY(-3px); }
+@media (hover: hover) { body:not(.site) :is(.menu-card, a.theme-card):hover { transform: translateY(-2px); } }
 /* 建議順序 1、2、3：官網的等寬字編號 */
 body:not(.site) .step { background: transparent; box-shadow: none; color: var(--brand-gold-ink); width: auto; height: auto; border-radius: 0;
     font: 700 13px/1 Consolas, "Courier New", monospace; letter-spacing: .1em; top: 18px; left: 20px; }
@@ -159,21 +162,22 @@ body:not(.site) .step::before { content: "0"; }
 /* 選擇考試頁的卡片：不再各考試各一色，統一近黑字＋霧藍圖示＋芥末黃英文名 */
 body:not(.site) .exam-card[class*="exam-tone-"] { --tone: var(--brand-ink); --tone-50: var(--brand-ai-50); --tone-300: var(--brand-ink); --tone-100: transparent;
     --tone-deep: var(--brand-ink); border-top: none; }
-body:not(.site) a.exam-card:hover { transform: translateY(-3px); box-shadow: var(--edge-raised); }
+body:not(.site) a.exam-card:hover { box-shadow: var(--edge-raised); }
+@media (hover: hover) { body:not(.site) a.exam-card:hover { transform: translateY(-2px); } }
 body:not(.site) .exam-card .exam-icon { color: var(--accent); }
-body:not(.site) .exam-card .exam-en { color: var(--brand-gold-ink); font-family: Consolas, "Courier New", monospace; letter-spacing: .12em; }
+body:not(.site) .exam-card .exam-en { color: var(--muted); font-size: 13px; font-weight: normal; letter-spacing: 0; }
 body:not(.site) .exam-card .exam-meta { color: var(--brand-ink-2); }
 :root .exam-card .exam-name .nm { color: var(--brand-ink); }
 
 /* 進度條用霧藍 */
 body:not(.site) :is(.bar > div, .progress-bar div) { background: var(--accent); }
 /* 熟／不熟兩段的進度條：照單字學習的柔和綠、土橘（2026-12 使用者要求「進度條的顏色符合系統配色」） */
-body:not(.site) :is(.bar, .progress-bar, .mini-bar) > .k { background: var(--dex-ok); }
-body:not(.site) :is(.bar, .progress-bar, .mini-bar) > :is(.u, .weak) { background: var(--dex-weak) !important; }
+body:not(.site) :is(.bar, .progress-bar, .mini-bar) > .k { background: var(--dex-ok-fill); }
+body:not(.site) :is(.bar, .progress-bar, .mini-bar) > :is(.u, .weak) { background: var(--dex-weak-fill) !important; }
 /* 輸入框圓角、聚焦時近黑框 */
 body:not(.site) :is(input[type=text], input[type=password], input[type=email], input[type=tel], input[type=search], select, textarea) { border-radius: 12px; }
 /* 還沒學、還沒開放的卡片：淺一點的米灰，不要比底色重太多 */
-body:not(.site) .dex-card.new { background: var(--surface-2); border-top: 3px solid var(--line-strong); }
+body:not(.site) .dex-card.new { background: var(--surface-2); }
 body:not(.site) .theme-card.empty { background: var(--surface-2); }
 body:not(.site) :is(.dex-card, .fav-card) { border-radius: 14px; }
 
@@ -190,6 +194,22 @@ body:not(.site) .panel .mistake-cta { background: none; border: 0; padding: 4px 
 /* 清單每一列的小按鈕用中性樣式，主要按鈕（橘色）留給整頁最重要的那個動作 */
 body:not(.site) .btn.small:not(.ghost):not(.danger) { background: #fff; color: var(--brand-ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
 body:not(.site) .btn.small:not(.ghost):not(.danger):hover { box-shadow: inset 0 0 0 1px var(--brand-ink); filter: none; }
+
+/* ================= 細節打磨 =================
+   2026-12-28 使用者要求「去這些開源學習」，照 9 個開源設計規則（Anthropic Frontend Design、UI/UX Pro Max、Taste、Impeccable、Hallmark、
+   Emil Kowalski、Vercel Web Interface Guidelines、Jakub Krehel、UI Skills）檢查全站後補上。只補細節，風格不變。 */
+/* 數字等寬：分數、堂數、倒數計時上下對齊，變動時不左右跳 */
+body:not(.site) { font-variant-numeric: tabular-nums; accent-color: var(--primary); }
+/* 標題、公告換行時不要剩一個字孤單在下一行 */
+body:not(.site) :is(h1, h2, h3, .menu-title, .theme-title, .stop-notice b, .stop-notice span) { text-wrap: balance; }
+body:not(.site) p { text-wrap: pretty; }
+/* 例句、範文、題組說明：淺底就分得出來，不再加左側色條；單字卡的狀態由底色與右上角的字表示 */
+body:not(.site) :is(.sentence, .model, .ginstr, .passage, .script) { border-left: 0; }
+body:not(.site) :is(.dex-card, .s-card) { border-top: 0; }
+/* 選單、抽屜捲到底時，後面的頁面不要跟著捲 */
+.rm-list, .sd-scroll, .sheet-body { overscroll-behavior: contain; }
+/* 只用鍵盤操作時，輸入框也要看得出目前在哪一格 */
+body:not(.site) :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 3px var(--primary-100); }
 
 /* ================= 手機版縮小一點 =================
    2026-12 使用者說手機版「整個介面都有點怪怪的、都太大」：只在 600px 以下把留白、標題、卡片、圖示縮小，
@@ -305,4 +325,11 @@ body:not(.site) .btn.small:not(.ghost):not(.danger):hover { box-shadow: inset 0 
 @media (max-width: 760px) {
     .rm-b { width: 44px; height: 44px; }
     .rm-list a, .rm-list button, .rm-list label { min-height: 46px; font-size: 16px; }
+}
+
+/* 手機上手指好點：小按鈕至少 40px 高；喇叭這類圓鈕外觀不變，只把可以點的範圍放大 */
+@media (max-width: 760px) {
+    body:not(.site) :is(.cx-btn.sm, .btn.small, .tb-act, .zone, .browse-btn, .ai-btn, button.mini, .tabs button, .link-out, .tabbar button, form.cx-filter select) { min-height: 40px; }
+    body:not(.site) .play-btn { position: relative; overflow: visible; }
+    body:not(.site) .play-btn::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
 }

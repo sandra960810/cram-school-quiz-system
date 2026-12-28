@@ -19,7 +19,7 @@
         .filter { width: 100%; padding: 12px 14px; font-size: 16px; border: 2px solid var(--line-strong); border-radius: 10px; box-sizing: border-box; font-family: inherit; background: #fff; color: var(--ink); }
         .filter:focus { outline: none; border-color: var(--primary); }
         .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-        .fam { display: block; background: #fff; padding: 12px 14px; border-radius: 10px; box-shadow: var(--edge); text-decoration: none; color: inherit; transition: 0.15s; }
+        .fam { display: block; background: #fff; padding: 12px 14px; border-radius: 10px; box-shadow: var(--edge); text-decoration: none; color: inherit; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, background-color 0.15s; }
         .fam:hover { transform: translateY(-3px); box-shadow: var(--edge-raised); }
         .fam.done { border-left-color: var(--dex-ok); }
         .fam .form { font-size: 19px; font-weight: bold; color: var(--ink); }
@@ -50,7 +50,7 @@
     {% endif %}
 
     <h2>全部 {{ total }} 組</h2>
-    <input type="search" class="filter" id="filter" placeholder="搜尋字根或意思" autocomplete="off">
+    <input aria-label="搜尋字根或意思" type="search" class="filter" id="filter" placeholder="搜尋字根或意思" autocomplete="off">
     {% for sec in sections %}
     <div class="section" data-kind="{{ sec.kind }}">
         <h2>{{ sec.name }}<small>{{ sec.fams|length }} 組</small></h2>

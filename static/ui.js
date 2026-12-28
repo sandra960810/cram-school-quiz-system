@@ -5,6 +5,7 @@
 (function () {
     let ctx = null;
     let soundOn = true;
+    const LEAVE_MS = 80;   // 點連結到換頁的淡出時間，和 ui.css 的 body.ui-leaving 一致
     // 以前在「聲音」面板關掉的音效不再採用（面板已拿掉，學生沒地方再打開）
 
     function audio() {
@@ -89,7 +90,7 @@
             if (url.origin === location.origin && !raw.startsWith('#') && !raw.startsWith('javascript:')) {
                 e.preventDefault();
                 document.body.classList.add('ui-leaving');
-                setTimeout(() => { location.href = url.href; }, 170);
+                setTimeout(() => { location.href = url.href; }, LEAVE_MS);
             }
         }
     });

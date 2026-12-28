@@ -9,17 +9,17 @@
     <form method="post" action="{{ url_for('accounts.register_page') }}">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-        <label class="f">學號 <span class="req">*</span></label>
-        <input type="text" name="student_no" value="{{ v.student_no }}" required maxlength="30" autocomplete="off">
-        <label class="f">姓名 <span class="req">*</span></label>
-        <input type="text" name="name" value="{{ v.name }}" required maxlength="50" autocomplete="name">
-        <label class="f">電子郵件 <span class="req">*</span></label>
-        <input type="email" name="email" value="{{ v.email }}" required maxlength="120" autocomplete="email">
+        <label class="f" for="f-student_no">學號 <span class="req">*</span></label>
+        <input type="text" id="f-student_no" name="student_no" value="{{ v.student_no }}" required maxlength="30" autocomplete="off">
+        <label class="f" for="f-name">姓名 <span class="req">*</span></label>
+        <input type="text" id="f-name" name="name" value="{{ v.name }}" required maxlength="50" autocomplete="name">
+        <label class="f" for="f-email">電子郵件 <span class="req">*</span></label>
+        <input type="email" id="f-email" name="email" value="{{ v.email }}" required maxlength="120" autocomplete="email">
         <p class="tip key">請與報名選課系統使用相同的電子郵件，日後以此登入。</p>
-        <label class="f">電話 <span class="req">*</span></label>
-        <input type="tel" name="phone" value="{{ v.phone }}" required maxlength="20" autocomplete="tel" placeholder="例如 0912345678">
-        <label class="f">校區 <span class="req">*</span></label>
-        <select name="campus" required>
+        <label class="f" for="f-phone">電話 <span class="req">*</span></label>
+        <input type="tel" id="f-phone" name="phone" value="{{ v.phone }}" required maxlength="20" autocomplete="tel" placeholder="例如 0912345678">
+        <label class="f" for="f-campus">校區 <span class="req">*</span></label>
+        <select id="f-campus" name="campus" required>
             <option value="">請選擇校區</option>
             {% for c in campuses %}<option value="{{ c }}" {% if v.campus == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
         </select>
@@ -29,10 +29,10 @@
             <label><input type="checkbox" name="courses" value="{{ c.key }}" {% if c.key in v.courses %}checked{% endif %}> {{ c.name }}</label>
             {% endfor %}
         </div>
-        <label class="f">設定密碼 <span class="req">*</span></label>
-        <input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="至少 6 個字元">
-        <label class="f">再次輸入密碼 <span class="req">*</span></label>
-        <input type="password" name="password2" required minlength="6" autocomplete="new-password">
+        <label class="f" for="f-password">設定密碼 <span class="req">*</span></label>
+        <input type="password" id="f-password" name="password" required minlength="6" autocomplete="new-password" placeholder="至少 6 個字元">
+        <label class="f" for="f-password2">再次輸入密碼 <span class="req">*</span></label>
+        <input type="password" id="f-password2" name="password2" required minlength="6" autocomplete="new-password">
         <button class="btn">送出申請</button>
     </form>
     <p class="links">已有帳號？<a href="{{ url_for('accounts.login') }}">登入</a></p>

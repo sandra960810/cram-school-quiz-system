@@ -12,7 +12,7 @@
         <select name="course" style="flex:2 1 240px"><option value="">全部課程</option>
             {% for co in courses %}<option value="{{ co.id }}" {{ 'selected' if cid == co.id }}>週{{ co.wd }} {{ co.start }} {{ co.name }}（{{ co.teacher }}）</option>{% endfor %}</select>
         <select name="kind"><option value="">線上＋實體</option><option value="online" {{ 'selected' if kind == 'online' }}>線上課程（含雲端補課）</option><option value="onsite" {{ 'selected' if kind == 'onsite' }}>實體課程</option></select>
-        <input type="search" name="q" value="{{ s_q }}" placeholder="學生姓名、學號" style="flex:1 1 160px">
+        <input aria-label="學生姓名、學號" type="search" name="q" value="{{ s_q }}" placeholder="學生姓名、學號" style="flex:1 1 160px">
         <button class="cx-btn sm dark">{{ icon('search') }} 查詢</button>
     </form>
     <div class="cx-card">

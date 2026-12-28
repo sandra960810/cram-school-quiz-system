@@ -18,7 +18,7 @@
         {% if tab == 'pending' and counts.pending and not staff_readonly() %}<a class="cx-pill" href="{{ url_for('admin.students', tab='pending') }}">刪除申請 →</a>{% endif %}
     </div>
     <form class="cx-filter" method="get"><input type="hidden" name="tab" value="{{ tab }}">
-        <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電子郵件、電話">
+        <input aria-label="姓名、學號、電子郵件、電話" type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電子郵件、電話">
         <button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
     {% if tab == 'unbound' %}<div class="cx-card cx-muted">學員本人尚未註冊。以相同的電子郵件註冊，或於登入頁按「忘記密碼」設定密碼後自動綁定。</div>{% endif %}
     {% if items %}

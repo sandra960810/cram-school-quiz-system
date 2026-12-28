@@ -16,7 +16,7 @@
 .ai-card { margin-top: 10px; background: #fff; border-radius: 12px; padding: 14px 16px; box-shadow: 0 0 0 1px var(--primary-300), 4px 4px 0 var(--primary-100);
            text-align: left; font-size: 14px; line-height: 1.8; color: var(--ink); }
 .ai-row { padding: 7px 0; font-size: 15px; line-height: 1.6; }
-.ai-row > b { display: block; font-size: 14px; color: var(--accent); }
+.ai-row > b { display: block; font-size: 14px; color: var(--accent-ink); }
 .ai-row small { color: var(--muted); font-size: 14px; }
 .ai-more { margin-top: 6px; }
 .ai-h { display: flex; align-items: center; gap: 5px; font-weight: bold; color: var(--deep); font-size: 13px; }

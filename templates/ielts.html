@@ -31,7 +31,7 @@
         .card { position: relative; background: white; padding: 28px 26px 24px; border-radius: 15px; box-shadow: var(--edge); text-align: center; touch-action: pan-y; user-select: none; will-change: transform; }
         .swipeable .card { cursor: grab; }
         .swipeable .card.dragging { cursor: grabbing; }
-        .card.fly { transition: transform 0.32s ease-in, opacity 0.32s ease-in; }
+        .card.fly { transition: transform 0.32s ease-out, opacity 0.32s ease-out; }
         .card.back { transition: transform 0.25s cubic-bezier(.3,1.6,.5,1); }
         @keyframes card-enter { from { opacity: 0; transform: translateY(18px) scale(0.96); } to { opacity: 1; transform: none; } }
         .card.enter { animation: card-enter 0.3s ease-out; }
@@ -132,15 +132,15 @@
         .tool:hover { border-color: var(--brand-ink, var(--ink)); }
         .sentence-zh { display: block; font-style: normal; color: var(--muted); font-size: 14px; margin-top: 6px; }
 
-        .fav-btn { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; border: none; background: transparent; font-size: 26px; line-height: 40px; color: var(--line-strong); cursor: pointer; padding: 0; z-index: 2; }
+        .fav-btn { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; border: none; background: transparent; font-size: 26px; line-height: 40px; color: var(--muted-2); cursor: pointer; padding: 0; z-index: 2; }
         .fav-btn:hover { background: var(--star-50); color: var(--star); }
         .fav-btn.on { color: var(--star); }
         .toast { min-height: 1.2em; font-size: 13px; color: var(--star-ink); margin-top: 10px; }
 
         /* 滑卡按鈕 */
         .swipe-actions { display: flex; gap: 12px; margin-top: 22px; }
-        .swipe-btn { flex: 1; padding: 14px 10px; font-size: 18px; font-weight: bold; border: none; border-radius: 999px; cursor: pointer; color: white; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; }
-        .swipe-btn.dont { background: var(--dex-weak); } .swipe-btn.know { background: var(--dex-ok); }
+        .swipe-btn { flex: 1; padding: 14px 10px; font-size: 19px; font-weight: bold; border: none; border-radius: 999px; cursor: pointer; color: white; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .swipe-btn.dont { background: var(--dex-weak-fill); } .swipe-btn.know { background: var(--dex-ok-fill); }
         .swipe-btn:hover { filter: brightness(1.05); box-shadow: var(--edge-raised); }
         .swipe-btn:disabled { opacity: 0.5; cursor: wait; }
         .swipe-btn.current { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
@@ -193,6 +193,7 @@
         html.fixed-ui .card::before { content: ""; flex: 0 1 6%; min-height: 0; }
         /* 整張卡的內容放不下一個畫面時，fitCard() 用 zoom 把整體（單字、意思、例句、字根）一起等比例縮小 */
         html.fixed-ui .card-inner { flex: 1 0 auto; display: flex; flex-direction: column; }
+        html.fixed-ui .card-inner > .status-chip { align-self: center; }
         html.fixed-ui .card-inner > * { flex: none; }
         html.fixed-ui .card .word-row { min-height: 42px; }   /* 長字縮小字級時，下面的意思、例句不會往上跳 */
         html.fixed-ui .card .tools { margin-top: auto; padding-top: 12px; height: 48px; box-sizing: border-box; }

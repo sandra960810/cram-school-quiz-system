@@ -23,7 +23,7 @@
 .cx-btn.danger { color: var(--bad-ink); border-color: var(--bad-300); }
 .cx-btn.sm { padding: 5px 12px; font-size: 13px; min-height: 32px; }
 .cx-btn[disabled] { opacity: .45; cursor: not-allowed; }
-.cx-link { color: var(--accent); font-weight: bold; text-decoration: none; background: none; border: none; padding: 0; font: inherit; cursor: pointer; }
+.cx-link { color: var(--accent-ink); font-weight: bold; text-decoration: none; background: none; border: none; padding: 0; font: inherit; cursor: pointer; }
 .cx-link:hover { text-decoration: underline; }
 
 /* 卡片 */
@@ -37,7 +37,7 @@
 /* 標籤 */
 .cx-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: bold; padding: 2px 9px; border-radius: 999px;
            background: var(--surface-2); color: var(--ink-2, var(--ink)); white-space: nowrap; }
-.cx-chip.online { background: var(--brand-ai-50, var(--surface-2)); color: var(--accent); }
+.cx-chip.online { background: var(--brand-ai-50, var(--surface-2)); color: var(--accent-ink); }
 .cx-chip.ok { background: var(--ok-50); color: var(--ok-ink); }
 .cx-chip.warn { background: var(--warn-50); color: var(--warn-ink); }
 .cx-chip.bad { background: var(--bad-50); color: var(--bad-ink); }
@@ -170,7 +170,7 @@
 .cx-errs { background: var(--bad-50); color: var(--bad-ink); border-radius: 12px; padding: 10px 16px; margin-bottom: 12px; }
 .cx-errs li { margin: 2px 0; }
 details.cx-more { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
-details.cx-more > summary { cursor: pointer; font-size: 13px; font-weight: bold; color: var(--accent); list-style: none; }
+details.cx-more > summary { cursor: pointer; font-size: 13px; font-weight: bold; color: var(--accent-ink); list-style: none; }
 details.cx-more > summary::-webkit-details-marker { display: none; }
 details.cx-more > summary::before { content: '＋ '; }
 details.cx-more[open] > summary::before { content: '－ '; }
@@ -388,7 +388,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-pool.zero .v b { color: var(--bad-ink); }
 .cx-pool-subs { display: flex; flex-wrap: wrap; gap: 6px; }
 .cx-ps { display: inline-flex; align-items: baseline; gap: 6px; margin-right: 10px; font-size: 13px; }
-.cx-ps i { font-style: normal; font-size: 12px; color: var(--accent); }
+.cx-ps i { font-style: normal; font-size: 12px; color: var(--accent-ink); }
 .cx-ps em { font-style: normal; font-size: 12px; color: var(--muted); }
 
 /* 課程報到：搜尋與篩選（照舊系統） */
@@ -624,7 +624,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sp-days:not(.cal) .sp-row { background: #fff; border: 0; border-radius: 16px; padding: 14px 16px; }
 .sp-days:not(.cal) .sp-row.on { box-shadow: 0 0 0 2px var(--ink); }
 .sp-days:not(.cal) .sp-row.on::before { display: none; }
-.sp-days:not(.cal) .sp-pick { min-height: 44px; font-size: 16px; border: 1.5px solid var(--ink); }
+.sp-days:not(.cal) .sp-pick { min-height: 44px; font-size: 16px; border: 1px solid var(--line-strong); }
 /* 週曆：七天七欄，手機左右滑 */
 .sp-days.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .sp-days.cal .sp-day { min-width: 0; background: #fff; border-radius: 14px; padding: 0 0 6px; }
@@ -782,7 +782,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 
 /* 上課方式標籤後面的教室 */
 .cx-chip .cx-room { font-weight: 700; margin-left: 2px; }
-.cx-chip.cpc { background: color-mix(in srgb, var(--cp) 12%, #fff); color: var(--cp); }
+.cx-chip.cpc { background: color-mix(in srgb, var(--cp) 12%, #fff); color: color-mix(in srgb, var(--cp) 78%, var(--ink)); }
 .cx-chip .cx-room.no { font-weight: 400; color: var(--muted); font-size: .92em; }
 .sc-wd { margin: 14px 0 6px; font-size: 14px; color: var(--muted); }
 

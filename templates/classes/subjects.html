@@ -22,7 +22,7 @@
 
     {# 清單式篩選（2026-12-23 使用者要求「這裡改成清單式篩選」，取代分類膠囊） #}
     <div class="cx-rf" role="search">
-        <label class="cx-rf-q">{{ icon('search') }}<input type="search" id="sj-q" placeholder="搜尋科目" autocomplete="off"></label>
+        <label class="cx-rf-q">{{ icon('search') }}<input aria-label="搜尋科目" type="search" id="sj-q" placeholder="搜尋科目" autocomplete="off"></label>
         <select id="sj-g" aria-label="分類"><option value="*">全部分類（{{ subjects|length }}）</option>
             {% for g in grps %}<option value="{{ g }}">{{ g or '未分類' }}（{{ subjects|selectattr('grp', 'equalto', g)|list|length if g else subjects|rejectattr('grp')|list|length }}）</option>{% endfor %}</select>
         <select id="sj-s" aria-label="狀態"><option value="">全部狀態</option><option value="1">使用中（{{ subjects|selectattr('active')|list|length }}）</option><option value="0">已停用（{{ subjects|rejectattr('active')|list|length }}）</option></select>
