@@ -2227,6 +2227,57 @@ with app.app_context():
 _b = body(boss.get(f'/admin/students/{_ap_id}'))
 check('排課選課學員：審核測試甲' in _b, '審核頁顯示對應的學員與方案')
 
+print('舊系統搬過來的學生預設不開 AI學習系統（2026-12-28）')
+
+
+def _mk_moved(n, moved=True):
+    """已註冊、等待開通的學生＋一張日文方案；moved：學員與方案都是搬移程式建立的。"""
+    with app.app_context():
+        s = site.Student(token=f'tok-moved-{n}', name=f'搬移測試{n}', email=f'moved{n}@example.com', student_no=f'MV{n}', phone='0912000111',
+                         campus='新竹', status='pending', courses='["japanese"]', password_hash='x')
+        site.db.session.add(s)
+        site.db.session.commit()
+        sid = s.id
+    by = classes.MOVED_BY if moved else '櫃台'
+    with classes.Tx() as c:
+        lid = c.execute("INSERT INTO learners (name, email, branch, status, student_id, created_at, created_by) VALUES (?,?,?,?,?,?,?)",
+                        (f'搬移測試{n}', f'moved{n}@example.com', '新竹站前校', 'active', sid, classes.now_str(), by)).lastrowid
+        classes.give_plan(c, lid, c.execute("SELECT id FROM plans WHERE name='N5-N4'").fetchone()['id'], T, T + timedelta(days=200), by=by)
+    return sid, lid
+
+
+def _acc_of(sid):
+    with app.app_context():
+        s = site.db.session.get(site.Student, sid)
+        return s.status, {k for k, v in json.loads(s.access or '{}').items() if v.get('on')}
+
+
+def _on(html, k):
+    return re.search(rf'name="{k}__on" value="1"\s+checked', html) is not None
+
+
+def _mv_form(n, **kw):
+    return dict(csrf='tok-boss', student_no=f'MV{n}', name=f'搬移測試{n}', email=f'moved{n}@example.com', phone='0912000111',
+                campus='新竹', courses='japanese', action='submit', **kw)
+
+
+_ms1, _ml1 = _mk_moved(1)
+_b = body(boss.get(f'/admin/students/{_ms1}'))
+check(not any(_on(_b, k) for k in ('jlpt', 'toeic', 'topik')) and 'AI學習系統預設不開' in _b, '審核頁不預先勾 AI 科目，並說明原因')
+boss.post(f'/admin/students/{_ms1}', data=_mv_form(1))
+check(_acc_of(_ms1) == ('active', set()), '直接按開通：只開選課系統，沒有 AI學習系統權限')
+_b = body(boss.get(f'/admin/classes/learner/{_ml1}'))
+check('購課尚未開通' not in _b and 'AI學習系統未開通' in _b, '學員頁不提醒購課尚未開通，寫明未開通')
+_ms2, _ml2 = _mk_moved(2)
+boss.post(f'/admin/students/{_ms2}', data=_mv_form(2, jlpt__on='1', jlpt__opt__learn='1', jlpt__lv__5='1'))
+check(_acc_of(_ms2) == ('active', {'jlpt'}), '工作人員自己勾選的照開')
+_ms3, _ml3 = _mk_moved(3)
+_kp = q1("SELECT id FROM plans WHERE name='韓文初級班(1級)'")['id']
+boss.post(f'/admin/students/{_ms3}', data=_mv_form(3, plan_id=str(_kp), start=T.isoformat()))
+check(_acc_of(_ms3) == ('active', {'topik'}), '在新系統另外加的方案照舊帶入，搬來的日文方案不連帶開通')
+_ms4, _ml4 = _mk_moved(4, moved=False)
+check(_on(body(boss.get(f'/admin/students/{_ms4}')), 'jlpt'), '不是搬過來的學生照舊依購課預先勾好')
+
 print('雲端課程：貼 YouTube 播放清單一次上架（不連網，換掉 classes._yt_get）')
 check(classes.youtube_list_id('https://www.youtube.com/playlist?list=PLAOgllJ7WNvU') == 'PLAOgllJ7WNvU'
       and classes.youtube_list_id('https://www.youtube.com/watch?v=abcdefghijk&list=PLxyz12345678') == 'PLxyz12345678'

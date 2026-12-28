@@ -191,6 +191,7 @@
 <details class="ai-detail" {{ 'open' if st.status == 'pending' or errors }}>
 <summary><h2>{{ icon('sparkle') }} AI學習系統開通細項</h2><span class="muted">{{ on_names|join('、') or '尚未開通任何考試' }}</span><span class="more">展開設定</span></summary>
 {% else %}<h2 style="font-size:18px;margin:22px 0 10px">開通內容</h2>{% endif %}
+{% if moved and not sections|selectattr('on')|list %}<p class="muted" style="margin:0 0 12px">舊系統搬過來的學生，AI學習系統預設不開；需要時請自行勾選。</p>{% endif %}
 {% for s in sections %}{% set k = s.exam.key %}
 <div class="exam exam-tone-{{ k }} {{ '' if s.on else 'off' }}">
     <div class="top">

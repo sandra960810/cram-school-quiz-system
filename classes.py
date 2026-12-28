@@ -1559,8 +1559,20 @@ def purchases_of_learner(lid):
                 keys.append(k)
         for k in keys:
             out.append(dict(course=k, exam=EXAM_OF_COURSE[k], plan=card['plan_name'], start=card['start_date'],
-                            end=card['end_date'] or '', learner_id=lid))
+                            end=card['end_date'] or '', learner_id=lid, moved=card['created_by'] == MOVED_BY))
     return out
+
+
+def is_moved(l):
+    """舊系統搬過來的學員（學員資料或任一張方案是搬移程式建立的）。"""
+    return bool(l) and (l['created_by'] == MOVED_BY
+                        or q1('SELECT 1 FROM cards WHERE learner_id=? AND created_by=?', (l['id'], MOVED_BY)) is not None)
+
+
+def moved_student(student):
+    """accounts.cls_review_hook 的 moved：這個帳號是不是舊系統搬過來的學員。
+    2026-12-28 使用者要求：舊系統搬過來的學生沒有 AI學習系統權限，工作人員沒有特別打開就是沒有。"""
+    return is_moved(learner_of_student(student))
 
 
 def purchases_for_student_open(student):
@@ -1658,7 +1670,9 @@ def _sync_ai_application(lid, by=None):
     l = learner(lid)
     if not l or l['status'] == 'demo' or not (l['email'] or '').strip():
         return ''
-    keys = list(dict.fromkeys(p['course'] for p in purchases_of_learner(lid)))
+    bought = purchases_of_learner(lid)
+    keys = list(dict.fromkeys(p['course'] for p in bought))
+    fresh = {p['course'] for p in bought if not p.get('moved')}      # 舊系統搬來的方案不提醒開通 AI學習系統
     if not keys:
         return ''
     Student, db = _['Student'], _['db']
@@ -1683,10 +1697,11 @@ def _sync_ai_application(lid, by=None):
         else:
             st.courses = json.dumps(cur + new)
             add = '、'.join(accounts.COURSE_BY_KEY[k]['name'] for k in new)
-            if st.status == 'active':
+            remind = st.status == 'active' and any(k in fresh for k in new)
+            if remind:
                 st.staff_note = ((st.staff_note or '').rstrip() + f'\n【選課系統】新增購課：{add}，請至審核頁開通').strip()[:2000]
             db.session.commit()
-            msg = f'AI學習系統的報名課程已加入：{add}' + ('，請至審核頁開通' if st.status == 'active' else '')
+            msg = f'AI學習系統的報名課程已加入：{add}' + ('，請至審核頁開通' if remind else '')
     with Tx() as c:
         c.execute('UPDATE learners SET student_id=? WHERE id=? AND student_id IS NULL', (st.id, lid))
         if msg:
@@ -1705,8 +1720,9 @@ def ai_account(l):
         return None
     acc = _exams.access_of(st) or {}
     opened = {k for k, v in acc.items() if isinstance(v, dict) and v.get('on')}
-    missing = sorted({accounts.COURSE_BY_KEY[p['course']]['name'] for p in purchases_of_learner(l['id']) if p['exam'] not in opened})
-    return dict(st=st, status=accounts.account_label(st), missing=missing,
+    missing = sorted({accounts.COURSE_BY_KEY[p['course']]['name'] for p in purchases_of_learner(l['id'])
+                      if p['exam'] not in opened and not p.get('moved')})
+    return dict(st=st, status=accounts.account_label(st), missing=missing, no_ai=not opened and is_moved(l),
                 has_pw=bool(st.password_hash))
 
 # ---------------------------------------------------------------------------
@@ -6782,4 +6798,4 @@ def register(app, db, deps):
     app.jinja_env.globals['cls_extra_branches'] = extra_branches_of
     import accounts
     accounts.purchase_hook = purchases_for_student_open
-    accounts.cls_review_hook = dict(panel=approval_panel, apply=approval_apply)
+    accounts.cls_review_hook = dict(panel=approval_panel, apply=approval_apply, moved=moved_student)

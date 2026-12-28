@@ -121,6 +121,21 @@ def cls_panel(student):
         return None
 
 
+def is_moved(student):
+    """舊系統搬過來的學生：AI學習系統預設不開，要工作人員自己勾選才開（2026-12-28 使用者要求）。"""
+    if not cls_review_hook or not student or getattr(student, 'status', '') == 'demo':
+        return False
+    return bool(cls_review_hook['moved'](student))
+
+
+def auto_open_exams(student):
+    """審核頁可以先幫忙勾好的考試：報名課程＋購課；舊系統搬過來的學生只看在新系統另外加的方案。"""
+    bought = {p['exam'] for p in purchases(student) if not p.get('moved')}
+    if is_moved(student):
+        return bought
+    return bought | {x for k in courses_of(student) for x in COURSE_BY_KEY[k]["exams"]}
+
+
 def purchases(student):
     if not purchase_hook or not student or getattr(student, 'status', '') == 'demo':
         return []
@@ -940,13 +955,14 @@ def _exam_sections(student, form_access=None):
         b['start'] = min(b['start'] or p['start'], p['start'] or b['start'])
         b['end'] = '' if not b['end'] or not p['end'] else max(b['end'], p['end'])
     wanted |= set(bought)
+    preset = auto_open_exams(student) if fresh else set()
     today = exams.today_tw().isoformat()
     sections = []
     for e in exams.EXAMS:
         if e["key"] not in OPTIONS:
             continue
         entry = access.get(e["key"]) if isinstance(access.get(e["key"]), dict) else {}
-        if fresh and e["key"] in wanted:
+        if e["key"] in preset:
             entry = {"on": True, "features": [f for _k, _n, fs, _d in OPTIONS[e["key"]] for f in fs],
                      "levels": list(e.get("levels") or []), "open_from": today}
             if e["key"] in bought:
@@ -957,7 +973,7 @@ def _exam_sections(student, form_access=None):
         levels = [dict(n=n, label=LEVEL_LABELS[e["key"]](n), checked=n in (entry.get("levels") or []))
                   for n in (e.get("levels") or [])]
         sections.append(dict(exam=e, on=bool(entry.get("on")), wanted=e["key"] in wanted, options=options,
-                             levels=levels, mock=_mock_rows(e, entry, fresh and e["key"] in wanted),
+                             levels=levels, mock=_mock_rows(e, entry, e["key"] in preset),
                              mock_hint=MOCK_HINT.get(e["key"], ''),
                              open_from=entry.get("open_from", ''),
                              course_start=entry.get("course_start", ''), course_end=entry.get("course_end", ''),
@@ -1031,6 +1047,8 @@ def _prefill_from_purchases(student, access):
     today = exams.today_tw().isoformat()
     for p in purchases(student):
         k = p['exam']
+        if p.get('moved'):      # 舊系統搬來的方案不自動開
+            continue
         if k not in OPTIONS or (isinstance(access.get(k), dict) and access[k].get('on')):
             continue
         e = next((x for x in exams.EXAMS if x['key'] == k), None)
@@ -1116,7 +1134,8 @@ def plan_check(student, access=None):
                            open_from=entry.get("open_from", ''), course_start=entry.get("course_start", ''),
                            course_end=entry.get("course_end", ''), enrolled=e["key"] in wanted))
     on_keys = {o["key"] for o in opened}
-    missing = [by_key[x]["name"] for x in wanted if x in by_key and x not in on_keys]
+    need = auto_open_exams(student) if is_moved(student) else set(wanted)      # 舊系統搬過來的學生沒開 AI學習系統是正常的，不提醒
+    missing = [by_key[x]["name"] for x in wanted if x in by_key and x not in on_keys and x in need]
     extra = [o["name"] for o in opened if not o["enrolled"] and o["key"] not in ('basic', 'general')]
     return dict(enrolled=enrolled, opened=opened, missing=missing, extra=extra, purchases=purchases(student))
 
@@ -1242,7 +1261,7 @@ def student_review(sid):
     import agreements
     agr = agreements.pending_notes([st]).get(st.id) if st.status == 'pending' and st.password_hash and cls_panel(st) else None
     return render_template('admin/student_review.html', agr=agr, st=st, v=v, errors=errors, check=check, purchases=purchases(st),
-                           cls=cls_panel(st),
+                           cls=cls_panel(st), moved=is_moved(st),
                            is_admin=admin.is_admin(),
                            sections=_exam_sections(st, form_access), campuses=CAMPUSES, course_list=COURSES,
                            status=status_label(st), to_check=needs_check(st),
