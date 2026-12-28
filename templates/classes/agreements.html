@@ -18,9 +18,11 @@
         {% if can_switch %}<form method="post">{{ m.csrf() }}<button class="cx-btn sm {{ '' if visible else 'go' }}" name="action" value="{{ 'hide' if visible else 'show' }}">{{ '關閉，學生端隱藏' if visible else '開啟，學生端顯示' }}</button></form>{% endif %}</div>
     {% if scope is not none %}<p class="cx-chip {{ '' if scope else 'warn' }}" style="white-space:normal;margin:0 0 12px">{{ '僅顯示 ' ~ scope|join('、') ~ ' 校區的協議書' if scope else '您的帳號尚未設定校區，暫時無法查看協議書。請至打卡區填寫任職校區，或洽管理者設定。' }}</p>{% endif %}
     {% if not ro and (scope is none or scope) %}
-    <details class="cx-card" {{ 'open' if pre or reg or not rows and not keep and not tab }} id="new"><summary style="cursor:pointer;font-weight:bold">＋ 建立新的協議書</summary>
-        <form method="post" class="cx-form">{{ m.csrf() }}{% if pre %}<input type="hidden" name="learner" value="{{ pre.id }}"><p class="cx-muted">將歸入學員 {{ pre.name }}</p>{% endif %}{% if reg %}<input type="hidden" name="reg" value="{{ reg.id }}"><p class="cx-muted">學號 {{ reg.no }}</p>{% endif %}
+    <details class="cx-card" {{ 'open' if pre or reg or not rows and not keep and not tab }} id="new" style="scroll-margin-top:76px"><summary style="cursor:pointer;font-weight:bold">＋ 建立新的協議書</summary>
+        <form method="post" class="cx-form">{{ m.csrf() }}{% if pre %}<input type="hidden" name="learner" value="{{ pre.id }}"><p class="cx-muted">將歸入學員 {{ pre.name }}</p>{% endif %}
+            {% if reg %}<p style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 0"><b style="overflow-wrap:anywhere">{{ reg.line }}</b><button type="button" class="cx-btn sm" data-line="{{ reg.line }}">{{ icon('clipboard') }} 複製這一行</button></p>{% endif %}
             <div class="grid">
+                {% if numbers %}<div><label class="f" for="agr-reg">選擇學員</label><select name="reg" id="agr-reg"><option value="">自行填寫</option>{% for r in numbers %}<option value="{{ r.id }}" data-name="{{ r.name }}" data-branch="{{ r.branch }}" {{ 'selected' if reg and reg.id == r.id }}>{{ r.name }}　{{ r.no }}</option>{% endfor %}</select></div>{% endif %}
                 <div><label class="f">範本</label><select name="template" required>{% for t in templates %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></div>
                 <div><label class="f">校區</label><select name="branch" required><option value="">請選擇</option>{% for b in branches %}<option {{ 'selected' if b.name == (pre.branch if pre else reg.branch if reg else my_branch) }}>{{ b.name }}</option>{% endfor %}</select></div>
                 <div><label class="f">學生姓名</label><input type="text" name="name" maxlength="50" required value="{{ pre.name if pre else reg.name if reg else '' }}"></div>
@@ -29,6 +31,19 @@
             </div>
             <p style="margin:14px 0 0"><button class="cx-btn go">建立協議書</button></p>
         </form></details>
+    <script src="{{ url_for('static', filename='copy_line.js') }}"></script>
+    <script>(function () {      // 選了學員：姓名、校區照學號那一筆，不能另外改
+        var s = document.getElementById('agr-reg');
+        if (!s) return;
+        var n = s.form.elements.name, b = s.form.elements.branch, had = false;
+        function show(first) {
+            var o = s.selectedOptions[0], on = !!s.value;
+            if (on) { n.value = o.dataset.name; b.value = o.dataset.branch; } else if (had && !first) n.value = '';
+            n.readOnly = b.disabled = had = on;
+        }
+        s.addEventListener('change', function () { show(); });
+        window.addEventListener('pageshow', function () { show(true); });      // 按上一頁回來時瀏覽器會還原選項
+    })();</script>
     {% endif %}
     <div class="cx-filter cx-pills" id="list">
         <a class="cx-pill {{ 'on' if not tab }}" href="{{ url_for('cls.agreements', **keep) }}#list">全部 {{ n.open + n.signed }}</a>
