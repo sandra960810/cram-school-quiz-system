@@ -442,12 +442,22 @@ check(g.get('/line/connect').headers['Location'].endswith('/login'), '共用連�
 tok = re.search(r'name="csrf" value="(\w+)"', body(g.get('/login'))).group(1)
 r = g.post('/login', data=dict(csrf=tok, account='line1@example.com', password='pw123456'))
 check(r.headers['Location'].endswith('/line/connect'), '登入後帶回綁定頁')
+sid1 = K.q1('SELECT student_id s FROM learners WHERE id=?', (lid[1],))['s']
+HOME = f'/dashboard/{sid1}'
+check('line-row" href="/line/connect"' in body(g.get(HOME)), '尚未綁定的學生：主頁顯示「綁定 LINE」')
+h = body(boss.get(HOME))
+check('line-row"' in h and 'line-row" href' not in h, '工作人員預覽看得到、不能按')
+check('class="report-box rb-row line-row"' not in body(g.get('/dashboard/1')), '示範帳號不顯示')
 msg = re.search(r'驅勢綁定碼 [A-Z0-9]{8}', body(g.get('/line/connect'))).group(0)
 hook(msg)
+check('class="report-box rb-row line-row"' not in body(g.get(HOME)), '綁定後主頁自動消失')
 check(N.links_of(lid[1])[0]['line_id'] == U[8], '共用連結綁定成功；一個 LINE 可綁多位學員')
 check('/line/connect' in body(amy.get(P)), '工作人員看得到共用綁定連結')
 boss.post(P, data=dict(csrf='tok-boss', action='hook_off'))
 check(mode['hook'] == OLD and not N.hook_ready(), '停用時還原成原本的網址')
+with K.Tx() as c:
+    c.execute('UPDATE line_links SET removed_at=?', (K.now_str(),))
+check(N.can_bind() or 'class="report-box rb-row line-row"' not in body(g.get(HOME)), '尚未啟用綁定時主頁不顯示')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()
