@@ -640,6 +640,10 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 
 ## LINE 通知與登入（line_notify.py）
 
+**LINE 目前沒有上線，等使用者說正式換才開**（2026-12-28 使用者要求「LINE先不要上線 等到我說正式換再換」）：程式與連線設定都留著，三個自動通知、查詢選單、傳訊息綁定都已關閉，
+官方帳號的選單與 Webhook 已還原成舊系統 BrainBox 的，學生主頁不會出現「綁定 LINE」。在那之前不要在 `/admin/classes/line` 開啟任何一項。
+正式換時依序：啟用傳訊息綁定 → 開啟查詢選單 → 請學員綁定 → 開啟自動通知。
+
 2026-12-26 使用者要求：沿用補習班自己的 LINE 官方帳號，**請學員重新綁定一次**（舊系統 BrainBox 搬來的資料沒有綁定名單），要上課提醒、扣課通知、停課通知、LINE 登入：
 
 - 後台「系統設定 › LINE 通知」`/admin/classes/line`：四個開關各自獨立、**預設全部關閉**；只有擁有者能填連線設定（Messaging API 與 LINE Login 的 Channel ID／secret，存 `instance/line.json`、加密、不進 git，畫面不再顯示）。
