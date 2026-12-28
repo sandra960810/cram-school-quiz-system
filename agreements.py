@@ -1463,13 +1463,14 @@ def plan_state(a):
     return dict(plan=p, terms=t, written='修業開始日' in ' '.join(f['label'] for f in fs if f['label'][:2] in ap.LANGS), lines=ap.summary(t), problem=ap.problem(t), rec=_load(a['plan_rec']), course=ap.course_text(fs, v))
 
 
-def record(aid, force=False):
+def record(aid, force=False, early=False):
     """已簽署、已歸入學員的協議書：把方案、堂數、期間錄入學員資料。一份只錄入一次，重簽只更新有改的項目。
+    early＝還沒簽署就由工作人員先錄入（2026-12-28 使用者要求「學生還沒簽協議書也要可以扣課」）；之後簽署接續同一張方案卡，不會再加一次。
     回 (狀態, 說明)：ok 已錄入、dup 已有相同方案沒有重複加入、none 不需要或還不能錄入。"""
     lid = None
     with Tx() as c:
         a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
-        if not a or a['status'] != 'signed' or not a['learner_id']:
+        if not a or not (a['status'] == 'signed' or early and a['status'] == 'open') or not a['learner_id']:
             return 'none', ''
         lid = a['learner_id']
         st = plan_state(a)
@@ -1493,7 +1494,8 @@ def record(aid, force=False):
                 ids, warn = ap.add(c, lid, p['id'], t, by)
                 c.execute("UPDATE learners SET class_note=? WHERE id=? AND COALESCE(class_note,'')=''", (p['name'], lid))
         c.execute('UPDATE agreements SET plan_id=?, plan_rec=? WHERE id=?',
-                  (p['id'], json.dumps(dict(lid=lid, plan=p['id'], cards=ids, terms=t, dup=dup, warn=warn, at=now_str()), ensure_ascii=False), aid))
+                  (p['id'], json.dumps(dict(lid=lid, plan=p['id'], cards=ids, terms=t, dup=dup, warn=warn, at=now_str(), **(dict(early=1) if early or rec.get('early') and rec['lid'] == lid else {}),
+                                                                       **(dict(made=rec['made']) if rec.get('made') == lid else {})), ensure_ascii=False), aid))
     if not dup:
         cls.sync_ai_application(lid)
     return ('dup', f"學員已有方案「{p['name']}」，未重複加入") if dup else ('ok', f"方案「{p['name']}」已依協議書錄入學員資料" + ('；' + '；'.join(warn) if warn else ''))
@@ -1777,6 +1779,37 @@ def _fill_learner(c, a, by):
         log(c, l['id'], '資料', '依協議書補上：' + '、'.join(f'{names[k]} {x}' for k, x in new.items()), by=by)
 
 
+def _follow_signed(old, a):
+    """簽署前先建立的學員：學生簽署時更正了姓名、手機或電子郵件，學員資料（與還沒設定密碼的帳號）裡仍是櫃台原本填的那一項就跟著換，
+    登入帳號才會是學生自己填的電子郵件。工作人員另外改過的、會和別人重複的不動。"""
+    rec = _load(a['plan_rec'])
+    if not rec.get('made') or rec['made'] != a['learner_id']:
+        return
+    tidy = dict(name=lambda x: (x or '').strip(), phone=lambda x: re.sub(r'\D', '', x or ''), email=lambda x: (x or '').strip().lower())
+    diff = {k: (f(old[k]), f(a[k])) for k, f in tidy.items() if f(a[k]) and f(old[k]) != f(a[k])}
+    if not diff:
+        return
+    with Tx() as c:
+        l = c.execute('SELECT * FROM learners WHERE id=?', (a['learner_id'],)).fetchone()
+        new = {k: y for k, (x, y) in diff.items() if tidy[k](l[k]) == x}
+        if 'email' in new and c.execute('SELECT 1 FROM learners WHERE lower(email)=? AND id<>?', (new['email'], l['id'])).fetchone():
+            del new['email']
+        if not new:
+            return
+        c.execute(f"UPDATE learners SET {', '.join(k + '=?' for k in new)} WHERE id=?", (*new.values(), l['id']))
+        log(c, l['id'], '資料', '依學生簽署時填寫的內容更新：' + '、'.join(f"{dict(name='姓名', phone='電話', email='電子郵件')[k]} {x}" for k, x in new.items()), by='學生')
+    Student, db = cls._['Student'], cls._['db']
+    st = db.session.get(Student, l['student_id']) if l['student_id'] else None
+    if not st and diff.get('email', ('',))[0]:
+        hit = Student.query.filter(db.func.lower(Student.email) == diff['email'][0], Student.status != 'rejected').all()
+        st = hit[0] if len(hit) == 1 else None
+    if st and st.status == 'pending' and not st.password_hash and norm(st.name) == norm(old['name']):
+        for k, x in new.items():
+            if k != 'email' or not Student.query.filter(db.func.lower(Student.email) == x, Student.status != 'rejected', Student.id != st.id).first():
+                setattr(st, k, x)
+        db.session.commit()
+
+
 def _basic(a):
     v = data_of(a).get('v', {})
     no = next((v[f['id']].strip() for f in fields_of(a['body']) if f['key'] == 'student_no' and v.get(f['id'])), '')
@@ -1789,9 +1822,9 @@ def candidates(a):
             or (a['email'] and norm(x['email']) == norm(a['email'])) or (digits(a['phone']) and digits(x['phone']) == digits(a['phone']))]
 
 
-def make_learner(aid):
-    """已簽署、還沒有學員資料：依協議書建立學員（姓名、手機、電子郵件都沒有相同的人才建立，避免重複）。回學員 id 或 None。"""
-    a = q1("SELECT * FROM agreements WHERE id=? AND status='signed' AND learner_id IS NULL", (aid,))
+def make_learner(aid, early=False):
+    """已簽署（early＝待簽署、工作人員先錄入）、還沒有學員資料：依協議書建立學員（姓名、手機、電子郵件都沒有相同的人才建立，避免重複）。回學員 id 或 None。"""
+    a = q1("SELECT * FROM agreements WHERE id=? AND status=? AND learner_id IS NULL", (aid, 'open' if early else 'signed'))
     if not a or candidates(a):
         return None
     b = _basic(a)
@@ -1802,9 +1835,14 @@ def make_learner(aid):
             return None
         lid = c.execute("INSERT INTO learners (student_no, name, email, phone, branch, status, created_at, created_by) VALUES (?,?,?,?,?,'active',?,?)",
                         (b['student_no'], a['name'], b['email'], b['phone'], b['branch'], now_str(), admin.staff_name() or '協議書')).lastrowid
-        log(c, lid, '資料', '依已簽署的協議書建立學員', by=admin.staff_name() or '協議書')
+        log(c, lid, '資料', '依協議書建立學員（尚未簽署，先錄入）' if early else '依已簽署的協議書建立學員', by=admin.staff_name() or '協議書')
         link(c, a, lid)
-    record(aid)
+    record(aid, early=early)
+    if early:
+        with Tx() as c:      # 記下這位學員是由這份協議書建立的（簽署時更正的資料才跟著換）
+            rec = _load(c.execute('SELECT plan_rec FROM agreements WHERE id=?', (aid,)).fetchone()[0])
+            if rec:
+                c.execute('UPDATE agreements SET plan_rec=? WHERE id=?', (json.dumps(dict(rec, made=lid), ensure_ascii=False), aid))
     return lid
 
 
@@ -2068,7 +2106,7 @@ def agreement(aid):
     a = get_or_404(aid)
     if request.method == 'POST':
         act = request.form.get('action')
-        if act in ('plan', 'record', 'record_new', 'make_learner'):
+        if act in ('plan', 'record', 'record_new', 'make_learner', 'early', 'early_off'):
             return _plan_action(a, act)
         if act in ('ai', 'ai_open'):
             return _ai_action(a)
@@ -2146,6 +2184,10 @@ def _plan_action(a, act):
     """協議書頁的「方案」：待簽署時選班別並帶入協議書（plan）；已簽署時錄入學員資料（record）、確定另外加一張（record_new）、建立學員（make_learner）。"""
     aid = a['id']
     back = redirect(url_for('cls.agreement', aid=aid) + '#plan')
+    if act == 'early':
+        return _record_early(aid, back)
+    if act == 'early_off':
+        return _early_off(aid, back)
     if act == 'make_learner':
         if make_learner(aid):
             admin.log_action('協議書：建立學員', a['name'])
@@ -2154,7 +2196,7 @@ def _plan_action(a, act):
             flash('已有姓名、手機、電子郵件或學號相同的學員，請先確認是否為同一人', 'warn')
         return back
     if act == 'record_new':
-        _flash_record(record(aid, force=True))
+        _flash_record(record(aid, force=True, early=a['status'] == 'open'))
         admin.log_action('協議書：錄入方案', a['name'])
         return back
     p = q1('SELECT * FROM plans WHERE id=? AND active=1', (request.form.get('plan_id', type=int),))
@@ -2231,6 +2273,51 @@ def _plan_action(a, act):
             flash(f'修業期間共 {n} 期，協議書的表格只有 {ap.PERIOD_MAX} 期，第 {ap.PERIOD_MAX + 1} 期起請另外註明', 'warn')
     else:
         _flash_record(record(aid) if a['learner_id'] else ('none', '已選擇班別，歸入學員後自動錄入'))
+    return back
+
+
+def _record_early(aid, back):
+    """待簽署的協議書先錄入學員資料，馬上可以報到扣堂；協議書再修改後按同一顆按鈕更新，已扣的堂數保留。"""
+    link_all()      # 已有唯一符合（姓名＋手機或電子郵件）的學員就歸入，不另外建立
+    a = get_or_404(aid)
+    st = plan_state(a)
+    if a['status'] != 'open' or not st['plan'] or st['problem']:
+        flash('協議書狀態已變更，請重新確認' if a['status'] != 'open' else st['problem'] or '請先選擇班別並帶入協議書', 'warn')
+        return back
+    if a['learner_id']:
+        got = record(aid, early=True)
+        _flash_record(got if got[1] else ('none', '學員資料與協議書相同，無須更新'))
+    elif make_learner(aid, early=True):
+        flash(f"已建立學員 {a['name']} 並錄入方案「{st['plan']['name']}」，可直接報到扣堂", 'ok')
+        for w in _load(q1('SELECT plan_rec FROM agreements WHERE id=?', (aid,))['plan_rec']).get('warn') or []:
+            flash(w, 'warn')
+    else:
+        flash('已有姓名、手機、電子郵件或學號相同的學員，請先於「學員資訊」確認並歸入，再錄入方案', 'warn')
+        return back
+    admin.log_action('協議書：簽署前先錄入方案', a['name'])
+    return back
+
+
+def _early_off(aid, back):
+    """取消簽署前的錄入（例如要換班別）：還沒扣過堂的才可以，方案卡停用、協議書回到可以選班別的狀態。"""
+    with Tx() as c:
+        a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
+        rec = _load(a['plan_rec'])
+        if a['status'] != 'open' or not rec:
+            flash('協議書狀態已變更，請重新確認', 'warn')
+            return back
+        ids = [] if rec.get('dup') else rec['cards']
+        qs = ','.join('?' * len(ids))
+        if ids and (c.execute(f'SELECT 1 FROM attendance WHERE card_id IN ({qs}) AND cancelled_at IS NULL', ids).fetchone()
+                    or c.execute(f'SELECT 1 FROM cloud_views WHERE card_id IN ({qs})', ids).fetchone()):
+            flash('此方案已有扣課紀錄，不能取消錄入；請至學員頁調整方案', 'warn')
+            return back
+        if ids:
+            c.execute(f'UPDATE cards SET active=0 WHERE id IN ({qs})', ids)
+            log(c, rec['lid'], '方案', '取消簽署前的錄入，方案停用（尚未扣過堂）')
+        c.execute("UPDATE agreements SET plan_rec='' WHERE id=?", (aid,))
+    admin.log_action('協議書：取消簽署前的錄入', a['name'])
+    flash('已取消錄入，可重新選擇班別', 'ok')
     return back
 
 
@@ -2666,6 +2753,11 @@ def _submit(a):
             log(c, a['learner_id'], '協議書', f"學生已線上簽署「{a['title']}」", by='學生')
     session['agr_done'] = ((session.get('agr_done') or []) + [a['id']])[-20:]
     link_all()
+    try:
+        _follow_signed(a, q1('SELECT * FROM agreements WHERE id=?', (a['id'],)))
+    except Exception:      # 出錯不能影響簽署
+        cls._['db'].session.rollback()
+        log_err(a['id'])
     if a['learner_id']:
         record(a['id'])
     else:
