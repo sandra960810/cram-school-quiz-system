@@ -643,7 +643,10 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   不要請使用者把 secret 貼在對話裡。兩個 Channel 要在同一個 Provider，否則登入拿到的 User ID 不能用來推播
 - 綁定（classes.db 的 `line_links`）：共用連結 `/line/login`（第一次用電子郵件登入一次就自動綁定）、學員頁的個人綁定連結（7 天、只能用一次）、學生端「基本資料」；一個 LINE 可綁多位學員（兄弟姊妹），登入時先選人
 - 傳送：`line_outbox` 由網站內的背景執行緒傳（收到第一個請求才啟動）。扣課、停課延後 3 分鐘才傳，按錯馬上取消就不傳；已傳出的取消會傳更正；夜間 23:00～8:00 不傳；上課提醒前一天 19:00，一人一則。
-  通知出錯不能影響報到扣堂（`_safe`）。用 15 分鐘的 stateless token，不影響其他系統的 token，也不用改 webhook
+  通知出錯不能影響報到扣堂（`_safe`）。用 15 分鐘的 stateless token，不影響其他系統的 token
+- **傳訊息綁定**（2026-12-28 使用者說「DEVELOPERS是原本的工程師那邊 大概率要不回來」，拿不到 LINE Login）：只要 Messaging API 的 Channel ID／secret（官方帳號後台就能複製）。綁定頁帶出一則「驅勢綁定碼 XXXXXXXX」（24 小時、只能用一次），
+  學員按傳送，`/line/webhook` 驗簽章後綁定並回覆（回覆不計則數）。擁有者在設定頁按「啟用」，程式先請 LINE 測試連得到本站才改 webhook；一個官方帳號只有一個 webhook，
+  所以**其他訊息原封不動轉給原本的網址**（settings `line_forward`，舊系統 BrainBox），「停用並還原」會改回去。共用連結是 `/line/connect`。「LINE 登入」仍需要 LINE Login，之後拿到再填
 - 主動推播會算官方帳號的每月則數；群發請學員綁定也算，放圖文選單不算
 - 「全部開放」連按曾讓同一位學員重複建立開通申請（222 筆，`tools/dedupe_applications.py` 清掉），`sync_ai_application` 一次只處理一位、已開放時再按不重跑
 - 改完必跑 `python tools/check_line.py`（假的 LINE，不會真的傳）

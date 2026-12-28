@@ -8,9 +8,14 @@
 - LINE 的 User ID 每個「提供者」（Provider）不同：匯入時先向 LINE 查詢，一筆都查不到就不讓匯入
 - 傳送：先寫進 line_outbox，由背景執行緒傳。扣課、停課延後 HOLD_MINUTES 分鐘才傳，按錯馬上取消就不會傳出去；
   夜間（QUIET）不傳。每筆固定一組 retry key，重試時 LINE 不會重複送
-- access token 用 15 分鐘的 stateless token，不會讓其他系統正在用的長效 token 失效；也不需要設定 webhook
+- access token 用 15 分鐘的 stateless token，不會讓其他系統正在用的長效 token 失效
+- 傳訊息綁定（2026-12-28：LINE Developers 在原工程師手上、拿不到 LINE Login）：學員把帶綁定碼的訊息傳給官方帳號，由 webhook 收到後綁定，
+  只要 Messaging API 就能用。官方帳號只能設一個 webhook，所以其他訊息原封不動轉給原本的網址（舊系統），綁定碼不轉
 """
+import base64
 import csv
+import hashlib
+import hmac
 import io
 import json
 import os
@@ -23,6 +28,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, session, url_for
@@ -45,6 +51,9 @@ MAX_TRIES = 5
 LINK_DAYS = 7
 UID = re.compile(r'^U[0-9a-f]{32}$')
 API = 'https://api.line.me'
+CODE_HOURS = 24
+CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'      # 不用容易看錯的 I、O、0、1
+CODE_RE = re.compile(r'綁定碼\s*[:：]?\s*([A-HJ-NP-Z2-9]{8})(?![A-Za-z0-9])')
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS line_links (id INTEGER PRIMARY KEY, learner_id INTEGER, student_id INTEGER, line_id TEXT NOT NULL,
@@ -55,6 +64,7 @@ CREATE TABLE IF NOT EXISTS line_outbox (id INTEGER PRIMARY KEY, learner_id INTEG
     text TEXT, status TEXT DEFAULT 'new', tries INTEGER DEFAULT 0, error TEXT DEFAULT '', retry_key TEXT, send_after REAL, expires REAL,
     created_at TEXT, sent_at TEXT, UNIQUE (key, line_id, learner_id));
 CREATE INDEX IF NOT EXISTS i_line_o ON line_outbox (status, send_after);
+CREATE TABLE IF NOT EXISTS line_codes (code TEXT PRIMARY KEY, learner_id INTEGER, student_id INTEGER, expires REAL, used_by TEXT);
 """
 STATUS = {'new': '等待傳送', 'sending': '傳送中', 'sent': '已傳送', 'failed': '傳送失敗', 'skip': '未傳送'}
 
@@ -102,6 +112,20 @@ def bot_ready(cfg=None):
 def login_ready(cfg=None):
     cfg = cfg or config()
     return bool(cfg['login_id'] and cfg['login_secret'])
+
+
+def _setting(key):
+    r = K.q1('SELECT value FROM settings WHERE key=?', (key,))
+    return r['value'] if r else ''
+
+
+def hook_ready(cfg=None):
+    """傳訊息綁定能不能用：已把 webhook 接到本站。"""
+    return bot_ready(cfg) and _setting('line_hook') == '1'
+
+
+def can_bind():
+    return login_ready() or hook_ready()
 
 
 def switch(kind, c=None):
@@ -163,6 +187,14 @@ def bot_token():
     d = _form(API + '/oauth2/v3/token', grant_type='client_credentials', client_id=cfg['bot_id'], client_secret=cfg['bot_secret'])
     _token.update(v=d['access_token'], until=time.time() + int(d.get('expires_in', 900)) - 120)
     return _token['v']
+
+
+def bot_send(method, path, data):
+    code, d = _http(method, API + path, {'Authorization': 'Bearer ' + bot_token(), 'Content-Type': 'application/json'},
+                    json.dumps(data, ensure_ascii=False).encode('utf-8'))
+    if code != 200:
+        raise LineError(code, d.get('message', ''))
+    return d
 
 
 def bot_get(path):
@@ -464,6 +496,158 @@ def _start():
 
 
 # ---------------------------------------------------------------------------
+# 傳訊息綁定（webhook）
+# ---------------------------------------------------------------------------
+
+_pool = ThreadPoolExecutor(4, thread_name_prefix='line-hook')
+
+
+def hook_url():
+    import school_site
+    return school_site.base_url().rstrip('/') + url_for('line.webhook')
+
+
+def make_code(learner_id, student_id):
+    """綁定碼：CODE_HOURS 小時有效、只能用一次；還有效的沿用同一組，重新整理頁面不會一直產生。"""
+    now = time.time()
+    with K.Tx() as c:
+        c.execute('DELETE FROM line_codes WHERE expires<?', (now,))
+        r = c.execute('SELECT code FROM line_codes WHERE learner_id IS ? AND student_id IS ? AND used_by IS NULL AND expires>?',
+                      (learner_id, student_id, now + 3600)).fetchone()
+        if r:
+            return r['code']
+        code = ''.join(secrets.choice(CODE_CHARS) for _i in range(8))
+        c.execute('INSERT INTO line_codes (code, learner_id, student_id, expires) VALUES (?,?,?,?)', (code, learner_id, student_id, now + CODE_HOURS * 3600))
+    return code
+
+
+def _message_page(name, learner_id, student_id):
+    """按一下就打開 LINE、訊息已經打好，學員按傳送就完成。"""
+    text = '驅勢綁定碼 ' + make_code(learner_id, student_id)
+    basic = _setting('line_basic')
+    url = 'https://line.me/R/oaMessage/' + urllib.parse.quote(basic, safe='') + '/?' + urllib.parse.quote(text, safe='')
+    return render_template('line_bind.html', name=name, msg=text, msg_url=url, basic=basic, oa=_setting('line_oa'))
+
+
+def _use_code(code, uid):
+    """學員傳來綁定碼：回傳要回覆的文字；None＝同一則重複送來，不用回。"""
+    try:
+        name = bot_get('/v2/bot/profile/' + uid).get('displayName', '')
+    except LineError:
+        name = ''
+    with K.Tx() as c:
+        r = c.execute('SELECT * FROM line_codes WHERE code=? AND expires>?', (code, time.time())).fetchone()
+        if r and r['used_by'] == uid:
+            return None
+        if not r or r['used_by']:
+            return '此綁定碼已使用過或已失效，請重新開啟綁定頁面，或洽櫃台協助。'
+        c.execute('UPDATE line_codes SET used_by=? WHERE code=?', (uid, code))
+        l = c.execute('SELECT * FROM learners WHERE id=?', (r['learner_id'],)).fetchone() if r['learner_id'] else None
+        bind(c, uid, name, learner_id=r['learner_id'], student_id=r['student_id'], source='傳訊息綁定', by='學生')
+    return f"LINE 綁定完成。\n{l['name'] + ' 同學，' if l else ''}之後的上課、扣課與停課通知會傳到此 LINE。請保持本帳號為好友，封鎖後將無法收到通知。"
+
+
+def _relay(url, raw, headers):
+    """轉給舊系統（檢查程式會換掉它）。回 HTTP 狀態碼，連不上是 0。"""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data=raw, headers=headers, method='POST'), timeout=15) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except (OSError, ValueError):
+        return 0
+
+
+def _forward(url, raw, headers):
+    code = _relay(url, raw, headers)
+    if code == 0 or code >= 500:
+        time.sleep(2)
+        code = _relay(url, raw, headers)
+    if not 200 <= code < 300:
+        K._['app'].logger.warning('LINE 訊息轉給舊系統失敗：%s', code or '連不上')
+
+
+def _handle(mine):
+    for token, uid, code in mine:
+        try:
+            text = _use_code(code, uid)
+            if text and token:
+                bot_send('POST', '/v2/bot/message/reply', dict(replyToken=token, messages=[dict(type='text', text=text)]))
+        except Exception as e:      # noqa: BLE001 一則出錯不影響其他則
+            K._['app'].logger.warning('LINE 傳訊息綁定出錯：%r', e)
+
+
+@pub.route('/line/webhook', methods=['POST'])
+def webhook():
+    if (request.content_length or 0) > 2_000_000:
+        abort(413)
+    raw, sign, secret = request.get_data(), request.headers.get('X-Line-Signature', ''), config()['bot_secret']
+    good = base64.b64encode(hmac.new(secret.encode(), raw, hashlib.sha256).digest()).decode()
+    if not secret or not hmac.compare_digest(good.encode(), sign.encode('utf-8', 'replace')):
+        abort(400)
+    try:
+        events = json.loads(raw).get('events') or []
+    except (ValueError, AttributeError):
+        abort(400)
+    mine, other = [], False
+    for e in events:
+        src, msg = e.get('source') or {}, e.get('message') or {}
+        m = CODE_RE.search(msg.get('text') or '') if e.get('type') == 'message' and msg.get('type') == 'text' and src.get('type') == 'user' else None
+        if m and UID.match(src.get('userId') or ''):
+            mine.append((e.get('replyToken'), src['userId'], m.group(1)))
+        else:
+            other = True
+    # LINE 要求盡快回應，處理與轉送都放到背景
+    if mine:
+        _pool.submit(_handle, mine)
+    url = _setting('line_forward')
+    if other and url:      # 內容與簽章原封不動，舊系統才驗得過
+        _pool.submit(_forward, url, raw, {'Content-Type': request.headers.get('Content-Type', 'application/json'), 'X-Line-Signature': sign,
+                                          'User-Agent': 'LineBotWebhook/2.0'})
+    return 'OK'
+
+
+def _save_settings(**kw):
+    with K.Tx() as c:
+        for k, v in kw.items():
+            c.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?,?)', (k, v))
+
+
+def hook_info():
+    """LINE 那邊目前設定的 webhook：(網址, 是否啟用)。"""
+    try:
+        d = bot_get('/v2/bot/channel/webhook/endpoint')
+    except LineError as e:
+        if e.code == 404:      # 沒設定過
+            return '', False
+        raise
+    return d.get('endpoint', ''), bool(d.get('active'))
+
+
+def hook_on():
+    """把官方帳號的 webhook 接到本站，原本的網址記下來繼續轉送。先請 LINE 測試連得到本站，失敗就不更動。"""
+    ours, (now, active) = hook_url(), hook_info()
+    d = bot_send('POST', '/v2/bot/channel/webhook/test', dict(endpoint=ours))
+    if not d.get('success'):
+        raise LineError(d.get('statusCode', 0), 'LINE 連不到本站：' + str(d.get('reason', '')))
+    b = bot_get('/v2/bot/info')
+    old = _setting('line_forward') if now == ours else now
+    _save_settings(line_forward=old, line_basic=b.get('basicId', ''), line_oa=b.get('displayName', ''))
+    if now != ours:
+        bot_send('PUT', '/v2/bot/channel/webhook/endpoint', dict(endpoint=ours))
+    _save_settings(line_hook='1')
+    return active
+
+
+def hook_off():
+    """還原成原本的網址。"""
+    old = _setting('line_forward')
+    if old and hook_info()[0] == hook_url():
+        bot_send('PUT', '/v2/bot/channel/webhook/endpoint', dict(endpoint=old))
+    _save_settings(line_hook='0')
+
+
+# ---------------------------------------------------------------------------
 # LINE 登入與綁定（LINE Login v2.1）
 # ---------------------------------------------------------------------------
 
@@ -528,15 +712,30 @@ def connect():
     import accounts
     st = accounts.current_student()
     if not st:
+        session['line_want'] = time.time()      # 登入後接著綁定（accounts.login 會帶回來）
+        flash('請先登入，登入後即可綁定 LINE。', 'warn')
         return redirect(url_for('accounts.login'))
-    return _go(dict(do='connect', sid=st.id))
+    session.pop('line_want', None)
+    if login_ready():
+        return _go(dict(do='connect', sid=st.id))
+    if not hook_ready() or st.status == 'demo':
+        abort(404)
+    l = K.learner_of_student(st)
+    return _message_page(st.display_name, l['id'] if l else None, st.id)
+
+
+def wants_connect():
+    """學生是從共用綁定連結來登入的：登入後帶回綁定頁。"""
+    return time.time() - session.pop('line_want', 0) < 1800 and can_bind()
 
 
 @pub.route('/line/bind/<token>', methods=['GET', 'POST'])
 def bind_page(token):
     l = read_bind_token(token)
-    if not l or not login_ready():
+    if not l or not can_bind():
         return _done('連結已失效', '此綁定連結已使用過或超過 7 天，請向櫃台索取新的連結。', ok=False), 410
+    if not login_ready():
+        return _message_page(l['name'], l['id'], l['student_id'])
     if request.method == 'POST':      # 按了才前往 LINE：通訊軟體自動預覽連結時不會用掉
         return _go(dict(do='bind', token=token))
     return render_template('line_bind.html', name=l['name'])
@@ -682,6 +881,20 @@ def line_page():
             save_config(cfg)
             admin.log_action('LINE：修改連線設定', '')
             flash('已儲存設定', 'ok')
+        elif act in ('hook_on', 'hook_off'):
+            if not bot_ready():
+                flash('請先填寫 Messaging API 的連線設定', 'warn')
+                return here
+            try:
+                if act == 'hook_on':
+                    active = hook_on()
+                    flash('已啟用傳訊息綁定' + ('' if active else '。官方帳號的 Webhook 目前為關閉，請至官方帳號後台「設定 › 回應設定」開啟'), 'ok' if active else 'warn')
+                else:
+                    hook_off()
+                    flash('已停用傳訊息綁定，Webhook 已還原為原本的網址', 'ok')
+                admin.log_action('LINE：' + ('啟用' if act == 'hook_on' else '停用') + '傳訊息綁定', '')
+            except LineError as e:
+                flash(f"未能完成，LINE 回應 {e.code or '無法連線'} {e.message}".strip(), 'warn')
         elif act == 'switch':
             kind = request.form.get('kind')
             if kind not in dict((k, 1) for k, _n, _d in KINDS):
@@ -712,12 +925,14 @@ def line_page():
         if not preview:
             return here
     cfg = config()
-    info = None
+    info = hook = None
     if own and bot_ready(cfg):
         try:
             b, qt, used = bot_get('/v2/bot/info'), bot_get('/v2/bot/message/quota'), bot_get('/v2/bot/message/quota/consumption')
             info = dict(name=b.get('displayName', ''), basic=b.get('basicId', ''), quota=qt.get('value') if qt.get('type') == 'limited' else None,
                         used=used.get('totalUsage', 0))
+            ep, active = hook_info()
+            hook = dict(ours=ep == hook_url(), active=active, forward=_setting('line_forward') if ep == hook_url() else ep)
         except LineError as e:
             info = dict(error=f"LINE 回應 {e.code or '無法連線'} {e.message}".strip())
     n = K.q1("SELECT COUNT(*) n FROM learners WHERE status='active' AND created_by<>?", (K.TEST_BY,))['n']
@@ -725,7 +940,8 @@ def line_page():
                   "WHERE l.status='active'")['n']
     box = [r for r in K.q('SELECT o.*, l.name, l.branch FROM line_outbox o JOIN learners l ON l.id=o.learner_id ORDER BY o.id DESC LIMIT 100') if K.branch_ok(r['branch'])]
     return render_template('classes/line.html', own=own, cfg=cfg, info=info, kinds=[(k, nm, d, switch(k)) for k, nm, d in KINDS], n=n, linked=linked,
-                           box=box, kind_names=KIND_NAMES, status=STATUS, preview=preview, callback=_callback(), login_url=_callback().replace('/line/callback', '/line/login'), bot_ready=bot_ready(cfg), login_ready=login_ready(cfg))
+                           box=box, kind_names=KIND_NAMES, status=STATUS, preview=preview, callback=_callback(), login_url=_callback().replace('/line/callback', '/line/login'), bot_ready=bot_ready(cfg), login_ready=login_ready(cfg),
+                           hook=hook, hook_ready=hook_ready(cfg), connect_url=_callback().replace('/line/callback', '/line/connect'))
 
 
 @K.bp.route('/admin/classes/learner/<int:lid>/line', methods=['POST'], endpoint='line_learner')
@@ -747,7 +963,7 @@ def line_learner(lid):
 
 def learner_card(l):
     """學員頁的 LINE 卡片。"""
-    return dict(links=links_of(l['id']), url=bind_url(l['id']) if login_ready() else '', ready=bot_ready())
+    return dict(links=links_of(l['id']), url=bind_url(l['id']) if can_bind() else '', ready=bot_ready())
 
 
 def init_db():
@@ -764,5 +980,5 @@ def register(app):
     app.before_request(_start)
     app.jinja_env.globals['line_card'] = learner_card
     app.jinja_env.globals['line_login_on'] = login_on
-    app.jinja_env.globals['line_can_bind'] = login_ready
+    app.jinja_env.globals['line_can_bind'] = can_bind
     app.jinja_env.globals['line_links_of'] = links_of
