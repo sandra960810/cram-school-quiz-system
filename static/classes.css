@@ -389,7 +389,13 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 2px; padding: 8px 6px; border-bottom: 2px solid var(--ink); }
 .cx-group b { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; }
 .cx-group b svg { width: 18px; height: 18px; color: var(--accent); }
-.cx-group .gall { margin-left: auto; font-size: 14px; }
+.cx-gtools { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 14px; }
+.cx-gtools.top { margin: 0 0 6px; }
+.cx-gtools .cx-check { flex: none; }
+.cx-gq { flex: 0 1 220px; min-width: 0; }
+.cx-roll li[hidden], .cx-gnone[hidden] { display: none; }
+.cx-gnone { padding: 6px 4px 10px; }
+@media (max-width: 640px) { .cx-gtools { flex: 1 1 100%; margin-left: 0; } .cx-gq { flex: 1 1 0; } }
 .cx-msel { font-size: 13px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); background: #fff; max-width: 150px; }
 @media (max-width: 640px) { .cx-msel { font-size: 16px; } }
 

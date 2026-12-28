@@ -5,6 +5,7 @@
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
 {% block body %}
 {% set ro = staff_readonly() %}
+{% macro finder(g) %}<label class="cx-rf-q cx-gq">{{ icon('search') }}<input type="search" class="grp-q" data-g="{{ g }}" placeholder="姓名或學號" aria-label="搜尋名單：姓名或學號" autocomplete="off"></label>{% endmacro %}
 <div class="cx">
     <a class="cs-back" href="{{ url_for('cls.home', day=day.isoformat()) }}">‹ 回點名總覽</a>
     <div class="cx-head">
@@ -45,7 +46,11 @@
         <h2>{{ icon('users') }} 點名單 <span class="r cx-muted">{{ rows|selectattr('att')|list|length }} / {{ rows|length }} 人已報到</span></h2>
         {% if rows %}
         {% set can = rows|rejectattr('att')|selectattr('ok')|list %}
-        {% if can and not ro and not sus %}<label class="cx-check" style="margin-bottom:6px"><input type="checkbox" id="all"> 全選尚未報到的學員</label>{% endif %}
+        {% set pick_all = can and not ro and not sus %}
+        {% if pick_all or (not hybrid and rows|length > 1) %}
+        <div class="cx-gtools top">{% if not hybrid and rows|length > 1 %}{{ finder(1) }}{% endif %}
+            {% if pick_all %}<label class="cx-check"><input type="checkbox" id="all"> 全選尚未報到的學員</label>{% endif %}</div>
+        {% endif %}
         {% if hybrid %}
         <div class="cx-modes">{% for gm, grows in groups %}
             <a href="#g-{{ loop.index }}" class="cx-mode"><b>{{ gm }}</b><span>{{ grows|selectattr('att')|list|length }} / {{ grows|length }}</span></a>{% endfor %}</div>
@@ -56,14 +61,15 @@
         {% set gcan = grows|rejectattr('att')|selectattr('ok')|list %}
         <div class="cx-group" id="g-{{ loop.index }}"><b>{{ icon('monitor' if gm == '線上' else 'building') }} {{ gm }}</b>
             <span class="cx-muted">{{ grows|selectattr('att')|list|length }} / {{ grows|length }} 人已報到</span>
-            {% if gcan and not ro and not sus %}<label class="cx-check gall"><input type="checkbox" class="grp-all" data-g="{{ loop.index }}"> 全選本組</label>{% endif %}
+            <div class="cx-gtools">{% if grows|length > 1 %}{{ finder(loop.index) }}{% endif %}
+                {% if gcan and not ro and not sus %}<label class="cx-check"><input type="checkbox" class="grp-all" data-g="{{ loop.index }}"> 全選本組</label>{% endif %}</div>
         </div>
         {% endif %}
         {% if grows %}
         <ul class="cx-roll" data-g="{{ loop.index }}">
             {% for r in grows %}
             {% set cloud = r.att and r.att.mode == '雲端補課' %}
-            <li class="{{ 'cloud' if cloud else ('done' if r.att else ('absent' if r.absent else ('bad' if not r.ok))) }}">
+            <li class="{{ 'cloud' if cloud else ('done' if r.att else ('absent' if r.absent else ('bad' if not r.ok))) }}" data-q="{{ r.learner.name }} {{ r.learner.student_no or '' }}">
                 <label class="pick">
                     {% if r.att %}<span style="width:24px;text-align:center;color:var(--ok)">✓</span>
                     {% else %}<input type="checkbox" name="lid" value="{{ r.learner.id }}" {{ 'disabled' if not r.ok or ro or sus }}>{% endif %}
@@ -87,6 +93,7 @@
             </li>
             {% endfor %}
         </ul>
+        <p class="cx-muted cx-gnone" data-g="{{ loop.index }}" hidden>名單中沒有符合的學員。</p>
         {% else %}<p class="cx-muted" style="padding:6px 4px 10px">本組尚無學員。</p>{% endif %}
         {% endfor %}
         <input type="hidden" name="action" value="checkin">
@@ -169,24 +176,45 @@
 {% endblock %}
 {% block scripts %}<script>
 (function () {
-    var f = document.getElementById('rollform'), all = document.getElementById('all'), cnt = document.getElementById('cnt'), go = document.getElementById('go');
-    if (!f || !go) return;
-    function boxes() { return [].slice.call(f.querySelectorAll('input[name=lid]:not([disabled])')); }
-    function upd() { var n = boxes().filter(function (b) { return b.checked; }).length; cnt.textContent = n ? '已勾選 ' + n + ' 位' : '尚未勾選'; go.disabled = !n; var ga = document.getElementById('go-absent'); if (ga) ga.disabled = !n; }
+    var f = document.getElementById('rollform'); if (!f) return;
+    var all = document.getElementById('all'), cnt = document.getElementById('cnt'), go = document.getElementById('go'), ga = document.getElementById('go-absent');
+    var BOX = 'input[name=lid]:not([disabled])';
+    function arr(x) { return [].slice.call(x); }
+    function boxes(root) { return arr((root || f).querySelectorAll(BOX)); }
+    function shown(root) { return boxes(root).filter(function (b) { return !b.closest('li').hidden; }); }   // 全選只算畫面上看得到的
+    function list(g) { return f.querySelector('ul.cx-roll[data-g="' + g + '"]'); }
+    function full(bs) { return bs.length > 0 && bs.every(function (b) { return b.checked; }); }
+    function upd() {
+        if (all) all.checked = full(shown());
+        arr(f.querySelectorAll('.grp-all')).forEach(function (a) { a.checked = full(shown(list(a.dataset.g))); });
+        if (!go) return;
+        var on = boxes().filter(function (b) { return b.checked; }), n = on.length;
+        var off = on.filter(function (b) { return b.closest('li').hidden; }).length;
+        cnt.textContent = n ? '已勾選 ' + n + ' 位' + (off ? '（含搜尋結果以外 ' + off + ' 位）' : '') : '尚未勾選';
+        go.disabled = !n; if (ga) ga.disabled = !n;
+    }
     f.addEventListener('change', function (e) {
-        if (e.target === all) boxes().forEach(function (b) { b.checked = all.checked; });
-        if (e.target.classList && e.target.classList.contains('grp-all')) {
-            var ul = f.querySelector('ul.cx-roll[data-g="' + e.target.dataset.g + '"]');
-            if (ul) [].slice.call(ul.querySelectorAll('input[name=lid]:not([disabled])')).forEach(function (b) { b.checked = e.target.checked; });
+        var t = e.target;
+        if (t === all) shown().forEach(function (b) { b.checked = all.checked; });
+        else if (t.classList.contains('grp-all')) shown(list(t.dataset.g)).forEach(function (b) { b.checked = t.checked; });
+        else if (t.classList.contains('cx-msel')) {     // 改了本堂上課方式就順便勾選這位學員
+            var box = t.closest('li').querySelector(BOX); if (box) box.checked = true;
         }
         upd();
     });
-    // 改了本堂上課方式就順便勾選這位學員
-    f.addEventListener('change', function (e) {
-        if (e.target.classList && e.target.classList.contains('cx-msel')) {
-            var box = e.target.closest('li').querySelector('input[name=lid]:not([disabled])');
-            if (box) { box.checked = true; upd(); }
-        }
+    // 名單搜尋：只藏起不符合的列，已勾選的照樣保留
+    function norm(x) { return x.normalize('NFKC').toLowerCase().replace(/\s+/g, ''); }
+    function find(q) {
+        var v = norm(q.value), n = 0;
+        arr(list(q.dataset.g).children).forEach(function (li) { li.hidden = norm(li.dataset.q).indexOf(v) < 0; if (!li.hidden) n++; });
+        f.querySelector('.cx-gnone[data-g="' + q.dataset.g + '"]').hidden = n > 0;
+        upd();
+    }
+    arr(f.querySelectorAll('.grp-q')).forEach(function (q) {
+        q.addEventListener('input', function (e) { if (!e.isComposing) find(q); });      // 注音還沒選字時先不篩
+        q.addEventListener('compositionend', function () { find(q); });
+        q.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });      // Enter 不能送出報到
+        if (q.value) find(q);
     });
     upd();
 })();
