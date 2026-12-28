@@ -420,7 +420,7 @@
         if (r.tail) found.push({a: dur - r.tail, b: dur, name: '結尾'});
         found.sort(function (a, b) { return a.a - b.a; });
         var more = r.short.length ? '另有 ' + r.short.length + ' 處較短的空白未剪，請在下方確認是否需要剪。' : '';
-        if (!r.cuts.length) { tell(more ? '沒有找到開頭、結尾或超過 ' + gapSel.value / 60 + ' 分鐘的空白。' + more : '沒有找到需要剪掉的空白。'); draw(); return; }
+        if (!r.cuts.length) { tell(more ? '沒有找到開頭、結尾或超過 ' + gapSel.selectedOptions[0].text + '的空白。' + more : '沒有找到需要剪掉的空白。'); draw(); return; }
         play(false); save();
         var pts = [0, dur];
         r.cuts.forEach(function (c) { c.forEach(function (x) { if (pts.indexOf(x) < 0) pts.push(x); }); });
@@ -468,7 +468,8 @@
         var out = [];
         S.forEach(function (x, i) { if (x.keep) out.push({s: B[i], e: B[i + 1], title: x.title}); });
         if (form.mode.value === 'many' && out.length < 2) { e.preventDefault(); say('要分成多個單元，請先切開並保留兩段以上。'); msg.scrollIntoView({block: 'center'}); return; }
-        if (out.length > Number(root.dataset.max)) { e.preventDefault(); say('一次最多 ' + root.dataset.max + ' 段。'); msg.scrollIntoView({block: 'center'}); return; }
+        var most = Number(form.mode.value === 'many' ? root.dataset.max : root.dataset.keep);
+        if (out.length > most) { e.preventDefault(); say('一次最多 ' + most + ' 段。'); msg.scrollIntoView({block: 'center'}); return; }
         form.segs.value = JSON.stringify(out); form.dur.value = dur; dirty = false; lock(true);
         form.publish.value = e.submitter && e.submitter.dataset.publish || '';
     });

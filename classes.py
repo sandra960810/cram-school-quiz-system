@@ -5331,7 +5331,8 @@ def fmt_tc(sec):
     return (f'{sec // 3600}:{sec % 3600 // 60:02d}' if sec >= 3600 else f'{sec // 60}') + f':{sec % 60:02d}'
 
 
-CUT_MAX_SEGS = 60
+CUT_MAX_SEGS = 60        # 每段各存成一個單元時最多幾段
+CUT_MAX_KEEP = 300       # 存成一個單元時最多保留幾段（找 30 秒的空白時，一支長影片會剪出很多段）
 
 
 def cuts_of(v):
@@ -6426,13 +6427,13 @@ def cloud_cut(vid):
         return redirect(url_for('cls.cloud_admin', series=v['series_id'] or ''))
     if request.method == 'GET':
         return render_template('classes/cloud_cut.html', v=v, cuts=cuts_of(v), yt=youtube_id(v['url']) if v['kind'] == 'link' else '',
-                               max_segs=CUT_MAX_SEGS, tc=fmt_tc)
+                               max_segs=CUT_MAX_SEGS, max_keep=CUT_MAX_KEEP, tc=fmt_tc)
     try:
         dur = int(request.form.get('dur', ''))
         segs = [(int(x['s']), int(x['e']), str(x.get('title') or '').strip()[:100]) for x in json.loads(request.form.get('segs', ''))]
     except (ValueError, TypeError, KeyError, AttributeError):
         abort(400)
-    if (not 0 < dur <= 86400 or not 1 <= len(segs) <= CUT_MAX_SEGS or any(not 0 <= s < e <= dur for s, e, _t in segs)
+    if (not 0 < dur <= 86400 or not 1 <= len(segs) <= (CUT_MAX_SEGS if request.form.get('mode') == 'many' else CUT_MAX_KEEP) or any(not 0 <= s < e <= dur for s, e, _t in segs)
             or any(b[0] < a[1] for a, b in zip(segs, segs[1:]))):
         flash('剪輯內容有誤，請確認每一段的開始與結束時間', 'warn')
         return redirect(url_for('cls.cloud_cut', vid=vid))
