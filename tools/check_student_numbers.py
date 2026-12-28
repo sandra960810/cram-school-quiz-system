@@ -92,6 +92,7 @@ print('編號')
 h = add(amy, '中壢', '測試甲', course='kor', hours='189小時', pay_m=['momo', '現金', '現金'], pay_a=['36,100', '313', ''], specialist='amy')
 check(last()['no'] == 'D21311512031', f"中壢接在已編到的 030 後面：{last()['no']}")
 check('D21311512031 測試甲 kor 189小時 momo 36100 現金313' in h, '複製的那一行格式照使用者的例子')
+check('建立新的協議書' in h and re.search(r'<option value="%d"[^>]* selected>測試甲' % last()['id'], h), '新增後自動進入協議書建立表單，學員已選好')
 got = []
 for cp in ('台北', '桃園', '新竹', '南崁'):
     add(amy, cp, '測試' + cp)
@@ -141,10 +142,22 @@ check(classes.q1('SELECT status FROM student_numbers WHERE id=?', (v['id'],))['s
 print('帶入協議書')
 r1 = rows()[0]
 h = amy.get(f"/admin/classes/agreements?reg={r1['id']}").get_data(as_text=True)
-check('學號 C21311512031' in h and 'value="測試乙"' in h and re.search(r'<option selected>' + BR['桃園'], h), '建立協議書時姓名、校區、學號已帶入')
+check(re.search(r'selected>測試乙　C21311512031', h) and 'value="測試乙"' in h and re.search(r'<option selected>' + BR['桃園'], h), '建立協議書時姓名、校區、學號已帶入')
 t = classes.q1('SELECT id FROM agr_templates')
-aid = int(amy.post('/admin/classes/agreements', data=dict(csrf='tok', template=t['id'], branch=r1['branch'], name=r1['name'], reg=r1['id'])).location.rsplit('/', 1)[1])
+aid = int(amy.post('/admin/classes/agreements', data=dict(csrf='tok', template=t['id'], branch=r1['branch'], name='別人', reg=r1['id'])).location.rsplit('/', 1)[1])
 a = classes.q1('SELECT * FROM agreements WHERE id=?', (aid,))
+check(a['name'] == '測試乙', '選了學員時姓名以學號那一筆為準')
+A = '/admin/classes/agreements'
+h = amy.get(A).get_data(as_text=True)
+check('C21311512031</option>' not in h and '測試台北　A21311512032' in h, '選擇學員只列還沒有協議書的學號')
+m = classes.q1('SELECT COUNT(*) n FROM agreements')['n']
+amy.post(A, data=dict(csrf='tok', template=t['id'], branch=r1['branch'], name='x', reg=r1['id']))
+check(classes.q1('SELECT COUNT(*) n FROM agreements')['n'] == m, '同一個學號不會重複建立協議書')
+h = hsin.get(A).get_data(as_text=True)
+check('測試新竹　' in h and '測試台北　' not in h, '選擇學員只列自己校區的')
+other = next(r for r in rows() if r['name'] == '測試台北')
+hsin.post(A, data=dict(csrf='tok', template=t['id'], branch=BR['新竹'], name='x', reg=other['id']))
+check(classes.q1('SELECT COUNT(*) n FROM agreements')['n'] == m, '不能用別校區的學號建立')
 check(ag._basic(a)['student_no'] == 'C21311512031' and rows()[0]['agr_id'] == aid, '學號寫進協議書，並連回這一筆')
 check(f'/admin/classes/agreements/{aid}"' in amy.get(P).get_data(as_text=True), '清單可以打開那份協議書')
 check('無法變更校區' in ed(rows()[0], branch=BR['台北']) and rows()[0]['no'] == 'C21311512031', '已帶入協議書後不能改校區')

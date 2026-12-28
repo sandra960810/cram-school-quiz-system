@@ -5,7 +5,7 @@
 - 全區共用同一組流水號（A…029 之後是 D…030，不分校區），每個月從 001 重新開始
 - 下一號＝這裡登記過的、學員與 AI學習系統帳號裡已經有的同月份學號，取最大的 +1（單獨跳太遠的當成打錯，不跟著跳）；第幾位也可以自己填（例如 LINE 上已先編到更後面）
 - 作廢的號碼保留不再發給別人，可以復原
-- 登記後可直接「建立協議書」，姓名、校區、學號自動帶入；學生簽署後學號跟著進學員資料（agreements.py 原本的流程）
+- 登記後自動進入線上協議書的建立表單，那位學生已選好；表單也可以從「選擇學員」挑其他尚未建立協議書的學號，姓名、校區、學號自動帶入；學生簽署後學號跟著進學員資料（agreements.py 原本的流程）
 資料表 student_numbers 在 instance/classes.db（不進 git）。看得到哪些校區和線上協議書同一套規則（agreements.my_campuses）。
 """
 import json
@@ -92,6 +92,12 @@ def get(rid):
     """看得到的一筆，沒有回 None。"""
     r = q1('SELECT * FROM student_numbers WHERE id=?', (rid or 0,))
     return r if r and agr.branch_ok(r['branch']) else None
+
+
+def pickable():
+    """協議書「選擇學員」的清單：看得到的、沒作廢、還沒有協議書的學號（協議書刪除後會再出現），新的在前。"""
+    return [dict(r, line=line_of(r)) for r in q("SELECT * FROM student_numbers WHERE status='ok' AND COALESCE(agr_id, 0) NOT IN "
+                                               "(SELECT id FROM agreements WHERE COALESCE(deleted_at,'')='') ORDER BY ym DESC, seq DESC") if agr.branch_ok(r['branch'])]
 
 
 def months():
@@ -193,8 +199,10 @@ def student_numbers():
             else:
                 err, new = _edit(r, v), r['id']
         if not err:
-            if act == 'edit':
-                flash('已儲存', 'ok')
+            if act == 'add':      # 2026-12-28 使用者要求「建立學員編號會自動連到合約書」
+                flash(f"已新增學號 {get(new)['no']}，請接著建立協議書", 'ok')
+                return redirect(url_for('cls.agreements', reg=new) + '#new')
+            flash('已儲存', 'ok')
             return redirect(url_for('cls.student_numbers', month=get(new)['ym'], new=new))
         flash(err, 'warn')
         # 填錯時保留剛剛填的內容
