@@ -138,6 +138,14 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_leave_clause_v1', '1')")
+        # 2026-12-28 使用者要求課程科目內容下面加一列「雲端課」：範本與尚未簽署的一起加
+        if not c.execute("SELECT 1 FROM settings WHERE key='agr_cloud_row_v1'").fetchone():
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_cloud_row(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_cloud_row_v1', '1')")
         # 2026-12-26 使用者要求立約書人的「連絡電話要自動帶入」：較早建立的範本與協議書那一格還沒有和手機連動，補上；空白的帶入已填的手機
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_party_phone_v1'").fetchone():
             for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
@@ -924,7 +932,7 @@ def with_total(body):
 
 
 # 勾選框和後面的短文字不拆成兩行（「☐／N2」「模／擬考」；填寫、簽署、列印都一樣）
-_NOWRAP = re.compile(r'(<input type="checkbox"[^>]*>|<span class="vc">[☑☐]</span>)([^<>\s　、，。；：（）()]{1,14})')
+_NOWRAP = re.compile(r'(<input type="checkbox"[^>]*>|<span class="vc">[☑☐☒]</span>)([^<>\s　、，。；：（）()]{1,14})')
 
 
 def _ai_span(aid):
@@ -1115,6 +1123,17 @@ def ai_checked(body, v, opt=None):
     return out
 
 
+def with_cloud_row(body):
+    """「課程科目內容／課程名稱」那一列下面加「雲端課」（2026-12-28 使用者要求「在這格的下面加入雲端課，這個雲端課是不可以拿去上實體的雲端課」）。
+    已經有的、沒有這張表的（新竹版）不動。"""
+    body = body or ''
+    if f'data-label="{ap.CLOUD_CNT}"' in body:
+        return body
+    row = _expand(f'<tr><th class="n">雲端課</th><td colspan="3">共[[o:text:{ap.CLOUD_CNT}:3:]]堂（僅限觀看雲端課程，不可用於實體課程）</td></tr>')
+    new = re.sub(r'<tr>(?:(?!</tr>).)*data-label="課程科目內容／課程名稱"(?:(?!</tr>).)*</tr>', lambda m: m.group(0) + row, body, count=1, flags=re.S)
+    return clean(new) if new != body else body
+
+
 def with_gift_hours(body):
     """贈送課程「(＿小時)」的空格換成固定的 1.5。"""
     return re.sub(r'<span[^>]*data-label="贈送課程小時"[^>]*></span>', GIFT_HOURS, body or '')
@@ -1286,11 +1305,29 @@ def loan_box(body, crossed):
     return _LOAN.sub(lambda m: f'<div class="loan{" xo" if crossed else ""}">{m.group(0)}</div>', body or '', count=1)
 
 
-def render(body, data, mode, live=False):
+def no_leave(a, body, v):
+    """約定事項「請假 7天至30天／7天至90天」要不要打叉：堂數制不用請假，兩格自動打叉、不能勾
+    （2026-12-28 使用者要求「協議書如果是堂數制的學生這兩格都叉叉」）；時間制、密集班照舊由櫃台勾。"""
+    fs = fields_of(body)
+    if not any(f['label'] in LEAVE_TERMS for f in fs):
+        return False
+    p = a['plan_id'] and q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))
+    return ap.by_lessons(fs, v, p or None, _load(a['plan_opt']))
+
+
+def render_of(a, data, mode):
+    """一份協議書的畫面：尚未簽署的，畫叉的地方依現在填的內容。"""
+    live = a['status'] == 'open'
+    return render(a['body'], data, mode, live, live and no_leave(a, a['body'], data.get('v', {})))
+
+
+def render(body, data, mode, live=False, leave_x=False):
     """內文換成畫面。mode：view 唯讀／列印、fill 工作人員填寫、sign 學生填寫。
-    live＝尚未簽署：貸款那一段要不要畫叉依現在填的內容；已簽署的照簽署當時記下的（data['x']，以前簽的沒有記＝不畫）。"""
+    live＝尚未簽署：貸款那一段要不要畫叉依現在填的內容；已簽署的照簽署當時記下的（data['x']，以前簽的沒有記＝不畫）。
+    leave_x＝請假天數那兩格打叉，已簽署的同樣看簽署當時記下的 data['lx']。"""
     vals, signs = data.get('v', {}), data.get('s', {})
     body = loan_box(body, no_instal(body, vals) if live else bool(data.get('x')))
+    leave_x = leave_x if live else bool(data.get('lx'))
     if mode != 'fill':      # 學生簽署、查看、列印：AI學習系統只列有勾的科目（都沒勾＝整張表照印）
         on = {f['label'] for f in fields_of(body) if f['t'] == 'check' and f['label'].startswith(ap.AI_LABEL) and vals.get(f['id'])}
         if on:
@@ -1314,6 +1351,8 @@ def render(body, data, mode, live=False):
         edit = mode == 'fill' or (mode == 'sign' and f['who'] == 's')
         if not edit:
             if t == 'check':
+                if leave_x and f['label'] in LEAVE_TERMS:
+                    return '<span class="vc">☒</span>'
                 return '<span class="vc">☑</span>' if v else '<span class="vc">☐</span>'
             if t == 'date':
                 return f'<span class="vd">{e(roc(v))}</span>' if roc(v) else '<span class="vd blank">　　年　　月　　日</span>'
@@ -1323,7 +1362,10 @@ def render(body, data, mode, live=False):
         at = (f'data-f="{e(f["id"])}" data-t="{t}" data-req="{e(f["req"])}" data-key="{e(f["key"])}" data-label="{e(f["label"])}" '
               f'aria-label="{e(f["label"])}" title="{e(f["label"])}" class="fi {f["who"]}{" need" if f["req"] else ""}{" kid" if f["req"] == "minor" else ""}"')
         if t == 'check':
-            return f'<input type="checkbox" {at}{" checked" if v else ""}>'
+            box = f'<input type="checkbox" {at}{" checked" if v else ""}>'
+            if f['label'] in LEAVE_TERMS:      # 堂數制顯示打叉、不能勾；改了堂數後由 agreement.js 即時切換
+                return f'<span class="lvx{" xo" if leave_x else ""}" title="堂數制無須請假，自動打叉"><span class="vc">☒</span>{box}</span>'
+            return box
         if t == 'date':
             return f'<input type="date" {at} value="{e(v)}">'
         if t == 'area':
@@ -2002,7 +2044,7 @@ def _copy(a):
                 v[f['id']] = known[f['key']]
         elif f['who'] == 'o' and f['t'] not in ('sign', 'signdate') and f['label'] not in COPY_SKIP and old.get(f['id']):
             v[f['id']] = old[f['id']]
-    body, v = split_jlpt_words(with_leave_clause(a['body']), v)
+    body, v = split_jlpt_words(with_cloud_row(with_leave_clause(a['body'])), v)
     with Tx() as c:
         aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, data, created_at, created_by, plan_id, plan_opt, ai_opt) '
                         'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), a['title'], body, a['branch'], name, phone, email,
@@ -2047,6 +2089,7 @@ def agreement(aid):
                         d.get('v', {}).pop(f['id'], None)
                 d['s'] = {}
                 d.pop('x', None)
+                d.pop('lx', None)
                 c.execute("UPDATE agreements SET status='open', data=?, rev=rev+1, signed_at='', sign_ip='', sign_ua='', digest='', seen_at='', edited_at='', edited_by='' WHERE id=?", (pack(d), aid))
                 msg = '已退回重簽，請將同一個連結再傳給學生（原簽署版本已留存於「已作廢」）'
             elif act == 'email' and a['status'] == 'open':      # 登入帳號：櫃台先填好，學生就只要簽名和填手機
@@ -2091,7 +2134,7 @@ def agreement(aid):
     st['cards'] = [x for x in cls.cards_of(l['id'], include_inactive=True) if x['id'] in st['rec'].get('cards', [])] if l and st['rec'].get('lid') == l['id'] else []
     return _nostore(render_template('classes/agreement.html', a=a, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
                                     ai=ai_state(a), share=SHARE_NOTE, plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
-                                    doc=Markup(a['body']) if mode == 'edit' else render(a['body'], data, mode, live=a['status'] == 'open')))
+                                    doc=Markup(a['body']) if mode == 'edit' else render_of(a, data, mode)))
 
 
 def _flash_record(got):
@@ -2269,7 +2312,7 @@ def agreement_save(aid):
             log_err(aid)
         c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), aid))
     admin.log_action('協議書：' + ('修改內文' if 'body' in raw else '填寫'), f"{a['name']}：{a['title']}")
-    return jsonify(ok=True, rev=a['rev'] + 1, **(dict(set=moved, msg='已儲存，補課期間與各期課程期間已依新的期間重新帶入，可再修改') if moved else {}))
+    return jsonify(ok=True, rev=a['rev'] + 1, leave_x=no_leave(a, body, data['v']), **(dict(set=moved, msg='已儲存，補課期間與各期課程期間已依新的期間重新帶入，可再修改') if moved else {}))
 
 
 def _follow_makeup(c, a, body, was, v):
@@ -2330,7 +2373,7 @@ def agreement_print(aid):
 
 
 def _print_page(a, back, orig=''):
-    return _nostore(render_template('classes/agreement_print.html', a=a, back=back, orig=orig, status=STATUS, doc=render(a['body'], data_of(a), 'view', live=a['status'] == 'open')))
+    return _nostore(render_template('classes/agreement_print.html', a=a, back=back, orig=orig, status=STATUS, doc=render_of(a, data_of(a), 'view')))
 
 
 def campus_names():
@@ -2543,7 +2586,7 @@ def _sign_page(a, mine, error=''):
     return _nostore(render_template('agreement_sign.html', a=a, mine=mine, visible=student_visible(), share=SHARE_NOTE, acct=acct, login=_mask(st.email) if st and norm(st.email) != norm(a['email']) else '', error=error,
                                     here=bool(st and accounts.current_student() is st), csrf=accounts._csrf() if acct == 'set' else '',
                                     names='、'.join(n for k, n in ap.AI_EXAMS if k in ai_want(a)) if acct else '',
-                                    doc=render(a['body'], data, 'sign', live=True) if a['status'] == 'open' else ''))
+                                    doc=render_of(a, data, 'sign') if a['status'] == 'open' else ''))
 
 
 @pub.route('/agreement/<token>/account', methods=['POST'])
@@ -2610,6 +2653,11 @@ def _submit(a):
                 v[f['id']] = today().isoformat()
         key = lambda k: next((v[f['id']] for f in fs if f['key'] == k and f['who'] == 's' and v.get(f['id'])), '')
         data['x'] = int(no_instal(a['body'], v))      # 簽署當時貸款那一段有沒有畫叉
+        if no_leave(a, a['body'], v):      # 堂數制：請假那兩格打叉，之前勾過的不留
+            data['lx'] = 1
+            for f in fs:
+                if f['label'] in LEAVE_TERMS:
+                    v.pop(f['id'], None)
         blob = json.dumps(data, ensure_ascii=False, sort_keys=True)
         c.execute("UPDATE agreements SET status='signed', data=?, minor=?, name=?, phone=?, email=?, signed_at=?, sign_ip=?, sign_ua=?, digest=?, seen_at='' WHERE id=?",
                   (pack(data), int(minor), (key('name') or a['name'])[:50], (key('phone') or a['phone'])[:30], email, now_str(), admin.client_ip(),

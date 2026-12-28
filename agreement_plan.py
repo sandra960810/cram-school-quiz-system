@@ -21,6 +21,9 @@ cnt = lambda k: f"{k} {'次數' if k == SPEAK_ROW else '共幾堂'}"
 ROW = re.compile(r'^(.+?)\s*共幾堂$')      # 課程表每一列的欄位名稱：「日文N5 共幾堂」「日文N5 權限」「日文N5 月數」
 
 
+CLOUD_CNT = '雲端課堂數'      # 課程科目內容下面那一列：只能看雲端課程的堂數，不能上實體（方案卡的 gift_cloud）
+
+
 def num(x):
     m = re.fullmatch(r'\s*(\d{1,3})\s*堂?\s*', str(x or ''))
     return int(m.group(1)) if m else None
@@ -70,7 +73,7 @@ def terms(fs, v, opt=None):
         start, open_day = min(x['start'] for x in langs.values()), ''
         end = max(x['end'] for x in langs.values()) if all(x['end'] for x in langs.values()) else ''
     return dict(start=start, end=end, open=open_day, lessons=lessons, **(dict(langs=langs) if langs else {}),
-                gift=num(by.get('贈送課程堂數')) or 0, gift_for=gift_for, gift_cloud='雲端' in gift_for,
+                gift=num(by.get('贈送課程堂數')) or 0, gift_for=gift_for, gift_cloud='雲端' in gift_for, cloud=num(by.get(CLOUD_CNT)) or 0,
                 makeup={k: d for k, d in ((k, iso(cls.pdate(by.get(k + '補課結束日')))) for k in MK_KEYS) if d})
 
 
@@ -119,6 +122,21 @@ def plan_langs():
 
 def row_lang(k):
     return cls.SPEAKING_GRP if k == SPEAK_ROW else k[:2] if k[:2] in LANGS else '英文'
+
+
+def by_lessons(fs, v, plan=None, opt=None):
+    """這份協議書是不是堂數制（不用請假）：每個語言都限堂數。協議書上寫的堂數優先（班別不限、櫃台改填堂數的算堂數制）。
+    名稱有「密集」的不算（約定事項寫時間制或密集班可以請假）；雙修只要有一個語言不限堂數就不算；看不出來的回 False。"""
+    if '密集' in (plan['name'] if plan else course_text(fs, v)):
+        return False
+    lessons = {g for g, n in terms(fs, v, opt)['lessons'].items() if n}
+    if not plan:      # 沒選班別：有寫堂數、沒有哪一列寫不限
+        return bool(lessons) and not any(ROW.match(f['label']) and '不限' in str(v.get(f['id']) or '') for f in fs)
+    free = {}
+    for s in cls.q("SELECT ps.quota, s.grp FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id WHERE ps.plan_id=? AND s.name NOT LIKE '%發音%'", (plan['id'],)):
+        if s['grp'] in (*LANGS, cls.SPEAKING_GRP):
+            free[s['grp']] = free.get(s['grp'], True) and s['quota'] is None
+    return bool(free) and not any(x and g not in lessons for g, x in free.items())
 
 
 def plan_lang(plan_id):
@@ -446,16 +464,23 @@ def apply(c, lid, ids, t, by, old=None):
                 moved[lang[x['id']]] = f"{s} ～ {e or '照原方案'}"
         if moved:
             done.append('期間 ' + ('、'.join(f'{g} {d}' for g, d in moved.items()) if t.get('langs') else next(iter(moved.values()))))
-    if changed('gift') or changed('gift_for'):
+    if changed('gift') or changed('gift_for') or old is None or (old.get('cloud') or 0) != t['cloud']:
         want = lang_of(t['gift_for'])
         to = cards[0] if t['gift_cloud'] or not want else next((x for x in cards if lang[x['id']] == want), None)
         if t['gift'] and not to:
             warn.append(f"贈送課程「{t['gift_for']}」{t['gift']} 堂不在此方案的科目內，請另外加入贈課方案")
-        elif t['gift'] or old:
+        if t['cloud'] or (t['gift'] and to) or (old and not t['gift']):
+            gift = t['gift'] if to else 0
+            cloud = t['cloud'] + (gift if t['gift_cloud'] else 0)      # 雲端課＝只有看雲端課程能扣，報到（實體、線上）用不到
             c.execute(f"UPDATE cards SET gift=0, gift_cloud=0 WHERE id IN ({','.join('?' * len(cards))})", [x['id'] for x in cards])
-            if t['gift']:
-                c.execute(f"UPDATE cards SET {'gift_cloud' if t['gift_cloud'] else 'gift'}=? WHERE id=?", (t['gift'], to['id']))
-            done.append(('贈送雲端課' if t['gift_cloud'] else '贈課') + f" {t['gift']} 堂")
+            if gift and not t['gift_cloud']:
+                c.execute('UPDATE cards SET gift=? WHERE id=?', (gift, to['id']))
+            if cloud:
+                c.execute('UPDATE cards SET gift_cloud=? WHERE id=?', (cloud, cards[0]['id']))
+            if not t['gift_cloud'] and (gift or changed('gift')):
+                done.append(f'贈課 {gift} 堂')
+            if cloud or (old and (old.get('cloud') or old.get('gift_cloud'))):
+                done.append(f'雲端課 {cloud} 堂（僅限觀看雲端課程）')
     for g, n in t['lessons'].items():
         if old is not None and old['lessons'].get(g) == n:
             continue
@@ -507,6 +532,8 @@ def summary(t):
         out.append(('堂數', '、'.join(f'{g} {n} 堂'.strip() for g, n in t['lessons'].items())))
     if t['gift']:
         out.append(('贈課', f"{t['gift_for'] or '同方案科目'} {t['gift']} 堂"))
+    if t['cloud']:
+        out.append(('雲端課', f"{t['cloud']} 堂（僅限觀看雲端課程，不可用於實體課程）"))
     if t['makeup']:
         out.append(('補課至', '、'.join(f'{g} {d}'.strip() for g, d in t['makeup'].items())))
     return out
