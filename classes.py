@@ -168,6 +168,9 @@ CREATE TABLE IF NOT EXISTS import_records (id INTEGER PRIMARY KEY, learner_id IN
 CREATE TABLE IF NOT EXISTS old_logs (id INTEGER PRIMARY KEY, learner_id INTEGER, origin TEXT DEFAULT '', source TEXT DEFAULT '', old_id TEXT,
     cat TEXT DEFAULT 'data', kind TEXT DEFAULT '', text TEXT DEFAULT '', detail TEXT DEFAULT '{}', by TEXT DEFAULT '', at TEXT,
     imported_at TEXT, UNIQUE (origin, source, old_id));
+CREATE TABLE IF NOT EXISTS old_extends (id INTEGER PRIMARY KEY, learner_id INTEGER, card_id INTEGER, old_id TEXT, kind TEXT DEFAULT 'auto',
+    stop_date TEXT DEFAULT '', reason TEXT DEFAULT '', days INTEGER, before TEXT DEFAULT '', after TEXT DEFAULT '', by TEXT DEFAULT '', at TEXT DEFAULT '',
+    status TEXT DEFAULT 'pending', note TEXT DEFAULT '', done_by TEXT DEFAULT '', done_at TEXT, imported_at TEXT, UNIQUE (card_id, old_id));
 CREATE TABLE IF NOT EXISTS sign_sheets (course_id INTEGER, day TEXT, items TEXT DEFAULT '[]', updated_at TEXT, updated_by TEXT DEFAULT '',
     PRIMARY KEY (course_id, day));
 CREATE INDEX IF NOT EXISTS i_legacy_c ON legacy_charges (course_id, day);
@@ -177,6 +180,7 @@ CREATE INDEX IF NOT EXISTS i_enr ON enrollments (course_id);
 CREATE INDEX IF NOT EXISTS i_enr_l ON enrollments (learner_id);
 CREATE INDEX IF NOT EXISTS i_log ON logs (learner_id);
 CREATE INDEX IF NOT EXISTS i_old_log ON old_logs (learner_id);
+CREATE INDEX IF NOT EXISTS i_old_ext ON old_extends (learner_id);
 """
 
 
@@ -907,7 +911,7 @@ def remove_test_learners(c):
             c.execute('DELETE FROM card_subjects WHERE card_id=?', (cid,))
             c.execute('DELETE FROM card_group_pools WHERE card_id=?', (cid,))
             c.execute('DELETE FROM extension_items WHERE card_id=?', (cid,))
-        for tbl in ('cards', 'enrollments', 'attendance', 'leaves', 'logs', 'old_logs', 'cloud_views'):
+        for tbl in ('cards', 'enrollments', 'attendance', 'leaves', 'logs', 'old_logs', 'old_extends', 'cloud_views'):
             c.execute(f'DELETE FROM {tbl} WHERE learner_id=?', (lid,))
         c.execute('DELETE FROM learners WHERE id=?', (lid,))
     return len(ids)
@@ -944,6 +948,7 @@ def cards_of(lid, include_inactive=False):
     smap = subject_map()
     out = []
     t = today()
+    auto = old_ext_days(lid)
     for r in q('SELECT cards.*, ' + CARD_UNTIL + ' AS until, ' + CARD_MAKEUP + ' AS makeup_auto, ' + CARD_LEVELS + ' AS levels FROM cards WHERE learner_id=?'
                + ('' if include_inactive else ' AND active=1') + ' ORDER BY start_date DESC, id DESC', (lid,)):
         d = dict(r)
@@ -975,6 +980,8 @@ def cards_of(lid, include_inactive=False):
         d['state'] = ('off' if not r['active'] else 'soon' if sd and sd > t else 'on' if not ed or ed >= t
                       else 'makeup' if mu and mu >= t else 'expired')
         d['days_left'] = (ed - t).days if ed else None
+        d['auto_days'] = auto.get(r['id'], 0) if ed else 0      # 舊系統因停課自動延長、尚未判斷的天數
+        d['show_end'] = (ed - timedelta(days=d['auto_days'])).isoformat() if ed else None      # 學生端顯示的結束日
         d['makeup_left'] = (mu - t).days if mu and d['state'] == 'makeup' else None
         c = conn()
         try:
@@ -1019,6 +1026,88 @@ def cards_of(lid, include_inactive=False):
                 c.close()
         d['unlimited_names'] = [s['name'] for s in d['subjects'] if s['quota'] is None]
         out.append(d)
+    return out
+
+
+# 舊系統（BrainBox）自動延長的期限（2026-12-28 使用者要求「學生端顯示的期限全部用回最一開始買課程設定的那個，然後有被影響到的紀錄
+# 都在停課影響那邊列出來，方便之後判斷延期」）：old_extends 一筆＝舊系統的一次期限調整。
+# cards.end_date 維持延長後的日期（報到、選課照它），學生端顯示的是扣掉「停課自動延長、待處理」天數的日期。
+OLD_EXT_KINDS = {'auto': '停課自動延長', 'stop': '停課・人工延長', 'leave': '請假延長', 'manual': '其他人工調整'}
+OLD_EXT_JUDGE = ('auto', 'stop')      # 可以判斷延期的；請假、其他人工調整只列出來，不改
+OLD_EXT_STATUS = {'pending': '待處理', 'extended': '同意延期', 'waived': '不延期'}
+
+
+def old_ext_days(lid):
+    """{方案卡 id: 停課自動延長、還沒判斷的天數}"""
+    return {r['card_id']: r['n'] for r in q("SELECT card_id, SUM(days) AS n FROM old_extends WHERE learner_id=? AND kind='auto' AND status='pending' GROUP BY card_id", (lid,))}
+
+
+def student_cards(lid):
+    """學生看得到的方案卡：期限顯示停課自動延長以前的日期。只換顯示，能不能報到、選課、請假照實際的結束日（real_state）。"""
+    out = cards_of(lid)
+    for d in out:
+        d['real_state'] = d['state']
+        if d['auto_days']:
+            d['end_date'] = d['show_end']
+            d['days_left'] = (pdate(d['show_end']) - today()).days
+            if d['makeup_until'] and not d['makeup_end']:      # 自動算的補課期限也不能露出延長後的日期
+                d['makeup_until'] = (pdate(d['makeup_until']) - timedelta(days=d['auto_days'])).isoformat()
+            if d['state'] == 'on' and d['days_left'] < 0:      # 顯示的期限已過、實際還能上課：標「仍可上課」
+                d['state'], d['hide_makeup'] = 'makeup', True
+    return out
+
+
+def old_ext_groups(lid, cards):
+    """學員頁：舊系統的期限調整依方案分組。judge＝停課造成、可以判斷延期的；others＝請假與其他人工調整。"""
+    rows = q('SELECT * FROM old_extends WHERE learner_id=? ORDER BY stop_date DESC, at DESC, id DESC', (lid,))
+    out = []
+    for cd in cards:
+        mine = [dict(r, kind_name=OLD_EXT_KINDS[r['kind']], label=OLD_EXT_STATUS[r['status']]) for r in rows if r['card_id'] == cd['id']]
+        if mine:
+            judge = [r for r in mine if r['kind'] in OLD_EXT_JUDGE]
+            out.append(dict(card=cd, judge=judge, others=[r for r in mine if r['kind'] not in OLD_EXT_JUDGE],
+                            pending=sum(1 for r in judge if r['status'] == 'pending')))
+    return out
+
+
+def old_ext_set(c, row, status, note=''):
+    """把一筆停課延長標成 pending／extended／waived。標「不延期」才會真的把方案結束日扣回，改回來時加回去。回扣回或加回的天數。"""
+    delta = row['days'] * ((row['status'] == 'waived') - (status == 'waived'))
+    if delta:
+        shift_card_end(c, row['card_id'], delta)
+    done = status != 'pending'
+    c.execute('UPDATE old_extends SET status=?, note=?, done_by=?, done_at=? WHERE id=?', (status, note, who() if done else '', now_str() if done else None, row['id']))
+    return delta
+
+
+def old_ext_settle(c, card_id):
+    """工作人員直接指定了方案結束日：待處理的停課延長視為已判斷，學生端就顯示指定的那個日期。"""
+    c.execute("UPDATE old_extends SET status='extended', note='已直接修改方案結束日', done_by=?, done_at=? WHERE card_id=? AND kind='auto' AND status='pending'",
+              (who(), now_str(), card_id))
+
+
+def old_ext_list(kind='auto', status='pending', s='', branch=''):
+    """「停課影響紀錄 → 舊系統延長」清單：一張方案一列，快到期的在前、已停用或已過期的在後。"""
+    t = today()
+    auto = {r['card_id']: r['n'] for r in q("SELECT card_id, SUM(days) AS n FROM old_extends WHERE kind='auto' AND status='pending' GROUP BY card_id")}
+    by = {}
+    for r in q('SELECT x.*, cards.plan_name, cards.end_date, cards.active, ' + CARD_UNTIL + ' AS until, l.name, l.student_no, l.branch, l.status AS lstatus '
+               'FROM old_extends x JOIN cards ON cards.id=x.card_id JOIN learners l ON l.id=x.learner_id '
+               "WHERE x.kind=? AND l.status<>'demo' AND (l.name LIKE ? OR l.student_no LIKE ?) ORDER BY x.stop_date, x.id", (kind, f'%{s}%', f'%{s}%')):
+        if (branch and r['branch'] != branch) or (kind in OLD_EXT_JUDGE and status and r['status'] != status) or not learner_ok(dict(r, id=r['learner_id'])):
+            continue
+        by.setdefault(r['card_id'], []).append(r)
+    out = []
+    for cid, rows in by.items():
+        r, ed = rows[0], pdate(rows[0]['end_date'])
+        show = ed - timedelta(days=auto.get(cid, 0)) if ed else None
+        live = bool(r['active'] and (not ed or r['until'] >= t.isoformat()))
+        left = (show - t).days if show else None
+        out.append(dict(lid=r['learner_id'], name=r['name'], student_no=r['student_no'], branch=r['branch'], plan=r['plan_name'], live=live, left=left,
+                        show_end=show.isoformat() if show else '', end_date=r['end_date'] or '', days=sum(x['days'] for x in rows), rows=rows,
+                        pending=any(x['status'] == 'pending' for x in rows),
+                        due=bool(live and left is not None and left <= STOP_DUE_DAYS and any(x['status'] == 'pending' for x in rows))))
+    out.sort(key=lambda x: (not x['live'], x['left'] if x['left'] is not None else 99999, x['name']))
     return out
 
 
@@ -1644,6 +1733,9 @@ def split_card(c, card_id, by=None):
                 c.execute('UPDATE suspension_items SET card_id=? WHERE rowid=?', (nid, it['rowid']))
         for it in c.execute('SELECT * FROM extension_items WHERE card_id=?', (card_id,)).fetchall():
             c.execute('INSERT INTO extension_items VALUES (?,?,?,?,?)', (it['ext_id'], nid, it['added'], it['before'], it['after']))
+        c.execute('INSERT INTO old_extends (learner_id, card_id, old_id, kind, stop_date, reason, days, before, after, by, at, status, note, done_by, done_at, imported_at) '
+                  'SELECT learner_id, ?, old_id, kind, stop_date, reason, days, before, after, by, at, status, note, done_by, done_at, imported_at '
+                  'FROM old_extends WHERE card_id=?', (nid, card_id))
         new_ids.append(nid)
     c.execute('UPDATE cards SET plan_name=?, pool=?, gift=?, gift_grp=? WHERE id=?',
               (names[keys[0]], pools.get(keys[0]), (card['gift'] or 0) if ggrp == keys[0] else 0, '', card_id))
@@ -3983,7 +4075,7 @@ def suspensions_page():
 @staff_only
 def stop_records_page():
     """停課・請假紀錄。停課影響紀錄（2026-12-21 使用者要求）：所有還有待處理停課紀錄的學員，方案快到期的排前面，點進學員頁手動延期。"""
-    tab = 'leave' if request.args.get('tab') == 'leave' else 'stop'
+    tab = request.args.get('tab') if request.args.get('tab') in ('leave', 'old') else 'stop'
     s, st = request.args.get('q', '').strip()[:40], request.args.get('st', '')
     leaves = []
     if tab == 'leave':      # 請假紀錄放在這裡（2026-12-28 使用者要求「請假紀錄要在影響紀錄裡面」）；待審核的在請假專區處理
@@ -3993,7 +4085,16 @@ def stop_records_page():
             if learner_ok(r) and st in ('', v['label']):
                 leaves.append(v)
     rows = stop_due_list(learner_ok) if tab == 'stop' else []
-    return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS)
+    kind = request.args.get('kind') if request.args.get('kind') in OLD_EXT_KINDS else 'auto'
+    if tab == 'old' and 'st' not in request.args and kind == 'auto':
+        st = 'pending'
+    br = request.args.get('branch', '')
+    old = old_ext_list(kind, st, s, br) if tab == 'old' else []
+    page = max(1, request.args.get('page', 1, type=int))
+    pages = max(1, -(-len(old) // 50))
+    page = min(page, pages)
+    return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, old=old[(page - 1) * 50:page * 50], old_n=len(old), old_people=len({x['lid'] for x in old}),
+                           page=page, pages=pages, kind=kind, kinds=OLD_EXT_KINDS, ext_status=OLD_EXT_STATUS, br=br, branches=branches(), leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS)
 
 
 def makeup_todo(branch_check=None):
@@ -4419,6 +4520,8 @@ def card_edit(lid, card_id):
                 c.execute('UPDATE cards SET plan_name=?, start_date=?, end_date=?, makeup_end=?, can_leave=?, leave_max=?, active=?, note=? WHERE id=?',
                           (name, sd.isoformat(), ed.isoformat() if ed else None, me.isoformat() if me else None,
                            can_leave, lmax, active, note, card_id))
+                if (ed.isoformat() if ed else None) != card['end_date']:
+                    old_ext_settle(c, card_id)
                 if changed_stop:
                     c.execute('UPDATE cards SET stop_from=?, stop_n=? WHERE id=?', (sf, sn, card_id))
                     changes.append(f'停課補課：{sf} 之後可上 {sn} 堂' if sf else '取消停課補課堂數')
@@ -4549,6 +4652,8 @@ def learner_page(lid):
                     flash('修改方案期限請填原因', 'warn')
                 else:
                     c.execute('UPDATE cards SET start_date=?, end_date=? WHERE id=?', (s.isoformat(), e.isoformat() if e else None, card_id))
+                    if (e.isoformat() if e else None) != card['end_date']:
+                        old_ext_settle(c, card_id)
                     log(c, lid, '方案', f"「{card['plan_name']}」期限 {card['start_date']}～{card['end_date'] or '不限'} → {s}～{e or '不限'}（原因：{reason}）")
                     flash('已修改期限', 'ok')
             elif act in ('stop_extend', 'stop_waive', 'stop_reset'):
@@ -4597,6 +4702,24 @@ def learner_page(lid):
                             set_owed(c, lid, cid_, day, 'owed')
                         log(c, lid, '停課紀錄', f'{len(recs)} 筆停課影響改回待處理（已延長的天數不會自動扣回，請到「編輯方案」調整）')
                         flash('已改回待處理；已延長的天數不會自動扣回，如需扣回請到「編輯方案」修改結束日', 'ok')
+            elif act in ('oldext_extend', 'oldext_waive', 'oldext_reset'):
+                # 舊系統停課延長的期限逐筆判斷（2026-12-28 使用者要求）
+                status = {'oldext_extend': 'extended', 'oldext_waive': 'waived', 'oldext_reset': 'pending'}[act]
+                ids = [int(x) for x in request.form.getlist('ox') if x.isdigit()][:200]
+                picked = [x for x in (c.execute("SELECT * FROM old_extends WHERE id=? AND learner_id=? AND kind IN ('auto','stop')", (i, lid)).fetchone() for i in ids)
+                          if x and x['status'] != status and not (status == 'pending' and x['kind'] == 'stop')]
+                if not picked:
+                    flash('請勾選要處理的延長紀錄', 'warn')
+                for card_id in {x['card_id'] for x in picked}:
+                    rows = [x for x in picked if x['card_id'] == card_id]
+                    before = c.execute('SELECT plan_name, end_date FROM cards WHERE id=?', (card_id,)).fetchone()
+                    for x in rows:
+                        old_ext_set(c, x, status, reason)
+                    after = c.execute('SELECT end_date FROM cards WHERE id=?', (card_id,)).fetchone()['end_date']
+                    moved = f"，方案結束日 {before['end_date']} → {after}" if after != before['end_date'] else ''
+                    log(c, lid, '停課延期', f"舊系統停課延長 {len(rows)} 筆（{sum(x['days'] for x in rows)} 天）標為「{OLD_EXT_STATUS[status]}」，方案「{before['plan_name']}」{moved}"
+                                          + (f'（{reason}）' if reason else ''))
+                    flash(f'已標為「{OLD_EXT_STATUS[status]}」{moved}', 'ok')
             elif act == 'card_leave':
                 card_id = request.form.get('card', type=int)
                 card = c.execute('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid)).fetchone()
@@ -4653,8 +4776,9 @@ def learner_page(lid):
     if r['student_id']:
         linked = _['db'].session.get(_['Student'], r['student_id'])
     owed = stop_records(lid)
+    old_ext = old_ext_groups(lid, cards)
     logs, log_cats = learner_logs(lid)
-    return render_template('classes/learner.html', l=r, cards=cards, mine=mine, pick=pick, subs_ok=subs_ok, owed=owed, stop_due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS,
+    return render_template('classes/learner.html', l=r, cards=cards, mine=mine, pick=pick, subs_ok=subs_ok, owed=owed, old_ext=old_ext, stop_due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS,
                            plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), subjects=subjects(True),
                            hist=history(lid), logs=logs, log_cats=log_cats,
                            imports=[dict(r, fields=json.loads(r['raw'] or '{}')) for r in q(
@@ -4759,6 +4883,8 @@ def import_rows(text, commit=False):
                     card_id = card['id']
                     if end:
                         c.execute('UPDATE cards SET end_date=? WHERE id=?', (end.isoformat(), card_id))
+                        if end.isoformat() != card['end_date']:
+                            old_ext_settle(c, card_id)
                 else:
                     card_id = give_plan(c, lid, plan['id'], start, end)
                 for sid, left in counts.items():
@@ -6544,7 +6670,7 @@ def student_view_model(student):
     l = learner_of_student(student)
     if not l:
         return None, [], []
-    return l, cards_of(l['id']), enrolled(l['id'])
+    return l, student_cards(l['id']), enrolled(l['id'])
 
 
 def student_branch(l, student=None):
@@ -6645,7 +6771,7 @@ def my_classes(student_id, page='courses'):
         co['units'] = course_units(co['id'])
     hist = history(l['id'], 30) if l else []
     branch = student_branch(l, student) if l else ''
-    leave_min, leave_max = leave_range(cards)
+    leave_min, leave_max = leave_range([dict(x, state=x['real_state']) for x in cards])
     leaves = q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC LIMIT 10', (l['id'],)) if l else []
     missed, ahead = makeup_options(l['id']) if l else ([], [])
     ok_subs = subject_ids_of_learner(l['id']) if l else set()
@@ -6851,7 +6977,7 @@ def pick_courses(student_id):
     subj_grp = {smap[s]['name']: (smap[s]['grp'] or '其他') for s in allowed if s in smap}
     cats = [g for g in SUBJECT_GROUP_ORDER if g in subj_grp.values()] + sorted({g for g in subj_grp.values() if g not in SUBJECT_GROUP_ORDER})
     return render_template('classes/student_pick.html', student=student, l=l, by_day=by_day, mine=mine,
-                           subjects=sorted(subj_grp), subj_grp=subj_grp, cats=cats, cards=cards_of(l['id']), today_wd=today().weekday(),
+                           subjects=sorted(subj_grp), subj_grp=subj_grp, cats=cats, cards=student_cards(l['id']), today_wd=today().weekday(),
                            places=sorted({p for co in cos for p in co['modes']}), first=not mine, homes=homes)
 
 

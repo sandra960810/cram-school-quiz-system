@@ -2981,6 +2981,58 @@ check(_by_origin(origin='最舊系統', branch='台北站前校') == set() and _
 _h = body(boss.get('/admin/classes/learners', query_string=dict(q='分頁')))
 check('origin=new' in body(boss.get('/admin/classes/learners', query_string=dict(q='分頁', origin='new'))) and '舊系統（BrainBox）' in _h, '換頁保留來源系統，選單列出實際有的來源')
 
+print('舊系統停課延長的期限：學生端顯示原本日期、後台逐筆判斷（2026-12-28）')
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import import_old_extends as _iox  # noqa: E402
+_oxd = lambda n: (T + timedelta(days=n)).isoformat()
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET active=0 WHERE learner_id=?', (lid,))
+    _oxp = c.execute("SELECT p.id FROM plans p WHERE p.active=1 AND (SELECT COUNT(DISTINCT s.grp) FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id "
+                     "WHERE ps.plan_id=p.id)=1 LIMIT 1").fetchone()      # 單一語言，不會拆成兩張
+    _ox = classes.give_plan(c, lid, _oxp['id'], T - timedelta(days=30), T + timedelta(days=60))
+    c.execute("INSERT INTO import_records (learner_id, card_id, origin, legacy_no, raw, at) VALUES (?,?,'BrainBox','OX-1','{}',?)", (lid, _ox, classes.now_str()))
+_oxrows = [dict(plan='OX-1', id='1', kind='auto', stop_date=_oxd(-9), reason='國慶日甲', days=2, before=_oxd(50), after=_oxd(52), by='張三', at=_oxd(-12)),
+           dict(plan='OX-1', id='2', kind='auto', stop_date=_oxd(-5), reason='颱風乙', days=1, before=_oxd(52), after=_oxd(53), by='張三', at=_oxd(-6)),
+           dict(plan='OX-1', id='3', kind='leave', stop_date='', reason='出國請假丙', days=7, before=_oxd(53), after=_oxd(60), by='張三', at=_oxd(-3)),
+           dict(plan='OX-404', id='4', kind='auto', days=1)]
+_mute = lambda *_a: None
+with classes.Tx() as c:      # 前面的檢查把系統關閉了，這裡要看學生頁
+    c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('open', '1')")
+_iox.run(classes, _oxrows, out=_mute)
+check(not q1('SELECT 1 FROM old_extends'), '試算不寫入')
+_iox.run(classes, _oxrows, True, out=_mute)
+_iox.run(classes, _oxrows, True, out=_mute)
+_oxc = lambda: next(x for x in classes.cards_of(lid) if x['id'] == _ox)
+_oxs = lambda: next(x for x in classes.student_cards(lid) if x['id'] == _ox)
+_oxid = lambda no: str(q1('SELECT id FROM old_extends WHERE card_id=? AND old_id=?', (_ox, no))['id'])
+check(q1('SELECT COUNT(*) n FROM old_extends')['n'] == 3 and _oxc()['end_date'] == _oxd(60), '匯入只新增紀錄、不改結束日，重跑不重複')
+check(_oxs()['end_date'] == _oxd(57) and _oxs()['days_left'] == 57, '學生端扣掉停課自動延長的 3 天，請假的 7 天保留')
+_h = body(stu.get(f'/classes/{st_id}/profile'))
+check(_oxd(57).replace('-', '/') in _h and _oxd(60).replace('-', '/') not in _h and _oxd(60) not in _h, '學生頁面只看得到原本的期限')
+_h = body(amy.get('/admin/classes/stop-records?tab=old'))
+check('國慶日甲' in _h and '颱風乙' in _h and '出國請假丙' not in _h and _oxd(57) in _h and _oxd(60) in _h, '停課影響列出每筆停課延長、原本與延長後的日期')
+check('出國請假丙' in body(amy.get('/admin/classes/stop-records?tab=old&kind=leave')) and '國慶日甲' not in body(amy.get('/admin/classes/stop-records?tab=old&st=waived')), '請假延長另外列，可篩狀態')
+_h = body(amy.get(f'/admin/classes/learner/{lid}'))
+check('舊系統延長紀錄' in _h and f'學生端顯示 {_oxd(57)}' in _h, '學員頁逐筆列出並註明學生端顯示的日期')
+def _oxpost(who_, act, *nos):
+    who_.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-ro' if who_ is ro else 'tok-amy', action=act, ox=[_oxid(n) for n in nos], reason=''))
+_oxpost(ro, 'oldext_waive', '1')
+_oxpost(amy, 'oldext_waive', '3')
+check(_oxc()['end_date'] == _oxd(60), '唯讀人員不能處理；請假的紀錄不能在這裡扣回')
+_oxpost(amy, 'oldext_extend', '1')
+check(_oxs()['end_date'] == _oxd(59) and _oxc()['end_date'] == _oxd(60), '同意延期：學生端改顯示含那 2 天的日期')
+_oxpost(amy, 'oldext_waive', '2')
+_oxpost(amy, 'oldext_waive', '2')
+check(_oxs()['end_date'] == _oxd(59) and _oxc()['end_date'] == _oxd(59), '不延期：方案結束日扣回，重複按不重複扣')
+_oxpost(amy, 'oldext_reset', '1', '2')
+check(_oxs()['end_date'] == _oxd(57) and _oxc()['end_date'] == _oxd(60), '改回待處理：扣回的天數加回來')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET end_date=? WHERE id=?', (_oxd(1), _ox))
+check(_oxs()['state'] == 'makeup' and _oxs()['hide_makeup'] and _oxc()['state'] == 'on' and '仍可上課' in body(stu.get(f'/classes/{st_id}/profile')), '原本的期限已過、延長後還沒過：學生端標仍可上課')
+check(any(x['due'] and x['lid'] == lid for x in classes.old_ext_list()) and '舊系統停課延長・方案快到期待判斷延期' in body(amy.get('/admin/')), '快到期的列入首頁待辦')
+amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_dates', card=_ox, start=_oxd(-30), end=_oxd(80), reason='測試'))
+check(_oxs()['end_date'] == _oxd(80), '工作人員直接改結束日：學生端就顯示那個日期')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not failures else f'{len(failures)} 項失敗：' + '；'.join(failures))

@@ -42,7 +42,7 @@
                 {% for c in cards %}
                 <div class="cx-plan {{ c.state }}">
                     <div class="cx-plan-h">
-                        <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.makeup_until and not c.hide_makeup and c.makeup_until != c.end_date %}・補課期間至 {{ c.makeup_until }}{% endif %}{% if c.stop_left is not none %}・停課補課 {{ c.stop_from }} 之後可上 {{ c.stop_n }} 堂（剩 {{ [c.stop_left, 0]|max }} 堂）{% endif %}{% if c.timed %}・時間制{% endif %}{% if c.leave_ok %}・可請假（{% if c.leave_min > 1 %}一次 {{ c.leave_min }}～{{ c.leave_cap }} 天{% else %}最多 {{ c.leave_cap }} 天{% endif %}）{% endif %}</div>
+                        <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.auto_days %}（學生端顯示 {{ c.show_end }}）{% endif %}{% if c.makeup_until and not c.hide_makeup and c.makeup_until != c.end_date %}・補課期間至 {{ c.makeup_until }}{% endif %}{% if c.stop_left is not none %}・停課補課 {{ c.stop_from }} 之後可上 {{ c.stop_n }} 堂（剩 {{ [c.stop_left, 0]|max }} 堂）{% endif %}{% if c.timed %}・時間制{% endif %}{% if c.leave_ok %}・可請假（{% if c.leave_min > 1 %}一次 {{ c.leave_min }}～{{ c.leave_cap }} 天{% else %}最多 {{ c.leave_cap }} 天{% endif %}）{% endif %}</div>
                             {% if c.gift or c.gift_cloud %}<div class="when cx-gift">{% if c.gift %}含贈課 {{ c.gift }} 堂（已用 {{ c.gift_used }}、剩 {{ c.gift_left }}；先扣付費堂，付費堂剩 {{ c.paid_left }} 堂）{% endif %}{% if c.gift and c.gift_cloud %}・{% endif %}{% if c.gift_cloud %}贈送雲端課 {{ c.gift_cloud }} 堂（已用 {{ c.gift_cloud_used }}，僅限雲端課程）{% endif %}</div>{% endif %}
                             {% if c.note %}<div class="when">備註：{{ c.note }}</div>{% endif %}</div>
                         <div class="r">{{ m.card_state(c) }} {% if c.makeup_todo %}<a class="cx-chip warn" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">尚未設定補課日期</a> {% endif %}{% if c.groups|map(attribute='key')|select('in', ['英文', '日文', '韓文'])|list|length > 1 and not ro %}<a class="cx-chip warn" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">合併方案・可拆分</a> {% endif %}<a class="cx-btn sm dark" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">{{ icon('pencil') }} {{ '檢視方案' if ro else '編輯方案' }}</a></div>
@@ -99,7 +99,7 @@
         </div>
 
         <div>
-            {% if owed or leaves or can_leave %}
+            {% if owed or old_ext or leaves or can_leave %}
             {# 停課影響紀錄（2026-12-21 使用者要求）：國定假日、老師請假停到的上課日都記在這裡，方案期限不會自動改；
                方案快到期時工作人員勾選紀錄、判斷延期幾天，按「延長方案期限」才改結束日 #}
             <div class="cx-card" id="owed">
@@ -143,6 +143,28 @@
                     <p class="cx-muted" style="font-size:12px;margin:6px 0 0">按「延長方案期限」後才會更新結束日與補課期限。</p>
                     {% endif %}
                     </form>
+                </div>
+                {% endfor %}{% endif %}
+                {# 舊系統延長的期限（2026-12-28 使用者要求）：停課自動延長的逐筆判斷，請假與其他人工調整只列出來 #}
+                {% if old_ext %}<div class="stop-h" id="oldext" style="margin-top:12px"><b>舊系統延長紀錄</b></div>
+                {% for g in old_ext %}
+                <div class="stop-grp">
+                    <div class="stop-h"><b>{{ g.card.plan_name }}</b>
+                        <span class="cx-muted">{% if not g.card.end_date %}不限期{% elif g.card.auto_days %}學生端顯示 {{ g.card.show_end }}，延長後 {{ g.card.end_date }}{% else %}結束日 {{ g.card.end_date }}{% endif %}</span>
+                        {% if g.pending %}<span class="cx-chip warn">待處理 {{ g.pending }} 筆</span>{% endif %}</div>
+                    {% if g.judge %}<form method="post">{{ m.csrf() }}<input type="hidden" name="anchor" value="#oldext">
+                    <ul class="cs-list">{% for r in g.judge %}<li class="cs-item">
+                        {% if not ro %}<label class="stop-ck"><input type="checkbox" name="ox" value="{{ r.id }}" aria-label="選取 {{ r.stop_date }} {{ r.reason }}" {{ 'checked' if r.status == 'pending' }}></label>{% endif %}
+                        <div class="m"><b>{{ r.stop_date or r.at[:10] }} {{ r.reason or '未填原因' }}（{{ '%+d'|format(r.days) }} 天）</b><div class="meta">{{ r.kind_name }}{% if r.before and r.after %}・{{ r.before }} → {{ r.after }}{% endif %}{% if r.note %}・{{ r.note }}{% endif %}{% if r.done_by %}（{{ r.done_by }}）{% endif %}</div></div>
+                        <div class="a"><span class="cx-chip {{ {'pending': 'warn', 'extended': 'ok'}.get(r.status, '') }}">{{ r.label }}</span></div></li>{% endfor %}</ul>
+                    {% if not ro %}<div class="stop-act"><input type="text" name="reason" placeholder="原因或備註（選填）" aria-label="原因或備註" style="flex:1 1 160px">
+                        <button class="cx-btn sm go" name="action" value="oldext_extend">同意延期</button>
+                        <button class="cx-btn sm" name="action" value="oldext_waive" onclick="return confirm('勾選的天數會從方案結束日扣回')">不延期</button>
+                        <button class="cx-btn sm" name="action" value="oldext_reset">改回待處理</button></div>
+                    <p class="cx-muted" style="font-size:12px;margin:6px 0 0">同意延期：學生端改顯示延長後的日期。不延期：方案結束日扣回勾選的天數。</p>{% endif %}
+                    </form>{% endif %}
+                    {% if g.others %}<details class="cx-more"><summary>請假與其他人工調整 {{ g.others|length }} 筆（已計入期限）</summary>
+                        <ul class="cs-list">{% for r in g.others %}<li class="cs-item"><div class="m"><b>{{ r.at[:10] or r.stop_date }} {{ r.reason or '未填原因' }}（{{ '%+d'|format(r.days) }} 天）</b><div class="meta">{{ r.kind_name }}{% if r.before and r.after %}・{{ r.before }} → {{ r.after }}{% endif %}{% if r.by %}・{{ r.by }}{% endif %}</div></div></li>{% endfor %}</ul></details>{% endif %}
                 </div>
                 {% endfor %}{% endif %}
             </div>
