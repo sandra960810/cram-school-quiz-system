@@ -144,7 +144,7 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
 .ms-menu > summary::-webkit-details-marker { display: none; }
 .ms-menu-list, .ms-legend-d .ms-legend { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; background: #fff; border-radius: 10px; box-shadow: var(--edge-pop); padding: 6px; }
 .ms-menu-list { display: grid; min-width: 140px; }
-.ms-menu-list a { padding: 9px 12px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px; }
+.ms-menu-list a { white-space: nowrap; padding: 9px 12px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px; }
 .ms-menu-list a:hover { background: var(--bg); }
 .ms-legend-d .ms-legend { width: min(520px, 86vw); margin: 0; padding: 12px 14px; }
 .ms-notebox { margin-top: 14px; }

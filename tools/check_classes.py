@@ -2177,6 +2177,30 @@ _b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&prin
 check('sheet_pdf.js' in _b and 'auto: true' in _b and 'setTimeout(function () { window.print' not in _b, '月課表 PDF：直接下載、不跳列印')
 _b = body(amy.get('/admin/classes/timetable/print?branch=台北站前校&pdf=1'))
 check('sheet_pdf.js' in _b and 'auto: true' in _b and 'setTimeout(function () { window.print' not in _b, '週課表 PDF：直接下載、不跳列印')
+# 老師簽到表（2026-12-28 使用者要求「做得跟月課表一樣，只是進度部分改成可以拿來簽名的空格」）
+_su = f'/admin/classes/month?branch=台北站前校&month={_ym}'
+_b = body(amy.get(_su))
+check('sign=1' in _b and '老師簽到表' in _b, '老師簽到表：月課表的列印、匯出選單有入口')
+_b = body(amy.get(_su + '&print=1&sign=1'))
+check('月老師簽到表' in _b and '老師簽名' in _b and '測試會話' in _b and 'A 教室' in _b and '12/27 多益模考' in _b and 'class="ms-c sg"></td>' in _b, '老師簽到表：版面同月課表，上課日是空白簽名格')
+check('Unit 3-1' not in _b and '新一期開始' not in _b and '444 555 6666' not in _b, '老師簽到表：不印進度、標籤與會議密碼')
+check('月老師簽到表' not in body(amy.get(_su + '&print=1')) and 'Unit 3-1' in body(amy.get(_su + '&print=1')), '列印月課表照舊印進度')
+_x = _txt(_xl(amy.get(f'/admin/classes/month/export?branch=台北站前校&month={_ym}&sign=1')))
+check('老師簽到表' in _x and '測試會話' in _x and 'Unit 3-1' not in _x, '老師簽到表 Excel：簽名格空白')
+with classes.Tx() as c:
+    c.execute('INSERT INTO suspensions (course_id, day, reason, at) VALUES (?,?,?,?)', (c_conv, _day.isoformat(), '簽到表測試停課', classes.now_str()))
+check('簽到表測試停課' in body(amy.get(_su + '&print=1&sign=1')), '老師簽到表：停課的日子標示原因、不用簽')
+_old = classes.q1('SELECT end_date FROM courses WHERE id=?', (c_conv,))['end_date']
+_months = classes.month_dates((T.year, T.month))[1]
+with classes.Tx() as c:
+    c.execute("DELETE FROM suspensions WHERE reason='簽到表測試停課'")
+    c.execute('UPDATE courses SET end_date=? WHERE id=?', ((T - timedelta(days=1)).isoformat(), c_conv))
+_has = lambda **k: any(r_['co']['id'] == c_conv for s_ in classes.month_sheet('台北站前校', (T.year, T.month), **k) for r_ in s_['rows'])
+_wdays = _months[classes.course(c_conv)['weekday']]
+check(not _has() and _has(ended=True) == (_wdays[0] < T), '老師簽到表：本月上過課、已結業的課仍列出；月課表照舊隱藏')
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET end_date=? WHERE id=?', (_old, c_conv))
+check(kate.get(_su + '&print=1&sign=1').status_code == 302, '教師不能開老師簽到表')
 # 進度自動往後填（2026-12-24 使用者要求像 Excel）：畫面上原本是空白、別人已先填的格子不能蓋掉
 _fill = lambda text, was: amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北站前校', 'month': _ym, 'course_id': c_conv, 'day': _day.isoformat(),
                                    'text': text, 'was': was}, headers={'X-Requested-With': 'fetch'}).get_json()
