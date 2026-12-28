@@ -34,7 +34,7 @@
         {% if l %}<span>已歸入 <a href="{{ url_for('cls.learner_page', lid=l.id) }}#agreements"><b>{{ l.name }}</b></a>（{{ l.branch or '未定校區' }}）</span>
             {% if not ro %}<form method="post" style="margin-left:auto">{{ m.csrf() }}<button class="cx-link" name="action" value="unlink" onclick="return confirm('解除與此學員的對應？')">對應有誤，解除</button></form>{% endif %}
         {% elif a.status == 'void' %}<span class="cx-muted">未歸入學員</span>
-        {% else %}<span class="cx-muted">尚未對應學員。{{ '學生簽署後自動建立學員資料；已有姓名相同且手機或電子郵件相同的學員時會自動歸入。' if a.status == 'open' else '系統找到可能是同一人的學員，請確認後歸入。' if cand else '' }}</span>
+        {% else %}<span class="cx-muted">尚未對應學員。{{ '學生簽署後自動建立；簽署前要扣課，請於下方「方案」按「先錄入學員資料」。' if a.status == 'open' and not cand else '系統找到可能是同一人的學員，請確認後歸入。' if a.status == 'open' else '系統找到可能是同一人的學員，請確認後歸入。' if cand else '' }}</span>
             {% if not ro %}{% for x in cand %}<form method="post">{{ m.csrf() }}<input type="hidden" name="learner" value="{{ x.id }}"><button class="cx-btn sm" name="action" value="link">歸入 {{ x.name }}（{{ x.phone or x.email or '無聯絡資料' }}）</button></form>{% endfor %}{% if a.status == 'signed' and not cand %}<form method="post">{{ m.csrf() }}<button class="cx-btn sm go" name="action" value="make_learner">依協議書建立學員</button></form>{% endif %}{% endif %}{% endif %}
     </div>
     {% if a.status != 'void' %}{% set done = st.rec and l and st.rec.lid == l.id %}
@@ -56,8 +56,12 @@
         {% endif %}
         {% if st.plan %}<table class="cx-table" style="margin-top:12px"><tbody><tr><td class="cx-muted" style="width:90px">班別</td><td><b>{{ st.plan.name }}</b></td></tr>
             {% for k, x in st.lines %}<tr><td class="cx-muted">{{ k }}</td><td>{{ x }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+        {% if a.status == 'open' and not ro and not done and st.plan and not st.problem %}<form method="post" style="margin-top:12px" data-save-first>{{ m.csrf() }}<button class="cx-btn" name="action" value="early">先錄入學員資料</button> <span class="cx-muted">尚未簽署也可報到扣堂，簽署後接續同一個方案</span></form>{% endif %}
         {% if done %}{% for x in st.rec.warn %}<p class="cx-chip warn" style="white-space:normal;margin:10px 0 0">{{ x }}</p>{% endfor %}
         <p style="margin:12px 0 0">{% if st.rec.dup %}學員已有相同班別且期間重疊的方案，未重複加入堂數。{% endif %}{% for x in st.cards %}<span>{{ x.plan_name }}（{{ x.start_date }} ～ {{ x.end_date or '不限' }}）</span>{{ '、' if not loop.last }}{% endfor %} <a href="{{ url_for('cls.learner_page', lid=l.id) }}#plans">查看學員方案</a></p>
+        {% if a.status == 'open' and not ro %}{% if not st.rec.dup and st.rec.terms != st.terms %}<p class="cx-chip warn" style="white-space:normal;margin:10px 0 0">協議書的方案內容已修改，尚未更新到學員資料（簽署後也會自動更新）</p>{% endif %}
+        <form method="post" class="cx-inline" data-save-first>{{ m.csrf() }}{% if not st.rec.dup %}<button class="cx-btn" name="action" value="early">依協議書更新學員方案</button>{% endif %}
+            <button class="cx-link" name="action" value="early_off" onclick="return confirm('取消錄入？學員的這個方案會停用')">取消錄入・更換班別</button></form>{% endif %}
         {% if st.rec.dup and not ro %}<form method="post" style="margin-top:8px">{{ m.csrf() }}<button class="cx-link" name="action" value="record_new" onclick="return confirm('另外加入一個方案？學員的堂數會增加')">這是另外購買的方案，仍要加入</button></form>{% endif %}{% endif %}
     </div>
     {% if ai.has or ai.rec %}

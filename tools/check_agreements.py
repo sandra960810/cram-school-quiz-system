@@ -1416,6 +1416,54 @@ with app.app_context():
     old_ = row(sgc['id'])
     check('☒' not in ag.render_of(old_, ag.data_of(old_), 'view'), '以前簽署的不變')
 
+print('還沒簽署先錄入：可以報到扣堂，簽署後接續同一個方案')
+e1 = make('先錄甲', '0922000091', 'early1@example.com')
+check('value="early"' not in page(e1), '還沒選班別時沒有先錄入的按鈕')
+act(e1, action='early')
+check(not row(e1)['learner_id'], '沒有班別不能先錄入')
+act(e1, action='plan', plan_id=P1['id'], start=classes.today().isoformat())
+check('先錄入學員資料' in page(e1), '選了班別後可以先錄入')
+act(e1, action='early')
+le = row(e1)['learner_id']
+k = cards(le)
+check(le and len(k) == 1 and k[0]['total_quota'] == 126 and row(e1)['status'] == 'open' and '已先錄入，可扣課' in amy.get(P).get_data(as_text=True), f"待簽署就建立學員與方案 {k and k[0]['total_quota']}")
+act(e1, action='early')
+check(len(cards(le)) == 1, '再按一次不會重複加入')
+sub = classes.q1("SELECT cs.subject_id FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id WHERE cs.card_id=? AND s.grp='日文' AND s.name LIKE '%N5%' ORDER BY s.sort", (k[0]['id'],))['subject_id']
+with classes.Tx() as c:
+    cid = c.execute('INSERT INTO courses (name, subject_id, weekday, start, end, modes) VALUES (?,?,?,?,?,?)',
+                    ('先錄測試課', sub, classes.today().weekday(), '10:00', '11:30', json.dumps(['線上', TPE], ensure_ascii=False))).lastrowid
+r_ = amy.post(f'/admin/classes/roll/{cid}', data=dict(csrf='tok', action='walkin', walk_lid=le, walk_mode='線上', day=classes.today().isoformat()), follow_redirects=True).get_data(as_text=True)
+used = lambda i: classes.q1('SELECT SUM(used) n FROM card_subjects WHERE card_id=?', (i,))['n']
+check(used(cards(le)[0]['id']) == 1 and '已為 先錄甲 報到' in r_, '尚未簽署已可報到扣堂')
+act(e1, action='early_off')
+check(row(e1)['plan_rec'] and cards(le)[0]['active'], '已有扣課紀錄時不能取消錄入')
+put(e1, **{'日文N4 共幾堂': '40', '雲端課堂數': '5'})
+check('尚未更新到學員資料' in page(e1), '協議書改過堂數，提醒尚未更新')
+check(sign(e1, '先錄甲', '0922000092', 'early1b@example.com'), '學生簽署（更正手機與電子郵件）')
+k = cards(le)
+l_ = classes.q1('SELECT * FROM learners WHERE id=?', (le,))
+check(row(e1)['learner_id'] == le and len(k) == 1 and k[0]['total_quota'] == 106 and k[0]['gift_cloud'] == 5 and used(k[0]['id']) == 1,
+      f"簽署後接續同一個方案：堂數依協議書更新、已扣的保留 {k[0]['total_quota']}")
+check((l_['phone'], l_['email']) == ('0922000092', 'early1b@example.com') and classes.q1("SELECT COUNT(*) n FROM learners WHERE name='先錄甲'")['n'] == 1, '學生更正的手機、電子郵件跟著更新，沒有多出一位學員')
+with app.app_context():
+    st_ = Student.query.filter_by(name='先錄甲').all()
+    check(len(st_) == 1 and st_[0].email == 'early1b@example.com' and st_[0].status == 'active', f'只有一個帳號、用學生填的電子郵件，簽署後自動開通 {[(x.email, x.status) for x in st_]}')
+e2 = make('先錄乙', '0922000093', 'early2@example.com')
+act(e2, action='plan', plan_id=P1['id'], start='2027-01-01')
+act(e2, action='early')
+act(e2, action='early_off')
+l2 = row(e2)['learner_id']
+check(not row(e2)['plan_rec'] and not [x for x in cards(l2) if x['active']], '還沒扣過堂可以取消錄入，方案停用')
+act(e2, action='plan', plan_id=P2['id'], start='2027-01-01')
+act(e2, action='early')
+sign(e2, '先錄乙', '0922000093', 'early2@example.com')
+check(sorted(x['plan_id'] for x in cards(l2) if x['active']) == [P2['id']] * 2, '換班別後重新錄入，簽署後不重複')
+e3 = make('先錄甲', '', '')
+act(e3, action='plan', plan_id=P1['id'], start='2027-01-01')
+act(e3, action='early')
+check(not row(e3)['learner_id'] and '歸入 先錄甲' in page(e3), '已有同名的學員：先由工作人員確認，不自動建立')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not fails else f'{len(fails)} 項失敗：' + '；'.join(fails))
