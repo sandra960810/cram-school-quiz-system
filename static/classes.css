@@ -413,6 +413,8 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-rf-q .icon, .cx-rf-q svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .cx-rf-q input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 9px 0; font: inherit; font-size: 14px; background: transparent; color: var(--ink); }
 .cx-rf select { width: auto; min-width: 120px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); font: inherit; font-size: 14px; background: #fff; color: var(--ink); }
+/* 電腦版固定一排：放不下時縮小欄寬，不把最後一個選單擠到下一行 */
+@media (min-width: 1200px) { #rf { flex-wrap: nowrap; } #rf .cx-rf-q { flex-basis: 200px; min-width: 150px; } #rf select { flex: 0 1 auto; min-width: 106px; } #rf .cx-btn { flex: 0 0 auto; } }
 .cx-rf-n { margin: -2px 0 10px 4px; font-size: 13px; }
 .cx-session[hidden] { display: none !important; }
 @media (max-width: 640px) {
@@ -422,6 +424,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
     .cx-rf-q input { font-size: 16px; }
     .cx-rf .cx-btn { min-height: 44px; justify-content: center; }
     .cx-rf .cx-btn:only-of-type { grid-column: 1 / -1; }
+    #rf button.cx-btn { grid-column: auto; }
 }
 
 /* 課程報到：電腦版清單式（2026-12-15 使用者要求「電腦不要用方格子，用清單式」） */
