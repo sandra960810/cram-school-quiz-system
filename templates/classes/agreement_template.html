@@ -9,7 +9,8 @@
     <div class="cx-head"><div><h1>{{ icon('pencil') }} 修改協議書範本</h1><div class="sub">僅套用於之後新建立的協議書</div></div>
         <div class="cx-acts"><form method="post" style="display:contents">{{ m.csrf() }}<button class="cx-btn" name="action" value="copy">複製成新範本</button>
             <button class="cx-btn danger" name="action" value="off" onclick="return confirm('停用此範本？')">停用</button></form></div></div>
-    <div class="cx-card cx-form"><label class="f" style="margin-top:0" for="agr-name">範本名稱（學生看得到）</label><input type="text" id="agr-name" maxlength="80" value="{{ t.name }}"></div>
+    <div class="cx-card cx-form"><label class="f" style="margin-top:0" for="agr-name">範本名稱（學生看得到）</label><input type="text" id="agr-name" maxlength="80" value="{{ t.name }}">
+        <label class="f" for="agr-campus">適用校區</label><select id="agr-campus"><option value="">不限（沒有專用範本的校區）</option>{% for x in campuses %}<option {{ 'selected' if x == t.campus }}>{{ x }}</option>{% endfor %}</select></div>
     {% include 'classes/_agr_tools.html' %}
     <div class="agr agr-edit" id="agr" data-mode="edit" data-rev='{{ t.updated_at|tojson }}' data-csrf="{{ admin_csrf }}" data-types='{{ types|tojson }}' data-save="{{ url_for('cls.agreement_template', tid=t.id) }}" contenteditable="true" spellcheck="false">{{ doc }}</div>
 </div>
