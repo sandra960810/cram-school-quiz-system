@@ -33,7 +33,7 @@
             <h2>{{ icon('clock') }} 每週堂數</h2>
             <div class="grid"><div><label class="f" for="week_max">每週最多上幾堂 <span class="cx-muted">（空白＝不限制）</span></label>
                 <input type="text" inputmode="numeric" id="week_max" name="week_max" value="{{ request.form.week_max if request.method == 'POST' else (card.week_max or '') }}" placeholder="不限制"></div></div>
-            <p class="cx-muted">週一至週日計算，含缺課；上滿後該週無法再報到。不含雲端課程{% if c.has_pool %}與有限堂數的科目{% endif %}。</p>
+            <p class="cx-muted">週一至週日依課程扣堂數計算（扣 2 堂的課算 2 堂），含缺課；上滿後該週無法再報到。不含雲端課程{% if c.has_pool %}與有限堂數的科目{% endif %}。</p>
         </div>{% endif %}
         {% if c.groups %}<div class="cx-card">
             <h2>{{ icon('layers') }} 剩餘堂數 <span class="r cx-muted">各語言分開計算</span></h2>
