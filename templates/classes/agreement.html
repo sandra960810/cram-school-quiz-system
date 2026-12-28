@@ -64,7 +64,7 @@
     <div class="cx-card" id="ai"><h2>{{ icon('sparkle') }} AI學習系統開通
         {% if ai.rec.ok %}<span class="cx-chip ok">已自動開通</span>{% elif ai.rec.why %}<span class="cx-chip warn">待處理</span>{% elif a.status == 'open' and ai.want %}<span class="cx-chip">簽署後自動開通</span>{% endif %}</h2>
         {% if a.status == 'open' %}
-        <p class="cx-muted" style="margin:0 0 10px">{% if ai.want %}目前協議書勾選：<b>{{ ai.names }}</b>，簽署後自動開通。{% else %}目前協議書沒有勾選科目，簽署後不會開通 AI學習系統。{% endif %}</p>
+        <p class="cx-muted" style="margin:0 0 10px">{% if ai.want %}{{ '簽署後自動開通（不印在協議書上）' if ai.off else '目前協議書勾選' }}：<b>{{ ai.names }}</b>{{ '' if ai.off else '，簽署後自動開通' }}。{% elif ai.off %}尚未選擇科目，簽署後不會開通 AI學習系統；選擇班別後自動帶入。{% else %}目前協議書沒有勾選科目，簽署後不會開通 AI學習系統。{% endif %}</p>
         {% if not ro %}
         <details class="xb"{% if request.args.get('ai') %} open{% endif %}><summary>調整開通科目與細項（功能、等級、模考回數）</summary>
         <form method="post" data-save-first>{{ m.csrf() }}

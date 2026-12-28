@@ -154,7 +154,7 @@
                 });
             }
             if (['現金', '刷卡', '轉帳', '銀行分期'].indexOf(e.target.dataset.label.replace('（契約）', '')) >= 0) {      // 收費手續的「一次全部繳納／分期繳納」跟著繳費方式勾選
-                var on = function (l) { var i = doc.querySelector('.fi[data-label="' + l + '"]'); return !!(i && i.checked); };
+                var on = function (l) { return !!doc.querySelector('.fi[data-label="' + l + '"]:checked, .fi[data-label="' + l + '（契約）"]:checked'); };
                 var inst = on('銀行分期'), once = !inst && (on('現金') || on('刷卡') || on('轉帳'));
                 [['分期繳納', inst], ['一次全部繳納', once]].forEach(function (p) {
                     doc.querySelectorAll('.fi[data-label="' + p[0] + '"]').forEach(function (o) { if (!o._own) o.checked = p[1]; });
@@ -164,7 +164,7 @@
             var loan = doc.querySelector('.loan');      // 沒有辦理分期：消費貸款那一段畫叉
             if (loan) {
                 var any = function (sel) { return [].some.call(doc.querySelectorAll(sel), function (i) { return i.checked; }); };
-                loan.classList.toggle('xo', !any('.fi[data-label="銀行分期"], .fi[data-label="分期繳納"]') && any('.fi[data-label="現金"], .fi[data-label="刷卡"], .fi[data-label="轉帳"], .fi[data-label="一次全部繳納"]'));
+                loan.classList.toggle('xo', !any('.fi[data-label^="銀行分期"], .fi[data-label="分期繳納"]') && any('.fi[data-label="現金"], .fi[data-label="現金（契約）"], .fi[data-label="刷卡"], .fi[data-label="刷卡（契約）"], .fi[data-label="轉帳"], .fi[data-label="一次全部繳納"]'));
             }
             if (k === 'instalpay' || k === 'instaln') {      // 分期總金額＝月付金×期數（自己改過的不動；填到一半算不出來時先不動）
                 var t = instalTotal();
