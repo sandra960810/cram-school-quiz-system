@@ -410,6 +410,16 @@ def campus_ok(campus, u=None):
     return sc is None or (campus or '') in sc
 
 
+def is_neihu(student_no):
+    """學號 B 加數字開頭＝以前內湖校的學生（校區已停，現在多半登記在台北）。"""
+    return bool(re.match(r'B\d', (student_no or '').strip(), re.I))
+
+
+def student_ok(campus, student_no, u=None):
+    """這位學生目前登入的人看不看得到：自己校區的，或以前內湖校的（2026-12-28 使用者要求「內湖的就全部人都能看到」）。"""
+    return campus_ok(campus, u) or is_neihu(student_no)
+
+
 def leads_required(view):
     """官網諮詢名單：要有「可看諮詢名單」權限。唯讀人員就算開了也只能看（POST 由 login_required 擋）。"""
     @wraps(view)
@@ -1078,11 +1088,11 @@ def home():
             if n:
                 todos.append(('file', '新收到已簽署的協議書', n, url_for('cls.agreements', tab='signed')))
             # 方案快到期、還有停課影響紀錄待處理（2026-12-21 使用者要求到期前由工作人員手動判斷延期）
-            n = sum(1 for x in classes.stop_due_list(classes.branch_ok) if x['due'])
+            n = sum(1 for x in classes.stop_due_list(classes.learner_ok) if x['due'])
             if n:
                 todos.append(('calendar', '停課影響・方案快到期待判斷延期', n, url_for('cls.stop_records_page')))
             # 舊系統搬來的方案還沒設定補課日期（2026-12-26 使用者要求提醒工作人員設定）
-            n = len(classes.makeup_todo(classes.branch_ok))
+            n = len(classes.makeup_todo(classes.learner_ok))
             if n:
                 todos.append(('calendar', '舊系統搬來的方案待設定補課日期', n, url_for('cls.makeup_dates')))
             ss = [x for x in classes.sessions_on(classes.today()) if not x.get('suspended')]

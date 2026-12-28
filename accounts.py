@@ -334,7 +334,7 @@ def guard():
     if not student:
         return None   # 交給頁面本身回 404
     staff = admin.logged_in() and not admin.is_teacher()   # 教師帳號不能預覽學生畫面
-    if staff and not admin.campus_ok(student.campus) and not _['exams'].is_open_account(student):
+    if staff and not admin.student_ok(student.campus, student.student_no) and not _['exams'].is_open_account(student):
         me = current_student()
         if not me or me.id != student.id:
             staff = False      # 別校區的學生：校區工作人員不能預覽（當成一般訪客處理）
@@ -1160,7 +1160,7 @@ def _log_target(st):
 def student_review(sid):
     Student, db = _['Student'], _['db']
     st = db.session.get(Student, sid)
-    if not st or not admin.campus_ok(st.campus):     # 別校區的學生：校區工作人員看不到
+    if not st or not admin.student_ok(st.campus, st.student_no):     # 別校區的學生：校區工作人員看不到
         abort(404)
     errors, info, form_access = [], None, None
     if request.method == 'POST':

@@ -1119,7 +1119,7 @@ def line_page():
     n = K.q1("SELECT COUNT(*) n FROM learners WHERE status='active' AND created_by<>?", (K.TEST_BY,))['n']
     linked = K.q1("SELECT COUNT(DISTINCT l.id) n FROM learners l JOIN line_links k ON k.removed_at IS NULL AND (k.learner_id=l.id OR k.student_id=l.student_id) "
                   "WHERE l.status='active'")['n']
-    box = [r for r in K.q('SELECT o.*, l.name, l.branch FROM line_outbox o JOIN learners l ON l.id=o.learner_id ORDER BY o.id DESC LIMIT 100') if K.branch_ok(r['branch'])]
+    box = [r for r in K.q('SELECT o.*, l.name, l.student_no, l.branch FROM line_outbox o JOIN learners l ON l.id=o.learner_id ORDER BY o.id DESC LIMIT 100') if K.learner_ok(r)]
     return render_template('classes/line.html', own=own, cfg=cfg, info=info, kinds=[(k, nm, d, switch(k)) for k, nm, d in KINDS], n=n, linked=linked,
                            box=box, kind_names=KIND_NAMES, status=STATUS, preview=preview, callback=_callback(), login_url=_callback().replace('/line/callback', '/line/login'), bot_ready=bot_ready(cfg), login_ready=login_ready(cfg),
                            hook=hook, menu=menu, hook_ready=hook_ready(cfg), connect_url=_callback().replace('/line/callback', '/line/connect'))
@@ -1129,7 +1129,7 @@ def line_page():
 @K.staff_only
 def line_learner(lid):
     l = K.learner(lid)
-    if not l or not K.branch_ok(l['branch']):
+    if not l or not K.learner_ok(l):
         abort(404)
     if request.form.get('action') == 'unbind':
         with K.Tx() as c:

@@ -1533,7 +1533,7 @@ def leave_people(branch_check=None):
     out = {}
     for r in q("SELECT cards.*, l.name, l.student_no, l.branch, l.phone FROM cards JOIN learners l ON l.id=cards.learner_id WHERE cards.active=1 "
                "AND l.status='active' AND COALESCE(cards.start_date,'')<=? AND cards.end_date>=? ORDER BY l.name, l.id, cards.end_date", (t, t)):
-        if branch_check and not branch_check(r['branch']):
+        if branch_check and not branch_check(r):
             continue
         ss = subs.get(r['id'], [])
         if not r['can_leave'] and not leave_rule(r['plan_name'], ss, 1)[0]:
@@ -1551,7 +1551,7 @@ def leave_people(branch_check=None):
 
 
 def pending_leave_count():
-    return sum(1 for r in q("SELECT l.branch FROM leaves lv JOIN learners l ON l.id=lv.learner_id WHERE lv.status='pending'") if branch_ok(r['branch']))
+    return sum(1 for r in q("SELECT l.branch, l.student_no FROM leaves lv JOIN learners l ON l.id=lv.learner_id WHERE lv.status='pending'") if learner_ok(r))
 
 
 def leave_view(r):
@@ -1743,6 +1743,11 @@ LEARNERS_PER_PAGE = 100      # 學員列表一頁幾位
 def branch_ok(branch):
     """校區工作人員只看得到自己校區的學員（2026-12-15 使用者要求，和 AI學習系統審核開通同一套設定）。"""
     return admin.campus_ok(campus_of(branch))
+
+
+def learner_ok(l):
+    """這位學員目前登入的人看不看得到（l 要有 branch、student_no）：自己校區的，或以前內湖校的（學號 B 開頭，每個校區都看得到）。"""
+    return branch_ok(l['branch']) or admin.is_neihu(l['student_no'])
 
 
 # 審核開通以選課系統為主（2026-12-17 使用者說明「選課系統跟 AI學習系統現在是同一個系統，以選課系統作為主要功能，
@@ -2195,7 +2200,7 @@ def stop_due_list(branch_check=None):
     out = []
     for lid in lids:
         l = learner(lid)
-        if not l or l['status'] == 'demo' or (branch_check and not branch_check(l['branch'])):
+        if not l or l['status'] == 'demo' or (branch_check and not branch_check(l)):
             continue
         for g in stop_records(lid):
             if g['pending']:
@@ -3938,9 +3943,9 @@ def stop_records_page():
         for r in q("SELECT lv.*, l.name, l.student_no, l.branch FROM leaves lv JOIN learners l ON l.id=lv.learner_id WHERE lv.status<>'pending' "
                    "AND l.status<>'demo' AND (l.name LIKE ? OR l.student_no LIKE ?) ORDER BY lv.start DESC, lv.id DESC", (f'%{s}%', f'%{s}%')):
             v = leave_view(r)
-            if branch_ok(r['branch']) and st in ('', v['label']):
+            if learner_ok(r) and st in ('', v['label']):
                 leaves.append(v)
-    rows = stop_due_list(branch_ok) if tab == 'stop' else []
+    rows = stop_due_list(learner_ok) if tab == 'stop' else []
     return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS)
 
 
@@ -3950,14 +3955,14 @@ def makeup_todo(branch_check=None):
     rows = q('SELECT * FROM (SELECT cards.id, cards.learner_id, cards.plan_name, cards.start_date, cards.end_date, l.name, l.student_no, l.branch, '
              + CARD_MAKEUP + " AS auto FROM cards JOIN learners l ON l.id=cards.learner_id WHERE cards.makeup_off=1 AND COALESCE(cards.makeup_end,'')='' "
              "AND cards.active=1 AND l.status='active' AND cards.end_date IS NOT NULL) WHERE auto>end_date AND auto>=? ORDER BY end_date, name, id", (today().isoformat(),))
-    return [r for r in rows if not branch_check or branch_check(r['branch'])]
+    return [r for r in rows if not branch_check or branch_check(r)]
 
 
 @bp.route('/admin/classes/makeup-dates', methods=['GET', 'POST'])
 @staff_only
 def makeup_dates():
     """設定補課日期：搬來的方案一張一列，日期先帶建議值，可逐筆或勾選多筆儲存。"""
-    todo = makeup_todo(branch_ok)
+    todo = makeup_todo(learner_ok)
     if request.method == 'POST':
         one = request.form.get('one', type=int)
         ids = {one} if one else {int(x) for x in request.form.getlist('id') if x.isdigit()}
@@ -4028,7 +4033,7 @@ def learners():
         sql += ' AND status=?'
         args.append(st)
     # 先篩帳號可看的校區再分頁（以前只取最新 300 位，搬入舊系統 770 位後較早的學員會列不出來）
-    rows = [r for r in q(sql + ' ORDER BY id DESC', args) if branch_ok(r['branch'])]
+    rows = [r for r in q(sql + ' ORDER BY id DESC', args) if learner_ok(r)]
     found, pages = len(rows), max(1, -(-len(rows) // LEARNERS_PER_PAGE))
     page = min(max(1, request.args.get('page', 1, type=int)), pages)
     rows = rows[(page - 1) * LEARNERS_PER_PAGE:page * LEARNERS_PER_PAGE]
@@ -4047,7 +4052,7 @@ def learners():
                 n_left += max(0, total - used)
         nc = q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (r['id'],))['n']
         data.append(dict(l=r, cards=cards, left=n_left if has else None, unlimited=unlim, courses=nc))
-    total = sum(1 for r in q("SELECT branch FROM learners WHERE status<>'demo'") if branch_ok(r['branch']))
+    total = sum(1 for r in q("SELECT branch, student_no FROM learners WHERE status<>'demo'") if learner_ok(r))
     ai_st = _ai_status_of([r['student_id'] for r in rows if r['student_id']])
     return render_template('classes/learners.html', rows=data, ai_st=ai_st, ai_counts=ai_pending_counts(), s=s, br=br, st=st, total=total, today_str=t,
                            found=found, page=page, pages=pages,
@@ -4198,7 +4203,7 @@ def learner_new():
 @staff_only
 def learner_edit(lid):
     r = learner(lid)
-    if not r or not branch_ok(r['branch']):
+    if not r or not learner_ok(r):
         abort(404)
     errs = []
     vals = dict(r)
@@ -4235,7 +4240,7 @@ def card_edit(lid, card_id):
     """單獨編輯學員的某一張方案（2026-12-17 使用者要求「學生每個方案要可以單獨設定、單編輯該方案期限等」）：
     方案名稱、期間、補課期限、各語言剩餘堂數、請假、狀態、備註一頁改完；改期間或堂數要寫原因，全部記在學員紀錄。"""
     r = learner(lid)
-    if not r or not branch_ok(r['branch']):
+    if not r or not learner_ok(r):
         abort(404)
     card = q1('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid))
     if not card:
@@ -4346,7 +4351,7 @@ def card_edit(lid, card_id):
 @staff_only
 def learner_page(lid):
     r = learner(lid)
-    if not r or not branch_ok(r['branch']):
+    if not r or not learner_ok(r):
         abort(404)
     if request.method == 'POST':
         act = request.form.get('action')
@@ -4987,8 +4992,8 @@ def leaves_page():
         if act == 'add':
             return _leave_add()
         with Tx() as c:
-            lv = c.execute('SELECT lv.*, l.branch FROM leaves lv JOIN learners l ON l.id=lv.learner_id WHERE lv.id=?', (request.form.get('id', type=int),)).fetchone()
-            if not lv or not branch_ok(lv['branch']):
+            lv = c.execute('SELECT lv.*, l.branch, l.student_no FROM leaves lv JOIN learners l ON l.id=lv.learner_id WHERE lv.id=?', (request.form.get('id', type=int),)).fetchone()
+            if not lv or not learner_ok(lv):
                 abort(404)
             if act == 'cancel':
                 if lv['status'] != 'approved' or not lv['items']:
@@ -5010,9 +5015,9 @@ def leaves_page():
                     flash('已退回', 'ok')
         return redirect(url_for('cls.stop_records_page', tab='leave') if act == 'cancel' else url_for('cls.leaves_page'))
     rows = [r for r in q("SELECT lv.*, l.name, l.student_no, l.branch FROM leaves lv JOIN learners l ON l.id=lv.learner_id "
-                         "WHERE lv.status='pending' ORDER BY lv.id") if branch_ok(r['branch'])]
+                         "WHERE lv.status='pending' ORDER BY lv.id") if learner_ok(r)]
     f = {k: request.args.get(k, '')[:200] for k in ('start', 'end', 'reason')}
-    return render_template('classes/leaves.html', rows=[leave_view(r) for r in rows], people=leave_people(branch_ok) if can_write() else [],
+    return render_template('classes/leaves.html', rows=[leave_view(r) for r in rows], people=leave_people(learner_ok) if can_write() else [],
                            pick=request.args.get('learner', type=int), f=f)
 
 
@@ -5022,7 +5027,7 @@ def _leave_add():
     s, e = pdate(request.form.get('start')), pdate(request.form.get('end'))
     reason = request.form.get('reason', '').strip()[:200]
     l = learner(lid) if lid else None
-    if not l or not branch_ok(l['branch']):
+    if not l or not learner_ok(l):
         flash('請先從清單選擇學員', 'warn')
         return redirect(url_for('cls.leaves_page', start=s, end=e, reason=reason or None))
     err = leave_error(lid, s, e)
