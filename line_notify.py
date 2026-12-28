@@ -966,6 +966,13 @@ def learner_card(l):
     return dict(links=links_of(l['id']), url=bind_url(l['id']) if can_bind() else '', ready=bot_ready())
 
 
+def needs_bind(st):
+    """主頁要不要顯示「綁定 LINE」：可以綁定、不是示範帳號，而且還沒綁過（用帳號或用學員資料綁的都算綁過）。"""
+    if not st or st.status == 'demo' or not can_bind():
+        return False
+    return not K.q1('SELECT 1 x FROM line_links WHERE removed_at IS NULL AND (student_id=? OR learner_id IN (SELECT id FROM learners WHERE student_id=?))', (st.id, st.id))
+
+
 def init_db():
     c = K.conn()
     c.executescript(SCHEMA)
@@ -982,3 +989,4 @@ def register(app):
     app.jinja_env.globals['line_login_on'] = login_on
     app.jinja_env.globals['line_can_bind'] = can_bind
     app.jinja_env.globals['line_links_of'] = links_of
+    app.jinja_env.globals['line_needs_bind'] = needs_bind

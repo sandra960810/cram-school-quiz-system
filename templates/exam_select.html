@@ -49,6 +49,8 @@
         .report-box { display: block; background: #fff; border-radius: 16px; box-shadow: var(--edge); margin: 14px 0 0; }
         .rb-row { display: flex; align-items: center; gap: 16px; padding: 18px; color: var(--ink); text-decoration: none; cursor: pointer; list-style: none; box-sizing: border-box; }
         .rb-row::-webkit-details-marker { display: none; }
+        body:not(.site) .line-row { display: flex; margin: 0 0 14px; }
+        .line-row .exam-icon { background: var(--line-green); color: #fff; }
         .rb-t { flex: 1; min-width: 0; }
         .rb-t b { display: block; font-size: 19px; }
         .rb-t small { font-size: 14px; color: var(--muted); }
@@ -76,6 +78,12 @@
     <!--desk-tabs-->
     {% include '_app_nav.html' %}
     {# 「我的課程」卡片 2026-12-23 使用者要求拿掉：上方（手機在下方）分頁列已有「課程」，不要加回來 #}
+    {# 綁定 LINE：只有還沒綁定的學生看得到，綁定後自動消失（2026-12-28 使用者要求）；工作人員預覽時只顯示、不能按 #}
+    {% if line_needs_bind is defined and line_needs_bind(student) %}
+    {% set lme = login_student() %}{% set lmine = lme and lme.id == student.id %}
+    <{{ 'a' if lmine else 'div' }} class="report-box rb-row line-row"{% if lmine %} href="{{ url_for('line.connect') }}" data-sound="tap"{% endif %}>
+        <span class="exam-icon">{{ icon('speech') }}</span><span class="rb-t"><b>綁定 LINE</b><small>尚未綁定，綁定後可在 LINE 接收補習班通知</small></span><span class="go-chev">{{ icon('chevron') }}</span></{{ 'a' if lmine else 'div' }}>
+    {% endif %}
     <div class="exam-grid ui-stagger">
         {% for c in cards if c.allowed %}
         <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key=c.key) }}" class="exam-card exam-tone-{{ c.key }}">
