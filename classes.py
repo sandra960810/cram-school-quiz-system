@@ -4015,12 +4015,22 @@ def api_learners():
 # 後台：學員
 # ---------------------------------------------------------------------------
 
+ORIGIN_NEW = 'new'      # 學員列表篩選「新系統」：直接在網站建立、沒有來源的學員
+ORIGIN_NAMES = {'BrainBox': '舊系統（BrainBox）'}
+
+
+def origins_of(l):
+    """學員的來源系統；兩個系統合併成一人的（A＋B）兩個都算，沒有來源的算新系統。"""
+    return [x for x in (l['origin'] or '').split('＋') if x] or [ORIGIN_NEW]
+
+
 @bp.route('/admin/classes/learners')
 @staff_only
 def learners():
     s = request.args.get('q', '').strip()
     br = request.args.get('branch', '')
     st = request.args.get('status', 'active')
+    og = request.args.get('origin', '')
     sql = "SELECT * FROM learners WHERE status<>'demo'"
     args = []
     if s:
@@ -4033,7 +4043,7 @@ def learners():
         sql += ' AND status=?'
         args.append(st)
     # 先篩帳號可看的校區再分頁（以前只取最新 300 位，搬入舊系統 770 位後較早的學員會列不出來）
-    rows = [r for r in q(sql + ' ORDER BY id DESC', args) if learner_ok(r)]
+    rows = [r for r in q(sql + ' ORDER BY id DESC', args) if learner_ok(r) and (not og or og in origins_of(r))]
     found, pages = len(rows), max(1, -(-len(rows) // LEARNERS_PER_PAGE))
     page = min(max(1, request.args.get('page', 1, type=int)), pages)
     rows = rows[(page - 1) * LEARNERS_PER_PAGE:page * LEARNERS_PER_PAGE]
@@ -4052,9 +4062,12 @@ def learners():
                 n_left += max(0, total - used)
         nc = q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (r['id'],))['n']
         data.append(dict(l=r, cards=cards, left=n_left if has else None, unlimited=unlim, courses=nc))
-    total = sum(1 for r in q("SELECT branch, student_no FROM learners WHERE status<>'demo'") if learner_ok(r))
+    mine = [r for r in q("SELECT branch, student_no, origin FROM learners WHERE status<>'demo'") if learner_ok(r)]
+    total = len(mine)
+    olds = sorted({x for r in mine for x in origins_of(r)} - {ORIGIN_NEW})
+    origins = [(ORIGIN_NEW, '新系統')] + [(x, ORIGIN_NAMES.get(x, x)) for x in olds]
     ai_st = _ai_status_of([r['student_id'] for r in rows if r['student_id']])
-    return render_template('classes/learners.html', rows=data, ai_st=ai_st, ai_counts=ai_pending_counts(), s=s, br=br, st=st, total=total, today_str=t,
+    return render_template('classes/learners.html', rows=data, ai_st=ai_st, ai_counts=ai_pending_counts(), s=s, br=br, st=st, og=og, origins=origins, total=total, today_str=t,
                            found=found, page=page, pages=pages,
                            branches=[b for b in branches() if branch_ok(b['name'])], scope=admin.student_campuses(),
                            statuses=LEARNER_STATUS)
