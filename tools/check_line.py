@@ -71,6 +71,7 @@ def body(r):
 
 # 假的 LINE：記下推播、依設定回應
 sent, mode = [], dict(push=200, msg='', friends=set(), me=None, tokens=0)
+replies = []
 SECRET, SECRET2 = 'a' * 32, 'b' * 32
 
 
@@ -86,6 +87,16 @@ def fake(method, url, headers=None, data=None):
         return mode['push'], dict(message=mode['msg'])
     if '/v2/bot/profile/' in url:
         return (200, {}) if url.rsplit('/', 1)[1] in mode['friends'] else (404, dict(message='Not found'))
+    if '/channel/webhook/' in url:
+        if method == 'GET':
+            return (200, dict(endpoint=mode['hook'], active=True)) if mode.get('hook') else (404, {})
+        if method == 'PUT':
+            mode['hook'] = json.loads(data)['endpoint']
+            return 200, {}
+        return 200, dict(success=mode.get('reach', True), statusCode=200, reason='OK')
+    if url.endswith('/message/reply'):
+        replies.append(json.loads(data)['messages'][0]['text'])
+        return 200, {}
     if url.endswith('/v2/bot/info'):
         return 200, dict(displayName='驅勢測試', basicId='@test')
     if url.endswith('/quota'):
@@ -365,6 +376,78 @@ amy.post(f'/admin/classes/learner/{lid[2]}/line', data=dict(csrf='tok-amy', acti
 check(not any(x['line_id'] == U[7] for x in N.links_of(lid[2])), '工作人員可解除綁定')
 check(app.test_client().get('/dashboard/1').status_code == 200, '主管分享連結照常')
 check(app.test_client().post('/line/pick').status_code == 302, '沒有登入流程時不能直接選帳號')
+
+print('傳訊息綁定（沒有 LINE Login）')
+import base64  # noqa: E402
+import hashlib  # noqa: E402
+import hmac  # noqa: E402
+OLD = 'https://old.example.com/hook'
+relayed = []
+N._relay = lambda url, raw, h: relayed.append((url, raw, h['X-Line-Signature'])) or 200
+
+
+class Now:      # 背景工作改成當場做完
+    def submit(self, fn, *a):
+        fn(*a)
+
+
+N._pool = Now()
+cfg0 = N.config()
+N.save_config(dict(cfg0, login_id='', login_secret=''))
+with K.Tx() as c:
+    c.execute('DELETE FROM line_links')
+mode.update(hook=OLD, reach=False)
+check('傳訊息綁定' in body(boss.get(P)) and OLD in body(boss.get(P)), '後台顯示目前的 Webhook')
+check('/line/bind/' not in body(amy.get(f'/admin/classes/learner/{lid[3]}')), '尚未啟用時沒有綁定連結')
+check(amy.post(P, data=dict(csrf='tok-amy', action='hook_on')).status_code == 403 and mode['hook'] == OLD, '只有擁有者能啟用')
+boss.post(P, data=dict(csrf='tok-boss', action='hook_on'))
+check(mode['hook'] == OLD and not N.hook_ready(), 'LINE 連不到本站時不更動 Webhook')
+mode['reach'] = True
+for _i in range(2):
+    boss.post(P, data=dict(csrf='tok-boss', action='hook_on'))
+check(mode['hook'].endswith('/line/webhook') and N._setting('line_forward') == OLD, '啟用後接到本站，重複按仍記得原本的網址')
+
+
+def hook(*texts, uid=U[8], sign=None):
+    ev = [dict(type='message', replyToken='r', source=dict(type='user', userId=uid), message=dict(type='text', text=t)) for t in texts]
+    raw = json.dumps(dict(events=ev), ensure_ascii=False).encode()
+    sign = sign or base64.b64encode(hmac.new(SECRET.encode(), raw, hashlib.sha256).digest()).decode()
+    return app.test_client().post('/line/webhook', data=raw, headers={'X-Line-Signature': sign}).status_code, raw, sign
+
+
+link = re.search(r'/line/bind/[\w.\-]+', body(amy.get(f'/admin/classes/learner/{lid[3]}'))).group(0)
+t = body(app.test_client().get(link))
+msg = re.search(r'驅勢綁定碼 [A-Z0-9]{8}', t).group(0)
+check('line.me/R/oaMessage/%40test/?' + urllib.parse.quote(msg, safe='') in t, '綁定頁帶出打好的訊息')
+check(msg in body(app.test_client().get(link)), '重新整理沿用同一組綁定碼')
+check(hook(msg, sign='bad')[0] == 400 and not N.links_of(lid[3]), '簽章不符擋下')
+check(hook()[0] == 200 and not relayed, 'LINE 的連線測試（沒有訊息）回 200')
+check(hook(msg)[0] == 200 and N.links_of(lid[3])[0]['line_id'] == U[8] and '綁定完成' in replies[-1] and not relayed, '傳綁定碼就完成綁定並回覆，不轉給舊系統')
+hook(msg)
+check(len(replies) == 1, '同一則重複送來不重複回覆')
+hook(msg, uid=U[9])
+check('已失效' in replies[-1] and len(N.links_of(lid[3])) == 1, '別人拿同一組碼不能再用')
+_s, raw, sign = hook('請問今天有課嗎')
+check(relayed == [(OLD, raw, sign)], '一般訊息原封不動轉給舊系統')
+check(app.test_client().get(link).status_code == 410, '綁定後連結失效')
+hook('驅勢綁定碼 AAAA2222')
+check('已失效' in replies[-1], '亂猜的碼無效')
+code = N.make_code(lid[2], None)
+with K.Tx() as c:
+    c.execute('UPDATE line_codes SET expires=1 WHERE code=?', (code,))
+hook('綁定碼 ' + code)
+check(not N.links_of(lid[2]), '過期的碼無效')
+g = app.test_client()
+check(g.get('/line/connect').headers['Location'].endswith('/login'), '共用連結：未登入先登入')
+tok = re.search(r'name="csrf" value="(\w+)"', body(g.get('/login'))).group(1)
+r = g.post('/login', data=dict(csrf=tok, account='line1@example.com', password='pw123456'))
+check(r.headers['Location'].endswith('/line/connect'), '登入後帶回綁定頁')
+msg = re.search(r'驅勢綁定碼 [A-Z0-9]{8}', body(g.get('/line/connect'))).group(0)
+hook(msg)
+check(N.links_of(lid[1])[0]['line_id'] == U[8], '共用連結綁定成功；一個 LINE 可綁多位學員')
+check('/line/connect' in body(amy.get(P)), '工作人員看得到共用綁定連結')
+boss.post(P, data=dict(csrf='tok-boss', action='hook_off'))
+check(mode['hook'] == OLD and not N.hook_ready(), '停用時還原成原本的網址')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

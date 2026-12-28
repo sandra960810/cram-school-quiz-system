@@ -3,7 +3,13 @@
 {% block body %}
 <div class="hero"><h1>{{ icon('speech') }} 綁定 LINE 通知</h1><p>{{ name }} 同學，綁定後可在 LINE 收到上課、扣課與停課通知。</p></div>
 <div class="panel">
+    {% if msg %}
+    <a class="btn" style="background:var(--line-green);border-color:var(--line-green);color:#fff" href="{{ msg_url }}">開啟 LINE 綁定</a>
+    <p class="tip">LINE 開啟後訊息已自動填好，請直接按「傳送」。收到「LINE 綁定完成」的回覆即完成。</p>
+    <p class="tip">若使用電腦或 LINE 沒有開啟：請以手機 LINE 加入官方帳號{{ '「' ~ oa ~ '」' if oa }} <b>{{ basic }}</b>，並傳送以下文字（24 小時內有效）：<br><b style="user-select:all;font-size:18px">{{ msg }}</b></p>
+    {% else %}
     <form method="post"><button class="btn" style="background:var(--line-green);border-color:var(--line-green);color:#fff">使用 LINE 綁定</button></form>
     <p class="tip">請在 LINE 的畫面按「同意」，並加入補習班官方帳號為好友。</p>
+    {% endif %}
 </div>
 {% endblock %}

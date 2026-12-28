@@ -29,13 +29,17 @@
         <h2>{{ icon('megaphone') }} 請學員綁定的連結</h2>
         <p style="margin:0 0 4px"><b class="ln-url">{{ login_url }}</b></p>
         <p class="cx-muted">所有學員共用。放在官方帳號的圖文選單不計訊息則數，群發則會計算。</p>
+    </div>{% elif hook_ready %}<div class="cx-card" id="ask">
+        <h2>{{ icon('megaphone') }} 請學員綁定的連結</h2>
+        <p style="margin:0 0 4px"><b class="ln-url">{{ connect_url }}</b></p>
+        <p class="cx-muted">所有學員共用，登入後按一下即可綁定。放在官方帳號的圖文選單不計訊息則數，群發則會計算。</p>
     </div>{% endif %}
 
     {% if own %}
     <div class="cx-card" id="config">
         <h2>{{ icon('key') }} 連線設定 {% if info and info.name %}<span class="cx-chip ok">已連線：{{ info.name }} {{ info.basic }}</span>{% elif info %}<span class="cx-chip bad">連線失敗</span>{% else %}<span class="cx-chip">尚未設定</span>{% endif %}</h2>
         {% if info and info.error %}<p class="cx-muted">{{ info.error }}</p>{% elif info %}<p>本月已傳 <b>{{ info.used }}</b> 則{% if info.quota is not none %}，方案上限 {{ info.quota }} 則{% endif %}。</p>{% endif %}
-        <p class="cx-muted">資料在 LINE Developers 的補習班帳號內，請自行貼入，勿以訊息傳給他人。兩個 Channel 必須在同一個提供者（Provider）底下。已儲存的 secret 不會再顯示，留空表示不變更。</p>
+        <p class="cx-muted">Messaging API 的兩格必填，在 LINE 官方帳號後台「設定 › Messaging API」可以複製，請自行貼入。LINE Login 選填，僅「LINE 登入」功能需要，且必須與 Messaging API 在同一個提供者（Provider）底下。已儲存的 secret 不會再顯示，留空表示不變更。</p>
         <form method="post" autocomplete="off">{{ m.csrf() }}<input type="hidden" name="action" value="config">
             <div class="ln-form">
                 <div><label for="bi">Messaging API・Channel ID</label><input id="bi" type="text" name="bot_id" inputmode="numeric" value="{{ cfg.bot_id }}"></div>
@@ -46,6 +50,17 @@
             <p class="cx-muted">LINE Login 的 Callback URL 請填：<b class="ln-url">{{ callback }}</b></p>
             <button class="cx-btn dark">儲存設定</button></form>
     </div>
+
+    {% if hook %}
+    <div class="cx-card" id="hook">
+        <h2>{{ icon('speech') }} 傳訊息綁定 {% if hook_ready and hook.ours and hook.active %}<span class="cx-chip ok">已啟用</span>{% elif hook_ready %}<span class="cx-chip bad">未接通</span>{% else %}<span class="cx-chip">未啟用</span>{% endif %}</h2>
+        <p class="cx-muted">學員開啟綁定連結後，LINE 會自動帶入一則含綁定碼的訊息，按傳送即完成綁定，不需要 LINE Login。</p>
+        {% if hook_ready and not hook.ours %}<p>官方帳號的 Webhook 網址已被改為其他網址，請按「重新接通」。</p>
+        {% elif hook_ready and not hook.active %}<p>官方帳號的 Webhook 目前為關閉，請至官方帳號後台「設定 › 回應設定」開啟。</p>{% endif %}
+        {% if hook.forward %}<p class="cx-muted">{{ '其他訊息會繼續轉送至' if hook_ready and hook.ours else '目前的 Webhook，啟用後其他訊息會繼續轉送至' }}：<span class="ln-url">{{ hook.forward }}</span></p>{% endif %}
+        <form method="post">{{ m.csrf() }}{% if not (hook_ready and hook.ours) %}<button class="cx-btn dark" name="action" value="hook_on" onclick="return confirm('官方帳號的 Webhook 會改接本站，其他訊息繼續轉送至原本的系統，確定啟用？')">{{ '重新接通' if hook_ready else '啟用' }}</button>{% endif %}
+            {% if hook_ready %}<button class="cx-btn" name="action" value="hook_off" onclick="return confirm('停用後學員無法再綁定，Webhook 會還原為原本的網址，確定停用？')">停用並還原</button>{% endif %}</form>
+    </div>{% endif %}
 
     {% if bot_ready %}
     <div class="cx-card" id="import">
