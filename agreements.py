@@ -47,6 +47,20 @@ LAST_SHEETS = {'新竹': dict(file='last_hsinchu.html', name='服務契約書（
                            prevail='*本頁內容與後附新竹分校服務契約條文不一致時，以新竹分校服務契約條文為準。')}
 CARD_FEE = '酌收工本費20元'      # 館前分校版第一頁的上課證補辦費，各校區不同時換成 card
 HEAD_1, ADDR_1 = '館前分校', '台北市中正區館前路36號3樓'
+# 桃園、中壢、南崁（同一天使用者給三校的紙本「幫我做其他校的協議書」）：只有最後一頁的退費規定與乙方資料不同，其他沿用館前分校版。
+# info 照紙本逐字：聯絡電話、核准立案名稱全名、核准字號、地址（也是第二頁的上課地點）、電子郵件
+REFUND_TAOYUAN = ('學生於開課日前第30日以前提出退費申請者，應退還當期開班約定繳納費用總額。',
+                  '學生於開課日前第29日至實際開課日前1日提出退費申請者，應退還當期開班約定繳納費用總額百分之90。',
+                  '學生於實際開課日期起第5日（含5日）提出退費申請者，應退還當期開班約定繳納費用總額百分之80。',
+                  '學生於實際開課日期起第6日上課後且未逾全期（或總課程時數）3分之1期間內提出退費申請，應退還約定繳納費用百分之50。',
+                  '學生於實際開課期間已逾全期（或總課程時數）3分之1者，所收取之當期費用得全數不予退還。')
+CITY_SHEETS = {
+    '桃園': dict(name='服務契約書（桃園分校）', head='桃園分校', city='桃園市', refund=REFUND_TAOYUAN,
+               info=('03-3351431', '驅勢文教事業有限公司附設私立聖三一語文短期補習班', '府教終字第1120303022號', '桃園市桃園區大同路11號5樓之10', 'wanair11@ms37.hinet.net')),
+    '中壢': dict(name='服務契約書（中壢分校）', head='中壢分校', city='桃園市', refund=REFUND_TAOYUAN,
+               info=('03-4277190', '私立驅勢文教事業有限公司附設私立叁壹語文短期補習班', '府教終字第1040074435號換發', '桃園市中壢區中山路88號7樓', 'trinity.chungli@tlc.tw')),
+    '南崁': dict(name='服務契約書（南崁分校）', head='南崁分校', city='桃園市', refund=REFUND_TAOYUAN,
+               info=('03-3122323', '驅勢文教事業有限公司附設私立三合語文短期補習班', '府教終字第1060196627號', '桃園市蘆竹區南崁路一段77號1樓', 'trinna@wkedu.com.tw'))}
 # 前面幾頁與最後一張都有的項目：設成同一項資料，填一格另一格跟著帶入
 LAST_KEYS = {'公司/學校': 'company', '職稱/科系': 'jobtitle', '電話': 'tel', '收受契約日': 'received', '現金': 'paycash', '刷卡': 'paycard', '銀行分期': 'payinst',
              '現金金額': 'cashamt', '刷卡金額': 'cardamt'}
@@ -450,7 +464,7 @@ def init_db():
                 log_err(r['id'])
         with Tx() as c:
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_makeup_months_v1', '1')")
-    for campus in LAST_SHEETS:
+    for campus in (*LAST_SHEETS, *CITY_SHEETS):
         _add_campus_template(campus)
     # 2026-12-28 使用者更正「新竹總共有三張，台北的第一張加檔案裡的兩張」：已建立的新竹範本與尚未簽署的協議書拿掉台北的第二張
     if not q1("SELECT 1 FROM settings WHERE key='agr_hsinchu_3p_v1'"):
@@ -517,6 +531,25 @@ def campus_body(body, campus):
         return clean(with_prevail(front, campus) + _expand(f.read()))
 
 
+def city_body(body, campus):
+    """館前分校版的內文 → 只有最後一頁的退費規定與乙方資料不同的校區版。任何一處找不到、或還留著台北的內容就回空字串，不做出一半的契約。"""
+    x = CITY_SHEETS[campus]
+    i = body.rfind('<div class="pg">')
+    if i < 0 or HEAD_1 not in body or ADDR_1 not in body[:i]:
+        return ''
+    front, last = body[:i], body[i:]
+    swaps = [(r'(<p>)臺北市(補習班退費規定說明</p>)', x['city']), (r'(及「)臺北市(短期補習班管理規則」第9條)', x['city'])]
+    swaps += [(rf'(<p class="li">\({n}\))學生於[^<]*(</p>)', t) for n, t in zip('一二三四五', x['refund'])]
+    swaps += [(rf'(<p>{n}：)[^<]*(</p>)', v) for n, v in zip(('聯絡電話', '核准立案名稱全名', '核准字號', '地址', '電子郵件'), x['info'])]
+    for pat, new in swaps:
+        last, n = re.subn(pat, lambda m: m.group(1) + new + m.group(2), last)
+        if n != 1:
+            return ''
+    last = re.sub(r'\s*<span class="ver">[^<]*</span>', '', last)      # 版本日期是館前分校版的，三校的紙本沒有
+    out = (front + last).replace(HEAD_1, x['head']).replace(ADDR_1, x['info'][3])
+    return '' if re.search('館前|[臺台]北', out) else out
+
+
 def _add_campus_template(campus):
     """第一次啟動時由目前的館前分校範本做出該校區的範本；之後在後台改，這裡不再動它。"""
     flag = f'agr_last:{campus}'
@@ -524,12 +557,14 @@ def _add_campus_template(campus):
         return
     with Tx() as c:
         for t in c.execute("SELECT * FROM agr_templates WHERE active=1 AND COALESCE(campus,'')='' ORDER BY id").fetchall():
-            body = campus_body(t['body'], campus) if HEAD_1 in t['body'] else ''
+            body = '' if HEAD_1 not in t['body'] else city_body(t['body'], campus) if campus in CITY_SHEETS else campus_body(t['body'], campus)
             if body:
                 c.execute('INSERT INTO agr_templates (name, body, campus, updated_at, updated_by) VALUES (?,?,?,?,?)',
-                          (LAST_SHEETS[campus]['name'], body, campus, now_str(), '系統'))
+                          ((LAST_SHEETS.get(campus) or CITY_SHEETS[campus])['name'], body, campus, now_str(), '系統'))
                 c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, '1')", (flag,))
-                break
+                return
+    import logging
+    logging.getLogger(__name__).error('協議書：%s的專用範本沒有建立，館前分校範本的內文對不上', campus)
 
 
 # ---------------------------------------------------------------------------
