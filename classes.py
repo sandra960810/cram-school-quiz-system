@@ -1398,9 +1398,9 @@ def exam_unlimited(plan_name, subs):
 
 
 def no_deduct(plan_name, subs):
-    """非扣堂制方案：科目全部不限堂數（2026-12-28 使用者要求「非扣堂制方案的學生需要請假」）。名稱寫「堂數制」的與贈課方案不算。subs＝[(科目名稱, quota)]。"""
-    name = plan_name or ''
-    return bool(subs) and all(quota is None for _n, quota in subs) and '堂數制' not in name and not name.startswith('贈課')
+    """非扣堂制方案：科目全部不限堂數（2026-12-28 使用者要求「非扣堂制方案的學生需要請假」）。贈課方案不算。subs＝[(科目名稱, quota)]。
+    只看實際堂數、不看名稱：有些方案名稱寫「堂數制」、科目卻全部不限堂數，學員因此沒辦法請假（同一天使用者反映）。"""
+    return bool(subs) and all(quota is None for _n, quota in subs) and not (plan_name or '').startswith('贈課')
 
 
 def leave_rule(plan_name, subs, days):

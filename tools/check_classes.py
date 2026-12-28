@@ -897,8 +897,10 @@ with classes.Tx() as c:
     c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,NULL,0)', (_fut, sid['Reading']))
 _x = next(k for k in classes.cards_of(_nl) if k['id'] == _nc)
 check(_x['leave_ok'] and (_x['leave_min'], _x['leave_cap']) == (7, 90) and not _x['by_time'], '科目全部不限堂數的方案一律可請假 7～90 天，停課規則不變')
-check(not classes.no_deduct('日韓(堂數制)', [('N5', None)]) and not classes.no_deduct('x', [('N5', None), ('N4', 3)]) and not classes.leave_rule('日文終身班', [('N5', None)], None)[0],
-      '堂數制、部分限堂數、沒有結束日的方案不套用')
+check(classes.leave_rule('英韓(堂數制)（韓文）', [('韓文1級', None)], 180) == (True, 7, 90) and not classes.no_deduct('英韓(堂數制)', [('韓文1級', None), ('韓文4級', 0)]),
+      '名稱寫堂數制、科目全部不限堂數的可以請假；有任何一科限堂數的不套用')
+check(not classes.no_deduct('贈課(發音)', [('發音', None)]) and not classes.no_deduct('x', [('N5', None), ('N4', 3)]) and not classes.leave_rule('日文終身班', [('N5', None)], None)[0],
+      '贈課、部分限堂數、沒有結束日的方案不套用')
 _ppl = {p['id']: p for p in classes.leave_people()}
 check(_nl in _ppl and _dl not in _ppl and (_ppl[_nl]['min'], _ppl[_nl]['max']) == (7, 90), '請假專區只列可請假的學員')
 def _key(who_, a, n, lid_=None, why='電話請假'):
