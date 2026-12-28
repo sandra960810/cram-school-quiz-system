@@ -71,6 +71,35 @@ def body(r):
 
 # 假的 LINE：記下推播、依設定回應
 sent, mode = [], dict(push=200, msg='', friends=set(), me=None, tokens=0)
+flex = []
+
+
+def words(x):
+    """卡片上的文字與連結接成一串，方便比對內容。"""
+    if isinstance(x, list):
+        return '｜'.join(filter(None, map(words, x)))
+    if not isinstance(x, dict):
+        return ''
+    if x.get('type') == 'text':
+        return x['text']
+    act = x.get('action') or {}
+    return '｜'.join(filter(None, [act.get('label', ''), act.get('uri', '')] + [words(x.get(k)) for k in ('header', 'body', 'footer', 'contents')]))
+
+
+def check_flex(m):
+    """LINE 的規定：文字不能空白、替代文字 1～1500 字、一張卡片 30 KB 以內、按鈕文字 20 字以內。"""
+    def walk(x):
+        if isinstance(x, list):
+            return all(map(walk, x))
+        if not isinstance(x, dict):
+            return True
+        good = {'text': lambda: isinstance(x['text'], str) and x['text'] != '', 'box': lambda: bool(x['contents']) and x['layout'] in ('vertical', 'horizontal'),
+                'button': lambda: len(x['action']['label']) <= 20 and x['action']['uri'].startswith('https://')}.get(x.get('type'), lambda: True)()
+        return good and all(walk(v) for v in x.values())
+    if not (0 < len(m['altText']) <= 1500 and walk(m['contents']) and len(json.dumps(m['contents']).encode()) < 30000):
+        check(False, '卡片格式符合 LINE 的規定')
+
+
 replies, packs, menus = [], [], {}      # menus：官方帳號的圖文選單
 SECRET, SECRET2 = 'a' * 32, 'b' * 32
 
@@ -95,8 +124,15 @@ def fake(method, url, headers=None, data=None):
             return 200, {}
         return 200, dict(success=mode.get('reach', True), statusCode=200, reason='OK')
     if url.endswith('/message/reply'):
-        replies.append(json.loads(data)['messages'][0]['text'])
-        packs.append([x['text'] for x in json.loads(data)['messages']])
+        msgs = json.loads(data)['messages']
+        if mode.get('noflex') and any(m['type'] == 'flex' for m in msgs):
+            return 400, dict(message='invalid flex')
+        for m in msgs:
+            if m['type'] == 'flex':
+                flex.append(m)
+                check_flex(m)
+        packs.append([m['text'] if m['type'] == 'text' else words(m['contents']) for m in msgs])
+        replies.append(packs[-1][0])
         return 200, {}
     if '/richmenu' in url:
         mid = url.rsplit('/', 1)[1]
@@ -503,10 +539,11 @@ r = press_menu('tlc:week', U[9])
 check(len(r) == 1 and '尚未綁定' in r[0] and '/line/connect' in r[0], '尚未綁定的回綁定連結')
 r = press_menu('tlc:week')
 check(len(r) == 2 and '學員1' in r[0] and '學員3' in r[1] and '目前沒有選課' in r[1], '綁兩位學員：各回一則')
-check('19:00–20:30' in r[0] and '明天' in r[0] and '線上' in r[0], '近期課表列出日期、時間、上課方式')
+check(flex and '時間｜課程｜上課地點' in r[0], '回覆是表格卡片')
+check('19:00｜至 20:30' in r[0] and '明天' in r[0] and '線上' in r[0], '近期課表列出日期、時間、上課方式')
 have = K.cards_of(lid[1])[0]['groups'][0]['left']
 r = press_menu('tlc:left')
-check('測試方案' in r[0] and f'剩餘 {have} 堂' in r[0] and '期限至' in r[0], '剩餘堂數和系統一致，並列出期限')
+check('測試方案' in r[0] and f'｜{have}' in r[0] and '總堂數｜已使用｜剩餘' in r[0] and '期限至' in r[0], '剩餘堂數和系統一致，並列出期限')
 co = next(x for x in K.enrolled(lid[1]) if K.runs_on(x, tomorrow))
 with K.Tx() as c:
     c.execute('DELETE FROM suspensions')
@@ -515,7 +552,15 @@ with K.Tx() as c:
     c.execute('INSERT INTO suspensions (course_id, day, reason, at) VALUES (?,?,?,?)', (co['id'], tomorrow.isoformat(), '老師請假', K.now_str()))
 r = press_menu('tlc:stop')
 check(co['name'] in r[0] and '老師請假' in r[0], '停課通知列出課名與原因')
-check('【停課】' in press_menu('tlc:week')[0], '課表上停課的那堂標出停課')
+check(co['name'] + '｜停課' in press_menu('tlc:week')[0], '課表上停課的那堂標出停課')
+mode['noflex'] = True
+r = press_menu('tlc:week')
+check(len(r) == 2 and '【近期課表】學員1' in r[0] and '【停課】' in r[0], 'LINE 不收卡片時改傳文字，內容照樣完整')
+r = press_menu('tlc:left')
+check(f'剩餘 {have}' in r[0] and '期限至' in r[0], '改傳文字的剩餘堂數一致')
+mode['noflex'] = False
+long = N._bubble('week', dict(name='學員1'), [dict(head='1/1（四）', rows=[[dict(t='19:00', sub='至 20:30'), '很長的課程名稱' * 6, dict(t='台北站前校', sub='A 教室')]] * 9)] * 9, '')
+check(len(json.dumps(long).encode()) < 30000, '課很多時卡片仍在 LINE 的大小上限內')
 check(len(relayed) == n0, '選單按鈕不轉給舊系統')
 check(not press_menu('tlc:xxx') and len(relayed) == n0, '不認得的按鈕不回覆')
 press_menu('action=booking')
