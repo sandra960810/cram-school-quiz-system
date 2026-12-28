@@ -4141,23 +4141,36 @@ def waiting_students():
 def learner_approvals():
     """學員審核開通（2026-12-17 使用者要求「AI學習系統開通也直接融合到學員這裡」）：
     列出 AI學習系統待校區設定的申請與已開通待檢查的學生，對應的排課選課學員一起列，點選進開通審核頁。"""
-    from accounts import check_filter, unbound_filter, waiting_filter
+    from accounts import CAMPUSES, check_filter, unbound_filter, waiting_filter
     Student = _['Student']
-    counts = ai_pending_counts()
-    tab = request.args.get('tab')
-    if tab not in ('pending', 'unbound', 'review'):
-        tab = 'unbound' if counts['unbound'] and not counts['pending'] else 'pending'
+    scope = admin.student_campuses()
+    campuses = [x for x in CAMPUSES if not scope or x in scope]
     s = request.args.get('q', '').strip()
-    qy = _ai_scope_query().filter({'review': check_filter, 'unbound': unbound_filter}.get(tab, waiting_filter)())
+    campus = request.args.get('campus', '')
+    campus = campus if campus in campuses else ''
+    base = _ai_scope_query()
+    if campus:
+        base = base.filter(Student.campus == campus)
     if s:
         like = f'%{s}%'
-        qy = qy.filter(Student.name.like(like) | Student.student_no.like(like) | Student.email.like(like) | Student.phone.like(like))
-    sts = qy.order_by(Student.applied_at.desc(), Student.id.desc()).limit(1000).all()
-    items = approval_items(sts)
+        base = base.filter(Student.name.like(like) | Student.student_no.like(like) | Student.email.like(like) | Student.phone.like(like))
+    lists = dict(pending=base.filter(waiting_filter()), review=base.filter(check_filter()), unbound=base.filter(unbound_filter()))
+    counts = {k: v.count() for k, v in lists.items()}      # 件數跟著搜尋與校區，看得出要找的人在哪一個分頁
+    tab = request.args.get('tab')
+    if tab not in lists:
+        tab = next((k for k in lists if counts[k]), 'pending')
+    qy = lists[tab].order_by(Student.applied_at.desc(), Student.id.desc())
+    page, pages, groups = 1, 1, {}
     if tab == 'pending':
-        items.sort(key=lambda it: not it['ready'])      # 已有方案、可以直接開通的排前面
-    return render_template('classes/approvals.html', items=items, tab=tab, s=s, counts=counts,
-                           scope=admin.student_campuses(), is_admin=admin.is_admin())
+        items = sorted(approval_items(qy.limit(1000).all()), key=lambda it: not it['ready'])      # 已有方案、可以直接開通的排前面
+        groups = {k: sum(it['ready'] == k for it in items) for k in (True, False)}
+    else:
+        pages = max(1, -(-counts[tab] // LEARNERS_PER_PAGE))
+        page = min(max(1, request.args.get('page', 1, type=int)), pages)
+        items = approval_items(qy.offset((page - 1) * LEARNERS_PER_PAGE).limit(LEARNERS_PER_PAGE).all())
+    keep = {k: v for k, v in (('q', s), ('campus', campus)) if v}
+    return render_template('classes/approvals.html', items=items, tab=tab, s=s, campus=campus, campuses=campuses, keep=keep,
+                           counts=counts, groups=groups, page=page, pages=pages, scope=scope, is_admin=admin.is_admin())
 
 
 def _learner_form():

@@ -1,48 +1,66 @@
 {% extends 'admin/base.html' %}
+{% from '_row_menu.html' import row_menu with context %}
 {% import 'classes/_m.html' as m with context %}
 {% block title %}學員審核開通｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
-{% block head %}<style>.cx-table .ap-grp td { background: var(--primary-50); padding: 10px 12px; } .cx-table .ap-grp b { margin-right: 8px; }</style><link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}"><style>
+.cx-table tr.ap-grp td { padding: 18px 10px 8px; line-height: 1.6; }
+.cx-table tr.ap-grp:first-child td { padding-top: 10px; }
+.ap-grp b { font-size: 16px; margin-right: 8px; }
+.ap-note { margin: 0 0 12px; }
+@media (min-width: 761px) { .ap-t tr:not(.ap-grp) td:last-child { text-align: right; } .ap-t td:nth-child(2), .ap-t td:nth-child(5) { white-space: nowrap; } }
+@media (max-width: 760px) { .cx-table tr.ap-grp td, .cx-table tr.ap-grp:first-child td { padding: 6px 0; }
+    form.cx-filter.ap-f { grid-template-columns: 1fr auto; } form.ap-f > button { grid-column: auto; padding: 0 28px; } form.ap-f select:only-of-type { grid-column: 1; }
+    .ap-t td.none { display: none !important; }
+    .ap-t td:last-child .cx-btn { display: flex; justify-content: center; margin-top: 8px; min-height: 44px; box-sizing: border-box; align-items: center; } }
+</style>{% endblock %}
 {% block body %}
 <div class="cx">
     <div class="cx-head">
         <div><h1>{{ icon('check-circle') }} 學員審核開通</h1>
-            <div class="sub">{% if scope %}本帳號僅顯示{{ scope|join("、") }}校區的申請。{% endif %}</div></div>
-        <div class="cx-acts"><a class="cx-btn" href="{{ url_for('cls.learners') }}">{{ icon('users') }} 學員列表</a></div>
+            {% if scope %}<div class="sub">僅顯示{{ scope|join("、") }}校區的申請</div>{% endif %}</div>
+        <div class="row-act"><a class="cx-btn" href="{{ url_for('cls.learners') }}">{{ icon('users') }} 學員列表</a>
+            {% call row_menu('', '更多') %}<a href="{{ url_for('admin.students', tab='active') }}">{{ icon('check-circle') }} 已開通的學生</a>
+            <a href="{{ url_for('admin.students', tab='other') }}">{{ icon('lock') }} 退回・停用的學生</a>
+            {% if not staff_readonly() %}<a class="sep danger" href="{{ url_for('admin.students', tab='pending') }}">{{ icon('x-circle') }} 刪除申請</a>{% endif %}{% endcall %}</div>
     </div>
-    <div class="cx-filter cx-pills">
-        <a class="cx-pill {{ 'on' if tab == 'pending' }}" href="{{ url_for('cls.learner_approvals', tab='pending') }}">① 待校區設定 {{ counts.pending }}</a>
-        <a class="cx-pill {{ 'on' if tab == 'review' }}" href="{{ url_for('cls.learner_approvals', tab='review') }}">② 待檢查 {{ counts.review }}</a>
-        <a class="cx-pill {{ 'on' if tab == 'unbound' }}" href="{{ url_for('cls.learner_approvals', tab='unbound') }}">尚未綁定 {{ counts.unbound }}</a>
-        <a class="cx-pill" href="{{ url_for('admin.students', tab='active') }}">已開通・退回停用 →</a>
-        {% if tab == 'pending' and counts.pending and not staff_readonly() %}<a class="cx-pill" href="{{ url_for('admin.students', tab='pending') }}">刪除申請 →</a>{% endif %}
-    </div>
-    <form class="cx-filter" method="get"><input type="hidden" name="tab" value="{{ tab }}">
-        <input aria-label="姓名、學號、電子郵件、電話" type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電子郵件、電話">
-        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
-    {% if tab == 'unbound' %}<div class="cx-card cx-muted">學員本人尚未註冊。以相同的電子郵件註冊，或於登入頁按「忘記密碼」設定密碼後自動綁定。</div>{% endif %}
+    <nav class="cx-tabs" aria-label="審核進度">{% for k, t in (('pending', '待校區設定'), ('review', '待檢查'), ('unbound', '尚未綁定')) %}
+        <a class="{{ 'on' if tab == k }}" {% if tab == k %}aria-current="page"{% endif %} href="{{ url_for('cls.learner_approvals', tab=k, **keep) }}">{{ t }} <span class="n">{{ counts[k] }}</span></a>{% endfor %}
+    </nav>
+    {# 選校區立即篩選；關鍵字按 Enter 或「搜尋」 #}
+    <form class="cx-filter ap-f" method="get"><input type="hidden" name="tab" value="{{ tab }}">
+        <div class="cx-find">{{ icon('search') }}<input aria-label="姓名、學號、電子郵件、電話" type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電子郵件、電話"></div>
+        {% if campuses|length > 1 %}<select name="campus" aria-label="校區" onchange="this.form.submit()"><option value="">全部校區</option>{% for c in campuses %}<option {{ 'selected' if c == campus }}>{{ c }}</option>{% endfor %}</select>{% endif %}
+        <button class="cx-btn">搜尋</button>
+        {% if keep %}<a class="cx-btn" href="{{ url_for('cls.learner_approvals', tab=tab) }}">清除篩選</a>{% endif %}</form>
+    {% if tab == 'unbound' and items %}<p class="cx-muted ap-note">學員以相同的電子郵件註冊，或在登入頁按「忘記密碼」設定密碼後，會自動移到「待校區設定」。</p>{% endif %}
     {% if items %}
+    {% set when = '建立時間' if tab == 'unbound' else '申請時間' %}
     <div class="cx-card" style="padding:6px 10px">
-    <table class="cx-table cards">
-        <thead><tr><th>{{ '學員' if tab == 'unbound' else '申請人' }}</th><th>校區</th><th>選課系統方案</th><th>報名課程</th><th>{{ '建立時間' if tab == 'unbound' else '申請時間' }}</th><th></th></tr></thead>
-        <tbody>{% for it in items %}{% set st = it.st %}
-        {% if tab == 'pending' and (loop.first or it.ready != loop.previtem.ready) %}<tr class="ap-grp"><td colspan="6"><b>{{ '可以開通' if it.ready else '請先確認' }}（{{ items|selectattr('ready', 'equalto', it.ready)|list|length }} 位）</b>
-            <span class="cx-muted">{{ '已有方案，核對資料後即可開通' if it.ready else '查無對應的學員或方案：請確認是否已購課，或註冊時使用不同的電子郵件、姓名；已傳送協議書者，簽署後自動開通' }}</span></td></tr>{% endif %}
-        <tr class="click" onclick="location.href='{{ url_for('admin.student_review', sid=st.id) }}'">
-            <td><a class="nm" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ st.name }}</a> <span class="cx-muted">{{ st.student_no or '' }}</span>
-                {% if it.spam %}<span class="cx-chip warn">疑似垃圾註冊</span>{% endif %}{% if tab == 'unbound' %}<span class="cx-chip">尚未綁定</span>{% endif %}{% if tab == 'review' %}<span class="cx-chip ok">已開通</span> <span class="cx-chip warn">{{ it.status }}</span>{% endif %}
+    <table class="cx-table cards ap-t">
+        <thead><tr><th>{{ '學員' if tab == 'unbound' else '申請人' }}</th><th>校區</th><th>選課系統方案</th><th>報名課程</th><th>{{ when }}</th><th></th></tr></thead>
+        <tbody>{% for it in items %}{% set st = it.st %}{% set url = url_for('admin.student_review', sid=st.id) %}
+        {% if tab == 'pending' and (loop.first or it.ready != loop.previtem.ready) %}<tr class="ap-grp"><td colspan="6"><b>{{ '可以開通' if it.ready else '請先確認' }}（{{ groups[it.ready] }} 位）</b>
+            {% if not it.ready %}<span class="cx-muted">查無對應的學員或方案，請確認是否已購課，或註冊時使用不同的電子郵件、姓名</span>{% endif %}</td></tr>{% endif %}
+        <tr class="click" onclick="location.href='{{ url }}'">
+            <td><a class="nm" href="{{ url }}">{{ st.name }}</a> <span class="cx-muted">{{ st.student_no or '' }}</span>
+                {% if it.spam %}<span class="cx-chip bad">疑似垃圾註冊</span>{% endif %}{% if tab == 'review' and st.check_state == 'fix' %}<span class="cx-chip warn">{{ it.status }}</span>{% endif %}
                 <div class="cx-muted">{{ st.email or '尚無電子郵件' }}</div></td>
             <td data-label="校區">{{ st.campus or '—' }}</td>
-            <td data-label="選課系統方案">{% if it.learner %}<a href="{{ url_for('cls.learner_page', lid=it.learner.id) }}" onclick="event.stopPropagation()">{{ it.learner.name }}</a>
-                {% for c in it.cards %}<div>{{ c }}</div>{% else %}<div class="cx-chip warn">尚無方案</div>{% endfor %}{% else %}<span class="cx-chip warn">尚未加入方案</span>{% endif %}
-                {% if it.agr %}<div class="cx-chip {{ 'ok' if it.agr.ok else 'warn' }}">{% if it.agr.aid %}<a href="{{ url_for('cls.agreement', aid=it.agr.aid) }}" onclick="event.stopPropagation()">{{ it.agr.text }}</a>{% else %}{{ it.agr.text }}{% endif %}</div>{% endif %}</td>
-            <td data-label="報名課程" class="cx-muted">{{ it.courses|join('、') or '—' }}</td>
-            <td data-label="{{ '建立時間' if tab == 'unbound' else '申請時間' }}" class="cx-muted">{{ (st.applied_at|string)[:16] if st.applied_at else '—' }}</td>
-            <td><a class="cx-btn sm" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '設定開通' if tab == 'pending' else '預先開通' if tab == 'unbound' else ('檢查' if is_admin else '查看') }} →</a></td>
+            <td data-label="選課系統方案">{% if it.learner %}<a href="{{ url_for('cls.learner_page', lid=it.learner.id) }}" onclick="event.stopPropagation()">{% if it.cards %}{% for c in it.cards %}{{ c }}{% if not loop.last %}、{% endif %}{% endfor %}{% else %}{{ it.learner.name }}{% endif %}</a>
+                {% if it.cards and it.learner.name != st.name %}<div class="cx-muted">學員：{{ it.learner.name }}</div>{% endif %}{% if not it.cards %}<span class="cx-muted">尚無方案</span>{% endif %}{% else %}<span class="cx-muted">尚無方案</span>{% endif %}
+                {% if it.agr %}<div><span class="cx-chip {{ 'ok' if it.agr.ok else 'warn' }}" style="white-space:normal">{% if it.agr.aid %}<a style="color:inherit" href="{{ url_for('cls.agreement', aid=it.agr.aid) }}" onclick="event.stopPropagation()">{{ it.agr.text }}</a>{% else %}{{ it.agr.text }}{% endif %}</span></div>{% endif %}</td>
+            <td data-label="報名課程" class="{{ 'none' if not it.courses }}">{{ it.courses|join('、') or '—' }}</td>
+            <td data-label="{{ when }}" class="cx-muted">{{ st.applied_at | twtime('%Y/%m/%d %H:%M') if st.applied_at else '—' }}</td>
+            <td><a class="cx-btn sm" href="{{ url }}">{{ '查看' if staff_readonly() else '設定開通' if tab == 'pending' else '預先開通' if tab == 'unbound' else '檢查' if is_admin else '查看' }}</a></td>
         </tr>{% endfor %}</tbody>
     </table></div>
+    {% if pages > 1 %}<div class="cx-pager">
+        {% if page > 1 %}<a class="cx-btn sm" href="{{ url_for('cls.learner_approvals', tab=tab, page=page - 1, **keep) }}">← 上一頁</a>{% endif %}
+        <span>第 {{ page }}／{{ pages }} 頁</span>
+        {% if page < pages %}<a class="cx-btn sm" href="{{ url_for('cls.learner_approvals', tab=tab, page=page + 1, **keep) }}">下一頁 →</a>{% endif %}</div>{% endif %}
     {% else %}
-    <div class="cx-empty">目前沒有{{ '待校區設定的申請' if tab == 'pending' else '尚未綁定的學員' if tab == 'unbound' else '待檢查的學生' }}。</div>
+    <div class="cx-empty">{{ '這個分頁沒有符合的學員。' if keep and counts.values()|sum else '找不到符合的學員。' if keep else '目前沒有待校區設定的申請。' if tab == 'pending' else '目前沒有尚未綁定的學員。' if tab == 'unbound' else '目前沒有待檢查的學生。' }}</div>
     {% endif %}
 </div>
 {% endblock %}
