@@ -7,15 +7,15 @@
 {% set ro = staff_readonly() %}
 <div class="cx">
     <div class="cx-head"><div><h1>{{ icon('file') }} 舊系統學員</h1>
-        <div class="sub">最舊系統的學員資料只轉移、不轉成新系統學員：無須選課，也不開 AI學習系統。上課時由工作人員在點名頁「舊系統學員扣課」扣剩餘堂數，或加進實體簽到表。</div></div></div>
+        </div></div>
 
-    <div class="cx-stats" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-        <div class="cx-card" style="flex:1;min-width:150px;margin:0"><div class="cx-muted">已匯入</div><b style="font-size:22px">{{ stats.n or 0 }}</b> 位</div>
-        <div class="cx-card" style="flex:1;min-width:150px;margin:0"><div class="cx-muted">尚有堂數</div><b style="font-size:22px">{{ stats.has_left or 0 }}</b> 位</div>
-        <div class="cx-card" style="flex:1;min-width:150px;margin:0"><div class="cx-muted">剩餘堂數合計</div><b style="font-size:22px">{{ stats.total or 0 }}</b> 堂</div>
+    <div class="cx-card cx-stats">
+        <div><div class="cx-muted">已匯入</div><b style="font-size:22px">{{ stats.n or 0 }}</b> 位</div>
+        <div><div class="cx-muted">尚有堂數</div><b style="font-size:22px">{{ stats.has_left or 0 }}</b> 位</div>
+        <div><div class="cx-muted">剩餘堂數合計</div><b style="font-size:22px">{{ stats.total or 0 }}</b> 堂</div>
     </div>
 
-    <form class="cx-card cx-filter" method="get">
+    <form class="cx-filter" method="get">
         <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電話或電子郵件">
         <select name="show" onchange="this.form.submit()"><option value="left" {{ 'selected' if show == 'left' }}>只看尚有堂數</option><option value="all" {{ 'selected' if show == 'all' }}>全部</option></select>
         <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
@@ -39,7 +39,7 @@
     {% if not ro %}
     <form method="post" enctype="multipart/form-data" class="cx-card cx-form" id="import">{{ m.csrf() }}
         <h2>{{ icon('download') }} 匯入舊系統學員</h2>
-        <p class="cx-muted" style="margin-top:0">從舊系統匯出的名單另存成 CSV 上傳，欄位：{{ headers|join('、') }}。只有「姓名」必填。建議只匯入尚有堂數的學員；同「來源系統＋學號」或「姓名＋手機」的學員會更新，不會重複。</p>
+        <p class="cx-muted" style="margin-top:0">欄位：{{ headers|join('、') }}。只有「姓名」必填；同「來源系統＋學號」或「姓名＋手機」的學員會更新，不會重複。</p>
         <a class="cx-btn sm" href="{{ url_for('cls.legacy_template') }}">{{ icon('download') }} 下載範例檔</a>
         <input type="file" name="file" accept=".csv,text/csv" style="margin-top:10px">
         <details class="cx-more"><summary>或直接貼上內容</summary><textarea name="text" rows="6" style="font-family:monospace">{{ text if not results or not done else '' }}</textarea></details>

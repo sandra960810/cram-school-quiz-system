@@ -9,7 +9,7 @@
     <div class="cx-head"><div><h1>{{ lg.name }} <span class="cx-chip gold">舊系統</span>{% if not lg.active %} <span class="cx-chip">已停用</span>{% endif %}</h1>
         <div class="sub">{{ lg.student_no or '無學號' }}・{{ lg.branch or '未定校區' }}{% if lg.phone %}・{{ lg.phone }}{% endif %}{% if lg.email %}・{{ lg.email }}{% endif %}</div>
         <div class="sub">方案：{{ lg.plan or '—' }}・來源：{{ lg.origin or '—' }}{% if lg.note %}・{{ lg.note }}{% endif %}</div></div></div>
-    <div class="cx-card" style="border-left:5px solid var(--cta)">
+    <div class="cx-card">
         <h2>{{ icon('layers') }} 剩餘 {{ lg.lessons_left }} 堂 <span class="r cx-muted">{{ '到期 ' ~ lg.expire if lg.expire else '未設到期日' }}</span></h2>
         {% if not ro %}
         <form method="post" class="cx-form">{{ m.csrf() }}<input type="hidden" name="action" value="adjust">

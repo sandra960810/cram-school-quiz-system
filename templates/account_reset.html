@@ -2,7 +2,7 @@
 {% block title %}設定新密碼{% endblock %}
 {% block body %}
 <div class="panel joined">
-<div class="panel-head"><h1>{{ icon('key') }} 設定新密碼</h1>{% if not bad %}<p>{{ st.name }}，請設定新密碼，日後請以電子郵件與新密碼登入。</p>{% endif %}</div>
+<div class="panel-head"><h1>{{ icon('key') }} 設定新密碼</h1>{% if not bad %}<p>{{ st.name }}</p>{% endif %}</div>
 <div class="panel-body">
     {% if bad %}
     <div class="err">{{ bad }}</div>

@@ -8,7 +8,7 @@
 {% set ro = staff_readonly() %}
 <div class="cx">
     <div class="cx-head"><div><h1>{{ icon('alert') }} 停課管理</h1>
-        <div class="sub">請先選擇停課的情況。</div></div></div>
+        </div></div>
     {{ stop_tabs('one') }}
     {% if not ro %}
     <form method="post" class="cx-card cx-form">{{ m.csrf() }}<input type="hidden" name="action" value="add">

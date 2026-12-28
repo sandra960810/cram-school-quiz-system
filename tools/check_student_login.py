@@ -127,7 +127,7 @@ r = c.post('/register', data=dict(base, csrf=token, email=''))
 check('電子郵件格式不正確' in r.get_data(as_text=True), '沒填電子郵件擋下來')
 r = c.post('/register', data=dict(base, csrf=token, email=EMAIL.upper()))
 check('此電子郵件已註冊' in r.get_data(as_text=True), '和別人一樣的電子郵件（不分大小寫）擋下來')
-check('日後亦以此電子郵件登入' in c.get('/register').get_data(as_text=True), '註冊頁提醒之後用電子郵件登入')
+check('日後以此登入' in c.get('/register').get_data(as_text=True), '註冊頁提醒之後用電子郵件登入')
 new_email = f'new.{tag}@example.com'
 r = c.post('/register', data=dict(base, csrf=token, email=new_email))
 check(r.status_code == 302, '新的電子郵件可以註冊')

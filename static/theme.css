@@ -43,10 +43,8 @@
     --cta-ink: var(--brand-ink);
     --accent: var(--brand-ai);    /* 圖示、進度條、連結重點 */
     --bar: var(--brand-gold);     /* 卡片邊上的細色條（主題卡、題庫卡） */
-    /* 標題橫幅：紙色底加淡淡的細格線（官網 AI 區的科技感），近黑字 */
-    --hero: linear-gradient(rgba(91,126,166,.09) 1px, transparent 1px) 0 0 / 26px 26px,
-            linear-gradient(90deg, rgba(91,126,166,.09) 1px, transparent 1px) 0 0 / 26px 26px,
-            var(--brand-paper);
+    /* 頁面標題：直接寫在底色上，不加底、不加框（2026-12-28 使用者要求「不要框套框」） */
+    --hero: transparent;
     --hero-ink: var(--brand-ink);
 
     /* 文字與底色 */
@@ -81,7 +79,7 @@
     /* 層次：不用厚重陰影，用細線外框（box-shadow 的 0 0 0 1px 等於不佔版面的邊框） */
     --edge: 0 0 0 1px var(--line);                                             /* 一般卡片 */
     --edge-raised: 0 0 0 1.5px var(--brand-ink);                               /* 滑過、被選取：近黑細框 */
-    --edge-hero: 0 0 0 1px var(--line-strong);                                 /* 標題橫幅 */
+    --edge-hero: 0 0 0 0 transparent;                                          /* 標題橫幅（不加框） */
     --edge-pop: 0 0 0 1px var(--line-strong), 0 12px 32px rgba(20,20,20,.10);  /* 浮動面板、提示 */
 
     /* 中文字型沒有韓文字，韓文會自動改用後面的韓文字型（Windows 的 Malgun Gothic、Mac/iPhone 的 Apple SD Gothic Neo） */
@@ -138,20 +136,13 @@ body:not(.site) h1, body:not(.site) h2 { letter-spacing: -.01em; }
 @media (max-width: 480px) { .sys-brand-id { font-size: 18px; } .sys-brand-id img { height: 38px; } .sys-brand-tag { font-size: 12px; letter-spacing: .04em; } }
 @media (max-width: 360px) { .sys-brand-tag { display: none; } }
 
-/* 標題橫幅：圓角大一點，左上角芥末黃＋霧藍的短線（官網眉標那條線） */
-body:not(.site) .welcome-banner { border-radius: 18px; padding-top: 34px; }
-body:not(.site) .welcome-banner::before { content: ""; position: absolute; left: 30px; top: 20px; width: 36px; height: 2px;
-    background: linear-gradient(90deg, var(--brand-gold) 60%, var(--brand-ai) 60%); }
-body:not(.site) .welcome-banner { position: relative; }
-body:not(.site) .welcome-banner h1 { font-weight: 900; }
-
 /* 主要按鈕：橘底黑字膠囊（和官網「進入測驗」「AI 學習系統」同色）；其他按鈕一律圓角膠囊 */
 body:not(.site) :is(.btn, .go, .start, .big-btn, .btn2, .report-btn, .btn-export, .browse-btn) { border-radius: 999px; }
 body:not(.site) :is(.btn:not(.ghost):not(.danger):not(.small):not(.disabled):not(.skip):not(.btn-weak), .go, .start, .big-btn.primary, .big-btn.quiz) {
     background: var(--cta); color: var(--cta-ink); box-shadow: none; }
 body:not(.site) :is(.btn:not(.ghost):not(.danger):not(.small):not(.disabled):not(.skip):not(.btn-weak), .go, .start, .big-btn.primary, .big-btn.quiz):hover:not(:disabled) {
     background: var(--cta-2); filter: none; }
-body:not(.site) .btn.ghost { box-shadow: 0 0 0 1.5px var(--brand-ink); color: var(--brand-ink); }
+body:not(.site) .btn.ghost { box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--brand-ink); }
 body:not(.site) .btn.ghost:hover { background: var(--brand-ink); color: #fff; filter: none; }
 body:not(.site) .report-btn, body:not(.site) .exam-chip { box-shadow: 0 0 0 1px var(--line-strong); color: var(--brand-ink); }
 body:not(.site) .report-btn .ui-ic, body:not(.site) .exam-chip .ui-ic { color: var(--accent); }
@@ -186,6 +177,20 @@ body:not(.site) .dex-card.new { background: var(--surface-2); border-top: 3px so
 body:not(.site) .theme-card.empty { background: var(--surface-2); }
 body:not(.site) :is(.dex-card, .fav-card) { border-radius: 14px; }
 
+/* ================= 一層底、少框線 =================
+   2026-12-28 使用者要求「不要框套框」「各個大廠 UI 取其精髓」。依據：
+   Apple HIG Boxes（框裡再放框會顯得擁擠，改用留白與對齊分組）、Fluent 2 Layout（用間距分組，不必靠線）、
+   Fluent／Primer Button（一個畫面一個主要按鈕，其餘用中性樣式）、Material Divider（清單用細線分隔）。
+   規則：米白底＝頁面、白底＝一塊內容，只有這兩層；白底裡面用留白或一條細線分組，不再加底色、外框、色條。 */
+body:not(.site) :is(.welcome-banner, .banner, .summary) { background: none; box-shadow: none; border-radius: 0; padding: 4px 0 0; margin-bottom: 22px; }
+body:not(.site) :is(.menu-card, .exam-card, .theme-card, .panel, .empty-box, .tcard, .skill, .sk, .pt, .lv, .full, .fam, .report-box, .mk-round, .ts-card, .sec-intro):not(:hover) { box-shadow: none; }
+body:not(.site) .theme-card { border-left: 0; }
+/* 白底裡的提示列、連結列：不再自己加底色與外框 */
+body:not(.site) .panel .mistake-cta { background: none; border: 0; padding: 4px 0; }
+/* 清單每一列的小按鈕用中性樣式，主要按鈕（橘色）留給整頁最重要的那個動作 */
+body:not(.site) .btn.small:not(.ghost):not(.danger) { background: #fff; color: var(--brand-ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+body:not(.site) .btn.small:not(.ghost):not(.danger):hover { box-shadow: inset 0 0 0 1px var(--brand-ink); filter: none; }
+
 /* ================= 手機版縮小一點 =================
    2026-12 使用者說手機版「整個介面都有點怪怪的、都太大」：只在 600px 以下把留白、標題、卡片、圖示縮小，
    排版（一欄、按鈕位置）不變，電腦版完全不動。按鈕高度維持 40px 左右，手指照樣好點；輸入框字維持 16px（iPhone 小於 16px 會自動放大畫面）。
@@ -208,9 +213,7 @@ body:not(.site) :is(.dex-card, .fav-card) { border-radius: 14px; }
     body:not(.site) .nav-row { margin-bottom: 12px; }
 
     /* 標題橫幅（各頁名稱不同：welcome-banner、summary、banner、header） */
-    body:not(.site) :is(.welcome-banner, .summary, .banner, .header) { padding: 18px 18px; border-radius: 14px; margin-bottom: 18px; }
-    body:not(.site) .welcome-banner { padding-top: 28px; }
-    body:not(.site) .welcome-banner::before { left: 18px; top: 16px; width: 30px; }
+    body:not(.site) :is(.header) { padding: 18px 18px; border-radius: 14px; margin-bottom: 18px; }
     body:not(.site) :is(.welcome-banner, .summary, .banner, .header) h1 { font-size: 21px; margin-bottom: 6px; }
     body:not(.site) :is(.welcome-banner, .summary, .banner, .header) h1 .ui-ic { width: 22px; height: 22px; }
     body:not(.site) :is(.welcome-banner, .summary, .banner, .header) p { font-size: 14px; line-height: 1.6; }
@@ -248,8 +251,10 @@ body:not(.site) :is(.dex-card, .fav-card) { border-radius: 14px; }
     body:not(.site) h2.pick { font-size: 18px; margin: 4px 0 12px; }
 
     /* 模擬考首頁的大卡片（雅思聽說讀寫、多益 Part 1～7、托福閱讀聽力） */
-    body:not(.site) :is(a.skill, .sk) { padding: 14px 14px 16px; }
-    body:not(.site) :is(a.skill, .sk) .icon { font-size: 26px; margin-bottom: 4px; }
+    /* 一列一項：圖示在左、文字靠左（同考試主選單），不再一張一張置中的高卡片 */
+    body:not(.site) :is(.skill-grid, .sk-grid) :is(a.skill, div.skill, .sk) { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 14px; padding: 14px 16px; text-align: left; }
+    body:not(.site) :is(.skill-grid, .sk-grid) :is(.skill, .sk) > * { grid-column: 2; justify-self: start; }
+    body:not(.site) :is(.skill-grid, .sk-grid) :is(.skill, .sk) > .icon { grid-column: 1; grid-row: 1 / span 6; align-self: center; font-size: 26px; margin: 0; }
     body:not(.site) :is(a.skill, .sk) .name { font-size: 16.5px; margin-bottom: 3px; }
     body:not(.site) :is(a.skill, .sk) .name small { font-size: 12px; }
     body:not(.site) :is(a.skill, .sk) .desc { font-size: 12.5px; line-height: 1.5; }

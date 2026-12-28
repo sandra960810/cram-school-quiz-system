@@ -8,7 +8,7 @@
    等方案要到期了再由工作人員手動調整，判斷應該延期多久」） #}
 <div class="cx">
     <div class="cx-head"><div><h1>{{ icon('clipboard') }} 停課影響紀錄</h1>
-        <div class="sub">國定假日、全校停課、老師請假停到課、而且當月這門課出席 {{ stop_min }} 次以上的學員都列在這裡，方案期限不會自動延長。停課一次補一週（同一週停好幾堂算一週；算時間的方案延長的每一週可上 {{ stop_lessons }} 堂），建議延至哪一天已算好；方案結束日在 {{ due_days }} 天內的排在最前面，點選學員確認天數後才會更新。</div></div></div>
+        <div class="sub">列出當月該課出席 {{ stop_min }} 次以上的學員，方案期限不會自動延長。</div></div></div>
     {% if rows %}
     <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>結束日</th><th>待處理</th><th>建議延至</th><th></th></tr></thead><tbody>
         {% for x in rows %}<tr style="{{ 'box-shadow:inset 4px 0 0 var(--bad)' if x.due }}">

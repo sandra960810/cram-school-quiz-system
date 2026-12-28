@@ -43,7 +43,7 @@
     {% if can_leave or leaves %}
     <section class="cx-card sa-pane" id="leave">
         <h2>{{ icon('clipboard') }} {{ '申請請假（暫停方案）' if can_leave else '請假紀錄' }}</h2>
-        {% if can_leave %}<p class="cx-muted" style="margin-top:0">長期無法上課（出國、生病）時申請，櫃台核准後方案結束日會延後請假天數。<b>{% if leave_min > 1 %}一次最少 {{ leave_min }} 天、最多 {{ leave_max }} 天{% else %}一次最多 {{ leave_max }} 天{% endif %}</b>。單堂缺課請改用雲端補課。</p>
+        {% if can_leave %}<p class="cx-muted" style="margin-top:0">櫃台核准後，方案結束日延後請假天數，<b>{% if leave_min > 1 %}一次最少 {{ leave_min }} 天、最多 {{ leave_max }} 天{% else %}一次最多 {{ leave_max }} 天{% endif %}</b>。</p>
         <form method="post" action="{{ url_for('cls.apply_leave', student_id=student.id) }}" class="cx-inline"><input type="hidden" name="csrf" value="{{ cls_csrf() }}">
             <label class="cx-muted">從<input type="date" name="start" required></label><label class="cx-muted">到<input type="date" name="end" required></label>
             <input type="text" name="reason" placeholder="原因" maxlength="200" style="flex-basis:100%">
@@ -119,7 +119,6 @@
     {# 校區課表（2026-12-16 使用者要求「學生也要可以看課表，哪個校區就只能看哪個校區的」）：只列學員所屬校區有實體上課的課程 #}
     <section class="cx-card sa-pane" id="campus">
         <h2>{{ icon('calendar') }} {{ branch }}課表 <span class="r"><a class="cx-btn sm" href="{{ url_for('cls.my_month', student_id=student.id) }}">{{ icon('calendar') }} 本月月課表</a></span></h2>
-        <div class="cs-note">{{ branch }}每週開設的課程（含同步線上的課）。已選的課標示「已選」，要加選或退選請到「選課系統」。</div>
         {% set cns = namespace(any=False) %}
         {% for i in range(7) %}{% if campus_days[i] %}{% set cns.any = True %}
         <h3 class="sc-wd">週{{ '一二三四五六日'[i] }}</h3>
@@ -139,7 +138,7 @@
     {# 停課或國定假日停到的課（2026-12-16 使用者要求學生端也要顯示）；2026-12-21 起只顯示紀錄、方案日期不自動變動（工作人員到期前手動判斷延期） #}
     <section class="cx-card sa-pane" id="owed">
         <h2>{{ icon('clipboard') }} 停課紀錄 <span class="r cx-muted">{{ owed_n }} 堂</span></h2>
-        <div class="cs-note">以下課程因國定假日或老師請假停課。停課的那一堂不扣堂，紀錄都會保留並為您補課：停課一次補一週（同一週停好幾堂算一週）；不限堂數與時間制方案，延長的那一週可上 2 堂。實際的補課期限由櫃台在方案到期前確認後更新。</div>
+        <div class="cs-note">停課不扣堂，停課一次補一週；實際的補課期限由櫃台在方案到期前確認後更新。</div>
         <ul class="cs-list">{% for r in owed|sort(attribute='day', reverse=true) %}<li class="cs-item">
             <div class="cs-date"><b>{{ r.day[8:]|int }}</b><small>{{ r.day[5:7]|int }}月・{{ r.course.wd }}</small></div>
             <div class="m"><b>{{ r.course.name }}</b><div class="meta">{{ r.course.start }}–{{ r.course.end }}・{{ r.kind }}：{{ r.reason }}{% if r.note %}・{{ r.note }}{% endif %}</div></div>
@@ -159,7 +158,7 @@
     {% endif %}
     <section class="cx-card sa-pane" id="makeup">
         <h2>{{ icon('monitor') }} 雲端補課</h2>
-        <div class="cs-note">無法到課或已經缺課時，按「改看雲端補課」即完成，<b>無須通知櫃台</b>。這一堂照常從總堂數扣，並顯示課程錄影。
+        <div class="cs-note">改看雲端補課照常扣堂。
             可補看最近 {{ makeup_back }} 天內的缺課；櫃台已記缺課（已扣堂）的課，方案期間內都可以補看且不再扣堂，也可以把未來 {{ makeup_ahead }} 天內無法出席的課先改好（上課前可以取消）。</div>
         {% if missed %}<h3 class="cs-dayh">缺課，可以補看</h3>
         <ul class="cs-list">{% for co in missed %}<li class="cs-item">

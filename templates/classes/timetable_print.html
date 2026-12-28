@@ -44,7 +44,7 @@
 </style></head>
 <body>
 <div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ url_for('cls.timetable') }}')">返回</button><button onclick="window.print()">列印</button>{% if sheets %}<button type="button" id="pdf">下載 PDF</button>{% endif %}
-    <span>{% if branch %}{{ branch }}課表{% else %}全部校區，每個校區一頁{% endif %}・僅列進行中與未開課的課程</span></div>
+    <span>{% if branch %}{{ branch }}課表{% else %}全部校區，每個校區一頁{% endif %}</span></div>
 {% for sh in sheets %}
 <section class="sheet cp{{ campus_tone(sh.name) }}">
     <h1>驅勢英日韓｜{{ sh.name }}課表</h1>
@@ -75,7 +75,6 @@
         </tr></tbody>
     </table>
     {% else %}<p class="none">此{{ '' if sh.online else '校區' }}目前沒有進行中或未開課的課程。</p>{% endif %}
-    <div class="foot">教室與線上會議室於「課表管理 › 點選課程 › 修改課程 › 上課方式」設定。</div>
 </section>
 {% else %}<p class="none">目前沒有可列印的課程。</p>{% endfor %}
 {% if not request.args.get('pdf') %}<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>{% endif %}

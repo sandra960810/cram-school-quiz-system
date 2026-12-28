@@ -114,7 +114,7 @@
             </a>
             {% endif %}
         </div>
-        <p class="how">{% if swipe_count %}按「開始」，一次背 {{ [swipe_count, batch]|min }} 個字：會的按「熟」，不會的按「不熟」。{% else %}這個主題的字都熟了！可按上面的「只練不熟區」複習，或回去選別的主題。{% endif %}</p>
+        {% if not swipe_count %}<p class="how">這個主題的字都熟了！</p>{% endif %}
     </div>
 
     {% if paged %}
@@ -129,7 +129,7 @@
     </div>
     {% endif %}
 
-    <h2 class="dex-title">這個主題的單字<small>綠色＝熟、橘色＝不熟、灰色＝尚未背誦；點卡片可看詳細</small></h2>
+    <h2 class="dex-title">這個主題的單字<small>綠＝熟、橘＝不熟、灰＝未背</small></h2>
     <div class="zones" role="tablist">
         <button class="zone active" data-zone="all" data-sound="tap" role="tab">全部<span class="cnt">{{ cards|length }}</span></button>
         <button class="zone" data-zone="familiar" data-sound="tap" role="tab">✓ 熟區<span class="cnt">{{ zone_counts.familiar }}</span></button>

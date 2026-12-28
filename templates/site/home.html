@@ -85,7 +85,6 @@
         <div class="h-lead-head">
             <p class="s-eyebrow lined">FREE CONSULTATION</p>
             <h2>免費諮詢</h2>
-            <p>留下聯絡方式，專人會在上班時間和你聯絡。</p>
         </div>
         <form class="s-form h-lead-form" method="post" action="{{ url_for('site.contact') }}">
             <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -309,7 +308,6 @@
         <h2 class="h-big">TRINITY 專業程度分級制度</h2>
         <p class="h-cefr-lead">{{ s.name }}程度分級是依據 CEFR（歐洲語言共同參考框架）進行的分級標準。</p>
         {# 內容與圖表樣式取自補習班手冊「TRINITY 專業程度分級制度」（2026-11 使用者提供，要求放圖表） #}
-        <p class="h-cefr-hint">圖表可以左右滑動</p>
         <div class="h-cefr-scroll" tabindex="0" role="region" aria-label="TRINITY 程度分級與 CEFR、各項檢定對照圖表">
             <div class="h-cefr-chart">
                 <div class="h-cefr-cols h-cefr-bars">

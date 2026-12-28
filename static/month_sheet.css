@@ -160,88 +160,108 @@ input.ms-note.err { border-color: var(--bad); border-width: 2px; background: var
     .ms-menu-list, .ms-legend-d .ms-legend { right: auto; left: 0; }
 }
 
-/* 週欄卡片（2026-12-24 使用者先說「看進度的格子要清楚一點，整個版面太複雜眼睛會瞎掉」，再要「課程標題要底色」，最後請 Claude 決定怎樣好看）：
-   一張卡片只有三塊：課名（整條米色底、每張同高，橫看才整齊）→ 三列左右對齊的資料 → 進度格。
-   橘色只給填好的進度，一眼看得到；試過課名橘底、進度米色，進度會被課名蓋過。沒填進度是虛線空格。不用藍色、不依程度上色、不加小框。 */
-.mw { gap: 14px; }
-.mw-day { container-type: inline-size; }
-.mw-day > h3 { margin: 0 0 10px; padding: 0 2px 6px; font-size: 16px; border-bottom: 2px solid var(--line-strong); }
+/* 週欄檢視（2026-12-28 使用者說原本的卡片「醜得要死、不要框套框」，要求參考別人的做法）：
+   照 FullCalendar、Schedule-X、EventCalendar 這些行事曆的共同做法：整張課表是一張白紙，星期之間、課與課之間只用細線分開，
+   一門課只有一層、裡面沒有框也沒有底色，靠字的大小粗細分主次；今天是整欄淡底。進度是大字加一條底線：橘線＝已填、虛線＝未填。
+   不要再加卡片外框、課名色塊、進度色塊。 */
+.mw { gap: 0; align-items: stretch; background: #fff; border-radius: 14px; }
+.mw-day { padding: 0 14px 22px; border-left: 1px solid var(--line); }
+.mw-day:first-child { border-left: 0; }
+.mw-day.today { background: color-mix(in srgb, var(--primary-50) 60%, #fff); }
+.mw-day:first-child { border-radius: 14px 0 0 14px; }
+.mw-day:last-child { border-radius: 0 14px 14px 0; }
+.mw-day:first-child > h3 { border-top-left-radius: 14px; }
+.mw-day:last-child > h3 { border-top-right-radius: 14px; }
+.mw-day > h3 { position: sticky; top: 0; z-index: 3; margin: 0 -14px; padding: 14px 14px 10px; font-size: 17px; background: inherit; border-bottom: 1px solid var(--line-strong); }
 .mw-day > h3 small { font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 6px; }
-.mw-day.today > h3 { border-bottom: 4px solid var(--cta); padding-bottom: 4px; }
-.mw-co { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; font-size: 13px; line-height: 21px; }
-.mw-day > .mw-co:last-child { margin-bottom: 0; }
-.mw-co .nm { display: flex; align-items: center; height: 48px; padding: 0 10px; background: var(--primary-100); font-size: 15px; font-weight: 700; line-height: 20px; }
+.mw-day.today > h3 { box-shadow: inset 0 -3px 0 var(--cta); }
+.mw-day > .cx-muted { padding: 18px 0; }
+.mw-co { display: flex; flex-direction: column; box-sizing: border-box; min-height: 172px; padding-top: 16px; font-size: 13.5px; line-height: 21px; }
+.mw-on .mw-co { min-height: 193px; }
+.mw-co .nm { margin: 2px 0 4px; font-size: 16.5px; font-weight: 700; line-height: 22px; }
 .mw-co .nm > * { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .mw-co .nm .ms-link { color: var(--ink); border-bottom: 0; }
 .mw-co .nm .ms-link:hover { text-decoration: underline; }
-.mw-co .bd { padding: 7px 10px 10px; }
-.mw-co .ln { display: flex; justify-content: space-between; gap: 8px; color: var(--muted-strong); white-space: nowrap; }
+.mw-co .ln { display: flex; justify-content: space-between; gap: 8px; height: 21px; color: var(--muted-strong); white-space: nowrap; }
 .mw-co .ln > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mw-co .ln > .r { flex: none; max-width: 60%; text-align: right; }
-.mw-co .tm > span:first-child, .mw-co .rm b { color: var(--ink); font-weight: 700; }
+.mw-co .tm b { color: var(--ink); }
 .mw-co .ln .no { color: var(--muted-2); font-weight: 400; }
 .mw-co a.sync { color: var(--warn-ink); text-decoration: none; }
 .mw-co a.sync:hover { text-decoration: underline; }
-.mw-co .pls { display: block; height: 21px; overflow: hidden; }   /* 線上課表多一列：同步的校區與教室 */
+.mw-co .pls { display: block; overflow: hidden; }   /* 線上課表多一列：同步的校區與教室 */
 .mw-co .pls .cp-tag { line-height: 1.5; font-size: 11px; }
-@container (max-width: 175px) {
-    .mw-co .nm, .mw-co .bd { padding-left: 8px; padding-right: 8px; }
-}
 .mw-ss { list-style: none; margin: 0; padding: 0; }
-.mw-ss .h { display: flex; gap: 6px; align-items: center; }
-.mw-ss .d { color: var(--muted-strong); min-width: 32px; }
+.mw-ss .h { display: flex; flex: none; gap: 6px; align-items: baseline; }
+.mw-ss .d { color: var(--muted-strong); min-width: 36px; }
 .mw-ss .tag { font-size: 11px; color: var(--muted); }
 .mw-ss .nt { font-weight: 700; word-break: break-word; }
 .mw-ss .st { color: var(--muted-strong); }
-/* 進度格：日期小字在上、進度粗體大字在下佔滿整格寬
-   （並排時窄螢幕只剩「單…」看不清楚）；停課是灰底文字 */
-.mw-co .nx { position: relative; margin-top: 8px; }
-.mw-co .mw-next li { display: flex; flex-direction: column; justify-content: center; height: 52px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; box-sizing: border-box; overflow: hidden; background: color-mix(in srgb, var(--brand-orange) 45%, #fff); }
-.mw-co .mw-next li:has(input:placeholder-shown) { background: #fff; border: 1px dashed var(--line-strong); }
-.mw-co .mw-next li.stop, .mw-co .mw-next li.closed, .mw-co .mw-next li.new, .mw-co .mw-next li.end { background: var(--bg); }
-.mw-co .mw-next li:focus-within { background: #fff; border: 1px solid var(--cta); box-shadow: 0 0 0 1px var(--cta); }
-.mw-co .mw-next li .h { min-width: 0; max-width: 100%; font-size: 12px; line-height: 18px; white-space: nowrap; }
-/* 停課：沒寫備註時日期在上、停課原因在下；有備註時日期與原因同一行，備註在下 */
-.mw-co .mw-next li .h:has(.st):not(:has(+ .nt)) { display: block; }
-.mw-co .mw-next li .h:not(:has(+ .nt)) .st { display: block; font-size: 14px; line-height: 22px; }
-.mw-co .mw-next li:is(.stop, .closed) .nt { font-size: 14px; font-weight: 400; }
+/* 進度：日期小字、進度大字排同一行，下面那條線同時就是課與課的分隔線：橘線＝已填、虛線＝未填、灰線＝停課 */
+.mw-co .nx { position: relative; margin-top: auto; padding-top: 6px; }
+.mw-co .mw-next li { display: flex; align-items: baseline; gap: 6px; height: 34px; line-height: 34px; padding-right: 24px; box-sizing: border-box; border-bottom: 2px solid var(--cta); overflow: hidden; white-space: nowrap; }
+.mw-co .mw-next li:has(input:placeholder-shown) { border-bottom: 1px dashed var(--muted-2); }
+.mw-co .mw-next li:is(.stop, .closed, .new, .end) { border-bottom: 1px solid var(--line-strong); }
+.mw-co .mw-next li:focus-within { border-bottom: 2px solid var(--ink); }
 .mw-co .mw-next li .h .tag { display: none; }
-.mw-co .mw-next li .nt { min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mw-co .mw-next li:has(> .nt) .h { min-width: 0; }
+.mw-co .mw-next li .nt { min-width: 0; font-size: 20px; overflow: hidden; text-overflow: ellipsis; }
+.mw-co .mw-next li:is(.stop, .closed) .nt { font-size: 13.5px; font-weight: 400; color: var(--muted-strong); }
 .mw-co .mw-next li .st { overflow: hidden; text-overflow: ellipsis; }
-body:not(.site) .mw-co input.ms-note { flex: 1 1 60px; width: auto; min-width: 0; min-height: 0; height: 30px; margin: 0; padding: 0 4px; border: 0; border-radius: 4px; background: transparent; box-shadow: none; font-size: 16px; font-weight: 700; color: var(--ink); text-overflow: ellipsis; }
-body:not(.site) .mw-co .mw-next input.ms-note { flex: none; width: 100%; height: 24px; padding: 0; }
-body:not(.site) .mw-co input.ms-note::placeholder { font-size: 13px; font-weight: 400; color: var(--muted); opacity: 1; }
-body:not(.site) .mw-co input.ms-note.ok { box-shadow: inset 0 -2px 0 var(--ok); }
-body:not(.site) .mw-co input.ms-note.err { box-shadow: inset 0 0 0 2px var(--bad); background: var(--bad-50); }
-/* 展開的本月其他上課日：一天一行，細線分隔 */
-.mw-more .mw-ss { margin-top: 6px; }
-.mw-more .mw-ss li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; min-height: 34px; padding: 1px 8px; border-top: 1px solid var(--line); }
-.mw-more .mw-ss li:first-child { border-top: 0; }
-body:not(.site) .mw-more input.ms-note { font-size: 15px; }
-body:not(.site) .mw-more input.ms-note:hover, body:not(.site) .mw-more input.ms-note:focus { background: var(--bg); }
-.mw-more > summary { position: absolute; top: 0; right: 0; width: 32px; line-height: 24px; text-align: center; cursor: pointer; color: var(--muted-strong); list-style: none; }
+body:not(.site) .mw-co input.ms-note { flex: 1 1 60px; width: auto; min-width: 0; min-height: 0; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 16px; font-weight: 700; color: var(--ink); text-overflow: ellipsis; }
+body:not(.site) .mw-co .mw-next input.ms-note { height: 32px; font-size: 20px; }
+body:not(.site) .mw-co input.ms-note::placeholder { font-size: 13.5px; font-weight: 400; color: var(--muted); opacity: 1; }
+body:not(.site) .mw-co input.ms-note.err { background: var(--bad-50); box-shadow: inset 0 -2px 0 var(--bad); }
+/* 展開的本月其他上課日：一天一行 */
+.mw-more .mw-ss { padding-top: 4px; }
+.mw-more .mw-ss li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-height: 32px; line-height: 32px; }
+.mw-more > summary { position: absolute; top: 6px; right: 0; width: 24px; font-size: 17px; line-height: 34px; text-align: right; cursor: pointer; color: var(--muted-strong); list-style: none; }
 .mw-more > summary::-webkit-details-marker { display: none; }
 .mw-more > summary::after { content: '▾'; }
 .mw-more[open] > summary::after { content: '▴'; }
+/* 工具列：標題、校區、月份在左，按鈕在右，全部同一列 */
+.ms-bar { align-items: center; margin: 0 0 16px; }
+.ms-bar h1 { margin: 0 6px 0 0; font-size: 24px; display: flex; align-items: center; gap: 8px; }
+.ms-bar h1 svg { width: 24px; height: 24px; color: var(--accent); }
+.ms-bar select { min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 15px; }
+.ms-tools { gap: 8px; }
+.ms-tools .cx-btn, .ms-vlink { white-space: nowrap; }
+/* 表格檢視同樣不放框套框：會議室連結、程度、同步標籤都是文字，今天那欄用淡底 */
+.ms-wrap .ms-join, .ms-wrap .ms-join:hover { display: block; width: fit-content; margin: 0; padding: 0; background: none; color: var(--warn-ink); font-size: 13px; filter: none; }
+.ms-wrap .ms-join:hover { text-decoration: underline; }
+.ms-wrap .ms .ms-rm .sync { display: block; padding: 0; border: 0; background: none; color: var(--muted-strong); font-size: 13px; font-weight: 400; }
+.ms-wrap .ms .ms-lv { padding: 0; border: 0; background: none; color: var(--muted-strong); font-size: 13px; font-weight: 400; }
+.ms-wrap .ms-link { border-bottom: 0; }
+.ms-wrap .ms-c.today { box-shadow: none; background: var(--primary-50); }
+.ms-wrap .ms-c input.ms-note:not(:focus):not(.err) { border-color: transparent; }
+@media (min-width: 961px) { .main .wrap.wide:has(.mw, .ms-wrap) { max-width: 1640px; } }
+@media (min-width: 761px) and (max-width: 1320px) {
+    .mw-day:nth-child(5) { border-left: 0; }
+    .mw-day { border-radius: 0 !important; padding-bottom: 20px; }
+}
 /* 「更多」選單裡的按鈕和連結長得一樣 */
 .ms-menu-list button { padding: 9px 12px; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .ms-menu-list button:hover { background: var(--bg); }
 @media (max-width: 760px) {
-    .mw.js .mw-day { display: none; }
+    .mw.js .mw-day { display: none; border: 0; padding: 0 16px 22px; background: none; }
     .mw.js .mw-day.show { display: block; }
     .mw.js .mw-day > h3 { display: none; }
-    /* 手機一次看一天、一欄一張：課名一行就只佔一行，字與可點的範圍放大 */
-    .mw-co { font-size: 15px; line-height: 25px; }
-    .mw-co .nm { height: auto; min-height: 48px; padding: 8px 14px; box-sizing: border-box; font-size: 18px; line-height: 25px; }
-    .mw-co .bd { padding: 9px 14px 14px; }
-    .mw-co .pls { height: 25px; }
+    /* 手機一次看一天、一門課一段：課名一行就只佔一行，字與可點的範圍放大 */
+    .mw-co, .mw-on .mw-co { min-height: 0; padding-top: 18px; font-size: 15px; line-height: 25px; }
+    .mw-co .nm { height: auto; margin: 2px 0; font-size: 19px; line-height: 27px; }
+    .mw-co .ln { height: 25px; }
     .mw-co a.sync { padding: 8px 0 8px 20px; margin: -8px 0; }
-    .mw-co .mw-next li { height: 60px; padding: 0 12px; }
-    .mw-co .mw-next li .h { font-size: 13px; }
-    .mw-more .mw-ss li { min-height: 46px; padding: 1px 12px; }
+    .mw-co .mw-next li { height: 46px; line-height: 44px; padding-right: 48px; }
+    .mw-more .mw-ss li { min-height: 46px; line-height: 44px; }
     body:not(.site) .mw-co input.ms-note { height: 40px; font-size: 18px; }
-    body:not(.site) .mw-co .mw-next input.ms-note { height: 30px; }
-    .mw-more > summary { width: 52px; line-height: 32px; }
+    body:not(.site) .mw-co .mw-next input.ms-note { height: 42px; font-size: 22px; }
+    .mw-more > summary { width: 48px; line-height: 44px; }
+    .ms-bar h1 { flex: 1 1 100%; font-size: 20px; }
+    .ms-bar .ms-nav { width: 100%; justify-content: space-between; }
+    .ms-bar select { min-height: 46px; font-size: 16px; }
+    .ms-tools { flex-wrap: wrap; }
+    .cx .ms-bar .cx-btn { display: inline-flex; min-height: 44px; }
+    .ms-tools > .cx-btn.go { flex: 1; }
 }
 
 /* 表格檢視的進度字放大（2026-12-24 使用者要求「這個字大一點」）：進度是這張表最常看的內容，整格都可以點；
@@ -288,14 +308,14 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
 .sm-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .sm-head h2 { margin: 0; font-size: 19px; white-space: nowrap; }
 .sm-head .cx-round { display: inline-grid; place-items: center; flex: none; width: 38px; height: 38px; text-decoration: none; }
-.sm-head .sm-a4 { flex: none; width: auto; margin-left: auto; align-items: center; white-space: nowrap; }
-.sm-paper { background: #fff; padding: 12px; box-shadow: var(--edge); border-radius: 12px; }
+.sm-head .sm-a4 { display: inline-flex; flex: none; width: auto; margin-left: auto; align-items: center; white-space: nowrap; }
+.sm-paper { background: #fff; padding: 12px; border-radius: 12px; }
 .sm { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
-.sm th, .sm td { border: 1px solid #8d887d; padding: 5px 4px; text-align: center; vertical-align: middle; line-height: 1.35; overflow-wrap: anywhere; }
-.sm thead th { background: var(--ink); color: #fff; font-size: 13px; }
+.sm th, .sm td { border: 1px solid var(--line); padding: 5px 4px; text-align: center; vertical-align: middle; line-height: 1.35; overflow-wrap: anywhere; }
+.sm thead th { color: var(--muted-strong); font-size: 13px; }
 .sm tr.wd th { background: var(--primary-50); font-size: 15px; box-shadow: inset 0 -2px 0 var(--cp, var(--bar)); }
 .sm tr.wd th.wn { letter-spacing: 2px; }
-.sm tr.wd th.dt { background: var(--bar); color: var(--ink); }
+.sm tr.wd th.dt { color: var(--ink); }
 .sm tr.wd th.dt.today { background: var(--cta); }
 .sm td.tm { background: var(--primary-50); font-weight: 700; font-size: 13px; white-space: nowrap; }
 .sm td.rm { font-weight: 700; }
@@ -311,7 +331,7 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
 .sm td.c.new, .sm td.c.end { color: var(--muted); }
 .sm td.c.pad, .sm tr.wd th.pad { background: #f4f4f2; }
 .sm tr.mine td.nm { box-shadow: inset 4px 0 0 var(--cta); }
-.sm-note { margin-top: 12px; padding: 12px 14px; background: #fff; border-radius: 12px; box-shadow: var(--edge); white-space: pre-wrap; font-size: 15px; }
+.sm-note { margin-top: 12px; padding: 12px 14px; background: #fff; border-radius: 12px; white-space: pre-wrap; font-size: 15px; }
 .sm-note b { display: block; margin-bottom: 4px; }
 .sm-campus { margin: 12px 2px 0; font-size: 13.5px; color: var(--muted); }
 @media (max-width: 760px) {
@@ -337,8 +357,8 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
     .sm tr.cr > td.bk:not(:empty)::before { content: "教材 "; color: var(--muted); }
     .sm td.rm .s { display: inline; margin-left: 4px; font-size: 13px; }
     .sm tr.mine td.nm { box-shadow: none; }
-    .sm tr.cr > td.c { order: 9; grid-column: auto; margin-top: 9px; border: 1px solid #8d887d; margin-left: -1px; padding: 0 2px 5px; min-height: 52px; text-align: center; font-size: 12.5px; }
-    .sm td.c::before { content: attr(data-dd); display: block; margin: 0 -2px 4px; background: var(--bar); font-size: 12.5px; font-weight: 700; color: var(--ink); line-height: 1.6; }
+    .sm tr.cr > td.c { order: 9; grid-column: auto; margin-top: 9px; border: 1px solid var(--line); margin-left: -1px; padding: 0 2px 5px; min-height: 52px; text-align: center; font-size: 12.5px; }
+    .sm td.c::before { content: attr(data-dd); display: block; margin: 0 -2px 4px; background: var(--primary-50); font-size: 12.5px; font-weight: 700; color: var(--ink); line-height: 1.6; }
     .sm td.c.today::before { background: var(--cta); }
     .sm tr.cr > td.c.first { background: var(--ok-50); }
     .sm tr.cr > td.c.stop, .sm tr.cr > td.c.closed { background: var(--warn-50); }

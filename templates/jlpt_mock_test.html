@@ -65,15 +65,14 @@
     {% if review %}
     <div class="summary">
         這一節答對 <b>{{ review.attempt.correct }} / {{ review.attempt.total }}</b> 題。
-        下面每一題都標出正解（綠色）和您選的答案，並附中文解析。
-        <a href="{{ home }}">回模擬考首頁</a>看其他節與推估總分。
+        <a href="{{ home }}">回模擬考首頁</a>
     </div>
     {% elif is_listening %}
         {% if audio %}
         <div class="audio-bar sticky-audio">
             <div class="audio-bar-label">{{ icon('headphones') }} 聽解音檔（{{ section.minutes }} 分鐘左右）</div>
             <audio controls preload="none" class="audio-player" src="{{ audio }}"></audio>
-            <p class="audio-hint">按播放後一路聽到最後，邊聽邊作答。正式考試每題只播一次，中途請勿暫停或倒帶。</p>
+            <p class="audio-hint">比照正式考試只播一次，中途請勿暫停或倒帶。</p>
         </div>
         {% else %}
         <div class="no-audio">{{ icon('alert') }} 聽解音檔尚未產生，現在沒有聲音。請洽櫃台人員。</div>

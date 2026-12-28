@@ -51,7 +51,7 @@ a:hover .go-arrow { transform: translateX(4px); }
 
 /* AI 弱點練習的入口（併在背單字神器、模擬考、錯題本裡，不另開區域） */
 .ai-cta { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 16px; border-radius: 12px;
-          background: #fff; color: var(--ink); text-decoration: none; box-shadow: 0 0 0 1px var(--primary-300);
+          background: #fff; color: var(--ink); text-decoration: none;
           transition: box-shadow .15s; }
 .ai-cta:hover { box-shadow: var(--edge-raised); }
 .ai-cta .ai-cta-ic { color: var(--primary); display: flex; }

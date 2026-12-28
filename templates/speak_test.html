@@ -152,7 +152,7 @@
             語音會由<b>瀏覽器辨識</b>成文字（Edge 送微軟、Chrome 送 Google）再交給 Claude 評分，錄音只存在本機；發音分數為推估。請勿說出個資，姓名用英文名或化名。
         </div>
         {% else %}
-        <div class="box privacy red">{{ icon('key') }} AI 老師未設定，交卷只存不批改。雙擊 <b>set_ai_key.bat</b> 後可補批改。</div>
+        <div class="box privacy red">{{ icon('key') }} AI 老師尚未設定，交卷後暫不批改，請洽櫃台人員。</div>
         {% endif %}
         <div class="errbox" id="checkErr" hidden></div>
         <label class="agree"><input type="checkbox" id="agree"> 我了解 AI 評分只是模擬{% if provider %}，並已讀過隱私提醒{% endif %}。</label>

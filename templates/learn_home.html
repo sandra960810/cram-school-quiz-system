@@ -64,13 +64,13 @@
     </div>
     <div class="summary">
         <h1>{{ icon('library') }} 單字庫</h1>
-        <p>選下面一個主題，點選「開始」即可開始背誦。已熟 {{ unlocked_count }} / {{ total_count }} 字</p>
+        <p>已熟 {{ unlocked_count }} / {{ total_count }} 字</p>
         <div class="bar"><div style="width: {{ (unlocked_count * 100 / total_count) if total_count else 0 }}%"></div><div class="weak" style="width: {{ (weak_count * 100 / total_count) if total_count else 0 }}%"></div></div>
     </div>
 
     <div class="search-box">
         <input type="search" id="searchInput" class="search-bar" autocomplete="off"
-               value="{{ request.args.get('q', '') }}" placeholder="{{ {'ja': '找單字：打日文（漢字、假名皆可）或中文', 'ko': '找單字：打韓文或中文皆可'}.get(exam.lang, '找單字：打英文或中文皆可') }}">
+               value="{{ request.args.get('q', '') }}" placeholder="搜尋單字或中文">
         <p class="search-info" id="searchInfo" hidden></p>
         <div class="search-results" id="searchResults"></div>
     </div>

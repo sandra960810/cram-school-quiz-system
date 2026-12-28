@@ -391,9 +391,9 @@ RANGE_NAMES = {
 }
 # 字的來源：預設整個範圍都考（不一定要背過），也可以只考背過的、不熟的或收藏的
 SOURCES = [
-    {"key": "all", "name": "範圍內全部的字", "icon": "library", "desc": "沒背過的字也會出，考完就知道哪些還不會"},
-    {"key": "learned", "name": "只考背過的字", "icon": "check-circle", "desc": "在單字庫滑過卡的字（熟、不熟都算）"},
-    {"key": "weak", "name": "只考不熟的字", "icon": "dot", "desc": "滑卡標不熟、或之前考錯的字"},
+    {"key": "all", "name": "範圍內全部的字", "icon": "library", "desc": "含沒背過的字"},
+    {"key": "learned", "name": "只考背過的字", "icon": "check-circle", "desc": "熟、不熟都算"},
+    {"key": "weak", "name": "只考不熟的字", "icon": "dot", "desc": "標不熟或考錯過的字"},
     {"key": "fav", "name": "只考我的收藏", "icon": "star", "desc": "單字卡上按星星收藏的字"},
 ]
 SOURCE_KEYS = [x["key"] for x in SOURCES]

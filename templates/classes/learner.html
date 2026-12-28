@@ -19,7 +19,7 @@
         </div>
     </div>
     {# AI學習系統帳號：同一個學生帳號，購課自動送出開通申請 #}
-    <div class="cx-card" style="display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;border-left:5px solid var(--accent)">
+    <div class="cx-card" style="display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap">
         <span class="cx-sec" style="margin:0">{{ icon('library') }} AI學習系統帳號</span>
         {% if ai %}
             <span class="cx-chip {{ 'ok' if ai.st.status == 'active' else 'warn' }}">{{ ai.status }}</span>
@@ -36,7 +36,7 @@
         <div>
             <div class="cx-card" id="plans">
                 <h2>{{ icon('layers') }} 方案與剩餘總堂數</h2>
-                {{ m.learner_total(cards) }}
+                {% if cards|length > 1 %}{{ m.learner_total(cards) }}{% endif %}
                 {% for c in cards %}
                 <div class="cx-plan {{ c.state }}">
                     <div class="cx-plan-h">
@@ -64,7 +64,6 @@
                             <input type="text" name="quota" inputmode="numeric" placeholder="總堂數加幾堂（空白＝該科不限）">
                             <input type="text" name="reason" placeholder="原因（例如：贈課）">
                             <button class="cx-btn sm">加入科目</button></form>
-                        <p class="cx-muted">期間、補課期限、請假、停用與備註請按上方「編輯方案」。</p>
                     </details>{% endif %}
                 </div>
                 {% else %}<div class="cx-empty">尚無方案。請在下方加入方案，報到時才能扣堂。</div>{% endfor %}
@@ -73,7 +72,6 @@
                     <form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="add_plan"><input type="hidden" name="anchor" value="#plans">
                         {{ m.plan_picker(plans, today) }}
                         <div style="margin-top:10px"><button class="cx-btn go sm">加入方案</button></div></form>
-                    <p class="cx-muted">各科堂數依方案設定，加入後可在「調整科目堂數」改。</p>
                 </details>{% endif %}
             </div>
 
@@ -85,7 +83,7 @@
                             <div class="meta">{{ co.teacher }}・{{ co.subject }}・{{ co.mode }}{% if co.subject_id not in subs_ok %} <span class="cx-chip bad">方案不含此科</span>{% endif %}{% if co.state != 'on' %} <span class="cx-chip">{{ {'soon': '未開課', 'ended': '已結束', 'off': '已停用'}[co.state] }}</span>{% endif %}</div></div>
                         {% if not ro %}<form method="post" class="a">{{ m.csrf() }}<input type="hidden" name="course" value="{{ co.id }}"><input type="hidden" name="anchor" value="#courses">
                             <button class="cx-btn sm" name="action" value="unenroll" onclick="return confirm('退選「{{ co.name }}」？')">退選</button></form>{% endif %}</li>
-                {% endfor %}</ul>{% else %}<p class="cx-muted">尚未選課。學生也可以在「我的課程」自己選。</p>{% endif %}
+                {% endfor %}</ul>{% else %}<p class="cx-muted">尚未選課。</p>{% endif %}
                 {% if not ro %}
                 <details class="cx-more"><summary>幫學員選課</summary>
                     <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="action" value="enroll"><input type="hidden" name="anchor" value="#courses">
@@ -104,7 +102,7 @@
                方案快到期時工作人員勾選紀錄、判斷延期幾天，按「延長方案期限」才改結束日 #}
             <div class="cx-card" id="owed">
                 <h2>{{ icon('clipboard') }} 停課影響紀錄</h2>
-                <p class="cx-muted" style="margin:0 0 10px">當月這門課出席 {{ stop_min }} 次以上才列入；停課一次補一週（算時間的方案延長的每一週可上 {{ stop_lessons }} 堂），系統先算好建議日期，方案期限不會自動更新。</p>
+                <p class="cx-muted" style="margin:0 0 10px">當月這門課出席 {{ stop_min }} 次以上才列入，方案期限不會自動更新。</p>
                 {% for g in owed %}
                 <div class="stop-grp{{ ' due' if g.due }}">
                     <div class="stop-h">
@@ -133,15 +131,15 @@
                         <button class="cx-btn sm" name="action" value="stop_waive">不需延期</button>
                         <button class="cx-btn sm" name="action" value="stop_reset">改回待處理</button>
                     </div>
-                    <p class="cx-muted" style="font-size:12px;margin:6px 0 0">天數已依勾選的紀錄算好（同一週停好幾堂算一週），可自行修改；按「延長方案期限」後才會更新結束日與補課期限。</p>
+                    <p class="cx-muted" style="font-size:12px;margin:6px 0 0">按「延長方案期限」後才會更新結束日與補課期限。</p>
                     {% endif %}
                     </form>
                 </div>
                 {% endfor %}
             </div>
             <style>
-            .stop-grp { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
-            .stop-grp.due { border-color: var(--bad); box-shadow: inset 4px 0 0 var(--bad); }
+            .stop-grp { padding: 12px 0; }
+            .stop-grp + .stop-grp { border-top: 1px solid var(--line); }
             .stop-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 6px; }
             .stop-ck { display: flex; align-items: center; padding-right: 6px; }
             .stop-ck input { width: 18px; height: 18px; accent-color: var(--primary); }
@@ -179,7 +177,7 @@
                 <h2>{{ icon('speech') }} LINE 通知 <span class="r">{% if lc.links %}<span class="cx-chip ok">已綁定 {{ lc.links|length }} 個</span>{% else %}<span class="cx-chip">尚未綁定</span>{% endif %}</span></h2>
                 {% if lc.links %}<ul class="cx-log">{% for k in lc.links %}<li style="align-items:center"><time>{{ k.created_at[2:10] }}</time><span style="flex:1">{{ k.name or 'LINE 使用者' }} <span class="cx-muted">{{ k.source }}</span></span>
                     {% if not ro %}<form method="post" action="{{ url_for('cls.line_learner', lid=l.id) }}">{{ m.csrf() }}<input type="hidden" name="link" value="{{ k.id }}"><button class="cx-link" style="font-size:12px" name="action" value="unbind" onclick="return confirm('解除此 LINE 綁定？')">解除</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
-                {% if lc.url and not ro %}<p class="cx-muted" style="margin:8px 0 4px">將綁定連結傳給學員，點開後按同意即完成（7 天內有效，只能使用一次）。</p>
+                {% if lc.url and not ro %}<p class="cx-muted" style="margin:8px 0 4px">綁定連結 7 天內有效，只能使用一次。</p>
                 <div class="cx-inline"><input type="text" readonly value="{{ lc.url }}" aria-label="LINE 綁定連結" onclick="this.select()"></div>{% endif %}
                 {% if lc.links and lc.ready and not ro %}<form method="post" action="{{ url_for('cls.line_learner', lid=l.id) }}" style="margin-top:8px">{{ m.csrf() }}<button class="cx-btn sm" name="action" value="test">傳送測試訊息</button></form>{% endif %}
             </div>{% endif %}

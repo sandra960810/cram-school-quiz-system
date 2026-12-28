@@ -13,7 +13,7 @@
         .banner h1 { margin: 0 0 6px; font-size: 24px; }
         .banner p { margin: 0 0 10px; line-height: 1.7; font-size: 14px; }
         .skill { font-size: 15px; font-weight: bold; color: var(--muted); margin: 22px 0 10px; letter-spacing: 1px; }
-        .pt { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: var(--edge); border-left: 3px solid var(--bar);
+        .pt { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: var(--edge);
               margin-bottom: 12px; display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 12px; align-items: center; }
         .pt h2 { margin: 0; font-size: 18px; color: var(--deep); }
         .pt h2 small { font-weight: normal; color: var(--muted); font-size: 13px; margin-left: 6px; }
@@ -51,7 +51,7 @@
         @media (max-width: 700px) { .pt { grid-template-columns: 1fr; } }
         .sk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 8px; }
         .sk { background: #fff; border-radius: 12px; padding: 20px; text-align: center; text-decoration: none;
-              color: var(--ink); box-shadow: var(--edge); display: block; border-top: 3px solid var(--bar); }
+              color: var(--ink); box-shadow: var(--edge); display: block; }
         a.sk:hover { transform: translateY(-4px); box-shadow: var(--edge-raised); }
         .sk .icon { font-size: 36px; margin-bottom: 8px; color: var(--accent); }
         .sk .name { font-size: 19px; font-weight: bold; margin-bottom: 5px; }
@@ -72,7 +72,7 @@
     </div>
     <div class="banner">
         <h1>{{ icon(sel.icon) }} Part {{ sel.part }} {{ sel.name }}</h1>
-        <p>{{ sel.en }}・每回 {{ sel.count }} 題（第 {{ sel.start }}～{{ sel.start + sel.count - 1 }} 題）{% if sel.minutes %}・建議 {{ sel.minutes }} 分鐘{% endif %}。{{ sel.desc }}。選一回開始作答，考過的回數可看檢討或再考一次。</p>
+        <p>{{ sel.en }}・每回 {{ sel.count }} 題（第 {{ sel.start }}～{{ sel.start + sel.count - 1 }} 題）{% if sel.minutes %}・建議 {{ sel.minutes }} 分鐘{% endif %}</p>
     </div>
     <div class="sk-grid ui-stagger">
         {% for c in sel.cells %}
@@ -101,19 +101,15 @@
     </div>
     <div class="banner">
         <h1>{{ icon('exam') }} 多益模擬考</h1>
-        <p>比照正式多益 TOEIC Listening &amp; Reading 的題型、題數與時間。<b>正式模考</b>把聽力（Part 1～4，錄音連續播完自動交卷）、
-            閱讀（Part 5～7，75 分鐘時間到自動交卷）分開考，照正式考試限時；想單獨加強某個 Part，可用下面的<b>分 Part 練習</b>（不限時）。
-            每考完一節或一個 Part，那一回的預估分數就往上加，聽力、閱讀都考完就是完整 200 題的預估總分。</p>
     </div>
 
-    <div class="skill">預估分數（每一回考完一節或一個 Part 就往上加）</div>
+    <div class="skill">預估分數</div>
     {% if full %}
     <div class="ts-grid">
         {% for f in full %}{{ S.card(f.est, student) }}{% endfor %}
     </div>
     {% else %}
-    <div class="ts-empty">尚無分數。任選一回考完一個 Part，這裡就會出現那一回的預估分數，之後每考完一個 Part 就往上加，
-        7 個 Part 都考完就是完整的預估總分（聽力 5～495＋閱讀 5～495，滿分 990）。</div>
+    <div class="ts-empty">尚無分數，考完任一個 Part 後顯示。</div>
     {% endif %}
 
     <div class="skill">正式模考（照正式考試限時）</div>
@@ -164,11 +160,11 @@
             <h2>{{ icon('notebook') }} 錯題本</h2>
             <a class="mistake-cta" href="{{ url_for('toeic_mock.mistakes', student_id=student.id) }}">
                 <span class="n">{{ wrong }}</span>
-                <span class="t"><b>題要訂正</b>重新作答那一回，答對就訂正好了</span>
+                <span class="t"><b>題要訂正</b></span>
             </a>
             <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='toeic') }}">
                 <span class="ai-cta-ic">{{ icon('target') }}</span>
-                <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依錯題本和各 Part 的答對率出題，練您最常錯的</span>
+                <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b></span>
             </a>
         </div>
         <div class="panel">

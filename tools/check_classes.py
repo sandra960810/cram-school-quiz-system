@@ -519,7 +519,7 @@ with classes.Tx() as c:
     c.execute('DELETE FROM learners WHERE id=?', (lida,))
     c.execute('DELETE FROM courses WHERE id=?', (c_ab,))
 html = body(amy.get(f'/admin/classes/learner/{lid}'))
-check('cx-pool-all' in html and '各方案分開扣' in html, '學員頁最上面顯示各方案加總並註明分開扣')
+check('cx-pool-all' in html and '個方案合計' in html, '學員頁最上面顯示各方案加總')
 with classes.Tx() as c:
     c.execute('DELETE FROM card_subjects WHERE card_id=?', (card2,)); c.execute('DELETE FROM cards WHERE id=?', (card2,))
 html = body(amy.get(f'/admin/classes/learner/{lid}'))
@@ -559,7 +559,6 @@ check(c_kor in shown('status=none') and c_read not in shown('status=none'), '報
 check(not shown('q=不存在的課zzz') and '沒有符合條件的課程' in body(amy.get(f'/admin/classes?day={day}&q=不存在的課zzz')), '查無結果時說明並可清除篩選')
 h = body(amy.get(f"/admin/classes?day={day}&teacher={co_k['teacher_id']}"))
 check(f"teacher={co_k['teacher_id']}" in h.split('aria-label="後一天"')[0].rsplit('<a', 1)[-1] and '清除篩選' in h, '換日期、換校區時保留篩選條件')
-check('總堂數扣除' in h, '說明文字改成從總堂數扣除')
 # 改剩餘堂數要原因
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='pool', card=card['id'], left='3', reason=''))
 check(left('Conversation') == 6, '改總剩餘堂數沒填原因不會改')
@@ -623,7 +622,7 @@ check(r.status_code == 200 and '課表資訊' in body(r) and '測試會話' in b
 r = stu.get(f'/classes/{st_id}/profile')
 check(r.status_code == 200 and '個人資料' in body(r) and '剩' in body(r) and '扣課紀錄' in body(r), '學生「個人資料」頁有方案、剩餘堂數、扣課紀錄')
 r = stu.get(f'/classes/{st_id}/pick')
-check('上課方式' in body(r) and '週曆' in body(r) and 'name="c_' in body(r) and '可選科目' in body(r) and '方案與堂數' in body(r) and '剩餘總堂數' not in body(r), '選課系統：清單／週曆、上課方式篩選，並各方案分開顯示剩餘堂數')
+check('上課方式' in body(r) and '週曆' in body(r) and 'name="c_' in body(r) and '可選：線上課' in body(r) and '方案與堂數' in body(r) and '剩餘總堂數' not in body(r), '選課系統：清單／週曆、上課方式篩選，並各方案分開顯示剩餘堂數')
 for lb in ('個人資料', '課程', '選課系統', '雲端課程'):
     check(lb in body(stu.get(f'/classes/{st_id}')), f'學生選單有「{lb}」')
 _home = body(stu.get(f'/dashboard/{st_id}'))
@@ -632,7 +631,7 @@ check(app.test_client().get(f'/classes/{st_id}').status_code == 302, '沒登入�
 with stu.session_transaction() as s:
     tok = s.get('cls_csrf')
 r = stu.get(f'/classes/{st_id}/pick')
-check(r.status_code == 200 and '櫃台已為您安排' not in body(r) and '每週自動排進課表' in body(r), '選課頁：所有課程學生都能自己加退選')
+check(r.status_code == 200 and '櫃台已為您安排' not in body(r) and '轉區請洽櫃台' in body(r), '選課頁：所有課程學生都能自己加退選')
 with stu.session_transaction() as s:
     tok = s.get('cls_csrf')
 # 學生自己選一門閱讀課（另一個時段）
@@ -733,7 +732,7 @@ c_mix = mk_course('測試三地同步', 'Reading', wd, 1, modes=('線上', '台�
 hp = body(stu.get(f'/classes/{st_id}/pick'))
 check('測試中壢專班' not in hp, '選課頁不列只開別校區實體課的課程')
 check('測試三地同步' in hp and f'name="c_{c_mix}"' in hp and '>中壢站前校</option>' not in hp, '同時開多校區的課只列線上與所屬校區')
-check('可選課程：線上課、台北站前校的實體課' in hp, '選課頁說明可選的範圍')
+check('可選：線上課、台北站前校的實體課' in hp, '選課頁說明可選的範圍')
 _mine = {k: v for k, v in base.items()}
 stu.post(f'/classes/{st_id}/pick', data=dict(_mine, **{f'c_{c_tc}': '中壢站前校', f'c_{c_mix}': '中壢站前校'}))
 check(not q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id IN (?,?) AND removed_at IS NULL', (lid, c_tc, c_mix)),
@@ -2355,7 +2354,7 @@ with classes.Tx() as c:
         c.execute('UPDATE cloud_videos SET ep=? WHERE series_id=? AND title=?', (_e, _sid2, _t))
 _order = lambda: [x['title'] for x in q('SELECT title FROM cloud_videos WHERE series_id=? ORDER BY ep', (_sid2,))]
 r = amy.get(f'/admin/classes/cloud?series={_sid2}')
-check('重新依標題排序' in body(r) and '自動依標題' in body(r) and 'value="up"' in body(r), '課程頁有「重新依標題排序」、自動排序說明與上下移按鈕')
+check('重新依標題排序' in body(r) and 'value="up"' in body(r), '課程頁有「重新依標題排序」與上下移按鈕')
 ro.post('/admin/classes/cloud', data=dict(csrf='tok-ro', action='sort_title', series_id=str(_sid2)))
 check(_order()[0] == '韓語初級 第3課', '唯讀人員不能排序')
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='sort_title', series_id=str(_sid2)))

@@ -100,7 +100,6 @@ body { font-family: var(--font); background: var(--bg); margin: 0; padding: 40px
 
 @media (max-width: 600px) {
     body { padding: 20px 12px; }
-    .summary { padding: 20px; }
     .summary h1 { font-size: 22px; }
     .card { padding: 18px 14px; }
     .big { font-size: 64px; }

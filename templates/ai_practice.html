@@ -16,7 +16,7 @@
         .panel { background: #fff; border-radius: 14px; padding: 20px 22px; box-shadow: var(--edge); margin-bottom: 18px; }
         .panel h2 { font-size: 17px; margin: 0 0 12px; display: flex; align-items: center; gap: 6px; color: var(--deep); }
         .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
-        .stat { background: var(--surface-2); border-radius: 10px; padding: 10px 14px; }
+        .stat { padding: 4px 0; }
         .stat .v { font-size: 22px; font-weight: bold; color: var(--primary); }
         .stat .v small { font-size: 13px; color: var(--muted); font-weight: normal; margin-left: 2px; }
         .stat .l { font-size: 13px; color: var(--muted); }
@@ -72,7 +72,6 @@
 
     <div class="banner">
         <h1>{{ icon('target') }} AI 弱點練習</h1>
-        <p>AI 老師看您在{{ exam.name }}的作答紀錄，找出最常錯的地方，出一份只屬於您的練習題。</p>
     </div>
 
 {% if not practice %}
@@ -90,11 +89,10 @@
             {% for w in prof.weak %}<li><span class="a">{{ w.area }}</span><span class="d">{{ w.detail }}</span></li>{% endfor %}
         </ul>
         {% elif prof.has_data %}
-        <p class="empty">目前沒有特別弱的地方，表現良好。AI 會出一份綜合挑戰題。</p>
+        <p class="empty">目前沒有明顯弱點，將出一份綜合挑戰題。</p>
         {% else %}
-        <p class="empty">尚無作答紀錄。先去滑單字卡、闖關或考一回模擬考，AI 方可找出您的弱點；現在點選會先出一份程度診斷題。</p>
+        <p class="empty">尚無作答紀錄，將先出一份程度診斷題。</p>
         {% endif %}
-        <p class="note">這些數字是系統依您的作答紀錄算出來的；AI 只負責依這些弱點出題。</p>
     </div>
 
     <div class="panel" style="text-align:center">

@@ -7,7 +7,7 @@
 .ov-hd .d { color: var(--muted); font-size: 14px; }
 .ov { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .ov .full { grid-column: 1 / -1; }
-.card { background: #fff; border-radius: 14px; box-shadow: var(--edge); padding: 20px 22px; }
+.card { background: #fff; border-radius: 14px; padding: 20px 22px; }
 .card h2 { margin: 0 0 12px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
 .card h2 svg { width: 19px; height: 19px; color: var(--accent); }
 .card h2 .more { margin-left: auto; font-size: 13px; font-weight: bold; color: var(--primary); text-decoration: none; }
@@ -26,7 +26,6 @@
 .todo .n { margin-left: auto; background: var(--bad); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; }
 .todo .arr { color: var(--muted); }
 /* 等待開通的學生 */
-.wt { border-left: 5px solid var(--brand-orange); }
 .wt ul { list-style: none; margin: 0; padding: 0; }
 .wt li { border-top: 1px solid var(--line); }
 .wt li a { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto 12px; gap: 14px; align-items: center; padding: 11px 4px; color: var(--ink); text-decoration: none; }
@@ -41,7 +40,7 @@
 @media (max-width: 640px) { .wt li a { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; } .wt .pl { grid-row: 2; grid-column: 1 / -1; } .wt .arr { display: none; } }
 .empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.stats a, .stats div { background: var(--bg); border-radius: 12px; padding: 12px; text-decoration: none; color: var(--ink); }
+.stats a, .stats div { padding: 4px 0; text-decoration: none; color: var(--ink); }
 .stats b { display: block; font-size: 24px; line-height: 1.2; }
 .stats span { font-size: 12px; color: var(--muted); }
 .stats .warn b { color: var(--warn-ink); }
@@ -63,7 +62,7 @@
     {% if waiting %}{# 2026-12-26 使用者要求等待開通的學生放在清楚的地方 #}
     <section class="card full wt">
         <h2>{{ icon('users') }} 等待開通的學生（{{ waiting|length }} 位）<a class="more" href="{{ url_for('cls.learner_approvals', tab='pending') if cls_open() else url_for('admin.students', tab='pending') }}">查看全部 →</a></h2>
-        <p class="note">以下學生已自行註冊。已傳送線上協議書者，學生簽署後自動開通，無須另行設定；其餘由校區開通後方可使用。</p>
+        <p class="note">已傳送協議書者，簽署後自動開通。</p>
         <ul>{% for it in waiting[:12] %}
             <li><a href="{{ url_for('admin.student_review', sid=it.st.id) }}">
                 <span class="nm">{{ it.st.name }}<small>{{ it.st.campus or '未填校區' }}・{{ it.st.applied_at|twtime('%m/%d') if it.st.applied_at else '' }} 註冊</small></span>

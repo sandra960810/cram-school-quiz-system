@@ -93,7 +93,7 @@ with app.app_context():
     st = site.Student(name='示範學生', student_no='A0001', status='active', email='student@example.com', phone='0900000000',
                       campus='台北', courses='["ielts", "toeic"]', access=json.dumps(everything), token=secrets.token_hex(8))
     new = site.Student(name='示範新生', student_no='A0002', status='pending', email='new@example.com', phone='0900000000',
-                       campus='台北', courses='["toeic", "japanese"]', token=secrets.token_hex(8), applied_at=NOW)
+                       campus='台北', courses='["toeic", "japanese"]', password_hash='x', token=secrets.token_hex(8), applied_at=NOW)
     db.session.add_all([st, new])
     db.session.commit()
     SID, NEW, TAG = st.id, new.id, accounts.pw_tag(st)

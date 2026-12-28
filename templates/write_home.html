@@ -19,8 +19,7 @@
         .warn { background: var(--bad-50); color: var(--bad-ink); border-radius: 10px; padding: 12px 16px;
                 font-size: 14px; line-height: 1.8; margin-bottom: 18px; }
         .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-bottom: 22px; }
-        .tcard { background: #fff; border-radius: 12px; padding: 18px 20px; box-shadow: var(--edge);
-                 border-top: 4px solid var(--warn); text-decoration: none; color: var(--ink); display: block; }
+        .tcard { background: #fff; border-radius: 12px; padding: 18px 20px; box-shadow: var(--edge); text-decoration: none; color: var(--ink); display: block; }
         a.tcard:hover { transform: translateY(-3px); box-shadow: var(--edge-raised); }
         .tcard .tt { font-size: 18px; font-weight: bold; margin-bottom: 6px; }
         .tcard .topics { font-size: 13px; color: var(--muted); line-height: 1.7; min-height: 44px; }
@@ -47,15 +46,15 @@
 
     <div class="banner">
         <h1>{{ icon('pen') }} 雅思寫作題庫（學術組）</h1>
-        <p>Task 1 圖表＋Task 2 論說文，共 60 分鐘，交卷由 AI 老師批改。</p>
+        <p>Task 1 圖表＋Task 2 論說文，共 60 分鐘</p>
     </div>
 
-    <div class="disclaimer">{{ icon('alert') }} <b>AI 評分不等於真實考試，只是模擬。</b>分數僅供參考，重點看評語。</div>
+    <div class="disclaimer">{{ icon('alert') }} <b>AI 評分不等於真實考試，只是模擬。</b></div>
     {% if not ai_ready %}
-    <div class="warn">{{ icon('key') }} AI 老師未設定，交卷只存不批改。請在櫃台電腦雙擊 <b>set_ai_key.bat</b>，之後可補批改。</div>
+    <div class="warn">{{ icon('key') }} AI 老師尚未設定，交卷後暫不批改，請洽櫃台人員。</div>
     {% endif %}
 
-    <div class="hint">{{ icon('bulb') }} Task 1 約 20 分鐘、150 字以上；Task 2 約 40 分鐘、250 字以上，分數佔兩倍。沒有拼字檢查。</div>
+    <div class="hint">{{ icon('bulb') }} Task 1 至少 150 字；Task 2 至少 250 字，分數佔兩倍。</div>
 
     <div class="tgrid">
         {% for t in tests %}

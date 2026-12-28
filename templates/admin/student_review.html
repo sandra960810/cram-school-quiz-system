@@ -9,10 +9,10 @@
 .err { background: var(--bad-50); color: var(--bad-ink); border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; line-height: 1.6; }
 .err ul { margin: 0; padding-left: 20px; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px; }
-.checks label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14px; background: #fff; }
+.checks label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14px; background: #fff; }
 .checks label:has(input:checked) { border-color: var(--primary); background: var(--primary-50); color: var(--primary); font-weight: bold; }
 .checks input { width: 17px; height: 17px; accent-color: var(--primary); margin: 0; }
-.exam { border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--line); border-left: 6px solid var(--tone); padding: 16px 18px; margin-bottom: 12px; }
+.exam { border-radius: 14px; background: #fff; padding: 16px 18px; margin-bottom: 12px; }
 .exam.off { opacity: .75; }
 .exam .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .exam .nm { font-size: 18px; font-weight: bold; color: var(--tone); }
@@ -34,11 +34,11 @@
 .actions .sp { flex: 1; }
 /* 開通步驟與管理者檢查方案 */
 .steps { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; padding: 0; list-style: none; }
-.steps li { flex: 1 1 200px; padding: 10px 14px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--line); font-size: 14px; color: var(--muted); }
+.steps li { flex: 1 1 200px; padding: 10px 14px; border-radius: 12px; background: #fff; font-size: 14px; color: var(--muted); }
 .steps li b { display: block; color: var(--ink); margin-bottom: 2px; }
 .steps li.done { box-shadow: 0 0 0 1px var(--ok); background: var(--ok-50); color: var(--ok-ink); }
 .steps li.now { box-shadow: 0 0 0 2px var(--primary); color: var(--ink); }
-.plan { border-radius: 14px; background: #fff; box-shadow: 0 0 0 2px var(--primary); padding: 16px 18px; margin-bottom: 16px; }
+.plan { border-radius: 14px; background: #fff; padding: 16px 18px; margin-bottom: 16px; }
 .plan h2 { margin-top: 0; }
 .plan-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 14px; }
 .plan-grid h3 { font-size: 14px; color: var(--muted); margin: 0 0 6px; }
@@ -49,14 +49,14 @@
 .backbox { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
 .backbox input { flex: 1 1 220px; }
 /* 選課系統為主、AI學習系統為細項（2026-12-17） */
-.clsbox { border-radius: 14px; background: #fff; box-shadow: 0 0 0 2px var(--primary); padding: 16px 18px; margin-bottom: 16px; }
+.clsbox { border-radius: 14px; background: #fff; padding: 16px 18px; margin-bottom: 16px; }
 .clsbox h2 { margin: 0 0 4px; }
 .clsbox .lead { margin: 0 0 12px; }
 .clsbox .who { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .clsbox .cards { display: grid; gap: 8px; margin: 0 0 12px; }
-.clsbox .card1 { border-radius: 10px; box-shadow: 0 0 0 1px var(--line); padding: 10px 14px; display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.clsbox .card1 { border-top: 1px solid var(--line); padding: 10px 0; display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; }
 .clsbox .card1 b { font-size: 15px; }
-.clsbox .add { border-top: 1px dashed var(--line); padding-top: 12px; }
+.clsbox .add { border-top: 1px solid var(--line); padding-top: 12px; }
 .clsbox .add > summary { cursor: pointer; font-weight: bold; color: var(--primary); }
 .clsbox .add[open] > summary { margin-bottom: 10px; }
 .ai-detail { margin: 22px 0 10px; }
@@ -92,19 +92,16 @@
 {% if cls_open() and back_tab in ('pending', 'unbound', 'review') %}<a href="{{ url_for('cls.learner_approvals', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none;margin-left:18px">← 返回學員審核開通</a>{% endif %}</p>
 <div class="hero">
     <div class="st-head"><h1 style="margin:0">{{ icon('user') }} {{ st.name }}</h1>{% if to_check %}<span class="tag active">已開通</span><span class="tag pending">{{ status }}</span>{% else %}<span class="tag {{ st.status }}">{{ status }}</span>{% endif %}</div>
-    <p style="margin-top:8px">{% if cls and st.status == 'pending' %}請先開通<b>選課系統</b>：核對學生資料後，加入學生購買的班別（方案）。<b>AI學習系統</b>為下方的細項，已依方案預先勾選，可再調整。設定完成後請點選「開通」，<b>學生即可登入使用</b>；管理者將於事後檢查開通內容。
-    {% elif to_check %}{% if st.check_state == 'fix' %}管理者檢查後請校區修正開通內容（原因請見工作人員備註），修正後點選「儲存」即重新列入待檢查。{% elif is_admin %}請確認開通內容與學生報名的方案是否相符：無誤請點選「檢查無誤」；如有錯誤可直接修改後點選「檢查無誤」，或點選「請校區修正」。{% else %}待管理者檢查開通內容，期間仍可修改設定。{% endif %}<b>學生已可登入使用。</b>
-    {% elif cls %}選課系統的方案於上方管理，AI學習系統的考試與功能為下方細項，可隨時調整，學生重新整理頁面後即套用。
-    {% elif st.status == 'pending' %}請先核對學生填寫的電子郵件與報名選課系統的資料一致，再依學生購買的課程勾選開通項目。下方已依報名課程預先勾選，可再行調整。設定完成後請點選「開通」，<b>學生即可登入使用</b>；管理者將於事後檢查開通內容。
-    {% elif st.status == 'demo' %}此為示範帳號：無須登入、開放所有內容（供主管檢視的分享連結即使用此帳號）。{% else %}可隨時調整開通內容與日期，學生重新整理頁面後即套用。{% endif %}</p>
+    {% if to_check %}<p style="margin-top:8px">{% if st.check_state == 'fix' %}請修正開通內容後點選「儲存」（原因請見工作人員備註）。{% endif %}<b>學生已可登入使用。</b></p>
+    {% elif st.status == 'demo' %}<p style="margin-top:8px">此為示範帳號：無須登入、開放所有內容（供主管檢視的分享連結即使用此帳號）。</p>{% endif %}
 </div>
 {% if errors %}<div class="err"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 {% if agr %}<div class="plan"><b>{{ icon('file') }} {{ agr.text }}</b>{% if agr.aid %}　<a href="{{ url_for('cls.agreement', aid=agr.aid) }}" style="color:var(--primary);font-weight:bold">查看協議書 →</a>{% endif %}
-    {% if agr.ok %}<p class="muted" style="margin:6px 0 0">無須在此另行開通：學生簽署後，選課方案與協議書勾選的 AI學習系統科目會自動合併至此帳號。</p>{% endif %}</div>{% endif %}
+    {% if agr.ok %}<p class="muted" style="margin:6px 0 0">學生簽署後自動開通，無須在此設定。</p>{% endif %}</div>{% endif %}
 {% if st.status == 'pending' or to_check %}
 <ol class="steps">
-    <li class="{{ 'done' if to_check else 'now' }}"><b>① 校區工作人員開通</b>{% if to_check %}{{ st.staff_ok_by or '' }} 已於 {{ st.staff_ok_at | twtime('%m/%d %H:%M') if st.staff_ok_at else '' }} 開通，學生可使用{% else %}{{ '加入選課方案、設定 AI學習系統細項' if cls else '設定課程、功能、等級與日期' }}，開通後立即生效{% endif %}</li>
-    <li class="{{ 'now' if to_check }}"><b>② 管理者檢查</b>{% if to_check %}{{ status }}{% else %}開通後確認內容是否正確，不影響學生使用{% endif %}</li>
+    <li class="{{ 'done' if to_check else 'now' }}"><b>① 校區工作人員開通</b>{% if to_check %}{{ st.staff_ok_by or '' }} 已於 {{ st.staff_ok_at | twtime('%m/%d %H:%M') if st.staff_ok_at else '' }} 開通，學生可使用{% else %}開通後立即生效{% endif %}</li>
+    <li class="{{ 'now' if to_check }}"><b>② 管理者檢查</b>{% if to_check %}{{ status }}{% else %}不影響學生使用{% endif %}</li>
 </ol>
 {% elif st.status == 'active' and st.check_state == 'ok' %}<p class="muted">{{ icon('check-circle') }} {{ st.checked_by or '' }} 已於 {{ st.checked_at | twtime('%Y/%m/%d %H:%M') if st.checked_at else '' }} 檢查無誤</p>
 {% endif %}
@@ -117,14 +114,12 @@
 <div class="plan" id="buy">
     <h2>{{ icon('calendar') }} 排課選課系統的購課</h2>
     <ul>{% for p in purchases %}<li><b>{{ p.plan }}</b>　{{ p.start }} ～ {{ p.end or '不限期' }}<span class="muted">（對應 {{ {'toeic': '多益', 'ielts': '雅思', 'toefl': '托福', 'jlpt': '日檢', 'topik': '韓檢'}.get(p.exam, p.exam) }}）</span></li>{% endfor %}</ul>
-    <p class="muted" style="margin:8px 0 0">{% if st.status == 'pending' and not st.access %}下方開通項目已依購課預先勾好，使用期限帶入方案的結束日。{% endif %}
-        <a href="{{ url_for('cls.learner_page', lid=purchases[0].learner_id) }}">查看學員的方案與堂數 →</a></p>
+    <p class="muted" style="margin:8px 0 0"><a href="{{ url_for('cls.learner_page', lid=purchases[0].learner_id) }}">查看學員的方案與堂數 →</a></p>
 </div>
 {% endif %}
 {% if cls %}
 <div class="clsbox cx" id="cls">
     <h2>{{ icon('calendar') }} 選課系統開通</h2>
-    <p class="muted lead">選課系統為主要開通項目：學生依方案（班別）選課、報到扣堂。學生登入使用同一個帳號（電子郵件）。</p>
     {% if cls.learner %}
     <div class="who"><b>排課選課學員：{{ cls.learner.name }}</b>{% if cls.learner.student_no %}<span class="muted">學號 {{ cls.learner.student_no }}</span>{% endif %}
         {% if cls.learner.branch %}<span class="muted">{{ cls.learner.branch }}</span>{% endif %}
@@ -151,7 +146,6 @@
 {% if to_check and check %}
 <div class="plan" id="plan">
     <h2>{{ icon('check-circle') }} 核對報名方案</h2>
-    <p class="muted" style="margin:0 0 12px">以下對照學生註冊時選的報名方案與校區工作人員設定的開通內容，請與報名選課系統、繳費紀錄比對。</p>
     <div class="plan-grid">
         <div>
             <h3>學生報名的方案</h3>
@@ -177,7 +171,7 @@
 {% if st.status != 'demo' %}
 <div class="panel">
     <h2>學生資料</h2>
-    <p class="muted" style="margin:0">以下為學生填寫的資料，如有誤可直接修改。申請時間：{{ st.applied_at | twtime('%Y/%m/%d %H:%M') if st.applied_at else '—' }}</p>
+    <p class="muted" style="margin:0">申請時間：{{ st.applied_at | twtime('%Y/%m/%d %H:%M') if st.applied_at else '—' }}</p>
     <div class="row2">
         <div><label class="f">學號</label><input type="text" name="student_no" value="{{ v.student_no }}" required></div>
         <div><label class="f">姓名</label><input type="text" name="name" value="{{ v.name }}" required></div>

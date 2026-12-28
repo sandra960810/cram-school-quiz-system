@@ -126,7 +126,7 @@
             <span>面試平均 <b>{{ '%.1f'|format((iv|sum(attribute='score')) / (iv|length or 1)) }} / 5</b></span>
             {% endif %}
         </div>
-        <div class="dir" style="margin-top:6px">交卷時間 {{ sub.created_at|twtime }}。跟讀與面試各佔一半，近似換算新制 1～6 級，只是參考。</div>
+        <div class="dir" style="margin-top:6px">交卷時間 {{ sub.created_at|twtime }}。級數僅供參考。</div>
     </div>
 
     <div class="box">
@@ -141,7 +141,7 @@
             <div class="errbox">AI 老師尚未設定。錄音已經存好，設定後回到這一頁即可評分。</div>
         {% else %}
             {% if sub.ai_status == 'error' and sub.ai_error %}<div class="errbox" id="gradeErr">{{ sub.ai_error }}</div>{% else %}<div class="errbox" id="gradeErr" hidden></div>{% endif %}
-            <p class="dir">AI 老師會聽您的錄音（或讀瀏覽器辨識的逐字稿），依 0～5 分標準評每一題，約需 1 分鐘。</p>
+            <p class="dir">約需 1 分鐘</p>
             <button type="button" class="gradebtn" id="gradeBtn">{{ icon('sparkle') }} 請 AI 老師評分</button>
             {{ ai_quota_note(student.id, 'toefl_speaking') }}
         {% endif %}

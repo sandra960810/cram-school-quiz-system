@@ -15,7 +15,7 @@
 {% set lf = card.total_left %}
 <div class="cx-pool {{ 'zero' if lf <= 0 else ('low' if lf <= 3) }}">
     {% if card.groups|length > 1 %}
-    <div class="h"><span>本方案堂數<small>（依語言分開計算，各語言不互相借用，也不與其他方案互通）</small></span>
+    <div class="h"><span>本方案堂數</span>
         <span class="v">合計剩 <b>{{ lf }}</b> / {{ card.total_quota }} 堂</span></div>
     {% for g in card.groups %}{% set gl = [g.left, 0]|max %}
     <div class="cx-gpool"><span class="gn">{{ g.grp }}</span>
@@ -23,7 +23,7 @@
         <span class="gv">剩 <b>{{ gl }}</b> / {{ g.total }} 堂</span></div>
     {% endfor %}
     {% else %}
-    <div class="h"><span>本方案堂數<small>（本方案科目共用，不與其他方案互通）</small></span>
+    <div class="h"><span>本方案堂數</span>
         <span class="v">剩 <b>{{ lf }}</b> / {{ card.total_quota }} 堂</span></div>
     <div class="cx-bar {{ 'low' if lf <= 3 else 'ok' }}"><i style="width: {{ [[(100 * lf / card.total_quota) if card.total_quota else 0, 0]|max, 100]|min }}%"></i></div>
     {% endif %}
@@ -44,7 +44,7 @@
 {% set on = cards|selectattr('state', 'in', ['on', 'makeup'])|selectattr('has_pool')|list %}
 {% if on %}{% set lf = on|sum(attribute='total_left') %}{% set tq = on|sum(attribute='total_quota') %}
 <div class="cx-pool cx-pool-all {{ 'zero' if lf <= 0 else ('low' if lf <= 3) }}">
-    <div class="h"><span>總堂數<small>（{{ on|length }} 個有效方案加總；各方案分開扣，僅扣含該科目的方案）</small></span>
+    <div class="h"><span>總堂數<small>（{{ on|length }} 個方案合計）</small></span>
         <span class="v">剩 <b>{{ lf }}</b> / {{ tq }} 堂</span></div>
     <div class="cx-bar {{ 'low' if lf <= 3 else 'ok' }}"><i style="width: {{ [[(100 * lf / tq) if tq else 0, 0]|max, 100]|min }}%"></i></div>
     {% set ab = on|sum(attribute='pool_absent') %}<span class="ab">已上 {{ on|sum(attribute='attended') }} 堂・缺課 <b>{{ ab }}</b> 堂{% if ab %}・<span class="mk">可補課 {{ on|sum(attribute='can_makeup') }} 堂</span>{% endif %}</span>
@@ -82,7 +82,7 @@
     <label class="cx-muted pk-gift">贈課堂數<input type="text" name="gift" inputmode="numeric" placeholder="0"></label>
     <label class="cx-muted pk-gift">贈送雲端課（僅限雲端課程）<input type="text" name="gift_cloud" inputmode="numeric" placeholder="0" title="僅限觀看雲端課程"></label>
 </div>
-<p class="cx-muted pk-hint">選擇班別後自動帶入期間；週數不同時直接修改期間或結束日即可。期間留空＝依班別設定，班別沒有期限則不設結束日。贈課依學生狀況填寫：「贈課堂數」實體、線上、雲端都能用；「贈送雲端課」僅限觀看雲端課程。</p>
+<p class="cx-muted pk-hint">期間留空＝依班別設定</p>
 <script>
 (function () {
     var box = document.currentScript.previousElementSibling.previousElementSibling;

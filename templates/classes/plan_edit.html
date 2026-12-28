@@ -28,11 +28,11 @@
                 <label class="cx-check"><input type="checkbox" name="can_cloud" value="1" {{ 'checked' if p.can_cloud }}> 可看雲端課程</label>
                 <label class="cx-check"><input type="checkbox" name="active" value="1" {{ 'checked' if p.active }}> 啟用</label>
             </div>
-            <p class="cx-muted">依時間計算的方案一律可申請請假，核准後結束日延後請假天數（上限可在上方另設）：名稱含「雙語密集」的方案不計堂數，一次 {{ timed_leave[0] }}～{{ timed_leave[1] }} 天；多益、雅思、托福不限堂數的方案，3 個月一次 {{ timed_leave[0] }}～{{ timed_leave[2] }} 天，6 個月以上一次 {{ timed_leave[0] }}～{{ timed_leave[1] }} 天。</p>
+            <p class="cx-muted">名稱含「雙語密集」的方案不計堂數，一次 {{ timed_leave[0] }}～{{ timed_leave[1] }} 天；多益、雅思、托福不限堂數的方案，3 個月一次 {{ timed_leave[0] }}～{{ timed_leave[2] }} 天，6 個月以上一次 {{ timed_leave[0] }}～{{ timed_leave[1] }} 天。</p>
             <label class="f">說明</label><textarea name="note">{{ p.note }}</textarea>
         </div>
         <div class="cx-card">
-            <h2>{{ icon('check-circle') }} 科目與總堂數 <span class="r cx-muted">勾選科目；各科堂數加總＝總堂數 <b id="pool-total"></b>，學員上這些科目都從總堂數扣、可以互補。堂數空白＝該科不限堂數，報到照樣累計已上堂數</span></h2>
+            <h2>{{ icon('check-circle') }} 科目與總堂數 <span class="r cx-muted">總堂數 <b id="pool-total"></b>・堂數空白＝不限</span></h2>
             {% for g, subs in groups.items() %}
             <h3 class="cs-dayh">{{ g }}</h3>
             <div class="cx-quota">{% for s in subs %}
@@ -41,7 +41,7 @@
             {% endfor %}</div>
             {% endfor %}
         </div>
-        {% if not ro %}<div class="cx-sticky"><span class="info">儲存後，新加入此方案的學員照這個設定</span><button class="cx-btn go">{{ icon('check-circle') }} 儲存方案</button></div>{% endif %}
+        {% if not ro %}<div class="cx-sticky"><button class="cx-btn go">{{ icon('check-circle') }} 儲存方案</button></div>{% endif %}
     </fieldset></form>
 </div>
 {% endblock %}

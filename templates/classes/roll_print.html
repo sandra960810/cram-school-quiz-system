@@ -38,6 +38,6 @@
     {% for i in range(3) %}<tr><td class="no">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td class="sign"></td></tr>{% endfor %}
     </tbody>
 </table>
-<p class="note">共 {{ rows|length + walks|length }} 位。名單由新排課選課系統產生，已包含舊系統匯入的學員；手寫加入的學員請於系統「點名單 › 名單上找不到學員？」搜尋後報到，無須再到舊系統扣課。列印時間 {{ printed }}</p>
+<p class="note">共 {{ rows|length + walks|length }} 位・列印時間 {{ printed }}</p>
 <script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
 </body></html>

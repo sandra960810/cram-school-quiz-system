@@ -7,7 +7,7 @@
 <div class="cx">
     <div class="cx-head">
         <div><h1>{{ icon('check-circle') }} 學員審核開通</h1>
-            <div class="sub">開通以<b>選課系統</b>為主：校區工作人員核對學生資料、加入購買的班別（方案），AI學習系統的考試與功能為細項，依方案預先勾選；開通後學生即可使用，再由管理者檢查開通內容是否正確。{% if scope %}本帳號僅顯示{{ scope|join("、") }}校區的申請。{% endif %}</div></div>
+            <div class="sub">{% if scope %}本帳號僅顯示{{ scope|join("、") }}校區的申請。{% endif %}</div></div>
         <div class="cx-acts"><a class="cx-btn" href="{{ url_for('cls.learners') }}">{{ icon('users') }} 學員列表</a></div>
     </div>
     <div class="cx-filter cx-pills">
@@ -19,8 +19,7 @@
     <form class="cx-filter" method="get"><input type="hidden" name="tab" value="{{ tab }}">
         <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電子郵件、電話">
         <button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
-    {% if tab == 'review' and not is_admin %}<div class="cx-card cx-muted">以下學生皆已開通、可正常使用，僅待管理者檢查；標示「待校區修正」者請點選進入修正。</div>{% endif %}
-    {% if tab == 'unbound' %}<div class="cx-card cx-muted">以下學員的資料與方案已建立（含從舊系統轉入），但本人尚未註冊，因此<b>尚未綁定</b>登入帳號。學員以相同的電子郵件註冊，或於登入頁點選「忘記密碼」設定密碼後，即自動綁定並移至「待校區設定」。</div>{% endif %}
+    {% if tab == 'unbound' %}<div class="cx-card cx-muted">學員本人尚未註冊。以相同的電子郵件註冊，或於登入頁按「忘記密碼」設定密碼後自動綁定。</div>{% endif %}
     {% if items %}
     <div class="cx-card" style="padding:6px 10px">
     <table class="cx-table cards">
@@ -38,7 +37,7 @@
                 {% if it.agr %}<div class="cx-chip {{ 'ok' if it.agr.ok else 'warn' }}">{% if it.agr.aid %}<a href="{{ url_for('cls.agreement', aid=it.agr.aid) }}" onclick="event.stopPropagation()">{{ it.agr.text }}</a>{% else %}{{ it.agr.text }}{% endif %}</div>{% endif %}</td>
             <td data-label="報名課程" class="cx-muted">{{ it.courses|join('、') or '—' }}</td>
             <td data-label="{{ '建立時間' if tab == 'unbound' else '申請時間' }}" class="cx-muted">{{ (st.applied_at|string)[:16] if st.applied_at else '—' }}</td>
-            <td><a class="cx-btn sm go" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '設定開通' if tab == 'pending' else '預先開通' if tab == 'unbound' else ('檢查' if is_admin else '查看') }} →</a></td>
+            <td><a class="cx-btn sm" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '設定開通' if tab == 'pending' else '預先開通' if tab == 'unbound' else ('檢查' if is_admin else '查看') }} →</a></td>
         </tr>{% endfor %}</tbody>
     </table></div>
     {% else %}

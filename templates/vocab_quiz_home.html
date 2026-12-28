@@ -19,7 +19,7 @@
         .scope-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
         .opt { position: relative; display: block; cursor: pointer; }
         .opt input { position: absolute; opacity: 0; pointer-events: none; }
-        .opt .box { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface-2); transition: 0.15s; min-height: 48px; box-sizing: border-box; }
+        .opt .box { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; transition: 0.15s; min-height: 48px; box-sizing: border-box; }
         .opt .ic { font-size: 22px; flex: none; }
         .opt .tx { flex: 1; min-width: 0; }
         .opt .nm { display: block; font-weight: bold; font-size: 15px; }
@@ -78,10 +78,9 @@
     </div>
     <div class="summary">
         <h1>{{ icon('quiz') }} 背單字神器</h1>
-        <p>自己選範圍，一關一關考。沒背過的字也能考，答錯的字會放進「不熟」，下次到單字庫時會先出現。</p>
         <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam=exam.key) }}">
             <span class="ai-cta-ic">{{ icon('target') }}</span>
-            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b>依您不熟的字和常錯的題型，出一份專屬練習題</span>
+            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b></span>
         </a>
     </div>
 
@@ -94,7 +93,7 @@
         </div>
 
         <details class="custom" id="custom" open>
-        <summary>範圍、題型、題數（點這裡收起來）</summary>
+        <summary>範圍、題型、題數</summary>
         <div class="panel">
             <h2>① {{ range_name[0] }}</h2>
             <p class="sub">{{ range_name[1] }}。都不勾＝全部</p>
@@ -111,7 +110,6 @@
 
         <div class="panel">
             <h2>② 考哪些字</h2>
-            <p class="sub">右邊的數字是選的範圍裡有幾個字</p>
             <div class="type-grid">
                 {% for s in sources %}
                 <label class="opt" data-src="{{ s.key }}">

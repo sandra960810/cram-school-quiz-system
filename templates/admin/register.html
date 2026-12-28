@@ -2,7 +2,7 @@
 {% block title %}申請工作人員／教師帳號{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 申請工作人員／教師帳號</h1>
-<p>請自行設定帳號與密碼，送出後由管理者審核開通，開通後即可登入後台。學生請改至 <a href="{{ url_for('accounts.register_page') }}">學生註冊</a>。</p></div>
+<p>送出後由管理者審核開通。學生請改至 <a href="{{ url_for('accounts.register_page') }}">學生註冊</a>。</p></div>
 <style>
 .rolepick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
 .rolepick label { display: block; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; background: #fff; }

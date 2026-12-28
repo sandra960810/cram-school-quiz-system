@@ -7,12 +7,12 @@
 <div class="cx">
     <a class="cs-back" href="{{ url_for('cls.learner_page', lid=l.id) }}#plans">‹ 返回 {{ l.name }}</a>
     <div class="cx-head"><div><h1>{{ icon('file') }} 編輯方案</h1>
-        <div class="sub">{{ l.name }}・{{ c.plan_name }}　只修改這一張方案，不影響學員的其他方案與方案範本。</div></div>
+        <div class="sub">{{ l.name }}・{{ c.plan_name }}</div></div>
         <div class="cx-acts">{{ m.card_state(c) }}</div></div>
     {% set langs = c.groups|map(attribute='key')|select('in', ['英文', '日文', '韓文'])|list %}
-    {% if langs|length > 1 and not ro %}<form method="post" class="cx-card" style="border-left:4px solid var(--warn)">{{ m.csrf() }}<input type="hidden" name="action" value="split">
+    {% if langs|length > 1 and not ro %}<form method="post" class="cx-card">{{ m.csrf() }}<input type="hidden" name="action" value="split">
         <h2>{{ icon('layers') }} 這是合併方案（{{ langs|join('＋') }}）</h2>
-        <p class="cx-muted" style="margin:4px 0 10px">可拆成 {{ langs|length }} 張方案分開計算與編輯：期間、補課期限、請假設定照抄，各語言的科目、已上堂數、剩餘堂數與上課紀錄跟著搬過去。</p>
+        <p class="cx-muted" style="margin:4px 0 10px">可拆成 {{ langs|length }} 張方案，已上堂數、剩餘堂數與上課紀錄一併轉移。</p>
         <button class="cx-btn dark">{{ icon('layers') }} 拆成 {{ langs|length }} 張方案</button></form>{% endif %}
     {% if errs %}<ul class="cx-errs">{% for e in errs %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
     <form method="post" class="cx-form">{{ m.csrf() }}
@@ -23,7 +23,7 @@
             <div class="grid">
                 <div><label class="f">開始日期</label><input type="date" name="start" value="{{ request.form.start or c.start_date }}" required></div>
                 <div><label class="f">結束日期 <span class="cx-muted">（空白＝不限期）</span></label><input type="date" name="end" value="{{ request.form.end if request.method == 'POST' else (c.end_date or '') }}"></div>
-                <div><label class="f">補課期限 <span class="cx-muted">{% if card.makeup_off %}（舊系統搬來的方案，請設定補課日期{% if c.makeup_todo %}；依規則建議 {{ c.makeup_auto }}{% endif %}）{% else %}（空白＝自動{% if c.makeup_auto %}：{{ c.makeup_auto }}{% endif %}；日韓文兩個級數以下 3 個月、三個級數以上 6 個月，英文堂數制與上課期間相同（192 堂以上一年），算時間的方案不另給，其他為方案期間的 {{ ratio }}%）{% endif %}</span></label>
+                <div><label class="f">補課期限 <span class="cx-muted">{% if card.makeup_off %}（舊系統搬來的方案，請設定補課日期{% if c.makeup_todo %}；依規則建議 {{ c.makeup_auto }}{% endif %}）{% else %}（空白＝自動{% if c.makeup_auto %}：{{ c.makeup_auto }}{% endif %}）{% endif %}</span></label>
                     <input type="date" name="makeup_end" value="{{ request.form.makeup_end if request.method == 'POST' else (card.makeup_end or '') }}"></div>
                 {% if card.stop_from %}<div><label class="f">停課補課：不限堂數上課至 <span class="cx-muted">（清空＝取消停課補課）</span></label><input type="date" name="stop_from" value="{{ request.form.stop_from if request.method == 'POST' else card.stop_from }}"></div>
                 <div><label class="f">之後至結束日可上幾堂</label><input type="text" inputmode="numeric" name="stop_n" value="{{ request.form.stop_n if request.method == 'POST' else card.stop_n }}"></div>{% endif %}
@@ -36,18 +36,17 @@
                     <input type="text" inputmode="numeric" name="left_{{ g.key }}" value="{{ request.form.get('left_' ~ g.key, g.left) }}"></div>{% endfor %}
             </div>
             {% if c.unlimited_names %}<p class="cx-muted">不限堂數的科目：{{ c.unlimited_names|join('、') }}</p>{% endif %}
-            <p class="cx-muted">各科「改為不限堂數」「加入科目」請回學員頁的「調整科目堂數」。</p>
         </div>{% endif %}
         <div class="cx-card" id="gift">
             <h2>{{ icon('layers') }} 贈課</h2>
             <div class="grid">
-                <div><label class="f">贈課堂數 <span class="cx-muted">（實體、線上、雲端都能用，加進剩餘堂數）</span></label>
+                <div><label class="f">贈課堂數 <span class="cx-muted">（實體、線上、雲端皆可用）</span></label>
                     <input type="text" inputmode="numeric" name="gift" value="{{ request.form.gift if request.method == 'POST' else (card.gift or 0) }}"></div>
                 {% if c.groups|length > 1 %}<div><label class="f">贈課加在哪個語言</label><select name="gift_grp">{% for g in c.groups %}<option value="{{ g.key }}" {{ 'selected' if g.gift or g.key == card.gift_grp }}>{{ g.grp }}</option>{% endfor %}</select></div>{% endif %}
-                <div><label class="f">贈送雲端課堂數 <span class="cx-muted">（僅限觀看雲端課程，已使用 {{ c.gift_cloud_used }} 堂）</span></label>
+                <div><label class="f">贈送雲端課堂數 <span class="cx-muted">（僅限雲端課程，已使用 {{ c.gift_cloud_used }} 堂）</span></label>
                     <input type="text" inputmode="numeric" name="gift_cloud" value="{{ request.form.gift_cloud if request.method == 'POST' else (card.gift_cloud or 0) }}"></div>
             </div>
-            <p class="cx-muted">扣堂順序：先扣付費堂，付費堂用完才使用一般贈課{% if c.gift %}（目前贈課已用 {{ c.gift_used }} 堂、剩 {{ c.gift_left }} 堂）{% endif %}。看雲端課程時先用「贈送雲端課」，用完才扣方案堂數；贈送雲端課不能用於實體或線上課。{% if not c.groups %}這張方案全部不限堂數，一般贈課不會另外計算。{% endif %}</p>
+            <p class="cx-muted">先扣付費堂，用完才扣贈課{% if c.gift %}（目前贈課已用 {{ c.gift_used }} 堂、剩 {{ c.gift_left }} 堂）{% endif %}。看雲端課程先扣贈送雲端課。</p>
         </div>
         <div class="cx-card">
             <h2>{{ icon('wrench') }} 請假與狀態</h2>
@@ -59,7 +58,7 @@
             <label class="f">備註</label><input type="text" name="note" maxlength="300" value="{{ request.form.note if request.method == 'POST' else (card.note or '') }}" placeholder="例如：贈送 4 堂、延期原因">
         </div>
         <div class="cx-card">
-            <label class="f">修改原因 <span class="cx-muted">（修改期間、補課期限、剩餘堂數或贈課時必填，會記在學員紀錄）</span></label>
+            <label class="f">修改原因 <span class="cx-muted">（修改期間、補課期限、剩餘堂數或贈課時必填）</span></label>
             <input type="text" name="reason" maxlength="200" value="{{ request.form.reason or '' }}">
             {% if not ro %}<div style="margin-top:14px"><button class="cx-btn go">{{ icon('check-circle') }} 儲存這張方案</button></div>{% endif %}
         </div>

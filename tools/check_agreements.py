@@ -1262,7 +1262,7 @@ check('協議書待簽署，簽完自動開通' in h and '協議書待簽署，�
 h = amy.get('/admin/').get_data(as_text=True)
 check('等待簽署協議書' in h and '協議書請核對' in h, '後台首頁也標出')
 h = amy.get(f'/admin/students/{sid[1]}').get_data(as_text=True)
-check('無須在此另行開通' in h and f'{P}/{y1}' in h, '審核頁說明簽完會自動合併，並連到協議書')
+check('學生簽署後自動開通' in h and f'{P}/{y1}' in h, '審核頁說明簽完會自動合併，並連到協議書')
 c, u, h = sign_in(y1, '先註冊甲', '0945000001', 'y1@example.com')
 got = who('y1@example.com')
 check(len(got) == 1 and got[0][1] == 'active' and set(got[0][3]) == {'toeic', 'topik'} and '請以原本的密碼登入' in h, '同一個電子郵件：合併到原本的帳號並開通，用原本的密碼登入')

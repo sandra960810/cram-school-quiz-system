@@ -73,16 +73,15 @@
     {% if review %}
     <div class="summary">
         這一節得分 <b>{{ review.attempt.score }} / {{ section.full }}</b> 分（答對 {{ review.attempt.correct }} / {{ review.attempt.total }} 題）。
-        下面每一題都標出正解（綠色）和您選的答案，並附中文解析{% if is_listening %}與聽力原文{% endif %}。
-        <a href="{{ home }}">回模擬考首頁</a>看其他科目與總分級數。
+        <a href="{{ home }}">回模擬考首頁</a>
     </div>
     {% elif is_listening %}
         {% if audio %}
         <div class="audio-bar sticky-audio">
             <div class="audio-bar-label">{{ icon('headphones') }} 듣기 音檔</div>
             <audio controls preload="none" class="audio-player" src="{{ audio }}"></audio>
-            <p class="audio-hint">按播放後一路聽到最後，邊聽邊作答，中途請勿暫停或倒帶。
-                {% if test.no == 1 %}比照正式考試，每一題都播兩次。{% else %}比照正式考試，1～20 題播一次，21～50 題播兩次。{% endif %}</p>
+            <p class="audio-hint">中途請勿暫停或倒帶。
+                {% if test.no == 1 %}每一題播兩次。{% else %}1～20 題播一次，21～50 題播兩次。{% endif %}</p>
         </div>
         {% else %}
         <div class="no-audio">{{ icon('alert') }} 聽力音檔尚未產生，現在沒有聲音。請洽櫃台人員。</div>

@@ -8,12 +8,11 @@
 {% set ro = staff_readonly() %}
 <div class="cx">
     <div class="cx-head"><div><h1>{{ icon('alert') }} 停課管理</h1>
-        <div class="sub">請先選擇停課的情況。</div></div></div>
+        </div></div>
     {{ stop_tabs('all') }}
     {% if not ro %}
     <form method="post" class="cx-card cx-form">{{ m.csrf() }}
         <h2>{{ icon('calendar') }} 新增全校停課</h2>
-        <p class="cx-muted" style="margin:-4px 0 10px">例：春節 2/5 起停 7 天 → 名稱「2027 春節停課」、第一天 2/5、天數 7。不扣任何堂數，也不自動延長方案期限；受影響的上課日記進各學員的停課影響紀錄。</p>
         <div class="grid">
             <div><label class="f">名稱</label><input type="text" name="name" value="{{ preview.name if preview else '' }}" placeholder="例如：2027 春節停課" required></div>
             <div><label class="f">停課第一天</label><input type="date" name="first" value="{{ preview.first.isoformat() if preview else '' }}" required></div>
@@ -23,7 +22,7 @@
     </form>
     {% endif %}
     {% if preview %}
-    <div class="cx-card" style="border-left:5px solid var(--cta)">
+    <div class="cx-card">
         <h2>{{ icon('chart') }} 試算：{{ preview.name }} <span class="r cx-muted">{{ preview.rows|length }} 張方案受影響</span></h2>
         {% if preview.rows %}
         <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>停到</th><th>結束日（不變）</th></tr></thead><tbody>

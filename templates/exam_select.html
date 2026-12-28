@@ -16,8 +16,6 @@
         body { font-family: var(--font); background-color: var(--bg); margin: 0; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; }
         .wrap { max-width: 800px; width: 100%; }
         .welcome-banner { background: var(--hero); color: var(--hero-ink); box-shadow: var(--edge-hero); margin-bottom: 16px; }
-        body:not(.site) .welcome-banner { padding: 30px 24px 18px; }
-        body:not(.site) .welcome-banner::before { left: 24px; top: 17px; }
         .welcome-banner h1 { margin: 0 0 4px; font-size: 26px; }
         .welcome-banner p { margin: 0; font-size: 16px; }
 
@@ -97,9 +95,9 @@
     {% if report_cards %}
     {% set rb = namespace(one=report_cards|length == 1) %}
     {% if rb.one %}<a class="report-box rb-row" href="{{ url_for('ai_tutor.report_page', student_id=student.id, exam=report_cards[0].key) }}" data-sound="tap">
-        <span class="exam-icon">{{ icon('chart') }}</span><span class="rb-t"><b>AI學習報告</b><small>強弱項、兩週計畫，可列印給家長</small></span><span class="go-chev">{{ icon('chevron') }}</span></a>
+        <span class="exam-icon">{{ icon('chart') }}</span><span class="rb-t"><b>AI學習報告</b></span><span class="go-chev">{{ icon('chevron') }}</span></a>
     {% else %}<details class="report-box">
-        <summary class="rb-row"><span class="exam-icon">{{ icon('chart') }}</span><span class="rb-t"><b>AI學習報告</b><small>強弱項、兩週計畫，點開選擇科目</small></span><span class="go-chev">{{ icon('chevron') }}</span></summary>
+        <summary class="rb-row"><span class="exam-icon">{{ icon('chart') }}</span><span class="rb-t"><b>AI學習報告</b></span><span class="go-chev">{{ icon('chevron') }}</span></summary>
         <div class="rb-links">{% for c in report_cards %}<a href="{{ url_for('ai_tutor.report_page', student_id=student.id, exam=c.key) }}" data-sound="tap">{{ c.name }}</a>{% endfor %}</div>
     </details>{% endif %}
     {% endif %}

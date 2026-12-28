@@ -3,7 +3,7 @@
 {% block og %}{% with og_title='驅勢英日韓 AI學習系統學生登入', og_desc='驅勢英日韓學員專用的 AI學習系統，請以註冊時填寫的電子郵件登入。' %}{% include '_og.html' %}{% endwith %}{% endblock %}
 {% block body %}
 <div class="panel joined">
-<div class="panel-head"><h1>{{ icon('user') }} 驅勢英日韓 AI學習系統學生登入</h1><p>請以註冊時填寫的電子郵件登入。</p></div>
+<div class="panel-head"><h1>{{ icon('user') }} 驅勢英日韓 AI學習系統學生登入</h1></div>
 <div class="panel-body">
     {% for msg in get_flashed_messages() %}<div class="err">{{ msg }}</div>{% endfor %}
     {% if error %}<div class="err">{{ error }}{% if staff_hint %}
@@ -20,8 +20,8 @@
         <button class="btn">登入</button>
     </form>
     {% if line_login_on() %}<a class="btn" style="background:var(--line-green);border-color:var(--line-green);color:#fff" href="{{ url_for('line.login') }}">使用 LINE 登入</a>{% endif %}
-    <p class="links">首次開通AI學習系統需先註冊：<a href="{{ url_for('accounts.register_page') }}">註冊</a></p>
+    <p class="links">還沒有帳號？<a href="{{ url_for('accounts.register_page') }}">註冊</a></p>
 </div>
 </div>
-<p class="small-links"><a href="{{ url_for('admin.login', next='/admin/students') }}">{{ icon('key') }} 工作人員登入（本班員工請使用個人帳號，非電子郵件）</a></p>
+<p class="small-links"><a href="{{ url_for('admin.login', next='/admin/students') }}">{{ icon('key') }} 工作人員登入</a></p>
 {% endblock %}
