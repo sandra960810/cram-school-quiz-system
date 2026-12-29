@@ -17,7 +17,7 @@
 {# 方案與堂數表（2026-12-23 使用者說原本一方案一列只有剩餘數字「有點簡陋、不嚴謹」）：總堂數、已使用、剩餘對齊成表格，附期限、狀態與剩餘比例。
    detail=True 是「個人資料」的方案分段（列出已到期、尚未開始的方案與各科已上堂數） #}
 {% macro wallet(cards, detail=False) -%}
-{% set on = cards|list if detail else cards|selectattr('state', 'in', ['on', 'makeup'])|list %}
+{% set on = cards|list if detail else cards|selectattr('state', 'in', ['on', 'makeup', 'soon'])|list %}
 {% set names = {'makeup': '補課期間', 'expired': '已到期', 'soon': '尚未開始', 'off': '已停用'} %}
 {% macro line(name, total, used, left) %}
         <div class="pt-r{% if left is number %}{{ ' zero' if left <= 0 else (' low' if left <= 3 and used) }}{% endif %}" role="row">

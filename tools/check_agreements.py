@@ -1517,6 +1517,8 @@ nx = classes.next_class(lw, classes.enrolled(lw))
 check(nx and far <= nx['day'] < far + 7 * day_ and f'{far.month}/{far.day} 起上課' in c.get(f'/classes/{sid_}').get_data(as_text=True), '下一堂課從方案開始日算起，之前的課標明何時起上課')
 rl = [x for x in classes.roll(classes.course(wid), now_) if x['learner']['id'] == lw][0]
 check(not rl['ok'] and rl['problem'] == f'方案 {far.month}/{far.day} 才開始', '點名單標明方案何時開始，開課前不能扣堂')
+h = c.get(f'/classes/{sid_}').get_data(as_text=True)
+check('目前尚無有效方案' not in h and 'KOR1-3' in h and '尚未開始' in h, '等課期間「方案與堂數」列出已購買、尚未開始的方案')
 w2 = make('等課乙', '0922000102', 'wait2@example.com')
 act(w2, action='plan', plan_id=P3['id'], start=iso(now_ - 5 * day_))
 check(ag.ai_want(row(w2))['toeic']['open_from'] == iso(now_), '英文開課日已過才簽：簽完當天開通')
