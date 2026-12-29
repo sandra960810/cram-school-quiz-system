@@ -802,6 +802,7 @@ import json as _json
 from datetime import timedelta as _td, date as _date
 _t0 = staff_hr.today_tw()
 _d1 = (_t0 + _td(days=40)).isoformat(); _d2 = (_t0 + _td(days=75)).isoformat()
+staff_hr.set_setting('roster_pub_base', '9999-12')      # 這一段檢查已公布月份的行為；尚未公布的在下面「確認公布」
 _pg = amy.get('/admin/hr/roster').get_data(as_text=True)
 check('排班表' in _pg and '"u": "ro"' in _pg and '"u": "amy"' in _pg and '今日' in _pg and 'class="rcal"' in _pg, '員工看得到同校區每個人的排班表（月曆）')
 import re as _re
@@ -882,6 +883,62 @@ check('13:00' in amy.get('/admin/hr/schedule?month=' + _d1[:7]).get_data(as_text
 _r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'reset', 'cells': _json.dumps([['ro', _d1]]), 'next': 'https://evil.example/'})
 check('evil' not in _r.headers['Location'], '回去的網址只收打卡區內的')
 check('"u": "amy"' in fel.get('/admin/hr/schedule').get_data(as_text=True) if staff_hr.profile_of('felicity.e') else True, '管理者在「我的排班」也看得到')
+# 確認公布後工作人員才看得到（2026-12-29 使用者要求「等管理者確定上傳之後 其他工作人員才看的到」）
+print('排班表確認公布')
+staff_hr.set_setting('roster_pub_base', _t0.strftime('%Y-%m'))
+_ym = _d1[:7]
+_ds = [(_date.fromisoformat(_ym + '-01') + _td(days=i)).isoformat() for i in range(3, 7)]
+def _ros(cl, **kw):
+    return cl.post('/admin/hr/roster', data=dict({'csrf': 'tok-amy' if cl is amy else 'tok-felicity.e', 'campus': 'taipei', 'month': _ym}, **kw), follow_redirects=True).get_data(as_text=True)
+def _see(cl, path='roster', ym=_ym):
+    return cl.get(f'/admin/hr/{path}?month={ym}').get_data(as_text=True)
+def _live(u, d):
+    return (staff_hr.schedule_for_day(_db, u, _date.fromisoformat(d)) or {})
+check('"u": "ro"' in _see(amy, ym=_t0.strftime('%Y-%m')), '上線當月視為已公布，工作人員照常看得到')
+_h = _ros(fel, action='work', s_d_0='06:07', e_d_0='07:08', cells=_json.dumps([['amy', _ds[0]], ['ro', _ds[1]]]))
+check('確認公布後' in _h and '06:07' in _h and '尚未公布' in _h and '確認公布' in _h, '管理者排的班先存成草稿，自己看得到')
+check(_live('amy', _ds[0]).get('items') != [{'start': '06:07', 'end': '07:08'}], '草稿不影響打卡、工時用的班表')
+for _p in ('roster', 'schedule'):
+    _h = _see(amy, _p)
+    check('尚未公布' in _h and '06:07' not in _h and '"u": "ro"' not in _h and 'const DATA' not in _h and '確認公布' not in _h, f'工作人員在 {_p} 看不到尚未公布的班表（原始碼也沒有）')
+check('data-u=' not in amy.get(f'/admin/hr/roster?view=table&month={_ym}').get_data(as_text=True), '表格檢視也看不到')
+_r = amy.get(f'/admin/hr/roster/export?campus=taipei&month={_ym}')
+check(_r.status_code == 302, '尚未公布不能匯出')
+check(fel.get(f'/admin/hr/roster/export?campus=taipei&month={_ym}').status_code == 200, '管理者可以先匯出核對')
+check('本月班表尚未公布' in _see(amy, 'calendar') and '本月班表尚未公布' not in _see(fel, 'calendar') , '工時日曆也不顯示尚未公布的班')
+_h = _ros(amy, action='day', day=_ds[2], plan=_json.dumps([['ro', True, '09:00', '12:00']]))
+check('有 1 人未修改' in _h and not _live('ro', _ds[2]).get('temp'), '工作人員不能修改尚未公布的月份')
+_h = _ros(amy, action='close', day=_ds[2])
+check('無法修改' in _h and not _live('ro', _ds[2]).get('closed'), '工作人員不能設定尚未公布月份的放假日')
+check(amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'month': _ym, 'action': 'publish'}).status_code == 403
+      and not staff_hr.roster_published(_db, 'taipei', _ym), '工作人員不能公布')
+_ros(fel, action='close', day=_ds[1], note='校慶')
+check('校慶' in _see(fel) and not _live('ro', _ds[1]).get('closed'), '放假日也先是草稿')
+_h = _ros(fel, action='publish')
+check('已公布' in _h and _live('amy', _ds[0])['items'] == [{'start': '06:07', 'end': '07:08'}] and _live('ro', _ds[1])['closed'], '確認公布後寫成正式班表')
+check('06:07' in _see(amy) and '06:07' in _see(amy, 'schedule') and '校慶' in _see(amy), '公布後工作人員看得到')
+# 公布後再改：工作人員先看到上次公布的版本
+_h = _ros(fel, action='work', s_d_0='05:11', e_d_0='07:08', cells=_json.dumps([['amy', _ds[0]]]))
+check('1 項修改尚未公布' in _h and '05:11' in _h and 'rcd-dr' in _h, '公布後的修改標示尚未公布')
+_h = _see(amy)
+check('05:11' not in _h and '06:07' in _h and '未公布</span>' not in _h, '再次公布前，工作人員看到上次公布的班表')
+_h = _ros(amy, action='work', s_d_0='09:00', e_d_0='12:00', cells=_json.dumps([['amy', _ds[0]], ['ro', _ds[2]]]))
+check('已更新 1 格，立即生效' in _h and '有 1 格未修改' in _h and _live('ro', _ds[2])['items'][0]['start'] == '09:00', '已公布的月份工作人員照舊可以改，管理者調整中的那一格除外')
+_h = _ros(fel, action='open', day=_ds[1]); _ros(fel, action='publish')
+check(_live('amy', _ds[0])['items'][0]['start'] == '05:11' and _live('ro', _ds[1])['items'] == [{'start': '06:07', 'end': '07:08'}], '再次公布後更新；取消放假恢復原本排好的班')
+_ros(fel, action='off', cells=_json.dumps([['amy', _ds[0]]]))
+check('項修改尚未公布' in _see(fel), '休假也是草稿')
+_h = _ros(fel, action='discard')
+check('已捨棄' in _h and '05:11' in _h and '項修改尚未公布' not in _h, '可以捨棄尚未公布的修改')
+_ros(fel, action='off', cells=_json.dumps([['amy', _ds[0]]]))
+_h = _ros(fel, action='work', s_d_0='05:11', e_d_0='07:08', cells=_json.dumps([['amy', _ds[0]]]))
+check('項修改尚未公布' not in _h, '改回和已公布的一樣就不算修改')
+# 本月尚未公布時的首頁，與管理者的提醒
+staff_hr.set_setting('roster_pub_base', '2000-01')
+check('本月班表尚未公布' in amy.get('/admin/hr/').get_data(as_text=True) and '今日班表：尚未公布' in amy.get('/admin/').get_data(as_text=True), '打卡區首頁與後台首頁也不顯示尚未公布的班')
+_h = fel.get('/admin/').get_data(as_text=True)
+check('月排班表尚未公布' in _h and '月排班表尚未公布' not in amy.get('/admin/').get_data(as_text=True), '後台首頁提醒管理者公布')
+staff_hr.set_setting('roster_pub_base', '9999-12')
 _db.execute("UPDATE profiles SET campus = 'hsinchu' WHERE username = 'ro'"); _db.commit()
 check(ro.get('/admin/hr/roster/export?campus=taipei').status_code == 403, '其他校區的人不能匯出台北校排班表')
 check(ro.get('/admin/hr/roster').status_code == 403 and '/admin/hr/roster' not in ro.get('/admin/hr/schedule').get_data(as_text=True)

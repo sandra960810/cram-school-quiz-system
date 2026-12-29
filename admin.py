@@ -1039,17 +1039,20 @@ def home():
     try:
         prof = staff_hr.profile_of(me['username'], c)
         st = staff_hr.state_of(c, me['username']) if prof else {'on': False}
-        sched = staff_hr.schedule_for_day(c, me['username'], staff_hr.today_tw()) if prof else None
+        sched = staff_hr.my_schedule_for_day(c, me, prof, staff_hr.today_tw()) if prof else None
         unsigned = len(staff_hr.unsigned_announcements(c, me['username'])) if prof else 0
         hr_admin = staff_hr.is_hr_admin(me)
         live = staff_hr.live_board(c) if hr_admin else None
         hr_pending = (c.execute("SELECT COUNT(*) FROM schedules WHERE status = 'pending'").fetchone()[0] if hr_admin else 0)
+        rosters = staff_hr.roster_todos(c) if hr_admin else []
     finally:
         c.close()
     if unsigned and not teacher:
         todos.append(('megaphone', '公告待簽名', unsigned, url_for('hr.announcements')))
     if hr_pending and not teacher:
         todos.append(('check-circle', '請假／排班待審核', hr_pending, url_for('hr.manage_schedules')))
+    for label, n, slug, ym in [] if teacher else rosters:      # 排班表要管理者確認公布，工作人員才看得到
+        todos.append(('calendar', label, n, url_for('hr.roster', campus=slug, month=ym)))
     if not teacher:
         import accounts
         Student = accounts._['Student']

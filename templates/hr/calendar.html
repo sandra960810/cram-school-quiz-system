@@ -50,6 +50,7 @@
   <form method="get" style="margin-bottom:12px"><input type="hidden" name="month" value="{{ '%04d-%02d'|format(year, month) }}">
     <select name="user" onchange="this.form.submit()">{% for p in people if p.profile %}<option value="{{ p.username }}" {{ 'selected' if p.username == who }}>{{ p.name }}（{{ p.username }}）</option>{% endfor %}</select></form>
   {% endif %}
+  {% if unpublished %}<p class="muted" style="margin:0 0 10px">本月班表尚未公布。</p>{% endif %}
   <div class="cal">
     {% for w in hr_weekdays %}<div class="wd">{{ w }}</div>{% endfor %}
     {% for week in weeks %}{% for d in week %}
