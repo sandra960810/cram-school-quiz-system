@@ -6,17 +6,17 @@
 {% block body %}
 {% set ro = staff_readonly() %}
 <div class="cx">
-    <div class="cx-head"><div><h1>{{ icon('tag') }} 科目建立</h1>
-        </div></div>
+    <div class="cx-head"><h1>{{ icon('tag') }} 科目建立</h1>
+        {% if not ro %}<button type="button" class="cx-btn go" id="sj-new" aria-haspopup="dialog">{{ icon('sparkle') }} 新增科目</button>{% endif %}</div>
 
+    {# 名稱與分類收進「新增科目」按鈕，按了才開視窗（2026-12-29 使用者要求） #}
     {% if not ro %}
-    <div class="sj-bar">
-        <form method="post" class="sj-add">{{ m.csrf() }}<input type="hidden" name="kind" value="subject">
-            <input type="text" name="name" placeholder="新科目名稱" required maxlength="50" aria-label="新科目名稱">
-            <input type="text" name="grp" placeholder="分類" list="sj-grps" maxlength="20" aria-label="分類">
-            <button class="cx-btn go" name="action" value="add">{{ icon('sparkle') }} 新增科目</button>
-        </form>
-    </div>
+    <dialog class="agr-dlg" id="sj-add" aria-labelledby="sj-add-h"><h2 id="sj-add-h">新增科目</h2>
+        <form method="post">{{ m.csrf() }}<input type="hidden" name="kind" value="subject">
+            <label>科目名稱（必填）<input type="text" name="name" required maxlength="50" autocomplete="off" autofocus></label>
+            <label>分類<input type="text" name="grp" list="sj-grps" maxlength="20" placeholder="例如：英文" autocomplete="off"></label>
+            <div class="agr-dlg-b"><button type="button" class="cx-btn" data-close>取消</button><button class="cx-btn go" name="action" value="add">新增</button></div>
+        </form></dialog>
     {% endif %}
     <datalist id="sj-grps">{% for g in grps if g %}<option value="{{ g }}">{% endfor %}</datalist>
 
@@ -72,6 +72,11 @@
     qi.addEventListener('input', apply);
     gs.addEventListener('change', apply);
     ss.addEventListener('change', apply);
+    var add = document.getElementById('sj-add');
+    if (add) {
+        document.getElementById('sj-new').addEventListener('click', function () { if (add.showModal) add.showModal(); else add.setAttribute('open', ''); });
+        add.querySelector('[data-close]').addEventListener('click', function () { if (add.close) add.close(); else add.removeAttribute('open'); });
+    }
     apply();   // 按上一頁回來時，瀏覽器會留著原本選的條件
 })();
 </script>

@@ -473,12 +473,16 @@ details.cx-more[open] > summary::before { content: '－ '; }
     .cx-rl-r .c-go { display: none; }
 }
 
+/* 填寫資料的小視窗（複製協議書、新增科目） */
+.agr-dlg { border: 0; border-radius: 16px; box-shadow: var(--edge-pop); padding: 20px; width: min(94vw, 460px); max-height: 92vh; overflow: auto; box-sizing: border-box; color: var(--ink); background: #fff; }
+.agr-dlg::backdrop { background: rgba(20, 20, 20, .5); }
+.agr-dlg h2 { margin: 0 0 6px; font-size: 19px; }
+.agr-dlg label { display: block; margin-top: 12px; font-weight: 700; }
+.agr-dlg input:not([type=hidden]) { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; }
+.agr-dlg-b { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+
 /* 科目建立：全寬清單（2026-12-15 使用者說原本「有點醜」） */
-.sj-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
-.sj-add { display: flex; flex: 2 1 520px; gap: 8px; align-items: center; }
-.sj-add input, .sj-edit input { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); font: inherit; font-size: 14px; background: #fff; min-width: 0; }
-.sj-add input[name=name] { flex: 2; }
-.sj-add input[name=grp] { flex: 1; }
+.sj-edit input { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); font: inherit; font-size: 14px; background: #fff; min-width: 0; }
 .sj-list { background: #fff; border-radius: 14px; overflow: hidden; }
 .sj-h, .sj-view { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 72px 84px 76px 92px; gap: 12px; align-items: center; padding: 11px 18px; }
 .sj-h { background: var(--surface-2); font-size: 13px; color: var(--muted); font-weight: bold; }
@@ -499,9 +503,6 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sj-r.editing .sj-view { display: none; }
 .sj-r.editing .sj-edit { display: flex; }
 @media (max-width: 640px) {
-    .sj-add { flex-wrap: wrap; flex-basis: 100%; }
-    .sj-add input { flex: 1 1 100% !important; font-size: 16px; }
-    .sj-add .cx-btn { width: 100%; min-height: 44px; }
     .sj-h { display: none; }
     .sj-view { grid-template-columns: 1fr auto; grid-template-areas: "n a" "g a" "c p"; gap: 4px 10px; padding: 12px 14px; }
     .sj-view .c-n { grid-area: n; }
