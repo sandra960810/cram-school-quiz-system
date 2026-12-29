@@ -81,7 +81,7 @@
             {% else %}
             <div class="me-st">
                 {% if st.on and st.on_break %}<span class="dot brk"></span>休息中{% elif st.on %}<span class="dot on"></span>上班中{% else %}<span class="dot"></span>尚未上班打卡{% endif %}
-                <small>{% if st.on %}{{ fmt(st.start_at, '%H:%M') }} 上班打卡・{% endif %}今日班表：{% if sched and sched.closed %}{{ sched.reason }}{% elif sched and sched.leave_type and not sched['items'] %}{{ sched.leave_type }}{% elif sched and sched['items'] %}{% for x in sched['items'] %}{{ x.start }}–{{ x.end }}{{ '、' if not loop.last }}{% endfor %}{% else %}無排班{% endif %}</small>
+                <small>{% if st.on %}{{ fmt(st.start_at, '%H:%M') }} 上班打卡・{% endif %}今日班表：{% if sched and sched.unpublished %}尚未公布{% elif sched and sched.closed %}{{ sched.reason }}{% elif sched and sched.leave_type and not sched['items'] %}{{ sched.leave_type }}{% elif sched and sched['items'] %}{% for x in sched['items'] %}{{ x.start }}–{{ x.end }}{{ '、' if not loop.last }}{% endfor %}{% else %}無排班{% endif %}</small>
             </div>
             <a class="btn" href="{{ url_for('hr.home') }}">{{ icon('clock') }} 前往打卡</a>
             {% endif %}

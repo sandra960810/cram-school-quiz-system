@@ -141,6 +141,11 @@ CREATE TABLE IF NOT EXISTS schedules (id INTEGER PRIMARY KEY AUTOINCREMENT, user
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS closures (campus TEXT, day TEXT, note TEXT DEFAULT '', added_by TEXT DEFAULT '', added_at INTEGER,
     PRIMARY KEY (campus, day));
+CREATE TABLE IF NOT EXISTS roster_pubs (campus TEXT, month TEXT, at INTEGER, by TEXT DEFAULT '', PRIMARY KEY (campus, month));
+CREATE TABLE IF NOT EXISTS roster_drafts (campus TEXT, username TEXT, day TEXT, items TEXT, reset INTEGER DEFAULT 0,
+    by TEXT DEFAULT '', at INTEGER, PRIMARY KEY (campus, username, day));
+CREATE TABLE IF NOT EXISTS roster_draft_closures (campus TEXT, day TEXT, closed INTEGER, note TEXT DEFAULT '',
+    by TEXT DEFAULT '', at INTEGER, PRIMARY KEY (campus, day));
 CREATE TABLE IF NOT EXISTS devices (username TEXT PRIMARY KEY, token_hash TEXT, ua TEXT DEFAULT '', bound_at TEXT DEFAULT '');
 """
 
@@ -166,6 +171,8 @@ def conn():
     for slug, (lat, lng) in CAMPUS_COORDS.items():
         if slug not in have:
             c.execute('INSERT INTO campuses (slug, lat, lng, radius) VALUES (?, ?, ?, ?)', (slug, lat, lng, DEFAULT_RADIUS))
+    # 排班表「確認公布」上線那個月（含）以前視為已公布，工作人員才不會突然看不到這個月的班；之後的月份要管理者按過才公布
+    c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('roster_pub_base', ?)", (today_tw().strftime('%Y-%m'),))
     c.commit()
     return c
 
@@ -603,7 +610,7 @@ def rename_user(old, new):
     """工作人員更改登入帳號時，把打卡區綁在舊帳號上的資料（員工資料、證件、打卡、排班、公告簽名）轉到新帳號。"""
     c = conn()
     try:
-        for table in ('profiles', 'files', 'ann_signs', 'shifts', 'schedules', 'devices'):
+        for table in ('profiles', 'files', 'ann_signs', 'shifts', 'schedules', 'devices', 'roster_drafts'):
             c.execute(f'UPDATE {table} SET username = ? WHERE username = ?', (new, old))
         c.commit()
     finally:
@@ -903,7 +910,7 @@ def home():
         unsigned = unsigned_announcements(c, u['username']) if prof else []
         today = today_tw()
         today_rows = day_shifts(c, u['username'], today) if prof else []
-        sched = schedule_for_day(c, u['username'], today) if prof else None
+        sched = my_schedule_for_day(c, u, prof, today) if prof else None
         camps = staff_campuses(prof, c, first=st.get('campus') if st.get('on') else None)
         camp = camps[0] if camps else None
         net = None      # None＝校區都沒登記網路；True／False＝現在有沒有連著（其中一個校區的）辦公室網路
@@ -1213,13 +1220,14 @@ def calendar():
     try:
         days = month_data(c, who, year, month)
         weeks = calendar_weeks(year, month)
-        plan = {d: schedule_for_day(c, who, d) for w in weeks for d in w if d.month == month}
+        unpublished = roster_hidden(c, u, prof, date(year, month, 1))
+        plan = {} if unpublished else {d: schedule_for_day(c, who, d) for w in weeks for d in w if d.month == month}
     finally:
         c.close()
     prev_m = (date(year, month, 1) - timedelta(days=1)).strftime('%Y-%m')
     next_m = (date(year, month, monthrange(year, month)[1]) + timedelta(days=1)).strftime('%Y-%m')
     return render_template('hr/calendar.html', prof=prof, who=who, year=year, month=month, days=days, weeks=weeks,
-                           plan=plan, total=sum(v['work'] for v in days.values()), prev_m=prev_m, next_m=next_m,
+                           plan=plan, unpublished=unpublished, total=sum(v['work'] for v in days.values()), prev_m=prev_m, next_m=next_m,
                            today=today_tw(), people=people_list() if is_hr_admin(u) else None, hours=hours,
                            shift_points=shift_points,
                            camp_map={x['slug']: {'lat': x['lat'], 'lng': x['lng'], 'radius': x['radius'], 'label': x['label']}
@@ -1511,6 +1519,11 @@ def schedule_for_day(c, username, d):
                    (username, d.isoformat())).fetchone()
     if cl:
         return {'items': [], 'temp': False, 'closed': True, 'reason': cl['note'] or '公司放假'}
+    return _own_day(c, username, d)
+
+
+def _own_day(c, username, d):
+    """那天本人的班，不看公司放假日（schedule_for_day 與排班表草稿共用）。"""
     t = c.execute("SELECT * FROM schedules WHERE username = ? AND kind = 'temp' AND status = 'approved' AND day = ? "
                   "ORDER BY id DESC LIMIT 1", (username, d.isoformat())).fetchone()
     if t:
@@ -1687,6 +1700,9 @@ def schedule():
             flash('已儲存，班表立即生效。' if direct else '已送出，待主管審核。審核結果將顯示於本頁。')
             return redirect(url_for('hr.schedule'))
         reqs = requests_of(c, u['username'])
+        prof = profile_of(u['username'], c)      # 尚未公布的月份，管理者排的班不能從申請紀錄看到
+        reqs = [x for x in reqs if not (x['kind'] == 'temp' and x['review_note'] in MANAGER_NOTES and x['day']
+                                        and roster_hidden(c, u, prof, date.fromisoformat(x['day'])))]
         bal = leave_balance(c, u['username'], profile_of(u['username'], c))
     finally:
         c.close()
@@ -1710,6 +1726,7 @@ def back_to(username):
 
 ROSTER_CAMPUSES = ['taipei']    # 開放排班表的校區代號（其他校區要用時加進來）
 ROSTER_NOTE = '排班表修改'
+MANAGER_NOTES = (ROSTER_NOTE, '管理者直接調整', '管理者恢復為固定班表')
 ROSTER_MONTHS = 12              # 最遠可以排到幾個月後
 ROSTER_MAX_CELLS = 400          # 一次最多改幾格
 
@@ -1737,23 +1754,162 @@ def roster_people(c, slug):
     return sorted(out, key=lambda x: x['name'] or x['username'])
 
 
-def roster_month(c, slug, year, month):
-    """(日期清單, [{username, name, cells: [{day, items, mark, leave_type, reason}]}], 每天上班人數)。"""
+# 確認公布（2026-12-29 使用者要求「排班表等管理者確定上傳之後，其他工作人員才看得到」）：
+# 管理者在排班表的修改先存成草稿（roster_drafts、roster_draft_closures），按「確認公布」才寫進 schedules／closures。
+# schedules 一直是「已生效」的班表，所以打卡頁、工時日曆、即時打卡狀態、加班計算都不用知道草稿的存在。
+
+def roster_published(c, slug, ym):
+    """那個月（'YYYY-MM'）公布過沒有：{'at', 'by'}；上線以前的月份 at 是 None；尚未公布回 None。"""
+    r = c.execute('SELECT at, by FROM roster_pubs WHERE campus = ? AND month = ?', (slug, ym)).fetchone()
+    if r:
+        return dict(r)
+    return {'at': None, 'by': ''} if ym <= (get_setting('roster_pub_base', '', c) or '') else None
+
+
+def roster_hidden(c, u, prof, d):
+    """這位登入的人看不看得到這位員工那個月的班：任職校區用排班表、那個月尚未公布、又不是打卡區管理者就看不到。"""
+    slug = (prof or {}).get('campus')
+    return slug in ROSTER_CAMPUSES and not is_hr_admin(u) and not roster_published(c, slug, d.strftime('%Y-%m'))
+
+
+def my_schedule_for_day(c, u, prof, d):
+    """本人頁面（打卡區首頁、後台首頁）顯示的當日班表；尚未公布時只回 unpublished。"""
+    if roster_hidden(c, u, prof, d):
+        return {'items': [], 'temp': False, 'unpublished': True}
+    return schedule_for_day(c, u['username'], d)
+
+
+def month_drafts(c, slug, ym):
+    """那個月的草稿：({(帳號, 日期): 列}, {日期: 放假日的列})。"""
+    like = ym + '-%'
+    return ({(r['username'], r['day']): dict(r, items=json.loads(r['items'])) for r in c.execute(
+                'SELECT * FROM roster_drafts WHERE campus = ? AND day LIKE ?', (slug, like))},
+            {r['day']: dict(r) for r in c.execute(
+                'SELECT * FROM roster_draft_closures WHERE campus = ? AND day LIKE ?', (slug, like))})
+
+
+def fixed_items(c, username, d):
+    w = current_weekly(c, username, d)
+    return sorted((dict(start=x['start'], end=x['end']) for x in (w['items'] if w else []) if x['wd'] == d.weekday()),
+                  key=lambda x: x['start'])
+
+
+def draft_day(c, p, slug, d, cells, closures):
+    """管理者看到的那天的班＝已生效的班表再套上草稿，格式同 schedule_for_day（多一個 draft）。"""
+    day = d.isoformat()
+    cl = closures.get(day) if p['campus'] == slug else None
+    if cl and cl['closed']:
+        return {'items': [], 'temp': False, 'closed': True, 'reason': cl['note'] or '公司放假', 'draft': True}
+    sd = (_own_day(c, p['username'], d) if cl else schedule_for_day(c, p['username'], d)) or {}
+    if sd.get('closed') or sd.get('leave_type'):      # 請假以已核准的為準，草稿蓋不過去
+        return sd
+    dr = cells.get((p['username'], day))
+    if not dr:
+        return dict(sd, draft=bool(cl))
+    base = fixed_items(c, p['username'], d)
+    items = base if dr['reset'] else sorted(dr['items'], key=lambda x: x['start'])
+    return {'items': items, 'temp': items != base, 'reason': '排班表', 'draft': True}
+
+
+def roster_draft_set(c, slug, name, d, items, reset, who, ts):
+    """管理者改某個人某一天：只存草稿。改回和已公布的一樣就不留草稿。已核准的請假、公司放假日不改，回 False。"""
+    day = d.isoformat()
+    cells, closures = month_drafts(c, slug, day[:7])
+    p = c.execute('SELECT username, campus FROM profiles WHERE username = ?', (name,)).fetchone()
+    cur = draft_day(c, p, slug, d, cells, closures)
+    if cur.get('leave_type') or cur.get('closed'):
+        return False
+    live = _own_day(c, name, d) or {}
+    base = fixed_items(c, name, d)
+    want = base if reset else sorted(items, key=lambda x: x['start'])
+    as_is = not live.get('temp') if reset else want == sorted(
+        (dict(start=x['start'], end=x['end']) for x in live.get('items', [])), key=lambda x: x['start'])
+    if as_is:
+        c.execute('DELETE FROM roster_drafts WHERE campus = ? AND username = ? AND day = ?', (slug, name, day))
+    else:
+        c.execute('INSERT OR REPLACE INTO roster_drafts (campus, username, day, items, reset, by, at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                  (slug, name, day, json.dumps(want), int(reset), who, ts))
+    return True
+
+
+def roster_draft_closure(c, slug, d, closed, note, who, ts):
+    """管理者設定／取消公司放假日：只存草稿。"""
+    day = d.isoformat()
+    live = c.execute('SELECT note FROM closures WHERE campus = ? AND day = ?', (slug, day)).fetchone()
+    if bool(live) == closed and (not closed or (live['note'] or '') == note):
+        c.execute('DELETE FROM roster_draft_closures WHERE campus = ? AND day = ?', (slug, day))
+    else:
+        c.execute('INSERT OR REPLACE INTO roster_draft_closures (campus, day, closed, note, by, at) VALUES (?, ?, ?, ?, ?, ?)',
+                  (slug, day, int(closed), note, who, ts))
+
+
+def roster_discard(c, slug, ym):
+    for t in ('roster_drafts', 'roster_draft_closures'):
+        c.execute(f'DELETE FROM {t} WHERE campus = ? AND day LIKE ?', (slug, ym + '-%'))
+
+
+def roster_publish(c, slug, ym, who, ts):
+    """把那個月的草稿寫成正式班表並標成已公布，回傳更新了幾項。"""
+    cells, closures = month_drafts(c, slug, ym)
+    n = 0
+    for (name, day), x in cells.items():
+        n += roster_set(c, name, date.fromisoformat(day), x['items'], bool(x['reset']), who, ts, through_closed=True)
+    for day, x in closures.items():
+        if x['closed']:
+            c.execute('INSERT OR REPLACE INTO closures (campus, day, note, added_by, added_at) VALUES (?, ?, ?, ?, ?)',
+                      (slug, day, x['note'], x['by'], ts))
+        else:
+            c.execute('DELETE FROM closures WHERE campus = ? AND day = ?', (slug, day))
+        n += 1
+    roster_discard(c, slug, ym)
+    c.execute('INSERT OR REPLACE INTO roster_pubs (campus, month, at, by) VALUES (?, ?, ?, ?)', (slug, ym, ts, who))
+    return n
+
+
+ROSTER_REMIND_DAYS = 7      # 月底前幾天開始，在後台首頁提醒管理者公布下個月的排班表
+
+
+def roster_todos(c):
+    """後台首頁待辦（打卡區管理者）：[(文字, 件數, 校區, 'YYYY-MM')]：這個月、快到的下個月尚未公布，或有修改尚未公布。"""
+    out, t = [], today_tw()
+    near = {t.strftime('%Y-%m'), (t + timedelta(days=ROSTER_REMIND_DAYS)).strftime('%Y-%m')}
+    for slug in ROSTER_CAMPUSES:
+        months = {r[0] for tb in ('roster_drafts', 'roster_draft_closures') for r in c.execute(
+            f'SELECT DISTINCT substr(day, 1, 7) FROM {tb} WHERE campus = ?', (slug,))}
+        for ym in sorted(near | months):
+            label = f'{int(ym[5:])} 月排班表'
+            if not roster_published(c, slug, ym):
+                if ym in near:
+                    out.append((label + '尚未公布', 1, slug, ym))
+            elif ym in months:
+                out.append((label + '有修改尚未公布', sum(len(x) for x in month_drafts(c, slug, ym)), slug, ym))
+    return out
+
+
+def roster_month(c, slug, year, month, drafts=False):
+    """(日期清單, [{username, name, cells: [{day, items, mark, leave_type, reason, draft}]}], 每天上班人數, 放假日)。
+    drafts=True 是管理者看的（含尚未公布的草稿），預設只有已公布的內容。"""
+    dr_cells, dr_closures = month_drafts(c, slug, f'{year:04d}-{month:02d}') if drafts else ({}, {})
     days = [date(year, month, i) for i in range(1, monthrange(year, month)[1] + 1)]
     rows = []
     for p in roster_people(c, slug):
         cells = []
         for d in days:
-            sd = schedule_for_day(c, p['username'], d) or {}
+            sd = draft_day(c, p, slug, d, dr_cells, dr_closures) if drafts else (schedule_for_day(c, p['username'], d) or {})
             mark = 'closed' if sd.get('closed') else ''
             if sd.get('temp'):
                 mark = 'leave' if sd.get('leave_type') else ('overtime' if sd.get('overtime') else 'change')
             cells.append(dict(day=d, items=sd.get('items', []), mark=mark, leave_type=sd.get('leave_type', ''),
-                              reason=sd.get('reason', '')))
+                              reason=sd.get('reason', ''), draft=bool(sd.get('draft'))))
         rows.append(dict(username=p['username'], name=p['name'] or p['username'], emp_type=p['emp_type'], cells=cells))
     counts = [sum(1 for r in rows if r['cells'][i]['items']) for i in range(len(days))]
     closed = {r['day']: r['note'] or '公司放假' for r in c.execute(
         'SELECT day, note FROM closures WHERE campus = ? AND day BETWEEN ? AND ?', (slug, days[0].isoformat(), days[-1].isoformat()))}
+    for day, x in dr_closures.items():
+        if x['closed']:
+            closed[day] = x['note'] or '公司放假'
+        else:
+            closed.pop(day, None)
     return days, rows, counts, closed
 
 
@@ -1764,10 +1920,11 @@ def roster_bounds():
     return t, last.replace(day=monthrange(last.year, last.month)[1])
 
 
-def roster_set(c, name, d, items, reset, who, ts):
-    """排班表改某個人某一天的班（items 空的＝休假、reset＝恢復固定班表）。已核准的請假、公司放假日不改，回 False。"""
+def roster_set(c, name, d, items, reset, who, ts, through_closed=False):
+    """排班表改某個人某一天的班（items 空的＝休假、reset＝恢復固定班表）。已核准的請假、公司放假日不改，回 False。
+    through_closed：公布草稿時，放假日底下原本排好的班照樣寫入，之後取消放假才會恢復。"""
     day = d.isoformat()
-    cur = schedule_for_day(c, name, d) or {}
+    cur = (_own_day(c, name, d) if through_closed else schedule_for_day(c, name, d)) or {}
     if cur.get('leave_type') or cur.get('closed'):       # 已核准的請假（請管理者到「調整班表」處理）、公司放假日不在這裡改
         return False
     w = current_weekly(c, name, d)
@@ -1795,7 +1952,15 @@ def roster_colors(usernames):
 
 def roster_view(c, u, slug, slugs, year, month):
     """排班表畫面要的資料（排班表頁與「我的排班」頁共用）。自己那一列排最上面。"""
-    days, rows, counts, closed = roster_month(c, slug, year, month)
+    manage, ym = is_hr_admin(u), f'{year:04d}-{month:02d}'
+    done = roster_published(c, slug, ym)
+    hidden = not done and not manage        # 尚未公布：工作人員的頁面完全不帶班表內容
+    days, rows, counts, closed = roster_month(c, slug, year, month, drafts=manage)
+    if hidden:
+        rows, counts, closed = [], [0] * len(days), {}
+    dr_cells, dr_closures = month_drafts(c, slug, ym) if manage else ({}, {})
+    pub = dict(manage=manage, done=done, hidden=hidden, n=len(dr_cells) + len(dr_closures), ym=ym,
+               days={k[1] for k in dr_cells} | set(dr_closures) if done else set())
     people = roster_people(c, slug)
     colors = roster_colors(p['username'] for p in people)
     for r in rows:
@@ -1803,7 +1968,8 @@ def roster_view(c, u, slug, slugs, year, month):
     rows.sort(key=lambda r: r['username'] != u['username'])
     today = today_tw()
     working = []
-    for p in people:
+    today_hidden = not manage and not roster_published(c, slug, today.strftime('%Y-%m'))
+    for p in [] if today_hidden else people:
         sd = schedule_for_day(c, p['username'], today)
         if sd and sd['items']:
             working.append(dict(name=p['name'] or p['username'], items=sd['items'], color=colors.get(p['username'], 1)))
@@ -1819,7 +1985,8 @@ def roster_view(c, u, slug, slugs, year, month):
                                      m=r['cells'][i]['mark'], l=r['cells'][i]['leave_type'], c=r['color']) for r in rows]
                 for i, d in enumerate(days)}
     view = 'table' if request.args.get('view') == 'table' else 'cal'
-    return dict(grid=grid, day_data=day_data, view=view, camp=campus_of(slug, c), slug=slug, slugs=[campus_of(x, c) for x in slugs], year=year, month=month,
+    pub['today_hidden'] = today_hidden
+    return dict(pub=pub, grid=grid, day_data=day_data, view=view, camp=campus_of(slug, c), slug=slug, slugs=[campus_of(x, c) for x in slugs], year=year, month=month,
                 days=days, rows=rows, counts=counts, closed=closed, today=today, day_from=first, working=working,
                 months=[_add_months(first.replace(day=1), i) for i in range(-1, ROSTER_MONTHS + 1)], cur=cur,
                 prev_m=_add_months(cur, -1).strftime('%Y-%m'), next_m=_add_months(cur, 1).strftime('%Y-%m'),
@@ -1848,6 +2015,40 @@ def roster():
             if nxt.startswith('/admin/hr/') and '//' not in nxt and '\\' not in nxt:     # 從「我的排班」頁改的，存檔後回那一頁
                 back = nxt
             action = request.form.get('action')
+            manage = is_hr_admin(u)
+            if action in ('publish', 'discard'):
+                if not manage:
+                    abort(403, description='僅限打卡區管理者公布排班表')
+                ym = request.form.get('month') or ''
+                try:
+                    datetime.strptime(ym, '%Y-%m')
+                except ValueError:
+                    abort(400)
+                label = f"{camp['label'] if camp else slug} {ym}"
+                if action == 'publish':
+                    n = roster_publish(c, slug, ym, admin.staff_name(), now_ts())
+                    flash(f'{int(ym[5:])} 月排班表已公布，工作人員現在可以查看。')
+                    admin.log_action(f'公布排班表（{label}，更新 {n} 項）')
+                else:
+                    roster_discard(c, slug, ym)
+                    flash('已捨棄尚未公布的修改。')
+                    admin.log_action(f'捨棄排班表尚未公布的修改（{label}）')
+                c.commit()
+                return redirect(back)
+
+            def locked(d):      # 工作人員不能動尚未公布的月份
+                return not manage and not roster_published(c, slug, d.strftime('%Y-%m'))
+
+            def save(name, d, items, reset, who, ts):
+                if manage:
+                    return roster_draft_set(c, slug, name, d, items, reset, who, ts)
+                # 管理者正在調整（有草稿）的那一格，工作人員先不能改，免得公布時互相蓋掉
+                if locked(d) or c.execute('SELECT 1 FROM roster_drafts WHERE campus = ? AND username = ? AND day = ?',
+                                          (slug, name, d.isoformat())).fetchone():
+                    return False
+                return roster_set(c, name, d, items, reset, who, ts)
+            effect = '確認公布後工作人員才看得到。' if manage else '立即生效。'
+            why = '已請假或公司放假' if manage else '已請假、公司放假、尚未公布或管理者調整中'
             if action in ('close', 'open'):
                 # 公司放假日（2026-12-10 使用者要求「可以設定哪天公司放假不排班」）：那天整個校區不排班，再按一次取消
                 first, last = roster_bounds()
@@ -1859,8 +2060,14 @@ def roster():
                     flash('僅能設定今日起至可排班範圍內的日期', 'warn')
                     return redirect(back)
                 label = camp['label'] if camp else slug
-                if action == 'close':
-                    note = (request.form.get('note') or '').strip()[:30]
+                note = (request.form.get('note') or '').strip()[:30]
+                if manage:
+                    roster_draft_closure(c, slug, d, action == 'close', note if action == 'close' else '', admin.staff_name(), now_ts())
+                    flash(f"{d.strftime('%m/%d')} 已{'設為' if action == 'close' else '取消'}公司放假，" + effect)
+                elif locked(d) or c.execute('SELECT 1 FROM roster_draft_closures WHERE campus = ? AND day = ?', (slug, d.isoformat())).fetchone():
+                    flash('該月排班表尚未公布，或管理者正在調整此日期，無法修改', 'warn')
+                    return redirect(back)
+                elif action == 'close':
                     c.execute('INSERT OR REPLACE INTO closures (campus, day, note, added_by, added_at) VALUES (?, ?, ?, ?, ?)',
                               (slug, d.isoformat(), note, admin.staff_name(), now_ts()))
                     flash(f"{d.strftime('%m/%d')} 已設為公司放假日，當日不排班。")
@@ -1894,15 +2101,15 @@ def roster():
                 ts, who = now_ts(), admin.staff_name()
                 done = skipped = 0
                 for name, on, st, en in dict((x[0], x) for x in plan).values():
-                    if name in allowed and roster_set(c, name, d, [dict(start=st, end=en)] if on else [], False, who, ts):
+                    if name in allowed and save(name, d, [dict(start=st, end=en)] if on else [], False, who, ts):
                         done += 1
                     else:
                         skipped += 1
                 c.commit()
                 if done:
                     admin.log_action(f"排班表安排 {d.isoformat()} 的上班人員（{camp['label'] if camp else slug}，修改 {done} 人）")
-                flash((f"{d.strftime('%m/%d')} 已更新 {done} 人的班，立即生效。" if done else '') +
-                      (f'有 {skipped} 人未修改（已請假或公司放假）。' if skipped else ''), None if done else 'warn')
+                flash((f"{d.strftime('%m/%d')} 已更新 {done} 人的班，{effect}" if done else '') +
+                      (f'有 {skipped} 人未修改（{why}）。' if skipped else ''), None if done else 'warn')
                 return redirect(back)
             if action not in ('work', 'off', 'reset'):
                 abort(400)
@@ -1932,7 +2139,7 @@ def roster():
             ts, who = now_ts(), admin.staff_name()
             done = skipped = 0
             for name, d in dict.fromkeys(picked):
-                if name in allowed and first <= d <= last and roster_set(c, name, d, items, action == 'reset', who, ts):
+                if name in allowed and first <= d <= last and save(name, d, items, action == 'reset', who, ts):
                     done += 1
                 else:
                     skipped += 1
@@ -1940,8 +2147,8 @@ def roster():
             if done:
                 word = {'work': '上班 ' + '、'.join(f"{x['start']}–{x['end']}" for x in items), 'off': '休假', 'reset': '恢復固定班表'}[action]
                 admin.log_action(f"排班表修改 {done} 格（{camp['label'] if camp else slug}，{word}）")
-            flash((f'已更新 {done} 格，立即生效。' if done else '') +
-                  (f'有 {skipped} 格未修改（已請假、公司放假、日期已過或超出可排範圍）。' if skipped else ''), None if done else 'warn')
+            flash((f'已更新 {done} 格，{effect}' if done else '') +
+                  (f'有 {skipped} 格未修改（{why}、日期已過或超出可排範圍）。' if skipped else ''), None if done else 'warn')
             return redirect(back)
         ctx = roster_view(c, u, slug, slugs, year, month)
     finally:
@@ -2062,7 +2269,10 @@ def roster_export():
     c = conn()
     try:
         camp = campus_of(slug, c)
-        days, rows, counts, closed = roster_month(c, slug, year, month)
+        if not is_hr_admin(u) and not roster_published(c, slug, f'{year:04d}-{month:02d}'):
+            flash(f'{month} 月排班表尚未公布', 'warn')
+            return redirect(url_for('hr.roster', campus=slug, month=f'{year:04d}-{month:02d}'))
+        days, rows, counts, closed = roster_month(c, slug, year, month, drafts=is_hr_admin(u))
     finally:
         c.close()
     from urllib.parse import quote
@@ -2103,6 +2313,7 @@ def manage_schedule_edit(username):
                 if day_type == 'reset' and not error:
                     # 恢復照固定班表：那天管理者或員工改過的班、請假都撤掉（留紀錄），等審核的也一併結案
                     ts = now_ts()
+                    c.execute('DELETE FROM roster_drafts WHERE username = ? AND day = ?', (username, day))
                     n = c.execute("UPDATE schedules SET status = 'cancelled', reviewed_by = ?, reviewed_at = ?, review_note = ? "
                                   "WHERE username = ? AND kind = 'temp' AND status = 'approved' AND day = ?",
                                   (admin.staff_name(), ts, '管理者恢復為固定班表', username, day)).rowcount
@@ -2153,6 +2364,7 @@ def manage_schedule_edit(username):
                        '管理者直接調整', leave_type, leave_hours, overtime, ot_hours))
             # 同一天（或同一份固定班表）還在等審核的申請，已經由管理者決定了，一併結案
             if kind == 'temp':
+                c.execute('DELETE FROM roster_drafts WHERE username = ? AND day = ?', (username, day))     # 以這次直接調整的為準
                 c.execute("UPDATE schedules SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = ? "
                           "WHERE username = ? AND kind = 'temp' AND status = 'pending' AND day = ?",
                           (admin.staff_name(), ts, '管理者已直接調整當日班表', username, day))

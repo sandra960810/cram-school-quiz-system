@@ -3,7 +3,7 @@
   <h2>{{ icon('calendar') }} {{ camp.label }}排班表</h2>
   <p class="muted" style="margin:0">可排至 {{ edit_to.strftime('%Y 年 %m 月') }}。</p>
   <p style="margin:12px 0 0"><b>今日（{{ today.strftime('%m/%d') }}）上班</b></p>
-  <div class="rs-now">{% for w in working %}<span class="who-{{ w.color }}"><b>{{ w.name }}</b>{% for x in w['items'] %}{{ x.start }}–{{ x.end }}{% if not loop.last %}、{% endif %}{% endfor %}</span>{% else %}<span style="background:var(--surface-2);color:var(--muted)">今日無人排班</span>{% endfor %}</div>
+  <div class="rs-now">{% for w in working %}<span class="who-{{ w.color }}"><b>{{ w.name }}</b>{% for x in w['items'] %}{{ x.start }}–{{ x.end }}{% if not loop.last %}、{% endif %}{% endfor %}</span>{% else %}<span style="background:var(--surface-2);color:var(--muted)">{{ '本月班表尚未公布' if pub.today_hidden else '今日無人排班' }}</span>{% endfor %}</div>
 </div>
 {% set vw = 'table' if view == 'table' else none %}
 <div class="panel" id="roster">
@@ -16,13 +16,25 @@
       {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {{ 'selected' if m == cur }}>{{ m.strftime('%Y 年 %m 月') }}</option>{% endfor %}
     </select>
     <a class="btn small" href="{{ url_for(rs_ep, campus=slug, month=next_m, view=vw) ~ rs_hash }}" aria-label="下個月">›</a>
-    {% from '_row_menu.html' import row_menu with context %}
+    {% if not pub.hidden %}{% from '_row_menu.html' import row_menu with context %}
     {% call row_menu('排班表', '更多') %}{% if view == 'table' %}<a href="{{ url_for(rs_ep, campus=slug, month=cur.strftime('%Y-%m')) ~ rs_hash }}">{{ icon('calendar') }} 月曆檢視</a>{% else %}<a href="{{ url_for(rs_ep, campus=slug, month=cur.strftime('%Y-%m'), view='table') ~ rs_hash }}">{{ icon('list') }} 表格檢視（一次排多天）</a>{% endif %}
     <a href="{{ url_for('hr.roster_export', campus=slug, month=cur.strftime('%Y-%m')) }}">{{ icon('download') }} 匯出 Excel</a>
-    <button type="button" onclick="this.closest('details').open=false;window.print()">{{ icon('printer') }} 列印</button>{% endcall %}
+    <button type="button" onclick="this.closest('details').open=false;window.print()">{{ icon('printer') }} 列印</button>
+    {% if pub.manage and pub.n %}<form method="post" action="{{ url_for('hr.roster') }}"><input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="campus" value="{{ slug }}"><input type="hidden" name="month" value="{{ pub.ym }}">{% if rs_next %}<input type="hidden" name="next" value="{{ rs_next }}">{% endif %}<button class="danger" name="action" value="discard" onclick="return confirm('確定捨棄尚未公布的修改？')">{{ icon('x-circle') }} 捨棄未公布的修改</button></form>{% endif %}{% endcall %}{% endif %}
     {% if slugs|length > 1 %}{% for x in slugs %}<a class="btn small {{ 'primary' if x.slug == slug }}" href="{{ url_for(rs_ep, campus=x.slug, month=cur.strftime('%Y-%m'), view=vw) ~ rs_hash }}">{{ x.name }}</a>{% endfor %}{% endif %}
   </div>
-  {% if view == 'table' %}
+  {% if pub.manage %}
+  <div class="rs-pub">
+    {% if not pub.done %}<span><b>尚未公布</b>・僅管理者看得到</span>
+    {% elif pub.n %}<span><b>{{ pub.n }} 項修改尚未公布</b>・工作人員看到的是上次公布的班表</span>
+    {% else %}<span class="muted">已公布{% if pub.done.at %}・{{ hr_fmt(pub.done.at) }} {{ pub.done.by }}{% endif %}</span>{% endif %}
+    {% if not pub.done or pub.n %}<form method="post" action="{{ url_for('hr.roster') }}"><input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="campus" value="{{ slug }}"><input type="hidden" name="month" value="{{ pub.ym }}"><input type="hidden" name="view" value="{{ vw or '' }}">{% if rs_next %}<input type="hidden" name="next" value="{{ rs_next }}">{% endif %}
+      <button class="btn primary" name="action" value="publish">{{ '公布修改' if pub.done else '確認公布 ' ~ cur.month ~ ' 月班表' }}</button></form>{% endif %}
+  </div>
+  {% endif %}
+  {% if pub.hidden %}
+  <p class="rs-none">{{ cur.month }} 月排班表尚未公布，待管理者確認後即可查看。</p>
+  {% elif view == 'table' %}
   {% if rows %}
   <p class="muted" style="margin:0 0 8px;font-size:13px">可一次選取多格、多人；點選上方日期可設定公司放假日。</p>
   <div class="rs-wrap"><table class="rs">
@@ -31,14 +43,14 @@
     {% for r in rows %}<tr>
       <td class="who who-{{ r.color }} {{ 'mine' if r.username == me_name }}" title="{{ r.name }}">{{ r.name }}</td>
       {% for x in r.cells %}{% set can = edit_from <= x.day <= edit_to and x.mark not in ('leave', 'closed') %}
-      <td><button type="button" class="rc {{ 'on' if x['items'] }} {{ x.mark }} {{ 'past' if x.day < today }}" {% if can %}data-u="{{ r.username }}" data-d="{{ x.day.isoformat() }}" data-s="{{ x['items'][0].start if x['items'] }}" data-e="{{ x['items'][0].end if x['items'] }}"{% else %}disabled{% endif %}
+      <td><button type="button" class="rc {{ 'on' if x['items'] }} {{ x.mark }} {{ 'draft' if pub.done and x.draft }} {{ 'past' if x.day < today }}" {% if can %}data-u="{{ r.username }}" data-d="{{ x.day.isoformat() }}" data-s="{{ x['items'][0].start if x['items'] }}" data-e="{{ x['items'][0].end if x['items'] }}"{% else %}disabled{% endif %}
         title="{{ r.name }} {{ x.day.strftime('%m/%d') }}{% if x.leave_type %}・{{ x.leave_type }}{% endif %}">{% if x.mark == 'closed' %}放假{% elif x.mark == 'leave' %}{{ x.leave_type }}{% elif x['items'] %}{% for it in x['items'] %}<span>{{ it.start }}</span><span>{{ it.end }}</span>{% endfor %}{% else %}休{% endif %}</button></td>
       {% endfor %}
     </tr>{% endfor %}
     <tr class="cnt"><td class="who" style="font-weight:normal;color:var(--muted);font-size:12px">上班人數</td>{% for n in counts %}<td>{{ n or '' }}</td>{% endfor %}</tr>
     </tbody>
   </table></div>
-  <div class="rs-legend"><span><i class="on"></i>上班</span><span><i></i>休</span><span><i class="change"></i>與固定班表不同</span><span><i class="leave"></i>請假（由管理者調整）</span><span><i class="closed"></i>公司放假（點選上方日期設定）</span></div>
+  <div class="rs-legend"><span><i class="on"></i>上班</span><span><i></i>休</span><span><i class="change"></i>與固定班表不同</span><span><i class="leave"></i>請假（由管理者調整）</span><span><i class="closed"></i>公司放假（點選上方日期設定）</span>{% if pub.days %}<span><i class="draft"></i>尚未公布的修改</span>{% endif %}</div>
   {% else %}<p class="muted">本校區尚無已建檔的員工。</p>{% endif %}
   {% else %}
   <div class="rcal">
@@ -46,6 +58,7 @@
     {% for i in grid %}{% if i is none %}<div class="rcal-x"></div>{% else %}{% set d = days[i] %}{% set cn = closed.get(d.isoformat()) %}
     <button type="button" class="rcd {{ 'td' if d == today }} {{ 'past' if d < today }} {{ 'cl' if cn }}" data-day="{{ d.isoformat() }}" data-label="{{ d.strftime('%m/%d') }}（{{ hr_weekdays[d.weekday()] }}）" data-closed="{{ cn or '' }}" data-can="{{ 1 if edit_from <= d <= edit_to else 0 }}" data-canclose="{{ 1 if day_from <= d <= edit_to else 0 }}">
       <span class="rcd-n {{ 'we' if d.weekday() >= 5 }}">{{ d.day }}{% if counts[i] %}<i>{{ counts[i] }} 人</i>{% endif %}</span>
+      {% if d.isoformat() in pub.days %}<span class="rcd-dr">未公布</span>{% endif %}
       {% if cn %}<span class="rcd-cl">{{ cn }}</span>{% endif %}
       {% for r in rows %}{% set x = r.cells[i] %}{% if x.mark == 'leave' %}<span class="rcp leave who-{{ r.color }}"><b>{{ r.name }}</b><em>{{ x.leave_type }}</em></span>{% elif x['items'] %}<span class="rcp who-{{ r.color }} {{ x.mark }}"><b>{{ r.name }}</b><em>{{ x['items'][0].start }}–{{ x['items'][-1].end }}</em></span>{% endif %}{% endfor %}
     </button>{% endif %}{% endfor %}
@@ -53,7 +66,8 @@
   <div class="rs-legend"><span>每位員工以不同顏色標示</span><span><i class="change"></i>與固定班表不同</span><span><i class="leave"></i>請假</span><span><i class="closed"></i>公司放假</span></div>
   {% endif %}
 </div>
-{% if view == 'table' %}
+{% if pub.hidden %}{# 尚未公布：沒有可以修改的內容 #}
+{% elif view == 'table' %}
 <form class="rs-bar" id="rs-bar" method="post" action="{{ url_for('hr.roster') }}">
   <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="campus" value="{{ slug }}">{% if rs_next %}<input type="hidden" name="next" value="{{ rs_next }}">{% endif %}
   <input type="hidden" name="month" value="{{ cur.strftime('%Y-%m') }}"><input type="hidden" name="view" value="{{ vw or '' }}"><input type="hidden" name="cells" id="rs-cells">
@@ -128,7 +142,7 @@
       <input type="hidden" name="day" id="rs-dlg-day"><input type="hidden" name="plan" id="rs-dlg-plan">
       <p class="muted" id="rs-dlg-hint" style="margin:0 0 8px;font-size:13px"></p>
       <div id="rs-dlg-list"></div>
-      <div class="rs-dlg-btns" id="rs-dlg-save"><button type="button" class="btn ghost rs-dlg-x">取消</button><button class="btn primary">儲存並生效</button></div>
+      <div class="rs-dlg-btns" id="rs-dlg-save"><button type="button" class="btn ghost rs-dlg-x">取消</button><button class="btn primary">{{ '儲存' if pub.manage else '儲存並生效' }}</button></div>
     </form>
     <form method="post" action="{{ url_for('hr.roster') }}" id="rs-dlg-close" class="rs-dlg-cl">
       <input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="campus" value="{{ slug }}">{% if rs_next %}<input type="hidden" name="next" value="{{ rs_next }}">{% endif %}

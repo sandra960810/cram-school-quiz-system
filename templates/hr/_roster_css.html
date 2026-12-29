@@ -1,6 +1,12 @@
 <style>
 .rs-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0 12px; }
 .rs-top select { width: auto; flex: 0 1 auto; padding: 9px 12px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 16px; background: #fff; }
+.rs-pub { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin: 0 0 14px; }
+.rs-pub form { margin: 0; }
+.rs-none { padding: 40px 0; text-align: center; color: var(--muted); }
+.rcd-dr { font-size: 11px; color: var(--accent-ink); }
+.rc.draft { outline: 2px dashed var(--accent-ink); outline-offset: -2px; }
+.rs-legend i.draft { background: #fff; outline: 2px dashed var(--accent-ink); outline-offset: -2px; }
 .rs-now { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .rs-now span { background: var(--dex-ok-50); color: var(--dex-ok-ink); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
 .rs-now span b { margin-right: 6px; }
@@ -96,6 +102,7 @@ table.rs td.who[class*="who-"] { box-shadow: inset 4px 0 0 var(--who); padding-l
 .rs-dlg-clrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; } .rs-dlg-clrow .btn { flex: none; }
 .rs-dlg-clrow input { flex: 1 1 120px; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }
 @media (max-width: 640px) {
+  .rs-pub form, .rs-pub .btn { width: 100%; justify-content: center; }
   .rcal { gap: 2px; margin: 0 -8px; }
   .rcd { min-height: 76px; padding: 4px 3px; border-radius: 8px; }
   .rcd-n { font-size: 13px; } .rcd-n i { display: none; }
@@ -114,7 +121,7 @@ table.rs td.who[class*="who-"] { box-shadow: inset 4px 0 0 var(--who); padding-l
   html, body { background: #fff !important; }
   body * { box-shadow: none !important; }
   #roster { padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
-  #roster .rs-top, #roster > p.muted { display: none !important; }
+  #roster .rs-top, #roster .rs-pub, #roster .rcd-dr, #roster > p.muted { display: none !important; }
   .rs-print-title { display: block; margin: 0 0 8px; font-size: 18px; }
   .rcal { gap: 0; margin: 0; padding: 0 1px 1px 0; }
   .rcal-h, .rcal-x, .rcd { border: 1px solid #888 !important; margin: 0 -1px -1px 0; border-radius: 0; }
