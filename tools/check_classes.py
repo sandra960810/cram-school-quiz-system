@@ -2769,6 +2769,39 @@ del _yt_page2['onResponseReceivedActions'][0]['appendContinuationItemsAction']['
 with classes.Tx() as c:
     c.execute('DELETE FROM cloud_videos WHERE series_id=? AND (url LIKE ? OR url LIKE ?)', (_ps['id'], '%PLvid000007%', '%PLvid000006%'))
     c.execute("UPDATE cloud_videos SET ep=CASE ep WHEN 1 THEN 2 WHEN 2 THEN 1 ELSE ep END WHERE series_id=?", (_ps['id'],))
+# 剪輯過的單元不能因同步消失或被還原（2026-12-29 使用者要求「剪輯過的不可以消失」）
+_u1 = q1("SELECT id FROM cloud_videos WHERE series_id=? AND url LIKE ?", (_ps['id'], '%PLvid000001%'))['id']
+_u2 = q1("SELECT id FROM cloud_videos WHERE series_id=? AND url LIKE ?", (_ps['id'], '%PLvid000002%'))['id']
+with classes.Tx() as c:
+    c.execute("UPDATE cloud_videos SET cuts='[[60, 120]]', title='韓語初級 第1課（剪輯版）' WHERE id=?", (_u1,))
+    c.execute("UPDATE cloud_videos SET t0=30, t1=600 WHERE id=?", (_u2,))
+    c.execute("INSERT INTO cloud_videos (subject_id, ep, title, kind, url, series_id, t0, t1, created_at) SELECT subject_id, 99, '韓語初級 第2課 後半', kind, url, series_id, 600, 0, created_at FROM cloud_videos WHERE id=?", (_u2,))
+_keep = lambda: {r['id']: (r['title'], r['cuts'], r['t0'], r['t1'], r['url'], r['active']) for r in q('SELECT * FROM cloud_videos WHERE series_id=?', (_ps['id'],))}
+_k0 = _keep()
+
+
+def _swap_drop(url, data=None):
+    # YouTube 清單：第1課與第2課互換位置、第2課被移除
+    r = _fake_yt(url, data)
+    if isinstance(r, str):
+        r = r.replace('PLvid000001', 'TMP').replace('PLvid000002', 'PLvid000001').replace('TMP', 'PLvid000088')
+    return r
+
+
+for _yf in (_swap_drop, _fake_yt):
+    classes._yt_get = _yf
+    amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='pl_refresh', series_id=str(_ps['id'])))
+    amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', series_id=str(_ps['id']), ep='',
+                                                url='https://www.youtube.com/playlist?list=PLAOgllJ7WNvU'))
+classes._yt_get = _fake_yt
+_k1 = _keep()
+check(all(_k1.get(k) == v for k, v in _k0.items()), '同步、重新整理、重貼清單：剪輯過的單元（剪掉的片段、起訖、改過的名稱、分段）都原樣保留')
+check(len([k for k in _k1 if k not in _k0]) == 1 and sum(1 for v in _k1.values() if 'PLvid000002' in v[4]) == 2,
+      '已從 YouTube 移除的影片照留；分成兩段的影片不會被當成新影片重複新增')
+with classes.Tx() as c:
+    c.execute("DELETE FROM cloud_videos WHERE series_id=? AND (ep=99 OR url LIKE ?)", (_ps['id'], '%PLvid000088%'))
+    c.execute("UPDATE cloud_videos SET cuts='', title='韓語初級 第1課' WHERE id=?", (_u1,))
+    c.execute("UPDATE cloud_videos SET t0=0, t1=0 WHERE id=?", (_u2,))
 # 更新前就建立的清單課程：啟動時依單元連結補上清單代碼
 with classes.Tx() as c:
     c.execute("UPDATE cloud_series SET playlist='' WHERE id=?", (_ps['id'],))
