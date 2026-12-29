@@ -60,12 +60,25 @@ MORE = {
               ('分期第一期繳交日', '第一期繳交日', 'date'), ('分期第一期金額', '第一期金額', 'num'), ('贈品價值', '贈品價值', 'num'), ('其他退費方式', '其他退費方式', 'text')),
     'money_ck': (('退費：現金（含匯款）', '現金（含匯款）', 'check'), ('退費：信用貸款', '信用貸款', 'check'), ('退費：其他', '其他', 'check')),
 }
+# 課程區的收合小組（2026-12-29 使用者要求「同性質的選項一起收起來」）：（標題, 欄位）；COURSE、MORE 的 course／course_ck 每一項都要在其中一組
+TIMED_GROUP = '時間制・補課・請假'      # 選了時間制、密集班或不限堂數的班別時自動展開
+COURSE_GROUPS = (
+    ('贈送課程', ('gift', 'gift_n', '贈送課程月數', '原課程期限加幾個月', '贈送課程直接開啟')),
+    (TIMED_GROUP, ('時間制每週時數', '時間制每週堂數', '當週已出席堂數', '請假7天至30天', '請假7天至90天')),
+    ('課程科目・時數・教室', ('課程科目與時數', '第四條課程科目內容', '每週授課時數', '第五條課程科目內容', '上課科目名稱', '上課教室', '科目每週時數', '科目全部時數')),
+    ('其他課程資料', ('score', 'cloud', '程度', '插班開課日', '保證期間', '履約保證保險')))
 INST_ONLY = ('貸款機構名稱', '貸款機構得收取費用', '分期第一期繳交日', '分期第一期金額')      # 選了分期才顯示
 # 每種語言各填一次的（雙修時空格名稱前面加語言，例如「韓文第1期學費」）
 TERM = (('堂數制每週堂數', '每週堂數', 'text'), ('補課期限（月）', '補課期限（月）', 'num'))
 FEES = tuple((n, f'第{n}期學費', f'第{n}期時數') for n in range(1, ap.PERIOD_MAX + 1))
 ALIAS = {'分期幾期': '分期期數', '月付金': '分期月付金', '分期銀行': '貸款機構名稱'}      # 各校範本名稱不同、同一項資料
 INSTAL = {'momo': 'MOMO分期', '銀行分期': '銀行分期'}
+
+
+def timed_plans():
+    """要填時間制、請假那一組的班別：名稱有「密集」，或有語言科目不限堂數（和協議書判斷堂數制同一套規則）。"""
+    return {r['id'] for r in q("SELECT id FROM plans WHERE name LIKE '%密集%' OR id IN (SELECT ps.plan_id FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id "
+                               "WHERE ps.quota IS NULL AND s.grp IN ('英文','日文','韓文') AND s.name NOT LIKE '%發音%')")}
 
 
 def init_db(c):
@@ -456,7 +469,7 @@ def student_numbers():
     bs = campus_branches()
     me = admin.current_user()
     return agr._nostore(render_template('classes/student_numbers.html', rows=rows, f=f, yms=yms, last=last, keep=keep, branches=bs, scope=mine, pays=PAYS,
-                                        letters={b['name']: LETTERS[cls.campus_of(b['name'])] for b in bs}, person=PERSON, course=COURSE, money=MONEY, nums=NUMS, more=MORE, term=TERM, fees=FEES, inst_only=INST_ONLY,
+                                        letters={b['name']: LETTERS[cls.campus_of(b['name'])] for b in bs}, person=PERSON, course=COURSE, money=MONEY, nums=NUMS, more=MORE, term=TERM, fees=FEES, inst_only=INST_ONLY, course_groups=COURSE_GROUPS, timed_group=TIMED_GROUP, timed=timed_plans(),
                                         labels={'': labels_of(''), **{b['name']: labels_of(b['name']) for b in bs}}, today=today().isoformat(), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER,
                                         plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'),
                                         my_branch=just['branch'] if just else bs[0]['name'] if mine and bs else '',
