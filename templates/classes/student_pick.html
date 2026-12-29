@@ -63,7 +63,7 @@
                 <div class="sp-time"><b>{{ co.start }}</b><small>{{ co.end }}</small></div>
                 <div class="sp-m">
                     <b>{{ co.name }}{% if co.tag %} <span class="cx-chip warn">{{ co.tag }}</span>{% endif %}</b>
-                    <div class="meta">{{ co.teacher }}・{{ co.subject }}・扣 {{ co.deduct }} 堂{% if co.state == 'soon' %}・{{ co.start_date[5:] }} 開課{% endif %}</div>
+                    <div class="meta">{{ co.teacher }}・{{ co.subject }}・扣 {{ co.deduct }} 堂{{ '（' ~ co.hint ~ '）' if co.hint }}{% if co.state == 'soon' %}・{{ co.start_date[5:] }} 開課{% endif %}</div>
                 </div>
                     <select class="sp-pick" name="c_{{ co.id }}" aria-label="{{ co.name }} 上課方式">
                         <option value="">＋ 選課</option>

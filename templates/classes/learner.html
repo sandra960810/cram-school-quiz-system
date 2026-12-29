@@ -6,7 +6,7 @@
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
 {% block body %}
 {% set ro = staff_readonly() %}
-<div class="cx">
+<div class="cx lr">
     <a class="cs-back" href="{{ url_for('cls.learners') }}">‹ 學員列表</a>
     <div class="cx-head">
         <div><h1>{{ l.name }} <span class="cx-chip {{ 'ok' if l.status == 'active' }}">{{ statuses.get(l.status, l.status) }}</span></h1>
@@ -106,11 +106,11 @@
                 <h2>{{ icon('clipboard') }} 停課・請假紀錄</h2>
                 {# 請假紀錄放在影響紀錄裡（2026-12-28 使用者要求） #}
                 {% if leaves or can_leave %}<div class="stop-grp" id="leaves" style="padding-top:0">
-                    <div class="stop-h"><b>請假紀錄</b>{% if can_leave and not ro %}<a class="cx-btn sm" style="margin-left:auto" href="{{ url_for('cls.leaves_page', learner=l.id) }}">登記請假</a>{% endif %}</div>
+                    <div class="stop-h"><h3 class="lr-t">請假紀錄</h3>{% if can_leave and not ro %}<a class="cx-btn sm" style="margin-left:auto" href="{{ url_for('cls.leaves_page', learner=l.id) }}">登記請假</a>{% endif %}</div>
                     {% if leaves %}<ul class="cs-list">{% for lv in leaves %}<li class="cs-item"><div class="m"><b>{{ lv.start }}～{{ lv.end }}（{{ lv.days }} 天）</b><div class="meta">{{ [lv.reason, lv.added, lv.reply, lv.by]|select|join('・') }}</div></div>
                         <div class="a"><span class="cx-chip {{ lv.tone }}">{{ lv.label }}</span></div></li>{% endfor %}</ul>{% else %}<p class="cx-muted" style="margin:0">尚無請假紀錄。</p>{% endif %}
                 </div>{% endif %}
-                {% if owed %}<div class="stop-h" style="margin-top:12px"><b>停課影響紀錄</b></div>
+                {% if owed %}<h3 class="lr-t">停課影響紀錄</h3>
                 <p class="cx-muted" style="margin:0 0 10px">當月這門課出席 {{ stop_min }} 次以上才列入，方案期限不會自動更新。</p>
                 {% for g in owed %}
                 <div class="stop-grp{{ ' due' if g.due }}">
@@ -146,7 +146,7 @@
                 </div>
                 {% endfor %}{% endif %}
                 {# 舊系統延長的期限（2026-12-28 使用者要求）：停課自動延長的逐筆判斷，請假與其他人工調整只列出來 #}
-                {% if old_ext %}<div class="stop-h" id="oldext" style="margin-top:12px"><b>舊系統延長紀錄</b></div>
+                {% if old_ext %}<h3 class="lr-t" id="oldext">舊系統延長紀錄</h3>
                 {% for g in old_ext %}
                 <div class="stop-grp">
                     <div class="stop-h"><b>{{ g.card.plan_name }}</b>
