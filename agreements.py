@@ -981,7 +981,7 @@ def _ai_span(aid):
     t = ap.terms(fs, v, _load(a['plan_opt']))
     if not (t.get('langs') and t['start'] and t['end']):
         return
-    whole = dict(t, langs={g: dict(x, start=t['start'], end=t['end']) for g, x in t['langs'].items()})
+    whole = dict(t, langs={g: dict(x, start=t['start'], end=t['end'], open='') for g, x in t['langs'].items()})
     old, new = ap.auto_labels(p, whole), ap.auto_labels(p, t)
     ok = lambda l: l.startswith(ap.AI_LABEL) or re.match(r'.+第\d期(開始|結束)日$', l)
     by = {f['label']: f['id'] for f in fs}
@@ -1120,7 +1120,7 @@ def ai_fill(a, body, v, reset=False, was=None):
                 e = accounts.default_entry(k, lv.get(k)) or {}
                 put.update({l: '1' for l, x in levels.items() if not e.get('levels') or x in e['levels']})
             x = (t.get('langs') or {}).get(ap.AI_LANG[k]) or t
-            put.update({l: d for l, d in ((ap.ai_start(n), x['start']), (ap.ai_end(n), x['end'])) if d and not v.get(by.get(l))})
+            put.update({l: d for l, d in ((ap.ai_start(n), x.get('open') or x['start']), (ap.ai_end(n), x['end'])) if d and not v.get(by.get(l))})
         out.update({by[l]: x for l, x in put.items() if l in by and (v.get(by[l]) or '') != x})
     v.update(out)
     return out
@@ -1538,29 +1538,40 @@ def record(aid, force=False, early=False):
 
 def ai_want(a):
     """協議書上勾的 AI學習系統科目 → 要開通的內容（格式同 Student.access）。
-    細項用專員在協議書頁調整過的（ai_opt）；沒調整過的依班別預設：全部功能，日韓文依方案的級數。"""
+    細項用專員在協議書頁調整過的（ai_opt）；沒調整過的依班別預設：全部功能，日韓文依方案的級數。
+    open_from：日韓文簽完當天就能用（等課期間多送），英文各科從約定開課日起（2026-12-29 使用者要求）；結束日都照協議書。"""
     import accounts
+    import exams as _exams
     fs, v = fields_of(a['body']), data_of(a).get('v', {})
     by = {f['label']: (v.get(f['id']) or '').strip() for f in fs}
     opt = _load(a['ai_opt'])
     lv = ap.plan_exams(q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))) if a['plan_id'] else {}
     picked = ai_checked(a['body'], v, opt)      # 新版協議書：以協議書上勾的等級、功能為準
     out = {}
+    t = ap.terms(fs, v, _load(a['plan_opt']))
+    span = lambda k: (t.get('langs') or {}).get(ap.AI_LANG[k]) or t
+    first = lambda k: iso_or(span(k).get('open') or span(k)['start'])
     if no_course_table(a['body']):      # 協議書沒有開通表：專員選過的照選的（全部不勾＝不開通），沒選過的依班別
-        t = ap.terms(fs, v, _load(a['plan_opt']))
         for k, _name in ap.AI_EXAMS:
             e = opt.get(k) if a['ai_opt'] else accounts.default_entry(k, lv[k]) if k in lv else None
             if e and e.get('features'):
-                x = (t.get('langs') or {}).get(ap.AI_LANG[k]) or t
-                out[k] = dict(e, on=True, open_from=today().isoformat(), course_start=iso_or(x['start']), course_end=iso_or(x['end']))
+                x = span(k)
+                out[k] = dict(e, on=True, open_from=_exams.open_from_for(k, first(k), today()), course_start=iso_or(x['start']), course_end=iso_or(x['end']))
         return out
     for k, name in ap.AI_EXAMS:
         if not by.get(ap.AI_LABEL + name):
             continue
         e = picked.get(k) if picked is not None else opt.get(k) if isinstance(opt.get(k), dict) and opt[k].get('features') else accounts.default_entry(k, lv.get(k))
         if e:
-            out[k] = dict(e, on=True, open_from=today().isoformat(), course_start=iso_or(by.get(ap.ai_start(name)) or by.get(ap.AI_START)), course_end=iso_or(by.get(ap.ai_end(name)) or by.get(ap.AI_END)))
+            start = iso_or(by.get(ap.ai_start(name)) or by.get(ap.AI_START))
+            out[k] = dict(e, on=True, open_from=_exams.open_from_for(k, start or first(k), today()), course_start=start, course_end=iso_or(by.get(ap.ai_end(name)) or by.get(ap.AI_END)))
     return out
+
+
+def ai_names(want):
+    """開通的科目名稱；還沒到約定開課日的註明哪天起可以用。"""
+    t = today().isoformat()
+    return '、'.join(n + (f"（{want[k]['open_from'].replace('-', '/')} 起可使用）" if want[k]['open_from'] > t else '') for k, n in ap.AI_EXAMS if k in want)
 
 
 def iso_or(v):
@@ -1622,7 +1633,7 @@ def ai_open(aid, force=False):
         return 'none', ''
     Student, db = cls._['Student'], cls._['db']
     st, why = _ai_student(a, sure=force)
-    names = '、'.join(n for k, n in ap.AI_EXAMS if k in want)
+    names = ai_names(want)
     by = admin.staff_name() or '學生簽署'
     if why:
         with Tx() as c:
@@ -1751,7 +1762,14 @@ def ai_state(a):
     st = cls._['db'].session.get(cls._['Student'], rec['sid']) if rec.get('sid') else None
     return dict(has=has, off=off, want=want, rec=rec, st=st, sections=accounts.access_sections(want) if has else [],
                 names='、'.join(n for k, n in ap.AI_EXAMS if k in want),
-                lines=[(n, _ai_line(k, want[k])) for k, n in ap.AI_EXAMS if k in want])
+                lines=[(n, _ai_line(k, want[k]), _ai_term(a, k, want[k])) for k, n in ap.AI_EXAMS if k in want])
+
+
+def _ai_term(a, k, e):
+    """協議書頁列的實際可使用期間。"""
+    import exams as _exams
+    begin = ((a['signed_at'] or '')[:10] or '簽署當天') if k in _exams.OPEN_WHILE_WAITING else e['course_start'] or e['open_from']
+    return f"{begin} ～ {e['course_end'] or '未填（無使用期限）'}"
 
 
 def _ai_line(k, e):
@@ -2707,7 +2725,7 @@ def _sign_page(a, mine, error=''):
     acct, st = account_for(a) if a['status'] == 'signed' and mine else ('', None)
     return _nostore(render_template('agreement_sign.html', a=a, mine=mine, visible=student_visible(), share=SHARE_NOTE, acct=acct, login=_mask(st.email) if st and norm(st.email) != norm(a['email']) else '', error=error,
                                     here=bool(st and accounts.current_student() is st), csrf=accounts._csrf() if acct == 'set' else '',
-                                    names='、'.join(n for k, n in ap.AI_EXAMS if k in ai_want(a)) if acct else '',
+                                    names=ai_names(ai_want(a)) if acct else '',
                                     doc=render_of(a, data, 'sign') if a['status'] == 'open' else ''))
 
 

@@ -75,6 +75,17 @@ def today_tw():
     return datetime.now(timezone(timedelta(hours=8))).date()
 
 
+# 簽約（或校區開通）後馬上就能用的考試：日韓文要等開班，等課期間多送 AI學習系統；使用期限仍照約定的課程期間算到結束日。
+# 其他（英文各科）從約定開課日起才能用（2026-12-29 使用者要求）
+OPEN_WHILE_WAITING = ('jlpt', 'topik')
+
+
+def open_from_for(exam_key, start, today=None):
+    """新開通的考試從哪一天起可以用（open_from）：日韓文當天，英文各科是約定開課日（已過或沒填就是當天）。"""
+    today = (today or today_tw()).isoformat()
+    return today if exam_key in OPEN_WHILE_WAITING else max(today, start or '')
+
+
 def is_open_account(student):
     """示範帳號：沒有開通設定，所有已準備好的考試都開放。"""
     return getattr(student, 'status', None) in (None, 'demo')
