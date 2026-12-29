@@ -7496,9 +7496,11 @@ def register(app, db, deps):
     agreements.register(app)
     import student_numbers      # 業務專區「新增學號」（後台頁面掛在同一個藍圖）
     import visitors      # 業務專區「訪客建檔」
+    import pplus      # 業務專區「P+ 紀錄」
     with Tx() as c:
         student_numbers.init_db(c)
         visitors.init_db(c)
+        pplus.init_db(c)
     line().register(app)   # LINE 綁定、通知、登入
     app.register_blueprint(bp)
     app.jinja_env.globals['cls_nav_counts'] = nav_counts
