@@ -67,6 +67,12 @@ COURSE_GROUPS = (
     (TIMED_GROUP, ('時間制每週時數', '時間制每週堂數', '當週已出席堂數', '請假7天至30天', '請假7天至90天')),
     ('課程科目・時數・教室', ('課程科目與時數', '第四條課程科目內容', '每週授課時數', '第五條課程科目內容', '上課科目名稱', '上課教室', '科目每週時數', '科目全部時數')),
     ('其他課程資料', ('score', 'cloud', '程度', '插班開課日', '保證期間', '履約保證保險')))
+# 費用區的收合小組（同一天使用者看費用區說「這裡也是同理」）：MONEY、MORE 的 money／money_ck 每一項都要在其中一組
+INST_GROUP = '分期資料'      # 付款方式選了分期才出現，並自動展開
+MONEY_GROUPS = (
+    ('繳費資料', ('receipt', '註冊金額（計算方式）', '一次繳納期限', '學費', '雜費', '講義費', '代辦費', '其他費用')),
+    (INST_GROUP, ('inst_n', 'inst_pay', '貸款機構名稱', '貸款機構得收取費用', '分期第一期繳交日', '分期第一期金額')),
+    ('退費・贈品', ('退費：現金（含匯款）', '退費：信用貸款', '退費：其他', '其他退費方式', '贈品價值')))
 INST_ONLY = ('貸款機構名稱', '貸款機構得收取費用', '分期第一期繳交日', '分期第一期金額')      # 選了分期才顯示
 # 每種語言各填一次的（雙修時空格名稱前面加語言，例如「韓文第1期學費」）
 TERM = (('堂數制每週堂數', '每週堂數', 'text'), ('補課期限（月）', '補課期限（月）', 'num'))
@@ -469,7 +475,7 @@ def student_numbers():
     bs = campus_branches()
     me = admin.current_user()
     return agr._nostore(render_template('classes/student_numbers.html', rows=rows, f=f, yms=yms, last=last, keep=keep, branches=bs, scope=mine, pays=PAYS,
-                                        letters={b['name']: LETTERS[cls.campus_of(b['name'])] for b in bs}, person=PERSON, course=COURSE, money=MONEY, nums=NUMS, more=MORE, term=TERM, fees=FEES, inst_only=INST_ONLY, course_groups=COURSE_GROUPS, timed_group=TIMED_GROUP, timed=timed_plans(),
+                                        letters={b['name']: LETTERS[cls.campus_of(b['name'])] for b in bs}, person=PERSON, course=COURSE, money=MONEY, nums=NUMS, more=MORE, term=TERM, fees=FEES, inst_only=INST_ONLY, course_groups=COURSE_GROUPS, timed_group=TIMED_GROUP, money_groups=MONEY_GROUPS, inst_group=INST_GROUP, timed=timed_plans(),
                                         labels={'': labels_of(''), **{b['name']: labels_of(b['name']) for b in bs}}, today=today().isoformat(), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER,
                                         plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'),
                                         my_branch=just['branch'] if just else bs[0]['name'] if mine and bs else '',
