@@ -2757,6 +2757,25 @@ check(q1('SELECT pl_checked_at FROM cloud_series WHERE id=?', (_ps['id'],))['pl_
 with classes.Tx() as c:
     c.execute('DELETE FROM cloud_videos WHERE series_id=? AND url LIKE ?', (_ps['id'], '%PLvid00009%'))
     c.execute('DELETE FROM cloud_videos WHERE series_id=? AND url LIKE ?', (_ps['id'], '%PLvid000006%'))
+# 工作人員用 ↑ ↓ 調過順序的課程：同步新影片只接在最後，不改原本順序
+with classes.Tx() as c:
+    c.execute("UPDATE cloud_videos SET ep=CASE ep WHEN 1 THEN 2 WHEN 2 THEN 1 ELSE ep END WHERE series_id=?", (_ps['id'],))
+_before = [(r['id'], r['ep']) for r in q('SELECT id, ep FROM cloud_videos WHERE series_id=? ORDER BY ep', (_ps['id'],))]
+_yt_page2['onResponseReceivedActions'][0]['appendContinuationItemsAction']['continuationItems'].append(_lock('PLvid000007', '韓語初級 第0課'))
+classes.sync_playlist(_ps['id'])
+_pw = q('SELECT id, ep, title FROM cloud_videos WHERE series_id=? ORDER BY ep', (_ps['id'],))
+check([(x['id'], x['ep']) for x in _pw if x['id'] in dict(_before)] == _before and _pw[-1]['title'] == '韓語初級 第0課', '手動調過順序的課程：原本單元順序不變，新影片接在最後')
+del _yt_page2['onResponseReceivedActions'][0]['appendContinuationItemsAction']['continuationItems'][-2:]   # 拿掉第6課、第0課
+with classes.Tx() as c:
+    c.execute('DELETE FROM cloud_videos WHERE series_id=? AND (url LIKE ? OR url LIKE ?)', (_ps['id'], '%PLvid000007%', '%PLvid000006%'))
+    c.execute("UPDATE cloud_videos SET ep=CASE ep WHEN 1 THEN 2 WHEN 2 THEN 1 ELSE ep END WHERE series_id=?", (_ps['id'],))
+# 更新前就建立的清單課程：啟動時依單元連結補上清單代碼
+with classes.Tx() as c:
+    c.execute("UPDATE cloud_series SET playlist='' WHERE id=?", (_ps['id'],))
+    _ids = [classes.youtube_list_id(x[0]) for x in c.execute("SELECT url FROM cloud_videos WHERE series_id=? AND kind='link'", (_ps['id'],)) if classes.youtube_id(x[0])]
+check(_ids and set(_ids) == {'PLAOgllJ7WNvU'}, '舊課程的單元連結帶有清單代碼，更新時可補上')
+with classes.Tx() as c:
+    c.execute("UPDATE cloud_series SET playlist='PLAOgllJ7WNvU' WHERE id=?", (_ps['id'],))
 
 
 def _down(url, data=None):

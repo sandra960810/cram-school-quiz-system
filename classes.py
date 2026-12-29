@@ -6918,6 +6918,9 @@ def sync_playlist(ser_id, by='播放清單自動同步'):
             return 0, ''      # 整個清單已放在同一個單元裡播放，不另外拆成單元
         have = {youtube_id(r['url']) for r in rows}
         new = [(v, t) for v, t in items if v not in have]
+        # 已有單元目前就是依標題排的，才在補上新影片後重新依標題排；工作人員用 ↑ ↓ 自己調過順序的課程不動原本的順序，新影片只接在最後
+        cur = [(r['title'] or '') for r in c.execute('SELECT title FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (ser_id,))]
+        resort = cur == sorted(cur, key=natural_key)
         # 整門課都還沒上架（先剪輯再上架）時，新影片也先不上架
         draft = bool(rows) and not any(r['active'] for r in rows) and any(r['draft'] for r in rows)
         start = (c.execute('SELECT MAX(ep) m FROM cloud_videos WHERE series_id=?', (ser_id,)).fetchone()['m'] or 0) + 1
@@ -6928,7 +6931,7 @@ def sync_playlist(ser_id, by='播放清單自動同步'):
                              ser_id, '', now_str(), by)).lastrowid
             if draft:
                 c.execute('UPDATE cloud_videos SET active=0, draft=1 WHERE id=?', (nid,))
-        if new:
+        if new and resort:
             sort_series(c, ser_id)
         inlist = {v for v, _t in items}
         gone = sum(1 for r in rows if youtube_id(r['url']) and youtube_id(r['url']) not in inlist
