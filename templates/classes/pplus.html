@@ -1,7 +1,6 @@
 {% extends 'admin/base.html' %}
 {% from '_row_menu.html' import row_menu with context %}
 {% import 'classes/_m.html' as m with context %}
-{% import 'classes/_specialist.html' as sp %}
 {% block title %}P+ 紀錄｜業務專區{% endblock %}
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
@@ -40,7 +39,7 @@
                 <div class="cx-sugg pp-sugg" id="pp-hits" aria-live="polite" hidden></div></div>
             <div id="pp-who" class="pp-who" hidden><div><b></b><small></small></div><button type="button" class="cx-btn sm" id="pp-re">重新選擇</button></div>
             <fieldset class="pp-cs"><legend>詢問的課程</legend><div>{% for x in courses %}<label><input type="checkbox" name="courses" value="{{ x }}"> {{ x }}</label>{% endfor %}</div></fieldset>
-            {{ sp.field(staff, my_name) }}
+            <label>服務專員<input type="text" name="specialist" required maxlength="50" autocomplete="off"></label>
             <label>校區<select name="branch" required><option value="">請選擇</option>{% for b in campuses %}<option>{{ b }}</option>{% endfor %}</select></label>
             <label>備註<textarea name="note" rows="3" maxlength="{{ note_max }}"></textarea></label>
             <div class="agr-dlg-b"><button type="button" class="cx-btn" data-close>取消</button><button class="cx-btn go">儲存</button></div>
@@ -106,9 +105,9 @@
     kw.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(find, 250); });
     kw.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); clearTimeout(timer); find(); } });
     $('pp-re').addEventListener('click', function () { pick(null); kw.focus(); });
-{{ sp.script() }}    function open(v) {      // 新增與修改共用同一個視窗；修改時不能換學員
+    function open(v) {      // 新增與修改共用同一個視窗；修改時不能換學員
         fm.elements.action.value = v.id ? 'edit' : 'add';
-        fm.elements.id.value = v.id || ''; setSpecialist(v.specialist);
+        fm.elements.id.value = v.id || ''; fm.elements.specialist.value = v.specialist || '';
         fm.elements.branch.value = v.branch || ''; fm.elements.note.value = v.note || '';
         pick(v.learner || null); $('pp-re').hidden = !!v.id;
         var on = (v.courses || '').split('、');
@@ -118,7 +117,7 @@
         if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
         (v.learner ? fm.querySelector('[name=courses]') : kw).focus();
     }
-    $('pp-new').addEventListener('click', function () { open({specialist: {{ my_name|tojson }}}); });
+    $('pp-new').addEventListener('click', function () { open({}); });
     document.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { open(JSON.parse(b.dataset.edit)); }); });
     dlg.querySelector('[data-close]').addEventListener('click', function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
     fm.addEventListener('submit', function (e) {
