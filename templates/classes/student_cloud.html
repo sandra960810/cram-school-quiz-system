@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>雲端課程｜AI學習系統</title>
+    <title>錄影課｜AI學習系統</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
@@ -15,7 +15,7 @@
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
     {% set notice_after_bar = true %}{% include '_app_nav.html' %}
-    {{ sa.appbar('雲端課程', '選一門課，依單元觀看影片與講義') }}
+    {{ sa.appbar('錄影課', student.display_name) }}
     {% include '_stop_notice.html' %}
     {% if l and eligible %}<div class="sa-stats">
         <div><b>{{ total }}</b><span>可觀看單元</span></div>
@@ -28,9 +28,9 @@
     {% if not l %}
     <div class="cx-empty">{{ icon('monitor') }}<br>尚未找到您的上課資料，請洽櫃台。</div>
     {% elif not eligible %}
-    <div class="cx-empty">{{ icon('monitor') }}<br>您目前的方案未包含雲端課程。<br>如需觀看雲端課程，請洽櫃台。</div>
+    <div class="cx-empty">{{ icon('monitor') }}<br>您目前的方案未包含錄影課（雲端課程）。<br>如需觀看，請洽櫃台。</div>
     {% elif not groups %}
-    <div class="cx-empty">{{ icon('monitor') }}<br>您方案的科目目前沒有雲端課程影片，上架後會顯示於此。</div>
+    <div class="cx-empty">{{ icon('monitor') }}<br>您方案的科目目前沒有錄影課影片，上架後會顯示於此。</div>
     {% else %}
     {% if deduct and not demo %}<div class="cs-note">每個單元前 4 分鐘<b>免費試看</b>，繼續觀看<b>從您的方案扣堂</b>（日文、韓文 2 堂，其他科目 1 堂，不限堂數的科目不扣），<b>{{ hours }} 小時內</b>可重複觀看，逾時重看會再扣堂。</div>{% endif %}
     <div class="cl-search"><input aria-label="搜尋課程、老師或單元，例如：1000句會話" type="search" id="cl-q" placeholder="搜尋課程、老師或單元，例如：1000句會話" autocomplete="off"><span class="cx-muted" id="cl-count"></span></div>

@@ -570,9 +570,9 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-next .w { display: block; font-size: 23px; margin: 2px 0 4px; }
 .sa-next span { font-size: 17px; }
 .sa-next span a { color: inherit; font-weight: bold; text-decoration: none; }
-.sa-next .acts, .sa-quick { display: flex; gap: 10px; margin-top: 14px; }
-.sa-next .cx-btn, .sa-quick .cx-btn { flex: 1; max-width: 240px; min-height: 46px; font-size: 16px; }
-.sa-next .cx-btn:not(.go), .sa-quick .cx-btn { border: 1.5px solid var(--ink); }
+.sa-next .acts { display: flex; gap: 10px; margin-top: 14px; }
+.sa-next .cx-btn { flex: 1; max-width: 240px; min-height: 46px; font-size: 16px; }
+.sa-next .cx-btn:not(.go) { border: 1.5px solid var(--ink); }
 .sa-seg { display: flex; background: var(--surface-2); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 14px; position: sticky; top: 0; z-index: 30; }
 .sa-seg a { flex: 1; text-align: center; padding: 9px 6px; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: bold; font-size: 14.5px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .sa-seg a.on { background: #fff; color: var(--ink); box-shadow: var(--edge); }
@@ -593,6 +593,14 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sp-bar select { font: inherit; font-size: 15px; padding: 10px 12px; border: 0; border-radius: 12px; background: #fff; box-shadow: var(--edge); color: var(--ink); min-width: 0; }
 .sp-only { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: bold; background: #fff; box-shadow: var(--edge); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
 .sp-only input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+/* 實課、線上課頁的功能列：選課、月課表、雲端補課、請假（2026-12-29 學生端分成四大區） */
+.sa-zone { display: flex; gap: 10px; margin-bottom: 14px; }
+.sa-zone a { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; background: #fff; border-radius: 14px; color: var(--ink); text-decoration: none; font-size: 16px; }
+.sa-zone svg { width: 20px; height: 20px; color: var(--accent); flex: none; }
+.sp-zone { background: #fff; margin-bottom: 12px; }
+.sp-zone button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; font-size: 16px; }
+.sp-zone button.on { background: var(--primary); color: #fff; box-shadow: none; }
+@media (max-width: 760px) { .sa-zone { gap: 8px; } .sa-zone a { flex-direction: column; gap: 4px; padding: 10px 2px; font-size: 14px; } }
 .sa-segmini { display: flex; background: var(--surface-2); border-radius: 12px; padding: 4px; gap: 4px; }
 .sa-segmini button { flex: 1; border: 0; background: transparent; font: inherit; font-weight: bold; font-size: 14px; color: var(--muted); padding: 8px 4px; border-radius: 9px; cursor: pointer; }
 .sa-segmini button.on { background: #fff; color: var(--ink); box-shadow: var(--edge); }

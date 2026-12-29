@@ -13,11 +13,11 @@
 </head>
 <body>
 {# 課堂資訊（2026-12-15 使用者要求「學生從課表點進去也要可以看到課堂資訊」）：時間、老師、上課方式與地點／線上教室、這一堂的狀態、接下來的上課日、講義、上課紀錄 #}
-{% set back = url_for('cls.my_classes', student_id=student.id, week=day.isoformat()) ~ '#week' %}
+{% set back = zone_url(week=day.isoformat()) ~ '#week' %}
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
     {% set notice_after_bar = true %}{% include '_app_nav.html' %}
-    <a class="cs-back" href="{{ back }}">‹ 課表資訊</a>
+    <a class="cs-back" href="{{ back }}">‹ {{ zone_name }}</a>
     {{ sa.appbar('課堂資訊', co.name, back=back) }}
     {% include '_stop_notice.html' %}
 
@@ -87,7 +87,7 @@
         <ul class="cx-log">{% for a in past %}<li><span>{{ a.day }}</span><span class="cx-muted">{{ a.mode }}</span></li>{% endfor %}</ul>
     </section>
     {% endif %}
-    {% if day >= today and not att and not sus and runs %}<p class="cx-muted" style="font-size:13px;margin:4px 4px 0">無法出席可改看<a class="cx-link" href="{{ url_for('cls.my_classes', student_id=student.id) }}#makeup">雲端補課</a></p>{% endif %}
+    {% if day >= today and not att and not sus and runs %}<p class="cx-muted" style="font-size:13px;margin:4px 4px 0">無法出席可改看<a class="cx-link" href="{{ zone_url() }}#makeup">雲端補課</a></p>{% endif %}
 </div>
 </body>
 </html>
