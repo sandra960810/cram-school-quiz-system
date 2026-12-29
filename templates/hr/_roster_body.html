@@ -4,9 +4,8 @@
   <p class="muted" style="margin:0">可排至 {{ edit_to.strftime('%Y 年 %m 月') }}。</p>
   <p style="margin:12px 0 0"><b>今日（{{ today.strftime('%m/%d') }}）上班</b></p>
   <div class="rs-now">{% for w in working %}<span class="who-{{ w.color }}"><b>{{ w.name }}</b>{% for x in w['items'] %}{{ x.start }}–{{ x.end }}{% if not loop.last %}、{% endif %}{% endfor %}</span>{% else %}<span style="background:var(--surface-2);color:var(--muted)">{{ '本月班表尚未公布' if pub.today_hidden else '今日無人排班' }}</span>{% endfor %}</div>
-</div>
-{% set vw = 'table' if view == 'table' else none %}
-<div class="panel" id="roster">
+  {% set vw = 'table' if view == 'table' else none %}
+  <div id="roster">
   <h2 class="rs-print-title">{{ camp.label }}排班表　{{ cur.year }} 年 {{ cur.month }} 月</h2>
   <div class="rs-top">
     <a class="btn small" href="{{ url_for(rs_ep, campus=slug, month=prev_m, view=vw) ~ rs_hash }}" aria-label="上個月">‹</a>
@@ -65,6 +64,7 @@
   </div>
   <div class="rs-legend"><span>每位員工以不同顏色標示</span><span><i class="change"></i>與固定班表不同</span><span><i class="leave"></i>請假</span><span><i class="closed"></i>公司放假</span></div>
   {% endif %}
+</div>
 </div>
 {% if pub.hidden %}{# 尚未公布：沒有可以修改的內容 #}
 {% elif view == 'table' %}
