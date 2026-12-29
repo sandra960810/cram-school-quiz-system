@@ -22,11 +22,11 @@
        A4 直式扣掉留白是 194×275mm（96dpi）；外框固定這個大小，一定只有一頁。
        下緣留 14mm、內容只排到 1010px：很多印表機最下面十幾 mm 印不到，列印時文字也可能比畫面略高
        （2026-12-28 使用者反映印出來最下面被切到，原本四邊 7mm、排滿到底），不要再排滿 */
-    #page { width: 733px; height: 1036px; overflow: hidden; }
-    #sheet { width: 733px; transform-origin: 0 0; }
-    @media print { #page { break-inside: avoid; margin: 8mm 0 0 8mm; } }
+    .a4 { width: 733px; height: 1036px; overflow: hidden; }
+    .sht { width: 733px; transform-origin: 0 0; }
+    @media print { .a4 { break-inside: avoid; margin: 8mm 0 0 8mm; } }
     img.pr { display: none; }
-    @media print { .has-pr #page { display: none; } img.pr { display: block; width: 100%; height: 99.8vh; object-fit: contain; object-position: 50% 0; break-inside: avoid; } img.pr + img.pr { break-before: page; } }
+    @media print { .has-pr .a4 { display: none; } img.pr { display: block; width: 100%; height: 99.8vh; object-fit: contain; object-position: 50% 0; break-inside: avoid; } img.pr + img.pr { break-before: page; } }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .hd { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 5px; margin-bottom: 6px; }
     .hd h1 { font-size: 20px; margin: 0; }
@@ -62,7 +62,7 @@
     .foot .ct { min-width: 200px; color: #222; line-height: 1.5; }
     .none { color: #555; padding: 20px 0; }
     {% if sign %}
-    #page { height: auto; overflow: visible; }
+    .a4 { height: auto; overflow: visible; }
     .pg { width: 733px; height: 1036px; overflow: hidden; margin-bottom: 24px; }
     .pt tr.cr { height: 20px; }
     .pt tr.sr { height: 32px; }
@@ -70,8 +70,10 @@
     .pt tr.sr td { border-top: 0; padding: 1px 3px; text-align: left; vertical-align: top; font-size: 8.5px; line-height: 1; color: #888; }
     .pt tr.sr td.no { background: #ededea; }
     .pt td.tm { font-size: 10px; padding: 2px 1px; }
-    @media print { #page { margin: 0; } .pg { margin: 8mm 0 0 8mm; break-inside: avoid; } .pg + .pg { break-before: page; } }
+    @media print { .a4 { margin: 0; } .pg { margin: 8mm 0 0 8mm; break-inside: avoid; } .pg + .pg { break-before: page; } }
     {% endif %}
+    @media screen { .a4 + .a4 { margin-top: 28px; } }
+    @media print { .a4 + .a4 { break-before: page; } }
     {% if preview %}body { margin: 0; overflow: hidden; } .bar { display: none; }{% endif %}{# 業務專區頁面裡的預覽 #}
 </style></head>
 <body class="ms-print">
@@ -81,10 +83,11 @@
 {% else %}
 <div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ back or url_for('cls.month_page', branch=branch, month=month_key) }}')">返回</button><button onclick="window.print()">列印</button><button type="button" id="pdf">下載 PDF</button>{% endif %}
     <span>{{ branch }}・{{ ym[0] }} 年 {{ ym[1] }} 月</span></div>
-{% set is_on = branch == online %}
 {% set rs = ' rowspan=2' if sign else '' %}
 {% set en = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
-<div id="page"><div id="sheet">
+{# pages：業務專區「課表匯出列印」一次選好幾個校區，一校一張 A4；其他頁面只有一張 #}
+{% for pg in pages or [dict(branch=branch, sheet=sheet, note=note, campus=campus)] %}{% with branch = pg.branch, sheet = pg.sheet, note = pg.note, campus = pg.campus, is_on = pg.branch == online %}
+<div class="a4"><div class="sht">
 <div class="hd"><h1>驅勢英日韓｜{{ branch }} {{ ym[0] }} 年 {{ ym[1] }} 月{{ sign.name if sign else '課表' }}{% if student_view and s_name %}（{{ s_name }}）{% endif %}</h1>
     <div class="r">列印日期 {{ printed }}</div></div>
 {% if sheet %}{% set maxn = sheet|map(attribute='dates')|map('length')|max %}
@@ -123,6 +126,7 @@
     {% if campus %}<div class="ct">驅勢英日韓 {{ campus.label or campus.name }}<br>{% if campus.phone %}電話 {{ campus.phone }}<br>{% endif %}{% if campus.address %}{{ campus.address }}{% endif %}</div>{% endif %}
 </div>
 </div></div>
+{% endwith %}{% endfor %}
 <script src="{{ url_for('static', filename='sheet_pdf.js') }}?v=3"></script>
 <script>
 /* 印出來和畫面一樣高（2026-12-29 使用者反映最下面「還是會被切到」，加大邊界沒有解決）。原因有兩個，都要擋：
@@ -172,7 +176,7 @@ var MonthPrint = {
 <script>
 (function () {
     /* 老師簽到表分頁：一頁放不下就接下一張 A4，每張都有標題、欄名與星期列（接續的標「續」），剩下的空間平均加高簽名列 */
-    var PAGE_H = 1010, page = document.getElementById('page'), src = document.getElementById('sheet'), table = src.querySelector('.pt');
+    var PAGE_H = 1010, page = document.querySelector('.a4'), src = page.querySelector('.sht'), table = src.querySelector('.pt');
     if (!table) { src.className = 'pg'; return; }
     var hd = src.querySelector('.hd'), foot = src.querySelector('.foot'), pages = [], cur;
     function add() {
@@ -221,10 +225,10 @@ var MonthPrint = {
        版面依內容放寬後用 transform 等比例縮到紙寬，高度不足的部分平均加到每一門課的列（星期列不動）。
        量尺寸只用 offsetHeight（不受縮放影響），各瀏覽器算出來一樣；外框固定 A4 大小，一定只有一頁 */
     var PAGE_W = 733, PAGE_H = 1010;
-    var s = document.getElementById('sheet');
-    var rows = [].slice.call(s.querySelectorAll('.pt tr.cr'));
+    var pages = [].slice.call(document.querySelectorAll('.a4')), s, rows;
     function over(z) { s.style.width = (PAGE_W / z) + 'px'; return s.offsetHeight * z > PAGE_H; }
-    function fill() {
+    function fill(page) {
+        s = page.querySelector('.sht'); rows = [].slice.call(s.querySelectorAll('.pt tr.cr'));
         rows.forEach(function (r) { r.style.height = ''; });
         var z = 1;
         if (over(1)) {
@@ -251,13 +255,13 @@ var MonthPrint = {
         s.style.transform = 'scale(' + z + ')';
         s.dataset.z = z.toFixed(3);
     }
-    fill();
-    window.addEventListener('load', function () { fill(); MonthPrint.lock(s);{% if not preview %} MonthPrint.ready([document.getElementById('page')]{% if not student_view and not request.args.get('pdf') %}, function () { setTimeout(function () { window.print(); }, 300); }{% endif %});{% endif %} });
+    pages.forEach(fill);
+    window.addEventListener('load', function () { pages.forEach(function (p) { fill(p); MonthPrint.lock(p); });{% if not preview %} MonthPrint.ready(pages{% if not student_view and not request.args.get('pdf') %}, function () { setTimeout(function () { window.print(); }, 300); }{% endif %});{% endif %} });
 })();
 </script>
 {% endif %}
 {% if not student_view %}
 <script src="{{ url_for('static', filename='writing_export.js') }}?v=2"></script>
-<script>SheetPdf.init({ button: 'pdf', pages: '{{ '.pg' if sign else '#page' }}', name: {{ ('%s_%s_%s.pdf' % (doc, branch, month_key))|tojson }}, margin: 8, auto: {{ 'true' if request.args.get('pdf') else 'false' }} });</script>
+<script>SheetPdf.init({ button: 'pdf', pages: '{{ '.pg' if sign else '.a4' }}', name: {{ ('%s_%s_%s.pdf' % (doc, branch, month_key))|tojson }}, margin: 8, auto: {{ 'true' if request.args.get('pdf') else 'false' }} });</script>
 {% endif %}
 </body></html>
