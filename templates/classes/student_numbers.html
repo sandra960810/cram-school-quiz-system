@@ -77,7 +77,6 @@
                 <div class="sn-pay" style="margin:0"><input type="text" name="f:{{ g ~ fee }}" id="f-{{ g ~ fee }}" inputmode="numeric" maxlength="10" placeholder="學費" value="{{ mo[g ~ fee] }}"><input type="text" name="f:{{ g ~ hours }}" maxlength="20" placeholder="時數" aria-label="{{ g }}第 {{ n }} 期時數" value="{{ mo[g ~ hours] }}"></div></div>{% endfor %}</fieldset>{% endfor %}{% endif %}
         <div class="grid">
             {% if not k.agr %}{{ box(course) }}{% for key, label, t in more.course %}{{ one(key, label, t, tip='空白＝班別名稱' if key in ('第四條課程科目內容', '上課科目名稱') else '') }}{% endfor %}{% endif %}
-            <div><label class="f" for="sn-c">方案簡稱 <span class="tip">LINE 記事本用</span></label><input type="text" name="course" id="sn-c" maxlength="60" list="sn-cl" placeholder="KOR" value="{{ k.course }}"><datalist id="sn-cl">{% for x in ('KOR', 'JPN', 'TE', 'IELTS', 'TOEFL', '英文零基礎') %}<option value="{{ x }}">{% endfor %}</datalist></div>
             <div><label class="f" for="sn-h">時數／堂數 <span class="tip">LINE 記事本用</span></label><input type="text" name="hours" id="sn-h" maxlength="30" placeholder="189小時" value="{{ k.hours }}"></div>
         </div>
         {% if not k.agr %}<div class="sn-ck">{{ cks(more.course_ck) }}</div>{% endif %}
