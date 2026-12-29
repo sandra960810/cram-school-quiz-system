@@ -22,7 +22,7 @@
         </form>
         {% endif %}
     </div>
-    <div class="cx-card"><h2>{{ icon('file') }} 扣課與調整紀錄</h2>
+    <details class="cx-card cx-fold" id="hist"><summary><h2>{{ icon('file') }} 扣課與調整紀錄</h2> <span class="cx-muted">{{ hist|length }} 筆</span></summary>
         {% if hist %}<ul class="cx-log">{% for h in hist %}<li style="align-items:center;{{ 'opacity:.5' if h.cancelled_at }}"><time>{{ (h.day or h.at or '')[:10] }}</time>
             <span style="flex:1">{% if h.kind == 'charge' %}<b>{{ h.course_name or '課程' }}</b> 扣 {{ h.amount }} 堂（{{ h.before }} → {{ h.after }}）{% if h.cancelled_at %} <span class="cx-chip">已取消</span>{% endif %}
                 {% else %}調整：{{ h.before if h.before is not none else '—' }} → {{ h.after }} 堂{% if h.note %}（{{ h.note }}）{% endif %}{% endif %}
@@ -30,7 +30,7 @@
             {% if h.kind == 'charge' and not h.cancelled_at and not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="uncharge"><input type="hidden" name="cid" value="{{ h.id }}">
                 <button class="cx-btn sm" onclick="return confirm('取消這次扣課並補回堂數？')">取消扣課</button></form>{% endif %}</li>{% endfor %}</ul>
         {% else %}<p class="cx-muted">尚無紀錄。</p>{% endif %}
-    </div>
+    </details>
     {% if not ro %}
     <form method="post">{{ m.csrf() }}<button class="cx-btn sm" name="action" value="{{ 'off' if lg.active else 'on' }}">{{ '停用此學員（不再出現在搜尋）' if lg.active else '恢復此學員' }}</button></form>
     {% endif %}
