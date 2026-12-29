@@ -56,7 +56,7 @@ table.t th { color: var(--muted); font-weight: normal; font-size: 13px; }
 {% set ep = request.endpoint %}
 {# 擁有者（開發者）可以切換「員工畫面」與「管理者畫面」，一次只顯示一排選單；其他管理者兩排都顯示（2026-12 使用者要求「只有我」） #}
 {% set can_switch = hr_is_owner() %}
-{% set on_admin = ep.startswith('hr.manage') or (ep == 'hr.calendar' and request.args.get('user') not in (None, staff_user().username)) %}
+{% set on_admin = ep.startswith('hr.manage') or ep == 'hr.roster' or (ep == 'hr.calendar' and request.args.get('user') not in (None, staff_user().username)) %}
 {# 2026-12-15 起選單在側邊（admin/base.html）；這裡只留手機下方的員工分頁列 #}
 {% if false %}
 <nav class="hrview" aria-label="切換畫面">
@@ -70,7 +70,6 @@ table.t th { color: var(--muted); font-weight: normal; font-size: 13px; }
   <a class="{{ 'on' if ep in ('hr.announcements', 'hr.announcement') }}" href="{{ url_for('hr.announcements') }}">{{ icon('megaphone') }}公告</a>
   <a class="{{ 'on' if ep == 'hr.calendar' and not on_admin }}" href="{{ url_for('hr.calendar') }}">{{ icon('calendar') }}<span class="t-l">工時日曆</span><span class="t-s">日曆</span></a>
   <a class="{{ 'on' if ep == 'hr.schedule' }}" href="{{ url_for('hr.schedule') }}">{{ icon('layers') }}<span class="t-l">我的排班</span><span class="t-s">我的班</span></a>
-  {% if hr_roster() %}<a class="{{ 'on' if ep == 'hr.roster' }}" href="{{ url_for('hr.roster') }}">{{ icon('users') }}<span class="t-l">排班表</span><span class="t-s">排班表</span></a>{% endif %}
   <a class="{{ 'on' if ep == 'hr.onboarding' }}" href="{{ url_for('hr.onboarding') }}">{{ icon('user') }}<span class="t-l">我的資料</span><span class="t-s">我的</span></a>
 </nav>
 {% endif %}

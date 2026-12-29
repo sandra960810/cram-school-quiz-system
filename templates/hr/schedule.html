@@ -1,28 +1,28 @@
 {% extends 'hr/_base.html' %}
-{% from 'hr/_week.html' import week_table, week_form, dated_weeks, month_nav with context %}
+{% from 'hr/_week.html' import week_table, week_form, month_cal, month_nav with context %}
 {% block title %}我的排班{% endblock %}
-{% block hrhead %}{% include 'hr/_week_css.html' %}{% if roster %}{% include 'hr/_roster_css.html' %}{% endif %}<style>input[type=number] { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }</style>{% endblock %}
+{% block hrhead %}{% include 'hr/_week_css.html' %}{% include 'hr/_roster_css.html' %}<style>input[type=number] { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }</style>{% endblock %}
 {% block hrbody %}
 {% set st_names = {'pending': '待審核', 'approved': '已核准', 'rejected': '已退回', 'cancelled': '已撤回'} %}
 {% set kind_names = {'initial': '固定班表', 'change': '長期更改', 'temp': '請假／改班'} %}
-{% if weekly %}
-<div class="panel">
-  <h2>{{ icon('layers') }} 我的固定班表</h2>
-  <p class="muted">每週約 {{ hm(item_seconds(weekly['items'])) }}・{{ weekly.effective }} 起生效・核准：{{ weekly.reviewed_by }}</p>
-  {{ week_table(weekly['items']) }}
-</div>
+{# 員工看班表的地方：整個月的日曆（2026-12-29 使用者要求「我的排班變成員工可以看到的日曆式班表」）。
+   有排班表的校區可以切換看整個校區；排班與公布在「打卡管理 → 排班表」 #}
+{% if has_roster %}
+<nav class="cx-tabs" aria-label="班表範圍">
+  <a href="{{ url_for('hr.schedule', month=cal.ym) }}" class="{{ 'on' if not roster }}" {% if not roster %}aria-current="page"{% endif %}>我的班</a>
+  <a href="{{ url_for('hr.schedule', month=cal.ym, who='all') }}" class="{{ 'on' if roster }}" {% if roster %}aria-current="page"{% endif %}>全校區</a>
+</nav>
 {% endif %}
 {% if roster %}
-{# 有開放排班表的校區（台北）：這裡直接是整個校區的排班表，大家都能看、都能改（2026-12-10 使用者要求） #}
-{% set rs_ep = 'hr.schedule' %}{% set rs_hash = '#roster' %}{% set rs_next = url_for('hr.schedule', campus=roster.slug, month=roster.cur.strftime('%Y-%m'), view=('table' if roster.view == 'table' else none)) ~ '#roster' %}
+{% set rs_ep = 'hr.schedule' %}{% set rs_who = 'all' %}{% set rs_hash = '' %}{% set rs_next = url_for('hr.schedule', who='all', campus=roster.slug, month=cal.ym, view=('table' if roster.view == 'table' else none)) %}
 {% with %}{% set pub = roster.pub %}{% set camp = roster.camp %}{% set slug = roster.slug %}{% set slugs = roster.slugs %}{% set days = roster.days %}{% set rows = roster.rows %}{% set counts = roster.counts %}{% set closed = roster.closed %}{% set day_from = roster.day_from %}{% set working = roster.working %}{% set months = roster.months %}{% set cur = roster.cur %}{% set prev_m = roster.prev_m %}{% set next_m = roster.next_m %}{% set edit_from = roster.edit_from %}{% set edit_to = roster.edit_to %}{% set me_name = roster.me_name %}{% set grid = roster.grid %}{% set day_data = roster.day_data %}{% set view = roster.view %}
 {% include 'hr/_roster_body.html' %}
 {% endwith %}
-{% elif weekly or weeks2|selectattr('mark')|list or weeks2|selectattr('pending')|list or request.args.get('month') %}
+{% elif has_roster or weekly or weeks2|selectattr('mark')|list or weeks2|selectattr('pending')|list or request.args.get('month') %}
 <div class="panel" id="cal">
-  <h2>{{ icon('calendar') }} 我的班表（含請假、加班與改班標示）</h2>
   {{ month_nav(cal, 'hr.schedule') }}
-  {{ dated_weeks(weeks2, today, month=cal.month) }}
+  {% if cal.hidden %}<p class="rs-none">{{ cal.month }} 月排班表尚未公布，待管理者確認後即可查看。</p>
+  {% else %}{{ month_cal(weeks2, today, cal.month) }}{% endif %}
 </div>
 {% endif %}
 {% if pending %}
@@ -73,6 +73,14 @@
     {{ week_form(weekly['items']) }}
     <button class="btn">儲存新班表</button>
   </form>
+</div>
+{% endif %}
+
+{% if weekly %}
+<div class="panel">
+  <h2>{{ icon('layers') }} 我的固定班表</h2>
+  <p class="muted">每週約 {{ hm(item_seconds(weekly['items'])) }}・{{ weekly.effective }} 起生效・核准：{{ weekly.reviewed_by }}</p>
+  {{ week_table(weekly['items']) }}
 </div>
 {% endif %}
 
