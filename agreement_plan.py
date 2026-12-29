@@ -442,7 +442,7 @@ def add(c, lid, plan_id, t, by):
 def apply(c, lid, ids, t, by, old=None):
     """把協議書寫的內容套到方案卡；old＝上次錄入的內容，只更新有改的項目（工作人員之後的調整才不會被蓋掉）。"""
     changed = lambda k: old is None or old.get(k) != t[k]
-    cards = [x for x in (c.execute('SELECT * FROM cards WHERE id=? AND learner_id=?', (i, lid)).fetchone() for i in ids) if x]
+    cards = [x for x in (c.execute('SELECT * FROM cards WHERE id=? AND learner_id=? AND deleted_at IS NULL', (i, lid)).fetchone() for i in ids) if x]
     if not cards:
         return ['先前錄入的方案已不存在，請至學員頁確認']
     lang = {x['id']: card_lang(c, x['id']) for x in cards}
