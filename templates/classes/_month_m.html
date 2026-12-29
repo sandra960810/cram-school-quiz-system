@@ -72,8 +72,8 @@
 {% macro cols(sheet, branch, online, weekdays, edit=false, link=false) %}
 {% set is_on = branch == online %}
 {% set by = {} %}{% for sec in sheet %}{% set _ = by.update({sec.wd: sec}) %}{% endfor %}
-<div class="cx-daytabs cx-pills" id="mw-tabs">
-    {% for i in range(7) %}<button type="button" class="cx-pill" data-d="{{ i }}">週{{ weekdays[i] }}<span class="n">{{ by[i].rows|length if i in by else 0 }}</span></button>{% endfor %}
+<div class="cx-daytabs cx-tabs" id="mw-tabs">
+    {% for i in range(7) %}<button type="button" data-d="{{ i }}">週{{ weekdays[i] }}<span class="n">{{ by[i].rows|length if i in by else 0 }}</span></button>{% endfor %}
 </div>
 <div class="mw cp{{ campus_tone(branch) }} {{ 'mw-on' if is_on }}" id="mw">
     {% for i in range(7) %}{% set sec = by.get(i) %}
@@ -163,8 +163,8 @@
 
 {# 課表管理的兩種檢視（2026-12-16 使用者要求「月課表跟課表那邊要結合」）：週課表（課程設定）、月課表（每個上課日第幾堂與進度） #}
 {% macro view_tabs(active, branch='') %}
-<div class="cx-filter cx-pills ms-views" role="tablist" aria-label="課表檢視">
-    <a class="cx-pill {{ 'on' if active == 'week' }}" role="tab" aria-selected="{{ 'true' if active == 'week' else 'false' }}" href="{{ url_for('cls.timetable', branch=branch or none) }}">週課表</a>
-    <a class="cx-pill {{ 'on' if active == 'month' }}" role="tab" aria-selected="{{ 'true' if active == 'month' else 'false' }}" href="{{ url_for('cls.month_page', branch=branch or none) }}">月課表（每堂進度）</a>
+<div class="cx-tabs ms-views" role="tablist" aria-label="課表檢視">
+    <a class="{{ 'on' if active == 'week' }}" role="tab" aria-selected="{{ 'true' if active == 'week' else 'false' }}" href="{{ url_for('cls.timetable', branch=branch or none) }}">週課表</a>
+    <a class="{{ 'on' if active == 'month' }}" role="tab" aria-selected="{{ 'true' if active == 'month' else 'false' }}" href="{{ url_for('cls.month_page', branch=branch or none) }}">月課表（每堂進度）</a>
 </div>
 {% endmacro %}

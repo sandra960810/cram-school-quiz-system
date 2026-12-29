@@ -98,9 +98,9 @@
 
     {% if not cur %}
     <div class="ca-bar">
-    <nav class="ca-tabs" aria-label="雲端課程">
-        <a href="{{ url_for('cls.cloud_admin') }}" {% if not lib %}class="on" aria-current="page"{% endif %}>課程 <span>{{ series|length }}</span></a>
-        <a href="{{ url_for('cls.cloud_admin', tab='lib') }}" {% if lib %}class="on" aria-current="page"{% endif %}>講義庫 <span>{{ library|length }}</span></a>
+    <nav class="cx-tabs" aria-label="雲端課程">
+        <a href="{{ url_for('cls.cloud_admin') }}" {% if not lib %}class="on" aria-current="page"{% endif %}>課程 <span class="n">{{ series|length }}</span></a>
+        <a href="{{ url_for('cls.cloud_admin', tab='lib') }}" {% if lib %}class="on" aria-current="page"{% endif %}>講義庫 <span class="n">{{ library|length }}</span></a>
     </nav>
     {% if not ro and not lib %}<button type="button" class="cx-btn go ca-new" aria-haspopup="dialog">＋ 新增影片或課程</button>{% endif %}
     </div>

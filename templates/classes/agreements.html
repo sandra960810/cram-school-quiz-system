@@ -69,10 +69,10 @@
         window.addEventListener('pageshow', function () { show(true); });      // 按上一頁回來時瀏覽器會還原選項
     })();</script>
     {% endif %}
-    <div class="cx-filter cx-pills" id="list">
-        <a class="cx-pill {{ 'on' if not tab }}" href="{{ url_for('cls.agreements', **keep) }}#list">全部 {{ n.open + n.signed }}</a>
-        {% for k, t in (('open', status.open), ('new', '新收到'), ('signed', status.signed), ('void', status.void), ('deleted', '已刪除')) %}<a class="cx-pill {{ 'on' if tab == k }}" href="{{ url_for('cls.agreements', tab=k, **keep) }}#list">{{ t }} {{ n[k] }}</a>{% endfor %}
-    </div>
+    <nav class="cx-tabs" id="list" aria-label="協議書狀態">
+        <a class="{{ 'on' if not tab }}" href="{{ url_for('cls.agreements', **keep) }}#list">全部 <span class="n">{{ n.open + n.signed }}</span></a>
+        {% for k, t in (('open', status.open), ('new', '新收到'), ('signed', status.signed), ('void', status.void), ('deleted', '已刪除')) %}<a class="{{ 'on' if tab == k }}" href="{{ url_for('cls.agreements', tab=k, **keep) }}#list">{{ t }} <span class="n">{{ n[k] }}</span></a>{% endfor %}
+    </nav>
     {# 選了立即篩選；關鍵字按 Enter 或「搜尋」 #}
     <form class="cx-filter" method="get" action="{{ url_for('cls.agreements') }}#list" id="agr-f">{% if tab %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
         <input type="search" name="q" value="{{ kw }}" placeholder="姓名、手機、電子郵件" aria-label="關鍵字">

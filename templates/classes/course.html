@@ -20,7 +20,7 @@
     </div>
     <div class="cx-cols">
         <div>
-            <nav class="cx-subtabs">
+            <nav class="cx-tabs">
                 <a class="{{ 'on' if tab != 'students' }}" href="{{ url_for('cls.course_page', course_id=co.id, tab='units') }}">課程單元<span class="n">{{ units|selectattr('active')|list|length }}</span></a>
                 {% if not teacher %}<a class="{{ 'on' if tab == 'students' }}" href="{{ url_for('cls.course_page', course_id=co.id, tab='students') }}">班級學生<span class="n">{{ members|length }}</span></a>{% endif %}
             </nav>

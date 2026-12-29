@@ -260,9 +260,9 @@
     {# 異動紀錄：分類、版面照舊系統的「變更紀錄」（2026-12-24 使用者要求），分類在 classes.LOG_CATS #}
     <div class="cx-card" id="logs"><h2>{{ icon('file') }} 異動紀錄</h2>
         {% if logs %}
-        <div class="lg-tabs" role="group" aria-label="異動紀錄分類">
-            <button type="button" class="on" data-cat="" aria-pressed="true">全部 <small>({{ logs|length }})</small></button>
-            {% for key, name, n in log_cats %}<button type="button" class="{{ 'zero' if not n }}" data-cat="{{ key }}" aria-pressed="false">{{ name }} <small>({{ n }})</small></button>{% endfor %}
+        <div class="cx-tabs lg-tabs" role="group" aria-label="異動紀錄分類">
+            <button type="button" class="on" data-cat="" aria-pressed="true">全部 <small>{{ logs|length }}</small></button>
+            {% for key, name, n in log_cats %}<button type="button" class="{{ 'zero' if not n }}" data-cat="{{ key }}" aria-pressed="false">{{ name }} <small>{{ n }}</small></button>{% endfor %}
         </div>
         <div class="lg-list">
             {% for g in logs %}<details class="lg-row" data-cat="{{ g.cat }}"><summary>
