@@ -66,7 +66,7 @@
             <div class="sn-ck">{{ cks(more.ads[:1]) }}</div></details>{% endif %}
         <h2 class="cx-sec">課程</h2>
         {% if not k.agr %}<div class="grid">
-            <div><label class="f" for="sn-pl">班別</label><select name="plan_id" id="sn-pl"><option value="">請選擇</option>{% for g in groups + ['其他'] %}{% set ps = plans|selectattr('grp', 'equalto', g if g != '其他' else '')|list %}{% if ps %}<optgroup label="{{ g }}">{% for p in ps %}<option value="{{ p.id }}"{% if p.id in dual %} data-langs='{{ dual[p.id].keys()|list|tojson }}'{% endif %} data-m="{{ p.months or '' }}" {{ 'selected' if pl.plan_id == p.id|string }}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></div></div>
+            <div><label class="f" for="sn-pl">班別</label><select name="plan_id" id="sn-pl"><option value="">請選擇</option>{% for g in groups + ['其他'] %}{% set ps = plans|selectattr('grp', 'equalto', g if g != '其他' else '')|list %}{% if ps %}<optgroup label="{{ g }}">{% for p in ps %}<option value="{{ p.id }}"{% if p.id in dual %} data-langs='{{ dual[p.id].keys()|list|tojson }}'{% endif %} data-m="{{ p.months or '' }}"{% if p.id in timed %} data-t{% endif %} {{ 'selected' if pl.plan_id == p.id|string }}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></div></div>
         {% for g in ('', '英文', '日文', '韓文') %}{% set u = '_' ~ g if g else '' %}<fieldset class="grid sn-term" data-lang="{{ g }}" hidden disabled>
             {% if g %}<div class="sn-lang">{{ g }}</div>{% endif %}
             <div><label class="f" for="sn-st{{ u }}">{{ g }}開始日</label><input type="date" name="start{{ u }}" id="sn-st{{ u }}" required value="{{ pl['start' ~ u] or today }}"></div>
@@ -75,11 +75,11 @@
             {% for key, label, t in term %}{{ one(g ~ key, label, t, key) }}{% endfor %}
             {% for n, fee, hours in fees %}<div data-l="{{ fee }}" data-n="{{ n }}"><label class="f" for="f-{{ g ~ fee }}">第 {{ n }} 期學費・時數</label>
                 <div class="sn-pay" style="margin:0"><input type="text" name="f:{{ g ~ fee }}" id="f-{{ g ~ fee }}" inputmode="numeric" maxlength="10" placeholder="學費" value="{{ mo[g ~ fee] }}"><input type="text" name="f:{{ g ~ hours }}" maxlength="20" placeholder="時數" aria-label="{{ g }}第 {{ n }} 期時數" value="{{ mo[g ~ hours] }}"></div></div>{% endfor %}</fieldset>{% endfor %}{% endif %}
-        <div class="grid">
-            {% if not k.agr %}{{ box(course) }}{% for key, label, t in more.course %}{{ one(key, label, t, tip='空白＝班別名稱' if key in ('第四條課程科目內容', '上課科目名稱') else '') }}{% endfor %}{% endif %}
-            <div><label class="f" for="sn-h">時數／堂數 <span class="tip">LINE 記事本用</span></label><input type="text" name="hours" id="sn-h" maxlength="30" placeholder="189小時" value="{{ k.hours }}"></div>
-        </div>
-        {% if not k.agr %}<div class="sn-ck">{{ cks(more.course_ck) }}</div>{% endif %}
+        {% macro hrs() %}<div><label class="f" for="sn-h">時數／堂數 <span class="tip">LINE 記事本用</span></label><input type="text" name="hours" id="sn-h" maxlength="30" placeholder="189小時" value="{{ k.hours }}"></div>{% endmacro %}
+        {% if k.agr %}<div class="grid">{{ hrs() }}</div>{% else %}
+        {% for title, ks in course_groups %}<details class="sn-sub"{% if title == timed_group %} id="sn-timed"{% endif %}><summary>{{ title }} <span class="tip" data-filled></span></summary>
+            <div class="grid">{{ box(course|selectattr(0, 'in', ks)|list) }}{% for key, label, t in more.course if key in ks %}{{ one(key, label, t, tip='空白＝班別名稱' if key in ('第四條課程科目內容', '上課科目名稱') else '') }}{% endfor %}{% if loop.last %}{{ hrs() }}{% endif %}</div>
+            <div class="sn-ck">{{ cks(more.course_ck|selectattr(0, 'in', ks)|list) }}</div></details>{% endfor %}{% endif %}
         <h2 class="cx-sec">費用</h2>
         <label class="f">實收費用</label>
         <div id="sn-pays" style="max-width:460px">{% set ps = k.pays or [] %}{% for i in range([ps|length, 1]|max) %}{% set p = ps[i] if i < ps|length else {} %}
@@ -163,20 +163,23 @@
             b.hidden = have.indexOf(b.dataset.l) < 0 || (b.classList.contains('inst') && !on) || (b.dataset.n && t && +b.dataset.n > t.n);
             b.querySelectorAll('input, select').forEach(function (i) { i.disabled = b.hidden; });
         });
-        f.querySelectorAll('.sn-sub').forEach(function (b) { b.hidden = !b.querySelector('[data-l]:not([hidden])'); });
+        f.querySelectorAll('.sn-sub').forEach(function (b) { b.hidden = !b.querySelector('input:not(:disabled), select:not(:disabled)'); });
         filled();
     }
     // 收合區標題寫出已填的欄位；裡面的格式不對時自動展開，才看得到提示
     function filled() {
         f.querySelectorAll('.sn-sub').forEach(function (b) {
             var t = [].filter.call(b.querySelectorAll('input, select'), function (i) { return !i.disabled && (i.type === 'checkbox' ? i.checked : i.value.trim()); })
-                .map(function (i) { return (i.type === 'checkbox' ? i.parentNode : b.querySelector('label[for="' + i.id + '"]')).textContent.trim(); });
+                .map(function (i) { return (i.type === 'checkbox' ? i.parentNode : b.querySelector('label[for="' + i.id + '"]').firstChild).textContent.trim(); });
             b.querySelector('[data-filled]').textContent = t.length ? '已填：' + t.join('、') : '';
         });
     }
     f.addEventListener('input', filled);
     f.addEventListener('invalid', function (e) { var b = e.target.closest('.sn-sub'); if (b) b.open = true; }, true);
-    if (pl) pl.addEventListener('change', function () { f.querySelectorAll('[name^="end"], [name^="lessons"]').forEach(function (i) { i.value = ''; }); });
+    if (pl) pl.addEventListener('change', function () { f.querySelectorAll('[name^="end"], [name^="lessons"]').forEach(function (i) { i.value = ''; }); timed(); });
+    // 時間制、密集班、不限堂數的班別要填每週時數與請假，那一組自動展開
+    function timed() { if (pl && pl.selectedOptions[0].hasAttribute('data-t')) document.getElementById('sn-timed').open = true; }
+    timed();
     f.addEventListener('change', show); no.addEventListener('input', show); window.addEventListener('pageshow', show); show();
 })();</script>
 {% endblock %}
