@@ -54,7 +54,7 @@
 {{ system_block([c], system_features, shots=system_shots) }}
 {{ cefr_block(c, cefr_by_exam.get(c.key)) }}
 {% if c.key in ('toeic', 'ielts', 'toefl', 'jlpt', 'topik') %}
-<section class="s-sec"><div class="wrap"><div class="s-links"><a href="{{ url_for('site.guide', key=c.key) }}">{{ c.exam or c.name }}題型介紹與分數怎麼算<small>考試小知識</small></a></div></div></section>
+<section class="s-sec"><div class="wrap"><div class="s-links"><a href="{{ url_for('site.guide', key=c.key) }}">{{ c.exam or c.name }}題型介紹與分數怎麼算 →<small>考試小知識</small></a></div></div></section>
 {% endif %}
 <section class="s-sec"><div class="wrap">
     <h2>課程資訊</h2>
@@ -72,13 +72,14 @@
     </div>
 </div></section>
 {% if reviews %}
-<section class="l-sec l-reviews" id="reviews">
+<section class="h-rev" id="reviews">
     <div class="wrap">
-        <h2 class="l-h2">{{ c.name }}學員心得</h2>
-        <div class="l-rev">
+        <h2>{{ c.name }}學員心得</h2>
+        <div class="h-rev-grid">
             {% for r in reviews %}
-            <figure class="l-rev-card">
-                {% if r.photo %}<div class="l-rev-photo"><img src="{{ url_for('static', filename=r.photo) }}" alt="{{ r.name }}的照片" loading="lazy"></div>{% endif %}
+            <figure class="h-rev-card{% if r.photo %} has-photo{% endif %}">
+                {% if r.photo %}<div class="h-rev-photo"><img src="{{ url_for('static', filename=r.photo) }}" alt="{{ r.name }}的照片" loading="lazy"></div>{% endif %}
+                <span class="h-rev-q" aria-hidden="true">“</span>
                 <blockquote>{{ r.text }}</blockquote>
                 <figcaption><b>{{ r.name }}</b>{% if r.course_name %}<span>{{ r.course_name }}</span>{% endif %}{% if r.result %}<em>{{ r.result }}</em>{% endif %}</figcaption>
             </figure>
