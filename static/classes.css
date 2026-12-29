@@ -202,6 +202,17 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-log time { flex: none; width: 96px; color: var(--muted); font-size: 12px; padding-top: 2px; }
 .cx-log .k { flex: none; }
 
+/* 學員頁的字級層次（2026-12-29 使用者要求「標題內文大小要做出區分」）：
+   卡片標題 20 → 區塊標題 17 → 方案、課程名稱 15 粗體 → 每筆紀錄 14 一般粗細 → 日期與說明 12.5 灰字。只套用學員頁 */
+.lr .cx-card > h2, .lr .cx-sec, .lr .cx-fold > summary > h2 { font-size: 20px; font-weight: bold; }
+.lr .lr-t { margin: 0; font-size: 17px; line-height: 1.4; }
+.lr #owed > .lr-t { margin: 24px 0 4px; }
+.lr #owed > h2 + .lr-t { margin-top: 0; }
+.lr .cx-plan-h b, .lr .stop-h > b, .lr #courses .cs-item .m b { font-size: 15px; }
+.lr #owed .cs-item { padding: 9px 4px; }
+.lr #owed .cs-item .m b { font-size: 14px; font-weight: normal; }
+.lr .cs-item .m .meta, .lr .cx-plan-h .when, .lr .stop-h .cx-muted { font-size: 12.5px; }
+
 /* 兩欄版面（電腦）：左主要、右側欄 */
 .cx-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
 
