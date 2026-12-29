@@ -99,7 +99,7 @@ check('/admin/staff' not in (r.headers.get('Location') or '') and 'admin_user' n
 print('開通審核')
 boss = client_as('boss')
 home = boss.get('/admin/').get_data(as_text=True)
-check('工作人員／教師帳號待開通' in home and '/admin/staff/review/' in home, '後台首頁待辦有人員待開通、點了直接進審核')
+check('員工帳號待開通' in home and '/admin/staff/review/' in home, '後台首頁待辦有人員待開通、點了直接進審核')
 html = boss.get('/admin/staff').get_data(as_text=True)
 check('/admin/staff/review/mary' in html and 'approve_staff' not in html, '帳號頁只列申請與「審核」按鈕，不再擠一排開通按鈕')
 page = boss.get('/admin/staff/review/mary').get_data(as_text=True)

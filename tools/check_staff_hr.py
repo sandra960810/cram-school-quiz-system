@@ -956,7 +956,7 @@ _h = amy.get(f'/admin/hr/schedule?month={_nx}').get_data(as_text=True)
 check('月排班表尚未公布' in _h and 'rcal mine' not in _h.split('</style>')[-1], '自己的日曆：尚未公布的月份註明尚未公布、不顯示內容')
 # 本月尚未公布時的首頁，與管理者的提醒
 staff_hr.set_setting('roster_pub_base', '2000-01')
-check('本月班表尚未公布' in amy.get('/admin/hr/').get_data(as_text=True) and '今日班表：尚未公布' in amy.get('/admin/').get_data(as_text=True), '打卡區首頁與後台首頁也不顯示尚未公布的班')
+check('本月班表尚未公布' in amy.get('/admin/hr/').get_data(as_text=True) and '班表 尚未公布' in amy.get('/admin/').get_data(as_text=True), '打卡區首頁與後台首頁也不顯示尚未公布的班')
 _h = fel.get('/admin/').get_data(as_text=True)
 check('月排班表尚未公布' in _h and '月排班表尚未公布' not in amy.get('/admin/').get_data(as_text=True), '後台首頁提醒管理者公布')
 staff_hr.set_setting('roster_pub_base', '9999-12')

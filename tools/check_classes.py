@@ -383,7 +383,7 @@ check('請設定補課日期' in amy.get(f'/admin/classes/learner/{lido}/card/{_
 _td = [x for x in classes.makeup_todo() if x['learner_id'] == lido]
 _pg = body(amy.get('/admin/classes/makeup-dates'))
 check(len(_td) == 2 and '舊系統補課測試' in _pg and _td[0]['auto'] in _pg and '尚未設定補課日期' in _h, '列出待設定補課日期的方案並帶入建議日期')
-check('待設定補課日期' in body(amy.get('/admin/')), '後台首頁待辦提醒設定補課日期')
+check('補課日期待設定' in body(amy.get('/admin/')), '後台首頁待辦提醒設定補課日期')
 _o2 = next(x['id'] for x in _td if x['id'] != _cid)
 amy.post('/admin/classes/makeup-dates', data={'csrf': 'tok-amy', 'one': _cid, f'd_{_cid}': '2020-01-01'})
 check(q1('SELECT makeup_end FROM cards WHERE id=?', (_cid,))['makeup_end'] is None, '補課日期早於結束日不儲存')
@@ -1895,7 +1895,7 @@ if _g and _g['card']:
     with classes.Tx() as c:
         c.execute('UPDATE cards SET end_date=? WHERE id=?', ((T + timedelta(days=5)).isoformat(), _cid))
     check(any(x['due'] and x['l']['id'] == _lid0 for x in classes.stop_due_list()), '方案 30 天內到期、還有待處理停課紀錄 → 列入提醒')
-    check('停課影響・方案快到期待判斷延期' in body(amy.get('/admin/')), '後台首頁待辦提醒判斷延期')
+    check('停課延期待判斷' in body(amy.get('/admin/')), '後台首頁待辦提醒判斷延期')
     with classes.Tx() as c:
         c.execute('UPDATE cards SET end_date=? WHERE id=?', (_e0, _cid))
 with classes.Tx() as c:
@@ -3180,7 +3180,7 @@ check(_oxs()['end_date'] == _oxd(57) and _oxc()['end_date'] == _oxd(60), '改回
 with classes.Tx() as c:
     c.execute('UPDATE cards SET end_date=? WHERE id=?', (_oxd(1), _ox))
 check(_oxs()['state'] == 'makeup' and _oxs()['hide_makeup'] and _oxc()['state'] == 'on' and '仍可上課' in body(stu.get(f'/classes/{st_id}/profile')), '原本的期限已過、延長後還沒過：學生端標仍可上課')
-check(any(x['due'] and x['lid'] == lid for x in classes.old_ext_list()) and '舊系統停課延長・方案快到期待判斷延期' in body(amy.get('/admin/')), '快到期的列入首頁待辦')
+check(any(x['due'] and x['lid'] == lid for x in classes.old_ext_list()) and '舊系統延期待判斷' in body(amy.get('/admin/')), '快到期的列入首頁待辦')
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_dates', card=_ox, start=_oxd(-30), end=_oxd(80), reason='測試'))
 check(_oxs()['end_date'] == _oxd(80), '工作人員直接改結束日：學生端就顯示那個日期')
 
