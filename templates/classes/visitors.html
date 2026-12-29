@@ -1,0 +1,87 @@
+{% extends 'admin/base.html' %}
+{% from '_row_menu.html' import row_menu with context %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}訪客建檔｜業務專區{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+<style>
+.vs-cs { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+.vs-cs legend { font-weight: 700; padding: 0; }
+.vs-cs div { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 4px; }
+.agr-dlg .vs-cs label { display: inline-flex; align-items: center; gap: 6px; margin: 0; min-height: 40px; font-weight: 400; }
+.agr-dlg .vs-cs input[type=checkbox] { display: inline-block; width: 18px; height: 18px; margin: 0; }
+.agr-dlg select { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; }
+.vs-err { color: var(--bad-ink); margin: 8px 0 0; }
+.vs-t { font-variant-numeric: tabular-nums; white-space: nowrap; }
+</style>{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <div class="cx-head"><h1>{{ icon('user') }} 訪客建檔</h1>
+        {% if not ro and branches %}<button type="button" class="cx-btn go" id="vs-new" aria-haspopup="dialog">{{ icon('sparkle') }} 新增訪客</button>{% endif %}</div>
+
+    {% if not branches %}<div class="cx-empty">您的帳號尚未設定校區，請洽管理者設定。</div>{% else %}
+    {% if not ro %}
+    <dialog class="agr-dlg" id="vs-dlg" aria-labelledby="vs-h"><h2 id="vs-h">新增訪客</h2>
+        <p class="vs-err" id="vs-err" role="alert" hidden></p>
+        <form method="post" action="{{ url_for('cls.visitors') }}">{{ m.csrf() }}<input type="hidden" name="action" value="add"><input type="hidden" name="id" value="">
+            <label>姓名<input type="text" name="name" required maxlength="50" autocomplete="off"></label>
+            <label>電話<input type="tel" name="phone" required maxlength="30" autocomplete="off"></label>
+            <fieldset class="vs-cs"><legend>詢問的課程</legend><div>{% for x in courses %}<label><input type="checkbox" name="courses" value="{{ x }}"> {{ x }}</label>{% endfor %}</div></fieldset>
+            <label>服務專員<input type="text" name="specialist" list="vs-staff" required maxlength="50" autocomplete="off"></label>
+            {% if branches|length > 1 %}<label>校區<select name="branch" required><option value="">請選擇</option>{% for b in branches %}<option>{{ b }}</option>{% endfor %}</select></label>{% endif %}
+            <div class="agr-dlg-b"><button type="button" class="cx-btn" data-close>取消</button><button class="cx-btn go">儲存</button></div>
+        </form></dialog>
+    <datalist id="vs-staff">{% for x in staff %}<option value="{{ x }}">{% endfor %}</datalist>
+    {% endif %}
+
+    <form class="cx-filter" method="get" id="vs-q">
+        <input type="search" name="q" value="{{ f.q }}" placeholder="姓名、電話" aria-label="關鍵字">
+        <select name="course" aria-label="詢問的課程"><option value="">全部課程</option>{% for x in courses %}<option {{ 'selected' if x == f.course }}>{{ x }}</option>{% endfor %}</select>
+        <select name="specialist" aria-label="服務專員"><option value="">全部專員</option>{% for x in specialists %}<option {{ 'selected' if x == f.specialist }}>{{ x }}</option>{% endfor %}</select>
+        {% if branches|length > 1 %}<select name="branch" aria-label="校區"><option value="">全部校區</option>{% for b in branches %}<option {{ 'selected' if b == f.branch }}>{{ b }}</option>{% endfor %}</select>{% endif %}
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
+    {% if rows %}
+    <div class="cx-card" style="padding:6px 10px"><table class="cx-table cards">
+        <thead><tr><th>姓名</th><th>電話</th><th>詢問的課程</th><th>服務專員</th><th>校區</th><th>建檔日期</th><th></th></tr></thead>
+        <tbody>{% for r in rows %}<tr>
+            <td><b class="nm">{{ r.name }}</b></td>
+            <td data-label="電話" class="vs-t"><a href="tel:{{ r.phone }}">{{ r.phone }}</a></td>
+            <td data-label="詢問的課程">{{ r.courses }}</td>
+            <td data-label="服務專員">{{ r.specialist }}</td>
+            <td data-label="校區">{{ r.branch }}</td>
+            <td data-label="建檔日期" class="vs-t">{{ r.day|replace('-', '/') }}</td>
+            <td>{% if not ro %}<div class="row-act"><button type="button" class="cx-btn sm" data-edit="{{ dict(id=r.id, name=r.name, phone=r.phone, courses=r.courses, specialist=r.specialist, branch=r.branch)|tojson|forceescape }}">{{ icon('pencil') }} 修改</button>
+                {% call row_menu(r.name) %}<form method="post" action="{{ url_for('cls.visitors') }}">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}"><button class="danger" name="action" value="delete" onclick="return confirm('刪除這筆訪客資料？')">{{ icon('x-circle') }} 刪除</button></form>{% endcall %}</div>{% endif %}</td>
+        </tr>{% endfor %}</tbody></table></div>
+    {% if total > limit %}<p class="cx-muted">共 {{ total }} 筆，僅列出最近 {{ limit }} 筆，較早的資料請以搜尋查詢。</p>{% endif %}
+    {% else %}<div class="cx-empty">{{ '沒有符合的訪客。' if f.values()|select|list else '尚無訪客資料。' }}</div>{% endif %}
+    {% endif %}
+</div>
+<script>(function () {
+    document.querySelectorAll('#vs-q select').forEach(function (s) { s.addEventListener('change', function () { this.form.submit(); }); });
+    var dlg = document.getElementById('vs-dlg');
+    if (!dlg) return;
+    var fm = dlg.querySelector('form'), err = document.getElementById('vs-err');
+    function open(v) {      // 新增與修改共用同一個視窗
+        fm.elements.action.value = v.id ? 'edit' : 'add';
+        ['id', 'name', 'phone', 'specialist', 'branch'].forEach(function (k) { if (fm.elements[k]) fm.elements[k].value = v[k] || ''; });
+        var on = (v.courses || '').split('、');
+        fm.querySelectorAll('[name=courses]').forEach(function (x) { x.checked = on.indexOf(x.value) >= 0; });
+        document.getElementById('vs-h').textContent = v.id ? '修改訪客' : '新增訪客';
+        err.textContent = v.err || ''; err.hidden = !v.err;
+        if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+        fm.elements.name.focus();
+    }
+    document.getElementById('vs-new').addEventListener('click', function () { open({specialist: {{ my_name|tojson }}}); });
+    document.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { open(JSON.parse(b.dataset.edit)); }); });
+    dlg.querySelector('[data-close]').addEventListener('click', function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
+    fm.addEventListener('submit', function (e) {
+        if (fm.querySelector('[name=courses]:checked')) return;
+        e.preventDefault(); err.textContent = '請勾選詢問的課程'; err.hidden = false;
+        fm.querySelector('[name=courses]').focus();
+    });
+    var keep = {{ keep|tojson }};
+    if (keep) open(keep);
+})();</script>
+{% endblock %}
