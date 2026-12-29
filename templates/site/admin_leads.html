@@ -1,9 +1,8 @@
 {% extends 'admin/base.html' %}
 {% block title %}諮詢名單{% endblock %}
 {% block head %}<style>
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
-    .tabs a { padding: 8px 14px; border-radius: 99px; text-decoration: none; font-weight: bold; color: var(--ink-2); box-shadow: var(--edge); background: #fff; }
-    .tabs a.on { background: var(--primary); color: #fff; }
+    .ld-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; margin-bottom: 14px; }
+    .ld-bar .cx-tabs { margin: 0; }
     .lead { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; }
     .lead .who { font-size: 17px; font-weight: bold; }
     .lead .meta { color: var(--muted); font-size: 13px; }
@@ -12,12 +11,9 @@
     .lead dd { margin: 0; white-space: pre-wrap; }
     .lead form { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .lead form input[type=text] { flex: 1; min-width: 200px; }
-    /* 手機：分頁三格平均、下載鈕整排；名單卡片欄位窄一點、備註框整排、按鈕平均分寬 */
+    /* 手機：名單卡片欄位窄一點、備註框整排、按鈕平均分寬 */
     @media (max-width: 640px) {
-        .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-        .tabs a { text-align: center; padding: 9px 4px; font-size: 13px; }
-        .tabs span { display: none; }
-        .tabs a:last-child { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 6px; }
+        .ld-bar { gap: 10px; } .ld-bar > * { flex: 1 1 100%; justify-content: center; }
         .lead { grid-template-columns: 1fr; }
         .lead dl { grid-template-columns: 72px 1fr; font-size: 14px; }
         .lead dd { word-break: break-all; }
@@ -31,12 +27,12 @@
 <div class="hero"><h1>{{ icon('clipboard') }} 官網諮詢名單</h1>
     <p>個人資料僅限於後台查看，請勿截圖外傳。</p>
     {% if scope %}<p><b>您僅可查看 {{ scope|join('、') }} 校區的名單</b>（由擁有者設定）。</p>{% endif %}</div>
-<div class="tabs">
-    <a class="{{ 'on' if status == 'new' }}" href="{{ url_for('admin.leads', status='new') }}">未聯絡（{{ counts.get('new', 0) }}）</a>
-    <a class="{{ 'on' if status == 'done' }}" href="{{ url_for('admin.leads', status='done') }}">已聯絡（{{ counts.get('done', 0) }}）</a>
+<div class="ld-bar"><nav class="cx-tabs" aria-label="聯絡狀態">
+    <a class="{{ 'on' if status == 'new' }}" href="{{ url_for('admin.leads', status='new') }}">未聯絡 <span class="n">{{ counts.get('new', 0) }}</span></a>
+    <a class="{{ 'on' if status == 'done' }}" href="{{ url_for('admin.leads', status='done') }}">已聯絡 <span class="n">{{ counts.get('done', 0) }}</span></a>
     <a class="{{ 'on' if status == 'all' }}" href="{{ url_for('admin.leads', status='all') }}">全部</a>
-    <span style="flex:1"></span>
-    <a href="{{ url_for('admin.leads_csv') }}">{{ icon('file') }} 下載 Excel（CSV）</a>
+</nav>
+    <a class="btn small" href="{{ url_for('admin.leads_csv') }}">{{ icon('file') }} 下載 Excel（CSV）</a>
 </div>
 {% for r in rows %}
 <div class="panel lead">

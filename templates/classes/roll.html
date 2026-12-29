@@ -52,8 +52,8 @@
             {% if pick_all %}<label class="cx-check"><input type="checkbox" id="all"> 全選尚未報到的學員</label>{% endif %}</div>
         {% endif %}
         {% if hybrid %}
-        <div class="cx-modes">{% for gm, grows in groups %}
-            <a href="#g-{{ loop.index }}" class="cx-mode"><b>{{ gm }}</b><span>{{ grows|selectattr('att')|list|length }} / {{ grows|length }}</span></a>{% endfor %}</div>
+        <nav class="cx-tabs" aria-label="上課方式">{% for gm, grows in groups %}
+            <a href="#g-{{ loop.index }}">{{ gm }} <span class="n">{{ grows|selectattr('att')|list|length }} / {{ grows|length }}</span></a>{% endfor %}</nav>
         <p class="cx-muted" style="margin:0 0 6px">當天改用其他方式上課者，請於報到前選擇「本堂上課方式」。</p>
         {% endif %}
         {% for gm, grows in groups %}

@@ -2737,7 +2737,7 @@ _n = {n: k for _k, n, k in _cats}
 check(len(_rows) == 107 and _n['扣堂'] == 105 and _n['狀態變更'] == 1 and _n['資料異動'] == 1, '各類筆數正確、超過 100 筆也不會漏')
 _b = body(boss.get(f'/admin/classes/learner/{_lg}'))
 check('修改學員資料（電話）' in _b and '學員狀態「在學」改為「暫停」' in _b, '修改學員資料時記下改了哪些欄位，狀態改變另記一筆')
-check('全部 <small>(107)</small>' in _b and '扣堂 <small>(105)</small>' in _b and '補課 <small>(0)</small>' in _b, '學員頁的分類列標出各類筆數')
+check('全部 <small>107</small>' in _b and '扣堂 <small>105</small>' in _b and '補課 <small>0</small>' in _b, '學員頁的分類列標出各類筆數')
 
 print('舊系統搬來的異動紀錄')
 _old = [dict(old_id=1, cat='charge', kind='雲端補課扣堂', text='舊扣堂紀錄', by='舊系統人員', at='2026-01-02 10:00', detail={'扣堂前': 12, '扣堂後': 11}),

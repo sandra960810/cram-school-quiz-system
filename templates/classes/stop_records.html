@@ -11,7 +11,7 @@
 <div class="cx">
     <div class="cx-head"><div><h1>{{ icon('clipboard') }} 停課・請假紀錄</h1></div>
         {% if tab == 'leave' and not ro %}<div class="cx-acts"><a class="cx-btn go" href="{{ url_for('cls.leaves_page') }}">登記請假</a></div>{% endif %}</div>
-    <div class="cx-filter cx-pills"><a class="cx-pill {{ 'on' if tab == 'stop' }}" href="{{ url_for('cls.stop_records_page') }}">停課影響紀錄</a><a class="cx-pill {{ 'on' if tab == 'leave' }}" href="{{ url_for('cls.stop_records_page', tab='leave') }}">請假紀錄</a><a class="cx-pill {{ 'on' if tab == 'old' }}" href="{{ url_for('cls.stop_records_page', tab='old') }}">舊系統延長</a></div>
+    <nav class="cx-tabs" aria-label="紀錄種類"><a class="{{ 'on' if tab == 'stop' }}" href="{{ url_for('cls.stop_records_page') }}">停課影響紀錄</a><a class="{{ 'on' if tab == 'leave' }}" href="{{ url_for('cls.stop_records_page', tab='leave') }}">請假紀錄</a><a class="{{ 'on' if tab == 'old' }}" href="{{ url_for('cls.stop_records_page', tab='old') }}">舊系統延長</a></nav>
     {% if tab == 'leave' %}
     {# 請假紀錄（2026-12-28 使用者要求「請假紀錄要在影響紀錄裡面」） #}
     <form class="cx-filter" method="get"><input type="hidden" name="tab" value="leave">

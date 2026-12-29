@@ -1,9 +1,6 @@
 {% extends 'admin/base.html' %}
 {% block title %}{{ course_label }}單字{% endblock %}
 {% block head %}<style>
-.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-.tabs a { padding: 8px 14px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px var(--line); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: bold; }
-.tabs a.on { background: var(--primary); color: #fff; box-shadow: none; }
 .filters { display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 10px; align-items: end; }
 .filters .btn { height: 44px; }
 .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
@@ -33,11 +30,11 @@ td.a { text-align: right; white-space: nowrap; }
 }
 </style>{% endblock %}
 {% block body %}
-<div class="tabs">
+<nav class="cx-tabs" aria-label="課程">
     {% for c, n, k in courses %}
     <a href="{{ url_for('admin.vocab_list', course=c) }}" class="{{ 'on' if c == course and not trash }}">{{ n }}</a>
     {% endfor %}
-</div>
+</nav>
 <div class="hero">
     {% if trash %}
     <h1>{{ icon('folder') }} {{ course_label }}・回收區</h1>

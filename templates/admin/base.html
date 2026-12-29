@@ -57,10 +57,10 @@
         .tb-role.admin { background: var(--warn-50); color: var(--warn-ink); }
         .tb-role.viewer { background: var(--line); color: var(--muted); }
         .sd-acts { display: flex; gap: 6px; }
-        .sd-view { display: flex; align-items: center; gap: 4px; margin: 0; padding: 3px; border-radius: 999px; background: var(--surface-2); }
+        .sd-view { display: flex; align-items: center; gap: 4px; margin: 0; }
         .sd-view span { font-size: 12px; color: var(--muted); padding: 0 6px; white-space: nowrap; }
-        .sd-view button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 6px 4px; font: inherit; font-size: 12px; font-weight: bold; color: var(--muted); cursor: pointer; white-space: nowrap; }
-        .sd-view button.on { background: var(--primary); color: #fff; }
+        .sd-view button { flex: 1; border: 0; border-bottom: 2px solid transparent; background: none; padding: 6px 4px; font: inherit; font-size: 12px; font-weight: bold; color: var(--muted); cursor: pointer; white-space: nowrap; }
+        .sd-view button.on { color: var(--ink); border-bottom-color: var(--primary); }
         .sd-acts form { margin: 0; flex: 1; display: flex; }
         .tb-act { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff;
                   color: var(--ink); text-decoration: none; font: inherit; font-size: 13px; font-weight: bold; cursor: pointer; white-space: nowrap; }
@@ -275,5 +275,7 @@
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
 <script src="{{ url_for('static', filename='row_menu.js') }}"></script>
 {% block scripts %}{% endblock %}
+{# 手機分頁放不下時左右滑：打開頁面先捲到目前選中的那一個 #}
+<script>document.querySelectorAll('.cx-tabs .on').forEach(function(a){var b=a.parentNode;b.scrollLeft=a.offsetLeft-b.offsetLeft-(b.clientWidth-a.offsetWidth)/2;});</script>
 </body>
 </html>

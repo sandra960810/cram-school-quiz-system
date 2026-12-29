@@ -344,3 +344,17 @@ body:not(.site) summary::-webkit-details-marker { color: var(--accent-ink); }
     body:not(.site) .play-btn { position: relative; overflow: visible; }
     body:not(.site) .play-btn::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
 }
+
+/* 後台的分頁與篩選（2026-12-29 使用者看協議書清單的橢圓標籤說「橢圓都改成這種」，指雲端課程的「課程／講義庫」）：
+   文字加件數、選中的黑色底線；後台所有切換用的標籤共用這一份，不要再做橢圓。電腦放不下時換行，手機左右滑 */
+.cx-tabs { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 0 0 14px; box-shadow: inset 0 -1px 0 var(--line); min-width: 0; }
+.cx-tabs :is(a, button) { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-height: 46px; padding: 3px 2px 0; border: 0; border-bottom: 3px solid transparent;
+    border-radius: 0; background: none; color: var(--muted); font-family: inherit; font-size: 16px; font-weight: normal; line-height: 1.3; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.cx-tabs :is(a, button):hover { color: var(--ink); }
+.cx-tabs :is(a, button).on { color: var(--ink); font-weight: bold; border-bottom-color: var(--primary); }
+.cx-tabs :is(.n, small) { font-size: 13px; font-weight: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+    .cx-tabs { flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .cx-tabs::-webkit-scrollbar { display: none; }
+    .cx-tabs :is(a, button) { flex: 1 0 auto; padding: 3px 10px 0; font-size: 15px; }
+}

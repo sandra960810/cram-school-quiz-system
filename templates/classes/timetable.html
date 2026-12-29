@@ -40,8 +40,8 @@
         <span class="cx-muted">每堂顯示本週是第幾堂與進度{% if not staff_teacher() %}；進度請至上方「月課表」填寫{% endif %}。</span>
     </div>
 
-    <div class="cx-daytabs cx-pills" id="daytabs">
-        {% for i in range(7) %}<button type="button" class="cx-pill" data-d="{{ i }}">週{{ '一二三四五六日'[i] }} {{ dates[i].month }}/{{ dates[i].day }}<span class="n">{{ by_day[i]|length }}</span></button>{% endfor %}
+    <div class="cx-daytabs cx-tabs" id="daytabs">
+        {% for i in range(7) %}<button type="button" data-d="{{ i }}">週{{ '一二三四五六日'[i] }} {{ dates[i].month }}/{{ dates[i].day }}<span class="n">{{ by_day[i]|length }}</span></button>{% endfor %}
     </div>
     <div class="cx-week" id="week">
         {% for i in range(7) %}

@@ -1,11 +1,6 @@
 {% extends 'admin/base.html' %}
 {% block title %}學員審核開通{% endblock %}
 {% block head %}<style>
-.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-.tabs a { padding: 8px 16px; border-radius: 999px; text-decoration: none; font-weight: bold; font-size: 14px; color: var(--ink-2); background: #fff; box-shadow: 0 0 0 1px var(--line); }
-.tabs a.on { background: var(--primary); color: #fff; box-shadow: none; }
-.tabs a b { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--warn-50); color: var(--warn-ink); font-size: 12px; }
-.tabs a.on b { background: #fff; color: var(--primary); }
 .search { display: flex; gap: 8px; margin-bottom: 14px; }
 .search input { flex: 1; }
 table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; font-size: 14px; }
@@ -29,9 +24,6 @@ td.c-pick input { width: 18px; height: 18px; }
 @media (max-width: 700px) and (min-width: 641px) { .hide-sm { display: none; } th, td { padding: 9px 8px; } }
 /* 手機：表格改成一人一張卡片（名字＋狀態在上、各欄位一行一行列出、按鈕整排） */
 @media (max-width: 640px) {
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .tabs a { text-align: center; padding: 9px 8px; font-size: 13px; }
-    .tabs a:last-child:nth-child(odd) { grid-column: 1 / -1; }
     table, tbody, tr, td { display: block; }
     table { background: none; box-shadow: none; border-radius: 0; overflow: visible; }
     tr.head { display: none; }
@@ -70,9 +62,9 @@ td.c-pick input { width: 18px; height: 18px; }
     </form>
 </div>
 {% endif %}
-<div class="tabs">
-    {% for k, label in tabs %}<a href="{{ url_for('admin.students', tab=k) }}" class="{{ 'on' if tab == k }}">{{ label }}{% if counts[k] %}<b>{{ counts[k] }}</b>{% endif %}</a>{% endfor %}
-</div>
+<nav class="cx-tabs" aria-label="學生狀態">
+    {% for k, label in tabs %}<a href="{{ url_for('admin.students', tab=k) }}" class="{{ 'on' if tab == k }}">{{ label }}{% if counts[k] %} <span class="n">{{ counts[k] }}</span>{% endif %}</a>{% endfor %}
+</nav>
 <form class="search" method="get">
     <input type="hidden" name="tab" value="{{ tab }}">
     <input aria-label="搜尋學生：姓名、學號、電子郵件或電話" type="search" name="q" value="{{ q }}" placeholder="搜尋學生：姓名、學號、電子郵件或電話">
