@@ -839,10 +839,12 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 
 2026-12-29 使用者要求「在業務專區加入各校課表匯出列印區」：
 
-- 後台「業務專區 → 課表匯出列印」`/admin/classes/sales-timetable`（`classes.sales_timetable`，樣板 `sales_timetable.html`）：上方選校區（含線上）與月份，下面直接預覽印出來的 A4 月課表，按「列印」「下載 PDF」「下載 Excel」
+- 後台「業務專區 → 課表匯出列印」`/admin/classes/sales-timetable`（`classes.sales_timetable`，樣板 `sales_timetable.html`）：上方選月份，下面直接預覽印出來的 A4 月課表，按「列印」「下載 PDF」「下載 Excel」
+- **校區也是篩選條件**（同一天使用者要求「這裡學校也用成篩選」，不要改回上方一排校區分頁）：可複選（含線上課），沒選＝全部；**一校一張 A4、Excel 一校一張工作表**，標題都寫校區，沒有符合課程的校區不印空白的一張。
+  網址的 `branch` 可重複（`_sheet_branches`、`_picked_pages`），列印樣板用 `pages` 一次畫好幾張（`.a4`）；帳號限定校區的剛打開先選那個校區
 - 和課表管理的月課表共用同一個列印版面（`month_print.html`、`_month_view`）與 Excel（`month_export`），不要另做一套；會議 ID、密碼、上課連結不顯示
 - 可以篩選（同一天使用者要求「要可以篩查 只匯出指定的課程」「還有時間」「跟程度」）：科目（依語言分組）、程度、星期、時段、指定課程，都可複選、各項同時符合，沒選＝全部；預覽、列印、PDF、Excel 只出現選到的課。
-  條件都在網址（`s`、`lv`、`wd`、`tp`、`c`，`classes.SHEET_FILTERS`），換月份全部保留、換校區保留指定課程以外的條件；只選幾門課時列高有上限，不撐滿整張 A4
+  條件都在網址（`branch`、`s`、`lv`、`wd`、`tp`、`c`，`classes.SHEET_FILTERS`），換月份全部保留；只選幾門課時列高有上限，不撐滿整張 A4
 - 給業務用：每個校區都能看，只能看與匯出、不能改；老師簽到表、錄影簽名表留在課表管理。唯讀人員可用，教師不能用。在這裡切換校區、月份不影響課表管理記住的位置
 - 改完必跑 `python tools/check_sales_timetable.py`
 
