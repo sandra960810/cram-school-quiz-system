@@ -1,7 +1,8 @@
 """P+ 紀錄（業務專區，2026-12-29 使用者要求「加入一個P+紀錄 對象是已經是學員的學生」）。
 
-和訪客建檔（visitors.py，還不是學員的人）並列：這裡只能選現有學員，姓名、學號、電話、校區都讀學員資料，不另外填。
-資料表 pplus_records 在 instance/classes.db（不進 git）；看得到哪些校區和訪客建檔同一套規則（agreements.my_campuses），
+和訪客建檔（visitors.py，還不是學員的人）並列：這裡只能選現有學員，姓名、學號、電話都讀學員資料，不另外填。
+校區（同一天使用者要求「還要校區跟備註欄」）是這次洽談的校區，先帶入學員的校區、可以改，只影響這筆紀錄；空白（加欄位前的紀錄）＝照學員的校區。
+資料表 pplus_records 在 instance/classes.db（不進 git）；誰看得到一律看學員的校區（agreements.my_campuses），和紀錄填的校區無關，
 以前內湖校的學員每個校區都看得到。刪除只是標記 deleted_at。
 """
 from flask import abort, flash, jsonify, redirect, render_template, request, url_for
@@ -12,18 +13,32 @@ import classes as cls
 import staff_hr
 import student_numbers as sn
 from classes import Tx, now_str, q, q1, staff_only, today, who
-from visitors import COURSES, LIST_MAX
+from visitors import COURSES, LIST_MAX, NOTE_MAX, note_text
 
 FIND_MAX = 20      # 搜尋學員一次列幾位
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS pplus_records (id INTEGER PRIMARY KEY, day TEXT, learner_id INTEGER, courses TEXT DEFAULT '',
-    specialist TEXT DEFAULT '', created_at TEXT, created_by TEXT DEFAULT '', updated_at TEXT DEFAULT '', deleted_at TEXT DEFAULT '');
+    specialist TEXT DEFAULT '', branch TEXT DEFAULT '', note TEXT DEFAULT '', created_at TEXT, created_by TEXT DEFAULT '', updated_at TEXT DEFAULT '', deleted_at TEXT DEFAULT '');
 """
 
 
 def init_db(c):
     c.executescript(SCHEMA)
+    have = {r[1] for r in c.execute('PRAGMA table_info(pplus_records)')}
+    for k in ('branch', 'note'):
+        if k not in have:
+            c.execute(f"ALTER TABLE pplus_records ADD COLUMN {k} TEXT DEFAULT ''")
+
+
+def campuses():
+    """可以選的校區＝全部開班中的校區（跨校區洽談用）；選哪一個不影響誰看得到這筆紀錄。"""
+    return [b['name'] for b in cls.branches() if cls.campus_of(b['name']) in sn.LETTERS]
+
+
+def _full(branch):
+    """學員資料的校區（可能是簡稱）→ 選單裡的校區名稱，對不到回空白。"""
+    return next((b for b in campuses() if branch and cls.campus_of(b) == cls.campus_of(branch)), '')
 
 
 def _ok(l):
@@ -47,9 +62,14 @@ def learner(lid):
 
 def records():
     """看得到的全部紀錄，新的在前；學員資料之後有修改時跟著更新。"""
-    return [dict(r, **_person(r)) for r in q(
-        "SELECT l.name, l.student_no, l.phone, l.branch, l.student_id, p.id, p.day, p.learner_id, p.courses, p.specialist FROM pplus_records p JOIN learners l ON l.id=p.learner_id "
-        "WHERE p.deleted_at='' ORDER BY p.day DESC, p.id DESC") if _ok(r)]
+    out = []
+    for r in q(
+        "SELECT l.name, l.student_no, l.phone, l.branch, l.student_id, p.id, p.day, p.learner_id, p.courses, p.specialist, p.branch AS at, p.note FROM pplus_records p JOIN learners l ON l.id=p.learner_id "
+        "WHERE p.deleted_at='' ORDER BY p.day DESC, p.id DESC"):
+        if _ok(r):
+            p = _person(r)
+            out.append(dict(r, **p, campus=_full(p['branch']), at=r['at'] or p['branch']))
+    return out
 
 
 def get(rid):
@@ -72,7 +92,7 @@ def pplus_find():
         if _ok(l):
             p = _person(l)
             if _hit(p, words):
-                out.append(dict(p, id=l['id']))
+                out.append(dict(p, id=l['id'], campus=_full(p['branch'])))
                 if len(out) >= FIND_MAX:
                     break
     return agr._nostore(jsonify(out))
@@ -80,8 +100,9 @@ def pplus_find():
 
 def _form():
     picked = request.form.getlist('courses')
-    v = dict(courses='、'.join(x for x in COURSES if x in picked), specialist=sn._text('specialist', 50))
-    return v, '請勾選詢問的課程' if not v['courses'] else '請填寫服務專員' if not v['specialist'] else ''
+    v = dict(courses='、'.join(x for x in COURSES if x in picked), specialist=sn._text('specialist', 50),
+             branch=sn._text('branch', 40), note=note_text())
+    return v, ('請勾選詢問的課程' if not v['courses'] else '請填寫服務專員' if not v['specialist'] else '請選擇校區' if v['branch'] not in campuses() else '')
 
 
 @cls.bp.route('/admin/classes/pplus', methods=['GET', 'POST'])
@@ -108,12 +129,13 @@ def pplus():
         if not err:
             with Tx() as c:
                 if r:
-                    c.execute('UPDATE pplus_records SET courses=?, specialist=?, updated_at=? WHERE id=?', (v['courses'], v['specialist'], now_str(), r['id']))
-                elif c.execute("SELECT 1 FROM pplus_records WHERE day=? AND learner_id=? AND courses=? AND deleted_at=''", (today().isoformat(), l['id'], v['courses'])).fetchone():
+                    c.execute(f"UPDATE pplus_records SET {', '.join(k + '=?' for k in v)}, updated_at=? WHERE id=?", (*v.values(), now_str(), r['id']))
+                elif c.execute("SELECT 1 FROM pplus_records WHERE day=? AND learner_id=? AND courses=? AND branch=? AND note=? AND deleted_at=''",
+                               (today().isoformat(), l['id'], v['courses'], v['branch'], v['note'])).fetchone():
                     err = f"{l['name']} 今日已有相同的紀錄"      # 連按兩次不會多一筆
                 else:
-                    c.execute('INSERT INTO pplus_records (day, learner_id, courses, specialist, created_at, created_by) VALUES (?,?,?,?,?,?)',
-                              (today().isoformat(), l['id'], v['courses'], v['specialist'], now_str(), who()))
+                    row = dict(v, day=today().isoformat(), learner_id=l['id'], created_at=now_str(), created_by=who())
+                    c.execute(f"INSERT INTO pplus_records ({', '.join(row)}) VALUES ({','.join('?' * len(row))})", tuple(row.values()))
         if not err:
             admin.log_action('P+ 紀錄：' + ('修改' if r else '新增'), l['name'])
             flash('已儲存' if r else f"已新增 {l['name']} 的紀錄", 'ok')
@@ -122,9 +144,9 @@ def pplus():
     f = {k: request.args.get(k, '').strip()[:50] for k in ('q', 'course', 'specialist', 'branch')}
     mine, words = records(), f['q'].lower().split()
     rows = [r for r in mine if (not f['course'] or f['course'] in r['courses'].split('、')) and (not f['specialist'] or r['specialist'] == f['specialist'])
-            and (not f['branch'] or cls.campus_of(r['branch']) == cls.campus_of(f['branch'])) and _hit(r, words)]
+            and (not f['branch'] or cls.campus_of(r['at']) == cls.campus_of(f['branch'])) and _hit(r, words)]
     me = admin.current_user()
-    return agr._nostore(render_template('classes/pplus.html', rows=rows[:LIST_MAX], total=len(rows), limit=LIST_MAX, f=f, keep=keep, branches=branches, courses=COURSES,
+    return agr._nostore(render_template('classes/pplus.html', rows=rows[:LIST_MAX], total=len(rows), limit=LIST_MAX, f=f, keep=keep, branches=branches, campuses=campuses(), note_max=NOTE_MAX, courses=COURSES,
                                         specialists=sorted({r['specialist'] for r in mine}),
                                         staff=sorted({u.get('name') or k for k, u in staff_hr.staff_accounts().items()}),
                                         my_name=me.get('name') or me['username']))

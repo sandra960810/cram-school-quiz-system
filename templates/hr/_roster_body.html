@@ -1,4 +1,4 @@
-{# 校區排班表的內容：排班表頁與「我的排班」頁共用。rs_ep 換月份連到哪一頁、rs_hash 錨點、rs_next 存檔後回哪裡 #}
+{# 校區排班表的內容：排班表頁與「我的排班」頁共用。rs_ep 換月份連到哪一頁（rs_who 是「我的排班」的分頁）、rs_hash 錨點、rs_next 存檔後回哪裡 #}
 <div class="panel">
   <h2>{{ icon('calendar') }} {{ camp.label }}排班表</h2>
   <p class="muted" style="margin:0">可排至 {{ edit_to.strftime('%Y 年 %m 月') }}。</p>
@@ -8,19 +8,19 @@
   <div id="roster">
   <h2 class="rs-print-title">{{ camp.label }}排班表　{{ cur.year }} 年 {{ cur.month }} 月</h2>
   <div class="rs-top">
-    <a class="btn small" href="{{ url_for(rs_ep, campus=slug, month=prev_m, view=vw) ~ rs_hash }}" aria-label="上個月">‹</a>
-    <select onchange="location.href='{{ url_for(rs_ep, campus=slug, view=vw) }}&month=' + this.value + '{{ rs_hash }}'" aria-label="選擇月份">
+    <a class="btn small" href="{{ url_for(rs_ep, who=rs_who, campus=slug, month=prev_m, view=vw) ~ rs_hash }}" aria-label="上個月">‹</a>
+    <select onchange="location.href='{{ url_for(rs_ep, who=rs_who, campus=slug, view=vw) }}&month=' + this.value + '{{ rs_hash }}'" aria-label="選擇月份">
       {% set listed = months|map('string')|list %}
       {% if cur|string not in listed %}<option selected>{{ cur.strftime('%Y-%m') }}</option>{% endif %}
       {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {{ 'selected' if m == cur }}>{{ m.strftime('%Y 年 %m 月') }}</option>{% endfor %}
     </select>
-    <a class="btn small" href="{{ url_for(rs_ep, campus=slug, month=next_m, view=vw) ~ rs_hash }}" aria-label="下個月">›</a>
+    <a class="btn small" href="{{ url_for(rs_ep, who=rs_who, campus=slug, month=next_m, view=vw) ~ rs_hash }}" aria-label="下個月">›</a>
     {% if not pub.hidden %}{% from '_row_menu.html' import row_menu with context %}
-    {% call row_menu('排班表', '更多') %}{% if view == 'table' %}<a href="{{ url_for(rs_ep, campus=slug, month=cur.strftime('%Y-%m')) ~ rs_hash }}">{{ icon('calendar') }} 月曆檢視</a>{% else %}<a href="{{ url_for(rs_ep, campus=slug, month=cur.strftime('%Y-%m'), view='table') ~ rs_hash }}">{{ icon('list') }} 表格檢視（一次排多天）</a>{% endif %}
-    <a href="{{ url_for('hr.roster_export', campus=slug, month=cur.strftime('%Y-%m')) }}">{{ icon('download') }} 匯出 Excel</a>
+    {% call row_menu('排班表', '更多') %}{% if view == 'table' %}<a href="{{ url_for(rs_ep, who=rs_who, campus=slug, month=cur.strftime('%Y-%m')) ~ rs_hash }}">{{ icon('calendar') }} 月曆檢視</a>{% else %}<a href="{{ url_for(rs_ep, who=rs_who, campus=slug, month=cur.strftime('%Y-%m'), view='table') ~ rs_hash }}">{{ icon('list') }} 表格檢視（一次排多天）</a>{% endif %}
+    {% if not pub.readonly %}<a href="{{ url_for('hr.roster_export', campus=slug, month=cur.strftime('%Y-%m')) }}">{{ icon('download') }} 匯出 Excel</a>{% endif %}
     <button type="button" onclick="this.closest('details').open=false;window.print()">{{ icon('printer') }} 列印</button>
     {% if pub.manage and pub.n %}<form method="post" action="{{ url_for('hr.roster') }}"><input type="hidden" name="csrf" value="{{ admin_csrf }}"><input type="hidden" name="campus" value="{{ slug }}"><input type="hidden" name="month" value="{{ pub.ym }}">{% if rs_next %}<input type="hidden" name="next" value="{{ rs_next }}">{% endif %}<button class="danger" name="action" value="discard" onclick="return confirm('確定捨棄尚未公布的修改？')">{{ icon('x-circle') }} 捨棄未公布的修改</button></form>{% endif %}{% endcall %}{% endif %}
-    {% if slugs|length > 1 %}{% for x in slugs %}<a class="btn small {{ 'primary' if x.slug == slug }}" href="{{ url_for(rs_ep, campus=x.slug, month=cur.strftime('%Y-%m'), view=vw) ~ rs_hash }}">{{ x.name }}</a>{% endfor %}{% endif %}
+    {% if slugs|length > 1 %}{% for x in slugs %}<a class="btn small {{ 'primary' if x.slug == slug }}" href="{{ url_for(rs_ep, who=rs_who, campus=x.slug, month=cur.strftime('%Y-%m'), view=vw) ~ rs_hash }}">{{ x.name }}</a>{% endfor %}{% endif %}
   </div>
   {% if pub.manage %}
   <div class="rs-pub">
@@ -35,13 +35,13 @@
   <p class="rs-none">{{ cur.month }} 月排班表尚未公布，待管理者確認後即可查看。</p>
   {% elif view == 'table' %}
   {% if rows %}
-  <p class="muted" style="margin:0 0 8px;font-size:13px">可一次選取多格、多人；點選上方日期可設定公司放假日。</p>
+  {% if not pub.readonly %}<p class="muted" style="margin:0 0 8px;font-size:13px">可一次選取多格、多人；點選上方日期可設定公司放假日。</p>{% endif %}
   <div class="rs-wrap"><table class="rs">
-    <thead><tr><th class="who">姓名</th>{% for d in days %}{% set cn = closed.get(d.isoformat()) %}<th class="{{ 'we' if d.weekday() >= 5 }} {{ 'td' if d == today }} {{ 'cl' if cn }}" {% if d == today %}id="rs-today"{% endif %}>{% if day_from <= d <= edit_to %}<button type="button" class="rd" data-day="{{ d.isoformat() }}" data-label="{{ d.strftime('%m/%d') }}（{{ hr_weekdays[d.weekday()] }}）" data-closed="{{ cn or '' }}" title="{{ cn or '點選可設為公司放假日' }}">{{ d.day }}<br>{{ hr_weekdays[d.weekday()] }}{% if cn %}<br><i>放假</i>{% endif %}</button>{% else %}{{ d.day }}<br>{{ hr_weekdays[d.weekday()] }}{% if cn %}<br><i>放假</i>{% endif %}{% endif %}</th>{% endfor %}</tr></thead>
+    <thead><tr><th class="who">姓名</th>{% for d in days %}{% set cn = closed.get(d.isoformat()) %}<th class="{{ 'we' if d.weekday() >= 5 }} {{ 'td' if d == today }} {{ 'cl' if cn }}" {% if d == today %}id="rs-today"{% endif %}>{% if day_from <= d <= edit_to and not pub.readonly %}<button type="button" class="rd" data-day="{{ d.isoformat() }}" data-label="{{ d.strftime('%m/%d') }}（{{ hr_weekdays[d.weekday()] }}）" data-closed="{{ cn or '' }}" title="{{ cn or '點選可設為公司放假日' }}">{{ d.day }}<br>{{ hr_weekdays[d.weekday()] }}{% if cn %}<br><i>放假</i>{% endif %}</button>{% else %}{{ d.day }}<br>{{ hr_weekdays[d.weekday()] }}{% if cn %}<br><i>放假</i>{% endif %}{% endif %}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for r in rows %}<tr>
       <td class="who who-{{ r.color }} {{ 'mine' if r.username == me_name }}" title="{{ r.name }}">{{ r.name }}</td>
-      {% for x in r.cells %}{% set can = edit_from <= x.day <= edit_to and x.mark not in ('leave', 'closed') %}
+      {% for x in r.cells %}{% set can = not pub.readonly and edit_from <= x.day <= edit_to and x.mark not in ('leave', 'closed') %}
       <td><button type="button" class="rc {{ 'on' if x['items'] }} {{ x.mark }} {{ 'draft' if pub.done and x.draft }} {{ 'past' if x.day < today }}" {% if can %}data-u="{{ r.username }}" data-d="{{ x.day.isoformat() }}" data-s="{{ x['items'][0].start if x['items'] }}" data-e="{{ x['items'][0].end if x['items'] }}"{% else %}disabled{% endif %}
         title="{{ r.name }} {{ x.day.strftime('%m/%d') }}{% if x.leave_type %}・{{ x.leave_type }}{% endif %}">{% if x.mark == 'closed' %}放假{% elif x.mark == 'leave' %}{{ x.leave_type }}{% elif x['items'] %}{% for it in x['items'] %}<span>{{ it.start }}</span><span>{{ it.end }}</span>{% endfor %}{% else %}休{% endif %}</button></td>
       {% endfor %}
@@ -55,7 +55,7 @@
   <div class="rcal">
     {% for w in hr_weekdays %}<div class="rcal-h {{ 'we' if loop.index0 >= 5 }}">{{ w }}</div>{% endfor %}
     {% for i in grid %}{% if i is none %}<div class="rcal-x"></div>{% else %}{% set d = days[i] %}{% set cn = closed.get(d.isoformat()) %}
-    <button type="button" class="rcd {{ 'td' if d == today }} {{ 'past' if d < today }} {{ 'cl' if cn }}" data-day="{{ d.isoformat() }}" data-label="{{ d.strftime('%m/%d') }}（{{ hr_weekdays[d.weekday()] }}）" data-closed="{{ cn or '' }}" data-can="{{ 1 if edit_from <= d <= edit_to else 0 }}" data-canclose="{{ 1 if day_from <= d <= edit_to else 0 }}">
+    <button type="button" class="rcd {{ 'td' if d == today }} {{ 'past' if d < today }} {{ 'cl' if cn }}" data-day="{{ d.isoformat() }}" data-label="{{ d.strftime('%m/%d') }}（{{ hr_weekdays[d.weekday()] }}）" data-closed="{{ cn or '' }}" data-can="{{ 1 if edit_from <= d <= edit_to and not pub.readonly else 0 }}" data-canclose="{{ 1 if day_from <= d <= edit_to and not pub.readonly else 0 }}">
       <span class="rcd-n {{ 'we' if d.weekday() >= 5 }}">{{ d.day }}{% if counts[i] %}<i>{{ counts[i] }} 人</i>{% endif %}</span>
       {% if d.isoformat() in pub.days %}<span class="rcd-dr">未公布</span>{% endif %}
       {% if cn %}<span class="rcd-cl">{{ cn }}</span>{% endif %}
@@ -172,7 +172,7 @@
     const people = DATA[day] || [];
     const n = people.filter(p => p.s && !p.l).length;
     document.getElementById('rs-dlg-hint').textContent = closed ? '當日為公司放假日（' + closed + '），不排班。如需排班請先取消放假。'
-      : (can ? '勾選當日上班的人員並填寫時間；取消勾選即為休假。目前 ' + n + ' 人上班。' : '此日期已過，僅供查看。當日 ' + n + ' 人上班。');
+      : (can ? '勾選當日上班的人員並填寫時間；取消勾選即為休假。目前 ' + n + ' 人上班。' : '{{ '' if pub.readonly else '此日期已過，僅供查看。' }}當日 ' + n + ' 人上班。');
     people.forEach(p => {
       const row = document.createElement('div'); row.className = 'rs-row'; row.dataset.u = p.u;
       const lab = document.createElement('label'), cb = document.createElement('input'), nm = document.createElement('b');

@@ -26,6 +26,7 @@ from functools import wraps
 import secrets
 
 from flask import (Blueprint, Response, abort, flash, g, has_request_context, jsonify, redirect, render_template, request, session, url_for)
+from markupsafe import Markup, escape
 
 import admin
 
@@ -563,6 +564,23 @@ def campus_short(name):
 
 bp.add_app_template_global(campus_tone)      # 匯入的巨集（_m.html）也用得到
 bp.add_app_template_global(campus_short)
+
+
+def progress_lines(text):
+    """進度裡有「/」就在那裡換行（2026-12-29 使用者要求「整個課表進度只要有/就要自動換排」）：
+    「Unit 7-2/15-4」顯示成「Unit 7-2」「15-4」兩行，「/」不顯示。只管顯示，存的文字不變；月課表畫面的輸入格用 month.html 的 show()，規則相同。"""
+    return [p.strip() for p in re.split(r'[/／]', text or '') if p.strip()] or ([text] if text else [])
+
+
+@bp.app_template_filter('progress')
+def progress_html(text):
+    """每一段一行；一段裡面「7-2」這種號碼不從「-」斷開。"""
+    def seg(p):
+        if len(p.encode('big5', 'replace')) <= 10:      # 短的整段不斷行
+            return Markup('<span style="white-space:nowrap">{}</span>').format(p) if '-' in p else escape(p)
+        return Markup('').join(Markup('<span style="white-space:nowrap">{}</span>').format(t) if '-' in t and len(t) <= 14 else escape(t)
+                               for t in re.split(r'([^\s,，、]*-[^\s,，、]*[,，、]?)', p) if t)
+    return Markup('<br>').join(seg(p) for p in progress_lines(text))
 
 
 def course_row(r, smap=None, tmap=None):
@@ -3406,15 +3424,24 @@ def month_page():
                            view=request.args.get('view', ''), today=today())
 
 
-def _month_view(br, ym, kind=None):
-    """月課表畫面、列印頁、業務專區的課表共用的資料。kind：要簽名的表（SIGN_SHEETS）。"""
-    first, key = date(*ym, 1), f'{ym[0]}-{ym[1]:02d}'
-    sign = SIGN_SHEETS.get(kind)
-    return dict(sheet=month_sheet(br, ym, ended=bool(sign), rec=kind == 'rec'), sign=sign, sign_kind=kind, branch=br, ym=ym, month_key=key,
+def _month_page(br, ym, kind=None):
+    """一個校區（或線上）一個月的課表：列印是一張 A4、Excel 是一張工作表。kind：要簽名的表（SIGN_SHEETS）。"""
+    return dict(branch=br, sheet=month_sheet(br, ym, ended=kind in SIGN_SHEETS, rec=kind == 'rec'),
+                note=(q1('SELECT value FROM settings WHERE key=?', (f'month_note:{br}:{ym[0]}-{ym[1]:02d}',)) or {'value': ''})['value'],
+                campus=campus_info(br) if br != ONLINE else None)
+
+
+def _month_ctx(ym, kind=None):
+    """和校區無關的部分：月份、簽名表種類、校區名稱。"""
+    first = date(*ym, 1)
+    return dict(sign=SIGN_SHEETS.get(kind), sign_kind=kind, ym=ym, month_key=f'{ym[0]}-{ym[1]:02d}',
                 prev=(first - timedelta(days=1)).strftime('%Y-%m'), nxt=(first + timedelta(days=32)).replace(day=1).strftime('%Y-%m'),
-                note=(q1('SELECT value FROM settings WHERE key=?', (f'month_note:{br}:{key}',)) or {'value': ''})['value'],
-                branches=branches(), campus_names=[b['name'] for b in branches()], online=ONLINE, weekdays=WEEKDAYS,
-                campus=campus_info(br) if br != ONLINE else None, printed=now_str()[:10])
+                branches=branches(), campus_names=[b['name'] for b in branches()], online=ONLINE, weekdays=WEEKDAYS, printed=now_str()[:10])
+
+
+def _month_view(br, ym, kind=None):
+    """月課表畫面、列印頁共用的資料。"""
+    return dict(_month_ctx(ym, kind), **_month_page(br, ym, kind))
 
 
 def _slot(co):
@@ -3440,9 +3467,35 @@ def filter_sheet(sheet, picked):
     return [sec for sec in out if sec['rows']]
 
 
-def sheet_choices(sheet, picked):
-    """篩選選單：只列這張課表有的；已勾選但這個校區或月份沒有的仍留著，才看得出為什麼沒有課、也才能取消。"""
-    cos, smap = [row['co'] for sec in sheet for row in sec['rows']], subject_map()
+def _sheet_branches():
+    """網址帶的校區（branch 可重複＝複選，沒帶＝全部），照校區順序、線上課排最後。"""
+    names, got = [b['name'] for b in branches()] + [ONLINE], [x for x in request.args.getlist('branch') if x]
+    if any(x not in names for x in got):
+        abort(404)
+    return [n for n in names if n in got]
+
+
+def _picked_pages(names, ym, picked):
+    """各校區篩選後的課表；選了好幾校時，沒有符合課程的校區不印空白的一張。"""
+    pages = [_month_page(n, ym) for n in names]
+    for p in pages:
+        p['sheet'] = filter_sheet(p['sheet'], picked)
+    return [p for p in pages if p['sheet']] or pages[:1]
+
+
+def _branches_label(pages):
+    return pages[0]['branch'] if len(pages) == 1 else f'{len(pages)}張課表' if pages[-1]['branch'] == ONLINE else f'{len(pages)}個校區'
+
+
+def sheet_choices(sheets, picked):
+    """篩選選單：只列這個月有的（sheets：校區 → 課表）；已勾選但這個月沒有的仍留著，才看得出為什麼沒有課、也才能取消。"""
+    at, seen = {}, {}
+    for name, sheet in sheets.items():
+        for sec in sheet:
+            for row in sec['rows']:
+                seen[row['co']['id']] = row['co']
+                at.setdefault(row['co']['id'], []).append(name)
+    cos, smap = sorted(seen.values(), key=lambda co: (co['weekday'], co['start'], co['name'])), subject_map()
     groups = {}
     for i in {SHEET_FILTERS['s'](co) for co in cos} | set(picked.get('s', [])):
         sub = smap.get(int(i)) if i.isascii() and i.isdigit() else None
@@ -3455,26 +3508,26 @@ def sheet_choices(sheet, picked):
     return dict(s=[(g, sorted(groups[g], key=lambda x: x[1])) for g in sorted(groups, key=group_rank)],
                 lv=[(x, '未填程度' if x == '-' else x) for x in sorted(lv, key=lambda x: (x == '-', order.get(x, 99), x))],
                 wd=[(str(i), '週' + WEEKDAYS[i]) for i in range(7)], tp=[(k, v[0]) for k, v in ROLL_PERIODS.items()],
-                c=[dict({k: f(co) for k, f in SHEET_FILTERS.items()}, name=co['name'], sub=f"週{co['wd']} {co['start']}" + (f"・{co['teacher']}" if co['teacher'] != '—' else ''),
-                        gone=co in gone) for co in cos + gone])
+                c=[dict({k: f(co) for k, f in SHEET_FILTERS.items()}, name=co['name'], at='|'.join(at.get(co['id'], [])), gone=co in gone,
+                        sub='・'.join([f"週{co['wd']} {co['start']}"] + ([co['teacher']] if co['teacher'] != '—' else []) + ['／'.join(campus_short(n) for n in at.get(co['id'], []))])) for co in cos + gone])
 
 
 @bp.route('/admin/classes/sales-timetable')
 @staff_only
 def sales_timetable():
-    """業務專區「課表匯出列印」（2026-12-29 使用者要求「在業務專區加入各校課表匯出列印區」）：選校區、月份，看到的就是印出來的月課表，
-    只能看、列印、匯出，不能改。可依科目、程度、星期、時段篩選或指定課程（同一天使用者要求「要可以篩查 只匯出指定的課程」「還有時間」「跟程度」）。不動課表管理記住的校區與月份。print=1 列印頁（pdf=1 直接下載 PDF、preview=1 頁面裡的預覽）。"""
-    names = [b['name'] for b in branches()] + [ONLINE]
-    br = request.args.get('branch') or _my_branch() or names[0]
-    if br not in names:
-        abort(404)
-    v, picked = _month_view(br, _ym_arg()), sheet_picked()
-    whole = v['sheet']
-    v['sheet'] = filter_sheet(whole, picked)
+    """業務專區「課表匯出列印」（2026-12-29 使用者要求「在業務專區加入各校課表匯出列印區」）：選月份，看到的就是印出來的月課表，
+    只能看、列印、匯出，不能改。可依校區（一校一張）、科目、程度、星期、時段篩選或指定課程（同一天使用者要求「要可以篩查 只匯出指定的課程」「還有時間」「跟程度」）。不動課表管理記住的校區與月份。print=1 列印頁（pdf=1 直接下載 PDF、preview=1 頁面裡的預覽）。"""
+    ym, picked, mine = _ym_arg(), sheet_picked(), _my_branch()
+    chosen = _sheet_branches()
+    if not chosen and mine and not request.args.get('month'):      # 剛打開：帳號限定校區時先選那個校區；自己取消勾選後就是全部
+        chosen = [mine]
+    ctx, names = _month_ctx(ym), [b['name'] for b in branches()] + [ONLINE]
     if request.args.get('print'):
-        return render_template('classes/month_print.html', **v, back=url_for('cls.sales_timetable', branch=br, month=v['month_key'], **picked), picked=picked,
-                               preview=bool(request.args.get('preview')))
-    return render_template('classes/sales_timetable.html', **v, names=names, picked=picked, whole=whole, opts=sheet_choices(whole, picked))
+        pages = _picked_pages(chosen or names, ym, picked)
+        return render_template('classes/month_print.html', **ctx, pages=pages, branch=_branches_label(pages), picked=picked, preview=bool(request.args.get('preview')),
+                               back=url_for('cls.sales_timetable', branch=chosen, month=ctx['month_key'], **picked))
+    sheets = {n: month_sheet(n, ym) for n in names}
+    return render_template('classes/sales_timetable.html', **ctx, names=names, chosen=chosen, picked=picked, whole=any(sheets.values()), opts=sheet_choices(sheets, picked))
 
 
 @bp.route('/admin/classes/timetable/print')
@@ -3538,10 +3591,21 @@ def _text_lines(text, width):
                for line in str(text or '').split('\n'))
 
 
-def month_xlsx(branch, ym, sheet, note='', campus=None, sign=None):
-    """月課表 Excel：欄位照列印的 A4 月課表（時間、教室、程度、課程、老師、教材、本月每個上課日的進度）。
-    sign（SIGN_SHEETS 的一種）：內容照月課表，每門課下面多一列簽名格。"""
+def month_xlsx(pages, ym, sign=None):
+    """月課表 Excel：一個校區一張工作表（pages 是 _month_page 的清單）。"""
     from openpyxl import Workbook
+    wb = Workbook()
+    wb.remove(wb.active)
+    for p in pages:
+        month = f'{ym[0]}-{ym[1]:02d}'
+        ws = wb.create_sheet(month if len(pages) == 1 else re.sub(r'[\[\]:*?/\\]', ' ', '線上課' if p['branch'] == ONLINE else p['branch'])[:31])
+        _month_ws(ws, p['branch'], ym, p['sheet'], p['note'], p['campus'], sign)
+    return _xlsx_bytes(wb)
+
+
+def _month_ws(ws, branch, ym, sheet, note='', campus=None, sign=None):
+    """欄位照列印的 A4 月課表（時間、教室、程度、課程、老師、教材、本月每個上課日的進度）。
+    sign（SIGN_SHEETS 的一種）：內容照月課表，每門課下面多一列簽名格。"""
     from openpyxl.styles import Font
     from openpyxl.utils import get_column_letter
     put = _xlsx_kit()
@@ -3549,9 +3613,6 @@ def month_xlsx(branch, ym, sheet, note='', campus=None, sign=None):
     maxn = max((len(sec['dates']) for sec in sheet), default=4)
     ncol = 6 + maxn
     widths = [13, 18, 9, 24, 14, 20] + [12] * maxn
-    wb = Workbook()
-    ws = wb.active
-    ws.title = f'{ym[0]}-{ym[1]:02d}'
     for i, w in enumerate(widths):
         ws.column_dimensions[get_column_letter(i + 1)].width = w
     ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=ncol)
@@ -3588,9 +3649,9 @@ def month_xlsx(branch, ym, sheet, note='', campus=None, sign=None):
                     t, fill = '', 'F4F4F2'
                 elif x['kind'] == 'class':
                     tag = '新一期開始' if x['first'] and x['total'] else '本期最後一堂' if x['last'] else ''
-                    t, fill = '\n'.join(v for v in (tag, x['note']) if v), 'E6E6E4' if x['fin'] else 'E3F4EA' if x['first'] else None   # 最後一堂淡灰，同畫面的 --ended
+                    t, fill = '\n'.join(v for v in (tag, *progress_lines(x['note'])) if v), 'E6E6E4' if x['fin'] else 'E3F4EA' if x['first'] else None   # 最後一堂淡灰，同畫面的 --ended
                 elif x['kind'] == 'stop':
-                    t, fill = '\n'.join(v for v in (x['label'], x['note']) if v), 'FDF1E2'
+                    t, fill = '\n'.join(v for v in (x['label'], *progress_lines(x['note'])) if v), 'FDF1E2'
                 else:
                     t, fill = x['label'], 'EDEDEA' if x['kind'] == 'closed' else None
                 put(ws, r, 7 + i, t, fill=fill)
@@ -3620,7 +3681,6 @@ def month_xlsx(branch, ym, sheet, note='', campus=None, sign=None):
     if sign:      # 簽名格要夠高，不縮成一張；每一頁都印標題與欄名
         ws.print_title_rows = '1:2'
     _xlsx_page(ws, 'portrait', 0 if sign else 1)
-    return _xlsx_bytes(wb)
 
 
 def week_xlsx(sheets):
@@ -3672,18 +3732,15 @@ def week_xlsx(sheets):
 @bp.route('/admin/classes/month/export')
 @staff_only
 def month_export():
-    br = request.args.get('branch', '')
-    if br != ONLINE and br not in [b['name'] for b in branches()]:
-        abort(404)
-    ym = _ym_arg()
+    ym, kind = _ym_arg(), request.args.get('sign')
     key = f'{ym[0]}-{ym[1]:02d}'
-    note = (q1('SELECT value FROM settings WHERE key=?', (f'month_note:{br}:{key}',)) or {'value': ''})['value']
-    kind = request.args.get('sign')
     sign = SIGN_SHEETS.get(kind)
     name = sign['name'] if sign else '月課表'
     picked = sheet_picked()      # 業務專區「課表匯出列印」選了課程時只匯出選到的
-    data = month_xlsx(br, ym, filter_sheet(month_sheet(br, ym, ended=bool(sign), rec=kind == 'rec'), picked), note, campus_info(br) if br != ONLINE else None, sign)
-    admin.log_action(f'排課系統：匯出{name}', f'{br} {key}' + ('（部分課程）' if picked else ''))
+    names = _sheet_branches() or [b['name'] for b in branches()] + [ONLINE]
+    pages = [_month_page(names[0], ym, kind)] if sign else _picked_pages(names, ym, picked)
+    data, br = month_xlsx(pages, ym, sign), _branches_label(pages)
+    admin.log_action(f'排課系統：匯出{name}', f"{'、'.join(p['branch'] for p in pages)} {key}" + ('（部分課程）' if picked else ''))
     return _xlsx_response(data, f"{sign['file'] if sign else 'timetable'}_{key}.xlsx", f'{name}_{br}_{key}.xlsx')
 
 

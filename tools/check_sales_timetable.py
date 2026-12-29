@@ -6,6 +6,7 @@
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -94,19 +95,28 @@ def get(cl, **kw):
 
 print('畫面')
 st, h = get(amy)
-check(st == 200 and all(f'>{n}</a>' in h for n in names) and '>線上課</a>' in h and '2026 年 12 月' in h, '列出每個校區與線上課，預設本月')
+check(st == 200 and all(f'data-k="branch" value="{n}"' in h for n in names) and 'data-t="線上課"' in h and 'id="st-tabs"' not in h and '2026 年 12 月' in h, '校區是篩選條件，列出每個校區與線上課，預設本月')
 check('action="add"' not in h and 'class="ms-note"' not in h and 'print=1&amp;pdf=1' in h and '/admin/classes/month/export?' in h and 'preview=1' in h, '有列印、PDF、Excel 與預覽，沒有可以修改的格子')
 a, b = h.index('業務專區'), h.index('排課選課')
 check(f'sd-link on" href="{P}">課表匯出列印' in h[a:b], '側邊選單「業務專區」有課表匯出列印')
 check('2027 年 1 月' in get(amy, month='2027-01')[1] and get(amy, branch='火星校')[0] == 404, '可切換月份，不存在的校區回 404')
-check(f'class="on" aria-current="page">{BR["新竹"]}</a>' in get(hsin)[1], '帳號限定校區時預設那個校區')
+ticked = lambda x: re.findall(r'data-k="branch" value="([^"]+)"[^>]* checked', x)
+check(ticked(get(hsin)[1]) == [BR['新竹']] and ticked(h) == [] and ticked(get(hsin, month='2026-12')[1]) == [], '帳號限定校區時先選那個校區，取消後就是全部')
+
+print('進度有「/」就換行、列印不會被切')
+check(classes.progress_lines('Unit 7-2/15-4') == ['Unit 7-2', '15-4'] and classes.progress_lines('單元8') == ['單元8'] and classes.progress_lines('/') == ['/'] and classes.progress_lines('') == [], '「/」分成兩行，沒有「/」的照舊')
+_h = str(classes.progress_html('<b>1-2,1-3/2-15'))
+check('<br>' in _h and '<b>' not in _h and '/' not in _h.replace('</span>', ''), '換行顯示，內容仍有跳脫')
+_p = get(amy, branch=BR['台北'], month='2026-12', print=1)[1]
+check('MonthPrint.lock(p)' in _p and 'MonthPrint.ready(' in _p and _p.index('sheet_pdf.js') < _p.index('var MonthPrint'), '列印版固定斷行、改印做好的圖（縮放不是 100% 也印得完整）')
+check('@page { size: A4 portrait; margin: 0; }' in _p and 'border: 2px solid #333; }' in _p, '紙張邊界是 0（不會印出網址與頁碼），表格外框完整')
 
 print('列印與匯出')
 p = get(amy, branch=BR['台北'], month='2026-12', print=1)[1]
 check('台北限定課' in p and '新竹限定課' not in p and '進度七之三' in p and 'window.print(); }, 300)' in p, '列印只有該校區的課、含進度，開啟後跳出列印')
-check(P + '?branch=' in p[p.index('class="bar"'):p.index('id="page"')], '返回鍵回到業務專區的課表')
+check(P + '?branch=' in p[p.index('class="bar"'):p.index('class="a4"')], '返回鍵回到業務專區的課表')
 m = amy.get('/admin/classes/month', query_string=dict(branch=BR['台北'], month='2026-12', print=1)).get_data(as_text=True)
-cut = lambda x: x[x.index('<div id="page">'):x.index('<script>')]
+cut = lambda x: x[x.index('<div class="a4">'):x.index('<script>')]
 check(cut(m) == cut(p), '內容和課表管理的列印月課表完全相同')
 v = get(amy, branch=BR['台北'], month='2026-12', print=1, preview=1)[1]
 check('}, 300)' not in v and cut(v) == cut(p), '預覽不會跳出列印，內容和列印相同')
@@ -149,10 +159,27 @@ check(seen(wd='2', lv='測試A', s=other) == ['丙課'] and seen(wd='0', tp='eve
 check(logs[-1][1].endswith('（部分課程）'), '部分匯出記在操作紀錄')
 h = get(amy, c=ids['甲課'], lv='測試A', **BASE)[1]
 back = get(amy, c=ids['甲課'], lv='測試A', print=1, **BASE)[1]
-check(f'value="{ids["甲課"]}" data-t="甲課" checked' in h and f'value="{ids["乙課"]}" data-t="乙課" checked' not in h and f'c={ids["甲課"]}' in back[back.index('class="bar"'):back.index('id="page"')], '勾選的條件重新開啟、從列印頁返回都還在')
-h = get(amy, c=ids['甲課'], branch=BR['新竹'], month='2027-03')[1]
-check('這張課表沒有這門課' in h, '換到沒有這門課的課表時仍列出，可以取消')
+check(f'value="{ids["甲課"]}" data-t="甲課" checked' in h and f'value="{ids["乙課"]}" data-t="乙課" checked' not in h and f'c={ids["甲課"]}' in back[back.index('class="bar"'):back.index('class="a4"')], '勾選的條件重新開啟、從列印頁返回都還在')
+h = get(amy, c=ids['甲課'], branch=BR['新竹'], month='2026-12')[1]
+check('這個月沒有這門課' in h, '換到沒有這門課的月份時仍列出，可以取消')
 check(get(amy, s='abc', wd='x', c='²', **BASE)[0] == 200, '亂填的條件不會出錯')
+
+print('校區篩選')
+MANY = dict(branch=[BR['新竹'], BR['台北']], month='2026-12')
+sheets_of = lambda x: re.findall(r'<h1>驅勢英日韓｜(\S+) 2026 年', x)
+p = get(amy, print=1, **MANY)[1]
+check(sheets_of(p) == [n for n in names if n in MANY['branch']] and p.count('<div class="a4">') == 2 and '台北限定課' in p and '新竹限定課' in p, '選兩校：一校一張 A4、各自標明校區')
+wb = load_workbook(io.BytesIO(amy.get('/admin/classes/month/export', query_string=MANY).data))
+check(wb.sheetnames == sheets_of(p) and all(ws['A1'].value.startswith('驅勢英日韓｜' + ws.title) for ws in wb), 'Excel 一校一張工作表')
+check(all(n in logs[-1][1] for n in MANY['branch']), '操作紀錄寫出匯出的校區')
+p = get(amy, print=1, month='2026-12')[1]
+check(BR['台北'] in sheets_of(p) and sheets_of(p)[-1] == classes.ONLINE and SECRET not in p and LINK not in p, '沒選校區＝全部校區與線上課，不含會議號碼密碼')
+only = [ids['甲課']]
+p = get(amy, print=1, month='2027-03', c=only)[1]
+check(p.count('<div class="a4">') == 1 and BR['台北'] in p and '甲課' in p, '沒有符合課程的校區不印空白的一張')
+check(get(amy, branch=[BR['台北'], '火星校'])[0] == 404 and amy.get('/admin/classes/month/export', query_string=dict(branch='火星校')).status_code == 404, '不存在的校區擋下')
+back = get(amy, print=1, **MANY)[1]
+check(back[back.index('class="bar"'):back.index('class="a4"')].count('branch=') == 2, '返回時校區都還在')
 
 print('權限與互不影響')
 amy.get('/admin/classes/month', query_string=dict(branch=BR['新竹'], month='2026-11'))

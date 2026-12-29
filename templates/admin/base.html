@@ -181,12 +181,12 @@
         <details class="sd-area" {{ 'open' if nav_tab == 'hr' or (nav_tab == 'staff' and me.role == 'admin') }}><summary class="sd-sec">{{ icon('clock') }} 打卡區<span class="chev">{{ icon('chevron') }}</span></summary>
         {% set hon = 'hr.calendar' == ep and request.args.get('user') not in (None, me.username) %}
         {% set hr_me = [('hr.home', 'clock', '打卡', ()), ('hr.announcements', 'megaphone', '公告', ('hr.announcement',)),
-                        ('hr.calendar', 'calendar', '工時日曆', ()), ('hr.schedule', 'layers', '我的排班', ())]
-                       + ([('hr.roster', 'users', '排班表', ('hr.roster_export',))] if hr_roster() else [])
-                       + [('hr.onboarding', 'user', '我的資料', ())] %}
+                        ('hr.calendar', 'calendar', '工時日曆', ()), ('hr.schedule', 'layers', '我的排班', ()),
+                        ('hr.onboarding', 'user', '我的資料', ())] %}
         {# 工作人員帳號放在打卡管理（2026-12-28 使用者要求）：有帳號管理權限、但不是打卡區管理者的人，這一組只看得到這一項 #}
-        {% set hr_adm = ([('hr.manage_people', 'users', '員工與工時', ('hr.manage_person', 'hr.manage_schedule_edit', 'hr.manage_file')), ('hr.manage_announcements', 'megaphone', '發布公告', ('hr.manage_announcement',)),
-                         ('hr.manage_schedules', 'check-circle', '排班審核', ()), ('hr.manage_settings', 'building', '校區與設定', ('hr.office_pc',))] if hr_is_admin() else [])
+        {# 排班表是管理者排班與公布的地方，放在打卡管理；員工看公布後的班表在「我的排班」（2026-12-29 使用者要求） #}
+        {% set hr_adm = ([('hr.manage_people', 'users', '員工與工時', ('hr.manage_person', 'hr.manage_schedule_edit', 'hr.manage_file')), ('hr.manage_announcements', 'megaphone', '發布公告', ('hr.manage_announcement',))]
+                         + ([('hr.roster', 'calendar', '排班表', ('hr.roster_export',))] if hr_roster() else []) + [('hr.manage_schedules', 'check-circle', '排班審核', ()), ('hr.manage_settings', 'building', '校區與設定', ('hr.office_pc',))] if hr_is_admin() else [])
                         + ([('admin.staff', 'shield', '工作人員帳號', ('admin.staff_review',))] if me.role == 'admin' else []) %}
         {% set np = pending_staff_count() if me.role == 'admin' else 0 %}
         {% for gname, gic, items, show in [('員工打卡', 'clock', hr_me, true), ('打卡管理', 'shield', hr_adm, hr_adm|length > 0)] %}{% if show %}

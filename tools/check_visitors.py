@@ -113,6 +113,29 @@ send(amy, 'edit', id=r['id'], name='訪客乙', courses=[vs.OTHER], specialist='
 x = rows()[0]
 check((x['name'], x['courses'], x['specialist'], x['day'], x['created_by']) == ('訪客乙', vs.OTHER, '小華', r['day'], r['created_by']), '可以修改，建檔日期與建檔人不變')
 
+print('校區、備註、服務專員')
+send(amy, 'edit', id=r['id'], name='訪客乙', branch=BR['桃園'], note='晚上再聯絡\r\n<i>想試聽</i>', courses=[vs.OTHER], specialist='自行輸入的人')
+x, h = rows()[0], page(amy, q='訪客乙')
+check((x['branch'], x['note'], x['specialist']) == (BR['桃園'], '晚上再聯絡\n<i>想試聽</i>', '自行輸入的人') and '&lt;i&gt;想試聽' in h and '<i>想試聽' not in h, '校區、多行備註、服務專員都能改，清單看得到')
+h = amy.get(P).get_data(as_text=True)
+opts = h[h.index('id="sp-sel"'):h.index('data-other')]
+check(all(f'<option value="{n}">' in opts for n in ('amy', 'hsin')) and 'datalist' not in h, '服務專員選單列出全部工作人員')
+with app.test_request_context():
+    B = [b['name'] for b in classes.branches()]
+    was, wc = admin.current_user, staff_hr.work_campuses
+    admin.current_user, staff_hr.work_campuses = lambda: dict(username='amy'), lambda u: ['桃園']
+    a = vs.my_branch(B)
+    admin.current_user = lambda: dict(username='amy', campus='新竹')
+    b = vs.my_branch(B)
+    staff_hr.work_campuses, admin.current_user = lambda u: [], lambda: dict(username='amy')
+    check((a, b, vs.my_branch(B), vs.my_branch([BR['新竹']])) == (BR['桃園'], BR['新竹'], '', BR['新竹']), '校區預設是登入者的任職校區，沒有就請他選')
+    admin.current_user, staff_hr.work_campuses = was, wc
+with classes.Tx() as c:      # 正式網站已有的舊紀錄：沒有備註欄
+    c.execute('ALTER TABLE visitors DROP COLUMN note')
+    vs.init_db(c)
+    vs.init_db(c)
+check(rows()[0] == dict(x, note=''), '舊紀錄補上備註欄，其他內容不變')
+
 print('權限')
 send(hsin, name='新竹訪客')
 check(rows()[-1]['branch'] == BR['新竹'], '只有一個校區的帳號自動帶入校區，不能建到別校區')

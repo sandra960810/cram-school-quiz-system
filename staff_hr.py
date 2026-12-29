@@ -1608,10 +1608,12 @@ def schedule():
         weekly = current_weekly(c, u['username'])
         year, month = month_arg()
         weeks2, prev_m, next_m = month_days(c, u['username'], year, month)
-        # 有開放排班表的校區：這一頁直接顯示整個校區的排班表（2026-12-10 使用者要求「台北校的都可以看到整個台北校的班表、都可以改」）
+        # 員工看的日曆式班表（2026-12-29 使用者要求）：預設自己的班，有排班表的校區可切換看全校區。
+        # 打卡區管理者在這裡看到的也是公布後的內容、只能看；排班與公布在「打卡管理 → 排班表」
         r_slugs = roster_slugs(u, c)
+        see_all = any(request.args.get(k) for k in ('campus', 'view')) or request.args.get('who') == 'all'
         r_slug = request.args.get('campus') if request.args.get('campus') in r_slugs else (r_slugs[0] if r_slugs else None)
-        roster_ctx = roster_view(c, u, r_slug, r_slugs, year, month) if r_slug and request.method == 'GET' else None
+        roster_ctx = roster_view(c, u, r_slug, r_slugs, year, month, public=True) if r_slug and see_all and request.method == 'GET' else None
         pending = c.execute("SELECT * FROM schedules WHERE username = ? AND status = 'pending' AND kind IN ('initial', 'change')",
                             (u['username'],)).fetchone()
         if request.method == 'POST':
@@ -1703,11 +1705,14 @@ def schedule():
         prof = profile_of(u['username'], c)      # 尚未公布的月份，管理者排的班不能從申請紀錄看到
         reqs = [x for x in reqs if not (x['kind'] == 'temp' and x['review_note'] in MANAGER_NOTES and x['day']
                                         and roster_hidden(c, u, prof, date.fromisoformat(x['day'])))]
-        bal = leave_balance(c, u['username'], profile_of(u['username'], c))
+        bal = leave_balance(c, u['username'], prof)
+        ym = f'{year:04d}-{month:02d}'
+        cal = dict(year=year, month=month, ym=ym, prev=prev_m, next=next_m,
+                   hidden=prof.get('campus') in ROSTER_CAMPUSES and not roster_published(c, prof['campus'], ym))
     finally:
         c.close()
     return render_template('hr/schedule.html', weekly=weekly, pending=dict(pending, items=json.loads(pending['items'])) if pending else None,
-                           reqs=reqs, bal=bal, weeks2=weeks2, roster=roster_ctx, cal=dict(year=year, month=month, prev=prev_m, next=next_m), today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
+                           reqs=reqs, bal=bal, weeks2=weeks2, roster=roster_ctx, has_roster=bool(r_slugs), cal=cal, today=today_tw(), item_seconds=item_seconds, hm=hm, tab=request.args.get('tab'))
 
 
 def back_to(username):
@@ -1950,16 +1955,17 @@ def roster_colors(usernames):
     return {x: i % ROSTER_COLORS + 1 for i, x in enumerate(sorted(set(usernames)))}
 
 
-def roster_view(c, u, slug, slugs, year, month):
-    """排班表畫面要的資料（排班表頁與「我的排班」頁共用）。自己那一列排最上面。"""
-    manage, ym = is_hr_admin(u), f'{year:04d}-{month:02d}'
+def roster_view(c, u, slug, slugs, year, month, public=False):
+    """排班表畫面要的資料（排班表頁與「我的排班」頁共用）。自己那一列排最上面。
+    public=True：管理者在「我的排班」看的，和工作人員看到的一樣（只有公布後的內容），而且只能看。"""
+    manage, ym = is_hr_admin(u) and not public, f'{year:04d}-{month:02d}'
     done = roster_published(c, slug, ym)
     hidden = not done and not manage        # 尚未公布：工作人員的頁面完全不帶班表內容
     days, rows, counts, closed = roster_month(c, slug, year, month, drafts=manage)
     if hidden:
         rows, counts, closed = [], [0] * len(days), {}
     dr_cells, dr_closures = month_drafts(c, slug, ym) if manage else ({}, {})
-    pub = dict(manage=manage, done=done, hidden=hidden, n=len(dr_cells) + len(dr_closures), ym=ym,
+    pub = dict(manage=manage, readonly=public and is_hr_admin(u), done=done, hidden=hidden, n=len(dr_cells) + len(dr_closures), ym=ym,
                days={k[1] for k in dr_cells} | set(dr_closures) if done else set())
     people = roster_people(c, slug)
     colors = roster_colors(p['username'] for p in people)
@@ -1990,7 +1996,7 @@ def roster_view(c, u, slug, slugs, year, month):
                 days=days, rows=rows, counts=counts, closed=closed, today=today, day_from=first, working=working,
                 months=[_add_months(first.replace(day=1), i) for i in range(-1, ROSTER_MONTHS + 1)], cur=cur,
                 prev_m=_add_months(cur, -1).strftime('%Y-%m'), next_m=_add_months(cur, 1).strftime('%Y-%m'),
-                edit_from=(first.replace(day=1) if is_hr_admin(u) else first), edit_to=last, me_name=u['username'])
+                edit_from=(first.replace(day=1) if manage else first), edit_to=last, me_name=u['username'])
 
 
 @bp.route('/roster', methods=['GET', 'POST'])
@@ -2006,11 +2012,15 @@ def roster():
     if slug not in slugs:
         abort(403, description='您無法查看此校區的排班表')
     year, month = month_arg()
+    # 排班表頁在「打卡管理」，工作人員看班表在「我的排班」（2026-12-29 使用者要求）；以前的連結、書籤直接帶過去
+    page = {'endpoint': 'hr.roster'} if is_hr_admin(u) else {'endpoint': 'hr.schedule', 'who': 'all'}
+    if request.method == 'GET' and not is_hr_admin(u):
+        return redirect(url_for(**page, campus=slug, month=request.args.get('month') or None, view=request.args.get('view') or None))
     c = conn()
     try:
         camp = campus_of(slug, c)
         if request.method == 'POST':
-            back = url_for('hr.roster', campus=slug, month=request.form.get('month') or None, view='table' if request.form.get('view') == 'table' else None)
+            back = url_for(**page, campus=slug, month=request.form.get('month') or None, view='table' if request.form.get('view') == 'table' else None)
             nxt = request.form.get('next') or ''
             if nxt.startswith('/admin/hr/') and '//' not in nxt and '\\' not in nxt:     # 從「我的排班」頁改的，存檔後回那一頁
                 back = nxt
@@ -2271,7 +2281,7 @@ def roster_export():
         camp = campus_of(slug, c)
         if not is_hr_admin(u) and not roster_published(c, slug, f'{year:04d}-{month:02d}'):
             flash(f'{month} 月排班表尚未公布', 'warn')
-            return redirect(url_for('hr.roster', campus=slug, month=f'{year:04d}-{month:02d}'))
+            return redirect(url_for('hr.schedule', who='all', campus=slug, month=f'{year:04d}-{month:02d}'))
         days, rows, counts, closed = roster_month(c, slug, year, month, drafts=is_hr_admin(u))
     finally:
         c.close()
