@@ -125,8 +125,10 @@ with classes.Tx() as c:
         wd = (T.weekday() + k) % 7
         for r in c.execute("SELECT * FROM courses WHERE active=1 AND weekday=? AND end_date IS NULL AND modes LIKE '%台北站前校%' ORDER BY start DESC", (wd,)):
             modes = json.loads(r['modes'])
-            if r['subject_id'] in subs and (k or '線上' in modes):
-                classes.enroll(c, lid, r['id'], '線上' if '線上' in modes and k in (0, 5) else '台北站前校', 'student', by='示範')
+            if r['subject_id'] in subs:
+                if k in (0, 5) and '線上' not in modes:      # 示範資料要有線上課，不靠當天剛好有開
+                    c.execute('UPDATE courses SET modes=? WHERE id=?', (json.dumps(['線上'] + modes), r['id']))
+                classes.enroll(c, lid, r['id'], '線上' if k in (0, 5) else '台北站前校', 'student', by='示範')
                 mine.append(r['id'])
                 break
     c.execute('UPDATE enrollments SET created_at=? WHERE learner_id=?', ((T - timedelta(days=60)).isoformat() + ' 10:00', lid))
@@ -232,12 +234,13 @@ SHOTS = {
     'kana': ('s', f'/kana/{SID}', ['#mode', '#script', '#play'], {}),
     'hangul': ('s', f'/hangul/{SID}', ['#mode', '#play', '#name'], {}),
     # 排課選課的學生端（說明在 templates/admin/class_guide.html）
-    'cls_home': ('s', f'/classes/{SID}', ['.sa-next', '.sa-plans', '.sa-seg', '.as-tabs'], {'h': 900}),
+    'cls_home': ('s', f'/classes/{SID}/onsite', ['.sa-next', '.sa-zone', '.sa-plans', '.sa-seg', '.as-tabs'], {'h': 980, 'hide': '.stop-notice'}),
+    'cls_online': ('s', f'/classes/{SID}/online#online', ['.sa-next .cx-btn.go', '.sa-zone', '#online .cx-btn'], {'h': 980, 'hide': '.sa-plans, .stop-notice'}),
     'cls_info': ('s', f'/classes/{SID}/course/{mine[0]}', ['.sc-meet ~ .cx-btn', '.sc-next', '.cs-units'], {'h': 980, 'hide': '.stop-notice, .sc-tbl tr:nth-child(n+5)'}),
-    'cls_makeup': ('s', f'/classes/{SID}#makeup', ['#makeup .cx-btn.go', '#makeup .cx-more'], {'h': 900, 'hide': '.sa-next, .sa-plans, .stop-notice'}),
-    'cls_campus': ('s', f'/classes/{SID}#campus', ['#campus h2 .cx-btn', '#campus .cx-chip.ok'], {'js': 'scrollTo(0, 0)', 'hide': '.sa-next, .sa-plans, .stop-notice'}),
+    'cls_makeup': ('s', f'/classes/{SID}/onsite#makeup', ['#makeup .cx-btn.go', '#makeup .cx-more'], {'h': 900, 'hide': '.sa-next, .sa-plans, .stop-notice'}),
+    'cls_campus': ('s', f'/classes/{SID}/onsite#campus', ['#campus h2 .cx-btn', '#campus .cx-chip.ok'], {'js': "document.querySelectorAll('#campus .cs-item').forEach((e, i) => i > 2 && !e.querySelector('.cx-chip.ok') && e.remove()); scrollTo(0, 0)", 'hide': '.sa-next, .sa-plans, .stop-notice'}),
     'cls_stop': ('s', f'/dashboard/{SID}', ['.stop-notice'], {'click': ['.stop-notice summary']}),
-    'cls_pick': ('s', f'/classes/{SID}/pick', ['.sp-search', '#fbtn', '#wd', '.sp-row .sp-pick', '.sp-save .cx-btn'], {'hide': '.stop-notice'}),
+    'cls_pick': ('s', f'/classes/{SID}/pick', ['#zone', '.sp-search', '#fbtn', '#wd', '.sp-row .sp-pick', '.sp-save .cx-btn'], {'hide': '.stop-notice'}),
     'cls_cloud': ('s', f'/classes/{SID}/cloud', ['.sa-stats', '#cl-q', '.cc-card'], {'hide': '.stop-notice'}),
     'cls_watch': ('s', f'/classes/{SID}/cloud/c/{ser}', ['.cs-player', '.cs-handout', '.cw-list'], {'h': 1000, 'hide': '.stop-notice'}),
     'cls_gate': ('s', f'/classes/{SID}/cloud/c/{ser}', ['.cp-ok', '.cp-no'],

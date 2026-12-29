@@ -4,7 +4,7 @@
 電腦版只加上方分頁列（.as-dtabs，學生端每一頁都有）；手機（寬度 760px 以下）由 static/app_shell.css／app_shell.js 換成 APP 的操作方式：
 - 畫面不能縮放、不會左右晃、拉到底不回彈，點輸入框 iPhone 不會自動放大
 - 學生端：上方固定 APP 標題列（返回、頁名），下方固定分頁列（學習／單字庫／背單字神器／模考，
-  排課選課看得到時改成學習／個人資料／課程／選課系統／月課表／雲端課程，和 templates/_app_nav.html 同一組）
+  排課選課看得到時改成實課／線上課／錄影課／AI學習系統四區加個人資料，見 zone_tabs）
 - 作答中的測驗頁、滑卡頁（本來就是全螢幕固定版面）不加標題列與分頁列，只套不縮放、不回彈
 - 後台本來就有手機上方選單列（admin/base.html 的 .mbar），只套不縮放、不回彈、寬表格在自己的框裡左右滑
 
@@ -15,7 +15,7 @@ import html as htmllib
 import json
 import re
 
-from flask import current_app, request, url_for
+from flask import current_app, g, request, url_for
 from markupsafe import escape
 
 import exams
@@ -30,7 +30,7 @@ FOCUS_ENDPOINTS = {
     'learn_study', 'learn_favorites_study', 'word_roots.family_study', 'learn_word',
 }
 # 分頁列上的「第一層」頁面：不顯示返回鍵
-ROOT_ENDPOINTS = {'dashboard', 'cls.my_classes', 'cls.pick_courses', 'cls.my_month', 'cls.my_profile', 'cls.cloud_home'}
+ROOT_ENDPOINTS = {'dashboard', 'cls.my_classes', 'cls.my_onsite', 'cls.my_online', 'cls.my_profile', 'cls.cloud_home'}
 # 各考試的模考入口
 MOCK_ENTRY = {'ielts': ('exam', 'exam_home', '模考'), 'toeic': ('mock', 'toeic_mock.home', '模考'),
               'toefl': ('mock', 'toefl_mock.home', '模考'), 'jlpt': ('mock', 'jlpt_mock.home', '模考'),
@@ -84,20 +84,32 @@ def _cls_visible():
         return False
 
 
+def zone_tabs(sid):
+    """學生端的四大區＋個人資料，回 (分頁, 目前所在)。2026-12-29 使用者要求「學員操作介面分為實課／線上課／錄影課／AI學習系統」。
+    選課、月課表、課堂資訊放在實課與線上課裡面，屬於哪一區由頁面記在 g.cls_zone。電腦（_app_nav.html、.as-dtabs）與手機（.as-tabs）共用。"""
+    ep = request.endpoint or ''
+    tabs = [('onsite', url_for('cls.my_onsite', student_id=sid), 'building', '實課'),
+            ('online', url_for('cls.my_online', student_id=sid), 'wifi', '線上課'),
+            ('video', url_for('cls.cloud_home', student_id=sid), 'monitor', '錄影課'),
+            ('learn', url_for('dashboard', student_id=sid), 'book-open', 'AI學習系統'),
+            ('profile', url_for('cls.my_profile', student_id=sid), 'user', '個人資料')]
+    if ep.startswith('cls.cloud'):
+        cur = 'video'
+    elif ep in ('cls.my_classes', 'cls.my_onsite', 'cls.my_online', 'cls.my_course', 'cls.pick_courses', 'cls.my_month'):
+        cur = g.get('cls_zone') or 'onsite'
+    elif ep.startswith('cls.'):
+        cur = 'profile'
+    else:
+        cur = 'learn'
+    return tabs, cur
+
+
 def _tabs(st):
     """分頁列的項目：(代號, 網址, 圖示, 名稱)。"""
     sid = st.id
     ep = request.endpoint or ''
     if _cls_visible():
-        tabs = [('learn', url_for('dashboard', student_id=sid), 'book-open', '學習'),
-                ('profile', url_for('cls.my_profile', student_id=sid), 'user', '個人資料'),
-                ('cls', url_for('cls.my_classes', student_id=sid), 'calendar', '課程'),
-                ('pick', url_for('cls.pick_courses', student_id=sid), 'check-circle', '選課系統'),
-                ('month', url_for('cls.my_month', student_id=sid), 'list', '月課表'),
-                ('cloud', url_for('cls.cloud_home', student_id=sid), 'monitor', '雲端課程')]
-        cur = ('profile' if ep == 'cls.my_profile' else 'cls' if ep in ('cls.my_classes', 'cls.my_course')
-               else 'pick' if ep == 'cls.pick_courses' else 'month' if ep == 'cls.my_month' else 'cloud' if ep.startswith('cls.cloud') else 'learn')
-        return tabs, cur
+        return zone_tabs(sid)
     exam = exams.current_exam()
     feats = exams.features_for(st, exam)
     if not feats:   # 目前記住的考試沒開通：改看第一個開通的考試
@@ -239,4 +251,5 @@ def inject(resp):
 
 def register(app, db, Student):
     _.update(db=db, Student=Student)
+    app.jinja_env.globals['zone_tabs'] = zone_tabs
     app.after_request(inject)

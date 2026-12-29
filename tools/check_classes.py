@@ -628,10 +628,19 @@ r = stu.get(f'/classes/{st_id}/profile')
 check(r.status_code == 200 and '個人資料' in body(r) and '剩' in body(r) and '扣課紀錄' in body(r), '學生「個人資料」頁有方案、剩餘堂數、扣課紀錄')
 r = stu.get(f'/classes/{st_id}/pick')
 check('上課方式' in body(r) and '週曆' in body(r) and 'name="c_' in body(r) and '可選：線上課' in body(r) and '方案與堂數' in body(r) and '剩餘總堂數' not in body(r), '選課系統：清單／週曆、上課方式篩選，並各方案分開顯示剩餘堂數')
-for lb in ('個人資料', '課程', '選課系統', '雲端課程'):
-    check(lb in body(stu.get(f'/classes/{st_id}')), f'學生選單有「{lb}」')
+def zones(week=''):
+    """實課＋線上課兩頁的內容（2026-12-29 起原本的「課程」頁拆成兩區）。"""
+    return ''.join(body(stu.get(f'/classes/{st_id}/{z}{week}')) for z in ('onsite', 'online'))
+
+
+_nav = lambda h: re.findall(r'<span>([^<]+)</span>', re.search(r'<nav class="app-tabs".*?</nav>', h, re.S).group(0))  # noqa: E731
+for path in (f'/dashboard/{st_id}', f'/classes/{st_id}/onsite', f'/classes/{st_id}/online', f'/classes/{st_id}/cloud', f'/classes/{st_id}/profile'):
+    check(_nav(body(stu.get(path))) == ['實課', '線上課', '錄影課', 'AI學習系統', '個人資料'], f'學生選單是四大區加個人資料（{path}）')
+_cur = lambda path: re.search(r'class="on" aria-current=page>.*?<span>([^<]+)', body(stu.get(path)), re.S).group(1)  # noqa: E731
+check([_cur(f'/classes/{st_id}/{p}') for p in ('onsite', 'online', 'pick?zone=onsite', 'pick?zone=online', 'month', 'month?branch=線上', 'cloud', 'profile')]
+      == ['實課', '線上課', '實課', '線上課', '實課', '線上課', '錄影課', '個人資料'] and _cur(f'/dashboard/{st_id}') == 'AI學習系統', '每一頁標對目前在哪一區')
 _home = body(stu.get(f'/dashboard/{st_id}'))
-check(f'/classes/{st_id}"' in _home and 'app-tabs' in _home and '進入我的課程' not in _home, '主頁由分頁列進「課程」，沒有「我的課程」卡片')
+check(f'/classes/{st_id}/onsite"' in _home and 'app-tabs' in _home and '進入我的課程' not in _home, '主頁由分頁列進「實課」「線上課」，沒有「我的課程」卡片')
 check(app.test_client().get(f'/classes/{st_id}').status_code == 302, '沒登入不能看別人的課程')
 with stu.session_transaction() as s:
     tok = s.get('cls_csrf')
@@ -672,7 +681,18 @@ with classes.Tx() as c:
 check(q1('SELECT live_url FROM courses WHERE id=?', (c_read2,))['live_url'] == 'https://zoom.us/j/9988776655', '後台設定課程的上課連結與會議號碼')
 check('998 877 6655' not in body(stu.get(f'/classes/{st_id}')), '還沒選這門課看不到會議號碼')
 stu.post(f'/classes/{st_id}/pick', data=dict(base, **{f'c_{c_read2}': '台北站前校'}))
-check('998 877 6655' not in body(stu.get(f'/classes/{st_id}')), '選實體上課看不到線上會議號碼')
+check('998 877 6655' not in zones(), '選實體上課看不到線上會議號碼')
+_on, _ol = (body(stu.get(f'/classes/{st_id}/{z}')) for z in ('onsite', 'online'))
+_unit = lambda h: h[h.index('id="units"'):]  # noqa: E731
+check('測試閱讀二' in _unit(_on) and '測試會話' not in _unit(_on) and '測試會話' in _unit(_ol) and '測試閱讀二' not in _unit(_ol), '實課只列到校區上的課，線上課只列線上上的課')
+check('id="campus"' in _on and 'id="campus"' not in _ol, '校區課表只放在實課')
+check('測試閱讀二' in _unit(body(stu.get(f'/classes/{st_id}'))), '舊網址 /classes/<id>：有選實課就開到實課')
+_z = stu.post(f'/classes/{st_id}/pick', data=dict(base, zone='onsite', **{f'c_{c_read2}': '台北站前校'}))
+check(_z.headers['Location'].endswith(f'/classes/{st_id}/onsite') and q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (lid,))['n'] == 5,
+      '從實課選課儲存後回到實課，線上課的選課都還在')
+_z = stu.post(f'/classes/{st_id}/pick?zone=online', data=dict(base, zone='onsite', **{f'c_{c_read2}': '台北站前校'}))
+check(_z.headers['Location'].endswith('/onsite'), '選課頁切換過實課／線上課：以切換後的那一區為準')
+check(stu.get(f'/classes/{st_id}/pick?zone=亂填').status_code == 200, '選課頁網址亂填不會出錯')
 r = stu.post(f'/classes/{st_id}/pick', data=dict(base, **{f'c_{c_read2}': '線上'}))
 check(r.status_code == 302 and r.headers['Location'].endswith('#online'), '選線上課儲存後直接帶到「我的線上教室」')
 h = body(stu.get(f'/classes/{st_id}'))
@@ -694,8 +714,8 @@ _h = body(_mon())
 _c2 = q1('SELECT name, subject_id FROM courses WHERE id=?', (c_read2,))
 _row = lambda name: f'<td class="nm">{name}'
 check('value="台北站前校" selected' in _h and _row(_c2['name']) in _h and '已選</span>' in _h, '預設所屬校區，已選的課標「已選」')
-check(all(f'value="{b["name"]}"' in _h for b in classes.branches()) and 'value="線上"' in _h, '可以選每個校區與線上課')
-check(f'href="/classes/{st_id}/month"' in body(stu.get(f'/classes/{st_id}/pick')), '選課系統頁的分頁列有「月課表」')
+check(all(f'value="{b["name"]}"' in _h for b in classes.branches()) and 'value="線上"' not in _h and 'name="branch" value="線上"' in body(_mon(branch='線上')), '實課的月課表可以選每個校區，線上課的月課表只有線上課')
+check(f'href="/classes/{st_id}/month"' in body(stu.get(f'/classes/{st_id}/onsite')) and f'/classes/{st_id}/month?branch=' in body(stu.get(f'/classes/{st_id}/online')), '實課、線上課都有「月課表」入口')
 _sec = classes.month_sheet('台北站前校', (T.year, T.month))
 _other = next(r['co']['name'] for x in _sec for r in x['rows'] if r['co']['subject_id'] != _c2['subject_id'])
 _h = body(_mon(s=_c2['subject_id']))
@@ -729,7 +749,7 @@ with classes.Tx() as c:
 c_tc = mk_course('測試中壢專班', 'Reading', wd, 2)
 with classes.Tx() as c:
     c.execute("UPDATE courses SET modes=? WHERE id=?", (json.dumps(['中壢站前校']), c_tc))
-h = body(stu.get(f'/classes/{st_id}'))
+h = zones()
 check('校區課表' in h and '台北站前校課表' in h and '測試會話' in h, '學生看得到自己校區的課表')
 check('測試中壢專班' not in h, '看不到別的校區的課')
 print('選課只能選線上課與所屬校區（轉區另外開放）')
@@ -1029,7 +1049,7 @@ check(_tg['suggest'] == 7 and _tg['suggest_n'] == 2, '停課一週：建議延 7
 _lp = body(amy.get(f'/admin/classes/learner/{lid}'))
 check('延長期間可上 <b>2 堂</b>' in _lp and 'name="lessons" value="2"' in _lp, '學員頁先填好天數與堂數')
 check('延長期間可上 2 堂' in body(amy.get('/admin/classes/stop-records')), '總表列出可上堂數')
-check('將延一週・可上 2 堂' in body(stu.get(f'/classes/{st_id}')), '學生端標出延一週、可上 2 堂')
+check('將延一週・可上 2 堂' in zones(), '學生端標出延一週、可上 2 堂')
 classes.owed_sessions = _real
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='stop_extend', card=_tj['id'], rec=_tk, days='7', lessons='2'))
 _t1 = _tcard()
@@ -1338,7 +1358,7 @@ r = ''.join(body(amy.get(f"/admin/classes/cloud?series={x['series_id']}")) for x
 check('開場白' in r and '上傳的影片' in r and '雲端課程' in r, '後台列出影片，分頁有「雲端課程」')
 check(amy.get(f"/admin/classes/cloud/{v2['id']}/file").status_code == 200, '工作人員可以預覽上傳的影片')
 r = stu.get(f'/classes/{st_id}/cloud')
-check(r.status_code == 200 and '開場白' in body(r) and '未包含雲端課程' not in body(r), '方案沒有勾「可看雲端課程」也看得到方案買的科目')
+check(r.status_code == 200 and '開場白' in body(r) and '未包含錄影課' not in body(r), '方案沒有勾「可看雲端課程」也看得到方案買的科目')
 check(stu.get(f"/classes/{st_id}/cloud/{v1['id']}").status_code == 200, '方案沒有勾「可看雲端課程」也能開影片頁（觀看時扣堂）')
 # 依檔名判斷科目與第幾回
 subs_ = [dict(id=1, name='N4 進階一'), dict(id=2, name='N4 進階二'), dict(id=3, name='TOEIC Listening')]
@@ -1367,7 +1387,6 @@ check(_ser is not None and _ser['subject_id'] == sid['Conversation'] and q1('SEL
       '同科目沒選課程的單元放進同一門課')
 r = stu.get(f"/classes/{st_id}/cloud/c/{_ser['id']}")
 check(r.status_code == 200 and '課程內容' in body(r) and '開場白' in body(r) and '第 1 單元' in body(r), '課程頁：右邊列出各單元')
-check('雲端課程' in body(stu.get(f'/classes/{st_id}')), '學生分頁列有「雲端課程」')
 r = stu.get(f"/classes/{st_id}/cloud/{v1['id']}")
 check(r.status_code == 200 and 'data-preview="240"' in body(r) and 'data-yt="abcdefghijk"' in body(r) and 'cp-gate' in body(r)
       and '免費試看' in body(r) and 'cp-charge' in body(r) and not q1('SELECT 1 FROM cloud_views WHERE video_id=?', (v1['id'],)),
@@ -1523,7 +1542,7 @@ check(all(stu.get(f'/classes/{st_id}/cloud/c/{_kid[n][0]}').status_code == stu.g
 with classes.Tx() as c:
     c.execute('UPDATE cards SET active=0 WHERE id=?', (_kc,))
 _b = body(stu.get(f'/classes/{st_id}/cloud'))
-check('class="cc-card"' not in _b and '未包含雲端課程' in _b, '沒有有效方案：不列課程並說明')
+check('class="cc-card"' not in _b and '未包含錄影課' in _b, '沒有有效方案：不列課程並說明')
 with classes.Tx() as c:
     c.execute('DELETE FROM card_subjects WHERE card_id=?', (_kc,))
     c.execute('DELETE FROM cards WHERE id=?', (_kc,))
@@ -1771,7 +1790,7 @@ check(not classes.q('SELECT * FROM suspension_items WHERE susp_id=?', (su['id'],
 _lid0 = _ow[0]['learner_id'] if _ow else None
 check(_lid0 and q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='停課紀錄' AND text LIKE '%老師請假%'", (_lid0,)), '停課寫進學員紀錄')
 check(amy.get('/admin/classes/owed').status_code == 404, '後台補課名單頁已拿掉')
-_hb = body(stu.get(f'/classes/{st_id}'))
+_hb = zones()
 check('停課紀錄' in _hb and '老師請假' in _hb and '停課一次補一週' in _hb and '到期前確認後更新' in _hb and '已延長期限' not in _hb, '學生「課程」頁顯示停課紀錄、提醒會補課、到期前確認')
 # 停課日放到過去，才算「待處理」（未來的停課是「即將停課」）
 _past = sd - timedelta(days=7 * ((sd - T).days // 7 + 1))
@@ -1810,7 +1829,7 @@ if _g and _g['card']:
     _lp = body(amy.get(f'/admin/classes/learner/{_lid0}'))
     check('建議延長' in _lp and _s['suggest_end'] in _lp and f'value="{_s["suggest"]}"' in _lp, '學員頁顯示建議日期並先填好天數')
     check(_s['suggest_end'] in body(amy.get('/admin/classes/stop-records')), '停課影響紀錄總表顯示建議延至哪一天')
-    check('將補課一週' in body(stu.get(f'/classes/{st_id}')) or _lid0 != classes.learner_of_student(db.session.get(Student, st_id))['id'], '學生端標出將補課一週')
+    check('將補課一週' in zones() or _lid0 != classes.learner_of_student(db.session.get(Student, st_id))['id'], '學生端標出將補課一週')
     # 同一週另一門課也停：仍算一週；已延期過的那一週不再算
     _o2 = dict(next(r for r in _s['pending']))
     _rows0 = classes.owed_sessions
