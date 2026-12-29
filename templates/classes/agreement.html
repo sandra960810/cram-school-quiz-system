@@ -20,6 +20,7 @@
             {% if not ro and a.status != 'void' %}<button type="button" class="cx-btn" data-copy-next aria-haspopup="dialog">{{ icon('user') }} 複製內容給下一位學生</button>{% endif %}
         </div>
     </div>
+    {% if line %}<p style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 14px"><b style="overflow-wrap:anywhere">{{ line }}</b><button type="button" class="cx-btn sm" data-line="{{ line }}">{{ icon('clipboard') }} 複製這一行</button></p><script defer src="{{ url_for('static', filename='copy_line.js') }}"></script>{% endif %}
     {% if a.status == 'open' %}
     <div class="cx-card" id="agr-link"><h2>{{ icon('file') }} 傳給學生的簽署連結 <span class="cx-chip ok" id="agr-saved" role="status"></span></h2>
         <div class="agr-link"><input id="agr-url" readonly value="{{ link }}" aria-label="簽署連結"><button type="button" class="cx-btn go" id="agr-copy" data-text="{{ a.name }} 的線上協議書
@@ -88,8 +89,7 @@
             <button class="cx-btn go" name="action" value="ai">儲存開通內容</button>
         </form></details>{% endif %}
         {% endif %}
-        {% if ai.lines %}<table class="cx-table" style="margin-top:12px"><tbody>{% for n, x in ai.lines %}<tr><td class="cx-muted" style="width:90px">{{ n }}</td><td>{{ x }}</td></tr>{% endfor %}
-            {% set w = ai.want.values()|list|first %}<tr><td class="cx-muted">使用期間</td><td>{{ w.course_start or '未填' }} ～ {{ w.course_end or '未填（無使用期限）' }}</td></tr></tbody></table>{% endif %}
+        {% if ai.lines %}<table class="cx-table" style="margin-top:12px"><tbody>{% for n, x, d in ai.lines %}<tr><td class="cx-muted" style="width:90px">{{ n }}</td><td>{{ x }}<div class="cx-muted">可使用期間 {{ d }}</div></td></tr>{% endfor %}</tbody></table>{% endif %}
         {% if a.status == 'signed' %}
             {% if ai.rec.ok and ai.st %}<p style="margin:12px 0 0">已開通帳號 <b>{{ ai.st.name }}</b>（{{ ai.st.email }}）{% if not ai.st.password_hash %}，學生尚未設定密碼：簽署後可在同一頁設定，離開頁面後請在登入頁按「忘記密碼」設定{% endif %}。
                 <a class="cx-link" href="{{ url_for('admin.student_review', sid=ai.st.id) }}">調整開通細項</a></p>

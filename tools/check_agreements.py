@@ -1205,15 +1205,16 @@ check(not row(z0)['email'] and ro.post(f'{P}/{z0}', data=dict(csrf='tok', action
 act(z0, action='email', email='Z0@example.com')
 check(row(z0)['email'] == 'z0@example.com' and 'value="z0@example.com"' in anon.get(f"/agreement/{row(z0)['token']}").get_data(as_text=True), '櫃台補上電子郵件後，簽署頁直接帶入')
 c, u, h = sign_in(z1, '直接註冊', '0944000001', 'z1@example.com')
-check('最後一步：設定登入密碼' in h and 'AI學習系統已開通：多益、韓檢' in h and 'z1@example.com' in h, '簽完同一頁設定密碼')
+check('最後一步：設定登入密碼' in h and 'AI學習系統已開通：多益（2027/02/01 起可使用）、韓檢。' in h and 'z1@example.com' in h, '簽完同一頁設定密碼，註明英文從約定開課日起可用')
 h = anon.get(u).get_data(as_text=True)
 check('直接註冊 的' not in h and 'z1@example.com' not in h and 'name="password"' not in h and set_pw(anon, u).status_code == 404, '別的瀏覽器開已簽署的連結：預覽不顯示姓名、不能設定密碼')
 check(set_pw(c, u, csrf='bad').status_code == 400 and '兩次輸入的密碼不一致' in set_pw(c, u, pw2='zzz').get_data(as_text=True)
       and '密碼至少須 6 個字元' in set_pw(c, u, pw='123').get_data(as_text=True) and not who('z1@example.com')[0][2], 'csrf 不對、密碼太短、兩次不一致都擋下')
 r = set_pw(c, u)
 sid_, st_, pw_, acc, _n = who('z1@example.com')[0]
-check(r.status_code == 302 and r.location.endswith(f'/dashboard/{sid_}') and c.get(r.location + '/toeic').status_code == 200 and c.get(f'/vocab-quiz/{sid_}').status_code == 200
-      and st_ == 'active' and pw_ and set(acc) == {'toeic', 'topik'}, '設定密碼後直接登入，協議書勾的科目馬上能用')
+check(r.status_code == 302 and r.location.endswith(f'/dashboard/{sid_}') and c.get(r.location + '/topik').status_code == 200 and c.get(f'/vocab-quiz/{sid_}').status_code == 200
+      and c.get(r.location + '/toeic').status_code == 302
+      and st_ == 'active' and pw_ and set(acc) == {'toeic', 'topik'}, '設定密碼後直接登入，韓檢馬上能用，多益要等約定開課日')
 with app.app_context():
     h0 = db.session.get(Student, sid_).password_hash
 check(set_pw(c, u, pw='hacked9').status_code == 302 and '您目前已登入' in c.get(u).get_data(as_text=True), '設定過密碼後顯示已登入')
@@ -1483,6 +1484,49 @@ e3 = make('先錄甲', '', '')
 act(e3, action='plan', plan_id=P1['id'], start='2027-01-01')
 act(e3, action='early')
 check(not row(e3)['learner_id'] and '歸入 先錄甲' in page(e3), '已有同名的學員：先由工作人員確認，不自動建立')
+
+print('簽約後的開通時間：日韓文簽完就開、英文照約定開課日、選課馬上能用')
+import exams  # noqa: E402
+now_ = classes.today()
+far = classes.add_months(now_, 2).replace(day=1)
+iso = lambda d: d.isoformat()
+end15 = iso(classes.add_months(far, 15) - classes.timedelta(days=1))
+w1 = make('等課甲', '0922000101', 'wait1@example.com')
+act(w1, action='plan', plan_id=P2['id'], **{'start_英文': iso(far), 'end_英文': end15, 'start_韓文': iso(far), 'end_韓文': end15})
+h = page(w1)
+check(f'可使用期間 簽署當天 ～ {end15}' in h and f'可使用期間 {iso(far)} ～ {end15}' in h, '協議書頁列出各科實際可使用期間')
+c, u, h = sign_in(w1, '等課甲', '0922000101', 'wait1@example.com')
+r = set_pw(c, u)
+sid_, _s, _p, acc, _n = who('wait1@example.com')[0]
+state = lambda k, d: exams.entry_state(acc[k], d)
+day_ = classes.timedelta(days=1)
+check(acc['topik']['open_from'] == iso(now_) and acc['topik']['course_end'] == end15 and state('topik', now_) == 'open', '韓文 15 個月、兩個月後開課：簽完當天開通，用到約定期間結束（等課期間多送）')
+check(acc['toeic']['open_from'] == iso(far) and state('toeic', far - day_) == 'not_yet' and state('toeic', far) == 'open', '英文：約定開課日當天才開通')
+check('多益：' in c.get(r.location).get_data(as_text=True) and c.get(r.location + '/toeic').status_code == 302 and c.get(r.location + '/topik').status_code == 200, '學生主頁說明多益哪天開通')
+lw = row(w1)['learner_id']
+kor = classes.q1("SELECT cs.subject_id FROM card_subjects cs JOIN cards ON cards.id=cs.card_id JOIN subjects s ON s.id=cs.subject_id WHERE cards.learner_id=? AND s.grp='韓文'", (lw,))['subject_id']
+with classes.Tx() as cc:
+    wid = cc.execute('INSERT INTO courses (name, subject_id, weekday, start, end, modes) VALUES (?,?,?,?,?,?)',
+                     ('等課測試課', kor, now_.weekday(), '23:00', '23:59', json.dumps(['線上'], ensure_ascii=False))).lastrowid
+r_ = c.get(f'/classes/{sid_}')
+check(r_.status_code == 302 and r_.location.endswith('/pick'), '簽完約、還沒開課：進「課程」直接帶到選課')
+tok_ = re.search(r'name="csrf" value="([^"]+)"', c.get(f'/classes/{sid_}/pick').get_data(as_text=True)).group(1)
+c.post(f'/classes/{sid_}/pick', data={'csrf': tok_, f'c_{wid}': '線上'})
+check([x['id'] for x in classes.enrolled(lw)] == [wid], '還沒開課就可以選課')
+nx = classes.next_class(lw, classes.enrolled(lw))
+check(nx and far <= nx['day'] < far + 7 * day_ and f'{far.month}/{far.day} 起上課' in c.get(f'/classes/{sid_}').get_data(as_text=True), '下一堂課從方案開始日算起，之前的課標明何時起上課')
+rl = [x for x in classes.roll(classes.course(wid), now_) if x['learner']['id'] == lw][0]
+check(not rl['ok'] and rl['problem'] == f'方案 {far.month}/{far.day} 才開始', '點名單標明方案何時開始，開課前不能扣堂')
+h = c.get(f'/classes/{sid_}').get_data(as_text=True)
+check('目前尚無有效方案' not in h and 'KOR1-3' in h and '尚未開始' in h, '等課期間「方案與堂數」列出已購買、尚未開始的方案')
+w2 = make('等課乙', '0922000102', 'wait2@example.com')
+act(w2, action='plan', plan_id=P3['id'], start=iso(now_ - 5 * day_))
+check(ag.ai_want(row(w2))['toeic']['open_from'] == iso(now_), '英文開課日已過才簽：簽完當天開通')
+import accounts as ac_  # noqa: E402
+old_ = dict(on=True, features=['learn'], levels=[], open_from='2026-01-01', course_start='2026-01-01', course_end=iso(now_ - day_))
+new_ = dict(old_, open_from=iso(far), course_start=iso(far), course_end=end15)
+check(ac_.merge_access(dict(toeic=old_), dict(toeic=new_))[0]['toeic']['open_from'] == iso(far), '英文續約、之前的課程已結束：也等約定開課日')
+check(ac_.merge_access(dict(toeic=dict(old_, course_end=iso(now_ + day_))), dict(toeic=new_))[0]['toeic']['open_from'] == '2026-01-01', '之前的課程還沒結束：不中斷')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

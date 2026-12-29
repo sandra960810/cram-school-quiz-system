@@ -1338,6 +1338,18 @@ def free_note(c, card_id, day):
     return ('（不限堂數，累計' if left is None else f'（停課補課，剩 {left} 堂') + ('' if wk is None else f'，該週還可上 {wk} 堂') + '）'
 
 
+def begins_on(lid, subject_id, day=None):
+    """已簽約、方案還沒開始（等課中）的學員：這一科的方案從哪天開始；已經開始或沒有這一科的方案回 None。
+    簽完約就能先選課（2026-12-29 使用者要求），開始日以前的課不能算他的。"""
+    d = (day or today()).isoformat()
+    cards, smap = {}, None
+    for r in q('SELECT cards.id, cards.plan_name, cards.start_date, cs.subject_id FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
+               'WHERE COALESCE(cs.lent,0)=0 AND cards.learner_id=? AND cards.active=1 AND (cards.end_date IS NULL OR ' + CARD_UNTIL + '>=?)', (lid, d)):
+        cards.setdefault((r['id'], r['plan_name'], r['start_date'] or ''), set()).add(r['subject_id'])
+    starts = [s for (_id, name, s), ids in cards.items() if subject_id in ids or subject_id in extra_ids(name, ids, smap)]
+    return pdate(min(starts)) if starts and min(starts) > d else None
+
+
 def usable_card(c, lid, subject_id, day, need, weekly=True):
     """報到要扣哪一張卡。同一張方案卡的科目共用該方案的總堂數，**不同方案不互相借用**
     （2026-12-16 使用者更正「方案不能共用堂數」，取代 12-15 的跨方案共用）：
@@ -1359,7 +1371,8 @@ def usable_card(c, lid, subject_id, day, need, weekly=True):
             if ok:
                 rows.append(dict(id=r['id'], plan_name=r['plan_name'], end_date=r['end_date'], quota=quota))
     if not rows:
-        return None, '沒有含這一科的有效方案'
+        first = begins_on(lid, subject_id, day)
+        return None, f'方案 {first.month}/{first.day} 才開始' if first else '沒有含這一科的有效方案'
     full = ''
     for r in rows:
         if r['quota'] is None or is_timed(r['plan_name']):
@@ -6655,9 +6668,13 @@ def student_csrf():
 def next_class(lid, mine, days=21):
     """學生「課程」頁最上面的下一堂課：今天起第一堂還沒結束、沒停課、還沒報到（含已改雲端補課）的課；沒有回 None。"""
     now = datetime.now(TW)
-    for i in range(days):
+    begin = {s: begins_on(lid, s) for s in {c['subject_id'] for c in mine}}      # 等課中：方案開始日以前的課不算
+    wait = max([(b - today()).days for b in begin.values() if b] or [0])
+    for i in range(min(days + wait, 400)):
         d = today() + timedelta(days=i)
         for co in sorted((c for c in mine if c['weekday'] == d.weekday()), key=lambda c: c['start']):
+            if begin[co['subject_id']] and d < begin[co['subject_id']]:
+                continue
             if (i == 0 and now.hour * 60 + now.minute >= mins(co['end'])) or not runs_on(co, d) or suspended(co['id'], d):
                 continue
             if q1('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL', (lid, co['id'], d.isoformat())):
@@ -6783,7 +6800,7 @@ def my_classes(student_id, page='courses', zone=None):
         zone = 'online' if mine and all(co['mode'] == ONLINE for co in mine) else 'onsite'
     g.cls_zone = zone
     # 第一次進來還沒選過課：直接帶到選課系統，選一次之後每週自動排進課表（2026-12-16 使用者要求）
-    if (page == 'courses' and l and not mine and any(c['state'] in ('on', 'makeup') for c in cards)
+    if (page == 'courses' and l and not mine and any(c['state'] in ('soon', 'on', 'makeup') for c in cards)
             and not q1('SELECT 1 FROM enrollments WHERE learner_id=?', (l['id'],))):
         return redirect(url_for('cls.pick_courses', student_id=student_id, zone=asked))
     zones = course_zones(l['id']) if l else {}
@@ -6797,6 +6814,7 @@ def my_classes(student_id, page='courses', zone=None):
         co['day'] = days[co['weekday']]
         co['suspended'] = bool(suspended(co['id'], co['day']))
         co['runs'] = runs_on(co, co['day'])
+        co['begin'] = begins_on(l['id'], co['subject_id'], co['day'])
         att = l and q1('SELECT mode FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
                        (l['id'], co['id'], co['day'].isoformat()))
         co['done'] = bool(att)
@@ -7255,7 +7273,7 @@ def register(app, db, deps):
     agreements.register(app)
     import student_numbers      # 業務專區「新增學號」（後台頁面掛在同一個藍圖）
     with Tx() as c:
-        c.executescript(student_numbers.SCHEMA)
+        student_numbers.init_db(c)
     line().register(app)   # LINE 綁定、通知、登入
     app.register_blueprint(bp)
     app.jinja_env.globals['cls_nav_counts'] = nav_counts
