@@ -18,6 +18,7 @@
     .sn-ck label { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; }
     .sn-sub { margin-top: 16px; }
     .sn-sub > summary { cursor: pointer; font-weight: bold; padding: 10px 0; }
+    .sn-sub > summary .tip { font-weight: normal; overflow-wrap: anywhere; }
     .sn-term .sn-lang { grid-column: 1 / -1; font-weight: bold; padding-top: 10px; }
     .sn-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
     .sn-line { font-size: 17px; font-weight: bold; margin: 0 0 12px; overflow-wrap: anywhere; user-select: all; }
@@ -52,14 +53,16 @@
             <div><label class="f" for="sn-b">校區 {{ req() }}</label><select name="branch" id="sn-b" required>{% if not my_branch %}<option value="">請選擇</option>{% endif %}{% for b in branches %}<option value="{{ b.name }}" data-l="{{ letters[b.name] }}" {{ 'selected' if b.name == (k.branch or my_branch) }}>{{ letters[b.name] }}　{{ b.name }}</option>{% endfor %}</select></div>
             <div><label class="f" for="sn-d">日期 {{ req() }}</label><input type="date" name="day" id="sn-d" required value="{{ k.day or today }}"></div>
             <div><label class="f" for="sn-n">學生姓名 {{ req() }}</label><input type="text" name="name" id="sn-n" maxlength="50" required value="{{ k.name }}"></div>
-            {% if not k.agr %}<div><label class="f" for="sn-ph">手機 {{ req() }}</label><input type="text" name="phone" id="sn-ph" maxlength="30" required inputmode="tel" value="{{ x.phone }}"></div>
+            {% if not k.agr %}<div><label class="f" for="sn-ph">手機 {{ req() }}</label><input type="text" name="phone" id="sn-ph" maxlength="30" required inputmode="tel" value="{{ x.phone }}"></div>{% endif %}
+        </div>
+        {% if not k.agr %}<details class="sn-sub"><summary>其他學員資料 <span class="tip" data-filled></span></summary>
+            <div class="grid">
             <div><label class="f" for="sn-em">電子郵件</label><input type="email" name="email" id="sn-em" maxlength="120" value="{{ x.email }}"></div>
             {% for key, label, t in more.person %}{{ one(key, label, t) }}{% endfor %}
-            {{ box(person) }}{% endif %}
-        </div>
+            {{ box(person) }}</div></details>{% endif %}
         {% if not k.agr %}<div class="sn-ck">{{ cks(more.ads[:1]) }}</div>
         <div class="sn-ck"><b data-l="廣告來源：網際網路">如何得知驅勢</b>{{ cks(more.ads[1:]) }}</div>
-        <details class="sn-sub"{% if more.guard|selectattr(0, 'in', mo)|list %} open{% endif %}><summary>法定代理人（未滿 18 歲填寫）</summary>
+        <details class="sn-sub"><summary>法定代理人（未滿 18 歲填寫） <span class="tip" data-filled></span></summary>
             <div class="grid">{% for key, label, t in more.guard %}{{ one(key, label, t) }}{% endfor %}</div></details>{% endif %}
         <h2 class="cx-sec">課程</h2>
         {% if not k.agr %}<div class="grid">
@@ -162,7 +165,18 @@
             b.querySelectorAll('input, select').forEach(function (i) { i.disabled = b.hidden; });
         });
         f.querySelectorAll('.sn-sub').forEach(function (b) { b.hidden = !b.querySelector('[data-l]:not([hidden])'); });
+        filled();
     }
+    // 收合區標題寫出已填的欄位；裡面的格式不對時自動展開，才看得到提示
+    function filled() {
+        f.querySelectorAll('.sn-sub').forEach(function (b) {
+            var t = [].filter.call(b.querySelectorAll('input, select'), function (i) { return !i.disabled && i.value.trim(); })
+                .map(function (i) { return b.querySelector('label[for="' + i.id + '"]').textContent.trim(); });
+            b.querySelector('[data-filled]').textContent = t.length ? '已填：' + t.join('、') : '';
+        });
+    }
+    f.addEventListener('input', filled);
+    f.addEventListener('invalid', function (e) { var b = e.target.closest('.sn-sub'); if (b) b.open = true; }, true);
     if (pl) pl.addEventListener('change', function () { f.querySelectorAll('[name^="end"], [name^="lessons"]').forEach(function (i) { i.value = ''; }); });
     f.addEventListener('change', show); no.addEventListener('input', show); window.addEventListener('pageshow', show); show();
 })();</script>
