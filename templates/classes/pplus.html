@@ -1,0 +1,124 @@
+{% extends 'admin/base.html' %}
+{% from '_row_menu.html' import row_menu with context %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}P+ 紀錄｜業務專區{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+<style>
+.pp-cs { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+.pp-cs legend { font-weight: 700; padding: 0; }
+.pp-cs div { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 4px; }
+.agr-dlg .pp-cs label { display: inline-flex; align-items: center; gap: 6px; margin: 0; min-height: 40px; font-weight: 400; }
+.agr-dlg .pp-cs input[type=checkbox] { display: inline-block; width: 18px; height: 18px; margin: 0; }
+.agr-dlg select { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; }
+.pp-err { color: var(--bad-ink); margin: 8px 0 0; }
+.agr-dlg .pp-sugg { position: static; max-height: 220px; box-shadow: none; }
+.pp-who { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.pp-who[hidden], #pp-re[hidden] { display: none; }
+.pp-who small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.pp-t { font-variant-numeric: tabular-nums; white-space: nowrap; }
+</style>{% endblock %}
+{% block body %}
+{% set ro = staff_readonly() %}
+<div class="cx">
+    <div class="cx-head"><h1>{{ icon('users') }} P+ 紀錄</h1>
+        {% if not ro and branches %}<button type="button" class="cx-btn go" id="pp-new" aria-haspopup="dialog">{{ icon('sparkle') }} 新增紀錄</button>{% endif %}</div>
+
+    {% if not branches %}<div class="cx-empty">您的帳號尚未設定校區，請洽管理者設定。</div>{% else %}
+    {% if not ro %}
+    <dialog class="agr-dlg" id="pp-dlg" aria-labelledby="pp-h"><h2 id="pp-h">新增紀錄</h2>
+        <p class="pp-err" id="pp-err" role="alert" hidden></p>
+        <form method="post" action="{{ url_for('cls.pplus') }}">{{ m.csrf() }}<input type="hidden" name="action" value="add"><input type="hidden" name="id" value="">
+            <input type="hidden" name="learner_id" value="">
+            <div id="pp-find"><label>搜尋學員<input type="search" id="pp-kw" placeholder="姓名、學號、電話" autocomplete="off"></label>
+                <div class="cx-sugg pp-sugg" id="pp-hits" aria-live="polite" hidden></div></div>
+            <div id="pp-who" class="pp-who" hidden><div><b></b><small></small></div><button type="button" class="cx-btn sm" id="pp-re">重新選擇</button></div>
+            <fieldset class="pp-cs"><legend>詢問的課程</legend><div>{% for x in courses %}<label><input type="checkbox" name="courses" value="{{ x }}"> {{ x }}</label>{% endfor %}</div></fieldset>
+            <label>服務專員<input type="text" name="specialist" list="pp-staff" required maxlength="50" autocomplete="off"></label>
+            <div class="agr-dlg-b"><button type="button" class="cx-btn" data-close>取消</button><button class="cx-btn go">儲存</button></div>
+        </form></dialog>
+    <datalist id="pp-staff">{% for x in staff %}<option value="{{ x }}">{% endfor %}</datalist>
+    {% endif %}
+
+    <form class="cx-filter" method="get" id="pp-q">
+        <input type="search" name="q" value="{{ f.q }}" placeholder="姓名、學號、電話" aria-label="關鍵字">
+        <select name="course" aria-label="詢問的課程"><option value="">全部課程</option>{% for x in courses %}<option {{ 'selected' if x == f.course }}>{{ x }}</option>{% endfor %}</select>
+        <select name="specialist" aria-label="服務專員"><option value="">全部專員</option>{% for x in specialists %}<option {{ 'selected' if x == f.specialist }}>{{ x }}</option>{% endfor %}</select>
+        {% if branches|length > 1 %}<select name="branch" aria-label="校區"><option value="">全部校區</option>{% for b in branches %}<option {{ 'selected' if b == f.branch }}>{{ b }}</option>{% endfor %}</select>{% endif %}
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
+    {% if rows %}
+    <div class="cx-card" style="padding:6px 10px"><table class="cx-table cards">
+        <thead><tr><th>姓名</th><th>學號</th><th>電話</th><th>詢問的課程</th><th>服務專員</th><th>校區</th><th>紀錄日期</th><th></th></tr></thead>
+        <tbody>{% for r in rows %}<tr>
+            <td><a class="nm" href="{{ url_for('cls.learner_page', lid=r.learner_id) }}"><b>{{ r.name }}</b></a></td>
+            <td data-label="學號" class="pp-t">{{ r.student_no or '—' }}</td>
+            <td data-label="電話" class="pp-t">{% if r.phone %}<a href="tel:{{ r.phone }}">{{ r.phone }}</a>{% else %}—{% endif %}</td>
+            <td data-label="詢問的課程">{{ r.courses }}</td>
+            <td data-label="服務專員">{{ r.specialist }}</td>
+            <td data-label="校區">{{ r.branch }}</td>
+            <td data-label="紀錄日期" class="pp-t">{{ r.day|replace('-', '/') }}</td>
+            <td>{% if not ro %}<div class="row-act"><button type="button" class="cx-btn sm" data-edit="{{ dict(id=r.id, courses=r.courses, specialist=r.specialist, learner=dict(id=r.learner_id, name=r.name, student_no=r.student_no, phone=r.phone, branch=r.branch))|tojson|forceescape }}">{{ icon('pencil') }} 修改</button>
+                {% call row_menu(r.name) %}<form method="post" action="{{ url_for('cls.pplus') }}">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}"><button class="danger" name="action" value="delete" onclick="return confirm('刪除這筆紀錄？')">{{ icon('x-circle') }} 刪除</button></form>{% endcall %}</div>{% endif %}</td>
+        </tr>{% endfor %}</tbody></table></div>
+    {% if total > limit %}<p class="cx-muted">共 {{ total }} 筆，僅列出最近 {{ limit }} 筆，較早的資料請以搜尋查詢。</p>{% endif %}
+    {% else %}<div class="cx-empty">{{ '沒有符合的紀錄。' if f.values()|select|list else '尚無紀錄。' }}</div>{% endif %}
+    {% endif %}
+</div>
+<script>(function () {
+    document.querySelectorAll('#pp-q select').forEach(function (s) { s.addEventListener('change', function () { this.form.submit(); }); });
+    var dlg = document.getElementById('pp-dlg');
+    if (!dlg) return;
+    var $ = function (id) { return document.getElementById(id); };
+    var fm = dlg.querySelector('form'), err = $('pp-err'), kw = $('pp-kw'), hits = $('pp-hits'), timer, seq = 0;
+    function fail(t) { err.textContent = t || ''; err.hidden = !t; }
+    function info(p) { return [p.student_no, p.phone, p.branch].filter(Boolean).join('・'); }
+    function pick(p) {      // 選好學員：帶入姓名、學號、電話；null＝重新搜尋
+        seq++; clearTimeout(timer);
+        fm.elements.learner_id.value = p ? p.id : '';
+        $('pp-find').hidden = !!p; $('pp-who').hidden = !p; hits.hidden = true; kw.value = '';
+        if (p) { $('pp-who').querySelector('b').textContent = p.name; $('pp-who').querySelector('small').textContent = info(p); }
+    }
+    function note(t) { hits.textContent = ''; var d = document.createElement('div'); d.className = 'none'; d.textContent = t; hits.appendChild(d); hits.hidden = false; }
+    function find() {
+        var n = ++seq, s = kw.value.trim();
+        if (!s) { hits.hidden = true; return; }
+        fetch({{ url_for('cls.pplus_find')|tojson }} + '?q=' + encodeURIComponent(s), {credentials: 'same-origin'}).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (rows) {
+            if (n !== seq) return;
+            if (!rows.length) return note('找不到學員');
+            hits.textContent = '';
+            rows.forEach(function (p) {
+                var b = document.createElement('button'), m = document.createElement('small');
+                b.type = 'button'; b.textContent = p.name + ' '; m.textContent = info(p); b.appendChild(m);
+                b.addEventListener('click', function () { fail(''); pick(p); fm.querySelector('[name=courses]').focus(); });
+                hits.appendChild(b);
+            });
+            hits.hidden = false;
+        }).catch(function () { if (n === seq) note('搜尋失敗，請再試一次'); });
+    }
+    kw.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(find, 250); });
+    kw.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); clearTimeout(timer); find(); } });
+    $('pp-re').addEventListener('click', function () { pick(null); kw.focus(); });
+    function open(v) {      // 新增與修改共用同一個視窗；修改時不能換學員
+        fm.elements.action.value = v.id ? 'edit' : 'add';
+        fm.elements.id.value = v.id || ''; fm.elements.specialist.value = v.specialist || '';
+        pick(v.learner || null); $('pp-re').hidden = !!v.id;
+        var on = (v.courses || '').split('、');
+        fm.querySelectorAll('[name=courses]').forEach(function (x) { x.checked = on.indexOf(x.value) >= 0; });
+        $('pp-h').textContent = v.id ? '修改紀錄' : '新增紀錄';
+        fail(v.err);
+        if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+        (v.learner ? fm.querySelector('[name=courses]') : kw).focus();
+    }
+    $('pp-new').addEventListener('click', function () { open({specialist: {{ my_name|tojson }}}); });
+    document.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { open(JSON.parse(b.dataset.edit)); }); });
+    dlg.querySelector('[data-close]').addEventListener('click', function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
+    fm.addEventListener('submit', function (e) {
+        var c = fm.querySelector('[name=courses]:checked');
+        if (fm.elements.learner_id.value && c) return;
+        e.preventDefault();
+        if (!fm.elements.learner_id.value) { fail('請先搜尋並選擇學員'); kw.focus(); } else { fail('請勾選詢問的課程'); fm.querySelector('[name=courses]').focus(); }
+    });
+    var keep = {{ keep|tojson }};
+    if (keep) open(keep);
+})();</script>
+{% endblock %}
