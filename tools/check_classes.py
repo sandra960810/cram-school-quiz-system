@@ -1902,6 +1902,18 @@ with classes.Tx() as c:
     _ext = c.execute("INSERT INTO extensions (name, first_day, days, at) VALUES ('測試連假', ?, 1, ?)", (sd.isoformat(), classes.now_str())).lastrowid
 check([r for r in classes.owed_sessions() if r['course']['id'] == c_read and r['day'] == sd.isoformat() and r['kind'] == '全校停課' and r['reason'] == '測試連假'],
       '全校停課（國定假日）那天有課的學員也列入停課紀錄')
+# 學生端的下一堂課、課表、雲端補課都要跳過全校停課（2026-12-29：跨年停課期間「下一堂課」仍顯示停課那天）
+_mine = classes.enrolled(_lid0)
+_nx0 = classes.next_class(_lid0, _mine)
+check(_nx0, '有下一堂課可以比對')
+with classes.Tx() as c:
+    _ext2 = c.execute("INSERT INTO extensions (name, first_day, days, at) VALUES ('測試跨年', ?, 1, ?)", (_nx0['day'].isoformat(), classes.now_str())).lastrowid
+_nx1 = classes.next_class(_lid0, _mine)
+check(not _nx1 or _nx1['day'] > _nx0['day'], '下一堂課跳過全校停課的日子')
+check(classes.day_stop(_nx0['id'], _nx0['day'])['reason'] == '測試跨年', '學生端看得到停課原因')
+check(not [x for x in sum(classes.makeup_options(_lid0), []) if x['day'] == _nx0['day']], '全校停課那天不列入雲端補課')
+with classes.Tx() as c:
+    c.execute('DELETE FROM extensions WHERE id=?', (_ext2,))
 with classes.Tx() as c:
     c.execute('DELETE FROM extensions WHERE id=?', (_ext,))
     c.execute('DELETE FROM owed_marks')
