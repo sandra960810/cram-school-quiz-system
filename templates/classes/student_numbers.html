@@ -16,9 +16,19 @@
     .sn-req { color: var(--bad-ink); font-size: 14px; }
     .sn-ck { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; align-items: center; }
     .sn-ck label { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; }
-    .sn-sub { margin-top: 16px; }
+    /* 收合標題橫向排成一列，點開的內容在整列標題下面用整個寬度顯示；同時展開兩組以上時各組前面寫名稱 */
+    .sn-folds { display: flex; flex-wrap: wrap; gap: 0 36px; margin-top: 12px; }
     .sn-sub > summary { cursor: pointer; font-weight: bold; padding: 10px 0; }
-    .sn-sub > summary .tip { font-weight: normal; overflow-wrap: anywhere; }
+    .sn-sub > summary .tip { font-weight: normal; }
+    .sn-sub[open] > summary { color: var(--accent-ink); }
+    .sn-sub[open] { flex: 0 0 100%; }
+    .sn-in { padding-bottom: 14px; }
+    @supports selector(::details-content) {
+        .sn-sub, .sn-sub[open] { display: contents; }
+        .sn-sub::details-content { display: none; }
+        .sn-sub[open]::details-content { display: block; order: 1; flex: 0 0 100%; min-width: 0; }
+        .sn-folds:has(.sn-sub[open]:not([hidden]) ~ .sn-sub[open]:not([hidden])) .sn-in::before { content: attr(data-t); display: block; font-weight: bold; padding-top: 6px; }
+    }
     .sn-term .sn-lang { grid-column: 1 / -1; font-weight: bold; padding-top: 10px; }
     .sn-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
     .sn-line { font-size: 17px; font-weight: bold; margin: 0 0 12px; overflow-wrap: anywhere; user-select: all; }
@@ -55,15 +65,15 @@
             <div><label class="f" for="sn-n">學生姓名 {{ req() }}</label><input type="text" name="name" id="sn-n" maxlength="50" required value="{{ k.name }}"></div>
             {% if not k.agr %}<div><label class="f" for="sn-ph">手機 {{ req() }}</label><input type="text" name="phone" id="sn-ph" maxlength="30" required inputmode="tel" value="{{ x.phone }}"></div>{% endif %}
         </div>
-        {% if not k.agr %}<details class="sn-sub"><summary>其他學員資料 <span class="tip" data-filled></span></summary>
+        {% if not k.agr %}<div class="sn-folds"><details class="sn-sub"><summary>其他學員資料 <span class="tip" data-filled></span></summary><div class="sn-in" data-t="其他學員資料">
             <div class="grid">
             <div><label class="f" for="sn-em">電子郵件</label><input type="email" name="email" id="sn-em" maxlength="120" value="{{ x.email }}"></div>
             {% for key, label, t in more.person %}{{ one(key, label, t) }}{% endfor %}
             {{ box(person) }}</div>
-            <div class="sn-ck"><b data-l="廣告來源：網際網路">如何得知驅勢</b>{{ cks(more.ads[1:]) }}</div></details>
-        <details class="sn-sub"><summary>法定代理人（未滿 18 歲填寫） <span class="tip" data-filled></span></summary>
+            <div class="sn-ck"><b data-l="廣告來源：網際網路">如何得知驅勢</b>{{ cks(more.ads[1:]) }}</div></div></details>
+        <details class="sn-sub"><summary>法定代理人（未滿 18 歲填寫） <span class="tip" data-filled></span></summary><div class="sn-in" data-t="法定代理人（未滿 18 歲填寫）">
             <div class="grid">{% for key, label, t in more.guard %}{{ one(key, label, t) }}{% endfor %}</div>
-            <div class="sn-ck">{{ cks(more.ads[:1]) }}</div></details>{% endif %}
+            <div class="sn-ck">{{ cks(more.ads[:1]) }}</div></div></details></div>{% endif %}
         <h2 class="cx-sec">課程</h2>
         {% if not k.agr %}<div class="grid">
             <div><label class="f" for="sn-pl">班別</label><select name="plan_id" id="sn-pl"><option value="">請選擇</option>{% for g in groups + ['其他'] %}{% set ps = plans|selectattr('grp', 'equalto', g if g != '其他' else '')|list %}{% if ps %}<optgroup label="{{ g }}">{% for p in ps %}<option value="{{ p.id }}"{% if p.id in dual %} data-langs='{{ dual[p.id].keys()|list|tojson }}'{% endif %} data-m="{{ p.months or '' }}"{% if p.id in timed %} data-t{% endif %} {{ 'selected' if pl.plan_id == p.id|string }}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></div></div>
@@ -77,9 +87,9 @@
                 <div class="sn-pay" style="margin:0"><input type="text" name="f:{{ g ~ fee }}" id="f-{{ g ~ fee }}" inputmode="numeric" maxlength="10" placeholder="學費" value="{{ mo[g ~ fee] }}"><input type="text" name="f:{{ g ~ hours }}" maxlength="20" placeholder="時數" aria-label="{{ g }}第 {{ n }} 期時數" value="{{ mo[g ~ hours] }}"></div></div>{% endfor %}</fieldset>{% endfor %}{% endif %}
         {% macro hrs() %}<div><label class="f" for="sn-h">時數／堂數 <span class="tip">LINE 記事本用</span></label><input type="text" name="hours" id="sn-h" maxlength="30" placeholder="189小時" value="{{ k.hours }}"></div>{% endmacro %}
         {% if k.agr %}<div class="grid">{{ hrs() }}</div>{% else %}
-        {% for title, ks in course_groups %}<details class="sn-sub"{% if title == timed_group %} id="sn-timed"{% endif %}><summary>{{ title }} <span class="tip" data-filled></span></summary>
+        <div class="sn-folds">{% for title, ks in course_groups %}<details class="sn-sub"{% if title == timed_group %} id="sn-timed"{% endif %}><summary>{{ title }} <span class="tip" data-filled></span></summary><div class="sn-in" data-t="{{ title }}">
             <div class="grid">{{ box(course|selectattr(0, 'in', ks)|list) }}{% for key, label, t in more.course if key in ks %}{{ one(key, label, t, tip='空白＝班別名稱' if key in ('第四條課程科目內容', '上課科目名稱') else '') }}{% endfor %}{% if loop.last %}{{ hrs() }}{% endif %}</div>
-            <div class="sn-ck">{{ cks(more.course_ck|selectattr(0, 'in', ks)|list) }}</div></details>{% endfor %}{% endif %}
+            <div class="sn-ck">{{ cks(more.course_ck|selectattr(0, 'in', ks)|list) }}</div></div></details>{% endfor %}</div>{% endif %}
         <h2 class="cx-sec">費用</h2>
         <label class="f">實收費用</label>
         <div id="sn-pays" style="max-width:460px">{% set ps = k.pays or [] %}{% for i in range([ps|length, 1]|max) %}{% set p = ps[i] if i < ps|length else {} %}
@@ -166,12 +176,13 @@
         f.querySelectorAll('.sn-sub').forEach(function (b) { b.hidden = !b.querySelector('input:not(:disabled), select:not(:disabled)'); });
         filled();
     }
-    // 收合區標題寫出已填的欄位；裡面的格式不對時自動展開，才看得到提示
+    // 收合區標題寫出已填幾項（滑鼠停留看得到是哪些）；裡面的格式不對時自動展開，才看得到提示
     function filled() {
         f.querySelectorAll('.sn-sub').forEach(function (b) {
             var t = [].filter.call(b.querySelectorAll('input, select'), function (i) { return !i.disabled && (i.type === 'checkbox' ? i.checked : i.value.trim()); })
                 .map(function (i) { return (i.type === 'checkbox' ? i.parentNode : b.querySelector('label[for="' + i.id + '"]').firstChild).textContent.trim(); });
-            b.querySelector('[data-filled]').textContent = t.length ? '已填：' + t.join('、') : '';
+            var tip = b.querySelector('[data-filled]');
+            tip.textContent = t.length ? '已填 ' + t.length + ' 項' : ''; tip.title = t.join('、');
         });
     }
     f.addEventListener('input', filled);
