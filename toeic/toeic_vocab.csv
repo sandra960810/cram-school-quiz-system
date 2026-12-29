@@ -258,7 +258,7 @@ TOEIC,T05 財務與會計,不分級,signature,n.,簽名,,We need your signature 
 TOEIC,T04 行銷與銷售,不分級,worldwide,adv./adj.,全世界（的）,,The company has 50 stores worldwide.,這家公司在全球有五十家門市。
 TOEIC,T06 採購與物流,不分級,carrier,n.,運輸業者；航空公司,,The package was handed to the carrier this morning.,包裹今天早上已交給貨運業者。
 TOEIC,T01 辦公室與行政,不分級,designate,v.,指定,,This area is designated for staff parking.,這一區指定為員工停車區。
-TOEIC,T04 行銷與銷售,不分級,exclusive,adj.,獨家的；專屬的,,Members receive exclusive discounts.,會員享有專屬折扣。
+TOEIC,T04 行銷與銷售,不分級,exclusive,adj.,獨家的；專屬的,,Members receive exclusive discounts on all items.,會員購買所有商品都享有專屬折扣。
 TOEIC,T11 生活與健康,不分級,grocery,n.,食品雜貨,,I need to stop at the grocery store on the way home.,我回家路上要去一趟超市。
 TOEIC,T11 生活與健康,不分級,homework,n.,家庭作業,,My son does his homework after dinner.,我兒子晚飯後寫功課。
 TOEIC,T01 辦公室與行政,不分級,memorandum,n.,備忘錄；（正式）通知,,A memorandum about the new policy was sent to all staff.,一份關於新政策的通知已發給所有員工。
@@ -312,7 +312,7 @@ TOEIC,T07 製造與設施,不分級,inspector,n.,檢查員,,The inspector found 
 TOEIC,T02 人事與職涯,不分級,intern,n.,實習生,,We hire three summer interns every year.,我們每年招募三位暑期實習生。
 TOEIC,T02 人事與職涯,不分級,semester,n.,學期,,The training course starts next semester.,訓練課程下學期開始。
 TOEIC,T08 旅遊與交通,不分級,confirmation,n.,確認,,You will receive a confirmation e-mail shortly.,您很快會收到確認信。
-TOEIC,T03 會議與溝通,不分級,congratulation,n.,祝賀（常用複數 congratulations）,,Congratulations on your promotion!,恭喜你升職！
+TOEIC,T03 會議與溝通,不分級,congratulation,n.,祝賀（常用複數 congratulations）,,Congratulations on your promotion! You earned it.,恭喜升職！這是你應得的。
 TOEIC,T02 人事與職涯,不分級,expertise,n.,專業知識,,We need someone with expertise in marketing.,我們需要具備行銷專業的人。
 TOEIC,T03 會議與溝通,不分級,graph,n.,圖表,,The graph shows sales over the past year.,這張圖表顯示過去一年的銷售狀況。
 TOEIC,T12 通用商務字彙,不分級,taker,n.,拿取者；（test taker）考生,,Test takers must arrive 30 minutes early.,考生必須提早三十分鐘到場。
@@ -439,7 +439,7 @@ TOEIC,T07 製造與設施,不分級,accessible,adj.,可到達的；可使用的,
 TOEIC,T12 通用商務字彙,不分級,afterward,adv.,之後,,We had a meeting and went to lunch afterward.,我們開完會，之後去吃午餐。
 TOEIC,T04 行銷與銷售,不分級,apology,n.,道歉,,Please accept our apology for the error.,對於這個錯誤，請接受我們的致歉。
 TOEIC,T07 製造與設施,不分級,assemble,v.,組裝；集合,,The desks are easy to assemble.,這些書桌很容易組裝。
-TOEIC,T07 製造與設施,不分級,automatic,adj.,自動的,,The doors are automatic.,這些門是自動門。
+TOEIC,T07 製造與設施,不分級,automatic,adj.,自動的,,Stand back. The doors are automatic.,請退後，這是自動門。
 TOEIC,T03 會議與溝通,不分級,boardroom,n.,董事會會議室,,The directors are meeting in the boardroom.,董事們正在董事會議室開會。
 TOEIC,T07 製造與設施,不分級,carpenter,n.,木匠,,The carpenter built shelves for the office.,木匠為辦公室做了層架。
 TOEIC,T09 餐飲與活動,不分級,caterer,n.,外燴業者,,We need to tell the caterer how many guests are coming.,我們得告訴外燴業者會有多少賓客。
@@ -854,7 +854,7 @@ TOEIC,T12 通用商務字彙,不分級,timely,adj.,及時的,,Thank you for your
 TOEIC,T11 生活與健康,不分級,uncomfortable,adj.,不舒服的,,These chairs are uncomfortable to sit on for long.,這些椅子坐久了很不舒服。
 TOEIC,T08 旅遊與交通,不分級,amenity,n.,便利設施,,The hotel's amenities include a pool and a gym.,這家飯店的設施包括泳池和健身房。
 TOEIC,T12 通用商務字彙,不分級,approximate,adj.,大約的,,"The approximate cost is $5,000.",大約費用是五千美元。
-TOEIC,T03 會議與溝通,不分級,await,v.,等待,,We await your reply.,我們靜候您的回覆。
+TOEIC,T03 會議與溝通,不分級,await,v.,等待,,We are awaiting your reply.,我們靜候您的回覆。
 TOEIC,T09 餐飲與活動,不分級,barbecue,n.,烤肉,,The company barbecue will be held by the lake.,公司烤肉活動將在湖邊舉行。
 TOEIC,T02 人事與職涯,不分級,beginner,n.,初學者,,This class is for beginners.,這堂課是給初學者上的。
 TOEIC,T07 製造與設施,不分級,biology,n.,生物學,,She studied biology at university.,她在大學念生物學。
@@ -866,11 +866,11 @@ TOEIC,T09 餐飲與活動,不分級,cooler,n.,保冷箱,,Bring a cooler with dri
 TOEIC,T07 製造與設施,不分級,crane,n.,起重機,,A crane is lifting steel beams.,一台起重機正在吊起鋼樑。
 TOEIC,T04 行銷與銷售,不分級,dealership,n.,經銷商（汽車）,,I bought my car at a local dealership.,我在當地的經銷商買了車。
 TOEIC,T02 人事與職涯,不分級,dependable,adj.,可靠的,,We need a dependable person for this job.,這份工作需要一位可靠的人。
-TOEIC,T10 科技與通訊,不分級,disconnect,v.,切斷；斷線,,The call was disconnected.,電話斷線了。
-TOEIC,T07 製造與設施,不分級,dispose,v.,處理；丟棄（dispose of）,,Dispose of batteries properly.,請妥善處理廢電池。
+TOEIC,T10 科技與通訊,不分級,disconnect,v.,切斷；斷線,,The call was disconnected before I could answer.,我還沒接起來電話就斷了。
+TOEIC,T07 製造與設施,不分級,dispose,v.,處理；丟棄（dispose of）,,Please dispose of your trash before you leave.,離開前請把垃圾丟掉。
 TOEIC,T08 旅遊與交通,不分級,disrupt,v.,擾亂；中斷,,The strike disrupted flights for two days.,罷工讓航班中斷了兩天。
 TOEIC,T02 人事與職涯,不分級,dynamic,adj.,充滿活力的,,We are a young and dynamic company.,我們是一家年輕又有活力的公司。
-TOEIC,T03 會議與溝通,不分級,enthusiastically,adv.,熱情地,,The audience clapped enthusiastically.,觀眾熱烈鼓掌。
+TOEIC,T03 會議與溝通,不分級,enthusiastically,adv.,熱情地,,The staff enthusiastically welcomed the new manager.,員工熱情歡迎新經理。
 TOEIC,T02 人事與職涯,不分級,freelance,adj./v.,自由業的；接案,,She works as a freelance designer.,她是自由接案的設計師。
 TOEIC,T09 餐飲與活動,不分級,grill,v./n.,燒烤；烤架,,The chef grilled the fish with lemon.,主廚用檸檬烤魚。
 TOEIC,T12 通用商務字彙,不分級,habitual,adj.,習慣性的,,He is a habitual late arriver.,他習慣性遲到。
@@ -892,7 +892,7 @@ TOEIC,T06 採購與物流,不分級,unload,v.,卸貨,,Workers are unloading boxe
 TOEIC,T12 通用商務字彙,不分級,unusually,adv.,異常地,,It was unusually busy at the store today.,今天店裡異常忙碌。
 TOEIC,T08 旅遊與交通,不分級,vacate,v.,空出；搬出,,Guests must vacate their rooms by noon.,房客必須在中午前退房。
 TOEIC,T11 生活與健康,不分級,whale,n.,鯨魚,,You can see whales on the boat tour.,搭船遊覽可以看到鯨魚。
-TOEIC,T05 財務與會計,不分級,wisely,adv.,明智地,,Spend your budget wisely.,請明智地運用預算。
+TOEIC,T05 財務與會計,不分級,wisely,adv.,明智地,,Spend your training budget wisely.,請善用你的訓練預算。
 TOEIC,T09 餐飲與活動,不分級,amateur,adj./n.,業餘的；業餘人士,,The photo contest is open to amateur photographers.,這項攝影比賽開放給業餘攝影師參加。
 TOEIC,T08 旅遊與交通,不分級,ambassador,n.,大使,,The ambassador spoke at the trade conference.,大使在貿易會議上致詞。
 TOEIC,T12 通用商務字彙,不分級,anew,adv.,重新,,"After the merger, the team had to start anew.",合併之後，團隊必須重新開始。
@@ -1074,7 +1074,7 @@ TOEIC,T04 行銷與銷售,不分級,necklace,n.,項鍊,,She bought a gold neckla
 TOEIC,T05 財務與會計,不分級,needy,adj.,貧困的,,The donations will go to needy families.,捐款將送給需要幫助的家庭。
 TOEIC,T05 財務與會計,不分級,overpay,v.,多付,,"If you overpay, we will refund the difference.",如果您多付了，我們會退還差額。
 TOEIC,T04 行銷與銷售,不分級,pamphlet,n.,小冊子,,Please take a pamphlet about our services.,請拿一份我們服務的介紹小冊子。
-TOEIC,T05 財務與會計,不分級,partial,adj.,部分的,,We accept partial payments.,我們接受部分付款。
+TOEIC,T05 財務與會計,不分級,partial,adj.,部分的,,We offer a partial refund for late cancellations.,太晚取消只能退部分款項。
 TOEIC,T05 財務與會計,不分級,penalize,v.,處罰,,Late payments will be penalized.,延遲付款將被處罰。
 TOEIC,T07 製造與設施,不分級,pollute,v.,污染,,The factory was fined for polluting the river.,這家工廠因污染河川被罰款。
 TOEIC,T11 生活與健康,不分級,prescribe,v.,開處方,,The doctor prescribed some medicine for my cough.,醫生開了一些咳嗽藥給我。
@@ -1173,11 +1173,11 @@ TOEIC,T11 生活與健康,不分級,plow,v./n.,犁；剷（雪）,,The streets w
 TOEIC,T03 會議與溝通,不分級,query,n.,詢問；疑問,,Please send any queries to our help desk.,如有任何疑問請寄給我們的服務台。
 TOEIC,T08 旅遊與交通,不分級,railway,n.,鐵路,,The railway station is ten minutes away.,火車站在十分鐘路程外。
 TOEIC,T11 生活與健康,不分級,raincoat,n.,雨衣,,Wear a raincoat on the boat tour.,搭船遊覽時請穿雨衣。
-TOEIC,T03 會議與溝通,不分級,reconsider,v.,重新考慮,,Please reconsider our offer.,請重新考慮我們的提議。
+TOEIC,T03 會議與溝通,不分級,reconsider,v.,重新考慮,,The client asked us to reconsider the price.,客戶請我們重新考慮價格。
 TOEIC,T10 科技與通訊,不分級,redesign,v./n.,重新設計,,We are redesigning our website.,我們正在重新設計網站。
 TOEIC,T09 餐飲與活動,不分級,rehearsal,n.,彩排,,The rehearsal starts at five.,彩排五點開始。
 TOEIC,T11 生活與健康,不分級,relaxation,n.,放鬆,,The spa is a place for rest and relaxation.,水療中心是休息放鬆的地方。
-TOEIC,T12 通用商務字彙,不分級,repetition,n.,重複,,Learning words takes repetition.,學單字需要反覆練習。
+TOEIC,T12 通用商務字彙,不分級,repetition,n.,重複,,"To avoid repetition, please check the earlier emails.",為避免重複，請先看之前的郵件。
 TOEIC,T02 人事與職涯,不分級,retreat,n.,靜修；（公司）外地研習營,,The managers went on a weekend retreat.,主管們參加了週末的外地研習營。
 TOEIC,T11 生活與健康,不分級,salon,n.,美髮店,,She has an appointment at the hair salon.,她預約了美髮店。
 TOEIC,T10 科技與通訊,不分級,satellite,n.,衛星,,The event will be shown live by satellite.,活動將透過衛星現場直播。
@@ -1216,7 +1216,7 @@ TOEIC,T11 生活與健康,不分級,complication,n.,併發症；複雜問題,,Th
 TOEIC,T12 通用商務字彙,不分級,considerate,adj.,體貼的,,It was considerate of you to call ahead.,你事先打電話來真是貼心。
 TOEIC,T12 通用商務字彙,不分級,daytime,n.,白天,,The office is open during the daytime only.,辦公室只在白天開放。
 TOEIC,T09 餐飲與活動,不分級,decoration,n.,裝飾品,,We put up decorations for the party.,我們為派對掛上裝飾。
-TOEIC,T07 製造與設施,不分級,discard,v.,丟棄,,Discard any damaged parts.,請丟棄任何損壞的零件。
+TOEIC,T07 製造與設施,不分級,discard,v.,丟棄,,Please discard any food after its use-by date.,過期食品請丟棄。
 TOEIC,T05 財務與會計,不分級,drastically,adv.,大幅地；激烈地,,Prices were cut drastically during the sale.,特賣期間價格大幅調降。
 TOEIC,T10 科技與通訊,不分級,erase,v.,擦掉；清除,,Don't erase the data on this disk.,不要清除這張磁碟的資料。
 TOEIC,T08 旅遊與交通,不分級,explorer,n.,探險家,,The museum has an exhibit on famous explorers.,博物館有一個關於知名探險家的展覽。
@@ -1350,7 +1350,7 @@ TOEIC,T06 採購與物流,不分級,tariff,n.,關稅,,New tariffs have raised th
 TOEIC,T05 財務與會計,不分級,shrink,v.,縮小；減少,,Our market share may shrink next year.,我們的市占率明年可能會縮小。
 TOEIC,T08 旅遊與交通,不分級,foreigner,n.,外國人,,The tour is popular with foreigners.,這個導覽行程很受外國人歡迎。
 TOEIC,T05 財務與會計,不分級,consolidate,v.,合併；鞏固,,We will consolidate the two offices into one.,我們會把兩間辦公室合併成一間。
-TOEIC,T05 財務與會計,不分級,taxable,adj.,應課稅的,,Bonuses are taxable income.,獎金屬於應稅所得。
+TOEIC,T05 財務與會計,不分級,taxable,adj.,應課稅的,,Is my year-end bonus taxable?,我的年終獎金要課稅嗎？
 TOEIC,T12 通用商務字彙,不分級,disadvantage,n.,缺點；不利條件,,The main disadvantage of the plan is its cost.,這個計畫的主要缺點是成本。
 TOEIC,T02 人事與職涯,不分級,subordinate,n./adj.,下屬；次要的,,A good manager listens to subordinates.,好的主管會傾聽下屬的意見。
 TOEIC,T05 財務與會計,不分級,inflow,n.,流入,,The cash inflow from sales improved this quarter.,這一季來自銷售的現金流入有所改善。
@@ -1940,7 +1940,7 @@ TOEIC,T04 行銷與銷售,不分級,predictor,n.,預測指標,,Past sales are a 
 TOEIC,T04 行銷與銷售,不分級,dominance,n.,主導地位,,The company has kept its market dominance for ten years.,這家公司維持市場主導地位已十年。
 TOEIC,T04 行銷與銷售,不分級,segmentation,n.,區隔；分割,,Market segmentation helps us target the right customers.,市場區隔幫助我們鎖定正確的顧客。
 TOEIC,T12 通用商務字彙,不分級,hugely,adv.,極大地,,The event was hugely successful.,這場活動非常成功。
-TOEIC,T12 通用商務字彙,不分級,arbitrary,adj.,任意的；武斷的,,The deadline seems arbitrary.,這個截止日期似乎是隨便訂的。
+TOEIC,T12 通用商務字彙,不分級,arbitrary,adj.,任意的；武斷的,,The new parking rules seem arbitrary to staff.,員工覺得新的停車規定很隨便。
 TOEIC,T12 通用商務字彙,不分級,seemingly,adv.,表面上；看似,,The seemingly simple task took all day.,這個看似簡單的任務花了一整天。
 TOEIC,T06 採購與物流,不分級,wholesaler,n.,批發商,,We buy our fruit from a local wholesaler.,我們向當地批發商購買水果。
 TOEIC,T07 製造與設施,不分級,renewable,adj.,可再生的；可續約的,,The factory runs on renewable energy.,工廠使用再生能源運作。
@@ -2171,7 +2171,7 @@ TOEIC,T03 會議與溝通,不分級,sympathy,n.,同情；同感,,We have sympath
 TOEIC,T05 財務與會計,不分級,forecaster,n.,預測者；氣象預報員,,Forecasters expect the economy to grow slowly.,預測人士預期經濟將緩慢成長。
 TOEIC,T05 財務與會計,不分級,conceal,v.,隱藏,,The company tried to conceal its losses.,公司試圖隱瞞虧損。
 TOEIC,T12 通用商務字彙,不分級,unrelated,adj.,無關的,,The two problems are unrelated.,這兩個問題彼此無關。
-TOEIC,T03 會議與溝通,不分級,clarity,n.,清晰,,The report lacks clarity.,這份報告不夠清楚。
+TOEIC,T03 會議與溝通,不分級,clarity,n.,清晰,,"For clarity, please list the prices in a table.",為了清楚起見，請把價格列成表格。
 TOEIC,T07 製造與設施,不分級,rigorous,adj.,嚴格的；縝密的,,All products go through rigorous testing.,所有產品都經過嚴格測試。
 TOEIC,T05 財務與會計,不分級,flotation,n.,（公司）上市；漂浮,,The flotation of the company raised two million dollars.,公司上市籌得兩百萬美元。
 TOEIC,T12 通用商務字彙,不分級,hitherto,adv.,迄今,,The company has hitherto sold only in Asia.,這家公司迄今只在亞洲銷售。
@@ -2468,7 +2468,7 @@ TOEIC,T03 會議與溝通,不分級,manner,n.,方式；禮貌,,The staff spoke i
 TOEIC,T07 製造與設施,不分級,square,n./adj.,廣場；平方,,The office is two hundred square meters.,辦公室有兩百平方公尺。
 TOEIC,T09 餐飲與活動,不分級,occasion,n.,場合；時機,,The restaurant is perfect for a special occasion.,這家餐廳很適合特殊場合。
 TOEIC,T12 通用商務字彙,不分級,familiar,adj.,熟悉的,,Are you familiar with this software?,你熟悉這套軟體嗎？
-TOEIC,T12 通用商務字彙,不分級,ignore,v.,忽視,,Don't ignore customer complaints.,不要忽視顧客的投訴。
+TOEIC,T12 通用商務字彙,不分級,ignore,v.,忽視,,Never ignore an email from an unhappy customer.,絕不要忽視不滿客戶的來信。
 TOEIC,T07 製造與設施,不分級,destroy,v.,摧毀,,The fire destroyed part of the warehouse.,火災燒毀了部分倉庫。
 TOEIC,T01 辦公室與行政,不分級,affair,n.,事務,,She handles the company's legal affairs.,她負責公司的法律事務。
 TOEIC,T01 辦公室與行政,不分級,civil,adj.,民事的；公民的,,He works as a civil engineer.,他是一位土木工程師。
@@ -2531,7 +2531,7 @@ TOEIC,T08 旅遊與交通,不分級,wake,v.,醒來；叫醒,,Please wake me at s
 TOEIC,T12 通用商務字彙,不分級,necessarily,adv.,必然地,,A higher price does not necessarily mean better quality.,價格較高不一定代表品質較好。
 TOEIC,T12 通用商務字彙,不分級,bright,adj.,明亮的；聰明的,,The new office is bright and spacious.,新辦公室明亮又寬敞。
 TOEIC,T07 製造與設施,不分級,frame,n./v.,框架；框住,,The picture frame on the wall is broken.,牆上的相框破了。
-TOEIC,T12 通用商務字彙,不分級,slowly,adv.,緩慢地,,Sales are growing slowly.,銷售成長緩慢。
+TOEIC,T12 通用商務字彙,不分級,slowly,adv.,緩慢地,,The website is loading very slowly today.,今天網站跑得很慢。
 TOEIC,T05 財務與會計,不分級,bond,n.,債券；聯繫,,The government issued new bonds.,政府發行了新債券。
 TOEIC,T02 人事與職涯,不分級,hire,v.,僱用；租用,,We plan to hire two new engineers.,我們計畫僱用兩名新工程師。
 TOEIC,T07 製造與設施,不分級,hole,n.,洞,,There is a hole in the roof.,屋頂上有一個洞。
@@ -2634,7 +2634,7 @@ TOEIC,T01 辦公室與行政,不分級,sheet,n.,一張；床單,,Please fill in 
 TOEIC,T08 旅遊與交通,不分級,engine,n.,引擎,,The mechanic checked the car engine.,技師檢查了汽車引擎。
 TOEIC,T04 行銷與銷售,不分級,cast,n./v.,演員陣容；投下,,The cast of the ad includes a famous singer.,這支廣告的演員陣容包括一位知名歌手。
 TOEIC,T12 通用商務字彙,不分級,notion,n.,概念；想法,,I have no notion of what the client wants.,我完全不知道客戶要什麼。
-TOEIC,T05 財務與會計,不分級,conservative,adj.,保守的,,The estimate is conservative.,這個估計很保守。
+TOEIC,T05 財務與會計,不分級,conservative,adj.,保守的,,This is a conservative estimate of our costs.,這是我們成本的保守估計。
 TOEIC,T08 旅遊與交通,不分級,journey,n.,旅程,,The journey to the airport takes an hour.,到機場的路程要一小時。
 TOEIC,T03 會議與溝通,不分級,opposition,n.,反對,,There was strong opposition to the plan.,這個計畫遭到強烈反對。
 TOEIC,T11 生活與健康,不分級,relief,n.,寬慰；救濟,,The medicine gives quick relief from pain.,這種藥能快速止痛。
@@ -2683,7 +2683,7 @@ TOEIC,T12 通用商務字彙,不分級,disappear,v.,消失,,The file disappeared
 TOEIC,T03 會議與溝通,不分級,shout,v.,大叫,,Please don't shout in the office.,請不要在辦公室大聲喊叫。
 TOEIC,T07 製造與設施,不分級,yard,n.,院子；碼,,The trucks park in the yard behind the warehouse.,卡車停在倉庫後方的場地。
 TOEIC,T12 通用商務字彙,不分級,constant,adj.,不斷的；固定的,,The machines need constant attention.,這些機器需要持續注意。
-TOEIC,T05 財務與會計,不分級,significantly,adv.,顯著地,,Costs have risen significantly.,成本大幅上升。
+TOEIC,T05 財務與會計,不分級,significantly,adv.,顯著地,,Shipping costs have risen significantly since May.,運費從五月起大幅上漲。
 TOEIC,T08 旅遊與交通,不分級,hill,n.,小山,,The hotel sits on a hill above the town.,飯店坐落在小鎮上方的山丘上。
 TOEIC,T05 財務與會計,不分級,considerable,adj.,相當大的,,The project needs a considerable amount of money.,這個專案需要相當多的資金。
 TOEIC,T07 製造與設施,不分級,instruction,n.,指示；說明,,Read the instructions before using the machine.,使用機器前請閱讀說明書。
@@ -2722,7 +2722,7 @@ TOEIC,T01 辦公室與行政,不分級,ban,v./n.,禁止,,Smoking is banned insid
 TOEIC,T05 財務與會計,不分級,index,n.,指數；索引,,The stock index rose by one percent.,股價指數上漲了百分之一。
 TOEIC,T12 通用商務字彙,不分級,sad,adj.,難過的,,We are sad to see you leave the company.,你要離開公司，我們很難過。
 TOEIC,T12 通用商務字彙,不分級,frequently,adv.,經常,,This question is frequently asked by customers.,這個問題是顧客經常問的。
-TOEIC,T01 辦公室與行政,不分級,circle,n./v.,圓圈；圈出,,Circle the correct answer.,圈出正確答案。
+TOEIC,T01 辦公室與行政,不分級,circle,n./v.,圓圈；圈出,,Please circle the items you would like to order.,請圈出您想訂購的品項。
 TOEIC,T03 會議與溝通,不分級,helpful,adj.,有幫助的,,Thank you for your helpful advice.,謝謝你有用的建議。
 TOEIC,T10 科技與通訊,不分級,command,n./v.,指令；掌握,,Type the command to restart the computer.,輸入指令重新啟動電腦。
 TOEIC,T04 行銷與銷售,不分級,attractive,adj.,吸引人的,,The company offers an attractive salary.,公司提供誘人的薪資。
@@ -2797,7 +2797,7 @@ TOEIC,T03 會議與溝通,不分級,urge,v.,敦促,,We urge all staff to attend 
 TOEIC,T02 人事與職涯,不分級,appoint,v.,任命,,The board appointed a new director.,董事會任命了新的主管。
 TOEIC,T09 餐飲與活動,不分級,milk,n.,牛奶,,Would you like milk in your coffee?,你的咖啡要加牛奶嗎？
 TOEIC,T02 人事與職涯,不分級,talent,n.,才能；人才,,The company is looking for young talent.,公司正在尋找年輕人才。
-TOEIC,T09 餐飲與活動,不分級,smell,n./v.,氣味；聞,,The bakery smells wonderful.,這家麵包店聞起來好香。
+TOEIC,T09 餐飲與活動,不分級,smell,n./v.,氣味；聞,,What smells so good in the kitchen?,廚房裡什麼東西這麼香？
 TOEIC,T01 辦公室與行政,不分級,prior,adj.,先前的,,Prior experience is not required.,不需要相關經驗。
 TOEIC,T12 通用商務字彙,不分級,priority,n.,優先事項,,Customer safety is our top priority.,顧客安全是我們的首要之務。
 TOEIC,T10 科技與通訊,不分級,online,adj./adv.,線上的,,You can book tickets online.,你可以在網路上訂票。
@@ -2819,7 +2819,7 @@ TOEIC,T01 辦公室與行政,不分級,draft,n./v.,草稿；起草,,Please send 
 TOEIC,T05 財務與會計,不分級,slip,v./n.,滑倒；下滑；紙條,,Sales slipped by two percent.,銷售下滑了百分之二。
 TOEIC,T08 旅遊與交通,不分級,accompany,v.,陪同；伴隨,,A guide will accompany the group.,一位導遊會陪同這個團。
 TOEIC,T04 行銷與銷售,不分級,angry,adj.,生氣的,,The angry customer asked for a refund.,生氣的顧客要求退款。
-TOEIC,T01 辦公室與行政,不分級,knock,v./n.,敲,,Please knock before entering.,進入前請先敲門。
+TOEIC,T01 辦公室與行政,不分級,knock,v./n.,敲,,Please knock before you enter the meeting room.,進會議室前請先敲門。
 TOEIC,T07 製造與設施,不分級,seed,n.,種子,,The farm sells seeds to gardeners.,這座農場販售種子給園藝愛好者。
 TOEIC,T02 人事與職涯,不分級,salary,n.,薪水,,The job offers a good salary.,這份工作薪水不錯。
 TOEIC,T04 行銷與銷售,不分級,illustrate,v.,說明；畫插圖,,This chart illustrates our growth.,這張圖表說明了我們的成長。
@@ -2828,7 +2828,7 @@ TOEIC,T09 餐飲與活動,不分級,breakfast,n.,早餐,,Breakfast is served fro
 TOEIC,T02 人事與職涯,不分級,temporary,adj.,暫時的,,She has a temporary job for the summer.,她在暑假有一份臨時工作。
 TOEIC,T08 旅遊與交通,不分級,lake,n.,湖,,The resort is next to a lake.,度假村在湖邊。
 TOEIC,T02 人事與職涯,不分級,qualify,v.,具有資格,,You need a degree to qualify for the job.,要有學位才符合這份工作的資格。
-TOEIC,T04 行銷與銷售,不分級,competitive,adj.,有競爭力的,,We offer competitive prices.,我們提供具競爭力的價格。
+TOEIC,T04 行銷與銷售,不分級,competitive,adj.,有競爭力的,,We offer competitive pay and good benefits.,我們提供有競爭力的薪資和良好福利。
 TOEIC,T03 會議與溝通,不分級,truly,adv.,真正地,,We are truly sorry for the mistake.,我們對這個錯誤深感抱歉。
 TOEIC,T03 會議與溝通,不分級,hi,int.,嗨,,"Hi, this is Lisa from the sales team.",嗨，我是業務團隊的 Lisa。
 TOEIC,T07 製造與設施,不分級,yellow,adj.,黃色的,,Stay behind the yellow line.,請站在黃線後方。
@@ -2880,7 +2880,7 @@ TOEIC,T12 通用商務字彙,不分級,unusual,adj.,不尋常的,,It is unusual 
 TOEIC,T03 會議與溝通,不分級,defend,v.,捍衛；辯護,,The manager defended her decision.,經理為自己的決定辯護。
 TOEIC,T09 餐飲與活動,不分級,classic,adj./n.,經典的,,The restaurant serves classic French food.,這家餐廳供應經典法式料理。
 TOEIC,T03 會議與溝通,不分級,interaction,n.,互動,,Good interaction with customers is important.,和顧客良好的互動很重要。
-TOEIC,T07 製造與設施,不分級,repair,v./n.,修理,,The machine needs repair.,這台機器需要修理。
+TOEIC,T07 製造與設施,不分級,repair,v./n.,修理,,How long will it take to repair my laptop?,修我的筆電要多久？
 TOEIC,T05 財務與會計,不分級,collapse,v./n.,倒塌；崩潰,,The company collapsed after losing its main client.,公司在失去主要客戶後倒閉。
 TOEIC,T05 財務與會計,不分級,borrow,v.,借入,,The company borrowed money to build a factory.,公司借錢蓋工廠。
 TOEIC,T12 通用商務字彙,不分級,fundamental,adj.,基本的,,There is a fundamental problem with the plan.,這個計畫有根本性的問題。
@@ -3063,7 +3063,7 @@ TOEIC,T02 人事與職涯,不分級,profile,n.,簡介；輪廓,,Please update yo
 TOEIC,T03 會議與溝通,不分級,mood,n.,心情,,The good news put everyone in a good mood.,好消息讓大家心情很好。
 TOEIC,T04 行銷與銷售,不分級,episode,n.,一集；事件,,Our ad will run during the new episode.,我們的廣告會在新一集播出時播放。
 TOEIC,T07 製造與設施,不分級,crack,n./v.,裂縫；破解,,There is a crack in the window.,窗戶上有一道裂縫。
-TOEIC,T12 通用商務字彙,不分級,numerous,adj.,許多的,,We received numerous complaints.,我們收到許多投訴。
+TOEIC,T12 通用商務字彙,不分級,numerous,adj.,許多的,,We received numerous complaints about the delay.,關於延誤，我們收到許多投訴。
 TOEIC,T01 辦公室與行政,不分級,submit,v.,提交,,Please submit your report by Friday.,請在週五前提交報告。
 TOEIC,T11 生活與健康,不分級,symptom,n.,症狀,,A cough is a common symptom of a cold.,咳嗽是感冒的常見症狀。
 TOEIC,T12 通用商務字彙,不分級,virtually,adv.,幾乎,,The two products are virtually the same.,這兩項產品幾乎一樣。
@@ -3081,7 +3081,7 @@ TOEIC,T08 旅遊與交通,不分級,wet,adj.,濕的,,"The floor is wet, so pleas
 TOEIC,T12 通用商務字彙,不分級,secondary,adj.,次要的；中等的,,Price is a secondary concern for our customers.,對我們的顧客來說價格是次要考量。
 TOEIC,T02 人事與職涯,不分級,welfare,n.,福利,,The company cares about staff welfare.,公司關心員工福利。
 TOEIC,T02 人事與職涯,不分級,recruit,v./n.,招募；新成員,,We plan to recruit ten new staff.,我們計畫招募十名新員工。
-TOEIC,T05 財務與會計,不分級,exclude,v.,排除,,The price excludes tax.,價格不含稅。
+TOEIC,T05 財務與會計,不分級,exclude,v.,排除,,The price excludes tax and delivery.,價格不含稅與運費。
 TOEIC,T12 通用商務字彙,不分級,string,n.,一串；繩子,,The company has had a string of successes.,公司接連取得成功。
 TOEIC,T10 科技與通訊,不分級,cloud,n.,雲；雲端,,All files are stored in the cloud.,所有檔案都存在雲端。
 TOEIC,T04 行銷與銷售,不分級,persuade,v.,說服,,We persuaded the client to sign.,我們說服客戶簽約。
@@ -3174,18 +3174,18 @@ TOEIC,T08 旅遊與交通,不分級,trap,n./v.,陷阱；困住,,We were trapped 
 TOEIC,T07 製造與設施,不分級,loose,adj.,鬆的,,One of the screws is loose.,其中一顆螺絲鬆了。
 TOEIC,T01 辦公室與行政,不分級,extension,n.,分機；延期,,Please call me at extension 205.,請撥分機二〇五找我。
 TOEIC,T05 財務與會計,不分級,wealth,n.,財富,,The bank helps clients manage their wealth.,這家銀行協助客戶管理財富。
-TOEIC,T12 通用商務字彙,不分級,gradually,adv.,逐漸地,,Sales are gradually improving.,銷售逐漸改善。
+TOEIC,T12 通用商務字彙,不分級,gradually,adv.,逐漸地,,Business is gradually returning to normal.,生意正逐漸恢復正常。
 TOEIC,T08 旅遊與交通,不分級,tank,n.,油箱；槽,,Please fill the tank before you return the car.,還車前請把油加滿。
 TOEIC,T12 通用商務字彙,不分級,remarkable,adj.,非凡的,,The team made remarkable progress.,團隊有了顯著的進展。
 TOEIC,T10 科技與通訊,不分級,tune,n./v.,曲調；調整,,The engineer will tune the system for better speed.,工程師會調整系統以提升速度。
 TOEIC,T07 製造與設施,不分級,grass,n.,草,,Please keep off the grass.,請勿踐踏草地。
 TOEIC,T09 餐飲與活動,不分級,invitation,n.,邀請,,Thank you for the invitation to your party.,感謝你邀請我參加派對。
 TOEIC,T02 人事與職涯,不分級,transition,n.,轉變；過渡,,The transition to the new system was smooth.,轉換到新系統的過程很順利。
-TOEIC,T12 通用商務字彙,不分級,frighten,v.,使驚嚇,,The news frightened investors.,這則消息讓投資人害怕。
+TOEIC,T12 通用商務字彙,不分級,frighten,v.,使驚嚇,,High prices are frightening customers away.,高價把客人嚇跑了。
 TOEIC,T06 採購與物流,不分級,bid,n./v.,出價；投標,,Three companies made a bid for the contract.,有三家公司投標爭取這份合約。
 TOEIC,T07 製造與設施,不分級,breed,n./v.,品種；飼養,,The farm raises a special breed of cattle.,這座農場飼養特別品種的牛。
 TOEIC,T12 通用商務字彙,不分級,extraordinary,adj.,非凡的；特別的,,The board held an extraordinary meeting.,董事會召開了臨時會議。
-TOEIC,T12 通用商務字彙,不分級,brilliant,adj.,出色的,,That's a brilliant idea!,這是個絕妙的點子！
+TOEIC,T12 通用商務字彙,不分級,brilliant,adj.,出色的,,That's a brilliant idea!,這個主意太棒了！
 TOEIC,T05 財務與會計,不分級,adviser,n.,顧問,,Talk to a financial adviser before investing.,投資前先和理財顧問談談。
 TOEIC,T12 通用商務字彙,不分級,stem,v./n.,源於；莖,,The problem stems from poor planning.,問題源自規劃不當。
 TOEIC,T05 財務與會計,不分級,reverse,v./adj.,反轉；相反的,,The company hopes to reverse the fall in sales.,公司希望扭轉銷售下滑。
@@ -3252,7 +3252,7 @@ TOEIC,T11 生活與健康,不分級,bend,v.,彎曲,,Bend your knees when you lif
 TOEIC,T05 財務與會計,不分級,mature,adj./v.,成熟的；到期,,The bond will mature in five years.,這張債券五年後到期。
 TOEIC,T03 會議與溝通,不分級,briefly,adv.,簡短地,,Let me briefly explain the plan.,讓我簡短說明這個計畫。
 TOEIC,T07 製造與設施,不分級,alarm,n.,警報；鬧鐘,,The fire alarm will be tested at noon.,火災警報將於中午測試。
-TOEIC,T09 餐飲與活動,不分級,disturb,v.,打擾,,Please do not disturb.,請勿打擾。
+TOEIC,T09 餐飲與活動,不分級,disturb,v.,打擾,,"The sign says ""Do Not Disturb.""",牌子上寫著「請勿打擾」。
 TOEIC,T05 財務與會計,不分級,sustain,v.,維持,,We need to sustain our growth.,我們需要維持成長。
 TOEIC,T08 旅遊與交通,不分級,flood,n./v.,洪水；淹沒,,The flood closed several roads.,洪水導致數條道路封閉。
 TOEIC,T12 通用商務字彙,不分級,crazy,adj.,瘋狂的,,It has been a crazy week at work.,這週工作忙得不可開交。
@@ -3288,7 +3288,7 @@ TOEIC,T05 財務與會計,不分級,lend,v.,借出,,The bank will lend us the mo
 TOEIC,T03 會議與溝通,不分級,involvement,n.,參與,,Thank you for your involvement in the project.,感謝你參與這個專案。
 TOEIC,T04 行銷與銷售,不分級,exposure,n.,曝光；接觸,,The event gave our brand a lot of exposure.,這場活動讓我們的品牌大量曝光。
 TOEIC,T12 通用商務字彙,不分級,conventional,adj.,傳統的,,This method is cheaper than conventional ones.,這種方法比傳統方法便宜。
-TOEIC,T10 科技與通訊,不分級,digital,adj.,數位的,,We sell digital cameras.,我們販售數位相機。
+TOEIC,T10 科技與通訊,不分級,digital,adj.,數位的,,Would you like a digital or paper receipt?,您要電子收據還是紙本收據？
 TOEIC,T03 會議與溝通,不分級,translate,v.,翻譯,,Please translate this letter into English.,請把這封信翻成英文。
 TOEIC,T04 行銷與銷售,不分級,edit,v.,編輯,,She will edit the report before it is sent.,報告寄出前她會先編輯。
 TOEIC,T12 通用商務字彙,不分級,formation,n.,形成；成立,,The formation of the new team took a month.,新團隊的組成花了一個月。
@@ -3312,7 +3312,7 @@ TOEIC,T07 製造與設施,不分級,operator,n.,操作員；業者,,The machine 
 TOEIC,T11 生活與健康,不分級,infant,n.,嬰兒,,The airline offers seats for infants.,航空公司提供嬰兒座位。
 TOEIC,T07 製造與設施,不分級,dig,v.,挖,,Workers will dig a hole for the new pipe.,工人會挖洞埋設新管線。
 TOEIC,T10 科技與通訊,不分級,drag,v.,拖,,Drag the file into the folder.,把檔案拖進資料夾。
-TOEIC,T05 財務與會計,不分級,mount,v.,安裝；增加,,Costs continue to mount.,成本持續增加。
+TOEIC,T05 財務與會計,不分級,mount,v.,安裝；增加,,We need help mounting the TV on the wall.,我們需要人幫忙把電視裝到牆上。
 TOEIC,T04 行銷與銷售,不分級,wrap,v.,包裝,,Would you like me to wrap the gift?,需要幫您把禮物包起來嗎？
 TOEIC,T05 財務與會計,不分級,anticipate,v.,預期,,We anticipate a rise in demand.,我們預期需求會增加。
 TOEIC,T06 採購與物流,不分級,dependent,adj.,依賴的,,We are dependent on one supplier.,我們依賴單一供應商。
@@ -3325,7 +3325,7 @@ TOEIC,T12 通用商務字彙,不分級,precisely,adv.,精確地,,The train arriv
 TOEIC,T04 行銷與銷售,不分級,rival,n./adj.,競爭對手,,Our rival opened a store across the street.,我們的競爭對手在對街開了一家店。
 TOEIC,T10 科技與通訊,不分級,detect,v.,偵測,,The system can detect problems early.,系統能及早偵測問題。
 TOEIC,T04 行銷與銷售,不分級,teenager,n.,青少年,,The brand is popular with teenagers.,這個品牌很受青少年歡迎。
-TOEIC,T02 人事與職涯,不分級,admire,v.,欣賞；欽佩,,I admire her leadership.,我欣賞她的領導能力。
+TOEIC,T02 人事與職涯,不分級,admire,v.,欣賞；欽佩,,I admire how she handles difficult clients.,我很佩服她應付難纏客戶的方式。
 TOEIC,T05 財務與會計,不分級,moderate,adj.,適度的；中等的,,The company expects moderate growth.,公司預期溫和成長。
 TOEIC,T11 生活與健康,不分級,surgery,n.,手術,,He is recovering from knee surgery.,他正從膝蓋手術中康復。
 TOEIC,T09 餐飲與活動,不分級,musician,n.,音樂家,,A local musician played at the party.,一位在地音樂家在派對上演奏。
@@ -3354,11 +3354,11 @@ TOEIC,T08 旅遊與交通,不分級,charm,n.,魅力,,The old town has a lot of c
 TOEIC,T04 行銷與銷售,不分級,react,v.,反應,,How did customers react to the price change?,顧客對價格調整有什麼反應？
 TOEIC,T02 人事與職涯,不分級,lecture,n.,講座,,The professor gave a lecture on marketing.,教授做了一場行銷講座。
 TOEIC,T05 財務與會計,不分級,venture,n./v.,事業；冒險,,The two companies started a joint venture.,兩家公司成立了合資企業。
-TOEIC,T05 財務與會計,不分級,compound,n./v.,化合物；使惡化；複利,,Interest is compounded monthly.,利息按月複利計算。
+TOEIC,T05 財務與會計,不分級,compound,n./v.,化合物；使惡化；複利,,The interest on this account is compounded monthly.,這個帳戶的利息按月複利計算。
 TOEIC,T05 財務與會計,不分級,rescue,v./n.,拯救,,The new owner rescued the failing company.,新老闆拯救了這家瀕臨倒閉的公司。
 TOEIC,T07 製造與設施,不分級,mess,n.,混亂；髒亂,,Please clean up the mess in the kitchen.,請清理廚房的髒亂。
 TOEIC,T04 行銷與銷售,不分級,preference,n.,偏好,,Do you have a preference for a window seat?,您偏好靠窗座位嗎？
-TOEIC,T05 財務與會計,不分級,comprehensive,adj.,全面的,,We offer comprehensive insurance.,我們提供全險。
+TOEIC,T05 財務與會計,不分級,comprehensive,adj.,全面的,,We offer comprehensive insurance for all travelers.,我們為所有旅客提供全方位保險。
 TOEIC,T02 人事與職涯,不分級,incentive,n.,誘因；獎勵,,Staff receive an incentive for meeting targets.,員工達成目標可獲得獎勵。
 TOEIC,T11 生活與健康,不分級,league,n.,聯盟,,The company team plays in a local football league.,公司球隊參加當地的足球聯賽。
 TOEIC,T10 科技與通訊,不分級,dialog,n.,對話；對話框,,Click OK in the dialog box.,在對話框中點擊「確定」。
@@ -3405,7 +3405,7 @@ TOEIC,T04 行銷與銷售,不分級,random,adj.,隨機的,,We called a random sa
 TOEIC,T12 通用商務字彙,不分級,successfully,adv.,成功地,,The project was completed successfully.,專案順利完成。
 TOEIC,T04 行銷與銷售,不分級,illustration,n.,插圖；說明,,The book has many color illustrations.,這本書有許多彩色插圖。
 TOEIC,T07 製造與設施,不分級,burst,v./n.,爆裂,,A water pipe burst in the basement.,地下室的水管爆裂了。
-TOEIC,T09 餐飲與活動,不分級,privilege,n.,特權；榮幸,,Members enjoy special privileges.,會員享有特別權益。
+TOEIC,T09 餐飲與活動,不分級,privilege,n.,特權；榮幸,,It's a privilege to work with such a good team.,能和這麼好的團隊共事是我的榮幸。
 TOEIC,T06 採購與物流,不分級,buyer,n.,買家；採購員,,The buyer ordered a thousand units.,買家訂了一千件。
 TOEIC,T03 會議與溝通,不分級,mutual,adj.,相互的,,The agreement is for our mutual benefit.,這份協議對雙方都有利。
 TOEIC,T08 旅遊與交通,不分級,rail,n.,鐵路,,Goods are shipped by rail.,貨物以鐵路運送。
@@ -3474,7 +3474,7 @@ TOEIC,T11 生活與健康,不分級,throat,n.,喉嚨,,I have a sore throat today
 TOEIC,T04 行銷與銷售,不分級,insight,n.,洞察,,The survey gave us insight into customer needs.,這份調查讓我們了解顧客需求。
 TOEIC,T12 通用商務字彙,不分級,tackle,v.,處理,,We need to tackle the problem now.,我們需要現在就處理這個問題。
 TOEIC,T12 通用商務字彙,不分級,forever,adv.,永遠,,Prices will not stay low forever.,價格不會永遠這麼低。
-TOEIC,T05 財務與會計,不分級,exceed,v.,超過,,Sales exceeded our expectations.,銷售超出我們的預期。
+TOEIC,T05 財務與會計,不分級,exceed,v.,超過,,Your bag exceeds the weight limit by two kilos.,您的行李超重兩公斤。
 TOEIC,T05 財務與會計,不分級,expenditure,n.,支出,,We must reduce our expenditure.,我們必須減少支出。
 TOEIC,T12 通用商務字彙,不分級,joy,n.,喜悅,,It is a joy to work with you.,和你共事很愉快。
 TOEIC,T06 採購與物流,不分級,reliable,adj.,可靠的,,We need a reliable supplier.,我們需要一家可靠的供應商。
@@ -3485,10 +3485,10 @@ TOEIC,T09 餐飲與活動,不分級,ceremony,n.,典禮,,The award ceremony will 
 TOEIC,T01 辦公室與行政,不分級,pile,n./v.,一堆,,There is a pile of letters on my desk.,我桌上有一堆信。
 TOEIC,T07 製造與設施,不分級,pig,n.,豬,,The farm raises pigs and chickens.,這座農場養豬和雞。
 TOEIC,T09 餐飲與活動,不分級,mixture,n.,混合物,,The sauce is a mixture of soy and sugar.,這醬汁是醬油和糖的混合。
-TOEIC,T10 科技與通訊,不分級,automatically,adv.,自動地,,The door opens automatically.,門會自動打開。
+TOEIC,T10 科技與通訊,不分級,automatically,adv.,自動地,,The lights turn off automatically.,燈會自動關。
 TOEIC,T02 人事與職涯,不分級,scholar,n.,學者,,The university invited a famous scholar to speak.,大學邀請一位知名學者演講。
 TOEIC,T11 生活與健康,不分級,psychological,adj.,心理的,,Stress can cause psychological problems.,壓力可能造成心理問題。
-TOEIC,T05 財務與會計,不分級,dramatically,adv.,劇烈地,,Prices have risen dramatically.,價格大幅上漲。
+TOEIC,T05 財務與會計,不分級,dramatically,adv.,劇烈地,,Online orders have increased dramatically this year.,今年網路訂單大幅增加。
 TOEIC,T05 財務與會計,不分級,stake,n.,股份；利害關係,,The bank has a stake in the company.,這家銀行持有該公司股份。
 TOEIC,T08 旅遊與交通,不分級,creature,n.,生物,,The aquarium has many sea creatures.,水族館有很多海洋生物。
 TOEIC,T03 會議與溝通,不分級,partnership,n.,合夥關係,,We formed a partnership with a Japanese firm.,我們和一家日本公司建立合作關係。
@@ -3537,9 +3537,9 @@ TOEIC,T12 通用商務字彙,不分級,distinct,adj.,明顯的；不同的,,Ther
 TOEIC,T03 會議與溝通,不分級,humor,n.,幽默,,She has a good sense of humor.,她很有幽默感。
 TOEIC,T12 通用商務字彙,不分級,limitation,n.,限制,,Every system has its limitations.,每個系統都有其限制。
 TOEIC,T05 財務與會計,不分級,indication,n.,跡象,,There is no indication that prices will fall.,沒有跡象顯示價格會下跌。
-TOEIC,T05 財務與會計,不分級,stability,n.,穩定,,Investors want stability.,投資人想要穩定。
+TOEIC,T05 財務與會計,不分級,stability,n.,穩定,,Many workers value job stability over high pay.,許多員工重視工作穩定勝過高薪。
 TOEIC,T12 通用商務字彙,不分級,wise,adj.,明智的,,It would be wise to book early.,提早預訂是明智的。
-TOEIC,T07 製造與設施,不分級,neglect,v./n.,忽略；疏忽,,Don't neglect regular maintenance.,不要忽略定期保養。
+TOEIC,T07 製造與設施,不分級,neglect,v./n.,忽略；疏忽,,Don't neglect regular maintenance of the machine.,別忽略機器的定期保養。
 TOEIC,T03 會議與溝通,不分級,compose,v.,組成；撰寫,,Please compose a reply to the client.,請撰寫一封給客戶的回信。
 TOEIC,T08 旅遊與交通,不分級,shelter,n.,遮蔽處,,We took shelter from the rain.,我們躲雨。
 TOEIC,T12 通用商務字彙,不分級,mere,adj.,僅僅的,,The delay was a mere five minutes.,延誤只有短短五分鐘。
@@ -3600,7 +3600,7 @@ TOEIC,T05 財務與會計,不分級,liability,n.,責任；負債,,The company ha
 TOEIC,T12 通用商務字彙,不分級,surprisingly,adv.,令人驚訝地,,"Surprisingly, sales rose during the storm.",令人意外的是，暴風雨期間銷售反而上升。
 TOEIC,T07 製造與設施,不分級,extract,v./n.,提取；摘錄,,The machine extracts juice from fruit.,這台機器能從水果榨出果汁。
 TOEIC,T01 辦公室與行政,不分級,implementation,n.,實施,,The implementation of the plan starts in May.,計畫將於五月開始實施。
-TOEIC,T02 人事與職涯,不分級,bias,n.,偏見,,Interviewers must avoid bias.,面試官必須避免偏見。
+TOEIC,T02 人事與職涯,不分級,bias,n.,偏見,,We use the same questions to avoid bias.,我們用相同的問題以避免偏見。
 TOEIC,T12 通用商務字彙,不分級,differently,adv.,不同地,,We need to do things differently.,我們需要用不同方式做事。
 TOEIC,T04 行銷與銷售,不分級,catalog,n.,目錄,,Please send me your latest catalog.,請寄給我你們最新的目錄。
 TOEIC,T07 製造與設施,不分級,continuous,adj.,連續的,,The machine runs in continuous operation.,這台機器連續運轉。
@@ -3628,7 +3628,7 @@ TOEIC,T08 旅遊與交通,不分級,castle,n.,城堡,,The tour visits an old cas
 TOEIC,T02 人事與職涯,不分級,veteran,n.,老手,,She is a veteran of the hotel industry.,她是飯店業的老手。
 TOEIC,T12 通用商務字彙,不分級,reflection,n.,反映；反思,,The sales are a reflection of our hard work.,銷售成績反映了我們的努力。
 TOEIC,T11 生活與健康,不分級,nerve,n.,神經；勇氣,,It took nerve to ask for a raise.,開口要求加薪需要勇氣。
-TOEIC,T02 人事與職涯,不分級,determination,n.,決心,,She showed great determination.,她展現了極大的決心。
+TOEIC,T02 人事與職涯,不分級,determination,n.,決心,,Her determination helped her win the contract.,她靠著決心拿下合約。
 TOEIC,T05 財務與會計,不分級,altogether,adv.,總共；完全,,The trip will cost $500 altogether.,這趟旅行總共要五百美元。
 TOEIC,T04 行銷與銷售,不分級,fiction,n.,小說,,The bookstore has a large fiction section.,書店有很大的小說區。
 TOEIC,T07 製造與設施,不分級,carpet,n.,地毯,,The office has a new carpet.,辦公室鋪了新地毯。
@@ -3636,7 +3636,7 @@ TOEIC,T07 製造與設施,不分級,cluster,n.,群集,,There is a cluster of tec
 TOEIC,T03 會議與溝通,不分級,confusion,n.,混亂；困惑,,There was some confusion about the time of the meeting.,大家對會議時間有些混淆。
 TOEIC,T08 旅遊與交通,不分級,hurry,v./n.,匆忙,,We need to hurry to catch the train.,我們得快點趕火車。
 TOEIC,T12 通用商務字彙,不分級,logic,n.,邏輯,,I don't understand the logic of this decision.,我不明白這個決定的邏輯。
-TOEIC,T04 行銷與銷售,不分級,controversial,adj.,有爭議的,,The ad was controversial.,這則廣告具爭議性。
+TOEIC,T04 行銷與銷售,不分級,controversial,adj.,有爭議的,,The company withdrew its controversial ad.,公司撤下了那則有爭議的廣告。
 TOEIC,T07 製造與設施,不分級,raw,adj.,生的；原料的,,The factory buys raw materials from abroad.,工廠向國外購買原料。
 TOEIC,T03 會議與溝通,不分級,grammar,n.,文法,,Please check the grammar in the letter.,請檢查信中的文法。
 TOEIC,T01 辦公室與行政,不分級,revise,v.,修訂,,Please revise the report and send it back.,請修改報告後寄回。
@@ -3648,7 +3648,7 @@ TOEIC,T05 財務與會計,不分級,panic,n./v.,恐慌,,Don't panic if prices fa
 TOEIC,T11 生活與健康,不分級,uncle,n.,叔叔；舅舅,,My uncle owns a restaurant.,我叔叔開了一家餐廳。
 TOEIC,T09 餐飲與活動,不分級,rice,n.,米飯,,The meal comes with rice and soup.,這份餐附飯和湯。
 TOEIC,T08 旅遊與交通,不分級,slope,n.,斜坡,,The ski resort has many slopes.,這座滑雪場有許多滑雪道。
-TOEIC,T02 人事與職涯,不分級,happiness,n.,幸福,,Employee happiness affects productivity.,員工幸福感會影響生產力。
+TOEIC,T02 人事與職涯,不分級,happiness,n.,幸福,,Employee happiness affects customer service.,員工的幸福感會影響客戶服務。
 TOEIC,T04 行銷與銷售,不分級,genuine,adj.,真正的,,All our bags are genuine leather.,我們所有的包包都是真皮。
 TOEIC,T06 採購與物流,不分級,vessel,n.,船；容器,,The vessel will arrive at the port tomorrow.,船隻明天抵達港口。
 TOEIC,T03 會議與溝通,不分級,verb,n.,動詞,,Use strong verbs in your resume.,在履歷中使用有力的動詞。
@@ -3672,11 +3672,11 @@ TOEIC,T07 製造與設施,不分級,filter,n./v.,過濾器；篩選,,Change the 
 TOEIC,T02 人事與職涯,不分級,flexible,adj.,有彈性的,,We offer flexible working hours.,我們提供彈性工時。
 TOEIC,T12 通用商務字彙,不分級,abstract,adj./n.,抽象的；摘要,,The idea is too abstract.,這個想法太抽象了。
 TOEIC,T09 餐飲與活動,不分級,tent,n.,帳篷,,The event will be held in a large tent.,活動將在一個大帳篷內舉行。
-TOEIC,T07 製造與設施,不分級,precise,adj.,精確的,,We need precise measurements.,我們需要精確的尺寸。
+TOEIC,T07 製造與設施,不分級,precise,adj.,精確的,,Please give us the precise size of the window.,請提供窗戶的精確尺寸。
 TOEIC,T08 旅遊與交通,不分級,distant,adj.,遙遠的,,The hotel is not distant from the airport.,飯店離機場不遠。
 TOEIC,T12 通用商務字彙,不分級,stranger,n.,陌生人,,Don't share your password with strangers.,不要把密碼告訴陌生人。
 TOEIC,T08 旅遊與交通,不分級,shade,n.,陰涼處；色調,,Let's sit in the shade.,我們坐在陰涼處吧。
-TOEIC,T07 製造與設施,不分級,grain,n.,穀物,,The company exports grain.,這家公司出口穀物。
+TOEIC,T07 製造與設施,不分級,grain,n.,穀物,,The price of grain has gone up this month.,這個月穀物價格上漲了。
 TOEIC,T08 旅遊與交通,不分級,situate,v.,使位於,,The hotel is situated near the beach.,飯店位於海灘附近。
 TOEIC,T03 會議與溝通,不分級,summarize,v.,總結,,Can you summarize the report for me?,你能幫我總結這份報告嗎？
 TOEIC,T10 科技與通訊,不分級,leap,n./v.,跳躍；躍進,,The new product is a big leap forward.,新產品是一大躍進。
@@ -3713,7 +3713,7 @@ TOEIC,T07 製造與設施,不分級,structural,adj.,結構的,,The building has 
 TOEIC,T12 通用商務字彙,不分級,fool,n./v.,傻瓜；欺騙,,Don't let the low price fool you.,不要被低價騙了。
 TOEIC,T03 會議與溝通,不分級,alongside,prep.,在旁邊；與…一起,,She works alongside the sales team.,她和業務團隊一起工作。
 TOEIC,T02 人事與職涯,不分級,unite,v.,團結,,The project united the two teams.,這個專案讓兩個團隊團結在一起。
-TOEIC,T06 採購與物流,不分級,gently,adv.,輕輕地,,Handle the box gently.,請輕拿輕放箱子。
+TOEIC,T06 採購與物流,不分級,gently,adv.,輕輕地,,Please handle this box gently. It contains glass.,請輕拿這個箱子，裡面是玻璃。
 TOEIC,T10 科技與通訊,不分級,compute,v.,計算,,The software will compute the total for you.,軟體會為你計算總額。
 TOEIC,T09 餐飲與活動,不分級,wipe,v.,擦,,Please wipe the table after you eat.,吃完請擦桌子。
 TOEIC,T12 通用商務字彙,不分級,weird,adj.,奇怪的,,The printer is making a weird noise.,印表機發出奇怪的聲音。
@@ -3735,10 +3735,10 @@ TOEIC,T06 採購與物流,不分級,tender,n./adj.,投標；嫩的,,The city inv
 TOEIC,T07 製造與設施,不分級,density,n.,密度,,The material has a low density.,這種材料密度很低。
 TOEIC,T04 行銷與銷售,不分級,ugly,adj.,醜的,,Customers said the old design was ugly.,顧客說舊設計很醜。
 TOEIC,T02 人事與職涯,不分級,module,n.,模組；單元,,The course has six modules.,這門課有六個單元。
-TOEIC,T03 會議與溝通,不分級,faithfully,adv.,忠實地,,"Yours faithfully, John Smith.",約翰．史密斯 敬上。
+TOEIC,T03 會議與溝通,不分級,faithfully,adv.,忠實地,,"End a formal letter with ""Yours faithfully.""",正式信件結尾可寫「敬上」（Yours faithfully）。
 TOEIC,T08 旅遊與交通,不分級,autumn,n.,秋天,,Hotel prices fall in autumn.,秋天飯店價格下降。
 TOEIC,T11 生活與健康,不分級,cheek,n.,臉頰,,She put cream on her cheeks.,她在臉頰上擦乳霜。
-TOEIC,T01 辦公室與行政,不分級,attachment,n.,附件,,Please open the attachment.,請打開附件。
+TOEIC,T01 辦公室與行政,不分級,attachment,n.,附件,,Please see the attachment for the full schedule.,完整時程請見附件。
 TOEIC,T05 財務與會計,不分級,holder,n.,持有人；容器,,The card holder must sign the receipt.,持卡人必須在收據上簽名。
 TOEIC,T03 會議與溝通,不分級,grin,n./v.,咧嘴笑,,He had a big grin after the meeting.,他開完會後笑得合不攏嘴。
 TOEIC,T03 會議與溝通,不分級,noun,n.,名詞,,A noun is often used as the subject of a sentence.,名詞常當作句子的主詞。
@@ -3773,7 +3773,7 @@ TOEIC,T01 辦公室與行政,不分級,fill,v.,填寫；填滿,,Please fill in t
 TOEIC,T10 科技與通訊,不分級,network,n.,網路；人脈,,The office network is down.,辦公室網路斷線了。
 TOEIC,T07 製造與設施,不分級,operation,n.,營運；手術,,The factory is in operation 24 hours a day.,工廠全天候運作。
 TOEIC,T08 旅遊與交通,不分級,avoid,v.,避免,,Leave early to avoid traffic.,早點出發以避開車潮。
-TOEIC,T08 旅遊與交通,不分級,seat,n.,座位,,Is this seat free?,這個座位有人坐嗎？
+TOEIC,T08 旅遊與交通,不分級,seat,n.,座位,,I'd like to reserve two seats by the window.,我想預訂兩個靠窗的座位。
 TOEIC,T02 人事與職涯,不分級,task,n.,任務,,My first task is to answer emails.,我的第一項任務是回覆電子郵件。
 TOEIC,T02 人事與職涯,不分級,goal,n.,目標,,Our goal is to grow by 10%.,我們的目標是成長一成。
 TOEIC,T02 人事與職涯,不分級,associate,n./v.,同事；聯想,,She is a sales associate at the store.,她是這家店的銷售人員。
@@ -3783,8 +3783,8 @@ TOEIC,T01 辦公室與行政,不分級,refer,v.,參考；提到；轉介,,Please
 TOEIC,T05 財務與會計,不分級,quarter,n.,季度；四分之一,,Sales rose in the third quarter.,第三季銷售上升。
 TOEIC,T04 行銷與銷售,不分級,competition,n.,競爭,,There is strong competition in this market.,這個市場競爭激烈。
 TOEIC,T03 會議與溝通,不分級,propose,v.,提議,,I propose that we meet again next week.,我提議我們下週再開會。
-TOEIC,T02 人事與職涯,不分級,reference,n.,推薦信；參考,,Please provide two references.,請提供兩位推薦人。
-TOEIC,T01 辦公室與行政,不分級,document,n./v.,文件；記錄,,Please sign the document.,請在文件上簽名。
+TOEIC,T02 人事與職涯,不分級,reference,n.,推薦信；參考,,Please provide two references with your application.,應徵時請附上兩位推薦人資料。
+TOEIC,T01 辦公室與行政,不分級,document,n./v.,文件；記錄,,Please sign the document and return it by Friday.,請在文件上簽名，並於週五前交回。
 TOEIC,T02 人事與職涯,不分級,application,n.,申請；應用程式,,Please send your application by May 1.,請在五月一日前寄出申請。
 TOEIC,T05 財務與會計,不分級,bill,n./v.,帳單；開帳單,,"Can I have the bill, please?",請給我帳單。
 TOEIC,T10 科技與通訊,不分級,search,v./n.,搜尋,,Search the website for our latest products.,在網站上搜尋我們的最新產品。
@@ -3825,7 +3825,7 @@ TOEIC,T01 辦公室與行政,不分級,legal,adj.,法律的,,Please ask the lega
 TOEIC,T03 會議與溝通,不分級,proposal,n.,提案,,The client accepted our proposal.,客戶接受了我們的提案。
 TOEIC,T10 科技與通訊,不分級,version,n.,版本,,Please download the latest version of the app.,請下載最新版本的應用程式。
 TOEIC,T04 行銷與銷售,不分級,magazine,n.,雜誌,,Our ad appears in a travel magazine.,我們的廣告刊登在一本旅遊雜誌上。
-TOEIC,T09 餐飲與活動,不分級,welcome,v./adj.,歡迎,,Welcome to our hotel.,歡迎光臨本飯店。
+TOEIC,T09 餐飲與活動,不分級,welcome,v./adj.,歡迎,,Welcome to our hotel. May I see your passport?,歡迎光臨本飯店，可以看一下您的護照嗎？
 TOEIC,T03 會議與溝通,不分級,communication,n.,溝通,,Good communication is important in any team.,良好的溝通對任何團隊都很重要。
 TOEIC,T08 旅遊與交通,不分級,agent,n.,代理人；仲介,,A travel agent booked our flights.,旅行社幫我們訂了機票。
 TOEIC,T09 餐飲與活動,不分級,traditional,adj.,傳統的,,The restaurant serves traditional food.,這家餐廳供應傳統料理。
@@ -3839,11 +3839,11 @@ TOEIC,T03 會議與溝通,不分級,majority,n.,多數,,The majority of staff ag
 TOEIC,T01 辦公室與行政,不分級,request,n./v.,要求；請求,,We received your request for a refund.,我們已收到您的退款申請。
 TOEIC,T05 財務與會計,不分級,exchange,n./v.,交換；兌換,,Where can I exchange money?,我可以在哪裡換錢？
 TOEIC,T05 財務與會計,不分級,budget,n.,預算,,The project is over budget.,這個專案超出預算。
-TOEIC,T02 人事與職涯,不分級,appropriate,adj.,適當的,,Please wear appropriate clothes.,請穿著得體。
+TOEIC,T02 人事與職涯,不分級,appropriate,adj.,適當的,,Please wear appropriate shoes on the factory floor.,在廠區請穿合適的鞋子。
 TOEIC,T08 旅遊與交通,不分級,block,n./v.,街區；阻擋,,The bank is two blocks from here.,銀行離這裡兩個街區。
 TOEIC,T06 採購與物流,不分級,count,v.,計算；有效,,Please count the boxes before signing.,簽收前請清點箱數。
 TOEIC,T04 行銷與銷售,不分級,content,n.,內容,,We create content for social media.,我們為社群媒體製作內容。
-TOEIC,T07 製造與設施,不分級,prevent,v.,防止,,Regular checks prevent accidents.,定期檢查能防止事故。
+TOEIC,T07 製造與設施,不分級,prevent,v.,防止,,Regular checks help prevent accidents at work.,定期檢查有助於防止工安意外。
 TOEIC,T09 餐飲與活動,不分級,invite,v.,邀請,,We invited all our clients to the party.,我們邀請所有客戶參加派對。
 TOEIC,T01 辦公室與行政,不分級,effective,adj.,有效的；生效的,,The new rules are effective from May 1.,新規定自五月一日起生效。
 TOEIC,T01 辦公室與行政,不分級,correct,adj./v.,正確的；改正,,Please correct the mistakes in the report.,請改正報告中的錯誤。
@@ -3852,9 +3852,9 @@ TOEIC,T03 會議與溝通,不分級,telephone,n.,電話,,Please answer the telep
 TOEIC,T01 辦公室與行政,不分級,copy,n./v.,副本；影印,,Please make ten copies of this page.,請把這頁影印十份。
 TOEIC,T01 辦公室與行政,不分級,committee,n.,委員會,,The committee meets every Monday.,委員會每週一開會。
 TOEIC,T03 會議與溝通,不分級,advice,n.,建議,,Thank you for your advice.,謝謝你的建議。
-TOEIC,T03 會議與溝通,不分級,handle,v.,處理,,She handles customer complaints.,她負責處理顧客投訴。
-TOEIC,T11 生活與健康,不分級,stress,n./v.,壓力；強調,,Exercise helps reduce stress.,運動有助於減輕壓力。
-TOEIC,T01 辦公室與行政,不分級,administration,n.,行政,,He works in administration.,他從事行政工作。
+TOEIC,T03 會議與溝通,不分級,handle,v.,處理,,Who handles customer complaints here?,這裡是誰負責處理客訴？
+TOEIC,T11 生活與健康,不分級,stress,n./v.,壓力；強調,,I go running after work to reduce stress.,我下班後去跑步減壓。
+TOEIC,T01 辦公室與行政,不分級,administration,n.,行政,,Please send the form to the administration office.,請把表格送到行政辦公室。
 TOEIC,T03 會議與溝通,不分級,directly,adv.,直接地,,Please contact the manager directly.,請直接聯絡經理。
 TOEIC,T07 製造與設施,不分級,remove,v.,移除,,Please remove your shoes before entering.,進入前請脫鞋。
 TOEIC,T04 行銷與銷售,不分級,conduct,v./n.,進行；行為,,We will conduct a survey next month.,我們下個月將進行調查。
@@ -3867,7 +3867,7 @@ TOEIC,T08 旅遊與交通,不分級,connection,n.,連線；轉機,,I missed my c
 TOEIC,T08 旅遊與交通,不分級,collect,v.,收集；領取,,You can collect your bags at belt 5.,您可以在五號轉盤領取行李。
 TOEIC,T01 辦公室與行政,不分級,inform,v.,通知,,Please inform us of any changes.,如有任何變動請通知我們。
 TOEIC,T04 行銷與銷售,不分級,appeal,v./n.,吸引；呼籲,,The new design appeals to young people.,新設計吸引年輕人。
-TOEIC,T03 會議與溝通,不分級,trust,n./v.,信任,,Customers trust our brand.,顧客信任我們的品牌。
+TOEIC,T03 會議與溝通,不分級,trust,n./v.,信任,,It takes years to earn a customer's trust.,贏得客戶的信任需要好幾年。
 TOEIC,T05 財務與會計,不分級,additional,adj.,額外的,,There is an additional charge for breakfast.,早餐需額外收費。
 TOEIC,T02 人事與職涯,不分級,responsible,adj.,負責的,,Who is responsible for this project?,誰負責這個專案？
 TOEIC,T12 通用商務字彙,不分級,alternative,n./adj.,替代方案,,Do you have an alternative plan?,你有替代方案嗎？
@@ -3883,7 +3883,7 @@ TOEIC,T10 科技與通訊,不分級,user,n.,使用者,,The app has a million use
 TOEIC,T03 會議與溝通,不分級,respond,v.,回應,,We respond to all emails within 24 hours.,我們在二十四小時內回覆所有郵件。
 TOEIC,T09 餐飲與活動,不分級,regular,adj.,定期的；常客的,,She is a regular customer at the cafe.,她是這家咖啡館的常客。
 TOEIC,T04 行銷與銷售,不分級,launch,v./n.,推出,,We will launch the product in June.,我們將在六月推出這項產品。
-TOEIC,T04 行銷與銷售,不分級,consumer,n.,消費者,,Consumers want lower prices.,消費者想要更低的價格。
+TOEIC,T04 行銷與銷售,不分級,consumer,n.,消費者,,Consumers can compare prices online.,消費者可以在網路上比價。
 TOEIC,T03 會議與溝通,不分級,partner,n.,合夥人；夥伴,,He is a partner in a law firm.,他是一家律師事務所的合夥人。
 TOEIC,T05 財務與會計,不分級,institution,n.,機構,,The bank is one of the largest financial institutions in Asia.,這家銀行是亞洲最大的金融機構之一。
 TOEIC,T08 旅遊與交通,不分級,guide,n./v.,導遊；指南,,Our guide showed us around the city.,導遊帶我們參觀市區。
@@ -3893,7 +3893,7 @@ TOEIC,T01 辦公室與行政,不分級,mistake,n.,錯誤,,There is a mistake on 
 TOEIC,T07 製造與設施,不分級,ensure,v.,確保,,Please ensure the door is locked.,請確保門已上鎖。
 TOEIC,T04 行銷與銷售,不分級,satisfy,v.,使滿意,,We aim to satisfy every customer.,我們的目標是讓每位顧客滿意。
 TOEIC,T02 人事與職涯,不分級,expert,n.,專家,,We asked an expert for advice.,我們向專家請教意見。
-TOEIC,T02 人事與職涯,不分級,labor,n.,勞工；勞動,,Labor costs have risen.,人工成本上升了。
+TOEIC,T02 人事與職涯,不分級,labor,n.,勞工；勞動,,Labor costs have risen by five percent.,人工成本上漲了百分之五。
 TOEIC,T12 通用商務字彙,不分級,excellent,adj.,優秀的,,The food at the hotel was excellent.,飯店的餐點非常棒。
 TOEIC,T04 行銷與銷售,不分級,audience,n.,觀眾,,The ad reached a large audience.,廣告觸及廣大觀眾。
 TOEIC,T01 辦公室與行政,不分級,procedure,n.,程序,,Please follow the safety procedure.,請遵循安全程序。
@@ -3964,8 +3964,8 @@ TOEIC,T03 會議與溝通,不分級,contact,v./n.,聯絡,,Please contact us if y
 TOEIC,T08 旅遊與交通,不分級,arrive,v.,抵達,,The train will arrive at noon.,火車將於中午抵達。
 TOEIC,T12 通用商務字彙,不分級,current,adj.,目前的,,What is your current address?,你目前的住址是哪裡？
 TOEIC,T05 財務與會計,不分級,reduce,v.,減少,,We need to reduce costs.,我們需要降低成本。
-TOEIC,T01 辦公室與行政,不分級,check,v./n.,檢查；支票,,Please check your email.,請查看你的電子郵件。
-TOEIC,T01 辦公室與行政,不分級,complete,v./adj.,完成；完整的,,Please complete the form.,請填完這份表格。
+TOEIC,T01 辦公室與行政,不分級,check,v./n.,檢查；支票,,Please check your email for the booking number.,請查看電子郵件中的訂位編號。
+TOEIC,T01 辦公室與行政,不分級,complete,v./adj.,完成；完整的,,Please complete the form and sign at the bottom.,請填完表格並在最下方簽名。
 TOEIC,T05 財務與會計,不分級,limit,n./v.,限制,,There is a limit of two items per customer.,每位顧客限購兩件。
 TOEIC,T05 財務與會計,不分級,total,adj./n.,總計,,The total cost is $500.,總費用是五百美元。
 TOEIC,T05 財務與會計,不分級,demand,n./v.,需求；要求,,Demand for the product is high.,這項產品需求很高。
@@ -3998,7 +3998,7 @@ TOEIC,T03 會議與溝通,不分級,detail,n.,細節,,Please send me more detail
 TOEIC,T02 人事與職涯,不分級,join,v.,加入,,She joined the company last year.,她去年加入公司。
 TOEIC,T02 人事與職涯,不分級,leader,n.,領導者,,He is the leader of the sales team.,他是業務團隊的領導。
 TOEIC,T12 通用商務字彙,不分級,focus,v./n.,專注；重點,,Let's focus on the main problem.,我們專注在主要問題上。
-TOEIC,T04 行銷與銷售,不分級,choice,n.,選擇,,Customers have many choices.,顧客有很多選擇。
+TOEIC,T04 行銷與銷售,不分級,choice,n.,選擇,,Lunch comes with a choice of soup or salad.,午餐可選湯或沙拉。
 TOEIC,T08 旅遊與交通,不分級,pick,v.,挑選；接送,,I will pick you up at the airport.,我會到機場接你。
 TOEIC,T02 人事與職涯,不分級,effort,n.,努力,,Thank you for your effort.,謝謝你的努力。
 TOEIC,T02 人事與職涯,不分級,ability,n.,能力；才能,,She has the ability to learn languages quickly.,她有快速學會語言的能力。
@@ -4016,7 +4016,7 @@ TOEIC,T02 人事與職涯,不分級,dormitory,n.,宿舍,,First-year students liv
 TOEIC,T02 人事與職涯,不分級,dropout,n.,輟學者,,The dropout rate has fallen in recent years.,近年來輟學率已下降。
 TOEIC,T02 人事與職涯,不分級,education,n.,教育,,Education is the key to a better future.,教育是邁向更好未來的關鍵。
 TOEIC,T02 人事與職涯,不分級,elementary,adj.,基本的；初級的；小學的,,The book is for students with an elementary level of English.,這本書是給英文初級程度的學生使用的。
-TOEIC,T02 人事與職涯,不分級,excel,v.,擅長；勝過他人,,She excels at mathematics.,她很擅長數學。
+TOEIC,T02 人事與職涯,不分級,excel,v.,擅長；勝過他人,,She excels at explaining things to customers.,她很擅長向客戶解說。
 TOEIC,T02 人事與職涯,不分級,experience,n.,經驗；經歷,,Work experience helps graduates find jobs.,工作經驗有助畢業生找工作。
 TOEIC,T02 人事與職涯,不分級,fellowship,n.,友誼；團體；研究獎學金,,She won a research fellowship at Oxford.,她獲得了牛津大學的研究獎學金。
 TOEIC,T02 人事與職涯,不分級,field,n.,領域；田野,,She is an expert in the field of medicine.,她是醫學領域的專家。
@@ -4104,7 +4104,7 @@ TOEIC,T04 行銷與銷售,不分級,influencer,n.,網紅；意見領袖,,Influen
 TOEIC,T04 行銷與銷售,不分級,irony,n.,諷刺；反諷；出乎意料的事,,The irony is that he hated the job he became famous for.,諷刺的是，他討厭讓他成名的那份工作。
 TOEIC,T04 行銷與銷售,不分級,literal,adj.,字面上的；逐字的,,The literal meaning of the word is different.,這個字的字面意思不一樣。
 TOEIC,T04 行銷與銷售,不分級,manuscript,n.,手稿；原稿,,The writer sent her manuscript to a publisher.,這位作家把手稿寄給出版社。
-TOEIC,T04 行銷與銷售,不分級,misinformation,n.,錯誤資訊,,Misinformation spreads quickly online.,錯誤資訊在網路上傳播得很快。
+TOEIC,T04 行銷與銷售,不分級,misinformation,n.,錯誤資訊,,Check the source to avoid spreading misinformation.,先查證來源，避免散播錯誤資訊。
 TOEIC,T04 行銷與銷售,不分級,monumental,adj.,巨大的；極重要的；紀念碑的,,Building the tunnel was a monumental task.,建造這條隧道是一項艱鉅的工程。
 TOEIC,T04 行銷與銷售,不分級,motto,n.,座右銘；格言；校訓,,"My motto is ""Never give up.""",我的座右銘是「永不放棄」。
 TOEIC,T04 行銷與銷售,不分級,muse,v./n.,沉思；（n.）繆思；靈感來源,,He mused about his future.,他思索著自己的未來。
@@ -4120,7 +4120,7 @@ TOEIC,T04 行銷與銷售,不分級,report,n.,報告；報導,,"According to the
 TOEIC,T04 行銷與銷售,不分級,rhythm,n.,節奏；韻律；規律,,The music has a strong rhythm.,這首音樂的節奏很強烈。
 TOEIC,T04 行銷與銷售,不分級,satire,n.,諷刺作品；諷刺,,The show is a satire on modern politics.,這個節目諷刺現代政治。
 TOEIC,T04 行銷與銷售,不分級,scandal,n.,醜聞；恥辱；流言,,The politician resigned after a scandal.,這位政治人物因醜聞而辭職。
-TOEIC,T04 行銷與銷售,不分級,sensational,adj.,聳動的；轟動的,,Tabloids publish sensational stories.,小報刊登聳動的故事。
+TOEIC,T04 行銷與銷售,不分級,sensational,adj.,聳動的；轟動的,,Don't trust sensational headlines on social media.,別相信社群媒體上聳動的標題。
 TOEIC,T04 行銷與銷售,不分級,social media,n.,社群媒體,,Teenagers spend hours on social media.,青少年花好幾個小時在社群媒體上。
 TOEIC,T04 行銷與銷售,不分級,speech,n.,演講,,The president gave a speech on education.,總統發表了關於教育的演講。
 TOEIC,T04 行銷與銷售,不分級,style,n./v.,風格；方式；款式；時尚；（v.）設計,,I like her style of writing.,我喜歡她的寫作風格。
@@ -4146,7 +4146,7 @@ TOEIC,T05 財務與會計,不分級,clientele,n.,（總稱）客戶；顧客群,
 TOEIC,T05 財務與會計,不分級,coinage,n.,（總稱）硬幣；貨幣制度；新造的詞,,The museum has a collection of old coinage.,博物館收藏了一批古代錢幣。
 TOEIC,T05 財務與會計,不分級,company,n.,公司；陪伴；同伴；（軍隊）連,,She works for a large company.,她在一家大公司上班。
 TOEIC,T05 財務與會計,不分級,deal,n./v.,交易；協議；大量（a great deal）；（v.）處理（deal with）；經營；發牌,,The two companies made a deal.,這兩家公司達成了一項交易。
-TOEIC,T05 財務與會計,不分級,development,n.,發展,,Tourism supports local development.,觀光業帶動地方發展。
+TOEIC,T05 財務與會計,不分級,development,n.,發展,,Tourism can support the development of small towns.,觀光業能帶動小鎮發展。
 TOEIC,T05 財務與會計,不分級,dime,n.,（美國、加拿大）一角硬幣,,Can you lend me a dime?,你可以借我一角錢嗎？
 TOEIC,T05 財務與會計,不分級,economic,adj.,經濟的,,The country is facing economic difficulties.,這個國家正面臨經濟困難。
 TOEIC,T05 財務與會計,不分級,economics,n.,經濟學；經濟情況,,He has a degree in economics.,他擁有經濟學學位。
@@ -4162,7 +4162,7 @@ TOEIC,T05 財務與會計,不分級,lottery,n.,樂透；彩券；碰運氣的事
 TOEIC,T05 財務與會計,不分級,luxurious,adj.,奢華的；豪華的,,They stayed in a luxurious hotel.,他們住在一家豪華飯店。
 TOEIC,T05 財務與會計,不分級,manage,v.,管理；設法做到,,She manages a team of twenty people.,她管理一個二十人的團隊。
 TOEIC,T05 財務與會計,不分級,market,n.,市場,,The company wants to enter the Asian market.,這家公司想進軍亞洲市場。
-TOEIC,T05 財務與會計,不分級,materialism,n.,物質主義,,Advertising encourages materialism.,廣告助長了物質主義。
+TOEIC,T05 財務與會計,不分級,materialism,n.,物質主義,,Online shopping encourages materialism among teens.,網購助長了青少年的物質主義。
 TOEIC,T05 財務與會計,不分級,mercantile,adj.,商業的；貿易的,,The city grew as a mercantile centre.,這座城市以商業中心的身分發展起來。
 TOEIC,T05 財務與會計,不分級,millionaire,n.,百萬富翁；富豪,,He became a millionaire at the age of 30.,他三十歲就成了百萬富翁。
 TOEIC,T05 財務與會計,不分級,monopolize,v.,壟斷；獨佔,,One company monopolizes the market.,一家公司壟斷了市場。
@@ -4188,7 +4188,7 @@ TOEIC,T07 製造與設施,不分級,fodder,n.,（牲畜的）飼料；素材,,Th
 TOEIC,T07 製造與設施,不分級,hay,n.,乾草,,The horses eat hay in winter.,馬在冬天吃乾草。
 TOEIC,T07 製造與設施,不分級,irrigate,v.,灌溉；沖洗（傷口）,,Farmers irrigate their fields with river water.,農民用河水灌溉田地。
 TOEIC,T07 製造與設施,不分級,irrigation,n.,灌溉,,Irrigation allows crops to grow in dry areas.,灌溉讓作物能在乾燥地區生長。
-TOEIC,T07 製造與設施,不分級,livestock,n.,家畜；牲畜,,The farmers raise livestock.,農民飼養家畜。
+TOEIC,T07 製造與設施,不分級,livestock,n.,家畜；牲畜,,Raising livestock uses a lot of land and water.,飼養牲畜會耗用大量土地和水。
 TOEIC,T07 製造與設施,不分級,lumber,n./v.,木材（美）；（v.）笨重地移動,,The house is built of lumber.,這棟房子是用木材建造的。
 TOEIC,T07 製造與設施,不分級,miller,n.,磨坊主人,,The miller ground the wheat into flour.,磨坊主人把小麥磨成麵粉。
 TOEIC,T07 製造與設施,不分級,orchard,n.,果園,,They grow apples in their orchard.,他們在果園裡種蘋果。
@@ -4209,7 +4209,7 @@ TOEIC,T08 旅遊與交通,不分級,collide,v.,碰撞；衝突,,The two cars col
 TOEIC,T08 旅遊與交通,不分級,collision,n.,碰撞；衝突,,Nobody was hurt in the collision.,這起碰撞事故沒有人受傷。
 TOEIC,T08 旅遊與交通,不分級,crossing,n.,十字路口；穿越處；橫渡,,Cross the road at the pedestrian crossing.,在斑馬線上過馬路。
 TOEIC,T08 旅遊與交通,不分級,crowd,n.,人群,,A large crowd gathered in the square.,一大群人聚集在廣場上。
-TOEIC,T08 旅遊與交通,不分級,cultural exchange,n.,文化交流,,Tourism encourages cultural exchange.,觀光促進文化交流。
+TOEIC,T08 旅遊與交通,不分級,cultural exchange,n.,文化交流,,I joined a cultural exchange program in Japan.,我參加了日本的文化交流計畫。
 TOEIC,T08 旅遊與交通,不分級,customs,n.,海關；關稅,,We went through customs at the airport.,我們在機場通過海關。
 TOEIC,T08 旅遊與交通,不分級,cycling,n.,騎自行車,,The city encourages cycling to work.,這座城市鼓勵騎腳踏車上班。
 TOEIC,T08 旅遊與交通,不分級,detour,n./v.,繞道；（v.）繞道而行,,We made a detour to avoid the traffic.,我們繞道避開車潮。
@@ -4221,7 +4221,7 @@ TOEIC,T08 旅遊與交通,不分級,ecotourism,n.,生態旅遊,,Ecotourism helps
 TOEIC,T08 旅遊與交通,不分級,expedition,n.,探險；遠征；探險隊,,They joined an expedition to the North Pole.,他們參加了北極探險隊。
 TOEIC,T08 旅遊與交通,不分級,gutter,n.,排水溝；簷槽,,Leaves blocked the gutter on the roof.,樹葉堵住了屋頂的簷槽。
 TOEIC,T08 旅遊與交通,不分級,high-rise,adj.,高樓的,,Most people in the city live in high-rise flats.,城市裡大多數人住在高樓公寓。
-TOEIC,T08 旅遊與交通,不分級,hitchhike,v.,搭便車,,They hitchhiked across Europe.,他們搭便車橫越歐洲。
+TOEIC,T08 旅遊與交通,不分級,hitchhike,v.,搭便車,,We hitchhiked to the beach because we missed the bus.,我們錯過公車，就搭便車去海邊。
 TOEIC,T08 旅遊與交通,不分級,housing,n.,住房；住宅,,Affordable housing is in short supply.,平價住宅供不應求。
 TOEIC,T08 旅遊與交通,不分級,jet lag,n.,時差,,I suffered from jet lag after the long flight.,長途飛行後我有時差。
 TOEIC,T08 旅遊與交通,不分級,junction,n.,交叉路口；交會處；接合點,,Turn left at the next junction.,在下一個路口左轉。
@@ -4253,7 +4253,7 @@ TOEIC,T08 旅遊與交通,不分級,planning,n.,規劃,,Good urban planning impr
 TOEIC,T08 旅遊與交通,不分級,porch,n.,門廊；（美）陽台,,They sat on the porch in the evening.,他們傍晚坐在門廊上。
 TOEIC,T08 旅遊與交通,不分級,quay,n.,碼頭,,The boat is waiting at the quay.,船在碼頭等候。
 TOEIC,T08 旅遊與交通,不分級,ranch,n.,大牧場；大農場,,They own a cattle ranch in Texas.,他們在德州擁有一座牧牛場。
-TOEIC,T08 旅遊與交通,不分級,reside,v.,居住；（權力、特質）存在於,,She resides in London.,她住在倫敦。
+TOEIC,T08 旅遊與交通,不分級,reside,v.,居住；（權力、特質）存在於,,How long have you resided at this address?,您在這個地址住了多久？
 TOEIC,T08 旅遊與交通,不分級,roundabout,n./adj.,（英）圓環；旋轉木馬；（adj.）繞道的；拐彎抹角的,,Take the second exit at the roundabout.,在圓環的第二個出口出去。
 TOEIC,T08 旅遊與交通,不分級,scenic,adj.,風景優美的,,We took the scenic route along the coast.,我們走沿海的風景路線。
 TOEIC,T08 旅遊與交通,不分級,seaport,n.,海港；港市,,Keelung is a busy seaport.,基隆是一個繁忙的海港。
@@ -4263,7 +4263,7 @@ TOEIC,T08 旅遊與交通,不分級,skyscraper,n.,摩天大樓,,Taipei 101 was o
 TOEIC,T08 旅遊與交通,不分級,slum,n.,貧民窟,,Millions of people live in city slums.,數百萬人住在城市貧民窟中。
 TOEIC,T08 旅遊與交通,不分級,souvenir,n.,紀念品,,I bought some souvenirs for my family.,我買了一些紀念品給家人。
 TOEIC,T08 旅遊與交通,不分級,speed,n.,速度,,The speed limit in town is 50 km/h.,市區速限是每小時五十公里。
-TOEIC,T08 旅遊與交通,不分級,sprawl,n.,（都市）擴張,,Urban sprawl destroys farmland.,都市擴張破壞了農地。
+TOEIC,T08 旅遊與交通,不分級,sprawl,n.,（都市）擴張,,Better public transport can limit urban sprawl.,改善大眾運輸可以減緩都市擴張。
 TOEIC,T08 旅遊與交通,不分級,staircase,n.,樓梯,,The house has a wide wooden staircase.,這棟房子有一座寬大的木製樓梯。
 TOEIC,T08 旅遊與交通,不分級,steamer,n.,輪船；蒸籠；蒸鍋,,We cooked the dumplings in a steamer.,我們用蒸籠蒸餃子。
 TOEIC,T08 旅遊與交通,不分級,storey,n.,（英）樓層（美式為 story）,,The building has twenty storeys.,這棟大樓有二十層樓。
@@ -4284,7 +4284,7 @@ TOEIC,T09 餐飲與活動,不分級,butcher,n./v.,肉販；屠夫；（v.）屠�
 TOEIC,T09 餐飲與活動,不分級,cafe,n.,咖啡館；小餐館,,Let's meet at the cafe on the corner.,我們在轉角那家咖啡館碰面吧。
 TOEIC,T09 餐飲與活動,不分級,canteen,n.,（學校、工廠的）餐廳；水壺,,The workers eat in the factory canteen.,工人們在工廠餐廳吃飯。
 TOEIC,T09 餐飲與活動,不分級,canvas,n.,帆布；畫布；油畫,,The tent is made of canvas.,這頂帳篷是用帆布做的。
-TOEIC,T09 餐飲與活動,不分級,carrot,n.,紅蘿蔔；誘因,,Rabbits like eating carrots.,兔子喜歡吃紅蘿蔔。
+TOEIC,T09 餐飲與活動,不分級,carrot,n.,紅蘿蔔；誘因,,Add carrots to the soup to make it sweeter.,湯裡加紅蘿蔔會比較甜。
 TOEIC,T09 餐飲與活動,不分級,cartoon,n.,卡通；漫畫,,The children watch cartoons on Saturday mornings.,孩子們星期六早上看卡通。
 TOEIC,T09 餐飲與活動,不分級,cereal,n.,穀類；穀物；麥片,,I eat a bowl of cereal every morning.,我每天早上吃一碗麥片。
 TOEIC,T09 餐飲與活動,不分級,chew,v.,咀嚼,,Chew your food well before you swallow.,吞下去之前要把食物好好咀嚼。
@@ -4312,7 +4312,7 @@ TOEIC,T09 餐飲與活動,不分級,loaf,n.,一條（麵包）,,I bought a loaf 
 TOEIC,T09 餐飲與活動,不分級,lobster,n.,龍蝦,,We had lobster for dinner.,我們晚餐吃了龍蝦。
 TOEIC,T09 餐飲與活動,不分級,magician,n.,魔術師；巫師,,The magician pulled a rabbit out of a hat.,魔術師從帽子裡變出一隻兔子。
 TOEIC,T09 餐飲與活動,不分級,maize,n.,（英）玉米,,Maize is an important crop in Africa.,玉米是非洲重要的農作物。
-TOEIC,T09 餐飲與活動,不分級,malnutrition,n.,營養不良,,Malnutrition affects children's growth.,營養不良影響兒童成長。
+TOEIC,T09 餐飲與活動,不分級,malnutrition,n.,營養不良,,Free school lunches help prevent malnutrition.,免費營養午餐有助於防止營養不良。
 TOEIC,T09 餐飲與活動,不分級,masterpiece,n.,傑作,,The painting is considered a masterpiece.,這幅畫被視為傑作。
 TOEIC,T09 餐飲與活動,不分級,medal,n.,獎牌；勳章,,She won a gold medal at the Olympics.,她在奧運贏得了一面金牌。
 TOEIC,T09 餐飲與活動,不分級,melody,n.,旋律；曲調,,I can't remember the melody of the song.,我想不起這首歌的旋律。
@@ -4349,7 +4349,7 @@ TOEIC,T09 餐飲與活動,不分級,tenor,n./adj.,男高音；要旨；大意,,H
 TOEIC,T09 餐飲與活動,不分級,theatrical,adj.,戲劇的；劇場的；誇張做作的,,The school is putting on a theatrical performance next month.,學校下個月要舉辦一場戲劇表演。
 TOEIC,T09 餐飲與活動,不分級,toast,n./v.,吐司；烤麵包；敬酒；（v.）烤；舉杯祝賀,,Let's drink a toast to the bride and groom.,我們來為新娘和新郎乾杯。
 TOEIC,T09 餐飲與活動,不分級,walnut,n.,核桃；胡桃木,,She put some walnuts in the cake.,她在蛋糕裡放了一些核桃。
-TOEIC,T09 餐飲與活動,不分級,yeast,n.,酵母；酵母菌,,Yeast makes bread rise.,酵母讓麵包發起來。
+TOEIC,T09 餐飲與活動,不分級,yeast,n.,酵母；酵母菌,,"Mix the yeast with warm water, not hot water.",酵母要加溫水攪拌，不能用熱水。
 TOEIC,T09 餐飲與活動,不分級,yolk,n.,蛋黃,,I like eggs with a soft yolk.,我喜歡蛋黃軟嫩的蛋。
 TOEIC,T10 科技與通訊,不分級,acceleration,n.,加速；加速度,,The car has excellent acceleration.,這輛車的加速性能很好。
 TOEIC,T10 科技與通訊,不分級,advanced,adj.,先進的；高級的,,Japan has very advanced technology.,日本擁有非常先進的科技。
@@ -4424,7 +4424,7 @@ TOEIC,T10 科技與通訊,不分級,magnetism,n.,磁性；磁力；魅力,,The e
 TOEIC,T10 科技與通訊,不分級,mechanics,n.,力學；機械學；運作方式,,He is studying the mechanics of flight.,他正在研究飛行的力學原理。
 TOEIC,T10 科技與通訊,不分級,metallic,adj.,金屬的；有金屬光澤的,,The car is painted metallic blue.,這輛車漆成金屬藍色。
 TOEIC,T10 科技與通訊,不分級,modern,adj.,現代的,,Modern technology makes communication easy.,現代科技讓溝通變得容易。
-TOEIC,T10 科技與通訊,不分級,molecular,adj.,分子的,,She studies molecular biology.,她研究分子生物學。
+TOEIC,T10 科技與通訊,不分級,molecular,adj.,分子的,,She got a job at a molecular biology lab.,她在分子生物實驗室找到工作。
 TOEIC,T10 科技與通訊,不分級,molecule,n.,分子,,A water molecule has two hydrogen atoms.,一個水分子有兩個氫原子。
 TOEIC,T10 科技與通訊,不分級,neutron,n.,中子,,A neutron has no electric charge.,中子不帶電荷。
 TOEIC,T10 科技與通訊,不分級,nickel,n.,鎳；（美國、加拿大的）五分錢硬幣,,A nickel is worth five cents.,一枚五分硬幣價值五美分。
@@ -4433,7 +4433,7 @@ TOEIC,T10 科技與通訊,不分級,nylon,n.,尼龍,,The bag is made of nylon.,�
 TOEIC,T10 科技與通訊,不分級,obsolete,adj.,過時的；淘汰的,,Old computers quickly become obsolete.,舊電腦很快就會被淘汰。
 TOEIC,T10 科技與通訊,不分級,optical,adj.,光學的；視力的；視覺的,,The shop sells glasses and other optical goods.,這家店販售眼鏡和其他光學產品。
 TOEIC,T10 科技與通訊,不分級,oxide,n.,氧化物,,Rust is a type of iron oxide.,鐵鏽是一種氧化鐵。
-TOEIC,T10 科技與通訊,不分級,oxygen,n.,氧；氧氣,,Plants produce oxygen.,植物會製造氧氣。
+TOEIC,T10 科技與通訊,不分級,oxygen,n.,氧；氧氣,,The patient needed oxygen on the way to the hospital.,病人在送醫途中需要吸氧氣。
 TOEIC,T10 科技與通訊,不分級,perpendicular,adj./n.,垂直的；（n.）垂直線,,Draw a line perpendicular to the base.,畫一條垂直於底邊的線。
 TOEIC,T10 科技與通訊,不分級,petroleum,n.,石油,,Petroleum is used to make plastic.,石油被用來製造塑膠。
 TOEIC,T10 科技與通訊,不分級,pigment,n.,色素；顏料,,Melanin is the pigment that gives skin its colour.,黑色素是使皮膚有顏色的色素。
@@ -4443,7 +4443,7 @@ TOEIC,T10 科技與通訊,不分級,propeller,n.,螺旋槳；推進器,,The plan
 TOEIC,T10 科技與通訊,不分級,pyramid,n.,金字塔；角錐,,The pyramids in Egypt are thousands of years old.,埃及的金字塔已有數千年的歷史。
 TOEIC,T10 科技與通訊,不分級,quartz,n.,石英,,The watch uses a quartz crystal.,這支手錶使用石英晶體。
 TOEIC,T10 科技與通訊,不分級,radar,n.,雷達,,The ship was detected by radar.,那艘船被雷達偵測到。
-TOEIC,T10 科技與通訊,不分級,radiate,v.,散發；輻射；從中心向外延伸,,The heater radiates warmth.,暖氣散發出暖意。
+TOEIC,T10 科技與通訊,不分級,radiate,v.,散發；輻射；從中心向外延伸,,The pain radiates from my back down to my leg.,疼痛從我的背一路延伸到腿。
 TOEIC,T10 科技與通訊,不分級,radiation,n.,輻射；放射線,,Too much radiation is harmful to the body.,過量的輻射對身體有害。
 TOEIC,T10 科技與通訊,不分級,radius,n.,半徑；範圍,,The circle has a radius of 5 cm.,這個圓的半徑是五公分。
 TOEIC,T10 科技與通訊,不分級,rectangle,n.,長方形；矩形,,Draw a rectangle on the paper.,在紙上畫一個長方形。
@@ -4486,8 +4486,8 @@ TOEIC,T11 生活與健康,不分級,adolescence,n.,青春期,,Adolescence can be
 TOEIC,T11 生活與健康,不分級,adolescent,n./adj.,青少年；（adj.）青春期的,,The book is written for adolescents.,這本書是為青少年寫的。
 TOEIC,T11 生活與健康,不分級,agony,n.,極度痛苦,,He was in agony after breaking his leg.,他摔斷腿後痛苦萬分。
 TOEIC,T11 生活與健康,不分級,ailment,n.,小病；疾病,,Herbal tea is used to treat minor ailments.,花草茶被用來治療小毛病。
-TOEIC,T11 生活與健康,不分級,allergic,adj.,過敏的,,I'm allergic to cats.,我對貓過敏。
-TOEIC,T11 生活與健康,不分級,ambulance,n.,救護車,,Someone call an ambulance!,快叫救護車！
+TOEIC,T11 生活與健康,不分級,allergic,adj.,過敏的,,I'm allergic to seafood. Is there shrimp in this?,我對海鮮過敏，這裡面有蝦子嗎？
+TOEIC,T11 生活與健康,不分級,ambulance,n.,救護車,,Someone call an ambulance! He's not breathing!,誰快叫救護車！他沒有呼吸了！
 TOEIC,T11 生活與健康,不分級,anchor,n./v.,錨；新聞主播；（v.）停泊；固定,,The ship dropped anchor near the island.,船在島嶼附近下錨。
 TOEIC,T11 生活與健康,不分級,ankle,n.,腳踝,,I twisted my ankle playing basketball.,我打籃球時扭傷了腳踝。
 TOEIC,T11 生活與健康,不分級,antibiotic,n./adj.,抗生素；（adj.）抗生的,,The doctor gave me an antibiotic for the infection.,醫生開了抗生素來治療我的感染。
@@ -4530,7 +4530,7 @@ TOEIC,T11 生活與健康,不分級,crawl,v./n.,爬行；緩慢前進,,The baby 
 TOEIC,T11 生活與健康,不分級,cricket,n.,板球；蟋蟀,,Cricket is very popular in India.,板球在印度非常受歡迎。
 TOEIC,T11 生活與健康,不分級,crouch,v./n.,蹲下；蹲伏,,He crouched behind the wall to hide.,他蹲在牆後面躲起來。
 TOEIC,T11 生活與健康,不分級,cupboard,n.,櫥櫃,,The cups are in the cupboard.,杯子在櫥櫃裡。
-TOEIC,T11 生活與健康,不分級,deadly,adj.,致命的；極度的,,This snake is deadly.,這種蛇是致命的。
+TOEIC,T11 生活與健康,不分級,deadly,adj.,致命的；極度的,,Texting while driving can be deadly.,邊開車邊傳訊息可能會致命。
 TOEIC,T11 生活與健康,不分級,deaf,adj.,聾的；不願聽的,,My grandfather is a little deaf.,我爺爺有點重聽。
 TOEIC,T11 生活與健康,不分級,depressed,adj.,沮喪的；憂鬱的；蕭條的,,She felt depressed after losing her job.,她失業後覺得很沮喪。
 TOEIC,T11 生活與健康,不分級,depression,n.,憂鬱症；蕭條,,Depression can affect people of any age.,憂鬱症可能影響任何年齡的人。
@@ -4554,7 +4554,7 @@ TOEIC,T11 生活與健康,不分級,exercise,n.,運動；練習,,Regular exercis
 TOEIC,T11 生活與健康,不分級,exhausted,adj.,筋疲力盡的；耗盡的,,I was exhausted after the long flight.,長途飛行後我筋疲力盡。
 TOEIC,T11 生活與健康,不分級,exhaustion,n.,筋疲力盡；耗盡,,Many workers suffer from exhaustion.,許多工作者身心俱疲。
 TOEIC,T11 生活與健康,不分級,faint,adj./v.,微弱的；模糊的；頭暈的；（v.）昏倒,,She fainted because of the heat.,她因為太熱而昏倒了。
-TOEIC,T11 生活與健康,不分級,fatal,adj.,致命的；災難性的,,The accident was fatal.,這場事故造成了死亡。
+TOEIC,T11 生活與健康,不分級,fatal,adj.,致命的；災難性的,,One second on your phone can cause a fatal accident.,開車滑一秒手機就可能釀成致命車禍。
 TOEIC,T11 生活與健康,不分級,feeble,adj.,虛弱的；無力的；薄弱的,,He made a feeble excuse for being late.,他為遲到找了個站不住腳的藉口。
 TOEIC,T11 生活與健康,不分級,fetch,v.,（去）拿來；接來；賣得（價錢）,,Could you fetch me a glass of water?,可以幫我拿一杯水來嗎？
 TOEIC,T11 生活與健康,不分級,fist,n.,拳頭,,He banged his fist on the table.,他用拳頭重重地敲桌子。
@@ -4594,7 +4594,7 @@ TOEIC,T11 生活與健康,不分級,hug,v./n.,擁抱；緊貼,,She hugged her mo
 TOEIC,T11 生活與健康,不分級,hum,v./n.,哼（歌）；發出嗡嗡聲；（n.）嗡嗡聲,,She hummed a song while she cooked.,她邊煮飯邊哼歌。
 TOEIC,T11 生活與健康,不分級,hush,v./n.,使安靜；（n.）寂靜；（int.）噓,,A hush fell over the crowd.,群眾突然安靜下來。
 TOEIC,T11 生活與健康,不分級,indigestion,n.,消化不良,,Eating too fast can cause indigestion.,吃太快會造成消化不良。
-TOEIC,T11 生活與健康,不分級,infectious,adj.,傳染性的；有感染力的,,Flu is highly infectious.,流感的傳染力很強。
+TOEIC,T11 生活與健康,不分級,infectious,adj.,傳染性的；有感染力的,,Stay home while you're still infectious.,還有傳染力時請待在家。
 TOEIC,T11 生活與健康,不分級,influenza,n.,流行性感冒,,Influenza spreads quickly in winter.,流感在冬天傳播得很快。
 TOEIC,T11 生活與健康,不分級,inject,v.,注射；注入；增添,,The nurse injected the drug into his arm.,護士把藥注射到他的手臂。
 TOEIC,T11 生活與健康,不分級,insomnia,n.,失眠,,Stress is a common cause of insomnia.,壓力是失眠的常見原因。
@@ -4602,7 +4602,7 @@ TOEIC,T11 生活與健康,不分級,instinctive,adj.,本能的；直覺的,,Her 
 TOEIC,T11 生活與健康,不分級,invalid,adj./n.,無效的；（n.）病弱者,,Your ticket is invalid after midnight.,你的票過了午夜就失效。
 TOEIC,T11 生活與健康,不分級,ivory,n./adj.,象牙；象牙色,,The trade in ivory is illegal.,象牙交易是違法的。
 TOEIC,T11 生活與健康,不分級,jar,n./v.,罐子；廣口瓶；（v.）使震動；刺耳,,She keeps cookies in a glass jar.,她把餅乾放在一個玻璃罐裡。
-TOEIC,T11 生活與健康,不分級,jerk,v./n.,猛地一拉；急動；（n.）急拉；混蛋（口語）,,The bus jerked forward.,公車猛地往前一衝。
+TOEIC,T11 生活與健康,不分級,jerk,v./n.,猛地一拉；急動；（n.）急拉；混蛋（口語）,,The bus jerked forward and I dropped my phone.,公車猛然往前衝，我的手機掉了。
 TOEIC,T11 生活與健康,不分級,jewel,n.,寶石；珠寶；珍貴的人或物,,The crown is decorated with jewels.,王冠上鑲滿了寶石。
 TOEIC,T11 生活與健康,不分級,kidney,n.,腎臟,,He needs a kidney transplant.,他需要做腎臟移植。
 TOEIC,T11 生活與健康,不分級,kindle,v.,點燃；激起,,The trip kindled her interest in history.,這趟旅行激發了她對歷史的興趣。
@@ -4623,7 +4623,7 @@ TOEIC,T11 生活與健康,不分級,malady,n.,疾病；弊病,,Poverty is a soci
 TOEIC,T11 生活與健康,不分級,malaise,n.,（社會）萎靡不振；身體不適,,The country is suffering from economic malaise.,這個國家正陷入經濟低迷。
 TOEIC,T11 生活與健康,不分級,mattress,n.,床墊,,A good mattress helps you sleep well.,好的床墊能幫你睡得好。
 TOEIC,T11 生活與健康,不分級,meditate,v.,冥想；沉思；考慮,,She meditates for twenty minutes every morning.,她每天早上冥想二十分鐘。
-TOEIC,T11 生活與健康,不分級,meditation,n.,冥想；沉思,,Meditation can reduce stress.,冥想可以減輕壓力。
+TOEIC,T11 生活與健康,不分級,meditation,n.,冥想；沉思,,Ten minutes of meditation helps me sleep better.,冥想十分鐘讓我睡得更好。
 TOEIC,T11 生活與健康,不分級,melancholy,adj./n.,憂鬱的；悲傷的；（n.）憂鬱,,The song has a melancholy tune.,這首歌的旋律帶著憂傷。
 TOEIC,T11 生活與健康,不分級,mend,v./n.,修補；修理；改善,,Can you mend this shirt for me?,你可以幫我補這件襯衫嗎？
 TOEIC,T11 生活與健康,不分級,mentality,n.,心態；思維方式,,We need to change our mentality about waste.,我們需要改變對浪費的心態。
@@ -4685,7 +4685,7 @@ TOEIC,T11 生活與健康,不分級,scrape,v./n.,刮；擦傷；勉強湊成（s
 TOEIC,T11 生活與健康,不分級,scrub,v./n.,刷洗；擦洗；（n.）灌木叢,,She scrubbed the floor until it was clean.,她把地板刷到乾乾淨淨。
 TOEIC,T11 生活與健康,不分級,seam,n.,接縫；縫口；（煤）層,,The seam of my jacket is torn.,我外套的接縫裂開了。
 TOEIC,T11 生活與健康,不分級,sedentary,adj.,久坐的,,A sedentary lifestyle increases health risks.,久坐的生活方式會增加健康風險。
-TOEIC,T11 生活與健康,不分級,shave,v./n.,刮（鬍子）；剃；（n.）刮鬍子,,He shaves every morning.,他每天早上刮鬍子。
+TOEIC,T11 生活與健康,不分級,shave,v./n.,刮（鬍子）；剃；（n.）刮鬍子,,I cut myself while shaving this morning.,我今天早上刮鬍子時割傷了自己。
 TOEIC,T11 生活與健康,不分級,shiver,v./n.,（因冷或害怕）發抖,,She was shivering with cold.,她冷得直發抖。
 TOEIC,T11 生活與健康,不分級,shove,v./n.,推擠；亂塞；（n.）推,,People were pushing and shoving to get on the train.,人們推擠著要擠上火車。
 TOEIC,T11 生活與健康,不分級,shovel,n./v.,鏟子；（v.）鏟,,He used a shovel to clear the snow.,他用鏟子鏟雪。
@@ -4693,7 +4693,7 @@ TOEIC,T11 生活與健康,不分級,shrug,v./n.,聳肩,,He shrugged and said he 
 TOEIC,T11 生活與健康,不分級,sickness,n.,疾病；噁心,,Many passengers suffered from sea sickness.,許多乘客暈船了。
 TOEIC,T11 生活與健康,不分級,sieve,n./v.,篩子；濾網；（v.）篩,,Pour the soup through a sieve.,用濾網把湯過濾一下。
 TOEIC,T11 生活與健康,不分級,skull,n.,頭骨；頭蓋骨,,The skull protects the brain.,頭骨保護大腦。
-TOEIC,T11 生活與健康,不分級,slam,v./n.,砰地關上；猛力放下；猛烈抨擊,,Don't slam the door!,不要用力甩門！
+TOEIC,T11 生活與健康,不分級,slam,v./n.,砰地關上；猛力放下；猛烈抨擊,,Don't slam the door! The baby is asleep.,別用力甩門！寶寶在睡覺。
 TOEIC,T11 生活與健康,不分級,slap,v./n.,打耳光；拍；（n.）一巴掌；侮辱,,She slapped him across the face.,她打了他一巴掌。
 TOEIC,T11 生活與健康,不分級,slipper,n.,拖鞋；室內鞋,,Please wear slippers in the house.,在家裡請穿拖鞋。
 TOEIC,T11 生活與健康,不分級,snatch,v./n.,搶奪；奪取；抓住（機會）；（n.）片段,,A thief snatched her bag.,一個小偷搶了她的包包。
@@ -4705,7 +4705,7 @@ TOEIC,T11 生活與健康,不分級,sport,n.,運動；體育；運動競賽,,Foo
 TOEIC,T11 生活與健康,不分級,sprain,v./n.,扭傷,,She sprained her ankle playing basketball.,她打籃球時扭傷了腳踝。
 TOEIC,T11 生活與健康,不分級,starvation,n.,飢餓；餓死,,Many people died of starvation during the war.,戰爭期間許多人死於飢餓。
 TOEIC,T11 生活與健康,不分級,starve,v.,（使）挨餓；餓死；渴望（be starved of）,,Millions of people are starving in the region.,該地區有數百萬人在挨餓。
-TOEIC,T11 生活與健康,不分級,stick,n./v.,棍子；枝條；（v.）黏貼；刺入；堅持（stick to）,,Stick to your plan.,堅持你的計畫。
+TOEIC,T11 生活與健康,不分級,stick,n./v.,棍子；枝條；（v.）黏貼；刺入；堅持（stick to）,,"If you want to save money, stick to a budget.",想省錢就要照著預算花。
 TOEIC,T11 生活與健康,不分級,stitch,n./v.,針腳；（傷口的）縫線；（v.）縫,,The doctor put five stitches in the cut.,醫生在傷口縫了五針。
 TOEIC,T11 生活與健康,不分級,stoop,v./n.,彎腰；屈尊；（n.）駝背,,He stooped to pick up the coin.,他彎腰撿起那枚硬幣。
 TOEIC,T11 生活與健康,不分級,strap,n./v.,帶子；皮帶；（v.）用帶子綁住,,The strap of my bag broke.,我包包的背帶斷了。
@@ -4745,7 +4745,7 @@ TOEIC,T11 生活與健康,不分級,wrench,n./v.,扳手；（v.）猛扭；扭�
 TOEIC,T11 生活與健康,不分級,wring,v.,擰；絞；擠出（水）,,Wring the wet towel before you hang it up.,把濕毛巾擰乾再掛起來。
 TOEIC,T11 生活與健康,不分級,wrist,n.,手腕,,She wears a watch on her left wrist.,她左手腕上戴著手錶。
 TOEIC,T11 生活與健康,不分級,yawn,v./n.,打呵欠；（n.）呵欠；無聊的事,,He yawned because he was tired.,他因為累了而打呵欠。
-TOEIC,T12 通用商務字彙,不分級,absolutely,adv.,絕對地；完全地,,You are absolutely right.,你完全正確。
+TOEIC,T12 通用商務字彙,不分級,absolutely,adv.,絕對地；完全地,,Are you absolutely sure about this?,這件事你百分之百確定嗎？
 TOEIC,T12 通用商務字彙,不分級,acquaintance,n.,認識的人；熟人；了解,,"He is not a close friend, just an acquaintance.",他不是好朋友，只是認識的人。
 TOEIC,T12 通用商務字彙,不分級,actually,adv.,實際上；其實,,"I thought he was French, but actually he is Belgian.",我以為他是法國人，但其實他是比利時人。
 TOEIC,T12 通用商務字彙,不分級,addition,n.,增加；附加,,"In addition, the new road will reduce traffic.",此外，新道路會減少交通量。
@@ -4778,9 +4778,9 @@ TOEIC,T12 通用商務字彙,不分級,birth rate,n.,出生率,,Taiwan has one o
 TOEIC,T12 通用商務字彙,不分級,cemetery,n.,墓地；公墓,,Her grandparents are buried in the local cemetery.,她的祖父母葬在當地的公墓。
 TOEIC,T12 通用商務字彙,不分級,civilization,n.,文明,,The Romans built a great civilization.,羅馬人建立了偉大的文明。
 TOEIC,T12 通用商務字彙,不分級,clarification,n.,澄清；說明,,I need some clarification on this point.,這一點我需要一些說明。
-TOEIC,T12 通用商務字彙,不分級,coherence,n.,連貫性；一致性,,Your essay lacks coherence.,你的文章缺乏連貫性。
+TOEIC,T12 通用商務字彙,不分級,coherence,n.,連貫性；一致性,,Linking words can improve the coherence of your essay.,連接詞可以讓文章更連貫。
 TOEIC,T12 通用商務字彙,不分級,coherent,adj.,連貫的；條理清楚的,,She gave a clear and coherent explanation.,她給了一個清楚又有條理的說明。
-TOEIC,T12 通用商務字彙,不分級,cohesion,n.,凝聚力；結合,,The team lacks cohesion.,這支隊伍缺乏凝聚力。
+TOEIC,T12 通用商務字彙,不分級,cohesion,n.,凝聚力；結合,,Playing sports together builds team cohesion.,一起運動能培養團隊凝聚力。
 TOEIC,T12 通用商務字彙,不分級,cohesive,adj.,有凝聚力的；團結的,,They are a very cohesive group.,他們是一個非常團結的團體。
 TOEIC,T12 通用商務字彙,不分級,coincidence,n.,巧合；同時發生,,What a coincidence to see you here!,在這裡遇到你真是太巧了！
 TOEIC,T12 通用商務字彙,不分級,colony,n.,殖民地；（動物）群落,,The island was once a British colony.,這座島曾經是英國的殖民地。
@@ -4882,7 +4882,7 @@ TOEIC,T12 通用商務字彙,不分級,inhabitant,n.,居民；棲息的動物,,"
 TOEIC,T12 通用商務字彙,不分級,insignificant,adj.,微不足道的；無關緊要的,,The difference in price is insignificant.,價格的差異微不足道。
 TOEIC,T12 通用商務字彙,不分級,instance,n.,例子；實例；情況,,There are many instances of animals using tools.,動物使用工具的例子很多。
 TOEIC,T12 通用商務字彙,不分級,introduction,n.,引言；引進,,The introduction should state your opinion.,引言應該寫出你的立場。
-TOEIC,T12 通用商務字彙,不分級,invariably,adv.,總是；一貫地,,He invariably arrives late.,他總是遲到。
+TOEIC,T12 通用商務字彙,不分級,invariably,adv.,總是；一貫地,,The train is invariably late on Monday mornings.,星期一早上火車總是誤點。
 TOEIC,T12 通用商務字彙,不分級,inverse,adj./n.,相反的；反向的；（n.）相反,,There is an inverse relationship between price and demand.,價格與需求呈反比關係。
 TOEIC,T12 通用商務字彙,不分級,irrespective,adj.,不考慮的；不論（irrespective of）,,"Anyone can join, irrespective of age.",不論年齡，任何人都可以參加。
 TOEIC,T12 通用商務字彙,不分級,issue,n./v.,問題；議題；（雜誌）期；（v.）發布；發行,,Climate change is a global issue.,氣候變遷是一個全球性議題。
@@ -4913,12 +4913,12 @@ TOEIC,T12 通用商務字彙,不分級,obviously,adv.,明顯地,,"Obviously, mor
 TOEIC,T12 通用商務字彙,不分級,occur,v.,發生；出現；想到（occur to）,,The accident occurred at midnight.,這起事故發生在午夜。
 TOEIC,T12 通用商務字彙,不分級,offspring,n.,子女；後代；（動物的）幼仔,,Parents want the best for their offspring.,父母都希望給子女最好的。
 TOEIC,T12 通用商務字彙,不分級,onset,n.,開始；（疾病）發作,,The onset of winter brought heavy snow.,冬天一到就下起大雪。
-TOEIC,T12 通用商務字彙,不分級,overestimate,v./n.,高估,,Don't overestimate your ability.,不要高估你的能力。
+TOEIC,T12 通用商務字彙,不分級,overestimate,v./n.,高估,,People often overestimate how much they exercise.,人們常高估自己的運動量。
 TOEIC,T12 通用商務字彙,不分級,overlapping,adj.,重疊的；交疊的,,The roof is made of overlapping tiles.,屋頂是由層層交疊的瓦片構成的。
 TOEIC,T12 通用商務字彙,不分級,paradigm,n.,典範、思維模式,,The discovery caused a paradigm shift in science.,這項發現引起了科學界的典範轉移。
 TOEIC,T12 通用商務字彙,不分級,parenting,n.,育兒；養育,,Parenting styles differ across cultures.,不同文化的育兒方式各不相同。
 TOEIC,T12 通用商務字彙,不分級,particular,adj.,特定的；特別的,,This particular species lives only on the island.,這個特定物種只生活在那座島上。
-TOEIC,T12 通用商務字彙,不分級,patriotic,adj.,愛國的,,They sang patriotic songs.,他們唱著愛國歌曲。
+TOEIC,T12 通用商務字彙,不分級,patriotic,adj.,愛國的,,People feel patriotic when their team wins.,自己國家的隊伍獲勝時，大家會湧起愛國心。
 TOEIC,T12 通用商務字彙,不分級,pattern,n.,模式；圖案,,Scientists studied the migration patterns of birds.,科學家研究鳥類的遷徙模式。
 TOEIC,T12 通用商務字彙,不分級,percentage,n.,百分比,,The percentage of older people is increasing.,老年人口的比例正在增加。
 TOEIC,T12 通用商務字彙,不分級,period,n.,時期；期間；（課堂的）一節；句號；月經,,The museum shows art from the Tang period.,博物館展出唐朝時期的藝術品。
@@ -4964,12 +4964,12 @@ TOEIC,T12 通用商務字彙,不分級,rise,v./n.,上升；起立；增加；（
 TOEIC,T12 通用商務字彙,不分級,sacred,adj.,神聖的；宗教的；受尊崇的,,The river is sacred to Hindus.,這條河對印度教徒來說是神聖的。
 TOEIC,T12 通用商務字彙,不分級,scale,n./v.,規模；比例；刻度；秤；（魚的）鱗；（v.）攀登；調整規模,,The project was carried out on a large scale.,這項計畫的規模很大。
 TOEIC,T12 通用商務字彙,不分級,sector,n.,部門；行業；領域,,He works in the public sector.,他在公部門工作。
-TOEIC,T12 通用商務字彙,不分級,sibling,n.,兄弟姊妹,,She has two siblings.,她有兩個兄弟姊妹。
+TOEIC,T12 通用商務字彙,不分級,sibling,n.,兄弟姊妹,,"Do you have any siblings, or are you an only child?",你有兄弟姊妹，還是獨生子女？
 TOEIC,T12 通用商務字彙,不分級,significant,adj.,顯著的；重要的,,There was a significant increase in sales.,銷售量有顯著的增加。
 TOEIC,T12 通用商務字彙,不分級,similar,adj.,相似的；類似的,,My idea is similar to yours.,我的想法和你的很相似。
 TOEIC,T12 通用商務字彙,不分級,simultaneous,adj.,同時發生的；同步的,,The film has simultaneous release in five countries.,這部電影在五個國家同步上映。
 TOEIC,T12 通用商務字彙,不分級,singular,adj./n.,單數的；非凡的；奇特的；（n.）單數,,"""Child"" is the singular form of ""children"".","""child"" 是 ""children"" 的單數形。"
-TOEIC,T12 通用商務字彙,不分級,skyrocket,v.,（價格）飛漲；猛增,,House prices have skyrocketed.,房價飛漲。
+TOEIC,T12 通用商務字彙,不分級,skyrocket,v.,（價格）飛漲；猛增,,Rents near the university have skyrocketed.,大學附近的房租飆漲。
 TOEIC,T12 通用商務字彙,不分級,slightly,adv.,稍微；有點,,The price is slightly higher than last year.,價格比去年稍微高一些。
 TOEIC,T12 通用商務字彙,不分級,sociable,adj.,好交際的；友善的,,She is a very sociable person.,她是個很善於社交的人。
 TOEIC,T12 通用商務字彙,不分級,social,adj.,社會的；社交的,,Social media has changed how teenagers make friends.,社群媒體改變了青少年交朋友的方式。
@@ -4987,7 +4987,7 @@ TOEIC,T12 通用商務字彙,不分級,suggest,v.,建議；暗示,,The data sugg
 TOEIC,T12 通用商務字彙,不分級,superficial,adj.,表面的；膚淺的,,He has only a superficial knowledge of the subject.,他對這門學科只有膚淺的了解。
 TOEIC,T12 通用商務字彙,不分級,superstition,n.,迷信,,It is a superstition that the number four is unlucky.,數字四不吉利是一種迷信。
 TOEIC,T12 通用商務字彙,不分級,supplementary,adj.,補充的；附加的,,The book comes with supplementary exercises.,這本書附有補充練習。
-TOEIC,T12 通用商務字彙,不分級,suppose,v.,認為；猜想；假設；應該（be supposed to）,,I suppose you're right.,我想你是對的。
+TOEIC,T12 通用商務字彙,不分級,suppose,v.,認為；猜想；假設；應該（be supposed to）,,I suppose we could take a taxi instead.,我想我們也可以改搭計程車。
 TOEIC,T12 通用商務字彙,不分級,surpass,v.,超越；勝過,,The results surpassed our expectations.,結果超出了我們的預期。
 TOEIC,T12 通用商務字彙,不分級,symbolize,v.,象徵；代表,,The colour red symbolizes good luck in Chinese culture.,在華人文化中，紅色象徵好運。
 TOEIC,T12 通用商務字彙,不分級,system,n.,系統；制度；體系,,The country has a good education system.,這個國家有完善的教育制度。
