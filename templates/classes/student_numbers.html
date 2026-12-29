@@ -59,11 +59,11 @@
             <div class="grid">
             <div><label class="f" for="sn-em">電子郵件</label><input type="email" name="email" id="sn-em" maxlength="120" value="{{ x.email }}"></div>
             {% for key, label, t in more.person %}{{ one(key, label, t) }}{% endfor %}
-            {{ box(person) }}</div></details>{% endif %}
-        {% if not k.agr %}<div class="sn-ck">{{ cks(more.ads[:1]) }}</div>
-        <div class="sn-ck"><b data-l="廣告來源：網際網路">如何得知驅勢</b>{{ cks(more.ads[1:]) }}</div>
+            {{ box(person) }}</div>
+            <div class="sn-ck"><b data-l="廣告來源：網際網路">如何得知驅勢</b>{{ cks(more.ads[1:]) }}</div></details>
         <details class="sn-sub"><summary>法定代理人（未滿 18 歲填寫） <span class="tip" data-filled></span></summary>
-            <div class="grid">{% for key, label, t in more.guard %}{{ one(key, label, t) }}{% endfor %}</div></details>{% endif %}
+            <div class="grid">{% for key, label, t in more.guard %}{{ one(key, label, t) }}{% endfor %}</div>
+            <div class="sn-ck">{{ cks(more.ads[:1]) }}</div></details>{% endif %}
         <h2 class="cx-sec">課程</h2>
         {% if not k.agr %}<div class="grid">
             <div><label class="f" for="sn-pl">班別</label><select name="plan_id" id="sn-pl"><option value="">請選擇</option>{% for g in groups + ['其他'] %}{% set ps = plans|selectattr('grp', 'equalto', g if g != '其他' else '')|list %}{% if ps %}<optgroup label="{{ g }}">{% for p in ps %}<option value="{{ p.id }}"{% if p.id in dual %} data-langs='{{ dual[p.id].keys()|list|tojson }}'{% endif %} data-m="{{ p.months or '' }}" {{ 'selected' if pl.plan_id == p.id|string }}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></div></div>
@@ -169,8 +169,8 @@
     // 收合區標題寫出已填的欄位；裡面的格式不對時自動展開，才看得到提示
     function filled() {
         f.querySelectorAll('.sn-sub').forEach(function (b) {
-            var t = [].filter.call(b.querySelectorAll('input, select'), function (i) { return !i.disabled && i.value.trim(); })
-                .map(function (i) { return b.querySelector('label[for="' + i.id + '"]').textContent.trim(); });
+            var t = [].filter.call(b.querySelectorAll('input, select'), function (i) { return !i.disabled && (i.type === 'checkbox' ? i.checked : i.value.trim()); })
+                .map(function (i) { return (i.type === 'checkbox' ? i.parentNode : b.querySelector('label[for="' + i.id + '"]')).textContent.trim(); });
             b.querySelector('[data-filled]').textContent = t.length ? '已填：' + t.join('、') : '';
         });
     }
