@@ -173,6 +173,12 @@
 .cx-check:has(input:checked) { border-color: var(--primary); background: var(--surface-2); font-weight: bold; }
 .cx-errs { background: var(--bad-50); color: var(--bad-ink); border-radius: 12px; padding: 10px 16px; margin-bottom: 12px; }
 .cx-errs li { margin: 2px 0; }
+/* 整張卡片收合（上課紀錄）：標題就是開關，箭頭用 theme.css 共用的藍色 */
+.cx-fold > summary { cursor: pointer; }
+.cx-fold > summary > h2 { display: inline; margin: 0; font-size: 17px; }
+.cx-fold > summary > h2 svg { width: 18px; height: 18px; color: var(--accent); vertical-align: -3px; }
+.cx-fold > summary > .cx-muted { margin-left: 6px; font-size: 13px; }
+.cx-fold[open] > summary { margin-bottom: 12px; }
 details.cx-more { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
 details.cx-more > summary { cursor: pointer; font-size: 13px; font-weight: bold; color: var(--accent-ink); list-style: none; }
 details.cx-more > summary::-webkit-details-marker { display: none; }
