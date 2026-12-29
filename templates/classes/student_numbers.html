@@ -5,7 +5,13 @@
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
 <style>
-    .sn-no { font-size: 26px; font-weight: 800; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+    #sn-f h2.cx-sec { margin: 26px 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
+    #sn-f h2.cx-sec:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+    #sn-f .grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+    .sn-term { border: 0; margin: 0; padding: 0; min-width: 0; }
+    .sn-term[hidden], #sn-f [hidden] { display: none; }
+    #sn-no { font-weight: bold; text-transform: uppercase; }
+    #sn-no::placeholder { font-weight: normal; }
     .sn-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
     .sn-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
     .sn-line { font-size: 17px; font-weight: bold; margin: 0 0 12px; overflow-wrap: anywhere; user-select: all; }
@@ -17,7 +23,7 @@
 {% set ed = keep and keep.id %}
 {% set k = keep or {} %}
 <div class="cx">
-    <div class="cx-head"><div><h1>{{ icon('user') }} {{ '修改 ' ~ keep.no if ed else '新增學號' }}</h1></div></div>
+    <div class="cx-head"><div><h1>{{ icon('user') }} {{ '修改 ' ~ keep.old if ed else '新增學號' }}</h1></div></div>
     {% if scope is not none and not scope %}<p class="cx-chip warn" style="white-space:normal;margin:0 0 12px">您的帳號尚未設定校區。請至打卡區填寫任職校區，或洽管理者設定。</p>{% endif %}
     {% if just and not keep %}
     <div class="cx-card" id="done"><p class="sn-line">{{ just.line }}</p>
@@ -26,21 +32,41 @@
     {% endif %}
     {% if not ro and branches %}
     <form method="post" class="cx-card cx-form" id="sn-f">{{ m.csrf() }}<input type="hidden" name="action" value="{{ 'edit' if ed else 'add' }}">{% if ed %}<input type="hidden" name="id" value="{{ keep.id }}">{% endif %}
+        {% set x = k.info or {} %}{% set pl = x.plan or {} %}
+        {% macro box(rows) %}{% for key, label, _, n in rows %}<div class="{{ 'inst' if key in ('inst_n', 'inst_pay') }}"><label class="f" for="sn-{{ key }}">{{ label }}</label><input type="text" name="{{ key }}" id="sn-{{ key }}" maxlength="{{ n }}"{% if key in nums %} inputmode="numeric"{% elif key == 'parent_tel' %} inputmode="tel"{% endif %} value="{{ x[key] }}"></div>{% endfor %}{% endmacro %}
+        <h2 class="cx-sec">學員</h2>
         <div class="grid">
+            <div><label class="f" for="sn-no">學號 <span class="tip" id="sn-last"></span></label><input type="text" name="no" id="sn-no" maxlength="20" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="D21311512029" value="{{ k.no }}"></div>
             <div><label class="f" for="sn-b">校區</label><select name="branch" id="sn-b" required>{% if not my_branch %}<option value="">請選擇</option>{% endif %}{% for b in branches %}<option value="{{ b.name }}" data-l="{{ letters[b.name] }}" {{ 'selected' if b.name == (k.branch or my_branch) }}>{{ letters[b.name] }}　{{ b.name }}</option>{% endfor %}</select></div>
-            <div><label class="f" for="sn-n">學生姓名</label><input type="text" name="name" id="sn-n" maxlength="50" required value="{{ k.name }}"></div>
             <div><label class="f" for="sn-d">日期</label><input type="date" name="day" id="sn-d" required value="{{ k.day or today }}"></div>
-            {% if not ed %}<div><label class="f" for="sn-s">本月第幾位 <span class="tip">全區共用，可修改</span></label><input type="number" name="seq" id="sn-s" min="1" max="999" inputmode="numeric" value="{{ k.seq }}"><input type="hidden" name="auto" id="sn-a"></div>{% endif %}
-            <div><label class="f" for="sn-c">方案</label><input type="text" name="course" id="sn-c" maxlength="60" list="sn-cl" placeholder="KOR" value="{{ k.course }}"><datalist id="sn-cl">{% for x in ('KOR', 'JPN', 'TE', 'IELTS', 'TOEFL', '英文零基礎') %}<option value="{{ x }}">{% endfor %}</datalist></div>
-            <div><label class="f" for="sn-h">時數／堂數</label><input type="text" name="hours" id="sn-h" maxlength="30" placeholder="189小時" value="{{ k.hours }}"></div>
-            <div><label class="f" for="sn-p">專員</label><input type="text" name="specialist" id="sn-p" maxlength="50" value="{{ k.specialist if keep else my_name }}"></div>
-            <div><label class="f" for="sn-o">備註・來源</label><input type="text" name="note" id="sn-o" maxlength="100" value="{{ k.note }}"></div>
+            <div><label class="f" for="sn-n">學生姓名</label><input type="text" name="name" id="sn-n" maxlength="50" required value="{{ k.name }}"></div>
+            {% if not k.agr %}<div><label class="f" for="sn-ph">手機</label><input type="text" name="phone" id="sn-ph" maxlength="30" inputmode="tel" value="{{ x.phone }}"></div>
+            <div><label class="f" for="sn-em">電子郵件</label><input type="email" name="email" id="sn-em" maxlength="120" value="{{ x.email }}"></div>
+            {{ box(person) }}{% endif %}
         </div>
+        <h2 class="cx-sec">課程</h2>
+        {% if not k.agr %}<div class="grid">
+            <div><label class="f" for="sn-pl">班別</label><select name="plan_id" id="sn-pl"><option value="">請選擇</option>{% for g in groups + ['其他'] %}{% set ps = plans|selectattr('grp', 'equalto', g if g != '其他' else '')|list %}{% if ps %}<optgroup label="{{ g }}">{% for p in ps %}<option value="{{ p.id }}"{% if p.id in dual %} data-langs='{{ dual[p.id].keys()|list|tojson }}'{% endif %} {{ 'selected' if pl.plan_id == p.id|string }}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></div></div>
+        {% for g in ('', '英文', '日文', '韓文') %}{% set u = '_' ~ g if g else '' %}<fieldset class="grid sn-term" data-lang="{{ g }}" hidden disabled>
+            <div><label class="f" for="sn-st{{ u }}">{{ g }}開始日</label><input type="date" name="start{{ u }}" id="sn-st{{ u }}" required value="{{ pl['start' ~ u] or today }}"></div>
+            <div><label class="f" for="sn-en{{ u }}">{{ g }}結束日 <span class="tip">空白＝依班別</span></label><input type="date" name="end{{ u }}" id="sn-en{{ u }}" value="{{ pl['end' ~ u] }}"></div>
+            <div><label class="f" for="sn-le{{ u }}">{{ g }}堂數 <span class="tip">空白＝依班別</span></label><input type="text" name="lessons{{ u }}" id="sn-le{{ u }}" inputmode="numeric" maxlength="4" value="{{ pl['lessons' ~ u] }}"></div></fieldset>{% endfor %}{% endif %}
+        <div class="grid">
+            {% if not k.agr %}{{ box(course) }}{% endif %}
+            <div><label class="f" for="sn-c">方案簡稱 <span class="tip">LINE 記事本用</span></label><input type="text" name="course" id="sn-c" maxlength="60" list="sn-cl" placeholder="KOR" value="{{ k.course }}"><datalist id="sn-cl">{% for x in ('KOR', 'JPN', 'TE', 'IELTS', 'TOEFL', '英文零基礎') %}<option value="{{ x }}">{% endfor %}</datalist></div>
+            <div><label class="f" for="sn-h">時數／堂數 <span class="tip">LINE 記事本用</span></label><input type="text" name="hours" id="sn-h" maxlength="30" placeholder="189小時" value="{{ k.hours }}"></div>
+        </div>
+        <h2 class="cx-sec">費用</h2>
         <label class="f">實收費用</label>
         <div id="sn-pays" style="max-width:460px">{% set ps = k.pays or [] %}{% for i in range([ps|length, 1]|max) %}{% set p = ps[i] if i < ps|length else {} %}
             <div class="sn-pay"><select name="pay_m" aria-label="付款方式">{% for x in pays %}<option {{ 'selected' if x == p.m }}>{{ x }}</option>{% endfor %}</select><input type="text" name="pay_a" inputmode="numeric" maxlength="12" placeholder="金額" aria-label="金額" value="{{ p.amt }}"></div>{% endfor %}</div>
         <button type="button" class="cx-btn sm" id="sn-more">＋ 另一種付款方式</button>
-        <div class="sn-end">{% if not ed %}<span class="sn-no" id="sn-no" aria-live="polite"></span>{% endif %}<button class="cx-btn go">{{ '儲存' if ed else '新增學號' }}</button>{% if ed %}<a class="cx-btn" href="{{ url_for('cls.student_numbers') }}">取消</a>{% endif %}</div>
+        <div class="grid">
+            {% if not k.agr %}{{ box(money) }}{% endif %}
+            <div><label class="f" for="sn-p">專員</label><input type="text" name="specialist" id="sn-p" maxlength="50" value="{{ k.specialist if keep else my_name }}"></div>
+            <div><label class="f" for="sn-o">備註・來源</label><input type="text" name="note" id="sn-o" maxlength="100" value="{{ k.note }}"></div>
+        </div>
+        <div class="sn-end">{% if ed %}<button class="cx-btn go">儲存</button><a class="cx-btn" href="{{ url_for('cls.student_numbers') }}">取消</a>{% else %}<button class="cx-btn go">新增並建立協議書</button><button class="cx-btn" name="then" value="stop">僅新增學號</button>{% endif %}</div>
     </form>
     {% endif %}
     <form class="cx-filter" method="get" id="sn-q">
@@ -74,17 +100,31 @@
         var box = document.getElementById('sn-pays'), n = box.lastElementChild.cloneNode(true), s = n.querySelector('select');
         n.querySelector('input').value = ''; s.selectedIndex = 0; box.appendChild(n); s.focus();
     });
-    var nexts = {{ nexts|tojson }}, seq = document.getElementById('sn-s'), auto = document.getElementById('sn-a'), out = document.getElementById('sn-no'),
-        day = document.getElementById('sn-d'), br = document.getElementById('sn-b'), typed = seq && !!seq.value;
-    if (!seq) return;
-    function show() {
+    // 目前編到第幾號（依日期的月份）；填了學號開頭代號，校區跟著選
+    var last = {{ last|tojson }}, no = document.getElementById('sn-no'), day = document.getElementById('sn-d'), br = document.getElementById('sn-b');
+    function tip() {
         var d = day.value.split('-'), ym = d.length === 3 ? String(d[0] - 1911).padStart(3, '0') + d[1] : '';
-        auto.value = nexts[ym] || '';
-        if (!typed) seq.value = auto.value;
-        var o = br.selectedOptions[0], l = o && o.dataset.l;
-        out.textContent = (l || '？') + '{{ fixed }}' + ym + (seq.value ? seq.value.padStart(3, '0') : '');
+        document.getElementById('sn-last').textContent = last[ym] ? (+d[1]) + ' 月已編到 ' + String(last[ym]).padStart(3, '0') : '';
     }
-    seq.addEventListener('input', function () { typed = !!seq.value && seq.value !== auto.value; show(); });
-    day.addEventListener('change', show); br.addEventListener('change', show); show();
+    no.addEventListener('input', function () {
+        var l = no.value.trim().charAt(0).toUpperCase(), o = [].filter.call(br.options, function (x) { return l && x.dataset.l === l; })[0];
+        if (o) br.value = o.value;
+    });
+    day.addEventListener('change', tip); tip();
+    // 雙修班別各語言分開填期間與堂數；選了分期才顯示期數、月付金
+    var pl = document.getElementById('sn-pl'), pays = document.getElementById('sn-pays');
+    function terms() {
+        var o = pl.selectedOptions[0], ls = pl.value ? JSON.parse(o.dataset.langs || '[""]') : [];
+        f.querySelectorAll('.sn-term').forEach(function (b) { b.hidden = b.disabled = ls.indexOf(b.dataset.lang) < 0; });
+    }
+    function inst() {
+        var on = [].some.call(pays.querySelectorAll('select'), function (s) { return s.value === 'momo' || s.value === '銀行分期'; });
+        f.querySelectorAll('.inst').forEach(function (b) { b.hidden = !on; b.querySelector('input').disabled = !on; });
+    }
+    if (pl) {
+        pl.addEventListener('change', function () { f.querySelectorAll('[name^="end"], [name^="lessons"]').forEach(function (i) { i.value = ''; }); terms(); });
+        terms(); window.addEventListener('pageshow', function () { terms(); inst(); });
+    }
+    pays.addEventListener('change', inst); inst();
 })();</script>
 {% endblock %}

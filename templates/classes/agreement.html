@@ -20,6 +20,7 @@
             {% if not ro and a.status != 'void' %}<button type="button" class="cx-btn" data-copy-next aria-haspopup="dialog">{{ icon('user') }} 複製內容給下一位學生</button>{% endif %}
         </div>
     </div>
+    {% if line %}<p style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 14px"><b style="overflow-wrap:anywhere">{{ line }}</b><button type="button" class="cx-btn sm" data-line="{{ line }}">{{ icon('clipboard') }} 複製這一行</button></p><script defer src="{{ url_for('static', filename='copy_line.js') }}"></script>{% endif %}
     {% if a.status == 'open' %}
     <div class="cx-card" id="agr-link"><h2>{{ icon('file') }} 傳給學生的簽署連結 <span class="cx-chip ok" id="agr-saved" role="status"></span></h2>
         <div class="agr-link"><input id="agr-url" readonly value="{{ link }}" aria-label="簽署連結"><button type="button" class="cx-btn go" id="agr-copy" data-text="{{ a.name }} 的線上協議書
