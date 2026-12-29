@@ -211,15 +211,16 @@
         <a class="sd-link {{ 'on' if sales_on }}" href="{{ url_for('cls.agreements') }}">線上協議書{% if cn.agr %} <span class="tb-badge" title="新收到的協議書">{{ cn.agr }}</span>{% endif %}</a>
         <a class="sd-link {{ 'on' if ep == 'cls.student_numbers' }}" href="{{ url_for('cls.student_numbers') }}">新增學號</a>
         <a class="sd-link {{ 'on' if ep == 'cls.visitors' }}" href="{{ url_for('cls.visitors') }}">訪客建檔</a>
+        <a class="sd-link {{ 'on' if ep == 'cls.pplus' }}" href="{{ url_for('cls.pplus') }}">P+ 紀錄</a>
         <a class="sd-link {{ 'on' if ep == 'cls.sales_timetable' }}" href="{{ url_for('cls.sales_timetable') }}">課表匯出列印</a>
         {% endif %}
         {% if see_leads %}<a class="sd-link {{ 'on' if nav_tab == 'leads' }}" href="{{ url_for('admin.leads') }}">官網諮詢名單</a>{% endif %}
         {% if manage_leads %}<a class="sd-link {{ 'on' if nav_tab == 'staff' }}" href="{{ url_for('admin.staff') }}">諮詢名單權限</a>{% endif %}
-        {% if sales_on %}{% set ns.cur, ns.area = '線上協議書', '業務專區' %}{% elif ep == 'cls.student_numbers' %}{% set ns.cur, ns.area = '新增學號', '業務專區' %}{% elif ep == 'cls.visitors' %}{% set ns.cur, ns.area = '訪客建檔', '業務專區' %}{% elif ep == 'cls.sales_timetable' %}{% set ns.cur, ns.area = '課表匯出列印', '業務專區' %}{% elif nav_tab == 'leads' %}{% set ns.cur, ns.area = '官網諮詢名單', '業務專區' %}{% elif nav_tab == 'staff' and manage_leads %}{% set ns.cur, ns.area = '諮詢名單權限', '業務專區' %}{% endif %}
+        {% if sales_on %}{% set ns.cur, ns.area = '線上協議書', '業務專區' %}{% elif ep == 'cls.student_numbers' %}{% set ns.cur, ns.area = '新增學號', '業務專區' %}{% elif ep == 'cls.visitors' %}{% set ns.cur, ns.area = '訪客建檔', '業務專區' %}{% elif ep == 'cls.pplus' %}{% set ns.cur, ns.area = 'P+ 紀錄', '業務專區' %}{% elif ep == 'cls.sales_timetable' %}{% set ns.cur, ns.area = '課表匯出列印', '業務專區' %}{% elif nav_tab == 'leads' %}{% set ns.cur, ns.area = '官網諮詢名單', '業務專區' %}{% elif nav_tab == 'staff' and manage_leads %}{% set ns.cur, ns.area = '諮詢名單權限', '業務專區' %}{% endif %}
         </details>
         {% endif %}
         {% if cls_open() %}
-        <details class="sd-area" {{ 'open' if (nav_tab in ('cls', 'students') and not sales_on and ep not in ('cls.student_numbers', 'cls.visitors', 'cls.sales_timetable')) or teacher }}><summary class="sd-sec">{{ icon('calendar') }} 排課選課{% if cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
+        <details class="sd-area" {{ 'open' if (nav_tab in ('cls', 'students') and not sales_on and ep not in ('cls.student_numbers', 'cls.visitors', 'cls.pplus', 'cls.sales_timetable')) or teacher }}><summary class="sd-sec">{{ icon('calendar') }} 排課選課{% if cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
         {% for gname, gic, items in cls_groups %}{% set vis = items if not teacher else items|selectattr('0', 'in', teacher_ok)|list %}{% if vis %}
         {% set gcur = namespace(on=false) %}{% for key, ic, label, more in vis %}{% if (ep == key or ep in more) and key != 'admin.staff' %}{% set gcur.on = true %}{% set ns.cur, ns.area = label, gname %}{% endif %}{% endfor %}
         <details class="sd-grp {{ 'cur' if gcur.on }}" {{ 'open' if gcur.on or teacher }}>
