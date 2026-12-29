@@ -44,7 +44,8 @@
 .ov .card:last-child { flex: 1; }
 .todo li > a { display: flex; align-items: center; gap: 12px; font-size: 15px; }
 .todo svg { width: 18px; height: 18px; color: var(--accent); }
-.todo .n { margin-left: auto; font-weight: bold; }
+/* 件數：紅底白字圓圈（2026-12-29 使用者要求「數字要紅色圈圈」），三位數以上自動變長 */
+.todo .n { margin-left: auto; min-width: 24px; height: 24px; padding: 0 7px; box-sizing: border-box; border-radius: 12px; background: var(--bad); color: #fff; font-size: 13px; line-height: 24px; font-weight: bold; text-align: center; font-variant-numeric: tabular-nums; }
 .stats { display: flex; }
 .stats > * { flex: 1; padding: 2px 0; text-decoration: none; color: var(--ink); }
 .stats b { display: block; font-size: 24px; line-height: 1.3; }
@@ -71,6 +72,7 @@
     .wt li > a { display: flex; justify-content: space-between; padding-block: 6px; } .wt li:nth-child(n+4), .cls-list li:nth-child(n+4) { display: none; }
     .wt .nm { font-size: 14px; }
     .todo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 36px; } .todo li > a { font-size: 14px; gap: 6px; padding-block: 6px; }
+    .todo .n { min-width: 20px; height: 20px; padding: 0 6px; font-size: 12px; line-height: 20px; }
     .cls-list li { font-size: 14px; gap: 12px; padding: 6px 0; } .cls-list .t { width: 42px; font-size: 13px; }
     .cls-list li > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .stats > * { display: flex; align-items: baseline; justify-content: center; gap: 5px; padding: 0; } .stats > *:first-child { justify-content: flex-start; } .stats > *:last-child { justify-content: flex-end; } .stats b { font-size: 16px; } .stats span { font-size: 12.5px; }
