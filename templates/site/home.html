@@ -1,33 +1,29 @@
 {% extends 'site/base.html' %}
 {% from 'site/_m.html' import fill, line_btn, ai_chip, tech_panel, system_block, cefr_block %}
 {% block body %}
-{# 2026-11 使用者給兩張參考圖，要求排版更像參考圖，並加入不搶眼的黃色、藍色：
-   1 主視覺：左側直排細欄＋眉標短線＋大字標題＋黑按鈕與圓圈箭頭連結，右側大照片出血到邊、圓形徽章
-   2 AI 線上模考：四欄、細直線分隔（參考圖二的分類列）
-   3 課程：左照片＋學習地圖，右邊 01～05 大字編號列表（參考圖一）
-   4 課程招生中：左照片右文、照片角落壓圓形徽章（參考圖二的 Our Story）
-   5 為什麼選驅勢：三欄細直線分隔
-   6 關於：左文右照片（照片不重複使用）
-   同樣的內容不要重複；首頁不放校區區塊。學員線上學習系統（2026-11 上線）：主頁面列全部，各科專屬頁面只列該科。 #}
-<section class="h-hero">
-    <div class="h-rail" aria-hidden="true"><span>SCROLL TO DISCOVER</span></div>
-    <div class="h-hero-txt">
-        <p class="s-eyebrow lined">{% if hero.c.key in mocks_ready %}AI 線上模考 × 語言檢定{% else %}AI學習系統 × {{ hero.c.name }}{% endif %}</p>
+{# 2026-12-28 使用者要求「參考開源 HALLMARK 重新擬定官網的排版」：
+   版面全部在 static/site_layout.css（l-*），一段一種構圖、同一個欄寬，標題直接當區塊開頭（不放英文小標、裝飾編號）。
+   主頁面：主視覺 → 諮詢表單 → AI學習系統 → 課程 → AI 線上模考 → 為什麼選驅勢 → 程度分級 → 關於。
+   各科專屬頁面（?exam=…）：主視覺 → 諮詢表單 → AI學習系統（該科）→ 學校與課程介紹 → 學員心得 → 該科模考 → 分數說明。
+   同樣的內容不要重複；首頁不放校區區塊。#}
+<section class="l-hero">
+    <div class="wrap l-hero-in">
+    <div class="l-hero-txt">
         {# 標題的科技感動態（site.js 的 heroTitle）：進場時每個字像解碼一樣跳字再定格；不輪播（2026-11 使用者要求）。
            顯示哪個考試看 hero（school_site.hero_course）：廣告連結帶 ?exam=ielts 等，最上面就是雅思並加上課程簡介；
            沒帶參數就是多益、沒有簡介。原始碼與 canonical 都是首頁，搜尋引擎看到的不變 #}
         {% set hc = hero.c %}
-        <h1 class="h-title" data-hero-title>{% if hc.hero %}<span class="h-t-word">{{ hc.hero[0] }}</span><br><span class="h-t-seg">{{ hc.hero[1] }}</span>{% else %}<span class="h-t-seg">你的</span><span class="h-t-word">{{ hc.name }}</span><br><span class="h-t-seg">實力有幾分？</span>{% endif %}<span class="h-t-caret" aria-hidden="true"></span></h1>
-        <p class="h-hero-lead">多年專業經驗，成就語言學習新高度。{% if hc.key in mocks_ready %}<br>做一份免費 AI 迷你模考，交卷後留下資料，馬上看預估{{ '級數' if hc.key in ('jlpt', 'topik', 'toefl') else ('Band' if hc.key == 'ielts' else '分數') }}。{% endif %}</p>
+        <h1 class="l-title" data-hero-title>{% if hc.hero %}<span class="h-t-word">{{ hc.hero[0] }}</span><br><span class="h-t-seg">{{ hc.hero[1] }}</span>{% else %}<span class="h-t-seg">你的</span><span class="h-t-word">{{ hc.name }}</span><br><span class="h-t-seg">實力有幾分？</span>{% endif %}</h1>
+        <p class="l-hero-lead">多年專業經驗，成就語言學習新高度。{% if hc.key in mocks_ready %}<br>做一份免費 AI 迷你模考，交卷後留下資料，馬上看預估{{ '級數' if hc.key in ('jlpt', 'topik', 'toefl') else ('Band' if hc.key == 'ielts' else '分數') }}。{% endif %}</p>
         {# 2026-11 使用者：進入模考的按鈕移到右邊、明顯一點（電腦、手機都是）：次要連結在左、大按鈕靠右 #}
-        <div class="h-hero-cta is-main">
+        <div class="l-hero-cta">
             {% if hc.key in mocks_ready %}
-            {% if hero.ad %}<a class="h-more" href="#intro">課程介紹 <span class="h-more-dot" aria-hidden="true">↓</span></a>
-            {% else %}<a class="h-more" href="#ai-mock">其他模考 <span class="h-more-dot" aria-hidden="true">↓</span></a>{% endif %}
-            <a class="s-btn h-go" href="{{ url_for('site.mock_take', key=hc.key) }}"><span>{{ hc.exam or hc.name }}迷你模考・進入測驗</span><i aria-hidden="true">→</i></a>
+            {% if hero.ad %}<a class="l-more" href="#intro">課程介紹</a>
+            {% else %}<a class="l-more" href="#ai-mock">其他模考</a>{% endif %}
+            <a class="s-btn l-go" href="{{ url_for('site.mock_take', key=hc.key) }}"><span>{{ hc.exam or hc.name }}迷你模考・進入測驗</span><i aria-hidden="true">→</i></a>
             {% else %}
-            <a class="h-more" href="#intro">課程介紹 <span class="h-more-dot" aria-hidden="true">↓</span></a>
-            <a class="s-btn h-go" href="{{ url_for('site.contact', course=hc.key) }}"><span>諮詢{{ hc.name }}課程</span><i aria-hidden="true">→</i></a>
+            <a class="l-more" href="#intro">課程介紹</a>
+            <a class="s-btn l-go" href="{{ url_for('site.contact', course=hc.key) }}"><span>諮詢{{ hc.name }}課程</span><i aria-hidden="true">→</i></a>
             {% endif %}
         </div>
     </div>
@@ -39,7 +35,7 @@
            兩張排成一列左右滑動切換（site.js 的 heroSlides，每 6 秒，下方短線是進度條），週年慶那張要有廣告感 #}
         {% if promo %}<div class="h-slides" data-hero-slides><div class="h-track">
         <div class="h-slide" data-slide>{% endif %}
-        {{ tech_panel(hc.en, 'AI MOCK TEST · INSTANT SCORE' if hc.key in mocks_ready else 'AI LEARNING SYSTEM', 7, 270, 'h-hero-tech', 44, ['實體課', '線上課', '專屬 AI學習系統']) }}
+        {{ tech_panel(hc.en, 'AI MOCK TEST · INSTANT SCORE' if hc.key in mocks_ready else 'AI LEARNING SYSTEM', 7, 270, 'h-hero-tech', 26, ['實體課', '線上課', '專屬 AI學習系統']) }}
         {% if promo %}</div>
         <div class="h-slide h-promo" data-slide>
             <span class="h-promo-mark" aria-hidden="true">ANNIVERSARY</span>
@@ -67,25 +63,16 @@
             <button type="button" role="tab" aria-selected="false" aria-label="週年慶" data-dot="1"><i></i></button>
         </div>
         </div>{% endif %}
-        <span class="t-hud t-hud-corners" aria-hidden="true"></span>
-        <svg class="h-seal" viewBox="0 0 160 160" aria-hidden="true">
-            <defs><path id="h-seal-path" d="M80 80m-60 0a60 60 0 1 1 120 0a60 60 0 1 1 -120 0"/></defs>
-            <g class="h-seal-spin"><text><textPath href="#h-seal-path">AI MOCK TEST · INSTANT SCORE · WEAKNESS REPORT ·</textPath></text></g>
-            <circle cx="80" cy="80" r="30" class="h-seal-core"/>
-            <text x="80" y="90" text-anchor="middle" class="h-seal-ai">AI</text>
-        </svg>
+    </div>
     </div>
 </section>
 
 {# 2026-11 使用者：主視覺結束後下面直接接個資表單，展開著可以直接填（不用再點進諮詢頁）。
    送到 /contact，檢查、防機器人、次數限制、寄通知信都用同一套；填錯會在諮詢頁顯示錯誤並保留已填的內容。
    從廣告（?exam=）進來時，該考試的課程先勾好 #}
-<section class="h-lead" id="consult">
-    <div class="wrap h-lead-in">
-        <div class="h-lead-head">
-            <p class="s-eyebrow lined">FREE CONSULTATION</p>
-            <h2>免費諮詢</h2>
-        </div>
+<section class="l-consult" id="consult">
+    <div class="wrap l-consult-in">
+        <h2 class="l-h2">免費諮詢</h2>
         <form class="s-form h-lead-form" method="post" action="{{ url_for('site.contact') }}">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="source" value="首頁表單{{ '（' ~ hc.name ~ '廣告）' if hero.ad }}">
@@ -117,90 +104,87 @@
 {# 2026-11 使用者：從各考試的廣告連結進來，表單下面先介紹學校和該課程，再放學員心得，然後才接其他模考等內容。
    學校介紹與「為什麼選驅勢」在這裡出現時，頁面下方原本的同樣區塊就不顯示（內容不重複）。
    課程只寫網站真的有的（課程說明、開課校區），時間、班別、費用請諮詢 #}
-<section class="h-adi" id="intro">
-    <div class="wrap h-adi-in">
-        <div class="h-adi-school">
-            <p class="s-eyebrow lined">ABOUT TRINITY</p>
-            <h2 class="h-big">關於{{ s.name }}<br>語言教育中心</h2>
-            {% if s.intro %}<p class="s-intro">{{ s.intro }}</p>{% endif %}
-            <ul class="h-adi-why">
-                {% for t, d, short, ic in why %}
-                <li><i class="h-adi-ic" aria-hidden="true">{{ icon(ic) }}</i><b>{{ t }}</b><small>{{ short }}</small></li>
-                {% endfor %}
-            </ul>
+<section class="l-sec l-intro" id="intro">
+    <div class="wrap">
+        <div class="l-split">
+            <h2 class="l-h2">關於{{ s.name }}<br>語言教育中心</h2>
+            {% if s.intro %}<p class="l-lead">{{ s.intro }}</p>{% endif %}
         </div>
-        {% set pg = programs.get(hc.key) %}
-        {% if pg %}
-        {# 使用者提供的課程介紹文案（school_site.PROGRAMS），取代照片課程卡 #}
-        <div class="h-pg-head exam-tone-{{ hc.key }}">
-            <p class="h-hc-tag">驅勢{{ hc.name }}課程・{{ hc.en }}</p>
-            <h3>{{ pg.title }}</h3>
-            <p class="h-pg-tags">{% for t in pg.tags %}{% if not loop.first %}<i aria-hidden="true">{{ pg.tag_sep or '＋' }}</i>{% endif %}<span>{{ t }}</span>{% endfor %}</p>
-            {% if pg.sub %}<p class="h-pg-sub">{{ pg.sub }}</p>{% endif %}
-            {% for para in ([pg.intro] if pg.intro is string else pg.intro) %}<p class="h-pg-intro">{{ para }}</p>{% endfor %}
-            <p class="h-hc-links"><a href="#consult">預約免費諮詢 <span aria-hidden="true">↑</span></a></p>
-        </div>
-        {% else %}
-        <article class="h-adi-course exam-tone-{{ hc.key }}">
-            <div class="h-adi-photo"><img src="{{ url_for('static', filename='images/site/class.jpg') }}" alt="在會議室一起討論的學員" width="1920" height="1280" loading="lazy"></div>
-            <div class="h-adi-body">
-                <p class="h-hc-tag">驅勢{{ hc.name }}課程・{{ hc.en }}</p>
-                <h3>{{ hc.name }}課程</h3>
-                <p class="h-adi-lead">{{ hc.lead }}</p>
-                <dl class="h-adi-meta">
-                    <div><dt>開課校區</dt><dd>{% for x in s.campuses %}{{ x.name }}{{ '、' if not loop.last }}{% endfor %}</dd></div>
-                    <div><dt>時間與費用</dt><dd>依程度與目標安排班別，歡迎諮詢</dd></div>
-                </dl>
-                <p class="h-hc-links"><a href="{{ url_for('site.course', key=hc.key) }}">看{{ hc.name }}課程內容 <span aria-hidden="true">→</span></a><a href="#consult">預約免費諮詢 <span aria-hidden="true">↑</span></a></p>
-            </div>
-        </article>
-        {% endif %}
+        <ul class="l-reasons">
+            {% for t, d, short, ic in why %}
+            <li><i aria-hidden="true">{{ icon(ic) }}</i><b>{{ t }}</b><span>{{ short }}</span></li>
+            {% endfor %}
+        </ul>
     </div>
+    {% set pg = programs.get(hc.key) %}
     {% if pg %}
-    <div class="wrap h-pg exam-tone-{{ hc.key }}">
-        <h3 class="h-pg-ft">{{ pg.feat_title }}</h3>
-        <ol class="h-pg-grid">
+    {# 使用者提供的課程介紹文案（school_site.PROGRAMS），文字照原文 #}
+    <div class="wrap l-prog">
+        <div class="l-prog-head">
+            <div>
+                <h2 class="l-h2">{{ pg.title|replace("-", "-\u2060") }}</h2>{# 「700-900」中間不換行 #}
+                <p class="l-tags">{% for t in pg.tags %}{% if not loop.first %}<i aria-hidden="true">{{ pg.tag_sep or '＋' }}</i>{% endif %}<span>{{ t }}</span>{% endfor %}</p>
+            </div>
+            <div class="l-prose">
+                {% if pg.sub %}<p class="l-prog-sub">{{ pg.sub }}</p>{% endif %}
+                {% for para in ([pg.intro] if pg.intro is string else pg.intro) %}<p>{{ para }}</p>{% endfor %}
+                <a class="l-more" href="#consult">預約免費諮詢</a>
+            </div>
+        </div>
+        <h3 class="l-h3">{{ pg.feat_title }}</h3>
+        <ul class="l-feats">
             {% for f in pg.features %}
             <li class="{{ 'is-wide' if f.wide }}{{ ' is-full' if f.full }}">
-                <div class="h-pg-top"><span class="h-pg-n">{{ '%02d' % loop.index }}</span><i class="h-adi-ic" aria-hidden="true">{{ icon(f.icon) }}</i></div>
-                <h4>{{ f.t }}</h4>
+                <h4><i aria-hidden="true">{{ icon(f.icon) }}</i>{{ f.t }}</h4>
                 {% if f.list %}{% for para in f.d or [] %}<p>{{ para }}</p>{% endfor %}{% endif %}
-                {% if f.parts %}<ul class="h-pg-parts{{ ' is-list' if f.list }}">{% for p in f.parts %}{% if p is string %}<li class="is-plain">{{ p }}</li>{% else %}<li><b>{{ p[0] }}</b>{{ p[1] }}</li>{% endif %}{% endfor %}</ul>{% endif %}
+                {% if f.parts %}<ul class="l-parts{{ ' is-list' if f.list }}">{% for p in f.parts %}{% if p is string %}<li>{{ p }}</li>{% else %}<li><b>{{ p[0] }}</b>{{ p[1] }}</li>{% endif %}{% endfor %}</ul>{% endif %}
                 {% if not f.list %}{% for para in f.d or [] %}<p>{{ para }}</p>{% endfor %}{% endif %}
                 {% for para in f.after or [] %}<p>{{ para }}</p>{% endfor %}
             </li>
             {% endfor %}
-        </ol>
-        <div class="h-pg-close">
-            <h3>{{ pg.close_title }}</h3>
-            <p class="h-pg-xtags">{% for t in pg.close_tags %}{% if not loop.first %}<i aria-hidden="true">×</i>{% endif %}<span>{{ t }}</span>{% endfor %}</p>
-            {% for para in pg.close %}<p>{{ para }}</p>{% endfor %}
-            {% if pg.close_parts %}<ul class="h-pg-cparts">{% for a, b in pg.close_parts %}<li><b>{{ a }}</b>{{ b }}</li>{% endfor %}</ul>{% endif %}
+        </ul>
+        <div class="l-prog-end">
+            <div>
+                <h3>{{ pg.close_title }}</h3>
+                <p class="l-tags">{% for t in pg.close_tags %}{% if not loop.first %}<i aria-hidden="true">×</i>{% endif %}<span>{{ t }}</span>{% endfor %}</p>
+            </div>
+            <div class="l-prose">
+                {% for para in pg.close %}<p>{{ para }}</p>{% endfor %}
+                {% if pg.close_parts %}<ul class="l-parts is-list">{% for a, b in pg.close_parts %}<li><b>{{ a }}</b>{{ b }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="wrap l-prog l-photo-split">
+        <img src="{{ url_for('static', filename='images/site/class.jpg') }}" alt="在會議室一起討論的學員" width="1920" height="1177" loading="lazy">
+        <div>
+            <h2 class="l-h2">{{ hc.name }}課程</h2>
+            <p class="l-lead">{{ hc.lead }}</p>
+            <dl class="l-meta">
+                <div><dt>開課校區</dt><dd>{% for x in s.campuses %}{{ x.name }}{{ '、' if not loop.last }}{% endfor %}</dd></div>
+                <div><dt>時間與費用</dt><dd>依程度與目標安排班別，歡迎諮詢</dd></div>
+            </dl>
+            <p class="l-links"><a class="l-more" href="{{ url_for('site.course', key=hc.key) }}">看{{ hc.name }}課程內容</a><a class="l-more" href="#consult">預約免費諮詢</a></p>
         </div>
     </div>
     {% endif %}
 </section>
 
 {# 學員心得：只放 site_info.json 的 testimonials（補習班提供、學員同意公開的真實心得），同課程的排前面；沒資料顯示待填 #}
-<section class="h-rev" id="reviews">
+<section class="l-sec l-reviews" id="reviews">
     <div class="wrap">
-        <div class="h-sec-head"><p class="s-eyebrow lined">STUDENT REVIEWS</p></div>
-        <div class="h-rev-top">
-            <h2 class="h-big">學員心得</h2>
-        </div>
+        <h2 class="l-h2">學員心得</h2>
         {# 每科最多 9 則，全部直接排出來、不輪播（2026-11 使用者要求「全部擺出來不用這樣了」） #}
-        <div class="h-rev-grid">
+        <div class="l-rev">
             {% for r in reviews %}
-            <figure class="h-rev-card{% if r.photo %} has-photo{% endif %}">
-                {% if r.photo %}<div class="h-rev-photo"><img src="{{ url_for('static', filename=r.photo) }}" alt="{{ r.name }}的照片" loading="lazy"></div>{% endif %}
-                <span class="h-rev-q" aria-hidden="true">“</span>
+            <figure class="l-rev-card">
+                {% if r.photo %}<div class="l-rev-photo"><img src="{{ url_for('static', filename=r.photo) }}" alt="{{ r.name }}的照片" loading="lazy"></div>{% endif %}
                 <blockquote>{{ r.text }}</blockquote>
                 <figcaption><b>{{ r.name }}</b>{% if r.course_name %}<span>{{ r.course_name }}</span>{% endif %}{% if r.result %}<em>{{ r.result }}</em>{% endif %}</figcaption>
             </figure>
             {% else %}
             {% for i in range(3) %}
-            <figure class="h-rev-card is-todo">
-                <span class="h-rev-q" aria-hidden="true">“</span>
+            <figure class="l-rev-card">
                 <blockquote><span class="todo">待填：學員心得（真實心得，site_info.json 的 testimonials）</span></blockquote>
                 <figcaption><b>學員姓名</b><span>{{ hc.name }}</span><em>成績</em></figcaption>
             </figure>
@@ -211,37 +195,61 @@
 </section>
 {% endif %}
 
+{# 2026-11 使用者：各科專屬頁面下面不要放其他課程的介紹入口，所以課程列表只在主頁面出現 #}
+{% if not hero.ad %}
+<section class="l-sec l-courses" id="courses">
+    <div class="wrap">
+        <div class="l-photo-split">
+            <div>
+                <h2 class="l-h2">從零基礎到檢定高分</h2>
+                <ol class="l-path">
+                    <li><b>英文零基礎</b><span>從字母發音、基礎單字與文法開始，建立讀懂、聽懂的基本功。</span></li>
+                    <li><b>檢定衝刺・高分</b><span>熟悉考試題型、練習時間分配，朝目標分數與級數前進。</span></li>
+                </ol>
+                <a class="l-more" href="{{ url_for('site.courses') }}">課程介紹</a>
+            </div>
+            <img src="{{ url_for('static', filename='images/site/photo4.jpg') }}" alt="老師在白板講解、學員專心上課" width="1920" height="1282" loading="lazy">
+        </div>
+        <div class="l-rows">
+            {% for c in courses %}
+            <a class="l-row" href="{{ url_for('site.home', exam=c.key) }}">
+                <b>{{ c.name }}</b><small>{{ c.en }}</small>
+                <span>{{ c.lead }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
 {# 2026-11 使用者：各科專屬介面（?exam=…）只放那一科的模考入口；主頁面（沒帶參數）維持五科都放（托福 2026-12 有迷你模考了） #}
 {% if mocks_ready and not (hero.ad and hc.key not in mocks_ready) %}
-<section class="h-cats{{ ' is-one' if hero.ad }}" id="ai-mock">
+<section class="l-sec l-mock{{ ' is-one' if hero.ad }}" id="ai-mock">
     <div class="wrap">
-        <div class="h-sec-head">
-            <p class="s-eyebrow lined">AI 線上模考</p>
-            {# 「全部迷你模考」連結 2026-11 使用者要求拿掉（四張卡片已是全部模考） #}
+        <div class="l-split">
+            <h2 class="l-h2">AI 線上模考</h2>
+            <p class="l-lead">免費、不用註冊。留下聯絡資料，AI 會依你的錯題寫弱點診斷與進步建議。</p>
         </div>
         {# 2026-11 使用者給一段影片要這種互動：一張展開的大卡片，其他縮成直條膠囊，點直條就換它展開；再結合科技感元素。
-           淺色細格線舞台、直條上有編號、考試代號與指示燈；預設全部閉合、平均分配寬度，滑鼠移到哪張才展開那張。
+           淺色細格線舞台、直條上是考試代號；預設全部閉合、平均分配寬度，滑鼠移到哪張才展開那張。
            沒有 JS 時照舊是四張並排的卡片（只有 .s-js 才變成展開式）。 #}
         {% set tags = {'toeic': 'TOEIC', 'ielts': 'IELTS', 'toefl': 'TOEFL', 'jlpt': 'JLPT', 'topik': 'TOPIK'} %}
-        {% set subs = {'toeic': 'LISTENING · READING', 'ielts': 'LISTENING · READING', 'toefl': 'LISTENING · READING', 'jlpt': 'N5 → N1', 'topik': 'LEVEL 1 → 6'} %}
+        {% set subs = {'toeic': 'LISTENING + READING', 'ielts': 'LISTENING + READING', 'toefl': 'LISTENING + READING', 'jlpt': 'N5 → N1', 'topik': 'LEVEL 1 → 6'} %}
         {% set ready = mocks | selectattr(0, 'in', mocks_ready) | list %}
         {% if hero.ad %}{% set ready = ready | selectattr(0, 'equalto', hc.key) | list %}{% endif %}
         <div class="h-acc{{ ' is-one' if ready|length == 1 }}"{{ ' data-acc'|safe if ready|length > 1 }} style="--n: {{ ready|length }}">
             {% for k, n in ready %}
             <article class="h-acc-item exam-tone-{{ k }}" data-acc-item>
                 <button class="h-acc-tab" type="button" aria-controls="acc-{{ k }}" aria-expanded="false" aria-label="{{ n }}迷你模考">
-                    <span class="h-acc-led" aria-hidden="true"></span>
-                    <span class="h-acc-v">{{ '%02d' % loop.index }}<b>{{ tags.get(k, k|upper) }}</b><em>{{ n }}</em></span>
+                    <span class="h-acc-v"><b>{{ tags.get(k, k|upper) }}</b><em>{{ n }}</em></span>
                     <span class="h-acc-blurb" aria-hidden="true">{{ mock_blurb[k] }}</span>
                     <span class="h-acc-peek" aria-hidden="true"><span>{{ subs.get(k, 'AI MOCK TEST') }}</span><span class="h-more-dot">→</span></span>
                 </button>
                 <div class="h-acc-body" id="acc-{{ k }}">
                     <div class="h-acc-txt">
-                        {% if ready|length > 1 %}<span class="h-acc-no">{{ '%02d' % loop.index }} <i>/ {{ '%02d' % ready|length }}</i></span>{% endif %}
                         <h3>{{ n }}<br>迷你模考</h3>
-                        <span class="h-acc-en">{{ tags.get(k, k|upper) }} · {{ subs.get(k, 'AI MOCK TEST') }}</span>
                         <p>{{ mock_blurb[k] }}</p>
-                        <a class="s-btn" href="{{ url_for('site.mock_take', key=k) }}">開始測驗 <span aria-hidden="true">→</span></a>
+                        <a class="s-btn" href="{{ url_for('site.mock_take', key=k) }}">開始測驗</a>
                         {% if mock_variants.get(k) %}<div class="mk-levels"><span class="mk-levels-label">分級版：該報哪一級？</span>
                             {% for v, t in mock_variants[k] %}<a href="{{ url_for('site.mock_take', key=v) }}">{{ t }}</a>{% endfor %}</div>{% endif %}
                     </div>
@@ -252,61 +260,31 @@
             </article>
             {% endfor %}
         </div>
-        <p class="h-cat-note">免費、不用註冊。留下聯絡資料，AI 會依你的錯題寫弱點診斷與進步建議。</p>
     </div>
 </section>
 {% endif %}
 
 {% if hero.ad %}{{ cefr_block(hc, cefr_by_exam.get(hc.key)) }}{% endif %}
 
-{# 2026-11 使用者：各科專屬頁面下面不要放其他課程的介紹入口，所以 01～05 課程列表只在主頁面出現 #}
 {% if not hero.ad %}
-<section class="h-split" id="courses">
-    <div class="wrap h-split-grid">
-        <aside class="h-split-side">
-            <img src="{{ url_for('static', filename='images/site/photo4.jpg') }}" alt="老師在白板講解、學員專心上課" width="1920" height="1282" loading="lazy">
-            <h2 class="h-side-title">從零基礎到檢定高分</h2>
-            <ol class="h-path">
-                <li><b>英文零基礎</b>從字母發音、基礎單字與文法開始，建立讀懂、聽懂的基本功。</li>
-                <li><b>檢定衝刺・高分</b>熟悉考試題型、練習時間分配，朝目標分數與級數前進。</li>
-            </ol>
-            <a class="h-link" href="{{ url_for('site.courses') }}">課程介紹</a>
-        </aside>
-        <div class="h-rows">
-            {% for c in courses %}
-            <a class="h-row exam-tone-{{ c.key }}" href="{{ url_for('site.home', exam=c.key) }}">
-                <span class="h-row-no">{{ '%02d' % loop.index }}</span>
-                <span class="h-row-name">{{ c.name }}<small>{{ c.en }}</small></span>
-                <span class="h-row-lead">{{ c.lead }}</span>
-            </a>
-            {% endfor %}
-        </div>
-    </div>
-</section>
-
-{% endif %}
-
-{% if not hero.ad %}
-<section class="h-sec" id="why">
-    <div class="wrap">
-        <div class="h-sec-head">
-            <p class="s-eyebrow lined">WHY TRINITY</p>
-        </div>
-        <h2 class="h-big">為什麼選{{ s.name }}</h2>
-        <div class="h-why-cols">
-            {# 內容取自補習班手冊「Trinity is the best choice」（2026-11 使用者提供） #}
+<section class="l-sec l-why" id="why">
+    <div class="wrap l-why-in">
+        <h2 class="l-h2">為什麼選{{ s.name }}</h2>
+        {# 內容取自補習班手冊「Trinity is the best choice」（2026-11 使用者提供） #}
+        <ul class="l-why-list">
             {% for t, d, short, ic in why %}
-            <div><span>{{ '%02d' % loop.index }}</span><h3>{{ t }}</h3><p>{{ d }}</p></div>
+            <li><i aria-hidden="true">{{ icon(ic) }}</i><h3>{{ t }}</h3><p>{{ d }}</p></li>
             {% endfor %}
-        </div>
+        </ul>
     </div>
 </section>
 
-<section class="h-sec h-cefr" id="levels">
+<section class="l-sec h-cefr l-levels" id="levels">
     <div class="wrap">
-        <div class="h-sec-head"><p class="s-eyebrow lined">CEFR LEVELS</p></div>
-        <h2 class="h-big">TRINITY 專業程度分級制度</h2>
-        <p class="h-cefr-lead">{{ s.name }}程度分級是依據 CEFR（歐洲語言共同參考框架）進行的分級標準。</p>
+        <div class="l-split">
+            <h2 class="l-h2">TRINITY 專業程度分級制度</h2>
+            <p class="l-lead">{{ s.name }}程度分級是依據 CEFR（歐洲語言共同參考框架）進行的分級標準。</p>
+        </div>
         {# 內容與圖表樣式取自補習班手冊「TRINITY 專業程度分級制度」（2026-11 使用者提供，要求放圖表） #}
         <div class="h-cefr-scroll" tabindex="0" role="region" aria-label="TRINITY 程度分級與 CEFR、各項檢定對照圖表">
             <div class="h-cefr-chart">
@@ -337,26 +315,13 @@
     </div>
 </section>
 
-<section class="h-story h-about is-flip" id="about">
-    <div class="h-story-txt">
-        <p class="s-eyebrow lined">ABOUT US</p>
-        <h2 class="h-big">關於{{ s.name }}<br>語言教育中心</h2>
-        {% if s.intro %}<p class="s-intro">{{ s.intro }}</p>{% endif %}
-    </div>
-    <div class="h-story-photo">
+<section class="l-about" id="about">
+    <div class="wrap">
         <img src="{{ url_for('static', filename='images/site/about-ai.jpg') }}" alt="雙手在筆電上打字，四周是藍紫色的科技光" width="1920" height="1280" loading="lazy">
-        <span class="t-hud t-hud-corners" aria-hidden="true"></span>
-        <span class="t-hud t-hud-ring" aria-hidden="true">
-            <svg viewBox="0 0 200 200">
-                <circle class="r1" cx="100" cy="100" r="96"/>
-                <circle class="r2" cx="100" cy="100" r="80"/>
-                <circle class="r4" cx="100" cy="100" r="66"/>
-                <g class="r-tick">{% for a in range(0, 360, 30) %}<line x1="100" y1="8" x2="100" y2="16" transform="rotate({{ a }} 100 100)"/>{% endfor %}</g>
-                <circle class="r3" cx="100" cy="100" r="52"/>
-                <text x="100" y="112" text-anchor="middle">AI</text>
-            </svg>
-        </span>
-        <span class="t-hud t-hud-tag" aria-hidden="true"><i></i>AI LEARNING SYSTEM</span>
+        <div class="l-split">
+            <h2 class="l-h2">關於{{ s.name }}<br>語言教育中心</h2>
+            {% if s.intro %}<p class="l-lead">{{ s.intro }}</p>{% endif %}
+        </div>
     </div>
 </section>
 {% endif %}

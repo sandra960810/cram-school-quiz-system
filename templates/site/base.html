@@ -23,8 +23,12 @@
     <meta name="twitter:card" content="summary">
     <meta name="geo.region" content="TW">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/site/favicon.png') }}">
+    {# 大標題字型 Noto Sans TC 900：不擋頁面顯示，載入前先用系統字型 #}
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&amp;display=swap" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='site_layout.css') }}">
     {% for j in jsonld %}<script type="application/ld+json">{{ j|safe }}</script>
     {% endfor %}
 </head>
@@ -62,7 +66,7 @@
         <div class="cols">
             <div class="s-foot-brand">
                 <b>{{ s.name }}</b>{% if s.name_en %}<small>{{ s.name_en }}</small>{% endif %}
-                <p>多益・雅思・托福・日文・韓文<br>實體課・線上直播課・AI學習系統</p>
+                <p>多益、雅思、托福、日文、韓文<br>實體課、線上直播課、AI學習系統</p>
                 {% if s.phone %}<div>電話：{{ s.phone }}</div>{% endif %}
                 {% if s.email %}<div>Email：{{ s.email }}</div>{% endif %}
                 <div class="s-foot-social">
@@ -86,8 +90,8 @@
             <div>
                 <h4>免費諮詢</h4>
                 <p>想知道適合哪個班別？留下資料，專人和你聯絡。</p>
-                <a class="s-foot-go" href="{{ url_for('site.contact') }}">填寫諮詢表單 <span aria-hidden="true">→</span></a>
-                <a class="s-foot-go" href="{{ url_for('site.mock_test') }}">AI 線上迷你模考 <span aria-hidden="true">→</span></a>
+                <a class="s-foot-go" href="{{ url_for('site.contact') }}">填寫諮詢表單</a>
+                <a class="s-foot-go" href="{{ url_for('site.mock_test') }}">AI 線上迷你模考</a>
             </div>
         </div>
         <div class="copy"><span>© {{ s.name }}</span><a href="{{ url_for('site.privacy') }}">個人資料蒐集說明</a></div>
