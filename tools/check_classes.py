@@ -2477,6 +2477,27 @@ for _v in _kv:
 check(_ks == [('cloud', '韓文 1、2 級方案', ''), ('cloud', '韓文 3 級方案', ''), ('plan', '韓文 1、2 級方案', ''), ('plan', '韓文 1、2 級方案', '扣韓文初級班(2級)的堂數')],
       '雲端課：先扣雲端額度、再扣扣堂制，兩邊都照級數由近到遠')
 check('扣韓文初級班(2級)的堂數' in _msg and _kused(_e2) == {_k1: 2, _k2: 2} and _kused(_e3) == {_k3: 0}, '雲端課扣完的訊息寫出扣的是哪一級')
+# 雲端額度只剩 1 堂、單元要 2 堂：雲端 1 堂＋扣堂制 1 堂（同一天使用者要求「雲端一堂實體一堂」）
+with classes.Tx() as c:
+    c.execute('DELETE FROM cloud_views WHERE learner_id=?', (_ke,))
+    c.execute('UPDATE cards SET gift_cloud=gift_cloud_used+1 WHERE id=?', (_e2,))
+_x = classes.cloud_source(_ke, _cv(_kv[0]))
+check(_x['kind'] == 'mix' and _x['n'] == 2 and [(y['kind'], y['plan'], y['n'], y['left']) for y in _x['parts']]
+      == [('cloud', '韓文 1、2 級方案', 1, 1), ('plan', '韓文 1、2 級方案', 1, 8)], '雲端只剩 1 堂：提示分別寫出雲端 1 堂、扣堂制 1 堂')
+_ok, _msg = classes.cloud_watch(_ke, _cv(_kv[0]))
+_vw = q1('SELECT * FROM cloud_views WHERE learner_id=? AND video_id=?', (_ke, _kv[0]))
+check(_ok and '使用雲端課額度 1 堂；' in _msg and '扣 1 堂，扣韓文初級班(2級)的堂數' in _msg and _vw['n'] == 2 and '；' in _vw['how']
+      and _kused(_e2) == {_k1: 2, _k2: 3} and next(x for x in classes.cards_of(_ke) if x['id'] == _e2)['gift_cloud_left'] == 0, '實際各扣 1 堂，紀錄寫出兩邊各扣幾堂')
+_lg = q1("SELECT text FROM logs WHERE learner_id=? AND kind='雲端課程' ORDER BY id DESC", (_ke,))['text']
+check('使用雲端課額度 1 堂；' in _lg and '扣 1 堂' in _lg, '學員紀錄也寫出兩邊各扣幾堂')
+with classes.Tx() as c:      # 兩張方案的雲端額度各剩 1 堂：先湊雲端額度，不動扣堂制
+    c.execute('UPDATE cards SET gift_cloud=gift_cloud_used+1 WHERE id IN (?,?)', (_e2, _e3))
+check([(y['kind'], y['n']) for y in classes.cloud_source(_ke, _cv(_kv[1]))['parts']] == [('cloud', 1), ('cloud', 1)], '兩張方案各剩 1 堂雲端額度時先湊著用')
+with classes.Tx() as c:      # 扣堂制也不夠時一堂都不扣
+    c.execute('UPDATE cards SET gift_cloud=gift_cloud_used WHERE id=?', (_e3,))
+    c.execute('UPDATE card_subjects SET used=quota WHERE card_id IN (?,?)', (_e2, _e3))
+_ok, _msg = classes.cloud_watch(_ke, _cv(_kv[1]))
+check(not _ok and '堂數不足' in _msg and next(x for x in classes.cards_of(_ke) if x['id'] == _e2)['gift_cloud_left'] == 1, '兩邊加起來不夠時擋下，雲端額度不會被扣掉')
 with classes.Tx() as c:
     c.execute('UPDATE cloud_videos SET active=0 WHERE id IN (%s)' % ','.join(map(str, _kv)))
     c.execute('UPDATE courses SET active=0 WHERE id=?', (_c1,))
