@@ -11,6 +11,7 @@
     .sn-term { border: 0; margin: 0; padding: 0; min-width: 0; }
     .sn-term[hidden], #sn-f [hidden] { display: none; }
     #sn-no { font-weight: bold; text-transform: uppercase; }
+    .sn-auto { margin-top: 6px; font-weight: bold; font-variant-numeric: tabular-nums; }
     #sn-no::placeholder { font-weight: normal; }
     .sn-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
     .sn-req { color: var(--bad-ink); font-size: 14px; }
@@ -59,7 +60,8 @@
         {% macro box(rows) %}{% for key, label, l, n in rows %}<div data-l="{{ l }}" class="{{ 'inst' if key in ('inst_n', 'inst_pay') }}"><label class="f" for="sn-{{ key }}">{{ label }}</label><input type="text" name="{{ key }}" id="sn-{{ key }}" maxlength="{{ n }}"{% if key in nums %} inputmode="numeric"{% elif key == 'parent_tel' %} inputmode="tel"{% endif %} value="{{ x[key] }}"></div>{% endfor %}{% endmacro %}
         <h2 class="cx-sec">學員</h2>
         <div class="grid">
-            <div><label class="f" for="sn-no">學號 {{ req() }} <span class="tip" id="sn-last"></span></label><input type="text" name="no" id="sn-no" maxlength="20" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="D21311512029" value="{{ k.no }}"></div>
+            <div data-auto><label class="f" for="sn-s">本月第幾位 <span class="tip">全區共用，可修改</span></label><input type="number" name="seq" id="sn-s" min="1" max="999" inputmode="numeric" value="{{ k.seq }}">{% if not ed %}<input type="hidden" name="auto" id="sn-a">{% endif %}<div class="sn-auto">學號 <output id="sn-auto" for="sn-s sn-b sn-d"></output></div></div>
+            <div data-self><label class="f" for="sn-no">學號 {{ req() }} <span class="tip" id="sn-last"></span></label><input type="text" name="no" id="sn-no" maxlength="20" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="D21311512029" value="{{ k.no }}"></div>
             <div><label class="f" for="sn-b">校區 {{ req() }}</label><select name="branch" id="sn-b" required>{% if not my_branch %}<option value="">請選擇</option>{% endif %}{% for b in branches %}<option value="{{ b.name }}" data-l="{{ letters[b.name] }}" {{ 'selected' if b.name == (k.branch or my_branch) }}>{{ letters[b.name] }}　{{ b.name }}</option>{% endfor %}</select></div>
             <div><label class="f" for="sn-d">日期 {{ req() }}</label><input type="date" name="day" id="sn-d" required value="{{ k.day or today }}"></div>
             <div><label class="f" for="sn-n">學生姓名 {{ req() }}</label><input type="text" name="name" id="sn-n" maxlength="50" required value="{{ k.name }}"></div>
@@ -136,12 +138,26 @@
         var box = document.getElementById('sn-pays'), n = box.lastElementChild.cloneNode(true), s = n.querySelector('select');
         n.querySelector('input').value = ''; s.selectedIndex = 0; box.appendChild(n); s.focus();
     });
-    // 目前編到第幾號（依日期的月份）；填了學號開頭代號，校區跟著選
+    // 日期在 auto_from 以後：學號自動跳號（可改本月第幾位）；之前自己填，提示目前編到第幾號。填了學號開頭代號，校區跟著選
     var last = {{ last|tojson }}, no = document.getElementById('sn-no'), day = document.getElementById('sn-d'), br = document.getElementById('sn-b');
+    var seq = document.getElementById('sn-s'), auto = document.getElementById('sn-a'), typed = !!seq.value;
     function tip() {
         var d = day.value.split('-'), ym = d.length === 3 ? String(d[0] - 1911).padStart(3, '0') + d[1] : '';
         document.getElementById('sn-last').textContent = last[ym] ? (+d[1]) + ' 月已編到 ' + String(last[ym]).padStart(3, '0') : '';
+        var on = ym >= '{{ auto_from }}';
+        f.querySelectorAll('[data-auto], [data-self]').forEach(function (b) {
+            b.hidden = b.hasAttribute('data-auto') !== on;
+            b.querySelectorAll('input').forEach(function (i) { i.disabled = b.hidden; });
+        });
+        if (auto) {
+            auto.value = ym in last ? last[ym] + 1 : '';
+            if (!typed) seq.value = auto.value;
+        }
+        var o = br.selectedOptions[0];
+        document.getElementById('sn-auto').textContent = (o && o.dataset.l || '？') + '{{ fixed }}' + ym + (seq.value ? seq.value.padStart(3, '0') : '');
     }
+    seq.addEventListener('input', function () { typed = !!seq.value && (!auto || seq.value !== auto.value); tip(); });
+    br.addEventListener('change', tip); window.addEventListener('pageshow', tip);
     no.addEventListener('input', function () {
         var l = no.value.trim().charAt(0).toUpperCase(), o = [].filter.call(br.options, function (x) { return l && x.dataset.l === l; })[0];
         if (o) br.value = o.value;
