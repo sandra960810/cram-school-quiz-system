@@ -52,7 +52,8 @@ window.SheetPdf = (function () {
         });
     }
 
-    // 把一頁原寸做成圖（SVG，文字是向量），列印用：圖裡的版面不受列印視窗的縮放影響
+    // 把一頁做成一整張 A4 直式的圖（SVG，文字是向量），列印用：圖裡的版面不受列印視窗的縮放影響。
+    // 四周的留白也在圖裡（左右置中、上面 8mm），列印頁的紙張邊界才能設 0
     function picture(el) {
         var w = el.offsetWidth, h = el.offsetHeight, body = getComputedStyle(document.body), box = document.createElement('div'), style = document.createElement('style'), copy = el.cloneNode(true);
         box.className = document.body.className;
@@ -62,9 +63,9 @@ window.SheetPdf = (function () {
         copy.style.margin = '0';
         style.textContent = cssText();
         box.appendChild(style); box.appendChild(copy);
-        var img = new Image();
-        img.width = w; img.height = h;
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><foreignObject width="' + w + '" height="' + h + '">' +
+        var img = new Image(), pw = Math.round(210 * MM), ph = Math.round(297 * MM), y = Math.round(8 * MM);
+        img.width = pw; img.height = ph;
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + pw + '" height="' + ph + '" viewBox="0 0 ' + pw + ' ' + ph + '"><foreignObject x="' + (pw - w) / 2 + '" y="' + y + '" width="' + w + '" height="' + h + '">' +
             new XMLSerializer().serializeToString(box) + '</foreignObject></svg>');
         return img.decode().then(function () { return img; });
     }

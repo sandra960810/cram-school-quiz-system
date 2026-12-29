@@ -107,6 +107,7 @@ _h = str(classes.progress_html('<b>1-2,1-3/2-15'))
 check('<br>' in _h and '<b>' not in _h and '/' not in _h.replace('</span>', ''), '換行顯示，內容仍有跳脫')
 _p = get(amy, branch=BR['台北'], month='2026-12', print=1)[1]
 check('MonthPrint.lock(s)' in _p and 'MonthPrint.ready(' in _p and _p.index('sheet_pdf.js') < _p.index('var MonthPrint'), '列印版固定斷行、改印做好的圖（縮放不是 100% 也印得完整）')
+check('@page { size: A4 portrait; margin: 0; }' in _p and 'border: 2px solid #333; }' in _p, '紙張邊界是 0（不會印出網址與頁碼），表格外框完整')
 
 print('列印與匯出')
 p = get(amy, branch=BR['台北'], month='2026-12', print=1)[1]

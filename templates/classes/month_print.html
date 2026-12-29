@@ -16,20 +16,22 @@
     .bar button { font: inherit; padding: 8px 18px; border-radius: 999px; border: 1px solid #111; background: #111; color: #fff; cursor: pointer; }
     .bar button:first-child { background: #fff; color: #111; }
     .bar .mo { color: #111; text-decoration: none; padding: 8px 12px; border: 1px solid #ccc; border-radius: 999px; }
-    @media print { .bar { display: none; } body { margin: 0; } @page { size: A4 portrait; margin: 8mm 8mm 14mm; } }
-    /* A4 直式扣掉邊界是 194×275mm（96dpi）；外框固定這個大小，一定只有一頁。
+    @media print { .bar { display: none; } body { margin: 0; } @page { size: A4 portrait; margin: 0; } }
+    /* 紙張邊界設 0：瀏覽器沒有地方印「頁首及頁尾」（網址、頁碼、日期），同事的瀏覽器開著也不會出現
+       （2026-12-29 使用者要求「最下面那串網址不需要」）。留白改由內容自己留：上、左、右 8mm，下面更多（SheetPdf.picture 的 A4）。
+       A4 直式扣掉留白是 194×275mm（96dpi）；外框固定這個大小，一定只有一頁。
        下緣留 14mm、內容只排到 1010px：很多印表機最下面十幾 mm 印不到，列印時文字也可能比畫面略高
        （2026-12-28 使用者反映印出來最下面被切到，原本四邊 7mm、排滿到底），不要再排滿 */
     #page { width: 733px; height: 1036px; overflow: hidden; }
     #sheet { width: 733px; transform-origin: 0 0; }
-    @media print { #page { break-inside: avoid; } }
+    @media print { #page { break-inside: avoid; margin: 8mm 0 0 8mm; } }
     img.pr { display: none; }
-    @media print { .has-pr #page { display: none; } img.pr { display: block; width: 100%; height: 99vh; object-fit: contain; object-position: 50% 0; break-inside: avoid; } img.pr + img.pr { break-before: page; } }
+    @media print { .has-pr #page { display: none; } img.pr { display: block; width: 100%; height: 99.8vh; object-fit: contain; object-position: 50% 0; break-inside: avoid; } img.pr + img.pr { break-before: page; } }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .hd { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 5px; margin-bottom: 6px; }
     .hd h1 { font-size: 20px; margin: 0; }
     .hd .r { font-size: 11px; color: #222; text-align: right; }
-    .pt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+    .pt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; border: 2px solid #333; }   /* 外框粗一點：縮小列印後最底部的線才不會消失（2026-12-29 使用者反映「最底部少一條線」） */
     .pt th, .pt td { border: 1px solid #777; padding: 2px 4px; vertical-align: middle; text-align: center; line-height: 1.3; word-break: break-word; }
     .pt thead th { background: #111; color: #fff; font-size: 11px; font-weight: 700; }
     .pt tr.wd th { background: var(--primary-50); color: #111; font-size: 13px; font-weight: 700; border-color: #777; box-shadow: inset 0 -2px 0 var(--cp, var(--bar)); }
@@ -68,7 +70,7 @@
     .pt tr.sr td { border-top: 0; padding: 1px 3px; text-align: left; vertical-align: top; font-size: 8.5px; line-height: 1; color: #888; }
     .pt tr.sr td.no { background: #ededea; }
     .pt td.tm { font-size: 10px; padding: 2px 1px; }
-    @media print { .pg { margin: 0; break-inside: avoid; } .pg + .pg { break-before: page; } }
+    @media print { #page { margin: 0; } .pg { margin: 8mm 0 0 8mm; break-inside: avoid; } .pg + .pg { break-before: page; } }
     {% endif %}
     {% if preview %}body { margin: 0; overflow: hidden; } .bar { display: none; }{% endif %}{# 業務專區頁面裡的預覽 #}
 </style></head>
@@ -121,7 +123,7 @@
     {% if campus %}<div class="ct">驅勢英日韓 {{ campus.label or campus.name }}<br>{% if campus.phone %}電話 {{ campus.phone }}<br>{% endif %}{% if campus.address %}{{ campus.address }}{% endif %}</div>{% endif %}
 </div>
 </div></div>
-<script src="{{ url_for('static', filename='sheet_pdf.js') }}?v=2"></script>
+<script src="{{ url_for('static', filename='sheet_pdf.js') }}?v=3"></script>
 <script>
 /* 印出來和畫面一樣高（2026-12-29 使用者反映最下面「還是會被切到」，加大邊界沒有解決）。原因有兩個，都要擋：
    1. 列印時字寬和螢幕差一點點，剛好放滿的字會多斷一行，表格變高就超出外框。所以量好版面後把畫面上的斷行固定下來，列印時不再重新斷行。
