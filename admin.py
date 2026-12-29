@@ -1007,7 +1007,7 @@ def view_as():
     else:
         session['view_as'] = role
     g.pop('staff_user', None)
-    flash(f'已切換為{ROLES[role]}視角' + ('' if role == 'admin' else '（可隨時由左下角切回管理者）'))
+    flash(f'已切換為{ROLES[role]}視角')
     return redirect(url_for('admin.home'))
 
 
@@ -1064,14 +1064,14 @@ def home():
         review_url = url_for('cls.learner_approvals' if classes.can_see() else 'admin.students', tab='review')
         n = sq.filter(accounts.check_filter(('fix',))).count()
         if n:
-            todos.append(('users', '學生開通待校區修正', n, review_url))
+            todos.append(('users', '學生開通待修正', n, review_url))
         if me.get('role') == 'admin':
             n = sq.filter(accounts.check_filter(('todo',))).count()
             if n:
                 todos.append(('shield', '學生開通待檢查', n, review_url))
             n = sum(u.get('status') == 'pending' for u in _load_users().values())
             if n:
-                todos.append(('user', '工作人員／教師帳號待開通', n, url_for('admin.staff_review', username=next_pending_staff())))
+                todos.append(('user', '員工帳號待開通', n, url_for('admin.staff_review', username=next_pending_staff())))
         if can_view_leads(me):
             try:
                 import school_site
@@ -1079,7 +1079,7 @@ def home():
             except Exception:
                 n = 0
             if n:
-                todos.append(('clipboard', '官網諮詢名單尚未聯絡', n, url_for('admin.leads')))
+                todos.append(('clipboard', '官網諮詢待聯絡', n, url_for('admin.leads')))
     classes_today = None
     try:
         import classes
@@ -1089,19 +1089,19 @@ def home():
                 todos.append(('clipboard', '學員請假待審核', n, url_for('cls.leaves_page')))
             n = classes.nav_counts().get('agr', 0)
             if n:
-                todos.append(('file', '新收到已簽署的協議書', n, url_for('cls.agreements', tab='signed')))
+                todos.append(('file', '新簽署協議書', n, url_for('cls.agreements', tab='signed')))
             # 方案快到期、還有停課影響紀錄待處理（2026-12-21 使用者要求到期前由工作人員手動判斷延期）
             n = sum(1 for x in classes.stop_due_list(classes.learner_ok) if x['due'])
             if n:
-                todos.append(('calendar', '停課影響・方案快到期待判斷延期', n, url_for('cls.stop_records_page')))
+                todos.append(('calendar', '停課延期待判斷', n, url_for('cls.stop_records_page')))
             # 舊系統停課自動延長的期限還沒判斷、學生端顯示的期限快到了（2026-12-28 使用者要求）
             n = sum(1 for x in classes.old_ext_list() if x['due'])
             if n:
-                todos.append(('calendar', '舊系統停課延長・方案快到期待判斷延期', n, url_for('cls.stop_records_page', tab='old')))
+                todos.append(('calendar', '舊系統延期待判斷', n, url_for('cls.stop_records_page', tab='old')))
             # 舊系統搬來的方案還沒設定補課日期（2026-12-26 使用者要求提醒工作人員設定）
             n = len(classes.makeup_todo(classes.learner_ok))
             if n:
-                todos.append(('calendar', '舊系統搬來的方案待設定補課日期', n, url_for('cls.makeup_dates')))
+                todos.append(('calendar', '補課日期待設定', n, url_for('cls.makeup_dates')))
             ss = [x for x in classes.sessions_on(classes.today()) if not x.get('suspended')]
             classes_today = dict(n=len(ss), checked=sum(x['checked'] for x in ss), size=sum(x['size'] for x in ss),
                                  next=[x for x in sorted(ss, key=lambda x: x['start'])

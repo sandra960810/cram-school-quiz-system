@@ -179,7 +179,7 @@ boss.post(f'/admin/students/{sid}', data=form('ask_fix', back_reason='報名的�
 s = student()
 check(s.status == 'active' and s.check_state == 'fix' and '報名的是多益' in (s.staff_note or ''), '請校區修正：學生仍是已開通、原因寫進備註')
 check(lg.get(f'/dashboard/{sid}').status_code == 200, '等待修正時學生照樣可以用')
-check('學生開通待校區修正' in amy.get('/admin/').get_data(as_text=True), '工作人員的後台首頁提醒待修正')
+check('學生開通待修正' in amy.get('/admin/').get_data(as_text=True), '工作人員的後台首頁提醒待修正')
 h = amy.get('/admin/classes/approvals?tab=review').get_data(as_text=True)
 check('兩階段檢查' in h and '待校區修正' in h and '待檢查' not in h, '退給校區修正的，工作人員在「待校區修正」看得到')
 check('請修正開通內容' in amy.get(f'/admin/students/{sid}').get_data(as_text=True), '審核頁提醒工作人員修正')

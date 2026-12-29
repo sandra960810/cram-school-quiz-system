@@ -179,7 +179,7 @@ check(all('測試甲' not in x and '已帶入' not in x for x in (anon.get(REG).
 with classes.Tx() as c:
     c.execute('UPDATE agreements SET data=? WHERE id=?', (a['data'], aid))
 check(a['learner_id'] is None, '只有手機相同、姓名不同不會自動歸入')
-check('新收到' in amy.get(P).get_data(as_text=True) and '新收到已簽署的協議書' in amy.get('/admin/').get_data(as_text=True), '後台顯示新收到')
+check('新收到' in amy.get(P).get_data(as_text=True) and '新簽署協議書' in amy.get('/admin/').get_data(as_text=True), '後台顯示新收到')
 check('測試甲' in amy.get(U + '/print').get_data(as_text=True) and amy.get(U).status_code == 200, '後台可列印')
 check(row(aid)['seen_at'], '看過後不再標新收到')
 
@@ -1270,7 +1270,7 @@ make('先註冊戊', '', '')
 h = amy.get('/admin/classes/approvals?tab=pending').get_data(as_text=True)
 check('協議書待簽署，簽完自動開通' in h and '協議書待簽署，但電子郵件、手機與註冊資料不同，請先核對' in h and '填寫與註冊相同的手機、電子郵件即自動開通' in h, '審核名單標出協議書簽完會不會自動開通')
 h = amy.get('/admin/').get_data(as_text=True)
-check('等待簽署協議書' in h and '協議書請核對' in h, '後台首頁也標出')
+check('待簽協議書' in h and '協議書待核對' in h, '後台首頁也標出')
 h = amy.get(f'/admin/students/{sid[1]}').get_data(as_text=True)
 check('學生簽署後自動開通' in h and f'{P}/{y1}' in h, '審核頁說明簽完會自動合併，並連到協議書')
 c, u, h = sign_in(y1, '先註冊甲', '0945000001', 'y1@example.com')
