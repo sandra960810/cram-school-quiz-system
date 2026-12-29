@@ -822,6 +822,14 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 看得到哪些校區同線上協議書（`agreements.my_campuses`），唯讀人員只能看、教師看不到。和官網訪客自己填的「官網諮詢名單」（leads.db）分開
 - 改完必跑 `python tools/check_visitors.py`
 
+## P+ 紀錄（pplus.py）
+
+2026-12-29 使用者要求「加入一個P+紀錄 對象是已經是學員的學生」（使用者確認：P+ 是現有學員續報或加購的洽談紀錄）：
+
+- 後台「業務專區 → P+ 紀錄」`/admin/classes/pplus`（表 classes.db `pplus_records`），版面同訪客建檔。只能搜尋並選擇現有學員，姓名、學號、電話、校區讀學員資料（之後修改學員資料會跟著更新），另填詢問的課程（可複選）與服務專員，日期自動記錄
+- 校區權限同訪客建檔，以前內湖校的學員每個校區都看得到；修改時不能換學員，選錯要刪除重建
+- 改完必跑 `python tools/check_pplus.py`
+
 ## 課表匯出列印（業務專區）
 
 2026-12-29 使用者要求「在業務專區加入各校課表匯出列印區」：
@@ -1264,6 +1272,7 @@ python tools/check_line.py               # 檢查 LINE 綁定、通知、登入�
 python tools/check_agreements.py         # 檢查線上協議書（簽署、加密、自動歸入學員、學生端開關、權限、方案錄入）
 python tools/check_student_numbers.py    # 檢查業務專區「新增學號」（編號規則、不重號、帶入協議書、權限）
 python tools/check_visitors.py           # 檢查業務專區「訪客建檔」（欄位檢查、搜尋、校區限制、權限）
+python tools/check_pplus.py              # 檢查業務專區「P+ 紀錄」（選學員、搜尋、校區限制、權限）
 python tools/check_sales_timetable.py    # 檢查業務專區「課表匯出列印」（各校區、列印、匯出、不外流會議密碼、權限）
 python tools/check_staff_hr.py           # 檢查打卡區（建檔、加密、GPS 打卡、公告簽名、排班審核、權限）
 python app.py                            # 開發時本機起 server（正式網站在雲端主機，部署用 deploy/update.sh）
