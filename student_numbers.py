@@ -4,6 +4,7 @@
 - **學號由專員自己填**（2026-12-29 使用者要求「學號讓專員自己填」，取代原本由系統往下編）：只檢查格式、校區代號、年月和日期相符、沒有重複；
   頁面提示這個月目前編到第幾號。全區共用同一組流水號，作廢的號碼保留不再使用，可以復原
 - **這一頁先填學員、班別、費用資料，按「新增並建立協議書」直接帶入協議書**（同一天使用者要求「在這個介面先設定填多一點資料 可以直接帶到協議書裡面」）：
+  （接著要求「手機標必填 就是基本上從這裡填完權益書需要填的內容這樣」：協議書上要人工填的空格都在這一頁，MORE／TERM，依校區範本有沒有那一格決定顯示）。
   values_for 依空格名稱帶入，班別、期間、堂數走協議書頁「帶入協議書」同一套（agreements._plan_action）。也可以只新增學號，之後再建立
 資料表 student_numbers 在 instance/classes.db（不進 git）；聯絡資料等加密存在 info。看得到哪些校區和線上協議書同一套規則（agreements.my_campuses）。
 """
@@ -42,6 +43,28 @@ COURSE = (('score', '保證分數', '保證分數', 20), ('cloud', '雲端課堂
           ('gift_n', '贈送課程堂數', '贈送課程堂數', 4))
 MONEY = (('receipt', '收據編號', '收據編號', 40), ('inst_n', '分期期數', '分期期數', 3), ('inst_pay', '月付金', '分期月付金', 9))
 NUMS = ('cloud', 'gift_n', 'inst_n', 'inst_pay')      # 只能填數字
+# 其餘要人工填的空格（2026-12-29 使用者要求「基本上從這裡填完權益書需要填的內容」）：區塊 → （協議書的空格名稱, 顯示名稱, 種類）。
+# 畫面只顯示所選校區的範本有的（labels_of）；簽名、簽署日期、同意由學生在協議書上完成，日期、課程表、AI學習系統依班別自動帶入
+MORE = {
+    'person': (('身分證統一編號', '身分證字號', 'text'), ('出生年月日', '出生年月日', 'date'), ('性別', '性別', 'sex'), ('電話', '市話', 'tel')),
+    'guard': (('法定代理人關係', '關係', 'text'), ('法定代理人身分證統一編號', '身分證字號', 'text'), ('法定代理人聯絡電話', '聯絡電話', 'tel'), ('法定代理人地址', '地址', 'text')),
+    'ads': (('未到班上課傳簡訊告知家長', '未到班上課傳簡訊告知家長', 'check'),) + tuple(('廣告來源：' + x, x, 'check') for x in ('網際網路', '校園推廣', '報紙雜誌', '親朋好友', '路過傳單', '招牌', '特約企業')),
+    'course': (('程度', '英文課程程度', 'text'), ('贈送課程月數', '贈送課程月數', 'num'), ('原課程期限加幾個月', '贈課延長幾個月', 'num'), ('插班開課日', '插班開課日', 'date'),
+               ('時間制每週時數', '時間制每週時數', 'text'), ('時間制每週堂數', '時間制每週堂數', 'text'), ('當週已出席堂數', '當週出席超過幾堂不補課', 'text'),
+               ('課程科目與時數', '課程科目與時數（第四條）', 'text'), ('第四條課程科目內容', '課程科目內容（第四條）', 'text'), ('每週授課時數', '每週授課時數', 'text'),
+               ('第五條課程科目內容', '課程科目內容（第五條）', 'text'), ('保證期間', '保證期間', 'text'), ('上課科目名稱', '上課科目名稱（第七條）', 'text'), ('上課教室', '上課教室', 'text'),
+               ('科目每週時數', '科目每週時數', 'text'), ('科目全部時數', '科目全部時數', 'text')),
+    'course_ck': (('贈送課程直接開啟', '贈送課程直接開啟', 'check'), ('請假7天至30天', '請假 7 天至 30 天', 'check'), ('請假7天至90天', '請假 7 天至 90 天', 'check'), ('履約保證保險', '履約保證保險', 'check')),
+    'money': (('註冊金額（計算方式）', '註冊金額計算方式', 'text'), ('學費', '學費', 'num'), ('雜費', '雜費', 'num'), ('講義費', '講義費', 'num'), ('代辦費', '代辦費', 'num'), ('其他費用', '其他費用', 'num'),
+              ('一次繳納期限', '一次繳納期限', 'date'), ('貸款機構名稱', '分期銀行／貸款機構', 'text'), ('貸款機構得收取費用', '貸款機構得收取費用', 'num'),
+              ('分期第一期繳交日', '第一期繳交日', 'date'), ('分期第一期金額', '第一期金額', 'num'), ('贈品價值', '贈品價值', 'num'), ('其他退費方式', '其他退費方式', 'text')),
+    'money_ck': (('退費：現金（含匯款）', '現金（含匯款）', 'check'), ('退費：信用貸款', '信用貸款', 'check'), ('退費：其他', '其他', 'check')),
+}
+INST_ONLY = ('貸款機構名稱', '貸款機構得收取費用', '分期第一期繳交日', '分期第一期金額')      # 選了分期才顯示
+# 每種語言各填一次的（雙修時空格名稱前面加語言，例如「韓文第1期學費」）
+TERM = (('堂數制每週堂數', '每週堂數', 'text'), ('補課期限（月）', '補課期限（月）', 'num'))
+FEES = tuple((n, f'第{n}期學費', f'第{n}期時數') for n in range(1, ap.PERIOD_MAX + 1))
+ALIAS = {'分期幾期': '分期期數', '月付金': '分期月付金', '分期銀行': '貸款機構名稱'}      # 各校範本名稱不同、同一項資料
 INSTAL = {'momo': 'MOMO分期', '銀行分期': '銀行分期'}
 
 
@@ -79,16 +102,58 @@ def values_for(fields, r):
         put['一次全部繳納'] = '1'
     if pays:
         put['完成註冊金額'] = put['繳費總金額'] = str(total(*PAYS))
-    plain = lambda s: re.sub(r'（(甲方|契約)）$', '', s)
-    alias = {'分期幾期': '分期期數', '月付金': '分期月付金'}
-    get = lambda f: put.get(plain(f['label'])) or put.get(alias.get(plain(f['label']), ''))
+    if r['specialist']:
+        put['專員簽名'] = r['specialist']
+    if (x.get('plan') or {}).get('plan_id'):      # 新竹版：沒有另外寫就用班別名稱
+        p = q1('SELECT name FROM plans WHERE id=?', (x['plan']['plan_id'],))
+        put.update({k: p['name'] for k in ('第四條課程科目內容', '上課科目名稱') if p})
+    put.update(x.get('more') or {})
+    get = lambda f: put.get(plain(f['label'])) or put.get(ALIAS.get(plain(f['label']), ''))
     keys = {f['key']: get(f) for f in fields if f['key'] and get(f)}
     out = {}
     for f in fields:
         v = get(f) or keys.get(f['key'] or None)
-        if v and f['t'] in ('text', 'area', 'check'):
+        if v and f['t'] in ('text', 'area', 'check', 'date'):
             out[f['id']] = v
     return out
+
+
+def plain(s):
+    return re.sub(r'（(甲方|契約)）$', '', s)
+
+
+def template_of(branch):
+    """這個校區用的範本：校區專用的，沒有就用不限校區那一份；都沒有回 None。"""
+    ts, campus = q('SELECT * FROM agr_templates WHERE active=1 ORDER BY id'), cls.campus_of(branch) if branch else ''
+    return next((t for t in ts if t['campus'] == campus), None) or next((t for t in ts if not t['campus']), None)
+
+
+def labels_of(branch):
+    """這個校區的協議書有哪些空格（畫面只顯示用得到的欄位）。"""
+    t = template_of(branch)
+    out = {plain(f['label']) for f in agr.fields_of(t['body'])} if t else set()
+    out |= {ALIAS[x] for x in out if x in ALIAS} | ({'程度'} if any(x.endswith(' 程度') for x in out) else set())
+    mine = [k for g in MORE.values() for k, *_ in g] + [k for k, *_ in TERM] + [k for _, *ks in FEES for k in ks] + [k for _, _, k, _ in PERSON + COURSE + MONEY]
+    return sorted(out & set(mine))
+
+
+def finish(c, a, r):
+    """協議書建立、班別帶入之後再帶一次這一頁填的內容：雙修的欄位要等班別帶入才有；每週堂數、程度也寫進課程表勾選的那幾列。"""
+    d, fs = agr.data_of(a), agr.fields_of(a['body'])
+    was = d.get('v', {})
+    v, more = dict(was, **values_for(fs, r)), info_of(r).get('more') or {}
+    on = {f['label'][:-3] for f in fs if f['label'].endswith(' 權限') and v.get(f['id'])}
+    week = more.get('英文堂數制每週堂數') or more.get('堂數制每週堂數') or more.get('時間制每週堂數')
+    for f in fs:
+        row, _, what = f['label'].rpartition(' ')
+        x = {'程度': more.get('程度'), '一週堂數': week}.get(what)
+        if row in on and x and not v.get(f['id']):
+            v[f['id']] = x
+    if agr.no_leave(a, a['body'], v):      # 堂數制：請假兩格打叉、不能勾
+        v.update({f['id']: '' for f in fs if f['label'] in agr.LEAVE_TERMS})
+    d['v'] = v
+    agr._follow_makeup(c, a, a['body'], was, v)      # 填了補課期限幾個月：補課期間照月數算
+    c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (agr.pack(d), a['id']))
 
 
 def ym_of(d):
@@ -194,8 +259,31 @@ def _plan_form(x):
     return ''
 
 
-def _form():
-    """表單 → (欄位, 另外填的資料, 錯誤訊息)。"""
+def _more():
+    """其餘協議書空格 → ({空格名稱: 內容}, 錯誤訊息)。"""
+    out, err = {}, ''
+    kinds = [(k, label, t) for g in MORE.values() for k, label, t in g]
+    for g in ('',) + ap.LANGS:
+        kinds += [(g + k, g + label, t) for k, label, t in TERM]
+        kinds += [(g + k, g + k, t) for _, fee, hours in FEES for k, t in ((fee, 'num'), (hours, 'text'))]
+    for k, label, t in kinds:
+        x = _text('f:' + k, 120)
+        if t == 'num':
+            x = re.sub(r'[,\s元$]', '', x)
+            if x and not re.fullmatch(r'\d{1,8}', x, re.ASCII):
+                err = err or f'「{label}」請填數字'
+        elif t == 'date':
+            d = cls.pdate(x)
+            x = d.isoformat() if d else ''
+        elif t == 'check':
+            x = '1' if x else ''
+        if x:
+            out[k] = x
+    return out, err
+
+
+def _form(full=True):
+    """表單 → (欄位, 另外填的資料, 錯誤訊息)。full＝False：已建立協議書的，只改學號、姓名那幾項。"""
     fm = request.form
     d = cls.pdate(fm.get('day'))
     v = dict(no=re.sub(r'\s', '', unicodedata.normalize('NFKC', fm.get('no', ''))).upper()[:20], branch=_text('branch', 40), name=_text('name', 50),
@@ -219,6 +307,10 @@ def _form():
             if x[k] and not re.fullmatch(r'\d{1,%d}' % n, x[k], re.ASCII):
                 err = err or f'「{label}」請填數字'
         x[k] = x[k][:n]
+    x['more'], bad = _more()
+    err = err or bad
+    if full and not agr.PHONE_OK.match(re.sub(r'[\s\-()（）]', '', x['phone'])):      # 2026-12-29 使用者要求「手機標必填」，格式和簽署頁相同
+        err = '請填寫手機' if not x['phone'] else '手機格式不正確，請填 09 開頭的 10 碼號碼；國外號碼請以 + 開頭'
     if x['email'] and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', x['email']):
         err = err or '電子郵件格式不正確'
     err = err or _plan_form(x)
@@ -296,8 +388,7 @@ def _edit(r, v, x):
 
 def _agreement(r):
     """依這一筆建立協議書並帶入資料 → 協議書 id；範本照校區（沒有專用的用不限校區那一份），沒有可用範本回 0。"""
-    ts, campus = q('SELECT * FROM agr_templates WHERE active=1 ORDER BY id'), cls.campus_of(r['branch'])
-    t = next((t for t in ts if t['campus'] == campus), None) or next((t for t in ts if not t['campus']), None)
+    t = template_of(r['branch'])
     if not t:
         return 0
     x = info_of(r)
@@ -321,7 +412,7 @@ def student_numbers():
             return redirect(url_for('cls.student_numbers', month=r['ym']))
         if act not in ('add', 'edit'):
             abort(400)
-        v, x, err = _form()
+        v, x, err = _form(full=act == 'add' or not live_agreement(r))
         if not err:
             if act == 'add':
                 new, err = _add(v, x)
@@ -363,7 +454,8 @@ def student_numbers():
     bs = campus_branches()
     me = admin.current_user()
     return agr._nostore(render_template('classes/student_numbers.html', rows=rows, f=f, yms=yms, last=last, keep=keep, branches=bs, scope=mine, pays=PAYS,
-                                        letters={b['name']: LETTERS[cls.campus_of(b['name'])] for b in bs}, person=PERSON, course=COURSE, money=MONEY, nums=NUMS, today=today().isoformat(), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER,
+                                        letters={b['name']: LETTERS[cls.campus_of(b['name'])] for b in bs}, person=PERSON, course=COURSE, money=MONEY, nums=NUMS, more=MORE, term=TERM, fees=FEES, inst_only=INST_ONLY,
+                                        labels={'': labels_of(''), **{b['name']: labels_of(b['name']) for b in bs}}, today=today().isoformat(), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER,
                                         plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'),
                                         my_branch=just['branch'] if just else bs[0]['name'] if mine and bs else '',
                                         my_name=me.get('name') or me['username'],      # 不能叫 me：樣板底稿的 me 是整個帳號資料

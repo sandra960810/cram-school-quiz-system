@@ -2128,6 +2128,12 @@ def new_agreement(t, branch, known, l=None, plan_id=None, reg=None):
             except Exception:
                 log_err(aid)
                 flash('班別未能帶入，請在「方案・堂數・期間」選擇班別', 'warn')
+        try:
+            with Tx() as c:
+                student_numbers.finish(c, c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone(), reg)
+        except Exception:
+            log_err(aid)
+            flash('部分資料未能帶入，請核對協議書內容', 'warn')
     return aid
 
 

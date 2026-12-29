@@ -88,7 +88,7 @@ one = lambda aid: classes.q1('SELECT * FROM agreements WHERE id=?', (aid,))
 
 def add(cl, no, campus, name, day='2026-12-28', **kw):
     """預設只新增學號；then='' 時接著建立協議書。"""
-    return cl.post(P, data=dict(dict(csrf='tok', action='add', no=no, branch=BR[campus], name=name, day=day, then='stop'), **kw), follow_redirects=True).get_data(as_text=True)
+    return cl.post(P, data=dict(dict(csrf='tok', action='add', no=no, branch=BR[campus], name=name, day=day, then='stop', phone='0912345678'), **kw), follow_redirects=True).get_data(as_text=True)
 
 
 def filled(aid):
@@ -123,10 +123,10 @@ ts = [threading.Thread(target=add, args=(staff('amy'), 'A21311512060', '台北',
 [t.start() for t in ts], [t.join() for t in ts]
 check(sum(r['seq'] == 60 for r in rows()) == 1, '六個人同時填同一個學號只有一個成功')
 n = len(rows())
-good = dict(no='A21311512061', branch=BR['台北'], name='錯', day='2026-12-28', then='stop')
+good = dict(no='A21311512061', branch=BR['台北'], name='錯', day='2026-12-28', then='stop', phone='0912345678')
 for kw, msg in ((dict(name=''), '姓名'), (dict(day=''), '日期'), (dict(branch='xx'), '校區'), (dict(no=''), '格式'), (dict(no='A2131151206'), '格式'), (dict(no='21311512061'), '格式'),
                 (dict(no='A21311513061'), '格式'), (dict(no='A21311512000'), '格式'), (dict(no='D21311512061'), '校區不符'), (dict(no='A21311511061'), '與日期不同'),
-                (dict(pay_m='現金', pay_a='abc'), '金額'), (dict(pay_m='支票', pay_a='1'), '金額'), (dict(email='abc'), '電子郵件'), (dict(cloud='十堂'), '雲端課堂數'),
+                (dict(pay_m='現金', pay_a='abc'), '金額'), (dict(pay_m='支票', pay_a='1'), '金額'), (dict(email='abc'), '電子郵件'), (dict(phone=''), '請填寫手機'), (dict(phone='02-23111234'), '手機格式'), ({'f:贈品價值': '一百'}, '贈品價值'), (dict(cloud='十堂'), '雲端課堂數'),
                 (dict(plan_id='99999'), '班別')):
     h = amy.post(P, data=dict(dict(good, csrf='tok', action='add'), **kw)).get_data(as_text=True)
     if msg not in h or len(rows()) != n:
@@ -170,14 +170,45 @@ check('新竹' in a['title'] and v.get('學員編號（甲方）') == 'E21311512
 with app.app_context():
     t = ap.terms(ag.fields_of(a['body']), ag.data_of(a)['v'], ag._load(a['plan_opt']))
 check((t['langs'] or {}).get(gs[1], {}).get('start') == '2027-02-01', '雙修各語言期間分開帶入')
-h = amy.post(P, data=dict(csrf='tok', action='add', no='E21311512064', branch=BR['新竹'], name='x', day='2026-12-28', plan_id=two['id'])).get_data(as_text=True)
+h = amy.post(P, data=dict(csrf='tok', action='add', no='E21311512064', branch=BR['新竹'], name='x', day='2026-12-28', phone='0912345678', plan_id=two['id'])).get_data(as_text=True)
 check('開始日' in h and last()['name'] == '雙修生', '選了班別沒填開始日擋下')
-amy.post(P, data=dict(csrf='tok', action='add', no='C21311512065', branch=BR['桃園'], name='空白生', day='2026-12-28'))
-check(last()['agr_id'] and filled(last()['agr_id'])['學員編號'] == 'C21311512065', '只填學號、姓名也能建立協議書')
+amy.post(P, data=dict(csrf='tok', action='add', no='C21311512065', branch=BR['桃園'], name='空白生', day='2026-12-28', phone='0912345678'))
+check(last()['agr_id'] and filled(last()['agr_id'])['學員編號'] == 'C21311512065', '只填學號、姓名、手機也能建立協議書')
+
+print('權益書要填的內容都在這一頁')
+types = {k: t for g in sn.MORE.values() for k, _, t in g}
+fill = lambda t, i: {'check': '1', 'date': f'2027-03-{i % 28 + 1:02d}', 'num': str(100 + i), 'sex': '女'}.get(t, f'內容{i}')
+form = {f'f:{k}': fill(t, i) for i, (k, t) in enumerate(types.items())}
+form.update({'f:堂數制每週堂數': '2', 'f:補課期限（月）': '3', 'f:第1期學費': '18,000', 'f:第1期時數': '90', 'f:第2期學費': '17000', 'f:第2期時數': '91', 'f:身分證統一編號': 'A123456789'})
+base = lambda no, cp: dict(csrf='tok', action='add', no=no, branch=BR[cp], name='全填', day='2026-12-28', phone='0912345678', email='a@b.cc', pay_m=['現金', '刷卡', '轉帳', '銀行分期'], pay_a=['1', '2', '3', '4'],
+                           inst_n='4', inst_pay='1', receipt='R1', plan_id=kor['id'], start='2027-01-05', end='2028-01-04', lessons='70', specialist='amy',
+                           company='c', jobtitle='j', grade='g', address='d', parent='p', parent_tel='t', score='s', cloud='1', gift='x', gift_n='2')
+auto = re.compile(r'^(AI學習系統|(會話課程|全方位課程|多益課程|雅思課程|托福課程|日文N|韓文\d|日文其他|英文其他|模考其他|線上口試|(多益|雅思|托福|日檢|韓檢)模考)|第[3-6]期)')
+aids = {}
+for no, cp in (('A21311512081', '台北'), ('E21311512082', '新竹'), ('C21311512083', '桃園'), ('D21311512084', '中壢'), ('G21311512085', '南崁')):
+    amy.post(P, data=dict(base(no, cp), **form))
+    a = one(last()['agr_id'])
+    aids[cp], v = a, ag.data_of(a)['v']
+    left = [f['label'] for f in ag.fields_of(a['body']) if f['t'] not in ('sign', 'signdate') and not v.get(f['id']) and not auto.match(f['label'])]
+    left = [x for x in left if not (x in ag.LEAVE_TERMS or x == '一次全部繳納')]      # 堂數制不能勾請假；有分期就不是一次繳清
+    check(not left, f'{cp}版：除了簽名、簽署日期與依班別自動帶入的課程表，沒有空白的欄位 {left}')
+v, w = filled(aids['台北']['id']), filled(aids['新竹']['id'])
+check((v['身分證統一編號'], v['第1期學費'], v['第2期時數'], v['補課期限（月）'], v['補課開始日'], v['補課結束日']) == ('A123456789', '18000', '91', '3', '2028-01-05', '2028-04-04'), '身分證字號、各期學費時數帶入，補課期間照填的月數算')
+check(not any(v.get(x) for x in ag.LEAVE_TERMS), '堂數制的請假兩格不會被勾')
+check(w['專員簽名'] == 'amy' and w['分期銀行'] == form['f:貸款機構名稱'] and w['出生年月日'] == form['f:出生年月日'], '新竹版的欄位帶入')
+raw = classes.q1('SELECT info FROM student_numbers WHERE agr_id=?', (aids['台北']['id'],))['info'] + aids['台北']['data']
+check('A123456789' not in raw, '身分證字號加密存放')
+with app.app_context():
+    a, b = sn.labels_of(BR['台北']), sn.labels_of(BR['新竹'])
+check('身分證統一編號' in a and '性別' not in a and '性別' in b and '第1期學費' not in b and '貸款機構名稱' in b, '畫面依校區的協議書顯示欄位')
+amy.post(P, data=dict(dict(csrf='tok', action='add', no='A21311512086', branch=BR['台北'], name='雙修全填', day='2026-12-28', plan_id=two['id'], phone='0933000111'),
+                      **{f'start_{g}': '2027-01-01' for g in gs}, **{f'end_{g}': '2027-06-30' for g in gs}, **{f'f:{gs[0]}第1期學費': '9000', f'f:{gs[1]}第1期學費': '8000', f'f:{gs[1]}補課期限（月）': '2', f'f:{gs[1]}堂數制每週堂數': '4'}))
+v = filled(last()['agr_id'])
+check((v[gs[0] + '第1期學費'], v[gs[1] + '第1期學費'], v[gs[1] + '堂數制每週堂數'], v[gs[1] + '補課結束日']) == ('9000', '8000', '4', '2027-08-31'), '雙修各語言的學費、每週堂數、補課期限分開帶入')
 
 print('修改與作廢')
 r1 = rows()[0]
-ed = lambda r, **kw: amy.post(P, data=dict(dict(csrf='tok', action='edit', id=r['id'], no=r['no'], branch=r['branch'], name=r['name'], day=r['day'], course=r['course']), **kw), follow_redirects=True).get_data(as_text=True)
+ed = lambda r, **kw: amy.post(P, data=dict(dict(csrf='tok', action='edit', id=r['id'], no=r['no'], branch=r['branch'], name=r['name'], day=r['day'], course=r['course'], phone='0912345678'), **kw), follow_redirects=True).get_data(as_text=True)
 check('測試甲' in amy.get(f"{P}?edit={r1['id']}").get_data(as_text=True), '修改頁帶出原本內容')
 ed(r1, name='測試乙', branch=BR['桃園'], no='C21311512041', phone='0900111222')
 check((rows()[0]['name'], rows()[0]['no']) == ('測試乙', 'C21311512041'), '可以改學號與校區')
