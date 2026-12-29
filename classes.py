@@ -26,6 +26,7 @@ from functools import wraps
 import secrets
 
 from flask import (Blueprint, Response, abort, flash, g, has_request_context, jsonify, redirect, render_template, request, session, url_for)
+from markupsafe import Markup, escape
 
 import admin
 
@@ -560,6 +561,23 @@ def campus_short(name):
 
 bp.add_app_template_global(campus_tone)      # 匯入的巨集（_m.html）也用得到
 bp.add_app_template_global(campus_short)
+
+
+def progress_lines(text):
+    """進度裡有「/」就在那裡換行（2026-12-29 使用者要求「整個課表進度只要有/就要自動換排」）：
+    「Unit 7-2/15-4」顯示成「Unit 7-2」「15-4」兩行，「/」不顯示。只管顯示，存的文字不變；月課表畫面的輸入格用 month.html 的 show()，規則相同。"""
+    return [p.strip() for p in re.split(r'[/／]', text or '') if p.strip()] or ([text] if text else [])
+
+
+@bp.app_template_filter('progress')
+def progress_html(text):
+    """每一段一行；一段裡面「7-2」這種號碼不從「-」斷開。"""
+    def seg(p):
+        if len(p.encode('big5', 'replace')) <= 10:      # 短的整段不斷行
+            return Markup('<span style="white-space:nowrap">{}</span>').format(p) if '-' in p else escape(p)
+        return Markup('').join(Markup('<span style="white-space:nowrap">{}</span>').format(t) if '-' in t and len(t) <= 14 else escape(t)
+                               for t in re.split(r'([^\s,，、]*-[^\s,，、]*[,，、]?)', p) if t)
+    return Markup('<br>').join(seg(p) for p in progress_lines(text))
 
 
 def course_row(r, smap=None, tmap=None):
@@ -3506,9 +3524,9 @@ def month_xlsx(branch, ym, sheet, note='', campus=None, sign=None):
                     t, fill = '', 'F4F4F2'
                 elif x['kind'] == 'class':
                     tag = '新一期開始' if x['first'] and x['total'] else '本期最後一堂' if x['last'] else ''
-                    t, fill = '\n'.join(v for v in (tag, x['note']) if v), 'E6E6E4' if x['fin'] else 'E3F4EA' if x['first'] else None   # 最後一堂淡灰，同畫面的 --ended
+                    t, fill = '\n'.join(v for v in (tag, *progress_lines(x['note'])) if v), 'E6E6E4' if x['fin'] else 'E3F4EA' if x['first'] else None   # 最後一堂淡灰，同畫面的 --ended
                 elif x['kind'] == 'stop':
-                    t, fill = '\n'.join(v for v in (x['label'], x['note']) if v), 'FDF1E2'
+                    t, fill = '\n'.join(v for v in (x['label'], *progress_lines(x['note'])) if v), 'FDF1E2'
                 else:
                     t, fill = x['label'], 'EDEDEA' if x['kind'] == 'closed' else None
                 put(ws, r, 7 + i, t, fill=fill)

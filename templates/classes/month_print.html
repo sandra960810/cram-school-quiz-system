@@ -23,6 +23,8 @@
     #page { width: 733px; height: 1036px; overflow: hidden; }
     #sheet { width: 733px; transform-origin: 0 0; }
     @media print { #page { break-inside: avoid; } }
+    img.pr { display: none; }
+    @media print { .has-pr #page { display: none; } img.pr { display: block; width: 100%; height: 99vh; object-fit: contain; object-position: 50% 0; break-inside: avoid; } img.pr + img.pr { break-before: page; } }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .hd { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 5px; margin-bottom: 6px; }
     .hd h1 { font-size: 20px; margin: 0; }
@@ -45,8 +47,8 @@
     .pt td.nm { font-weight: 700; text-align: left; }
     .pt td.bk { font-size: 11px; }
     .pt td.lv .ms-lv { margin: 0; }{% if (student_view and s) or picked %} .pt td.lv { white-space: nowrap; padding: 2px; }{% endif %}
-    .pt td.ms-c { font-size: 11.5px; text-align: center; }
-    .pt td.ms-c .nt { margin: 0; font-size: 11.5px; font-weight: 600; color: #111; }
+    .pt td.ms-c { font-size: 11.5px; text-align: center; padding: 2px 1px; }
+    .pt td.ms-c .nt { margin: 0; font-size: 11.5px; line-height: 1.18; font-weight: 600; color: #111; }
     .pt td.ms-c .tag { margin: 0; font-size: 10px; color: #222; }
     .pt td.ms-c .st { font-size: 11px; color: #111; }
     .pt td.ms-c.first:not(.fin) { background: var(--ok-50); }
@@ -119,6 +121,51 @@
     {% if campus %}<div class="ct">驅勢英日韓 {{ campus.label or campus.name }}<br>{% if campus.phone %}電話 {{ campus.phone }}<br>{% endif %}{% if campus.address %}{{ campus.address }}{% endif %}</div>{% endif %}
 </div>
 </div></div>
+<script src="{{ url_for('static', filename='sheet_pdf.js') }}?v=2"></script>
+<script>
+/* 印出來和畫面一樣高（2026-12-29 使用者反映最下面「還是會被切到」，加大邊界沒有解決）。原因有兩個，都要擋：
+   1. 列印時字寬和螢幕差一點點，剛好放滿的字會多斷一行，表格變高就超出外框。所以量好版面後把畫面上的斷行固定下來，列印時不再重新斷行。
+   2. 列印視窗的「縮放」調大於 100% 會超出紙張。所以列印時改印做好的圖，照紙張實際可印的大小等比例縮放。 */
+var MonthPrint = {
+    lock: function (root) {
+        [].forEach.call(root.querySelectorAll('.pt td, .pt th'), function (td) {
+            if (td.offsetHeight < 1 || !td.textContent.trim()) return;
+            var w = document.createTreeWalker(td, NodeFilter.SHOW_TEXT), nodes = [], n, prev = null, cuts = [], r = document.createRange();
+            while ((n = w.nextNode())) nodes.push(n);
+            nodes.forEach(function (n) {
+                for (var i = 0; i < n.data.length; i++) {
+                    if (/\s/.test(n.data[i])) continue;
+                    r.setStart(n, i); r.setEnd(n, i + 1);
+                    var b = r.getBoundingClientRect();
+                    if (!b.height) continue;
+                    if (prev && b.top >= prev.bottom - prev.height * 0.4 && b.left < prev.right) cuts.push([n, i]);
+                    prev = b;
+                }
+            });
+            cuts.reverse().forEach(function (c) {
+                var n = c[0], at = c[1] ? n.splitText(c[1]) : n;
+                /* 斷在一個小標籤的開頭：換行放在標籤外面 */
+                while (!at.previousSibling && at.parentNode !== td && getComputedStyle(at.parentNode).display.indexOf('inline') === 0) at = at.parentNode;
+                var p = at.previousSibling;
+                if (!p || p.nodeName === 'BR' || (p.nodeType === 1 && getComputedStyle(p).display === 'block')) return;
+                if (at.nodeType === 1 && getComputedStyle(at).display === 'block') return;
+                at.parentNode.insertBefore(document.createElement('br'), at);
+            });
+            td.style.whiteSpace = 'nowrap';
+            [].forEach.call(td.querySelectorAll('*'), function (x) { x.style.whiteSpace = 'nowrap'; });
+        });
+    },
+    /* 把每一頁做成一張圖（SVG，文字仍是向量），列印時改印圖：圖裡的版面不受列印縮放影響，再照紙張可印的大小縮放。
+       做好才回呼；做不出來（或不是 Chromium 系瀏覽器）就照舊印網頁本身 */
+    ready: function (pages, done) {
+        var ok = window.chrome || /Chrome\//.test(navigator.userAgent);
+        Promise.all(ok ? [].map.call(pages, function (el) { return SheetPdf.picture(el); }) : []).then(function (imgs) {
+            imgs.forEach(function (img) { img.className = 'pr'; img.alt = ''; document.body.appendChild(img); });
+            if (imgs.length) document.body.classList.add('has-pr');
+        }).catch(function () {}).then(done || function () {});
+    }
+};
+</script>
 {% if sign %}
 <script>
 (function () {
@@ -161,7 +208,8 @@
         var rows = [].slice.call(p.querySelectorAll('tr.sr')), extra = Math.min(12, Math.floor((PAGE_H - p.b.offsetHeight) / rows.length));
         if (extra > 0) rows.map(function (r) { return r.offsetHeight; }).forEach(function (h, i) { rows[i].style.height = (h + extra) + 'px'; });
     });
-    {% if not request.args.get('pdf') %}window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });{% endif %}
+    MonthPrint.lock(page);
+    window.addEventListener('load', function () { MonthPrint.ready(pages{% if not request.args.get('pdf') %}, function () { setTimeout(function () { window.print(); }, 300); }{% endif %}); });
 })();
 </script>
 {% else %}
@@ -202,13 +250,12 @@
         s.dataset.z = z.toFixed(3);
     }
     fill();
-    window.addEventListener('load', function () { fill();{% if not student_view and not preview and not request.args.get('pdf') %} setTimeout(function () { window.print(); }, 300);{% endif %} });
+    window.addEventListener('load', function () { fill(); MonthPrint.lock(s);{% if not preview %} MonthPrint.ready([document.getElementById('page')]{% if not student_view and not request.args.get('pdf') %}, function () { setTimeout(function () { window.print(); }, 300); }{% endif %});{% endif %} });
 })();
 </script>
 {% endif %}
 {% if not student_view %}
 <script src="{{ url_for('static', filename='writing_export.js') }}?v=2"></script>
-<script src="{{ url_for('static', filename='sheet_pdf.js') }}"></script>
 <script>SheetPdf.init({ button: 'pdf', pages: '{{ '.pg' if sign else '#page' }}', name: {{ ('%s_%s_%s.pdf' % (doc, branch, month_key))|tojson }}, margin: 8, auto: {{ 'true' if request.args.get('pdf') else 'false' }} });</script>
 {% endif %}
 </body></html>

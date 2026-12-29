@@ -52,6 +52,23 @@ window.SheetPdf = (function () {
         });
     }
 
+    // 把一頁原寸做成圖（SVG，文字是向量），列印用：圖裡的版面不受列印視窗的縮放影響
+    function picture(el) {
+        var w = el.offsetWidth, h = el.offsetHeight, body = getComputedStyle(document.body), box = document.createElement('div'), style = document.createElement('style'), copy = el.cloneNode(true);
+        box.className = document.body.className;
+        box.lang = document.documentElement.lang;
+        box.style.cssText = 'margin:0;background:#fff;width:' + w + 'px';
+        box.style.color = body.color; box.style.fontFamily = body.fontFamily; box.style.fontSize = body.fontSize; box.style.lineHeight = body.lineHeight;
+        copy.style.margin = '0';
+        style.textContent = cssText();
+        box.appendChild(style); box.appendChild(copy);
+        var img = new Image();
+        img.width = w; img.height = h;
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><foreignObject width="' + w + '" height="' + h + '">' +
+            new XMLSerializer().serializeToString(box) + '</foreignObject></svg>');
+        return img.decode().then(function () { return img; });
+    }
+
     function init(o) {
         var btn = document.getElementById(o.button);
         if (!btn) return;
@@ -77,5 +94,5 @@ window.SheetPdf = (function () {
         if (o.auto) window.addEventListener('load', function () { setTimeout(run, 200); });
     }
 
-    return { init: init };
+    return { init: init, picture: picture };
 })();

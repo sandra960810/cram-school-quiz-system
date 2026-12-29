@@ -101,6 +101,13 @@ check(f'sd-link on" href="{P}">課表匯出列印' in h[a:b], '側邊選單「�
 check('2027 年 1 月' in get(amy, month='2027-01')[1] and get(amy, branch='火星校')[0] == 404, '可切換月份，不存在的校區回 404')
 check(f'class="on" aria-current="page">{BR["新竹"]}</a>' in get(hsin)[1], '帳號限定校區時預設那個校區')
 
+print('進度有「/」就換行、列印不會被切')
+check(classes.progress_lines('Unit 7-2/15-4') == ['Unit 7-2', '15-4'] and classes.progress_lines('單元8') == ['單元8'] and classes.progress_lines('/') == ['/'] and classes.progress_lines('') == [], '「/」分成兩行，沒有「/」的照舊')
+_h = str(classes.progress_html('<b>1-2,1-3/2-15'))
+check('<br>' in _h and '<b>' not in _h and '/' not in _h.replace('</span>', ''), '換行顯示，內容仍有跳脫')
+_p = get(amy, branch=BR['台北'], month='2026-12', print=1)[1]
+check('MonthPrint.lock(s)' in _p and 'MonthPrint.ready(' in _p and _p.index('sheet_pdf.js') < _p.index('var MonthPrint'), '列印版固定斷行、改印做好的圖（縮放不是 100% 也印得完整）')
+
 print('列印與匯出')
 p = get(amy, branch=BR['台北'], month='2026-12', print=1)[1]
 check('台北限定課' in p and '新竹限定課' not in p and '進度七之三' in p and 'window.print(); }, 300)' in p, '列印只有該校區的課、含進度，開啟後跳出列印')

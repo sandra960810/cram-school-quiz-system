@@ -9,10 +9,10 @@
     {# 堂數不顯示（2026-12-17 使用者要求），只標新一期與本期最後一堂 #}
     {% if c.first and c.total %}<div class="tag ok">新一期開始</div>{% elif c.last %}<div class="tag">本期最後一堂</div>{% endif %}
     {% if edit %}<input class="ms-note" type="text" value="{{ c.note }}" maxlength="60" placeholder="進度" data-c="{{ row.co.id }}" data-d="{{ c.day.isoformat() }}" aria-label="{{ c.day.month }}/{{ c.day.day }} 進度">
-    {% elif c.note %}<div class="nt">{{ c.note }}</div>{% endif %}
+    {% elif c.note %}<div class="nt">{{ c.note|progress }}</div>{% endif %}
 </td>
 {# 停課（老師請假）那天也可以填進度（2026-12-28 使用者要求）；data-stop：往後填與貼上分格會跳過這天 #}
-{% elif c.kind == 'stop' %}<td class="ms-c stop"><div class="st">{{ c.label }}</div>{% if edit %}<input class="ms-note" type="text" value="{{ c.note }}" maxlength="60" placeholder="進度" data-c="{{ row.co.id }}" data-d="{{ c.day.isoformat() }}" data-stop="1" aria-label="{{ c.day.month }}/{{ c.day.day }} 進度">{% elif c.note %}<div class="nt">{{ c.note }}</div>{% endif %}</td>
+{% elif c.kind == 'stop' %}<td class="ms-c stop"><div class="st">{{ c.label }}</div>{% if edit %}<input class="ms-note" type="text" value="{{ c.note }}" maxlength="60" placeholder="進度" data-c="{{ row.co.id }}" data-d="{{ c.day.isoformat() }}" data-stop="1" aria-label="{{ c.day.month }}/{{ c.day.day }} 進度">{% elif c.note %}<div class="nt">{{ c.note|progress }}</div>{% endif %}</td>
 {% elif c.kind == 'closed' %}<td class="ms-c closed"><div class="st">{{ c.label }}</div></td>
 {% elif c.kind == 'new' %}<td class="ms-c new"><div class="st">新班登記中</div></td>
 {% else %}<td class="ms-c end"><div class="st">已結業</div></td>{% endif %}
@@ -65,7 +65,7 @@
     {% elif c.kind == 'new' %}<span class="st">新班登記中</span>
     {% else %}<span class="st">已結業</span>{% endif %}</div>
     {% if c.kind in ('class', 'stop') and edit %}<input class="ms-note" type="text" value="{{ c.note }}" maxlength="60" placeholder="填進度" data-c="{{ row.co.id }}" data-d="{{ c.day.isoformat() }}" {{ 'data-stop=1' if c.kind == 'stop' }} aria-label="{{ row.co.name }} {{ c.day.month }}/{{ c.day.day }} 進度">
-    {% elif c.note %}<div class="nt">{{ c.note }}</div>{% endif %}
+    {% elif c.note %}<div class="nt">{{ c.note|progress }}</div>{% endif %}
 </li>
 {% endmacro %}
 
