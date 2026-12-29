@@ -6,15 +6,22 @@
     <title>{{ ser.title }} 第 {{ v.ep }} 單元｜錄影課</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}?v=cp3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}?v=cp4">
     {% include '_app_head.html' %}
     <style>body { font-family: var(--font); background: var(--bg); margin: 0; color: var(--ink); }</style>
 </head>
 <body>
+{# 會扣哪裡：先扣雲端課額度，用完才扣扣堂制方案（classes.cloud_source，和實際扣堂同一套） #}
+{% macro from() %}{% if src.kind == 'cloud' %}雲端課額度（「{{ src.plan }}」，剩餘 {{ src.left }} 堂）{% else %}「{{ src.plan }}」的方案堂數（剩餘 {{ src.left }} 堂）{% endif %}{% endmacro %}
 {% macro gate() %}{% if preview %}<div class="cp-gate" hidden><div>
     <b>免費試看 {{ preview // 60 }} 分鐘已結束</b>
-    <p>繼續觀看會從您的方案<b>扣 {{ cost }} 堂</b>，扣堂後 {{ hours }} 小時內可重複觀看，逾時重看會再扣堂。確定要繼續觀看嗎？</p>
-    <div class="cp-gate-btns"><button type="button" class="cx-btn go cp-ok">確定，扣 {{ cost }} 堂繼續觀看</button><button type="button" class="cx-btn cp-no">先不要</button></div>
+    {% if src.kind == 'none' %}<p>{{ src.err }}</p>
+    <div class="cp-gate-btns"><button type="button" class="cx-btn cp-no">關閉</button></div>
+    {% elif src.kind == 'free' %}<p>「{{ src.plan }}」觀看此單元不扣堂。</p>
+    <div class="cp-gate-btns"><button type="button" class="cx-btn go cp-ok">繼續觀看</button><button type="button" class="cx-btn cp-no">先不要</button></div>
+    {% else %}<p>繼續觀看會從{{ '雲端課額度' if src.kind == 'cloud' else '方案堂數' }}<b>扣 {{ cost }} 堂</b>（剩餘 {{ src.left }} 堂），{{ hours }} 小時內可重複觀看</p>
+    <p class="cp-plan">{{ src.plan }}</p>
+    <div class="cp-gate-btns"><button type="button" class="cx-btn go cp-ok">確定，扣 {{ cost }} 堂繼續觀看</button><button type="button" class="cx-btn cp-no">先不要</button></div>{% endif %}
 </div></div>{% endif %}{% endmacro %}
 <div class="cs-wrap cx cw-wrap">
     {% include '_brand.html' %}
@@ -60,14 +67,14 @@
                 {% else %}
                 <div class="cs-player cw-gate"><div>{{ icon('monitor') }}<p>此影片於新視窗開啟。</p><a class="cx-btn go" href="{{ v.url }}" target="_blank" rel="noopener">開啟影片</a></div></div>
                 {% endif %}
-                {% if preview %}<p class="cs-note cp-free">前 {{ preview // 60 }} 分鐘<b>免費試看</b>，繼續觀看會先詢問，再從您的方案扣 {{ cost }} 堂，{{ hours }} 小時內可重複觀看，逾時重看會再扣堂（方案不限堂數的科目不扣）。</p>
+                {% if preview %}<p class="cs-note cp-free">前 {{ preview // 60 }} 分鐘<b>免費試看</b>{% if src.kind == 'none' %}。{{ src.err }}{% elif src.kind == 'free' %}，繼續觀看不扣堂。{% else %}，繼續觀看會先詢問，再從{{ from() }}扣 {{ cost }} 堂，{{ hours }} 小時內可重複觀看，逾時重看會再扣堂。{% endif %}</p>
                 <form class="cp-charge" method="post" action="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=v.id) }}" hidden><input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="t" value="{{ preview }}"></form>{% endif %}
-                {% if seen and seen.counted %}<p class="cx-muted">已於 {{ seen.at[:16] }} 開始觀看（{{ '使用贈送雲端課' if seen.counted == 2 else '扣' }} {{ seen.n if seen.n is not none else 1 }} 堂），<b>{{ seen.until[5:].replace('-', '/') }} 前</b>可重複觀看，逾時重看會再扣堂。</p>{% endif %}
+                {% if seen and seen.counted %}<p class="cx-muted">已於 {{ seen.at[:16] }} 開始觀看（{{ '使用雲端課額度' if seen_cloud else '扣' }} {{ seen.n if seen.n is not none else 1 }} 堂），<b>{{ seen.until[5:].replace('-', '/') }} 前</b>可重複觀看，逾時重看會再扣堂。</p>{% endif %}
             {% else %}
             <div class="cs-player cw-gate"><div>
                 <form method="post" action="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=v.id) }}"><input type="hidden" name="csrf" value="{{ cls_csrf() }}">
                     <button class="cw-play" aria-label="開始觀看">▶</button></form>
-                <p>{% if deduct %}按下播放（開始觀看）會<b>扣 {{ cost }} 堂</b>，{{ hours }} 小時內可重複觀看，逾時重看會再扣堂（方案不限堂數的科目不扣）。{% else %}按下播放即可觀看。{% endif %}</p>
+                <p>{% if src and src.kind == 'none' %}{{ src.err }}{% elif src and src.kind != 'free' %}按下播放（開始觀看）會從{{ from() }}<b>扣 {{ cost }} 堂</b>，{{ hours }} 小時內可重複觀看，逾時重看會再扣堂。{% else %}按下播放即可觀看。{% endif %}</p>
             </div></div>
             {% endif %}
             {% if v.note %}<p class="cs-watch-note">{{ v.note }}</p>{% endif %}
@@ -93,7 +100,7 @@
         </aside>
     </div>
 </div>
-<script src="{{ url_for('static', filename='cloud_player.js') }}?v=5"></script>
+<script src="{{ url_for('static', filename='cloud_player.js') }}?v=6"></script>
 <script>(function () { var on = document.querySelector('.cw-u.on'); if (on && window.innerWidth > 900) on.scrollIntoView({block: 'nearest'}); })();</script>
 </body>
 </html>

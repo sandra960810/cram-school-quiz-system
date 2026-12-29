@@ -1406,6 +1406,7 @@ check(not q1('SELECT 1 FROM cloud_views WHERE video_id=?', (v1['id'],)) and '堂
 with classes.Tx() as c:
     c.execute('UPDATE cards SET pool=pool+2 WHERE id=?', (card['id'],))
 check(stu.post(f"/classes/{st_id}/cloud/{v1['id']}", data=dict()).status_code == 400, '沒有 csrf 的送出被擋')
+check('的方案堂數（剩餘' in body(stu.get(f"/classes/{st_id}/cloud/{v1['id']}")), '扣堂前的提示寫明會扣哪一個方案、剩幾堂')
 r = stu.post(f"/classes/{st_id}/cloud/{v1['id']}", data=dict(csrf=tok, t='240'))
 check(r.status_code == 302 and 't=240' in r.headers.get('Location', ''), '試看後確定扣堂：回到同一頁從 4 分鐘接著播')
 r = stu.get(r.headers['Location'])
@@ -2383,6 +2384,44 @@ check(classes.cards_of(_gl)[0]['total_left'] == _l1 + 2 and classes.cards_of(_gl
 _b = body(amy.get(f'/admin/classes/learner/{_gl}'))
 check('含贈課 6 堂' in _b and '贈送雲端課 5 堂' in _b, '學員頁方案標出贈課')
 check('name="gift"' in body(amy.get('/admin/classes/learner/new')) and 'name="gift_cloud"' in body(amy.get(f'/admin/classes/learner/{_gl}')), '新增學員、加方案都有贈課欄位')
+print('看雲端課程先扣雲端額度（2026-12-29）')
+# 同時有扣堂制方案（先到期、勾了可看雲端課程）和含「雲端」分類科目的方案：先扣雲端，用完或過期才扣扣堂制
+_cs = q1("SELECT id FROM subjects WHERE grp='雲端'")['id']
+_cv = lambda vid: dict(classes.q1('SELECT v.*, s.name subject FROM cloud_videos v JOIN subjects s ON s.id=v.subject_id WHERE v.id=?', (vid,)))
+with classes.Tx() as c:
+    _ql = c.execute("INSERT INTO learners (name, branch, status, created_at, created_by) VALUES ('雲端優先測試','台北站前校','active',?, 't')", (classes.now_str(),)).lastrowid
+    _qp = classes.give_plan(c, _ql, _p, T - timedelta(days=3), end=T + timedelta(days=30), by='t')
+    _qc = classes.give_plan(c, _ql, _p, T - timedelta(days=3), end=T + timedelta(days=300), by='t')
+    c.execute('DELETE FROM card_subjects WHERE card_id=?', (_qc,))
+    c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,1,0)', (_qc, _cs))
+    c.execute("UPDATE cards SET plan_name='扣堂制方案' WHERE id=?", (_qp,))
+    c.execute("UPDATE cards SET plan_name='雲端方案' WHERE id=?", (_qc,))
+    _was_cc = c.execute('SELECT can_cloud FROM plans WHERE id=?', (_p,)).fetchone()['can_cloud']
+    c.execute('UPDATE plans SET can_cloud=1 WHERE id=?', (_p,))
+_ql_left = lambda: {x['id']: x['total_left'] for x in classes.cards_of(_ql)}
+_q0 = _ql_left()
+_s = classes.cloud_source(_ql, _cv(_vid))
+check((_s['kind'], _s['plan'], _s['left']) == ('cloud', '雲端方案', 1) and _ql_left() == _q0, '開始觀看前寫明會扣雲端課額度，只看不扣')
+_ok, _msg = classes.cloud_watch(_ql, _cv(_vid))
+check(_ok and '「雲端方案」使用雲端課額度 1 堂' in _msg and _ql_left() == {_qp: _q0[_qp], _qc: 0}, '扣堂制方案先到期也一樣先扣雲端額度')
+_s = classes.cloud_source(_ql, _cv(_vid2))
+_ok, _msg = classes.cloud_watch(_ql, _cv(_vid2))
+check((_s['kind'], _s['plan']) == ('plan', '扣堂制方案') and '「扣堂制方案」扣 1 堂' in _msg and _ql_left()[_qp] == _q0[_qp] - 1, '雲端額度用完才扣扣堂制方案')
+with classes.Tx() as c:
+    c.execute('UPDATE card_subjects SET quota=9 WHERE card_id=?', (_qc,))
+    c.execute('UPDATE cards SET start_date=?, end_date=?, makeup_end=? WHERE id=?', ('2020-01-01', '2020-02-01', '2020-02-01', _qc))
+check(classes.cloud_source(_ql, _cv(_vid3))['kind'] == 'plan', '雲端額度過期時改扣扣堂制方案')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET start_date=?, end_date=NULL, makeup_end=NULL WHERE id=?', ((T - timedelta(days=3)).isoformat(), _qc))
+    _u1 = classes.usable_card(c, _ql, _sid, T, 1)
+    classes.set_group_total(c, c.execute('SELECT * FROM cards WHERE id=?', (_qp,)).fetchone(), classes.group_pools(c, c.execute('SELECT * FROM cards WHERE id=?', (_qp,)).fetchone())[0]['key'], 0)
+    _u2 = classes.usable_card(c, _ql, _sid, T, 1)
+check(_u1[0] == _qp and _u2 == (None, '堂數不足'), '報到（實體、線上）只扣扣堂制方案，不會用到雲端額度')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET active=0 WHERE id=?', (_qc,))
+check(classes.cloud_source(_ql, _cv(_vid3))['kind'] == 'none', '兩邊都沒有堂數時寫明不能扣')
+with classes.Tx() as c:
+    c.execute('UPDATE plans SET can_cloud=? WHERE id=?', (_was_cc, _p))
 print('學員審核開通（2026-12-17）')
 with app.app_context():
     _St = site.Student
