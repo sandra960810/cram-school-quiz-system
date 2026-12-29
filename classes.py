@@ -3317,19 +3317,82 @@ def month_page():
         if request.headers.get('X-Requested-With') == 'fetch':
             return jsonify(ok=True) if kept is None else jsonify(ok=True, kept=kept)
         return redirect(url_for('cls.month_page', branch=br, month=f'{ym[0]}-{ym[1]:02d}'))
-    first = date(*ym, 1)
-    prev = (first - timedelta(days=1)).strftime('%Y-%m')
-    nxt = (first + timedelta(days=32)).replace(day=1).strftime('%Y-%m')
-    note = (q1('SELECT value FROM settings WHERE key=?', (key,)) or {'value': ''})['value']
-    tpl = 'classes/month_print.html' if request.args.get('print') else 'classes/month.html'
     # 老師簽到表（2026-12-28 使用者要求「在原有的月課表之上（進度不動）加入給老師簽名的格子」）：列印頁帶 sign=1；錄影簽名表 sign=rec
-    kind = request.args.get('sign') if request.args.get('print') else None
+    if request.args.get('print'):
+        return render_template('classes/month_print.html', **_month_view(br, ym, request.args.get('sign')))
+    return render_template('classes/month.html', **_month_view(br, ym), print_branch=br, link=True, levels=LEVEL_CODES, level_choices=level_choices(),
+                           view=request.args.get('view', ''), today=today())
+
+
+def _month_view(br, ym, kind=None):
+    """月課表畫面、列印頁、業務專區的課表共用的資料。kind：要簽名的表（SIGN_SHEETS）。"""
+    first, key = date(*ym, 1), f'{ym[0]}-{ym[1]:02d}'
     sign = SIGN_SHEETS.get(kind)
-    return render_template(tpl, sheet=month_sheet(br, ym, ended=bool(sign), rec=kind == 'rec'), sign=sign, sign_kind=kind, branch=br, print_branch=br, link=not request.args.get('print'), ym=ym, prev=prev, nxt=nxt, month_key=f'{ym[0]}-{ym[1]:02d}',
-                           branches=branches(), online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note, level_choices=level_choices(),
-                           campus=campus_info(br) if br != ONLINE else None,
-                           campus_names=[b['name'] for b in branches()], view=request.args.get('view', ''),
-                           today=None if request.args.get('print') else today(), printed=now_str()[:10])
+    return dict(sheet=month_sheet(br, ym, ended=bool(sign), rec=kind == 'rec'), sign=sign, sign_kind=kind, branch=br, ym=ym, month_key=key,
+                prev=(first - timedelta(days=1)).strftime('%Y-%m'), nxt=(first + timedelta(days=32)).replace(day=1).strftime('%Y-%m'),
+                note=(q1('SELECT value FROM settings WHERE key=?', (f'month_note:{br}:{key}',)) or {'value': ''})['value'],
+                branches=branches(), campus_names=[b['name'] for b in branches()], online=ONLINE, weekdays=WEEKDAYS,
+                campus=campus_info(br) if br != ONLINE else None, printed=now_str()[:10])
+
+
+def _slot(co):
+    """上午、下午、晚上（和課程報到的時段同一套）。"""
+    h, m = map(int, (co['start'] or '0:0').split(':')[:2])
+    return next((k for k, (_, a, b) in ROLL_PERIODS.items() if a <= h * 60 + m < b), 'eve')
+
+
+SHEET_FILTERS = {      # 網址參數（都可以重複＝複選）→ 課程的值
+    's': lambda co: str(co['subject_id'] or ''), 'lv': lambda co: (co['level'] or '').strip() or '-', 'wd': lambda co: str(co['weekday']),
+    'tp': _slot, 'c': lambda co: str(co['id'])}
+
+
+def sheet_picked():
+    """網址帶的課表篩選：科目 s、程度 lv（- 是未填）、星期 wd、時段 tp、課程 c。沒帶的項目＝全部。"""
+    return {k: v for k in SHEET_FILTERS if (v := [x for x in request.args.getlist(k) if x])}
+
+
+def filter_sheet(sheet, picked):
+    """只留符合的課（各項之間要同時符合），沒有課的星期整段不列。"""
+    hit = lambda co: all(SHEET_FILTERS[k](co) in v for k, v in picked.items())  # noqa: E731
+    out = [dict(sec, rows=[row for row in sec['rows'] if hit(row['co'])]) for sec in sheet]
+    return [sec for sec in out if sec['rows']]
+
+
+def sheet_choices(sheet, picked):
+    """篩選選單：只列這張課表有的；已勾選但這個校區或月份沒有的仍留著，才看得出為什麼沒有課、也才能取消。"""
+    cos, smap = [row['co'] for sec in sheet for row in sec['rows']], subject_map()
+    groups = {}
+    for i in {SHEET_FILTERS['s'](co) for co in cos} | set(picked.get('s', [])):
+        sub = smap.get(int(i)) if i.isascii() and i.isdigit() else None
+        if sub:
+            groups.setdefault(sub['grp'] or '其他', []).append((i, sub['name']))
+    lv = {SHEET_FILTERS['lv'](co) for co in cos} | set(picked.get('lv', []))
+    order = {x: i for i, x in enumerate(LEVEL_CHOICES)}
+    here = {str(co['id']) for co in cos}
+    gone = [co for co in all_courses(include_off=True) if str(co['id']) in picked.get('c', []) and str(co['id']) not in here]
+    return dict(s=[(g, sorted(groups[g], key=lambda x: x[1])) for g in sorted(groups, key=group_rank)],
+                lv=[(x, '未填程度' if x == '-' else x) for x in sorted(lv, key=lambda x: (x == '-', order.get(x, 99), x))],
+                wd=[(str(i), '週' + WEEKDAYS[i]) for i in range(7)], tp=[(k, v[0]) for k, v in ROLL_PERIODS.items()],
+                c=[dict({k: f(co) for k, f in SHEET_FILTERS.items()}, name=co['name'], sub=f"週{co['wd']} {co['start']}" + (f"・{co['teacher']}" if co['teacher'] != '—' else ''),
+                        gone=co in gone) for co in cos + gone])
+
+
+@bp.route('/admin/classes/sales-timetable')
+@staff_only
+def sales_timetable():
+    """業務專區「課表匯出列印」（2026-12-29 使用者要求「在業務專區加入各校課表匯出列印區」）：選校區、月份，看到的就是印出來的月課表，
+    只能看、列印、匯出，不能改。可依科目、程度、星期、時段篩選或指定課程（同一天使用者要求「要可以篩查 只匯出指定的課程」「還有時間」「跟程度」）。不動課表管理記住的校區與月份。print=1 列印頁（pdf=1 直接下載 PDF、preview=1 頁面裡的預覽）。"""
+    names = [b['name'] for b in branches()] + [ONLINE]
+    br = request.args.get('branch') or _my_branch() or names[0]
+    if br not in names:
+        abort(404)
+    v, picked = _month_view(br, _ym_arg()), sheet_picked()
+    whole = v['sheet']
+    v['sheet'] = filter_sheet(whole, picked)
+    if request.args.get('print'):
+        return render_template('classes/month_print.html', **v, back=url_for('cls.sales_timetable', branch=br, month=v['month_key'], **picked), picked=picked,
+                               preview=bool(request.args.get('preview')))
+    return render_template('classes/sales_timetable.html', **v, names=names, picked=picked, whole=whole, opts=sheet_choices(whole, picked))
 
 
 @bp.route('/admin/classes/timetable/print')
@@ -3536,8 +3599,9 @@ def month_export():
     kind = request.args.get('sign')
     sign = SIGN_SHEETS.get(kind)
     name = sign['name'] if sign else '月課表'
-    data = month_xlsx(br, ym, month_sheet(br, ym, ended=bool(sign), rec=kind == 'rec'), note, campus_info(br) if br != ONLINE else None, sign)
-    admin.log_action(f'排課系統：匯出{name}', f'{br} {key}')
+    picked = sheet_picked()      # 業務專區「課表匯出列印」選了課程時只匯出選到的
+    data = month_xlsx(br, ym, filter_sheet(month_sheet(br, ym, ended=bool(sign), rec=kind == 'rec'), picked), note, campus_info(br) if br != ONLINE else None, sign)
+    admin.log_action(f'排課系統：匯出{name}', f'{br} {key}' + ('（部分課程）' if picked else ''))
     return _xlsx_response(data, f"{sign['file'] if sign else 'timetable'}_{key}.xlsx", f'{name}_{br}_{key}.xlsx')
 
 

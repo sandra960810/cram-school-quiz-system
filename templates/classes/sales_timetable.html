@@ -1,0 +1,149 @@
+{% extends 'admin/base.html' %}
+{% block title %}課表匯出列印｜業務專區{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+<style>
+.st-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 14px; }
+.st-mo { display: flex; align-items: center; gap: 8px; }
+.st-mo b { min-width: 120px; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+.st-mo .cx-btn { min-width: 44px; justify-content: center; }
+.st-do { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.st-box { background: #fff; padding: 16px; overflow-x: auto; overscroll-behavior-x: contain; }
+.st-fit { position: relative; margin: 0 auto; overflow: hidden; }
+.st-fit iframe { position: absolute; left: 0; top: 0; width: 733px; height: 1036px; border: 0; transform-origin: 0 0; }
+.st-fl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.st-f { position: relative; }
+.st-f > summary { display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 40px; max-width: 260px; padding: 0 14px; border-radius: 10px; background: #fff; list-style: none; cursor: pointer; font-size: 15px; }
+.st-f > summary::-webkit-details-marker { display: none; }
+.st-f > summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-f > summary::after { content: '▾'; color: var(--accent-ink); }
+.st-f.has > summary { font-weight: 700; box-shadow: inset 0 0 0 1px var(--ink); }
+.st-ls { position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; box-sizing: border-box; min-width: 200px; max-height: min(420px, 60vh); overflow-y: auto; overscroll-behavior: contain; padding: 8px 14px; border-radius: 10px; background: #fff; box-shadow: var(--edge-pop); }
+.st-ls.wide { width: 360px; }
+.st-ls label { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; cursor: pointer; }
+.st-ls label[hidden] { display: none; }
+.st-ls input[type=checkbox] { flex: none; width: 18px; height: 18px; margin: 0; }
+.st-ls input[type=search] { box-sizing: border-box; width: 100%; min-height: 40px; margin: 4px 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.st-ls .g { font-weight: 700; }
+.st-ls .g:not(:first-child) { border-top: 1px solid var(--line); }
+.st-ls .i { padding-left: 28px; }
+.st-ls small { display: block; color: var(--muted); font-size: 13px; }
+.st-n { color: var(--muted); font-size: 14px; }
+.st-clr { min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.st-fl [hidden], .st-do[hidden], .st-box[hidden], .cx-empty[hidden] { display: none; }
+@media (max-width: 640px) {
+    .st-fl { display: grid; grid-template-columns: 1fr 1fr; }
+    .st-f { position: static; }
+    .st-fl { position: relative; }
+    .st-f > summary { min-height: 44px; max-width: none; justify-content: space-between; }
+    .st-f[data-k=c] { grid-column: 1 / -1; }
+    .st-ls, .st-ls.wide { left: 0; right: 0; top: auto; width: auto; margin-top: 6px; }
+    .st-ls label { min-height: 44px; }
+    .st-mo { width: 100%; justify-content: space-between; }
+    .st-do { width: 100%; margin: 0; }
+    .st-do .cx-btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+    .st-box { padding: 10px; }
+}
+</style>{% endblock %}
+{% block body %}
+{% set here = 'cls.sales_timetable' %}
+<div class="cx">
+    <div class="cx-head"><h1>{{ icon('printer') }} 課表匯出列印</h1></div>
+    <nav class="cx-tabs" id="st-tabs" aria-label="校區">{% for n in names %}<a href="{{ url_for(here, branch=n, month=month_key) }}"{% if n == branch %} class="on" aria-current="page"{% endif %}>{{ '線上課' if n == online else n }}</a>{% endfor %}</nav>
+    <div class="st-bar">
+        <span class="st-mo"><a class="cx-btn sm" href="{{ url_for(here, branch=branch, month=prev) }}" aria-label="上個月">‹</a><b>{{ ym[0] }} 年 {{ ym[1] }} 月</b><a class="cx-btn sm" href="{{ url_for(here, branch=branch, month=nxt) }}" aria-label="下個月">›</a></span>
+        {% if whole %}<span class="st-do"><a class="cx-btn go" href="{{ url_for(here, branch=branch, month=month_key, print=1) }}">{{ icon('printer') }} 列印</a>
+            <a class="cx-btn" href="{{ url_for(here, branch=branch, month=month_key, print=1, pdf=1) }}">{{ icon('download') }} 下載 PDF</a>
+            <a class="cx-btn" href="{{ url_for('cls.month_export', branch=branch, month=month_key) }}">{{ icon('download') }} 下載 Excel</a></span>{% endif %}
+    </div>
+    {% if whole %}
+    {% macro box(k, v, text, cls='') %}<label class="{{ cls }}"><input type="checkbox" autocomplete="off" data-k="{{ k }}" value="{{ v }}" data-t="{{ text }}" {{ 'checked' if v in picked.get(k, []) }}> {{ text }}</label>{% endmacro %}
+    {% macro menu(k, name) %}<details class="st-f" name="st-f" data-k="{{ k }}" data-n="{{ name }}"><summary><span>{{ name }}</span></summary><div class="st-ls{{ ' wide' if k == 'c' }}">{{ caller() }}</div></details>{% endmacro %}
+    <div class="st-fl" id="st-fl" role="group" aria-label="篩選課程">
+        {% call menu('s', '科目') %}{% for g, items in opts.s %}<label class="g"><input type="checkbox" autocomplete="off" data-g> {{ g }}</label>{% for v, t in items %}{{ box('s', v, t, 'i') }}{% endfor %}{% endfor %}{% endcall %}
+        {% call menu('lv', '程度') %}{% for v, t in opts.lv %}{{ box('lv', v, t) }}{% endfor %}{% endcall %}
+        {% call menu('wd', '星期') %}{% for v, t in opts.wd %}{{ box('wd', v, t) }}{% endfor %}{% endcall %}
+        {% call menu('tp', '時段') %}{% for v, t in opts.tp %}{{ box('tp', v, t) }}{% endfor %}{% endcall %}
+        {% call menu('c', '課程') %}<input type="search" id="st-q" placeholder="課名、老師" aria-label="搜尋課程" autocomplete="off">
+            {% for c in opts.c %}<label class="co" data-s="{{ c.s }}" data-lv="{{ c.lv }}" data-wd="{{ c.wd }}" data-tp="{{ c.tp }}"{% if c.gone %} data-gone{% endif %}><input type="checkbox" autocomplete="off" data-k="c" value="{{ c.c }}" data-t="{{ c.name }}" {{ 'checked' if c.c in picked.get('c', []) }}><span>{{ c.name }}<small>{{ '這張課表沒有這門課' if c.gone else c.sub }}</small></span></label>{% endfor %}{% endcall %}
+        <span class="st-n" id="st-n" role="status"></span><button type="button" class="st-clr" id="st-clr" hidden>清除篩選</button>
+    </div>
+    <div class="cx-empty" id="st-none" hidden>沒有符合篩選條件的課程。</div>
+    <div class="st-box"><div class="st-fit"><iframe src="{{ url_for(here, branch=branch, month=month_key, print=1, preview=1, **picked) }}" title="{{ branch }} {{ ym[0] }} 年 {{ ym[1] }} 月課表預覽" scrolling="no"></iframe></div></div>
+    <script>
+    (function () {
+        /* 預覽就是列印頁本身，依畫面寬度縮放；手機縮到 0.8 為止，再小看不清楚，改成左右滑 */
+        var fit = document.querySelector('.st-fit'), box = fit.parentNode, page = fit.firstElementChild;
+        function size() {
+            var cs = getComputedStyle(box), z = Math.min(1.3, Math.max(0.8, (box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / 733));
+            fit.style.width = Math.floor(733 * z) + 'px'; fit.style.height = Math.ceil(1036 * z) + 'px';
+            page.style.transform = 'scale(' + z + ')';
+        }
+        size(); window.addEventListener('resize', size);
+
+        /* 篩選：勾了就更新預覽與列印、下載的連結；條件都寫在網址，重新整理或從列印頁返回都還在 */
+        var fl = document.getElementById('st-fl'), menus = [].slice.call(fl.querySelectorAll('.st-f')), cos = [].slice.call(fl.querySelectorAll('.co')),
+            doBar = document.querySelector('.st-do'), none = document.getElementById('st-none'), clr = document.getElementById('st-clr'), q = document.getElementById('st-q'), timer, shown = null;
+        function on(k) { return [].slice.call(fl.querySelectorAll('input[data-k="' + k + '"]:checked')); }
+        function link(href, skip) {
+            var u = new URL(href, location.href);
+            ['s', 'lv', 'wd', 'tp', 'c'].forEach(function (k) {
+                u.searchParams.delete(k);
+                if (k !== skip) on(k).forEach(function (x) { u.searchParams.append(k, x.value); });
+            });
+            return u.href;
+        }
+        function update() {
+            var want = {}, n = 0, total = 0, any = false;
+            ['s', 'lv', 'wd', 'tp', 'c'].forEach(function (k) { want[k] = on(k).map(function (x) { return x.value; }); any = any || want[k].length; });
+            cos.forEach(function (l) {
+                var gone = 'gone' in l.dataset, box = l.querySelector('input');
+                var ok = !gone && ['s', 'lv', 'wd', 'tp'].every(function (k) { return !want[k].length || want[k].indexOf(l.dataset[k]) >= 0; });
+                if (!gone) total++;
+                if (ok && (!want.c.length || box.checked)) n++;
+                l.hidden = !(ok || box.checked) || l.textContent.toLowerCase().indexOf(q.value.trim().toLowerCase()) < 0;
+            });
+            menus.forEach(function (m) {
+                var t = on(m.dataset.k).map(function (x) { return x.dataset.t; });
+                m.classList.toggle('has', t.length > 0);
+                m.querySelector('summary span').textContent = !t.length ? m.dataset.n : t.length < 3 ? t.join('、') : m.dataset.n + '（' + t.length + '）';
+            });
+            fl.querySelectorAll('[data-g]').forEach(function (g) {
+                var kids = kidsOf(g), c = kids.filter(function (x) { return x.checked; }).length;
+                g.checked = c > 0 && c === kids.length; g.indeterminate = c > 0 && c < kids.length;
+            });
+            document.getElementById('st-n').textContent = any ? '已選 ' + n + '／' + total + ' 門課' : '共 ' + total + ' 門課';
+            clr.hidden = !any; none.hidden = n > 0; box.hidden = doBar.hidden = !n;
+            doBar.querySelectorAll('a').forEach(function (a) { a.href = link(a.href); });
+            document.querySelectorAll('.st-mo a').forEach(function (a) { a.href = link(a.href); });
+            document.querySelectorAll('#st-tabs a').forEach(function (a) { a.href = link(a.href, 'c'); });      /* 別的校區是別的課 */
+            history.replaceState(null, '', link(location.href));
+            var src = link(page.src);
+            if (shown === null) shown = src;      /* 剛打開：預覽已經照網址的條件 */
+            clearTimeout(timer);
+            if (n && src !== shown) timer = setTimeout(function () { shown = src; page.contentWindow.location.replace(src); }, 300);
+            if (n) size();
+        }
+        function kidsOf(g) {
+            var out = [], l = g.parentNode;
+            while ((l = l.nextElementSibling) && l.classList.contains('i')) out.push(l.querySelector('input'));
+            return out;
+        }
+        fl.addEventListener('change', function (e) {
+            if (e.target === q) return;
+            if ('g' in e.target.dataset) kidsOf(e.target).forEach(function (x) { x.checked = e.target.checked; });
+            update();
+        });
+        q.addEventListener('input', update);
+        clr.addEventListener('click', function () { fl.querySelectorAll('input[type=checkbox]').forEach(function (x) { x.checked = false; }); q.value = ''; update(); });
+        function shut(but) { menus.forEach(function (m) { if (m !== but) m.open = false; }); }
+        menus.forEach(function (m) { m.addEventListener('toggle', function () { if (m.open) shut(m); }); });      /* 一次只開一個 */
+        document.addEventListener('click', function (e) { if (!e.target.closest('.st-f')) shut(); });
+        window.addEventListener('blur', function () { if (document.activeElement === page) shut(); });       /* 點到預覽也收起來 */
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
+        update();
+    })();
+    </script>
+    {% else %}<div class="cx-empty">{{ branch }}本月沒有課程。</div>{% endif %}
+</div>
+{% endblock %}
