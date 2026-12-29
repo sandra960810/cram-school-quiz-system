@@ -314,6 +314,17 @@ def init_db():
         for r in c.execute('SELECT DISTINCT subject_id FROM cloud_videos WHERE series_id IS NULL AND subject_id IS NOT NULL').fetchall():
             # 以前上架、還沒分課程的影片：每個科目自動建一門同名的課程
             c.execute('UPDATE cloud_videos SET series_id=? WHERE series_id IS NULL AND subject_id=?', (default_series(c, r[0]), r[0]))
+        if 'playlist' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_series)')}:
+            # 課程記住匯入的 YouTube 播放清單（2026-12-29 使用者反映清單建立後再加影片，網站沒有出現）：之後自動同步新影片
+            for col in ("playlist TEXT DEFAULT ''", "pl_checked_at TEXT DEFAULT ''", "pl_error TEXT DEFAULT ''", "pl_note TEXT DEFAULT ''"):
+                c.execute('ALTER TABLE cloud_series ADD COLUMN ' + col)
+            for r in c.execute('SELECT id FROM cloud_series').fetchall():
+                # 只看清單匯入的單支影片（watch?v=…&list=…）；整個清單放在同一個單元的不算
+                ids = [youtube_list_id(x[0]) for x in c.execute("SELECT url FROM cloud_videos WHERE series_id=? AND kind='link'", (r[0],))
+                       if youtube_id(x[0])]
+                ids = [x for x in ids if x]
+                if ids:
+                    c.execute('UPDATE cloud_series SET playlist=? WHERE id=?', (max(set(ids), key=ids.count), r[0]))
         if not c.execute("SELECT 1 FROM settings WHERE key='cloud_autosort_v1'").fetchone():
             # 改成預設自動排序時（2026-12-21），已上架的課程一次依標題排好
             for r in c.execute('SELECT DISTINCT series_id FROM cloud_videos WHERE series_id IS NOT NULL').fetchall():
@@ -6515,6 +6526,8 @@ def cloud_admin():
     series = cloud_series(active_only=False)
     cur = request.args.get('series', type=int)
     cur = next((x for x in series if x['id'] == cur), None)
+    if cur:
+        maybe_sync_playlists([cur])
     lib = request.args.get('tab') == 'lib' and not cur        # 「講義庫」分頁
     vids = cloud_videos(None, active_only=False, series_id=cur['id'] if cur else None)
     views = {r['video_id']: r['n'] for r in q('SELECT video_id, COUNT(*) n FROM cloud_views GROUP BY video_id')}
@@ -6793,6 +6806,14 @@ def _cloud_admin_post():
             n = c.execute('UPDATE cloud_videos SET active=1, draft=0 WHERE series_id=? AND draft=1', (ser_id,)).rowcount
         admin.log_action('排課系統：雲端課程一次上架', f'課程 {ser_id} 共 {n} 個單元')
         flash(f'已上架 {n} 個單元', 'ok')
+    elif act == 'pl_refresh':
+        # 「重新整理清單」：馬上讀一次這門課的 YouTube 播放清單，補上新影片
+        ser_id = fm.get('series_id', type=int)
+        n, err = sync_playlist(ser_id, by=who())
+        if err:
+            flash(err, 'warn')
+        else:
+            flash(f'已從播放清單新增 {n} 個單元，並依標題自動排序' if n else '播放清單沒有新的影片', 'ok')
     return redirect(url_for('cls.cloud_admin', series=fm.get('series_id', '')))
 
 
@@ -6822,6 +6843,8 @@ def _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher, pre=None):
     if not ser_id:
         with Tx() as c:
             ser_id = default_series(c, sid)
+    with Tx() as c:      # 課程記住這個清單，之後清單加了影片網站自動補上（sync_playlist）
+        c.execute("UPDATE cloud_series SET playlist=?, pl_checked_at=?, pl_error='', pl_note='' WHERE id=?", (lid, now_str(), ser_id))
     draft = fm.get('draft') == '1'
     have = {youtube_id(r['url']) for r in q('SELECT url FROM cloud_videos WHERE series_id=?', (ser_id,))}
     new = [(v, t) for v, t in items if v not in have]
@@ -6854,6 +6877,100 @@ def _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher, pre=None):
     else:
         flash(f'播放清單「{ptitle or lid}」的 {len(items)} 支影片這門課都已經有了，沒有新增', 'ok')
     return redirect(url_for('cls.cloud_admin', series=ser_id))
+
+
+# ---------------------------------------------------------------------------
+# 播放清單自動同步（2026-12-29 使用者反映「建立好後我又在清單裡加入影片，但系統裡沒有出現」：原本只在貼上時讀一次）
+# 課程記住匯入的清單（cloud_series.playlist）。後台或學生打開課程時，距離上次檢查超過 PL_SYNC_MIN 分鐘就在背景讀一次，
+# 清單裡新的影片接在最後面新增為單元（再依標題排序）；後台也可以按「重新整理清單」馬上更新。
+# 只新增、不刪除：YouTube 上移除或改成私人的影片，網站的單元與學生的觀看、扣堂紀錄都保留，只提示工作人員。
+# ---------------------------------------------------------------------------
+
+PL_SYNC_MIN = 60
+_pl_busy, _pl_lock = set(), threading.Lock()
+
+
+def _pl_bg(fn, *args):
+    threading.Thread(target=fn, args=args, daemon=True).start()
+
+
+def sync_playlist(ser_id, by='播放清單自動同步'):
+    """讀課程記住的播放清單，補上這門課還沒有的影片。回 (新增幾支, 錯誤訊息或 '')。"""
+    ser = q1('SELECT * FROM cloud_series WHERE id=?', (ser_id,))
+    if not ser or not ser['playlist']:
+        return 0, ''
+    lid = ser['playlist']
+    with Tx() as c:
+        c.execute('UPDATE cloud_series SET pl_checked_at=? WHERE id=?', (now_str(), ser_id))
+    try:
+        ptitle, items = youtube_playlist(lid)
+    except PlaylistError as e:
+        err = str(e)
+    else:
+        err = '' if items else '播放清單裡讀不到學生能播放的影片：請確認清單與影片都是「公開」或「不公開」（「私人」的影片讀不到）'
+    if err:
+        with Tx() as c:
+            c.execute('UPDATE cloud_series SET pl_error=? WHERE id=?', (err, ser_id))
+        return 0, err
+    with Tx() as c:      # 在同一個寫入鎖裡比對與新增，兩個人同時同步也不會重複新增
+        rows = c.execute('SELECT url, active, draft FROM cloud_videos WHERE series_id=?', (ser_id,)).fetchall()
+        if any(not youtube_id(r['url']) and youtube_list_id(r['url']) == lid for r in rows):
+            return 0, ''      # 整個清單已放在同一個單元裡播放，不另外拆成單元
+        have = {youtube_id(r['url']) for r in rows}
+        new = [(v, t) for v, t in items if v not in have]
+        # 整門課都還沒上架（先剪輯再上架）時，新影片也先不上架
+        draft = bool(rows) and not any(r['active'] for r in rows) and any(r['draft'] for r in rows)
+        start = (c.execute('SELECT MAX(ep) m FROM cloud_videos WHERE series_id=?', (ser_id,)).fetchone()['m'] or 0) + 1
+        for i, (vid, t) in enumerate(new):
+            nid = c.execute('INSERT INTO cloud_videos (subject_id, ep, title, note, kind, url, file, size, fname, series_id, teacher, created_at, created_by) '
+                            'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                            (ser['subject_id'], start + i, t, '', 'link', f'https://www.youtube.com/watch?v={vid}&list={lid}', '', 0, '',
+                             ser_id, '', now_str(), by)).lastrowid
+            if draft:
+                c.execute('UPDATE cloud_videos SET active=0, draft=1 WHERE id=?', (nid,))
+        if new:
+            sort_series(c, ser_id)
+        inlist = {v for v, _t in items}
+        gone = sum(1 for r in rows if youtube_id(r['url']) and youtube_id(r['url']) not in inlist
+                   and youtube_list_id(r['url']) == lid)
+        note = (f'{gone} 個單元的影片已不在 YouTube 清單中（可能被移除或改成「私人」），網站照樣保留' if gone else '')
+        c.execute("UPDATE cloud_series SET pl_error='', pl_note=? WHERE id=?", (note, ser_id))
+    if new and has_request_context():
+        admin.log_action('排課系統：雲端課程同步 YouTube 播放清單', f'課程 {ser_id} 清單 {lid}「{ptitle}」新增 {len(new)} 支（{by}）')
+    return len(new), ''
+
+
+def _pl_due(ser):
+    if not ser.get('playlist'):
+        return False
+    try:
+        last = datetime.strptime((ser.get('pl_checked_at') or '')[:16], '%Y-%m-%d %H:%M')
+    except ValueError:
+        return True
+    return datetime.strptime(now_str()[:16], '%Y-%m-%d %H:%M') - last >= timedelta(minutes=PL_SYNC_MIN)
+
+
+def _pl_run(ids):
+    for sid_ in ids:
+        try:
+            sync_playlist(sid_)
+        except Exception:  # noqa: BLE001  背景同步失敗不影響頁面
+            pass
+        finally:
+            with _pl_lock:
+                _pl_busy.discard(sid_)
+
+
+def maybe_sync_playlists(series):
+    """打開課程頁時：該檢查的播放清單在背景同步（同一門課同時只跑一個）。"""
+    ids = []
+    with _pl_lock:
+        for ser in series:
+            if ser and _pl_due(ser) and ser['id'] not in _pl_busy:
+                _pl_busy.add(ser['id'])
+                ids.append(ser['id'])
+    if ids:
+        _pl_bg(_pl_run, ids)
 
 
 @bp.route('/admin/classes/cloud/cover/<int:series_id>')
@@ -7495,6 +7612,7 @@ def cloud_home(student_id):
                        q=' '.join([x['title'] or '', x['teacher'] or '', x['level'] or '', x['cat'], x['subject'] or '']
                                   + [video_search_text(v) for v in by[x['id']]]).lower())
                   for x in cloud_series() if by.get(x['id'])]
+        maybe_sync_playlists(series)
         total = len(vids)
         groups = series_groups(series)
     eligible = bool(l and (demo or allowed is None or allowed))
@@ -7526,6 +7644,7 @@ def _student_video(student, vid):
 
 def _series_page(student, l, ser, v):
     """課程頁：左邊播放目前這一單元，右邊是課程內容（各單元清單）。"""
+    maybe_sync_playlists([ser])
     units = cloud_videos(None if student.status == 'demo' else cloud_subjects_for(l['id']), series_id=ser['id'])
     watched = {r['video_id']: r for r in q('SELECT * FROM cloud_views WHERE learner_id=?', (l['id'],))}
     if v is None:

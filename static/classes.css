@@ -1107,3 +1107,6 @@ html.cp-lock, html.cp-lock body { overflow: hidden; }
 
 /* 學員列表分頁 */
 .cx-pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 14px 0; color: var(--muted-strong, var(--muted)); font-size: 14px; }
+/* 雲端課程：播放清單同步狀態（2026-12-29） */
+.ca-pl { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.ca-pl .ca-pl-err { color: var(--bad-ink); font-size: 13px; flex-basis: 100%; }
