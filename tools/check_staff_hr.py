@@ -465,6 +465,7 @@ check(w3[tday]['mark'] == 'change', '某一天改班（不是請假）標成改�
 check(all(d['mark'] == '' for k, d in w2.items() if k != lday and not w3.get(k, {}).get('mark')), '照固定班表的日子不標')
 h = amy.get('/admin/hr/schedule').get_data(as_text=True)
 check('排班表' in h and 'id="roster"' in h and '下個月' in h, '台北校的我的排班是整個月的校區排班表')
+check('<div id="roster">' in h and 'class="panel" id="roster"' not in h, '排班表的標題、今日上班和月曆在同一塊白底')
 _c3 = staff_hr.conn(); _md, _pm, _nm = staff_hr.month_days(_c3, 'amy', 2027, 2); _c3.close()
 check(len(_md) == 28 and _md[0]['day'].isoformat() == '2027-02-01' and (_pm, _nm) == ('2027-01', '2027-03'), '月曆從週一排到週日、可切換月份')
 _c3 = staff_hr.conn(); _md = staff_hr.month_days(_c3, 'amy', 2027, 5)[0]; _c3.close()

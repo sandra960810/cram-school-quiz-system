@@ -113,6 +113,7 @@ table.rs td.who[class*="who-"] { box-shadow: inset 4px 0 0 var(--who); padding-l
   .rs-tm input { width: 100px; }
 }
 .rs-top .btn svg { width: 15px; height: 15px; }
+#roster { margin-top: 18px; }
 .rs-print-title { display: none; }
 /* 列印：只印排班表那一塊（月曆或表格），其餘選單、按鈕都不印 */
 @media print {
@@ -120,7 +121,7 @@ table.rs td.who[class*="who-"] { box-shadow: inset 4px 0 0 var(--who); padding-l
   body :not(:has(#roster)):not(#roster):not(#roster *) { display: none !important; }
   html, body { background: #fff !important; }
   body * { box-shadow: none !important; }
-  #roster { padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
+  #roster, .panel:has(#roster) { padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
   #roster .rs-top, #roster .rs-pub, #roster .rcd-dr, #roster > p.muted { display: none !important; }
   .rs-print-title { display: block; margin: 0 0 8px; font-size: 18px; }
   .rcal { gap: 0; margin: 0; padding: 0 1px 1px 0; }
