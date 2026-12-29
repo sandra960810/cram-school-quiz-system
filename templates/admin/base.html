@@ -200,14 +200,21 @@
         {% endif %}{% endfor %}
         </details>
         {% endif %}
-        {# 業務專區（2026-12-26 使用者要求線上協議書從學員管理拉出來）：和打卡區、排課選課同一層，項目少所以固定展開 #}
+        {# 業務專區（2026-12-26 使用者要求線上協議書從學員管理拉出來）：和打卡區、排課選課同一層，項目少所以固定展開。
+           官網諮詢名單也在這裡（2026-12-29 使用者要求「官網諮詢名單直接並到業務專區」），只有諮詢名單權限的人看得到 #}
         {% set sales_on = ep in ('cls.agreements', 'cls.agreement', 'cls.agreement_template') %}
-        {% if cls_open() and not teacher %}
+        {% set sales_cls = cls_open() and not teacher %}
+        {% set see_leads, manage_leads = not teacher and can_view_leads(me), not teacher and me.role != 'admin' and can_manage_leads(me) %}
+        {% if sales_cls or see_leads or manage_leads %}
         <details class="sd-area" open><summary class="sd-sec">{{ icon('file') }} 業務專區<span class="chev">{{ icon('chevron') }}</span></summary>
+        {% if sales_cls %}
         <a class="sd-link {{ 'on' if sales_on }}" href="{{ url_for('cls.agreements') }}">線上協議書{% if cn.agr %} <span class="tb-badge" title="新收到的協議書">{{ cn.agr }}</span>{% endif %}</a>
         <a class="sd-link {{ 'on' if ep == 'cls.student_numbers' }}" href="{{ url_for('cls.student_numbers') }}">新增學號</a>
         <a class="sd-link {{ 'on' if ep == 'cls.visitors' }}" href="{{ url_for('cls.visitors') }}">訪客建檔</a>
-        {% if sales_on %}{% set ns.cur, ns.area = '線上協議書', '業務專區' %}{% elif ep == 'cls.student_numbers' %}{% set ns.cur, ns.area = '新增學號', '業務專區' %}{% elif ep == 'cls.visitors' %}{% set ns.cur, ns.area = '訪客建檔', '業務專區' %}{% endif %}
+        {% endif %}
+        {% if see_leads %}<a class="sd-link {{ 'on' if nav_tab == 'leads' }}" href="{{ url_for('admin.leads') }}">官網諮詢名單</a>{% endif %}
+        {% if manage_leads %}<a class="sd-link {{ 'on' if nav_tab == 'staff' }}" href="{{ url_for('admin.staff') }}">諮詢名單權限</a>{% endif %}
+        {% if sales_on %}{% set ns.cur, ns.area = '線上協議書', '業務專區' %}{% elif ep == 'cls.student_numbers' %}{% set ns.cur, ns.area = '新增學號', '業務專區' %}{% elif ep == 'cls.visitors' %}{% set ns.cur, ns.area = '訪客建檔', '業務專區' %}{% elif nav_tab == 'leads' %}{% set ns.cur, ns.area = '官網諮詢名單', '業務專區' %}{% elif nav_tab == 'staff' and manage_leads %}{% set ns.cur, ns.area = '諮詢名單權限', '業務專區' %}{% endif %}
         </details>
         {% endif %}
         {% if cls_open() %}
@@ -227,15 +234,6 @@
         <details class="sd-area" open><summary class="sd-sec">{{ icon('library') }} 學員系統<span class="chev">{{ icon('chevron') }}</span></summary>
         <a class="sd-link {{ 'on' if nav_tab == 'students' }}" href="{{ url_for('admin.students') }}">學員審核開通</a>
         {% if nav_tab == 'students' %}{% set ns.cur, ns.area = '學員審核開通', '學員系統' %}{% endif %}
-        </details>
-        {% endif %}
-        {# 官網資訊（2026-12-28 使用者要求諮詢名單單獨放一區）：項目少所以固定展開，沒有諮詢名單權限的人不顯示 #}
-        {% set see_leads, manage_leads = can_view_leads(me), me.role != 'admin' and can_manage_leads(me) %}
-        {% if not teacher and (see_leads or manage_leads) %}
-        <details class="sd-area" open><summary class="sd-sec">{{ icon('globe') }} 官網資訊<span class="chev">{{ icon('chevron') }}</span></summary>
-        {% if see_leads %}<a class="sd-link {{ 'on' if nav_tab == 'leads' }}" href="{{ url_for('admin.leads') }}">官網諮詢名單</a>{% endif %}
-        {% if manage_leads %}<a class="sd-link {{ 'on' if nav_tab == 'staff' }}" href="{{ url_for('admin.staff') }}">諮詢名單權限</a>{% endif %}
-        {% if nav_tab == 'leads' %}{% set ns.cur, ns.area = '官網諮詢名單', '官網資訊' %}{% elif nav_tab == 'staff' and manage_leads %}{% set ns.cur, ns.area = '諮詢名單權限', '官網資訊' %}{% endif %}
         </details>
         {% endif %}
         {% if nav_tab == 'guide' %}{% set ns.cur = '系統功能介紹' %}{% elif nav_tab == 'cguide' %}{% set ns.cur = '選課・上課介紹' %}{% endif %}
