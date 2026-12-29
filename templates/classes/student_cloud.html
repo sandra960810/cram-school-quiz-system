@@ -32,7 +32,7 @@
     {% elif not groups %}
     <div class="cx-empty">{{ icon('monitor') }}<br>您方案的科目目前沒有錄影課影片，上架後會顯示於此。</div>
     {% else %}
-    {% if deduct and not demo %}<div class="cs-note">每個單元前 4 分鐘<b>免費試看</b>，繼續觀看<b>從您的方案扣堂</b>（日文、韓文 2 堂，其他科目 1 堂，不限堂數的科目不扣），<b>{{ hours }} 小時內</b>可重複觀看，逾時重看會再扣堂。</div>{% endif %}
+    {% if deduct and not demo %}<div class="cs-note">每個單元前 4 分鐘<b>免費試看</b>，繼續觀看<b>先扣雲端課額度，用完再扣方案堂數</b>（日文、韓文 2 堂，其他科目 1 堂，不限堂數的科目不扣），<b>{{ hours }} 小時內</b>可重複觀看，逾時重看會再扣堂。</div>{% endif %}
     <div class="cl-search"><input aria-label="搜尋課程、老師或單元，例如：1000句會話" type="search" id="cl-q" placeholder="搜尋課程、老師或單元，例如：1000句會話" autocomplete="off"><span class="cx-muted" id="cl-count"></span></div>
     {% if groups|length > 1 %}<nav class="cs-nav cx-pills">{% for g in groups %}<a class="cx-pill {{ 'on' if loop.first }}" href="#g{{ loop.index }}">{{ g.cat }}<span class="n">{{ g['items']|length }}</span></a>{% endfor %}</nav>{% endif %}
     <div class="cs-cloud cc-wrap">

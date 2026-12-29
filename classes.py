@@ -287,6 +287,9 @@ def init_db():
             # 上線前已扣過堂的，從上線這一刻起再給 48 小時
             c.execute("ALTER TABLE cloud_views ADD COLUMN until TEXT DEFAULT ''")
             c.execute('UPDATE cloud_views SET until=? WHERE counted>0', (cloud_until(),))
+        if 'how' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_views)')}:
+            # 這次扣了哪些方案、各幾堂（2026-12-29：雲端額度不夠時雲端與扣堂制各扣一部分）；以前的紀錄空白
+            c.execute("ALTER TABLE cloud_views ADD COLUMN how TEXT DEFAULT ''")
         if 't0' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_videos)')}:
             # 只播影片的一段（秒，0＝不限；2026-12-23 使用者反映 YouTube 剪輯剪不到 5 分 23 秒）
             for col in ('t0', 't1'):
@@ -1359,11 +1362,60 @@ def begins_on(lid, subject_id, day=None):
     return pdate(min(starts)) if starts and min(starts) > d else None
 
 
+# 日文、韓文的扣堂級數順序（2026-12-29 使用者要求「買韓文 123 級的學生，1 級快上完還想回去上，優先扣 2 級，也就是級數比較低的課程」）：
+# 上某一級的課先扣同一級，同級用完才扣更高的級數、從最接近的開始（1 → 2 → 3）；只能往下上課，低級數的堂數不能上高級數的課。
+# 同一張方案裡的各級、分開買的各張方案都照這個順序；報到、缺課、雲端補課、雲端課程共用。
+LEVEL_LAST = 999      # 各級都用完但方案總堂數還有（贈課、工作人員加過堂數、舊紀錄）：排最後，記在原本那一級
+
+
+def level_options(c, card_id, subject_id, smap=None):
+    """這張方案卡可以拿來上 subject_id 的級數，由近到遠：[(級數, 科目id, 該級剩幾堂或 None＝不限)]。不是日韓文、或沒有同級以上的科目回 []。"""
+    smap = smap or subject_map()
+    lv = subject_level(smap.get(subject_id))
+    if not lv:
+        return []
+    timed = is_timed(c.execute('SELECT plan_name FROM cards WHERE id=?', (card_id,)).fetchone()['plan_name'])
+    out = []
+    for r in c.execute('SELECT subject_id, quota, used FROM card_subjects WHERE card_id=? AND COALESCE(lent,0)=0', (card_id,)):
+        o = subject_level(smap.get(r['subject_id']))
+        if o and o[0] == lv[0] and o[1] >= lv[1]:
+            out.append((o[1], r['subject_id'], None if timed or r['quota'] is None else r['quota'] - (r['used'] or 0)))
+    return sorted(out, key=lambda x: (x[0], x[1] != subject_id))
+
+
+def level_pick(c, card_id, subject_id, need, smap=None):
+    """這張方案卡現在上 subject_id 會扣哪一級：(順序, 科目id, 不限?)；堂數不夠回 None。"""
+    opts = level_options(c, card_id, subject_id, smap)
+    pool = pool_left(c, card_id, opts[0][1]) if opts else None
+    for order, sid, left in opts:
+        if left is None:
+            return order, sid, True
+        if left >= (need or 0) and pool is not None and pool >= (need or 0):
+            return order, sid, False
+    if opts and pool is not None and pool >= (need or 0):
+        return LEVEL_LAST + opts[0][0], opts[0][1], False
+    return None
+
+
+def charge_subject(c, card_id, subject_id, need):
+    """實際要記在方案的哪一科：日韓文照級數順序，其他科目就是課程那一科。"""
+    x = level_pick(c, card_id, subject_id, need)
+    return x[1] if x else subject_id
+
+
+def level_note(c, subject_id, charged):
+    """扣的不是課程那一級時，寫出扣的是哪一級。"""
+    if not charged or charged == subject_id:
+        return ''
+    r = c.execute('SELECT name FROM subjects WHERE id=?', (charged,)).fetchone()
+    return f"扣{r['name']}的堂數" if r else ''
+
+
 def usable_card(c, lid, subject_id, day, need, weekly=True):
     """報到要扣哪一張卡。同一張方案卡的科目共用該方案的總堂數，**不同方案不互相借用**
     （2026-12-16 使用者更正「方案不能共用堂數」，取代 12-15 的跨方案共用）：
     ①要有一張當天有效的方案含這一科；該科在那張方案不限堂數 → 不會被堂數擋下（報到照樣記已上堂數，見 charge）。
-    ②只扣含這一科的方案（先到期的先）；那些方案的堂數都不夠時擋下。回 (card_id, 不限?) 或 (None, 原因)。
+    ②只扣含這一科的方案（先到期的先）；那些方案的堂數都不夠時擋下。日韓文先扣同級、再扣最接近的較高級數（level_pick），同一級才比到期日。回 (card_id, 不限?) 或 (None, 原因)。
     ③不限堂數的方案有設定每週堂數時，那一週上滿就擋下；weekly=False 不看每週堂數（看雲端課程）。"""
     d = day.isoformat()
     rows = c.execute('SELECT cards.id, cards.plan_name, cards.end_date, cs.quota FROM cards JOIN card_subjects cs ON cs.card_id=cards.id '
@@ -1372,17 +1424,24 @@ def usable_card(c, lid, subject_id, day, need, weekly=True):
                      (lid, subject_id, d, d)).fetchall()
     rows = [dict(r) for r in rows]
     smap = subject_map()
-    if not rows or (smap[subject_id]['grp'] if subject_id in smap else '') == '英文':
+    level = subject_level(smap.get(subject_id))
+    if not rows or level or (smap[subject_id]['grp'] if subject_id in smap else '') == '英文':
         # 日韓文：方案有更高級數的科目，也可以上低級數的課，從那張方案扣；英文多益方案：英文科目互選
         for r in c.execute('SELECT id, plan_name, end_date FROM cards WHERE learner_id=? AND active=1 AND start_date<=? '
                            'AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?) ORDER BY end_date IS NULL, end_date', (lid, d, d)).fetchall():
             ok, quota = covering_quota(c, r['id'], subject_id, smap)
-            if ok:
+            if ok and not any(x['id'] == r['id'] for x in rows):
                 rows.append(dict(id=r['id'], plan_name=r['plan_name'], end_date=r['end_date'], quota=quota))
     if not rows:
         first = begins_on(lid, subject_id, day)
         return None, f'方案 {first.month}/{first.day} 才開始' if first else '沒有含這一科的有效方案'
     full = ''
+    if level:
+        picks = {r['id']: level_pick(c, r['id'], subject_id, need, smap) for r in rows}
+        rows = [r for r in rows if picks[r['id']]]
+        rows.sort(key=lambda r: (picks[r['id']][0], not picks[r['id']][2], r['end_date'] is None, r['end_date'] or ''))
+        for r in rows:
+            r['quota'] = None if picks[r['id']][2] else 0
     for r in rows:
         if r['quota'] is None or is_timed(r['plan_name']):
             left = stop_left(c, r['id'], day)      # 停課延長期間只能上補課的堂數
@@ -1393,6 +1452,10 @@ def usable_card(c, lid, subject_id, day, need, weekly=True):
                 full = f"已達每週 {c.execute('SELECT week_max FROM cards WHERE id=?', (r['id'],)).fetchone()['week_max']} 堂上限"
             else:
                 return r['id'], True
+        elif level:
+            return r['id'], False
+    if level:
+        return None, full or '堂數不足'
     cid = pool_card(c, lid, day, need, [r['id'] for r in rows], subject_id)
     return (cid, False) if cid else (None, full or '堂數不足')
 
@@ -2038,10 +2101,11 @@ def roll(co, day):
             c.close()
         left = None
         wk = None
-        plan = ''
+        plan = level = ''
         if card_id:
             c = conn()
             try:
+                level = level_note(c, co['subject_id'], charge_subject(c, card_id, co['subject_id'], co['deduct'])) if co['deduct'] else ''
                 left = stop_left(c, card_id, day) if info is True else pool_left(c, card_id, co['subject_id'])
                 wk = week_left(c, card_id, day) if info is True else None
             finally:
@@ -2051,7 +2115,7 @@ def roll(co, day):
         if absent:
             att = None
         rows.append(dict(learner=r, mode=r['mode'], att=att, absent=absent, ok=bool(card_id) or bool(absent), unlimited=info is True and left is None,
-                         left=left, week=wk, plan=plan, problem='' if card_id else info))
+                         left=left, week=wk, plan=plan, level=level, problem='' if card_id else info))
     return rows
 
 
@@ -2079,13 +2143,15 @@ def check_in(c, lid, co, day, mode, enrolled=None):
     if not card_id:
         return False, info
     deducted = co['deduct'] or 0     # 不限堂數也照扣（累計已上堂數），只是不會用完
-    gift_n = charge(c, card_id, co['subject_id'], deducted, info is True) if deducted else 0
+    sid = charge_subject(c, card_id, co['subject_id'], deducted) if deducted else co['subject_id']
+    gift_n = charge(c, card_id, sid, deducted, info is True) if deducted else 0
     aid = c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at) VALUES (?,?,?,?,?,?,?,?,?,?)',
-                    (lid, co['id'], day.isoformat(), mode, card_id, co['subject_id'], deducted, gift_n, who(), now_str())).lastrowid
+                    (lid, co['id'], day.isoformat(), mode, card_id, sid, deducted, gift_n, who(), now_str())).lastrowid
     line().on_charge(c, aid)
     note = f'，原選{enrolled}、本堂改{mode}' if enrolled and enrolled != mode else ''
     log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」（{mode}）報到" + note
-        + (f'，扣 {deducted} 堂' + (free_note(c, card_id, day) if info is True else gift_note(deducted, gift_n)) if deducted else '，本課程不扣堂'))
+        + (f'，扣 {deducted} 堂' + ('（' + level_note(c, co['subject_id'], sid) + '）' if sid != co['subject_id'] else '')
+           + (free_note(c, card_id, day) if info is True else gift_note(deducted, gift_n)) if deducted else '，本課程不扣堂'))
     return True, ''
 
 
@@ -2115,13 +2181,15 @@ def mark_absent(c, lid, co, day):
     if not card_id:
         return False, info
     deducted = co['deduct'] or 0     # 不限堂數也照扣（累計已上堂數），只是不會用完
-    gift_n = charge(c, card_id, co['subject_id'], deducted, info is True) if deducted else 0
+    sid = charge_subject(c, card_id, co['subject_id'], deducted) if deducted else co['subject_id']
+    gift_n = charge(c, card_id, sid, deducted, info is True) if deducted else 0
     aid = c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at, absent_at) '
                     'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-                    (lid, co['id'], day.isoformat(), ABSENT_MODE, card_id, co['subject_id'], deducted, gift_n, who(), now_str(), now_str())).lastrowid
+                    (lid, co['id'], day.isoformat(), ABSENT_MODE, card_id, sid, deducted, gift_n, who(), now_str(), now_str())).lastrowid
     line().on_charge(c, aid)
     log(c, lid, '缺課', f"{day.isoformat()}「{co['name']}」缺課"
-        + (f'，扣 {deducted} 堂' + (free_note(c, card_id, day) if info is True else gift_note(deducted, gift_n)) + '（可雲端補課）' if deducted else '，本課程不扣堂'))
+        + (f'，扣 {deducted} 堂' + ('（' + level_note(c, co['subject_id'], sid) + '）' if sid != co['subject_id'] else '')
+           + (free_note(c, card_id, day) if info is True else gift_note(deducted, gift_n)) + '（可雲端補課）' if deducted else '，本課程不扣堂'))
     return True, ''
 
 
@@ -2353,9 +2421,23 @@ def makeup_options(lid):
             item['absent'] = bool(q1('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND mode=? AND cancelled_at IS NULL',
                                      (lid, co['id'], d.isoformat(), ABSENT_MODE)))
             (missed if item['started'] else ahead).append(item)
+    for x in missed + ahead:
+        x['hint'] = charge_hint(lid, x['subject_id'], x['day'], x['deduct'])[0] if x['deduct'] and not x.get('absent') else ''
     missed.sort(key=lambda x: (x['day'], x['start']), reverse=True)
     ahead.sort(key=lambda x: (x['day'], x['start']))
     return missed, ahead
+
+
+def charge_hint(lid, subject_id, day, need):
+    """學生確認前顯示會扣哪裡：「韓文初級班(2級)」堂數；不能扣時回原因。回 (說明, 能不能扣)。"""
+    c = conn()
+    try:
+        card_id, info = usable_card(c, lid, subject_id, day, need)
+        if not card_id:
+            return info, False
+        return level_note(c, subject_id, charge_subject(c, card_id, subject_id, need)), True
+    finally:
+        c.close()
 
 
 def makeups_of(lid, days=60):
@@ -5373,7 +5455,7 @@ def _leave_add():
 # - 工作人員在後台依「科目＋第幾回」上傳影片檔，或貼影片連結（YouTube 不公開影片、Google 雲端硬碟…）
 # - 學生能看哪些：有效期間內、方案勾了「可看雲端課程」的方案卡；方案含該科就能看該科的影片，
 #   方案含「雲端」分類的科目（例如「雲端課程」）則全部科目的影片都能看
-# - 扣堂（使用者選「每回第一次觀看扣 1 堂」）：扣堂後 48 小時內重看不再扣、逾時重看再扣（cloud_views.until）；方案含雲端分類科目時扣那一科，否則扣影片那一科；
+# - 扣堂（使用者選「每回第一次觀看扣 1 堂」）：扣堂後 48 小時內重看不再扣、逾時重看再扣（cloud_views.until）；先扣雲端課額度，用完才扣含影片那一科的方案；
 #   該科不限堂數不扣；堂數用完不能開新的一回。紀錄在 cloud_views
 # ---------------------------------------------------------------------------
 
@@ -6006,33 +6088,85 @@ def cloud_cost(video, c=None):
 
 
 def cloud_charge(c, lid, video, n=1):
-    """第一次看某一回：找要扣的方案卡與科目（要扣 n 堂）。回 (card_id, subject_id, 是否扣堂, 錯誤訊息)；
-    是否扣堂為 'gift' 時扣的是「贈送雲端課」（只能看雲端課程的贈課，先用它）。"""
+    """看某一回要扣 n 堂時從哪裡扣（只算、不扣）。回 (parts, 錯誤訊息)；parts 是 [dict(kind, card_id, sid, n)]，照扣的順序，空的＝不扣堂。
+    kind：gift 贈送雲端課（只能看雲端課程的堂數）、cloud 方案的「雲端」分類科目、plan 扣堂制方案、free 不限堂數（n＝0）。
+    順序（2026-12-29 使用者要求「扣堂制的課可以拿去上雲端課，如果學生上雲端課就優先扣雲端的額度」）：
+    ①雲端額度：贈送雲端課 → 方案的「雲端」分類科目（不管哪張方案先到期、方案有沒有勾「可看雲端課程」）
+    ②雲端額度不夠的部分，才扣含影片那一科的扣堂制方案；一個單元 2 堂、雲端只剩 1 堂時兩邊各扣 1 堂
+      （同一天使用者要求「雲端一堂實體一堂」）。報到（實體、線上）不會用到①。"""
+    parts, rest = [], n
     if CLOUD_DEDUCT:
         d = today().isoformat()
-        g = c.execute('SELECT id FROM cards WHERE learner_id=? AND active=1 AND start_date<=? AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?) '
-                      'AND COALESCE(gift_cloud,0) - COALESCE(gift_cloud_used,0) >= ? ORDER BY end_date IS NULL, end_date', (lid, d, d, n)).fetchone()
-        if g:
-            return g['id'], video['subject_id'], 'gift', None
-    for r, subs, cloud_sub in cloud_cards(lid):
-        sid = cloud_sub or (video['subject_id'] if video['subject_id'] in subs else None)
-        if not sid:
+        smap = subject_map()
+
+        def near(r):      # 日韓文：同級方案的雲端額度先，再來最接近的較高級數；其餘（贈課不限科目）排最後，一樣近的先到期的先
+            o = level_options(c, r['id'], video['subject_id'], smap)
+            return o[0][0] if o else LEVEL_LAST
+        for r in sorted(c.execute('SELECT id, COALESCE(gift_cloud,0) - COALESCE(gift_cloud_used,0) AS left FROM cards WHERE learner_id=? AND active=1 AND start_date<=? '
+                                  'AND (end_date IS NULL OR ' + CARD_UNTIL + '>=?) ORDER BY end_date IS NULL, end_date', (lid, d, d)).fetchall(), key=near):
+            k = min(rest, r['left'])
+            if k > 0:
+                parts.append(dict(kind='gift', card_id=r['id'], sid=video['subject_id'], n=k))
+                rest -= k
+        if not rest:
+            return parts, None
+        for r in sorted(c.execute("SELECT cards.id, cards.plan_name, cs.subject_id, cs.quota FROM cards JOIN card_subjects cs ON cs.card_id=cards.id "
+                           "JOIN subjects s ON s.id=cs.subject_id WHERE cards.learner_id=? AND cards.active=1 AND s.grp='雲端' AND COALESCE(cs.lent,0)=0 "
+                           'AND cards.start_date<=? AND (cards.end_date IS NULL OR ' + CARD_UNTIL + '>=?) ORDER BY cards.end_date IS NULL, cards.end_date',
+                           (lid, d, d)).fetchall(), key=near):
+            if r['quota'] is None or is_timed(r['plan_name']):
+                return parts + [dict(kind='free', card_id=r['id'], sid=r['subject_id'], n=0)], None
+            k = min(rest, pool_left(c, r['id'], r['subject_id']) or 0)
+            if k > 0:
+                parts.append(dict(kind='cloud', card_id=r['id'], sid=r['subject_id'], n=k))
+                rest -= k
+            if not rest:
+                return parts, None
+    for r, subs, _cloud_sub in cloud_cards(lid):
+        sid = video['subject_id'] if video['subject_id'] in subs else None
+        if not sid or subject_level(subject_map().get(sid)):      # 日韓文一律走下面的級數順序
             continue
         cs = c.execute('SELECT * FROM card_subjects WHERE card_id=? AND subject_id=?', (r['id'], sid)).fetchone()
         if not CLOUD_DEDUCT or cs['quota'] is None or is_timed(r['plan_name']):
-            return r['id'], sid, False, None
-        cid = pool_card(c, lid, today(), n, [r['id']], sid)
+            return parts + [dict(kind='free', card_id=r['id'], sid=sid, n=0)], None
+        cid = pool_card(c, lid, today(), rest, [r['id']], sid)
         if cid:
-            return cid, sid, True, None
+            return parts + [dict(kind='plan', card_id=cid, sid=sid, n=rest)], None
     # 方案沒有勾「可看雲端課程」也能看方案買的科目：
-    # 和實體報到同一套，從含影片那一科（或日韓文更高級數）的有效方案扣 1 堂
+    # 和實體報到同一套，從含影片那一科（或日韓文更高級數）的有效方案扣
     if video['subject_id']:
-        cid, info = usable_card(c, lid, video['subject_id'], today(), n, weekly=False)
+        cid, info = usable_card(c, lid, video['subject_id'], today(), rest, weekly=False)
         if cid:
-            return cid, video['subject_id'], CLOUD_DEDUCT and info is not True, None
-        if info == '堂數不足':
-            return None, None, False, '堂數不足：方案的剩餘堂數已用完，請洽櫃台。'
-    return None, None, False, '您的方案未包含這一科，無法觀看；如需觀看請洽櫃台。'
+            free = info is True or not CLOUD_DEDUCT
+            return parts + [dict(kind='free' if free else 'plan', card_id=cid, sid=charge_subject(c, cid, video['subject_id'], rest), n=0 if free else rest)], None
+        if '堂數不足' in info:
+            return [], '堂數不足：方案的剩餘堂數已用完，請洽櫃台。'
+    if parts:
+        return [], f'堂數不足：雲端課額度剩 {n - rest} 堂，此單元需要 {n} 堂，請洽櫃台。'
+    return [], '您的方案未包含這一科，無法觀看；如需觀看請洽櫃台。'
+
+
+def cloud_source(lid, video):
+    """現在開始看這個單元會扣哪裡（學生確認扣堂前顯示，和實際扣堂同一套 cloud_charge，只看不扣）。
+    kind：cloud 雲端課額度、plan 扣堂制方案、mix 兩個以上的地方各扣一部分、free 不扣堂、none 不能扣（err 是原因）；
+    n 共扣幾堂，parts 每個地方各扣幾堂（left 是扣之前剩幾堂），只有一個地方時 plan、left、level 直接看外層。"""
+    c = conn()
+    try:
+        found, err = cloud_charge(c, lid, video, cloud_cost(video, c))
+        if err:
+            return dict(kind='none', plan='', left=0, err=err, level='', n=0, parts=[])
+        parts = []
+        for x in found:
+            card = c.execute('SELECT * FROM cards WHERE id=?', (x['card_id'],)).fetchone()
+            left = ((card['gift_cloud'] or 0) - (card['gift_cloud_used'] or 0) if x['kind'] == 'gift' else
+                    None if x['kind'] == 'free' else pool_left(c, x['card_id'], x['sid']))
+            parts.append(dict(kind='cloud' if x['kind'] == 'gift' else x['kind'], plan=card['plan_name'], left=left, n=x['n'],
+                              level=level_note(c, video['subject_id'], x['sid']) if x['kind'] == 'plan' else ''))
+        paid = [x for x in parts if x['n']]
+        top = (paid or parts)[0]
+        return dict(top, kind='mix' if len(paid) > 1 else top['kind'], n=sum(x['n'] for x in paid), parts=paid, err='')
+    finally:
+        c.close()
 
 
 # 扣堂後可以看幾小時，過了要重看就再扣一次（2026-12-23 使用者要求；原本是扣一次永久重看）
@@ -6057,23 +6191,30 @@ def cloud_watch(lid, video):
         if view_active(old):
             return True, ''
         n = cloud_cost(video, c)
-        card_id, sid, deduct, err = cloud_charge(c, lid, video, n)
+        parts, err = cloud_charge(c, lid, video, n)
         if err:
             return False, err
-        gift_n = 0
-        if deduct == 'gift':
-            c.execute('UPDATE cards SET gift_cloud_used=COALESCE(gift_cloud_used,0)+? WHERE id=?', (n, card_id))
-        elif deduct:
-            gift_n = charge(c, card_id, sid, n)
-        until = cloud_until() if deduct else ''
-        vals = (card_id, sid, 2 if deduct == 'gift' else 1 if deduct else 0, now_str(), n if deduct else 0, until)
+        said = []
+        for x in parts:
+            if not x['n']:
+                continue
+            k, gift_n, lv = x['n'], 0, ''
+            if x['kind'] == 'gift':
+                c.execute('UPDATE cards SET gift_cloud_used=COALESCE(gift_cloud_used,0)+? WHERE id=?', (k, x['card_id']))
+            else:
+                gift_n = charge(c, x['card_id'], x['sid'], k)
+                lv = level_note(c, video['subject_id'], x['sid']) if x['kind'] == 'plan' else ''
+            plan = c.execute('SELECT plan_name FROM cards WHERE id=?', (x['card_id'],)).fetchone()['plan_name']      # 寫清楚扣的是哪一個方案
+            said.append(f'「{plan}」' + (f'使用雲端課額度 {k} 堂' if x['kind'] != 'plan' else
+                                       f'扣 {k} 堂贈課' if gift_n >= k else f'扣 {k} 堂（含贈課 {gift_n} 堂）' if gift_n else f'扣 {k} 堂') + (f'，{lv}' if lv else ''))
+        how, total = '；'.join(said), sum(x['n'] for x in parts)
+        until = cloud_until() if total else ''
+        vals = (parts[0]['card_id'], parts[0]['sid'], (2 if parts[0]['kind'] == 'gift' else 1) if total else 0, now_str(), total, until, how)
         if old:     # 一人一回一筆，記最近一次；每次扣堂都另外寫在學員紀錄
-            c.execute('UPDATE cloud_views SET card_id=?, subject_id=?, counted=?, at=?, n=?, until=? WHERE id=?', (*vals, old['id']))
+            c.execute('UPDATE cloud_views SET card_id=?, subject_id=?, counted=?, at=?, n=?, until=?, how=? WHERE id=?', (*vals, old['id']))
         else:
-            c.execute('INSERT INTO cloud_views (card_id, subject_id, counted, at, n, until, learner_id, video_id) VALUES (?,?,?,?,?,?,?,?)',
+            c.execute('INSERT INTO cloud_views (card_id, subject_id, counted, at, n, until, how, learner_id, video_id) VALUES (?,?,?,?,?,?,?,?,?)',
                       (*vals, lid, video['id']))
-        how = (f'使用贈送雲端課 {n} 堂' if deduct == 'gift' else
-               (f'扣 {n} 堂贈課' if gift_n >= n else f'扣 {n} 堂（含贈課 {gift_n} 堂）' if gift_n else f'扣 {n} 堂') if deduct else '')
         log(c, lid, '雲端課程', f"{'重看' if old else '觀看'}「{video['subject']} 第 {video['ep']} 回 {video['title']}」" + (f'（{how}）' if how else ''), by='學生')
     return True, f'已{how}，{until[5:].replace("-", "/")} 前可重複觀看' if how else ''
 
@@ -7108,6 +7249,13 @@ def pick_courses(student_id):
         cos.append(co)
     if not zone and cos and not any(co['places'] for co in cos):      # 沒指定哪一區、又只有線上課可以選：先列線上課
         g.cls_zone = 'online'
+    hints = {}      # 日韓文：同級堂數用完、會扣較高級數時，在扣堂旁邊寫出扣哪一級
+    for co in cos:
+        k = (co['subject_id'], co['deduct'])
+        if k not in hints:
+            hint, ok = charge_hint(l['id'], co['subject_id'], today(), co['deduct']) if co['deduct'] else ('', False)
+            hints[k] = hint if ok else ''
+        co['hint'] = hints[k]
     by_day = [[co for co in cos if co['weekday'] == i] for i in range(7)]
     smap = subject_map()
     # 先選科目分類再選科目（和後台「先選科目再選班別」同一套分類，2026-12-15 使用者要求學生端照後台邏輯）
@@ -7229,7 +7377,7 @@ def cloud_home(student_id):
         cl = [c for c in cards if any(s['subject_id'] in smap and smap[s['subject_id']]['grp'] == '雲端' for s in c['subjects'])]
         if cl:
             left = None if any(s['quota'] is None for c in cl for s in c['subjects'] if s['subject_id'] in smap and smap[s['subject_id']]['grp'] == '雲端') \
-                else sum(c['total_left'] for c in cl)
+                else sum(max(0, g['left']) for c in cl for g in c['groups'] if g['key'] == '雲端')      # 只算雲端的堂數，不含同方案其他語言
     gift_cloud = sum(c['gift_cloud_left'] for c in cards_of(l['id']) if c['state'] in ('on', 'makeup')) if l else 0
     return render_template('classes/student_cloud.html', student=student, l=l, groups=groups, watched=watched, hours=CLOUD_HOURS, eligible=eligible, total=total,
                            cloud_left=left, gift_cloud=gift_cloud, deduct=CLOUD_DEDUCT, demo=demo)
@@ -7265,12 +7413,14 @@ def _series_page(student, l, ser, v):
     if preview and v['kind'] == 'file':
         session['cloud_preview'] = sorted(set(session.get('cloud_preview', []) + [v['id']]))[-50:]   # 試看時才能拿影片檔
     start = max(0, request.args.get('t', type=int) or 0) if seen else 0
+    smap = subject_map()
+    seen_cloud = bool(seen) and (seen['counted'] == 2 or seen['subject_id'] in smap and smap[seen['subject_id']]['grp'] == '雲端')
     if yt and yt['list']:
         v = dict(v, t0=0, t1=0, cuts='')     # 整個清單放在同一個單元時不裁切
     return render_template('classes/student_cloud_watch.html', student=student, l=l, ser=ser, v=v, units=units, watched=watched,
                            seen=seen, expired=expired, active={k for k, r in watched.items() if view_active(r)}, hours=CLOUD_HOURS, embed=embed_of(v), yt=yt, cuts=cuts_of(v), wm=watermark_of(student, l), preview=preview, start=start, cost=cloud_cost(v),
                            prev_v=units[idx - 1] if idx > 0 else None, next_v=units[idx + 1] if idx + 1 < len(units) else None,
-                           deduct=CLOUD_DEDUCT, demo=student.status == 'demo')
+                           deduct=CLOUD_DEDUCT, demo=demo, seen_cloud=seen_cloud, src=cloud_source(l['id'], v) if CLOUD_DEDUCT and not seen and not demo else None)
 
 
 @bp.route('/classes/<int:student_id>/cloud/c/<int:series_id>')
