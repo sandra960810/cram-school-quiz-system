@@ -180,6 +180,8 @@ check(last()['agr_id'] and filled(last()['agr_id'])['學員編號'] == 'C2131151
 print('權益書要填的內容都在這一頁')
 ks = [k for _, g in sn.COURSE_GROUPS for k in g]
 check(sorted(ks) == sorted([r[0] for r in sn.COURSE + sn.MORE['course'] + sn.MORE['course_ck']]), '課程區每個欄位都在其中一個收合小組、不重複')
+ks = [k for _, g in sn.MONEY_GROUPS for k in g]
+check(sorted(ks) == sorted([r[0] for r in sn.MONEY + sn.MORE['money'] + sn.MORE['money_ck']]), '費用區每個欄位都在其中一個收合小組、不重複')
 types = {k: t for g in sn.MORE.values() for k, _, t in g}
 fill = lambda t, i: {'check': '1', 'date': f'2027-03-{i % 28 + 1:02d}', 'num': str(100 + i), 'sex': '女'}.get(t, f'內容{i}')
 form = {f'f:{k}': fill(t, i) for i, (k, t) in enumerate(types.items())}

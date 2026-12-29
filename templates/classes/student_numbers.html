@@ -96,11 +96,12 @@
             <div class="sn-pay"><select name="pay_m" aria-label="付款方式">{% for x in pays %}<option {{ 'selected' if x == p.m }}>{{ x }}</option>{% endfor %}</select><input type="text" name="pay_a" inputmode="numeric" maxlength="12" placeholder="金額" aria-label="金額" value="{{ p.amt }}"></div>{% endfor %}</div>
         <button type="button" class="cx-btn sm" id="sn-more">＋ 另一種付款方式</button>
         <div class="grid">
-            {% if not k.agr %}{{ box(money) }}{% for key, label, t in more.money %}{{ one(key, label, t) }}{% endfor %}{% endif %}
             <div><label class="f" for="sn-p">專員</label><input type="text" name="specialist" id="sn-p" maxlength="50" value="{{ k.specialist if keep else my_name }}"></div>
             <div><label class="f" for="sn-o">備註・來源</label><input type="text" name="note" id="sn-o" maxlength="100" value="{{ k.note }}"></div>
         </div>
-        {% if not k.agr %}<div class="sn-ck"><b data-l="退費：現金（含匯款）">退費方式</b>{{ cks(more.money_ck) }}</div>{% endif %}
+        {% if not k.agr %}<div class="sn-folds">{% for title, ks in money_groups %}<details class="sn-sub"{% if title == inst_group %} id="sn-inst"{% endif %}><summary>{{ title }} <span class="tip" data-filled></span></summary><div class="sn-in" data-t="{{ title }}">
+            {% set cs = more.money_ck|selectattr(0, 'in', ks)|list %}{% if cs %}<div class="sn-ck"><b data-l="{{ cs[0][0] }}">退費方式</b>{{ cks(cs) }}</div>{% endif %}
+            <div class="grid">{{ box(money|selectattr(0, 'in', ks)|list) }}{% for key, label, t in more.money if key in ks %}{{ one(key, label, t) }}{% endfor %}</div></div></details>{% endfor %}</div>{% endif %}
         <div class="sn-end">{% if ed %}<button class="cx-btn go">儲存</button><a class="cx-btn" href="{{ url_for('cls.student_numbers') }}">取消</a>{% else %}<button class="cx-btn go">新增並建立協議書</button><button class="cx-btn" name="then" value="stop">僅新增學號</button>{% endif %}</div>
     </form>
     {% endif %}
@@ -160,6 +161,7 @@
         }
         return Math.max(1, n);
     }
+    var inst = false;
     function show() {
         if (!pl) return;
         var o = pl.selectedOptions[0], ls = pl.value ? JSON.parse(o.dataset.langs || '[""]') : [], have = labels[br.value] || labels[''];
@@ -174,6 +176,8 @@
             b.querySelectorAll('input, select').forEach(function (i) { i.disabled = b.hidden; });
         });
         f.querySelectorAll('.sn-sub').forEach(function (b) { b.hidden = !b.querySelector('input:not(:disabled), select:not(:disabled)'); });
+        if (on && !inst) document.getElementById('sn-inst').open = true;      // 剛選分期：分期資料自動展開
+        inst = on;
         filled();
     }
     // 收合區標題寫出已填幾項（滑鼠停留看得到是哪些）；裡面的格式不對時自動展開，才看得到提示
