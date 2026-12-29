@@ -101,55 +101,60 @@
 {% set row = {'f': f, 'hit': hit, 'text': ((f.detail or {}).get(keys[0]) if one and (f.detail or {}).get(keys[0]) else f.text)} %}
 {% if f.ai %}{% set ns.ai = ns.ai + [row] %}{% else %}{% set ns.learn = ns.learn + [row] %}{% endif %}
 {% endif %}{% endfor %}
-<section class="l-sec l-sys{{ ' is-one' if one }}" id="{{ sid }}">
+<section class="h-sys{{ ' is-one' if one }}" id="{{ sid }}">
     <div class="wrap">
-        <div class="l-split">
-            <h2 class="l-h2">{% if one %}{{ items[0].name }}<br>{% endif %}學員專屬 AI學習系統</h2>
-            <p class="l-lead">報名後由補習班開通帳號，電腦、手機都能用。課堂之外，背單字、做模考、問 AI 老師，都在同一個地方。</p>
+        <div class="h-sec-head"><p class="s-eyebrow lined">AI LEARNING SYSTEM</p></div>
+        <div class="h-sys-head">
+            <h2 class="h-big">{% if one %}{{ items[0].name }}<br>{% endif %}學員專屬 AI學習系統</h2>
+            <p>報名後由補習班開通帳號，電腦、手機都能用。課堂之外，背單字、做模考、問 AI 老師，都在同一個地方。</p>
         </div>
         {% set sh_ns = namespace(on=[]) %}
         {% for sh in (shots or []) %}{% if (one and keys[0] in sh.exams) or (not one and 'main' in sh.exams) %}{% set sh_ns.on = sh_ns.on + [sh] %}{% endif %}{% endfor %}
         {% set shots_on = sh_ns.on %}
         {% if shots_on %}
-        {# 系統實際畫面（示範帳號截圖）：同一個高度排成一列，窄螢幕左右滑 #}
-        <div class="l-shots{{ ' is-main' if not one }}" tabindex="0" role="region" aria-label="學習系統實際畫面">
+        {# 系統實際畫面（示範帳號截圖）：手機畫面放手機框、電腦畫面放瀏覽器框，橫向排列，窄螢幕左右滑 #}
+        <div class="h-sys-shots" aria-label="學習系統實際畫面">
             {% for sh in shots_on %}
-            <figure class="is-{{ sh.kind }}">
-                <img src="{{ url_for('static', filename='images/site/system/' ~ sh.file) }}" alt="{{ sh.title }}（{{ sh.sub }}）的系統畫面" width="{{ 1100 if sh.kind == 'desk' else 420 }}" height="{{ 688 if sh.kind == 'desk' else 798 }}" loading="lazy">
+            <figure class="h-shot is-{{ sh.kind }}">
+                <div class="h-shot-frame">{% if sh.kind == 'desk' %}<span class="h-shot-bar" aria-hidden="true"><i></i><i></i><i></i></span>{% endif %}<img src="{{ url_for('static', filename='images/site/system/' ~ sh.file) }}" alt="{{ sh.title }}（{{ sh.sub }}）的系統畫面" loading="lazy"></div>
                 <figcaption><b>{{ sh.title }}</b><span>{{ sh.sub }}</span></figcaption>
             </figure>
             {% endfor %}
         </div>
         {% endif %}
-        <h3 class="l-h3">{{ ai_chip('l-chip') }}AI 老師</h3>
-        <ul class="l-ai n{{ ns.ai|length }}">
-            {% for r in ns.ai %}
-            <li>
-                <div class="l-ai-viz">{{ ai_viz(r.f.viz) }}</div>
-                <h4>{{ r.f.title }}</h4>
-                <p>{{ r.text }}</p>
-                {% if not one %}<small class="l-for">{% if r.hit|length == keys|length %}各科都有{% else %}{% for k in r.hit %}{{ names[k] }}{% if not loop.last %}、{% endif %}{% endfor %}{% endif %}</small>{% endif %}
-            </li>
-            {% endfor %}
-        </ul>
-        <h3 class="l-h3">單字與模考</h3>
-        <dl class="l-learn">
+        <div class="h-sys-ai">
+            <div class="h-sys-ai-bar"><span class="h-sys-ai-dot"></span>AI TUTOR · {{ ns.ai|length }} MODULES ONLINE<span class="h-sys-ai-bar-r">{{ ai_chip('h-chip-xs') }} AI 老師</span></div>
+            <div class="h-sys-ai-grid n{{ ns.ai|length }}">
+                {% for r in ns.ai %}
+                <div class="h-sys-ai-item">
+                    <div class="h-sys-ai-viz">{{ ai_viz(r.f.viz) }}<small>AI-{{ '%02d' % loop.index }}</small></div>
+                    <b>{{ r.f.title }}</b>
+                    <p>{{ r.text }}</p>
+                    {% if not one %}<span class="h-sys-for">{% if r.hit|length == keys|length %}各科都有{% else %}{% for k in r.hit %}{{ names[k] }}{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</span>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="h-sys-learn n{{ ns.learn|length }}">
             {% for r in ns.learn %}
-            <div><dt>{{ r.f.title }}{% if not one %}<small class="l-for">{% if r.hit|length == keys|length %}各科都有{% else %}{% for k in r.hit %}{{ names[k] }}{% if not loop.last %}、{% endif %}{% endfor %}{% endif %}</small>{% endif %}</dt><dd>{{ r.text }}</dd></div>
+            <div class="h-sys-learn-item">
+                <b><i>{{ '%02d' % loop.index }}</i>{{ r.f.title }}</b>
+                <p>{{ r.text }}</p>
+                {% if not one %}<span class="h-sys-for">{% if r.hit|length == keys|length %}各科都有{% else %}{% for k in r.hit %}{{ names[k] }}{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</span>{% endif %}
+            </div>
             {% endfor %}
-        </dl>
+        </div>
         {% if not one %}
-        <h3 class="l-h3">各科內容</h3>
-        <div class="l-subjects">
+        <div class="h-sys-rows">
             {% for c in items %}
-            <div>
-                <h4>{{ c.name }}<small>{{ c.en }}</small></h4>
+            <div class="h-sys-row exam-tone-{{ c.key }}">
+                <h3><small>{{ c.en }}</small>{{ c.name }}</h3>
                 <ul>{% for p in c.sys %}<li{% if p.startswith('AI') %} class="is-ai"{% endif %}>{{ p }}</li>{% endfor %}</ul>
             </div>
             {% endfor %}
         </div>
         {% endif %}
-        <div class="l-sys-foot"><a class="s-btn ghost" href="{{ url_for('accounts.login') }}">學員登入</a><p>還沒有帳號？報名後由補習班開通。<br>AI 產生的內容可能有錯，以老師講解為準；AI 評分只是模擬，不等於真實考試。</p></div>
+        <p class="h-sys-foot"><a class="h-more" href="{{ url_for('accounts.login') }}">學員登入 <span class="h-more-dot" aria-hidden="true">→</span></a><span>還沒有帳號？報名後由補習班開通。</span><span class="h-sys-note">AI 產生的內容可能有錯，以老師講解為準；AI 評分只是模擬，不等於真實考試。</span></p>
     </div>
 </section>
 {% endif %}
@@ -162,19 +167,20 @@
 {# 各科的分數介紹、各級說明與 CEFR 對照（school_site.CEFR_BY_EXAM）：parts＝考試架構、cert＝多益證書顏色、
    grades＝各級能力說明（2026-11 使用者要求每科都跟多益一樣有等級說明）、cells＝A1～C2 對照 #}
 {% if data %}
-<section class="l-sec h-cefr1" id="cefr">
+<section class="h-cefr1" id="cefr">
     <div class="wrap">
+        <div class="h-sec-head"><p class="s-eyebrow lined">{{ 'SCORE · LEVELS' if data.parts else 'LEVELS · CEFR' }}</p></div>
         {% if data.parts %}
-        <h2 class="l-h2">{{ data.title }}</h2>
+        <h2 class="h-big">{{ data.title }}</h2>
         <ul class="h-score">
             {% for name, rng, d in data.parts %}<li><span>{{ name }}</span><b>{{ rng }}</b><small>{{ d }}</small></li>{% endfor %}
         </ul>
         {% else %}
-        <h2 class="l-h2">{% if c.key == 'basic' %}零基礎英文在程度分級的位置{% else %}{{ c.exam or c.name }}成績與 CEFR 對照{% endif %}</h2>
+        <h2 class="h-big">{% if c.key == 'basic' %}零基礎英文在程度分級的位置{% else %}{{ c.exam or c.name }}成績與 CEFR 對照{% endif %}</h2>
         {% endif %}
         {% if data.cert %}
         <div class="h-cert">
-            <h3 class="l-h3">證書顏色</h3>
+            <h3 class="h-cert-t">證書顏色</h3>
             <ol class="h-cert-bar">{% for name, lo, hi, col, d in data.cert %}<li style="--c: var(--toeic-{{ col }}); flex: {{ hi - lo + 5 }}"><b>{{ name }}</b><em>{{ lo }}–{{ hi }}</em></li>{% endfor %}</ol>
             <ol class="h-cert-desc">{% for name, lo, hi, col, d in data.cert|reverse %}<li style="--c: var(--toeic-{{ col }})"><div><b>{{ name }}證書</b><em>{{ lo }}–{{ hi }} 分</em></div><p>{{ d }}</p></li>{% endfor %}</ol>
             <p class="h-cefr1-src">多益聽力與閱讀測驗依總分發給五種顏色的證書；{{ data.cert_src }}。</p>
@@ -182,13 +188,13 @@
         {% endif %}
         {% if data.grades %}
         <div class="h-cert">
-            {% if data.parts %}<h3 class="l-h3">{{ data.grades_title }}</h3>{% endif %}
+            {% if data.parts %}<h3 class="h-cert-t">{{ data.grades_title }}</h3>{% endif %}
             <ol class="h-cert-desc is-grades">{% for name, sub, lv, d in data.grades %}<li style="--c: var(--lv{{ lv }})"><div><b>{{ name }}</b><em>{{ sub }}</em></div><p>{{ d }}</p></li>{% endfor %}</ol>
             <p class="h-cefr1-src">{{ data.grades_src }}。</p>
         </div>
         {% endif %}
         {% if data.cells %}
-        {% if data.parts %}<h3 class="l-h3">成績與 CEFR 對照</h3>{% endif %}
+        {% if data.parts %}<h3 class="h-cert-t">成績與 CEFR 對照</h3>{% endif %}
         <ol class="h-cefr1-scale">
             {% for lv in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] %}
             {% set v = data.cells[loop.index0] %}
