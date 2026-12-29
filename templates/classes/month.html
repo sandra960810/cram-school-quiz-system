@@ -83,7 +83,26 @@
         return f;
     }
     /* 進度的字比較大，較長的進度（第三課 p.30-35）縮到放得下，最小 14px */
+    /* 進度有「/」就換行（2026-12-29 使用者要求）：輸入框只能放一行，所以沒在編輯時改顯示旁邊這個分行的文字，點了才換回輸入框；
+       規則和 classes.progress_lines 相同，存的文字不變 */
+    function show(el) {
+        if (el.dataset.f) return;
+        var p = el.value.split(/[\/／]/).map(function (x) { return x.trim(); }).filter(Boolean), s = el._s;
+        if (p.length < 2) { el.classList.remove('sl'); if (s) s.hidden = true; return; }
+        if (!s) {
+            s = el._s = document.createElement('span'); s.className = 'ms-show'; s.setAttribute('aria-hidden', 'true');
+            el.parentNode.insertBefore(s, el.nextSibling);
+            s.addEventListener('click', function () { el.focus(); });
+        }
+        s.textContent = ''; s.hidden = false; el.classList.add('sl');
+        p.forEach(function (x) { var b = document.createElement('span'); b.textContent = x; s.appendChild(b); });
+        s.style.fontSize = '';
+        var z = parseFloat(getComputedStyle(s).fontSize);
+        while (z > 11 && s.clientWidth && s.scrollWidth > s.clientWidth) s.style.fontSize = --z + 'px';
+    }
     function fit(el) {
+        show(el);
+        if (el.classList.contains('sl') && document.activeElement !== el) return;
         if (!el.closest('.ms-wrap, .mw-next')) return;
         el.style.fontSize = '';
         var z = parseFloat(getComputedStyle(el).fontSize);
@@ -162,6 +181,7 @@
         /* 程度、教材離開欄位才存，操作紀錄才不會一個字一筆 */
         if (!el.dataset.f) el.addEventListener('input', function () { clearTimeout(el._t); el._t = setTimeout(function () { save(el); }, 800); });
         el.addEventListener('change', function () { save(el); fill(el); });
+        el.addEventListener('focus', function () { fit(el); });
         el.addEventListener('blur', function () { save(el); fill(el); });
         el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save(el); fill(el); el.blur(); } });
     });
@@ -180,6 +200,7 @@
         });
     });
     window.addEventListener('resize', function () { document.querySelectorAll('.ms-wrap .ms-note, .mw-next .ms-note').forEach(fit); });
+    document.querySelectorAll('.mw-more').forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) d.querySelectorAll('.ms-note').forEach(show); }); });
     function flush() { document.querySelectorAll('.ms-note').forEach(function (el) { if (el.value !== el.dataset.v) save(el, true); }); }
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });

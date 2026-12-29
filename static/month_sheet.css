@@ -380,3 +380,14 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
     .sm tr.cr > td.c.fin { background: var(--ended); }
     .sm tr.cr > td.c.stop, .sm tr.cr > td.c.closed { background: var(--warn-50); }
 }
+
+/* 進度有「/」就換行（2026-12-29 使用者要求）：沒在編輯時顯示 month.html show() 的分行文字，輸入框藏在原地，點文字或用 Tab 就能編輯 */
+.ms-show { display: flex; flex-direction: column; justify-content: center; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; cursor: text; }
+.ms-show[hidden], input.ms-note.sl:focus + .ms-show { display: none; }
+body:not(.site) input.ms-note.sl:not(:focus) { position: absolute; width: 1px; min-width: 0; height: 1px; min-height: 0; padding: 0; margin: 0; border: 0; opacity: 0; pointer-events: none; }
+.ms-c, .mw-ss li { position: relative; }
+.ms-wrap .ms-show { min-height: 52px; padding: 0 7px; font-size: 19px; line-height: 1.3; }
+input.err + .ms-show { box-shadow: inset 0 0 0 2px var(--bad); }
+.mw-ss .ms-show { flex: 1 1 60px; min-width: 0; font-size: 15px; line-height: 17px; }
+.mw-co .mw-next li .ms-show, .mw-co .mw-next li:has(> .nt br) .nt { align-self: center; font-size: 14px; line-height: 16px; }
+@media (max-width: 760px) { .mw-co .mw-next li .ms-show, .mw-co .mw-next li:has(> .nt br) .nt { font-size: 17px; line-height: 20px; } }

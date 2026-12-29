@@ -2,6 +2,6 @@
 {% block title %}排班表{% endblock %}
 {% block hrhead %}{% include 'hr/_roster_css.html' %}{% endblock %}
 {% block hrbody %}
-{% set rs_ep = 'hr.roster' %}{% set rs_hash = '' %}{% set rs_next = '' %}
+{% set rs_ep = 'hr.roster' %}{% set rs_who = none %}{% set rs_hash = '' %}{% set rs_next = '' %}
 {% include 'hr/_roster_body.html' %}
 {% endblock %}

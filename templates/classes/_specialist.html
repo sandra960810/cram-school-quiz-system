@@ -1,0 +1,16 @@
+{# 服務專員欄（訪客建檔、P+ 紀錄共用）：下拉選單列出全部工作人員，選「其他」自行輸入。
+   原本是文字框＋datalist，瀏覽器只列出和框內文字相符的選項，預設填了登入的人就選不到別人（2026-12-29 使用者反映不能改）。 #}
+{% macro field(staff, my_name) %}
+<label>服務專員<select id="sp-sel">{% for x in ([my_name] + staff)|unique(case_sensitive=true) %}<option value="{{ x }}">{{ x }}</option>{% endfor %}<option value="" data-other>其他（自行輸入）</option></select></label>
+<input type="text" name="specialist" id="sp-txt" maxlength="50" autocomplete="off" aria-label="服務專員姓名" placeholder="請輸入姓名" hidden>
+{% endmacro %}
+{% macro script() %}
+    var spSel = document.getElementById('sp-sel'), spTxt = document.getElementById('sp-txt');
+    function spOther(on) { spTxt.hidden = !on; spTxt.required = on; }
+    function setSpecialist(v) {      // 以前自行輸入、不在名單上的名字照樣顯示
+        var i = Array.prototype.findIndex.call(spSel.options, function (o) { return v && o.value === v; });
+        spSel.selectedIndex = i < 0 ? spSel.options.length - 1 : i;
+        spTxt.value = v || ''; spOther(i < 0);
+    }
+    spSel.addEventListener('change', function () { spTxt.value = spSel.value; spOther(!spSel.value); if (!spSel.value) spTxt.focus(); });
+{% endmacro %}

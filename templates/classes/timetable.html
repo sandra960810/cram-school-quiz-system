@@ -53,7 +53,7 @@
                 <b>{{ co.name }}</b>
                 <span class="tc">{{ co.teacher }}・{{ co.size }} 人</span>
                 {% set cl = co.cell %}
-                {% if cl.kind == 'class' %}<span class="cx-prog"><span class="k">第 {{ cl.n }}{% if cl.total %}/{{ cl.total }}{% endif %} 堂{% if cl.first and cl.total %}・新一期{% elif cl.last %}・本期最後{% endif %}</span>{% if cl.note %}<span class="nt">{{ cl.note }}</span>{% else %}<span class="nt none">進度未填</span>{% endif %}</span>
+                {% if cl.kind == 'class' %}<span class="cx-prog"><span class="k">第 {{ cl.n }}{% if cl.total %}/{{ cl.total }}{% endif %} 堂{% if cl.first and cl.total %}・新一期{% elif cl.last %}・本期最後{% endif %}</span>{% if cl.note %}<span class="nt">{{ cl.note|progress }}</span>{% else %}<span class="nt none">進度未填</span>{% endif %}</span>
                 {% elif cl.kind in ('stop', 'closed') %}<span class="cx-prog stop"><span class="k">本週停課</span><span class="nt">{{ cl.label }}</span></span>
                 {% elif cl.kind == 'new' %}<span class="cx-prog muted"><span class="k">新班登記中</span></span>
                 {% elif cl.kind == 'end' %}<span class="cx-prog muted"><span class="k">已結業</span></span>{% endif %}
