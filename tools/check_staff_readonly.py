@@ -275,8 +275,8 @@ check('直接新增帳號' not in h_ and 'value="reset"' not in h_ and 'value="d
 check('諮詢名單權限' in fel.get('/admin/students').get_data(as_text=True), '側邊選單有「諮詢名單權限」')
 side = lambda c, u: c.get(u).get_data(as_text=True).split('<aside', 1)[1].split('</aside>', 1)[0]
 h_ = side(owner2, '/admin/leads')
-check(h_.index('打卡區') < h_.index('工作人員帳號') < h_.index('官網資訊') < h_.index('官網諮詢名單') and '學員系統' not in h_.replace('AI學習系統', ''),
-      '側邊選單：工作人員帳號在打卡區、諮詢名單單獨在官網資訊')
+check(h_.index('打卡區') < h_.index('工作人員帳號') < h_.index('業務專區') < h_.index('官網諮詢名單') and '官網資訊' not in h_ and '學員系統' not in h_.replace('AI學習系統', ''),
+      '側邊選單：工作人員帳號在打卡區、諮詢名單在業務專區')
 check('工作人員帳號' not in side(fel, '/admin/students'), '不是管理者的打卡區沒有「工作人員帳號」')
 check(fel.get('/admin/leads').status_code == 200 and '台北乙' in fel.get('/admin/leads?status=all').get_data(as_text=True), 'FELICITY 自己看得到全部校區的名單')
 fel.post('/admin/staff/bella', data={'csrf': 'tok', 'action': 'leads_scope', 'campus': ['新竹']})
