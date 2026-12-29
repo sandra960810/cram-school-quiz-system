@@ -1,7 +1,9 @@
 """新增學號（業務專區，2026-12-28 使用者要求「在業務專區加一個新增學號的功能」）。
 
   D 213 115 12 029 ＝ 校區代號＋固定 213＋民國年＋月份＋本月第幾位學生
-- **學號由專員自己填**（2026-12-29 使用者要求「學號讓專員自己填」，取代原本由系統往下編）：只檢查格式、校區代號、年月和日期相符、沒有重複；
+- **115 年 12 月以前的日期由專員自己填，116 年 1 月起自動跳號**（2026-12-29 使用者要求「下個月開始新增學號的區域要跟我製作的原版一樣 自動跳學號」，
+  AUTO_FROM，看「日期」欄位判斷）：儲存時取這個月的下一號，「本月第幾位」可以修改；每個月從 001 重新開始
+- 12 月以前：學號由專員自己填（2026-12-29 使用者要求「學號讓專員自己填」，取代原本由系統往下編）：只檢查格式、校區代號、年月和日期相符、沒有重複；
   頁面提示這個月目前編到第幾號。全區共用同一組流水號，作廢的號碼保留不再使用，可以復原
 - **這一頁先填學員、班別、費用資料，按「新增並建立協議書」直接帶入協議書**（同一天使用者要求「在這個介面先設定填多一點資料 可以直接帶到協議書裡面」）：
   （接著要求「手機標必填 就是基本上從這裡填完權益書需要填的內容這樣」：協議書上要人工填的空格都在這一頁，MORE／TERM，依校區範本有沒有那一格決定顯示）。
@@ -25,6 +27,7 @@ from classes import Tx, now_str, q, q1, staff_only, today, who
 FIXED = '213'
 LETTERS = {'台北': 'A', '內湖': 'B', '桃園': 'C', '中壢': 'D', '新竹': 'E', '南崁': 'G'}      # 使用者指定；B 是以前的內湖校
 FLOOR = {'11512': 38}      # LINE 記事本已編到的號碼（使用者 2026-12-28 截圖：12 月到 038，「學號應該要從39開始」），從下一號接著編
+AUTO_FROM = '11601'      # 這個月份（含）以後的日期由系統自動編號，之前的由專員自己填
 JUMP = 30
 PAYS = ('現金', '轉帳', '刷卡', 'momo', '銀行分期')
 NO_RE = re.compile(r'^[A-Z]?' + FIXED + r'(\d{3}(?:0[1-9]|1[0-2]))(\d{3})$')
@@ -180,6 +183,10 @@ def ym_of(d):
     return f'{d.year - 1911:03d}{d.month:02d}'
 
 
+def auto_no(d):
+    return ym_of(d) >= AUTO_FROM
+
+
 def number(branch, ym, seq):
     return f'{LETTERS[cls.campus_of(branch)]}{FIXED}{ym}{seq:03d}'
 
@@ -201,7 +208,7 @@ def used(c, ym, skip=0):
 
 
 def next_seq(c, ym):
-    """下一號（頁面提示「目前編到」用）。學員資料裡單獨跳太遠的號碼（超過 JUMP，多半是打錯，例如編到 036 時有一筆 100）不跟著跳，
+    """下一號（自動編號、頁面提示「目前編到」共用）。學員資料裡單獨跳太遠的號碼（超過 JUMP，多半是打錯，例如編到 036 時有一筆 100）不跟著跳，
     但輪到時會避開；在這裡登記的（含自己填的）一定接著編。"""
     taken = used(c, ym)
     n = max([FLOOR.get(ym, 0)] + [r['seq'] for r in c.execute('SELECT seq FROM student_numbers WHERE ym=?', (ym,))])
@@ -243,7 +250,7 @@ def pickable():
 
 
 def months():
-    """頁面提示「目前編到」的月份：上個月、本月、下個月。"""
+    """可自動編號、頁面提示「目前編到」的月份：上個月、本月、下個月。"""
     first = today().replace(day=1)
     return [(first - timedelta(days=1)).replace(day=1), first, (first + timedelta(days=32)).replace(day=1)]
 
@@ -340,6 +347,10 @@ def _form(full=True):
         err = '請填寫學生姓名'
     elif not d:
         err = '請選擇日期'
+    elif auto_no(d):
+        v['no'], raw = '', _text('seq', 9)      # 學號在 _add／_edit 決定
+        if raw and not (re.fullmatch(r'\d{1,3}', raw, re.ASCII) and int(raw)):
+            err = '「本月第幾位」請填 1～999'
     elif not m or not v['no'][0].isalpha() or m.group(2) == '000':
         err = '學號格式不正確，請確認校區代號、213、年月與三位數號碼，例如 ' + number(v['branch'], ym_of(d), 29)
     elif v['no'][0] != LETTERS[cls.campus_of(v['branch'])]:
@@ -358,10 +369,21 @@ def _split(no):
 
 
 def _add(v, x):
-    """登記一筆 → (id, 錯誤訊息)。在寫入鎖裡檢查重複，兩個人同時按也不會重號。"""
-    ym, n = _split(v['no'])
+    """登記一筆 → (id, 錯誤訊息)。編號、檢查重複都在寫入鎖裡，兩個人同時按也不會重號。"""
+    d, raw = cls.pdate(v['day']), _text('seq', 9)
+    auto = auto_no(d)
+    if auto and d.replace(day=1) not in months():
+        return 0, '日期僅可選擇上個月、本月或下個月'
+    ym, n = (ym_of(d), int(raw or 0)) if auto else _split(v['no'])
+    if auto and raw == _text('auto', 9):      # 沒有自己改過：以儲存當下的下一號為準
+        n = 0
     with Tx() as c:
         taken = used(c, ym)
+        if auto:
+            n = n or next_seq(c, ym)
+            if n > 999:
+                return 0, '本月號碼已用到 999，請自行填寫尚未使用的號碼'
+            v['no'] = number(v['branch'], ym, n)
         if n in taken:
             return 0, f'第 {n:03d} 號已使用：{taken[n]}'
         row = dict(v, ym=ym, seq=n, info=agr.pack(x) if x else '', created_at=now_str(), created_by=who())
@@ -375,7 +397,11 @@ def live_agreement(r):
 
 
 def _edit(r, v, x):
-    a = live_agreement(r)
+    a, d = live_agreement(r), cls.pdate(v['day'])
+    if ym_of(d) != r['ym'] and (auto_no(d) or r['ym'] >= AUTO_FROM):
+        return '日期須與學號同一個月；要換月份請作廢後重新登記'
+    if auto_no(d):      # 代號跟著校區，「本月第幾位」可以改
+        v['no'] = number(v['branch'], r['ym'], int(_text('seq', 9) or r['seq']))
     if v['no'] != r['no']:
         if q1('SELECT 1 FROM learners WHERE student_no=?', (r['no'],)):
             return '此學號已用於學員資料，無法變更'
@@ -449,7 +475,7 @@ def student_numbers():
         flash(err, 'warn')
         # 填錯時保留剛剛填的內容
         keep = dict(v, pays=[dict(m=m, amt=a) for m, a in zip(fm.getlist('pay_m'), fm.getlist('pay_a')) if a.strip()],
-                    id=r['id'] if r else 0, old=r['no'] if r else '', agr=bool(r and live_agreement(r)), info=x)
+                    id=r['id'] if r else 0, old=r['no'] if r else '', seq='' if fm.get('seq') == fm.get('auto') else fm.get('seq', ''), agr=bool(r and live_agreement(r)), info=x)
     if not keep:
         r = get(request.args.get('edit', type=int))
         if r and r['status'] != 'void' and admin.staff_can_write():
@@ -474,7 +500,7 @@ def student_numbers():
     mine = agr.my_campuses()
     bs = campus_branches()
     me = admin.current_user()
-    return agr._nostore(render_template('classes/student_numbers.html', rows=rows, f=f, yms=yms, last=last, keep=keep, branches=bs, scope=mine, pays=PAYS,
+    return agr._nostore(render_template('classes/student_numbers.html', rows=rows, f=f, yms=yms, last=last, auto_from=AUTO_FROM, fixed=FIXED, keep=keep, branches=bs, scope=mine, pays=PAYS,
                                         letters={b['name']: LETTERS[cls.campus_of(b['name'])] for b in bs}, person=PERSON, course=COURSE, money=MONEY, nums=NUMS, more=MORE, term=TERM, fees=FEES, inst_only=INST_ONLY, course_groups=COURSE_GROUPS, timed_group=TIMED_GROUP, money_groups=MONEY_GROUPS, inst_group=INST_GROUP, timed=timed_plans(),
                                         labels={'': labels_of(''), **{b['name']: labels_of(b['name']) for b in bs}}, today=today().isoformat(), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER,
                                         plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'),

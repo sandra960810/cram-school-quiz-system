@@ -5,7 +5,7 @@
         function done() { b.textContent = '已複製'; setTimeout(function () { b.innerHTML = old; }, 1500); }
         function plain() {      // 瀏覽器不准用剪貼簿 API 時的舊方法
             var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = 0;
-            document.body.appendChild(a); a.select(); var ok = document.execCommand('copy'); a.remove();
+            (b.closest('dialog') || document.body).appendChild(a); a.select(); var ok = document.execCommand('copy'); a.remove();
             if (ok) done(); else window.prompt('請手動複製', t);
         }
         if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, plain); else plain();

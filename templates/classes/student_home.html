@@ -32,13 +32,15 @@
     {% elif page == 'profile' %}
     {{ sa.seg([('plans', '方案', cards|length), ('hist', '扣課紀錄', none)] + ([('leave', '請假', none)] if can_leave or leaves else []) + ([('agreements', '協議書', none)] if agr_visible() else []) + [('me', '基本資料', none)]) }}
     {{ sa.wallet(cards, detail=True) }}
-    <section class="cx-card sa-pane" id="hist">
-        <h2>{{ icon('check-circle') }} 扣課紀錄 <span class="r cx-muted">最近 30 筆</span></h2>
-        {% if hist %}<ul class="cx-log">{% for a in hist if not a.cancelled_at %}<li><time>{{ a.day }}</time><span>{{ a.course_name }}
+    {# 預設收合，標題寫筆數（2026-12-29 使用者要求「上課紀錄都收起來不要展開」） #}
+    {% set hs = hist|rejectattr('cancelled_at')|list %}
+    <details class="cx-card cx-fold sa-pane" id="hist">
+        <summary><h2>{{ icon('check-circle') }} 扣課紀錄</h2> <span class="cx-muted">{{ '最近 ' if hist|length >= 30 }}{{ hs|length }} 筆</span></summary>
+        {% if hs %}<ul class="cx-log">{% for a in hs %}<li><time>{{ a.day }}</time><span>{{ a.course_name }}
             {% if a.mode == '缺課' %}<span class="cx-chip bad">缺課・可雲端補課</span>{% elif a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% else %}<span class="cx-chip">{{ a.mode }}</span>{% endif %}{% if a.absent_at and a.mode != '缺課' %} <small class="cx-muted">（原缺課，已補）</small>{% endif %}
             <span class="cx-muted">{{ '扣 %d 堂' % a.deducted if a.deducted else '' }}</span></span></li>{% endfor %}</ul>
         {% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
-    </section>
+    </details>
     {# 方案沒有開放請假的學生不顯示這一區（2026-12-26 使用者要求）；申請過的仍看得到紀錄 #}
     {% if can_leave or leaves %}
     <section class="cx-card sa-pane" id="leave">

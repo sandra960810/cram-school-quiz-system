@@ -7,18 +7,16 @@
 {% block body %}
 {% set ro = staff_readonly() %}
 <div class="cx">
-    <div class="cx-head">
-        <div><h1>{{ icon('file') }} 線上協議書</h1>
-            </div>
-    </div>
-    {# 學生端看不看得到的開關（2026-12-24 使用者要求） #}
-    <div class="cx-card" id="switch" style="display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center"><span class="cx-sec" style="margin:0">{{ icon('eye') }} 學生端顯示</span>
-        <span class="cx-chip {{ 'ok' if visible else 'warn' }}">{{ '開啟' if visible else '關閉' }}</span>
-        <span class="cx-muted" style="flex:1 1 220px">{{ '學生登入後，可於「個人資料 → 協議書」查看自己的協議書與權益書。' if visible else '學生登入後看不到協議書與權益書；後台與簽署連結照常使用。' }}</span>
-        {% if can_switch %}<form method="post">{{ m.csrf() }}<button class="cx-btn sm {{ '' if visible else 'go' }}" name="action" value="{{ 'hide' if visible else 'show' }}">{{ '關閉，學生端隱藏' if visible else '開啟，學生端顯示' }}</button></form>{% endif %}</div>
+    {% set can_new = not ro and (scope is none or scope) %}
+    {# 學生端顯示開關與建立表單都收成標題旁的小按鈕（2026-12-29 使用者要求） #}
+    <div class="cx-head"><h1>{{ icon('file') }} 線上協議書</h1>
+        <div class="agr-top" id="switch">
+            {% if can_switch %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="{{ 'hide' if visible else 'show' }}"><button class="cx-btn sm sw {{ 'on' if visible }}" title="{{ '學生可於「個人資料 → 協議書」查看自己的協議書' if visible else '學生端目前看不到協議書' }}，點選可切換" onclick="return confirm('{{ '關閉後，學生端看不到協議書與權益書；後台與簽署連結照常使用' if visible else '開啟後，學生可於「個人資料 → 協議書」查看自己的協議書與權益書' }}')">學生端顯示：{{ '開啟' if visible else '關閉' }}</button></form>
+            {% else %}<span class="cx-muted">學生端顯示：{{ '開啟' if visible else '關閉' }}</span>{% endif %}
+            {% if can_new %}<button type="button" class="cx-btn sm go" id="agr-new" aria-haspopup="dialog">＋ 建立協議書</button>{% endif %}</div></div>
     {% if scope is not none %}<p class="cx-chip {{ '' if scope else 'warn' }}" style="white-space:normal;margin:0 0 12px">{{ '僅顯示 ' ~ scope|join('、') ~ ' 校區的協議書' if scope else '您的帳號尚未設定校區，暫時無法查看協議書。請至打卡區填寫任職校區，或洽管理者設定。' }}</p>{% endif %}
-    {% if not ro and (scope is none or scope) %}
-    <details class="cx-card" {{ 'open' if pre or reg or not rows and not keep and not tab }} id="new" style="scroll-margin-top:76px"><summary style="cursor:pointer;font-weight:bold">＋ 建立新的協議書</summary>
+    {% if can_new %}
+    <dialog class="agr-dlg agr-new" id="new" aria-labelledby="new-h"{{ ' data-open' if pre or reg }}><h2 id="new-h">建立新的協議書</h2>
         <form method="post" class="cx-form">{{ m.csrf() }}{% if pre %}<input type="hidden" name="learner" value="{{ pre.id }}"><p class="cx-muted">將歸入學員 {{ pre.name }}</p>{% endif %}
             {% if reg %}<p style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 0"><b style="overflow-wrap:anywhere">{{ reg.line }}</b><button type="button" class="cx-btn sm" data-line="{{ reg.line }}">{{ icon('clipboard') }} 複製這一行</button></p>{% endif %}
             <div class="grid">
@@ -29,8 +27,15 @@
                 <div><label class="f">手機</label><input type="text" name="phone" maxlength="30" inputmode="tel" value="{{ pre.phone if pre else reg.known.phone if reg else '' }}"></div>
                 <div><label class="f">電子郵件</label><input type="email" name="email" maxlength="120" value="{{ pre.email if pre else reg.known.email if reg else '' }}"></div>
             </div>
-            <p style="margin:14px 0 0"><button class="cx-btn go">建立協議書</button></p>
-        </form></details>
+            <div class="agr-dlg-b"><button type="button" class="cx-btn" data-close>取消</button><button class="cx-btn go">建立協議書</button></div>
+        </form></dialog>
+    <script>(function () {      // 從學員頁、新增學號過來時直接打開
+        var d = document.getElementById('new');
+        function open() { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
+        document.getElementById('agr-new').addEventListener('click', open);
+        d.querySelector('[data-close]').addEventListener('click', function () { if (d.close) d.close(); else d.removeAttribute('open'); });
+        if (d.hasAttribute('data-open')) open();
+    })();</script>
     <script src="{{ url_for('static', filename='copy_line.js') }}"></script>
     <script>(function () {      // 範本跟著校區；也可以直接選某校區專用的範本，校區跟著帶入
         var f = document.querySelector('#new form').elements, b = f.branch, t = f.template;
