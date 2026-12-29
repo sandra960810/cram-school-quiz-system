@@ -126,7 +126,7 @@ F02	omnivore	n.	雜食動物	Bears are omnivores that eat both berries and fish.
 F02	hibernate	v.	冬眠	Some bats hibernate in caves during the winter.	有些蝙蝠冬天在洞穴裡冬眠。
 F02	hibernation	n.	冬眠	During hibernation, the animal's heart beats very slowly.	冬眠時，動物的心跳非常慢。
 F02	nocturnal	adj.	夜行性的	Owls are nocturnal and hunt at night.	貓頭鷹是夜行性動物，在夜間狩獵。
-F02	diurnal	adj.	日行性的；白天活動的	Most songbirds are diurnal.	大部分鳴禽是日行性的。
+F02	diurnal	adj.	日行性的；白天活動的	Humans are diurnal, so night shifts feel hard.	人類是日行性的，所以上夜班很辛苦。
 F02	instinct	n.	本能	Spiders build webs by instinct, not by learning.	蜘蛛結網靠的是本能，不是學來的。
 F02	courtship	n.	求偶（行為）	The male bird sings during courtship.	雄鳥在求偶時會唱歌。
 F02	mate	v.	交配	Many frogs mate in shallow ponds in spring.	許多青蛙春天在淺水池塘交配。
@@ -410,7 +410,7 @@ F04	sublimation	n.	昇華	Dry ice turns directly into gas through sublimation.	�
 F04	carbon dioxide	n.	二氧化碳	Plants take in carbon dioxide from the air.	植物從空氣中吸收二氧化碳。
 F04	methane	n.	甲烷	Methane is a powerful greenhouse gas.	甲烷是一種很強的溫室氣體。
 F04	helium	n.	氦	Helium is lighter than air, so balloons float.	氦比空氣輕，所以氣球會飄起來。
-F04	sodium	n.	鈉	Table salt contains sodium.	食鹽含有鈉。
+F04	sodium	n.	鈉	Check the label if you need to cut down on sodium.	如果要減少鈉的攝取，請看標示。
 F04	calcium	n.	鈣	Seashells are made mostly of calcium.	貝殼主要由鈣構成。
 F04	silicon	n.	矽	Computer chips are made from silicon.	電腦晶片是用矽做的。
 F04	alloy	n.	合金	Bronze is an alloy of copper and tin.	青銅是銅和錫的合金。
@@ -450,7 +450,7 @@ F05	greenhouse effect	n.	溫室效應	The greenhouse effect traps heat near the 
 F05	carbon footprint	n.	碳足跡	Taking the train lowers your carbon footprint.	搭火車可以降低你的碳足跡。
 F05	deforest	v.	砍伐森林	Large areas were deforested to make room for cattle.	大片土地被砍伐森林來養牛。
 F05	reforestation	n.	重新造林	Reforestation can help bring back lost wildlife.	重新造林可以幫助失去的野生動物回來。
-F05	desertification	n.	沙漠化	Overgrazing speeds up desertification.	過度放牧會加速沙漠化。
+F05	desertification	n.	沙漠化	Planting trees can slow down desertification.	種樹可以減緩沙漠化。
 F05	overgrazing	n.	過度放牧	Overgrazing leaves the land bare and dry.	過度放牧讓土地變得光禿乾燥。
 F05	topsoil	n.	表土	Wind blew away the dry topsoil.	風吹走了乾燥的表土。
 F05	soil erosion	n.	土壤侵蝕	Planting trees helps prevent soil erosion.	種樹有助於防止土壤侵蝕。
@@ -502,7 +502,7 @@ F05	plantation	n.	大農場；種植園	Workers picked cotton on large plantatio
 F05	homestead	n.	（拓荒者的）家園；農場	The family built a homestead on the open prairie.	這家人在空曠的大草原上建了家園。
 F05	ranch	n.	（大型）牧場	Cowboys worked on cattle ranches in Texas.	牛仔在德州的牧牛場工作。
 F05	cattle	n.	牛（總稱）	The cattle were moved to new pastures in spring.	春天時牛群被趕到新的牧場。
-F05	drought-resistant	adj.	耐旱的	Farmers planted drought-resistant corn.	農民種了耐旱的玉米。
+F05	drought-resistant	adj.	耐旱的	I buy drought-resistant plants because I forget to water them.	我都買耐旱植物，因為我會忘記澆水。
 F05	famine	n.	饑荒	The crop failure led to a terrible famine.	農作物歉收導致嚴重的饑荒。
 F05	fertility	n.	（土壤的）肥沃度；生育力	The flood improved the fertility of the soil.	洪水提高了土壤的肥沃度。
 F05	terrace	n.	梯田；露台	Rice is grown on terraces cut into the hills.	稻米種在山坡上開出的梯田。
@@ -763,7 +763,7 @@ F09	skyscraper	n.	摩天大樓	Steel frames made skyscrapers possible.	鋼骨結
 # ---- F12 醫學與健康 ----
 F12	anatomy	n.	解剖學；（身體）構造	Medical students study human anatomy in their first year.	醫學生在一年級學人體解剖學。
 F12	physiology	n.	生理學；生理機能	Physiology explains how the organs of the body work.	生理學解釋身體器官如何運作。
-F12	cardiovascular	adj.	心血管的	Exercise improves cardiovascular health.	運動能改善心血管健康。
+F12	cardiovascular	adj.	心血管的	Brisk walking is good for your cardiovascular health.	快走對心血管健康很好。
 F12	artery	n.	動脈	Arteries carry blood away from the heart.	動脈把血液從心臟送出去。
 F12	capillary	n.	微血管	Oxygen passes into the tissues through tiny capillaries.	氧氣透過細小的微血管進入組織。
 F12	blood vessel	n.	血管	Blood vessels widen when the body is warm.	身體溫暖時血管會擴張。
@@ -875,7 +875,7 @@ F14	controversial	adj.	有爭議的	The theory remains controversial among histo
 F14	skeptical	adj.	懷疑的	The professor is skeptical of the reading's claims.	教授對閱讀文章的說法抱持懷疑。
 F14	tentative	adj.	暫定的；不確定的	The results are only tentative.	這些結果只是暫定的。
 F14	conclusive	adj.	決定性的；確鑿的	There is no conclusive proof yet.	目前還沒有確鑿的證據。
-F14	inconclusive	adj.	無定論的	The tests were inconclusive.	測試結果沒有定論。
+F14	inconclusive	adj.	無定論的	The test was inconclusive, so I have to take it again.	檢驗結果不明確，所以我得再做一次。
 F14	compelling	adj.	令人信服的	She makes a compelling case for the new plan.	她為新計畫提出令人信服的理由。
 F14	flawed	adj.	有缺陷的	The study was flawed because the sample was small.	這項研究因為樣本太小而有缺陷。
 F14	overstate	v.	誇大	The article overstates the benefits of the diet.	這篇文章誇大了這種飲食的好處。
@@ -977,7 +977,7 @@ F03	continental drift	n.	大陸漂移	Continental drift explains why fossils mat
 F03	Pangaea	n.	盤古大陸	All the continents were once joined in Pangaea.	所有大陸曾經連在一起，成為盤古大陸。
 F03	supercontinent	n.	超大陸	A supercontinent forms when all the landmasses join.	所有陸塊連在一起就形成超大陸。
 F03	epicenter	n.	震央；中心	The epicenter of the earthquake was near the coast.	地震的震央在海岸附近。
-F03	aftershock	n.	餘震	Aftershocks continued for weeks.	餘震持續了好幾週。
+F03	aftershock	n.	餘震	Stay outside in case there's an aftershock.	先待在室外，以防有餘震。
 F03	seismograph	n.	地震儀	A seismograph records the shaking of the ground.	地震儀記錄地面的震動。
 F03	seismology	n.	地震學	Seismology helps us understand the earth's interior.	地震學幫助我們了解地球內部。
 F03	caldera	n.	破火山口	The lake fills a huge caldera.	湖水填滿一個巨大的破火山口。
@@ -1033,7 +1033,7 @@ F04	concave	adj.	凹的	The inside of a spoon is concave.	湯匙的內側是凹�
 F04	magnification	n.	放大；放大倍率	The microscope has a magnification of 400 times.	這台顯微鏡的放大倍率是四百倍。
 F04	flammable	adj.	易燃的	Keep flammable liquids away from heat.	易燃液體要遠離熱源。
 F04	inert	adj.	惰性的；不活潑的	Helium is an inert gas.	氦是一種惰性氣體。
-F04	corrosive	adj.	腐蝕性的	Strong acids are corrosive.	強酸具有腐蝕性。
+F04	corrosive	adj.	腐蝕性的	Wear gloves. This cleaner is corrosive.	戴上手套，這款清潔劑有腐蝕性。
 F04	precipitate	n.	沉澱物	A white precipitate formed at the bottom of the tube.	試管底部形成白色沉澱物。
 F04	distill	v.	蒸餾；提煉	Sailors distilled seawater to get fresh water.	水手蒸餾海水取得淡水。
 F04	filtration	n.	過濾	Filtration removes sand from the water.	過濾能除去水中的沙子。
@@ -1124,7 +1124,7 @@ F16	ubiquitous	adj.	無所不在的	Plastic has become ubiquitous in the ocean.	
 F16	pivotal	adj.	關鍵的；樞紐的	The invention of writing was a pivotal moment in history.	文字的發明是歷史上的關鍵時刻。
 F16	rudimentary	adj.	基本的；初步的；未發展完全的	Early humans used rudimentary stone tools.	早期人類使用簡陋的石器。
 F16	intricate	adj.	錯綜複雜的；精細的	The carpet has an intricate pattern.	這張地毯有精細複雜的圖案。
-F16	prolific	adj.	多產的；大量繁殖的	Rabbits are prolific breeders.	兔子繁殖力很強。
+F16	prolific	adj.	多產的；大量繁殖的	He's a prolific writer who posts every day.	他是多產的作家，每天都發文。
 F16	profuse	adj.	大量的；豐富的	The plant produces profuse flowers in spring.	這種植物春天開出大量的花。
 F16	copious	adj.	大量的；豐富的	The student took copious notes during the lecture.	這個學生上課時抄了大量筆記。
 F16	sparse	adj.	稀疏的；稀少的	Vegetation is sparse in the desert.	沙漠裡的植被很稀疏。
@@ -1220,7 +1220,7 @@ F16	regenerate	v.	再生；重建	Some lizards can regenerate their tails.	有�
 F16	saturate	v.	使濕透；使飽和	The heavy rain saturated the ground.	大雨讓地面濕透了。
 F16	secrete	v.	分泌	The plant secretes a sticky liquid to trap insects.	這種植物分泌黏液來捕捉昆蟲。
 F16	stagnate	v.	停滯；不流動	The economy stagnated for a decade.	經濟停滯了十年。
-F16	supplant	v.	取代	Cars gradually supplanted horses.	汽車漸漸取代了馬匹。
+F16	supplant	v.	取代	Smartphones have supplanted cameras for most people.	對大多數人來說，手機已取代了相機。
 F16	topple	v.	推翻；倒塌	The storm toppled hundreds of trees.	暴風雨吹倒了數百棵樹。
 F16	unearth	v.	挖出；發現	Farmers unearthed ancient coins in the field.	農民在田裡挖出古代錢幣。
 F16	unravel	v.	解開；闡明	Scientists are trying to unravel the mystery.	科學家正試著解開這個謎。
