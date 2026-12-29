@@ -52,7 +52,8 @@
         if (onGate) onGate();
     }
     if (gate) {
-        gate.querySelector('.cp-ok').addEventListener('click', function () {
+        var ok = gate.querySelector('.cp-ok');      // 堂數不足時只有「關閉」
+        if (ok) ok.addEventListener('click', function () {
             this.disabled = true; this.textContent = '處理中…';
             if (charge) charge.submit();
         });

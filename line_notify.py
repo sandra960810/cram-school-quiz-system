@@ -335,7 +335,7 @@ def on_charge(c, att_id):
     """報到、缺課、雲端補課扣堂。"""
     if not switch('charge', c):
         return
-    a = c.execute('SELECT a.*, co.name AS course, co.start FROM attendance a JOIN courses co ON co.id=a.course_id WHERE a.id=?', (att_id,)).fetchone()
+    a = c.execute('SELECT a.*, co.name AS course, co.start, co.subject_id AS co_subject FROM attendance a JOIN courses co ON co.id=a.course_id WHERE a.id=?', (att_id,)).fetchone()
     name = _names(c, a['learner_id'])
     if not name or not a['deducted']:
         return
@@ -348,7 +348,8 @@ def on_charge(c, att_id):
         if K.is_timed(quota['plan_name']):
             left = None
     what = {K.ABSENT_MODE: '缺課', K.MAKEUP_MODE: '雲端補課'}.get(a['mode'], '已報到')
-    text = f"【扣課通知】\n{name} 同學您好：\n{_day(day)} {a['start']}「{a['course']}」{what}，扣 {a['deducted']} 堂。\n方案「{quota['plan_name']}」" \
+    lv = K.level_note(c, a['co_subject'], a['subject_id'])
+    text = f"【扣課通知】\n{name} 同學您好：\n{_day(day)} {a['start']}「{a['course']}」{what}，扣 {a['deducted']} 堂{'（' + lv + '）' if lv else ''}。\n方案「{quota['plan_name']}」" \
            + ('不限堂數。' if left is None else f'剩餘 {left} 堂。')
     if a['mode'] == K.ABSENT_MODE:
         text += '\n此堂可申請雲端補課，不再扣堂。'
