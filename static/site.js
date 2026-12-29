@@ -1,7 +1,7 @@
 /* 驅勢官網的科技感互動（2026-11 使用者要求「整個網站的交互設計改得更有科技感」）
    - 捲到時才浮現（區塊依序滑入）
-   - 眉標像終端機一個字一個字打出來、編號像解碼一樣跳數字
-   - 卡片與列表跟著滑鼠的霧藍光暈（--mx、--my）
+   - 模考選項跟著滑鼠的霧藍光暈（--mx、--my）
+   - 2026-12-28 參考 Hallmark 重排：眉標打字、編號解碼、卡片光暈拿掉
    - 頁首下緣的閱讀進度線
    使用者電腦設定「減少動態效果」時全部不做，內容照常顯示；沒有 JS 也照常顯示。 */
 (function () {
@@ -11,7 +11,7 @@
     root.classList.add('s-js');
 
     /* 跟著滑鼠的光暈：不算動畫，減少動態時也保留 */
-    var GLOW = '.h-row, .s-card, .mk-entry, .h-why-cols > div, .h-enroll-list > div, .mk-opts label, .s-foot-go';
+    var GLOW = '.mk-opts label, .s-foot-go';
     document.addEventListener('pointermove', function (e) {
         var el = e.target.closest && e.target.closest(GLOW);
         if (!el) return;
@@ -104,7 +104,7 @@
     (function heroTitle() {
         var h = document.querySelector('[data-hero-title]');
         if (!h) return;
-        var box = h.closest('.h-hero-txt') || h;
+        var box = h.closest('.l-hero-txt') || h;
         box.addEventListener('pointermove', function (e) {
             var r = box.getBoundingClientRect();
             box.style.setProperty('--hx', (e.clientX - r.left) + 'px');
@@ -141,11 +141,23 @@
         });
     })();
 
+    /* 手機右下的 LINE、諮詢浮動鈕：主視覺、諮詢表單、頁尾在畫面上時先收起來，不蓋住那裡的按鈕 */
+    (function floatBtns() {
+        var box = document.querySelector('.s-float');
+        var zones = document.querySelectorAll('.l-hero, .l-consult, .s-hero, .s-form, .s-foot');
+        if (!box || !zones.length || !('IntersectionObserver' in window)) return;
+        var seen = new Set();
+        var o = new IntersectionObserver(function (es) {
+            es.forEach(function (e) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); });
+            box.classList.toggle('is-off', seen.size > 0);
+        });
+        zones.forEach(function (z) { o.observe(z); });
+    })();
+
     if (reduce || !('IntersectionObserver' in window)) return;
 
     /* 捲到時浮現：同一個父元素裡的依序延遲 */
-    var REVEAL = '.h-big, .h-sec-head, .h-acc, .h-row, .h-why-cols > div, .h-enroll-list > div, .h-path li, ' +
-                 '.h-story-photo, .h-split-side img, .s-card, .s-steps li, .s-sec h2, .mk-entry, .mk-r, .mk-ai, .mk-est, .s-foot .cols > div';
+    var REVEAL = '.l-h2, .l-shots figure, .l-ai li, .l-row, .l-photo-split > img, .l-about img, .h-acc, .l-why-list li, .l-reasons li, .l-rev-card, .s-sec h2, .mk-r, .mk-ai, .mk-est';
     var items = Array.prototype.slice.call(document.querySelectorAll(REVEAL));
     var vh = window.innerHeight;
     items.forEach(function (el) {
@@ -164,42 +176,6 @@
     items.forEach(function (el) { if (el.classList.contains('t-rv')) io.observe(el); });
     /* 列印時全部直接顯示 */
     window.addEventListener('beforeprint', function () { items.forEach(function (el) { el.classList.add('t-in'); }); });
-
-    /* 眉標打字效果、編號解碼效果 */
-    var GLYPHS = '0123456789ABCDEF<>/#';
-    function typeIn(el) {
-        var full = el.textContent;
-        el.setAttribute('aria-label', full);
-        var i = 0;
-        el.classList.add('t-typing');
-        el.textContent = '';
-        var step = function () {
-            i += 1;
-            el.textContent = full.slice(0, i);
-            if (i < full.length) setTimeout(step, 38);
-            else setTimeout(function () { el.classList.remove('t-typing'); }, 900);
-        };
-        step();
-    }
-    function decode(el) {
-        var full = el.textContent, n = 0;
-        var timer = setInterval(function () {
-            n += 1;
-            if (n > 8) { el.textContent = full; clearInterval(timer); return; }
-            el.textContent = full.replace(/[0-9A-Za-z]/g, function () { return GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; });
-        }, 45);
-    }
-    var fx = new IntersectionObserver(function (es) {
-        es.forEach(function (en) {
-            if (!en.isIntersecting) return;
-            fx.unobserve(en.target);
-            if (en.target.classList.contains('s-eyebrow')) typeIn(en.target); else decode(en.target);
-        });
-    }, { rootMargin: '0px 0px -10% 0px' });
-    document.querySelectorAll('.s-eyebrow.lined, .h-cat-no, .h-row-no, .h-why-cols span').forEach(function (el) {
-        if (el.children.length) return;   // 裡面有圖示或連結的不動
-        fx.observe(el);
-    });
 })();
 
 
@@ -264,6 +240,9 @@
     dots.forEach(function (d) { d.addEventListener('click', function () { show(+d.dataset.dot); }); });
     box.addEventListener('focusin', function (e) { if (e.target.matches(':focus-visible')) hold(true); });
     box.addEventListener('focusout', function () { if (held) hold(false); });
+    /* 滑鼠停在上面時暫停，讀完再換 */
+    box.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hold(true); });
+    box.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && held) hold(false); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) clearTimeout(timer); else show(i); });
 
     // 拖曳切換（滑鼠、手指、觸控筆都走 pointer 事件；上下滑照樣捲頁面）

@@ -1,9 +1,8 @@
 {% extends 'site/base.html' %}
-{% from 'site/_m.html' import line_btn, ai_chip %}
+{% from 'site/_m.html' import line_btn %}
 {% block body %}
 <section class="s-hero"><div class="wrap">
     <div class="s-crumb"><a href="{{ url_for('site.home') }}">首頁</a> › 免費迷你模考</div>
-    <p class="s-eyebrow">{{ ai_chip() }} AI 線上模考</p>
     <h1>免費迷你模考：10～15 分鐘測程度</h1>
     <p class="lead">多益、雅思、日檢、韓檢，交卷馬上看到正確率；留下聯絡資料，就能看預估分數或級數、完整解析，還有 AI 依你的錯題寫的弱點診斷。</p>
 </div></section>
@@ -15,7 +14,7 @@
         <div class="s-card tone exam-tone-{{ key }}">
             <h3>{{ name }}迷你模考</h3>
             <p>{{ mock_blurb[key] }}</p>
-            <a class="more" href="{{ url_for('site.mock_take', key=key) }}">不分級版・開始測驗 →</a>
+            <a class="more" href="{{ url_for('site.mock_take', key=key) }}">不分級版開始測驗</a>
             <div class="mk-levels"><span class="mk-levels-label">不知道該考哪一級？選分級版（兩級各 10 題，交卷告訴你該報哪一級）</span>
                 {% for v, t in mock_variants[key] %}<a href="{{ url_for('site.mock_take', key=v) }}">{{ t }}</a>{% endfor %}</div>
         </div>
@@ -23,7 +22,7 @@
         <a class="s-card tone exam-tone-{{ key }}" href="{{ url_for('site.mock_take', key=key) }}">
             <h3>{{ name }}迷你模考</h3>
             <p>{{ mock_blurb[key] }}</p>
-            <span class="more">開始測驗 →</span>
+            <span class="more">開始測驗</span>
         </a>
         {% else %}
         <div class="s-card tone exam-tone-{{ key }}">
