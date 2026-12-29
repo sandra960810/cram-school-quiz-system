@@ -615,6 +615,15 @@ def suspended(course_id, day):
     return q1('SELECT * FROM suspensions WHERE course_id=? AND day=? AND cancelled_at IS NULL', (course_id, day.isoformat()))
 
 
+def day_stop(course_id, day):
+    """學生端用：這門課那天停不停課，單一課程停課與全校停課（跨年、國定假日）都算；沒停課回 None。"""
+    sus = suspended(course_id, day)
+    if sus:
+        return sus
+    name = closures(day, day).get(day)
+    return None if name is None else dict(reason=name or '全校停課', course_id=course_id, day=day.isoformat())
+
+
 # 補課期間（2026-12-16 使用者要求「學員買的課程是一年期間，可以補課的期間就是半年，以此類推；方案時間結束後畫面自動顯示補課期間」）：
 # 方案結束日之後再給「方案期間的一半」當補課期間，期間內照樣可以報到扣堂、雲端補課、看雲端課程、選課；不能再請假延長。
 MAKEUP_RATIO = 0.5
@@ -2338,7 +2347,7 @@ def makeup_options(lid):
             d = t + timedelta(days=i)
             if d.weekday() != co['weekday'] or not runs_on(co, d) or (since and d < since):
                 continue
-            if (co['id'], d.isoformat()) in done or suspended(co['id'], d):
+            if (co['id'], d.isoformat()) in done or day_stop(co['id'], d):
                 continue
             item = dict(co, day=d, started=d < t or (d == t and now_m >= mins(co['start'])))
             item['absent'] = bool(q1('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND mode=? AND cancelled_at IS NULL',
@@ -6675,7 +6684,7 @@ def next_class(lid, mine, days=21):
         for co in sorted((c for c in mine if c['weekday'] == d.weekday()), key=lambda c: c['start']):
             if begin[co['subject_id']] and d < begin[co['subject_id']]:
                 continue
-            if (i == 0 and now.hour * 60 + now.minute >= mins(co['end'])) or not runs_on(co, d) or suspended(co['id'], d):
+            if (i == 0 and now.hour * 60 + now.minute >= mins(co['end'])) or not runs_on(co, d) or day_stop(co['id'], d):
                 continue
             if q1('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL', (lid, co['id'], d.isoformat())):
                 continue
@@ -6812,7 +6821,7 @@ def my_classes(student_id, page='courses', zone=None):
     days = week_days(pdate(request.args.get('week')) or today())
     for co in mine:
         co['day'] = days[co['weekday']]
-        co['suspended'] = bool(suspended(co['id'], co['day']))
+        co['suspended'] = bool(day_stop(co['id'], co['day']))
         co['runs'] = runs_on(co, co['day'])
         co['begin'] = begins_on(l['id'], co['subject_id'], co['day'])
         att = l and q1('SELECT mode FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
@@ -6939,11 +6948,11 @@ def my_course(student_id, course_id):
         t = today()
         day = t + timedelta(days=(co['weekday'] - t.weekday()) % 7)
     att = q1('SELECT * FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL', (l['id'], course_id, day.isoformat()))
-    sus = suspended(course_id, day)
+    sus = day_stop(course_id, day)
     nxt, d = [], today()
     while len(nxt) < 4 and d <= today() + timedelta(days=60):
         if runs_on(co, d):
-            nxt.append(dict(day=d, suspended=bool(suspended(course_id, d))))
+            nxt.append(dict(day=d, suspended=bool(day_stop(course_id, d))))
         d += timedelta(days=1)
     past = q('SELECT day, mode FROM attendance WHERE learner_id=? AND course_id=? AND cancelled_at IS NULL ORDER BY day DESC LIMIT 8', (l['id'], course_id))
     return render_template('classes/student_course.html', student=student, l=l, cards=cards, co=co, day=day, today=today(), zone_url=lambda **kw: zone_url(student_id, g.cls_zone, **kw), zone_name=ZONES[g.cls_zone],
