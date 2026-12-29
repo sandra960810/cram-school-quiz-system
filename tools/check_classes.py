@@ -3184,6 +3184,39 @@ check(any(x['due'] and x['lid'] == lid for x in classes.old_ext_list()) and '舊
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_dates', card=_ox, start=_oxd(-30), end=_oxd(80), reason='測試'))
 check(_oxs()['end_date'] == _oxd(80), '工作人員直接改結束日：學生端就顯示那個日期')
 
+print('刪除與復原學員方案')
+with classes.Tx() as c:
+    _dc = classes.give_plan(c, lid, _oxp['id'], T - timedelta(days=30), T + timedelta(days=60), gift_cloud=26)
+_url = f'/admin/classes/learner/{lid}'
+def _del(who_, act='card_delete', **kw):
+    return who_.post(_url, data=dict(dict(csrf='tok-ro' if who_ is ro else 'tok-amy', action=act, card=_dc), **kw))
+_row = lambda: q1('SELECT * FROM cards WHERE id=?', (_dc,))
+_h = body(amy.get(_url))
+check(f'id="del-{_dc}"' in _h and '贈送雲端課剩 26 堂' in _h and '刪除方案' in _h, '學員頁有刪除按鈕，確認畫面寫出剩餘的贈送雲端課')
+check(f'id="del-{_dc}"' not in body(ro.get(_url)), '唯讀人員看不到刪除')
+_del(ro)
+check(_row()['deleted_at'] is None, '唯讀人員不能刪除')
+with classes.Tx() as c:
+    c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, card_id, deducted, at) VALUES (?,1,'2020-01-06','線上',?,1,'2020-01-06 10:00')", (lid, _dc))
+check('上課紀錄 1 筆' in body(amy.get(_url)), '扣過堂的方案，確認畫面會提醒')
+_del(amy, reason='重複加入')
+check(_row()['deleted_at'] and _row()['deleted_by'] and not _row()['active'], '刪除：記下時間與人員')
+check(all(_dc != x['id'] for x in classes.cards_of(lid, include_inactive=True) + classes.student_cards(lid)) and [x['id'] for x in classes.cards_of(lid, deleted=True)] == [_dc], '後台方案清單與學生端都不再列出，只在已刪除的方案')
+check(q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='方案' AND text LIKE '刪除方案%26 堂%重複加入%'", (lid,)) and q1('SELECT 1 FROM attendance WHERE card_id=? AND cancelled_at IS NULL', (_dc,)), '寫進異動紀錄，上課紀錄保留')
+_h = body(amy.get(_url))
+check('已刪除的方案（1）' in _h and 'value="card_restore"' in _h, '學員頁列出已刪除的方案與復原')
+check(amy.get(f'{_url}/card/{_dc}').status_code == 404, '已刪除的方案不能編輯')
+_n = q1('SELECT COUNT(*) n FROM logs')['n']
+_del(amy); _del(amy, 'card_off')
+check(q1('SELECT COUNT(*) n FROM logs')['n'] == _n and not _row()['active'], '重複刪除、舊頁面的停用／恢復都不會動到已刪除的方案')
+check(amy.post(f'/admin/classes/learner/{lid + 1}', data=dict(csrf='tok-amy', action='card_restore', card=_dc)).status_code == 404 and _row()['deleted_at'], '不能從別的學員頁復原')
+_del(amy, 'card_restore')
+check(_row()['deleted_at'] is None and _row()['active'] == 1 and _row()['gift_cloud'] == 26 and any(x['id'] == _dc for x in classes.student_cards(lid)), '復原後堂數與狀態照舊')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET active=0 WHERE id=?', (_dc,))
+_del(amy); _del(amy, 'card_restore')
+check(_row()['active'] == 0 and _row()['deleted_at'] is None, '刪除前是停用的，復原後仍是停用')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not failures else f'{len(failures)} 項失敗：' + '；'.join(failures))

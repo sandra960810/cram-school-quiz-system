@@ -227,6 +227,12 @@ def init_db():
             # 講義依上課日期上傳（2026-12-16 使用者要求「老師上傳講義要自己依照日期上傳」）；舊的單元沒有日期＝每堂都適用
             c.execute("ALTER TABLE course_units ADD COLUMN day TEXT DEFAULT ''")
         cols = {r[1] for r in c.execute('PRAGMA table_info(cards)')}
+        # 刪除方案（2026-12-29 使用者要求「方案要可以刪」）：不是真的刪，記下誰、何時刪的，同時 active=0（報到、選課、學生端都不再使用），
+        # deleted_was 是刪除前的使用中／停用狀態，復原時還原
+        if 'deleted_at' not in cols:
+            c.execute('ALTER TABLE cards ADD COLUMN deleted_at TEXT')
+            c.execute("ALTER TABLE cards ADD COLUMN deleted_by TEXT DEFAULT ''")
+            c.execute('ALTER TABLE cards ADD COLUMN deleted_was INTEGER')
         # 每張方案可單獨設定補課期限與備註（2026-12-17 使用者要求「學生每個方案要可以單獨設定、單編輯該方案期限等」）
         if 'makeup_end' not in cols:
             c.execute('ALTER TABLE cards ADD COLUMN makeup_end TEXT')
@@ -973,14 +979,15 @@ def make_demo_learner(student):
     return learner(lid)
 
 
-def cards_of(lid, include_inactive=False):
-    """學員的方案卡（新的在前），每張附上各科配額與剩餘。"""
+def cards_of(lid, include_inactive=False, deleted=False):
+    """學員的方案卡（新的在前），每張附上各科配額與剩餘。已刪除的一律不列；deleted=True 只列已刪除的（學員頁的「已刪除的方案」）。"""
     smap = subject_map()
     out = []
     t = today()
     auto = old_ext_days(lid)
     for r in q('SELECT cards.*, ' + CARD_UNTIL + ' AS until, ' + CARD_MAKEUP + ' AS makeup_auto, ' + CARD_LEVELS + ' AS levels FROM cards WHERE learner_id=?'
-               + ('' if include_inactive else ' AND active=1') + ' ORDER BY start_date DESC, id DESC', (lid,)):
+               + (' AND deleted_at IS NOT NULL' if deleted else ' AND deleted_at IS NULL' + ('' if include_inactive else ' AND active=1'))
+               + ' ORDER BY start_date DESC, id DESC', (lid,)):
         d = dict(r)
         subs = []
         d['makeup_todo'] = bool(r['active'] and r['makeup_off'] and not r['makeup_end'] and r['end_date'] and r['makeup_auto'] > r['end_date']
@@ -1059,6 +1066,54 @@ def cards_of(lid, include_inactive=False):
     return out
 
 
+def card_left_text(cd):
+    """方案還剩什麼（刪除確認、異動紀錄用）：「剩餘 6 堂、贈送雲端課剩 26 堂」。"""
+    out = []
+    if cd['has_pool']:
+        out += [f"{g['grp'] + ' ' if len(cd['groups']) > 1 else ''}剩餘 {max(0, g['left'])} 堂" for g in cd['groups']]
+    if cd['unlimited']:
+        out.append('不限堂數')
+    if cd['gift_cloud']:
+        out.append(f"贈送雲端課剩 {cd['gift_cloud_left']} 堂")
+    return '、'.join(out) or '沒有堂數'
+
+
+def delete_info(cd, cards, mine):
+    """刪除這張方案前要讓工作人員知道的事：剩餘堂數、已扣課的紀錄筆數、刪除後沒有方案可扣的選課。"""
+    def subs(x):
+        ids = {s['subject_id'] for s in x['subjects']}
+        return ids | extra_ids(x['plan_name'], ids, None)
+    rest = set()
+    for x in cards:
+        if x['id'] != cd['id'] and x['state'] in ('on', 'soon', 'makeup'):
+            rest |= subs(x)
+    lost = subs(cd) - rest if cd['state'] in ('on', 'soon', 'makeup') else set()
+    return dict(left=card_left_text(cd),
+                used=q1('SELECT COUNT(*) n FROM attendance WHERE card_id=? AND cancelled_at IS NULL', (cd['id'],))['n'],
+                views=q1('SELECT COUNT(*) n FROM cloud_views WHERE card_id=?', (cd['id'],))['n'],
+                courses=[co['name'] for co in mine if co['subject_id'] in lost])
+
+
+def delete_card(c, lid, card_id, reason=''):
+    """刪除學員的一張方案（可復原）。堂數、上課紀錄、選課都原樣保留。回方案名稱，已刪除過的回空字串。"""
+    cd = next((x for x in cards_of(lid, include_inactive=True) if x['id'] == card_id), None)
+    if not cd or not c.execute('UPDATE cards SET deleted_was=active, active=0, deleted_at=?, deleted_by=? WHERE id=? AND learner_id=? AND deleted_at IS NULL',
+                               (now_str(), who(), card_id, lid)).rowcount:
+        return ''
+    log(c, lid, '方案', f"刪除方案「{cd['plan_name']}」（{cd['start_date']}～{cd['end_date'] or '不限'}，{card_left_text(cd)}）" + (f'（原因：{reason}）' if reason else ''))
+    return cd['plan_name']
+
+
+def restore_card(c, lid, card_id, reason=''):
+    """復原已刪除的方案，回到刪除前的使用中／停用狀態。回方案名稱，沒有刪除的回空字串。"""
+    r = c.execute('SELECT * FROM cards WHERE id=? AND learner_id=? AND deleted_at IS NOT NULL', (card_id, lid)).fetchone()
+    if not r:
+        return ''
+    c.execute("UPDATE cards SET active=COALESCE(deleted_was,1), deleted_at=NULL, deleted_by='', deleted_was=NULL WHERE id=?", (card_id,))
+    log(c, lid, '方案', f"復原已刪除的方案「{r['plan_name']}」（{r['deleted_by']} 於 {r['deleted_at']} 刪除）")
+    return r['plan_name']
+
+
 # 舊系統（BrainBox）自動延長的期限（2026-12-28 使用者要求「學生端顯示的期限全部用回最一開始買課程設定的那個，然後有被影響到的紀錄
 # 都在停課影響那邊列出來，方便之後判斷延期」）：old_extends 一筆＝舊系統的一次期限調整。
 # cards.end_date 維持延長後的日期（報到、選課照它），學生端顯示的是扣掉「停課自動延長、待處理」天數的日期。
@@ -1123,7 +1178,7 @@ def old_ext_list(kind='auto', status='pending', s='', branch=''):
     by = {}
     for r in q('SELECT x.*, cards.plan_name, cards.end_date, cards.active, ' + CARD_UNTIL + ' AS until, l.name, l.student_no, l.branch, l.status AS lstatus '
                'FROM old_extends x JOIN cards ON cards.id=x.card_id JOIN learners l ON l.id=x.learner_id '
-               "WHERE x.kind=? AND l.status<>'demo' AND (l.name LIKE ? OR l.student_no LIKE ?) ORDER BY x.stop_date, x.id", (kind, f'%{s}%', f'%{s}%')):
+               "WHERE x.kind=? AND cards.deleted_at IS NULL AND l.status<>'demo' AND (l.name LIKE ? OR l.student_no LIKE ?) ORDER BY x.stop_date, x.id", (kind, f'%{s}%', f'%{s}%')):
         if (branch and r['branch'] != branch) or (kind in OLD_EXT_JUDGE and status and r['status'] != status) or not learner_ok(dict(r, id=r['learner_id'])):
             continue
         by.setdefault(r['card_id'], []).append(r)
@@ -4672,7 +4727,7 @@ def card_edit(lid, card_id):
     r = learner(lid)
     if not r or not learner_ok(r):
         abort(404)
-    card = q1('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid))
+    card = q1('SELECT * FROM cards WHERE id=? AND learner_id=? AND deleted_at IS NULL', (card_id, lid))
     if not card:
         abort(404)
     cd = next(x for x in cards_of(lid, include_inactive=True) if x['id'] == card_id)
@@ -4789,6 +4844,9 @@ def learner_page(lid):
         act = request.form.get('action')
         reason = request.form.get('reason', '').strip()[:200]
         synced = []
+        if act != 'card_restore' and q1('SELECT 1 FROM cards WHERE id=? AND learner_id=? AND deleted_at IS NOT NULL', (request.form.get('card', type=int), lid)):
+            flash('此方案已刪除，請先復原再操作', 'warn')      # 刪除前就開著的頁面
+            return redirect(url_for('cls.learner_page', lid=lid) + '#plans')
         with Tx() as c:
             if act == 'add_plan':
                 start, end = plan_dates_from_form(request.form)
@@ -4965,6 +5023,17 @@ def learner_page(lid):
                 if card:
                     c.execute('UPDATE cards SET active=? WHERE id=?', (0 if card['active'] else 1, card_id))
                     log(c, lid, '方案', f"{'停用' if card['active'] else '恢復'}方案「{card['plan_name']}」" + (f'（{reason}）' if reason else ''))
+            elif act in ('card_delete', 'card_restore'):
+                card_id = request.form.get('card', type=int)
+                if not q1('SELECT 1 FROM cards WHERE id=? AND learner_id=?', (card_id, lid)):
+                    abort(404)
+                name = (delete_card if act == 'card_delete' else restore_card)(c, lid, card_id, reason)
+                if name:
+                    word = '刪除' if act == 'card_delete' else '復原'
+                    admin.log_action(f'排課系統：{word}學員方案', f'學員 {lid} 方案 {card_id}')
+                    flash(f'已{word}方案「{name}」' + ('，可於「已刪除的方案」復原' if act == 'card_delete' else ''), 'ok')
+                    if act == 'card_restore':
+                        synced.append(lid)
             elif act == 'enroll':
                 cid = request.form.get('course', type=int)
                 co = c.execute('SELECT * FROM courses WHERE id=?', (cid,)).fetchone()
@@ -5003,7 +5072,9 @@ def learner_page(lid):
     owed = stop_records(lid)
     old_ext = old_ext_groups(lid, cards)
     logs, log_cats = learner_logs(lid)
-    return render_template('classes/learner.html', l=r, cards=cards, mine=mine, pick=pick, subs_ok=subs_ok, owed=owed, old_ext=old_ext, stop_due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS,
+    for cd in cards:
+        cd['del_info'] = delete_info(cd, cards, mine)
+    return render_template('classes/learner.html', l=r, cards=cards, gone=cards_of(lid, deleted=True), card_left_text=card_left_text, mine=mine, pick=pick, subs_ok=subs_ok, owed=owed, old_ext=old_ext, stop_due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS,
                            plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), subjects=subjects(True),
                            hist=history(lid), logs=logs, log_cats=log_cats,
                            imports=[dict(r, fields=json.loads(r['raw'] or '{}')) for r in q(
@@ -5103,7 +5174,7 @@ def import_rows(text, commit=False):
                 log(c, lid, '資料', '匯入學員' + (f'（來源：{origin}）' if origin else ''))
             res['lid'] = lid
             if plan:
-                card = c.execute('SELECT * FROM cards WHERE learner_id=? AND plan_id=? AND start_date=?', (lid, plan['id'], start.isoformat())).fetchone()
+                card = c.execute('SELECT * FROM cards WHERE learner_id=? AND plan_id=? AND start_date=? AND deleted_at IS NULL', (lid, plan['id'], start.isoformat())).fetchone()
                 if card:
                     card_id = card['id']
                     if end:
