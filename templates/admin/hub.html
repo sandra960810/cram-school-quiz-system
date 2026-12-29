@@ -7,10 +7,10 @@
 .ov-hd h1 { margin: 0; font-size: 26px; }
 .ov-hd .d { color: var(--muted); font-size: 15px; }
 .card { background: #fff; border-radius: 14px; padding: 20px 24px; margin: 0 0 16px; min-width: 0; }
-.card h2 { margin: 0 0 10px; font-size: 19px; line-height: 1.4; display: flex; align-items: center; gap: 8px; }
+.card h2 { margin: 0 0 12px; font-size: 19px; line-height: 1.4; display: flex; align-items: center; gap: 8px; }
 .card h2 svg { width: 20px; height: 20px; color: var(--accent); }
 .card h2 .n { font-size: 15px; font-weight: normal; color: var(--muted); }
-.card .more { margin-left: auto; font-size: 13px; font-weight: bold; color: var(--accent-ink); text-decoration: none; white-space: nowrap; }
+.card .more { margin-left: auto; font-size: 13px; color: var(--accent-ink); text-decoration: none; white-space: nowrap; }
 .card .more:hover { text-decoration: underline; }
 .note { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
 .empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
@@ -26,16 +26,15 @@
 .ls { list-style: none; margin: 0 0 -8px; padding: 0; }
 .ls li { border-top: 1px solid var(--line); }
 .ls a { color: var(--ink); text-decoration: none; }
-.ls li > a { margin: 0 -10px; padding: 12px 10px; border-radius: 8px; }
+.ls li > a { margin: 0 -10px; padding: 14px 10px; border-radius: 8px; }
 .ls li > a:hover { background: var(--surface-2); }
 .ls .arr { color: var(--muted); }
 /* 等待開通的學生 */
-.wt li > a { display: grid; grid-template-columns: 96px 150px minmax(0, 1fr) 110px 10px; gap: 16px; align-items: baseline; }
-.wt .nm { font-weight: bold; font-size: 15px; }
+.wt li > a { display: grid; grid-template-columns: 110px 80px minmax(0, 1fr) 110px 10px; gap: 20px; align-items: baseline; }
+.wt .nm { font-size: 15px; }
 .wt .at { font-size: 13px; color: var(--muted); }
-.wt .at i { font-style: normal; }
-.wt .pl { font-size: 14px; line-height: 1.5; }
-.wt .tg { font-size: 13px; font-weight: bold; color: var(--warn-ink); white-space: nowrap; }
+.wt .pl { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.wt .tg { font-size: 13px; color: var(--warn-ink); white-space: nowrap; }
 .wt .tg::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: 2px; }
 .wt .tg.ok { color: var(--ok-ink); }
 /* 下面兩欄：左待辦，右今日課程＋員工打卡；兩欄等高 */
@@ -45,38 +44,36 @@
 .ov .card:last-child { flex: 1; }
 .todo li > a { display: flex; align-items: center; gap: 12px; font-size: 15px; }
 .todo svg { width: 18px; height: 18px; color: var(--accent); }
-.todo .n { margin-left: auto; font-weight: bold; color: var(--bad); }
+.todo .n { margin-left: auto; font-weight: bold; }
 .stats { display: flex; }
 .stats > * { flex: 1; padding: 2px 0; text-decoration: none; color: var(--ink); }
 .stats b { display: block; font-size: 24px; line-height: 1.3; }
 .stats span { font-size: 13px; color: var(--muted); }
 .stats .warn b { color: var(--warn-ink); }
-.cls-list li { display: flex; gap: 14px; align-items: baseline; padding: 9px 0; font-size: 14px; }
-.cls-list .t { width: 92px; flex: none; color: var(--muted); }
-.cls-list li a { font-weight: bold; }
+.cls-list li { display: flex; gap: 14px; align-items: baseline; padding: 13px 0; font-size: 15px; }
+.cls-list .t { width: 48px; flex: none; color: var(--muted); }
 .cls-list .m { color: var(--muted); font-size: 13px; margin-left: 8px; }
 .cls-list .c { margin-left: auto; color: var(--muted); font-size: 13px; }
 @media (max-width: 1160px) { .wt li > a { grid-template-columns: 150px minmax(0, 1fr) 110px 10px; grid-template-rows: auto 1fr; gap: 2px 16px; } .wt .nm { grid-column: 1; } .wt .at { grid-column: 1; grid-row: 2; }
     .wt .pl { grid-column: 2; grid-row: 1 / 3; } .wt .tg { grid-column: 3; grid-row: 1 / 3; } .wt .arr { grid-column: 4; grid-row: 1 / 3; } }
 @media (max-width: 860px) { .ov.two { grid-template-columns: minmax(0, 1fr); } }
-/* 手機版：一個畫面看完所有資訊（2026-12-29 使用者要求「手機介面整體都要小」）：一筆一行，待辦排兩欄 */
+/* 手機版：一個畫面看完（2026-12-29 使用者要求「手機介面整體都要小」），但「字看起來太滿很不舒服」：
+   每列只留兩樣（名字＋狀態、項目＋件數、時間＋課名＋人數），列與列之間用留白、不畫線 */
 @media (max-width: 640px) {
-    .main { padding: 8px 10px 2px; } .mbar { padding-block: calc(4px + env(safe-area-inset-top)) 4px; } .mbar button { width: 40px; height: 40px; }
+    .main { padding: 8px 12px 2px; } .mbar { padding-block: calc(4px + env(safe-area-inset-top)) 4px; } .mbar button { width: 40px; height: 40px; }
     .main .flash { padding: 6px 12px; margin-bottom: 6px; font-size: 13px; }
-    .ov-hd { display: none; }
-    .card { padding: 9px 12px; margin-bottom: 7px; border-radius: 12px; }
-    .card h2 { font-size: 15px; gap: 6px; margin-bottom: 4px; } .card h2 svg { width: 16px; height: 16px; } .card h2 .n { font-size: 12.5px; } .card .more { font-size: 12px; padding: 4px 0 4px 12px; margin-block: -4px; }
-    .ls { margin-bottom: -5px; } .ls .arr { display: none; }
-    .me { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding-block: 8px; } .me h2, .me .more { display: none; }
-    .me-st { grid-column: 1; font-size: 15px; } .me-sub { grid-column: 1; grid-row: 2; font-size: 12.5px; } .me .btn { grid-column: 2; grid-row: 1 / 3; align-self: center; min-height: 40px; padding: 6px 16px; font-size: 14px; }
-    .wt li > a { grid-template: none / auto auto minmax(0, 1fr) auto; gap: 8px; padding-block: 8px; } .wt li:nth-child(n+4) { display: none; }
-    .wt .nm { grid-area: auto; font-size: 14px; } .wt .at { grid-area: auto; font-size: 12.5px; } .wt .at i { display: none; } .wt .tg { grid-area: auto; font-size: 12.5px; }
-    .wt .pl { grid-area: auto; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .wt-more { display: none; }
-    .todo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; } .todo li > a { font-size: 13px; gap: 6px; padding-block: 7px; } .todo svg { display: none; }
-    .cls-list li { font-size: 13px; gap: 8px; padding: 6px 0; } .cls-list li:nth-child(n+4) { display: none; } .cls-list .t { width: 78px; font-size: 12.5px; } .cls-list .m, .cls-list .c { font-size: 12.5px; }
+    .ov-hd, .card h2 svg, .card .w, .me h2, .me .more, .on-at, .ls .arr, .todo svg, .wt .at, .wt .pl, .wt-more, .cls-list .m, .staff h2 { display: none; }
+    .card { padding: 11px 16px; margin-bottom: 8px; }
+    .card h2 { font-size: 15px; gap: 8px; margin-bottom: 3px; } .card h2 .n { font-size: 13px; } .card .more { font-size: 20px; line-height: 20px; padding: 10px 16px 10px 40px; margin: -10px -16px -10px auto; }
+    .ls { margin-bottom: -4px; } .ls li { border: 0; }
+    .me { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; }
+    .me-st { grid-column: 1; } .me-sub { grid-column: 1; grid-row: 2; font-size: 13px; } .me .btn { grid-column: 2; grid-row: 1 / 3; align-self: center; min-height: 40px; padding: 6px 16px; font-size: 14px; }
+    .wt li > a { display: flex; justify-content: space-between; padding-block: 6px; } .wt li:nth-child(n+4), .cls-list li:nth-child(n+4) { display: none; }
+    .wt .nm { font-size: 14px; }
+    .todo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 36px; } .todo li > a { font-size: 14px; gap: 6px; padding-block: 6px; }
+    .cls-list li { font-size: 14px; gap: 12px; padding: 6px 0; } .cls-list .t { width: 42px; font-size: 13px; }
     .cls-list li > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .stats > * { display: flex; align-items: baseline; gap: 5px; padding: 0; } .stats > * + * { justify-content: center; } .stats > *:last-child { justify-content: flex-end; } .stats b { font-size: 17px; } .stats span { font-size: 12.5px; }
+    .stats > * { display: flex; align-items: baseline; justify-content: center; gap: 5px; padding: 0; } .stats > *:first-child { justify-content: flex-start; } .stats > *:last-child { justify-content: flex-end; } .stats b { font-size: 16px; } .stats span { font-size: 12.5px; }
 }
 </style>{% endblock %}
 {% block body %}
@@ -94,7 +91,7 @@
     <a class="btn" href="{{ url_for('hr.onboarding') }}">{{ icon('user') }} 填寫員工資料</a>
     {% else %}
     <span class="me-st">{% if st.on and st.on_break %}<span class="dot brk"></span>休息中{% elif st.on %}<span class="dot on"></span>上班中{% else %}<span class="dot"></span>尚未打卡{% endif %}</span>
-    <span class="me-sub">{% if st.on %}{{ fmt(st.start_at, '%H:%M') }} 上班・{% endif %}班表 {% if sched and sched.unpublished %}尚未公布{% elif sched and sched.closed %}{{ sched.reason }}{% elif sched and sched.leave_type and not sched['items'] %}{{ sched.leave_type }}{% elif sched and sched['items'] %}{% for x in sched['items'] %}<span style="white-space:nowrap">{{ x.start }}–{{ x.end }}</span>{{ '、' if not loop.last }}{% endfor %}{% else %}無排班{% endif %}</span>
+    <span class="me-sub">{% if st.on %}<span class="on-at">{{ fmt(st.start_at, '%H:%M') }} 上班・</span>{% endif %}班表 {% if sched and sched.unpublished %}尚未公布{% elif sched and sched.closed %}{{ sched.reason }}{% elif sched and sched.leave_type and not sched['items'] %}{{ sched.leave_type }}{% elif sched and sched['items'] %}{% for x in sched['items'] %}<span style="white-space:nowrap">{{ x.start }}–{{ x.end }}</span>{{ '、' if not loop.last }}{% endfor %}{% else %}無排班{% endif %}</span>
     <a class="more" href="{{ url_for('hr.calendar') }}">工時日曆 →</a>
     <a class="btn" href="{{ url_for('hr.home') }}">{{ icon('clock') }} 前往打卡</a>
     {% endif %}
@@ -102,10 +99,10 @@
 {% endif %}
 {% if waiting %}{# 2026-12-26 使用者要求等待開通的學生放在清楚的地方 #}
 <section class="card">
-    <h2>{{ icon('users') }} 等待開通的學生 <span class="n">{{ waiting|length }} 位</span><a class="more" href="{{ url_for('cls.learner_approvals', tab='pending') if cls_open() else url_for('admin.students', tab='pending') }}">查看全部 →</a></h2>
+    <h2>{{ icon('users') }} 等待開通的學生 <span class="n">{{ waiting|length }} 位</span><a class="more" href="{{ url_for('cls.learner_approvals', tab='pending') if cls_open() else url_for('admin.students', tab='pending') }}" aria-label="查看全部"><span class="w">查看全部</span> ›</a></h2>
     <ul class="ls wt">{% for it in waiting[:12] %}
         <li><a href="{{ url_for('admin.student_review', sid=it.st.id) }}">
-            <span class="nm">{{ it.st.name }}</span><span class="at">{{ it.st.campus or '未填校區' }}<i>{% if it.st.applied_at %}・{{ it.st.applied_at|twtime('%m/%d') }}{% endif %}</i></span>
+            <span class="nm">{{ it.st.name }}</span><span class="at">{{ it.st.campus or '未填校區' }}</span>
             {% set pl = it.cards if it.ready else it.courses %}
             <span class="pl" title="{{ pl|join('、') }}">{{ (pl[0] ~ ' 等 ' ~ pl|length ~ ' 項') if pl|length > 2 else pl|join('、') or '未填課程' }}</span>
             <span class="tg {{ 'ok' if it.ready }}"{% if it.agr %} title="{{ it.agr.text }}"{% endif %}>{{ '待簽協議書' if it.agr and it.agr.ok else '可以開通' if it.ready else '協議書待核對' if it.agr else '查無方案' }}</span><span class="arr">›</span></a></li>{% endfor %}</ul>
@@ -118,7 +115,7 @@
     <section class="card">
         <h2>{{ icon('check-circle') }} 待辦事項</h2>
         {% if todos %}<ul class="ls todo">{% for ic, label, n, href in todos %}
-            <li><a href="{{ href }}">{{ icon(ic) }} {{ label }}<span class="n">{{ n }}</span><span class="arr">›</span></a></li>{% endfor %}</ul>
+            <li><a href="{{ href }}" title="{{ label }}">{{ icon(ic) }} {{ label.split('待')[0] if label.find('待') > 0 else label }}<span class="n">{{ n }}</span><span class="arr">›</span></a></li>{% endfor %}</ul>
         {% else %}<div class="empty">無待辦</div>{% endif %}
     </section>
     {% else %}
@@ -132,16 +129,16 @@
     <div>
     {% if classes_today %}
     <section class="card">
-        <h2>{{ icon('calendar') }} 今日課程 <span class="n">{{ classes_today.n }} 堂・報到 {{ classes_today.checked }}/{{ classes_today.size }}</span><a class="more" href="{{ url_for('cls.home') }}">課程報到 →</a></h2>
+        <h2>{{ icon('calendar') }} 今日課程 <span class="n">{{ classes_today.n }} 堂<span class="w">・報到 {{ classes_today.checked }}/{{ classes_today.size }}</span></span><a class="more" href="{{ url_for('cls.home') }}" aria-label="課程報到"><span class="w">課程報到</span> ›</a></h2>
         {% if not cls_is_open() %}<p class="note">尚未開放，僅擁有者可見</p>{% endif %}
         {% if classes_today.next %}<ul class="ls cls-list">{% for co in classes_today.next %}
-            <li><span class="t">{{ co.start }}–{{ co.end }}</span><span><a href="{{ url_for('cls.roll_call', course_id=co.id) }}">{{ co.name }}</a><span class="m">{{ co.teacher }}</span></span><span class="c" title="已報到／選課人數">{{ co.checked }}/{{ co.size }}</span></li>{% endfor %}</ul>
+            <li><span class="t" title="{{ co.start }}–{{ co.end }}">{{ co.start }}</span><span><a href="{{ url_for('cls.roll_call', course_id=co.id) }}">{{ co.name }}</a><span class="m">{{ co.teacher }}</span></span><span class="c" title="已報到／選課人數">{{ co.checked }}/{{ co.size }}</span></li>{% endfor %}</ul>
         {% else %}<div class="empty">無後續課程</div>{% endif %}
     </section>
     {% endif %}
     {% if live and not teacher %}
-    <section class="card">
-        <h2>{{ icon('users') }} 今日員工打卡<a class="more" href="{{ url_for('hr.manage_people') }}">即時狀態 →</a></h2>
+    <section class="card staff">
+        <h2>{{ icon('users') }} 今日員工打卡<a class="more" href="{{ url_for('hr.manage_people') }}" aria-label="即時狀態"><span class="w">即時狀態</span> ›</a></h2>
         <div class="stats">
             <a href="{{ url_for('hr.manage_people') }}"><b>{{ live.counts.on }}</b><span>上班中</span></a>
             <a href="{{ url_for('hr.manage_people') }}"><b>{{ live.counts['break'] }}</b><span>休息中</span></a>
