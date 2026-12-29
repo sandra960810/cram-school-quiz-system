@@ -37,6 +37,23 @@
 </div>
 <p class="dw-key"><span><i class="k leave"></i>請假</span><span><i class="k ot"></i>加班</span><span><i class="k change"></i>單日改班</span><span><i class="k pend"></i>申請待審核</span><span><i class="k"></i>依固定班表</span></p>
 {% endmacro %}
+{# 員工自己的月曆（我的排班）：一天一格，只有本月；days 由 staff_hr.month_days() 產生 #}
+{% macro month_cal(days, today, month) %}
+<div class="rcal mine">
+  {% for w in hr_weekdays %}<div class="rcal-h {{ 'we' if loop.index0 >= 5 }}">{{ w }}</div>{% endfor %}
+  {% for d in days %}{% if d.day.month != month %}<div class="rcal-x"></div>{% else %}
+  <div class="rcd {{ 'on' if d['items'] }} {{ d.mark }} {{ 'pend' if d.pending }} {{ 'td' if d.day == today }} {{ 'past' if d.day < today }} {{ 'cl' if d.mark == 'closed' }}">
+    <span class="rcd-n {{ 'we' if d.day.weekday() >= 5 }}">{{ d.day.day }}{% if d.day == today %}<i>今日</i>{% endif %}</span>
+    {% for x in d['items'] %}<span class="mt"><b>{{ x.start }}</b><b>{{ x.end }}</b></span>{% endfor %}
+    {% if d.mark == 'leave' %}<span class="mk leave">{{ d.leave_type }}{% if d.leave_hours %} {{ hr_fmt_hours(d.leave_hours) }}{% endif %}</span>
+    {% elif d.mark == 'overtime' %}<span class="mk">加班 {{ '%g'|format(d.ot_hours) }}h</span>
+    {% elif d.mark == 'change' %}<span class="mk">{{ '改班' if d['items'] else '改休' }}</span>
+    {% elif d.mark == 'closed' %}<span class="mk">{{ d.reason or '公司放假' }}</span>
+    {% elif not d['items'] %}<span class="mk off">休</span>{% endif %}
+    {% if d.pending %}<span class="mk pend">{{ d.pending.leave_type or '改班' }}待審核</span>{% endif %}
+  </div>{% endif %}{% endfor %}
+</div>
+{% endmacro %}
 {# 管理者點排班表方塊時跳出的修改視窗（頁面放一次）：送到 hr.manage_schedule_edit，改完回到原本那頁 #}
 {# 月份切換（日曆形式的班表上方）：cal＝{year, month, prev, next}，endpoint 與其餘參數由呼叫端給 #}
 {% macro month_nav(cal, endpoint) %}

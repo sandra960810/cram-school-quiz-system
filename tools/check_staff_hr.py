@@ -464,13 +464,15 @@ check(w2[lday]['pending'] and w2[lday]['pending']['leave_type'] == '病假', '�
 check(w3[tday]['mark'] == 'change', '某一天改班（不是請假）標成改班')
 check(all(d['mark'] == '' for k, d in w2.items() if k != lday and not w3.get(k, {}).get('mark')), '照固定班表的日子不標')
 h = amy.get('/admin/hr/schedule').get_data(as_text=True)
-check('排班表' in h and 'id="roster"' in h and '下個月' in h, '台北校的我的排班是整個月的校區排班表')
+check('class="rcal mine"' in h and '下個月' in h and '全校區' in h and 'id="roster"' not in h, '我的排班預設是自己整個月的日曆，可切換全校區')
+h = amy.get('/admin/hr/schedule?who=all').get_data(as_text=True)
+check('排班表' in h and 'id="roster"' in h and '下個月' in h, '切到全校區是整個月的校區排班表')
 check('<div id="roster">' in h and 'class="panel" id="roster"' not in h, '排班表的標題、今日上班和月曆在同一塊白底')
 _c3 = staff_hr.conn(); _md, _pm, _nm = staff_hr.month_days(_c3, 'amy', 2027, 2); _c3.close()
 check(len(_md) == 28 and _md[0]['day'].isoformat() == '2027-02-01' and (_pm, _nm) == ('2027-01', '2027-03'), '月曆從週一排到週日、可切換月份')
 _c3 = staff_hr.conn(); _md = staff_hr.month_days(_c3, 'amy', 2027, 5)[0]; _c3.close()
 check(len(_md) == 42 and _md[0]['day'].isoformat() == '2027-04-26' and _md[-1]['day'].isoformat() == '2027-06-06', '跨六週的月份完整顯示')
-check('2027 年 03 月' in amy.get('/admin/hr/schedule?month=2027-03').get_data(as_text=True)
+check('2027 年 3 月' in amy.get('/admin/hr/schedule?month=2027-03').get_data(as_text=True)
       and '2027 年 3 月' in fel.get('/admin/hr/manage/schedule/amy?month=2027-03').get_data(as_text=True), '員工與管理者的班表都能看其他月份')
 h = fel.get('/admin/hr/manage/schedules').get_data(as_text=True)
 check('全體班表（本週＋下週）' in h and 'class="dw editable"' in h, '排班審核的大家班表標出請假與改班')
@@ -804,7 +806,7 @@ from datetime import timedelta as _td, date as _date
 _t0 = staff_hr.today_tw()
 _d1 = (_t0 + _td(days=40)).isoformat(); _d2 = (_t0 + _td(days=75)).isoformat()
 staff_hr.set_setting('roster_pub_base', '9999-12')      # 這一段檢查已公布月份的行為；尚未公布的在下面「確認公布」
-_pg = amy.get('/admin/hr/roster').get_data(as_text=True)
+_pg = amy.get('/admin/hr/schedule?who=all').get_data(as_text=True)
 check('排班表' in _pg and '"u": "ro"' in _pg and '"u": "amy"' in _pg and '今日' in _pg and 'class="rcal"' in _pg, '員工看得到同校區每個人的排班表（月曆）')
 import re as _re
 _dd = _json.loads(_re.search(r'const DATA = (\{.*?\});\n', _pg).group(1))
@@ -813,7 +815,7 @@ check(len(_cols) >= 2 and len(set(_cols.values())) == len(_cols), '排班表每�
 _c2 = staff_hr.roster_colors(['zz', 'amy', 'ro'])
 check(_c2 == staff_hr.roster_colors(['ro', 'zz', 'amy']) and len(set(_c2.values())) == 3, '顏色依帳號固定，不受順序影響')
 check('rcp who-' in _pg, '月曆上的名字帶員工顏色')
-_pg = amy.get('/admin/hr/roster?view=table').get_data(as_text=True)
+_pg = amy.get('/admin/hr/schedule?view=table').get_data(as_text=True)
 check('data-u="ro"' in _pg and 'data-u="amy"' in _pg and 'class="rcal"' not in _pg, '表格檢視照舊可以一次選多格')
 # 匯出 Excel 與列印（2026-12-12 使用者要求「排班表要可以匯出跟列印」）
 _r = amy.get('/admin/hr/roster/export?campus=taipei')
@@ -823,7 +825,7 @@ _wb = _lw(_io.BytesIO(_r.data))
 _txt = ' '.join(str(c.value) for w in _wb for row in w.iter_rows() for c in row if c.value is not None)
 check(_r.status_code == 200 and 'spreadsheetml' in _r.mimetype and _wb.sheetnames == ['月曆', '名單'] and '排班表' in _txt and '上班天數' in _txt
       and staff_hr.profile_of('amy')['name'] in _txt, '排班表可匯出 Excel（月曆與名單兩張）')
-_pg = amy.get('/admin/hr/roster').get_data(as_text=True)
+_pg = amy.get('/admin/hr/schedule?who=all').get_data(as_text=True)
 check('/admin/hr/roster/export' in _pg and 'window.print()' in _pg and '@media print' in _pg, '排班表有匯出與列印按鈕')
 check(app.test_client().get('/admin/hr/roster/export').status_code in (302, 401, 403), '沒登入不能匯出')
 # 月曆點某一天安排誰上班（2026-12-10 使用者要求「做成一般日曆那樣，點進去可以看到跟安排誰上班」）
@@ -871,19 +873,19 @@ _r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', '
 _sd = staff_hr.schedule_for_day(_db, 'ro', _date.fromisoformat(_d3))
 check('已設為公司放假日' in _r.get_data(as_text=True) and _sd['closed'] and _sd['items'] == [] and _sd['reason'] == '春節', '設定公司放假日後當天不排班')
 _r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'work', 's_d_0': '10:00', 'e_d_0': '18:00', 'cells': _json.dumps([['ro', _d3]])}, follow_redirects=True)
-check('有 1 格未修改' in _r.get_data(as_text=True) and '放假' in amy.get('/admin/hr/roster?month=' + _d3[:7]).get_data(as_text=True), '公司放假日不能排班，排班表標示放假')
+check('有 1 格未修改' in _r.get_data(as_text=True) and '放假' in amy.get('/admin/hr/schedule?who=all&month=' + _d3[:7]).get_data(as_text=True), '公司放假日不能排班，排班表標示放假')
 amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'open', 'day': _d3})
 check(staff_hr.schedule_for_day(_db, 'ro', _date.fromisoformat(_d3))['items'] == [{'start': '10:00', 'end': '18:00'}], '取消放假後恢復原本班表')
 # 「我的排班」頁直接是整個校區的排班表（2026-12-10 使用者要求「台北校的都可以看到整個台北校的班表、都可以改」「台北校的人才能看到」）
-_pg = amy.get('/admin/hr/schedule').get_data(as_text=True)
+_pg = amy.get('/admin/hr/schedule?who=all').get_data(as_text=True)
 check('"u": "ro"' in _pg and '"u": "amy"' in _pg and 'id="roster"' in _pg and 'class="rcal"' in _pg and 'rs-dlg-close' in _pg, '台北校員工在「我的排班」直接看到整個校區的排班表、可設定放假日')
 _r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'work', 's_d_0': '13:00', 'e_d_0': '17:00',
                                        'cells': _json.dumps([['ro', _d1]]), 'next': '/admin/hr/schedule?month=' + _d1[:7] + '#roster'})
 check(_r.status_code == 302 and '/admin/hr/schedule?month=' + _d1[:7] in _r.headers['Location'], '在「我的排班」修改後回到同一頁')
-check('13:00' in amy.get('/admin/hr/schedule?month=' + _d1[:7]).get_data(as_text=True), '修改立即顯示在「我的排班」')
+check('13:00' in amy.get('/admin/hr/schedule?who=all&month=' + _d1[:7]).get_data(as_text=True), '修改立即顯示在「我的排班」')
 _r = amy.post('/admin/hr/roster', data={'csrf': 'tok-amy', 'campus': 'taipei', 'action': 'reset', 'cells': _json.dumps([['ro', _d1]]), 'next': 'https://evil.example/'})
 check('evil' not in _r.headers['Location'], '回去的網址只收打卡區內的')
-check('"u": "amy"' in fel.get('/admin/hr/schedule').get_data(as_text=True) if staff_hr.profile_of('felicity.e') else True, '管理者在「我的排班」也看得到')
+check('"u": "amy"' in fel.get('/admin/hr/schedule?who=all').get_data(as_text=True) if staff_hr.profile_of('felicity.e') else True, '管理者在「我的排班」也看得到')
 # 確認公布後工作人員才看得到（2026-12-29 使用者要求「等管理者確定上傳之後 其他工作人員才看的到」）
 print('排班表確認公布')
 staff_hr.set_setting('roster_pub_base', _t0.strftime('%Y-%m'))
@@ -892,7 +894,7 @@ _ds = [(_date.fromisoformat(_ym + '-01') + _td(days=i)).isoformat() for i in ran
 def _ros(cl, **kw):
     return cl.post('/admin/hr/roster', data=dict({'csrf': 'tok-amy' if cl is amy else 'tok-felicity.e', 'campus': 'taipei', 'month': _ym}, **kw), follow_redirects=True).get_data(as_text=True)
 def _see(cl, path='roster', ym=_ym):
-    return cl.get(f'/admin/hr/{path}?month={ym}').get_data(as_text=True)
+    return cl.get(f'/admin/hr/{path}?month={ym}', follow_redirects=True).get_data(as_text=True)      # 工作人員開排班表會帶到「我的排班 → 全校區」
 def _live(u, d):
     return (staff_hr.schedule_for_day(_db, u, _date.fromisoformat(d)) or {})
 check('"u": "ro"' in _see(amy, ym=_t0.strftime('%Y-%m')), '上線當月視為已公布，工作人員照常看得到')
@@ -902,7 +904,7 @@ check(_live('amy', _ds[0]).get('items') != [{'start': '06:07', 'end': '07:08'}],
 for _p in ('roster', 'schedule'):
     _h = _see(amy, _p)
     check('尚未公布' in _h and '06:07' not in _h and '"u": "ro"' not in _h and 'const DATA' not in _h and '確認公布' not in _h, f'工作人員在 {_p} 看不到尚未公布的班表（原始碼也沒有）')
-check('data-u=' not in amy.get(f'/admin/hr/roster?view=table&month={_ym}').get_data(as_text=True), '表格檢視也看不到')
+check('data-u=' not in amy.get(f'/admin/hr/schedule?view=table&month={_ym}').get_data(as_text=True), '表格檢視也看不到')
 _r = amy.get(f'/admin/hr/roster/export?campus=taipei&month={_ym}')
 check(_r.status_code == 302, '尚未公布不能匯出')
 check(fel.get(f'/admin/hr/roster/export?campus=taipei&month={_ym}').status_code == 200, '管理者可以先匯出核對')
@@ -934,6 +936,24 @@ check('已捨棄' in _h and '05:11' in _h and '項修改尚未公布' not in _h,
 _ros(fel, action='off', cells=_json.dumps([['amy', _ds[0]]]))
 _h = _ros(fel, action='work', s_d_0='05:11', e_d_0='07:08', cells=_json.dumps([['amy', _ds[0]]]))
 check('項修改尚未公布' not in _h, '改回和已公布的一樣就不算修改')
+# 排班表移到打卡管理、員工在「我的排班」看日曆式班表（2026-12-29 使用者要求）
+_h = amy.get('/admin/hr/schedule').get_data(as_text=True)
+check('/admin/hr/roster"' not in _h.split('<main')[0].split('id="roster"')[0], '工作人員的選單沒有排班表')
+_r = amy.get(f'/admin/hr/roster?month={_ym}')
+check(_r.status_code == 302 and '/admin/hr/schedule' in _r.headers['Location'] and 'who=all' in _r.headers['Location'] and _ym in _r.headers['Location'], '以前的排班表連結帶到我的排班的同一個月')
+_h = fel.get('/admin/hr/roster').get_data(as_text=True); _side = _h[_h.index('打卡管理'):]
+check('href="/admin/hr/roster">排班表' in _side and _h.count('href="/admin/hr/roster">排班表') == 1 and 'aria-label="員工選單"' not in _h, '管理者的排班表在打卡管理那一組')
+_ros(fel, action='work', s_d_0='04:22', e_d_0='05:33', cells=_json.dumps([['amy', _ds[0]]]))
+_c4 = app.test_request_context('/')
+with _c4:
+    _v = staff_hr.roster_view(_db, dict(username='felicity.e', role='admin', active=True, hr_admin=True), 'taipei', ['taipei'], int(_ym[:4]), int(_ym[5:]), public=True)
+check(_v['pub']['readonly'] and not _v['pub']['manage'] and '04:22' not in str(_v['day_data']), '管理者在我的排班看到的是公布後的內容、只能看')
+_h = amy.get(f'/admin/hr/schedule?month={_ym}').get_data(as_text=True)
+check('05:11' in _h and '04:22' not in _h, '自己的日曆顯示公布後的班，看不到草稿')
+_ros(fel, action='discard')
+_nx = staff_hr._add_months(_date.fromisoformat(_ym + '-01'), 1).strftime('%Y-%m')
+_h = amy.get(f'/admin/hr/schedule?month={_nx}').get_data(as_text=True)
+check('月排班表尚未公布' in _h and 'rcal mine' not in _h.split('</style>')[-1], '自己的日曆：尚未公布的月份註明尚未公布、不顯示內容')
 # 本月尚未公布時的首頁，與管理者的提醒
 staff_hr.set_setting('roster_pub_base', '2000-01')
 check('本月班表尚未公布' in amy.get('/admin/hr/').get_data(as_text=True) and '今日班表：尚未公布' in amy.get('/admin/').get_data(as_text=True), '打卡區首頁與後台首頁也不顯示尚未公布的班')
@@ -945,7 +965,7 @@ check(ro.get('/admin/hr/roster/export?campus=taipei').status_code == 403, '其�
 check(ro.get('/admin/hr/roster').status_code == 403 and '/admin/hr/roster' not in ro.get('/admin/hr/schedule').get_data(as_text=True)
       and '"u": "amy"' not in ro.get('/admin/hr/schedule').get_data(as_text=True), '尚未開放的校區看不到排班表')
 _h = ro.get('/admin/hr/schedule?month=2027-03').get_data(as_text=True)
-check('我的班表' in _h and 'dw-key' in _h and '2027 年 3 月' in _h, '其他校區的我的排班照舊是自己的月曆')
+check('class="rcal mine"' in _h and '全校區' not in _h and '尚未公布' not in _h and '2027 年 3 月' in _h, '其他校區的我的排班照舊是自己的月曆')
 _db.execute("UPDATE profiles SET campus = 'taipei' WHERE username = 'ro'"); _db.commit(); _db.close()
 
 # 打卡時的網路種類：只記錄、標示給管理者，不擋打卡（2026-12-10 使用者決定）
