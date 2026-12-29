@@ -1766,6 +1766,8 @@ for g in ('課表管理', '科目建立', '方案建立', '雲端課程'):
     check(g in body(r), f'教務設定有「{g}」')
 check(amy.get('/admin/classes/subjects').status_code == 200 and '科目建立' in body(amy.get('/admin/classes/subjects')), '科目建立頁')
 check('id="sj-g"' in body(amy.get('/admin/classes/subjects')) and 'id="sj-s"' in body(amy.get('/admin/classes/subjects')), '科目建立頁用下拉選單篩選分類與狀態')
+_s = body(amy.get('/admin/classes/subjects'))
+check('id="sj-new"' in _s and '<dialog class="agr-dlg" id="sj-add"' in _s and 'sj-bar' not in _s, '新增科目的名稱與分類收在按鈕開的視窗裡')
 amy.post('/admin/classes/subjects', data=dict(csrf='tok-amy', kind='subject', action='add', name='測試新科目', grp='英文'))
 check(q1("SELECT 1 FROM subjects WHERE name='測試新科目'"), '科目建立頁新增科目')
 
