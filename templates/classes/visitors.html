@@ -1,6 +1,7 @@
 {% extends 'admin/base.html' %}
 {% from '_row_menu.html' import row_menu with context %}
 {% import 'classes/_m.html' as m with context %}
+{% import 'classes/_specialist.html' as sp %}
 {% block title %}訪客建檔｜業務專區{% endblock %}
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
@@ -12,7 +13,12 @@
 .agr-dlg .vs-cs input[type=checkbox] { display: inline-block; width: 18px; height: 18px; margin: 0; }
 .agr-dlg select { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; }
 .vs-err { color: var(--bad-ink); margin: 8px 0 0; }
+.vs-note { white-space: pre-line; overflow-wrap: anywhere; min-width: 160px; max-width: 300px; }
+.agr-dlg textarea { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; }
+@media (max-width: 760px) { .vs-note { max-width: none; } }
 .vs-t { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.agr-dlg #sp-txt[hidden] { display: none; }
+.agr-dlg #sp-txt { margin-top: 8px; }
 </style>{% endblock %}
 {% block body %}
 {% set ro = staff_readonly() %}
@@ -28,11 +34,11 @@
             <label>姓名<input type="text" name="name" required maxlength="50" autocomplete="off"></label>
             <label>電話<input type="tel" name="phone" required maxlength="30" autocomplete="off"></label>
             <fieldset class="vs-cs"><legend>詢問的課程</legend><div>{% for x in courses %}<label><input type="checkbox" name="courses" value="{{ x }}"> {{ x }}</label>{% endfor %}</div></fieldset>
-            <label>服務專員<input type="text" name="specialist" list="vs-staff" required maxlength="50" autocomplete="off"></label>
-            {% if branches|length > 1 %}<label>校區<select name="branch" required><option value="">請選擇</option>{% for b in branches %}<option>{{ b }}</option>{% endfor %}</select></label>{% endif %}
+            {{ sp.field(staff, my_name) }}
+            <label>校區<select name="branch" required>{% if branches|length > 1 %}<option value="">請選擇</option>{% endif %}{% for b in branches %}<option>{{ b }}</option>{% endfor %}</select></label>
+            <label>備註<textarea name="note" rows="3" maxlength="{{ note_max }}"></textarea></label>
             <div class="agr-dlg-b"><button type="button" class="cx-btn" data-close>取消</button><button class="cx-btn go">儲存</button></div>
         </form></dialog>
-    <datalist id="vs-staff">{% for x in staff %}<option value="{{ x }}">{% endfor %}</datalist>
     {% endif %}
 
     <form class="cx-filter" method="get" id="vs-q">
@@ -43,15 +49,16 @@
         <button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
     {% if rows %}
     <div class="cx-card" style="padding:6px 10px"><table class="cx-table cards">
-        <thead><tr><th>姓名</th><th>電話</th><th>詢問的課程</th><th>服務專員</th><th>校區</th><th>建檔日期</th><th></th></tr></thead>
+        <thead><tr><th>姓名</th><th>電話</th><th>詢問的課程</th><th>服務專員</th><th>校區</th><th>備註</th><th>建檔日期</th><th></th></tr></thead>
         <tbody>{% for r in rows %}<tr>
             <td><b class="nm">{{ r.name }}</b></td>
             <td data-label="電話" class="vs-t"><a href="tel:{{ r.phone }}">{{ r.phone }}</a></td>
             <td data-label="詢問的課程">{{ r.courses }}</td>
             <td data-label="服務專員">{{ r.specialist }}</td>
             <td data-label="校區">{{ r.branch }}</td>
+            <td data-label="備註" class="vs-note">{{ r.note or '—' }}</td>
             <td data-label="建檔日期" class="vs-t">{{ r.day|replace('-', '/') }}</td>
-            <td>{% if not ro %}<div class="row-act"><button type="button" class="cx-btn sm" data-edit="{{ dict(id=r.id, name=r.name, phone=r.phone, courses=r.courses, specialist=r.specialist, branch=r.branch)|tojson|forceescape }}">{{ icon('pencil') }} 修改</button>
+            <td>{% if not ro %}<div class="row-act"><button type="button" class="cx-btn sm" data-edit="{{ dict(id=r.id, name=r.name, phone=r.phone, courses=r.courses, specialist=r.specialist, branch=r.branch, note=r.note)|tojson|forceescape }}">{{ icon('pencil') }} 修改</button>
                 {% call row_menu(r.name) %}<form method="post" action="{{ url_for('cls.visitors') }}">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}"><button class="danger" name="action" value="delete" onclick="return confirm('刪除這筆訪客資料？')">{{ icon('x-circle') }} 刪除</button></form>{% endcall %}</div>{% endif %}</td>
         </tr>{% endfor %}</tbody></table></div>
     {% if total > limit %}<p class="cx-muted">共 {{ total }} 筆，僅列出最近 {{ limit }} 筆，較早的資料請以搜尋查詢。</p>{% endif %}
@@ -63,9 +70,10 @@
     var dlg = document.getElementById('vs-dlg');
     if (!dlg) return;
     var fm = dlg.querySelector('form'), err = document.getElementById('vs-err');
-    function open(v) {      // 新增與修改共用同一個視窗
+{{ sp.script() }}    function open(v) {      // 新增與修改共用同一個視窗
         fm.elements.action.value = v.id ? 'edit' : 'add';
-        ['id', 'name', 'phone', 'specialist', 'branch'].forEach(function (k) { if (fm.elements[k]) fm.elements[k].value = v[k] || ''; });
+        ['id', 'name', 'phone', 'branch', 'note'].forEach(function (k) { if (fm.elements[k]) fm.elements[k].value = v[k] || ''; });
+        setSpecialist(v.specialist);
         var on = (v.courses || '').split('、');
         fm.querySelectorAll('[name=courses]').forEach(function (x) { x.checked = on.indexOf(x.value) >= 0; });
         document.getElementById('vs-h').textContent = v.id ? '修改訪客' : '新增訪客';
@@ -73,7 +81,7 @@
         if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
         fm.elements.name.focus();
     }
-    document.getElementById('vs-new').addEventListener('click', function () { open({specialist: {{ my_name|tojson }}}); });
+    document.getElementById('vs-new').addEventListener('click', function () { open({specialist: {{ my_name|tojson }}, branch: {{ my_branch|tojson }}}); });
     document.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { open(JSON.parse(b.dataset.edit)); }); });
     dlg.querySelector('[data-close]').addEventListener('click', function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
     fm.addEventListener('submit', function (e) {

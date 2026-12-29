@@ -19,15 +19,29 @@ from classes import Tx, now_str, q, q1, staff_only, today, who
 OTHER = '其他／尚未確定'
 COURSES = [c['name'] for c in school_site.COURSES] + [OTHER]
 LIST_MAX = 300      # 一次最多列幾筆，更早的用搜尋找
+NOTE_MAX = 500      # 備註最多幾個字（P+ 紀錄共用）
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS visitors (id INTEGER PRIMARY KEY, day TEXT, branch TEXT, name TEXT, phone TEXT, courses TEXT DEFAULT '',
-    specialist TEXT DEFAULT '', created_at TEXT, created_by TEXT DEFAULT '', updated_at TEXT DEFAULT '', deleted_at TEXT DEFAULT '');
+    specialist TEXT DEFAULT '', note TEXT DEFAULT '', created_at TEXT, created_by TEXT DEFAULT '', updated_at TEXT DEFAULT '', deleted_at TEXT DEFAULT '');
 """
 
 
 def init_db(c):
     c.executescript(SCHEMA)
+    if 'note' not in {r[1] for r in c.execute('PRAGMA table_info(visitors)')}:
+        c.execute("ALTER TABLE visitors ADD COLUMN note TEXT DEFAULT ''")
+
+
+def note_text():
+    return request.form.get('note', '').replace('\r\n', '\n').strip()[:NOTE_MAX]
+
+
+def my_branch(branches):
+    """新增時預設的校區：只有一個就是它，其次帳號申請時或打卡區建檔的任職校區，都沒有就請他選。"""
+    me = admin.current_user()
+    mine = [cls.campus_of(me.get('campus'))] + staff_hr.work_campuses(me['username'])
+    return branches[0] if len(branches) == 1 else next((b for x in mine for b in branches if x and cls.campus_of(b) == x), '')
 
 
 def get(vid):
@@ -41,7 +55,7 @@ def _form(branches):
     picked = request.form.getlist('courses')
     v = dict(name=sn._text('name', 50), phone=re.sub(r'[\s\-()（）]', '', sn._text('phone', 30)),
              courses='、'.join(x for x in COURSES if x in picked), specialist=sn._text('specialist', 50),
-             branch=branches[0] if len(branches) == 1 else sn._text('branch', 40))
+             branch=branches[0] if len(branches) == 1 else sn._text('branch', 40), note=note_text())
     err = ''
     if v['branch'] not in branches:
         err = '請選擇校區'
@@ -94,7 +108,7 @@ def visitors():
     rows = [r for r in mine if (not f['course'] or f['course'] in r['courses'].split('、')) and (not f['specialist'] or r['specialist'] == f['specialist'])
             and (not f['branch'] or r['branch'] == f['branch']) and all(w in f"{r['name']} {r['phone']}".lower() or w.replace('-', '') in r['phone'] for w in words)]
     me = admin.current_user()
-    return agr._nostore(render_template('classes/visitors.html', rows=rows[:LIST_MAX], total=len(rows), limit=LIST_MAX, f=f, keep=keep, branches=branches, courses=COURSES,
+    return agr._nostore(render_template('classes/visitors.html', rows=rows[:LIST_MAX], total=len(rows), limit=LIST_MAX, f=f, keep=keep, branches=branches, my_branch=my_branch(branches), note_max=NOTE_MAX, courses=COURSES,
                                         specialists=sorted({r['specialist'] for r in mine}),
                                         staff=sorted({u.get('name') or k for k, u in staff_hr.staff_accounts().items()}),
                                         my_name=me.get('name') or me['username']))
