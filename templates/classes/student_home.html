@@ -107,6 +107,7 @@
                     {% if co.suspended %}<span class="cx-chip bad">停課</span>
                     {% elif co.cloud %}<span class="cx-chip cloud">已改雲端補課</span>
                     {% elif co.done %}<span class="cx-chip ok">已上課</span>
+                    {% elif co.begin %}<span class="cx-chip">{{ co.begin.month }}/{{ co.begin.day }} 起上課</span>
                     {% elif co.day == today %}<span class="cx-chip warn">今天</span>{% if co.mode == '線上' and co.live_url %}<a class="cx-btn sm go" href="{{ co.live_url }}" target="_blank" rel="noopener">進入教室</a>{% endif %}
                     {% elif co.day < today %}<span class="cx-chip">未到課</span>{% endif %}
                     <span class="sc-chev" aria-hidden="true">›</span>

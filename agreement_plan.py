@@ -390,7 +390,7 @@ def auto_labels(plan, t, months=None):
     opens = {g: (day(t['langs'][g].get('open')) or s, e) for g, (s, e) in langs.items()}
     out = dict(trust_dates(first), **period_labels(first, end, opens))
     if plan:
-        out = dict(makeup_labels(plan, t), **out, **ai_dates(plan, start, day(t['end']), langs, every=True))
+        out = dict(makeup_labels(plan, t), **out, **ai_dates(plan, first, day(t['end']), opens, every=True))
     out.update(month_spans(months or {}, end, langs))
     return out
 
@@ -404,7 +404,7 @@ def trust_dates(start):
 
 
 def ai_dates(plan, start, end, langs=None, every=False):
-    """AI學習系統各科的使用期間：跟著修業期間，雙修時跟著那個語言的期間（2026-12-26 使用者要求「英文的開通期間要跟方案一樣」）。
+    """AI學習系統各科的使用期間：約定開課日～修業結束日，雙修時跟著那個語言的期間（2026-12-26 使用者要求「英文的開通期間要跟方案一樣」）。
     班別沒有對應的科目不帶；every＝另外加勾的科目（英文零基礎、一般英文…）也算，改修業期間時才會一起跟著。"""
     out, names = {}, dict(AI_EXAMS)
     iso = lambda d: d.isoformat() if d else ''

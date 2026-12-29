@@ -987,7 +987,8 @@ def _exam_sections(student, form_access=None):
             entry = {"on": True, "features": [f for _k, _n, fs, _d in OPTIONS[e["key"]] for f in fs],
                      "levels": list(e.get("levels") or []), "open_from": today}
             if e["key"] in bought:
-                entry.update(course_start=bought[e["key"]]['start'] or '', course_end=bought[e["key"]]['end'] or '')
+                entry.update(open_from=exams.open_from_for(e["key"], bought[e["key"]]['start']),
+                             course_start=bought[e["key"]]['start'] or '', course_end=bought[e["key"]]['end'] or '')
         feats = entry.get("features") or []
         options = [dict(key=k, name=n, desc=d, checked=all(f in feats for f in fs))
                    for k, n, fs, d in OPTIONS[e["key"]]]
@@ -1053,6 +1054,8 @@ def merge_access(cur, want):
         for f in ('open_from', 'course_start'):      # 開始日取較早的；原本空白＝不限，維持
             if c.get(f) and w.get(f) and w[f] < c[f]:
                 n[f] = w[f]
+        if c.get('course_end') and c['course_end'] < _['exams'].today_tw().isoformat() < (w.get('open_from') or ''):
+            n['open_from'] = w['open_from']      # 之前的課程已結束、新的還沒到約定開課日：不提前開
         if c.get('course_end') and w.get('course_end') and w['course_end'] > c['course_end']:      # 結束日只往後延
             n['course_end'] = w['course_end']
         if n != c:
@@ -1065,7 +1068,6 @@ def _prefill_from_purchases(student, access):
     """審核頁剛加入選課方案時：方案對應、但 AI學習系統還沒開通的考試，依預設開好（全部功能與等級，日期帶入方案）。"""
     exams = _['exams']
     access = dict(access or {})
-    today = exams.today_tw().isoformat()
     for p in purchases(student):
         k = p['exam']
         if p.get('moved'):      # 舊系統搬來的方案不自動開
@@ -1076,7 +1078,7 @@ def _prefill_from_purchases(student, access):
         if not e:
             continue
         access[k] = {"on": True, "features": [f for _k, _n, fs, _d in OPTIONS[k] for f in fs],
-                     "levels": list(e.get("levels") or []), "open_from": today,
+                     "levels": list(e.get("levels") or []), "open_from": exams.open_from_for(k, p['start']),
                      "course_start": p['start'] or '', "course_end": p['end'] or ''}
     return access
 
