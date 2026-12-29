@@ -164,6 +164,13 @@
             <button class="cx-btn sm" onclick="return confirm('將 {{ drafts }} 個尚未上架的單元全部上架？上架後學生即可觀看。')">全部上架（{{ drafts }}）</button>
             <span class="cx-muted">有 {{ drafts }} 個單元尚未上架，學生看不到</span></form>
         {% endif %}
+        {% if cur.playlist %}
+        <form method="post" class="ca-sort ca-pl">{{ m.csrf() }}<input type="hidden" name="action" value="pl_refresh"><input type="hidden" name="series_id" value="{{ cur.id }}">
+            <button class="cx-btn sm">重新整理清單</button>
+            <span class="cx-muted">YouTube 播放清單新增的影片每小時自動補上{% if cur.pl_checked_at %}・上次檢查 {{ cur.pl_checked_at }}{% endif %}</span>
+            {% if cur.pl_error %}<span class="ca-pl-err">{{ cur.pl_error }}</span>{% endif %}
+            {% if cur.pl_note %}<span class="cx-muted">{{ cur.pl_note }}</span>{% endif %}</form>
+        {% endif %}
         <div class="ca-edit" id="cur-edit" hidden>
             <form method="post" enctype="multipart/form-data" class="cx-form">{{ m.csrf() }}<input type="hidden" name="action" value="series_edit"><input type="hidden" name="id" value="{{ cur.id }}">
                 {{ series_fields(cur) }}<button class="cx-btn dark sm" style="margin-top:12px">{{ icon('check-circle') }} 儲存</button></form>

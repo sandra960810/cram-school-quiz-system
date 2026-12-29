@@ -2718,6 +2718,47 @@ with classes.Tx() as c:
         c.execute('DELETE FROM cloud_videos WHERE series_id=?', (_sr(t)['id'],)); c.execute('DELETE FROM cloud_series WHERE title=?', (t,))
 
 
+# 播放清單建立後再加影片：網站自動補上、也可按「重新整理清單」（2026-12-29 使用者反映新影片沒有出現）
+check(q1('SELECT playlist FROM cloud_series WHERE id=?', (_ps['id'],))['playlist'] == 'PLAOgllJ7WNvU', '匯入播放清單的課程記住清單代碼')
+_before = {r['id']: r['ep'] for r in q('SELECT id, ep FROM cloud_videos WHERE series_id=?', (_ps['id'],))}
+_yt_page2['onResponseReceivedActions'][0]['appendContinuationItemsAction']['continuationItems'].append(_lock('PLvid000006', '韓語初級 第6課'))
+_orig_bg = classes._pl_bg
+classes._pl_bg = lambda f, *a: f(*a)       # 測試時同步執行
+with classes.Tx() as c:
+    c.execute("UPDATE cloud_series SET pl_checked_at='2026-01-01 00:00' WHERE id=?", (_ps['id'],))
+_h = body(amy.get(f"/admin/classes/cloud?series={_ps['id']}"))
+_pv = q('SELECT * FROM cloud_videos WHERE series_id=? ORDER BY ep', (_ps['id'],))
+check(len(_pv) == 6 and _pv[-1]['title'] == '韓語初級 第6課' and _pv[-1]['active'] == 1
+      and all(_before[x['id']] == x['ep'] for x in _pv if x['id'] in _before), '打開課程頁：清單新影片自動接在最後，原本單元的順序不變')
+_nc = len(_yt_calls)
+amy.get(f"/admin/classes/cloud?series={_ps['id']}")
+check(len(_yt_calls) == _nc, '剛檢查過的清單一小時內不再讀')
+check('重新整理清單' in body(amy.get(f"/admin/classes/cloud?series={_ps['id']}")), '課程頁有「重新整理清單」按鈕')
+
+
+def _no2(url, data=None):
+    r = _fake_yt(url, data)
+    return r.replace('PLvid000002', 'PLvid000099') if isinstance(r, str) else r
+
+
+classes._yt_get = _no2
+_r = body(amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='pl_refresh', series_id=str(_ps['id'])), follow_redirects=True))
+_pv = q('SELECT * FROM cloud_videos WHERE series_id=? ORDER BY ep', (_ps['id'],))
+check(any(classes.youtube_id(x['url']) == 'PLvid000002' for x in _pv) and len(_pv) == 7 and '新增 1 個單元' in _r
+      and '已不在 YouTube 清單中' in _r, '重新整理清單：新影片補上；YouTube 移除的影片網站保留並提示')
+classes._yt_get = _fake_yt
+check('沒有新的影片' in body(amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='pl_refresh', series_id=str(_ps['id'])), follow_redirects=True))
+      and len(q('SELECT 1 FROM cloud_videos WHERE series_id=?', (_ps['id'],))) == 7, '清單沒有新影片：不重複新增')
+_chk = q1('SELECT pl_checked_at FROM cloud_series WHERE id=?', (_ps['id'],))['pl_checked_at']
+with classes.Tx() as c:
+    c.execute("UPDATE cloud_series SET pl_checked_at='2026-01-01 00:00' WHERE id=?", (_ps['id'],))
+ro.post('/admin/classes/cloud', data=dict(csrf='tok-ro', action='pl_refresh', series_id=str(_ps['id'])))
+check(q1('SELECT pl_checked_at FROM cloud_series WHERE id=?', (_ps['id'],))['pl_checked_at'] == '2026-01-01 00:00', '唯讀人員不能按重新整理清單')
+with classes.Tx() as c:
+    c.execute('DELETE FROM cloud_videos WHERE series_id=? AND url LIKE ?', (_ps['id'], '%PLvid00009%'))
+    c.execute('DELETE FROM cloud_videos WHERE series_id=? AND url LIKE ?', (_ps['id'], '%PLvid000006%'))
+
+
 def _down(url, data=None):
     raise OSError('network down')
 
@@ -2726,6 +2767,10 @@ classes._yt_get = _down
 r = amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', series_id=str(_ps['id']), ep='',
                                                 url='https://www.youtube.com/playlist?list=PLAOgllJ7WNvU'), follow_redirects=True)
 check(len(q('SELECT 1 FROM cloud_videos WHERE series_id=?', (_ps['id'],))) == 5 and '讀取 YouTube 播放清單失敗' in body(r), '連不上 YouTube：不新增並說明')
+_r = body(amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='pl_refresh', series_id=str(_ps['id'])), follow_redirects=True))
+check('讀取 YouTube 播放清單失敗' in _r and q1('SELECT pl_error FROM cloud_series WHERE id=?', (_ps['id'],))['pl_error']
+      and 'ca-pl-err' in body(amy.get(f"/admin/classes/cloud?series={_ps['id']}")), '同步時連不上 YouTube：單元不動，課程頁顯示原因')
+classes._pl_bg = _orig_bg
 ro.post('/admin/classes/cloud', data=dict(csrf='tok-ro', action='add', series_id=str(_ps['id']), url='https://www.youtube.com/playlist?list=PLAOgllJ7WNvU'))
 check(len(q('SELECT 1 FROM cloud_videos WHERE series_id=?', (_ps['id'],))) == 5, '唯讀人員不能匯入播放清單')
 check(classes.yt_of(dict(_pv[0])) == {'video': 'PLvid000001', 'list': ''}, '清單匯入的單元：學生端只拿到那支影片的代碼，拿不到整個清單')
