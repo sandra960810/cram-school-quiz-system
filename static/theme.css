@@ -306,6 +306,10 @@ body:not(.site) :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 3
    一列最多一顆按鈕，其他收進「⋯」（templates/_row_menu.html、static/row_menu.js） */
 .row-act { display: flex; align-items: center; justify-content: flex-end; gap: 4px; white-space: nowrap; }
 .row-act form { margin: 0; }
+/* 表格的格子維持 table-cell：改成 flex 的話格子不會和整列一樣高，下緣橫線會對不齊 */
+td.row-act { display: table-cell; text-align: right; }
+td.row-act > * { vertical-align: middle; }
+td.row-act > * + * { margin-left: 4px; }
 /* 可展開的標題：箭頭用可點選的藍色並放大，和一般文字分得出來，滑過時標題一起變色（2026-12-29 使用者要求「這種箭頭顏色要做出區分」）。
    自己畫箭頭的（list-style: none）不受影響 */
 body:not(.site) summary::marker { color: var(--accent-ink); font-size: 1.2em; }
