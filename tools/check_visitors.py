@@ -6,6 +6,7 @@
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -118,8 +119,6 @@ send(amy, 'edit', id=r['id'], name='訪客乙', branch=BR['桃園'], note='晚�
 x, h = rows()[0], page(amy, q='訪客乙')
 check((x['branch'], x['note'], x['specialist']) == (BR['桃園'], '晚上再聯絡\n<i>想試聽</i>', '自行輸入的人') and '&lt;i&gt;想試聽' in h and '<i>想試聽' not in h, '校區、多行備註、服務專員都能改，清單看得到')
 h = amy.get(P).get_data(as_text=True)
-opts = h[h.index('id="sp-sel"'):h.index('data-other')]
-check(all(f'<option value="{n}">' in opts for n in ('amy', 'hsin')) and 'datalist' not in h, '服務專員選單列出全部工作人員')
 with app.test_request_context():
     B = [b['name'] for b in classes.branches()]
     was, wc = admin.current_user, staff_hr.work_campuses
@@ -153,6 +152,10 @@ check(f'href="{P}"' in amy.get('/admin/classes/student-numbers').get_data(as_tex
 send(amy, 'delete', id=r['id'])
 check('訪客乙' not in page(amy) and rows()[0]['deleted_at'], '刪除後清單不列，資料庫仍留著')
 check(send(amy, 'edit', id=r['id'])[0] == 404, '已刪除的不能再修改')
+
+h = amy.get(P).get_data(as_text=True)
+m = re.search(r'<input[^>]*name="specialist"[^>]*>', h)
+check(m and 'list=' not in m[0] and 'value=' not in m[0] and '<datalist' not in h, '服務專員是空白文字欄位，沒有下拉或建議名單')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print('\n' + ('全部通過' if not fails else f'{len(fails)} 項沒過：' + '、'.join(fails)))

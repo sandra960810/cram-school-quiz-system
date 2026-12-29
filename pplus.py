@@ -10,7 +10,6 @@ from flask import abort, flash, jsonify, redirect, render_template, request, url
 import admin
 import agreements as agr
 import classes as cls
-import staff_hr
 import student_numbers as sn
 from classes import Tx, now_str, q, q1, staff_only, today, who
 from visitors import COURSES, LIST_MAX, NOTE_MAX, note_text
@@ -145,8 +144,5 @@ def pplus():
     mine, words = records(), f['q'].lower().split()
     rows = [r for r in mine if (not f['course'] or f['course'] in r['courses'].split('、')) and (not f['specialist'] or r['specialist'] == f['specialist'])
             and (not f['branch'] or cls.campus_of(r['at']) == cls.campus_of(f['branch'])) and _hit(r, words)]
-    me = admin.current_user()
     return agr._nostore(render_template('classes/pplus.html', rows=rows[:LIST_MAX], total=len(rows), limit=LIST_MAX, f=f, keep=keep, branches=branches, campuses=campuses(), note_max=NOTE_MAX, courses=COURSES,
-                                        specialists=sorted({r['specialist'] for r in mine}),
-                                        staff=sorted({u.get('name') or k for k, u in staff_hr.staff_accounts().items()}),
-                                        my_name=me.get('name') or me['username']))
+                                        specialists=sorted({r['specialist'] for r in mine})))

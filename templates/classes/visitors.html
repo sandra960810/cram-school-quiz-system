@@ -1,7 +1,6 @@
 {% extends 'admin/base.html' %}
 {% from '_row_menu.html' import row_menu with context %}
 {% import 'classes/_m.html' as m with context %}
-{% import 'classes/_specialist.html' as sp %}
 {% block title %}訪客建檔｜業務專區{% endblock %}
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
@@ -34,7 +33,7 @@
             <label>姓名<input type="text" name="name" required maxlength="50" autocomplete="off"></label>
             <label>電話<input type="tel" name="phone" required maxlength="30" autocomplete="off"></label>
             <fieldset class="vs-cs"><legend>詢問的課程</legend><div>{% for x in courses %}<label><input type="checkbox" name="courses" value="{{ x }}"> {{ x }}</label>{% endfor %}</div></fieldset>
-            {{ sp.field(staff, my_name) }}
+            <label>服務專員<input type="text" name="specialist" required maxlength="50" autocomplete="off"></label>
             <label>校區<select name="branch" required>{% if branches|length > 1 %}<option value="">請選擇</option>{% endif %}{% for b in branches %}<option>{{ b }}</option>{% endfor %}</select></label>
             <label>備註<textarea name="note" rows="3" maxlength="{{ note_max }}"></textarea></label>
             <div class="agr-dlg-b"><button type="button" class="cx-btn" data-close>取消</button><button class="cx-btn go">儲存</button></div>
@@ -70,10 +69,10 @@
     var dlg = document.getElementById('vs-dlg');
     if (!dlg) return;
     var fm = dlg.querySelector('form'), err = document.getElementById('vs-err');
-{{ sp.script() }}    function open(v) {      // 新增與修改共用同一個視窗
+    function open(v) {      // 新增與修改共用同一個視窗
         fm.elements.action.value = v.id ? 'edit' : 'add';
         ['id', 'name', 'phone', 'branch', 'note'].forEach(function (k) { if (fm.elements[k]) fm.elements[k].value = v[k] || ''; });
-        setSpecialist(v.specialist);
+        fm.elements.specialist.value = v.specialist || '';
         var on = (v.courses || '').split('、');
         fm.querySelectorAll('[name=courses]').forEach(function (x) { x.checked = on.indexOf(x.value) >= 0; });
         document.getElementById('vs-h').textContent = v.id ? '修改訪客' : '新增訪客';
@@ -81,7 +80,7 @@
         if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
         fm.elements.name.focus();
     }
-    document.getElementById('vs-new').addEventListener('click', function () { open({specialist: {{ my_name|tojson }}, branch: {{ my_branch|tojson }}}); });
+    document.getElementById('vs-new').addEventListener('click', function () { open({branch: {{ my_branch|tojson }}}); });
     document.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { open(JSON.parse(b.dataset.edit)); }); });
     dlg.querySelector('[data-close]').addEventListener('click', function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
     fm.addEventListener('submit', function (e) {

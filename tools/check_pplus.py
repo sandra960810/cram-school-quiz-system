@@ -6,6 +6,7 @@
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -167,6 +168,10 @@ check(f'href="{P}"' in amy.get('/admin/classes/visitors').get_data(as_text=True)
 send(amy, 'delete', id=r['id'])
 check('學員甲' not in page(amy) and rows()[0]['deleted_at'], '刪除後清單不列，資料庫仍留著')
 check(send(amy, 'edit', id=r['id'])[0] == 404, '已刪除的不能再修改')
+
+h = amy.get(P).get_data(as_text=True)
+m = re.search(r'<input[^>]*name="specialist"[^>]*>', h)
+check(m and 'list=' not in m[0] and 'value=' not in m[0] and '<datalist' not in h, '服務專員是空白文字欄位，沒有下拉或建議名單')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print('\n' + ('全部通過' if not fails else f'{len(fails)} 項沒過：' + '、'.join(fails)))
