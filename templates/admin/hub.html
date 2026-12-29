@@ -33,6 +33,7 @@
 .wt li > a { display: grid; grid-template-columns: 96px 150px minmax(0, 1fr) 110px 10px; gap: 16px; align-items: baseline; }
 .wt .nm { font-weight: bold; font-size: 15px; }
 .wt .at { font-size: 13px; color: var(--muted); }
+.wt .at i { font-style: normal; }
 .wt .pl { font-size: 14px; line-height: 1.5; }
 .wt .tg { font-size: 13px; font-weight: bold; color: var(--warn-ink); white-space: nowrap; }
 .wt .tg::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: 2px; }
@@ -58,12 +59,24 @@
 @media (max-width: 1160px) { .wt li > a { grid-template-columns: 150px minmax(0, 1fr) 110px 10px; grid-template-rows: auto 1fr; gap: 2px 16px; } .wt .nm { grid-column: 1; } .wt .at { grid-column: 1; grid-row: 2; }
     .wt .pl { grid-column: 2; grid-row: 1 / 3; } .wt .tg { grid-column: 3; grid-row: 1 / 3; } .wt .arr { grid-column: 4; grid-row: 1 / 3; } }
 @media (max-width: 860px) { .ov.two { grid-template-columns: minmax(0, 1fr); } }
+/* 手機版：一個畫面看完所有資訊（2026-12-29 使用者要求「手機介面整體都要小」）：一筆一行，待辦排兩欄 */
 @media (max-width: 640px) {
-    .ov-hd { justify-content: space-between; margin-bottom: 12px; } .ov-hd h1 { font-size: 22px; } .ov-hd .d { font-size: 14px; }
-    .card { padding: 16px; margin-bottom: 12px; } .card h2 { font-size: 18px; }
-    .me { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; } .me-st { text-align: right; } .me .btn { grid-column: 1 / -1; margin-top: 4px; justify-content: center; }
-    .wt li > a { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; } .wt .nm { grid-column: 1; grid-row: 1; } .wt .tg { grid-column: 2; grid-row: 1; }
-    .wt .at { grid-column: 1 / -1; grid-row: 2; } .wt .pl { grid-column: 1 / -1; grid-row: 3; } .wt .arr { display: none; }
+    .main { padding: 8px 10px 2px; } .mbar { padding-block: calc(4px + env(safe-area-inset-top)) 4px; } .mbar button { width: 40px; height: 40px; }
+    .main .flash { padding: 6px 12px; margin-bottom: 6px; font-size: 13px; }
+    .ov-hd { display: none; }
+    .card { padding: 9px 12px; margin-bottom: 7px; border-radius: 12px; }
+    .card h2 { font-size: 15px; gap: 6px; margin-bottom: 4px; } .card h2 svg { width: 16px; height: 16px; } .card h2 .n { font-size: 12.5px; } .card .more { font-size: 12px; padding: 4px 0 4px 12px; margin-block: -4px; }
+    .ls { margin-bottom: -5px; } .ls .arr { display: none; }
+    .me { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding-block: 8px; } .me h2, .me .more { display: none; }
+    .me-st { grid-column: 1; font-size: 15px; } .me-sub { grid-column: 1; grid-row: 2; font-size: 12.5px; } .me .btn { grid-column: 2; grid-row: 1 / 3; align-self: center; min-height: 40px; padding: 6px 16px; font-size: 14px; }
+    .wt li > a { grid-template: none / auto auto minmax(0, 1fr) auto; gap: 8px; padding-block: 8px; } .wt li:nth-child(n+4) { display: none; }
+    .wt .nm { grid-area: auto; font-size: 14px; } .wt .at { grid-area: auto; font-size: 12.5px; } .wt .at i { display: none; } .wt .tg { grid-area: auto; font-size: 12.5px; }
+    .wt .pl { grid-area: auto; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wt-more { display: none; }
+    .todo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; } .todo li > a { font-size: 13px; gap: 6px; padding-block: 7px; } .todo svg { display: none; }
+    .cls-list li { font-size: 13px; gap: 8px; padding: 6px 0; } .cls-list li:nth-child(n+4) { display: none; } .cls-list .t { width: 78px; font-size: 12.5px; } .cls-list .m, .cls-list .c { font-size: 12.5px; }
+    .cls-list li > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stats > * { display: flex; align-items: baseline; gap: 5px; padding: 0; } .stats > * + * { justify-content: center; } .stats > *:last-child { justify-content: flex-end; } .stats b { font-size: 17px; } .stats span { font-size: 12.5px; }
 }
 </style>{% endblock %}
 {% block body %}
@@ -92,11 +105,11 @@
     <h2>{{ icon('users') }} 等待開通的學生 <span class="n">{{ waiting|length }} 位</span><a class="more" href="{{ url_for('cls.learner_approvals', tab='pending') if cls_open() else url_for('admin.students', tab='pending') }}">查看全部 →</a></h2>
     <ul class="ls wt">{% for it in waiting[:12] %}
         <li><a href="{{ url_for('admin.student_review', sid=it.st.id) }}">
-            <span class="nm">{{ it.st.name }}</span><span class="at">{{ it.st.campus or '未填校區' }}・{{ it.st.applied_at|twtime('%m/%d') if it.st.applied_at else '' }}</span>
+            <span class="nm">{{ it.st.name }}</span><span class="at">{{ it.st.campus or '未填校區' }}<i>{% if it.st.applied_at %}・{{ it.st.applied_at|twtime('%m/%d') }}{% endif %}</i></span>
             {% set pl = it.cards if it.ready else it.courses %}
             <span class="pl" title="{{ pl|join('、') }}">{{ (pl[0] ~ ' 等 ' ~ pl|length ~ ' 項') if pl|length > 2 else pl|join('、') or '未填課程' }}</span>
             <span class="tg {{ 'ok' if it.ready }}"{% if it.agr %} title="{{ it.agr.text }}"{% endif %}>{{ '待簽協議書' if it.agr and it.agr.ok else '可以開通' if it.ready else '協議書待核對' if it.agr else '查無方案' }}</span><span class="arr">›</span></a></li>{% endfor %}</ul>
-    {% if waiting|length > 12 %}<p class="note" style="margin:10px 0 0">另有 {{ waiting|length - 12 }} 位</p>{% endif %}
+    {% if waiting|length > 12 %}<p class="note wt-more" style="margin:10px 0 0">另有 {{ waiting|length - 12 }} 位</p>{% endif %}
 </section>
 {% endif %}
 <div class="ov {{ 'two' if classes_today or (live and not teacher) }}">
