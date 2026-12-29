@@ -104,9 +104,11 @@ def filled(aid):
 print('學號由專員自己填')
 with app.app_context(), classes.Tx() as c:
     check(sn.next_seq(c, '11512') == 39, '提示 115 年 12 月目前編到 038（LINE 記事本）')
-h = add(amy, 'd21311512041 ', '中壢', '測試甲', course='kor', hours='189小時', pay_m=['momo', '現金', '現金'], pay_a=['36,100', '313', ''], specialist='amy')
+h = add(amy, 'd21311512041 ', '中壢', '測試甲', hours='189小時', pay_m=['momo', '現金', '現金'], pay_a=['36,100', '313', ''], specialist='amy')
 check(last()['no'] == 'D21311512041' and last()['seq'] == 41, f"照專員填的學號登記，小寫、空白自動整理：{last()['no']}")
-check('D21311512041 測試甲 kor 189小時 momo 36100 現金313' in h, '複製的那一行格式照使用者的例子')
+check('D21311512041 測試甲 189小時 momo 36100 現金313' in h and 'name="course"' not in h, '複製的那一行格式照使用者的例子；沒有「方案簡稱」欄位，沒選班別時省略')
+with classes.Tx() as c:
+    c.execute("UPDATE student_numbers SET course='kor' WHERE no='D21311512041'")      # 以前填過的方案簡稱
 check('id="sn-no"' in h and 'name="seq"' not in h and '"11512": 41' in h, '頁面是自己填學號，並提示目前編到第幾號')
 for no, cp in (('A21311512042', '台北'), ('C21311512043', '桃園'), ('E21311512044', '新竹'), ('G21311512045', '南崁')):
     add(amy, no, cp, '測試' + cp)
@@ -208,10 +210,10 @@ check((v[gs[0] + '第1期學費'], v[gs[1] + '第1期學費'], v[gs[1] + '堂數
 
 print('修改與作廢')
 r1 = rows()[0]
-ed = lambda r, **kw: amy.post(P, data=dict(dict(csrf='tok', action='edit', id=r['id'], no=r['no'], branch=r['branch'], name=r['name'], day=r['day'], course=r['course'], phone='0912345678'), **kw), follow_redirects=True).get_data(as_text=True)
+ed = lambda r, **kw: amy.post(P, data=dict(dict(csrf='tok', action='edit', id=r['id'], no=r['no'], branch=r['branch'], name=r['name'], day=r['day'], phone='0912345678'), **kw), follow_redirects=True).get_data(as_text=True)
 check('測試甲' in amy.get(f"{P}?edit={r1['id']}").get_data(as_text=True), '修改頁帶出原本內容')
 ed(r1, name='測試乙', branch=BR['桃園'], no='C21311512041', phone='0900111222')
-check((rows()[0]['name'], rows()[0]['no']) == ('測試乙', 'C21311512041'), '可以改學號與校區')
+check((rows()[0]['name'], rows()[0]['no'], rows()[0]['course']) == ('測試乙', 'C21311512041', 'kor'), '可以改學號與校區，以前填的方案簡稱保留')
 check('value="0900111222"' in amy.get(f"{P}?edit={r1['id']}").get_data(as_text=True), '另外填的資料修改時帶得出來')
 check('已使用' in ed(rows()[0], no='C21311512043') and rows()[0]['no'] == 'C21311512041', '改成別人的學號擋下')
 r2 = next(r for r in rows() if r['agr_id'] == aid)

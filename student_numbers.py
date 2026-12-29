@@ -287,7 +287,7 @@ def _form(full=True):
     fm = request.form
     d = cls.pdate(fm.get('day'))
     v = dict(no=re.sub(r'\s', '', unicodedata.normalize('NFKC', fm.get('no', ''))).upper()[:20], branch=_text('branch', 40), name=_text('name', 50),
-             day=d.isoformat() if d else '', course=_text('course', 60), hours=_text('hours', 30), specialist=_text('specialist', 50), note=_text('note', 100))
+             day=d.isoformat() if d else '', hours=_text('hours', 30), specialist=_text('specialist', 50), note=_text('note', 100))
     pays, err = [], ''
     for m, a in zip(fm.getlist('pay_m'), fm.getlist('pay_a')):
         a = re.sub(r'[,\s元$]', '', a)
@@ -327,7 +327,7 @@ def _form(full=True):
         err = f"學號開頭與校區不符，{v['branch']}為 {LETTERS[cls.campus_of(v['branch'])]}"
     elif m.group(1) != ym_of(d):
         err = f"學號的年月（{int(m.group(1)[:3])} 年 {int(m.group(1)[3:])} 月）與日期不同"
-    if x.get('plan') and not v['course']:      # LINE 那一行沒有另外寫簡稱時用班別名稱
+    if x.get('plan'):      # LINE 那一行的方案用班別名稱（方案簡稱 2026-12-29 使用者要求拿掉）
         p = q1('SELECT name FROM plans WHERE id=?', (x['plan']['plan_id'],))
         v['course'] = p['name'][:60] if p else ''
     return v, {k: y for k, y in x.items() if y}, err
@@ -366,6 +366,8 @@ def _edit(r, v, x):
         return '此學號已建立協議書，無法變更校區'
     ym, n = _split(v['no'])
     row = dict(v, ym=ym, seq=n)
+    if r['course'] and (info_of(r).get('plan') or {}).get('plan_id') == (x.get('plan') or {}).get('plan_id'):      # 班別沒有換，保留以前填的方案簡稱
+        row.pop('course', None)
     if not a:      # 已建立協議書的，其他資料在協議書上修改
         row['info'] = agr.pack(x) if x else ''
     with Tx() as c:
