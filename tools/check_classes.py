@@ -1406,7 +1406,7 @@ check(not q1('SELECT 1 FROM cloud_views WHERE video_id=?', (v1['id'],)) and '堂
 with classes.Tx() as c:
     c.execute('UPDATE cards SET pool=pool+2 WHERE id=?', (card['id'],))
 check(stu.post(f"/classes/{st_id}/cloud/{v1['id']}", data=dict()).status_code == 400, '沒有 csrf 的送出被擋')
-check('的方案堂數（剩餘' in body(stu.get(f"/classes/{st_id}/cloud/{v1['id']}")), '扣堂前的提示寫明會扣哪一個方案、剩幾堂')
+check('的方案堂數（方案剩餘' in body(stu.get(f"/classes/{st_id}/cloud/{v1['id']}")), '扣堂前的提示寫明會扣哪一個方案、剩幾堂')
 r = stu.post(f"/classes/{st_id}/cloud/{v1['id']}", data=dict(csrf=tok, t='240'))
 check(r.status_code == 302 and 't=240' in r.headers.get('Location', ''), '試看後確定扣堂：回到同一頁從 4 分鐘接著播')
 r = stu.get(r.headers['Location'])
@@ -2422,6 +2422,61 @@ with classes.Tx() as c:
 check(classes.cloud_source(_ql, _cv(_vid3))['kind'] == 'none', '兩邊都沒有堂數時寫明不能扣')
 with classes.Tx() as c:
     c.execute('UPDATE plans SET can_cloud=? WHERE id=?', (_was_cc, _p))
+print('日韓文扣堂先扣同級、再扣最接近的較高級數（2026-12-29）')
+_k1, _k2, _k3, _k4 = (sid[x] for x in ('韓文初級班(1級)', '韓文初級班(2級)', '韓文中級班(3級)', '韓文中級班(4級)'))
+def _kcard(c, lid_, name, quotas, days):
+    """直接放一張方案卡（級數→堂數），結束日是 days 天後。"""
+    k = c.execute('INSERT INTO cards (learner_id, plan_name, start_date, end_date, active, created_at) VALUES (?,?,?,?,1,?)',
+                  (lid_, name, (T - timedelta(days=60)).isoformat(), (T + timedelta(days=days)).isoformat(), classes.now_str())).lastrowid
+    for x, n in quotas.items():
+        c.execute('INSERT INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,?,0)', (k, x, n))
+    return k
+def _klearner(c, name):
+    return c.execute("INSERT INTO learners (name, branch, status, created_at) VALUES (?, '台北站前校', 'active', ?)", (name, classes.now_str())).lastrowid
+_kused = lambda k: {r['subject_id']: r['used'] for r in q('SELECT subject_id, used FROM card_subjects WHERE card_id=?', (k,))}
+_c1 = mk_course('級數順序測試', '韓文初級班(1級)', T.weekday(), 1)
+with classes.Tx() as c:      # 一張方案含 1～3 級
+    _ka = _klearner(c, '級數順序甲')
+    _kc = _kcard(c, _ka, 'KOR1-3級', {_k1: 1, _k2: 1, _k3: 1}, 100)
+    classes.enroll(c, _ka, _c1, '線上', 'staff', by='測試')
+    _got = [classes.check_in(c, _ka, classes.course(_c1), T - timedelta(days=7 * i), '線上') for i in range(4)]
+check([x[0] for x in _got] == [True] * 3 + [False] and _kused(_kc) == {_k1: 1, _k2: 1, _k3: 1}, '一張方案含 1～3 級：上 1 級的課依序扣 1、2、3 級，全部用完才擋下')
+_lg = [r['text'] for r in q("SELECT text FROM logs WHERE learner_id=? AND kind='扣堂' ORDER BY id", (_ka,))]
+check('級)的堂數' not in _lg[0] and '扣韓文初級班(2級)的堂數' in _lg[1] and '扣韓文中級班(3級)的堂數' in _lg[2], '學員紀錄寫出扣的是哪一級')
+with classes.Tx() as c:
+    classes.cancel_check_in(c, q1('SELECT id FROM attendance WHERE learner_id=? AND subject_id=?', (_ka, _k2))['id'])
+check(_kused(_kc)[_k2] == 0, '取消報到補回當初扣的那一級')
+check('扣韓文初級班(2級)的堂數' in body(amy.get(f'/admin/classes/roll/{_c1}?day={(T + timedelta(days=7)).isoformat()}')), '點名單報到前就標出會扣哪一級')
+check(classes.charge_hint(_ka, _k1, T, 1) == ('扣韓文初級班(2級)的堂數', True), '選課與雲端補課的提示用同一套順序')
+with classes.Tx() as c:      # 分開買三張，較高級數先到期
+    _kb = _klearner(c, '級數順序乙')
+    _b3, _b2, _b1 = (_kcard(c, _kb, f'韓文 {n} 級方案', {x: 1}, d) for n, x, d in ((3, _k3, 10), (2, _k2, 50), (1, _k1, 90)))
+    _seq = []
+    for _i in range(4):
+        _cid, _inf = classes.usable_card(c, _kb, _k1, T, 1)
+        _seq.append(_cid or _inf)
+        if _cid:
+            classes.charge(c, _cid, classes.charge_subject(c, _cid, _k1, 1), 1)
+    check(_seq == [_b1, _b2, _b3, '堂數不足'], '分開買的方案：不管哪張先到期，都先扣 1 級，再 2 級、3 級')
+    _kd = _klearner(c, '級數順序丙')
+    _d2 = _kcard(c, _kd, '韓文 2 級方案', {_k2: 5}, 50)
+    check(classes.usable_card(c, _kd, _k3, T, 1)[0] is None and classes.usable_card(c, _kd, _k1, T, 1) == (_d2, False), '2 級方案可以上 1 級的課，不能上 3 級')
+    # 雲端課：先扣雲端額度（照級數），再扣扣堂制（照級數）
+    _ke = _klearner(c, '級數順序丁')
+    _e3, _e2 = _kcard(c, _ke, '韓文 3 級方案', {_k3: 10}, 10), _kcard(c, _ke, '韓文 1、2 級方案', {_k1: 2, _k2: 10}, 90)
+    c.execute('UPDATE cards SET gift_cloud=2 WHERE id IN (?,?)', (_e3, _e2))
+    _kv = [c.execute("INSERT INTO cloud_videos (subject_id, ep, title, url, active, created_at) VALUES (?,?,?,?,1,?)", (_k1, 900 + i, f'級數影片{i}', 'https://example.com/k', classes.now_str())).lastrowid for i in range(4)]
+_ks = []
+for _v in _kv:
+    _x = classes.cloud_source(_ke, _cv(_v))
+    _ks.append((_x['kind'], _x['plan'], _x['level']))
+    _ok, _msg = classes.cloud_watch(_ke, _cv(_v))
+check(_ks == [('cloud', '韓文 1、2 級方案', ''), ('cloud', '韓文 3 級方案', ''), ('plan', '韓文 1、2 級方案', ''), ('plan', '韓文 1、2 級方案', '扣韓文初級班(2級)的堂數')],
+      '雲端課：先扣雲端額度、再扣扣堂制，兩邊都照級數由近到遠')
+check('扣韓文初級班(2級)的堂數' in _msg and _kused(_e2) == {_k1: 2, _k2: 2} and _kused(_e3) == {_k3: 0}, '雲端課扣完的訊息寫出扣的是哪一級')
+with classes.Tx() as c:
+    c.execute('UPDATE cloud_videos SET active=0 WHERE id IN (%s)' % ','.join(map(str, _kv)))
+    c.execute('UPDATE courses SET active=0 WHERE id=?', (_c1,))
 print('學員審核開通（2026-12-17）')
 with app.app_context():
     _St = site.Student
