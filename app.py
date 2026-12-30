@@ -510,10 +510,10 @@ def clean_sentence(sentence):
 
 def learn_pct(done, total):
     """學習進度的百分比：已熟（LearningProgress.status == 'familiar'）÷ 總字數，和單字庫的「已熟」同一套算法。
-    無條件捨去，全部熟了才是 100%；有熟的字但不到 1% 顯示 <1%。"""
+    無條件捨去，全部熟了才是 100%；有熟的字但不到 1% 顯示 1%（2026-12-30 使用者要求「小於不要顯示」）。"""
     if not done or not total:
         return '0%'
-    return f'{done * 100 // total}%' if done * 100 >= total else '<1%'
+    return f'{max(1, done * 100 // total)}%'
 
 
 def say_text(w):
