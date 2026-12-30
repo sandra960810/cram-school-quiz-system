@@ -62,9 +62,11 @@
    三個數字不放各方案加總的堂數（2026-12-21 使用者要求各方案分開顯示）。 #}
 {% macro me_head(l, stats) -%}
 <header class="me-top">
-    <span class="me-av" aria-hidden="true">{{ icon('user') }}</span>
-    <div class="me-who"><b>{{ student.display_name }}</b><small>{{ [l.student_no, l.branch]|select|join('・') }}</small></div>
-    <a class="me-pill" href="{{ url_for('cls.my_info', student_id=student.id, pane='me') }}">基本資料</a>
+    {# 右邊原本的「基本資料」按鈕同一天使用者要求刪掉，點頭像與姓名進去（漢堡選單也有） #}
+    <a class="me-link" href="{{ url_for('cls.my_info', student_id=student.id, pane='me') }}" aria-label="基本資料">
+        <span class="me-av" aria-hidden="true">{{ icon('user') }}</span>
+        <span class="me-who"><b>{{ student.display_name }}</b><small>{{ [l.student_no, l.branch]|select|join('・') }}</small></span>
+    </a>
 </header>
 <nav class="me-num" aria-label="上課概況">{% for pid, label, n in stats %}<a href="{{ url_for('cls.my_info', student_id=student.id, pane=pid) }}" data-ripple="off"><b>{{ n }}</b><span>{{ label }}{{ icon('chevron') }}</span></a>{% endfor %}</nav>
 {%- endmacro %}

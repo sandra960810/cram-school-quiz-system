@@ -15,7 +15,7 @@
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
     {% include '_app_nav.html' %}
-    {{ sa.appbar('錄影課', student.display_name) }}
+    {% if grp %}{{ sa.appbar(grp, back=url_for('cls.cloud_home', student_id=student.id)) }}{% else %}{{ sa.appbar('錄影課', student.display_name) }}{% endif %}
     {# 只留雲端剩餘堂數一行小字（2026-12-30 使用者要求「留剩餘堂數就好 然後要字小一點」） #}
     {% if l and eligible and cloud_left is not none %}<p class="sa-left">雲端剩餘堂數 <b>{{ cloud_left }}</b></p>{% endif %}
     {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ msg }}</div>{% endfor %}{% endwith %}
@@ -27,13 +27,16 @@
     {% elif not groups %}
     <div class="cx-empty">{{ icon('monitor') }}<br>您方案的科目目前沒有錄影課影片，上架後會顯示於此。</div>
     {% else %}
-    {% if deduct and not demo %}<div class="cs-note">每個單元前 4 分鐘<b>免費試看</b>，繼續觀看<b>先扣雲端課額度，用完再扣方案堂數</b>（日文、韓文 2 堂，其他科目 1 堂，不限堂數的科目不扣），<b>{{ hours }} 小時內</b>可重複觀看，逾時重看會再扣堂。</div>{% endif %}
+    {% if grp and deduct and not demo %}<div class="cs-note">每個單元前 4 分鐘<b>免費試看</b>，繼續觀看<b>先扣雲端課額度，用完再扣方案堂數</b>（日文、韓文 2 堂，其他科目 1 堂，不限堂數的科目不扣），<b>{{ hours }} 小時內</b>可重複觀看，逾時重看會再扣堂。</div>{% endif %}
     <div class="cl-search"><input aria-label="搜尋課程、老師或單元，例如：1000句會話" type="search" id="cl-q" placeholder="搜尋課程、老師或單元，例如：1000句會話" autocomplete="off"><span class="cx-muted" id="cl-count"></span></div>
-    {% if groups|length > 1 %}<nav class="cs-nav cx-pills">{% for g in groups %}<a class="cx-pill {{ 'on' if loop.first }}" href="#g{{ loop.index }}">{{ g.cat }}<span class="n">{{ g['items']|length }}</span></a>{% endfor %}</nav>{% endif %}
+    {# 先選語言字卡，點進去才列課程（2026-12-30 使用者要求「改成字卡 課程不要直接展開 點進字卡才看得到」）；字卡頁搜尋時才列出符合的課程 #}
+    {% if not grp %}<nav class="cl-langs" aria-label="語言">{% for g in groups %}
+        <a href="{{ url_for('cls.cloud_home', student_id=student.id, grp=g.cat) }}"><i aria-hidden="true">{% if '英' in g.cat %}<span>A</span>{% elif '日' in g.cat %}<span lang="ja">あ</span>{% elif '韓' in g.cat %}<span lang="ko">가</span>{% else %}{{ icon('monitor') }}{% endif %}</i><b>{{ g.cat }}</b><small>{{ g['items']|length }} 門課程</small></a>{% endfor %}
+    </nav>{% endif %}
     <div class="cs-cloud cc-wrap">
     {% for g in groups %}
-    <section class="cc-sec" id="g{{ loop.index }}">
-        <h2 class="cc-h">{{ g.cat }} <small>{{ g['items']|length }} 門</small></h2>
+    <section class="cc-sec"{% if not grp %} hidden{% endif %}>
+        {% if not grp %}<h2 class="cc-h">{{ g.cat }}</h2>{% endif %}
         <div class="cc-grid">{% for x in g['items'] %}
             <a class="cc-card" data-q="{{ x.q }}" href="{{ url_for('cls.cloud_series_page', student_id=student.id, series_id=x.id) }}">
                 <div class="cc-cover">{% if x.cover %}<span class="bg" style="background-image:url('{{ url_for('cls.cloud_cover', student_id=student.id, series_id=x.id) }}')"></span><img src="{{ url_for('cls.cloud_cover', student_id=student.id, series_id=x.id) }}" alt="{{ x.title }}" loading="lazy">
@@ -56,17 +59,19 @@
 (function () {
     var box = document.getElementById('cl-q'); if (!box) return;
     var items = [].slice.call(document.querySelectorAll('.cs-cloud .cc-card[data-q]')), secs = [].slice.call(document.querySelectorAll('.cs-cloud section'));
-    var cnt = document.getElementById('cl-count'), none = document.getElementById('cl-none');
+    var cnt = document.getElementById('cl-count'), none = document.getElementById('cl-none'), langs = document.querySelector('.cl-langs');
     box.addEventListener('input', function () {
         var ws = box.value.toLowerCase().replace(/\s+/g, ' ').trim().split(' ').filter(Boolean), n = 0;
         items.forEach(function (li) {
             var t = li.dataset.q.replace(/\s+/g, ''), ok = ws.every(function (w) { return t.indexOf(w) >= 0; });
             li.hidden = !ok; if (ok) n++;
         });
-        secs.forEach(function (s) { s.hidden = !s.querySelector('.cc-card[data-q]:not([hidden])'); });
+        if (langs) langs.hidden = ws.length > 0;
+        secs.forEach(function (s) { s.hidden = (langs && !ws.length) || !s.querySelector('.cc-card[data-q]:not([hidden])'); });
         cnt.textContent = ws.length ? '符合 ' + n + ' 門' : '';
         none.hidden = n > 0;
     });
+    if (box.value) box.dispatchEvent(new Event('input'));      // 按返回時瀏覽器會留著關鍵字
 })();
 </script>
 </body>
