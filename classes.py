@@ -2927,13 +2927,15 @@ def _card_for_record(cards, subject_id, day):
     return ok[0] if ok else None
 
 
-def stop_records(lid):
+def stop_records(lid, rows=None):
     """學員的停課影響紀錄（後台學員頁），依方案分組。回 [dict(card, rows, skipped, pending, due)]，card 為 None＝找不到對應方案。
     rows＝列入紀錄的（當月這門課出席 STOP_MIN_MONTHLY 次以上），skipped＝出席未滿、不列入的（收在「未列入」）。
     due＝方案結束日在 STOP_DUE_DAYS 天內（或已在補課期間）且還有待處理的紀錄，該請工作人員判斷延期多久。
     suggest_n＝算時間的方案在延長期間可上幾堂。suggest＝建議延長幾天（待處理的每一週補 STOP_WEEK_DAYS 天，已延期過的那一週不重複算），
-    suggest_end／suggest_until＝照建議延長後的結束日與補課期限。"""
-    rows = owed_sessions(lid)
+    suggest_end／suggest_until＝照建議延長後的結束日與補課期限。
+    rows＝已經算好的這位學員的 owed_sessions（列總表時一次算完再分給每位，不要逐位重算）。"""
+    if rows is None:
+        rows = owed_sessions(lid)
     if not rows:
         return []
     cards = cards_of(lid, include_inactive=True)
@@ -2979,13 +2981,18 @@ def stop_records(lid):
 
 def stop_due_list(branch_check=None):
     """所有學員裡，方案快到期（STOP_DUE_DAYS 天內）還有停課影響紀錄待處理的：後台首頁待辦、停課影響紀錄頁。"""
-    lids = sorted({r['learner_id'] for r in owed_sessions() if r['status'] == 'owed' and not r['future']})
+    by_lid = {}
+    for r in owed_sessions():       # 全部學員只算一次：逐位重算時這一頁與後台首頁要等十幾秒
+        by_lid.setdefault(r['learner_id'], []).append(r)
     out = []
-    for lid in lids:
+    for lid in sorted(by_lid):
+        # 只有當月出席滿次數（counted）、還沒處理、已經停過課的才可能列入，其他學員不用往下算
+        if not any(r['counted'] and r['status'] == 'owed' and not r['future'] for r in by_lid[lid]):
+            continue
         l = learner(lid)
         if not l or l['status'] == 'demo' or (branch_check and not branch_check(l)):
             continue
-        for g in stop_records(lid):
+        for g in stop_records(lid, by_lid[lid]):
             if g['pending']:
                 out.append(dict(l=l, card=g['card'], pending=len(g['pending']), days_left=g['days_left'], due=g['due'],
                                 suggest=g['suggest'], suggest_n=g['suggest_n'], suggest_end=g['suggest_end'], suggest_until=g['suggest_until']))
