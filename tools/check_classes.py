@@ -3710,6 +3710,15 @@ _hq = {r['name']: r['quota'] for r in q('SELECT s.name, cs.quota FROM card_subje
 check(_h1['branch'] == '新竹站前校' and [k['end_date'] for k in _hk] == [None, '2099-12-31'] and 'GEPT' in _h1['note']
       and _hq == {'Conversation': None, 'Biz': None, 'N4日文進階班進階一': 25, 'N4日文進階班進階二': 0}, '新竹校：終身課程沒有結束日，課程名稱對到網站的科目')
 check(boss.get(f"/admin/classes/learner/{_h1['id']}").status_code == 200, '沒有結束日的學員頁打得開')
+_ty = _os_('G21300007', '0900111007', ('雲端課-韓文', [_oc_('韓文', 5, 75)]), ('日文密集班', [_oc_('N3日文中級班', 3, 50), _oc_('IELTS一對一20分鐘', 3, 6), _oc_('韓文', 0, 30)]), branch='南崁校', note='可上課分校')
+with classes.Tx() as c:
+    iold.Importer(classes, c).run([_ty])
+_t1 = q1("SELECT * FROM learners WHERE student_no='G21300007'")
+_tk = q('SELECT * FROM cards WHERE learner_id=? ORDER BY id', (_t1['id'],))
+_tq = {r['name']: r['quota'] for r in q('SELECT s.name, cs.quota FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id WHERE cs.card_id=?', (_tk[1]['id'],))}
+check(_t1['branch'] == '桃園南崁校' and _t1['note'] == '可上課分校' and _tk[0]['gift_cloud'] == 70 and not q('SELECT 1 FROM card_subjects WHERE card_id=?', (_tk[0]['id'],)), '南崁校；雲端課套裝搬成只能看雲端課程的堂數')
+check(_tq['N3讀解聽解導入'] == 47 and _tq['雅思口說線上一對一'] == 3 and _tq['韓文初級班(1級)'] == 30 and _tq['韓文高級班(6級)'] == 0, '桃園的課程名稱對到網站的科目')
+check(boss.get(f"/admin/classes/learner/{_t1['id']}").status_code == 200, '只有雲端堂數的方案，學員頁打得開')
 _nh = q1("SELECT * FROM learners WHERE student_no='B21300001'")
 with app.app_context():
     classes.set_staff_open(True)
