@@ -1534,6 +1534,9 @@ def record(aid, force=False, early=False):
                 log(c, lid, '協議書', f"學員已有方案「{p['name']}」，協議書未重複加入", by=by)
             else:
                 ids, warn = ap.add(c, lid, p['id'], t, by)
+                if (ai_checked(a['body'], data_of(a).get('v', {})) is not None or a['ai_opt']) and 'toeic' not in ai_want(a):
+                    # 協議書上特別取消多益的，不要因為方案含多益又自動開通（classes.ai_auto_sweep）
+                    c.executemany(f'UPDATE cards SET ai_auto=0, ai_end={cls.CARD_SHOWN} WHERE id=?', [(x,) for x in ids])
                 c.execute("UPDATE learners SET class_note=? WHERE id=? AND COALESCE(class_note,'')=''", (p['name'], lid))
         c.execute('UPDATE agreements SET plan_id=?, plan_rec=? WHERE id=?',
                   (p['id'], json.dumps(dict(lid=lid, plan=p['id'], cards=ids, terms=t, dup=dup, warn=warn, at=now_str(), **(dict(early=1) if early or rec.get('early') and rec['lid'] == lid else {}),

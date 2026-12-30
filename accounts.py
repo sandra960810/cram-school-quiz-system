@@ -1038,8 +1038,7 @@ def _exam_sections(student, form_access=None):
             continue
         entry = access.get(e["key"]) if isinstance(access.get(e["key"]), dict) else {}
         if e["key"] in preset:
-            entry = {"on": True, "features": [f for _k, _n, fs, _d in OPTIONS[e["key"]] for f in fs],
-                     "levels": list(e.get("levels") or []), "open_from": today}
+            entry = {**default_entry(e["key"]), "open_from": today}
             if e["key"] in bought:
                 entry.update(open_from=exams.open_from_for(e["key"], bought[e["key"]]['start']),
                              course_start=bought[e["key"]]['start'] or '', course_end=bought[e["key"]]['end'] or '')
@@ -1049,7 +1048,7 @@ def _exam_sections(student, form_access=None):
         levels = [dict(n=n, label=LEVEL_LABELS[e["key"]](n), checked=n in (entry.get("levels") or []))
                   for n in (e.get("levels") or [])]
         sections.append(dict(exam=e, on=bool(entry.get("on")), wanted=e["key"] in wanted, options=options,
-                             levels=levels, mock=_mock_rows(e, entry, e["key"] in preset),
+                             levels=levels, mock=_mock_rows(e, entry, e["key"] in preset and "mock_open" not in entry),
                              mock_hint=MOCK_HINT.get(e["key"], ''),
                              open_from=entry.get("open_from", ''),
                              course_start=entry.get("course_start", ''), course_end=entry.get("course_end", ''),
@@ -1057,9 +1056,21 @@ def _exam_sections(student, form_access=None):
     return sections
 
 
+# 有多益方案的學員預設開通：單字庫＋模考每個 Part 前 10 回，不含背單字神器（2026-12-30 使用者要求
+# 「有多益的學員自動開單字庫 模考開10回 沒有背單字神器」）。工作人員要多開時自己勾
+TOEIC_ROUNDS = 10
+
+
+def _toeic_default():
+    exam = next(x for x in _['exams'].EXAMS if x['key'] == 'toeic')
+    return {"features": ['learn', 'mock'], "levels": [], "mock_open": [t for _l, _f, _lv, ids in _mock_tests(exam) for t in ids[:TOEIC_ROUNDS]]}
+
+
 def default_entry(key, levels=None):
-    """某個考試預設的開通內容：全部功能；levels 有給就只開那些等級（韓檢模考依級數：1～2 級 TOPIK I、3 級以上 TOPIK II）。"""
+    """某個考試預設的開通內容：全部功能（多益見 _toeic_default）；levels 有給就只開那些等級（韓檢模考依級數：1～2 級 TOPIK I、3 級以上 TOPIK II）。"""
     exams = _['exams']
+    if key == 'toeic':
+        return {"on": True, **_toeic_default()}
     e = next((x for x in exams.EXAMS if x['key'] == key), None)
     if not e or key not in OPTIONS:
         return None
@@ -1131,8 +1142,7 @@ def _prefill_from_purchases(student, access):
         e = next((x for x in exams.EXAMS if x['key'] == k), None)
         if not e:
             continue
-        access[k] = {"on": True, "features": [f for _k, _n, fs, _d in OPTIONS[k] for f in fs],
-                     "levels": list(e.get("levels") or []), "open_from": exams.open_from_for(k, p['start']),
+        access[k] = {**default_entry(k), "open_from": exams.open_from_for(k, p['start']),
                      "course_start": p['start'] or '', "course_end": p['end'] or ''}
     return access
 

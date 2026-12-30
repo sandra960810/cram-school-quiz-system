@@ -884,7 +884,8 @@ check(sign(kd, '已開通', '0933000004', 'ai4@example.com'), '已開通的學�
 with app.app_context():
     sd = Student.query.filter_by(email='ai4@example.com').first()
     acc = json.loads(sd.access)
-    check(acc['toeic'] == old and acc['topik']['on'] and sd.check_state == 'todo', f'已開通的只加不減：多益期限不縮短，加開韓檢，重新列入待檢查 {acc["toeic"]}')
+    # 新買的多益方案補到 10 回（classes.ai_auto_sweep），其他照舊
+    check({**acc['toeic'], 'mock_open': 0} == {**old, 'mock_open': 0} and len(acc['toeic']['mock_open']) == 70 and acc['topik']['on'] and sd.check_state == 'todo', f'已開通的只加不減：多益期限不縮短，加開韓檢，重新列入待檢查 {acc["toeic"]}')
 ke = make('不開通', '0933000005', 'ai5@example.com')
 check(sign(ke, '不開通', '0933000005', 'ai5@example.com'), '沒勾 AI學習系統的協議書簽署')
 with app.app_context():

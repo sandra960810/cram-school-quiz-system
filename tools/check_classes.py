@@ -611,7 +611,7 @@ print('和 AI學習系統合成一套：購課自動送出開通申請')
 Student, db = site.Student, site.db
 with app.app_context():
     st = Student.query.filter(db.func.lower(Student.email) == 'cls-test@example.com').first()
-    check(st is not None and st.status == 'pending' and st.password_hash is None, '加方案後自動建立 AI學習系統開通申請（待校區設定）')
+    check(st is not None and st.status == 'active' and st.password_hash is None, '加多益方案後自動建立帳號並開通，不用等校區設定')
     check(st is not None and set(json.loads(st.courses)) == {'toeic'}, '依購課帶入報名課程（英文科目→多益全方位）')
     st_id = st.id
 check(q1('SELECT student_id FROM learners WHERE id=?', (lid,))['student_id'] == st_id, '學員記下 AI學習系統帳號')
@@ -620,7 +620,7 @@ html = body(r)
 check(r.status_code == 200 and '選課系統開通' in html and '測試方案' in html and 'AI學習系統開通細項' in html, '開通審核頁以選課系統為主、列出方案，AI學習系統為細項')
 end_card = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
 check(end_card in html, '開通項目預先帶入方案的結束日')
-check('購課尚未開通' in body(amy.get(f'/admin/classes/learner/{lid}')), '學員頁提醒購課尚未開通')
+check('>已自動開通</span></a>' in body(amy.get(f'/admin/classes/learner/{lid}')), '學員頁顯示已自動開通')
 # 學生用同一個信箱註冊 → 接手這一筆（電話要和櫃台登記一致）
 reg = app.test_client()
 reg.get('/register')
@@ -3828,6 +3828,119 @@ with classes.Tx() as c:
     c.execute('UPDATE cards SET active=0 WHERE id=?', (_dc,))
 _del(amy); _del(amy, 'card_restore')
 check(_row()['active'] == 0 and _row()['deleted_at'] is None, '刪除前是停用的，復原後仍是停用')
+
+print('多益方案自動開通 AI學習系統（2026-12-30）')
+_FEATS = ['learn', 'mock']
+_pl = {n: q1('SELECT id FROM plans WHERE name=?', (n,))['id'] for n in ('TE全方位96堂', 'IELTS 3M保證班', 'KOR1+2級', 'TE全方位192+KOR1-2')}
+
+
+def _buy(n, plan, start=T, phone='0955000111', mail=True, client=boss):
+    """櫃台新增學員並選班別，回學員編號。"""
+    client.post('/admin/classes/learner/new', data=dict(csrf='tok-boss', name=f'自動開通{n}', student_no=f'AO{n}', email=f'auto{n}@example.com' if mail else '',
+                                                        phone=phone, branch='新竹站前校', status='active', plan_id=str(_pl[plan]), start=start.isoformat()))
+    return q1('SELECT id FROM learners WHERE name=?', (f'自動開通{n}',))['id']
+
+
+def _state(x):
+    """(帳號狀態, 開通內容, 檢查狀態, 備註)"""
+    sid = q1('SELECT student_id FROM learners WHERE id=?', (x,))['student_id']
+    if not sid:
+        return None
+    with app.app_context():
+        s = site.db.session.get(site.Student, sid)
+        return s.status, json.loads(s.access or '{}'), s.check_state, s.staff_note or ''
+
+
+def _set(x, **kw):
+    with app.app_context():
+        s = site.db.session.get(site.Student, q1('SELECT student_id FROM learners WHERE id=?', (x,))['student_id'])
+        for k, v in kw.items():
+            setattr(s, k, v)
+        site.db.session.commit()
+
+
+def _end(x):
+    return q1('SELECT * FROM cards WHERE learner_id=? ORDER BY id DESC', (x,))
+
+
+def _extend(x, days):
+    """在「編輯方案」改結束日。"""
+    k = _end(x)
+    e = (date.fromisoformat(k['end_date']) + timedelta(days=days)).isoformat()
+    r = boss.post(f"/admin/classes/learner/{x}/card/{k['id']}", data=dict(csrf='tok-boss', plan_name=k['plan_name'], start=k['start_date'], end=e, active='1', reason='測試延長'))
+    check(r.status_code == 302 and _end(x)['end_date'] == e, f'方案結束日改了 {days} 天')
+    return e
+
+
+_a1 = _buy(1, 'TE全方位96堂')
+_s, _x, _k, _note = _state(_a1)
+_t = _x['toeic']
+check(_s == 'active' and set(_x) == {'toeic'} and _t['features'] == _FEATS, '買多益方案：自動開通單字庫與模擬考，沒有背單字神器')
+check(len(_t['mock_open']) == 70 and all(f'P{p}-{r}' in _t['mock_open'] for p in range(1, 8) for r in range(1, 11)), '模考每個 Part 開第 1～10 回')
+check(_t['course_start'] == T.isoformat() and _t['course_end'] == _end(_a1)['end_date'] and _k == 'todo', '使用期間照方案，列入管理者待檢查')
+_h = body(boss.get(f'/admin/classes/learner/{_a1}'))
+check('>已自動開通</span></a>' in _h and '已自動開通：多益（單字庫、模考 10 回）' in _h and '待校區設定開通' not in _h, '學員頁標「已自動開通」，異動紀錄寫開了什麼')
+_sid = q1('SELECT student_id FROM learners WHERE id=?', (_a1,))['student_id']
+_h = body(boss.get(f'/admin/students/{_sid}'))
+check('name="toeic__opt__vocab_quiz" value="1" >' in _h and 'name="toeic__opt__learn" value="1" checked' in _h, '工作人員在編輯介面看得到開了哪些，可以再調整')
+_e = _extend(_a1, 30)
+check(_state(_a1)[1]['toeic']['course_end'] == _e and '多益使用期限隨方案調整' in body(boss.get(f'/admin/classes/learner/{_a1}')), '方案延長時使用期限一起延長，並記異動紀錄')
+with classes.Tx() as c:
+    classes.shift_card_end(c, _end(_a1)['id'], 7)
+with app.app_context():
+    classes.ai_auto_sweep()
+check(_state(_a1)[1]['toeic']['course_end'] == _end(_a1)['end_date'] > _e, '請假、停課延長（不經過編輯方案）也跟著延長')
+_set(_a1, access=json.dumps(dict(toeic=dict(_t, features=['learn', 'vocab_quiz'], mock_open=['P1-1'], course_end='2020-01-01'))))
+_extend(_a1, 5)
+_x = _state(_a1)[1]['toeic']
+check(_x['course_end'] == '2020-01-01' and _x['features'] == ['learn', 'vocab_quiz'] and _x['mock_open'] == ['P1-1'], '工作人員調整過的功能、回數、期限不會被蓋回去')
+_a2 = _buy(2, 'IELTS 3M保證班')
+check(_state(_a2)[0] == 'pending' and 'toeic' not in _state(_a2)[1] and '待校區設定開通' in body(boss.get(f'/admin/classes/learner/{_a2}')), '雅思保證班不是多益方案：照舊等校區設定')
+check(_state(_buy(3, 'KOR1+2級'))[0] == 'pending', '韓文方案照舊等校區設定')
+_a4 = _buy(4, 'TE全方位192+KOR1-2', start=T + timedelta(days=20))
+_s, _x, _k, _note = _state(_a4)
+check(_s == 'active' and set(_x) == {'toeic'} and _k == 'fix' and '韓檢請校區設定' in _note, '雙修：多益先開，韓檢列入待校區修正，不會漏掉')
+check(_x['toeic']['open_from'] == (T + timedelta(days=20)).isoformat() and '起可使用' in body(boss.get(f'/admin/classes/learner/{_a4}')), '還沒開課的：開課日起可使用')
+_a5 = _buy(5, 'TE全方位96堂', mail=False)
+check(_state(_a5) is None and _end(_a5)['ai_auto'] is None, '沒有電子郵件：先不建立帳號')
+boss.post(f'/admin/classes/learner/{_a5}/edit', data=dict(csrf='tok-boss', name='自動開通5', student_no='AO5', email='auto5@example.com', phone='0955000111', branch='新竹站前校', status='active'))
+check(_state(_a5) and _state(_a5)[0] == 'active' and 'toeic' in _state(_a5)[1], '補上電子郵件後自動開通')
+with app.app_context():      # 學生自己先註冊、還在等開通
+    for _n_, _ph in ((6, '0955000111'), (7, '0999888777')):
+        site.db.session.add(site.Student(token=f'tok-ao{_n_}', name=f'自動開通{_n_}', email=f'auto{_n_}@example.com', phone=_ph, campus='新竹', status='pending',
+                                         courses='["toeic"]', password_hash='x'))
+    site.db.session.commit()
+_a6 = _buy(6, 'TE全方位96堂')
+check(_state(_a6)[0] == 'active' and _state(_a6)[2] == 'todo', '已自行註冊、等待開通的學生：加入多益方案就開通')
+_a7 = _buy(7, 'TE全方位96堂')
+check(_state(_a7)[0] == 'pending' and '多益未自動開通：帳號的電話與學員資料不一致' in body(boss.get(f'/admin/classes/learner/{_a7}')), '電話不一致：不自動開，寫明原因由工作人員確認')
+_a8 = _buy(8, 'KOR1+2級')
+_big = dict(on=True, features=['learn', 'vocab_quiz', 'mock'], levels=[], open_from='2026-01-01', course_start='', course_end='', mock_open=['P1-1', 'P9-9'])
+_set(_a8, status='active', check_state='ok', access=json.dumps(dict(toeic=_big)))
+boss.post(f'/admin/classes/learner/{_a8}', data=dict(csrf='tok-boss', action='add_plan', plan_id=str(_pl['TE全方位96堂']), start=T.isoformat()))
+_x = _state(_a8)[1]['toeic']
+check('P9-9' in _x['mock_open'] and len(_x['mock_open']) == 71 and 'vocab_quiz' in _x['features'] and _x['course_end'] == '', '已開得比較多的不縮減：功能、回數、不限期都保留')
+_n0 = q1('SELECT COUNT(*) n FROM logs')['n']
+with app.app_context():
+    check(classes.ai_auto_sweep() == [] and q1('SELECT COUNT(*) n FROM logs')['n'] == _n0, '處理過的不會重複開通')
+with classes.Tx() as c:      # 上線前的方案、舊系統搬來的方案
+    _l9 = c.execute("INSERT INTO learners (name, email, phone, branch, status, created_at, created_by) VALUES ('自動開通9','auto9@example.com','0955000111','新竹站前校','active',?,?)", (classes.now_str(), classes.MOVED_BY)).lastrowid
+    classes.give_plan(c, _l9, _pl['TE全方位96堂'], T, by=classes.MOVED_BY)
+with app.app_context():
+    classes.ai_auto_sweep()
+check(_state(_l9) is None and _end(_l9)['ai_auto'] == 0, '舊系統搬來的方案不自動開')
+with classes.Tx() as c:      # 使用者同意後批次開通（tools/open_toeic.py）；舊系統停課自動延長、還沒判斷的天數不算進使用期限
+    c.execute("INSERT INTO old_extends (learner_id, card_id, old_id, kind, days, status) VALUES (?,?,'t1','auto',10,'pending')", (_l9, _end(_l9)['id']))
+    c.execute('UPDATE cards SET ai_auto=2 WHERE learner_id=?', (_l9,))
+with app.app_context():
+    classes.ai_auto_sweep()
+_shown = classes.student_cards(_l9)[0]['end_date']
+check(_state(_l9)[0] == 'active' and _state(_l9)[1]['toeic']['course_end'] == _shown < _end(_l9)['end_date'], '批次開通舊生：使用期限和學生看到的方案期限一致')
+with classes.Tx() as c:
+    c.execute("UPDATE old_extends SET status='extended' WHERE learner_id=?", (_l9,))
+with app.app_context():
+    classes.ai_auto_sweep()
+check(_state(_l9)[1]['toeic']['course_end'] == _end(_l9)['end_date'], '同意舊系統延長後，使用期限一起延長')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

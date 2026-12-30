@@ -322,7 +322,7 @@ document.querySelectorAll('[data-toggle]').forEach(cb => cb.addEventListener('ch
     cb.closest('.exam').classList.toggle('off', !cb.checked);
     // 剛勾選、還沒設定過的科目：功能、等級、回數先全部開好，再依需要減少
     if (cb.checked && !body.querySelector('input[type=checkbox]:checked')) {
-        body.querySelectorAll('input[type=checkbox]').forEach(x => { x.checked = true; });
+        body.querySelectorAll('input[type=checkbox]').forEach(x => { x.checked = x.name !== 'toeic__opt__vocab_quiz'; });
         body.querySelectorAll('.mock-row').forEach(drawMock);
     }
 }));
