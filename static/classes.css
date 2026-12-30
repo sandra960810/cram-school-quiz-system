@@ -598,10 +598,10 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-next.flat { background: #fff; border-radius: 16px; padding: 10px 16px; }
 .sa-next .hero-in { position: relative; z-index: 1; padding-right: 104px; }
 .sa-next small { display: block; font-size: 14px; color: var(--ink-2); }
-.sa-next .w { display: block; font-size: 23px; line-height: 1.25; margin: 2px 0 8px; }
+.sa-next .w { display: block; font-size: 25px; line-height: 1.25; margin: 2px 0 8px; }
 .sa-next .w span { display: inline-block; }
-.sa-next .co { display: block; color: inherit; font-size: 16px; font-weight: bold; text-decoration: none; overflow-wrap: anywhere; }
-.sa-next .wh { display: block; font-size: 14px; }
+.sa-next .co { display: block; color: inherit; font-size: 18px; line-height: 1.35; font-weight: bold; text-decoration: none; overflow-wrap: anywhere; }
+.sa-next .wh { display: block; margin-top: 2px; font-size: 14px; color: var(--ink-2); }
 .sa-next .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .cx-btn.dk { background: var(--ink); border-color: var(--ink); color: #fff; }
 /* 「無法出席」：縮小、換成停課同色系的淡紅，和其他按鈕分得開（2026-12-30 使用者要求） */
@@ -626,13 +626,15 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .wk-days:not(.sel) button.today small, .wk-days button[aria-pressed=true] small { color: inherit; }
 /* 彩色課程卡 */
 .wk-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap-tile); margin-bottom: var(--gap-sec); }
-.wk-c { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 12px 14px; border-radius: 18px; background: var(--tile-1); font-size: 14px; line-height: 1.5; color: var(--ink); }
+.wk-c { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 12px 14px; border-radius: 18px; background: var(--tile-1); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+/* 卡片的字分三層：課名 18 粗體 → 時間 16 粗體 → 日期、地點、老師 14 較淡（2026-12-30 使用者要求「卡片中的字要有層次」） */
+.wk-c .tm { margin-bottom: 4px; font-size: 16px; line-height: 1.35; font-weight: 600; color: var(--ink); }
 .wk-c.t2 { background: var(--tile-2); } .wk-c.t3 { background: var(--tile-3); } .wk-c.t4 { background: var(--tile-4); } .wk-c.t5 { background: var(--tile-5); }
 .wk-c[hidden] { display: none; }
 .wk-c .st { max-width: 100%; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: rgba(255, 255, 255, .55); line-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wk-c .st.bad { background: var(--bad-50); color: var(--bad-ink); font-weight: bold; }
 .wk-c .st + .nm { margin-top: 8px; }
-.wk-c .nm { margin: 0 0 4px; font-size: 16px; font-weight: bold; line-height: 1.3; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.wk-c .nm { margin: 0 0 4px; font-size: 18px; font-weight: bold; line-height: 1.3; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .wk-c .nm::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .wk-c .cx-btn { position: relative; z-index: 1; margin-top: 8px; }
 .wk-c .tc { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 10px; }
@@ -650,6 +652,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .stop-notice summary > b { flex: none; align-self: flex-start; padding: 8px 0; color: var(--bad-ink); }
 .sa-next .stop-notice .sn-t { flex: 1; min-width: 0; padding: 8px 0; font-size: 15px; }
 .sa-next .stop-notice .sn-t span { display: block; font-size: 15px; }
+.stop-notice .sn-t b { margin-right: 4px; }
 .sa-next .stop-notice .sn-go { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
 .stop-notice .sn-go svg { transition: transform .15s; }
 .stop-notice[open] .sn-go svg { transform: rotate(90deg); }
@@ -704,13 +707,13 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sp-only { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: bold; background: #fff; box-shadow: var(--edge); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
 .sp-only input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
 /* 實課、線上課頁的功能列：選課、月課表、雲端補課、請假（2026-12-29 學生端分成四大區） */
-.sa-zone { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 16px 4px; max-width: 760px; margin: 0 0 var(--gap-sec); }
+.sa-zone { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 12px 4px; max-width: 760px; margin: 0 0 var(--gap-sec); scroll-margin-top: 76px; }
 .sa-zone a { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; font-size: 14px; }
 .sa-zone b { font-weight: normal; white-space: nowrap; }
-.sa-zone svg { width: 22px; height: 22px; padding: 12px; box-sizing: content-box; border-radius: 50%; background: #fff; max-width: none !important; }
+.sa-zone svg { width: 22px; height: 22px; padding: 11px; box-sizing: content-box; border-radius: 50%; background: #fff; max-width: none !important; }
 .sa-zone a.on svg { background: var(--ink); color: #fff; } .sa-zone a.on b { font-weight: bold; }
 .sa-zone em { position: absolute; top: -3px; left: calc(50% + 10px); min-width: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: var(--bad); color: #fff; font-size: 13px; line-height: 20px; font-style: normal; text-align: center; }
-@media (max-width: 760px) { .sa-zone { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .sa-zone { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .sp-zone { background: #fff; margin-bottom: 12px; }
 .sp-zone button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; font-size: 16px; }
 .sp-zone button.on { background: var(--primary); color: #fff; box-shadow: none; }

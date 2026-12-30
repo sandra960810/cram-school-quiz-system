@@ -7,7 +7,7 @@
 {% set near = stops|selectattr('near')|list %}
 {% set shown = near or stops[:1] %}
 <details class="stop-notice" aria-label="停課公告">
-    <summary><b>停課</b><span class="sn-t">{% for n in shown %}<span>{{ sn_day(n) }}{{ n.title }}</span>{% endfor %}</span>
+    <summary><b>停課</b><span class="sn-t">{% for n in shown %}<span><b>{{ sn_day(n) }}</b>{{ n.title }}</span>{% endfor %}</span>
         <span class="sn-go">{% if stops|length > shown|length %}還有 {{ stops|length - shown|length }} 則{% endif %}{{ icon('chevron') }}</span></summary>
     <ul>{% for n in stops %}
         <li><b>{{ sn_day(n) }}{% if n.course_id %}<a href="{{ url_for('cls.my_course', student_id=student.id, course_id=n.course_id, day=n.first.isoformat()) }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}</b>
