@@ -167,6 +167,34 @@ _NAV_BACK_RE = re.compile(r'<a\s+href="([^"]+)"\s+class="nav-back"|<a\s+class="n
 _TITLE_RE = re.compile(r'<title>(.*?)</title>', re.S)
 
 
+def _menu(st, tabs, cur):
+    """左上角的漢堡選單（2026-12-30 使用者要求「房子改成漢堡選單」）：功能列的項目，加上功能列放不下的個人資料各項、使用引導與登出。"""
+    import accounts
+    main = [(u, ic, label, k == cur) for k, u, ic, label in tabs]
+    mine = []
+    if _cls_visible():
+        import agreements
+        import classes
+        lr = classes.learner_of_student(st)
+        if lr:
+            info = lambda pane: url_for('cls.my_info', student_id=st.id, pane=pane)  # noqa: E731
+            here = request.path
+            mine = [(info('plans'), 'layers', '方案'), (info('weekly'), 'calendar', '每週課程'), (info('hist'), 'list', '扣課紀錄')]
+            if any(c['leave_ok'] and c['state'] == 'on' for c in classes.cards_of(lr['id'])) or classes.q1('SELECT 1 FROM leaves WHERE learner_id=?', (lr['id'],)):
+                mine.append((info('leave'), 'clipboard', '請假'))
+            if agreements.student_visible():
+                mine.append((info('agreements'), 'file', '協議書'))
+            mine += [(url_for('cls.pick_courses', student_id=st.id), 'check-circle', '選課'), (url_for('cls.my_month', student_id=st.id), 'calendar', '月課表')]
+            mine = [(u, ic, t, u == here) for u, ic, t in mine]
+    row = lambda x: (f'<a href="{escape(x[0])}"{" class=on aria-current=page" if x[3] else ""}>{icon(x[1])}<span>{escape(x[2])}</span></a>')  # noqa: E731
+    me = accounts.current_student()
+    out = (f'<form method="post" action="{url_for("accounts.logout")}"><button>{icon("user")}<span>登出</span></button></form>'
+           if me is not None and me.id == st.id else '')
+    return ('<dialog class="as-menu" id="as-menu" aria-label="選單"><button type="button" class="as-menu-x" aria-label="關閉選單">×</button>'
+            '<nav>' + ''.join(map(row, main)) + '</nav>' + ('<nav>' + ''.join(map(row, mine)) + '</nav>' if mine else '')
+            + f'<nav><button type="button" data-guide hidden>{icon("bulb")}<span>使用引導</span></button>{out}</nav></dialog>')
+
+
 def _student_shell(st, html):
     """學生端的標題列＋分頁列 HTML（只在手機顯示）。"""
     ep = request.endpoint or ''
@@ -196,15 +224,16 @@ def _student_shell(st, html):
     home = url_for('dashboard', student_id=st.id)
     bar = (f'<header class="as-bar" id="as-bar">'
            + (f'<a class="as-back" href="{escape(back)}" aria-label="返回">{icon("chevron")}</a>' if back
-              else f'<a class="as-logo" href="{escape(home)}" aria-label="學習主頁">'
-                   f'<img src="{url_for("static", filename="images/site/emblem.png")}" alt=""></a>')
-           + '<div class="as-title">' + str(escape(title)) + '</div>'
+              else f'<button type="button" class="as-menu-btn" data-as-menu aria-label="選單">{icon("menu")}</button>')
+           + '<div class="as-title">' + (str(escape(title)) if title or back else
+               f'<a class="as-logo" href="{escape(home)}" aria-label="學習主頁"><img src="{url_for("static", filename="images/site/emblem.png")}" alt=""></a>') + '</div>'
            + '</header>')
     # 電腦版：每一頁上方都有分頁列（2026-12-23 使用者選「整理清楚版」；原本進了科目就沒有分頁列）。頁面自己有 .app-tabs 的不重複
     desk = (f'<nav class="as-dtabs" aria-label="主要功能">{nav}</nav>'
             if len(tabs) > 1 and 'class="app-tabs"' not in html else '')
     tabbar = f'<nav class="as-tabs" aria-label="主要功能">{nav}</nav>' if len(tabs) > 1 else ''
-    return (bar if has_bar else '') + tabbar, {'focus': False, 'bar': has_bar, 'tabs': len(tabs) > 1, 'desk': desk}
+    page_has = 'data-as-menu' in (bar if has_bar else html)
+    return (bar if has_bar else '') + tabbar + (_menu(st, tabs, cur) if page_has else ''), {'focus': False, 'bar': has_bar, 'tabs': len(tabs) > 1, 'desk': desk}
 
 
 def inject(resp):

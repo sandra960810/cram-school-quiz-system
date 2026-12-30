@@ -627,9 +627,20 @@ with stu.session_transaction() as s:
     s['student_pw'] = tag
 r = stu.get(f'/classes/{st_id}')
 check(r.status_code == 200 and '課表資訊' in body(r) and '測試會話' in body(r), '學生「課程」頁看到課表資訊')
+INFO = ('plans', 'weekly', 'hist', 'leave', 'agreements', 'me')
+
+
+def prof():
+    """個人資料與底下每一個資訊頁的內容（2026-12-30 起點進去才看內容，一項一頁）。"""
+    return ''.join(body(stu.get(f'/classes/{st_id}/profile' + p)) for p in ('', *('/' + x for x in INFO)))
+
+
 r = stu.get(f'/classes/{st_id}/profile')
-check(r.status_code == 200 and '個人資料' in body(r) and '剩' in body(r) and '扣課紀錄' in body(r), '學生「個人資料」頁有方案、剩餘堂數、扣課紀錄')
-check(bool(re.search(r'<details class="[^"]*cx-fold[^"]*" id="hist">\s*<summary>.*?\d+ 筆</span></summary>', body(r), re.S)), '學生「個人資料」的扣課紀錄預設收合，標題有筆數')
+check(r.status_code == 200 and 'class="sa-plans' not in body(r) and 'cx-log' not in body(r) and 'class="cx-card' not in body(r), '學生「個人資料」只放入口，內容不展開')
+for pane in ('plans', 'weekly', 'hist'):      # 2026-12-30 使用者要求三個數字「都要可以點進去」「點進去後跳轉到資訊頁」
+    h = body(stu.get(f'/classes/{st_id}/profile/{pane}'))
+    check(f'<a href="/classes/{st_id}/profile/{pane}" data-ripple="off"><b>' in body(r) and re.search(rf'<section [^>]*id="{pane}"', h) and f'href="/classes/{st_id}/profile" aria-label="返回"' in h, f'個人資料上方的數字點得進去，可返回（{pane}）')
+check('剩' in body(stu.get(f'/classes/{st_id}/profile/plans')) and re.search(r'\d+ 筆', body(stu.get(f'/classes/{st_id}/profile/hist'))) and stu.get(f'/classes/{st_id}/profile/xx').status_code == 404, '方案頁有剩餘堂數、扣課紀錄頁有筆數')
 r = amy.get(f'/admin/classes/learner/{lid}')
 check(bool(re.search(r'<b>上課紀錄</b><span>(最近 )?\d+ 筆</span>', body(r))) and '<dialog class="cx-card lr-dlg" id="hist"' in body(r), '後台學員頁的上課紀錄收在方塊裡，方塊有筆數')
 r = stu.get(f'/classes/{st_id}/pick')
@@ -649,7 +660,7 @@ _home = body(stu.get(f'/dashboard/{st_id}'))
 check('class="sa-zone"' in _home and 'class="exam-grid' not in _home and 'class="exam-grid' in body(stu.get(f'/dashboard/{st_id}/ai')), '主頁是實課，AI學習系統的科目另外一頁')
 _r = stu.get(f'/dashboard/{st_id}?locked=雅思')
 check(_r.status_code == 302 and _r.headers['Location'].split('?')[0].endswith(f'/dashboard/{st_id}/ai'), '功能沒開通的說明顯示在 AI學習系統頁')
-check('class="sa-plans' not in zones() and 'class="sa-plans' in body(stu.get(f'/classes/{st_id}/profile')), '方案與堂數只放在個人資料')
+check('class="sa-plans' not in zones() and 'class="sa-plans' in prof(), '方案與堂數只放在個人資料')
 check(app.test_client().get(f'/classes/{st_id}').status_code == 302, '沒登入不能看別人的課程')
 with stu.session_transaction() as s:
     tok = s.get('cls_csrf')
@@ -869,22 +880,22 @@ print('請假與停課延期')
 end0 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='7'))
 check(q1('SELECT leave_max FROM cards WHERE id=?', (card['id'],))['leave_max'] == 7, '工作人員設定這張方案請假最多 7 天')
-check('一次最多 7 天' in body(stu.get(f'/classes/{st_id}/profile')), '學生請假區顯示最多天數')
+check('一次最多 7 天' in prof(), '學生請假區顯示最多天數')
 with classes.Tx() as c:      # 方案沒有開放請假的學生不顯示請假區（2026-12-26 使用者要求）
     _cl = [(r['id'], r['can_leave']) for r in c.execute('SELECT id, can_leave FROM cards WHERE learner_id=?', (lid,))]
     c.execute('UPDATE cards SET can_leave=0 WHERE learner_id=?', (lid,))
-_pg, _hm = body(stu.get(f'/classes/{st_id}/profile')), body(stu.get(f'/classes/{st_id}'))
-check('id="leave"' not in _pg and '#leave' not in _pg and '申請請假' not in _pg and '#leave' not in _hm and '#makeup' in _hm, '方案沒有開放請假：不顯示請假分頁與按鈕')
+_pg, _hm = prof(), body(stu.get(f'/classes/{st_id}'))
+check('id="leave"' not in _pg and 'profile/leave' not in _pg and '申請請假' not in _pg and 'profile/leave' not in _hm and '#makeup' in _hm, '方案沒有開放請假：不顯示請假分頁與按鈕')
 with classes.Tx() as c:
     c.execute("INSERT INTO leaves (learner_id, start, end, reason, at) VALUES (?,'2026-01-01','2026-01-02','舊紀錄',?)", (lid, classes.now_str()))
-_pg = body(stu.get(f'/classes/{st_id}/profile'))
+_pg = prof()
 check('請假紀錄' in _pg and '送出申請' not in _pg, '申請過請假的仍看得到紀錄、不能再申請')
 with classes.Tx() as c:
     c.execute("DELETE FROM leaves WHERE reason='舊紀錄'")
     for i, v in _cl:
         c.execute('UPDATE cards SET can_leave=? WHERE id=?', (v, i))
-_pg, _hm = body(stu.get(f'/classes/{st_id}/profile')), body(stu.get(f'/classes/{st_id}'))
-check('id="leave"' in _pg and '送出申請' in _pg and '#leave' in _hm, '方案開放請假：請假分頁與按鈕照常顯示')
+_pg, _hm = prof(), body(stu.get(f'/classes/{st_id}'))
+check('id="leave"' in _pg and '送出申請' in _pg and 'profile/leave' in _hm, '方案開放請假：請假分頁與按鈕照常顯示')
 r = stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(days=30)).isoformat(), end=(T + timedelta(days=39)).isoformat(), reason='太長'), follow_redirects=True)
 check(not q1("SELECT 1 FROM leaves WHERE reason='太長'") and '最多 7 天' in body(r), '超過請假天數上限被擋下')
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='30'))
@@ -1013,7 +1024,7 @@ with classes.Tx() as c:
     check(classes.usable_card(c, lid, _ts, T, 1, weekly=False)[0] == _tj['id'], '看雲端課程不受每週堂數限制')
     c.execute("UPDATE attendance SET cancelled_at='x' WHERE id=?", (_wa[0],))
     check(classes.usable_card(c, lid, _ts, T, 1) == (_tj['id'], True), '取消報到後可再上')
-check('每週最多上 2 堂，本週已上 1 堂' in body(stu.get(f'/classes/{st_id}/profile')) and '本週已上 1 堂' in body(amy.get(f'/admin/classes/learner/{lid}')), '學生頁與學員頁都看得到')
+check('每週最多上 2 堂，本週已上 1 堂' in prof() and '本週已上 1 堂' in body(amy.get(f'/admin/classes/learner/{lid}')), '學生頁與學員頁都看得到')
 amy.post(_wu, data=_wf(''))
 check(_wrow()['week_max'] is None, '清空＝不限制')
 with classes.Tx() as c:
@@ -1030,7 +1041,7 @@ with classes.Tx() as c:      # 收回測試資料，不影響後面的檢查
     c.execute('DELETE FROM learners WHERE id=?', (_wl,))
     c.execute('DELETE FROM plan_subjects WHERE plan_id=?', (_wp,))
     c.execute('DELETE FROM plans WHERE id=?', (_wp,))
-_pg = body(stu.get(f'/classes/{st_id}/profile'))
+_pg = prof()
 check('一次最少 7 天、最多 90 天' in _pg and '時間制' in _pg, '學生頁寫出請假天數與時間制')
 check('時間制' in body(amy.get(f'/admin/classes/learner/{lid}')) and '一律開放' in body(amy.get(f"/admin/classes/learner/{lid}/card/{_tj['id']}"))
       and '時間制' in body(amy.get('/admin/classes/plans?q=雙語密集')), '後台學員頁、方案編輯、方案清單標時間制')
@@ -1083,7 +1094,7 @@ with classes.Tx() as c:
     _r = [classes.check_in(c, lid, _dco, _oe + timedelta(days=i), '線上') for i in (1, 2, 3)]
 check([x[0] for x in _r] == [True, True, False] and _tcard()['stop_left'] == 0, '補課那週報到 2 堂後，第 3 堂擋下')
 check(q1("SELECT 1 FROM logs WHERE learner_id=? AND text LIKE '%停課補課，剩 0 堂%'", (lid,)), '扣堂紀錄寫出停課補課剩幾堂')
-check('停課補課：' in body(stu.get(f'/classes/{st_id}/profile')) and body(amy.get(f"/admin/classes/learner/{lid}/card/{_tj['id']}")).count('停課補課'), '學生頁、方案編輯頁顯示停課補課堂數')
+check('停課補課：' in prof() and body(amy.get(f"/admin/classes/learner/{lid}/card/{_tj['id']}")).count('停課補課'), '學生頁、方案編輯頁顯示停課補課堂數')
 with classes.Tx() as c:
     for a_ in c.execute('SELECT id FROM attendance WHERE card_id=? AND day>? AND cancelled_at IS NULL', (_tj['id'], _t0['end_date'])).fetchall():
         classes.cancel_check_in(c, a_['id'])
@@ -1122,7 +1133,7 @@ check(all(x['leave_always'] and x['leave_cap'] == 90 for x in classes.cards_of(l
 check(_only('TE全方位96堂', 181)[1] == (0, 0), '多益堂數制不套用')
 _x, _rg = _only('IELTS 3M保證班', 91)
 check(_rg == (7, 30), '3 個月雅思 7～30 天')
-check('一次最少 7 天、最多 30 天' in body(stu.get(f'/classes/{st_id}/profile')), '學生有申請請假區並寫出天數')
+check('一次最少 7 天、最多 30 天' in prof(), '學生有申請請假區並寫出天數')
 _l, _b = _ask(45, 31, '雅思三十一天')
 check(not _l and '最多 30 天' in _b, '3 個月方案請 31 天擋下')
 _l, _b = _ask(45, 30, '雅思三十天')
@@ -1446,7 +1457,7 @@ check('下載講義' in body(stu.get(f"/classes/{st_id}/cloud/{v2['id']}")) and 
 check(amy.get(f"/admin/classes/cloud/{v2['id']}/handout").status_code == 200 and '第2回講義.pdf' in body(amy.get('/admin/classes/cloud')), '後台列出並可下載講義')
 stu.post(f"/classes/{st_id}/cloud/{vr['id']}", data=dict(csrf=tok))
 check(left('Reading') is None and q1('SELECT counted FROM cloud_views WHERE video_id=?', (vr['id'],))['counted'] == 0, '不限堂數的科目觀看不扣')
-check('已觀看' in body(stu.get(f'/classes/{st_id}/cloud')), '列表標示已觀看')
+check('・已看 ' in body(stu.get(f"/classes/{st_id}/cloud/{vr['id']}")), '課程頁列出已看幾個單元')
 check('雲端課程' in body(amy.get(f'/admin/classes/learner/{lid}')), '學員頁的紀錄看得到雲端課程觀看')
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='toggle', id=vr['id']))
 # 課程（封面卡片）與拖曳上傳（2026-12-17）
@@ -3428,7 +3439,7 @@ _oxs = lambda: next(x for x in classes.student_cards(lid) if x['id'] == _ox)
 _oxid = lambda no: str(q1('SELECT id FROM old_extends WHERE card_id=? AND old_id=?', (_ox, no))['id'])
 check(q1('SELECT COUNT(*) n FROM old_extends')['n'] == 3 and _oxc()['end_date'] == _oxd(60), '匯入只新增紀錄、不改結束日，重跑不重複')
 check(_oxs()['end_date'] == _oxd(57) and _oxs()['days_left'] == 57, '學生端扣掉停課自動延長的 3 天，請假的 7 天保留')
-_h = body(stu.get(f'/classes/{st_id}/profile'))
+_h = prof()
 check(_oxd(57).replace('-', '/') in _h and _oxd(60).replace('-', '/') not in _h and _oxd(60) not in _h, '學生頁面只看得到原本的期限')
 _h = body(amy.get('/admin/classes/stop-records?tab=old'))
 check('國慶日甲' in _h and '颱風乙' in _h and '出國請假丙' not in _h and _oxd(57) in _h and _oxd(60) in _h, '停課影響列出每筆停課延長、原本與延長後的日期')
@@ -3449,7 +3460,7 @@ _oxpost(amy, 'oldext_reset', '1', '2')
 check(_oxs()['end_date'] == _oxd(57) and _oxc()['end_date'] == _oxd(60), '改回待處理：扣回的天數加回來')
 with classes.Tx() as c:
     c.execute('UPDATE cards SET end_date=? WHERE id=?', (_oxd(1), _ox))
-check(_oxs()['state'] == 'makeup' and _oxs()['hide_makeup'] and _oxc()['state'] == 'on' and '仍可上課' in body(stu.get(f'/classes/{st_id}/profile')), '原本的期限已過、延長後還沒過：學生端標仍可上課')
+check(_oxs()['state'] == 'makeup' and _oxs()['hide_makeup'] and _oxc()['state'] == 'on' and '仍可上課' in prof(), '原本的期限已過、延長後還沒過：學生端標仍可上課')
 check(any(x['due'] and x['lid'] == lid for x in classes.old_ext_list()) and '舊系統延期待判斷' in body(amy.get('/admin/')), '快到期的列入首頁待辦')
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_dates', card=_ox, start=_oxd(-30), end=_oxd(80), reason='測試'))
 check(_oxs()['end_date'] == _oxd(80), '工作人員直接改結束日：學生端就顯示那個日期')

@@ -7420,16 +7420,23 @@ def week_days(start=None):
     return [monday + timedelta(days=i) for i in range(7)]
 
 
+INFO_PAGES = {'plans': '方案', 'weekly': '每週課程', 'hist': '扣課紀錄', 'leave': '請假', 'agreements': '協議書', 'me': '基本資料'}
+
+
 @bp.route('/classes/<int:student_id>')
 @bp.route('/classes/<int:student_id>/profile', endpoint='my_profile', defaults={'page': 'profile'})
+@bp.route('/classes/<int:student_id>/profile/<pane>', endpoint='my_info', defaults={'page': 'profile'})
 @bp.route('/classes/<int:student_id>/onsite', endpoint='my_onsite', defaults={'zone': 'onsite'})
 @bp.route('/classes/<int:student_id>/online', endpoint='my_online', defaults={'zone': 'online'})
-def my_classes(student_id, page='courses', zone=None):
+def my_classes(student_id, page='courses', zone=None, pane=''):
     """學生端「實課」「線上課」（課表資訊、講義、雲端補課）與「個人資料」（方案、剩餘堂數、扣課紀錄、請假）。
     2026-12-29 使用者要求「學員操作介面分為實課／線上課／錄影課／AI學習系統」：原本的「課程」頁依上課方式拆成兩區。
     舊網址 /classes/<id>（LINE 通知、以前存的連結）照樣能用：只選線上課的學生開到線上課，其他開到實課。"""
     student = _student_or_404(student_id)
     l, cards, mine = student_view_model(student)
+    # 個人資料只放入口，內容各自一頁（2026-12-30 使用者要求「內容也不要展開 點進去後跳轉到資訊頁」）
+    if pane and pane not in INFO_PAGES:
+        abort(404)
     asked = zone
     if zone is None:
         zone = 'online' if mine and all(co['mode'] == ONLINE for co in mine) else 'onsite'
@@ -7456,7 +7463,7 @@ def my_classes(student_id, page='courses', zone=None):
         co['done'] = bool(att)
         co['cloud'] = bool(att and att['mode'] == MAKEUP_MODE)
         co['units'] = course_units(co['id'])
-    hist = history(l['id'], 30) if l else []
+    hist = history(l['id'], 500) if l else []
     branch = student_branch(l, student) if l else ''
     leave_min, leave_max = leave_range([dict(x, state=x['real_state']) for x in cards])
     leaves = q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC LIMIT 10', (l['id'],)) if l else []
@@ -7469,6 +7476,9 @@ def my_classes(student_id, page='courses', zone=None):
         r['give_week'] = f"{r['course']['id']}|{r['day']}" in weeks
         r['give_n'] = STOP_TIMED_LESSONS if f"{r['course']['id']}|{r['day']}" in timed else 0
     owed = [r for r in owed if in_zone(r['course']['id'])]
+    import agreements
+    if pane and (not l or (pane == 'leave' and not (leave_max or leaves)) or (pane == 'agreements' and not agreements.student_visible())):
+        return redirect(url_for('cls.my_profile', student_id=student_id))      # 沒有開放的項目回到個人資料
     return render_template('classes/student_home.html', student=student, l=l, cards=cards, mine=mine, days=days, today=today(),
                            nx=next_class(l['id'], mine) if l and page == 'courses' else None,
                            attended_n=q1('SELECT COUNT(*) AS n FROM attendance WHERE learner_id=? AND cancelled_at IS NULL AND mode<>?',
@@ -7476,7 +7486,7 @@ def my_classes(student_id, page='courses', zone=None):
                            hist=hist, can_leave=bool(leave_max), leave_min=leave_min, leave_max=leave_max, leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
                            missed=[x for x in missed if in_zone(x['id'])], ahead=[x for x in ahead if in_zone(x['id'])],
                            makeups=[a for a in makeups_of(l['id']) if in_zone(a['course_id'])] if l else [], makeup_mode=MAKEUP_MODE,
-                           owed=owed, zone=zone, zone_name=ZONES[zone], other_n=other_n,
+                           owed=owed, pane=pane, info_pages=INFO_PAGES, zone=zone, zone_name=ZONES[zone], other_n=other_n,
                            zone_url=lambda **kw: zone_url(student_id, zone, **kw), online=ONLINE,
                            makeup_back=MAKEUP_BACK, makeup_ahead=MAKEUP_AHEAD, page=page,
                            branch=branch, campus_days=campus_timetable(branch), mine_ids={co['id'] for co in mine},
@@ -7706,7 +7716,7 @@ def apply_leave(student_id):
             c.execute('INSERT INTO leaves (learner_id, start, end, reason, at) VALUES (?,?,?,?,?)', (l['id'], s.isoformat(), e.isoformat(), reason, now_str()))
             log(c, l['id'], '請假', f'申請請假 {s}～{e}', by=f'{student.name}（學生）')
         flash('已送出請假申請，櫃台審核後會更新方案期限', 'ok')
-    return redirect(url_for('cls.my_profile', student_id=student_id) + '#leave')
+    return redirect(url_for('cls.my_info', student_id=student_id, pane='leave'))
 
 
 @bp.route('/classes/<int:student_id>/makeup', methods=['POST'])
@@ -7804,8 +7814,10 @@ def cloud_home(student_id):
             left = None if any(s['quota'] is None for c in cl for s in c['subjects'] if s['subject_id'] in smap and smap[s['subject_id']]['grp'] == '雲端') \
                 else sum(max(0, g['left']) for c in cl for g in c['groups'] if g['key'] == '雲端')      # 只算雲端的堂數，不含同方案其他語言
     gift_cloud = sum(c['gift_cloud_left'] for c in cards_of(l['id']) if c['state'] in ('on', 'makeup')) if l else 0
+    unlimited = bool(l and cl and left is None)
+    left = None if unlimited or (left is None and not gift_cloud) else (left or 0) + gift_cloud      # 上方只顯示一個數字：雲端額度＋贈送雲端課
     return render_template('classes/student_cloud.html', student=student, l=l, groups=groups, watched=watched, hours=CLOUD_HOURS, eligible=eligible, total=total,
-                           cloud_left=left, gift_cloud=gift_cloud, deduct=CLOUD_DEDUCT, demo=demo)
+                           cloud_left=left, deduct=CLOUD_DEDUCT, demo=demo)
 
 
 def _student_video(student, vid):

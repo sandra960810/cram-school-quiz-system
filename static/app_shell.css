@@ -18,6 +18,21 @@ html.as-student .sa .cx-plan .when, html.as-student .sa .cx-ps :is(b, i, em, spa
 .as-dtabs a:hover { color: var(--ink); background: var(--surface-2); }
 .as-dtabs a.on { background: var(--primary); color: #fff; }
 @media (max-width: 760px) { .as-dtabs { display: none; } }
+/* 左上角漢堡選單：從左邊滑出 */
+.as-menu { position: fixed; inset: 0 auto 0 0; width: min(78vw, 300px); max-width: none; height: 100%; max-height: none; margin: 0; box-sizing: border-box; border: 0;
+    padding: calc(8px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom)); background: #fff; color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
+.as-menu[open] { animation: as-menu-in .18s ease-out; }
+.as-menu::backdrop { background: rgba(0, 0, 0, .4); }
+.as-menu nav + nav { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.as-menu form { margin: 0; }
+.as-menu :is(nav a, nav button) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; box-sizing: border-box; border: 0; border-radius: 12px;
+    background: none; color: var(--ink); font: inherit; font-size: 16px; text-align: left; text-decoration: none; cursor: pointer; }
+.as-menu [hidden] { display: none; }
+.as-menu nav svg { width: 21px; height: 21px; color: var(--accent-ink); }
+.as-menu .on { background: var(--primary-100); font-weight: bold; }
+.as-menu-x { display: block; width: 44px; height: 44px; margin-left: auto; border: 0; background: none; color: var(--ink); font: inherit; font-size: 26px; line-height: 1; cursor: pointer; }
+@keyframes as-menu-in { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .as-menu[open] { animation: none; } }
 @media print { .as-dtabs { display: none; } }
 
 .as-bar, .as-tabs, .as-top-space, .as-bottom-space { display: none; }
@@ -44,13 +59,14 @@ html.as-student .sa .cx-plan .when, html.as-student .sa .cx-ps :is(b, i, em, spa
     html.as-m .as-bar { display: flex; align-items: center; gap: 8px; position: fixed; top: 0; left: 0; right: 0; z-index: 1100;
         height: calc(54px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0; box-sizing: border-box;
         background: var(--bg); border-bottom: 1px solid var(--line); }
-    html.as-m .as-back, html.as-m .as-logo { flex: 0 0 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+    html.as-m :is(.as-back, .as-logo, .as-menu-btn) { padding: 0; border: 0; background: none; flex: 0 0 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
         border-radius: 12px; color: var(--ink); text-decoration: none; }
     html.as-m .as-back svg { width: 22px; height: 22px; transform: scaleX(-1); }
     html.as-m .as-logo img { width: 34px; height: 34px; object-fit: contain; }
     html.as-m .as-title { flex: 1; min-width: 0; text-align: center; font-weight: bold; font-size: 17px; color: var(--ink);
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    html.as-m .as-back + .as-title { padding-right: 48px; }      /* 右邊沒有按鈕：補上返回鍵的寬度，頁名才會置中 */
+    html.as-m .as-menu-btn svg { width: 24px; height: 24px; }
+    html.as-m :is(.as-back, .as-menu-btn) + .as-title { padding-right: 48px; }      /* 右邊沒有按鈕：補上返回鍵的寬度，頁名才會置中 */
     html.as-m .as-top-space { display: block; height: calc(54px + env(safe-area-inset-top)); flex: 0 0 auto; }
     /* 標題列已經有返回鍵與品牌：頁面裡原本的品牌列、「回主介面」收起來 */
     html.as-m.as-has-bar :is(.sys-brand, .nav-back, .as-same) { display: none !important; }

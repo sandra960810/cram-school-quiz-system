@@ -556,7 +556,10 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-bar .sa-t { flex: 1; min-width: 0; }
 .sa-bar .sa-t b { display: block; font-size: 26px; line-height: 1.2; }
 .sa-bar .sa-t small { display: block; color: var(--muted); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sa-home { display: none; text-decoration: none; font-size: 24px; }
+.sa-home { display: none; padding: 0; border: 0; text-decoration: none; font-size: 24px; cursor: pointer; }
+.sa-bar[data-sub] .sa-home { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; color: var(--ink); background: #fff; }
+.sa-left { margin: 0 4px 10px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sa-left b { color: var(--ink); }
 .sa-end { flex: 0 0 38px; }      /* 和左邊按鈕一樣寬，頁名才會置中 */
 /* 總堂數錢包卡 */
 .sa-plans { background: #fff; border-radius: 16px; margin-bottom: 14px; overflow: hidden; font-variant-numeric: tabular-nums; }
@@ -637,27 +640,21 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .me-who b { display: block; font-size: 21px; line-height: 1.3; overflow-wrap: anywhere; }
 .me-who small { display: block; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .me-pill { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: #fff; color: var(--ink); font-size: 15px; text-decoration: none; }
-.me-pill.on { background: var(--primary); color: #fff; }
 .me-num { display: flex; margin: 0 0 16px; font-variant-numeric: tabular-nums; }
-.me-num div { flex: 1; display: flex; flex-direction: column-reverse; text-align: center; }
-.me-num dd { margin: 0; font-size: 24px; font-weight: bold; line-height: 1.3; }
-.me-num dt { font-size: 14px; color: var(--muted); }
-.me-tiles { display: flex; background: #fff; border-radius: 16px; padding: 14px 8px 12px; margin-bottom: 14px; scroll-margin-top: 64px; }
-.me-tiles > * { flex: 1 1 0; min-width: 0; margin: 0; }
+.me-num a { flex: 1; min-width: 0; padding: 4px 0; border-radius: 12px; text-align: center; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.me-num b { display: block; font-size: 24px; line-height: 1.3; }
+.me-num span { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; color: var(--muted); }
+.me-num svg { width: 14px; height: 14px; color: var(--accent-ink); }
+@media (hover: hover) { .me-num a:hover { background: var(--primary-100); } }
+.me-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 0; margin: 8px 0 14px; }
+.me-tiles > * { min-width: 0; margin: 0; }
 .me-tiles a, .me-tiles button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--ink); text-decoration: none; white-space: nowrap; cursor: pointer; }
 .me-tiles :is(a, button) { background: none !important; -webkit-tap-highlight-color: transparent; }
-@media (hover: hover) { .me-tiles :is(a, button):not(.on):hover i { background: var(--primary-100); } }
-.me-tiles i { width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center; background: var(--primary-50); }
+@media (hover: hover) { .me-tiles :is(a, button):hover i { background: var(--cta); } }
+.me-tiles i { width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center; background: var(--primary-100); }
 .me-tiles svg { width: 24px; height: 24px; }
-.me-tiles a.on { font-weight: bold; }
-.me-tiles a.on i { background: var(--cta); }
-.me-tiles ~ .sa-plans .pt-h { background: var(--primary-50); padding: 13px 18px; }
-.me-tiles ~ .sa-plans .pt-cols { border-top: 0; }
-.sa-stats { display: flex; background: #fff; border-radius: 16px; margin-bottom: 14px; }
-.sa-stats div { flex: 1; text-align: center; padding: 12px 6px; }
-.sa-stats div + div { border-left: 1px solid var(--line); }
-.sa-stats b { display: block; font-size: 24px; }
-.sa-stats span { font-size: 12px; color: var(--muted); }
+.cx.sa .sa-plans .pt-h { background: var(--primary-50); padding: 13px 18px; }
+.cx.sa .sa-plans .pt-cols { border-top: 0; }
 /* 選課：篩選列與清單 */
 .sp-first { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 10px; border-radius: 14px; background: var(--warn-50); color: var(--ink); font-size: 14px; line-height: 1.6; box-shadow: var(--edge); }
 .sp-first svg { flex: none; width: 18px; height: 18px; margin-top: 3px; color: var(--accent); }

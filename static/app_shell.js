@@ -42,6 +42,19 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hideSameTitle); else hideSameTitle();
 
+    // 左上角漢堡選單
+    document.addEventListener('click', function (e) {
+        var menu = document.getElementById('as-menu');
+        if (!menu) return;
+        if (e.target.closest('[data-as-menu]')) {
+            var help = document.querySelector('.gd-help');
+            menu.querySelector('[data-guide]').hidden = !help;      // 這一頁有引導才列出
+            menu.showModal();
+        } else if (e.target === menu || e.target.closest('.as-menu-x')) menu.close();
+        else if (e.target.closest('.as-menu [data-guide]')) { menu.close(); document.querySelector('.gd-help').click(); }
+    });
+    window.addEventListener('pageshow', function (e) { var m = document.getElementById('as-menu'); if (e.persisted && m && m.open) m.close(); });
+
     // 雙指縮放（iPhone 不理會 maximum-scale 時）擋下；連點兩下放大由 CSS 的 touch-action: manipulation 擋
     document.addEventListener('gesturestart', function (e) { if (mq.matches) e.preventDefault(); }, { passive: false });
     // 讓 iPhone 的 :active 按下回饋生效
