@@ -2,7 +2,7 @@
    各頁 <style> 裡只寫 var(--primary) 這類變數，不要再寫死色碼。 */
 :root {
     /* 官網配色（2026-11 使用者給參考圖要「清新一點」）：米白底、近黑字、細灰線、黑色頁尾，重點色只用 AI 的藍 */
-    --brand-bg: #f4f1ea;          /* 米白底 */
+    --brand-bg: #f4f1ea;          /* 米白底（只有官網用；學習系統與後台的底色是下面的 --bg） */
     --brand-paper: #fbfaf6;       /* 卡片、表單 */
     --brand-soft: #ebe6db;        /* 圖片底、淺色區塊 */
     --brand-ink: #141414;         /* 標題、按鈕、頁尾的近黑 */
@@ -30,7 +30,7 @@
     /* 程度分級 LEVEL 1～6：照補習班手冊的原色（藍灰、橄欖綠、橘、深紅、咖啡、深藍黑）。2026-11 試過網站色調、低飽和、灰藍橘，使用者要求「改回這個」 */
     --lv1: #6f97ad; --lv2: #94a24a; --lv3: #d28a3c; --lv4: #8a2f2c; --lv5: #5e4a3a; --lv6: #2b3038;
     /* 學習系統的色系（2026-11 使用者要求「測驗系統的設計直接跟官網風格一樣」）：和官網同一套
-       米白底、近黑字、細灰線；主色是近黑（按鈕、選取狀態），主要按鈕是橘底黑字膠囊（--cta），
+       近黑字、細灰線（底色 2026-12-30 起和官網分開，見 --bg）；主色是近黑（按鈕、選取狀態），主要按鈕是橘底黑字膠囊（--cta），
        圖示、進度條、AI 元素用霧藍，小重點用芥末黃。原本各考試各一色（雅思紫、多益藍…）已拿掉，全站同一套 */
     --primary: var(--brand-ink);
     --primary-600: #2e2c28;
@@ -55,23 +55,25 @@
     --muted-strong: #4f4a40;      /* 學生端的灰字：比 --muted 深，手機上才看得清楚（app_shell.css 套用） */
     --ended: #e6e6e4;             /* 月課表：結業前的最後一堂課 */
     --muted-2: #706b60;
-    --line: #e0dacd;
-    --line-strong: #c9c2b3;
-    --bg: var(--brand-bg);
-    --surface-2: #efebe2;
+    /* 底色：很淺的灰白（2026-12-30 使用者看過米色、純白、灰白三種對照圖後選的），白卡片不加框也分得出來；
+       線條與淺色區塊跟著改成同色調的灰。官網維持米白（--brand-bg、--brand-soft、--brand-line） */
+    --line: #e1e4e7;
+    --line-strong: #c8ccd1;
+    --bg: #f5f6f7;
+    --surface-2: #eef0f2;
 
     /* 狀態色：對／錯／提醒／收藏 */
     --ok: #1a7440;     --ok-ink: #176b3a;   --ok-300: #9fd5b4;  --ok-50: #e3f4ea;
     --bad: #c23b2e;    --bad-ink: #93281e;  --bad-300: #f0a49b; --bad-50: #fbe6e3;
     --warn: #a3530a;   --warn-ink: #8a4a0c; --warn-300: #f2c48f; --warn-50: #fdf1e2;
-    /* 單字圖鑑卡片的熟／不熟（2026-12 使用者反映 --ok／--warn 的綠、橘整張上色太突兀）：同色相、低彩度，和米白底、芥末黃協調 */
+    /* 單字圖鑑卡片的熟／不熟（2026-12 使用者反映 --ok／--warn 的綠、橘整張上色太突兀）：同色相、低彩度，和淺底、芥末黃協調 */
     /* 2026-12 起單字學習的進度條、熟／不熟按鈕、標籤也統一用這組（使用者要求「符合系統配色」）；-ink 是淺底上的字色 */
     --dex-ok: #4b755a;    --dex-ok-50: #edf2ec;   --dex-ok-ink: #476b54;
     --dex-weak: #906123;  --dex-weak-50: #f6eee0; --dex-weak-ink: #87602c;
     /* 進度條、滑卡大按鈕的底色維持原本的柔和綠、土橘；--dex-ok／--dex-weak 是當字色與小標籤底色用的深一階 */
     --dex-ok-fill: #5e8a6e; --dex-weak-fill: #b07d3c;
     --star: #f2b705;   --star-ink: #826100; --star-50: #fff8e0;
-    /* 學生端的彩色色塊（2026-12-30 使用者給參考圖）：黑字，彩度調到和米白底、Logo 的金橘協調 */
+    /* 學生端的彩色色塊（2026-12-30 使用者給參考圖）：黑字，彩度調到和淺底、Logo 的金橘協調 */
     /* 全站統一邊界（2026-12-30 使用者要求「整個系統的資料邊界都要訂好 統一邊界變寬」）：頁面左右、上方、區塊間距、卡片內距、小方塊間距；手機的數值在下面 */
     --page-x: 40px; --page-y: 36px; --gap-sec: 28px; --card-pad: 22px 26px; --gap-tile: 20px;
     --tile-hero: #cbbfe6; --tile-1: #f2be82; --tile-2: #b3cfec; --tile-3: #bfdfb9; --tile-4: #f0c3d3; --tile-5: #b5e0de;
@@ -133,7 +135,7 @@ body:not(.site) h1, body:not(.site) h2 { letter-spacing: -.01em; }
 
 /* 品牌列（templates/_brand.html）：透明底 Logo＋校名，右邊等寬字「AI LEARNING SYSTEM」 */
 .sys-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px 16px; margin: 0 0 22px;
-    border-bottom: 1px solid var(--brand-line); }
+    border-bottom: 1px solid var(--line); }
 .sys-brand-id { display: flex; align-items: center; gap: 11px; font-weight: 900; font-size: 21px; color: var(--brand-ink); text-decoration: none; }
 .sys-brand-id img { height: 44px; width: auto; display: block; }
 .sys-brand-id span { display: flex; flex-direction: column; line-height: 1.15; }
@@ -154,7 +156,7 @@ body:not(.site) .btn.ghost { box-shadow: inset 0 0 0 1px var(--line-strong); col
 body:not(.site) .btn.ghost:hover { background: var(--brand-ink); color: #fff; filter: none; }
 body:not(.site) .report-btn, body:not(.site) .exam-chip { box-shadow: 0 0 0 1px var(--line-strong); color: var(--brand-ink); }
 body:not(.site) .report-btn .ui-ic, body:not(.site) .exam-chip .ui-ic { color: var(--accent); }
-body:not(.site) .nav-back, body:not(.site) .nav-next { background: var(--brand-paper); }
+body:not(.site) .nav-back, body:not(.site) .nav-next { background: #fff; }
 
 /* 卡片、面板：圓角 16、細線框 */
 body:not(.site) :is(.menu-card, .exam-card, .theme-card, .panel, .empty-box) { border-radius: 16px; }
@@ -181,7 +183,7 @@ body:not(.site) :is(.bar, .progress-bar, .mini-bar) > .k { background: var(--dex
 body:not(.site) :is(.bar, .progress-bar, .mini-bar) > :is(.u, .weak) { background: var(--dex-weak-fill) !important; }
 /* 輸入框圓角、聚焦時近黑框 */
 body:not(.site) :is(input[type=text], input[type=password], input[type=email], input[type=tel], input[type=search], select, textarea) { border-radius: 12px; }
-/* 還沒學、還沒開放的卡片：淺一點的米灰，不要比底色重太多 */
+/* 還沒學、還沒開放的卡片：淺灰，不要比底色重太多 */
 body:not(.site) .dex-card.new { background: var(--surface-2); }
 body:not(.site) .theme-card.empty { background: var(--surface-2); }
 body:not(.site) :is(.dex-card, .fav-card) { border-radius: 14px; }
@@ -190,7 +192,7 @@ body:not(.site) :is(.dex-card, .fav-card) { border-radius: 14px; }
    2026-12-28 使用者要求「不要框套框」「各個大廠 UI 取其精髓」。依據：
    Apple HIG Boxes（框裡再放框會顯得擁擠，改用留白與對齊分組）、Fluent 2 Layout（用間距分組，不必靠線）、
    Fluent／Primer Button（一個畫面一個主要按鈕，其餘用中性樣式）、Material Divider（清單用細線分隔）。
-   規則：米白底＝頁面、白底＝一塊內容，只有這兩層；白底裡面用留白或一條細線分組，不再加底色、外框、色條。 */
+   規則：灰白底（--bg）＝頁面、白底＝一塊內容，只有這兩層；白底裡面用留白或一條細線分組，不再加底色、外框、色條。 */
 body:not(.site) :is(.welcome-banner, .banner, .summary) { background: none; box-shadow: none; border-radius: 0; padding: 4px 0 0; margin-bottom: 22px; }
 body:not(.site) :is(.menu-card, .exam-card, .theme-card, .panel, .empty-box, .tcard, .skill, .sk, .pt, .lv, .full, .fam, .report-box, .mk-round, .ts-card, .sec-intro):not(:hover) { box-shadow: none; }
 body:not(.site) .theme-card { border-left: 0; }
