@@ -181,6 +181,7 @@
 .cx-fold > summary > h2 svg { width: 18px; height: 18px; color: var(--accent); vertical-align: -3px; }
 .cx-fold > summary > .cx-muted { margin-left: 6px; font-size: 13px; }
 .cx-fold[open] > summary { margin-bottom: 12px; }
+.ca-off { margin-top: var(--gap-sec); }      /* 雲端課程後台最下面的「已下架」 */
 details.cx-more { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
 details.cx-more > summary { cursor: pointer; font-size: 13px; font-weight: bold; color: var(--accent-ink); list-style: none; }
 details.cx-more > summary::-webkit-details-marker { display: none; }

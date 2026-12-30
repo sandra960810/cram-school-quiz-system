@@ -3073,6 +3073,45 @@ check(_now() == [_new0] + _ids and not q1('SELECT manual FROM cloud_series WHERE
 with classes.Tx() as c:
     c.execute('DELETE FROM cloud_videos WHERE id=?', (_new0,))
     classes.sort_series(c, _sid2)
+# 下架的不列在主要清單，收在「已下架」可以找回（2026-12-30 使用者要求「後台下架的影片直接消失」）
+_pg = lambda who=amy: body(who.get(f'/admin/classes/cloud?series={_sid2}'))
+_split = lambda h: (h.split('id="off"')[0], (h.split('id="off"') + [''])[1])
+_tg = lambda i, to: amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='toggle', id=i, series_id=_sid2, to=to))
+_views0, _x = [tuple(x) for x in q('SELECT * FROM cloud_views')], _ids[2]
+check('id="off"' not in _pg(), '沒有下架的單元時不顯示「已下架」')
+r = _tg(_x, '0')
+_main, _offh = _split(_pg())
+check(f'id="u{_x}"' not in _main and f'id="u{_x}"' in _offh and '重新上架' in _offh, '下架的單元從主要清單消失，收在「已下架的單元」')
+check(r.headers['Location'].endswith(f'#u{_ids[3]}'), '下架後畫面停在下一個單元')
+_tg(_x, '0')
+check(not q1('SELECT active FROM cloud_videos WHERE id=?', (_x,))['active'], '連按兩次下架不會變回上架')
+check(next(x for x in classes.cloud_series(False) if x['id'] == _sid2)['n'] == 4, '課程的單元數不含已下架的')
+_mo = body(ro.get(f'/admin/classes/cloud?series={_sid2}'))
+check(f'id="u{_x}"' in _split(_mo)[1] and '重新上架' not in _mo, '唯讀人員看得到已下架的單元、不能重新上架')
+_vis = [i for i in _ids if i != _x]
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='move', series_id=str(_sid2), id=str(_ids[3]), dir='up'))
+check([i for i in _now() if i != _x] == [_ids[0], _ids[3], _ids[1], _ids[4]], '往前移：跳過已下架的，一次就看得到移動')
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='order', series_id=str(_sid2), ids=[str(i) for i in _vis]))
+check(_now() == _vis + [_x] and [x['ep'] for x in q('SELECT ep FROM cloud_videos WHERE series_id=? ORDER BY ep', (_sid2,))] == [1, 2, 3, 4, 5]
+      and not q1('SELECT manual FROM cloud_series WHERE id=?', (_sid2,))['manual'], '拖曳排序：看得到的單元編號連續，已下架的排在最後')
+_tg(_x, '1')
+_main, _offh = _split(_pg())
+check(f'id="u{_x}"' in _main and not _offh and [tuple(x) for x in q('SELECT * FROM cloud_views')] == _views0, '重新上架回到主要清單，觀看與扣堂紀錄不變')
+with classes.Tx() as c:
+    c.execute('UPDATE cloud_videos SET active=0, draft=1 WHERE id=?', (_x,))
+check(f'id="u{_x}"' in _split(_pg())[0] and not _split(_pg())[1], '「尚未上架」的單元照舊列在主要清單')
+with classes.Tx() as c:
+    c.execute('UPDATE cloud_videos SET active=1, draft=0 WHERE id=?', (_x,))
+    classes.sort_series(c, _sid2)
+_stt = lambda to: amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='series_toggle', id=_sid2, to=to))
+_lk = f'/admin/classes/cloud?series={_sid2}"'
+r = _stt('0')
+_main, _offh = _split(body(amy.get('/admin/classes/cloud')))
+check(_lk not in _main and _lk in _offh and 'series=' not in r.headers['Location'], '整門課下架：從課程卡片消失，收在「已下架的課程」')
+check('重新上架' in _pg() and '整門課下架' not in _pg(), '已下架的課程頁可以直接重新上架')
+_stt('1')
+_main, _offh = _split(body(amy.get('/admin/classes/cloud')))
+check(_lk in _main and _lk not in _offh, '課程重新上架後回到課程卡片')
 with classes.Tx() as c:
     _ds = [c.execute("INSERT INTO cloud_series (subject_id, title, category, created_at, created_by) VALUES (?,?,'拖曳測試',?,'t')", (_ssub, _t, classes.now_str())).lastrowid
            for _t in ('拖曳課 1', '拖曳課 2', '拖曳課 3')]

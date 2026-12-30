@@ -74,6 +74,55 @@
 </div>
 {% if not x %}</details>{% endif %}
 {% endmacro %}
+{# 一個單元一列；off＝已下架的（不能排序，最常用的按鈕是「重新上架」） #}
+{% macro unit_row(v, first=False, last=False, off=False) %}
+    {% set sortable = not off and vids|length > 1 %}
+    {% set clipped = v.t0 or v.t1 or cuts_of(v) %}
+    <div class="cl-row ca-unit" data-q="{{ search_text(v) }}" data-id="{{ v.id }}" data-vid="{{ v.id }}" data-ep="{{ v.ep }}" id="u{{ v.id }}">
+        {% if cur and not ro and sortable %}<div class="ep ds-h" role="button" tabindex="0" aria-label="拖曳調整第 {{ v.ep }} 單元的順序，也可以用上下鍵" title="拖曳調整順序">{{ icon('grip') }}<span>第<b>{{ v.ep }}</b>單元</span></div>
+        {% else %}<div class="ep">第<b>{{ v.ep }}</b>單元</div>{% endif %}
+        <div class="m">
+            <div class="nm">{{ v.title or ('第 %d 單元' % v.ep) }}{% if v.teacher %} <span class="cx-muted" style="font-weight:normal;font-size:13px">{{ v.teacher }}</span>{% endif %} {% if v.draft %}<span class="cx-chip">尚未上架</span>{% endif %}{% if clipped %} <span class="cx-chip ok">已剪輯</span>{% endif %}
+                {% set ps = pull_state(v) %}{% if ps %}<span class="cx-chip warn ca-pull" data-pull="{{ v.id }}" {% if ps.ing %}data-ing="1"{% endif %} role="status">{{ '存入系統中 ' ~ ps.text if ps.ing else '存入失敗：' ~ ps.text }}</span>{% endif %}</div>
+            <div class="meta">{% if v.kind == 'file' %}{{ '雲端硬碟影片（已存入系統）' if v.src else '影片檔' }}{% if v.fname %}「{{ v.fname }}」{% endif %} {{ '%.1f'|format((v.size or 0) / 1048576) }} MB{% else %}連結：{{ v.url }}{% endif %}{% if v.t0 or v.t1 %}・播放 {{ tc(v.t0) }}～{{ tc(v.t1) if v.t1 else '最後' }}{% endif %}{% if cuts_of(v) %}・中間剪掉 {{ cuts_of(v)|length }} 段{% endif %}・{{ views.get(v.id, 0) }} 人看過{% if v.handouts %}・講義 {{ v.handouts|length }} 份：{% for h in v.handouts %}<a href="{{ url_for('cls.cloud_handout_staff', vid=v.id, hid=h.id) }}">{{ h.name }}</a>{{ '、' if not loop.last }}{% endfor %}{% else %}・尚無講義{% if not ro %}（可拖曳講義到這一列）{% endif %}{% endif %}{% if v.note %}・{{ v.note }}{% endif %}</div>
+        </div>
+        {# 一顆最需要做的：尚未上架→上架、硬碟影片→存入系統、其他→加講義；其餘收進「⋯」 #}
+        {% set pull = not ro and v.kind == 'link' and drive_id(v.url) and not (ps and ps.ing) %}
+        {% set main = 'view' if ro else 'pull' if pull else 'up' if v.draft or off else 'hand' if cur else 'view' %}
+        <div class="acts row-act">
+            {% macro preview(cls='') %}{% if clipped and can_cut(v) and not ro %}<a class="{{ cls }}" href="{{ url_for('cls.cloud_cut', vid=v.id, view=1) }}" title="播放剪輯後的結果">{{ icon('eye') }} 預覽</a>
+            {% else %}<a class="{{ cls }}" target="_blank" rel="noopener" href="{{ url_for('cls.cloud_file_staff', vid=v.id) if v.kind == 'file' else v.url }}">{{ icon('eye') }} 預覽</a>{% endif %}{% endmacro %}
+            {% macro hand(cls='') %}<label class="{{ cls }} ca-addh" title="可一次選多個檔案">{{ icon('file') }} 加講義<input type="file" multiple hidden></label>{% endmacro %}
+            {% macro toggle(cls='', wrap='') %}<form method="post" class="{{ wrap }}">{{ m.csrf() }}<input type="hidden" name="action" value="toggle"><input type="hidden" name="to" value="{{ 0 if v.active else 1 }}"><input type="hidden" name="id" value="{{ v.id }}"><input type="hidden" name="series_id" value="{{ v.series_id or '' }}">
+                <button class="{{ cls }}">{{ icon('eye-off' if v.active else 'check-circle') }} {{ '下架' if v.active else '上架' if v.draft else '重新上架' }}</button></form>{% endmacro %}
+            {% if main == 'view' %}{{ preview('cx-btn sm') }}
+            {% elif main == 'pull' %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="drive_pull"><input type="hidden" name="id" value="{{ v.id }}">
+                <button class="cx-btn sm" title="存入後可以剪輯、試看，學生看不到硬碟連結">{{ '重試' if ps else '存入系統' }}</button></form>
+            {% elif main == 'up' %}{{ toggle('cx-btn sm') }}
+            {% else %}{{ hand('cx-btn sm') }}{% endif %}
+            {% if not ro %}{% call row_menu('第 %d 單元' % v.ep) %}
+            {% if main != 'view' %}{{ preview() }}{% endif %}
+            {% if can_cut(v) %}<a href="{{ url_for('cls.cloud_cut', vid=v.id) }}">{{ icon('scissors') }} 剪輯</a>{% endif %}
+            <button type="button" data-edit-row>{{ icon('pencil') }} 修改</button>
+            {% if cur and main != 'hand' %}{{ hand() }}{% endif %}
+            {% if cur and sortable %}
+            <form method="post" class="sep">{{ m.csrf() }}<input type="hidden" name="action" value="move"><input type="hidden" name="id" value="{{ v.id }}"><input type="hidden" name="series_id" value="{{ cur.id }}">
+                <button name="dir" value="up" {{ 'disabled' if first }}>↑ 往前移</button>
+                <button name="dir" value="down" {{ 'disabled' if last }}>↓ 往後移</button></form>
+            {% endif %}
+            {% if main != 'up' %}{{ toggle('', 'sep') }}{% endif %}
+            {% endcall %}{% endif %}
+        </div>
+        {% if not ro %}
+        <details class="row-edit"><summary hidden>修改</summary>
+            <form method="post" enctype="multipart/form-data" class="cx-form cl-edit">{{ m.csrf() }}<input type="hidden" name="action" value="edit"><input type="hidden" name="id" value="{{ v.id }}">
+                {{ video_fields(v) }}
+                <button class="cx-btn dark sm" style="margin-top:12px">{{ icon('check-circle') }} 儲存修改</button>
+            </form>
+        </details>
+        {% endif %}
+    </div>
+{% endmacro %}
 {# 篩選列（2026-12-24 使用者要求「要可以篩查」）：課程卡片與講義庫共用，選了立即生效；選項只列有資料的 #}
 {% macro filters(ph, unit) %}
 <div class="cx-rf ca-rf" role="search" data-unit="{{ unit }}" data-key="{{ 'lib' if lib else 'series' }}">
@@ -99,7 +148,7 @@
     {% if not cur %}
     <div class="ca-bar">
     <nav class="cx-tabs" aria-label="雲端課程">
-        <a href="{{ url_for('cls.cloud_admin') }}" {% if not lib %}class="on" aria-current="page"{% endif %}>課程 <span class="n">{{ series|length }}</span></a>
+        <a href="{{ url_for('cls.cloud_admin') }}" {% if not lib %}class="on" aria-current="page"{% endif %}>課程 <span class="n">{{ live|length }}</span></a>
         <a href="{{ url_for('cls.cloud_admin', tab='lib') }}" {% if lib %}class="on" aria-current="page"{% endif %}>講義庫 <span class="n">{{ library|length }}</span></a>
     </nav>
     {% if not ro and not lib %}<button type="button" class="cx-btn go ca-new" aria-haspopup="dialog">＋ 新增影片或課程</button>{% endif %}
@@ -131,7 +180,7 @@
     {% if not library %}<div class="cx-empty">尚無講義。老師上傳的課程講義與雲端課程的講義會列在這裡。</div>{% endif %}
     {% else %}
     {% if not cur %}
-    {% if series|length > 1 %}{{ filters('搜尋課程、老師', '門') }}{% endif %}
+    {% if live|length > 1 %}{{ filters('搜尋課程、老師', '門') }}{% endif %}
     {% for g in groups %}
     <section class="cc-sec ca-fsec">
     <h2 class="cc-h">{{ g.cat }} <small>{{ g['items']|length }} 門</small>
@@ -139,17 +188,31 @@
             <button class="cx-btn sm" onclick="return confirm('「{{ g.cat }}」的課程恢復自動排序？手動拖曳的順序會取消。')">恢復自動排序</button></form>{% endif %}</h2>
     <div class="cc-grid ca-grid" {% if not ro and g['items']|length > 1 %}data-drag="series_order"{% endif %}>
         {% for x in g['items'] %}
-        <a class="cc-card ca-card ca-fitem {{ 'off' if not x.active }}" data-id="{{ x.id }}" data-cat="{{ x.cat }}" data-tch="{{ x.tkey }}" data-lv="{{ x.cat }}|{{ x.rank[1] }}" data-q="{{ (x.title ~ ' ' ~ (x.teacher or '') ~ ' ' ~ (x.level or '') ~ ' ' ~ (x.subject or '') ~ ' ' ~ x.cat)|lower }}" href="{{ url_for('cls.cloud_admin', series=x.id) }}">
+        <a class="cc-card ca-card ca-fitem" data-id="{{ x.id }}" data-cat="{{ x.cat }}" data-tch="{{ x.tkey }}" data-lv="{{ x.cat }}|{{ x.rank[1] }}" data-q="{{ (x.title ~ ' ' ~ (x.teacher or '') ~ ' ' ~ (x.level or '') ~ ' ' ~ (x.subject or '') ~ ' ' ~ x.cat)|lower }}" href="{{ url_for('cls.cloud_admin', series=x.id) }}">
             <div class="cc-cover">{% if x.cover %}<span class="bg" style="background-image:url('{{ url_for('cls.cloud_cover_staff', series_id=x.id) }}')"></span><img src="{{ url_for('cls.cloud_cover_staff', series_id=x.id) }}" alt="" loading="lazy">
                 {% else %}<div class="cc-gen"><b>{{ x.title }}</b>{% if x.teacher %}<span>{{ x.teacher }}</span>{% endif %}</div>{% endif %}
                 {% if not ro and g['items']|length > 1 %}<span class="ds-h ca-grip" role="button" tabindex="0" aria-label="拖曳調整「{{ x.title }}」的順序，也可以用方向鍵" title="拖曳調整順序">{{ icon('grip') }}</span>{% endif %}</div>
             <div class="cc-body"><b class="cc-t">{{ x.title }}</b>
-                <div class="cc-tags"><span class="cc-tag ghost">{{ x.cat }}</span>{% if x.teacher %}<span class="cc-tag ghost">{{ x.teacher }}</span>{% endif %}{% if x.level %}<span class="cc-tag">{{ x.level }}</span>{% endif %}<span class="cc-tag ghost">{{ x.n }} 個單元</span>{% set nd = vids|selectattr('series_id', 'equalto', x.id)|selectattr('draft')|list|length %}{% if nd %}<span class="cc-tag">{{ nd }} 個尚未上架</span>{% endif %}{% if not x.active %}<span class="cc-tag">已下架</span>{% endif %}</div></div>
+                <div class="cc-tags"><span class="cc-tag ghost">{{ x.cat }}</span>{% if x.teacher %}<span class="cc-tag ghost">{{ x.teacher }}</span>{% endif %}{% if x.level %}<span class="cc-tag">{{ x.level }}</span>{% endif %}<span class="cc-tag ghost">{{ x.n }} 個單元</span>{% set nd = vids|selectattr('series_id', 'equalto', x.id)|selectattr('draft')|list|length %}{% if nd %}<span class="cc-tag">{{ nd }} 個尚未上架</span>{% endif %}</div></div>
         </a>
         {% endfor %}
     </div>
     </section>
     {% endfor %}
+    {% if series and not live %}<div class="cx-empty">目前沒有上架中的課程。</div>{% endif %}
+    {# 下架的課程不和上架中的排在一起，收在最下面，需要時再找回（2026-12-30 使用者要求） #}
+    {% if series_off %}
+    <details class="cx-fold ca-off" id="off"><summary><h2>已下架的課程</h2> <span class="cx-muted">{{ series_off|length }} 門</span></summary>
+        {% for x in series_off %}
+        <div class="cl-row">
+            <div class="m"><div class="nm"><a href="{{ url_for('cls.cloud_admin', series=x.id) }}">{{ x.title }}</a></div>
+                <div class="meta">{{ x.cat }}{% if x.teacher %}・{{ x.teacher }}{% endif %}{% if x.level %}・{{ x.level }}{% endif %}・{{ x.n }} 個單元</div></div>
+            {% if not ro %}<div class="acts row-act"><form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="series_toggle"><input type="hidden" name="to" value="1"><input type="hidden" name="id" value="{{ x.id }}">
+                <button class="cx-btn sm">重新上架</button></form></div>{% endif %}
+        </div>
+        {% endfor %}
+    </details>
+    {% endif %}
     {% else %}
     <div class="ca-bar ca-top">
         <a class="cx-btn sm ca-back" href="{{ url_for('cls.cloud_admin') }}">← 全部課程</a>
@@ -161,6 +224,10 @@
             {% if not ro %}<button type="button" class="ca-pen" id="cur-pen" aria-expanded="false" aria-controls="cur-edit" aria-label="編輯課程" title="編輯課程">{{ icon('pencil') }}</button>{% endif %}
         </div>
         {% if not ro %}
+        {% if not cur.active %}
+        <form method="post" class="ca-sort">{{ m.csrf() }}<input type="hidden" name="action" value="series_toggle"><input type="hidden" name="to" value="1"><input type="hidden" name="id" value="{{ cur.id }}">
+            <button class="cx-btn sm">重新上架</button> <span class="cx-muted">學生看不到這門課</span></form>
+        {% endif %}
         {% set drafts = vids|selectattr('draft')|list|length %}
         {% if drafts %}
         <form method="post" class="ca-sort">{{ m.csrf() }}<input type="hidden" name="action" value="publish_drafts"><input type="hidden" name="series_id" value="{{ cur.id }}">
@@ -182,9 +249,11 @@
             <button class="cx-btn sm" onclick="return confirm('依單元標題裡的數字重新排序全部單元？例如 4-1、4-2、4-3、4-4。')">重新依標題排序</button>
             </form>
         {% endif %}
-        <div class="ca-sort"><form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="series_toggle"><input type="hidden" name="id" value="{{ cur.id }}">
-                <button class="cx-btn sm">{{ '整門課下架' if cur.active else '重新上架' }}</button></form>
-            <span class="cx-muted">{{ '下架後學生看不到這門課。' if cur.active else '目前已下架，學生看不到這門課。' }}</span></div>
+        {% if cur.active %}
+        <div class="ca-sort"><form method="post" style="display:contents">{{ m.csrf() }}<input type="hidden" name="action" value="series_toggle"><input type="hidden" name="to" value="0"><input type="hidden" name="id" value="{{ cur.id }}">
+                <button class="cx-btn sm">整門課下架</button></form>
+            <span class="cx-muted">下架後學生看不到這門課，後台移到「已下架的課程」，隨時可以重新上架。</span></div>
+        {% endif %}
         <div class="ca-drop" id="drop" data-series="{{ cur.id }}">
             <b>{{ icon('download') }} 講義：把檔案直接拖到下方的單元上即可加入，可一次拖多個</b>
         </div>
@@ -218,7 +287,7 @@
             <select name="series_id" required aria-label="課程" data-for="list video">
                 <option value="">請選擇課程</option>
                 <option value="new" {{ 'selected' if not series }}>＋ 建立新課程</option>
-                {% for x in series %}<option value="{{ x.id }}" {{ 'selected' if cur and cur.id == x.id }}>{{ x.title }}{% if x.teacher %}（{{ x.teacher }}）{% endif %}・{{ x.subject or '' }}</option>{% endfor %}
+                {% for x in series if x.active or (cur and cur.id == x.id) %}<option value="{{ x.id }}" {{ 'selected' if cur and cur.id == x.id }}>{{ x.title }}{% if x.teacher %}（{{ x.teacher }}）{% endif %}・{{ x.subject or '' }}</option>{% endfor %}
             </select>
             <div id="add-new" class="ca-newc">{{ series_fields(pre='s_') }}</div>
         </fieldset>
@@ -247,55 +316,16 @@
         <span class="cx-muted" id="cl-count"></span></div>{% endif %}
     <div class="ca-units" {% if cur and not ro and vids|length > 1 %}data-drag="order" data-series="{{ cur.id }}"{% endif %}>
     {% for v in vids %}
-    {% set clipped = v.t0 or v.t1 or cuts_of(v) %}
-    <div class="cl-row ca-unit {{ 'off' if not v.active and not v.draft }}" data-q="{{ search_text(v) }}" data-id="{{ v.id }}" data-vid="{{ v.id }}" data-ep="{{ v.ep }}" id="u{{ v.id }}">
-        {% if cur and not ro and vids|length > 1 %}<div class="ep ds-h" role="button" tabindex="0" aria-label="拖曳調整第 {{ v.ep }} 單元的順序，也可以用上下鍵" title="拖曳調整順序">{{ icon('grip') }}<span>第<b>{{ v.ep }}</b>單元</span></div>
-        {% else %}<div class="ep">第<b>{{ v.ep }}</b>單元</div>{% endif %}
-        <div class="m">
-            <div class="nm">{{ v.title or ('第 %d 單元' % v.ep) }}{% if v.teacher %} <span class="cx-muted" style="font-weight:normal;font-size:13px">{{ v.teacher }}</span>{% endif %} {% if not v.active %}<span class="cx-chip">{{ '尚未上架' if v.draft else '已下架' }}</span>{% endif %}{% if clipped %} <span class="cx-chip ok">已剪輯</span>{% endif %}
-                {% set ps = pull_state(v) %}{% if ps %}<span class="cx-chip warn ca-pull" data-pull="{{ v.id }}" {% if ps.ing %}data-ing="1"{% endif %} role="status">{{ '存入系統中 ' ~ ps.text if ps.ing else '存入失敗：' ~ ps.text }}</span>{% endif %}</div>
-            <div class="meta">{% if v.kind == 'file' %}{{ '雲端硬碟影片（已存入系統）' if v.src else '影片檔' }}{% if v.fname %}「{{ v.fname }}」{% endif %} {{ '%.1f'|format((v.size or 0) / 1048576) }} MB{% else %}連結：{{ v.url }}{% endif %}{% if v.t0 or v.t1 %}・播放 {{ tc(v.t0) }}～{{ tc(v.t1) if v.t1 else '最後' }}{% endif %}{% if cuts_of(v) %}・中間剪掉 {{ cuts_of(v)|length }} 段{% endif %}・{{ views.get(v.id, 0) }} 人看過{% if v.handouts %}・講義 {{ v.handouts|length }} 份：{% for h in v.handouts %}<a href="{{ url_for('cls.cloud_handout_staff', vid=v.id, hid=h.id) }}">{{ h.name }}</a>{{ '、' if not loop.last }}{% endfor %}{% else %}・尚無講義{% if not ro %}（可拖曳講義到這一列）{% endif %}{% endif %}{% if v.note %}・{{ v.note }}{% endif %}</div>
-        </div>
-        {# 一顆最需要做的：尚未上架→上架、硬碟影片→存入系統、其他→加講義；其餘收進「⋯」 #}
-        {% set pull = not ro and v.kind == 'link' and drive_id(v.url) and not (ps and ps.ing) %}
-        {% set main = 'view' if ro else 'pull' if pull else 'up' if v.draft else 'hand' if cur else 'view' %}
-        <div class="acts row-act">
-            {% macro preview(cls='') %}{% if clipped and can_cut(v) and not ro %}<a class="{{ cls }}" href="{{ url_for('cls.cloud_cut', vid=v.id, view=1) }}" title="播放剪輯後的結果">{{ icon('eye') }} 預覽</a>
-            {% else %}<a class="{{ cls }}" target="_blank" rel="noopener" href="{{ url_for('cls.cloud_file_staff', vid=v.id) if v.kind == 'file' else v.url }}">{{ icon('eye') }} 預覽</a>{% endif %}{% endmacro %}
-            {% macro hand(cls='') %}<label class="{{ cls }} ca-addh" title="可一次選多個檔案">{{ icon('file') }} 加講義<input type="file" multiple hidden></label>{% endmacro %}
-            {% macro toggle(cls='', wrap='') %}<form method="post" class="{{ wrap }}">{{ m.csrf() }}<input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="{{ v.id }}"><input type="hidden" name="series_id" value="{{ v.series_id or '' }}">
-                <button class="{{ cls }}">{{ icon('eye-off' if v.active else 'check-circle') }} {{ '下架' if v.active else '上架' if v.draft else '重新上架' }}</button></form>{% endmacro %}
-            {% if main == 'view' %}{{ preview('cx-btn sm') }}
-            {% elif main == 'pull' %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="drive_pull"><input type="hidden" name="id" value="{{ v.id }}">
-                <button class="cx-btn sm" title="存入後可以剪輯、試看，學生看不到硬碟連結">{{ '重試' if ps else '存入系統' }}</button></form>
-            {% elif main == 'up' %}{{ toggle('cx-btn sm') }}
-            {% else %}{{ hand('cx-btn sm') }}{% endif %}
-            {% if not ro %}{% call row_menu('第 %d 單元' % v.ep) %}
-            {% if main != 'view' %}{{ preview() }}{% endif %}
-            {% if can_cut(v) %}<a href="{{ url_for('cls.cloud_cut', vid=v.id) }}">{{ icon('scissors') }} 剪輯</a>{% endif %}
-            <button type="button" data-edit-row>{{ icon('pencil') }} 修改</button>
-            {% if cur and main != 'hand' %}{{ hand() }}{% endif %}
-            {% if cur and vids|length > 1 %}
-            <form method="post" class="sep">{{ m.csrf() }}<input type="hidden" name="action" value="move"><input type="hidden" name="id" value="{{ v.id }}"><input type="hidden" name="series_id" value="{{ cur.id }}">
-                <button name="dir" value="up" {{ 'disabled' if loop.first }}>↑ 往前移</button>
-                <button name="dir" value="down" {{ 'disabled' if loop.last }}>↓ 往後移</button></form>
-            {% endif %}
-            {% if main != 'up' %}{{ toggle('', 'sep') }}{% endif %}
-            {% endcall %}{% endif %}
-        </div>
-        {% if not ro %}
-        <details class="row-edit"><summary hidden>修改</summary>
-            <form method="post" enctype="multipart/form-data" class="cx-form cl-edit">{{ m.csrf() }}<input type="hidden" name="action" value="edit"><input type="hidden" name="id" value="{{ v.id }}">
-                {{ video_fields(v) }}
-                <button class="cx-btn dark sm" style="margin-top:12px">{{ icon('check-circle') }} 儲存修改</button>
-            </form>
-        </details>
-        {% endif %}
-    </div>
+    {{ unit_row(v, loop.first, loop.last) }}
     {% else %}
     <div class="cx-empty">{% if cur %}這門課尚未上架單元。{% if not ro %}請按右上方「新增影片」加入。{% endif %}{% else %}尚未建立任何課程。{% if not ro %}請按右上方「新增影片或課程」開始。{% endif %}{% endif %}</div>
     {% endfor %}
     </div>
+    {% if vids_off %}
+    <details class="cx-fold ca-off" id="off"><summary><h2>已下架的單元</h2> <span class="cx-muted">{{ vids_off|length }} 個</span></summary>
+        {% for v in vids_off %}{{ unit_row(v, off=True) }}{% endfor %}
+    </details>
+    {% endif %}
     {% endif %}
     {% endif %}
 </div>
@@ -343,6 +373,14 @@
                 });
         }});
     });
+})();
+
+// 上架／下架後畫面停在原本的位置，看不到最上面的訊息，所以在畫面下方也顯示一次；連到已下架的單元時自動展開
+(function () {
+    if (!/^#u\d+$/.test(location.hash)) return;
+    var u = document.getElementById(location.hash.slice(1)), f = document.querySelector('.flash.ok'), msg = document.getElementById('ds-msg');
+    var off = u && u.closest('details.ca-off'); if (off) { off.open = true; u.scrollIntoView({block: 'center'}); }
+    if (f) { msg.textContent = f.textContent; msg.hidden = false; setTimeout(function () { msg.hidden = true; }, 5000); }
 })();
 
 // 新增影片或課程：先選類型，只顯示那一種需要的欄位（2026-12-23 使用者要求播放清單與影片合成一個貼上區）
@@ -406,7 +444,7 @@
 // 依檔名、標題搜尋
 (function () {
     var box = document.getElementById('cl-q'); if (!box) return;
-    var rows = [].slice.call(document.querySelectorAll('.cl-row[data-q]'));
+    var rows = [].slice.call(document.querySelectorAll('.ca-units .cl-row[data-q]'));
     var cnt = document.getElementById('cl-count');
     function run() {
         var ws = box.value.toLowerCase().replace(/\s+/g, ' ').trim().split(' ').filter(Boolean), n = 0;
