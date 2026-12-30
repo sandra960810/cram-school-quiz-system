@@ -14,6 +14,7 @@
     --brand-gold-50: #f3ecdb;
     --brand-gold-ink: #7a5f22;
     --brand-orange: #e3aa7c;      /* 橘：首頁「進入測驗」主按鈕的底色（2026-11 使用者指定 Claude 的那種橘、橘底黑字，再要求飽和度低一點、明亮一點、黃一點點） */
+    --flame: #f0812b; --flame-core: #ffd35e;   /* 學生端「今天」的小火焰（motion.css） */
     --brand-orange-2: #ecbb94;    /* 滑過時稍亮 */
     --brand-ai: #5b7ea6;          /* 霧藍：AI 元素（晶片、AI 標籤、AI 弱點診斷） */
     --brand-ai-glow: #8fb0d4;

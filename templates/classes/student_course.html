@@ -20,7 +20,7 @@
     {{ sa.appbar('課堂資訊', co.name, back=back) }}
 
     <section class="cx-card sc-head">
-        <div class="sc-date {{ 'today' if day == today }}"><b>{{ day.day }}</b><small>{{ day.month }}月・週{{ co.wd }}</small></div>
+        <div class="sc-date {{ 'today' if day == today }}"><b>{{ day.day }}</b><small>{{ day.month }}月・週{{ co.wd }}</small>{% if day == today %}{% include 'classes/_flame.html' %}{% endif %}</div>
         <div class="m">
             <h1>{{ co.name }}</h1>
             <div class="meta">{{ co.start }}–{{ co.end }}・{{ co.teacher or '老師未定' }}・{{ co.subject }}</div>

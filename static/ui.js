@@ -61,9 +61,12 @@
         r.style.left = (x - rect.left - size / 2) + 'px';
         r.style.top = (y - rect.top - size / 2) + 'px';
         if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-        el.classList.add('ui-ripple-host');
-        el.appendChild(r);
-        setTimeout(() => r.remove(), 600);
+        // 水波裁在自己的一層裡，不裁按鈕本身：以前按過的日期會把圓圈外的「今天」標示切掉（2026-12-30 使用者反映）
+        const box = document.createElement('span');
+        box.className = 'ui-ripple-box';
+        box.appendChild(r);
+        el.appendChild(box);
+        setTimeout(() => box.remove(), 600);
     }
 
     // 可以互動的元素：按鈕、連結、或標了 data-sound 的元素

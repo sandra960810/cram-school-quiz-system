@@ -12,7 +12,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 a[href], button { transition: transform 0.14s var(--ease-out), box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease; }
 .dex-card:active, .theme-card:active, .menu-card:active, .fav-card:active { transform: scale(0.97) !important; }
 
-.ui-ripple-host { overflow: hidden; }
+.ui-ripple-box.ui-ripple-box { position: absolute; inset: 0; display: block; margin: 0; padding: 0; border: 0; overflow: hidden; border-radius: inherit; background: none; pointer-events: none; }
 .ui-ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: 0.18; transform: scale(0); pointer-events: none; animation: ui-ripple 0.55s ease-out forwards; }
 @keyframes ui-ripple { to { transform: scale(2.4); opacity: 0; } }
 
