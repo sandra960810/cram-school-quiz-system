@@ -1011,6 +1011,7 @@ def cards_of(lid, include_inactive=False, deleted=False):
     out = []
     t = today()
     auto = old_ext_days(lid)
+    leaves = leave_history(lid)
     for r in q('SELECT cards.*, ' + CARD_UNTIL + ' AS until, ' + CARD_MAKEUP + ' AS makeup_auto, ' + CARD_LEVELS + ' AS levels FROM cards WHERE learner_id=?'
                + (' AND deleted_at IS NOT NULL' if deleted else ' AND deleted_at IS NULL' + ('' if include_inactive else ' AND active=1'))
                + ' ORDER BY start_date DESC, id DESC', (lid,)):
@@ -1036,6 +1037,9 @@ def cards_of(lid, include_inactive=False, deleted=False):
         d['stop_left'] = None      # 停課補課剩幾堂（None＝沒有停課延長）
         d['leave_ok'] = bool(d['leave_always'] or r['can_leave'])
         d['leave_cap'] = max(d['leave_min'], r['leave_max'] or d['leave_default'])      # 工作人員單獨設定的上限優先
+        d['leave_used'], d['leave_wait'] = leave_days_used(r, leaves)
+        # 時間制、不限堂數：上限是整張方案合計，剩幾天＝上限－已核准－待審核；堂數制（工作人員登記）的上限照舊是一次幾天
+        d['leave_left'] = max(0, d['leave_cap'] - d['leave_used'] - d['leave_wait']) if d['leave_always'] else d['leave_cap']
         sd, ed = pdate(r['start_date']), pdate(r['end_date'])
         mu = pdate(r['until']) if ed else None
         d['makeup_until'] = mu.isoformat() if mu else None
@@ -1702,7 +1706,7 @@ def week_max_of(raw):
 
 
 # 多益、雅思、托福不限堂數的方案也是走時間（2026-12-24 使用者要求「三個月不限堂數請假 7-30 天，6 個月 12 個月是 7-90 天」）
-EXAM_LEAVE_SHORT = 30       # 3 個月方案一次最多幾天；較長的方案同時間制 90 天
+EXAM_LEAVE_SHORT = 30       # 3 個月方案合計最多幾天；較長的方案同時間制 90 天
 EXAM_SHORT_DAYS = 135       # 上課期間不到 4 個半月算「3 個月方案」（2M、3M），以上算 6／12 個月
 
 
@@ -1720,7 +1724,8 @@ def no_deduct(plan_name, subs):
 
 
 def leave_rule(plan_name, subs, days):
-    """方案的請假規則：回 (一律可請假?, 一次最少幾天, 一次最多幾天)。days＝上課期間天數（不含請假延長的，None＝不限期）。"""
+    """方案的請假規則：回 (一律可請假?, 一次最少幾天, 最多幾天)。days＝上課期間天數（不含請假延長的，None＝不限期）。
+    一律可請假的（時間制、不限堂數），最多幾天是整張方案所有請假合計（2026-12-30 使用者要求「最低請7天總共可以請90天」）；堂數制是一次最多幾天。"""
     if is_timed(plan_name):
         return True, TIMED_LEAVE_MIN, TIMED_LEAVE_MAX
     if days and (exam_unlimited(plan_name, subs) or no_deduct(plan_name, subs)):      # 不限期的（終身班）沒有結束日可以延，照舊
@@ -1739,18 +1744,52 @@ def card_days(card):
     return (e - s).days + 1 - off
 
 
+def leave_history(lid):
+    """學員會占用請假天數的紀錄（已核准、待審核），加上舊系統請假延長的天數：給 leave_days_used 用。"""
+    return dict(rows=q("SELECT * FROM leaves WHERE learner_id=? AND status IN ('pending','approved')", (lid,)),
+                old={r['card_id']: r['n'] for r in q("SELECT card_id, SUM(days) AS n FROM old_extends WHERE learner_id=? AND kind='leave' GROUP BY card_id", (lid,))})
+
+
+def leave_days_used(card, hist, skip=None):
+    """這張方案已請幾天假，回 (已核准, 待審核)。取消、未通過的不算；skip＝不算哪一筆（正在核准的那筆）。
+    已核准的照當時實際延長的天數（leaves.items）；以前核准的沒有記 items，看 added 寫的方案名稱與前後日期。"""
+    used, wait = max(0, hist['old'].get(card['id']) or 0), 0
+    for lv in hist['rows']:
+        if lv['id'] == skip:
+            continue
+        if lv['status'] == 'pending':
+            if card['active'] and card['end_date'] and (card['start_date'] or '') <= lv['end'] and card['end_date'] >= lv['start']:      # 和 approve_leave 延長的方案同一個條件
+                wait += (pdate(lv['end']) - pdate(lv['start'])).days + 1
+        elif lv['items']:
+            used += sum(n for i, n in json.loads(lv['items']) if i == card['id'])
+        elif (card['start_date'] or '') <= lv['start'] <= (card['end_date'] or '9999'):
+            for x in (lv['added'] or '').split('；'):
+                m = re.match(r'(.*) (\d{4}-\d\d-\d\d)→(\d{4}-\d\d-\d\d)$', x)
+                if m and m.group(1) == card['plan_name']:
+                    used += (pdate(m.group(3)) - pdate(m.group(2))).days
+                    break
+    return used, wait
+
+
+def leave_open(cards, student=False):
+    """現在可以請假的方案：使用中、可請假；有時間制、不限堂數的方案時只看那些。student＝學生自己申請，只看那些。"""
+    ok = [c for c in cards if c['leave_ok'] and c['state'] == 'on']
+    return [c for c in ok if c['leave_always']] or ([] if student else ok)
+
+
 def leave_range(cards, student=False):
     """student＝學生自己申請：只看時間制、不限堂數的方案（2026-12-30 使用者要求「只有時間制跟不限堂數的學生有這個」），
     堂數制方案就算勾了「開放請假」，也只能由工作人員登記。
-    學員一次請假最少、最多幾天：看使用中、可請假的方案；有非扣堂制的方案（雙語密集班、不限堂數）時以它為準。都沒開放回 (0, 0)。"""
-    ok = [c for c in cards if c['leave_ok'] and c['state'] == 'on']
-    ok = [c for c in ok if c['leave_always']] or ([] if student else ok)
+    學員請假最少（一次）、最多（時間制與不限堂數是合計，見 leave_rule）幾天：看使用中、可請假的方案；有非扣堂制的方案（雙語密集班、不限堂數）時以它為準。
+    都沒開放回 (0, 0)。還剩幾天看每張方案的 leave_left。"""
+    ok = leave_open(cards, student)
     return (min(c['leave_min'] for c in ok), max(c['leave_cap'] for c in ok)) if ok else (0, 0)
 
 
 def leave_error(lid, s, e, student=False):
     """請假日期能不能登記，學生申請與工作人員代登記共用；可以就回空字串。"""
-    mn, mx = leave_range(cards_of(lid), student)
+    ok = leave_open(cards_of(lid), student)
+    mn, mx = leave_range(ok, student)
     if not mx:
         return '方案未開放請假'
     if not s or not e or e < s:
@@ -1759,10 +1798,24 @@ def leave_error(lid, s, e, student=False):
     if n > mx:
         return f'請假最多 {mx} 天'
     if n < mn:
-        return f'請假最少 {mn} 天'
+        return f'一次請假最少 {mn} 天'
     if q1("SELECT 1 FROM leaves WHERE learner_id=? AND status IN ('pending','approved') AND start<=? AND end>=?", (lid, e.isoformat(), s.isoformat())):
         return '這段日期已申請過請假，請選擇其他日期'      # 日期重疊會重複延長
+    left = max(c['leave_left'] for c in ok)
+    if n > left:      # 時間制、不限堂數：所有請假合計不能超過上限
+        return leave_short(left, mn, mx) or f'剩餘可請假 {left} 天，請縮短請假日期（合計最多 {mx} 天）'
     return ''
+
+
+def leave_short(left, mn, mx):
+    """剩餘天數已經不夠請一次假時的說明；還可以請就回空字串。"""
+    return '' if left >= mn else f'請假天數已用完（合計最多 {mx} 天）' if not left else f'剩餘可請假 {left} 天，不足一次最少 {mn} 天'
+
+
+def leave_grant(cards, lv, hist):
+    """核准這筆請假時每張方案會延幾天：{方案卡 id: 天數}，各自最多延到剩餘可請假天數。"""
+    days = (pdate(lv['end']) - pdate(lv['start'])).days + 1
+    return {x['id']: min(days, max(0, x['leave_cap'] - sum(leave_days_used(x, hist, lv['id']))) if x['leave_always'] else x['leave_cap']) for x in cards}
 
 
 def leave_cards(lid, start):
@@ -1777,11 +1830,11 @@ def approve_leave(c, lv, reply='', verb='核准請假', student=False):
     ok = [x for x in cards_of(lv['learner_id']) if x['leave_ok']]
     if student:      # 以前堂數制學生已送出、還沒審核的申請照舊處理
         ok = [x for x in ok if x['leave_always']] or ok
-    caps = {x['id']: x['leave_cap'] for x in ok}
+    grant = leave_grant(ok, lv, leave_history(lv['learner_id']))
     for card in c.execute('SELECT * FROM cards WHERE learner_id=? AND active=1 AND end_date>=? AND COALESCE(start_date,\'\')<=?', (lv['learner_id'], lv['start'], lv['end'])).fetchall():
-        if card['id'] not in caps:
+        n = grant.get(card['id'])     # 同時有不同上限的方案時，各自最多延到自己剩餘的天數
+        if not n:
             continue
-        n = min(days, caps[card['id']])     # 同時有不同上限的方案時，各自最多延到自己的上限
         before, after = shift_card_end(c, card['id'], n)
         added.append(f"{card['plan_name']} {before}→{after}")
         items.append([card['id'], n])
@@ -1806,10 +1859,10 @@ def cancel_leave(c, lv, reason=''):
 
 def leave_people(branch_check=None):
     """請假專區可以代為登記的學員：使用中、期間內、可請假的方案（非扣堂制一律可以，扣堂制要另外開放）。
-    回 [dict(id, name, no, branch, phone, plans, min, max)]，天數規則和 leave_range 相同。"""
+    回 [dict(id, name, no, branch, phone, plans, min, max, left, short)]，天數規則和 leave_range、leave_error 相同。"""
     t = today().isoformat()
     smap = subject_map()
-    subs = {}
+    subs, hist = {}, {}
     for x in q('SELECT card_id, subject_id, quota FROM card_subjects WHERE COALESCE(lent,0)=0'):
         subs.setdefault(x['card_id'], []).append((smap[x['subject_id']]['name'] if x['subject_id'] in smap else '?', x['quota']))
     out = {}
@@ -1823,12 +1876,17 @@ def leave_people(branch_check=None):
         always, mn, cap = leave_rule(r['plan_name'], ss, card_days(r))
         p = out.setdefault(r['learner_id'], dict(id=r['learner_id'], name=r['name'], no=r['student_no'] or '', branch=r['branch'] or '',
                                                  phone=r['phone'] or '', plans=[], rules=[]))
-        p['plans'].append(f"{r['plan_name']}（至 {r['end_date']}）")
-        p['rules'].append((always, mn, max(mn, r['leave_max'] or cap)))
+        cap = max(mn, r['leave_max'] or cap)
+        if r['learner_id'] not in hist:
+            hist[r['learner_id']] = leave_history(r['learner_id'])
+        left = max(0, cap - sum(leave_days_used(r, hist[r['learner_id']]))) if always else cap
+        p['plans'].append(f"{r['plan_name']}（至 {r['end_date']}" + (f"，剩餘可請假 {left} 天" if always else '') + '）')
+        p['rules'].append((always, mn, cap, left))
     for p in out.values():
         rules = p.pop('rules')
         rules = [x for x in rules if x[0]] or rules
-        p['min'], p['max'] = min(x[1] for x in rules), max(x[2] for x in rules)
+        p['min'], p['max'], p['left'] = min(x[1] for x in rules), max(x[2] for x in rules), max(x[3] for x in rules)
+        p['short'] = leave_short(p['left'], p['min'], p['max'])
     return list(out.values())
 
 
@@ -1926,6 +1984,11 @@ def split_card(c, card_id, by=None):
         c.execute('INSERT INTO old_extends (learner_id, card_id, old_id, kind, stop_date, reason, days, before, after, by, at, status, note, done_by, done_at, imported_at) '
                   'SELECT learner_id, ?, old_id, kind, stop_date, reason, days, before, after, by, at, status, note, done_by, done_at, imported_at '
                   'FROM old_extends WHERE card_id=?', (nid, card_id))
+        for lv in c.execute("SELECT id, items FROM leaves WHERE learner_id=? AND items<>''", (card['learner_id'],)).fetchall():      # 請過的天數兩張都算，取消時也都扣回
+            it = json.loads(lv['items'])
+            more = [[nid, n] for i, n in it if i == card_id]
+            if more:
+                c.execute('UPDATE leaves SET items=? WHERE id=?', (json.dumps(it + more), lv['id']))
         new_ids.append(nid)
     c.execute('UPDATE cards SET plan_name=?, pool=?, gift=?, gift_grp=? WHERE id=?',
               (names[keys[0]], pools.get(keys[0]), (card['gift'] or 0) if ggrp == keys[0] else 0, '', card_id))
@@ -5219,7 +5282,7 @@ def card_edit(lid, card_id):
                         set_group_total(c, cur, g['key'], g['used'] + lefts[g['key']])
                         changes.append(f"{g['grp'] or '總'}剩餘 {max(0, g['left'])} → {lefts[g['key']]} 堂")
                 if can_leave != (card['can_leave'] or 0) or lmax != card['leave_max']:
-                    changes.append(f"請假{'開放' if can_leave or cd['leave_always'] else '關閉'}（最多 {lmax or cd['leave_default']} 天）")
+                    changes.append(f"請假{'開放' if can_leave or cd['leave_always'] else '關閉'}（{'合計' if cd['leave_always'] else '一次'}最多 {lmax or cd['leave_default']} 天）")
                 if wmax != card['week_max']:
                     c.execute('UPDATE cards SET week_max=? WHERE id=?', (wmax, card_id))
                     changes.append(f'每週最多上 {wmax} 堂' if wmax else '取消每週堂數限制')
@@ -5426,8 +5489,8 @@ def learner_page(lid):
                 n = leave_max_of(request.form.get('leave_max'))
                 if card:
                     c.execute('UPDATE cards SET leave_max=? WHERE id=?', (n, card_id))
-                    log(c, lid, '方案', f"「{card['plan_name']}」請假最多 {n or LEAVE_MAX_DEFAULT} 天")
-                    flash(f'已設定：請假最多 {n or LEAVE_MAX_DEFAULT} 天', 'ok')
+                    log(c, lid, '方案', f"「{card['plan_name']}」請假最多 {f'{n} 天' if n else '天數依方案規則'}")
+                    flash(f'已設定：請假最多 {n} 天' if n else '已改回依方案規則', 'ok')
             elif act == 'card_off':
                 card_id = request.form.get('card', type=int)
                 card = c.execute('SELECT * FROM cards WHERE id=? AND learner_id=?', (card_id, lid)).fetchone()
@@ -5937,8 +6000,8 @@ def leaves_page():
             elif lv['status'] != 'pending':
                 flash('這筆申請已處理過', 'warn')
             elif act == 'approve':
-                approve_leave(c, lv, reply, student=True)
-                flash('已核准', 'ok')
+                added = approve_leave(c, lv, reply, student=True)
+                flash(f"已核准，方案期限已自動延長：{'；'.join(added)}" if added else '已核准，但沒有可延長的方案，方案期限未變', 'ok' if added else 'warn')
             elif act == 'reject':
                 if not reply:
                     flash('未通過請填原因', 'warn')
@@ -5950,7 +6013,14 @@ def leaves_page():
     rows = [r for r in q("SELECT lv.*, l.name, l.student_no, l.branch FROM leaves lv JOIN learners l ON l.id=lv.learner_id "
                          "WHERE lv.status='pending' ORDER BY lv.id") if learner_ok(r)]
     f = {k: request.args.get(k, '')[:200] for k in ('start', 'end', 'reason')}
-    return render_template('classes/leaves.html', rows=[leave_view(r) for r in rows], people=leave_people(learner_ok) if can_write() else [],
+    rows = [leave_view(r) for r in rows]
+    for r in rows:      # 核准後各方案延幾天、還剩幾天
+        ok = [x for x in cards_of(r['learner_id']) if x['leave_ok'] and x['end_date'] and x['end_date'] >= r['start'] and (x['start_date'] or '') <= r['end']]
+        ok = [x for x in ok if x['leave_always']] or ok
+        grant = leave_grant(ok, r, leave_history(r['learner_id']))
+        r['plans'] = [dict(name=x['plan_name'], end=x['end_date'], new=(pdate(x['end_date']) + timedelta(days=grant[x['id']])).isoformat(), n=grant[x['id']],
+                           cap=x['leave_cap'], left=x['leave_left'] if x['leave_always'] else None) for x in ok]
+    return render_template('classes/leaves.html', rows=rows, people=leave_people(learner_ok) if can_write() else [],
                            pick=request.args.get('learner', type=int), f=f)
 
 
@@ -5971,8 +6041,9 @@ def _leave_add():
         return redirect(url_for('cls.leaves_page', learner=lid, start=s, end=e, reason=reason or None))
     with Tx() as c:
         # 同一位學員同時送出兩次時只收一次
-        if c.execute("SELECT 1 FROM leaves WHERE learner_id=? AND status IN ('pending','approved') AND start<=? AND end>=?", (lid, e.isoformat(), s.isoformat())).fetchone():
-            flash('這段日期已登記過請假', 'warn')
+        err = leave_error(lid, s, e)
+        if err:
+            flash(err, 'warn')
             return redirect(url_for('cls.leaves_page', learner=lid))
         lv_id = c.execute('INSERT INTO leaves (learner_id, start, end, reason, at) VALUES (?,?,?,?,?)',
                           (lid, s.isoformat(), e.isoformat(), reason, now_str())).lastrowid
@@ -7769,7 +7840,9 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
     hist = history(l['id'], 500) if l else []
     branch = student_branch(l, student) if l else ''
     leave_min, leave_max = leave_range([dict(x, state=x['real_state']) for x in cards], student=True)
+    leave_plans = leave_open([dict(x, state=x['real_state']) for x in cards], student=True)
     leaves = q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC LIMIT 10', (l['id'],)) if l else []
+    leaves = [leave_view(x) for x in leaves]
     missed = makeup_options(l['id']) if l else []
     ok_subs = subject_ids_of_learner(l['id']) if l else set()
     owed = [r for r in owed_sessions(l['id']) if r['status'] != 'waived'] if l else []
@@ -7786,7 +7859,8 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
                            nx=next_class(l['id'], mine) if l and page == 'courses' else None,
                            attended_n=q1('SELECT COUNT(*) AS n FROM attendance WHERE learner_id=? AND cancelled_at IS NULL AND mode<>?',
                                          (l['id'], ABSENT_MODE))['n'] if l and page == 'profile' else 0,
-                           hist=hist, can_leave=bool(leave_max), leave_min=leave_min, leave_max=leave_max, leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
+                           hist=hist, can_leave=bool(leave_max), leave_min=leave_min, leave_max=leave_max, leave_plans=leave_plans,
+                           leave_stop=leave_short(max(x['leave_left'] for x in leave_plans), leave_min, leave_max) if leave_plans else '', leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
                            missed=[x for x in missed if in_zone(x['id'])],
                            makeups=[a for a in makeups_of(l['id']) if in_zone(a['course_id'])] if l else [], makeup_mode=MAKEUP_MODE,
                            owed=owed, pane=pane, info_pages=INFO_PAGES, zone=zone, zone_name=ZONES[zone], other_n=other_n,
@@ -8019,14 +8093,14 @@ def apply_leave(student_id):
         abort(403)
     s, e = pdate(request.form.get('start')), pdate(request.form.get('end'))
     reason = request.form.get('reason', '').strip()[:200]
-    err = leave_error(l['id'], s, e, student=True)
-    if err:
-        flash(err + ('，如有需要請洽櫃台' if '最多' in err or '未開放' in err else ''), 'warn')
-    else:
-        with Tx() as c:
+    with Tx() as c:      # 在寫入鎖裡檢查，連按兩次只收一筆
+        err = leave_error(l['id'], s, e, student=True)
+        if err:
+            flash(err + ('，如有需要請洽櫃台' if '最多' in err or '未開放' in err or '剩餘' in err else ''), 'warn')
+        else:
             c.execute('INSERT INTO leaves (learner_id, start, end, reason, at) VALUES (?,?,?,?,?)', (l['id'], s.isoformat(), e.isoformat(), reason, now_str()))
             log(c, l['id'], '請假', f'申請請假 {s}～{e}', by=f'{student.name}（學生）')
-        flash('已送出請假申請，櫃台審核後會更新方案期限', 'ok')
+            flash('已送出請假申請，櫃台核准後方案期限會自動延長', 'ok')
     return redirect(url_for('cls.my_info', student_id=student_id, pane='leave'))
 
 

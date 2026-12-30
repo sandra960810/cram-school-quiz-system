@@ -379,7 +379,9 @@ section('⑤ 請假與核准')
 for l in learners:
     lid, sid = l['id'], SID[l['id']]
     cards = classes.cards_of(lid)
-    mn, mx = classes.leave_range(cards)
+    ok_cards = classes.leave_open(cards, student=True)      # 學生自己申請只看時間制、不限堂數的方案
+    mn = classes.leave_range(ok_cards)[0]
+    mx = max([x['leave_left'] for x in ok_cards] or [0])      # 合計上限扣掉請過的，還剩幾天
     s0 = T + timedelta(days=1)
     cl = student(lid)
     n0 = q1('SELECT COUNT(*) n FROM leaves WHERE learner_id=?', (lid,))['n']
@@ -389,7 +391,9 @@ for l in learners:
     ok(cnt() == 0, '超過上限或未開放不能請假', f'學員 {lid}')
     if not mx:
         continue
-    n = min(max(mn, 7), mx)
+    n = max(mn, 7)
+    if mx < n:      # 剩餘不足一次最少天數
+        continue
     if q1("SELECT 1 FROM leaves WHERE learner_id=? AND status IN ('pending','approved') AND start<=? AND end>=?",
           (lid, (s0 + timedelta(days=n)).isoformat(), s0.isoformat())):
         continue
@@ -399,8 +403,8 @@ for l in learners:
     send(n)
     ok(cnt() == 1, '重疊日期不能再請', f'學員 {lid}')
     lv = q1('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC LIMIT 1', (lid,))
-    want = {x['id']: (classes.pdate(x['end_date']) + timedelta(days=min(n, x['leave_cap']))).isoformat()
-            if x['leave_ok'] and x['end_date'] and x['end_date'] >= s0.isoformat() else x['end_date'] for x in cards}
+    want = {x['id']: (classes.pdate(x['end_date']) + timedelta(days=min(n, x['leave_left']))).isoformat()
+            if x['leave_always'] and x['end_date'] and x['end_date'] >= s0.isoformat() else x['end_date'] for x in cards}
     bpost('/admin/classes/leaves', id=lv['id'], action='approve')
     got = {x['id']: x['end_date'] for x in classes.cards_of(lid)}
     ok(got == want, '核准後期限延長', f'學員 {lid} {n} 天')

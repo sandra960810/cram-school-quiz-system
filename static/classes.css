@@ -593,6 +593,13 @@ details.cx-more[open] > summary::before { content: '－ '; }
 @media (min-width: 700px) { .pt-r { grid-template-columns: minmax(0, 1fr) 100px 100px 100px; } }
 .pt-n em.warn { color: var(--warn-ink); background: var(--warn-50); border-color: transparent; }
 .pt-d { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 14px; color: var(--muted); margin: 2px 0 4px; }
+/* 請假頁的剩餘天數 */
+.lv-left { list-style: none; margin: 0 0 12px; padding: 0; }
+.lv-left li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; padding: 8px 0; }
+.lv-left .n { font-size: 15px; }
+.lv-left b { font-size: 18px; white-space: nowrap; }
+.lv-left .pt-bar, .lv-left small { grid-column: 1 / -1; }
+.lv-left small { font-size: 14px; color: var(--muted); }
 .pt-x, .pt-none { margin: 4px 0 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
 .pt-none { padding: 0 18px 16px; }
 /* 下一堂課：主視覺色塊（2026-12-30 使用者給參考圖） */

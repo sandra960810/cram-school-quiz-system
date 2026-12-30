@@ -52,7 +52,7 @@
     <nav class="me-list" aria-label="個人資料項目">
         {{ pg('plans', 'layers', ('期限至 ' if ends|length == 1 else '最近到期 ') ~ ends[0]|replace('-', '/') if ends else '不限期' if live else '尚無有效方案') }}
         {{ pg('hist', 'list', '最近 %d/%d %s'|format(last.day[5:7]|int, last.day[8:10]|int, last.course_name) if last else '尚無紀錄') }}
-        {% if can_leave %}{{ pg('leave', 'clipboard', '%s～%s %s'|format(leaves[0].start[5:]|replace('-', '/'), leaves[0].end[5:]|replace('-', '/'), leave_status[leaves[0].status]) if leaves else '尚未申請過') }}{% endif %}
+        {% if can_leave %}{{ pg('leave', 'clipboard', '剩餘 %d 天'|format(leave_plans|map(attribute='leave_left')|max) ~ ('・申請待審核' if leaves|selectattr('status', 'equalto', 'pending')|list else '')) }}{% endif %}
         {% if agr_visible() %}{% set ag = agr_of(l, true) %}{% set wait = ag['items']|rejectattr('status', 'equalto', 'signed')|list|length %}{{ pg('agreements', 'file', '%d 份待簽名'|format(wait) if wait else '共 %d 份'|format(ag['items']|length + ag.files|length) if ag['items'] or ag.files else '尚無協議書') }}{% endif %}
         {{ row(url_for('cls.pick_courses', student_id=student.id), 'check-circle', '選課', '已選 %d 門'|format(wkc.rows|length) if wkc.rows else '尚未選課') }}
         {{ row(url_for('cls.my_month', student_id=student.id), 'calendar', '月課表', '%d 年 %d 月'|format(today.year, today.month)) }}
@@ -87,13 +87,17 @@
     {% elif pane == 'leave' %}
     <section class="cx-card" id="leave">
         <h2>{{ icon('clipboard') }} 申請請假（暫停方案）</h2>
-        {% if can_leave %}<p class="cx-muted" style="margin-top:0">櫃台核准後，方案結束日延後請假天數，<b>{% if leave_min > 1 %}一次最少 {{ leave_min }} 天、最多 {{ leave_max }} 天{% else %}一次最多 {{ leave_max }} 天{% endif %}</b>。</p>
+        {% if can_leave %}<ul class="lv-left">{% for c in leave_plans %}<li><span class="n">{{ c.plan_name }}</span><b>剩餘 {{ c.leave_left }} 天</b>
+            <i class="pt-bar" aria-hidden="true"><u style="width:{{ (c.leave_left * 100 / c.leave_cap)|round(1) }}%"></u></i>
+            <small>合計最多 {{ c.leave_cap }} 天・已請 {{ c.leave_used }} 天{% if c.leave_wait %}・待審核 {{ c.leave_wait }} 天{% endif %}</small></li>{% endfor %}</ul>
+        {% if leave_stop %}<p style="margin:0;color:var(--bad-ink)">{{ leave_stop }}，如有需要請洽櫃台。</p>
+        {% else %}<p class="cx-muted" style="margin-top:0">一次最少 {{ leave_min }} 天。櫃台核准後，方案結束日自動延後請假天數。</p>
         <form method="post" action="{{ url_for('cls.apply_leave', student_id=student.id) }}" class="cx-inline"><input type="hidden" name="csrf" value="{{ cls_csrf() }}">
             <label class="cx-muted">從<input type="date" name="start" required></label><label class="cx-muted">到<input type="date" name="end" required></label>
             <input type="text" name="reason" placeholder="原因" maxlength="200" style="flex-basis:100%">
-            <button class="cx-btn go">送出申請</button></form>
+            <button class="cx-btn go">送出申請</button></form>{% endif %}
         {% endif %}
-        {% if leaves %}<ul class="cx-log" style="margin-top:10px">{% for lv in leaves %}<li><time>{{ lv.start[5:] }}～{{ lv.end[5:] }}</time><span>{{ leave_status[lv.status] }}{% if lv.reply %}<br><span class="cx-muted">{{ lv.reply }}</span>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+        {% if leaves %}<ul class="cx-log" style="margin-top:10px">{% for lv in leaves %}<li><time>{{ lv.start[5:]|replace('-', '/') }}～{{ lv.end[5:]|replace('-', '/') }}</time><span>{{ lv.days }} 天・{{ leave_status[lv.status] }}{% if lv.reply %}<br><span class="cx-muted">{{ lv.reply }}</span>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
     </section>
     {% elif pane == 'agreements' %}{% set ag = agr_of(l, true) %}
     <section class="cx-card" id="agreements" aria-label="協議書・權益書">

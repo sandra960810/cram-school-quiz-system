@@ -23,13 +23,13 @@
             </div>
             <div class="cx-checks" style="margin-top:14px">
                 <label class="cx-check"><input type="checkbox" name="can_leave" value="1" {{ 'checked' if p.can_leave }}> 可請假（延長期限；堂數制只能由工作人員登記）</label>
-                <label class="cx-check">一次請假最多 <input type="text" inputmode="numeric" name="leave_max" value="{{ p.leave_max or '' }}" placeholder="120" style="width:5em;margin:0 6px"> 天</label>
+                <label class="cx-check">請假最多 <input type="text" inputmode="numeric" name="leave_max" value="{{ p.leave_max or '' }}" placeholder="120" style="width:5em;margin:0 6px"> 天</label>
                 <label class="cx-check">不限堂數或時間制，每週最多上 <input type="text" inputmode="numeric" name="week_max" value="{{ p.week_max or '' }}" placeholder="不限" style="width:5em;margin:0 6px"> 堂</label>
                 <label class="cx-check"><input type="checkbox" name="can_exam" value="1" {{ 'checked' if p.can_exam }}> 可測驗</label>
                 <label class="cx-check"><input type="checkbox" name="can_cloud" value="1" {{ 'checked' if p.can_cloud }}> 可看雲端課程</label>
                 <label class="cx-check"><input type="checkbox" name="active" value="1" {{ 'checked' if p.active }}> 啟用</label>
             </div>
-            <p class="cx-muted">名稱含「雙語密集」的方案不計堂數，一次 {{ timed_leave[0] }}～{{ timed_leave[1] }} 天；科目全部不限堂數的方案，3 個月一次 {{ timed_leave[0] }}～{{ timed_leave[2] }} 天，6 個月以上一次 {{ timed_leave[0] }}～{{ timed_leave[1] }} 天。</p>
+            <p class="cx-muted">名稱含「雙語密集」或科目全部不限堂數的方案一律可請假，一次最少 {{ timed_leave[0] }} 天、合計最多 {{ timed_leave[1] }} 天（3 個月的不限堂數方案合計 {{ timed_leave[2] }} 天）；上方有填天數時以填的為合計上限。</p>
             <label class="f">說明</label><textarea name="note">{{ p.note }}</textarea>
         </div>
         <div class="cx-card">
