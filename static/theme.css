@@ -71,6 +71,8 @@
     /* 進度條、滑卡大按鈕的底色維持原本的柔和綠、土橘；--dex-ok／--dex-weak 是當字色與小標籤底色用的深一階 */
     --dex-ok-fill: #5e8a6e; --dex-weak-fill: #b07d3c;
     --star: #f2b705;   --star-ink: #826100; --star-50: #fff8e0;
+    /* 學生端的彩色色塊（2026-12-30 使用者給參考圖）：黑字，彩度調到和米白底、Logo 的金橘協調 */
+    --tile-hero: #cbbfe6; --tile-1: #f2be82; --tile-2: #b3cfec; --tile-3: #bfdfb9; --tile-4: #f0c3d3; --tile-5: #b5e0de;
     /* 圖表的系列色（AI 學習報告）：依序使用，不循環；已用色盲檢查工具驗過（白底、相鄰兩色色盲也分得出來） */
     --chart-1: #3a6ea5; --chart-2: #d07b35; --chart-3: #7a5aa6; --chart-4: #2b9470;
     /* 排班表每位員工的顏色（2026-12-15 使用者要求「每個員工顏色要不一樣」）：色條用原色、底色由 color-mix 調淡；相鄰編號色相差開 */
@@ -218,7 +220,7 @@ body:not(.site) :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 3
    各頁樣式寫在自己的 <style> 裡，這裡統一用 body:not(.site) 蓋過去，官網不受影響。 */
 @media (max-width: 600px) {
     /* 頁面上下左右留白 */
-    body:not(.site):has(> .wrap, > .dashboard-container, > .container, > .page) { padding-top: 16px; padding-left: 14px; padding-right: 14px; }
+    body:not(.site):has(> .wrap, > .dashboard-container, > .container, > .page) { padding-top: 16px; padding-left: 18px; padding-right: 18px; }
 
     /* 品牌列 */
     .sys-brand { padding-bottom: 10px; margin-bottom: 14px; }
@@ -242,12 +244,12 @@ body:not(.site) :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 3
     body:not(.site) .welcome-banner .report-btn { margin-top: 12px; padding: 7px 12px; font-size: 14px; }
 
     /* 選擇考試頁的科目小方塊 */
-    body:not(.site) .exam-grid { gap: 10px; }
-    body:not(.site) .exam-card { padding: 10px 4px; border-radius: 18px; }
-    body:not(.site) .exam-card .exam-icon { width: 48px; height: 48px; border-radius: 14px; font-size: 26px; margin-bottom: 6px; }
-    body:not(.site) .exam-card .exam-icon .ui-ic { width: 26px; height: 26px; }
-    body:not(.site) .exam-card .exam-icon .gl { font-size: 25px; }
-    body:not(.site) .exam-card .exam-name { font-size: 16px; }
+    body:not(.site) .exam-grid { gap: 14px; }
+    body:not(.site) .exam-card { padding: 6px 2px; border-radius: 18px; }
+    body:not(.site) .exam-card .exam-icon { width: 40px; height: 40px; border-radius: 12px; font-size: 22px; margin-bottom: 5px; }
+    body:not(.site) .exam-card .exam-icon .ui-ic { width: 22px; height: 22px; }
+    body:not(.site) .exam-card .exam-icon .gl { font-size: 21px; }
+    body:not(.site) .exam-card .exam-name { font-size: 15px; }
     body:not(.site) .exam-card .exam-meta { font-size: 13px; margin-top: 1px; }
     body:not(.site) h2.sec { margin: 22px 0 10px; }
 

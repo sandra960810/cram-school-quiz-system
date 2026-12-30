@@ -25,9 +25,14 @@
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
     {% include '_app_nav.html' %}
-    {% if home %}<div class="sa-hello"><h1>歡迎回來，{{ student.display_name }}</h1>{% if l.student_no or l.branch %}<small>{{ [l.student_no, l.branch]|select|join('・') }}</small>{% endif %}</div>
+    {% if home %}{# 主頁最上面照參考圖：選單、Hello 與今天日期、頭像（2026-12-30 使用者要求「頁面跟個人檔案要這樣做」） #}
+    <header class="sa-bar" data-hello>
+        <button type="button" class="sa-home" data-as-menu aria-label="選單">{{ icon('menu') }}</button>
+        <div class="sa-t sa-hello"><h1>Hello, {{ student.display_name }}</h1><small>今天 {{ today.month }} 月 {{ today.day }} 日 週{{ '一二三四五六日'[today.weekday()] }}</small></div>
+        <a class="sa-av" href="{{ url_for('cls.my_profile', student_id=student.id) }}" aria-label="個人資料">{{ student.display_name[:1] }}</a>
+    </header>
     {% elif pane %}{{ sa.appbar(info_pages[pane], back=url_for('cls.my_profile', student_id=student.id)) }}
-    {% else %}{{ sa.appbar('個人資料' if page == 'profile' else zone_name, '' if page == 'profile' and l else student.display_name ~ ('・' ~ l.student_no if l and l.student_no else '') ~ ('・' ~ l.branch if l and l.branch else '')) }}{% endif %}
+    {% else %}{{ sa.appbar('個人資料' if page == 'profile' else zone_name, '' if page == 'profile' and l else student.display_name ~ ('・' ~ l.student_no if l and l.student_no else '') ~ ('・' ~ l.branch if l and l.branch else ''), gear=url_for('cls.my_info', student_id=student.id, pane='me') if page == 'profile' and l else none) }}{% endif %}
     {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ msg }}</div>{% endfor %}{% endwith %}
     {% if not l %}
     <div class="cx-empty">{{ icon('calendar') }}<br>尚未找到您的上課資料。<br>櫃台建立您的學員資料（使用與本系統相同的電子郵件 {{ student.email or '' }}）後，此處會顯示您的方案、剩餘堂數與課表，也可以自己選課與改看雲端補課。<br>如有疑問請洽櫃台。</div>
@@ -36,13 +41,20 @@
     {% for co in mine|sort(attribute='start')|sort(attribute='weekday') %}{% if co.id not in wkc.ids %}{% set wkc.ids = wkc.ids + [co.id] %}{% set wkc.rows = wkc.rows + [co] %}{% endif %}{% endfor %}
     {% set me_in = login_student() %}
     {% if not pane %}
-    {{ sa.me_head(l, [('plans', '有效方案', cards|selectattr('state', 'in', ['on', 'makeup', 'soon'])|list|length), ('weekly', '每週課程', wkc.rows|length), ('hist', '上課次數', attended_n)]) }}
-    <nav class="me-tiles" aria-label="個人資料項目">
-        {% for pid, ic in [('plans', 'layers'), ('hist', 'list')] + ([('leave', 'clipboard')] if can_leave or leaves else []) + ([('agreements', 'file')] if agr_visible() else []) %}
-        <a href="{{ url_for('cls.my_info', student_id=student.id, pane=pid) }}"><i>{{ icon(ic) }}</i>{{ info_pages[pid] }}</a>{% endfor %}
-        <a href="{{ url_for('cls.pick_courses', student_id=student.id) }}"><i>{{ icon('check-circle') }}</i>選課</a>
-        <a href="{{ url_for('cls.my_month', student_id=student.id) }}"><i>{{ icon('calendar') }}</i>月課表</a>
-        {% if me_in and me_in.id == student.id %}<form method="post" action="{{ url_for('accounts.logout') }}"><button><i>{{ icon('user') }}</i>登出</button></form>{% endif %}
+    {{ sa.me_head(l, [('plans', '有效方案', cards|selectattr('state', 'in', ['on', 'makeup', 'soon'])|list|length, '項'), ('weekly', '每週課程', wkc.rows|length, '門'), ('hist', '上課次數', attended_n, '次')]) }}
+    {% set live = cards|selectattr('state', 'in', ['on', 'makeup', 'soon'])|list %}
+    {% set ends = live|selectattr('end_date')|map(attribute='end_date')|sort|list %}
+    {% set last = hist|rejectattr('cancelled_at')|list|first %}
+    {% macro row(url, ic, name, sub='') %}<a href="{{ url }}">{{ icon(ic) }}<span><b>{{ name }}</b>{% if sub %}<small>{{ sub }}</small>{% endif %}</span>{{ icon('chevron') }}</a>{% endmacro %}
+    {% macro pg(pid, ic, sub='') %}{{ row(url_for('cls.my_info', student_id=student.id, pane=pid), ic, info_pages[pid], sub) }}{% endmacro %}
+    <nav class="me-list" aria-label="個人資料項目">
+        {{ pg('plans', 'layers', ('期限至 ' if ends|length == 1 else '最近到期 ') ~ ends[0]|replace('-', '/') if ends else '不限期' if live else '尚無有效方案') }}
+        {{ pg('hist', 'list', '最近 %d/%d %s'|format(last.day[5:7]|int, last.day[8:10]|int, last.course_name) if last else '尚無紀錄') }}
+        {% if can_leave or leaves %}{{ pg('leave', 'clipboard', '%s～%s %s'|format(leaves[0].start[5:]|replace('-', '/'), leaves[0].end[5:]|replace('-', '/'), leave_status[leaves[0].status]) if leaves else '尚未申請過') }}{% endif %}
+        {% if agr_visible() %}{% set ag = agr_of(l, true) %}{% set wait = ag['items']|rejectattr('status', 'equalto', 'signed')|list|length %}{{ pg('agreements', 'file', '%d 份待簽名'|format(wait) if wait else '共 %d 份'|format(ag['items']|length + ag.files|length) if ag['items'] or ag.files else '尚無協議書') }}{% endif %}
+        {{ row(url_for('cls.pick_courses', student_id=student.id), 'check-circle', '選課', '已選 %d 門'|format(wkc.rows|length) if wkc.rows else '尚未選課') }}
+        {{ row(url_for('cls.my_month', student_id=student.id), 'calendar', '月課表', '%d 年 %d 月'|format(today.year, today.month)) }}
+        {% if me_in and me_in.id == student.id %}<form method="post" action="{{ url_for('accounts.logout') }}"><button>{{ icon('user') }}<span><b>登出</b></span></button></form>{% endif %}
     </nav>
     {# 以前的網址 /profile#leave 這種（LINE 訊息、加到書籤的）轉到新的一頁 #}
     <script>var h = location.hash.slice(1); if (['plans', 'hist', 'leave', 'agreements', 'me'].indexOf(h) >= 0) location.replace(location.pathname + '/' + h);</script>
@@ -110,53 +122,58 @@
     {% endif %}
     {# 下一堂課放最上面（2026-12-23 使用者選「整理清楚版」）；由 classes.next_class 算，本週上完也會列下週的 #}
     {% if nx %}
-    <div class="sa-next {{ 'today' if nx.day == today }}">
-        <small>下一堂課</small>
-        <b class="w">{{ '今天' if nx.day == today else '%d/%d 週%s' % (nx.day.month, nx.day.day, nx.wd) }} {{ nx.start }}–{{ nx.end }}</b>
-        <span><a href="{{ url_for('cls.my_course', student_id=student.id, course_id=nx.id, day=nx.day.isoformat()) }}">{{ nx.name }}</a>・{{ nx.teacher }}・{{ nx.mode }}</span>
+    <div class="sa-next">
+        <div class="hero-in"><small>下一堂課</small>
+        <b class="w"><span>{{ '今天' if nx.day == today else '%d/%d 週%s' % (nx.day.month, nx.day.day, nx.wd) }}</span> <span>{{ nx.start }}–{{ nx.end }}</span></b>
+        <a class="co" href="{{ url_for('cls.my_course', student_id=student.id, course_id=nx.id, day=nx.day.isoformat()) }}">{{ nx.name }}</a>
+        <span class="wh">{{ [nx.teacher, nx.mode, nx.rooms.get(nx.mode)]|select|join('・') }}</span>
         {% set can_mk = ahead|selectattr('id', 'equalto', nx.id)|selectattr('day', 'equalto', nx.day)|list %}
         {% if (nx.mode == '線上' and nx.live_url) or can_mk %}<div class="acts">
-            {% if nx.mode == '線上' and nx.live_url %}<a class="cx-btn go" href="{{ nx.live_url }}" target="_blank" rel="noopener">進入教室</a>{% endif %}
-            {% if can_mk %}<a class="cx-btn" href="#makeup" data-go="makeup">無法出席</a>{% endif %}</div>{% endif %}
+            {% if nx.mode == '線上' and nx.live_url %}<a class="cx-btn dk" href="{{ nx.live_url }}" target="_blank" rel="noopener">進入教室</a>{% endif %}
+            {% if can_mk %}<a class="cx-btn out" href="#makeup" data-go="makeup">無法出席</a>{% endif %}</div>{% endif %}</div>
+        {# 自己畫的簡單圖形（書本、鉛筆筒、球），不用參考圖的 3D 素材 #}
+        <svg class="art" viewBox="0 0 120 130" aria-hidden="true"><circle cx="82" cy="24" r="20" class="a1"/><circle cx="82" cy="24" r="8" class="a0"/><rect x="20" y="48" width="72" height="24" rx="12" class="a2"/><rect x="38" y="76" width="74" height="24" rx="12" class="a3"/><rect x="14" y="104" width="86" height="24" rx="12" class="a4"/><circle cx="24" cy="88" r="11" class="a5"/></svg>
         {% include '_stop_notice.html' %}
     </div>
-    {% elif cls_stop_notices(student) %}<div class="sa-next">{% include '_stop_notice.html' %}</div>
+    {% elif cls_stop_notices(student) %}<div class="sa-next flat">{% include '_stop_notice.html' %}</div>
     {% endif %}
-    {# 選課與月課表原本是最上面的分頁，分成四大區後放在實課、線上課裡面（2026-12-29） #}
-    <nav class="sa-zone" aria-label="{{ zone_name }}功能">
-        <a href="{{ url_for('cls.pick_courses', student_id=student.id, zone=zone) }}">{{ icon('check-circle') }}<b>選課</b></a>
-        <a href="{{ url_for('cls.my_month', student_id=student.id, branch=online if zone == 'online' else none) }}">{{ icon('calendar') }}<b>月課表</b></a>
-        <a href="#makeup" data-go="makeup">{{ icon('refresh') }}<b>雲端補課</b></a>
-        {% if can_leave or leaves %}<a href="{{ url_for('cls.my_info', student_id=student.id, pane='leave') }}">{{ icon('clipboard') }}<b>請假</b></a>{% endif %}
-    </nav>
+    {# 本週課程：七天日期＋彩色課程卡（2026-12-30 使用者給參考圖），點日期只看那一天，再點一次看全部 #}
+    {% set wk = mine|selectattr('runs')|sort(attribute='start')|sort(attribute='weekday') %}
+    {% set has = wk|map(attribute='weekday')|list %}
+    <section id="week" aria-label="我的課程">
+        <div class="wk-h"><h2 id="wk-t">我的課程</h2><button type="button" class="cx-link" id="wk-all" hidden>看整週</button>
+            <span class="r"><a class="cx-round" href="{{ zone_url(week=(days[0] - timedelta(days=7)).isoformat()) }}#week" aria-label="上一週">‹</a>
+            {% if days[0] > today or days[6] < today %}<a class="cx-link" href="{{ zone_url() }}#week">本週</a>{% else %}<span>{{ days[0].month }}/{{ days[0].day }}–{{ days[6].month }}/{{ days[6].day }}</span>{% endif %}
+            <a class="cx-round" href="{{ zone_url(week=(days[0] + timedelta(days=7)).isoformat()) }}#week" aria-label="下一週">›</a></span></div>
+        <div class="wk-days" role="group" aria-label="日期">{% for d in days %}
+            <button type="button" data-d="{{ loop.index0 }}" data-t="{{ d.month }}/{{ d.day }} 週{{ '一二三四五六日'[loop.index0] }}" class="{{ 'today' if d == today }}{{ ' has' if loop.index0 in has }}" aria-pressed="false"{% if loop.index0 in has %} aria-label="{{ d.month }}/{{ d.day }} 週{{ '一二三四五六日'[loop.index0] }}，有課"{% endif %}><small>{{ '一二三四五六日'[loop.index0] }}</small><b>{{ d.day }}</b></button>{% endfor %}</div>
+        {% if wk %}<div class="wk-cards">{% for co in wk %}
+            {# 三張一組：一張高、兩張矮，左右輪流；剩一張時拉滿整排，不留空格 #}
+            {% set k = loop.index0 % 6 %}{% set rest = loop.length % 3 %}{% set tail = loop.index0 >= loop.length - rest %}
+            <article class="wk-c t{{ loop.index0 % 5 + 1 }}{{ ' wide' if tail and rest == 1 else ' tall' if not tail and k in (0, 4) }}" data-d="{{ co.weekday }}">
+                {% set st %}{% if co.suspended %}停課{% elif co.cloud %}已改雲端補課{% elif co.done %}已上課{% elif co.begin %}{{ co.begin.month }}/{{ co.begin.day }} 起上課{% elif co.day == today %}今天{% elif co.day < today %}未到課{% endif %}{% endset %}
+                {% if st %}<span class="st{{ ' bad' if co.suspended }}">{{ st }}</span>{% endif %}
+                <a class="nm" href="{{ url_for('cls.my_course', student_id=student.id, course_id=co.id, day=co.day.isoformat()) }}">{{ co.name }}</a>
+                <span>{{ co.day.month }}/{{ co.day.day }} 週{{ co.wd }}</span><span>{{ co.start }}–{{ co.end }}</span>
+                <span>{{ [co.mode, co.rooms.get(co.mode)]|select|join(' ') }}</span>
+                {% if co.mode == '線上' and co.live_url and co.day == today and not co.suspended %}<a class="cx-btn dk" href="{{ co.live_url }}" target="_blank" rel="noopener">進入教室</a>{% endif %}
+                {% if co.teacher %}<span class="tc"><i aria-hidden="true">{{ co.teacher[:1] }}</i>{{ co.teacher }}</span>{% endif %}
+            </article>{% endfor %}</div>
+        <p class="wk-none" hidden>這一天沒有課。</p>
+        {% else %}<div class="cx-empty">{{ '這一週沒有' ~ zone_name if mine else '尚未選' ~ zone_name }}。{% if not mine %}{% if other_n %}<br>您選的 {{ other_n }} 門課在「{{ '主頁' if zone == 'online' else '線上課' }}」。{% endif %}<br><a class="cx-btn go" href="{{ url_for('cls.pick_courses', student_id=student.id, zone=zone) }}" style="margin-top:10px">去選課</a>{% endif %}</div>{% endif %}
+    </section>
     {# 線上教室（2026-12-15 使用者要求「學生選該課程後需要自動給該課程的線上連結或 Zoom 會議代碼」）：選了線上上課的課程，儲存選課後自動列出上課連結與會議號碼 #}
     {% set ons = namespace(ids=[], rows=[]) %}
     {% for co in mine|selectattr('mode', 'equalto', '線上')|sort(attribute='start')|sort(attribute='weekday') %}{% if co.id not in ons.ids %}{% set ons.ids = ons.ids + [co.id] %}{% set ons.rows = ons.rows + [co] %}{% endif %}{% endfor %}
     {% set owed_n = owed|length %}
-    {{ sa.seg([('week', '課表資訊', none)] + ([('campus', '校區課表', none)] if branch and zone == 'onsite' else []) + ([('owed', '停課紀錄', owed_n)] if owed else []) + ([('online', '線上教室', ons.rows|length)] if ons.rows else []) + [('makeup', '雲端補課', missed|length), ('units', '講義', none)]) }}
-    <section class="cx-card sa-pane" id="week">
-        <h2>{{ icon('calendar') }} {{ days[0].month }}/{{ days[0].day }} – {{ days[6].month }}/{{ days[6].day }} 課表
-            <span class="r"><a class="cx-round" style="display:inline-grid;width:32px;height:32px" href="{{ zone_url(week=(days[0] - timedelta(days=7)).isoformat()) }}#week">‹</a>
-            {% if days[0] > today or days[6] < today %}<a class="cx-btn sm" href="{{ zone_url() }}#week">本週</a>{% endif %}
-            <a class="cx-round" style="display:inline-grid;width:32px;height:32px" href="{{ zone_url(week=(days[0] + timedelta(days=7)).isoformat()) }}#week">›</a></span></h2>
-        {% set wk = mine|selectattr('runs')|list %}
-        {% if wk %}<ul class="cs-list">{% for co in wk|sort(attribute='start')|sort(attribute='weekday') %}
-            <li class="cs-item sc-link">
-                <div class="cs-date {{ 'today' if co.day == today }}"><b>{{ co.day.day }}</b><small>週{{ co.wd }}</small></div>
-                <div class="m"><a class="sc-a" href="{{ url_for('cls.my_course', student_id=student.id, course_id=co.id, day=co.day.isoformat()) }}"><b>{{ co.name }}</b></a>
-                    <div class="meta">{{ co.start }}–{{ co.end }}・{{ co.teacher }}・<span class="cx-chip {{ 'online' if co.mode == '線上' }}">{{ co.mode }}</span></div></div>
-                <div class="a">
-                    {% if co.suspended %}<span class="cx-chip bad">停課</span>
-                    {% elif co.cloud %}<span class="cx-chip cloud">已改雲端補課</span>
-                    {% elif co.done %}<span class="cx-chip ok">已上課</span>
-                    {% elif co.begin %}<span class="cx-chip">{{ co.begin.month }}/{{ co.begin.day }} 起上課</span>
-                    {% elif co.day == today %}<span class="cx-chip warn">今天</span>{% if co.mode == '線上' and co.live_url %}<a class="cx-btn sm go" href="{{ co.live_url }}" target="_blank" rel="noopener">進入教室</a>{% endif %}
-                    {% elif co.day < today %}<span class="cx-chip">未到課</span>{% endif %}
-                    <span class="sc-chev" aria-hidden="true">›</span>
-                </div>
-            </li>{% endfor %}</ul>
-        {% else %}<div class="cx-empty">{{ '這一週沒有' ~ zone_name if mine else '尚未選' ~ zone_name }}。{% if not mine %}{% if other_n %}<br>您選的 {{ other_n }} 門課在「{{ '主頁' if zone == 'online' else '線上課' }}」。{% endif %}<br><a class="cx-btn go" href="{{ url_for('cls.pick_courses', student_id=student.id, zone=zone) }}" style="margin-top:10px">去選課</a>{% endif %}</div>{% endif %}
-    </section>
+    {# 其他功能：前面是連到別頁的，後面點了在下方打開（原本的分段切換列併進來） #}
+    <nav class="sa-zone" aria-label="{{ zone_name }}功能">
+        <a href="{{ url_for('cls.pick_courses', student_id=student.id, zone=zone) }}">{{ icon('check-circle') }}<b>選課</b></a>
+        <a href="{{ url_for('cls.my_month', student_id=student.id, branch=online if zone == 'online' else none) }}">{{ icon('calendar') }}<b>月課表</b></a>
+        {% if can_leave or leaves %}<a href="{{ url_for('cls.my_info', student_id=student.id, pane='leave') }}">{{ icon('clipboard') }}<b>請假</b></a>{% endif %}
+        {% for pid, ic, label, n in ([('online', 'wifi', '線上教室', 0)] if ons.rows else []) + [('makeup', 'refresh', '雲端補課', missed|length), ('units', 'file', '講義', 0)] + ([('campus', 'building', '校區課表', 0)] if branch and zone == 'onsite' else []) + ([('owed', 'alert', '停課紀錄', owed_n)] if owed else []) %}
+        <a href="#{{ pid }}" role="button" data-pane="{{ pid }}">{{ icon(ic) }}<b>{{ label }}</b>{% if n %}<em>{{ n }}</em>{% endif %}</a>{% endfor %}
+    </nav>
     {% if branch and zone == 'onsite' %}
     {# 校區課表（2026-12-16 使用者要求「學生也要可以看課表，哪個校區就只能看哪個校區的」）：只列學員所屬校區有實體上課的課程 #}
     <section class="cx-card sa-pane" id="campus">
@@ -241,6 +258,6 @@
     {% endif %}
 </div>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
-{{ sa.seg_script() }}
+{{ sa.pane_script() }}
 </body>
 </html>
