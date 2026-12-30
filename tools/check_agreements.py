@@ -220,6 +220,12 @@ F = f"/admin/classes/agreement-file/{fl[0]['id']}"
 check(amy.get(F).data.startswith(b'%PDF') and '列印' in amy.get(F + '?print=1').get_data(as_text=True) and hsin.get(F).status_code == 200
       and hsin.post(lp + '/agreement-file', data=dict(csrf='tok', delete=fl[0]['id'])).status_code == 404, '可查看、列印（不限校區），別校區不能刪除')
 
+FL = lambda who, **kw: who.get(P, query_string=dict(kw, tab='files')).get_data(as_text=True)
+h = FL(hsin)
+check(f"{F}?print=1&amp;list=1" in h and '權益書.pdf' in h and TPE in h and 'name="delete"' not in h and lp not in h, '上傳檔案：別校區看得到清單，沒有刪除、不連到學員頁')
+check('權益書.pdf' in FL(hsin, q='權益書', branch=TPE) and '權益書.pdf' not in FL(hsin, q='查無此人') and '權益書.pdf' in FL(ro), '上傳檔案可搜尋、依校區篩選，唯讀人員也看得到')
+check('tab=files' in hsin.get(F + '?print=1&list=1').get_data(as_text=True) and anon.get(F).status_code == 302 and tea.get(F).status_code == 302, '從清單打開後返回清單；沒登入、教師打不開')
+
 print('學生端')
 me, him = student(sid), student(sid2)
 PROF, MINE, MF = f'/classes/{sid}/profile/agreements', f'/classes/{sid}/agreement/{aid}', f"/classes/{sid}/agreement-file/{fl[0]['id']}"

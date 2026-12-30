@@ -73,7 +73,7 @@
     {# 按鈕和分頁同一排，底部貼齊分隔線（2026-12-30 使用者要求「貼齊線」） #}
     <div class="cx-tabbar" id="list"><nav class="cx-tabs" aria-label="協議書狀態">
         <a class="{{ 'on' if not tab }}" href="{{ url_for('cls.agreements', **keep) }}#list">全部 <span class="n">{{ n.open + n.signed }}</span></a>
-        {% for k, t in (('open', status.open), ('new', '新收到'), ('signed', status.signed), ('void', status.void), ('deleted', '已刪除')) %}<a class="{{ 'on' if tab == k }}" href="{{ url_for('cls.agreements', tab=k, **keep) }}#list">{{ t }} <span class="n">{{ n[k] }}</span></a>{% endfor %}
+        {% for k, t in (('open', status.open), ('new', '新收到'), ('signed', status.signed), ('void', status.void), ('deleted', '已刪除'), ('files', '上傳檔案')) %}<a class="{{ 'on' if tab == k }}" href="{{ url_for('cls.agreements', tab=k, **keep) }}#list">{{ t }} <span class="n">{{ n[k] }}</span></a>{% endfor %}
     </nav>
         <div class="agr-top" id="switch">
             {% if can_switch %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="{{ 'hide' if visible else 'show' }}"><button class="cx-btn sm sw {{ 'on' if visible }}" title="{{ '學生可於「個人資料 → 協議書」查看自己的協議書' if visible else '學生端目前看不到協議書' }}，點選可切換" onclick="return confirm('{{ '關閉後，學生端看不到協議書與權益書；後台與簽署連結照常使用' if visible else '開啟後，學生可於「個人資料 → 協議書」查看自己的協議書與權益書' }}')">學生端顯示：{{ '開啟' if visible else '關閉' }}</button></form>
@@ -82,15 +82,24 @@
     {# 選了立即篩選；關鍵字按 Enter 或「搜尋」 #}
     <form class="cx-filter" method="get" action="{{ url_for('cls.agreements') }}#list" id="agr-f">{% if tab %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
         <input type="search" name="q" value="{{ kw }}" placeholder="姓名、手機、電子郵件" aria-label="關鍵字">
-        <select name="branch" aria-label="校區"><option value="">全部校區</option>{% for x in opts.branch %}<option {{ 'selected' if x == f.branch }}>{{ x }}</option>{% endfor %}</select>
-        <select name="link" aria-label="學員資訊"><option value="">歸入學員：全部</option><option value="1" {{ 'selected' if f.link == '1' }}>已歸入學員</option><option value="0" {{ 'selected' if f.link == '0' }}>尚未歸入</option></select>
+        <select name="branch" aria-label="校區"{{ ' class="ti"'|safe if tab == 'files' }}><option value="">全部校區</option>{% for x in opts.branch %}<option {{ 'selected' if x == f.branch }}>{{ x }}</option>{% endfor %}</select>
+        {% if tab != 'files' %}<select name="link" aria-label="學員資訊"><option value="">歸入學員：全部</option><option value="1" {{ 'selected' if f.link == '1' }}>已歸入學員</option><option value="0" {{ 'selected' if f.link == '0' }}>尚未歸入</option></select>
         <select name="title" aria-label="協議書種類" class="ti"><option value="">全部協議書</option>{% for x in opts.title %}<option {{ 'selected' if x == f.title }}>{{ x }}</option>{% endfor %}</select>
-        <div class="ds"><label class="cx-muted"><span>日期</span><input type="date" name="d1" aria-label="日期起" value="{{ f.d1 }}"></label><label class="cx-muted"><span>至</span><input type="date" name="d2" aria-label="日期迄" value="{{ f.d2 }}"></label></div>
+        {% endif %}<div class="ds"><label class="cx-muted"><span>日期</span><input type="date" name="d1" aria-label="日期起" value="{{ f.d1 }}"></label><label class="cx-muted"><span>至</span><input type="date" name="d2" aria-label="日期迄" value="{{ f.d2 }}"></label></div>
         <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
         {% if keep %}<a class="cx-btn sm" href="{{ url_for('cls.agreements', tab=tab or None) }}#list">清除篩選</a>{% endif %}</form>
     <script>document.querySelectorAll('#agr-f select').forEach(function (s) { s.addEventListener('change', function () { this.form.submit(); }); });</script>
     {% if keep or total > rows|length %}<p class="cx-muted" style="margin:0 0 10px">符合 {{ total }} 份{% if total > rows|length %}，僅列出最新 {{ rows|length }} 份，請縮小篩選範圍{% endif %}</p>{% endif %}
-    {% if rows %}
+    {% if tab == 'files' and rows %}{# 只能查看、列印；上傳與刪除在學員頁 #}
+    <div class="cx-card" style="padding:6px 10px"><table class="cx-table cards">
+        <thead><tr><th>學生</th><th>檔案</th><th>校區</th><th>上傳</th><th></th></tr></thead>
+        <tbody>{% for x in rows %}{% set u = url_for('cls.agreement_file', fid=x.id, print=1, list=1) %}<tr>
+            <td><a class="nm" href="{{ u }}">{{ x.lname }}</a><div class="cx-muted">{{ x.lno or '' }}{% if x.lno and x.phone %}・{% endif %}{{ x.phone or '' }}</div></td>
+            <td data-label="檔案" style="overflow-wrap:anywhere">{{ x.name }}{% if x.note %}<div class="cx-muted">{{ x.note }}</div>{% endif %}</td>
+            <td data-label="校區">{{ x.branch or '未定校區' }}</td>
+            <td data-label="上傳" class="cx-muted">{{ x.created_at[2:16] }} {{ x.created_by }}</td>
+            <td><div class="row-act"><a class="cx-btn sm" href="{{ u }}">查看・列印</a></div></td></tr>{% endfor %}</tbody></table></div>
+    {% elif rows %}
     <div class="cx-card" style="padding:6px 10px"><table class="cx-table cards">
         <thead><tr><th>學生</th><th>狀態</th><th>協議書</th><th>校區</th><th>學員資訊</th><th>時間</th><th></th></tr></thead>
         <tbody>{% for a in rows %}{% set can = not ro and a.id in mine %}<tr>
@@ -105,7 +114,7 @@
                 {% if can %}<form class="sep" method="post" action="{{ url_for('cls.agreement_delete', aid=a.id, tab=tab or None, **keep) }}">{{ m.csrf() }}<button class="danger" onclick="return confirm('刪除 {{ '已簽署' if a.status == 'signed' else '' }}協議書？刪除後連結不能再使用，可於「已刪除」復原')">{{ icon('x-circle') }} 刪除</button></form>{% endif %}{% endcall %}{% endif %}</div></td>
         </tr>{% endfor %}</tbody></table></div>
     {% if not ro %}{% import 'classes/_agr_copy.html' as cp with context %}{{ cp.dialog() }}{% endif %}
-    {% else %}<div class="cx-empty">{{ '找不到符合的協議書。' if keep or tab else '目前沒有協議書。' }}</div>{% endif %}
+    {% else %}<div class="cx-empty">{{ '目前沒有上傳的權益書。' if tab == 'files' and not keep else '找不到符合的資料。' if tab == 'files' else '找不到符合的協議書。' if keep or tab else '目前沒有協議書。' }}</div>{% endif %}
     <div class="cx-card"><h2>{{ icon('pencil') }} 協議書範本 <span class="r cx-muted">修改範本只影響之後新建立的協議書</span></h2>
         <table class="cx-table"><tbody>{% for t in templates %}<tr><td><b>{{ t.name }}</b>{% if t.campus %} <span class="cx-chip">{{ t.campus }}專用</span>{% endif %}<div class="cx-muted">{{ t.updated_at[:16] }} {{ t.updated_by }}</div></td>
             <td style="text-align:right">{% if not ro %}<a class="cx-btn sm" href="{{ url_for('cls.agreement_template', tid=t.id) }}">修改內文</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
