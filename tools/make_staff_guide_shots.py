@@ -250,8 +250,8 @@ SHOTS = {
     'cls_leave': ('s', f'/classes/{SID}/profile#leave', ['#leave input[type=date]', '#leave .cx-btn'], {'hide': '.stop-notice'}),
     'staff_list': ('w', '/admin/classes/approvals?tab=pending', ['.side .sd-link.on', '.cx-tabs a[href*="tab=pending"]', f'.main a.cx-btn[href*="/students/{NEW}"]'], {'h': 660}),
     'staff_info': ('w', f'/admin/students/{NEW}', ['form .row2', 'form .row2 ~ .checks'], {'h': 640, 'top': 'form .panel', 'gap': 20, 'main': True}),
-    'staff_open': ('w', f'/admin/students/{NEW}', ['.exam-tone-jlpt .switch', '.exam-tone-jlpt .body > .checks', '.exam-tone-jlpt .checks.lvl',
-                                                   '.exam-tone-jlpt .mock-grid', '.exam-tone-jlpt .dates', '.actions .btn'],
+    'staff_open': ('w', f'/admin/students/{NEW}', ['.exam-tone-jlpt .switch', '.exam-tone-jlpt .dates', '.exam-tone-jlpt .body > .checks',
+                                                   '.exam-tone-jlpt .checks.lvl', '.exam-tone-jlpt .mock-grid', '.actions .btn'],
                    {'h': 740, 'top': '.exam-tone-jlpt', 'gap': 20, 'main': True, 'hide': '.exam-tone-jlpt .mock-row:nth-child(n+3)'}),
     'staff_done': ('w', f'/admin/students/{SID}', ['.actions .btn', '.actions a.btn.ghost'], {'h': 330, 'top': '.actions', 'gap': 210, 'main': True}),
 }

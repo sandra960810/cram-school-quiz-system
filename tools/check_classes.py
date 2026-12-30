@@ -2603,6 +2603,41 @@ boss.post(f'/admin/students/{_ms1}', data=_mv_form(1))
 check(_acc_of(_ms1) == ('active', set()), '直接按開通：只開選課系統，沒有 AI學習系統權限')
 _b = body(boss.get(f'/admin/classes/learner/{_ml1}'))
 check('購課尚未開通' not in _b and 'AI學習系統未開通' in _b, '學員頁不提醒購課尚未開通，寫明未開通')
+check('id="ai-btn"' in _b and f'/admin/students/{_ms1}?back=learner#ai' in _b and '>未開通</span></a>' in _b, '學員頁右上是「AI學習系統」小按鈕，舊生標未開通、點進去是開通設定')
+_u1 = f'/admin/students/{_ms1}?back=learner'
+_b = body(boss.get(_u1))
+check('返回學員頁' in _b and 'id="cls"' not in _b and re.search(r'id="ai" open', _b) is not None and _b.count('data-step="1"') > 10, '從學員頁進來：直接展開開通內容，回數用 －／＋')
+r = boss.post(_u1, data=dict(_mv_form(1, toeic__on='1', toeic__opt__learn='1', toeic__opt__mock='1', toeic__course_end='2099-12-31',
+                                      **{'toeic__mock__P1-1': '1', 'toeic__mock__P1-3': '1'}), action='save'))
+check(r.status_code == 302 and r.headers['Location'].endswith(f'/admin/classes/learner/{_ml1}') and _acc_of(_ms1) == ('active', {'toeic'}), '舊生由工作人員在按鈕裡開通，存好回到學員頁')
+with app.app_context():
+    _e = json.loads(site.db.session.get(site.Student, _ms1).access)['toeic']
+check(_e['mock_open'] == ['P1-1', 'P1-3'] and _e['course_end'] == '2099-12-31', '使用時間與回數照填的存，以前指定的特定回數不會變')
+_b = body(boss.get(f'/admin/classes/learner/{_ml1}'))
+check('>已開通</span></a>' in _b and '開通科目：多益' in _b, '開通後按鈕標已開通')
+with classes.Tx() as c:
+    _ml9 = c.execute("INSERT INTO learners (name, email, phone, branch, status, created_at, created_by) VALUES ('沒帳號舊生','','0912-000-999','新竹站前校','active',?,?)",
+                     (classes.now_str(), classes.MOVED_BY)).lastrowid
+_u9 = f'/admin/classes/learner/{_ml9}'
+check('id="ai-new"' in body(boss.get(_u9)), '沒有帳號的學員：按鈕開小視窗填電子郵件')
+_n = lambda: q1('SELECT student_id, email FROM learners WHERE id=?', (_ml9,))
+for _bad in ('', 'abc', 'moved1@example.com'):
+    boss.post(_u9, data=dict(csrf='tok-boss', action='ai_open', email=_bad))
+check(_n()['student_id'] is None and not _n()['email'], '信箱空白、格式不對、已有其他學員使用都擋下')
+ro.post(_u9, data=dict(csrf='tok-ro', action='ai_open', email='noacc@example.com'))
+check(_n()['student_id'] is None, '唯讀人員不能建立')
+r = boss.post(_u9, data=dict(csrf='tok-boss', action='ai_open', email='NoAcc@example.com'))
+_s9 = _n()['student_id']
+check(_s9 and _n()['email'] == 'noacc@example.com' and f'/admin/students/{_s9}?back=learner' in r.headers['Location'] and _acc_of(_s9) == ('pending', set()),
+      '填信箱後建立帳號、帶到開通設定，還沒勾選前沒有權限')
+boss.post(_u9, data=dict(csrf='tok-boss', action='ai_open', email='noacc@example.com'))
+with app.app_context():
+    check(site.Student.query.filter_by(email='noacc@example.com').count() == 1, '連按兩次不會重複建立')
+r = boss.post(f'/admin/students/{_s9}?back=learner', data=dict(csrf='tok-boss', student_no='NOACC9', name='沒帳號舊生', email='noacc@example.com', phone='0912000999',
+                                                            campus='新竹', action='submit', topik__on='1', topik__opt__learn='1', topik__lv__1='1'))
+with app.app_context():
+    _c9 = site.db.session.get(site.Student, _s9).courses
+check(r.status_code == 302 and _acc_of(_s9) == ('active', {'topik'}) and json.loads(_c9) == ['korean'], '沒有購課的舊生也能直接開通，報名課程照勾選的科目帶入')
 _ms2, _ml2 = _mk_moved(2)
 boss.post(f'/admin/students/{_ms2}', data=_mv_form(2, jlpt__on='1', jlpt__opt__learn='1', jlpt__lv__5='1'))
 check(_acc_of(_ms2) == ('active', {'jlpt'}), '工作人員自己勾選的照開')
