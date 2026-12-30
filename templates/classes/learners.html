@@ -6,7 +6,7 @@
 {% block body %}
 <div class="cx">
     <div class="cx-head">
-        <div><h1>{{ icon('users') }} 學員</h1><div class="sub">共 {{ total }} 位學員。{% if scope %}本帳號僅顯示{{ scope|join("、") }}校區的學員。{% endif %}</div></div>
+        <div><h1>{{ icon('users') }} 學員</h1><div class="sub">共 {{ total }} 位學員{% if lone_n %}，另有 {{ lone_n }} 個已開通帳號尚無學員資料{% endif %}。{% if scope %}本帳號僅顯示{{ scope|join("、") }}校區的學員。{% endif %}</div></div>
         {% if not staff_readonly() %}<div class="cx-acts">
             <a class="cx-btn go" href="{{ url_for('cls.learner_new') }}">＋ 新增學員</a>
             <a class="cx-btn" href="{{ url_for('cls.learner_import') }}">{{ icon('download') }} 匯入學員與堂數</a></div>{% endif %}
@@ -29,11 +29,19 @@
             {% for k, v in origins %}<option value="{{ k }}" {{ 'selected' if og == k }}>{{ v }}</option>{% endfor %}</select>
         <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
     </form>
-    {% if rows %}
+    {% if rows or lone %}
     <div class="cx-card" style="padding:6px 10px">
     <table class="cx-table cards">
         <thead><tr><th>學員</th><th>校區</th><th>有效方案</th><th>剩餘總堂數</th><th>選課</th><th>AI學習系統</th></tr></thead>
-        <tbody>{% for r in rows %}
+        <tbody>{% for x, alike in lone %}
+        <tr class="click" onclick="location.href='{{ url_for('admin.student_review', sid=x.id) }}#cls'">
+            <td><a class="nm" href="{{ url_for('admin.student_review', sid=x.id) }}#cls">{{ x.name }}</a> <span class="cx-muted">{{ x.student_no or '' }}</span>
+                <span class="cx-chip warn">{{ "未連結學員・有相似學員" if alike else "尚無學員資料" }}</span></td>
+            <td data-label="校區">{{ x.campus or '—' }}</td>
+            <td data-label="方案"><span class="cx-muted">—</span></td>
+            <td class="hide-m">—</td><td class="hide-m">—</td>
+            <td data-label="AI學習系統"><span class="cx-chip ok">已開通</span></td>
+        </tr>{% endfor %}{% for r in rows %}
         <tr class="click" onclick="location.href='{{ url_for('cls.learner_page', lid=r.l.id) }}'">
             <td><a class="nm" href="{{ url_for('cls.learner_page', lid=r.l.id) }}">{{ r.l.name }}</a> <span class="cx-muted">{{ r.l.student_no or '' }}</span>
                 {% if r.l.created_by == '測試資料' %}<span class="cx-chip gold">測試</span>{% endif %}

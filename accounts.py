@@ -1286,6 +1286,14 @@ def student_review(sid):
                 admin.log_action('舊生檢查無誤', _log_target(st))
                 flash(f'{st.name} 已檢查無誤')
             return redirect(url_for('cls.learner_approvals', tab='moved') if cls_panel(st) else url_for('admin.students', tab='moved'))
+        if action in ('make_learner', 'link_learner'):
+            # 已開通、沒有學員資料的帳號：補建學員，或連結到確認是同一人的學員
+            if st.status not in (('active',) if action == 'make_learner' else ('active', 'pending')) or cls_panel(st) is None:
+                abort(403)
+            lid, err = (cls_review_hook['add'](st, force=True) if action == 'make_learner'
+                        else cls_review_hook['link'](st, request.form.get('learner_id', type=int)))
+            flash(err or ('已建立學員資料，可接著加入方案' if action == 'make_learner' else '已連結學員'))
+            return redirect(url_for('cls.learner_page', lid=lid) if lid else url_for('admin.student_review', sid=st.id) + '#cls')
         if action in ('reject', 'disable', 'reopen', 'demo_off'):
             st.status = {'reject': 'rejected', 'disable': 'disabled', 'demo_off': 'disabled',
                          'reopen': ('demo' if not st.password_hash and not st.applied_at else
@@ -1371,6 +1379,11 @@ def student_review(sid):
                              .get(action, '修改學生') + ('（重設學生密碼）' if newpw_set else ''), _log_target(st))
             if cls_msg:
                 flash(cls_msg)
+            if action == 'submit' and panel is not None and not panel['learner'] and not cls_msg:
+                # 只開 AI學習系統、沒選班別也要有學員資料，學員列表才找得到（2026-12-30）
+                err = cls_review_hook['add'](st, by=_staff_label())[1]
+                if err:
+                    flash('尚未建立學員資料：' + err)
             flash({'checked': f'{st.name} 已檢查無誤', 'submit': f'已開通 {st.name}，學生現在即可登入使用' + ('；已列入待檢查' if admin.is_admin() else ''),
                    'fixed': '已儲存修正', 'moved_checked': f'{st.name} 已檢查無誤',
                    'cls_only': f'已開通 {st.name} 的選課系統，學生現在即可登入選課'}.get(action, '已儲存'))
