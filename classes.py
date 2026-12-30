@@ -1199,14 +1199,21 @@ def old_ext_label(r):
     return f"同意 {r['ok_days']} 天" if r['status'] == 'extended' and r['ok_days'] is not None else OLD_EXT_STATUS[r['status']]
 
 
-def old_ext_skip(aff):
-    """學員頁這一筆不預先勾選的原因，空字串＝預先勾選：受影響的課至少一門當月出席滿 STOP_MIN_MONTHLY 次才勾，
-    查不到課、只有其他語言的課（無法判斷）也不勾。只決定預設，工作人員仍可自己勾；沒勾的按下按鈕也維持原狀。"""
-    if not aff['days']:
-        return '紀錄沒有停課日期，無法判斷'
+def old_ext_suggest(row, aff):
+    """這一筆建議延幾天：停課那幾天裡，有任一門課當月出席滿 STOP_MIN_MONTHLY 次的天數（最多是舊系統延的天數）；0＝建議不延，
+    None＝查不到課（或紀錄沒有日期、只有其他語言的課），由工作人員判斷。只決定預設的勾選與天數，按下同意延期才生效。"""
     if not aff['courses']:
-        return '當天沒有這張方案語言的課' if aff['other'] else '查不到當天的課，無法判斷'
-    return '' if any(x['month_n'] >= STOP_MIN_MONTHLY for x in aff['courses']) else f'受影響的課當月出席都未滿 {STOP_MIN_MONTHLY} 次'
+        return None
+    return min(row['days'], len({x['day'] for x in aff['courses'] if x['month_n'] >= STOP_MIN_MONTHLY}))
+
+
+def old_ext_when(row, aff):
+    """停課日期的寫法：10/24～10/26；不是今年的加年份。紀錄沒有停課日的寫舊系統調整的日期。"""
+    ds = [date.fromisoformat(d) for d in aff['days']] or [pdate(row['stop_date'] or (row['at'] or '')[:10])]
+    if not ds[0]:
+        return ''
+    f = lambda d: (f'{d.year}/' if d.year != today().year else '') + f'{d.month}/{d.day}'
+    return f(ds[0]) + (f'～{f(ds[-1])}' if len(ds) > 1 else '')
 
 
 def old_ext_affected(rows):
@@ -1220,7 +1227,11 @@ def old_ext_affected(rows):
             f = old_ext_courses.Finder(c, [r['learner_id'] for r in judge])
             for r in judge:
                 r['aff'] = f.row(c, r)
-                r['skip'] = old_ext_skip(r['aff'])
+                r['suggest'] = old_ext_suggest(r, r['aff'])
+                r['when'] = old_ext_when(r, r['aff'])
+                # ＋－一開始的天數：待處理的照建議（查不到課的照原天數），處理過的照當時的判斷
+                r['step'] = (0 if r['status'] == 'waived' else r['days'] if r['ok_days'] is None else r['ok_days']) if r['status'] != 'pending' \
+                    else r['days'] if r['suggest'] is None else r['suggest']
         finally:
             c.close()
     return rows
@@ -1246,9 +1257,9 @@ def old_ext_cut(status, days, ok_days=None):
 
 
 def old_ext_pick(row, status, value=None):
-    """工作人員按下的判斷 → (status, ok_days)。超過 1 天的可以只同意其中幾天（2026-12-30 使用者要求「用＋－調整天數」）：
+    """工作人員按下的判斷 → (status, ok_days)。可以只同意其中幾天（2026-12-30 使用者要求「用＋－調整天數」）：
     調到 0 就是不延期，等於或超過原天數、沒有填就是全部同意（ok_days 空白）。"""
-    if status != 'extended' or row['days'] < 2 or not str(value or '').strip().isdigit():
+    if status != 'extended' or row['days'] < 1 or not str(value or '').strip().isdigit():
         return status, None
     n = int(value)
     return ('waived', None) if n == 0 else (status, n if n < row['days'] else None)

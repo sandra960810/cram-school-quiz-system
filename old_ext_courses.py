@@ -124,5 +124,5 @@ class Finder:
         other = [] if got or not langs else [x for d in days for x in self.on(r['learner_id'], d)]
         for x in got + other:
             d = _day(x['day'])
-            x['label'] = f"{d.month}/{d.day}（週{'一二三四五六日'[d.weekday()]}）"
+            x['label'] = f"{d.month}/{d.day}（{'一二三四五六日'[d.weekday()]}）"
         return dict(days=[d.isoformat() for d in days], courses=got, other=other, hit=hit)

@@ -1,16 +1,12 @@
-{# 舊系統停課延長：推算那幾天受影響的課（old_ext_courses.py）。前後 5 週有出席的直接列出，只有選課的另外收合 #}
-{% macro old_courses(r, stop_min) %}{% set a = r.aff %}{% if a %}
-{% set seen = a.courses|selectattr('seen')|list %}{% set rest = a.courses|rejectattr('seen')|list %}
-<div class="oxc">
-    {% if not a.days %}<span class="cx-muted">紀錄沒有停課日期，無法查課</span>
-    {% elif a.other %}<span class="cx-muted">當天沒有這張方案語言的課，查到其他語言的課{% if not a.other|selectattr('seen')|list %}（有選課，前後 5 週沒有出席）{% endif %}</span>
-    {{ lines(a.other|selectattr('seen')|list or a.other, stop_min) }}
-    {% elif not a.courses %}<span class="cx-muted">當天沒有查到這位學員的課</span>
-    {% else %}<span class="cx-muted">推算受影響的課{% if not seen %}（有選課，前後 5 週沒有出席）{% endif %}</span>
-    {{ lines(seen or rest, stop_min) }}
-    {% if seen and rest %}<details><summary>另有 {{ rest|length }} 堂只有選課、前後 5 週沒有出席</summary>{{ lines(rest, stop_min) }}</details>{% endif %}
-    {% if a.hit > r.days %}<span class="cx-muted">推算有課 {{ a.hit }} 天，舊系統延長 {{ r.days }} 天，無法確定是哪一天</span>
-    {% elif a.hit < r.days %}<span class="cx-muted">舊系統延長 {{ r.days }} 天，只查到 {{ a.hit }} 天有課</span>{% endif %}
-    {% endif %}
+{# 舊系統停課延長：每筆先寫結論（建議延幾天），只列當月出席滿次數的課，其他的收起來點了才看。課程是推算的（old_ext_courses.py） #}
+{% macro verdict(r) %}{% if r.status != 'pending' %}<span class="cx-chip {{ 'ok' if r.status == 'extended' }}">{{ r.label }}</span>
+{%- elif r.suggest is none %}<span class="oxv ask">{{ '查不到課' if r.aff.days else '沒有停課日期' }}，請自行判斷</span>
+{%- elif r.suggest %}<span class="oxv yes">建議延 {{ r.suggest }} 天</span>
+{%- else %}<span class="oxv">建議不延</span>{% endif %}{% endmacro %}
+{% macro old_courses(r, stop_min) %}{% set a = r.aff %}
+{% set ok = a.courses|selectattr('month_n', 'ge', stop_min)|list %}{% set low = a.courses|selectattr('month_n', 'lt', stop_min)|list %}
+{% if a.courses or a.other %}<div class="oxc">{{ lines(ok) if ok }}
+    {% if low %}<details><summary>{{ '另有 ' if ok }}{{ low|length }} 門課未滿 {{ stop_min }} 次，不列入</summary>{{ lines(low) }}</details>{% endif %}
+    {% if a.other %}<details><summary>當天查到其他語言的課 {{ a.other|length }} 門</summary>{{ lines(a.other) }}</details>{% endif %}
 </div>{% endif %}{% endmacro %}
-{% macro lines(rows, stop_min) %}<ul>{% for x in rows %}<li>{{ x.label }} {{ x.time }} <b>{{ x.name }}</b>{% if x.teacher %}・{{ x.teacher }}{% endif %}・{{ x.day[5:7]|int }}月出席 {{ x.month_n }} 次{% if x.month_n < stop_min %}<em>未滿 {{ stop_min }} 次</em>{% endif %}</li>{% endfor %}</ul>{% endmacro %}
+{% macro lines(rows) %}<ul>{% for x in rows %}<li title="{{ x.time }}{% if x.teacher %} {{ x.teacher }}{% endif %}"><span>{{ x.label }}</span><span class="nm">{{ x.name }}</span><span><i>{{ x.day[5:7]|int }} 月</i>出席 {{ x.month_n }} 次</span></li>{% endfor %}</ul>{% endmacro %}
