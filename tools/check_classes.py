@@ -3935,6 +3935,7 @@ with classes.Tx() as c:      # 使用者同意後批次開通（tools/open_toeic
 with app.app_context():
     classes.ai_auto_sweep()
 _shown = classes.student_cards(_l9)[0]['end_date']
+check(_state(_l9)[2] == 'ok', '批次開通的不塞進管理者待檢查')
 check(_state(_l9)[0] == 'active' and _state(_l9)[1]['toeic']['course_end'] == _shown < _end(_l9)['end_date'], '批次開通舊生：使用期限和學生看到的方案期限一致')
 with classes.Tx() as c:
     c.execute("UPDATE old_extends SET status='extended' WHERE learner_id=?", (_l9,))

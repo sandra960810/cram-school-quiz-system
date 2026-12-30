@@ -2476,6 +2476,8 @@ def _auto_open(lid):
                     st.check_state = 'fix'
                     note += f"；{'、'.join(rest)}請校區設定"
                 st.checked_at = st.checked_by = None
+                if st.check_state == 'todo' and all(x['ai_auto'] == 2 for x in cards):      # 使用者同意的批次開通：內容固定，不用管理者逐筆檢查
+                    st.check_state, st.checked_at, st.checked_by = 'ok', now, '批次開通'
                 st.staff_note = ((st.staff_note or '').rstrip() + '\n' + note).strip()[:2000]
                 db.session.commit()
         with Tx() as c:

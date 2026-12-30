@@ -106,11 +106,12 @@ def main():
     os.chdir(ROOT)
     import app as site
     import classes
-    ids = [i for k in picked for x in g[k] for i in x['cards']]
-    with classes.Tx() as c:
-        c.executemany('UPDATE cards SET ai_auto=2 WHERE id=?', [(i,) for i in ids])
+    done = []
     with site.app.test_request_context():      # 寫操作紀錄要有請求環境
-        done = classes.ai_auto_sweep()
+        for x in (x for k in picked for x in g[k]):      # 一位一位標記、馬上處理：網站同時在跑，不會和它搶著開
+            with classes.Tx() as c:
+                c.executemany('UPDATE cards SET ai_auto=2 WHERE id=?', [(i,) for i in x['cards']])
+            done.append(classes._auto_open(x['lid']))
     print(f"已自動開通 {sum('已自動開通' in x for x in done)} 位，未開通 {sum('未自動開通' in x for x in done)} 位")
     show(classify(a.folder))
 
