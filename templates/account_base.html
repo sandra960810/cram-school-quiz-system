@@ -10,7 +10,11 @@
     {% include '_app_head.html' %}
     <style>
         body { font-family: var(--font); background: var(--bg); margin: 0; padding: 40px 16px 80px; color: var(--ink); }
-        .wrap { max-width: 520px; margin: 0 auto; }
+        .wrap { width: 100%; max-width: 520px; margin: 0 auto; }
+        /* 只有一張卡片的頁面上下左右都置中（2026-12-30 使用者要求「這種都要置中」）；內容比畫面長時照常從最上面開始 */
+        body:not(.site) { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding-top: 24px; padding-bottom: 24px; }
+        .panel-head, .hero { text-align: center; }
+        .panel-head h1, .hero h1 { justify-content: center; }
         .hero { color: var(--hero-ink); padding: 4px 0; margin-bottom: 20px; }
         .hero h1 { margin: 0 0 6px; font-size: 24px; display: flex; align-items: center; gap: 8px; }
         .hero p { margin: 0; line-height: 1.6; opacity: .92; }

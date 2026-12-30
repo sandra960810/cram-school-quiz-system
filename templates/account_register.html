@@ -33,6 +33,7 @@
         <input type="password" id="f-password" name="password" required minlength="6" autocomplete="new-password" placeholder="至少 6 個字元">
         <label class="f" for="f-password2">再次輸入密碼 <span class="req">*</span></label>
         <input type="password" id="f-password2" name="password2" required minlength="6" autocomplete="new-password">
+        {% include '_bot_check.html' %}
         <button class="btn">送出申請</button>
     </form>
     <p class="links">已有帳號？<a href="{{ url_for('accounts.login') }}">登入</a></p>

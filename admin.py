@@ -25,6 +25,7 @@ import time
 from datetime import datetime
 from functools import wraps
 
+import bot_check
 from flask import (Blueprint, abort, flash, g, has_request_context, redirect, render_template, request, session,
                    url_for)
 from sqlalchemy import func, or_
@@ -565,6 +566,10 @@ def login():
         return redirect(nxt)
     if request.method == 'POST':
         username = (request.form.get('username') or '').strip().lower()[:30]
+        bot = bot_check.problem()
+        if bot:      # 沒完成防機器人驗證：不比對密碼、也不算輸錯
+            return render_template('admin/login.html', username=username, error=bot,
+                                   can_setup=not has_admin() and is_local_request())
         if '@' in username:
             # 打電子郵件的多半是學生走錯入口：提示改去學生登入，不算輸錯
             return render_template('admin/login.html', username=username, can_setup=False,
@@ -673,6 +678,8 @@ def register_staff():
             error = '表單已過期，請重新整理頁面後再次送出'
         elif request.form.get('website'):   # 隱藏欄位：機器人才會填
             error = '送出失敗'
+        elif bot_check.problem():
+            error = bot_check.MESSAGE
         elif len(hits) >= REGISTER_PER_HOUR:
             error = '申請次數過多，請於一小時後再試'
         else:

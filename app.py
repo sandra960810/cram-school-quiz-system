@@ -1684,6 +1684,10 @@ school_site.register(app, dict(current_student=accounts.current_student))
 # 學生系統頁的 LINE／Facebook 連結預覽（templates/_og.html）要用正式網址
 app.jinja_env.globals['site_base_url'] = school_site.base_url
 
+# 防機器人驗證「我不是機器人」（bot_check.py）：登入、註冊、忘記密碼、工作人員申請帳號共用
+import bot_check  # noqa: E402
+bot_check.register(app)
+
 import admin  # noqa: E402
 admin.register(app, db, dict(
     Vocabulary=Vocabulary, LearningProgress=LearningProgress, Favorite=Favorite, exams=exams,
