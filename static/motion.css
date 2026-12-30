@@ -8,7 +8,7 @@
 :root { --spring: cubic-bezier(.34, 1.7, .5, 1); }
 .fl { width: 22px; height: 27.5px; max-width: none !important; overflow: visible; pointer-events: none; flex: none; }
 .fl .fe { fill: var(--fl-edge, var(--bg)); stroke: var(--fl-edge, var(--bg)); stroke-width: 4; stroke-linejoin: round; }
-.fl .f1, .fl .f3 { fill: var(--flame); } .fl .f2 { fill: var(--flame-core); } .fl .f3 { opacity: 0; }
+.fl .f1 { fill: var(--flame); } .fl .f2 { fill: var(--flame-core); }
 .wk-days .today { z-index: 1; }
 .wk-days .today .fl { position: absolute; top: -9px; left: calc(50% + 13px); }
 .cs-date.today, .sc-date.today { position: relative; }
@@ -24,19 +24,16 @@
     @keyframes mo-slide { from { opacity: 0; transform: translateX(34px); } }
     @keyframes mo-float { from { transform: translateY(0); } to { transform: translateY(-5px); } }
 
-    /* 火焰：整朵先壓扁再跳起來、落地彈一下；外焰與內焰各自搖曳；火星往上飄 */
-    @keyframes fl-hop { 0%, 46%, 100% { transform: none; } 54% { transform: scale(1.16, .8); } 66% { transform: translateY(-7px) scale(.88, 1.18); } 78% { transform: scale(1.14, .86); } 88% { transform: translateY(-2px) scale(.97, 1.05); } }
-    @keyframes fl-burn { 0%, 100% { transform: skewX(0) scaleY(1); } 25% { transform: skewX(-6deg) scaleY(1.07); } 50% { transform: skewX(2deg) scaleY(.95); } 75% { transform: skewX(6deg) scaleY(1.05); } }
-    @keyframes fl-core { 0%, 100% { transform: scale(1); } 30% { transform: skewX(7deg) scale(.9, 1.16); } 65% { transform: skewX(-6deg) scale(1.08, .86); } }
-    @keyframes fl-spark { 0%, 55% { opacity: 0; transform: translateY(6px) scale(.6); } 66% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px) scale(.3); } }
-    .fl { transform-origin: 50% 100%; animation: fl-hop 2.2s ease-in-out infinite; }
-    .fl g { transform-box: fill-box; transform-origin: 50% 100%; animation: fl-burn .9s ease-in-out infinite; }
-    .fl .f2 { animation: fl-core .7s ease-in-out infinite; }
-    .fl .f3 { transform-box: fill-box; transform-origin: 50% 50%; animation: fl-spark 2.2s ease-out infinite; } .fl .f3.b { animation-delay: .18s; }
+    /* 火焰：位置固定、底部不動，只有火苗原地輕輕搖曳（2026-12-30 使用者要求「不要跳」，不要再加上下跳、回彈、火星） */
+    @keyframes fl-burn { 0%, 100% { transform: skewX(-3deg) scaleY(1); } 50% { transform: skewX(3deg) scaleY(1.04); } }
+    @keyframes fl-core { 0%, 100% { transform: skewX(4deg) scaleY(1); } 50% { transform: skewX(-4deg) scaleY(1.08); } }
+    .fl g { transform-box: fill-box; transform-origin: 50% 100%; animation: fl-burn 1.8s ease-in-out infinite; }
+    .fl .f2 { animation: fl-core 1.4s ease-in-out infinite; }
 
     /* 進場：標題區先出現，下面的方塊、卡片、清單依序跟上 */
     .as-student :is(.sa-next, .lh) { animation: mo-in .4s var(--ease-out) backwards; }
     .as-student :is(.wk-days, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > * { animation: mo-in .45s var(--spring) backwards; animation-delay: calc(var(--mo-i, 7) * 40ms); }
+    .as-student :is(.wk-days, .wk-cards) > * { animation-timing-function: var(--ease-out); }  /* 有火焰的這兩排不回彈 */
     .as-student :is(.wk-days, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(1) { --mo-i: 1; }
     .as-student :is(.wk-days, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(2) { --mo-i: 2; }
     .as-student :is(.wk-days, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(3) { --mo-i: 3; }
