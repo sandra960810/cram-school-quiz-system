@@ -2556,7 +2556,7 @@ check('審核測試甲' in body(boss.get('/admin/classes/approvals?tab=pending&c
 _b = body(ro.get('/admin/classes/approvals?tab=pending'))
 check('刪除申請' not in _b and '設定開通' not in _b, '唯讀人員沒有刪除申請與設定開通')
 _b = body(boss.get('/admin/'))
-check('等待開通的學生 <span' in _b and '審核測試甲' in _b and '尚未綁定測試乙' not in _b, '後台首頁列出等待開通的學生，不含尚未綁定')
+check('等待開通的學生</h2>' in _b and '審核測試甲' in _b and '尚未綁定測試乙' not in _b, '後台首頁列出等待開通的學生，不含尚未綁定')
 check('學員審核開通' in body(boss.get('/admin/classes/learners')), '學員列表上方提示待審核件數、側邊選單有學員審核開通')
 check('審核測試甲' not in body(boss.get('/admin/classes/approvals?tab=review')), '待檢查分頁不列待校區設定的申請')
 _admin_file_data = json.load(open(admin_file, encoding='utf-8'))
