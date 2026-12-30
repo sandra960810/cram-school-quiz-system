@@ -27,7 +27,14 @@
 .dates label { font-size: 13px; color: var(--muted); font-weight: bold; display: block; margin-bottom: 4px; }
 .mock-grid { display: grid; gap: 6px; }
 .mock-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.mock-lv { min-width: 34px; font-weight: bold; color: var(--tone); }
+.rd { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 999px; background: #fff; }
+.rd button { width: 40px; height: 40px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 18px; font-weight: bold; cursor: pointer; border-radius: 999px; }
+.rd button:disabled { opacity: .3; cursor: default; }
+.rd b { min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; }
+.mock-n { font-size: 13px; }
+.dates.two { grid-template-columns: repeat(2, 1fr); }
+.lr-info > summary { cursor: pointer; font-weight: bold; }
+.mock-lv { min-width: 150px; font-weight: bold; color: var(--tone); }
 .mock-all { font-weight: normal; color: var(--primary); margin-left: 8px; }
 .opt-desc { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .actions { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); }
@@ -67,17 +74,16 @@
 .ai-detail[open] > summary { margin-bottom: 12px; }
 .ai-detail[open] > summary .more::after { content: '（收合）'; }
 @media (max-width: 640px) { .plan-grid { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .dates { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .dates, .dates.two { grid-template-columns: 1fr; } }
 /* 手機：勾選格子排整齊（功能兩欄、等級與模考回數三欄），按鈕列平均分寬 */
 @media (max-width: 640px) {
     .exam { padding: 14px 14px; }
     .exam .nm { font-size: 17px; }
     .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .checks label { padding: 9px 10px; min-height: 42px; box-sizing: border-box; }
-    .checks.lvl, .mock-row .checks { grid-template-columns: repeat(3, 1fr); }
-    .checks.lvl label, .mock-row .checks label { padding: 8px 6px; gap: 5px; white-space: nowrap; font-size: 13px; justify-content: center; }
-    .mock-row { display: block; }
-    .mock-lv { display: block; margin: 8px 0 4px; }
+    .checks.lvl { grid-template-columns: repeat(3, 1fr); }
+    .checks.lvl label { padding: 8px 6px; gap: 5px; white-space: nowrap; font-size: 13px; justify-content: center; }
+    .mock-lv { flex: 1 1 100%; margin-top: 6px; }
     .sub { font-size: 13px; line-height: 1.6; }
     .actions { gap: 8px; padding: 10px 0; }
     .actions .sp { display: none; }
@@ -88,7 +94,7 @@
 </style>{% endblock %}
 {% block body %}
 {% set mv = to_check and st.check_state == 'moved' %}{% set back_tab = 'moved' if mv else 'review' if to_check else 'unbound' if st.status == 'pending' and not st.password_hash else st.status if st.status in ('pending', 'active') else 'other' %}
-<p>{% if cls_open() and back_tab in ('pending', 'unbound', 'review', 'moved') %}<a href="{{ url_for('cls.learner_approvals', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學員審核開通</a>{% else %}<a href="{{ url_for('admin.students', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a>{% endif %}</p>
+<p>{% if from_learner %}<a href="{{ url_for('cls.learner_page', lid=cls.learner.id) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學員頁</a>{% elif cls_open() and back_tab in ('pending', 'unbound', 'review', 'moved') %}<a href="{{ url_for('cls.learner_approvals', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學員審核開通</a>{% else %}<a href="{{ url_for('admin.students', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a>{% endif %}</p>
 <div class="hero">
     <div class="st-head"><h1 style="margin:0">{{ icon('user') }} {{ st.name }}</h1>{% if to_check %}<span class="tag active">已開通</span><span class="tag pending">{{ status }}</span>{% else %}<span class="tag {{ st.status }}">{{ status }}</span>{% endif %}</div>
     {% if to_check %}<p style="margin-top:8px">{% if st.check_state == 'fix' %}請修正開通內容後點選「儲存」（原因請見工作人員備註）。{% elif mv %}{{ st.staff_ok_by }}，{{ st.staff_ok_at | twtime('%m/%d %H:%M') if st.staff_ok_at else '' }}。請核對是否為本人、方案是否正確。{% endif %}<b>學生已可登入使用。</b></p>
@@ -116,7 +122,7 @@
     <p class="muted" style="margin:8px 0 0"><a href="{{ url_for('cls.learner_page', lid=purchases[0].learner_id) }}">查看學員的方案與堂數 →</a></p>
 </div>
 {% endif %}
-{% if cls %}
+{% if cls and not from_learner %}
 <div class="clsbox cx" id="cls">
     <h2>{{ icon('calendar') }} 選課系統開通</h2>
     {% if cls.learner %}
@@ -169,8 +175,9 @@
 </div>
 {% endif %}
 {% if st.status != 'demo' %}
-<div class="panel">
-    <h2>學生資料</h2>
+{% if from_learner %}<details class="panel lr-info" {{ 'open' if errors or not (v.student_no and v.name and v.email and v.phone and v.campus) }}><summary>學生資料（{{ v.email or '未填電子郵件' }}）</summary>
+{% else %}<div class="panel">
+    <h2>學生資料</h2>{% endif %}
     <p class="muted" style="margin:0">申請時間：{{ st.applied_at | twtime('%Y/%m/%d %H:%M') if st.applied_at else '—' }}</p>
     <div class="row2">
         <div><label class="f">學號</label><input type="text" name="student_no" value="{{ v.student_no }}" required></div>
@@ -183,12 +190,12 @@
     <label class="f">報名課程</label>
     <div class="checks">{% for c in course_list %}<label><input type="checkbox" name="courses" value="{{ c.key }}" {% if c.key in v.courses %}checked{% endif %}> {{ c.name }}</label>{% endfor %}</div>
     {% if wanted_soon %}<p class="muted" style="margin:8px 0 0">{{ icon('alert') }} {{ wanted_soon | join('、') }}的網站內容尚未開發，僅先行記錄；可先加開下方的「一般英文」或「英文零基礎」供學生使用。</p>{% endif %}
-</div>
+{{ '</details>'|safe if from_learner else '</div>'|safe }}
 {% endif %}
 
 {% if st.status != 'demo' %}
 {% if cls %}{% set on_names = sections|selectattr('on')|map(attribute='exam.name')|list %}
-<details class="ai-detail" {{ 'open' if st.status == 'pending' or errors }}>
+<details class="ai-detail" id="ai" {{ 'open' if st.status == 'pending' or errors or from_learner }}>
 <summary><h2>{{ icon('sparkle') }} AI學習系統開通細項</h2><span class="muted">{{ on_names|join('、') or '尚未開通任何考試' }}</span><span class="more">展開設定</span></summary>
 {% else %}<h2 style="font-size:18px;margin:22px 0 10px">開通內容</h2>{% endif %}
 {% if moved and not sections|selectattr('on')|list %}<p class="muted" style="margin:0 0 12px">舊系統搬過來的學生，AI學習系統預設不開；需要時請自行勾選。</p>{% endif %}
@@ -201,6 +208,13 @@
         <label class="switch"><input type="checkbox" name="{{ k }}__on" value="1" {% if s.on %}checked{% endif %} data-toggle="{{ k }}"> 開通</label>
     </div>
     <div class="body" id="body-{{ k }}" {% if not s.on %}hidden{% endif %}>
+        <div class="sub">使用時間 <span style="font-weight:normal">（留空＝不限）</span></div>
+        <div class="dates{{ ' two' if from_learner }}">
+            <div><label for="{{ k }}-from">開通日期（自此日起可使用）</label><input type="date" id="{{ k }}-from" name="{{ k }}__open_from" value="{{ s.open_from }}"></div>
+            {% if from_learner %}<input type="hidden" name="{{ k }}__course_start" value="{{ s.course_start }}">
+            {% else %}<div><label for="{{ k }}-start">課程開始日</label><input type="date" id="{{ k }}-start" name="{{ k }}__course_start" value="{{ s.course_start }}"></div>{% endif %}
+            <div><label for="{{ k }}-end">課程結束日（逾期即關閉）</label><input type="date" id="{{ k }}-end" name="{{ k }}__course_end" value="{{ s.course_end }}"></div>
+        </div>
         <div class="sub">開放的功能</div>
         <div class="checks">{% for o in s.options %}<label><input type="checkbox" name="{{ k }}__opt__{{ o.key }}" value="1" {% if o.checked %}checked{% endif %}> {{ o.name }}</label>{% endfor %}</div>
         {% for o in s.options if o.desc %}<p class="opt-desc">{{ o.name }}：{{ o.desc }}</p>{% endfor %}
@@ -210,19 +224,16 @@
         {% endif %}
         {% if s.mock %}
         <div class="sub">模考開放的回數 <span style="font-weight:normal">（{{ s.mock_hint }}）</span>
-            <a href="#" class="mock-all" data-on="1">全部勾選</a>・<a href="#" class="mock-all" data-on="">全部取消</a></div>
+            <a href="#" class="mock-all" data-on="1">全部開放</a>・<a href="#" class="mock-all" data-on="">全部歸零</a></div>
+        {# 回數用 －／＋ 調整（2026-12-30 使用者要求「回數用加減的 不要一個一個勾」）；送出的仍是逐回的欄位，以前指定特定回數的沒按就不變 #}
         <div class="mock-grid">{% for row in s.mock %}
-            <div class="mock-row"><span class="mock-lv">{{ row.label }}</span>
-                <div class="checks">{% for c in row.cells %}<label><input type="checkbox" name="{{ k }}__mock__{{ c.id }}" value="1" {% if c.checked %}checked{% endif %}> {{ c.label }}</label>{% endfor %}</div>
+            <div class="mock-row" role="group" aria-label="{{ s.exam.name }} {{ row.label }} 回數"><span class="mock-lv">{{ row.label }}</span>
+                <span class="rd"><button type="button" data-step="-1" aria-label="減少一回">－</button><b aria-live="polite">{{ row.cells|selectattr('checked')|list|length }}</b><button type="button" data-step="1" aria-label="增加一回">＋</button></span>
+                <span class="mock-n muted"></span>
+                <span hidden>{% for c in row.cells %}<input type="checkbox" name="{{ k }}__mock__{{ c.id }}" value="1" {% if c.checked %}checked{% endif %} tabindex="-1">{% endfor %}</span>
             </div>{% endfor %}
         </div>
         {% endif %}
-        <div class="sub">日期 <span style="font-weight:normal">（留空＝不限）</span></div>
-        <div class="dates">
-            <div><label>開通日期（自此日起可使用）</label><input type="date" name="{{ k }}__open_from" value="{{ s.open_from }}"></div>
-            <div><label>課程開始日</label><input type="date" name="{{ k }}__course_start" value="{{ s.course_start }}"></div>
-            <div><label>課程結束日（逾期即關閉）</label><input type="date" name="{{ k }}__course_end" value="{{ s.course_end }}"></div>
-        </div>
     </div>
 </div>
 {% endfor %}
@@ -274,12 +285,44 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}<script>
+{% if from_learner %}// 課程開始日在這裡不顯示：結束日改到它之前時清掉，才存得進去
+document.querySelectorAll('input[name$="__course_end"]').forEach(x => x.addEventListener('change', () => {
+    const start = x.form.elements[x.name.replace('__course_end', '__course_start')];
+    if (x.value && start.value > x.value) start.value = '';
+}));
+{% endif %}// 模考回數：＋ 開放最前面還沒開的一回，－ 收回最後面的一回
+function drawMock(row) {
+    const boxes = [...row.querySelectorAll('input')], on = boxes.map((b, i) => b.checked ? i + 1 : 0).filter(Boolean), n = on.length;
+    row.querySelector('.rd b').textContent = n;
+    row.querySelector('[data-step="-1"]').disabled = !n;
+    row.querySelector('[data-step="1"]').disabled = n === boxes.length;
+    row.querySelector('.mock-n').textContent = !n ? '共 ' + boxes.length + ' 回，未開放' :
+        '共 ' + boxes.length + ' 回，開放第 ' + (on[n - 1] === n ? (n > 1 ? '1～' + n : '1') : on.join('、')) + ' 回';
+}
+document.querySelectorAll('.mock-row').forEach(row => {
+    drawMock(row);
+    row.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
+        const boxes = [...row.querySelectorAll('input')], up = b.dataset.step === '1';
+        const t = up ? boxes.find(x => !x.checked) : boxes.reverse().find(x => x.checked);
+        if (t) t.checked = up;
+        drawMock(row);
+    }));
+});
 document.querySelectorAll('[data-toggle]').forEach(cb => cb.addEventListener('change', () => {
-    document.getElementById('body-' + cb.dataset.toggle).hidden = !cb.checked;
+    const body = document.getElementById('body-' + cb.dataset.toggle);
+    body.hidden = !cb.checked;
     cb.closest('.exam').classList.toggle('off', !cb.checked);
+    // 剛勾選、還沒設定過的科目：功能、等級、回數先全部開好，再依需要減少
+    if (cb.checked && !body.querySelector('input[type=checkbox]:checked')) {
+        body.querySelectorAll('input[type=checkbox]').forEach(x => { x.checked = true; });
+        body.querySelectorAll('.mock-row').forEach(drawMock);
+    }
 }));
 document.querySelectorAll('.mock-all').forEach(a => a.addEventListener('click', e => {
     e.preventDefault();
-    a.closest('.body').querySelectorAll('.mock-grid input').forEach(cb => { cb.checked = !!a.dataset.on; });
+    a.closest('.body').querySelectorAll('.mock-row').forEach(row => {
+        row.querySelectorAll('input').forEach(cb => { cb.checked = !!a.dataset.on; });
+        drawMock(row);
+    });
 }));
 </script>{% endblock %}

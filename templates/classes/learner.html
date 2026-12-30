@@ -17,22 +17,20 @@
         <div class="cx-acts">
             {% if linked %}<a class="cx-btn" href="{{ url_for('cls.my_classes', student_id=linked.id) }}" target="_blank">{{ icon('eye') }} 學生畫面</a>{% endif %}
             {% if not ro %}<a class="cx-btn" href="{{ url_for('cls.learner_edit', lid=l.id) }}">{{ icon('pencil') }} 修改資料</a>{% endif %}
+            {# AI學習系統（2026-12-30 使用者要求）：小按鈕，點進去編輯開通內容；新學員依購課帶入，舊系統搬來的預設不開 #}
+            {% if ai %}<a class="cx-btn" id="ai-btn" href="{{ url_for('admin.student_review', sid=ai.st.id, back='learner') }}#ai" title="{{ ai.tip }}">{{ icon('library') }} AI學習系統 <span class="cx-chip {{ ai.tone }}">{{ ai.label }}</span></a>
+            {% elif not ro and l.status != 'demo' %}<button type="button" class="cx-btn" id="ai-btn" onclick="document.getElementById('ai-new').showModal()">{{ icon('library') }} AI學習系統 <span class="cx-chip">未開通</span></button>{% endif %}
         </div>
     </div>
-    {# AI學習系統帳號：同一個學生帳號，購課自動送出開通申請 #}
-    <div class="cx-card" style="display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap">
-        <span class="cx-sec" style="margin:0">{{ icon('library') }} AI學習系統帳號</span>
-        {% if ai %}
-            <span class="cx-chip {{ 'ok' if ai.st.status == 'active' else 'warn' }}">{{ ai.status }}</span>
-            {% if not ai.has_pw %}<span class="cx-muted">學生尚未設定密碼：請學生以 {{ ai.st.email }} 與櫃台登記的手機至 AI學習系統「註冊」即可接手此帳號</span>{% endif %}
-            {% if ai.missing %}<span class="cx-chip warn">購課尚未開通：{{ ai.missing|join('、') }}</span>{% endif %}
-            {% if ai.no_ai %}<span class="cx-muted">{% if ai.st.status == 'active' %}僅開通選課系統，{% endif %}AI學習系統未開通（舊系統搬過來）</span>{% endif %}
-            <a class="cx-btn sm" style="margin-left:auto" href="{{ url_for('admin.student_review', sid=ai.st.id) }}">開通設定 →</a>
-        {% else %}
-            <span class="cx-muted">{% if not l.email %}請先填入學員的電子郵件；{% endif %}加入方案後會自動送出開通申請（依購課內容）。</span>
-            {% if l.email and cards and not ro %}<form method="post" style="margin-left:auto">{{ m.csrf() }}<button class="cx-btn sm" name="action" value="sync_ai">立即送出開通申請</button></form>{% endif %}
-        {% endif %}
-    </div>
+    {# 還沒有 AI學習系統帳號：先填登入用的電子郵件，建立後直接到開通設定頁勾選 #}
+    {% if not ai and not ro and l.status != 'demo' %}
+    <dialog class="del-dlg" id="ai-new" aria-labelledby="ai-new-t"><form method="post">{{ m.csrf() }}
+        <h3 id="ai-new-t">開通 AI學習系統</h3>
+        <label for="ai-mail" style="display:block;margin:12px 0 6px;font-size:14px">電子郵件（學生登入帳號）</label>
+        <input type="email" id="ai-mail" name="email" value="{{ l.email or '' }}" maxlength="120" required autocomplete="off">
+        <div class="acts"><button type="button" class="cx-btn" onclick="this.closest('dialog').close()">取消</button>
+            <button class="cx-btn go" name="action" value="ai_open">下一步：選擇開通內容</button></div></form></dialog>
+    {% endif %}
 
     <div class="cx-cols">
         <div>

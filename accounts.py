@@ -55,15 +55,15 @@ OPTIONS = {
     "ielts": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
               ("exam", "聽說讀寫模擬考", ["exam"], "")],
     "toeic": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
-              ("mock", "模擬考", ["mock"], "Part 1～7 各多回，請於下方「模考開放的回數」逐回勾選")],
+              ("mock", "模擬考", ["mock"], "Part 1～7 各多回，請於下方「模考開放的回數」調整回數")],
     "toefl": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
-              ("mock", "模擬考", ["mock"], "2026 新制閱讀、聽力，請於下方「模考開放的回數」逐回勾選")],
+              ("mock", "模擬考", ["mock"], "2026 新制閱讀、聽力，請於下方「模考開放的回數」調整回數")],
     # 韓檢模考：TOPIK I（初級 1～2 級）、TOPIK II（中高級 3～6 級）分開開通，和下面勾的單字等級無關
     "topik": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
               ("mock1", "TOPIK I 模考", ["mock1"], "初級（1～2 級）：聽力＋閱讀，滿分 200"),
               ("mock2", "TOPIK II 模考", ["mock2"], "中高級（3～6 級）：聽力＋寫作＋閱讀，滿分 300；寫作由 AI 老師批改")],
     "jlpt": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], ""),
-             ("mock", "模擬考", ["mock"], "N5～N1 模擬考，請於下方「模考開放的回數」逐回勾選，與單字等級分開設定")],
+             ("mock", "模擬考", ["mock"], "N5～N1 模擬考，請於下方「模考開放的回數」調整回數，與單字等級分開設定")],
     "basic": [("phonics", "學發音", ["phonics"], ""), ("learn", "單字庫", ["learn"], ""),
               ("vocab_quiz", "背單字神器", ["vocab_quiz"], "")],
     "general": [("learn", "單字庫", ["learn"], ""), ("vocab_quiz", "背單字神器", ["vocab_quiz"], "")],
@@ -650,6 +650,9 @@ def reset_password(token):
     return render_template('account_reset.html', bad=None, st=st, errors=errors, csrf=_csrf())
 
 
+NO_COURSE = '請至少勾選一項報名課程'
+
+
 def _validate(form, student=None, need_password=True):
     """檢查註冊（或工作人員修改）的基本資料。回傳 (資料, 錯誤訊息清單)。"""
     Student, db = _['Student'], _['db']
@@ -673,7 +676,7 @@ def _validate(form, student=None, need_password=True):
     if v['campus'] not in CAMPUSES:
         errors.append('請選擇校區')
     if not v['courses']:
-        errors.append('請至少勾選一項報名課程')
+        errors.append(NO_COURSE)
     others = Student.query.filter(Student.status.notin_(('rejected',)))
     if student is not None:
         others = others.filter(Student.id != student.id)
@@ -957,8 +960,8 @@ def purge_pending():
 
 # 模擬考逐回勾選：每列的名稱、這一列要搭配哪個功能、審核頁的提示
 MOCK_HINT = {"jlpt": "須勾選「模擬考」方生效；與上方單字等級分開設定",
-             "toeic": "須勾選「模擬考」方生效；Part 1～7 各回分別勾選",
-             "toefl": "須勾選「模擬考」方生效；閱讀、聽力各回分別勾選",
+             "toeic": "須勾選「模擬考」方生效；Part 1～7 回數分別設定",
+             "toefl": "須勾選「模擬考」方生效；閱讀、聽力回數分別設定",
              "topik": "TOPIK I 須勾選「TOPIK I 模考」、TOPIK II 須勾選「TOPIK II 模考」方生效；與上方單字等級無關"}
 
 
@@ -1159,9 +1162,9 @@ def _access_from_form(form):
         if key == 'topik':      # TOPIK I、II 分開開通，各自要至少勾一回
             for label, feat, _lv, ids in tests:
                 if on and ids and feat in feats and not any(t in mock_open for t in ids):
-                    errors.append(f"{e['name']}的 {label} 模考須至少勾選一回")
+                    errors.append(f"{e['name']}的 {label} 模考須至少開放一回")
         elif on and tests and 'mock' in feats and not mock_open:
-            errors.append(f"{e['name']}的模考須至少勾選一回")
+            errors.append(f"{e['name']}的模考須至少開放一回")
         if on or feats or any(dates.values()):
             access[key] = dict(on=on, features=feats, levels=levels, **dates)
             if tests:
@@ -1234,6 +1237,14 @@ def _moved_checked(st):
         st.check_state, st.checked_at, st.checked_by = 'ok', datetime.utcnow(), _staff_label()
 
 
+def _back_learner(st):
+    """從學員頁的「AI學習系統」按鈕進來（?back=learner）：回學員編號，存好後回到那位學員；其他情況回 None。"""
+    if request.args.get('back') != 'learner':
+        return None
+    panel = cls_panel(st)
+    return panel['learner']['id'] if panel and panel['learner'] else None
+
+
 @admin_bp.route('/students/<int:sid>', methods=['GET', 'POST'])
 @staff_required
 def student_review(sid):
@@ -1282,6 +1293,10 @@ def student_review(sid):
         newpw_set = False
         if not is_demo:
             info, errors = _validate(request.form, student=st, need_password=False)
+            if not info['courses'] and _back_learner(st):
+                # 從學員頁開通沒有購課的舊生：報名課程照勾選的科目帶入，不用再勾一次
+                info['courses'] = [c['key'] for c in COURSES if any(request.form.get(f'{x}__on') for x in c['exams'])]
+                errors = [e for e in errors if e != NO_COURSE]
             newpw = request.form.get('new_password') or ''
             if newpw and len(newpw) < 6:
                 errors.append('新密碼至少須 6 個字元')
@@ -1350,14 +1365,15 @@ def student_review(sid):
             flash({'checked': f'{st.name} 已檢查無誤', 'submit': f'已開通 {st.name}，學生現在即可登入使用' + ('；已列入待檢查' if admin.is_admin() else ''),
                    'fixed': '已儲存修正', 'moved_checked': f'{st.name} 已檢查無誤',
                    'cls_only': f'已開通 {st.name} 的選課系統，學生現在即可登入選課'}.get(action, '已儲存'))
-            return redirect(url_for('admin.student_review', sid=st.id))
+            back = _back_learner(st)
+            return redirect(url_for('cls.learner_page', lid=back) if back else url_for('admin.student_review', sid=st.id))
     v = info or dict(student_no=st.student_no or '', name=st.name, email=st.email or '', phone=st.phone or '',
                      campus=st.campus or '', courses=courses_of(st))
     check = plan_check(st, form_access) if st.status != 'demo' else None
     import agreements
     agr = agreements.pending_notes([st]).get(st.id) if st.status == 'pending' and st.password_hash and cls_panel(st) else None
     return render_template('admin/student_review.html', agr=agr, st=st, v=v, errors=errors, check=check, purchases=purchases(st),
-                           cls=cls_panel(st), moved=is_moved(st),
+                           cls=cls_panel(st), moved=is_moved(st), from_learner=_back_learner(st),
                            is_admin=admin.is_admin(),
                            sections=_exam_sections(st, form_access), campuses=CAMPUSES, course_list=COURSES,
                            status=status_label(st), to_check=check_visible(st),
