@@ -218,10 +218,15 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .lr #owed .cs-item .m b { font-size: 14px; font-weight: normal; }
 .lr .cs-item .m .meta, .lr .cx-plan-h .when, .lr .stop-h .cx-muted { font-size: 12.5px; }
 /* 舊系統停課延長：推算受影響的課（學員頁與「舊系統延長」清單共用） */
-.oxc { margin: 4px 0 6px; font-size: 13px; line-height: 1.55; }
-.oxc ul { margin: 0; padding: 0; list-style: none; }
-.oxc em { font-style: normal; color: var(--warn); margin-left: 6px; }
-.oxc summary { cursor: pointer; color: var(--muted); }
+.oxc { margin: 2px 0; font-size: 14px; line-height: 1.7; }
+.oxc ul { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 14px; margin: 0; padding: 0; list-style: none; }
+.oxc li { display: contents; }
+.oxc li span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.oxc li .nm { overflow: hidden; text-overflow: ellipsis; }
+.oxc li i { font-style: normal; }
+@media (max-width: 640px) { .oxc ul { gap: 0 8px; } .oxc li i { display: none; } }
+.oxc details ul { color: var(--muted); font-size: 13px; }
+.oxc summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 
 /* 兩欄版面（電腦）：左主要、右側欄 */
 .cx-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }

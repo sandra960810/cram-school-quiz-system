@@ -193,7 +193,7 @@
                 </div>
                 {% endfor %}{% endif %}
                 {# 舊系統延長的期限（2026-12-28 使用者要求）：停課自動延長的逐筆判斷，請假與其他人工調整只列出來 #}
-                {% if old_ext %}<h3 class="lr-t" id="oldext">舊系統延長紀錄</h3>
+                {% if old_ext %}<h3 class="lr-t" id="oldext">舊系統延長紀錄</h3><p class="cx-muted" style="font-size:12.5px;margin:0">舊系統沒有記錄是哪堂課，以下課程依選課與出席推算。</p>
                 {% for g in old_ext %}
                 <div class="stop-grp">
                     <div class="stop-h"><b>{{ g.card.plan_name }}</b>
@@ -201,15 +201,17 @@
                         {% if g.pending %}<span class="cx-chip warn">待處理 {{ g.pending }} 筆</span>{% endif %}</div>
                     {% if g.judge %}<form method="post" class="ox-f"{% if g.card.end_date %} data-end="{{ g.card.end_date }}"{% endif %}>{{ m.csrf() }}<input type="hidden" name="anchor" value="#oldext">
                     <ul class="cs-list">{% for r in g.judge %}<li class="cs-item">
-                        {% if not ro %}<label class="stop-ck"><input type="checkbox" name="ox" value="{{ r.id }}" data-days="{{ r.days }}" data-cut="{{ r.cut }}" data-auto="{{ 1 if r.kind == 'auto' and r.status == 'pending' else 0 }}" aria-label="選取 {{ r.stop_date }} {{ r.reason }}" {{ 'checked' if r.status == 'pending' and not r.skip }}></label>{% endif %}
-                        <div class="m"><b>{{ r.stop_date or r.at[:10] }} {{ r.reason or '未填原因' }}（{{ '%+d'|format(r.days) }} 天）</b><div class="meta">{{ r.kind_name }}{% if r.before and r.after %}・{{ r.before }} → {{ r.after }}{% endif %}{% if r.note %}・{{ r.note }}{% endif %}{% if r.done_by %}（{{ r.done_by }} {{ r.done_at or '' }}）{% endif %}</div>{{ ox.old_courses(r, stop_min) }}{% if not ro and r.status == 'pending' and r.skip %}<div class="oxc"><b>未預先勾選：</b>{{ r.skip }}</div>{% endif %}</div>
-                        <div class="a">{% if not ro and r.days > 1 %}<span class="ox-n" role="group" aria-label="同意延期天數"><button type="button" data-step="-1" aria-label="減少一天">－</button><b aria-live="polite">{{ r.days if r.ok_days is none else r.ok_days }} 天</b><button type="button" data-step="1" aria-label="增加一天">＋</button><input type="hidden" name="okd_{{ r.id }}" value="{{ r.days if r.ok_days is none else r.ok_days }}"></span>{% endif %}<span class="cx-chip {{ {'pending': 'warn', 'extended': 'ok'}.get(r.status, '') }}">{{ r.label }}</span></div></li>{% endfor %}</ul>
-                    {% if not ro %}{% if g.card.end_date %}<p class="ox-to" aria-live="polite" hidden></p>{% endif %}
+                        {% if not ro %}<label class="stop-ck"><input type="checkbox" name="ox" value="{{ r.id }}" data-days="{{ r.days }}" data-cut="{{ r.cut }}" data-wait="{{ 1 if r.status == 'pending' else 0 }}" aria-label="選取 {{ r.stop_date }} {{ r.reason }}" {{ 'checked' if r.status == 'pending' and r.suggest }}></label>{% endif %}
+                        <div class="m"><div class="oxt"><b>{{ r.reason or '未填原因' }} {{ r.when }}</b>{{ ox.verdict(r) }}</div>
+                            {{ ox.old_courses(r, stop_min) }}
+                            {% if r.kind == 'stop' or r.note or r.done_by %}<div class="meta">{{ [r.kind_name if r.kind == 'stop' else '', r.note or '', (r.done_by ~ ' ' ~ (r.done_at or '')) if r.done_by else '']|select|join('・') }}</div>{% endif %}</div>
+                        <div class="a">{% if not ro and r.days > 0 %}<span class="ox-n" role="group" aria-label="同意延期天數"><button type="button" data-step="-1" aria-label="減少一天">－</button><b aria-live="polite">{{ r.step }} 天</b><button type="button" data-step="1" aria-label="增加一天">＋</button><input type="hidden" name="okd_{{ r.id }}" value="{{ r.step }}"></span>{% endif %}<small>舊系統已延 {{ r.days }} 天</small></div></li>{% endfor %}</ul>
+                    {% if not ro %}<div class="ox-to" aria-live="polite"></div>
                     <div class="stop-act"><input type="text" name="reason" placeholder="原因或備註（選填）" aria-label="原因或備註" style="flex:1 1 160px">
                         <button class="cx-btn sm go" name="action" value="oldext_extend">同意延期</button>
                         <button class="cx-btn sm" name="action" value="oldext_waive" onclick="return confirm('勾選的天數會從方案結束日扣回')">不延期</button>
                         <button class="cx-btn sm" name="action" value="oldext_reset">改回待處理</button></div>
-                    <p class="cx-muted" style="font-size:12px;margin:6px 0 0">同意延期：依各筆天數延長，未同意的天數從方案結束日扣回。不延期：扣回勾選的全部天數。未勾選的紀錄維持待處理。</p>{% endif %}
+                    {% endif %}
                     </form>{% endif %}
                     {% if g.others %}<details class="cx-more"><summary>請假與其他人工調整 {{ g.others|length }} 筆（已計入期限）</summary>
                         <ul class="cs-list">{% for r in g.others %}<li class="cs-item"><div class="m"><b>{{ r.at[:10] or r.stop_date }} {{ r.reason or '未填原因' }}（{{ '%+d'|format(r.days) }} 天）</b><div class="meta">{{ r.kind_name }}{% if r.before and r.after %}・{{ r.before }} → {{ r.after }}{% endif %}{% if r.by %}・{{ r.by }}{% endif %}</div></div></li>{% endfor %}</ul></details>{% endif %}
@@ -230,24 +232,38 @@
             .ox-n button { position: relative; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--ink); font: inherit; line-height: 1; cursor: pointer; }
             .ox-n button::after { content: ''; position: absolute; inset: -6px; }
             .ox-n button:disabled { opacity: .35; cursor: default; }
-            .ox-to { margin: 8px 0 0; font-size: 14px; }
-            @media (max-width: 640px) { .ox-f .cs-item { flex-wrap: wrap; } .ox-f .cs-item .m { flex: 1 1 0; min-width: 0; } .ox-f .cs-item .a { flex: 1 0 100%; padding-left: 45px; justify-content: flex-start; } }
+            .ox-f .cs-item { align-items: flex-start; }
+            .ox-f .stop-ck { padding-top: 5px; }
+            .ox-f .a small { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+            .oxt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-height: 28px; }
+            .lr #owed .oxt b { font-size: 15px; font-weight: bold; }
+            .oxv { font-size: 14px; font-weight: bold; color: var(--muted); }
+            .oxv.yes { color: var(--ok); }
+            .oxv.ask { color: var(--warn); }
+            .ox-to { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--primary-50); font-size: 14px; line-height: 1.6; }
+            .ox-to b { font-size: 16px; }
+            @media (max-width: 640px) { .ox-f .cs-item { flex-wrap: wrap; } .ox-f .cs-item .m { flex: 1 1 0; min-width: 0; } .ox-f .cs-item .a { flex: 1 0 100%; padding-left: 38px; justify-content: flex-start; } }
             .stop-sg { margin: 0 0 6px; padding: 8px 12px; border-radius: 10px; background: var(--primary-50); }
             </style>
             <script>
-            // 舊系統延長：－／＋ 調整同意的天數，下方即時顯示按「同意延期」後的到期日
+            // 舊系統延長：－／＋ 調整同意的天數，下方即時總結共延幾天、扣回幾天、到期日
             document.querySelectorAll('.ox-f').forEach(function (f) {
                 var to = f.querySelector('.ox-to');
+                if (!to) return;
+                function line(cls, text) { var e = document.createElement(cls ? 'b' : 'div'); e.textContent = text; to.appendChild(e); }
                 function show() {
-                    var cut = 0, rest = 0, n = 0;
+                    var cut = 0, ext = 0, back = 0, rest = 0, n = 0;
                     f.querySelectorAll('[name=ox]').forEach(function (x) {
-                        var d = +x.dataset.days, k = f.querySelector('[name=okd_' + x.value + ']');
-                        if (x.checked) { n++; cut += d - (k ? +k.value : d) - x.dataset.cut; } else if (x.dataset.auto === '1') rest += d;
+                        var d = +x.dataset.days, k = f.querySelector('[name=okd_' + x.value + ']'), v = k ? +k.value : d;
+                        if (x.checked) { n++; ext += v; back += d - v; cut += d - v - x.dataset.cut; } else if (x.dataset.wait === '1') rest++;
                     });
-                    if (!to) return;
-                    var p = f.dataset.end.split('-'), at = function (m) { return new Date(Date.UTC(+p[0], p[1] - 1, +p[2] - m)).toISOString().slice(0, 10); };
-                    to.hidden = !n;
-                    to.textContent = '按「同意延期」後：到期日 ' + at(cut) + (rest ? '，學生端顯示 ' + at(cut + rest) + '（尚有未勾選的待處理紀錄）' : '');
+                    to.textContent = '';
+                    if (!n) { line(0, '尚未勾選，不會變更任何天數'); return; }
+                    var at = '';
+                    if (f.dataset.end) { var p = f.dataset.end.split('-'); at = new Date(Date.UTC(+p[0], p[1] - 1, +p[2] - cut)).toISOString().slice(0, 10); }
+                    line(1, '目前勾選 ' + n + ' 筆，共延 ' + ext + ' 天' + (at ? '，到期日' + (cut ? '變成 ' : '維持 ') + at : ''));
+                    if (back) line(0, '其餘 ' + back + ' 天會從方案結束日扣回' + (at && cut ? '（目前是 ' + f.dataset.end + '）' : ''));
+                    if (rest) line(0, '未勾選的 ' + rest + ' 筆維持待處理');
                 }
                 f.querySelectorAll('.ox-n').forEach(function (w) {
                     var inp = w.querySelector('input'), box = f.querySelector('[name=ox][value="' + inp.name.slice(4) + '"]'), bs = w.querySelectorAll('button');
