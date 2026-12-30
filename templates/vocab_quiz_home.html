@@ -37,9 +37,8 @@
         .size-row .opt { flex: 1; }
         .size-row .box { justify-content: center; font-weight: bold; font-size: 17px; }
 
-        .quick { text-align: center; }
-        .quick-what { margin: 0 0 14px; font-size: 16px; color: var(--ink-2); }
-        .quick-what b { color: var(--primary); }
+        .lh .start { width: auto; min-width: 190px; margin-top: 12px; padding: 12px 28px; font-size: 17px; } .lh .warn { text-align: left; min-height: 0; margin: 6px 0 0; }
+        .container > .ai-cta { margin: 0 0 18px; }
         .custom { margin-bottom: 18px; }
         .custom > summary { cursor: pointer; color: var(--primary); font-weight: bold; font-size: 15px; padding: 10px 4px; list-style-position: inside; }
         .custom[open] > summary { margin-bottom: 10px; }
@@ -76,22 +75,20 @@
         <a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back">回主介面</a>
         <a href="{{ url_for('learn_home', student_id=student.id) }}" class="nav-next">{{ icon('library') }} 單字庫</a>
     </div>
-    <div class="summary">
+    <div class="summary lh"><div class="in">
         <h1>{{ icon('quiz') }} 背單字神器</h1>
-        <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam=exam.key) }}">
-            <span class="ai-cta-ic">{{ icon('target') }}</span>
-            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b></span>
-        </a>
-    </div>
+        {# 大部分學生不用設定，直接按開始；範圍、題型、題數在下面 #}
+        <p class="quick-what">要考：<b id="sum-scope"></b>・<b id="sum-n"></b> 題</p>
+        <button type="submit" form="quiz-form" class="start" id="start-btn">開始闖關</button>
+        <p class="warn" id="warn"></p>
+    </div>{% include '_art.html' %}</div>
+
+    <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam=exam.key) }}">
+        <span class="ai-cta-ic">{{ icon('target') }}</span>
+        <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b></span>
+    </a>
 
     <form id="quiz-form" action="{{ url_for('vocab_quiz.quiz_start', student_id=student.id) }}" method="get">
-        {# 大部分學生不用設定，直接按開始；範圍、題型、題數收進下面的「自訂」 #}
-        <div class="panel quick">
-            <p class="quick-what">要考：<b id="sum-scope"></b>・<b id="sum-n"></b> 題</p>
-            <button type="submit" class="start" id="start-btn">開始闖關</button>
-            <p class="warn" id="warn"></p>
-        </div>
-
         <details class="custom" id="custom" open>
         <summary>範圍、題型、題數</summary>
         <div class="panel">

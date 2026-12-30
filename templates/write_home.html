@@ -44,10 +44,10 @@
         <a href="{{ url_for('exam_home', student_id=student.id) }}" class="nav-back">回模擬考</a>
     </div>
 
-    <div class="banner">
+    <div class="banner lh"><div class="in">
         <h1>{{ icon('pen') }} 雅思寫作題庫（學術組）</h1>
         <p>Task 1 圖表＋Task 2 論說文，共 60 分鐘</p>
-    </div>
+    </div>{% include '_art.html' %}</div>
 
     <div class="disclaimer">{{ icon('alert') }} <b>AI 評分不等於真實考試，只是模擬。</b></div>
     {% if not ai_ready %}

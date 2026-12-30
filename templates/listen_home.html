@@ -35,10 +35,10 @@
         <a href="{{ url_for('exam_mistakes', student_id=student.id) }}" class="nav-next">{{ icon('notebook') }} 錯題本</a>
     </div>
 
-    <div class="banner">
+    <div class="banner lh"><div class="in">
         <h1>{{ icon('headphones') }} 雅思聽力題庫</h1>
         <p>每回 Parts 1–4、共 40 題</p>
-    </div>
+    </div>{% include '_art.html' %}</div>
 
     <div class="hint">{{ icon('bulb') }} 音檔只播一次，中途請勿暫停。</div>
 

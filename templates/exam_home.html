@@ -53,9 +53,13 @@
         <a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back">返回主介面</a>
     </div>
 
-    <div class="banner">
+    <div class="banner lh"><div class="in">
         <h1>{{ icon('exam') }} 模擬考</h1>
-    </div>
+        <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='ielts') }}">
+            <span class="ai-cta-ic">{{ icon('target') }}</span>
+            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b></span>
+        </a>
+    </div>{% include '_art.html' %}</div>
 
     <div class="skill-grid tk ui-stagger">
         {% for s in skills %}
@@ -84,10 +88,6 @@
                 <span class="n">{{ pending }}</span>
                 <span class="t"><b>題待訂正</b></span>
             </a>
-            <a class="ai-cta" href="{{ url_for('ai_tutor.practice_home', student_id=student.id, exam='ielts') }}">
-            <span class="ai-cta-ic">{{ icon('target') }}</span>
-            <span class="ai-cta-t"><b>弱點練習<span class="ai-cta-tag">AI</span></b></span>
-        </a>
         </div>
 
         <div class="panel">

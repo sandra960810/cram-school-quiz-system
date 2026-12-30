@@ -35,10 +35,10 @@
         <a href="{{ url_for('exam_mistakes', student_id=student.id) }}" class="nav-next">{{ icon('notebook') }} 錯題本</a>
     </div>
 
-    <div class="banner">
+    <div class="banner lh"><div class="in">
         <h1>{{ icon('book-open') }} 雅思閱讀題庫（學術組）</h1>
         <p>每回 3 篇文章、共 40 題，60 分鐘</p>
-    </div>
+    </div>{% include '_art.html' %}</div>
 
 
     <div class="tgrid tk">

@@ -259,7 +259,7 @@ body:not(.site) .lh.lh h1 { margin: 0 0 4px; font-size: 25px; line-height: 1.25;
 body:not(.site) .lh.lh p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); opacity: 1; }
 body:not(.site) .lh.lh .big { font-size: 25px; line-height: 1.25; font-weight: bold; color: var(--ink); overflow-wrap: anywhere; }
 .lh .big small { margin-left: 6px; font-size: 15px; font-weight: normal; color: var(--ink-2); }
-.lh > .art { position: absolute; right: 14px; top: 14px; width: 96px; height: auto; }
+.lh > .art { position: absolute; right: 14px; top: 12px; width: 96px; height: auto; max-height: calc(100% - 24px); }
 .art .a0 { fill: var(--tile-hero); } .art .a1 { fill: var(--cta); } .art .a2 { fill: var(--brand-tech); } .art .a3 { fill: var(--brand-ai); } .art .a4 { fill: var(--brand-paper); } .art .a5 { fill: var(--brand-gold); }
 body:not(.site) .lh .bar, body:not(.site) .tk .mini-bar { display: flex; height: 8px; margin: 12px 0 0; border-radius: 999px; background: rgba(255, 255, 255, .85); box-shadow: none; overflow: hidden; }
 body:not(.site) :is(.lh .bar, .tk .mini-bar) > div { background: var(--prog) !important; border-radius: 999px; }
@@ -310,6 +310,47 @@ body:not(.site) .side-link .ui-ic { box-sizing: content-box; width: 22px; height
 body:not(.site) .side-link b { position: absolute; top: -3px; left: calc(50% + 10px); min-width: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: var(--ink); color: #fff; line-height: 20px; text-align: center; font-size: 13px !important; }
 /* 搜尋欄：白底膠囊 */
 body:not(.site) .search-bar { border: 0; border-radius: 999px; padding-inline: 20px; }
+
+/* ---- 其餘學習頁、作答頁、成績頁也換成同一套（2026-12-30 使用者要求「單字卡跟其他舊頁面也要改」）----
+   不用黑底：標題區、學習用的大卡片＝紫色，選取中＝紫色，主要動作＝橘色。題目內容、計時、版面都不變 */
+body:not(.site) .lh .ai-cta { display: inline-flex; width: auto; margin: 10px 0 0; padding: 0 16px; min-height: 44px; border-radius: 999px; background: rgba(255, 255, 255, .6); box-shadow: none; }
+body:not(.site) .lh .as-same + .ai-cta { margin-top: 0; }
+body:not(.site) .ai-cta .ai-cta-ic { color: var(--ink); }
+body:not(.site) .ai-cta .ai-cta-tag { background: var(--tile-2); color: var(--ink); border-radius: 999px; padding: 1px 8px; }
+body:not(.site) .lh .ai-cta .ai-cta-tag { background: #fff; }
+/* 學發音、50 音、40 音的大卡片 */
+body:not(.site) .container .card { background: var(--tile-hero); border-radius: 22px; box-shadow: none; --muted: var(--ink-2); }
+body:not(.site) .card :is(.ex, .tip) { background: rgba(255, 255, 255, .6); color: var(--ink); }
+body:not(.site) .card :is(.big-kk, .roma), body:not(.site) .card .ex mark { color: var(--ink); }
+body:not(.site) .card .tip:not(div.card .tip[id]) { background: none; }
+body:not(.site) .round-btn.main, body:not(.site) .listen-btn { background: var(--cta); color: var(--cta-ink); box-shadow: none; }
+body:not(.site) .round-btn.slow { background: #fff; color: var(--ink); box-shadow: none; }
+body:not(.site) .card .btn.ghost { background: #fff; box-shadow: none; }
+body:not(.site) :is(.cell, .w).on { background: var(--tile-1); box-shadow: none; }
+body:not(.site) :is(.cell, .w).on :is(small, .kk, .alt) { color: var(--ink-2); }
+/* 選取中的分頁、切換鈕、步驟 */
+body:not(.site) :is(.seg button, .filters button, .filters a, .tabs a, .ptabs button, .ttabs button, .picker button, .hkb-mode-btn, .hk-mode-btn, .hkb-key.fn, .hk-key, .ptab, .parts span, .steps span).on { background: var(--tile-hero); border-color: var(--tile-hero); color: var(--ink); }
+/* 作答頁、成績頁的標題列 */
+body:not(.site) .exam-head { gap: 2px 12px; padding: 14px 18px; border-radius: 18px; background: var(--tile-hero); }
+body:not(.site) :is(.exam-tag, .part-head .pt) { padding: 0; background: none; color: var(--ink); font-size: 20px; letter-spacing: 0; }
+body:not(.site) .exam-part { padding: 0; border: 0; font-size: 16px; color: var(--ink-2); }
+body:not(.site) .topbar { background: var(--tile-hero); color: var(--ink); }
+body:not(.site) .topbar a.leave, body:not(.site) .topbar a.leave:hover { color: var(--ink); font-size: 14px; }
+body:not(.site) .topbar button { background: rgba(255, 255, 255, .6); border-color: transparent; color: var(--ink); border-radius: 999px; }
+body:not(.site) .topbar .clock.warn { color: var(--bad-ink); }
+body:not(.site) .avatar { background: var(--tile-hero); color: var(--ink); }
+body:not(.site) :is(.navbar .submit, .to-a, .modal .go) { background: var(--cta); border-color: var(--cta); color: var(--cta-ink); border-radius: 999px; }
+body:not(.site) .btn-submit:not(.ghost) { background: var(--cta); color: var(--cta-ink); } body:not(.site) .btn-submit { border-radius: 999px; }
+body:not(.site) :is(#examForm, .exam-wrap, .task, .pane, main) :is(.box:not(.privacy), .optbox, .fbox, .t-doc, .prompt-box, .prompt, .passage, .notice-box) { border-color: var(--line-strong); border-radius: 12px; }
+/* 成績 */
+body:not(.site) :is(.score-card, .t-summary, .exam-wrap > .summary) { box-sizing: border-box; padding: 16px 18px; margin-bottom: 18px; border-radius: 18px; background: var(--tile-1); box-shadow: none; color: var(--ink); --muted: var(--ink-2); }
+body:not(.site) :is(.t-summary, .exam-wrap > .summary) a { color: var(--ink); }
+body:not(.site) .score-card .big { color: var(--ink); } body:not(.site) .score-card .band, body:not(.site) .crit h3 .b { background: rgba(255, 255, 255, .6); color: var(--ink); }
+body:not(.site) .crit h3 .b { background: var(--tile-1); }
+body:not(.site) .qa { border-left: 0; border-radius: 16px; }     /* 對錯由 ✓ ✗ 與「正解」表示，不加側色條 */
+/* 練習題數、推薦字根等進度條 */
+body:not(.site) :is(.q-progress i, .ts-bar i) { background: var(--prog); }
+body:not(.site) .tk .fam { background: var(--tc); border: 0; border-radius: 18px; padding: 14px 16px; --muted: var(--ink-2); } body:not(.site) .tk .fam .kind { background: rgba(255, 255, 255, .6); color: var(--ink); }
 
 /* ================= 手機版縮小一點 =================
    2026-12 使用者說手機版「整個介面都有點怪怪的、都太大」：只在 600px 以下把留白、標題、卡片、圖示縮小，

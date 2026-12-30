@@ -37,14 +37,14 @@
     <div class="nav-row">
         <a href="{{ url_for('learn_home', student_id=student.id) }}" class="nav-back">回單字庫</a>
     </div>
-    <div class="summary">
+    <div class="summary lh"><div class="in">
         <h1>{{ icon('puzzle') }} 字根字首</h1>
         <p class="eg">例：<b>in</b>（進）＋<b>spect</b>（看）＝ inspect 檢查；<b>re</b>（回）＋<b>spect</b>（看）＝ respect 尊敬</p>
-    </div>
+    </div>{% include '_art.html' %}</div>
 
     {% if recommend %}
     <h2>推薦您接著背</h2>
-    <div class="grid rec">
+    <div class="grid rec tk">
         {% for f in recommend %}{% include '_root_card.html' %}{% endfor %}
     </div>
     {% endif %}
