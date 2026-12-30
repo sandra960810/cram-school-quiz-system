@@ -2049,7 +2049,92 @@ def approval_panel(student):
     l = learner_of_student(student)
     cards = [x for x in cards_of(l['id']) if x['state'] != 'expired'] if l else []
     fee = with_pay(l['id'], cards) if l else []
-    return dict(learner=l, cards=cards, fee=fee, plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), today=today())
+    return dict(learner=l, cards=cards, fee=fee, alike=[] if l else [dict(x, ok=learner_ok(x), taken=not _spare_account(x['student_id'], student)) for x in alike_learners(student)], plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), today=today())
+
+
+def alike_learners(student):
+    """沒有學員資料的帳號：可能是同一人的學員（同名，或手機末 9 碼相同），由工作人員確認後再連結，不自動合併。"""
+    from agreements import digits, norm
+    name, tel = norm(student.name), digits(student.phone)
+    return [r for r in q("SELECT id, name, student_no, email, phone, branch, status, student_id FROM learners WHERE status<>'demo' ORDER BY id")
+            if (name and norm(r['name']) == name) or (tel and digits(r['phone']) == tel)]
+
+
+def _spare_account(sid, student):
+    """學員目前連結的帳號能不能換成 student：沒有連結、或連結的是補習班建立而本人從來沒用過的帳號（待設定、沒有密碼）。
+    2026-12-30：舊系統資料搬來時依舊信箱另建了空帳號，學員連到那一筆，本人在用的帳號反而沒連上。"""
+    if not sid or sid == student.id:
+        return True
+    old = _['db'].session.get(_['Student'], sid)
+    return not old or (old.status in ('pending', 'rejected') and not old.password_hash)
+
+
+def _new_learner_of(c, student, plan='', by=None, why='由學員審核開通建立學員（AI學習系統帳號同一人）'):
+    """依帳號的資料建立學員並連結，回學員編號。"""
+    lid = c.execute('INSERT INTO learners (student_no, name, email, phone, branch, class_note, status, student_id, created_at, created_by) '
+                    'VALUES (?,?,?,?,?,?,?,?,?,?)',
+                    (student.student_no or '', student.name or '', (student.email or '').strip().lower(), re.sub(r'\D', '', student.phone or ''),
+                     BRANCH_OF_CAMPUS.get(student.campus or '', student.campus or ''), plan, 'active', student.id,
+                     now_str(), by or who())).lastrowid
+    log(c, lid, '資料', why, by=by)
+    return lid
+
+
+def add_learner_of(student, force=False, by=None):
+    """替已開通、沒有學員資料的帳號補建學員（不加方案）。回 (學員編號, 錯誤)。
+    force=False（按「開通」時自動建立）：有相似的學員就不建立，請工作人員到審核頁確認是不是同一人。"""
+    if not can_see() or student.status == 'demo':
+        return None, ''
+    with _sync_lock:       # 連按兩次不會建立兩位
+        l = learner_of_student(student)
+        if l:
+            return l['id'], ''
+        email = (student.email or '').strip().lower()
+        if email and q1('SELECT 1 FROM learners WHERE lower(email)=?', (email,)):
+            return None, '此電子郵件已有其他學員使用，請至學員列表確認'
+        if not force and alike_learners(student):
+            return None, '有姓名或手機相同的學員，請在「選課系統開通」確認是否為同一人'
+        with Tx() as c:
+            lid = _new_learner_of(c, student, by=by, why='依學生帳號建立學員資料（尚未加入方案）')
+    admin.log_action('排課系統：依學生帳號建立學員', f'學員 {lid}（學生#{student.id}）')
+    return lid, ''
+
+
+def link_learner_of(student, lid):
+    """工作人員確認是同一人：把帳號連結到既有的學員，回 (學員編號, 錯誤)。兩邊的資料、方案、學習紀錄都不改；
+    學員原本連到沒人用過的空帳號時換成這個帳號，空帳號標成已退回（不刪除），才不會同一人留兩個帳號。"""
+    with _sync_lock:
+        r = learner(lid) if lid else None
+        if not can_see() or student.status == 'demo' or not r or not learner_ok(r) or lid not in [x['id'] for x in alike_learners(student)]:
+            return None, '找不到這位學員'
+        if learner_of_student(student):
+            return None, '此帳號已有學員資料'
+        if not _spare_account(r['student_id'], student):
+            return None, '這位學員已連結其他使用中的帳號'
+        old = _['db'].session.get(_['Student'], r['student_id']) if r['student_id'] else None
+        with Tx() as c:
+            c.execute('UPDATE learners SET student_id=? WHERE id=?', (student.id, lid))
+            log(c, lid, 'AI學習系統', f'連結學生帳號（{student.email or "未填電子郵件"}）' + (f'，取代尚未使用的帳號（{old.email}）' if old else ''))
+        if old and old.status == 'pending':
+            old.status = 'rejected'
+            old.staff_note = ((old.staff_note or '').rstrip() + f'\n同一人已使用另一個帳號（學生#{student.id}），此帳號未使用過').strip()[:2000]
+            _['db'].session.commit()
+            admin.log_action('重複的空帳號改為已退回', f'學生#{old.id}')
+    admin.log_action('排課系統：學員連結學生帳號', f'學員 {lid}（學生#{student.id}）')
+    return lid, ''
+
+
+def accounts_without_learner():
+    """已開通、但沒有學員資料的學生帳號（只看得到自己校區的）。學員列表原本只讀 learners，這些帳號能登入卻查不到
+    （2026-12-30 使用者反映）。信箱或學號對得上、只是還沒連結的不算，學員列表已經有那一位。"""
+    rows = q('SELECT student_id, lower(trim(COALESCE(email,\'\'))) AS email, trim(COALESCE(student_no,\'\')) AS no FROM learners')
+    ids = {r['student_id'] for r in rows if r['student_id']}
+    mails = {r['email'] for r in rows if r['email'] and not r['student_id']}
+    nos = {r['no'] for r in rows if r['no'] and not r['student_id']}
+    Student = _['Student']
+    return [st for st in Student.query.filter(Student.status == 'active').order_by(Student.id.desc())
+            if st.id not in ids and (st.email or '').strip().lower() not in mails and (st.student_no or '').strip() not in nos
+            and admin.student_ok(st.campus, st.student_no)]
 
 
 def approval_apply(student, form, by=None):
@@ -2075,12 +2160,7 @@ def approval_apply(student, form, by=None):
         if l:
             lid = l['id']
         else:
-            lid = c.execute('INSERT INTO learners (student_no, name, email, phone, branch, class_note, status, student_id, created_at, created_by) '
-                            'VALUES (?,?,?,?,?,?,?,?,?,?)',
-                            (student.student_no or '', student.name or '', email, re.sub(r'\D', '', student.phone or ''),
-                             BRANCH_OF_CAMPUS.get(student.campus or '', student.campus or ''), p['name'], 'active', student.id,
-                             now_str(), by or who())).lastrowid
-            log(c, lid, '資料', '由學員審核開通建立學員（AI學習系統帳號同一人）', by=by)
+            lid = _new_learner_of(c, student, p['name'], by)
         give_plan(c, lid, pid, start, end, by=by, gift=gift, gift_cloud=gift_cloud)
     admin.log_action('排課系統：審核開通加入方案', f'學員 {lid}：{p["name"]}')
     return f'已開通選課系統方案「{p["name"]}」' + ('' if l else '（已建立學員）'), []
@@ -4587,7 +4667,13 @@ def learners():
         args.append(st)
     # 先篩帳號可看的校區再分頁（以前只取最新 300 位，搬入舊系統 770 位後較早的學員會列不出來）
     rows = [r for r in q(sql + ' ORDER BY id DESC', args) if learner_ok(r) and (not og or og in origins_of(r))]
-    found, pages = len(rows), max(1, -(-len(rows) // LEARNERS_PER_PAGE))
+    # 已開通但沒有學員資料的帳號：排在最前面，點進去可補建（不自動建立）
+    lone_all = accounts_without_learner()
+    lone, key = [], s.lower()
+    if st in ('', 'active') and og in ('', ORIGIN_NEW):
+        lone = [x for x in lone_all if (not br or campus_of(br) == campus_of(x.campus))
+                and (not s or any(key in (v or '').lower() for v in (x.name, x.student_no, x.email, x.phone)))]
+    found, pages = len(rows) + len(lone), max(1, -(-len(rows) // LEARNERS_PER_PAGE))
     page = min(max(1, request.args.get('page', 1, type=int)), pages)
     rows = rows[(page - 1) * LEARNERS_PER_PAGE:page * LEARNERS_PER_PAGE]
     data = []
@@ -4613,7 +4699,7 @@ def learners():
     origins = [(ORIGIN_NEW, '新系統')] + [(x, ORIGIN_NAMES.get(x, x)) for x in olds]
     ai_st = _ai_status_of([r['student_id'] for r in rows if r['student_id']])
     from accounts import check_name
-    return render_template('classes/learners.html', rows=data, ai_st=ai_st, ai_counts=ai_pending_counts(), check_name=check_name(), s=s, br=br, st=st, og=og, origins=origins, total=total, today_str=t,
+    return render_template('classes/learners.html', rows=data, lone=[(x, bool(alike_learners(x))) for x in lone] if page == 1 else [], lone_n=len(lone_all), ai_st=ai_st, ai_counts=ai_pending_counts(), check_name=check_name(), s=s, br=br, st=st, og=og, origins=origins, total=total, today_str=t,
                            found=found, page=page, pages=pages,
                            branches=[b for b in branches() if branch_ok(b['name'])], scope=admin.student_campuses(),
                            statuses=LEARNER_STATUS)
@@ -7366,8 +7452,15 @@ def course_zones(lid):
 
 
 def home_is_class(student):
-    """這個學生的主頁是不是實課：看得到排課選課，而且有學員資料（只用 AI學習系統的學生主頁是選科目頁）。"""
-    return bool(can_see() and learner_of_student(student))
+    """這個學生的主頁是不是實課：看得到排課選課，而且有方案或選過課（只用 AI學習系統的學生主頁是選科目頁）。"""
+    l = learner_of_student(student) if can_see() else None
+    if not l:
+        return False
+    if q1('SELECT 1 FROM cards WHERE learner_id=? AND deleted_at IS NULL', (l['id'],)) or q1('SELECT 1 FROM enrollments WHERE learner_id=?', (l['id'],)):
+        return True
+    # 只買 AI學習系統的學生也有學員資料（學員列表才找得到），沒有方案、沒選過課時主頁照舊是選科目頁
+    import exams as _exams
+    return not any(isinstance(v, dict) and v.get('on') for v in (_exams.access_of(student) or {}).values())
 
 
 def zone_url(student_id, zone, **kw):
@@ -7996,7 +8089,8 @@ def register(app, db, deps):
     app.jinja_env.globals['cls_extra_branches'] = extra_branches_of
     import accounts
     accounts.purchase_hook = purchases_for_student_open
-    accounts.cls_review_hook = dict(panel=approval_panel, apply=approval_apply, moved=moved_student, rebind=rebind_ok, purchases=student_purchases)
+    accounts.cls_review_hook = dict(panel=approval_panel, apply=approval_apply, moved=moved_student, rebind=rebind_ok, purchases=student_purchases,
+                                     add=add_learner_of, link=link_learner_of)
     if not q1("SELECT 1 FROM settings WHERE key='moved_open_v1'"):
         # 上線前已重新綁定、還在等開通的舊生一次開通（2026-12-30 使用者要求舊生跳過審核）
         try:

@@ -130,7 +130,15 @@
         {% if cls.learner.branch %}<span class="muted">{{ cls.learner.branch }}</span>{% endif %}
         <a href="{{ url_for('cls.learner_page', lid=cls.learner.id) }}">學員頁（堂數、選課、紀錄）→</a></div>
     {% else %}
-    <p class="warnline" style="margin:0 0 12px">尚無對應的排課選課學員。於下方選擇班別後儲存或送出，系統將依上方學生資料建立學員並連結此帳號。</p>
+    <p class="warnline" style="margin:0 0 12px">{% if st.status == 'active' %}尚無學員資料{{ '，下列學員可能是同一人' if cls.alike }}。{% else %}尚無對應的排課選課學員，開通時依學生資料建立。{% endif %}</p>
+    {% for a in cls.alike %}
+    <div class="card1"><b>{{ a.name }}</b>{% if a.ok %}<span class="muted">{{ a.student_no or '無學號' }}　{{ a.branch or '—' }}　{{ a.phone or '無手機' }}　{{ a.email or '無電子郵件' }}</span>
+        <a href="{{ url_for('cls.learner_page', lid=a.id) }}">學員頁 →</a>
+        {% if a.taken %}<span class="muted">已連結其他使用中的帳號</span>{% elif st.status in ('active', 'pending') and not ro %}<button class="btn small" name="action" value="link_learner" formnovalidate onclick="this.form.elements.learner_id.value='{{ a.id }}';return confirm('確定是同一人？帳號將連結到這位學員。')">是同一人，連結</button>{% endif %}
+        {% else %}<span class="muted">其他校區的學員，姓名或手機相同</span>{% endif %}</div>
+    {% endfor %}
+    {% if cls.alike and not ro %}<input type="hidden" name="learner_id" value="">{% endif %}
+    {% if st.status == 'active' and not ro %}<p><button class="btn small" name="action" value="make_learner" formnovalidate{% if cls.alike %} onclick="return confirm('上方有姓名或手機相同的學員，確定不是同一人，另外建立？')"{% endif %}>建立學員資料</button></p>{% endif %}
     {% endif %}
     {% if cls.cards %}
     <div class="cards">{% for c in cls.cards %}

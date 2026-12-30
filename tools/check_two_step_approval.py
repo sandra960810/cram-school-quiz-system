@@ -198,6 +198,85 @@ h = amy.get(f'/admin/students/{sid}').get_data(as_text=True)
 check('檢查無誤' not in h, '檢查完之後工作人員的審核頁也不顯示檢查紀錄')
 check('檢查無誤' in boss.get(f'/admin/students/{sid}').get_data(as_text=True), '管理者看得到檢查紀錄')
 
+print('只開 AI學習系統的帳號：學員列表也查得到（2026-12-30）')
+q1 = classes.q1
+
+
+def lone(n, status='active', campus='桃園', **kw):
+    with app.app_context():
+        s = Student(**dict(dict(name=f'單獨帳號{n}', student_no=f'LN{n}{tag}', token=f'ln{n}{tag}', email=f'ln{n}{tag}@example.com', phone=f'09330000{n:02d}',
+                                campus=campus, courses='["toeic"]', status=status, password_hash='x', access='{"toeic": {"on": true, "features": ["learn"]}}'), **kw))
+        db.session.add(s)
+        db.session.commit()
+        return s.id
+
+
+def status_of(i):
+    with app.app_context():
+        return db.session.get(Student, i).status
+
+
+def lst(c, **kw):
+    return c.get('/admin/classes/learners', query_string=kw).get_data(as_text=True)
+
+
+a0 = lone(0, status='pending')
+amy.post(f'/admin/students/{a0}', data=form('submit', student_no=f'LN0{tag}', name='單獨帳號0', email=f'ln0{tag}@example.com', phone='0933000000'))
+check(status_of(a0) == 'active' and q1('SELECT 1 FROM learners WHERE student_id=?', (a0,)) is not None, '沒選班別、只開 AI 課程：按開通時也建立學員資料')
+with app.app_context(), app.test_request_context():
+    from flask import session as _s
+    _s.update(admin='v-admin', admin_user='boss', admin_at=time.time())
+    check(classes.can_see() and not classes.home_is_class(db.session.get(Student, a0)), '沒有方案的學生主頁照舊是選科目頁')
+a1 = lone(1)
+n0 = q1('SELECT COUNT(*) n FROM learners')['n']
+for kw in ({}, dict(q='單獨帳號1'), dict(q=f'LN1{tag}'.lower()), dict(q=f'ln1{tag}@EXAMPLE.com'), dict(q='0933000001'), dict(branch='桃園站前校')):
+    h = lst(amy, **kw)
+    check('單獨帳號1' in h and '尚無學員資料' in h, f'工作人員在學員列表查得到 {kw}')
+check('單獨帳號1' in lst(client_as('vera'), q='單獨帳號1') , '唯讀人員也查得到')
+check('單獨帳號1' not in lst(amy, branch='新竹站前校') and '單獨帳號1' not in lst(amy, status='left') and '單獨帳號1' not in lst(amy, q='查無此人'), '校區、狀態、關鍵字不符時不列')
+check('單獨帳號1' not in lst(client_as('bella')), '別校區的工作人員看不到')
+a2 = lone(2, campus='')
+check('單獨帳號2' in lst(boss, q='單獨帳號2') and '單獨帳號2' not in lst(client_as('bella')), '沒有填校區的帳號：只有可看全部校區的人看得到')
+lone(3, status='pending'), lone(4, status='disabled')
+check('單獨帳號3' not in lst(boss) and '單獨帳號4' not in lst(boss), '還沒開通、停用的不列')
+check(q1('SELECT COUNT(*) n FROM learners')['n'] == n0, '只是查詢，不會自動建立學員')
+h = amy.get(f'/admin/students/{a1}').get_data(as_text=True)
+check('value="make_learner"' in h and 'value="link_learner"' not in h, '點進去可以建立學員資料')
+check(client_as('vera').post(f'/admin/students/{a1}', data=dict(csrf='tok', action='make_learner')).status_code in (302, 403)
+      and q1('SELECT 1 FROM learners WHERE student_id=?', (a1,)) is None, '唯讀人員不能建立')
+for _i in range(2):
+    r = amy.post(f'/admin/students/{a1}', data=dict(csrf='tok', action='make_learner'))
+lr = classes.q('SELECT * FROM learners WHERE student_id=?', (a1,))
+check(len(lr) == 1 and lr[0]['branch'] == '桃園站前校' and r.headers['Location'].endswith(f"/learner/{lr[0]['id']}"), '建立一位學員並帶到學員頁，連按不重複')
+check(lst(amy, q='單獨帳號1').count('尚無學員資料</span>') == 0, '建立後就是一般學員')
+
+
+def old_learner(n, name, phone, link=None):
+    with classes.Tx() as c:
+        return c.execute("INSERT INTO learners (name, email, phone, branch, status, student_id, created_at, created_by) VALUES (?,?,?,?,?,?,?,?)",
+                         (name, f'old{n}{tag}@example.com', phone, '桃園站前校', 'active', link, classes.now_str(), classes.MOVED_BY)).lastrowid
+
+
+print('同一人兩個帳號：連結到本人在用的帳號')
+a5, spare = lone(5), lone(6, status='pending', name='單獨帳號5', password_hash=None, access=None)
+l5 = old_learner(5, '單獨帳號5', '0933-000-005', spare)
+h = amy.get(f'/admin/students/{a5}').get_data(as_text=True)
+check('有相似學員' in lst(amy, q=f'ln5{tag}@') and 'value="link_learner"' in h and '是同一人' in h, '標出有相似學員，可以按「是同一人，連結」')
+amy.post(f'/admin/students/{a5}', data=dict(csrf='tok', action='link_learner', learner_id='999999'))
+check(q1('SELECT student_id FROM learners WHERE id=?', (l5,))['student_id'] == spare, '不相符的學員編號不會連結')
+amy.post(f'/admin/students/{a5}', data=dict(csrf='tok', action='link_learner', learner_id=str(l5)))
+check(q1('SELECT student_id FROM learners WHERE id=?', (l5,))['student_id'] == a5 and status_of(a5) == 'active' and status_of(spare) == 'rejected',
+      '學員改連到本人在用的帳號，沒用過的空帳號標成已退回（不刪除）')
+a7 = lone(7)
+l7 = old_learner(7, '單獨帳號7', '0933000007', a5)
+amy.post(f'/admin/students/{a7}', data=dict(csrf='tok', action='link_learner', learner_id=str(l7)))
+check(q1('SELECT student_id FROM learners WHERE id=?', (l7,))['student_id'] == a5, '學員已連結使用中的帳號時不會被換掉')
+a8 = lone(8, status='pending')
+old_learner(8, '單獨帳號8', '')
+r = amy.post(f'/admin/students/{a8}', data=form('submit', student_no=f'LN8{tag}', name='單獨帳號8', email=f'ln8{tag}@example.com', phone='0933000008'), follow_redirects=True)
+check(status_of(a8) == 'active' and q1('SELECT 1 FROM learners WHERE student_id=?', (a8,)) is None and '是否為同一人' in r.get_data(as_text=True),
+      '按開通時有同名學員：照常開通，不自動建立重複學員，提醒確認')
+
 print('諮詢表單：校區必填')
 
 
