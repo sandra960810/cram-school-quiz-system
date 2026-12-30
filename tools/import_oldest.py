@@ -13,6 +13,8 @@
 - 舊系統一筆套裝＝一張方案卡，期間照舊；堂數＝剩餘堂數（權限－已上），空白＝不限，已上從 0 起算；不綁新系統的方案、不排課
 - 新系統沒有的課程（航空培訓班）只寫在備註；每週堂數、沒開的贈課寫在備註，不自動設定
 - 新竹校用另一個帳號才看得到（2026-12-30 搬），規則相同
+- 南崁在最舊系統登記成桃園校，由整理資料的人依學號（G213、155 開頭）分出來，branch 填「南崁校」
+- 套裝「雲端課-…」只能看雲端課程，搬成贈送雲端課堂數
 - 建立者用「系統（舊系統搬移）」：網站依這個判斷 AI學習系統預設不開、不另外給補課期間
 """
 import argparse
@@ -27,6 +29,7 @@ BRANCH = {'台北校': '台北站前校', '桃園校': '桃園站前校', '南�
 ENGLISH = ['TE', 'Conversation', 'Listening', 'Vocabulary', 'Reading', 'Writing', 'Grammar', 'Idioms']
 KANA, JP5, JP4 = '日語發音', ['N5日文初級班初級一', 'N5日文初級班初級二'], ['N4日文進階班進階一', 'N4日文進階班進階二']
 JP3, JP2, JP1 = 'N3讀解聽解導入', 'N2學習策略使用', 'N1自律學習與應用'
+KR = ['韓文初級班(1級)', '韓文初級班(2級)', '韓文中級班(3級)', '韓文中級班(4級)', '韓文中高級班(5級)', '韓文高級班(6級)']
 # 最舊系統的課程名稱 → 新系統的科目；一對多時堂數放在第一個科目，其他科目共用（同一張方案同語言本來就共用堂數）
 COURSES = {'TOEIC': ['TE'], 'TOEFL(Speaking)': ['TOEFL'], '托福上機模考': ['TOEFL'], 'EC': ['Conversation'], '全方位': ENGLISH,
            '五十音': [KANA], '日文發音': [KANA], '日文N5': JP5, '日文N4': JP4, '日文N3': [JP3], '日文N2': [JP2], '日文N1': [JP1],
@@ -34,7 +37,11 @@ COURSES = {'TOEIC': ['TE'], 'TOEFL(Speaking)': ['TOEFL'], '托福上機模考': 
            'N1日文高級班(I)': [JP1], '韓文入門班': ['韓語發音'],
            # 新竹校的課程名稱（2026-12-30）
            '日文初級班初級二': [JP5[1]], '日文進階班進階一': [JP4[0]], '日文進階班進階二': [JP4[1]], '日文初級班': JP5, '日文進階班': JP4,
+           # 桃園、南崁的課程名稱（2026-12-30）；「日文」「韓文」沒有分級，各級都能上
+           'N3日文中級班': [JP3], 'N2日文中高級班': [JP2], 'N1日文高級班': [JP1], '日文': JP5 + JP4 + [JP3, JP2, JP1], '韓文': KR,
+           '韓文中高級班(6級)': [KR[5]], 'IELTS一對一20分鐘': ['雅思口說線上一對一'],
            'JP': JP5 + JP4 + [JP3, JP2, JP1], 'Listening&Speaking': ['Listening', 'Conversation'], 'Business English': ['Biz']}
+CLOUD = '雲端課'      # 套裝名稱開頭是「雲端課」的只能看雲端課程，搬成贈送雲端課堂數（cards.gift_cloud）
 NO_END = '2900'      # 結束日 2999/12/31 是終身課程，匯入成沒有結束日
 
 
@@ -104,7 +111,13 @@ class Importer:
         branch = BRANCH.get(s['branch'], s['branch'])
         notes = [f"最舊系統贈課（照原文，請核對是否已開）：{s['gifts']}"] if s.get('gifts') else []
         cards = []
+        if s.get('note'):
+            notes.append(s['note'])
         for p in s['plans']:
+            if p['name'].startswith(CLOUD):
+                if sum(left_of(x) or 0 for x in p['courses']):
+                    cards.append((p, {}))
+                continue
             quotas, miss = self.quotas(p)
             for x in miss:
                 notes.append(f"最舊系統「{x['course']}」剩 {left_text(x).split(' ')[-1]} 堂（{p['start']} ～ {end_of(p) or '不限期'}），網站沒有這個科目，沒有算進方案")
@@ -140,6 +153,9 @@ class Importer:
                     {'方案': p['name'], '期間': f"{p['start']} ～ {end_of(p) or '不限期'}",
                      **{x['course']: f"已上 {x['used']}／" + ('不限' if x['quota'] is None else f"{x['quota']} 堂") + (f"，每週 {x['week']}" if x['week'] is not None else '')
                         for x in p['courses']}})
+        if not quotas:
+            c.execute('UPDATE cards SET gift_cloud=? WHERE id=?', (sum(x or 0 for x in lefts), cid))
+            self.n['雲端課堂數'] += sum(x or 0 for x in lefts)
         self.n['方案'] += 1
         if None in quotas.values():
             self.n['方案含不限堂數'] += 1
