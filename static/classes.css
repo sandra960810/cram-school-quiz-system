@@ -491,6 +491,18 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .agr-top form { margin: 0; }
 .agr-top .sw::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); }
 .agr-top .sw.on::before { background: var(--ok); }
+/* 篩選列：每一欄同高、日期的標題放在欄位左邊，整排水平對齊（2026-12-30 使用者要求） */
+#agr-f input:not([type=hidden]), #agr-f select, #agr-f .cx-btn { height: 42px; min-height: 42px; margin: 0; padding-block: 0; box-sizing: border-box; }
+#agr-f label { display: flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; }
+#agr-f label input { flex: 1 1 auto; }
+#agr-f .ti { grid-column: 1 / -1; }
+#agr-f .ds { display: flex; gap: 6px; }
+@media (min-width: 761px) { #agr-f .ti { flex: 0 1 190px; } #agr-f input[type=search] { flex: 0 1 180px; } #agr-f label input { width: 148px; } }
+@media (max-width: 760px) { #agr-f .ds { display: contents; } #agr-f label { display: block; } #agr-f label span { display: block; margin-bottom: 4px; } #agr-f :is(input:not([type=hidden]), select, .cx-btn) { height: 44px; min-height: 44px; } }
+/* 這一頁最常用的動作：黑底白字、加大（2026-12-30 使用者要求「做的明顯一點」） */
+.agr-top #agr-new { min-height: 48px; padding: 11px 24px; font-size: 17px; background: var(--primary); border-color: var(--primary); color: #fff; }
+.agr-top #agr-new:hover { background: var(--cta); border-color: var(--cta); color: var(--cta-ink); }
+@media (max-width: 640px) { .agr-top { width: 100%; } .agr-top #agr-new { flex: 1 1 100%; order: -1; } }
 .agr-dlg.agr-new { width: min(94vw, 720px); }
 .agr-dlg.agr-new select { width: 100%; box-sizing: border-box; }
 
