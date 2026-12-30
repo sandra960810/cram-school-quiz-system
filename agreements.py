@@ -2088,6 +2088,10 @@ def _create():
     import student_numbers
     rid = fm.get('reg', type=int)      # 「選擇學員」挑的學號：姓名、校區以學號那一筆為準，學號寫進協議書並記住是哪一份
     reg = next((r for r in student_numbers.pickable() if r['id'] == rid), None) if rid else None
+    if not rid:      # 從學員頁建立、或自行填寫：同一個人新增學號時填過的資料也一樣帶入
+        reg = student_numbers.find(l=l) if l else student_numbers.find(fm.get('name'), fm.get('branch', '').strip(), fm.get('phone'))
+        if reg:
+            flash(f"已帶入新增學號 {reg['no']} 時填寫的資料，請核對", 'ok')
     info = student_numbers.info_of(reg) if reg else {}      # 新增學號時填過的資料
     name, phone = reg['name'] if reg else fm.get('name', '').strip()[:50], fm.get('phone', '').strip()[:30] or info.get('phone', '')
     email, branch = fm.get('email', '').strip().lower()[:120] or info.get('email', ''), reg['branch'] if reg else fm.get('branch', '').strip()
@@ -2099,19 +2103,64 @@ def _create():
         flash(err, 'warn')
         return redirect(url_for('cls.agreements', learner=lid or None, reg=rid))
     known = dict(name=name, phone=phone, email=email, student_no=reg['no'] if reg else l['student_no'] if l else '')
+    cards = []
     if l:
-        cards = [x for x in cls.cards_of(lid) if x['state'] != 'expired']
-        if len(cards) == 1:       # 只有一個使用中的方案時，課程名稱與期間直接帶入
+        cards, more = learner_plan(l)
+        if cards:
             known.update(course=cards[0]['plan_name'], start=cards[0]['start_date'], end=cards[0]['end_date'])
-    plan_id = None
-    if l and known.get('course'):
-        plan_id = cards[0]['plan_id']
-    aid = new_agreement(t, branch, known, l, plan_id, reg)
+            if more:
+                flash(f"學員有 {more + 1} 個方案，已帶入最近加入的「{cards[0]['plan_name']}」，請核對；要改用別的方案請在「方案・堂數・期間」選擇班別", 'warn')
+    aid = new_agreement(t, branch, known, l, cards, reg)
     return redirect(url_for('cls.agreement', aid=aid))
 
 
-def new_agreement(t, branch, known, l=None, plan_id=None, reg=None):
-    """依範本建立一份待簽署的協議書 → id。known＝帶入的資料（依空格的 data-key）；reg＝「新增學號」那一筆，連同填過的資料一起帶入。"""
+def learner_plan(l):
+    """從學員頁建立協議書時要帶入的方案 → (方案卡, 另外還有幾個方案)。雙修拆成兩張的算同一個方案；有好幾個時取最近加入、還沒有協議書的。"""
+    groups = {}
+    for x in cls.cards_of(l['id']):
+        if x['state'] != 'expired':
+            groups.setdefault((x['plan_id'] or f"c{x['id']}", x['created_at'] if x['plan_id'] else ''), []).append(x)
+    done = {i for a in q("SELECT plan_rec FROM agreements WHERE learner_id=? AND status<>'void' AND COALESCE(deleted_at,'')=''", (l['id'],)) for i in _load(a['plan_rec']).get('cards', ())}
+    best = sorted(groups.values(), key=lambda g: (not any(x['id'] in done for x in g), max(x['id'] for x in g)))
+    return (best[-1], len(best) - 1) if best else ([], 0)
+
+
+def learner_values(l, cards):
+    """學員資料與方案卡 → (班別、期間、堂數（和新增學號時填的同一種格式）, 協議書的其他空格 {空格名稱: 內容})。"""
+    put = {'專員簽名': (l['specialist'] or '').strip()}
+    if not cards:
+        return {}, put
+    langs, pid, plan = ap.plan_langs().get(cards[0]['plan_id'], {}), cards[0]['plan_id'], {}
+    lang = {}
+    c = cls.conn()
+    try:
+        for x in cards:
+            lang[x['id']] = ap.card_lang(c, x['id'])
+    finally:
+        c.close()
+    whole = not langs or set(langs) <= set(lang.values())      # 雙修只剩其中一個語言時，請工作人員自己選班別
+    if pid and whole and all(x['start_date'] for x in cards):
+        plan['plan_id'] = str(pid)
+        for x in cards:
+            k = f"_{lang[x['id']]}" if langs else ''
+            if langs and lang[x['id']] not in langs:
+                continue
+            plan.update({f'start{k}': x['start_date'], f'end{k}': x['end_date'] or ''})
+            extra = sum(s['quota'] or 0 for s in x['subjects'] if '發音' in s['name'])      # 贈送的發音課不列在課程表
+            if x['groups'] and not x['unlimited']:
+                plan[f'lessons{k}'] = str(max(0, sum(g['total'] - g['gift'] for g in x['groups'] if g['grp'] != '雲端') - extra) or '')
+    gift, cloud = sum(x['gift'] for x in cards), sum(x['gift_cloud'] for x in cards)
+    put.update({'贈送課程堂數': str(gift or ''), '雲端課堂數': str(cloud or ''),
+                '贈送課程內容': '、'.join(f"{lang[x['id']]}課程" for x in cards if x['gift'] and lang[x['id']])})
+    for x in cards:
+        if x['makeup_end']:      # 工作人員單獨設定的補課期限
+            put[f"{lang[x['id']] if langs else ''}補課結束日"] = x['makeup_end']
+    return plan, {k: v for k, v in put.items() if v}
+
+
+def new_agreement(t, branch, known, l=None, cards=(), reg=None):
+    """依範本建立一份待簽署的協議書 → id。known＝帶入的資料（依空格的 data-key）；reg＝「新增學號」那一筆，連同填過的資料一起帶入；
+    l、cards＝學員資料與要帶入的方案（learner_plan）。兩邊都有的以新增學號時填的為準。"""
     name, phone, email, lid = known['name'], known['phone'], known['email'], l['id'] if l else None
     data = {'v': {f['id']: known[f['key']] for f in fields_of(t['body']) if known.get(f['key'])}, 's': {}}
     data['v'].update({f['id']: today().isoformat() for f in fields_of(t['body']) if f['label'] in TODAY_LABELS})
@@ -2121,26 +2170,37 @@ def new_agreement(t, branch, known, l=None, plan_id=None, reg=None):
     with Tx() as c:
         aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, learner_id, data, created_at, created_by, plan_id) '
                         'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), t['name'], t['body'], branch, name, phone, email, lid,
-                                                          pack(data), now_str(), who(), plan_id)).lastrowid
+                                                          pack(data), now_str(), who(), None)).lastrowid
         if reg:
             c.execute('UPDATE student_numbers SET agr_id=? WHERE id=?', (aid, reg['id']))
         if l:
             log(c, lid, '協議書', f"建立線上協議書「{t['name']}」")
     admin.log_action('協議書：建立', f'{name}：{t["name"]}')
+    plan, put = learner_values(l, cards) if l else ({}, {})
     if reg:
-        plan = student_numbers.info_of(reg).get('plan') or {}
-        if plan.get('plan_id'):
-            try:
-                _plan_action(q1('SELECT * FROM agreements WHERE id=?', (aid,)), 'plan', plan)
-            except Exception:
-                log_err(aid)
-                flash('班別未能帶入，請在「方案・堂數・期間」選擇班別', 'warn')
+        plan = student_numbers.info_of(reg).get('plan') or plan
+    if not plan.get('plan_id'):
+        flash('尚未選擇班別，課程、期間、堂數與 AI學習系統沒有帶入，請在「方案・堂數・期間」選擇班別', 'warn')
+    else:
         try:
-            with Tx() as c:
-                student_numbers.finish(c, c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone(), reg)
+            _plan_action(q1('SELECT * FROM agreements WHERE id=?', (aid,)), 'plan', plan)
         except Exception:
             log_err(aid)
-            flash('部分資料未能帶入，請核對協議書內容', 'warn')
+            flash('班別未能帶入，請在「方案・堂數・期間」選擇班別', 'warn')
+    try:
+        with Tx() as c:
+            if reg:
+                student_numbers.finish(c, c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone(), reg)
+            if put:
+                a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
+                d = data_of(a)
+                was, fs = dict(d.get('v', {})), fields_of(a['body'])
+                hit = {f['id']: put[f['label']] for f in fs if put.get(f['label']) and (f['label'].endswith('補課結束日') or not was.get(f['id']))}
+                d['v'] = dict(was, **hit)
+                c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (pack(d), aid))
+    except Exception:
+        log_err(aid)
+        flash('部分資料未能帶入，請核對協議書內容', 'warn')
     return aid
 
 
@@ -2255,12 +2315,12 @@ def agreement(aid):
     cand = [x for x in candidates(a) if branch_ok(x['branch'])][:8] if not l and a['status'] != 'void' else []      # 可能是同一人，由工作人員確認
     st = plan_state(a)
     st['cards'] = [x for x in cls.cards_of(l['id'], include_inactive=True) if x['id'] in st['rec'].get('cards', [])] if l and st['rec'].get('lid') == l['id'] else []
-    line = ''
-    if request.args.get('reg'):      # 剛從「新增學號」過來：最上面放可複製到 LINE 記事本的那一行
-        import student_numbers
-        r = q1('SELECT * FROM student_numbers WHERE agr_id=?', (aid,))
-        line = student_numbers.line_of(r) if r else ''
-    return _nostore(render_template('classes/agreement.html', a=a, line=line, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
+    import student_numbers
+    r = q1('SELECT * FROM student_numbers WHERE agr_id=?', (aid,))
+    line = student_numbers.line_of(r) if r and request.args.get('reg') else ''      # 剛從「新增學號」過來：最上面放可複製到 LINE 記事本的那一行
+    # 新增時填過、協議書上沒有欄位可以寫的資料：後台看得到，不印在協議書上
+    memo = [(k, x[:100]) for k, x in (('專員', r['specialist'] if r else l['specialist'] if l else ''), ('時數／堂數', r['hours'] if r else ''), ('備註', r['note'] if r else l['note'] if l else '')) if x]
+    return _nostore(render_template('classes/agreement.html', a=a, line=line, memo=memo, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
                                     ai=ai_state(a), share=SHARE_NOTE, plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
                                     doc=Markup(a['body']) if mode == 'edit' else render_of(a, data, mode)))
 
@@ -2353,6 +2413,9 @@ def _plan_action(a, act, fm=None):
         c.execute('UPDATE agreements SET plan_id=?, plan_opt=? WHERE id=?', (p['id'], json.dumps(opt, ensure_ascii=False), aid))
         if act == 'plan' and a['plan_id'] != p['id']:      # 換成別的班別：舊班別勾的級數、功能不沿用（同班別重新帶入則保留）
             c.execute("UPDATE agreements SET ai_opt='' WHERE id=?", (aid,))
+        if act == 'plan':
+            import student_numbers
+            student_numbers.fill_rows(c, c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone())
     admin.log_action('協議書：選擇方案', f"{a['name']}：{p['name']}")
     if act == 'plan':
         try:
