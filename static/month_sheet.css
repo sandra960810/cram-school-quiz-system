@@ -379,6 +379,15 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
     .sm tr.cr > td.c.first { background: var(--ok-50); }
     .sm tr.cr > td.c.fin { background: var(--ended); }
     .sm tr.cr > td.c.stop, .sm tr.cr > td.c.closed { background: var(--warn-50); }
+    /* 一門課一張彩色卡片，和主頁課程卡同一套（2026-12-30 使用者要求「小視窗要外面的設計」）；電腦照舊是 A4 版的表格 */
+    .sm-paper { background: none; border-radius: 0; overflow: visible; }
+    .sm tr.wd th.wn { padding: 14px 2px 10px; background: none; box-shadow: none; }
+    .sm tr.cr { margin-bottom: 12px; padding: 14px; border: 0; border-radius: 18px; background: var(--tile-1); }
+    .sm tr.cr:nth-child(5n+3) { background: var(--tile-2); } .sm tr.cr:nth-child(5n+4) { background: var(--tile-3); } .sm tr.cr:nth-child(5n) { background: var(--tile-4); } .sm tr.cr:nth-child(5n+1) { background: var(--tile-5); }
+    .sm tr.cr > td.c { margin: 10px 4px 0 0; border: 0; border-radius: 12px; font-size: 13px; }
+    .sm tr.cr > td.c:not(.first, .fin, .stop, .closed) { background: rgba(255, 255, 255, .6); } .sm tr.cr > td.c.new, .sm tr.cr > td.c.end { color: var(--ink-2); }
+    .sm td.c::before { margin-bottom: 0; background: none; font-size: 13px; } .sm td.c.today::before { border-radius: 12px 12px 0 0; }
+    .sm tr.cr > td.nm { font-size: 18px; } .sm tr.cr > td.tm { font-size: 16px; } .sm tr.mine td.nm { box-shadow: none; }
 }
 
 /* 進度有「/」就換行（2026-12-29 使用者要求）：沒在編輯時顯示 month.html show() 的分行文字，輸入框藏在原地，點文字或用 Tab 就能編輯 */
