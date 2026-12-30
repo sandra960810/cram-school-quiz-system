@@ -595,7 +595,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .pt-none { padding: 0 18px 16px; }
 /* 下一堂課：主視覺色塊（2026-12-30 使用者給參考圖） */
 .sa-next { position: relative; overflow: hidden; background: var(--tile-hero); border-radius: 22px; padding: var(--card-pad); margin-bottom: var(--gap-sec); --muted: var(--ink-2); --muted-strong: var(--ink-2); }
-[data-hello] + .sa-next { margin-top: 18px; }     /* 紫色卡片和上方 Hello 多留一點距離（2026-12-30 使用者要求） */
+.sa-bar + .sa-next { margin-top: calc(var(--page-y) + 18px); }     /* 紫色卡片和上方 Hello 多留一點距離（2026-12-30 使用者要求）；標題列本身的下邊界會和它合併，所以要加上去 */
 .sa-next.flat { background: #fff; border-radius: 16px; padding: 10px 16px; }
 .sa-next .hero-in { position: relative; z-index: 1; padding-right: 104px; }
 .sa-next small { display: block; font-size: 14px; color: var(--ink-2); }

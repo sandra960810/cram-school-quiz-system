@@ -81,6 +81,8 @@ def crawl(start):
             bad.append(url)
         if focus and '<nav class="as-tabs"' in page:
             bad.append(url + '（作答中不應有功能列）')
+        if re.search(r'href="/admin|工作人員後台', page):
+            leaks.append(url)
         for h in re.findall(r'href="([^"#]+)', page):
             u = urljoin(url, htmllib.unescape(h))
             if u.startswith('/') and u not in seen:
@@ -89,6 +91,7 @@ def crawl(start):
     return count, bad
 
 
+leaks = []      # 學生端不能有工作人員後台入口（2026-12-30 使用者要求）
 for opened in (False, True):
     name = '排課選課開放' if opened else '排課選課關閉'
     if opened:
@@ -122,6 +125,8 @@ _keep, classes.learner_of_student = classes.learner_of_student, lambda st: None
 p = c.get('/dashboard/1').get_data(as_text=True)
 classes.learner_of_student = _keep
 check('class="exam-grid' in p and '<span>主頁</span>' in p and '<span>AI學習系統</span>' not in p, '沒有學員資料：主頁是選科目頁，不重複放 AI學習系統')
+
+check(not leaks, '學生端每一頁都沒有工作人員後台入口' + (f'：{sorted(set(leaks))[:5]}' if leaks else ''))
 
 shutil.rmtree(tmp, ignore_errors=True)
 print('\n全部通過' if not failures else f'\n{len(failures)} 項沒過')
