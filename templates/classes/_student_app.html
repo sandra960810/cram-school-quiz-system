@@ -72,7 +72,7 @@
 
 {% macro tiles(panes) -%}
 <nav class="me-tiles" aria-label="個人資料項目">{% for pid, label, ic in panes %}
-    <a href="#{{ pid }}" data-pane="{{ pid }}"><i>{{ icon(ic) }}</i>{{ label }}</a>{% endfor %}
+    <a href="#{{ pid }}" data-pane="{{ pid }}" data-ripple="off"><i>{{ icon(ic) }}</i>{{ label }}</a>{% endfor %}
 </nav>
 {%- endmacro %}
 
