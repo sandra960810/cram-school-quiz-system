@@ -114,7 +114,8 @@ l_ = ro.get(P).get_data(as_text=True)
 check('data-copy-next data-url' not in l_ and f'{U}/delete' not in l_, '唯讀人員的「⋯」沒有複製與刪除')
 html = amy.get(U).get_data(as_text=True)
 check(a['email'] == 'a@example.com' and S in html and '0912-345-678' in html, '建立後有簽署連結，手機已代填')
-check(hsin.get(U).status_code == 404 and a['token'] not in hsin.get(P).get_data(as_text=True), '別校區的帳號看不到')
+h = hsin.get(U).get_data(as_text=True)
+check('測試甲' in h and '僅供查看與列印' in h and a['token'] not in h and 'data-auto' not in h and '測試甲' in hsin.get(P).get_data(as_text=True), '別校區的帳號看得到內容，不能填寫，也不給簽署連結')
 of = next(f for f in fs if f['who'] == 'o' and f['t'] == 'date')
 save = lambda c, i, **kw: c.post(f'{P}/{i}/save', data=dict(csrf='tok', payload=json.dumps(kw)))
 check(save(amy, aid, rev=1, values={of['id']: '2026-12-24', 'zzz': '1'}).json['ok'], '儲存櫃台欄位')
@@ -216,7 +217,8 @@ up('空.pdf', b'')
 fl = classes.q('SELECT * FROM agr_files')
 check(len(fl) == 1 and b'%PDF' not in open(os.path.join(tmp, fl[0]['file']), 'rb').read(), '上傳權益書：只收允許的種類，檔案加密')
 F = f"/admin/classes/agreement-file/{fl[0]['id']}"
-check(amy.get(F).data.startswith(b'%PDF') and '列印' in amy.get(F + '?print=1').get_data(as_text=True) and hsin.get(F).status_code == 404, '可查看、列印，別校區不行')
+check(amy.get(F).data.startswith(b'%PDF') and '列印' in amy.get(F + '?print=1').get_data(as_text=True) and hsin.get(F).status_code == 200
+      and hsin.post(lp + '/agreement-file', data=dict(csrf='tok', delete=fl[0]['id'])).status_code == 404, '可查看、列印（不限校區），別校區不能刪除')
 
 print('學生端')
 me, him = student(sid), student(sid2)
@@ -738,32 +740,38 @@ see = lambda who=amy, **kw: ''.join(x for x in '一二三四' if f'>篩{x}</a>' 
 check([see(), see(tab='open'), see(tab='new'), see(tab='signed'), see(tab='void')] == ['一二三', '一', '二', '二三', '四'], '狀態與新收到')
 check([see(branch=TPE), see(link='1'), see(link='0'), see(title='契約甲'), see(q='篩三'), see(title='契約甲', link='0', branch=TPE)] == ['一二', '二', '一三', '一三', '三', '一'], '校區、歸入學員、種類、關鍵字，可合併使用')
 check([see(d1='2026-12-10'), see(d2='2026-12-10'), see(d1='2026-12-20', d2='2026-12-20'), see(d1='亂填')] == ['二三', '一三', '二', '一二三'], '日期區間（頭尾都算），亂填的日期忽略')
-check(see(hsin) == '三' and see(hsin, branch=TPE) == '', '校區工作人員照樣只看得到自己校區')
+check(see(hsin) == '一二三' and see(hsin, branch=TPE) == '一二' and see(hsin, tab='new') == '', '校區工作人員看得到所有校區，新收到只列自己校區')
 
-print('依校區限制')
+print('查看不限校區，修改依校區')
 hc = staff_hr.conn()
 for u, slug, more in (('tpe', 'taipei', '[]'), ('zl', 'zhongli', '[]'), ('two', 'zhongli', '["hsinchu"]')):
     hc.execute('INSERT INTO profiles (username, name, emp_type, campus, extra_campuses) VALUES (?,?,?,?,?)', (u, u, 'full', slug, more))
 hc.commit()
 hc.close()
 tpe, zl, two_, non, mgr = [staff(x) for x in ('tpe', 'zl', 'two', 'non', 'mgr')]
-check([see(x) for x in (tpe, zl, two_, non, mgr, boss, hsin)] == ['一二', '', '三', '', '一二三', '一二三', '三'], '帳號沒有校區時依打卡區任職校區（含另外勾的校區），沒有資料的看不到，管理者看全部')
+check([see(x) for x in (tpe, zl, two_, non, mgr, boss, hsin)] == ['一二三'] * 7, '每個工作人員都看得到所有校區，帳號沒有設定校區的也是')
+can = lambda who: ''.join(x for x in '一二三' if f'data-name="篩{x}"' in who.get(P).get_data(as_text=True))
+check([can(x) for x in (tpe, zl, two_, non, mgr, boss, hsin)] == ['一二', '', '三', '', '一二三', '一二三', '三'], '複製、刪除只出現在自己校區的（帳號沒有校區時依打卡區任職校區）')
 f1 = classes.q1("SELECT id, learner_id FROM agreements WHERE name='篩一'")
 f3 = classes.q1("SELECT id FROM agreements WHERE name='篩三'")['id']
-check([x.get(f'{P}/{i}{y}').status_code for x, i in ((tpe, f3), (zl, f1['id']), (non, f1['id'])) for y in ('', '/print')] == [404] * 6 and tpe.get(f"{P}/{f1['id']}").status_code == 200, '直接輸入網址看內容、列印也擋別校區')
+check([x.get(f'{P}/{i}{y}').status_code for x, i in ((tpe, f3), (zl, f1['id']), (non, f1['id'])) for y in ('', '/print')] == [200] * 6 and not classes.q1('SELECT seen_at FROM agreements WHERE id=?', (f1['id'],))['seen_at'], '別校區的內容與列印都打得開')
+f2 = classes.q1("SELECT id FROM agreements WHERE name='篩二'")['id']
+h = hsin.get(f'{P}/{f2}').get_data(as_text=True)
+check('僅供查看與列印' in h and 'value="unlink"' not in h and f'/learner/{lid}' not in h and not row(f2)['seen_at'], '別校區打開：沒有修改按鈕、不連到看不到的學員、不影響「新收到」')
 check([x.post(f'{P}/{i}/save', data=dict(csrf='tok', payload='{}')).status_code for x, i in ((tpe, f3), (non, f1['id']))] == [404, 404]
       and tpe.post(f'{P}/{f3}', data=dict(csrf='tok', action='copy', name='偷看')).status_code == 404 and tpe.post(f'{P}/{f3}/delete', data=dict(csrf='tok')).status_code == 404, '別校區的不能存、不能複製、不能刪')
 h, h2, h3 = [x.get(P).get_data(as_text=True) for x in (tpe, non, mgr)]
-check('僅顯示 台北 校區' in h and '<option value="">我的校區' in h and '新竹站前校' not in h and '尚未設定校區' in h2 and 'id="new"' not in h2 and '全部校區' in h3 and '僅顯示' not in h3, '頁面標示目前看到的校區')
+check('建立、修改僅限台北' in h and '新竹站前校' in h and '尚未設定校區' in h2 and 'id="new"' not in h2 and '可查看所有校區' not in h3, '頁面標示可以修改的校區')
+check(all('class="cx-tabbar" id="list"' in x and x.index('<nav class="cx-tabs"') < x.index('id="switch"') for x in (h, h2, h3)), '按鈕和分頁同一排，貼齊分隔線')
 LP = f'/admin/classes/learner/{lid}'
 h, h2 = tpe.get(LP).get_data(as_text=True), zl.get(LP).get_data(as_text=True)
-check('僅該校區的工作人員可查看' not in h and '契約乙' in h and '僅該校區的工作人員可查看' in h2 and '契約乙' not in h2, '學員頁：別校區的協議書不顯示')
+check('契約乙' in h and '契約乙' in h2, '學員頁：協議書都看得到')
 h = boss.get('/admin/staff').get_data(as_text=True)
-check('協議書：僅限台北' in h and '協議書：僅限中壢、新竹' in h and '協議書：未設定校區，無法查看' in h, '帳號管理標出每個人看得到哪些校區的協議書')
-boss.post('/admin/staff/zl', data=dict(csrf='tok', action='student_scope', campus=''))
-all_ = see(zl)
-boss.post('/admin/staff/zl', data=dict(csrf='tok', action='student_scope', campus='auto'))
-check((all_, see(zl)) == ('一二三', ''), '管理者可改成全部校區，也可改回依任職校區')
+check('修改協議書：僅限台北' in h and '修改協議書：僅限中壢、新竹' in h and '修改協議書：未設定校區，僅可查看' in h, '帳號管理標出每個人能修改哪些校區的協議書')
+boss.post('/admin/staff/two', data=dict(csrf='tok', action='student_scope', campus=''))
+all_ = can(two_)
+boss.post('/admin/staff/two', data=dict(csrf='tok', action='student_scope', campus='auto'))
+check((all_, can(two_)) == ('一二三', '三'), '管理者可改成全部校區，也可改回依任職校區')
 
 print('刪除與復原')
 with classes.Tx() as c:

@@ -409,6 +409,12 @@ body:not(.site) summary::-webkit-details-marker { color: var(--accent-ink); }
 .cx-tabs { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 0 0 var(--gap-sec); box-shadow: inset 0 -1px 0 var(--line); min-width: 0; }
 .cx-tabs :is(a, button) { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-height: 46px; padding: 3px 2px 0; border: 0; border-bottom: 3px solid transparent;
     border-radius: 0; background: none; color: var(--muted); font-family: inherit; font-size: 16px; font-weight: normal; line-height: 1.3; text-decoration: none; white-space: nowrap; cursor: pointer; }
+/* 分頁右邊有按鈕時放在同一排，按鈕底部貼齊分隔線（2026-12-30 使用者看線上協議書要求「貼齊線」）：
+   線畫在整排下面，右邊的按鈕離線一律 8px；一排放不下時（手機、窄視窗）按鈕自動移到分頁上面。不要把按鈕放回標題那一排 */
+.cx-tabbar { display: flex; flex-wrap: wrap-reverse; align-items: flex-start; justify-content: space-between; gap: 0 20px; margin: 0 0 var(--gap-sec); border-bottom: 1px solid var(--line); }
+.cx-tabbar > .cx-tabs { flex: 0 1 auto; max-width: 100%; margin: 0 0 -1px; box-shadow: none; }
+.cx-tabbar > :not(.cx-tabs) { margin: 0 0 8px auto; }
+.cx-head:has(+ .cx-tabbar) { margin-bottom: 8px; }
 .cx-tabs :is(a, button):hover { color: var(--ink); }
 .cx-tabs :is(a, button).on { color: var(--ink); font-weight: bold; border-bottom-color: var(--primary); }
 .cx-tabs :is(.n, small) { font-size: 13px; font-weight: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
