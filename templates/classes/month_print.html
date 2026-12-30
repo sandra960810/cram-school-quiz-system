@@ -137,6 +137,15 @@
    1. 列印時字寬和螢幕差一點點，剛好放滿的字會多斷一行，表格變高就超出外框。所以量好版面後把畫面上的斷行固定下來，列印時不再重新斷行。
    2. 列印視窗的「縮放」調大於 100% 會超出紙張。所以列印時改印做好的圖，照紙張實際可印的大小等比例縮放。 */
 var MonthPrint = {
+    /* 超過兩行的課名、教材把字縮小到兩行（最多縮到八成），不讓一格撐高全部的列 */
+    squeeze: function (root) {
+        [].forEach.call(root.querySelectorAll('.pt td.bk, .pt td.nm'), function (td) {
+            td.style.fontSize = '';
+            var r = document.createRange(), size = parseFloat(getComputedStyle(td).fontSize), min = size * 0.8;
+            r.selectNodeContents(td);
+            while (size > min && r.getBoundingClientRect().height > size * 1.3 * 2 + 2) { size -= 0.5; td.style.fontSize = size + 'px'; }
+        });
+    },
     lock: function (root) {
         [].forEach.call(root.querySelectorAll('.pt td, .pt th'), function (td) {
             if (td.offsetHeight < 1 || !td.textContent.trim()) return;
@@ -182,6 +191,12 @@ var MonthPrint = {
     /* 老師簽到表分頁：一頁放不下就接下一張 A4，每張都有標題、欄名與星期列（接續的標「續」），剩下的空間平均加高簽名列 */
     var PAGE_H = 1010, page = document.querySelector('.a4'), src = page.querySelector('.sht'), table = src.querySelector('.pt');
     if (!table) { src.className = 'pg'; return; }
+    /* 每一門課一樣高：進度列都用最高的那一格，下面的簽名列也同高（2026-12-30 使用者要求「行高統一」） */
+    MonthPrint.squeeze(table);
+    var crs = [].slice.call(table.querySelectorAll('tr.cr')), range = document.createRange();
+    var ph = Math.ceil(Math.max.apply(null, [20].concat([].map.call(table.querySelectorAll('td.ms-c'), function (td) { range.selectNodeContents(td); return range.getBoundingClientRect().height + 5; }))));
+    var all = Math.ceil(Math.max.apply(null, [ph + 32].concat(crs.map(function (r) { return r.offsetHeight + r.nextElementSibling.offsetHeight; }))));
+    crs.forEach(function (r) { r.style.height = ph + 'px'; r.nextElementSibling.style.height = (all - ph) + 'px'; });
     var hd = src.querySelector('.hd'), foot = src.querySelector('.foot'), pages = [], cur;
     function add() {
         cur = document.createElement('div'); cur.className = 'pg';
@@ -215,9 +230,10 @@ var MonthPrint = {
     page.removeChild(src);
     pages.forEach(function (p, n) {
         if (pages.length > 1) p.querySelector('.hd .r').textContent += '　第 ' + (n + 1) + '／' + pages.length + ' 頁';
-        var rows = [].slice.call(p.querySelectorAll('tr.sr')), extra = Math.min(12, Math.floor((PAGE_H - p.b.offsetHeight) / rows.length));
-        if (extra > 0) rows.map(function (r) { return r.offsetHeight; }).forEach(function (h, i) { rows[i].style.height = (h + extra) + 'px'; });
     });
+    /* 每一張加高一樣多，各張的行高才相同 */
+    var extra = Math.min.apply(null, [12].concat(pages.map(function (p) { return Math.floor((PAGE_H - p.b.offsetHeight) / p.querySelectorAll('tr.sr').length); })));
+    if (extra > 0) [].forEach.call(page.querySelectorAll('tr.sr'), function (r) { r.style.height = (all - ph + extra) + 'px'; });
     MonthPrint.lock(page);
     window.addEventListener('load', function () { MonthPrint.ready(pages{% if not request.args.get('pdf') %}, function () { setTimeout(function () { window.print(); }, 300); }{% endif %}); });
 })();
@@ -230,31 +246,32 @@ var MonthPrint = {
        量尺寸只用 offsetHeight（不受縮放影響），各瀏覽器算出來一樣；外框固定 A4 大小，一定只有一頁 */
     var PAGE_W = 733, PAGE_H = 1010;
     var pages = [].slice.call(document.querySelectorAll('.a4')), s, rows;
-    function over(z) { s.style.width = (PAGE_W / z) + 'px'; return s.offsetHeight * z > PAGE_H; }
+    /* 每一門課的列一樣高（2026-12-30 使用者要求「行高統一」）：以內容最多的那一列為準，全部同高 */
+    function even() {
+        rows.forEach(function (r) { r.style.height = ''; });
+        MonthPrint.squeeze(s);
+        var h = Math.ceil(Math.max.apply(null, rows.map(function (r) { return r.getBoundingClientRect().height; }).concat(0)));
+        rows.forEach(function (r) { r.style.height = h + 'px'; });
+        return h;
+    }
+    function over(z) { s.style.width = (PAGE_W / z) + 'px'; even(); return s.offsetHeight * z > PAGE_H; }
     function fill(page) {
         s = page.querySelector('.sht'); rows = [].slice.call(s.querySelectorAll('.pt tr.cr'));
-        rows.forEach(function (r) { r.style.height = ''; });
-        var z = 1;
-        if (over(1)) {
-            var lo = 0.15, hi = 1;
+        s.style.transform = '';
+        /* 課程少時也維持和整張課表差不多的欄寬：放大到 100% 欄位會變窄、文字擠成好幾行
+           （2026-12-30 使用者反映「選完科目之後內容會被壓縮」） */
+        var MAX = 0.62, z = MAX;
+        if (over(MAX)) {
+            var lo = 0.15, hi = MAX;
             for (var i = 0; i < 18; i++) { var m = (lo + hi) / 2; if (over(m)) hi = m; else lo = m; }
             z = lo;
         }
         s.style.width = (PAGE_W / z) + 'px';
-        var target = Math.floor(PAGE_H / z) - 1;
-        if (rows.length && s.offsetHeight < target) {
-            /* 每一列盡量一樣高（照紙本）：比較矮的列先補到一樣高，再一起加高 */
-            var base = rows.map(function (r) { return r.offsetHeight; });
-            var h = Math.min.apply(null, base);
-            for (var j = 0; j < 30; j++) {
-                var gap = target - s.offsetHeight;
-                if (gap >= 0 && gap < 1) break;
-                var n = base.filter(function (b) { return b <= h; }).length || rows.length;
-                h = Math.max(0, h + gap / n);
-                {% if picked %}if (h > 56) { h = 56; j = 30; }   /* 只選幾門課時不把列撐滿整張 */
-                {% endif %}                rows.forEach(function (r, k) { r.style.height = Math.max(base[k], h) + 'px'; });
-            }
-            if (s.offsetHeight * z > PAGE_H) rows.forEach(function (r) { r.style.height = ''; });
+        var h = even(), gap = Math.floor(PAGE_H / z) - 1 - s.offsetHeight;
+        if (rows.length && gap > 0) {
+            h += Math.floor(gap / rows.length * 10) / 10;   /* 剩下的高度平均分給每一列 */
+            {% if picked %}h = Math.min(h, Math.max(64, h - gap / rows.length));   /* 只選幾門課時不把列撐滿整張 */
+            {% endif %}rows.forEach(function (r) { r.style.height = h + 'px'; });
         }
         s.style.transform = 'scale(' + z + ')';
         s.dataset.z = z.toFixed(3);
