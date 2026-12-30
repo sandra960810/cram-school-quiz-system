@@ -81,6 +81,8 @@ def crawl(start):
             bad.append(url)
         if focus and '<nav class="as-tabs"' in page:
             bad.append(url + '（作答中不應有功能列）')
+        if not ep.endswith('_print') and focus == ('motion.css' in page):
+            bad.append(url + ('（作答中不應載入動態）' if focus else '（沒有載入動態樣式）'))
         if re.search(r'href="/admin|工作人員後台', page):
             leaks.append(url)
         for h in re.findall(r'href="([^"#]+)', page):
