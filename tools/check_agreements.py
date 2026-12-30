@@ -153,7 +153,9 @@ check(page.get_data(as_text=True).count('data-t="sign"') == sum(f['t'] == 'sign'
 post = lambda **kw: stu.post(S, json=dict(good, **kw))
 check(post(signs={}).status_code == 400 and post(values={f['id']: '' for f in fs if f['key'] == 'phone'}).status_code == 400 and post(agree=False).status_code == 400 and post(email='x').status_code == 400, '少簽名、少填、沒勾同意、信箱不對都擋下')
 check(post(signs={k: 'data:image/png;base64,AAAA' for k in signs}).status_code == 400, '不是圖片的簽名不收')
-check(post(minor=True).status_code == 400, '未滿 18 歲要有法定代理人資料')
+kid_f = [f for f in fs if ag.guardian(f)]
+check(len(kid_f) >= 4 and not any(ag.must(f) for f in kid_f) and not ag.missing(row(aid)['body'], {'v': good['values'], 's': signs}), '法定代理人的簽名與資料一律選填')
+check(ag.missing(row(aid)['body'], {'v': good['values'], 's': {}}), '學生本人簽名仍必填')
 check(post(rev=1).status_code == 409, '內容更新過要重新整理')
 lid = None
 with classes.Tx() as c:
@@ -1369,6 +1371,17 @@ with app.app_context():
     st_ = classes._['Student'].query.filter_by(email='hs1@example.com').first()
     check(st_ and st_.status == 'active' and 'topik' in json.loads(st_.access or '{}'), '簽署後自動開通 AI學習系統')
 check(len(ag.plan_state(row(z1))['rec'].get('cards') or []) == 2, '雙修方案錄入兩張')
+print('法定代理人不用強制簽名')
+for who_, flag, born, kid in (('未滿甲', True, '', True), ('未滿乙', False, f'{ag.today().year - 15}-01-01', True), ('成年丙', False, '1990-01-01', False)):
+    tid = th['id'] if born else t0['id']
+    z = make(who_, '09771' + str(20000 + len(who_) * 7 + kid + 3 * flag), f'kid{flag:d}{kid:d}@example.com', template=tid, branch=HS if born else TPE)
+    a_ = row(z)
+    fz = ag.fields_of(a_['body'])
+    r = app.test_client().post(f"/agreement/{a_['token']}", json=dict(rev=a_['rev'], email=a_['email'], minor=flag, agree=True, signs={f['id']: PNG for f in fz if f['t'] == 'sign' and not ag.guardian(f)},
+                               values={f['id']: '0977123499' if f['key'] == 'phone' else (born or '1990-01-01') if f['t'] == 'date' else 'x' for f in fz if f['who'] == 's' and f['t'] in ('text', 'date') and not ag.guardian(f)}))
+    h, pr = amy.get(f'{P}/{z}').get_data(as_text=True), amy.get(f'{P}/{z}/print').get_data(as_text=True)
+    check(r.status_code == 200 and row(z)['status'] == 'signed' and row(z)['learner_id'], f'{who_}：法定代理人沒簽也能送出、錄入學員')
+    check(('法定代理人未簽' in h) == kid and ('>未簽<' in h) == kid and ('>未簽<' in pr) == kid, f'{who_}：後台與列印' + ('顯示未簽' if kid else '不另外標示'))
 ag.LAST_SHEETS['新竹']['front'] = 2      # 更正前的做法：台北的前兩頁＋新竹兩頁
 old4 = ag.campus_body(t0['body'], '新竹').strip()
 ag.LAST_SHEETS['新竹']['front'] = 1

@@ -9,7 +9,8 @@
 
     function val(i) { return i.type === 'checkbox' ? (i.checked ? '1' : '') : i.value.trim(); }
     function done(i) { return i.dataset.t === 'sign' ? !!signs[i.dataset.f] : !!val(i); }
-    function need(i) { return i.dataset.req === '1' || (i.dataset.req === 'minor' && $('minor').checked); }
+    // 法定代理人（req=minor）一律選填
+    function need(i) { return i.dataset.req === '1'; }
     function left() {
         var a = all.filter(function (i) { return need(i) && !done(i); });
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('email').value.trim())) a.unshift($('email'));

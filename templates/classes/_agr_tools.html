@@ -12,7 +12,7 @@
         <label>名稱 <input data-p="label" maxlength="40" size="16"></label>
         <label>種類 <select data-p="t">{% for k, v in types.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
         <label>由誰填寫 <select data-p="who"><option value="o">櫃台</option><option value="s">學生</option></select></label>
-        <label>必填 <select data-p="req"><option value="">選填</option><option value="1">必填</option><option value="minor">未滿 18 歲必填</option></select></label>
+        <label>必填 <select data-p="req"><option value="">選填</option><option value="1">必填</option><option value="minor">法定代理人（選填）</option></select></label>
         <label>寬度 <input data-p="w" type="number" min="1" max="40" style="width:64px"> 字</label>
         <button type="button" class="cx-btn sm danger" data-del>刪除此空格</button>
     </div>
