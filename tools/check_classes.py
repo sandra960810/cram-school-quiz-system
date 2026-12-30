@@ -8,7 +8,7 @@
   學生用電子郵件自動連結、看我的課程、自己選課與退選（櫃台排的不能退）；
   缺課改看雲端補課（自動扣堂、不用工作人員）、預先改雲端補課再取消（補回堂數）、停課的那天不能改；
   停課延期試算／套用／撤銷；請假申請與核准延長期限；CSV 匯入（先檢查再匯入、重複匯入不重複建立）；
-  唯讀人員不能送出；沒有 csrf 的送出被擋；示範帳號 /dashboard/1、/classes/1 照常並有示範資料，但不會出現在點名單
+  唯讀人員只能登記出席；沒有 csrf 的送出被擋；示範帳號 /dashboard/1、/classes/1 照常並有示範資料，但不會出現在點名單
 全部通過會印出「全部通過」。
 """
 import json
@@ -580,7 +580,10 @@ check(left('Reading') is None and left('Conversation') == 3, '再改回不限堂
 
 print('唯讀人員、csrf')
 r = ro.post(f'/admin/classes/roll/{c_kor}', data=dict(csrf='tok-ro', action='checkin', lid=lid, day=day))
-check(not q1('SELECT 1 FROM attendance WHERE course_id=? AND cancelled_at IS NULL', (c_kor,)), '唯讀人員不能點名')
+_ra = q1('SELECT * FROM attendance WHERE course_id=? AND cancelled_at IS NULL', (c_kor,))
+check(_ra and '（ro）' in _ra['by'] and left('Conversation') == 1, '唯讀人員可以登記出席、照樣扣堂（詳細見 check_viewer_attendance.py）')
+ro.post(f'/admin/classes/roll/{c_kor}', data=dict(csrf='tok-ro', action='cancel', att=_ra['id'] if _ra else 0, day=day))
+check(left('Conversation') == 3, '唯讀人員取消自己登記的報到，堂數補回')
 amy.post(f'/admin/classes/roll/{c_kor}', data=dict(csrf='wrong', action='checkin', lid=lid, day=day))
 check(not q1('SELECT 1 FROM attendance WHERE course_id=? AND cancelled_at IS NULL', (c_kor,)), '沒有正確 csrf 不能點名')
 

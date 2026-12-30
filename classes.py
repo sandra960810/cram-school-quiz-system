@@ -8,7 +8,7 @@
 - 停課通知（只登記、不動堂數）、停課延期（依學員在停課期間實際有課的天數延長方案結束日，可撤銷）、
   請假（學生申請暫停方案期限，管理者核准才延長）
 - 資料在 instance/classes.db（獨立檔、不進 git；學員電話是個資，quiz.db 有進 git 所以不能放那裡）
-- 後台網址 /admin/classes（工作人員帳號登入，唯讀人員只能看），學生網址 /classes/<學生id>（accounts.guard 會檢查登入）
+- 後台網址 /admin/classes（工作人員帳號登入，唯讀人員只能看與登記出席），學生網址 /classes/<學生id>（accounts.guard 會檢查登入）
 - 從舊系統搬來的科目、老師、方案（含每科堂數）、課表在 classes_seed/*.json，資料庫是空的時候自動匯入；
   學員資料與剩餘堂數之後用 CSV 匯入（後台「學員 › 匯入」）
 """
@@ -2375,6 +2375,27 @@ def walkins(co, day):
              (co['id'], day.isoformat()))
 
 
+def mine(by):
+    """這筆出席是不是目前登入的人登記的（by 是 who() 寫的「名字（帳號）」，改過名字也認得帳號）。"""
+    u = admin.current_user()
+    return bool(u and (by or '').endswith(f"（{u['username']}）"))
+
+
+def locked(by):
+    """唯讀人員只能更正自己登記的出席，別人登記的不能取消或改。"""
+    return admin.is_readonly() and not mine(by)
+
+
+OTHERS_MSG = '此筆由其他人員登記，唯讀帳號僅可更正本人登記的出席'
+
+
+def others_absent(c, lid, course_id, day):
+    """唯讀人員要報到的這一堂，是不是已由別人標缺課（改成報到＝更正別人的紀錄）。"""
+    a = c.execute('SELECT mode, by FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
+                  (lid, course_id, day.isoformat())).fetchone()
+    return bool(a and a['mode'] == ABSENT_MODE and locked(a['by']))
+
+
 def check_in(c, lid, co, day, mode, enrolled=None):
     """報到一位學員：找卡、扣堂、寫紀錄。回 (成功?, 訊息)。
     這一堂已標缺課（已扣堂）時改成報到或雲端補課，不再扣一次。"""
@@ -2885,7 +2906,8 @@ def roll_call(course_id):
                     mode = request.form.get(f'mode_{lid}') or e['mode']
                     if mode not in co['modes'] and mode != e['mode']:
                         mode = e['mode']
-                    good, why = check_in(c, lid, co, day, mode, enrolled=e['mode'])
+                    good, why = ((False, OTHERS_MSG) if others_absent(c, lid, course_id, day)
+                                 else check_in(c, lid, co, day, mode, enrolled=e['mode']))
                     if good:
                         ok += 1
                     else:
@@ -2914,6 +2936,8 @@ def roll_call(course_id):
             flash(f'已標記缺課 {ok} 位（已扣堂，可雲端補課）' + (f"；未標記：{'、'.join(bad)}" if bad else ''), 'warn' if bad else 'ok')
         elif act == 'walkin':
             # 名單上找不到人：搜尋任何一位學員直接報到（從他自己的方案扣堂），可勾選同時加入這門課
+            if admin.is_readonly() and request.form.get('walk_enroll'):
+                abort(403, description=admin.READONLY_MESSAGE)      # 加入課程是修改選課，不是登記出席
             lid = request.form.get('walk_lid', type=int)
             mode = request.form.get('walk_mode', '')
             if mode not in co['modes']:
@@ -2928,7 +2952,8 @@ def roll_call(course_id):
                     if request.form.get('walk_enroll') and not enrolled:
                         enroll(c, lid, course_id, mode, source='staff', by=who())
                         log(c, lid, '選課', f"點名時加入「{co['name']}」（{mode}）")
-                    good, why = check_in(c, lid, co, day, mode, enrolled=enrolled['mode'] if enrolled else None)
+                    good, why = ((False, OTHERS_MSG) if others_absent(c, lid, course_id, day)
+                                 else check_in(c, lid, co, day, mode, enrolled=enrolled['mode'] if enrolled else None))
                     if good and not enrolled and not request.form.get('walk_enroll'):
                         log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」為臨時報到（未選這門課）")
                     if good:
@@ -2948,11 +2973,19 @@ def roll_call(course_id):
             flash(msg, 'ok' if good else 'warn')
         elif act == 'legacy_cancel':
             with Tx() as c:
-                good, msg = legacy_uncharge(c, request.form.get('cid', type=int) or 0)
+                cid = request.form.get('cid', type=int) or 0
+                ch = c.execute('SELECT by FROM legacy_charges WHERE id=? AND course_id=? AND day=?', (cid, course_id, day.isoformat())).fetchone()
+                if admin.is_readonly() and (not ch or locked(ch['by'])):
+                    abort(403, description=OTHERS_MSG)
+                good, msg = legacy_uncharge(c, cid)
             flash(msg, 'ok' if good else 'warn')
         elif act == 'cancel':
             with Tx() as c:
-                good, msg = cancel_check_in(c, int(request.form.get('att', 0)))
+                att = int(request.form.get('att', 0))
+                a = c.execute('SELECT by FROM attendance WHERE id=? AND course_id=? AND day=?', (att, course_id, day.isoformat())).fetchone()
+                if admin.is_readonly() and (not a or locked(a['by'])):
+                    abort(403, description=OTHERS_MSG)
+                good, msg = cancel_check_in(c, att)
             flash(('已取消報到' + msg) if good else msg, 'ok' if good and '未自動' not in msg else 'warn')
         elif act == 'suspend':
             if suspended(course_id, day):
@@ -2980,7 +3013,7 @@ def roll_call(course_id):
               if hybrid else [('', rows)])
     return render_template('classes/roll.html', co=co, day=day, rows=rows, groups=groups, hybrid=hybrid, sus=suspended(course_id, day), walks=walkins(co, day), olds=legacy_today(co, day),
                            runs=runs_on(co, day), today=today(), units=course_units(course_id, day=day), printable=unit_printable,
-                           last=last_class(course_id, day))
+                           last=last_class(course_id, day), locked=locked)
 
 
 
