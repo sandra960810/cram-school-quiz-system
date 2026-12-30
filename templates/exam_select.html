@@ -19,20 +19,18 @@
         .welcome-banner h1 { margin: 0 0 4px; font-size: 26px; }
         .welcome-banner p { margin: 0; font-size: 16px; }
 
-        /* 一科一列：圖示、名稱、已熟字數、箭頭（電腦兩欄、手機一欄） */
-        .exam-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-        .exam-card { background: #fff; border-radius: 16px; padding: 18px; text-decoration: none; color: var(--ink); box-shadow: var(--edge);
-                     transition: transform .2s, box-shadow .2s; display: flex; align-items: center; gap: 16px; }
-        body:not(.site) .exam-card { gap: 16px; }
-        .exam-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        /* 科目：APP 小方塊（2026-12-30 使用者要求「科目用成 APP 小方塊」，取代一科一列）：電腦一排四個、手機一排三個 */
+        .exam-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+        .exam-card { background: #fff; padding: 14px 8px; text-decoration: none; color: var(--ink); aspect-ratio: 1; box-sizing: border-box; min-width: 0;
+                     transition: transform .2s, box-shadow .2s; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .exam-card .exam-icon { width: 64px; height: 64px; border-radius: 18px; font-size: 34px; margin-bottom: 10px; }
+        .exam-icon .gl { font-size: 32px; font-weight: 500; line-height: 1; }
         .exam-icon { width: 50px; height: 50px; border-radius: 14px; background: var(--brand-ai-50); color: var(--accent); flex: none;
                      display: flex; align-items: center; justify-content: center; font-size: 26px; }
         .go-chev { color: var(--ink); font-size: 22px; display: inline-flex; flex: none; }
-        .exam-name { font-size: 21px; font-weight: bold; display: flex; align-items: baseline; gap: 0 8px; flex-wrap: wrap; }
-        .exam-name .nm, .exam-name .exam-en { white-space: nowrap; }
-        .exam-en { font-size: 14px; font-weight: bold; letter-spacing: .5px; }
-        .exam-desc { font-size: 14px; color: var(--muted); line-height: 1.5; }
-        .exam-meta { font-size: 15px; }
+        .exam-name { font-size: 19px; font-weight: bold; line-height: 1.3; white-space: nowrap; }
+        .exam-en { line-height: 1.4; white-space: nowrap; }
+        .exam-meta { font-size: 14px; margin-top: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
         .exam-card.soon { --tone: var(--muted-2); --tone-50: var(--surface-2); background: var(--surface-2); cursor: default; }
         .exam-card.soon .exam-name { color: var(--muted); }
         .soon-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
@@ -59,10 +57,11 @@
         .rb-links { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 18px 18px; }
         .rb-links a { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--ink); color: var(--ink);
                       font-size: 16px; font-weight: bold; text-decoration: none; }
-        @media (max-width: 640px) { .exam-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; } .exam-card { padding: 14px 16px; } .exam-desc { display: none; }
+        @media (max-width: 640px) { .exam-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .exam-card .exam-en, .exam-meta .w, .exam-term .w { display: none; }
             .welcome-banner h1 { font-size: 22px; } body:not(.site) .welcome-banner { margin-bottom: 12px; } .report-box { margin-top: 10px; } .rb-row { padding: 14px 16px; } }
         /* 使用期限：2026-12 使用者要求學生看得到，並要求「放低調一點」：卡片最下面一行灰色小字，到期前 14 天才變提醒色 */
-        .exam-term { font-size: 12px; color: var(--muted-2); }
+        .exam-term { font-size: 12px; line-height: 1.35; color: var(--muted-2); margin-top: 2px; }
+        .exam-term span { display: inline-block; }
         .exam-term.soon { color: var(--warn-ink); font-weight: bold; }
     </style>
 </head>
@@ -87,13 +86,13 @@
     <div class="exam-grid ui-stagger">
         {% for c in cards if c.allowed %}
         <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key=c.key) }}" class="exam-card exam-tone-{{ c.key }}">
-            <div class="exam-icon">{{ icon(c.icon) }}</div>
-            <div class="exam-t"><div class="exam-name"><span class="nm">{{ c.name }}</span><span class="exam-en">{{ c.en }}</span></div>
-            <div class="exam-desc">{{ c.desc }}</div>
+            {# 韓檢、日檢原本是同一個圖示，排成方塊分不出來，改用該語言的字 #}
+            <div class="exam-icon">{% if c.key == 'topik' %}<span class="gl" lang="ko" aria-hidden="true">가</span>{% elif c.key == 'jlpt' %}<span class="gl" lang="ja" aria-hidden="true">あ</span>{% else %}{{ icon(c.icon) }}{% endif %}</div>
+            <div class="exam-name"><span class="nm">{{ c.name }}</span></div>
+            <div class="exam-en">{{ c.en }}</div>
             {% if c.placeholder %}<div class="exam-meta">內容準備中</div>
-            {% else %}<div class="exam-meta">已熟 {{ c.unlocked }} / {{ c.total }} 字</div>{% endif %}
-            {% set t = terms.get(c.key) %}{% if t and t.end %}<div class="exam-term{% if t.state == 'soon' %} soon{% endif %}">使用期限至 {{ t.end }}{% if t.state == 'soon' %}（{% if t.days_left == 0 %}今日到期{% else %}尚餘 {{ t.days_left }} 天{% endif %}）{% endif %}</div>{% endif %}</div>
-            <span class="go-chev">{{ icon('chevron') }}</span>
+            {% else %}<div class="exam-meta" title="已熟 {{ c.unlocked }} / {{ c.total }} 字"><span class="w">已熟 </span>{{ c.unlocked }} / {{ c.total }} 字</div>{% endif %}
+            {% set t = terms.get(c.key) %}{% if t and t.end %}<div class="exam-term{% if t.state == 'soon' %} soon{% endif %}"><span class="w">使用期限</span><span>至 {{ t.end }}</span>{% if t.state == 'soon' %} <span>{% if t.days_left == 0 %}今日到期{% else %}尚餘 {{ t.days_left }} 天{% endif %}</span>{% endif %}</div>{% endif %}
         </a>
         {% endfor %}
     </div>

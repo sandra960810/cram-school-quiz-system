@@ -76,10 +76,10 @@ with c.session_transaction() as s:
     with app.app_context():
         s['student_id'], s['student_pw'] = sid, accounts.pw_tag(db.session.get(Student, sid))
 html = c.get(f'/dashboard/{sid}').get_data(as_text=True)
-check('使用期限至' in html and 'term-box' not in html, '使用期限放在卡片上的小字，沒有大區塊')
-check(f'使用期限至 {slash(120)}<' in html, '雅思卡片顯示到期日（期限內只寫日期）')
-check(f'使用期限至 {slash(5)}（尚餘 5 天）' in html, '多益卡片提醒剩 5 天')
-check(html.count('使用期限至') == 2, '日檢沒有期限，不顯示')
+check('使用期限' in html and 'term-box' not in html, '使用期限放在卡片上的小字，沒有大區塊')
+check(f'>至 {slash(120)}<' in html, '雅思卡片顯示到期日（期限內只寫日期）')
+check(f'>至 {slash(5)}<' in html and '>尚餘 5 天<' in html, '多益卡片提醒剩 5 天')
+check(html.count('class="exam-term') == 2, '日檢沒有期限，不顯示')
 check(f'課程已在 {slash(-1)} 結束' in html, '韓檢已結束照舊用一行字說明')
 open(os.path.join(tmp, 'select.html'), 'w', encoding='utf-8').write(html)
 
@@ -91,7 +91,7 @@ check(f'使用期限至 {slash(120)}<' in h3, '雅思選單顯示使用期限，
 c2 = app.test_client()
 r = c2.get('/dashboard/1')
 body = r.get_data(as_text=True)
-check(r.status_code == 200 and '測試帳號' in body and '使用期限至' not in body, '主管分享連結 /dashboard/1 照常開啟、不顯示使用期限')
+check(r.status_code == 200 and '測試帳號' in body and 'class="exam-term' not in body, '主管分享連結 /dashboard/1 照常開啟、不顯示使用期限')
 
 print(f'（頁面存在 {tmp}）')
 print('全部通過' if not failures else f'有 {len(failures)} 項失敗')

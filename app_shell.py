@@ -171,20 +171,19 @@ def _student_shell(st, html):
     tm = _TITLE_RE.search(html)
     title = re.split(r'[｜|]', tm.group(1))[0].strip() if tm else ''
     title = htmllib.unescape(re.sub(r'<[^>]+>', '', title)) or 'AI學習系統'
-    if ep == 'dashboard':
-        title = 'AI學習系統'
+    if ep == 'dashboard':   # 主頁上方只放 Logo（2026-12-30 使用者要求「中間標題不需要」）
+        title = ''
     has_bar = 'class="sa-bar"' not in html   # 排課選課的學生頁自己有 APP 標題列
     nav = ''.join(
         f'<a href="{escape(u)}" class="{"on" if k == cur else ""}"{" aria-current=page" if k == cur else ""}>'
         f'{icon(ic)}<span>{escape(label)}</span></a>' for k, u, ic, label in tabs)
     home = url_for('dashboard', student_id=st.id)
-    name = getattr(st, 'display_name', '') or ''
     bar = (f'<header class="as-bar" id="as-bar">'
            + (f'<a class="as-back" href="{escape(back)}" aria-label="返回">{icon("chevron")}</a>' if back
               else f'<a class="as-logo" href="{escape(home)}" aria-label="學習主頁">'
                    f'<img src="{url_for("static", filename="images/site/emblem.png")}" alt=""></a>')
            + '<div class="as-title">' + str(escape(title)) + '</div>'
-           + f'<span class="as-me" title="{escape(name)}">{escape(name[:1] or "?")}</span></header>')
+           + '</header>')
     # 電腦版：每一頁上方都有分頁列（2026-12-23 使用者選「整理清楚版」；原本進了科目就沒有分頁列）。頁面自己有 .app-tabs 的不重複
     desk = (f'<nav class="as-dtabs" aria-label="主要功能">{nav}</nav>'
             if len(tabs) > 1 and 'class="app-tabs"' not in html else '')

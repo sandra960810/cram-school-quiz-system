@@ -555,7 +555,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-bar .sa-t b { display: block; font-size: 26px; line-height: 1.2; }
 .sa-bar .sa-t small { display: block; color: var(--muted); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sa-home { display: none; text-decoration: none; font-size: 24px; }
-.sa-me { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: bold; font-size: 16px; }
+.sa-end { flex: 0 0 38px; }      /* 和左邊按鈕一樣寬，頁名才會置中 */
 /* 總堂數錢包卡 */
 .sa-plans { background: #fff; border-radius: 16px; margin-bottom: 14px; overflow: hidden; font-variant-numeric: tabular-nums; }
 .pt-h { display: flex; align-items: baseline; gap: 10px; padding: 16px 18px 12px; }
@@ -710,7 +710,6 @@ details.cx-more[open] > summary::before { content: '－ '; }
     .sa-bar .sa-t small { font-size: 12px; }
     .sa-home { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; color: var(--ink); background: var(--surface-2); }
     .sa-home svg { width: 19px; height: 19px; }
-    .sa-me { width: 38px; height: 38px; }
     .sa-seg { overflow-x: auto; scrollbar-width: none; }
     .sa-seg a { flex: 1 0 auto; padding: 11px 8px; }
     .sa-seg { top: calc(62px + env(safe-area-inset-top)); }

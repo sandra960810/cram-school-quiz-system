@@ -27,11 +27,13 @@
 .gd-help .q { width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
 .sys-brand .gd-help { margin-left: 0; }
 .sys-brand .sys-brand-tag { margin-left: auto; }
-.gd-help.is-icon { display: none; }
+.gd-help.is-foot { display: none; }
 @media (max-width: 760px) {
-    html.as-m .as-bar .gd-help.is-icon { display: inline-flex; flex: 0 0 40px; height: 40px; padding: 0; margin: 0; justify-content: center; background: none; box-shadow: none; }
-    html.as-m .as-bar .gd-help .q { width: 28px; height: 28px; font-size: 16px; background: #fff; box-shadow: var(--edge); }
-    html.as-m.as-has-bar .gd-help:not(.is-icon) { display: none; }
+    /* 頁面最下面的小字按鈕 */
+    html.as-m .gd-help.is-foot { display: flex; width: max-content; min-height: 44px; margin: 10px auto 0; padding: 0 16px; background: none; box-shadow: none; font-weight: normal; }
+    html.as-m .admin-entry .gd-help.is-foot { display: inline-flex; margin: 0; font-size: 13px; vertical-align: middle; }
+    html.as-m .admin-entry :is(form, a) { vertical-align: middle; }
+    html.as-m.as-has-bar .gd-help:not(.is-foot) { display: none; }
     /* 滑卡、闖關頁沒有標題列：放在返回鍵那一排，只留問號 */
     html.as-m .nav-row .gd-help { padding: 0 8px; }
     html.as-m .nav-row .gd-help .t { display: none; }
