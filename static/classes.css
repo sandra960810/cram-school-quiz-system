@@ -595,6 +595,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .pt-none { padding: 0 18px 16px; }
 /* 下一堂課：主視覺色塊（2026-12-30 使用者給參考圖） */
 .sa-next { position: relative; overflow: hidden; background: var(--tile-hero); border-radius: 22px; padding: var(--card-pad); margin-bottom: var(--gap-sec); --muted: var(--ink-2); --muted-strong: var(--ink-2); }
+[data-hello] + .sa-next { margin-top: 18px; }     /* 紫色卡片和上方 Hello 多留一點距離（2026-12-30 使用者要求） */
 .sa-next.flat { background: #fff; border-radius: 16px; padding: 10px 16px; }
 .sa-next .hero-in { position: relative; z-index: 1; padding-right: 104px; }
 .sa-next small { display: block; font-size: 14px; color: var(--ink-2); }
@@ -714,6 +715,8 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-zone a.on svg { background: var(--ink); color: #fff; } .sa-zone a.on b { font-weight: bold; }
 .sa-zone em { position: absolute; top: -3px; left: calc(50% + 10px); min-width: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: var(--bad); color: #fff; font-size: 13px; line-height: 20px; font-style: normal; text-align: center; }
 @media (max-width: 480px) { .sa-zone { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* 矮的畫面收緊間距，圓形圖示才不會被下方功能列蓋住 */
+@media (max-width: 760px) and (max-height: 700px) { .sa-next, .wk-days { margin-bottom: 14px; } .sa-next { padding-block: 14px; } .sa-next .acts { margin-top: 8px; } .wk-h { margin-bottom: 8px; } .wk-days button { height: 56px; padding-top: 10px; } .wk-days .has::before { top: 6px; } }
 .sp-zone { background: #fff; margin-bottom: 12px; }
 .sp-zone button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; font-size: 16px; }
 .sp-zone button.on { background: var(--primary); color: #fff; box-shadow: none; }
