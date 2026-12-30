@@ -11,7 +11,7 @@ html.as-student body:not(.site) :is(.menu-desc, .theme-desc, .theme-progress, .s
 html.as-student .sa .cx-plan .when, html.as-student .sa .cx-ps :is(b, i, em, span) { font-size: 14px; }
 
 /* 電腦版學習頁的分頁列：每一頁都在上方，不用先退回主頁（作答、滑卡頁不放） */
-.as-dtabs { display: flex; gap: 6px; background: var(--primary); border-radius: 999px; padding: 5px; margin: 0 auto 18px; width: max-content; max-width: 100%; box-sizing: border-box; }
+.as-dtabs { display: flex; gap: 6px; background: var(--primary); border-radius: 999px; padding: 5px; margin: 0 auto var(--gap-sec); width: max-content; max-width: 100%; box-sizing: border-box; }
 :is(.sys-brand, .welcome-banner) + .as-dtabs { margin-left: 0; }
 .as-dtabs a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; color: #fff; text-decoration: none; font-weight: bold; font-size: 15px; white-space: nowrap; }
 .as-dtabs a svg { width: 18px; height: 18px; }

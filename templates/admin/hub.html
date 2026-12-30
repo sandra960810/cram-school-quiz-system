@@ -3,10 +3,10 @@
 {% block head %}<style>
 /* 後台首頁＝今日總覽（2026-12-15 使用者說原本三張區塊卡片「首頁內容無意義」，區塊入口已在側邊選單）
    2026-12-29 使用者說「首頁排版好醜」：打卡狀態改成一橫條，下面左右兩欄等高、不留空白，左緣全部對齊 */
-.ov-hd { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0 0 16px; }
+.ov-hd { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0 0 var(--gap-sec); }
 .ov-hd h1 { margin: 0; font-size: 26px; }
 .ov-hd .d { color: var(--muted); font-size: 15px; }
-.card { background: #fff; border-radius: 14px; padding: 20px 24px; margin: 0 0 16px; min-width: 0; }
+.card { background: #fff; border-radius: 14px; padding: var(--card-pad); margin: 0 0 var(--gap-sec); min-width: 0; }
 .card h2 { margin: 0 0 12px; font-size: 19px; line-height: 1.4; display: flex; align-items: center; gap: 8px; }
 .card h2 svg { width: 20px; height: 20px; color: var(--accent); }
 .card h2 .n { font-size: 15px; font-weight: normal; color: var(--muted); }
@@ -38,7 +38,7 @@
 .wt .tg::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: 2px; }
 .wt .tg.ok { color: var(--ok-ink); }
 /* 下面兩欄：左待辦，右今日課程＋員工打卡；兩欄等高 */
-.ov { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 16px; }
+.ov { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--gap-sec); }
 .ov.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .ov > div { display: flex; flex-direction: column; min-width: 0; }
 .ov .card:last-child { flex: 1; }
@@ -61,7 +61,7 @@
 /* 手機版：一個畫面看完（2026-12-29 使用者要求「手機介面整體都要小」），但「字看起來太滿很不舒服」：
    每列只留兩樣（名字＋狀態、項目＋件數、時間＋課名＋人數），列與列之間用留白、不畫線 */
 @media (max-width: 640px) {
-    .main { padding: 8px 12px 2px; } .mbar { padding-block: calc(4px + env(safe-area-inset-top)) 4px; } .mbar button { width: 40px; height: 40px; }
+    .main { padding: 10px var(--page-x) 2px; } .mbar { padding-block: calc(4px + env(safe-area-inset-top)) 4px; } .mbar button { width: 40px; height: 40px; }
     .main .flash { padding: 6px 12px; margin-bottom: 6px; font-size: 13px; }
     .ov-hd, .card h2 svg, .card .w, .me h2, .me .more, .on-at, .ls .arr, .todo svg, .wt .at, .wt .pl, .wt-more, .cls-list .m, .staff h2 { display: none; }
     .card { padding: 11px 16px; margin-bottom: 8px; }
