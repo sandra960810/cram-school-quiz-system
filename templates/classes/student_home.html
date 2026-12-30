@@ -80,7 +80,7 @@
         <p class="cx-muted" style="margin:0 0 6px">{{ '最近 ' if hist|length >= 500 }}{{ hs|length }} 筆</p>
         {% if hs %}<ul class="cx-log">{% for a in hs %}<li><time>{{ a.day }}</time><span>{{ a.course_name }}
             {% if a.mode == '缺課' %}<span class="cx-chip bad">{{ '缺課' if a.made_up else '缺課・可雲端補課' }}</span>{% elif a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% else %}<span class="cx-chip">{{ a.mode }}</span>{% endif %}{% if a.absent_at and a.mode != '缺課' %} <small class="cx-muted">（原缺課，已補）</small>{% elif a.makeup_of %} <small class="cx-muted">（缺課後補看）</small>{% endif %}
-            <span class="cx-muted">{{ '扣 %d 堂' % a.deducted if a.deducted else '' }}</span></span></li>{% endfor %}</ul>
+            <span class="cx-muted">{{ '扣 %d 堂' % a.deducted if a.deducted and not a.free else '' }}</span></span></li>{% endfor %}</ul>
         {% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
     </section>
     {# 只有時間制、不限堂數方案的學生有這一區（2026-12-30 使用者要求）；堂數制的不顯示，網址也進不來 #}
@@ -222,18 +222,18 @@
     </section>
     {% endif %}
     <section class="cx-card sa-pane" id="makeup">
-        {% set mk_n = missed|map(attribute='deduct')|unique|list %}
-        <div class="cs-note">沒上到課？可以看錄影補課，{{ '每次扣 %d 堂' % mk_n[0] if mk_n|length == 1 and mk_n[0] else '扣堂數和到課一樣' }}。
-            <ul><li>可補看最近 {{ makeup_back }} 天的課</li><li>櫃台已記缺課的課，補看也要另外扣堂</li></ul></div>
+        {% set mk_n = missed|rejectattr('free')|map(attribute='deduct')|unique|list %}
+        <div class="cs-note">沒上到課？可以看錄影補課{% if mk_n or not missed %}，{{ '每次扣 %d 堂' % mk_n[0] if mk_n|length == 1 and mk_n[0] else '扣堂數和到課一樣' }}{% endif %}。
+            <ul><li>可補看最近 {{ makeup_back }} 天的課</li>{% if mk_n or not missed %}<li>櫃台已記缺課的課，補看也要另外扣堂</li>{% endif %}</ul></div>
         {% if missed %}<h3 class="pp-h">沒上到，可以補看</h3>
         <ul class="pp">{% for co in missed %}<li class="pp-c">{{ pday(co.wd, co.day.day) }}
             <div class="pp-m">{% if co.absent %}<span class="pp-st bad">已記缺課</span>{% endif %}<b class="nm">{{ co.name }}</b><b class="tm">{{ co.day.month }}/{{ co.day.day }}　{{ co.start }}–{{ co.end }}</b><span>{{ [co.teacher, co.subject]|select|join('・') }}</span></div>
-            <form method="post" action="{{ url_for('cls.makeup', student_id=student.id) }}" class="pp-a" onsubmit="return confirm('將 {{ co.day.month }}/{{ co.day.day }}「{{ co.name }}」看錄影補課{{ ('，會%s扣 %d 堂' % ('另外' if co.absent else '', co.deduct) if co.deduct) ~ ('（' ~ co.hint ~ '）' if co.hint) }}？')">
+            <form method="post" action="{{ url_for('cls.makeup', student_id=student.id) }}" class="pp-a" onsubmit="return confirm('將 {{ co.day.month }}/{{ co.day.day }}「{{ co.name }}」看錄影補課{{ ('，會%s扣 %d 堂' % ('另外' if co.absent else '', co.deduct) if co.deduct and not co.free) ~ ('（' ~ co.hint ~ '）' if co.hint and not co.free) }}？')">
                 <input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="course" value="{{ co.id }}"><input type="hidden" name="day" value="{{ co.day.isoformat() }}">
-                <button class="cx-btn">改看雲端補課</button><small>{{ ('%s扣 %d 堂' % ('另外' if co.absent else '', co.deduct) if co.deduct else '不扣堂') ~ ('・' ~ co.hint if co.hint) }}</small></form></li>{% endfor %}</ul>{% endif %}
+                <button class="cx-btn">改看雲端補課</button>{% if co.deduct and not co.free %}<small>{{ '%s扣 %d 堂' % ('另外' if co.absent else '', co.deduct) ~ ('・' ~ co.hint if co.hint) }}</small>{% endif %}</form></li>{% endfor %}</ul>{% endif %}
         {% if makeups %}<h3 class="pp-h">已改雲端補課</h3>
         <ul class="pp b">{% for a in makeups %}<li class="pp-c">{{ pday(a.wd, a.day[8:]|int) }}
-            <div class="pp-m"><b class="nm">{{ a.course_name }}</b><b class="tm">{{ a.day[5:7]|int }}/{{ a.day[8:]|int }}{% if a.deducted %}　已扣 {{ a.deducted }} 堂{% endif %}</b><span>{{ a.subject_name }}</span></div>
+            <div class="pp-m"><b class="nm">{{ a.course_name }}</b><b class="tm">{{ a.day[5:7]|int }}/{{ a.day[8:]|int }}{% if a.deducted and not a.free %}　已扣 {{ a.deducted }} 堂{% endif %}</b><span>{{ a.subject_name }}</span></div>
             <div class="pp-a">{% if a.replay_url %}<a class="cx-btn" href="{{ a.replay_url }}" target="_blank" rel="noopener">觀看錄影</a>{% else %}<span class="pp-st">錄影尚未上傳</span>{% endif %}
                 {% if a.can_undo %}<form method="post" action="{{ url_for('cls.makeup', student_id=student.id) }}"><input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="action" value="undo"><input type="hidden" name="att" value="{{ a.id }}">
                     <button class="cx-link" onclick="return confirm('取消雲端補課、改回到課上課？')">取消，改回到課</button></form>{% endif %}</div></li>{% endfor %}</ul>{% endif %}

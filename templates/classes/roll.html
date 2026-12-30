@@ -78,9 +78,9 @@
                 </label>
                 <span class="st">
                     {% if cloud %}<span class="cx-chip cloud">雲端補課</span><small class="cx-muted">學生 {{ r.att.at[5:] }} 改</small>
-                    {% elif r.att %}<span class="cx-chip ok">已報到{{ '・扣 %d 堂' % r.att.deducted if r.att.deducted }}</span>
+                    {% elif r.att %}<span class="cx-chip ok">已報到{{ '・扣 %d 堂' % r.att.deducted if r.att.deducted and not r.att.free }}</span>
                         {% if r.att.mode != r.mode %}<span class="cx-chip warn">本堂改{{ r.att.mode }}</span>{% endif %}
-                    {% elif r.ok %}{% if r.absent %}<span class="cx-chip bad">缺課{{ '・已扣 %d 堂' % r.absent.deducted if r.absent.deducted }}</span>
+                    {% elif r.ok %}{% if r.absent %}<span class="cx-chip bad">缺課{{ '・已扣 %d 堂' % r.absent.deducted if r.absent.deducted and not r.absent.free }}</span>
                         {% if not locked(r.absent.by) %}<button class="cx-link" style="font-size:12px" name="att" value="{{ r.absent.id }}" formnovalidate onclick="this.form.elements['action'].value='cancel'">取消缺課</button>{% endif %}
                         {% else %}{{ m.left(r.left, r.unlimited) }}{% if r.level %}<small class="cx-muted">{{ r.level }}</small>{% endif %}{% if r.week is not none %}<small class="cx-muted">該週還可上 {{ r.week }} 堂</small>{% endif %}{% endif %}
                         {% if hybrid and not sus and not (r.absent and locked(r.absent.by)) %}<select class="cx-msel" name="mode_{{ r.learner.id }}" aria-label="本堂上課方式">
@@ -114,7 +114,7 @@
         <ul class="cx-roll">{% for a in walks %}
             <li class="{{ 'cloud' if a.mode == '雲端補課' else 'done' }}"><label class="pick"><span style="width:24px;text-align:center;color:var(--ok)">✓</span>
                 <span class="who"><b>{{ a.name }}</b><small>{{ a.student_no or '' }}{{ '・' if a.student_no }}{{ a.mode }}・未選這門課</small></span></label>
-                <span class="st"><span class="cx-chip ok">臨時報到{{ '・扣 %d 堂' % a.deducted if a.deducted }}</span>
+                <span class="st"><span class="cx-chip ok">臨時報到{{ '・扣 %d 堂' % a.deducted if a.deducted and not a.free }}</span>
                     {% if not locked(a.by) %}<form method="post" style="display:inline">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="att" value="{{ a.id }}">
                         <button class="cx-link" style="font-size:12px" name="action" value="cancel">取消報到</button></form>{% endif %}
                     <a class="cx-link" style="font-size:12px" href="{{ url_for('cls.learner_page', lid=a.learner_id) }}">學員頁</a></span></li>{% endfor %}</ul>

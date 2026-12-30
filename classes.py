@@ -2472,6 +2472,7 @@ def roll(co, day):
             finally:
                 c.close()
             plan = q1('SELECT plan_name FROM cards WHERE id=?', (card_id,))['plan_name']
+        att = mark_free([att])[0] if att else None
         absent = att if att and att['mode'] == ABSENT_MODE else None
         if absent:
             att = None
@@ -2480,12 +2481,29 @@ def roll(co, day):
     return rows
 
 
+def mark_free(rows):
+    """出席紀錄加上 free：這一筆算在不限堂數（時間制）的科目，畫面不寫「扣 N 堂」（2026-12-30 使用者要求「不限堂數不扣堂 不扣堂拿掉」）。
+    只影響顯示，已上堂數照樣累計；停課補課期間只能上固定堂數，照常寫出。"""
+    cards, out = {}, []
+    for a in rows:
+        a = dict(a)
+        cid = a.get('card_id')
+        if cid and cid not in cards:
+            card = q1('SELECT plan_name, stop_from FROM cards WHERE id=?', (cid,))
+            cards[cid] = card and (is_timed(card['plan_name']), card['stop_from'],
+                                   {x['subject_id'] for x in q('SELECT subject_id FROM card_subjects WHERE card_id=? AND quota IS NULL', (cid,))})
+        k = cards.get(cid)
+        a['free'] = bool(k and (k[0] or a['subject_id'] in k[2]) and not (k[1] and a['day'] > k[1]))
+        out.append(a)
+    return out
+
+
 def walkins(co, day):
     """臨時報到：這一天報到了、但沒有選這門課的學員（名單上找不到人時由工作人員搜尋後報到）。"""
-    return q("SELECT a.*, l.name, l.student_no, l.origin FROM attendance a JOIN learners l ON l.id=a.learner_id "
+    return mark_free(q("SELECT a.*, l.name, l.student_no, l.origin FROM attendance a JOIN learners l ON l.id=a.learner_id "
              "WHERE a.course_id=? AND a.day=? AND a.cancelled_at IS NULL AND NOT EXISTS (SELECT 1 FROM enrollments e "
              "WHERE e.learner_id=a.learner_id AND e.course_id=a.course_id AND e.removed_at IS NULL) ORDER BY l.name",
-             (co['id'], day.isoformat()))
+             (co['id'], day.isoformat())))
 
 
 def mine(by):
@@ -2606,8 +2624,8 @@ def cancel_check_in(c, att_id):
 
 
 def history(lid, limit=200):
-    return q('SELECT a.*, ' + MADE_UP + ' AS made_up, c.name AS course_name, s.name AS subject_name FROM attendance a LEFT JOIN courses c ON c.id=a.course_id '
-             'LEFT JOIN subjects s ON s.id=a.subject_id WHERE a.learner_id=? ORDER BY a.day DESC, a.id DESC LIMIT ?', (lid, limit))
+    return mark_free(q('SELECT a.*, ' + MADE_UP + ' AS made_up, c.name AS course_name, s.name AS subject_name FROM attendance a LEFT JOIN courses c ON c.id=a.course_id '
+             'LEFT JOIN subjects s ON s.id=a.subject_id WHERE a.learner_id=? ORDER BY a.day DESC, a.id DESC LIMIT ?', (lid, limit)))
 
 
 # ---------------------------------------------------------------------------
@@ -2809,6 +2827,7 @@ def makeup_options(lid):
             missed.append(item)
     for x in missed:
         x['hint'] = charge_hint(lid, x['subject_id'], x['day'], x['deduct'], weekly=not x.get('absent'))[0] if x['deduct'] else ''
+        x['free'] = charge_free(lid, x['subject_id'], x['day'], x['deduct'])
     missed.sort(key=lambda x: (x['day'], x['start']), reverse=True)
     return missed
 
@@ -2825,13 +2844,23 @@ def charge_hint(lid, subject_id, day, need, weekly=True):
         c.close()
 
 
+def charge_free(lid, subject_id, day, need):
+    """這一天上這一科是不是算在不限堂數的方案：是的話學生端不寫扣幾堂。停課補課期間只能上固定堂數，不算。"""
+    c = conn()
+    try:
+        card_id, info = usable_card(c, lid, subject_id, day, need, weekly=False)
+        return bool(card_id) and info is True and stop_left(c, card_id, day) is None
+    finally:
+        c.close()
+
+
 def makeups_of(lid, days=60):
     """最近改成雲端補課的紀錄（學生頁顯示錄影連結）。can_undo＝以前預先改好、還沒上課的，上課前仍可取消。"""
     now = datetime.now(TW).strftime('%Y-%m-%d %H:%M')
-    return [dict(a, can_undo=f"{a['day']} {a['c_start']}" > now, wd=WEEKDAYS[pdate(a['day']).weekday()]) for a in q('SELECT a.*, c.name AS course_name, c.replay_url, c.start AS c_start, s.name AS subject_name FROM attendance a '
+    return [dict(a, can_undo=f"{a['day']} {a['c_start']}" > now, wd=WEEKDAYS[pdate(a['day']).weekday()]) for a in mark_free(q('SELECT a.*, c.name AS course_name, c.replay_url, c.start AS c_start, s.name AS subject_name FROM attendance a '
              'JOIN courses c ON c.id=a.course_id LEFT JOIN subjects s ON s.id=a.subject_id '
              'WHERE a.learner_id=? AND a.mode=? AND a.cancelled_at IS NULL AND a.day>=? ORDER BY a.day DESC',
-             (lid, MAKEUP_MODE, (today() - timedelta(days=days)).isoformat()))]
+             (lid, MAKEUP_MODE, (today() - timedelta(days=days)).isoformat())))]
 
 
 # ---------------------------------------------------------------------------
@@ -4635,7 +4664,7 @@ def attendance_query():
     if s_q:
         sql += ' AND (l.name LIKE ? OR l.student_no LIKE ? OR c.name LIKE ?)'
         args += [f'%{s_q}%'] * 3
-    rows = q(sql + ' ORDER BY a.day DESC, c.start, c.name, l.name LIMIT 2000', args)
+    rows = mark_free(q(sql + ' ORDER BY a.day DESC, c.start, c.name, l.name LIMIT 2000', args))
     return render_template('classes/attendance.html', rows=rows, d1=d1, d2=d2, cid=cid, kind=kind, s_q=s_q,
                            courses=all_courses(include_off=True), wds=WEEKDAYS)
 
@@ -5417,7 +5446,7 @@ def learner_page(lid):
                         if g is not None:
                             card = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
                             set_group_total(c, card, grp, g['total'] - (cs['used'] or 0))
-                        log(c, lid, '堂數調整', f'{name} 改為不限堂數、不扣總堂數池（原因：{reason}）')
+                        log(c, lid, '堂數調整', f'{name} 改為不限堂數（原因：{reason}）')
                     else:
                         c.execute('UPDATE card_subjects SET quota=0 WHERE card_id=? AND subject_id=?', (card_id, sub))
                         card = c.execute('SELECT * FROM cards WHERE id=?', (card_id,)).fetchone()
@@ -8018,7 +8047,7 @@ def my_course(student_id, course_id):
             nxt.append(dict(day=d, suspended=bool(day_stop(course_id, d))))
         d += timedelta(days=1)
     past = q('SELECT day, mode FROM attendance WHERE learner_id=? AND course_id=? AND cancelled_at IS NULL ORDER BY day DESC LIMIT 8', (l['id'], course_id))
-    return render_template('classes/student_course.html', student=student, l=l, cards=cards, co=co, day=day, today=today(), zone_url=lambda **kw: zone_url(student_id, g.cls_zone, **kw), zone_name=ZONES[g.cls_zone],
+    return render_template('classes/student_course.html', student=student, l=l, cards=cards, co=dict(co, free=charge_free(l['id'], co['subject_id'], today(), co['deduct'])), day=day, today=today(), zone_url=lambda **kw: zone_url(student_id, g.cls_zone, **kw), zone_name=ZONES[g.cls_zone],
                            runs=runs_on(co, day), att=att, sus=sus, nxt=nxt, past=past, units=course_units(course_id),
                            campus=None if co['mode'] == ONLINE else campus_info(co['mode']), makeup_mode=MAKEUP_MODE, weekdays=WEEKDAYS)
 
@@ -8120,8 +8149,8 @@ def pick_courses(student_id):
         k = (co['subject_id'], co['deduct'])
         if k not in hints:
             hint, ok = charge_hint(l['id'], co['subject_id'], today(), co['deduct']) if co['deduct'] else ('', False)
-            hints[k] = hint if ok else ''
-        co['hint'] = hints[k]
+            hints[k] = (hint if ok else '', charge_free(l['id'], co['subject_id'], today(), co['deduct']))
+        co['hint'], co['free'] = hints[k]
     by_day = [[co for co in cos if co['weekday'] == i] for i in range(7)]
     smap = subject_map()
     # 先選科目分類再選科目（和後台「先選科目再選班別」同一套分類，2026-12-15 使用者要求學生端照後台邏輯）
@@ -8185,7 +8214,9 @@ def makeup(student_id):
                 c.execute('UPDATE attendance SET by=? WHERE learner_id=? AND course_id=? AND day=? AND mode=? AND cancelled_at IS NULL',
                           (by, l['id'], co['id'], d.isoformat(), MAKEUP_MODE))
         if ok:
-            flash(f"已改成雲端補課：{d.month}/{d.day}「{co['name']}」" + ('，扣 %d 堂' % co['deduct'] if co['deduct'] else ''), 'ok')
+            a = mark_free(q('SELECT * FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND mode=? AND cancelled_at IS NULL',
+                            (l['id'], co['id'], d.isoformat(), MAKEUP_MODE)))[0]
+            flash(f"已改成雲端補課：{d.month}/{d.day}「{co['name']}」" + ('，扣 %d 堂' % a['deducted'] if a['deducted'] and not a['free'] else ''), 'ok')
         else:
             flash(f'無法改成雲端補課：{why}，請洽櫃台', 'warn')
     return redirect(zone_url(student_id, course_zones(l['id']).get(co['id'] if co else 0, 'onsite')) + '#makeup')
@@ -8250,6 +8281,9 @@ def cloud_home(student_id):
         if not groups:
             return redirect(url_for('cls.cloud_home', student_id=student_id))
     eligible = bool(l and (demo or allowed is None or allowed))
+    # 這裡列的科目全部算在不限堂數的方案時，不寫扣堂說明
+    free = bool(grp and l and not demo and groups) and all(cloud_source(l['id'], v)['kind'] == 'free' for v in
+                                                          {v['subject_id']: v for g in groups for x in g['items'] for v in x['vids']}.values())
     left = None
     if l:
         cards = [c for c in cards_of(l['id']) if c['state'] in ('on', 'makeup')]
@@ -8262,7 +8296,7 @@ def cloud_home(student_id):
     unlimited = bool(l and cl and left is None)
     left = None if unlimited or (left is None and not gift_cloud) else (left or 0) + gift_cloud      # 上方只顯示一個數字：雲端額度＋贈送雲端課
     return render_template('classes/student_cloud.html', student=student, l=l, groups=groups, grp=grp, watched=watched, hours=CLOUD_HOURS, eligible=eligible, total=total,
-                           cloud_left=left, deduct=CLOUD_DEDUCT, demo=demo, last=last)
+                           cloud_left=left, deduct=CLOUD_DEDUCT and not free, demo=demo, last=last)
 
 
 def _student_video(student, vid):
@@ -8292,7 +8326,8 @@ def _series_page(student, l, ser, v):
     expired = seen if seen and not view_active(seen) else None      # 扣過堂但 48 小時已過：和沒看過一樣，重看要再扣
     if expired:
         seen = None
-    preview = FREE_PREVIEW_SEC if (CLOUD_DEDUCT and not seen and not demo and FREE_PREVIEW_SEC and (yt or v['kind'] == 'file')) else 0
+    src = cloud_source(l['id'], v) if CLOUD_DEDUCT and not seen and not demo else None
+    preview = FREE_PREVIEW_SEC if (src and src['kind'] != 'free' and FREE_PREVIEW_SEC and (yt or v['kind'] == 'file')) else 0
     if preview and v['kind'] == 'file':
         session['cloud_preview'] = sorted(set(session.get('cloud_preview', []) + [v['id']]))[-50:]   # 試看時才能拿影片檔
     start = max(0, request.args.get('t', type=int) or 0) if seen else 0
@@ -8303,7 +8338,7 @@ def _series_page(student, l, ser, v):
     return render_template('classes/student_cloud_watch.html', student=student, l=l, ser=ser, grp=next((x['cat'] for x in cloud_series() if x['id'] == ser['id']), None), v=v, units=units, watched=watched,
                            seen=seen, expired=expired, active={k for k, r in watched.items() if view_active(r)}, hours=CLOUD_HOURS, embed=embed_of(v), yt=yt, cuts=cuts_of(v), wm=watermark_of(student, l), preview=preview, start=start, cost=cloud_cost(v),
                            prev_v=units[idx - 1] if idx > 0 else None, next_v=units[idx + 1] if idx + 1 < len(units) else None,
-                           deduct=CLOUD_DEDUCT, demo=demo, seen_cloud=seen_cloud, src=cloud_source(l['id'], v) if CLOUD_DEDUCT and not seen and not demo else None)
+                           deduct=CLOUD_DEDUCT, demo=demo, seen_cloud=seen_cloud, src=src)
 
 
 @bp.route('/classes/<int:student_id>/cloud/c/<int:series_id>')
