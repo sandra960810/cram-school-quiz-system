@@ -90,6 +90,13 @@
     --edge: 0 0 0 1px var(--line);                                             /* 一般卡片 */
     --edge-raised: 0 0 0 1.5px var(--brand-ink);                               /* 滑過、被選取：近黑細框 */
     --edge-hero: 0 0 0 0 transparent;                                          /* 標題橫幅（不加框） */
+    /* 學生端功能列（手機在下方、電腦在上方）：白底細框，目前所在頁淡橘底黑字；頁面底色是米色、白色、淺灰都看得清楚 */
+    --nav-bg: #fff;
+    --nav-line: var(--line-strong);
+    --nav-ink: #57524a;
+    --nav-hover: #f6f2ea;
+    --nav-on: #f5d9c2;
+    --nav-on-ink: var(--brand-ink);
     --edge-pop: 0 0 0 1px var(--line-strong), 0 12px 32px rgba(20,20,20,.10);  /* 浮動面板、提示 */
 
     /* 中文字型沒有韓文字，韓文會自動改用後面的韓文字型（Windows 的 Malgun Gothic、Mac/iPhone 的 Apple SD Gothic Neo） */
