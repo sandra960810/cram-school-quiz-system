@@ -18,6 +18,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import threading
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
@@ -816,6 +817,9 @@ STOP_DUE_DAYS = 30      # 方案結束日前幾天起，提醒工作人員處理
 # 後台停課影響紀錄只算「那門課那個月出席三次以上」的學員（2026-12-21 使用者要求「該堂課要一個月出席三次或以上才會算在給補課的紀錄裡面」）：
 # 停課那天所在的月份（整個月，含停課日之後），這門課實際出席（不含缺課、已取消）的次數。學生端的停課紀錄照常全部顯示。
 STOP_MIN_MONTHLY = 3
+# 2026-12-30 使用者要求「本月的停課補課 看上兩個月的出席超過50% 就補給他」「沒有的話看之後或本月」：當月還沒過完、停課又少上一次，出席次數不夠判斷，
+# 所以這個月份起的停課，同一門課前兩個月合計出席超過一半（剛好一半不算）就列入，前兩個月沒有出席紀錄的看當月與下個月（stop_rate.py）；不再看當月次數。更早的停課照舊看當月滿 STOP_MIN_MONTHLY 次。
+STOP_RATE_FROM = '2026-12'
 # 扣堂數的方案停課一次補一週（2026-12-24 使用者要求「扣堂數的學生通常一週固定某一天上課，所以遇到該課程被停就補一個禮拜，英文的學生也是；
 # 後台列出來並計算好延到什麼時候，方案結束前再讓工作人員決定要放多少補課期間，然後再更新」）：只算建議天數，不會自動改方案期限。
 # 同一張方案同一週停好幾堂只算一週（多一週就能把那幾堂都補上）；終身班等沒有結束日的方案不算，由工作人員自行判斷。
@@ -848,7 +852,7 @@ def owed_sessions(lid=None, status=None, back=OWED_BACK, ahead=OWED_AHEAD):
                     stops.setdefault((co['id'], d.isoformat()), (name or '全校停課', '全校停課'))
     if not stops:
         return []
-    sql = 'SELECT learner_id, course_id, created_at, removed_at FROM enrollments'
+    sql = 'SELECT learner_id, course_id, created_at, created_by, removed_at FROM enrollments'
     args = ()
     if lid:
         sql += ' WHERE learner_id=?'
@@ -868,6 +872,10 @@ def owed_sessions(lid=None, status=None, back=OWED_BACK, ahead=OWED_AHEAD):
                "WHERE cancelled_at IS NULL AND COALESCE(part,0)=0 AND mode<>? AND day>=?" + (' AND learner_id=?' if lid else '') +
                ' GROUP BY learner_id, course_id, ym', ((ABSENT_MODE, d0.isoformat()) + args)):
         monthly[(a['learner_id'], a['course_id'], a['ym'])] = a['n']
+    rater = None
+    if any(day[:7] >= STOP_RATE_FROM for _c, day in stops):
+        import stop_rate
+        rater = stop_rate.Rater(sys.modules[__name__], STOP_RATE_FROM, stops, list(cos.values()), ens, lid)
     out = []
     for (cid, day), (reason, kind) in stops.items():
         co = cos.get(cid)
@@ -883,8 +891,9 @@ def owed_sessions(lid=None, status=None, back=OWED_BACK, ahead=OWED_AHEAD):
             if status and st != status:
                 continue
             mn = monthly.get((e['learner_id'], cid, day[:7]), 0)
+            prev = rater.rate(e['learner_id'], co, day) if day[:7] >= STOP_RATE_FROM else None
             out.append(dict(learner_id=e['learner_id'], course=co, day=day, reason=reason, kind=kind, status=st,
-                            month_n=mn, counted=mn >= STOP_MIN_MONTHLY,
+                            month_n=mn, prev=prev, counted=prev['ok'] if prev else mn >= STOP_MIN_MONTHLY,
                             status_label=OWED_STATUS.get(st, st), note=m['note'] if m else '', by=m['by'] if m else '',
                             future=day > t.isoformat()))
     out.sort(key=lambda x: (x['day'], x['course']['start'], x['learner_id']))
@@ -2987,7 +2996,7 @@ def _card_for_record(cards, subject_id, day):
 
 def stop_records(lid, rows=None):
     """學員的停課影響紀錄（後台學員頁），依方案分組。回 [dict(card, rows, skipped, pending, due)]，card 為 None＝找不到對應方案。
-    rows＝列入紀錄的（當月這門課出席 STOP_MIN_MONTHLY 次以上），skipped＝出席未滿、不列入的（收在「未列入」）。
+    rows＝列入紀錄的（counted：STOP_RATE_FROM 起看出席率超過一半，更早的看當月這門課出席 STOP_MIN_MONTHLY 次以上），skipped＝出席未滿、不列入的（收在「未列入」）。
     due＝方案結束日在 STOP_DUE_DAYS 天內（或已在補課期間）且還有待處理的紀錄，該請工作人員判斷延期多久。
     suggest_n＝算時間的方案在延長期間可上幾堂。suggest＝建議延長幾天（待處理的每一週補 STOP_WEEK_DAYS 天，已延期過的那一週不重複算），
     suggest_end／suggest_until＝照建議延長後的結束日與補課期限。
@@ -3007,7 +3016,7 @@ def stop_records(lid, rows=None):
         cd = _card_for_record(cards, r['course']['subject_id'], r['day'])
         g = groups.setdefault(cd['id'] if cd else 0, dict(card=cd, rows=[], skipped=[]))
         r['key'] = f"{r['course']['id']}|{r['day']}"
-        # 當月這門課出席未滿 STOP_MIN_MONTHLY 次的不列入（已手動處理過的照樣列出）。即將停課的也一樣，出席滿了才自動列入
+        # 不符合列入條件（counted）的不列入（已手動處理過的照樣列出）。即將停課的也一樣，出席滿了才自動列入
         # （2026-12-30 使用者要求「一個月有出席三次的課才在補課範圍」，原本未來的停課一律先列著）
         (g['rows'] if r['counted'] or r['status'] in ('extended', 'waived') else g['skipped']).append(r)
     out = []
@@ -8141,13 +8150,21 @@ def old_stop_rows(lid, cards):
     return list(out.values())
 
 
+def stop_rate_text(p):
+    return f"{p['label']}出席 {p['n']}/{p['of']} 次"
+
+
 def stop_chip(r):
     """學生端停課紀錄每一筆的狀態文字。工作人員判斷前一律寫「確認中」，不先寫補幾堂、延幾天（2026-12-30：之後判斷不延會變成承諾落空）。"""
     if r['future']:
         return '即將停課'
     if r['status'] in ('done', 'extended', 'waived'):
         return {'done': '已補課', 'extended': '已確認補課', 'waived': '不延期'}[r['status']]
-    if r.get('unknown') or r['counted'] or r['day'][:7] >= today().isoformat()[:7]:      # 當月還沒過完，出席次數還會增加
+    if r.get('unknown') or r['counted']:
+        return '確認中'
+    if r.get('prev'):
+        return '確認中' if r['prev']['wait'] else f"{stop_rate_text(r['prev'])}，不列入"
+    if r['day'][:7] >= today().isoformat()[:7]:      # 當月還沒過完，出席次數還會增加
         return '確認中'
     return f"當月出席 {r['month_n']} 次，不列入"
 
@@ -8157,6 +8174,8 @@ def stop_why(r):
     if r['status'] == 'extended':
         return r['note'].split('（')[0] or '期限已由櫃台更新'      # 括號裡是工作人員填的原因
     if r['status'] == 'waived':
+        if not r.get('unknown') and not r['counted'] and r.get('prev'):
+            return f"不延期原因：{stop_rate_text(r['prev'])}，未超過一半"
         if not r.get('unknown') and not r['counted']:
             return f"不延期原因：當月出席 {r['month_n']} 次，未滿 {STOP_MIN_MONTHLY} 次"
         return '櫃台確認後不另外延長，如有疑問請洽櫃台'
@@ -8265,7 +8284,7 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
                            leave_stop=leave_short(max(x['leave_left'] for x in leave_plans), leave_min, leave_max) if leave_plans else '', leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
                            missed=[x for x in missed if in_zone(x['id'])],
                            makeups=[a for a in makeups_of(l['id']) if in_zone(a['course_id'])] if l else [], makeup_mode=MAKEUP_MODE,
-                           owed=owed, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS,
+                           owed=owed, stop_new=any(r['day'][:7] >= STOP_RATE_FROM for r in owed), stop_old=any(r['day'][:7] < STOP_RATE_FROM for r in owed), stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS,
                            stop_timed=any(x['by_time'] for x in cards if x['real_state'] != 'off'), stop_pool=any(x['has_pool'] and not x['by_time'] for x in cards if x['real_state'] != 'off'), pane=pane, info_pages=INFO_PAGES, zone=zone, zone_name=ZONES[zone], other_n=other_n,
                            zone_url=lambda **kw: zone_url(student_id, zone, **kw), online=ONLINE,
                            makeup_back=MAKEUP_BACK, page=page,

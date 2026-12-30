@@ -158,7 +158,7 @@
                         <div class="a"><span class="cx-chip {{ lv.tone }}">{{ lv.label }}</span></div></li>{% endfor %}</ul>{% else %}<p class="cx-muted" style="margin:0">尚無請假紀錄。</p>{% endif %}
                 </div>{% endif %}
                 {% if owed %}<h3 class="lr-t">停課影響紀錄</h3>
-                <p class="cx-muted" style="margin:0 0 10px">當月這門課出席滿 {{ stop_min }} 次才列入補課範圍，方案期限不會自動更新。</p>
+                <p class="cx-muted" style="margin:0 0 10px">12 月起的停課：這門課前兩個月合計出席超過一半就列入補課（沒有紀錄的看當月與下個月）；11 月以前的停課看當月滿 {{ stop_min }} 次。方案期限不會自動更新。</p>
                 {% for g in owed %}
                 <div class="stop-grp{{ ' due' if g.due }}">
                     <div class="stop-h">
@@ -172,10 +172,10 @@
                     <form method="post" class="stop-f"{% if g.card and g.card.end_date %} data-end="{{ g.card.end_date }}"{% endif %}>{{ m.csrf() }}<input type="hidden" name="anchor" value="#owed">{% if g.card %}<input type="hidden" name="card" value="{{ g.card.id }}">{% endif %}
                     <ul class="cs-list">{% for r in g.rows %}<li class="cs-item">
                         {% if not ro and not r.future and r.status != 'done' %}<label class="stop-ck"><input type="checkbox" name="rec" value="{{ r.key }}" data-week="{{ r.week }}" {{ 'checked' if r.status == 'owed' }}></label>{% endif %}
-                        <div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}・{{ r.day[5:7]|int }}月出席 {{ r.month_n }} 次{% if r.note %}・{{ r.note }}{% endif %}{% if r.by and r.status in ('extended', 'waived') %}<span class="cx-muted">（{{ r.by }}）</span>{% endif %}</div></div>
+                        <div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}・{% if r.prev %}{{ r.prev.label }}出席 {{ r.prev.n }}/{{ r.prev.of }} 次{% else %}{{ r.day[5:7]|int }}月出席 {{ r.month_n }} 次{% endif %}{% if r.note %}・{{ r.note }}{% endif %}{% if r.by and r.status in ('extended', 'waived') %}<span class="cx-muted">（{{ r.by }}）</span>{% endif %}</div></div>
                         <div class="a">{% if r.future %}<span class="cx-chip warn">即將停課</span>{% elif r.status == 'owed' %}<span class="cx-chip warn">待處理</span>{% elif r.status == 'extended' %}<span class="cx-chip ok">已延期</span>{% elif r.status == 'done' %}<span class="cx-chip ok">已補課</span>{% else %}<span class="cx-chip">不需延期</span>{% endif %}</div></li>{% endfor %}</ul>
-                    {% if g.skipped %}<details class="cx-more"><summary>未列入 {{ g.skipped|length }} 筆（當月這門課出席未滿 {{ stop_min }} 次）</summary>
-                        <ul class="cs-list">{% for r in g.skipped %}<li class="cs-item"><div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}・{{ r.day[5:7]|int }}月{{ '目前' if r.future }}出席 {{ r.month_n }} 次</div></div>{% if r.future %}<div class="a"><span class="cx-chip">即將停課</span></div>{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+                    {% if g.skipped %}<details class="cx-more"><summary>未列入 {{ g.skipped|length }} 筆（出席次數不足）</summary>
+                        <ul class="cs-list">{% for r in g.skipped %}<li class="cs-item"><div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}・{% if r.prev %}{{ r.prev.label }}{{ '目前' if r.prev.wait }}出席 {{ r.prev.n }}/{{ r.prev.of }} 次{% else %}{{ r.day[5:7]|int }}月{{ '目前' if r.future }}出席 {{ r.month_n }} 次{% endif %}</div></div>{% if r.future %}<div class="a"><span class="cx-chip">即將停課</span></div>{% endif %}</li>{% endfor %}</ul></details>{% endif %}
                     {% if not ro and g.rows|rejectattr('future')|rejectattr('status', 'equalto', 'done')|list %}
                     <div class="stop-act">
                         {% if g.card and g.card.end_date %}

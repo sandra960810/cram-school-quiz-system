@@ -53,7 +53,7 @@
     {% if pages > 1 %}<div class="cx-filter" style="justify-content:center">{% if page > 1 %}<a class="cx-btn sm" href="{{ url_for('cls.stop_records_page', tab='old', kind=kind, st=st, q=s, branch=br, page=page - 1) }}">‹ 上一頁</a>{% endif %}<span class="cx-muted">第 {{ page }}／{{ pages }} 頁</span>{% if page < pages %}<a class="cx-btn sm" href="{{ url_for('cls.stop_records_page', tab='old', kind=kind, st=st, q=s, branch=br, page=page + 1) }}">下一頁 ›</a>{% endif %}</div>{% endif %}
     {% else %}<div class="cx-card"><p class="cx-muted">沒有符合條件的紀錄。</p></div>{% endif %}
     {% elif rows %}
-    <p class="cx-muted">列出當月該課出席 {{ stop_min }} 次以上的學員，方案期限不會自動延長。</p>
+    <p class="cx-muted">列出符合補課條件的學員：12 月起的停課看該課前兩個月出席超過一半，11 月以前的看當月出席 {{ stop_min }} 次以上，方案期限不會自動延長。</p>
     <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>結束日</th><th>待處理</th><th>建議延至</th><th></th></tr></thead><tbody>
         {% for x in rows %}<tr style="{{ 'box-shadow:inset 4px 0 0 var(--bad)' if x.due }}">
             <td>{{ who_link(x.l.id, x.l.name, x.l.student_no) }}<br><span class="cx-muted">{{ x.l.branch }}</span></td>
