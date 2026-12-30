@@ -205,7 +205,7 @@
                         <div class="m"><div class="oxt"><b>{{ r.reason or '未填原因' }} {{ r.when }}</b>{{ ox.verdict(r) }}</div>
                             {{ ox.old_courses(r, stop_min) }}
                             {% if r.kind == 'stop' or r.note or r.done_by %}<div class="meta">{{ [r.kind_name if r.kind == 'stop' else '', r.note or '', (r.done_by ~ ' ' ~ (r.done_at or '')) if r.done_by else '']|select|join('・') }}</div>{% endif %}</div>
-                        <div class="a">{% if not ro and r.days > 0 %}<span class="ox-n" role="group" aria-label="同意延期天數"><button type="button" data-step="-1" aria-label="減少一天">－</button><b aria-live="polite">{{ r.step }} 天</b><button type="button" data-step="1" aria-label="增加一天">＋</button><input type="hidden" name="okd_{{ r.id }}" value="{{ r.step }}"></span>{% endif %}<small>舊系統已延 {{ r.days }} 天</small></div></li>{% endfor %}</ul>
+                        <div class="a">{% if not ro and r.days > 0 %}{{ ox.step('okd', r.id, r.step, '天', '延期天數') }}{% if g.card.by_time %}{{ ox.step('okn', r.id, r.step_n, '堂', '可上堂數') }}{% endif %}{% endif %}<small>舊系統已延 {{ r.days }} 天</small></div></li>{% endfor %}</ul>
                     {% if not ro %}<div class="ox-to" aria-live="polite"></div>
                     <div class="stop-act"><input type="text" name="reason" placeholder="原因或備註（選填）" aria-label="原因或備註" style="flex:1 1 160px">
                         <button class="cx-btn sm go" name="action" value="oldext_extend">同意延期</button>
@@ -242,6 +242,7 @@
             .oxv.ask { color: var(--warn); }
             .ox-to { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--primary-50); font-size: 14px; line-height: 1.6; }
             .ox-to b { font-size: 16px; }
+            @media (min-width: 641px) { .ox-f .cs-item .a { flex-flow: column nowrap; align-items: flex-end; gap: 8px; } }
             @media (max-width: 640px) { .ox-f .cs-item { flex-wrap: wrap; } .ox-f .cs-item .m { flex: 1 1 0; min-width: 0; } .ox-f .cs-item .a { flex: 1 0 100%; padding-left: 38px; justify-content: flex-start; } }
             .stop-sg { margin: 0 0 6px; padding: 8px 12px; border-radius: 10px; background: var(--primary-50); }
             </style>
@@ -251,24 +252,27 @@
                 var to = f.querySelector('.ox-to');
                 if (!to) return;
                 function line(cls, text) { var e = document.createElement(cls ? 'b' : 'div'); e.textContent = text; to.appendChild(e); }
+                var MAX = {{ ox_max }}, box = function (id) { return f.querySelector('[name=ox][value="' + id + '"]'); };
                 function show() {
-                    var cut = 0, ext = 0, back = 0, rest = 0, n = 0;
+                    var cut = 0, ext = 0, les = 0, timed = false, rest = 0, n = 0;
                     f.querySelectorAll('[name=ox]').forEach(function (x) {
-                        var d = +x.dataset.days, k = f.querySelector('[name=okd_' + x.value + ']'), v = k ? +k.value : d;
-                        if (x.checked) { n++; ext += v; back += d - v; cut += d - v - x.dataset.cut; } else if (x.dataset.wait === '1') rest++;
+                        var d = +x.dataset.days, k = f.querySelector('[name=okd_' + x.value + ']'), m = f.querySelector('[name=okn_' + x.value + ']'), v = k ? +k.value : d;
+                        if (m) timed = true;
+                        if (x.checked) { n++; ext += v; if (m && v) les += +m.value; cut += d - v - x.dataset.cut; } else if (x.dataset.wait === '1') rest++;
                     });
                     to.textContent = '';
-                    if (!n) { line(0, '尚未勾選，不會變更任何天數'); return; }
+                    if (!n) { line(0, '尚未勾選，不會變更任何天數與堂數'); return; }
                     var at = '';
                     if (f.dataset.end) { var p = f.dataset.end.split('-'); at = new Date(Date.UTC(+p[0], p[1] - 1, +p[2] - cut)).toISOString().slice(0, 10); }
-                    line(1, '目前勾選 ' + n + ' 筆，共延 ' + ext + ' 天' + (at ? '，到期日' + (cut ? '變成 ' : '維持 ') + at : ''));
-                    if (back) line(0, '其餘 ' + back + ' 天會從方案結束日扣回' + (at && cut ? '（目前是 ' + f.dataset.end + '）' : ''));
+                    line(1, '目前勾選 ' + n + ' 筆，共' + (timed ? '補 ' + les + ' 堂、' : '') + '延 ' + ext + ' 天' + (at ? '，到期日' + (cut ? '變成 ' : '維持 ') + at : ''));
+                    if (at && cut) line(0, '目前到期日 ' + f.dataset.end + '，已含舊系統延的天數，' + (cut > 0 ? '扣回 ' + cut : '再延 ' + -cut) + ' 天');
+                    if (ext) line(0, timed ? '延長的 ' + ext + ' 天內最多可上 ' + les + ' 堂' : '停課當天沒有扣堂，剩餘堂數不變');
                     if (rest) line(0, '未勾選的 ' + rest + ' 筆維持待處理');
                 }
                 f.querySelectorAll('.ox-n').forEach(function (w) {
-                    var inp = w.querySelector('input'), box = f.querySelector('[name=ox][value="' + inp.name.slice(4) + '"]'), bs = w.querySelectorAll('button');
-                    function put(v) { inp.value = v; w.querySelector('b').textContent = v + ' 天'; bs[0].disabled = v <= 0; bs[1].disabled = v >= +box.dataset.days; }
-                    bs.forEach(function (b) { b.addEventListener('click', function () { put(+inp.value + +b.dataset.step); box.checked = true; show(); }); });
+                    var inp = w.querySelector('input'), bs = w.querySelectorAll('button');
+                    function put(v) { inp.value = v; w.querySelector('b').textContent = v + ' ' + w.dataset.unit; bs[0].disabled = v <= 0; bs[1].disabled = v >= MAX; }
+                    bs.forEach(function (b) { b.addEventListener('click', function () { put(+inp.value + +b.dataset.step); box(inp.name.slice(4)).checked = true; show(); }); });
                     put(+inp.value);
                 });
                 f.addEventListener('change', show);

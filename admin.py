@@ -289,7 +289,7 @@ READONLY_MESSAGE = '唯讀帳號僅可瀏覽，無法修改資料'
 READONLY_POST_OK = ('admin.change_password', 'admin.logout')
 # 唯讀人員可以登記學員出席（2026-12-30 使用者要求「唯讀人員可以KEY出席」）：只開放點名頁的這幾個動作，停課等其他動作照舊擋下；
 # 取消與更正只限本人登記的（classes.roll_call 檢查）
-READONLY_POST_ACTIONS = {'cls.roll_call': ('checkin', 'absent', 'walkin', 'cancel', 'legacy', 'legacy_cancel')}
+READONLY_POST_ACTIONS = {'cls.roll_call': ('checkin', 'absent', 'walkin', 'cancel', 'part', 'part_off', 'legacy', 'legacy_cancel')}
 
 
 def staff_name():

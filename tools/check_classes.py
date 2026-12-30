@@ -1135,7 +1135,7 @@ check(_tg['suggest'] == 7 and _tg['suggest_n'] == 2, '停課一週：建議延 7
 _lp = body(amy.get(f'/admin/classes/learner/{lid}'))
 check('延長期間可上 <b>2 堂</b>' in _lp and 'name="lessons" value="2"' in _lp, '學員頁先填好天數與堂數')
 check('延長期間可上 2 堂' in body(amy.get('/admin/classes/stop-records')), '總表列出可上堂數')
-check('將延一週・可上 2 堂' in zones(), '學生端標出延一週、可上 2 堂')
+check('將補課 2 堂・延 7 天' in zones() and '每停課一週，補 2 堂、期限延長 7 天' in zones(), '學生端標出補 2 堂、延 7 天，並說明規則')
 classes.owed_sessions = _real
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='stop_extend', card=_tj['id'], rec=_tk, days='7', lessons='2'))
 _t1 = _tcard()
@@ -1944,7 +1944,7 @@ _lid0 = _ow[0]['learner_id'] if _ow else None
 check(_lid0 and q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='停課紀錄' AND text LIKE '%老師請假%'", (_lid0,)), '停課寫進學員紀錄')
 check(amy.get('/admin/classes/owed').status_code == 404, '後台補課名單頁已拿掉')
 _hb = zones()
-check('停課紀錄' in _hb and '老師請假' in _hb and '停課一次補一週' in _hb and '到期前確認後更新' in _hb and '已延長期限' not in _hb, '學生「課程」頁顯示停課紀錄、提醒會補課、到期前確認')
+check('停課紀錄' in _hb and '老師請假' in _hb and '出席滿 3 次' in _hb and '到期前由櫃台確認後更新' in _hb and '已延長期限' not in _hb, '學生「課程」頁顯示停課紀錄、提醒會補課、到期前確認')
 # 即將停課的也要當月出席滿 3 次才列入（2026-12-30 使用者要求「一個月有出席三次的課才在補課範圍」）
 _fut = lambda k: [r for g in classes.stop_records(_lid0) for r in g[k] if r['course']['id'] == c_read and r['day'] == sd.isoformat()]
 with classes.Tx() as c:
@@ -1976,6 +1976,25 @@ check(not any(r['course']['id'] == c_read and r['day'] == _past.isoformat() for 
       and any(r['day'] == _past.isoformat() for g in _recs for r in g['skipped']), '當月這門課出席未滿 3 次：不列入後台停課紀錄')
 with classes.Tx() as c:
     c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, deducted, at) VALUES (?,?,?,?,0,?)", (_lid0, c_read, _odays[-1].isoformat(), '實體', classes.now_str()))
+# 2026-12-30 使用者要求「兩堂的課只來一堂的話不算」：點名單標「只上 1 堂」，扣堂不變、不計入出席次數
+_pa = q1('SELECT id, deducted FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL', (_lid0, c_read, _odays[-1].isoformat()))
+_pn = lambda: next(r['month_n'] for r in classes.owed_sessions(_lid0) if r['course']['id'] == c_read and r['day'] == _past.isoformat())
+_ps = lambda act: amy.post(f'/admin/classes/roll/{c_read}', data=dict(csrf='tok-amy', day=_odays[-1].isoformat(), action=act, att=_pa['id']))
+_pd = q1('SELECT deduct FROM courses WHERE id=?', (c_read,))['deduct']
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET deduct=1 WHERE id=?', (c_read,))
+_n0 = _pn()
+_ps('part')
+check(_pn() == _n0 and "value='part'" not in body(amy.get(f'/admin/classes/roll/{c_read}?day={_odays[-1]}')), '一次 1 堂的課沒有「只上 1 堂」')
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET deduct=2 WHERE id=?', (c_read,))
+_ps('part')
+check(_pn() == _n0 - 1 and q1('SELECT deducted FROM attendance WHERE id=?', (_pa['id'],))['deducted'] == _pa['deducted']
+      and '取消標記' in body(amy.get(f'/admin/classes/roll/{c_read}?day={_odays[-1]}')), '標「只上 1 堂」：不計入當月出席次數，扣堂不變')
+_ps('part_off')
+check(_pn() == _n0, '取消標記後恢復計算')
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET deduct=? WHERE id=?', (_pd, c_read))
 _recs = classes.stop_records(_lid0)
 _g = next((g for g in _recs if any(r['course']['id'] == c_read and r['day'] == _past.isoformat() for r in g['rows'])), None)
 check(_g and _g['card'] and _g['pending'], '當月出席滿 3 次：後台學員頁依方案分組列出待處理的停課紀錄')
@@ -1997,7 +2016,7 @@ if _g and _g['card']:
     _lp = body(amy.get(f'/admin/classes/learner/{_lid0}'))
     check('建議延長' in _lp and _s['suggest_end'] in _lp and f'value="{_s["suggest"]}"' in _lp, '學員頁顯示建議日期並先填好天數')
     check(_s['suggest_end'] in body(amy.get('/admin/classes/stop-records')), '停課影響紀錄總表顯示建議延至哪一天')
-    check('將補課一週' in zones() or _lid0 != classes.learner_of_student(db.session.get(Student, st_id))['id'], '學生端標出將補課一週')
+    check('將補課・延 7 天' in zones() or _lid0 != classes.learner_of_student(db.session.get(Student, st_id))['id'], '學生端標出將補課一週')
     # 同一週另一門課也停：仍算一週；已延期過的那一週不再算
     _o2 = dict(next(r for r in _s['pending']))
     _rows0 = classes.owed_sessions
@@ -3713,7 +3732,7 @@ _oxd = lambda n: (T + timedelta(days=n)).isoformat()
 with classes.Tx() as c:
     c.execute('UPDATE cards SET active=0 WHERE learner_id=?', (lid,))
     _oxp = c.execute("SELECT p.id FROM plans p WHERE p.active=1 AND (SELECT COUNT(DISTINCT s.grp) FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id "
-                     "WHERE ps.plan_id=p.id)=1 LIMIT 1").fetchone()      # 單一語言，不會拆成兩張
+                     "WHERE ps.plan_id=p.id)=1 AND NOT EXISTS (SELECT 1 FROM plan_subjects ps WHERE ps.plan_id=p.id AND ps.quota IS NULL) AND p.name NOT LIKE '%密集%' LIMIT 1").fetchone()      # 單一語言，不會拆成兩張
     _ox = classes.give_plan(c, lid, _oxp['id'], T - timedelta(days=30), T + timedelta(days=60))
     c.execute("INSERT INTO import_records (learner_id, card_id, origin, legacy_no, raw, at) VALUES (?,?,'BrainBox','OX-1','{}',?)", (lid, _ox, classes.now_str()))
 _oxrows = [dict(plan='OX-1', id='1', kind='auto', stop_date=_oxd(-9), reason='國慶日甲', days=2, before=_oxd(50), after=_oxd(52), by='張三', at=_oxd(-12)),
@@ -3759,7 +3778,7 @@ def _oxstep(act, **okd):
     amy.post(f'/admin/classes/learner/{lid}', data=d)
 _oxrow = lambda no: q1('SELECT * FROM old_extends WHERE card_id=? AND old_id=?', (_ox, no))
 _h = body(amy.get(f'/admin/classes/learner/{lid}'))
-check(f'name="okd_{_oxid("1")}" value="2"' in _h and f'name="okd_{_oxid("2")}" value="1"' in _h, '每筆都有＋－，查不到課的預設是原天數')
+check(f'name="okd_{_oxid("1")}" value="7"' in _h and f'name="okd_{_oxid("2")}" value="7"' in _h, '每筆都有＋－，查不到課的先帶一週')
 _oxstep('oldext_extend', n2='0')
 check(_oxrow('2')['status'] == 'waived' and _oxc()['end_date'] == _oxd(59), '只有 1 天的調到 0 也是不延期')
 _oxpost(amy, 'oldext_reset', '2')
@@ -3775,7 +3794,9 @@ check(_oxc()['end_date'] == _oxd(60) and _oxrow('1')['ok_days'] is None, '改回
 _oxstep('oldext_extend', n1='0')
 check(_oxc()['end_date'] == _oxd(58) and _oxrow('1')['status'] == 'waived', '調到 0 天等於不延期')
 _oxstep('oldext_extend', n1='99')
-check(_oxc()['end_date'] == _oxd(60) and _oxrow('1')['ok_days'] is None, '不能超過原本延長的天數')
+check(_oxc()['end_date'] == _oxd(118) and _oxrow('1')['ok_days'] == classes.OLD_EXT_MAX, '填太多：最多到上限天數')
+_oxstep('oldext_extend', n1='7')
+check(_oxc()['end_date'] == _oxd(65) and _oxs()['end_date'] == _oxd(65), '補一週：比舊系統的 2 天再往後 5 天，學生端也含這 7 天')
 _oxstep('oldext_extend', n1='1')
 _oxpost(amy, 'oldext_waive', '1')
 check(_oxc()['end_date'] == _oxd(58), '同意一部分之後改不延期：只再扣剩下的天數')
@@ -3810,7 +3831,7 @@ def _oxck(no='1'):
     tag = re.search(rf'<input type="checkbox" name="ox" value="{_oxid(no)}"[^>]*>', body(amy.get(f'/admin/classes/learner/{lid}')))[0]
     return tag.rstrip('> ').endswith('checked')
 _h = body(amy.get(f'/admin/classes/learner/{lid}'))
-check(not _oxck() and not _oxck('2') and '建議不延' in _h and '查不到課，請自行判斷' in _h and '3 門課未滿 3 次，不列入' in _h, '未滿 3 次建議不延、查不到課請自行判斷，都不預先勾選')
+check(not _oxck() and not _oxck('2') and '建議不補' in _h and '查不到課，請自行判斷' in _h and '3 門課未滿 3 次，不列入' in _h, '未滿 3 次建議不延、查不到課請自行判斷，都不預先勾選')
 check(f'name="okd_{_oxid("1")}" value="0"' in _h, '建議不延：天數預設 0')
 _m1 = _sd.replace(day=1)
 with classes.Tx() as c:
@@ -3820,8 +3841,18 @@ check(not _oxck(), '缺課不算出席，仍不勾選')
 with classes.Tx() as c:
     c.execute("UPDATE attendance SET mode='線上' WHERE at='ox3'")
 check(_oxck() and not _oxck('2'), '任一門當月滿 3 次的預先勾選')
+with classes.Tx() as c:
+    c.execute("UPDATE attendance SET part=1 WHERE at='ox3' AND day=?", (_m1.isoformat(),))
+check(not _oxck(), '舊系統延長：只上 1 堂的也不算出席次數')
+with classes.Tx() as c:
+    c.execute("UPDATE attendance SET part=0 WHERE at='ox3'")
+# 2026-12-30 使用者要求「之前的紀錄也要列出來」：學生端停課紀錄也列換系統以前的停課
+_osr = classes.old_stop_rows(lid, classes.student_cards(lid))
+_osz = {r['course']['name']: classes.stop_chip(dict(r)) for r in _osr}
+check(_osz.get('停課乙課') == '將補課・延 7 天' and '不列入' in _osz.get('停課甲課', '') and any(r['unknown'] and classes.stop_chip(r) == '待櫃台確認' for r in _osr), '學生端列出以前的停課：滿 3 次的寫將補課，未滿的寫次數，查不到課的待確認')
+check(not any(k in str(_osr) for k in ('延長後', _oxd(60))), '學生端的以前停課不含舊系統延長後的日期')
 _h = body(amy.get(f'/admin/classes/learner/{lid}'))
-check('建議延 1 天' in _h and f'name="okd_{_oxid("1")}" value="1"' in _h and '另有 2 門課未滿 3 次，不列入' in _h and _oxc()['end_date'] == _oxd(60), '原 2 天、只有 1 天有滿 3 次的課：建議延 1 天，沒按之前不改期限')
+check('建議延 7 天' in _h and f'name="okd_{_oxid("1")}" value="7"' in _h and 'name="okn_' not in _h and '另有 2 門課未滿 3 次，不列入' in _h and _oxc()['end_date'] == _oxd(60), '停課一週延 7 天，堂數制不另外加堂數，沒按之前不改期限')
 _oxpost(amy, 'oldext_extend', '1')
 check(_oxrow('1')['status'] == 'extended' and _oxrow('2')['status'] == 'pending' and _oxc()['end_date'] == _oxd(60), '沒勾選的維持待處理，不扣回天數')
 _oxpost(amy, 'oldext_extend')
@@ -3848,6 +3879,41 @@ with classes.Tx() as c:
     c.execute('DELETE FROM enrollments WHERE course_id>=?', (_c1,))
     c.execute('DELETE FROM attendance WHERE course_id>=?', (_c1,))
     c.execute('DELETE FROM courses WHERE id>=?', (_c1,))
+# 2026-12-30 使用者要求「補課是補堂數加天數」：算時間的方案，延長的那幾天只能上補的堂數
+with classes.Tx() as c:
+    _tl = c.execute("INSERT INTO learners (name, branch, status, created_at) VALUES ('舊延長時間制','台北站前校','active',?)", (classes.now_str(),)).lastrowid
+    _tc = classes.give_plan(c, _tl, c.execute("SELECT id FROM plans WHERE name LIKE '%雙語密集%' OR name LIKE 'TE全方位%不限%' ORDER BY name LIKE 'TE%' DESC LIMIT 1").fetchone()['id'], T - timedelta(days=60), T + timedelta(days=40))
+    _tc = c.execute('SELECT id FROM cards WHERE learner_id=?', (_tl,)).fetchone()['id']
+    for i, (d, n) in enumerate(((-20, 3), (-13, 1))):
+        c.execute("INSERT INTO old_extends (learner_id, card_id, old_id, kind, days, status, stop_date, reason, at) VALUES (?,?,?,'auto',?,'pending',?,'停課',?)", (_tl, _tc, f'tm{i}', n, _oxd(d), _oxd(d)))
+_tr = lambda i: q1('SELECT * FROM old_extends WHERE old_id=?', (f'tm{i}',))
+_tk = lambda: (lambda r: (r['end_date'], r['stop_from'], r['stop_n'] or 0))(q1('SELECT * FROM cards WHERE id=?', (_tc,)))
+def _tpost(act, i, d='7', n='2'):
+    amy.post(f'/admin/classes/learner/{_tl}', data={'csrf': 'tok-amy', 'action': act, 'ox': str(_tr(i)['id']), f"okd_{_tr(i)['id']}": d, f"okn_{_tr(i)['id']}": n, 'reason': ''})
+check(f"name=\"okn_{_tr(0)['id']}\" value=\"2\"" in body(amy.get(f'/admin/classes/learner/{_tl}')), '算時間的方案：另有可上堂數的＋－，一週 2 堂')
+_t0 = _tk()
+_tpost('oldext_extend', 0)
+check(_tk() == (_oxd(44), _oxd(37), 2) and _tr(0)['ok_n'] == 2, '同意：舊系統 3 天改成 7 天，那 7 天可上 2 堂')
+_tpost('oldext_extend', 0)
+check(_tk() == (_oxd(44), _oxd(37), 2), '重複按不重複加')
+_tpost('oldext_extend', 1)
+check(_tk() == (_oxd(50), _oxd(36), 4), '第二筆累加：共 14 天、4 堂')
+with classes.Tx() as c:
+    check(classes.stop_left(c, _tc, T + timedelta(days=36)) is None and classes.stop_left(c, _tc, T + timedelta(days=37)) == 4, '原本的期間照舊不限堂數，之後最多 4 堂')
+check('同意 7 天、2 堂' in body(amy.get(f'/admin/classes/learner/{_tl}')), '判斷結果寫出天數與堂數')
+_tpost('oldext_extend', 0, '7', '3')
+check(_tk() == (_oxd(50), _oxd(36), 5), '只改堂數：天數不變')
+_tpost('oldext_waive', 1)
+check(_tk() == (_oxd(43), _oxd(36), 3), '改不延期：堂數與天數一起收回')
+_tpost('oldext_reset', 0)
+_tpost('oldext_reset', 1)
+check(_tk() == _t0, '改回待處理：完整還原')
+with classes.Tx() as c:
+    for t_, k_ in (('old_extends', 'learner_id'), ('card_subjects', 'card_id'), ('cards', 'learner_id'), ('learners', 'id')):
+        c.execute(f'DELETE FROM {t_} WHERE {k_}=?', (_tc if k_ == 'card_id' else _tl,))
+_wk = [dict(id=i, stop_date=d, at='', days=1, status='pending', weeks=w, ok_days=None, ok_n=None) for i, (d, w) in enumerate((('2026-10-24', {'2026-10-19'}), ('2026-10-23', {'2026-10-19'}), ('2026-10-09', {'2026-10-05', '2026-10-12'}), ('2026-09-26', set())))]
+classes.old_ext_plan(_wk, True)
+check([(x['suggest'], x['suggest_n'], x['same_week']) for x in _wk] == [(0, 0, True), (7, 2, False), (14, 4, False), (0, 0, False)], '同一週停好幾天只補一次；跨兩週補兩週')
 with classes.Tx() as c:
     c.execute('UPDATE cards SET end_date=? WHERE id=?', (_oxd(1), _ox))
 check(_oxs()['state'] == 'makeup' and _oxs()['hide_makeup'] and _oxc()['state'] == 'on' and '仍可上課' in prof(), '原本的期限已過、延長後還沒過：學生端標仍可上課')
