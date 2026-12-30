@@ -86,6 +86,7 @@ def body(r):
 
 q, q1 = classes.q, classes.q1
 T = classes.today()
+classes.STOP_RATE_FROM = '9999-12'      # 先照「當月滿 3 次」檢查；前兩個月出席率另有一段
 
 print('從舊系統搬來的資料')
 check(q1('SELECT COUNT(*) n FROM subjects')['n'] >= 26, '科目已匯入')
@@ -1136,7 +1137,7 @@ _lp = body(amy.get(f'/admin/classes/learner/{lid}'))
 check('延長期間可上 <b>2 堂</b>' in _lp and 'name="lessons" value="2"' in _lp, '學員頁先填好天數與堂數')
 check('延長期間可上 2 堂' in body(amy.get('/admin/classes/stop-records')), '總表列出可上堂數')
 _z = zones()
-check('>確認中</span>' in _z and '將補課' not in _z and '每停課一週，補 2 堂、期限延長 7 天' in _z, '學生端：判斷前標「確認中」、不寫這一筆補幾堂幾天，上方說明規則')
+check('>確認中</span>' in _z and '將補課' not in _z and '停課一週，期限延長 7 天，延長的這 7 天可以上 2 堂課' in _z, '學生端：判斷前標「確認中」、不寫這一筆補幾堂幾天，上方說明規則')
 _fake.update(status='extended', note='延長 7 天、可上 2 堂（內部原因）')
 check('已確認補課' in zones() and '延長 7 天、可上 2 堂' in zones() and '內部原因' not in zones(), '學生端：同意後寫實際延長天數與堂數')
 _fake.update(status='waived', note='內部備註不外流', month_n=1, counted=False)
@@ -1949,7 +1950,7 @@ _lid0 = _ow[0]['learner_id'] if _ow else None
 check(_lid0 and q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='停課紀錄' AND text LIKE '%老師請假%'", (_lid0,)), '停課寫進學員紀錄')
 check(amy.get('/admin/classes/owed').status_code == 404, '後台補課名單頁已拿掉')
 _hb = zones()
-check('停課紀錄' in _hb and '老師請假' in _hb and '出席滿 3 次' in _hb and '到期前由櫃台逐筆確認' in _hb and '已延長期限' not in _hb, '學生「課程」頁顯示停課紀錄、說明由櫃台到期前確認')
+check('停課紀錄' in _hb and '老師請假' in _hb and '出席滿 3 次' in _hb and '櫃台會逐筆確認' in _hb and '已延長期限' not in _hb, '學生「課程」頁顯示停課紀錄、說明由櫃台到期前確認')
 # 即將停課的也要當月出席滿 3 次才列入（2026-12-30 使用者要求「一個月有出席三次的課才在補課範圍」）
 _fut = lambda k: [r for g in classes.stop_records(_lid0) for r in g[k] if r['course']['id'] == c_read and r['day'] == sd.isoformat()]
 with classes.Tx() as c:
@@ -3926,6 +3927,72 @@ check(_oxs()['state'] == 'makeup' and _oxs()['hide_makeup'] and _oxc()['state'] 
 check(any(x['due'] and x['lid'] == lid for x in classes.old_ext_list()) and '舊系統延期待判斷' in body(amy.get('/admin/')), '快到期的列入首頁待辦')
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_dates', card=_ox, start=_oxd(-30), end=_oxd(80), reason='測試'))
 check(_oxs()['end_date'] == _oxd(80), '工作人員直接改結束日：學生端就顯示那個日期')
+
+print('本月停課看前兩個月出席率（2026-12-30 使用者要求）')
+classes.STOP_RATE_FROM = T.isoformat()[:7]
+_pe = T.replace(day=1) - timedelta(days=1)
+_p2 = (_pe.replace(day=1) - timedelta(days=1)).replace(day=1)
+_off = _oxk.off_days()
+_pd = [d for d in (_p2 + timedelta(days=i) for i in range((_pe - _p2).days + 1)) if d.weekday() == T.weekday() and d.isoformat() not in _off]
+_pt = f'{_p2.month}、{_pe.month}月'
+with classes.Tx() as c:
+    _rc = c.execute('INSERT INTO courses (name, subject_id, teacher_id, weekday, start, end, modes, start_date) SELECT ?, subject_id, teacher_id, ?, ?, ?, modes, ? FROM courses WHERE id=?',
+                    ('出席率課', T.weekday(), '19:00', '21:00', _oxd(-200), c_read)).lastrowid
+    _re = c.execute("INSERT INTO enrollments (learner_id, course_id, mode, created_at, created_by) VALUES (?,?,'線上',?,'櫃台')", (lid, _rc, _oxd(-150))).lastrowid
+    c.execute("INSERT INTO suspensions (course_id, day, reason) VALUES (?,?,'老師請假')", (_rc, T.isoformat()))
+_rr = lambda: next(((r['prev']['label'], r['prev']['n'], r['prev']['of']) if r['prev'] else None, r['counted']) for r in classes.owed_sessions(lid) if r['course']['id'] == _rc and r['day'] == T.isoformat())
+_held = len([d for d in _pd if d not in classes.closures(_pd[0], _pd[-1])])
+def _ratt(n, **kw):
+    with classes.Tx() as c:
+        c.execute('DELETE FROM attendance WHERE course_id=?', (_rc,))
+        for d in _pd[:n]:
+            c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, part, deducted, at) VALUES (?,?,?,?,?,0,'')", (lid, _rc, d.isoformat(), kw.get('mode', '線上'), kw.get('part', 0)))
+    return _rr()
+check(_ratt(0) == (_rr()[0], False), '前兩個月與當月都沒出席：不列入')
+check(_ratt(_held // 2)[1] is False and _ratt(_held // 2 + 1)[1] is True, '剛好一半以下不列入，超過一半才列入（當月不用滿 3 次）')
+check(f'{_pt}出席 {_held // 2 + 1}/{_held} 次' in body(amy.get(f'/admin/classes/learner/{lid}')), '學員頁寫出前兩個月出席幾次、開課幾次')
+check(not _ratt(_held, mode='缺課')[1] and not _ratt(_held, part=1)[1], '缺課、只上 1 堂不算出席')
+with classes.Tx() as c:
+    for d in _pd[1:]:
+        c.execute("INSERT INTO suspensions (course_id, day, reason) VALUES (?,?,'老師請假')", (_rc, d.isoformat()))
+check(_ratt(1) == ((_pt, 1, 1), True), '前兩個月停課的日子不算在開課次數')
+with classes.Tx() as c:
+    c.execute('DELETE FROM suspensions WHERE course_id=? AND day<>?', (_rc, T.isoformat()))
+    c.execute('UPDATE enrollments SET created_at=? WHERE id=?', (_pd[-1].isoformat() + ' 09:00', _re))
+_ratt(0)
+with classes.Tx() as c:
+    c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, deducted, at) VALUES (?,?,?,'線上',0,'')", (lid, _rc, _pd[-1].isoformat()))
+check(_rr() == ((_pt, 1, 1), True), '最近才選課的從選課日算起')
+with classes.Tx() as c:
+    c.execute('UPDATE enrollments SET created_by=? WHERE id=?', (classes.MOVED_BY, _re))
+check(_rr()[0][2] == _held, '舊系統搬來的選課：搬移時間不當成選課日')
+_h = zones()
+check('停課前兩個月，這門課的出席超過一半' in _h and '前兩個月還沒有出席紀錄的' in _h, '學生端說明寫出新規則')
+_ratt(1)
+check(any(k in zones() for k in (f'{_pt}出席 1/{_held} 次，不列入',)), '學生端：前兩個月出席不到一半的寫出次數')
+# 換系統前沒對到課程、只留在舊紀錄的報到也算；同一天不重複
+with classes.Tx() as c:
+    classes.add_old_logs(c, lid, 'BrainBox', 'attendance', [dict(old_id=f'rt{i}', cat='charge', kind='報到', at='', text=f"{d.isoformat()}「出席率課」（線上）報到，扣 2 堂", detail={'時間': '19:00-21:00'}) for i, d in enumerate(_pd[:3])])
+check(_rr()[0][1] == min(3, _held), '舊系統紀錄裡的報到一起算，同一天只算一次')
+with classes.Tx() as c:
+    c.execute("DELETE FROM old_logs WHERE old_id LIKE 'rt%'")
+    c.execute('UPDATE courses SET start_date=? WHERE id=?', (T.isoformat(), _rc))
+_ratt(_held)
+check(_rr() == ((_pt, _held, _held), True), '開課日是換期日、之前就有出席的，以最早的出席為準')
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET start_date=? WHERE id=?', (_oxd(-200), _rc))
+_ratt(0)
+_tm = [d for d in (T.replace(day=1) + timedelta(days=i) for i in range((T - T.replace(day=1)).days)) if d.weekday() == T.weekday() and d not in classes.closures(d, d)]
+if _tm:      # 月初執行時當月還沒有上過課，略過
+    with classes.Tx() as c:
+        c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, deducted, at) VALUES (?,?,?,'線上',0,'')", (lid, _rc, _tm[0].isoformat()))
+    check(_rr() == ((f'{T.month}、{(T.replace(day=1) + timedelta(days=32)).month}月', 1, len(_tm)), 1 > len(_tm) / 2), '前兩個月沒有紀錄：改看當月與下個月')
+_ratt(_held)
+classes.STOP_RATE_FROM = '9999-12'
+check(_rr() == (None, False), '起算月份以前的停課照舊只看當月滿 3 次')
+with classes.Tx() as c:
+    for t_, k_ in (('suspensions', 'course_id'), ('attendance', 'course_id'), ('enrollments', 'course_id'), ('courses', 'id')):
+        c.execute(f'DELETE FROM {t_} WHERE {k_}=?', (_rc,))
 
 print('刪除與復原學員方案')
 with classes.Tx() as c:
