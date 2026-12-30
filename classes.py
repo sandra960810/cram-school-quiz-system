@@ -2138,8 +2138,45 @@ def _sync_ai_application(lid, by=None):
     return msg
 
 
+def open_ai_account(lid, email):
+    """學員頁「AI學習系統」按鈕：替還沒有帳號的學員建立（或連結同信箱的）帳號，回 (帳號編號, 錯誤)。
+    不看有沒有購課：舊系統搬來的學員由工作人員在這裡自己開（2026-12-30 使用者要求）；開哪些科目在審核頁勾選。"""
+    import accounts
+    email = (email or '').strip().lower()[:120]
+    if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
+        return None, '電子郵件格式不正確'
+    if q1('SELECT 1 FROM learners WHERE lower(email)=? AND id<>?', (email, lid)):
+        return None, '這個電子郵件已有其他學員使用'
+    Student, db = _['Student'], _['db']
+    with _sync_lock:
+        l = learner(lid)
+        if l['student_id'] and db.session.get(Student, l['student_id']):
+            return l['student_id'], ''        # 連按兩次，或別人剛建立
+        st = (Student.query.filter(db.func.lower(Student.email) == email, Student.status != 'rejected').order_by(Student.id).first())
+        if st and (st.status == 'demo' or q1('SELECT 1 FROM learners WHERE student_id=? AND id<>?', (st.id, lid))):
+            return None, '這個電子郵件的帳號已連結其他學員，請確認後再試'
+        if st and not admin.student_ok(st.campus, st.student_no):
+            return None, '這個電子郵件已有其他校區的帳號，請洽管理者'
+        msg = f'連結同一個電子郵件的帳號（{email}）'
+        if not st:
+            keys = list(dict.fromkeys(p['course'] for p in purchases_of_learner(lid)))
+            st = Student(token=secrets.token_urlsafe(24), name=l['name'], student_no=l['student_no'] or None, email=email,
+                         phone=re.sub(r'\D', '', l['phone'] or '') or None, campus=campus_of(l['branch']), courses=json.dumps(keys),
+                         status='pending', applied_at=datetime.utcnow(), staff_note='由學員頁建立 AI學習系統帳號')
+            db.session.add(st)
+            db.session.commit()
+            msg = f'建立帳號（{email}）'
+        with Tx() as c:
+            c.execute('UPDATE learners SET student_id=?, email=? WHERE id=?', (st.id, email, lid))
+            if (l['email'] or '').strip().lower() != email:
+                log(c, lid, '資料', '修改學員資料（電子郵件）')
+            log(c, lid, 'AI學習系統', msg)
+    admin.log_action('排課系統：學員頁開通 AI學習系統', f'學員 {lid}：{msg}')
+    return st.id, ''
+
+
 def ai_account(l):
-    """學員頁顯示：連結的 AI學習系統帳號、狀態、還沒開通的購課。"""
+    """學員頁的「AI學習系統」按鈕：連結的帳號、狀態標籤（label、tone）、滑鼠提示（tip）、還沒開通的購課。"""
     import accounts
     import exams as _exams
     if not l or not l['student_id']:
@@ -2151,8 +2188,28 @@ def ai_account(l):
     opened = {k for k, v in acc.items() if isinstance(v, dict) and v.get('on')}
     missing = sorted({accounts.COURSE_BY_KEY[p['course']]['name'] for p in purchases_of_learner(l['id'])
                       if p['exam'] not in opened and not p.get('moved')})
-    return dict(st=st, status=accounts.account_label(st), missing=missing, no_ai=not opened and is_moved(l),
-                has_pw=bool(st.password_hash))
+    status = accounts.account_label(st)
+    states = {_exams.entry_state(acc[k]) for k in opened}
+    if st.status != 'active':
+        label, tone = status, 'warn'
+    elif missing:
+        label, tone = '有購課未開通', 'warn'
+    elif not opened:
+        label, tone = '未開通', ''
+    elif 'open' in states:
+        label, tone = '已開通', 'ok'
+    else:
+        label, tone = ('尚未開始', '') if 'not_yet' in states else ('已到期', '')
+    tip = [f'帳號：{st.email or "未填電子郵件"}（{status}）']
+    if opened:
+        tip.append('開通科目：' + '、'.join(e['name'] for e in _exams.EXAMS if e['key'] in opened))
+    elif is_moved(l):
+        tip.append('AI學習系統未開通（舊系統搬過來）')
+    if missing:
+        tip.append('購課尚未開通：' + '、'.join(missing))
+    if not st.password_hash:
+        tip.append('學生尚未設定密碼')
+    return dict(st=st, status=status, missing=missing, label=label, tone=tone, tip='\n'.join(tip))
 
 # ---------------------------------------------------------------------------
 # 報到與扣堂
@@ -4965,6 +5022,12 @@ def learner_page(lid):
         if act != 'card_restore' and q1('SELECT 1 FROM cards WHERE id=? AND learner_id=? AND deleted_at IS NOT NULL', (request.form.get('card', type=int), lid)):
             flash('此方案已刪除，請先復原再操作', 'warn')      # 刪除前就開著的頁面
             return redirect(url_for('cls.learner_page', lid=lid) + '#plans')
+        if act == 'ai_open':
+            sid, err = open_ai_account(lid, request.form.get('email'))
+            if err:
+                flash(err, 'warn')
+                return redirect(url_for('cls.learner_page', lid=lid))
+            return redirect(url_for('admin.student_review', sid=sid, back='learner') + '#ai')
         with Tx() as c:
             if act == 'add_plan':
                 start, end = plan_dates_from_form(request.form)
@@ -5171,14 +5234,10 @@ def learner_page(lid):
                 flash(('已取消報到' + msg) if good else msg, 'ok' if good else 'warn')
             elif act == 'unlink':
                 c.execute('UPDATE learners SET student_id=NULL WHERE id=?', (lid,))
-            elif act == 'sync_ai':
-                synced.append(lid)
         for x in synced:      # Tx 結束後再處理（sync 自己會開 Tx）
             msg = sync_ai_application(x)
             if msg:
                 flash(msg, 'ok')
-            elif act == 'sync_ai':
-                flash('沒有需要送出的開通申請（學員須有電子郵件與有效方案）', 'warn')
         return redirect(url_for('cls.learner_page', lid=lid) + request.form.get('anchor', ''))
     cards = cards_of(lid, include_inactive=True)
     mine = enrolled(lid)
