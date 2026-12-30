@@ -2723,7 +2723,7 @@ def charge_hint(lid, subject_id, day, need, weekly=True):
 def makeups_of(lid, days=60):
     """最近改成雲端補課的紀錄（學生頁顯示錄影連結）。can_undo＝以前預先改好、還沒上課的，上課前仍可取消。"""
     now = datetime.now(TW).strftime('%Y-%m-%d %H:%M')
-    return [dict(a, can_undo=f"{a['day']} {a['c_start']}" > now) for a in q('SELECT a.*, c.name AS course_name, c.replay_url, c.start AS c_start, s.name AS subject_name FROM attendance a '
+    return [dict(a, can_undo=f"{a['day']} {a['c_start']}" > now, wd=WEEKDAYS[pdate(a['day']).weekday()]) for a in q('SELECT a.*, c.name AS course_name, c.replay_url, c.start AS c_start, s.name AS subject_name FROM attendance a '
              'JOIN courses c ON c.id=a.course_id LEFT JOIN subjects s ON s.id=a.subject_id '
              'WHERE a.learner_id=? AND a.mode=? AND a.cancelled_at IS NULL AND a.day>=? ORDER BY a.day DESC',
              (lid, MAKEUP_MODE, (today() - timedelta(days=days)).isoformat()))]

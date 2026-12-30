@@ -108,7 +108,8 @@
                 || (st.p && modes(c).indexOf(st.p) < 0) || (st.m && !on));
         });
         secs.forEach(function (g) {
-            var r = [].slice.call(g.querySelectorAll('.sp-row')), k = r.filter(function (c) { return !c.hidden; }).length, b = chips[+g.dataset.day];
+            var r = [].slice.call(g.querySelectorAll('.sp-row')), see = r.filter(function (c) { return !c.hidden; }), k = see.length, b = chips[+g.dataset.day];
+            see.forEach(function (c, i) { c.dataset.k = i % 5; });      // 卡片顏色依看得到的順序輪流
             g.classList.toggle('nil', !k);
             // 週曆：七天都排出來；搜尋、只看已選：列出所有有符合的日子；其他：只看選的那一天
             g.hidden = cal ? false : (!k || (!all && g.dataset.day !== st.d));

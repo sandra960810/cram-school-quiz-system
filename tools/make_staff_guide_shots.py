@@ -235,10 +235,10 @@ SHOTS = {
     'hangul': ('s', f'/hangul/{SID}', ['#mode', '#play', '#name'], {}),
     # 排課選課的學生端（說明在 templates/admin/class_guide.html）
     'cls_home': ('s', f'/dashboard/{SID}', ['.sa-next', '.wk-days', '.wk-cards', '.sa-zone', '.as-tabs'], {'h': 980, 'hide': '.stop-notice'}),
-    'cls_online': ('s', f'/classes/{SID}/online#online', ['.sa-next .cx-btn.dk', '.sa-zone', '#online .cx-btn'], {'h': 980, 'hide': '#week, .stop-notice', 'js': 'scrollTo(0, 0)'}),
+    'cls_online': ('s', f'/classes/{SID}/online', ['.sa-next .cx-btn.dk', '.sa-zone', '.sa-zone a[href="#online"]'], {'h': 980, 'hide': '#week, .stop-notice', 'js': 'scrollTo(0, 0)'}),
     'cls_info': ('s', f'/classes/{SID}/course/{mine[0]}', ['.sc-meet ~ .cx-btn', '.sc-next', '.cs-units'], {'h': 980, 'hide': '.stop-notice, .sc-tbl tr:nth-child(n+5)'}),
-    'cls_makeup': ('s', f'/classes/{SID}/onsite#makeup', ['#makeup .cx-btn.go'], {'h': 900, 'hide': '.sa-next, #week, .stop-notice', 'js': 'scrollTo(0, 0)'}),
-    'cls_campus': ('s', f'/classes/{SID}/onsite#campus', ['#campus h2 .cx-btn', '#campus .cx-chip.ok'], {'h': 1060, 'js': "document.querySelectorAll('#campus .cs-item').forEach((e, i) => i > 2 && !e.querySelector('.cx-chip.ok') && e.remove()); scrollTo(0, 0)", 'hide': '.sa-next, #week, .stop-notice'}),
+    'cls_makeup': ('s', f'/classes/{SID}/onsite#makeup', ['#makeup .cx-btn'], {'h': 900, 'hide': '.sa-next, #week, .stop-notice', 'js': 'scrollTo(0, 0)'}),
+    'cls_campus': ('s', f'/classes/{SID}/onsite#campus', ['#campus .pop-acts .cx-btn[data-pop="月課表"]', '#campus .pp-st'], {'h': 1060, 'js': "document.querySelectorAll('#campus li').forEach((e, i) => i > 3 && !e.querySelector('.pp-st') && e.remove()); document.querySelectorAll('#campus .pp').forEach(e => e.children.length || (e.previousElementSibling.remove(), e.remove())); scrollTo(0, 0)", 'hide': '.sa-next, #week, .stop-notice'}),
     'cls_stop': ('s', f'/dashboard/{SID}', ['.stop-notice'], {'click': ['.stop-notice summary']}),
     'cls_pick': ('s', f'/classes/{SID}/pick', ['#zone', '.sp-search', '#fbtn', '#wd', '.sp-row .sp-pick', '.sp-save .cx-btn'], {'hide': '.stop-notice'}),
     'cls_cloud': ('s', f'/classes/{SID}/cloud', ['#cl-q', '.cl-langs a'], {'hide': '.stop-notice'}),
@@ -267,14 +267,16 @@ OVERLAY = """(sels) => {
   });
   const R = 14, c = getComputedStyle(document.documentElement), ring = c.getPropertyValue('--cta').trim(), ink = c.getPropertyValue('--primary').trim();
   const d = document.createElement('div');
-  d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none';
+  d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;width:auto;height:auto;margin:0;padding:0;border:0;background:none;overflow:hidden';
   d.innerHTML = `<svg width="${vw}" height="${vh}" style="position:absolute;inset:0"><defs><mask id="gsm"><rect width="100%" height="100%" fill="#fff"/>${
     boxes.map(b => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${R}" fill="#000"/>`).join('')}</mask></defs>
     <rect width="100%" height="100%" fill="rgb(31,29,26)" fill-opacity=".38" mask="url(#gsm)"/>${
     boxes.map(b => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${R}" fill="none" stroke="${ring}" stroke-width="4"/>`).join('')}${
     boxes.map(b => { const cx = Math.min(vw - 17, Math.max(17, b.x - 4)), cy = Math.max(17, b.y - 3);
       return `<circle cx="${cx}" cy="${cy}" r="15" fill="${ink}" stroke="#fff" stroke-width="2.5"/><text x="${cx}" y="${cy + 6}" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#fff">${b.n}</text>`; }).join('')}</svg>`;
-  document.documentElement.appendChild(d);
+  d.popover = 'manual';                 // 放進最上層，才會蓋在小視窗（dialog）上面
+  document.body.appendChild(d);
+  d.showPopover();
   return miss;
 }"""
 
@@ -295,6 +297,11 @@ def main():
             who, url, sels, o = SHOTS[name]
             OPEN[0] = name.startswith('cls_') or name == 'staff_list'      # 學員審核開通在排課選課的選單裡
             phone = who != 'w'
+            if name == 'cls_leave':               # 只有時間制、不限堂數的方案能請假：暫時加一個
+                with classes.Tx() as cc:
+                    pid = next(q['id'] for q in cc.execute('SELECT id, name FROM plans WHERE active=1') if '雙語密集' in q['name'])
+                    before = {q['id'] for q in cc.execute('SELECT id FROM cards')}
+                    classes.give_plan(cc, lid, pid, T, by='示範')
             ctx = b.new_context(viewport={'width': 390 if phone else 1180, 'height': o.get('h', 780)}, device_scale_factor=2 if phone else 1.5,
                                 is_mobile=phone, has_touch=phone, reduced_motion='reduce', locale='zh-TW')
             c = {'s': client, 'w': staff}.get(who)
@@ -326,6 +333,10 @@ def main():
             bad += len(miss)
             print(('✗ ' if miss else '✓ ') + name, im.size, '找不到：' + '、'.join(miss) if miss else '')
             ctx.close()
+            if name == 'cls_leave':
+                with classes.Tx() as cc:
+                    for q in [q['id'] for q in cc.execute('SELECT id FROM cards').fetchall() if q['id'] not in before]:
+                        cc.execute('UPDATE cards SET active=0 WHERE id=?', (q,))
         b.close()
     sys.exit(bool(bad))
 
