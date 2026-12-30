@@ -3861,6 +3861,9 @@ def _month_ws(ws, branch, ym, sheet, note='', campus=None, sign=None, mixed=Fals
     maxn = max((len(sec['dates']) for sec in sheet), default=4)
     ncol = 6 + maxn
     widths = [13, 18, 9, 24, 14, 20] + [12] * maxn
+    if sign:      # 最多印兩張：課越多縮得越小，欄位跟著加寬、少換行，兩張才會印滿紙寬
+        k = min(1.7, max(1, sum(len(sec['rows']) for sec in sheet) / 38))
+        widths = [round(w * k, 1) for w in widths]
     for i, w in enumerate(widths):
         ws.column_dimensions[get_column_letter(i + 1)].width = w
     ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=ncol)
@@ -3906,7 +3909,8 @@ def _month_ws(ws, branch, ym, sheet, note='', campus=None, sign=None, mixed=Fals
                     t, fill = x['label'], 'EDEDEA' if x['kind'] == 'closed' else None
                 put(ws, r, 7 + i, t, fill=fill)
                 texts.append(t)
-            ws.row_dimensions[r].height = 16 * max(2, *(_text_lines(t, w) for t, w in zip(texts, widths))) + 4
+            lines = [_text_lines(t, w) for t, w in zip(texts, widths)]
+            ws.row_dimensions[r].height = 16 * max(1 if sign else 2, *lines[6 if sign else 0:]) + 4
             r += 1
             if sign:      # 簽名列：課程資料的格子上下合併，不用上課的日子灰底
                 for i in range(ncol):
@@ -3914,7 +3918,8 @@ def _month_ws(ws, branch, ym, sheet, note='', campus=None, sign=None, mixed=Fals
                     put(ws, r, i + 1, None, fill=None if i < 6 or (x and x['kind'] == 'class') else 'EDEDEA')
                 for i in range(6):
                     ws.merge_cells(start_row=r - 1, start_column=i + 1, end_row=r, end_column=i + 1)
-                ws.row_dimensions[r].height = 34
+                # 課程資料跨進度、簽名兩列，兩列合起來放得下就好，才壓得進兩張
+                ws.row_dimensions[r].height = max(24, 16 * max(lines[:6]) + 4 - ws.row_dimensions[r - 1].height)
                 r += 1
     foot = [f'本月公告：{note}'] if note else []
     if not sheet:
@@ -3928,9 +3933,9 @@ def _month_ws(ws, branch, ym, sheet, note='', campus=None, sign=None, mixed=Fals
         put(ws, r, 1, t, left=True)
         ws.row_dimensions[r].height = 16 * _text_lines(t, sum(widths)) + 6
     ws.freeze_panes = 'A3'
-    if sign:      # 簽名格要夠高，不縮成一張；每一頁都印標題與欄名
+    if sign:      # 最多印兩張（同列印版，2026-12-30 使用者要求「要壓到2張」）；每一頁都印標題與欄名
         ws.print_title_rows = '1:2'
-    _xlsx_page(ws, 'portrait', 0 if sign else 1)
+    _xlsx_page(ws, 'portrait', 2 if sign else 1)
 
 
 def week_xlsx(sheets):

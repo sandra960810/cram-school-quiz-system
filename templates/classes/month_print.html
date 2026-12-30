@@ -9,7 +9,7 @@
 {# 月課表列印：照館前紙本課表的版面（2026-12-21 使用者給紙本照片「參考這個」）：A4 直式一張，週一～週日由上往下，
    每門課一行，時間、教室、程度、課程、老師、教材各一欄，右邊是本月每個上課日的進度；剛好填滿一張 A4。
    sign：老師簽到表（2026-12-28 使用者要求），月課表的內容（含進度）都不動，每個上課日的進度下面加一格老師簽名；
-   停課、新班登記中、已結業的不用簽（灰底）。簽名格要夠大才能簽，所以不硬縮成一張，放不下就分成幾張 A4（下面的 script） #}
+   停課、新班登記中、已結業的不用簽（灰底）。老師簽到表、錄影簽名表最多兩張 A4，放不下就整個等比例縮小（下面的 script） #}
 <style>
     body { font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #111; margin: 20px; background: #fff; }
     .bar { margin-bottom: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
@@ -77,6 +77,7 @@
     {% if sign %}
     .a4 { height: auto; overflow: visible; }
     .pg { width: 733px; height: 1036px; overflow: hidden; margin-bottom: 24px; }
+    .pg .in { width: 733px; transform-origin: 0 0; }
     .pt tr.cr { height: 20px; }
     .pt tr.sr { height: 32px; }
     .pt tr.cr td.ms-c { border-bottom: 1px dotted #555; }
@@ -84,6 +85,11 @@
     .pt tr.cr td.ms-c.pad { --fill: #ededea; }
     .pt tr.sr td.no { background: linear-gradient(#ededea, #ededea) center / calc(100% - 3px) calc(100% - 3px) no-repeat; }
     .pt td.tm { font-size: 9.5px; padding: 2px 0; }
+    /* 課很多、縮得比較小時：版面放寬後欄位有空間，字放大，印出來才看得清楚 */
+    .tight .pt td { font-size: 13px; } .tight .pt td.nm { font-size: 15px; } .tight .pt td.tm { font-size: 13.5px; } .tight .pt td.rm { font-size: 13.5px; } .tight .pt td.rm .s { font-size: 12.5px; }
+    .tight .pt td.lv .ms-lv { font-size: 13px; } .tight .pt td.ms-c { padding: 0 1px; line-height: 1.05; } .tight .pt td.ms-c .nt { font-size: 14px; line-height: 1.05; } .tight .pt td.ms-c .st { font-size: 13px; line-height: 1.05; } .tight .pt td.ms-c .tag { font-size: 11px; line-height: 1.05; }
+    .tight .pt thead th { font-size: 12.5px; } .tight .pt tr.sr td { font-size: 9px; }
+    .low .pt tr.sr td { font-size: 0; }   /* 簽名格很矮時不印「簽名」小字（欄名已經寫了），整格留給人簽 */
     @media print { .a4 { margin: 0; } .pg { margin: 8mm 0 0 8mm; break-inside: avoid; } .pg + .pg { break-before: page; } }
     {% endif %}
     @media screen { .a4 + .a4 { margin-top: 28px; } }
@@ -206,53 +212,121 @@ var MonthPrint = {
 {% if sign %}
 <script>
 (function () {
-    /* 老師簽到表分頁：一頁放不下就接下一張 A4，每張都有標題、欄名與星期列（接續的標「續」），剩下的空間平均加高簽名列 */
-    var PAGE_H = 1010, page = document.querySelector('.a4'), src = page.querySelector('.sht'), table = src.querySelector('.pt');
+    /* 老師簽到表、錄影簽名表同一套分頁：最多兩張 A4（2026-12-30 使用者要求「格式要一樣 要壓到2張」），每張都有標題、欄名與星期列（接續的標「續」）。
+       原本大小就放得下兩張的照原本大小；放不下時整個版面放寬後等比例縮小，找放得下兩張的最大比例，剩下的空間平均加高簽名列 */
+    var PAGE_W = 733, PAGE_H = 1010, MAX_PAGES = 2, page = document.querySelector('.a4'), src = page.querySelector('.sht'), table = src.querySelector('.pt');
     if (!table) { src.className = 'pg'; return; }
-    /* 每一門課一樣高：進度列都用最高的那一格，下面的簽名列也同高（2026-12-30 使用者要求「行高統一」） */
-    MonthPrint.squeeze(table);
-    var crs = [].slice.call(table.querySelectorAll('tr.cr')), range = document.createRange();
-    var ph = Math.ceil(Math.max.apply(null, [20].concat([].map.call(table.querySelectorAll('td.ms-c'), function (td) { range.selectNodeContents(td); return range.getBoundingClientRect().height + 5; }))));
-    var all = Math.ceil(Math.max.apply(null, [ph + 32].concat(crs.map(function (r) { return r.offsetHeight + r.nextElementSibling.offsetHeight; }))));
-    crs.forEach(function (r) { r.style.height = ph + 'px'; r.nextElementSibling.style.height = (all - ph) + 'px'; });
-    var hd = src.querySelector('.hd'), foot = src.querySelector('.foot'), pages = [], cur;
-    function add() {
-        cur = document.createElement('div'); cur.className = 'pg';
-        var body = document.createElement('div'), t = table.cloneNode(false);
-        t.appendChild(table.querySelector('colgroup').cloneNode(true)); t.appendChild(table.querySelector('thead').cloneNode(true));
-        body.appendChild(hd.cloneNode(true)); body.appendChild(t); body.appendChild(foot.cloneNode(true));
-        cur.appendChild(body); page.appendChild(cur); pages.push(cur);
-        cur.t = t; cur.b = body;
-    }
-    function full() { return cur.b.offsetHeight > PAGE_H; }
-    add();
-    [].forEach.call(table.querySelectorAll('tbody'), function (sec) {
-        var wd = sec.querySelector('tr.wd'), tb = null;
-        function open(more) {
-            tb = document.createElement('tbody');
-            var w = wd.cloneNode(true);
-            if (more) w.querySelector('small').textContent += '（續）';
-            tb.appendChild(w); cur.t.appendChild(tb);
+    var hd = src.querySelector('.hd'), foot = src.querySelector('.foot'), secs = [].slice.call(table.querySelectorAll('tbody')), crs = [].slice.call(table.querySelectorAll('tr.cr')), range = document.createRange();
+    /* 簽名格的高度（紙上的 px）：原本大小 32px（約 8mm），縮小時跟著變矮；一半以下和字一起等比例縮，課再多也放得下 */
+    function signH(z) { return z < 0.5 ? 26 * z : Math.max(13, 32 - (1 - z) * 40); }
+    function high(td) { range.selectNodeContents(td); return range.getBoundingClientRect().height + (src.classList.contains('tight') ? 3 : 6); }
+    /* 內容比 h 高的格子把字縮小，最多縮到 min 倍；先全部量完再一起改，課多時才不會慢 */
+    function shrink(tds, sel, h, min) {
+        for (var k = 0; k < 4; k++) {
+            var todo = [];
+            tds.forEach(function (td) {
+                var now = high(td), old = +td.dataset.k || 1;
+                if (now <= h || old <= min) return;
+                [td].concat([].slice.call(td.querySelectorAll(sel))).forEach(function (x) { todo.push([x, parseFloat(getComputedStyle(x).fontSize) / old, Math.max(min, Math.min(old - 0.03, old * (h - 2) / (now - 2)))]); });
+            });
+            if (!todo.length) return;
+            todo.forEach(function (t) { t[0].style.fontSize = t[1] * t[2] + 'px'; if (t[0].tagName === 'TD') t[0].dataset.k = t[2]; });
         }
-        open(false);
-        [].forEach.call(sec.querySelectorAll('tr.cr'), function (r, i) {
-            var c = r.cloneNode(true), g = r.nextElementSibling.cloneNode(true);   /* 進度列＋下面的簽名列，不拆到兩頁 */
-            function put() { tb.appendChild(c); tb.appendChild(g); }
-            put();
-            if (!full() || !cur.t.querySelectorAll('tr.cr')[1]) return;
-            tb.removeChild(c); tb.removeChild(g);
-            if (!tb.querySelector('tr.cr')) tb.parentNode.removeChild(tb);   /* 星期列不單獨留在頁尾 */
-            add(); open(i > 0); put();
+    }
+    /* 以比例 z 排版，量出每門課一樣高的列高：進度列都用最高的那一格，下面的簽名列也同高（2026-12-30 使用者要求「行高統一」）。
+       tight（紙上的 px）：課很多時進度列最多這麼高，兩行的進度把字縮小；其他欄位的字放大，縮小後才看得清楚 */
+    function measure(z, tight) {
+        src.className = 'sht' + (tight ? ' tight' : '');
+        src.style.width = (PAGE_W / z) + 'px'; src.style.setProperty('--z', z);
+        crs.forEach(function (r) { r.style.height = r.nextElementSibling.style.height = ''; });
+        [].forEach.call(table.querySelectorAll('tr.cr [style*=font-size], tr.cr td[data-k]'), function (x) { x.style.fontSize = ''; delete x.dataset.k; });
+        MonthPrint.squeeze(table);
+        var cells = [].slice.call(table.querySelectorAll('td.ms-c')), spans = [].slice.call(table.querySelectorAll('td[rowspan]'));
+        if (tight) shrink(cells, '.nt, .st, .tag', tight / z, 0.6);
+        var ph = Math.ceil(Math.max.apply(null, [20].concat(cells.map(high)))), all = ph + signH(z) / z;
+        if (tight) shrink(spans, '.s, .ms-lv', all, 0.7);
+        /* 時間、教室、課名這些跨兩列的格子，內容比兩列加起來還高時以它為準 */
+        all = Math.ceil(Math.max.apply(null, [all].concat(spans.map(high))));
+        return { z: z, ph: ph, all: all, tight: tight };
+    }
+    /* 用量到的高度先算要幾張，不用每個比例都實際排一次 */
+    function count(m) {
+        var room = PAGE_H / m.z, top = src.offsetHeight - secs.reduce(function (t, x) { return t + x.offsetHeight; }, 0), used = top, n = 1;
+        secs.forEach(function (sec) {
+            var w = sec.querySelector('tr.wd').offsetHeight, k = sec.querySelectorAll('tr.cr').length;
+            for (var i = 0; i < k; i++) {
+                var need = m.all + (i ? 0 : w);
+                if (used + need > room) { n++; used = top + w + m.all; } else used += need;
+            }
         });
-    });
+        return n;
+    }
+    function build(m) {
+        var pages = [], cur;
+        function add() {
+            cur = document.createElement('div'); cur.className = 'pg';
+            var body = document.createElement('div'), t = table.cloneNode(false);
+            body.className = 'in' + (m.tight ? ' tight' : '') + ((m.all - m.ph) * m.z < 18 ? ' low' : ''); body.style.width = (PAGE_W / m.z) + 'px'; body.style.setProperty('--z', m.z);
+            if (m.z < 1) body.style.transform = 'scale(' + m.z + ')';
+            t.appendChild(table.querySelector('colgroup').cloneNode(true)); t.appendChild(table.querySelector('thead').cloneNode(true));
+            body.appendChild(hd.cloneNode(true)); body.appendChild(t); body.appendChild(foot.cloneNode(true));
+            cur.appendChild(body); page.appendChild(cur); pages.push(cur);
+            cur.t = t; cur.b = body;
+        }
+        function full() { return cur.b.offsetHeight * m.z > PAGE_H; }
+        crs.forEach(function (r) { r.style.height = m.ph + 'px'; r.nextElementSibling.style.height = (m.all - m.ph) + 'px'; });
+        add();
+        secs.forEach(function (sec) {
+            var wd = sec.querySelector('tr.wd'), tb = null;
+            function open(more) {
+                tb = document.createElement('tbody');
+                var w = wd.cloneNode(true);
+                if (more) w.querySelector('small').textContent += '（續）';
+                tb.appendChild(w); cur.t.appendChild(tb);
+            }
+            open(false);
+            [].forEach.call(sec.querySelectorAll('tr.cr'), function (r, i) {
+                var c = r.cloneNode(true), g = r.nextElementSibling.cloneNode(true);   /* 進度列＋下面的簽名列，不拆到兩頁 */
+                function put() { tb.appendChild(c); tb.appendChild(g); }
+                put();
+                if (!full() || !cur.t.querySelectorAll('tr.cr')[1]) return;
+                tb.removeChild(c); tb.removeChild(g);
+                if (!tb.querySelector('tr.cr')) tb.parentNode.removeChild(tb);   /* 星期列不單獨留在頁尾 */
+                add(); open(i > 0); put();
+            });
+        });
+        return pages;
+    }
+    /* 比例由大到小：縮到六成多還放不下，才把兩行的進度也縮小（紙上 15px）。越後面一定越省高度，用二分法找第一個放得下的 */
+    var tries = [], pages, m, z, i, lo = 0, hi;
+    for (i = 100; i >= 30; i -= 2) tries.push([i / 100, i < 66 ? Math.min(15, i * 0.3) : 0]);
+    hi = tries.length - 1;
+    while (lo < hi) {
+        i = m ? Math.floor((lo + hi) / 2) : 0;      /* 先試原本大小，課不多的校區一次就好 */
+        m = measure(tries[i][0], tries[i][1]);
+        if (count(m) > MAX_PAGES) lo = i + 1; else hi = i;
+    }
+    for (i = lo; ; i++) {
+        z = tries[i][0]; m = measure(z, tries[i][1]);
+        /* 還有空間時，兩行的進度不要縮那麼多 */
+        if (z >= 0.5 && m.tight) [18, 22, 26].some(function (t) { var x = measure(z, t); if (count(x) > MAX_PAGES) return true; m = x; });
+        if (m.tight) measure(z, m.tight);
+        /* 剩下的空間平均加高簽名列：每一門課都加一樣多，簽名格最高 44px */
+        for (var top = m.ph + Math.floor(44 / z), low = m.all, mid, n = count(m); low < top;) {
+            mid = Math.ceil((low + top) / 2); m.all = mid;
+            if (count(m) > n) top = mid - 1; else low = mid;
+            m.all = low;
+        }
+        pages = build(m);
+        if (pages.length <= MAX_PAGES || i === tries.length - 1) break;
+        pages.forEach(function (p) { page.removeChild(p); });
+    }
     page.removeChild(src);
     pages.forEach(function (p, n) {
         if (pages.length > 1) p.querySelector('.hd .r').textContent += '　第 ' + (n + 1) + '／' + pages.length + ' 頁';
     });
-    /* 每一張加高一樣多，各張的行高才相同 */
-    var extra = Math.min.apply(null, [12].concat(pages.map(function (p) { return Math.floor((PAGE_H - p.b.offsetHeight) / p.querySelectorAll('tr.sr').length); })));
-    if (extra > 0) [].forEach.call(page.querySelectorAll('tr.sr'), function (r) { r.style.height = (all - ph + extra) + 'px'; });
     MonthPrint.lock(page);
+    page.dataset.z = z; page.dataset.tight = m.tight;
     window.addEventListener('load', function () { MonthPrint.ready(pages{% if not request.args.get('pdf') %}, function () { setTimeout(function () { window.print(); }, 300); }{% endif %}); });
 })();
 </script>

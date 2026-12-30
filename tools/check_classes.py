@@ -2287,7 +2287,12 @@ check(_info(amy, 'rec', '0').status_code == 200 and classes.course(c_conv)['rec'
 _info(kate, 'rec', '1', tok='tok-kate')
 check(classes.course(c_conv)['rec'] == 0, '教師不能改錄影設定')
 _info(amy, 'rec', '1')
-check('錄影簽名' in _txt(_xl(amy.get(f'/admin/classes/month/export?branch=線上&month={_ym}&sign=rec'))), '錄影簽名表 Excel')
+_wb = _xl(amy.get(f'/admin/classes/month/export?branch=線上&month={_ym}&sign=rec'))
+check('錄影簽名' in _txt(_wb), '錄影簽名表 Excel')
+# 2026-12-30 使用者要求「格式要一樣 要壓到2張」：兩種簽名表同一套版面，列印、PDF、Excel 都最多兩張
+_strip = lambda t: t.split('<style>')[1].split('</style>')[0]
+check(_strip(_ru('線上')) == _strip(body(amy.get(f'/admin/classes/month?branch=線上&month={_ym}&print=1&sign=1'))) and 'MAX_PAGES = 2' in _ru('線上'), '錄影簽名表和老師簽到表同一套版面、最多兩張')
+check(all(ws_.page_setup.fitToHeight == 2 for k_ in ('1', 'rec') for ws_ in _xl(amy.get(f'/admin/classes/month/export?branch=線上&month={_ym}&sign={k_}')).worksheets), '兩種簽名表 Excel 最多印兩張')
 _co = classes.course(c_conv)
 with app.test_request_context('/', method='POST', data={'name': 'x'}):
     check(classes._course_form(dict(_co, rec=0))[0]['rec'] == 0 and classes._course_form()[0]['rec'] == 1, '更新前開著的編輯頁儲存時，錄影設定不變')
