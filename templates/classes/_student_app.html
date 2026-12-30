@@ -95,7 +95,13 @@
         if (none) none.hidden = n > 0;
         all.hidden = !b; h.textContent = b ? b.dataset.t : '我的課程';
     }
-    days.forEach(function (b) { b.addEventListener('click', function () { pick(b.getAttribute('aria-pressed') === 'true' ? null : b); }); });
+    days.forEach(function (b) { b.addEventListener('click', function () {
+        pick(b.getAttribute('aria-pressed') === 'true' ? null : b);
+        // 課程卡在圓形圖示下面：選了日期而卡片還在畫面下方時，往下捲到看得到（日期列留在畫面上）
+        var c = cards.filter(function (x) { return !x.hidden; })[0] || none, over = c ? c.getBoundingClientRect().bottom + 96 - innerHeight : 0,
+            room = document.querySelector('.wk-days').getBoundingClientRect().top - 76;
+        if (b.getAttribute('aria-pressed') === 'true' && over > 0 && room > 0) scrollBy({top: Math.min(over, room), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    }); });
     all.addEventListener('click', function () { pick(null); });
 })();
 </script>
