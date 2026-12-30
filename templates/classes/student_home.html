@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
+{% set home = page == 'courses' and zone == 'onsite' and l %}{# 主頁＝實課（2026-12-30 使用者要求） #}
 {% import 'classes/_m.html' as m with context %}
 {% import 'classes/_student_app.html' as sa with context %}
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{{ '個人資料' if page == 'profile' else zone_name }}｜AI學習系統</title>
+    <title>{{ '個人資料' if page == 'profile' else '主頁' if home else zone_name }}｜AI學習系統</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
@@ -23,16 +24,16 @@
 <body>
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
-    {% set notice_after_bar = true %}{% include '_app_nav.html' %}
-    {{ sa.appbar('個人資料' if page == 'profile' else zone_name, '' if page == 'profile' and l else student.display_name ~ ('・' ~ l.student_no if l and l.student_no else '') ~ ('・' ~ l.branch if l and l.branch else '')) }}
-    {% include '_stop_notice.html' %}
+    {% include '_app_nav.html' %}
+    {% if home %}<div class="sa-hello"><h1>歡迎回來，{{ student.display_name }}</h1>{% if l.student_no or l.branch %}<small>{{ [l.student_no, l.branch]|select|join('・') }}</small>{% endif %}</div>
+    {% else %}{{ sa.appbar('個人資料' if page == 'profile' else zone_name, '' if page == 'profile' and l else student.display_name ~ ('・' ~ l.student_no if l and l.student_no else '') ~ ('・' ~ l.branch if l and l.branch else '')) }}{% endif %}
     {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ msg }}</div>{% endfor %}{% endwith %}
     {% if not l %}
     <div class="cx-empty">{{ icon('calendar') }}<br>尚未找到您的上課資料。<br>櫃台建立您的學員資料（使用與本系統相同的電子郵件 {{ student.email or '' }}）後，此處會顯示您的方案、剩餘堂數與課表，也可以自己選課與改看雲端補課。<br>如有疑問請洽櫃台。</div>
     {% elif page == 'profile' %}
     {{ sa.me_head(l, [('有效方案', cards|selectattr('state', 'in', ['on', 'makeup', 'soon'])|list|length), ('每週課程', mine|map(attribute='id')|list|unique|list|length), ('上課次數', attended_n)]) }}
     {{ sa.tiles([('plans', '方案', 'layers'), ('hist', '扣課紀錄', 'list')] + ([('leave', '請假', 'clipboard')] if can_leave or leaves else []) + ([('agreements', '協議書', 'file')] if agr_visible() else [])) }}
-    {{ sa.wallet(cards, detail=True) }}
+    {{ sa.wallet(cards) }}
     {# 預設收合，標題寫筆數（2026-12-29 使用者要求「上課紀錄都收起來不要展開」） #}
     {% set hs = hist|rejectattr('cancelled_at')|list %}
     <details class="cx-card cx-fold sa-pane" id="hist">
@@ -83,6 +84,10 @@
         {% if me_in and me_in.id == student.id %}<form method="post" action="{{ url_for('accounts.logout') }}"><button><i>{{ icon('user') }}</i>登出</button></form>{% endif %}
     </nav>
     {% else %}
+    {# 綁定 LINE：還沒綁定的學生在主頁看得到，綁定後自動消失（2026-12-28 使用者要求）；工作人員預覽時不能按 #}
+    {% if home and line_needs_bind is defined and line_needs_bind(student) %}{% set lme = login_student() %}{% set lmine = lme and lme.id == student.id %}
+    <{{ 'a' if lmine else 'div' }} class="sa-line line-row"{% if lmine %} href="{{ url_for('line.connect') }}"{% endif %}>{{ icon('speech') }}<span><b>綁定 LINE</b><small>尚未綁定，綁定後可在 LINE 接收補習班通知</small></span>{{ icon('chevron') }}</{{ 'a' if lmine else 'div' }}>
+    {% endif %}
     {# 下一堂課放最上面（2026-12-23 使用者選「整理清楚版」）；由 classes.next_class 算，本週上完也會列下週的 #}
     {% if nx %}
     <div class="sa-next {{ 'today' if nx.day == today }}">
@@ -93,7 +98,9 @@
         {% if (nx.mode == '線上' and nx.live_url) or can_mk %}<div class="acts">
             {% if nx.mode == '線上' and nx.live_url %}<a class="cx-btn go" href="{{ nx.live_url }}" target="_blank" rel="noopener">進入教室</a>{% endif %}
             {% if can_mk %}<a class="cx-btn" href="#makeup" data-go="makeup">無法出席</a>{% endif %}</div>{% endif %}
+        {% include '_stop_notice.html' %}
     </div>
+    {% elif cls_stop_notices(student) %}<div class="sa-next">{% include '_stop_notice.html' %}</div>
     {% endif %}
     {# 選課與月課表原本是最上面的分頁，分成四大區後放在實課、線上課裡面（2026-12-29） #}
     <nav class="sa-zone" aria-label="{{ zone_name }}功能">
@@ -102,7 +109,6 @@
         <a href="#makeup" data-go="makeup">{{ icon('refresh') }}<b>雲端補課</b></a>
         {% if can_leave or leaves %}<a href="{{ url_for('cls.my_profile', student_id=student.id) }}#leave">{{ icon('clipboard') }}<b>請假</b></a>{% endif %}
     </nav>
-    {{ sa.wallet(cards) }}
     {# 線上教室（2026-12-15 使用者要求「學生選該課程後需要自動給該課程的線上連結或 Zoom 會議代碼」）：選了線上上課的課程，儲存選課後自動列出上課連結與會議號碼 #}
     {% set ons = namespace(ids=[], rows=[]) %}
     {% for co in mine|selectattr('mode', 'equalto', '線上')|sort(attribute='start')|sort(attribute='weekday') %}{% if co.id not in ons.ids %}{% set ons.ids = ons.ids + [co.id] %}{% set ons.rows = ons.rows + [co] %}{% endif %}{% endfor %}
@@ -129,7 +135,7 @@
                     <span class="sc-chev" aria-hidden="true">›</span>
                 </div>
             </li>{% endfor %}</ul>
-        {% else %}<div class="cx-empty">{{ '這一週沒有' ~ zone_name if mine else '尚未選' ~ zone_name }}。{% if not mine %}{% if other_n %}<br>您選的 {{ other_n }} 門課在「{{ '實課' if zone == 'online' else '線上課' }}」。{% endif %}<br><a class="cx-btn go" href="{{ url_for('cls.pick_courses', student_id=student.id, zone=zone) }}" style="margin-top:10px">去選課</a>{% endif %}</div>{% endif %}
+        {% else %}<div class="cx-empty">{{ '這一週沒有' ~ zone_name if mine else '尚未選' ~ zone_name }}。{% if not mine %}{% if other_n %}<br>您選的 {{ other_n }} 門課在「{{ '主頁' if zone == 'online' else '線上課' }}」。{% endif %}<br><a class="cx-btn go" href="{{ url_for('cls.pick_courses', student_id=student.id, zone=zone) }}" style="margin-top:10px">去選課</a>{% endif %}</div>{% endif %}
     </section>
     {% if branch and zone == 'onsite' %}
     {# 校區課表（2026-12-16 使用者要求「學生也要可以看課表，哪個校區就只能看哪個校區的」）：只列學員所屬校區有實體上課的課程 #}

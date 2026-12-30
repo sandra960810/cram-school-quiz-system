@@ -29,11 +29,16 @@ _WEAK = s('.ai-cta', 'AI 弱點練習', 'AI 依您的作答紀錄找出常錯的
 
 GUIDES = {
     'home': [
-        s('', '歡迎使用 AI學習系統', '第一次使用，用幾個步驟帶您認識主頁。之後第一次打開每個功能時，也會有簡短說明。'),
+        s('', '歡迎使用 AI學習系統', '第一次使用，用幾個步驟帶您認識這一頁。之後第一次打開每個功能時，也會有簡短說明。'),
         s('a.exam-card', '從這裡選科目', '點選科目，即可進入該科的單字庫、背單字神器與模擬考。卡片上會顯示已熟的單字數。'),
         s('.report-box', 'AI學習報告', '練習一段時間後點選這裡，查看需要加強的題型與兩週學習計畫，也可列印給家長。'),
         s('.as-tabs, .app-tabs, .as-dtabs', '切換功能', '每個分頁對應一個主要功能，點選即可切換。'),
         s('.gd-help', '隨時再看一次', '忘記如何操作時，點選「使用引導」，即可重看目前頁面的說明。每個功能頁都有。'),
+    ],
+    'class_home': [
+        s('.sa-next', '下一堂課', '主頁最上面顯示下一堂課的時間與地點。無法出席時，可在這裡改成雲端補課。'),
+        s('.sa-zone', '選課與補課', '選課、月課表、雲端補課都從這裡進入。'),
+        s('.as-tabs, .app-tabs, .as-dtabs', '切換功能', '背單字、模擬考請點選「AI學習系統」；方案與剩餘堂數在「個人資料」。'),
     ],
     'menu': [
         s('.menu-grid .menu-card', '從第一張卡片開始', '卡片依建議的練習順序排列，從第一張開始，由前往後練習即可。'),
@@ -154,7 +159,7 @@ GUIDES = {
 }
 
 PAGES = {
-    'dashboard': 'home', 'exam_dashboard': 'menu',
+    'dashboard': 'home', 'ai_home': 'home', 'cls.my_onsite': 'class_home', 'exam_dashboard': 'menu',
     'learn_home': 'learn', 'learn_theme': 'theme', 'learn_favorites': 'favorites',
     'learn_study': 'swipe', 'learn_word': 'swipe', 'learn_favorites_study': 'swipe', 'word_roots.family_study': 'swipe',
     'word_roots.roots_home': 'roots',
@@ -173,6 +178,10 @@ def page_key(html):
     ep = request.endpoint or ''
     if ep in ('toeic_mock.home', 'toefl_mock.home') and (request.view_args or {}).get('sel') is not None:
         return None   # 選回數那一層：版面單純，不另外引導
+    if ep == 'dashboard' and 'class="exam-grid' not in html:      # 主頁是實課的學生
+        return 'class_home'
+    if ep == 'cls.my_onsite' and 'class="sa-hello"' not in html:
+        return None
     return PAGES.get(ep) or ('explain' if 'class="ai-slot"' in html else None)
 
 

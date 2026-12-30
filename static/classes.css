@@ -605,6 +605,30 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-seg a.on { background: #fff; color: var(--ink); box-shadow: var(--edge); }
 .sa-seg .n { background: var(--cta); color: var(--ink); border-radius: 999px; font-size: 11.5px; padding: 0 7px; line-height: 18px; }
 .sa .sa-pane[hidden] { display: none; }
+/* 停課公告：接在下一堂課下面的一行 */
+.stop-notice { margin: 14px 0 -4px; border-top: 1px solid var(--line); }
+.sa-next > .stop-notice:first-child { margin: -8px 0; border-top: 0; }
+.stop-notice summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; cursor: pointer; list-style: none; font-size: 15px; line-height: 1.5; }
+.stop-notice summary::-webkit-details-marker { display: none; }
+.stop-notice summary > b { flex: none; align-self: flex-start; padding: 8px 0; color: var(--bad-ink); }
+.sa-next .stop-notice .sn-t { flex: 1; min-width: 0; padding: 8px 0; font-size: 15px; }
+.sa-next .stop-notice .sn-t span { display: block; font-size: 15px; }
+.sa-next .stop-notice .sn-go { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
+.stop-notice .sn-go svg { transition: transform .15s; }
+.stop-notice[open] .sn-go svg { transform: rotate(90deg); }
+.stop-notice ul { list-style: none; margin: 0; padding: 0; }
+.stop-notice li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.stop-notice li b a { color: inherit; }
+.sa-next .stop-notice small, .stop-notice p { font-size: 14px; color: var(--muted); }
+.stop-notice p { margin: 0; padding: 8px 0; border-top: 1px solid var(--line); }
+/* 主頁（實課）最上面的歡迎與綁定 LINE */
+.sa-hello { margin: 4px 4px 16px; }
+.sa-hello h1 { margin: 0; font-size: 24px; line-height: 1.35; overflow-wrap: anywhere; }
+.sa-hello small { font-size: 14px; color: var(--muted); }
+.sa-line { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 16px; padding: 12px 18px; margin-bottom: 14px; color: var(--ink); text-decoration: none; }
+.sa-line svg { flex: none; width: 22px; height: 22px; }
+.sa-line span { flex: 1; min-width: 0; }
+.sa-line small { display: block; font-size: 14px; color: var(--muted); }
 /* 個人資料：頭像與姓名、三個數字、圖示方塊（2026-12-30 使用者給參考圖） */
 .me-top { display: flex; align-items: center; gap: 14px; margin: 4px 4px 16px; }
 .me-av { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-100); color: var(--ink); }

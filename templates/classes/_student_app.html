@@ -15,9 +15,9 @@
    不再把所有方案加總成一個總數，每個有效方案各一列，顯示該方案自己的剩餘／總堂數（多語言方案再分語言）、缺課、贈課與到期日。
    數字和後台學員頁同一套算法（cards_of）。 #}
 {# 方案與堂數表（2026-12-23 使用者說原本一方案一列只有剩餘數字「有點簡陋、不嚴謹」）：總堂數、已使用、剩餘對齊成表格，附期限、狀態與剩餘比例。
-   detail=True 是「個人資料」的方案分段（列出已到期、尚未開始的方案與各科已上堂數） #}
-{% macro wallet(cards, detail=False) -%}
-{% set on = cards|list if detail else cards|selectattr('state', 'in', ['on', 'makeup', 'soon'])|list %}
+   只放在「個人資料」（2026-12-30 使用者要求「方案與堂數在個人檔案就好」），含已到期、尚未開始的方案與各科已上堂數；不要放回實課、線上課、選課頁 #}
+{% macro wallet(cards) -%}
+{% set on = cards|list %}
 {% set names = {'makeup': '補課期間', 'expired': '已到期', 'soon': '尚未開始', 'off': '已停用'} %}
 {% macro line(name, total, used, left) %}
         <div class="pt-r{% if left is number %}{{ ' zero' if left <= 0 else (' low' if left <= 3 and used) }}{% endif %}" role="row">
@@ -25,8 +25,8 @@
             {% if left is number and total %}<i class="pt-bar" aria-hidden="true"><u style="width:{{ (left * 100 / total)|round(1) }}%"></u></i>{% endif %}
         </div>
 {% endmacro %}
-<section class="sa-plans{{ ' sa-pane' if detail }}"{% if detail %} id="plans"{% endif %} aria-label="方案與堂數">
-    <div class="pt-h"><h2>方案與堂數</h2><span>{% if on %}{{ '共' if detail else '有效方案' }} {{ on|length }} 項{% endif %}</span>{% if not detail %}<a href="{{ url_for('cls.my_profile', student_id=student.id) }}#plans">方案明細 ›</a>{% endif %}</div>
+<section class="sa-plans sa-pane" id="plans" aria-label="方案與堂數">
+    <div class="pt-h"><h2>方案與堂數</h2><span>{% if on %}共 {{ on|length }} 項{% endif %}</span></div>
     {% if on %}<div role="table" aria-label="各方案堂數">
     <div class="pt-r pt-cols" role="row"><span class="k" role="columnheader">堂數類別</span><span role="columnheader">總堂數</span><span role="columnheader">已使用</span><span role="columnheader">剩餘</span></div>
     {% for c in on %}
@@ -37,9 +37,8 @@
         {% if c.has_pool %}{% for g in c.groups %}{{ line(g.grp, g.total, g.used, [g.left, 0]|max) }}{% endfor %}{% endif %}
         {% if c.unlimited_names %}{{ line('全部科目', '時間制', c.free_used, '不限') if c.timed else line('其他科目' if c.has_pool else '全部科目', '不限', c.free_used, '不限') }}{% endif %}
         {% if c.gift_cloud_left %}{{ line('贈送雲端課', c.gift_cloud, c.gift_cloud_used, c.gift_cloud_left) }}{% endif %}
-        {% if detail %}<p class="pt-x">科目：{% for s in c.subjects %}{{ s.name }}{% if s.used %}（已上 {{ s.used }} 堂）{% endif %}{{ '、' if not loop.last }}{% endfor %}{% for s in c.lent %}、{{ s.name }}（方案外科目，已上 {{ s.used }} 堂）{% endfor %}</p>
+        <p class="pt-x">科目：{% for s in c.subjects %}{{ s.name }}{% if s.used %}（已上 {{ s.used }} 堂）{% endif %}{{ '、' if not loop.last }}{% endfor %}{% for s in c.lent %}、{{ s.name }}（方案外科目，已上 {{ s.used }} 堂）{% endfor %}</p>
         {% if c.makeup_until and not c.hide_makeup and c.makeup_until != c.end_date and c.state in ('on', 'soon') %}<p class="pt-x">到期後可補課至 {{ c.makeup_until|replace('-', '/') }}</p>{% endif %}
-        {% elif c.unlimited_names and not c.timed %}<p class="pt-x">不限堂數科目：{{ c.unlimited_names|join('、') }}</p>{% endif %}
         {% if c.leave_always and c.state == 'on' %}<p class="pt-x">{{ '本方案依期間計算，不計堂數。' if c.timed }}無法上課請<a href="{{ url_for('cls.my_profile', student_id=student.id) }}#leave">申請請假</a>（一次 {{ c.leave_min }}～{{ c.leave_cap }} 天），核准後結束日延後請假天數</p>{% endif %}
         {% if c.week_max and c.state in ('on', 'makeup') %}<p class="pt-x">每週最多上 {{ c.week_max }} 堂，本週已上 {{ c.week_used }} 堂</p>{% endif %}
         {% if c.stop_left is not none and c.state == 'on' %}<p class="pt-x">停課補課：{{ c.stop_from|replace('-', '/') }} 之後至結束日可上 {{ c.stop_n }} 堂，剩餘 {{ [c.stop_left, 0]|max }} 堂</p>{% endif %}
