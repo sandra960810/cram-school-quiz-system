@@ -54,7 +54,7 @@ _fails = {}   # 'ip:…'、'ipuser:…'、'user:…' → [連續失敗次數, �
 #                       created_at, created_by, last_login}}}
 # - 管理者（admin）：審核開通學生、看諮詢名單，另外可以新增、停用工作人員帳號、幫他們重設密碼
 # - 工作人員（staff）：審核開通學生、看諮詢名單
-# - 唯讀人員（viewer）：只能瀏覽學生資料，不能開通、改權限、修改或刪除任何東西，也看不到諮詢名單
+# - 唯讀人員（viewer）：只能瀏覽學生資料與登記學員出席，不能開通、改權限、修改或刪除任何東西，也看不到諮詢名單
 #   （2026-12 使用者要求）。擋在伺服器端：login_required 一律拒絕 POST，accounts.guard 擋預覽學生畫面時的寫入
 # - 舊版只有一組共用密碼：第一次載入時自動變成帳號 admin（管理者），密碼不變
 # - 每個帳號有自己的 version：停用、重設密碼、改密碼時換掉，該帳號在其他裝置的登入就失效
@@ -285,6 +285,9 @@ def staff_can_write():
 READONLY_MESSAGE = '唯讀帳號僅可瀏覽，無法修改資料'
 # 唯讀人員也能送出的表單：改自己的密碼、登出
 READONLY_POST_OK = ('admin.change_password', 'admin.logout')
+# 唯讀人員可以登記學員出席（2026-12-30 使用者要求「唯讀人員可以KEY出席」）：只開放點名頁的這幾個動作，停課等其他動作照舊擋下；
+# 取消與更正只限本人登記的（classes.roll_call 檢查）
+READONLY_POST_ACTIONS = {'cls.roll_call': ('checkin', 'absent', 'walkin', 'cancel', 'legacy', 'legacy_cancel')}
 
 
 def staff_name():
@@ -305,7 +308,8 @@ def login_required(view):
             flash('首次登入（或密碼已重設），請先改為自訂密碼。', 'warn')
             return redirect(url_for('admin.change_password'))
         if (u.get('role') == 'viewer' and request.method not in ('GET', 'HEAD')
-                and request.endpoint not in READONLY_POST_OK):
+                and request.endpoint not in READONLY_POST_OK
+                and request.form.get('action') not in READONLY_POST_ACTIONS.get(request.endpoint, ())):
             abort(403, description=READONLY_MESSAGE)
         ep = request.endpoint or ''
         # 教師不用打卡（2026-12-15 使用者要求）：打卡區也不開放，只能上傳講義
@@ -648,7 +652,7 @@ APPLY_ROLES = {'staff': '工作人員', 'teacher': '教師'}
 # 開通審核頁每種身分的一句說明
 ROLE_DESC = {'staff': '打卡區、排課選課（點名、學員、課表）、學員審核開通',
              'teacher': '僅打卡區與上傳課程講義',
-             'viewer': '打卡區；僅可瀏覽學生資料，無法開通或修改',
+             'viewer': '打卡區；可瀏覽學生資料、登記學員出席，無法開通或修改',
              'admin': '全部功能，含核准學生開通與管理人員帳號'}
 _register_hits = {}   # 來源 IP → [這一小時的申請時間]
 
