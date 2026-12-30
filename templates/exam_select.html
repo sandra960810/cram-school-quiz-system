@@ -70,11 +70,12 @@
 <div class="wrap{% if cards | selectattr('allowed') | list %} tile-page{% endif %}">
     {% include '_brand.html' %}
     {# 歡迎區塊放最上面、在分頁列之前（2026-12-23 使用者要求「感覺要放最上面」） #}
-    <div class="welcome-banner">
-        {% if request.endpoint == 'dashboard' %}<h1>歡迎回來，{{ student.display_name }}</h1>
-        <p>請選擇科目開始練習</p>{% else %}<h1>AI學習系統</h1>{% endif %}
+    {% set mine = cards | selectattr('allowed') | list %}
+    <div class="welcome-banner lh"><div class="in">
+        <h1>{% if request.endpoint == 'dashboard' %}歡迎回來，{{ student.display_name }}{% else %}AI學習系統{% endif %}</h1>
+        {% if mine %}<div class="big">{{ mine|length }} 個科目</div><p>單字已熟 {{ '{:,}'.format(mine|sum(attribute='unlocked')) }} 字</p>{% endif %}
         {% if request.args.get('locked') %}<p class="locked-msg">{{ icon('lock') }} {{ request.args.get('locked') }}的此項功能尚未開通，請洽櫃台。</p>{% endif %}
-    </div>
+    </div>{% include '_art.html' %}</div>
     <!--desk-tabs-->
     {% include '_app_nav.html' %}
     {# 「我的課程」卡片 2026-12-23 使用者要求拿掉：上方（手機在下方）分頁列已有「課程」，不要加回來 #}
@@ -84,7 +85,7 @@
     <{{ 'a' if lmine else 'div' }} class="report-box rb-row line-row"{% if lmine %} href="{{ url_for('line.connect') }}" data-sound="tap"{% endif %}>
         <span class="exam-icon">{{ icon('speech') }}</span><span class="rb-t"><b>綁定 LINE</b><small>尚未綁定，綁定後可在 LINE 接收補習班通知</small></span><span class="go-chev">{{ icon('chevron') }}</span></{{ 'a' if lmine else 'div' }}>
     {% endif %}
-    <div class="exam-grid tile-set ui-stagger">
+    <div class="exam-grid tile-set tk ui-stagger">
         {% for c in cards if c.allowed %}
         <a href="{{ url_for('exam_dashboard', student_id=student.id, exam_key=c.key) }}" class="exam-card exam-tone-{{ c.key }}">
             {# 韓檢、日檢原本是同一個圖示，排成方塊分不出來，改用該語言的字 #}
@@ -92,7 +93,7 @@
             <div class="exam-name"><span class="nm">{{ c.name }}</span></div>
             <div class="exam-en">{{ c.en }}</div>
             {% if c.placeholder %}<div class="exam-meta">內容準備中</div>
-            {% else %}<div class="exam-meta" title="已熟 {{ c.unlocked }} / {{ c.total }} 字"><span class="w">已熟 </span>{{ c.unlocked }} / {{ c.total }} 字</div>{% endif %}
+            {% else %}<div class="exam-meta" title="已熟 {{ c.unlocked }} / {{ c.total }} 字"><span class="w">已熟 </span>{{ learn_pct(c.unlocked, c.total) }}</div>{% endif %}
             {% set t = terms.get(c.key) %}{% if t and t.end %}<div class="exam-term{% if t.state == 'soon' %} soon{% endif %}"><span class="w">使用期限</span><span>至 {{ t.end }}</span>{% if t.state == 'soon' %} <span>{% if t.days_left == 0 %}今日到期{% else %}尚餘 {{ t.days_left }} 天{% endif %}</span>{% endif %}</div>{% endif %}
         </a>
         {% endfor %}

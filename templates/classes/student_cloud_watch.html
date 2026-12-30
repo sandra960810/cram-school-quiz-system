@@ -27,9 +27,12 @@
 <div class="cs-wrap cx cw-wrap">
     {% include '_brand.html' %}
     {% include '_app_nav.html' %}
-    <header class="cw-head">
+    <header class="cw-head lh">
         <a class="cw-back" href="{{ url_for('cls.cloud_home', student_id=student.id, grp=grp) }}">‹ 返回</a>
-        <div><h1>{{ ser.title }}</h1>{% if ser.teacher or ser.level %}<div class="cx-muted">{{ ser.teacher }}{% if ser.level %}　<span class="cc-tag">{{ ser.level }}</span>{% endif %}</div>{% endif %}</div>
+        {% set n_seen = units|selectattr('id', 'in', watched)|list|length %}
+        <div class="in"><h1>{{ ser.title }}</h1><p>{{ ser.teacher }}{% if ser.level %}{{ '・' if ser.teacher }}{{ ser.level }}{% endif %}{{ '・' if ser.teacher or ser.level }}已看 {{ n_seen }} / {{ units|length }} 單元</p>
+            <div class="bar"><div style="width: {{ n_seen * 100 / units|length if units else 0 }}%"></div></div></div>
+        {% include '_art.html' %}
     </header>
     {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ msg }}</div>{% endfor %}{% endwith %}
     <div class="cw">
@@ -90,7 +93,7 @@
             </div>
         </section>
         <aside class="cw-side">
-            <div class="cw-side-h"><b>課程內容</b><span class="cx-muted">共 {{ units|length }} 個單元・已看 {{ units|selectattr('id', 'in', watched)|list|length }}</span></div>
+            <div class="cw-side-h"><b>課程內容</b><span class="cx-muted">共 {{ units|length }} 個單元</span></div>
             <ol class="cw-list">{% for u in units %}{% set w = u.id in watched %}
                 <li><a class="cw-u {{ 'on' if u.id == v.id }} {{ 'done' if w }}" href="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=u.id) }}">
                     <span class="cw-dot">{% if w %}✓{% endif %}</span>

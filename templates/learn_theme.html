@@ -88,14 +88,14 @@
         <a href="{{ url_for('learn_home', student_id=student.id) }}" class="nav-back">回所有主題</a>
     </div>
 
-    <div class="header">
-        <h1>{{ icon(theme.icon) }} {{ theme.label }}</h1>
+    <div class="header lh"><div class="in">
+        <h1>{{ theme.label }}</h1>
         {% set t_new = theme.total - theme.unlocked - theme.weak %}
-        <div class="stats"><span>已熟 <b>{{ theme.unlocked }}</b> / {{ theme.total }} 字</span></div>
+        <div class="stats"><span>已熟 <b>{{ theme.unlocked }}</b> / {{ theme.total }} 字・{{ learn_pct(theme.unlocked, theme.total) }}</span></div>
         <div class="bar">
             <div class="k" style="width: {{ theme.unlocked * 100 / theme.total if theme.total else 0 }}%"></div>
-            <div class="u" style="width: {{ theme.weak * 100 / theme.total if theme.total else 0 }}%"></div>
         </div>
+    </div>{% include '_art.html' %}
 
         {% set swipe_count = zone_counts.unfamiliar + zone_counts.new %}
         {% set weak_count = zone_counts.unfamiliar %}

@@ -57,7 +57,7 @@
         <h1>{{ icon('exam') }} 模擬考</h1>
     </div>
 
-    <div class="skill-grid ui-stagger">
+    <div class="skill-grid tk ui-stagger">
         {% for s in skills %}
             {% if s.available %}
             <a class="skill" href="{{ url_for(s.endpoint, student_id=student.id) }}">

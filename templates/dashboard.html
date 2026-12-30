@@ -28,18 +28,6 @@
         /* 建議順序：卡片左上角的 1、2、3 */
         .step { position: absolute; top: 14px; left: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--primary-50); color: var(--primary); font-weight: bold; font-size: 15px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--primary-300); }
         .welcome-banner { position: relative; }
-        /* 手機：橫幅縮小、一項一列，三項不用捲就看得到 */
-        @media (max-width: 640px) {
-            body { padding: 14px 14px 24px; }
-            body:not(.site) .welcome-banner { margin-bottom: 14px; }
-            .welcome-banner h1 { font-size: 21px; margin-bottom: 4px; }
-            .menu-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-            .menu-card { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 2px 14px; text-align: left; justify-content: stretch; min-height: 0; padding: 16px; }
-            .menu-card .step { display: none; }
-            .menu-icon { grid-row: 1 / 3; margin: 0; font-size: 34px; text-align: center; }
-            .menu-title { margin: 0; align-self: end; }
-            .menu-desc { align-self: start; }
-        }
         /* 使用期限：灰色小字，到期前 14 天才變提醒色（使用者要求低調） */
         .welcome-banner .term-line { margin-top: 8px; font-size: 12px; color: var(--muted-2); opacity: 1; }
         .welcome-banner .term-line.soon { color: var(--warn-ink); font-weight: bold; }
@@ -53,13 +41,13 @@
         <a href="{{ url_for('ai_home', student_id=student.id) }}" class="nav-back">返回選擇考試</a>
     </div>
     <!-- 歡迎看板 -->
-    <div class="welcome-banner">
-        <div class="exam-chip">{{ icon(exam.icon) }} {{ exam.name }} {{ exam.en }}</div>
-        <h1>歡迎回來，{{ student.display_name }}</h1>
-        {% if exam.placeholder %}<p>{{ exam.name }}區內容準備中，完成後將於此處開放。</p>{% else %}
-        <p>建議依 1、2、3 的順序練習。</p>{% endif %}
+    <div class="welcome-banner lh"><div class="in">
+        <h1>{{ exam.name }}</h1>
+        {% if exam.placeholder %}<p>{{ exam.name }}區內容準備中，完成後將於此處開放。</p>
+        {% elif 'learn' in features %}<p>單字已熟</p><div class="big">{{ learn_pct(unlocked_count, total_count) }}<small>{{ unlocked_count }} / {{ total_count }} 字</small></div>
+        <div class="bar"><div style="width: {{ (unlocked_count * 100 / total_count) if total_count else 0 }}%"></div></div>{% endif %}
         {% if term and term.end %}<p class="term-line{% if term.state == 'soon' %} soon{% endif %}">使用期限至 {{ term.end }}{% if term.state == 'soon' %}（{% if term.days_left == 0 %}今日到期{% else %}尚餘 {{ term.days_left }} 天{% endif %}，如需延長請洽櫃台）{% endif %}</p>{% endif %}
-    </div>
+    </div>{% include '_art.html' %}</div>
 
     {% if exam.placeholder %}
     <!-- 還沒有內容的考試（exams.py 的 placeholder，例如托福）：只顯示準備中 -->
@@ -74,7 +62,7 @@
     <!-- 功能選單：依考試開放的功能顯示（exams.py 的 features）。
          標題用白話動詞、卡片上標 1、2、3 告訴學生建議的順序 -->
     {% set ns = namespace(n=0) %}
-    <div class="menu-grid ui-stagger">
+    <div class="menu-grid tk ui-stagger">
         {% if 'phonics' in features %}{% set ns.n = ns.n + 1 %}
         <a href="/phonics/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
@@ -97,7 +85,6 @@
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('library') }}</div>
             <div class="menu-title">單字庫</div>
-            <div class="menu-desc">已熟 {{ unlocked_count }} / {{ total_count }} 字</div>
         </a>
         {% endif %}
 

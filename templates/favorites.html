@@ -39,7 +39,7 @@
     <div class="nav-row">
         <a href="{{ url_for('learn_home', student_id=student.id) }}" class="nav-back">回所有主題</a>
     </div>
-    <div class="header">
+    <div class="header lh">{% include '_art.html' %}
         <div class="header-top">
             <div>
                 <h1>{{ icon('star') }} 我的收藏</h1>

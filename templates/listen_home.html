@@ -42,7 +42,7 @@
 
     <div class="hint">{{ icon('bulb') }} 音檔只播一次，中途請勿暫停。</div>
 
-    <div class="tgrid">
+    <div class="tgrid tk">
         {% for t in tests %}
         <a class="tcard" href="{{ url_for('listen_test', student_id=student.id, test_key=t.key) }}">
             <div class="tt">{{ t.title }}</div>

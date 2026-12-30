@@ -17,7 +17,13 @@
     {% include '_app_nav.html' %}
     {% if grp %}{{ sa.appbar(grp, back=url_for('cls.cloud_home', student_id=student.id)) }}{% else %}{{ sa.appbar('錄影課', student.display_name) }}{% endif %}
     {# 只留雲端剩餘堂數一行小字（2026-12-30 使用者要求「留剩餘堂數就好 然後要字小一點」） #}
-    {% if l and eligible and cloud_left is not none %}<p class="sa-left">雲端剩餘堂數 <b>{{ cloud_left }}</b></p>{% endif %}
+    {% if groups and not grp and eligible %}
+    <section class="lh cl-hero"><div class="in">
+        {% if last %}<p>繼續觀看</p><a class="big" href="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=last.v.id) }}">{{ last.title }}</a><p>第 {{ last.v.ep }} 單元{{ '　' ~ last.v.title if last.v.title }}</p>
+        {% else %}<div class="big">{{ groups|sum(attribute='n') }} 門課程</div><p>{{ total }} 個單元</p>{% endif %}
+        {% if cloud_left is not none %}<p class="sa-left">雲端剩餘堂數 <b>{{ cloud_left }}</b></p>{% endif %}
+    </div>{% include '_art.html' %}</section>
+    {% elif l and eligible and cloud_left is not none %}<p class="sa-left">雲端剩餘堂數 <b>{{ cloud_left }}</b></p>{% endif %}
     {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ msg }}</div>{% endfor %}{% endwith %}
 
     {% if not l %}
@@ -30,22 +36,21 @@
     {% if grp and deduct and not demo %}<div class="cs-note">每個單元前 4 分鐘<b>免費試看</b>，繼續觀看<b>先扣雲端課額度，用完再扣方案堂數</b>（日文、韓文 2 堂，其他科目 1 堂，不限堂數的科目不扣），<b>{{ hours }} 小時內</b>可重複觀看，逾時重看會再扣堂。</div>{% endif %}
     <form class="cl-search" role="search"><input aria-label="搜尋課程、老師或單元" type="search" id="cl-q" placeholder="搜尋課程、老師或單元" autocomplete="off"><button class="cx-btn go">{{ icon('search') }} 搜尋</button><span class="cx-muted" id="cl-count" role="status"></span></form>
     {# 先選語言字卡，點進去才列課程（2026-12-30 使用者要求「改成字卡 課程不要直接展開 點進字卡才看得到」）；字卡頁搜尋時才列出符合的課程 #}
-    {% if not grp %}<nav class="cl-langs tile-set" aria-label="語言">{% for g in groups %}
+    {% if not grp %}<nav class="cl-langs tile-set tk" aria-label="語言">{% for g in groups %}
         <a href="{{ url_for('cls.cloud_home', student_id=student.id, grp=g.cat) }}"><i aria-hidden="true">{% if '英' in g.cat %}<span>A</span>{% elif '日' in g.cat %}<span lang="ja">あ</span>{% elif '韓' in g.cat %}<span lang="ko">가</span>{% else %}{{ icon('monitor') }}{% endif %}</i><b>{{ g.cat }}</b><small>{{ g['items']|length }} 門課程</small></a>{% endfor %}
     </nav>{% endif %}
     <div class="cs-cloud cc-wrap">
     {% for g in groups %}
     <section class="cc-sec"{% if not grp %} hidden{% endif %}>
         {% if not grp %}<h2 class="cc-h">{{ g.cat }}</h2>{% endif %}
-        <div class="cc-grid">{% for x in g['items'] %}
+        <div class="cc-grid tk">{% for x in g['items'] %}
             <a class="cc-card" data-q="{{ x.q }}" href="{{ url_for('cls.cloud_series_page', student_id=student.id, series_id=x.id) }}">
-                <div class="cc-cover">{% if x.cover %}<span class="bg" style="background-image:url('{{ url_for('cls.cloud_cover', student_id=student.id, series_id=x.id) }}')"></span><img src="{{ url_for('cls.cloud_cover', student_id=student.id, series_id=x.id) }}" alt="{{ x.title }}" loading="lazy">
-                    {% else %}<div class="cc-gen"><b>{{ x.title }}</b>{% if x.teacher %}<span>{{ x.teacher }}</span>{% endif %}</div>{% endif %}
-                    {% if x.seen %}<span class="cc-prog">已看 {{ x.seen }}/{{ x.vids|length }}</span>{% endif %}</div>
+                {% if x.cover %}<div class="cc-cover"><span class="bg" style="background-image:url('{{ url_for('cls.cloud_cover', student_id=student.id, series_id=x.id) }}')"></span><img src="{{ url_for('cls.cloud_cover', student_id=student.id, series_id=x.id) }}" alt="{{ x.title }}" loading="lazy"></div>
+                    {% else %}<span class="cc-ic">{{ icon('monitor') }}</span>{% endif %}
                 <div class="cc-body">
                     <b class="cc-t">{{ x.title }}</b>
                     {% if x.teacher %}<div class="cc-tc">{{ icon('user') }} {{ x.teacher }}</div>{% endif %}
-                    <div class="cc-tags">{% if x.level %}<span class="cc-tag">{{ x.level }}</span>{% endif %}<span class="cc-tag ghost">{{ x.vids|length }} 個單元</span>{% if x.handouts %}<span class="cc-tag ghost">{{ icon('file') }} 附講義</span>{% endif %}</div>
+                    <div class="cc-tags">{% if x.level %}<span class="cc-tag">{{ x.level }}</span>{% endif %}<span class="cc-tag ghost">{% if x.seen %}已看 {{ x.seen }} / {{ x.vids|length }} 單元{% else %}{{ x.vids|length }} 個單元{% endif %}</span>{% if x.handouts %}<span class="cc-tag ghost">{{ icon('file') }} 附講義</span>{% endif %}</div>
                 </div>
             </a>{% endfor %}
         </div>

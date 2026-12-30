@@ -75,7 +75,7 @@
         <h1>{{ icon(sel.icon) }} Part {{ sel.part }} {{ sel.name }}</h1>
         <p>每回 {{ sel.count }} 題{% if sel.minutes %}・建議 {{ sel.minutes }} 分鐘{% endif %}</p>
     </div>
-    <div class="sk-grid ui-stagger">
+    <div class="sk-grid tk ui-stagger">
         {% for c in sel.cells %}
         {% if c.attempt %}
         <a class="sk" href="{{ url_for('toeic_mock.result', student_id=student.id, attempt_id=c.attempt.id) }}">
@@ -134,7 +134,7 @@
     {% for p in parts %}
     {% if p.skill != ns.skill %}{% if ns.skill %}</div>{% endif %}{% set ns.skill = p.skill %}
     <div class="skill" style="margin-top:10px;font-size:13px">{{ '聽力' if p.skill == 'listening' else '閱讀' }}</div>
-    <div class="sk-grid parts ui-stagger">
+    <div class="sk-grid parts tk ui-stagger">
     {% endif %}
         {% if p.cells %}
         <a class="sk" href="{{ url_for('toeic_mock.home', student_id=student.id, sel=p.part) }}">

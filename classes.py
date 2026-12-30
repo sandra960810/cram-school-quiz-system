@@ -7937,6 +7937,15 @@ def cloud_home(student_id):
         maybe_sync_playlists(series)
         total = len(vids)
         groups = series_groups(series)
+    for g in groups:
+        g['n'] = len(g['items'])
+    # 「繼續觀看」：最近一次開始觀看的單元（示範帳號大家共用，不顯示）
+    last = None
+    if l and not demo:
+        titles = {v['id']: (v, x['title']) for g in groups for x in g['items'] for v in x['vids']}
+        seen_ids = [i for i in sorted(watched, key=lambda i: watched[i]['at'] or '', reverse=True) if i in titles]
+        if seen_ids:
+            last = dict(v=titles[seen_ids[0]][0], title=titles[seen_ids[0]][1])
     # 首頁只放語言字卡，?grp= 才是該語言的課程（2026-12-30 使用者要求）
     grp = request.args.get('grp', '')
     if grp:
@@ -7956,7 +7965,7 @@ def cloud_home(student_id):
     unlimited = bool(l and cl and left is None)
     left = None if unlimited or (left is None and not gift_cloud) else (left or 0) + gift_cloud      # 上方只顯示一個數字：雲端額度＋贈送雲端課
     return render_template('classes/student_cloud.html', student=student, l=l, groups=groups, grp=grp, watched=watched, hours=CLOUD_HOURS, eligible=eligible, total=total,
-                           cloud_left=left, deduct=CLOUD_DEDUCT, demo=demo)
+                           cloud_left=left, deduct=CLOUD_DEDUCT, demo=demo, last=last)
 
 
 def _student_video(student, vid):
