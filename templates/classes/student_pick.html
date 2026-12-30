@@ -147,6 +147,10 @@
     f.addEventListener('change', upd);
     try { if (localStorage.getItem('cls_pick_view') === 'cal') document.querySelector('#view [data-v=cal]').click(); } catch (e) {}
     upd();
+    // 開在主頁的小視窗時，關閉前先提醒尚未儲存
+    var first = picks(); window.popDirty = function () { return picks() !== first; };
+    function picks() { return [].map.call(f.querySelectorAll('select'), function (x) { return x.value; }).join('|'); }
+    f.addEventListener('submit', function () { window.popDirty = null; });
 })();
 </script>
 </body>

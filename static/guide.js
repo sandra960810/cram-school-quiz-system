@@ -2,7 +2,7 @@
    第一次打開功能時一步一步圈出按鈕說明；看完或略過就不再自動出現，「使用引導」按鈕可以重看。 */
 (function () {
     var G = window.APP_GUIDE;
-    if (!G) return;
+    if (!G || document.documentElement.classList.contains('as-pop')) return;      // 主頁小視窗裡的頁面不放引導
     var STORE = 'guide-seen-' + G.sid;
     var box, hole, card, steps, at = 0, startY = 0, lastFocus = null, raf = 0, lastPos = '', nothing = false;
 
@@ -188,7 +188,7 @@
     function start() {
         addButtons();
         // 等進場動畫結束再量位置
-        if (!isSeen()) setTimeout(function () { open(true); }, 700);
+        if (!isSeen()) setTimeout(function () { if (!document.querySelector('dialog[open]')) open(true); }, 700);      // 小視窗開著時不蓋上引導，下次再出現
     }
     if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
 })();

@@ -60,3 +60,15 @@
     // 讓 iPhone 的 :active 按下回饋生效
     document.addEventListener('touchstart', function () {}, { passive: true });
 })();
+
+/* 開在主頁小視窗裡的頁面：連到別頁的連結整頁打開；送出表單時告訴伺服器是在小視窗裡（classes.pop_redirect） */
+(function () {
+    if (!document.documentElement.classList.contains('as-pop')) return;
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest('a[href]'); if (a && !a.target && a.pathname !== location.pathname) a.target = '_top';
+    }, true);
+    document.addEventListener('submit', function (e) {
+        var f = e.target; if (f.method !== 'post' || f.elements.pop) return;
+        var i = document.createElement('input'); i.type = 'hidden'; i.name = 'pop'; i.value = '1'; f.appendChild(i);
+    }, true);
+})();

@@ -7836,6 +7836,14 @@ def pickable_modes(co, homes, cur=''):
     return [m for m in co['modes'] if m == ONLINE or m in homes or (cur and m == cur)]
 
 
+def pop_redirect(url):
+    """存好後回到 url；在主頁的小視窗（內嵌框架）裡送出時，請外面那一頁更新，提示訊息留給外面顯示。"""
+    if not request.form.get('pop'):
+        return redirect(url)
+    js = json.dumps(url).replace('<', '\\u003c')
+    return f'<!DOCTYPE html><meta charset="utf-8"><script>var u={js};if(parent!==window&&parent.popDone)parent.popDone(u);else location.replace(u);</script>'
+
+
 @bp.route('/classes/<int:student_id>/pick', methods=['GET', 'POST'])
 def pick_courses(student_id):
     student = _student_or_404(student_id)
@@ -7884,7 +7892,7 @@ def pick_courses(student_id):
         flash(('已完成選課，選的課程每週自動排進課表；之後要加選或退選，隨時回到「選課系統」修改' if first else
                '已儲存選課，課表已同步更新' if added or removed else '選課沒有變動') + ('。線上課的上課連結與會議號碼列在「線上課」的「線上教室」' if on_line else ''), 'ok')
         back = zone or ('online' if on_line else 'onsite')
-        return redirect(zone_url(student_id, back) + ('#online' if on_line and back == 'online' else ''))
+        return pop_redirect(zone_url(student_id, back) + ('#online' if on_line and back == 'online' else ''))
     cos = []
     for co in all_courses():
         if co['state'] not in ('on', 'soon') or co['subject_id'] not in allowed:

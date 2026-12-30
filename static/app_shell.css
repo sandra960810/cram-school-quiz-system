@@ -96,3 +96,12 @@ html.as-student .sa .cx-plan .when, html.as-student .sa .cx-ps :is(b, i, em, spa
 @media (max-width: 760px) and (hover: none) {
     html.as-m body:not(.site) :is(.menu-card, .theme-card, a.exam-card):hover { transform: none; }
 }
+
+/* 開在小視窗裡的頁面（選課、月課表、請假）：標題列、功能列、品牌列由外面的視窗代替 */
+html.as-pop :is(.sa-bar, .as-bar, .as-tabs, .as-dtabs, .app-tabs, .sys-brand, .as-top-space, .as-bottom-space, .gd-help) { display: none !important; }
+html.as-pop.as-pop body { background: transparent !important; min-height: 0 !important; padding: 16px 18px 20px !important; animation: none !important; }
+html.as-pop .cs-wrap { max-width: none; padding: 0; margin: 0; }
+html.as-pop.as-pop .cx-sticky { bottom: 8px !important; }
+html.as-pop .cx-card { background: none; box-shadow: none; padding: 0; margin: 0; }
+html.as-pop .sm-head h2 { white-space: nowrap; }
+@media (max-width: 420px) { html.as-pop .sm-head h2 { font-size: 16px; } html.as-pop .sm-head .sm-a4 { padding-left: 10px; padding-right: 10px; } }

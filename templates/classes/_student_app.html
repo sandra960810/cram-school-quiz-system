@@ -65,24 +65,54 @@
 
 {% macro pane_script() -%}
 <script>
-// 實課、線上課頁：功能方塊點了在下方打開那一塊（再點一次收起來），網址 #id 可以直接開到；日期列點了只看那一天
+// 實課、線上課頁：圓形按鈕點了都開小視窗（2026-12-30 使用者要求），網址 #id 可以直接開到；日期列點了只看那一天
 (function () {
-    var tabs = [].slice.call(document.querySelectorAll('.sa-zone a[data-pane]')); if (!tabs.length) return;
-    var nav = tabs[0].parentNode;   // 捲到圓形按鈕那一排，打開的內容接在下面，不把按鈕擋住
+    var pop = document.getElementById('sa-pop'); if (!pop) return;
+    var box0 = document.getElementById('pop-b'), title = document.getElementById('pop-t'), panes = [].slice.call(box0.children), frame = null;
+    function drop() { if (frame) { frame.remove(); frame = null; } [].slice.call(box0.querySelectorAll('.flash')).forEach(function (f) { f.remove(); }); }
+    function open(name) { title.textContent = name; if (!pop.open) pop.showModal(); box0.scrollTop = 0; }
+    // 這一頁裡的內容
     function show(id) {
-        tabs.forEach(function (t) { var on = t.dataset.pane === id; t.classList.toggle('on', on); t.setAttribute('aria-expanded', on);
-            var p = document.getElementById(t.dataset.pane); if (p) p.hidden = !on; });
-        return tabs.some(function (t) { return t.dataset.pane === id; }) && document.getElementById(id);
+        var t = document.querySelector('.sa-zone a[data-pane="' + id + '"]'), p = t && document.getElementById(id); if (!p) return false;
+        drop(); pop.classList.remove('fr', 'big', 'wide'); panes.forEach(function (x) { x.hidden = x !== p; });
+        open(t.dataset.t); history.replaceState(null, '', '#' + id); return true;
     }
+    // 選課、月課表、請假：原本的頁面放進內嵌框架
+    function load(a) {
+        var path = a.pathname;
+        drop(); panes.forEach(function (x) { x.hidden = true; });
+        pop.classList.add('fr'); pop.classList.toggle('big', a.dataset.pop !== '請假'); pop.classList.toggle('wide', a.dataset.pop === '月課表');
+        frame = document.createElement('iframe'); frame.id = 'pop-f'; frame.title = a.dataset.pop;
+        frame.addEventListener('load', function () {
+            var w = frame && frame.contentWindow, at = ''; try { at = w.location.pathname; } catch (e) { return; }
+            if (at === 'blank') return;
+            if (at !== path) { location.href = w.location.href; return; }      // 登入過期等被導到別頁：整頁打開
+            frame.classList.add('ok');
+            if (!pop.classList.contains('big')) frame.style.height = w.document.documentElement.scrollHeight + 'px';
+        });
+        frame.src = a.href; box0.appendChild(frame); open(a.dataset.pop);
+    }
+    // 小視窗裡存好後由伺服器呼叫（classes.pop_redirect）：這一頁換成新的內容
+    window.popDone = function (url) {
+        var u = new URL(url, location.href), same = u.pathname + u.search === location.pathname + location.search;
+        if (same) { history.replaceState(null, '', u.href); location.reload(); } else location.href = u.href;
+    };
+    function close() {
+        var w = frame && frame.contentWindow, dirty = false; try { dirty = !!(w && w.popDirty && w.popDirty()); } catch (e) {}
+        if (dirty && !confirm('選課尚未儲存，確定關閉？')) return false;
+        pop.close(); return true;
+    }
+    pop.addEventListener('close', function () { drop(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); });
+    pop.addEventListener('cancel', function (e) { e.preventDefault(); close(); });
+    pop.addEventListener('click', function (e) { if (e.target === pop) close(); });      // 點視窗外面
+    document.getElementById('pop-x').addEventListener('click', close);
     document.addEventListener('click', function (e) {
-        var a = e.target.closest('a[data-pane], a[data-go]'); if (!a) return;
-        e.preventDefault();
-        var id = a.dataset.go || (a.classList.contains('on') ? '' : a.dataset.pane), p = show(id);
-        history.replaceState(null, '', id ? '#' + id : location.pathname + location.search);
-        if (p) nav.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
-    });
-    function open() { var p = show(location.hash.slice(1)); if (p) nav.scrollIntoView(); }
-    addEventListener('hashchange', open); open();
+        var a = e.target.closest('a[data-pane], a[data-pop]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault(); if (a.dataset.pop) load(a); else show(a.dataset.pane);
+    }, true);      // 搶在 ui.js 的換頁效果前面
+    // 存好後回到同一個視窗：把「已儲存」這類訊息一起放進視窗
+    function hash() { if (show(location.hash.slice(1))) [].slice.call(document.querySelectorAll('.cs-wrap > .flash')).reverse().forEach(function (f) { box0.insertBefore(f, box0.firstChild); }); }
+    addEventListener('hashchange', hash); hash();
 
     var days = [].slice.call(document.querySelectorAll('.wk-days button')), cards = [].slice.call(document.querySelectorAll('.wk-c')),
         box = document.querySelector('.wk-cards'), none = document.querySelector('.wk-none'), all = document.getElementById('wk-all'), h = document.getElementById('wk-t');
