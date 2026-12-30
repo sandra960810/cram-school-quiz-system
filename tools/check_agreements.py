@@ -1122,7 +1122,7 @@ check(re.sub(r'<span[^>]*></span>', '＿', new) == '<p class="li">3.堂數制課
 print('側邊選單：業務專區')
 sd_ = lambda c, u=P: c.get(u).get_data(as_text=True)
 h_ = sd_(amy); i_ = h_.index('業務專區'); j_ = h_.index('排課選課', i_)
-check(h_.count(f'href="{P}">線上協議書') == 1 and f'sd-link on" href="{P}">線上協議書' in h_[i_:j_] and '業務專區' in sd_(ro) and '業務專區' in sd_(ro, '/admin/') and 'sd-link' in sd_(tea, '/admin/') and '業務專區' not in sd_(tea, '/admin/'),
+check(h_.count(f'href="{P}">線上協議書') == 1 and f'sd-link on" href="{P}">線上協議書' in h_[i_:j_] and '業務專區' in sd_(ro) and '業務專區' in sd_(ro, '/admin/') and 'sd-link' in sd_(tea, '/admin/classes/teach') and '業務專區' not in sd_(tea, '/admin/classes/teach'),
       '線上協議書在業務專區，排課選課裡不重複；教師看不到')
 print('請假那一點改成兩點')
 seed_ = classes.q1('SELECT body FROM agr_templates ORDER BY id')['body']

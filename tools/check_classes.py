@@ -1999,17 +1999,25 @@ print('課程單元與講義（老師上傳）')
 with open(admin_file, encoding='utf-8') as f:
     _users = json.load(f)
 _users['users']['kate'] = user('teacher', 'kate')
+_users['users']['kate']['name'] = '測試教師凱特'     # 不能和匯入的 Kate老師 同名，否則會自動對應
 with open(admin_file, 'w', encoding='utf-8') as f:
     json.dump(_users, f)
 kate = staff('kate')
-check(kate.get('/admin/classes/timetable').status_code == 200, '教師可以開課表管理找課程')
+
+
+def teach(cl, **kw):     # 「上傳講義」一整週（7 天）的內容
+    return ''.join(body(cl.get('/admin/classes/teach', query_string=dict(kw, day=(T + timedelta(days=i)).isoformat()))) for i in range(7))
+
+
+check(all(kate.get(u).headers.get('Location', '').endswith('/admin/classes/teach') for u in ('/admin/', '/admin/classes/timetable', f'/admin/classes/course/{c_conv}')),
+      '教師的首頁、課表、課程頁都直接到「上傳講義」')
 print('個別老師只能管理自己課程的講義')
 with classes.Tx() as c:
     t_kate = c.execute("INSERT INTO teachers (name) VALUES ('Kate測試老師')").lastrowid
     t_other = c.execute("INSERT INTO teachers (name) VALUES ('別的測試老師')").lastrowid
     c.execute('UPDATE courses SET teacher_id=? WHERE id IN (?,?)', (t_kate, c_conv, c_jp))
     c.execute('UPDATE courses SET teacher_id=? WHERE id=?', (t_other, c_kor))
-html = body(kate.get('/admin/classes/timetable'))
+html = teach(kate)
 check('尚未對應到課表上的老師' in html and '測試會話' not in html, '尚未對應課表老師的教師看不到任何課程並說明')
 r = kate.post(f'/admin/classes/course/{c_conv}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '未對應'})
 check(r.status_code == 403 and not q1("SELECT 1 FROM course_units WHERE title='未對應'"), '尚未對應時不能上傳')
@@ -2017,8 +2025,8 @@ amy.post('/admin/staff/kate', data=dict(csrf='tok-amy', action='link_teacher', c
 check('cls_teacher' not in json.load(open(admin_file, encoding='utf-8'))['users']['kate'], '一般工作人員不能設定教師對應')
 boss.post('/admin/staff/kate', data=dict(csrf='tok-boss', action='link_teacher', cls_teacher=t_kate))
 check(json.load(open(admin_file, encoding='utf-8'))['users']['kate'].get('cls_teacher') == t_kate, '管理者設定教師帳號對應的課表老師')
-html = body(kate.get('/admin/classes/timetable'))
-check('測試會話' in html and '測試日文' in html and '測試韓文' not in html, '教師的課表只列出自己任課的課程')
+html = teach(kate)
+check('測試會話' in html and '測試日文' in html and '測試文法' not in html, '教師只看得到自己任課的課程')
 r = kate.get(f'/admin/classes/course/{c_kor}')
 check(r.status_code == 302, '教師打不開別的老師的課程頁')
 r = kate.post(f'/admin/classes/course/{c_kor}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '別人的課'})
@@ -2031,18 +2039,68 @@ with classes.Tx() as c:
 boss.post('/admin/staff/kate', data=dict(csrf='tok-boss', action='link_teacher', cls_teacher=''))
 with classes.Tx() as c:
     c.execute('UPDATE teachers SET name=? WHERE id=?', (json.load(open(admin_file, encoding='utf-8'))['users']['kate']['name'], t_kate))
-check('測試會話' in body(kate.get('/admin/classes/timetable')), '未設定時依名稱自動對應到同名的課表老師')
+check('測試會話' in teach(kate), '未設定時依名稱自動對應到同名的課表老師')
 check(kate.get('/admin/classes').status_code == 302 and kate.get('/admin/classes/attendance').status_code == 302
       and kate.get(f'/admin/classes/roll/{c_conv}').status_code == 302, '教師不能課程報到、點名、出席查詢（只能上傳講義）')
-r = kate.get(f'/admin/classes/course/{c_conv}?tab=students')
-check('班級學生' not in body(r) and '今日點名' not in body(r) and '新增單元' in body(r), '教師的課程頁只有課程單元')
+_side = html.split('<aside')[1].split('</aside>')[0]
+check('上傳講義</a>' in _side and not any(w in _side for w in ('首頁</a>', '課表管理', '排課選課', '打卡區', '業務專區')), '教師的選單只有上傳講義')
 r = kate.get('/admin/classes/learners')
 check(r.status_code == 302, '教師不能看學員管理')
 check(kate.get('/admin/students').status_code == 302 and kate.get('/admin/leads').status_code in (302, 403), '教師不能進 AI學習系統管理後台、諮詢名單')
 check(kate.get(f'/dashboard/{st_id}').status_code == 302, '教師不能預覽學生畫面')
-r = kate.get(f'/admin/classes/course/{c_conv}')
-check(r.status_code == 200 and '課程單元' in body(r) and '新增單元' in body(r) and 'id="addform"' not in body(kate.get(f'/admin/classes/course/{c_conv}?tab=students')),
-      '教師在課程頁可以新增單元、不能加減學員')
+print('教師上傳講義：選日期 → 單元照月課表填的 → 上傳')
+_wd = classes.course(c_conv)['weekday']
+_d = next(d for d in (T + timedelta(days=(_wd - T.weekday()) % 7 + 7 * k) for k in range(1, 9)) if not classes.closures(d, d) and not classes.suspended(c_conv, d))
+
+
+def up(cl, course_id, d, name='a.pdf', data=b'%PDF-1.4 x', tok='kate'):
+    return cl.post('/admin/classes/teach', data=dict(csrf='tok-' + tok, course_id=course_id, day=str(d), file=(io.BytesIO(data), name)), content_type='multipart/form-data')
+
+
+def titles():
+    return [u['title'] for u in classes.course_units(c_conv, day=_d) if u['day']]
+
+
+def note(text):
+    return amy.post('/admin/classes/month', data=dict(csrf='tok-amy', course_id=c_conv, day=_d.isoformat(), text=text), headers={'X-Requested-With': 'fetch'})
+
+
+_page = lambda: body(kate.get(f'/admin/classes/teach?day={_d}'))  # noqa: E731
+check('單元尚未填寫' in _page() and 'name="title"' not in _page(), '月課表還沒填單元時說明，老師不用自己命名')
+check(up(kate, c_conv, _d, '先傳.pdf').get_json()['ok'] and titles() == [classes.UNIT_NO_NOTE], '還沒填單元也可以先上傳')
+note('Unit 5-1')
+check('Unit 5-1' in _page() and titles() == ['Unit 5-1'], '工作人員在月課表填單元後，已上傳的講義名稱跟著改')
+check(up(kate, c_conv, _d, '第二份.pdf').get_json()['ok'] and titles() == ['Unit 5-1'] * 2 and '先傳.pdf' in _page() and '第二份.pdf' in _page(), '同一天可以傳多份，都歸在那個單元')
+_n = len(titles())
+check(up(kate, c_kor, T + timedelta(days=(classes.course(c_kor)['weekday'] - T.weekday()) % 7)).status_code == 403, '直接送出也不能上傳到別的老師的課')
+check([up(kate, c_conv, x).status_code for x in (_d + timedelta(days=1), 'x', T - timedelta(days=700), T + timedelta(days=700))] == [400] * 4, '沒有課的日期、超出範圍的日期擋下')
+check(up(kate, c_conv, _d, 'x.exe').status_code == 400 and up(kate, c_conv, _d, 'x.pdf', b'').status_code == 400 and len(titles()) == _n, '檔案種類不合、空檔擋下')
+check(up(amy, c_conv, _d, tok='amy').status_code == 302 and len(titles()) == _n, '工作人員不從這一頁上傳')
+with classes.Tx() as c:
+    _s1 = c.execute("INSERT INTO suspensions (course_id, day, reason) VALUES (?,?,'老師請假')", (c_conv, _d.isoformat())).lastrowid
+check('停課（老師請假）' in _page() and up(kate, c_conv, _d).status_code == 400, '停課的日子標出來、不能上傳')
+with classes.Tx() as c:
+    c.execute('DELETE FROM suspensions WHERE id=?', (_s1,))
+_uo = classes.course_units(c_conv, day=_d)[-1]['id']
+with classes.Tx() as c:
+    _ok = c.execute("INSERT INTO course_units (course_id, title, active, day, created_at) VALUES (?,?,1,?,?)", (c_kor, '他人講義', T.isoformat(), classes.now_str())).lastrowid
+check(kate.post('/admin/classes/teach', data=dict(csrf='tok-kate', action='remove', id=_ok)).status_code == 403, '不能移除別的老師的講義')
+kate.post('/admin/classes/teach', data=dict(csrf='tok-kate', action='remove', id=_uo))
+check(len(titles()) == _n - 1 and q1('SELECT 1 FROM course_units WHERE id=? AND active=0', (_uo,)), '移除＝下架，資料保留')
+boss.post('/admin/view-as', data=dict(csrf='tok-boss', role='teacher'))
+check('預覽老師' in teach(boss) and '測試文法' in teach(boss, t=t_other) and '測試會話' not in teach(boss, t=t_other)
+      and '測試會話' in teach(boss, t=t_kate) and '測試文法' not in teach(boss, t=t_kate), '擁有者的教師視角：選一位老師，看到的和那位老師相同')
+boss.post('/admin/view-as', data=dict(csrf='tok-boss', role='admin'))
+with classes.Tx() as c:
+    _t = {n: c.execute('INSERT INTO teachers (name) VALUES (?)', (n,)).lastrowid for n in ('Hoxx/Hirxx老師', 'Hirxx老師', 'Hirxxko老師')}
+_ids = lambda **u: admin.own_teacher_ids(dict(role='teacher', **u))  # noqa: E731
+check(_ids(name='hoxx', username='x1') == {_t['Hoxx/Hirxx老師']} and _ids(name='Hirxx老師', username='x2') == {_t['Hoxx/Hirxx老師'], _t['Hirxx老師']}
+      and _ids(name='z', username='x3', cls_teacher=_t['Hirxx老師']) == {_t['Hoxx/Hirxx老師'], _t['Hirxx老師']}
+      and _ids(name='', username='x4') == set(), '合授的課兩位老師都看得到，名稱相近的不會混在一起')
+with classes.Tx() as c:
+    c.execute('DELETE FROM teachers WHERE id IN (?,?,?)', tuple(_t.values()))
+    c.execute('DELETE FROM course_units WHERE id=? OR from_note=1', (_ok,))
+    c.execute('DELETE FROM session_notes WHERE course_id=? AND day=?', (c_conv, _d.isoformat()))
 kate.post(f'/admin/classes/course/{c_conv}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': 'Unit 1 講義', 'note': '預習', 'day': T.isoformat(),
                                                    'file': (io.BytesIO(b'%PDF-1.4 test'), 'unit1.pdf')}, content_type='multipart/form-data')
 un = q1("SELECT * FROM course_units WHERE title='Unit 1 講義'")
@@ -2364,7 +2422,6 @@ with amy.session_transaction() as _s:
 check(_mk(body(amy.get('/admin/classes/month'))) == _ym, '隔天打開課表照舊從本月開始')
 check(kate.get('/admin/classes/month').status_code in (302, 403), '教師不能進月課表')
 check('週課表' not in body(amy.get('/admin/classes/month')) or 'ms-views' not in body(amy.get('/admin/classes/month')), '月課表頁不再有週課表切換')
-check(kate.get('/admin/classes/timetable').status_code == 200 and '月課表（每堂進度）' not in body(kate.get('/admin/classes/timetable')), '教師照舊看自己任課的課表')
 # 已結業的課自動不列（2026-12-21 使用者要求）：結束日在今天以前的課，本月月課表不再出現；過去月份照舊列出
 _old = classes.q1('SELECT start_date, end_date FROM courses WHERE id=?', (c_conv,))
 with classes.Tx() as c:

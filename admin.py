@@ -63,7 +63,7 @@ _fails = {}   # 'ip:…'、'ipuser:…'、'user:…' → [連續失敗次數, �
 ROLES = {'admin': '管理者', 'staff': '工作人員', 'viewer': '唯讀人員', 'teacher': '教師'}
 # 教師（2026-12-15 使用者要求「老師的功能只能上傳講義」）：排課選課只能開課表（找自己的課）與課程單元（上傳、修改、下架講義），
 # 不能點名報到、看出席、看班級學生；打卡區照常使用
-TEACHER_ENDPOINTS = ('admin.home', 'admin.change_password', 'admin.logout', 'admin.view_as', 'cls.timetable', 'cls.course_page',
+TEACHER_ENDPOINTS = ('admin.home', 'admin.change_password', 'admin.logout', 'admin.view_as', 'cls.timetable', 'cls.teach_page', 'cls.course_page',
                      'cls.unit_file_staff')
 # 擁有者可以切換的視角
 VIEW_ROLES = ('admin', 'staff', 'teacher')
@@ -256,24 +256,26 @@ def is_teacher(u=None):
     return bool(u and u.get('role') == 'teacher')
 
 
-def own_teacher_id(u=None):
+def _teacher_parts(name):
+    """老師名稱拆成個人：「Hoho/Hiroshi老師」→ {hoho, hiroshi}；不分大小寫，「老師」兩字有沒有寫都一樣。"""
+    return {re.sub(r'\s*老師$', '', x.strip()).casefold() for x in re.split(r'[/／、]', name or '')} - {''}
+
+
+def own_teacher_ids(u=None):
     """教師帳號只能管理自己課程的講義（2026-12-15 使用者要求「個別老師只能上傳他自己課程的講義」）。
-    回 None＝不限制（不是教師，或擁有者切到教師視角預覽）；回 0＝教師但尚未對應到課表上的老師；其他＝課表老師的編號。
-    對應：帳號的 cls_teacher（管理者在帳號管理或開通審核時選），沒設定時用名稱與課表老師名稱完全相同的那位。"""
+    回 None＝不限制（不是教師，或擁有者切到教師視角預覽）；其他＝課表老師編號的集合，空的＝教師但尚未對應到課表上的老師。
+    對應：帳號的 cls_teacher（管理者在帳號管理或開通審核時選），沒設定時用帳號名稱比對課表老師的名稱。
+    合授的老師（Hoho/Hiroshi）兩位都算自己的課。"""
     u = current_user() if u is None else u
     if not is_teacher(u) or u.get('view_as'):
         return None
+    import classes
+    rows = [(t['id'], t['name']) for t in classes.teachers()]
     if u.get('cls_teacher'):
-        return int(u['cls_teacher'])
-    try:
-        import classes
-        names = {(u.get('name') or '').strip(), u.get('username', '')}
-        for t in classes.teachers():
-            if t['name'] in names:
-                return t['id']
-    except Exception:
-        pass
-    return 0
+        me = next((_teacher_parts(n) for i, n in rows if i == int(u['cls_teacher'])), set())
+    else:
+        me = next((_teacher_parts(n) for i, n in rows if n == u.get('username')), None) or _teacher_parts(u.get('name'))
+    return {i for i, n in rows if me and me <= _teacher_parts(n)}
 
 
 def staff_can_write():
@@ -316,7 +318,7 @@ def login_required(view):
         if u.get('role') == 'teacher' and ep not in TEACHER_ENDPOINTS:
             if request.method not in ('GET', 'HEAD'):
                 abort(403, description='教師帳號僅可上傳課程講義')
-            flash('教師帳號僅可上傳課程講義（課表 → 點選課程 → 課程單元）。', 'warn')
+            flash('教師帳號僅可上傳課程講義。', 'warn')
             return redirect(url_for('admin.home'))
         return view(*a, **kw)
     return wrapper
@@ -1044,6 +1046,9 @@ def home():
     from datetime import datetime, timedelta, timezone
     me = current_user()
     teacher = is_teacher(me)
+    import classes
+    if teacher and classes.can_see():     # 教師只有上傳講義一頁（2026-12-30 使用者要求）
+        return redirect(url_for('cls.teach_page'))
     todos = []          # (圖示, 文字, 數量, 網址)
     waiting = []        # 本人已註冊、等校區開通的學生
     c = staff_hr.conn()

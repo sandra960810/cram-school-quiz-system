@@ -69,8 +69,7 @@
 <section class="sa-next">
     <div class="hero-in"><small><span class="lb">{{ '課程講義' if teacher else '我的今日' }}</span><span class="hi">{{ me.name }}，{{ hello }}・{{ now.month }}/{{ now.day }}（{{ '一二三四五六日'[now.weekday()] }}）</span></small>
     {% if teacher %}{# 教師不用打卡（2026-12-15 使用者要求） #}
-        <b class="w">上傳課程講義</b>
-        <div class="acts"><a class="cx-btn dk" href="{{ url_for('cls.timetable') }}">{{ icon('calendar') }} 前往課表管理</a></div>
+        <b class="w">講義上傳尚未開放</b>
     {% elif not prof %}
         <b class="w">尚未建立員工資料</b>
         <div class="acts"><a class="cx-btn dk" href="{{ url_for('hr.onboarding') }}">{{ icon('user') }} 填寫員工資料</a><a class="more" href="{{ url_for('hr.calendar') }}">工時日曆</a></div>
