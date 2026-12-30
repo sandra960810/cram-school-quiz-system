@@ -74,7 +74,7 @@
         /* 預覽就是列印頁本身，依畫面寬度縮放；手機縮到 0.8 為止，再小看不清楚，改成左右滑 */
         var fit = document.querySelector('.st-fit'), box = fit.parentNode, page = fit.firstElementChild;
         function size() {
-            /* 可能有好幾張（一校一張） */
+            /* 可能有好幾張（沒篩選時一校一張，合併後太多門時接續下一張） */
             var last = [].slice.call((page.contentDocument || {querySelectorAll: function () { return []; }}).querySelectorAll('.a4')).pop();
             var high = last ? last.offsetTop + last.offsetHeight : 1036;
             page.style.height = high + 'px';

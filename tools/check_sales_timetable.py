@@ -185,6 +185,13 @@ check(SECRET not in p and LINK not in p, '合成一張時同樣不含會議號�
 wb = load_workbook(io.BytesIO(amy.get('/admin/classes/month/export', query_string=mix).data))
 vals = [str(x.value) for r in wb.active.iter_rows() for x in r if x.value]
 check(len(wb.sheetnames) == 1 and vals.count('台北限定課') == vals.count('新竹限定課') == 1 and all(n in logs[-1][1] for n in mix['branch']), 'Excel 也是一張工作表，操作紀錄仍寫出每個校區')
+old_max, classes.MERGE_MAX = classes.MERGE_MAX, 3
+every = dict(month='2026-12', wd=[str(i) for i in range(7)])
+p = cut(get(amy, print=1, **every)[1])
+total = len({row['co']['id'] for n in names + [classes.ONLINE] for sec in classes.month_sheet(n, (2026, 12)) for row in sec['rows']})
+check(total > 3 and p.count('<div class="a4">') == -(-total // 3) and p.count('<tr class="cr">') == total and '第 1／' in p, f'合併後放不下：接續下一張、{total} 門課都在而且不重複')
+check(len(load_workbook(io.BytesIO(amy.get('/admin/classes/month/export', query_string=every).data)).sheetnames) == 1, 'Excel 仍是一張工作表')
+classes.MERGE_MAX = old_max
 for n in names + [classes.ONLINE]:
     one, two = [get(amy, print=1, month='2026-12', branch=b)[1] for b in ([n], [n, classes.ONLINE])]
     want = [co['name'] for sec in classes.month_sheet(n, (2026, 12)) for co in [r['co'] for r in sec['rows']]]

@@ -3700,18 +3700,35 @@ def _sheet_branches():
     return [n for n in names if n in got]
 
 
-def _picked_pages(names, ym, picked):
-    """各校區篩選後的課表；選了好幾校時，沒有符合課程的校區不印空白的一張。"""
+def _picked_pages(names, ym, picked, split=True):
+    """各校區篩選後的課表；選了好幾校時，沒有符合課程的校區不印空白的一張。split=False 不分頁（Excel 一張工作表）。"""
     pages = [_month_page(n, ym) for n in names]
     for p in pages:
         p['sheet'] = filter_sheet(p['sheet'], picked)
     pages = [p for p in pages if p['sheet']] or pages[:1]
-    # 篩選後課不多時，各校區合成一張（2026-12-30 使用者勾了 8 門課只看到 2 門：其他的在下一張 A4，前面隔著一大片空白）
-    ids = {row['co']['id'] for p in pages for sec in p['sheet'] for row in sec['rows']}
-    return [_merge_pages(pages)] if picked and len(pages) > 1 and len(ids) <= MERGE_MAX else pages
+    # 有篩選或勾選課程時一律合併，不依校區分張（2026-12-30 使用者要求「勾起來的要合併成一張」）
+    if not picked or len(pages) < 2:
+        return pages
+    one = _merge_pages(pages)
+    return _split_page(one) if split else [one]
 
 
-MERGE_MAX = 30      # 篩選後最多幾門課合成一張 A4，超過時一校一張，字才不會太小
+MERGE_MAX = 30      # 合併後一張 A4 最多幾門課，超過時接續下一張，字才不會太小
+
+
+def _split_page(page):
+    """合併後超過 MERGE_MAX 門課時平均分成幾張，星期照順序接續。"""
+    rows = [(sec, row) for sec in page['sheet'] for row in sec['rows']]
+    n = max(1, -(-len(rows) // MERGE_MAX))
+    size, out = -(-len(rows) // n), []
+    for i in range(n):
+        sheet = []
+        for sec, row in rows[i * size:(i + 1) * size]:
+            if not sheet or sheet[-1]['wd'] != sec['wd']:
+                sheet.append(dict(sec, rows=[]))
+            sheet[-1]['rows'].append(row)
+        out.append(dict(page, sheet=sheet, part=f'第 {i + 1}／{n} 張' if n > 1 else '', note=page['note'] if i == n - 1 else ''))
+    return out
 
 
 def _merge_pages(pages):
@@ -3732,7 +3749,7 @@ def _merge_pages(pages):
 
 
 def _branches_label(pages):
-    return pages[0]['branch'] if len(pages) == 1 else f'{len(pages)}張課表' if pages[-1]['branch'] == ONLINE else f'{len(pages)}個校區'
+    return pages[0]['branch'] if len(pages) == 1 or pages[0].get('mixed') else f'{len(pages)}張課表' if pages[-1]['branch'] == ONLINE else f'{len(pages)}個校區'
 
 
 def sheet_choices(sheets, picked):
@@ -3993,7 +4010,7 @@ def month_export():
     name = sign['name'] if sign else '月課表'
     picked = sheet_picked()      # 業務專區「課表匯出列印」選了課程時只匯出選到的
     names = _sheet_branches() or [b['name'] for b in branches()] + [ONLINE]
-    pages = [_month_page(names[0], ym, kind)] if sign else _picked_pages(names, ym, picked)
+    pages = [_month_page(names[0], ym, kind)] if sign else _picked_pages(names, ym, picked, split=False)
     data, br = month_xlsx(pages, ym, sign), _branches_label(pages)
     admin.log_action(f'排課系統：匯出{name}', f"{'、'.join(n for p in pages for n in p.get('names', [p['branch']]))} {key}" + ('（部分課程）' if picked else ''))
     return _xlsx_response(data, f"{sign['file'] if sign else 'timetable'}_{key}.xlsx", f'{name}_{br}_{key}.xlsx')
