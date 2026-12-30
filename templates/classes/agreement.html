@@ -4,7 +4,6 @@
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='agreement.css') }}">{% endblock %}
 {% block body %}
-{% set ro = staff_readonly() %}
 <div class="cx">
     <a class="cs-back" href="{{ url_for('cls.agreements') }}">‹ 線上協議書</a>
     <div class="cx-head">
@@ -22,7 +21,8 @@
         </div>
     </div>
     {% if line %}<p style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 14px"><b style="overflow-wrap:anywhere">{{ line }}</b><button type="button" class="cx-btn sm" data-line="{{ line }}">{{ icon('clipboard') }} 複製這一行</button></p><script defer src="{{ url_for('static', filename='copy_line.js') }}"></script>{% endif %}
-    {% if a.status == 'open' %}
+    {% if other %}<p class="cx-chip" style="white-space:normal;margin:0 0 12px">其他校區的協議書，僅供查看與列印</p>{% endif %}
+    {% if a.status == 'open' and not other %}
     <div class="cx-card" id="agr-link"><h2>{{ icon('file') }} 傳給學生的簽署連結 <span class="cx-chip ok" id="agr-saved" role="status"></span></h2>
         <div class="agr-link"><input id="agr-url" readonly value="{{ link }}" aria-label="簽署連結"><button type="button" class="cx-btn go" id="agr-copy" data-text="{{ a.name }} 的線上協議書
 {{ share }}">{{ icon('clipboard') }} 複製連結</button></div>
@@ -33,7 +33,7 @@
         {% if not a.email %}<p class="cx-chip warn" style="white-space:normal;margin:8px 0 0">尚未填寫電子郵件，將由學生自行填寫。</p>{% endif %}</div>
     {% endif %}
     <div class="cx-card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="cx-sec" style="margin:0">{{ icon('user') }} 學員資訊</span>
-        {% if l %}<span>已歸入 <a href="{{ url_for('cls.learner_page', lid=l.id) }}#agreements"><b>{{ l.name }}</b></a>（{{ l.branch or '未定校區' }}）</span>
+        {% if l %}<span>已歸入 {% if l_ok %}<a href="{{ url_for('cls.learner_page', lid=l.id) }}#agreements"><b>{{ l.name }}</b></a>{% else %}<b>{{ l.name }}</b>{% endif %}（{{ l.branch or '未定校區' }}）</span>
             {% if not ro %}<form method="post" style="margin-left:auto">{{ m.csrf() }}<button class="cx-link" name="action" value="unlink" onclick="return confirm('解除與此學員的對應？')">對應有誤，解除</button></form>{% endif %}
         {% elif a.status == 'void' %}<span class="cx-muted">未歸入學員</span>
         {% else %}<span class="cx-muted">尚未對應學員。{{ '學生簽署後自動建立；簽署前要扣課，請於下方「方案」按「先錄入學員資料」。' if a.status == 'open' and not cand else '系統找到可能是同一人的學員，請確認後歸入。' if a.status == 'open' else '系統找到可能是同一人的學員，請確認後歸入。' if cand else '' }}</span>
@@ -60,7 +60,7 @@
             {% for k, x in st.lines %}<tr><td class="cx-muted">{{ k }}</td><td>{{ x }}</td></tr>{% endfor %}</tbody></table>{% endif %}
         {% if a.status == 'open' and not ro and not done and st.plan and not st.problem %}<form method="post" style="margin-top:12px" data-save-first>{{ m.csrf() }}<button class="cx-btn" name="action" value="early">先錄入學員資料</button> <span class="cx-muted">尚未簽署也可報到扣堂，簽署後接續同一個方案</span></form>{% endif %}
         {% if done %}{% for x in st.rec.warn %}<p class="cx-chip warn" style="white-space:normal;margin:10px 0 0">{{ x }}</p>{% endfor %}
-        <p style="margin:12px 0 0">{% if st.rec.dup %}學員已有相同班別且期間重疊的方案，未重複加入堂數。{% endif %}{% for x in st.cards %}<span>{{ x.plan_name }}（{{ x.start_date }} ～ {{ x.end_date or '不限' }}）</span>{{ '、' if not loop.last }}{% endfor %} <a href="{{ url_for('cls.learner_page', lid=l.id) }}#plans">查看學員方案</a></p>
+        <p style="margin:12px 0 0">{% if st.rec.dup %}學員已有相同班別且期間重疊的方案，未重複加入堂數。{% endif %}{% for x in st.cards %}<span>{{ x.plan_name }}（{{ x.start_date }} ～ {{ x.end_date or '不限' }}）</span>{{ '、' if not loop.last }}{% endfor %}{% if l_ok %} <a href="{{ url_for('cls.learner_page', lid=l.id) }}#plans">查看學員方案</a>{% endif %}</p>
         {% if a.status == 'open' and not ro %}{% if not st.rec.dup and st.rec.terms != st.terms %}<p class="cx-chip warn" style="white-space:normal;margin:10px 0 0">協議書的方案內容已修改，尚未更新到學員資料（簽署後也會自動更新）</p>{% endif %}
         <form method="post" class="cx-inline" data-save-first>{{ m.csrf() }}{% if not st.rec.dup %}<button class="cx-btn" name="action" value="early">依協議書更新學員方案</button>{% endif %}
             <button class="cx-link" name="action" value="early_off" onclick="return confirm('取消錄入？學員的這個方案會停用')">取消錄入・更換班別</button></form>{% endif %}

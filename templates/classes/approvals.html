@@ -20,14 +20,14 @@
     <div class="cx-head">
         <div><h1>{{ icon('check-circle') }} 學員審核開通</h1>
             {% if scope %}<div class="sub">僅顯示{{ scope|join("、") }}校區的申請</div>{% endif %}</div>
+    </div>
+    <div class="cx-tabbar"><nav class="cx-tabs" aria-label="審核進度">{% for k, t in tabs %}
+        <a class="{{ 'on' if tab == k }}" {% if tab == k %}aria-current="page"{% endif %} href="{{ url_for('cls.learner_approvals', tab=k, **keep) }}">{{ t }} <span class="n">{{ counts[k] }}</span></a>{% endfor %}
+    </nav>
         <div class="row-act"><a class="cx-btn" href="{{ url_for('cls.learners') }}">{{ icon('users') }} 學員列表</a>
             {% call row_menu('', '更多') %}<a href="{{ url_for('admin.students', tab='active') }}">{{ icon('check-circle') }} 已開通的學生</a>
             <a href="{{ url_for('admin.students', tab='other') }}">{{ icon('lock') }} 退回・停用的學生</a>
-            {% if not staff_readonly() %}<a class="sep danger" href="{{ url_for('admin.students', tab='pending') }}">{{ icon('x-circle') }} 刪除申請</a>{% endif %}{% endcall %}</div>
-    </div>
-    <nav class="cx-tabs" aria-label="審核進度">{% for k, t in tabs %}
-        <a class="{{ 'on' if tab == k }}" {% if tab == k %}aria-current="page"{% endif %} href="{{ url_for('cls.learner_approvals', tab=k, **keep) }}">{{ t }} <span class="n">{{ counts[k] }}</span></a>{% endfor %}
-    </nav>
+            {% if not staff_readonly() %}<a class="sep danger" href="{{ url_for('admin.students', tab='pending') }}">{{ icon('x-circle') }} 刪除申請</a>{% endif %}{% endcall %}</div></div>
     {# 選校區立即篩選；關鍵字按 Enter 或「搜尋」 #}
     <form class="cx-filter ap-f" method="get"><input type="hidden" name="tab" value="{{ tab }}">
         <div class="cx-find">{{ icon('search') }}<input aria-label="姓名、學號、電子郵件、電話" type="search" name="q" value="{{ s }}" placeholder="姓名、學號、電子郵件、電話"></div>

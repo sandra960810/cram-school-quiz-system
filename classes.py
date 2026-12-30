@@ -4835,8 +4835,7 @@ def money(v):
 
 def payments(lids):
     """核對用的金額（2026-12-30 使用者要求「課程期限跟金額要顯示出來」「買了什麼、花多少錢」）：回 (方案卡 → 說明, 學員 → 舊系統報名費)。
-    新系統的方案看錄入它的協議書「完成註冊金額」；舊系統只有整位學員一筆報名費、沒有各方案的金額，所以分開列。沒有資料就說沒有，不顯示 0。
-    協議書限所屬校區查看，看不到的不顯示金額。"""
+    新系統的方案看錄入它的協議書「完成註冊金額」；舊系統只有整位學員一筆報名費、沒有各方案的金額，所以分開列。沒有資料就說沒有，不顯示 0。"""
     import agreements
     lids = [x for x in set(lids) if x]
     if not lids:
@@ -4849,11 +4848,8 @@ def payments(lids):
         ids = rec.get('cards') or []
         if rec.get('lid') != a['learner_id'] or not ids:
             continue
-        if not agreements.branch_ok(a['branch']):
-            text = '金額請洽協議書所屬校區'
-        else:
-            text = agreements.amount_of(a)
-            text = (text + (f'（{len(ids)} 項方案合計）' if len(ids) > 1 else '') if text else '協議書未填金額')
+        text = agreements.amount_of(a)
+        text = (text + (f'（{len(ids)} 項方案合計）' if len(ids) > 1 else '') if text else '協議書未填金額')
         for cid in ids:
             pays[cid] = text
     for r in q('SELECT learner_id, raw FROM import_records WHERE card_id IS NULL AND learner_id IN (%s) ORDER BY id' % marks, lids):

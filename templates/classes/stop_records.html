@@ -9,9 +9,9 @@
 {# 停課影響紀錄（2026-12-21 使用者要求「國定假日跟老師請假造成的，學生端只顯示紀錄、日期不變；後台每個學生被影響的上課日都要有紀錄，
    等方案要到期了再由工作人員手動調整，判斷應該延期多久」） #}
 <div class="cx">
-    <div class="cx-head"><div><h1>{{ icon('clipboard') }} 停課・請假紀錄</h1></div>
+    <div class="cx-head"><div><h1>{{ icon('clipboard') }} 停課・請假紀錄</h1></div></div>
+    <div class="cx-tabbar"><nav class="cx-tabs" aria-label="紀錄種類"><a class="{{ 'on' if tab == 'stop' }}" href="{{ url_for('cls.stop_records_page') }}">停課影響紀錄</a><a class="{{ 'on' if tab == 'leave' }}" href="{{ url_for('cls.stop_records_page', tab='leave') }}">請假紀錄</a><a class="{{ 'on' if tab == 'old' }}" href="{{ url_for('cls.stop_records_page', tab='old') }}">舊系統延長</a></nav>
         {% if tab == 'leave' and not ro %}<div class="cx-acts"><a class="cx-btn go" href="{{ url_for('cls.leaves_page') }}">登記請假</a></div>{% endif %}</div>
-    <nav class="cx-tabs" aria-label="紀錄種類"><a class="{{ 'on' if tab == 'stop' }}" href="{{ url_for('cls.stop_records_page') }}">停課影響紀錄</a><a class="{{ 'on' if tab == 'leave' }}" href="{{ url_for('cls.stop_records_page', tab='leave') }}">請假紀錄</a><a class="{{ 'on' if tab == 'old' }}" href="{{ url_for('cls.stop_records_page', tab='old') }}">舊系統延長</a></nav>
     {% if tab == 'leave' %}
     {# 請假紀錄（2026-12-28 使用者要求「請假紀錄要在影響紀錄裡面」） #}
     <form class="cx-filter" method="get"><input type="hidden" name="tab" value="leave">

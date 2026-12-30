@@ -492,8 +492,8 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .agr-dlg input:not([type=hidden]) { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; }
 .agr-dlg-b { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
 
-/* 線上協議書：標題旁的小按鈕與建立視窗 */
-.agr-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* 線上協議書：分頁右邊的按鈕（底部對齊、貼齊分隔線）與建立視窗 */
+.agr-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .agr-top form { margin: 0; }
 .agr-top .sw::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); }
 .agr-top .sw.on::before { background: var(--ok); }

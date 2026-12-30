@@ -1698,7 +1698,7 @@ def _activate(st):
 
 def pending_notes(sts):
     """等待開通的學生有沒有協議書（後台首頁、審核名單、審核頁）：{學生 id: dict(aid, text, ok)}。
-    ok＝簽完就會自動開通，不用再到審核頁設定。協議書連結只給看得到那個校區的帳號。"""
+    ok＝簽完就會自動開通，不用再到審核頁設定。"""
     rows = q("SELECT id, name, email, phone, status, branch, ai_rec FROM agreements WHERE status IN ('open','signed') AND copy_of IS NULL ORDER BY (status='open') DESC, id DESC") if sts else []
     out = {}
     for st in sts:
@@ -1715,7 +1715,7 @@ def pending_notes(sts):
             ok, text = True, '協議書待簽署，填寫與註冊相同的手機、電子郵件即自動開通'
         else:
             ok, text = False, '協議書待簽署，但' + ('手機' if mail else '電子郵件、手機') + '與註冊資料不同，請先核對'
-        out[st.id] = dict(aid=a['id'] if branch_ok(a['branch']) else None, text=text, ok=ok)
+        out[st.id] = dict(aid=a['id'], text=text, ok=ok)
     return out
 
 
@@ -1915,11 +1915,8 @@ def of_learner(l, student=False):
 
 
 def of_learner_staff(l):
-    """後台學員頁：別校區的學員只列自己校區的協議書，不列檔案，也不能上傳或建立（locked）。"""
-    d = of_learner(l)
-    if branch_ok(l['branch']):
-        return dict(d, locked=False)
-    return dict(d, items=[a for a in d['items'] if branch_ok(a['branch'])], files=[], locked=True)
+    """後台學員頁：協議書與檔案都可以查看；別校區的學員不能上傳、刪除檔案或建立協議書（locked）。"""
+    return dict(of_learner(l), locked=not branch_ok(l['branch']))
 
 
 def student_visible():
@@ -1929,9 +1926,10 @@ def student_visible():
 
 
 def my_campuses(u=None):
-    """這個帳號可以看哪些校區的協議書（2026-12-26 使用者要求「各校區的工作人員只能看他們校區的」）。None＝全部；list＝只看這些校區。
+    """這個帳號負責哪些校區。None＝全部；list＝只有這些校區。協議書：建立、修改、刪除限這些校區，查看不限（2026-12-30 使用者要求「所有工作人員都可以看到所有權益書」）；
+    新增學號、訪客建檔、P+ 紀錄：看得到的也是這些校區。
     帳號設定過「學生校區」或申請時填了校區的照那個設定；管理者看全部。工作人員與唯讀人員的帳號沒有校區時，
-    改看打卡區建檔的任職校區（含管理者另外勾的校區）；兩邊都沒有＝[]，一份都看不到，畫面請他洽管理者設定。"""
+    改看打卡區建檔的任職校區（含管理者另外勾的校區）；兩邊都沒有＝[]，協議書只能查看，畫面請他洽管理者設定。"""
     mine = u is None
     if mine and has_request_context() and 'agr_campuses' in g:
         return g.agr_campuses
@@ -1950,18 +1948,25 @@ def branch_ok(branch):
 
 
 def new_count():
-    """新收到（已簽署、工作人員還沒打開看過）的件數，只算看得到的校區。"""
+    """新收到（已簽署、工作人員還沒打開看過）的件數，只算自己負責的校區。"""
     return sum(1 for a in q("SELECT branch FROM agreements WHERE status='signed' AND COALESCE(seen_at,'')=''") if branch_ok(a['branch']))
 
 
+def can_edit(a):
+    """能不能修改、複製、刪除這份協議書：協議書或歸入的學員屬於自己負責的校區。唯讀人員另外由 staff_only 擋。"""
+    if branch_ok(a['branch']):
+        return True
+    l = cls.learner(a['learner_id']) if a['learner_id'] else None
+    return bool(l and branch_ok(l['branch']))
+
+
 def get_or_404(aid, deleted=False):
+    """查看、列印不限校區；會改資料的（POST）限自己負責的校區。"""
     a = q1('SELECT * FROM agreements WHERE id=?', (aid,))
     if not a or bool(a['deleted_at']) != deleted:
         abort(404)
-    if not branch_ok(a['branch']):
-        l = cls.learner(a['learner_id']) if a['learner_id'] else None
-        if not l or not branch_ok(l['branch']):
-            abort(404)
+    if request.method not in ('GET', 'HEAD') and not can_edit(a):
+        abort(404)
     return a
 
 
@@ -2045,12 +2050,13 @@ def agreements():
             return redirect(url_for('cls.agreements'))
         return _create()
     link_all()
-    tab = request.args.get('tab') if request.args.get('tab') in ('open', 'new', 'signed', 'void', 'deleted') else ''
+    tab = request.args.get('tab') if request.args.get('tab') in ('open', 'new', 'signed', 'void', 'deleted', 'files') else ''
     kw = request.args.get('q', '').strip()[:50]
-    rows = [a for a in q('SELECT a.*, l.name AS lname, l.branch AS lbranch FROM agreements a LEFT JOIN learners l ON l.id=a.learner_id ORDER BY a.id DESC')
-            if branch_ok(a['branch']) or (a['lbranch'] and branch_ok(a['lbranch']))]
+    rows = q('SELECT a.*, l.name AS lname, l.branch AS lbranch, l.student_no AS lno FROM agreements a LEFT JOIN learners l ON l.id=a.learner_id ORDER BY a.id DESC')
+    mine = {a['id'] for a in rows if branch_ok(a['branch']) or (a['lbranch'] and branch_ok(a['lbranch']))}      # 可修改、刪除的；其他校區的只能查看
     # 篩選（2026-12-24 使用者要求「協議書要可以篩查」）：校區、範本、是否已歸入學員、日期（已簽署看簽署日，其他看建立日）；狀態件數跟著篩選結果
-    opts = dict(branch=sorted({a['branch'] for a in rows if a['branch']}), title=sorted({a['title'] for a in rows if a['title']}))
+    files = q('SELECT f.*, l.name AS lname, l.branch, l.phone, l.email, l.student_no AS lno FROM agr_files f JOIN learners l ON l.id=f.learner_id ORDER BY f.id DESC')
+    opts = dict(branch=sorted({a['branch'] for a in rows + files if a['branch']}), title=sorted({a['title'] for a in rows if a['title']}))
     f = {k: request.args.get(k, '').strip()[:100] for k in ('branch', 'title', 'link', 'd1', 'd2')}
     f['d1'], f['d2'] = (d.isoformat() if d else '' for d in (cls.pdate(f['d1']), cls.pdate(f['d2'])))
     day = lambda a: (a['signed_at'] or a['created_at'] or '')[:10]
@@ -2059,13 +2065,16 @@ def agreements():
             and (not f['d1'] or day(a) >= f['d1']) and (not f['d2'] or day(a) <= f['d2'])]
     if kw:
         rows = [a for a in rows if norm(kw) in norm(a['name'] + a['email'] + a['title'] + (a['lname'] or '')) or (re.sub(r'\D', '', kw) and re.sub(r'\D', '', kw) in re.sub(r'\D', '', a['phone']))]
+    # 學員頁上傳的權益書掃描檔：所有工作人員都能在這裡搜尋、打開，不用開放別校區的學員頁（2026-12-30 使用者要求「所有權益書」）
+    files = [x for x in files if (not f['branch'] or x['branch'] == f['branch']) and (not f['d1'] or x['created_at'][:10] >= f['d1']) and (not f['d2'] or x['created_at'][:10] <= f['d2'])
+             and (not kw or norm(kw) in norm(''.join(x[k] or '' for k in ('lname', 'lno', 'email', 'name', 'note'))) or (re.sub(r'\D', '', kw) and re.sub(r'\D', '', kw) in re.sub(r'\D', '', x['phone'] or '')))]
     gone = [a for a in rows if a['deleted_at']]
     rows = [a for a in rows if not a['deleted_at']]
     n = {s: sum(a['status'] == s for a in rows) for s in STATUS}
-    n['deleted'] = len(gone)
-    is_new = lambda a: a['status'] == 'signed' and not a['seen_at']
+    n['deleted'], n['files'] = len(gone), len(files)
+    is_new = lambda a: a['status'] == 'signed' and not a['seen_at'] and a['id'] in mine      # 新收到要處理的只算自己校區
     n['new'] = sum(map(is_new, rows))
-    rows = gone if tab == 'deleted' else [a for a in rows if (is_new(a) if tab == 'new' else a['status'] == tab if tab else a['status'] != 'void')]
+    rows = files if tab == 'files' else gone if tab == 'deleted' else [a for a in rows if (is_new(a) if tab == 'new' else a['status'] == tab if tab else a['status'] != 'void')]
     keep = {k: v for k, v in dict(f, q=kw).items() if v}
     pre = cls.learner(request.args.get('learner', type=int) or 0)
     if pre and not branch_ok(pre['branch']):
@@ -2073,7 +2082,7 @@ def agreements():
     import student_numbers
     numbers = [] if pre else student_numbers.pickable()
     reg = next((r for r in numbers if r['id'] == request.args.get('reg', type=int)), None)
-    return _nostore(render_template('classes/agreements.html', rows=rows[:300], total=len(rows), n=n, tab=tab, kw=kw, f=f, opts=opts, keep=keep, status=STATUS, pre=pre, reg=reg, numbers=numbers, visible=student_visible(), can_switch=admin.is_admin(),
+    return _nostore(render_template('classes/agreements.html', rows=rows[:300], mine=mine, is_new=is_new, learner_ok=lambda a: cls.learner_ok(dict(branch=a['lbranch'], student_no=a['lno'])), total=len(rows), n=n, tab=tab, kw=kw, f=f, opts=opts, keep=keep, status=STATUS, pre=pre, reg=reg, numbers=numbers, visible=student_visible(), can_switch=admin.is_admin(),
                                     templates=q('SELECT * FROM agr_templates WHERE active=1 ORDER BY id'), my_branch=next((b['name'] for b in cls.branches() if my_campuses() and branch_ok(b['name'])), ''), scope=my_campuses(),
                                     branches=[b for b in cls.branches() if branch_ok(b['name'])], campus_of=cls.campus_of))
 
@@ -2305,12 +2314,13 @@ def agreement(aid):
         if act == 'link':
             _flash_record(record(aid))
         return redirect(url_for('cls.agreement', aid=aid))
-    if a['status'] == 'signed' and not a['seen_at'] and cls.can_write():
+    editable = cls.can_write() and can_edit(a)      # 其他校區的協議書只能查看、列印
+    if a['status'] == 'signed' and not a['seen_at'] and editable:
         with Tx() as c:
             c.execute('UPDATE agreements SET seen_at=? WHERE id=?', (now_str(), aid))
     data = data_of(a)
     want = request.args.get('mode')
-    mode = 'view' if a['status'] != 'open' or not cls.can_write() else 'edit' if want == 'edit' else 'fill'      # 已簽署的只能看（2026-12-26 使用者要求）
+    mode = 'view' if a['status'] != 'open' or not editable else 'edit' if want == 'edit' else 'fill'      # 已簽署的只能看（2026-12-26 使用者要求）
     l = cls.learner(a['learner_id']) if a['learner_id'] else None
     cand = [x for x in candidates(a) if branch_ok(x['branch'])][:8] if not l and a['status'] != 'void' else []      # 可能是同一人，由工作人員確認
     st = plan_state(a)
@@ -2320,7 +2330,7 @@ def agreement(aid):
     line = student_numbers.line_of(r) if r and request.args.get('reg') else ''      # 剛從「新增學號」過來：最上面放可複製到 LINE 記事本的那一行
     # 新增時填過、協議書上沒有欄位可以寫的資料：後台看得到，不印在協議書上
     memo = [(k, x[:100]) for k, x in (('專員', r['specialist'] if r else l['specialist'] if l else ''), ('時數／堂數', r['hours'] if r else ''), ('備註', r['note'] if r else l['note'] if l else '')) if x]
-    return _nostore(render_template('classes/agreement.html', a=a, line=line, memo=memo, l=l, cand=cand, mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
+    return _nostore(render_template('classes/agreement.html', a=a, line=line, memo=memo, l=l, cand=cand, ro=not editable, other=not can_edit(a), l_ok=bool(l and cls.learner_ok(l)), mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
                                     ai=ai_state(a), share=SHARE_NOTE, plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
                                     doc=Markup(a['body']) if mode == 'edit' else render_of(a, data, mode)))
 
@@ -2750,12 +2760,12 @@ def agreement_file(fid):
     f = q1('SELECT * FROM agr_files WHERE id=?', (fid,))
     if not f:
         abort(404)
-    _learner_or_404(f['learner_id'])
+    # 查看、列印不限校區（2026-12-30 使用者要求）；上傳、刪除見 agreement_upload
     if request.args.get('print'):
         ext = os.path.splitext(f['name'])[1].lower()
         return _nostore(render_template('classes/agreement_file_print.html', f=f, kind='pdf' if ext == '.pdf' else 'img' if ext in MIME else 'other',
                                         src=url_for('cls.agreement_file', fid=fid), dl=url_for('cls.agreement_file', fid=fid, dl=1),
-                                        back=url_for('cls.learner_page', lid=f['learner_id']) + '#agreements'))
+                                        back=url_for('cls.agreements', tab='files') + '#list' if request.args.get('list') else url_for('cls.learner_page', lid=f['learner_id']) + '#agreements'))
     if not request.args.get('dl'):
         admin.log_action('協議書：查看權益書檔案', f"學員 {f['learner_id']}：{f['name']}")
     return _send(f, bool(request.args.get('dl')))

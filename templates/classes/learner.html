@@ -118,7 +118,7 @@
             <div class="lr-tiles">
                 {{ tile('courses', 'calendar', '選課', '有課程不在方案內' if mine|rejectattr('subject_id', 'in', subs_ok)|list else mine|length ~ ' 門', 'bad' if mine|rejectattr('subject_id', 'in', subs_ok)|list) }}
                 {{ tile('hist', 'check-circle', '上課紀錄', ('最近 ' if hist|length >= 200 else '') ~ hist|length ~ ' 筆') }}
-                {{ tile('agreements', 'file', '協議書・權益書', '僅該校區可查看' if ag.locked else '待簽署' if agr_open else agr_n ~ ' 份' if agr_n else '尚無', 'warn' if agr_open and not ag.locked) }}
+                {{ tile('agreements', 'file', '協議書・權益書', '待簽署' if agr_open else agr_n ~ ' 份' if agr_n else '尚無', 'warn' if agr_open and not ag.locked) }}
                 {% if owed or old_ext or leaves or can_leave %}{{ tile('owed', 'clipboard', '停課・請假', '快到期，請判斷延期' if owed|selectattr('due')|list else '待處理 ' ~ stop_n ~ ' 筆' if stop_n else '請假 ' ~ leaves|length ~ ' 筆' if leaves else '無待處理', 'bad' if owed|selectattr('due')|list else 'warn' if stop_n) }}{% endif %}
                 {% if lc.links or lc.url or lc.ready %}{{ tile('line', 'speech', 'LINE 通知', '已綁定 ' ~ lc.links|length ~ ' 個' if lc.links else '尚未綁定', '' if lc.links else 'todo') }}{% endif %}
                 {% if imports %}{{ tile('imports', 'download', '舊系統匯入', imports|length ~ ' 筆') }}{% endif %}
@@ -264,9 +264,9 @@
                         <a class="cx-btn sm" style="align-self:center;white-space:nowrap" href="{{ url_for('cls.agreement_print', aid=a.id) }}">{{ icon('printer') }} 列印</a></li>{% endfor %}
                     {% for f in ag.files %}<li><time>{{ f.created_at[2:10] }}</time><span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ f.name }}{% if f.note %}<br><span class="cx-muted">{{ f.note }}</span>{% endif %}<br><span class="cx-muted">{{ f.created_by }} 上傳</span></span>
                         <div class="row-act"><a class="cx-btn sm" href="{{ url_for('cls.agreement_file', fid=f.id, print=1) }}">{{ icon('printer') }} 查看・列印</a>
-                        {% if not ro %}{% call row_menu(f.name) %}<form method="post" action="{{ url_for('cls.agreement_upload', lid=l.id) }}">{{ m.csrf() }}<button class="danger" name="delete" value="{{ f.id }}" onclick="return confirm('刪除這份檔案？')">{{ icon('x-circle') }} 刪除</button></form>{% endcall %}{% endif %}</div></li>{% endfor %}</ul>
-                {% elif not ag.locked %}<p class="cx-muted">尚無協議書或權益書。</p>{% endif %}
-                {% if ag.locked %}<p class="cx-muted">此學員屬其他校區，協議書與權益書僅該校區的工作人員可查看。</p>{% endif %}
+                        {% if not ro and not ag.locked %}{% call row_menu(f.name) %}<form method="post" action="{{ url_for('cls.agreement_upload', lid=l.id) }}">{{ m.csrf() }}<button class="danger" name="delete" value="{{ f.id }}" onclick="return confirm('刪除這份檔案？')">{{ icon('x-circle') }} 刪除</button></form>{% endcall %}{% endif %}</div></li>{% endfor %}</ul>
+                {% else %}<p class="cx-muted">尚無協議書或權益書。</p>{% endif %}
+                {% if ag.locked %}<p class="cx-muted">此學員屬其他校區，協議書與權益書僅供查看。</p>{% endif %}
                 {# 已經有協議書（作廢的不算）或權益書時不再顯示新增（2026-12-24 使用者要求）；要補充檔案時點開 #}
                 {% set has = ag.files or ag['items']|rejectattr('status', 'equalto', 'void')|list %}
                 {% if not ro and not ag.locked %}{% if has %}<details style="margin-top:10px"><summary class="cx-muted" style="cursor:pointer">上傳其他檔案</summary>{% endif %}<form method="post" enctype="multipart/form-data" action="{{ url_for('cls.agreement_upload', lid=l.id) }}" class="cx-inline">{{ m.csrf() }}

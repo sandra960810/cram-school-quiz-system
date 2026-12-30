@@ -2782,10 +2782,8 @@ _pb = '<p><span class="f" data-f="a1" data-t="text" data-who="o" data-req="" dat
 with app.test_request_context(), classes.Tx() as c:
     c.execute("INSERT INTO agreements (token, title, body, branch, name, learner_id, status, data, plan_rec, created_at) VALUES ('tk-pay','x',?,'新竹站前校','x',?,'signed',?,?,?)",
               (_pb, _plid, _agrm.pack({'v': {'a1': '45,000'}}), json.dumps(dict(lid=_plid, cards=[_pcid])), classes.now_str()))
-check('金額請洽協議書所屬校區' in _plist(), '帳號沒有該校區協議書權限：名單不顯示金額')
-_sv, _agrm.branch_ok = _agrm.branch_ok, lambda b: True
+check('NT$45,000' in _plist(), '其他校區的協議書也顯示金額（查看不限校區）')
 check('NT$45,000' in _plist() and 'NT$45,000' in body(amy.get(f'/admin/students/{_o1}')), '協議書錄入的方案顯示完成註冊金額')
-_agrm.branch_ok = _sv
 with classes.Tx() as c:
     c.execute('UPDATE cards SET end_date=? WHERE id=?', ((T - timedelta(days=400)).isoformat(), _pcid))
     c.execute('UPDATE cards SET start_date=? WHERE id=?', ((T - timedelta(days=500)).isoformat(), _pcid))
