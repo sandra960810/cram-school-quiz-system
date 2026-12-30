@@ -24,13 +24,14 @@
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
     {% set notice_after_bar = true %}{% include '_app_nav.html' %}
-    {{ sa.appbar('個人資料' if page == 'profile' else zone_name, student.display_name ~ ('・' ~ l.student_no if l and l.student_no else '') ~ ('・' ~ l.branch if l and l.branch else '')) }}
+    {{ sa.appbar('個人資料' if page == 'profile' else zone_name, '' if page == 'profile' and l else student.display_name ~ ('・' ~ l.student_no if l and l.student_no else '') ~ ('・' ~ l.branch if l and l.branch else '')) }}
     {% include '_stop_notice.html' %}
     {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ msg }}</div>{% endfor %}{% endwith %}
     {% if not l %}
     <div class="cx-empty">{{ icon('calendar') }}<br>尚未找到您的上課資料。<br>櫃台建立您的學員資料（使用與本系統相同的電子郵件 {{ student.email or '' }}）後，此處會顯示您的方案、剩餘堂數與課表，也可以自己選課與改看雲端補課。<br>如有疑問請洽櫃台。</div>
     {% elif page == 'profile' %}
-    {{ sa.seg([('plans', '方案', cards|length), ('hist', '扣課紀錄', none)] + ([('leave', '請假', none)] if can_leave or leaves else []) + ([('agreements', '協議書', none)] if agr_visible() else []) + [('me', '基本資料', none)]) }}
+    {{ sa.me_head(l, [('有效方案', cards|selectattr('state', 'in', ['on', 'makeup', 'soon'])|list|length), ('每週課程', mine|map(attribute='id')|list|unique|list|length), ('上課次數', attended_n)]) }}
+    {{ sa.tiles([('plans', '方案', 'layers'), ('hist', '扣課紀錄', 'list')] + ([('leave', '請假', 'clipboard')] if can_leave or leaves else []) + ([('agreements', '協議書', 'file')] if agr_visible() else [])) }}
     {{ sa.wallet(cards, detail=True) }}
     {# 預設收合，標題寫筆數（2026-12-29 使用者要求「上課紀錄都收起來不要展開」） #}
     {% set hs = hist|rejectattr('cancelled_at')|list %}
@@ -62,9 +63,9 @@
             {% for f in ag.files %}<li><time>{{ f.created_at[:10] }}</time><span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ f.name }}</span><a class="cx-btn sm" href="{{ url_for('cls.my_agreement_file', student_id=student.id, fid=f.id) }}">查看</a></li>{% endfor %}</ul>
         {% else %}<p class="cx-muted">尚無協議書。如您已線上簽署，請洽櫃台確認姓名、手機或電子郵件是否與學員資料相同。</p>{% endif %}
     </section>{% endif %}
-    <section class="cx-card sa-pane" id="me">
-        <h2>{{ icon('user') }} 基本資料</h2>
-        <table class="cx-table">
+    <section class="cx-card sa-pane" id="me" aria-label="基本資料">
+        {# 上方按鈕已寫「基本資料」，這裡不再放標題（2026-12-30 使用者要求） #}
+        <table class="cx-table cx-me">
             <tr><td class="cx-muted">姓名</td><td>{{ student.display_name }}</td></tr>
             {% if l.student_no %}<tr><td class="cx-muted">學號</td><td>{{ l.student_no }}</td></tr>{% endif %}
             <tr><td class="cx-muted">登入身分</td><td>{{ student.email or '—' }}</td></tr>
@@ -75,6 +76,12 @@
             <tr><td class="cx-muted">可選科目</td><td>{{ allowed_names|join('、') or '—' }}</td></tr>
         </table>
     </section>
+    {% set me_in = login_student() %}
+    <nav class="me-tiles" aria-label="其他功能">
+        <a href="{{ url_for('cls.pick_courses', student_id=student.id) }}"><i>{{ icon('check-circle') }}</i>選課</a>
+        <a href="{{ url_for('cls.my_month', student_id=student.id) }}"><i>{{ icon('calendar') }}</i>月課表</a>
+        {% if me_in and me_in.id == student.id %}<form method="post" action="{{ url_for('accounts.logout') }}"><button><i>{{ icon('user') }}</i>登出</button></form>{% endif %}
+    </nav>
     {% else %}
     {# 下一堂課放最上面（2026-12-23 使用者選「整理清楚版」）；由 classes.next_class 算，本週上完也會列下週的 #}
     {% if nx %}
