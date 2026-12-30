@@ -3686,7 +3686,10 @@ def sheet_picked():
 
 
 def filter_sheet(sheet, picked):
-    """只留符合的課（各項之間要同時符合），沒有課的星期整段不列。"""
+    """只留符合的課（各項之間要同時符合），沒有課的星期整段不列。
+    有勾選課程時勾了哪幾門就是哪幾門，科目、程度、星期、時段只用來找課（2026-12-30 使用者勾 11 門、程度還選著 5 級，只印出 2 門）。"""
+    if 'c' in picked:
+        picked = {'c': picked['c']}
     hit = lambda co: all(SHEET_FILTERS[k](co) in v for k, v in picked.items())  # noqa: E731
     out = [dict(sec, rows=[row for row in sec['rows'] if hit(row['co'])]) for sec in sheet]
     return [sec for sec in out if sec['rows']]
