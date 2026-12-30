@@ -77,7 +77,7 @@ td.c-pick input { width: 18px; height: 18px; }
     <tr>
         {% if can_delete %}<td class="c-pick"><label><input type="checkbox" name="ids" value="{{ st.id }}" form="bulk" {% if it.spam %}checked{% endif %}></label></td>{% endif %}
         <td data-label="學號">{{ st.student_no or '—' }}</td>
-        <td class="c-name"><b>{{ st.name }}</b>{% if it.checking and st.staff_ok_by %} <span class="muted" style="font-size:12px">（{{ st.staff_ok_by }} 已開通）</span>{% endif %}<br><span class="muted">{{ st.email or '' }}</span>
+        <td class="c-name"><b>{{ st.name }}</b>{% if it.checking and st.check_state != 'moved' and st.staff_ok_by %} <span class="muted" style="font-size:12px">（{{ st.staff_ok_by }} 已開通）</span>{% endif %}<br><span class="muted">{{ st.email or '' }}</span>
             {% if it.no_email %}<span class="tag warn">無電子郵件，無法登入</span>{% elif it.dup_email %}<span class="tag warn">電子郵件重複</span>{% endif %}
             {% if it.spam %}<br><span class="tag spam" title="{{ it.spam | join('、') }}">疑似垃圾註冊：{{ it.spam | join('、') }}</span>{% endif %}</td>
         <td class="hide-sm" data-label="校區">{{ st.campus or '—' }}</td>
@@ -85,10 +85,10 @@ td.c-pick input { width: 18px; height: 18px; }
         <td class="hide-sm" data-label="已開通">{{ it.opened | join('、') or '—' }}</td>
         <td class="hide-sm" data-label="申請">{{ st.applied_at | twtime if st.applied_at else '—' }}</td>
         <td class="c-status">{% if it.checking %}<span class="tag active">已開通</span> <span class="tag pending">{{ it.status }}</span>{% else %}<span class="tag {{ st.status }}">{{ it.status }}</span>{% endif %}</td>
-        <td class="c-go"><a class="btn small" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '查看' if staff_readonly() else ('檢查' if it.checking and staff_user().role == 'admin' else '審核' if st.status == 'pending' else '調整') }}</a></td>
+        <td class="c-go"><a class="btn small" href="{{ url_for('admin.student_review', sid=st.id) }}">{{ '查看' if staff_readonly() else ('檢查' if it.checking and (staff_user().role == 'admin' or st.check_state == 'moved') else '審核' if st.status == 'pending' else '調整') }}</a></td>
     </tr>
     {% else %}
-    <tr><td colspan="{{ 9 if can_delete else 8 }}" class="empty">{{ '目前無待校區設定的申請' if tab == 'pending' else '目前無尚未綁定的學員' if tab == 'unbound' else '目前無需要處理的學生' if tab == 'review' else '所有學生皆已填寫電子郵件' if tab == 'fix' else '查無符合的學生' }}</td></tr>
+    <tr><td colspan="{{ 9 if can_delete else 8 }}" class="empty">{{ '目前無待校區設定的申請' if tab == 'pending' else '目前無尚未綁定的學員' if tab == 'unbound' else '目前無需要處理的學生' if tab in ('review', 'moved') else '所有學生皆已填寫電子郵件' if tab == 'fix' else '查無符合的學生' }}</td></tr>
     {% endfor %}
 </table>
 {% if can_delete and items %}<div class="bulkbar"><button class="btn small ghost" form="bulk">刪除勾選的申請</button></div>{% endif %}

@@ -33,12 +33,13 @@
         {% if campuses|length > 1 %}<select name="campus" aria-label="校區" onchange="this.form.submit()"><option value="">全部校區</option>{% for c in campuses %}<option {{ 'selected' if c == campus }}>{{ c }}</option>{% endfor %}</select>{% endif %}
         <button class="cx-btn">搜尋</button>
         {% if keep %}<a class="cx-btn" href="{{ url_for('cls.learner_approvals', tab=tab) }}">清除篩選</a>{% endif %}</form>
-    {% if tab == 'unbound' and items %}<p class="cx-muted ap-note">學員以相同的電子郵件註冊，或在登入頁按「忘記密碼」設定密碼後，會自動移到「待校區設定」。</p>{% endif %}
+    {% if tab == 'unbound' and items %}<p class="cx-muted ap-note">學員以相同的電子郵件註冊，或在登入頁按「忘記密碼」設定密碼後，舊系統的學員直接開通並列入「舊生待檢查」；資料對不起來的與其他學員移到「待校區設定」。</p>{% endif %}
+    {% if tab == 'moved' and items %}<p class="cx-muted ap-note">舊系統的學員已重新綁定，現在即可使用。請核對是否為本人、方案是否正確；有誤請點姓名修改或停用帳號。</p>{% endif %}
     {% if items %}
-    {% set when = '建立時間' if tab == 'unbound' else '申請時間' %}
+    {% set when = '建立時間' if tab == 'unbound' else '綁定時間' if tab == 'moved' else '申請時間' %}
     <div class="cx-card" style="padding:6px 10px">
     <table class="cx-table cards ap-t">
-        <thead><tr><th>{{ '學員' if tab == 'unbound' else '申請人' }}</th><th>校區</th><th>選課系統方案</th><th>報名課程</th><th>{{ when }}</th><th></th></tr></thead>
+        <thead><tr><th>{{ '學員' if tab in ('unbound', 'moved') else '申請人' }}</th><th>校區</th><th>選課系統方案</th><th>報名課程</th><th>{{ when }}</th><th></th></tr></thead>
         <tbody>{% for it in items %}{% set st = it.st %}{% set url = url_for('admin.student_review', sid=st.id) %}
         {% if tab == 'pending' and (loop.first or it.ready != loop.previtem.ready) %}<tr class="ap-grp"><td colspan="6"><b>{{ '可以開通' if it.ready else '請先確認' }}（{{ groups[it.ready] }} 位）</b>
             {% if not it.ready %}<span class="cx-muted">查無對應的學員或方案，請確認是否已購課，或註冊時使用不同的電子郵件、姓名</span>{% endif %}</td></tr>{% endif %}
@@ -51,8 +52,8 @@
                 {% if it.cards and it.learner.name != st.name %}<div class="cx-muted">學員：{{ it.learner.name }}</div>{% endif %}{% if not it.cards %}<span class="cx-muted">尚無方案</span>{% endif %}{% else %}<span class="cx-muted">尚無方案</span>{% endif %}
                 {% if it.agr %}<div><span class="cx-chip {{ 'ok' if it.agr.ok else 'warn' }}" style="white-space:normal">{% if it.agr.aid %}<a style="color:inherit" href="{{ url_for('cls.agreement', aid=it.agr.aid) }}" onclick="event.stopPropagation()">{{ it.agr.text }}</a>{% else %}{{ it.agr.text }}{% endif %}</span></div>{% endif %}</td>
             <td data-label="報名課程" class="{{ 'none' if not it.courses }}">{{ it.courses|join('、') or '—' }}</td>
-            <td data-label="{{ when }}" class="cx-muted">{{ st.applied_at | twtime('%Y/%m/%d %H:%M') if st.applied_at else '—' }}</td>
-            <td><a class="cx-btn sm" href="{{ url }}">{{ '查看' if staff_readonly() else '設定開通' if tab == 'pending' else '預先開通' if tab == 'unbound' else '檢查' if is_admin else '修正' }}</a></td>
+            <td data-label="{{ when }}" class="cx-muted">{% set at = st.staff_ok_at if tab == 'moved' else st.applied_at %}{{ at | twtime('%Y/%m/%d %H:%M') if at else '—' }}</td>
+            <td>{% if tab == 'moved' and not staff_readonly() %}<form method="post" action="{{ url }}" onclick="event.stopPropagation()" style="margin:0"><input type="hidden" name="csrf" value="{{ admin_csrf }}"><button class="cx-btn sm" name="action" value="moved_ok">檢查無誤</button></form>{% else %}<a class="cx-btn sm" href="{{ url }}">{{ '查看' if staff_readonly() else '設定開通' if tab == 'pending' else '預先開通' if tab == 'unbound' else '檢查' if is_admin else '修正' }}</a>{% endif %}</td>
         </tr>{% endfor %}</tbody>
     </table></div>
     {% if pages > 1 %}<div class="cx-pager">
