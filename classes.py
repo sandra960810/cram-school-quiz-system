@@ -7463,6 +7463,8 @@ def my_classes(student_id, page='courses', zone=None):
     owed = [r for r in owed if in_zone(r['course']['id'])]
     return render_template('classes/student_home.html', student=student, l=l, cards=cards, mine=mine, days=days, today=today(),
                            nx=next_class(l['id'], mine) if l and page == 'courses' else None,
+                           attended_n=q1('SELECT COUNT(*) AS n FROM attendance WHERE learner_id=? AND cancelled_at IS NULL AND mode<>?',
+                                         (l['id'], ABSENT_MODE))['n'] if l and page == 'profile' else 0,
                            hist=hist, can_leave=bool(leave_max), leave_min=leave_min, leave_max=leave_max, leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
                            missed=[x for x in missed if in_zone(x['id'])], ahead=[x for x in ahead if in_zone(x['id'])],
                            makeups=[a for a in makeups_of(l['id']) if in_zone(a['course_id'])] if l else [], makeup_mode=MAKEUP_MODE,
