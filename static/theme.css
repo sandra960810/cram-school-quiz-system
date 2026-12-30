@@ -77,6 +77,7 @@
     /* 學生端的彩色色塊（2026-12-30 使用者給參考圖）：黑字，彩度調到和淺底、Logo 的金橘協調 */
     /* 全站統一邊界（2026-12-30 使用者要求「整個系統的資料邊界都要訂好 統一邊界變寬」）：頁面左右、上方、區塊間距、卡片內距、小方塊間距；手機的數值在下面 */
     --page-x: 40px; --page-y: 36px; --gap-sec: 28px; --card-pad: 22px 26px; --gap-tile: 20px;
+    --prog: #d2763a;              /* 學習進度條：比主按鈕深一點的橘，放在各色方塊上都看得清楚（2026-12-30 使用者要求「進度條不要黑色」） */
     --tile-hero: #cbbfe6; --tile-1: #f2be82; --tile-2: #b3cfec; --tile-3: #bfdfb9; --tile-4: #f0c3d3; --tile-5: #b5e0de;
     /* 圖表的系列色（AI 學習報告）：依序使用，不循環；已用色盲檢查工具驗過（白底、相鄰兩色色盲也分得出來） */
     --chart-1: #3a6ea5; --chart-2: #d07b35; --chart-3: #7a5aa6; --chart-4: #2b9470;
@@ -260,8 +261,10 @@ body:not(.site) .lh.lh .big { font-size: 25px; line-height: 1.25; font-weight: b
 .lh .big small { margin-left: 6px; font-size: 15px; font-weight: normal; color: var(--ink-2); }
 .lh > .art { position: absolute; right: 14px; top: 14px; width: 96px; height: auto; }
 .art .a0 { fill: var(--tile-hero); } .art .a1 { fill: var(--cta); } .art .a2 { fill: var(--brand-tech); } .art .a3 { fill: var(--brand-ai); } .art .a4 { fill: var(--brand-paper); } .art .a5 { fill: var(--brand-gold); }
-body:not(.site) .lh .bar, body:not(.site) .tk .mini-bar { display: flex; height: 8px; margin: 12px 0 0; border-radius: 999px; background: rgba(255, 255, 255, .6); box-shadow: none; overflow: hidden; }
-body:not(.site) :is(.lh .bar, .tk .mini-bar) > div { background: var(--ink) !important; border-radius: 999px; }
+body:not(.site) .lh .bar, body:not(.site) .tk .mini-bar { display: flex; height: 8px; margin: 12px 0 0; border-radius: 999px; background: rgba(255, 255, 255, .85); box-shadow: none; overflow: hidden; }
+body:not(.site) :is(.lh .bar, .tk .mini-bar) > div { background: var(--prog) !important; border-radius: 999px; }
+/* 有進度但很少時也看得到一小段；0% 是空的 */
+:is(.lh .bar, .tk .mini-bar) > div:not([style*="width: 0%"], [style*="width: 0.0%"]) { min-width: 8px; }
 body:not(.site) .lh .bar > .u { opacity: .35; margin-left: 2px; }
 @media (min-width: 761px) { .lh > .art { right: 40px; } .lh > .in { min-height: 84px; padding-right: 170px; } }
 
@@ -422,3 +425,8 @@ body:not(.site) summary::-webkit-details-marker { color: var(--accent-ink); }
 .buy-m { font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .buy-d { font-variant-numeric: tabular-nums; }
 .buy-c a { text-decoration: none; }
+
+/* 搜尋欄＋「搜尋」按鈕（單字庫、收藏、字根字首；和錄影課同一款，2026-12-30 使用者要求「加搜尋紐」） */
+.sr-row { display: flex; gap: 10px; align-items: stretch; margin: 0; }
+.sr-row > input { flex: 1; min-width: 0; margin: 0 !important; }
+.sr-go { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--cta); color: var(--cta-ink); font: inherit; font-size: 16px; font-weight: bold; cursor: pointer; }

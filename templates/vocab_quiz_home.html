@@ -102,7 +102,7 @@
                 {% for r in ranges %}
                 <label class="opt">
                     <input type="checkbox" name="t" value="{{ r.key }}" data-n='{{ r.n | tojson }}' {% if r.key in pre_keys %}checked{% endif %}>
-                    <span class="box"><span class="ic">{{ icon(r.icon) }}</span><span class="tx"><span class="nm" data-label>{{ r.label }}</span></span><span class="ct" data-ct>{{ r.n.all }}</span></span>
+                    <span class="box"><span class="ic">{{ icon(r.icon) }}</span><span class="tx"><span class="nm" data-label>{{ r.label }}</span></span></span>
                 </label>
                 {% endfor %}
             </div>
@@ -114,7 +114,7 @@
                 {% for s in sources %}
                 <label class="opt" data-src="{{ s.key }}">
                     <input type="radio" name="src" value="{{ s.key }}" {% if s.key == pre_src %}checked{% endif %}>
-                    <span class="box"><span class="ic">{{ icon(s.icon) }}</span><span class="tx"><span class="nm" data-label>{{ s.name }}</span><span class="ds">{{ s.desc }}</span></span><span class="ct" data-src-ct></span></span>
+                    <span class="box"><span class="ic">{{ icon(s.icon) }}</span><span class="tx"><span class="nm" data-label>{{ s.name }}</span><span class="ds">{{ s.desc }}</span></span></span>
                 </label>
                 {% endfor %}
             </div>
@@ -180,7 +180,6 @@
             const { total, picked } = sums();
             form.querySelectorAll('[data-src]').forEach(l => {
                 const k = l.dataset.src;
-                l.querySelector('[data-src-ct]').textContent = total[k];
                 const inp = l.querySelector('input');
                 inp.disabled = !total[k];
                 l.classList.toggle('off', !total[k]);

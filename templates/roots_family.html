@@ -45,7 +45,7 @@
     <div class="header lh">{% include '_art.html' %}
         <h1>{{ fam.form }}<span class="kind">{{ fam.kind_name }}</span></h1>
         <div class="mean">意思：{{ fam.meaning }}</div>
-        <div class="stats">共 {{ fam.total }} 字・已熟 {{ fam.familiar }}・不熟 {{ fam.unfamiliar }}・尚未學習 {{ fam.new }}</div>
+        <div class="stats">已熟 {{ learn_pct(fam.familiar, fam.total) }}</div>
         <div class="bar"><div class="k" style="width: {{ fam.familiar * 100 / fam.total }}%"></div><div class="u" style="width: {{ fam.unfamiliar * 100 / fam.total }}%"></div></div>
         {% set todo = fam.new + fam.unfamiliar %}
         <div class="actions">

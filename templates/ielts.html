@@ -769,7 +769,7 @@
             below.innerHTML = withWords.length ? `<h3>${UI.icon ? UI.icon('puzzle') : ''} 同一家族的字，一起記更快</h3>` + withWords.map(f => `
                 <div class="root-fam">
                     <div class="root-head"><span class="root-kind">${escH(f.kind_name)}</span><b>${escH(f.form)}</b>＝${escH(f.meaning)}
-                        <a class="root-more" href="${escH(f.url)}" data-sound="tap">整組 ${f.total} 字</a></div>
+                        <a class="root-more" href="${escH(f.url)}" data-sound="tap">整組</a></div>
                     ${f.words.map(x => {
                         const inner = `<span class="status-chip ${x.status}">${STATUS_NAME[x.status] || ''}</span>
                             <div class="word-row"><span class="word">${markPart(x.word, f)}</span>
@@ -781,7 +781,7 @@
                         return isView ? `<a class="rcard" href="${escH(x.url)}" data-sound="tap">${inner}<span class="open-hint">點開這張單字卡</span></a>`
                                       : `<div class="rcard">${inner}</div>`;
                     }).join('')}
-                    ${f.more ? `<a class="root-more" style="display:block;margin-top:8px" href="${escH(f.url)}">這組還有 ${f.more} 個字</a>` : ''}
+                    ${f.more ? `<a class="root-more" style="display:block;margin-top:8px" href="${escH(f.url)}">看這一組其他的字</a>` : ''}
                 </div>`).join('') : '';
             below.querySelectorAll('button[data-say]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); speak(b.dataset.say); }));
             below.hidden = !withWords.length;
@@ -798,7 +798,7 @@
             if (!fams.length) return;
             el.innerHTML = `<h3>${UI.icon ? UI.icon('puzzle') : ''} 推薦接著背：剛剛的字有這些字根字首</h3>` + fams.map(f => `
                 <a class="root-rec" href="${escH(f.study_url)}" data-sound="tap"><span class="root-kind">${escH(f.kind_name)}</span>
-                    <span><b>${escH(f.form)}</b>＝${escH(f.meaning)}</span><span class="go">還有 ${f.new + f.unfamiliar} 字要背</span></a>`).join('');
+                    <span><b>${escH(f.form)}</b>＝${escH(f.meaning)}</span><span class="go">去背這組</span></a>`).join('');
             el.hidden = false;
         } catch (e) {}
     }

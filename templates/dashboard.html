@@ -44,7 +44,7 @@
     <div class="welcome-banner lh"><div class="in">
         <h1>{{ exam.name }}</h1>
         {% if exam.placeholder %}<p>{{ exam.name }}區內容準備中，完成後將於此處開放。</p>
-        {% elif 'learn' in features %}<p>單字已熟</p><div class="big">{{ learn_pct(unlocked_count, total_count) }}<small>{{ unlocked_count }} / {{ total_count }} 字</small></div>
+        {% elif 'learn' in features %}<p>單字已熟</p><div class="big">{{ learn_pct(unlocked_count, total_count) }}</div>
         <div class="bar"><div style="width: {{ (unlocked_count * 100 / total_count) if total_count else 0 }}%"></div></div>{% endif %}
         {% if term and term.end %}<p class="term-line{% if term.state == 'soon' %} soon{% endif %}">使用期限至 {{ term.end }}{% if term.state == 'soon' %}（{% if term.days_left == 0 %}今日到期{% else %}尚餘 {{ term.days_left }} 天{% endif %}，如需延長請洽櫃台）{% endif %}</p>{% endif %}
     </div>{% include '_art.html' %}</div>
@@ -76,7 +76,7 @@
         <a href="/{{ 'kana' if exam.key == 'jlpt' else 'hangul' }}/{{ student.id }}" class="menu-card">
             <span class="step">{{ ns.n }}</span>
             <div class="menu-icon">{{ icon('volume') }}</div>
-            <div class="menu-title">{{ '學五十音' if exam.key == 'jlpt' else '學 40 音' }}</div>
+            <div class="menu-title">{{ '50 音' if exam.key == 'jlpt' else '40 音' }}</div>
         </a>
         {% endif %}
 
