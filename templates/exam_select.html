@@ -20,15 +20,15 @@
         .welcome-banner p { margin: 0; font-size: 16px; }
 
         /* 科目：APP 小方塊（2026-12-30 使用者要求「科目用成 APP 小方塊」，取代一科一列）：電腦一排四個、手機一排三個 */
-        .exam-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+        .exam-grid { display: grid; grid-template-columns: repeat(auto-fill, 136px); gap: 18px; }
         .exam-card { background: #fff; padding: 14px 8px; text-decoration: none; color: var(--ink); aspect-ratio: 1; box-sizing: border-box; min-width: 0;
                      transition: transform .2s, box-shadow .2s; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-        .exam-card .exam-icon { width: 64px; height: 64px; border-radius: 18px; font-size: 34px; margin-bottom: 10px; }
-        .exam-icon .gl { font-size: 32px; font-weight: 500; line-height: 1; }
+        .exam-card .exam-icon { width: 48px; height: 48px; border-radius: 14px; font-size: 26px; margin-bottom: 8px; }
+        .exam-icon .gl { font-size: 25px; font-weight: 500; line-height: 1; }
         .exam-icon { width: 50px; height: 50px; border-radius: 14px; background: var(--brand-ai-50); color: var(--accent); flex: none;
                      display: flex; align-items: center; justify-content: center; font-size: 26px; }
         .go-chev { color: var(--ink); font-size: 22px; display: inline-flex; flex: none; }
-        .exam-name { font-size: 19px; font-weight: bold; line-height: 1.3; white-space: nowrap; }
+        .exam-name { font-size: 16px; font-weight: bold; line-height: 1.3; white-space: nowrap; }
         .exam-en { line-height: 1.4; white-space: nowrap; }
         .exam-meta { font-size: 14px; margin-top: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
         .exam-card.soon { --tone: var(--muted-2); --tone-50: var(--surface-2); background: var(--surface-2); cursor: default; }
@@ -44,13 +44,13 @@
         .link-out:hover { color: var(--primary); }
         h2.sec { font-size: 15px; color: var(--muted); margin: 30px 0 12px; font-weight: normal; }
         /* AI學習報告：2026-12 使用者要求放在選擇考試頁（主頁），不要藏在各考試裡面 */
-        .report-box { display: block; background: #fff; border-radius: 16px; box-shadow: var(--edge); margin: 14px 0 0; }
-        .rb-row { display: flex; align-items: center; gap: 16px; padding: 18px; color: var(--ink); text-decoration: none; cursor: pointer; list-style: none; box-sizing: border-box; }
+        .report-box { display: block; background: #fff; border-radius: 16px; box-shadow: var(--edge); margin: 22px 0 0; }
+        .rb-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; color: var(--ink); text-decoration: none; cursor: pointer; list-style: none; box-sizing: border-box; }
         .rb-row::-webkit-details-marker { display: none; }
         body:not(.site) .line-row { display: flex; margin: 0 0 14px; }
         .line-row .exam-icon { background: var(--line-green); color: #fff; }
         .rb-t { flex: 1; min-width: 0; }
-        .rb-t b { display: block; font-size: 19px; }
+        .rb-t b { display: block; font-size: 16px; }
         .rb-t small { font-size: 14px; color: var(--muted); }
         details.report-box .go-chev { transition: transform .15s; }
         details.report-box[open] .go-chev { transform: rotate(90deg); }

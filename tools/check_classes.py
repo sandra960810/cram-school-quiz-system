@@ -626,7 +626,7 @@ with stu.session_transaction() as s:
     s['student_id'] = st_id
     s['student_pw'] = tag
 r = stu.get(f'/classes/{st_id}')
-check(r.status_code == 200 and '課表資訊' in body(r) and '測試會話' in body(r), '學生「課程」頁看到課表資訊')
+check(r.status_code == 200 and 'class="wk-days"' in body(r) and '無法出席' in body(r) and '測試會話' in body(r), '學生「課程」頁看到七天日期列與課程卡')
 INFO = ('plans', 'weekly', 'hist', 'leave', 'agreements', 'me')
 
 
@@ -639,7 +639,7 @@ r = stu.get(f'/classes/{st_id}/profile')
 check(r.status_code == 200 and 'class="sa-plans' not in body(r) and 'cx-log' not in body(r) and 'class="cx-card' not in body(r), '學生「個人資料」只放入口，內容不展開')
 for pane in ('plans', 'weekly', 'hist'):      # 2026-12-30 使用者要求三個數字「都要可以點進去」「點進去後跳轉到資訊頁」
     h = body(stu.get(f'/classes/{st_id}/profile/{pane}'))
-    check(f'<a href="/classes/{st_id}/profile/{pane}" data-ripple="off"><b>' in body(r) and re.search(rf'<section [^>]*id="{pane}"', h) and f'href="/classes/{st_id}/profile" aria-label="返回"' in h, f'個人資料上方的數字點得進去，可返回（{pane}）')
+    check(f'<a href="/classes/{st_id}/profile/{pane}"><span>' in body(r) and re.search(rf'<section [^>]*id="{pane}"', h) and f'href="/classes/{st_id}/profile" aria-label="返回"' in h, f'個人資料上方的數字點得進去，可返回（{pane}）')
 check('剩' in body(stu.get(f'/classes/{st_id}/profile/plans')) and re.search(r'\d+ 筆', body(stu.get(f'/classes/{st_id}/profile/hist'))) and stu.get(f'/classes/{st_id}/profile/xx').status_code == 404, '方案頁有剩餘堂數、扣課紀錄頁有筆數')
 r = amy.get(f'/admin/classes/learner/{lid}')
 check(bool(re.search(r'<b>上課紀錄</b><span>(最近 )?\d+ 筆</span>', body(r))) and '<dialog class="cx-card lr-dlg" id="hist"' in body(r), '後台學員頁的上課紀錄收在方塊裡，方塊有筆數')
