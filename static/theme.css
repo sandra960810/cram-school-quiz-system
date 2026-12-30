@@ -72,6 +72,8 @@
     --dex-ok-fill: #5e8a6e; --dex-weak-fill: #b07d3c;
     --star: #f2b705;   --star-ink: #826100; --star-50: #fff8e0;
     /* 學生端的彩色色塊（2026-12-30 使用者給參考圖）：黑字，彩度調到和米白底、Logo 的金橘協調 */
+    /* 全站統一邊界（2026-12-30 使用者要求「整個系統的資料邊界都要訂好 統一邊界變寬」）：頁面左右、上方、區塊間距、卡片內距、小方塊間距；手機的數值在下面 */
+    --page-x: 40px; --page-y: 36px; --gap-sec: 28px; --card-pad: 22px 26px; --gap-tile: 20px;
     --tile-hero: #cbbfe6; --tile-1: #f2be82; --tile-2: #b3cfec; --tile-3: #bfdfb9; --tile-4: #f0c3d3; --tile-5: #b5e0de;
     /* 圖表的系列色（AI 學習報告）：依序使用，不循環；已用色盲檢查工具驗過（白底、相鄰兩色色盲也分得出來） */
     --chart-1: #3a6ea5; --chart-2: #d07b35; --chart-3: #7a5aa6; --chart-4: #2b9470;
@@ -214,14 +216,33 @@ body:not(.site) :is(.dex-card, .s-card) { border-top: 0; }
 /* 只用鍵盤操作時，輸入框也要看得出目前在哪一格 */
 body:not(.site) :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 3px var(--primary-100); }
 
+/* ================= 全站統一邊界（數值在最上面的 --page-x 等，不要在各頁另外寫） ================= */
+@media (max-width: 760px) { :root { --page-x: 24px; --page-y: 22px; --gap-sec: 24px; --card-pad: 18px 18px; --gap-tile: 16px; } }
+body:not(.site):not(.has-side):has(> :is(.wrap, .dashboard-container, .container, .page, .exam-wrap)) { padding-top: var(--page-y); padding-left: var(--page-x); padding-right: var(--page-x); }
+body:not(.site) :is(.welcome-banner, .summary, .banner, .header, .search-box, .side-links, .nav-row) { margin-bottom: var(--gap-sec); }
+
+/* 少量字卡（科目、語言）：依張數排列與調整大小，整組放在畫面正中間（2026-12-30 使用者要求「依照課程數量 置於介面中間」）。
+   外層 .tile-page 撐滿畫面高度；放不下時自動從上面開始排 */
+.tile-page { display: flex; flex-direction: column; box-sizing: border-box; }
+.tile-page > * { flex: none; }
+.tile-set { --n: 4; --w: 150px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap-tile); margin: auto; width: 100%;
+            max-width: calc(var(--n) * var(--w) + (var(--n) - 1) * var(--gap-tile)); box-sizing: border-box; }
+.tile-set[hidden] { display: none; }
+.tile-set > * { box-sizing: border-box; flex: none; width: calc((100% - (var(--n) - 1) * var(--gap-tile)) / var(--n)); aspect-ratio: 1; min-width: 0; }
+.tile-set:not(:has(> :nth-child(4))) { --n: 3; --w: 176px; }
+.tile-set:not(:has(> :nth-child(3))) { --n: 2; --w: 188px; }
+.tile-set:not(:has(> :nth-child(2))) { --n: 1; --w: 200px; }
+.tile-set:has(> :nth-child(5)):not(:has(> :nth-child(7))) { --n: 3; --w: 160px; }
+@media (max-width: 760px) {
+    .tile-set { --n: 3; --w: 150px; }
+    .tile-set:has(> :nth-child(4)):not(:has(> :nth-child(5))) { --n: 2; --w: 150px; }
+}
+
 /* ================= 手機版縮小一點 =================
    2026-12 使用者說手機版「整個介面都有點怪怪的、都太大」：只在 600px 以下把留白、標題、卡片、圖示縮小，
    排版（一欄、按鈕位置）不變，電腦版完全不動。按鈕高度維持 40px 左右，手指照樣好點；輸入框字維持 16px（iPhone 小於 16px 會自動放大畫面）。
    各頁樣式寫在自己的 <style> 裡，這裡統一用 body:not(.site) 蓋過去，官網不受影響。 */
 @media (max-width: 600px) {
-    /* 頁面上下左右留白 */
-    body:not(.site):has(> .wrap, > .dashboard-container, > .container, > .page) { padding-top: 16px; padding-left: 18px; padding-right: 18px; }
-
     /* 品牌列 */
     .sys-brand { padding-bottom: 10px; margin-bottom: 14px; }
     .sys-brand-id { font-size: 16px; gap: 8px; }
@@ -233,10 +254,9 @@ body:not(.site) :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 3
     /* 返回鈕、右下角「聲音」 */
     body:not(.site) :is(.nav-back, .nav-next) { padding: 8px 14px; font-size: 14px; }
     body:not(.site) :is(.nav-back, .nav-next) .arrow { font-size: 16px; }
-    body:not(.site) .nav-row { margin-bottom: 12px; }
-
+    
     /* 標題橫幅（各頁名稱不同：welcome-banner、summary、banner、header） */
-    body:not(.site) :is(.header) { padding: 18px 18px; border-radius: 14px; margin-bottom: 18px; }
+    body:not(.site) :is(.header) { padding: 18px 18px; border-radius: 14px; }
     body:not(.site) :is(.welcome-banner, .summary, .banner, .header) h1 { font-size: 21px; margin-bottom: 6px; }
     body:not(.site) :is(.welcome-banner, .summary, .banner, .header) h1 .ui-ic { width: 22px; height: 22px; }
     body:not(.site) :is(.welcome-banner, .summary, .banner, .header) p { font-size: 14px; line-height: 1.6; }
@@ -244,7 +264,6 @@ body:not(.site) :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 3
     body:not(.site) .welcome-banner .report-btn { margin-top: 12px; padding: 7px 12px; font-size: 14px; }
 
     /* 選擇考試頁的科目小方塊 */
-    body:not(.site) .exam-grid { gap: 14px; }
     body:not(.site) .exam-card { padding: 6px 2px; border-radius: 18px; }
     body:not(.site) .exam-card .exam-icon { width: 40px; height: 40px; border-radius: 12px; font-size: 22px; margin-bottom: 5px; }
     body:not(.site) .exam-card .exam-icon .ui-ic { width: 22px; height: 22px; }
@@ -267,10 +286,9 @@ body:not(.site) :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 3
     body:not(.site) .theme-card .theme-title { font-size: 16px; }
     body:not(.site) .theme-card .theme-desc { font-size: 12.5px; margin-bottom: 8px; }
     body:not(.site) .search-bar { padding: 11px 14px; font-size: 16px; }
-    body:not(.site) .search-box { margin-bottom: 18px; }
     body:not(.site) .theme-grid { gap: 12px; }
     body:not(.site) .side-link { padding: 8px 14px; font-size: 14px; }
-    body:not(.site) .side-links { margin-bottom: 18px; gap: 8px; }
+    body:not(.site) .side-links { gap: 8px; }
     body:not(.site) h2.pick { font-size: 18px; margin: 4px 0 12px; }
 
     /* 模擬考首頁的大卡片（雅思聽說讀寫、多益 Part 1～7、托福閱讀聽力） */
@@ -349,7 +367,7 @@ body:not(.site) summary::-webkit-details-marker { color: var(--accent-ink); }
 
 /* 後台的分頁與篩選（2026-12-29 使用者看協議書清單的橢圓標籤說「橢圓都改成這種」，指雲端課程的「課程／講義庫」）：
    文字加件數、選中的黑色底線；後台所有切換用的標籤共用這一份，不要再做橢圓。電腦放不下時換行，手機左右滑 */
-.cx-tabs { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 0 0 14px; box-shadow: inset 0 -1px 0 var(--line); min-width: 0; }
+.cx-tabs { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 0 0 var(--gap-sec); box-shadow: inset 0 -1px 0 var(--line); min-width: 0; }
 .cx-tabs :is(a, button) { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-height: 46px; padding: 3px 2px 0; border: 0; border-bottom: 3px solid transparent;
     border-radius: 0; background: none; color: var(--muted); font-family: inherit; font-size: 16px; font-weight: normal; line-height: 1.3; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .cx-tabs :is(a, button):hover { color: var(--ink); }
