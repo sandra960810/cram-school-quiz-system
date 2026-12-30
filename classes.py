@@ -7325,6 +7325,11 @@ def course_zones(lid):
             q('SELECT course_id, mode FROM enrollments WHERE learner_id=? ORDER BY removed_at IS NULL, id', (lid,))}
 
 
+def home_is_class(student):
+    """這個學生的主頁是不是實課：看得到排課選課，而且有學員資料（只用 AI學習系統的學生主頁是選科目頁）。"""
+    return bool(can_see() and learner_of_student(student))
+
+
 def zone_url(student_id, zone, **kw):
     """學生端「實課」或「線上課」頁的網址。"""
     return url_for('cls.my_online' if zone == 'online' else 'cls.my_onsite', student_id=student_id, **kw)
@@ -7381,7 +7386,7 @@ STOP_NOTICE_DAYS = 14
 
 
 def stop_notices(student, l=None):
-    """學生端最上方的停課公告（2026-12-16 使用者要求「停課公告要放在學生端明顯的地方」）：
+    """學生端的停課公告（主頁與線上課頁「下一堂課」下面；2026-12-16 使用者要求「停課公告要放在學生端明顯的地方」）：
     接下來 STOP_NOTICE_DAYS 天內的全校停課（每位學生都看得到），以及自己選的課的單一課程停課。"""
     try:
         l = l or learner_of_student(student)
@@ -7402,6 +7407,8 @@ def stop_notices(student, l=None):
             out.append(dict(kind='課程停課', title=co['name'], first=d, last=d,
                             text=f"{co['start']}–{co['end']}・{r['reason']}", course_id=co['id']))
         out.sort(key=lambda x: x['first'])
+        for x in out:      # 今天、明天停課的不用點開就要看得到
+            x['near'] = {0: '今天', 1: '明天'}.get((x['first'] - t).days, '')
         return out
     except sqlite3.Error:
         return []
@@ -7428,7 +7435,8 @@ def my_classes(student_id, page='courses', zone=None):
         zone = 'online' if mine and all(co['mode'] == ONLINE for co in mine) else 'onsite'
     g.cls_zone = zone
     # 第一次進來還沒選過課：直接帶到選課系統，選一次之後每週自動排進課表（2026-12-16 使用者要求）
-    if (page == 'courses' and l and not mine and any(c['state'] in ('soon', 'on', 'makeup') for c in cards)
+    # 主頁不轉走，否則還沒選課的學生永遠回不到主頁
+    if (page == 'courses' and request.endpoint != 'dashboard' and l and not mine and any(c['state'] in ('soon', 'on', 'makeup') for c in cards)
             and not q1('SELECT 1 FROM enrollments WHERE learner_id=?', (l['id'],))):
         return redirect(url_for('cls.pick_courses', student_id=student_id, zone=asked))
     zones = course_zones(l['id']) if l else {}

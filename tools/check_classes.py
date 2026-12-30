@@ -633,7 +633,7 @@ check(bool(re.search(r'<details class="[^"]*cx-fold[^"]*" id="hist">\s*<summary>
 r = amy.get(f'/admin/classes/learner/{lid}')
 check(bool(re.search(r'<b>上課紀錄</b><span>(最近 )?\d+ 筆</span>', body(r))) and '<dialog class="cx-card lr-dlg" id="hist"' in body(r), '後台學員頁的上課紀錄收在方塊裡，方塊有筆數')
 r = stu.get(f'/classes/{st_id}/pick')
-check('上課方式' in body(r) and '週曆' in body(r) and 'name="c_' in body(r) and '可選：線上課' in body(r) and '方案與堂數' in body(r) and '剩餘總堂數' not in body(r), '選課系統：清單／週曆、上課方式篩選，並各方案分開顯示剩餘堂數')
+check('上課方式' in body(r) and '週曆' in body(r) and 'name="c_' in body(r) and '可選：線上課' in body(r) and '方案與堂數' not in body(r), '選課系統：清單／週曆、上課方式篩選，並各方案分開顯示剩餘堂數')
 def zones(week=''):
     """實課＋線上課兩頁的內容（2026-12-29 起原本的「課程」頁拆成兩區）。"""
     return ''.join(body(stu.get(f'/classes/{st_id}/{z}{week}')) for z in ('onsite', 'online'))
@@ -641,12 +641,15 @@ def zones(week=''):
 
 _nav = lambda h: re.findall(r'<span>([^<]+)</span>', re.search(r'<nav class="app-tabs".*?</nav>', h, re.S).group(0))  # noqa: E731
 for path in (f'/dashboard/{st_id}', f'/classes/{st_id}/onsite', f'/classes/{st_id}/online', f'/classes/{st_id}/cloud', f'/classes/{st_id}/profile'):
-    check(_nav(body(stu.get(path))) == ['實課', '線上課', '錄影課', 'AI學習系統', '個人資料'], f'學生選單是四大區加個人資料（{path}）')
+    check(_nav(body(stu.get(path))) == ['主頁', '線上課', '錄影課', 'AI學習系統', '個人資料'], f'學生選單是主頁（實課）、線上課、錄影課、AI學習系統、個人資料（{path}）')
 _cur = lambda path: re.search(r'class="on" aria-current=page>.*?<span>([^<]+)', body(stu.get(path)), re.S).group(1)  # noqa: E731
 check([_cur(f'/classes/{st_id}/{p}') for p in ('onsite', 'online', 'pick?zone=onsite', 'pick?zone=online', 'month', 'month?branch=線上', 'cloud', 'profile')]
-      == ['實課', '線上課', '實課', '線上課', '實課', '線上課', '錄影課', '個人資料'] and _cur(f'/dashboard/{st_id}') == 'AI學習系統', '每一頁標對目前在哪一區')
+      == ['主頁', '線上課', '主頁', '線上課', '主頁', '線上課', '錄影課', '個人資料'] and _cur(f'/dashboard/{st_id}') == '主頁' and _cur(f'/dashboard/{st_id}/ai') == 'AI學習系統', '每一頁標對目前在哪一區')
 _home = body(stu.get(f'/dashboard/{st_id}'))
-check(f'/classes/{st_id}/onsite"' in _home and 'app-tabs' in _home and '進入我的課程' not in _home, '主頁由分頁列進「實課」「線上課」，沒有「我的課程」卡片')
+check('class="sa-zone"' in _home and 'class="exam-grid' not in _home and 'class="exam-grid' in body(stu.get(f'/dashboard/{st_id}/ai')), '主頁是實課，AI學習系統的科目另外一頁')
+_r = stu.get(f'/dashboard/{st_id}?locked=雅思')
+check(_r.status_code == 302 and _r.headers['Location'].split('?')[0].endswith(f'/dashboard/{st_id}/ai'), '功能沒開通的說明顯示在 AI學習系統頁')
+check('class="sa-plans' not in zones() and 'class="sa-plans' in body(stu.get(f'/classes/{st_id}/profile')), '方案與堂數只放在個人資料')
 check(app.test_client().get(f'/classes/{st_id}').status_code == 302, '沒登入不能看別人的課程')
 with stu.session_transaction() as s:
     tok = s.get('cls_csrf')
@@ -791,9 +794,17 @@ with classes.Tx() as c:
     c.execute('UPDATE courses SET active=0 WHERE id=?', (c_mix,))
 with classes.Tx() as c:
     c.execute('INSERT INTO suspensions (course_id, day, reason, at) VALUES (?,?,?,?)', (c_conv, (T + timedelta(days=7)).isoformat(), '老師請假', classes.now_str()))
-for path in (f'/classes/{st_id}', f'/classes/{st_id}/pick', f'/dashboard/{st_id}'):
+for path in (f'/classes/{st_id}/online', f'/dashboard/{st_id}'):
     hb = body(stu.get(path))
-    check('停課公告' in hb and '老師請假' in hb, f'停課公告顯示在學生端最上方（{path}）')
+    check('停課公告' in hb and '老師請假' in hb and 'sa-next' in hb.split('停課公告')[0], f'停課公告接在下一堂課下面（{path}）')
+check(all('停課公告' not in body(stu.get(p)) for p in (f'/classes/{st_id}/pick', f'/classes/{st_id}/profile', f'/classes/{st_id}/cloud', f'/dashboard/{st_id}/ai')), '其他頁不再重複顯示停課公告')
+with classes.Tx() as c:
+    for _d in (0, 1, 9):
+        c.execute('INSERT INTO extensions (name, first_day, days, at) VALUES (?,?,1,?)', (f'測試停課{_d}', (T + timedelta(days=_d)).isoformat(), classes.now_str()))
+_sm = re.search(r'<details class="stop-notice".*?<summary>(.*?)</summary>', body(stu.get(f'/dashboard/{st_id}')), re.S).group(1)
+check('今天' in _sm and '測試停課0' in _sm and '明天' in _sm and '測試停課1' in _sm and '測試停課9' not in _sm and re.search(r'還有 \d+ 則', _sm), '今天、明天停課不用點開就看得到，其他收合')
+with classes.Tx() as c:
+    c.execute("DELETE FROM extensions WHERE name LIKE '測試停課%'")
 with classes.Tx() as c:
     c.execute("UPDATE suspensions SET cancelled_at=? WHERE course_id=? AND reason='老師請假'", (classes.now_str(), c_conv))
     c.execute('UPDATE courses SET active=0 WHERE id=?', (c_tc,))

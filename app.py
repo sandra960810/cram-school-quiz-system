@@ -519,7 +519,20 @@ def say_text(w):
 
 @app.route('/dashboard/<int:student_id>')
 def dashboard(student_id):
-    """主介面：先選考試類型（雅思、多益…），再進到該考試的功能選單。"""
+    """學生主頁：實課（2026-12-30 使用者要求「主頁是實課，AI學習往下放，下面也要主頁按鈕」）。
+    排課選課看不到、或還沒有學員資料的學生，主頁就是選科目頁。"""
+    student = get_student(student_id)
+    import classes
+    if request.args.get('locked'):      # 功能沒開通導回來的說明寫在選科目頁
+        return redirect(url_for('ai_home', student_id=student_id, locked=request.args['locked']))
+    if classes.home_is_class(student):
+        return classes.my_classes(student_id, zone='onsite')
+    return ai_home(student_id)
+
+
+@app.route('/dashboard/<int:student_id>/ai')
+def ai_home(student_id):
+    """AI學習系統：先選考試類型（雅思、多益…），再進到該考試的功能選單。"""
     student = get_student(student_id)
     allowed = {e["key"] for e in exams.exams_for(student)}
     cards = []
@@ -543,7 +556,7 @@ def exam_dashboard(student_id, exam_key):
     """某個考試的功能選單（雅思：單字＋模擬測驗；多益：單字學習＋單字測驗）。"""
     student = get_student(student_id)
     if exam_key not in exams.EXAM_BY_KEY or not exams.can_use(student, exam_key):
-        return redirect(url_for('dashboard', student_id=student_id))
+        return redirect(url_for('ai_home', student_id=student_id))
     exam = exams.use_exam(exam_key)
     themes = build_theme_list(student)
     unlocked_count = sum(t["unlocked"] for t in themes if not t["locked"])

@@ -113,6 +113,13 @@ check('class="sec-intro"' in p and '<nav class="as-tabs"' in p, '正式模考說
 p = c.get('/toeic-mock/1/R-1?start=1').get_data(as_text=True)
 check('<nav class="as-tabs"' not in p, '開始計時後沒有功能列，避免誤觸離開')
 
+p = c.get('/dashboard/1').get_data(as_text=True)
+check('class="sa-zone"' in p and '<span>主頁</span>' in p and '<span>AI學習系統</span>' in p, '有學員資料：主頁是實課，功能列有「主頁」與「AI學習系統」')
+_keep, classes.learner_of_student = classes.learner_of_student, lambda st: None
+p = c.get('/dashboard/1').get_data(as_text=True)
+classes.learner_of_student = _keep
+check('class="exam-grid' in p and '<span>主頁</span>' in p and '<span>AI學習系統</span>' not in p, '沒有學員資料：主頁是選科目頁，不重複放 AI學習系統')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print('\n全部通過' if not failures else f'\n{len(failures)} 項沒過')
 sys.exit(bool(failures))

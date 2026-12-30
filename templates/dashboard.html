@@ -50,7 +50,7 @@
 <div class="dashboard-container">
     {% include '_brand.html' %}
     <div class="nav-row">
-        <a href="/dashboard/{{ student.id }}" class="nav-back">返回選擇考試</a>
+        <a href="{{ url_for('ai_home', student_id=student.id) }}" class="nav-back">返回選擇考試</a>
     </div>
     <!-- 歡迎看板 -->
     <div class="welcome-banner">
@@ -67,7 +67,7 @@
         <div class="soon-icon">{{ icon('hourglass') }}</div>
         <div class="soon-title">內容準備中</div>
         <p>{{ exam.name }}的單字庫、背單字神器與模擬考製作中，完成後將於此處開放。</p>
-        <a href="/dashboard/{{ student.id }}" class="soon-back">返回選擇考試</a>
+        <a href="{{ url_for('ai_home', student_id=student.id) }}" class="soon-back">返回選擇考試</a>
     </div>
     {% endif %}
 

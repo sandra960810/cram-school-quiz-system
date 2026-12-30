@@ -1502,7 +1502,7 @@ state = lambda k, d: exams.entry_state(acc[k], d)
 day_ = classes.timedelta(days=1)
 check(acc['topik']['open_from'] == iso(now_) and acc['topik']['course_end'] == end15 and state('topik', now_) == 'open', '韓文 15 個月、兩個月後開課：簽完當天開通，用到約定期間結束（等課期間多送）')
 check(acc['toeic']['open_from'] == iso(far) and state('toeic', far - day_) == 'not_yet' and state('toeic', far) == 'open', '英文：約定開課日當天才開通')
-check('多益：' in c.get(r.location).get_data(as_text=True) and c.get(r.location + '/toeic').status_code == 302 and c.get(r.location + '/topik').status_code == 200, '學生主頁說明多益哪天開通')
+check('多益：' in c.get(r.location + '/ai').get_data(as_text=True) and c.get(r.location + '/toeic').status_code == 302 and c.get(r.location + '/topik').status_code == 200, 'AI學習系統頁說明多益哪天開通')
 lw = row(w1)['learner_id']
 kor = classes.q1("SELECT cs.subject_id FROM card_subjects cs JOIN cards ON cards.id=cs.card_id JOIN subjects s ON s.id=cs.subject_id WHERE cards.learner_id=? AND s.grp='韓文'", (lw,))['subject_id']
 with classes.Tx() as cc:
@@ -1517,7 +1517,7 @@ nx = classes.next_class(lw, classes.enrolled(lw))
 check(nx and far <= nx['day'] < far + 7 * day_ and f'{far.month}/{far.day} 起上課' in c.get(f'/classes/{sid_}').get_data(as_text=True), '下一堂課從方案開始日算起，之前的課標明何時起上課')
 rl = [x for x in classes.roll(classes.course(wid), now_) if x['learner']['id'] == lw][0]
 check(not rl['ok'] and rl['problem'] == f'方案 {far.month}/{far.day} 才開始', '點名單標明方案何時開始，開課前不能扣堂')
-h = c.get(f'/classes/{sid_}').get_data(as_text=True)
+h = c.get(f'/classes/{sid_}/profile').get_data(as_text=True)
 check('目前尚無有效方案' not in h and 'KOR1-3' in h and '尚未開始' in h, '等課期間「方案與堂數」列出已購買、尚未開始的方案')
 w2 = make('等課乙', '0922000102', 'wait2@example.com')
 act(w2, action='plan', plan_id=P3['id'], start=iso(now_ - 5 * day_))
