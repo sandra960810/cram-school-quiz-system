@@ -6269,7 +6269,7 @@ def sort_series(c, ser_id):
 
 def mark_manual(c, ser_id):
     """目前的單元順序和依標題排的不同＝手動排過，記在 cloud_series.manual；排回標題順序就恢復自動排序。"""
-    t = [r['title'] or '' for r in c.execute('SELECT title FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (ser_id,)).fetchall()]
+    t = [r['title'] or '' for r in c.execute('SELECT title FROM cloud_videos WHERE series_id=? AND (active=1 OR draft=1) ORDER BY ep, id', (ser_id,)).fetchall()]
     c.execute('UPDATE cloud_series SET manual=? WHERE id=?', (int(t != sorted(t, key=natural_key)), ser_id))
 
 
@@ -6362,7 +6362,7 @@ def teacher_key(name):
 def cloud_series(active_only=True):
     """雲端課程（一門課＝一張封面卡片，底下是各單元影片）。回 dict 清單，含科目、分類、影片數。"""
     rows = q('SELECT cs.*, s.name subject, s.grp sgrp, s.sort ssort, '
-             '(SELECT COUNT(*) FROM cloud_videos v WHERE v.series_id=cs.id' + (' AND v.active=1' if active_only else '') + ') n '
+             '(SELECT COUNT(*) FROM cloud_videos v WHERE v.series_id=cs.id' + (' AND v.active=1' if active_only else ' AND (v.active=1 OR v.draft=1)') + ') n '
              'FROM cloud_series cs LEFT JOIN subjects s ON s.id=cs.subject_id'
              + (' WHERE cs.active=1' if active_only else '') + ' ORDER BY cs.sort, s.sort, cs.id')
     out = []
@@ -6801,6 +6801,12 @@ def cloud_admin():
     lib = request.args.get('tab') == 'lib' and not cur        # 「講義庫」分頁
     vids = cloud_videos(None, active_only=False, series_id=cur['id'] if cur else None)
     views = {r['video_id']: r['n'] for r in q('SELECT video_id, COUNT(*) n FROM cloud_views GROUP BY video_id')}
+    # 自己下架的不列在主要清單，收在最下面「已下架」可以找回（2026-12-30 使用者要求「後台下架的影片直接消失」）；
+    # 「尚未上架」（draft）是還沒處理完的，照舊列在清單裡
+    vids_off = [v for v in vids if not v['active'] and not v['draft']] if cur else []
+    if cur:
+        vids = [v for v in vids if v['active'] or v['draft']]
+    live, series_off = [x for x in series if x['active']], [x for x in series if not x['active']]
     nxt = {}
     for v in cloud_videos(None, active_only=False):
         if v['series_id']:
@@ -6808,13 +6814,18 @@ def cloud_admin():
     cats = sorted({x['category'] for x in series if x['category']} | set(SUBJECT_GROUP_ORDER))
     library = handout_library()
     return render_template('classes/cloud_admin.html', vids=vids, views=views, subjects=subjects(True), series=series, cur=cur,
-                           groups=series_groups(series), cats=cats, nxt=nxt, cover_max=COVER_MAX_MB,
-                           library=library, lib=lib, lib_groups=library_groups(library), opts=filter_options(library if lib else series), teacher_names=[t['name'] for t in teachers(True)],
+                           vids_off=vids_off, live=live, series_off=series_off, groups=series_groups(live), cats=cats, nxt=nxt, cover_max=COVER_MAX_MB,
+                           library=library, lib=lib, lib_groups=library_groups(library), opts=filter_options(library if lib else live), teacher_names=[t['name'] for t in teachers(True)],
                            embed_of=embed_of, tc=fmt_tc, can_cut=can_cut, cuts_of=cuts_of, pull_state=pull_state, drive_id=drive_id, hours=CLOUD_HOURS, max_mb=CLOUD_MAX_MB, exts=', '.join(CLOUD_EXT), search_text=video_search_text,
                            unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB)
 
 
 SERIES_FIELDS = ('title', 'subject_id', 'teacher', 'level', 'category', 'note', 'sort')      # 課程（cloud_series）的欄位
+
+
+def _toggle_to(fm, old):
+    """上架／下架要變成哪一個：表單的 to（連按兩次也不會變回來），沒帶就是和目前相反。"""
+    return int(fm['to'] == '1') if fm.get('to') in ('0', '1') else 1 - int(old['active'] or 0)
 
 
 def _cloud_admin_post():
@@ -7009,9 +7020,17 @@ def _cloud_admin_post():
         return redirect(url_for('cls.cloud_admin', series=ser_id))
     elif act == 'series_toggle':
         ser_id = fm.get('id', type=int)
+        old = q1('SELECT title, active FROM cloud_series WHERE id=?', (ser_id,))
+        if not old:
+            abort(404)
+        on = _toggle_to(fm, old)
         with Tx() as c:
-            c.execute('UPDATE cloud_series SET active=1-active WHERE id=?', (ser_id,))
-        admin.log_action('排課系統：雲端課程（課程）上架／下架', str(ser_id))
+            c.execute('UPDATE cloud_series SET active=? WHERE id=?', (on, ser_id))
+        admin.log_action('排課系統：雲端課程（課程）上架／下架', f"{ser_id} {'上架' if on else '下架'}")
+        if not on:
+            flash(f"「{old['title']}」已下架，可在最下面的「已下架的課程」重新上架", 'ok')
+            return redirect(url_for('cls.cloud_admin'))
+        flash(f"「{old['title']}」已重新上架", 'ok')
         return redirect(url_for('cls.cloud_admin', series=ser_id))
     elif act == 'handout':
         # 拖曳講義到某個單元、或按「加入講義」：只加講義，不影響原有的（2026-12-17 工作人員反映「後續新增講義要快速簡單」）
@@ -7052,7 +7071,9 @@ def _cloud_admin_post():
         ser_id = fm.get('series_id', type=int)
         if not ser_id or not q1('SELECT id FROM cloud_series WHERE id=?', (ser_id,)):
             abort(404)
-        rows = [dict(r) for r in q('SELECT id, ep, title FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (ser_id,))]
+        rows = [dict(r) for r in q('SELECT id, ep, title, (active=0 AND COALESCE(draft,0)=0) off FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (ser_id,))]
+        if act != 'sort_title':
+            rows.sort(key=lambda r: r['off'])       # 已下架的不在畫面上，不佔位置：排在最後，看得到的單元編號才會連續
         if act == 'sort_title':
             rows.sort(key=lambda r: (natural_key(r['title'] or ''), r['ep'] or 0, r['id']))
         elif act == 'order':        # 直接拖曳單元（2026-12-30 使用者要求）
@@ -7064,7 +7085,7 @@ def _cloud_admin_post():
             if i is None:
                 abort(404)
             j = i - 1 if up else i + 1
-            if 0 <= j < len(rows):
+            if 0 <= j < len(rows) and rows[i]['off'] == rows[j]['off']:
                 rows[i], rows[j] = rows[j], rows[i]
         with Tx() as c:
             for n, r in enumerate(rows, 1):
@@ -7080,10 +7101,20 @@ def _cloud_admin_post():
         return redirect(url_for('cls.cloud_admin', series=ser_id) + ('#u%s' % fm.get('id') if act == 'move' else '#cur'))
     elif act == 'toggle':
         vid = fm.get('id', type=int)
+        old = q1('SELECT * FROM cloud_videos WHERE id=?', (vid,))
+        if not old:
+            abort(404)
+        on = _toggle_to(fm, old)
         with Tx() as c:
-            c.execute('UPDATE cloud_videos SET active=1-active, draft=0 WHERE id=?', (vid,))
-        admin.log_action('排課系統：雲端課程上架／下架', str(vid))
-        return redirect(url_for('cls.cloud_admin', series=fm.get('series_id', '')) + f'#u{vid}')
+            c.execute('UPDATE cloud_videos SET active=?, draft=0 WHERE id=?', (on, vid))
+        admin.log_action('排課系統：雲端課程上架／下架', f"{vid} {'上架' if on else '下架'}")
+        name = f"「{old['title'] or '第 %s 單元' % old['ep']}」"
+        flash(name + ('已上架' if on else '已下架，可在最下面的「已下架的單元」重新上架'), 'ok')
+        if not on:      # 這個單元會從清單消失：畫面停在它的下一個（沒有就前一個）單元
+            rows = [r['id'] for r in q('SELECT id FROM cloud_videos WHERE series_id=? AND (active=1 OR draft=1 OR id=?) ORDER BY ep, id', (old['series_id'], vid))]
+            i = rows.index(vid) if vid in rows else 0
+            vid = (rows[i + 1:] or rows[:i][-1:] or [vid])[0]
+        return redirect(url_for('cls.cloud_admin', series=old['series_id'] or '') + f'#u{vid}')
     elif act == 'drive_pull':
         # 以前貼的雲端硬碟影片存入系統，或失敗後重試
         v = _video_or_404(fm.get('id', type=int), active_only=False)
@@ -7211,7 +7242,7 @@ def sync_playlist(ser_id, by='播放清單自動同步'):
         have = {youtube_id(r['url']) for r in rows}
         new = [(v, t) for v, t in items if v not in have]
         # 已有單元目前就是依標題排的，才在補上新影片後重新依標題排；工作人員自己調過順序的課程不動原本的順序，新影片只接在最後
-        cur = [(r['title'] or '') for r in c.execute('SELECT title FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (ser_id,))]
+        cur = [(r['title'] or '') for r in c.execute('SELECT title FROM cloud_videos WHERE series_id=? AND (active=1 OR draft=1) ORDER BY ep, id', (ser_id,))]
         resort = cur == sorted(cur, key=natural_key)
         # 整門課都還沒上架（先剪輯再上架）時，新影片也先不上架
         draft = bool(rows) and not any(r['active'] for r in rows) and any(r['draft'] for r in rows)
