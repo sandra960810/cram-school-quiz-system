@@ -180,7 +180,7 @@ def _menu(st, tabs, cur):
             info = lambda pane: url_for('cls.my_info', student_id=st.id, pane=pane)  # noqa: E731
             here = request.path
             mine = [(info('me'), 'user', '基本資料'), (info('plans'), 'layers', '方案'), (info('weekly'), 'calendar', '每週課程'), (info('hist'), 'list', '扣課紀錄')]
-            if any(c['leave_ok'] and c['state'] == 'on' for c in classes.cards_of(lr['id'])) or classes.q1('SELECT 1 FROM leaves WHERE learner_id=?', (lr['id'],)):
+            if classes.leave_range(classes.cards_of(lr['id']), student=True)[1]:
                 mine.append((info('leave'), 'clipboard', '請假'))
             if agreements.student_visible():
                 mine.append((info('agreements'), 'file', '協議書'))

@@ -1728,16 +1728,18 @@ def card_days(card):
     return (e - s).days + 1 - off
 
 
-def leave_range(cards):
-    """學員一次請假最少、最多幾天：看使用中、可請假的方案；有非扣堂制的方案（雙語密集班、不限堂數）時以它為準。都沒開放回 (0, 0)。"""
+def leave_range(cards, student=False):
+    """student＝學生自己申請：只看時間制、不限堂數的方案（2026-12-30 使用者要求「只有時間制跟不限堂數的學生有這個」），
+    堂數制方案就算勾了「開放請假」，也只能由工作人員登記。
+    學員一次請假最少、最多幾天：看使用中、可請假的方案；有非扣堂制的方案（雙語密集班、不限堂數）時以它為準。都沒開放回 (0, 0)。"""
     ok = [c for c in cards if c['leave_ok'] and c['state'] == 'on']
-    ok = [c for c in ok if c['leave_always']] or ok
+    ok = [c for c in ok if c['leave_always']] or ([] if student else ok)
     return (min(c['leave_min'] for c in ok), max(c['leave_cap'] for c in ok)) if ok else (0, 0)
 
 
-def leave_error(lid, s, e):
+def leave_error(lid, s, e, student=False):
     """請假日期能不能登記，學生申請與工作人員代登記共用；可以就回空字串。"""
-    mn, mx = leave_range(cards_of(lid))
+    mn, mx = leave_range(cards_of(lid), student)
     if not mx:
         return '方案未開放請假'
     if not s or not e or e < s:
@@ -1757,11 +1759,14 @@ def leave_cards(lid, start):
     return [x for x in cards_of(lid) if x['leave_ok'] and x['end_date'] and (x['start_date'] or '') <= start <= x['end_date']]
 
 
-def approve_leave(c, lv, reply='', verb='核准請假'):
-    """核准一筆請假：可請假的方案各自往後延，並記下每張延了幾天（取消時照數扣回）。回延長說明的清單。"""
+def approve_leave(c, lv, reply='', verb='核准請假', student=False):
+    """核准一筆請假（student＝學生自己申請的，只延長時間制、不限堂數的方案）：可請假的方案各自往後延，並記下每張延了幾天（取消時照數扣回）。回延長說明的清單。"""
     days = (pdate(lv['end']) - pdate(lv['start'])).days + 1
     added, items = [], []
-    caps = {x['id']: x['leave_cap'] for x in cards_of(lv['learner_id']) if x['leave_ok']}
+    ok = [x for x in cards_of(lv['learner_id']) if x['leave_ok']]
+    if student:      # 以前堂數制學生已送出、還沒審核的申請照舊處理
+        ok = [x for x in ok if x['leave_always']] or ok
+    caps = {x['id']: x['leave_cap'] for x in ok}
     for card in c.execute('SELECT * FROM cards WHERE learner_id=? AND active=1 AND end_date>=? AND COALESCE(start_date,\'\')<=?', (lv['learner_id'], lv['start'], lv['end'])).fetchall():
         if card['id'] not in caps:
             continue
@@ -5848,7 +5853,7 @@ def leaves_page():
             elif lv['status'] != 'pending':
                 flash('這筆申請已處理過', 'warn')
             elif act == 'approve':
-                approve_leave(c, lv, reply)
+                approve_leave(c, lv, reply, student=True)
                 flash('已核准', 'ok')
             elif act == 'reject':
                 if not reply:
@@ -7679,7 +7684,7 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
         co['units'] = course_units(co['id'])
     hist = history(l['id'], 500) if l else []
     branch = student_branch(l, student) if l else ''
-    leave_min, leave_max = leave_range([dict(x, state=x['real_state']) for x in cards])
+    leave_min, leave_max = leave_range([dict(x, state=x['real_state']) for x in cards], student=True)
     leaves = q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC LIMIT 10', (l['id'],)) if l else []
     missed, ahead = makeup_options(l['id']) if l else ([], [])
     ok_subs = subject_ids_of_learner(l['id']) if l else set()
@@ -7691,7 +7696,7 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
         r['give_n'] = STOP_TIMED_LESSONS if f"{r['course']['id']}|{r['day']}" in timed else 0
     owed = [r for r in owed if in_zone(r['course']['id'])]
     import agreements
-    if pane and (not l or (pane == 'leave' and not (leave_max or leaves)) or (pane == 'agreements' and not agreements.student_visible())):
+    if pane and (not l or (pane == 'leave' and not leave_max) or (pane == 'agreements' and not agreements.student_visible())):
         return redirect(url_for('cls.my_profile', student_id=student_id))      # 沒有開放的項目回到個人資料
     return render_template('classes/student_home.html', student=student, l=l, cards=cards, mine=mine, days=days, today=today(),
                            nx=next_class(l['id'], mine) if l and page == 'courses' else None,
@@ -7930,7 +7935,7 @@ def apply_leave(student_id):
         abort(403)
     s, e = pdate(request.form.get('start')), pdate(request.form.get('end'))
     reason = request.form.get('reason', '').strip()[:200]
-    err = leave_error(l['id'], s, e)
+    err = leave_error(l['id'], s, e, student=True)
     if err:
         flash(err + ('，如有需要請洽櫃台' if '最多' in err or '未開放' in err else ''), 'warn')
     else:
