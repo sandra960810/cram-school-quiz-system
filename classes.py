@@ -3705,7 +3705,30 @@ def _picked_pages(names, ym, picked):
     pages = [_month_page(n, ym) for n in names]
     for p in pages:
         p['sheet'] = filter_sheet(p['sheet'], picked)
-    return [p for p in pages if p['sheet']] or pages[:1]
+    pages = [p for p in pages if p['sheet']] or pages[:1]
+    # 篩選後課不多時，各校區合成一張（2026-12-30 使用者勾了 8 門課只看到 2 門：其他的在下一張 A4，前面隔著一大片空白）
+    ids = {row['co']['id'] for p in pages for sec in p['sheet'] for row in sec['rows']}
+    return [_merge_pages(pages)] if picked and len(pages) > 1 and len(ids) <= MERGE_MAX else pages
+
+
+MERGE_MAX = 30      # 篩選後最多幾門課合成一張 A4，超過時一校一張，字才不會太小
+
+
+def _merge_pages(pages):
+    """好幾個校區的課合成一張，同一門課（例如實體與線上同步）只列一次，教室欄寫出校區。"""
+    secs = {}
+    for p in pages:
+        for sec in p['sheet']:
+            old = secs.setdefault(sec['wd'], dict(sec, rows={}))
+            for row in sec['rows']:
+                old['rows'].setdefault(row['co']['id'], row)
+    sheet = []
+    for wd in sorted(secs):
+        rows = secs[wd]['rows']
+        sheet.append(dict(secs[wd], rows=[rows[co['id']] for co in by_teacher([r['co'] for r in rows.values()])]))
+    names = [p['branch'] for p in pages]
+    return dict(branch='、'.join('線上課' if n == ONLINE else n for n in names) if len(names) < 4 else '各校區', sheet=sheet, campus=None, mixed=True, names=names,
+                note='\n'.join(f"{campus_short(p['branch'])}：{p['note']}" for p in pages if p['note']))
 
 
 def _branches_label(pages):
@@ -3824,11 +3847,11 @@ def month_xlsx(pages, ym, sign=None):
     for p in pages:
         month = f'{ym[0]}-{ym[1]:02d}'
         ws = wb.create_sheet(month if len(pages) == 1 else re.sub(r'[\[\]:*?/\\]', ' ', '線上課' if p['branch'] == ONLINE else p['branch'])[:31])
-        _month_ws(ws, p['branch'], ym, p['sheet'], p['note'], p['campus'], sign)
+        _month_ws(ws, p['branch'], ym, p['sheet'], p['note'], p['campus'], sign, p.get('mixed'))
     return _xlsx_bytes(wb)
 
 
-def _month_ws(ws, branch, ym, sheet, note='', campus=None, sign=None):
+def _month_ws(ws, branch, ym, sheet, note='', campus=None, sign=None, mixed=False):
     """欄位照列印的 A4 月課表（時間、教室、程度、課程、老師、教材、本月每個上課日的進度）。
     sign（SIGN_SHEETS 的一種）：內容照月課表，每門課下面多一列簽名格。"""
     from openpyxl.styles import Font
@@ -3860,7 +3883,9 @@ def _month_ws(ws, branch, ym, sheet, note='', campus=None, sign=None):
         for row in sec['rows']:
             co = row['co']
             room = co['rooms'].get(branch) or '—'
-            if online:
+            if mixed:      # 好幾個校區合成一張：每個校區一行，寫出校區
+                room = '\n'.join([f"{campus_short(p)} {co['rooms'].get(p) or ''}".rstrip() for p in co['places']] + ([('＋' if co['places'] else '') + (co['rooms'].get(ONLINE) or '線上')] if co['online'] else []))
+            elif online:
                 room += ''.join(f"\n{campus_short(p)} {co['rooms'].get(p) or ''}".rstrip() for p in co['places'])
             elif row['sync']:
                 room += f"\n＋{co['rooms'].get(ONLINE) or '線上'}"
@@ -3965,7 +3990,7 @@ def month_export():
     names = _sheet_branches() or [b['name'] for b in branches()] + [ONLINE]
     pages = [_month_page(names[0], ym, kind)] if sign else _picked_pages(names, ym, picked)
     data, br = month_xlsx(pages, ym, sign), _branches_label(pages)
-    admin.log_action(f'排課系統：匯出{name}', f"{'、'.join(p['branch'] for p in pages)} {key}" + ('（部分課程）' if picked else ''))
+    admin.log_action(f'排課系統：匯出{name}', f"{'、'.join(n for p in pages for n in p.get('names', [p['branch']]))} {key}" + ('（部分課程）' if picked else ''))
     return _xlsx_response(data, f"{sign['file'] if sign else 'timetable'}_{key}.xlsx", f'{name}_{br}_{key}.xlsx')
 
 

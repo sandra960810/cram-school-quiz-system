@@ -46,6 +46,7 @@
     .pt td.ms-c .st { font-size: 10.5px; line-height: 1.2; }
     .pt td.ms-c.new .st { font-size: 11px; }
     .pt td.rm .s { display: block; font-size: 11px; font-weight: 600; color: #000; }
+    .pt td.rm.mx .s { font-size: 13px; font-weight: 700; }
     .pt td.rm .s i { font-style: normal; display: inline-block; max-width: 100%; }
     .pt td.nm { font-weight: 700; text-align: left; }
     .pt td.bk { font-size: 12px; font-weight: 600; }
@@ -117,7 +118,8 @@
     {% for row in sec.rows %}{% set co = row.co %}
     <tr class="cr">
         <td{{ rs }} class="tm">{{ co.start }}–{{ co.end }}</td>
-        {% if is_on %}<td{{ rs }} class="rm">{{ co.rooms.get(online) or '—' }}{% for p in co.places %}<span class="s"><i>{{ campus_short(p) }}</i> <i>{{ co.rooms.get(p) or '' }}</i></span>{% endfor %}</td>
+        {% if pg.mixed %}<td{{ rs }} class="rm mx">{% for p in co.places %}<span class="s"><i>{{ campus_short(p) }}</i> <i>{{ co.rooms.get(p) or '' }}</i></span>{% endfor %}{% if co.online %}<span class="s">{{ '＋' if co.places }}{{ co.rooms.get(online) or '線上' }}</span>{% endif %}</td>
+        {% elif is_on %}<td{{ rs }} class="rm">{{ co.rooms.get(online) or '—' }}{% for p in co.places %}<span class="s"><i>{{ campus_short(p) }}</i> <i>{{ co.rooms.get(p) or '' }}</i></span>{% endfor %}</td>
         {% else %}<td{{ rs }} class="rm">{{ co.rooms.get(branch) or '—' }}{% if row.sync %}<span class="s">＋{{ co.rooms.get(online) or '線上' }}</span>{% endif %}</td>{% endif %}
         <td{{ rs }} class="lv">{{ mm.level_chip(row) }}</td>
         <td{{ rs }} class="nm">{{ co.name }}</td>
@@ -306,7 +308,9 @@ var MonthPrint = {
         s.dataset.z = z.toFixed(3);
     }
     pages.forEach(fill);
-    window.addEventListener('load', function () { pages.forEach(function (p) { fill(p); MonthPrint.lock(p); });{% if not preview %} MonthPrint.ready(pages{% if not student_view and not request.args.get('pdf') %}, function () { setTimeout(function () { window.print(); }, 300); }{% endif %});{% endif %} });
+    /* 網頁裡的預覽有好幾張時，每張只留到內容結束，下一張不會隔著一大片空白（列印仍是一校一張 A4） */
+    function trim(p) { {% if preview %}p.style.height = Math.min(1036, Math.ceil(p.firstElementChild.offsetHeight * p.firstElementChild.dataset.z) + 12) + 'px';{% endif %} }
+    window.addEventListener('load', function () { pages.forEach(function (p) { fill(p); MonthPrint.lock(p); trim(p); });{% if not preview %} MonthPrint.ready(pages{% if not student_view and not request.args.get('pdf') %}, function () { setTimeout(function () { window.print(); }, 300); }{% endif %});{% endif %} });
 })();
 </script>
 {% endif %}

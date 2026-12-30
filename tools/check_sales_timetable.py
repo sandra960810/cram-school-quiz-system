@@ -165,6 +165,7 @@ check('這個月沒有這門課' in h, '換到沒有這門課的月份時仍列�
 check(get(amy, s='abc', wd='x', c='²', **BASE)[0] == 200, '亂填的條件不會出錯')
 
 print('校區篩選')
+row_id = lambda n: classes.q1('SELECT id FROM courses WHERE name=?', (n,))['id']
 MANY = dict(branch=[BR['新竹'], BR['台北']], month='2026-12')
 sheets_of = lambda x: re.findall(r'<h1>驅勢英日韓｜(\S+) 2026 年', x)
 p = get(amy, print=1, **MANY)[1]
@@ -177,6 +178,17 @@ check(BR['台北'] in sheets_of(p) and sheets_of(p)[-1] == classes.ONLINE and SE
 only = [ids['甲課']]
 p = get(amy, print=1, month='2027-03', c=only)[1]
 check(p.count('<div class="a4">') == 1 and BR['台北'] in p and '甲課' in p, '沒有符合課程的校區不印空白的一張')
+mix = dict(branch=[BR['台北'], BR['新竹'], classes.ONLINE], month='2026-12', c=[row_id(n) for n in ('台北限定課', '新竹限定課')])
+p = cut(get(amy, print=1, **mix)[1])
+check(p.count('<div class="a4">') == 1 and all(p.count(f'class="nm">{n}</td>') == 1 for n in ('台北限定課', '新竹限定課')) and '台北站前' in p and '新竹站前' in p, '勾了不同校區的課：合成一張、每門課只列一次並寫出校區')
+check(SECRET not in p and LINK not in p, '合成一張時同樣不含會議號碼密碼')
+wb = load_workbook(io.BytesIO(amy.get('/admin/classes/month/export', query_string=mix).data))
+vals = [str(x.value) for r in wb.active.iter_rows() for x in r if x.value]
+check(len(wb.sheetnames) == 1 and vals.count('台北限定課') == vals.count('新竹限定課') == 1 and all(n in logs[-1][1] for n in mix['branch']), 'Excel 也是一張工作表，操作紀錄仍寫出每個校區')
+for n in names + [classes.ONLINE]:
+    one, two = [get(amy, print=1, month='2026-12', branch=b)[1] for b in ([n], [n, classes.ONLINE])]
+    want = [co['name'] for sec in classes.month_sheet(n, (2026, 12)) for co in [r['co'] for r in sec['rows']]]
+    check(want and cut(one).count('<tr class="cr">') == len(want) and all(f'class="nm">{x}</td>' in two for x in want if '&' not in x), f'{n}：單獨選、和線上課一起選都列出全部 {len(want)} 門課')
 check(get(amy, branch=[BR['台北'], '火星校'])[0] == 404 and amy.get('/admin/classes/month/export', query_string=dict(branch='火星校')).status_code == 404, '不存在的校區擋下')
 back = get(amy, print=1, **MANY)[1]
 check(back[back.index('class="bar"'):back.index('class="a4"')].count('branch=') == 2, '返回時校區都還在')
