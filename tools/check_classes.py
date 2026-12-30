@@ -932,7 +932,7 @@ with classes.Tx() as c:
     _cq = [(r['id'], r['quota']) for r in c.execute('SELECT rowid AS id, quota FROM card_subjects WHERE card_id=?', (card['id'],))]
     c.execute('UPDATE card_subjects SET quota=NULL WHERE card_id=?', (card['id'],))      # 換成不限堂數
 _pg, _hm = prof(), body(stu.get(f'/classes/{st_id}'))
-check('id="leave"' in _pg and '送出申請' in _pg and 'profile/leave' in _hm and '最多 7 天' in _pg, '不限堂數的學生：請假頁與按鈕照常顯示，寫出最多天數')
+check('id="leave"' in _pg and '送出申請' in _pg and 'profile/leave' in _hm and '合計最多 7 天' in _pg and '剩餘 7 天' in _pg, '不限堂數的學生：請假頁與按鈕照常顯示，寫出剩餘天數')
 r = stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(days=30)).isoformat(), end=(T + timedelta(days=39)).isoformat(), reason='太長'), follow_redirects=True)
 check(not q1("SELECT 1 FROM leaves WHERE reason='太長'") and '最多 7 天' in body(r), '超過請假天數上限被擋下')
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='30'))
@@ -1030,7 +1030,7 @@ with classes.Tx() as c:
     for _i in (_pid, _dp):
         c.execute('DELETE FROM plan_subjects WHERE plan_id=?', (_i,))
         c.execute('DELETE FROM plans WHERE id=?', (_i,))
-print('雙語密集班：時間制、請假一次 7～90 天（2026-12-24）')
+print('雙語密集班：時間制、請假 7～90 天（2026-12-24）')
 with classes.Tx() as c:
     _pt = c.execute("SELECT id FROM plans WHERE name='日韓雙語密集班(24M)'").fetchone()['id']
     _old = [r['id'] for r in c.execute('SELECT id FROM cards WHERE learner_id=? AND active=1', (lid,))]
@@ -1082,7 +1082,7 @@ with classes.Tx() as c:      # 收回測試資料，不影響後面的檢查
     c.execute('DELETE FROM plan_subjects WHERE plan_id=?', (_wp,))
     c.execute('DELETE FROM plans WHERE id=?', (_wp,))
 _pg = prof()
-check('一次最少 7 天、最多 90 天' in _pg and '時間制' in _pg, '學生頁寫出請假天數與時間制')
+check('一次最少 7 天' in _pg and '剩餘 90 天' in _pg and '時間制' in _pg, '學生頁寫出請假天數與時間制')
 check('時間制' in body(amy.get(f'/admin/classes/learner/{lid}')) and '一律開放' in body(amy.get(f"/admin/classes/learner/{lid}/card/{_tj['id']}"))
       and '時間制' in body(amy.get('/admin/classes/plans?q=雙語密集')), '後台學員頁、方案編輯、方案清單標時間制')
 def _ask(a, n, why):
@@ -1094,6 +1094,9 @@ check(not _l and '最少 7 天' in _b, '請 6 天擋下')
 _l, _b = _ask(100, 91, '九十一天')
 check(not _l and '最多 90 天' in _b, '請 91 天擋下')
 check(_ask(200, 90, '九十天')[0], '請 90 天可以')
+check(not _ask(100, 7, '超過合計')[0], '合計已滿 90 天，再請 7 天擋下')
+with classes.Tx() as c:
+    c.execute("DELETE FROM leaves WHERE reason='九十天'")
 _l, _b = _ask(100, 7, '七天')
 check(_l, '請 7 天可以')
 check(not _ask(103, 7, '重疊')[0], '日期重疊的請假擋下')
@@ -1173,7 +1176,7 @@ check(all(x['leave_always'] and x['leave_cap'] == 90 for x in classes.cards_of(l
 check(_only('TE全方位96堂', 181)[1] == (0, 0), '多益堂數制不套用')
 _x, _rg = _only('IELTS 3M保證班', 91)
 check(_rg == (7, 30), '3 個月雅思 7～30 天')
-check('一次最少 7 天、最多 30 天' in prof(), '學生有申請請假區並寫出天數')
+check('一次最少 7 天' in prof() and '合計最多 30 天' in prof() and '剩餘 30 天' in prof(), '學生有申請請假區並寫出天數')
 _l, _b = _ask(45, 31, '雅思三十一天')
 check(not _l and '最多 30 天' in _b, '3 個月方案請 31 天擋下')
 _l, _b = _ask(45, 30, '雅思三十天')
@@ -1182,10 +1185,68 @@ check(q1('SELECT end_date FROM cards WHERE id=?', (_x['id'],))['end_date'] == _x
 amy.post('/admin/classes/leaves', data=dict(csrf='tok-amy', id=_l['id'], action='approve'))
 _y = next(x for x in classes.cards_of(lid) if x['id'] == _x['id'])
 check(classes.pdate(_y['end_date']) - classes.pdate(_x['end_date']) == timedelta(days=30), '核准 30 天，結束日延後 30 天')
-_l, _b = _ask(110, 25, '雅思第二次')
-amy.post('/admin/classes/leaves', data=dict(csrf='tok-amy', id=_l['id'], action='approve'))
-check(classes.leave_range(classes.cards_of(lid)) == (7, 30), '請假延長兩次後仍算 3 個月方案')
-check('7～30 天' in body(amy.get('/admin/classes/plans?q=IELTS 3M')), '方案清單標請假天數')
+_l2, _b = _ask(110, 25, '雅思第二次')
+check(not _l2 and '請假天數已用完（合計最多 30 天）' in _b and '送出申請' not in prof(), '3 個月方案合計 30 天，用完不能再請')
+check(classes.leave_range(classes.cards_of(lid)) == (7, 30), '請假延長後仍算 3 個月方案')
+check('合計最多 30 天' in body(amy.get('/admin/classes/plans?q=IELTS 3M')), '方案清單標請假天數')
+
+print('請假合計：最多 90 天、剩餘天數、核准後自動延長（2026-12-30）')
+_card = lambda: next(x for x in classes.cards_of(lid) if x['id'] == _six['id'])
+_num = lambda: (_card()['leave_used'], _card()['leave_wait'], _card()['leave_left'])
+_do = lambda lv, act, **k: body(amy.post('/admin/classes/leaves', data=dict(dict(csrf='tok-amy', id=lv['id'], action=act), **k), follow_redirects=True))
+_edate = lambda: classes.pdate(_card()['end_date'])
+with classes.Tx() as c:
+    c.execute("DELETE FROM leaves WHERE reason='雅思三十天'")
+    _hold = [r['id'] for r in c.execute("SELECT id FROM leaves WHERE learner_id=? AND status='approved'", (lid,))]      # 前面其他方案的請假先收起來，日期才不會重疊
+    c.executemany("UPDATE leaves SET status='cancelled' WHERE id=?", [(i,) for i in _hold])
+_six = _only('TE全方位6M不限', 181)[0]
+_e0 = _edate()
+check(_num() == (0, 0, 90) and '剩餘 90 天' in prof(), '還沒請過：剩餘 90 天')
+check(not _ask(10, 6, '合計六天')[0] and not _ask(10, 91, '合計九十一天')[0], '少於 7 天、超過 90 天都擋下')
+_a, _ = _ask(10, 60, '合計甲')
+check(_a and _num() == (0, 60, 30) and _edate() == _e0 and '待審核 60 天' in prof(), '送出後先保留天數，核准前期限不變')
+_adm = body(amy.get('/admin/classes/leaves'))
+check('合計甲' in _adm and (_e0 + timedelta(days=60)).isoformat() in _adm, '審核頁列出核准後的結束日')
+_x31, _b = _ask(80, 31, '合計乙太長')
+check(not _x31 and '剩餘可請假 30 天' in _b, '待審核加上新申請超過 90 天擋下')
+_do(_a, 'reject', reply='日期有誤')
+check(_num() == (0, 0, 90) and _edate() == _e0, '退回：不延長、天數退回')
+_a, _ = _ask(10, 60, '合計丙')
+_b = _do(_a, 'approve')
+check('方案期限已自動延長' in _b and _num() == (60, 0, 30) and _edate() - _e0 == timedelta(days=60), '核准後自動延長 60 天、剩餘 30 天')
+_do(_a, 'approve')
+check(_edate() - _e0 == timedelta(days=60), '重複按核准不會再延長')
+_lp = body(amy.get(f'/admin/classes/learner/{lid}'))
+check('剩餘 30 天' in _lp and '已請 60 天' in _lp and '剩餘 30 天' in prof(), '後台學員頁與學生請假頁都顯示剩餘天數')
+check([(p['left'], p['short']) for p in classes.leave_people() if p['id'] == lid] == [(30, '')], '請假專區的剩餘天數相同')
+_b = _key(amy, 80, 31, lid, '合計代請')
+check('剩餘可請假 30 天' in _b and _num() == (60, 0, 30), '工作人員代請一樣算合計')
+_key(amy, 80, 25, lid, '合計代請')
+check(_num() == (85, 0, 5) and '剩餘可請假 5 天，不足一次最少 7 天' in prof(), '剩 5 天：說明不足最少天數、不能再請')
+check('不足一次最少 7 天' in _key(amy, 120, 7, lid, '合計再請'), '剩餘不足時工作人員也擋下')
+_do(q1("SELECT * FROM leaves WHERE reason='合計代請' AND status='approved'"), 'cancel')
+check(_num() == (60, 0, 30) and _edate() - _e0 == timedelta(days=60), '取消請假：天數退回、期限扣回')
+with classes.Tx() as c:
+    c.execute("INSERT INTO old_extends (learner_id, card_id, old_id, kind, days, status) VALUES (?,?,'t1','leave',10,'extended')", (lid, _six['id']))
+    c.execute("INSERT INTO old_extends (learner_id, card_id, old_id, kind, days, status) VALUES (?,?,'t2','auto',5,'pending')", (lid, _six['id']))
+_sc = lambda: next(x for x in classes.student_cards(lid) if x['id'] == _six['id'])['end_date']
+check(_num() == (70, 0, 20), '舊系統請過的假也算進合計')
+_s0 = classes.pdate(_sc())
+_a, _ = _ask(80, 7, '合計丁')
+_do(_a, 'approve')
+check(classes.pdate(_sc()) - _s0 == timedelta(days=7) and _edate() - classes.pdate(_sc()) == timedelta(days=5), '學生端期限一起延長，舊系統待判斷的天數不放行')
+with classes.Tx() as c:      # 上線前就待審核、超過剩餘天數的：只延到剩餘天數
+    c.execute("INSERT INTO leaves (learner_id, start, end, reason, at) VALUES (?,?,?,'合計舊申請',?)", (lid, (T + timedelta(days=100)).isoformat(), (T + timedelta(days=139)).isoformat(), classes.now_str()))
+import leave_over_limit  # noqa: E402
+check([x[0] for x in leave_over_limit.run(classes, out=lambda *_: None)] == [lid], '核對程式列得出超過合計上限的學員')
+check('僅延長 13 天' in body(amy.get('/admin/classes/leaves')), '超過剩餘天數的舊申請標出來')
+_e1 = _edate()
+_do(q1("SELECT * FROM leaves WHERE reason='合計舊申請'"), 'approve')
+check(_edate() - _e1 == timedelta(days=13) and _num()[2] == 0 and '請假天數已用完（合計最多 90 天）' in prof(), '核准時最多延到合計 90 天')
+with classes.Tx() as c:
+    c.execute("DELETE FROM old_extends WHERE old_id IN ('t1','t2')")
+    c.execute("DELETE FROM leaves WHERE reason LIKE '合計%'")
+    c.executemany("UPDATE leaves SET status='approved' WHERE id=?", [(i,) for i in _hold])
 with classes.Tx() as c:
     for x in _tc:
         c.execute('DELETE FROM card_subjects WHERE card_id=?', (x['id'],))
