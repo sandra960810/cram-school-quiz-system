@@ -696,6 +696,18 @@ check(labels(j7)['日文N5 共幾堂'] == '50', '堂數沒有改時，各列改�
 sign(j7, *who7)
 cs = cards(row(j7)['learner_id'])
 check(len(cs) == 1 and cs[0]['total_quota'] == 106, f"錄入學員資料（另加贈送的發音 6 堂）{cs[0]['total_quota']}")
+# 發音課不重複加（2026-12-30 使用者反映韓文總堂數 126 → 132）：協議書合計已含班別的發音課時，照協議書寫的堂數
+full1 = classes.q1("SELECT SUM(ps.quota) n FROM plan_subjects ps WHERE ps.plan_id=?", (P1['id'],))['n']
+for n_, got_ in ((full1 - 6, full1), (full1, full1), (full1 + 6, full1 + 6), (full1 - 20, full1 - 14)):
+    w_ = (f'發音{n_}', f'0922100{n_:03d}', f'snd{n_}@example.com')
+    js = make(*w_)
+    act(js, action='plan', plan_id=P1['id'], start='2027-01-01', lessons=str(n_))
+    check(f'日文總堂數 {got_} 堂（含發音課 6 堂）' in amy.get(f'{P}/{js}').get_data(as_text=True), f'簽署前看得到錄入學員的總堂數 {n_} → {got_}')
+    sign(js, *w_)
+    cs = cards(row(js)['learner_id'])
+    check(len(cs) == 1 and cs[0]['total_quota'] == got_, f"協議書寫 {n_} 堂：學員方案 {cs[0]['total_quota']} 堂（班別含發音共 {full1} 堂）")
+    lv_ = ag.learner_values(classes.learner(row(js)['learner_id']), ag.learner_plan(classes.learner(row(js)['learner_id']))[0])[0]
+    check(ag.ap.with_sound(int(lv_['lessons']), classes.q('SELECT ps.quota, s.name, s.grp FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id WHERE ps.plan_id=?', (P1['id'],)), '日文')[0] == got_, '從學員方案再建一份協議書，堂數不會多出來')
 who8 = ('錄入辛', '0922000008', 'in8@example.com')
 j8 = make(*who8)
 act(j8, action='plan', plan_id=P2['id'], **{'start_英文': '2027-01-01', 'start_韓文': '2027-02-01', 'lessons_英文': '150'})

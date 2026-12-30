@@ -1502,7 +1502,7 @@ def plan_state(a):
     fs, v = fields_of(a['body']), data_of(a).get('v', {})
     t = ap.terms(fs, v, _load(a['plan_opt']))
     p = q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],)) if a['plan_id'] else ap.match_plan(ap.course_text(fs, v))
-    return dict(plan=p, terms=t, written='修業開始日' in ' '.join(f['label'] for f in fs if f['label'][:2] in ap.LANGS), lines=ap.summary(t), problem=ap.problem(t), rec=_load(a['plan_rec']), course=ap.course_text(fs, v))
+    return dict(plan=p, terms=t, written='修業開始日' in ' '.join(f['label'] for f in fs if f['label'][:2] in ap.LANGS), lines=ap.summary(t, p), problem=ap.problem(t), rec=_load(a['plan_rec']), course=ap.course_text(fs, v))
 
 
 def record(aid, force=False, early=False):
@@ -2153,6 +2153,7 @@ def learner_values(l, cards):
     whole = not langs or set(langs) <= set(lang.values())      # 雙修只剩其中一個語言時，請工作人員自己選班別
     if pid and whole and all(x['start_date'] for x in cards):
         plan['plan_id'] = str(pid)
+        online = {s['id'] for s in q("SELECT id FROM subjects WHERE grp='雲端'")}
         for x in cards:
             k = f"_{lang[x['id']]}" if langs else ''
             if langs and lang[x['id']] not in langs:
@@ -2160,7 +2161,9 @@ def learner_values(l, cards):
             plan.update({f'start{k}': x['start_date'], f'end{k}': x['end_date'] or ''})
             extra = sum(s['quota'] or 0 for s in x['subjects'] if '發音' in s['name'])      # 贈送的發音課不列在課程表
             if x['groups'] and not x['unlimited']:
-                plan[f'lessons{k}'] = str(max(0, sum(g['total'] - g['gift'] for g in x['groups'] if g['grp'] != '雲端') - extra) or '')
+                n = sum(g['total'] - g['gift'] for g in x['groups'] if g['grp'] != '雲端')
+                full = sum(s['quota'] or 0 for s in x['subjects'] if s['subject_id'] not in online)
+                plan[f'lessons{k}'] = str((n if n - extra >= full else max(0, n - extra)) or '')      # 和 ap.with_sound 相反的換算
     gift, cloud = sum(x['gift'] for x in cards), sum(x['gift_cloud'] for x in cards)
     put.update({'贈送課程堂數': str(gift or ''), '雲端課堂數': str(cloud or ''),
                 '贈送課程內容': '、'.join(f"{lang[x['id']]}課程" for x in cards if x['gift'] and lang[x['id']])})

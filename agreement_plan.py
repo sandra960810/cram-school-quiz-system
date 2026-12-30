@@ -439,6 +439,15 @@ def add(c, lid, plan_id, t, by):
     return ids, apply(c, lid, ids, t, by)
 
 
+def with_sound(n, subs, g=''):
+    """協議書寫的堂數 → (學員方案的總堂數, 其中的發音課堂數)。發音課是贈送的，協議書的級數列沒有它：級數列照班別寫時另外加上；
+    寫的合計已經達到班別含發音課的總數（例如 1 級 60＋發音 6 直接寫成 66），就是已經含在裡面，不再加一次。"""
+    rows = [x for x in subs if not g or x['grp'] == g]
+    sound = sum(x['quota'] or 0 for x in rows if '發音' in x['name'])
+    full = sum(x['quota'] or 0 for x in rows)
+    return (n if n >= full else n + sound), sound
+
+
 def apply(c, lid, ids, t, by, old=None):
     """把協議書寫的內容套到方案卡；old＝上次錄入的內容，只更新有改的項目（工作人員之後的調整才不會被蓋掉）。"""
     changed = lambda k: old is None or old.get(k) != t[k]
@@ -491,12 +500,11 @@ def apply(c, lid, ids, t, by, old=None):
         if not pool:
             warn.append(f'協議書寫{g} {n} 堂，但此方案' + (f'的{g}不限堂數或算時間' if card else f'沒有{g}課程') + '，堂數未套用')
             continue
-        # 發音課是贈送的、協議書的級數列沒有它：照方案另外加上
-        extra = sum(r['quota'] or 0 for r in c.execute("SELECT cs.quota FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id WHERE cs.card_id=? AND s.grp=? "
-                                                       "AND s.name LIKE '%發音%'", (card['id'], g)))
-        if n + extra != pool['paid']:
-            cls.set_group_total(c, card, pool['key'], n + extra + pool['gift'])
-            done.append(f"{g}總堂數 {pool['paid']} → {n + extra} 堂")
+        want, sound = with_sound(n, c.execute('SELECT cs.quota, s.name, s.grp FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id '
+                                              'WHERE cs.card_id=? AND COALESCE(cs.lent,0)=0', (card['id'],)).fetchall(), g)
+        if want != pool['paid']:
+            cls.set_group_total(c, card, pool['key'], want + pool['gift'])
+            done.append(f"{g}總堂數 {pool['paid']} → {want} 堂（協議書 {n} 堂" + ('，另加班別贈送的發音課）' if want != n else '）'))
     for g, d in t['makeup'].items():
         if old is not None and old['makeup'].get(g) == d:
             continue
@@ -522,7 +530,7 @@ def apply(c, lid, ids, t, by, old=None):
     return warn
 
 
-def summary(t):
+def summary(t, plan=None):
     """畫面用：將錄入的內容。"""
     line = lambda x: f"{x['start'] or '未填開始日'} ～ {x['end'] or '依班別設定'}"
     out = [(f'{g}期間', line(x) + (f"，開課日 {x['open']}" if x['open'] else '')) for g, x in t.get('langs', {}).items()] or [('期間', line(t))]
@@ -530,6 +538,10 @@ def summary(t):
         out.append(('開課日', t['open']))
     if t['lessons']:
         out.append(('堂數', '、'.join(f'{g} {n} 堂'.strip() for g, n in t['lessons'].items())))
+        subs = cls.q('SELECT ps.quota, s.name, s.grp FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id WHERE ps.plan_id=?', (plan['id'],)) if plan else []
+        tot = [(g, *with_sound(n, subs, g)) for g, n in t['lessons'].items()]
+        if any(x for _g, _n, x in tot):      # 有贈送發音課的班別：先看得到學員方案會是幾堂
+            out.append(('錄入學員', '、'.join(f'{g}總堂數 {n} 堂'.strip() + (f'（含發音課 {x} 堂）' if x else '') for g, n, x in tot)))
     if t['gift']:
         out.append(('贈課', f"{t['gift_for'] or '同方案科目'} {t['gift']} 堂"))
     if t['cloud']:
