@@ -134,12 +134,15 @@
     {% if series|length > 1 %}{{ filters('搜尋課程、老師', '門') }}{% endif %}
     {% for g in groups %}
     <section class="cc-sec ca-fsec">
-    <h2 class="cc-h">{{ g.cat }} <small>{{ g['items']|length }} 門</small></h2>
-    <div class="cc-grid ca-grid">
+    <h2 class="cc-h">{{ g.cat }} <small>{{ g['items']|length }} 門</small>
+        {% if not ro and g['items']|length > 1 %}<form method="post" class="ca-auto" {{ 'hidden' if not g['items']|selectattr('sort')|list }}>{{ m.csrf() }}<input type="hidden" name="action" value="series_order"><input type="hidden" name="auto" value="1"><input type="hidden" name="ids" value="{{ g['items'][0].id }}">
+            <button class="cx-btn sm" onclick="return confirm('「{{ g.cat }}」的課程恢復自動排序？手動拖曳的順序會取消。')">恢復自動排序</button></form>{% endif %}</h2>
+    <div class="cc-grid ca-grid" {% if not ro and g['items']|length > 1 %}data-drag="series_order"{% endif %}>
         {% for x in g['items'] %}
-        <a class="cc-card ca-card ca-fitem {{ 'off' if not x.active }}" data-cat="{{ x.cat }}" data-tch="{{ x.tkey }}" data-lv="{{ x.cat }}|{{ x.rank[1] }}" data-q="{{ (x.title ~ ' ' ~ (x.teacher or '') ~ ' ' ~ (x.level or '') ~ ' ' ~ (x.subject or '') ~ ' ' ~ x.cat)|lower }}" href="{{ url_for('cls.cloud_admin', series=x.id) }}">
+        <a class="cc-card ca-card ca-fitem {{ 'off' if not x.active }}" data-id="{{ x.id }}" data-cat="{{ x.cat }}" data-tch="{{ x.tkey }}" data-lv="{{ x.cat }}|{{ x.rank[1] }}" data-q="{{ (x.title ~ ' ' ~ (x.teacher or '') ~ ' ' ~ (x.level or '') ~ ' ' ~ (x.subject or '') ~ ' ' ~ x.cat)|lower }}" href="{{ url_for('cls.cloud_admin', series=x.id) }}">
             <div class="cc-cover">{% if x.cover %}<span class="bg" style="background-image:url('{{ url_for('cls.cloud_cover_staff', series_id=x.id) }}')"></span><img src="{{ url_for('cls.cloud_cover_staff', series_id=x.id) }}" alt="" loading="lazy">
-                {% else %}<div class="cc-gen"><b>{{ x.title }}</b>{% if x.teacher %}<span>{{ x.teacher }}</span>{% endif %}</div>{% endif %}</div>
+                {% else %}<div class="cc-gen"><b>{{ x.title }}</b>{% if x.teacher %}<span>{{ x.teacher }}</span>{% endif %}</div>{% endif %}
+                {% if not ro and g['items']|length > 1 %}<span class="ds-h ca-grip" role="button" tabindex="0" aria-label="拖曳調整「{{ x.title }}」的順序，也可以用方向鍵" title="拖曳調整順序">{{ icon('grip') }}</span>{% endif %}</div>
             <div class="cc-body"><b class="cc-t">{{ x.title }}</b>
                 <div class="cc-tags"><span class="cc-tag ghost">{{ x.cat }}</span>{% if x.teacher %}<span class="cc-tag ghost">{{ x.teacher }}</span>{% endif %}{% if x.level %}<span class="cc-tag">{{ x.level }}</span>{% endif %}<span class="cc-tag ghost">{{ x.n }} 個單元</span>{% set nd = vids|selectattr('series_id', 'equalto', x.id)|selectattr('draft')|list|length %}{% if nd %}<span class="cc-tag">{{ nd }} 個尚未上架</span>{% endif %}{% if not x.active %}<span class="cc-tag">已下架</span>{% endif %}</div></div>
         </a>
@@ -242,10 +245,12 @@
     {% if cur or not series %}
     {% if vids|length > 1 %}<div class="cl-search"><input aria-label="搜尋這門課的單元，例如：第3單元" type="search" id="cl-q" placeholder="搜尋這門課的單元，例如：第3單元" autocomplete="off">
         <span class="cx-muted" id="cl-count"></span></div>{% endif %}
+    <div class="ca-units" {% if cur and not ro and vids|length > 1 %}data-drag="order" data-series="{{ cur.id }}"{% endif %}>
     {% for v in vids %}
     {% set clipped = v.t0 or v.t1 or cuts_of(v) %}
-    <div class="cl-row ca-unit {{ 'off' if not v.active and not v.draft }}" data-q="{{ search_text(v) }}" data-vid="{{ v.id }}" data-ep="{{ v.ep }}" id="u{{ v.id }}">
-        <div class="ep">第<b>{{ v.ep }}</b>單元</div>
+    <div class="cl-row ca-unit {{ 'off' if not v.active and not v.draft }}" data-q="{{ search_text(v) }}" data-id="{{ v.id }}" data-vid="{{ v.id }}" data-ep="{{ v.ep }}" id="u{{ v.id }}">
+        {% if cur and not ro and vids|length > 1 %}<div class="ep ds-h" role="button" tabindex="0" aria-label="拖曳調整第 {{ v.ep }} 單元的順序，也可以用上下鍵" title="拖曳調整順序">{{ icon('grip') }}<span>第<b>{{ v.ep }}</b>單元</span></div>
+        {% else %}<div class="ep">第<b>{{ v.ep }}</b>單元</div>{% endif %}
         <div class="m">
             <div class="nm">{{ v.title or ('第 %d 單元' % v.ep) }}{% if v.teacher %} <span class="cx-muted" style="font-weight:normal;font-size:13px">{{ v.teacher }}</span>{% endif %} {% if not v.active %}<span class="cx-chip">{{ '尚未上架' if v.draft else '已下架' }}</span>{% endif %}{% if clipped %} <span class="cx-chip ok">已剪輯</span>{% endif %}
                 {% set ps = pull_state(v) %}{% if ps %}<span class="cx-chip warn ca-pull" data-pull="{{ v.id }}" {% if ps.ing %}data-ing="1"{% endif %} role="status">{{ '存入系統中 ' ~ ps.text if ps.ing else '存入失敗：' ~ ps.text }}</span>{% endif %}</div>
@@ -290,11 +295,56 @@
     {% else %}
     <div class="cx-empty">{% if cur %}這門課尚未上架單元。{% if not ro %}請按右上方「新增影片」加入。{% endif %}{% else %}尚未建立任何課程。{% if not ro %}請按右上方「新增影片或課程」開始。{% endif %}{% endif %}</div>
     {% endfor %}
+    </div>
     {% endif %}
     {% endif %}
 </div>
 {% endblock %}
-{% block scripts %}<script>
+{% block scripts %}<div class="ds-msg" id="ds-msg" role="status" hidden></div>
+<script src="{{ url_for('static', filename='drag_sort.js') }}"></script>
+<script>
+// 直接拖曳排序（2026-12-30 使用者要求）：課程卡片、課程裡的單元，放開就儲存；沒存成功時回到原本的順序
+(function () {
+    var msg = document.getElementById('ds-msg'), hide, last = Promise.resolve();
+    function say(t, bad) { msg.textContent = t; msg.classList.toggle('bad', !!bad); msg.hidden = false; clearTimeout(hide); hide = setTimeout(function () { msg.hidden = true; }, bad ? 8000 : 2500); }
+    [].forEach.call(document.querySelectorAll('[data-drag]'), function (box) {
+        var unit = box.dataset.drag === 'order', csrf = document.querySelector('.cx input[name=csrf]').value;
+        function renum() {      // 第幾單元、修改表單裡的單元編號、「往前移／往後移」跟著新順序
+            if (!unit) return;
+            var rows = [].slice.call(box.children);
+            rows.forEach(function (r, i) {
+                r.dataset.ep = i + 1; r.querySelector('.ep b').textContent = i + 1;
+                var ep = r.querySelector('.row-edit [name=ep]'), up = r.querySelector('[name=dir][value=up]'), dn = r.querySelector('[name=dir][value=down]');
+                if (ep) ep.value = i + 1;
+                if (up) up.disabled = !i;
+                if (dn) dn.disabled = i === rows.length - 1;
+            });
+        }
+        var saved = [].map.call(box.children, function (e) { return e.dataset.id; }), turn = 0;
+        DragSort(box, {whole: !unit, done: function (ids) {
+            var me = ++turn, d = new FormData();
+            d.append('csrf', csrf); d.append('action', box.dataset.drag);
+            if (unit) d.append('series_id', box.dataset.series);
+            ids.forEach(function (i) { d.append('ids', i); });
+            renum(); say('儲存中…');
+            // 連續拖好幾次時依序儲存，最後留下的一定是最後一次的順序
+            last = last.then(function () { return fetch(location.pathname, {method: 'POST', body: d, headers: {'X-Drop': '1'}, credentials: 'same-origin'}); })
+                .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+                .then(function (j) {
+                    if (!j.ok) throw 0;
+                    saved = ids;
+                    if (me === turn) say('已儲存順序');
+                    var auto = !unit && box.parentNode.querySelector('.ca-auto'); if (auto) auto.hidden = false;
+                })
+                .catch(function () {
+                    if (me !== turn) return;
+                    saved.forEach(function (i) { box.appendChild(box.querySelector(':scope > [data-id="' + i + '"]')); });
+                    renum(); say('順序沒有儲存成功，已回到原本的順序，請重新整理後再試一次', true);
+                });
+        }});
+    });
+})();
+
 // 新增影片或課程：先選類型，只顯示那一種需要的欄位（2026-12-23 使用者要求播放清單與影片合成一個貼上區）
 (function () {
     var f = document.getElementById('add-form'); if (!f) return;

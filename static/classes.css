@@ -1221,3 +1221,18 @@ html.cp-lock, html.cp-lock body { overflow: hidden; }
     .lr-tiles { gap: 10px; }
     .lr-tile { padding: 11px; } .lr-tile svg { width: 20px; height: 20px; } .lr-tile b { font-size: 14px; } .lr-tile span { font-size: 12px; }
 }
+
+/* 直接拖曳排序（static/drag_sort.js）：雲端課程的課程卡片與單元 */
+.ds-h { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ds-h svg { width: 18px; height: 18px; color: var(--muted); }
+.cl-row .ep.ds-h { width: 84px; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; }
+.cl-row .ep.ds-h svg { flex: none; }
+.ds-on { position: relative; z-index: 5; background: #fff; box-shadow: var(--edge-pop); }
+html.ds-drag, html.ds-drag * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.ca-grip { position: absolute; left: 8px; top: 8px; width: 40px; height: 40px; display: grid; place-items: center; background: #fff; border-radius: 10px; }
+.cc-h .ca-auto { margin-left: auto; }
+.cc-h .ca-auto[hidden] { display: none; }
+.ds-msg { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1200; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 18px; border-radius: 12px; background: var(--primary); color: #fff; font-size: 14px; }
+.ds-msg.bad { background: var(--bad-ink, var(--bad)); }
+.ds-msg[hidden] { display: none; }
+@media (hover: hover) { .ds-h:hover { background: var(--bg); } }
