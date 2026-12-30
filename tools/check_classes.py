@@ -1120,7 +1120,7 @@ amy.post('/admin/classes/leaves', data=dict(csrf='tok-amy', id=_l['id'], action=
 _new = {x['id']: x for x in classes.cards_of(lid)}
 check(all(classes.pdate(_new[x['id']]['end_date']) - classes.pdate(x['end_date']) == timedelta(days=7) and _new[x['id']]['makeup_until'] > x['makeup_until']
           for x in _tc), '核准 7 天，日文、韓文兩張結束日都延後 7 天、補課期限跟著往後')
-print('算時間的方案停課補課：延一週、可上 2 堂，到期後不另給補課期間（2026-12-24）')
+print('算時間的方案停課補課：延一週、停的課一次扣幾堂就補幾堂，到期後不另給補課期間（2026-12-24）')
 def _tcard():
     return next(x for x in classes.cards_of(lid) if x['id'] == _tj['id'])
 _t0 = _tcard()
@@ -1128,16 +1128,21 @@ check(_t0['by_time'] and _t0['makeup_until'] == _t0['end_date'], '算時間的�
 _tco = q1('SELECT id FROM courses WHERE subject_id=? LIMIT 1', (_ts,)) or q1('SELECT id FROM courses LIMIT 1')
 _tk = f"{_tco['id']}|{(T - timedelta(days=3)).isoformat()}"
 _real = classes.owed_sessions
-_fake = dict(learner_id=lid, course=dict(classes.course(_tco['id']), subject_id=_ts), day=(T - timedelta(days=3)).isoformat(), reason='國定假日', kind='全校停課',
+_fake = dict(learner_id=lid, course=dict(classes.course(_tco['id']), subject_id=_ts, deduct=1), day=(T - timedelta(days=3)).isoformat(), reason='國定假日', kind='全校停課',
              status='owed', month_n=3, counted=True, status_label='待處理', note='', by='', future=False)
 classes.owed_sessions = lambda l=None, *a, **k: [dict(_fake)] if l in (None, lid) else []
 _tg = next(g for g in classes.stop_records(lid) if g['card'] and g['card']['id'] == _tj['id'])
-check(_tg['suggest'] == 7 and _tg['suggest_n'] == 2, '停課一週：建議延 7 天、可上 2 堂')
+check(_tg['suggest'] == 7 and _tg['suggest_n'] == 1, '停課一週：建議延 7 天，一次扣 1 堂的課補 1 堂')
+_two = dict(_fake, course=dict(_fake['course'], id=99999, deduct=2))
+_tg = lambda *rows: next(g for g in classes.stop_records(lid, [dict(x) for x in rows]) if g['card'] and g['card']['id'] == _tj['id'])
+check([(x['suggest'], x['suggest_n']) for x in (_tg(_two), _tg(_fake, _two), _tg(_fake, dict(_two, counted=False)), _tg(dict(_fake, status='extended'), _two))] == [(7, 2), (7, 3), (7, 1), (0, 2)],
+      '扣 2 堂的課補 2 堂；同一週兩門課堂數相加、天數不重複；不符合的不算；那週已延過的只補堂數')
+_fake['course']['deduct'] = 2
 _lp = body(amy.get(f'/admin/classes/learner/{lid}'))
 check('延長期間可上 <b>2 堂</b>' in _lp and 'name="lessons" value="2"' in _lp, '學員頁先填好天數與堂數')
 check('延長期間可上 2 堂' in body(amy.get('/admin/classes/stop-records')), '總表列出可上堂數')
 _z = zones()
-check('>確認中</span>' in _z and '將補課' not in _z and '停課一週，期限延長 7 天，延長的這 7 天可以上 2 堂課' in _z, '學生端：判斷前標「確認中」、不寫這一筆補幾堂幾天，上方說明規則')
+check('>確認中</span>' in _z and '將補課' not in _z and '停課一週，期限延長 7 天，並補回停掉的堂數' in _z and '一次扣 1 堂的英文課補 1 堂' in _z, '學生端：判斷前標「確認中」、不寫這一筆補幾堂幾天，上方說明規則')
 _fake.update(status='extended', note='延長 7 天、可上 2 堂（內部原因）')
 check('已確認補課' in zones() and '延長 7 天、可上 2 堂' in zones() and '內部原因' not in zones(), '學生端：同意後寫實際延長天數與堂數')
 _fake.update(status='waived', note='內部備註不外流', month_n=1, counted=False)
@@ -3897,7 +3902,7 @@ _tr = lambda i: q1('SELECT * FROM old_extends WHERE old_id=?', (f'tm{i}',))
 _tk = lambda: (lambda r: (r['end_date'], r['stop_from'], r['stop_n'] or 0))(q1('SELECT * FROM cards WHERE id=?', (_tc,)))
 def _tpost(act, i, d='7', n='2'):
     amy.post(f'/admin/classes/learner/{_tl}', data={'csrf': 'tok-amy', 'action': act, 'ox': str(_tr(i)['id']), f"okd_{_tr(i)['id']}": d, f"okn_{_tr(i)['id']}": n, 'reason': ''})
-check(f"name=\"okn_{_tr(0)['id']}\" value=\"2\"" in body(amy.get(f'/admin/classes/learner/{_tl}')), '算時間的方案：另有可上堂數的＋－，一週 2 堂')
+check(f"name=\"okn_{_tr(0)['id']}\" value=\"1\"" in body(amy.get(f'/admin/classes/learner/{_tl}')), '算時間的方案：另有可上堂數的＋－，英文先帶 1 堂')
 _t0 = _tk()
 _tpost('oldext_extend', 0)
 check(_tk() == (_oxd(44), _oxd(37), 2) and _tr(0)['ok_n'] == 2, '同意：舊系統 3 天改成 7 天，那 7 天可上 2 堂')
@@ -3912,15 +3917,22 @@ _tpost('oldext_extend', 0, '7', '3')
 check(_tk() == (_oxd(50), _oxd(36), 5), '只改堂數：天數不變')
 _tpost('oldext_waive', 1)
 check(_tk() == (_oxd(43), _oxd(36), 3), '改不延期：堂數與天數一起收回')
+_tpost('oldext_extend', 1, '0', '2')
+check(_tr(1)['status'] == 'waived' and _tk() == (_oxd(43), _oxd(36), 3), '天數調到 0 就是不延期')
+amy.post(f'/admin/classes/learner/{_tl}', data={'csrf': 'tok-amy', 'action': 'oldext_extend', 'ox': str(_tr(1)['id']), f"okd_{_tr(1)['id']}": '0', f"okn_{_tr(1)['id']}": '1', f"okw_{_tr(1)['id']}": '1'})
+check(_tr(1)['status'] == 'extended' and _tk() == (_oxd(43), _oxd(36), 4) and '同意 1 堂' in body(amy.get(f'/admin/classes/learner/{_tl}')), '同一週天數已補過的，可以只補堂數')
 _tpost('oldext_reset', 0)
 _tpost('oldext_reset', 1)
 check(_tk() == _t0, '改回待處理：完整還原')
 with classes.Tx() as c:
     for t_, k_ in (('old_extends', 'learner_id'), ('card_subjects', 'card_id'), ('cards', 'learner_id'), ('learners', 'id')):
         c.execute(f'DELETE FROM {t_} WHERE {k_}=?', (_tc if k_ == 'card_id' else _tl,))
-_wk = [dict(id=i, stop_date=d, at='', days=1, status='pending', weeks=w, ok_days=None, ok_n=None) for i, (d, w) in enumerate((('2026-10-24', {'2026-10-19'}), ('2026-10-23', {'2026-10-19'}), ('2026-10-09', {'2026-10-05', '2026-10-12'}), ('2026-09-26', set())))]
+_wa = lambda *cs: dict(unit=1, courses=[dict(id=i, name='', day=d, month_n=n, deduct=k) for i, d, n, k in cs])
+_wf = [_wa((1, '2026-10-24', 3, 1), (2, '2026-10-24', 4, 2), (3, '2026-10-24', 1, 2)), _wa((4, '2026-10-23', 3, 1)), _wa((5, '2026-10-09', 3, 1), (1, '2026-10-12', 3, 1)), _wa((1, '2026-09-26', 0, 1))]
+_wk = [dict(aff=_wf[i], id=i, stop_date=d, at='', days=1, status='pending', weeks=w, ok_days=None, ok_n=None) for i, (d, w) in enumerate((('2026-10-24', {'2026-10-19'}), ('2026-10-23', {'2026-10-19'}), ('2026-10-09', {'2026-10-05', '2026-10-12'}), ('2026-09-26', set())))]
 classes.old_ext_plan(_wk, True)
-check([(x['suggest'], x['suggest_n'], x['same_week']) for x in _wk] == [(0, 0, True), (7, 2, False), (14, 4, False), (0, 0, False)], '同一週停好幾天只補一次；跨兩週補兩週')
+check([(x['suggest'], x['suggest_n'], x['same_week']) for x in _wk] == [(0, 3, True), (7, 1, False), (14, 2, False), (0, 0, False)] and [x['keep'] for x in _wk] == [True, False, False, False],
+      '堂數是符合的每門課一次扣幾堂相加；同一週停好幾天，天數只補一次；跨兩週補兩週')
 with classes.Tx() as c:
     c.execute('UPDATE cards SET end_date=? WHERE id=?', (_oxd(1), _ox))
 check(_oxs()['state'] == 'makeup' and _oxs()['hide_makeup'] and _oxc()['state'] == 'on' and '仍可上課' in prof(), '原本的期限已過、延長後還沒過：學生端標仍可上課')

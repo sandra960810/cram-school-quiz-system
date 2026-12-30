@@ -209,9 +209,9 @@
             <p><b>什麼情況可以補課</b>{% if stop_new %}{{ '12 月以後的停課：' if stop_old }}停課前兩個月，這門課的出席超過一半，就可以補課。例如 12 月停課，看 10 月和 11 月合計的出席次數。{% endif %}{% if stop_old %}{% if stop_new %}<br>11 月以前的停課：{% endif %}停課那個月，這門課出席滿 {{ stop_min }} 次，就可以補課。{% endif %}</p>
             {% if stop_new %}<p><b>剛開始上這門課</b>前兩個月還沒有出席紀錄的，改看停課當月和下個月的出席，同樣要超過一半。</p>{% endif %}
             <p><b>出席怎麼算</b>有到課或看錄影補課都算出席，缺課、請假不算。一次 2 堂的課，2 堂都上才算出席 1 次。</p>
-            {% if stop_timed %}<p><b>可以補多少{{ '（不限堂數、時間制方案）' if stop_pool }}</b>停課一週，期限延長 {{ stop_week }} 天，延長的這 {{ stop_week }} 天可以上 {{ stop_lessons }} 堂課。</p>{% endif %}
+            {% if stop_timed %}<p><b>可以補多少{{ '（不限堂數、時間制方案）' if stop_pool }}</b>停課一週，期限延長 {{ stop_week }} 天，並補回停掉的堂數，在延長的期間使用。停掉的課一次扣幾堂，就補幾堂。例如一次扣 1 堂的英文課補 1 堂，一次扣 2 堂的日文、韓文課補 2 堂。</p>{% endif %}
             {% if stop_pool %}<p><b>可以補多少{{ '（堂數制方案）' if stop_timed }}</b>停課不扣堂數，堂數都保留。停課一週，期限延長 {{ stop_week }} 天。</p>{% endif %}
-            <p><b>同一週停好幾次課</b>只算一週。例如同一週停 3 次課，期限也是延長 {{ stop_week }} 天。</p>
+            <p><b>同一週停好幾次課</b>期限只算一週。例如同一週停 3 次課，期限也是延長 {{ stop_week }} 天{{ '，堂數則把每門可以補課的課加起來' if stop_timed }}。</p>
             <p><b>什麼時候會更新</b>方案到期前，櫃台會逐筆確認。標示「確認中」的代表還沒確定，確認可以補課後，才會更新期限{{ '與堂數' if stop_timed }}。</p>
         </div>
         <ul class="pp">{% for r in owed|sort(attribute='day', reverse=true) %}<li class="pp-c">{{ pday(r.course.wd, r.day[8:]|int) }}
