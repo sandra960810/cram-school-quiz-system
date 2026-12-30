@@ -1,8 +1,8 @@
 {# 舊系統停課延長：每筆先寫結論（建議延幾天），只列當月出席滿次數的課，其他的收起來點了才看。課程是推算的（old_ext_courses.py） #}
 {% macro verdict(r) %}{% if r.status != 'pending' %}<span class="cx-chip {{ 'ok' if r.status == 'extended' }}">{{ r.label }}</span>
 {%- elif r.suggest is none %}<span class="oxv ask">{{ '查不到課' if r.aff.days else '沒有停課日期' }}，請自行判斷</span>
-{%- elif r.suggest %}<span class="oxv yes">建議延 {{ r.suggest }} 天</span>
-{%- else %}<span class="oxv">建議不延</span>{% endif %}{% endmacro %}
+{%- elif r.suggest %}<span class="oxv yes">建議{% if r.suggest_n %}補 {{ r.suggest_n }} 堂、{% endif %}延 {{ r.suggest }} 天</span>
+{%- else %}<span class="oxv">{{ '同一週已補，不重複計算' if r.same_week else '建議不補' }}</span>{% endif %}{% endmacro %}
 {% macro old_courses(r, stop_min) %}{% set a = r.aff %}
 {% set ok = a.courses|selectattr('month_n', 'ge', stop_min)|list %}{% set low = a.courses|selectattr('month_n', 'lt', stop_min)|list %}
 {% if a.courses or a.other %}<div class="oxc">{{ lines(ok) if ok }}
@@ -10,3 +10,4 @@
     {% if a.other %}<details><summary>當天查到其他語言的課 {{ a.other|length }} 門</summary>{{ lines(a.other) }}</details>{% endif %}
 </div>{% endif %}{% endmacro %}
 {% macro lines(rows) %}<ul>{% for x in rows %}<li title="{{ x.time }}{% if x.teacher %} {{ x.teacher }}{% endif %}"><span>{{ x.label }}</span><span class="nm">{{ x.name }}</span><span><i>{{ x.day[5:7]|int }} 月</i>出席 {{ x.month_n }} 次</span></li>{% endfor %}</ul>{% endmacro %}
+{% macro step(name, id, v, unit, label) %}<span class="ox-n" data-unit="{{ unit }}" role="group" aria-label="{{ label }}"><button type="button" data-step="-1" aria-label="減少 1 {{ unit }}">－</button><b aria-live="polite">{{ v }} {{ unit }}</b><button type="button" data-step="1" aria-label="增加 1 {{ unit }}">＋</button><input type="hidden" name="{{ name }}_{{ id }}" value="{{ v }}"></span>{% endmacro %}

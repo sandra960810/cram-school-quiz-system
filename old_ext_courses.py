@@ -59,8 +59,8 @@ class Finder:
             m = ','.join('?' * len(part))
             for r in c.execute(f'SELECT learner_id, course_id, mode, created_at, created_by, removed_at FROM enrollments WHERE learner_id IN ({m})', part):
                 self.enr.setdefault(r['learner_id'], []).append(r)
-            for r in c.execute(f'SELECT learner_id, course_id, day, mode FROM attendance WHERE cancelled_at IS NULL AND learner_id IN ({m})', part):
-                self.att.setdefault(r['learner_id'], []).append((r['course_id'], _day(r['day']), r['mode']))
+            for r in c.execute(f'SELECT learner_id, course_id, day, mode, part FROM attendance WHERE cancelled_at IS NULL AND learner_id IN ({m})', part):
+                self.att.setdefault(r['learner_id'], []).append((r['course_id'], _day(r['day']), ABSENT if r['part'] else r['mode']))      # 只上 1 堂的不算出席次數
             for r in c.execute(f"SELECT learner_id, text, detail FROM old_logs WHERE source='attendance' AND learner_id IN ({m})", part):
                 hit = _CHECKIN.match(r['text'] or '')
                 if hit:

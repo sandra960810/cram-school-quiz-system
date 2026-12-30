@@ -87,6 +87,8 @@
                             {% for mm in co.modes %}<option value="{{ mm }}" {{ 'selected' if mm == r.mode }}>{{ mm if mm == r.mode else '本堂改' ~ mm }}</option>{% endfor %}
                             {% if r.mode not in co.modes %}<option value="{{ r.mode }}" selected>{{ r.mode }}</option>{% endif %}</select>{% endif %}
                     {% else %}<span class="cx-chip bad">{{ r.problem }}</span>{% endif %}
+                    {% if r.att and not cloud and co.deduct >= 2 %}{% if r.att.part %}<span class="cx-chip warn">只上 1 堂</span>{% endif %}
+                        {% if not locked(r.att.by) %}<button class="cx-link" style="font-size:12px" name="att" value="{{ r.att.id }}" formnovalidate title="扣堂不變，不計入停課補課的出席次數" onclick="this.form.elements['action'].value='{{ 'part_off' if r.att.part else 'part' }}'">{{ '取消標記' if r.att.part else '只上 1 堂' }}</button>{% endif %}{% endif %}
                     {% if r.att and not locked(r.att.by) %}<button class="cx-link" style="font-size:12px" name="att" value="{{ r.att.id }}" formnovalidate onclick="this.form.elements['action'].value='cancel'">取消報到</button>{% endif %}
                     <a class="cx-link" style="font-size:12px" href="{{ url_for('cls.learner_page', lid=r.learner.id) }}">學員頁</a>
                 </span>
@@ -115,6 +117,9 @@
             <li class="{{ 'cloud' if a.mode == '雲端補課' else 'done' }}"><label class="pick"><span style="width:24px;text-align:center;color:var(--ok)">✓</span>
                 <span class="who"><b>{{ a.name }}</b><small>{{ a.student_no or '' }}{{ '・' if a.student_no }}{{ a.mode }}・未選這門課</small></span></label>
                 <span class="st"><span class="cx-chip ok">臨時報到{{ '・扣 %d 堂' % a.deducted if a.deducted and not a.free }}</span>
+                    {% if a.part %}<span class="cx-chip warn">只上 1 堂</span>{% endif %}
+                    {% if co.deduct >= 2 and a.mode != '雲端補課' and not locked(a.by) %}<form method="post" style="display:inline">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="att" value="{{ a.id }}">
+                        <button class="cx-link" style="font-size:12px" name="action" value="{{ 'part_off' if a.part else 'part' }}" title="扣堂不變，不計入停課補課的出席次數">{{ '取消標記' if a.part else '只上 1 堂' }}</button></form>{% endif %}
                     {% if not locked(a.by) %}<form method="post" style="display:inline">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="att" value="{{ a.id }}">
                         <button class="cx-link" style="font-size:12px" name="action" value="cancel">取消報到</button></form>{% endif %}
                     <a class="cx-link" style="font-size:12px" href="{{ url_for('cls.learner_page', lid=a.learner_id) }}">學員頁</a></span></li>{% endfor %}</ul>
