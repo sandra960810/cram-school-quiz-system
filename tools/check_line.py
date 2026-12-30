@@ -391,6 +391,7 @@ with app.app_context():
 with K.Tx() as c:
     for i in (0, 1):
         c.execute('UPDATE learners SET student_id=? WHERE id=?', (ids[i], lid[i]))
+    c.execute('UPDATE learners SET student_id=NULL WHERE id=?', (lid[2],))      # 多益方案已自動建立帳號，這裡改測「用信箱對到」
 g = app.test_client()
 check('LINE 登入' not in body(g.get('/login')) and g.get('/line/login').status_code == 404, '關閉時登入頁沒有按鈕')
 boss.post(P, data=dict(csrf='tok-boss', action='switch', kind='login', on='1'))

@@ -79,7 +79,7 @@
                 <div class="xb-top"><span class="xb-nm">{{ s.exam.name }}</span><label class="xb-switch"><input type="checkbox" name="{{ k }}__on" value="1" {% if s.on %}checked{% endif %} data-xb="{{ k }}"> 開通</label></div>
                 <div class="xb-body" id="xb-{{ k }}" {% if not s.on %}hidden{% endif %}>
                     <div class="xb-sub">開放的功能</div>
-                    <div class="xb-checks">{% for o in s.options %}<label><input type="checkbox" name="{{ k }}__opt__{{ o.key }}" value="1" {% if o.checked or not s.on %}checked{% endif %}> {{ o.name }}</label>{% endfor %}</div>
+                    <div class="xb-checks">{% for o in s.options %}<label><input type="checkbox" name="{{ k }}__opt__{{ o.key }}" value="1" {% if o.checked or (not s.on and (k, o.key) != ('toeic', 'vocab_quiz')) %}checked{% endif %}> {{ o.name }}</label>{% endfor %}</div>
                     {% if s.levels %}<div class="xb-sub">單字學習區開放的等級</div>
                     <div class="xb-checks">{% for lv in s.levels %}<label><input type="checkbox" name="{{ k }}__lv__{{ lv.n }}" value="1" {% if lv.checked or not s.on %}checked{% endif %}> {{ lv.label }}</label>{% endfor %}</div>{% endif %}
                     {% if s.mock %}<div class="xb-sub">模考開放的回數 <span style="font-weight:normal">（{{ s.mock_hint }}）</span> <a href="#" class="xb-all" data-on="1">全部勾選</a>・<a href="#" class="xb-all" data-on="">全部取消</a></div>

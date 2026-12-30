@@ -190,6 +190,9 @@ CREATE INDEX IF NOT EXISTS i_old_ext ON old_extends (learner_id);
 
 
 MOVED_BY = '系統（舊系統搬移）'      # tools/import_brainbox.py 建立的資料
+# 方案顯示給學生看的結束日（空字串＝不限期）：舊系統因停課自動延長、還沒判斷的天數不算（和 cards_of 的 show_end 相同）
+CARD_SHOWN = ("(CASE WHEN cards.end_date IS NULL THEN '' ELSE date(cards.end_date, '-' || (SELECT COALESCE(SUM(x.days), 0) FROM old_extends x "
+              "WHERE x.card_id=cards.id AND x.kind='auto' AND x.status='pending') || ' days') END)")
 
 
 def db_path():
@@ -240,6 +243,12 @@ def init_db():
             c.execute('ALTER TABLE cards ADD COLUMN deleted_at TEXT')
             c.execute("ALTER TABLE cards ADD COLUMN deleted_by TEXT DEFAULT ''")
             c.execute('ALTER TABLE cards ADD COLUMN deleted_was INTEGER')
+        # 多益方案自動開通 AI學習系統（見 ai_auto_sweep）：ai_auto 空白＝尚未處理、1＝已自動開通、0＝不自動（這項功能上線前的方案、
+        # 非多益方案、由工作人員自己設定的）、2＝使用者同意批次開通、等待處理（tools/open_toeic.py）；ai_end＝上次對過的結束日，方案延長時用來判斷使用期限要不要跟著改
+        if 'ai_auto' not in cols:
+            c.execute('ALTER TABLE cards ADD COLUMN ai_auto INTEGER')
+            c.execute('ALTER TABLE cards ADD COLUMN ai_end TEXT')
+            c.execute(f'UPDATE cards SET ai_auto=0, ai_end={CARD_SHOWN}')
         # 每張方案可單獨設定補課期限與備註（2026-12-17 使用者要求「學生每個方案要可以單獨設定、單編輯該方案期限等」）
         if 'makeup_end' not in cols:
             c.execute('ALTER TABLE cards ADD COLUMN makeup_end TEXT')
@@ -1963,6 +1972,8 @@ def give_plan(c, lid, plan_id, start, end=None, quotas=None, by=None, gift=0, gi
     extra = '、'.join(x for x in ((f'贈課 {gift} 堂' if gift else ''), (f'贈送雲端課 {gift_cloud} 堂' if gift_cloud else '')) if x)
     log(c, lid, '方案', f"新增方案「{p['name']}」（{start.isoformat()} ～ {end.isoformat() if end else '不限'}）" + (f'，{extra}' if extra else ''), by=by)
     split_card(c, cid, by=by)   # 合併方案（英文＋日文等）自動拆成各語言一張
+    if has_request_context():
+        g.ai_dirty = True       # 這次請求結束時檢查要不要自動開通多益（_ai_auto_after）
     return cid
 
 
@@ -2011,7 +2022,8 @@ def split_card(c, card_id, by=None):
                          card['leave_max'], card['active'], card['created_at'], card['created_by'], card['makeup_end'], card['note'] or '',
                          pools.get(k), (card['gift'] or 0) if ggrp == k else 0, '')).lastrowid
         marks = ','.join('?' * len(subs))
-        c.execute('UPDATE cards SET stop_from=?, stop_n=?, makeup_off=?, week_max=? WHERE id=?', (card['stop_from'], card['stop_n'], card['makeup_off'] or 0, card['week_max'], nid))
+        c.execute('UPDATE cards SET stop_from=?, stop_n=?, makeup_off=?, week_max=?, ai_auto=?, ai_end=? WHERE id=?',
+                  (card['stop_from'], card['stop_n'], card['makeup_off'] or 0, card['week_max'], card['ai_auto'], card['ai_end'], nid))
         c.execute(f'UPDATE card_subjects SET card_id=? WHERE card_id=? AND subject_id IN ({marks})', (nid, card_id, *subs))
         c.execute(f'UPDATE attendance SET card_id=? WHERE card_id=? AND subject_id IN ({marks})', (nid, card_id, *subs))
         c.execute(f'UPDATE cloud_views SET card_id=? WHERE card_id=? AND subject_id IN ({marks})', (nid, card_id, *subs))
@@ -2279,7 +2291,9 @@ def approval_apply(student, form, by=None):
             lid = l['id']
         else:
             lid = _new_learner_of(c, student, p['name'], by)
-        give_plan(c, lid, pid, start, end, by=by, gift=gift, gift_cloud=gift_cloud)
+        cid = give_plan(c, lid, pid, start, end, by=by, gift=gift, gift_cloud=gift_cloud)
+        # 審核頁由工作人員自己勾 AI學習系統的內容（已依方案預先勾好），不另外自動開通
+        c.execute(f'UPDATE cards SET ai_auto=0, ai_end={CARD_SHOWN} WHERE learner_id=? AND id>=?', (lid, cid))
     admin.log_action('排課系統：審核開通加入方案', f'學員 {lid}：{p["name"]}')
     return f'已開通選課系統方案「{p["name"]}」' + ('' if l else '（已建立學員）'), []
 
@@ -2313,6 +2327,7 @@ def _sync_ai_application(lid, by=None):
         st = (Student.query.filter(db.func.lower(Student.email) == l['email'].strip().lower(), Student.status != 'rejected')
               .order_by(Student.id).first())
     names = '、'.join(accounts.COURSE_BY_KEY[k]['name'] for k in keys)
+    auto = bool(auto_toeic_cards(lid))      # 多益接著由 ai_auto_sweep 自動開通，不用請校區設定
     if not st:
         st = Student(token=secrets.token_urlsafe(24), name=l['name'], student_no=l['student_no'] or None,
                      email=l['email'].strip().lower(), phone=re.sub(r'\D', '', l['phone'] or '') or None,
@@ -2320,7 +2335,7 @@ def _sync_ai_application(lid, by=None):
                      applied_at=datetime.utcnow(), staff_note=f'由排課選課系統依購課自動送出開通申請（{names}）')
         db.session.add(st)
         db.session.commit()
-        msg = f'已自動送出 AI學習系統開通申請（{names}），待校區設定開通'
+        msg = f'已建立 AI學習系統帳號（{names}）' if auto else f'已自動送出 AI學習系統開通申請（{names}），待校區設定開通'
     else:
         cur = accounts.courses_of(st)
         new = [k for k in keys if k not in cur]
@@ -2329,9 +2344,11 @@ def _sync_ai_application(lid, by=None):
         else:
             st.courses = json.dumps(cur + new)
             add = '、'.join(accounts.COURSE_BY_KEY[k]['name'] for k in new)
-            remind = st.status == 'active' and any(k in fresh for k in new)
+            ask = [k for k in new if not (auto and k == 'toeic')]
+            remind = st.status == 'active' and any(k in fresh for k in ask)
             if remind:
-                st.staff_note = ((st.staff_note or '').rstrip() + f'\n【選課系統】新增購課：{add}，請至審核頁開通').strip()[:2000]
+                asked = '、'.join(accounts.COURSE_BY_KEY[k]['name'] for k in ask)
+                st.staff_note = ((st.staff_note or '').rstrip() + f'\n【選課系統】新增購課：{asked}，請至審核頁開通').strip()[:2000]
             db.session.commit()
             msg = f'AI學習系統的報名課程已加入：{add}' + ('，請至審核頁開通' if remind else '')
     with Tx() as c:
@@ -2378,6 +2395,155 @@ def open_ai_account(lid, email):
     return st.id, ''
 
 
+# ---------------------------------------------------------------------------
+# 多益方案自動開通 AI學習系統（2026-12-30 使用者要求「有多益的學員自動開單字庫 模考開10回 沒有背單字神器」）
+# - 新加入的多益方案（任何入口：學員頁、新增學員、匯入、協議書）自動開通，不用等校區設定；開通內容見 accounts.default_entry('toeic')
+# - 只加不減：已經開的功能、回數、期限不會變少；每張方案只自動開一次，工作人員之後的調整不會被蓋回去
+# - 使用期限＝方案結束日，方案延長（請假、停課、編輯）時一起改；工作人員另外改過期限的不動
+# - 這項功能上線前的方案、舊系統搬來的方案不自動開（tools/open_toeic.py 統計，使用者同意後才批次開）
+# ---------------------------------------------------------------------------
+AI_AUTO_BY = '多益方案自動開通（系統）'
+
+
+def is_toeic_card(card, smap=None):
+    """是不是多益方案：有一般英文科目，而且不是雅思、托福專班（和 english_ids 同一套判斷）。"""
+    smap = smap or subject_map()
+    name = card['plan_name'] or ''
+    if _EXAM_PLAN.search(name) and not _TOEIC_PLAN.search(name):
+        return False
+    subs = [smap.get(r['subject_id']) for r in q('SELECT subject_id FROM card_subjects WHERE card_id=? AND COALESCE(lent,0)=0', (card['id'],))]
+    return any(s and (s['grp'] or '') == '英文' and not is_exam_english(s) for s in subs)
+
+
+def auto_toeic_cards(lid):
+    """這位學員還沒處理、要自動開通的多益方案。"""
+    return [x for x in q(f'SELECT cards.*, {CARD_SHOWN} AS shown FROM cards WHERE learner_id=? AND (ai_auto=2 OR (ai_auto IS NULL AND created_by IS NOT ?)) '
+                         'AND active=1 AND deleted_at IS NULL AND (end_date IS NULL OR end_date>=?)', (lid, MOVED_BY, today().isoformat())) if is_toeic_card(x)]
+
+
+def _phone_differs(a, b):
+    from agreements import digits
+    a, b = digits(a), digits(b)
+    return bool(a and b) and a[-9:] != b[-9:]
+
+
+def _auto_open(lid):
+    """替一位學員自動開通多益。回說明文字（沒有開通回 ''）。學員沒有電子郵件時先不處理，補上後會再開。"""
+    import accounts
+    import exams as _exams
+    keep = {x['id'] for x in auto_toeic_cards(lid)}
+    rest = [r['id'] for r in q('SELECT id FROM cards WHERE learner_id=? AND (ai_auto IS NULL OR ai_auto=2)', (lid,)) if r['id'] not in keep]
+    if rest:
+        with Tx() as c:      # 其他方案不用自動開，標記好之後就不再檢查
+            c.executemany(f'UPDATE cards SET ai_auto=0, ai_end={CARD_SHOWN} WHERE id=?', [(x,) for x in rest])
+    l = learner(lid)
+    if not keep or not l or not (l['student_id'] or (l['email'] or '').strip()):
+        return ''
+    sync_ai_application(lid, by='系統')
+    Student, db = _['Student'], _['db']
+    with _sync_lock:
+        cards = auto_toeic_cards(lid)      # 同時有兩個請求時，後到的不重複處理
+        l = learner(lid)
+        st = db.session.get(Student, l['student_id']) if l['student_id'] else None
+        if not cards or not st or st.status == 'demo':
+            return ''
+        why, changed, done = '', False, ''
+        if st.status not in ('pending', 'active'):
+            why = f'帳號目前是{accounts.account_label(st)}'
+        elif st.password_hash and _phone_differs(st.phone, l['phone']):
+            why = '帳號的電話與學員資料不一致，請至學員審核開通確認是否為同一人'
+        if not why:
+            start = min(x['start_date'] for x in cards)
+            end = '' if any(not x['shown'] for x in cards) else max(x['shown'] for x in cards)
+            want = dict(accounts.default_entry('toeic'), open_from=_exams.open_from_for('toeic', start, today()), course_start=start, course_end=end)
+            access, changed = accounts.merge_access(_exams.access_of(st) or {}, dict(toeic=want))
+            was = st.status
+            if changed or was == 'pending':
+                now, e = datetime.utcnow(), access['toeic']
+                rounds = f'模考 {accounts.TOEIC_ROUNDS} 回'
+                done = (f"多益（單字庫、{rounds}）" + (f"，{e['open_from'].replace('-', '/')} 起可使用" if (e.get('open_from') or '') > today().isoformat() else '')
+                        + (f"，使用至 {e['course_end'].replace('-', '/')}" if e.get('course_end') else ''))
+                st.access = json.dumps(access, ensure_ascii=False)
+                st.courses = json.dumps(list(dict.fromkeys(accounts.courses_of(st) + ['toeic'])))
+                st.status, st.approved_at, st.cls_ok_at = 'active', st.approved_at or now, st.cls_ok_at or now
+                st.staff_ok_at, st.staff_ok_by = now, AI_AUTO_BY
+                if was == 'pending' or st.check_state not in ('fix', 'moved'):
+                    st.check_state = 'todo'
+                note = f'【多益方案】{today().isoformat()} 自動開通：{done}'
+                on = {k for k, v in access.items() if isinstance(v, dict) and v.get('on')}
+                rest = [e_['name'] for e_ in _exams.EXAMS if e_['key'] in accounts.auto_open_exams(st) - on] if was == 'pending' else []
+                if rest:      # 還有其他科目要由校區設定（日韓文的級數等）：列入「待校區修正」，才不會因為已開通而漏掉
+                    st.check_state = 'fix'
+                    note += f"；{'、'.join(rest)}請校區設定"
+                st.checked_at = st.checked_by = None
+                if st.check_state == 'todo' and all(x['ai_auto'] == 2 for x in cards):      # 使用者同意的批次開通：內容固定，不用管理者逐筆檢查
+                    st.check_state, st.checked_at, st.checked_by = 'ok', now, '批次開通'
+                st.staff_note = ((st.staff_note or '').rstrip() + '\n' + note).strip()[:2000]
+                db.session.commit()
+        with Tx() as c:
+            for x in cards:
+                c.execute(f'UPDATE cards SET ai_auto=?, ai_end={CARD_SHOWN} WHERE id=?', (0 if why else 1, x['id']))
+            if why or done:
+                log(c, lid, 'AI學習系統', f'多益未自動開通：{why}' if why else f'已自動開通：{done}', by='系統')
+    if done:
+        admin.log_action('多益方案自動開通 AI學習系統', f'學生#{st.id}')
+    return f'AI學習系統已自動開通：{done}' if done else f'AI學習系統的多益未自動開通：{why}' if why else ''
+
+
+def _auto_follow(lid):
+    """方案的結束日改了：多益的使用期限原本就是方案結束日的，跟著改；工作人員另外設定過期限的只延長、不縮短。"""
+    import exams as _exams
+    smap = subject_map()
+    Student, db = _['Student'], _['db']
+    with _sync_lock:
+        cards = [x for x in q(f'SELECT cards.*, {CARD_SHOWN} AS shown FROM cards WHERE learner_id=? AND ai_auto IN (0, 1) AND active=1 AND deleted_at IS NULL', (lid,)) if is_toeic_card(x, smap)]
+        moved = [x for x in cards if (x['ai_end'] or '') != x['shown']]
+        l = learner(lid)
+        st = db.session.get(Student, l['student_id']) if moved and l['student_id'] else None
+        acc = _exams.access_of(st) if st else None
+        e = (acc or {}).get('toeic')
+        done = ''
+        if isinstance(e, dict) and e.get('on') and e.get('course_end'):
+            last = lambda k: '' if any(not x[k] for x in cards) else max(x[k] for x in cards)  # noqa: E731
+            old, new = last('ai_end'), last('shown')
+            if e['course_end'] != new and (e['course_end'] == old or (old and e['course_end'] > old and (not new or new > e['course_end']))):
+                done = f"多益使用期限隨方案調整：{e['course_end'].replace('-', '/')} → {new.replace('-', '/') or '不限'}"
+                acc['toeic'] = dict(e, course_end=new)
+                st.access = json.dumps(acc, ensure_ascii=False)
+                db.session.commit()
+        with Tx() as c:
+            c.execute(f'UPDATE cards SET ai_end={CARD_SHOWN} WHERE learner_id=? AND ai_auto IN (0, 1)', (lid,))
+            if done:
+                log(c, lid, 'AI學習系統', done, by='系統')
+    return done
+
+
+def ai_auto_sweep():
+    """處理還沒自動開通的多益方案、以及結束日改過的方案。回每位學員的說明文字。"""
+    if not is_open():
+        return []
+    out = [_auto_open(r['learner_id']) for r in q("SELECT DISTINCT c.learner_id FROM cards c JOIN learners l ON l.id=c.learner_id "
+                                                   "WHERE (c.ai_auto IS NULL OR c.ai_auto=2) AND c.active=1 AND l.status<>'demo'")]
+    out += [_auto_follow(r['learner_id']) for r in q('SELECT DISTINCT learner_id FROM cards WHERE ai_auto IN (0, 1) AND active=1 '
+                                                      f"AND COALESCE(ai_end, '')<>{CARD_SHOWN}")]
+    return [x for x in out if x]
+
+
+def _ai_auto_after(resp):
+    """每次送出資料後檢查一次：方案從哪個入口加入、從哪裡延長，都不會漏掉。出錯不影響原本的操作，下次再處理。"""
+    if resp.status_code >= 400 or not (g.get('ai_dirty') or (request.method == 'POST' and request.blueprint in ('cls', 'agr', 'admin', 'accounts'))):
+        return resp
+    try:
+        done = ai_auto_sweep()
+        if done and admin.current_user() and resp.status_code in (302, 303):
+            for x in done[:3]:
+                flash(x, 'ok')
+    except Exception:
+        _['db'].session.rollback()
+        _['app'].logger.exception('多益自動開通失敗')
+    return resp
+
+
 def ai_account(l):
     """學員頁的「AI學習系統」按鈕：連結的帳號、狀態標籤（label、tone）、滑鼠提示（tip）、還沒開通的購課。"""
     import accounts
@@ -2392,6 +2558,7 @@ def ai_account(l):
     missing = sorted({accounts.COURSE_BY_KEY[p['course']]['name'] for p in purchases_of_learner(l['id'])
                       if p['exam'] not in opened and not p.get('moved')})
     status = accounts.account_label(st)
+    auto = (st.staff_ok_by or '') == AI_AUTO_BY
     states = {_exams.entry_state(acc[k]) for k in opened}
     if st.status != 'active':
         label, tone = status, 'warn'
@@ -2399,13 +2566,15 @@ def ai_account(l):
         label, tone = '有購課未開通', 'warn'
     elif not opened:
         label, tone = '未開通', ''
-    elif 'open' in states:
-        label, tone = '已開通', 'ok'
+    elif 'open' in states or (auto and 'not_yet' in states):
+        label, tone = '已自動開通' if auto else '已開通', 'ok'
     else:
         label, tone = ('尚未開始', '') if 'not_yet' in states else ('已到期', '')
     tip = [f'帳號：{st.email or "未填電子郵件"}（{status}）']
     if opened:
-        tip.append('開通科目：' + '、'.join(e['name'] for e in _exams.EXAMS if e['key'] in opened))
+        t = today().isoformat()
+        tip.append('開通科目：' + '、'.join(e['name'] + (f"（{acc[e['key']]['open_from'].replace('-', '/')} 起可使用）" if (acc[e['key']].get('open_from') or '') > t else '')
+                                        for e in _exams.EXAMS if e['key'] in opened))
     elif is_moved(l):
         tip.append('AI學習系統未開通（舊系統搬過來）')
     if missing:
@@ -5242,6 +5411,7 @@ def learner_edit(lid):
                           tuple(vals[k] for k in ('student_no', 'name', 'email', 'phone', 'branch', 'specialist', 'class_note', 'note', 'status')) + (lid,))
                 if (r['email'] or '') != vals['email']:
                     c.execute('UPDATE learners SET student_id=NULL WHERE id=?', (lid,))
+                    c.execute('UPDATE cards SET ai_auto=NULL WHERE learner_id=? AND ai_auto=1', (lid,))      # 換了帳號：新帳號也要自動開通
                 names = {b['name'] for b in branches()}
                 extra = [b for b in request.form.getlist('extra_branches') if b in names and b != vals['branch']]
                 c.execute('UPDATE learners SET extra_branches=? WHERE id=?', (json.dumps(extra, ensure_ascii=False), lid))
@@ -8420,6 +8590,7 @@ def register(app, db, deps):
         visitors.init_db(c)
         pplus.init_db(c)
     line().register(app)   # LINE 綁定、通知、登入
+    app.after_request(_ai_auto_after)
     app.register_blueprint(bp)
     app.jinja_env.globals['cls_nav_counts'] = nav_counts
     app.jinja_env.globals['cls_learner_of'] = learner_of_student
