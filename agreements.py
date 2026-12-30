@@ -2716,7 +2716,7 @@ def my_agreement(student_id, aid):
     a = q1("SELECT * FROM agreements WHERE id=? AND learner_id=? AND status='signed'", (aid, l['id']))
     if not a:
         abort(404)
-    back, orig = url_for('cls.my_profile', student_id=student_id) + '#agreements', ''
+    back, orig = url_for('cls.my_info', student_id=student_id, pane='agreements'), ''
     if a['edited_at']:      # 櫃台在簽署後改過：學生也看得到自己當時簽的版本
         me = url_for('cls.my_agreement_print', student_id=student_id, aid=aid)
         if request.args.get('orig'):

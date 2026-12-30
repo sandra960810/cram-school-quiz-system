@@ -470,8 +470,8 @@ if not args.no_pages:
         cards = [x for x in classes.cards_of(lid) if x['state'] in ('on', 'makeup')]
         lefts = {g['left'] for x in cards for g in x['groups']}
         page(cl, f'/dashboard/{sid}', f'學員 {lid} 主頁')
-        for p in ('', '/profile', '/month', '/month/print', '/pick', '/cloud'):
-            page(cl, f'/classes/{sid}{p}', f'學員 {lid} 學生端{p or "/課程"}', lefts if p == '/profile' else ())
+        for p in ('', '/profile', '/profile/plans', '/profile/weekly', '/profile/hist', '/profile/me', '/month', '/month/print', '/pick', '/cloud'):
+            page(cl, f'/classes/{sid}{p}', f'學員 {lid} 學生端{p or "/課程"}', lefts if p == '/profile/plans' else ())
         for e in classes.enrolled(lid):
             page(cl, f"/classes/{sid}/course/{e['id']}", f"學員 {lid} 課堂資訊 {e['id']}")
         page(boss, f'/admin/classes/learner/{lid}', f'學員 {lid} 後台學員頁', lefts)

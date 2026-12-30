@@ -731,7 +731,7 @@ def answer(what, uid):
         blocks, empty = dict(week=week_blocks, left=left_blocks, stop=stop_blocks)[what](l)
         link, text = None, _plain(what, l, blocks, empty)
         if K.is_open() and len(rows) == 1 and l['student_id']:
-            link = ('方案明細' if what == 'left' else '前往課程頁', f"{_site()}/classes/{l['student_id']}" + ('/profile' if what == 'left' else ''))
+            link = ('方案明細' if what == 'left' else '前往課程頁', f"{_site()}/classes/{l['student_id']}" + ('/profile/plans' if what == 'left' else ''))
             text += '\n\n詳細內容：' + link[1]
         out.append(_card(text, _bubble(what, l, blocks, empty, link)))
     return out

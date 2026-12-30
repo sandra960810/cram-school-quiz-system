@@ -220,7 +220,7 @@ check(amy.get(F).data.startswith(b'%PDF') and '列印' in amy.get(F + '?print=1'
 
 print('學生端')
 me, him = student(sid), student(sid2)
-PROF, MINE, MF = f'/classes/{sid}/profile', f'/classes/{sid}/agreement/{aid}', f"/classes/{sid}/agreement-file/{fl[0]['id']}"
+PROF, MINE, MF = f'/classes/{sid}/profile/agreements', f'/classes/{sid}/agreement/{aid}', f"/classes/{sid}/agreement-file/{fl[0]['id']}"
 h = me.get(PROF).get_data(as_text=True)
 check('id="agreements"' in h and MINE in h and MF in h and '權益書.pdf' in h, '個人資料有協議書分頁，列出協議書與權益書')
 check('A123456789' in me.get(MINE).get_data(as_text=True) and me.get(MF).data.startswith(b'%PDF'), '學生可查看、列印')
@@ -228,7 +228,7 @@ check(him.get(MINE).status_code == 302 and him.get(f'/classes/{sid2}/agreement/{
       and him.get(f"/classes/{sid2}/agreement-file/{fl[0]['id']}").status_code == 404 and anon.get(MINE).status_code == 302, '別的學生、沒登入看不到')
 check(amy.post(P, data=dict(csrf='tok', action='hide')).status_code == 403 and ag.student_visible(), '只有管理者能切換學生端顯示')
 boss.post(P, data=dict(csrf='tok', action='hide'))
-h = me.get(PROF).get_data(as_text=True)
+h = me.get(PROF, follow_redirects=True).get_data(as_text=True)
 check('id="agreements"' not in h and '協議書' not in h and '基本資料' in h and me.get(MINE).status_code == 404 and me.get(MF).status_code == 404, '開關關閉：學生端看不到，網址也打不開')
 check(amy.get(lp).status_code == 200 and amy.get(U).status_code == 200 and '個人資料 → 協議書' not in stu.get(S).get_data(as_text=True), '開關關閉：後台與簽署連結照常')
 boss.post(P, data=dict(csrf='tok', action='show'))
@@ -1517,7 +1517,7 @@ nx = classes.next_class(lw, classes.enrolled(lw))
 check(nx and far <= nx['day'] < far + 7 * day_ and f'{far.month}/{far.day} 起上課' in c.get(f'/classes/{sid_}').get_data(as_text=True), '下一堂課從方案開始日算起，之前的課標明何時起上課')
 rl = [x for x in classes.roll(classes.course(wid), now_) if x['learner']['id'] == lw][0]
 check(not rl['ok'] and rl['problem'] == f'方案 {far.month}/{far.day} 才開始', '點名單標明方案何時開始，開課前不能扣堂')
-h = c.get(f'/classes/{sid_}/profile').get_data(as_text=True)
+h = c.get(f'/classes/{sid_}/profile/plans').get_data(as_text=True)
 check('目前尚無有效方案' not in h and 'KOR1-3' in h and '尚未開始' in h, '等課期間「方案與堂數」列出已購買、尚未開始的方案')
 w2 = make('等課乙', '0922000102', 'wait2@example.com')
 act(w2, action='plan', plan_id=P3['id'], start=iso(now_ - 5 * day_))

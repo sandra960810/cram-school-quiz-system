@@ -16,12 +16,8 @@
     {% include '_brand.html' %}
     {% include '_app_nav.html' %}
     {{ sa.appbar('錄影課', student.display_name) }}
-    {% if l and eligible %}<div class="sa-stats">
-        <div><b>{{ total }}</b><span>可觀看單元</span></div>
-        <div><b>{{ watched|length }}</b><span>已觀看</span></div>
-        {% if gift_cloud %}<div><b>{{ gift_cloud }}</b><span>贈送雲端課</span></div>{% endif %}
-        {% if cloud_left is not none %}<div><b>{{ cloud_left }}</b><span>雲端剩餘堂數</span></div>{% endif %}
-    </div>{% endif %}
+    {# 只留雲端剩餘堂數一行小字（2026-12-30 使用者要求「留剩餘堂數就好 然後要字小一點」） #}
+    {% if l and eligible and cloud_left is not none %}<p class="sa-left">雲端剩餘堂數 <b>{{ cloud_left }}</b></p>{% endif %}
     {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ msg }}</div>{% endfor %}{% endwith %}
 
     {% if not l %}
