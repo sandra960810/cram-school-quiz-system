@@ -90,6 +90,11 @@ def timed_plans():
                                "WHERE ps.quota IS NULL AND s.grp IN ('英文','日文','韓文') AND s.name NOT LIKE '%發音%')")}
 
 
+def english_plans():
+    """有英文科目的班別（協議書課程表的「程度」只有英文課程有）。"""
+    return {r['plan_id'] for r in q("SELECT DISTINCT ps.plan_id FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id WHERE s.grp='英文'")}
+
+
 def init_db(c):
     c.executescript(SCHEMA)
     if 'info' not in {r[1] for r in c.execute('PRAGMA table_info(student_numbers)')}:
@@ -164,6 +169,25 @@ def finish(c, a, r):
     d, fs = agr.data_of(a), agr.fields_of(a['body'])
     was = d.get('v', {})
     v, more = dict(was, **values_for(fs, r)), info_of(r).get('more') or {}
+    _rows(fs, v, more)
+    if agr.no_leave(a, a['body'], v):      # 堂數制：請假兩格打叉、不能勾
+        v.update({f['id']: '' for f in fs if f['label'] in agr.LEAVE_TERMS})
+    d['v'] = v
+    agr._follow_makeup(c, a, a['body'], was, v)      # 填了補課期限幾個月：補課期間照月數算
+    c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (agr.pack(d), a['id']))
+
+
+def fill_rows(c, a):
+    """建立協議書之後才選班別：新增學號時填的程度、每週堂數寫進課程表空白的格子。"""
+    r = c.execute('SELECT * FROM student_numbers WHERE agr_id=?', (a['id'],)).fetchone()
+    more = info_of(r).get('more') if r else None
+    if more:
+        d = agr.data_of(a)
+        _rows(agr.fields_of(a['body']), d.setdefault('v', {}), more)
+        c.execute('UPDATE agreements SET data=? WHERE id=?', (agr.pack(d), a['id']))
+
+
+def _rows(fs, v, more):
     on = {f['label'][:-3] for f in fs if f['label'].endswith(' 權限') and v.get(f['id'])}
     week = more.get('英文堂數制每週堂數') or more.get('堂數制每週堂數') or more.get('時間制每週堂數')
     for f in fs:
@@ -171,11 +195,6 @@ def finish(c, a, r):
         x = {'程度': more.get('程度'), '一週堂數': week}.get(what)
         if row in on and x and not v.get(f['id']):
             v[f['id']] = x
-    if agr.no_leave(a, a['body'], v):      # 堂數制：請假兩格打叉、不能勾
-        v.update({f['id']: '' for f in fs if f['label'] in agr.LEAVE_TERMS})
-    d['v'] = v
-    agr._follow_makeup(c, a, a['body'], was, v)      # 填了補課期限幾個月：補課期間照月數算
-    c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (agr.pack(d), a['id']))
 
 
 def ym_of(d):
@@ -247,6 +266,16 @@ def pickable():
     """協議書「選擇學員」的清單：看得到的、沒作廢、還沒有協議書的學號（協議書刪除後會再出現），新的在前。"""
     return [dict(r, line=line_of(r), known=info_of(r)) for r in q("SELECT * FROM student_numbers WHERE status='ok' AND COALESCE(agr_id, 0) NOT IN "
                                                "(SELECT id FROM agreements WHERE COALESCE(deleted_at,'')='') ORDER BY ym DESC, seq DESC") if agr.branch_ok(r['branch'])]
+
+
+def find(name='', branch='', phone='', l=None):
+    """同一個人新增過、還沒有協議書的學號（從學員頁建立、或自行填寫姓名時用）：學員看學號與姓名，自行填寫看姓名、校區與手機；不是剛好一筆就不猜。"""
+    if l:
+        hit = [r for r in pickable() if r['no'] == (l['student_no'] or '').strip().upper() and agr.norm(r['name']) == agr.norm(l['name']) and r['branch'] == l['branch']]
+    else:
+        n = agr.digits(phone or '')
+        hit = [r for r in pickable() if n and agr.norm(r['name']) == agr.norm(name or '') and r['branch'] == branch and agr.digits(r['known'].get('phone', '')) == n]
+    return hit[0] if len(hit) == 1 else None
 
 
 def months():
@@ -419,18 +448,37 @@ def _edit(r, v, x):
         taken = used(c, ym, r['id'])
         if n in taken:
             return f'第 {n:03d} 號已使用：{taken[n]}'
-        if a and v['no'] != r['no']:      # 尚未簽署的協議書一起改
+        if a:
             a = c.execute('SELECT * FROM agreements WHERE id=?', (a['id'],)).fetchone()
-            if a['status'] != 'open':
+            if v['no'] != r['no'] and a['status'] != 'open':
                 return '協議書已簽署，無法變更學號'
-            d = agr.data_of(a)
-            for f in agr.fields_of(a['body']):
-                if f['key'] == 'student_no' and d.get('v', {}).get(f['id']) == r['no']:
-                    d['v'][f['id']] = v['no']
-            c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (agr.pack(d), a['id']))
+            if a['status'] == 'open':
+                _carry(c, a, r, dict(r, **row))
         c.execute(f"UPDATE student_numbers SET {', '.join(k + '=?' for k in row)} WHERE id=?", (*row.values(), r['id']))
     admin.log_action('學號：修改', f"{r['no']} {r['name']}" + (f" → {v['no']} {v['name']}" if (v['no'], v['name']) != (r['no'], r['name']) else ''))
     return ''
+
+
+def _carry(c, a, old, new):
+    """已建立、尚未簽署的協議書：這一頁改了學號、姓名、費用、專員，協議書上仍是原本帶入的那一格就跟著換；工作人員在協議書上另外改過的不動。"""
+    d, fs = agr.data_of(a), agr.fields_of(a['body'])
+    v, kept, other = d.setdefault('v', {}), [], {'no': 'student_no', 'name': 'name'}
+    x, y = values_for(fs, old), values_for(fs, new)
+    for f in fs:
+        for col, key in other.items():
+            if f['key'] == key:
+                x[f['id']], y[f['id']] = old[col], new[col]
+        i = f['id']
+        if x.get(i, '') == y.get(i, ''):
+            continue
+        if (v.get(i) or '') == x.get(i, ''):
+            v[i] = y.get(i, '')
+        elif v.get(i) != y.get(i):
+            kept.append(plain(f['label']))
+    name = new['name'] if a['name'] == old['name'] else a['name']
+    c.execute('UPDATE agreements SET data=?, name=?, rev=rev+1 WHERE id=?', (agr.pack(d), name, a['id']))
+    if kept:
+        flash('協議書上另外修改過的欄位沒有變動，請核對：' + '、'.join(dict.fromkeys(kept)), 'warn')
 
 
 def _agreement(r):
@@ -501,7 +549,7 @@ def student_numbers():
     bs = campus_branches()
     me = admin.current_user()
     return agr._nostore(render_template('classes/student_numbers.html', rows=rows, f=f, yms=yms, last=last, auto_from=AUTO_FROM, fixed=FIXED, keep=keep, branches=bs, scope=mine, pays=PAYS,
-                                        letters={b['name']: LETTERS[cls.campus_of(b['name'])] for b in bs}, person=PERSON, course=COURSE, money=MONEY, nums=NUMS, more=MORE, term=TERM, fees=FEES, inst_only=INST_ONLY, course_groups=COURSE_GROUPS, timed_group=TIMED_GROUP, money_groups=MONEY_GROUPS, inst_group=INST_GROUP, timed=timed_plans(),
+                                        letters={b['name']: LETTERS[cls.campus_of(b['name'])] for b in bs}, person=PERSON, course=COURSE, money=MONEY, nums=NUMS, more=MORE, term=TERM, fees=FEES, inst_only=INST_ONLY, course_groups=COURSE_GROUPS, timed_group=TIMED_GROUP, money_groups=MONEY_GROUPS, inst_group=INST_GROUP, timed=timed_plans(), english=english_plans(),
                                         labels={'': labels_of(''), **{b['name']: labels_of(b['name']) for b in bs}}, today=today().isoformat(), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER,
                                         plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'),
                                         my_branch=just['branch'] if just else bs[0]['name'] if mine and bs else '',

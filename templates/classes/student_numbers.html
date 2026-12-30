@@ -78,7 +78,7 @@
             <div class="sn-ck">{{ cks(more.ads[:1]) }}</div></div></details></div>{% endif %}
         <h2 class="cx-sec">課程</h2>
         {% if not k.agr %}<div class="grid">
-            <div><label class="f" for="sn-pl">班別</label><select name="plan_id" id="sn-pl"><option value="">請選擇</option>{% for g in groups + ['其他'] %}{% set ps = plans|selectattr('grp', 'equalto', g if g != '其他' else '')|list %}{% if ps %}<optgroup label="{{ g }}">{% for p in ps %}<option value="{{ p.id }}"{% if p.id in dual %} data-langs='{{ dual[p.id].keys()|list|tojson }}'{% endif %} data-m="{{ p.months or '' }}"{% if p.id in timed %} data-t{% endif %} {{ 'selected' if pl.plan_id == p.id|string }}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></div></div>
+            <div><label class="f" for="sn-pl">班別</label><select name="plan_id" id="sn-pl"><option value="">請選擇</option>{% for g in groups + ['其他'] %}{% set ps = plans|selectattr('grp', 'equalto', g if g != '其他' else '')|list %}{% if ps %}<optgroup label="{{ g }}">{% for p in ps %}<option value="{{ p.id }}"{% if p.id in dual %} data-langs='{{ dual[p.id].keys()|list|tojson }}'{% endif %} data-m="{{ p.months or '' }}"{% if p.id in timed %} data-t{% endif %}{% if p.id in english %} data-en{% endif %} {{ 'selected' if pl.plan_id == p.id|string }}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></div></div>
         {% for g in ('', '英文', '日文', '韓文') %}{% set u = '_' ~ g if g else '' %}<fieldset class="grid sn-term" data-lang="{{ g }}" hidden disabled>
             {% if g %}<div class="sn-lang">{{ g }}</div>{% endif %}
             <div><label class="f" for="sn-st{{ u }}">{{ g }}開始日</label><input type="date" name="start{{ u }}" id="sn-st{{ u }}" required value="{{ pl['start' ~ u] or today }}"></div>
@@ -188,7 +188,7 @@
         });
         f.querySelectorAll('[data-l]:not(option)').forEach(function (b) {
             var t = b.closest('.sn-term');
-            b.hidden = have.indexOf(b.dataset.l) < 0 || (b.classList.contains('inst') && !on) || (b.dataset.n && t && +b.dataset.n > t.n);
+            b.hidden = have.indexOf(b.dataset.l) < 0 || (b.classList.contains('inst') && !on) || (b.dataset.l === '程度' && pl.value && !o.hasAttribute('data-en')) || (b.dataset.n && t && +b.dataset.n > t.n);
             b.querySelectorAll('input, select').forEach(function (i) { i.disabled = b.hidden; });
         });
         f.querySelectorAll('.sn-sub').forEach(function (b) { b.hidden = !b.querySelector('input:not(:disabled), select:not(:disabled)'); });

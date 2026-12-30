@@ -289,6 +289,93 @@ check(ag._basic(a)['student_no'] == 'C21311512041' and rows()[0]['agr_id'] == ai
 check(f'{A}/{aid}"' in amy.get(P).get_data(as_text=True), '清單可以打開那份協議書')
 check('無法變更校區' in ed(rows()[0], branch=BR['台北'], no='A21311512041') and rows()[0]['no'] == 'C21311512041', '已建立協議書後不能改校區')
 
+print('各入口帶入的內容一致')
+full = dict(info, phone='0912345678', plan_id=kor['id'], hours='189小時', note='備註甲', specialist='amy', pay_m=['momo', '現金'], pay_a=['36000', '800'], inst_n='20')
+ref = {}
+for i, cp in enumerate(('台北', '新竹', '桃園', '中壢', '南崁')):
+    L = sn.LETTERS[cp]
+    with app.app_context():
+        t = sn.template_of(BR[cp])['id']
+    amy.post(P, data=dict(dict(csrf='tok', action='add', no=f'{L}213115121{i}1', branch=BR[cp], name='入口生', day='2026-12-28'), **full))
+    v1 = filled(last()['agr_id'])
+    # 先只新增學號，再從協議書頁「選擇學員」
+    add(amy, f'{L}213115121{i}2', cp, '入口生', **full)
+    r = last()
+    v2 = filled(int(amy.post(A, data=dict(csrf='tok', template=t, reg=r['id'])).location.rsplit('/', 1)[1]))
+    # 先只新增學號，協議書頁自行填寫姓名、手機
+    add(amy, f'{L}213115121{i}3', cp, '入口生', **full)
+    v3 = filled(int(amy.post(A, data=dict(csrf='tok', template=t, branch=BR[cp], name='入口生', phone='0912345678')).location.rsplit('/', 1)[1]))
+    # 先只新增學號，學員資料另外建，再從學員頁建立
+    add(amy, f'{L}213115121{i}4', cp, '入口生', **full)
+    with classes.Tx() as c:
+        lid = c.execute("INSERT INTO learners (student_no, name, phone, email, branch, status) VALUES (?,'入口生','0912345678','',?,'active')", (last()['no'], BR[cp])).lastrowid
+    v4 = filled(int(amy.post(A, data=dict(csrf='tok', template=t, branch=BR[cp], name='入口生', phone='0912345678', learner=lid)).location.rsplit('/', 1)[1]))
+    drop = lambda v: {k: x for k, x in v.items() if not k.startswith('學員編號')}
+    diff = [k for v in (v2, v3, v4) for k in set(drop(v1)) | set(drop(v)) if drop(v1).get(k) != drop(v).get(k)]
+    check(len(v1) > 20 and not diff and last()['agr_id'], f'{cp}：四種建立方式帶入的內容相同 {diff or ""}')
+h = amy.get(f"{A}/{last()['agr_id']}").get_data(as_text=True)
+check('專員：amy' in h and '時數／堂數：189小時' in h and '備註：備註甲' in h, '協議書上沒有欄位的專員、時數、備註，協議書頁上方看得到')
+
+print('從學員頁建立：方案、期間、堂數、贈課一起帶入')
+def by_learner(plan, cp='台北', **kw):
+    amy.post('/admin/classes/learner/new', data=dict(dict(csrf='tok', name='學員頁' + str(len(classes.q('SELECT id FROM learners'))), student_no='', branch=BR[cp], phone='0966000111', status='active', specialist='小美', plan_id=plan['id'], start='2027-01-05', end='2027-09-04'), **kw))
+    l = classes.q1('SELECT * FROM learners ORDER BY id DESC LIMIT 1')
+    with app.app_context():
+        t = sn.template_of(BR[cp])['id']
+    aid = int(amy.post(A, data=dict(csrf='tok', template=t, branch=l['branch'], name=l['name'], phone=l['phone'], learner=l['id'])).location.rsplit('/', 1)[1])
+    return l, one(aid), filled(aid)
+l, a, v = by_learner(kor, gift='6', gift_cloud='9')
+with app.app_context():
+    t = ap.terms(ag.fields_of(a['body']), ag.data_of(a)['v'], ag._load(a['plan_opt']))
+    want = sum(x or 0 for x in ap.rows_of(kor).values())
+check(a['plan_id'] == kor['id'] and (t['start'], t['end']) == ('2027-01-05', '2027-09-04') and sum(t['lessons'].values()) == want > 0, f"班別、期間、堂數帶入 {t['lessons']}")
+check((v.get('雲端課堂數'), v.get('贈送課程堂數'), v.get('贈送課程內容')) == ('9', '6', '韓文課程') and v.get('第1期開始日') == '2027-01-05' and v.get('AI學習系統 韓檢') == '1', '贈課、贈送雲端課、各期期間、AI學習系統帶入')
+l, a, v = by_learner(two)
+check(all(v.get(g + '修業開始日') == '2027-01-05' and v.get(g + '修業結束日') == '2027-09-04' for g in gs), '雙修各語言期間分開帶入')
+l, a, v = by_learner(kor, cp='新竹')
+check(v.get('專員簽名') == '小美' and v.get('班別名稱') == kor['name'] and a['plan_id'] == kor['id'], '新竹版帶入專員、班別')
+for p in plans:      # 每一種班別都不能出錯
+    l, a, v = by_learner(p)
+    if a['plan_id'] != p['id']:
+        check(False, f"從學員頁建立時班別沒有帶入：{p['name']}")
+l, a, v = by_learner(kor)
+with app.app_context(), classes.Tx() as c:
+    classes.give_plan(c, l['id'], two['id'], date(2027, 3, 1), by='amy')
+with app.app_context():
+    b = classes.q('SELECT id FROM agr_templates ORDER BY id')[0]['id']
+aid = int(amy.post(A, data=dict(csrf='tok', template=b, branch=l['branch'], name=l['name'], phone=l['phone'], learner=l['id'])).location.rsplit('/', 1)[1])
+check(one(aid)['plan_id'] == two['id'], '有兩個方案時帶入最近加入的')
+
+print('建立協議書後才選班別')
+eng = next(p for p in plans if any(k in ('全方位課程', '雅思課程') for k in ap.rows_of(p)) and p['id'] not in dual)
+h = amy.post(P, data={'csrf': 'tok', 'action': 'add', 'no': 'A21311512190', 'branch': BR['台北'], 'name': '晚選', 'day': '2026-12-28', 'phone': '0912345678', 'f:程度': '中級'}, follow_redirects=True).get_data(as_text=True)
+check('尚未選擇班別' in h, '沒選班別就建立協議書時提醒')
+aid = last()['agr_id']
+amy.post(f'{A}/{aid}', data=dict(csrf='tok', action='plan', plan_id=eng['id'], start='2027-01-05'))
+check('中級' in [x for k, x in filled(aid).items() if k.endswith(' 程度')], '之後選班別時，先前填的程度補進課程表')
+
+print('建立協議書後在新增學號修改')
+amy.post(P, data=dict(dict(csrf='tok', action='add', no='A21311512191', branch=BR['台北'], name='改前', day='2026-12-28', pay_m='現金', pay_a='500', phone='0912345678')))
+r = last()
+aid = r['agr_id']
+ed(r, name='改後', pay_m='轉帳', pay_a='900')
+v = filled(aid)
+check((one(aid)['name'], v['姓名'], v.get('現金'), v.get('轉帳金額'), v['繳費總金額']) == ('改後', '改後', None, '900', '900'), '姓名、費用改了，尚未簽署的協議書跟著換')
+with classes.Tx() as c:
+    a = one(aid)
+    d = ag.data_of(a)
+    for f in ag.fields_of(a['body']):
+        if f['label'] == '繳費總金額':
+            d['v'][f['id']] = '777'
+    c.execute('UPDATE agreements SET data=? WHERE id=?', (ag.pack(d), aid))
+h = ed(last(), pay_m='轉帳', pay_a='1000')
+check(filled(aid)['繳費總金額'] == '777' and filled(aid)['轉帳金額'] == '1000' and '沒有變動' in h and '繳費總金額' in h, '工作人員在協議書上另外改過的不蓋掉，並提醒核對')
+with classes.Tx() as c:
+    c.execute("UPDATE agreements SET status='signed' WHERE id=?", (aid,))
+old = one(aid)['data']
+ed(last(), name='簽後改', pay_m='轉帳', pay_a='5')
+check(one(aid)['data'] == old and one(aid)['name'] == '改後', '已簽署的協議書完全不動')
+
 print('權限')
 h = ro.get(P).get_data(as_text=True)
 check('測試乙' in h and 'id="sn-f"' not in h and 'value="void"' not in h, '唯讀人員只能看')
