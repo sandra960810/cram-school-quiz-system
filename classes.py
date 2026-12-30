@@ -3006,7 +3006,7 @@ def stop_records(lid, rows=None):
     if not rows:
         return []
     cards = cards_of(lid, include_inactive=True)
-    smap = None
+    smap = subject_map()
     for cd in cards:
         ids = {s['subject_id'] for s in cd['subjects']}
         cd['_subs'] = ids | extra_ids(cd['plan_name'], ids, smap)
@@ -3046,9 +3046,12 @@ def stop_records(lid, rows=None):
     return out
 
 
-def stop_due_list(branch_check=None):
-    """所有學員裡，方案快到期（STOP_DUE_DAYS 天內）還有停課影響紀錄待處理的：後台首頁待辦、停課影響紀錄頁。"""
+def stop_due_list(branch_check=None, due_only=False):
+    """所有學員裡，方案快到期（STOP_DUE_DAYS 天內）還有停課影響紀錄待處理的：後台首頁待辦、停課影響紀錄頁。
+    due_only＝只要快到期的（後台首頁只用到這個件數），沒有快到期方案的學員不往下算，首頁才不會等很久。"""
     by_lid = {}
+    near = {r['learner_id'] for r in q('SELECT DISTINCT learner_id FROM cards WHERE deleted_at IS NULL AND end_date IS NOT NULL AND end_date<=?',
+                                       ((today() + timedelta(days=STOP_DUE_DAYS)).isoformat(),))} if due_only else None
     for r in owed_sessions():       # 全部學員只算一次：逐位重算時這一頁與後台首頁要等十幾秒
         by_lid.setdefault(r['learner_id'], []).append(r)
     out = []
@@ -3056,11 +3059,13 @@ def stop_due_list(branch_check=None):
         # 只有當月出席滿次數（counted）、還沒處理、已經停過課的才可能列入，其他學員不用往下算
         if not any(r['counted'] and r['status'] == 'owed' and not r['future'] for r in by_lid[lid]):
             continue
+        if due_only and lid not in near:
+            continue
         l = learner(lid)
         if not l or l['status'] == 'demo' or (branch_check and not branch_check(l)):
             continue
         for g in stop_records(lid, by_lid[lid]):
-            if g['pending']:
+            if g['pending'] and (g['due'] or not due_only):
                 out.append(dict(l=l, card=g['card'], pending=len(g['pending']), days_left=g['days_left'], due=g['due'],
                                 suggest=g['suggest'], suggest_n=g['suggest_n'], suggest_end=g['suggest_end'], suggest_until=g['suggest_until']))
     out.sort(key=lambda x: (not x['due'], x['days_left'] if x['days_left'] is not None else 99999, x['l']['name']))

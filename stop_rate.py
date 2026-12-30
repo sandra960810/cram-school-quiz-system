@@ -17,6 +17,36 @@ def month_of(d, n=0):
     return d.replace(year=i // 12, month=i % 12 + 1, day=1)
 
 
+_CACHE = {}
+
+
+def old_records(K, d0, lid=None):
+    """舊系統的紀錄 → (報到 [(學員id, 日期, 課名, 上課時間)], 開始選課日 {(學員id, 課名): 日期})。
+    舊紀錄筆數多、只有匯入時才會增加，全部學員的結果留在記憶體，後台首頁與停課紀錄頁不用每次重讀（用最大編號判斷有沒有新匯入）。"""
+    key = None
+    if not lid:
+        key = (K.db_path(), d0, K.q('SELECT MAX(id) AS n FROM old_logs')[0]['n'])
+        got = _CACHE.get('all')      # (key, 結果) 一起換，多執行緒時不會拿到舊的結果
+        if got and got[0] == key:
+            return got[1]
+    who, args = (' AND learner_id=?', (lid,)) if lid else ('', ())
+    checkins, joined = [], {}
+    for r in K.q("SELECT learner_id, text, detail FROM old_logs WHERE source='attendance' AND text>=?" + who, (d0,) + args):
+        hit = ox._CHECKIN.match(r['text'] or '')
+        if hit and hit[3] != K.ABSENT_MODE:
+            start = (json.loads(r['detail'] or '{}').get('時間') or '').partition('-')[0]
+            checkins.append((r['learner_id'], hit[1], ox._name(hit[2]), start))
+    # 哪一天開始選這門課：新系統看選課紀錄；舊系統搬來的 created_at 是搬移時間，改看舊系統的選課異動
+    for r in K.q("SELECT learner_id, detail, at FROM old_logs WHERE source='audit' AND cat='course' AND at>=?" + who, (d0,) + args):
+        for name, v in json.loads(r['detail'] or '{}').items():
+            if v == '加入':
+                k = (r['learner_id'], ox._name(name))
+                joined[k] = min(joined.get(k, '9999'), r['at'][:10])
+    if key:
+        _CACHE['all'] = (key, (checkins, joined))
+    return checkins, joined
+
+
 class Rater:
     """K＝classes 模組；first＝最早要看的停課月份（YYYY-MM）；stops＝已登記停課的 {(課程id, 日期)}；lid 空白＝全部學員。"""
 
@@ -34,22 +64,12 @@ class Rater:
         by_name = {}
         for co in courses:
             by_name.setdefault(ox._name(co['name']), []).append(co)
-        for r in K.q("SELECT learner_id, text, detail FROM old_logs WHERE source='attendance' AND text>=?" + who, (self.d0,) + args):
-            hit = ox._CHECKIN.match(r['text'] or '')
-            if not hit or hit[3] == K.ABSENT_MODE:
-                continue
-            start = (json.loads(r['detail'] or '{}').get('時間') or '').partition('-')[0]
-            for co in by_name.get(ox._name(hit[2]), []):
-                if ox._day(hit[1]).weekday() == co['weekday'] and start in ('', co['start']):
-                    self.seen.setdefault((r['learner_id'], co['id']), set()).add(hit[1])
-                    self.first[co['id']] = min(self.first.get(co['id'], hit[1]), hit[1])
-        # 哪一天開始選這門課：新系統看選課紀錄；舊系統搬來的 created_at 是搬移時間，改看舊系統的選課異動
-        joined = {}
-        for r in K.q("SELECT learner_id, detail, at FROM old_logs WHERE source='audit' AND cat='course' AND at>=?" + who, (self.d0,) + args):
-            for name, v in json.loads(r['detail'] or '{}').items():
-                if v == '加入':
-                    k = (r['learner_id'], ox._name(name))
-                    joined[k] = min(joined.get(k, '9999'), r['at'][:10])
+        checkins, joined = old_records(K, self.d0, lid)
+        for who_, day, name, start in checkins:
+            for co in by_name.get(name, []):
+                if ox._day(day).weekday() == co['weekday'] and start in ('', co['start']):
+                    self.seen.setdefault((who_, co['id']), set()).add(day)
+                    self.first[co['id']] = min(self.first.get(co['id'], day), day)
         names = {co['id']: ox._name(co['name']) for co in courses}
         for cid, es in ens.items():
             for e in es:
