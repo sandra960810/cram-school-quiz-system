@@ -283,6 +283,7 @@ body:not(.site) .tk :is(.menu-desc, .theme-desc, .desc, .topics, .name small) { 
 body:not(.site) .tk .theme-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 body:not(.site) .tk .theme-progress { margin: auto 0 0; padding-top: 10px; font-size: 14px; color: var(--ink); }
 body:not(.site) .tk .mini-bar { margin-top: 6px; }
+body:not(.site) .tk .exam-prog .mini-bar { margin-top: 3px; }
 body:not(.site) .tk .state { margin: auto 0 0; padding: 0 12px; line-height: 28px; border-radius: 999px; background: rgba(255, 255, 255, .6); color: var(--ink); font-size: 14px; }
 body:not(.site) .tk :is(.skill, .sk) > :is(.desc, .name):has(+ .state) { margin-bottom: 10px; }
 body:not(.site) .tk .tcard { padding: 16px; } body:not(.site) .tk .tcard .state { margin-top: 10px; }
