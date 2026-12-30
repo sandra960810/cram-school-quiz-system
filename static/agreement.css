@@ -30,7 +30,7 @@
 .agr .vs { display: inline-block; min-width: 9em; min-height: 2em; border-bottom: 1px solid var(--ink); vertical-align: middle; text-align: center; color: var(--muted); font-size: .9em; }
 .agr .vs img { height: 3em; max-width: 13em; object-fit: contain; display: block; margin: 0 auto; }
 /* 填寫 */
-.agr .fi { font: inherit; font-weight: bold; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; background: var(--brand-paper); padding: 2px 6px; margin: 1px 2px; max-width: 100%; box-sizing: border-box; text-indent: 0; vertical-align: middle; }
+.agr .fi { font: inherit; font-weight: bold; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; padding: 2px 6px; margin: 1px 2px; max-width: 100%; box-sizing: border-box; text-indent: 0; vertical-align: middle; }
 .agr input.fi { display: inline-block; width: auto; min-height: 0; }
 .agr input[type=date].fi { width: 9.6em; }
 /* 堂數制：請假天數那兩格打叉，不能勾 */
@@ -66,7 +66,7 @@
 .agr-key i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 5px; border: 1px solid var(--brand-gold); background: var(--brand-gold-50); }
 .agr-key i.s { border-color: var(--brand-ai); background: var(--brand-ai-50); }
 .agr-link { display: flex; gap: 8px; flex-wrap: wrap; }
-.agr-link input { flex: 1 1 260px; font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--brand-paper); margin: 0; min-width: 0; }
+.agr-link input { flex: 1 1 260px; font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; margin: 0; min-width: 0; }
 @media (max-width: 760px) {
   .agr .pg { padding: 18px 14px; border-radius: 12px; }
   /* 手機：標「st」的表格一格一列；課程權限的大表在自己的框裡左右滑 */
