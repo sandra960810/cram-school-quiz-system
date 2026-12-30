@@ -58,21 +58,47 @@
 </nav>
 {%- endmacro %}
 
+{# 個人資料頁最上面（2026-12-30 使用者要求「學生介面個人檔案排版參考第5張」）：頭像與姓名、三個數字、圖示方塊。
+   方塊帶 data-pane 的和 seg 一樣切換下面的區塊（共用 seg_script），網址 #id 照樣能直接開到那一段。
+   三個數字不放各方案加總的堂數（2026-12-21 使用者要求各方案分開顯示）。 #}
+{% macro me_head(l, stats) -%}
+<header class="me-top">
+    <span class="me-av" aria-hidden="true">{{ icon('user') }}</span>
+    <div class="me-who"><b>{{ student.display_name }}</b><small>{{ [l.student_no, l.branch]|select|join('・') }}</small></div>
+    <a class="me-pill" href="#me" data-pane="me">基本資料</a>
+</header>
+<dl class="me-num">{% for label, n in stats %}<div><dt>{{ label }}</dt><dd>{{ n }}</dd></div>{% endfor %}</dl>
+{%- endmacro %}
+
+{% macro tiles(panes) -%}
+<nav class="me-tiles" aria-label="個人資料項目">{% for pid, label, ic in panes %}
+    <a href="#{{ pid }}" data-pane="{{ pid }}"><i>{{ icon(ic) }}</i>{{ label }}</a>{% endfor %}
+</nav>
+{%- endmacro %}
+
 {% macro seg_script() -%}
 <script>
 // 分段切換：一次只顯示一個區塊，網址 #id 可以直接開到那一段
 (function () {
-    var nav = document.querySelector('.sa-seg'); if (!nav) return;
-    var tabs = [].slice.call(nav.querySelectorAll('a[data-pane]'));
+    var nav = document.querySelector('.sa-seg, .me-tiles'); if (!nav) return;
+    var tabs = [].slice.call(document.querySelectorAll('a[data-pane]')), first = nav.querySelector('a[data-pane]').dataset.pane;
     function show(id, push) {
-        if (!tabs.some(function (t) { return t.dataset.pane === id; })) id = tabs[0].dataset.pane;
-        tabs.forEach(function (t) { var on = t.dataset.pane === id; t.classList.toggle('on', on); t.setAttribute('aria-selected', on);
+        if (!tabs.some(function (t) { return t.dataset.pane === id; })) id = first;
+        tabs.forEach(function (t) { var on = t.dataset.pane === id; t.classList.toggle('on', on);
+            if (t.getAttribute('role') === 'tab') t.setAttribute('aria-selected', on); else if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
             var p = document.getElementById(t.dataset.pane); if (p) p.hidden = !on; });
         if (push && history.replaceState) history.replaceState(null, '', '#' + id);
+        return document.getElementById(id);
     }
-    nav.addEventListener('click', function (e) { var a = e.target.closest('a[data-pane]'); if (!a) return; e.preventDefault(); show(a.dataset.pane, true);
-        window.scrollTo({top: Math.min(window.scrollY, nav.getBoundingClientRect().top + window.scrollY - 60)}); });
-    document.addEventListener('click', function (e) { var a = e.target.closest('a[data-go]'); if (!a) return; e.preventDefault(); show(a.dataset.go, true); });
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest('a[data-pane], a[data-go]'); if (!a) return;
+        e.preventDefault(); var p = show(a.dataset.pane || a.dataset.go, true);
+        if (a.dataset.go) return;
+        if (nav.className === 'me-tiles') {      // 個人資料：點方塊就是要看內容，收合的直接打開；內容在畫面外才往下捲
+            if (p.tagName === 'DETAILS') p.open = true;
+            if (p.getBoundingClientRect().top > window.innerHeight * .6) nav.scrollIntoView({block: 'start'});
+        } else window.scrollTo({top: Math.min(window.scrollY, nav.getBoundingClientRect().top + window.scrollY - 60)});
+    });
     show((location.hash || '').slice(1), false);
 })();
 </script>

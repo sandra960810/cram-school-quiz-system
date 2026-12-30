@@ -605,6 +605,30 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-seg a.on { background: #fff; color: var(--ink); box-shadow: var(--edge); }
 .sa-seg .n { background: var(--cta); color: var(--ink); border-radius: 999px; font-size: 11.5px; padding: 0 7px; line-height: 18px; }
 .sa .sa-pane[hidden] { display: none; }
+/* 個人資料：頭像與姓名、三個數字、圖示方塊（2026-12-30 使用者給參考圖） */
+.me-top { display: flex; align-items: center; gap: 14px; margin: 4px 4px 16px; }
+.me-av { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-100); color: var(--ink); }
+.me-av svg { width: 32px; height: 32px; }
+.me-who { flex: 1; min-width: 0; }
+.me-who b { display: block; font-size: 21px; line-height: 1.3; overflow-wrap: anywhere; }
+.me-who small { display: block; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.me-pill { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: #fff; color: var(--ink); font-size: 15px; text-decoration: none; }
+.me-pill.on { background: var(--primary); color: #fff; }
+.me-num { display: flex; margin: 0 0 16px; font-variant-numeric: tabular-nums; }
+.me-num div { flex: 1; display: flex; flex-direction: column-reverse; text-align: center; }
+.me-num dd { margin: 0; font-size: 24px; font-weight: bold; line-height: 1.3; }
+.me-num dt { font-size: 14px; color: var(--muted); }
+.me-tiles { display: flex; background: #fff; border-radius: 16px; padding: 14px 8px 12px; margin-bottom: 14px; scroll-margin-top: 64px; }
+.me-tiles > * { flex: 1 1 0; min-width: 0; margin: 0; }
+.me-tiles a, .me-tiles button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--ink); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.me-tiles :is(a, button) { background: none !important; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .me-tiles :is(a, button):not(.on):hover i { background: var(--primary-100); } }
+.me-tiles i { width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center; background: var(--primary-50); }
+.me-tiles svg { width: 24px; height: 24px; }
+.me-tiles a.on { font-weight: bold; }
+.me-tiles a.on i { background: var(--cta); }
+.me-tiles ~ .sa-plans .pt-h { background: var(--primary-50); padding: 13px 18px; }
+.me-tiles ~ .sa-plans .pt-cols { border-top: 0; }
 .sa-stats { display: flex; background: #fff; border-radius: 16px; margin-bottom: 14px; }
 .sa-stats div { flex: 1; text-align: center; padding: 12px 6px; }
 .sa-stats div + div { border-left: 1px solid var(--line); }
