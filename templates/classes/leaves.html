@@ -29,15 +29,16 @@
         var q = $('lv-q'), box = $('lv-s'), a = $('lv-a'), b = $('lv-b'), note = $('lv-n'), base = note.textContent;
         function check() {
             var n = a.value && b.value ? Math.round((Date.parse(b.value) - Date.parse(a.value)) / 864e5) + 1 : 0;
-            var bad = cur && a.value && b.value ? (n < 1 ? '結束日不可早於開始日' : n < cur.min ? '最少 ' + cur.min + ' 天' : n > cur.max ? '最多 ' + cur.max + ' 天' : '') : '';
-            note.textContent = n > 0 ? '共 ' + n + ' 天' + (bad ? '，' + bad : '，登記後立即生效，方案結束日延後請假天數。') : bad || base;
+            var bad = cur && a.value && b.value ? (n < 1 ? '結束日不可早於開始日' : n < cur.min ? '最少 ' + cur.min + ' 天' : n > cur.left ? '最多 ' + cur.left + ' 天' : '') : '';
+            if (cur && cur.short) bad = cur.short;
+            note.textContent = cur && cur.short ? bad : n > 0 ? '共 ' + n + ' 天' + (bad ? '，' + bad : '，登記後立即生效，方案結束日延後請假天數。') : bad || base;
             note.style.color = bad ? 'var(--bad-ink)' : '';
             $('lv-go').disabled = !cur || !!bad;
         }
         function choose(p) {
             cur = p; $('lv-id').value = p ? p.id : ''; box.hidden = true;
             $('lv-info').hidden = !p;
-            if (p) { q.value = p.name + (p.no ? '　' + p.no : ''); $('lv-info').textContent = p.plans.join('、') + '・一次 ' + p.min + '～' + p.max + ' 天'; }
+            if (p) { q.value = p.name + (p.no ? '　' + p.no : ''); $('lv-info').textContent = p.plans.join('、') + '・一次最少 ' + p.min + ' 天'; }
             check();
         }
         function list() {
@@ -66,10 +67,12 @@
         <div class="cx-plan-h" style="margin:0"><div><b style="font-size:17px"><a class="cx-link" style="color:var(--ink)" href="{{ url_for('cls.learner_page', lid=r.learner_id) }}">{{ r.name }}</a></b>
             <div class="cx-muted">{{ r.student_no or '' }} {{ r.branch or '' }}・申請於 {{ r.at }}</div></div></div>
         <p style="margin:10px 0 0;font-size:16px"><b>{{ r.start }} ～ {{ r.end }}</b>（{{ r.days }} 天）{% if r.reason %}<br><span class="cx-muted">原因：{{ r.reason }}</span>{% endif %}</p>
+        {% for x in r.plans %}<p class="cx-muted" style="margin:6px 0 0">{{ x.name }}：{% if x.n %}核准後 {{ x.end }} → <b>{{ x.new }}</b>{% else %}不延長{% endif %}{% if x.left is not none %}・核准後剩餘可請假 {{ x.left }} 天（合計最多 {{ x.cap }} 天）{% endif %}{% if x.n < r.days %}<br><span style="color:var(--bad-ink)">超過剩餘可請假天數，僅延長 {{ x.n }} 天</span>{% endif %}</p>
+        {% else %}<p style="margin:6px 0 0;color:var(--bad-ink)">這段日期沒有可延長的方案</p>{% endfor %}
         {% if not ro %}
         <form method="post" class="cx-inline">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}">
             <input type="text" name="reply" placeholder="回覆學生（未通過時必填）">
-            <button class="cx-btn go sm" name="action" value="approve">核准並延長 {{ r.days }} 天</button>
+            <button class="cx-btn go sm" name="action" value="approve">核准{% if r.plans %}並延長 {{ r.plans|map(attribute='n')|max }} 天{% endif %}</button>
             <button class="cx-btn sm danger" name="action" value="reject">未通過</button></form>{% endif %}
     </div>
     {% else %}<div class="cx-empty">目前沒有待審核的請假</div>{% endfor %}
