@@ -3396,6 +3396,11 @@ _b = body(boss.get(f'/admin/classes/learner/{_lg}'))
 check('修改學員資料（電話）' in _b and '學員狀態「在學」改為「暫停」' in _b, '修改學員資料時記下改了哪些欄位，狀態改變另記一筆')
 check('全部 <small>107</small>' in _b and '扣堂 <small>105</small>' in _b and '補課 <small>0</small>' in _b, '學員頁的分類列標出各類筆數')
 
+for _x, _y in (('2026-11-29「韓文2級」（線上）報到（2026-11-29），不限堂數，不扣堂', '2026-11-29「韓文2級」（線上）報到（2026-11-29），不限堂數'),
+               ('「A」（線上）報到，不限堂數不扣堂', '「A」（線上）報到，不限堂數'), ('「A」缺課，扣 2 堂（不限堂數，累計）（可雲端補課，另外扣堂）', '「A」缺課，不限堂數（可雲端補課，另外扣堂）'),
+               ('「A」（線上）報到，扣 2 堂（不限堂數，累計，該週還可上 1 堂）', '「A」（線上）報到，不限堂數（該週還可上 1 堂）'),
+               ('「A」（線上）報到，扣 2 堂（贈課）', '「A」（線上）報到，扣 2 堂（贈課）'), ('「A」報到，本課程不扣堂', '「A」報到，本課程不扣堂')):
+    check(classes.log_show(_x) == _y, f'以前的紀錄顯示時省略「不扣堂」：{_y}')
 print('舊系統搬來的異動紀錄')
 _old = [dict(old_id=1, cat='charge', kind='雲端補課扣堂', text='舊扣堂紀錄', by='舊系統人員', at='2026-01-02 10:00', detail={'扣堂前': 12, '扣堂後': 11}),
         dict(old_id=2, cat='不認得', kind='其他', text='舊的其他紀錄', by='x', at='2099-01-01 00:00')]
@@ -3405,6 +3410,13 @@ for _t in range(2):
 _rows, _cats = classes.learner_logs(_lg)
 _n = {n: k for _k, n, k in _cats}
 check(len(_rows) == 109 and _n['扣堂'] == 106 and _n['資料異動'] == 2, '舊紀錄併進同一份分類、重複匯入不會多出來')
+with classes.Tx() as _c:
+    classes.log(_c, _lg, '扣堂', '「B」報到，不限堂數，不扣堂', by='測試')
+_t = [r['text'] for r in classes.learner_logs(_lg)[0]]
+check('「B」報到，不限堂數' in _t and '不限堂數，不扣堂' not in body(boss.get(f'/admin/classes/learner/{_lg}'))
+      and q1("SELECT 1 FROM logs WHERE learner_id=? AND text='「B」報到，不限堂數，不扣堂'", (_lg,)), '學員頁不顯示「不扣堂」，資料庫裡的紀錄不改')
+with classes.Tx() as _c:
+    _c.execute("DELETE FROM logs WHERE learner_id=? AND text LIKE '「B」%'", (_lg,))
 check(_rows[0]['text'] == '舊的其他紀錄' and _rows[-1]['text'] == '舊扣堂紀錄', '新舊紀錄依時間排在一起')
 _b = body(boss.get(f'/admin/classes/learner/{_lg}'))
 check('BrainBox（舊系統）' in _b and '<dt>扣堂後</dt><dd>11</dd>' in _b, '學員頁標出來自舊系統，點開看得到變更前後')
