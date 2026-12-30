@@ -508,6 +508,14 @@ def clean_sentence(sentence):
     return CLOZE_MARK.sub(lambda m: m.group(1), sentence)
 
 
+def learn_pct(done, total):
+    """學習進度的百分比：已熟（LearningProgress.status == 'familiar'）÷ 總字數，和單字庫的「已熟」同一套算法。
+    無條件捨去，全部熟了才是 100%；有熟的字但不到 1% 顯示 <1%。"""
+    if not done or not total:
+        return '0%'
+    return f'{done * 100 // total}%' if done * 100 >= total else '<1%'
+
+
 def say_text(w):
     """播放單字時要唸的文字：日文唸讀音（假名，不會被語音唸錯漢字），其他唸單字本身。"""
     return (w.reading or '').split('／')[0] or w.word
@@ -1696,6 +1704,7 @@ import school_site  # noqa: E402
 school_site.register(app, dict(current_student=accounts.current_student))
 # 學生系統頁的 LINE／Facebook 連結預覽（templates/_og.html）要用正式網址
 app.jinja_env.globals['site_base_url'] = school_site.base_url
+app.jinja_env.globals['learn_pct'] = learn_pct
 
 # 防機器人驗證「我不是機器人」（bot_check.py）：登入、註冊、忘記密碼、工作人員申請帳號共用
 import bot_check  # noqa: E402

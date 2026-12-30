@@ -247,6 +247,65 @@ body:not(.site) :is(.welcome-banner, .summary, .banner, .header, .search-box, .s
     .tile-set:has(> :nth-child(4)):not(:has(> :nth-child(5))) { --n: 2; --w: 150px; }
 }
 
+/* ================= 學生端學習頁：標題色塊與彩色方塊 =================
+   2026-12-30 使用者要求「錄影課介面依照其他介面優化」「AI學習系統也是」「裡面排版也優化」：和主頁、個人檔案同一套。
+   .lh＝紫色標題區（右邊圖形是 templates/_art.html）；.tk＝放彩色方塊的容器，方塊依序輪流五個顏色，沒開通的灰色 */
+body:not(.site) .lh.lh { position: relative; overflow: hidden; box-sizing: border-box; padding: var(--card-pad); margin-bottom: var(--gap-sec); border-radius: 22px; background: var(--tile-hero); color: var(--ink);
+    --muted: var(--ink-2); --muted-strong: var(--ink-2); --muted-2: var(--ink-2); }
+.lh > .in { position: relative; z-index: 1; padding-right: 108px; }
+body:not(.site) .lh.lh h1 { margin: 0 0 4px; font-size: 25px; line-height: 1.25; color: var(--ink); }
+body:not(.site) .lh.lh p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); opacity: 1; }
+body:not(.site) .lh.lh .big { font-size: 25px; line-height: 1.25; font-weight: bold; color: var(--ink); overflow-wrap: anywhere; }
+.lh .big small { margin-left: 6px; font-size: 15px; font-weight: normal; color: var(--ink-2); }
+.lh > .art { position: absolute; right: 14px; top: 14px; width: 96px; height: auto; }
+.art .a0 { fill: var(--tile-hero); } .art .a1 { fill: var(--cta); } .art .a2 { fill: var(--brand-tech); } .art .a3 { fill: var(--brand-ai); } .art .a4 { fill: var(--brand-paper); } .art .a5 { fill: var(--brand-gold); }
+body:not(.site) .lh .bar, body:not(.site) .tk .mini-bar { display: flex; height: 8px; margin: 12px 0 0; border-radius: 999px; background: rgba(255, 255, 255, .6); box-shadow: none; overflow: hidden; }
+body:not(.site) :is(.lh .bar, .tk .mini-bar) > div { background: var(--ink) !important; border-radius: 999px; }
+body:not(.site) .lh .bar > .u { opacity: .35; margin-left: 2px; }
+@media (min-width: 761px) { .lh > .art { right: 40px; } .lh > .in { min-height: 84px; padding-right: 170px; } }
+
+.header.lh .art { width: 60px; top: 12px; } .header.lh .bar { max-width: calc(100% - 100px); } .header.lh > .in { padding-right: 0; } .header.lh :is(h1, .stats) { padding-right: 90px; } .header.lh .actions { position: relative; z-index: 1; margin-top: 22px; }
+body:not(.site) .header.lh .stats { margin-top: 2px; color: var(--ink-2); } body:not(.site) .header.lh .stats b { color: var(--ink); }
+
+.tk > * { --tc: var(--tile-5); }
+.tk > :nth-child(5n+1) { --tc: var(--tile-1); } .tk > :nth-child(5n+2) { --tc: var(--tile-2); } .tk > :nth-child(5n+3) { --tc: var(--tile-3); } .tk > :nth-child(5n+4) { --tc: var(--tile-4); }
+body:not(.site) .tk :is(.menu-card, .exam-card, .theme-card, .skill, .sk, .tcard) { background: var(--tc); border: 0; border-radius: 18px; color: var(--ink);
+    --muted: var(--ink-2); --muted-strong: var(--ink-2); --muted-2: var(--ink-2); }
+body:not(.site) .tk :is(.empty, .soon) { background: var(--surface-2); opacity: 1; --muted: var(--muted-strong); }
+/* 功能、主題、模擬考的方塊：靠左排，由上到下是圖示、名稱、說明，狀態貼在最下面 */
+body:not(.site) :is(.menu-grid, .theme-grid, .skill-grid, .sk-grid).tk { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--gap-tile); }
+body:not(.site) .tk :is(.menu-card, .theme-card, .skill, .sk) { box-sizing: border-box; height: 100%; min-height: 0; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; }
+body:not(.site) .tk :is(.menu-icon, .theme-icon, .icon) { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 0 10px; border-radius: 50%; background: rgba(255, 255, 255, .6); color: var(--ink); font-size: 20px; }
+body:not(.site) .tk .theme-content { display: flex; flex-direction: column; flex: 1; width: 100%; min-width: 0; }
+:root body:not(.site) .tk :is(.menu-title, .theme-title, .name, .tt) { margin: 0 0 2px; font-size: 18px; line-height: 1.3; font-weight: bold; color: var(--ink); }
+body:not(.site) .tk :is(.menu-desc, .theme-desc, .desc, .topics, .name small) { margin: 0; min-height: 0; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+body:not(.site) .tk .theme-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+body:not(.site) .tk .theme-progress { margin: auto 0 0; padding-top: 10px; font-size: 14px; color: var(--ink); }
+body:not(.site) .tk .mini-bar { margin-top: 6px; }
+body:not(.site) .tk .state { margin: auto 0 0; padding: 0 12px; line-height: 28px; border-radius: 999px; background: rgba(255, 255, 255, .6); color: var(--ink); font-size: 14px; }
+body:not(.site) .tk :is(.skill, .sk) > :is(.desc, .name):has(+ .state) { margin-bottom: 10px; }
+body:not(.site) .tk .tcard { padding: 16px; } body:not(.site) .tk .tcard .state { margin-top: 10px; }
+body:not(.site) .menu-card .step { position: absolute; top: 16px; right: 16px; left: auto; color: var(--ink-2); }
+/* 科目、語言的正方形方塊 */
+body:not(.site) .tk .exam-card { padding: 8px 4px; }
+body:not(.site) .tk .exam-card .exam-icon { width: 44px; height: 44px; margin-bottom: 6px; border-radius: 50%; background: rgba(255, 255, 255, .6); color: var(--ink); font-size: 23px; }
+body:not(.site) .tk .exam-card .exam-name { font-size: 17px; }
+body:not(.site) .tk .exam-card .exam-meta { margin-top: 1px; font-size: 15px; color: var(--ink); }
+@media (max-width: 760px) {
+    body:not(.site) :is(.menu-grid, .theme-grid, .skill-grid, .sk-grid).tk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body:not(.site) .tk :is(.menu-card, .theme-card, .skill, .sk) { padding: 14px; }
+    :root body:not(.site) .tk :is(.menu-title, .theme-title, .name) { font-size: 17px; }
+    body:not(.site) .tk .exam-card .exam-icon { width: 38px; height: 38px; font-size: 20px; margin-bottom: 4px; }
+    body:not(.site) .tk .exam-card .exam-name { font-size: 15px; } body:not(.site) .tk .exam-card .exam-meta { font-size: 14px; }
+}
+/* 單字庫的收藏、背單字、字根：圓形圖示，和主頁的功能圖示相同 */
+body:not(.site) .side-links { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+body:not(.site) .side-link { position: relative; flex-direction: column; gap: 6px; padding: 0; min-width: 72px; background: none; box-shadow: none; color: var(--ink); font-size: 14px; font-weight: normal; }
+body:not(.site) .side-link .ui-ic { box-sizing: content-box; width: 22px; height: 22px; padding: 11px; border-radius: 50%; background: #fff; max-width: none !important; }
+body:not(.site) .side-link b { position: absolute; top: -3px; left: calc(50% + 10px); min-width: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: var(--ink); color: #fff; line-height: 20px; text-align: center; font-size: 13px !important; }
+/* 搜尋欄：白底膠囊 */
+body:not(.site) .search-bar { border: 0; border-radius: 999px; padding-inline: 20px; }
+
 /* ================= 手機版縮小一點 =================
    2026-12 使用者說手機版「整個介面都有點怪怪的、都太大」：只在 600px 以下把留白、標題、卡片、圖示縮小，
    排版（一欄、按鈕位置）不變，電腦版完全不動。按鈕高度維持 40px 左右，手指照樣好點；輸入框字維持 16px（iPhone 小於 16px 會自動放大畫面）。
@@ -272,44 +331,10 @@ body:not(.site) :is(.welcome-banner, .summary, .banner, .header, .search-box, .s
     body:not(.site) .welcome-banner .exam-chip { font-size: 13px; padding: 2px 10px; margin-bottom: 8px; }
     body:not(.site) .welcome-banner .report-btn { margin-top: 12px; padding: 7px 12px; font-size: 14px; }
 
-    /* 選擇考試頁的科目小方塊 */
-    body:not(.site) .exam-card { padding: 6px 2px; border-radius: 18px; }
-    body:not(.site) .exam-card .exam-icon { width: 40px; height: 40px; border-radius: 12px; font-size: 22px; margin-bottom: 5px; }
-    body:not(.site) .exam-card .exam-icon .ui-ic { width: 22px; height: 22px; }
-    body:not(.site) .exam-card .exam-icon .gl { font-size: 21px; }
-    body:not(.site) .exam-card .exam-name { font-size: 15px; }
-    body:not(.site) .exam-card .exam-meta { font-size: 13px; margin-top: 1px; }
     body:not(.site) h2.sec { margin: 22px 0 10px; }
 
-    /* 各考試主選單的功能卡片（單字庫、背單字神器、模擬考…） */
-    body:not(.site) .menu-grid { gap: 12px; }
-    body:not(.site) .menu-card { padding: 16px 16px; min-height: 0; border-radius: 14px; }
-    body:not(.site) .menu-card .menu-icon { font-size: 28px; margin-bottom: 6px; }
-    body:not(.site) .menu-card .menu-title { font-size: 17px; margin-bottom: 4px; }
-    body:not(.site) .menu-card .menu-desc { font-size: 13px; line-height: 1.5; }
-    body:not(.site) .menu-card .step { top: 14px; left: 16px; font-size: 12px; }
-
-    /* 單字庫的主題卡片 */
-    body:not(.site) .theme-card { padding: 14px 16px; border-radius: 12px; }
-    body:not(.site) .theme-card .theme-icon { font-size: 24px; margin-right: 12px; }
-    body:not(.site) .theme-card .theme-title { font-size: 16px; }
-    body:not(.site) .theme-card .theme-desc { font-size: 12.5px; margin-bottom: 8px; }
     body:not(.site) .search-bar { padding: 11px 14px; font-size: 16px; }
-    body:not(.site) .theme-grid { gap: 12px; }
-    body:not(.site) .side-link { padding: 8px 14px; font-size: 14px; }
-    body:not(.site) .side-links { gap: 8px; }
     body:not(.site) h2.pick { font-size: 18px; margin: 4px 0 12px; }
-
-    /* 模擬考首頁的大卡片（雅思聽說讀寫、多益 Part 1～7、托福閱讀聽力） */
-    /* 一列一項：圖示在左、文字靠左（同考試主選單），不再一張一張置中的高卡片 */
-    body:not(.site) :is(.skill-grid, .sk-grid) :is(a.skill, div.skill, .sk) { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 14px; padding: 14px 16px; text-align: left; }
-    body:not(.site) :is(.skill-grid, .sk-grid) :is(.skill, .sk) > * { grid-column: 2; justify-self: start; }
-    body:not(.site) :is(.skill-grid, .sk-grid) :is(.skill, .sk) > .icon { grid-column: 1; grid-row: 1 / span 6; align-self: center; font-size: 26px; margin: 0; }
-    body:not(.site) :is(a.skill, .sk) .name { font-size: 16.5px; margin-bottom: 3px; }
-    body:not(.site) :is(a.skill, .sk) .name small { font-size: 12px; }
-    body:not(.site) :is(a.skill, .sk) .desc { font-size: 12.5px; line-height: 1.5; }
-    body:not(.site) :is(a.skill, .sk) .state { margin-top: 8px; font-size: 12px; }
-    body:not(.site) :is(.skill-grid, .sk-grid) { gap: 10px; }
 
     /* 日檢、韓檢模擬考首頁的級數區塊 */
     body:not(.site) .lv { padding: 16px 16px; }

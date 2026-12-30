@@ -73,7 +73,7 @@
         <h1>{{ icon(sel.icon) }} {{ sel.name }}</h1>
         <p>{{ sel.en }}・每回 {{ sel.count }} 題、約 {{ sel.minutes }} 分鐘</p>
     </div>
-    <div class="sk-grid ui-stagger">
+    <div class="sk-grid tk ui-stagger">
         {% for c in sel.cells %}
         {% if c.attempt %}
         <div>
@@ -105,7 +105,7 @@
         <h1>{{ icon('exam') }} 托福模擬考</h1>
     </div>
 
-    <div class="sk-grid ui-stagger">
+    <div class="sk-grid tk ui-stagger">
     {% for p in rows %}
         {% if p.cells %}
         <a class="sk" href="{{ url_for('toefl_mock.home', student_id=student.id, sel=p.sec) }}">

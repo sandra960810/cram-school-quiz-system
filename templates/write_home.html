@@ -56,7 +56,7 @@
 
     <div class="hint">{{ icon('bulb') }} Task 1 至少 150 字；Task 2 至少 250 字，分數佔兩倍。</div>
 
-    <div class="tgrid">
+    <div class="tgrid tk">
         {% for t in tests %}
         <a class="tcard" href="{{ url_for('writing_test', student_id=student.id, test_key=t.key) }}">
             <div class="tt">{{ t.title }}</div>

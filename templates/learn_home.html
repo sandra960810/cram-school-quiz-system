@@ -62,11 +62,11 @@
     <div class="nav-row">
         <a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back">回主介面</a>
     </div>
-    <div class="summary">
-        <h1>{{ icon('library') }} 單字庫</h1>
-        <p>已熟 {{ unlocked_count }} / {{ total_count }} 字</p>
-        <div class="bar"><div style="width: {{ (unlocked_count * 100 / total_count) if total_count else 0 }}%"></div><div class="weak" style="width: {{ (weak_count * 100 / total_count) if total_count else 0 }}%"></div></div>
-    </div>
+    <div class="summary lh"><div class="in">
+        <h1>單字庫</h1>
+        <p>已熟</p><div class="big">{{ learn_pct(unlocked_count, total_count) }}<small>{{ unlocked_count }} / {{ total_count }} 字</small></div>
+        <div class="bar"><div style="width: {{ (unlocked_count * 100 / total_count) if total_count else 0 }}%"></div></div>
+    </div>{% include '_art.html' %}</div>
 
     <div class="search-box">
         <input aria-label="搜尋單字或中文" type="search" id="searchInput" class="search-bar" autocomplete="off"
@@ -84,7 +84,7 @@
 
 
     <h2 class="pick">選一個主題</h2>
-    <div class="theme-grid ui-stagger">
+    <div class="theme-grid tk ui-stagger">
         {% for t in themes %}
             {% set clickable = t.total and not t.locked %}
             {% if clickable %}
@@ -102,8 +102,8 @@
                     {% if t.locked %}
                         <div class="theme-progress">{{ icon('lock') }} 尚未開通{% if t.total %}・共 {{ t.total }} 字{% endif %}</div>
                     {% elif t.total %}
-                        <div class="theme-progress">已熟 {{ t.unlocked }} / {{ t.total }} 字{% if t.unlocked == t.total %} {{ icon('check-circle') }} 全部熟了{% endif %}</div>
-                        <div class="mini-bar"><div style="width: {{ t.unlocked * 100 / t.total }}%"></div><div class="weak" style="width: {{ t.weak * 100 / t.total }}%"></div></div>
+                        <div class="theme-progress">已熟 {{ t.unlocked }} / {{ t.total }} 字・{{ learn_pct(t.unlocked, t.total) }}</div>
+                        <div class="mini-bar"><div style="width: {{ t.unlocked * 100 / t.total }}%"></div></div>
                     {% else %}
                         <div class="theme-progress">字庫建置中</div>
                     {% endif %}

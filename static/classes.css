@@ -608,7 +608,6 @@ details.cx-more[open] > summary::before { content: '－ '; }
 /* 「無法出席」：縮小、換成停課同色系的淡紅，和其他按鈕分得開（2026-12-30 使用者要求） */
 .cx-btn.out { background: var(--bad-50); border-color: transparent; color: var(--bad-ink); padding: 8px 14px; }
 .sa-next .art { position: absolute; right: 14px; top: 14px; width: 104px; height: auto; }
-.art .a0 { fill: var(--tile-hero); } .art .a1 { fill: var(--cta); } .art .a2 { fill: var(--brand-tech); } .art .a3 { fill: var(--brand-ai); } .art .a4 { fill: var(--brand-paper); } .art .a5 { fill: var(--brand-gold); }
 @media (min-width: 761px) { .sa-next .art { right: 40px; top: 18px; width: 116px; } .sa-next .hero-in { min-height: 112px; } }
 /* 本週七天 */
 .wk-h { display: flex; align-items: center; gap: 12px; margin: 0 2px 12px; }
@@ -1284,6 +1283,20 @@ html.ds-drag, html.ds-drag * { cursor: grabbing !important; user-select: none; -
 .ds-msg.bad { background: var(--bad-ink, var(--bad)); }
 .ds-msg[hidden] { display: none; }
 @media (hover: hover) { .ds-h:hover { background: var(--bg); } }
+/* 錄影課：語言方塊、課程卡、單元頁和主頁同一套彩色方塊（2026-12-30 使用者要求「錄影課介面依照其他介面優化」） */
+.cl-langs.tk a { background: var(--tc); --muted: var(--ink-2); --muted-strong: var(--ink-2); border-radius: 18px; }
+.cl-langs.tk i { border-radius: 50%; background: rgba(255, 255, 255, .6); color: var(--ink); }
+.cl-langs.tk b { font-size: 18px; }
+.cl-hero a.big { display: block; text-decoration: none; margin: 2px 0 4px; }
+.cl-hero a.big::after { content: ""; position: absolute; inset: 0; }
+.cl-hero .sa-left { margin-top: 8px !important; }
+.cx.sa .tk .cc-card { background: var(--tc); border-radius: 18px; --muted: var(--ink-2); --muted-strong: var(--ink-2); }
+.tk .cc-ic { display: grid; place-items: center; width: 40px; height: 40px; margin: 14px 14px 0; border-radius: 50%; background: rgba(255, 255, 255, .6); font-size: 20px; }
+.cx.sa .tk .cc-body { flex: 1; padding: 10px 14px 14px; } .cx.sa .tk .cc-t { font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.cx.sa .tk .cc-tags { margin-top: auto; padding-top: 8px; } .cx.sa .tk .cc-tag { border: 0; border-radius: 999px; padding: 2px 10px; background: rgba(255, 255, 255, .6); color: var(--ink); font-size: 13px; }
+.cw-head.lh { border: 0; margin-bottom: var(--gap-sec); } .cw-head.lh .in { flex: 1; min-width: 0; min-height: 0; }
+.cw-back { position: relative; z-index: 1; }
+.cw-u.on { background: var(--nav-on); }
 /* 學生端：卡片縮小一級、四周與卡片之間留白加大（2026-12-30 使用者要求「這種字卡都太大 直接縮小留出呼吸感」）；後台不受影響 */
 .cx.sa .cx-card { border-radius: 16px; }
 .cx.sa .cx-card > h2 { font-size: 16px; }

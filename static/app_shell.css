@@ -69,7 +69,8 @@ html.as-student .sa .cx-plan .when, html.as-student .sa .cx-ps :is(b, i, em, spa
     html.as-m :is(.as-back, .as-menu-btn) + .as-title { padding-right: 48px; }      /* 右邊沒有按鈕：補上返回鍵的寬度，頁名才會置中 */
     html.as-m .as-top-space { display: block; height: calc(54px + env(safe-area-inset-top)); flex: 0 0 auto; }
     /* 標題列已經有返回鍵與品牌：頁面裡原本的品牌列、「回主介面」收起來 */
-    html.as-m.as-has-bar :is(.sys-brand, .nav-back, .as-same) { display: none !important; }
+    html.as-m.as-has-bar :is(.sys-brand, .nav-back, .as-same, .cw-back) { display: none !important; }
+    html.as-m.as-has-bar .nav-row:not(:has(> :not(.nav-back, .gd-help))) { display: none; }      /* 只剩返回鍵的那一列：整列收起，上方不留空白 */
 
     /* ── 3. 學生端：下方固定分頁列 ── */
     /* 白底細框的圓角浮動列，目前所在頁淡橘底（2026-12-30 使用者說黑底「顏色太突兀」），配色在 theme.css 的 --nav-* */

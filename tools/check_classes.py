@@ -1406,7 +1406,7 @@ _h = body(amy.get(f'/admin/classes/cloud?series={_c8}'))
 check('Conversation_第8回_問路.mp4' in _h and 'cl-q' in _h, '後台課程頁列出檔名並有搜尋框')
 check('cl-q' in body(stu.get(f'/classes/{st_id}/cloud')), '學生雲端課程有檔名搜尋框')
 _ch, _cg = body(stu.get(f'/classes/{st_id}/cloud')), body(stu.get(f'/classes/{st_id}/cloud?grp=英文'))      # 2026-12-30 使用者要求「改成字卡 課程不要直接展開 點進字卡才看得到」
-check('class="cl-langs tile-set"' in _ch and '<section class="cc-sec">' not in _ch and '<section class="cc-sec" hidden>' in _ch, '錄影課首頁只列語言字卡')
+check('class="cl-langs tile-set tk"' in _ch and '<section class="cc-sec">' not in _ch and '<section class="cc-sec" hidden>' in _ch, '錄影課首頁只列語言字卡')
 check('class="cl-langs tile-set"' not in _cg and '<section class="cc-sec">' in _cg and 'aria-label="返回"' in _cg and stu.get(f'/classes/{st_id}/cloud?grp=沒有').status_code == 302, '點字卡才列該語言的課程，可返回')
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='toggle', id=v8['id']))
 with classes.Tx() as c:
@@ -1460,7 +1460,7 @@ check('下載講義' in body(stu.get(f"/classes/{st_id}/cloud/{v2['id']}")) and 
 check(amy.get(f"/admin/classes/cloud/{v2['id']}/handout").status_code == 200 and '第2回講義.pdf' in body(amy.get('/admin/classes/cloud')), '後台列出並可下載講義')
 stu.post(f"/classes/{st_id}/cloud/{vr['id']}", data=dict(csrf=tok))
 check(left('Reading') is None and q1('SELECT counted FROM cloud_views WHERE video_id=?', (vr['id'],))['counted'] == 0, '不限堂數的科目觀看不扣')
-check('・已看 ' in body(stu.get(f"/classes/{st_id}/cloud/{vr['id']}")), '課程頁列出已看幾個單元')
+check(' 單元</p>' in body(stu.get(f"/classes/{st_id}/cloud/{vr['id']}")), '課程頁列出已看幾個單元')
 check('雲端課程' in body(amy.get(f'/admin/classes/learner/{lid}')), '學員頁的紀錄看得到雲端課程觀看')
 amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='toggle', id=vr['id']))
 # 課程（封面卡片）與拖曳上傳（2026-12-17）
