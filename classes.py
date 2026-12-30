@@ -1174,9 +1174,26 @@ def old_ext_label(r):
     return f"同意 {r['ok_days']} 天" if r['status'] == 'extended' and r['ok_days'] is not None else OLD_EXT_STATUS[r['status']]
 
 
+def old_ext_affected(rows):
+    """停課造成的延長（auto、stop）各加上 aff：推算那幾天受影響的是哪些課（2026-12-30 使用者要求「這種的要顯示哪堂課」）。只供顯示。"""
+    rows = [dict(r) for r in rows]
+    judge = [r for r in rows if r['kind'] in OLD_EXT_JUDGE]
+    if judge:
+        import old_ext_courses
+        c = conn()
+        try:
+            f = old_ext_courses.Finder(c, [r['learner_id'] for r in judge])
+            for r in judge:
+                r['aff'] = f.row(c, r)
+        finally:
+            c.close()
+    return rows
+
+
 def old_ext_groups(lid, cards):
     """學員頁：舊系統的期限調整依方案分組。judge＝停課造成、可以判斷延期的；others＝請假與其他人工調整。"""
     rows = q('SELECT * FROM old_extends WHERE learner_id=? ORDER BY stop_date DESC, at DESC, id DESC', (lid,))
+    rows = old_ext_affected(rows)
     out = []
     for cd in cards:
         mine = [dict(r, kind_name=OLD_EXT_KINDS[r['kind']], label=old_ext_label(r), cut=old_ext_cut(r['status'], r['days'], r['ok_days'])) for r in rows if r['card_id'] == cd['id']]
@@ -4708,7 +4725,11 @@ def stop_records_page():
     page = max(1, request.args.get('page', 1, type=int))
     pages = max(1, -(-len(old) // 50))
     page = min(page, pages)
-    return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, old=old[(page - 1) * 50:page * 50], old_label=old_ext_label, old_n=len(old), old_people=len({x['lid'] for x in old}),
+    old, old_n, old_people = old[(page - 1) * 50:page * 50], len(old), len({x['lid'] for x in old})
+    aff = {r['id']: r for r in old_ext_affected(r for x in old for r in x['rows'])}      # 只算這一頁的
+    for x in old:
+        x['rows'] = [aff[r['id']] for r in x['rows']]
+    return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, old=old, old_label=old_ext_label, old_n=old_n, old_people=old_people,
                            page=page, pages=pages, kind=kind, kinds=OLD_EXT_KINDS, ext_status=OLD_EXT_STATUS, br=br, branches=branches(), leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS)
 
 

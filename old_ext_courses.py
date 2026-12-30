@@ -35,8 +35,8 @@ def stop_days(row):
     if m:
         a, b = _day(f'{int(m[1]) + 1911}-{m[2]}-{m[3]}'), _day(f'{int(m[4]) + 1911}-{m[5]}-{m[6]}')
         return [a + timedelta(days=i) for i in range((b - a).days + 1)] if a and b and 0 <= (b - a).days <= 13 else []
-    return [_day(first) + timedelta(days=i) for (name, first), n in SPANS.items()
-            if f'{name} {int(first[5:7])}/{int(first[8:])}（' in reason for i in range(n)]
+    return sorted(_day(first) + timedelta(days=i) for (name, first), n in SPANS.items()
+                  if f'{name} {int(first[5:7])}/{int(first[8:])}（' in reason for i in range(n))
 
 
 def _name(s):
@@ -105,8 +105,13 @@ class Finder:
         return sorted(out.values(), key=lambda x: (x['time'], x['name']))
 
     def row(self, c, r):
-        """一筆延長紀錄受影響的課：dict(days=停課那幾天, courses=[…], hit=其中有課的天數, unsure=推算有課的天數和實際延長的天數不同)。"""
+        """一筆延長紀錄受影響的課：dict(days=停課那幾天, courses=[…], other=這張方案的語言沒有課時改列其他語言的課, hit=其中有課的天數)。"""
         langs, days = self.card_langs(c, r['card_id']), stop_days(r)
         got = [x for d in days for x in self.on(r['learner_id'], d, langs)]
         hit = len({x['day'] for x in got})
-        return dict(days=[d.isoformat() for d in days], courses=got, hit=hit, unsure=bool(got) and hit != r['days'])
+        # 舊系統延長時不分方案語言（2026-12-30 核對正式資料）：這張方案的語言當天沒有課，就把其他語言的課另外列出來，讓工作人員看得出原因
+        other = [] if got or not langs else [x for d in days for x in self.on(r['learner_id'], d)]
+        for x in got + other:
+            d = _day(x['day'])
+            x['label'] = f"{d.month}/{d.day}（週{'一二三四五六日'[d.weekday()]}）"
+        return dict(days=[d.isoformat() for d in days], courses=got, other=other, hit=hit)
