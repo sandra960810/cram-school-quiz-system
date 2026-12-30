@@ -2682,6 +2682,37 @@ _o7, _o8 = _mk_old(7, bound=True), _mk_old(8, moved=False, bound=True)
 with app.app_context():
     _acc.open_moved_waiting()
 check(_state(_o7) == ('active', 'moved') and _state(_o8) == ('pending', None), '上線前已綁定、還在等開通的舊生一次開通，其他人不動')
+
+print('核對用的課程期限與金額（2026-12-30）')
+import agreements as _agrm  # noqa: E402
+check([classes.money(x) for x in ('36100', '36,100元', 'NT$ 5000.0', '0', '', None, '另計')] == ['NT$36,100', 'NT$36,100', 'NT$5,000', '', '', '', '另計'], '金額格式；0 與空白不當成金額')
+_plid = q1('SELECT id FROM learners WHERE student_id=?', (_o1,))['id']
+_pcid = q1('SELECT id FROM cards WHERE learner_id=?', (_plid,))['id']
+_pend = (T + timedelta(days=200)).strftime('%Y/%m/%d')
+_plist = lambda: body(amy.get('/admin/classes/approvals?tab=moved&q=舊生測試1'))
+_h = _plist()
+check(_pend in _h and '無金額資料' in _h and 'NT$' not in _h, '舊生待檢查列出期限；沒有資料寫無金額資料，不顯示 0')
+with classes.Tx() as c:
+    c.execute("INSERT INTO import_records (learner_id, card_id, origin, legacy_no, raw, at, by) VALUES (?,NULL,'測試來源','x1',?,?,'x')", (_plid, json.dumps({'報名費': '36100'}, ensure_ascii=False), classes.now_str()))
+_h = _plist()
+check('舊系統報名費 NT$36,100' in _h and '無金額資料' not in _h, '舊系統的報名費列在方案下面')
+for _u in (f'/admin/students/{_o1}', f'/admin/classes/learner/{_plid}', '/admin/students?tab=active&q=舊生測試1'):
+    _h = body(amy.get(_u))
+    check('舊系統報名費' in _h and 'NT$36,100' in _h, f'{_u.split("?")[0].rsplit("/", 1)[0]}：看得到舊系統報名費')
+_pb = '<p><span class="f" data-f="a1" data-t="text" data-who="o" data-req="" data-key="total" data-w="8" data-label="完成註冊金額"></span></p>'
+with app.test_request_context(), classes.Tx() as c:
+    c.execute("INSERT INTO agreements (token, title, body, branch, name, learner_id, status, data, plan_rec, created_at) VALUES ('tk-pay','x',?,'新竹站前校','x',?,'signed',?,?,?)",
+              (_pb, _plid, _agrm.pack({'v': {'a1': '45,000'}}), json.dumps(dict(lid=_plid, cards=[_pcid])), classes.now_str()))
+check('金額請洽協議書所屬校區' in _plist(), '帳號沒有該校區協議書權限：名單不顯示金額')
+_sv, _agrm.branch_ok = _agrm.branch_ok, lambda b: True
+check('NT$45,000' in _plist() and 'NT$45,000' in body(amy.get(f'/admin/students/{_o1}')), '協議書錄入的方案顯示完成註冊金額')
+_agrm.branch_ok = _sv
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET end_date=? WHERE id=?', ((T - timedelta(days=400)).isoformat(), _pcid))
+    c.execute('UPDATE cards SET start_date=? WHERE id=?', ((T - timedelta(days=500)).isoformat(), _pcid))
+check('（已到期）' in _plist(), '只剩到期的方案時照樣列出並標已到期')
+with classes.Tx() as c:
+    c.execute("DELETE FROM agreements WHERE token='tk-pay'")
 _b = body(amy.get('/admin/classes/approvals?tab=moved'))
 check(all(f'舊生測試{n}' in _b for n in (1, 2, 4, 7)) and '舊生測試5' not in _b and _b.count('value="moved_ok"') == 4, '工作人員看得到舊生待檢查，每列可按檢查無誤')
 check('舊生綁定待檢查' in body(amy.get('/admin/')) and '舊生待檢查' in body(amy.get('/admin/classes/learners')) and '舊生測試1' in body(amy.get('/admin/students?tab=moved')),

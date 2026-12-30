@@ -1,0 +1,6 @@
+{# 買了什麼：方案、期限、金額（學員審核開通、已開通的學生共用；資料是 classes.purchases） #}
+{% macro buy_list(b) %}{% for c in b.cards %}<div class="buy"><b>{{ c.plan_name }}</b>
+    <div class="buy-d">{{ (c.start_date or '')|replace('-', '/') }} ～ {{ c.end_date|replace('-', '/') if c.end_date else '不限期' }}{% if c.over %}（已到期）{% endif %}</div>
+    {% if c.pay %}<div class="buy-m {{ 'none' if not c.pay.startswith('NT$') }}">{{ c.pay }}</div>{% endif %}</div>{% endfor %}
+{% if b.more %}<div class="buy-d">另有 {{ b.more }} 項已到期</div>{% endif %}
+{% if b.fee %}<div class="buy-m">舊系統報名費 {{ b.fee|join('、') }}</div>{% endif %}{% endmacro %}

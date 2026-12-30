@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% from '_buy.html' import buy_list %}
 {% block title %}學員審核開通{% endblock %}
 {% block head %}<style>
 .search { display: flex; gap: 8px; margin-bottom: 14px; }
@@ -72,7 +73,7 @@ td.c-pick input { width: 18px; height: 18px; }
 </form>
 {% if can_delete %}<form id="bulk" method="post" action="{{ url_for('admin.purge_pending') }}" onsubmit="return confirm('確定刪除勾選的申請？刪除後無法復原。')"><input type="hidden" name="csrf" value="{{ admin_csrf }}"></form>{% endif %}
 <table>
-    <tr class="head">{% if can_delete %}<th></th>{% endif %}<th>學號</th><th>姓名</th><th class="hide-sm">校區</th><th>報名課程</th><th class="hide-sm">已開通</th><th class="hide-sm">申請時間</th><th>狀態</th><th></th></tr>
+    <tr class="head">{% if can_delete %}<th></th>{% endif %}<th>學號</th><th>姓名</th><th class="hide-sm">校區</th><th>{{ '方案・期限・金額' if tab == 'active' else '報名課程' }}</th><th class="hide-sm">已開通</th><th class="hide-sm">申請時間</th><th>狀態</th><th></th></tr>
     {% for it in items %}{% set st = it.st %}
     <tr>
         {% if can_delete %}<td class="c-pick"><label><input type="checkbox" name="ids" value="{{ st.id }}" form="bulk" {% if it.spam %}checked{% endif %}></label></td>{% endif %}
@@ -81,7 +82,7 @@ td.c-pick input { width: 18px; height: 18px; }
             {% if it.no_email %}<span class="tag warn">無電子郵件，無法登入</span>{% elif it.dup_email %}<span class="tag warn">電子郵件重複</span>{% endif %}
             {% if it.spam %}<br><span class="tag spam" title="{{ it.spam | join('、') }}">疑似垃圾註冊：{{ it.spam | join('、') }}</span>{% endif %}</td>
         <td class="hide-sm" data-label="校區">{{ st.campus or '—' }}</td>
-        <td data-label="報名">{% for c in it.courses %}<span class="tag">{{ c }}</span> {% else %}—{% endfor %}</td>
+        {% if tab == 'active' %}<td data-label="方案"><div>{% if it.buy and it.buy.cards %}{{ buy_list(it.buy) }}{% else %}<span class="muted">尚無方案</span>{% endif %}</div></td>{% else %}<td data-label="報名">{% for c in it.courses %}<span class="tag">{{ c }}</span> {% else %}—{% endfor %}</td>{% endif %}
         <td class="hide-sm" data-label="已開通">{{ it.opened | join('、') or '—' }}</td>
         <td class="hide-sm" data-label="申請">{{ st.applied_at | twtime if st.applied_at else '—' }}</td>
         <td class="c-status">{% if it.checking %}<span class="tag active">已開通</span> <span class="tag pending">{{ it.status }}</span>{% else %}<span class="tag {{ st.status }}">{{ it.status }}</span>{% endif %}</td>

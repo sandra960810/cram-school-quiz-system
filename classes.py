@@ -2043,7 +2043,8 @@ def approval_panel(student):
         return None
     l = learner_of_student(student)
     cards = [x for x in cards_of(l['id']) if x['state'] != 'expired'] if l else []
-    return dict(learner=l, cards=cards, plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), today=today())
+    fee = with_pay(l['id'], cards) if l else []
+    return dict(learner=l, cards=cards, fee=fee, plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), today=today())
 
 
 def approval_apply(student, form, by=None):
@@ -4585,11 +4586,81 @@ def ai_pending_counts():
                 moved=_ai_scope_query().filter(accounts.check_filter(('moved',))).count())
 
 
-def approval_items(sts):
-    """審核名單的每一列：學生、報名課程、對應的排課選課學員與使用中的方案（ready＝已有方案，核對後即可開通）。"""
+def money(v):
+    """金額的顯示文字：'36100'、'36,100元' → NT$36,100；空白與 0（沒有登記）回空字串，看不懂的照原文。"""
+    s = str(v if v is not None else '').strip()
+    n = re.sub(r'(?i)nt|[$,，元\s]', '', s)
+    try:
+        n = float(n)
+    except ValueError:
+        return s if n else ''
+    return f'NT${n:,.0f}' if n > 0 else ''
+
+
+def payments(lids):
+    """核對用的金額（2026-12-30 使用者要求「課程期限跟金額要顯示出來」「買了什麼、花多少錢」）：回 (方案卡 → 說明, 學員 → 舊系統報名費)。
+    新系統的方案看錄入它的協議書「完成註冊金額」；舊系統只有整位學員一筆報名費、沒有各方案的金額，所以分開列。沒有資料就說沒有，不顯示 0。
+    協議書限所屬校區查看，看不到的不顯示金額。"""
     import agreements
-    from accounts import course_names, is_unbound, spam_reasons, status_label
-    notes = agreements.pending_notes([st for st in sts if st.status == 'pending' and not is_unbound(st)])      # 協議書簽完會不會自動開通
+    lids = [x for x in set(lids) if x]
+    if not lids:
+        return {}, {}
+    marks = ','.join('?' * len(lids))
+    pays, fees = {}, {}
+    for a in q("SELECT * FROM agreements WHERE learner_id IN (%s) AND status IN ('open','signed') AND COALESCE(deleted_at,'')='' "
+               "AND COALESCE(plan_rec,'')<>'' ORDER BY id" % marks, lids):
+        rec = agreements._load(a['plan_rec'])
+        ids = rec.get('cards') or []
+        if rec.get('lid') != a['learner_id'] or not ids:
+            continue
+        if not agreements.branch_ok(a['branch']):
+            text = '金額請洽協議書所屬校區'
+        else:
+            text = agreements.amount_of(a)
+            text = (text + (f'（{len(ids)} 項方案合計）' if len(ids) > 1 else '') if text else '協議書未填金額')
+        for cid in ids:
+            pays[cid] = text
+    for r in q('SELECT learner_id, raw FROM import_records WHERE card_id IS NULL AND learner_id IN (%s) ORDER BY id' % marks, lids):
+        try:
+            fee = money(json.loads(r['raw'] or '{}').get('報名費'))
+        except ValueError:
+            fee = ''
+        if fee:
+            fees.setdefault(r['learner_id'], []).append(fee)
+    return pays, fees
+
+
+def with_pay(lid, cards):
+    """學員頁、審核頁的方案卡加上 pay（金額說明），回舊系統報名費。"""
+    pays, fees = payments([lid])
+    fee = fees.get(lid, [])
+    for c in cards:
+        c['pay'] = pays.get(c['id']) or ('' if fee and c['created_by'] == MOVED_BY else '無金額資料')
+    return fee
+
+
+def purchases(lids):
+    """名單上每位學員買了什麼：使用中的方案（期間、金額）與舊系統報名費。全部到期時列最近的一項。"""
+    lids = [x for x in set(lids) if x]
+    if not lids:
+        return {}
+    pays, fees = payments(lids)
+    out = {x: dict(cards=[], fee=fees.get(x, [])) for x in lids}
+    t = today().isoformat()
+    for r in q('SELECT cards.id, learner_id, plan_name, start_date, end_date, cards.created_by, ' + CARD_UNTIL + ' AS until FROM cards '
+               'WHERE active=1 AND deleted_at IS NULL AND learner_id IN (%s) ORDER BY COALESCE(end_date, \'9999\') DESC, id' % ','.join('?' * len(lids)), lids):
+        d = dict(r)
+        d['over'] = bool(r['end_date'] and (r['until'] or r['end_date']) < t)
+        d['pay'] = pays.get(r['id']) or ('' if out[r['learner_id']]['fee'] and r['created_by'] == MOVED_BY else '無金額資料')
+        out[r['learner_id']]['cards'].append(d)
+    for v in out.values():
+        now = [c for c in v['cards'] if not c['over']] or v['cards'][:1]
+        v['more'], v['cards'] = len(v['cards']) - len(now), now
+    return out
+
+
+def learners_by_student(sts):
+    """AI學習系統帳號 → 排課選課學員（已連結的優先，其次同電子郵件）。"""
     linked = {}
     if sts:
         ids = [st.id for st in sts]
@@ -4600,13 +4671,31 @@ def approval_items(sts):
             for r in q('SELECT id, student_id, email, name FROM learners WHERE lower(email) IN (%s)' % ','.join('?' * len(emails)),
                        list(emails)):
                 linked.setdefault(emails[r['email'].lower()], r)
+    return linked
+
+
+def student_purchases(sts):
+    """已開通的學生名單用：帳號編號 → 買了什麼。看不到排課選課的帳號不列。"""
+    if not can_see():
+        return {}
+    linked = learners_by_student(sts)
+    buys = purchases([r['id'] for r in linked.values()])
+    return {sid: buys[r['id']] for sid, r in linked.items()}
+
+
+def approval_items(sts):
+    """審核名單的每一列：學生、報名課程、對應的排課選課學員與使用中的方案（ready＝已有方案，核對後即可開通）。"""
+    import agreements
+    from accounts import course_names, is_unbound, spam_reasons, status_label
+    notes = agreements.pending_notes([st for st in sts if st.status == 'pending' and not is_unbound(st)])      # 協議書簽完會不會自動開通
+    linked = learners_by_student(sts)
+    buys = purchases([r['id'] for r in linked.values()])
     items = []
     for st in sts:
         lr = linked.get(st.id)
-        cards = []
-        if lr:
-            cards = [c['plan_name'] for c in q('SELECT plan_name FROM cards WHERE learner_id=? AND active=1 ORDER BY end_date', (lr['id'],))]
-        items.append(dict(st=st, courses=course_names(st), learner=lr, cards=cards, ready=bool(cards), agr=notes.get(st.id),
+        buy = buys[lr['id']] if lr else None
+        cards = [c['plan_name'] for c in buy['cards']] if buy else []
+        items.append(dict(st=st, courses=course_names(st), learner=lr, cards=cards, buy=buy, ready=bool(cards), agr=notes.get(st.id),
                           status=status_label(st),
                           spam=bool(spam_reasons(st.name, st.student_no, st.email)) if st.status == 'pending' and not is_unbound(st) else False))
     return items
@@ -5103,7 +5192,7 @@ def learner_page(lid):
     logs, log_cats = learner_logs(lid)
     for cd in cards:
         cd['del_info'] = delete_info(cd, cards, mine)
-    return render_template('classes/learner.html', l=r, cards=cards, gone=cards_of(lid, deleted=True), card_left_text=card_left_text, mine=mine, pick=pick, subs_ok=subs_ok, owed=owed, old_ext=old_ext, stop_due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS,
+    return render_template('classes/learner.html', l=r, cards=cards, old_fee=with_pay(lid, cards), gone=cards_of(lid, deleted=True), card_left_text=card_left_text, mine=mine, pick=pick, subs_ok=subs_ok, owed=owed, old_ext=old_ext, stop_due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS,
                            plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), subjects=subjects(True),
                            hist=history(lid), logs=logs, log_cats=log_cats,
                            imports=[dict(r, fields=json.loads(r['raw'] or '{}')) for r in q(
@@ -7780,7 +7869,7 @@ def register(app, db, deps):
     app.jinja_env.globals['cls_extra_branches'] = extra_branches_of
     import accounts
     accounts.purchase_hook = purchases_for_student_open
-    accounts.cls_review_hook = dict(panel=approval_panel, apply=approval_apply, moved=moved_student, rebind=rebind_ok)
+    accounts.cls_review_hook = dict(panel=approval_panel, apply=approval_apply, moved=moved_student, rebind=rebind_ok, purchases=student_purchases)
     if not q1("SELECT 1 FROM settings WHERE key='moved_open_v1'"):
         # 上線前已重新綁定、還在等開通的舊生一次開通（2026-12-30 使用者要求舊生跳過審核）
         try:
