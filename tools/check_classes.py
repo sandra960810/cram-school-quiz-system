@@ -3051,6 +3051,44 @@ check(_order() == ['韓語初級 第0課', '韓語初級 第1課', '韓語初級
 with classes.Tx() as c:
     c.execute("DELETE FROM cloud_videos WHERE series_id=? AND title='韓語初級 第0課'", (_sid2,))
     classes.sort_series(c, _sid2)
+# 直接拖曳排序（2026-12-30 使用者要求「編輯雲端課順序可以直接用手動拖」）
+_ids = [x['id'] for x in q('SELECT id FROM cloud_videos WHERE series_id=? ORDER BY ep', (_sid2,))]
+_keep = lambda: ([tuple(x) for x in q('SELECT id, title, url, t0, t1, cuts, active, draft, subject_id FROM cloud_videos WHERE series_id=? ORDER BY id', (_sid2,))],
+                 [tuple(x) for x in q('SELECT * FROM cloud_views')])
+_k0, _drag = _keep(), [_ids[4], _ids[0], _ids[2], _ids[1], _ids[3]]
+_now = lambda: [x['id'] for x in q('SELECT id FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (_sid2,))]
+ro.post('/admin/classes/cloud', data=dict(csrf='tok-ro', action='order', series_id=str(_sid2), ids=[str(i) for i in _drag]))
+check(_now() == _ids and 'data-drag="' not in body(ro.get(f'/admin/classes/cloud?series={_sid2}')), '唯讀人員不能拖曳排序')
+r = amy.post('/admin/classes/cloud', headers={'X-Drop': '1'}, data=dict(csrf='tok-amy', action='order', series_id=str(_sid2), ids=[str(i) for i in _drag] + ['999999']))
+check(r.get_json()['ok'] and _now() == _drag, '拖曳單元：照拖的順序存，不是這門課的編號不理會')
+check(_keep() == _k0, '拖曳單元：影片、剪輯、上下架與學生觀看扣堂紀錄都不變')
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='add', series_id=str(_sid2), subject_id=str(_ssub), ep='',
+                                           title='韓語初級 第0課', url='https://www.youtube.com/watch?v=dragsort001'))
+check(_now()[:5] == _drag and len(_now()) == 6, '拖曳過的課程：新增單元不會重排，新單元接在最後')
+_new0 = _now()[5]
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='order', series_id=str(_sid2), ids=[str(i) for i in reversed(_drag)]))
+check(_now() == list(reversed(_drag)) + [_new0], '頁面開著時別人新增的單元：沒送來也不會不見，接在最後')
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='sort_title', series_id=str(_sid2)))
+check(_now() == [_new0] + _ids and not q1('SELECT manual FROM cloud_series WHERE id=?', (_sid2,))['manual'], '按「重新依標題排序」恢復自動排序')
+with classes.Tx() as c:
+    c.execute('DELETE FROM cloud_videos WHERE id=?', (_new0,))
+    classes.sort_series(c, _sid2)
+with classes.Tx() as c:
+    _ds = [c.execute("INSERT INTO cloud_series (subject_id, title, category, created_at, created_by) VALUES (?,?,'拖曳測試',?,'t')", (_ssub, _t, classes.now_str())).lastrowid
+           for _t in ('拖曳課 1', '拖曳課 2', '拖曳課 3')]
+_sord = lambda: [x['id'] for x in classes.cloud_series() if x['cat'] == '拖曳測試']
+_oth = [x['id'] for x in classes.cloud_series(False) if x['cat'] != '拖曳測試']
+check(_sord() == _ds, '沒拖過的課程照自動排序')
+r = amy.post('/admin/classes/cloud', headers={'X-Drop': '1'}, data=dict(csrf='tok-amy', action='series_order', ids=[str(i) for i in (_ds[2], _ds[0], _ds[1])] + [str(_oth[0])]))
+check(r.get_json()['ok'] and _sord() == [_ds[2], _ds[0], _ds[1]], '拖曳課程卡片：學生端也照這個順序')
+check([x['id'] for x in classes.cloud_series(False) if x['cat'] != '拖曳測試'] == _oth, '拖曳課程卡片：其他分類的順序不變')
+with classes.Tx() as c:
+    _ds.append(c.execute("INSERT INTO cloud_series (subject_id, title, category, created_at, created_by) VALUES (?,'拖曳課 0','拖曳測試',?,'t')", (_ssub, classes.now_str())).lastrowid)
+check(_sord()[-1] == _ds[3], '拖過之後新增的課程接在最後')
+amy.post('/admin/classes/cloud', data=dict(csrf='tok-amy', action='series_order', auto='1', ids=str(_ds[0])))
+check(_sord() == [_ds[3]] + _ds[:3], '恢復自動排序')
+with classes.Tx() as c:
+    c.execute("DELETE FROM cloud_series WHERE category='拖曳測試'")
 _jp = q1("SELECT id FROM subjects WHERE grp='日文' LIMIT 1")
 _en = q1("SELECT id FROM subjects WHERE grp='英文' LIMIT 1")
 check(classes.cloud_cost({'subject_id': _jp['id']}) == 2 and classes.cloud_cost({'subject_id': _en['id']}) == 1,

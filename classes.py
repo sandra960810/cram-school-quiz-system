@@ -330,6 +330,11 @@ def init_db():
             for r in c.execute('SELECT DISTINCT series_id FROM cloud_videos WHERE series_id IS NOT NULL').fetchall():
                 sort_series(c, r[0])
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('cloud_autosort_v1', '1')")
+        if 'manual' not in {r[1] for r in c.execute('PRAGMA table_info(cloud_series)')}:
+            # 1＝工作人員手動排過單元順序（2026-12-30 使用者要求直接用手動拖），之後新增、修改單元都不再依標題重排
+            c.execute('ALTER TABLE cloud_series ADD COLUMN manual INTEGER DEFAULT 0')
+            for r in c.execute('SELECT id FROM cloud_series').fetchall():
+                mark_manual(c, r[0])
         if 'origin' not in {r[1] for r in c.execute('PRAGMA table_info(learners)')}:
             # 學員資料來自哪個舊系統（兩個舊系統並存，2026-12-15 使用者要求整合；同一位學員兩邊都有時記成「A＋B」）
             c.execute("ALTER TABLE learners ADD COLUMN origin TEXT DEFAULT ''")
@@ -6162,8 +6167,9 @@ def natural_key(text):
 def sort_series(c, ser_id):
     """一門雲端課程的單元依標題裡的數字自動排序（2026-12-21 使用者要求「改成默認自動排序」：
     新增、修改單元、匯入播放清單後都自動排）。只在每個單元標題都有數字時才排（沒有數字的標題排了沒有意義）；
-    排序只對調順序、沿用原本那組單元編號（「第 8 回」這種跳號照留）。要微調可以用 ↑ ↓，下次新增單元又會依標題排一次。"""
-    if not ser_id:
+    排序只對調順序、沿用原本那組單元編號（「第 8 回」這種跳號照留）。
+    手動拖過順序的課程（cloud_series.manual）不重排，新單元接在最後；按「重新依標題排序」才恢復自動。"""
+    if not ser_id or c.execute('SELECT 1 FROM cloud_series WHERE id=? AND manual=1', (ser_id,)).fetchone():
         return
     rows = [dict(r) for r in c.execute('SELECT id, ep, title FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (ser_id,)).fetchall()]
     if len(rows) < 2 or not all(re.search(r'\d', r['title'] or '') for r in rows):
@@ -6173,6 +6179,18 @@ def sort_series(c, ser_id):
     for n, r in zip(eps, rows):
         if r['ep'] != n:
             c.execute('UPDATE cloud_videos SET ep=? WHERE id=?', (n, r['id']))
+
+
+def mark_manual(c, ser_id):
+    """目前的單元順序和依標題排的不同＝手動排過，記在 cloud_series.manual；排回標題順序就恢復自動排序。"""
+    t = [r['title'] or '' for r in c.execute('SELECT title FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (ser_id,)).fetchall()]
+    c.execute('UPDATE cloud_series SET manual=? WHERE id=?', (int(t != sorted(t, key=natural_key)), ser_id))
+
+
+def dragged(ids, have):
+    """拖曳後送來的編號順序：只收 have 裡有的；頁面開著時別人新增的（沒送來的）照原本順序接在最後。"""
+    out = [x for x in dict.fromkeys(ids) if x in have]
+    return out + [x for x in have if x not in out]
 
 
 def guess_from_filename(name, subs=None):
@@ -6241,12 +6259,12 @@ def course_level(title, level, subject, grp):
 
 
 def course_key(d):
-    """課程排序（2026-12-24 使用者要求「同一種課程擺在一起，然後也要排序」）：分類 → 指定順序（平常是 0）
+    """課程排序（2026-12-24 使用者要求「同一種課程擺在一起，然後也要排序」）：分類 → 手動拖的順序（sort；0＝沒有排過，接在排過的後面）
     → 日韓文依級數，英文等其他依科目再依程度 → 名稱裡的數字（初級韓語1-1 在「韓語初級1級」後面、1-2 前面，字的先後寫法不同也排得對）→ 名稱 → 老師。"""
     t = d['title'] or ''
     lang = d.get('sgrp') in ('日文', '韓文')
     nums = re.findall(r'\d+', t.translate(str.maketrans('一二三四五六', '123456')) if lang else t)
-    return (group_rank(d['cat'], d.get('sgrp') or ''), d.get('sort') or 0, 0 if lang else d.get('ssort') or 0, d['rank'][0],
+    return (group_rank(d['cat'], d.get('sgrp') or ''), d.get('sort') or 10 ** 6, 0 if lang else d.get('ssort') or 0, d['rank'][0],
             [int(x) for x in nums], natural_key(t), d['teacher'] or '')
 
 
@@ -6927,7 +6945,22 @@ def _cloud_admin_post():
         admin.log_action('排課系統：雲端課程講義', f"單元 {old['id']} {names}")
         flash(f"已加入第 {old['ep']} 單元的講義「{names}」", 'ok')
         return redirect(url_for('cls.cloud_admin', series=old['series_id']))
-    elif act in ('move', 'sort_title'):
+    elif act == 'series_order':
+        # 課程卡片拖曳排序：同一個分類裡的順序，學生端的錄影課也照這個順序；auto=1 恢復自動排序
+        every = cloud_series(active_only=False)
+        ids = fm.getlist('ids', type=int)
+        cat = next((x['cat'] for x in every if ids and x['id'] == ids[0]), None)
+        if cat is None:
+            abort(404)
+        ids = dragged(ids, [x['id'] for x in every if x['cat'] == cat])
+        auto = fm.get('auto') == '1'
+        with Tx() as c:
+            for n, i in enumerate(ids, 1):
+                c.execute('UPDATE cloud_series SET sort=? WHERE id=?', (0 if auto else n, i))
+        admin.log_action('排課系統：雲端課程排序', f"{cat} {'恢復自動排序' if auto else '手動排序'}")
+        flash(f'「{cat}」已恢復自動排序' if auto else '已儲存順序', 'ok')
+        return redirect(url_for('cls.cloud_admin'))
+    elif act in ('move', 'sort_title', 'order'):
         # 單元排序（2026-12-21 使用者反映播放清單匯入後順序是 4-3、4-1、4-4、4-2）：
         # 上移／下移一個單元，或依標題裡的數字自動排序；排完整門課重新編號 1、2、3…
         ser_id = fm.get('series_id', type=int)
@@ -6936,6 +6969,9 @@ def _cloud_admin_post():
         rows = [dict(r) for r in q('SELECT id, ep, title FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (ser_id,))]
         if act == 'sort_title':
             rows.sort(key=lambda r: (natural_key(r['title'] or ''), r['ep'] or 0, r['id']))
+        elif act == 'order':        # 直接拖曳單元（2026-12-30 使用者要求）
+            by = {r['id']: r for r in rows}
+            rows = [by[i] for i in dragged(fm.getlist('ids', type=int), list(by))]
         else:
             vid, up = fm.get('id', type=int), fm.get('dir') == 'up'
             i = next((k for k, r in enumerate(rows) if r['id'] == vid), None)
@@ -6948,9 +6984,13 @@ def _cloud_admin_post():
             for n, r in enumerate(rows, 1):
                 if r['ep'] != n:
                     c.execute('UPDATE cloud_videos SET ep=? WHERE id=?', (n, r['id']))
-        admin.log_action('排課系統：雲端課程單元排序', f"課程 {ser_id} {'依標題排序' if act == 'sort_title' else '移動單元 %s' % fm.get('id')}")
-        if act == 'sort_title':
-            flash('已依標題重新排序單元', 'ok')
+            if act == 'sort_title':
+                c.execute('UPDATE cloud_series SET manual=0 WHERE id=?', (ser_id,))
+            else:
+                mark_manual(c, ser_id)
+        admin.log_action('排課系統：雲端課程單元排序', f"課程 {ser_id} {'依標題排序' if act == 'sort_title' else '拖曳排序' if act == 'order' else '移動單元 %s' % fm.get('id')}")
+        if act != 'move':
+            flash('已依標題重新排序單元' if act == 'sort_title' else '已儲存順序', 'ok')
         return redirect(url_for('cls.cloud_admin', series=ser_id) + ('#u%s' % fm.get('id') if act == 'move' else '#cur'))
     elif act == 'toggle':
         vid = fm.get('id', type=int)
@@ -6979,7 +7019,7 @@ def _cloud_admin_post():
         if err:
             flash(err, 'warn')
         else:
-            flash(f'已從播放清單新增 {n} 個單元，並依標題自動排序' if n else '播放清單沒有新的影片', 'ok')
+            flash(f'已從播放清單新增 {n} 個單元' if n else '播放清單沒有新的影片', 'ok')
     return redirect(url_for('cls.cloud_admin', series=fm.get('series_id', '')))
 
 
@@ -7034,7 +7074,7 @@ def _cloud_add_playlist(fm, ser, sid, ep, url, note, vteacher, pre=None):
     skipped = len(items) - len(new)
     admin.log_action('排課系統：雲端課程匯入 YouTube 播放清單', f'課程 {ser_id} 清單 {lid}「{ptitle}」新增 {len(new)} 支、略過 {skipped} 支')
     if new:
-        msg = f'已從播放清單「{ptitle or lid}」{"新增" if draft else "上架"} {len(new)} 個單元，並依標題自動排序'
+        msg = f'已從播放清單「{ptitle or lid}」{"新增" if draft else "上架"} {len(new)} 個單元'
         if draft:
             msg += '；尚未上架，學生看不到，請逐一剪輯後上架'
         if skipped:
@@ -7084,7 +7124,7 @@ def sync_playlist(ser_id, by='播放清單自動同步'):
             return 0, ''      # 整個清單已放在同一個單元裡播放，不另外拆成單元
         have = {youtube_id(r['url']) for r in rows}
         new = [(v, t) for v, t in items if v not in have]
-        # 已有單元目前就是依標題排的，才在補上新影片後重新依標題排；工作人員用 ↑ ↓ 自己調過順序的課程不動原本的順序，新影片只接在最後
+        # 已有單元目前就是依標題排的，才在補上新影片後重新依標題排；工作人員自己調過順序的課程不動原本的順序，新影片只接在最後
         cur = [(r['title'] or '') for r in c.execute('SELECT title FROM cloud_videos WHERE series_id=? ORDER BY ep, id', (ser_id,))]
         resort = cur == sorted(cur, key=natural_key)
         # 整門課都還沒上架（先剪輯再上架）時，新影片也先不上架
