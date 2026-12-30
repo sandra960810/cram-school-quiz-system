@@ -583,7 +583,7 @@ def learners_of(line_id):
 # 回覆做成表格卡片（LINE Flex Message；2026-12-28 使用者說純文字「太陽春了」「做成表格之類的」）。
 # 內容先整理成 blocks：[{head, sub, side, rows: [[格, …], …], note}]，格是文字或 {t, sub, bad, big}；
 # 同一份再轉成卡片（_bubble）與純文字（_plain，LINE 不收卡片時改傳）。
-PAPER, SOFT, RULE = '#F4F1EA', '#F3ECDB', '#E0DACD'      # LINE 卡片讀不到 theme.css，色碼照抄那裡的變數
+PAPER, SOFT, RULE = '#F5F6F7', '#F3ECDB', '#E1E4E7'      # LINE 卡片讀不到 theme.css，色碼照抄那裡的變數
 INK, MUTED, ORANGE, BAD = '#141414', '#6F6A5F', '#E3AA7C', '#C23B2E'
 COLS = dict(week=[('時間', 3, 'start'), ('課程', 7, 'start'), ('上課地點', 5, 'start')],
             left=[('堂數類別', 6, 'start'), ('總堂數', 4, 'end'), ('已使用', 4, 'end'), ('剩餘', 4, 'end')],
