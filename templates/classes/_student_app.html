@@ -68,6 +68,7 @@
 // 實課、線上課頁：功能方塊點了在下方打開那一塊（再點一次收起來），網址 #id 可以直接開到；日期列點了只看那一天
 (function () {
     var tabs = [].slice.call(document.querySelectorAll('.sa-zone a[data-pane]')); if (!tabs.length) return;
+    var nav = tabs[0].parentNode;   // 捲到圓形按鈕那一排，打開的內容接在下面，不把按鈕擋住
     function show(id) {
         tabs.forEach(function (t) { var on = t.dataset.pane === id; t.classList.toggle('on', on); t.setAttribute('aria-expanded', on);
             var p = document.getElementById(t.dataset.pane); if (p) p.hidden = !on; });
@@ -78,9 +79,9 @@
         e.preventDefault();
         var id = a.dataset.go || (a.classList.contains('on') ? '' : a.dataset.pane), p = show(id);
         history.replaceState(null, '', id ? '#' + id : location.pathname + location.search);
-        if (p) p.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+        if (p) nav.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
     });
-    function open() { var p = show(location.hash.slice(1)); if (p) p.scrollIntoView(); }
+    function open() { var p = show(location.hash.slice(1)); if (p) nav.scrollIntoView(); }
     addEventListener('hashchange', open); open();
 
     var days = [].slice.call(document.querySelectorAll('.wk-days button')), cards = [].slice.call(document.querySelectorAll('.wk-c')),
