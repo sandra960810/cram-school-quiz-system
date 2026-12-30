@@ -137,11 +137,22 @@
     </div>
     {% elif cls_stop_notices(student) %}<div class="sa-next flat">{% include '_stop_notice.html' %}</div>
     {% endif %}
+    {# 本週課程：七天日期緊接在下一堂課下面（2026-12-30 使用者要求「這個緊接在紫色下面」），點日期只看那一天，再點一次看全部；課程卡在圓形功能圖示下面 #}
+    {% set wk = mine|selectattr('runs')|sort(attribute='start')|sort(attribute='weekday') %}
+    {% set has = wk|map(attribute='weekday')|list %}
+    <section id="week" aria-label="我的課程">
+        <div class="wk-h"><h2 id="wk-t">我的課程</h2><button type="button" class="cx-link" id="wk-all" hidden>看整週</button>
+            <span class="r"><a class="cx-round" href="{{ zone_url(week=(days[0] - timedelta(days=7)).isoformat()) }}#week" aria-label="上一週">‹</a>
+            {% if days[0] > today or days[6] < today %}<a class="cx-link" href="{{ zone_url() }}#week">本週</a>{% else %}<span>{{ days[0].month }}/{{ days[0].day }}–{{ days[6].month }}/{{ days[6].day }}</span>{% endif %}
+            <a class="cx-round" href="{{ zone_url(week=(days[0] + timedelta(days=7)).isoformat()) }}#week" aria-label="下一週">›</a></span></div>
+        <div class="wk-days" role="group" aria-label="日期">{% for d in days %}
+            <button type="button" data-d="{{ loop.index0 }}" data-t="{{ d.month }}/{{ d.day }} 週{{ '一二三四五六日'[loop.index0] }}" class="{{ 'today' if d == today }}{{ ' has' if loop.index0 in has }}" aria-pressed="false"{% if loop.index0 in has %} aria-label="{{ d.month }}/{{ d.day }} 週{{ '一二三四五六日'[loop.index0] }}，有課"{% endif %}><small>{{ '一二三四五六日'[loop.index0] }}</small><b>{{ d.day }}</b></button>{% endfor %}</div>
+    </section>
     {# 線上教室（2026-12-15 使用者要求「學生選該課程後需要自動給該課程的線上連結或 Zoom 會議代碼」）：選了線上上課的課程，儲存選課後自動列出上課連結與會議號碼 #}
     {% set ons = namespace(ids=[], rows=[]) %}
     {% for co in mine|selectattr('mode', 'equalto', '線上')|sort(attribute='start')|sort(attribute='weekday') %}{% if co.id not in ons.ids %}{% set ons.ids = ons.ids + [co.id] %}{% set ons.rows = ons.rows + [co] %}{% endif %}{% endfor %}
     {% set owed_n = owed|length %}
-    {# 其他功能：前面是連到別頁的，後面點了在下方打開。放在下一堂課與我的課程之間，一進來就看得到、不會被課程卡或功能列擋住（2026-12-30 使用者要求） #}
+    {# 其他功能：前面是連到別頁的，後面點了在下方打開。放在日期列與課程卡之間，一進來就看得到、不會被課程卡或功能列擋住（2026-12-30 使用者要求） #}
     <nav class="sa-zone" aria-label="{{ zone_name }}功能">
         <a href="{{ url_for('cls.pick_courses', student_id=student.id, zone=zone) }}">{{ icon('check-circle') }}<b>選課</b></a>
         <a href="{{ url_for('cls.my_month', student_id=student.id, branch=online if zone == 'online' else none) }}">{{ icon('calendar') }}<b>月課表</b></a>
@@ -230,16 +241,7 @@
         </div>
         {% else %}<div class="cx-empty">尚未選{{ zone_name }}，請洽專員協助加選課，或自行選課。</div>{% endfor %}
     </section>
-    {# 本週課程：七天日期＋彩色課程卡（2026-12-30 使用者給參考圖），點日期只看那一天，再點一次看全部 #}
-    {% set wk = mine|selectattr('runs')|sort(attribute='start')|sort(attribute='weekday') %}
-    {% set has = wk|map(attribute='weekday')|list %}
-    <section id="week" aria-label="我的課程">
-        <div class="wk-h"><h2 id="wk-t">我的課程</h2><button type="button" class="cx-link" id="wk-all" hidden>看整週</button>
-            <span class="r"><a class="cx-round" href="{{ zone_url(week=(days[0] - timedelta(days=7)).isoformat()) }}#week" aria-label="上一週">‹</a>
-            {% if days[0] > today or days[6] < today %}<a class="cx-link" href="{{ zone_url() }}#week">本週</a>{% else %}<span>{{ days[0].month }}/{{ days[0].day }}–{{ days[6].month }}/{{ days[6].day }}</span>{% endif %}
-            <a class="cx-round" href="{{ zone_url(week=(days[0] + timedelta(days=7)).isoformat()) }}#week" aria-label="下一週">›</a></span></div>
-        <div class="wk-days" role="group" aria-label="日期">{% for d in days %}
-            <button type="button" data-d="{{ loop.index0 }}" data-t="{{ d.month }}/{{ d.day }} 週{{ '一二三四五六日'[loop.index0] }}" class="{{ 'today' if d == today }}{{ ' has' if loop.index0 in has }}" aria-pressed="false"{% if loop.index0 in has %} aria-label="{{ d.month }}/{{ d.day }} 週{{ '一二三四五六日'[loop.index0] }}，有課"{% endif %}><small>{{ '一二三四五六日'[loop.index0] }}</small><b>{{ d.day }}</b></button>{% endfor %}</div>
+    <section id="wk-list" aria-label="課程">
         {% if wk %}<div class="wk-cards">{% for co in wk %}
             {# 三張一組：一張高、兩張矮，左右輪流；剩一張時拉滿整排，不留空格 #}
             {% set k = loop.index0 % 6 %}{% set rest = loop.length % 3 %}{% set tail = loop.index0 >= loop.length - rest %}

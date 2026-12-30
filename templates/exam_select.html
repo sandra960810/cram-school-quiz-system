@@ -38,8 +38,6 @@
         .exam-card.soon .exam-name { color: var(--muted); }
         .soon-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
         .admin-entry { text-align: center; margin: 40px 0 0; font-size: 13px; }
-        .admin-entry a { color: var(--muted-2); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
-        .admin-entry a:hover { color: var(--primary); }
         .soon-line { text-align: center; color: var(--muted); font-size: 14px; margin: 26px 0 0; display: flex; justify-content: center; align-items: center; gap: 6px; }
         .empty-box { background: #fff; border-radius: 15px; padding: 26px; box-shadow: var(--edge); color: var(--muted); line-height: 1.7; display: flex; gap: 8px; }
         .locked-msg { margin-top: 10px !important; font-size: 14px !important; color: var(--warn-ink); background: var(--warn-50); border-radius: 8px; padding: 6px 10px; display: inline-flex; gap: 6px; align-items: center; }
@@ -117,14 +115,10 @@
     {% endif %}
     {# 還沒開通、還沒到開通日、課程已結束的，只用一行字帶過 #}
     {% for n in notes %}<p class="soon-line">{{ icon('lock') }} {{ n }}</p>{% endfor %}
-    <div class="admin-entry">
-        {% set me = login_student() %}
-        {% if me and me.id == student.id %}
-        <form method="post" action="{{ url_for('accounts.logout') }}" style="display:inline"><button class="link-out">{{ icon('user') }} 登出</button></form>
-        {% else %}
-        <a href="{{ url_for('admin.home') }}">{{ icon('key') }} 工作人員後台</a>
-        {% endif %}
-    </div>
+    {# 學生端不放「工作人員後台」入口（2026-12-30 使用者要求），工作人員直接開 /admin #}
+    {% set me = login_student() %}{% if me and me.id == student.id %}
+    <div class="admin-entry"><form method="post" action="{{ url_for('accounts.logout') }}" style="display:inline"><button class="link-out">{{ icon('user') }} 登出</button></form></div>
+    {% endif %}
 </div>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
 </body>
