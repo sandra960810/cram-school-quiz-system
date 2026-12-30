@@ -136,7 +136,7 @@ function say(rate, btn) {
 function show(autoPlay) {
     const w = st.list[st.idx];
     if (!w) { $('word').textContent = '這裡尚無單字'; $('kk').textContent = ''; $('zh').textContent = ''; $('progress').textContent = ''; return; }
-    $('progress').textContent = `第 ${st.idx + 1} / ${st.list.length} 個`;
+    $('progress').textContent = `第 ${st.idx + 1} 個`;
     $('word').innerHTML = wordHtml(w);
     $('kk').innerHTML = kkHtml(w);
     $('zh').textContent = w.zh;
@@ -160,7 +160,7 @@ async function load(startIdx) {
     if (st.suffix) $('suf-box').innerHTML = `字尾 <b>-${esc(st.suffix.suf)}</b> 念 <b class="kk">/${esc(st.suffix.kk)}/</b>：${esc(st.suffix.hint)}`;
     st.idx = Math.min(Math.max(startIdx || 0, 0), Math.max(st.list.length - 1, 0));
     const opt = $('src').selectedOptions[0];
-    $('list-title').textContent = st.list.length ? `${opt ? opt.textContent.trim() : ''}：共 ${st.list.length} 個字，點選即可聆聽發音` : '';
+    $('list-title').textContent = st.list.length ? `${opt ? opt.textContent.trim() : ''}：點選即可聆聽發音` : '';
     $('grid').innerHTML = st.list.map((w, i) =>
         `<button class="w" data-i="${i}"><b>${wordHtml(w)}</b><span class="kk">${kkHtml(w)}</span><small>${esc(w.zh)}</small></button>`).join('');
     show(false);

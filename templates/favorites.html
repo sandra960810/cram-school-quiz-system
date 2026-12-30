@@ -43,19 +43,18 @@
         <div class="header-top">
             <div>
                 <h1>{{ icon('star') }} 我的收藏</h1>
-                <p>共 <span id="fav-total">{{ cards|length }}</span> 個單字</p>
             </div>
         </div>
         <div class="actions">
             <a class="btn {% if not swipe_count %}disabled{% endif %}" id="study-btn"
                href="{{ url_for('learn_favorites_study', student_id=student.id) }}">
-                {{ icon('swipe') }} 滑卡練習收藏的字（{{ [swipe_count, batch]|min }} 個）
+                {{ icon('swipe') }} 滑卡練習收藏的字
             </a>
         </div>
     </div>
 
     {% if cards %}
-    <input type="text" id="searchInput" class="search-bar" onkeyup="searchFav()" placeholder="搜尋收藏的單字或意思">
+    <form class="sr-row" role="search" id="searchForm" onsubmit="event.preventDefault(); searchFav(); document.getElementById('searchInput').blur()"><input type="search" id="searchInput" class="search-bar" oninput="searchFav()" aria-label="搜尋收藏的單字或意思" placeholder="搜尋收藏的單字或意思" autocomplete="off"><button class="sr-go">{{ icon('search') }} 搜尋</button></form>
     <div class="dex-grid ui-stagger">
         {% for item in cards %}
             <a class="dex-card {{ item.status }}" href="{{ item.url }}" data-id="{{ item.id }}">
@@ -102,13 +101,12 @@
         await new Promise(r => setTimeout(r, 250));
         cardEl.remove();
         const left = document.querySelectorAll('.dex-card').length;
-        document.getElementById('fav-total').innerText = left;
         const study = document.getElementById('study-btn');
         
         if (!left) {
             study.classList.add('disabled');
             document.getElementById('empty-msg').style.display = '';
-            const search = document.getElementById('searchInput');
+            const search = document.getElementById('searchForm');
             if (search) search.style.display = 'none';
         }
     }

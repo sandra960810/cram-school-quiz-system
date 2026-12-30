@@ -50,7 +50,7 @@
     {% endif %}
 
     <h2>全部 {{ total }} 組</h2>
-    <input aria-label="搜尋字根或意思" type="search" class="filter" id="filter" placeholder="搜尋字根或意思" autocomplete="off">
+    <form class="sr-row" role="search" onsubmit="event.preventDefault(); this.filter.blur()"><input name="filter" aria-label="搜尋字根或意思" type="search" class="filter" id="filter" placeholder="搜尋字根或意思" autocomplete="off"><button class="sr-go">{{ icon('search') }} 搜尋</button></form>
     {% for sec in sections %}
     <div class="section" data-kind="{{ sec.kind }}">
         <h2>{{ sec.name }}<small>{{ sec.fams|length }} 組</small></h2>

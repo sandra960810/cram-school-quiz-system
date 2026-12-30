@@ -91,7 +91,7 @@
     <div class="header lh"><div class="in">
         <h1>{{ theme.label }}</h1>
         {% set t_new = theme.total - theme.unlocked - theme.weak %}
-        <div class="stats"><span>已熟 <b>{{ theme.unlocked }}</b> / {{ theme.total }} 字・{{ learn_pct(theme.unlocked, theme.total) }}</span></div>
+        <div class="stats"><span>已熟 <b>{{ learn_pct(theme.unlocked, theme.total) }}</b></span></div>
         <div class="bar">
             <div class="k" style="width: {{ theme.unlocked * 100 / theme.total if theme.total else 0 }}%"></div>
         </div>
@@ -110,7 +110,7 @@
             {% if weak_count %}
             <a class="btn btn-weak"
                href="{{ url_for('learn_study', student_id=student.id, theme_key=theme.key, mode='weak', letter=letter) }}">
-                <span>只練不熟區{{ scope }}</span><span class="cnt">{{ [weak_count, batch]|min }} 個</span>
+                <span>只練不熟區{{ scope }}</span>
             </a>
             {% endif %}
         </div>
@@ -122,8 +122,8 @@
         {% for l in letters %}
             <a href="{{ url_for('learn_theme', student_id=student.id, theme_key=theme.key, letter=l.letter) }}"
                class="letter {% if l.letter == letter %}active{% endif %} {% if l.unlocked == l.total %}full{% endif %}"
-               title="熟 {{ l.unlocked }} / {{ l.total }}" data-sound="tap">
-                {{ l.label }}<small>{{ l.unlocked }}/{{ l.total }}</small>
+               title="已熟 {{ learn_pct(l.unlocked, l.total) }}" data-sound="tap">
+                {{ l.label }}<small>{{ learn_pct(l.unlocked, l.total) }}</small>
             </a>
         {% endfor %}
     </div>
@@ -131,10 +131,10 @@
 
     <h2 class="dex-title">這個主題的單字<small>綠＝熟、橘＝不熟、灰＝未背</small></h2>
     <div class="zones" role="tablist">
-        <button class="zone active" data-zone="all" data-sound="tap" role="tab">全部<span class="cnt">{{ cards|length }}</span></button>
-        <button class="zone" data-zone="familiar" data-sound="tap" role="tab">✓ 熟區<span class="cnt">{{ zone_counts.familiar }}</span></button>
-        <button class="zone" data-zone="unfamiliar" data-sound="tap" role="tab">✗ 不熟區<span class="cnt">{{ zone_counts.unfamiliar }}</span></button>
-        <button class="zone" data-zone="new" data-sound="tap" role="tab">○ 尚未學習<span class="cnt">{{ zone_counts.new }}</span></button>
+        <button class="zone active" data-zone="all" data-sound="tap" role="tab">全部</button>
+        <button class="zone" data-zone="familiar" data-sound="tap" role="tab">✓ 熟區</button>
+        <button class="zone" data-zone="unfamiliar" data-sound="tap" role="tab">✗ 不熟區</button>
+        <button class="zone" data-zone="new" data-sound="tap" role="tab">○ 尚未學習</button>
     </div>
 
 

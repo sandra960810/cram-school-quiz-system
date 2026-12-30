@@ -76,7 +76,7 @@
     {% set mine = cards | selectattr('allowed') | list %}
     <div class="welcome-banner lh"><div class="in">
         <h1>{% if request.endpoint == 'dashboard' %}歡迎回來，{{ student.display_name }}{% else %}AI學習系統{% endif %}</h1>
-        {% if mine %}<div class="big">{{ mine|length }} 個科目</div><p>單字已熟 {{ '{:,}'.format(mine|sum(attribute='unlocked')) }} 字</p>{% endif %}
+        {% if mine %}<div class="big">{{ mine|length }} 個科目</div>{% endif %}
         {% if request.args.get('locked') %}<p class="locked-msg">{{ icon('lock') }} {{ request.args.get('locked') }}的此項功能尚未開通，請洽櫃台。</p>{% endif %}
     </div>{% include '_art.html' %}</div>
     <!--desk-tabs-->
@@ -97,8 +97,8 @@
             <div class="exam-en">{{ c.en }}</div>
             {% if c.placeholder %}<div class="exam-meta">內容準備中</div>
             {% else %}{# 單字學習進度：進度條＋百分比（2026-12-30 使用者要求「標示進度條跟%數」）；有進度但很少時也看得到一小段 #}
-            {% set pct = learn_pct(c.unlocked, c.total) %}<div class="exam-prog" title="已熟 {{ c.unlocked }} / {{ c.total }} 字"><div class="exam-meta"><span>單字<span class="w">進度</span></span><b>{{ pct }}</b></div>
-            <div class="mini-bar" role="progressbar" aria-label="單字學習進度" aria-valuemin="0" aria-valuemax="{{ c.total }}" aria-valuenow="{{ c.unlocked }}" aria-valuetext="{{ pct }}">{% if c.unlocked %}<div style="width: {{ c.unlocked * 100 / c.total }}%"></div>{% endif %}</div></div>{% endif %}
+            {% set pct = learn_pct(c.unlocked, c.total) %}<div class="exam-prog"><div class="exam-meta"><span>單字<span class="w">進度</span></span><b>{{ pct }}</b></div>
+            <div class="mini-bar" role="progressbar" aria-label="單字學習進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct[:-1] }}" aria-valuetext="{{ pct }}">{% if c.unlocked %}<div style="width: {{ c.unlocked * 100 / c.total }}%"></div>{% endif %}</div></div>{% endif %}
             {% set t = terms.get(c.key) %}{% if t and t.end %}<div class="exam-term{% if t.state == 'soon' %} soon{% endif %}"><span class="w">使用期限</span><span>至 {{ t.end }}</span>{% if t.state == 'soon' %} <span>{% if t.days_left == 0 %}今日到期{% else %}尚餘 {{ t.days_left }} 天{% endif %}</span>{% endif %}</div>{% endif %}
         </a>
         {% endfor %}
