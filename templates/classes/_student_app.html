@@ -7,7 +7,7 @@
     {% if back %}<a class="sa-home" href="{{ back }}" aria-label="返回">‹</a>
     {% else %}<a class="sa-home" href="{{ url_for('dashboard', student_id=student.id) }}" aria-label="回到學習主頁">{{ icon('home') }}</a>{% endif %}
     <div class="sa-t"><b>{{ title }}</b>{% if sub %}<small>{{ sub }}</small>{% endif %}</div>
-    <span class="sa-me" title="{{ student.display_name }}">{{ (student.display_name or '?')[:1] }}</span>
+    <i class="sa-end" aria-hidden="true"></i>
 </header>
 {%- endmacro %}
 

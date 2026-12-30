@@ -166,20 +166,22 @@
         raf = requestAnimationFrame(track);
     }
 
-    // 「使用引導」按鈕：手機放在上方標題列，電腦放在返回鍵那一排（主頁放品牌列右邊）
+    // 「使用引導」按鈕：手機放在頁面最下面（2026-12-30 使用者要求標題列不要「？」），電腦放在返回鍵那一排（主頁放品牌列右邊）
     function addButtons() {
-        function add(parent, before, icon) {
+        function add(parent, before, foot) {
             if (!parent) return;
             var b = document.createElement('button');
             b.type = 'button';
-            b.className = 'gd-help' + (icon ? ' is-icon' : '');
+            b.className = 'gd-help' + (foot ? ' is-foot' : '');
             b.setAttribute('aria-label', '使用引導');
-            b.innerHTML = '<span class="q" aria-hidden="true">?</span>' + (icon ? '' : '<span class="t">使用引導</span>');
+            b.innerHTML = (foot ? '' : '<span class="q" aria-hidden="true">?</span>') + '<span class="t">使用引導</span>';
             b.addEventListener('click', function () { open(false); });
             parent.insertBefore(b, before || null);
         }
         var bar = document.querySelector('.as-bar');
-        if (bar) add(bar, bar.querySelector('.as-me'), true);
+        var end = document.querySelector('.admin-entry');      // 主頁：和「登出」排在一起
+        if (bar && end) add(end, null, true);
+        else if (bar) add(document.body, document.querySelector('.as-bottom-space') || bar, true);
         add(document.querySelector('.nav-row') || document.querySelector('.sys-brand'), null, false);
     }
 

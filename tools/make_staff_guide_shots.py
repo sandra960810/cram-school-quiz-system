@@ -214,7 +214,7 @@ with staff.session_transaction() as s:
 # 設定：click 依序點、hide 藏掉哪些元素（讓重點排得進同一張圖）、top 捲到哪個元素（gap 上方留多少）、h 畫面高度、js 先執行的程式、main 只留右側內容
 SHOTS = {
     'login': ('o', '/login', ['input[type=email], input[inputmode=email]', 'a[href*="/forgot"]', 'a[href*="/register"]'], {'h': 760}),
-    'home': ('s', f'/dashboard/{SID}', ['a.exam-card', '.report-box', '.as-tabs', '.as-bar .gd-help'],
+    'home': ('s', f'/dashboard/{SID}', ['a.exam-card', '.report-box', '.as-tabs', '.gd-help.is-foot'],
              {'js': "document.querySelectorAll('a.exam-card').forEach((e, i) => i > 2 && e.remove())"}),
     'theme': ('s', f'/learn/{SID}/theme/{TID}?exam=ielts', ['.actions .btn-learn', '.actions .btn-weak', '.zones', '#dexGrid .dex-card'], {}),
     'swipe': ('s', f'/learn/{SID}/study/{TID}?exam=ielts', ['.word-row .play-btn', '#fav-btn', '#tools', '.swipe-actions'], {}),

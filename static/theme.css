@@ -241,14 +241,14 @@ body:not(.site) :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 3
     body:not(.site) .welcome-banner .exam-chip { font-size: 13px; padding: 2px 10px; margin-bottom: 8px; }
     body:not(.site) .welcome-banner .report-btn { margin-top: 12px; padding: 7px 12px; font-size: 14px; }
 
-    /* 選擇考試頁的考試卡片 */
-    body:not(.site) .exam-grid { gap: 12px; }
-    body:not(.site) .exam-card { padding: 16px 18px; min-height: 0; gap: 5px; border-radius: 14px; }
-    body:not(.site) .exam-card .exam-icon { width: 40px; height: 40px; border-radius: 11px; font-size: 22px; }
-    body:not(.site) .exam-card .exam-icon .ui-ic { width: 22px; height: 22px; }
-    body:not(.site) .exam-card .exam-name { font-size: 18px; }
-    body:not(.site) .exam-card .exam-en { font-size: 12px; }
-    body:not(.site) .exam-card .exam-desc { font-size: 13px; }
+    /* 選擇考試頁的科目小方塊 */
+    body:not(.site) .exam-grid { gap: 10px; }
+    body:not(.site) .exam-card { padding: 10px 4px; border-radius: 18px; }
+    body:not(.site) .exam-card .exam-icon { width: 48px; height: 48px; border-radius: 14px; font-size: 26px; margin-bottom: 6px; }
+    body:not(.site) .exam-card .exam-icon .ui-ic { width: 26px; height: 26px; }
+    body:not(.site) .exam-card .exam-icon .gl { font-size: 25px; }
+    body:not(.site) .exam-card .exam-name { font-size: 16px; }
+    body:not(.site) .exam-card .exam-meta { font-size: 13px; margin-top: 1px; }
     body:not(.site) h2.sec { margin: 22px 0 10px; }
 
     /* 各考試主選單的功能卡片（單字庫、背單字神器、模擬考…） */

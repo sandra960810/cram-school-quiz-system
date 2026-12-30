@@ -50,8 +50,7 @@ html.as-student .sa .cx-plan .when, html.as-student .sa .cx-ps :is(b, i, em, spa
     html.as-m .as-logo img { width: 34px; height: 34px; object-fit: contain; }
     html.as-m .as-title { flex: 1; min-width: 0; text-align: center; font-weight: bold; font-size: 17px; color: var(--ink);
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    html.as-m .as-me { flex: 0 0 34px; height: 34px; margin: 0 3px; border-radius: 50%; background: var(--primary); color: #fff;
-        display: inline-flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; }
+    html.as-m .as-back + .as-title { padding-right: 48px; }      /* 右邊沒有按鈕：補上返回鍵的寬度，頁名才會置中 */
     html.as-m .as-top-space { display: block; height: calc(54px + env(safe-area-inset-top)); flex: 0 0 auto; }
     /* 標題列已經有返回鍵與品牌：頁面裡原本的品牌列、「回主介面」收起來 */
     html.as-m.as-has-bar :is(.sys-brand, .nav-back, .as-same) { display: none !important; }
