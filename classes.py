@@ -7564,7 +7564,7 @@ def next_class(lid, mine, days=21):
     return None
 
 
-ZONES = {'onsite': '實課', 'online': '線上課'}
+ZONES = {'onsite': '實體課', 'online': '線上課'}
 
 
 def zone_of(mode):

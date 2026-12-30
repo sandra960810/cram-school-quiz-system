@@ -22,8 +22,8 @@
     {% set campuses = places|reject('equalto', '線上')|list %}
     {% if first %}<div class="sp-first">{{ icon('calendar') }}<span><b>第一次選課</b>：儲存後每週自動排進課表，之後可隨時加選或退選。</span></div>{% endif %}
     {# 實課／線上課切換（2026-12-29 使用者要求學生端分成實課、線上課…四區）：只換列出來的課，兩區在同一張表單一起儲存，切換不會弄丟已選的課 #}
-    <div class="sa-segmini sp-zone" id="zone" role="group" aria-label="實課或線上課">
-        <button type="button" data-z="onsite">{{ icon('building') }}實課</button><button type="button" data-z="online">{{ icon('wifi') }}線上課</button>
+    <div class="sa-segmini sp-zone" id="zone" role="group" aria-label="實體課或線上課">
+        <button type="button" data-z="onsite">{{ icon('building') }}實體課</button><button type="button" data-z="online">{{ icon('wifi') }}線上課</button>
     </div>
     <div class="sp-bar">
         <label class="sp-search">{{ icon('search') }}<input aria-label="搜尋課名、老師" type="search" id="kw" placeholder="搜尋課名、老師" autocomplete="off"></label>
@@ -120,9 +120,9 @@
         });
         days.classList.toggle('one', !all);
         $('none').hidden = vis > 0 || !rows.length;
-        $('none').textContent = !rows.some(inZone) ? '目前沒有可以選的' + (st.z === 'online' ? '線上課' : '實課') + '。' : all ? '沒有符合條件的課程，請調整搜尋或篩選。' : '這一天沒有符合的課程，請點選其他星期或調整篩選。';
+        $('none').textContent = !rows.some(inZone) ? '目前沒有可以選的' + (st.z === 'online' ? '線上課' : '實體課') + '。' : all ? '沒有符合條件的課程，請調整搜尋或篩選。' : '這一天沒有符合的課程，請點選其他星期或調整篩選。';
         $('cnt').textContent = n;
-        $('wk').textContent = n ? '實課 ' + (n - on_n) + '・線上課 ' + on_n + '・每週約扣 ' + d + ' 堂' : '點選課程即可加選';
+        $('wk').innerHTML = n ? '<span>實體課 ' + (n - on_n) + '・線上課 ' + on_n + '</span>・<span>每週約扣 ' + d + ' 堂</span>' : '點選課程即可加選';
         var k = (st.s ? 1 : 0) + (st.p ? 1 : 0) + (st.m ? 1 : 0); $('fn').hidden = !k; $('fn').textContent = k;
     }
     $('fbtn').addEventListener('click', function () { var o = $('flt').hidden; $('flt').hidden = !o; this.setAttribute('aria-expanded', o); });
@@ -136,7 +136,7 @@
     if ($('fp')) $('fp').addEventListener('change', function () { st.p = this.value; upd(); });
     $('fm').addEventListener('change', function () { st.m = this.checked; upd(); });
     $('kw').addEventListener('input', function () { st.q = this.value.trim().toLowerCase(); upd(); });
-    // 點整列：沒選就選（線上課區選線上，實課區選篩選的校區或第一個校區），已選就取消
+    // 點整列：沒選就選（線上課區選線上，實體課區選篩選的校區或第一個校區），已選就取消
     f.addEventListener('click', function (e) {
         var c = e.target.closest('.sp-row'); if (!c || e.target.closest('select') || c.classList.contains('locked')) return;
         var s = c.querySelector('select'); if (!s) return;
