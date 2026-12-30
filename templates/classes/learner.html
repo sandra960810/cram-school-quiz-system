@@ -114,13 +114,13 @@
             {% set stop_n = owed|map(attribute='pending')|map('length')|sum + old_ext|map(attribute='pending')|sum %}
             {% set agr_open = ag['items']|selectattr('status', 'equalto', 'open')|list|length %}
             {% set agr_n = ag['items']|rejectattr('status', 'equalto', 'void')|list|length + ag.files|length %}
-            {% macro tile(id, ic, name, text, tone='') %}<button type="button" class="lr-tile {{ tone }}" data-open="{{ id }}" aria-haspopup="dialog">{{ icon(ic) }}<b>{{ name }}</b><span>{{ text }}</span></button>{% endmacro %}
+            {% macro tile(id, ic, name, text, tone='') %}<button type="button" class="lr-tile {{ tone }}" data-open="{{ id }}" aria-haspopup="dialog">{{ icon(ic) }}<b>{{ name|replace('・', '・<wbr>'|safe) }}</b><span>{{ text }}</span></button>{% endmacro %}
             <div class="lr-tiles">
                 {{ tile('courses', 'calendar', '選課', '有課程不在方案內' if mine|rejectattr('subject_id', 'in', subs_ok)|list else mine|length ~ ' 門', 'bad' if mine|rejectattr('subject_id', 'in', subs_ok)|list) }}
                 {{ tile('hist', 'check-circle', '上課紀錄', ('最近 ' if hist|length >= 200 else '') ~ hist|length ~ ' 筆') }}
                 {{ tile('agreements', 'file', '協議書・權益書', '僅該校區可查看' if ag.locked else '待簽署' if agr_open else agr_n ~ ' 份' if agr_n else '尚無', 'warn' if agr_open and not ag.locked) }}
                 {% if owed or old_ext or leaves or can_leave %}{{ tile('owed', 'clipboard', '停課・請假', '快到期，請判斷延期' if owed|selectattr('due')|list else '待處理 ' ~ stop_n ~ ' 筆' if stop_n else '請假 ' ~ leaves|length ~ ' 筆' if leaves else '無待處理', 'bad' if owed|selectattr('due')|list else 'warn' if stop_n) }}{% endif %}
-                {% if lc.links or lc.url or lc.ready %}{{ tile('line', 'speech', 'LINE 通知', '已綁定 ' ~ lc.links|length ~ ' 個' if lc.links else '尚未綁定') }}{% endif %}
+                {% if lc.links or lc.url or lc.ready %}{{ tile('line', 'speech', 'LINE 通知', '已綁定 ' ~ lc.links|length ~ ' 個' if lc.links else '尚未綁定', '' if lc.links else 'todo') }}{% endif %}
                 {% if imports %}{{ tile('imports', 'download', '舊系統匯入', imports|length ~ ' 筆') }}{% endif %}
                 {% if l.note %}{{ tile('note', 'pencil', '備註', l.note) }}{% endif %}
             </div>
@@ -346,7 +346,7 @@
 (function () {     // 左右欄對齊、不留大片空白：方案多時異動紀錄放進右欄方塊下面、和左欄一樣高（清單自己捲）；方案少時在下面佔滿整排
     var plans = document.getElementById('plans'), side = document.getElementById('logs-side'), logs = document.getElementById('logs');
     var tiles = document.querySelector('.lr-tiles'), cols = document.querySelector('.cx-cols'), wide = window.matchMedia('(min-width: 901px)');
-    var GAP = 14, MIN = 280, NEAR = 100;     // 異動紀錄至少要這麼高；兩欄差不到 NEAR 就不用搬
+    var GAP = parseFloat(getComputedStyle(side).marginTop) || 14, MIN = 280, NEAR = 100;     // 異動紀錄至少要這麼高；兩欄差不到 NEAR 就不用搬
     function fit() {
         plans.style.minHeight = '';
         var left = plans.offsetHeight, right = tiles.offsetHeight, room = left - right - GAP;
