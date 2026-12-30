@@ -3689,7 +3689,7 @@ def _xlsx_kit():
     """兩種課表共用的格子寫法：外框、置中、換行。文字一律存成文字（「=」開頭不會變成公式）。"""
     from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-    thin = Side(style='thin', color='999999')
+    thin = Side(style='thin', color='222222')
     box = Border(left=thin, right=thin, top=thin, bottom=thin)
 
     def put(ws, r, c, text, bold=False, fill=None, color='111111', size=11, left=False, top=False):

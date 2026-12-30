@@ -33,33 +33,40 @@
     .hd .r { font-size: 11px; color: #222; text-align: right; }
     /* 顏色只留三種（2026-12-30 使用者要求「顏色簡潔一點」）：黑（欄名列）、米色（星期列）、灰（停課、已結業、結業前最後一堂）；
        老師請假另用淡橘。校區寫文字、不上色；時間欄、新一期、程度都是白底，不要再加回金色日期、藍線、彩色校區標籤 */
-    .pt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; border: 2px solid #333; }   /* 外框粗一點：縮小列印後最底部的線才不會消失（2026-12-29 使用者反映「最底部少一條線」） */
-    .pt th, .pt td { border: 1px solid #777; padding: 2px 4px; vertical-align: middle; text-align: center; line-height: 1.3; word-break: break-word; }
+    .pt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; border: calc(2px / var(--z, 1)) solid #000; }   /* 外框粗一點：縮小列印後最底部的線才不會消失（2026-12-29 使用者反映「最底部少一條線」） */
+    .pt th, .pt td { border: calc(1px / var(--z, 1)) solid #222; color: #000; padding: 2px 4px; vertical-align: middle; text-align: center; line-height: 1.3; word-break: break-word; }
     .pt thead th { background: #111; color: #fff; font-size: 11px; font-weight: 700; }
-    .pt tr.wd th { background: var(--primary-50); color: #111; font-size: 13px; font-weight: 700; border-color: #777; }
+    .pt tr.wd th { background: var(--primary-50); color: #111; font-size: 13px; font-weight: 700; border-color: #222; }
     .pt tr.wd th.wn { text-align: center; letter-spacing: 2px; }
     .pt tr.wd th.wn small { font-weight: 400; color: #333; margin-left: 6px; letter-spacing: 0; }
-    .pt td.tm { font-weight: 700; font-size: 11px; white-space: nowrap; }
+    .pt td.tm { font-weight: 700; font-size: 12px; white-space: nowrap; }
     /* 教室欄：會議室一行、校區與教室另起一行，太長就在格子裡換行，不超出格線（2026-12-30 使用者反映壓到程度欄） */
     .pt td.rm { font-weight: 700; line-height: 1.25; }
     .pt td.ms-c .tag { white-space: nowrap; }
     .pt td.ms-c .st { font-size: 10.5px; line-height: 1.2; }
-    .pt td.ms-c.new .st { font-size: 10px; }
-    .pt td.rm .s { display: block; font-size: 10px; font-weight: 400; color: #222; }
+    .pt td.ms-c.new .st { font-size: 11px; }
+    .pt td.rm .s { display: block; font-size: 11px; font-weight: 600; color: #000; }
     .pt td.rm .s i { font-style: normal; display: inline-block; max-width: 100%; }
     .pt td.nm { font-weight: 700; text-align: left; }
-    .pt td.bk { font-size: 11px; }
+    .pt td.bk { font-size: 12px; font-weight: 600; }
     .pt td.lv { padding: 2px 1px; } .pt td.lv .ms-lv { margin: 0; padding: 0; border: 0; background: none; color: #111; font-size: 11px; line-height: 1.3; }{% if (student_view and s) or picked %} .pt td.lv { white-space: nowrap; padding: 2px; }{% endif %}
     .pt td.ms-c { font-size: 11.5px; text-align: center; padding: 2px 1px; }
-    .pt td.ms-c .nt { margin: 0; font-size: 11.5px; line-height: 1.18; font-weight: 600; color: #111; }
-    .pt td.ms-c .tag { margin: 0; font-size: 10px; color: #222; }
+    .pt td.ms-c .nt { margin: 0; font-size: 12.5px; line-height: 1.18; font-weight: 700; color: #000; }
+    .pt td.ms-c .tag { margin: 0; font-size: 10.5px; color: #000; }
     .pt td.ms-c .st { font-size: 11px; color: #111; }
     .pt td.ms-c.first:not(.fin) { background: #fff; }
     .pt td.ms-c.pad { background: #fff; }
     .pt td.ms-c.stop { background: var(--warn-50); }
     .pt td.ms-c.closed { background: var(--ended); }
-    .pt td.ms-c.new .st, .pt td.ms-c.end .st { border: 0; padding: 0; color: #666; font-weight: 400; }
-    .ms-legend { margin: 6px 0 0; font-size: 11px; }
+    .pt td.ms-c.new .st, .pt td.ms-c.end .st { border: 0; padding: 0; color: #000; font-weight: 600; }
+    .pt td.ms-c.new, .pt td.ms-c.end, .pt td.ms-c.closed { color: #000; }
+    /* 格線與字都要清楚（2026-12-30 使用者要求「格線都不清楚 字也不清楚 全部改成清楚」）：格線深色、縮小後仍有 1px（--z 是版面縮放比例），字一律黑色加粗，不用灰字 */
+    .pt td { font-weight: 600; }
+    /* 底色往內縮一點點，只畫在格線裡面：不然白底、灰底會蓋住旁邊的格線，線看起來斷斷續續 */
+    .pt td.ms-c { background: linear-gradient(var(--fill, transparent), var(--fill, transparent)) center / calc(100% - 3px) calc(100% - 3px) no-repeat !important; }
+    .pt td.ms-c.stop { --fill: var(--warn-50); } .pt td.ms-c.closed, .pt td.ms-c.fin { --fill: var(--ended); }
+    {% if not sign %}.pt td { font-size: 13px; } .pt td.nm { font-size: 14px; } .pt td.tm, .pt td.rm, .pt td.ms-c .nt { font-size: 13px; } .pt td.lv .ms-lv { font-size: 12.5px; } .pt thead th { font-size: 12.5px; } .pt tr.wd th { font-size: 14px; }
+    {% endif %}    .ms-legend { margin: 6px 0 0; font-size: 11px; }
     .foot { display: flex; gap: 16px; margin-top: 6px; font-size: 11px; }
     .foot .note { flex: 1; white-space: pre-wrap; border: 1px solid #999; border-radius: 4px; padding: 5px 7px; }
     .foot .note b { display: block; margin-bottom: 2px; }
@@ -70,9 +77,10 @@
     .pg { width: 733px; height: 1036px; overflow: hidden; margin-bottom: 24px; }
     .pt tr.cr { height: 20px; }
     .pt tr.sr { height: 32px; }
-    .pt tr.cr td.ms-c { border-bottom: 1px dotted #aaa; }
-    .pt tr.sr td { border-top: 0; padding: 1px 3px; text-align: left; vertical-align: top; font-size: 8.5px; line-height: 1; color: #888; }
-    .pt tr.sr td.no, .pt td.ms-c.pad { background: #ededea; }
+    .pt tr.cr td.ms-c { border-bottom: 1px dotted #555; }
+    .pt tr.sr td { border-top: 0; padding: 1px 3px; text-align: left; vertical-align: top; font-size: 8.5px; line-height: 1; color: #333; }
+    .pt tr.cr td.ms-c.pad { --fill: #ededea; }
+    .pt tr.sr td.no { background: linear-gradient(#ededea, #ededea) center / calc(100% - 3px) calc(100% - 3px) no-repeat; }
     .pt td.tm { font-size: 9.5px; padding: 2px 0; }
     @media print { .a4 { margin: 0; } .pg { margin: 8mm 0 0 8mm; break-inside: avoid; } .pg + .pg { break-before: page; } }
     {% endif %}
@@ -254,19 +262,32 @@ var MonthPrint = {
         rows.forEach(function (r) { r.style.height = h + 'px'; });
         return h;
     }
-    function over(z) { s.style.width = (PAGE_W / z) + 'px'; even(); return s.offsetHeight * z > PAGE_H; }
+    function over(z) { s.style.width = (PAGE_W / z) + 'px'; s.style.setProperty('--z', z); even(); return s.offsetHeight * z > PAGE_H; }
+    /* 教室、進度等格子的文字總高度（多斷一行就變高）；時間、程度放不下也算 */
+    function lines() {
+        var t = 0, r = document.createRange();
+        [].forEach.call(s.querySelectorAll('td.tm, td.rm, td.lv, td.ms-c, td.nm'), function (td) {
+            r.selectNodeContents(td);
+            var b = r.getBoundingClientRect();
+            t += b.height + (b.width > td.clientWidth - 1 ? 50 : 0);
+        });
+        return t;
+    }
     function fill(page) {
         s = page.querySelector('.sht'); rows = [].slice.call(s.querySelectorAll('.pt tr.cr'));
         s.style.transform = '';
-        /* 課程少時也維持和整張課表差不多的欄寬：放大到 100% 欄位會變窄、文字擠成好幾行
-           （2026-12-30 使用者反映「選完科目之後內容會被壓縮」） */
-        var MAX = 0.62, z = MAX;
+        /* 字越大越好，但欄寬不能窄到讓文字多斷行（2026-12-30 使用者反映「選完科目之後內容會被壓縮」、「字也不清楚」）：
+           從 90% 往下找（最小約 54%）第一個不會多斷行的比例 */
+        over(0.5);
+        var ref = lines(), MAX = 0.9;
+        while (MAX > 0.54) { over(MAX); if (lines() <= ref + 2) break; MAX -= 0.03; }
+        var z = MAX;
         if (over(MAX)) {
             var lo = 0.15, hi = MAX;
             for (var i = 0; i < 18; i++) { var m = (lo + hi) / 2; if (over(m)) hi = m; else lo = m; }
             z = lo;
         }
-        s.style.width = (PAGE_W / z) + 'px';
+        s.style.width = (PAGE_W / z) + 'px'; s.style.setProperty('--z', z);
         var h = even(), gap = Math.floor(PAGE_H / z) - 1 - s.offsetHeight;
         if (rows.length && gap > 0) {
             h += Math.floor(gap / rows.length * 10) / 10;   /* 剩下的高度平均分給每一列 */
