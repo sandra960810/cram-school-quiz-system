@@ -33,10 +33,10 @@
     .hd .r { font-size: 11px; color: #222; text-align: right; }
     /* 顏色只留三種（2026-12-30 使用者要求「顏色簡潔一點」）：黑（欄名列）、米色（星期列）、灰（停課、已結業、結業前最後一堂）；
        老師請假另用淡橘。校區寫文字、不上色；時間欄、新一期、程度都是白底，不要再加回金色日期、藍線、彩色校區標籤 */
-    .pt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; border: calc(2px / var(--z, 1)) solid #000; }   /* 外框粗一點：縮小列印後最底部的線才不會消失（2026-12-29 使用者反映「最底部少一條線」） */
-    .pt th, .pt td { border: calc(1px / var(--z, 1)) solid #222; color: #000; padding: 2px 4px; vertical-align: middle; text-align: center; line-height: 1.3; word-break: break-word; }
+    .pt { --ln: #8a8a8a; width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; border: calc(2px / var(--z, 1)) solid #000; }   /* 外框粗一點：縮小列印後最底部的線才不會消失（2026-12-29 使用者反映「最底部少一條線」） */
+    .pt th, .pt td { border: calc(1px / var(--z, 1)) solid var(--ln); color: #000; padding: 2px 4px; vertical-align: middle; text-align: center; line-height: 1.3; word-break: break-word; }
     .pt thead th { background: #111; color: #fff; font-size: 11px; font-weight: 700; }
-    .pt tr.wd th { background: var(--primary-50); color: #111; font-size: 13px; font-weight: 700; border-color: #222; }
+    .pt tr.wd th { background: var(--primary-50); color: #111; font-size: 13px; font-weight: 700; border-top-color: #444; }
     .pt tr.wd th.wn { text-align: center; letter-spacing: 2px; }
     .pt tr.wd th.wn small { font-weight: 400; color: #333; margin-left: 6px; letter-spacing: 0; }
     .pt td.tm { font-weight: 700; font-size: 12px; white-space: nowrap; }
@@ -60,12 +60,13 @@
     .pt td.ms-c.closed { background: var(--ended); }
     .pt td.ms-c.new .st, .pt td.ms-c.end .st { border: 0; padding: 0; color: #000; font-weight: 600; }
     .pt td.ms-c.new, .pt td.ms-c.end, .pt td.ms-c.closed { color: #000; }
-    /* 格線與字都要清楚（2026-12-30 使用者要求「格線都不清楚 字也不清楚 全部改成清楚」）：格線深色、縮小後仍有 1px（--z 是版面縮放比例），字一律黑色加粗，不用灰字 */
+    /* 格線與字都要清楚（2026-12-30 使用者要求「格線都不清楚 字也不清楚 全部改成清楚」）：格線連續不斷、縮小後仍有 1px（--z 是版面縮放比例），字一律黑色加粗，不用灰字。
+       同一天看了黑色格線的版本後要求「文字跟邊框粗細不能一樣 要以好閱讀為主」：格線用中灰（--ln），文字黑粗體，不要再把格線改成黑色 */
     .pt td { font-weight: 600; }
     /* 底色往內縮一點點，只畫在格線裡面：不然白底、灰底會蓋住旁邊的格線，線看起來斷斷續續 */
     .pt td.ms-c { background: linear-gradient(var(--fill, transparent), var(--fill, transparent)) center / calc(100% - 3px) calc(100% - 3px) no-repeat !important; }
     .pt td.ms-c.stop { --fill: var(--warn-50); } .pt td.ms-c.closed, .pt td.ms-c.fin { --fill: var(--ended); }
-    {% if not sign %}.pt td { font-size: 13px; } .pt td.nm { font-size: 14px; } .pt td.tm, .pt td.rm, .pt td.ms-c .nt { font-size: 13px; } .pt td.lv .ms-lv { font-size: 12.5px; } .pt thead th { font-size: 12.5px; } .pt tr.wd th { font-size: 14px; }
+    {% if not sign %}.pt td { font-size: 13px; } .pt td.nm { font-size: 15px; } .pt td.tm, .pt td.rm, .pt td.ms-c .nt { font-size: 13px; } .pt td.ms-c .st, .pt td.ms-c.new .st { font-size: 12.5px; } .pt td.lv .ms-lv { font-size: 12.5px; } .pt thead th { font-size: 12.5px; } .pt tr.wd th { font-size: 14px; }
     {% endif %}    .ms-legend { margin: 6px 0 0; font-size: 11px; }
     .foot { display: flex; gap: 16px; margin-top: 6px; font-size: 11px; }
     .foot .note { flex: 1; white-space: pre-wrap; border: 1px solid #999; border-radius: 4px; padding: 5px 7px; }
@@ -152,6 +153,13 @@ var MonthPrint = {
             var r = document.createRange(), size = parseFloat(getComputedStyle(td).fontSize), min = size * 0.8;
             r.selectNodeContents(td);
             while (size > min && r.getBoundingClientRect().height > size * 1.3 * 2 + 2) { size -= 0.5; td.style.fontSize = size + 'px'; }
+        });
+        /* 進度裡不斷行的一段（「Unit 5-1,5-2」）比格子寬時把字縮小到放得下，不壓到格線 */
+        [].forEach.call(root.querySelectorAll('.pt td.ms-c .nt'), function (el) {
+            el.style.fontSize = '';
+            var r = document.createRange(), size = parseFloat(getComputedStyle(el).fontSize), min = size * 0.65, w = el.closest('td').clientWidth - 2;
+            r.selectNodeContents(el);
+            while (size > min && r.getBoundingClientRect().width > w) { size -= 0.5; el.style.fontSize = size + 'px'; }
         });
     },
     lock: function (root) {
