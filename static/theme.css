@@ -358,3 +358,11 @@ body:not(.site) summary::-webkit-details-marker { color: var(--accent-ink); }
     .cx-tabs::-webkit-scrollbar { display: none; }
     .cx-tabs :is(a, button) { flex: 1 0 auto; padding: 3px 10px 0; font-size: 15px; }
 }
+
+/* 名單上的「買了什麼」：方案、期限、金額（templates/_buy.html） */
+.buy + .buy { margin-top: 8px; }
+.buy b { font-weight: 600; }
+.buy-d, .buy-m.none { font-size: 12.5px; color: var(--muted-2); }
+.buy-m { font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.buy-d { font-variant-numeric: tabular-nums; }
+.buy-c a { text-decoration: none; }

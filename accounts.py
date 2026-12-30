@@ -918,10 +918,11 @@ def students():
             if counts[k] or tab == k or k not in ('review', 'moved') or (k == 'review' and admin.is_admin())]
     exams = _['exams']
     items = []
+    buys = cls_review_hook['purchases'](rows) if tab == 'active' and cls_review_hook else {}      # 核對用：買了什麼、期限、金額
     for st in rows:
         access = exams.access_of(st) or {}
         opened = [e["name"] for e in exams.EXAMS if exams.entry_state(access.get(e["key"])) != 'off']
-        items.append(dict(st=st, courses=course_names(st), opened=opened,
+        items.append(dict(st=st, courses=course_names(st), opened=opened, buy=buys.get(st.id),
                           status=status_label(st), checking=check_visible(st),
                           no_email=st.password_hash is not None and st.status != 'rejected' and not _norm_email(st.email),
                           dup_email=_norm_email(st.email) in dupes,

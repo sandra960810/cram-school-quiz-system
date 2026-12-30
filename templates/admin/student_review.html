@@ -130,8 +130,9 @@
     <div class="cards">{% for c in cls.cards %}
         <div class="card1"><b>{{ c.plan_name }}</b>
             <span class="muted">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.state == 'soon' %}（尚未開始）{% elif c.state == 'makeup' and c.hide_makeup %}（結束日已過・仍可報到）{% elif c.state == 'makeup' %}（補課期間至 {{ c.makeup_until }}）{% elif c.state == 'off' %}（停用）{% endif %}</span>
-            <span>{% if c.has_pool %}剩 {{ c.total_left }} / {{ c.total_quota }} 堂{% endif %}{% if c.unlimited %}{{ '・' if c.has_pool }}{{ c.unlimited_names|join('、') }}不限堂數{% endif %}</span></div>
-    {% endfor %}</div>
+            <span>{% if c.has_pool %}剩 {{ c.total_left }} / {{ c.total_quota }} 堂{% endif %}{% if c.unlimited %}{{ '・' if c.has_pool }}{{ c.unlimited_names|join('、') }}不限堂數{% endif %}</span>
+            {% if c.pay %}<span class="{{ 'muted' if not c.pay.startswith('NT$') }}">{{ c.pay }}</span>{% endif %}</div>
+    {% endfor %}{% if cls.fee %}<div class="card1"><b>舊系統報名費</b><span>{{ cls.fee|join('、') }}</span></div>{% endif %}</div>
     {% elif cls.learner %}<p class="warnline" style="margin:0 0 12px">此學員目前沒有使用中的方案。</p>{% endif %}
     {% if not ro %}
     <details class="add" {{ 'open' if not cls.cards }}>

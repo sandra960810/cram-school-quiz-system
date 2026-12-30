@@ -1425,6 +1425,13 @@ def data_of(a):
         return {}
 
 
+def amount_of(a):
+    """協議書上的完成註冊金額（新竹版是繳費總金額），沒填回空字串。"""
+    v = data_of(a).get('v', {})
+    vals = {f['label']: (v.get(f['id']) or '').strip() for f in fields_of(a['body']) if f['key'] == 'total' or f['label'] in ('完成註冊金額', '繳費總金額')}
+    return cls.money(vals.get('完成註冊金額') or next((x for x in vals.values() if x), ''))
+
+
 def pack(data):
     return staff_hr.enc(json.dumps(data, ensure_ascii=False))
 
