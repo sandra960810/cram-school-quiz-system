@@ -12,6 +12,7 @@ import re
 from datetime import date, timedelta
 
 WEEKS = 5      # 停課日前後幾週內的出席算數
+ABSENT = '缺課'     # 和 classes.ABSENT_MODE 相同，不算出席
 LANGS = ('英文', '日文', '韓文')
 # 舊系統的連假批次：停課日＝第一天，連續停幾天（makeup.json 的 daysToAdd）。每位學員延長的天數是「其中有課的天數」，所以 3 天連假可能只延 1 天
 SPANS = {('國慶日停課', '2026-10-09'): 3, ('光復節連假', '2026-10-24'): 3, ('中秋節連假', '2026-09-25'): 1, ('中秋節連假', '2026-09-26'): 1,
@@ -102,7 +103,17 @@ class Finder:
             start = time.partition('-')[0]
             if near(d) and fits(self.grp.get(_name(name))) and not any(_name(x['name']) == _name(name) and x['time'][:5] == start for x in out.values()):
                 out[(name, start)] = dict(day=day.isoformat(), id=None, name=name, time=time.replace('-', '～'), teacher='', seen=True)
+        for x in out.values():
+            x['month_n'] = self.month_n(lid, day, x)
         return sorted(out.values(), key=lambda x: (x['time'], x['name']))
+
+    def month_n(self, lid, day, x):
+        """停課那個月這門課實際出席幾天（不含缺課，和 classes.owed_sessions 同一個算法），給工作人員判斷，不影響延期。"""
+        same = lambda d: d and (d.year, d.month) == (day.year, day.month)
+        got = {d for cid, d, mode in self.att.get(lid, []) if x['id'] and cid == x['id'] and mode != ABSENT and same(d)}
+        got |= {d for d, name, time, mode in self.old.get(lid, []) if mode != ABSENT and same(d) and _name(name) == _name(x['name'])
+                and time.partition('-')[0] == x['time'][:5]}
+        return len(got)
 
     def row(self, c, r):
         """一筆延長紀錄受影響的課：dict(days=停課那幾天, courses=[…], other=這張方案的語言沒有課時改列其他語言的課, hit=其中有課的天數)。"""

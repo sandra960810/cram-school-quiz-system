@@ -2752,8 +2752,9 @@ def stop_records(lid):
         cd = _card_for_record(cards, r['course']['subject_id'], r['day'])
         g = groups.setdefault(cd['id'] if cd else 0, dict(card=cd, rows=[], skipped=[]))
         r['key'] = f"{r['course']['id']}|{r['day']}"
-        # 當月這門課出席未滿 STOP_MIN_MONTHLY 次的不列入（已手動處理過的照樣列出）；未來的停課先列著（月份還沒過完）
-        (g['rows'] if r['counted'] or r['future'] or r['status'] in ('extended', 'waived') else g['skipped']).append(r)
+        # 當月這門課出席未滿 STOP_MIN_MONTHLY 次的不列入（已手動處理過的照樣列出）。即將停課的也一樣，出席滿了才自動列入
+        # （2026-12-30 使用者要求「一個月有出席三次的課才在補課範圍」，原本未來的停課一律先列著）
+        (g['rows'] if r['counted'] or r['status'] in ('extended', 'waived') else g['skipped']).append(r)
     out = []
     for g in groups.values():
         if not g['rows'] and not g['skipped']:
@@ -7939,7 +7940,7 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
                            leave_stop=leave_short(max(x['leave_left'] for x in leave_plans), leave_min, leave_max) if leave_plans else '', leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
                            missed=[x for x in missed if in_zone(x['id'])],
                            makeups=[a for a in makeups_of(l['id']) if in_zone(a['course_id'])] if l else [], makeup_mode=MAKEUP_MODE,
-                           owed=owed, pane=pane, info_pages=INFO_PAGES, zone=zone, zone_name=ZONES[zone], other_n=other_n,
+                           owed=owed, stop_min=STOP_MIN_MONTHLY, pane=pane, info_pages=INFO_PAGES, zone=zone, zone_name=ZONES[zone], other_n=other_n,
                            zone_url=lambda **kw: zone_url(student_id, zone, **kw), online=ONLINE,
                            makeup_back=MAKEUP_BACK, page=page,
                            branch=branch, campus_days=campus_timetable(branch), mine_ids={co['id'] for co in mine},

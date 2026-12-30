@@ -1945,6 +1945,21 @@ check(_lid0 and q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='停課紀錄
 check(amy.get('/admin/classes/owed').status_code == 404, '後台補課名單頁已拿掉')
 _hb = zones()
 check('停課紀錄' in _hb and '老師請假' in _hb and '停課一次補一週' in _hb and '到期前確認後更新' in _hb and '已延長期限' not in _hb, '學生「課程」頁顯示停課紀錄、提醒會補課、到期前確認')
+# 即將停課的也要當月出席滿 3 次才列入（2026-12-30 使用者要求「一個月有出席三次的課才在補課範圍」）
+_fut = lambda k: [r for g in classes.stop_records(_lid0) for r in g[k] if r['course']['id'] == c_read and r['day'] == sd.isoformat()]
+with classes.Tx() as c:
+    c.execute("UPDATE attendance SET mode='x-'||mode WHERE learner_id=? AND course_id=? AND substr(day,1,7)=? AND mode<>'缺課'", (_lid0, c_read, sd.isoformat()[:7]))
+    c.execute("UPDATE attendance SET cancelled_at=COALESCE(cancelled_at,'測試') WHERE learner_id=? AND course_id=? AND substr(day,1,7)=? AND mode LIKE 'x-%'", (_lid0, c_read, sd.isoformat()[:7]))
+check(not _fut('rows') and [r['future'] for r in _fut('skipped')] == [True], '即將停課、當月出席未滿 3 次：先不列入')
+check('月目前出席 0 次' in body(amy.get(f'/admin/classes/learner/{_lid0}')), '未列入的寫出目前出席次數')
+with classes.Tx() as c:
+    for _i in (1, 2, 3):
+        c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, deducted, at) VALUES (?,?,?,'測試',0,'')", (_lid0, c_read, sd.replace(day=_i).isoformat()))
+check(_fut('rows') and not _fut('skipped') and not any(r['future'] for g in classes.stop_records(_lid0) for r in g['pending']), '出席滿 3 次後自動列入，停課當天過後才待處理')
+with classes.Tx() as c:
+    c.execute("DELETE FROM attendance WHERE mode='測試'")
+    c.execute("UPDATE attendance SET cancelled_at=NULL WHERE cancelled_at='測試'")
+    c.execute("UPDATE attendance SET mode=substr(mode,3) WHERE mode LIKE 'x-%'")
 # 停課日放到過去，才算「待處理」（未來的停課是「即將停課」）
 _past = sd - timedelta(days=7 * ((sd - T).days // 7 + 1))
 with classes.Tx() as c:
@@ -3770,6 +3785,10 @@ with classes.Tx() as c:
 _oxa = lambda no='1': next(r for g in classes.old_ext_groups(lid, classes.cards_of(lid)) for r in g['judge'] if r['old_id'] == no)['aff']
 check([(x['name'], x['seen']) for x in _oxa()['courses']] == [('已結束的課', True), ('停課乙課', False), ('停課甲課', True)],
       '列出停課當天的課：有出席、只有選課分開；當時還沒選的、別的語言、別天的課不列，已結束的課看舊報到紀錄')
+_oxm = {x['name']: x['month_n'] for x in _oxa()['courses']}
+_same = lambda n: int((_sd + timedelta(days=n)).isoformat()[:7] == _sd.isoformat()[:7])
+check(_oxm == {'已結束的課': _same(7), '停課乙課': 0, '停課甲課': _same(-7)} and '未滿 3 次' in body(amy.get(f'/admin/classes/learner/{lid}'))
+      and '未滿 3 次' in body(amy.get('/admin/classes/stop-records?tab=old')), '舊系統延長紀錄標出這門課當月出席幾次')
 with classes.Tx() as c:
     c.execute('UPDATE courses SET subject_id=? WHERE id IN (?,?,?)', (_oxs2, _c1, _c2, _c3))
     c.execute("DELETE FROM old_logs WHERE old_id='ox-a1'")
