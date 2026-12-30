@@ -8115,7 +8115,7 @@ STOP_NOTICE_DAYS = 14
 def old_stop_rows(lid, cards):
     """學生端「停課紀錄」裡，換系統以前的停課（2026-12-30 使用者要求「之前的紀錄也要列出來」）：old_extends 停課造成的那幾筆，
     依推算受影響的課一門一列（格式同 owed_sessions）；查不到課的只列停課日期。同一天同一門課只列一次。
-    只寫停課與補課，舊系統延了幾天、延長後的日期不能出現在學生端。"""
+    待處理的不寫舊系統延了幾天，延長後的日期不能出現在學生端。"""
     if not q1("SELECT 1 FROM old_extends WHERE learner_id=? AND kind IN ('auto','stop')", (lid,)):
         return []
     out = {}
@@ -8124,6 +8124,9 @@ def old_stop_rows(lid, cards):
     for card, r in sorted(rows, key=lambda x: rank.get(x[1]['status'], 9)):
         a = r['aff']
         cos = [x for x in a['courses'] if x['seen'] or x['month_n']] or a['courses']
+        # 直接修改過方案結束日的，實際延幾天看不出來，不寫天數
+        given = r['days'] if r['ok_days'] is None else r['ok_days']
+        note = '' if r['status'] != 'extended' or r['note'] == '已直接修改方案結束日' else f'延長 {given} 天' + (f"、可上 {r['ok_n']} 堂" if r['ok_n'] else '')
         for x in cos or [None]:
             day = x['day'] if x else (a['days'] or [r['stop_date'] or (r['at'] or '')[:10]])[0]
             d = pdate(day)
@@ -8133,28 +8136,31 @@ def old_stop_rows(lid, cards):
             ok = bool(x and x['month_n'] >= STOP_MIN_MONTHLY)
             out.setdefault((day, x['name'] if x else r['reason'], start), dict(
                 course=dict(id=x['id'] if x else None, name=x['name'] if x else '停課', wd='一二三四五六日'[d.weekday()], start=start, end=end), day=day, kind='停課',
-                reason=r['reason'] or '未填原因', note='', future=False, status='owed' if r['status'] == 'pending' else r['status'], old=True, unknown=not x,
-                when=r['when'], month_n=x['month_n'] if x else 0, counted=ok, give_week=ok and r['status'] == 'pending', give_n=STOP_TIMED_LESSONS if card['by_time'] else 0))
+                reason=r['reason'] or '未填原因', note=note, future=False, status='owed' if r['status'] == 'pending' else r['status'], old=True, unknown=not x,
+                when=r['when'], month_n=x['month_n'] if x else 0, counted=ok))
     return list(out.values())
 
 
 def stop_chip(r):
-    """學生端停課紀錄每一筆的狀態文字。"""
+    """學生端停課紀錄每一筆的狀態文字。工作人員判斷前一律寫「確認中」，不先寫補幾堂、延幾天（2026-12-30：之後判斷不延會變成承諾落空）。"""
     if r['future']:
         return '即將停課'
-    if r['status'] == 'done':
-        return '已補課'
-    if r.get('unknown') and r['status'] == 'owed':
-        return '待櫃台確認'
-    if r['status'] != 'owed' or r['counted']:
-        if r['status'] == 'extended':
-            return '櫃台已處理'
-        if r['status'] == 'waived':
-            return '已記錄'
-        if r['give_week']:
-            return f"將補課 {r['give_n']} 堂・延 {STOP_WEEK_DAYS} 天" if r['give_n'] else f'將補課・延 {STOP_WEEK_DAYS} 天'
-        return '已記錄'
+    if r['status'] in ('done', 'extended', 'waived'):
+        return {'done': '已補課', 'extended': '已確認補課', 'waived': '不延期'}[r['status']]
+    if r.get('unknown') or r['counted'] or r['day'][:7] >= today().isoformat()[:7]:      # 當月還沒過完，出席次數還會增加
+        return '確認中'
     return f"當月出席 {r['month_n']} 次，不列入"
+
+
+def stop_why(r):
+    """狀態下面的說明：已確認的寫實際延長天數與堂數，不延期的寫原因。工作人員填的不延期原因是內部備註，不直接給學生看。"""
+    if r['status'] == 'extended':
+        return r['note'].split('（')[0] or '期限已由櫃台更新'      # 括號裡是工作人員填的原因
+    if r['status'] == 'waived':
+        if not r.get('unknown') and not r['counted']:
+            return f"不延期原因：當月出席 {r['month_n']} 次，未滿 {STOP_MIN_MONTHLY} 次"
+        return '櫃台確認後不另外延長，如有疑問請洽櫃台'
+    return ''
 
 
 def stop_notices(student, l=None):
@@ -8243,16 +8249,11 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
     leaves = [leave_view(x) for x in leaves]
     missed = makeup_options(l['id']) if l else []
     ok_subs = subject_ids_of_learner(l['id']) if l else set()
-    owed = [r for r in owed_sessions(l['id']) if r['status'] != 'waived'] if l else []
-    weeks = {r['key'] for g in stop_records(l['id']) for r in g['pending'] if r['week']} if owed else set()
-    timed = {r['key'] for g in stop_records(l['id']) if g['by_time'] for r in g['pending']} if owed else set()
-    for r in owed:      # 會補一週的停課（和後台建議天數同一套算法）
-        r['give_week'] = f"{r['course']['id']}|{r['day']}" in weeks
-        r['give_n'] = STOP_TIMED_LESSONS if f"{r['course']['id']}|{r['day']}" in timed else 0
+    owed = owed_sessions(l['id']) if l else []
     if l and page == 'courses':
         owed += old_stop_rows(l['id'], cards)
     # 查不到課、或舊系統已結束的課分不出實體或線上，兩區都列
-    owed = [dict(r, chip=stop_chip(r)) for r in owed if r['course']['id'] is None or in_zone(r['course']['id'])]
+    owed = [dict(r, chip=stop_chip(r), why=stop_why(r)) for r in owed if r['course']['id'] is None or in_zone(r['course']['id'])]
     import agreements
     if pane and (not l or (pane == 'leave' and not leave_max) or (pane == 'agreements' and not agreements.student_visible())):
         return redirect(url_for('cls.my_profile', student_id=student_id))      # 沒有開放的項目回到個人資料
