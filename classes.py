@@ -248,6 +248,8 @@ def init_db():
         # 舊系統搬來的方案先不算補課期間（2026-12-26 使用者要求「移過來的資料只先顯示課程起訖日，補課期間先不算」）：
         # makeup_off=1＝畫面只顯示起訖日、不顯示自動算的補課期間；結束日已過的仍可照常報到扣堂（使用者選的，直接停用會有 54 位學員不能上課）。
         # 工作人員單獨填的補課期限照樣顯示。之後要恢復顯示，把這一欄改回 0 就好
+        if 'ok_days' not in {r[1] for r in c.execute('PRAGMA table_info(old_extends)')}:      # 同意延期時只同意其中幾天（空白＝全部）
+            c.execute('ALTER TABLE old_extends ADD COLUMN ok_days INTEGER')
         if 'makeup_off' not in cols:
             c.execute('ALTER TABLE cards ADD COLUMN makeup_off INTEGER DEFAULT 0')
             c.execute('UPDATE cards SET makeup_off=1 WHERE created_by=?', (MOVED_BY,))
@@ -1168,12 +1170,16 @@ def student_cards(lid):
     return out
 
 
+def old_ext_label(r):
+    return f"同意 {r['ok_days']} 天" if r['status'] == 'extended' and r['ok_days'] is not None else OLD_EXT_STATUS[r['status']]
+
+
 def old_ext_groups(lid, cards):
     """學員頁：舊系統的期限調整依方案分組。judge＝停課造成、可以判斷延期的；others＝請假與其他人工調整。"""
     rows = q('SELECT * FROM old_extends WHERE learner_id=? ORDER BY stop_date DESC, at DESC, id DESC', (lid,))
     out = []
     for cd in cards:
-        mine = [dict(r, kind_name=OLD_EXT_KINDS[r['kind']], label=OLD_EXT_STATUS[r['status']]) for r in rows if r['card_id'] == cd['id']]
+        mine = [dict(r, kind_name=OLD_EXT_KINDS[r['kind']], label=old_ext_label(r), cut=old_ext_cut(r['status'], r['days'], r['ok_days'])) for r in rows if r['card_id'] == cd['id']]
         if mine:
             judge = [r for r in mine if r['kind'] in OLD_EXT_JUDGE]
             out.append(dict(card=cd, judge=judge, others=[r for r in mine if r['kind'] not in OLD_EXT_JUDGE],
@@ -1181,13 +1187,29 @@ def old_ext_groups(lid, cards):
     return out
 
 
-def old_ext_set(c, row, status, note=''):
-    """把一筆停課延長標成 pending／extended／waived。標「不延期」才會真的把方案結束日扣回，改回來時加回去。回扣回或加回的天數。"""
-    delta = row['days'] * ((row['status'] == 'waived') - (status == 'waived'))
+def old_ext_cut(status, days, ok_days=None):
+    """這一筆判斷後從方案結束日扣回幾天：不延期＝全部，只同意其中幾天＝其餘的天數，其他＝0。"""
+    return days if status == 'waived' else days - ok_days if status == 'extended' and ok_days is not None else 0
+
+
+def old_ext_pick(row, status, value=None):
+    """工作人員按下的判斷 → (status, ok_days)。超過 1 天的可以只同意其中幾天（2026-12-30 使用者要求「用＋－調整天數」）：
+    調到 0 就是不延期，等於或超過原天數、沒有填就是全部同意（ok_days 空白）。"""
+    if status != 'extended' or row['days'] < 2 or not str(value or '').strip().isdigit():
+        return status, None
+    n = int(value)
+    return ('waived', None) if n == 0 else (status, n if n < row['days'] else None)
+
+
+def old_ext_set(c, row, status, note='', ok_days=None):
+    """把一筆停課延長標成 pending／extended／waived。不延期、或只同意其中幾天（ok_days）時才會真的把方案結束日扣回，改回來時加回去。
+    原天數 days 不改。回扣回或加回的天數。"""
+    delta = old_ext_cut(row['status'], row['days'], row['ok_days']) - old_ext_cut(status, row['days'], ok_days)
     if delta:
         shift_card_end(c, row['card_id'], delta)
     done = status != 'pending'
-    c.execute('UPDATE old_extends SET status=?, note=?, done_by=?, done_at=? WHERE id=?', (status, note, who() if done else '', now_str() if done else None, row['id']))
+    c.execute('UPDATE old_extends SET status=?, ok_days=?, note=?, done_by=?, done_at=? WHERE id=?',
+              (status, ok_days, note, who() if done else '', now_str() if done else None, row['id']))
     return delta
 
 
@@ -1923,8 +1945,8 @@ def split_card(c, card_id, by=None):
                 c.execute('UPDATE suspension_items SET card_id=? WHERE rowid=?', (nid, it['rowid']))
         for it in c.execute('SELECT * FROM extension_items WHERE card_id=?', (card_id,)).fetchall():
             c.execute('INSERT INTO extension_items VALUES (?,?,?,?,?)', (it['ext_id'], nid, it['added'], it['before'], it['after']))
-        c.execute('INSERT INTO old_extends (learner_id, card_id, old_id, kind, stop_date, reason, days, before, after, by, at, status, note, done_by, done_at, imported_at) '
-                  'SELECT learner_id, ?, old_id, kind, stop_date, reason, days, before, after, by, at, status, note, done_by, done_at, imported_at '
+        c.execute('INSERT INTO old_extends (learner_id, card_id, old_id, kind, stop_date, reason, days, before, after, by, at, status, note, done_by, done_at, imported_at, ok_days) '
+                  'SELECT learner_id, ?, old_id, kind, stop_date, reason, days, before, after, by, at, status, note, done_by, done_at, imported_at, ok_days '
                   'FROM old_extends WHERE card_id=?', (nid, card_id))
         new_ids.append(nid)
     c.execute('UPDATE cards SET plan_name=?, pool=?, gift=?, gift_grp=? WHERE id=?',
@@ -4686,7 +4708,7 @@ def stop_records_page():
     page = max(1, request.args.get('page', 1, type=int))
     pages = max(1, -(-len(old) // 50))
     page = min(page, pages)
-    return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, old=old[(page - 1) * 50:page * 50], old_n=len(old), old_people=len({x['lid'] for x in old}),
+    return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, old=old[(page - 1) * 50:page * 50], old_label=old_ext_label, old_n=len(old), old_people=len({x['lid'] for x in old}),
                            page=page, pages=pages, kind=kind, kinds=OLD_EXT_KINDS, ext_status=OLD_EXT_STATUS, br=br, branches=branches(), leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS)
 
 
@@ -5401,17 +5423,21 @@ def learner_page(lid):
                 status = {'oldext_extend': 'extended', 'oldext_waive': 'waived', 'oldext_reset': 'pending'}[act]
                 ids = [int(x) for x in request.form.getlist('ox') if x.isdigit()][:200]
                 picked = [x for x in (c.execute("SELECT * FROM old_extends WHERE id=? AND learner_id=? AND kind IN ('auto','stop')", (i, lid)).fetchone() for i in ids)
-                          if x and x['status'] != status and not (status == 'pending' and x['kind'] == 'stop')]
+                          if x and not (status == 'pending' and x['kind'] == 'stop')]
+                picked = [(x, *old_ext_pick(x, status, request.form.get(f"okd_{x['id']}"))) for x in picked]
+                picked = [(x, st, n) for x, st, n in picked if (st, n) != (x['status'], x['ok_days'])]
                 if not picked:
                     flash('請勾選要處理的延長紀錄', 'warn')
-                for card_id in {x['card_id'] for x in picked}:
-                    rows = [x for x in picked if x['card_id'] == card_id]
+                for card_id in {x['card_id'] for x, _s, _n in picked}:
+                    rows = [p for p in picked if p[0]['card_id'] == card_id]
                     before = c.execute('SELECT plan_name, end_date FROM cards WHERE id=?', (card_id,)).fetchone()
-                    for x in rows:
-                        old_ext_set(c, x, status, reason)
+                    for x, st, n in rows:
+                        old_ext_set(c, x, st, reason, n)
                     after = c.execute('SELECT end_date FROM cards WHERE id=?', (card_id,)).fetchone()['end_date']
                     moved = f"，方案結束日 {before['end_date']} → {after}" if after != before['end_date'] else ''
-                    log(c, lid, '停課延期', f"舊系統停課延長 {len(rows)} 筆（{sum(x['days'] for x in rows)} 天）標為「{OLD_EXT_STATUS[status]}」，方案「{before['plan_name']}」{moved}"
+                    part = [f"{x['stop_date'] or x['at'][:10]} {x['reason']} 原 {x['days']} 天、同意 {n or 0} 天" for x, st, n in rows if n is not None or st != status]
+                    log(c, lid, '停課延期', f"舊系統停課延長 {len(rows)} 筆（{sum(x['days'] for x, _s, _n in rows)} 天）標為「{OLD_EXT_STATUS[status]}」，方案「{before['plan_name']}」{moved}"
+                                          + (f"（調整天數：{'；'.join(part)}）" if part else '')
                                           + (f'（{reason}）' if reason else ''))
                     flash(f'已標為「{OLD_EXT_STATUS[status]}」{moved}', 'ok')
             elif act == 'card_leave':

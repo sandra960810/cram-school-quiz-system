@@ -45,7 +45,7 @@
             <td data-label="方案">{{ x.plan }}</td>
             <td data-label="學生端期限">{{ x.show_end or '不限期' }}{% if not x.live %}<br><span class="cx-chip">已到期或停用</span>{% elif x.due %}<br><span class="cx-chip bad">{% if x.left >= 0 %}還有 {{ x.left }} 天{% else %}已過 {{ -x.left }} 天{% endif %}</span>{% endif %}</td>
             <td data-label="延長後">{{ x.end_date or '不限期' }}</td>
-            <td data-label="延長紀錄">{% for r in x.rows %}<div>{{ r.stop_date or r.at[:10] }} {{ r.reason or '未填原因' }} <span class="cx-muted">{{ '%+d'|format(r.days) }} 天{% if kind in ('auto', 'stop') and st != r.status %}・{{ ext_status[r.status] }}{% endif %}</span></div>{% endfor %}</td>
+            <td data-label="延長紀錄">{% for r in x.rows %}<div>{{ r.stop_date or r.at[:10] }} {{ r.reason or '未填原因' }} <span class="cx-muted">{{ '%+d'|format(r.days) }} 天{% if kind in ('auto', 'stop') and (st != r.status or r.ok_days is not none) %}・{{ old_label(r) }}{% endif %}</span></div>{% endfor %}</td>
             <td class="row-act"><a class="cx-btn sm" href="{{ url_for('cls.learner_page', lid=x.lid) }}#oldext">{{ '判斷延期' if x.pending and kind == 'auto' and not ro else '查看' }}</a></td></tr>{% endfor %}
     </tbody></table>
     {% if pages > 1 %}<div class="cx-filter" style="justify-content:center">{% if page > 1 %}<a class="cx-btn sm" href="{{ url_for('cls.stop_records_page', tab='old', kind=kind, st=st, q=s, branch=br, page=page - 1) }}">‹ 上一頁</a>{% endif %}<span class="cx-muted">第 {{ page }}／{{ pages }} 頁</span>{% if page < pages %}<a class="cx-btn sm" href="{{ url_for('cls.stop_records_page', tab='old', kind=kind, st=st, q=s, branch=br, page=page + 1) }}">下一頁 ›</a>{% endif %}</div>{% endif %}

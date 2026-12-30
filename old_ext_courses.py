@@ -3,6 +3,7 @@
 舊系統只記停課日與假期名稱，沒有記是哪堂課，所以這裡一律是**推算**，只用來顯示，不改任何資料：
 - 選課：搬來的選課沒有原本的選課日期（created_at 是搬移時間），用舊系統的選課異動紀錄還原停課當天有沒有選那門課
 - 出席：停課日前後 WEEKS 週內，同一門課、同一個星期幾有出席過 → seen=True；只有選課、前後都沒有出席 → seen=False
+- 只列方案那個語言的課（英文、日文、韓文），同時有兩張方案的學員才不會兩邊都列
 - 課程已結束、沒有搬進新系統的課，用舊系統報到紀錄的課名與時間（老師查不到就空白）
 查不到就回空清單，不猜。
 """
@@ -11,7 +12,10 @@ import re
 from datetime import date, timedelta
 
 WEEKS = 5      # 停課日前後幾週內的出席算數
-ABSENT = '缺課'
+LANGS = ('英文', '日文', '韓文')
+# 舊系統的連假批次：停課日＝第一天，連續停幾天（makeup.json 的 daysToAdd）。每位學員延長的天數是「其中有課的天數」，所以 3 天連假可能只延 1 天
+SPANS = {('國慶日停課', '2026-10-09'): 3, ('光復節連假', '2026-10-24'): 3, ('中秋節連假', '2026-09-25'): 1, ('中秋節連假', '2026-09-26'): 1,
+         ('中秋節連假', '2026-09-27'): 1, ('颱風天停課', '2026-10-23'): 1}
 _CHECKIN = re.compile(r'^(\d{4}-\d\d-\d\d)「(.+)」（([^（）]*)）報到')
 
 
@@ -20,6 +24,19 @@ def _day(s):
         return date.fromisoformat(str(s or '')[:10])
     except ValueError:
         return None
+
+
+def stop_days(row):
+    """這一筆延長紀錄是哪幾天停課。沒有停課日的看原因裡寫的日期（例如「國慶日停課 10/9」「115/09/25-115/09/28中秋節」），看不出來回空清單。"""
+    d, reason = _day(row['stop_date']), row['reason'] or ''
+    if d:
+        return [d + timedelta(days=i) for i in range(SPANS.get((reason, row['stop_date']), 1))]
+    m = re.match(r'(\d{3})/(\d\d)/(\d\d)-(\d{3})/(\d\d)/(\d\d)', reason)
+    if m:
+        a, b = _day(f'{int(m[1]) + 1911}-{m[2]}-{m[3]}'), _day(f'{int(m[4]) + 1911}-{m[5]}-{m[6]}')
+        return [a + timedelta(days=i) for i in range((b - a).days + 1)] if a and b and 0 <= (b - a).days <= 13 else []
+    return [_day(first) + timedelta(days=i) for (name, first), n in SPANS.items()
+            if f'{name} {int(first[5:7])}/{int(first[8:])}（' in reason for i in range(n)]
 
 
 def _name(s):
@@ -31,8 +48,10 @@ class Finder:
 
     def __init__(self, c, lids):
         lids = sorted({int(x) for x in lids})
-        self.courses = {r['id']: dict(r) for r in c.execute('SELECT c.id, c.name, c.weekday, c.start, c.end, c.start_date, c.end_date, t.name AS teacher '
-                                                            'FROM courses c LEFT JOIN teachers t ON t.id=c.teacher_id')}
+        self.courses = {r['id']: dict(r) for r in c.execute('SELECT c.id, c.name, c.weekday, c.start, c.end, c.start_date, c.end_date, t.name AS teacher, s.grp '
+                                                            'FROM courses c LEFT JOIN teachers t ON t.id=c.teacher_id LEFT JOIN subjects s ON s.id=c.subject_id')}
+        self.grp = {_name(co['name']): co['grp'] for co in self.courses.values()}
+        self.langs = {}
         self.enr, self.att, self.old, self.ev = {}, {}, {}, {}
         for i in range(0, len(lids), 500):
             part = lids[i:i + 500]
@@ -61,20 +80,33 @@ class Finder:
         sd, ed = _day(co['start_date']), _day(co['end_date'])
         return co['weekday'] == day.weekday() and (not sd or sd <= day) and (not ed or ed >= day)
 
-    def on(self, lid, day):
+    def card_langs(self, c, card_id):
+        if card_id not in self.langs:
+            self.langs[card_id] = {r['grp'] for r in c.execute('SELECT s.grp FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id WHERE cs.card_id=?', (card_id,))} & set(LANGS)
+        return self.langs[card_id]
+
+    def on(self, lid, day, langs=()):
         """這位學員這一天受影響的課：[dict(day, id, name, time, teacher, seen)]，依時間排。"""
         near = lambda d: d and abs((d - day).days) <= WEEKS * 7 and d.weekday() == day.weekday()
+        fits = lambda grp: not langs or grp not in LANGS or grp in langs
         out = {}
         now = {r['course_id']: r for r in self.enr.get(lid, []) if not r['removed_at']}
         seen = {cid for cid, d, _m in self.att.get(lid, []) if near(d)}
         names = {n for l, n in self.ev if l == lid}
         for cid, co in self.courses.items():
-            if not self._runs(co, day) or not (cid in now or cid in seen or _name(co['name']) in names):
+            if not self._runs(co, day) or not fits(co['grp']) or not (cid in now or cid in seen or _name(co['name']) in names):
                 continue
             if cid in seen or self._enrolled(lid, co['name'], day, cid in now):
                 out[cid] = dict(day=day.isoformat(), id=cid, name=co['name'], time=f"{co['start']}～{co['end']}", teacher=co['teacher'] or '', seen=cid in seen)
         for d, name, time, _mode in self.old.get(lid, []):
             start = time.partition('-')[0]
-            if near(d) and not any(_name(x['name']) == _name(name) and x['time'][:5] == start for x in out.values()):
+            if near(d) and fits(self.grp.get(_name(name))) and not any(_name(x['name']) == _name(name) and x['time'][:5] == start for x in out.values()):
                 out[(name, start)] = dict(day=day.isoformat(), id=None, name=name, time=time.replace('-', '～'), teacher='', seen=True)
         return sorted(out.values(), key=lambda x: (x['time'], x['name']))
+
+    def row(self, c, r):
+        """一筆延長紀錄受影響的課：dict(days=停課那幾天, courses=[…], hit=其中有課的天數, unsure=推算有課的天數和實際延長的天數不同)。"""
+        langs, days = self.card_langs(c, r['card_id']), stop_days(r)
+        got = [x for d in days for x in self.on(r['learner_id'], d, langs)]
+        hit = len({x['day'] for x in got})
+        return dict(days=[d.isoformat() for d in days], courses=got, hit=hit, unsure=bool(got) and hit != r['days'])
