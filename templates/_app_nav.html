@@ -9,11 +9,11 @@
     {% endfor %}
 </nav>
 <style>
-.app-tabs { display: flex; gap: 6px; background: #fff; border-radius: 999px; box-shadow: var(--edge); padding: 5px; margin: 0 0 16px; width: max-content; max-width: 100%; }
-.app-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: bold; font-size: 15px; }
+.app-tabs { display: flex; gap: 6px; background: var(--primary); border-radius: 999px; padding: 5px; margin: 0 0 18px; width: max-content; max-width: 100%; }
+.app-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; color: #fff; text-decoration: none; font-weight: bold; font-size: 15px; }
 .app-tabs a svg { width: 18px; height: 18px; }
-.app-tabs a:hover { color: var(--ink); background: var(--surface-2); }
-.app-tabs a.on { background: var(--primary); color: #fff; }
+.app-tabs a:hover { background: var(--primary-600); }
+.app-tabs a.on { background: #fff; color: var(--primary); }
 @keyframes app-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 760px) {
     /* 進場動畫只淡入、不位移：body 有 transform 時底部分頁列會跟著跑 */

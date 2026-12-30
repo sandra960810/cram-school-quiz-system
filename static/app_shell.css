@@ -11,12 +11,12 @@ html.as-student body:not(.site) :is(.menu-desc, .theme-desc, .theme-progress, .s
 html.as-student .sa .cx-plan .when, html.as-student .sa .cx-ps :is(b, i, em, span) { font-size: 14px; }
 
 /* 電腦版學習頁的分頁列：每一頁都在上方，不用先退回主頁（作答、滑卡頁不放） */
-.as-dtabs { display: flex; gap: 6px; background: #fff; border-radius: 999px; box-shadow: var(--edge); padding: 5px; margin: 0 auto 18px; width: max-content; max-width: 100%; box-sizing: border-box; }
+.as-dtabs { display: flex; gap: 6px; background: var(--primary); border-radius: 999px; padding: 5px; margin: 0 auto 18px; width: max-content; max-width: 100%; box-sizing: border-box; }
 :is(.sys-brand, .welcome-banner) + .as-dtabs { margin-left: 0; }
-.as-dtabs a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: bold; font-size: 15px; white-space: nowrap; }
+.as-dtabs a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; color: #fff; text-decoration: none; font-weight: bold; font-size: 15px; white-space: nowrap; }
 .as-dtabs a svg { width: 18px; height: 18px; }
-.as-dtabs a:hover { color: var(--ink); background: var(--surface-2); }
-.as-dtabs a.on { background: var(--primary); color: #fff; }
+.as-dtabs a:hover { background: var(--primary-600); }
+.as-dtabs a.on { background: #fff; color: var(--primary); }
 @media (max-width: 760px) { .as-dtabs { display: none; } }
 /* 左上角漢堡選單：從左邊滑出 */
 .as-menu { position: fixed; inset: 0 auto 0 0; width: min(78vw, 300px); max-width: none; height: 100%; max-height: none; margin: 0; box-sizing: border-box; border: 0;
@@ -72,20 +72,20 @@ html.as-student .sa .cx-plan .when, html.as-student .sa .cx-ps :is(b, i, em, spa
     html.as-m.as-has-bar :is(.sys-brand, .nav-back, .as-same) { display: none !important; }
 
     /* ── 3. 學生端：下方固定分頁列 ── */
-    html.as-m .as-tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; justify-content: space-around;
-        padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
-    html.as-m .as-tabs a { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-        padding: 5px 2px; border-radius: 12px; color: var(--muted); text-decoration: none; font-size: 12.5px; font-weight: bold; white-space: nowrap; }
-    html.as-m .as-tabs a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-    html.as-m .as-tabs a svg { width: 22px; height: 22px; padding: 4px 13px; box-sizing: content-box; border-radius: 999px; max-width: none; }
-    html.as-m .as-tabs a.on { color: var(--primary); }
-    html.as-m .as-tabs a.on svg { background: var(--primary); color: #fff; }
+    /* 深色圓角浮動列，目前所在頁是白底（2026-12-30 使用者給參考圖） */
+    html.as-m .as-tabs { display: flex; position: fixed; left: 14px; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 1100; justify-content: space-around; gap: 2px;
+        padding: 5px; background: var(--primary); border-radius: 999px; }
+    html.as-m .as-tabs a { flex: 1 1 auto; min-width: 0; height: 50px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        padding: 0 5px; border-radius: 999px; color: #fff; text-decoration: none; font-size: 12px; white-space: nowrap; }
+    html.as-m .as-tabs a span { max-width: 100%; }
+    html.as-m .as-tabs a svg { width: 22px; height: 22px; }
+    html.as-m .as-tabs a.on { background: #fff; color: var(--primary); font-weight: bold; }
     html.as-m .as-tabs a:active { opacity: .6; }
-    html.as-m .as-bottom-space { display: block; height: calc(82px + env(safe-area-inset-bottom)); }
+    html.as-m .as-bottom-space { display: block; height: calc(92px + env(safe-area-inset-bottom)); }
     /* 原本排課選課的分頁列（_app_nav.html）由這一條取代，不重複 */
     html.as-m.as-has-tabs .app-tabs { display: none !important; }
     html.as-m.as-has-tabs body { padding-bottom: 0 !important; }
-    html.as-m.as-has-tabs .cx-sticky { bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
+    html.as-m.as-has-tabs .cx-sticky { bottom: calc(82px + env(safe-area-inset-bottom)) !important; }
     /* 排課選課的學生頁自己有 APP 標題列（.sa-bar）：固定在最上面 */
     html.as-m .sa-bar { position: sticky !important; top: 0; }
 }
