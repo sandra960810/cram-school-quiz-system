@@ -265,6 +265,8 @@ def inject(resp):
     head = (early + f'<link rel="stylesheet" href="{url_for("static", filename="app_shell.css")}" data-app-shell>'
             f'<script>window.APP_SHELL={json.dumps(cfg)};</script>'
             f'<script src="{url_for("static", filename="app_shell.js")}" defer></script>')
+    if kind == 'student' and not cfg.get('focus'):   # 學生端的動態；作答中的測驗頁不放，避免分心
+        head += f'<link rel="stylesheet" href="{url_for("static", filename="motion.css")}">'
     if kind == 'student' and st is not None:   # 第一次操作的使用引導（guide.py）；出錯不能影響頁面
         try:
             head += guide.head_html(st, html, lambda f: url_for('static', filename=f))

@@ -124,7 +124,7 @@
     {% if nx %}
     <div class="sa-next">
         <div class="hero-in"><small>下一堂課</small>
-        <b class="w"><span>{{ '今天' if nx.day == today else '%d/%d 週%s' % (nx.day.month, nx.day.day, nx.wd) }}</span> <span>{{ nx.start }}–{{ nx.end }}</span></b>
+        <b class="w{{ ' now' if nx.day == today }}"><span>{{ '今天' if nx.day == today else '%d/%d 週%s' % (nx.day.month, nx.day.day, nx.wd) }}</span> <span>{{ nx.start }}–{{ nx.end }}</span></b>
         <a class="co" href="{{ url_for('cls.my_course', student_id=student.id, course_id=nx.id, day=nx.day.isoformat()) }}">{{ nx.name }}</a>
         <span class="wh">{{ [nx.teacher, nx.mode, nx.rooms.get(nx.mode)]|select|join('・') }}</span>
         {% set can_mk = ahead|selectattr('id', 'equalto', nx.id)|selectattr('day', 'equalto', nx.day)|list %}
@@ -146,7 +146,7 @@
             {% if days[0] > today or days[6] < today %}<a class="cx-link" href="{{ zone_url() }}#week">本週</a>{% else %}<span>{{ days[0].month }}/{{ days[0].day }}–{{ days[6].month }}/{{ days[6].day }}</span>{% endif %}
             <a class="cx-round" href="{{ zone_url(week=(days[0] + timedelta(days=7)).isoformat()) }}#week" aria-label="下一週">›</a></span></div>
         <div class="wk-days" role="group" aria-label="日期">{% for d in days %}
-            <button type="button" data-d="{{ loop.index0 }}" data-t="{{ d.month }}/{{ d.day }} 週{{ '一二三四五六日'[loop.index0] }}" class="{{ 'today' if d == today }}{{ ' has' if loop.index0 in has }}" aria-pressed="false"{% if loop.index0 in has %} aria-label="{{ d.month }}/{{ d.day }} 週{{ '一二三四五六日'[loop.index0] }}，有課"{% endif %}><small>{{ '一二三四五六日'[loop.index0] }}</small><b>{{ d.day }}</b></button>{% endfor %}</div>
+            <button type="button" data-d="{{ loop.index0 }}" data-t="{{ d.month }}/{{ d.day }} 週{{ '一二三四五六日'[loop.index0] }}" class="{{ 'today' if d == today }}{{ ' has' if loop.index0 in has }}" aria-pressed="false"{% if d == today %} aria-current="date"{% endif %}{% if loop.index0 in has %} aria-label="{{ d.month }}/{{ d.day }} 週{{ '一二三四五六日'[loop.index0] }}，有課"{% endif %}><small>{{ '一二三四五六日'[loop.index0] }}</small><b>{{ d.day }}</b></button>{% endfor %}</div>
     </section>
     {# 線上教室（2026-12-15 使用者要求「學生選該課程後需要自動給該課程的線上連結或 Zoom 會議代碼」）：選了線上上課的課程，儲存選課後自動列出上課連結與會議號碼 #}
     {% set ons = namespace(ids=[], rows=[]) %}
@@ -247,7 +247,7 @@
             {% set k = loop.index0 % 6 %}{% set rest = loop.length % 3 %}{% set tail = loop.index0 >= loop.length - rest %}
             <article class="wk-c t{{ loop.index0 % 5 + 1 }}{{ ' wide' if tail and rest == 1 else ' tall' if not tail and k in (0, 4) }}" data-d="{{ co.weekday }}">
                 {% set st %}{% if co.suspended %}停課{% elif co.cloud %}已改雲端補課{% elif co.done %}已上課{% elif co.begin %}{{ co.begin.month }}/{{ co.begin.day }} 起上課{% elif co.day == today %}今天{% elif co.day < today %}未到課{% endif %}{% endset %}
-                {% if st %}<span class="st{{ ' bad' if co.suspended }}">{{ st }}</span>{% endif %}
+                {% if st %}<span class="st{{ ' bad' if co.suspended else ' now' if st|trim == '今天' }}">{{ st }}</span>{% endif %}
                 <a class="nm" href="{{ url_for('cls.my_course', student_id=student.id, course_id=co.id, day=co.day.isoformat()) }}">{{ co.name }}</a>
                 <b class="tm">{{ co.start }}–{{ co.end }}</b><span>{{ co.day.month }}/{{ co.day.day }} 週{{ co.wd }}</span>
                 <span>{{ [co.mode, co.rooms.get(co.mode)]|select|join(' ') }}</span>
