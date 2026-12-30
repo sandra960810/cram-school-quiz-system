@@ -70,15 +70,15 @@
     {% include '_brand.html' %}
     {# 歡迎區塊放最上面、在分頁列之前（2026-12-23 使用者要求「感覺要放最上面」） #}
     <div class="welcome-banner">
-        <h1>歡迎回來，{{ student.display_name }}</h1>
-        <p>請選擇科目開始練習</p>
+        {% if request.endpoint == 'dashboard' %}<h1>歡迎回來，{{ student.display_name }}</h1>
+        <p>請選擇科目開始練習</p>{% else %}<h1>AI學習系統</h1>{% endif %}
         {% if request.args.get('locked') %}<p class="locked-msg">{{ icon('lock') }} {{ request.args.get('locked') }}的此項功能尚未開通，請洽櫃台。</p>{% endif %}
     </div>
     <!--desk-tabs-->
     {% include '_app_nav.html' %}
     {# 「我的課程」卡片 2026-12-23 使用者要求拿掉：上方（手機在下方）分頁列已有「課程」，不要加回來 #}
     {# 綁定 LINE：只有還沒綁定的學生看得到，綁定後自動消失（2026-12-28 使用者要求）；工作人員預覽時只顯示、不能按 #}
-    {% if line_needs_bind is defined and line_needs_bind(student) %}
+    {% if request.endpoint == 'dashboard' and line_needs_bind is defined and line_needs_bind(student) %}
     {% set lme = login_student() %}{% set lmine = lme and lme.id == student.id %}
     <{{ 'a' if lmine else 'div' }} class="report-box rb-row line-row"{% if lmine %} href="{{ url_for('line.connect') }}" data-sound="tap"{% endif %}>
         <span class="exam-icon">{{ icon('speech') }}</span><span class="rb-t"><b>綁定 LINE</b><small>尚未綁定，綁定後可在 LINE 接收補習班通知</small></span><span class="go-chev">{{ icon('chevron') }}</span></{{ 'a' if lmine else 'div' }}>

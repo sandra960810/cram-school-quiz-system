@@ -8,7 +8,6 @@
     <a href="{{ url }}" class="{{ 'on' if tab == key }}" {{ 'aria-current=page' if tab == key }}>{{ icon(ic) }}<span>{{ label }}</span></a>
     {% endfor %}
 </nav>
-{% if not notice_after_bar %}{% include '_stop_notice.html' %}{% endif %}
 <style>
 .app-tabs { display: flex; gap: 6px; background: #fff; border-radius: 999px; box-shadow: var(--edge); padding: 5px; margin: 0 0 16px; width: max-content; max-width: 100%; }
 .app-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: bold; font-size: 15px; }

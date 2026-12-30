@@ -14,9 +14,8 @@
 <body>
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
-    {% set notice_after_bar = true %}{% include '_app_nav.html' %}
+    {% include '_app_nav.html' %}
     {{ sa.appbar('錄影課', student.display_name) }}
-    {% include '_stop_notice.html' %}
     {% if l and eligible %}<div class="sa-stats">
         <div><b>{{ total }}</b><span>可觀看單元</span></div>
         <div><b>{{ watched|length }}</b><span>已觀看</span></div>

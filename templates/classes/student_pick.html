@@ -14,9 +14,8 @@
 <body>
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
-    {% set notice_after_bar = true %}{% include '_app_nav.html' %}
+    {% include '_app_nav.html' %}
     {{ sa.appbar('選課', back=url_for('cls.my_online' if zone == 'online' else 'cls.my_onsite', student_id=student.id), sub=student.display_name ~ ('・' ~ l.branch if l.branch else '')) }}
-    {% include '_stop_notice.html' %}
 
     {# 整理清楚版（2026-12-23 使用者選定）：搜尋＋「篩選」一顆按鈕（科目、上課方式、只看已選、清單／週曆收在裡面），清單一次看一天；
        搜尋或只看已選時列出所有星期。每門課只有一個「上課方式」選單，點整列也能選或取消 #}
@@ -78,7 +77,6 @@
     </div>
     {% if not ns.any %}<div class="cx-empty">目前沒有開放選課的課程，請洽櫃台。</div>{% endif %}
     <div class="cx-empty" id="none" hidden>沒有符合條件的課程，請調整搜尋或篩選。</div>
-    {{ sa.wallet(cards) }}
     <div class="cx-sticky sp-save"><span class="info">已選 <b id="cnt">0</b> 門課<small id="wk"></small></span><button class="cx-btn go">{{ icon('check-circle') }} 儲存選課</button></div>
     </form>
 </div>

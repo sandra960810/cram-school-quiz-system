@@ -1,12 +1,14 @@
-{# 停課公告（獨立出來：排課選課學生頁放在 APP 標題列下面，2026-12-21 使用者反映放在標題列上面「位置怪怪的」）。原本說明：（2026-12-16 使用者要求「停課公告要放在學生端明顯的地方」）：接下來兩週的全校停課與自己選的課停課，放在每一頁最上方。
-   2026-12-23 使用者反映整塊紅底紅框「好突兀設計不太好」：改成和其他卡片同款的白卡，收合時只寫日期與課名，點開才看時間、原因與說明；不要改回紅底大框 #}
+{# 停課公告：只放在主頁（實課）與線上課頁，接在「下一堂課」下面（2026-12-30 使用者要求「停課公告幫我放在不會突兀又合理的地方」，
+   取代原本每一頁最上方的大卡片，不要放回去）。平常只有一行，點開看全部；今天、明天停課的每一則都直接寫出來，避免學生白跑一趟；沒有停課就不顯示。
+   資料是 classes.stop_notices（接下來兩週的全校停課與自己選的課停課） #}
 {% set stops = cls_stop_notices(student) %}
 {% if stops %}
-{% macro sn_day(n) %}{{ n.first.month }}/{{ n.first.day }}（{{ '一二三四五六日'[n.first.weekday()] }}）{% if n.last != n.first %}～{{ n.last.month }}/{{ n.last.day }}（{{ '一二三四五六日'[n.last.weekday()] }}）{% endif %}{% endmacro %}
-<details class="stop-notice" role="region" aria-label="停課公告">
-    <summary><span class="sn-ic">{{ icon('calendar') }}</span>
-        <span class="sn-t"><b>停課公告</b>{% for n in stops[:2] %}<span>{{ sn_day(n) }}{{ n.title }}{{ ' 停課' if n.course_id else '，全校停課' }}</span>{% endfor %}{% if stops|length > 2 %}<span>還有 {{ stops|length - 2 }} 則，點開查看</span>{% endif %}</span>
-        <span class="sn-go">{{ icon('chevron') }}</span></summary>
+{% macro sn_day(n) %}{{ n.near ~ ' ' if n.near }}{{ n.first.month }}/{{ n.first.day }}（{{ '一二三四五六日'[n.first.weekday()] }}）{% if n.last != n.first %}～{{ n.last.month }}/{{ n.last.day }}（{{ '一二三四五六日'[n.last.weekday()] }}）{% endif %}{% endmacro %}
+{% set near = stops|selectattr('near')|list %}
+{% set shown = near or stops[:1] %}
+<details class="stop-notice" aria-label="停課公告">
+    <summary><b>停課</b><span class="sn-t">{% for n in shown %}<span>{{ sn_day(n) }}{{ n.title }}</span>{% endfor %}</span>
+        <span class="sn-go">{% if stops|length > shown|length %}還有 {{ stops|length - shown|length }} 則{% endif %}{{ icon('chevron') }}</span></summary>
     <ul>{% for n in stops %}
         <li><b>{{ sn_day(n) }}{% if n.course_id %}<a href="{{ url_for('cls.my_course', student_id=student.id, course_id=n.course_id, day=n.first.isoformat()) }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}</b>
             <small>{{ n.text }}</small></li>{% endfor %}
@@ -14,21 +16,3 @@
     <p>停課不扣堂，補課期限由櫃台在方案到期前確認後更新。</p>
 </details>
 {% endif %}
-<style>
-.stop-notice { background: #fff; border-radius: 16px; box-shadow: var(--edge); margin: 0 0 14px; color: var(--ink); }
-.stop-notice summary { display: flex; align-items: center; gap: 14px; padding: 12px 16px; cursor: pointer; list-style: none; }
-.stop-notice summary::-webkit-details-marker { display: none; }
-.stop-notice .sn-ic { flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--bad-50); color: var(--bad-ink); display: grid; place-items: center; }
-.stop-notice .sn-ic svg { width: 21px; height: 21px; }
-.stop-notice .sn-t { flex: 1; min-width: 0; font-size: 15px; line-height: 1.55; }
-.stop-notice .sn-t > * { display: block; }
-.stop-notice .sn-t > b { font-size: 14px; color: var(--bad-ink); }
-.stop-notice .sn-go { flex: none; display: inline-flex; font-size: 20px; transition: transform .15s; }
-.stop-notice[open] .sn-go { transform: rotate(90deg); }
-.stop-notice[open] .sn-t > span { display: none; }
-.stop-notice ul { list-style: none; margin: 0 16px; padding: 0; }
-.stop-notice li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 16px; }
-.stop-notice li small { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
-.stop-notice a { color: inherit; }
-.stop-notice p { margin: 0 16px; padding: 10px 0 14px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.6; color: var(--muted); }
-</style>

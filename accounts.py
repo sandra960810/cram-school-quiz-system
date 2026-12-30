@@ -361,7 +361,7 @@ def guard():
         allowed = exams.features_for(student, exam)
         wanted = feature if isinstance(feature, tuple) else (feature,)
         if not any(f in allowed for f in wanted):
-            return _deny('此功能尚未開通', api, url_for('dashboard', student_id=student.id, locked=exam["name"]))
+            return _deny('此功能尚未開通', api, url_for('ai_home', student_id=student.id, locked=exam["name"]))
     return None
 
 
