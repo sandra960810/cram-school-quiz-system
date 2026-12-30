@@ -3801,6 +3801,27 @@ _oxm = {x['name']: x['month_n'] for x in _oxa()['courses']}
 _same = lambda n: int((_sd + timedelta(days=n)).isoformat()[:7] == _sd.isoformat()[:7])
 check(_oxm == {'已結束的課': _same(7), '停課乙課': 0, '停課甲課': _same(-7)} and '未滿 3 次' in body(amy.get(f'/admin/classes/learner/{lid}'))
       and '未滿 3 次' in body(amy.get('/admin/classes/stop-records?tab=old')), '舊系統延長紀錄標出這門課當月出席幾次')
+# 當月出席未滿 3 次、查不到課的預設不勾；沒勾的維持待處理
+def _oxck(no='1'):
+    tag = re.search(rf'<input type="checkbox" name="ox" value="{_oxid(no)}"[^>]*>', body(amy.get(f'/admin/classes/learner/{lid}')))[0]
+    return tag.rstrip('> ').endswith('checked')
+_h = body(amy.get(f'/admin/classes/learner/{lid}'))
+check(not _oxck() and not _oxck('2') and '受影響的課當月出席都未滿 3 次' in _h and '查不到當天的課，無法判斷' in _h, '未滿 3 次、查不到課的預設不勾選並寫明原因')
+_m1 = _sd.replace(day=1)
+with classes.Tx() as c:
+    for n in range(3):
+        c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, deducted, at) VALUES (?,?,?,'缺課',0,'ox3')", (lid, _c2, (_m1 + timedelta(days=n)).isoformat()))
+check(not _oxck(), '缺課不算出席，仍不勾選')
+with classes.Tx() as c:
+    c.execute("UPDATE attendance SET mode='線上' WHERE at='ox3'")
+check(_oxck() and not _oxck('2'), '任一門當月滿 3 次的預先勾選')
+_oxpost(amy, 'oldext_extend', '1')
+check(_oxrow('1')['status'] == 'extended' and _oxrow('2')['status'] == 'pending' and _oxc()['end_date'] == _oxd(60), '沒勾選的維持待處理，不扣回天數')
+_oxpost(amy, 'oldext_extend')
+check(_oxrow('2')['status'] == 'pending' and _oxc()['end_date'] == _oxd(60), '全部沒勾選時按同意延期：不變動')
+_oxpost(amy, 'oldext_reset', '1')
+with classes.Tx() as c:
+    c.execute("DELETE FROM attendance WHERE at='ox3'")
 with classes.Tx() as c:
     c.execute('UPDATE courses SET subject_id=? WHERE id IN (?,?,?)', (_oxs2, _c1, _c2, _c3))
     c.execute("DELETE FROM old_logs WHERE old_id='ox-a1'")

@@ -1199,6 +1199,16 @@ def old_ext_label(r):
     return f"同意 {r['ok_days']} 天" if r['status'] == 'extended' and r['ok_days'] is not None else OLD_EXT_STATUS[r['status']]
 
 
+def old_ext_skip(aff):
+    """學員頁這一筆不預先勾選的原因，空字串＝預先勾選：受影響的課至少一門當月出席滿 STOP_MIN_MONTHLY 次才勾，
+    查不到課、只有其他語言的課（無法判斷）也不勾。只決定預設，工作人員仍可自己勾；沒勾的按下按鈕也維持原狀。"""
+    if not aff['days']:
+        return '紀錄沒有停課日期，無法判斷'
+    if not aff['courses']:
+        return '當天沒有這張方案語言的課' if aff['other'] else '查不到當天的課，無法判斷'
+    return '' if any(x['month_n'] >= STOP_MIN_MONTHLY for x in aff['courses']) else f'受影響的課當月出席都未滿 {STOP_MIN_MONTHLY} 次'
+
+
 def old_ext_affected(rows):
     """停課造成的延長（auto、stop）各加上 aff：推算那幾天受影響的是哪些課（2026-12-30 使用者要求「這種的要顯示哪堂課」）。只供顯示。"""
     rows = [dict(r) for r in rows]
@@ -1210,6 +1220,7 @@ def old_ext_affected(rows):
             f = old_ext_courses.Finder(c, [r['learner_id'] for r in judge])
             for r in judge:
                 r['aff'] = f.row(c, r)
+                r['skip'] = old_ext_skip(r['aff'])
         finally:
             c.close()
     return rows
