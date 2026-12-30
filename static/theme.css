@@ -477,3 +477,9 @@ body:not(.site) summary::-webkit-details-marker { color: var(--accent-ink); }
 .sr-row { display: flex; gap: 10px; align-items: stretch; margin: 0; }
 .sr-row > input { flex: 1; min-width: 0; margin: 0 !important; }
 .sr-go { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--cta); color: var(--cta-ink); font: inherit; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+/* 清單裡可以點進學員資料的姓名：藍字加底線，一看就知道能點 */
+a.to-l { color: var(--accent-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+a.to-l span { font-weight: normal; font-size: .93em; }
+@media (hover: hover) { a.to-l:hover { text-decoration-thickness: 2px; } }
+@media (max-width: 640px) { a.to-l { display: inline-block; padding: 9px 0; } }

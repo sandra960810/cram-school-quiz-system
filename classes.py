@@ -4846,7 +4846,7 @@ def attendance_query():
     cid = request.args.get('course', type=int)
     kind = request.args.get('kind', '')
     s_q = request.args.get('q', '').strip()
-    sql = ('SELECT a.*, l.name, l.student_no, c.name AS course_name, c.weekday, c.start, s.name AS subject FROM attendance a '
+    sql = ('SELECT a.*, l.name, l.student_no, l.branch, c.name AS course_name, c.weekday, c.start, s.name AS subject FROM attendance a '
            'JOIN learners l ON l.id=a.learner_id LEFT JOIN courses c ON c.id=a.course_id LEFT JOIN subjects s ON s.id=a.subject_id '
            "WHERE a.cancelled_at IS NULL AND l.status<>'demo' AND a.day BETWEEN ? AND ?")
     args = [d1.isoformat(), d2.isoformat()]
@@ -4861,7 +4861,7 @@ def attendance_query():
         sql += ' AND (l.name LIKE ? OR l.student_no LIKE ? OR c.name LIKE ?)'
         args += [f'%{s_q}%'] * 3
     rows = mark_free(q(sql + ' ORDER BY a.day DESC, c.start, c.name, l.name LIMIT 2000', args))
-    return render_template('classes/attendance.html', rows=rows, d1=d1, d2=d2, cid=cid, kind=kind, s_q=s_q,
+    return render_template('classes/attendance.html', rows=rows, learner_ok=learner_ok, d1=d1, d2=d2, cid=cid, kind=kind, s_q=s_q,
                            courses=all_courses(include_off=True), wds=WEEKDAYS)
 
 
@@ -5014,10 +5014,10 @@ def stop_records_page():
     pages = max(1, -(-len(old) // 50))
     page = min(page, pages)
     old, old_n, old_people = old[(page - 1) * 50:page * 50], len(old), len({x['lid'] for x in old})
-    aff = {r['id']: r for r in old_ext_affected(r for x in old for r in x['rows'])}      # 只算這一頁的
-    for x in old:
-        x['rows'] = [aff[r['id']] for r in x['rows']]
-    return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, old=old, old_label=old_ext_label, old_n=old_n, old_people=old_people,
+    for x in old:      # 清單只寫幾筆、共幾天；狀態混在一起或只同意部分天數時才註明
+        labels = [old_ext_label(r) for r in x['rows']] if kind in OLD_EXT_JUDGE else []
+        x['marks'] = '、'.join(f'{k} {labels.count(k)} 筆' for k in dict.fromkeys(labels)) if set(labels) - {OLD_EXT_STATUS.get(st)} else ''
+    return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, old=old, old_n=old_n, old_people=old_people,
                            page=page, pages=pages, kind=kind, kinds=OLD_EXT_KINDS, ext_status=OLD_EXT_STATUS, br=br, branches=branches(), leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS)
 
 
@@ -6227,7 +6227,7 @@ def breaks():
                         flash(f'已建立：{len(plan)} 張方案受影響，已記錄在各學員的停課影響紀錄（方案期限不變）', 'ok')
                         return redirect(url_for('cls.breaks'))
                 preview = dict(name=name, first=first, days=days, rows=plan,
-                               names={r['id']: r['name'] for r in q('SELECT id, name FROM learners')})
+                               who={r['id']: r for r in q('SELECT id, name, student_no, branch FROM learners')})
         elif act == 'revoke':
             eid = request.form.get('id', type=int)
             with Tx() as c:
@@ -6247,7 +6247,7 @@ def breaks():
         d = dict(e)
         d['n'] = q1('SELECT COUNT(*) n FROM extension_items WHERE ext_id=?', (e['id'],))['n']     # 舊的自動延長才有
         exts.append(d)
-    return render_template('classes/breaks.html', exts=exts, preview=preview, today=today())
+    return render_template('classes/breaks.html', learner_ok=learner_ok, exts=exts, preview=preview, today=today())
 
 
 @bp.route('/admin/classes/leaves', methods=['GET', 'POST'])

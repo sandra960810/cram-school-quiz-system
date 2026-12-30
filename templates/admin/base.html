@@ -287,6 +287,7 @@
 <script>document.addEventListener('keydown',function(e){if(e.key==='Escape')document.body.classList.remove('side-open');});</script>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
 <script src="{{ url_for('static', filename='row_menu.js') }}"></script>
+<script src="{{ url_for('static', filename='learner_back.js') }}"></script>
 {% block scripts %}{% endblock %}
 {# 手機分頁放不下時左右滑：打開頁面先捲到目前選中的那一個 #}
 <script>document.querySelectorAll('.cx-tabs .on').forEach(function(a){var b=a.parentNode;b.scrollLeft=a.offsetLeft-b.offsetLeft-(b.clientWidth-a.offsetWidth)/2;});</script>

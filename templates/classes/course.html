@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% from 'classes/_who.html' import who_link with context %}
 {% import 'classes/_m.html' as m with context %}
 {% block title %}{{ co.name }}｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
@@ -54,7 +55,7 @@
                 <table class="cx-table cards" style="margin-top:10px">
                     <thead><tr><th>學員</th><th>上課方式</th><th>加入方式</th><th></th></tr></thead>
                     <tbody>{% for r in members %}
-                    <tr><td><a class="nm" href="{{ url_for('cls.learner_page', lid=r.id) }}">{{ r.name }}</a> <span class="cx-muted">{{ r.student_no or '' }}</span></td>
+                    <tr><td>{{ who_link(r.id, r.name, r.student_no) }}</td>
                         <td data-label="上課方式">{{ r.mode }}</td>
                         <td data-label="加入">{{ {'staff': '櫃台', 'student': '學生自選', 'import': '匯入'}.get(r.source, r.source) }}・{{ (r.since or '')[:10] }}</td>
                         <td style="text-align:right">{% if not ro %}
