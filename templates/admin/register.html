@@ -1,5 +1,6 @@
 {% extends 'admin/base.html' %}
 {% block title %}申請工作人員／教師帳號{% endblock %}
+{% block wrapclass %}auth{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('users') }} 申請工作人員／教師帳號</h1>
 <p>送出後由管理者審核開通。學生請改至 <a href="{{ url_for('accounts.register_page') }}">學生註冊</a>。</p></div>
@@ -11,7 +12,7 @@
 .rolepick b { font-size: 15px; }
 .rolepick span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 </style>
-<div class="panel" style="max-width:460px">
+<div class="panel">
 {% if done %}
     <div class="flash ok">已送出{{ apply_roles[vals.apply_role] }}帳號申請：帳號「{{ vals.username }}」。<br>管理者審核開通後，請以此組帳號密碼登入。</div>
     <a class="btn ghost" href="{{ url_for('admin.login') }}">返回登入頁</a>
@@ -38,7 +39,8 @@
         <input type="password" name="password" autocomplete="new-password" required>
         <label class="f">再次輸入密碼</label>
         <input type="password" name="password2" autocomplete="new-password" required>
-        <p></p><button class="btn">送出申請</button>
+        {% include '_bot_check.html' %}
+        <button class="btn">送出申請</button>
     </form>
     <p class="muted" style="margin-top:14px">已有帳號：<a href="{{ url_for('admin.login') }}">返回登入頁</a></p>
 {% endif %}

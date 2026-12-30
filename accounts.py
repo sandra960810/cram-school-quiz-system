@@ -30,6 +30,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import admin
+import bot_check
 from admin import bp as admin_bp, login_required as staff_required
 
 bp = Blueprint('accounts', __name__)
@@ -476,7 +477,10 @@ def login():
         ip_count, ip_until = _fails.get(ip_key, [0, 0])
         until = max(until, ip_until)
         st = None
-        if until > time.time():
+        bot = bot_check.problem()
+        if bot:
+            error = bot      # 沒完成防機器人驗證：不比對密碼、也不算輸錯
+        elif until > time.time():
             error = f'輸入錯誤次數過多，請 {int((until - time.time()) // 60) + 1} 分鐘後再試'
         elif email and '@' not in email:
             # 2026-12 起只能用電子郵件登入；打學號的給明確提示，不算輸錯
@@ -600,6 +604,8 @@ def forgot():
         cfg = lead_mail.load_config()
         if request.form.get('website'):          # 隱藏欄位：機器人才會填
             sent = True
+        elif bot_check.problem():
+            error = bot_check.MESSAGE
         elif not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
             error = '請填寫註冊時使用的電子郵件'
         elif not cfg:
@@ -717,6 +723,9 @@ def register_page():
             # 隱藏欄位有填、或打開頁面不到幾秒就送出：機器人。假裝送出成功，不存資料、不給線索
             return render_template('account_register_done.html')
         values, errors = _validate(request.form)
+        bot = bot_check.problem()
+        if bot:
+            errors.append(bot)
         if not errors and spam_reasons(values['name'], values['student_no'], values['email']):
             errors.append('資料疑似有誤：姓名請填寫真實姓名、學號請依本班提供的學號填寫，電子郵件請填寫常用信箱。'
                           '若資料無誤，請洽櫃台協助建立帳號。')

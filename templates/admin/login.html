@@ -1,8 +1,9 @@
 {% extends 'admin/base.html' %}
 {% block title %}工作人員登入{% endblock %}
+{% block wrapclass %}auth{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('lock') }} 工作人員登入</h1></div>
-<div class="panel" style="max-width:420px">
+<div class="panel">
     {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
     <form method="post">
         <label class="f">帳號</label>
@@ -10,6 +11,7 @@
         <label class="f">密碼</label>
         <input type="password" name="password" autocomplete="current-password" required {% if username %}autofocus{% endif %}>
         <p class="muted">忘記密碼請洽管理者重設。</p>
+        {% include '_bot_check.html' %}
         <button class="btn">登入</button>
     </form>
     <p class="muted" style="margin-top:14px">尚無帳號：<a href="{{ url_for('admin.register_staff') }}">申請工作人員／教師帳號</a></p>

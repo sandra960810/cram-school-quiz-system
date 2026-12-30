@@ -17,6 +17,7 @@
         <label class="f" for="f-password">密碼</label>
         <input type="password" id="f-password" name="password" autocomplete="current-password" required>
         <p class="tip" style="text-align:right"><a href="{{ url_for('accounts.forgot') }}" style="color:var(--primary)">忘記密碼？</a></p>
+        {% include '_bot_check.html' %}
         <button class="btn">登入</button>
     </form>
     {% if line_login_on() %}<a class="btn" style="background:var(--line-green);border-color:var(--line-green);color:#fff" href="{{ url_for('line.login') }}">使用 LINE 登入</a>{% endif %}

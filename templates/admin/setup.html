@@ -1,9 +1,10 @@
 {% extends 'admin/base.html' %}
 {% block title %}建立管理者帳號{% endblock %}
+{% block wrapclass %}auth{% endblock %}
 {% block body %}
 <div class="hero"><h1>{{ icon('lock') }} 建立管理者帳號</h1>
 <p>管理者可審核開通學生，並可為其他工作人員新增帳號、停用帳號及重設密碼。</p></div>
-<div class="panel" style="max-width:460px">
+<div class="panel">
 {% if not local %}
     <div class="flash warn">基於安全考量，管理者帳號僅能於櫃台電腦建立。<br>請於櫃台電腦開啟 <b>http://127.0.0.1:5000/admin</b> 設定。</div>
 {% else %}

@@ -12,6 +12,13 @@
         body { font-family: var(--font); background: var(--bg); margin: 0; padding: 24px 16px 80px; color: var(--ink); }
         .wrap { max-width: 980px; margin: 0 auto; }
         .wrap.wide { max-width: 1280px; }
+        /* 登入、申請帳號、建立管理者、修改密碼：只有一張卡片的頁面左右置中，沒有側邊選單的上下也置中（2026-12-30 使用者要求「這種都要置中」） */
+        .wrap.auth, .main .wrap.auth { max-width: 460px; margin: 0 auto; }
+        body:not(.has-side):has(.wrap.auth) { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 24px 16px; }
+        .auth .hero { text-align: center; }
+        .auth .hero h1 { justify-content: center; }
+        .auth .panel form > .btn { width: 100%; justify-content: center; margin-top: 16px; padding: 13px 18px; font-size: 16px; }
+        .auth .panel > .muted { text-align: center; }
         /* 側邊選單（2026-12-15 使用者要求「後台版面都改成側邊選單跟現有系統一樣」）：電腦版左側固定選單，
            手機版上方一條（選單鈕＋目前頁面），點選單鈕從左邊滑出同一份選單 */
         body.has-side { padding: 0; }

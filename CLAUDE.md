@@ -452,6 +452,9 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
   剩 `accounts.EXPIRY_SOON_DAYS`（14）天內才變提醒色並加「尚餘 N 天」（考試選單那行再加「如需延長請洽櫃台」）。不要再做成整塊卡片。
   資料由 `accounts.usage_terms()` 算（台灣日期）；示範帳號不顯示、已結束的照舊用一行字說明（`course_notes`）。檢查 `python tools/check_usage_term.py`
 - **補習班建立、尚未設定密碼的帳號由學生自己收信設定密碼**（2026-12-17 使用者要求「學生的登入帳號都是 MAIL，請學生登入進來重設密碼」，為舊系統移植準備）：排課選課購課或移植時建立的佔位帳號（沒有 `password_hash`）也能用「忘記密碼」收信設定密碼（`forgot` 不再只找有密碼的帳號，有密碼的優先；`read_reset_token` 接受沒有密碼的帳號）；登入頁打這種信箱時提示「帳號已由補習班建立、尚未設定密碼，請點選忘記密碼」（`first_login_pending`，不算輸錯）。設好密碼後帳號狀態不變（未開通照舊看到審核狀態）。檢查在 `tools/check_student_login.py`
+- **登入類頁面置中、送出前要勾「我不是機器人」**（2026-12-30 使用者看工作人員登入頁要求「這種都要置中 進去要有防機器人驗證」）：學生登入、註冊、忘記密碼、工作人員登入、申請帳號都有（`bot_check.py`、`templates/_bot_check.html`）。
+  本站自己出題，由瀏覽器計算、伺服器檢查（簽章、30 分鐘內有效、一題只能用一次），不用外部服務與金鑰，不要改成連不上就無法登入的外部服務；沒通過不算輸錯密碼。LINE 登入、收信重設密碼的連結、協議書簽署頁不用勾。
+  新增這類表單時放 `{% include '_bot_check.html' %}`、伺服器呼叫 `bot_check.problem()`。只有一張卡片的頁面一律置中：後台樣板設 `wrapclass` 為 `auth`，學生端用 `account_base.html`。檢查 `python tools/check_bot_check.py`（其他檢查程式 `TESTING` 時不驗證）
 - 工作人員登入時可以預覽任何學生的畫面；工作人員登入 8 小時失效，學生登入維持 30 天，重設密碼後學生其他裝置的登入失效
 - 舊的 `/login?token=…` 照樣可以用（會順便記住登入）
 - **輸錯鎖定看「IP＋帳號」，不只看 IP**（2026-12 員工反映登不進去：搬到雲端後補習班裡所有電腦對外是同一個 IP，以前一個人輸錯 5 次（學生 8 次）整間一起鎖 10 分鐘）：
@@ -1298,6 +1301,7 @@ python tools/make_staff_guide_shots.py   # 重做功能介紹頁的圖（學生�
 python tools/check_staff_ai_guide.py     # 檢查給專員看的功能介紹（回數、單字數和題庫一致、權限）
 python tools/check_usage_term.py         # 檢查學生看得到的使用期限與到期提醒
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
+python tools/check_bot_check.py          # 檢查防機器人驗證（登入、註冊、忘記密碼、申請帳號）
 python tools/check_login_lock.py         # 檢查輸錯鎖定不會同一個網路一起被鎖、走錯入口的提示
 python tools/check_register_spam.py      # 檢查擋機器人註冊與後台刪除垃圾註冊（真實學生不能被誤判）
 python tools/check_staff_approval.py     # 檢查工作人員／教師帳號申請與開通審核
