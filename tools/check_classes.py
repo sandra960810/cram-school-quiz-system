@@ -6,7 +6,7 @@
 - 檢查：從舊系統搬來的科目、方案（每科堂數）、課表有匯入；後台每一頁打得開（電腦、唯讀人員）；
   建學員 → 加方案 → 選課 → 點名報到扣堂（1 堂、2 堂、不限的只累計）→ 堂數不足擋下 → 取消報到補回；
   學生用電子郵件自動連結、看我的課程、自己選課與退選（櫃台排的不能退）；
-  缺課改看雲端補課（自動扣堂、不用工作人員）、預先改雲端補課再取消（補回堂數）、停課的那天不能改；
+  缺課改看雲端補課（自動扣堂、不用工作人員）、還沒上的課不能先改、以前預先改好的可取消（補回堂數）、停課的那天不能改；
   停課延期試算／套用／撤銷；請假申請與核准延長期限；CSV 匯入（先檢查再匯入、重複匯入不重複建立）；
   唯讀人員只能登記出席；沒有 csrf 的送出被擋；示範帳號 /dashboard/1、/classes/1 照常並有示範資料，但不會出現在點名單
 全部通過會印出「全部通過」。
@@ -414,7 +414,7 @@ with classes.Tx() as c:
     c.execute('DELETE FROM card_subjects WHERE card_id IN (SELECT id FROM cards WHERE learner_id=?)', (lidj,))
     c.execute('DELETE FROM cards WHERE learner_id=?', (lidj,))
     c.execute('DELETE FROM learners WHERE id=?', (lidj,))
-print('缺課：照扣堂、可補堂數、雲端補課不再扣（2026-12-16）')
+print('缺課：照扣堂、可補堂數、雲端補課另外扣（2026-12-30）')
 print('英文多益方案互選英文科目、不限堂數照樣扣堂（2026-12-24）')
 _gen = {sid[n] for n in ('Conversation', 'Listening', 'Vocabulary', 'Reading', 'Writing', 'Grammar', 'Idioms', 'TE', 'Biz')}
 _ex = {sid['IELTS'], sid['TOEFL']}
@@ -495,13 +495,33 @@ _b = body(amy.get(f'/admin/classes/learner/{lida}'))
 check('缺課 <b>1</b> 堂' in _b and '可補課 1 堂' in _b, '學員頁顯示缺課堂數與可補課堂數')
 _b = body(amy.get(f'/admin/classes/roll/{c_ab}?day={day}'))
 check('取消缺課' in _b and '0 / 1 人已報到' in _b, '點名單標出缺課、不算報到人數')
-_missed, _ahead = classes.makeup_options(lida)
+_missed = classes.makeup_options(lida)
 check(any(x['id'] == c_ab and x['day'] == T and x.get('absent') for x in _missed), '缺課的那一堂出現在雲端補課清單')
 with classes.Tx() as c:
     ok, _w = classes.check_in(c, lida, classes.course(c_ab), T, classes.MAKEUP_MODE)
-    check(ok and classes.pool_left(c, carda) == left0 - 1 and classes.absence_numbers(c, carda) == (1, 0), '缺課後雲端補課不再扣堂，可補堂數歸零')
-    a = c.execute('SELECT id FROM attendance WHERE learner_id=? AND course_id=? AND cancelled_at IS NULL', (lida, c_ab)).fetchone()['id']
-    c.execute('UPDATE attendance SET mode=? WHERE id=?', (classes.ABSENT_MODE, a))
+    check(ok and classes.pool_left(c, carda) == left0 - 2 and classes.absence_numbers(c, carda) == (1, 0), '缺課後雲端補課另外再扣 1 堂，可補堂數歸零')
+    ok, _w = classes.check_in(c, lida, classes.course(c_ab), T, classes.MAKEUP_MODE)
+    check(not ok and classes.pool_left(c, carda) == left0 - 2, '同一堂補過了，再按一次不重複扣')
+    a, _m = [c.execute('SELECT id FROM attendance WHERE learner_id=? AND course_id=? AND mode=? AND cancelled_at IS NULL', (lida, c_ab, m)).fetchone()['id']
+             for m in (classes.ABSENT_MODE, classes.MAKEUP_MODE)]
+_b = body(amy.get(f'/admin/classes/roll/{c_ab}?day={day}'))
+check('雲端補課' in _b and '1 / 1 人已報到' in _b, '缺課後補看：點名單顯示雲端補課，只算一人')
+check(not any(x['id'] == c_ab and x['day'] == T for x in classes.makeup_options(lida)), '補過的那一堂不再列出')
+_b = body(amy.get(f'/admin/classes/learner/{lida}'))
+_qs = classes.q('SELECT subject_id, quota FROM card_subjects WHERE card_id=?', (carda,))
+check('缺課後補看' in _b and '已上 1 堂' in _b, '學員頁分開列缺課與補看兩筆')
+with classes.Tx() as c:
+    _wk = classes.week_used(c, carda, T)
+    c.execute('UPDATE card_subjects SET quota=NULL WHERE card_id=?', (carda,))
+    check(_wk == 0 and classes.week_used(c, carda, T) == 1, '有每週堂數的方案：缺課後補看不再占那一週的堂數')
+    for _s in _qs:
+        c.execute('UPDATE card_subjects SET quota=? WHERE card_id=? AND subject_id=?', (_s['quota'], carda, _s['subject_id']))
+    classes.cancel_check_in(c, _m)
+    check(classes.pool_left(c, carda) == left0 - 1 and classes.absence_numbers(c, carda) == (1, 1), '取消補看只補回補看那 1 堂，缺課照舊、可以再補')
+    c.execute('UPDATE cards SET pool=(SELECT SUM(used) FROM card_subjects WHERE card_id=?) WHERE id=?', (carda, carda))
+    ok, _w = classes.check_in(c, lida, classes.course(c_ab), T, classes.MAKEUP_MODE)
+    check(not ok and '堂數不足' in _w and classes.absence_numbers(c, carda) == (1, 1), '堂數用完時補看被擋下，不多記紀錄')
+    c.execute('UPDATE cards SET pool=NULL WHERE id=?', (carda,))
     ok, _w = classes.check_in(c, lida, classes.course(c_ab), T, '線上')
     check(ok and classes.pool_left(c, carda) == left0 - 1, '標缺課後補報到不重複扣堂')
     classes.cancel_check_in(c, a)
@@ -829,23 +849,33 @@ with classes.Tx() as c:
 check('停課公告' not in body(stu.get(f'/classes/{st_id}')), '取消停課後公告消失')
 
 print('雲端補課')
-missed, ahead = classes.makeup_options(lid)
+missed = classes.makeup_options(lid)
 past = [x for x in missed if x['id'] == c_kor]
-check(any(x['day'] == T for x in past), '今天已開始、沒報到的韓文課列在「缺課，可以補看」')
+check(any(x['day'] == T for x in past) and all(x['day'] <= T for x in missed), '今天已下課、沒報到的韓文課可以補看，之後的課不列')
+with classes.Tx() as c:
+    c.execute("UPDATE courses SET end='23:59' WHERE id=?", (c_kor,))
+check(classes.today() != T or not any(x['id'] == c_kor and x['day'] == T for x in classes.makeup_options(lid)), '當天的課還沒下課不能補')
+stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_kor, day=day))
+check(not q1('SELECT 1 FROM attendance WHERE course_id=? AND learner_id=? AND cancelled_at IS NULL', (c_kor, lid)), '還沒下課直接送出也擋下')
+with classes.Tx() as c:
+    c.execute("UPDATE courses SET end='00:01' WHERE id=?", (c_kor,))
 before = left('Grammar')
 r = stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_kor, day=day), follow_redirects=True)
 a = q1('SELECT * FROM attendance WHERE course_id=? AND learner_id=? AND cancelled_at IS NULL', (c_kor, lid))
 check(a and a['mode'] == '雲端補課' and before == 3 and left('Grammar') == before - 2, '學生自己改雲端補課：記成上課並扣 2 堂，不用工作人員')
-check('觀看錄影' in body(r), '改完看得到錄影連結')
+check('觀看錄影' in body(r) and '取消，改回到課' not in body(r), '改完看得到錄影連結，已下課的不顯示取消')
 r = amy.get(f'/admin/classes/roll/{c_kor}?day={day}')
 check('雲端補課' in body(r), '老師的點名單顯示這位學生改雲端補課')
 r = stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, action='undo', att=a['id']), follow_redirects=True)
 check(q1('SELECT cancelled_at FROM attendance WHERE id=?', (a['id'],))['cancelled_at'] is None, '課已開始，學生不能自己取消雲端補課')
-# 下週的課先改雲端，再取消
+# 下週的課不能先改；以前改好的可以取消
 nxt = T + timedelta(days=7)
 stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_conv, day=nxt.isoformat()))
+check(not q1('SELECT 1 FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_conv, nxt.isoformat())) and left('Conversation') == 1, '還沒上的課不能先改雲端補課，不扣堂')
+with classes.Tx() as c:      # 改規則以前就預先改好的紀錄
+    classes.check_in(c, lid, classes.course(c_conv), nxt, classes.MAKEUP_MODE)
 b = q1('SELECT * FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_conv, nxt.isoformat()))
-check(b and left('Conversation') == 0, '下週的課先改雲端補課（扣 1 堂）')
+check(b and left('Conversation') == 0 and '取消，改回到課' in body(stu.get(f'/classes/{st_id}/onsite')) + body(stu.get(f'/classes/{st_id}/online')), '以前預先改好的照舊生效，看得到取消')
 stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, action='undo', att=b['id']))
 check(q1('SELECT cancelled_at FROM attendance WHERE id=?', (b['id'],))['cancelled_at'] and left('Conversation') == 1, '上課前取消雲端補課，堂數補回')
 # 停課的那天不能改
@@ -1956,7 +1986,7 @@ with classes.Tx() as c:
 _nx1 = classes.next_class(_lid0, _mine)
 check(not _nx1 or _nx1['day'] > _nx0['day'], '下一堂課跳過全校停課的日子')
 check(classes.day_stop(_nx0['id'], _nx0['day'])['reason'] == '測試跨年', '學生端看得到停課原因')
-check(not [x for x in sum(classes.makeup_options(_lid0), []) if x['day'] == _nx0['day']], '全校停課那天不列入雲端補課')
+check(not [x for x in classes.makeup_options(_lid0) if x['day'] == _nx0['day']], '全校停課那天不列入雲端補課')
 with classes.Tx() as c:
     c.execute('DELETE FROM extensions WHERE id=?', (_ext2,))
 with classes.Tx() as c:

@@ -237,7 +237,7 @@ SHOTS = {
     'cls_home': ('s', f'/dashboard/{SID}', ['.sa-next', '.wk-days', '.wk-cards', '.sa-zone', '.as-tabs'], {'h': 980, 'hide': '.stop-notice'}),
     'cls_online': ('s', f'/classes/{SID}/online#online', ['.sa-next .cx-btn.dk', '.sa-zone', '#online .cx-btn'], {'h': 980, 'hide': '#week, .stop-notice', 'js': 'scrollTo(0, 0)'}),
     'cls_info': ('s', f'/classes/{SID}/course/{mine[0]}', ['.sc-meet ~ .cx-btn', '.sc-next', '.cs-units'], {'h': 980, 'hide': '.stop-notice, .sc-tbl tr:nth-child(n+5)'}),
-    'cls_makeup': ('s', f'/classes/{SID}/onsite#makeup', ['#makeup .cx-btn.go', '#makeup .cx-more'], {'h': 900, 'hide': '.sa-next, #week, .stop-notice', 'js': 'scrollTo(0, 0)'}),
+    'cls_makeup': ('s', f'/classes/{SID}/onsite#makeup', ['#makeup .cx-btn.go'], {'h': 900, 'hide': '.sa-next, #week, .stop-notice', 'js': 'scrollTo(0, 0)'}),
     'cls_campus': ('s', f'/classes/{SID}/onsite#campus', ['#campus h2 .cx-btn', '#campus .cx-chip.ok'], {'h': 1060, 'js': "document.querySelectorAll('#campus .cs-item').forEach((e, i) => i > 2 && !e.querySelector('.cx-chip.ok') && e.remove()); scrollTo(0, 0)", 'hide': '.sa-next, #week, .stop-notice'}),
     'cls_stop': ('s', f'/dashboard/{SID}', ['.stop-notice'], {'click': ['.stop-notice summary']}),
     'cls_pick': ('s', f'/classes/{SID}/pick', ['#zone', '.sp-search', '#fbtn', '#wd', '.sp-row .sp-pick', '.sp-save .cx-btn'], {'hide': '.stop-notice'}),

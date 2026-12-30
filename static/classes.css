@@ -247,6 +247,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cs-item form { margin: 0; }
 .cs-note { background: var(--brand-gold-50, var(--surface-2)); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.7; margin-bottom: 12px; }
 .cs-note b { color: var(--ink); }
+.cs-note ul { margin: 4px 0 0; padding-left: 1.2em; list-style: disc; }
 
 /* 學生選課：一門課一張卡片，點了就選 */
 .cs-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }

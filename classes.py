@@ -44,14 +44,18 @@ LEARNER_FIELDS = (('student_no', '學號'), ('name', '姓名'), ('email', '電�
 LEARNER_STATUS = {'active': '在學', 'paused': '暫停', 'left': '結業／離開'}
 # 雲端補課（2026-12-15 使用者要求：學生缺課要看雲端補課，以前要通知校方、工作人員手動移課很麻煩）：
 # 學生在「我的課程」自己按「改看雲端補課」，系統當成那一堂已上（扣同一科的堂數）、附上錄影連結，工作人員不必處理。
-# 可以補最近 MAKEUP_BACK 天缺的課，也可以預先把未來 MAKEUP_AHEAD 天內不能來的課改成雲端（上課前可以自己取消）。
+# 可以補最近 MAKEUP_BACK 天沒上到的課，下課後才能補；不能預先改還沒上的課（2026-12-30 使用者要求「這個不用，如果沒上到再讓他們去補課區看」）。
 MAKEUP_MODE = '雲端補課'
 # 缺課（2026-12-16 使用者要求「剩餘總堂數＝總堂數－已上的堂數－缺課堂數，缺課可以補的堂數寫在旁邊」）：
-# 工作人員在點名單把沒來的學員標「缺課」→ 照扣堂（記成 attendance 的 mode='缺課'）；學生之後雲端補課那一堂不再扣，
+# 工作人員在點名單把沒來的學員標「缺課」→ 照扣堂（記成 attendance 的 mode='缺課'）；學生之後雲端補課那一堂**另外再扣**
+# （2026-12-30 使用者要求「再看一次就是要扣」；多記一筆 mode='雲端補課'、makeup_of 指到缺課那一筆，缺課紀錄不動），
 # 工作人員事後補報到也不重複扣。和停課、國定假日（補課名單）是分開的邏輯。
 ABSENT_MODE = '缺課'
+# 同一堂可能有「缺課」和「雲端補課」兩筆：查這一堂的狀態時以缺課以外的那筆為準
+ABSENT_LAST = " ORDER BY mode='缺課', id DESC LIMIT 1"
+# 缺課那一筆（查詢裡叫 a）已經雲端補課
+MADE_UP = 'EXISTS (SELECT 1 FROM attendance mu WHERE mu.makeup_of=a.id AND mu.cancelled_at IS NULL)'
 MAKEUP_BACK = 14
-MAKEUP_AHEAD = 7
 LEAVE_LABELS = ('請假中', '即將請假', '已結束', '已取消', '未通過')     # 請假紀錄的篩選
 LEAVE_STATUS = {'pending': '待審核', 'approved': '已核准', 'rejected': '未通過', 'cancelled': '已取消'}
 
@@ -347,6 +351,9 @@ def init_db():
         if 'absent_at' not in {r[1] for r in c.execute('PRAGMA table_info(attendance)')}:
             # 缺課（2026-12-16 使用者要求）：缺課照扣堂、記成 mode='缺課'；之後雲端補課或補報到時改 mode，absent_at 留著當紀錄
             c.execute('ALTER TABLE attendance ADD COLUMN absent_at TEXT')
+        if 'makeup_of' not in {r[1] for r in c.execute('PRAGMA table_info(attendance)')}:
+            # 已記缺課的那一堂再雲端補課：另外一筆、另外扣堂，指到缺課那一筆（以前是改同一筆的 mode、不再扣，舊紀錄照舊）
+            c.execute('ALTER TABLE attendance ADD COLUMN makeup_of INTEGER')
         if not c.execute('SELECT 1 FROM subjects LIMIT 1').fetchone():
             seed(c)
         add_speaking_plan(c)
@@ -1419,7 +1426,8 @@ def week_used(c, card_id, day):
     """這張方案在 day 那一週（週一～週日）不限堂數的科目已經上了幾堂（含缺課，不含取消的；有限堂數的科目不算）。"""
     mon = day - timedelta(days=day.weekday())
     timed = is_timed(c.execute('SELECT plan_name FROM cards WHERE id=?', (card_id,)).fetchone()['plan_name'])
-    return c.execute('SELECT COALESCE(SUM(a.deducted),0) n FROM attendance a WHERE a.card_id=? AND a.day BETWEEN ? AND ? AND a.cancelled_at IS NULL'
+    return c.execute('SELECT COALESCE(SUM(a.deducted),0) n FROM attendance a WHERE a.card_id=? AND a.day BETWEEN ? AND ? AND a.cancelled_at IS NULL '
+                     'AND a.makeup_of IS NULL'      # 缺課那一堂已算在該週，補看不再占每週堂數
                      + ('' if timed else ' AND NOT EXISTS (SELECT 1 FROM card_subjects cs WHERE cs.card_id=a.card_id AND cs.subject_id=a.subject_id '
                                          'AND cs.quota IS NOT NULL AND COALESCE(cs.lent,0)=0)'),
                      (card_id, mon.isoformat(), (mon + timedelta(days=6)).isoformat())).fetchone()['n']
@@ -2340,7 +2348,7 @@ def roll(co, day):
     """點名單：每位選課學員這一天的狀態與剩餘堂數。"""
     rows = []
     for r in roster(co['id']):
-        att = q1('SELECT * FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
+        att = q1('SELECT * FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL' + ABSENT_LAST,
                  (r['id'], co['id'], day.isoformat()))
         c = conn()
         try:
@@ -2391,33 +2399,34 @@ OTHERS_MSG = '此筆由其他人員登記，唯讀帳號僅可更正本人登記
 
 def others_absent(c, lid, course_id, day):
     """唯讀人員要報到的這一堂，是不是已由別人標缺課（改成報到＝更正別人的紀錄）。"""
-    a = c.execute('SELECT mode, by FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
+    a = c.execute('SELECT mode, by FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL' + ABSENT_LAST,
                   (lid, course_id, day.isoformat())).fetchone()
     return bool(a and a['mode'] == ABSENT_MODE and locked(a['by']))
 
 
 def check_in(c, lid, co, day, mode, enrolled=None):
     """報到一位學員：找卡、扣堂、寫紀錄。回 (成功?, 訊息)。
-    這一堂已標缺課（已扣堂）時改成報到或雲端補課，不再扣一次。"""
-    a = c.execute('SELECT * FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
+    這一堂已標缺課（已扣堂）時：工作人員改成報到＝更正紀錄，不再扣；學生雲端補課＝另外再扣一次、多一筆紀錄。"""
+    a = c.execute('SELECT * FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL' + ABSENT_LAST,
                   (lid, co['id'], day.isoformat())).fetchone()
-    if a and a['mode'] == ABSENT_MODE and mode != ABSENT_MODE:
+    again = a['id'] if a and a['mode'] == ABSENT_MODE and mode == MAKEUP_MODE else None
+    if a and a['mode'] == ABSENT_MODE and mode not in (ABSENT_MODE, MAKEUP_MODE):
         c.execute('UPDATE attendance SET mode=?, by=?, at=? WHERE id=?', (mode, who(), now_str(), a['id']))
-        log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」缺課改為{'雲端補課' if mode == MAKEUP_MODE else '報到（' + mode + '）'}，"
+        log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」缺課改為報到（{mode}），"
                          f"缺課時已扣堂，不再扣")
         return True, ''
-    if a:
+    if a and not again:
         return False, '已標缺課' if a['mode'] == ABSENT_MODE else '已報到'
-    card_id, info = usable_card(c, lid, co['subject_id'], day, co['deduct'])
+    card_id, info = usable_card(c, lid, co['subject_id'], day, co['deduct'], weekly=not again)
     if not card_id:
         return False, info
     deducted = co['deduct'] or 0     # 不限堂數也照扣（累計已上堂數），只是不會用完
     sid = charge_subject(c, card_id, co['subject_id'], deducted) if deducted else co['subject_id']
     gift_n = charge(c, card_id, sid, deducted, info is True) if deducted else 0
-    aid = c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at) VALUES (?,?,?,?,?,?,?,?,?,?)',
-                    (lid, co['id'], day.isoformat(), mode, card_id, sid, deducted, gift_n, who(), now_str())).lastrowid
+    aid = c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at, makeup_of) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                    (lid, co['id'], day.isoformat(), mode, card_id, sid, deducted, gift_n, who(), now_str(), again)).lastrowid
     line().on_charge(c, aid)
-    note = f'，原選{enrolled}、本堂改{mode}' if enrolled and enrolled != mode else ''
+    note = f'，原選{enrolled}、本堂改{mode}' if enrolled and enrolled != mode else '（缺課後補看）' if again else ''
     log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」（{mode}）報到" + note
         + (f'，扣 {deducted} 堂' + ('（' + level_note(c, co['subject_id'], sid) + '）' if sid != co['subject_id'] else '')
            + (free_note(c, card_id, day) if info is True else gift_note(deducted, gift_n)) if deducted else '，本課程不扣堂'))
@@ -2458,14 +2467,14 @@ def mark_absent(c, lid, co, day):
     line().on_charge(c, aid)
     log(c, lid, '缺課', f"{day.isoformat()}「{co['name']}」缺課"
         + (f'，扣 {deducted} 堂' + ('（' + level_note(c, co['subject_id'], sid) + '）' if sid != co['subject_id'] else '')
-           + (free_note(c, card_id, day) if info is True else gift_note(deducted, gift_n)) + '（可雲端補課）' if deducted else '，本課程不扣堂'))
+           + (free_note(c, card_id, day) if info is True else gift_note(deducted, gift_n)) + '（可雲端補課，另外扣堂）' if deducted else '，本課程不扣堂'))
     return True, ''
 
 
 def absence_numbers(c, card_id):
     """方案卡的缺課：(缺課堂數, 尚未補課的堂數)。缺課堂數含之後已補課的；尚未補課的＝還能補的。"""
-    r = c.execute('SELECT COALESCE(SUM(deducted),0) n, COALESCE(SUM(CASE WHEN mode=? THEN deducted ELSE 0 END),0) owed FROM attendance '
-                  'WHERE card_id=? AND absent_at IS NOT NULL AND cancelled_at IS NULL', (ABSENT_MODE, card_id)).fetchone()
+    r = c.execute('SELECT COALESCE(SUM(a.deducted),0) n, COALESCE(SUM(CASE WHEN a.mode=? AND NOT ' + MADE_UP + ' THEN a.deducted ELSE 0 END),0) owed FROM attendance a '
+                  'WHERE a.card_id=? AND a.absent_at IS NOT NULL AND a.cancelled_at IS NULL', (ABSENT_MODE, card_id)).fetchone()
     return r['n'], r['owed']
 
 
@@ -2484,14 +2493,15 @@ def cancel_check_in(c, att_id):
         else:
             msg = '，原方案已停用或已不含這一科，未自動補回，請至學員頁手動調整'
     c.execute('UPDATE attendance SET cancelled_at=?, cancelled_by=? WHERE id=?', (now_str(), who(), att_id))
+    c.execute('UPDATE attendance SET makeup_of=NULL WHERE makeup_of=?', (att_id,))     # 缺課取消了，補看那一筆就是一般的雲端補課
     co = c.execute('SELECT name FROM courses WHERE id=?', (a['course_id'],)).fetchone()
-    log(c, a['learner_id'], '扣堂', f"取消 {a['day']}「{co['name'] if co else ''}」的報到{msg}")
+    log(c, a['learner_id'], '扣堂', f"取消 {a['day']}「{co['name'] if co else ''}」的{a['mode'] if a['mode'] in (ABSENT_MODE, MAKEUP_MODE) else '報到'}{msg}")
     line().on_charge_cancelled(c, att_id)
     return True, msg
 
 
 def history(lid, limit=200):
-    return q('SELECT a.*, c.name AS course_name, s.name AS subject_name FROM attendance a LEFT JOIN courses c ON c.id=a.course_id '
+    return q('SELECT a.*, ' + MADE_UP + ' AS made_up, c.name AS course_name, s.name AS subject_name FROM attendance a LEFT JOIN courses c ON c.id=a.course_id '
              'LEFT JOIN subjects s ON s.id=a.subject_id WHERE a.learner_id=? ORDER BY a.day DESC, a.id DESC LIMIT ?', (lid, limit))
 
 
@@ -2555,7 +2565,7 @@ SUSPEND_EXTEND_DAYS = 7     # 只用於舊紀錄說明；新的停課不自動�
 
 def checked_in_count(course_id, day):
     """某門課某一天尚未取消的報到（含缺課）人數；補登過去日期的停課前要先取消。"""
-    r = q('SELECT COUNT(*) AS n FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL',
+    r = q('SELECT COUNT(DISTINCT learner_id) AS n FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL',
           (course_id, day.isoformat()))
     return r[0]['n'] if r else 0
 
@@ -2665,43 +2675,44 @@ def stop_due_list(branch_check=None):
 
 
 def makeup_options(lid):
-    """學員可以改成雲端補課的場次：選了的課、最近 MAKEUP_BACK 天到未來 MAKEUP_AHEAD 天、有上課、沒停課、還沒報到。
-    回 (缺課的, 之後的)，每筆是課程 dict 加上 day、started。"""
+    """學員可以改成雲端補課的場次：選了的課、最近 MAKEUP_BACK 天、已經下課、沒停課、還沒報到。
+    每筆是課程 dict 加上 day、absent（櫃台已記缺課）。還沒上的課不能先改。"""
     t = today()
     now_m = datetime.now(TW).hour * 60 + datetime.now(TW).minute
     done = {(a['course_id'], a['day']) for a in q('SELECT course_id, day FROM attendance WHERE learner_id=? AND cancelled_at IS NULL AND day>=? '
                                                    'AND mode<>?', (lid, (t - timedelta(days=MAKEUP_BACK)).isoformat(), ABSENT_MODE))}
-    missed, ahead = [], []
-    # 標了缺課（已扣堂）的那一堂：方案（含補課期間）還有效就可以雲端補課，不受 MAKEUP_BACK 天限制
+    missed = []
+    # 標了缺課的那一堂：方案（含補課期間）還有效就可以雲端補課（另外扣堂），不受 MAKEUP_BACK 天限制
     smap, tmap = subject_map(), {x['id']: x for x in teachers()}
     for a in q('SELECT a.day, a.card_id, co.* FROM attendance a JOIN courses co ON co.id=a.course_id JOIN cards ON cards.id=a.card_id '
-               'WHERE a.learner_id=? AND a.mode=? AND a.cancelled_at IS NULL AND a.day<? AND cards.active=1 '
+               'WHERE a.learner_id=? AND a.mode=? AND a.cancelled_at IS NULL AND NOT ' + MADE_UP + ' AND a.day<? AND cards.active=1 '
                'AND (cards.end_date IS NULL OR ' + CARD_UNTIL + '>=?)', (lid, ABSENT_MODE, (t - timedelta(days=MAKEUP_BACK)).isoformat(), t.isoformat())):
-        missed.append(dict(course_row(a, smap, tmap), day=pdate(a['day']), started=True, absent=True))
+        missed.append(dict(course_row(a, smap, tmap), day=pdate(a['day']), absent=True))
     for co in enrolled(lid):
         since = pdate(co['since'])
-        for i in range(-MAKEUP_BACK, MAKEUP_AHEAD + 1):
+        for i in range(-MAKEUP_BACK, 1):
             d = t + timedelta(days=i)
             if d.weekday() != co['weekday'] or not runs_on(co, d) or (since and d < since):
                 continue
             if (co['id'], d.isoformat()) in done or day_stop(co['id'], d):
                 continue
-            item = dict(co, day=d, started=d < t or (d == t and now_m >= mins(co['start'])))
+            if d == t and now_m < mins(co['end']):
+                continue      # 當天的課下課後才能補
+            item = dict(co, day=d)
             item['absent'] = bool(q1('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND mode=? AND cancelled_at IS NULL',
                                      (lid, co['id'], d.isoformat(), ABSENT_MODE)))
-            (missed if item['started'] else ahead).append(item)
-    for x in missed + ahead:
-        x['hint'] = charge_hint(lid, x['subject_id'], x['day'], x['deduct'])[0] if x['deduct'] and not x.get('absent') else ''
+            missed.append(item)
+    for x in missed:
+        x['hint'] = charge_hint(lid, x['subject_id'], x['day'], x['deduct'], weekly=not x.get('absent'))[0] if x['deduct'] else ''
     missed.sort(key=lambda x: (x['day'], x['start']), reverse=True)
-    ahead.sort(key=lambda x: (x['day'], x['start']))
-    return missed, ahead
+    return missed
 
 
-def charge_hint(lid, subject_id, day, need):
+def charge_hint(lid, subject_id, day, need, weekly=True):
     """學生確認前顯示會扣哪裡：「韓文初級班(2級)」堂數；不能扣時回原因。回 (說明, 能不能扣)。"""
     c = conn()
     try:
-        card_id, info = usable_card(c, lid, subject_id, day, need)
+        card_id, info = usable_card(c, lid, subject_id, day, need, weekly=weekly)
         if not card_id:
             return info, False
         return level_note(c, subject_id, charge_subject(c, card_id, subject_id, need)), True
@@ -2710,11 +2721,12 @@ def charge_hint(lid, subject_id, day, need):
 
 
 def makeups_of(lid, days=60):
-    """最近改成雲端補課的紀錄（學生頁顯示錄影連結）。"""
-    return q('SELECT a.*, c.name AS course_name, c.replay_url, c.start AS c_start, s.name AS subject_name FROM attendance a '
+    """最近改成雲端補課的紀錄（學生頁顯示錄影連結）。can_undo＝以前預先改好、還沒上課的，上課前仍可取消。"""
+    now = datetime.now(TW).strftime('%Y-%m-%d %H:%M')
+    return [dict(a, can_undo=f"{a['day']} {a['c_start']}" > now) for a in q('SELECT a.*, c.name AS course_name, c.replay_url, c.start AS c_start, s.name AS subject_name FROM attendance a '
              'JOIN courses c ON c.id=a.course_id LEFT JOIN subjects s ON s.id=a.subject_id '
              'WHERE a.learner_id=? AND a.mode=? AND a.cancelled_at IS NULL AND a.day>=? ORDER BY a.day DESC',
-             (lid, MAKEUP_MODE, (today() - timedelta(days=days)).isoformat()))
+             (lid, MAKEUP_MODE, (today() - timedelta(days=days)).isoformat()))]
 
 
 # ---------------------------------------------------------------------------
@@ -2933,7 +2945,7 @@ def roll_call(course_id):
                         name = c.execute('SELECT name FROM learners WHERE id=?', (lid,)).fetchone()
                         bad.append(f"{name['name'] if name else lid}：{why}")
             admin.log_action('排課系統：標記缺課', f"{co['name']} {day} {ok} 位")
-            flash(f'已標記缺課 {ok} 位（已扣堂，可雲端補課）' + (f"；未標記：{'、'.join(bad)}" if bad else ''), 'warn' if bad else 'ok')
+            flash(f'已標記缺課 {ok} 位（已扣堂）' + (f"；未標記：{'、'.join(bad)}" if bad else ''), 'warn' if bad else 'ok')
         elif act == 'walkin':
             # 名單上找不到人：搜尋任何一位學員直接報到（從他自己的方案扣堂），可勾選同時加入這門課
             if admin.is_readonly() and request.form.get('walk_enroll'):
@@ -7706,7 +7718,7 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
         co['suspended'] = bool(day_stop(co['id'], co['day']))
         co['runs'] = runs_on(co, co['day'])
         co['begin'] = begins_on(l['id'], co['subject_id'], co['day'])
-        att = l and q1('SELECT mode FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
+        att = l and q1('SELECT mode FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL' + ABSENT_LAST,
                        (l['id'], co['id'], co['day'].isoformat()))
         co['done'] = bool(att)
         co['cloud'] = bool(att and att['mode'] == MAKEUP_MODE)
@@ -7715,7 +7727,7 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
     branch = student_branch(l, student) if l else ''
     leave_min, leave_max = leave_range([dict(x, state=x['real_state']) for x in cards], student=True)
     leaves = q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC LIMIT 10', (l['id'],)) if l else []
-    missed, ahead = makeup_options(l['id']) if l else ([], [])
+    missed = makeup_options(l['id']) if l else []
     ok_subs = subject_ids_of_learner(l['id']) if l else set()
     owed = [r for r in owed_sessions(l['id']) if r['status'] != 'waived'] if l else []
     weeks = {r['key'] for g in stop_records(l['id']) for r in g['pending'] if r['week']} if owed else set()
@@ -7732,11 +7744,11 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
                            attended_n=q1('SELECT COUNT(*) AS n FROM attendance WHERE learner_id=? AND cancelled_at IS NULL AND mode<>?',
                                          (l['id'], ABSENT_MODE))['n'] if l and page == 'profile' else 0,
                            hist=hist, can_leave=bool(leave_max), leave_min=leave_min, leave_max=leave_max, leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
-                           missed=[x for x in missed if in_zone(x['id'])], ahead=[x for x in ahead if in_zone(x['id'])],
+                           missed=[x for x in missed if in_zone(x['id'])],
                            makeups=[a for a in makeups_of(l['id']) if in_zone(a['course_id'])] if l else [], makeup_mode=MAKEUP_MODE,
                            owed=owed, pane=pane, info_pages=INFO_PAGES, zone=zone, zone_name=ZONES[zone], other_n=other_n,
                            zone_url=lambda **kw: zone_url(student_id, zone, **kw), online=ONLINE,
-                           makeup_back=MAKEUP_BACK, makeup_ahead=MAKEUP_AHEAD, page=page,
+                           makeup_back=MAKEUP_BACK, page=page,
                            branch=branch, campus_days=campus_timetable(branch), mine_ids={co['id'] for co in mine},
                            allowed_names=[s['name'] for s in subjects(True) if s['id'] in ok_subs])
 
@@ -7834,7 +7846,7 @@ def my_course(student_id, course_id):
     if not day or day.weekday() != co['weekday']:
         t = today()
         day = t + timedelta(days=(co['weekday'] - t.weekday()) % 7)
-    att = q1('SELECT * FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL', (l['id'], course_id, day.isoformat()))
+    att = q1('SELECT * FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL' + ABSENT_LAST, (l['id'], course_id, day.isoformat()))
     sus = day_stop(course_id, day)
     nxt, d = [], today()
     while len(nxt) < 4 and d <= today() + timedelta(days=60):
@@ -7977,7 +7989,7 @@ def apply_leave(student_id):
 
 @bp.route('/classes/<int:student_id>/makeup', methods=['POST'])
 def makeup(student_id):
-    """學生把某一堂改成雲端補課（缺課後補看，或預先改）。"""
+    """學生把某一堂改成雲端補課（下課後補看；以前預先改好的，上課前仍可取消）。"""
     student = _student_or_404(student_id)
     l = learner_of_student(student)
     if not l or admin.is_readonly():
@@ -7999,19 +8011,17 @@ def makeup(student_id):
         return redirect(zone_url(student_id, course_zones(l['id']).get(a['course_id'] if a else 0, 'onsite')) + '#makeup')
     co = course(request.form.get('course', type=int) or 0)
     d = pdate(request.form.get('day'))
-    missed, ahead = makeup_options(l['id'])
-    if not co or not d or not any(x['id'] == co['id'] and x['day'] == d for x in missed + ahead):
-        flash('這一堂無法改成雲端補課（可能已報到、已停課或超過補課期限）', 'warn')
+    missed = makeup_options(l['id'])
+    if not co or not d or not any(x['id'] == co['id'] and x['day'] == d for x in missed):
+        flash('這一堂無法雲端補課（可能尚未下課、已報到、已停課或超過補課期限）', 'warn')
     else:
         with Tx() as c:
             ok, why = check_in(c, l['id'], co, d, MAKEUP_MODE)
             if ok:
-                c.execute('UPDATE attendance SET by=? WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
-                          (by, l['id'], co['id'], d.isoformat()))
+                c.execute('UPDATE attendance SET by=? WHERE learner_id=? AND course_id=? AND day=? AND mode=? AND cancelled_at IS NULL',
+                          (by, l['id'], co['id'], d.isoformat(), MAKEUP_MODE))
         if ok:
-            was_absent = any(x['id'] == co['id'] and x['day'] == d and x.get('absent') for x in missed)
-            flash(f"已改成雲端補課：{d.month}/{d.day}「{co['name']}」" + ('，缺課時已扣堂，不再扣' if was_absent
-                                                                       else '，扣 %d 堂' % co['deduct'] if co['deduct'] else ''), 'ok')
+            flash(f"已改成雲端補課：{d.month}/{d.day}「{co['name']}」" + ('，扣 %d 堂' % co['deduct'] if co['deduct'] else ''), 'ok')
         else:
             flash(f'無法改成雲端補課：{why}，請洽櫃台', 'warn')
     return redirect(zone_url(student_id, course_zones(l['id']).get(co['id'] if co else 0, 'onsite')) + '#makeup')
