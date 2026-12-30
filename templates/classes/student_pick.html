@@ -58,11 +58,11 @@
         {% for co in by_day[i]|sort(attribute='start') %}
             {% set sel = mine.get(co.id) %}
             <li class="sp-row {{ 'on' if sel }}" data-s="{{ co.subject }}" data-p="{{ co.modes|join('|') }}"
-                data-q="{{ (co.name ~ ' ' ~ co.teacher ~ ' ' ~ co.subject ~ ' ' ~ (co.level or ''))|lower }}" data-d="{{ co.deduct }}">
+                data-q="{{ (co.name ~ ' ' ~ co.teacher ~ ' ' ~ co.subject ~ ' ' ~ (co.level or ''))|lower }}" data-d="{{ 0 if co.free else co.deduct }}">
                 <div class="sp-time"><b>{{ co.start }}</b><small>{{ co.end }}</small></div>
                 <div class="sp-m">
                     <b>{{ co.name }}{% if co.tag %} <span class="cx-chip warn">{{ co.tag }}</span>{% endif %}</b>
-                    <div class="meta">{{ co.teacher }}・{{ co.subject }}・扣 {{ co.deduct }} 堂{{ '（' ~ co.hint ~ '）' if co.hint }}{% if co.state == 'soon' %}・{{ co.start_date[5:] }} 開課{% endif %}</div>
+                    <div class="meta">{{ co.teacher }}・{{ co.subject }}{% if co.deduct and not co.free %}・扣 {{ co.deduct }} 堂{{ '（' ~ co.hint ~ '）' if co.hint }}{% endif %}{% if co.state == 'soon' %}・{{ co.start_date[5:] }} 開課{% endif %}</div>
                 </div>
                     <select class="sp-pick" name="c_{{ co.id }}" aria-label="{{ co.name }} 上課方式">
                         <option value="">＋ 選課</option>
@@ -123,7 +123,7 @@
         $('none').hidden = vis > 0 || !rows.length;
         $('none').textContent = !rows.some(inZone) ? '目前沒有可以選的' + (st.z === 'online' ? '線上課' : '實體課') + '。' : all ? '沒有符合條件的課程，請調整搜尋或篩選。' : '這一天沒有符合的課程，請點選其他星期或調整篩選。';
         $('cnt').textContent = n;
-        $('wk').innerHTML = n ? '<span>實體課 ' + (n - on_n) + '・線上課 ' + on_n + '</span>・<span>每週約扣 ' + d + ' 堂</span>' : '點選課程即可加選';
+        $('wk').innerHTML = n ? '<span>實體課 ' + (n - on_n) + '・線上課 ' + on_n + '</span>' + (d ? '・<span>每週約扣 ' + d + ' 堂</span>' : '') : '點選課程即可加選';
         var k = (st.s ? 1 : 0) + (st.p ? 1 : 0) + (st.m ? 1 : 0); $('fn').hidden = !k; $('fn').textContent = k;
     }
     $('fbtn').addEventListener('click', function () { var o = $('flt').hidden; $('flt').hidden = !o; this.setAttribute('aria-expanded', o); });

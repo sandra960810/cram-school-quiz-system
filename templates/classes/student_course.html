@@ -62,7 +62,7 @@
             <tr><td>老師</td><td>{{ co.teacher or '—' }}</td></tr>
             <tr><td>科目</td><td>{{ co.subject }}{% if co.level %}・{{ co.level }}{% endif %}</td></tr>
             <tr><td>我的上課方式</td><td>{{ co.mode }}{% if co.source == 'staff' %} <span class="cx-muted">（櫃台安排）</span>{% endif %}</td></tr>
-            <tr><td>每堂扣課</td><td>{{ co.deduct }} 堂（從總堂數扣）</td></tr>
+            {% if co.deduct and not co.free %}<tr><td>每堂扣課</td><td>{{ co.deduct }} 堂（從總堂數扣）</td></tr>{% endif %}
             <tr><td>開課期間</td><td>{{ co.start_date or '—' }} ～ {{ co.end_date or '持續開課' }}</td></tr>
             {% if co.note %}<tr><td>備註</td><td style="white-space:pre-wrap">{{ co.note }}</td></tr>{% endif %}
         </table>

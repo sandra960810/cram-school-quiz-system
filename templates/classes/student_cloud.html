@@ -33,7 +33,7 @@
     {% elif not groups %}
     <div class="cx-empty">{{ icon('monitor') }}<br>您方案的科目目前沒有錄影課影片，上架後會顯示於此。</div>
     {% else %}
-    {% if grp and deduct and not demo %}<div class="cs-note">每個單元前 4 分鐘<b>免費試看</b>，繼續觀看<b>先扣雲端課額度，用完再扣方案堂數</b>（日文、韓文 2 堂，其他科目 1 堂，不限堂數的科目不扣），<b>{{ hours }} 小時內</b>可重複觀看，逾時重看會再扣堂。</div>{% endif %}
+    {% if grp and deduct and not demo %}<div class="cs-note">每個單元前 4 分鐘<b>免費試看</b>，繼續觀看<b>先扣雲端課額度，用完再扣方案堂數</b>（日文、韓文 2 堂，其他科目 1 堂），<b>{{ hours }} 小時內</b>可重複觀看，逾時重看會再扣堂。</div>{% endif %}
     <form class="cl-search" role="search"><input aria-label="搜尋課程、老師或單元" type="search" id="cl-q" placeholder="搜尋課程、老師或單元" autocomplete="off"><button class="cx-btn go">{{ icon('search') }} 搜尋</button><span class="cx-muted" id="cl-count" role="status"></span></form>
     {# 先選語言字卡，點進去才列課程（2026-12-30 使用者要求「改成字卡 課程不要直接展開 點進字卡才看得到」）；字卡頁搜尋時才列出符合的課程 #}
     {% if not grp %}<nav class="cl-langs tile-set tk" aria-label="語言">{% for g in groups %}

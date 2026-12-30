@@ -18,8 +18,6 @@
     <b>免費試看 {{ preview // 60 }} 分鐘已結束</b>
     {% if src.kind == 'none' %}<p>{{ src.err }}</p>
     <div class="cp-gate-btns"><button type="button" class="cx-btn cp-no">關閉</button></div>
-    {% elif src.kind == 'free' %}<p>「{{ src.plan }}」觀看此單元不扣堂。</p>
-    <div class="cp-gate-btns"><button type="button" class="cx-btn go cp-ok">繼續觀看</button><button type="button" class="cx-btn cp-no">先不要</button></div>
     {% else %}<p>繼續觀看會從{% for x in src.parts %}{{ '、' if not loop.first }}{{ '雲端課額度' if x.kind == 'cloud' else '方案堂數' }}<b>扣 {{ x.n }} 堂</b>（剩餘 {{ x.left }} 堂）{% endfor %}，{{ hours }} 小時內可重複觀看</p>
     {% for x in src.parts %}{% if loop.last or loop.nextitem.plan != x.plan %}<p class="cp-plan">{{ x.plan }}{{ '・' ~ x.level if x.level }}</p>{% endif %}{% endfor %}
     <div class="cp-gate-btns"><button type="button" class="cx-btn go cp-ok">確定，扣 {{ src.n }} 堂繼續觀看</button><button type="button" class="cx-btn cp-no">先不要</button></div>{% endif %}
@@ -71,7 +69,7 @@
                 {% else %}
                 <div class="cs-player cw-gate"><div>{{ icon('monitor') }}<p>此影片於新視窗開啟。</p><a class="cx-btn go" href="{{ v.url }}" target="_blank" rel="noopener">開啟影片</a></div></div>
                 {% endif %}
-                {% if preview %}<p class="cs-note cp-free">前 {{ preview // 60 }} 分鐘<b>免費試看</b>{% if src.kind == 'none' %}。{{ src.err }}{% elif src.kind == 'free' %}，繼續觀看不扣堂。{% else %}，繼續觀看會先詢問，再{{ from() }}，{{ hours }} 小時內可重複觀看，逾時重看會再扣堂。{% endif %}</p>
+                {% if preview %}<p class="cs-note cp-free">前 {{ preview // 60 }} 分鐘<b>免費試看</b>{% if src.kind == 'none' %}。{{ src.err }}{% else %}，繼續觀看會先詢問，再{{ from() }}，{{ hours }} 小時內可重複觀看，逾時重看會再扣堂。{% endif %}</p>
                 <form class="cp-charge" method="post" action="{{ url_for('cls.cloud_watch_page', student_id=student.id, vid=v.id) }}" hidden><input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="t" value="{{ preview }}"></form>{% endif %}
                 {% if seen and seen.counted %}<p class="cx-muted">已於 {{ seen.at[:16] }} 開始觀看（{% if seen.how %}{{ seen.how }}{% else %}{{ '使用雲端課額度' if seen_cloud else '扣' }} {{ seen.n if seen.n is not none else 1 }} 堂{% endif %}），<b>{{ seen.until[5:].replace('-', '/') }} 前</b>可重複觀看，逾時重看會再扣堂。</p>{% endif %}
             {% else %}

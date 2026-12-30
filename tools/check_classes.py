@@ -933,6 +933,21 @@ with classes.Tx() as c:
     c.execute('UPDATE card_subjects SET quota=NULL WHERE card_id=?', (card['id'],))      # 換成不限堂數
 _pg, _hm = prof(), body(stu.get(f'/classes/{st_id}'))
 check('id="leave"' in _pg and '送出申請' in _pg and 'profile/leave' in _hm and '合計最多 7 天' in _pg and '剩餘 7 天' in _pg, '不限堂數的學生：請假頁與按鈕照常顯示，寫出剩餘天數')
+def _deducts(html):
+    import re as _re
+    return _re.findall(r'(?:不扣|扣 \d+ 堂|扣堂)[^<]{0,12}', _re.sub(r'<script.*?</script>|停課不扣堂', '', html, flags=_re.S))
+_sd = q1('SELECT start_date FROM cards WHERE id=?', (card['id'],))['start_date']
+with classes.Tx() as c:      # 讓前兩週的課都在方案期間內
+    c.execute('UPDATE cards SET start_date=? WHERE id=?', ((T - timedelta(days=60)).isoformat(), card['id']))
+_pages = {u: _deducts(body(stu.get(f'/classes/{st_id}{u}'))) for u in ('/pick', '/profile/hist', '/profile/plans', f'/course/{c_conv}')}
+check(not any(_pages.values()), f'不限堂數的學生：各頁不寫「不扣堂」「扣 N 堂」 {_pages}')
+_mk = [x for x in classes.makeup_options(lid) if not x['hint'].startswith('沒有含')]      # 方案沒有的科目照舊寫原因
+_li = [x for x in body(stu.get(f'/classes/{st_id}')).split('<li class="pp-c">') if '改看雲端補課' in x and '沒有含這一科' not in x]
+check(_mk and all(x['free'] for x in _mk) and _li and not any(_deducts(x.split('</li>')[0]) or '會扣' in x.split('</li>')[0] for x in _li), '不限堂數的雲端補課不寫扣幾堂，確認視窗也一樣')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET start_date=? WHERE id=?', (_sd, card['id']))
+_rc = body(amy.get(f'/admin/classes/learner/{lid}'))
+check('>扣 1 堂<' not in _rc, '後台學員頁的不限堂數上課紀錄不寫扣幾堂')
 r = stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(days=30)).isoformat(), end=(T + timedelta(days=39)).isoformat(), reason='太長'), follow_redirects=True)
 check(not q1("SELECT 1 FROM leaves WHERE reason='太長'") and '最多 7 天' in body(r), '超過請假天數上限被擋下')
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='30'))
@@ -1559,6 +1574,8 @@ check(r.status_code == 200 and r.data.startswith(b'%PDF') and 'no-store' in r.he
 check(q1("SELECT 1 FROM logs WHERE kind='講義下載' AND text LIKE '%雲端課程%'"), '下載雲端課程講義記在學員紀錄')
 check('下載講義' in body(stu.get(f"/classes/{st_id}/cloud/{v2['id']}")) and '附講義' in body(stu.get(f'/classes/{st_id}/cloud')), '影片頁有「下載講義」，列表標示附講義')
 check(amy.get(f"/admin/classes/cloud/{v2['id']}/handout").status_code == 200 and '第2回講義.pdf' in body(amy.get('/admin/classes/cloud')), '後台列出並可下載講義')
+_b = body(stu.get(f"/classes/{st_id}/cloud/{vr['id']}"))
+check('不扣' not in _b and '免費試看' not in _b and '按下播放即可觀看' in _b, '不限堂數的科目：錄影課直接播放，不寫扣不扣堂')
 stu.post(f"/classes/{st_id}/cloud/{vr['id']}", data=dict(csrf=tok))
 check(left('Reading') is None and q1('SELECT counted FROM cloud_views WHERE video_id=?', (vr['id'],))['counted'] == 0, '不限堂數的科目觀看不扣')
 check(' 單元</p>' in body(stu.get(f"/classes/{st_id}/cloud/{vr['id']}")), '課程頁列出已看幾個單元')
