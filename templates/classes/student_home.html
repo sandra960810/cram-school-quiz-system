@@ -204,7 +204,7 @@
     {% if owed %}
     {# 停課或國定假日停到的課（2026-12-16 使用者要求學生端也要顯示）；2026-12-21 起只顯示紀錄、方案日期不自動變動（工作人員到期前手動判斷延期） #}
     <section class="cx-card sa-pane" id="owed">
-        <div class="cs-note">停課不扣堂，停課一次補一週；實際的補課期限由櫃台在方案到期前確認後更新。</div>
+        <div class="cs-note">停課不扣堂。當月這門課出席滿 {{ stop_min }} 次的，停課一次補一週；實際的補課期限由櫃台在方案到期前確認後更新。</div>
         <ul class="pp">{% for r in owed|sort(attribute='day', reverse=true) %}<li class="pp-c">{{ pday(r.course.wd, r.day[8:]|int) }}
             <div class="pp-m"><b class="nm">{{ r.course.name }}</b><b class="tm">{{ r.day[5:7]|int }}/{{ r.day[8:]|int }}　{{ r.course.start }}–{{ r.course.end }}</b><span>{{ r.kind }}：{{ r.reason }}{% if r.note %}・{{ r.note }}{% endif %}</span></div>
             <div class="pp-a"><span class="pp-st{{ ' bad' if r.future }}">{{ '即將停課' if r.future else '櫃台已處理' if r.status == 'extended' else ('將延一週・可上 %d 堂' % r.give_n if r.give_n else '將補課一週') if r.give_week else '已記錄' }}</span></div></li>{% endfor %}</ul>

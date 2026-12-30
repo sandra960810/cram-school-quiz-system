@@ -1,16 +1,16 @@
 {# 舊系統停課延長：推算那幾天受影響的課（old_ext_courses.py）。前後 5 週有出席的直接列出，只有選課的另外收合 #}
-{% macro old_courses(r) %}{% set a = r.aff %}{% if a %}
+{% macro old_courses(r, stop_min) %}{% set a = r.aff %}{% if a %}
 {% set seen = a.courses|selectattr('seen')|list %}{% set rest = a.courses|rejectattr('seen')|list %}
 <div class="oxc">
     {% if not a.days %}<span class="cx-muted">紀錄沒有停課日期，無法查課</span>
     {% elif a.other %}<span class="cx-muted">當天沒有這張方案語言的課，查到其他語言的課{% if not a.other|selectattr('seen')|list %}（有選課，前後 5 週沒有出席）{% endif %}</span>
-    {{ lines(a.other|selectattr('seen')|list or a.other) }}
+    {{ lines(a.other|selectattr('seen')|list or a.other, stop_min) }}
     {% elif not a.courses %}<span class="cx-muted">當天沒有查到這位學員的課</span>
     {% else %}<span class="cx-muted">推算受影響的課{% if not seen %}（有選課，前後 5 週沒有出席）{% endif %}</span>
-    {{ lines(seen or rest) }}
-    {% if seen and rest %}<details><summary>另有 {{ rest|length }} 堂只有選課、前後 5 週沒有出席</summary>{{ lines(rest) }}</details>{% endif %}
+    {{ lines(seen or rest, stop_min) }}
+    {% if seen and rest %}<details><summary>另有 {{ rest|length }} 堂只有選課、前後 5 週沒有出席</summary>{{ lines(rest, stop_min) }}</details>{% endif %}
     {% if a.hit > r.days %}<span class="cx-muted">推算有課 {{ a.hit }} 天，舊系統延長 {{ r.days }} 天，無法確定是哪一天</span>
     {% elif a.hit < r.days %}<span class="cx-muted">舊系統延長 {{ r.days }} 天，只查到 {{ a.hit }} 天有課</span>{% endif %}
     {% endif %}
 </div>{% endif %}{% endmacro %}
-{% macro lines(rows) %}<ul>{% for x in rows %}<li>{{ x.label }} {{ x.time }} <b>{{ x.name }}</b>{% if x.teacher %}・{{ x.teacher }}{% endif %}</li>{% endfor %}</ul>{% endmacro %}
+{% macro lines(rows, stop_min) %}<ul>{% for x in rows %}<li>{{ x.label }} {{ x.time }} <b>{{ x.name }}</b>{% if x.teacher %}・{{ x.teacher }}{% endif %}・{{ x.day[5:7]|int }}月出席 {{ x.month_n }} 次{% if x.month_n < stop_min %}<em>未滿 {{ stop_min }} 次</em>{% endif %}</li>{% endfor %}</ul>{% endmacro %}

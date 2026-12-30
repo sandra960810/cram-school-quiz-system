@@ -218,6 +218,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 /* 舊系統停課延長：推算受影響的課（學員頁與「舊系統延長」清單共用） */
 .oxc { margin: 4px 0 6px; font-size: 13px; line-height: 1.55; }
 .oxc ul { margin: 0; padding: 0; list-style: none; }
+.oxc em { font-style: normal; color: var(--warn); margin-left: 6px; }
 .oxc summary { cursor: pointer; color: var(--muted); }
 
 /* 兩欄版面（電腦）：左主要、右側欄 */
