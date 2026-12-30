@@ -67,14 +67,14 @@
             {% for c in opts.c %}<label class="co" data-s="{{ c.s }}" data-lv="{{ c.lv }}" data-wd="{{ c.wd }}" data-tp="{{ c.tp }}" data-branch="{{ c.at }}"{% if c.gone %} data-gone{% endif %}><input type="checkbox" autocomplete="off" data-k="c" value="{{ c.c }}" data-t="{{ c.name }}" {{ 'checked' if c.c in picked.get('c', []) }}><span>{{ c.name }}<small>{{ '這個月沒有這門課' if c.gone else c.sub }}</small></span></label>{% endfor %}{% endcall %}
         <span class="st-n" id="st-n" role="status"></span><button type="button" class="st-clr" id="st-clr" hidden>清除篩選</button>
     </div>
-    <div class="cx-empty" id="st-none" hidden>沒有符合篩選條件的課程。</div>
+    <div class="cx-empty" id="st-none" hidden><p id="st-why"></p><button type="button" class="cx-btn" id="st-keep">顯示這些校區的全部課程</button></div>
     <div class="st-box"><div class="st-fit"><iframe src="{{ url_for(here, branch=chosen, month=month_key, print=1, preview=1, **picked) }}" title="{{ ym[0] }} 年 {{ ym[1] }} 月課表預覽" scrolling="no"></iframe></div></div>
     <script>
     (function () {
         /* 預覽就是列印頁本身，依畫面寬度縮放；手機縮到 0.8 為止，再小看不清楚，改成左右滑 */
         var fit = document.querySelector('.st-fit'), box = fit.parentNode, page = fit.firstElementChild;
         function size() {
-            /* 一校一張 A4，選幾校就有幾張 */
+            /* 可能有好幾張（沒篩選時一校一張，合併後太多門時接續下一張） */
             var last = [].slice.call((page.contentDocument || {querySelectorAll: function () { return []; }}).querySelectorAll('.a4')).pop();
             var high = last ? last.offsetTop + last.offsetHeight : 1036;
             page.style.height = high + 'px';
@@ -117,7 +117,12 @@
                 var kids = kidsOf(g), c = kids.filter(function (x) { return x.checked; }).length;
                 g.checked = c > 0 && c === kids.length; g.indeterminate = c > 0 && c < kids.length;
             });
-            document.getElementById('st-n').textContent = any ? '已選 ' + n + '／' + total + ' 門課' : '共 ' + total + ' 門課';
+            /* 勾了的校區因為其他條件而沒有課時寫出來，不會以為壞了 */
+            var miss = n ? on('branch').filter(function (b) {
+                return !cos.some(function (l) { return fits(l, want, b.value); });
+            }).map(function (b) { return b.dataset.t; }) : [];
+            document.getElementById('st-n').textContent = any ? '已選 ' + n + '／' + total + ' 門課' + (miss.length ? '；' + miss.join('、') + '沒有符合條件的課' : '') : '共 ' + total + ' 門課';
+            document.getElementById('st-why').textContent = '沒有符合「' + menus.filter(function (m) { return m.dataset.k !== 'branch' && m.classList.contains('has'); }).map(function (m) { return m.dataset.n; }).join('、') + '」篩選條件的課程。';
             clr.hidden = !any; none.hidden = n > 0; box.hidden = doBar.hidden = !n;
             doBar.querySelectorAll('a').forEach(function (a) { a.href = link(a.href); });
             document.querySelectorAll('.st-mo a').forEach(function (a) { a.href = link(a.href); });
@@ -128,6 +133,22 @@
             if (n && src !== shown) timer = setTimeout(function () { shown = src; page.contentWindow.location.replace(src); }, 300);
             if (n) size();
         }
+        function at(l, b) { return !('gone' in l.dataset) && l.dataset.branch.split('|').indexOf(b) >= 0; }
+        /* 這門課在校區 b 而且符合條件（free：先不看課程有沒有勾） */
+        function fits(l, want, b, free) {
+            return at(l, b) && ['s', 'lv', 'wd', 'tp'].every(function (k) { return !want[k].length || want[k].indexOf(l.dataset[k]) >= 0; })
+                && (free || !want.c.length || l.querySelector('input').checked);
+        }
+        /* 換校區時，已勾選的課程跟著換（2026-12-30 使用者反映「桃園兩個校區課表都出不來」：之前勾的別校區課程還留著，桃園就一門都不符合）：
+           加選校區＝那個校區符合條件的課一起勾；取消校區＝只在那個校區的課取消勾選 */
+        function follow(b) {
+            var left = on('branch').map(function (x) { return x.value; });
+            if (!on('c').length) return;
+            var want = {}; KEYS.forEach(function (k) { want[k] = on(k).map(function (x) { return x.value; }); });
+            if (left.length) cos.forEach(function (l) { if (!left.some(function (x) { return at(l, x); })) l.querySelector('input').checked = false; });
+            if (b.checked && !cos.some(function (l) { return at(l, b.value) && l.querySelector('input').checked; }) && on('c').length)
+                cos.forEach(function (l) { if (fits(l, want, b.value, true)) l.querySelector('input').checked = true; });
+        }
         function kidsOf(g) {
             var out = [], l = g.parentNode;
             while ((l = l.nextElementSibling) && l.classList.contains('i')) out.push(l.querySelector('input'));
@@ -136,10 +157,15 @@
         fl.addEventListener('change', function (e) {
             if (e.target === q) return;
             if ('g' in e.target.dataset) kidsOf(e.target).forEach(function (x) { x.checked = e.target.checked; });
+            if (e.target.dataset.k === 'branch') follow(e.target);
             update();
         });
         q.addEventListener('input', update);
         clr.addEventListener('click', function () { fl.querySelectorAll('input[type=checkbox]').forEach(function (x) { x.checked = false; }); q.value = ''; update(); });
+        document.getElementById('st-keep').addEventListener('click', function () {      /* 校區留著，其他條件清掉 */
+            fl.querySelectorAll('input[type=checkbox]').forEach(function (x) { if (x.dataset.k !== 'branch') x.checked = false; });
+            q.value = ''; update();
+        });
         function shut(but) { menus.forEach(function (m) { if (m !== but) m.open = false; }); }
         menus.forEach(function (m) { m.addEventListener('toggle', function () { if (m.open) shut(m); }); });      /* 一次只開一個 */
         document.addEventListener('click', function (e) { if (!e.target.closest('.st-f')) shut(); });
