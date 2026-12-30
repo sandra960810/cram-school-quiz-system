@@ -1110,7 +1110,7 @@ def home():
             if n:
                 todos.append(('file', '新簽署協議書', n, url_for('cls.agreements', tab='signed')))
             # 方案快到期、還有停課影響紀錄待處理（2026-12-21 使用者要求到期前由工作人員手動判斷延期）
-            n = sum(1 for x in classes.stop_due_list(classes.learner_ok) if x['due'])
+            n = len(classes.stop_due_list(classes.learner_ok, due_only=True))
             if n:
                 todos.append(('calendar', '停課延期待判斷', n, url_for('cls.stop_records_page')))
             # 舊系統停課自動延長的期限還沒判斷、學生端顯示的期限快到了（2026-12-28 使用者要求）
