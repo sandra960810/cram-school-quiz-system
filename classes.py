@@ -7804,6 +7804,12 @@ def cloud_home(student_id):
         maybe_sync_playlists(series)
         total = len(vids)
         groups = series_groups(series)
+    # 首頁只放語言字卡，?grp= 才是該語言的課程（2026-12-30 使用者要求）
+    grp = request.args.get('grp', '')
+    if grp:
+        groups = [x for x in groups if x['cat'] == grp]
+        if not groups:
+            return redirect(url_for('cls.cloud_home', student_id=student_id))
     eligible = bool(l and (demo or allowed is None or allowed))
     left = None
     if l:
@@ -7816,7 +7822,7 @@ def cloud_home(student_id):
     gift_cloud = sum(c['gift_cloud_left'] for c in cards_of(l['id']) if c['state'] in ('on', 'makeup')) if l else 0
     unlimited = bool(l and cl and left is None)
     left = None if unlimited or (left is None and not gift_cloud) else (left or 0) + gift_cloud      # 上方只顯示一個數字：雲端額度＋贈送雲端課
-    return render_template('classes/student_cloud.html', student=student, l=l, groups=groups, watched=watched, hours=CLOUD_HOURS, eligible=eligible, total=total,
+    return render_template('classes/student_cloud.html', student=student, l=l, groups=groups, grp=grp, watched=watched, hours=CLOUD_HOURS, eligible=eligible, total=total,
                            cloud_left=left, deduct=CLOUD_DEDUCT, demo=demo)
 
 
@@ -7855,7 +7861,7 @@ def _series_page(student, l, ser, v):
     seen_cloud = bool(seen) and (seen['counted'] == 2 or seen['subject_id'] in smap and smap[seen['subject_id']]['grp'] == '雲端')
     if yt and yt['list']:
         v = dict(v, t0=0, t1=0, cuts='')     # 整個清單放在同一個單元時不裁切
-    return render_template('classes/student_cloud_watch.html', student=student, l=l, ser=ser, v=v, units=units, watched=watched,
+    return render_template('classes/student_cloud_watch.html', student=student, l=l, ser=ser, grp=next((x['cat'] for x in cloud_series() if x['id'] == ser['id']), None), v=v, units=units, watched=watched,
                            seen=seen, expired=expired, active={k for k, r in watched.items() if view_active(r)}, hours=CLOUD_HOURS, embed=embed_of(v), yt=yt, cuts=cuts_of(v), wm=watermark_of(student, l), preview=preview, start=start, cost=cloud_cost(v),
                            prev_v=units[idx - 1] if idx > 0 else None, next_v=units[idx + 1] if idx + 1 < len(units) else None,
                            deduct=CLOUD_DEDUCT, demo=demo, seen_cloud=seen_cloud, src=cloud_source(l['id'], v) if CLOUD_DEDUCT and not seen and not demo else None)

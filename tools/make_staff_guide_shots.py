@@ -241,7 +241,7 @@ SHOTS = {
     'cls_campus': ('s', f'/classes/{SID}/onsite#campus', ['#campus h2 .cx-btn', '#campus .cx-chip.ok'], {'js': "document.querySelectorAll('#campus .cs-item').forEach((e, i) => i > 2 && !e.querySelector('.cx-chip.ok') && e.remove()); scrollTo(0, 0)", 'hide': '.sa-next, .sa-plans, .stop-notice'}),
     'cls_stop': ('s', f'/dashboard/{SID}', ['.stop-notice'], {'click': ['.stop-notice summary']}),
     'cls_pick': ('s', f'/classes/{SID}/pick', ['#zone', '.sp-search', '#fbtn', '#wd', '.sp-row .sp-pick', '.sp-save .cx-btn'], {'hide': '.stop-notice'}),
-    'cls_cloud': ('s', f'/classes/{SID}/cloud', ['.sa-left', '#cl-q', '.cc-card'], {'hide': '.stop-notice'}),
+    'cls_cloud': ('s', f'/classes/{SID}/cloud', ['#cl-q', '.cl-langs a'], {'hide': '.stop-notice'}),
     'cls_watch': ('s', f'/classes/{SID}/cloud/c/{ser}', ['.cs-player', '.cs-handout', '.cw-list'], {'h': 1000, 'hide': '.stop-notice'}),
     'cls_gate': ('s', f'/classes/{SID}/cloud/c/{ser}', ['.cp-ok', '.cp-no'],
                  {'hide': '.stop-notice', 'js': "document.querySelector('.cp-gate').hidden = false"}),

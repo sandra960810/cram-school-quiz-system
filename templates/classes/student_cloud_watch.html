@@ -28,7 +28,7 @@
     {% include '_brand.html' %}
     {% include '_app_nav.html' %}
     <header class="cw-head">
-        <a class="cw-back" href="{{ url_for('cls.cloud_home', student_id=student.id) }}">‹ 返回</a>
+        <a class="cw-back" href="{{ url_for('cls.cloud_home', student_id=student.id, grp=grp) }}">‹ 返回</a>
         <div><h1>{{ ser.title }}</h1>{% if ser.teacher or ser.level %}<div class="cx-muted">{{ ser.teacher }}{% if ser.level %}　<span class="cc-tag">{{ ser.level }}</span>{% endif %}</div>{% endif %}</div>
     </header>
     {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ 'warn' if cat == 'warn' else 'ok' }}">{{ msg }}</div>{% endfor %}{% endwith %}
