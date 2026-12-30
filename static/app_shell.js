@@ -37,7 +37,9 @@
             if (h.textContent.replace(/\s+/g, '') !== name) return;
             h.classList.add('as-same');
             var box = h.parentElement;   // 標題區只剩這個大標題：整塊收起來，不留空白
-            if (box.children.length === 1 && box.matches('.banner, .summary, .welcome-banner')) box.classList.add('as-same');
+            if (box.children.length !== 1) return;
+            if (box.matches('.banner, .summary, .welcome-banner')) box.classList.add('as-same');
+            else if (box.matches('.lh > .in')) box.parentElement.classList.add('as-same');
         });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hideSameTitle); else hideSameTitle();

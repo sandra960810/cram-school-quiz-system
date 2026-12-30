@@ -43,10 +43,10 @@
         <a href="{{ url_for('exam_home', student_id=student.id) }}" class="nav-back">回模擬考</a>
     </div>
 
-    <div class="banner">
+    <div class="banner lh"><div class="in">
         <h1>{{ icon('notebook') }} 錯題本</h1>
         <p><b>{{ pending }}</b> 題待訂正，重考答對即訂正。</p>
-    </div>
+    </div>{% include '_art.html' %}</div>
 
     {% if rows or only or show_starred %}
     <div class="filters">
