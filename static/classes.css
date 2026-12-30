@@ -413,6 +413,9 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cx-pool.low .v b { color: var(--warn-ink); }
 .cx-pool.zero .v b { color: var(--bad-ink); }
 .cx-pool-subs { display: flex; flex-wrap: wrap; gap: 6px; }
+.cx-subs { margin-top: 4px; }
+.cx-subs > p { margin: 2px 0 6px; font-size: 13px; }
+.cx-subs > summary { cursor: pointer; font-size: 13px; padding: 4px 0; }
 .cx-ps { display: inline-flex; align-items: baseline; gap: 6px; margin-right: 10px; font-size: 13px; }
 .cx-ps i { font-style: normal; font-size: 12px; color: var(--accent-ink); }
 .cx-ps em { font-style: normal; font-size: 12px; color: var(--muted); }

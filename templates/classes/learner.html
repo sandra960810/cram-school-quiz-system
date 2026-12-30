@@ -45,7 +45,7 @@
                     <div class="cx-plan-h">
                         <div><b>{{ c.plan_name }}</b><div class="when">{{ c.start_date }} ～ {{ c.end_date or '不限期' }}{% if c.auto_days %}（學生端顯示 {{ c.show_end }}）{% endif %}{% if c.makeup_until and not c.hide_makeup and c.makeup_until != c.end_date %}・補課期間至 {{ c.makeup_until }}{% endif %}{% if c.stop_left is not none %}・停課補課 {{ c.stop_from }} 之後可上 {{ c.stop_n }} 堂（剩 {{ [c.stop_left, 0]|max }} 堂）{% endif %}{% if c.timed %}・時間制{% endif %}{% if c.leave_ok %}・可請假（{% if c.leave_min > 1 %}一次 {{ c.leave_min }}～{{ c.leave_cap }} 天{% else %}最多 {{ c.leave_cap }} 天{% endif %}）{% endif %}</div>
                             {% if c.pay %}<div class="when">金額：{{ c.pay|replace('無金額資料', '無資料') }}</div>{% endif %}
-                            {% if c.gift or c.gift_cloud %}<div class="when cx-gift">{% if c.gift %}含贈課 {{ c.gift }} 堂（已用 {{ c.gift_used }}、剩 {{ c.gift_left }}；先扣付費堂，付費堂剩 {{ c.paid_left }} 堂）{% endif %}{% if c.gift and c.gift_cloud %}・{% endif %}{% if c.gift_cloud %}贈送雲端課 {{ c.gift_cloud }} 堂（已用 {{ c.gift_cloud_used }}，僅限雲端課程）{% endif %}</div>{% endif %}
+                            {% if c.gift or c.gift_cloud %}<div class="when cx-gift">{% if c.gift %}含贈課 {{ c.gift }} 堂{% endif %}{% if c.gift and c.gift_cloud %}・{% endif %}{% if c.gift_cloud %}贈送雲端課 {{ c.gift_cloud }} 堂{% endif %}</div>{% endif %}
                             {% if c.note %}<div class="when">備註：{{ c.note }}</div>{% endif %}</div>
                         <div class="r">{{ m.card_state(c) }} {% if c.makeup_todo %}<a class="cx-chip warn" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">尚未設定補課日期</a> {% endif %}{% if c.groups|map(attribute='key')|select('in', ['英文', '日文', '韓文'])|list|length > 1 and not ro %}<a class="cx-chip warn" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">合併方案・可拆分</a> {% endif %}<a class="cx-btn sm dark" href="{{ url_for('cls.card_edit', lid=l.id, card_id=c.id) }}">{{ icon('pencil') }} {{ '檢視方案' if ro else '編輯方案' }}</a>{% if not ro %} {% call row_menu(c.plan_name) %}<button type="button" class="danger" onclick="document.getElementById('del-{{ c.id }}').showModal()">刪除方案</button>{% endcall %}{% endif %}</div>
                     </div>
@@ -107,9 +107,12 @@
                 .del-dlg .del { background: var(--bad); color: #fff; }
                 </style>
             </div>
+        </div>
 
-            <div class="cx-card" id="courses">
-                <h2>{{ icon('calendar') }} 選課 <span class="r cx-muted">{{ mine|length }} 門</span></h2>
+        <div>
+            {# 選課在右欄、預設收合（2026-12-30 使用者要求「收起來」「移到右邊」）；選課、退選後回到這裡時自動展開 #}
+            <details class="cx-card cx-fold" id="courses">
+                <summary><h2>{{ icon('calendar') }} 選課</h2> <span class="cx-muted">{{ mine|length }} 門</span>{% if mine|rejectattr('subject_id', 'in', subs_ok)|list %} <span class="cx-chip bad">有課程不在方案內</span>{% endif %}</summary>
                 {% if mine %}<ul class="cs-list">{% for co in mine %}
                     <li class="cs-item"><div class="cs-date"><b>{{ co.wd }}</b><small>{{ co.start }}</small></div>
                         <div class="m"><b><a class="cx-link" style="color:var(--ink)" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a></b>
@@ -126,10 +129,7 @@
                         <select name="mode" id="pickm"></select>
                         <button class="cx-btn sm dark">選課</button></form>
                 </details>{% endif %}
-            </div>
-        </div>
-
-        <div>
+            </details>
             {% if owed or old_ext or leaves or can_leave %}
             {# 停課影響紀錄（2026-12-21 使用者要求）：國定假日、老師請假停到的上課日都記在這裡，方案期限不會自動改；
                方案快到期時工作人員勾選紀錄、判斷延期幾天，按「延長方案期限」才改結束日 #}
@@ -275,13 +275,14 @@
                 {% endfor %}</ul>{% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
             </details>
             {% if imports %}
-            <div class="cx-card"><h2>{{ icon('download') }} 舊系統匯入紀錄 <span class="r cx-muted">匯入當時的原始資料，供核對</span></h2>
+            <details class="cx-card cx-fold" id="imports"><summary><h2>{{ icon('download') }} 舊系統匯入紀錄</h2> <span class="cx-muted">{{ imports|length }} 筆</span></summary>
+                <p class="cx-muted" style="margin:0 0 4px">匯入當時的原始資料，供核對</p>
                 <ul class="cx-log">{% for ir in imports %}<li><time>{{ ir.at[2:16] }}</time><span>
                     {% if ir.origin %}<span class="cx-chip">{{ ir.origin }}</span> {% endif %}{% if ir.legacy_no %}舊系統編號 <b>{{ ir.legacy_no }}</b>・{% endif %}{% if ir.card_name %}{{ ir.card_name }}・{% endif %}{% if ir.card_id %}原購買 <b>{{ ir.bought or '未提供' }}</b>{% if ir.bought and ir.bought.isdigit() %} 堂{% endif %}・匯入時剩餘 <b>{{ ir.left_text or '照方案預設' }}</b>{% if ir.left_total is not none %}（共 {{ ir.left_total }} 堂）{% endif %}{% else %}基本資料{% endif %}
                     <span class="cx-muted">— {{ ir.by }}</span>
                     <details class="cx-more"><summary>匯入原文</summary><dl style="display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0;font-size:13px">{% for k, v in ir.fields.items() if k[0] != '_' %}<dt class="cx-muted">{{ k }}</dt><dd style="margin:0">{{ v }}</dd>{% endfor %}</dl></details>
                 </span></li>{% endfor %}</ul>
-            </div>{% endif %}
+            </details>{% endif %}
             {% if l.note %}<div class="cx-card"><h2>{{ icon('pencil') }} 備註</h2><p style="white-space:pre-wrap;margin:0">{{ l.note }}</p></div>{% endif %}
             {% if linked and not ro %}<details class="cx-card cx-more" style="padding-top:12px"><summary>AI學習系統帳號連結有誤？</summary>
                 <form method="post">{{ m.csrf() }}<p class="cx-muted">目前連結：{{ linked.name }}（{{ linked.email }}）</p>
@@ -309,6 +310,10 @@
 </div>
 {% endblock %}
 {% block scripts %}<script>
+(function () {     // 選課、退選、取消報到後回到原本那一區：收合的自動展開，看得到結果
+    var d = /^#(courses|hist)$/.test(location.hash) && document.querySelector(location.hash);
+    if (d) d.open = true;
+})();
 (function () {     // 異動紀錄：按分類篩選，一次先列 20 筆
     var box = document.getElementById('logs'), more = document.getElementById('lg-more'), n = document.getElementById('lg-n');
     if (!more) return;
