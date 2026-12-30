@@ -12,6 +12,7 @@
 - 可以重複執行：搬過的（import_records 有同一個學號）直接略過
 - 舊系統一筆套裝＝一張方案卡，期間照舊；堂數＝剩餘堂數（權限－已上），空白＝不限，已上從 0 起算；不綁新系統的方案、不排課
 - 新系統沒有的課程（航空培訓班）只寫在備註；每週堂數、沒開的贈課寫在備註，不自動設定
+- 新竹校用另一個帳號才看得到（2026-12-30 搬），規則相同
 - 建立者用「系統（舊系統搬移）」：網站依這個判斷 AI學習系統預設不開、不另外給補課期間
 """
 import argparse
@@ -30,7 +31,11 @@ JP3, JP2, JP1 = 'N3讀解聽解導入', 'N2學習策略使用', 'N1自律學習�
 COURSES = {'TOEIC': ['TE'], 'TOEFL(Speaking)': ['TOEFL'], '托福上機模考': ['TOEFL'], 'EC': ['Conversation'], '全方位': ENGLISH,
            '五十音': [KANA], '日文發音': [KANA], '日文N5': JP5, '日文N4': JP4, '日文N3': [JP3], '日文N2': [JP2], '日文N1': [JP1],
            'N4日文初級班進階一': [JP4[0]], 'N4日文初級班進階二': [JP4[1]], 'N3日文中級班(I)': [JP3], 'N2日文中高級班(I)': [JP2],
-           'N1日文高級班(I)': [JP1], '韓文入門班': ['韓語發音']}
+           'N1日文高級班(I)': [JP1], '韓文入門班': ['韓語發音'],
+           # 新竹校的課程名稱（2026-12-30）
+           '日文初級班初級二': [JP5[1]], '日文進階班進階一': [JP4[0]], '日文進階班進階二': [JP4[1]], '日文初級班': JP5, '日文進階班': JP4,
+           'JP': JP5 + JP4 + [JP3, JP2, JP1], 'Listening&Speaking': ['Listening', 'Conversation'], 'Business English': ['Biz']}
+NO_END = '2900'      # 結束日 2999/12/31 是終身課程，匯入成沒有結束日
 
 
 def digits(s):
@@ -39,6 +44,10 @@ def digits(s):
 
 def left_of(c):
     return None if c['quota'] is None else max(0, c['quota'] - c['used'])
+
+
+def end_of(p):
+    return None if p['end'] >= NO_END else p['end']
 
 
 def left_text(c):
@@ -98,7 +107,7 @@ class Importer:
         for p in s['plans']:
             quotas, miss = self.quotas(p)
             for x in miss:
-                notes.append(f"最舊系統「{x['course']}」剩 {left_text(x).split(' ')[-1]} 堂（{p['start']} ～ {p['end']}），網站沒有這個科目，沒有算進方案")
+                notes.append(f"最舊系統「{x['course']}」剩 {left_text(x).split(' ')[-1]} 堂（{p['start']} ～ {end_of(p) or '不限期'}），網站沒有這個科目，沒有算進方案")
                 self.todo.append((no, f"網站沒有「{x['course']}」，寫在備註"))
             week = [f"{x['course']} 每週 {x['week']}" for x in p['courses'] if x['week']]
             if week:
@@ -121,14 +130,14 @@ class Importer:
     def card(self, lid, no, p, quotas):
         K, c = self.K, self.c
         cid = c.execute('INSERT INTO cards (learner_id, plan_name, start_date, end_date, makeup_off, created_at, created_by) VALUES (?,?,?,?,1,?,?)',
-                        (lid, p['name'], p['start'], p['end'], K.now_str(), K.MOVED_BY)).lastrowid
+                        (lid, p['name'], p['start'], end_of(p), K.now_str(), K.MOVED_BY)).lastrowid
         c.executemany('INSERT INTO card_subjects (card_id, subject_id, quota, used) VALUES (?,?,?,0)', [(cid, sid, q) for sid, q in quotas.items()])
         left = '、'.join(map(left_text, p['courses']))
         lefts = [left_of(x) for x in p['courses']]
         bought = [x['quota'] for x in p['courses']]
-        K.log(c, lid, '方案', f"從{ORIGIN}搬移方案「{p['name']}」（{p['start']} ～ {p['end']}），剩餘堂數：{left}", by=K.MOVED_BY)
+        K.log(c, lid, '方案', f"從{ORIGIN}搬移方案「{p['name']}」（{p['start']} ～ {end_of(p) or '不限期'}），剩餘堂數：{left}", by=K.MOVED_BY)
         self.record(lid, cid, no, '不限' if None in bought else str(sum(bought)), left, None if None in lefts else sum(lefts),
-                    {'方案': p['name'], '期間': f"{p['start']} ～ {p['end']}",
+                    {'方案': p['name'], '期間': f"{p['start']} ～ {end_of(p) or '不限期'}",
                      **{x['course']: f"已上 {x['used']}／" + ('不限' if x['quota'] is None else f"{x['quota']} 堂") + (f"，每週 {x['week']}" if x['week'] is not None else '')
                         for x in p['courses']}})
         self.n['方案'] += 1

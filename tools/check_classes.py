@@ -3477,8 +3477,16 @@ _sid = {r['name']: r['id'] for r in q('SELECT id, name FROM subjects')}
 with classes.Tx() as c:
     check(classes.usable_card(c, _o2id, _sid['Reading'], date.today(), 48)[0] and not classes.usable_card(c, _o2id, _sid['Reading'], date.today(), 49)[0], '全方位 48 堂上 Reading 可以扣，超過就擋下')
 check('網站沒有這個科目' in q1("SELECT note FROM learners WHERE student_no='OLD003'")['note'], '網站沒有的課程寫在備註，不建立方案')
+_hc = _os_('OLD006', '0900111006', ('白金卡', [_oc_('EC', 19, None), _oc_('GEPT', 0, None), _oc_('Business English', 0, None)]), ('日文課程(36m)', [_oc_('日文進階班', 1, 26)]), branch='新竹校')
+_hc['plans'][0]['end'] = '2999-12-31'
 with classes.Tx() as c:
-    iold.Importer(classes, c).run([_neihu])
+    iold.Importer(classes, c).run([_neihu, _hc])
+_h1 = q1("SELECT * FROM learners WHERE student_no='OLD006'")
+_hk = q('SELECT * FROM cards WHERE learner_id=? ORDER BY id', (_h1['id'],))
+_hq = {r['name']: r['quota'] for r in q('SELECT s.name, cs.quota FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id JOIN cards k ON k.id=cs.card_id WHERE k.learner_id=?', (_h1['id'],))}
+check(_h1['branch'] == '新竹站前校' and [k['end_date'] for k in _hk] == [None, '2099-12-31'] and 'GEPT' in _h1['note']
+      and _hq == {'Conversation': None, 'Biz': None, 'N4日文進階班進階一': 25, 'N4日文進階班進階二': 0}, '新竹校：終身課程沒有結束日，課程名稱對到網站的科目')
+check(boss.get(f"/admin/classes/learner/{_h1['id']}").status_code == 200, '沒有結束日的學員頁打得開')
 _nh = q1("SELECT * FROM learners WHERE student_no='B21300001'")
 with app.app_context():
     classes.set_staff_open(True)
