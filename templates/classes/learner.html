@@ -275,13 +275,14 @@
                 {% endfor %}</ul>{% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
             </details>
             {% if imports %}
-            <div class="cx-card"><h2>{{ icon('download') }} 舊系統匯入紀錄 <span class="r cx-muted">匯入當時的原始資料，供核對</span></h2>
+            <details class="cx-card cx-fold" id="imports"><summary><h2>{{ icon('download') }} 舊系統匯入紀錄</h2> <span class="cx-muted">{{ imports|length }} 筆</span></summary>
+                <p class="cx-muted" style="margin:0 0 4px">匯入當時的原始資料，供核對</p>
                 <ul class="cx-log">{% for ir in imports %}<li><time>{{ ir.at[2:16] }}</time><span>
                     {% if ir.origin %}<span class="cx-chip">{{ ir.origin }}</span> {% endif %}{% if ir.legacy_no %}舊系統編號 <b>{{ ir.legacy_no }}</b>・{% endif %}{% if ir.card_name %}{{ ir.card_name }}・{% endif %}{% if ir.card_id %}原購買 <b>{{ ir.bought or '未提供' }}</b>{% if ir.bought and ir.bought.isdigit() %} 堂{% endif %}・匯入時剩餘 <b>{{ ir.left_text or '照方案預設' }}</b>{% if ir.left_total is not none %}（共 {{ ir.left_total }} 堂）{% endif %}{% else %}基本資料{% endif %}
                     <span class="cx-muted">— {{ ir.by }}</span>
                     <details class="cx-more"><summary>匯入原文</summary><dl style="display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0;font-size:13px">{% for k, v in ir.fields.items() if k[0] != '_' %}<dt class="cx-muted">{{ k }}</dt><dd style="margin:0">{{ v }}</dd>{% endfor %}</dl></details>
                 </span></li>{% endfor %}</ul>
-            </div>{% endif %}
+            </details>{% endif %}
             {% if l.note %}<div class="cx-card"><h2>{{ icon('pencil') }} 備註</h2><p style="white-space:pre-wrap;margin:0">{{ l.note }}</p></div>{% endif %}
             {% if linked and not ro %}<details class="cx-card cx-more" style="padding-top:12px"><summary>AI學習系統帳號連結有誤？</summary>
                 <form method="post">{{ m.csrf() }}<p class="cx-muted">目前連結：{{ linked.name }}（{{ linked.email }}）</p>

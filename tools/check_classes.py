@@ -1156,6 +1156,7 @@ check(irw and irw['bought'] == '96' and irw['left_total'] == 7 and irw['origin']
       and json.loads(irw['raw'])['原購買堂數'] == '96', '匯入時記下舊系統編號、原購買堂數、匯入時剩餘堂數與整列原文')
 lp = body(amy.get(f"/admin/classes/learner/{irw['learner_id']}")) if irw else ''
 check('舊系統匯入紀錄' in lp and 'BB-777' in lp and '共 7 堂' in lp, '學員頁顯示舊系統匯入紀錄')
+check(bool(re.search(r'<details class="[^"]*cx-fold[^"]*" id="imports"><summary>.*?\d+ 筆</span></summary>', lp, re.S)), '舊系統匯入紀錄預設收合，標題有筆數')
 check(q1("SELECT COUNT(*) n FROM import_records WHERE learner_id=?", (il['id'],))['n'] == 2, '沒有新欄位的舊格式照樣匯入，每次匯入各記一筆')
 
 print('兩個舊系統的學員整合（來源系統、臨時報到、列印點名單）')
