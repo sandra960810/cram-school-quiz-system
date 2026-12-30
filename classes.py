@@ -523,17 +523,29 @@ def add_old_logs(c, lid, origin, source, rows):
     return n
 
 
+_NO_DEDUCT = re.compile(r'(不限堂數)[，、,\s]*不扣(?:總)?堂(?:數池|數)?')
+_FREE_DEDUCT = re.compile(r'，扣 \d+ 堂(?:（扣[^）]*）)?（(不限堂數)，累計(，[^）]*)?）')
+
+
+def log_show(text):
+    """以前的紀錄顯示時省略不限堂數的「不扣堂」「扣 N 堂」（2026-12-30 使用者要求「不扣堂拿掉」），資料庫裡的內容不改。"""
+    if not isinstance(text, str):
+        return text
+    return _FREE_DEDUCT.sub(lambda m: '，' + m[1] + (f'（{m[2][1:]}）' if m[2] else ''), _NO_DEDUCT.sub(r'\1', text))
+
+
 def learner_logs(lid):
     """學員的異動紀錄（新的在前，含舊系統搬來的紀錄）與各類筆數。回 (rows, [(代號, 名稱, 筆數)])。"""
     names = {key: name for key, name, _k in LOG_CATS}
     rows = []
     for g in q('SELECT * FROM logs WHERE learner_id=? ORDER BY id DESC', (lid,)):
         cat = log_cat(g['kind'], g['text'] or '')
-        rows.append(dict(g, cat=cat, cat_name=names[cat], old='', detail={}))
+        rows.append(dict(g, text=log_show(g['text']), cat=cat, cat_name=names[cat], old='', detail={}))
     old = q('SELECT * FROM old_logs WHERE learner_id=? ORDER BY at DESC, id DESC', (lid,))
     if old:
         for g in old:
-            rows.append(dict(g, cat_name=names.get(g['cat'], names['data']), old=g['origin'] or '舊系統', detail=json.loads(g['detail'] or '{}')))
+            rows.append(dict(g, text=log_show(g['text']), cat_name=names.get(g['cat'], names['data']), old=g['origin'] or '舊系統',
+                             detail={k: log_show(v) for k, v in json.loads(g['detail'] or '{}').items()}))
         rows.sort(key=lambda r: (r['at'] or '')[:16], reverse=True)     # 穩定排序：同一分鐘內維持原本的先後
     return rows, [(key, name, sum(r['cat'] == key for r in rows)) for key, name, _k in LOG_CATS]
 
@@ -1486,11 +1498,16 @@ def week_left(c, card_id, day):
     return max(0, r['week_max'] - week_used(c, card_id, day)) if r and r['week_max'] else None
 
 
-def free_note(c, card_id, day):
-    """不限堂數扣堂紀錄的註記；停課延長期間寫還剩幾堂（在寫入出席之後呼叫）。"""
-    left = stop_left(c, card_id, day)
-    wk = week_left(c, card_id, day)
-    return ('（不限堂數，累計' if left is None else f'（停課補課，剩 {left} 堂') + ('' if wk is None else f'，該週還可上 {wk} 堂') + '）'
+def deduct_note(c, card_id, day, subject_id, sid, n, gift_n, free):
+    """報到、缺課的學員紀錄怎麼寫扣堂（在寫入出席之後呼叫）。不限堂數只寫「不限堂數」，不寫扣幾堂；
+    停課延長期間能上的堂數是固定的，照常寫扣幾堂、剩幾堂。"""
+    left = stop_left(c, card_id, day) if free else None
+    wk = week_left(c, card_id, day) if free else None
+    week = '' if wk is None else f'該週還可上 {wk} 堂'
+    if free and left is None:
+        return '，不限堂數' + (f'（{week}）' if week else '')
+    return (f'，扣 {n} 堂' + ('（' + level_note(c, subject_id, sid) + '）' if sid != subject_id else '')
+            + (f'（停課補課，剩 {left} 堂' + (f'，{week}' if week else '') + '）' if free else gift_note(n, gift_n)))
 
 
 def begins_on(lid, subject_id, day=None):
@@ -2551,8 +2568,7 @@ def check_in(c, lid, co, day, mode, enrolled=None):
     line().on_charge(c, aid)
     note = f'，原選{enrolled}、本堂改{mode}' if enrolled and enrolled != mode else '（缺課後補看）' if again else ''
     log(c, lid, '扣堂', f"{day.isoformat()}「{co['name']}」（{mode}）報到" + note
-        + (f'，扣 {deducted} 堂' + ('（' + level_note(c, co['subject_id'], sid) + '）' if sid != co['subject_id'] else '')
-           + (free_note(c, card_id, day) if info is True else gift_note(deducted, gift_n)) if deducted else '，本課程不扣堂'))
+        + (deduct_note(c, card_id, day, co['subject_id'], sid, deducted, gift_n, info is True) if deducted else '，本課程不扣堂'))
     return True, ''
 
 
@@ -2589,8 +2605,7 @@ def mark_absent(c, lid, co, day):
                     (lid, co['id'], day.isoformat(), ABSENT_MODE, card_id, sid, deducted, gift_n, who(), now_str(), now_str())).lastrowid
     line().on_charge(c, aid)
     log(c, lid, '缺課', f"{day.isoformat()}「{co['name']}」缺課"
-        + (f'，扣 {deducted} 堂' + ('（' + level_note(c, co['subject_id'], sid) + '）' if sid != co['subject_id'] else '')
-           + (free_note(c, card_id, day) if info is True else gift_note(deducted, gift_n)) + '（可雲端補課，另外扣堂）' if deducted else '，本課程不扣堂'))
+        + (deduct_note(c, card_id, day, co['subject_id'], sid, deducted, gift_n, info is True) + '（可雲端補課，另外扣堂）' if deducted else '，本課程不扣堂'))
     return True, ''
 
 

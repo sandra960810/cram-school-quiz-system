@@ -295,7 +295,7 @@ boss.post(P, data=dict(csrf='tok-boss', action='switch', kind='remind', on='1'))
 N.tick(at(18))
 check(not box("kind='remind'"), '晚上 7 點前不提醒')
 N.tick(at(19))
-N.tick(at(20))
+N.tick(at(22))      # 用較晚的時間：晚上 8 點後跑檢查時，剛排入的通知也已到傳送時間
 r = box("kind='remind'")
 check(len(r) == 3 and all('明日會話' in x['text'] and '今日會話' not in x['text'] for x in r), '隔天有課的各一則，不重複；兄弟姊妹共用一個 LINE 各自收到')
 check(len([x for x in sent[n0:] if '上課提醒' in x[1]]) == 3, '提醒已傳送')
