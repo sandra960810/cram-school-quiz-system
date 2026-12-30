@@ -3789,7 +3789,7 @@ def _month_ws(ws, branch, ym, sheet, note='', campus=None, sign=None):
                     t, fill = '', 'F4F4F2'
                 elif x['kind'] == 'class':
                     tag = '新一期開始' if x['first'] and x['total'] else '本期最後一堂' if x['last'] else ''
-                    t, fill = '\n'.join(v for v in (tag, *progress_lines(x['note'])) if v), 'E6E6E4' if x['fin'] else 'E3F4EA' if x['first'] else None   # 最後一堂淡灰，同畫面的 --ended
+                    t, fill = '\n'.join(v for v in (tag, *progress_lines(x['note'])) if v), 'E6E6E4' if x['fin'] else None   # 最後一堂淡灰，同畫面的 --ended
                 elif x['kind'] == 'stop':
                     t, fill = '\n'.join(v for v in (x['label'], *progress_lines(x['note'])) if v), 'FDF1E2'
                 else:

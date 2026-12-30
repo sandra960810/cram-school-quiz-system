@@ -2190,7 +2190,7 @@ amy.post('/admin/classes/month', data={'csrf': 'tok-amy', 'branch': '台北站�
 _b = body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&print=1'))
 check('Unit 3-1' in _b and '12/27 多益模考' in _b and 'window.print' in _b and '返回' in _b, '月課表列印頁：印出進度與本月公告')
 _b = body(amy.get(f'/admin/classes/month?branch=線上&month={_ym}&print=1'))
-check('Zoom A' in _b and '台北站前</span> A 教室' in _b, '列印線上月課表：標出 Zoom 會議室與同步的實體校區教室')
+check('Zoom A' in _b and '<i>台北站前</i> <i>A 教室</i>' in _b and 'cp-tag cp' not in _b, '列印線上月課表：標出 Zoom 會議室與同步的實體校區教室')
 check('444 555 6666' not in _b and '密碼' not in _b and '線上會議室' not in _b
       and '444 555 6666' not in body(amy.get(f'/admin/classes/month?branch=台北站前校&month={_ym}&print=1')), '列印月課表不印會議 ID 與密碼')
 # 匯出成檔案（2026-12-24 使用者要求「課表要可以匯出成檔案供儲存」）
