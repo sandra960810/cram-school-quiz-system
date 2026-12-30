@@ -595,19 +595,19 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .pt-x, .pt-none { margin: 4px 0 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
 .pt-none { padding: 0 18px 16px; }
 /* 下一堂課：主視覺色塊（2026-12-30 使用者給參考圖） */
-.sa-next { position: relative; overflow: hidden; background: var(--tile-hero); border-radius: 22px; padding: var(--card-pad); margin-bottom: var(--gap-sec); --muted: var(--ink-2); --muted-strong: var(--ink-2); }
+.sa-next { position: relative; overflow: hidden; background: var(--tile-hero); border-radius: 18px; padding: 14px 18px; margin-bottom: var(--gap-sec); --muted: var(--ink-2); --muted-strong: var(--ink-2); }
 .sa-bar + .sa-next { margin-top: calc(var(--page-y) + 18px); }     /* 紫色卡片和上方 Hello 多留一點距離（2026-12-30 使用者要求）；標題列本身的下邊界會和它合併，所以要加上去 */
 .sa-next.flat { background: #fff; border-radius: 16px; padding: 10px 16px; }
-.sa-next .hero-in { position: relative; z-index: 1; padding-right: 104px; }
+.sa-next .hero-in { position: relative; z-index: 1; padding-right: 76px; }     /* 整張卡片縮小（2026-12-30 使用者要求「小一點」） */
 .sa-next small { display: block; font-size: 14px; color: var(--ink-2); }
-.sa-next .w { display: block; font-size: 25px; line-height: 1.25; margin: 2px 0 8px; }
+.sa-next .w { display: block; font-size: 20px; line-height: 1.25; margin: 0 0 4px; }
 .sa-next .w span { display: inline-block; }
-.sa-next .co { display: block; color: inherit; font-size: 18px; line-height: 1.35; font-weight: bold; text-decoration: none; overflow-wrap: anywhere; }
-.sa-next .wh { display: block; margin-top: 2px; font-size: 14px; color: var(--ink-2); }
+.sa-next .co { display: block; color: inherit; font-size: 16px; line-height: 1.35; font-weight: bold; text-decoration: none; overflow-wrap: anywhere; }
+.sa-next .wh { display: block; margin-top: 0; font-size: 14px; color: var(--ink-2); }
 .sa-next .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .cx-btn.dk { background: var(--ink); border-color: var(--ink); color: #fff; }
-.sa-next .art { position: absolute; right: 14px; top: 14px; width: 104px; height: auto; }
-@media (min-width: 761px) { .sa-next .art { right: 40px; top: 18px; width: 116px; } .sa-next .hero-in { min-height: 112px; } }
+.sa-next .art { position: absolute; right: 14px; top: 12px; width: 70px; height: auto; }
+@media (min-width: 761px) { .sa-next .art { right: 28px; top: 12px; width: 78px; } }
 /* 本週七天 */
 .wk-h { display: flex; align-items: center; gap: 12px; margin: 0 2px 12px; }
 .wk-h h2 { margin: 0; font-size: 20px; }
@@ -644,13 +644,13 @@ details.cx-more[open] > summary::before { content: '－ '; }
     .wk-cards.one .wk-c { grid-row: auto; grid-column: 1 / -1; } }
 .sa .sa-pane[hidden] { display: none; }
 /* 停課公告：接在下一堂課下面的一行 */
-.stop-notice { position: relative; z-index: 1; margin: 14px 0 -6px; border-top: 1px solid rgba(20, 20, 20, .18); }
+.stop-notice { position: relative; z-index: 1; margin: 8px 0 -8px; border-top: 1px solid rgba(20, 20, 20, .18); }
 .sa-next > .stop-notice:first-child { margin: 0; border-top: 0; }
 .stop-notice summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; cursor: pointer; list-style: none; font-size: 15px; line-height: 1.5; }
 .stop-notice summary::-webkit-details-marker { display: none; }
-.stop-notice summary > b { flex: none; align-self: flex-start; padding: 8px 0; color: var(--bad-ink); }
-.sa-next .stop-notice .sn-t { flex: 1; min-width: 0; padding: 8px 0; font-size: 15px; }
-.sa-next .stop-notice .sn-t span { display: block; font-size: 15px; }
+.stop-notice summary > b { flex: none; align-self: flex-start; padding: 7px 0; font-size: 14px; line-height: 1.4; color: var(--bad-ink); }
+.sa-next .stop-notice .sn-t { flex: 1; min-width: 0; padding: 7px 0; font-size: 14px; line-height: 1.4; }
+.sa-next .stop-notice .sn-t span { display: block; font-size: 14px; }
 .stop-notice .sn-t b { margin-right: 4px; }
 .sa-next .stop-notice .sn-go { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
 .stop-notice .sn-go svg { transition: transform .15s; }

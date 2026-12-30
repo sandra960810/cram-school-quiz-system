@@ -884,22 +884,22 @@ print('請假與停課延期')
 end0 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='7'))
 check(q1('SELECT leave_max FROM cards WHERE id=?', (card['id'],))['leave_max'] == 7, '工作人員設定這張方案請假最多 7 天')
-check('一次最多 7 天' in prof(), '學生請假區顯示最多天數')
-with classes.Tx() as c:      # 方案沒有開放請假的學生不顯示請假區（2026-12-26 使用者要求）
-    _cl = [(r['id'], r['can_leave']) for r in c.execute('SELECT id, can_leave FROM cards WHERE learner_id=?', (lid,))]
-    c.execute('UPDATE cards SET can_leave=0 WHERE learner_id=?', (lid,))
-_pg, _hm = prof(), body(stu.get(f'/classes/{st_id}'))
-check('id="leave"' not in _pg and 'profile/leave' not in _pg and '申請請假' not in _pg and 'profile/leave' not in _hm and '#makeup' in _hm, '方案沒有開放請假：不顯示請假分頁與按鈕')
+# 只有時間制、不限堂數方案的學生可以自己請假（2026-12-30 使用者要求）；堂數制勾了「可請假」也只能由工作人員登記
 with classes.Tx() as c:
     c.execute("INSERT INTO leaves (learner_id, start, end, reason, at) VALUES (?,'2026-01-01','2026-01-02','舊紀錄',?)", (lid, classes.now_str()))
-_pg = prof()
-check('請假紀錄' in _pg and '送出申請' not in _pg, '申請過請假的仍看得到紀錄、不能再申請')
+check([x['leave_ok'] for x in classes.cards_of(lid) if x['id'] == card['id']] == [True], '這張堂數制方案有勾可請假')
+_pg, _hm = prof(), body(stu.get(f'/classes/{st_id}'))
+check('id="leave"' not in _pg and 'profile/leave' not in _pg and '申請請假' not in _pg and 'profile/leave' not in _hm and '#makeup' in _hm, '堂數制學生：主頁、個人資料、選單都沒有請假（有舊紀錄也一樣）')
+check(stu.get(f'/classes/{st_id}/profile/leave').status_code == 302, '堂數制學生用網址也進不了請假頁')
+stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(days=30)).isoformat(), end=(T + timedelta(days=36)).isoformat(), reason='堂數制'))
+check(not q1("SELECT 1 FROM leaves WHERE reason='堂數制'"), '堂數制學生直接送出請假申請被擋下')
+check(classes.leave_error(lid, T + timedelta(days=30), T + timedelta(days=36)) == '', '工作人員照舊可以替有勾可請假的堂數制方案登記')
 with classes.Tx() as c:
     c.execute("DELETE FROM leaves WHERE reason='舊紀錄'")
-    for i, v in _cl:
-        c.execute('UPDATE cards SET can_leave=? WHERE id=?', (v, i))
+    _cq = [(r['id'], r['quota']) for r in c.execute('SELECT rowid AS id, quota FROM card_subjects WHERE card_id=?', (card['id'],))]
+    c.execute('UPDATE card_subjects SET quota=NULL WHERE card_id=?', (card['id'],))      # 換成不限堂數
 _pg, _hm = prof(), body(stu.get(f'/classes/{st_id}'))
-check('id="leave"' in _pg and '送出申請' in _pg and 'profile/leave' in _hm, '方案開放請假：請假分頁與按鈕照常顯示')
+check('id="leave"' in _pg and '送出申請' in _pg and 'profile/leave' in _hm and '最多 7 天' in _pg, '不限堂數的學生：請假頁與按鈕照常顯示，寫出最多天數')
 r = stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(days=30)).isoformat(), end=(T + timedelta(days=39)).isoformat(), reason='太長'), follow_redirects=True)
 check(not q1("SELECT 1 FROM leaves WHERE reason='太長'") and '最多 7 天' in body(r), '超過請假天數上限被擋下')
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_leave_max', card=card['id'], leave_max='30'))
@@ -912,6 +912,9 @@ check('/admin/classes/leaves' in body(amy.get('/admin/classes')) and '學員請�
 amy.post('/admin/classes/leaves', data=dict(csrf='tok-amy', id=lv['id'], action='approve'))
 end1 = q1('SELECT end_date FROM cards WHERE id=?', (card['id'],))['end_date']
 check(classes.pdate(end1) - classes.pdate(end0) == timedelta(days=10), '核准請假，方案延長 10 天')
+with classes.Tx() as c:
+    for _i, _q in _cq:
+        c.execute('UPDATE card_subjects SET quota=? WHERE rowid=?', (_q, _i))
 first = T + timedelta(days=1)
 r = amy.post('/admin/classes/breaks', data=dict(csrf='tok-amy', action='preview', name='測試停課', first=first.isoformat(), days='7'))
 check(r.status_code == 200 and '測試學員甲' in body(r) and '1 堂' in body(r), '全校停課試算列出學員與停到幾堂')
