@@ -3735,10 +3735,11 @@ check(_oxs()['end_date'] == _oxd(57) and _oxs()['days_left'] == 57, '學生端�
 _h = prof()
 check(_oxd(57).replace('-', '/') in _h and _oxd(60).replace('-', '/') not in _h and _oxd(60) not in _h, '學生頁面只看得到原本的期限')
 _h = body(amy.get('/admin/classes/stop-records?tab=old'))
-check('國慶日甲' in _h and '颱風乙' in _h and '出國請假丙' not in _h and _oxd(57) in _h and _oxd(60) in _h, '停課影響列出每筆停課延長、原本與延長後的日期')
-check('出國請假丙' in body(amy.get('/admin/classes/stop-records?tab=old&kind=leave')) and '國慶日甲' not in body(amy.get('/admin/classes/stop-records?tab=old&st=waived')), '請假延長另外列，可篩狀態')
+check(re.search(r'\d+ 筆，共 \+\d+ 天', _h) and '國慶日甲' not in _h and '颱風乙' not in _h and _oxd(57) in _h and _oxd(60) in _h, '舊系統延長清單只列幾筆、共幾天，和原本與延長後的日期')
+check(f'class="to-l" href="/admin/classes/learner/{lid}"' in _h and 'learner_back.js' in _h, '清單的學員姓名可點進學員頁')
+check(f'/admin/classes/learner/{lid}#oldext' in body(amy.get('/admin/classes/stop-records?tab=old&kind=leave')) and f'/admin/classes/learner/{lid}#oldext' not in body(amy.get('/admin/classes/stop-records?tab=old&st=waived')), '請假延長另外列，可篩狀態')
 _h = body(amy.get(f'/admin/classes/learner/{lid}'))
-check('舊系統延長紀錄' in _h and f'學生端顯示 {_oxd(57)}' in _h, '學員頁逐筆列出並註明學生端顯示的日期')
+check('舊系統延長紀錄' in _h and '國慶日甲' in _h and '颱風乙' in _h and 'data-list' in _h and f'學生端顯示 {_oxd(57)}' in _h, '學員頁逐筆列出並註明學生端顯示的日期')
 def _oxpost(who_, act, *nos):
     who_.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-ro' if who_ is ro else 'tok-amy', action=act, ox=[_oxid(n) for n in nos], reason=''))
 _oxpost(ro, 'oldext_waive', '1')
@@ -3800,7 +3801,7 @@ check([(x['name'], x['seen']) for x in _oxa()['courses']] == [('已結束的課'
 _oxm = {x['name']: x['month_n'] for x in _oxa()['courses']}
 _same = lambda n: int((_sd + timedelta(days=n)).isoformat()[:7] == _sd.isoformat()[:7])
 check(_oxm == {'已結束的課': _same(7), '停課乙課': 0, '停課甲課': _same(-7)} and '未滿 3 次' in body(amy.get(f'/admin/classes/learner/{lid}'))
-      and '未滿 3 次' in body(amy.get('/admin/classes/stop-records?tab=old')), '舊系統延長紀錄標出這門課當月出席幾次')
+      and '月出席' not in body(amy.get('/admin/classes/stop-records?tab=old')), '舊系統延長紀錄標出這門課當月出席幾次')
 # 當月出席未滿 3 次、查不到課的預設不勾；沒勾的維持待處理
 def _oxck(no='1'):
     tag = re.search(rf'<input type="checkbox" name="ox" value="{_oxid(no)}"[^>]*>', body(amy.get(f'/admin/classes/learner/{lid}')))[0]
@@ -3832,7 +3833,7 @@ with classes.Tx() as c:
 check(_oxa()['hit'] == 1 and not _oxa('2')['courses'], '別天沒有課的查不到，不猜')
 _h, _h2 = body(amy.get(f'/admin/classes/learner/{lid}')), body(amy.get('/admin/classes/stop-records?tab=old'))
 for _x in ('停課甲課', '推算受影響的課', '另有 1 堂只有選課', '當天沒有查到這位學員的課'):
-    check(_x in _h and _x in _h2, f'學員頁與清單頁都顯示「{_x}」')
+    check(_x in _h and _x not in _h2, f'「{_x}」只在學員頁顯示，清單頁收起來')
 check('停課甲課' not in prof() or '推算受影響' not in prof(), '學生端不顯示推算的內容')
 check([str(d) for d in _oxk.stop_days(dict(stop_date='2026-10-24', reason='光復節連假'))] == ['2026-10-24', '2026-10-25', '2026-10-26']
       and len(_oxk.stop_days(dict(stop_date='', reason='115/09/25-115/09/28中秋節停課4天'))) == 4 and not _oxk.stop_days(dict(stop_date='', reason='國定假日')), '連假逐日查，沒有日期的不查')

@@ -78,7 +78,7 @@ td.c-pick input { width: 18px; height: 18px; }
     <tr>
         {% if can_delete %}<td class="c-pick"><label><input type="checkbox" name="ids" value="{{ st.id }}" form="bulk" {% if it.spam %}checked{% endif %}></label></td>{% endif %}
         <td data-label="學號">{{ st.student_no or '—' }}</td>
-        <td class="c-name"><b>{{ st.name }}</b>{% if it.checking and st.check_state != 'moved' and st.staff_ok_by %} <span class="muted" style="font-size:12px">（{{ st.staff_ok_by }} 已開通）</span>{% endif %}<br><span class="muted">{{ st.email or '' }}</span>
+        <td class="c-name"><a class="to-l" href="{{ url_for('admin.student_review', sid=st.id) }}"><b>{{ st.name }}</b></a>{% if it.checking and st.check_state != 'moved' and st.staff_ok_by %} <span class="muted" style="font-size:12px">（{{ st.staff_ok_by }} 已開通）</span>{% endif %}<br><span class="muted">{{ st.email or '' }}</span>
             {% if it.no_email %}<span class="tag warn">無電子郵件，無法登入</span>{% elif it.dup_email %}<span class="tag warn">電子郵件重複</span>{% endif %}
             {% if it.spam %}<br><span class="tag spam" title="{{ it.spam | join('、') }}">疑似垃圾註冊：{{ it.spam | join('、') }}</span>{% endif %}</td>
         <td class="hide-sm" data-label="校區">{{ st.campus or '—' }}</td>

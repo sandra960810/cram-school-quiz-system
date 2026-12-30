@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% from 'classes/_who.html' import who_link with context %}
 {% import 'classes/_m.html' as m with context %}
 {% block title %}設定補課日期｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
@@ -27,7 +28,7 @@
     <table class="cx-table cards"><thead><tr>{% if not ro %}<th></th>{% endif %}<th>學員</th><th>方案</th><th>課程起訖日</th><th>補課至</th>{% if not ro %}<th></th>{% endif %}</tr></thead><tbody>
         {% for r in rows %}<tr>
             {% if not ro %}<td><input type="checkbox" class="md-ck md-one" name="id" value="{{ r.id }}" aria-label="選取 {{ r.name }} 的 {{ r.plan_name }}"></td>{% endif %}
-            <td><a href="{{ url_for('cls.learner_page', lid=r.learner_id) }}#plans"><b>{{ r.name }}</b></a>{% if r.student_no %} <span class="cx-muted">{{ r.student_no }}</span>{% endif %}<br><span class="cx-muted">{{ r.branch or '' }}</span></td>
+            <td>{{ who_link(r.learner_id, r.name, r.student_no) }}<br><span class="cx-muted">{{ r.branch or '' }}</span></td>
             <td data-label="方案">{{ r.plan_name }}</td>
             <td data-label="起訖日">{{ r.start_date or '' }} ～ {{ r.end_date }}{% if r.end_date < today %}<br><span class="cx-chip warn">結束日已過</span>{% endif %}</td>
             <td data-label="補課至">{% if ro %}尚未設定{% else %}<input class="md-date" type="date" name="d_{{ r.id }}" value="{{ r.auto }}" min="{{ r.end_date }}" aria-label="{{ r.name }} {{ r.plan_name }} 補課至">{% endif %}</td>

@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% from 'classes/_who.html' import who_link with context %}
 {% from '_row_menu.html' import row_menu with context %}
 {% import 'classes/_m.html' as m with context %}
 {% block title %}新增學號｜業務專區{% endblock %}
@@ -117,7 +118,7 @@
         <thead><tr><th>學號</th><th>姓名</th><th>方案</th><th>實收費用</th><th>專員</th><th>日期</th><th></th></tr></thead>
         <tbody>{% for r in rows %}<tr class="{{ 'void' if r.status == 'void' }}">
             <td><b class="sn-t">{{ r.no }}</b>{% if r.status == 'void' %} <span class="cx-chip">已作廢</span>{% endif %}</td>
-            <td><b class="nm">{{ r.name }}</b>{% if r.linked %} <span class="cx-chip ok">已建立學員</span>{% endif %}{% if r.note %}<div class="cx-muted">{{ r.note }}</div>{% endif %}</td>
+            <td>{{ who_link(r.lid, r.name) }}{% if r.linked %} <span class="cx-chip ok">已建立學員</span>{% endif %}{% if r.note %}<div class="cx-muted">{{ r.note }}</div>{% endif %}</td>
             <td{% if r.course or r.hours %} data-label="方案"{% endif %}>{{ r.course }} {{ r.hours }}</td>
             <td{% if r.pays %} data-label="實收費用"{% endif %}>{% for p in r.pays %}{{ p.m }} {{ '{:,}'.format(p.amt) }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% if r.pays|length > 1 %}<div class="cx-muted">共 {{ '{:,}'.format(r.total) }}</div>{% endif %}</td>
             <td data-label="專員">{{ r.specialist }}</td><td data-label="日期" class="sn-t">{{ r.day[5:]|replace('-', '/') }}</td>

@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% from 'classes/_who.html' import who_link with context %}
 {% import 'classes/_m.html' as m with context %}
 {% from 'classes/_stop_tabs.html' import stop_tabs with context %}
 {% block title %}全校停課｜停課管理{% endblock %}
@@ -28,7 +29,7 @@
         <h2>{{ icon('chart') }} 受影響學員：{{ preview.name }} <span class="r cx-muted">{{ preview.rows|length }} 張方案受影響</span></h2>
         {% if preview.rows %}
         <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>停到</th><th>結束日（不變）</th></tr></thead><tbody>
-            {% for it in preview.rows %}<tr><td><b>{{ preview.names.get(it.card.learner_id, '') }}</b></td><td data-label="方案">{{ it.card.plan_name }}</td><td data-label="停到">{{ it.added }} 堂</td><td data-label="結束日">{{ it.before }}</td></tr>{% endfor %}
+            {% for it in preview.rows %}<tr><td>{% set who = preview.who.get(it.card.learner_id) %}{% if who %}{{ who_link(who.id, who.name, who.student_no, ok=learner_ok(who)) }}{% endif %}</td><td data-label="方案">{{ it.card.plan_name }}</td><td data-label="停到">{{ it.added }} 堂</td><td data-label="結束日">{{ it.before }}</td></tr>{% endfor %}
         </tbody></table>
         {% else %}<p class="cx-muted">這段期間沒有學員有課，仍可登記。</p>{% endif %}
         <form method="post" style="margin-top:14px">{{ m.csrf() }}<input type="hidden" name="name" value="{{ preview.name }}"><input type="hidden" name="first" value="{{ preview.first.isoformat() }}"><input type="hidden" name="days" value="{{ preview.days }}">

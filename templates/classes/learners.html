@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% from 'classes/_who.html' import who_link with context %}
 {% import 'classes/_m.html' as m with context %}
 {% block title %}學員｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
@@ -43,7 +44,7 @@
             <td data-label="AI學習系統"><span class="cx-chip ok">已開通</span></td>
         </tr>{% endfor %}{% for r in rows %}
         <tr class="click" onclick="location.href='{{ url_for('cls.learner_page', lid=r.l.id) }}'">
-            <td><a class="nm" href="{{ url_for('cls.learner_page', lid=r.l.id) }}">{{ r.l.name }}</a> <span class="cx-muted">{{ r.l.student_no or '' }}</span>
+            <td>{{ who_link(r.l.id, r.l.name, r.l.student_no) }}
                 {% if r.l.created_by == '測試資料' %}<span class="cx-chip gold">測試</span>{% endif %}
                 {% if r.l.origin %}<span class="cx-chip" title="資料來源">{{ r.l.origin }}</span>{% endif %}
                 {% if r.l.status != 'active' %}<span class="cx-chip">{{ statuses.get(r.l.status, r.l.status) }}</span>{% endif %}</td>

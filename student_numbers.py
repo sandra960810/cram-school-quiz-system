@@ -541,9 +541,11 @@ def student_numbers():
     kw = f['q'].lower()
     rows = [r for r in rows if (f['month'] == 'all' or r['ym'] == f['month']) and (not f['branch'] or r['branch'] == f['branch'])
             and (not kw or kw in f"{line_of(r)} {r['specialist']}".lower())]
-    linked = {x['student_no'] for x in q("SELECT student_no FROM learners WHERE student_no<>''")}
+    people = {x['student_no']: x for x in q("SELECT id, student_no, branch FROM learners WHERE student_no<>''")}
+    linked = set(people)
     agrs = {x['id'] for x in q("SELECT id FROM agreements WHERE COALESCE(deleted_at,'')=''")}
-    rows = [dict(view(r, linked), agr=r['agr_id'] in agrs) for r in rows]
+    rows = [dict(view(r, linked), agr=r['agr_id'] in agrs,
+                 lid=people[r['no']]['id'] if r['no'] in people and cls.learner_ok(people[r['no']]) else None) for r in rows]      # 姓名點進學員頁
     just = get(request.args.get('new', type=int))
     mine = agr.my_campuses()
     bs = campus_branches()

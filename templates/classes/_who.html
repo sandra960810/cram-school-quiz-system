@@ -1,0 +1,6 @@
+{# 清單裡的學員姓名＋學號：點了進學員頁（2026-12-30 使用者看停課・請假紀錄要求「要可以點進個人資訊」）。
+   ok=False＝這個帳號不能看該學員（別校區），只顯示文字。返回時回到原本的清單與位置：static/learner_back.js #}
+{% macro who_link(lid, name, no='', to='', ok=True) -%}
+{% if ok and lid %}<a class="to-l" href="{{ url_for('cls.learner_page', lid=lid) }}{{ to }}" title="查看學員資料"><b>{{ name }}</b>{% if no %} <span>{{ no }}</span>{% endif %}</a>
+{%- else %}<b>{{ name }}</b>{% if no %} <span class="cx-muted">{{ no }}</span>{% endif %}{% endif %}
+{%- endmacro %}

@@ -1,6 +1,6 @@
 {% extends 'admin/base.html' %}
+{% from 'classes/_who.html' import who_link with context %}
 {% import 'classes/_m.html' as m with context %}
-{% import 'classes/_old_courses.html' as ox %}
 {% from '_row_menu.html' import row_menu with context %}
 {% block title %}停課・請假紀錄｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
@@ -22,8 +22,8 @@
     {% if leaves %}
     <table class="cx-table cards"><thead><tr><th>學員</th><th>請假期間</th><th>方案結束日</th><th>原因</th><th>狀態</th><th></th></tr></thead><tbody>
         {% for x in leaves %}<tr>
-            <td><a href="{{ url_for('cls.learner_page', lid=x.learner_id) }}#owed"><b>{{ x.name }}</b></a>{% if x.student_no %} <span class="cx-muted">{{ x.student_no }}</span>{% endif %}<br><span class="cx-muted">{{ x.branch or '' }}</span></td>
-            <td data-label="請假期間">{{ x.start }}～{{ x.end }}<br><span class="cx-muted">{{ x.days }} 天</span></td>
+            <td>{{ who_link(x.learner_id, x.name, x.student_no) }}<br><span class="cx-muted">{{ x.branch or '' }}</span></td>
+            <td data-label="請假期間" class="nw">{{ x.start }}～{{ x.end }}<br><span class="cx-muted">{{ x.days }} 天</span></td>
             <td data-label="方案結束日">{% if x.added and x.status == 'approved' %}{% for a in x.added.split('；') %}{{ a }}{{ '' if loop.last else '<br>'|safe }}{% endfor %}{% else %}—{% endif %}</td>
             <td data-label="原因">{{ [x.reason, x.reply]|select|join('・') or '—' }}</td>
             <td data-label="狀態"><span class="cx-chip {{ x.tone }}">{{ x.label }}</span><br><span class="cx-muted">{{ x.by }}</span></td>
@@ -42,11 +42,12 @@
     {% if old %}
     <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>學生端期限</th><th>延長後</th><th>延長紀錄</th><th></th></tr></thead><tbody>
         {% for x in old %}<tr>
-            <td><b>{{ x.name }}</b>{% if x.student_no %} <span class="cx-muted">{{ x.student_no }}</span>{% endif %}<br><span class="cx-muted">{{ x.branch or '' }}</span></td>
+            <td>{{ who_link(x.lid, x.name, x.student_no) }}<br><span class="cx-muted">{{ x.branch or '' }}</span></td>
             <td data-label="方案">{{ x.plan }}</td>
-            <td data-label="學生端期限">{{ x.show_end or '不限期' }}{% if not x.live %}<br><span class="cx-chip">已到期或停用</span>{% elif x.due %}<br><span class="cx-chip bad">{% if x.left >= 0 %}還有 {{ x.left }} 天{% else %}已過 {{ -x.left }} 天{% endif %}</span>{% endif %}</td>
-            <td data-label="延長後">{{ x.end_date or '不限期' }}</td>
-            <td data-label="延長紀錄">{% for r in x.rows %}<div>{{ r.stop_date or r.at[:10] }} {{ r.reason or '未填原因' }} <span class="cx-muted">{{ '%+d'|format(r.days) }} 天{% if kind in ('auto', 'stop') and (st != r.status or r.ok_days is not none) %}・{{ old_label(r) }}{% endif %}</span></div>{{ ox.old_courses(r, stop_min) }}{% endfor %}</td>
+            <td data-label="學生端期限" class="nw">{{ x.show_end or '不限期' }}{% if not x.live %}<br><span class="cx-chip">已到期或停用</span>{% elif x.due %}<br><span class="cx-chip bad">{% if x.left >= 0 %}還有 {{ x.left }} 天{% else %}已過 {{ -x.left }} 天{% endif %}</span>{% endif %}</td>
+            <td data-label="延長後" class="nw">{{ x.end_date or '不限期' }}</td>
+            {# 只留一行摘要，每筆停課與受影響的課按「判斷延期」進去才看（2026-12-30 使用者要求「收起來 進去判斷才看的到」） #}
+            <td data-label="延長紀錄" class="nw">{{ x.rows|length }} 筆，共 {{ '%+d'|format(x.days) }} 天{% if x.marks %} <span class="cx-muted">{{ x.marks }}</span>{% endif %}</td>
             <td class="row-act"><a class="cx-btn sm" href="{{ url_for('cls.learner_page', lid=x.lid) }}#oldext">{{ '判斷延期' if x.pending and kind == 'auto' and not ro else '查看' }}</a></td></tr>{% endfor %}
     </tbody></table>
     {% if pages > 1 %}<div class="cx-filter" style="justify-content:center">{% if page > 1 %}<a class="cx-btn sm" href="{{ url_for('cls.stop_records_page', tab='old', kind=kind, st=st, q=s, branch=br, page=page - 1) }}">‹ 上一頁</a>{% endif %}<span class="cx-muted">第 {{ page }}／{{ pages }} 頁</span>{% if page < pages %}<a class="cx-btn sm" href="{{ url_for('cls.stop_records_page', tab='old', kind=kind, st=st, q=s, branch=br, page=page + 1) }}">下一頁 ›</a>{% endif %}</div>{% endif %}
@@ -55,12 +56,12 @@
     <p class="cx-muted">列出當月該課出席 {{ stop_min }} 次以上的學員，方案期限不會自動延長。</p>
     <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>結束日</th><th>待處理</th><th>建議延至</th><th></th></tr></thead><tbody>
         {% for x in rows %}<tr style="{{ 'box-shadow:inset 4px 0 0 var(--bad)' if x.due }}">
-            <td><b>{{ x.l.name }}</b>{% if x.l.student_no %} <span class="cx-muted">{{ x.l.student_no }}</span>{% endif %}<br><span class="cx-muted">{{ x.l.branch }}</span></td>
+            <td>{{ who_link(x.l.id, x.l.name, x.l.student_no) }}<br><span class="cx-muted">{{ x.l.branch }}</span></td>
             <td data-label="方案">{{ x.card.plan_name if x.card else '找不到對應的方案' }}</td>
-            <td data-label="結束日">{{ x.card.end_date if x.card and x.card.end_date else '—' }}
+            <td data-label="結束日" class="nw">{{ x.card.end_date if x.card and x.card.end_date else '—' }}
                 {% if x.days_left is not none %}<br>{% if x.due %}<span class="cx-chip bad">{% if x.days_left >= 0 %}還有 {{ x.days_left }} 天{% else %}已過 {{ -x.days_left }} 天{% endif %}</span>{% else %}<span class="cx-muted">還有 {{ x.days_left }} 天</span>{% endif %}{% endif %}</td>
             <td data-label="待處理">{{ x.pending }} 堂</td>
-            <td data-label="建議延至">{% if x.suggest %}<b>{{ x.suggest_end }}</b>（+{{ x.suggest }} 天）<br><span class="cx-muted">{% if x.suggest_n %}延長期間可上 {{ x.suggest_n }} 堂{% elif x.suggest_until != x.suggest_end %}可補課至 {{ x.suggest_until }}{% endif %}</span>{% else %}<span class="cx-muted">請自行判斷</span>{% endif %}</td>
+            <td data-label="建議延至" class="nw">{% if x.suggest %}<b>{{ x.suggest_end }}</b>（+{{ x.suggest }} 天）<br><span class="cx-muted">{% if x.suggest_n %}延長期間可上 {{ x.suggest_n }} 堂{% elif x.suggest_until != x.suggest_end %}可補課至 {{ x.suggest_until }}{% endif %}</span>{% else %}<span class="cx-muted">請自行判斷</span>{% endif %}</td>
             <td><a class="cx-btn sm {{ 'go' if x.due else '' }}" href="{{ url_for('cls.learner_page', lid=x.l.id) }}#owed">{{ '判斷延期' if x.due else '查看' }}</a></td></tr>{% endfor %}
     </tbody></table>
     {% else %}<div class="cx-card"><p class="cx-muted">目前沒有待處理的停課影響紀錄。</p></div>{% endif %}
