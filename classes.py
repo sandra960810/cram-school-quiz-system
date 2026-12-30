@@ -267,7 +267,7 @@ def init_db():
         if 'makeup_off' not in cols:
             c.execute('ALTER TABLE cards ADD COLUMN makeup_off INTEGER DEFAULT 0')
             c.execute('UPDATE cards SET makeup_off=1 WHERE created_by=?', (MOVED_BY,))
-        # 算時間的方案停課補課（見 STOP_TIMED_LESSONS）：stop_from＝原本可以不限堂數上課到哪一天，之後到結束日為止共可上 stop_n 堂
+        # 算時間的方案停課補課（見 stop_lessons_of）：stop_from＝原本可以不限堂數上課到哪一天，之後到結束日為止共可上 stop_n 堂
         if 'stop_from' not in cols:
             c.execute('ALTER TABLE cards ADD COLUMN stop_from TEXT')
             c.execute('ALTER TABLE cards ADD COLUMN stop_n INTEGER DEFAULT 0')
@@ -824,8 +824,12 @@ STOP_RATE_FROM = '2026-12'
 # 後台列出來並計算好延到什麼時候，方案結束前再讓工作人員決定要放多少補課期間，然後再更新」）：只算建議天數，不會自動改方案期限。
 # 同一張方案同一週停好幾堂只算一週（多一週就能把那幾堂都補上）；終身班等沒有結束日的方案不算，由工作人員自行判斷。
 STOP_WEEK_DAYS = 7
-# 算時間的方案：停課一週同樣延 7 天，但延長的那段時間改成算堂數，每一週可上 2 堂（依課程設定的扣堂數計算）
-STOP_TIMED_LESSONS = 2
+# 算時間的方案：停課一週同樣延 7 天，但延長的那段時間改成算堂數：停掉的課一次扣幾堂就補幾堂，好幾門課相加
+# （2026-12-30 使用者要求「英文是扣一堂 所以是建議扣一堂」，取代原本固定每週 2 堂）
+def stop_lessons_of(co):
+    return co['deduct'] or 1
+
+
 
 
 def week_of(day):
@@ -1213,7 +1217,8 @@ def student_cards(lid):
 def old_ext_label(r):
     if r['status'] != 'extended' or (r['ok_days'] is None and r['ok_n'] is None):
         return OLD_EXT_STATUS[r['status']]
-    return f"同意 {r['days'] if r['ok_days'] is None else r['ok_days']} 天" + (f"、{r['ok_n']} 堂" if r['ok_n'] is not None else '')
+    n = r['days'] if r['ok_days'] is None else r['ok_days']
+    return '同意 ' + '、'.join(([f'{n} 天'] if n or not r['ok_n'] else []) + ([f"{r['ok_n']} 堂"] if r['ok_n'] is not None else []))
 
 
 def old_ext_weeks(row, aff):
@@ -1253,23 +1258,29 @@ def old_ext_affected(rows):
 
 def old_ext_plan(judge, by_time):
     """一張方案的停課延長各筆建議補多少（2026-12-30 使用者要求「補課是補堂數加天數」，和新系統停課同一套）：
-    每停課一週延 STOP_WEEK_DAYS 天，算時間的方案那段期間可上 STOP_TIMED_LESSONS 堂；堂數制停課沒有扣堂，堂數本來就還在。
-    同一週停好幾天只補一次（日期早的那筆算，已同意過的優先），later 標「同一週已計入」。"""
-    given = set()
+    每停課一週延 STOP_WEEK_DAYS 天，算時間的方案那段期間可上幾堂＝符合的每門課一次扣幾堂相加；堂數制停課沒有扣堂，堂數本來就還在。
+    同一週停好幾天，天數只補一次（日期早的那筆算，已同意過的優先）；堂數依停掉的課算，同一堂課不重複。
+    keep＝天數已由同一週的另一筆補過、這筆只補堂數。"""
+    given, had = set(), set()
+    units = lambda r: {(x['id'] or x['name'], x['day']): x['deduct'] for x in r['aff']['courses'] if x['month_n'] >= STOP_MIN_MONTHLY}
     for r in judge:
         if r['status'] == 'extended':
             given |= r['weeks'] or set()
+            had |= set(units(r))
     for r in sorted(judge, key=lambda x: (x['stop_date'] or x['at'] or '', x['id'])):
         r['same_week'] = False
         if r['weeks'] is None:
-            r['suggest'], n = None, 1
+            r['suggest'], n, les = None, 1, r['aff']['unit']
         else:
             new = r['weeks'] - given if r['status'] == 'pending' else r['weeks']
             r['same_week'] = bool(r['weeks'] and not new)
             given |= new
             n = len(new)
             r['suggest'] = n * STOP_WEEK_DAYS
-        r['suggest_n'] = n * STOP_TIMED_LESSONS if by_time else None
+            les = sum(v for k, v in units(r).items() if r['status'] != 'pending' or k not in had)
+            had |= set(units(r))
+        r['suggest_n'] = les if by_time else None
+        r['keep'] = bool(by_time and r['same_week'] and les)
         # ＋－一開始的數字：待處理的照建議（查不到課的先帶一週），處理過的照當時的判斷
         r['step'], r['step_n'] = n * STOP_WEEK_DAYS, r['suggest_n']
         if r['status'] == 'waived':
@@ -1299,15 +1310,16 @@ def old_ext_cut(status, days, ok_days=None):
     return days if status == 'waived' else days - ok_days if status == 'extended' and ok_days is not None else 0
 
 
-def old_ext_pick(row, status, value=None, lessons=None, timed=False):
+def old_ext_pick(row, status, value=None, lessons=None, timed=False, keep=False):
     """工作人員按下的判斷 → (status, ok_days, ok_n)。天數、堂數都可以用＋－調整（2026-12-30 使用者要求）：
-    天數調到 0 就是不延期，和舊系統延的天數一樣、沒有填就是 ok_days 空白。ok_n＝延長期間可上幾堂，只有算時間的方案有。"""
+    天數調到 0 就是不延期，和舊系統延的天數一樣、沒有填就是 ok_days 空白。ok_n＝延長期間可上幾堂，只有算時間的方案有。
+    keep＝同一週的天數已由另一筆補過：0 天但有堂數時算同意（只補堂數）。"""
     num = lambda v: min(int(v), OLD_EXT_MAX) if str(v or '').strip().isdigit() else None
     n = num(value)
     if status != 'extended' or row['days'] < 1:
         return status, None, None
     if n == 0:
-        return 'waived', None, None
+        return ('extended', 0, num(lessons)) if keep and timed and num(lessons) else ('waived', None, None)
     return status, None if n is None or n == row['days'] else n, num(lessons) if timed else None
 
 
@@ -1326,7 +1338,7 @@ def old_ext_set(c, row, status, note='', ok_days=None, ok_n=None):
         gap = max(0, gap + d1 - d0)
         end = pdate(c.execute('SELECT end_date FROM cards WHERE id=?', (row['card_id'],)).fetchone()['end_date'])
         c.execute('UPDATE cards SET stop_from=?, stop_n=? WHERE id=?', ((end - timedelta(days=gap)).isoformat() if gap else None,
-                                                                      max(0, (card['stop_n'] or 0) + n1 - n0) if gap else 0, row['card_id']))
+                                                                      max(0, (card['stop_n'] or 0) + n1 - n0), row['card_id']))
     done = status != 'pending'
     c.execute('UPDATE old_extends SET status=?, ok_days=?, ok_n=?, note=?, done_by=?, done_at=? WHERE id=?',
               (status, ok_days, ok_n, note, who() if done else '', now_str() if done else None, row['id']))
@@ -2998,7 +3010,7 @@ def stop_records(lid, rows=None):
     """學員的停課影響紀錄（後台學員頁），依方案分組。回 [dict(card, rows, skipped, pending, due)]，card 為 None＝找不到對應方案。
     rows＝列入紀錄的（counted：STOP_RATE_FROM 起看出席率超過一半，更早的看當月這門課出席 STOP_MIN_MONTHLY 次以上），skipped＝出席未滿、不列入的（收在「未列入」）。
     due＝方案結束日在 STOP_DUE_DAYS 天內（或已在補課期間）且還有待處理的紀錄，該請工作人員判斷延期多久。
-    suggest_n＝算時間的方案在延長期間可上幾堂。suggest＝建議延長幾天（待處理的每一週補 STOP_WEEK_DAYS 天，已延期過的那一週不重複算），
+    suggest_n＝算時間的方案在延長期間可上幾堂（停掉的每門課一次扣幾堂相加，stop_lessons_of）。suggest＝建議延長幾天（待處理的每一週補 STOP_WEEK_DAYS 天，已延期過的那一週不重複算），
     suggest_end／suggest_until＝照建議延長後的結束日與補課期限。
     rows＝已經算好的這位學員的 owed_sessions（列總表時一次算完再分給每位，不要逐位重算）。"""
     if rows is None:
@@ -3035,8 +3047,9 @@ def stop_records(lid, rows=None):
         given = {week_of(r['day']) for r in g['rows'] if r['status'] == 'extended'}
         for r in g['rows']:
             r['week'] = week_of(r['day']) if g['by_week'] and week_of(r['day']) not in given else ''
+            r['lessons'] = stop_lessons_of(r['course']) if g['by_time'] and r['status'] != 'extended' else 0
         g['suggest'] = STOP_WEEK_DAYS * len({r['week'] for r in g['pending'] if r['week']})
-        g['suggest_n'] = g['suggest'] // STOP_WEEK_DAYS * STOP_TIMED_LESSONS if g['by_time'] else 0
+        g['suggest_n'] = sum(r['lessons'] for r in g['pending'])
         g['suggest_end'] = (ed + timedelta(days=g['suggest'])).isoformat() if g['suggest'] else ''
         g['suggest_until'] = (pdate(cd['makeup_until']) + timedelta(days=g['suggest'])).isoformat() if g['suggest'] else ''
         if cd and cd['hide_makeup']:
@@ -5110,7 +5123,7 @@ def stop_records_page():
         labels = [old_ext_label(r) for r in x['rows']] if kind in OLD_EXT_JUDGE else []
         x['marks'] = '、'.join(f'{k} {labels.count(k)} 筆' for k in dict.fromkeys(labels)) if set(labels) - {OLD_EXT_STATUS.get(st)} else ''
     return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, old=old, old_n=old_n, old_people=old_people,
-                           page=page, pages=pages, kind=kind, kinds=OLD_EXT_KINDS, ext_status=OLD_EXT_STATUS, br=br, branches=branches(), leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS)
+                           page=page, pages=pages, kind=kind, kinds=OLD_EXT_KINDS, ext_status=OLD_EXT_STATUS, br=br, branches=branches(), leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS)
 
 
 def makeup_todo(branch_check=None):
@@ -5785,7 +5798,8 @@ def learner_page(lid):
                     flash('請勾選要處理的停課紀錄', 'warn')
                 elif act == 'stop_extend' and (not card or not card['end_date']):
                     flash('找不到要延期的方案（或這張方案沒有結束日）', 'warn')
-                elif act == 'stop_extend' and not (days.isdigit() and 1 <= int(days) <= 365):
+                elif act == 'stop_extend' and not (days.isdigit() and int(days) <= 365 and (int(days) or (card['stop_from'] and lessons.isdigit() and int(lessons)))):
+                    # 同一週的天數已經延過時可以填 0 天、只補堂數
                     flash('延期天數請填 1～365', 'warn')
                 elif act == 'stop_extend' and lessons and not (lessons.isdigit() and int(lessons) <= 99):
                     flash('補課堂數請填 0～99', 'warn')
@@ -5800,16 +5814,17 @@ def learner_page(lid):
                         before, after = shift_card_end(c, card['id'], n, same_makeup=True)
                         extra = ''
                         if c.execute('SELECT ' + CARD_BY_TIME + ' b FROM cards WHERE id=?', (card['id'],)).fetchone()['b']:
-                            # 算時間的方案：延長的那段時間改算堂數，沒填就照每週 2 堂
-                            ln = int(lessons) if lessons else -(-n // STOP_WEEK_DAYS) * STOP_TIMED_LESSONS
+                            # 算時間的方案：延長的那段時間改算堂數，沒填就照停掉的課一次扣幾堂相加
+                            cos_ = {r_['id']: r_ for r_ in c.execute('SELECT id, deduct FROM courses').fetchall()}
+                            ln = int(lessons) if lessons else sum(stop_lessons_of(cos_[cid_]) for cid_, _d in recs if cid_ in cos_)
                             give_stop_lessons(c, card, ln)
                             extra = f'、可上 {ln} 堂'
-                        note = f'延長 {n} 天{extra}' + (f'（{reason}）' if reason else '')
+                        note = (f'延長 {n} 天{extra}' if n else extra[1:]) + (f'（{reason}）' if reason else '')
                         for cid_, day in recs:
                             set_owed(c, lid, cid_, day, 'extended', note)
                         log(c, lid, '停課延期', f"停課影響 {len(recs)} 堂，方案「{card['plan_name']}」手動延長 {n} 天{extra}（{before} → {after}）"
                                               + (f'（原因：{reason}）' if reason else ''))
-                        flash(f'已延長 {n} 天{extra}：{before} → {after}', 'ok')
+                        flash(f'已延長 {n} 天{extra}：{before} → {after}' if n else f'已補課：{extra[1:]}（天數不變）', 'ok')
                     elif act == 'stop_waive':
                         for cid_, day in recs:
                             set_owed(c, lid, cid_, day, 'waived', reason)
@@ -5827,7 +5842,7 @@ def learner_page(lid):
                 picked = [x for x in (c.execute("SELECT * FROM old_extends WHERE id=? AND learner_id=? AND kind IN ('auto','stop')", (i, lid)).fetchone() for i in ids)
                           if x and not (status == 'pending' and x['kind'] == 'stop')]
                 by_time = {x['card_id']: c.execute('SELECT ' + CARD_BY_TIME + ' b FROM cards WHERE id=?', (x['card_id'],)).fetchone()['b'] for x in picked}
-                picked = [(x, *old_ext_pick(x, status, request.form.get(f"okd_{x['id']}"), request.form.get(f"okn_{x['id']}"), by_time[x['card_id']])) for x in picked]
+                picked = [(x, *old_ext_pick(x, status, request.form.get(f"okd_{x['id']}"), request.form.get(f"okn_{x['id']}"), by_time[x['card_id']], request.form.get(f"okw_{x['id']}") == '1')) for x in picked]
                 picked = [p for p in picked if p[1:] != (p[0]['status'], p[0]['ok_days'], p[0]['ok_n'])]
                 if not picked:
                     flash('請勾選要處理的延長紀錄', 'warn')
@@ -5911,7 +5926,7 @@ def learner_page(lid):
     logs, log_cats = learner_logs(lid)
     for cd in cards:
         cd['del_info'] = delete_info(cd, cards, mine)
-    return render_template('classes/learner.html', l=r, cards=cards, old_fee=with_pay(lid, cards), gone=cards_of(lid, deleted=True), card_left_text=card_left_text, mine=mine, pick=pick, subs_ok=subs_ok, owed=owed, old_ext=old_ext, ox_max=OLD_EXT_MAX, stop_due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS,
+    return render_template('classes/learner.html', l=r, cards=cards, old_fee=with_pay(lid, cards), gone=cards_of(lid, deleted=True), card_left_text=card_left_text, mine=mine, pick=pick, subs_ok=subs_ok, owed=owed, old_ext=old_ext, ox_max=OLD_EXT_MAX, stop_due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS,
                            plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), subjects=subjects(True),
                            hist=history(lid), logs=logs, log_cats=log_cats,
                            imports=[dict(r, fields=json.loads(r['raw'] or '{}')) for r in q(
@@ -8140,7 +8155,7 @@ def old_stop_rows(lid, cards):
         cos = [x for x in a['courses'] if x['seen'] or x['month_n']] or a['courses']
         # 直接修改過方案結束日的，實際延幾天看不出來，不寫天數
         given = r['days'] if r['ok_days'] is None else r['ok_days']
-        note = '' if r['status'] != 'extended' or r['note'] == '已直接修改方案結束日' else f'延長 {given} 天' + (f"、可上 {r['ok_n']} 堂" if r['ok_n'] else '')
+        note = '' if r['status'] != 'extended' or r['note'] == '已直接修改方案結束日' else '、'.join(([f'延長 {given} 天'] if given or not r['ok_n'] else []) + ([f"可上 {r['ok_n']} 堂"] if r['ok_n'] else []))
         for x in cos or [None]:
             day = x['day'] if x else (a['days'] or [r['stop_date'] or (r['at'] or '')[:10]])[0]
             d = pdate(day)
@@ -8289,7 +8304,7 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
                            leave_stop=leave_short(max(x['leave_left'] for x in leave_plans), leave_min, leave_max) if leave_plans else '', leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
                            missed=[x for x in missed if in_zone(x['id'])],
                            makeups=[a for a in makeups_of(l['id']) if in_zone(a['course_id'])] if l else [], makeup_mode=MAKEUP_MODE,
-                           owed=owed, stop_new=any(r['day'][:7] >= STOP_RATE_FROM for r in owed), stop_old=any(r['day'][:7] < STOP_RATE_FROM for r in owed), stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS, stop_lessons=STOP_TIMED_LESSONS,
+                           owed=owed, stop_new=any(r['day'][:7] >= STOP_RATE_FROM for r in owed), stop_old=any(r['day'][:7] < STOP_RATE_FROM for r in owed), stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS,
                            stop_timed=any(x['by_time'] for x in cards if x['real_state'] != 'off'), stop_pool=any(x['has_pool'] and not x['by_time'] for x in cards if x['real_state'] != 'off'), pane=pane, info_pages=INFO_PAGES, zone=zone, zone_name=ZONES[zone], other_n=other_n,
                            zone_url=lambda **kw: zone_url(student_id, zone, **kw), online=ONLINE,
                            makeup_back=MAKEUP_BACK, page=page,

@@ -22,7 +22,7 @@ def off_days():
     return {'2026-11-28'} | {(date.fromisoformat(first) + timedelta(days=i)).isoformat() for (_n, first), n in SPANS.items() for i in range(n)}
 
 
-_CHECKIN = re.compile(r'^(\d{4}-\d\d-\d\d)「(.+)」（([^（）]*)）報到')
+_CHECKIN = re.compile(r'^(\d{4}-\d\d-\d\d)「(.+)」（([^（）]*)）報到(?:，扣 (\d+) 堂)?')
 
 
 def _day(s):
@@ -54,7 +54,7 @@ class Finder:
 
     def __init__(self, c, lids):
         lids = sorted({int(x) for x in lids})
-        self.courses = {r['id']: dict(r) for r in c.execute('SELECT c.id, c.name, c.weekday, c.start, c.end, c.start_date, c.end_date, t.name AS teacher, s.grp '
+        self.courses = {r['id']: dict(r) for r in c.execute('SELECT c.id, c.name, c.weekday, c.start, c.end, c.deduct, c.start_date, c.end_date, t.name AS teacher, s.grp '
                                                             'FROM courses c LEFT JOIN teachers t ON t.id=c.teacher_id LEFT JOIN subjects s ON s.id=c.subject_id')}
         self.grp = {_name(co['name']): co['grp'] for co in self.courses.values()}
         self.langs = {}
@@ -69,7 +69,7 @@ class Finder:
             for r in c.execute(f"SELECT learner_id, text, detail FROM old_logs WHERE source='attendance' AND learner_id IN ({m})", part):
                 hit = _CHECKIN.match(r['text'] or '')
                 if hit:
-                    self.old.setdefault(r['learner_id'], []).append((_day(hit[1]), hit[2], json.loads(r['detail'] or '{}').get('時間') or '', hit[3]))
+                    self.old.setdefault(r['learner_id'], []).append((_day(hit[1]), hit[2], json.loads(r['detail'] or '{}').get('時間') or '', hit[3], int(hit[4] or 0)))
             for r in c.execute(f"SELECT learner_id, detail, at FROM old_logs WHERE source='audit' AND cat='course' AND learner_id IN ({m}) ORDER BY at, id", part):
                 for k, v in json.loads(r['detail'] or '{}').items():
                     if v in ('加入', '移除'):
@@ -81,6 +81,11 @@ class Finder:
         before = [on for at, on in evs if at <= d]
         after = [on for at, on in evs if at > d]
         return before[-1] if before else not after[0] if after else now
+
+    @staticmethod
+    def unit(langs):
+        """查不到課程設定時，一次扣幾堂的預設：日文、韓文 2 堂，其他 1 堂。"""
+        return 2 if langs and set(langs) <= {'日文', '韓文'} else 1
 
     def _runs(self, co, day):
         sd, ed = _day(co['start_date']), _day(co['end_date'])
@@ -103,11 +108,11 @@ class Finder:
             if not self._runs(co, day) or not fits(co['grp']) or not (cid in now or cid in seen or _name(co['name']) in names):
                 continue
             if cid in seen or self._enrolled(lid, co['name'], day, cid in now):
-                out[cid] = dict(day=day.isoformat(), id=cid, name=co['name'], time=f"{co['start']}～{co['end']}", teacher=co['teacher'] or '', seen=cid in seen)
-        for d, name, time, _mode in self.old.get(lid, []):
+                out[cid] = dict(day=day.isoformat(), id=cid, name=co['name'], time=f"{co['start']}～{co['end']}", teacher=co['teacher'] or '', seen=cid in seen, deduct=co['deduct'] or 1)
+        for d, name, time, _mode, n in self.old.get(lid, []):
             start = time.partition('-')[0]
             if near(d) and fits(self.grp.get(_name(name))) and not any(_name(x['name']) == _name(name) and x['time'][:5] == start for x in out.values()):
-                out[(name, start)] = dict(day=day.isoformat(), id=None, name=name, time=time.replace('-', '～'), teacher='', seen=True)
+                out[(name, start)] = dict(day=day.isoformat(), id=None, name=name, time=time.replace('-', '～'), teacher='', seen=True, deduct=n or self.unit([self.grp.get(_name(name))]))
         for x in out.values():
             x['month_n'] = self.month_n(lid, day, x)
         return sorted(out.values(), key=lambda x: (x['time'], x['name']))
@@ -116,12 +121,13 @@ class Finder:
         """停課那個月這門課實際出席幾天（不含缺課，和 classes.owed_sessions 同一個算法），給工作人員判斷，不影響延期。"""
         same = lambda d: d and (d.year, d.month) == (day.year, day.month)
         got = {d for cid, d, mode in self.att.get(lid, []) if x['id'] and cid == x['id'] and mode != ABSENT and same(d)}
-        got |= {d for d, name, time, mode in self.old.get(lid, []) if mode != ABSENT and same(d) and _name(name) == _name(x['name'])
+        got |= {d for d, name, time, mode, _n in self.old.get(lid, []) if mode != ABSENT and same(d) and _name(name) == _name(x['name'])
                 and time.partition('-')[0] == x['time'][:5]}
         return len(got)
 
     def row(self, c, r):
-        """一筆延長紀錄受影響的課：dict(days=停課那幾天, courses=[…], other=這張方案的語言沒有課時改列其他語言的課, hit=其中有課的天數)。"""
+        """一筆延長紀錄受影響的課：dict(days=停課那幾天, courses=[…], other=這張方案的語言沒有課時改列其他語言的課, hit=其中有課的天數,
+        unit=查不到課時預設補幾堂)；每門課的 deduct＝一次扣幾堂。"""
         langs, days = self.card_langs(c, r['card_id']), stop_days(r)
         got = [x for d in days for x in self.on(r['learner_id'], d, langs)]
         hit = len({x['day'] for x in got})
@@ -130,4 +136,4 @@ class Finder:
         for x in got + other:
             d = _day(x['day'])
             x['label'] = f"{d.month}/{d.day}（{'一二三四五六日'[d.weekday()]}）"
-        return dict(days=[d.isoformat() for d in days], courses=got, other=other, hit=hit)
+        return dict(days=[d.isoformat() for d in days], courses=got, other=other, hit=hit, unit=self.unit(langs))

@@ -168,10 +168,11 @@
                         {% if g.due %}<span class="cx-chip bad">方案快到期・請判斷延期</span>{% elif g.pending %}<span class="cx-chip warn">待處理 {{ g.pending|length }} 堂</span>{% endif %}
                     </div>
                     {% if g.suggest %}<p class="stop-sg">建議延長 <b>{{ g.suggest }} 天</b>：上課至 <b>{{ g.suggest_end }}</b>{% if g.by_time %}，延長期間可上 <b>{{ g.suggest_n }} 堂</b>{% elif g.suggest_until != g.suggest_end %}、可補課至 <b>{{ g.suggest_until }}</b>{% endif %}</p>
+                    {% elif g.suggest_n %}<p class="stop-sg">建議再補 <b>{{ g.suggest_n }} 堂</b>，同一週天數已延長、不重複延</p>
                     {% elif g.pending and g.card and not g.by_week %}<p class="stop-sg">此方案沒有結束日或不適用自動計算，請自行判斷是否延期。</p>{% endif %}
                     <form method="post" class="stop-f"{% if g.card and g.card.end_date %} data-end="{{ g.card.end_date }}"{% endif %}>{{ m.csrf() }}<input type="hidden" name="anchor" value="#owed">{% if g.card %}<input type="hidden" name="card" value="{{ g.card.id }}">{% endif %}
                     <ul class="cs-list">{% for r in g.rows %}<li class="cs-item">
-                        {% if not ro and not r.future and r.status != 'done' %}<label class="stop-ck"><input type="checkbox" name="rec" value="{{ r.key }}" data-week="{{ r.week }}" {{ 'checked' if r.status == 'owed' }}></label>{% endif %}
+                        {% if not ro and not r.future and r.status != 'done' %}<label class="stop-ck"><input type="checkbox" name="rec" value="{{ r.key }}" data-week="{{ r.week }}" data-n="{{ r.lessons }}" {{ 'checked' if r.status == 'owed' }}></label>{% endif %}
                         <div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}・{% if r.prev %}{{ r.prev.label }}出席 {{ r.prev.n }}/{{ r.prev.of }} 次{% else %}{{ r.day[5:7]|int }}月出席 {{ r.month_n }} 次{% endif %}{% if r.note %}・{{ r.note }}{% endif %}{% if r.by and r.status in ('extended', 'waived') %}<span class="cx-muted">（{{ r.by }}）</span>{% endif %}</div></div>
                         <div class="a">{% if r.future %}<span class="cx-chip warn">即將停課</span>{% elif r.status == 'owed' %}<span class="cx-chip warn">待處理</span>{% elif r.status == 'extended' %}<span class="cx-chip ok">已延期</span>{% elif r.status == 'done' %}<span class="cx-chip ok">已補課</span>{% else %}<span class="cx-chip">不需延期</span>{% endif %}</div></li>{% endfor %}</ul>
                     {% if g.skipped %}<details class="cx-more"><summary>未列入 {{ g.skipped|length }} 筆（出席次數不足）</summary>
@@ -179,7 +180,7 @@
                     {% if not ro and g.rows|rejectattr('future')|rejectattr('status', 'equalto', 'done')|list %}
                     <div class="stop-act">
                         {% if g.card and g.card.end_date %}
-                        <label class="f">延期</label><input type="text" inputmode="numeric" name="days" placeholder="天數" value="{{ g.suggest or '' }}" style="width:80px">
+                        <label class="f">延期</label><input type="text" inputmode="numeric" name="days" placeholder="天數" value="{{ g.suggest or (0 if g.suggest_n else '') }}" style="width:80px">
                         <span class="cx-muted">天<span class="stop-to">{% if g.suggest %}，延至 {{ g.suggest_end }}{% endif %}</span></span>{% endif %}
                         {% if g.by_time %}<label class="f">可上</label><input type="text" inputmode="numeric" name="lessons" value="{{ g.suggest_n or '' }}" placeholder="堂數" style="width:70px"><span class="cx-muted">堂</span>{% endif %}
                         <input type="text" name="reason" placeholder="原因或備註（選填）" style="flex:1 1 160px">
@@ -201,11 +202,11 @@
                         {% if g.pending %}<span class="cx-chip warn">待處理 {{ g.pending }} 筆</span>{% endif %}</div>
                     {% if g.judge %}<form method="post" class="ox-f"{% if g.card.end_date %} data-end="{{ g.card.end_date }}"{% endif %}>{{ m.csrf() }}<input type="hidden" name="anchor" value="#oldext">
                     <ul class="cs-list">{% for r in g.judge %}<li class="cs-item">
-                        {% if not ro %}<label class="stop-ck"><input type="checkbox" name="ox" value="{{ r.id }}" data-days="{{ r.days }}" data-cut="{{ r.cut }}" data-wait="{{ 1 if r.status == 'pending' else 0 }}" aria-label="選取 {{ r.stop_date }} {{ r.reason }}" {{ 'checked' if r.status == 'pending' and r.suggest }}></label>{% endif %}
+                        {% if not ro %}<label class="stop-ck"><input type="checkbox" name="ox" value="{{ r.id }}" data-days="{{ r.days }}" data-cut="{{ r.cut }}" data-wait="{{ 1 if r.status == 'pending' else 0 }}" aria-label="選取 {{ r.stop_date }} {{ r.reason }}" {{ 'checked' if r.status == 'pending' and (r.suggest or r.keep) }}></label>{% endif %}
                         <div class="m"><div class="oxt"><b>{{ r.reason or '未填原因' }} {{ r.when }}</b>{{ ox.verdict(r) }}</div>
                             {{ ox.old_courses(r, stop_min) }}
                             {% if r.kind == 'stop' or r.note or r.done_by %}<div class="meta">{{ [r.kind_name if r.kind == 'stop' else '', r.note or '', (r.done_by ~ ' ' ~ (r.done_at or '')) if r.done_by else '']|select|join('・') }}</div>{% endif %}</div>
-                        <div class="a">{% if not ro and r.days > 0 %}{{ ox.step('okd', r.id, r.step, '天', '延期天數') }}{% if g.card.by_time %}{{ ox.step('okn', r.id, r.step_n, '堂', '可上堂數') }}{% endif %}{% endif %}<small>舊系統已延 {{ r.days }} 天</small></div></li>{% endfor %}</ul>
+                        <div class="a">{% if not ro and r.days > 0 %}{{ ox.step('okd', r.id, r.step, '天', '延期天數') }}{% if r.keep or (r.ok_days == 0 and r.ok_n) %}<input type="hidden" name="okw_{{ r.id }}" value="1">{% endif %}{% if g.card.by_time %}{{ ox.step('okn', r.id, r.step_n, '堂', '可上堂數') }}{% endif %}{% endif %}<small>舊系統已延 {{ r.days }} 天</small></div></li>{% endfor %}</ul>
                     {% if not ro %}<div class="ox-to" aria-live="polite"></div>
                     <div class="stop-act"><input type="text" name="reason" placeholder="原因或備註（選填）" aria-label="原因或備註" style="flex:1 1 160px">
                         <button class="cx-btn sm go" name="action" value="oldext_extend">同意延期</button>
@@ -256,9 +257,9 @@
                 function show() {
                     var cut = 0, ext = 0, les = 0, timed = false, rest = 0, n = 0;
                     f.querySelectorAll('[name=ox]').forEach(function (x) {
-                        var d = +x.dataset.days, k = f.querySelector('[name=okd_' + x.value + ']'), m = f.querySelector('[name=okn_' + x.value + ']'), v = k ? +k.value : d;
+                        var d = +x.dataset.days, k = f.querySelector('[name=okd_' + x.value + ']'), m = f.querySelector('[name=okn_' + x.value + ']'), v = k ? +k.value : d, keep = f.querySelector('[name=okw_' + x.value + ']');
                         if (m) timed = true;
-                        if (x.checked) { n++; ext += v; if (m && v) les += +m.value; cut += d - v - x.dataset.cut; } else if (x.dataset.wait === '1') rest++;
+                        if (x.checked) { n++; ext += v; if (m && (v || keep)) les += +m.value; cut += d - v - x.dataset.cut; } else if (x.dataset.wait === '1') rest++;
                     });
                     to.textContent = '';
                     if (!n) { line(0, '尚未勾選，不會變更任何天數與堂數'); return; }
@@ -266,7 +267,7 @@
                     if (f.dataset.end) { var p = f.dataset.end.split('-'); at = new Date(Date.UTC(+p[0], p[1] - 1, +p[2] - cut)).toISOString().slice(0, 10); }
                     line(1, '目前勾選 ' + n + ' 筆，共' + (timed ? '補 ' + les + ' 堂、' : '') + '延 ' + ext + ' 天' + (at ? '，到期日' + (cut ? '變成 ' : '維持 ') + at : ''));
                     if (at && cut) line(0, '目前到期日 ' + f.dataset.end + '，已含舊系統延的天數，' + (cut > 0 ? '扣回 ' + cut : '再延 ' + -cut) + ' 天');
-                    if (ext) line(0, timed ? '延長的 ' + ext + ' 天內最多可上 ' + les + ' 堂' : '停課當天沒有扣堂，剩餘堂數不變');
+                    if (ext || les) line(0, timed && !ext ? '在同一週已延長的期間內多上 ' + les + ' 堂' : timed ? '延長的 ' + ext + ' 天內最多可上 ' + les + ' 堂' : '停課當天沒有扣堂，剩餘堂數不變');
                     if (rest) line(0, '未勾選的 ' + rest + ' 筆維持待處理');
                 }
                 f.querySelectorAll('.ox-n').forEach(function (w) {
@@ -291,9 +292,11 @@
                     if (e.target.name !== 'rec') return;
                     var weeks = {};
                     f.querySelectorAll('[name=rec]:checked').forEach(function (x) { if (x.dataset.week) weeks[x.dataset.week] = 1; });
-                    days.value = Object.keys(weeks).length * {{ stop_week }} || '';
+                    var n = 0;
+                    f.querySelectorAll('[name=rec]:checked').forEach(function (x) { n += +x.dataset.n; });
+                    days.value = Object.keys(weeks).length * {{ stop_week }} || (n ? 0 : '');
                     var ls = f.querySelector('[name=lessons]');
-                    if (ls) ls.value = Object.keys(weeks).length * {{ stop_lessons }} || '';
+                    if (ls) ls.value = n || '';
                     show();
                 });
                 days.addEventListener('input', show);

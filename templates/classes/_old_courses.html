@@ -2,6 +2,7 @@
 {% macro verdict(r) %}{% if r.status != 'pending' %}<span class="cx-chip {{ 'ok' if r.status == 'extended' }}">{{ r.label }}</span>
 {%- elif r.suggest is none %}<span class="oxv ask">{{ '查不到課' if r.aff.days else '沒有停課日期' }}，請自行判斷</span>
 {%- elif r.suggest %}<span class="oxv yes">建議{% if r.suggest_n %}補 {{ r.suggest_n }} 堂、{% endif %}延 {{ r.suggest }} 天</span>
+{%- elif r.keep %}<span class="oxv yes">建議補 {{ r.suggest_n }} 堂，同一週天數不重複延</span>
 {%- else %}<span class="oxv">{{ '同一週已補，不重複計算' if r.same_week else '建議不補' }}</span>{% endif %}{% endmacro %}
 {% macro old_courses(r, stop_min) %}{% set a = r.aff %}
 {% set ok = a.courses|selectattr('month_n', 'ge', stop_min)|list %}{% set low = a.courses|selectattr('month_n', 'lt', stop_min)|list %}
