@@ -259,8 +259,9 @@ def inject(resp):
     desk = cfg.pop('desk', '')
     cfg['kind'] = kind
     cls = ['as-m-auto'] + (['as-has-bar'] if cfg.get('bar') else []) + (['as-has-tabs'] if cfg.get('tabs') else []) + (['as-student'] if kind == 'student' else [])
-    # 先在 <head> 裡決定是不是手機，標題列、分頁列一開始就在對的位置，不會載入後才跳動
-    early = ('<script>(function(r){r.classList.add(%s);if(matchMedia("(max-width: 760px)").matches)r.classList.add("as-m");})'
+    # as-pop＝開在主頁的小視窗裡（student_home.html 的 #sa-pop）。先在 <head> 裡決定是不是手機，標題列、分頁列一開始就在對的位置，不會載入後才跳動
+    early = ('<script>(function(r){r.classList.add(%s);if(matchMedia("(max-width: 760px)").matches)r.classList.add("as-m");'
+             'try{if(frameElement&&frameElement.id=="pop-f")r.classList.add("as-pop")}catch(e){}})'
              '(document.documentElement);</script>') % ','.join(json.dumps(c) for c in cls)
     head = (early + f'<link rel="stylesheet" href="{url_for("static", filename="app_shell.css")}" data-app-shell>'
             f'<script>window.APP_SHELL={json.dumps(cfg)};</script>'

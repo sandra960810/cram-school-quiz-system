@@ -626,7 +626,7 @@ with stu.session_transaction() as s:
     s['student_id'] = st_id
     s['student_pw'] = tag
 r = stu.get(f'/classes/{st_id}')
-check(r.status_code == 200 and 'class="wk-days"' in body(r) and '無法出席' in body(r) and '測試會話' in body(r), '學生「課程」頁看到七天日期列與課程卡')
+check(r.status_code == 200 and 'class="wk-days"' in body(r) and 'data-pane="makeup"' in body(r) and '測試會話' in body(r), '學生「課程」頁看到七天日期列與課程卡')
 INFO = ('plans', 'weekly', 'hist', 'leave', 'agreements', 'me')
 
 
@@ -712,11 +712,15 @@ check(_z.headers['Location'].endswith(f'/classes/{st_id}/onsite') and q1('SELECT
       '從實課選課儲存後回到實課，線上課的選課都還在')
 _z = stu.post(f'/classes/{st_id}/pick?zone=online', data=dict(base, zone='onsite', **{f'c_{c_read2}': '台北站前校'}))
 check(_z.headers['Location'].endswith('/onsite'), '選課頁切換過實課／線上課：以切換後的那一區為準')
+_n0 = classes.q1('SELECT COUNT(*) n FROM enrollments WHERE removed_at IS NULL')['n']
+_z = stu.post(f'/classes/{st_id}/pick', data=dict(base, pop='1', zone='onsite', **{f'c_{c_read2}': '台北站前校'}))
+check(_z.status_code == 200 and 'parent.popDone' in body(_z) and f'/classes/{st_id}/onsite' in body(_z)
+      and classes.q1('SELECT COUNT(*) n FROM enrollments WHERE removed_at IS NULL')['n'] == _n0, '主頁小視窗裡存選課：請外面那一頁更新，選課內容不變')
 check(stu.get(f'/classes/{st_id}/pick?zone=亂填').status_code == 200, '選課頁網址亂填不會出錯')
 r = stu.post(f'/classes/{st_id}/pick', data=dict(base, **{f'c_{c_read2}': '線上'}))
-check(r.status_code == 302 and r.headers['Location'].endswith('#online'), '選線上課儲存後直接帶到「我的線上教室」')
+check(r.status_code == 302 and r.headers['Location'].endswith('#online'), '選線上課儲存後直接帶到「線上教室」')
 h = body(stu.get(f'/classes/{st_id}'))
-check('我的線上教室' in h and 'https://zoom.us/j/9988776655' in h and '998 877 6655' in h and '進入教室' in h, '學生看到上課連結、會議號碼與「進入教室」')
+check('data-t="線上教室"' in h and 'https://zoom.us/j/9988776655' in h and '998 877 6655' in h and '進入教室' in h, '學生看到上課連結、會議號碼與「進入教室」')
 check('上課連結尚未提供' in h, '尚未設定連結的線上課提示櫃台設定後顯示')
 print('學生看月課表（2026-12-21 使用者要求「學生也要可以看到這張表，但不能看到會議密碼」）')
 check(f'/classes/{st_id}/month' in h, '學生課程頁有「本月月課表」入口')

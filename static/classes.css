@@ -577,7 +577,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .pt-r.pt-cols { border-top: 1px solid var(--line); padding: 7px 18px; }
 .pt-r.pt-cols > * { font-size: 14px; color: var(--muted); }
 .pt-bar { grid-column: 1 / -1; height: 10px; margin: 6px 0 4px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
-.pt-bar u { display: block; height: 100%; min-width: 10px; background: var(--cta); border-radius: 99px; }
+.pt-bar u { display: block; height: 100%; min-width: 10px; background: var(--prog); border-radius: 99px; }
 .pt-r.zero .pt-bar u { min-width: 0; }
 .pt-r.low .pt-bar u { background: var(--warn); }
 .pt-p { padding: 14px 18px 12px; }
@@ -606,8 +606,6 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-next .wh { display: block; margin-top: 2px; font-size: 14px; color: var(--ink-2); }
 .sa-next .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .cx-btn.dk { background: var(--ink); border-color: var(--ink); color: #fff; }
-/* 「無法出席」：縮小、換成停課同色系的淡紅，和其他按鈕分得開（2026-12-30 使用者要求） */
-.cx-btn.out { background: var(--bad-50); border-color: transparent; color: var(--bad-ink); padding: 8px 14px; }
 .sa-next .art { position: absolute; right: 14px; top: 14px; width: 104px; height: auto; }
 @media (min-width: 761px) { .sa-next .art { right: 40px; top: 18px; width: 116px; } .sa-next .hero-in { min-height: 112px; } }
 /* 本週七天 */
@@ -695,7 +693,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .me-list span { flex: 1; min-width: 0; }
 .me-list b { display: block; font-size: 16px; line-height: 1.4; }
 .me-list small { display: block; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cx.sa .sa-plans .pt-h { background: var(--primary-50); padding: 13px 18px; }
+.cx.sa .sa-plans .pt-h { background: var(--tile-hero); padding: 15px 20px; }
 .cx.sa .sa-plans .pt-cols { border-top: 0; }
 /* 選課：篩選列與清單 */
 .sp-first { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 10px; border-radius: 14px; background: var(--warn-50); color: var(--ink); font-size: 14px; line-height: 1.6; box-shadow: var(--edge); }
@@ -712,8 +710,28 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-zone a { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; font-size: 14px; }
 .sa-zone b { font-weight: normal; white-space: nowrap; }
 .sa-zone svg { width: 22px; height: 22px; padding: 11px; box-sizing: content-box; border-radius: 50%; background: #fff; max-width: none !important; }
-.sa-zone a.on svg { background: var(--ink); color: #fff; } .sa-zone a.on b { font-weight: bold; }
 .sa-zone em { position: absolute; top: -3px; left: calc(50% + 10px); min-width: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: var(--bad); color: #fff; font-size: 13px; line-height: 20px; font-style: normal; text-align: center; }
+/* 圓形按鈕打開的小視窗 */
+.sa-pop { position: fixed; inset: 0; margin: auto; border: 0; padding: 0; width: min(680px, calc(100vw - 32px)); max-width: none; height: fit-content; max-height: min(88vh, 88dvh); box-sizing: border-box; border-radius: 20px; overflow: hidden; background: #fff; color: var(--ink); }
+.sa-pop[open] { display: flex; flex-direction: column; animation: pop-in .18s ease-out; }
+.sa-pop::backdrop { background: rgba(20, 20, 20, .45); }
+.sa-pop.big { background: var(--bg); }
+.sa-pop.big { height: min(88vh, 88dvh); }
+.sa-pop.wide { width: min(1080px, calc(100vw - 32px)); }
+.pop-h { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 20px; background: var(--tile-hero); }
+.cx .pop-h h2 { margin: 0; font-size: 18px; color: var(--ink); }
+.pop-x { flex: none; min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 26px; line-height: 1; cursor: pointer; }
+.pop-x.is-armed { font-size: 15px; font-weight: bold; background: #fff; }
+.sa-pop > [role=alert] { top: calc(6dvh + 76px) !important; }
+.pop-b { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 22px; }
+.sa-pop.fr .pop-b { padding: 0; } .sa-pop.big .pop-b { overflow: hidden; }
+.cx .sa-pop .cx-card { margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.sa-pop iframe { display: block; width: 100%; height: 320px; border: 0; opacity: 0; transition: opacity .15s ease-out; } .sa-pop iframe.ok { opacity: 1; }
+.sa-pop.big iframe { height: 100%; }
+.pop-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
+html:has(.sa-pop[open]) { overflow: hidden; }
+@keyframes pop-in { from { opacity: 0; transform: scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .sa-pop[open] { animation: none; } }
 @media (max-width: 480px) { .sa-zone { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* 矮的畫面收緊間距，圓形圖示才不會被下方功能列蓋住 */
 @media (max-width: 760px) and (max-height: 700px) { .sa-next, .wk-days { margin-bottom: 14px; } .sa-next { padding-block: 14px; } .sa-next .acts { margin-top: 8px; } .wk-h { margin-bottom: 8px; } .wk-days button { height: 56px; padding-top: 10px; } .wk-days .has::before { top: 6px; } }

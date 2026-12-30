@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='ai_tutor.css') }}">
     <style>
         body { font-family: var(--font); background-color: var(--bg); margin: 0; padding: 20px; box-sizing: border-box; min-height: 100vh; overflow-x: hidden; }
-        .page { max-width: 460px; margin: 0 auto; }
+        .page { max-width: 560px; margin: 0 auto; }
         .badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; padding: 0 40px; }
         .theme-badge, .mode-badge { display: inline-block; padding: 5px 12px; border-radius: 15px; font-size: 12px; font-weight: bold; }
         .theme-badge { background-color: var(--primary-50); color: var(--primary); }
@@ -193,11 +193,8 @@
         html.fixed-ui .card { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start;
             overflow: hidden; touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 16px 18px 14px; }
         /* 每個字的版面固定：單字從同一個高度開始排，小按鈕那排固定在卡片最下面（2026-12 使用者反映換字時版面會跳） */
-        html.fixed-ui .card::before { content: ""; flex: 0 1 6%; min-height: 0; }
         /* 整張卡的內容放不下一個畫面時，fitCard() 用 zoom 把整體（單字、意思、例句、字根）一起等比例縮小 */
         html.fixed-ui .card-inner { flex: 1 0 auto; display: flex; flex-direction: column; }
-        html.fixed-ui .card-inner > .status-chip { align-self: center; }
-        html.fixed-ui .card-inner > * { flex: none; }
         html.fixed-ui .card .word-row { min-height: 42px; }   /* 長字縮小字級時，下面的意思、例句不會往上跳 */
         html.fixed-ui .card .tools { margin-top: auto; padding-top: 12px; height: 48px; box-sizing: border-box; }
         html.fixed-ui .card .meaning-en { margin-bottom: 14px; }
@@ -210,6 +207,50 @@
         html.fixed-ui .hint { display: none; }
         html.fixed-ui .error { min-height: 0; margin-top: 4px; }
         html.fixed-ui .error:empty { display: none; }
+        /* ---------- 新版外觀（2026-12-30 使用者要求「單字卡跟其他舊頁面也要改」） ----------
+           上面紫色塊放單字、下面白底放意思，例句色塊自動撐滿剩下的高度，中間不留空白 */
+        .nav-row .badges { flex: 1; margin: 0; padding: 0; justify-content: flex-end; }
+        .theme-badge, .mode-badge { font-size: 14px; border-radius: 999px; }
+        .progress-text { font-size: 14px; color: var(--ink-2); }
+        .deck { min-height: 0; }
+        .card, html.fixed-ui .card { padding: 0; border-radius: 22px; overflow: hidden; }
+        .card-ghost { border-radius: 22px; }
+        .card-inner { display: flex; flex-direction: column; }
+        .w-top { position: relative; flex: 0 0 auto; height: var(--w-top, 168px); min-height: 132px; box-sizing: border-box; padding: 40px 20px 18px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--tile-hero); }
+        .w-top .status-chip { position: absolute; top: 14px; left: 16px; margin: 0; padding: 4px 12px; border-radius: 999px; font-size: 13px; background: rgba(255, 255, 255, .7); color: var(--ink); }
+        .w-top .word-row { margin-bottom: 4px; }
+        .w-top .word { font-size: 42px; }
+        .w-top .pos { margin: 0; font-size: 16px; color: var(--ink-2); }
+        .w-top .reading { margin: 0 0 4px; font-size: 20px; color: var(--ink); }
+        .fav-btn, .fav-btn.on { top: 8px; right: 10px; color: var(--ink); }
+        .play-btn { width: 40px; height: 40px; background: rgba(255, 255, 255, .7); color: var(--ink); }
+        .play-btn.small { width: 40px; height: 40px; background: #fff; }
+        .play-btn:hover { background: #fff; color: var(--ink); }
+        .w-mean { flex: none; padding: 16px 20px 0; }
+        .w-mean .meaning { margin: 0; font-size: 24px; line-height: 1.35; font-weight: bold; color: var(--ink); }
+        .w-mean .meaning-en, html.fixed-ui .card .meaning-en { margin: 4px 0 0; font-size: 15px; color: var(--ink-2); }
+        .card .sentence, html.fixed-ui .card .sentence { flex: 1 0 auto; margin: 14px 16px 0; padding: 16px; border: 0; border-radius: 16px; background: var(--surface-2); font-size: 18px; line-height: 1.5; }
+        .card .sentence-zh { font-size: 16px; color: var(--ink-2); }
+        .card .tools, html.fixed-ui .card .tools { flex: none; height: 40px; margin: 14px 16px 0; padding: 0; }
+        .card .tool { height: 40px; border: 0; background: var(--surface-2); color: var(--ink); }
+        .card .tool .ui-ic, .card .tool .t-n { color: var(--ink-2); }
+        .card .toast, html.fixed-ui .card .toast { flex: none; margin: 6px 0 8px; min-height: 0; color: var(--ink-2); font-size: 14px; }
+        .swipe-actions { margin-top: 14px; }
+        body { padding-bottom: 14px; }
+        .swipe-btn { color: var(--ink); }
+        .swipe-btn.dont { background: var(--tile-1); } .swipe-btn.know { background: var(--tile-3); }
+        .stamp { background: #fff; }
+        .browse-btn { border-radius: 999px; box-shadow: none; }
+        .browse-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+        .browse-bar > div { height: 100%; min-width: 8px; border-radius: 999px; background: var(--prog); transition: width .3s ease-out; }
+        .rcard { border-radius: 18px; }
+        .rcard .play-btn { background: var(--surface-2); }
+        .summary { border-radius: 22px; box-shadow: none; }
+        .summary .stat { border-radius: 16px; }
+        .summary .stat.k { background: var(--tile-3); color: var(--ink); } .summary .stat.u { background: var(--tile-1); color: var(--ink); }
+        .big-btn { border-radius: 999px; }
+        .big-btn.primary { background: var(--cta); color: var(--cta-ink); } .big-btn.quiz { background: var(--tile-hero); color: var(--ink); }
         /* 「更多」面板：從下面拉上來，自己可以捲，關掉才回到滑卡 */
         .sheet[hidden] { display: none; }
         .sheet { position: fixed; inset: 0; z-index: 1200; background: rgba(0, 0, 0, 0.35); display: flex; align-items: flex-end; justify-content: center; }
@@ -255,6 +296,7 @@
                 <div class="stamp dont">不熟 ✗</div>
                 <button class="fav-btn" id="fav-btn" data-sound="none" onclick="toggleFavorite()" title="加入收藏" aria-label="加入收藏" aria-pressed="false">☆</button>
                 <div class="card-inner" id="card-inner">
+                <div class="w-top">
                 <div id="status-chip" class="status-chip"></div>
                 <div class="word-row">
                     <span id="word-display" class="word"{% if exam.lang %} lang="{{ exam.lang }}"{% endif %}>載入中...</span>
@@ -262,8 +304,11 @@
                 </div>
                 {% if exam.lang == 'ja' %}<div id="reading-display" class="reading" lang="ja"></div>{% endif %}
                 <div id="pos-display" class="pos"></div>
+                </div>
+                <div class="w-mean">
                 <div id="meaning-display" class="meaning"></div>
                 <div id="meaning-en-display" class="meaning-en"></div>
+                </div>
                 <div id="sentence-display" class="sentence">
                     <div class="sentence-body"><span id="sentence-text"{% if exam.lang %} lang="{{ exam.lang }}"{% endif %}></span><span id="sentence-zh" class="sentence-zh"></span></div>
                     <button class="play-btn small" data-sound="none" onclick="playSentence()" title="播放例句" aria-label="播放例句">{{ PLAY_ICON }}</button>
@@ -300,7 +345,7 @@
         </div>
         <div class="browse">
             <button class="browse-btn" id="btn-prev" data-sound="none" onclick="go(-1)">上一題</button>
-            {% if mode == 'view' %}<span class="browse-count" id="browse-count"></span>{% endif %}
+            {% if mode == 'view' %}<div class="browse-bar" role="progressbar" aria-label="目前位置" aria-valuemin="0" aria-valuemax="100"><div id="browse-fill"></div></div>{% endif %}
             <button class="browse-btn" id="btn-next" data-sound="none" onclick="go(1)">下一題</button>
         </div>
         <div class="error" id="error-display"></div>
@@ -357,9 +402,9 @@
         const el = document.getElementById(id);
         if (el) document.getElementById('sheet-body').appendChild(el);
     });
+    document.querySelector('.nav-row').appendChild(document.querySelector('.badges'));   // 主題標籤和「回主題」同一行
     if (FIXED) {
         document.documentElement.classList.add('fixed-ui');
-        document.querySelector('.nav-row').appendChild(document.querySelector('.badges'));
         // 只在卡片上擋掉捲動與 iOS 的回彈；面板裡照常可以捲
         document.addEventListener('touchmove', (e) => {
             if (!e.target.closest('.sheet-body')) e.preventDefault();
@@ -379,9 +424,12 @@
         if (!avail) return;
         let z = Math.min(1, Math.floor(avail / CARD_REF * 100) / 100);
         inner.style.zoom = z;
+        const top = () => inner.style.setProperty('--w-top', Math.round(avail * 0.4 / z) + 'px');   // 上面色塊固定佔四成，換字時不會跳
+        top();
         for (let i = 0; i < 15 && z > 0.55 && card.scrollHeight > card.clientHeight + 1; i++) {
             z = Math.round((z - 0.03) * 100) / 100;
             inner.style.zoom = z;
+            top();
         }
     }
     let fitTimer = null;
@@ -562,8 +610,12 @@
 
     // ---------- 上一題／下一題（只翻，不標熟／不熟） ----------
     function renderBrowse() {
-        const cnt = document.getElementById('browse-count');
-        if (cnt) cnt.innerText = `${viewIndex + 1} / ${allWords.length}`;
+        const fill = document.getElementById('browse-fill');   // 只畫位置，不寫「1 / 311」（使用者要求不顯示單字數）
+        if (fill) {
+            const pct = (viewIndex + 1) / allWords.length * 100;
+            fill.style.width = pct + '%';
+            fill.parentNode.setAttribute('aria-valuenow', Math.round(pct));
+        }
         document.getElementById('btn-prev').disabled = viewIndex <= 0;
         // 滑卡的最後一題按「下一題」就是結束這一輪；單字卡停在最後一張
         document.getElementById('btn-next').disabled = isView && viewIndex >= allWords.length - 1;
