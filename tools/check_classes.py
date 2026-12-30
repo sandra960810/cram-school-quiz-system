@@ -3707,6 +3707,71 @@ _oxpost(amy, 'oldext_waive', '2')
 check(_oxs()['end_date'] == _oxd(59) and _oxc()['end_date'] == _oxd(59), '不延期：方案結束日扣回，重複按不重複扣')
 _oxpost(amy, 'oldext_reset', '1', '2')
 check(_oxs()['end_date'] == _oxd(57) and _oxc()['end_date'] == _oxd(60), '改回待處理：扣回的天數加回來')
+# 2026-12-30 使用者要求：超過 1 天的用＋－調整天數
+def _oxstep(act, **okd):
+    d = dict(csrf='tok-amy', action=act, ox=[_oxid(n[1:]) for n in okd], reason='')
+    d.update({f'okd_{_oxid(n[1:])}': v for n, v in okd.items() if v is not None})
+    amy.post(f'/admin/classes/learner/{lid}', data=d)
+_oxrow = lambda no: q1('SELECT * FROM old_extends WHERE card_id=? AND old_id=?', (_ox, no))
+_h = body(amy.get(f'/admin/classes/learner/{lid}'))
+check(f'name="okd_{_oxid("1")}" value="2"' in _h and f'name="okd_{_oxid("2")}"' not in _h, '超過 1 天的才有＋－，預設是原天數')
+_oxstep('oldext_extend', n1='1', n2=None)
+check(_oxc()['end_date'] == _oxd(59) and _oxs()['end_date'] == _oxd(59) and (_oxrow('1')['days'], _oxrow('1')['ok_days'], _oxrow('1')['status']) == (2, 1, 'extended')
+      and _oxrow('1')['done_by'] and _oxrow('1')['done_at'], '同意其中 1 天：另 1 天從結束日扣回，留下原天數、同意天數、處理人與時間')
+_h = body(amy.get(f'/admin/classes/learner/{lid}'))
+check('同意 1 天' in _h and '原 2 天、同意 1 天' in _h and '同意 1 天' in body(amy.get('/admin/classes/stop-records?tab=old&st=extended')), '學員頁、清單頁、異動紀錄都寫同意幾天')
+_oxstep('oldext_extend', n1='1')
+check(_oxc()['end_date'] == _oxd(59), '重複按不重複扣')
+_oxstep('oldext_extend', n1='2')
+check(_oxc()['end_date'] == _oxd(60) and _oxrow('1')['ok_days'] is None, '改回全部同意：加回來')
+_oxstep('oldext_extend', n1='0')
+check(_oxc()['end_date'] == _oxd(58) and _oxrow('1')['status'] == 'waived', '調到 0 天等於不延期')
+_oxstep('oldext_extend', n1='99')
+check(_oxc()['end_date'] == _oxd(60) and _oxrow('1')['ok_days'] is None, '不能超過原本延長的天數')
+_oxstep('oldext_extend', n1='1')
+_oxpost(amy, 'oldext_waive', '1')
+check(_oxc()['end_date'] == _oxd(58), '同意一部分之後改不延期：只再扣剩下的天數')
+_oxstep('oldext_extend', n1='1')
+_oxpost(amy, 'oldext_reset', '1', '2')
+check(_oxs()['end_date'] == _oxd(57) and _oxc()['end_date'] == _oxd(60) and _oxrow('1')['ok_days'] is None and _oxrow('1')['done_at'] is None, '改回待處理：完整還原')
+# 2026-12-30 使用者要求「這種的要顯示哪堂課」：推算停課當天受影響的課
+import old_ext_courses as _oxk  # noqa: E402
+_sd = T - timedelta(days=9)
+_oxg = q1('SELECT s.grp FROM card_subjects cs JOIN subjects s ON s.id=cs.subject_id WHERE cs.card_id=?', (_ox,))['grp']
+_oxs1 = q1('SELECT id FROM subjects WHERE grp=? LIMIT 1', (_oxg,))['id']
+_oxs2 = q1("SELECT id FROM subjects WHERE grp<>? AND grp IN ('英文','日文','韓文') LIMIT 1", (_oxg,))['id']
+with classes.Tx() as c:
+    _t = c.execute('SELECT id FROM teachers LIMIT 1').fetchone()['id']
+    _mk = lambda name, sid, wd=_sd.weekday(): c.execute('INSERT INTO courses (name, subject_id, teacher_id, weekday, start, end, modes, start_date) VALUES (?,?,?,?,?,?,?,?)',
+                                                       (name, sid, _t, wd, '19:00', '21:00', '["線上"]', _oxd(-200))).lastrowid
+    _c1, _c2, _c3, _c4, _c5 = _mk('停課甲課', _oxs1), _mk('停課乙課', _oxs1), _mk('停課丙課', _oxs1), _mk('停課別語言課', _oxs2), _mk('停課隔天課', _oxs1, (_sd.weekday() + 1) % 7)
+    for x in (_c1, _c2, _c3, _c4, _c5):
+        classes.enroll(c, lid, x, '線上', by='測試')
+    c.execute("INSERT INTO attendance (learner_id, course_id, day, mode, deducted, at) VALUES (?,?,?,'線上',0,'')", (lid, _c1, (_sd - timedelta(days=7)).isoformat()))
+    classes.add_old_logs(c, lid, 'BrainBox', 'audit', [dict(old_id='ox-e1', cat='course', kind='選課變更', text='x', at=_oxd(-3) + ' 10:00', detail={'停課丙課': '加入'})])
+    classes.add_old_logs(c, lid, 'BrainBox', 'attendance', [dict(old_id='ox-a1', cat='charge', kind='報到', at='', text=f"{(_sd + timedelta(days=7)).isoformat()}「已結束的課」（線上）報到，扣 2 堂", detail={'時間': '09:00-12:00'})])
+_oxa = lambda no='1': next(r for g in classes.old_ext_groups(lid, classes.cards_of(lid)) for r in g['judge'] if r['old_id'] == no)['aff']
+check([(x['name'], x['seen']) for x in _oxa()['courses']] == [('已結束的課', True), ('停課乙課', False), ('停課甲課', True)],
+      '列出停課當天的課：有出席、只有選課分開；當時還沒選的、別的語言、別天的課不列，已結束的課看舊報到紀錄')
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET subject_id=? WHERE id IN (?,?,?)', (_oxs2, _c1, _c2, _c3))
+    c.execute("DELETE FROM old_logs WHERE old_id='ox-a1'")
+check(not _oxa()['courses'] and {'停課甲課', '停課別語言課'} <= {x['name'] for x in _oxa()['other']}
+      and '當天沒有這張方案語言的課，查到其他語言的課' in body(amy.get(f'/admin/classes/learner/{lid}')), '方案的語言當天沒有課：另外列出其他語言的課並註明')
+with classes.Tx() as c:
+    c.execute('UPDATE courses SET subject_id=? WHERE id IN (?,?,?)', (_oxs1, _c1, _c2, _c3))
+check(_oxa()['hit'] == 1 and not _oxa('2')['courses'], '別天沒有課的查不到，不猜')
+_h, _h2 = body(amy.get(f'/admin/classes/learner/{lid}')), body(amy.get('/admin/classes/stop-records?tab=old'))
+for _x in ('停課甲課', '推算受影響的課', '另有 1 堂只有選課', '當天沒有查到這位學員的課'):
+    check(_x in _h and _x in _h2, f'學員頁與清單頁都顯示「{_x}」')
+check('停課甲課' not in prof() or '推算受影響' not in prof(), '學生端不顯示推算的內容')
+check([str(d) for d in _oxk.stop_days(dict(stop_date='2026-10-24', reason='光復節連假'))] == ['2026-10-24', '2026-10-25', '2026-10-26']
+      and len(_oxk.stop_days(dict(stop_date='', reason='115/09/25-115/09/28中秋節停課4天'))) == 4 and not _oxk.stop_days(dict(stop_date='', reason='國定假日')), '連假逐日查，沒有日期的不查')
+check(_oxc()['end_date'] == _oxd(60), '只加顯示：查詢不改期限')
+with classes.Tx() as c:
+    c.execute('DELETE FROM enrollments WHERE course_id>=?', (_c1,))
+    c.execute('DELETE FROM attendance WHERE course_id>=?', (_c1,))
+    c.execute('DELETE FROM courses WHERE id>=?', (_c1,))
 with classes.Tx() as c:
     c.execute('UPDATE cards SET end_date=? WHERE id=?', (_oxd(1), _ox))
 check(_oxs()['state'] == 'makeup' and _oxs()['hide_makeup'] and _oxc()['state'] == 'on' and '仍可上課' in prof(), '原本的期限已過、延長後還沒過：學生端標仍可上課')
