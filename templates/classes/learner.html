@@ -108,9 +108,25 @@
         </div>
 
         <div>
-            {# 選課在右欄、預設收合（2026-12-30 使用者要求「收起來」「移到右邊」）；選課、退選後回到這裡時自動展開 #}
-            <details class="cx-card cx-fold" id="courses">
-                <summary><h2>{{ icon('calendar') }} 選課</h2> <span class="cx-muted">{{ mine|length }} 門</span>{% if mine|rejectattr('subject_id', 'in', subs_ok)|list %} <span class="cx-chip bad">有課程不在方案內</span>{% endif %}</summary>
+            {# 右欄的功能是正方形方塊，顯示名稱與重點狀態，點了開視窗看內容與操作（2026-12-30 使用者要求「右邊那些功能都變成正方形方塊可以進去確認」）；
+               選課、退選、延期等送出後，網址帶 #區塊 回來時自動開同一個視窗 #}
+            {% set lc = line_card(l) %}{% set ag = agr_of_staff(l) %}
+            {% set stop_n = owed|map(attribute='pending')|map('length')|sum + old_ext|map(attribute='pending')|sum %}
+            {% set agr_open = ag['items']|selectattr('status', 'equalto', 'open')|list|length %}
+            {% set agr_n = ag['items']|rejectattr('status', 'equalto', 'void')|list|length + ag.files|length %}
+            {% macro tile(id, ic, name, text, tone='') %}<button type="button" class="lr-tile {{ tone }}" data-open="{{ id }}" aria-haspopup="dialog">{{ icon(ic) }}<b>{{ name }}</b><span>{{ text }}</span></button>{% endmacro %}
+            <div class="lr-tiles">
+                {{ tile('courses', 'calendar', '選課', '有課程不在方案內' if mine|rejectattr('subject_id', 'in', subs_ok)|list else mine|length ~ ' 門', 'bad' if mine|rejectattr('subject_id', 'in', subs_ok)|list) }}
+                {{ tile('hist', 'check-circle', '上課紀錄', ('最近 ' if hist|length >= 200 else '') ~ hist|length ~ ' 筆') }}
+                {{ tile('agreements', 'file', '協議書・權益書', '僅該校區可查看' if ag.locked else '待簽署' if agr_open else agr_n ~ ' 份' if agr_n else '尚無', 'warn' if agr_open and not ag.locked) }}
+                {% if owed or old_ext or leaves or can_leave %}{{ tile('owed', 'clipboard', '停課・請假', '快到期，請判斷延期' if owed|selectattr('due')|list else '待處理 ' ~ stop_n ~ ' 筆' if stop_n else '請假 ' ~ leaves|length ~ ' 筆' if leaves else '無待處理', 'bad' if owed|selectattr('due')|list else 'warn' if stop_n) }}{% endif %}
+                {% if lc.links or lc.url or lc.ready %}{{ tile('line', 'speech', 'LINE 通知', '已綁定 ' ~ lc.links|length ~ ' 個' if lc.links else '尚未綁定') }}{% endif %}
+                {% if imports %}{{ tile('imports', 'download', '舊系統匯入', imports|length ~ ' 筆') }}{% endif %}
+                {% if l.note %}{{ tile('note', 'pencil', '備註', l.note) }}{% endif %}
+            </div>
+
+            <dialog class="cx-card lr-dlg" id="courses" aria-label="選課"><button type="button" class="lr-x" data-close aria-label="關閉">×</button>
+                <h2>{{ icon('calendar') }} 選課 <span class="cx-muted">{{ mine|length }} 門</span></h2>
                 {% if mine %}<ul class="cs-list">{% for co in mine %}
                     <li class="cs-item"><div class="cs-date"><b>{{ co.wd }}</b><small>{{ co.start }}</small></div>
                         <div class="m"><b><a class="cx-link" style="color:var(--ink)" href="{{ url_for('cls.course_page', course_id=co.id) }}">{{ co.name }}</a></b>
@@ -127,11 +143,11 @@
                         <select name="mode" id="pickm"></select>
                         <button class="cx-btn sm dark">選課</button></form>
                 </details>{% endif %}
-            </details>
+            </dialog>
             {% if owed or old_ext or leaves or can_leave %}
             {# 停課影響紀錄（2026-12-21 使用者要求）：國定假日、老師請假停到的上課日都記在這裡，方案期限不會自動改；
                方案快到期時工作人員勾選紀錄、判斷延期幾天，按「延長方案期限」才改結束日 #}
-            <div class="cx-card" id="owed">
+            <dialog class="cx-card lr-dlg" id="owed" aria-label="停課・請假紀錄"><button type="button" class="lr-x" data-close aria-label="關閉">×</button>
                 <h2>{{ icon('clipboard') }} 停課・請假紀錄</h2>
                 {# 請假紀錄放在影響紀錄裡（2026-12-28 使用者要求） #}
                 {% if leaves or can_leave %}<div class="stop-grp" id="leaves" style="padding-top:0">
@@ -196,7 +212,7 @@
                         <ul class="cs-list">{% for r in g.others %}<li class="cs-item"><div class="m"><b>{{ r.at[:10] or r.stop_date }} {{ r.reason or '未填原因' }}（{{ '%+d'|format(r.days) }} 天）</b><div class="meta">{{ r.kind_name }}{% if r.before and r.after %}・{{ r.before }} → {{ r.after }}{% endif %}{% if r.by %}・{{ r.by }}{% endif %}</div></div></li>{% endfor %}</ul></details>{% endif %}
                 </div>
                 {% endfor %}{% endif %}
-            </div>
+            </dialog>
             <style>
             .stop-grp { padding: 12px 0; }
             .stop-grp + .stop-grp { border-top: 1px solid var(--line); }
@@ -231,19 +247,17 @@
             </script>
             {% endif %}
             {# LINE 綁定（2026-12-26 使用者要求）：設定好連線後才顯示 #}
-            {% set lc = line_card(l) %}
             {% if lc.links or lc.url or lc.ready %}
-            <div class="cx-card" id="line">
+            <dialog class="cx-card lr-dlg" id="line" aria-label="LINE 通知"><button type="button" class="lr-x" data-close aria-label="關閉">×</button>
                 <h2>{{ icon('speech') }} LINE 通知 <span class="r">{% if lc.links %}<span class="cx-chip ok">已綁定 {{ lc.links|length }} 個</span>{% else %}<span class="cx-chip">尚未綁定</span>{% endif %}</span></h2>
                 {% if lc.links %}<ul class="cx-log">{% for k in lc.links %}<li style="align-items:center"><time>{{ k.created_at[2:10] }}</time><span style="flex:1">{{ k.name or 'LINE 使用者' }} <span class="cx-muted">{{ k.source }}</span></span>
                     {% if not ro %}<form method="post" action="{{ url_for('cls.line_learner', lid=l.id) }}">{{ m.csrf() }}<input type="hidden" name="link" value="{{ k.id }}"><button class="cx-link" style="font-size:12px" name="action" value="unbind" onclick="return confirm('解除此 LINE 綁定？')">解除</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
                 {% if lc.url and not ro %}<p class="cx-muted" style="margin:8px 0 4px">綁定連結 7 天內有效，只能使用一次。</p>
                 <div class="cx-inline"><input type="text" readonly value="{{ lc.url }}" aria-label="LINE 綁定連結" onclick="this.select()"></div>{% endif %}
                 {% if lc.links and lc.ready and not ro %}<form method="post" action="{{ url_for('cls.line_learner', lid=l.id) }}" style="margin-top:8px">{{ m.csrf() }}<button class="cx-btn sm" name="action" value="test">傳送測試訊息</button></form>{% endif %}
-            </div>{% endif %}
+            </dialog>{% endif %}
             {# 協議書・權益書（2026-12-24 使用者要求）：線上簽好的自動帶入，紙本掃描檔在這裡上傳 #}
-            {% set ag = agr_of_staff(l) %}
-            <div class="cx-card" id="agreements">
+            <dialog class="cx-card lr-dlg" id="agreements" aria-label="協議書・權益書"><button type="button" class="lr-x" data-close aria-label="關閉">×</button>
                 <h2>{{ icon('file') }} 協議書・權益書 <span class="r cx-muted">學生端{{ '可查看' if agr_visible() else '目前隱藏' }}</span></h2>
                 {% if ag['items'] or ag.files %}<ul class="cx-log">{% for a in ag['items'] %}
                     <li><time>{{ (a.signed_at or a.created_at)[2:10] }}</time><span style="flex:1"><a href="{{ url_for('cls.agreement', aid=a.id) }}">{{ a.title }}</a> <span class="cx-chip {{ {'signed': 'ok', 'open': 'warn'}.get(a.status, '') }}">{{ ag.status[a.status] }}</span></span>
@@ -259,10 +273,9 @@
                     <input type="file" name="file" multiple required accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx" aria-label="選擇權益書檔案" style="flex-basis:100%">
                     <input type="text" name="note" maxlength="100" placeholder="備註（選填）"><button class="cx-btn dark">上傳權益書</button></form>
                 {% if has %}</details>{% else %}<p style="margin:10px 0 0"><a class="cx-btn sm" href="{{ url_for('cls.agreements', learner=l.id) }}">{{ icon('pen') }} 建立線上協議書</a></p>{% endif %}{% endif %}
-            </div>
-            {# 上課紀錄預設收合，標題寫筆數（2026-12-29 使用者要求「上課紀錄都收起來不要展開」） #}
-            <details class="cx-card cx-fold" id="hist">
-                <summary><h2>{{ icon('check-circle') }} 上課紀錄</h2> <span class="cx-muted">{{ '最近 ' if hist|length >= 200 }}{{ hist|length }} 筆</span></summary>
+            </dialog>
+            <dialog class="cx-card lr-dlg" id="hist" aria-label="上課紀錄"><button type="button" class="lr-x" data-close aria-label="關閉">×</button>
+                <h2>{{ icon('check-circle') }} 上課紀錄 <span class="cx-muted">{{ '最近 ' if hist|length >= 200 }}{{ hist|length }} 筆</span></h2>
                 {% if hist %}<ul class="cx-log">{% for a in hist %}
                     <li style="{{ 'opacity:.5' if a.cancelled_at }}"><time>{{ a.day }}</time>
                         <span style="flex:1">{{ a.course_name }} <span class="cx-muted">{{ a.subject_name }}</span><br>
@@ -271,20 +284,22 @@
                         {% if not a.cancelled_at and not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="cancel_att"><input type="hidden" name="att" value="{{ a.id }}"><input type="hidden" name="anchor" value="#hist">
                             <button class="cx-link" style="font-size:12px" onclick="return confirm('取消這筆報到並補回堂數？')">取消</button></form>{% endif %}</li>
                 {% endfor %}</ul>{% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
-            </details>
+            </dialog>
             {% if imports %}
-            <details class="cx-card cx-fold" id="imports"><summary><h2>{{ icon('download') }} 舊系統匯入紀錄</h2> <span class="cx-muted">{{ imports|length }} 筆</span></summary>
+            <dialog class="cx-card lr-dlg" id="imports" aria-label="舊系統匯入紀錄"><button type="button" class="lr-x" data-close aria-label="關閉">×</button>
+                <h2>{{ icon('download') }} 舊系統匯入紀錄 <span class="cx-muted">{{ imports|length }} 筆</span></h2>
                 <p class="cx-muted" style="margin:0 0 4px">匯入當時的原始資料，供核對</p>
                 <ul class="cx-log">{% for ir in imports %}<li><time>{{ ir.at[2:16] }}</time><span>
                     {% if ir.origin %}<span class="cx-chip">{{ ir.origin }}</span> {% endif %}{% if ir.legacy_no %}舊系統編號 <b>{{ ir.legacy_no }}</b>・{% endif %}{% if ir.card_name %}{{ ir.card_name }}・{% endif %}{% if ir.card_id %}原購買 <b>{{ ir.bought or '未提供' }}</b>{% if ir.bought and ir.bought.isdigit() %} 堂{% endif %}・匯入時剩餘 <b>{{ ir.left_text or '照方案預設' }}</b>{% if ir.left_total is not none %}（共 {{ ir.left_total }} 堂）{% endif %}{% else %}基本資料{% endif %}
                     <span class="cx-muted">— {{ ir.by }}</span>
                     <details class="cx-more"><summary>匯入原文</summary><dl style="display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0;font-size:13px">{% for k, v in ir.fields.items() if k[0] != '_' %}<dt class="cx-muted">{{ k }}</dt><dd style="margin:0">{{ v }}</dd>{% endfor %}</dl></details>
                 </span></li>{% endfor %}</ul>
-            </details>{% endif %}
-            {% if l.note %}<div class="cx-card"><h2>{{ icon('pencil') }} 備註</h2><p style="white-space:pre-wrap;margin:0">{{ l.note }}</p></div>{% endif %}
-            {% if linked and not ro %}<details class="cx-card cx-more" style="padding-top:12px"><summary>AI學習系統帳號連結有誤？</summary>
+            </dialog>{% endif %}
+            {% if l.note %}<dialog class="cx-card lr-dlg" id="note" aria-label="備註"><button type="button" class="lr-x" data-close aria-label="關閉">×</button><h2>{{ icon('pencil') }} 備註</h2><p style="white-space:pre-wrap;margin:0">{{ l.note }}</p></dialog>{% endif %}
+            {% if linked and not ro %}<dialog class="cx-card lr-dlg" id="unlink" aria-label="AI學習系統帳號連結"><button type="button" class="lr-x" data-close aria-label="關閉">×</button><h2>{{ icon('user') }} AI學習系統帳號連結</h2>
                 <form method="post">{{ m.csrf() }}<p class="cx-muted">目前連結：{{ linked.name }}（{{ linked.email }}）</p>
-                <button class="cx-btn sm" name="action" value="unlink" onclick="return confirm('解除連結？')">解除連結</button></form></details>{% endif %}
+                <button class="cx-btn sm" name="action" value="unlink" onclick="return confirm('解除連結？')">解除連結</button></form></dialog>{% endif %}
+            <div id="logs-side"></div>
         </div>
     </div>
 
@@ -305,12 +320,46 @@
         <p class="lg-foot"><span id="lg-n" aria-live="polite">已顯示全部 {{ logs|length }} 筆紀錄</span> <button type="button" class="cx-btn sm" id="lg-more" hidden>顯示更多</button></p>
         {% else %}<p class="cx-muted">尚無紀錄。</p>{% endif %}
     </div>
+    {% if linked and not ro %}<p style="margin:0;text-align:right"><button type="button" class="cx-link" style="font-size:13px" data-open="unlink" aria-haspopup="dialog">AI學習系統帳號連結有誤？</button></p>{% endif %}
 </div>
 {% endblock %}
 {% block scripts %}<script>
-(function () {     // 選課、退選、取消報到後回到原本那一區：收合的自動展開，看得到結果
-    var d = /^#(courses|hist)$/.test(location.hash) && document.querySelector(location.hash);
-    if (d) d.open = true;
+(function () {     // 右欄方塊：點了開視窗；送出後網址帶 #區塊 回來時開同一個視窗
+    function show(id) {
+        var el = id && document.getElementById(id), d = el && el.closest('.lr-dlg');
+        if (!d) return;
+        if (!d.open) d.showModal();
+        if (el !== d) el.scrollIntoView({block: 'start'});
+    }
+    document.querySelectorAll('[data-open]').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.open); }); });
+    document.querySelectorAll('.lr-dlg').forEach(function (d) {
+        d.addEventListener('click', function (e) {
+            var r = d.getBoundingClientRect(), out = e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+            if (out || e.target.closest('[data-close]')) d.close();
+        });
+        d.addEventListener('close', function () { if (location.hash) history.replaceState(null, '', location.pathname + location.search); });
+    });
+    function fromHash() { show(location.hash.slice(1)); }
+    window.addEventListener('hashchange', fromHash);
+    fromHash();
+})();
+(function () {     // 左右欄對齊、不留大片空白：方案多時異動紀錄放進右欄方塊下面、和左欄一樣高（清單自己捲）；方案少時在下面佔滿整排
+    var plans = document.getElementById('plans'), side = document.getElementById('logs-side'), logs = document.getElementById('logs');
+    var tiles = document.querySelector('.lr-tiles'), cols = document.querySelector('.cx-cols'), wide = window.matchMedia('(min-width: 901px)');
+    var GAP = 14, MIN = 280, NEAR = 100;     // 異動紀錄至少要這麼高；兩欄差不到 NEAR 就不用搬
+    function fit() {
+        plans.style.minHeight = '';
+        var left = plans.offsetHeight, right = tiles.offsetHeight, room = left - right - GAP;
+        var inSide = wide.matches && room > NEAR;
+        if (inSide !== side.contains(logs)) { if (inSide) side.appendChild(logs); else cols.after(logs); }
+        logs.classList.toggle('in-side', inSide);
+        logs.style.height = inSide ? Math.max(room, MIN) + 'px' : '';
+        if (wide.matches) plans.style.minHeight = (inSide ? right + GAP + Math.max(room, MIN) : right) + 'px';
+    }
+    fit();
+    plans.addEventListener('toggle', fit, true);
+    window.addEventListener('resize', fit);
+    window.addEventListener('load', fit);
 })();
 (function () {     // 異動紀錄：按分類篩選，一次先列 20 筆
     var box = document.getElementById('logs'), more = document.getElementById('lg-more'), n = document.getElementById('lg-n');

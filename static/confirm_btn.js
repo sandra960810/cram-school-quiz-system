@@ -12,8 +12,10 @@
             toast.setAttribute('role', 'alert');
             toast.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;max-width:min(92vw,520px);' +
                 'padding:12px 18px;border-radius:12px;background:#1f1d1a;color:#fff;font-size:15px;line-height:1.55;box-shadow:0 6px 24px rgba(0,0,0,.25);';
-            document.body.appendChild(toast);
         }
+        // 視窗（dialog）開著時要放在視窗裡，否則會被蓋住
+        var dlg = document.querySelectorAll('dialog[open]');
+        (dlg[dlg.length - 1] || document.body).appendChild(toast);
         toast.textContent = msg + '（請再按一次確認）';
         toast.style.display = 'block';
         clearTimeout(toast._t);
