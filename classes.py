@@ -230,6 +230,9 @@ def init_db():
         if 'day' not in {r[1] for r in c.execute('PRAGMA table_info(course_units)')}:
             # 講義依上課日期上傳（2026-12-16 使用者要求「老師上傳講義要自己依照日期上傳」）；舊的單元沒有日期＝每堂都適用
             c.execute("ALTER TABLE course_units ADD COLUMN day TEXT DEFAULT ''")
+        if 'from_note' not in {r[1] for r in c.execute('PRAGMA table_info(course_units)')}:
+            # 1＝老師在「上傳講義」傳的，名稱跟著月課表填的單元（2026-12-30 使用者要求「依照我們key的單元」）
+            c.execute('ALTER TABLE course_units ADD COLUMN from_note INTEGER DEFAULT 0')
         cols = {r[1] for r in c.execute('PRAGMA table_info(cards)')}
         # 刪除方案（2026-12-29 使用者要求「方案要可以刪」）：不是真的刪，記下誰、何時刪的，同時 active=0（報到、選課、學生端都不再使用），
         # deleted_was 是刪除前的使用中／停用狀態，復原時還原
@@ -3408,61 +3411,19 @@ def roll_print(course_id):
 # 後台：課表
 # ---------------------------------------------------------------------------
 
-def _course_filters():
-    f = dict(branch=request.args.get('branch', ''), teacher=request.args.get('teacher', ''),
-             subject=request.args.get('subject', ''), state=request.args.get('state', 'on'), q=request.args.get('q', '').strip())
-    out = []
-    for co in all_courses(include_off=True):
-        if f['branch'] and f['branch'] not in co['modes']:
-            continue
-        if f['teacher'] and str(co['teacher_id']) != f['teacher']:
-            continue
-        if f['subject'] and str(co['subject_id']) != f['subject']:
-            continue
-        if f['state'] == 'on' and co['state'] not in ('on', 'soon'):
-            continue
-        if f['state'] in ('ended', 'off') and co['state'] != f['state']:
-            continue
-        if f['q'] and f['q'].lower() not in (co['name'] + co['teacher'] + co['subject']).lower():
-            continue
-        out.append(co)
-    return f, out
-
-
 def teacher_may(co):
     """目前登入的人可不可以管理這門課的講義：教師只能管自己的課。"""
-    tid = admin.own_teacher_id()
-    return tid is None or (bool(tid) and co['teacher_id'] == tid)
+    ids = admin.own_teacher_ids()
+    return ids is None or co['teacher_id'] in ids
 
 
 @bp.route('/admin/classes/timetable')
 @staff_only
 def timetable():
-    # 課表管理只留月課表（2026-12-17 使用者要求「留月課表就好」）：工作人員一律到月課表；教師不能用月課表，照舊看自己任課的課
-    if not admin.is_teacher():
-        return redirect(url_for('cls.month_page', branch=request.args.get('branch') or None))
-    f, cos = _course_filters()
-    tid = admin.own_teacher_id()
-    if tid is not None:      # 教師只看到自己的課
-        cos = [co for co in cos if tid and co['teacher_id'] == tid]
-    # 週課表也顯示那一週每堂的進度與第幾堂（2026-12-16 使用者要求「週課表也要看到課程進度或當天範圍」，資料和月課表共用）
-    wk = pdate(request.args.get('week', '')) or today()
-    mon = wk - timedelta(days=wk.weekday())
-    dates = [mon + timedelta(days=i) for i in range(7)]
-    closed = closures(dates[0], dates[-1])
-    susp = {(r['course_id'], pdate(r['day'])): r['reason'] for r in
-            q('SELECT course_id, day, reason FROM suspensions WHERE cancelled_at IS NULL AND day>=? AND day<=?', (dates[0].isoformat(), dates[-1].isoformat()))}
-    notes = {(r['course_id'], pdate(r['day'])): r['text'] for r in
-             q('SELECT course_id, day, text FROM session_notes WHERE day>=? AND day<=?', (dates[0].isoformat(), dates[-1].isoformat()))}
-    for co in cos:
-        co['size'] = class_size(co['id'])
-        co['cell'] = session_cells(co, [dates[co['weekday']]], susp, closed, notes)[0]
-    by_day = [[co for co in cos if co['weekday'] == i] for i in range(7)]
-    return render_template('classes/timetable.html', f=f, courses=cos, by_day=by_day, branches=branches(),
-                           teachers=teachers(), subjects=subjects(), states=STATE_NAMES, view=request.args.get('view', 'week'),
-                           today_wd=today().weekday() if mon <= today() <= dates[-1] else -1, own_tid=tid,
-                           print_branch=f['branch'] or _my_branch(), dates=dates, mon=mon, this_mon=today() - timedelta(days=today().weekday()),
-                           prev_week=(mon - timedelta(days=7)).isoformat(), next_week=(mon + timedelta(days=7)).isoformat())
+    # 課表管理只留月課表（2026-12-17 使用者要求「留月課表就好」）；教師只有上傳講義一頁
+    if admin.is_teacher():
+        return redirect(url_for('cls.teach_page'))
+    return redirect(url_for('cls.month_page', branch=request.args.get('branch') or None))
 
 
 def _my_branch():
@@ -3484,9 +3445,6 @@ def print_sheets(branch=''):
     """列印課表：每個校區一張（線上也一張），只列進行中與未開課的課，依星期排、同一位老師的課排在一起。
     branch 空白＝全部校區各一張；'線上'＝線上課表。"""
     cos = [co for co in all_courses() if co['state'] in ('on', 'soon')]
-    tid = admin.own_teacher_id()
-    if tid is not None:
-        cos = [co for co in cos if tid and co['teacher_id'] == tid]
     names = [b['name'] for b in branches()] + [ONLINE]
     if branch:
         names = [n for n in names if n == branch]
@@ -3687,6 +3645,8 @@ def month_page():
                               (cid, d.isoformat(), text, who(), now_str()))
                 else:
                     c.execute('DELETE FROM session_notes WHERE course_id=? AND day=?', (cid, d.isoformat()))
+                if kept is None:      # 老師在「上傳講義」傳的檔案以這裡填的單元為名稱，之後改單元就跟著改
+                    c.execute('UPDATE course_units SET title=? WHERE course_id=? AND day=? AND from_note=1', (text or UNIT_NO_NOTE, cid, d.isoformat()))
         if logged:
             admin.log_action(*logged)
         if request.headers.get('X-Requested-With') == 'fetch':
@@ -4236,7 +4196,9 @@ def course_page(course_id):
         if request.method == 'POST':
             abort(403, description='僅可管理本人任課課程的講義')
         flash('僅可查看與上傳本人任課課程的講義', 'warn')
-        return redirect(url_for('cls.timetable'))
+        return redirect(url_for('cls.teach_page'))
+    if request.method == 'GET' and admin.is_teacher():
+        return redirect(url_for('cls.teach_page'))
     if request.method == 'POST':
         act = request.form.get('action')
         if act and act.startswith('unit_'):
@@ -4274,15 +4236,11 @@ def course_page(course_id):
                 c.execute('UPDATE courses SET active=? WHERE id=?', (1 if act == 'enable' else 0, course_id))
                 flash('已停用課程' if act == 'disable' else '已恢復課程', 'ok')
         return redirect(url_for('cls.course_page', course_id=course_id))
-    if admin.is_teacher():   # 教師只能上傳講義：不看班級學生與點名紀錄
-        return render_template('classes/course.html', co=co, members=[], others=[], recent=[], states=STATE_NAMES,
-                               units=course_units(course_id, active_only=False), tab='units', unit_days=unit_days(co),
-                               unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB, today=today().isoformat())
     others = [x for x in all_courses() if x['id'] != course_id and x['subject_id'] == co['subject_id']]
     recent = q('SELECT day, COUNT(*) n FROM attendance WHERE course_id=? AND cancelled_at IS NULL AND mode<>\'缺課\' GROUP BY day ORDER BY day DESC LIMIT 8', (course_id,))
     return render_template('classes/course.html', co=co, members=roster(course_id), others=others, recent=recent,
                            states=STATE_NAMES, units=course_units(course_id, active_only=False), tab=request.args.get('tab', 'units'),
-                           unit_exts=', '.join(UNIT_EXT), unit_max=UNIT_MAX_MB, unit_days=unit_days(co), today=today().isoformat(), last=last_class(course_id, today() + timedelta(days=1)))
+                           today=today().isoformat(), last=last_class(course_id, today() + timedelta(days=1)))
 
 
 # ---------------------------------------------------------------------------
@@ -4309,19 +4267,110 @@ def course_units(course_id, active_only=True, day=None):
     return [dict(r) for r in q(sql + " ORDER BY COALESCE(day,''), sort, id", args)]
 
 
-UNIT_DAYS_BACK, UNIT_DAYS_AHEAD = 28, 112
+UNIT_DAYS_BACK, UNIT_DAYS_AHEAD = 28, 112      # 老師可以上傳講義的日期：前 4 週到後 16 週
+UNIT_NO_NOTE = '課堂講義'                       # 月課表那一堂還沒填單元時，講義先用這個名稱
 
 
-def unit_days(co):
-    """上傳講義時可選的上課日期：前 4 週到後 16 週有上課（沒停課）的日子，回 (日期清單, 預設的下一堂)。"""
+def save_unit_file(up):
+    """存一份講義檔，回 (存的檔名, 原始檔名, 大小)；種類或大小不合時 ValueError。"""
+    ext = os.path.splitext(up.filename)[1].lower()
+    if ext not in UNIT_EXT:
+        raise ValueError('講義檔僅接受 ' + '、'.join(e[1:] for e in UNIT_EXT))
+    new = secrets.token_hex(12) + ext
+    path = os.path.join(unit_dir(), new)
+    up.save(path)
+    size = os.path.getsize(path)
+    if not size or size > UNIT_MAX_MB * 1024 * 1024:
+        os.remove(path)
+        raise ValueError(f'講義檔超過 {UNIT_MAX_MB} MB' if size else '這個檔案是空的')
+    return new, os.path.basename(up.filename)[:120], size
+
+
+@bp.route('/admin/classes/teach', methods=['GET', 'POST'])
+@staff_only
+def teach_page():
+    """教師唯一的一頁：選哪天 → 那天自己的課與單元 → 上傳講義（2026-12-30 使用者要求「每個老師只能看到自己的課程，
+    教師介面只有上傳講義功能，最簡潔的介面讓他們選哪天，依照我們key的單元上傳」）。單元＝工作人員在月課表填的進度（session_notes）。"""
+    if not admin.is_teacher():
+        return redirect(url_for('cls.month_page'))
+    if request.method == 'POST':
+        return _teach_post()
+    ids, preview, names = admin.own_teacher_ids(), [], ''
+    cos = [co for co in all_courses() if co['teacher_id']]
+    if ids is None:      # 擁有者切到教師視角：選一位老師，看到的和那位老師的帳號相同
+        used = {co['teacher_id'] for co in cos if co['state'] in ('on', 'soon')}
+        preview = [t for t in teachers() if t['id'] in used]
+        tid = request.args.get('t', type=int) or session.get('teach_as')
+        if tid not in used:
+            tid = preview[0]['id'] if preview else None
+        session['teach_as'] = tid
+        ids = admin.own_teacher_ids(dict(role='teacher', cls_teacher=tid)) if tid else set()
+        names = tid
+    cos = [co for co in cos if co['teacher_id'] in ids]
     t = today()
-    out = []
-    for i in range(-UNIT_DAYS_BACK, UNIT_DAYS_AHEAD + 1):
-        d = t + timedelta(days=i)
-        if d.weekday() == co['weekday'] and runs_on(co, d) and not suspended(co['id'], d):
-            out.append(d)
-    nxt = next((d for d in out if d >= t), out[-1] if out else None)
-    return out, nxt
+    lo, hi = t - timedelta(days=UNIT_DAYS_BACK), t + timedelta(days=UNIT_DAYS_AHEAD)
+    day = pdate(request.args.get('day'))
+    if day:
+        day = min(max(day, lo), hi)
+    else:                # 預設今天；今天沒課就是下一個有課的日子
+        day = next((d for d in (t + timedelta(days=i) for i in range(UNIT_DAYS_AHEAD + 1)) if any(runs_on(co, d) for co in cos)), t)
+    mon = day - timedelta(days=day.weekday())
+    closed = closures(mon, mon + timedelta(days=6))
+    week = []
+    for d in (mon + timedelta(days=i) for i in range(7)):
+        week.append(dict(d=d, n=sum(1 for co in cos if runs_on(co, d)), ok=lo <= d <= hi))
+    rows = []
+    for co in sorted((co for co in cos if runs_on(co, day)), key=lambda x: (x['start'], x['end'], x['name'])):
+        note = q1('SELECT text FROM session_notes WHERE course_id=? AND day=?', (co['id'], day.isoformat()))
+        sus = suspended(co['id'], day)
+        rows.append(dict(co=co, unit=note['text'] if note else '', stop=(sus['reason'] or '停課') if sus else closed.get(day),
+                         files=[u for u in course_units(co['id'], day=day) if u['day']]))
+    return render_template('classes/teach.html', rows=rows, day=day, week=week, today=t, linked=bool(ids), any_course=bool(cos),
+                           prev=(mon - timedelta(days=7)) if mon > lo else None, next=(mon + timedelta(days=7)) if mon + timedelta(days=7) <= hi else None,
+                           preview=preview, as_id=names, exts=','.join(UNIT_EXT), unit_max=UNIT_MAX_MB, weekdays=WEEKDAYS)
+
+
+def _teach_post():
+    """上傳一份講義（前端一次送一個檔案，回 JSON）或移除一份（下架，工作人員仍看得到）。"""
+    if request.form.get('action') == 'remove':
+        u = q1('SELECT * FROM course_units WHERE id=? AND active=1', (request.form.get('id', type=int),))
+        co = course(u['course_id']) if u else None
+        if not co:
+            abort(404)
+        if not teacher_may(co):
+            abort(403, description='僅可管理本人任課課程的講義')
+        with Tx() as c:
+            c.execute('UPDATE course_units SET active=0 WHERE id=?', (u['id'],))
+        admin.log_action('排課系統：課程單元下架', f"{co['name']} {u['day'] or ''}：{u['file_name'] or u['title']}")
+        flash('已移除', 'ok')
+        return redirect(url_for('cls.teach_page', day=u['day'] or None))
+    co = course(request.form.get('course_id', type=int) or 0)
+    if not co:
+        abort(404)
+    if not teacher_may(co):
+        abort(403, description='僅可管理本人任課課程的講義')
+
+    def bad(msg):
+        return jsonify(ok=False, msg=msg), 400
+    day, up = pdate(request.form.get('day')), request.files.get('file')
+    if not day or not runs_on(co, day) or not -UNIT_DAYS_BACK <= (day - today()).days <= UNIT_DAYS_AHEAD:
+        return bad('這門課這一天沒有上課，請重新整理後再選一次')
+    if suspended(co['id'], day) or closures(day, day):
+        return bad('這一天停課，不能上傳')
+    if not up or not up.filename:
+        return bad('請選擇講義檔')
+    try:
+        fname, orig, size = save_unit_file(up)
+    except ValueError as e:
+        return bad(str(e))
+    with Tx() as c:
+        note = c.execute('SELECT text FROM session_notes WHERE course_id=? AND day=?', (co['id'], day.isoformat())).fetchone()
+        title = (note['text'] if note else '') or UNIT_NO_NOTE
+        sort = (c.execute('SELECT MAX(sort) m FROM course_units WHERE course_id=?', (co['id'],)).fetchone()['m'] or 0) + 1
+        c.execute('INSERT INTO course_units (course_id, sort, title, file, file_name, size, day, from_note, created_at, created_by) '
+                  'VALUES (?,?,?,?,?,?,?,1,?,?)', (co['id'], sort, title, fname, orig, size, day.isoformat(), now_str(), who()))
+    admin.log_action('排課系統：課程單元新增', f"{co['name']} {day}：{title}（{orig}）")
+    return jsonify(ok=True)
 
 
 def unit_action(co, act):
@@ -4358,23 +4407,17 @@ def unit_action(co, act):
     fname, orig, size = (old['file'], old['file_name'], old['size']) if old else ('', '', 0)
     up = request.files.get('file')
     if up and up.filename:
-        ext = os.path.splitext(up.filename)[1].lower()
-        if ext not in UNIT_EXT:
-            flash('講義檔僅接受 ' + '、'.join(e[1:] for e in UNIT_EXT), 'warn')
-            return
-        new = secrets.token_hex(12) + ext
-        path = os.path.join(unit_dir(), new)
-        up.save(path)
-        if os.path.getsize(path) > UNIT_MAX_MB * 1024 * 1024:
-            os.remove(path)
-            flash(f'講義檔超過 {UNIT_MAX_MB} MB', 'warn')
+        try:
+            new, new_name, new_size = save_unit_file(up)
+        except ValueError as e:
+            flash(str(e), 'warn')
             return
         if fname:
             try:
                 os.remove(os.path.join(unit_dir(), os.path.basename(fname)))
             except OSError:
                 pass
-        fname, orig, size = new, os.path.basename(up.filename)[:120], os.path.getsize(path)
+        fname, orig, size = new, new_name, new_size
     elif fm.get('drop_file') and old:
         try:
             os.remove(os.path.join(unit_dir(), os.path.basename(fname)))

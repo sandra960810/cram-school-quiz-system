@@ -1,0 +1,113 @@
+{% extends 'admin/base.html' %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}上傳講義{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+<style>
+/* 教師唯一的一頁：選哪天 → 那天的課與單元 → 上傳（2026-12-30 使用者要求「最簡潔的介面」），不要再加欄位或說明 */
+.tu { max-width: 720px; margin: 0 auto; }
+.tu h1 { margin: 0 0 var(--gap-sec); font-size: 26px; }
+.tu-as { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--gap-sec); font-size: 14px; color: var(--muted); }
+.tu-as select { flex: 1; max-width: 260px; }
+.tu-wk { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.tu-wk b { font-size: 17px; }
+.tu-wk a, .tu-wk i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: 24px; font-style: normal; color: var(--ink); text-decoration: none; }
+.tu-wk i { color: var(--line-strong); }
+.tu-wk a:hover { background: var(--surface-2); }
+.tu-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-bottom: var(--gap-sec); }
+.tu-days > * { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 64px; border-radius: 16px; color: var(--muted); text-decoration: none; font-size: 14px; }
+.tu-days b { font-size: 19px; line-height: 1.3; font-weight: normal; }
+.tu-days a { background: #fff; color: var(--ink); }
+.tu-days a b { font-weight: bold; }
+.tu-days a.on { background: var(--tile-hero); }
+.tu-c { padding: var(--card-pad); border-radius: 18px; background: #fff; margin-bottom: var(--gap-tile); }
+.tu-c .co { font-size: 15px; color: var(--muted-strong, var(--ink-2)); }
+.tu-c .un { margin: 2px 0 14px; font-size: 22px; line-height: 1.35; font-weight: bold; overflow-wrap: anywhere; }
+.tu-c .un.no { font-size: 17px; font-weight: normal; color: var(--muted); }
+.tu-f { list-style: none; margin: 0 0 14px; padding: 0; }
+.tu-f li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--line); font-size: 15px; }
+.tu-f a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.tu-f svg { flex: none; width: 18px; height: 18px; color: var(--ok); }
+.tu-f button { flex: none; min-height: 40px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--bad-ink); cursor: pointer; }
+.tu-up { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 999px; background: var(--cta); color: var(--cta-ink); font-size: 17px; font-weight: bold; cursor: pointer; }
+.tu-up:hover { background: var(--cta-2); }
+.tu-up svg { width: 20px; height: 20px; }
+.tu-up input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.tu-up:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.tu-up.busy { background: var(--surface-2); color: var(--ink); pointer-events: none; }
+.tu-msg { margin: 10px 0 0; font-size: 15px; color: var(--bad-ink); }
+.tu-msg:empty { display: none; }
+.tu-no { padding: 28px 0; text-align: center; color: var(--muted); }
+@media (max-width: 640px) { .tu h1 { display: none; } .tu-days { gap: 4px; } .tu-days > * { height: 60px; border-radius: 14px; } }
+</style>{% endblock %}
+{% block body %}
+<div class="tu">
+    <h1>上傳講義</h1>
+    {% if preview %}<form class="tu-as" method="get"><label for="as-t">預覽老師</label>
+        <select id="as-t" name="t" onchange="this.form.submit()">{% for t in preview %}<option value="{{ t.id }}" {{ 'selected' if t.id == as_id }}>{{ t.name }}</option>{% endfor %}</select></form>{% endif %}
+    {% if not linked %}<p class="tu-no">您的帳號尚未對應到課表上的老師，請洽管理者設定。</p>
+    {% elif not any_course %}<p class="tu-no">目前沒有您的課程。</p>
+    {% else %}
+    <div class="tu-wk">
+        {% if prev %}<a href="{{ url_for('cls.teach_page', day=prev) }}" aria-label="上一週">‹</a>{% else %}<i aria-hidden="true">‹</i>{% endif %}
+        <b>{{ week[0].d.month }}/{{ week[0].d.day }} – {{ week[6].d.month }}/{{ week[6].d.day }}</b>
+        {% if next %}<a href="{{ url_for('cls.teach_page', day=next) }}" aria-label="下一週">›</a>{% else %}<i aria-hidden="true">›</i>{% endif %}
+    </div>
+    <nav class="tu-days" aria-label="選擇上課日期">{% for w in week %}{% set wd = '今天' if w.d == today else weekdays[loop.index0] %}
+        {% if w.n and w.ok %}<a class="{{ 'on' if w.d == day }}" {{ 'aria-current=date' if w.d == day }} href="{{ url_for('cls.teach_page', day=w.d) }}">{{ wd }}<b>{{ w.d.day }}</b></a>
+        {% else %}<span>{{ wd }}<b>{{ w.d.day }}</b></span>{% endif %}{% endfor %}</nav>
+    {% for r in rows %}
+    <section class="tu-c">
+        <div class="co">{{ r.co.start }}–{{ r.co.end }}　{{ r.co.name }}</div>
+        {% if r.stop %}<div class="un no" style="margin-bottom:0">停課（{{ r.stop }}）</div>
+        {% else %}
+        {% if r.unit %}<div class="un">{{ r.unit|progress }}</div>{% else %}<div class="un no">單元尚未填寫</div>{% endif %}
+        {% if r.files %}<ul class="tu-f">{% for u in r.files %}
+            <li>{{ icon('check-circle') }}{% if u.file %}<a href="{{ url_for('cls.unit_file_staff', uid=u.id) }}" title="{{ u.file_name }}">{{ u.file_name }}</a>{% else %}<a>{{ u.title }}</a>{% endif %}
+                <form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{{ u.id }}"><button aria-label="移除 {{ u.file_name or u.title }}" onclick="return confirm('移除後學生就看不到這份講義')">移除</button></form></li>{% endfor %}</ul>{% endif %}
+        <label class="tu-up" data-course="{{ r.co.id }}"><input type="file" multiple accept="{{ exts }}" aria-label="上傳 {{ r.co.name }} 的講義">{{ icon('file') }}<span>{{ '再上傳一份' if r.files else '上傳講義' }}</span></label>
+        <p class="tu-msg" role="alert"></p>
+        {% endif %}
+    </section>
+    {% else %}<p class="tu-no">這一週請選有課的日期。</p>{% endfor %}
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script>
+(function () {
+    // 選好檔案就直接上傳；一次送一份，某一份不合格時其他份照樣收
+    var MAX = {{ unit_max }} * 1048576, busy = 0;
+    window.addEventListener('beforeunload', function (e) { if (busy) e.preventDefault(); });
+    function send(course, file, onPct) {
+        return new Promise(function (done) {
+            if (file.size > MAX) return done('超過 {{ unit_max }} MB');
+            var fd = new FormData(), x = new XMLHttpRequest();
+            fd.append('csrf', '{{ admin_csrf }}'); fd.append('day', '{{ day }}'); fd.append('course_id', course); fd.append('file', file);
+            x.open('POST', '{{ url_for('cls.teach_page') }}');
+            x.upload.onprogress = function (e) { if (e.lengthComputable) onPct(Math.min(99, Math.floor(e.loaded / e.total * 100))); };
+            x.onload = function () {
+                var r = null; try { r = JSON.parse(x.responseText); } catch (e) { /* 登入過期時回的是網頁 */ }
+                done(r ? (r.ok ? '' : r.msg) : x.status === 413 ? '超過 {{ unit_max }} MB' : '登入可能已過期，請重新整理頁面後再試');
+            };
+            x.onerror = function () { done('網路中斷，請再試一次'); };
+            x.send(fd);
+        });
+    }
+    document.querySelectorAll('.tu-up input').forEach(function (inp) {
+        inp.addEventListener('change', async function () {
+            var box = inp.closest('.tu-up'), txt = box.querySelector('span'), msg = box.nextElementSibling, files = Array.from(inp.files), bad = [], old = txt.textContent;
+            if (!files.length) return;
+            box.classList.add('busy'); msg.textContent = ''; busy++;
+            for (var i = 0; i < files.length; i++) {
+                var pre = '上傳中' + (files.length > 1 ? ' ' + (i + 1) + '/' + files.length : '') + '　';
+                txt.textContent = pre;
+                var err = await send(box.dataset.course, files[i], function (p) { txt.textContent = pre + p + '%'; });
+                if (err) bad.push(files[i].name + '：' + err);
+            }
+            busy--; inp.value = '';
+            if (!bad.length) { if (!busy) location.href = '{{ url_for('cls.teach_page', day=day) }}'; else txt.textContent = '已上傳'; return; }
+            box.classList.remove('busy'); txt.textContent = old;
+            msg.textContent = '沒有上傳成功：' + bad.join('；') + (bad.length < files.length ? '。其他檔案已上傳' : '');
+        });
+    });
+})();
+</script>{% endblock %}

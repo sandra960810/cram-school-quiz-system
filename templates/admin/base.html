@@ -175,13 +175,18 @@
                           ('cls.stop_records_page', 'clipboard', '停課・請假紀錄', ())]),
     ('系統設定', 'shield', [('cls.settings', 'pencil', '老師・校區', ()), ('cls.line_page', 'speech', 'LINE 通知', ())]
                           + ([('admin.staff', 'shield', '人員管理', ())] if me.role == 'admin' else []))] %}
-{% set teacher_ok = ('cls.timetable',) %}
 {% set ns = namespace(cur='首頁', area='') %}
 {% if nav_tab == 'pw' %}{% set ns.cur = '修改密碼' %}{% endif %}
 <aside class="side" id="side" aria-label="後台選單">
     <a class="sd-brand" href="{{ url_for('admin.home') }}"><img src="{{ url_for('static', filename='images/site/emblem.png') }}" alt="">工作人員後台</a>
     <nav class="sd-scroll">
+        {# 教師只有上傳講義一項（2026-12-30 使用者要求「教師介面只有上傳講義功能」） #}
+        {% if teacher and cls_open() %}
+        <a class="sd-link {{ 'on' if ep == 'cls.teach_page' }}" href="{{ url_for('cls.teach_page') }}">{{ icon('file') }} 上傳講義</a>
+        {% if ep == 'cls.teach_page' %}{% set ns.cur = '上傳講義' %}{% endif %}
+        {% else %}
         <a class="sd-link {{ 'on' if nav_tab == 'hub' }}" href="{{ url_for('admin.home') }}">{{ icon('home') }} 首頁</a>
+        {% endif %}
         {# 教師不用打卡（2026-12-15 使用者要求），打卡區不顯示 #}
         {% if not teacher %}
         {# 打卡區（2026-12-15 使用者要求「打卡系統也要改」）：員工、管理兩組放進側邊選單 #}
@@ -226,12 +231,12 @@
         {% if sales_on %}{% set ns.cur, ns.area = '線上協議書', '業務專區' %}{% elif ep == 'cls.student_numbers' %}{% set ns.cur, ns.area = '新增學號', '業務專區' %}{% elif ep == 'cls.visitors' %}{% set ns.cur, ns.area = '訪客建檔', '業務專區' %}{% elif ep == 'cls.pplus' %}{% set ns.cur, ns.area = 'P+ 紀錄', '業務專區' %}{% elif ep == 'cls.sales_timetable' %}{% set ns.cur, ns.area = '課表匯出列印', '業務專區' %}{% elif nav_tab == 'leads' %}{% set ns.cur, ns.area = '官網諮詢名單', '業務專區' %}{% elif nav_tab == 'staff' and manage_leads %}{% set ns.cur, ns.area = '諮詢名單權限', '業務專區' %}{% endif %}
         </details>
         {% endif %}
-        {% if cls_open() %}
-        <details class="sd-area" {{ 'open' if (nav_tab in ('cls', 'students') and not sales_on and ep not in ('cls.student_numbers', 'cls.visitors', 'cls.pplus', 'cls.sales_timetable')) or teacher }}><summary class="sd-sec">{{ icon('calendar') }} 排課選課{% if cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
-        {% for gname, gic, items in cls_groups %}{% set vis = items if not teacher else items|selectattr('0', 'in', teacher_ok)|list %}{% if vis %}
+        {% if cls_open() and not teacher %}
+        <details class="sd-area" {{ 'open' if (nav_tab in ('cls', 'students') and not sales_on and ep not in ('cls.student_numbers', 'cls.visitors', 'cls.pplus', 'cls.sales_timetable')) }}><summary class="sd-sec">{{ icon('calendar') }} 排課選課{% if cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
+        {% for gname, gic, items in cls_groups %}{% set vis = items %}{% if vis %}
         {% set gcur = namespace(on=false) %}{% for key, ic, label, more in vis %}{% if (ep == key or ep in more) and key != 'admin.staff' %}{% set gcur.on = true %}{% set ns.cur, ns.area = label, gname %}{% endif %}{% endfor %}
-        <details class="sd-grp {{ 'cur' if gcur.on }}" {{ 'open' if gcur.on or teacher }}>
-            <summary>{{ icon(gic) }} {{ gname }}{% if gname == '出缺管理' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}{% if gname == '學員管理' and cn.ai|default(0) and not teacher %} <span class="tb-badge">{{ cn.ai }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
+        <details class="sd-grp {{ 'cur' if gcur.on }}" {{ 'open' if gcur.on }}>
+            <summary>{{ icon(gic) }} {{ gname }}{% if gname == '出缺管理' and cn.leaves %} <span class="tb-badge">{{ cn.leaves }}</span>{% endif %}{% if gname == '學員管理' and cn.ai|default(0) %} <span class="tb-badge">{{ cn.ai }}</span>{% endif %}<span class="chev">{{ icon('chevron') }}</span></summary>
             <div class="sd-sub">{% for key, ic, label, more in vis %}
                 <a class="sd-link {{ 'on' if (ep == key or ep in more) and key != 'admin.staff' }}" href="{{ url_for(key) }}">{{ label }}{% if key == 'cls.leaves_page' and cn.leaves %} <span class="tb-badge" title="學員請假待審核">{{ cn.leaves }}</span>{% endif %}{% if key == 'cls.learner_approvals' and cn.ai %} <span class="tb-badge">{{ cn.ai }}</span>{% endif %}</a>{% endfor %}</div>
         </details>
