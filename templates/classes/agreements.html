@@ -13,7 +13,7 @@
         <div class="agr-top" id="switch">
             {% if can_switch %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="{{ 'hide' if visible else 'show' }}"><button class="cx-btn sm sw {{ 'on' if visible }}" title="{{ '學生可於「個人資料 → 協議書」查看自己的協議書' if visible else '學生端目前看不到協議書' }}，點選可切換" onclick="return confirm('{{ '關閉後，學生端看不到協議書與權益書；後台與簽署連結照常使用' if visible else '開啟後，學生可於「個人資料 → 協議書」查看自己的協議書與權益書' }}')">學生端顯示：{{ '開啟' if visible else '關閉' }}</button></form>
             {% else %}<span class="cx-muted">學生端顯示：{{ '開啟' if visible else '關閉' }}</span>{% endif %}
-            {% if can_new %}<button type="button" class="cx-btn sm go" id="agr-new" aria-haspopup="dialog">＋ 建立協議書</button>{% endif %}</div></div>
+            {% if can_new %}<button type="button" class="cx-btn go" id="agr-new" aria-haspopup="dialog">＋ 建立協議書</button>{% endif %}</div></div>
     {% if scope is not none %}<p class="cx-chip {{ '' if scope else 'warn' }}" style="white-space:normal;margin:0 0 12px">{{ '僅顯示 ' ~ scope|join('、') ~ ' 校區的協議書' if scope else '您的帳號尚未設定校區，暫時無法查看協議書。請至打卡區填寫任職校區，或洽管理者設定。' }}</p>{% endif %}
     {% if can_new %}
     <dialog class="agr-dlg agr-new" id="new" aria-labelledby="new-h"{{ ' data-open' if pre or reg }}><h2 id="new-h">建立新的協議書</h2>
@@ -83,8 +83,8 @@
         <input type="search" name="q" value="{{ kw }}" placeholder="姓名、手機、電子郵件" aria-label="關鍵字">
         <select name="branch" aria-label="校區"><option value="">{{ '全部校區' if scope is none else '我的校區' }}</option>{% for x in opts.branch %}<option {{ 'selected' if x == f.branch }}>{{ x }}</option>{% endfor %}</select>
         <select name="link" aria-label="學員資訊"><option value="">歸入學員：全部</option><option value="1" {{ 'selected' if f.link == '1' }}>已歸入學員</option><option value="0" {{ 'selected' if f.link == '0' }}>尚未歸入</option></select>
-        <select name="title" aria-label="協議書種類" style="flex:0 1 260px;grid-column:1/-1"><option value="">全部協議書</option>{% for x in opts.title %}<option {{ 'selected' if x == f.title }}>{{ x }}</option>{% endfor %}</select>
-        <label class="cx-muted">日期起 <input type="date" name="d1" value="{{ f.d1 }}"></label><label class="cx-muted">日期迄 <input type="date" name="d2" value="{{ f.d2 }}"></label>
+        <select name="title" aria-label="協議書種類" class="ti"><option value="">全部協議書</option>{% for x in opts.title %}<option {{ 'selected' if x == f.title }}>{{ x }}</option>{% endfor %}</select>
+        <div class="ds"><label class="cx-muted"><span>日期</span><input type="date" name="d1" aria-label="日期起" value="{{ f.d1 }}"></label><label class="cx-muted"><span>至</span><input type="date" name="d2" aria-label="日期迄" value="{{ f.d2 }}"></label></div>
         <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
         {% if keep %}<a class="cx-btn sm" href="{{ url_for('cls.agreements', tab=tab or None) }}#list">清除篩選</a>{% endif %}</form>
     <script>document.querySelectorAll('#agr-f select').forEach(function (s) { s.addEventListener('change', function () { this.form.submit(); }); });</script>
