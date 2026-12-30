@@ -210,10 +210,10 @@
             {% if stop_timed %}<p><b>{{ '不限堂數、時間制方案' if stop_pool else '補多少' }}</b>每停課一週，補 {{ stop_lessons }} 堂、期限延長 {{ stop_week }} 天。延長期間最多可上補的堂數。</p>{% endif %}
             {% if stop_pool %}<p><b>{{ '堂數制方案' if stop_timed else '補多少' }}</b>停課當天不扣堂，堂數保留。每停課一週，期限延長 {{ stop_week }} 天。</p>{% endif %}
             <p><b>同一週停課多次</b>合計補一週。</p>
-            <p><b>何時更新</b>方案到期前由櫃台確認後更新，目前顯示的期限尚未包含「將補課」的天數。</p>
+            <p><b>何時更新</b>方案到期前由櫃台逐筆確認。標示「確認中」的停課尚未確定是否補課，確認補課後才會更新期限與堂數。</p>
         </div>
         <ul class="pp">{% for r in owed|sort(attribute='day', reverse=true) %}<li class="pp-c">{{ pday(r.course.wd, r.day[8:]|int) }}
-            <div class="pp-m"><b class="nm">{{ r.course.name }}</b><b class="tm">{% if r.unknown %}{{ r.when }}{% else %}{{ r.day[5:7]|int }}/{{ r.day[8:]|int }}　{{ r.course.start }}–{{ r.course.end }}{% endif %}</b><span>{{ r.kind }}：{{ r.reason }}{% if r.note %}・{{ r.note }}{% endif %}</span></div>
+            <div class="pp-m"><b class="nm">{{ r.course.name }}</b><b class="tm">{% if r.unknown %}{{ r.when }}{% else %}{{ r.day[5:7]|int }}/{{ r.day[8:]|int }}　{{ r.course.start }}–{{ r.course.end }}{% endif %}</b><span>{{ r.kind }}：{{ r.reason }}</span>{% if r.why %}<span>{{ r.why }}</span>{% endif %}</div>
             <div class="pp-a"><span class="pp-st{{ ' bad' if r.future }}">{{ r.chip }}</span></div></li>{% endfor %}</ul>
     </section>
     {% endif %}
