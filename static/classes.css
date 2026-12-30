@@ -813,6 +813,7 @@ html:has(.sa-pop[open]) { overflow: hidden; }
 .sp-days.cal .sp-day.nil .sp-list { display: none; }
 .sp-save .info b { font-size: 18px; }
 .sp-save .info small { display: block; color: var(--muted); font-size: 14px; }
+.sp-save .info small span { white-space: nowrap; }
 @media (max-width: 760px) {
     /* 手機：APP 標題列取代品牌列，固定在最上面 */
     .sa .sys-brand, .sa .cs-back { display: none; }
