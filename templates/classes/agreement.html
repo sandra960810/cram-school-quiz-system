@@ -9,7 +9,8 @@
     <div class="cx-head">
         <div><h1>{{ a.name }} <span class="cx-chip {{ {'signed': 'ok', 'open': 'warn'}.get(a.status, '') }}">{{ status[a.status] }}</span></h1>
             <div class="sub">{{ a.title }}・{{ a.branch }}{% if a.phone %}・{{ a.phone }}{% endif %}{% if a.email %}・{{ a.email }}{% endif %}</div>
-            <div class="sub">{% if a.signed_at %}學生於 {{ a.signed_at }} 線上簽署（來源 IP {{ a.sign_ip }}{{ '，未滿 18 歲、法定代理人已簽名' if a.minor }}）{% else %}{{ a.created_at }} 由 {{ a.created_by }} 建立{% endif %}</div>
+            <div class="sub">{% if a.signed_at %}學生於 {{ a.signed_at }} 線上簽署（來源 IP {{ a.sign_ip }}{{ '，未滿 18 歲、法定代理人已簽名' if a.minor and not unsigned_kid }}）{% else %}{{ a.created_at }} 由 {{ a.created_by }} 建立{% endif %}</div>
+            {% if unsigned_kid %}<div class="sub"><span class="cx-chip warn">學員未滿 18 歲，法定代理人未簽</span></div>{% endif %}
             {% if memo %}<div class="sub">{% for k, x in memo %}{{ k }}：{{ x }}{{ '・' if not loop.last }}{% endfor %}（僅後台顯示）</div>{% endif %}
             {% if a.edited_at and a.status == 'signed' %}<div class="sub">簽署後於 {{ a.edited_at }} 由 {{ a.edited_by }} 修改，列印與學生端會標示</div>{% endif %}
             {% if olds %}<div class="sub">留存的簽署版本：{% for o in olds %}<a href="{{ url_for('cls.agreement', aid=o.id) }}">{{ o.signed_at }} 簽署</a>{{ '、' if not loop.last }}{% endfor %}</div>{% endif %}</div>

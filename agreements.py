@@ -1372,13 +1372,16 @@ def render(body, data, mode, live=False, leave_x=False):
     def one(m):
         f = _of(m)
         t, v = f['t'], vals.get(f['id'], '')
+        req = 'minor' if f['req'] and guardian(f) else e(f['req'])      # minor＝法定代理人那一欄，選填
         if t == 'sign':
             img = signs.get(f['id'])
             if mode == 'sign':
-                return (f'<button type="button" class="fs{" done" if img else ""}" data-f="{e(f["id"])}" data-t="sign" data-req="{e(f["req"])}" '
+                return (f'<button type="button" class="fs{" done" if img else ""}" data-f="{e(f["id"])}" data-t="sign" data-req="{req}" '
                         f'data-label="{e(f["label"])}"><span>請在此簽名</span></button>')
             if img:
                 return f'<span class="vs"><img src="{e(img)}" alt="{e(f["label"])}"></span>'
+            if not live and data.get('kx') and guardian(f):
+                return '<span class="vs empty">未簽</span>'
             return f'<span class="vs empty">{"學生簽名處" if mode == "fill" else ""}</span>'
         if t == 'signdate':
             return f'<span class="vd">{e(roc(v))}</span>' if v else (
@@ -1394,8 +1397,8 @@ def render(body, data, mode, live=False, leave_x=False):
             if t == 'area':
                 return f'<span class="va">{e(v)}</span>'
             return f'<span class="vt" style="min-width:{f["w"]}em">{e(v) or "&nbsp;"}</span>'
-        at = (f'data-f="{e(f["id"])}" data-t="{t}" data-req="{e(f["req"])}" data-key="{e(f["key"])}" data-label="{e(f["label"])}" '
-              f'aria-label="{e(f["label"])}" title="{e(f["label"])}" class="fi {f["who"]}{" need" if f["req"] else ""}{" kid" if f["req"] == "minor" else ""}"')
+        at = (f'data-f="{e(f["id"])}" data-t="{t}" data-req="{req}" data-key="{e(f["key"])}" data-label="{e(f["label"])}" '
+              f'aria-label="{e(f["label"])}" title="{e(f["label"])}" class="fi {f["who"]}{" need" if req else ""}{" kid" if req == "minor" else ""}"')
         if t == 'check':
             box = f'<input type="checkbox" {at}{" checked" if v else ""}>'
             if f['label'] in LEAVE_TERMS:      # 堂數制顯示打叉、不能勾；改了堂數後由 agreement.js 即時切換
@@ -1982,11 +1985,31 @@ def sign_url(a):
 SHARE_NOTE = '只需簽名＋手機號碼 → 按確認 → 直接註冊 → 直接開通'      # 2026-12-26 使用者指定的字樣（連結預覽、複製連結的文字、簽署頁）
 
 
-def missing(body, data, minor):
+def guardian(f):
+    """法定代理人那一欄的空格（簽名、關係、電話…）。"""
+    return '法定代理人' in f['label'] or f['req'] == 'minor'
+
+
+def must(f):
+    """必填的空格。法定代理人的簽名與資料一律選填，不論學員年齡（2026-12-30 使用者要求「協議書法定代理人不用強制簽名」）。"""
+    return f['req'] == '1' and not guardian(f)
+
+
+def under18(fs, v):
+    """依協議書上填的出生日期，今天是否未滿 18 歲（沒有這一格或沒填回 False）。"""
+    d = next((x for x in (cls.pdate(v.get(f['id'])) for f in fs if f['t'] == 'date' and re.search('出生|生日', f['label'])) if x), None)
+    return bool(d) and cls.add_months(d, 18 * 12) > today()
+
+
+def guardian_signed(fs, data):
+    return any(guardian(f) and f['t'] == 'sign' and data.get('s', {}).get(f['id']) for f in fs)
+
+
+def missing(body, data):
     """學生還沒填的必填處（標籤清單）。"""
     v, s = data.get('v', {}), data.get('s', {})
     return [f['label'] for f in fields_of(body) if f['who'] == 's' and f['t'] != 'signdate' and
-           (f['req'] == '1' or (f['req'] == 'minor' and minor)) and not (s if f['t'] == 'sign' else v).get(f['id'])]
+           must(f) and not (s if f['t'] == 'sign' else v).get(f['id'])]
 
 
 def take_values(body, raw, whos):
@@ -2285,6 +2308,7 @@ def agreement(aid):
                 d['s'] = {}
                 d.pop('x', None)
                 d.pop('lx', None)
+                d.pop('kx', None)
                 c.execute("UPDATE agreements SET status='open', data=?, rev=rev+1, signed_at='', sign_ip='', sign_ua='', digest='', seen_at='', edited_at='', edited_by='' WHERE id=?", (pack(d), aid))
                 msg = '已退回重簽，請將同一個連結再傳給學生（原簽署版本已留存於「已作廢」）'
             elif act == 'email' and a['status'] == 'open':      # 登入帳號：櫃台先填好，學生就只要簽名和填手機
@@ -2333,7 +2357,7 @@ def agreement(aid):
     line = student_numbers.line_of(r) if r and request.args.get('reg') else ''      # 剛從「新增學號」過來：最上面放可複製到 LINE 記事本的那一行
     # 新增時填過、協議書上沒有欄位可以寫的資料：後台看得到，不印在協議書上
     memo = [(k, x[:100]) for k, x in (('專員', r['specialist'] if r else l['specialist'] if l else ''), ('時數／堂數', r['hours'] if r else ''), ('備註', r['note'] if r else l['note'] if l else '')) if x]
-    return _nostore(render_template('classes/agreement.html', a=a, line=line, memo=memo, l=l, cand=cand, ro=not editable, other=not can_edit(a), l_ok=bool(l and cls.learner_ok(l)), mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
+    return _nostore(render_template('classes/agreement.html', a=a, unsigned_kid=bool(a['status'] == 'signed' and data.get('kx')), line=line, memo=memo, l=l, cand=cand, ro=not editable, other=not can_edit(a), l_ok=bool(l and cls.learner_ok(l)), mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
                                     ai=ai_state(a), share=SHARE_NOTE, plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
                                     doc=Markup(a['body']) if mode == 'edit' else render_of(a, data, mode)))
 
@@ -2898,7 +2922,7 @@ def _submit(a):
         v.update(take_values(a['body'], raw.get('values'), ('s',)))
         fs = fields_of(a['body'])
         data['s'] = {f['id']: signs[f['id']] for f in fs if f['t'] == 'sign' and good_sign(signs.get(f['id']))}
-        lack = missing(a['body'], data, minor)
+        lack = missing(a['body'], data)
         if lack:
             return jsonify(ok=False, msg='尚有未完成的項目：' + '、'.join(lack[:5]) + ('…' if len(lack) > 5 else '')), 400
         tel = next((v[f['id']] for f in fs if f['label'].replace('（甲方）', '') == '手機' and f['who'] == 's' and v.get(f['id'])), '')
@@ -2907,6 +2931,8 @@ def _submit(a):
         for f in fs:
             if f['t'] == 'signdate':
                 v[f['id']] = today().isoformat()
+        minor = minor or under18(fs, v)
+        data['kx'] = int(minor and not guardian_signed(fs, data))      # 未滿 18 歲、法定代理人沒有簽：查看與列印在那一格寫「未簽」
         key = lambda k: next((v[f['id']] for f in fs if f['key'] == k and f['who'] == 's' and v.get(f['id'])), '')
         data['x'] = int(no_instal(a['body'], v))      # 簽署當時貸款那一段有沒有畫叉
         if no_leave(a, a['body'], v):      # 堂數制：請假那兩格打叉，之前勾過的不留
