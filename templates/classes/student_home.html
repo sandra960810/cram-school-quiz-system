@@ -77,7 +77,7 @@
     <section class="cx-card" id="hist" aria-label="扣課紀錄">
         <p class="cx-muted" style="margin:0 0 6px">{{ '最近 ' if hist|length >= 500 }}{{ hs|length }} 筆</p>
         {% if hs %}<ul class="cx-log">{% for a in hs %}<li><time>{{ a.day }}</time><span>{{ a.course_name }}
-            {% if a.mode == '缺課' %}<span class="cx-chip bad">缺課・可雲端補課</span>{% elif a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% else %}<span class="cx-chip">{{ a.mode }}</span>{% endif %}{% if a.absent_at and a.mode != '缺課' %} <small class="cx-muted">（原缺課，已補）</small>{% endif %}
+            {% if a.mode == '缺課' %}<span class="cx-chip bad">{{ '缺課' if a.made_up else '缺課・可雲端補課' }}</span>{% elif a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% else %}<span class="cx-chip">{{ a.mode }}</span>{% endif %}{% if a.absent_at and a.mode != '缺課' %} <small class="cx-muted">（原缺課，已補）</small>{% elif a.makeup_of %} <small class="cx-muted">（缺課後補看）</small>{% endif %}
             <span class="cx-muted">{{ '扣 %d 堂' % a.deducted if a.deducted else '' }}</span></span></li>{% endfor %}</ul>
         {% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
     </section>
@@ -218,30 +218,24 @@
     </section>
     {% endif %}
     <section class="cx-card sa-pane" id="makeup">
-        <div class="cs-note">改看雲端補課照常扣堂。
-            可補看最近 {{ makeup_back }} 天內的缺課；櫃台已記缺課（已扣堂）的課，方案期間內都可以補看且不再扣堂，也可以把未來 {{ makeup_ahead }} 天內無法出席的課先改好（上課前可以取消）。</div>
-        {% if missed %}<h3 class="cs-dayh">缺課，可以補看</h3>
+        {% set mk_n = missed|map(attribute='deduct')|unique|list %}
+        <div class="cs-note">沒上到課？可以看錄影補課，{{ '每次扣 %d 堂' % mk_n[0] if mk_n|length == 1 and mk_n[0] else '扣堂數和到課一樣' }}。
+            <ul><li>可補看最近 {{ makeup_back }} 天的課</li><li>櫃台已記缺課的課，補看也要另外扣堂</li></ul></div>
+        {% if missed %}<h3 class="cs-dayh">沒上到，可以補看</h3>
         <ul class="cs-list">{% for co in missed %}<li class="cs-item">
             <div class="cs-date"><b>{{ co.day.day }}</b><small>{{ co.day.month }}月・{{ co.wd }}</small></div>
-            <div class="m"><b>{{ co.name }}</b><div class="meta">{{ co.start }}–{{ co.end }}・{{ co.subject }}・{{ co.teacher }}</div>{% if co.absent %}<span class="cx-chip bad">已記缺課・已扣堂</span>{% endif %}</div>
-            <form method="post" action="{{ url_for('cls.makeup', student_id=student.id) }}" class="a" onsubmit="return confirm('將 {{ co.day.month }}/{{ co.day.day }}「{{ co.name }}」改成雲端補課{{ '（缺課時已扣堂，不再扣）' if co.absent else ('，並扣 %d 堂' % co.deduct) ~ ('（' ~ co.hint ~ '）' if co.hint) }}？')">
+            <div class="m"><b>{{ co.name }}</b><div class="meta">{{ co.start }}–{{ co.end }}・{{ co.subject }}・{{ co.teacher }}</div>{% if co.absent %}<span class="cx-chip bad">已記缺課</span>{% endif %}</div>
+            <form method="post" action="{{ url_for('cls.makeup', student_id=student.id) }}" class="a" onsubmit="return confirm('將 {{ co.day.month }}/{{ co.day.day }}「{{ co.name }}」看錄影補課{{ ('，會%s扣 %d 堂' % ('另外' if co.absent else '', co.deduct) if co.deduct) ~ ('（' ~ co.hint ~ '）' if co.hint) }}？')">
                 <input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="course" value="{{ co.id }}"><input type="hidden" name="day" value="{{ co.day.isoformat() }}">
-                <button class="cx-btn go sm">改看雲端補課</button><small class="cx-muted">{{ '不再扣堂' if co.absent else ('扣 %d 堂' % co.deduct) ~ ('・' ~ co.hint if co.hint) }}</small></form></li>{% endfor %}</ul>{% endif %}
-        {% if ahead %}<details class="cx-more" {{ 'open' if not missed }}><summary>之後的課無法出席？先改成雲端補課（{{ ahead|length }} 堂）</summary>
-        <ul class="cs-list">{% for co in ahead %}<li class="cs-item">
-            <div class="cs-date {{ 'today' if co.day == today }}"><b>{{ co.day.day }}</b><small>{{ co.day.month }}月・{{ co.wd }}</small>{% if co.day == today %}{% include 'classes/_flame.html' %}{% endif %}</div>
-            <div class="m"><b>{{ co.name }}</b><div class="meta">{{ co.start }}–{{ co.end }}・{{ co.subject }}</div></div>
-            <form method="post" action="{{ url_for('cls.makeup', student_id=student.id) }}" class="a" onsubmit="return confirm('{{ co.day.month }}/{{ co.day.day }}「{{ co.name }}」改成雲端補課（扣 {{ co.deduct }} 堂{{ '，' ~ co.hint if co.hint }}）？上課前都可以取消。')">
-                <input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="course" value="{{ co.id }}"><input type="hidden" name="day" value="{{ co.day.isoformat() }}">
-                <button class="cx-btn sm">改雲端補課</button></form></li>{% endfor %}</ul></details>{% endif %}
+                <button class="cx-btn go sm">改看雲端補課</button><small class="cx-muted">{{ ('%s扣 %d 堂' % ('另外' if co.absent else '', co.deduct) if co.deduct else '不扣堂') ~ ('・' ~ co.hint if co.hint) }}</small></form></li>{% endfor %}</ul>{% endif %}
         {% if makeups %}<h3 class="cs-dayh">已改雲端補課</h3>
         <ul class="cs-list">{% for a in makeups %}<li class="cs-item">
             <div class="cs-date"><b>{{ a.day[8:]|int }}</b><small>{{ a.day[5:7]|int }}月</small></div>
             <div class="m"><b>{{ a.course_name }}</b><div class="meta">{{ a.subject_name }}{% if a.deducted %}・已扣 {{ a.deducted }} 堂{% endif %}</div></div>
             <div class="a">{% if a.replay_url %}<a class="cx-btn sm dark" href="{{ a.replay_url }}" target="_blank" rel="noopener">{{ icon('monitor') }} 觀看錄影</a>{% else %}<small class="cx-muted">錄影上傳後顯示於此</small>{% endif %}
-                {% if a.day >= today.isoformat() %}<form method="post" action="{{ url_for('cls.makeup', student_id=student.id) }}"><input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="action" value="undo"><input type="hidden" name="att" value="{{ a.id }}">
+                {% if a.can_undo %}<form method="post" action="{{ url_for('cls.makeup', student_id=student.id) }}"><input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="action" value="undo"><input type="hidden" name="att" value="{{ a.id }}">
                     <button class="cx-link" style="font-size:12px" onclick="return confirm('取消雲端補課、改回到課上課？')">取消，改回到課</button></form>{% endif %}</div></li>{% endfor %}</ul>{% endif %}
-        {% if not missed and not ahead and not makeups %}<p class="cx-muted">目前沒有可以改成雲端補課的課。</p>{% endif %}
+        {% if not missed and not makeups %}<p class="cx-muted">目前沒有需要補看的課。</p>{% endif %}
     </section>
     <section class="cx-card sa-pane" id="units">
         {% for co in mine %}

@@ -352,7 +352,7 @@ def on_charge(c, att_id):
     text = f"【扣課通知】\n{name} 同學您好：\n{_day(day)} {a['start']}「{a['course']}」{what}，扣 {a['deducted']} 堂{'（' + lv + '）' if lv else ''}。\n方案「{quota['plan_name']}」" \
            + ('不限堂數。' if left is None else f'剩餘 {left} 堂。')
     if a['mode'] == K.ABSENT_MODE:
-        text += '\n此堂可申請雲端補課，不再扣堂。'
+        text += f"\n此堂可申請雲端補課，補看會另外扣 {a['deducted']} 堂。"
     queue(c, a['learner_id'], 'charge', f'a:{att_id}', text + '\n如有疑問請洽櫃台。')
 
 

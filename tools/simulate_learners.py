@@ -4,7 +4,7 @@
 
 - 資料夾裡要有 quiz.db、classes.db 的複本（在主機上用 sqlite 的 .backup 複製到暫存資料夾）。程式再複製一份到自己的暫存資料夾才開始改，
   **不會動到正式資料**，也不寄信、不連外部網路
-- 每位學員都跑：①後台點名報到扣堂 → 重複報到擋下 → 取消補回 ②標缺課扣堂 → 學生雲端補課不重複扣
+- 每位學員都跑：①後台點名報到扣堂 → 重複報到擋下 → 取消補回 ②標缺課扣堂 → 學生雲端補課另外扣一次
   ③連續扣到堂數用完會擋下、不會變成負數 ④學生自己選課、退選、不能選方案外的課 ⑤申請請假、核准後期限延長
   ⑥雲端課程扣堂、48 小時內重看不扣、過期再扣 ⑦學生端與後台每一頁打得開、堂數顯示正確
 - 結果只印學員編號，不印姓名、電話。「待處理」不是程式錯誤，是資料要人看的（例如選了課但方案沒有那一科）
@@ -263,7 +263,7 @@ for co in courses:
             bpost(url, action='cancel', day=day, att=a['id'])
             ok(diff(before[x], snap(x))[0] == [] and not att(x, co['id'], day), '取消報到補回', f"學員 {x} 課程 {co['id']}")
 
-# ---- ② 缺課扣堂、學生雲端補課不重複扣 ----
+# ---- ② 缺課扣堂、學生雲端補課另外扣一次 ----
 section('② 缺課與雲端補課')
 
 
@@ -290,9 +290,11 @@ for co in courses:
             continue
         charged('缺課扣堂', f"學員 {x} 課程 {co['id']}", before[x], now, a)
         r = student(x).post(f'/classes/{SID[x]}/makeup', data=dict(csrf='stok', course=co['id'], day=day))
-        b = att(x, co['id'], day)
-        ok(r.status_code == 302 and snap(x) == now and b and b['mode'] == classes.MAKEUP_MODE, '缺課後雲端補課不重複扣',
-           f"學員 {x} 課程 {co['id']} {day}：{r.status_code} {b['mode'] if b else '無紀錄'}")
+        b = classes.q1("SELECT * FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND mode=? AND cancelled_at IS NULL", (x, co['id'], str(day), classes.MAKEUP_MODE))
+        if b:
+            charged('缺課後雲端補課另外扣堂', f"學員 {x} 課程 {co['id']} {day}", now, snap(x), b)
+        else:
+            ok(r.status_code == 302 and snap(x) == now, '補課擋下時不扣堂', f"學員 {x} 課程 {co['id']} {day}：{r.status_code}")
 
 # ---- ③ 扣到用完 ----
 section('③ 扣到堂數用完')
