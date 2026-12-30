@@ -87,17 +87,17 @@
 }
 </style>{% endblock %}
 {% block body %}
-{% set back_tab = 'review' if to_check else 'unbound' if st.status == 'pending' and not st.password_hash else st.status if st.status in ('pending', 'active') else 'other' %}
-<p>{% if cls_open() and back_tab in ('pending', 'unbound', 'review') %}<a href="{{ url_for('cls.learner_approvals', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學員審核開通</a>{% else %}<a href="{{ url_for('admin.students', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a>{% endif %}</p>
+{% set mv = to_check and st.check_state == 'moved' %}{% set back_tab = 'moved' if mv else 'review' if to_check else 'unbound' if st.status == 'pending' and not st.password_hash else st.status if st.status in ('pending', 'active') else 'other' %}
+<p>{% if cls_open() and back_tab in ('pending', 'unbound', 'review', 'moved') %}<a href="{{ url_for('cls.learner_approvals', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學員審核開通</a>{% else %}<a href="{{ url_for('admin.students', tab=back_tab) }}" style="color:var(--primary);font-weight:bold;text-decoration:none">← 返回學生列表</a>{% endif %}</p>
 <div class="hero">
     <div class="st-head"><h1 style="margin:0">{{ icon('user') }} {{ st.name }}</h1>{% if to_check %}<span class="tag active">已開通</span><span class="tag pending">{{ status }}</span>{% else %}<span class="tag {{ st.status }}">{{ status }}</span>{% endif %}</div>
-    {% if to_check %}<p style="margin-top:8px">{% if st.check_state == 'fix' %}請修正開通內容後點選「儲存」（原因請見工作人員備註）。{% endif %}<b>學生已可登入使用。</b></p>
+    {% if to_check %}<p style="margin-top:8px">{% if st.check_state == 'fix' %}請修正開通內容後點選「儲存」（原因請見工作人員備註）。{% elif mv %}{{ st.staff_ok_by }}，{{ st.staff_ok_at | twtime('%m/%d %H:%M') if st.staff_ok_at else '' }}。請核對是否為本人、方案是否正確。{% endif %}<b>學生已可登入使用。</b></p>
     {% elif st.status == 'demo' %}<p style="margin-top:8px">此為示範帳號：無須登入、開放所有內容（供主管檢視的分享連結即使用此帳號）。</p>{% endif %}
 </div>
 {% if errors %}<div class="err"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 {% if agr %}<div class="plan"><b>{{ icon('file') }} {{ agr.text }}</b>{% if agr.aid %}　<a href="{{ url_for('cls.agreement', aid=agr.aid) }}" style="color:var(--primary);font-weight:bold">查看協議書 →</a>{% endif %}
     {% if agr.ok %}<p class="muted" style="margin:6px 0 0">學生簽署後自動開通，無須在此設定。</p>{% endif %}</div>{% endif %}
-{% if is_admin and (st.status == 'pending' or to_check) %}
+{% if is_admin and not mv and (st.status == 'pending' or to_check) %}
 <ol class="steps">
     <li class="{{ 'done' if to_check else 'now' }}"><b>① 校區工作人員開通</b>{% if to_check %}{{ st.staff_ok_by or '' }} 已於 {{ st.staff_ok_at | twtime('%m/%d %H:%M') if st.staff_ok_at else '' }} 開通，學生可使用{% else %}開通後立即生效{% endif %}</li>
     <li class="{{ 'now' if to_check }}"><b>② 管理者檢查</b>{% if to_check %}{{ status }}{% else %}不影響學生使用{% endif %}</li>
@@ -142,7 +142,7 @@
     {% endif %}
 </div>
 {% endif %}
-{% if to_check and check %}
+{% if to_check and check and not mv %}
 <div class="plan" id="plan">
     <h2>{{ icon('check-circle') }} 核對報名方案</h2>
     <div class="plan-grid">
@@ -244,9 +244,9 @@
         <span class="sp"></span>
         <button class="btn danger" name="action" value="reject" formnovalidate onclick="return confirm('確定退回此申請？學生將看到「申請未通過」。')">退回申請</button>
     {% elif st.status == 'active' %}
-        {% if to_check and is_admin %}<button class="btn" name="action" value="checked">{{ icon('check-circle') }} 檢查無誤</button>
+        {% if to_check and (is_admin or mv) %}<button class="btn" name="action" value="checked">{{ icon('check-circle') }} 檢查無誤</button>
         <button class="btn ghost" name="action" value="save">儲存修改</button>
-        <button class="btn ghost" name="action" value="ask_fix" formnovalidate>請校區修正</button>
+        {% if not mv %}<button class="btn ghost" name="action" value="ask_fix" formnovalidate>請校區修正</button>{% endif %}
         {% else %}<button class="btn" name="action" value="save">{{ icon('check-circle') }} 儲存</button>{% endif %}
         <a class="btn ghost" href="{{ url_for('dashboard', student_id=st.id) }}" target="_blank">{{ icon('eye') }} 預覽學生畫面</a>
         <span class="sp"></span>

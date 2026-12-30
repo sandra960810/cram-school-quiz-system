@@ -1065,6 +1065,9 @@ def home():
         n = sq.filter(accounts.check_filter(('fix',))).count()
         if n:
             todos.append(('users', '學生開通待修正', n, review_url))
+        n = sq.filter(accounts.check_filter(('moved',))).count()      # 重新綁定、已直接開通的舊生（2026-12-30 使用者要求工作人員複查）
+        if n:
+            todos.append(('users', '舊生綁定待檢查', n, url_for('cls.learner_approvals' if classes.can_see() else 'admin.students', tab='moved')))
         if me.get('role') == 'admin':
             n = sq.filter(accounts.check_filter(('todo',))).count()
             if n:

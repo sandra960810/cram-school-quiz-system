@@ -1982,6 +1982,22 @@ def moved_student(student):
     return is_moved(learner_of_student(student))
 
 
+def rebind_ok(student, by_mail=False):
+    """accounts.open_moved：重新綁定的學生是不是舊系統搬過來的本人（2026-12-30 使用者要求「只需要重新綁定的話就跳過審核步驟」）。
+    從學員資料登記的信箱收信設定密碼＝本人；自己填表註冊的，姓名、手機都要和學員資料相同，信箱有登記的也要相同
+    （比的是學員資料，不是帳號：註冊時帳號的姓名、電話已換成學生填的）。結業／離開的照舊由工作人員開通。"""
+    from agreements import digits, norm
+    l = learner_of_student(student)
+    if not is_moved(l) or l['status'] == 'left':
+        return False
+    mail = norm(l['email'])
+    if mail and mail != norm(student.email):
+        return False
+    if by_mail and mail:
+        return True
+    return bool(norm(l['name'])) and norm(l['name']) == norm(student.name) and bool(digits(l['phone'])) and digits(l['phone']) == digits(student.phone)
+
+
 def purchases_for_student_open(student):
     return purchases_for_student(student) if (is_open() or staff_open()) else []   # 後台開放給工作人員時審核頁也依購課預先勾選
 
@@ -4565,7 +4581,8 @@ def ai_pending_counts():
     import accounts
     return dict(pending=_ai_scope_query().filter(accounts.waiting_filter()).count(),
                 unbound=_ai_scope_query().filter(accounts.unbound_filter()).count(),
-                review=_ai_scope_query().filter(accounts.check_filter(accounts.check_states())).count())
+                review=_ai_scope_query().filter(accounts.check_filter(accounts.check_states())).count(),
+                moved=_ai_scope_query().filter(accounts.check_filter(('moved',))).count())
 
 
 def approval_items(sts):
@@ -4621,15 +4638,16 @@ def learner_approvals():
     if s:
         like = f'%{s}%'
         base = base.filter(Student.name.like(like) | Student.student_no.like(like) | Student.email.like(like) | Student.phone.like(like))
-    lists = dict(pending=base.filter(waiting_filter()), review=base.filter(check_filter(check_states())), unbound=base.filter(unbound_filter()))
+    lists = dict(pending=base.filter(waiting_filter()), review=base.filter(check_filter(check_states())),
+                 moved=base.filter(check_filter(('moved',))), unbound=base.filter(unbound_filter()))
     counts = {k: v.count() for k, v in lists.items()}      # 件數跟著搜尋與校區，看得出要找的人在哪一個分頁
     # 「待檢查」只給管理者看（2026-12-28 使用者要求）；其他人這一格是「待校區修正」，有需要修正的才出現
-    tabs = [(k, n) for k, n in (('pending', '待校區設定'), ('review', check_name()), ('unbound', '尚未綁定'))
-            if k != 'review' or admin.is_admin() or counts[k]]
+    tabs = [(k, n) for k, n in (('pending', '待校區設定'), ('review', check_name()), ('moved', '舊生待檢查'), ('unbound', '尚未綁定'))
+            if counts[k] or k in ('pending', 'unbound') or (k == 'review' and admin.is_admin())]
     tab = request.args.get('tab')
     if tab not in dict(tabs):
         tab = next((k for k in lists if counts[k]), 'pending')
-    qy = lists[tab].order_by(Student.applied_at.desc(), Student.id.desc())
+    qy = lists[tab].order_by((Student.staff_ok_at if tab == 'moved' else Student.applied_at).desc(), Student.id.desc())
     page, pages, groups = 1, 1, {}
     if tab == 'pending':
         items = sorted(approval_items(qy.limit(1000).all()), key=lambda it: not it['ready'])      # 已有方案、可以直接開通的排前面
@@ -7585,7 +7603,7 @@ def nav_counts():
     try:
         # 學員審核開通：校區工作人員看待校區設定與請校區修正的，管理者另加待檢查
         c = ai_pending_counts()
-        d['ai'] = c['pending'] + c['review']
+        d['ai'] = c['pending'] + c['review'] + c['moved']
     except Exception:
         d['ai'] = 0
     try:
@@ -7762,4 +7780,13 @@ def register(app, db, deps):
     app.jinja_env.globals['cls_extra_branches'] = extra_branches_of
     import accounts
     accounts.purchase_hook = purchases_for_student_open
-    accounts.cls_review_hook = dict(panel=approval_panel, apply=approval_apply, moved=moved_student)
+    accounts.cls_review_hook = dict(panel=approval_panel, apply=approval_apply, moved=moved_student, rebind=rebind_ok)
+    if not q1("SELECT 1 FROM settings WHERE key='moved_open_v1'"):
+        # 上線前已重新綁定、還在等開通的舊生一次開通（2026-12-30 使用者要求舊生跳過審核）
+        try:
+            with app.test_request_context():      # 寫操作紀錄要有請求環境
+                accounts.open_moved_waiting()
+            with Tx() as c:
+                c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('moved_open_v1', '1')")
+        except Exception:      # 不能讓網站開不起來；下次啟動再試
+            app.logger.exception('已重新綁定的舊生一次開通失敗')

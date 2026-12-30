@@ -2610,6 +2610,98 @@ check(_acc_of(_ms3) == ('active', {'topik'}), '在新系統另外加的方案照
 _ms4, _ml4 = _mk_moved(4, moved=False)
 check(_on(body(boss.get(f'/admin/students/{_ms4}')), 'jlpt'), '不是搬過來的學生照舊依購課預先勾好')
 
+print('舊系統學生重新綁定：跳過審核、列入舊生待檢查（2026-12-30）')
+
+
+def _mk_old(n, phone='0912-000-22%d', moved=True, status='active', bound=False):
+    """舊系統搬來、尚未綁定的學員（沒有密碼的帳號）；bound：已設定密碼、還在等開通。"""
+    phone = phone % n if '%' in phone else phone
+    by = classes.MOVED_BY if moved else '櫃台'
+    with app.app_context():
+        s = site.Student(token=f'tok-old-{n}', name=f'舊生測試{n}', email=f'old{n}@example.com', student_no=f'OLD{n}', phone=re.sub(r'\D', '', phone) or None,
+                         campus='新竹', status='pending', courses='["japanese"]', password_hash='x' if bound else None)
+        site.db.session.add(s)
+        site.db.session.commit()
+        sid_ = s.id
+    with classes.Tx() as c:
+        lid = c.execute("INSERT INTO learners (name, email, phone, branch, status, student_id, created_at, created_by) VALUES (?,?,?,?,?,?,?,?)",
+                        (f'舊生測試{n}', f'old{n}@example.com', phone, '新竹站前校', status, sid_, classes.now_str(), by)).lastrowid
+        classes.give_plan(c, lid, c.execute("SELECT id FROM plans WHERE name='N5-N4'").fetchone()['id'], T, T + timedelta(days=200), by=by)
+    return sid_
+
+
+def _reg(n, **kw):
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s['form_csrf'], s['reg_at'] = 'rc', time.time() - 60
+    _acc._reg_hits.clear()
+    d = dict(csrf='rc', student_no=f'OLD{n}', name=f'舊生測試{n}', email=f'old{n}@example.com', phone=f'091200022{n}', campus='新竹',
+             courses='japanese', password='abcdef1', password2='abcdef1')
+    d.update(kw)
+    return c, c.post('/register', data=d)
+
+
+def _reset(sid_):
+    with app.test_request_context():
+        tok = _acc.make_reset_token(site.db.session.get(site.Student, sid_))
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s['form_csrf'] = 'rc'
+    return c, c.post(f'/reset/{tok}', data=dict(csrf='rc', password='abcdef1', password2='abcdef1'))
+
+
+def _state(sid_):
+    with app.app_context():
+        s = site.db.session.get(site.Student, sid_)
+        return s.status, s.check_state
+
+
+_o1 = _mk_old(1)
+_c, _r = _reg(1)
+check(_state(_o1) == ('active', 'moved') and _c.get(f'/dashboard/{_o1}').status_code == 200 and _c.get(f'/classes/{_o1}', follow_redirects=True).status_code == 200,
+      '舊生用相同信箱、姓名、手機註冊：直接可用，列入舊生待檢查')
+check(_acc_of(_o1)[1] == set(), 'AI學習系統照舊預設不開')
+_o2 = _mk_old(2, phone='')
+_c, _r = _reset(_o2)
+check(_state(_o2) == ('active', 'moved') and f'/dashboard/{_o2}' in _r.headers.get('Location', ''), '舊生收信設定密碼（沒有登記手機也可以）：直接可用')
+_o3 = _mk_old(3)
+_reg(3, name='別人')
+check(_state(_o3) == ('pending', None), '姓名和舊資料不同：照舊待校區設定')
+_o4 = _mk_old(4, phone='')
+_c, _r = _reg(4)
+check(_state(_o4) == ('pending', None), '舊資料沒有手機可以核對、又沒有收信驗證：照舊待校區設定')
+_reset(_o4)
+check(_state(_o4) == ('active', 'moved'), '之後用忘記密碼收信驗證就開通')
+_o5 = _mk_old(5, moved=False)
+_reg(5)
+check(_state(_o5) == ('pending', None), '不是舊系統搬來的：照舊要審核')
+_o6 = _mk_old(6, status='left')
+_reset(_o6)
+check(_state(_o6) == ('pending', None), '已結業的舊生照舊要審核')
+_o7, _o8 = _mk_old(7, bound=True), _mk_old(8, moved=False, bound=True)
+with app.app_context():
+    _acc.open_moved_waiting()
+check(_state(_o7) == ('active', 'moved') and _state(_o8) == ('pending', None), '上線前已綁定、還在等開通的舊生一次開通，其他人不動')
+_b = body(amy.get('/admin/classes/approvals?tab=moved'))
+check(all(f'舊生測試{n}' in _b for n in (1, 2, 4, 7)) and '舊生測試5' not in _b and _b.count('value="moved_ok"') == 4, '工作人員看得到舊生待檢查，每列可按檢查無誤')
+check('舊生綁定待檢查' in body(amy.get('/admin/')) and '舊生待檢查' in body(amy.get('/admin/classes/learners')) and '舊生測試1' in body(amy.get('/admin/students?tab=moved')),
+      '首頁待辦、學員列表、學生列表都標示')
+_b = body(ro.get('/admin/classes/approvals?tab=moved'))
+check('舊生測試1' in _b and 'moved_ok' not in _b and ro.post(f'/admin/students/{_o1}', data=dict(csrf='tok-ro', action='moved_ok')).status_code == 403, '唯讀人員只能看')
+_b = body(amy.get(f'/admin/students/{_o1}'))
+check('value="checked"' in _b and 'value="ask_fix"' not in _b and '資料與舊系統相符' in _b, '審核頁寫明綁定方式，工作人員可以按檢查無誤')
+amy.post(f'/admin/students/{_o1}', data=dict(csrf='tok-amy', action='moved_ok'))
+check(_state(_o1) == ('active', 'ok') and f'/admin/students/{_o1}"' not in body(amy.get('/admin/classes/approvals?tab=moved')), '按檢查無誤：結案、從清單消失')
+check(amy.post(f'/admin/students/{_ms2}', data=dict(csrf='tok-amy', action='moved_ok')).status_code == 302 and _state(_ms2) == ('active', 'todo'),
+      '一般的待檢查不能用這個動作結案')
+_f7 = dict(csrf='tok-amy', student_no='OLD7', name='舊生測試7', email='old7@example.com', phone='0912000227', campus='新竹', courses='japanese')
+amy.post(f'/admin/students/{_o7}', data=dict(_f7, action='save', jlpt__on='1', jlpt__opt__learn='1', jlpt__lv__5='1'))
+check(_state(_o7) == ('active', 'moved'), '只存修改：仍在舊生待檢查')
+amy.post(f'/admin/students/{_o7}', data=dict(_f7, action='checked', jlpt__on='1', jlpt__opt__learn='1', jlpt__lv__5='1'))
+check(_state(_o7) == ('active', 'todo'), '工作人員另外開了 AI 科目：檢查後交給管理者檢查')
+boss.post(f'/admin/students/{_o2}', data=dict(csrf='tok-boss', action='moved_ok'))
+check(_state(_o2) == ('active', 'ok'), '管理者也能按檢查無誤')
+
 print('雲端課程：貼 YouTube 播放清單一次上架（不連網，換掉 classes._yt_get）')
 check(classes.youtube_list_id('https://www.youtube.com/playlist?list=PLAOgllJ7WNvU') == 'PLAOgllJ7WNvU'
       and classes.youtube_list_id('https://www.youtube.com/watch?v=abcdefghijk&list=PLxyz12345678') == 'PLxyz12345678'

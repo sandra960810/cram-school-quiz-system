@@ -8,6 +8,8 @@
      開通日期與課程日期，按「開通」就直接開通（status=active，記下 staff_ok_at／staff_ok_by），學生馬上可以用
    ②有開 AI學習系統的列入「待檢查」（check_state=todo），管理者核對報名方案有沒有開對，按「檢查無誤」（ok）；
      開錯可以直接改，或「請校區修正」（fix，學生仍可使用），校區改好存檔後回到待檢查
+   ③舊系統搬過來的學生重新綁定（本人註冊或收信設定密碼）且對得到舊資料：不用等開通、直接可用，列入「舊生待檢查」
+     （check_state=moved），由校區工作人員複查（2026-12-30 使用者要求，見 open_moved）
 3. 學生一律用電子郵件＋密碼登入（/login，2026-12 起不再接受學號）。忘記密碼自己在 /forgot 填電子郵件，
    收信點連結（/reset/<代碼>，1 小時內有效、用過就失效）設新密碼；工作人員在後台照樣可以幫忙重設。網址裡的學生編號一定要是自己的，
    不能改網址看別人的；工作人員登入時可以預覽任何學生的畫面
@@ -71,7 +73,7 @@ LEVEL_LABELS = {"topik": lambda n: f"{n}級", "jlpt": lambda n: f"N{n}"}
 STATUS_LABELS = {'pending': '待校區設定', 'active': '已開通', 'rejected': '已退回', 'disabled': '已停用',
                  'demo': '示範帳號'}
 UNBOUND_LABEL = '尚未綁定'     # 補習班建立或從舊系統搬來、學生本人還沒註冊（沒有密碼）的帳號，不寫「待校區設定」
-CHECK_LABELS = {'todo': '待檢查', 'fix': '待校區修正'}     # 已開通、管理者還沒檢查完（Student.check_state）
+CHECK_LABELS = {'todo': '待檢查', 'fix': '待校區修正', 'moved': '舊生待檢查'}     # 已開通、還沒檢查完（Student.check_state）；moved 由校區工作人員複查
 
 # 網址開頭 → 功能。進這些頁面前會檢查目前的考試有沒有開這個功能
 FEATURE_PATHS = [('/learn/', 'learn'), ('/vocab/', 'learn'), ('/vocab_themes/', 'learn'), ('/profile/', 'learn'),
@@ -496,6 +498,7 @@ def login():
             session['student_id'], session['student_pw'] = st.id, pw_tag(st)
             session.permanent = True
             g.pop('login_student', None)
+            open_moved(st)
             import line_notify      # 剛才用 LINE 登入但尚未綁定：電子郵件登入成功後自動綁定
             line_notify.claim_pending(st)
             if line_notify.wants_connect():
@@ -635,6 +638,7 @@ def reset_password(token):
         else:
             st.password_hash = generate_password_hash(pw)   # 舊連結、其他裝置的登入都跟著失效
             _['db'].session.commit()
+            open_moved(st, by_mail=True)      # 收得到信＝本人；舊系統搬來的學生直接開通
             session['student_id'], session['student_pw'] = st.id, pw_tag(st)
             session.permanent = True
             g.pop('login_student', None)
@@ -738,6 +742,7 @@ def register_page():
                 claim.courses = json.dumps(list(dict.fromkeys(courses_of(claim) + values['courses'])))
                 claim.password_hash = generate_password_hash(values['password'])
                 db.session.commit()
+                open_moved(claim)
                 session['student_id'], session['student_pw'] = claim.id, pw_tag(claim)
                 session.permanent = True
                 return redirect(url_for('accounts.status'))
@@ -751,6 +756,7 @@ def register_page():
                 st.password_hash = generate_password_hash(values['password'])
                 st.status, st.applied_at, st.access = 'pending', datetime.utcnow(), None
                 db.session.commit()
+                open_moved(st)
                 session['student_id'], session['student_pw'] = st.id, pw_tag(st)
                 session.permanent = True
                 return redirect(url_for('accounts.status'))
@@ -760,12 +766,42 @@ def register_page():
                            campuses=CAMPUSES, course_list=COURSES)
 
 
+def open_moved(st, by_mail=False):
+    """舊系統搬過來的學生重新綁定後直接開通，不用等校區審核；列入「舊生待檢查」由工作人員複查（2026-12-30 使用者要求）。
+    是不是本人由 classes.rebind_ok 判斷（by_mail：剛從自己的信箱收信設定密碼），對不起來的照舊等校區開通。
+    AI學習系統照舊預設不開，只保留工作人員先勾好的內容。回傳有沒有開通。"""
+    if st.status != 'pending' or not st.password_hash or not cls_review_hook:
+        return False
+    db = _['db']
+    try:
+        if not cls_review_hook['rebind'](st, by_mail):
+            return False
+        now = datetime.utcnow()
+        st.status, st.access = 'active', st.access or '{}'
+        st.approved_at, st.cls_ok_at = st.approved_at or now, st.cls_ok_at or now
+        st.staff_ok_at, st.staff_ok_by = now, '舊生重新綁定（' + ('電子郵件驗證' if by_mail else '資料與舊系統相符') + '）'
+        st.check_state, st.checked_at, st.checked_by = 'moved', None, None
+        db.session.commit()
+    except Exception:      # 自動開通出錯不能擋住學生登入、設定密碼：留在待校區設定
+        db.session.rollback()
+        _['app'].logger.exception('舊生重新綁定自動開通失敗')
+        return False
+    admin.log_action(st.staff_ok_by + '，直接開通', _log_target(st))
+    return True
+
+
+def open_moved_waiting():
+    """這項功能上線前就已重新綁定、還在等開通的舊生，一次開通（classes.register 啟動時做一次）。"""
+    return sum(open_moved(st) for st in _['Student'].query.filter(waiting_filter()).all())
+
+
 @bp.route('/account/status')
 def status():
     """註冊後、還沒開通（或被退回、停用）時看到的頁面。"""
     me = current_student()
     if not me:
         return redirect(url_for('accounts.login'))
+    open_moved(me)
     if cls_usable(me):
         return redirect(home_url(me))
     return render_template('account_status.html', me=me, courses=course_names(me), csrf=_csrf())
@@ -775,7 +811,7 @@ def status():
 # 工作人員：審核開通（掛在後台 /admin 底下，用同一組管理員密碼）
 # ---------------------------------------------------------------------------
 
-TABS = [('pending', '待校區設定'), ('unbound', UNBOUND_LABEL), ('review', '待檢查'), ('active', '已開通'), ('other', '退回／停用／示範')]
+TABS = [('pending', '待校區設定'), ('unbound', UNBOUND_LABEL), ('review', '待檢查'), ('moved', CHECK_LABELS['moved']), ('active', '已開通'), ('other', '退回／停用／示範')]
 
 
 def needs_check(student):
@@ -783,7 +819,7 @@ def needs_check(student):
     return student.status == 'active' and student.check_state in CHECK_LABELS
 
 
-def check_filter(states=tuple(CHECK_LABELS)):
+def check_filter(states):
     """查詢條件：待檢查的學生（「待檢查」分頁、件數與後台首頁待辦共用）。"""
     Student = _['Student']
     return _['db'].and_(Student.status == 'active', Student.check_state.in_(states))
@@ -791,8 +827,8 @@ def check_filter(states=tuple(CHECK_LABELS)):
 
 def check_states():
     """目前登入的人看得到的檢查狀態：只有管理者看得到「待檢查」（2026-12-28 使用者要求），
-    其他人只看得到管理者退給校區修正的（要由校區改好）。"""
-    return tuple(CHECK_LABELS) if admin.is_admin() else ('fix',)
+    其他人只看得到管理者退給校區修正的（要由校區改好）。「舊生待檢查」（moved）每個人都看得到，另外列一個分頁。"""
+    return ('todo', 'fix') if admin.is_admin() else ('fix',)
 
 
 def check_name():
@@ -801,7 +837,7 @@ def check_name():
 
 
 def check_visible(student):
-    return needs_check(student) and student.check_state in check_states()
+    return needs_check(student) and student.check_state in check_states() + ('moved',)
 
 
 def is_unbound(student):
@@ -854,6 +890,8 @@ def students():
         query = query.filter(unbound_filter())
     elif tab == 'review':
         query = query.filter(check_filter(check_states()))
+    elif tab == 'moved':
+        query = query.filter(check_filter(('moved',)))
     elif tab == 'active':
         query = query.filter(Student.status == 'active')
     else:
@@ -873,8 +911,11 @@ def students():
         counts['unbound' if st == 'pending' and not pw else st if st in ('pending', 'active') else 'other'] += 1
         if st == 'active' and chk in check_states():      # 待檢查的學生已經開通，兩個分頁都列
             counts['review'] += 1
+        elif st == 'active' and chk == 'moved':
+            counts['moved'] += 1
     # 「待檢查」只給管理者看；其他人這一格是「待校區修正」，有需要修正的才出現
-    tabs = [(k, check_name() if k == 'review' else n) for k, n in TABS if k != 'review' or admin.is_admin() or counts[k] or tab == k]
+    tabs = [(k, check_name() if k == 'review' else n) for k, n in TABS
+            if counts[k] or tab == k or k not in ('review', 'moved') or (k == 'review' and admin.is_admin())]
     exams = _['exams']
     items = []
     for st in rows:
@@ -1183,6 +1224,15 @@ def _history(st):
             if not (r.get('action') or '').startswith('管理者檢查無誤')]
 
 
+def _moved_checked(st):
+    """舊生複查完成，由呼叫的地方 commit。工作人員另外加開了 AI學習系統的，和一般開通一樣再交給管理者檢查。"""
+    has_ai = any(isinstance(v, dict) and v.get('on') and v.get('features') for v in _json(st.access, {}).values())
+    if has_ai and not admin.is_admin():
+        st.check_state, st.staff_ok_at, st.staff_ok_by = 'todo', datetime.utcnow(), _staff_label()
+    else:
+        st.check_state, st.checked_at, st.checked_by = 'ok', datetime.utcnow(), _staff_label()
+
+
 @admin_bp.route('/students/<int:sid>', methods=['GET', 'POST'])
 @staff_required
 def student_review(sid):
@@ -1205,6 +1255,16 @@ def student_review(sid):
             admin.log_action('檢查後請校區修正' + (f'：{note}' if note else ''), _log_target(st))
             flash(f'已請校區修正 {st.name} 的開通內容，學生仍可使用')
             return redirect(url_for('admin.student_review', sid=st.id))
+        if action == 'moved_ok':
+            # 「舊生待檢查」清單上的「檢查無誤」：不改資料，直接結案
+            if st.status != 'active' or st.check_state != 'moved':
+                flash(f'{st.name} 已由其他人檢查')
+            else:
+                _moved_checked(st)
+                db.session.commit()
+                admin.log_action('舊生檢查無誤', _log_target(st))
+                flash(f'{st.name} 已檢查無誤')
+            return redirect(url_for('cls.learner_approvals', tab='moved') if cls_panel(st) else url_for('admin.students', tab='moved'))
         if action in ('reject', 'disable', 'reopen', 'demo_off'):
             st.status = {'reject': 'rejected', 'disable': 'disabled', 'demo_off': 'disabled',
                          'reopen': ('demo' if not st.password_hash and not st.applied_at else
@@ -1237,8 +1297,8 @@ def student_review(sid):
                 errors.append('須至少開通一項課程')
         if action == 'submit' and st.status != 'pending':
             errors.append('此申請已開通')
-        if action == 'checked' and not (admin.is_admin() and needs_check(st)):
-            abort(403)      # 只有管理者能標「檢查無誤」
+        if action == 'checked' and not (needs_check(st) and (admin.is_admin() or st.check_state == 'moved')):
+            abort(403)      # 只有管理者能標「檢查無誤」；重新綁定的舊生由校區工作人員複查
         cls_msg = ''
         if not errors and panel is not None:
             # 先更新學生資料再建立學員，學員才會用修改後的姓名、電話、校區
@@ -1270,6 +1330,9 @@ def student_review(sid):
                     st.check_state, st.checked_at, st.checked_by = ('todo' if has_ai else None), None, None
                     if not has_ai:
                         action = 'cls_only'
+                elif action == 'checked' and st.check_state == 'moved':
+                    _moved_checked(st)
+                    action = 'moved_checked'
                 elif action == 'checked':
                     st.check_state, st.checked_at, st.checked_by = 'ok', datetime.utcnow(), _staff_label()
                 elif st.check_state == 'fix' and not admin.is_admin():
@@ -1278,13 +1341,13 @@ def student_review(sid):
             st.staff_note = (request.form.get('staff_note') or '').strip()[:2000]
             db.session.commit()
             admin.log_action({'checked': '管理者檢查無誤（已核對報名方案）', 'submit': '校區開通學生',
-                              'fixed': '校區修正開通內容',
+                              'fixed': '校區修正開通內容', 'moved_checked': '舊生檢查無誤',
                               'cls_only': '校區開通選課系統（未開 AI學習系統，無須檢查）'}
                              .get(action, '修改學生') + ('（重設學生密碼）' if newpw_set else ''), _log_target(st))
             if cls_msg:
                 flash(cls_msg)
             flash({'checked': f'{st.name} 已檢查無誤', 'submit': f'已開通 {st.name}，學生現在即可登入使用' + ('；已列入待檢查' if admin.is_admin() else ''),
-                   'fixed': '已儲存修正',
+                   'fixed': '已儲存修正', 'moved_checked': f'{st.name} 已檢查無誤',
                    'cls_only': f'已開通 {st.name} 的選課系統，學生現在即可登入選課'}.get(action, '已儲存'))
             return redirect(url_for('admin.student_review', sid=st.id))
     v = info or dict(student_no=st.student_no or '', name=st.name, email=st.email or '', phone=st.phone or '',

@@ -62,7 +62,7 @@ class Student(db.Model):
     staff_ok_at = db.Column(db.DateTime)       # 校區工作人員開通的時間
     cls_ok_at = db.Column(db.DateTime)         # 校區已開通選課系統
     staff_ok_by = db.Column(db.String(120))    # 開通的工作人員（名稱＋帳號）
-    check_state = db.Column(db.String(10))     # 開通後的檢查：todo 待檢查、fix 待校區修正、ok 已檢查；空白＝不用檢查
+    check_state = db.Column(db.String(10))     # 開通後的檢查：todo 待檢查、fix 待校區修正、moved 舊生重新綁定待校區複查、ok 已檢查；空白＝不用檢查
     checked_at = db.Column(db.DateTime)        # 管理者檢查完成的時間
     checked_by = db.Column(db.String(120))     # 檢查的管理者（名稱＋帳號）
 
