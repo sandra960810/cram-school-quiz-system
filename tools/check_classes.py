@@ -524,6 +524,8 @@ with classes.Tx() as c:
     c.execute('DELETE FROM card_subjects WHERE card_id=?', (card2,)); c.execute('DELETE FROM cards WHERE id=?', (card2,))
 html = body(amy.get(f'/admin/classes/learner/{lid}'))
 check('總堂數' in html and '剩 <b>6</b> / 7 堂' in html and '已上 1' in html, '學員頁顯示總剩餘堂數與各科已上堂數')
+check('<details class="cx-subs"><summary>堂數明細' in html and '堂－已上' in html.split('<details class="cx-subs">')[0], '贈課用量與各科已上堂數預設收合，總堂數與剩餘照常顯示')
+check(bool(re.search(r'<details class="cx-card cx-fold" id="courses">\s*<summary>.*?\d+ 門</span>', html, re.S)) and html.index('id="plans"') < html.index('id="courses"') < html.index('id="hist"'), '選課在右欄、預設收合，標題有門數')
 r = amy.get(f'/admin/classes/roll/{c_conv}?day={day}')
 check(r.status_code == 200 and '測試學員甲' in body(r) and '已報到' in body(r), '點名單顯示已報到')
 check('data-q="測試學員甲' in body(r) and 'cx-gnone' in body(r), '點名單每列帶姓名、學號供名單搜尋')

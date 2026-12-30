@@ -31,12 +31,17 @@
 </div>
 {% endif %}
 {% if card.unlimited %}<p class="cx-muted cx-free">{{ '時間制・不計堂數' if card.timed else ('不限堂數的科目' if card.has_pool else '不限堂數') }}：已上 <b>{{ card.free_used - card.free_absent }}</b> 堂・缺課 <b>{{ card.free_absent }}</b> 堂{% if card.free_absent and card.can_makeup %}・可補課 {{ card.can_makeup }} 堂{% endif %}{% if card.week_max %}・每週最多 <b>{{ card.week_max }}</b> 堂（本週已上 {{ card.week_used }} 堂）{% endif %}</p>{% endif %}
+{# 贈課用量與各科已上堂數預設收合（2026-12-30 使用者要求「收起來」），點了才展開 #}
+<details class="cx-subs"><summary>堂數明細 <span class="cx-muted">{{ card.subjects|length + card.lent|length }} 科</span></summary>
+{% if card.gift %}<p class="cx-muted">贈課已用 {{ card.gift_used }} 堂、剩 {{ card.gift_left }} 堂；先扣付費堂，付費堂剩 {{ card.paid_left }} 堂</p>{% endif %}
+{% if card.gift_cloud %}<p class="cx-muted">贈送雲端課已用 {{ card.gift_cloud_used }} 堂，僅限雲端課程</p>{% endif %}
 <div class="cx-pool-subs">
     {% for s in card.subjects %}
     <span class="cx-ps {{ 'free' if s.quota is none }}"><b>{{ s.name }}</b>{% if s.quota is none and not card.timed %}<i>不限堂數</i>{% endif %}{% if show_used %}<em>已上 {{ s.used }}</em>{% endif %}</span>
     {% endfor %}
     {% for s in card.lent %}<span class="cx-ps lent" title="方案未列出的科目（例如日韓文買高級數上低級數的課），由本方案扣堂"><b>{{ s.name }}</b><i>方案外科目</i>{% if show_used %}<em>已上 {{ s.used }}</em>{% endif %}</span>{% endfor %}
 </div>
+</details>
 {%- endmacro %}
 
 {% macro learner_total(cards) -%}
