@@ -1152,7 +1152,9 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - 全部（學生、後台、登入）：viewport 換成 `maximum-scale=1`（不縮放）、`overscroll-behavior: none`（不回彈）、`overflow-x: clip`（不左右晃）、`touch-action: manipulation`（連點不放大）、輸入框 16px（iPhone 點了不放大）、body 不做位移動畫（固定列才不會跟著跑）、按鈕按下回饋、寬表格包進 `.as-scroll` 自己左右滑
 - **標題列不放「？」與姓名圓圈，主頁只留 Logo、不寫「AI學習系統」**（2026-12-30 使用者要求「中間標題不需要 右邊那個驅也不需要問號也不需要」），不要加回去；其他頁照舊有返回鍵與頁名
 - 學生端：上方固定標題列 `.as-bar`（返回鍵＝頁面原本的「回主介面」連結、頁名取 `<title>`「｜」前面；`.nav-back` 與品牌列在手機收起）、下方固定分頁列 `.as-tabs`：首頁／該考試主選單／學發音／單字庫／背單字／模考（依開通功能）；排課選課看得到時改成實課／線上課／錄影課／AI學習系統／個人資料（見下面「四大區」），取代 `_app_nav.html` 的手機分頁列。排課選課學生頁自己有 `.sa-bar` 時不加標題列
-- 作答中的測驗頁、滑卡頁（`FOCUS_ENDPOINTS`）不加標題列與分頁列；新增作答頁要加進去
+- **學生端每一個介面都有功能列**（2026-12-30 使用者要求「每個介面都幫我套模板 有下方功能列的模板」）：手機在最下面、電腦在上方。滑卡、單字卡（`CARD_ENDPOINTS`）也有，單字卡自動縮到兩者之間，頁面自己有返回鍵所以不加標題列；多益正式模考的規則說明頁（`.sec-intro`，還沒計時）也有。
+  只有作答中的測驗頁（`FOCUS_ENDPOINTS`：計時、錄音只播一次）不放，避免誤觸離開；新增作答頁要加進去，其他新頁面自動會有。改完跑 `python tools/check_bottom_tabs.py`
+- 個人資料的「基本資料」卡片不放標題（上方分段已寫），欄位名稱與內容同一列、不換行（`.cx-me`，同一天使用者要求）
 - 後台手機本來就有上方選單列與側邊抽屜（`admin/base.html`），只套不縮放、不回彈等共用規則
 
 ### 學生端四大區（2026-12-29）
@@ -1174,7 +1176,7 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - **課程頁**：最上面是下一堂課（`classes.next_class`，跨週也找得到；線上課有連結就能「進入教室」、「無法出席」帶到雲端補課），接著各方案剩餘堂數（`_student_app.html` 的 `wallet`：「方案與堂數」表格，每個方案列期限、狀態、總堂數／已使用／剩餘與進度條（圓頭粗條、橘色，使用者試過細線後說「用原本那種胖胖的比較好看」，不要改細）；2026-12-23 使用者說只列剩餘數字的版本「有點簡陋、不嚴謹」。個人資料的「方案」分段用同一張表 `detail=True`，加列各科已上堂數與已到期方案，不再重複顯示兩份），課表下面有「請假」「雲端補課」
 - **選課系統**：搜尋＋「篩選」一顆按鈕（科目、上課方式、只看已選、清單／週曆收在裡面），清單一次看一天（預設今天，今天沒課往後找），有選課的星期右上角有橘點；搜尋或只看已選時列出所有星期
 - **灰字加深、小字至少 14px**：`app_shell.py` 替學生端每頁加 `html.as-student`，規則在 `app_shell.css` 最前面（`--muted-strong`）
-- **電腦版每一頁上方都有分頁列**（`.as-dtabs`，`app_shell.py` 插入；作答、滑卡頁不放），手機分頁列目前所在頁是黑底圖示
+- **電腦版每一頁上方都有分頁列**（`.as-dtabs`，`app_shell.py` 插入；作答中的頁不放），手機分頁列目前所在頁是黑底圖示
 
 ## 第一次操作的使用引導（guide.py）
 
@@ -1308,6 +1310,7 @@ python tools/check_ai_tutor.py           # 檢查 AI 學習教練（假 AI，不
 python tools/check_guide.py              # 檢查第一次操作的使用引導（改學生頁面的 class／id 後必跑）
 python tools/make_staff_guide_shots.py   # 重做功能介紹頁的圖（學生頁面改版後在開發環境跑，需要 playwright）
 python tools/check_staff_ai_guide.py     # 檢查給專員看的功能介紹（回數、單字數和題庫一致、權限）
+python tools/check_bottom_tabs.py        # 檢查學生端每一頁都有功能列（作答中除外）
 python tools/check_usage_term.py         # 檢查學生看得到的使用期限與到期提醒
 python tools/check_student_login.py      # 檢查學生電子郵件登入、沒信箱／重複的提醒（在資料庫複本上）
 python tools/check_bot_check.py          # 檢查防機器人驗證（登入、註冊、忘記密碼、申請帳號）

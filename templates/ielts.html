@@ -177,7 +177,10 @@
         html.fixed-ui, html.fixed-ui body { overflow: hidden; overscroll-behavior: none; }
         html.fixed-ui body { position: fixed; inset: 0; min-height: 0; margin: 0;
             padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
-        html.fixed-ui .page { height: 100%; display: flex; flex-direction: column; }
+        /* 功能列（app_shell.py 插入：手機在最下面、平板在最上面）和單字卡一起排進同一個畫面，互相不遮住 */
+        html.fixed-ui body { display: flex; flex-direction: column; }
+        html.fixed-ui .page { width: 100%; box-sizing: border-box; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+        html.fixed-ui .as-dtabs { flex: none; margin-bottom: 10px; }
         html.fixed-ui .nav-row { margin-bottom: 8px; }
         /* 「回主題」和主題標籤排同一行，多留一點高度給單字卡 */
         html.fixed-ui .nav-row { flex-wrap: nowrap; }
@@ -209,7 +212,7 @@
         html.fixed-ui .error:empty { display: none; }
         /* 「更多」面板：從下面拉上來，自己可以捲，關掉才回到滑卡 */
         .sheet[hidden] { display: none; }
-        .sheet { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.35); display: flex; align-items: flex-end; justify-content: center; }
+        .sheet { position: fixed; inset: 0; z-index: 1200; background: rgba(0, 0, 0, 0.35); display: flex; align-items: flex-end; justify-content: center; }
         .sheet-panel { width: 100%; max-width: 520px; max-height: 86%; background: var(--bg); border-radius: 18px 18px 0 0; box-shadow: var(--edge-pop);
             display: flex; flex-direction: column; animation: sheet-up 0.22s ease-out; }
         @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }

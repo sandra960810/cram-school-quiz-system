@@ -62,9 +62,9 @@
             {% for f in ag.files %}<li><time>{{ f.created_at[:10] }}</time><span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ f.name }}</span><a class="cx-btn sm" href="{{ url_for('cls.my_agreement_file', student_id=student.id, fid=f.id) }}">查看</a></li>{% endfor %}</ul>
         {% else %}<p class="cx-muted">尚無協議書。如您已線上簽署，請洽櫃台確認姓名、手機或電子郵件是否與學員資料相同。</p>{% endif %}
     </section>{% endif %}
-    <section class="cx-card sa-pane" id="me">
-        <h2>{{ icon('user') }} 基本資料</h2>
-        <table class="cx-table">
+    <section class="cx-card sa-pane" id="me" aria-label="基本資料">
+        {# 上方分段已寫「基本資料」，這裡不再放標題（2026-12-30 使用者要求） #}
+        <table class="cx-table cx-me">
             <tr><td class="cx-muted">姓名</td><td>{{ student.display_name }}</td></tr>
             {% if l.student_no %}<tr><td class="cx-muted">學號</td><td>{{ l.student_no }}</td></tr>{% endif %}
             <tr><td class="cx-muted">登入身分</td><td>{{ student.email or '—' }}</td></tr>

@@ -140,6 +140,8 @@
 .cx-table th { text-align: left; font-size: 12px; color: var(--muted); font-weight: bold; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .cx-table td { padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .cx-table tr:last-child td { border-bottom: none; }
+.cx-me td { padding: 9px 10px; overflow-wrap: anywhere; }
+.cx-me td:first-child { width: 1%; white-space: nowrap; padding: 9px 18px 9px 2px; vertical-align: top; }
 .cx-table tr.click { cursor: pointer; }
 .cx-table tr.click:hover td { background: var(--bg); }
 .cx-table a.nm { color: var(--ink); font-weight: bold; text-decoration: none; }

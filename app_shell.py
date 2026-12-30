@@ -5,7 +5,7 @@
 - 畫面不能縮放、不會左右晃、拉到底不回彈，點輸入框 iPhone 不會自動放大
 - 學生端：上方固定 APP 標題列（返回、頁名），下方固定分頁列（學習／單字庫／背單字神器／模考，
   排課選課看得到時改成實課／線上課／錄影課／AI學習系統四區加個人資料，見 zone_tabs）
-- 作答中的測驗頁、滑卡頁（本來就是全螢幕固定版面）不加標題列與分頁列，只套不縮放、不回彈
+- 滑卡、單字卡只加分頁列；作答中的測驗頁不加標題列與分頁列，只套不縮放、不回彈
 - 後台本來就有手機上方選單列（admin/base.html 的 .mbar），只套不縮放、不回彈、寬表格在自己的框裡左右滑
 
 做法：每個學生端與後台的 HTML 回應，在送出前插入樣式、程式與外殼的 HTML（after_request），
@@ -22,13 +22,14 @@ import exams
 import guide
 from icons import icon
 
-# 作答中、全螢幕固定版面的頁面：不加標題列與分頁列（避免作答時誤觸跳走）
+# 作答中的頁面：不加標題列與分頁列（避免作答時誤觸跳走）
 FOCUS_ENDPOINTS = {
     'listen_test', 'read_test', 'speaking_test', 'writing_test',
     'jlpt_mock.take', 'topik_mock.take', 'toefl_mock.take', 'toefl_ws.take',
     'toeic_mock.take', 'toeic_mock.take_section', 'vocab_quiz.quiz_start', 'ai_tutor.practice_take',
-    'learn_study', 'learn_favorites_study', 'word_roots.family_study', 'learn_word',
 }
+# 滑卡與單字卡：手機固定一個畫面、頁面自己有返回鍵，所以只加分頁列、不加標題列（2026-12-30 使用者要求「每個介面都有下方功能列」）
+CARD_ENDPOINTS = {'learn_study', 'learn_favorites_study', 'word_roots.family_study', 'learn_word'}
 # 分頁列上的「第一層」頁面：不顯示返回鍵
 ROOT_ENDPOINTS = {'dashboard', 'cls.my_classes', 'cls.my_onsite', 'cls.my_online', 'cls.my_profile', 'cls.cloud_home'}
 # 各考試的模考入口
@@ -155,7 +156,8 @@ _TITLE_RE = re.compile(r'<title>(.*?)</title>', re.S)
 def _student_shell(st, html):
     """學生端的標題列＋分頁列 HTML（只在手機顯示）。"""
     ep = request.endpoint or ''
-    if ep in FOCUS_ENDPOINTS:
+    # 正式模考的規則說明頁（.sec-intro）還沒開始計時，照一般頁面顯示
+    if ep in FOCUS_ENDPOINTS and 'class="sec-intro"' not in html:
         return '', {'focus': True}
     tabs, cur = _tabs(st)
     if ep == 'exam_dashboard' or ep == 'dashboard':
@@ -173,7 +175,7 @@ def _student_shell(st, html):
     title = htmllib.unescape(re.sub(r'<[^>]+>', '', title)) or 'AI學習系統'
     if ep == 'dashboard':   # 主頁上方只放 Logo（2026-12-30 使用者要求「中間標題不需要」）
         title = ''
-    has_bar = 'class="sa-bar"' not in html   # 排課選課的學生頁自己有 APP 標題列
+    has_bar = ep not in CARD_ENDPOINTS and 'class="sa-bar"' not in html   # 排課選課的學生頁自己有 APP 標題列
     nav = ''.join(
         f'<a href="{escape(u)}" class="{"on" if k == cur else ""}"{" aria-current=page" if k == cur else ""}>'
         f'{icon(ic)}<span>{escape(label)}</span></a>' for k, u, ic, label in tabs)
