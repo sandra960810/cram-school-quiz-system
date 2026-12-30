@@ -525,7 +525,8 @@ with classes.Tx() as c:
 html = body(amy.get(f'/admin/classes/learner/{lid}'))
 check('總堂數' in html and '剩 <b>6</b> / 7 堂' in html and '已上 1' in html, '學員頁顯示總剩餘堂數與各科已上堂數')
 check('<details class="cx-subs"><summary>堂數明細' in html and '堂－已上' in html.split('<details class="cx-subs">')[0], '贈課用量與各科已上堂數預設收合，總堂數與剩餘照常顯示')
-check(bool(re.search(r'<details class="cx-card cx-fold" id="courses">\s*<summary>.*?\d+ 門</span>', html, re.S)) and html.index('id="plans"') < html.index('id="courses"') < html.index('id="hist"'), '選課在右欄、預設收合，標題有門數')
+check(all(f'data-open="{k}"' in html and re.search(rf'<dialog class="cx-card lr-dlg" id="{k}"', html) for k in ('courses', 'hist', 'agreements')) and html.index('id="plans"') < html.index('class="lr-tiles"') < html.index('id="courses"'), '右欄是功能方塊（選課、上課紀錄、協議書），點了開視窗')
+check(all(f'id="{k}"' in html for k in re.findall(r'data-open="(\w+)"', html)) and re.search(r'<b>選課</b><span>(\d+ 門|有課程不在方案內)</span>', html), '每個方塊都有對應的視窗，選課方塊顯示門數')
 r = amy.get(f'/admin/classes/roll/{c_conv}?day={day}')
 check(r.status_code == 200 and '測試學員甲' in body(r) and '已報到' in body(r), '點名單顯示已報到')
 check('data-q="測試學員甲' in body(r) and 'cx-gnone' in body(r), '點名單每列帶姓名、學號供名單搜尋')
@@ -630,7 +631,7 @@ r = stu.get(f'/classes/{st_id}/profile')
 check(r.status_code == 200 and '個人資料' in body(r) and '剩' in body(r) and '扣課紀錄' in body(r), '學生「個人資料」頁有方案、剩餘堂數、扣課紀錄')
 check(bool(re.search(r'<details class="[^"]*cx-fold[^"]*" id="hist">\s*<summary>.*?\d+ 筆</span></summary>', body(r), re.S)), '學生「個人資料」的扣課紀錄預設收合，標題有筆數')
 r = amy.get(f'/admin/classes/learner/{lid}')
-check(bool(re.search(r'<details class="[^"]*cx-fold[^"]*" id="hist">\s*<summary>.*?\d+ 筆</span></summary>', body(r), re.S)), '後台學員頁的上課紀錄預設收合，標題有筆數')
+check(bool(re.search(r'<b>上課紀錄</b><span>(最近 )?\d+ 筆</span>', body(r))) and '<dialog class="cx-card lr-dlg" id="hist"' in body(r), '後台學員頁的上課紀錄收在方塊裡，方塊有筆數')
 r = stu.get(f'/classes/{st_id}/pick')
 check('上課方式' in body(r) and '週曆' in body(r) and 'name="c_' in body(r) and '可選：線上課' in body(r) and '方案與堂數' in body(r) and '剩餘總堂數' not in body(r), '選課系統：清單／週曆、上課方式篩選，並各方案分開顯示剩餘堂數')
 def zones(week=''):
@@ -1158,7 +1159,7 @@ check(irw and irw['bought'] == '96' and irw['left_total'] == 7 and irw['origin']
       and json.loads(irw['raw'])['原購買堂數'] == '96', '匯入時記下舊系統編號、原購買堂數、匯入時剩餘堂數與整列原文')
 lp = body(amy.get(f"/admin/classes/learner/{irw['learner_id']}")) if irw else ''
 check('舊系統匯入紀錄' in lp and 'BB-777' in lp and '共 7 堂' in lp, '學員頁顯示舊系統匯入紀錄')
-check(bool(re.search(r'<details class="[^"]*cx-fold[^"]*" id="imports"><summary>.*?\d+ 筆</span></summary>', lp, re.S)), '舊系統匯入紀錄預設收合，標題有筆數')
+check(bool(re.search(r'<b>舊系統匯入</b><span>\d+ 筆</span>', lp)) and '<dialog class="cx-card lr-dlg" id="imports"' in lp, '舊系統匯入紀錄收在方塊裡，方塊有筆數')
 check(q1("SELECT COUNT(*) n FROM import_records WHERE learner_id=?", (il['id'],))['n'] == 2, '沒有新欄位的舊格式照樣匯入，每次匯入各記一筆')
 
 print('兩個舊系統的學員整合（來源系統、臨時報到、列印點名單）')
