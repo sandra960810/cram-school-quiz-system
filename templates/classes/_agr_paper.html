@@ -1,0 +1,24 @@
+{# 「紙本已簽」視窗：協議書頁與協議書清單共用。按鈕加 data-paper；清單上再加 data-url（那一份的網址）與 data-name。 #}
+{% macro dialog() %}
+    <dialog class="agr-dlg" id="paper" aria-labelledby="paper-h"><h2 id="paper-h">紙本已簽</h2>
+        <p class="cx-muted" data-paper-name></p>
+        <form method="post" enctype="multipart/form-data" data-save-first><input type="hidden" name="csrf" value="{{ admin_csrf }}">
+            <label>簽名日期<input type="date" name="day" required max="{{ agr_today() }}"></label>
+            <label>簽好的照片或掃描檔（可多選）<input type="file" name="file" multiple required accept=".pdf,.jpg,.jpeg,.png,.webp,.heic"></label>
+            <p class="cx-muted" style="margin:12px 0 0">完成後協議書不能再修改，線上連結不能再簽名，方案與堂數會錄入學員資料。</p>
+            <div class="agr-dlg-b"><button type="button" class="cx-btn" data-close>取消</button><button class="cx-btn go" name="action" value="paper">完成登記</button></div></form></dialog>
+    <script>(function () {
+        var d = document.getElementById('paper'), f = d.querySelector('form');
+        document.querySelectorAll('[data-paper]').forEach(function (b) { b.addEventListener('click', function () {
+            if (b.dataset.url && f.getAttribute('action') !== b.dataset.url) {      // 清單：換成那一列的協議書，不留上一列選的檔案
+                f.reset(); f.setAttribute('action', b.dataset.url);
+                d.querySelector('[data-paper-name]').textContent = b.dataset.name;
+            }
+            if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+        }); });
+        d.querySelector('[data-close]').addEventListener('click', function () { if (d.close) d.close(); else d.removeAttribute('open'); });
+        // 照片上傳要一點時間：送出後按鈕停用，避免重複按
+        f.addEventListener('submit', function (e) { setTimeout(function () { if (!e.defaultPrevented) { var b = f.querySelector('.go'); b.disabled = true; b.textContent = '上傳中…'; } }, 0); });
+        window.addEventListener('pageshow', function () { var b = f.querySelector('.go'); b.disabled = false; b.textContent = '完成登記'; });
+    })();</script>
+{% endmacro %}
