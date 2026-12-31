@@ -68,7 +68,9 @@ LAST_KEYS = {'公司/學校': 'company', '職稱/科系': 'jobtitle', '電話': 
 STATUS = {'open': '待簽署', 'signed': '已簽署', 'void': '已作廢'}
 TYPES = {'text': '文字', 'area': '多行文字', 'date': '日期', 'check': '勾選框', 'sign': '簽名', 'signdate': '簽署日期（自動）'}
 FILE_EXT = ('.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.doc', '.docx')
+PAPER_EXT = ('.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic')      # 紙本簽好的協議書：照片或掃描檔
 FILE_MAX_MB = 20
+PAPER_MAX = 20      # 一份紙本協議書最多幾個檔案
 MAX_BODY = 400_000
 MAX_SIGN = 300_000
 
@@ -103,9 +105,13 @@ def init_db():
                        # 刪除：移到「已刪除」（status 改成 void，所以其他地方都照作廢處理），old_status 是刪除前的狀態，復原時用
                        ('deleted_at', "TEXT DEFAULT ''"), ('deleted_by', "TEXT DEFAULT ''"), ('old_status', "TEXT DEFAULT ''"),
                        # 簽署後由工作人員修改過：最後修改的時間與人（學生簽的那一份另存成 copy_of 留底）
-                       ('edited_at', "TEXT DEFAULT ''"), ('edited_by', "TEXT DEFAULT ''")):
+                       ('edited_at', "TEXT DEFAULT ''"), ('edited_by', "TEXT DEFAULT ''"),
+                       # 紙本簽名：工作人員登記「紙本已簽」的時間與人；有值＝紙本，signed_at 是紙本上的簽名日期（只有日期）
+                       ('paper_at', "TEXT DEFAULT ''"), ('paper_by', "TEXT DEFAULT ''")):
             if k not in cols:
                 c.execute(f'ALTER TABLE agreements ADD COLUMN {k} {typ}')
+        if 'agr_id' not in {r[1] for r in c.execute('PRAGMA table_info(agr_files)')}:      # 紙本簽好的檔案跟著協議書：agr_id 有值、learner_id 空白
+            c.execute('ALTER TABLE agr_files ADD COLUMN agr_id INTEGER')
         if 'campus' not in {r[1] for r in c.execute('PRAGMA table_info(agr_templates)')}:      # 適用校區（簡稱）；空白＝沒有專用範本的校區都用
             c.execute("ALTER TABLE agr_templates ADD COLUMN campus TEXT DEFAULT ''")
         if not c.execute("SELECT 1 FROM settings WHERE key='agr_seed_v1'").fetchone():
@@ -1382,6 +1388,8 @@ def render(body, data, mode, live=False, leave_x=False):
                 return f'<span class="vs"><img src="{e(img)}" alt="{e(f["label"])}"></span>'
             if not live and data.get('kx') and guardian(f):
                 return '<span class="vs empty">未簽</span>'
+            if not live and data.get('paper'):
+                return '<span class="vs empty">見紙本</span>'
             return f'<span class="vs empty">{"學生簽名處" if mode == "fill" else ""}</span>'
         if t == 'signdate':
             return f'<span class="vd">{e(roc(v))}</span>' if v else (
@@ -1420,6 +1428,16 @@ def render(body, data, mode, live=False, leave_x=False):
 # ---------------------------------------------------------------------------
 # 資料
 # ---------------------------------------------------------------------------
+
+def status_of(a):
+    """畫面上的狀態文字：紙本簽名的寫「已簽署（紙本）」。"""
+    return STATUS[a['status']] + ('（紙本）' if a['status'] == 'signed' and a['paper_at'] else '')
+
+
+def paper_files(a):
+    """這份協議書登記「紙本已簽」時上傳的檔案。"""
+    return q('SELECT * FROM agr_files WHERE agr_id=? ORDER BY id', (a['id'],)) if a['paper_at'] else []
+
 
 def data_of(a):
     try:
@@ -2293,8 +2311,96 @@ def _copy(a):
 def _keep_copy(c, a):
     """學生簽好的那一份原樣留底（作廢狀態、copy_of 指回這一份），再退回重簽。"""
     cols = [k for k in a.keys() if k not in ('id', 'token', 'status', 'copy_of')]
-    c.execute(f"INSERT INTO agreements ({','.join(cols)}, token, status, copy_of) VALUES ({','.join('?' * len(cols))}, ?, 'void', ?)",
-              [a[k] for k in cols] + [secrets.token_urlsafe(24), a['id']])
+    return c.execute(f"INSERT INTO agreements ({','.join(cols)}, token, status, copy_of) VALUES ({','.join('?' * len(cols))}, ?, 'void', ?)",
+                     [a[k] for k in cols] + [secrets.token_urlsafe(24), a['id']]).lastrowid
+
+
+def _paper(a, act):
+    """紙本已簽（2026-12-31 使用者：「有些專員會列印下來給家長簽名」）：填簽名日期、上傳簽好的照片或掃描檔，協議書變成「已簽署（紙本）」。
+    沒有檔案不能完成；錄入學員、方案、AI學習系統開通和線上簽署同一套，已先錄入的接續同一張方案卡。登記後線上連結不能再簽。
+    paper_add＝已登記的再補上漏掉的檔案。"""
+    add = act == 'paper_add'
+    back = redirect(url_for('cls.agreement', aid=a['id']))
+    day = cls.pdate(request.form.get('day'))
+    ups = [u for u in request.files.getlist('file') if u and u.filename]
+    n = len(paper_files(a))
+    err = ('協議書狀態已變更，請重新確認' if (a['status'] != 'signed' or not a['paper_at'] if add else a['status'] != 'open') else
+           '請填寫紙本上的簽名日期' if not add and not day else '簽名日期不能晚於今天' if not add and day > today() else
+           '請上傳簽好的照片或掃描檔' if not ups else f'一份協議書最多 {PAPER_MAX} 個檔案' if n + len(ups) > PAPER_MAX else '')
+    got = []
+    for u in ups if not err else ():
+        name, raw, err = _read_upload(u, PAPER_EXT)
+        if err:
+            break
+        got.append((name, raw))
+    if err:      # 有一個檔案不能用就整個不登記，避免少一頁也變成已簽署
+        flash(err, 'warn')
+        return back
+    saved = [(name, len(raw), _store(name, raw)) for name, raw in got]
+    data = data_of(a)
+    with Tx() as c:
+        a = c.execute('SELECT * FROM agreements WHERE id=?', (a['id'],)).fetchone()
+        ok = a['status'] == 'signed' and a['paper_at'] if add else a['status'] == 'open'
+        if ok:
+            c.executemany('INSERT INTO agr_files (agr_id, file, name, size, created_at, created_by) VALUES (?,?,?,?,?,?)',
+                          [(a['id'], fn, name, size, now_str(), who()) for name, size, fn in saved])
+            if not add:
+                data = data_of(a)
+                fs, v = fields_of(a['body']), data.setdefault('v', {})
+                for f in fs:
+                    if f['t'] == 'signdate':
+                        v[f['id']] = day.isoformat()
+                data['s'], data['paper'] = {}, 1
+                _freeze(a, fs, data)
+                key = lambda k: next((v[f['id']] for f in fs if f['key'] == k and f['who'] == 's' and v.get(f['id'])), '')
+                c.execute("UPDATE agreements SET status='signed', data=?, minor=?, name=?, phone=?, signed_at=?, sign_ip='', sign_ua='', digest='', seen_at=?, paper_at=?, paper_by=?, rev=rev+1 WHERE id=?",
+                          (pack(data), int(under18(fs, v)), (key('name') or a['name'])[:50], (key('phone') or a['phone'])[:30], day.isoformat(), now_str(), now_str(), who(), a['id']))
+            if a['learner_id']:
+                log(c, a['learner_id'], '協議書', f"「{a['title']}」" + (f'補上紙本檔案 {len(saved)} 個' if add else f'登記紙本已簽（簽名日期 {day.isoformat()}）'))
+    if not ok:
+        for _n, _s, fn in saved:
+            _unlink(fn)
+        flash('協議書狀態已變更，請重新確認', 'warn')
+        return back
+    admin.log_action('協議書：' + ('補上紙本檔案' if add else f'紙本已簽（簽名日期 {day.isoformat()}）'), f"{a['name']}：{a['title']}")
+    if add:
+        flash(f'已補上 {len(saved)} 個檔案', 'ok')
+        return back
+    _after_signed(a)
+    flash('已登記為「已簽署（紙本）」，線上簽署連結不能再簽名', 'ok')
+    a = q1('SELECT * FROM agreements WHERE id=?', (a['id'],))
+    if not a['learner_id'] or not a['plan_rec']:
+        flash('方案尚未錄入學員資料，請於下方確認' + ('「學員資訊」' if not a['learner_id'] else '「方案・堂數・期間」'), 'warn')
+    return back
+
+
+def _freeze(a, fs, data):
+    """簽署當時記下來、之後不再變的：貸款那一段有沒有畫叉、堂數制的請假兩格打叉（之前勾過的不留）。"""
+    v = data['v']
+    data['x'] = int(no_instal(a['body'], v))
+    if no_leave(a, a['body'], v):
+        data['lx'] = 1
+        for f in fs:
+            if f['label'] in LEAVE_TERMS:
+                v.pop(f['id'], None)
+
+
+def _after_signed(a):
+    """簽署完成之後（線上簽名、紙本已簽共用）：歸入或建立學員、錄入方案、依勾選的科目開通 AI學習系統。a＝簽署前的那一筆。"""
+    link_all()
+    try:
+        _follow_signed(a, q1('SELECT * FROM agreements WHERE id=?', (a['id'],)))
+    except Exception:      # 出錯不能影響簽署
+        cls._['db'].session.rollback()
+        log_err(a['id'])
+    if a['learner_id']:
+        record(a['id'])
+    else:
+        make_learner(a['id'])      # 沒有相同的學員時直接建立；已由 link_all 歸入的不會重複
+    try:
+        ai_open(a['id'])      # 依協議書勾的科目自動開通 AI學習系統；出錯不能影響簽署
+    except Exception:
+        cls._['db'].session.rollback()
 
 
 @cls.bp.route('/admin/classes/agreements/<int:aid>', methods=['GET', 'POST'])
@@ -2309,6 +2415,10 @@ def agreement(aid):
             return _ai_action(a)
         if act == 'copy':
             return _copy(a)
+        if act in ('paper', 'paper_add'):
+            return _paper(a, act)
+        if act == 'reopen' and a['paper_at'] and not admin.is_admin():
+            abort(403, description='紙本已簽的協議書僅管理者可改回待簽署')
         l = cls.learner(a['learner_id']) if a['learner_id'] else None
         with Tx() as c:
             a = c.execute('SELECT * FROM agreements WHERE id=?', (aid,)).fetchone()
@@ -2317,7 +2427,9 @@ def agreement(aid):
                 msg = '已作廢，連結不能再使用'
             elif act == 'reopen' and a['status'] == 'signed':
                 # 退回重簽：原本簽好的那一份留底（作廢、不能刪），同一個連結清空簽名後重新簽
-                _keep_copy(c, a)
+                old = _keep_copy(c, a)
+                if a['paper_at']:      # 簽好的檔案跟著留底的那一份
+                    c.execute('UPDATE agr_files SET agr_id=? WHERE agr_id=?', (old, aid))
                 d = data_of(a)
                 for f in fields_of(a['body']):
                     if f['t'] == 'signdate':
@@ -2326,8 +2438,9 @@ def agreement(aid):
                 d.pop('x', None)
                 d.pop('lx', None)
                 d.pop('kx', None)
-                c.execute("UPDATE agreements SET status='open', data=?, rev=rev+1, signed_at='', sign_ip='', sign_ua='', digest='', seen_at='', edited_at='', edited_by='' WHERE id=?", (pack(d), aid))
-                msg = '已退回重簽，請將同一個連結再傳給學生（原簽署版本已留存於「已作廢」）'
+                d.pop('paper', None)
+                c.execute("UPDATE agreements SET status='open', data=?, rev=rev+1, signed_at='', sign_ip='', sign_ua='', digest='', seen_at='', edited_at='', edited_by='', paper_at='', paper_by='' WHERE id=?", (pack(d), aid))
+                msg = '已改回待簽署，簽署連結恢復使用（原登記與檔案已留存於「已作廢」）' if a['paper_at'] else '已退回重簽，請將同一個連結再傳給學生（原簽署版本已留存於「已作廢」）'
             elif act == 'email' and a['status'] == 'open':      # 登入帳號：櫃台先填好，學生就只要簽名和填手機
                 email = request.form.get('email', '').strip().lower()[:120]
                 if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
@@ -2374,7 +2487,7 @@ def agreement(aid):
     line = student_numbers.line_of(r) if r and request.args.get('reg') else ''      # 剛從「新增學號」過來：最上面放可複製到 LINE 記事本的那一行
     # 新增時填過、協議書上沒有欄位可以寫的資料：後台看得到，不印在協議書上
     memo = [(k, x[:100]) for k, x in (('專員', r['specialist'] if r else l['specialist'] if l else ''), ('時數／堂數', r['hours'] if r else ''), ('備註', r['note'] if r else l['note'] if l else '')) if x]
-    return _nostore(render_template('classes/agreement.html', a=a, unsigned_kid=bool(a['status'] == 'signed' and data.get('kx')), line=line, memo=memo, l=l, cand=cand, ro=not editable, other=not can_edit(a), l_ok=bool(l and cls.learner_ok(l)), mode=mode, status=STATUS, types=TYPES, link=sign_url(a), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
+    return _nostore(render_template('classes/agreement.html', a=a, unsigned_kid=bool(a['status'] == 'signed' and data.get('kx')), line=line, memo=memo, l=l, cand=cand, ro=not editable, other=not can_edit(a), l_ok=bool(l and cls.learner_ok(l)), mode=mode, status=STATUS, types=TYPES, link=sign_url(a), papers=paper_files(a), can_undo=admin.is_admin(), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
                                     ai=ai_state(a), share=SHARE_NOTE, plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
                                     doc=Markup(a['body']) if mode == 'edit' else render_of(a, data, mode)))
 
@@ -2733,6 +2846,32 @@ def _learner_or_404(lid):
     return l
 
 
+def _read_upload(u, exts):
+    """檢查上傳的檔案。回 (檔名, 內容, 錯誤說明)。"""
+    name = os.path.basename(u.filename.replace('\\', '/'))[:120]
+    raw = u.read(FILE_MAX_MB * 1024 * 1024 + 1)
+    if os.path.splitext(name)[1].lower() not in exts:
+        return name, b'', f"「{name}」未上傳：僅接受 {'、'.join(e[1:] for e in exts)}"
+    if not raw or len(raw) > FILE_MAX_MB * 1024 * 1024:
+        return name, b'', f'「{name}」未上傳：檔案是空的或超過 {FILE_MAX_MB} MB'
+    return name, raw, ''
+
+
+def _store(name, raw):
+    """加密存檔，回存檔檔名。"""
+    fn = secrets.token_hex(12) + os.path.splitext(name)[1].lower() + '.enc'
+    with open(os.path.join(file_dir(), fn), 'wb') as f:
+        f.write(staff_hr.fernet().encrypt(raw))
+    return fn
+
+
+def _unlink(fn):
+    try:
+        os.remove(os.path.join(file_dir(), os.path.basename(fn)))
+    except OSError:
+        pass
+
+
 @cls.bp.route('/admin/classes/learner/<int:lid>/agreement-file', methods=['POST'])
 @staff_only
 def agreement_upload(lid):
@@ -2746,10 +2885,7 @@ def agreement_upload(lid):
         with Tx() as c:
             c.execute('DELETE FROM agr_files WHERE id=?', (fid,))
             log(c, lid, '協議書', f"刪除權益書檔案「{f['name']}」")
-        try:
-            os.remove(os.path.join(file_dir(), os.path.basename(f['file'])))
-        except OSError:
-            pass
+        _unlink(f['file'])
         admin.log_action('協議書：刪除權益書檔案', f"學員 {lid}：{f['name']}")
         flash('已刪除檔案', 'ok')
         return back
@@ -2759,18 +2895,11 @@ def agreement_upload(lid):
         return back
     ok = 0
     for u in ups[:20]:
-        name = os.path.basename(u.filename.replace('\\', '/'))[:120]
-        ext = os.path.splitext(name)[1].lower()
-        raw = u.read(FILE_MAX_MB * 1024 * 1024 + 1)
-        if ext not in FILE_EXT:
-            flash(f"「{name}」未上傳：僅接受 {'、'.join(e[1:] for e in FILE_EXT)}", 'warn')
+        name, raw, err = _read_upload(u, FILE_EXT)
+        if err:
+            flash(err, 'warn')
             continue
-        if not raw or len(raw) > FILE_MAX_MB * 1024 * 1024:
-            flash(f'「{name}」未上傳：檔案是空的或超過 {FILE_MAX_MB} MB', 'warn')
-            continue
-        fn = secrets.token_hex(12) + ext + '.enc'
-        with open(os.path.join(file_dir(), fn), 'wb') as f:
-            f.write(staff_hr.fernet().encrypt(raw))
+        fn = _store(name, raw)
         with Tx() as c:
             c.execute('INSERT INTO agr_files (learner_id, file, name, size, note, created_at, created_by) VALUES (?,?,?,?,?,?,?)',
                       (lid, fn, name, len(raw), request.form.get('note', '').strip()[:100], now_str(), who()))
@@ -2809,9 +2938,9 @@ def agreement_file(fid):
         ext = os.path.splitext(f['name'])[1].lower()
         return _nostore(render_template('classes/agreement_file_print.html', f=f, kind='pdf' if ext == '.pdf' else 'img' if ext in MIME else 'other',
                                         src=url_for('cls.agreement_file', fid=fid), dl=url_for('cls.agreement_file', fid=fid, dl=1),
-                                        back=url_for('cls.agreements', tab='files') + '#list' if request.args.get('list') else url_for('cls.learner_page', lid=f['learner_id']) + '#agreements'))
+                                        back=url_for('cls.agreement', aid=f['agr_id']) if f['agr_id'] else url_for('cls.agreements', tab='files') + '#list' if request.args.get('list') else url_for('cls.learner_page', lid=f['learner_id']) + '#agreements'))
     if not request.args.get('dl'):
-        admin.log_action('協議書：查看權益書檔案', f"學員 {f['learner_id']}：{f['name']}")
+        admin.log_action('協議書：查看權益書檔案', (f"協議書 {f['agr_id']}" if f['agr_id'] else f"學員 {f['learner_id']}") + f"：{f['name']}")
     return _send(f, bool(request.args.get('dl')))
 
 
@@ -2834,6 +2963,8 @@ def my_agreement(student_id, aid):
     if not a:
         abort(404)
     back, orig = url_for('cls.my_info', student_id=student_id, pane='agreements'), ''
+    if a['paper_at']:      # 紙本簽名：看上傳的檔案，不是沒有簽名的電子版
+        return redirect(back)
     if a['edited_at']:      # 櫃台在簽署後改過：學生也看得到自己當時簽的版本
         me = url_for('cls.my_agreement_print', student_id=student_id, aid=aid)
         if request.args.get('orig'):
@@ -2846,7 +2977,7 @@ def my_agreement(student_id, aid):
 @cls.bp.route('/classes/<int:student_id>/agreement-file/<int:fid>')
 def my_agreement_file(student_id, fid):
     l = _mine(student_id)
-    f = q1('SELECT * FROM agr_files WHERE id=? AND learner_id=?', (fid, l['id']))
+    f = q1("SELECT * FROM agr_files WHERE id=? AND (learner_id=? OR agr_id IN (SELECT id FROM agreements WHERE learner_id=? AND status='signed'))", (fid, l['id'], l['id']))
     if not f:
         abort(404)
     return _send(f, bool(request.args.get('dl')))
@@ -2951,12 +3082,7 @@ def _submit(a):
         minor = minor or under18(fs, v)
         data['kx'] = int(minor and not guardian_signed(fs, data))      # 未滿 18 歲、法定代理人沒有簽：查看與列印在那一格寫「未簽」
         key = lambda k: next((v[f['id']] for f in fs if f['key'] == k and f['who'] == 's' and v.get(f['id'])), '')
-        data['x'] = int(no_instal(a['body'], v))      # 簽署當時貸款那一段有沒有畫叉
-        if no_leave(a, a['body'], v):      # 堂數制：請假那兩格打叉，之前勾過的不留
-            data['lx'] = 1
-            for f in fs:
-                if f['label'] in LEAVE_TERMS:
-                    v.pop(f['id'], None)
+        _freeze(a, fs, data)
         blob = json.dumps(data, ensure_ascii=False, sort_keys=True)
         c.execute("UPDATE agreements SET status='signed', data=?, minor=?, name=?, phone=?, email=?, signed_at=?, sign_ip=?, sign_ua=?, digest=?, seen_at='' WHERE id=?",
                   (pack(data), int(minor), (key('name') or a['name'])[:50], (key('phone') or a['phone'])[:30], email, now_str(), admin.client_ip(),
@@ -2964,20 +3090,7 @@ def _submit(a):
         if a['learner_id']:
             log(c, a['learner_id'], '協議書', f"學生已線上簽署「{a['title']}」", by='學生')
     session['agr_done'] = ((session.get('agr_done') or []) + [a['id']])[-20:]
-    link_all()
-    try:
-        _follow_signed(a, q1('SELECT * FROM agreements WHERE id=?', (a['id'],)))
-    except Exception:      # 出錯不能影響簽署
-        cls._['db'].session.rollback()
-        log_err(a['id'])
-    if a['learner_id']:
-        record(a['id'])
-    else:
-        make_learner(a['id'])      # 沒有相同的學員時直接建立；已由 link_all 歸入的不會重複
-    try:
-        ai_open(a['id'])      # 依協議書勾的科目自動開通 AI學習系統；出錯不能影響簽署
-    except Exception:
-        cls._['db'].session.rollback()
+    _after_signed(a)
     return jsonify(ok=True)
 
 
@@ -3008,4 +3121,7 @@ def register(app):
     app.jinja_env.globals['agr_campuses'] = my_campuses
     app.jinja_env.globals['agr_visible'] = student_visible
     app.jinja_env.globals['agr_notice'] = notice_of
+    app.jinja_env.globals['agr_today'] = lambda: today().isoformat()
+    app.jinja_env.globals['agr_status'] = status_of
+    app.jinja_env.globals['agr_papers'] = paper_files
     app.jinja_env.filters['roc'] = roc

@@ -104,8 +104,9 @@
     {% if agr_visible() %}{% set ag = agr_of(l, true) %}{% if ag['items'] or ag.files %}
     <section class="cx-card" id="agreements" aria-label="我的協議書">
         <h2>我的協議書</h2>
-        <ul class="cx-log">{% for a in ag['items'] %}<li><time>{{ (a.signed_at or a.created_at)[:10] }}</time><span style="flex:1">{{ a.title }} <span class="cx-chip {{ 'ok' if a.status == 'signed' else 'warn' }}">{{ ag.status[a.status] }}</span></span>
-            {% if a.status == 'signed' %}<a class="cx-btn sm" href="{{ url_for('cls.my_agreement_print', student_id=student.id, aid=a.id) }}">查看・列印</a>{% else %}<a class="cx-btn sm go" href="{{ url_for('agr.sign', token=a.token) }}">填寫並簽名</a>{% endif %}</li>{% endfor %}
+        <ul class="cx-log">{% for a in ag['items'] %}<li><time>{{ (a.signed_at or a.created_at)[:10] }}</time><span style="flex:1">{{ a.title }} <span class="cx-chip {{ 'ok' if a.status == 'signed' else 'warn' }}">{{ agr_status(a) }}</span></span>
+            {% if a.status == 'signed' and a.paper_at %}<span class="row-act" style="flex-wrap:wrap">{% for f in agr_papers(a) %}<a class="cx-btn sm" href="{{ url_for('cls.my_agreement_file', student_id=student.id, fid=f.id) }}">查看{{ ' ' ~ loop.index if loop.length > 1 }}</a>{% endfor %}</span>
+            {% elif a.status == 'signed' %}<a class="cx-btn sm" href="{{ url_for('cls.my_agreement_print', student_id=student.id, aid=a.id) }}">查看・列印</a>{% else %}<a class="cx-btn sm go" href="{{ url_for('agr.sign', token=a.token) }}">填寫並簽名</a>{% endif %}</li>{% endfor %}
             {% for f in ag.files %}<li><time>{{ f.created_at[:10] }}</time><span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ f.name }}</span><a class="cx-btn sm" href="{{ url_for('cls.my_agreement_file', student_id=student.id, fid=f.id) }}">查看</a></li>{% endfor %}</ul>
     </section>{% endif %}{% endif %}
     <section class="cx-card sn-notice" id="notice" aria-label="學員須知">{{ agr_notice(branch) }}</section>

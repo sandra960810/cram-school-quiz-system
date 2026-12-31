@@ -36,7 +36,7 @@
 <script>
 (function () {
     var ps = [].slice.call(document.querySelectorAll('.agr .pg'));
-    var foot = {{ ('線上簽署時間 ' ~ a.signed_at ~ ('　簽署後於 ' ~ a.edited_at ~ ' 由櫃台修改' if a.edited_at else '　驗證碼 ' ~ a.digest[:16]) if a.signed_at else status[a.status])|tojson }};
+    var foot = {{ ('紙本簽名日期 ' ~ a.signed_at ~ '，簽名見上傳的檔案' if a.paper_at else '線上簽署時間 ' ~ a.signed_at ~ ('　簽署後於 ' ~ a.edited_at ~ ' 由櫃台修改' if a.edited_at else '　驗證碼 ' ~ a.digest[:16]) if a.signed_at else status[a.status])|tojson }};
     function fit() {
         ps.forEach(function (p, i) {
             var s = 13; p.style.fontSize = s + 'px';
