@@ -2466,6 +2466,8 @@ check(_cell in re.sub(r'\s+', ' ', body(amy.get(_url))) and _cell in body(amy.ge
 check('ms-note"' not in body(amy.get(_url + '&print=1')), '月課表：列印版不出現輸入格')
 with classes.Tx() as c:
     c.execute("DELETE FROM suspensions WHERE reason='月課表測試停課'")
+check('class="wdc wdc0"' in body(amy.get(_url + '&print=1')) and '#111; color: #fff; font-size: 11px' not in body(amy.get(_url + '&print=1')), '月課表列印：配色同學生端，每個星期一種色塊')
+check(all(('#' + x).lower() in open('static/theme.css', encoding='utf-8').read() for x in (classes.SHEET_HEAD, *classes.SHEET_TILES)), '月課表 Excel 的顏色和 theme.css 相同')
 print('月課表：編輯程度・教材')
 _info = lambda who_, field, text, cid=c_conv, tok='tok-amy': who_.post('/admin/classes/month', data={
     'csrf': tok, 'branch': '台北站前校', 'month': _ym, 'action': 'course_info', 'course_id': cid, 'field': field, 'text': text},
