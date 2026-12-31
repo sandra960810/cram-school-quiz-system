@@ -26,8 +26,9 @@
 {% block body %}
 {% set ro = staff_readonly() %}
 <div class="cx">
-    <div class="cx-head"><h1>{{ icon('users') }} P+ 紀錄</h1>
+    <div class="cx-head"><h1>{{ icon('users') }} 訪客建檔・P+ 紀錄</h1>
         {% if not ro and branches %}<button type="button" class="cx-btn go" id="pp-new" aria-haspopup="dialog">{{ icon('sparkle') }} 新增紀錄</button>{% endif %}</div>
+    {% include 'classes/_visit_tabs.html' %}
 
     {% if not branches %}<div class="cx-empty">您的帳號尚未設定校區，請洽管理者設定。</div>{% else %}
     {% if not ro %}
