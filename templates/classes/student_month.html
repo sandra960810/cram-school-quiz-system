@@ -15,7 +15,7 @@
 </head>
 <body>
 {# 學生端月課表（2026-12-26 使用者要求「就是看到我們印出來的月課表的感覺」）：欄位與順序照 month_print.html 的 A4 版，
-   校區、課程用選單篩選，選了就換；樣式在 month_sheet.css 的 .sm-* #}
+   課程用選單篩選，選了就換；只看得到自己的校區，有另外開放校區的學員才有校區選單；樣式在 month_sheet.css 的 .sm-* #}
 {% set is_on = branch == online %}
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
@@ -24,9 +24,10 @@
     <form method="get" class="sm-filter" id="smf">
         <input type="hidden" name="month" value="{{ month_key }}">
         {% if is_on %}<input type="hidden" name="branch" value="{{ online }}">
-        {% else %}<label><span>校區</span><select name="branch">
-            {% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if b.name == branch }}>{{ b.name }}</option>{% endfor %}
+        {% else %}{% if homes|length > 1 %}<label><span>校區</span><select name="branch">
+            {% for b in homes %}<option value="{{ b }}" {{ 'selected' if b == branch }}>{{ b }}</option>{% endfor %}
         </select></label>
+        {% else %}<div class="sm-own"><span>校區</span><b>{{ branch }}</b></div>{% endif %}
         <label><span>上課方式</span><select name="way">
             {% for v, n in [('', '實體課＋線上課'), ('onsite', '實體課'), ('online', '線上課')] %}<option value="{{ v }}" {{ 'selected' if v == way }}>{{ n }}</option>{% endfor %}
         </select></label>{% endif %}
@@ -37,6 +38,7 @@
         </select></label>
         <noscript><button class="cx-btn">查看</button></noscript>
     </form>
+    {% if not homes %}<p class="sm-campus">您的所屬校區尚未設定，目前僅顯示線上課，請洽櫃台設定。</p>{% endif %}
     <div class="sm-head">
         <a class="cx-round" href="{{ url_for('cls.my_month', student_id=student.id, branch=branch, s=s or none, way=way or none, month=prev) }}" aria-label="上個月">‹</a>
         <h2>{{ ym[0] }} 年 {{ ym[1] }} 月</h2>
@@ -75,7 +77,7 @@
         {% endfor %}
     </table>
     </div>
-    {% else %}<div class="cx-empty">{{ '線上課' if is_on or way == 'online' else branch }}本月沒有{{ '「' ~ s_name ~ '」的' if s_name }}課程，{% if is_on %}{{ '請選擇其他課程或月份' if s_name else '請選擇其他月份' }}{% else %}請選擇其他{{ '課程或' if s_name }}校區{% endif %}。</div>{% endif %}
+    {% else %}<div class="cx-empty">{{ '線上課' if is_on or way == 'online' else branch }}本月沒有{{ '「' ~ s_name ~ '」的' if s_name }}課程，{% if is_on %}{{ '請選擇其他課程或月份' if s_name else '請選擇其他月份' }}{% else %}請選擇其他{{ '課程或' if s_name }}月份{% endif %}。</div>{% endif %}
     {% if note %}<div class="sm-note"><b>本月公告</b>{{ note }}</div>{% endif %}
     {% if campus %}<p class="sm-campus">驅勢英日韓 {{ campus.label or campus.name }}{% if campus.phone %}・電話 {{ campus.phone }}{% endif %}{% if campus.address %}・{{ campus.address }}{% endif %}</p>{% endif %}
 </div>
