@@ -764,6 +764,21 @@ _c2 = q1('SELECT name, subject_id FROM courses WHERE id=?', (c_read2,))
 _row = lambda name: f'<td class="nm">{name}'
 check('value="台北站前校" selected' in _h and _row(_c2['name']) in _h and '已選</span>' in _h, '預設所屬校區，已選的課標「已選」')
 check(all(f'value="{b["name"]}"' in _h for b in classes.branches()) and 'value="線上"' not in _h and 'name="branch" value="線上"' in body(_mon(branch='線上')), '實課的月課表可以選每個校區，線上課的月課表只有線上課')
+# 線上課一起列（2026-12-31 使用者要求「學生端月課表也要看到線上課」）
+with classes.Tx() as c:
+    _oc = c.execute("INSERT INTO courses (name, subject_id, weekday, start, end, modes, active) SELECT '測試純線上班', subject_id, weekday, start, end, ?, 1 FROM courses WHERE id=?", (json.dumps(['線上']), c_read2)).lastrowid
+_h = body(_mon())
+_both = [r['co']['id'] for x in classes.month_sheet('線上', (T.year, T.month)) for r in x['rows']]
+check(_row('測試純線上班') in _h and _h.count('<td class="rm ol">') and '實體課＋線上課' in _h, '月課表選校區時線上課一起列，並標「線上」')
+_ids = [r['co']['id'] for x in classes.month_sheet('台北站前校', (T.year, T.month)) for r in x['rows']]
+check(_h.count('<td class="nm">') == len(set(_ids) | set(_both)), '實體與線上同步的課只列一次')
+check(_row('測試純線上班') not in body(_mon(way='onsite')) and body(_mon(way='onsite')).count('<td class="nm">') == len(_ids), '上課方式選實體課：和原本一樣只列校區的課')
+check(body(_mon(way='online')).count('<td class="nm">') == len(_both), '上課方式選線上課：只列線上課')
+_p = body(stu.get(f'/classes/{st_id}/month/print'))
+check(_p.count('<td class="nm">') == len(set(_ids) | set(_both)) and _row('測試純線上班') in _p and '線上課 ' in _p, 'A4 版內容一致')
+check(_row('測試純線上班') not in body(stu.get(f'/classes/{st_id}/month/print?way=onsite')), 'A4 版沿用上課方式')
+with classes.Tx() as c:
+    c.execute('DELETE FROM courses WHERE id=?', (_oc,))
 check(f'href="/classes/{st_id}/month"' in body(stu.get(f'/classes/{st_id}/onsite')) and f'/classes/{st_id}/month?branch=' in body(stu.get(f'/classes/{st_id}/online')), '實課、線上課都有「月課表」入口')
 _sec = classes.month_sheet('台北站前校', (T.year, T.month))
 _other = next(r['co']['name'] for x in _sec for r in x['rows'] if r['co']['subject_id'] != _c2['subject_id'])

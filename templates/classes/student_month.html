@@ -26,8 +26,11 @@
         {% if is_on %}<input type="hidden" name="branch" value="{{ online }}">
         {% else %}<label><span>校區</span><select name="branch">
             {% for b in branches %}<option value="{{ b.name }}" {{ 'selected' if b.name == branch }}>{{ b.name }}</option>{% endfor %}
+        </select></label>
+        <label><span>上課方式</span><select name="way">
+            {% for v, n in [('', '實體課＋線上課'), ('onsite', '實體課'), ('online', '線上課')] %}<option value="{{ v }}" {{ 'selected' if v == way }}>{{ n }}</option>{% endfor %}
         </select></label>{% endif %}
-        <label><span>課程</span><select name="s">
+        <label class="wide"><span>課程</span><select name="s">
             <option value="">全部課程</option>
             {% for g, subs in groups %}<optgroup label="{{ g }}"><option value="g:{{ g }}" {{ 'selected' if s == 'g:' ~ g }}>全部{{ g }}</option>
                 {% for i, n in subs %}<option value="{{ i }}" {{ 'selected' if s == i }}>{{ n }}</option>{% endfor %}</optgroup>{% endfor %}
@@ -35,16 +38,16 @@
         <noscript><button class="cx-btn">查看</button></noscript>
     </form>
     <div class="sm-head">
-        <a class="cx-round" href="{{ url_for('cls.my_month', student_id=student.id, branch=branch, s=s or none, month=prev) }}" aria-label="上個月">‹</a>
+        <a class="cx-round" href="{{ url_for('cls.my_month', student_id=student.id, branch=branch, s=s or none, way=way or none, month=prev) }}" aria-label="上個月">‹</a>
         <h2>{{ ym[0] }} 年 {{ ym[1] }} 月</h2>
-        <a class="cx-round" href="{{ url_for('cls.my_month', student_id=student.id, branch=branch, s=s or none, month=nxt) }}" aria-label="下個月">›</a>
-        <a class="cx-btn sm sm-a4" href="{{ url_for('cls.my_month_print', student_id=student.id, branch=branch, s=s or none, month=month_key) }}">{{ icon('printer') }} A4 版・列印</a>
+        <a class="cx-round" href="{{ url_for('cls.my_month', student_id=student.id, branch=branch, s=s or none, way=way or none, month=nxt) }}" aria-label="下個月">›</a>
+        <a class="cx-btn sm sm-a4" href="{{ url_for('cls.my_month_print', student_id=student.id, branch=branch, s=s or none, way=way or none, month=month_key) }}">{{ icon('printer') }} A4 版・列印</a>
     </div>
     {% if sheet %}{% set maxn = sheet|map(attribute='dates')|map('length')|max %}
     <div class="sm-paper cp{{ campus_tone(branch) }}">
     <table class="sm" style="--n:{{ maxn }}">
         <colgroup><col style="width:98px"><col style="width:10%"><col style="width:52px"><col style="width:17%"><col style="width:10.5%"><col style="width:11%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>
-        <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}">本月上課日・進度</th></tr></thead>
+        <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' if way == 'onsite' else '教室／線上' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}">本月上課日・進度</th></tr></thead>
         {% for sec in sheet %}
         <tbody>
         <tr class="wd"><th class="wn" colspan="6">週{{ weekdays[sec.wd] }}</th>
@@ -54,6 +57,7 @@
         <tr class="cr {{ 'mine' if co.id in mine_ids }}">
             <td class="tm">{{ co.start }}–{{ co.end }}</td>
             {% if is_on %}<td class="rm">{{ co.rooms.get(online) or '線上' }}{% for p in co.places %}<span class="s"><span class="cp-tag cp{{ campus_tone(p) }}">{{ campus_short(p) }}</span> {{ co.rooms.get(p) or '' }}</span>{% endfor %}</td>
+            {% elif branch not in co.modes %}<td class="rm ol"><span class="s on">線上</span> {{ co.rooms.get(online) or '' }}</td>
             {% else %}<td class="rm">{{ co.rooms.get(branch) or '—' }}{% if row.sync %}<span class="s on">＋{{ co.rooms.get(online) or '線上' }}</span>{% endif %}</td>{% endif %}
             <td class="lv">{{ mm.level_chip(row) }}</td>
             <td class="nm">{{ co.name }}{% if co.id in mine_ids %} <span class="cx-chip ok">已選</span>{% endif %}</td>
@@ -70,7 +74,7 @@
         {% endfor %}
     </table>
     </div>
-    {% else %}<div class="cx-empty">{{ '線上課' if is_on else branch }}本月沒有{{ '「' ~ s_name ~ '」的' if s_name }}課程，{% if is_on %}{{ '請選擇其他課程或月份' if s_name else '請選擇其他月份' }}{% else %}請選擇其他{{ '課程或' if s_name }}校區{% endif %}。</div>{% endif %}
+    {% else %}<div class="cx-empty">{{ '線上課' if is_on or way == 'online' else branch }}本月沒有{{ '「' ~ s_name ~ '」的' if s_name }}課程，{% if is_on %}{{ '請選擇其他課程或月份' if s_name else '請選擇其他月份' }}{% else %}請選擇其他{{ '課程或' if s_name }}校區{% endif %}。</div>{% endif %}
     {% if note %}<div class="sm-note"><b>本月公告</b>{{ note }}</div>{% endif %}
     {% if campus %}<p class="sm-campus">驅勢英日韓 {{ campus.label or campus.name }}{% if campus.phone %}・電話 {{ campus.phone }}{% endif %}{% if campus.address %}・{{ campus.address }}{% endif %}</p>{% endif %}
 </div>
