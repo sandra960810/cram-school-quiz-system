@@ -1,4 +1,4 @@
-"""產生「AI學習系統功能介紹」（/admin/ai-guide）與「選課・上課功能介紹」（/admin/class-guide）的圖：實際操作畫面＋圈出按鈕、標上編號。
+"""產生「AI學習系統功能介紹」（/admin/ai-guide）與「選課・上課功能介紹」（/admin/class-guide）、「桃園校專員使用說明」（/admin/taoyuan-guide）的圖：實際操作畫面＋圈出按鈕、標上編號。
 
 用法（開發環境，要有 playwright、pillow 與 Chrome）：
     python tools/make_staff_guide_shots.py            # 全部重做
@@ -7,7 +7,8 @@
 - 排課選課（cls_ 開頭的圖）用全新的暫存 classes.db：課表是種子資料、老師改成示範名稱、會議號碼是假的，不碰 instance/classes.db
 - 在暫存的資料庫複本上建一位「示範學生」與示範作答紀錄，不會動到真的資料
 - AI 老師的內容是程式裡寫好的示範文字，不會呼叫真的 AI、也不花錢
-- 每張圖要圈哪些地方寫在 SHOTS（CSS 選擇器，依序是 1、2、3…），說明文字在 templates/admin/ai_guide.html、class_guide.html，順序要一致
+- 每張圖要圈哪些地方寫在 SHOTS（CSS 選擇器，依序是 1、2、3…），說明文字在 templates/admin/ai_guide.html、class_guide.html、taoyuan_guide.html，順序要一致
+- 桃園校說明（br_ 開頭的圖）另外建幾位「示範學員」，模擬舊系統搬過來、尚未選課或沒有電子郵件的情況
 - 輸出到 static/images/staff_guide/<名稱>.webp；學生頁面改版後重跑這支就能更新圖
 """
 import io
@@ -203,14 +204,55 @@ with app.app_context():
 afile = os.path.join(tmp, 'admin.json')
 with open(afile, 'w', encoding='utf-8') as f:
     json.dump({'users': {'demo': dict(name='示範專員', role='staff', password_hash='x', active=True, version='v', must_change=False,
-                                      created_at='', last_login='', campus='台北')}}, f)
+                                      created_at='', last_login='', campus='台北'),
+                         'demo2': dict(name='示範專員', role='staff', password_hash='x', active=True, version='v', must_change=False,
+                                       created_at='', last_login='', campus='桃園')}}, f)
 admin._admin_file = lambda: afile
-staff = app.test_client()
-with staff.session_transaction() as s:
-    s['admin'], s['admin_user'], s['admin_at'], s['admin_csrf'] = 'v', 'demo', time.time(), 'tok'
+
+
+def staff_client(user):
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s['admin'], s['admin_user'], s['admin_at'], s['admin_csrf'] = 'v', user, time.time(), 'tok'
+    return c
+
+
+staff, taoyuan = staff_client('demo'), staff_client('demo2')
+
+
+def taoyuan_data():
+    """桃園校說明的示範資料：五位從舊系統搬來的學員（第五位沒有電子郵件、沒有選課），今天一門桃園與線上同步的課。回 (課程, 第一位, 第五位)。"""
+    B, ids = '桃園站前校', []
+    with classes.Tx() as c:
+        co = c.execute("SELECT * FROM courses WHERE active=1 AND weekday=? AND end_date IS NULL AND id NOT IN (%s) AND subject_id IN (%s) ORDER BY start"
+                       % (','.join(map(str, mine)), ','.join(map(str, subs))), (T.weekday(),)).fetchone()
+        c.execute('UPDATE courses SET modes=?, start_date=NULL WHERE id=?', (json.dumps([B, '線上'], ensure_ascii=False), co['id']))
+        for i, n in enumerate('一二三四五'):
+            lid2 = c.execute("INSERT INTO learners (student_no, name, email, phone, branch, status, origin, created_at, created_by) VALUES (?,?,?,?,?,'active','最舊系統',?,?)",
+                             (f'C000{i + 1}', f'示範學員{n}', '' if n == '五' else f'demo{i + 1}@example.com', '0900000000', B, STAMP, classes.MOVED_BY)).lastrowid
+            cid = classes.give_plan(c, lid2, plan, T - timedelta(days=90), by='示範')
+            c.execute('UPDATE cards SET created_by=?, makeup_off=1 WHERE learner_id=?', (classes.MOVED_BY, lid2))
+            classes.set_group_total(c, c.execute('SELECT * FROM cards WHERE id=?', (cid,)).fetchone(), '英文', 60 + 12 * i)
+            if n != '五':
+                classes.enroll(c, lid2, co['id'], B if i < 3 else '線上', 'staff', by='示範')
+            ids.append(lid2)
+        c.execute('UPDATE enrollments SET created_at=? WHERE course_id=?', ((T - timedelta(days=60)).isoformat() + ' 10:00', co['id']))
+    with classes.Tx() as c:
+        classes.check_in(c, ids[0], classes.course(co['id']), T, B)
+    with app.app_context():       # 第二位已自行設定密碼：列在「舊生待檢查」
+        x = site.Student(name='示範學員二', student_no='C0002', status='active', check_state='moved', email='demo2@example.com', phone='0900000000',
+                         campus='桃園', courses='["toeic"]', access='{}', password_hash='x', token=secrets.token_hex(8), staff_ok_at=NOW, applied_at=NOW)
+        db.session.add(x)
+        db.session.commit()
+        with classes.Tx() as c:
+            c.execute('UPDATE learners SET student_id=? WHERE id=?', (x.id, ids[1]))
+    return co['id'], ids[0], ids[4]
+
+
+CO, L1, L5 = taoyuan_data() if not sys.argv[1:] or any(a.startswith('br_') for a in sys.argv[1:]) else (0, 0, 0)
 
 # ---------------------------------------------------------------- 要拍的畫面
-# 名稱：(誰的畫面 s 學生手機／w 工作人員電腦／o 未登入手機, 網址, 要圈的地方, 其他設定)
+# 名稱：(誰的畫面 s 學生手機／w 工作人員電腦／k 桃園校專員電腦／o 未登入手機, 網址, 要圈的地方, 其他設定)
 # 設定：click 依序點、hide 藏掉哪些元素（讓重點排得進同一張圖）、top 捲到哪個元素（gap 上方留多少）、h 畫面高度、js 先執行的程式、main 只留右側內容
 SHOTS = {
     'login': ('o', '/login', ['input[type=email], input[inputmode=email]', 'a[href*="/forgot"]', 'a[href*="/register"]'], {'h': 760}),
@@ -253,6 +295,25 @@ SHOTS = {
     'staff_open': ('w', f'/admin/students/{NEW}', ['.exam-tone-jlpt .switch', '.exam-tone-jlpt .dates', '.exam-tone-jlpt .body > .checks',
                                                    '.exam-tone-jlpt .checks.lvl', '.exam-tone-jlpt .mock-grid', '.actions .btn'],
                    {'h': 740, 'top': '.exam-tone-jlpt', 'gap': 20, 'main': True, 'hide': '.exam-tone-jlpt .mock-row:nth-child(n+3)'}),
+    # 桃園校專員使用說明（templates/admin/taoyuan_guide.html）
+    'br_menu': ('k', '/admin/classes', ['.sd-link[href="/admin/classes"]', '.sd-link[href="/admin/classes/learners"]', '.sd-link[href="/admin/classes/leaves"]', '.sd-link[href$="/student-numbers"]'],
+                {'h': 900, 'js': "document.querySelectorAll('.side details').forEach(e => e.open = /業務專區|排課選課|學員管理|出缺管理/.test(e.querySelector('summary').textContent)); document.querySelector('.sd-scroll').scrollTop = 0"}),
+    'br_list': ('k', '/admin/classes/learners', ['.cx-filter input[type=search]', '.cx-table tbody tr:first-child td:first-child a'], {'h': 560, 'main': True}),
+    'br_learner': ('k', f'/admin/classes/learner/{L1}', ['.cx-acts a[href$="/edit"]', '#plans .cx-plan', '.lr-tile[data-open=courses]', '.lr-tile[data-open=hist]'], {'h': 700, 'main': True}),
+    'br_enroll': ('k', f'/admin/classes/learner/{L5}', ['#pickc', '#pickm', '#courses form .cx-btn.dark'],
+                  {'h': 520, 'main': True, 'click': ['.lr-tile[data-open=courses]', '#courses .cx-more summary'],
+                   'js': f"var p = document.getElementById('pickc'); p.value = '{CO}'; p.dispatchEvent(new Event('change', {{bubbles: true}})); p.closest('dialog').style.transform = 'translateX(100px)'"}),
+    'br_edit': ('k', f'/admin/classes/learner/{L5}/edit', ['input[name=email]', 'input[name=phone]', 'form .cx-btn.go'], {'h': 760, 'main': True}),
+    'br_login': ('o', '/login', ['a[href*="/forgot"]'], {'h': 760}),
+    'br_forgot': ('o', '/forgot', ['input[type=email]', 'form .btn'], {'h': 760}),
+    'br_moved': ('k', '/admin/classes/approvals?tab=moved', ['.cx-tabs a.on', 'button[value=moved_ok]'], {'h': 480, 'main': True}),
+    'br_today': ('k', '/admin/classes?branch=桃園站前校', ['.cx-daynav', 'select[name=branch]', f'.cx-rl-r[href*="/roll/{CO}"]'], {'h': 520, 'main': True}),
+    'br_roll': ('k', f'/admin/classes/roll/{CO}', ['#rollform li:not(.done) .pick', '#go', '#go-absent', '#rollform button.cx-link[onclick*="\'cancel\'"]'],
+                {'h': 860, 'main': True, 'click': ['#rollform li:not(.done) input[name=lid]'], 'hide': '#handouts'}),
+    'br_walkin': ('k', f'/admin/classes/roll/{CO}', ['#wk-q', '#walkin .cx-check', '#wk-go'],
+                  {'h': 420, 'main': True, 'top': '#walkin', 'gap': 20, 'type': ('#wk-q', '示範學員五'), 'after': '#wk-s button', 'hide': '#legacy', 'js': "document.querySelector('#walkin .cx-check input').checked = true"}),
+    'br_leave': ('k', '/admin/classes/leaves', ['#lv-q', '#lv-a', '#lv-b', '#lv-go'], {'h': 620, 'main': True}),
+    'br_new': ('k', '/admin/classes/student-numbers', ['#sn-n', '#sn-pl', 'form .cx-btn.go'], {'h': 1000, 'main': True}),
     'staff_done': ('w', f'/admin/students/{SID}', ['.actions .btn', '.actions a.btn.ghost'], {'h': 330, 'top': '.actions', 'gap': 210, 'main': True}),
 }
 OVERLAY = """(sels) => {
@@ -295,8 +356,8 @@ def main():
         b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'))
         for name in names:
             who, url, sels, o = SHOTS[name]
-            OPEN[0] = name.startswith('cls_') or name == 'staff_list'      # 學員審核開通在排課選課的選單裡
-            phone = who != 'w'
+            OPEN[0] = name.startswith(('cls_', 'br_')) or name == 'staff_list'      # 學員審核開通在排課選課的選單裡
+            phone = who not in 'wk'
             if name == 'cls_leave':               # 只有時間制、不限堂數的方案能請假：暫時加一個
                 with classes.Tx() as cc:
                     pid = next(q['id'] for q in cc.execute('SELECT id, name FROM plans WHERE active=1') if '雙語密集' in q['name'])
@@ -304,7 +365,7 @@ def main():
                     classes.give_plan(cc, lid, pid, T, by='示範')
             ctx = b.new_context(viewport={'width': 390 if phone else 1180, 'height': o.get('h', 780)}, device_scale_factor=2 if phone else 1.5,
                                 is_mobile=phone, has_touch=phone, reduced_motion='reduce', locale='zh-TW')
-            c = {'s': client, 'w': staff}.get(who)
+            c = {'s': client, 'w': staff, 'k': taoyuan}.get(who)
             if c:
                 ctx.add_cookies([{'name': 'session', 'value': c.get_cookie('session').value, 'url': base}])
             pg = ctx.new_page()
@@ -313,6 +374,10 @@ def main():
             for sel in o.get('click', []):
                 pg.locator(sel).first.click()
                 pg.wait_for_timeout(1200)
+            if o.get('type'):                     # 打字搜尋後點選結果
+                pg.locator(o['type'][0]).press_sequentially(o['type'][1])
+                pg.wait_for_timeout(900)
+                pg.locator(o['after']).first.click()
             if o.get('hide'):
                 pg.add_style_tag(content=o['hide'] + ' { display: none !important }')
             pg.add_style_tag(content='.ui-toast { display: none !important }')      # 開發環境沒有語音，不要拍到提示

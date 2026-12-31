@@ -1,0 +1,102 @@
+{% extends 'admin/base.html' %}
+{% block title %}桃園校專員使用說明{% endblock %}
+{# 給桃園校專員看的操作說明（2026-12-31 使用者要求「給桃園校專員簡單圖文系統使用說明」）。
+   桃園校學員同一天由最舊系統搬進來：尚未選課、學生沒有登入帳號，所以多了「先做一次」的兩步。
+   一張實際畫面＋編號，每個編號只寫一句短語，不要加長。圖由 tools/make_staff_guide_shots.py 產生（br_ 開頭），編號順序要和 SHOTS 一致。 #}
+{% import 'admin/_guide_m.html' as g with context %}
+{% macro wide(name, h, title, items, w=1500) %}
+<article class="wide"><h3>{{ title }}</h3>{{ g.shot(name, w, h, title ~ '的實際畫面') }}
+<ol class="num">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ol></article>
+{% endmacro %}
+{% block head %}{% include 'admin/_guide_css.html' %}
+<style>
+.ag .panel h2 + .wide, .ag .sample + .wide { margin-top: 0; }
+.ag .two { grid-template-columns: repeat(2, 1fr); max-width: 620px; margin-top: 26px; }
+@media print {      /* 列印：圖在左、說明在右，字放大，不留半頁空白 */
+    .ag .two { grid-template-columns: repeat(2, 1fr); max-width: 100mm; margin-top: 12px; }
+    .ag .wide { display: grid; grid-template-columns: 126mm 1fr; gap: 0 6mm; }
+    .ag .wide h3 { grid-column: 1 / -1; }
+    .ag .wide img { max-width: 100%; }
+    .ag .wide ol.num { display: block; margin: 0; font-size: 14px; line-height: 20px; }
+    .ag .wide ol.num li { margin-bottom: 9px; }
+    .ag .wide ol.num li::before { flex-basis: 20px; height: 20px; font-size: 12px; }
+    .ag .sample { break-after: avoid; }
+    #faq { break-inside: avoid; }
+}
+</style>{% endblock %}
+{% block body %}
+<div class="ag">
+<div class="hero">
+    <div><h1>桃園校專員使用說明</h1>
+    <p>登入：<b>www.tlc.tw/admin</b></p></div>
+    <button type="button" class="btn no-print" onclick="window.print()">{{ icon('printer') }} 列印／存成 PDF</button>
+</div>
+
+<nav class="toc no-print" aria-label="目錄">
+    <a href="#menu">選單</a><a href="#find">查學員</a><a href="#enroll">幫學員選課</a><a href="#roll">每日報到</a><a href="#login">學生登入</a><a href="#leave">請假</a><a href="#new">新生報名</a><a href="#faq">常見問題</a>
+</nav>
+
+<section class="panel" id="must">
+    <h2>請先留意</h2>
+    <ul>
+        <li>桃園校學員與剩餘堂數已搬到新系統，<b>一律在新系統報到扣堂</b>，請勿再於舊系統扣堂。</li>
+        <li>搬來的學員<b>尚未選課</b>，也<b>沒有登入帳號</b>，請依第三、五項各處理一次。</li>
+    </ul>
+</section>
+
+<section class="panel" id="menu">
+    <h2>一、常用選單</h2>
+    <p class="sample">對照圖上的編號即可。畫面為示範資料。</p>
+    {{ wide('br_menu', 1144, '左側選單', ['每日報到扣堂', '查學員、剩餘堂數', '登記請假', '新生報名']) }}
+</section>
+
+<section class="panel" id="find">
+    <h2>二、查學員與剩餘堂數</h2>
+    {{ wide('br_list', 901, '學員列表', ['輸入姓名、學號或電話', '點選姓名']) }}
+    {{ wide('br_learner', 1126, '學員頁', ['修改電話、電子郵件', '方案期限與剩餘堂數', '選課', '上課紀錄']) }}
+</section>
+
+<section class="panel" id="enroll">
+    <h2>三、幫學員選課（每位學員先做一次）</h2>
+    {{ wide('br_enroll', 836, '學員頁 → 選課 → 幫學員選課', ['選擇課程', '選擇校區或線上', '點選「選課」，之後每週都在點名單上']) }}
+</section>
+
+<section class="panel" id="roll">
+    <h2>四、每日報到扣堂</h2>
+    {{ wide('br_today', 836, '課程報到', ['選擇日期', '校區選「桃園」', '點選課程']) }}
+    {{ wide('br_roll', 1384, '點名單', ['勾選到課學員', '報到並扣堂', '未到課：標記缺課（照常扣堂）', '點錯時取消，堂數自動補回']) }}
+    {{ wide('br_walkin', 675, '點名單上沒有的學員（同一頁下方）', ['搜尋姓名並點選', '勾選後，下次就在點名單上', '報到並扣堂']) }}
+</section>
+
+<section class="panel" id="login">
+    <h2>五、讓學生可以登入（每位學員先做一次）</h2>
+    {{ wide('br_edit', 1223, '專員：學員頁 → 修改資料', ['填寫學生的電子郵件', '確認手機', '儲存（已有電子郵件也須儲存一次）']) }}
+    <div class="gs-grid two">
+    {{ g.step('br_login', 1520, '學生：www.tlc.tw/login', ['點選「忘記密碼」']) }}
+    {{ g.step('br_forgot', 1520, '學生：收信設定密碼', ['填寫同一個電子郵件', '寄出後 1 小時內開信設定密碼']) }}
+    </div>
+    {{ wide('br_moved', 772, '專員：學員審核開通', ['學生設定密碼後會列在「舊生待檢查」', '核對後點選「檢查無誤」']) }}
+</section>
+
+<section class="panel" id="leave">
+    <h2>六、請假</h2>
+    <p class="sample">僅限時間制、不限堂數的方案；一次最少 {{ lo }} 天，合計最多 {{ hi }} 天（3 個月方案 30 天）。</p>
+    {{ wide('br_leave', 997, '請假專區', ['搜尋學員', '開始日', '結束日', '登記後立即生效，方案期限自動延長']) }}
+</section>
+
+<section class="panel" id="new">
+    <h2>七、新生報名</h2>
+    {{ wide('br_new', 1609, '新增學號', ['填寫學員資料', '選擇班別', '建立協議書，再將連結傳給學生簽名']) }}
+</section>
+
+<section class="panel" id="faq">
+    <h2>八、常見問題</h2>
+    <dl>
+        <dt>學員列表找不到學員？</dt><dd>將「在學」改為「全部狀態」再搜尋；仍查無資料時，請洽管理者。</dd>
+        <dt>學生收不到設定密碼的信？</dt><dd>請確認電子郵件正確、已儲存一次，並查看垃圾郵件。</dd>
+        <dt>贈課、每週堂數等舊資料在哪裡？</dt><dd>學員頁的「備註」。</dd>
+        <dt>剩餘堂數與舊系統不同？</dt><dd>請勿自行調整，先洽管理者核對。</dd>
+    </dl>
+</section>
+</div>
+{% endblock %}
