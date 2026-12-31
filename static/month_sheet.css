@@ -342,7 +342,8 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
 .sm td.rm { font-weight: 700; }
 .sm td.rm .s { display: block; font-size: 12px; font-weight: 400; }
 .sm td.rm .s.on { font-weight: 700; color: var(--campus-on); }
-.sm td.lv .ms-lv { margin: 0; padding-left: 5px; padding-right: 5px; white-space: nowrap; }
+.sm td.lv { padding-left: 2px; padding-right: 2px; font-size: 0; }
+.sm td.lv .ms-lv { margin: 0 !important; padding-left: 5px; padding-right: 5px; white-space: nowrap; }
 .sm td.nm { text-align: left; font-weight: 700; padding-left: 7px; }
 .sm td.bk { font-size: 13px; }
 .sm td.c { font-size: 13px; font-weight: 600; }
