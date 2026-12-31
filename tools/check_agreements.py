@@ -1644,6 +1644,11 @@ check(row(k2)['learner_id'] and cards_n(row(k2)['learner_id']) >= 1, '沒有先�
 k3 = make('紙本丙', '0922000203', '')
 r_ = paper(amy, k3)
 check(row(k3)['status'] == 'signed' and '方案尚未錄入' in amy.get(r_.location).get_data(as_text=True), '沒選班別也能登記，並提醒方案尚未錄入')
+k4 = make('紙本妹妹', '', 'paper2@example.com')      # 沒有電話、和姊姊（紙本乙）共用信箱
+act(k4, action='plan', plan_id=P2['id'], **{'start_英文': iso(now_), 'end_英文': end15, 'start_韓文': iso(now_), 'end_韓文': end15})
+paper(amy, k4)
+check(row(k4)['status'] == 'signed' and row(k4)['learner_id'] != row(k2)['learner_id'] and not ag._load(row(k4)['ai_rec']).get('ok') and '協議書沒有電話' in ag._load(row(k4)['ai_rec']).get('why', ''),
+      '沒有電話、同信箱但姓名不同：不當成同一人、不自動開通到另一位的帳號')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()

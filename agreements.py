@@ -1638,6 +1638,8 @@ def _ai_student(a, sure=False):
     st = rows[0]
     if st.status not in ('pending', 'active'):
         return None, f'{st.name} 的帳號目前是{_st_label(st)}，未自動開通'
+    if not sure and not digits(a['phone']) and norm(st.name) != norm(a['name']):      # 紙本簽署可能沒有電話：兄弟姊妹共用家長信箱時不能開到另一位的帳號
+        return None, f'協議書沒有電話，且此電子郵件的帳號姓名是「{st.name}」，請確認是否為同一人'
     return (None, PHONE) if differ(st) else (st, '')
 
 

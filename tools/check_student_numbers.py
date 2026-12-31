@@ -160,7 +160,7 @@ n = len(rows())
 good = dict(no='A21311512061', branch=BR['台北'], name='錯', day='2026-12-28', then='stop', phone='0912345678')
 for kw, msg in ((dict(name=''), '姓名'), (dict(day=''), '日期'), (dict(branch='xx'), '校區'), (dict(no=''), '格式'), (dict(no='A2131151206'), '格式'), (dict(no='21311512061'), '格式'),
                 (dict(no='A21311513061'), '格式'), (dict(no='A21311512000'), '格式'), (dict(no='D21311512061'), '校區不符'), (dict(no='A21311511061'), '與日期不同'),
-                (dict(pay_m='現金', pay_a='abc'), '金額'), (dict(pay_m='支票', pay_a='1'), '金額'), (dict(email='abc'), '電子郵件'), (dict(phone=''), '請填寫手機'), (dict(phone='02-23111234'), '手機格式'), ({'f:贈品價值': '一百'}, '贈品價值'), (dict(cloud='十堂'), '雲端課堂數'),
+                (dict(pay_m='現金', pay_a='abc'), '金額'), (dict(pay_m='支票', pay_a='1'), '金額'), (dict(email='abc'), '電子郵件'), (dict(phone='02-23111234'), '手機格式'), ({'f:贈品價值': '一百'}, '贈品價值'), (dict(cloud='十堂'), '雲端課堂數'),
                 (dict(plan_id='99999'), '班別')):
     h = amy.post(P, data=dict(dict(good, csrf='tok', action='add'), **kw)).get_data(as_text=True)
     if msg not in h or len(rows()) != n:
@@ -208,6 +208,16 @@ h = amy.post(P, data=dict(csrf='tok', action='add', no='E21311512064', branch=BR
 check('開始日' in h and last()['name'] == '雙修生', '選了班別沒填開始日擋下')
 amy.post(P, data=dict(csrf='tok', action='add', no='C21311512065', branch=BR['桃園'], name='空白生', day='2026-12-28', phone='0912345678'))
 check(last()['agr_id'] and filled(last()['agr_id'])['學員編號'] == 'C21311512065', '只填學號、姓名、手機也能建立協議書')
+amy.post(P, data=dict(csrf='tok', action='add', no='C21311512066', branch=BR['桃園'], name='沒手機', day='2026-12-28', phone=''))
+np = last()
+h = amy.get(P + '#new').get_data(as_text=True)
+check(np['name'] == '沒手機' and np['agr_id'] and not one(np['agr_id'])['phone'], '沒填手機也能新增並建立協議書')
+inp = re.search(r'<input[^>]*id="sn-ph"[^>]*>', h).group(0)
+check('required' not in inp and h.index('其他學員資料') < h.index('id="sn-ph"') < h.index('法定代理人（未滿 18 歲填寫）'), '手機在「其他學員資料」裡、不必填')
+with app.app_context():
+    blank = dict(name='沒手機', email='', phone='')
+    check(not ag._same(blank, dict(blank)) and not ag._same(dict(blank, email='a@b.co'), dict(blank, email='c@b.co')), '兩邊手機都空白不算同一人')
+    check(sn.find('沒手機', BR['桃園'], '') is None, '沒有手機時不憑姓名帶入別人的資料')
 
 print('權益書要填的內容都在這一頁')
 ks = [k for _, g in sn.COURSE_GROUPS for k in g]
