@@ -671,18 +671,18 @@ check(bool(re.search(r'<b>上課紀錄</b><span>(最近 )?\d+ 筆</span>', body(
 r = stu.get(f'/classes/{st_id}/pick')
 check('上課方式' in body(r) and 'class="sp-cal"' in body(r) and 'id="wd"' not in body(r) and 'id="view"' not in body(r) and body(r).count('sp-day" data-day') == len({x['weekday'] for x in classes.all_courses() if re.search(rf'name="c_{x["id"]}"', body(r))}) and 'name="c_' in body(r) and '可選：線上課' in body(r) and '方案與堂數' not in body(r), '選課頁是週日曆：一個畫面列出整週，沒有課的星期不列，點格子就選')
 def zones(week=''):
-    """實課＋線上課兩頁的內容（2026-12-29 起原本的「課程」頁拆成兩區）。"""
-    return ''.join(body(stu.get(f'/classes/{st_id}/{z}{week}')) for z in ('onsite', 'online'))
+    """主頁的內容：實體課與線上課在同一頁（2026-12-31 使用者要求「主頁要跟線上課合併」）。"""
+    return body(stu.get(f'/classes/{st_id}/onsite{week}'))
 
 
 _nav = lambda h: re.findall(r'<span>([^<]+)</span>', re.search(r'<nav class="app-tabs".*?</nav>', h, re.S).group(0))  # noqa: E731
-for path in (f'/dashboard/{st_id}', f'/classes/{st_id}/onsite', f'/classes/{st_id}/online', f'/classes/{st_id}/cloud', f'/classes/{st_id}/profile'):
-    check(_nav(body(stu.get(path))) == ['主頁', '線上課', '錄影課', 'AI學習系統', '個人資料'], f'學生選單是主頁（實課）、線上課、錄影課、AI學習系統、個人資料（{path}）')
+for path in (f'/dashboard/{st_id}', f'/classes/{st_id}/onsite', f'/classes/{st_id}/cloud', f'/classes/{st_id}/profile'):
+    check(_nav(body(stu.get(path))) == ['主頁', '錄影課', 'AI學習系統', '個人資料'], f'學生選單是主頁、錄影課、AI學習系統、個人資料，沒有「線上課」（{path}）')
 _cur = lambda path: re.search(r'class="on" aria-current=page>.*?<span>([^<]+)', body(stu.get(path)), re.S).group(1)  # noqa: E731
-check([_cur(f'/classes/{st_id}/{p}') for p in ('onsite', 'online', 'pick?zone=onsite', 'pick?zone=online', 'month', 'month?branch=線上', 'cloud', 'profile')]
-      == ['主頁', '線上課', '主頁', '線上課', '主頁', '線上課', '錄影課', '個人資料'] and _cur(f'/dashboard/{st_id}') == '主頁' and _cur(f'/dashboard/{st_id}/ai') == 'AI學習系統', '每一頁標對目前在哪一區')
+check([_cur(f'/classes/{st_id}/{p}') for p in ('onsite', 'pick?zone=onsite', 'pick?zone=online', 'month', 'month?branch=線上', 'cloud', 'profile')]
+      == ['主頁'] * 5 + ['錄影課', '個人資料'] and _cur(f'/dashboard/{st_id}') == '主頁' and _cur(f'/dashboard/{st_id}/ai') == 'AI學習系統', '每一頁標對目前在哪一區')
 _home = body(stu.get(f'/dashboard/{st_id}'))
-check('class="sa-zone"' in _home and 'class="exam-grid' not in _home and 'class="exam-grid' in body(stu.get(f'/dashboard/{st_id}/ai')), '主頁是實課，AI學習系統的科目另外一頁')
+check('class="sa-zone"' in _home and 'class="exam-grid' not in _home and 'class="exam-grid' in body(stu.get(f'/dashboard/{st_id}/ai')), '主頁是我的課程，AI學習系統的科目另外一頁')
 _r = stu.get(f'/dashboard/{st_id}?locked=雅思')
 check(_r.status_code == 302 and _r.headers['Location'].split('?')[0].endswith(f'/dashboard/{st_id}/ai'), '功能沒開通的說明顯示在 AI學習系統頁')
 check('class="sa-plans' not in zones() and 'class="sa-plans' in prof(), '方案與堂數只放在個人資料')
@@ -727,16 +727,35 @@ check(q1('SELECT live_url FROM courses WHERE id=?', (c_read2,))['live_url'] == '
 check('998 877 6655' not in body(stu.get(f'/classes/{st_id}')), '還沒選這門課看不到會議號碼')
 stu.post(f'/classes/{st_id}/pick', data=dict(base, **{f'c_{c_read2}': '台北站前校'}))
 check('998 877 6655' not in zones(), '選實體上課看不到線上會議號碼')
-_on, _ol = (body(stu.get(f'/classes/{st_id}/{z}')) for z in ('onsite', 'online'))
+_on = body(stu.get(f'/dashboard/{st_id}'))
 _unit = lambda h: h[h.index('id="units"'):]  # noqa: E731
-check('測試閱讀二' in _unit(_on) and '測試會話' not in _unit(_on) and '測試會話' in _unit(_ol) and '測試閱讀二' not in _unit(_ol), '實課只列到校區上的課，線上課只列線上上的課')
-check('id="campus"' in _on and 'id="campus"' not in _ol, '校區課表只放在實課')
-check('測試閱讀二' in _unit(body(stu.get(f'/classes/{st_id}'))), '舊網址 /classes/<id>：有選實課就開到實課')
+_wv = lambda h, name: re.search(r'<a class="wv [^>]*>(?:(?!</a>).)*' + name + r'.*?</a>', h, re.S).group(0)  # noqa: E731
+_wk2 = '?week=' + (T + timedelta(days=7)).isoformat()      # 下週：選課當天以前的日子不受影響，兩種課都會列
+_on2 = body(stu.get(f'/classes/{st_id}/onsite{_wk2}'))
+check('測試閱讀二' in _unit(_on) and '測試會話' in _unit(_on), '主頁同時列出實體課與線上課')
+check('>線上</span>' in _wv(_on2, '測試會話') and '>線上</span>' not in _wv(_on2, '測試閱讀二'), '週日曆裡線上課標「線上」，實體課不標')
+check('id="campus"' in _on and 'data-t="線上教室"' in _on, '校區課表、線上教室都在主頁')
+for _q in ('', _wk2):
+    _r = stu.get(f'/classes/{st_id}/online{_q}')
+    check(_r.status_code == 302 and _r.headers['Location'].endswith(f'/classes/{st_id}/onsite{_q}'), f'以前的線上課網址轉到主頁（{_q or "本週"}）')
+check('測試閱讀二' in _unit(body(stu.get(f'/classes/{st_id}'))), '舊網址 /classes/<id> 照樣能用')
+with classes.Tx() as c:      # 只有實體課、只有線上課的學生
+    _hid = lambda cond: c.execute(f"UPDATE enrollments SET learner_id=-learner_id WHERE learner_id=? AND mode{cond}'線上'", (lid,))  # noqa: E731
+    _hid('=')
+_h1 = body(stu.get(f'/dashboard/{st_id}'))
+with classes.Tx() as c:
+    c.execute('UPDATE enrollments SET learner_id=-learner_id WHERE learner_id=?', (-lid,))
+    c.execute("UPDATE enrollments SET learner_id=-learner_id WHERE learner_id=? AND mode<>'線上'", (lid,))
+_h2 = body(stu.get(f'/dashboard/{st_id}'))
+with classes.Tx() as c:
+    c.execute('UPDATE enrollments SET learner_id=-learner_id WHERE learner_id=?', (-lid,))
+check('測試閱讀二' in _unit(_h1) and '測試會話' not in _unit(_h1) and 'data-t="線上教室"' not in _h1 and 'class="ol"' not in _h1, '只有實體課：不出現線上教室與「線上」標示')
+check('測試會話' in _unit(_h2) and '測試閱讀二' not in _unit(_h2) and 'data-t="線上教室"' in _h2 and '/pick?zone=online' in _h2 and '/month?way=online' in _h2, '只有線上課：只列線上課，選課、月課表先列線上課')
 _z = stu.post(f'/classes/{st_id}/pick', data=dict(base, zone='onsite', **{f'c_{c_read2}': '台北站前校'}))
 check(_z.headers['Location'].endswith(f'/classes/{st_id}/onsite') and q1('SELECT COUNT(*) n FROM enrollments WHERE learner_id=? AND removed_at IS NULL', (lid,))['n'] == 5,
-      '從實課選課儲存後回到實課，線上課的選課都還在')
+      '選課儲存後回到主頁，線上課的選課都還在')
 _z = stu.post(f'/classes/{st_id}/pick?zone=online', data=dict(base, zone='onsite', **{f'c_{c_read2}': '台北站前校'}))
-check(_z.headers['Location'].endswith('/onsite'), '選課頁切換過實課／線上課：以切換後的那一區為準')
+check(_z.headers['Location'].endswith('/onsite'), '從哪一種課進選課頁，儲存後都回到主頁')
 _n0 = classes.q1('SELECT COUNT(*) n FROM enrollments WHERE removed_at IS NULL')['n']
 _z = stu.post(f'/classes/{st_id}/pick', data=dict(base, pop='1', zone='onsite', **{f'c_{c_read2}': '台北站前校'}))
 check(_z.status_code == 200 and 'parent.popDone' in body(_z) and f'/classes/{st_id}/onsite' in body(_z)
@@ -763,7 +782,7 @@ _h = body(_mon())
 _c2 = q1('SELECT name, subject_id FROM courses WHERE id=?', (c_read2,))
 _row = lambda name: f'<td class="nm">{name}'
 check('value="台北站前校" selected' in _h and _row(_c2['name']) in _h and '已選</span>' in _h, '預設所屬校區，已選的課標「已選」')
-check(all(f'value="{b["name"]}"' in _h for b in classes.branches()) and 'value="線上"' not in _h and 'name="branch" value="線上"' in body(_mon(branch='線上')), '實課的月課表可以選每個校區，線上課的月課表只有線上課')
+check(all(f'value="{b["name"]}"' in _h for b in classes.branches()) and 'value="線上"' not in _h and 'name="branch" value="線上"' in body(_mon(branch='線上')), '月課表可以選每個校區，以前線上課的月課表網址照樣只列線上課')
 # 線上課一起列（2026-12-31 使用者要求「學生端月課表也要看到線上課」）
 with classes.Tx() as c:
     _oc = c.execute("INSERT INTO courses (name, subject_id, weekday, start, end, modes, active) SELECT '測試純線上班', subject_id, weekday, start, end, ?, 1 FROM courses WHERE id=?", (json.dumps(['線上']), c_read2)).lastrowid
@@ -779,7 +798,7 @@ check(_p.count('<td class="nm">') == len(set(_ids) | set(_both)) and _row('測�
 check(_row('測試純線上班') not in body(stu.get(f'/classes/{st_id}/month/print?way=onsite')), 'A4 版沿用上課方式')
 with classes.Tx() as c:
     c.execute('DELETE FROM courses WHERE id=?', (_oc,))
-check(f'href="/classes/{st_id}/month"' in body(stu.get(f'/classes/{st_id}/onsite')) and f'/classes/{st_id}/month?branch=' in body(stu.get(f'/classes/{st_id}/online')), '實課、線上課都有「月課表」入口')
+check(f'href="/classes/{st_id}/month"' in body(stu.get(f'/classes/{st_id}/onsite')), '主頁有「月課表」入口')
 _sec = classes.month_sheet('台北站前校', (T.year, T.month))
 _other = next(r['co']['name'] for x in _sec for r in x['rows'] if r['co']['subject_id'] != _c2['subject_id'])
 _h = body(_mon(s=_c2['subject_id']))
@@ -849,7 +868,7 @@ with classes.Tx() as c:
     c.execute('UPDATE courses SET active=0 WHERE id=?', (c_mix,))
 with classes.Tx() as c:
     c.execute('INSERT INTO suspensions (course_id, day, reason, at) VALUES (?,?,?,?)', (c_conv, (T + timedelta(days=7)).isoformat(), '老師請假', classes.now_str()))
-for path in (f'/classes/{st_id}/online', f'/dashboard/{st_id}'):
+for path in (f'/classes/{st_id}/onsite', f'/dashboard/{st_id}'):
     hb = body(stu.get(path))
     check('停課公告' in hb and '老師請假' in hb and 'sa-next' in hb.split('停課公告')[0], f'停課公告接在下一堂課下面（{path}）')
 check(all('停課公告' not in body(stu.get(p)) for p in (f'/classes/{st_id}/pick', f'/classes/{st_id}/profile', f'/classes/{st_id}/cloud', f'/dashboard/{st_id}/ai')), '其他頁不再重複顯示停課公告')
@@ -892,7 +911,7 @@ check(not q1('SELECT 1 FROM attendance WHERE course_id=? AND day=? AND cancelled
 with classes.Tx() as c:      # 改規則以前就預先改好的紀錄
     classes.check_in(c, lid, classes.course(c_conv), nxt, classes.MAKEUP_MODE)
 b = q1('SELECT * FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_conv, nxt.isoformat()))
-check(b and left('Conversation') == 0 and '取消，改回到課' in body(stu.get(f'/classes/{st_id}/onsite')) + body(stu.get(f'/classes/{st_id}/online')), '以前預先改好的照舊生效，看得到取消')
+check(b and left('Conversation') == 0 and '取消，改回到課' in body(stu.get(f'/classes/{st_id}/onsite')), '以前預先改好的照舊生效，看得到取消')
 stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, action='undo', att=b['id']))
 check(q1('SELECT cancelled_at FROM attendance WHERE id=?', (b['id'],))['cancelled_at'] and left('Conversation') == 1, '上課前取消雲端補課，堂數補回')
 # 停課的那天不能改

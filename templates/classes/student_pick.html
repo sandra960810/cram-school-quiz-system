@@ -15,13 +15,13 @@
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
     {% include '_app_nav.html' %}
-    {{ sa.appbar('選課', back=url_for('cls.my_online' if zone == 'online' else 'cls.my_onsite', student_id=student.id), sub=student.display_name ~ ('・' ~ l.branch if l.branch else '')) }}
+    {{ sa.appbar('選課', back=url_for('cls.my_onsite', student_id=student.id), sub=student.display_name ~ ('・' ~ l.branch if l.branch else '')) }}
 
     {# 週日曆，一個畫面看到整週（2026-12-31 使用者要求「一個畫面就可以點看全部」）：不管電腦或手機都是一個星期一欄，
        格子依課程數自動縮小到放得下；點格子就選、再點取消，下方列出剛點的那門課的完整內容與上課方式 #}
     {% set campuses = places|reject('equalto', '線上')|list %}
     {% if first %}<div class="sp-first">{{ icon('calendar') }}<span><b>第一次選課</b>：儲存後每週自動排進課表，之後可隨時加選或退選。</span></div>{% endif %}
-    {# 實課／線上課切換（2026-12-29 使用者要求學生端分成實課、線上課…四區）：只換列出來的課，兩區在同一張表單一起儲存，切換不會弄丟已選的課 #}
+    {# 實體課／線上課切換：只換列出來的課，兩區在同一張表單一起儲存，切換不會弄丟已選的課 #}
     <div class="sp-bar">
         <div class="sa-segmini sp-zone" id="zone" role="group" aria-label="實體課或線上課">
             <button type="button" data-z="onsite">{{ icon('building') }}實體課</button><button type="button" data-z="online">{{ icon('wifi') }}線上課</button>

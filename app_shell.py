@@ -4,7 +4,7 @@
 電腦版只加上方分頁列（.as-dtabs，學生端每一頁都有）；手機（寬度 760px 以下）由 static/app_shell.css／app_shell.js 換成 APP 的操作方式：
 - 畫面不能縮放、不會左右晃、拉到底不回彈，點輸入框 iPhone 不會自動放大
 - 學生端：上方固定 APP 標題列（返回、頁名），下方固定分頁列（學習／單字庫／背單字神器／模考，
-  排課選課看得到時改成主頁（實課）／線上課／錄影課／AI學習系統加個人資料，見 zone_tabs）
+  排課選課看得到時改成主頁／錄影課／AI學習系統加個人資料，見 zone_tabs）
 - 滑卡、單字卡只加分頁列；作答中的測驗頁不加標題列與分頁列，只套不縮放、不回彈
 - 後台本來就有手機上方選單列（admin/base.html 的 .mbar），只套不縮放、不回彈、寬表格在自己的框裡左右滑
 
@@ -31,7 +31,7 @@ FOCUS_ENDPOINTS = {
 # 滑卡與單字卡：手機固定一個畫面、頁面自己有返回鍵，所以只加分頁列、不加標題列（2026-12-30 使用者要求「每個介面都有下方功能列」）
 CARD_ENDPOINTS = {'learn_study', 'learn_favorites_study', 'word_roots.family_study', 'learn_word'}
 # 分頁列上的「第一層」頁面：不顯示返回鍵
-ROOT_ENDPOINTS = {'dashboard', 'ai_home', 'cls.my_classes', 'cls.my_onsite', 'cls.my_online', 'cls.my_profile', 'cls.cloud_home'}
+ROOT_ENDPOINTS = {'dashboard', 'ai_home', 'cls.my_classes', 'cls.my_onsite', 'cls.my_profile', 'cls.cloud_home'}
 # 各考試的模考入口
 MOCK_ENTRY = {'ielts': ('exam', 'exam_home', '模考'), 'toeic': ('mock', 'toeic_mock.home', '模考'),
               'toefl': ('mock', 'toefl_mock.home', '模考'), 'jlpt': ('mock', 'jlpt_mock.home', '模考'),
@@ -86,7 +86,7 @@ def _cls_visible():
 
 
 def _class_home(sid):
-    """主頁是不是實課（同一個請求只查一次）。"""
+    """主頁是不是「我的課程」（同一個請求只查一次）。"""
     if 'cls_home' not in g:
         import classes
         g.cls_home = classes.home_is_class(_['db'].session.get(_['Student'], sid))
@@ -94,28 +94,24 @@ def _class_home(sid):
 
 
 def zone_tabs(sid):
-    """學生端的四大區＋個人資料，回 (分頁, 目前所在)。2026-12-29 使用者要求「學員操作介面分為實課／線上課／錄影課／AI學習系統」。
-    選課、月課表、課堂資訊放在實課與線上課裡面，屬於哪一區由頁面記在 g.cls_zone。電腦（_app_nav.html、.as-dtabs）與手機（.as-tabs）共用。"""
+    """學生端的分頁：主頁、錄影課、AI學習系統、個人資料，回 (分頁, 目前所在)。主頁同時列實體課與線上課，
+    沒有另外的「線上課」分頁（2026-12-31 使用者要求「主頁要跟線上課合併」）；選課、月課表、課堂資訊都屬於主頁。電腦（_app_nav.html、.as-dtabs）與手機（.as-tabs）共用。"""
     ep = request.endpoint or ''
-    # 第一個是主頁，內容就是實課（2026-12-30 使用者要求「主頁是實課」「下面也要主頁按鈕」），不另外放「實課」避免重複
-    tabs = [('onsite', url_for('dashboard', student_id=sid), 'home', '主頁'),
-            ('online', url_for('cls.my_online', student_id=sid), 'wifi', '線上課'),
+    tabs = [('home', url_for('dashboard', student_id=sid), 'home', '主頁'),
             ('video', url_for('cls.cloud_home', student_id=sid), 'monitor', '錄影課'),
             ('learn', url_for('ai_home', student_id=sid), 'book-open', 'AI學習系統'),
             ('profile', url_for('cls.my_profile', student_id=sid), 'user', '個人資料')]
     if ep.startswith('cls.cloud'):
         cur = 'video'
-    elif ep in ('cls.my_classes', 'cls.my_onsite', 'cls.my_online', 'cls.my_course', 'cls.pick_courses', 'cls.my_month'):
-        cur = g.get('cls_zone') or 'onsite'
+    elif ep in ('dashboard', 'cls.my_classes', 'cls.my_onsite', 'cls.my_course', 'cls.pick_courses', 'cls.my_month'):
+        cur = 'home'
     elif ep.startswith('cls.'):
         cur = 'profile'
-    elif ep == 'dashboard':
-        cur = 'onsite'
     else:
         cur = 'learn'
     if not _class_home(sid):      # 沒有學員資料：主頁就是選科目頁，不重複放 AI學習系統
         tabs = [t for t in tabs if t[0] != 'learn']
-        cur = 'onsite' if cur == 'learn' else cur
+        cur = 'home' if cur == 'learn' else cur
     return tabs, cur
 
 

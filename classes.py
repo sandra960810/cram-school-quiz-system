@@ -8174,19 +8174,8 @@ def next_class(lid, mine, days=21):
 ZONES = {'onsite': '實體課', 'online': '線上課'}
 
 
-def zone_of(mode):
-    """上課方式屬於學生端哪一區：線上＝線上課，其他（各校區）＝實課。"""
-    return 'online' if mode == ONLINE else 'onsite'
-
-
-def course_zones(lid):
-    """學員選過的課各屬於哪一區 {課程id: onsite／online}：以目前選的上課方式為準，已退選的看最後一次。沒選過的不在裡面（當成實課）。"""
-    return {e['course_id']: zone_of(e['mode']) for e in
-            q('SELECT course_id, mode FROM enrollments WHERE learner_id=? ORDER BY removed_at IS NULL, id', (lid,))}
-
-
 def home_is_class(student):
-    """這個學生的主頁是不是實課：看得到排課選課，而且有方案或選過課（只用 AI學習系統的學生主頁是選科目頁）。"""
+    """這個學生的主頁是不是「我的課程」（實體課與線上課）：看得到排課選課，而且有方案或選過課（只用 AI學習系統的學生主頁是選科目頁）。"""
     l = learner_of_student(student) if can_see() else None
     if not l:
         return False
@@ -8197,9 +8186,9 @@ def home_is_class(student):
     return not any(isinstance(v, dict) and v.get('on') for v in (_exams.access_of(student) or {}).values())
 
 
-def zone_url(student_id, zone, **kw):
-    """學生端「實課」或「線上課」頁的網址。"""
-    return url_for('cls.my_online' if zone == 'online' else 'cls.my_onsite', student_id=student_id, **kw)
+def class_url(student_id, **kw):
+    """學生端課程頁（和主頁同一個畫面）的網址。"""
+    return url_for('cls.my_onsite', student_id=student_id, **kw)
 
 
 def student_view_model(student):
@@ -8338,7 +8327,7 @@ def stop_courses(rows):
 
 
 def stop_notices(student, l=None):
-    """學生端的停課公告（主頁與線上課頁「下一堂課」下面；2026-12-16 使用者要求「停課公告要放在學生端明顯的地方」）：
+    """學生端的停課公告（主頁「下一堂課」下面；2026-12-16 使用者要求「停課公告要放在學生端明顯的地方」）：
     接下來 STOP_NOTICE_DAYS 天內的全校停課（每位學生都看得到），以及自己選的課的單一課程停課。"""
     try:
         l = l or learner_of_student(student)
@@ -8378,32 +8367,22 @@ INFO_PAGES = {'plans': '方案', 'weekly': '每週課程', 'hist': '扣課紀錄
 @bp.route('/classes/<int:student_id>')
 @bp.route('/classes/<int:student_id>/profile', endpoint='my_profile', defaults={'page': 'profile'})
 @bp.route('/classes/<int:student_id>/profile/<pane>', endpoint='my_info', defaults={'page': 'profile'})
-@bp.route('/classes/<int:student_id>/onsite', endpoint='my_onsite', defaults={'zone': 'onsite'})
-@bp.route('/classes/<int:student_id>/online', endpoint='my_online', defaults={'zone': 'online'})
-def my_classes(student_id, page='courses', zone=None, pane=''):
-    """學生端「實課」「線上課」（課表資訊、講義、雲端補課）與「個人資料」（方案、剩餘堂數、扣課紀錄、請假）。
-    2026-12-29 使用者要求「學員操作介面分為實課／線上課／錄影課／AI學習系統」：原本的「課程」頁依上課方式拆成兩區。
-    舊網址 /classes/<id>（LINE 通知、以前存的連結）照樣能用：只選線上課的學生開到線上課，其他開到實課。"""
+@bp.route('/classes/<int:student_id>/onsite', endpoint='my_onsite')
+def my_classes(student_id, page='courses', pane=''):
+    """學生端主頁（課表資訊、線上教室、講義、雲端補課）與「個人資料」（方案、剩餘堂數、扣課紀錄、請假）。
+    2026-12-31 使用者要求「主頁要跟線上課合併 有甚麼課顯示甚麼課」：實體課與線上課列在同一頁，不再分成兩區。
+    /classes/<id>、/classes/<id>/onsite 和主頁 /dashboard/<id> 是同一個畫面。"""
     student = _student_or_404(student_id)
     l, cards, mine = student_view_model(student)
     # 個人資料只放入口，內容各自一頁（2026-12-30 使用者要求「內容也不要展開 點進去後跳轉到資訊頁」）
     if pane and pane not in INFO_PAGES:
         abort(404)
-    asked = zone
-    if zone is None:
-        zone = 'online' if mine and all(co['mode'] == ONLINE for co in mine) else 'onsite'
-    g.cls_zone = zone
     # 第一次進來還沒選過課：直接帶到選課系統，選一次之後每週自動排進課表（2026-12-16 使用者要求）
     # 主頁不轉走，否則還沒選課的學生永遠回不到主頁
     if (page == 'courses' and request.endpoint != 'dashboard' and l and not mine and any(c['state'] in ('soon', 'on', 'makeup') for c in cards)
             and not q1('SELECT 1 FROM enrollments WHERE learner_id=?', (l['id'],))):
-        return redirect(url_for('cls.pick_courses', student_id=student_id, zone=asked))
-    zones = course_zones(l['id']) if l else {}
-    in_zone = lambda cid: zones.get(cid, 'onsite') == zone  # noqa: E731
-    other_n = 0
-    if page == 'courses':
-        other_n = sum(1 for co in mine if zone_of(co['mode']) != zone)
-        mine = [co for co in mine if zone_of(co['mode']) == zone]
+        return redirect(url_for('cls.pick_courses', student_id=student_id))
+    only_online = bool(mine) and all(co['mode'] == ONLINE for co in mine)      # 只選線上課的學生：選課、月課表先列線上課
     days = week_days(pdate(request.args.get('week')) or today())
     for co in mine:
         co['day'] = days[co['weekday']]
@@ -8427,8 +8406,6 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
     if l and page == 'courses':
         mark_past(l['id'], owed)
         owed += old_stop_rows(l['id'], cards)
-    # 查不到課、或舊系統已結束的課分不出實體或線上，兩區都列
-    owed = [r for r in owed if r['course']['id'] is None or in_zone(r['course']['id'])]
     import agreements
     if pane and (not l or (pane == 'leave' and not leave_max)):
         return redirect(url_for('cls.my_profile', student_id=student_id))      # 沒有開放的項目回到個人資料
@@ -8438,11 +8415,11 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
                                          (l['id'], ABSENT_MODE))['n'] if l and page == 'profile' else 0,
                            hist=hist, can_leave=bool(leave_max), leave_min=leave_min, leave_max=leave_max, leave_plans=leave_plans,
                            leave_stop=leave_short(max(x['leave_left'] for x in leave_plans), leave_min, leave_max) if leave_plans else '', leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
-                           missed=[x for x in missed if in_zone(x['id'])],
-                           makeups=[a for a in makeups_of(l['id']) if in_zone(a['course_id'])] if l else [], makeup_mode=MAKEUP_MODE,
+                           missed=missed,
+                           makeups=makeups_of(l['id']) if l else [], makeup_mode=MAKEUP_MODE,
                            owed=owed, stop_cos=stop_courses(owed), stop_new=any(r['day'][:7] >= STOP_RATE_FROM for r in owed), stop_old=any(r['day'][:7] < STOP_RATE_FROM for r in owed), stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS,
-                           stop_timed=any(x['by_time'] for x in cards if x['real_state'] != 'off'), stop_pool=any(x['has_pool'] and not x['by_time'] for x in cards if x['real_state'] != 'off'), pane=pane, info_pages=INFO_PAGES, zone=zone, zone_name=ZONES[zone], other_n=other_n,
-                           zone_url=lambda **kw: zone_url(student_id, zone, **kw), online=ONLINE,
+                           stop_timed=any(x['by_time'] for x in cards if x['real_state'] != 'off'), stop_pool=any(x['has_pool'] and not x['by_time'] for x in cards if x['real_state'] != 'off'), pane=pane, info_pages=INFO_PAGES, only_online=only_online,
+                           class_url=lambda **kw: class_url(student_id, **kw),
                            makeup_back=MAKEUP_BACK, page=page,
                            branch=branch, campus_days=campus_timetable(branch), mine_ids={co['id'] for co in mine},
                            allowed_names=[s['name'] for s in subjects(True) if s['id'] in ok_subs])
@@ -8460,7 +8437,6 @@ def _student_month(student_id):
     branch = request.args.get('branch') or student_branch(l, student) or names[0]
     if branch not in names:
         abort(404)
-    g.cls_zone = zone_of(branch)
     ym = _ym_arg()
     page, way = _month_page(branch, ym), ''
     if branch != ONLINE:
@@ -8548,7 +8524,6 @@ def my_course(student_id, course_id):
     co = next((c for c in mine if c['id'] == course_id), None)
     if not l or not co:
         abort(404)
-    g.cls_zone = zone_of(co['mode'])
     day = pdate(request.args.get('day'))
     if not day or day.weekday() != co['weekday']:
         t = today()
@@ -8561,7 +8536,7 @@ def my_course(student_id, course_id):
             nxt.append(dict(day=d, suspended=bool(day_stop(course_id, d))))
         d += timedelta(days=1)
     past = q('SELECT day, mode FROM attendance WHERE learner_id=? AND course_id=? AND cancelled_at IS NULL ORDER BY day DESC LIMIT 8', (l['id'], course_id))
-    return render_template('classes/student_course.html', student=student, l=l, cards=cards, co=dict(co, free=charge_free(l['id'], co['subject_id'], today(), co['deduct'])), day=day, today=today(), zone_url=lambda **kw: zone_url(student_id, g.cls_zone, **kw), zone_name=ZONES[g.cls_zone],
+    return render_template('classes/student_course.html', student=student, l=l, cards=cards, co=dict(co, free=charge_free(l['id'], co['subject_id'], today(), co['deduct'])), day=day, today=today(), class_url=lambda **kw: class_url(student_id, **kw),
                            runs=runs_on(co, day), att=att, sus=sus, nxt=nxt, past=past, units=course_units(course_id),
                            campus=None if co['mode'] == ONLINE else campus_info(co['mode']), makeup_mode=MAKEUP_MODE, weekdays=WEEKDAYS)
 
@@ -8580,6 +8555,13 @@ def unit_file(student_id, uid):
         with Tx() as c:
             log(c, l['id'], '講義下載', f"下載「{u['title']}」{u['file_name']}", by='學生')
     return _send_unit(u)
+
+
+@bp.route('/classes/<int:student_id>/online')
+def my_online(student_id):
+    """以前的「線上課」頁（2026-12-31 併進主頁）：舊書籤與通知連結轉到主頁；#online、#makeup 由瀏覽器自動帶過去。"""
+    _student_or_404(student_id)
+    return redirect(class_url(student_id, **{k: v for k, v in request.args.items() if k == 'week'}))
 
 
 def pickable_modes(co, homes, cur=''):
@@ -8601,13 +8583,12 @@ def pop_redirect(url):
 def pick_courses(student_id):
     student = _student_or_404(student_id)
     l = learner_of_student(student)
-    # 從「實課」或「線上課」哪一區進來的（只影響先列哪一種課；兩區的選課在同一張表單一起儲存，切換不會退選另一區的課）
+    # 先列實體課還是線上課（兩區的選課在同一張表單一起儲存，切換不會退選另一區的課）
     zone = request.form.get('zone') or request.args.get('zone')      # 表單送到帶 ?zone= 的網址，切換過的以表單為準
     if zone not in ZONES:
         zone = None
-    g.cls_zone = zone or 'onsite'
     if not l:
-        return redirect(zone_url(student_id, g.cls_zone))
+        return redirect(class_url(student_id))
     allowed = subject_ids_of_learner(l['id'])
     mine = {e['id']: e for e in enrolled(l['id'])}
     homes = pick_branches(l, student)
@@ -8643,9 +8624,9 @@ def pick_courses(student_id):
         on_line = any(m == '線上' for m in wanted.values())
         first = not mine and bool(added)
         flash(('已完成選課，選的課程每週自動排進課表；之後要加選或退選，隨時回到「選課系統」修改' if first else
-               '已儲存選課，課表已同步更新' if added or removed else '選課沒有變動') + ('。線上課的上課連結與會議號碼列在「線上課」的「線上教室」' if on_line else ''), 'ok')
+               '已儲存選課，課表已同步更新' if added or removed else '選課沒有變動') + ('。線上課的上課連結與會議號碼列在主頁的「線上教室」' if on_line else ''), 'ok')
         back = zone or ('online' if on_line else 'onsite')
-        return pop_redirect(zone_url(student_id, back) + ('#online' if on_line and back == 'online' else ''))
+        return pop_redirect(class_url(student_id) + ('#online' if on_line and back == 'online' else ''))
     cos = []
     for co in all_courses():
         if co['state'] not in ('on', 'soon') or co['subject_id'] not in allowed:
@@ -8656,8 +8637,8 @@ def pick_courses(student_id):
         co['places'] = [m for m in co['modes'] if m != ONLINE]
         co['size'] = class_size(co['id'])
         cos.append(co)
-    if not zone and cos and not any(co['places'] for co in cos):      # 沒指定哪一區、又只有線上課可以選：先列線上課
-        g.cls_zone = 'online'
+    if not zone:      # 沒指定時，只有線上課可以選就先列線上課
+        zone = 'online' if cos and not any(co['places'] for co in cos) else 'onsite'
     hints = {}      # 日韓文：同級堂數用完、會扣較高級數時，在扣堂旁邊寫出扣哪一級
     for co in cos:
         k = (co['subject_id'], co['deduct'])
@@ -8672,7 +8653,7 @@ def pick_courses(student_id):
     cats = [g for g in SUBJECT_GROUP_ORDER if g in subj_grp.values()] + sorted({g for g in subj_grp.values() if g not in SUBJECT_GROUP_ORDER})
     return render_template('classes/student_pick.html', student=student, l=l, by_day=by_day, mine=mine,
                            subjects=sorted(subj_grp), subj_grp=subj_grp, cats=cats, cards=student_cards(l['id']), today_wd=today().weekday(),
-                           places=sorted({p for co in cos for p in co['modes']}), first=not mine, homes=homes, zone=g.cls_zone)
+                           places=sorted({p for co in cos for p in co['modes']}), first=not mine, homes=homes, zone=zone)
 
 
 @bp.route('/classes/<int:student_id>/leave', methods=['POST'])
@@ -8715,7 +8696,7 @@ def makeup(student_id):
                 c.execute('UPDATE attendance SET by=? WHERE id=?', (by, a['id']))
                 cancel_check_in(c, a['id'])
                 flash('已取消雲端補課，堂數已補回，請照常到課', 'ok')
-        return redirect(zone_url(student_id, course_zones(l['id']).get(a['course_id'] if a else 0, 'onsite')) + '#makeup')
+        return redirect(class_url(student_id) + '#makeup')
     co = course(request.form.get('course', type=int) or 0)
     d = pdate(request.form.get('day'))
     missed = makeup_options(l['id'])
@@ -8733,7 +8714,7 @@ def makeup(student_id):
             flash(f"已改成雲端補課：{d.month}/{d.day}「{co['name']}」" + ('，扣 %d 堂' % a['deducted'] if a['deducted'] and not a['free'] else ''), 'ok')
         else:
             flash(f'無法改成雲端補課：{why}，請洽櫃台', 'warn')
-    return redirect(zone_url(student_id, course_zones(l['id']).get(co['id'] if co else 0, 'onsite')) + '#makeup')
+    return redirect(class_url(student_id) + '#makeup')
 
 
 # ---------------------------------------------------------------------------
