@@ -41,7 +41,8 @@
         <a class="cx-round" href="{{ url_for('cls.my_month', student_id=student.id, branch=branch, s=s or none, way=way or none, month=prev) }}" aria-label="上個月">‹</a>
         <h2>{{ ym[0] }} 年 {{ ym[1] }} 月</h2>
         <a class="cx-round" href="{{ url_for('cls.my_month', student_id=student.id, branch=branch, s=s or none, way=way or none, month=nxt) }}" aria-label="下個月">›</a>
-        <a class="cx-btn sm sm-a4" href="{{ url_for('cls.my_month_print', student_id=student.id, branch=branch, s=s or none, way=way or none, month=month_key) }}">{{ icon('printer') }} A4 版・列印</a>
+        <button type="button" class="cx-btn sm sm-zoom" id="sm-zoom" aria-pressed="false" hidden>放大</button>
+        <a class="cx-btn sm sm-a4" href="{{ url_for('cls.my_month_print', student_id=student.id, branch=branch, s=s or none, way=way or none, month=month_key) }}">{{ icon('printer') }} <span><i>A4 版・</i>列印</span></a>
     </div>
     {% if sheet %}{% set maxn = sheet|map(attribute='dates')|map('length')|max %}
     <div class="sm-paper cp{{ campus_tone(branch) }}">
@@ -79,6 +80,27 @@
     {% if campus %}<p class="sm-campus">驅勢英日韓 {{ campus.label or campus.name }}{% if campus.phone %}・電話 {{ campus.phone }}{% endif %}{% if campus.address %}・{{ campus.address }}{% endif %}</p>{% endif %}
 </div>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
-<script>document.getElementById('smf').addEventListener('change', function () { this.submit(); });</script>
+<script>document.getElementById('smf').addEventListener('change', function () { this.submit(); });
+// 寬度不夠時整張表格等比例縮小（.fit）；點表格或按「放大」看原本大小（.big），點哪裡就停在哪裡
+(function () {
+    var paper = document.querySelector('.sm-paper'), tb = paper && paper.querySelector('table.sm'), btn = document.getElementById('sm-zoom'), big = false;
+    if (!tb) return;
+    function fit() {
+        var cs = getComputedStyle(paper), w = paper.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), small = w > 0 && w < 900;
+        paper.classList.toggle('fit', small && !big); paper.classList.toggle('big', small && big);
+        tb.style.width = small ? '900px' : '';
+        tb.style.zoom = small && !big ? w / 900 : '';
+        btn.hidden = !small; btn.textContent = big ? '縮小' : '放大'; btn.setAttribute('aria-pressed', big);
+    }
+    function toggle(el, x) {
+        var row = el || tb.querySelector('tr'), top = row.getBoundingClientRect().top, box = paper.getBoundingClientRect(), at = (x - box.left) / box.width;
+        big = !big; fit();
+        if (big) paper.scrollLeft = at * tb.offsetWidth - paper.clientWidth / 2;
+        if (el) window.scrollBy({ top: row.getBoundingClientRect().top - top, behavior: 'instant' });
+    }
+    btn.addEventListener('click', function () { toggle(null, 0); });
+    tb.addEventListener('click', function (e) { if (!btn.hidden) toggle(e.target.closest('tr'), e.clientX); });
+    window.addEventListener('resize', fit); fit();
+})();</script>
 </body>
 </html>
