@@ -651,6 +651,7 @@ with stu.session_transaction() as s:
     s['student_pw'] = tag
 r = stu.get(f'/classes/{st_id}')
 check(r.status_code == 200 and 'class="wk-cal"' in body(r) and 'class="fl"' not in body(r).split('class="wk-cal"')[1].split('</ol>')[0] and 'data-pane="makeup"' in body(r) and '測試會話' in body(r), '學生「課程」頁看到週日曆（日期上沒有火焰）')
+check(all('class="wv ' in x for x in body(r).split('class="wk-cal"')[1].split('</ol>')[0].split('<li ')[1:]), '週日曆只列有課的日期')
 INFO = ('plans', 'weekly', 'hist', 'leave', 'agreements', 'me')
 
 
