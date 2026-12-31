@@ -1595,6 +1595,7 @@ check(left('Conversation') == 1 and 'data-yt="abcdefghijk"' in body(r) and 'data
 _b = body(r)
 check('cp-shield' in _b and 'cp-wm' in _b and 'cloud_player.js' in _b and 'youtube.com/watch' not in _b and '<iframe' not in _b,
       '播放器加遮罩與浮水印：頁面不放 YouTube 網址與 YouTube 自己的播放器（防止學生點標誌複製連結）')
+check('data-d="-10"' in _b and 'data-d="10"' in _b, '錄影課播放器有倒退、快進 10 秒按鈕')
 stu.post(f"/classes/{st_id}/cloud/{v1['id']}", data=dict(csrf=tok))
 stu.get(f"/classes/{st_id}/cloud/{v1['id']}")
 check(left('Conversation') == 1 and q1('SELECT COUNT(*) n FROM cloud_views WHERE video_id=?', (v1['id'],))['n'] == 1, '同一回重看不再扣堂')
