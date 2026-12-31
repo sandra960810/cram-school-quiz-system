@@ -116,11 +116,13 @@
             {% set stop_n = owed|map(attribute='pending')|map('length')|sum + old_ext|map(attribute='pending')|sum %}
             {% set agr_open = ag['items']|selectattr('status', 'equalto', 'open')|list|length %}
             {% set agr_n = ag['items']|rejectattr('status', 'equalto', 'void')|list|length + ag.files|length %}
+            {% set old_service = logs|selectattr('old')|selectattr('kind', 'equalto', '服務紀錄')|list %}
             {% macro tile(id, ic, name, text, tone='') %}<button type="button" class="lr-tile {{ tone }}" data-open="{{ id }}" aria-haspopup="dialog">{{ icon(ic) }}<b>{{ name|replace('・', '・<wbr>'|safe) }}</b><span>{{ text }}</span></button>{% endmacro %}
             <div class="lr-tiles">
                 {{ tile('courses', 'calendar', '選課', '有課程不在方案內' if mine|rejectattr('subject_id', 'in', subs_ok)|list else mine|length ~ ' 門', 'bad' if mine|rejectattr('subject_id', 'in', subs_ok)|list) }}
                 {{ tile('hist', 'check-circle', '上課紀錄', ('最近 ' if hist|length >= 200 else '') ~ hist|length ~ ' 筆') }}
                 {{ tile('agreements', 'file', '協議書・權益書', '待簽署' if agr_open else agr_n ~ ' 份' if agr_n else '尚無', 'warn' if agr_open and not ag.locked) }}
+                {{ tile('service', 'users', '學員服務紀錄', (service|length + old_service|length) ~ ' 筆' if service or old_service else '尚無') }}
                 {% if owed or old_ext or leaves or can_leave %}{{ tile('owed', 'clipboard', '停課・請假', '快到期，請判斷延期' if owed|selectattr('due')|list else '待處理 ' ~ stop_n ~ ' 筆' if stop_n else '請假 ' ~ leaves|length ~ ' 筆' if leaves else '無待處理', 'bad' if owed|selectattr('due')|list else 'warn' if stop_n) }}{% endif %}
                 {% if lc.links or lc.url or lc.ready %}{{ tile('line', 'speech', 'LINE 通知', '已綁定 ' ~ lc.links|length ~ ' 個' if lc.links else '尚未綁定', '' if lc.links else 'todo') }}{% endif %}
                 {% if imports %}{{ tile('imports', 'download', '舊系統匯入', imports|length ~ ' 筆') }}{% endif %}
@@ -341,6 +343,18 @@
                         {% if not a.cancelled_at and not ro %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="cancel_att"><input type="hidden" name="att" value="{{ a.id }}"><input type="hidden" name="anchor" value="#hist">
                             <button class="cx-link" style="font-size:12px" onclick="return confirm('取消這筆報到並補回堂數？')">取消</button></form>{% endif %}</li>
                 {% endfor %}</ul>{% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
+            </dialog>
+            {# 學員服務紀錄（2026-12-31 使用者要求「P+紀錄到學員個人資訊 學員服務紀錄」「學生看不到」）：直接讀 P+ 紀錄，不另存一份；只有後台顯示 #}
+            <dialog class="cx-card lr-dlg" id="service" aria-label="學員服務紀錄"><button type="button" class="lr-x" data-close aria-label="關閉">×</button>
+                <h2>{{ icon('users') }} 學員服務紀錄 <span class="cx-muted">{{ service|length + old_service|length }} 筆</span></h2>
+                {% if service or old_service %}<ul class="cs-list">
+                    {% for p in service %}<li class="cs-item"><div class="m"><b>{{ p.courses }}</b> <span class="cx-chip">P+</span>
+                        <div class="meta">{{ [p.day|replace('-', '/'), p.at, '專員 ' ~ p.specialist]|select|join('・') }}</div>
+                        {% if p.note %}<div style="white-space:pre-line;overflow-wrap:anywhere;margin-top:4px">{{ p.note }}</div>{% endif %}</div></li>{% endfor %}
+                    {% for g in old_service %}<li class="cs-item"><div class="m"><div style="white-space:pre-line;overflow-wrap:anywhere">{{ g.text }}</div>
+                        <div class="meta">{{ [g.at[:10]|replace('-', '/'), g.old ~ '（舊系統）', g.by]|select|join('・') }}</div></div></li>{% endfor %}</ul>
+                {% else %}<p class="cx-muted">尚無服務紀錄。</p>{% endif %}
+                {% if service and service_edit and not ro %}<p style="margin:12px 0 0;text-align:right"><a class="cx-btn sm" href="{{ url_for('cls.pplus', q=l.student_no or l.name) }}">{{ icon('pencil') }} 修改 P+ 紀錄</a></p>{% endif %}
             </dialog>
             {% if imports %}
             <dialog class="cx-card lr-dlg" id="imports" aria-label="舊系統匯入紀錄"><button type="button" class="lr-x" data-close aria-label="關閉">×</button>
