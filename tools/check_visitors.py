@@ -158,6 +158,13 @@ for who_, c in (('工作人員', amy), ('唯讀人員', ro)):
     for u, other in ((P, '/admin/classes/pplus'), ('/admin/classes/pplus', P)):
         t = re.search(r'aria-label="紀錄種類">(.*?)</nav>', c.get(u).get_data(as_text=True), re.S)
         check(t and f'href="{other}"' in t[1] and re.findall(r'href="([^"]+)" class="on" aria-current="page"', t[1]) == [u], f'{who_}可用分頁切換：{u}')
+for u in (P, '/admin/classes/pplus'):
+    h = amy.get(u).get_data(as_text=True)
+    d = re.search(r'<dialog[^>]*id="vn-dlg".*?</dialog>', h, re.S)
+    links = re.findall(r'<a href="([^"]+)"( data-here)?', d[0]) if d else []
+    check(h.count('id="vn-open"') == 1 and [x[0] for x in links] == [P + '#new', '/admin/classes/pplus#new']
+          and [x[0] for x in links if x[1]] == [u + '#new'] and 'window.visitNew =' in h, f'「新增」先選訪客或 P+ 紀錄：{u}')
+    check('id="vn-' not in ro.get(u).get_data(as_text=True), f'唯讀人員沒有新增按鈕：{u}')
 send(amy, 'delete', id=r['id'])
 check('訪客乙' not in page(amy) and rows()[0]['deleted_at'], '刪除後清單不列，資料庫仍留著')
 check(send(amy, 'edit', id=r['id'])[0] == 404, '已刪除的不能再修改')

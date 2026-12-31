@@ -1,0 +1,28 @@
+{# 右上「新增」：先選要建立訪客還是 P+ 紀錄（2026-12-31 使用者要求）。目前這一頁的直接開表單，另一種換到那一頁自動開（網址 #new）。
+   頁面自己的程式要提供 window.visitNew()＝開新增表單 #}
+{% macro visit_new_button() %}<button type="button" class="cx-btn go" id="vn-open" aria-haspopup="dialog">{{ icon('sparkle') }} 新增</button>{% endmacro %}
+{% macro visit_new_dialog() %}
+<style>
+.vn-list { display: grid; gap: 12px; margin-top: 16px; }
+.vn-list a { display: block; padding: 14px 18px; border-radius: 14px; background: var(--tile-1); color: var(--ink); text-decoration: none; font-size: 17px; font-weight: 700; }
+.vn-list a + a { background: var(--tile-3); }
+.vn-list small { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; }
+.vn-list a:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+</style>
+<dialog class="agr-dlg" id="vn-dlg" aria-labelledby="vn-h"><h2 id="vn-h">要建立哪一種？</h2>
+    <div class="vn-list">{% for ep, t, d in [('cls.visitors', '訪客', '尚未報名的人'), ('cls.pplus', 'P+ 紀錄', '已經是學員的學生')] %}
+        <a href="{{ url_for(ep) }}#new" {% if request.endpoint == ep %}data-here{% endif %}>{{ t }}<small>{{ d }}</small></a>{% endfor %}</div>
+    <div class="agr-dlg-b"><button type="button" class="cx-btn" data-close>取消</button></div></dialog>
+<script>(function () {
+    var dlg = document.getElementById('vn-dlg');
+    function shut() { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
+    document.getElementById('vn-open').addEventListener('click', function () { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
+    dlg.querySelector('[data-close]').addEventListener('click', shut);
+    dlg.querySelector('[data-here]').addEventListener('click', function (e) { e.preventDefault(); shut(); window.visitNew(); });
+    document.addEventListener('DOMContentLoaded', function () {     // 從另一頁選過來的：直接開表單，網址還原，重新整理不會再跳出來
+        if (location.hash !== '#new') return;
+        history.replaceState(null, '', location.pathname + location.search);
+        window.visitNew();
+    });
+})();</script>
+{% endmacro %}

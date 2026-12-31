@@ -5957,11 +5957,12 @@ def learner_page(lid):
     owed = stop_records(lid)
     old_ext = old_ext_groups(lid, cards)
     logs, log_cats = learner_logs(lid)
+    import pplus
     for cd in cards:
         cd['del_info'] = delete_info(cd, cards, mine)
     return render_template('classes/learner.html', l=r, cards=cards, old_fee=with_pay(lid, cards), gone=cards_of(lid, deleted=True), card_left_text=card_left_text, mine=mine, pick=pick, subs_ok=subs_ok, owed=owed, old_ext=old_ext, ox_max=OLD_EXT_MAX, stop_due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS,
                            plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), subjects=subjects(True),
-                           hist=history(lid), logs=logs, log_cats=log_cats,
+                           hist=history(lid), logs=logs, log_cats=log_cats, service=pplus.of_learner(lid), service_edit=bool(pplus.learner(lid)),
                            imports=[dict(r, fields=json.loads(r['raw'] or '{}')) for r in q(
                                'SELECT ir.*, cd.plan_name AS card_name FROM import_records ir LEFT JOIN cards cd ON cd.id=ir.card_id '
                                'WHERE ir.learner_id=? ORDER BY ir.id DESC', (lid,))],
