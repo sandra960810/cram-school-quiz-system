@@ -113,7 +113,7 @@
             {# 右欄的功能是正方形方塊，顯示名稱與重點狀態，點了開視窗看內容與操作（2026-12-30 使用者要求「右邊那些功能都變成正方形方塊可以進去確認」）；
                選課、退選、延期等送出後，網址帶 #區塊 回來時自動開同一個視窗 #}
             {% set lc = line_card(l) %}{% set ag = agr_of_staff(l) %}
-            {% set stop_n = owed|map(attribute='pending')|map('length')|sum + old_ext|map(attribute='pending')|sum %}
+            {% set stop_n = owed|selectattr('due')|map(attribute='pending')|map('length')|sum + old_ext|map(attribute='pending')|sum %}
             {% set agr_open = ag['items']|selectattr('status', 'equalto', 'open')|list|length %}
             {% set agr_n = ag['items']|rejectattr('status', 'equalto', 'void')|list|length + ag.files|length %}
             {% set old_service = logs|selectattr('old')|selectattr('kind', 'equalto', '服務紀錄')|list %}
@@ -167,30 +167,32 @@
                         {% if g.card %}<b>{{ g.card.plan_name }}</b>
                         <span class="cx-muted">結束日 {{ g.card.end_date or '不限' }}{% if g.days_left is not none %}（{% if g.days_left >= 0 %}還有 {{ g.days_left }} 天{% else %}已過 {{ -g.days_left }} 天{% endif %}）{% endif %}</span>
                         {% else %}<b>找不到對應的方案</b>{% endif %}
-                        {% if g.due %}<span class="cx-chip bad">方案快到期・請判斷延期</span>{% elif g.pending %}<span class="cx-chip warn">待處理 {{ g.pending|length }} 堂</span>{% endif %}
+                        {% if g.due %}<span class="cx-chip bad">方案快到期・請判斷延期</span>{% elif g.pending %}<span class="cx-chip">{{ g.pending|length }} 堂停課・{{ '方案過期已久' if g.past else '到期前 %s 天再判斷'|format(stop_due_days) if g.card and g.card.end_date else '方案沒有結束日' if g.card else '請確認方案' }}</span>{% endif %}
                     </div>
-                    {% if g.suggest %}<p class="stop-sg">建議延長 <b>{{ g.suggest }} 天</b>：上課至 <b>{{ g.suggest_end }}</b>{% if g.by_time %}，延長期間可上 <b>{{ g.suggest_n }} 堂</b>{% elif g.suggest_until != g.suggest_end %}、可補課至 <b>{{ g.suggest_until }}</b>{% endif %}</p>
+                    {% if g.suggest %}<p class="stop-sg">建議延長 <b>{{ g.suggest }} 天</b>（{{ g.pending|length }} 堂停課在 {{ g.weeks }} 週內，每週延 {{ stop_week }} 天）：上課至 <b>{{ g.suggest_end }}</b>{% if g.by_time %}，延長期間可上 <b>{{ g.suggest_n }} 堂</b>{% elif g.suggest_until != g.suggest_end %}、可補課至 <b>{{ g.suggest_until }}</b>{% endif %}{% if g.past %}<br><span class="bad">此方案過期已久，照建議延長後仍是過去的日期，請自行選擇延長到哪一天。</span>{% endif %}</p>
                     {% elif g.suggest_n %}<p class="stop-sg">建議再補 <b>{{ g.suggest_n }} 堂</b>，同一週天數已延長、不重複延</p>
                     {% elif g.pending and g.card and not g.by_week %}<p class="stop-sg">此方案沒有結束日或不適用自動計算，請自行判斷是否延期。</p>{% endif %}
                     <form method="post" class="stop-f"{% if g.card and g.card.end_date %} data-end="{{ g.card.end_date }}"{% endif %}>{{ m.csrf() }}<input type="hidden" name="anchor" value="#owed">{% if g.card %}<input type="hidden" name="card" value="{{ g.card.id }}">{% endif %}
                     <ul class="cs-list">{% for r in g.rows %}<li class="cs-item">
                         {% if not ro and not r.future and r.status != 'done' %}<label class="stop-ck"><input type="checkbox" name="rec" value="{{ r.key }}" data-week="{{ r.week }}" data-n="{{ r.lessons }}" {{ 'checked' if r.status == 'owed' }}></label>{% endif %}
-                        <div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}・{% if r.prev %}{{ r.prev.label }}出席 {{ r.prev.n }}/{{ r.prev.of }} 次{% else %}{{ r.day[5:7]|int }}月出席 {{ r.month_n }} 次{% endif %}{% if r.note %}・{{ r.note }}{% endif %}{% if r.by and r.status in ('extended', 'waived') %}<span class="cx-muted">（{{ r.by }}）</span>{% endif %}</div></div>
+                        <div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}・{% if r.prev %}{{ r.prev.label }}出席 {{ r.prev.n }}/{{ r.prev.of }} 次{% else %}{{ r.day[5:7]|int }}月出席 {{ r.month_n }} 次{% endif %}{% if r.note %}・{{ r.note }}{% endif %}{% if r.by and r.status in ('extended', 'waived') %}<span class="cx-muted">（{{ r.by }} {{ r.at }} 處理）</span>{% endif %}</div></div>
                         <div class="a">{% if r.future %}<span class="cx-chip warn">即將停課</span>{% elif r.status == 'owed' %}<span class="cx-chip warn">待處理</span>{% elif r.status == 'extended' %}<span class="cx-chip ok">已延期</span>{% elif r.status == 'done' %}<span class="cx-chip ok">已補課</span>{% else %}<span class="cx-chip">不需延期</span>{% endif %}</div></li>{% endfor %}</ul>
                     {% if g.skipped %}<details class="cx-more"><summary>未列入 {{ g.skipped|length }} 筆（出席次數不足）</summary>
                         <ul class="cs-list">{% for r in g.skipped %}<li class="cs-item"><div class="m"><b>{{ r.day }}（週{{ r.course.wd }}）{{ r.course.name }}</b><div class="meta">{{ r.kind }}：{{ r.reason }}・{% if r.prev %}{{ r.prev.label }}{{ '目前' if r.prev.wait }}出席 {{ r.prev.n }}/{{ r.prev.of }} 次{% else %}{{ r.day[5:7]|int }}月{{ '目前' if r.future }}出席 {{ r.month_n }} 次{% endif %}</div></div>{% if r.future %}<div class="a"><span class="cx-chip">即將停課</span></div>{% endif %}</li>{% endfor %}</ul></details>{% endif %}
                     {% if not ro and g.rows|rejectattr('future')|rejectattr('status', 'equalto', 'done')|list %}
                     <div class="stop-act">
                         {% if g.card and g.card.end_date %}
-                        <label class="f">延期</label><input type="text" inputmode="numeric" name="days" placeholder="天數" value="{{ g.suggest or (0 if g.suggest_n else '') }}" style="width:80px">
-                        <span class="cx-muted">天<span class="stop-to">{% if g.suggest %}，延至 {{ g.suggest_end }}{% endif %}</span></span>{% endif %}
+                        <label class="f">延長到 <input type="date" class="stop-date" min="{{ g.card.end_date }}" value="{{ g.suggest_end }}"></label>
+                        <label class="cx-muted">＋<input type="text" inputmode="numeric" name="days" aria-label="延長天數" value="{{ g.suggest or (0 if g.suggest_n else '') }}" style="width:64px"> 天</label>{% endif %}
                         {% if g.by_time %}<label class="f">可上</label><input type="text" inputmode="numeric" name="lessons" value="{{ g.suggest_n or '' }}" placeholder="堂數" style="width:70px"><span class="cx-muted">堂</span>{% endif %}
-                        <input type="text" name="reason" placeholder="原因或備註（選填）" style="flex:1 1 160px">
-                        {% if g.card and g.card.end_date %}<button class="cx-btn sm go" name="action" value="stop_extend">{{ icon('calendar') }} 延長方案期限</button>{% endif %}
-                        <button class="cx-btn sm" name="action" value="stop_waive">不需延期</button>
-                        <button class="cx-btn sm" name="action" value="stop_reset">改回待處理</button>
+                        <input type="text" name="reason" placeholder="原因或備註（選填）" aria-label="原因或備註" style="flex:1 1 160px">
                     </div>
-                    <p class="cx-muted" style="font-size:12px;margin:6px 0 0">按「延長方案期限」後才會更新結束日與補課期限。</p>
+                    <div class="stop-act">
+                        {% if g.card and g.card.end_date %}<button class="cx-btn sm go" name="action" value="stop_extend" onclick="return stopAsk(this)">{{ '延長到 ' ~ g.suggest_end if g.suggest else '延長方案期限' }}</button>{% endif %}
+                        <button class="cx-btn sm" name="action" value="stop_waive">不延長</button>
+                        {% if g.rows|selectattr('status', 'in', ['extended', 'waived'])|list %}<button class="cx-btn sm" name="action" value="stop_reset">改回待處理</button>{% endif %}
+                    </div>
+                    <p class="cx-muted" style="font-size:12px;margin:6px 0 0">延長方案期限時，補課期限一起往後同樣天數。</p>
                     {% endif %}
                     </form>
                 </div>
@@ -229,6 +231,8 @@
             .stop-ck input { width: 18px; height: 18px; accent-color: var(--primary); }
             .stop-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
             .stop-act .f { margin: 0; }
+            .stop-act label { display: inline-flex; align-items: center; gap: 6px; }
+            .stop-act input.stop-date { width: 160px; }
             .ox-f .cs-item .a { display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; }
             .ox-n { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
             .ox-n b { min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -281,15 +285,31 @@
                 f.addEventListener('change', show);
                 show();
             });
+            // 儲存前確認：寫出原結束日、新結束日與處理幾堂
+            function stopAsk(b) {
+                var f = b.form, n = +f.querySelector('[name=days]').value, k = f.querySelectorAll('[name=rec]:checked').length, ls = f.querySelector('[name=lessons]');
+                if (!k || !(n > 0)) return true;      // 沒勾選、沒填天數：由伺服器提示
+                return confirm('處理 ' + k + ' 堂停課，方案結束日 ' + f.dataset.end + ' → ' + f.querySelector('.stop-date').value + (ls && ls.value ? '，可上 ' + ls.value + ' 堂' : ''));
+            }
             // 勾選不同的停課紀錄時重算天數與延至哪一天（每一週補 {{ stop_week }} 天）
             document.querySelectorAll('.stop-f[data-end]').forEach(function (f) {
-                var days = f.querySelector('[name=days]'), to = f.querySelector('.stop-to');
-                if (!days) return;
-                function show() {
-                    var n = parseInt(days.value, 10), p = f.dataset.end.split('-');
-                    var d = new Date(Date.UTC(+p[0], p[1] - 1, +p[2] + n));
-                    to.textContent = n > 0 ? '，延至 ' + d.toISOString().slice(0, 10) : '';
+                var days = f.querySelector('[name=days]'), to = f.querySelector('.stop-date'), btn = f.querySelector('[value=stop_extend]');
+                if (!days || !btn) return;
+                var p = f.dataset.end.split('-'), end = Date.UTC(+p[0], p[1] - 1, +p[2]), DAY = 86400000;
+                function label() {      // 按鈕直接寫出延長到哪一天；改了日期就取消「再按一次確認」
+                    delete btn.dataset.armed; btn._label = null;
+                    btn.textContent = +days.value > 0 && to.value ? '延長到 ' + to.value : days.value === '0' ? '只補堂數' : '延長方案期限';
                 }
+                function show() {
+                    var n = /^\d{1,3}$/.test(days.value.trim()) ? +days.value : 0;
+                    to.value = n ? new Date(end + n * DAY).toISOString().slice(0, 10) : '';
+                    label();
+                }
+                to.addEventListener('input', function () {
+                    var n = to.value ? Math.round((Date.parse(to.value + 'T00:00:00Z') - end) / DAY) : 0;
+                    days.value = n > 0 ? n : '';
+                    label();
+                });
                 f.addEventListener('change', function (e) {
                     if (e.target.name !== 'rec') return;
                     var weeks = {};

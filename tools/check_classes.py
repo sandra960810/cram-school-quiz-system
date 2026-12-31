@@ -1141,7 +1141,12 @@ check([(x['suggest'], x['suggest_n']) for x in (_tg(_two), _tg(_fake, _two), _tg
 _fake['course']['deduct'] = 2
 _lp = body(amy.get(f'/admin/classes/learner/{lid}'))
 check('延長期間可上 <b>2 堂</b>' in _lp and 'name="lessons" value="2"' in _lp, '學員頁先填好天數與堂數')
+_te = q1('SELECT end_date FROM cards WHERE id=?', (_tj['id'],))['end_date']
+with classes.Tx() as c:      # 總表只列快到期的方案
+    c.execute('UPDATE cards SET end_date=? WHERE id=?', ((T + timedelta(days=10)).isoformat(), _tj['id']))
 check('延長期間可上 2 堂' in body(amy.get('/admin/classes/stop-records')), '總表列出可上堂數')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET end_date=? WHERE id=?', (_te, _tj['id']))
 _z = zones()
 check('>確認中</span>' in _z and '將補課' not in _z and '停課一週，期限延長 7 天，並補回停掉的堂數' in _z and '一次扣 1 堂的英文課補 1 堂' in _z, '學生端：判斷前標「確認中」、不寫這一筆補幾堂幾天，上方說明規則')
 _fake.update(status='extended', note='延長 7 天、可上 2 堂（內部原因）')
@@ -2013,6 +2018,40 @@ check(_g and _g['card'] and _g['pending'], '當月出席滿 3 次：後台學員
 _lp = body(amy.get(f'/admin/classes/learner/{_lid0}'))
 check('停課影響紀錄' in _lp and '延長方案期限' in _lp and '待處理' in _lp, '後台學員頁有停課影響紀錄與手動延期')
 check(_lid0 and '停課影響紀錄' in body(amy.get('/admin/classes/stop-records')), '停課影響紀錄總表')
+# 一次停課一筆，展開看受影響的學員；只列快到期、建議日期還沒過去的方案（2026-12-31 使用者要求）
+_cid9 = _g['card']['id']
+_end0, _mk0 = (lambda r: (r['end_date'], r['makeup_end']))(q1('SELECT end_date, makeup_end FROM cards WHERE id=?', (_cid9,)))
+def _set_end(n):
+    with classes.Tx() as c:
+        c.execute('UPDATE cards SET end_date=?, makeup_end=? WHERE id=?', ((T + timedelta(days=n)).isoformat(), (T + timedelta(days=60)).isoformat(), _cid9))
+def _evs(**k):
+    return [e for e in classes.stop_events(**k)[0] if any(x['l']['id'] == _lid0 and x['g']['card']['id'] == _cid9 for x in e['people'])]
+_due0 = lambda: any(x['l']['id'] == _lid0 and x['card']['id'] == _cid9 for x in classes.stop_due_list(due_only=True))
+_got = {}
+for _n in (classes.STOP_DUE_DAYS, classes.STOP_DUE_DAYS + 1, -1, -60):
+    _set_end(_n)
+    _got[_n] = (bool(_evs()), _due0())
+check(_got == {classes.STOP_DUE_DAYS: (True, True), classes.STOP_DUE_DAYS + 1: (False, False), -1: (True, True), -60: (False, False)}, f'只列 30 天內到期或剛過期的，首頁件數一致 {_got}')
+check(any(g['card'] and g['card']['id'] == _cid9 and g['pending'] and g['past'] for g in classes.stop_records(_lid0)), '不列出的停課紀錄仍在學員頁、狀態沒有改')
+_set_end(10)
+_ev = [e for e in _evs() if e['course'] and e['course']['id'] == c_read and e['first'] == _past.isoformat()]
+check(len(_ev) == 1 and _ev[0]['n'] == len({x['l']['id'] for x in _ev[0]['people']}), '同一門課同一天的停課是一筆事件，人數不重複計算')
+check(classes.stop_events(lambda l: False) == ([], []) and classes.stop_events(s='查無此人') == ([], []), '看不到的學員不列出事件；搜尋不到就沒有')
+with classes.Tx() as c:      # 連續兩天的全校停課＝一筆
+    _xid = c.execute("INSERT INTO extensions (name, first_day, days, by, at) VALUES ('測試連假',?,2,'x','')", ((_past - timedelta(days=1)).isoformat(),)).lastrowid
+    c.execute('UPDATE suspensions SET cancelled_at=? WHERE id=?', ('測試', su['id']))
+_all = [e for e in _evs() if e['reason'] == '測試連假']
+check(len(_all) == 1 and _all[0]['course'] is None and (_all[0]['first'], _all[0]['last']) == ((_past - timedelta(days=1)).isoformat(), _past.isoformat())
+      and '測試連假' in body(amy.get('/admin/classes/stop-records')), '連續幾天的全校停課合成一筆事件')
+with classes.Tx() as c:
+    c.execute('DELETE FROM extensions WHERE id=?', (_xid,))
+    c.execute('UPDATE suspensions SET cancelled_at=NULL WHERE id=?', (su['id'],))
+amy.post(f'/admin/classes/learner/{_lid0}', data=dict(csrf='tok-amy', action='stop_waive', card=_cid9, rec=f'{c_read}|{_past.isoformat()}', reason='測試不延'))
+check(not [e for e in _evs() if e['course'] and e['course']['id'] == c_read and e['first'] == _past.isoformat()] and any(x['l']['id'] == _lid0 for e in classes.stop_events()[1] for x in e['people'])
+      and '不延長（測試不延）' in body(amy.get('/admin/classes/stop-records')), '處理後移出待處理，收到「已處理」並寫出結果')
+amy.post(f'/admin/classes/learner/{_lid0}', data=dict(csrf='tok-amy', action='stop_reset', card=_cid9, rec=f'{c_read}|{_past.isoformat()}'))
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET end_date=?, makeup_end=? WHERE id=?', (_end0, _mk0, _cid9))
 # 扣堂數的方案停課一次補一週：後台算好建議延到哪一天，不自動改（2026-12-24 使用者要求）
 if _g and _g['card']:
     _gc = _g['card']
@@ -2027,7 +2066,10 @@ if _g and _g['card']:
     check(q1('SELECT end_date FROM cards WHERE id=?', (_gc['id'],))['end_date'] == _gc['end_date'], '只是建議，方案結束日沒有自動改')
     _lp = body(amy.get(f'/admin/classes/learner/{_lid0}'))
     check('建議延長' in _lp and _s['suggest_end'] in _lp and f'value="{_s["suggest"]}"' in _lp, '學員頁顯示建議日期並先填好天數')
-    check(_s['suggest_end'] in body(amy.get('/admin/classes/stop-records')), '停課影響紀錄總表顯示建議延至哪一天')
+    _set_end(10)
+    check(_grp()['suggest_end'] in body(amy.get('/admin/classes/stop-records')), '停課影響紀錄總表顯示建議延至哪一天')
+    with classes.Tx() as c:
+        c.execute('UPDATE cards SET end_date=?, makeup_end=? WHERE id=?', (_end0, _mk0, _cid9))
     check('>確認中</span>' in zones() or '不列入' in zones() or _lid0 != classes.learner_of_student(db.session.get(Student, st_id))['id'], '學生端：扣堂數方案判斷前標確認中')
     # 同一週另一門課也停：仍算一週；已延期過的那一週不再算
     _o2 = dict(next(r for r in _s['pending']))
