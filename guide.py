@@ -38,7 +38,7 @@ GUIDES = {
     'class_home': [
         s('.sa-next', '下一堂課', '主頁最上面顯示下一堂課的時間與地點。沒上到的課，下課後可以點選下方的「雲端補課」看錄影。'),
         s('.wk-cal', '我的課程', '這一週有課的日期與課程，點選課程可查看地點、老師與講義。'),
-        s('.sa-zone', '選課與補課', '選課、月課表、雲端補課、講義都從這裡進入。'),
+        s('.sa-zone', '選課與補課', '選課、月課表、線上教室、雲端補課、講義都從這裡進入。'),
         s('.as-tabs, .app-tabs, .as-dtabs', '切換功能', '背單字、模擬考請點選「AI學習系統」；方案與剩餘堂數在「個人資料」。'),
     ],
     'menu': [
@@ -179,7 +179,7 @@ def page_key(html):
     ep = request.endpoint or ''
     if ep in ('toeic_mock.home', 'toefl_mock.home') and (request.view_args or {}).get('sel') is not None:
         return None   # 選回數那一層：版面單純，不另外引導
-    if ep == 'dashboard' and 'class="exam-grid' not in html:      # 主頁是實課的學生
+    if ep == 'dashboard' and 'class="exam-grid' not in html:      # 主頁是「我的課程」的學生
         return 'class_home'
     if ep == 'cls.my_onsite' and 'data-hello' not in html:
         return None

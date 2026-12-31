@@ -527,14 +527,14 @@ def say_text(w):
 
 @app.route('/dashboard/<int:student_id>')
 def dashboard(student_id):
-    """學生主頁：實課（2026-12-30 使用者要求「主頁是實課，AI學習往下放，下面也要主頁按鈕」）。
+    """學生主頁：自己選的實體課與線上課（2026-12-31 使用者要求「主頁要跟線上課合併 有甚麼課顯示甚麼課」）。
     排課選課看不到、或還沒有學員資料的學生，主頁就是選科目頁。"""
     student = get_student(student_id)
     import classes
     if request.args.get('locked'):      # 功能沒開通導回來的說明寫在選科目頁
         return redirect(url_for('ai_home', student_id=student_id, locked=request.args['locked']))
     if classes.home_is_class(student):
-        return classes.my_classes(student_id, zone='onsite')
+        return classes.my_classes(student_id)
     return ai_home(student_id)
 
 

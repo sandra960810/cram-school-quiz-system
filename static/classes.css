@@ -650,6 +650,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .wk-cal .t2 { background: var(--tile-2); } .wk-cal .t3 { background: var(--tile-3); } .wk-cal .t4 { background: var(--tile-4); } .wk-cal .t5 { background: var(--tile-5); }
 .wk-cal .tm { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wk-cal .nm { font-size: 15px; line-height: 1.35; overflow-wrap: break-word; }
+.wk-cal .ol { align-self: flex-start; margin: 2px 0; padding: 0 7px; border-radius: 999px; background: rgb(255 255 255 / .65); font-size: 13px; line-height: 1.5; }
 .wk-cal em { font-size: 14px; font-style: normal; color: var(--ink-2); }
 .wk-cal .off { background: var(--surface-2); } .wk-cal .off :is(.tm, .nm) { color: var(--muted); text-decoration: line-through; } .wk-cal .off em { color: var(--bad-ink); font-weight: bold; }
 @media (hover: hover) { .wk-cal .wv:hover { filter: brightness(.96); } }
@@ -734,7 +735,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sp-bar select { font: inherit; font-size: 15px; padding: 10px 12px; border: 0; border-radius: 12px; background: #fff; box-shadow: var(--edge); color: var(--ink); min-width: 0; }
 .sp-only { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: bold; background: #fff; box-shadow: var(--edge); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
 .sp-only input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
-/* 實課、線上課頁的功能列：選課、月課表、雲端補課、請假（2026-12-29 學生端分成四大區） */
+/* 主頁的功能列：選課、月課表、雲端補課、請假（2026-12-29 學生端分成四大區） */
 .sa-zone { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 12px 4px; max-width: 760px; margin: 0 0 var(--gap-sec); scroll-margin-top: 76px; }
 .sa-zone a { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; font-size: 14px; }
 .sa-zone b { font-weight: normal; white-space: nowrap; }

@@ -115,14 +115,14 @@ check('<header class="as-bar"' not in p and 'class="nav-back"' in p, '滑卡頁�
 c.get('/dashboard/1/toeic')
 p = c.get('/toeic-mock/1/R-1').get_data(as_text=True)
 check('class="sec-intro"' in p and '<nav class="as-tabs"' in p, '正式模考說明頁（尚未計時）有功能列')
-for url in ('/dashboard/1', '/classes/1/online', '/classes/1/cloud', '/dashboard/1/ai', '/classes/1/profile'):      # 2026-12-30 使用者要求「房子改成漢堡選單」
+for url in ('/dashboard/1', '/classes/1/onsite', '/classes/1/cloud', '/dashboard/1/ai', '/classes/1/profile'):      # 2026-12-30 使用者要求「房子改成漢堡選單」
     q_ = c.get(url).get_data(as_text=True)
     check(q_.count('data-as-menu') == 1 and '<dialog class="as-menu"' in q_ and 'profile/plans' in q_ and '登出' not in q_.split('<dialog class="as-menu"')[1].split('</dialog>')[0], f'{url} 左上角是漢堡選單（沒登入的示範帳號不列登出）')
 p = c.get('/toeic-mock/1/R-1?start=1').get_data(as_text=True)
 check('<nav class="as-tabs"' not in p, '開始計時後沒有功能列，避免誤觸離開')
 
 p = c.get('/dashboard/1').get_data(as_text=True)
-check('class="sa-zone"' in p and '<span>主頁</span>' in p and '<span>AI學習系統</span>' in p, '有學員資料：主頁是實課，功能列有「主頁」與「AI學習系統」')
+check('class="sa-zone"' in p and '<span>主頁</span>' in p and '<span>AI學習系統</span>' in p, '有學員資料：主頁是我的課程，功能列有「主頁」與「AI學習系統」')
 _keep, classes.learner_of_student = classes.learner_of_student, lambda st: None
 p = c.get('/dashboard/1').get_data(as_text=True)
 classes.learner_of_student = _keep

@@ -13,7 +13,7 @@
 </head>
 <body>
 {# 課堂資訊（2026-12-15 使用者要求「學生從課表點進去也要可以看到課堂資訊」）：時間、老師、上課方式與地點／線上教室、這一堂的狀態、接下來的上課日、講義、上課紀錄 #}
-{% set back = zone_url(week=day.isoformat()) ~ '#week' %}
+{% set back = class_url(week=day.isoformat()) ~ '#week' %}
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
     {% include '_app_nav.html' %}
@@ -85,7 +85,7 @@
         <ul class="cx-log">{% for a in past %}<li><span>{{ a.day }}</span><span class="cx-muted">{{ a.mode }}</span></li>{% endfor %}</ul>
     </section>
     {% endif %}
-    {% if day < today and (today - day).days <= 14 and (not att or att.mode == '缺課') and not sus and runs %}<p class="cx-muted" style="font-size:13px;margin:4px 4px 0">沒上到課？可以看錄影補課：<a class="cx-link" href="{{ zone_url() }}#makeup">雲端補課</a></p>{% endif %}
+    {% if day < today and (today - day).days <= 14 and (not att or att.mode == '缺課') and not sus and runs %}<p class="cx-muted" style="font-size:13px;margin:4px 4px 0">沒上到課？可以看錄影補課：<a class="cx-link" href="{{ class_url() }}#makeup">雲端補課</a></p>{% endif %}
 </div>
 </body>
 </html>

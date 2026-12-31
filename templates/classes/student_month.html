@@ -20,7 +20,7 @@
 <div class="cs-wrap cx sa">
     {% include '_brand.html' %}
     {% include '_app_nav.html' %}
-    {{ sa.appbar('線上課月課表' if is_on else '月課表', back=url_for('cls.my_online' if is_on else 'cls.my_onsite', student_id=student.id), sub= student.display_name ~ ('・' ~ l.branch if l and l.branch else '')) }}
+    {{ sa.appbar('線上課月課表' if is_on else '月課表', back=url_for('cls.my_onsite', student_id=student.id), sub= student.display_name ~ ('・' ~ l.branch if l and l.branch else '')) }}
     <form method="get" class="sm-filter" id="smf">
         <input type="hidden" name="month" value="{{ month_key }}">
         {% if is_on %}<input type="hidden" name="branch" value="{{ online }}">
