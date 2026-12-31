@@ -1165,6 +1165,9 @@ body.ca-dragging .ca-unit[data-vid] { border-style: dashed; border-color: var(--
     font: inherit; cursor: pointer; flex: 0 0 auto; }
 .cp-bar select option { color: var(--ink); }
 .cp-bar .cp-play { width: 40px; padding: 0; border-color: transparent; background: #fff; color: var(--primary); font-weight: bold; }
+.cp-bar .cp-skip { flex: 0 0 auto; min-width: 40px; padding: 0 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 350px) { .cp-bar .cp-seek { min-width: 0; } .cp-bar .cp-skip { min-width: 30px; } }
+.cp-skips { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
 .cp-seek { flex: 1 1 auto; min-width: 40px; accent-color: #fff; }
 .cp-time { flex: 0 0 auto; font-variant-numeric: tabular-nums; opacity: .85; }
 .cp video { pointer-events: auto; }
@@ -1175,6 +1178,7 @@ html.cp-lock, html.cp-lock body { overflow: hidden; }
 @media (max-width: 640px) {
     .cp-bar { gap: 5px; padding: 0 6px; font-size: 12px; }
     .cp-bar button, .cp-bar select { padding: 0 7px; height: 30px; }
+    .cp-bar .cp-skip { min-width: 36px; padding: 0 3px; }
     .cp-bar .cp-mute, .cp-bar .cp-prev, .cp-bar .cp-next { display: none; }
     .cp-time { display: none; }
     .cp-wm { font-size: 11px; }

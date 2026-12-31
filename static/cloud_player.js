@@ -60,6 +60,17 @@
         gate.querySelector('.cp-no').addEventListener('click', function () { gate.hidden = true; });
     }
     function over(t) { return preview && t >= preview; }      // t：從裁切起點算的秒數
+    // 倒退／快進 10 秒（2026-12-31 使用者要求「要可以快進10秒」）：和拖進度列同一套，剪掉的段落不算、超過試看時間照樣先詢問。
+    // 連按時播放器還沒跳到，從上一次要去的地方接著算
+    var aim = 0, aimAt = 0;
+    function jumpTime(d, cur, end) {
+        var t = Math.max(0, Math.min((Date.now() - aimAt < 800 ? aim : cur) + d, end));
+        aim = t; aimAt = Date.now();
+        return t;
+    }
+    function onSkip(fn) {
+        document.querySelectorAll('.cp-skip').forEach(function (b) { b.addEventListener('click', function () { fn(parseInt(b.dataset.d, 10)); }); });
+    }
 
     // 影片檔：用瀏覽器內建播放器，播到試看時間或往後拖就停下詢問
     var fv = box.querySelector('video');
@@ -80,6 +91,12 @@
                 else if (T1 && fv.currentTime >= T1 - 0.3) fv.currentTime = real(0);      // 播完再按播放：回到裁切起點
             });
         }
+        onSkip(function (d) {
+            if (!fv.duration || (gate && !gate.hidden)) return;
+            var t = jumpTime(d, virt(fv.currentTime), virt(T1 ? Math.min(T1, fv.duration) : fv.duration));
+            if (over(t)) { aimAt = 0; fv.pause(); fv.currentTime = real(preview - 1); showGate(); return; }
+            fv.currentTime = real(t);
+        });
     }
 
     var vid = box.dataset.yt, list = box.dataset.list;
@@ -111,6 +128,13 @@
         // iPhone 有時不准網頁替影片按播放：1.5 秒還沒開始就讓學生直接點影片中間的播放鍵一次（只開放中間，標誌與標題照樣蓋住）
         setTimeout(function () { if (!playing()) box.classList.add('cp-tap'); }, 1500);
     }
+    function jump(d) {
+        if (!ready || !total() || (gate && !gate.hidden)) return;
+        var t = jumpTime(d, now(), total());
+        if (over(t)) { aimAt = 0; showGate(); return; }
+        go(t);
+    }
+    onSkip(jump);
     onGate = function () { if (ready) { player.pauseVideo(); go(preview - 1); } };
     function sync() {
         if (!ready) return;
@@ -158,7 +182,7 @@
     btn.addEventListener('click', toggle);
     seek.addEventListener('input', function () { dragging = true; if (ready) tm.textContent = fmt(seek.value / 1000 * total()) + ' / ' + fmt(total()); });
     seek.addEventListener('change', function () {
-        dragging = false;
+        dragging = false; aimAt = 0;
         if (!ready) return;
         var to = seek.value / 1000 * total();
         if (over(to)) { showGate(); return; }
@@ -171,8 +195,8 @@
     document.addEventListener('keydown', function (e) {
         if (!ready || /INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target.tagName || ''))) return;
         if (e.key === ' ' || e.key === 'k') { e.preventDefault(); toggle(); }
-        else if (e.key === 'ArrowRight') { if (over(now() + 10)) showGate(); else go(Math.min(now() + 10, total())); }
-        else if (e.key === 'ArrowLeft') go(now() - 10);
+        else if (e.key === 'ArrowRight') jump(10);
+        else if (e.key === 'ArrowLeft') jump(-10);
     });
 
     // 全螢幕：放大整個播放器（含遮罩與浮水印）；iPhone 不支援元素全螢幕，改成撐滿畫面
