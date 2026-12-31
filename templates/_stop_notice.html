@@ -13,6 +13,6 @@
         <li><b>{{ sn_day(n) }}{% if n.course_id %}<a href="{{ url_for('cls.my_course', student_id=student.id, course_id=n.course_id, day=n.first.isoformat()) }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}</b>
             <small>{{ n.text }}</small></li>{% endfor %}
     </ul>
-    <p>停課不扣堂。補課堂數與天數請查看「停課紀錄」。</p>
+    <p>停課不扣堂。補課堂數與天數請查看「停課補課」。</p>
 </details>
 {% endif %}

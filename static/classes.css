@@ -260,6 +260,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .cs-note { background: var(--brand-gold-50, var(--surface-2)); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.7; margin-bottom: 12px; }
 .cs-note b { color: var(--ink); }
 .stop-rule p { margin: 0; } .stop-rule p + p { margin-top: 8px; } .stop-rule b { display: block; font-size: 15px; }
+.stop-rule summary { cursor: pointer; font-size: 15px; font-weight: bold; color: var(--ink); } .stop-rule[open] summary { margin-bottom: 10px; }
 .cs-note ul { margin: 4px 0 0; padding-left: 1.2em; list-style: disc; }
 
 /* 學生選課：一門課一張卡片，點了就選 */
@@ -774,6 +775,15 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .pp-m .mt { margin-top: 4px; white-space: pre-wrap; color: var(--ink); user-select: all; }
 .pp-st { padding: 0 10px; border-radius: 999px; background: rgba(255, 255, 255, .6); color: var(--ink); font-size: 14px; line-height: 26px; white-space: nowrap; }
 .pp-st.bad { background: var(--bad-50); color: var(--bad-ink); font-weight: bold; } .pp-m .pp-st { margin-bottom: 4px; }
+.pp-st.ok { background: var(--ok-50); color: var(--ok-ink); font-weight: bold; }
+/* 停課補課：一門課一張卡片，每次停課一列（左日期與原因、右補課狀態） */
+.st-c .pp-m { flex: 1 1 100%; }
+.sa .st-l { flex: 1 1 100%; min-width: 0; list-style: none; margin: 0; padding: 0; }
+.st-l li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(0, 0, 0, .12); } .st-l li:last-child { padding-bottom: 0; }
+.st-l .m { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; } .st-l .m b { font-size: 16px; color: var(--ink); }
+.st-l .s { flex: 0 1 auto; max-width: 60%; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.st-l small { display: block; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.sa-pop .pp + .stop-rule { margin: 16px 0 0; }
 .pp-a { flex: none; min-width: 136px; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .pp-a small { max-width: 160px; font-size: 14px; }
 .pp-a > .cx-btn { width: 100%; box-sizing: border-box; }

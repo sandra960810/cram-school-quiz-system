@@ -154,7 +154,7 @@
         <a data-pop="選課" href="{{ url_for('cls.pick_courses', student_id=student.id, zone=zone) }}">{{ icon('check-circle') }}<b>選課</b></a>
         <a data-pop="月課表" href="{{ url_for('cls.my_month', student_id=student.id, branch=online if zone == 'online' else none) }}">{{ icon('calendar') }}<b>月課表</b></a>
         {% if can_leave %}<a data-pop="請假" href="{{ url_for('cls.my_info', student_id=student.id, pane='leave') }}">{{ icon('clipboard') }}<b>請假</b></a>{% endif %}
-        {% for pid, ic, label, n in ([('online', 'wifi', '線上教室', 0)] if ons.rows else []) + [('makeup', 'refresh', '雲端補課', missed|length), ('units', 'file', '講義', 0)] + ([('campus', 'building', '校區課表', 0)] if branch and zone == 'onsite' else []) + ([('owed', 'alert', '停課紀錄', owed_n)] if owed else []) %}
+        {% for pid, ic, label, n in ([('online', 'wifi', '線上教室', 0)] if ons.rows else []) + [('makeup', 'refresh', '雲端補課', missed|length), ('units', 'file', '講義', 0)] + ([('campus', 'building', '校區課表', 0)] if branch and zone == 'onsite' else []) + ([('owed', 'alert', '停課補課', owed_n)] if owed else []) %}
         <a href="#{{ pid }}" role="button" data-pane="{{ pid }}" data-t="{{ branch ~ '課表' if pid == 'campus' else label }}">{{ icon(ic) }}<b>{{ label }}</b>{% if n %}<em>{{ n }}</em>{% endif %}</a>{% endfor %}
     </nav>
     {# 我的課程：一張週日曆（2026-12-31 使用者要求「星期幾跟下面課程通常是固定的 做成日曆式的 內容簡單」，取代日期膠囊加彩色課程卡）。
@@ -201,8 +201,14 @@
     {% if owed %}
     {# 停課或國定假日停到的課（2026-12-16 使用者要求學生端也要顯示）；2026-12-21 起只顯示紀錄、方案日期不自動變動（工作人員到期前手動判斷延期） #}
     <section class="cx-card sa-pane" id="owed">
-        {# 2026-12-30 使用者要求「這裡要說清楚」「補課是補堂數加天數」：依學生的方案寫補幾天、幾堂 #}
-        <div class="cs-note stop-rule">
+        {# 2026-12-31 使用者要求「名稱改成停課補課 顯示該學生有被影響到的課程 以及補課狀態」：一門課一張卡片，每次停課一列；規則收在最下面 #}
+        <ul class="pp">{% for g in stop_cos %}<li class="pp-c st-c">
+            <div class="pp-m"><b class="nm">{{ g.course.name if g.course else '其他停課' }}</b><span>{% if g.course %}週{{ g.course.wd }}　{{ g.course.start }}–{{ g.course.end }}{% else %}以前的停課，查不到是哪一門課{% endif %}</span></div>
+            <ul class="st-l">{% for r in g.rows %}<li>
+                <span class="m"><b>{% if r.unknown %}{{ r.when }}{% else %}{{ r.date.year ~ '/' if r.date.year != today.year }}{{ r.date.month }}/{{ r.date.day }}{% endif %}</b><small>{{ r.reason }}</small></span>
+                <span class="s"><span class="pp-st{{ ' ok' if r.chip in ('可以補課', '已補課') else ' bad' if r.future }}">{{ r.chip }}</span>{% if r.why %}<small>{{ r.why }}</small>{% endif %}</span></li>{% endfor %}</ul></li>{% endfor %}</ul>
+        {# 規則（2026-12-30 使用者要求「這裡要說清楚」「補課是補堂數加天數」）：依學生的方案寫補幾天、幾堂 #}
+        <details class="cs-note stop-rule"><summary>補課規則</summary>
             <p><b>什麼情況可以補課</b>{% if stop_new %}{{ '12 月以後的停課：' if stop_old }}停課前兩個月，這門課的出席超過一半，就可以補課。例如 12 月停課，看 10 月和 11 月合計的出席次數。{% endif %}{% if stop_old %}{% if stop_new %}<br>11 月以前的停課：{% endif %}停課那個月，這門課出席滿 {{ stop_min }} 次，就可以補課。{% endif %}</p>
             {% if stop_new %}<p><b>剛開始上這門課</b>前兩個月還沒有出席紀錄的，改看停課當月和下個月的出席，同樣要超過一半。</p>{% endif %}
             <p><b>出席怎麼算</b>有到課或看錄影補課都算出席，缺課、請假不算。一次 2 堂的課，2 堂都上才算出席 1 次。</p>
@@ -210,10 +216,7 @@
             {% if stop_pool %}<p><b>可以補多少{{ '（堂數制方案）' if stop_timed }}</b>停課不扣堂數，堂數都保留。停課一週，期限延長 {{ stop_week }} 天。</p>{% endif %}
             <p><b>同一週停好幾次課</b>期限只算一週。例如同一週停 3 次課，期限也是延長 {{ stop_week }} 天{{ '，堂數則把每門可以補課的課加起來' if stop_timed }}。</p>
             <p><b>什麼時候會更新</b>方案到期前，櫃台會逐筆確認。標示「確認中」的代表還沒確定，確認可以補課後，才會更新期限{{ '與堂數' if stop_timed }}。</p>
-        </div>
-        <ul class="pp">{% for r in owed|sort(attribute='day', reverse=true) %}<li class="pp-c">{{ pday(r.course.wd, r.day[8:]|int) }}
-            <div class="pp-m"><b class="nm">{{ r.course.name }}</b><b class="tm">{% if r.unknown %}{{ r.when }}{% else %}{{ r.day[5:7]|int }}/{{ r.day[8:]|int }}　{{ r.course.start }}–{{ r.course.end }}{% endif %}</b><span>{{ r.kind }}：{{ r.reason }}</span>{% if r.why %}<span>{{ r.why }}</span>{% endif %}</div>
-            <div class="pp-a"><span class="pp-st{{ ' bad' if r.future }}">{{ r.chip }}</span></div></li>{% endfor %}</ul>
+        </details>
     </section>
     {% endif %}
     {% if ons.rows %}
