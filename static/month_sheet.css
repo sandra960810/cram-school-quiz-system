@@ -334,7 +334,7 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
 .sm th, .sm td { border: 1px solid var(--line); padding: 5px 4px; text-align: center; vertical-align: middle; line-height: 1.35; overflow-wrap: anywhere; }
 .sm thead th { background: var(--tile-hero); color: var(--ink); font-size: 13px; }
 .sm tr.wd th { background: var(--wd); font-size: 15px; }
-.sm tr.wd th.wn { letter-spacing: 2px; }
+.sm tr.wd th.wn { letter-spacing: 2px; border-left-style: hidden; border-right-style: hidden; }
 .sm tr.wd th.dt { color: var(--ink); }
 .sm tr.wd th.dt.today { box-shadow: inset 0 0 0 2px var(--ink); }
 .sm td.tm, .sm td.nm { background: var(--wd2); }
@@ -342,7 +342,8 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
 .sm td.rm { font-weight: 700; }
 .sm td.rm .s { display: block; font-size: 12px; font-weight: 400; }
 .sm td.rm .s.on { font-weight: 700; color: var(--campus-on); }
-.sm td.lv .ms-lv { margin: 0; }
+.sm td.lv { padding-left: 2px; padding-right: 2px; font-size: 0; }
+.sm td.lv .ms-lv { margin: 0 !important; padding-left: 5px; padding-right: 5px; white-space: nowrap; }
 .sm td.nm { text-align: left; font-weight: 700; padding-left: 7px; }
 .sm td.bk { font-size: 13px; }
 .sm td.c { font-size: 13px; font-weight: 600; }
@@ -363,42 +364,15 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
     .sm-head { gap: 6px; }
     .sm-head h2 { font-size: 17px; }
     .sm-head .sm-a4 { padding-left: 10px; padding-right: 10px; font-size: 14px; }
-    .sm-paper { padding: 0; overflow: hidden; }
-    .sm, .sm tbody { display: block; }
-    .sm thead, .sm colgroup, .sm tr.wd th.dt, .sm tr.wd th.pad, .sm td.c.pad { display: none; }
-    .sm tr.wd, .sm tr.wd th.wn { display: block; border: 0; }
-    .sm tr.wd th.wn { padding: 9px 12px; text-align: left; font-size: 16px; }
-    .sm tr.cr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 12px 10px; border-bottom: 1px solid var(--line-strong); }
-    .sm tr.cr > td { border: 0; padding: 0 2px; background: none; text-align: left; grid-column: 1 / -1; font-size: 14px; }
-    .sm tr.cr > td.nm { order: 1; font-size: 17px; }
-    .sm tr.cr > td.tm { order: 2; font-size: 15px; margin-top: 3px; }
-    .sm tr.cr > td.rm { order: 3; }
-    .sm tr.cr > td.tc { order: 4; }
-    .sm tr.cr > td.lv { order: 5; }
-    .sm tr.cr > td.bk { order: 6; }
-    .sm tr.cr > td.rm::before { content: "教室 "; font-weight: 400; color: var(--muted); }
-    .sm tr.cr > td.rm.ol::before { content: none; }
-    .sm td.rm.ol .s { margin-left: 0; font-size: inherit; color: var(--ink); }
-    .sm tr.cr > td.tc::before { content: "老師 "; color: var(--muted); }
-    .sm tr.cr > td.lv:not(:empty)::before { content: "程度 "; color: var(--muted); }
-    .sm tr.cr > td.bk:not(:empty)::before { content: "教材 "; color: var(--muted); }
-    .sm td.rm .s { display: inline; margin-left: 4px; font-size: 13px; }
-    .sm tr.mine td.nm { box-shadow: none; }
-    .sm tr.cr > td.c { order: 9; grid-column: auto; margin-top: 9px; border: 1px solid var(--line); margin-left: -1px; padding: 0 2px 5px; min-height: 52px; text-align: center; font-size: 12.5px; }
-    .sm td.c::before { content: attr(data-dd); display: block; margin: 0 -2px 4px; background: var(--primary-50); font-size: 12.5px; font-weight: 700; color: var(--ink); line-height: 1.6; }
-    .sm td.c.today::before { background: var(--cta); }
-    .sm tr.cr > td.c.first { background: var(--ok-50); }
-    .sm tr.cr > td.c.fin { background: var(--ended); }
-    .sm tr.cr > td.c.stop, .sm tr.cr > td.c.closed { background: var(--warn-50); }
-    /* 一門課一張彩色卡片，和主頁課程卡同一套（2026-12-30 使用者要求「小視窗要外面的設計」）；電腦照舊是 A4 版的表格 */
-    .sm-paper { background: none; border-radius: 0; overflow: visible; }
-    .sm tr.wd th.wn { padding: 14px 2px 10px; background: none; box-shadow: none; }
-    .sm tr.cr { margin-bottom: 12px; padding: 14px; border: 0; border-radius: 18px; background: var(--tile-1); }
-    .sm tr.cr:nth-child(5n+3) { background: var(--tile-2); } .sm tr.cr:nth-child(5n+4) { background: var(--tile-3); } .sm tr.cr:nth-child(5n) { background: var(--tile-4); } .sm tr.cr:nth-child(5n+1) { background: var(--tile-5); }
-    .sm tr.cr > td.c { margin: 10px 4px 0 0; border: 0; border-radius: 12px; font-size: 13px; }
-    .sm tr.cr > td.c:not(.first, .fin, .stop, .closed) { background: rgba(255, 255, 255, .6); } .sm tr.cr > td.c.new, .sm tr.cr > td.c.end { color: var(--ink-2); }
-    .sm td.c::before { margin-bottom: 0; background: none; font-size: 13px; } .sm td.c.today::before { border-radius: 12px 12px 0 0; }
-    .sm tr.cr > td.nm { font-size: 18px; } .sm tr.cr > td.tm { font-size: 16px; } .sm tr.mine td.nm { box-shadow: none; }
+    /* 手機和電腦同一張表格（2026-12-31 使用者要求「手機端跟電腦端的排版要一樣」），放不下就左右滑，課程欄滑到左邊時固定住 */
+    .sm-paper { padding: 0; border-radius: 12px; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+    .sm { width: 100%; min-width: calc(466px + var(--n) * 66px); border-collapse: separate; border-spacing: 0; }
+    .sm th, .sm td { border-width: 0 1px 1px 0; }
+    .sm col:nth-child(1) { width: 84px !important; } .sm col:nth-child(2) { width: 70px !important; } .sm col:nth-child(3) { width: 50px !important; }
+    .sm col:nth-child(4) { width: 116px !important; } .sm col:nth-child(5) { width: 70px !important; } .sm col:nth-child(6) { width: 76px !important; }
+    .sm tr.wd th.wl:first-child { border-right-style: hidden; } .sm thead th span { position: sticky; left: 128px; }
+    .sm thead th:nth-child(4), .sm tr.wd th.wn, .sm td.nm { position: sticky; left: 0; z-index: 1; }
+    .sm td.nm { font-size: 14px; }
 }
 
 /* 進度有「/」就換行（2026-12-29 使用者要求）：沒在編輯時顯示 month.html show() 的分行文字，輸入框藏在原地，點文字或用 Tab 就能編輯 */

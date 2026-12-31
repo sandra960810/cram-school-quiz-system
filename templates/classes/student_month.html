@@ -47,10 +47,10 @@
     <div class="sm-paper cp{{ campus_tone(branch) }}">
     <table class="sm" style="--n:{{ maxn }}">
         <colgroup><col style="width:98px"><col style="width:10%"><col style="width:52px"><col style="width:17%"><col style="width:10.5%"><col style="width:11%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>
-        <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' if way == 'onsite' else '教室／線上' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}">本月上課日・進度</th></tr></thead>
+        <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' if way == 'onsite' else '教室／線上' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}"><span>本月上課日・進度</span></th></tr></thead>
         {% for sec in sheet %}
         <tbody class="wdc wdc{{ sec.wd }}">
-        <tr class="wd"><th class="wn" colspan="6">週{{ weekdays[sec.wd] }}</th>
+        <tr class="wd"><th class="wl" colspan="3"></th><th class="wn">週{{ weekdays[sec.wd] }}</th><th class="wl" colspan="2"></th>
             {% for d in sec.dates %}<th class="dt {{ 'today' if d == today }}">{{ d.month }}/{{ d.day }}</th>{% endfor %}
             {% for i in range(maxn - sec.dates|length) %}<th class="pad"></th>{% endfor %}</tr>
         {% for row in sec.rows %}{% set co = row.co %}
@@ -63,7 +63,7 @@
             <td class="nm">{{ co.name }}{% if co.id in mine_ids %} <span class="cx-chip ok">已選</span>{% endif %}</td>
             <td class="tc">{{ co.teacher if co.teacher != '—' else '未定' }}</td>
             <td class="bk">{{ co.book or '' }}</td>
-            {% for c in row.cells %}<td class="c {{ c.kind }} {{ 'first' if c.kind == 'class' and c.first and c.total }} {{ 'fin' if c.fin }} {{ 'today' if c.day == today }}" data-dd="{{ c.day.month }}/{{ c.day.day }}">
+            {% for c in row.cells %}<td class="c {{ c.kind }} {{ 'first' if c.kind == 'class' and c.first and c.total }} {{ 'fin' if c.fin }} {{ 'today' if c.day == today }}">
                 {%- if c.kind == 'class' %}{% if c.first and c.total %}<small>新一期開始</small>{% endif %}{{ c.note|progress }}
                 {%- elif c.kind == 'new' %}<small>新班登記中</small>{% elif c.kind == 'end' %}<small>已結業</small>
                 {%- else %}<small>{{ c.label }}</small>{% endif -%}</td>{% endfor %}
