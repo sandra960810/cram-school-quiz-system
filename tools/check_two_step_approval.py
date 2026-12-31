@@ -11,6 +11,7 @@
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -233,6 +234,19 @@ for kw in ({}, dict(q='單獨帳號1'), dict(q=f'LN1{tag}'.lower()), dict(q=f'ln
     h = lst(amy, **kw)
     check('單獨帳號1' in h and '尚無學員資料' in h, f'工作人員在學員列表查得到 {kw}')
 check('單獨帳號1' in lst(client_as('vera'), q='單獨帳號1') , '唯讀人員也查得到')
+_per = classes.LEARNERS_PER_PAGE
+for classes.LEARNERS_PER_PAGE in (_per, 2, 3):      # 沒有學員資料的帳號排在所有學員後面，換頁不漏列、不重複
+    _seq, _pg = [], 1
+    while True:
+        _h = lst(boss, page=_pg)
+        _seq += [m[0] or m[1] for m in re.findall(r'<tr class="click" onclick="location.href=\'(?:[^\']*/(learner/\d+)|[^\']*/(students/\d+)#cls)\'', _h)]
+        if f'page={_pg + 1}"' not in _h:
+            break
+        _pg += 1
+    _kind = [x.startswith('students') for x in _seq]
+    check(any(_kind) and not all(_kind) and _kind == sorted(_kind) and len(set(_seq)) == len(_seq) and f'符合 {len(_seq)} 位' in _h,
+          f'尚無學員資料的帳號排在所有學員後面，每頁 {classes.LEARNERS_PER_PAGE} 位時不漏列、不重複')
+classes.LEARNERS_PER_PAGE = _per
 check('單獨帳號1' not in lst(amy, branch='新竹站前校') and '單獨帳號1' not in lst(amy, status='left') and '單獨帳號1' not in lst(amy, q='查無此人'), '校區、狀態、關鍵字不符時不列')
 check('單獨帳號1' not in lst(client_as('bella')), '別校區的工作人員看不到')
 a2 = lone(2, campus='')

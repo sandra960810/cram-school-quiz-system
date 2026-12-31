@@ -34,15 +34,7 @@
     <div class="cx-card" style="padding:6px 10px">
     <table class="cx-table cards">
         <thead><tr><th>學員</th><th>校區</th><th>有效方案</th><th>剩餘總堂數</th><th>選課</th><th>AI學習系統</th></tr></thead>
-        <tbody>{% for x, alike in lone %}
-        <tr class="click" onclick="location.href='{{ url_for('admin.student_review', sid=x.id) }}#cls'">
-            <td><a class="nm" href="{{ url_for('admin.student_review', sid=x.id) }}#cls">{{ x.name }}</a> <span class="cx-muted">{{ x.student_no or '' }}</span>
-                <span class="cx-chip warn">{{ "未連結學員・有相似學員" if alike else "尚無學員資料" }}</span></td>
-            <td data-label="校區">{{ x.campus or '—' }}</td>
-            <td data-label="方案"><span class="cx-muted">—</span></td>
-            <td class="hide-m">—</td><td class="hide-m">—</td>
-            <td data-label="AI學習系統"><span class="cx-chip ok">已開通</span></td>
-        </tr>{% endfor %}{% for r in rows %}
+        <tbody>{% for r in rows %}
         <tr class="click" onclick="location.href='{{ url_for('cls.learner_page', lid=r.l.id) }}'">
             <td>{{ who_link(r.l.id, r.l.name, r.l.student_no) }}
                 {% if r.l.created_by == '測試資料' %}<span class="cx-chip gold">測試</span>{% endif %}
@@ -55,6 +47,14 @@
             <td data-label="剩餘">{% if r.unlimited %}含不限科目{% if r.left %}，其餘 {{ r.left }} 堂{% endif %}{% elif r.left is not none %}{{ r.left }} 堂{% else %}—{% endif %}</td>
             <td data-label="選課">{{ r.courses }} 門</td>
             <td data-label="AI學習系統" class="{{ 'hide-m' if not r.l.student_id }}">{% set a = ai_st.get(r.l.student_id) if r.l.student_id else none %}{% if a %}<a href="{{ url_for('admin.student_review', sid=r.l.student_id) }}" onclick="event.stopPropagation()" class="cx-chip {{ 'ok' if a[0] == 'active' else ('warn' if a[0] == 'pending' else '') }}">{{ a[1] }}</a>{% else %}<span class="cx-muted">尚未申請</span>{% endif %}</td>
+        </tr>{% endfor %}{% for x, alike in lone %}
+        <tr class="click" onclick="location.href='{{ url_for('admin.student_review', sid=x.id) }}#cls'">
+            <td><a class="nm" href="{{ url_for('admin.student_review', sid=x.id) }}#cls">{{ x.name }}</a> <span class="cx-muted">{{ x.student_no or '' }}</span>
+                <span class="cx-chip warn">{{ "未連結學員・有相似學員" if alike else "尚無學員資料" }}</span></td>
+            <td data-label="校區">{{ x.campus or '—' }}</td>
+            <td data-label="方案"><span class="cx-muted">—</span></td>
+            <td class="hide-m">—</td><td class="hide-m">—</td>
+            <td data-label="AI學習系統"><span class="cx-chip ok">已開通</span></td>
         </tr>{% endfor %}</tbody>
     </table></div>
     <div class="cx-pager">
