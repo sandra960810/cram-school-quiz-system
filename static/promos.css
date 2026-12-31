@@ -1,0 +1,62 @@
+/* 業務專區「優惠活動」：一張白底，區塊之間靠留白與細線分開；<i>＝紅字（重點條件） */
+.pm { padding: 30px 34px 14px; }
+.pm-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding-bottom: 16px; border-bottom: 2px solid var(--ink); margin-bottom: 24px; }
+.pm-h h2 { margin: 0; font-size: 28px; line-height: 1.3; }
+.pm-h p { margin: 0; }
+.pm-p { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pm-n { margin-left: auto !important; color: var(--bad-ink); font-weight: 700; font-size: 15px; }
+.pm-n:empty, .pm-p:empty { display: none; }
+.pm-secs { columns: 2; column-gap: 48px; }
+.pm-s { break-inside: avoid; padding: 0 0 26px; }
+.pm-s h3 { margin: 0 0 8px; font-size: 18px; line-height: 1.4; padding-bottom: 6px; border-bottom: 1px solid var(--line-strong); }
+.pm-b { font-size: 15px; line-height: 1.7; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.pm-b p { margin: 0 0 6px; }
+.pm-b ul { margin: 0 0 8px; padding-left: 1.25em; }
+.pm-b li { margin: 2px 0; }
+.pm-b li::marker { color: var(--muted-2); }
+.pm-b i, .pm-red { font-style: normal; color: var(--bad-ink); }
+.pm-b table { width: 100%; border-collapse: collapse; margin: 2px 0 10px; }
+.pm-b :is(th, td) { padding: 7px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); line-height: 1.5; }
+.pm-b th { font-size: 13.5px; color: var(--ink-2); background: var(--surface-2); }
+.pm-b td:first-child { font-weight: 700; white-space: nowrap; }
+.pm-by { text-align: right; font-size: 13px; }
+.pm-hr { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+/* 修改內文 */
+.pm-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 0; background: var(--bg); }
+.pm-go { margin-left: auto; display: flex; gap: 8px; }
+#pm-err { flex-basis: 100%; margin: 0; color: var(--bad-ink); font-weight: 700; }
+.pm-edit .pm-secs { columns: auto; max-width: 760px; }
+.pm-edit .pm-s { position: relative; }
+.pm-edit [contenteditable] { border-radius: 6px; outline: 1px dashed var(--line-strong); outline-offset: 4px; min-height: 1.5em; min-width: 6em; }
+.pm-edit [contenteditable]:focus { outline: 2px solid var(--accent); }
+.pm-edit .pm-h p { display: block; }
+.pm-edit .pm-h { gap: 14px 24px; }
+.pm-edit [data-ph]:empty::before { content: attr(data-ph); color: var(--muted); font-weight: 400; }
+.pm-edit .pm-s h3 { border: 0; padding: 0; margin: 0 200px 12px 0; }
+.pm-sb { position: absolute; top: -4px; right: 0; display: flex; gap: 4px; }
+@media (max-width: 1100px) { .pm-secs { columns: auto; } }
+@media (max-width: 760px) {
+    .pm { padding: 20px 16px 6px; }
+    .pm-h h2 { font-size: 23px; }
+    .pm-p { font-size: 17px; }
+    .pm-n { margin-left: 0 !important; flex-basis: 100%; }
+    .pm-b td:first-child { white-space: normal; }
+    .pm-edit .pm-s h3 { margin-right: 0; }
+    .pm-sb { position: static; margin: 0 0 12px; }
+    .mbar ~ .main .pm-bar { top: 56px; }
+}
+@media print {
+    @page { size: A4; margin: 9mm; }
+    .side, .mbar, .side-mask, .cx-head, .cx-tabs, .pm-by, .flash, .inapp-note { display: none !important; }
+    body, .main, .wrap { margin: 0 !important; padding: 0 !important; background: #fff !important; max-width: none !important; }
+    .pm { padding: 0; }
+    .pm-h { margin-bottom: 8px; padding-bottom: 5px; }
+    .pm-h h2 { font-size: 18px; } .pm-p { font-size: 14px; } .pm-n { font-size: 11px; }
+    .pm-secs { columns: 2; column-gap: 20px; }
+    .pm-s { padding-bottom: 8px; }
+    .pm-s h3 { font-size: 12.5px; margin-bottom: 3px; padding-bottom: 2px; }
+    .pm-b { font-size: 10px; line-height: 1.42; }
+    .pm-b p, .pm-b ul { margin-bottom: 2px; } .pm-b li { margin: 0; }
+    .pm-b table { margin-bottom: 3px; }
+    .pm-b :is(th, td) { padding: 1.5px 5px; line-height: 1.35; } .pm-b th { font-size: 9.5px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

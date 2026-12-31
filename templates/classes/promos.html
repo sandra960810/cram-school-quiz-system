@@ -1,0 +1,48 @@
+{% extends 'admin/base.html' %}
+{% from '_row_menu.html' import row_menu with context %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}優惠活動｜業務專區{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='promos.css') }}">{% endblock %}
+{% macro sec(s) %}<section class="pm-s"><h3 data-k="t">{{ s.t }}</h3>
+    {% if edit %}<div class="pm-sb"><button type="button" class="cx-btn sm" data-up aria-label="往前移">↑</button><button type="button" class="cx-btn sm" data-down aria-label="往後移">↓</button><button type="button" class="cx-btn sm" data-del>刪除區塊</button></div>{% endif %}
+    <div class="pm-b" data-k="h">{{ s.h|safe }}</div></section>{% endmacro %}
+{% block body %}
+<div class="cx">
+    <div class="cx-head"><h1>{{ icon('tag') }} 優惠活動</h1>
+        {% if edit %}{% elif can_edit and r %}<div class="row-act"><a class="cx-btn go" href="{{ url_for('cls.promos', id=r.id, edit=1) }}">{{ icon('pencil') }} 修改內文</a>
+            {% call row_menu(r.title) %}<button type="button" onclick="window.print()">{{ icon('printer') }} 列印</button>
+                {% if hist %}<button type="button" id="pm-hist-b">{{ icon('clock') }} 修改紀錄</button>{% endif %}
+                <form method="post">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}"><button name="action" value="copy">{{ icon('layers') }} 複製成新活動</button></form>
+                <form method="post">{{ m.csrf() }}<button name="action" value="new">{{ icon('sparkle') }} 新增空白活動</button></form>
+                <form method="post">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}"><button class="danger" name="action" value="delete" onclick="return confirm('刪除這個優惠活動？')">{{ icon('x-circle') }} 刪除</button></form>{% endcall %}</div>
+        {% elif can_edit %}<form method="post">{{ m.csrf() }}<button class="cx-btn go" name="action" value="new">{{ icon('sparkle') }} 新增優惠活動</button></form>
+        {% else %}<button type="button" class="cx-btn" onclick="window.print()">{{ icon('printer') }} 列印</button>{% endif %}</div>
+    {% if rows|length > 1 and not edit %}<nav class="cx-tabs" aria-label="優惠活動">{% for x in rows %}<a href="{{ url_for('cls.promos', id=x.id) }}" class="{{ 'on' if x.id == r.id }}">{{ x.title }}</a>{% endfor %}</nav>{% endif %}
+
+    {% if not r %}<div class="cx-empty">尚無優惠活動。</div>{% else %}
+    {% if edit %}<div class="pm-bar" role="toolbar" aria-label="編輯工具">
+        <button type="button" class="cx-btn sm" data-cmd="bold"><b>粗體</b></button><button type="button" class="cx-btn sm pm-red" data-cmd="italic">紅字</button>
+        <button type="button" class="cx-btn sm" data-cmd="insertUnorderedList">項目符號</button><button type="button" class="cx-btn sm" data-cmd="undo">復原</button>
+        <button type="button" class="cx-btn sm" data-row="add">表格加一列</button><button type="button" class="cx-btn sm" data-row="del">表格刪一列</button>
+        <button type="button" class="cx-btn sm" data-new="text">＋ 文字區塊</button><button type="button" class="cx-btn sm" data-new="table">＋ 表格區塊</button>
+        <span class="pm-go"><a class="cx-btn" href="{{ url_for('cls.promos', id=r.id) }}">取消</a><button type="button" class="cx-btn go" id="pm-save">儲存</button></span>
+        <p id="pm-err" role="alert" hidden></p></div>{% endif %}
+    <article class="cx-card pm{{ ' pm-edit' if edit }}" id="pm">
+        <header class="pm-h"><h2 data-k="title" data-ph="活動名稱">{{ r.title }}</h2><p class="pm-p" data-k="period" data-ph="活動期間">{{ r.period }}</p><p class="pm-n" data-k="note" data-ph="備註">{{ r.note }}</p></header>
+        <div class="pm-secs">{% for s in secs %}{{ sec(s) }}{% endfor %}</div>
+    </article>
+    {% if not edit %}<p class="cx-muted pm-by">{{ r.updated_at }}　{{ r.updated_by }}</p>{% endif %}
+    {% endif %}
+    {% if hist and not edit %}<dialog class="agr-dlg" id="pm-hist" aria-labelledby="pm-hh"><h2 id="pm-hh">修改紀錄</h2>
+        {% for h in hist %}<form method="post" class="pm-hr">{{ m.csrf() }}<input type="hidden" name="id" value="{{ r.id }}"><input type="hidden" name="ver" value="{{ h.id }}">
+            <span>{{ h.updated_at }}<br>{{ h.title }}　{{ h.updated_by }}</span><button class="cx-btn sm" name="action" value="restore" onclick="return confirm('還原成這個版本？')">還原</button></form>{% endfor %}
+        <div class="agr-dlg-b"><button type="button" class="cx-btn" onclick="this.closest('dialog').close()">關閉</button></div></dialog>
+    <script>document.getElementById('pm-hist-b').addEventListener('click', function () { document.getElementById('pm-hist').showModal(); });</script>{% endif %}
+</div>
+{% if edit %}<template id="pm-text">{{ sec(dict(t='新區塊', h='<p>內容</p>')) }}</template>
+<template id="pm-table">{{ sec(dict(t='新表格', h='<table><thead><tr><th>項目</th><th>內容</th></tr></thead><tbody><tr><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td></tr></tbody></table>')) }}</template>
+<script>window.PM = {id: {{ r.id }}, rev: {{ r.rev }}, csrf: {{ admin_csrf|tojson }}, url: {{ url_for('cls.promos')|tojson }}};</script>
+<script src="{{ url_for('static', filename='promos.js') }}"></script>{% endif %}
+{% endblock %}
