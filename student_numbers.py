@@ -184,7 +184,8 @@ def fill_rows(c, a):
     if more:
         d = agr.data_of(a)
         _rows(agr.fields_of(a['body']), d.setdefault('v', {}), more)
-        c.execute('UPDATE agreements SET data=? WHERE id=?', (agr.pack(d), a['id']))
+        c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (agr.pack(d), a['id']))
+        agr.edited(c, a['id'])
 
 
 def _rows(fs, v, more):
@@ -477,6 +478,7 @@ def _carry(c, a, old, new):
             kept.append(plain(f['label']))
     name = new['name'] if a['name'] == old['name'] else a['name']
     c.execute('UPDATE agreements SET data=?, name=?, rev=rev+1 WHERE id=?', (agr.pack(d), name, a['id']))
+    agr.edited(c, a['id'])
     if kept:
         flash('協議書上另外修改過的欄位沒有變動，請核對：' + '、'.join(dict.fromkeys(kept)), 'warn')
 

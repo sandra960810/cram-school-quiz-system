@@ -44,6 +44,12 @@
         dialog::backdrop { background: rgba(20,20,20,.5); }
         dialog h2 { margin: 0; font-size: 18px; }
         #pad { display: block; width: 100%; height: 220px; margin: 10px 0; border: 2px dashed var(--line-strong); border-radius: 12px; background: #fff; touch-action: none; user-select: none; -webkit-user-select: none; }
+        .agr mark.chg { background: none; color: inherit; outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+        #ul { list-style: none; margin: 10px 0 14px; padding: 0; max-height: 52vh; overflow: auto; overscroll-behavior: contain; }
+        #ul li { padding: 9px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; white-space: pre-line; }
+        #ul b { display: block; }
+        #ul del { color: var(--muted-strong); }
+        #ul ins { text-decoration: none; font-weight: bold; }
         .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
     </style>
 </head>
@@ -86,7 +92,11 @@
 <div class="dock"><div><span class="st" id="st" role="status"></span><button type="button" class="b" id="next">下一處</button><button type="button" class="b go" id="send" hidden>確認送出</button></div></div>
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><span class="mut">請以手指或滑鼠於框內簽名</span><canvas id="pad"></canvas>
     <div class="acts"><button type="button" class="b" id="no">取消</button><button type="button" class="b" id="clr">清除重簽</button><button type="button" class="b" id="again" hidden>使用剛才的簽名</button><button type="button" class="b go" id="yes">確定</button></div></dialog>
-<script src="{{ url_for('static', filename='agreement_sign.js') }}" data-rev="{{ a.rev }}" data-key="{{ a.token[:12] }}" id="js"></script>
+<dialog id="upd" aria-labelledby="ut"><h2 id="ut">協議書內容已更新</h2>
+    <p class="mut" style="margin:4px 0 0">已簽名與填寫的內容都已保留，無須重簽。更新的項目：</p>
+    <ul id="ul"></ul><p class="err" id="ue" role="alert" hidden></p>
+    <button type="button" class="b go" id="uy" style="width:100%">我已看過更新內容</button></dialog>
+<script src="{{ url_for('static', filename='agreement_sign.js') }}" data-rev="{{ a.rev }}" data-base="{{ base }}" data-key="{{ a.token[:12] }}" id="js"></script>
 {% endif %}
 </body>
 </html>

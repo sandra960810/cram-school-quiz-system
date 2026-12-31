@@ -1650,6 +1650,46 @@ paper(amy, k4)
 check(row(k4)['status'] == 'signed' and row(k4)['learner_id'] != row(k2)['learner_id'] and not ag._load(row(k4)['ai_rec']).get('ok') and '協議書沒有電話' in ag._load(row(k4)['ai_rec']).get('why', ''),
       '沒有電話、同信箱但姓名不同：不當成同一人、不自動開通到另一位的帳號')
 
+print('簽到一半，櫃台修改內容')
+m1 = make('更新甲', '0922000301', 'live1@example.com')
+act(m1, action='plan', plan_id=P1['id'], start='2027-01-01')
+z = row(m1)
+su, lu = f"/agreement/{z['token']}", lambda c, rev, have=None, now=1: c.get(f"/agreement/{z['token']}/live?rev={rev}" + (f'&have={have}' if have else '') + ('&now=1' if now else '')).json
+s1 = app.test_client()
+s1.get(su)
+r0 = row(m1)['rev']
+check(lu(s1, r0, r0) == {'same': 1}, '沒有修改時不動')
+fz = ag.fields_of(z['body'])
+fid = lambda l: next(f['id'] for f in ag.fields_of(row(m1)['body']) if f['label'] == l)
+put(m1, **{'完成註冊金額': '36000', '日文N4 共幾堂': '50'})
+check(lu(s1, r0, r0, 0) == {'same': 1}, '櫃台還在打字時先不換')
+d_ = lu(s1, r0, r0)
+got = {x['label']: (x['was'], x['now']) for x in d_['changes']}
+check(d_['rev'] == row(m1)['rev'] and got.get('完成註冊金額') == ('（空白）', '36000') and got.get('日文N4 共幾堂') == ('60', '50') and '36000' in d_['doc'] and 'class="chg"' in d_['doc'], f'換成最新內容，列出改了哪裡 {got}')
+vals_ = {f['id']: {'name': '更新甲', 'phone': '0922000301', 'id_no': 'A123456789'}.get(f['key'], {'date': '2000-01-01', 'check': '1'}.get(f['t'], 'x')) for f in fz if f['who'] == 's' and f['req'] == '1'}
+go = lambda c, rev: c.post(su, json=dict(rev=rev, values=vals_, email='live1@example.com', minor=False, agree=True, signs={f['id']: PNG for f in fz if f['t'] == 'sign' and f['req'] == '1'}))
+r_ = [go(s1, r0), go(s1, row(m1)['rev'])]
+check([x.status_code for x in r_] == [409, 409] and all(x.json['stale'] for x in r_) and row(m1)['status'] == 'open', '舊版內容、還沒確認更新的都不能送出')
+check(s1.post(su + '/seen', json={'from': r0, 'rev': r0}).status_code == 409, '確認的不是最新版：請再看一次')
+h = s1.get(su).get_data(as_text=True)
+check(f'data-base="{r0}"' in h and f'data-rev="{row(m1)["rev"]}"' in h, '重新整理後仍會請學生確認更新')
+check(s1.post(su + '/seen', json={'from': r0, 'rev': row(m1)['rev']}).json['ok'], '學生按「我已看過更新內容」')
+k_ = ag.acks_of(row(m1))
+check(len(k_) == 1 and 'amy' in k_[0]['by'] and k_[0]['at'] and k_[0]['edited_at'] and {x['label'] for x in k_[0]['changes']} == set(got) and '36000' not in classes.q1('SELECT changes FROM agr_acks')['changes'], '留下改前、改後、修改人、確認時間，內容加密')
+b_ = row(m1)
+r1 = b_['rev']
+save(amy, m1, rev=r1, body=b_['body'].replace('一般注意事項', '一般注意事項（更正）', 1))
+d_ = lu(s1, r1, r1)
+check([x['label'] for x in d_['changes']] == ['內文'] and '（更正）' in d_['changes'][0]['now'], f"改內文也列出改了哪一段 {d_['changes']}")
+save(amy, m1, rev=row(m1)['rev'], body=b_['body'])
+check(lu(s1, r1, r1)['changes'] == [] and s1.post(su + '/seen', json={'from': r1, 'rev': row(m1)['rev']}).json['ok'] and len(ag.acks_of(row(m1))) == 1, '改了又改回來：不用再確認')
+check('簽署過程中的內容更新' in amy.get(f'{P}/{m1}').get_data(as_text=True), '後台看得到更新與確認紀錄')
+check(go(s1, row(m1)['rev']).json['ok'] and not classes.q1('SELECT 1 FROM agr_snaps WHERE agr_id=?', (m1,)) and len(ag.acks_of(row(m1))) == 1, '確認後可以送出，比對用的舊版本清掉、紀錄保留')
+o_ = tuple(row(m1))
+check(lu(s1, 1) == {'state': 'closed'} and s1.post(su + '/seen', json={'from': 1, 'rev': 1}).status_code == 404 and save(amy, m1, rev=row(m1)['rev'], values={fid('完成註冊金額'): '1'}).status_code == 409 and tuple(row(m1)) == o_, '已完成簽署的不受影響、不重開')
+act(m1, action='reopen')
+check(not ag.acks_of(row(m1)) and f'data-base="{row(m1)["rev"]}"' in s1.get(su).get_data(as_text=True), '退回重簽：從頭看新的一份，舊紀錄跟著留底')
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 print('全部通過' if not fails else f'{len(fails)} 項失敗：' + '；'.join(fails))
