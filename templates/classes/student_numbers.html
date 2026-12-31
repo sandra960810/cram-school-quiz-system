@@ -66,10 +66,10 @@
             <div><label class="f" for="sn-b">校區 {{ req() }}</label><select name="branch" id="sn-b" required>{% if not my_branch %}<option value="">請選擇</option>{% endif %}{% for b in branches %}<option value="{{ b.name }}" data-l="{{ letters[b.name] }}" {{ 'selected' if b.name == (k.branch or my_branch) }}>{{ letters[b.name] }}　{{ b.name }}</option>{% endfor %}</select></div>
             <div><label class="f" for="sn-d">日期 {{ req() }}</label><input type="date" name="day" id="sn-d" required value="{{ k.day or today }}"></div>
             <div><label class="f" for="sn-n">學生姓名 {{ req() }}</label><input type="text" name="name" id="sn-n" maxlength="50" required value="{{ k.name }}"></div>
-            {% if not k.agr %}<div><label class="f" for="sn-ph">手機 {{ req() }}</label><input type="text" name="phone" id="sn-ph" maxlength="30" required inputmode="tel" value="{{ x.phone }}"></div>{% endif %}
         </div>
         {% if not k.agr %}<div class="sn-folds"><details class="sn-sub"><summary>其他學員資料 <span class="tip" data-filled></span></summary><div class="sn-in" data-t="其他學員資料">
             <div class="grid">
+            <div><label class="f" for="sn-ph">手機</label><input type="text" name="phone" id="sn-ph" maxlength="30" inputmode="tel" value="{{ x.phone }}"></div>
             <div><label class="f" for="sn-em">電子郵件</label><input type="email" name="email" id="sn-em" maxlength="120" value="{{ x.email }}"></div>
             {% for key, label, t in more.person %}{{ one(key, label, t) }}{% endfor %}
             {{ box(person) }}</div>
