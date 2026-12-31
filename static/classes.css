@@ -836,20 +836,32 @@ html:has(.sa-pop[open]) { overflow: hidden; }
 .sp-row .tm { font-size: var(--ft); line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; } .sp-row .tm i { font-style: normal; }
 .sp-row .nm { font-size: var(--fn); line-height: 1.25; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--cl); overflow: hidden; }
 .sp-row :is(.mt, .md) { font-size: var(--ft); line-height: 1.3; color: var(--ink-2); } .sp-row .md { font-weight: bold; color: var(--ink); white-space: nowrap; } .sp-row .md:empty { display: none; }
-.sp-cal:is([data-z="3"], [data-z="4"]) .mt { display: none; }
+.sp-cal:is([data-z="3"], [data-z="4"]) .mt i { display: none; }
 .sp-cal[data-z="4"] .sp-row { flex-direction: row; align-items: baseline; gap: 5px; --py: 5px; } .sp-cal[data-z="4"] .tm i { display: none; }
 /* 電腦的格子夠寬：時間、老師同一行，課名在下面，一列就矮得多 */
-.sp-cal:not(.is-mini) .sp-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; align-content: start; } .sp-cal:not(.is-mini) .nm { grid-area: 2 / 1 / auto / -1; } .sp-cal:not(.is-mini) .mt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sp-cal[data-z="4"]:not(.is-mini) .sp-row { display: flex; }
-.sp-row.on { background: var(--tile-1); box-shadow: none; } .sp-row.on .tm::before { content: '✓ '; font-weight: bold; }
-.sp-row.on[data-k="1"] { background: var(--tile-2); } .sp-row.on[data-k="2"] { background: var(--tile-3); } .sp-row.on[data-k="3"] { background: var(--tile-4); } .sp-row.on[data-k="4"] { background: var(--tile-5); }
-.sp-row.cur, .sp-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -1px; }
+.sp-cal:not(.is-mini, .is-tall) .sp-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; align-content: start; } .sp-cal:not(.is-mini, .is-tall) .nm { grid-area: 2 / 1 / auto / -1; } .sp-cal:not(.is-mini, .is-tall) .mt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-cal[data-z="4"]:not(.is-mini, .is-tall) .sp-row { display: flex; }
+/* 底色＝程度，由淺到深（2026-12-31 使用者要求「顏色用程度顯示」），和月課表的程度標籤同色系；格子上另有文字，不只靠顏色 */
+:is(.sp-row, .sp-lg i)[data-l="1"] { background: color-mix(in srgb, var(--lv1) 22%, #fff); } :is(.sp-row, .sp-lg i)[data-l="2"] { background: color-mix(in srgb, var(--lv2) 36%, #fff); }
+:is(.sp-row, .sp-lg i)[data-l="3"] { background: color-mix(in srgb, var(--lv3) 48%, #fff); } :is(.sp-row, .sp-lg i)[data-l="4"] { background: color-mix(in srgb, var(--lv4) 40%, #fff); }
+:is(.sp-row, .sp-lg i)[data-l="5"] { background: color-mix(in srgb, var(--lv5) 52%, #fff); } :is(.sp-row, .sp-lg i)[data-l="6"] { background: color-mix(in srgb, var(--lv6) 50%, #fff); }
+.sp-row:not([data-l="0"]) .mt { color: var(--ink); } .sp-row .mt i { font-style: normal; } .sp-row .mt b { white-space: nowrap; }
+.sp-lg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 4px 8px; font-size: 14px; line-height: 1.4; } .sp-bar { flex-wrap: wrap; } .sp-bar .sp-lg { flex: 1 0 100%; margin: 0 4px; } .sp-lg[hidden] { display: none; }
+@media (min-width: 1100px) { .sp-bar { flex-wrap: nowrap; } .sp-bar .sp-lg { flex: 0 1 auto; max-width: 56%; } }
+ .sp-lg span { display: inline-flex; align-items: center; white-space: nowrap; }
+.sp-lg i { width: 16px; height: 16px; margin-right: 5px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--line-strong); } .sp-lg small { font-size: 14px; margin-left: 4px; }
+/* 已選：打勾加粗框；剛點的那一格另有藍框 */
+.sp-row.on { box-shadow: inset 0 0 0 3px var(--ink); } .sp-row.on .tm::before { content: '✓ '; }
+.sp-row.cur, .sp-row:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
 @media (hover: hover) { .sp-row:hover { filter: brightness(.96); } }
 /* 下方固定一列：剛點的課、已選幾門、儲存。高度固定，點選時日曆不會跳動 */
 .cx .sp-save { position: sticky; left: auto; right: auto; margin: 0; flex-wrap: wrap; gap: 6px 14px; padding: 8px 12px; }
-.sp-now { flex: 1 1 340px; min-width: 0; height: 44px; display: flex; align-items: center; gap: 10px; }
-.sp-now p { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.4; } .sp-now :is(b, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sp-now b { font-size: 16px; } .sp-now span { color: var(--ink-2); }
+.sp-now { flex: 1 1 340px; min-width: 0; height: 60px; display: flex; align-items: center; gap: 10px; }
+.sp-now p { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.4; } .sp-now :is(b, span, em) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-now b { font-size: 16px; } .sp-now span { color: var(--ink-2); } .sp-now em { font-style: normal; } .sp-now em.un, .sp-save .info .sp-un { font-size: 14px; font-weight: bold; color: var(--warn-ink); }
+@media (min-width: 900px) { .sp-now { height: 44px; } .sp-now p { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: baseline; } .sp-now span { grid-area: 2 / 1 / 3 / -1; } }
+.sp-err { flex: 1 0 100%; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--bad-50); color: var(--bad-ink); font-size: 14px; line-height: 1.5; } .sp-err[hidden] { display: none; }
+.pk-ok h2 svg { width: 24px; height: 24px; vertical-align: -4px; margin-right: 6px; color: var(--ok); } .pk-ok .pp.off .pp-c { background: var(--surface-2); } .pk-ok .pk-n { margin: 16px 2px 0; font-size: 15px; line-height: 1.6; }
 .sp-modes { flex: none; display: flex; gap: 4px; } .sp-modes button { min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: bold; cursor: pointer; }
 .sp-modes button[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: #fff; }
 .cx .sp-save .info { flex: 1 1 0; min-width: 0; } @media (min-width: 900px) { .cx .sp-save .info { flex: none; } }
@@ -858,6 +870,7 @@ html.as-pop.as-pop body:has(.sp-cal) { padding: 10px 12px 8px !important; } .cs-
 @media (max-width: 760px) {
     .sp-bar { gap: 6px; } .sp-bar .sp-zone { flex: 0 0 auto; padding: 3px; } .sp-bar .sp-zone button { padding: 0 9px; font-size: 15px; } .sp-bar .sp-zone svg { display: none; }
     .sp-bar .sp-search { padding: 0 10px; } .sp-bar .sp-fbtn { padding: 0 12px; }
+    .sp-lg { gap: 2px 10px; margin-bottom: 6px; } .sp-lg small { display: none; }
     .sp-now { flex-basis: 100%; } html:not(.as-pop) .cs-wrap:has(.sp-cal) { padding-inline: 6px; }
     html.as-pop.as-pop body:has(.sp-cal) { padding: 8px 6px 6px !important; }
 }

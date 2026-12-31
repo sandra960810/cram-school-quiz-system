@@ -178,6 +178,20 @@
         {{ sa.week_script() }}<script>(function () { var c = document.querySelector('#week .wk-cal'), f = function () { shrinkWeek(c, {{ wds|length }}); }; f(); addEventListener('resize', f); })();</script>
         {% else %}<div class="cx-empty">{{ '這一週沒有課' if mine else '尚未選課' }}。{% if not mine %}<br><a class="cx-btn go" data-pop="選課" href="{{ url_for('cls.pick_courses', student_id=student.id, zone=pick_zone) }}" style="margin-top:10px">去選課</a>{% endif %}</div>{% endif %}
     </section>
+    {% if picked %}
+    {# 存好選課後跳出一次：選了、取消了哪些課（2026-12-31 使用者要求「加入選成功的說明」） #}
+    <dialog class="sa-pop pk-ok" id="pk-ok" aria-labelledby="pk-t">
+    <div class="pop-h"><h2 id="pk-t">{% if picked.rows and not picked.bad %}{{ icon('check-circle') }}{% endif %}{{ picked.title }}</h2><button type="button" class="pop-x" data-pk aria-label="關閉">×</button></div>
+    <div class="pop-b">
+        {% for k, t, cos in picked.rows %}<h3 class="pp-h">{{ t }} {{ cos|length }} 門</h3>
+        <ul class="pp{{ ' off' if k in ('off', 'no') }}">{% for co in cos %}<li class="pp-c"><div class="pp-m"><b class="nm">{{ co.name }}</b><b class="tm">週{{ '一二三四五六日'[co.weekday] }} {{ co.start }}–{{ co.end }}</b>
+            <span>{{ co.mode|replace('校', '') if k != 'off' else co.teacher }}{% if k == 'no' %}・目前無法選這門課，請洽櫃台{% elif k != 'off' and co.state == 'soon' %}・{{ co.start_date[5:]|replace('-', '/') }} 開課{% endif %}</span></div></li>{% endfor %}</ul>{% endfor %}
+        <p class="pk-n">目前共選 <b>{{ picked.n }}</b> 門課{{ '，每週自動排進課表' if picked.n }}。{% if picked.online %}上課連結在主頁的「線上教室」。{% endif %}</p>
+        <p class="pop-acts"><button type="button" autofocus class="cx-btn go" data-pk>看我的課表</button><a class="cx-btn" data-pk data-pop="選課" href="{{ url_for('cls.pick_courses', student_id=student.id, zone=pick_zone) }}">繼續選課</a></p>
+    </div>
+    </dialog>
+    <script>(function () { var d = document.getElementById('pk-ok'); d.showModal(); d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-pk]')) d.close(); }); })();</script>
+    {% endif %}
     {# 圓形按鈕點了都開在這個小視窗（2026-12-30 使用者要求「點了後都跳小視窗」）：這一頁的內容直接放在裡面，
        選課、月課表、請假是原本的頁面，用內嵌框架開（app_shell 的 html.as-pop 收起標題列與功能列） #}
     <dialog class="sa-pop" id="sa-pop" aria-labelledby="pop-t">
