@@ -1351,8 +1351,33 @@ def old_ext_settle(c, card_id):
               (who(), now_str(), card_id))
 
 
+# 清單依狀態分區（2026-12-31 使用者要求「每種狀態都分開列出來」），照這個順序列
+OLD_EXT_SECS = [('over', '學生端期限已過，仍可上課'), ('soon', f'{STOP_DUE_DAYS} 天內到期'), ('later', '尚未到期'), ('zero', '剩餘 0 堂'),
+                ('ended', '方案已結束或停用'), ('extended', '已同意延期'), ('waived', '不延期')]
+
+
+def used_up_cards(ids):
+    """這些方案卡裡堂數已經用完的 id：每一科都有限堂數、各語言（含贈課）都剩 0 堂，也沒有剩餘的贈送雲端課。
+    不限堂數、時間制的沒有剩餘堂數可看，不算用完。"""
+    out = set()
+    c = conn()
+    try:
+        for cid in ids:
+            card = c.execute('SELECT * FROM cards WHERE id=?', (cid,)).fetchone()
+            subs = c.execute('SELECT * FROM card_subjects WHERE card_id=?', (cid,)).fetchall()
+            if any(x['quota'] is None and not x['lent'] for x in subs) or (card['gift_cloud'] or 0) > (card['gift_cloud_used'] or 0):
+                continue
+            pools = group_pools(c, card, subs)
+            if pools and all(g['left'] <= 0 for g in pools):
+                out.add(cid)
+    finally:
+        c.close()
+    return out
+
+
 def old_ext_list(kind='auto', status='pending', s='', branch=''):
-    """「停課影響紀錄 → 舊系統延長」清單：一張方案一列，快到期的在前、已停用或已過期的在後。"""
+    """「停課影響紀錄 → 舊系統延長」清單：一張方案一列，快到期的在前、已停用或已過期的在後。
+    sec＝這張方案屬於哪一種狀態（OLD_EXT_SECS，一張只屬於一種）。"""
     t = today()
     auto = {r['card_id']: r['n'] for r in q("SELECT card_id, SUM(days) AS n FROM old_extends WHERE kind='auto' AND status='pending' GROUP BY card_id")}
     by = {}
@@ -1362,13 +1387,17 @@ def old_ext_list(kind='auto', status='pending', s='', branch=''):
         if (branch and r['branch'] != branch) or (kind in OLD_EXT_JUDGE and status and r['status'] != status) or not learner_ok(dict(r, id=r['learner_id'])):
             continue
         by.setdefault(r['card_id'], []).append(r)
+    gone = used_up_cards(by) if kind in OLD_EXT_JUDGE else ()
     out = []
     for cid, rows in by.items():
         r, ed = rows[0], pdate(rows[0]['end_date'])
         show = ed - timedelta(days=auto.get(cid, 0)) if ed else None
         live = bool(r['active'] and (not ed or r['until'] >= t.isoformat()))
         left = (show - t).days if show else None
-        out.append(dict(lid=r['learner_id'], name=r['name'], student_no=r['student_no'], branch=r['branch'], plan=r['plan_name'], live=live, left=left,
+        st = {x['status'] for x in rows}
+        sec = (('extended' if 'extended' in st else 'waived') if 'pending' not in st else 'ended' if not live else 'zero' if cid in gone
+               else 'later' if left is None or left > STOP_DUE_DAYS else 'soon' if left >= 0 else 'over')
+        out.append(dict(lid=r['learner_id'], name=r['name'], student_no=r['student_no'], branch=r['branch'], plan=r['plan_name'], live=live, left=left, sec=sec,
                         show_end=show.isoformat() if show else '', end_date=r['end_date'] or '', days=sum(x['days'] for x in rows), rows=rows,
                         pending=any(x['status'] == 'pending' for x in rows),
                         due=bool(live and left is not None and left <= STOP_DUE_DAYS and any(x['status'] == 'pending' for x in rows))))
@@ -5111,19 +5140,21 @@ def stop_records_page():
                 leaves.append(v)
     rows = stop_due_list(learner_ok) if tab == 'stop' else []
     kind = request.args.get('kind') if request.args.get('kind') in OLD_EXT_KINDS else 'auto'
-    if tab == 'old' and 'st' not in request.args and kind == 'auto':
-        st = 'pending'
     br = request.args.get('branch', '')
     old = old_ext_list(kind, st, s, br) if tab == 'old' else []
     page = max(1, request.args.get('page', 1, type=int))
-    pages = max(1, -(-len(old) // 50))
+    old_n, old_people = len(old), len({x['lid'] for x in old})
+    pages = max(1, -(-len(old) // 50)) if kind not in OLD_EXT_JUDGE else 1      # 分區列出時不分頁，一種狀態才不會被切成好幾頁
     page = min(page, pages)
-    old, old_n, old_people = old[(page - 1) * 50:page * 50], len(old), len({x['lid'] for x in old})
+    if pages > 1:
+        old = old[(page - 1) * 50:page * 50]
     for x in old:      # 清單只寫幾筆、共幾天；狀態混在一起或只同意部分天數時才註明
         labels = [old_ext_label(r) for r in x['rows']] if kind in OLD_EXT_JUDGE else []
-        x['marks'] = '、'.join(f'{k} {labels.count(k)} 筆' for k in dict.fromkeys(labels)) if set(labels) - {OLD_EXT_STATUS.get(st)} else ''
+        x['marks'] = '、'.join(f'{k} {labels.count(k)} 筆' for k in dict.fromkeys(labels)) if len(set(labels)) > 1 or set(labels) - set(OLD_EXT_STATUS.values()) else ''
+    secs = [(k, n, [x for x in old if x['sec'] == k]) for k, n in OLD_EXT_SECS] if kind in OLD_EXT_JUDGE else [('', '', old)]
+    secs = [x for x in secs if x[2]]
     return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, old=old, old_n=old_n, old_people=old_people,
-                           page=page, pages=pages, kind=kind, kinds=OLD_EXT_KINDS, ext_status=OLD_EXT_STATUS, br=br, branches=branches(), leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS)
+                           page=page, pages=pages, kind=kind, kinds=OLD_EXT_KINDS, ext_status=OLD_EXT_STATUS, secs=secs, br=br, branches=branches(), leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS)
 
 
 def makeup_todo(branch_check=None):

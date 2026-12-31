@@ -3954,6 +3954,44 @@ with classes.Tx() as c:
     c.execute('UPDATE cards SET end_date=? WHERE id=?', (_oxd(1), _ox))
 check(_oxs()['state'] == 'makeup' and _oxs()['hide_makeup'] and _oxc()['state'] == 'on' and '仍可上課' in prof(), '原本的期限已過、延長後還沒過：學生端標仍可上課')
 check(any(x['due'] and x['lid'] == lid for x in classes.old_ext_list()) and '舊系統延期待判斷' in body(amy.get('/admin/')), '快到期的列入首頁待辦')
+# 清單依狀態分區，一張方案只在一區（2026-12-31 使用者要求）
+_ozsec = lambda: [x['sec'] for x in classes.old_ext_list(status='') if x['lid'] == lid]
+_ozsub = [dict(r) for r in q('SELECT rowid AS rid, quota, used FROM card_subjects WHERE card_id=?', (_ox,))]
+_ozc = dict(q1('SELECT pool, gift, gift_cloud, gift_cloud_used FROM cards WHERE id=?', (_ox,)))
+_ozrow = [dict(r) for r in q('SELECT * FROM old_extends WHERE card_id=? ORDER BY id', (_ox,))]
+def _ozset(quota, used, cloud=0):
+    with classes.Tx() as c:
+        c.execute('UPDATE card_subjects SET quota=?, used=? WHERE card_id=?', (quota, used, _ox))
+        c.execute('UPDATE cards SET pool=NULL, gift=0, gift_cloud=?, gift_cloud_used=0 WHERE id=?', (cloud, _ox))
+        c.execute('DELETE FROM card_group_pools WHERE card_id=?', (_ox,))
+_ozset(10, 10)
+_h = body(amy.get('/admin/classes/stop-records?tab=old'))
+check(_ozsec() == ['zero'] and 'id="sec-zero"' in _h and f'/admin/classes/learner/{lid}#oldext' in _h.split('id="sec-zero"')[1].split('</details>')[0]
+      and _h.count(f'/admin/classes/learner/{lid}#oldext') == 1, '堂數用完的列在「剩餘 0 堂」，一張方案只在一區')
+check([dict(r) for r in q('SELECT * FROM old_extends WHERE card_id=? ORDER BY id', (_ox,))] == _ozrow, '分區不改延長紀錄')
+_ozset(10, 9)
+check(_ozsec() == ['over'], '還有堂數、學生端期限已過')
+_ozset(None, 30)
+check(_ozsec() == ['over'], '不限堂數的不算 0 堂')
+_ozset(10, 10, cloud=2)
+check(_ozsec() == ['over'], '還有贈送雲端課的不算 0 堂')
+for _oze, _ozw in ((_oxd(20), 'soon'), (_oxd(90), 'later'), (_oxd(-900), 'ended')):
+    with classes.Tx() as c:
+        c.execute('UPDATE cards SET end_date=? WHERE id=?', (_oze, _ox))
+    check(_ozsec() == [_ozw], f'依期限分區：{_ozw}')
+with classes.Tx() as c:
+    c.execute('UPDATE cards SET end_date=? WHERE id=?', (_oxd(1), _ox))
+for _ozs in ('extended', 'waived'):
+    with classes.Tx() as c:
+        c.execute("UPDATE old_extends SET status=? WHERE card_id=? AND kind='auto'", (_ozs, _ox))
+    check(_ozsec() == [_ozs], f'已處理的分區：{_ozs}')
+with classes.Tx() as c:
+    for r in _ozrow:
+        c.execute('UPDATE old_extends SET status=? WHERE id=?', (r['status'], r['id']))
+with classes.Tx() as c:
+    for r in _ozsub:
+        c.execute('UPDATE card_subjects SET quota=?, used=? WHERE rowid=?', (r['quota'], r['used'], r['rid']))
+    c.execute('UPDATE cards SET pool=?, gift=?, gift_cloud=?, gift_cloud_used=? WHERE id=?', (*_ozc.values(), _ox))
 amy.post(f'/admin/classes/learner/{lid}', data=dict(csrf='tok-amy', action='card_dates', card=_ox, start=_oxd(-30), end=_oxd(80), reason='測試'))
 check(_oxs()['end_date'] == _oxd(80), '工作人員直接改結束日：學生端就顯示那個日期')
 

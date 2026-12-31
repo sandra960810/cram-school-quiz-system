@@ -4,7 +4,9 @@
 {% from '_row_menu.html' import row_menu with context %}
 {% block title %}停課・請假紀錄｜排課選課{% endblock %}
 {% block wrapclass %}wide{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+<style>.ox-sec { margin-bottom: var(--gap-sec); scroll-margin-top: 70px; }
+@media (min-width: 761px) { .ox { table-layout: fixed; } .ox th:nth-child(1) { width: 20%; } .ox th:nth-child(2) { width: 27%; } .ox th:nth-child(6) { width: 11%; } }</style>{% endblock %}
 {% block body %}
 {% set ro = staff_readonly() %}
 {# 停課影響紀錄（2026-12-21 使用者要求「國定假日跟老師請假造成的，學生端只顯示紀錄、日期不變；後台每個學生被影響的上課日都要有紀錄，
@@ -40,8 +42,11 @@
         <button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
     <p class="cx-muted">{{ old_people }} 位學員、{{ old_n }} 張方案。{% if kind == 'auto' %}待處理的延長天數不顯示在學生端；報到與選課照延長後的結束日。{% elif kind == 'stop' %}工作人員在舊系統手動延長、原因為停課，學生端顯示延長後的日期。{% else %}僅供查閱，學生端顯示延長後的日期。{% endif %}</p>
     {% if old %}
-    <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>學生端期限</th><th>延長後</th><th>延長紀錄</th><th></th></tr></thead><tbody>
-        {% for x in old %}<tr>
+    {# 一種狀態一區，一張方案只在一區（2026-12-31 使用者要求「每種狀態都分開列出來」） #}
+    {% if secs[0][0] %}<nav class="cx-tabs" aria-label="方案狀態">{% for k, n, xs in secs %}<a href="#sec-{{ k }}">{{ n }} <span class="n">{{ xs|length }}</span></a>{% endfor %}</nav>{% endif %}
+    {% for k, n, xs in secs %}{% if k %}<details class="cx-fold ox-sec" id="sec-{{ k }}" open><summary><h2>{{ n }}</h2><span class="cx-muted">{{ xs|length }} 張方案</span></summary>{% endif %}
+    <table class="cx-table cards ox"><thead><tr><th>學員</th><th>方案</th><th>學生端期限</th><th>延長後</th><th>延長紀錄</th><th></th></tr></thead><tbody>
+        {% for x in xs %}<tr>
             <td>{{ who_link(x.lid, x.name, x.student_no) }}<br><span class="cx-muted">{{ x.branch or '' }}</span></td>
             <td data-label="方案">{{ x.plan }}</td>
             <td data-label="學生端期限" class="nw">{{ x.show_end or '不限期' }}{% if not x.live %}<br><span class="cx-chip">已到期或停用</span>{% elif x.due %}<br><span class="cx-chip bad">{% if x.left >= 0 %}還有 {{ x.left }} 天{% else %}已過 {{ -x.left }} 天{% endif %}</span>{% endif %}</td>
@@ -49,7 +54,7 @@
             {# 只留一行摘要，每筆停課與受影響的課按「判斷延期」進去才看（2026-12-30 使用者要求「收起來 進去判斷才看的到」） #}
             <td data-label="延長紀錄" class="nw">{{ x.rows|length }} 筆，共 {{ '%+d'|format(x.days) }} 天{% if x.marks %} <span class="cx-muted">{{ x.marks }}</span>{% endif %}</td>
             <td class="row-act"><a class="cx-btn sm" href="{{ url_for('cls.learner_page', lid=x.lid) }}#oldext">{{ '判斷延期' if x.pending and kind == 'auto' and not ro else '查看' }}</a></td></tr>{% endfor %}
-    </tbody></table>
+    </tbody></table>{% if k %}</details>{% endif %}{% endfor %}
     {% if pages > 1 %}<div class="cx-filter" style="justify-content:center">{% if page > 1 %}<a class="cx-btn sm" href="{{ url_for('cls.stop_records_page', tab='old', kind=kind, st=st, q=s, branch=br, page=page - 1) }}">‹ 上一頁</a>{% endif %}<span class="cx-muted">第 {{ page }}／{{ pages }} 頁</span>{% if page < pages %}<a class="cx-btn sm" href="{{ url_for('cls.stop_records_page', tab='old', kind=kind, st=st, q=s, branch=br, page=page + 1) }}">下一頁 ›</a>{% endif %}</div>{% endif %}
     {% else %}<div class="cx-card"><p class="cx-muted">沒有符合條件的紀錄。</p></div>{% endif %}
     {% elif rows %}
