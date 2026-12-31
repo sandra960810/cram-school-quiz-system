@@ -173,7 +173,6 @@ def _menu(st, tabs, cur):
     main = [(u, ic, label, k == cur) for k, u, ic, label in tabs]
     mine = []
     if _cls_visible():
-        import agreements
         import classes
         lr = classes.learner_of_student(st)
         if lr:
@@ -182,8 +181,7 @@ def _menu(st, tabs, cur):
             mine = [(info('me'), 'user', '基本資料'), (info('plans'), 'layers', '方案'), (info('weekly'), 'calendar', '每週課程'), (info('hist'), 'list', '扣課紀錄')]
             if classes.leave_range(classes.cards_of(lr['id']), student=True)[1]:
                 mine.append((info('leave'), 'clipboard', '請假'))
-            if agreements.student_visible():
-                mine.append((info('agreements'), 'file', '協議書'))
+            mine.append((info('agreements'), 'file', '學員須知'))
             mine += [(url_for('cls.pick_courses', student_id=st.id), 'check-circle', '選課'), (url_for('cls.my_month', student_id=st.id), 'calendar', '月課表')]
             mine = [(u, ic, t, u == here) for u, ic, t in mine]
     row = lambda x: (f'<a href="{escape(x[0])}"{" class=on aria-current=page" if x[3] else ""}>{icon(x[1])}<span>{escape(x[2])}</span></a>')  # noqa: E731

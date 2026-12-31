@@ -8271,7 +8271,7 @@ def week_days(start=None):
     return [monday + timedelta(days=i) for i in range(7)]
 
 
-INFO_PAGES = {'plans': '方案', 'weekly': '每週課程', 'hist': '扣課紀錄', 'leave': '請假', 'agreements': '協議書', 'me': '基本資料'}
+INFO_PAGES = {'plans': '方案', 'weekly': '每週課程', 'hist': '扣課紀錄', 'leave': '請假', 'agreements': '學員須知', 'me': '基本資料'}
 
 
 @bp.route('/classes/<int:student_id>')
@@ -8328,7 +8328,7 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
     # 查不到課、或舊系統已結束的課分不出實體或線上，兩區都列
     owed = [dict(r, chip=stop_chip(r), why=stop_why(r)) for r in owed if r['course']['id'] is None or in_zone(r['course']['id'])]
     import agreements
-    if pane and (not l or (pane == 'leave' and not leave_max) or (pane == 'agreements' and not agreements.student_visible())):
+    if pane and (not l or (pane == 'leave' and not leave_max)):
         return redirect(url_for('cls.my_profile', student_id=student_id))      # 沒有開放的項目回到個人資料
     return render_template('classes/student_home.html', student=student, l=l, cards=cards, mine=mine, days=days, today=today(),
                            nx=next_class(l['id'], mine) if l and page == 'courses' else None,

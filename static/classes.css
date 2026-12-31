@@ -1384,3 +1384,9 @@ html.ds-drag, html.ds-drag * { cursor: grabbing !important; user-select: none; -
 /* 字卡頁撐滿畫面，字卡才會在正中間；下方留白是浮動功能列 */
 .cs-wrap.tile-page { min-height: 100vh; min-height: 100dvh; padding-bottom: var(--page-y); }
 @media (max-width: 760px) { .cs-wrap.tile-page { min-height: calc(100vh - 92px); min-height: calc(100dvh - 92px - env(safe-area-inset-bottom)); } }     /* 92px：浮動功能列的位置，app_shell 已在頁尾留白 */
+
+/* 學員須知（協議書第一張的條文）：編號突出、字級與行距以手機好讀為主 */
+.sn-notice { font-size: 16px; line-height: 1.8; max-width: 860px; }
+.sn-notice p { margin: 0 0 10px; overflow-wrap: anywhere; }
+.sn-notice h3 { font-size: 19px; margin: 30px 0 12px; }
+.sn-notice p.li { padding-left: 1.1em; text-indent: -1.1em; }

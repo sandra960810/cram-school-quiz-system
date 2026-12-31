@@ -76,7 +76,7 @@
         {% for k, t in (('open', status.open), ('new', '新收到'), ('signed', status.signed), ('void', status.void), ('deleted', '已刪除'), ('files', '上傳檔案')) %}<a class="{{ 'on' if tab == k }}" href="{{ url_for('cls.agreements', tab=k, **keep) }}#list">{{ t }} <span class="n">{{ n[k] }}</span></a>{% endfor %}
     </nav>
         <div class="agr-top" id="switch">
-            {% if can_switch %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="{{ 'hide' if visible else 'show' }}"><button class="cx-btn sm sw {{ 'on' if visible }}" title="{{ '學生可於「個人資料 → 協議書」查看自己的協議書' if visible else '學生端目前看不到協議書' }}，點選可切換" onclick="return confirm('{{ '關閉後，學生端看不到協議書與權益書；後台與簽署連結照常使用' if visible else '開啟後，學生可於「個人資料 → 協議書」查看自己的協議書與權益書' }}')">學生端顯示：{{ '開啟' if visible else '關閉' }}</button></form>
+            {% if can_switch %}<form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="{{ 'hide' if visible else 'show' }}"><button class="cx-btn sm sw {{ 'on' if visible }}" title="{{ '學生可於「個人資料 → 學員須知」查看自己的協議書' if visible else '學生端目前看不到協議書' }}，點選可切換" onclick="return confirm('{{ '關閉後，學生端看不到協議書與權益書；後台與簽署連結照常使用' if visible else '開啟後，學生可於「個人資料 → 學員須知」查看自己的協議書與權益書' }}')">學生端顯示：{{ '開啟' if visible else '關閉' }}</button></form>
             {% else %}<span class="cx-muted">學生端顯示：{{ '開啟' if visible else '關閉' }}</span>{% endif %}
             {% if can_new %}<button type="button" class="cx-btn go" id="agr-new" aria-haspopup="dialog">＋ 建立協議書</button>{% endif %}</div></div>
     {# 選了立即篩選；關鍵字按 Enter 或「搜尋」 #}
