@@ -637,7 +637,7 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .wk-h .r { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
 .wk-h .cx-round { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; }
 .wk-h .cx-round::after { content: ""; position: absolute; inset: -5px; }
-/* 週日曆：電腦七欄、平板與手機一天一列；一格只放時間、課名、狀態 */
+/* 週日曆：電腦、手機都是一個日期一欄；一格只放時間、課名、狀態 */
 .wk-cal { list-style: none; margin: 0 0 var(--gap-sec); padding: 6px; display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); border-radius: 18px; background: #fff; }
 .wk-cal .wd { min-width: 0; padding: 8px 6px; }
 .wk-cal .wd + .wd { border-left: 1px solid var(--line); }
@@ -653,15 +653,10 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .wk-cal em { font-size: 14px; font-style: normal; color: var(--ink-2); }
 .wk-cal .off { background: var(--surface-2); } .wk-cal .off :is(.tm, .nm) { color: var(--muted); text-decoration: line-through; } .wk-cal .off em { color: var(--bad-ink); font-weight: bold; }
 @media (hover: hover) { .wk-cal .wv:hover { filter: brightness(.96); } }
-@media (max-width: 1040px) {
-    .wk-cal { grid-template-columns: minmax(0, 1fr); padding: 4px 12px; }
-    .wk-cal .wd { min-height: 0; display: flex; align-items: flex-start; gap: 12px; padding: 7px 0; }
-    .wk-cal .wd + .wd { border-left: 0; border-top: 1px solid var(--line); }
-    .wk-cal .wd-h { flex: none; flex-direction: row; gap: 6px; margin: 0; min-height: 40px; }
-    .wk-cal .wd-b { flex: 1; min-width: 0; }
-    .wk-cal .wv { flex-direction: row; align-items: center; gap: 10px; min-height: 40px; box-sizing: border-box; }
-    .wk-cal .nm { flex: 1; min-width: 0; } .wk-cal em { flex: none; }
-}
+.wk-cal .wd-b .cx-btn { min-width: 0; padding-inline: 4px; }
+/* 手機和電腦同一張（2026-12-31 使用者要求「手機端跟電腦端的排版要一樣」「整體縮小不要壓縮」）：一個日期一欄，欄位放不下時整張等比例縮小
+   （_student_app.html 的 week_script 設 zoom），不擠窄欄位、不拆開英文單字 */
+.is-mini.wk-cal { padding: 4px 2px; } .is-mini .wd { padding-inline: 2px; } .is-mini .wv { padding: 7px 4px; } .is-mini .wv .nm { font-size: 14px; } .is-mini .wv .tm { font-size: 13px; }
 /* 彩色課程卡（後台首頁的今日課程；學生主頁 2026-12-31 起改用上面的週日曆） */
 .wk-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap-tile); margin-bottom: var(--gap-sec); }
 .wk-c { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 12px 14px; border-radius: 18px; background: var(--tile-1); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
@@ -750,7 +745,8 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .sa-pop[open] { display: flex; flex-direction: column; animation: pop-in .18s ease-out; }
 .sa-pop::backdrop { background: rgba(20, 20, 20, .45); }
 .sa-pop.big { height: min(88vh, 88dvh); }
-.sa-pop.wide { width: min(1080px, calc(100vw - 32px)); } .sa-pop.pick { width: min(1240px, calc(100vw - 32px)); }
+.sa-pop.wide { width: min(1080px, calc(100vw - 32px)); } .sa-pop.pick { width: min(1240px, calc(100vw - 24px)); height: 96dvh; max-height: none; }
+@media (max-width: 760px) { .sa-pop.pick { width: 100vw; height: 100dvh; border-radius: 0; } }
 .pop-h { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 20px; background: var(--tile-hero); }
 .cx .pop-h h2 { margin: 0; font-size: 18px; color: var(--ink); }
 .pop-x { flex: none; min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 26px; line-height: 1; cursor: pointer; }
@@ -806,7 +802,7 @@ html:has(.sa-pop[open]) { overflow: hidden; }
 @media (max-width: 480px) { .sa-zone { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* 矮的畫面收緊間距，圓形圖示才不會被下方功能列蓋住 */
 @media (max-width: 760px) and (max-height: 700px) { .sa-next { margin-bottom: 14px; } .sa-next { padding-block: 14px; } .sa-next .acts { margin-top: 8px; } .wk-h { margin-bottom: 8px; } }
-.sp-zone { background: #fff; margin-bottom: 12px; }
+.sp-zone { background: #fff; }
 .sp-zone button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; font-size: 16px; }
 .sp-zone button.on { background: var(--primary); color: #fff; box-shadow: none; }
 .sa-segmini { display: flex; background: var(--surface-2); border-radius: 12px; padding: 4px; gap: 4px; }
@@ -826,29 +822,40 @@ html:has(.sa-pop[open]) { overflow: hidden; }
 .sp-filter .sp-only, .sp-filter .sa-segmini { flex: 1 1 40%; box-sizing: border-box; min-height: 44px; font-size: 15px; }
 .sp-filter .sa-segmini { background: var(--bg); }
 .sp-filter .sp-hint { flex-basis: 100%; margin: 0 2px; }
-/* 選課的週日曆：樣式同主頁 .wk-cal，未選白底細框、已選彩色 */
+/* 選課的週日曆：電腦、手機都是一個星期一欄，整週放進一個畫面（student_pick.html 的 fit()：電腦依 data-z 0～4 縮小格子，手機整張等比例縮小） */
+.sp-cal { --g: 6px; --py: 8px; --px: 9px; --ft: 14px; --fn: 15px; --cl: 4; display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); padding: 6px 4px; margin: 0 0 10px; border-radius: 16px; background: #fff; }
 .sp-cal[hidden] { display: none; }
-.sp-cal .wd-h { font-size: 17px; font-weight: bold; margin-top: 0; padding: 0; }
-.wk-cal .sp-row { gap: 8px; cursor: pointer; background: #fff; box-shadow: inset 0 0 0 1px var(--line-strong); }
-.wk-cal .sp-row.on { background: var(--tile-1); box-shadow: none; }
-.wk-cal .sp-row.on[data-k="1"] { background: var(--tile-2); } .wk-cal .sp-row.on[data-k="2"] { background: var(--tile-3); }
-.wk-cal .sp-row.on[data-k="3"] { background: var(--tile-4); } .wk-cal .sp-row.on[data-k="4"] { background: var(--tile-5); }
-.sp-m { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
-.wk-cal .sp-m .nm { flex: none; max-width: 100%; }
-.sp-m .meta { font-size: 14px; line-height: 1.4; color: var(--ink-2); } .sp-m .meta span { white-space: nowrap; }
-.sp-pick { flex: none; width: 100%; min-height: 40px; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: bold; cursor: pointer; }
-.sp-row.on select.sp-pick { background: var(--primary); color: #fff; border-color: var(--primary); }
-@media (max-width: 1040px) {
-    .sp-cal .wd-h { position: sticky; top: 8px; min-width: 20px; min-height: 44px; }      /* 課多時捲動仍看得到星期幾 */
-    .wk-cal .sp-row { padding: 9px 10px 9px 12px; }
-    .sp-pick { width: 128px; min-height: 44px; font-size: 16px; }
+.sp-cal[data-z="1"] { --g: 5px; --py: 6px; --px: 7px; --ft: 13px; --fn: 14px; --cl: 3; } .sp-cal[data-z="2"] { --g: 4px; --py: 5px; --px: 5px; --ft: 12.5px; --fn: 13px; --cl: 3; }
+.sp-cal[data-z="3"] { --g: 4px; --py: 3px; --px: 4px; --ft: 12px; --fn: 12.5px; --cl: 2; } .sp-cal[data-z="4"] { --g: 3px; --py: 2px; --px: 4px; --ft: 11px; --fn: 12px; --cl: 1; }
+.sp-day { min-width: 0; display: flex; flex-direction: column; gap: var(--g); padding: 2px 4px; }
+.sp-cal.is-mini { --px: 4px; --py: 7px; --fn: 14px; --ft: 13px; padding: 4px 2px; } .sp-cal.is-mini .sp-day { padding-inline: 2px; } .sp-day + .sp-day { border-left: 1px solid var(--line); }
+.cx .sp-cal h2 { margin: 0; padding: 0; font-size: 15px; line-height: 22px; text-align: center; }
+.sp-row { position: relative; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; padding: var(--py) var(--px); border-radius: 9px; background: #fff; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink); cursor: pointer; user-select: none; }
+.sp-row .tm { font-size: var(--ft); line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; } .sp-row .tm i { font-style: normal; }
+.sp-row .nm { font-size: var(--fn); line-height: 1.25; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--cl); overflow: hidden; }
+.sp-row :is(.mt, .md) { font-size: var(--ft); line-height: 1.3; color: var(--ink-2); } .sp-row .md { font-weight: bold; color: var(--ink); } .sp-row .md:empty { display: none; }
+.sp-cal:is([data-z="2"], [data-z="3"], [data-z="4"]) .mt { display: none; }
+.sp-cal[data-z="4"] .sp-row { flex-direction: row; align-items: baseline; gap: 5px; --py: 5px; } .sp-cal[data-z="4"] .tm i { display: none; }
+.sp-row.on { background: var(--tile-1); box-shadow: none; } .sp-row.on .tm::before { content: '✓ '; font-weight: bold; }
+.sp-row.on[data-k="1"] { background: var(--tile-2); } .sp-row.on[data-k="2"] { background: var(--tile-3); } .sp-row.on[data-k="3"] { background: var(--tile-4); } .sp-row.on[data-k="4"] { background: var(--tile-5); }
+.sp-row.cur, .sp-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -1px; }
+@media (hover: hover) { .sp-row:hover { filter: brightness(.96); } }
+/* 下方固定一列：剛點的課、已選幾門、儲存。高度固定，點選時日曆不會跳動 */
+.cx .sp-save { position: sticky; left: auto; right: auto; margin: 0; flex-wrap: wrap; gap: 6px 14px; padding: 8px 12px; }
+.sp-now { flex: 1 1 340px; min-width: 0; height: 44px; display: flex; align-items: center; gap: 10px; }
+.sp-now p { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.4; } .sp-now :is(b, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-now b { font-size: 16px; } .sp-now span { color: var(--ink-2); }
+.sp-modes { flex: none; display: flex; gap: 4px; } .sp-modes button { min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: bold; cursor: pointer; }
+.sp-modes button[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.cx .sp-save .info { flex: 1 1 0; min-width: 0; } @media (min-width: 900px) { .cx .sp-save .info { flex: none; } }
+.sp-bar .sp-zone { flex: 1 1 0; margin: 0; } .sp-bar .sp-zone button { white-space: nowrap; min-height: 40px; }
+html.as-pop.as-pop body:has(.sp-cal) { padding: 10px 12px 8px !important; } .cs-wrap:has(.sp-cal) { padding-bottom: 0; }
+@media (max-width: 760px) {
+    .sp-bar { gap: 6px; } .sp-bar .sp-zone { flex: 0 0 auto; padding: 3px; } .sp-bar .sp-zone button { padding: 0 9px; font-size: 15px; } .sp-bar .sp-zone svg { display: none; }
+    .sp-bar .sp-search { padding: 0 10px; } .sp-bar .sp-fbtn { padding: 0 12px; }
+    .sp-now { flex-basis: 100%; } html:not(.as-pop) .cs-wrap:has(.sp-cal) { padding-inline: 6px; }
+    html.as-pop.as-pop body:has(.sp-cal) { padding: 8px 6px 6px !important; }
 }
-@media (max-width: 480px) {      /* 手機：時間與選單同一行，課名、老師用整格寬度，英文課名才不會被切斷 */
-    .wk-cal .sp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; }
-    .sp-m { display: contents; } .sp-pick { grid-column: 2; grid-row: 1; }
-    .sp-m > :not(.tm) { grid-column: 1 / 3; justify-self: start; }
-}
-@media (max-width: 760px) { html:not(.as-pop) .sp-cal .wd-h { top: calc(70px + env(safe-area-inset-top)); } }
 .sp-save .info b { font-size: 18px; }
 .sp-save .info small { display: block; color: var(--muted); font-size: 14px; }
 .sp-save .info small span { white-space: nowrap; }

@@ -669,7 +669,7 @@ check('剩' in body(stu.get(f'/classes/{st_id}/profile/plans')) and re.search(r'
 r = amy.get(f'/admin/classes/learner/{lid}')
 check(bool(re.search(r'<b>上課紀錄</b><span>(最近 )?\d+ 筆</span>', body(r))) and '<dialog class="cx-card lr-dlg" id="hist"' in body(r), '後台學員頁的上課紀錄收在方塊裡，方塊有筆數')
 r = stu.get(f'/classes/{st_id}/pick')
-check('上課方式' in body(r) and 'class="wk-cal sp-cal"' in body(r) and 'id="wd"' not in body(r) and 'id="view"' not in body(r) and body(r).count('sp-day" data-day') == len({x['weekday'] for x in classes.all_courses() if re.search(rf'name="c_{x["id"]}"', body(r))}) and 'name="c_' in body(r) and '可選：線上課' in body(r) and '方案與堂數' not in body(r), '選課頁是和主頁一樣的週日曆：一次列出整週，沒有課的星期不列')
+check('上課方式' in body(r) and 'class="sp-cal"' in body(r) and 'id="wd"' not in body(r) and 'id="view"' not in body(r) and body(r).count('sp-day" data-day') == len({x['weekday'] for x in classes.all_courses() if re.search(rf'name="c_{x["id"]}"', body(r))}) and 'name="c_' in body(r) and '可選：線上課' in body(r) and '方案與堂數' not in body(r), '選課頁是週日曆：一個畫面列出整週，沒有課的星期不列，點格子就選')
 def zones(week=''):
     """實課＋線上課兩頁的內容（2026-12-29 起原本的「課程」頁拆成兩區）。"""
     return ''.join(body(stu.get(f'/classes/{st_id}/{z}{week}')) for z in ('onsite', 'online'))

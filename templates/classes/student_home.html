@@ -175,6 +175,7 @@
                     <a class="wv t{{ (tone.n - 1) % 5 + 1 }}{{ ' off' if co.suspended }}" href="{{ url_for('cls.my_course', student_id=student.id, course_id=co.id, day=co.day.isoformat()) }}"><span class="tm">{{ co.start }}–{{ co.end }}</span><b class="nm">{{ co.name }}</b>{% if st %}<em>{{ st }}</em>{% endif %}</a>
                     {% if co.mode == '線上' and co.live_url and co.day == today and not co.suspended %}<a class="cx-btn dk sm" href="{{ co.live_url }}" target="_blank" rel="noopener">進入教室</a>{% endif %}{% endfor %}</div>
             </li>{% endfor %}</ol>
+        {{ sa.week_script() }}<script>(function () { var c = document.querySelector('#week .wk-cal'), f = function () { shrinkWeek(c, {{ wds|length }}); }; f(); addEventListener('resize', f); })();</script>
         {% else %}<div class="cx-empty">{{ '這一週沒有' ~ zone_name if mine else '尚未選' ~ zone_name }}。{% if not mine %}{% if other_n %}<br>您選的 {{ other_n }} 門課在「{{ '主頁' if zone == 'online' else '線上課' }}」。{% endif %}<br><a class="cx-btn go" data-pop="選課" href="{{ url_for('cls.pick_courses', student_id=student.id, zone=zone) }}" style="margin-top:10px">去選課</a>{% endif %}</div>{% endif %}
     </section>
     {# 圓形按鈕點了都開在這個小視窗（2026-12-30 使用者要求「點了後都跳小視窗」）：這一頁的內容直接放在裡面，

@@ -121,3 +121,12 @@
 })();
 </script>
 {%- endmacro %}
+
+{# 週日曆放不下時（手機）整張等比例縮小：每欄至少留 106px 的版面寬度，再用 zoom 縮到畫面寬；回傳縮放比例，不用縮時回傳 0 #}
+{% macro week_script() %}<script>
+window.shrinkWeek = function (el, n) {
+    el.style.zoom = ''; el.classList.remove('is-mini');
+    var k = el.parentNode.clientWidth / (n * 106 + 6); if (!(k > 0 && k < 1.13)) return 0;
+    el.classList.add('is-mini'); k = Math.min(1, k); el.style.zoom = k; return k;
+};
+</script>{% endmacro %}

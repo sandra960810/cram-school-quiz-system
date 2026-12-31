@@ -17,16 +17,16 @@
     {% include '_app_nav.html' %}
     {{ sa.appbar('選課', back=url_for('cls.my_online' if zone == 'online' else 'cls.my_onsite', student_id=student.id), sub=student.display_name ~ ('・' ~ l.branch if l.branch else '')) }}
 
-    {# 和主頁同一張週日曆（2026-12-31 使用者要求「跟主頁一樣用日曆」，取代一次看一天的星期列與「清單／週曆」切換）：
-       一次列出整週可選的課，沒有課的星期不列；已選的是彩色、未選的是白底。搜尋與篩選照舊，每門課一個「上課方式」選單，點整格也能選或取消 #}
+    {# 週日曆，一個畫面看到整週（2026-12-31 使用者要求「一個畫面就可以點看全部」）：不管電腦或手機都是一個星期一欄，
+       格子依課程數自動縮小到放得下；點格子就選、再點取消，下方列出剛點的那門課的完整內容與上課方式 #}
     {% set campuses = places|reject('equalto', '線上')|list %}
     {% if first %}<div class="sp-first">{{ icon('calendar') }}<span><b>第一次選課</b>：儲存後每週自動排進課表，之後可隨時加選或退選。</span></div>{% endif %}
     {# 實課／線上課切換（2026-12-29 使用者要求學生端分成實課、線上課…四區）：只換列出來的課，兩區在同一張表單一起儲存，切換不會弄丟已選的課 #}
-    <div class="sa-segmini sp-zone" id="zone" role="group" aria-label="實體課或線上課">
-        <button type="button" data-z="onsite">{{ icon('building') }}實體課</button><button type="button" data-z="online">{{ icon('wifi') }}線上課</button>
-    </div>
     <div class="sp-bar">
-        <label class="sp-search">{{ icon('search') }}<input aria-label="搜尋課名、老師" type="search" id="kw" placeholder="搜尋課名、老師" autocomplete="off"></label>
+        <div class="sa-segmini sp-zone" id="zone" role="group" aria-label="實體課或線上課">
+            <button type="button" data-z="onsite">{{ icon('building') }}實體課</button><button type="button" data-z="online">{{ icon('wifi') }}線上課</button>
+        </div>
+        <label class="sp-search">{{ icon('search') }}<input aria-label="搜尋課名、老師" type="search" id="kw" placeholder="搜尋" autocomplete="off"></label>
         <button type="button" class="cx-btn sp-fbtn" id="fbtn" aria-expanded="false" aria-controls="flt">篩選<span id="fn" hidden></span></button>
     </div>
     <div class="sp-filter" id="flt" hidden>
@@ -44,41 +44,40 @@
 
     <form method="post" id="pickform"><input type="hidden" name="csrf" value="{{ cls_csrf() }}"><input type="hidden" name="zone" id="zf" value="{{ zone }}">
     {% set ns = namespace(any=False) %}
-    <div class="wk-cal sp-cal" id="days">
+    <div class="sp-cal" id="days">
     {% for i in range(7) %}{% if by_day[i] %}{% set ns.any = True %}
-    <section class="wd sp-day" data-day="{{ i }}" aria-label="週{{ '一二三四五六日'[i] }}">
-        <h2 class="wd-h"><span>{{ '一二三四五六日'[i] }}</span></h2>
-        <div class="wd-b">
+    <section class="sp-day" data-day="{{ i }}" aria-label="週{{ '一二三四五六日'[i] }}">
+        <h2>{{ '一二三四五六日'[i] }}</h2>
         {% for co in by_day[i]|sort(attribute='start') %}
-            {% set sel = mine.get(co.id) %}
-            <div class="wv sp-row {{ 'on' if sel }}" data-s="{{ co.subject }}" data-p="{{ co.modes|join('|') }}"
-                data-q="{{ (co.name ~ ' ' ~ co.teacher ~ ' ' ~ co.subject ~ ' ' ~ (co.level or ''))|lower }}" data-d="{{ 0 if co.free else co.deduct }}">
-                <div class="sp-m">
-                    <span class="tm">{{ co.start }}–{{ co.end }}</span>
-                    <b class="nm">{{ co.name }}</b>
-                    <span class="meta">{{ co.teacher }}{% if co.deduct and not co.free %}・<span>扣 {{ co.deduct }} 堂</span>{{ '（' ~ co.hint ~ '）' if co.hint }}{% endif %}{% if co.state == 'soon' %}・<span>{{ co.start_date[5:] }} 開課</span>{% endif %}</span>
-                    {% if co.tag %}<span class="cx-chip warn">{{ co.tag }}</span>{% endif %}
-                </div>
-                <select class="sp-pick" name="c_{{ co.id }}" aria-label="{{ co.name }} 上課方式">
-                    <option value="">＋ 選課</option>
-                    {% for md in co.modes %}<option value="{{ md }}" data-t="{{ md[:-1] if md.endswith('校') else md }}" {{ 'selected' if sel and sel.mode == md }}>{{ md }}</option>{% endfor %}
-                </select>
-            </div>
-        {% endfor %}
+        {% set sel = mine.get(co.id) %}
+        <div class="sp-row {{ 'on' if sel }}" role="button" tabindex="0" data-s="{{ co.subject }}" data-p="{{ co.modes|join('|') }}"
+            data-q="{{ (co.name ~ ' ' ~ co.teacher ~ ' ' ~ co.subject ~ ' ' ~ (co.level or ''))|lower }}" data-d="{{ 0 if co.free else co.deduct }}"
+            data-t="週{{ '一二三四五六日'[i] }} {{ co.start }}–{{ co.end }}" data-n="{{ co.name }}"
+            data-i="{{ co.teacher }}{% if co.deduct and not co.free %}・扣 {{ co.deduct }} 堂{{ '（' ~ co.hint ~ '）' if co.hint }}{% endif %}{% if co.state == 'soon' %}・{{ co.start_date[5:] }} 開課{% endif %}{{ '・' ~ co.tag if co.tag }}">
+            <span class="tm">{{ co.start }}<i>–{{ co.end }}</i></span>
+            <b class="nm">{{ co.name }}</b>
+            <span class="mt">{{ co.teacher }}</span>
+            <span class="md"></span>
+            <select hidden name="c_{{ co.id }}" aria-label="{{ co.name }} 上課方式">
+                <option value=""></option>
+                {% for md in co.modes %}<option value="{{ md }}" {{ 'selected' if sel and sel.mode == md }}>{{ md }}</option>{% endfor %}
+            </select>
         </div>
+        {% endfor %}
     </section>
     {% endif %}{% endfor %}
     </div>
     {% if not ns.any %}<div class="cx-empty">目前沒有開放選課的課程，請洽櫃台。</div>{% endif %}
     <div class="cx-empty" id="none" hidden>沒有符合條件的課程，請調整搜尋或篩選。</div>
-    <div class="cx-sticky sp-save"><span class="info">已選 <b id="cnt">0</b> 門課<small id="wk"></small></span><button class="cx-btn go">{{ icon('check-circle') }} 儲存選課</button></div>
+    <div class="cx-sticky sp-save"><div class="sp-now" id="now" aria-live="polite"><p>點選課程即可加選，再點一次取消。</p></div><span class="info">已選 <b id="cnt">0</b> 門課<small id="wk"></small></span><button class="cx-btn go">{{ icon('check-circle') }} 儲存選課</button></div>
     </form>
 </div>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
+{{ sa.week_script() }}
 <script>
 (function () {
     var $ = function (id) { return document.getElementById(id); };
-    var f = $('pickform'), days = $('days'), st = {s: '', p: '', q: '', m: false, z: {{ zone|tojson }}}, ON = '線上';
+    var f = $('pickform'), days = $('days'), st = {s: '', p: '', q: '', m: false, z: {{ zone|tojson }}}, ON = '線上', cur = null, cols = 1;
     var rows = [].slice.call(f.querySelectorAll('.sp-row')), secs = [].slice.call(days.querySelectorAll('.sp-day'));
     function modes(c) { return c.dataset.p.split('|'); }
     function inZone(c) { return modes(c).some(function (p) { return st.z === 'online' ? p === ON : p !== ON; }); }
@@ -92,7 +91,9 @@
         var n = 0, on_n = 0, d = 0, vis = 0, wds = 0, tone = 0;
         rows.forEach(function (c) {
             var on = chosen(c); c.classList.toggle('on', on); if (on) { n++; if (c.querySelector('select').value === ON) on_n++; d += +c.dataset.d || 0; }
-            [].forEach.call(c.querySelectorAll('option[data-t]'), function (o) { o.textContent = (o.selected ? '✓ ' : '') + o.dataset.t; });
+            c.setAttribute('aria-pressed', on);
+            var v = c.querySelector('select').value, other = on && (v === ON) !== (st.z === 'online');      // 選在另一區、或有好幾個校區時，格子上寫出選的是哪一種
+            c.querySelector('.md').textContent = on && (other || modes(c).length > 2) ? short(v) : '';
             c.hidden = !!(!inZone(c) || (st.s && c.dataset.s !== st.s) || (st.q && c.dataset.q.indexOf(st.q) < 0)
                 || (st.p && modes(c).indexOf(st.p) < 0) || (st.m && !on));
         });
@@ -102,28 +103,57 @@
             see.forEach(function (c) { if (c.classList.contains('on')) c.dataset.k = tone++ % 5; });
             g.hidden = !see.length; if (see.length) wds++; vis += see.length;
         });
-        days.style.setProperty('--n', wds || 1); days.hidden = !vis;
+        days.style.setProperty('--n', wds || 1); days.hidden = !vis; cols = wds || 1;
         $('none').hidden = vis > 0 || !rows.length;
         $('none').textContent = rows.some(inZone) ? '沒有符合條件的課程，請調整搜尋或篩選。' : '目前沒有可以選的' + (st.z === 'online' ? '線上課' : '實體課') + '。';
         $('cnt').textContent = n;
-        $('wk').innerHTML = n ? '<span>實體課 ' + (n - on_n) + '・線上課 ' + on_n + '</span>' + (d ? '・<span>每週約扣 ' + d + ' 堂</span>' : '') : '點選課程即可加選';
+        $('wk').innerHTML = n ? '<span>實體課 ' + (n - on_n) + '・線上課 ' + on_n + '</span>' + (d ? '・<span>每週約扣 ' + d + ' 堂</span>' : '') : '尚未選課';
         var k = (st.s ? 1 : 0) + (st.p ? 1 : 0) + (st.m ? 1 : 0); $('fn').hidden = !k; $('fn').textContent = k;
+        fit();
     }
-    $('fbtn').addEventListener('click', function () { var o = $('flt').hidden; $('flt').hidden = !o; this.setAttribute('aria-expanded', o); });
+    // 整週放進一個畫面。手機：和電腦同一種格子，整張等比例縮小（不擠窄欄位）；電腦：放不下就把格子縮一級（0 最大、4 最小）
+    function fit() {
+        var root = document.documentElement, ok = function () { return root.scrollHeight <= root.clientHeight + 1; };
+        days.dataset.z = 0;
+        var k = shrinkWeek(days, cols), z;
+        if (k) { while (!ok() && k > .4) days.style.zoom = k -= .02; }
+        else for (z = 1; z < 5 && !ok(); z++) days.dataset.z = z;
+    }
+    function short(m) { return m.replace(/校$/, ''); }
+    // 下方：剛點的那門課的完整內容；開兩種以上上課方式時在這裡換
+    function show(c) {
+        var box = $('now'), v = c.querySelector('select').value, ms = modes(c); cur = c;
+        rows.forEach(function (x) { x.classList.toggle('cur', x === c); });
+        box.textContent = '';
+        var p = document.createElement('p'), b = document.createElement('b'), s = document.createElement('span');
+        b.textContent = c.dataset.n; s.textContent = c.dataset.t + '・' + c.dataset.i + (v ? '・已選' + short(v) : '・未選'); p.append(b, s); box.append(p);
+        if (ms.length > 1) {
+            var g = document.createElement('div'); g.className = 'sp-modes'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', '上課方式');
+            ms.forEach(function (m) { var k = document.createElement('button'); k.type = 'button'; k.textContent = short(m); k.dataset.m = m; k.setAttribute('aria-pressed', m === v); g.append(k); });
+            box.append(g);
+        }
+    }
+    $('now').addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b || !cur) return;
+        var s = cur.querySelector('select'); s.value = s.value === b.dataset.m ? '' : b.dataset.m; show(cur); upd();
+    });
+    addEventListener('resize', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    $('fbtn').addEventListener('click', function () { var o = $('flt').hidden; $('flt').hidden = !o; this.setAttribute('aria-expanded', o); fit(); });
     $('fs').addEventListener('change', function () { st.s = this.value; upd(); });
     $('zone').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { setZone(b.dataset.z); upd(); } });
     if ($('fp')) $('fp').addEventListener('change', function () { st.p = this.value; upd(); });
     $('fm').addEventListener('change', function () { st.m = this.checked; upd(); });
     $('kw').addEventListener('input', function () { st.q = this.value.trim().toLowerCase(); upd(); });
-    // 點整列：沒選就選（線上課區選線上，實體課區選篩選的校區或第一個校區），已選就取消
-    f.addEventListener('click', function (e) {
-        var c = e.target.closest('.sp-row'); if (!c || e.target.closest('select') || c.classList.contains('locked')) return;
-        var s = c.querySelector('select'); if (!s) return;
+    // 點格子：沒選就選（線上課區選線上，實體課區選篩選的校區或第一個校區），已選就取消
+    function toggle(c) {
+        var s = c.querySelector('select');
         if (s.value) s.value = '';
         else s.value = st.z === 'online' ? ON : (st.p || modes(c).filter(function (p) { return p !== ON; })[0]);
-        upd();
-    });
-    f.addEventListener('change', upd);
+        show(c); upd();
+    }
+    days.addEventListener('click', function (e) { var c = e.target.closest('.sp-row'); if (c) toggle(c); });
+    days.addEventListener('keydown', function (e) { var c = e.target.closest('.sp-row'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(c); } });
     upd();
     // 開在主頁的小視窗時，關閉前先提醒尚未儲存
     var first = picks(); window.popDirty = function () { return picks() !== first; };
