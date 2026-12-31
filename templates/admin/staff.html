@@ -198,7 +198,7 @@
                         <span class="opl">學生・協議書校區</span>
                         <select name="campus" class="opsel" aria-label="{{ u.name }} 可查看的學生校區">
                             {% set own_set = u.student_campuses is defined and u.student_campuses is not none %}
-                            <option value="auto" {{ 'selected' if not own_set }}>未指定（修改協議書依任職校區）</option>
+                            <option value="auto" {{ 'selected' if not own_set }}>未指定（依任職校區）</option>
                             <option value="" {{ 'selected' if own_set and not ssc }}>全部校區</option>
                             {% for n in lead_campus_names() %}<option value="{{ n }}" {{ 'selected' if own_set and ssc == [n] }}>僅限{{ n }}</option>{% endfor %}
                         </select>

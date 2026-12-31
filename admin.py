@@ -399,8 +399,16 @@ def leads_campuses(u=None):
 def student_campuses(u=None):
     """這個帳號可以看哪些校區的學生（2026-12-15 使用者要求「各校區的工作人員只能看到該校區學生的申請，包含 AI學習系統的開通」）。
     回傳 None＝全部校區；list＝只看這些校區（例如 ['新竹']）。擁有者與管理者預設全部；
-    工作人員、唯讀人員預設是申請時填的任職校區（線上或沒填＝全部）。管理者可在帳號管理改成別的校區或全部校區。"""
-    u = current_user() if u is None else u
+    工作人員、唯讀人員預設是申請時填的任職校區；沒填或填線上的，改看打卡區建檔的任職校區（含管理者另外勾的，
+    2026-12-31 使用者要求「各分校只看得到各分校資訊」），兩邊都沒有＝全部。管理者可在帳號管理改成別的校區或全部校區。"""
+    if u is None and has_request_context():      # 清單逐位學員都會問，同一個請求只算一次
+        if 'student_campuses' not in g:
+            g.student_campuses = _student_campuses(current_user())
+        return g.student_campuses
+    return _student_campuses(current_user() if u is None else u)
+
+
+def _student_campuses(u):
     if not u or is_owner(u):
         return None
     v = u.get('student_campuses')
@@ -408,6 +416,10 @@ def student_campuses(u=None):
         return list(v) or None          # [] 是管理者明確設定的「全部校區」
     if u.get('role') in ('staff', 'viewer') and u.get('campus') in lead_campus_names():
         return [u['campus']]
+    if u.get('role') in ('staff', 'viewer') and u.get('username'):
+        import staff_hr
+        names = lead_campus_names()
+        return [x for x in staff_hr.work_campuses(u['username']) if x in names] or None
     return None
 
 

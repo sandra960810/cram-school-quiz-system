@@ -422,8 +422,9 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - **核對時看得到買了什麼、課程期限、金額**（2026-12-30 使用者要求「開通之後課程期限跟金額要顯示出來這樣比較好核對」「買了什麼花多少錢」）：學員審核開通各分頁、已開通的學生、審核頁、學員頁每張方案都列期間與金額（`classes.payments`、`purchases`，名單共用 `templates/_buy.html`）。
   新系統的方案取錄入它的協議書「完成註冊金額」（雙修標幾項合計；金額都顯示）；舊系統 BrainBox 只有整位學員一筆「報名費」，另列「舊系統報名費」，最舊系統沒有金額。沒有資料寫「無金額資料」，不顯示 0
 - **各校區工作人員只看得到該校區的學生**（2026-12-15 使用者要求「包含AI學習系統的開通，各校區的工作人員只能看到該校區學生的申請」）：`admin.student_campuses()` 回傳帳號可看的校區（None＝全部），`admin.campus_ok(校區)` 判斷單一學生。
-  預設照帳號的任職校區（工作人員、唯讀人員；申請時填的 `campus`），沒填任職校區或填「線上」、管理者、擁有者看全部；擁有者在 `/admin/staff` 每個帳號的「學生校區」改成全部或某一校區（帳號的 `student_campuses`，`[]`＝明確設定全部）。
+  預設照帳號的任職校區（工作人員、唯讀人員；申請時填的 `campus`），沒填或填「線上」的改看打卡區建檔的任職校區（`staff_hr.work_campuses`，含管理者另外勾的；2026-12-31 使用者要求「各分校只看得到各分校資訊」，當時 20 個工作人員／唯讀帳號都沒填而看到全部），兩邊都沒有的、管理者、擁有者看全部；擁有者在 `/admin/staff` 每個帳號的「學生校區」改成全部或某一校區（帳號的 `student_campuses`，`[]`＝明確設定全部）。
   套用在學生審核列表、分頁件數、審核頁（別校區 404）、預覽學生畫面、刪除垃圾註冊、後台首頁待辦件數，以及排課選課的學員列表、學員頁、舊系統學員（`classes.branch_ok`，班別名稱「台北站前校」等由 `campus_of` 換成簡稱）。
+  學員管理、出缺管理的清單、件數、出席查詢、校區下拉（`classes.my_branches`）、新增與匯入學員都照這個範圍，檢查在 `tools/check_branch_scope.py`。
   **點名頁的學員搜尋（臨時報到）不限校區**，學生跨校區上課照樣能報到。沒有填校區的學生只有看全部的人看得到。檢查在 `tools/check_two_step_approval.py`
 - 開通內容存在 `Student.access`（JSON，格式見 `exams.py`），判斷都在 `exams.py`：`access_of`、`entry_state`（台灣日期）、
   `features_for`、`exams_for`、`open_levels`。**頁面要判斷權限一律走這幾個函式**
@@ -1479,6 +1480,7 @@ python tools/check_two_step_approval.py  # 檢查學生開通流程（校區開�
 python tools/check_classes.py            # 檢查排課選課扣課系統（點名扣堂、雲端補課、和 AI學習系統同步）
 node tools/check_smart_cut.js            # 檢查雲端課程智慧剪輯的判斷（改 static/smart_cut.js 後必跑，開發環境跑）
 python tools/simulate_learners.py 資料夾  # 用正式資料的複本替每位學員模擬扣課、選課、請假、雲端課程與每一頁（主機上跑，不動正式資料）
+python tools/check_branch_scope.py       # 檢查各分校只看得到自己分校的學員（清單、件數、直接開網址、新增、匯入）
 python tools/check_viewer_attendance.py  # 檢查唯讀人員只能登記出席、只能取消自己登記的，其他修改照舊擋下
 python tools/check_line.py               # 檢查 LINE 綁定、通知、登入（假的 LINE，不會真的傳訊息）
 python tools/check_agreements.py         # 檢查線上協議書（簽署、加密、自動歸入學員、學生端開關、權限、方案錄入）

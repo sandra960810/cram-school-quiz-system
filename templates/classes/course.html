@@ -55,7 +55,7 @@
                 <table class="cx-table cards" style="margin-top:10px">
                     <thead><tr><th>學員</th><th>上課方式</th><th>加入方式</th><th></th></tr></thead>
                     <tbody>{% for r in members %}
-                    <tr><td>{{ who_link(r.id, r.name, r.student_no) }}</td>
+                    <tr><td>{{ who_link(r.id, r.name, r.student_no, ok=cls_learner_ok(r)) }}</td>
                         <td data-label="上課方式">{{ r.mode }}</td>
                         <td data-label="加入">{{ {'staff': '櫃台', 'student': '學生自選', 'import': '匯入'}.get(r.source, r.source) }}・{{ (r.since or '')[:10] }}</td>
                         <td style="text-align:right">{% if not ro %}

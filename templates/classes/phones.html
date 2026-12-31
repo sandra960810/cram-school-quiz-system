@@ -34,7 +34,7 @@
         <table class="cx-table cards">
             <thead><tr><th>姓名</th><th>學號</th><th>電話</th><th>上課方式</th><th>報名校區</th><th>列入原因</th></tr></thead>
             <tbody>{% for r in rows %}
-            <tr><td><a class="cx-link" href="{{ url_for('cls.legacy_detail', lid=r.id) if r.legacy else url_for('cls.learner_page', lid=r.id) }}">{{ r.name }}</a></td>
+            <tr><td>{% if (cls_branch_ok(r.branch) if r.legacy else cls_learner_ok(r)) %}<a class="cx-link" href="{{ url_for('cls.legacy_detail', lid=r.id) if r.legacy else url_for('cls.learner_page', lid=r.id) }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
                 <td data-label="學號">{{ r.student_no or '—' }}</td>
                 <td data-label="電話">{% if r.tel %}<a class="cx-link" href="tel:{{ r.tel }}">{{ r.tel }}</a>{% else %}<span class="cx-chip warn">未登記電話</span>{% endif %}</td>
                 <td data-label="上課方式"><span class="cx-chip {{ 'online' if r.mode == '線上' }}">{{ r.mode }}</span></td>

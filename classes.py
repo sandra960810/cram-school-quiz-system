@@ -2296,6 +2296,11 @@ def branch_ok(branch):
     return admin.campus_ok(campus_of(branch))
 
 
+def my_branches():
+    """校區下拉選單：只列這個帳號可看的校區。"""
+    return [b for b in branches() if branch_ok(b['name'])]
+
+
 def learner_ok(l):
     """這位學員目前登入的人看不看得到（l 要有 branch、student_no）：自己校區的，或以前內湖校的（學號 B 開頭，每個校區都看得到）。"""
     return branch_ok(l['branch']) or admin.is_neihu(l['student_no'])
@@ -2805,7 +2810,7 @@ def mark_free(rows):
 
 def walkins(co, day):
     """臨時報到：這一天報到了、但沒有選這門課的學員（名單上找不到人時由工作人員搜尋後報到）。"""
-    return mark_free(q("SELECT a.*, l.name, l.student_no, l.origin FROM attendance a JOIN learners l ON l.id=a.learner_id "
+    return mark_free(q("SELECT a.*, l.name, l.student_no, l.branch, l.origin FROM attendance a JOIN learners l ON l.id=a.learner_id "
              "WHERE a.course_id=? AND a.day=? AND a.cancelled_at IS NULL AND NOT EXISTS (SELECT 1 FROM enrollments e "
              "WHERE e.learner_id=a.learner_id AND e.course_id=a.course_id AND e.removed_at IS NULL) ORDER BY l.name",
              (co['id'], day.isoformat())))
@@ -3577,6 +3582,8 @@ def legacy_import(text, commit=False):
                 existing = c.execute('SELECT * FROM legacy_learners WHERE student_no=? AND origin=?', (row['學號'], origin)).fetchone()
             if not existing and row.get('手機'):
                 existing = c.execute('SELECT * FROM legacy_learners WHERE name=? AND phone=?', (res['name'], row['手機'])).fetchone()
+            if not branch_ok(existing['branch'] if existing else row.get('校區', '')):
+                res['errors'].append('這位學員不屬於您負責的校區')
             res['notes'].append(('更新' if existing else '新增') + f'，剩 {left} 堂' + (f'，到期 {exp}' if exp else ''))
             results.append(res)
             if res['errors'] or not commit:
@@ -3803,7 +3810,8 @@ def legacy_page():
     if show == 'left':
         sql += ' AND lessons_left>0'
     rows = [r for r in q(sql + ' ORDER BY name LIMIT 300', args) if branch_ok(r['branch'])]
-    stats = q1('SELECT COUNT(*) n, SUM(lessons_left>0) has_left, SUM(lessons_left) total FROM legacy_learners WHERE active=1')
+    mine = [r['lessons_left'] or 0 for r in q('SELECT branch, lessons_left FROM legacy_learners WHERE active=1') if branch_ok(r['branch'])]
+    stats = dict(n=len(mine), has_left=sum(x > 0 for x in mine), total=sum(mine))
     return render_template('classes/legacy.html', rows=rows, s=s, show=show, stats=stats, results=results, text=text, done=done,
                            headers=LEGACY_HEADERS, bad=sum(1 for r in results or [] if r['errors']))
 
@@ -4994,7 +5002,8 @@ def attendance_query():
     if s_q:
         sql += ' AND (l.name LIKE ? OR l.student_no LIKE ? OR c.name LIKE ?)'
         args += [f'%{s_q}%'] * 3
-    rows = mark_free(q(sql + ' ORDER BY a.day DESC, c.start, c.name, l.name LIMIT 2000', args))
+    # 只列看得到的學員（2026-12-31 使用者要求「各分校只看得到各分校資訊」）；先篩校區再取前 2000 筆
+    rows = mark_free([r for r in q(sql + ' ORDER BY a.day DESC, c.start, c.name, l.name', args) if learner_ok(r)][:2000])
     return render_template('classes/attendance.html', rows=rows, learner_ok=learner_ok, d1=d1, d2=d2, cid=cid, kind=kind, s_q=s_q,
                            courses=all_courses(include_off=True), wds=WEEKDAYS)
 
@@ -5154,7 +5163,7 @@ def stop_records_page():
     secs = [(k, n, [x for x in old if x['sec'] == k]) for k, n in OLD_EXT_SECS] if kind in OLD_EXT_JUDGE else [('', '', old)]
     secs = [x for x in secs if x[2]]
     return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, old=old, old_n=old_n, old_people=old_people,
-                           page=page, pages=pages, kind=kind, kinds=OLD_EXT_KINDS, ext_status=OLD_EXT_STATUS, secs=secs, br=br, branches=branches(), leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS)
+                           page=page, pages=pages, kind=kind, kinds=OLD_EXT_KINDS, ext_status=OLD_EXT_STATUS, secs=secs, br=br, branches=my_branches(), leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS)
 
 
 def makeup_todo(branch_check=None):
@@ -5313,7 +5322,7 @@ def learners():
     from accounts import check_name
     return render_template('classes/learners.html', rows=data, lone=[(x, bool(alike_learners(x))) for x in lone], lone_n=len(lone_all), ai_st=ai_st, ai_counts=ai_pending_counts(), check_name=check_name(), s=s, br=br, st=st, og=og, origins=origins, total=total, today_str=t,
                            found=found, page=page, pages=pages,
-                           branches=[b for b in branches() if branch_ok(b['name'])], scope=admin.student_campuses(),
+                           branches=my_branches(), scope=admin.student_campuses(),
                            statuses=LEARNER_STATUS)
 
 
@@ -5525,9 +5534,11 @@ def _learner_form():
 @staff_only
 def learner_new():
     errs = []
-    vals = dict(student_no='', name='', email='', phone='', branch='', specialist='', class_note='', note='', status='active')
+    vals = dict(student_no='', name='', email='', phone='', branch=_my_branch(), specialist='', class_note='', note='', status='active')
     if request.method == 'POST':
         vals, errs = _learner_form()
+        if not branch_ok(vals['branch']):      # 建到別的校區自己就看不到了
+            errs.append('請選擇您負責的校區')
         if vals['email'] and q1('SELECT 1 FROM learners WHERE lower(email)=?', (vals['email'],)):
             errs.append('這個電子郵件已有學員使用')
         if not errs:
@@ -5554,7 +5565,7 @@ def learner_new():
             else:
                 flash('已建立學員，接著加入方案與選課', 'ok')
             return redirect(url_for('cls.learner_page', lid=lid))
-    return render_template('classes/learner_edit.html', v=vals, errs=errs, branches=branches(), statuses=LEARNER_STATUS, new=True,
+    return render_template('classes/learner_edit.html', v=vals, errs=errs, branches=my_branches(), statuses=LEARNER_STATUS, new=True,
                            plans=q('SELECT * FROM plans WHERE active=1 ORDER BY grp, name'), today=today())
 
 
@@ -6036,6 +6047,8 @@ def import_rows(text, commit=False):
                 existing = c.execute('SELECT * FROM learners WHERE lower(email)=?', (email,)).fetchone()
             if not existing and row.get('學號'):
                 existing = c.execute('SELECT * FROM learners WHERE student_no=?', (row['學號'],)).fetchone()
+            if not (learner_ok(existing) if existing else branch_ok(br)):
+                res['errors'].append('這位學員不屬於您負責的校區')
             origin = row.get('來源系統', '')[:30]
             if existing and origin and existing['origin'] and origin not in existing['origin'].split('＋'):
                 res['notes'].append(f"另一個系統（{existing['origin']}）已有此學員，自動合併成同一人")
@@ -6369,8 +6382,9 @@ def breaks():
                         admin.log_action('排課系統：全校停課', f'{name} {len(plan)} 張方案受影響（只記錄）')
                         flash(f'已建立：{len(plan)} 張方案受影響，已記錄在各學員的停課影響紀錄（方案期限不變）', 'ok')
                         return redirect(url_for('cls.breaks'))
-                preview = dict(name=name, first=first, days=days, rows=plan,
-                               who={r['id']: r for r in q('SELECT id, name, student_no, branch FROM learners')})
+                people = {r['id']: r for r in q('SELECT id, name, student_no, branch FROM learners')}
+                preview = dict(name=name, first=first, days=days, who=people,      # 登記照樣是全校；名單只列看得到的學員
+                               rows=[it for it in plan if it['card']['learner_id'] in people and learner_ok(people[it['card']['learner_id']])])
         elif act == 'revoke':
             eid = request.form.get('id', type=int)
             with Tx() as c:
@@ -8828,6 +8842,8 @@ def register(app, db, deps):
     app.jinja_env.globals['cls_learner_of'] = learner_of_student
     app.jinja_env.globals['cls_csrf'] = student_csrf
     app.jinja_env.globals['cls_open'] = can_see
+    app.jinja_env.globals['cls_learner_ok'] = learner_ok      # 看不到的學員不給學員頁連結
+    app.jinja_env.globals['cls_branch_ok'] = branch_ok
     app.jinja_env.globals['cls_is_open'] = is_open
     app.jinja_env.globals['cls_stop_notices'] = stop_notices
     app.jinja_env.globals['cls_extra_branches'] = extra_branches_of
