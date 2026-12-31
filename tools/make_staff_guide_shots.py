@@ -297,7 +297,7 @@ SHOTS = {
     'cls_makeup': ('s', f'/classes/{SID}/onsite#makeup', ['#makeup .cx-btn'], {'h': 900, 'hide': '.sa-next, #week, .stop-notice', 'js': 'scrollTo(0, 0)'}),
     'cls_campus': ('s', f'/classes/{SID}/onsite#campus', ['#campus .pop-acts .cx-btn[data-pop="月課表"]', '#campus .pp-st'], {'h': 1060, 'js': "document.querySelectorAll('#campus li').forEach((e, i) => i > 3 && !e.querySelector('.pp-st') && e.remove()); document.querySelectorAll('#campus .pp').forEach(e => e.children.length || (e.previousElementSibling.remove(), e.remove())); scrollTo(0, 0)", 'hide': '.sa-next, #week, .stop-notice'}),
     'cls_stop': ('s', f'/dashboard/{SID}', ['.stop-notice'], {'click': ['.stop-notice summary']}),
-    'cls_pick': ('s', f'/classes/{SID}/pick', ['#zone', '.sp-search', '#fbtn', '#wd', '.sp-row .sp-pick', '.sp-save .cx-btn'], {'hide': '.stop-notice'}),
+    'cls_pick': ('s', f'/classes/{SID}/pick', ['#zone', '.sp-search', '#fbtn', '.sp-day:not([hidden]) .sp-row .sp-pick', '.sp-save .cx-btn'], {'hide': '.stop-notice'}),
     'cls_cloud': ('s', f'/classes/{SID}/cloud', ['#cl-q', '.cl-langs a'], {'hide': '.stop-notice'}),
     'cls_watch': ('s', f'/classes/{SID}/cloud/c/{ser}', ['.cs-player', '.cs-handout', '.cw-list'], {'h': 1000, 'hide': '.stop-notice'}),
     'cls_gate': ('s', f'/classes/{SID}/cloud/c/{ser}', ['.cp-ok', '.cp-no'],

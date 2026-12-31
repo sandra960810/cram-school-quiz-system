@@ -74,14 +74,14 @@
     // 這一頁裡的內容
     function show(id) {
         var t = document.querySelector('.sa-zone a[data-pane="' + id + '"]'), p = t && document.getElementById(id); if (!p) return false;
-        drop(); pop.classList.remove('fr', 'big', 'wide'); panes.forEach(function (x) { x.hidden = x !== p; });
+        drop(); pop.classList.remove('fr', 'big', 'wide', 'pick'); panes.forEach(function (x) { x.hidden = x !== p; });
         open(t.dataset.t); history.replaceState(null, '', '#' + id); return true;
     }
     // 選課、月課表、請假：原本的頁面放進內嵌框架
     function load(a) {
         var path = a.pathname;
         drop(); panes.forEach(function (x) { x.hidden = true; });
-        pop.classList.add('fr'); pop.classList.toggle('big', a.dataset.pop !== '請假'); pop.classList.toggle('wide', a.dataset.pop === '月課表');
+        pop.classList.add('fr'); pop.classList.toggle('big', a.dataset.pop !== '請假'); pop.classList.toggle('wide', a.dataset.pop === '月課表'); pop.classList.toggle('pick', a.dataset.pop === '選課');
         frame = document.createElement('iframe'); frame.id = 'pop-f'; frame.title = a.dataset.pop;
         frame.addEventListener('load', function () {
             var w = frame && frame.contentWindow, at = ''; try { at = w.location.pathname; } catch (e) { return; }
