@@ -8286,6 +8286,8 @@ def stop_chip(r):
         return '即將停課'
     if r['status'] in ('done', 'extended', 'waived'):
         return {'done': '已補課', 'extended': '可以補課', 'waived': '不延期'}[r['status']]
+    if r.get('past'):
+        return STOP_ASK
     if r.get('unknown') or r['counted']:
         return '確認中'
     if r['prev']['wait'] if r.get('prev') else r['day'][:7] >= today().isoformat()[:7]:      # 出席次數還會增加
@@ -8294,12 +8296,23 @@ def stop_chip(r):
 
 
 STOP_NO = '不符合補課條件'
+STOP_ASK = '請洽櫃台'      # 照建議延長後的日期也已過去，不會再列入後台待處理（2026-12-31 使用者選的，原本會一直寫「確認中」）
+
+
+def mark_past(lid, rows):
+    """待處理、但照建議延長後的日期也已過去的停課標上 past（和後台待處理清單同一套判斷，只影響學生端顯示）。"""
+    for g in stop_records(lid, rows):
+        for r in g['pending'] if g['past'] else ():
+            r['past'] = True
+    return rows
 
 
 def stop_why(r):
     """狀態下面的說明：可以補課的寫實際延長天數與堂數，不符合、不延期的寫原因。工作人員填的不延期原因是內部備註，不直接給學生看。"""
     if r['status'] == 'extended':
         return r['note'].split('（')[0] or '期限已由櫃台更新'      # 括號裡是工作人員填的原因
+    if stop_chip(r) == STOP_ASK:
+        return '原方案已到期'
     low = ''
     if not r.get('unknown') and not r['counted']:
         low = f"{stop_rate_text(r['prev'])}，未超過一半" if r.get('prev') else f"當月出席 {r['month_n']} 次，未滿 {STOP_MIN_MONTHLY} 次"
@@ -8407,6 +8420,7 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
     ok_subs = subject_ids_of_learner(l['id']) if l else set()
     owed = owed_sessions(l['id']) if l else []
     if l and page == 'courses':
+        mark_past(l['id'], owed)
         owed += old_stop_rows(l['id'], cards)
     # 查不到課、或舊系統已結束的課分不出實體或線上，兩區都列
     owed = [r for r in owed if r['course']['id'] is None or in_zone(r['course']['id'])]

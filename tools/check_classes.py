@@ -2048,7 +2048,13 @@ for _n in (classes.STOP_DUE_DAYS, classes.STOP_DUE_DAYS + 1, -1, -60):
     _got[_n] = (bool(_evs()), _due0())
 check(_got == {classes.STOP_DUE_DAYS: (True, True), classes.STOP_DUE_DAYS + 1: (False, False), -1: (True, True), -60: (False, False)}, f'只列 30 天內到期或剛過期的，首頁件數一致 {_got}')
 check(any(g['card'] and g['card']['id'] == _cid9 and g['pending'] and g['past'] for g in classes.stop_records(_lid0)), '不列出的停課紀錄仍在學員頁、狀態沒有改')
+def _ask():
+    rs = classes.mark_past(_lid0, classes.owed_sessions(_lid0))
+    return {classes.stop_chip(r) for r in rs if r['course']['id'] == c_read and r['day'] == _past.isoformat()}, [classes.stop_why(r) for r in rs if r.get('past')]
+_a1 = _ask()
+check(_a1[0] == {classes.STOP_ASK} and set(_a1[1]) == {'原方案已到期'} and any(r['status'] == 'owed' for r in classes.owed_sessions(_lid0)), f'學生端：建議日期已過的停課寫「請洽櫃台」，紀錄狀態不變 {_a1}')
 _set_end(10)
+check(_ask() == ({'確認中'}, []), f'方案還沒過期的照舊寫「確認中」 {_ask()}')
 _ev = [e for e in _evs() if e['course'] and e['course']['id'] == c_read and e['first'] == _past.isoformat()]
 check(len(_ev) == 1 and _ev[0]['n'] == len({x['l']['id'] for x in _ev[0]['people']}), '同一門課同一天的停課是一筆事件，人數不重複計算')
 check(classes.stop_events(lambda l: False) == ([], []) and classes.stop_events(s='查無此人') == ([], []), '看不到的學員不列出事件；搜尋不到就沒有')
