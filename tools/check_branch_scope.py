@@ -105,8 +105,10 @@ with classes.Tx() as c:
         c.execute("INSERT INTO leaves (learner_id, start, end, reason, status, at) VALUES (?,?,?,'x','pending',?)", (L[k], (T + timedelta(days=1)).isoformat(), (T + timedelta(days=2)).isoformat(), classes.now_str()))
         c.execute("INSERT INTO legacy_learners (name, student_no, branch, lessons_left, active) VALUES (?,?,?,3,1)", ('甲乙' + k, no, BR.get(k, '')))
 # 截圖的「停課影響紀錄」：每位學員都有一筆快到期待判斷
-classes.owed_sessions = lambda *a, **k: [dict(learner_id=x, counted=True, status='owed', future=False) for x in L.values()]
-classes.stop_records = lambda lid, rows=None: [dict(pending=[1], due=True, card=dict(plan_name='範圍方案', end_date=T.isoformat()), days_left=0, suggest=7,
+_co = next(x for x in classes.all_courses() if x['id'] == co)
+_day = (T - timedelta(days=7)).isoformat()
+classes.owed_sessions = lambda *a, **k: [dict(learner_id=x, counted=True, status='owed', future=False, course=_co, day=_day, reason='老師請假', kind='單一課程停課') for x in L.values()]
+classes.stop_records = lambda lid, rows=None: [dict(rows=rows or [], skipped=[], pending=rows or [], due=True, card=dict(id=1, plan_name='範圍方案', end_date=T.isoformat()), days_left=0, suggest=7,
                                                     suggest_n=0, suggest_end=T.isoformat(), suggest_until=T.isoformat())]
 
 
@@ -128,6 +130,8 @@ for url, name in (('stop-records', '停課影響紀錄'), ('stop-records?tab=lea
                   ('makeup-dates', '設定補課日期'), ('attendance', '出席查詢'), ('leaves', '請假專區')):
     got = {w: seen(w, P + url) for w in SEE}
     check(got == SEE, name + ('' if got == SEE else f'：{ {w: v for w, v in got.items() if v != SEE[w]} }'))
+got = {w: text(w, P + 'stop-records').count('待處理 %d 位' % len(SEE[w])) for w in SEE}
+check(set(got.values()) == {1}, f'停課事件的待處理人數只算看得到的學員 {got}')
 got = {w: seen(w, P + 'legacy') for w in ('tp', 'ty', 'boss')}
 check(got['tp'] == {'tp'} and got['ty'] == {'ty'} and got['boss'] == ALL, f'舊系統學員 {got}')
 check('22px">1</b> 位' in text('tp', P + 'legacy') and '22px">5</b> 位' in text('boss', P + 'legacy'), '舊系統學員的件數只算自己分校')

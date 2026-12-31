@@ -813,7 +813,7 @@ CARD_UNTIL = 'COALESCE(cards.makeup_end, ' + CARD_MAKEUP + ')'
 # 後台每個學生被影響的上課日都要有紀錄，等方案快到期再由工作人員手動判斷延期多久」）
 OWED_STATUS = {'owed': '待處理', 'done': '已補課', 'extended': '已延期', 'waived': '不需延期'}
 OWED_BACK, OWED_AHEAD = 1100, 60
-STOP_DUE_DAYS = 30      # 方案結束日前幾天起，提醒工作人員處理停課影響紀錄
+STOP_DUE_DAYS = 30      # 方案結束日前幾天起列入停課影響紀錄的待處理（清單、首頁待辦、學員頁都用這個數字，要調整改這裡）
 # 後台停課影響紀錄只算「那門課那個月出席三次以上」的學員（2026-12-21 使用者要求「該堂課要一個月出席三次或以上才會算在給補課的紀錄裡面」）：
 # 停課那天所在的月份（整個月，含停課日之後），這門課實際出席（不含缺課、已取消）的次數。學生端的停課紀錄照常全部顯示。
 STOP_MIN_MONTHLY = 3
@@ -898,7 +898,7 @@ def owed_sessions(lid=None, status=None, back=OWED_BACK, ahead=OWED_AHEAD):
             prev = rater.rate(e['learner_id'], co, day) if day[:7] >= STOP_RATE_FROM else None
             out.append(dict(learner_id=e['learner_id'], course=co, day=day, reason=reason, kind=kind, status=st,
                             month_n=mn, prev=prev, counted=prev['ok'] if prev else mn >= STOP_MIN_MONTHLY,
-                            status_label=OWED_STATUS.get(st, st), note=m['note'] if m else '', by=m['by'] if m else '',
+                            status_label=OWED_STATUS.get(st, st), note=m['note'] if m else '', by=m['by'] if m else '', at=(m['at'] or '')[:10] if m else '',
                             future=day > t.isoformat()))
     out.sort(key=lambda x: (x['day'], x['course']['start'], x['learner_id']))
     return out
@@ -3043,7 +3043,7 @@ def _card_for_record(cards, subject_id, day):
 def stop_records(lid, rows=None):
     """學員的停課影響紀錄（後台學員頁），依方案分組。回 [dict(card, rows, skipped, pending, due)]，card 為 None＝找不到對應方案。
     rows＝列入紀錄的（counted：STOP_RATE_FROM 起看出席率超過一半，更早的看當月這門課出席 STOP_MIN_MONTHLY 次以上），skipped＝出席未滿、不列入的（收在「未列入」）。
-    due＝方案結束日在 STOP_DUE_DAYS 天內（或已在補課期間）且還有待處理的紀錄，該請工作人員判斷延期多久。
+    due＝還有待處理的紀錄、方案結束日在 STOP_DUE_DAYS 天內（或剛過期），而且照建議延長後的日期還沒過去，該請工作人員判斷延期多久。
     suggest_n＝算時間的方案在延長期間可上幾堂（停掉的每門課一次扣幾堂相加，stop_lessons_of）。suggest＝建議延長幾天（待處理的每一週補 STOP_WEEK_DAYS 天，已延期過的那一週不重複算），
     suggest_end／suggest_until＝照建議延長後的結束日與補課期限。
     rows＝已經算好的這位學員的 owed_sessions（列總表時一次算完再分給每位，不要逐位重算）。"""
@@ -3075,30 +3075,39 @@ def stop_records(lid, rows=None):
         cd = g['card']
         ed = pdate(cd['end_date']) if cd else None
         g['days_left'] = (ed - t).days if ed else None
-        g['due'] = bool(g['pending'] and ed and (ed - t).days <= STOP_DUE_DAYS)
         g['by_time'] = bool(ed and cd['by_time'])
         g['by_week'] = bool(ed and (cd['has_pool'] or cd['by_time']))
         given = {week_of(r['day']) for r in g['rows'] if r['status'] == 'extended'}
         for r in g['rows']:
             r['week'] = week_of(r['day']) if g['by_week'] and week_of(r['day']) not in given else ''
             r['lessons'] = stop_lessons_of(r['course']) if g['by_time'] and r['status'] != 'extended' else 0
-        g['suggest'] = STOP_WEEK_DAYS * len({r['week'] for r in g['pending'] if r['week']})
+        g['weeks'] = len({r['week'] for r in g['pending'] if r['week']})
+        g['suggest'] = STOP_WEEK_DAYS * g['weeks']
         g['suggest_n'] = sum(r['lessons'] for r in g['pending'])
         g['suggest_end'] = (ed + timedelta(days=g['suggest'])).isoformat() if g['suggest'] else ''
         g['suggest_until'] = (pdate(cd['makeup_until']) + timedelta(days=g['suggest'])).isoformat() if g['suggest'] else ''
         if cd and cd['hide_makeup']:
             g['suggest_until'] = g['suggest_end']      # 先不顯示補課期間
+        # 過期已久：照建議延長後仍是過去的日期（天數一律從原結束日起算）。這種和離到期還有一段時間的都不列入待處理，
+        # 紀錄留在學員頁（2026-12-31 使用者要求「建議延後日期也還是過去的話就不出現」「剩即將到期的 還有一段時間也不出現」）
+        g['past'] = bool(ed and ed + timedelta(days=g['suggest']) < t)
+        g['due'] = bool(g['pending'] and ed and (ed - t).days <= STOP_DUE_DAYS and not g['past'])
         out.append(g)
     out.sort(key=lambda g: (not g['due'], g['card'] is None, (g['card'] or {}).get('end_date') or '9999'))
     return out
 
 
+def near_due_ids():
+    """有方案快到期（STOP_DUE_DAYS 天內，含已過期）的學員編號：先用這個篩，沒有的不用往下算。"""
+    return {r['learner_id'] for r in q('SELECT DISTINCT learner_id FROM cards WHERE deleted_at IS NULL AND end_date IS NOT NULL AND end_date<=?',
+                                       ((today() + timedelta(days=STOP_DUE_DAYS)).isoformat(),))}
+
+
 def stop_due_list(branch_check=None, due_only=False):
-    """所有學員裡，方案快到期（STOP_DUE_DAYS 天內）還有停課影響紀錄待處理的：後台首頁待辦、停課影響紀錄頁。
+    """所有學員裡，方案快到期（STOP_DUE_DAYS 天內）還有停課影響紀錄待處理的：後台首頁待辦的件數（停課影響紀錄頁用 stop_events）。
     due_only＝只要快到期的（後台首頁只用到這個件數），沒有快到期方案的學員不往下算，首頁才不會等很久。"""
     by_lid = {}
-    near = {r['learner_id'] for r in q('SELECT DISTINCT learner_id FROM cards WHERE deleted_at IS NULL AND end_date IS NOT NULL AND end_date<=?',
-                                       ((today() + timedelta(days=STOP_DUE_DAYS)).isoformat(),))} if due_only else None
+    near = near_due_ids() if due_only else None
     for r in owed_sessions():       # 全部學員只算一次：逐位重算時這一頁與後台首頁要等十幾秒
         by_lid.setdefault(r['learner_id'], []).append(r)
     out = []
@@ -3117,6 +3126,55 @@ def stop_due_list(branch_check=None, due_only=False):
                                 suggest=g['suggest'], suggest_n=g['suggest_n'], suggest_end=g['suggest_end'], suggest_until=g['suggest_until']))
     out.sort(key=lambda x: (not x['due'], x['days_left'] if x['days_left'] is not None else 99999, x['l']['name']))
     return out
+
+
+def stop_events(branch_check=None, s=''):
+    """停課影響紀錄（2026-12-31 使用者要求「列出事件 展開看被影響的學員」）：一次停課一筆，裡面是受影響的學員。回 (待處理的事件, 已處理的事件)。
+    單一課程停課＝一門課一天一筆；全校停課＝同一個名稱、日期連續的算同一筆（幾門課都停也只有一筆）。
+    待處理只列該判斷的方案（stop_records 的 due：快到期、建議日期還沒過去），其他的等進入期限內自動出現；已處理＝工作人員延長過或標為不延長的。
+    只算 branch_check 看得到的學員，人數也是。s＝姓名、學號。事件是 dict(first, last, kind, reason, course, place, people, n)，一位學員的一張方案一筆。"""
+    by_lid = {}
+    for r in owed_sessions():       # 全部學員只算一次，不要逐位重算
+        by_lid.setdefault(r['learner_id'], []).append(r)
+    ls = {l['id']: l for l in q("SELECT * FROM learners WHERE status<>'demo'")}
+    t = today()
+    near = near_due_ids()
+    span, prev = {}, None           # 全校停課的日期 → 那一筆的第一天
+    for d, name in sorted(closures(t - timedelta(days=OWED_BACK), t + timedelta(days=OWED_AHEAD)).items()):
+        span[d.isoformat()] = span[prev[0].isoformat()] if prev and prev[1] == name and d - prev[0] == timedelta(days=1) else d.isoformat()
+        prev = (d, name)
+    last = {f: d for d, f in sorted(span.items())}
+    todo, done = {}, {}
+    for lid, mine in by_lid.items():
+        l = ls.get(lid)
+        if not l or (branch_check and not branch_check(l)) or (s and s.lower() not in f"{l['name']} {l['student_no'] or ''}".lower()):
+            continue
+        # 沒有快到期方案、也沒有處理過的學員不用往下算
+        if not any(r['status'] in ('extended', 'waived') or (lid in near and r['counted'] and r['status'] == 'owed') for r in mine):
+            continue
+        for g in stop_records(lid, mine):
+            for r in g['rows']:
+                if r['status'] in ('extended', 'waived'):
+                    evs = done
+                elif g['due'] and r['status'] == 'owed' and not r['future']:
+                    evs = todo
+                else:
+                    continue
+                whole = r['kind'] == '全校停課'
+                first = span.get(r['day'], r['day']) if whole else r['day']
+                e = evs.setdefault((first, 0 if whole else r['course']['id']), dict(
+                    first=first, last=last.get(first, first) if whole else first, kind=r['kind'], reason=r['reason'], course=None if whole else r['course'],
+                    place='' if whole else '、'.join(campus_short(m) for m in r['course']['modes']), people={}))
+                e['people'].setdefault((lid, g['card']['id'] if g['card'] else 0), dict(l=l, g=g, rows=[]))['rows'].append(r)
+    out = []
+    for evs in (todo, done):
+        for e in evs.values():
+            for x in e['people'].values():
+                x['rows'].sort(key=lambda r: (r['day'], r['course']['start']))
+            e['people'] = sorted(e['people'].values(), key=lambda x: (x['g']['days_left'] if x['g']['days_left'] is not None else 99999, x['l']['name']))
+            e['n'] = len({x['l']['id'] for x in e['people']})
+        out.append(sorted(evs.values(), key=lambda e: (e['first'], (e['course'] or {}).get('start') or ''), reverse=True))
+    return tuple(out)
 
 
 def makeup_options(lid):
@@ -5137,7 +5195,7 @@ def suspensions_page():
 @bp.route('/admin/classes/stop-records')
 @staff_only
 def stop_records_page():
-    """停課・請假紀錄。停課影響紀錄（2026-12-21 使用者要求）：所有還有待處理停課紀錄的學員，方案快到期的排前面，點進學員頁手動延期。"""
+    """停課・請假紀錄。停課影響紀錄（2026-12-21 使用者要求）：一次停課一筆，展開看受影響的學員，點進學員頁手動延期（stop_events）。"""
     tab = request.args.get('tab') if request.args.get('tab') in ('leave', 'old') else 'stop'
     s, st = request.args.get('q', '').strip()[:40], request.args.get('st', '')
     leaves = []
@@ -5147,7 +5205,7 @@ def stop_records_page():
             v = leave_view(r)
             if learner_ok(r) and st in ('', v['label']):
                 leaves.append(v)
-    rows = stop_due_list(learner_ok) if tab == 'stop' else []
+    events, handled = stop_events(learner_ok, s) if tab == 'stop' else ([], [])
     kind = request.args.get('kind') if request.args.get('kind') in OLD_EXT_KINDS else 'auto'
     br = request.args.get('branch', '')
     old = old_ext_list(kind, st, s, br) if tab == 'old' else []
@@ -5162,7 +5220,7 @@ def stop_records_page():
         x['marks'] = '、'.join(f'{k} {labels.count(k)} 筆' for k in dict.fromkeys(labels)) if len(set(labels)) > 1 or set(labels) - set(OLD_EXT_STATUS.values()) else ''
     secs = [(k, n, [x for x in old if x['sec'] == k]) for k, n in OLD_EXT_SECS] if kind in OLD_EXT_JUDGE else [('', '', old)]
     secs = [x for x in secs if x[2]]
-    return render_template('classes/stop_records.html', rows=rows, tab=tab, leaves=leaves[:300], s=s, st=st, old=old, old_n=old_n, old_people=old_people,
+    return render_template('classes/stop_records.html', events=events, handled=handled, tab=tab, leaves=leaves[:300], s=s, st=st, old=old, old_n=old_n, old_people=old_people,
                            page=page, pages=pages, kind=kind, kinds=OLD_EXT_KINDS, ext_status=OLD_EXT_STATUS, secs=secs, br=br, branches=my_branches(), leave_labels=LEAVE_LABELS, due_days=STOP_DUE_DAYS, stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS)
 
 

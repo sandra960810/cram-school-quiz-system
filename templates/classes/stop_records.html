@@ -6,9 +6,42 @@
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
 <style>.ox-sec { margin-bottom: var(--gap-sec); scroll-margin-top: 70px; }
-@media (min-width: 761px) { .ox { table-layout: fixed; } .ox th:nth-child(1) { width: 20%; } .ox th:nth-child(2) { width: 27%; } .ox th:nth-child(6) { width: 11%; } }</style>{% endblock %}
+@media (min-width: 761px) { .ox { table-layout: fixed; } .ox th:nth-child(1) { width: 20%; } .ox th:nth-child(2) { width: 27%; } .ox th:nth-child(6) { width: 11%; } }
+/* 停課影響紀錄：一次停課一列，白底細線分隔 */
+.se-list { background: #fff; border-radius: 14px; padding: 0 var(--card-pad); }
+.se + .se { border-top: 1px solid var(--line); }
+.se > summary { display: grid; grid-template-columns: 14px 172px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 14px 0; cursor: pointer; list-style: none; }
+.se > summary::-webkit-details-marker { display: none; }
+.se > summary::before { content: ''; width: 8px; height: 8px; border: solid var(--accent-ink); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.se[open] > summary::before { transform: rotate(45deg); }
+.se > summary small { color: var(--muted); font-size: 13px; font-weight: normal; }
+.se .d { font-variant-numeric: tabular-nums; } .se .d small { margin-left: 8px; }
+.se .t b { display: block; font-size: 15px; }
+.se > :not(summary) { margin-bottom: 14px; }
+.se-rest { margin-top: var(--gap-sec); } .se-rule { margin-top: 16px; }
+@media (max-width: 760px) {
+    .se > summary { grid-template-columns: 14px minmax(0, 1fr); }
+    .se > summary > :not(.d) { grid-column: 2; justify-self: start; }
+}</style>{% endblock %}
 {% block body %}
 {% set ro = staff_readonly() %}
+{% macro event(e, open=False, done=False) %}
+<details class="se" data-k="{{ 'd' if done }}{{ e.first }}|{{ e.course.id if e.course else 0 }}"{{ ' open' if open }}><summary>
+    <span class="d">{{ e.first|replace('-', '/') }}{% if e.last != e.first %}～{{ e.last[5:]|replace('-', '/') }}{% elif e.course %}<small>週{{ e.course.wd }}</small>{% endif %}</span>
+    <span class="t"><b>{{ e.course.name if e.course else e.reason }}</b><small>{{ [e.course.teacher, e.course.start ~ '～' ~ e.course.end, e.place, e.reason]|select|join('・') if e.course else '全校停課' }}</small></span>
+    <span class="cx-chip {{ 'ok' if done else 'warn' }}">{{ '已處理' if done else '待處理' }} {{ e.n }} 位</span></summary>
+    <table class="cx-table cards"><thead><tr><th>學員</th>{% if not e.course %}<th>停到的課</th>{% endif %}<th>方案</th><th>結束日</th><th>{{ '處理結果' if done else '建議延至' }}</th><th></th></tr></thead><tbody>
+        {% for x in e.people %}{% set c = x.g.card %}<tr>
+            <td>{{ who_link(x.l.id, x.l.name, x.l.student_no) }}<br><span class="cx-muted">{{ x.l.branch or '' }}</span></td>
+            {% if not e.course %}<td data-label="停到的課">{% for r in x.rows %}{{ r.day[5:]|replace('-', '/') ~ ' ' if e.last != e.first }}{{ r.course.name }}{{ '<br>'|safe if not loop.last }}{% endfor %}</td>{% endif %}
+            <td data-label="方案">{{ c.plan_name if c else '找不到對應的方案' }}</td>
+            <td data-label="結束日" class="nw">{{ c.end_date if c and c.end_date else '—' }}{% if not done %}<br><span class="cx-chip bad">{% if x.g.days_left >= 0 %}還有 {{ x.g.days_left }} 天{% else %}已過 {{ -x.g.days_left }} 天{% endif %}</span>{% endif %}</td>
+            {% if done %}<td data-label="處理結果">{% for r in x.rows %}{{ (r.note or '已延期') if r.status == 'extended' else '不延長' ~ ('（' ~ r.note ~ '）' if r.note else '') }}<br><span class="cx-muted">{{ r.by }} {{ r.at }}</span>{{ '<br>'|safe if not loop.last }}{% endfor %}</td>
+            {% else %}<td data-label="建議延至" class="nw">{% if x.g.suggest %}<b>{{ x.g.suggest_end }}</b>（+{{ x.g.suggest }} 天）{% elif x.g.suggest_n %}<b>再補 {{ x.g.suggest_n }} 堂</b>{% else %}<span class="cx-muted">請自行判斷</span>{% endif %}
+                {% set more = [('同一週天數已延長' if not x.g.suggest else '延長期間可上 %s 堂'|format(x.g.suggest_n)) if x.g.suggest_n else ('可補課至 ' ~ x.g.suggest_until if x.g.suggest and x.g.suggest_until != x.g.suggest_end else ''), '此方案待處理 %s 堂，算 %s 週'|format(x.g.pending|length, x.g.weeks) if x.g.pending|length > 1 and x.g.weeks else '']|select|list %}{% if more %}<br><span class="cx-muted">{{ more|join('・') }}</span>{% endif %}</td>{% endif %}
+            <td class="row-act"><a class="cx-btn sm" href="{{ url_for('cls.learner_page', lid=x.l.id) }}#owed">{{ '判斷延期' if not done and not ro else '查看' }}</a></td></tr>{% endfor %}
+    </tbody></table>
+</details>{% endmacro %}
 {# 停課影響紀錄（2026-12-21 使用者要求「國定假日跟老師請假造成的，學生端只顯示紀錄、日期不變；後台每個學生被影響的上課日都要有紀錄，
    等方案要到期了再由工作人員手動調整，判斷應該延期多久」） #}
 <div class="cx">
@@ -57,18 +90,28 @@
     </tbody></table>{% if k %}</details>{% endif %}{% endfor %}
     {% if pages > 1 %}<div class="cx-filter" style="justify-content:center">{% if page > 1 %}<a class="cx-btn sm" href="{{ url_for('cls.stop_records_page', tab='old', kind=kind, st=st, q=s, branch=br, page=page - 1) }}">‹ 上一頁</a>{% endif %}<span class="cx-muted">第 {{ page }}／{{ pages }} 頁</span>{% if page < pages %}<a class="cx-btn sm" href="{{ url_for('cls.stop_records_page', tab='old', kind=kind, st=st, q=s, branch=br, page=page + 1) }}">下一頁 ›</a>{% endif %}</div>{% endif %}
     {% else %}<div class="cx-card"><p class="cx-muted">沒有符合條件的紀錄。</p></div>{% endif %}
-    {% elif rows %}
-    <p class="cx-muted">列出符合補課條件的學員：12 月起的停課看該課前兩個月出席超過一半，11 月以前的看當月出席 {{ stop_min }} 次以上，方案期限不會自動延長。</p>
-    <table class="cx-table cards"><thead><tr><th>學員</th><th>方案</th><th>結束日</th><th>待處理</th><th>建議延至</th><th></th></tr></thead><tbody>
-        {% for x in rows %}<tr style="{{ 'box-shadow:inset 4px 0 0 var(--bad)' if x.due }}">
-            <td>{{ who_link(x.l.id, x.l.name, x.l.student_no) }}<br><span class="cx-muted">{{ x.l.branch }}</span></td>
-            <td data-label="方案">{{ x.card.plan_name if x.card else '找不到對應的方案' }}</td>
-            <td data-label="結束日" class="nw">{{ x.card.end_date if x.card and x.card.end_date else '—' }}
-                {% if x.days_left is not none %}<br>{% if x.due %}<span class="cx-chip bad">{% if x.days_left >= 0 %}還有 {{ x.days_left }} 天{% else %}已過 {{ -x.days_left }} 天{% endif %}</span>{% else %}<span class="cx-muted">還有 {{ x.days_left }} 天</span>{% endif %}{% endif %}</td>
-            <td data-label="待處理">{{ x.pending }} 堂</td>
-            <td data-label="建議延至" class="nw">{% if x.suggest %}<b>{{ x.suggest_end }}</b>（+{{ x.suggest }} 天）<br><span class="cx-muted">{% if x.suggest_n %}延長期間可上 {{ x.suggest_n }} 堂{% elif x.suggest_until != x.suggest_end %}可補課至 {{ x.suggest_until }}{% endif %}</span>{% elif x.suggest_n %}<b>再補 {{ x.suggest_n }} 堂</b><br><span class="cx-muted">同一週天數已延長</span>{% else %}<span class="cx-muted">請自行判斷</span>{% endif %}</td>
-            <td><a class="cx-btn sm {{ 'go' if x.due else '' }}" href="{{ url_for('cls.learner_page', lid=x.l.id) }}#owed">{{ '判斷延期' if x.due else '查看' }}</a></td></tr>{% endfor %}
-    </tbody></table>
-    {% else %}<div class="cx-card"><p class="cx-muted">目前沒有待處理的停課影響紀錄。</p></div>{% endif %}
+    {% else %}
+    {# 一次停課一列，展開看受影響的學員（2026-12-31 使用者要求「列出事件 展開看被影響的學員」） #}
+    <form class="cx-filter" method="get">
+        <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號" aria-label="搜尋學員">
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button></form>
+    {% if events %}<div class="se-list">{% for e in events %}{{ event(e, s) }}{% endfor %}</div>
+    {% else %}<div class="cx-card"><p class="cx-muted">{{ '沒有符合條件的停課紀錄。' if s else '目前沒有待處理的停課影響紀錄。' }}</p></div>{% endif %}
+    {% if handled %}<details class="cx-fold se-rest" data-k="rest"><summary><h2>已處理</h2><span class="cx-muted">{{ handled|length }} 次停課</span></summary>
+        <div class="se-list">{% for e in handled %}{{ event(e, done=True) }}{% endfor %}</div></details>{% endif %}
+    <p class="cx-muted se-rule">列出符合補課條件、方案 {{ due_days }} 天內到期或剛過期的學員。補課條件：12 月起的停課看該課前兩個月出席超過一半，11 月以前的看當月出席 {{ stop_min }} 次以上。</p>
+    {% endif %}
 </div>
 {% endblock %}
+{% block scripts %}{% if tab == 'stop' %}<script>
+// 記住展開了哪幾次停課：從學員頁返回時維持展開，捲動位置（learner_back.js）才對得上
+(function () {
+    var KEY = 'se_open:' + location.search, all = document.querySelectorAll('details[data-k]'), was = null;
+    try { was = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { /* 沒有記錄 */ }
+    if (was) all.forEach(function (d) { d.open = was.indexOf(d.dataset.k) >= 0; });
+    all.forEach(function (d) { d.addEventListener('toggle', function () {
+        var on = []; all.forEach(function (x) { if (x.open) on.push(x.dataset.k); });
+        try { sessionStorage.setItem(KEY, JSON.stringify(on)); } catch (e) { /* 存不了就照預設 */ }
+    }); });
+})();
+</script>{% endif %}{% endblock %}
