@@ -5,7 +5,7 @@
 資料庫、帳號檔、加密金鑰、上傳檔案都用暫存資料夾，不會動到真的資料。檢查：
 範本內容與空格、內文清理（script、事件屬性擋掉）、建立與填寫、改內文、簽署（必填、未滿 18 歲、假簽名、內容更新過、重複送出）、
 個資加密、簽署後連結不再顯示內容、自動歸入學員（姓名＋手機或電子郵件，兩位符合時不自動）、退回重簽留底、作廢、
-上傳權益書（種類、加密、列印）、學生端查看與開關、別的學生看不到、唯讀與教師權限、校區限制、csrf。
+上傳權益書（種類、加密、列印）、紙本已簽、學生端查看與開關、別的學生看不到、唯讀與教師權限、校區限制、csrf。
 """
 import io
 import json
@@ -1576,6 +1576,75 @@ old_ = dict(on=True, features=['learn'], levels=[], open_from='2026-01-01', cour
 new_ = dict(old_, open_from=iso(far), course_start=iso(far), course_end=end15)
 check(ac_.merge_access(dict(toeic=old_), dict(toeic=new_))[0]['toeic']['open_from'] == iso(far), '英文續約、之前的課程已結束：也等約定開課日')
 check(ac_.merge_access(dict(toeic=dict(old_, course_end=iso(now_ + day_))), dict(toeic=new_))[0]['toeic']['open_from'] == '2026-01-01', '之前的課程還沒結束：不中斷')
+
+print('紙本已簽（2026-12-31 使用者：「有些專員會列印下來給家長簽名」）')
+from io import BytesIO as _BytesIO  # noqa: E402
+JPG = b'\xff\xd8\xff\xe0' + b'signed-paper-1'
+def paper(c, i, day=None, files=((JPG, '第1頁.jpg'), (b'%PDF-1.4 x', '第2頁.pdf')), a='paper'):
+    return c.post(f'{P}/{i}', data=dict(csrf='tok', action=a, day=day or iso(now_), file=[(_BytesIO(x), n) for x, n in files]), content_type='multipart/form-data')
+pf = lambda i: classes.q('SELECT * FROM agr_files WHERE agr_id=? ORDER BY id', (i,))
+cards_n = lambda l: classes.q1('SELECT COUNT(*) n FROM cards WHERE learner_id=? AND active=1', (l,))['n']
+k1 = make('紙本甲', '0922000201', 'paper1@example.com')
+act(k1, action='plan', plan_id=P2['id'], **{'start_英文': iso(now_), 'end_英文': end15, 'start_韓文': iso(now_), 'end_韓文': end15})
+act(k1, action='early')
+lk, n0 = row(k1)['learner_id'], cards_n(row(k1)['learner_id'])
+left0 = [(x['id'], str(x['groups'])) for x in classes.cards_of(lk)]
+h = amy.get(P).get_data(as_text=True)
+check(f'data-paper data-url="{P}/{k1}"' in h and 'data-paper data-url' not in ro.get(P).get_data(as_text=True) and 'data-paper aria' in page(k1) and 'data-paper aria' not in hsin.get(f'{P}/{k1}').get_data(as_text=True),
+      '「紙本已簽」在清單「⋯」與協議書頁，唯讀與別校區沒有')
+nf = len(os.listdir(tmp))
+for why, kw in (('沒有檔案', dict(files=())), ('種類不對', dict(files=((JPG, 'a.jpg'), (b'x', 'b.docx')))), ('空檔', dict(files=((b'', 'a.jpg'),))), ('未來日期', dict(day=iso(now_ + day_))), ('日期格式', dict(day='abc'))):
+    paper(amy, k1, **kw)
+    check(row(k1)['status'] == 'open' and not pf(k1) and len(os.listdir(tmp)) == nf, f'{why}：不登記、不留檔案')
+check([paper(c_, k1).status_code for c_ in (ro, hsin, tea)] == [403, 404, 403] and paper(anon, k1).status_code == 302 and row(k1)['status'] == 'open', '唯讀、別校區、教師、沒登入都不能登記')
+yest, ag_who = iso(now_ - day_), 'amy（amy）'
+paper(amy, k1, day=yest)
+z = row(k1)
+check([z['status'], z['signed_at'], z['paper_by'], bool(z['paper_at'])] == ['signed', yest, ag_who, True] and ag.status_of(z) == '已簽署（紙本）', '狀態、簽名日期、登記人')
+check(cards_n(lk) == n0 and [(x['id'], str(x['groups'])) for x in classes.cards_of(lk)] == left0, '已先錄入的不重複加方案與堂數')
+check(classes.q1("SELECT 1 FROM logs WHERE learner_id=? AND text LIKE '%登記紙本已簽%'", (lk,)) is not None, '學員異動紀錄有登記')
+fs_ = pf(k1)
+check(len(fs_) == 2 and all(JPG not in open(os.path.join(tmp, x['file']), 'rb').read() for x in fs_) and amy.get(f"/admin/classes/agreement-file/{fs_[0]['id']}").data == JPG, '檔案加密保存，後台看得到')
+FU = f"/admin/classes/agreement-file/{fs_[0]['id']}"
+check(anon.get(FU).status_code == 302 and tea.get(FU).status_code in (302, 403) and ro.get(FU).status_code == 200, '沒登入、教師打不開簽好的檔案')
+h = page(k1)
+check('已簽署（紙本）' in h and '第1頁.jpg' in h and '見紙本' in h and 'data-auto' not in h and 'value="reopen"' not in h and '已簽署（紙本）' in amy.get(P).get_data(as_text=True), '協議書頁列出檔案、只能查看，工作人員沒有改回按鈕')
+lh = f"/agreement/{z['token']}"
+h = anon.get(lh).get_data(as_text=True)
+check('已完成簽署' in h and '0922000201' not in h and anon.post(lh, json=dict(rev=z['rev'], email='x@example.com', agree=True, signs={}, values={})).status_code == 409, '線上連結不能再簽，也不顯示內容')
+paper(amy, k1); check(len(pf(k1)) == 2, '重複登記不會再加')
+paper(amy, k1, a='paper_add', files=((JPG, '第3頁.jpg'),)); check(len(pf(k1)) == 3, '可以補上漏掉的檔案')
+amy.post(f'/admin/classes/learner/{lk}/agreement-file', data=dict(csrf='tok', delete=fs_[0]['id'])); check(len(pf(k1)) == 3, '不能從學員頁刪掉')
+check('已簽署（紙本）' in boss.get(f'/admin/classes/learner/{lk}').get_data(as_text=True), '學員頁顯示紙本')
+check(json.dumps('紙本簽名日期')[1:-1] in amy.get(f'{P}/{k1}/print').get_data(as_text=True), '列印頁註明紙本簽名')
+st_ = site.Student
+with app.app_context():
+    s1 = st_.query.filter_by(email='paper1@example.com').first()
+    check(s1 is not None and s1.status == 'active' and s1.check_state == 'todo', 'AI學習系統和線上簽署一樣自動開通、列入待檢查')
+    sid1 = s1.id
+sc_ = app.test_client()
+with app.app_context():
+    s1 = site.db.session.get(st_, sid1); s1.password_hash = generate_password_hash('secret1'); site.db.session.commit(); tag_ = ac_.pw_tag(s1)
+with sc_.session_transaction() as ss:
+    ss['student_id'], ss['student_pw'] = sid1, tag_
+h = sc_.get(f'/classes/{sid1}/profile/agreements').get_data(as_text=True)
+SF = f"/classes/{sid1}/agreement-file/{fs_[0]['id']}"
+check(SF in h and sc_.get(SF).data == JPG and sc_.get(f'/classes/{sid1}/agreement/{k1}').status_code == 302 and c.get(SF).status_code != 200 and c.get(f"/classes/{sid_}/agreement-file/{fs_[0]['id']}").status_code == 404, '學生看得到自己簽的檔案，別的學生看不到')
+check(amy.post(f'{P}/{k1}', data=dict(csrf='tok', action='reopen')).status_code == 403 and row(k1)['status'] == 'signed', '工作人員不能改回待簽署')
+boss.post(f'{P}/{k1}', data=dict(csrf='tok', action='reopen'))
+z = row(k1)
+old_1 = classes.q1('SELECT * FROM agreements WHERE copy_of=? ORDER BY id DESC', (k1,))
+check([z['status'], z['paper_at'], z['signed_at'], len(pf(k1)), len(pf(old_1['id']))] == ['open', '', '', 0, 3] and old_1['status'] == 'void' and 'paper' not in ag.data_of(z), '管理者改回待簽署：原登記與檔案留底')
+check('第1頁.jpg' in page(old_1['id']) and sc_.get(SF).status_code == 404, '留底的版本後台看得到檔案，學生端看不到')
+check('請在此簽名' in anon.get(lh).get_data(as_text=True), '改回後線上連結恢復可簽')
+paper(amy, k1); check(row(k1)['status'] == 'signed' and cards_n(lk) == n0, '再登記一次也不重複加堂數')
+k2 = make('紙本乙', '0922000202', 'paper2@example.com')
+act(k2, action='plan', plan_id=P3['id'], start=iso(now_))
+paper(amy, k2)
+check(row(k2)['learner_id'] and cards_n(row(k2)['learner_id']) >= 1, '沒有先錄入的：登記後建立學員並錄入方案')
+k3 = make('紙本丙', '0922000203', '')
+r_ = paper(amy, k3)
+check(row(k3)['status'] == 'signed' and '方案尚未錄入' in amy.get(r_.location).get_data(as_text=True), '沒選班別也能登記，並提醒方案尚未錄入')
 
 shutil.rmtree(tmp, ignore_errors=True)
 print()
