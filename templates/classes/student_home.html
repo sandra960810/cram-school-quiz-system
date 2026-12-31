@@ -53,7 +53,7 @@
         {{ pg('plans', 'layers', ('期限至 ' if ends|length == 1 else '最近到期 ') ~ ends[0]|replace('-', '/') if ends else '不限期' if live else '尚無有效方案') }}
         {{ pg('hist', 'list', '最近 %d/%d %s'|format(last.day[5:7]|int, last.day[8:10]|int, last.course_name) if last else '尚無紀錄') }}
         {% if can_leave %}{{ pg('leave', 'clipboard', '剩餘 %d 天'|format(leave_plans|map(attribute='leave_left')|max) ~ ('・申請待審核' if leaves|selectattr('status', 'equalto', 'pending')|list else '')) }}{% endif %}
-        {% if agr_visible() %}{% set ag = agr_of(l, true) %}{% set wait = ag['items']|rejectattr('status', 'equalto', 'signed')|list|length %}{{ pg('agreements', 'file', '%d 份待簽名'|format(wait) if wait else '共 %d 份'|format(ag['items']|length + ag.files|length) if ag['items'] or ag.files else '尚無協議書') }}{% endif %}
+        {% set ag = agr_of(l, true) if agr_visible() else {'items': [], 'files': []} %}{% set wait = ag['items']|rejectattr('status', 'equalto', 'signed')|list|length %}{{ pg('agreements', 'file', '協議書 %d 份待簽名'|format(wait) if wait else '上課、補課與請假規定') }}
         {{ row(url_for('cls.pick_courses', student_id=student.id), 'check-circle', '選課', '已選 %d 門'|format(wkc.rows|length) if wkc.rows else '尚未選課') }}
         {{ row(url_for('cls.my_month', student_id=student.id), 'calendar', '月課表', '%d 年 %d 月'|format(today.year, today.month)) }}
         {% if me_in and me_in.id == student.id %}<form method="post" action="{{ url_for('accounts.logout') }}"><button>{{ icon('user') }}<span><b>登出</b></span></button></form>{% endif %}
@@ -99,13 +99,16 @@
         {% endif %}
         {% if leaves %}<ul class="cx-log" style="margin-top:10px">{% for lv in leaves %}<li><time>{{ lv.start[5:]|replace('-', '/') }}～{{ lv.end[5:]|replace('-', '/') }}</time><span>{{ lv.days }} 天・{{ leave_status[lv.status] }}{% if lv.reply %}<br><span class="cx-muted">{{ lv.reply }}</span>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
     </section>
-    {% elif pane == 'agreements' %}{% set ag = agr_of(l, true) %}
-    <section class="cx-card" id="agreements" aria-label="協議書・權益書">
-        {% if ag['items'] or ag.files %}<ul class="cx-log">{% for a in ag['items'] %}<li><time>{{ (a.signed_at or a.created_at)[:10] }}</time><span style="flex:1">{{ a.title }} <span class="cx-chip {{ 'ok' if a.status == 'signed' else 'warn' }}">{{ ag.status[a.status] }}</span></span>
+    {% elif pane == 'agreements' %}
+    {# 學員須知＝協議書第一張的條文（2026-12-31 使用者要求）；自己的協議書放在最上面，待簽名的才不會被長條文擋住 #}
+    {% if agr_visible() %}{% set ag = agr_of(l, true) %}{% if ag['items'] or ag.files %}
+    <section class="cx-card" id="agreements" aria-label="我的協議書">
+        <h2>我的協議書</h2>
+        <ul class="cx-log">{% for a in ag['items'] %}<li><time>{{ (a.signed_at or a.created_at)[:10] }}</time><span style="flex:1">{{ a.title }} <span class="cx-chip {{ 'ok' if a.status == 'signed' else 'warn' }}">{{ ag.status[a.status] }}</span></span>
             {% if a.status == 'signed' %}<a class="cx-btn sm" href="{{ url_for('cls.my_agreement_print', student_id=student.id, aid=a.id) }}">查看・列印</a>{% else %}<a class="cx-btn sm go" href="{{ url_for('agr.sign', token=a.token) }}">填寫並簽名</a>{% endif %}</li>{% endfor %}
             {% for f in ag.files %}<li><time>{{ f.created_at[:10] }}</time><span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ f.name }}</span><a class="cx-btn sm" href="{{ url_for('cls.my_agreement_file', student_id=student.id, fid=f.id) }}">查看</a></li>{% endfor %}</ul>
-        {% else %}<p class="cx-muted">尚無協議書。如您已線上簽署，請洽櫃台確認姓名、手機或電子郵件是否與學員資料相同。</p>{% endif %}
-    </section>
+    </section>{% endif %}{% endif %}
+    <section class="cx-card sn-notice" id="notice" aria-label="學員須知">{{ agr_notice(branch) }}</section>
     {% elif pane == 'me' %}
     <section class="cx-card" id="me" aria-label="基本資料">
         {# 上方按鈕已寫「基本資料」，這裡不再放標題（2026-12-30 使用者要求） #}

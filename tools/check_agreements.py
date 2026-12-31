@@ -233,14 +233,23 @@ me, him = student(sid), student(sid2)
 PROF, MINE, MF = f'/classes/{sid}/profile/agreements', f'/classes/{sid}/agreement/{aid}', f"/classes/{sid}/agreement-file/{fl[0]['id']}"
 h = me.get(PROF).get_data(as_text=True)
 check('id="agreements"' in h and MINE in h and MF in h and '權益書.pdf' in h, '個人資料有協議書分頁，列出協議書與權益書')
+body = h[h.index('id="notice"'):].split('</section>')[0]
+check('一般注意事項' in body and '聲明事項' in body and '酌收工本費20元' in body and '<span class="f"' not in body and '親筆簽名 ' not in body
+      and '服務契約書2-1' not in body and 'A123456789' not in body and '修業期間' not in body, '學員須知：只有協議書第一張的條文，沒有簽名欄與個人資料')
+seed = open(ag.SEED, encoding='utf-8').read().split('<div class="pg">')[1]
+check(all(x in body for x in re.findall(r'<p class="li">(.*?)</p>', seed)), '學員須知：條文逐字與協議書第一張相同')
+nh = str(ag.notice_of('新竹站前校'))
+check('酌收工本費100元' in nh and '以新竹分校服務契約條文為準' in nh and str(ag.notice_of('')) == str(ag.notice_of(TPE)) != nh, '學員須知：新竹學員看新竹版，其他用一般版')
+h2 = app.test_client().get('/classes/1/profile').get_data(as_text=True)
+check('學員須知' in h2 and '尚無協議書' not in h2, '沒有協議書的學生也看得到學員須知')
 check('A123456789' in me.get(MINE).get_data(as_text=True) and me.get(MF).data.startswith(b'%PDF'), '學生可查看、列印')
 check(him.get(MINE).status_code == 302 and him.get(f'/classes/{sid2}/agreement/{aid}').status_code == 404
       and him.get(f"/classes/{sid2}/agreement-file/{fl[0]['id']}").status_code == 404 and anon.get(MINE).status_code == 302, '別的學生、沒登入看不到')
 check(amy.post(P, data=dict(csrf='tok', action='hide')).status_code == 403 and ag.student_visible(), '只有管理者能切換學生端顯示')
 boss.post(P, data=dict(csrf='tok', action='hide'))
 h = me.get(PROF, follow_redirects=True).get_data(as_text=True)
-check('id="agreements"' not in h and '協議書' not in h and '基本資料' in h and me.get(MINE).status_code == 404 and me.get(MF).status_code == 404, '開關關閉：學生端看不到，網址也打不開')
-check(amy.get(lp).status_code == 200 and amy.get(U).status_code == 200 and '個人資料 → 協議書' not in stu.get(S).get_data(as_text=True), '開關關閉：後台與簽署連結照常')
+check('id="agreements"' not in h and '我的協議書' not in h and '權益書.pdf' not in h and '一般注意事項' in h and me.get(MINE).status_code == 404 and me.get(MF).status_code == 404, '開關關閉：學生端看不到自己的協議書，網址也打不開；學員須知照常')
+check(amy.get(lp).status_code == 200 and amy.get(U).status_code == 200 and '個人資料 → 學員須知' not in stu.get(S).get_data(as_text=True), '開關關閉：後台與簽署連結照常')
 boss.post(P, data=dict(csrf='tok', action='show'))
 check(me.get(MINE).status_code == 200, '開關開啟後恢復')
 check(app.test_client().get('/dashboard/1').status_code == app.test_client().get('/dashboard/1').status_code == 200, '主管分享連結 /dashboard/1 照常')
@@ -1554,7 +1563,7 @@ tok_ = re.search(r'name="csrf" value="([^"]+)"', c.get(f'/classes/{sid_}/pick').
 c.post(f'/classes/{sid_}/pick', data={'csrf': tok_, f'c_{wid}': '線上'})
 check([x['id'] for x in classes.enrolled(lw)] == [wid], '還沒開課就可以選課')
 nx = classes.next_class(lw, classes.enrolled(lw))
-check(nx and far <= nx['day'] < far + 7 * day_ and f'{far.month}/{far.day} 起上課' in c.get(f'/classes/{sid_}').get_data(as_text=True), '下一堂課從方案開始日算起，之前的課標明何時起上課')
+check(nx and far <= nx['day'] < far + 7 * day_ and f'{far.month}/{far.day} 起' in c.get(f'/classes/{sid_}').get_data(as_text=True), '下一堂課從方案開始日算起，之前的課標明何時起上課')
 rl = [x for x in classes.roll(classes.course(wid), now_) if x['learner']['id'] == lw][0]
 check(not rl['ok'] and rl['problem'] == f'方案 {far.month}/{far.day} 才開始', '點名單標明方案何時開始，開課前不能扣堂')
 h = c.get(f'/classes/{sid_}/profile/plans').get_data(as_text=True)

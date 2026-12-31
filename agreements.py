@@ -6,7 +6,7 @@
 - 協議書（agreements）：一位學生一份。櫃台建立 → 填櫃台的空格（也可以只改這一份的內文）→ 複製連結傳給學生
 - 學生開 /agreement/<token>（不用登入）閱讀、填寫、手寫簽名、按送出 → 狀態變「已簽署」、內容鎖定，後台標「新收到」
 - 學生的學員資料建立後自動歸到該學員（link_for：姓名相同，而且電子郵件或手機相同、只有一位符合才自動），
-  學員頁、學生端「個人資料 → 協議書」都看得到、可列印；對不上的由工作人員在協議書頁手動指定
+  學員頁、學生端「個人資料 → 學員須知」都看得到、可列印；對不上的由工作人員在協議書頁手動指定
 - 學員頁另可上傳紙本權益書的掃描檔（agr_files）
 
 個資：填寫內容（含身分證字號）、簽名、上傳的檔案都用 staff_hr 的金鑰（instance/hr_key.txt）加密後才存；
@@ -1931,6 +1931,20 @@ def student_visible():
     return not r or r['value'] != '0'
 
 
+def notice_of(branch=''):
+    """學員須知（2026-12-31 使用者要求「改成學員須知 內容用協議書第一張」）：協議書範本第一張的條文，依學員校區選範本，後台改範本就跟著變。
+    逐字照範本，只拿掉頁首的「服務契約書」標題與簽名那一行；讀的是範本，不含任何學員填寫的資料。"""
+    ts = q("SELECT * FROM agr_templates WHERE active=1 ORDER BY id")
+    campus = cls.campus_of(branch) if branch else ''
+    t = next((x for x in ts if campus and x['campus'] == campus), None) or next((x for x in ts if not x['campus']), None)
+    pages = [p for p in re.split(r'(?=<div class="pg">)', clean(t['body'] if t else '')) if p.strip()]
+    body = re.sub(r'^\s*<div class="pg">|</div>\s*$', '', pages[0]) if pages else ''
+    body = re.sub(r'<div class="hd">.*?</div>', '', body, flags=re.S)
+    keep = lambda m: '' if 'class="sg"' in m[0] or re.search(r'data-t="sign(date)?"', m[0]) else m[0]  # noqa: E731
+    body = FIELD_RE.sub('＿＿＿', re.sub(r'<p\b.*?</p>', keep, body, flags=re.S))
+    return Markup(body.strip())
+
+
 def my_campuses(u=None):
     """這個帳號負責哪些校區。None＝全部；list＝只有這些校區。協議書：建立、修改、刪除限這些校區，查看不限（2026-12-30 使用者要求「所有工作人員都可以看到所有權益書」）；
     新增學號、訪客建檔、P+ 紀錄：看得到的也是這些校區。
@@ -2764,7 +2778,7 @@ def agreement_upload(lid):
         ok += 1
     if ok:
         admin.log_action('協議書：上傳權益書', f'學員 {lid}：{ok} 份')
-        flash(f'已上傳 {ok} 份權益書' + ('，學生登入後可在「個人資料 → 協議書」查看' if student_visible() else '（學生端目前設為隱藏）'), 'ok')
+        flash(f'已上傳 {ok} 份權益書' + ('，學生登入後可在「個人資料 → 學員須知」查看' if student_visible() else '（學生端目前設為隱藏）'), 'ok')
     return back
 
 
@@ -2993,4 +3007,5 @@ def register(app):
     app.jinja_env.globals['agr_of_staff'] = of_learner_staff
     app.jinja_env.globals['agr_campuses'] = my_campuses
     app.jinja_env.globals['agr_visible'] = student_visible
+    app.jinja_env.globals['agr_notice'] = notice_of
     app.jinja_env.filters['roc'] = roc
