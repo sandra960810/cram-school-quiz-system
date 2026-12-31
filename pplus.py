@@ -71,6 +71,12 @@ def records():
     return out
 
 
+def of_learner(lid):
+    """後台學員頁「學員服務紀錄」用：這位學員的 P+ 紀錄（和清單同一份資料，不另外存），新的在前。學生端不能呼叫這裡。"""
+    return [dict(r, at=r['branch'] or r['home'] or '') for r in q(
+        "SELECT p.*, l.branch AS home FROM pplus_records p JOIN learners l ON l.id=p.learner_id WHERE p.learner_id=? AND p.deleted_at='' ORDER BY p.day DESC, p.id DESC", (lid,))]
+
+
 def get(rid):
     r = q1("SELECT * FROM pplus_records WHERE id=? AND deleted_at=''", (rid or 0,))
     return r if r and learner(r['learner_id']) else None

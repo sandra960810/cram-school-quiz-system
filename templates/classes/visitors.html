@@ -1,6 +1,7 @@
 {% extends 'admin/base.html' %}
 {% from '_row_menu.html' import row_menu with context %}
 {% import 'classes/_m.html' as m with context %}
+{% from 'classes/_visit_new.html' import visit_new_button, visit_new_dialog with context %}
 {% block title %}訪客建檔｜業務專區{% endblock %}
 {% block wrapclass %}wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
@@ -23,11 +24,12 @@
 {% set ro = staff_readonly() %}
 <div class="cx">
     <div class="cx-head"><h1>{{ icon('users') }} 訪客建檔・P+ 紀錄</h1>
-        {% if not ro and branches %}<button type="button" class="cx-btn go" id="vs-new" aria-haspopup="dialog">{{ icon('sparkle') }} 新增訪客</button>{% endif %}</div>
+        {% if not ro and branches %}{{ visit_new_button() }}{% endif %}</div>
     {% include 'classes/_visit_tabs.html' %}
 
     {% if not branches %}<div class="cx-empty">您的帳號尚未設定校區，請洽管理者設定。</div>{% else %}
     {% if not ro %}
+    {{ visit_new_dialog() }}
     <dialog class="agr-dlg" id="vs-dlg" aria-labelledby="vs-h"><h2 id="vs-h">新增訪客</h2>
         <p class="vs-err" id="vs-err" role="alert" hidden></p>
         <form method="post" action="{{ url_for('cls.visitors') }}">{{ m.csrf() }}<input type="hidden" name="action" value="add"><input type="hidden" name="id" value="">
@@ -81,7 +83,7 @@
         if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
         fm.elements.name.focus();
     }
-    document.getElementById('vs-new').addEventListener('click', function () { open({branch: {{ my_branch|tojson }}}); });
+    window.visitNew = function () { open({branch: {{ my_branch|tojson }}}); };
     document.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { open(JSON.parse(b.dataset.edit)); }); });
     dlg.querySelector('[data-close]').addEventListener('click', function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
     fm.addEventListener('submit', function (e) {

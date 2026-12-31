@@ -158,14 +158,64 @@ n = len(rows())
 send(hsin, courses=['韓文'])
 check(len(rows()) == n and send(hsin, 'edit', id=r['id'])[0] == 404 and send(hsin, 'delete', id=r['id'])[0] == 404 and not rows()[0]['deleted_at'], '不能替別校區的學員新增，也不能修改、刪除')
 h = ro.get(P).get_data(as_text=True)
-check('學員甲' in h and 'id="pp-new"' not in h and 'data-edit=' not in h, '唯讀人員只能看')
+check('學員甲' in h and 'id="vn-open"' not in h and 'data-edit=' not in h, '唯讀人員只能看')
 send(ro, courses=['韓文'])
 check(len(rows()) == n, '唯讀人員送出也擋下')
 check(all(cl.get(u).status_code == 302 for cl in (tea, anon) for u in (P, P + '/find?q=1')), '教師與未登入的看不到')
 check(amy.post(P, data=dict(action='add', learner_id=A)).status_code == 400, '沒有 csrf 擋下')
 check('no-store' in amy.get(P).headers['Cache-Control'] and 'no-store' in amy.get(P + '/find?q=1').headers['Cache-Control'], '頁面與搜尋結果不留快取')
 check(f'href="{P}"' in amy.get('/admin/classes/visitors').get_data(as_text=True), '訪客建檔頁上方有 P+ 紀錄分頁')
+
+print('學員服務紀錄')
+L = lambda lid: f'/admin/classes/learner/{lid}'
+
+
+def service(cl, lid):
+    h = cl.get(L(lid)).get_data(as_text=True)
+    return re.search(r'<dialog[^>]*id="service".*?</dialog>', h, re.S)[0]
+
+
+SECRET = '學生看不到的備註XYZ'
+send(amy, 'edit', id=r['id'], branch=BR['桃園'], note=SECRET, courses=['托福'], specialist='機密專員QQ')
+s = service(amy, A)
+check(all(x in s for x in ('托福', SECRET, '專員 機密專員QQ', BR['桃園'], '2026/12/29', '1 筆')), 'P+ 紀錄直接出現在學員頁，修改後跟著更新')
+check(SECRET not in service(amy, X) and SECRET in service(ro, A) and '修改 P+ 紀錄' in s and '修改 P+ 紀錄' not in service(ro, A), '只出現在那位學員，唯讀人員只能看')
+with classes.Tx() as c:
+    classes.add_old_logs(c, X, 'BrainBox', 'service', [dict(old_id=1, cat='data', kind='服務紀錄', text='舊的服務內容', at='2026-01-02 10:00', by='舊專員', detail={})])
+check('舊的服務內容' in service(amy, X), '舊系統的服務紀錄列在同一處')
+check(hsin.get(L(A)).status_code == 404 and all(cl.get(L(A)).status_code == 302 for cl in (tea, anon)), '別校區、教師、未登入的看不到')
+
+print('學生看不到')
+with app.app_context():
+    st = site.Student(token='pp-check', password_hash='x', name='學員甲', email='pp-a@example.com', phone='0912345678', status='active', access=json.dumps({'toefl': {'on': True, 'features': ['learn', 'vocab_quiz', 'mock']}}))
+    site.db.session.add(st)
+    site.db.session.commit()
+    sid = st.id
+with classes.Tx() as c:
+    c.execute('UPDATE learners SET student_id=? WHERE id=?', (sid, A))
+stu = app.test_client()
+with app.app_context():
+    import accounts
+    tag = accounts.pw_tag(site.db.session.get(site.Student, sid))
+with stu.session_transaction() as ss:
+    ss['student_id'], ss['student_pw'] = sid, tag
+seen, bad = 0, []
+urls = [str(x) for x in app.url_map.iter_rules() if 'GET' in x.methods and not str(x).startswith(('/admin', '/static'))]
+for u in urls:
+    p = re.sub(r'<(?:int:)?(?:student_id|sid)>', str(sid), u)
+    for t in ([p] if '<' not in p else [p.replace('<pane>', k) for k in ('plans', 'weekly', 'hist', 'leave', 'agreements', 'me')] if '/profile/' in p else []):
+        if '<' in t or 'logout' in t:
+            continue
+        res = stu.get(t, follow_redirects=False)
+        seen += res.status_code == 200
+        if any(x in res.get_data(as_text=True) for x in (SECRET, '機密專員QQ', '學員服務紀錄', '/admin/classes/pplus')):
+            bad.append(t)
+me = stu.get(f'/classes/{sid}/profile')
+check(me.status_code == 200 and '學員甲' in me.get_data(as_text=True) and seen >= 15 and not bad, f'學生登入後能開的 {seen} 個頁面與資料都沒有 P+ 紀錄 {bad}')
+check(all(stu.get(u).status_code == 302 for u in (L(A), P, P + '/find?q=1')), '學生直接輸入後台網址也看不到')
+
 send(amy, 'delete', id=r['id'])
+check(SECRET not in service(amy, A), '刪除後學員頁也不顯示')
 check('學員甲' not in page(amy) and rows()[0]['deleted_at'], '刪除後清單不列，資料庫仍留著')
 check(send(amy, 'edit', id=r['id'])[0] == 404, '已刪除的不能再修改')
 
