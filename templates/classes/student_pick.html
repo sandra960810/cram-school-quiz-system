@@ -17,8 +17,8 @@
     {% include '_app_nav.html' %}
     {{ sa.appbar('選課', back=url_for('cls.my_onsite', student_id=student.id), sub=student.display_name ~ ('・' ~ l.branch if l.branch else '')) }}
 
-    {# 週日曆，一個畫面看到整週（2026-12-31 使用者要求「一個畫面就可以點看全部」）：不管電腦或手機都是一個星期一欄，
-       格子依課程數自動縮小到放得下；點格子就選、再點取消，下方列出剛點的那門課的完整內容與上課方式 #}
+    {# 週日曆，一個畫面看到整週（2026-12-31 使用者要求「一個畫面就可以點看全部」）：星期在左邊、當天的課往右排
+       （同一天使用者要求「星期在左邊」），電腦和手機同一種排法，格子依課程數自動縮小到放得下；點格子就選、再點取消，下方列出剛點的那門課的完整內容與上課方式 #}
     {% set campuses = places|reject('equalto', '線上')|list %}
     {% if first %}<div class="sp-first">{{ icon('calendar') }}<span><b>第一次選課</b>：儲存後每週自動排進課表，之後可隨時加選或退選。</span></div>{% endif %}
     {# 實體課／線上課切換：只換列出來的課，兩區在同一張表單一起儲存，切換不會弄丟已選的課 #}
@@ -48,6 +48,7 @@
     {% for i in range(7) %}{% if by_day[i] %}{% set ns.any = True %}
     <section class="sp-day" data-day="{{ i }}" aria-label="週{{ '一二三四五六日'[i] }}">
         <h2>{{ '一二三四五六日'[i] }}</h2>
+        <div class="sp-set">
         {% for co in by_day[i]|sort(attribute='start') %}
         {% set sel = mine.get(co.id) %}
         <div class="sp-row {{ 'on' if sel }}" role="button" tabindex="0" data-s="{{ co.subject }}" data-p="{{ co.modes|join('|') }}"
@@ -64,6 +65,7 @@
             </select>
         </div>
         {% endfor %}
+        </div>
     </section>
     {% endif %}{% endfor %}
     </div>
@@ -73,11 +75,10 @@
     </form>
 </div>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
-{{ sa.week_script() }}
 <script>
 (function () {
     var $ = function (id) { return document.getElementById(id); };
-    var f = $('pickform'), days = $('days'), st = {s: '', p: '', q: '', m: false, z: {{ zone|tojson }}}, ON = '線上', cur = null, cols = 1;
+    var f = $('pickform'), days = $('days'), st = {s: '', p: '', q: '', m: false, z: {{ zone|tojson }}}, ON = '線上', cur = null, most = 1;
     var rows = [].slice.call(f.querySelectorAll('.sp-row')), secs = [].slice.call(days.querySelectorAll('.sp-day'));
     function modes(c) { return c.dataset.p.split('|'); }
     function inZone(c) { return modes(c).some(function (p) { return st.z === 'online' ? p === ON : p !== ON; }); }
@@ -88,7 +89,7 @@
     setZone(st.z);
     function chosen(c) { var x = c.querySelector('select'); return !!(x && x.value); }
     function upd() {
-        var n = 0, on_n = 0, d = 0, vis = 0, wds = 0, tone = 0;
+        var n = 0, on_n = 0, d = 0, vis = 0, max = 3, tone = 0;
         rows.forEach(function (c) {
             var on = chosen(c); c.classList.toggle('on', on); if (on) { n++; if (c.querySelector('select').value === ON) on_n++; d += +c.dataset.d || 0; }
             c.setAttribute('aria-pressed', on);
@@ -101,9 +102,9 @@
         secs.forEach(function (g) {
             var see = [].filter.call(g.querySelectorAll('.sp-row'), function (c) { return !c.hidden; });
             see.forEach(function (c) { if (c.classList.contains('on')) c.dataset.k = tone++ % 5; });
-            g.hidden = !see.length; if (see.length) wds++; vis += see.length;
+            g.hidden = !see.length; max = Math.max(max, see.length); vis += see.length;
         });
-        days.style.setProperty('--n', wds || 1); days.hidden = !vis; cols = wds || 1;
+        days.hidden = !vis; most = max;
         $('none').hidden = vis > 0 || !rows.length;
         $('none').textContent = rows.some(inZone) ? '沒有符合條件的課程，請調整搜尋或篩選。' : '目前沒有可以選的' + (st.z === 'online' ? '線上課' : '實體課') + '。';
         $('cnt').textContent = n;
@@ -111,13 +112,22 @@
         var k = (st.s ? 1 : 0) + (st.p ? 1 : 0) + (st.m ? 1 : 0); $('fn').hidden = !k; $('fn').textContent = k;
         fit();
     }
-    // 整週放進一個畫面。手機：和電腦同一種格子，整張等比例縮小（不擠窄欄位）；電腦：放不下就把格子縮一級（0 最大、4 最小）
+    // 整週放進一個畫面：星期在左邊，當天的課往右排（most＝課最多的那天有幾門）。
+    // 電腦：一排放得下幾門就放幾門，太高就把格子縮一級（0 最大、4 最小）；手機：同一種格子，整張等比例縮小（不擠窄格子），課太多時挑字最大的排法
     function fit() {
-        var root = document.documentElement, ok = function () { return root.scrollHeight <= root.clientHeight + 1; };
-        days.dataset.z = 0;
-        var k = shrinkWeek(days, cols), z;
-        if (k) { while (!ok() && k > .4) days.style.zoom = k -= .02; }
-        else for (z = 1; z < 5 && !ok(); z++) days.dataset.z = z;
+        var root = document.documentElement, W = days.parentNode.clientWidth, z, c, k, best = 0, bc = most;
+        var ok = function () { return root.scrollHeight <= root.clientHeight + 1; };
+        var put = function (n, k) { days.style.setProperty('--c', n); days.style.zoom = k < 1 ? k : ''; };
+        var scale = function (n) { put(n, k = Math.min(1, W / (n * 112 + 44))); while (!ok() && k > .35) put(n, k -= .02); return k; };
+        days.dataset.z = 0; days.classList.toggle('is-mini', W < 700);
+        if (W >= 700) {
+            var lv = [[0, 150], [1, 136], [2, 122], [3, 108], [4, 170], [4, 94]];      // [縮小級數, 每格至少幾 px]
+            for (z = 0; z < lv.length; z++) { days.dataset.z = lv[z][0]; put(Math.min(most, Math.floor((W - 50) / lv[z][1])), 1); if (ok()) return; }
+            return;
+        }
+        if (scale(most) >= .6) return;
+        for (c = most; c > 1; c--) if (scale(c) > best + .01) { best = k; bc = c; }
+        put(bc, best);
     }
     function short(m) { return m.replace(/校$/, ''); }
     // 下方：剛點的那門課的完整內容；開兩種以上上課方式時在這裡換
@@ -137,7 +147,7 @@
         var b = e.target.closest('button'); if (!b || !cur) return;
         var s = cur.querySelector('select'); s.value = s.value === b.dataset.m ? '' : b.dataset.m; show(cur); upd();
     });
-    addEventListener('resize', fit);
+    addEventListener('resize', fit); addEventListener('load', fit);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     $('fbtn').addEventListener('click', function () { var o = $('flt').hidden; $('flt').hidden = !o; this.setAttribute('aria-expanded', o); fit(); });
     $('fs').addEventListener('change', function () { st.s = this.value; upd(); });
