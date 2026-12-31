@@ -1,4 +1,4 @@
-"""檢查給各校區專員看的「AI學習系統功能介紹」（/admin/ai-guide）與「選課・上課功能介紹」（/admin/class-guide）。
+"""檢查給各校區專員看的「AI學習系統功能介紹」（/admin/ai-guide）與「選課・上課功能介紹」（/admin/class-guide）、「桃園校專員使用說明」（/admin/taoyuan-guide）。
 
 用法：python tools/check_staff_ai_guide.py
 
@@ -127,9 +127,58 @@ check(classes.CLOUD_COST_BY_GROUP == {'日文': 2, '韓文': 2} and classes.MAKE
 check('尚未全面開放' in cg, '學生端尚未開放時有註明')
 classes.set_open(True)
 check('尚未全面開放' not in client_as('staff').get('/admin/class-guide').get_data(as_text=True), '開放後不再顯示尚未開放')
-html += cg
+
+print('桃園校專員使用說明')
+check(app.test_client().get('/admin/taoyuan-guide').status_code == 302, '沒登入會導到登入頁')
+check(client_as('teacher').get('/admin/taoyuan-guide').status_code == 302, '教師導回首頁')
+for name in ('admin', 'staff', 'viewer'):
+    r = client_as(name).get('/admin/taoyuan-guide')
+    tg = r.get_data(as_text=True)
+    check(r.status_code == 200 and '/admin/taoyuan-guide"' not in tg, f'{name} 直接開網址看得到，側邊選單沒有入口')
+check(f'一次最少 {classes.TIMED_LEAVE_MIN} 天，合計最多 {classes.TIMED_LEAVE_MAX} 天' in tg, '請假天數和設定一致')
+# 照說明「讓學生可以登入」走一遍：搬來的學員 → 專員儲存 → 學生收信設定密碼 → 列在舊生待檢查
+import lead_mail  # noqa: E402
+sent = []
+lead_mail.load_config = lambda: {'user': 'x'}
+accounts._send_reset_mail = lambda cfg, to, name, link: sent.append((to, link))
+MAIL = 'guide-check@example.com'
+with classes.Tx() as c:
+    plan = next(p['id'] for p in c.execute('SELECT id, name FROM plans WHERE active=1') if p['name'].startswith('TE全方位'))
+    lid = c.execute("INSERT INTO learners (student_no, name, email, phone, branch, status, origin, created_at, created_by) VALUES "
+                    "('CKG001','示範搬移','','0900111222','桃園站前校','active','最舊系統','2026-12-31 10:00',?)", (classes.MOVED_BY,)).lastrowid
+    classes.give_plan(c, lid, plan, classes.today(), by='檢查')
+    c.execute('UPDATE cards SET created_by=? WHERE learner_id=?', (classes.MOVED_BY, lid))
+
+
+def forgot():
+    c = app.test_client()
+    c.get('/forgot')
+    with c.session_transaction() as s:
+        tok = next((v for k, v in s.items() if 'csrf' in k), '')
+    c.post('/forgot', data={'email': MAIL, 'csrf': tok})
+    time.sleep(0.3)      # 信在背景寄
+    return c, tok
+
+
+forgot()
+check(not sent, '專員儲存電子郵件以前，學生按忘記密碼收不到信')
+r = client_as('staff').post(f'/admin/classes/learner/{lid}/edit', data={'csrf': 'tok', 'name': '示範搬移', 'student_no': 'CKG001', 'email': MAIL,
+                                                                   'phone': '0900111222', 'branch': '桃園站前校', 'status': 'active'})
+check(r.status_code == 302 and classes.learner(lid)['email'] == MAIL, '專員儲存電子郵件')
+c, tok = forgot()
+check(len(sent) == 1 and sent[0][0] == MAIL, '儲存後學生按忘記密碼會收到信')
+if sent:
+    path = '/reset/' + sent[0][1].split('/reset/')[1]
+    c.get(path)
+    c.post(path, data={'csrf': tok, 'password': 'abc12345', 'password2': 'abc12345'})
+    with app.app_context():
+        st = site.Student.query.filter_by(email=MAIL).first()
+        check(st.status == 'active' and st.check_state == 'moved', '學生設定密碼後直接可用')
+    check('示範搬移' in client_as('staff').get('/admin/classes/approvals?tab=moved').get_data(as_text=True), '列在「舊生待檢查」')
+
+html += cg + tg
 pics = re.findall(r'<img src="/static/(images/staff_guide/[^"?]+)[^"]*" width="(\d+)" height="(\d+)"', html)
-check(len(pics) >= 31, f'每個功能都有圖（{len(pics)} 張）')
+check(len(pics) >= 44, f'每個功能都有圖（{len(pics)} 張）')
 for path, w, h in pics:
     f = os.path.join('static', path)
     ok = os.path.exists(f)

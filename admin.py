@@ -1152,6 +1152,14 @@ def class_guide():
                            free=classes.FREE_PREVIEW_SEC // 60, hours=classes.CLOUD_HOURS, cost=1, cost_jk=classes.CLOUD_COST_BY_GROUP['日文'])
 
 
+@bp.route('/taoyuan-guide')
+@login_required
+def taoyuan_guide():
+    """給桃園校專員看的操作說明（2026-12-31 使用者要求「給桃園校專員簡單圖文系統使用說明」）；不放選單入口。"""
+    import classes
+    return render_template('admin/taoyuan_guide.html', lo=classes.TIMED_LEAVE_MIN, hi=classes.TIMED_LEAVE_MAX)
+
+
 @bp.before_request
 def _editor_paused():
     """單字、題庫編輯先暫停：進去一律回到學生審核頁。"""

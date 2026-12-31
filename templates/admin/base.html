@@ -154,7 +154,7 @@
 {% set me = staff_user() %}
 {% if me %}
 {% set ep = request.endpoint or '' %}
-{% set nav_tab = 'hub' if ep == 'admin.home' else ('hr' if ep.startswith('hr.') else ('cls' if ep.startswith('cls.') else ('leads' if ep.startswith('admin.lead') else ('staff' if ep.startswith('admin.staff') else ('pw' if ep == 'admin.change_password' else ('guide' if ep == 'admin.ai_guide' else ('cguide' if ep == 'admin.class_guide' else 'students'))))))) %}
+{% set nav_tab = 'hub' if ep == 'admin.home' else ('hr' if ep.startswith('hr.') else ('cls' if ep.startswith('cls.') else ('leads' if ep.startswith('admin.lead') else ('staff' if ep.startswith('admin.staff') else ('pw' if ep == 'admin.change_password' else ('guide' if ep == 'admin.ai_guide' else ('cguide' if ep == 'admin.class_guide' else ('tguide' if ep == 'admin.taoyuan_guide' else 'students')))))))) %}
 {% set teacher = staff_teacher() %}
 {% set cn = cls_nav_counts() if cls_open() else {} %}
 {# 排課選課的選單照舊系統（2026-12-15 使用者要求「整體介面都跟舊系統一樣」）：教務設定、學員管理、出缺管理、系統設定四大塊 #}
@@ -250,7 +250,7 @@
         {% if nav_tab == 'students' %}{% set ns.cur, ns.area = '學員審核開通', '學員系統' %}{% endif %}
         </details>
         {% endif %}
-        {% if nav_tab == 'guide' %}{% set ns.cur = '系統功能介紹' %}{% elif nav_tab == 'cguide' %}{% set ns.cur = '選課・上課介紹' %}{% endif %}
+        {% if nav_tab == 'guide' %}{% set ns.cur = '系統功能介紹' %}{% elif nav_tab == 'cguide' %}{% set ns.cur = '選課・上課介紹' %}{% elif nav_tab == 'tguide' %}{% set ns.cur = '桃園校使用說明' %}{% endif %}
     </nav>
     <div class="sd-me">
         <span class="sd-who">{{ icon('user') }}<span class="tb-name">{{ me.name }}</span><span class="tb-role {{ me.role }}">{{ staff_roles[me.role] }}</span></span>
