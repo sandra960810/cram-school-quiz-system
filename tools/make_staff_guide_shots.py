@@ -246,6 +246,17 @@ def taoyuan_data():
         db.session.commit()
         with classes.Tx() as c:
             c.execute('UPDATE learners SET student_id=? WHERE id=?', (x.id, ids[1]))
+    day, stamp = T.isoformat(), T.isoformat() + ' 10:00'
+    with classes.Tx() as c:       # 訪客、P+ 紀錄、優惠活動都是示範內容（真正的優惠不能外傳，圖會進公開的 repo）
+        for i, (n, k) in enumerate((('示範訪客一', '多益'), ('示範訪客二', '日文、韓文'))):
+            c.execute('INSERT INTO visitors (day, branch, name, phone, courses, specialist, note, created_at) VALUES (?,?,?,?,?,?,?,?)',
+                      (day, '桃園', n, f'090000000{i + 1}', k, '示範專員', '想了解平日晚上的課' if i else '', stamp))
+        c.execute('INSERT INTO pplus_records (day, learner_id, courses, specialist, branch, note, created_at) VALUES (?,?,?,?,?,?,?)',
+                  (day, ids[0], '日文', '示範專員', '桃園', '想加購日文課程', stamp))
+        secs = [{'t': t, 'h': h} for t, h in (('適用對象', '<ul><li>新生報名</li><li>舊生續報</li></ul>'), ('優惠內容', '<table><thead><tr><th>項目</th><th>內容</th></tr></thead><tbody>'
+                '<tr><td>項目一</td><td>優惠說明</td></tr><tr><td>項目二</td><td>優惠說明</td></tr></tbody></table>'))]
+        c.execute('INSERT INTO promos (title, period, note, secs, created_at, updated_at, updated_by) VALUES (?,?,?,?,?,?,?)',
+                  ('示範優惠活動', '活動期間', '', json.dumps(secs, ensure_ascii=False), stamp, stamp, '管理者'))
     return co['id'], ids[0], ids[4]
 
 
@@ -296,10 +307,10 @@ SHOTS = {
                                                    '.exam-tone-jlpt .checks.lvl', '.exam-tone-jlpt .mock-grid', '.actions .btn'],
                    {'h': 740, 'top': '.exam-tone-jlpt', 'gap': 20, 'main': True, 'hide': '.exam-tone-jlpt .mock-row:nth-child(n+3)'}),
     # 桃園校專員使用說明（templates/admin/taoyuan_guide.html）
-    'br_menu': ('k', '/admin/classes', ['.sd-link[href="/admin/classes"]', '.sd-link[href="/admin/classes/learners"]', '.sd-link[href="/admin/classes/leaves"]', '.sd-link[href$="/student-numbers"]'],
+    'br_menu': ('k', '/admin/classes', ['.sd-link[href$="/student-numbers"]', '.sd-link[href$="/visitors"]', '.sd-link[href$="/promos"]', '.sd-link[href="/admin/classes/learners"]', '.sd-link[href="/admin/classes"]', '.sd-link[href="/admin/classes/leaves"]'],
                 {'h': 900, 'js': "document.querySelectorAll('.side details').forEach(e => e.open = /業務專區|排課選課|學員管理|出缺管理/.test(e.querySelector('summary').textContent)); document.querySelector('.sd-scroll').scrollTop = 0"}),
     'br_list': ('k', '/admin/classes/learners', ['.cx-filter input[type=search]', '.cx-table tbody tr:first-child td:first-child a'], {'h': 560, 'main': True}),
-    'br_learner': ('k', f'/admin/classes/learner/{L1}', ['.cx-acts a[href$="/edit"]', '#plans .cx-plan', '.lr-tile[data-open=courses]', '.lr-tile[data-open=hist]'], {'h': 700, 'main': True}),
+    'br_learner': ('k', f'/admin/classes/learner/{L1}', ['.cx-acts a[href$="/edit"]', '#plans .cx-plan', '.lr-tile[data-open=courses]', '.lr-tile[data-open=hist]', '.lr-tile[data-open=service]'], {'h': 700, 'main': True}),
     'br_enroll': ('k', f'/admin/classes/learner/{L5}', ['#pickc', '#pickm', '#courses form .cx-btn.dark'],
                   {'h': 520, 'main': True, 'click': ['.lr-tile[data-open=courses]', '#courses .cx-more summary'],
                    'js': f"var p = document.getElementById('pickc'); p.value = '{CO}'; p.dispatchEvent(new Event('change', {{bubbles: true}})); p.closest('dialog').style.transform = 'translateX(100px)'"}),
@@ -313,6 +324,9 @@ SHOTS = {
     'br_walkin': ('k', f'/admin/classes/roll/{CO}', ['#wk-q', '#walkin .cx-check', '#wk-go'],
                   {'h': 420, 'main': True, 'top': '#walkin', 'gap': 20, 'type': ('#wk-q', '示範學員五'), 'after': '#wk-s button', 'hide': '#legacy', 'js': "document.querySelector('#walkin .cx-check input').checked = true"}),
     'br_leave': ('k', '/admin/classes/leaves', ['#lv-q', '#lv-a', '#lv-b', '#lv-go'], {'h': 620, 'main': True}),
+    'br_visit': ('k', '/admin/classes/visitors', ['#vn-open', '.cx-tabs a[href$="/pplus"]'], {'h': 480, 'main': True}),
+    'br_kind': ('k', '/admin/classes/visitors', ['.vn-list a[href*="/visitors"]', '.vn-list a[href*="/pplus"]'], {'h': 480, 'main': True, 'click': ['#vn-open'], 'js': "document.getElementById('vn-dlg').style.transform = 'translateX(100px)'"}),
+    'br_promo': ('k', '/admin/classes/promos', ['#pm', '.cx-head button.cx-btn'], {'h': 520, 'main': True}),
     'br_new': ('k', '/admin/classes/student-numbers', ['#sn-n', '#sn-pl', 'form .cx-btn.go'], {'h': 1000, 'main': True}),
     'staff_done': ('w', f'/admin/students/{SID}', ['.actions .btn', '.actions a.btn.ghost'], {'h': 330, 'top': '.actions', 'gap': 210, 'main': True}),
 }
