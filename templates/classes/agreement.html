@@ -47,6 +47,11 @@
         {% else %}<span class="cx-muted">尚未對應學員。{{ '學生簽署後自動建立；簽署前要扣課，請於下方「方案」按「先錄入學員資料」。' if a.status == 'open' and not cand else '系統找到可能是同一人的學員，請確認後歸入。' if a.status == 'open' else '系統找到可能是同一人的學員，請確認後歸入。' if cand else '' }}</span>
             {% if not ro %}{% for x in cand %}<form method="post">{{ m.csrf() }}<input type="hidden" name="learner" value="{{ x.id }}"><button class="cx-btn sm" name="action" value="link">歸入 {{ x.name }}（{{ x.phone or x.email or '無聯絡資料' }}）</button></form>{% endfor %}{% if a.status == 'signed' and not cand %}<form method="post">{{ m.csrf() }}<button class="cx-btn sm go" name="action" value="make_learner">依協議書建立學員</button></form>{% endif %}{% endif %}{% endif %}
     </div>
+    {% if acks %}
+    <div class="cx-card" id="acks"><details><summary style="cursor:pointer"><b>簽署過程中的內容更新</b> <span class="cx-chip">學生已確認 {{ acks|length }} 次</span></summary>
+        {% for k in acks %}<div class="cx-sec" style="margin-top:14px">學生於 {{ k.at }} 確認</div><div class="cx-muted">{{ k.by }} 修改{% if k.edited_at %}，最後修改 {{ k.edited_at }}{% endif %}</div>
+        <table class="cx-table"><thead><tr><th>項目</th><th>修改前</th><th>修改後</th></tr></thead><tbody>{% for x in k.changes %}<tr><td>{{ x.label }}</td><td style="white-space:pre-line;overflow-wrap:anywhere">{{ x.was }}</td><td style="white-space:pre-line;overflow-wrap:anywhere">{{ x.now }}</td></tr>{% endfor %}</tbody></table>{% endfor %}</details></div>
+    {% endif %}
     {% if a.status != 'void' %}{% set done = st.rec and l and st.rec.lid == l.id %}
     <div class="cx-card" id="plan"><h2>{{ icon('book-open') }} 方案・堂數・期間 {% if done %}<span class="cx-chip ok">{{ '學員已有相同方案' if st.rec.dup else '已錄入學員資料' }}</span>{% elif a.status == 'signed' %}<span class="cx-chip warn">尚未錄入</span>{% endif %}</h2>
         

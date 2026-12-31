@@ -16,6 +16,7 @@
 agreements_seed 裡用簡寫 [[who:type:標籤:寬度:選項]]（_expand）。所有內文存檔前都經過 clean()。
 """
 import base64
+import difflib
 import hashlib
 import html as htmllib
 import io
@@ -23,8 +24,9 @@ import json
 import os
 import re
 import secrets
+import time
 import unicodedata
-from datetime import date
+from datetime import date, datetime
 from html.parser import HTMLParser
 
 from flask import Blueprint, abort, flash, g, has_request_context, jsonify, redirect, render_template, request, send_file, session, url_for
@@ -86,6 +88,12 @@ CREATE TABLE IF NOT EXISTS agreements (id INTEGER PRIMARY KEY, token TEXT UNIQUE
     note TEXT DEFAULT '', copy_of INTEGER);
 CREATE TABLE IF NOT EXISTS agr_files (id INTEGER PRIMARY KEY, learner_id INTEGER, file TEXT, name TEXT, size INTEGER DEFAULT 0,
     note TEXT DEFAULT '', created_at TEXT, created_by TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS agr_edits (id INTEGER PRIMARY KEY, agr_id INTEGER, rev INTEGER, by TEXT DEFAULT '', at TEXT, ts REAL);
+CREATE TABLE IF NOT EXISTS agr_snaps (agr_id INTEGER, rev INTEGER, snap TEXT, PRIMARY KEY (agr_id, rev));
+CREATE TABLE IF NOT EXISTS agr_acks (id INTEGER PRIMARY KEY, agr_id INTEGER, rev_from INTEGER, rev_to INTEGER, changes TEXT, by TEXT DEFAULT '',
+    edited_at TEXT DEFAULT '', at TEXT, ip TEXT DEFAULT '');
+CREATE INDEX IF NOT EXISTS i_agre_a ON agr_edits (agr_id, rev);
+CREATE INDEX IF NOT EXISTS i_agrk_a ON agr_acks (agr_id);
 CREATE INDEX IF NOT EXISTS i_agr_l ON agreements (learner_id);
 CREATE INDEX IF NOT EXISTS i_agrf_l ON agr_files (learner_id);
 """
@@ -1356,16 +1364,17 @@ def no_leave(a, body, v):
     return ap.by_lessons(fs, v, p or None, _load(a['plan_opt']))
 
 
-def render_of(a, data, mode):
+def render_of(a, data, mode, mark=()):
     """一份協議書的畫面：尚未簽署的，畫叉的地方依現在填的內容。"""
     live = a['status'] == 'open'
-    return render(a['body'], data, mode, live, live and no_leave(a, a['body'], data.get('v', {})))
+    return render(a['body'], data, mode, live, live and no_leave(a, a['body'], data.get('v', {})), mark)
 
 
-def render(body, data, mode, live=False, leave_x=False):
+def render(body, data, mode, live=False, leave_x=False, mark=()):
     """內文換成畫面。mode：view 唯讀／列印、fill 工作人員填寫、sign 學生填寫。
     live＝尚未簽署：貸款那一段要不要畫叉依現在填的內容；已簽署的照簽署當時記下的（data['x']，以前簽的沒有記＝不畫）。
-    leave_x＝請假天數那兩格打叉，已簽署的同樣看簽署當時記下的 data['lx']。"""
+    leave_x＝請假天數那兩格打叉，已簽署的同樣看簽署當時記下的 data['lx']。
+    mark＝要標出來的空格代號（學生簽到一半、櫃台剛更新的）。"""
     vals, signs = data.get('v', {}), data.get('s', {})
     body = loan_box(body, no_instal(body, vals) if live else bool(data.get('x')))
     leave_x = leave_x if live else bool(data.get('lx'))
@@ -1376,6 +1385,10 @@ def render(body, data, mode, live=False, leave_x=False):
     e = lambda v: htmllib.escape(str(v), quote=True)
 
     def one(m):
+        h = cell(m)
+        return f'<mark class="chg">{h}</mark>' if m.group(1) in mark else h
+
+    def cell(m):
         f = _of(m)
         t, v = f['t'], vals.get(f['id'], '')
         req = 'minor' if f['req'] and guardian(f) else e(f['req'])      # minor＝法定代理人那一欄，選填
@@ -1848,6 +1861,7 @@ def _ai_action(a):
                 v[f['id']] = '1' if k in access and any(x.startswith('mock') or x == 'exam' for x in access[k]['features']) else ''
         ai_fill(dict(a, ai_opt=json.dumps(access, ensure_ascii=False)), a['body'], v, reset=True)
         c.execute('UPDATE agreements SET data=?, ai_opt=?, rev=rev+1 WHERE id=?', (pack(data), json.dumps(access, ensure_ascii=False), aid))
+        edited(c, aid)
     admin.log_action('協議書：設定 AI學習系統開通內容', f"{a['name']}：{'、'.join(names[k] for k in access) or '不開通'}")
     flash('已儲存 AI學習系統開通內容，學生簽署後自動開通', 'ok')
     return back
@@ -2430,6 +2444,7 @@ def agreement(aid):
             elif act == 'reopen' and a['status'] == 'signed':
                 # 退回重簽：原本簽好的那一份留底（作廢、不能刪），同一個連結清空簽名後重新簽
                 old = _keep_copy(c, a)
+                c.execute('UPDATE agr_acks SET agr_id=? WHERE agr_id=?', (old, aid))      # 簽署過程的更新紀錄也跟著留底的那一份
                 if a['paper_at']:      # 簽好的檔案跟著留底的那一份
                     c.execute('UPDATE agr_files SET agr_id=? WHERE agr_id=?', (old, aid))
                 d = data_of(a)
@@ -2489,7 +2504,7 @@ def agreement(aid):
     line = student_numbers.line_of(r) if r and request.args.get('reg') else ''      # 剛從「新增學號」過來：最上面放可複製到 LINE 記事本的那一行
     # 新增時填過、協議書上沒有欄位可以寫的資料：後台看得到，不印在協議書上
     memo = [(k, x[:100]) for k, x in (('專員', r['specialist'] if r else l['specialist'] if l else ''), ('時數／堂數', r['hours'] if r else ''), ('備註', r['note'] if r else l['note'] if l else '')) if x]
-    return _nostore(render_template('classes/agreement.html', a=a, unsigned_kid=bool(a['status'] == 'signed' and data.get('kx')), line=line, memo=memo, l=l, cand=cand, ro=not editable, other=not can_edit(a), l_ok=bool(l and cls.learner_ok(l)), mode=mode, status=STATUS, types=TYPES, link=sign_url(a), papers=paper_files(a), can_undo=admin.is_admin(), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
+    return _nostore(render_template('classes/agreement.html', a=a, unsigned_kid=bool(a['status'] == 'signed' and data.get('kx')), line=line, memo=memo, l=l, cand=cand, ro=not editable, other=not can_edit(a), l_ok=bool(l and cls.learner_ok(l)), mode=mode, status=STATUS, types=TYPES, link=sign_url(a), papers=paper_files(a), acks=acks_of(a), can_undo=admin.is_admin(), st=st, olds=q("SELECT id, signed_at FROM agreements WHERE copy_of=? AND COALESCE(deleted_at,'')='' ORDER BY id DESC", (aid,)),
                                     ai=ai_state(a), share=SHARE_NOTE, plans=q('SELECT * FROM plans WHERE active=1 ORDER BY name'), dual=ap.plan_langs(), groups=cls.SUBJECT_GROUP_ORDER, today=today(),
                                     doc=Markup(a['body']) if mode == 'edit' else render_of(a, data, mode)))
 
@@ -2577,6 +2592,7 @@ def _plan_action(a, act, fm=None):
             v, have = ap.fill(fs, data.get('v', {}), p, start, end, old, langs, {g: n for g, n in typed.items() if g in inrow}), {f['id'] for f in fs}
             data['v'] = {k: x for k, x in v.items() if k in have}
             c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), aid))
+            edited(c, aid)
         if langs and not (act == 'plan' and LANG_P.search(body)):      # 協議書上沒有各語言的欄位（已簽署、或範本沒有修業期間）：另外記著
             opt['langs'] = {g: dict(start=s.isoformat(), end=e.isoformat() if e else '', open='') for g, (s, e) in langs.items()}
         c.execute('UPDATE agreements SET plan_id=?, plan_opt=? WHERE id=?', (p['id'], json.dumps(opt, ensure_ascii=False), aid))
@@ -2723,6 +2739,7 @@ def agreement_save(aid):
         except Exception:
             log_err(aid)
         c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), aid))
+        edited(c, aid)
     admin.log_action('協議書：' + ('修改內文' if 'body' in raw else '填寫'), f"{a['name']}：{a['title']}")
     return jsonify(ok=True, rev=a['rev'] + 1, leave_x=no_leave(a, body, data['v']), **(dict(set=moved, msg='已儲存，補課期間與各期課程期間已依新的期間重新帶入，可再修改') if moved else {}))
 
@@ -3013,10 +3030,179 @@ def _sign_page(a, mine, error=''):
     import accounts
     data = data_of(a) if a['status'] == 'open' else {}
     acct, st = account_for(a) if a['status'] == 'signed' and mine else ('', None)
-    return _nostore(render_template('agreement_sign.html', a=a, mine=mine, visible=student_visible(), share=SHARE_NOTE, acct=acct, login=_mask(st.email) if st and norm(st.email) != norm(a['email']) else '', error=error,
+    base = a['rev']
+    if a['status'] == 'open':      # 這個瀏覽器之前看過較早的版本：頁面打開後列出改動，請學生確認
+        with Tx() as c:
+            snap(c, a)
+        base = _seen(a['id'], a['rev'])
+        if base != a['rev'] and not changes_since(a, base)[0]:
+            base = a['rev']
+        _set_seen(a['id'], base)
+    return _nostore(render_template('agreement_sign.html', a=a, base=base, mine=mine, visible=student_visible(), share=SHARE_NOTE, acct=acct, login=_mask(st.email) if st and norm(st.email) != norm(a['email']) else '', error=error,
                                     here=bool(st and accounts.current_student() is st), csrf=accounts._csrf() if acct == 'set' else '',
                                     names=ai_names(ai_want(a)) if acct else '',
                                     doc=render_of(a, data, 'sign') if a['status'] == 'open' else ''))
+
+
+# ---------------------------------------------------------------------------
+# 學生簽到一半，櫃台修改了內容（2026-12-31 使用者要求「學生簽協議書的過程中我們有改動，就再刷新一次，但簽過的不用重簽」）：
+# 簽署頁每幾秒問一次 live，有新版就換掉內文，已簽的名與填寫的內容留在學生的瀏覽器、不用重來；
+# 列出改了哪些，學生按「我已看過更新內容」（seen）才能送出，改前、改後、修改人與確認時間記在 agr_acks。
+# ---------------------------------------------------------------------------
+
+SETTLE = 4      # 櫃台停下幾秒後才換學生的畫面，不會打一個字就跳一次（送出時一律以最新的為準）
+SNAP_KEEP = 40
+
+
+def edited(c, aid):
+    """記下這一版是誰、什麼時候改的。改了 agreements 的 body、data 並把 rev 加一之後呼叫。"""
+    c.execute('INSERT INTO agr_edits (agr_id, rev, by, at, ts) SELECT id, rev, ?, ?, ? FROM agreements WHERE id=?', (who(), _sec(), time.time(), aid))
+
+
+def _sec():
+    return datetime.now(cls.TW).strftime('%Y-%m-%d %H:%M:%S')
+
+
+def _snap_of(a):
+    v = data_of(a).get('v', {})
+    return dict(body=a['body'], v=v, x=int(bool(no_instal(a['body'], v))), lx=int(bool(no_leave(a, a['body'], v))))
+
+
+def snap(c, a):
+    """學生看到的這一版留一份，之後才比得出改了哪裡。"""
+    if c.execute('SELECT 1 FROM agr_snaps WHERE agr_id=? AND rev=?', (a['id'], a['rev'])).fetchone():
+        return
+    c.execute('INSERT INTO agr_snaps (agr_id, rev, snap) VALUES (?,?,?)', (a['id'], a['rev'], pack(_snap_of(a))))
+    c.execute('DELETE FROM agr_snaps WHERE agr_id=? AND rev NOT IN (SELECT rev FROM agr_snaps WHERE agr_id=? ORDER BY rev DESC LIMIT ?)', (a['id'], a['id'], SNAP_KEEP))
+
+
+def _blocks(body):
+    """內文拆成一段一段的文字（空格寫成＿），比對改了哪一段。"""
+    s = FIELD_RE.sub('＿', body or '')
+    out = [re.sub(r'\s+', ' ', htmllib.unescape(re.sub(r'<[^>]+>', ' ', x))).strip() for x in re.split(r'</(?:p|tr|h[1-3]|li|div)>|<br>', s)]
+    return [x for x in out if re.sub(r'[＿\s]', '', x)]
+
+
+def _trim(was, now):
+    """很長的段落只留改到的地方前後幾個字。"""
+    i = 0
+    while i < min(len(was), len(now)) and was[i] == now[i]:
+        i += 1
+    j = 0
+    while j < min(len(was), len(now)) - i and was[-1 - j] == now[-1 - j]:
+        j += 1
+    a, z = max(0, i - 14), max(0, j - 14)
+    cut = lambda x: ('…' if a else '') + x[a:len(x) - z] + ('…' if z else '')
+    return cut(was), cut(now)
+
+
+def changes(old, new):
+    """兩版之間改了什麼：[{label, was, now, f, own}]。f＝空格代號（畫面標出來用）、own＝學生自己可以填的空格。"""
+    show = lambda f, v: ('勾選' if v else '未勾選') if f['t'] == 'check' else (roc(v) if f['t'] == 'date' else v) or '（空白）'
+    fo, fn = ({f['id']: f for f in fields_of(x['body'])} for x in (old, new))
+    out, had = [], set()
+
+    def add(label, was, now, f=None):
+        k = (label, was, now)
+        if k in had:      # 同一項資料出現在好幾處只列一次，畫面上每一處都標
+            row = next(r for r in out if (r['label'], r['was'], r['now']) == k)
+            row['f'] += [f['id']] if f else []
+            return
+        had.add(k)
+        out.append(dict(label=label, was=was, now=now, f=[f['id']] if f else [], own=int(bool(f) and f['who'] == 's')))
+
+    for i, f in list(fn.items()) + [(i, f) for i, f in fo.items() if i not in fn]:
+        if f['t'] == 'signdate':
+            continue
+        label = f['label'].replace('（契約）', '')
+        if f['t'] == 'sign':
+            if (i in fo) != (i in fn):
+                add('簽名處', *(('（無）', label) if i in fn else (label, '（已移除）')), f if i in fn else None)
+            continue
+        a, b = old['v'].get(i) or '', new['v'].get(i) or ''
+        if a != b:
+            add(label, show(f, a), show(f, b), f)
+    a, b = _blocks(old['body']), _blocks(new['body'])
+    if a != b:
+        for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if op == 'equal':
+                continue
+            pairs = zip(a[i1:i2], b[j1:j2]) if i2 - i1 == j2 - j1 else [('\n'.join(a[i1:i2]), '\n'.join(b[j1:j2]))]
+            for x, y in pairs:
+                x, y = _trim(x, y) if x and y else (x, y)
+                add('內文', x or '（無）', y or '（已刪除）')
+    use = ('適用', '不適用（畫叉）')
+    if old['x'] != new['x']:
+        add('分期（消費貸款）條款', use[old['x']], use[new['x']])
+    if old['lx'] != new['lx']:
+        add('請假天數選項', use[old['lx']], use[new['lx']])
+    return out
+
+
+def changes_since(a, rev):
+    """（從 rev 到現在改了什麼, 修改人, 最後修改時間）。舊版本已經沒有留的，只請學生重新確認。"""
+    if rev == a['rev']:
+        return [], '', ''
+    r = q1('SELECT snap FROM agr_snaps WHERE agr_id=? AND rev=?', (a['id'], rev))
+    old = json.loads(staff_hr.dec(r['snap'])) if r else None
+    got = changes(old, _snap_of(a)) if old else [dict(label='協議書內容', was='', now='已更新，請重新確認全文', f=[], own=0)]
+    es = q('SELECT by, at FROM agr_edits WHERE agr_id=? AND rev>? AND rev<=? ORDER BY id', (a['id'], rev if old else 0, a['rev']))
+    return got, '、'.join(dict.fromkeys(e['by'] for e in es)) or '系統', es[-1]['at'] if es else ''
+
+
+def acks_of(a):
+    """學生簽署過程中確認過的更新（後台協議書頁）。"""
+    return [dict(r, changes=json.loads(staff_hr.dec(r['changes']))) for r in q('SELECT * FROM agr_acks WHERE agr_id=? ORDER BY id', (a['id'],))]
+
+
+def _seen(aid, rev):
+    """這個瀏覽器確認過的版本；沒有紀錄（第一次打開、不收 cookie）就是現在這一版。"""
+    x = (session.get('agr_seen') or {}).get(str(aid))
+    return x if isinstance(x, int) else rev
+
+
+def _set_seen(aid, rev):
+    if _seen(aid, None) != rev:
+        old = {k: x for k, x in (session.get('agr_seen') or {}).items() if k != str(aid)}
+        session['agr_seen'] = dict(list(old.items())[-19:], **{str(aid): rev})
+
+
+@pub.route('/agreement/<token>/live')
+def sign_live(token):
+    """簽署頁問有沒有新版。rev＝學生確認過的版本、have＝畫面上的版本；now＝不等櫃台停下來（剛打開、送出被擋時）。"""
+    a = q1('SELECT * FROM agreements WHERE token=?', (token,))
+    if not a or a['status'] != 'open':
+        return _nostore(jsonify(state='closed'))
+    rev, have = request.args.get('rev', type=int) or 0, request.args.get('have', type=int)
+    if have == a['rev']:
+        return _nostore(jsonify(same=1))
+    if not request.args.get('now'):
+        e = q1('SELECT ts FROM agr_edits WHERE agr_id=? ORDER BY id DESC LIMIT 1', (a['id'],))
+        if e and 0 <= time.time() - e['ts'] < SETTLE:
+            return _nostore(jsonify(same=1))
+    with Tx() as c:
+        snap(c, a)
+    got = changes_since(a, rev)[0]
+    return _nostore(jsonify(rev=a['rev'], changes=got, doc=str(render_of(a, data_of(a), 'sign', {i for x in got for i in x['f']}))))
+
+
+@pub.route('/agreement/<token>/seen', methods=['POST'])
+def sign_seen(token):
+    """學生按「我已看過更新內容」：留下改前、改後、修改人與確認時間。確認的那一版又被改了就請他再看一次。"""
+    raw = _json()
+    a = q1("SELECT * FROM agreements WHERE token=? AND status='open'", (token,))
+    if not a:
+        abort(404)
+    if raw.get('rev') != a['rev']:
+        return jsonify(ok=False, stale=True), 409
+    old = min([x for x in (raw.get('from'), _seen(a['id'], a['rev'])) if isinstance(x, int)])
+    got, by, at = changes_since(a, old)
+    if got:
+        with Tx() as c:
+            c.execute('INSERT INTO agr_acks (agr_id, rev_from, rev_to, changes, by, edited_at, at, ip) VALUES (?,?,?,?,?,?,?,?)',
+                      (a['id'], old, a['rev'], staff_hr.enc(json.dumps(got, ensure_ascii=False)), by, at, _sec(), admin.client_ip()))
+    _set_seen(a['id'], a['rev'])
+    return jsonify(ok=True)
 
 
 @pub.route('/agreement/<token>/account', methods=['POST'])
@@ -3065,8 +3251,9 @@ def _submit(a):
         a = c.execute('SELECT * FROM agreements WHERE id=?', (a['id'],)).fetchone()
         if a['status'] != 'open':
             return jsonify(ok=False, msg='這份協議書已經簽署完成，無須重複送出'), 409
-        if raw.get('rev') != a['rev']:
-            return jsonify(ok=False, stale=True, msg='櫃台剛更新了協議書內容，請重新整理頁面、確認後再送出（您填寫的內容會保留，簽名需重簽）'), 409
+        # 只收最新版；這個瀏覽器還沒確認過更新內容的也不收。新版頁面收到 stale 會自己換成最新內容、列出改動，簽名與填寫的內容都保留
+        if raw.get('rev') != a['rev'] or (_seen(a['id'], a['rev']) != a['rev'] and changes_since(a, _seen(a['id'], a['rev']))[0]):
+            return jsonify(ok=False, stale=True, msg='協議書內容剛更新，請重新整理頁面、確認更新內容後再送出'), 409
         data = data_of(a)
         v = data.setdefault('v', {})
         v.update(take_values(a['body'], raw.get('values'), ('s',)))
@@ -3089,9 +3276,11 @@ def _submit(a):
         c.execute("UPDATE agreements SET status='signed', data=?, minor=?, name=?, phone=?, email=?, signed_at=?, sign_ip=?, sign_ua=?, digest=?, seen_at='' WHERE id=?",
                   (pack(data), int(minor), (key('name') or a['name'])[:50], (key('phone') or a['phone'])[:30], email, now_str(), admin.client_ip(),
                    (request.headers.get('User-Agent') or '')[:200], hashlib.sha256((a['body'] + blob).encode('utf-8')).hexdigest(), a['id']))
+        c.execute('DELETE FROM agr_snaps WHERE agr_id=?', (a['id'],))      # 比對用的舊版本不再需要；學生確認過的改動留在 agr_acks
         if a['learner_id']:
             log(c, a['learner_id'], '協議書', f"學生已線上簽署「{a['title']}」", by='學生')
     session['agr_done'] = ((session.get('agr_done') or []) + [a['id']])[-20:]
+    session['agr_seen'] = {k: x for k, x in (session.get('agr_seen') or {}).items() if k != str(a['id'])}
     _after_signed(a)
     return jsonify(ok=True)
 
