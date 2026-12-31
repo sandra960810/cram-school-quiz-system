@@ -276,7 +276,7 @@ SHOTS = {
     'kana': ('s', f'/kana/{SID}', ['#mode', '#script', '#play'], {}),
     'hangul': ('s', f'/hangul/{SID}', ['#mode', '#play', '#name'], {}),
     # 排課選課的學生端（說明在 templates/admin/class_guide.html）
-    'cls_home': ('s', f'/dashboard/{SID}', ['.sa-next', '.wk-days', '.wk-cards', '.sa-zone', '.as-tabs'], {'h': 980, 'hide': '.stop-notice'}),
+    'cls_home': ('s', f'/dashboard/{SID}', ['.sa-next', '.sa-zone', '.wk-cal', '.as-tabs'], {'h': 1060, 'hide': '.stop-notice'}),
     'cls_online': ('s', f'/classes/{SID}/online', ['.sa-next .cx-btn.dk', '.sa-zone', '.sa-zone a[href="#online"]'], {'h': 980, 'hide': '#week, .stop-notice', 'js': 'scrollTo(0, 0)'}),
     'cls_info': ('s', f'/classes/{SID}/course/{mine[0]}', ['.sc-meet ~ .cx-btn', '.sc-next', '.cs-units'], {'h': 980, 'hide': '.stop-notice, .sc-tbl tr:nth-child(n+5)'}),
     'cls_makeup': ('s', f'/classes/{SID}/onsite#makeup', ['#makeup .cx-btn'], {'h': 900, 'hide': '.sa-next, #week, .stop-notice', 'js': 'scrollTo(0, 0)'}),

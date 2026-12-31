@@ -4,18 +4,14 @@
    標示都不能擋到按鈕；裝置設定「減少動態效果」時不動（標示仍在）。 */
 
 /* 今天的小火焰（2026-12-30 使用者要求「要參考多鄰國的那種動態 火的」）：圖形在 templates/classes/_flame.html。
-   不能蓋到日期數字與「有課」的小點；.today 疊在相鄰的日期上面，按下、換日期都看得到整朵 */
+   不能蓋到日期數字。主頁的週日曆不放火焰（2026-12-31 使用者要求拿掉） */
 :root { --spring: cubic-bezier(.34, 1.7, .5, 1); }
 .fl { width: 22px; height: 27.5px; max-width: none !important; overflow: visible; pointer-events: none; flex: none; }
 .fl .fe { fill: var(--fl-edge, var(--bg)); stroke: var(--fl-edge, var(--bg)); stroke-width: 4; stroke-linejoin: round; }
 .fl .f1 { fill: var(--flame); } .fl .f2 { fill: var(--flame-core); }
-.wk-days .today { z-index: 1; }
-.wk-days .today .fl { position: absolute; top: -9px; left: calc(50% + 13px); }
 .cs-date.today, .sc-date.today { position: relative; }
 :is(.cs-date, .sc-date).today .fl { --fl-edge: #fff; position: absolute; top: -13px; right: -9px; }
 .sa-next .w.now .fl { --fl-edge: transparent; margin-right: 8px; vertical-align: -4px; }
-.wk-c .st.now { overflow: visible; }
-.wk-c .st.now .fl { --fl-edge: transparent; width: 14px; height: 17.5px; margin-right: 5px; vertical-align: -2px; }
 
 @media (prefers-reduced-motion: no-preference) {
     @keyframes mo-in { from { opacity: 0; transform: translateY(18px) scale(.96); } }
@@ -32,14 +28,14 @@
 
     /* 進場：標題區先出現，下面的方塊、卡片、清單依序跟上 */
     .as-student :is(.sa-next, .lh) { animation: mo-in .4s var(--ease-out) backwards; }
-    .as-student :is(.wk-days, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > * { animation: mo-in .45s var(--spring) backwards; animation-delay: calc(var(--mo-i, 7) * 40ms); }
-    .as-student :is(.wk-days, .wk-cards) > * { animation-timing-function: var(--ease-out); }  /* 有火焰的這兩排不回彈 */
-    .as-student :is(.wk-days, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(1) { --mo-i: 1; }
-    .as-student :is(.wk-days, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(2) { --mo-i: 2; }
-    .as-student :is(.wk-days, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(3) { --mo-i: 3; }
-    .as-student :is(.wk-days, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(4) { --mo-i: 4; }
-    .as-student :is(.wk-days, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(5) { --mo-i: 5; }
-    .as-student :is(.wk-days, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(6) { --mo-i: 6; }
+    .as-student :is(.wk-cal, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > * { animation: mo-in .45s var(--spring) backwards; animation-delay: calc(var(--mo-i, 7) * 40ms); }
+    .as-student :is(.wk-cal, .wk-cards) > * { animation-timing-function: var(--ease-out); }  /* 日曆與課程卡不回彈 */
+    .as-student :is(.wk-cal, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(1) { --mo-i: 1; }
+    .as-student :is(.wk-cal, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(2) { --mo-i: 2; }
+    .as-student :is(.wk-cal, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(3) { --mo-i: 3; }
+    .as-student :is(.wk-cal, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(4) { --mo-i: 4; }
+    .as-student :is(.wk-cal, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(5) { --mo-i: 5; }
+    .as-student :is(.wk-cal, .wk-cards, .sa-zone, .me-num, .me-list, .cl-langs, .cc-grid, .ui-stagger) > :nth-child(6) { --mo-i: 6; }
 
     /* 標題區的圖形：一塊一塊滑進來，圓形之後輕輕浮動 */
     .art { overflow: visible; }
@@ -52,7 +48,7 @@
     .as-student :is(.lh .bar > div, .mini-bar > div, .pt-bar u) { animation: mo-fill .8s var(--ease-out) .25s backwards; }
 
     /* 選取與按下的回饋 */
-    .wk-days button[aria-pressed=true] b, .sa-zone a.on svg, :is(.as-tabs, .as-dtabs) a.on svg, .sa-zone em { animation: mo-pop .4s var(--ease-out); }
+    .sa-zone a.on svg, :is(.as-tabs, .as-dtabs) a.on svg, .sa-zone em { animation: mo-pop .4s var(--ease-out); }
     .sa-zone svg, .as-tabs a svg, .wk-c { transition: transform .22s var(--spring); }
     .sa-zone a:active svg, .as-tabs a:active svg { transform: scale(.84); }
     .wk-c:has(.nm:active) { transform: scale(.97); }
