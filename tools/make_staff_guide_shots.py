@@ -49,6 +49,7 @@ classes.is_open = lambda: OPEN[0]
 import app as site  # noqa: E402
 import accounts  # noqa: E402
 import admin  # noqa: E402
+import agreements  # noqa: E402
 import ai_tutor  # noqa: E402
 import exams  # noqa: E402
 import toeic_mock  # noqa: E402
@@ -257,10 +258,13 @@ def taoyuan_data():
                 '<tr><td>項目一</td><td>優惠說明</td></tr><tr><td>項目二</td><td>優惠說明</td></tr></tbody></table>'))]
         c.execute('INSERT INTO promos (title, period, note, secs, created_at, updated_at, updated_by) VALUES (?,?,?,?,?,?,?)',
                   ('示範優惠活動', '活動期間', '', json.dumps(secs, ensure_ascii=False), stamp, stamp, '管理者'))
-    return co['id'], ids[0], ids[4]
+        t = agreements.q1("SELECT * FROM agr_templates WHERE campus='桃園'") or agreements.q1('SELECT * FROM agr_templates ORDER BY id')
+        aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, data, created_at, created_by) VALUES (?,?,?,?,?,?,?,?,?,?)',
+                        (secrets.token_urlsafe(24), t['name'], t['body'], B, '示範新生', '', '', agreements.pack({'v': {}, 's': {}}), stamp, '示範專員')).lastrowid
+    return co['id'], ids[0], ids[4], aid
 
 
-CO, L1, L5 = taoyuan_data() if not sys.argv[1:] or any(a.startswith('br_') for a in sys.argv[1:]) else (0, 0, 0)
+CO, L1, L5, AGR = taoyuan_data() if not sys.argv[1:] or any(a.startswith('br_') for a in sys.argv[1:]) else (0, 0, 0, 0)
 
 # ---------------------------------------------------------------- 要拍的畫面
 # 名稱：(誰的畫面 s 學生手機／w 工作人員電腦／k 桃園校專員電腦／o 未登入手機, 網址, 要圈的地方, 其他設定)
@@ -328,6 +332,9 @@ SHOTS = {
     'br_kind': ('k', '/admin/classes/visitors', ['.vn-list a[href*="/visitors"]', '.vn-list a[href*="/pplus"]'], {'h': 480, 'main': True, 'click': ['#vn-open'], 'js': "document.getElementById('vn-dlg').style.transform = 'translateX(100px)'"}),
     'br_promo': ('k', '/admin/classes/promos', ['#pm', '.cx-head button.cx-btn'], {'h': 520, 'main': True}),
     'br_new': ('k', '/admin/classes/student-numbers', ['#sn-n', '#sn-pl', 'form .cx-btn.go'], {'h': 1000, 'main': True}),
+    'br_sign': ('k', f'/admin/classes/agreements/{AGR}', ['#agr-link .cx-btn', '.cx-acts a[href*="print"]', '.cx-acts [data-paper]'], {'h': 420, 'main': True}),
+    'br_paper': ('k', f'/admin/classes/agreements/{AGR}', ['#paper input[name=day]', '#paper input[name=file]', '#paper .cx-btn.go'],
+                 {'h': 520, 'main': True, 'click': ['.cx-acts [data-paper]'], 'js': f"document.querySelector('#paper input[name=day]').value = '{T.isoformat()}'; document.activeElement.blur(); document.getElementById('paper').style.transform = 'translateX(100px)'"}),
     'staff_done': ('w', f'/admin/students/{SID}', ['.actions .btn', '.actions a.btn.ghost'], {'h': 330, 'top': '.actions', 'gap': 210, 'main': True}),
 }
 OVERLAY = """(sels) => {
