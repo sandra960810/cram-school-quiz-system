@@ -98,8 +98,8 @@
 </style></head>
 <body class="ms-print">
 {% if student_view %}{# 學生看的月課表：回月課表分頁、切換月份、可以自己列印（不自動跳出列印）；校區與課程照分頁上選的 #}
-<div class="bar"><button type="button" onclick="location.href='{{ url_for('cls.my_month', student_id=student.id, branch=branch, s=s or none, month=month_key) }}'">返回</button><button onclick="window.print()">列印</button>
-    <a class="mo" href="{{ url_for('cls.my_month_print', student_id=student.id, branch=branch, s=s or none, month=prev) }}">‹ 上個月</a><a class="mo" href="{{ url_for('cls.my_month_print', student_id=student.id, branch=branch, s=s or none, month=nxt) }}">下個月 ›</a>
+<div class="bar"><button type="button" onclick="location.href='{{ url_for('cls.my_month', student_id=student.id, branch=branch, s=s or none, way=way or none, month=month_key) }}'">返回</button><button onclick="window.print()">列印</button>
+    <a class="mo" href="{{ url_for('cls.my_month_print', student_id=student.id, branch=branch, s=s or none, way=way or none, month=prev) }}">‹ 上個月</a><a class="mo" href="{{ url_for('cls.my_month_print', student_id=student.id, branch=branch, s=s or none, way=way or none, month=nxt) }}">下個月 ›</a>
 {% else %}
 <div class="bar"><button type="button" onclick="history.length > 1 ? history.back() : (location.href='{{ back or url_for('cls.month_page', branch=branch, month=month_key) }}')">返回</button><button onclick="window.print()">列印</button><button type="button" id="pdf">下載 PDF</button>{% endif %}
     <span>{{ branch }}・{{ ym[0] }} 年 {{ ym[1] }} 月</span></div>
@@ -124,7 +124,7 @@
     {% for row in sec.rows %}{% set co = row.co %}
     <tr class="cr">
         <td{{ rs }} class="tm">{{ co.start }}–{{ co.end }}</td>
-        {% if pg.mixed %}<td{{ rs }} class="rm mx">{% for p in co.places %}<span class="s"><i>{{ campus_short(p) }}</i> <i>{{ co.rooms.get(p) or '' }}</i></span>{% endfor %}{% if co.online %}<span class="s">{{ '＋' if co.places }}{{ co.rooms.get(online) or '線上' }}</span>{% endif %}</td>
+        {% if pg.mixed %}<td{{ rs }} class="rm mx">{% for p in co.places %}<span class="s"><i>{{ campus_short(p) }}</i> <i>{{ co.rooms.get(p) or '' }}</i></span>{% endfor %}{% if co.online %}<span class="s">{{ '＋' if co.places else '線上 ' if student_view and co.rooms.get(online) }}{{ co.rooms.get(online) or '線上' }}</span>{% endif %}</td>
         {% elif is_on %}<td{{ rs }} class="rm">{{ co.rooms.get(online) or '—' }}{% for p in co.places %}<span class="s"><i>{{ campus_short(p) }}</i> <i>{{ co.rooms.get(p) or '' }}</i></span>{% endfor %}</td>
         {% else %}<td{{ rs }} class="rm">{{ co.rooms.get(branch) or '—' }}{% if row.sync %}<span class="s">＋{{ co.rooms.get(online) or '線上' }}</span>{% endif %}</td>{% endif %}
         <td{{ rs }} class="lv">{{ mm.level_chip(row) }}</td>

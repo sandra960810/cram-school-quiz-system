@@ -351,6 +351,9 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
 .sm-note b { display: block; margin-bottom: 4px; }
 .sm-campus { margin: 12px 2px 0; font-size: 13.5px; color: var(--muted); }
 @media (max-width: 760px) {
+    .sm-filter { flex-wrap: wrap; }
+    .sm-filter label { flex-basis: 40%; }
+    .sm-filter .wide { flex-basis: 100%; }
     .sm-head { gap: 6px; }
     .sm-head h2 { font-size: 17px; }
     .sm-head .sm-a4 { padding-left: 10px; padding-right: 10px; font-size: 14px; }
@@ -368,6 +371,8 @@ body:not(.site) .ms-wrap .ms-c input.ms-note::placeholder { font-size: 15px; fon
     .sm tr.cr > td.lv { order: 5; }
     .sm tr.cr > td.bk { order: 6; }
     .sm tr.cr > td.rm::before { content: "教室 "; font-weight: 400; color: var(--muted); }
+    .sm tr.cr > td.rm.ol::before { content: none; }
+    .sm td.rm.ol .s { margin-left: 0; font-size: inherit; color: var(--ink); }
     .sm tr.cr > td.tc::before { content: "老師 "; color: var(--muted); }
     .sm tr.cr > td.lv:not(:empty)::before { content: "程度 "; color: var(--muted); }
     .sm tr.cr > td.bk:not(:empty)::before { content: "教材 "; color: var(--muted); }

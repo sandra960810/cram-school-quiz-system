@@ -8431,7 +8431,8 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
 
 def _student_month(student_id):
     """學生端月課表的資料（畫面與 A4 列印共用）。網址參數：branch 校區或線上（預設學員所屬校區）、
-    s 課程（科目 id，或「g:分類」例如 g:韓文）、month 年-月。
+    s 課程（科目 id，或「g:分類」例如 g:韓文）、way 上課方式（空白＝實體課＋線上課、onsite、online）、month 年-月。
+    選校區時線上課一起列（2026-12-31 使用者要求「學生端月課表也要看到線上課」），同步上課的只列一次；branch=線上 只列線上課。
     2026-12-26 使用者要求「讓學員可以篩選校區跟課程」，取代 12-16「哪個校區就只能看哪個校區的」；選課規則（pickable_modes）不變。
     會議 ID、密碼、上課連結在伺服器端就拿掉，不只是畫面藏起來。"""
     student = _student_or_404(student_id)
@@ -8442,7 +8443,18 @@ def _student_month(student_id):
         abort(404)
     g.cls_zone = zone_of(branch)
     ym = _ym_arg()
-    sheet = month_sheet(branch, ym)
+    page, way = _month_page(branch, ym), ''
+    if branch != ONLINE:
+        way = request.args.get('way', '') if request.args.get('way') in ('onsite', 'online') else ''
+        if way != 'onsite':
+            both = _merge_pages([page, _month_page(ONLINE, ym)])
+            page = dict(both, branch='線上課' if way else f'{branch}・線上課', campus=page['campus'])
+            for sec in page['sheet']:      # 只寫這個校區的教室；這個校區沒有開的就是線上課
+                sec['rows'] = [dict(row, sync=branch in row['co']['modes'] and row['co']['online'],
+                                    co=dict(row['co'], places=[branch] if branch in row['co']['modes'] else []))
+                               for row in sec['rows'] if not way or row['co']['online']]
+            page['sheet'] = [sec for sec in page['sheet'] if sec['rows']]
+    sheet = page['sheet']
     smap = subject_map()
     s = request.args.get('s', '')
     grp_of = lambda sid: (smap[sid]['grp'] if sid in smap else '') or '其他'  # noqa: E731
@@ -8470,11 +8482,11 @@ def _student_month(student_id):
             out.append(dict(sec, rows=rows))
     first = date(*ym, 1)
     mk = f'{ym[0]}-{ym[1]:02d}'
-    note = (q1('SELECT value FROM settings WHERE key=?', (f'month_note:{branch}:{mk}',)) or {'value': ''})['value']
-    return dict(student=student, l=l, sheet=out, branch=branch, ym=ym, month_key=mk, s=s, s_name=s_name,
+    return dict(student=student, l=l, sheet=out, branch=branch, ym=ym, month_key=mk, s=s, s_name=s_name, way=way,
+                pages=_split_page(dict(page, sheet=out)) if page.get('mixed') else None,      # A4：課多時分成幾張，字才不會太小
                 groups=[(g, sorted(groups[g], key=lambda x: x[1])) for g in sorted(groups, key=group_rank)],
-                online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=note,
-                campus=campus_info(branch) if branch != ONLINE else None, printed=now_str()[:10],
+                online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=page['note'],
+                campus=page['campus'], printed=now_str()[:10],
                 prev=(first - timedelta(days=1)).strftime('%Y-%m'),
                 nxt=(first + timedelta(days=32)).replace(day=1).strftime('%Y-%m'))
 
