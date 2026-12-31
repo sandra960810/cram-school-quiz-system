@@ -65,7 +65,7 @@
 
 {% macro pane_script() -%}
 <script>
-// 實課、線上課頁：圓形按鈕點了都開小視窗（2026-12-30 使用者要求），網址 #id 可以直接開到；日期列點了只看那一天
+// 實課、線上課頁：圓形按鈕點了都開小視窗（2026-12-30 使用者要求），網址 #id 可以直接開到
 (function () {
     var pop = document.getElementById('sa-pop'); if (!pop) return;
     var box0 = document.getElementById('pop-b'), title = document.getElementById('pop-t'), panes = [].slice.call(box0.children), frame = null;
@@ -114,25 +114,10 @@
     function hash() { if (show(location.hash.slice(1))) [].slice.call(document.querySelectorAll('.cs-wrap > .flash')).reverse().forEach(function (f) { box0.insertBefore(f, box0.firstChild); }); }
     addEventListener('hashchange', hash); hash();
 
-    var days = [].slice.call(document.querySelectorAll('.wk-days button')), cards = [].slice.call(document.querySelectorAll('.wk-c')),
-        box = document.querySelector('.wk-cards'), none = document.querySelector('.wk-none'), all = document.getElementById('wk-all'), h = document.getElementById('wk-t');
-    function pick(b) {
-        var n = 0;
-        days.forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
-        document.querySelector('.wk-days').classList.toggle('sel', !!b);
-        cards.forEach(function (c) { c.hidden = !!b && c.dataset.d !== b.dataset.d; if (!c.hidden) n++; });
-        if (box) box.classList.toggle('one', !!b);
-        if (none) none.hidden = n > 0;
-        all.hidden = !b; h.textContent = b ? b.dataset.t : '我的課程';
-    }
-    days.forEach(function (b) { b.addEventListener('click', function () {
-        pick(b.getAttribute('aria-pressed') === 'true' ? null : b);
-        // 課程卡在圓形圖示下面：選了日期而卡片還在畫面下方時，往下捲到看得到（日期列留在畫面上）
-        var c = cards.filter(function (x) { return !x.hidden; })[0] || none, over = c ? c.getBoundingClientRect().bottom + 96 - innerHeight : 0,
-            room = document.querySelector('.wk-days').getBoundingClientRect().top - 76;
-        if (b.getAttribute('aria-pressed') === 'true' && over > 0 && room > 0) scrollBy({top: Math.min(over, room), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
-    }); });
-    all.addEventListener('click', function () { pick(null); });
+    // 頁面一直開著過了半夜：再回到這一頁時重新整理，「今天」才不會停在前一天
+    var tw = function () { return new Date(Date.now() + 288e5).toISOString().slice(0, 10); }, born = tw();
+    function fresh() { if (!document.hidden && !pop.open && tw() !== born) location.reload(); }
+    document.addEventListener('visibilitychange', fresh); addEventListener('focus', fresh); addEventListener('pageshow', fresh);
 })();
 </script>
 {%- endmacro %}
