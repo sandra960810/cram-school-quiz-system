@@ -148,7 +148,16 @@ check(len(rows()) == n, '唯讀人員送出也擋下')
 check(tea.get(P).status_code == 302 and anon.get(P).status_code == 302, '教師與未登入的看不到')
 check(amy.post(P, data=dict(action='add', name='無 csrf')).status_code == 400, '沒有 csrf 擋下')
 check('no-store' in amy.get(P).headers['Cache-Control'], '頁面不留快取')
-check(f'href="{P}"' in amy.get('/admin/classes/student-numbers').get_data(as_text=True), '側邊選單有訪客建檔')
+def side(html):
+    return re.findall(r'<a class="sd-link ([^"]*)" href="(/admin/classes/(?:visitors|pplus))">([^<]*)</a>', html)
+
+
+for u, cls_on in (('/admin/classes/student-numbers', ''), (P, 'on'), ('/admin/classes/pplus', 'on')):
+    check(side(amy.get(u).get_data(as_text=True)) == [(cls_on, P, '訪客建檔・P+ 紀錄')], f'側邊選單合併成一項：{u}')
+for who_, c in (('工作人員', amy), ('唯讀人員', ro)):
+    for u, other in ((P, '/admin/classes/pplus'), ('/admin/classes/pplus', P)):
+        t = re.search(r'aria-label="紀錄種類">(.*?)</nav>', c.get(u).get_data(as_text=True), re.S)
+        check(t and f'href="{other}"' in t[1] and re.findall(r'href="([^"]+)" class="on" aria-current="page"', t[1]) == [u], f'{who_}可用分頁切換：{u}')
 send(amy, 'delete', id=r['id'])
 check('訪客乙' not in page(amy) and rows()[0]['deleted_at'], '刪除後清單不列，資料庫仍留著')
 check(send(amy, 'edit', id=r['id'])[0] == 404, '已刪除的不能再修改')

@@ -1,0 +1,3 @@
+{# 訪客建檔與 P+ 紀錄合併成選單的一項，上方分頁切換（2026-12-31 使用者要求「合併」）；兩份資料仍分開存 #}
+<div class="cx-tabbar"><nav class="cx-tabs" aria-label="紀錄種類">{% for ep, t in [('cls.visitors', '訪客建檔'), ('cls.pplus', 'P+ 紀錄')] %}
+    <a href="{{ url_for(ep) }}" {% if request.endpoint == ep %}class="on" aria-current="page"{% endif %}>{{ t }}</a>{% endfor %}</nav></div>
