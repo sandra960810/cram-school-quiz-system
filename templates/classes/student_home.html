@@ -157,7 +157,8 @@
         <a href="#{{ pid }}" role="button" data-pane="{{ pid }}" data-t="{{ branch ~ '課表' if pid == 'campus' else label }}">{{ icon(ic) }}<b>{{ label }}</b>{% if n %}<em>{{ n }}</em>{% endif %}</a>{% endfor %}
     </nav>
     {# 我的課程：一張週日曆（2026-12-31 使用者要求「星期幾跟下面課程通常是固定的 做成日曆式的 內容簡單」，取代日期膠囊加彩色課程卡）。
-       每格只放時間、課名、狀態，地點與老師點進課堂資訊看；日期上不放火焰（同一天使用者要求拿掉） #}
+       每格只放時間、課名、狀態，地點與老師點進課堂資訊看；日期上不放火焰（同一天使用者要求拿掉）；
+       沒有課的日期不列（同一天使用者要求「學員沒有上課的日期刪掉」），停課的日子照樣列 #}
     {% set wk = mine|selectattr('runs')|sort(attribute='start')|sort(attribute='weekday') %}
     <section id="week" aria-label="我的課程">
         <div class="wk-h"><h2>我的課程</h2>
@@ -165,7 +166,7 @@
             {% if days[0] > today or days[6] < today %}<a class="cx-link" href="{{ zone_url() }}#week">本週</a>{% endif %}<span>{{ days[0].month }}/{{ days[0].day }}–{{ days[6].month }}/{{ days[6].day }}</span>
             <a class="cx-round" href="{{ zone_url(week=(days[0] + timedelta(days=7)).isoformat()) }}#week" aria-label="下一週">›</a></span></div>
         {% if wk %}{% set tone = namespace(n=0) %}
-        <ol class="wk-cal">{% for d in days %}{% set wd = loop.index0 %}
+        {% set wds = wk|map(attribute='weekday')|unique|list %}<ol class="wk-cal" style="--n:{{ wds|length }}">{% for wd in wds %}{% set d = days[wd] %}
             <li class="wd{{ ' today' if d == today }}"{% if d == today %} aria-current="date"{% endif %}>
                 <div class="wd-h"><small>{{ '一二三四五六日'[wd] }}</small><b>{{ d.day }}</b></div>
                 <div class="wd-b">{% for co in wk if co.weekday == wd %}{% set tone.n = tone.n + 1 %}

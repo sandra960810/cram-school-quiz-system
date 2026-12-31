@@ -637,8 +637,8 @@ details.cx-more[open] > summary::before { content: '－ '; }
 .wk-h .cx-round { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; }
 .wk-h .cx-round::after { content: ""; position: absolute; inset: -5px; }
 /* 週日曆：電腦七欄、平板與手機一天一列；一格只放時間、課名、狀態 */
-.wk-cal { list-style: none; margin: 0 0 var(--gap-sec); padding: 6px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-radius: 18px; background: #fff; }
-.wk-cal .wd { min-width: 0; min-height: 168px; padding: 8px 6px; }
+.wk-cal { list-style: none; margin: 0 0 var(--gap-sec); padding: 6px; display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); border-radius: 18px; background: #fff; }
+.wk-cal .wd { min-width: 0; padding: 8px 6px; }
 .wk-cal .wd + .wd { border-left: 1px solid var(--line); }
 .wk-cal .wd-h { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 8px; }
 .wk-cal .wd-h small { font-size: 14px; color: var(--muted); }
