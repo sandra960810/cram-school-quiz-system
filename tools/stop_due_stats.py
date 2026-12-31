@@ -26,6 +26,7 @@ try:
     classes.db_path = lambda: db
     n = dict.fromkeys(('列出', '建議日期已過', '離到期超過 %d 天' % classes.STOP_DUE_DAYS, '沒有結束日或找不到方案'), 0)
     keys = list(n)
+    stuck, stuck_who = 0, set()      # 學生端「停課補課」寫「確認中」、但建議日期已過而不在待處理名單的
     with flask.Flask('stats').app_context():
         by = {}
         for r in classes.owed_sessions():
@@ -35,8 +36,17 @@ try:
             if lid in demo or not any(r['counted'] and r['status'] == 'owed' and not r['future'] for r in rows):
                 continue
             for g in classes.stop_records(lid, rows):
+                if g['pending'] and g['past']:
+                    stuck += sum(classes.stop_chip(r) == '確認中' for r in g['pending'])
+                    stuck_who.add(lid)
                 if g['pending']:
                     n[keys[0 if g['due'] else 1 if g['past'] else 3 if g['days_left'] is None else 2]] += 1
     print('待處理的方案共 %d 張：' % sum(n.values()) + '、'.join(f'{k} {v}' for k, v in n.items()))
+    print('學生端一直寫「確認中」的停課（建議日期已過、不在待處理名單）：%d 筆、%d 位學員' % (stuck, len(stuck_who)))
+    con = sqlite3.connect(db)
+    old = con.execute("SELECT COUNT(*), COUNT(DISTINCT x.learner_id) FROM old_extends x JOIN cards c ON c.id=x.card_id JOIN learners l ON l.id=x.learner_id "
+                      "WHERE x.kind='auto' AND x.status='pending' AND c.deleted_at IS NULL AND l.status<>'demo' AND c.end_date<?", (classes.today().isoformat(),)).fetchone()
+    con.close()
+    print('舊系統延長待判斷、方案已過期的：%d 筆、%d 位學員' % old)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)

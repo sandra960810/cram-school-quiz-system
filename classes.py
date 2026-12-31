@@ -815,7 +815,7 @@ OWED_STATUS = {'owed': '待處理', 'done': '已補課', 'extended': '已延期'
 OWED_BACK, OWED_AHEAD = 1100, 60
 STOP_DUE_DAYS = 30      # 方案結束日前幾天起列入停課影響紀錄的待處理（清單、首頁待辦、學員頁都用這個數字，要調整改這裡）
 # 後台停課影響紀錄只算「那門課那個月出席三次以上」的學員（2026-12-21 使用者要求「該堂課要一個月出席三次或以上才會算在給補課的紀錄裡面」）：
-# 停課那天所在的月份（整個月，含停課日之後），這門課實際出席（不含缺課、已取消）的次數。學生端的停課紀錄照常全部顯示。
+# 停課那天所在的月份（整個月，含停課日之後），這門課實際出席（不含缺課、已取消）的次數。學生端的停課補課照常全部顯示。
 STOP_MIN_MONTHLY = 3
 # 2026-12-30 使用者要求「本月的停課補課 看上兩個月的出席超過50% 就補給他」「沒有的話看之後或本月」：當月還沒過完、停課又少上一次，出席次數不夠判斷，
 # 所以這個月份起的停課，同一門課前兩個月合計出席超過一半（剛好一半不算）就列入，前兩個月沒有出席紀錄的看當月與下個月（stop_rate.py）；不再看當月次數。更早的停課照舊看當月滿 STOP_MIN_MONTHLY 次。
@@ -8248,7 +8248,7 @@ STOP_NOTICE_DAYS = 14
 
 
 def old_stop_rows(lid, cards):
-    """學生端「停課紀錄」裡，換系統以前的停課（2026-12-30 使用者要求「之前的紀錄也要列出來」）：old_extends 停課造成的那幾筆，
+    """學生端「停課補課」裡，換系統以前的停課（2026-12-30 使用者要求「之前的紀錄也要列出來」）：old_extends 停課造成的那幾筆，
     依推算受影響的課一門一列（格式同 owed_sessions）；查不到課的只列停課日期。同一天同一門課只列一次。
     待處理的不寫舊系統延了幾天，延長後的日期不能出現在學生端。"""
     if not q1("SELECT 1 FROM old_extends WHERE learner_id=? AND kind IN ('auto','stop')", (lid,)):
@@ -8281,31 +8281,42 @@ def stop_rate_text(p):
 
 
 def stop_chip(r):
-    """學生端停課紀錄每一筆的狀態文字。工作人員判斷前一律寫「確認中」，不先寫補幾堂、延幾天（2026-12-30：之後判斷不延會變成承諾落空）。"""
+    """學生端「停課補課」每一筆的補課狀態。工作人員判斷前一律寫「確認中」，不先寫補幾堂、延幾天（2026-12-30：之後判斷不延會變成承諾落空）。"""
     if r['future']:
         return '即將停課'
     if r['status'] in ('done', 'extended', 'waived'):
-        return {'done': '已補課', 'extended': '已確認補課', 'waived': '不延期'}[r['status']]
+        return {'done': '已補課', 'extended': '可以補課', 'waived': '不延期'}[r['status']]
     if r.get('unknown') or r['counted']:
         return '確認中'
-    if r.get('prev'):
-        return '確認中' if r['prev']['wait'] else f"{stop_rate_text(r['prev'])}，不列入"
-    if r['day'][:7] >= today().isoformat()[:7]:      # 當月還沒過完，出席次數還會增加
+    if r['prev']['wait'] if r.get('prev') else r['day'][:7] >= today().isoformat()[:7]:      # 出席次數還會增加
         return '確認中'
-    return f"當月出席 {r['month_n']} 次，不列入"
+    return STOP_NO
+
+
+STOP_NO = '不符合補課條件'
 
 
 def stop_why(r):
-    """狀態下面的說明：已確認的寫實際延長天數與堂數，不延期的寫原因。工作人員填的不延期原因是內部備註，不直接給學生看。"""
+    """狀態下面的說明：可以補課的寫實際延長天數與堂數，不符合、不延期的寫原因。工作人員填的不延期原因是內部備註，不直接給學生看。"""
     if r['status'] == 'extended':
         return r['note'].split('（')[0] or '期限已由櫃台更新'      # 括號裡是工作人員填的原因
+    low = ''
+    if not r.get('unknown') and not r['counted']:
+        low = f"{stop_rate_text(r['prev'])}，未超過一半" if r.get('prev') else f"當月出席 {r['month_n']} 次，未滿 {STOP_MIN_MONTHLY} 次"
     if r['status'] == 'waived':
-        if not r.get('unknown') and not r['counted'] and r.get('prev'):
-            return f"不延期原因：{stop_rate_text(r['prev'])}，未超過一半"
-        if not r.get('unknown') and not r['counted']:
-            return f"不延期原因：當月出席 {r['month_n']} 次，未滿 {STOP_MIN_MONTHLY} 次"
-        return '櫃台確認後不另外延長，如有疑問請洽櫃台'
-    return ''
+        return f'不延期原因：{low}' if low else '櫃台確認後不另外延長，如有疑問請洽櫃台'
+    return low if stop_chip(r) == STOP_NO else ''
+
+
+def stop_courses(rows):
+    """學生端「停課補課」（2026-12-31 使用者要求「顯示該學生有被影響到的課程 以及補課狀態」）：一門課一組，裡面是每次停課的日期與補課狀態，
+    新的在前；查不到是哪門課的（舊系統沒有記）放最後。回 [dict(course, rows)]，course 為 None＝查不到課程。"""
+    out = {}
+    for r in sorted(rows, key=lambda x: (x['day'], x['course']['start'] or ''), reverse=True):
+        co = r['course']
+        k = None if r.get('unknown') else co['id'] or (co['name'], co['wd'], co['start'])
+        out.setdefault(k, dict(course=co if k else None, rows=[]))['rows'].append(dict(r, chip=stop_chip(r), why=stop_why(r), date=pdate(r['day'])))
+    return sorted(out.values(), key=lambda x: x['course'] is None)
 
 
 def stop_notices(student, l=None):
@@ -8398,7 +8409,7 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
     if l and page == 'courses':
         owed += old_stop_rows(l['id'], cards)
     # 查不到課、或舊系統已結束的課分不出實體或線上，兩區都列
-    owed = [dict(r, chip=stop_chip(r), why=stop_why(r)) for r in owed if r['course']['id'] is None or in_zone(r['course']['id'])]
+    owed = [r for r in owed if r['course']['id'] is None or in_zone(r['course']['id'])]
     import agreements
     if pane and (not l or (pane == 'leave' and not leave_max)):
         return redirect(url_for('cls.my_profile', student_id=student_id))      # 沒有開放的項目回到個人資料
@@ -8410,7 +8421,7 @@ def my_classes(student_id, page='courses', zone=None, pane=''):
                            leave_stop=leave_short(max(x['leave_left'] for x in leave_plans), leave_min, leave_max) if leave_plans else '', leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
                            missed=[x for x in missed if in_zone(x['id'])],
                            makeups=[a for a in makeups_of(l['id']) if in_zone(a['course_id'])] if l else [], makeup_mode=MAKEUP_MODE,
-                           owed=owed, stop_new=any(r['day'][:7] >= STOP_RATE_FROM for r in owed), stop_old=any(r['day'][:7] < STOP_RATE_FROM for r in owed), stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS,
+                           owed=owed, stop_cos=stop_courses(owed), stop_new=any(r['day'][:7] >= STOP_RATE_FROM for r in owed), stop_old=any(r['day'][:7] < STOP_RATE_FROM for r in owed), stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS,
                            stop_timed=any(x['by_time'] for x in cards if x['real_state'] != 'off'), stop_pool=any(x['has_pool'] and not x['by_time'] for x in cards if x['real_state'] != 'off'), pane=pane, info_pages=INFO_PAGES, zone=zone, zone_name=ZONES[zone], other_n=other_n,
                            zone_url=lambda **kw: zone_url(student_id, zone, **kw), online=ONLINE,
                            makeup_back=MAKEUP_BACK, page=page,

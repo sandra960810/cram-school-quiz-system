@@ -1150,7 +1150,7 @@ with classes.Tx() as c:
 _z = zones()
 check('>確認中</span>' in _z and '將補課' not in _z and '停課一週，期限延長 7 天，並補回停掉的堂數' in _z and '一次扣 1 堂的英文課補 1 堂' in _z, '學生端：判斷前標「確認中」、不寫這一筆補幾堂幾天，上方說明規則')
 _fake.update(status='extended', note='延長 7 天、可上 2 堂（內部原因）')
-check('已確認補課' in zones() and '延長 7 天、可上 2 堂' in zones() and '內部原因' not in zones(), '學生端：同意後寫實際延長天數與堂數')
+check('>可以補課</span>' in zones() and '延長 7 天、可上 2 堂' in zones() and '內部原因' not in zones(), '學生端：同意後寫實際延長天數與堂數')
 _fake.update(status='waived', note='內部備註不外流', month_n=1, counted=False)
 check('不延期原因：當月出席 1 次，未滿 3 次' in zones() and '內部備註不外流' not in zones(), '學生端：不延期寫明原因，工作人員的備註不顯示')
 classes.owed_sessions = _real
@@ -1961,7 +1961,7 @@ _lid0 = _ow[0]['learner_id'] if _ow else None
 check(_lid0 and q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='停課紀錄' AND text LIKE '%老師請假%'", (_lid0,)), '停課寫進學員紀錄')
 check(amy.get('/admin/classes/owed').status_code == 404, '後台補課名單頁已拿掉')
 _hb = zones()
-check('停課紀錄' in _hb and '老師請假' in _hb and '出席滿 3 次' in _hb and '櫃台會逐筆確認' in _hb and '已延長期限' not in _hb, '學生「課程」頁顯示停課紀錄、說明由櫃台到期前確認')
+check('停課補課' in _hb and '停課紀錄' not in _hb and '老師請假' in _hb and '出席滿 3 次' in _hb and '櫃台會逐筆確認' in _hb and '已延長期限' not in _hb, '學生「課程」頁顯示停課補課、說明由櫃台到期前確認')
 # 即將停課的也要當月出席滿 3 次才列入（2026-12-30 使用者要求「一個月有出席三次的課才在補課範圍」）
 _fut = lambda k: [r for g in classes.stop_records(_lid0) for r in g[k] if r['course']['id'] == c_read and r['day'] == sd.isoformat()]
 with classes.Tx() as c:
@@ -2070,7 +2070,7 @@ if _g and _g['card']:
     check(_grp()['suggest_end'] in body(amy.get('/admin/classes/stop-records')), '停課影響紀錄總表顯示建議延至哪一天')
     with classes.Tx() as c:
         c.execute('UPDATE cards SET end_date=?, makeup_end=? WHERE id=?', (_end0, _mk0, _cid9))
-    check('>確認中</span>' in zones() or '不列入' in zones() or _lid0 != classes.learner_of_student(db.session.get(Student, st_id))['id'], '學生端：扣堂數方案判斷前標確認中')
+    check('>確認中</span>' in zones() or '不符合補課條件' in zones() or _lid0 != classes.learner_of_student(db.session.get(Student, st_id))['id'], '學生端：扣堂數方案判斷前標確認中')
     # 同一週另一門課也停：仍算一週；已延期過的那一週不再算
     _o2 = dict(next(r for r in _s['pending']))
     _rows0 = classes.owed_sessions
@@ -3920,8 +3920,11 @@ with classes.Tx() as c:
 # 2026-12-30 使用者要求「之前的紀錄也要列出來」：學生端停課紀錄也列換系統以前的停課
 _osr = classes.old_stop_rows(lid, classes.student_cards(lid))
 _osz = {r['course']['name']: classes.stop_chip(dict(r)) for r in _osr}
-check(_osz.get('停課乙課') == '確認中' and _osz.get('停課甲課') == ('確認中' if _sd.isoformat()[:7] == T.isoformat()[:7] else f'當月出席 {_same(-7)} 次，不列入')
-      and all('不列入' in classes.stop_chip(dict(r, day='2026-01-05')) for r in _osr if not r['counted'] and not r['unknown']) and any(r['unknown'] and classes.stop_chip(r) == '確認中' for r in _osr), '學生端列出以前的停課：滿 3 次、查不到課的寫確認中，未滿的寫次數')
+check(_osz.get('停課乙課') == '確認中' and _osz.get('停課甲課') == ('確認中' if _sd.isoformat()[:7] == T.isoformat()[:7] else '不符合補課條件')
+      and all(classes.stop_chip(dict(r, day='2026-01-05')) == '不符合補課條件' and '未滿 3 次' in classes.stop_why(dict(r, day='2026-01-05')) for r in _osr if not r['counted'] and not r['unknown']) and any(r['unknown'] and classes.stop_chip(r) == '確認中' for r in _osr), '學生端列出以前的停課：滿 3 次、查不到課的寫確認中，未滿的寫次數')
+_osg = classes.stop_courses(_osr)
+check(sum(len(g['rows']) for g in _osg) == len(_osr) and all(g['course'] or all(r['unknown'] for r in g['rows']) for g in _osg) and not any(g['course'] is None for g in _osg[:-1])
+      and len({g['course']['id'] for g in _osg if g['course']}) == len([g for g in _osg if g['course']]), '停課補課：一門課一組、每筆都列出，查不到課的放最後')
 check(not any(k in str(_osr) for k in ('延長後', _oxd(60))), '學生端的以前停課不含舊系統延長後的日期')
 _h = body(amy.get(f'/admin/classes/learner/{lid}'))
 check('建議延 7 天' in _h and f'name="okd_{_oxid("1")}" value="7"' in _h and 'name="okn_' not in _h and '另有 2 門課未滿 3 次，不列入' in _h and _oxc()['end_date'] == _oxd(60), '停課一週延 7 天，堂數制不另外加堂數，沒按之前不改期限')
@@ -4079,7 +4082,7 @@ check(_rr()[0][2] == _held, '舊系統搬來的選課：搬移時間不當成選
 _h = zones()
 check('停課前兩個月，這門課的出席超過一半' in _h and '前兩個月還沒有出席紀錄的' in _h, '學生端說明寫出新規則')
 _ratt(1)
-check(any(k in zones() for k in (f'{_pt}出席 1/{_held} 次，不列入',)), '學生端：前兩個月出席不到一半的寫出次數')
+check(any(k in zones() for k in (f'{_pt}出席 1/{_held} 次，未超過一半',)), '學生端：前兩個月出席不到一半的寫出次數')
 # 換系統前沒對到課程、只留在舊紀錄的報到也算；同一天不重複
 with classes.Tx() as c:
     classes.add_old_logs(c, lid, 'BrainBox', 'attendance', [dict(old_id=f'rt{i}', cat='charge', kind='報到', at='', text=f"{d.isoformat()}「出席率課」（線上）報到，扣 2 堂", detail={'時間': '19:00-21:00'}) for i, d in enumerate(_pd[:3])])
