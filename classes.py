@@ -4004,6 +4004,21 @@ def level_tone(level):
     return next((n for code, n, _ in LEVEL_CODES if m and m.group(1) == code), 0)
 
 
+def pick_level(co, grp):
+    """選課頁格子的程度：(色階 1～6，0＝沒有程度, 格子上的文字, 顏色對照的文字)。2026-12-31 使用者要求「顏色用程度顯示」。
+    英文用月課表同一套代號（跨兩級的 I1-I2 算較低那級）；日韓文用級數（先看程度欄，再看科目），發音算第 1 階。只讀不寫，沒填的英文課不猜。"""
+    text = (co['level'] or '').strip()
+    if grp in ('日文', '韓文'):
+        for t in (text, co['subject'], co['name']):
+            n, lv = course_level(t, '', '', grp) if t else (999, '')
+            if n < 999:
+                lv = lv.replace(' ', '')
+                return max(1, min(6, n // 10)), text or lv, lv
+        return 0, text, ''
+    n = level_tone(text) or (4 if re.match(r'I\b', text) else next((i for _, i, name in LEVEL_CODES if text == name), 0))
+    return n, text, next((f'{code} {name}' for code, i, name in LEVEL_CODES if i == n), '')
+
+
 def month_dates(ym):
     """'2026-12' → (該月第一天, [週一的日期…], …週日)。"""
     first = date(ym[0], ym[1], 1)
@@ -8410,7 +8425,7 @@ def my_classes(student_id, page='courses', pane=''):
     if pane and (not l or (pane == 'leave' and not leave_max)):
         return redirect(url_for('cls.my_profile', student_id=student_id))      # 沒有開放的項目回到個人資料
     return render_template('classes/student_home.html', student=student, l=l, cards=cards, mine=mine, days=days, today=today(),
-                           nx=next_class(l['id'], mine) if l and page == 'courses' else None,
+                           nx=next_class(l['id'], mine) if l and page == 'courses' else None, picked=pick_result(mine) if l and page == 'courses' else None,
                            attended_n=q1('SELECT COUNT(*) AS n FROM attendance WHERE learner_id=? AND cancelled_at IS NULL AND mode<>?',
                                          (l['id'], ABSENT_MODE))['n'] if l and page == 'profile' else 0,
                            hist=hist, can_leave=bool(leave_max), leave_min=leave_min, leave_max=leave_max, leave_plans=leave_plans,
@@ -8423,6 +8438,21 @@ def my_classes(student_id, page='courses', pane=''):
                            makeup_back=MAKEUP_BACK, page=page,
                            branch=branch, campus_days=campus_timetable(branch), mine_ids={co['id'] for co in mine},
                            allowed_names=[s['name'] for s in subjects(True) if s['id'] in ok_subs])
+
+
+def pick_result(mine):
+    """剛存好的選課結果（只顯示一次）：[(標題, [課程])…]、有沒有選成、目前共幾門。"""
+    done = session.pop('pick_done', None)
+    if not done:
+        return None
+    cos = {co['id']: co for co in all_courses()}
+    rows = [(k, t, [dict(cos[cid], mode=mode) for cid, mode in done.get(k, []) if cid in cos])
+            for k, t in (('no', '沒有選成'), ('add', '已加選'), ('mode', '已更改上課方式'), ('off', '已取消'))]
+    rows = [r for r in rows if r[2]]
+    ok = [r for r in rows if r[0] != 'no']
+    title = '部分課程沒有選成' if ok and len(ok) < len(rows) else '沒有選成' if rows and not ok else \
+        '選課沒有變動' if not rows else '選課成功' if any(r[0] != 'off' for r in rows) else '已取消選課'
+    return {'title': title, 'rows': rows, 'bad': len(ok) < len(rows), 'n': len(mine), 'online': any(co['mode'] == ONLINE for co in mine)}
 
 
 def _student_month(student_id):
@@ -8603,14 +8633,17 @@ def pick_courses(student_id):
                 except ValueError:
                     continue
         cos = {co['id']: co for co in all_courses()}
-        added, removed = [], []
+        added, removed, done = [], [], {'add': [], 'mode': [], 'off': [], 'no': []}      # done：存好後列給學生看的結果
         with Tx() as c:
             for cid, mode in wanted.items():
                 co = cos.get(cid)
                 cur = mine[cid]['mode'] if cid in mine else ''
                 if not co or co['subject_id'] not in allowed or mode not in pickable_modes(co, homes, cur) or co['state'] not in ('on', 'soon'):
+                    if co and cur != mode:
+                        done['no'].append([cid, mode])
                     continue
                 if cid not in mine or mine[cid]['mode'] != mode:
+                    done['mode' if cid in mine else 'add'].append([cid, mode])
                     enroll(c, l['id'], cid, mode, 'student')
                     added.append(f"{co['name']}（{mode}）")
             # 選好的課每週自動排進課表；之後要加選、退選都由學生自己改，櫃台安排的課也可以退（2026-12-16 使用者要求）
@@ -8618,15 +8651,15 @@ def pick_courses(student_id):
                 if cid not in wanted:
                     unenroll(c, l['id'], cid)
                     removed.append(e['name'])
+                    done['off'].append([cid, e['mode']])
             if added or removed:
                 log(c, l['id'], '選課', '學生選課：' + ('加入 ' + '、'.join(added) if added else '') +
                     ('；退選 ' + '、'.join(removed) if removed else ''), by=f'{student.name}（學生）')
-        on_line = any(m == '線上' for m in wanted.values())
-        first = not mine and bool(added)
-        flash(('已完成選課，選的課程每週自動排進課表；之後要加選或退選，隨時回到「選課系統」修改' if first else
-               '已儲存選課，課表已同步更新' if added or removed else '選課沒有變動') + ('。線上課的上課連結與會議號碼列在主頁的「線上教室」' if on_line else ''), 'ok')
-        back = zone or ('online' if on_line else 'onsite')
-        return pop_redirect(class_url(student_id) + ('#online' if on_line and back == 'online' else ''))
+        # 主頁跳出「選課成功」，列出這次加選、取消了哪些課（2026-12-31 使用者要求「加入選成功的說明」）；cookie 有大小限制，只記課程編號
+        session['pick_done'] = done
+        if request.headers.get('X-Pick'):      # 選課頁用 fetch 送出：確定存好了才換頁，存不進去時留在原處說明原因
+            return jsonify(url=class_url(student_id))
+        return pop_redirect(class_url(student_id))
     cos = []
     for co in all_courses():
         if co['state'] not in ('on', 'soon') or co['subject_id'] not in allowed:
@@ -8639,6 +8672,7 @@ def pick_courses(student_id):
         cos.append(co)
     if not zone:      # 沒指定時，只有線上課可以選就先列線上課
         zone = 'online' if cos and not any(co['places'] for co in cos) else 'onsite'
+    smap = subject_map()
     hints = {}      # 日韓文：同級堂數用完、會扣較高級數時，在扣堂旁邊寫出扣哪一級
     for co in cos:
         k = (co['subject_id'], co['deduct'])
@@ -8646,8 +8680,8 @@ def pick_courses(student_id):
             hint, ok = charge_hint(l['id'], co['subject_id'], today(), co['deduct']) if co['deduct'] else ('', False)
             hints[k] = (hint if ok else '', charge_free(l['id'], co['subject_id'], today(), co['deduct']))
         co['hint'], co['free'] = hints[k]
+        co['tone'], co['lv'], co['lvn'] = pick_level(co, smap[co['subject_id']]['grp'] if co['subject_id'] in smap else '')
     by_day = [[co for co in cos if co['weekday'] == i] for i in range(7)]
-    smap = subject_map()
     # 先選科目分類再選科目（和後台「先選科目再選班別」同一套分類，2026-12-15 使用者要求學生端照後台邏輯）
     subj_grp = {smap[s]['name']: (smap[s]['grp'] or '其他') for s in allowed if s in smap}
     cats = [g for g in SUBJECT_GROUP_ORDER if g in subj_grp.values()] + sorted({g for g in subj_grp.values() if g not in SUBJECT_GROUP_ORDER})

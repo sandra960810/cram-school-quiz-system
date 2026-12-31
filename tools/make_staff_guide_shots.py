@@ -116,6 +116,10 @@ STAMP = classes.now_str()
 with classes.Tx() as c:
     for i, t in enumerate(c.execute('SELECT id FROM teachers ORDER BY id').fetchall()):
         c.execute('UPDATE teachers SET name=? WHERE id=?', (f'示範老師 {i + 1}', t['id']))
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                           'classes_seed', 'course_info_台北站前校_2026-12.json'), encoding='utf-8') as f_:
+        for r in json.load(f_):      # 程度照紙本課表，選課頁的底色用
+            c.execute('UPDATE courses SET level=? WHERE name=? AND weekday=? AND start=?', (r['level'], r['name'], r['wd'], r['start']))
     lid = c.execute("INSERT INTO learners (student_no, name, email, branch, status, student_id, class_note, created_at) VALUES (?,?,?,?,?,?,?,?)",
                     ('A0001', '示範學生', 'student@example.com', '台北站前校', 'active', SID, '多益全方位', STAMP)).lastrowid
     plan = c.execute("SELECT id FROM plans WHERE name='TE全方位192堂'").fetchone()['id']

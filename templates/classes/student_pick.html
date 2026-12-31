@@ -28,6 +28,7 @@
         </div>
         <label class="sp-search">{{ icon('search') }}<input aria-label="搜尋課名、老師" type="search" id="kw" placeholder="搜尋" autocomplete="off"></label>
         <button type="button" class="cx-btn sp-fbtn" id="fbtn" aria-expanded="false" aria-controls="flt">篩選<span id="fn" hidden></span></button>
+        <div class="sp-lg" id="lg" aria-label="程度顏色，由低到高"></div>
     </div>
     <div class="sp-filter" id="flt" hidden>
         <select id="fs" aria-label="科目">
@@ -51,13 +52,13 @@
         <div class="sp-set">
         {% for co in by_day[i]|sort(attribute='start') %}
         {% set sel = mine.get(co.id) %}
-        <div class="sp-row {{ 'on' if sel }}" role="button" tabindex="0" data-s="{{ co.subject }}" data-p="{{ co.modes|join('|') }}"
+        <div class="sp-row {{ 'on' if sel }}" role="button" tabindex="0" data-l="{{ co.tone }}" data-ln="{{ co.lvn }}" data-s="{{ co.subject }}" data-p="{{ co.modes|join('|') }}"
             data-q="{{ (co.name ~ ' ' ~ co.teacher ~ ' ' ~ co.subject ~ ' ' ~ (co.level or ''))|lower }}" data-d="{{ 0 if co.free else co.deduct }}"
             data-t="週{{ '一二三四五六日'[i] }} {{ co.start }}–{{ co.end }}" data-n="{{ co.name }}"
-            data-i="{{ co.teacher }}{% if co.deduct and not co.free %}・扣 {{ co.deduct }} 堂{{ '（' ~ co.hint ~ '）' if co.hint }}{% endif %}{% if co.state == 'soon' %}・{{ co.start_date[5:] }} 開課{% endif %}{{ '・' ~ co.tag if co.tag }}">
+            data-i="{{ co.teacher }}{{ '・程度 ' ~ co.lv if co.lv }}{% if co.deduct and not co.free %}・扣 {{ co.deduct }} 堂{{ '（' ~ co.hint ~ '）' if co.hint }}{% endif %}{% if co.state == 'soon' %}・{{ co.start_date[5:] }} 開課{% endif %}{{ '・' ~ co.tag if co.tag }}">
             <span class="tm">{{ co.start }}<i>–{{ co.end }}</i></span>
             <b class="nm">{{ co.name }}</b>
-            <span class="mt">{{ co.teacher }}</span>
+            <span class="mt">{% if co.lv %}<b>{{ co.lv }}</b> {% endif %}<i>{{ co.teacher }}</i></span>
             <span class="md"></span>
             <select hidden name="c_{{ co.id }}" aria-label="{{ co.name }} 上課方式">
                 <option value=""></option>
@@ -71,7 +72,7 @@
     </div>
     {% if not ns.any %}<div class="cx-empty">目前沒有開放選課的課程，請洽櫃台。</div>{% endif %}
     <div class="cx-empty" id="none" hidden>沒有符合條件的課程，請調整搜尋或篩選。</div>
-    <div class="cx-sticky sp-save"><div class="sp-now" id="now" aria-live="polite"><p>點選課程即可加選，再點一次取消。</p></div><span class="info">已選 <b id="cnt">0</b> 門課<small id="wk"></small></span><button class="cx-btn go">{{ icon('check-circle') }} 儲存選課</button></div>
+    <div class="cx-sticky sp-save"><div class="sp-now" id="now" aria-live="polite"><p>點選課程即可加選，再點一次取消。</p></div><p class="sp-err" id="err" role="alert" hidden></p><span class="info">已選 <b id="cnt">0</b> 門課<small id="wk"></small></span><button class="cx-btn go" id="save">{{ icon('check-circle') }} <span id="save-t">儲存選課</span></button></div>
     </form>
 </div>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
@@ -89,7 +90,7 @@
     setZone(st.z);
     function chosen(c) { var x = c.querySelector('select'); return !!(x && x.value); }
     function upd() {
-        var n = 0, on_n = 0, d = 0, vis = 0, max = 3, tone = 0;
+        var n = 0, on_n = 0, d = 0, vis = 0, max = 3, lg = {};
         rows.forEach(function (c) {
             var on = chosen(c); c.classList.toggle('on', on); if (on) { n++; if (c.querySelector('select').value === ON) on_n++; d += +c.dataset.d || 0; }
             c.setAttribute('aria-pressed', on);
@@ -98,17 +99,28 @@
             c.hidden = !!(!inZone(c) || (st.s && c.dataset.s !== st.s) || (st.q && c.dataset.q.indexOf(st.q) < 0)
                 || (st.p && modes(c).indexOf(st.p) < 0) || (st.m && !on));
         });
-        // 有符合課程的星期才列；已選的課依序輪流上色，和主頁相同
+        // 有符合課程的星期才列；底色是程度（由淺到深），已選的用打勾加粗框，不靠顏色分辨
         secs.forEach(function (g) {
             var see = [].filter.call(g.querySelectorAll('.sp-row'), function (c) { return !c.hidden; });
-            see.forEach(function (c) { if (c.classList.contains('on')) c.dataset.k = tone++ % 5; });
+            see.forEach(function (c) { var l = c.dataset.l; lg[l] = lg[l] || []; if (lg[l].indexOf(c.dataset.ln) < 0) lg[l].push(c.dataset.ln); });
             g.hidden = !see.length; max = Math.max(max, see.length); vis += see.length;
         });
         days.hidden = !vis; most = max;
+        // 顏色對照：只列畫面上有的程度，由低到高；沒填程度的排最後
+        var box = $('lg'), ks = Object.keys(lg).sort(function (a, b) { return (+a || 9) - (+b || 9); }); box.textContent = '';
+        box.hidden = !ks.some(Number);
+        ks.forEach(function (k) {
+            var s = document.createElement('span'), i = document.createElement('i'); i.dataset.l = k; s.append(i);
+            if (k === '0') s.append('未標程度');
+            else lg[k].sort().forEach(function (x, j) { var p = x.split(' '), e = document.createElement('small'); s.append((j ? '・' : '') + p[0]); if (p[1]) { e.textContent = p[1]; s.append(e); } });
+            box.append(s);
+        });
         $('none').hidden = vis > 0 || !rows.length;
         $('none').textContent = rows.some(inZone) ? '沒有符合條件的課程，請調整搜尋或篩選。' : '目前沒有可以選的' + (st.z === 'online' ? '線上課' : '實體課') + '。';
         $('cnt').textContent = n;
-        $('wk').innerHTML = n ? '<span>實體課 ' + (n - on_n) + '・線上課 ' + on_n + '</span>' + (d ? '・<span>每週約扣 ' + d + ' 堂</span>' : '') : '尚未選課';
+        var ch = diff(), t = [ch.a ? '加選 ' + ch.a : '', ch.m ? '更改 ' + ch.m : '', ch.r ? '取消 ' + ch.r : ''].filter(Boolean).join('、');
+        f.classList.toggle('is-dirty', !!t);
+        $('wk').innerHTML = t ? '<b class="sp-un">尚未儲存：' + t + '</b>' : n ? '<span>實體課 ' + (n - on_n) + '・線上課 ' + on_n + '</span>' + (d ? '・<span>每週約扣 ' + d + ' 堂</span>' : '') : '尚未選課';
         var k = (st.s ? 1 : 0) + (st.p ? 1 : 0) + (st.m ? 1 : 0); $('fn').hidden = !k; $('fn').textContent = k;
         fit();
     }
@@ -119,24 +131,37 @@
         var ok = function () { return root.scrollHeight <= root.clientHeight + 1; };
         var put = function (n, k) { days.style.setProperty('--c', n); days.style.zoom = k < 1 ? k : ''; };
         var scale = function (n) { put(n, k = Math.min(1, W / (n * 112 + 44))); while (!ok() && k > .35) put(n, k -= .02); return k; };
-        days.dataset.z = 0; days.classList.toggle('is-mini', W < 700);
+        days.dataset.z = 0; days.classList.toggle('is-mini', W < 700); days.classList.remove('is-tall');
         if (W >= 700) {
             var lv = [[0, 150], [1, 136], [2, 122], [3, 108], [4, 170], [4, 94]];      // [縮小級數, 每格至少幾 px]
-            for (z = 0; z < lv.length; z++) { days.dataset.z = lv[z][0]; put(Math.min(most, Math.floor((W - 50) / lv[z][1])), 1); if (ok()) return; }
+            for (z = 0; z < lv.length; z++) {
+                c = Math.min(most, Math.floor((W - 50) / lv[z][1])); days.dataset.z = lv[z][0]; put(c, 1);
+                // 格子窄、時間和老師同一行放不下時，高度夠就改成一項一行
+                if (lv[z][0] < 3 && (W - 50) / c < 215) { days.classList.add('is-tall'); if (ok()) return; days.classList.remove('is-tall'); }
+                if (ok()) return;
+            }
             return;
         }
         if (scale(most) >= .6) return;
         for (c = most; c > 1; c--) if (scale(c) > best + .01) { best = k; bc = c; }
         put(bc, best);
     }
+    // 和已儲存的選課相比：加選、更改上課方式、取消各幾門
+    function diff() {
+        var o = {a: 0, m: 0, r: 0};
+        rows.forEach(function (c) { var s = c.querySelector('select'), v = s.value, w = s.dataset.was; if (v !== w) o[!w ? 'a' : v ? 'm' : 'r']++; });
+        return o;
+    }
     function short(m) { return m.replace(/校$/, ''); }
     // 下方：剛點的那門課的完整內容；開兩種以上上課方式時在這裡換
     function show(c) {
-        var box = $('now'), v = c.querySelector('select').value, ms = modes(c); cur = c;
+        var box = $('now'), v = c.querySelector('select').value, was = c.querySelector('select').dataset.was, ms = modes(c); cur = c;
         rows.forEach(function (x) { x.classList.toggle('cur', x === c); });
         box.textContent = '';
-        var p = document.createElement('p'), b = document.createElement('b'), s = document.createElement('span');
-        b.textContent = c.dataset.n; s.textContent = c.dataset.t + '・' + c.dataset.i + (v ? '・已選' + short(v) : '・未選'); p.append(b, s); box.append(p);
+        var p = document.createElement('p'), b = document.createElement('b'), s = document.createElement('span'), k = document.createElement('em');
+        b.textContent = c.dataset.n; s.textContent = c.dataset.t + '・' + c.dataset.i; k.className = v !== was ? 'un' : '';
+        k.textContent = v === was ? (v ? '已在課表：' + short(v) : '未選') : v ? '已選' + short(v) + '，儲存後才完成' : was ? '已取消，儲存後才完成' : '未選';
+        p.append(b, s, k); box.append(p);
         if (ms.length > 1) {
             var g = document.createElement('div'); g.className = 'sp-modes'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', '上課方式');
             ms.forEach(function (m) { var k = document.createElement('button'); k.type = 'button'; k.textContent = short(m); k.dataset.m = m; k.setAttribute('aria-pressed', m === v); g.append(k); });
@@ -164,11 +189,33 @@
     }
     days.addEventListener('click', function (e) { var c = e.target.closest('.sp-row'); if (c) toggle(c); });
     days.addEventListener('keydown', function (e) { var c = e.target.closest('.sp-row'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(c); } });
+    rows.forEach(function (c) { var s = c.querySelector('select'), o = s.querySelector('option[selected]'); s.dataset.was = o ? o.value : ''; });
     upd();
     // 開在主頁的小視窗時，關閉前先提醒尚未儲存
-    var first = picks(); window.popDirty = function () { return picks() !== first; };
-    function picks() { return [].map.call(f.querySelectorAll('select'), function (x) { return x.value; }).join('|'); }
-    f.addEventListener('submit', function () { window.popDirty = null; });
+    var busy = false;
+    function dirty() { var o = diff(); return !!(o.a || o.m || o.r); }
+    window.popDirty = dirty;
+    function warn(e) { if (dirty()) { e.preventDefault(); e.returnValue = ''; } }
+    addEventListener('beforeunload', warn);
+    // 儲存：確定存好了才換頁，主頁會跳出「選課成功」；存不進去就留在這一頁說明原因，已選的課不會消失
+    f.addEventListener('submit', function (e) {
+        e.preventDefault(); if (busy) return;
+        busy = true; $('save').disabled = true; $('save-t').textContent = '儲存中…'; $('err').hidden = true;
+        fetch(location.href, {method: 'POST', body: new FormData(f), headers: {'X-Pick': '1'}, credentials: 'same-origin'}).then(function (r) {
+            if (r.redirected) throw '登入已過期，請重新登入後再選課。';
+            if (r.status === 400) throw '頁面已過期，請重新整理後再選一次。';
+            if (r.status === 403) throw '這個帳號不能替學生選課。';
+            if (r.status >= 500) throw '網站忙碌或更新中，請稍候一分鐘再按一次儲存。';
+            if (!r.ok) throw '請再按一次儲存，或洽櫃台。';
+            return r.json();
+        }).then(function (d) {
+            window.popDirty = null; removeEventListener('beforeunload', warn);
+            if (parent !== window && parent.popDone) parent.popDone(d.url); else location.href = d.url;
+        }).catch(function (m) {
+            busy = false; $('save').disabled = false; $('save-t').textContent = '儲存選課';
+            $('err').textContent = '尚未儲存成功。' + (typeof m === 'string' ? m : '請確認網路連線，再按一次儲存。'); $('err').hidden = false; fit();
+        });
+    });
 })();
 </script>
 </body>
