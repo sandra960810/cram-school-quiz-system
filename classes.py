@@ -8456,17 +8456,18 @@ def pick_result(mine):
 
 
 def _student_month(student_id):
-    """學生端月課表的資料（畫面與 A4 列印共用）。網址參數：branch 校區或線上（預設學員所屬校區）、
+    """學生端月課表的資料（畫面與 A4 列印共用）。網址參數：branch 自己可上課的校區或線上（預設學員所屬校區）、
     s 課程（科目 id，或「g:分類」例如 g:韓文）、way 上課方式（空白＝實體課＋線上課、onsite、online）、month 年-月。
     選校區時線上課一起列（2026-12-31 使用者要求「學生端月課表也要看到線上課」），同步上課的只列一次；branch=線上 只列線上課。
-    2026-12-26 使用者要求「讓學員可以篩選校區跟課程」，取代 12-16「哪個校區就只能看哪個校區的」；選課規則（pickable_modes）不變。
+    只能看自己的校區（2026-12-31 使用者要求「只能看該學生的校區」，取代 12-26 可看每個校區）：和選課同一套 pick_branches
+    （所屬校區＋轉區另外開放的校區）；網址帶別的校區一律換成自己的，沒有校區的學員只看得到線上課。
     會議 ID、密碼、上課連結在伺服器端就拿掉，不只是畫面藏起來。"""
     student = _student_or_404(student_id)
     l = learner_of_student(student)
-    names = [b['name'] for b in branches()] + [ONLINE]
-    branch = request.args.get('branch') or student_branch(l, student) or names[0]
-    if branch not in names:
-        abort(404)
+    homes = pick_branches(l, student)
+    branch = request.args.get('branch')
+    if branch not in homes + [ONLINE]:
+        branch = homes[0] if homes else ONLINE
     ym = _ym_arg()
     page, way = _month_page(branch, ym), ''
     if branch != ONLINE:
@@ -8501,13 +8502,13 @@ def _student_month(student_id):
         groups.setdefault(s_name, [])
     out = []
     for sec in sheet:
-        rows = [dict(row, co=dict(row['co'], meeting='', live_url='', own_meeting='', own_live_url='', zoom_room=None))
+        rows = [dict(row, co=dict(row['co'], places=[p for p in row['co']['places'] if p in homes], meeting='', live_url='', own_meeting='', own_live_url='', zoom_room=None))
                 for row in sec['rows'] if not s or hit(row['co'])]
         if rows:
             out.append(dict(sec, rows=rows))
     first = date(*ym, 1)
     mk = f'{ym[0]}-{ym[1]:02d}'
-    return dict(student=student, l=l, sheet=out, branch=branch, ym=ym, month_key=mk, s=s, s_name=s_name, way=way,
+    return dict(student=student, l=l, homes=homes, sheet=out, branch=branch, ym=ym, month_key=mk, s=s, s_name=s_name, way=way,
                 pages=_split_page(dict(page, sheet=out)) if page.get('mixed') else None,      # A4：課多時分成幾張，字才不會太小
                 groups=[(g, sorted(groups[g], key=lambda x: x[1])) for g in sorted(groups, key=group_rank)],
                 online=ONLINE, weekdays=WEEKDAYS, levels=LEVEL_CODES, note=page['note'],
@@ -8522,7 +8523,7 @@ def my_month(student_id):
     就是看到我們印出來的月課表的感覺」）：版面照館前列印的月課表，手機改成一門課一格、日期與進度列在下面。"""
     d = _student_month(student_id)
     mine = {e['id'] for e in enrolled(d['l']['id'])} if d['l'] else set()
-    return render_template('classes/student_month.html', branches=branches(), mine_ids=mine, today=today(), **d)
+    return render_template('classes/student_month.html', mine_ids=mine, today=today(), **d)
 
 
 @bp.route('/classes/<int:student_id>/month/print', endpoint='my_month_print')
