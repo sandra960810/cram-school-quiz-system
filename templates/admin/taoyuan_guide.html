@@ -33,7 +33,7 @@
 </div>
 
 <nav class="toc no-print" aria-label="目錄">
-    <a href="#menu">選單</a><a href="#find">查學員</a><a href="#enroll">幫學員選課</a><a href="#roll">每日報到</a><a href="#login">學生登入</a><a href="#leave">請假</a><a href="#new">新生報名</a><a href="#faq">常見問題</a>
+    <a href="#menu">選單</a><a href="#find">查學員</a><a href="#enroll">幫學員選課</a><a href="#roll">每日報到</a><a href="#login">學生登入</a><a href="#leave">請假</a><a href="#new">新生報名</a><a href="#visit">訪客・P+</a><a href="#promo">優惠活動</a><a href="#faq">常見問題</a>
 </nav>
 
 <section class="panel" id="must">
@@ -47,13 +47,13 @@
 <section class="panel" id="menu">
     <h2>一、常用選單</h2>
     <p class="sample">對照圖上的編號即可。畫面為示範資料。</p>
-    {{ wide('br_menu', 1144, '左側選單', ['每日報到扣堂', '查學員、剩餘堂數', '登記請假', '新生報名']) }}
+    {{ wide('br_menu', 1144, '左側選單', ['新生報名', '登記訪客與續報洽談', '查看優惠', '查學員、剩餘堂數', '每日報到扣堂', '登記請假']) }}
 </section>
 
 <section class="panel" id="find">
     <h2>二、查學員與剩餘堂數</h2>
     {{ wide('br_list', 901, '學員列表', ['輸入姓名、學號或電話', '點選姓名']) }}
-    {{ wide('br_learner', 1126, '學員頁', ['修改電話、電子郵件', '方案期限與剩餘堂數', '選課', '上課紀錄']) }}
+    {{ wide('br_learner', 1126, '學員頁', ['修改電話、電子郵件', '方案期限與剩餘堂數', '選課', '上課紀錄', '服務紀錄（學生看不到）']) }}
 </section>
 
 <section class="panel" id="enroll">
@@ -86,15 +86,32 @@
 
 <section class="panel" id="new">
     <h2>七、新生報名</h2>
-    {{ wide('br_new', 1609, '新增學號', ['填寫學員資料', '選擇班別', '建立協議書，再將連結傳給學生簽名']) }}
+    {{ wide('br_new', 1609, '新增學號', ['填寫學員資料', '選擇班別', '建立協議書']) }}
+    {{ wide('br_sign', 675, '簽協議書：線上或紙本', ['線上簽：複製連結傳給學生', '紙本簽：列印後簽名', '簽好後按「紙本已簽」']) }}
+    {{ wide('br_paper', 836, '登記紙本已簽', ['簽名日期', '上傳簽好的每一頁（可多選）', '完成登記，狀態變成「已簽署（紙本）」']) }}
+</section>
+
+<section class="panel" id="visit">
+    <h2>八、訪客建檔・P+ 紀錄</h2>
+    {{ wide('br_visit', 772, '訪客建檔・P+ 紀錄', ['點選「新增」', '切換查看 P+ 紀錄']) }}
+    {{ wide('br_kind', 772, '新增時先選種類', ['尚未報名的人', '現有學員續報或加購；存檔後也會列在學員頁的「學員服務紀錄」']) }}
+</section>
+
+<section class="panel" id="promo">
+    <h2>九、優惠活動</h2>
+    <p class="sample">內部報價用，請勿外傳。</p>
+    {{ wide('br_promo', 836, '優惠活動', ['查看目前的優惠（僅管理者可修改）', '列印']) }}
 </section>
 
 <section class="panel" id="faq">
-    <h2>八、常見問題</h2>
+    <h2>十、常見問題</h2>
     <dl>
         <dt>學員列表找不到學員？</dt><dd>將「在學」改為「全部狀態」再搜尋；仍查無資料時，請洽管理者。</dd>
         <dt>學生收不到設定密碼的信？</dt><dd>請確認電子郵件正確、已儲存一次，並查看垃圾郵件。</dd>
         <dt>贈課、每週堂數等舊資料在哪裡？</dt><dd>學員頁的「備註」。</dd>
+        <dt>紙本協議書漏傳一頁？</dt><dd>協議書頁的「補上漏掉的檔案」。</dd>
+        <dt>紙本登記錯誤？</dt><dd>請洽管理者改回待簽署。</dd>
+        <dt>學生詢問上課、補課、請假規定？</dt><dd>請學生查看「個人資料」的「學員須知」。</dd>
         <dt>剩餘堂數與舊系統不同？</dt><dd>請勿自行調整，先洽管理者核對。</dd>
     </dl>
 </section>

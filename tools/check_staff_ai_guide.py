@@ -136,6 +136,8 @@ for name in ('admin', 'staff', 'viewer'):
     tg = r.get_data(as_text=True)
     check(r.status_code == 200 and '/admin/taoyuan-guide"' not in tg, f'{name} 直接開網址看得到，側邊選單沒有入口')
 check(f'一次最少 {classes.TIMED_LEAVE_MIN} 天，合計最多 {classes.TIMED_LEAVE_MAX} 天' in tg, '請假天數和設定一致')
+side = client_as('staff').get('/admin/classes/visitors').get_data(as_text=True)
+check('/admin/classes/promos"' in side and '訪客建檔・P+ 紀錄</a>' in side and '訪客建檔・P+ 紀錄' in tg and '優惠活動' in tg, '說明寫的選單名稱和側邊選單一致')
 # 照說明「讓學生可以登入」走一遍：搬來的學員 → 專員儲存 → 學生收信設定密碼 → 列在舊生待檢查
 import lead_mail  # noqa: E402
 sent = []
