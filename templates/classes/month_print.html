@@ -31,12 +31,12 @@
     .hd { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 5px; margin-bottom: 6px; }
     .hd h1 { font-size: 20px; margin: 0; }
     .hd .r { font-size: 11px; color: #222; text-align: right; }
-    /* 顏色只留三種（2026-12-30 使用者要求「顏色簡潔一點」）：黑（欄名列）、米色（星期列）、灰（停課、已結業、結業前最後一堂）；
-       老師請假另用淡橘。校區寫文字、不上色；時間欄、新一期、程度都是白底，不要再加回金色日期、藍線、彩色校區標籤 */
+    /* 配色同學生端（2026-12-31 使用者要求「課表配色參考學生端」，取代黑色欄名列與米色星期列）：欄名列紫色、每個星期一種色塊、時間與課名同色淡底（month_sheet.css 的 .wdc）；
+       灰＝停課、已結業、結業前最後一堂，老師請假淡橘。校區寫文字、不上色；其他格子都是白底，不要再加回金色日期、藍線、彩色校區標籤 */
     .pt { --ln: #8a8a8a; width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; border: calc(2px / var(--z, 1)) solid #000; }   /* 外框粗一點：縮小列印後最底部的線才不會消失（2026-12-29 使用者反映「最底部少一條線」） */
     .pt th, .pt td { border: calc(1px / var(--z, 1)) solid var(--ln); color: #000; padding: 2px 4px; vertical-align: middle; text-align: center; line-height: 1.3; word-break: break-word; }
-    .pt thead th { background: #111; color: #fff; font-size: 11px; font-weight: 700; }
-    .pt tr.wd th { background: var(--primary-50); color: #111; font-size: 13px; font-weight: 700; border-top-color: #444; }
+    .pt thead th { background: var(--tile-hero); font-size: 11px; font-weight: 700; }
+    .pt tr.wd th { background: var(--wd); color: #111; font-size: 13px; font-weight: 700; border-top-color: #444; }
     .pt tr.wd th.wn { text-align: center; letter-spacing: 2px; }
     .pt tr.wd th.wn small { font-weight: 400; color: #333; margin-left: 6px; letter-spacing: 0; }
     .pt td.tm { font-weight: 700; font-size: 12px; white-space: nowrap; }
@@ -66,6 +66,7 @@
     .pt td { font-weight: 600; }
     /* 底色往內縮一點點，只畫在格線裡面：不然白底、灰底會蓋住旁邊的格線，線看起來斷斷續續 */
     .pt td.ms-c { background: linear-gradient(var(--fill, transparent), var(--fill, transparent)) center / calc(100% - 3px) calc(100% - 3px) no-repeat !important; }
+    .pt tr.cr td.tm, .pt tr.cr td.nm { background: linear-gradient(var(--wd2), var(--wd2)) center / calc(100% - 3px) calc(100% - 3px) no-repeat; }
     .pt td.ms-c.stop { --fill: var(--warn-50); } .pt td.ms-c.closed, .pt td.ms-c.fin { --fill: var(--ended); }
     {% if not sign %}.pt td { font-size: 13px; } .pt td.nm { font-size: 15px; } .pt td.tm, .pt td.rm, .pt td.ms-c .nt { font-size: 13px; } .pt td.ms-c .st, .pt td.ms-c.new .st { font-size: 12.5px; } .pt td.lv .ms-lv { font-size: 12.5px; } .pt thead th { font-size: 12.5px; } .pt tr.wd th { font-size: 14px; }
     {% endif %}    .ms-legend { margin: 6px 0 0; font-size: 11px; }
@@ -117,7 +118,7 @@
     {% else %}<colgroup><col style="width:{{ 11.5 if wide else 9.5 }}%"><col style="width:12%"><col style="width:{{ 7 if wide else 4.5 }}%"><col style="width:15%"><col style="width:10.5%"><col style="width:10%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>{% endif %}
     <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}">本月上課日・進度{{ '／' ~ sign.col if sign }}</th></tr></thead>
     {% for sec in sheet %}
-    <tbody>
+    <tbody class="wdc wdc{{ sec.wd }}">
     <tr class="wd"><th class="wn" colspan="6">週{{ weekdays[sec.wd] }}<small>{{ en[sec.wd] }}</small></th>
         {% for d in sec.dates %}<th class="dt">{{ d.month }}/{{ d.day }}</th>{% endfor %}
         {% for i in range(maxn - sec.dates|length) %}<th class="pad"></th>{% endfor %}</tr>
@@ -279,7 +280,7 @@ var MonthPrint = {
         secs.forEach(function (sec) {
             var wd = sec.querySelector('tr.wd'), tb = null;
             function open(more) {
-                tb = document.createElement('tbody');
+                tb = document.createElement('tbody'); tb.className = wd.parentNode.className;
                 var w = wd.cloneNode(true);
                 if (more) w.querySelector('small').textContent += '（續）';
                 tb.appendChild(w); cur.t.appendChild(tb);

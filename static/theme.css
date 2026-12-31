@@ -78,7 +78,7 @@
     /* 全站統一邊界（2026-12-30 使用者要求「整個系統的資料邊界都要訂好 統一邊界變寬」）：頁面左右、上方、區塊間距、卡片內距、小方塊間距；手機的數值在下面 */
     --page-x: 40px; --page-y: 36px; --gap-sec: 28px; --card-pad: 22px 26px; --gap-tile: 20px;
     --prog: #d2763a;              /* 學習進度條：比主按鈕深一點的橘，放在各色方塊上都看得清楚（2026-12-30 使用者要求「進度條不要黑色」） */
-    --tile-hero: #cbbfe6; --tile-1: #f2be82; --tile-2: #b3cfec; --tile-3: #bfdfb9; --tile-4: #f0c3d3; --tile-5: #b5e0de;
+    --tile-hero: #cbbfe6; --tile-1: #f2be82; --tile-2: #b3cfec; --tile-3: #bfdfb9; --tile-4: #f0c3d3; --tile-5: #b5e0de;   /* 月課表 Excel 的 classes.SHEET_TILES 同色，要一起改 */
     /* 圖表的系列色（AI 學習報告）：依序使用，不循環；已用色盲檢查工具驗過（白底、相鄰兩色色盲也分得出來） */
     --chart-1: #3a6ea5; --chart-2: #d07b35; --chart-3: #7a5aa6; --chart-4: #2b9470;
     /* 排班表每位員工的顏色（2026-12-15 使用者要求「每個員工顏色要不一樣」）：色條用原色、底色由 color-mix 調淡；相鄰編號色相差開 */

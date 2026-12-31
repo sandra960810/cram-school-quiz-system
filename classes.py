@@ -4350,6 +4350,9 @@ def timetable_print():
 # 內容和列印的課表一致，會議 ID、密碼、上課連結同樣不匯出；PDF 由列印頁在瀏覽器裡產生（static/sheet_pdf.js）。
 # ---------------------------------------------------------------------------
 
+SHEET_HEAD, SHEET_TILES = 'CBBFE6', ('F2BE82', 'B3CFEC', 'BFDFB9', 'F0C3D3', 'B5E0DE')      # 月課表 Excel 配色，同 theme.css 的 --tile-hero、--tile-1～5
+
+
 def _xlsx_kit():
     """兩種課表共用的格子寫法：外框、置中、換行。文字一律存成文字（「=」開頭不會變成公式）。"""
     from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
@@ -4428,16 +4431,18 @@ def _month_ws(ws, branch, ym, sheet, note='', campus=None, sign=None, mixed=Fals
     ws['A1'].font = Font(bold=True, size=16)
     ws.row_dimensions[1].height = 28
     for i, h in enumerate(['時間', '會議室' if online else '教室', '程度', '課程', '老師', '教材'] + ['本月上課日・進度' + ('／' + sign['col'] if sign else '')] + [''] * (maxn - 1)):
-        put(ws, 2, i + 1, h, bold=True, fill='111111', color='FFFFFF')
+        put(ws, 2, i + 1, h, bold=True, fill=SHEET_HEAD)
     ws.merge_cells(start_row=2, start_column=7, end_row=2, end_column=ncol)
     r = 3
     for sec in sheet:
+        tone = SHEET_TILES[sec['wd'] % 5]
+        light = ''.join(f'{round(255 - (255 - int(tone[k:k + 2], 16)) * 0.32):02X}' for k in (0, 2, 4))      # 同畫面的 --wd2
         for i in range(ncol):
-            put(ws, r, i + 1, None, fill='F3ECDB')
-        put(ws, r, 1, f"週{WEEKDAYS[sec['wd']]}", bold=True, fill='F3ECDB', size=12)
+            put(ws, r, i + 1, None, fill=tone)
+        put(ws, r, 1, f"週{WEEKDAYS[sec['wd']]}", bold=True, fill=tone, size=12)
         ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=6)
         for i, d in enumerate(sec['dates']):
-            put(ws, r, 7 + i, f'{d.month}/{d.day}', bold=True, fill='F3ECDB')
+            put(ws, r, 7 + i, f'{d.month}/{d.day}', bold=True, fill=tone)
         ws.row_dimensions[r].height = 20
         r += 1
         for row in sec['rows']:
@@ -4452,7 +4457,7 @@ def _month_ws(ws, branch, ym, sheet, note='', campus=None, sign=None, mixed=Fals
             texts = [f"{co['start']}–{co['end']}", room, co['level'] or '', co['name'],
                      co['teacher'] if co['teacher'] != '—' else '未定', co['book'] or '']
             for i, t in enumerate(texts):
-                put(ws, r, i + 1, t, bold=i in (0, 1, 3), left=i == 3)
+                put(ws, r, i + 1, t, bold=i in (0, 1, 3), left=i == 3, fill=light if i in (0, 3) else None)
             for i in range(maxn):
                 x = row['cells'][i] if i < len(row['cells']) else None
                 if not x:

@@ -49,7 +49,7 @@
         <colgroup><col style="width:98px"><col style="width:10%"><col style="width:52px"><col style="width:17%"><col style="width:10.5%"><col style="width:11%">{% for i in range(maxn) %}<col>{% endfor %}</colgroup>
         <thead><tr><th>時間</th><th>{{ '會議室' if is_on else '教室' if way == 'onsite' else '教室／線上' }}</th><th>程度</th><th>課程</th><th>老師</th><th>教材</th><th colspan="{{ maxn }}">本月上課日・進度</th></tr></thead>
         {% for sec in sheet %}
-        <tbody>
+        <tbody class="wdc wdc{{ sec.wd }}">
         <tr class="wd"><th class="wn" colspan="6">週{{ weekdays[sec.wd] }}</th>
             {% for d in sec.dates %}<th class="dt {{ 'today' if d == today }}">{{ d.month }}/{{ d.day }}</th>{% endfor %}
             {% for i in range(maxn - sec.dates|length) %}<th class="pad"></th>{% endfor %}</tr>
