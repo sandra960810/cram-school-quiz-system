@@ -793,8 +793,7 @@ h, h2, h3 = [x.get(P).get_data(as_text=True) for x in (tpe, non, mgr)]
 check('建立、修改僅限台北' in h and '新竹站前校' in h and '尚未設定校區' in h2 and 'id="new"' not in h2 and '可查看所有校區' not in h3, '頁面標示可以修改的校區')
 check(all('class="cx-tabbar" id="list"' in x and x.index('<nav class="cx-tabs"') < x.index('id="switch"') for x in (h, h2, h3)), '按鈕和分頁同一排，貼齊分隔線')
 LP = f'/admin/classes/learner/{lid}'
-h, h2 = tpe.get(LP).get_data(as_text=True), zl.get(LP).get_data(as_text=True)
-check('契約乙' in h and '契約乙' in h2, '學員頁：協議書都看得到')
+check('契約乙' in tpe.get(LP).get_data(as_text=True) and zl.get(LP).status_code == 404, '學員頁：自己校區看得到協議書，別校區的學員頁打不開（2026-12-31 起依打卡區任職校區）')
 h = boss.get('/admin/staff').get_data(as_text=True)
 check('修改協議書：僅限台北' in h and '修改協議書：僅限中壢、新竹' in h and '修改協議書：未設定校區，僅可查看' in h, '帳號管理標出每個人能修改哪些校區的協議書')
 boss.post('/admin/staff/two', data=dict(csrf='tok', action='student_scope', campus=''))

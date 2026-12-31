@@ -90,7 +90,7 @@
                     {% if r.att and not cloud and co.deduct >= 2 %}{% if r.att.part %}<span class="cx-chip warn">只上 1 堂</span>{% endif %}
                         {% if not locked(r.att.by) %}<button class="cx-link" style="font-size:12px" name="att" value="{{ r.att.id }}" formnovalidate title="扣堂不變，不計入停課補課的出席次數" onclick="this.form.elements['action'].value='{{ 'part_off' if r.att.part else 'part' }}'">{{ '取消標記' if r.att.part else '只上 1 堂' }}</button>{% endif %}{% endif %}
                     {% if r.att and not locked(r.att.by) %}<button class="cx-link" style="font-size:12px" name="att" value="{{ r.att.id }}" formnovalidate onclick="this.form.elements['action'].value='cancel'">取消報到</button>{% endif %}
-                    <a class="cx-link" style="font-size:12px" href="{{ url_for('cls.learner_page', lid=r.learner.id) }}">學員頁</a>
+                    {% if cls_learner_ok(r.learner) %}<a class="cx-link" style="font-size:12px" href="{{ url_for('cls.learner_page', lid=r.learner.id) }}">學員頁</a>{% endif %}
                 </span>
             </li>
             {% endfor %}
@@ -122,7 +122,7 @@
                         <button class="cx-link" style="font-size:12px" name="action" value="{{ 'part_off' if a.part else 'part' }}" title="扣堂不變，不計入停課補課的出席次數">{{ '取消標記' if a.part else '只上 1 堂' }}</button></form>{% endif %}
                     {% if not locked(a.by) %}<form method="post" style="display:inline">{{ m.csrf() }}<input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="att" value="{{ a.id }}">
                         <button class="cx-link" style="font-size:12px" name="action" value="cancel">取消報到</button></form>{% endif %}
-                    <a class="cx-link" style="font-size:12px" href="{{ url_for('cls.learner_page', lid=a.learner_id) }}">學員頁</a></span></li>{% endfor %}</ul>
+                    {% if cls_learner_ok(a) %}<a class="cx-link" style="font-size:12px" href="{{ url_for('cls.learner_page', lid=a.learner_id) }}">學員頁</a>{% endif %}</span></li>{% endfor %}</ul>
         {% endif %}
         {% if not sus %}
         <p class="cx-muted" style="margin-top:0">堂數從該學員自己的方案扣。</p>
