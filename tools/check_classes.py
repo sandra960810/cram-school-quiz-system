@@ -3719,6 +3719,14 @@ _tq = {r['name']: r['quota'] for r in q('SELECT s.name, cs.quota FROM card_subje
 check(_t1['branch'] == '桃園南崁校' and _t1['note'] == '可上課分校' and _tk[0]['gift_cloud'] == 70 and not q('SELECT 1 FROM card_subjects WHERE card_id=?', (_tk[0]['id'],)), '南崁校；雲端課套裝搬成只能看雲端課程的堂數')
 check(_tq['N3讀解聽解導入'] == 47 and _tq['雅思口說線上一對一'] == 3 and _tq['韓文初級班(1級)'] == 30 and _tq['韓文高級班(6級)'] == 0, '桃園的課程名稱對到網站的科目')
 check(boss.get(f"/admin/classes/learner/{_t1['id']}").status_code == 200, '只有雲端堂數的方案，學員頁打得開')
+_fam = [_os_('G21300008', '0900111007'), dict(_os_('G21300009', '0900111099'), name=_t1['name'])]
+with classes.Tx() as c:
+    _f1 = iold.Importer(classes, c).run(_fam)
+    c.rollback()
+with classes.Tx() as c:
+    _f2 = iold.Importer(classes, c, (), ['G21300008']).run(_fam)
+    c.rollback()
+check(_f1.n['學員'] == 1 and '姓名不同' in _f1.todo[0][1] and '同名' in _f1.todo[1][1] and _f2.n['學員'] == 2, '家人共用電話的確認後可以照樣搬；同名但電話不同的列出來核對')
 _nh = q1("SELECT * FROM learners WHERE student_no='B21300001'")
 with app.app_context():
     classes.set_staff_open(True)

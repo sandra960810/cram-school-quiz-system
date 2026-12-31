@@ -6,6 +6,7 @@
     /opt/quiz-system/venv/bin/python tools/import_oldest.py 檔案.json                 # 試算：不寫入
     /opt/quiz-system/venv/bin/python tools/import_oldest.py 檔案.json --apply         # 寫入（先備份 instance/classes.db）
     … --skip 學號,學號    這幾位先不搬（等使用者確認）
+    … --same-phone 學號,學號  電話和別的學員相同、但確認是不同人（家人共用電話），照樣搬
 
 規則：
 - 只新增，不改任何已經在網站上的學員：學號、電話、電子郵件有一樣的就不搬，列出來
@@ -63,8 +64,8 @@ def left_text(c):
 
 
 class Importer:
-    def __init__(self, K, c, skip=()):
-        self.K, self.c, self.skip = K, c, set(skip)
+    def __init__(self, K, c, skip=(), same_phone=()):
+        self.K, self.c, self.skip, self.same_phone = K, c, set(skip), set(same_phone)
         self.subjects = {r['name']: r['id'] for r in c.execute('SELECT id, name FROM subjects')}
         self.n, self.todo = collections.Counter(), []
 
@@ -83,14 +84,21 @@ class Importer:
         return out, miss
 
     def same_person(self, s):
-        """網站上已經有的學員（學號、電話或電子郵件一樣）。"""
+        """網站上已經有的學員（學號、電子郵件或電話一樣），回 (哪一項相同, 那位學員)。"""
         for label, v, sql in (('學號', s['no'], 'upper(student_no)=upper(?)'), ('電子郵件', s.get('email', '').strip(), 'lower(email)=lower(?)')):
-            if v and self.c.execute(f"SELECT 1 FROM learners WHERE {sql} AND status<>'demo'", (v,)).fetchone():
-                return label
+            row = v and self.c.execute(f"SELECT id, name, student_no, branch FROM learners WHERE {sql} AND status<>'demo'", (v,)).fetchone()
+            if row:
+                return label, row
         phone = digits(s.get('phone'))
-        if phone and any(digits(r['phone']) == phone for r in self.c.execute("SELECT phone FROM learners WHERE status<>'demo'")):
-            return '電話'
-        return ''
+        if phone and s['no'] not in self.same_phone:
+            for r in self.c.execute("SELECT id, name, student_no, branch, phone FROM learners WHERE status<>'demo'"):
+                if digits(r['phone']) == phone:
+                    return '電話', r
+        return '', None
+
+    def same_name(self, s):
+        """姓名一樣、但學號和電話都不同的學員：可能是同一個人換了電話，只列出來請人核對。"""
+        return self.c.execute("SELECT id, name, student_no, branch FROM learners WHERE name=? AND status<>'demo'", (s['name'],)).fetchone()
 
     def record(self, lid, card_id, no, bought, left, total, raw):
         self.c.execute('INSERT INTO import_records (learner_id, card_id, origin, legacy_no, bought, left_text, left_total, raw, at, by) VALUES (?,?,?,?,?,?,?,?,?,?)',
@@ -104,10 +112,14 @@ class Importer:
         if c.execute('SELECT 1 FROM import_records WHERE origin=? AND legacy_no=?', (ORIGIN, no)).fetchone():
             self.n['之前已搬過'] += 1
             return
-        why = self.same_person(s)
+        why, who = self.same_person(s)
         if why:
-            self.todo.append((no, f'網站已有{why}相同的學員，沒有搬'))
+            self.n[f'網站已有（{why}相同）'] += 1
+            self.todo.append((no, f"網站已有{why}相同的學員，沒有搬（{who['name']} {who['student_no']} #{who['id']}{'' if who['name'] == s['name'] else '，姓名不同'}）"))
             return
+        who = self.same_name(s)
+        if who:
+            self.todo.append((no, f"網站有同名學員，請核對是不是同一人（{who['student_no']} #{who['id']}）"))
         branch = BRANCH.get(s['branch'], s['branch'])
         notes = [f"最舊系統贈課（照原文，請核對是否已開）：{s['gifts']}"] if s.get('gifts') else []
         cards = []
@@ -175,6 +187,7 @@ def main():
     ap.add_argument('file')
     ap.add_argument('--apply', action='store_true')
     ap.add_argument('--skip', default='')
+    ap.add_argument('--same-phone', default='')
     a = ap.parse_args()
     with open(a.file, encoding='utf-8') as f:
         students = json.load(f)
@@ -184,7 +197,7 @@ def main():
     import app
     import classes
     with app.app.app_context(), classes.Tx() as c:
-        im = Importer(classes, c, [x.strip() for x in a.skip.split(',') if x.strip()]).run(students)
+        im = Importer(classes, c, *([x.strip() for x in v.split(',') if x.strip()] for v in (a.skip, a.same_phone))).run(students)
         print(im.report())
         if not a.apply:
             c.rollback()
