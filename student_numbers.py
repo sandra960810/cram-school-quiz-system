@@ -29,6 +29,7 @@ LETTERS = {'台北': 'A', '內湖': 'B', '桃園': 'C', '中壢': 'D', '新竹':
 FLOOR = {'11512': 38}      # LINE 記事本已編到的號碼（使用者 2026-12-28 截圖：12 月到 038，「學號應該要從39開始」），從下一號接著編
 AUTO_FROM = '11601'      # 這個月份（含）以後的日期由系統自動編號，之前的由專員自己填
 JUMP = 30
+LESSON = 1.5      # 一堂課幾小時
 PAYS = ('現金', '轉帳', '刷卡', 'momo', '銀行分期')
 NO_RE = re.compile(r'^[A-Z]?' + FIXED + r'(\d{3}(?:0[1-9]|1[0-2]))(\d{3})$')
 
@@ -138,6 +139,7 @@ def values_for(fields, r):
     for a, b in (('每週授課時數', '科目每週時數'), ('科目每週時數', '每週授課時數')):      # 新竹版同一門課的每週時數寫兩處，填一處就好
         if more.get(a):
             put.setdefault(b, more[a])
+    put.update(split(pays, x))      # 各期學費、時數：沒填的平均分
     put.update(more)
     get = lambda f: put.get(plain(f['label'])) or put.get(ALIAS.get(plain(f['label']), ''))
     keys = {f['key']: get(f) for f in fields if f['key'] and get(f)}
@@ -177,6 +179,61 @@ def _plan_info(pid):
     return p, lim
 
 
+def _spans(pl, p, names):
+    """各語言的（開始日, 結束日）；沒填結束日照班別算。"""
+    out = {}
+    for g in names:
+        u = f'_{g}' if g else ''
+        a, b = cls.pdate(pl.get('start' + u)), cls.pdate(pl.get('end' + u))
+        out[g] = (a, b or (cls.plan_end(a, p['months'], p['days']) if a else None))
+    return out
+
+
+def _share(total, filled, unit=1):
+    """總數平均分到空白的幾期：filled＝各期已經填的（None＝空白）→ 各期的數字，合計剛好等於總數；除不盡時前面幾期各多一個單位。
+    已經填的合計超過（或剛好等於）總數時不分，由工作人員自行填寫。"""
+    k = [i for i, x in enumerate(filled) if x is None]
+    n, odd = divmod(total - sum(x or 0 for x in filled), unit)
+    if not k or n < 0 or n + odd <= 0:
+        return {}
+    a, more = divmod(n, len(k))
+    out = {i: (a + (j < more)) * unit for j, i in enumerate(k)}
+    out[k[-1]] += odd
+    return out if all(out.values()) else {}
+
+
+def split(pays, x):
+    """各期學費、時數依期數平均（2027-01-02 使用者要求）→ {協議書的空格名稱: 數字}，只算沒有填的那幾期。
+    學費總額＝實收費用合計，雙修時兩個語言的每一期金額相同；時數＝協議書課程表上該語言的總堂數（不含贈送的發音課）× 1.5 小時，每期都是整數堂。"""
+    pl, more, out = x.get('plan') or {}, x.get('more') or {}, {}
+    p = q1('SELECT * FROM plans WHERE id=?', (pl['plan_id'],)) if pl.get('plan_id') else None
+    if not p:
+        return out
+    names = list(ap.plan_langs().get(p['id'], {})) or ['']
+    count = {g: len(ap.periods(*d)) or 1 for g, d in _spans(pl, p, names).items()}
+    if max(count.values()) > ap.PERIOD_MAX:      # 協議書的表格寫不下，合計對不起來
+        return out
+    cells = [f'{g}第{n}期學費' for g in names for n in range(1, count[g] + 1)]
+    for i, n in _share(sum(y['amt'] for y in pays), [int(more[k]) if more.get(k) else None for k in cells]).items():
+        out[cells[i]] = str(n)
+    subs = q('SELECT ps.quota, s.name, s.grp FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id WHERE ps.plan_id=?', (p['id'],))
+    for g in names:
+        rows = [s for s in subs if s['grp'] == (g or s['grp'])]
+        n = int(pl.get('lessons' + (f'_{g}' if g else '')) or 0)
+        if not rows or any(s['grp'] not in ap.LANGS for s in rows):      # 雅思口說一對一一堂 20 分鐘、雲端課，不是 1.5 小時
+            continue
+        rows = [s for s in rows if '發音' not in s['name']]      # 贈送的發音課沒有寫在協議書的課程表，時數要和課程表的堂數一致
+        n = n or (0 if any(s['quota'] is None for s in rows) else sum(s['quota'] for s in rows))
+        cells = [f'{g}第{i}期時數' for i in range(1, count[g] + 1)]
+        try:
+            filled = [float(more[k]) if more.get(k) else None for k in cells]
+        except ValueError:      # 填了文字，不猜
+            continue
+        for i, h in _share(n * LESSON, filled, LESSON).items():
+            out[cells[i]] = f'{h:g}'
+    return out
+
+
 def _months(a, b):
     a, b = cls.pdate(a), cls.pdate(b)
     return ap.months_of(a, b) if a and b else None
@@ -186,12 +243,14 @@ def missing(v, x):
     """這一頁填的資料建立協議書後，工作人員要填的部分還缺哪些 → ([{name: 表單欄位, label: 名稱}], {表單欄位: 建議})。
     2027-01-02 使用者要求「填完這個地方協議書內容就完成」。只列這個校區的範本有、而且這個班別與付款方式用得到的；
     選填的（保證分數、贈課、插班…）與學生自己填的不列。送出前的提示與建立後的訊息共用這一份。"""
-    have, more, out, hint = set(labels_of(v['branch'])), x.get('more') or {}, [], {}
+    have, more, out = set(labels_of(v['branch'])), x.get('more') or {}, []
+    auto = split(json.loads(v['pays'] or '[]'), x)      # 各期學費、時數沒填時平均帶入，欄位裡先寫出數字
+    hint = {f'f:{k}': n for k, n in auto.items()}
 
     def need(k, label=None, lang=''):
         """k＝協議書的空格名稱；lang＝雙修各語言各填一次。"""
         box = next((b for b in PERSON + COURSE + MONEY if b[2] == k), None)
-        if k in have and not (x.get(box[0]) if box else more.get(lang + k)):
+        if k in have and lang + k not in auto and not (x.get(box[0]) if box else more.get(lang + k)):
             out.append(dict(name=box[0] if box else f'f:{lang}{k}', label=label or next((n for g in MORE.values() for a, n, _ in g if a == k), lang + (box[1] if box else k))))
 
     pl, pays = x.get('plan') or {}, {p['m'] for p in json.loads(v['pays'] or '[]')}
@@ -200,14 +259,10 @@ def missing(v, x):
     else:
         p, lim = _plan_info(pl['plan_id'])
         names = list(ap.plan_langs().get(p['id'], {})) or ['']
-        dense, span = '密集' in p['name'], {}
+        dense, span = '密集' in p['name'], _spans(pl, p, names)
         timed = dense or any(not y and not pl.get('lessons' + (f'_{g}' if len(names) > 1 else '')) for g, y in lim.items() if g in ap.LANGS)
         if '英文' in lim:
             need('程度')
-        for g in names:
-            u = f'_{g}' if g else ''
-            a, b = cls.pdate(pl.get('start' + u)), cls.pdate(pl.get('end' + u))
-            span[g] = (a, b or (cls.plan_end(a, p['months'], p['days']) if a else None))
         # 補課期限沒填時依班別帶入（finish），欄位裡先寫出是幾個月
         a, b = span[''] if '' in span else (min((d[0] for d in span.values() if d[0]), default=None), None)
         mk = ap.makeup_spans(p, a, b, {} if '' in span else {g: d for g, d in span.items() if d[0]}) if a else {}

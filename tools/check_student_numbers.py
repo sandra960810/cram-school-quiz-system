@@ -259,11 +259,35 @@ n = len(rows())
 need = lambda **kw: amy.post(P, data=dict(dict(csrf='tok', action='check', branch=BR['台北'], name='缺', day='2026-12-28', plan_id=kor['id'], start='2027-01-05', pay_m='現金', pay_a='36000', specialist='amy'), **kw)).get_json()
 names = lambda **kw: {x['name'] for x in need(**kw)['need']}
 b = names()
-check({'f:堂數制每週堂數', 'f:第1期學費', 'f:第1期時數', 'receipt', 'f:註冊金額（計算方式）'} <= b and len(rows()) == n, f'填寫中列出尚缺的項目，不會存檔：{b}')
+check({'f:堂數制每週堂數', 'receipt', 'f:註冊金額（計算方式）'} <= b and len(rows()) == n, f'填寫中列出尚缺的項目，不會存檔：{b}')
 check('inst_n' not in b and {'inst_n', 'f:貸款機構得收取費用'} <= names(pay_m='momo') and 'f:貸款機構名稱' not in names(pay_m='momo') and 'f:貸款機構名稱' in names(pay_m='銀行分期'), '分期的欄位只在付款方式是分期時才列；MOMO 不用另填貸款機構')
 check('f:第1期學費' not in names(branch=BR['新竹']) and 'f:上課教室' in names(branch=BR['新竹']), '依校區的協議書列出')
 check({'plan_id', 'pay_a', 'specialist'} <= names(plan_id='', pay_a='', specialist=''), '沒選班別、沒填費用與專員會列出')
 check('f:補課期限（月）' not in b and need()['hint'].get('f:補課期限（月）', '').endswith('（依班別）'), '補課期限沒填時依班別帶入，欄位先寫出幾個月')
+print('各期學費、時數平均帶入')
+hint = lambda **kw: {k[2:]: n for k, n in need(**kw)['hint'].items() if k.endswith(('學費', '時數'))}
+three = dict(start='2027-01-01', end='2028-03-31', pay_a='100000', lessons='100')
+x = hint(**three)
+check([x[f'第{i}期學費'] for i in (1, 2, 3)] == ['33334', '33333', '33333'] and '第4期學費' not in x, f'學費除不盡：各期合計等於總額 {x}')
+check(sum(float(x[f'第{i}期時數']) for i in (1, 2, 3)) == 150 and all(float(x[f'第{i}期時數']) % 1.5 == 0 for i in (1, 2, 3)), '時數合計等於總堂數 × 1.5 小時，每期都是整數堂')
+base = sum(n for n in ap.rows_of(kor).values())
+x = hint(start='2027-01-01', end='2028-03-31')
+check(sum(float(x[f'第{i}期時數']) for i in (1, 2, 3)) == base * 1.5, '沒填堂數時依班別，和協議書課程表的堂數一致')
+check(not {'f:第1期學費', 'f:第3期時數'} & names(**three), '自動帶入的不列為尚缺')
+x = hint(**three, **{'f:第1期學費': '50000', 'f:第2期時數': '60'})
+check('第1期學費' not in x and (x['第2期學費'], x['第3期學費']) == ('25000', '25000') and float(x['第1期時數']) + float(x['第3期時數']) + 60 == 150, '自己填了一期，其他期平均分剩下的')
+check({'f:第2期學費'} <= names(**three, **{'f:第1期學費': '100001'}) and 'f:第1期學費' in names(pay_a=''), '超過總額或沒填費用時不分，列為尚缺')
+dual_id, ds = next((i, list(d)) for i, d in ap.plan_langs().items())
+d2 = {**{f'start_{g}': '2027-01-01' for g in ds}, f'end_{ds[0]}': '2027-12-31', f'end_{ds[1]}': '2027-06-30', **{f'lessons_{g}': '40' for g in ds}}
+x = hint(plan_id=dual_id, pay_a='90001', **d2)
+fees = [x[ds[0] + '第1期學費'], x[ds[0] + '第2期學費'], x[ds[1] + '第1期學費']]
+check(sum(map(int, fees)) == 90001 and max(map(int, fees)) - min(map(int, fees)) <= 1, f'雙修：每一期相同、兩個語言合計等於總額 {fees}')
+amy.post(P, data=dict(dict(csrf='tok', action='add', no='A21311512095', branch=BR['台北'], name='平均生', day='2026-12-28', plan_id=kor['id'], pay_m='現金'), **three))
+av, aa = filled(last()['agr_id']), last()
+check([av[f'第{i}期學費'] for i in (1, 2, 3)] == ['33334', '33333', '33333'] and not av.get('第4期學費') and sum(float(av[f'第{i}期時數']) for i in (1, 2, 3)) == 150, '建立協議書後各期學費、時數已帶入')
+amy.post(P, data=dict(csrf='tok', action='edit', id=aa['id'], no=aa['no'], branch=aa['branch'], name=aa['name'], day=aa['day'], pay_m='現金', pay_a='90000'))
+check([filled(aa['agr_id'])[f'第{i}期學費'] for i in (1, 2, 3)] == ['30000'] * 3, '之後改實收費用，尚未簽署的協議書各期學費跟著重算')
+
 types_all = dict(types, **dict((k, t) for k, _, t in sn.TERM))
 def complete(no, cp, **kw):
     """只填「尚缺」列出的項目，填到清單清空再建立。"""
