@@ -1133,6 +1133,9 @@ def home():
             n = len(classes.makeup_todo(classes.learner_ok))
             if n:
                 todos.append(('calendar', '補課日期待設定', n, url_for('cls.makeup_dates')))
+            # 拿了講義沒報到、月底要核對的（2027-01-02 使用者要求月底盤點）
+            for mon, n in classes.handout_due(classes.learner_ok):
+                todos.append(('file', f'{int(mon[5:])} 月講義盤點待核對', n, url_for('cls.handout_audit', month=mon)))
             ss = [x for x in classes.sessions_on(classes.today()) if not x.get('suspended')]
             classes_today = dict(n=len(ss), checked=sum(x['checked'] for x in ss), size=sum(x['size'] for x in ss),
                                  next=[x for x in sorted(ss, key=lambda x: x['start'])

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+{% import 'classes/_student_app.html' as sa with context %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>下載講義｜AI學習系統</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+    {% include '_app_head.html' %}
+    <style>body { font-family: var(--font); background: var(--bg); margin: 0; color: var(--ink); }
+    .sh-do { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .sh-do[hidden] { display: none; }</style>
+</head>
+<body>
+{# 拿講義前的提示（2027-01-02 使用者要求「有拿講義視同扣課」）：同一堂只問一次；已報到、已扣過的不問 #}
+<div class="cs-wrap cx sa">
+    {% include '_brand.html' %}
+    {% include '_app_nav.html' %}
+    {{ sa.appbar('下載講義', co.name, back=back) }}
+    <section class="cx-card sc-box">
+        <h2>拿講義視同扣課</h2>
+        <p style="margin:0 0 10px"><b>{{ day.month }}/{{ day.day }}（{{ co.wd }}）{{ co.name }}</b><br><span class="cx-muted">{{ u.file_name }}</span></p>
+        <p style="margin:0">{% if free %}下載後，當天沒有報到也視同上過這堂課。您的方案不限堂數，不會扣堂。{% else %}下載後，當天沒有報到也視同上課，扣 <b>{{ co.deduct }} 堂</b>。有報到的不會重複扣。{% endif %}</p>
+        <form class="sh-do" method="post" id="sh-f"><input type="hidden" name="csrf" value="{{ cls_csrf() }}">
+            <button class="cx-btn go">{{ icon('download') }} 確認下載</button>
+            <a class="cx-btn" href="{{ back }}">先不下載</a></form>
+        <p class="cx-muted" id="sh-ok" role="status" hidden style="margin:14px 0 0">已開始下載。<a class="cx-link" href="{{ back }}">返回主頁</a></p>
+    </section>
+</div>
+<script>document.getElementById('sh-f').addEventListener('submit', function () { setTimeout(function () { document.getElementById('sh-f').hidden = true; document.getElementById('sh-ok').hidden = false; }, 600); });</script>
+</body>
+</html>

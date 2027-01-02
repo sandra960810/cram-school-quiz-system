@@ -2377,6 +2377,10 @@ check(kate.get(f'/admin/classes/course/{c_conv}/edit').status_code == 302, '教�
 r = stu.get(f'/classes/{st_id}')
 check('Unit 1 講義' in body(r) and '講義' in body(r), '學生「課程」頁看到講義')
 r = stu.get(f"/classes/{st_id}/unit/{un['id']}/file")
+if not r.data.startswith(b'%PDF'):      # 還沒報到的那一堂：先提示「拿講義視同扣課」，按確認才下載（check_handouts.py 詳細檢查）
+    with stu.session_transaction() as s:
+        _ht = s.get('cls_csrf')
+    r = stu.post(f"/classes/{st_id}/unit/{un['id']}/file", data=dict(csrf=_ht), follow_redirects=True)
 check(r.status_code == 200 and r.data.startswith(b'%PDF') and 'unit1.pdf' in r.headers.get('Content-Disposition', ''), '學生下載講義')
 check(q1("SELECT 1 FROM logs WHERE learner_id=? AND kind='講義下載'", (lid,)), '下載講義記在學員紀錄')
 kate.post(f'/admin/classes/course/{c_jp}', data={'csrf': 'tok-kate', 'action': 'unit_add', 'title': '日文講義', 'day': T.isoformat(), 'video_url': 'https://youtu.be/abcdefghijk'})
