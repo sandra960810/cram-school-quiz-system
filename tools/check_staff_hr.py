@@ -285,6 +285,28 @@ h = fel.get(f'/admin/hr/calendar?user=amy&month={day2:%Y-%m}').get_data(as_text=
 check('補登上班紀錄' in h and '管理者補登' in h, '管理者在工時日曆每一天都能補登、補登的紀錄有標示')
 check('管理者修正</span>' in h and '（Felicity（felicity.e））' in h, '一般員工的打卡改過會標「管理者修正」與修改人')
 
+# 工時日曆：已下班打卡的日期同時顯示原排班與實際打卡時間（2027-01-02 使用者要求）
+import re as _re0
+def _cell(cl, who, d):
+    h = cl.get(f'/admin/hr/calendar?user={who}&month={d:%Y-%m}').get_data(as_text=True)
+    m = _re0.search(rf'<div class="day [^>]*data-day="{d}">(.*?)\n      </div>\n', h, _re0.S)
+    return _re0.sub(r'\s+', ' ', _re0.sub(r'<[^>]+>', '', _re0.sub(r'<(span class="dash"|/?u|/span></u)>', '', m.group(1)).replace('</i>', ' '))) if m else ''
+_old_plan = staff_hr.schedule_for_day
+staff_hr.schedule_for_day = lambda c, u, d: {'items': [{'start': '14:40', 'end': '22:10'}], 'temp': False}
+_t = _cell(fel, 'amy', day)
+check('排班 14:40–22:10' in _t and '打卡 09:00–19:00' in _t, f'已下班打卡的日期同時顯示原排班與實際打卡時間（{_t}）')
+staff_hr.schedule_for_day = lambda c, u, d: {'items': [], 'temp': True}
+check('排班 排休' in _cell(fel, 'amy', day), '排休但有打卡的日期寫「排休」')
+staff_hr.schedule_for_day = lambda c, u, d: None
+check('排班 未排班' in _cell(fel, 'amy', day) and '打卡 09:00–19:00' in _cell(fel, 'amy', day), '沒有排班但有打卡的日期寫「未排班」')
+db.execute('UPDATE shifts SET end_at = ? WHERE id = ?', (a + 25 * 3600, sid)); db.commit()
+check('次日 01:00' in _cell(fel, 'amy', day), '跨夜下班標「次日」')
+db.execute('UPDATE shifts SET end_at = NULL WHERE id = ?', (sid,)); db.commit()
+_t = _cell(fel, 'amy', day)
+check('上班中' in _t and '打卡' not in _t, '尚未下班打卡的日期照舊只標「上班中」')
+db.execute('UPDATE shifts SET end_at = ? WHERE id = ?', (a + 19 * 3600, sid)); db.commit()
+staff_hr.schedule_for_day = _old_plan
+
 # 帳號 admin 自己的打卡不顯示更改標示（2027-01-02 使用者要求），資料照樣保留
 _users = json.load(open(admin_file, encoding='utf-8'))
 _users['users']['admin'] = dict(user('admin', name='管理者'), version='v-admin')
@@ -941,7 +963,7 @@ check('data-u=' not in amy.get(f'/admin/hr/schedule?view=table&month={_ym}').get
 _r = amy.get(f'/admin/hr/roster/export?campus=taipei&month={_ym}')
 check(_r.status_code == 302, '尚未公布不能匯出')
 check(fel.get(f'/admin/hr/roster/export?campus=taipei&month={_ym}').status_code == 200, '管理者可以先匯出核對')
-check('本月班表尚未公布' in _see(amy, 'calendar') and '本月班表尚未公布' not in _see(fel, 'calendar') , '工時日曆也不顯示尚未公布的班')
+check('<i>排班</i>' not in _see(amy, 'calendar') and '原排班：' not in _see(amy, 'calendar') and '本月班表尚未公布' in _see(amy, 'calendar') and '本月班表尚未公布' not in _see(fel, 'calendar') , '工時日曆也不顯示尚未公布的班')
 _h = _ros(amy, action='day', day=_ds[2], plan=_json.dumps([['ro', True, '09:00', '12:00']]))
 check('有 1 人未修改' in _h and not _live('ro', _ds[2]).get('temp'), '工作人員不能修改尚未公布的月份')
 _h = _ros(amy, action='close', day=_ds[2])

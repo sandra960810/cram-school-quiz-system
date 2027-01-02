@@ -21,6 +21,12 @@
 .day .h { font-size: 17px; font-weight: 800; color: var(--ok-ink); }
 .day .p { color: var(--muted); font-size: 11px; line-height: 1.3; }
 .day .p.temp { color: var(--warn-ink); }
+.day .t { display: grid; grid-template-columns: auto 1fr; gap: 1px 6px; font-size: 12px; line-height: 1.4; margin-top: 2px; }
+.day .t i { font-style: normal; color: var(--muted); }
+.day .t span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.day .t span.temp { color: var(--warn-ink); }
+.day .t b { color: var(--ok-ink); font-variant-numeric: tabular-nums; }
+.day .t u { text-decoration: none; white-space: nowrap; display: inline-block; }
 .day .ctag { display: inline-block; font-size: 11px; font-weight: bold; background: var(--primary); color: #fff; border-radius: 999px; padding: 0 6px; margin-top: 2px; }
 .day .ctag.ot { background: var(--accent); }
 .net-flag { font-size: 12px; background: var(--warn-50); color: var(--warn-ink); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
@@ -35,9 +41,11 @@
 .shift .edit input, .addform input { padding: 7px 8px; font-size: 14px; }
 @media (max-width: 640px) {
   .cal { gap: 3px; } .day { min-height: 62px; padding: 4px; } .day .h { font-size: 14px; } .day .p { display: none; }
+  .day .t { grid-template-columns: 1fr; gap: 0; font-size: 10px; line-height: 1.25; } .day .t i { margin-top: 3px; } .day .t u { display: block; white-space: normal; } .day .t .dash, .day .t br { display: none; }
   .shift .edit, .addform form { grid-template-columns: 1fr; }
 }
 </style>{% endblock %}
+{% macro span(a, b) %}<u>{{ a }}<span class="dash">–</span></u><u>{{ b }}</u><br>{% endmacro %}
 {% block hrbody %}
 <div class="panel">
   <div class="cal-head">
@@ -60,17 +68,23 @@
         {% if info %}<span class="h">{{ hours(info.work) }}h</span>{% if info.shifts|selectattr('end_at', 'none')|list %}<span class="open">上班中</span>{% endif %}{% endif %}
         {% if pl and pl.leave_type and d.month == month %}<span class="ctag">{{ pl.leave_type }}</span>{% endif %}
         {% if pl and pl.overtime and d.month == month %}<span class="ctag ot">加班<span class="h-ot"> {{ '%g'|format(pl.ot_hours) }}h</span></span>{% endif %}
-        {% if pl and d.month == month %}<span class="p {{ 'temp' if pl.temp }}">{% for x in pl['items'] %}{{ x.start }}–{{ x.end }}<br>{% else %}排休{% endfor %}</span>{% endif %}
+        {% set done = info.shifts|rejectattr('end_at', 'none')|list if info else [] %}
+        {% if done %}<div class="t">
+          {% if not unpublished %}<i>排班</i><span{% if pl and pl.temp %} class="temp"{% endif %}>{% for x in (pl['items'] if pl else []) %}{{ span(x.start, x.end) }}{% else %}{{ '排休' if pl else '未排班' }}{% endfor %}</span>{% endif %}
+          <i>打卡</i><b>{% for s in done %}{{ span(hr_fmt(s.start_at, '%H:%M'), ('次日 ' if hr_fmt(s.end_at, '%Y%m%d') != hr_fmt(s.start_at, '%Y%m%d') else '') ~ hr_fmt(s.end_at, '%H:%M')) }}{% endfor %}</b>
+        </div>
+        {% elif pl and d.month == month %}<span class="p {{ 'temp' if pl.temp }}">{% for x in pl['items'] %}{{ x.start }}–{{ x.end }}<br>{% else %}排休{% endfor %}</span>{% endif %}
       </div>
     {% endfor %}{% endfor %}
   </div>
-  <p class="muted" style="margin:10px 0 0">綠色＝實際工時、灰色＝排班</p>
+  <p class="muted" style="margin:10px 0 0">綠色＝實際工時；排班＝原排班時間、打卡＝實際上下班時間</p>
 </div>
 <div class="panel detail" id="detail" hidden></div>
 <template id="tpl">
 {% for week in weeks %}{% for d in week if d.month == month and (days.get(d) or hr_is_admin()) %}{% set info = days.get(d) or {'work': 0, 'shifts': []} %}
 <section data-for="{{ d.isoformat() }}">
   <h2>{{ d.month }}/{{ d.day }}（{{ hr_weekdays[d.weekday()] }}）工作 {{ hr_hm(info.work) }}</h2>
+  {% if not unpublished %}{% set pl = plan.get(d) %}<p class="muted" style="margin:0 0 6px">原排班：{% for x in (pl['items'] if pl else []) %}{{ x.start }}–{{ x.end }}{{ '、' if not loop.last }}{% else %}{{ '排休' if pl else '未排班' }}{% endfor %}</p>{% endif %}
   {% if not info.shifts %}<p class="muted">當日無打卡紀錄。</p>{% endif %}
   {% set pts = shift_points(info.shifts) %}{% set cp = camp_map.get(info.shifts[0].campus) if info.shifts else None %}
   {% if pts and cp %}<div class="hrmap" data-campus='{{ cp|tojson }}' data-points='{{ pts|tojson }}'></div>
