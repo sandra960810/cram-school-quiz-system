@@ -65,17 +65,17 @@ ok('<summary>韓語 ' not in get(f'/vocab-quiz/{full_id}'), '未公開時背單�
 ok(not c.get(f'/learn/{full_id}/search?q=무뚝뚝하다').get_json()['results'], '未公開時搜尋不到課本多出來的字')
 
 # 二、公開第 3 冊
-textbook.PUBLISHED[3] = True
+textbook.PUBLISHED['Y3'] = True
 home = get(f'/learn/{full_id}')
-ok(f'/learn/{full_id}/book/3"' in home and '/book/1"' not in home, '首頁只出現已公開的第 3 冊')
+ok(f'/learn/{full_id}/book/Y3"' in home and '/book/Y1"' not in home, '首頁只出現已公開的第 3 冊')
 ok(re.findall(r'K\d \d級', home) == re.findall(r'K\d \d級', home0), 'K1～K6 不變')
 book = get(f'/learn/{full_id}/book/3')
 ok(all(f'/theme/Y3-{n}"' in book for n in range(1, 11)), '第 3 冊有 10 課')
 for n in range(1, 11):
     html = get(f'/learn/{full_id}/theme/Y3-{n}')
     words = re.findall(r'<div class="word" lang="ko">(.*?)</div>', html)
-    if words != textbook.LESSONS[(3, n)]:
-        ok(False, f'第 {n} 課的字和課本順序不一樣：{set(textbook.LESSONS[(3, n)]) ^ set(words)}')
+    if words != textbook.LESSONS[('Y3', n)]:
+        ok(False, f'第 {n} 課的字和課本順序不一樣：{set(textbook.LESSONS[('Y3', n)]) ^ set(words)}')
 ok(True, '每一課的字數、順序都和課次表比過')
 ok('回所有課次' in html, '課次頁可以回到選課')
 ok('시간을 내다' in get(f'/learn/{full_id}/study/Y3-1'), '滑卡從第一個字開始')
@@ -105,10 +105,10 @@ with app.test_request_context('/?exam=topik'):
     import vocab_quiz
     s = db.session.get(site.Student, full_id)
     words, label = vocab_quiz.quiz_words(s, 'all', ['Y3-5'])
-    ok({w.word for w in words} == set(textbook.LESSONS[(3, 5)]) and '第 5 課' in label, '選一課只考那一課的字')
+    ok({w.word for w in words} == set(textbook.LESSONS[('Y3', 5)]) and '第 5 課' in label, '選一課只考那一課的字')
     words, _l = vocab_quiz.quiz_words(s, 'all', [])
-    ok(not any(w.theme == textbook.THEME for w in words), '沒選課本時，不會考課本多出來的字')
-    for w in V.query.filter_by(theme=textbook.THEME):
+    ok(not any(w.theme in textbook.THEMES for w in words), '沒選課本時，不會考課本多出來的字')
+    for w in V.query.filter_by(theme='延世韓語課本'):
         cut = vocab_quiz.find_cloze_ko(w.word, w.sentence)
         if not cut or not all(c.strip() for c in cut[1:2]):
             ok(False, f'{w.word} 的例句不能出填空題')
@@ -116,7 +116,7 @@ page = get(f'/vocab-quiz/{full_id}/start?t=Y3-5&type=cloze&type=spell&n=20')
 ok('id="empty"' not in page and '"vocab_id"' in page, '背單字神器出得了題')
 
 # 五、開通權限：只開 1 級的學生，第 3 冊鎖著、字也搜尋不到
-ok('尚未開通' in get(f'/learn/{one_id}') and f'/learn/{one_id}/book/3"' not in get(f'/learn/{one_id}'), '第 3 冊顯示尚未開通')
+ok('尚未開通' in get(f'/learn/{one_id}') and f'/learn/{one_id}/book/Y3"' not in get(f'/learn/{one_id}'), '第 3 冊顯示尚未開通')
 get(f'/learn/{one_id}/book/3', 403)
 get(f'/learn/{one_id}/theme/Y3-1', 403)
 ok(not c.get(f'/learn/{one_id}/search?q=무뚝뚝하다').get_json()['results'], '沒開通的課本字搜尋不到')
@@ -124,7 +124,7 @@ with app.test_request_context('/?exam=topik'):
     ok(vocab_quiz.parse_range(db.session.get(site.Student, one_id), site.request.args.__class__([('t', 'Y3-1')]))[1] == [],
        '沒開通的課次不能拿來考')
 # 第 1 冊開著、但字本身在更高級數：在課本裡照樣看得到
-textbook.PUBLISHED[1] = True
+textbook.PUBLISHED['Y1'] = True
 with app.test_request_context('/?exam=topik'):
     s = db.session.get(site.Student, one_id)
     locked = site.locked_theme_ids(s)
@@ -153,8 +153,8 @@ ok(tb.of_entry('topik', E(levels=[1, 2])) == ['Y1', 'Y2'] and tb.of_entry('topik
    '沒勾選過冊數的跟著級數；勾選過的照勾的，全部不勾＝一冊都看不到')
 with app.test_request_context('/?exam=topik'):
     p, o = (db.session.get(site.Student, i) for i in (picked_id, old_id))
-    ok(textbook.books(p) == [(2, False)] and {k.split('-')[0] for k in textbook.open_keys(p)} == {'Y2'}, '只開 1 級、勾第 2 冊：只有第 2 冊，其他冊不顯示')
-    ok(textbook.books(o) == [(1, False), (2, True), (3, True), (4, True)], '原本就開通的學生照舊：第 1 冊可用，其他顯示尚未開通')
+    ok(textbook.books(p) == [('Y2', False)] and {k.split('-')[0] for k in textbook.open_keys(p)} == {'Y2'}, '只開 1 級、勾第 2 冊：只有第 2 冊，其他冊不顯示')
+    ok(textbook.books(o) == [('Y1', False), ('Y2', True), ('Y3', True), ('Y4', True)], '原本就開通的學生照舊：第 1 冊可用，其他顯示尚未開通')
     ok(vocab_quiz.parse_range(p, site.request.args.__class__([('t', 'Y1-1'), ('t', 'Y2-1')]))[1] == ['Y2-1'], '背單字神器也只認有勾的冊數')
     base = {'topik__on': '1', 'topik__opt__learn': '1', 'topik__lv__1': '1'}
     f = lambda **k: accounts._access_from_form({**base, **k})[0]['topik']
@@ -168,11 +168,12 @@ with app.test_request_context('/?exam=topik'):
 
 # 每一冊每一課：字數、順序都和課次表一樣（全部都有單字卡）
 textbook.PUBLISHED.update({b: True for b in textbook.PUBLISHED})
-for (b, n), want in sorted(textbook.LESSONS.items()):
-    got = re.findall(r'<div class="word" lang="ko">(.*?)</div>', get(f'/learn/{full_id}/theme/Y{b}-{n}'))
+korean = {k: v for k, v in textbook.LESSONS.items() if k[0].startswith('Y')}
+for (b, n), want in sorted(korean.items()):
+    got = re.findall(r'<div class="word" lang="ko">(.*?)</div>', get(f'/learn/{full_id}/theme/{b}-{n}'))
     if got != want:
-        ok(False, f'第 {b} 冊第 {n} 課和課次表不一樣：{set(want) ^ set(got)}')
-ok(len(textbook.LESSONS) == 40, '四冊各 10 課都比對過')
+        ok(False, f'{b} 第 {n} 課和課次表不一樣：{set(want) ^ set(got)}')
+ok(len(korean) == 40, '四冊各 10 課都比對過')
 
 # 畫面上不寫「延世」、課本放在級數上面（2027-01-02 使用者要求）
 for u in (f'/learn/{full_id}', f'/learn/{full_id}/book/3', f'/learn/{full_id}/theme/Y3-5', f'/learn/{full_id}/study/Y3-5', url,
@@ -181,7 +182,7 @@ for u in (f'/learn/{full_id}', f'/learn/{full_id}/book/3', f'/learn/{full_id}/th
         ok(False, f'{u} 還有「延世」')
 ok('延世' not in str(c.get(f'/learn/{full_id}/search?q=무뚝뚝하다').get_json()['results']), '學生看得到的地方都沒有「延世」')
 home = get(f'/learn/{full_id}')
-ok(-1 < home.find('/book/1"') < home.find('/book/4"') < home.find('/theme/K1"'), '韓語課本在 K1～K6 上面')
+ok(-1 < home.find('/book/Y1"') < home.find('/book/Y4"') < home.find('/theme/K1"'), '韓語課本在 K1～K6 上面')
 
 # 六、其他考試不受影響
 c.set_cookie('exam', 'jlpt')

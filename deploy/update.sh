@@ -30,7 +30,7 @@ export PYTHONUTF8=1
 venv/bin/python tools/vocab_renames.py
 venv/bin/python import_sheet.py
 venv/bin/python tools/dedupe_vocab.py
-for f in toeic/toeic_vocab.csv toefl/toefl_vocab.csv basic/basic_vocab.csv general/general_vocab.csv topik/topik_vocab.csv topik/yonsei/extra_vocab.csv jlpt/jlpt_vocab.csv; do
+for f in toeic/toeic_vocab.csv toefl/toefl_vocab.csv basic/basic_vocab.csv general/general_vocab.csv topik/topik_vocab.csv topik/yonsei/extra_vocab.csv jlpt/jlpt_vocab.csv jlpt/textbook/extra_vocab.csv; do
   venv/bin/python import_sheet.py "$f"
 done
 trap - EXIT

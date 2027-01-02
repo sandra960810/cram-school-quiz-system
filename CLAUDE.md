@@ -169,6 +169,9 @@ static/kana_keyboard.js    日文輸入：羅馬拼音自動轉假名＋五十�
     比對用 `normalize_ja`（片假名＝平假名、全半形統一；不能用 `normalize`，它會把濁音點去掉）；
     前端 `normJa()` 要一致。打字題有 `kana_keyboard.js`：鍵盤打羅馬拼音自動變假名、五十音鍵盤可以點，
     鍵盤上方可切換「ひらがな／カタカナ」（片假名模式下點的、羅馬拼音轉的都是片假名，選擇記在 localStorage）
+  - **日文課本單字**（2027-01-02 使用者要求「日文同理 N4-N5是用大家的日本語 初階I 到進階II 剩下用TRY」，說明與來源見 `jlpt/textbook/README.md`）：和韓語課本同一套程式（`textbook.py` 的 `SERIES`），放在 N5～N1 **上面**，
+    畫面只寫「日文課本」「日文 初階I」，**不寫教材書名**。代號 J1～J4＝初階I～進階II（第 1～50 課，接續編號）、J5～J7＝N3～N1，課次 `J1-3`。課次裡的字照課本順序、不排五十音。
+    字庫沒有的字在 `jlpt/textbook/extra_vocab.csv`；兩份來源沒有都出現的字在 `pending.csv`，**沒核對過課本不要公開**。改完跑 `python tools/make_textbook_ja.py` 和 `python tools/check_textbook_ja.py`
 - 學發音（`phonics.py`）：**2026-11 使用者要求「不要這麼複雜」，只留 KK 音標和單字怎麼唸**。選零基礎／一般英文主題，
   上方大卡片顯示單字、KK 音標（`pronunciation/kk.json`，含重音符號 ˈ）、中文，按「聽」（正常速度）或「慢慢聽」（rate 0.55）；
   下方列出整個主題的字（單字＋KK＋中文），點一下就唸。上次練到的主題和位置記在 localStorage。
@@ -1519,6 +1522,8 @@ python tools/make_jlpt_audio.py          # 產生日檢模擬考聽解音檔
 python tools/check_topik_mock.py         # 檢查韓檢模擬考題庫（改完題目必跑）
 python tools/make_yonsei.py              # 檢查延世韓語課次表與單字卡（改完 topik/yonsei 必跑）
 python tools/check_textbook.py           # 檢查延世韓語選冊、選課、滑卡、測驗與開通權限
+python tools/make_textbook_ja.py         # 檢查日文課本課次表與單字卡（改完 jlpt/textbook 必跑）
+python tools/check_textbook_ja.py        # 檢查日文課本選冊、選課、順序、測驗與開通權限
 python tools/check_word_roots.py         # 檢查字根字首資料（改完 morphology/roots.txt 必跑）
 python tools/make_topik_audio.py         # 產生韓檢模擬考聽力音檔
 python tools/check_toeic_mock.py         # 檢查多益模擬考題庫（改完題目必跑）

@@ -422,7 +422,7 @@ def parse_range(student, args):
     if src not in SOURCE_KEYS:
         src = 'all'
     valid = [t["key"] for t in open_themes(student)]
-    lessons = textbook.open_keys(student)      # 延世韓語的課次（只有韓檢有）
+    lessons = textbook.open_keys(student)      # 課本的課次（韓檢、日檢有）
     keys = [k for k in dict.fromkeys(keys) if k in valid or k in lessons]
     if set(valid) <= set(keys):
         return src, []     # 每一級都選了＝不限範圍
@@ -465,7 +465,7 @@ def quiz_words(student, src, keys):
         # 沒開通的等級不出題；但選的是課本的某一課時，課本裡的字都出。課本多出來的字不混進「全部的字」
         in_book = {w for k in keys for w in textbook.words_of(k)}
         words = [v for v in q.all() if v.word in in_book
-                 or ((v.theme != textbook.THEME or src != 'all') and not (locked and _['official_id_of'](v.theme) in locked))]
+                 or ((v.theme not in textbook.THEMES or src != 'all') and not (locked and _['official_id_of'](v.theme) in locked))]
         if src == 'learned':
             words = [v for v in words if v.id in status]
         elif src == 'weak':
@@ -512,7 +512,7 @@ def range_options(student):
 
 
 def book_options(student):
-    """範圍選單裡的延世韓語：[{book, lessons: [{key, label, n}]}]，和 range_options 一樣附各來源的字數。"""
+    """範圍選單裡的課本：[{book, lessons: [{key, label, n}]}]，和 range_options 一樣附各來源的字數。"""
     keys = textbook.open_keys(student)
     if not keys:
         return []
@@ -520,16 +520,16 @@ def book_options(student):
     status = _['status_of'](student.id)
     fav = {v.word for v in _['favorite_rows'](student)}
     marks = {w: status.get(i) for i, w in Vocabulary.query.with_entities(Vocabulary.id, Vocabulary.word)
-             .filter(Vocabulary.category == textbook.COURSE)}
+             .filter(Vocabulary.category == _['course_of'](student))}
     books = {}
     for k in keys:
         book, lesson = textbook.parse_key(k)
         words = [w for w in textbook.words_of(k) if w in marks]
         books.setdefault(book, []).append({
-            "key": k, "label": f'第 {lesson} 課', "full": textbook.label_of(k),
+            "key": k, "label": f'第 {lesson} {textbook.unit_of(book)}', "full": textbook.label_of(k),
             "n": {"all": len(words), "learned": sum(bool(marks[w]) for w in words),
                   "weak": sum(marks[w] == 'unfamiliar' for w in words), "fav": sum(w in fav for w in words)}})
-    return [{"book": b, "lessons": rows} for b, rows in books.items()]
+    return [{"book": b, "label": textbook.book_label(b), "lessons": rows} for b, rows in books.items()]
 
 
 def student_or_404(student_id):

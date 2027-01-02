@@ -20,8 +20,7 @@ BOOKS = {
 def published(exam_key):
     """已經給學生看的冊數代號，照順序。"""
     import textbook
-    on = {f'Y{b}' for b, ok in textbook.PUBLISHED.items() if ok} if exam_key == 'topik' else set()      # 日檢：課本資料做好後接上 J1～J7
-    return [i for i, _n, _lv in BOOKS.get(exam_key, ()) if i in on]
+    return [i for i, _n, _lv in BOOKS.get(exam_key, ()) if textbook.PUBLISHED.get(i)]
 
 
 def names(exam_key, ids):
