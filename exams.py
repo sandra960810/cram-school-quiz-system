@@ -62,6 +62,7 @@ PATH_EXAM = [("/exam/", "ielts"), ("/phonics/", "basic"), ("/jlpt-mock/", "jlpt"
 # - features：開了哪些功能（learn、vocab_quiz、exam、phonics；mock 是日檢模擬考，見 jlpt_mock.py；
 #             mock1、mock2 是韓檢 TOPIK I、TOPIK II 模擬考，見 topik_mock.py）
 # - levels：分級考試（韓檢、日檢）開了哪幾級
+# - books：課本單字開了哪幾冊（例如 ["Y1", "Y2"]），見 textbook_books.py；沒有這個欄位＝跟著 levels
 # - mock_open：模擬考開了哪幾回（日檢例如 ["N5", "N5-2", "N4"]；韓檢例如 ["TOPIK1", "TOPIK1-2", "TOPIK2"]），見 open_mock_tests()；
 #             沒有這個欄位＝日檢照 levels、韓檢照 mock1／mock2，該級全部回數
 # - open_from：開通日期，這天以前還不能用；course_end：課程結束日，過了就不能用（空的＝不限）

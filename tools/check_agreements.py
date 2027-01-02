@@ -1073,7 +1073,7 @@ OLD_COLS = ('<table class="st"><tbody><tr><th class="n">AI學習系統<br>開通
             + '</tbody></table>')
 kc = make('換格子', '0933000011', 'ai11@example.com')
 act(kc, action='plan', plan_id=P2['id'], start='2027-02-01')
-before = labels(kc)
+before = {l: x for l, x in labels(kc).items() if '｜課本' not in l}      # 舊排法還沒有課本冊數
 oc = ag.clean(ag._AI_NEW.sub(lambda m: ag._expand(OLD_COLS), row(kc)['body']))
 with ag.Tx() as c_:
     dk = ag.data_of(row(kc)); now_ids, old_ids = ids(row(kc)['body']), ids(oc)
@@ -1707,7 +1707,65 @@ check(lu(s1, 1) == {'state': 'closed'} and s1.post(su + '/seen', json={'from': 1
 act(m1, action='reopen')
 check(not ag.acks_of(row(m1)) and f'data-base="{row(m1)["rev"]}"' in s1.get(su).get_data(as_text=True), '退回重簽：從頭看新的一份，舊紀錄跟著留底')
 
-shutil.rmtree(tmp, ignore_errors=True)
 print()
+print('課本單字的冊數（2027-01-02）')
+BK = lambda x: [x.get(f'AI學習系統 韓檢｜課本第{i}冊') for i in range(1, 5)]
+no_books = lambda b: re.sub(r'<br>課本單字：.*?(?=</td>)', '', b, flags=re.S)
+with app.app_context():
+    tpl = [r['body'] for r in ag.q('SELECT body FROM agr_templates') if 'AI學習系統 韓檢｜1級' in r['body']]
+check(tpl and all(b.count('課本單字：') == 1 and '韓檢｜課本第4冊' in b and '日檢｜課本' not in b for b in tpl), '範本的韓檢那一列有第 1～4 冊，日文還沒公開不列')
+b1 = make('課本甲', '0933000091', 'bk1@example.com')
+act(b1, action='plan', plan_id=P2['id'], start='2027-02-01')
+check(BK(labels(b1)) == ['1', '1', '1', ''], f'選班別：課本冊數依級數勾好 {BK(labels(b1))}')
+fb = ids(row(b1)['body'])
+save(amy, b1, rev=row(b1)['rev'], changed=1, values={fb['AI學習系統 韓檢｜課本第1冊']: '', fb['AI學習系統 韓檢｜課本第4冊']: '1'})
+check(json.loads(row(b1)['ai_opt'])['topik']['books'] == ['Y2', 'Y3', 'Y4'] and labels(b1)['AI學習系統 韓檢｜1級'] == '1', '在協議書上改勾冊數：開通內容跟著改，級數不變')
+h = amy.get(f'{P}/{b1}').get_data(as_text=True)
+check('課本單字 第2冊、第3冊、第4冊' in h and 'name="topik__book__Y4" value="1" checked' in h and 'name="topik__book__Y1" value="1" checked' not in h, '協議書頁的細項列出冊數')
+T_ = {'topik__on': '1', 'topik__opt__learn': '1', 'topik__lv__1': '1', 'topik__lv__2': '1', 'topik__books': '1', 'topik__book__Y2': '1'}
+act(b1, action='ai', **T_)
+check(BK(labels(b1)) == ['', '1', '', ''], '在細項調整冊數：協議書上的勾選跟著改')
+check(sign(b1, '課本甲', '0933000091', 'bk1@example.com'), '課本甲簽署')
+with app.app_context():
+    acc = json.loads(Student.query.filter_by(email='bk1@example.com').first().access)
+check(acc['topik']['books'] == ['Y2'] and acc['topik']['levels'] == [1, 2], f'簽署後依勾選的冊數開通 {acc}')
+# 加上冊數以前的協議書：已簽署的一個字都不動、也不重新開通；待簽署的補上格子、依級數勾好
+b2, b3 = make('課本乙', '0933000092', 'bk2@example.com'), make('課本丙', '0933000093', 'bk3@example.com')
+for b in (b2, b3):
+    act(b, action='plan', plan_id=P2['id'], start='2027-02-01')
+    with ag.Tx() as c_:
+        c_.execute("UPDATE agreements SET body=?, ai_opt='' WHERE id=?", (no_books(row(b)['body']), b))
+was3 = {l: x for l, x in labels(b3).items()}
+check('課本單字' not in row(b2)['body'] and sign(b2, '課本乙', '0933000092', 'bk2@example.com'), '舊版協議書簽署')
+with app.app_context():
+    acc = json.loads(Student.query.filter_by(email='bk2@example.com').first().access)
+check('books' not in acc['topik'] and acc['topik']['levels'] == [1, 2, 3], '舊版協議書沒有冊數：照舊跟著級數')
+old2, rec2 = dict(row(b2)), json.loads(row(b2)['ai_rec'])
+with ag.Tx() as c_:
+    c_.execute("DELETE FROM settings WHERE key='agr_ai_books'")
+ag.init_db()
+check(dict(row(b2)) == old2, '啟動時補格子：已簽署的完全不動')
+x = labels(b3)
+check(BK(x) == ['1', '1', '1', ''] and {l: y for l, y in x.items() if '｜課本' not in l} == was3, '待簽署的補上冊數並依級數勾好，其他內容不變')
+rev3 = row(b3)['rev']
+ag.init_db()
+check(row(b3)['rev'] == rev3 and row(b3)['body'].count('課本單字：') == 1, '重新啟動不會重複加')
+act(b2, action='reopen')
+check(BK(labels(b2)) == ['1', '1', '1', ''], '退回重簽：重簽的那一份補上冊數')
+check([r['body'] for r in ag.q('SELECT body FROM agreements WHERE copy_of=?', (b2,))] == [old2['body']], '留底的那一份照原樣')
+# 之後公開日文：同一套自動補上，不影響韓語已勾的
+import textbook_books as tb_
+real = tb_.published
+tb_.published = lambda k: ['J1', 'J2'] if k == 'jlpt' else real(k)
+try:
+    nb, _v = ag.with_ai_books(row(b3)['body'], {})
+    tb_.published = lambda k: ['J1', 'J2', 'J3'] if k == 'jlpt' else real(k)
+    nb2, _v = ag.with_ai_books(nb, {})
+    one = re.sub(r'<[^>]+>', '□', nb2)
+    check('課本單字：□□初階I　□□初階II　□□進階I' in one and nb2.count('課本單字：') == 2, '日文公開後自動多出那幾冊，再公開的接在後面')
+finally:
+    tb_.published = real
+
+shutil.rmtree(tmp, ignore_errors=True)
 print('全部通過' if not fails else f'{len(fails)} 項失敗：' + '；'.join(fails))
 sys.exit(1 if fails else 0)

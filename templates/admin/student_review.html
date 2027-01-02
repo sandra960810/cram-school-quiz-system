@@ -169,7 +169,7 @@
         <div>
             <h3>校區設定的開通內容</h3>
             <ul>{% for o in check.opened %}<li><b>{{ o.name }}</b>{% if o.enrolled %} <span class="ok">✓ 與報名相符</span>{% endif %}<br>
-                <span class="muted">{{ o.features | join('、') or '未勾選功能' }}{% if o.levels %}；等級 {{ o.levels | join('、') }}{% endif %}{% if o.mock is not none %}；模考 {{ o.mock }} 回{% endif %}
+                <span class="muted">{{ o.features | join('、') or '未勾選功能' }}{% if o.levels %}；等級 {{ o.levels | join('、') }}{% endif %}{% if o.books %}；課本單字 {{ o.books | join('、') }}{% endif %}{% if o.mock is not none %}；模考 {{ o.mock }} 回{% endif %}
                 ；{% if o.open_from or o.course_start or o.course_end %}{% if o.open_from %}{{ o.open_from }} 起開通，{% endif %}{% if o.course_start %}課程 {{ o.course_start }} 開始，{% endif %}使用期限至 {{ o.course_end or '不限' }}{% else %}未設定日期{% endif %}</span></li>
             {% else %}<li class="muted">尚未開通任何課程</li>{% endfor %}</ul>
         </div>
@@ -229,6 +229,11 @@
         {% if s.levels %}
         <div class="sub">單字學習區開放的等級</div>
         <div class="checks lvl">{% for lv in s.levels %}<label><input type="checkbox" name="{{ k }}__lv__{{ lv.n }}" value="1" {% if lv.checked %}checked{% endif %}> {{ lv.label }}</label>{% endfor %}</div>
+        {% endif %}
+        {% if s.books %}
+        <div class="sub">課本單字開放的冊數 <span style="font-weight:normal">（學生只看得到有勾選的冊數，與上方等級分開設定）</span></div>
+        <input type="hidden" name="{{ k }}__books" value="1">
+        <div class="checks lvl">{% for b in s.books %}<label><input type="checkbox" name="{{ k }}__book__{{ b.id }}" value="1" {% if b.checked %}checked{% endif %}> {{ b.label }}</label>{% endfor %}</div>
         {% endif %}
         {% if s.mock %}
         <div class="sub">模考開放的回數 <span style="font-weight:normal">（{{ s.mock_hint }}）</span>
