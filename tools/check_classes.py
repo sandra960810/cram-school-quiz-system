@@ -812,6 +812,9 @@ check(_h.count('<td class="nm">') == len(set(_ids) | set(_both)), '實體與線�
 check(_row('測試純線上班') not in body(_mon(way='onsite')) and body(_mon(way='onsite')).count('<td class="nm">') == len(_ids), '上課方式選實體課：和原本一樣只列校區的課')
 check(body(_mon(way='online')).count('<td class="nm">') == len(_both), '上課方式選線上課：只列線上課')
 _p = body(stu.get(f'/classes/{st_id}/month/print'))
+_tel = classes.campus_info('台北站前校')
+check(_tel['phone'] and all(_tel['phone'] not in x and _tel['address'] in x for x in (_p, body(stu.get(f'/classes/{st_id}/month')))), '學生課表底下只寫校名與地址，不放電話（含 A4 版）')
+check(_tel['phone'] in body(amy.get('/admin/classes/month', query_string={'branch': '台北站前校', 'print': 1})), '後台列印的課表照舊有電話')
 check(_p.count('<td class="nm">') == len(set(_ids) | set(_both)) and _row('測試純線上班') in _p and '線上課 ' in _p, 'A4 版內容一致')
 check(_row('測試純線上班') not in body(stu.get(f'/classes/{st_id}/month/print?way=onsite')), 'A4 版沿用上課方式')
 with classes.Tx() as c:
