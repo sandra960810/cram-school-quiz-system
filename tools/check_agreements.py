@@ -1713,7 +1713,7 @@ BK = lambda x: [x.get(f'AI學習系統 韓檢｜課本第{i}冊') for i in range
 no_books = lambda b: re.sub(r'<br>課本單字：.*?(?=</td>)', '', b, flags=re.S)
 with app.app_context():
     tpl = [r['body'] for r in ag.q('SELECT body FROM agr_templates') if 'AI學習系統 韓檢｜1級' in r['body']]
-check(tpl and all(b.count('課本單字：') == 1 and '韓檢｜課本第4冊' in b and '日檢｜課本' not in b for b in tpl), '範本的韓檢那一列有第 1～4 冊，日文還沒公開不列')
+check(tpl and all(b.count('課本單字：') == 2 and '韓檢｜課本第4冊' in b and '日檢｜課本初階I' in b and '日檢｜課本進階II' in b for b in tpl), '範本的韓檢那一列有第 1～4 冊，日檢那一列有初階I～進階II')
 b1 = make('課本甲', '0933000091', 'bk1@example.com')
 act(b1, action='plan', plan_id=P2['id'], start='2027-02-01')
 check(BK(labels(b1)) == ['1', '1', '1', ''], f'選班別：課本冊數依級數勾好 {BK(labels(b1))}')
@@ -1749,7 +1749,7 @@ x = labels(b3)
 check(BK(x) == ['1', '1', '1', ''] and {l: y for l, y in x.items() if '｜課本' not in l} == was3, '待簽署的補上冊數並依級數勾好，其他內容不變')
 rev3 = row(b3)['rev']
 ag.init_db()
-check(row(b3)['rev'] == rev3 and row(b3)['body'].count('課本單字：') == 1, '重新啟動不會重複加')
+check(row(b3)['rev'] == rev3 and row(b3)['body'].count('課本單字：') == 2, '重新啟動不會重複加')
 act(b2, action='reopen')
 check(BK(labels(b2)) == ['1', '1', '1', ''], '退回重簽：重簽的那一份補上冊數')
 check([r['body'] for r in ag.q('SELECT body FROM agreements WHERE copy_of=?', (b2,))] == [old2['body']], '留底的那一份照原樣')

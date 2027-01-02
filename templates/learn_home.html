@@ -86,8 +86,8 @@
     {% endif %}
 
 
-    {# 延世韓語（textbook.py）：首頁最上面多一區選冊數，點進去用同一份樣板選課次 #}
-    {% for title, cards in [('韓語課本', books), ('選一課' if book else '選一個主題', themes)] if cards %}
+    {# 課本（textbook.py）：首頁最上面多一區選冊數，點進去用同一份樣板選課次 #}
+    {% for title, cards in [(series.name if series else '', books), ('選一課' if book else '選一個主題', themes)] if cards %}
     <h2 class="pick"{% if not loop.first %} style="margin-top:28px"{% endif %}>{{ title }}</h2>
     <div class="theme-grid tk ui-stagger">
         {% for t in cards %}
@@ -103,7 +103,7 @@
                 <div class="theme-icon">{{ icon(t.icon) }}</div>
                 <div class="theme-content">
                     <div class="theme-title">{{ t.label }}</div>
-                    <div class="theme-desc"{% if book %} lang="ko"{% endif %}>{{ t.desc }}</div>
+                    <div class="theme-desc"{% if book %} lang="{{ series.lang }}"{% endif %}>{{ t.desc }}</div>
                     {% if t.locked %}
                         <div class="theme-progress">{{ icon('lock') }} 尚未開通</div>
                     {% elif t.total %}
