@@ -1,0 +1,12 @@
+{% extends 'site/base.html' %}
+{# IG 簡介放的連結：選語言（2027-01），各語言頁見 ig.html #}
+{% block body %}
+<section class="s-sec ig-pick"><div class="wrap">
+    <h1>你想學哪個語言？</h1>
+    <div class="ig-langs">
+        {% for key, g in igs.items() %}
+        <a href="{{ url_for('site.ig_page', via=via, key=key) }}"><b>{{ g.name }}</b><span>{{ g.h1[0] }}{{ g.h1[1] }}</span><i aria-hidden="true">→</i></a>
+        {% endfor %}
+    </div>
+</div></section>
+{% endblock %}

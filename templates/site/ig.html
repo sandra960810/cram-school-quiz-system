@@ -1,0 +1,84 @@
+{% extends 'site/base.html' %}
+{% from 'site/_m.html' import line_btn %}
+{# IG 專用頁（2027-01 使用者要求加強英文、日文招生；school_site.IG_PAGES）。
+   順序：點一下就會唸的字表（和影片同主題）→ 免費測驗與 LINE → 諮詢表單 → 真實學員心得 #}
+{% block body %}
+<section class="ig-top"><div class="wrap">
+    <h1>{{ g.h1[0] }}<br>{{ g.h1[1] }}</h1>
+    <p class="ig-lead">{{ g.lead }}</p>
+    <div class="ig-grid c{{ cols }}" id="ig-grid" data-accent="{{ g.accent }}">
+        {% for x in sounds %}{% if x %}<button type="button" data-say="{{ x[2] }}"><b lang="{{ g.lang }}">{{ x[0] }}</b><small>{{ x[1] }}</small></button>{% else %}<span></span>{% endif %}{% endfor %}
+    </div>
+    <p class="ig-msg" id="ig-msg" role="status"></p>
+    <div class="ig-go">
+        <a class="s-btn big" href="#consult">免費諮詢{{ g.name }}課程</a>
+        {{ line_btn(s, 's-btn big line') }}
+    </div>
+</div></section>
+
+<section class="s-sec"><div class="wrap">
+    <h2>已經學過？免費測程度</h2>
+    <div class="ig-langs">
+        {% for k in g.mocks %}
+        <a href="{{ url_for('site.mock_take', key=k) }}"><b>{{ dict(mocks)[k] }}迷你模考</b><span>{{ mock_blurb[k] }}</span><i aria-hidden="true">→</i></a>
+        {% endfor %}
+    </div>
+    {% if mock_variants.get(g.mocks[0]) %}<div class="mk-levels">{% for v, t in mock_variants[g.mocks[0]] %}<a href="{{ url_for('site.mock_take', key=v) }}">{{ t }}</a>{% endfor %}</div>{% endif %}
+</div></section>
+
+<section class="s-sec" id="consult"><div class="wrap ig-form">
+    <h2>免費諮詢{{ g.name }}課程</h2>
+    <form class="s-form" method="post" action="{{ url_for('site.contact') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="source" value="{{ src }}">
+        <div class="hp" aria-hidden="true"><label>網站<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+        <div class="row2">
+            <div><label class="f" for="ig-name">姓名 <span class="req">*</span></label><input id="ig-name" type="text" name="name" autocomplete="name" required></div>
+            <div><label class="f" for="ig-phone">手機／電話 <span class="req">*</span></label><input id="ig-phone" type="tel" name="phone" autocomplete="tel" placeholder="0912345678" required></div>
+        </div>
+        <label class="f" for="ig-campus">想上課的校區 <span class="req">*</span></label>
+        <select id="ig-campus" name="campus" required><option value="" disabled selected>請選擇校區</option>
+            {% for x in s.campuses %}<option>{{ x.name }}</option>{% endfor %}</select>
+        {% if picks|length > 1 %}
+        <label class="f">想了解的課程（可複選）</label>
+        <div class="checks">{% for x in picks %}<label><input type="checkbox" name="courses" value="{{ x.key }}"> {{ x.form or x.name }}</label>{% endfor %}</div>
+        {% else %}<input type="hidden" name="courses" value="{{ picks[0].key }}">{% endif %}
+        <label class="consent"><input type="checkbox" name="consent" value="yes" required>
+            <span>我同意{{ s.name }}依<a href="{{ url_for('site.privacy') }}" target="_blank">個人資料蒐集說明</a>，蒐集我的資料用於課程諮詢聯繫。<span class="req">*</span></span></label>
+        <button class="s-btn big" style="width:100%;margin-top:18px">送出，預約免費諮詢</button>
+    </form>
+</div></section>
+
+{% if reviews %}
+<section class="h-rev"><div class="wrap">
+    <h2 class="h-big">學員心得</h2>
+    <div class="h-rev-grid">
+        {% for r in reviews %}
+        <figure class="h-rev-card{% if r.photo %} has-photo{% endif %}">
+            {% if r.photo %}<div class="h-rev-photo"><img src="{{ url_for('static', filename=r.photo) }}" alt="{{ r.name }}的照片" loading="lazy"></div>{% endif %}
+            <blockquote>{{ r.text }}</blockquote>
+            <figcaption><b>{{ r.name }}</b>{% if r.result %}<em>{{ r.result }}</em>{% endif %}</figcaption>
+        </figure>
+        {% endfor %}
+    </div>
+</div></section>
+{% endif %}
+<script>
+// 點一下就唸：全程同一個播放器（iPhone 才准出聲），伺服器音檔 /tts
+(function () {
+    var grid = document.getElementById('ig-grid'), msg = document.getElementById('ig-msg'), player = new Audio(), on = null;
+    function off() { if (on) { on.classList.remove('on'); on = null; } }
+    player.onended = off;
+    grid.addEventListener('click', function (e) {
+        var b = e.target.closest('button');
+        if (!b) return;
+        off(); on = b; b.classList.add('on'); msg.textContent = '';
+        player.src = '/tts?accent=' + grid.dataset.accent + '&text=' + encodeURIComponent(b.dataset.say);
+        player.play().catch(function (err) {
+            if (on !== b || err.name === 'AbortError') return;
+            off(); msg.textContent = '聲音暫時無法播放，請再點一次';
+        });
+    });
+})();
+</script>
+{% endblock %}
