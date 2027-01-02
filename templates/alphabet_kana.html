@@ -146,7 +146,7 @@ function show(autoPlay) {
     $('next').disabled = st.idx === list.length - 1;
     document.querySelectorAll('.cell[data-i]').forEach(b => b.classList.toggle('on', +b.dataset.i === st.idx));
     save();
-    if (autoPlay && userActed) Alpha.say(c.h, $('play'));
+    if (autoPlay && userActed) Alpha.say(c.h, $('play'), null, c.a);
 }
 const current = () => cellsOf(tableOf(st.table))[st.idx];
 
@@ -159,8 +159,8 @@ $('grid').addEventListener('click', e => {
 });
 $('table').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.table = b.dataset.v; st.idx = 0; renderGrid(); show(false); });
 $('script').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.script = b.dataset.v; renderGrid(); show(false); });
-$('play').addEventListener('click', () => Alpha.say(current().h, $('play')));
-$('slow').addEventListener('click', () => Alpha.say(current().h, $('slow'), 0.6));
+$('play').addEventListener('click', () => Alpha.say(current().h, $('play'), null, current().a));
+$('slow').addEventListener('click', () => Alpha.say(current().h, $('slow'), 0.6, current().a));
 $('next').addEventListener('click', () => { st.idx++; show(true); });
 $('prev').addEventListener('click', () => { st.idx--; show(true); });
 document.addEventListener('keydown', e => {
@@ -187,7 +187,7 @@ $('q-start').addEventListener('click', () => {
     const pool = [];
     ranges.forEach(k => cellsOf(tableOf(k)).forEach(c => {
         const s = script === 'mix' ? (Math.random() < .5 ? 'h' : 'k') : script;
-        pool.push({ txt: shown(c.h, s), roma: c.r, say: c.h });
+        pool.push({ txt: shown(c.h, s), roma: c.r, say: c.h, src: c.a });
     }));
     $('quiz-set').hidden = true;
     Alpha.run($('q-box'), pool, { n: 10, types, lang: 'ja', storeKey: BEST,

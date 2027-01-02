@@ -199,7 +199,11 @@
         if (!FOREIGN && opts.accent !== 'GB' && !opts.rate && !/\s/.test(String(text).trim())) opts = Object.assign({}, opts, { rate: 0.9 });
         stopSpeaking();
         const seq = speakSeq;
-        if (useServerAudio(opts)) {
+        if (opts.src && window.Audio) {             // 事先做好的音檔（日文五十音）；載不到才照一般方式唸
+            speakServer(text, opts, seq).catch(() => {
+                if (seq === speakSeq) speak(text, Object.assign({}, opts, { src: null }));
+            });
+        } else if (useServerAudio(opts)) {
             speakServer(text, opts, seq).catch(() => {
                 if (seq !== speakSeq) return;       // 已經換下一個字了
                 serverTtsOk = false;
@@ -250,7 +254,7 @@
             getPlayer();
             player.onended = () => { if (seq === speakSeq && opts.onend) opts.onend(); };
             player.onerror = () => reject(new Error('音檔載入失敗'));
-            player.src = ttsUrl(text, opts);
+            player.src = opts.src || ttsUrl(text, opts);
             const rate = opts.rate || (voiceSettings.rate === 'slow' ? RATES.slow : 1);
             player.defaultPlaybackRate = player.playbackRate = rate;
             if ('preservesPitch' in player) player.preservesPitch = true;

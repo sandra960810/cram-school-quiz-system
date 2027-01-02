@@ -7,7 +7,7 @@
     <h1>{{ g.h1[0] }}<br>{{ g.h1[1] }}</h1>
     <p class="ig-lead">{{ g.lead }}</p>
     <div class="ig-grid c{{ cols }}" id="ig-grid" data-accent="{{ g.accent }}">
-        {% for x in sounds %}{% if x %}<button type="button" data-say="{{ x[2] }}"><b lang="{{ g.lang }}">{{ x[0] }}</b><small>{{ x[1] }}</small></button>{% else %}<span></span>{% endif %}{% endfor %}
+        {% for x in sounds %}{% if x %}<button type="button" data-say="{{ x[2] }}"{% if x[3] %} data-src="{{ url_for('static', filename=x[3]) }}"{% endif %}><b lang="{{ g.lang }}">{{ x[0] }}</b><small>{{ x[1] }}</small></button>{% else %}<span></span>{% endif %}{% endfor %}
     </div>
     <p class="ig-msg" id="ig-msg" role="status"></p>
     <div class="ig-go">
@@ -64,7 +64,7 @@
 </div></section>
 {% endif %}
 <script>
-// 點一下就唸：全程同一個播放器（iPhone 才准出聲），伺服器音檔 /tts
+// 點一下就唸：全程同一個播放器（iPhone 才准出聲），伺服器音檔 /tts；日文假名播事先做好的音檔（data-src）
 (function () {
     var grid = document.getElementById('ig-grid'), msg = document.getElementById('ig-msg'), player = new Audio(), on = null;
     function off() { if (on) { on.classList.remove('on'); on = null; } }
@@ -73,7 +73,7 @@
         var b = e.target.closest('button');
         if (!b) return;
         off(); on = b; b.classList.add('on'); msg.textContent = '';
-        player.src = '/tts?accent=' + grid.dataset.accent + '&text=' + encodeURIComponent(b.dataset.say);
+        player.src = b.dataset.src || '/tts?accent=' + grid.dataset.accent + '&text=' + encodeURIComponent(b.dataset.say);
         player.play().catch(function (err) {
             if (on !== b || err.name === 'AbortError') return;
             off(); msg.textContent = '聲音暫時無法播放，請再點一次';

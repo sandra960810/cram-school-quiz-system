@@ -24,7 +24,7 @@ def ok(cond, name):
         bad.append(name)
 
 
-with tempfile.TemporaryDirectory() as tmp:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:   # Windows 上 leads.db 可能還開著
     app = Flask(__name__, instance_path=tmp, root_path=ROOT)
     app.secret_key, app.testing = 'test', True
     app.jinja_env.globals['icon'] = icons.icon
@@ -53,6 +53,9 @@ with tempfile.TemporaryDirectory() as tmp:
     ok([sum(x is not None for x in site.ig_sounds(k)[1]) for k in ('japanese', 'english', 'korean')] == [46, 26, 40],
        '字數：五十音 46、字母 26、40 音 40')
     ok(all(len(x[0]) == 2 and x[1].startswith(x[0][1]) or x[0] == 'Xx' for x in site.ig_sounds('english')[1]), '英文例字和字母對得上')
+    r = app.test_client().get('/ig/japanese')
+    src = re.findall(r'data-src="/static/([^"]+)"', r.text)
+    ok(len(src) == 46 and all(os.path.exists(os.path.join(ROOT, 'static', x)) for x in src), '五十音 46 格都播事先做好的平穩發音')
     for key, g in site.IG_PAGES.items():
         c = app.test_client()
         r = c.get(f'/ig/{key}')
