@@ -9015,8 +9015,8 @@ def _series_page(student, l, ser, v):
         seen = None
     src = cloud_source(l['id'], v) if CLOUD_DEDUCT and not seen and not demo else None
     preview = FREE_PREVIEW_SEC if (src and src['kind'] != 'free' and FREE_PREVIEW_SEC and (yt or v['kind'] == 'file')) else 0
-    if preview and v['kind'] == 'file':
-        session['cloud_preview'] = sorted(set(session.get('cloud_preview', []) + [v['id']]))[-50:]   # 試看時才能拿影片檔
+    if preview:
+        session['cloud_preview'] = sorted(set(session.get('cloud_preview', []) + [v['id']]))[-50:]   # 試看時才能拿影片檔、YouTube 影片代碼
     start = max(0, request.args.get('t', type=int) or 0) if seen else 0
     smap = subject_map()
     seen_cloud = bool(seen) and (seen['counted'] == 2 or seen['subject_id'] in smap and smap[seen['subject_id']]['grp'] == '雲端')
@@ -9074,6 +9074,27 @@ def cloud_file(student_id, vid):
             not view_active(q1('SELECT * FROM cloud_views WHERE learner_id=? AND video_id=?', (l['id'], vid)), CLOUD_FILE_GRACE):
         abort(403)      # 還沒開始觀看（扣堂）、也沒開過試看頁的不能直接拿影片檔
     return _send_video(v)
+
+
+@bp.route('/classes/<int:student_id>/cloud/<int:vid>/play')
+def cloud_play(student_id, vid):
+    """按下播放時才給 YouTube 影片代碼（2027-01-02 使用者要求：網頁原始碼不放影片代碼）。
+    要登入、方案含這一科，而且已開始觀看或開過試看頁；要帶頁面上的代碼（X-Play），直接打開這個網址拿不到。
+    用 GET 是因為唯讀人員預覽學生畫面時不能送出 POST。"""
+    student = _student_or_404(student_id)
+    l, v = _student_video(student, vid)
+    if not secrets.compare_digest(request.headers.get('X-Play', '').encode(), student_csrf().encode()):
+        abort(403)
+    if student.status != 'demo' and vid not in session.get('cloud_preview', []) and \
+            cloud_source(l['id'], v)['kind'] != 'free' and \
+            not view_active(q1('SELECT * FROM cloud_views WHERE learner_id=? AND video_id=?', (l['id'], vid))):
+        abort(403)
+    yt = yt_of(v)
+    if not yt:
+        abort(404)
+    r = jsonify(yt)
+    r.headers['Cache-Control'] = 'no-store'
+    return r
 
 
 @bp.route('/classes/<int:student_id>/cloud/<int:vid>/handout')

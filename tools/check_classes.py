@@ -1636,9 +1636,21 @@ check(_ser is not None and _ser['subject_id'] == sid['Conversation'] and q1('SEL
 r = stu.get(f"/classes/{st_id}/cloud/c/{_ser['id']}")
 check(r.status_code == 200 and '課程內容' in body(r) and '開場白' in body(r) and '第 1 單元' in body(r), '課程頁：右邊列出各單元')
 r = stu.get(f"/classes/{st_id}/cloud/{v1['id']}")
-check(r.status_code == 200 and 'data-preview="240"' in body(r) and 'data-yt="abcdefghijk"' in body(r) and 'cp-gate' in body(r)
+check(r.status_code == 200 and 'data-preview="240"' in body(r) and 'data-play=' in body(r) and 'abcdefghijk' not in body(r) and 'cp-gate' in body(r)
       and '免費試看' in body(r) and 'cp-charge' in body(r) and not q1('SELECT 1 FROM cloud_views WHERE video_id=?', (v1['id'],)),
       '還沒看過的 YouTube 單元：前 4 分鐘免費試看（不扣堂），超過時詢問再扣')
+with stu.session_transaction() as s:
+    _key = s.get('cls_csrf')
+_play = f"/classes/{st_id}/cloud/{v1['id']}/play"
+r = stu.get(_play, headers={'X-Play': _key})
+check(r.status_code == 200 and r.get_json() == dict(video='abcdefghijk', list='') and 'no-store' in r.headers.get('Cache-Control', ''), '按下播放才拿得到 YouTube 影片代碼，不留快取')
+check(stu.get(_play).status_code == 403 and stu.get(_play, headers={'X-Play': 'x'}).status_code == 403, '直接打開索取影片代碼的網址：拿不到')
+with stu.session_transaction() as s:
+    _pv_keep = s.pop('cloud_preview')
+check(stu.get(_play, headers={'X-Play': _key}).status_code == 403, '沒開過試看頁、也還沒扣堂：拿不到影片代碼')
+with stu.session_transaction() as s:
+    s['cloud_preview'] = _pv_keep
+check('abcdefghijk' not in app.test_client().get(_play, headers={'X-Play': _key}).get_data(as_text=True), '沒有登入：拿不到影片代碼')
 check(stu.get(f"/classes/{st_id}/cloud/{v2['id']}/file").status_code == 403, '沒開過試看頁、也還沒扣堂：不能直接拿影片檔')
 check(hnames(v2['id']) == ['第2回講義.pdf'] and stu.get(f"/classes/{st_id}/cloud/{v2['id']}/handout").status_code == 403, '雲端課程講義：還沒開始觀看不能下載')
 r = stu.get(f"/classes/{st_id}/cloud/{v2['id']}")
@@ -1658,7 +1670,7 @@ check('的方案堂數（方案剩餘' in body(stu.get(f"/classes/{st_id}/cloud/
 r = stu.post(f"/classes/{st_id}/cloud/{v1['id']}", data=dict(csrf=tok, t='240'))
 check(r.status_code == 302 and 't=240' in r.headers.get('Location', ''), '試看後確定扣堂：回到同一頁從 4 分鐘接著播')
 r = stu.get(r.headers['Location'])
-check(left('Conversation') == 1 and 'data-yt="abcdefghijk"' in body(r) and 'data-start="240"' in body(r) and 'data-preview="0"' in body(r),
+check(left('Conversation') == 1 and 'data-play=' in body(r) and 'abcdefghijk' not in body(r) and 'data-start="240"' in body(r) and 'data-preview="0"' in body(r),
       '確定後扣 1 堂並從試看停下處接著播，不再限制')
 _b = body(r)
 check('cp-shield' in _b and 'cp-wm' in _b and 'cloud_player.js' in _b and 'youtube.com/watch' not in _b and '<iframe' not in _b,
@@ -1819,7 +1831,7 @@ check(not hnames(v2['id']), '移除雲端課程講義')
 r = anon.get('/classes/1/cloud')
 check(r.status_code == 200 and '開場白' in body(r), '示範帳號看得到雲端課程')
 r = anon.get(f"/classes/1/cloud/{v1['id']}")
-check(r.status_code == 200 and 'data-yt=' in body(r) and '測試帳號' in body(r), '示範帳號不用扣堂就能播放（浮水印顯示測試帳號）')
+check(r.status_code == 200 and 'data-play=' in body(r) and '測試帳號' in body(r), '示範帳號不用扣堂就能播放（浮水印顯示測試帳號）')
 
 # 扣堂後只能看 48 小時（2026-12-23 使用者要求）
 _vw = lambda: q1('SELECT * FROM cloud_views WHERE video_id=? AND learner_id=(SELECT id FROM learners WHERE student_id=?)', (v2['id'], st_id))

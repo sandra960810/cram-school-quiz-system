@@ -2,10 +2,10 @@
  * YouTube 影片：用 IFrame API 播放、不顯示 YouTube 自己的控制列（controls=0），整個畫面蓋一層透明遮罩，
  * 學生點不到 YouTube 標誌、標題、「在 YouTube 上觀看」與片尾推薦，右鍵也關掉；播放、進度、速度、音量、全螢幕改用系統自己的按鈕。
  * 影片上飄著學生姓名與學號的浮水印，每隔一段時間換位置，轉傳或錄影查得到是誰。
- * 懂電腦的人仍可從網頁原始碼找到影片代碼，這只擋一般學生。
+ * 網頁原始碼不放影片代碼，按下播放才向系統索取（2027-01-02 使用者要求）；懂電腦的人播放時仍查得到，這只擋一般學生。
  * 裁切（2026-12-23）：data-t0／data-t1 是只播的那一段（秒，0＝不限）；YouTube 的時間、進度、試看都從 t0 當 0:00 算，播到 t1 就結束。
  * 剪掉的中間段落：data-cuts（[[起, 訖], …] 影片秒數），播到就跳過，時間與長度都不算進去。
- * 頁面元素：.cp（data-yt 影片代碼、data-list 整個清單時的清單代碼），裡面 .cp-yt、.cp-shield、.cp-wm、.cp-bar。 */
+ * 頁面元素：.cp（data-play 索取影片代碼的網址、data-key 頁面代碼），裡面 .cp-yt、.cp-shield、.cp-wm、.cp-bar。 */
 (function () {
     var box = document.querySelector('.cp');
     if (!box) return;
@@ -99,13 +99,13 @@
         });
     }
 
-    var vid = box.dataset.yt, list = box.dataset.list;
-    if (!vid && !list) return;
+    if (!box.dataset.play) return;
 
     var shield = box.querySelector('.cp-shield'), bar = box.querySelector('.cp-bar');
     var btn = bar.querySelector('.cp-play'), seek = bar.querySelector('.cp-seek'), tm = bar.querySelector('.cp-time'),
         spd = bar.querySelector('.cp-speed'), mute = bar.querySelector('.cp-mute'), full = bar.querySelector('.cp-full'),
         prev = bar.querySelector('.cp-prev'), next = bar.querySelector('.cp-next'), cover = box.querySelector('.cp-cover');
+    var msg = box.querySelector('.cp-msg'), asking = false;
     var player = null, ready = false, dragging = false, started = false;
 
     function fmt(s) {
@@ -120,7 +120,7 @@
     function atEnd() { return T1 && total() && now() >= total() - 0.05; }
     function playing() { return ready && [1, 3].indexOf(player.getPlayerState()) >= 0; }
     function toggle() {
-        if (!ready) return;
+        if (!ready) { ask(); return; }
         if (playing()) { player.pauseVideo(); return; }
         if (over(now())) { showGate(); return; }
         if (atEnd() || ((T0 || CUTS.length) && player.getPlayerState() === 0)) go(0);
@@ -156,7 +156,31 @@
         sync();
     }
 
-    window.onYouTubeIframeAPIReady = function () {
+    // 按下播放才載入 YouTube 程式、索取影片代碼；失敗時寫明原因，再按一次會重試
+    function api() {
+        if (window.YT && window.YT.Player) return Promise.resolve();
+        return new Promise(function (ok, no) {
+            window.onYouTubeIframeAPIReady = ok;
+            var s = document.createElement('script');
+            s.src = 'https://www.youtube.com/iframe_api';
+            s.onerror = function () { s.remove(); no(new Error('無法連上 YouTube，請檢查網路後再按一次播放')); };
+            document.head.appendChild(s);
+        });
+    }
+    var loading = api();
+    loading.catch(function () {});
+    function ask() {
+        if (asking) return;
+        asking = true;
+        msg.textContent = '載入中…';
+        var code = fetch(box.dataset.play, {headers: {'X-Play': box.dataset.key}, credentials: 'same-origin', cache: 'no-store'}).then(function (r) {
+            if (!r.ok || r.redirected) throw new Error('無法播放，請重新整理此頁後再試');
+            return r.json();
+        }, function () { throw new Error('網路連線中斷，請再按一次播放'); });
+        Promise.all([code, loading.catch(function () { return (loading = api()); })]).then(function (a) { build(a[0].video, a[0].list); })
+            .catch(function (e) { asking = false; msg.textContent = e.message; });
+    }
+    function build(vid, list) {
         var pv = {controls: 0, disablekb: 1, fs: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1,
                   cc_load_policy: 0, enablejsapi: 1, origin: location.origin};
         if (list) { pv.listType = 'playlist'; pv.list = list; }
@@ -165,17 +189,16 @@
             host: 'https://www.youtube-nocookie.com', videoId: vid || undefined, playerVars: pv, width: '100%', height: '100%',
             events: {
                 onReady: function () {
-                    ready = true;
+                    ready = true; msg.textContent = '';
+                    player.setPlaybackRate(parseFloat(spd.value));
                     var f = player.getIframe(); f.setAttribute('tabindex', '-1'); f.setAttribute('title', box.dataset.title || '影片');
                     sync(); setInterval(sync, CUTS.length ? 100 : T1 ? 200 : 500);
+                    toggle();
                 },
                 onStateChange: onState
             }
         });
-    };
-    var s = document.createElement('script');
-    s.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(s);
+    }
 
     shield.addEventListener('click', toggle);
     if (cover) cover.addEventListener('click', toggle);
