@@ -31,6 +31,11 @@
             sent = now;
             return {rev: rev, values: v, changed: 1};
         }
+        doc.querySelectorAll('table').forEach(function (tb) {      // 內容刪光的整欄：儲存時一起拿掉（伺服器也會）
+            var by = {};
+            cols(tb).forEach(function (q) { var full = q.el.colSpan > 1 || q.el.rowSpan > 1 || q.el.textContent.replace(/\u200b/g, '').trim() || q.el.querySelector('span.f'); for (var i = 0; i < q.el.colSpan; i++) { var b = by[q.x + i] = by[q.x + i] || {els: []}; b.els.push(q.el); if (full) b.full = true; } });
+            Object.keys(by).forEach(function (k) { if (!by[k].full) by[k].els.forEach(function (el) { el.remove(); }); });
+        });
         var c = doc.cloneNode(true);
         c.querySelectorAll('span.f').forEach(function (f) { f.textContent = ''; });
         var nm = document.getElementById('agr-name'), p = {rev: rev, body: c.innerHTML};
@@ -234,13 +239,41 @@
             pick(f); touch(); say('已插入，請設定名稱與由誰填寫');
         });
     });
+    var colUndo = null;      // 剛刪掉的那一欄（直接改結構，瀏覽器自己的復原救不回來）
+    doc.addEventListener('input', function () { colUndo = null; });
+    function cols(tb) {      // 每個儲存格在第幾欄（把合併儲存格算進去）
+        var busy = {}, out = [];
+        [].forEach.call(tb.rows, function (r, y) {
+            var x = 0;
+            [].forEach.call(r.cells, function (el) {
+                while (busy[y + ',' + x]) x++;
+                out.push({x: x, el: el});
+                for (var j = 0; j < el.rowSpan; j++) for (var i = 0; i < el.colSpan; i++) busy[(y + j) + ',' + (x + i)] = 1;
+                x += el.colSpan;
+            });
+        });
+        return out;
+    }
     document.querySelectorAll('[data-cmd]').forEach(function (b) {
         b.addEventListener('mousedown', function (e) { e.preventDefault(); });
         b.addEventListener('click', function () {
             var c = b.dataset.cmd, r = here(), n = r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode);
+            if (c === 'undo' && colUndo && doc.contains(colUndo[0])) { pick(null); colUndo[0].innerHTML = colUndo[1]; colUndo = null; last = null; touch(); return say('已還原刪除的欄'); }
+            colUndo = null;
             if (c === 'undo' || c === 'bold') { document.execCommand(c); return touch(); }
             var tr = n && n.closest('tr');
             if (!tr || !doc.contains(tr)) return say('請先點選表格中的某一列', true);
+            if (c === 'col-') {
+                var cell = n.closest('td,th');
+                if (!cell || !tr.contains(cell)) return say('請先點選要刪除的那一欄', true);
+                var tb = tr.closest('table'), g = cols(tb), me = g.filter(function (q) { return q.el === cell; })[0];
+                if (g.some(function (q) { return q.x <= me.x && me.x < q.x + q.el.colSpan && (q.el.colSpan > 1 || q.el.rowSpan > 1); })) return say('這一欄有合併儲存格，不能刪除', true);
+                if (g.every(function (q) { return q.x === me.x; })) return say('表格只剩這一欄，不能刪除', true);
+                colUndo = [tb, tb.innerHTML];
+                pick(null);
+                g.forEach(function (q) { if (q.x === me.x) q.el.remove(); });
+                touch(); return say('已刪除此欄，按「復原」可還原');
+            }
             if (tr.querySelector('[rowspan]')) return say('這一列有合併儲存格，不能增刪，請選下一列', true);
             var joined = tr.closest('table').querySelector('[rowspan]');
             if (c === 'row+') {
