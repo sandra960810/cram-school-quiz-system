@@ -42,7 +42,7 @@
         {% if c.leave_always and c.state == 'on' %}<p class="pt-x">{{ '本方案依期間計算，不計堂數。' if c.timed }}無法上課請<a href="{{ url_for('cls.my_info', student_id=student.id, pane='leave') }}">申請請假</a>（<b>剩餘 {{ c.leave_left }} 天</b>，一次最少 {{ c.leave_min }} 天），核准後結束日延後請假天數</p>{% endif %}
         {% if c.week_max and c.state in ('on', 'makeup') %}<p class="pt-x">每週最多上 {{ c.week_max }} 堂，本週已上 {{ c.week_used }} 堂</p>{% endif %}
         {% if c.stop_left is not none and c.state == 'on' %}<p class="pt-x">停課補課：{{ c.stop_from|replace('-', '/') }} 之後至結束日可上 {{ c.stop_n }} 堂，剩餘 {{ [c.stop_left, 0]|max }} 堂</p>{% endif %}
-        {% if c.absent %}<p class="pt-x">已使用含缺課 {{ c.absent }} 堂，其中 {{ c.can_makeup }} 堂可補看{{ '（另外扣堂）' if c.has_pool }}</p>{% endif %}
+        {% if c.absent %}<p class="pt-x">已使用含缺課 {{ c.absent }} 堂</p>{% endif %}
         {% if c.gift %}<p class="pt-x">剩餘含付費堂 {{ c.paid_left }} 堂、贈課 {{ c.gift_left }} 堂，先扣付費堂</p>{% endif %}
     </div>
     {% endfor %}</div>

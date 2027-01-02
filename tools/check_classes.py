@@ -650,7 +650,7 @@ with stu.session_transaction() as s:
     s['student_id'] = st_id
     s['student_pw'] = tag
 r = stu.get(f'/classes/{st_id}')
-check(r.status_code == 200 and 'class="wk-cal"' in body(r) and 'class="fl"' not in body(r).split('class="wk-cal"')[1].split('</ol>')[0] and 'data-pane="makeup"' in body(r) and '測試會話' in body(r), '學生「課程」頁看到週日曆（日期上沒有火焰）')
+check(r.status_code == 200 and 'class="wk-cal"' in body(r) and 'class="fl"' not in body(r).split('class="wk-cal"')[1].split('</ol>')[0] and 'data-pane="makeup"' not in body(r) and '測試會話' in body(r), '學生「課程」頁看到週日曆（日期上沒有火焰）')
 check(all('class="wv ' in x for x in body(r).split('class="wk-cal"')[1].split('</ol>')[0].split('<li ')[1:]), '週日曆只列有課的日期')
 INFO = ('plans', 'weekly', 'hist', 'leave', 'agreements', 'me')
 
@@ -940,9 +940,15 @@ before = left('Grammar')
 r = stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, course=c_kor, day=day), follow_redirects=True)
 a = q1('SELECT * FROM attendance WHERE course_id=? AND learner_id=? AND cancelled_at IS NULL', (c_kor, lid))
 check(a and a['mode'] == '雲端補課' and before == 3 and left('Grammar') == before - 2, '學生自己改雲端補課：記成上課並扣 2 堂，不用工作人員')
-check('觀看錄影' in body(r) and '取消，改回到課' not in body(r), '改完看得到錄影連結，已下課的不顯示取消')
 r = amy.get(f'/admin/classes/roll/{c_kor}?day={day}')
 check('雲端補課' in body(r), '老師的點名單顯示這位學生改雲端補課')
+# 2027-01-02 使用者要求刪掉學生主頁的「雲端補課」按鈕：沒有入口、也不提示可以補看；以前補看過的錄影改從扣課紀錄打開
+with classes.Tx() as c:
+    c.execute("UPDATE courses SET replay_url='https://example.com/replay' WHERE id=?", (c_kor,))
+_hm, _hi = body(stu.get(f'/dashboard/{st_id}')), body(stu.get(f'/classes/{st_id}/profile/hist'))
+check('sa-zone' in _hm and 'makeup' not in _hm.split('sa-zone')[1].split('</nav>')[0] and 'id="makeup"' not in _hm and '改看雲端補課' not in _hm, '學生主頁沒有「雲端補課」按鈕與小視窗')
+check('#makeup' not in body(stu.get(f'/classes/{st_id}/course/{c_kor}?day={day}')) and '可雲端補課' not in _hi, '課堂資訊、扣課紀錄不再提示雲端補課')
+check('https://example.com/replay' in _hi and '觀看錄影' in _hi, '以前補看過的課，扣課紀錄仍可觀看錄影')
 r = stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, action='undo', att=a['id']), follow_redirects=True)
 check(q1('SELECT cancelled_at FROM attendance WHERE id=?', (a['id'],))['cancelled_at'] is None, '課已開始，學生不能自己取消雲端補課')
 # 下週的課不能先改；以前改好的可以取消
@@ -952,7 +958,7 @@ check(not q1('SELECT 1 FROM attendance WHERE course_id=? AND day=? AND cancelled
 with classes.Tx() as c:      # 改規則以前就預先改好的紀錄
     classes.check_in(c, lid, classes.course(c_conv), nxt, classes.MAKEUP_MODE)
 b = q1('SELECT * FROM attendance WHERE course_id=? AND day=? AND cancelled_at IS NULL', (c_conv, nxt.isoformat()))
-check(b and left('Conversation') == 0 and '取消，改回到課' in body(stu.get(f'/classes/{st_id}/onsite')), '以前預先改好的照舊生效，看得到取消')
+check(b and left('Conversation') == 0 , '以前預先改好的照舊生效')
 stu.post(f'/classes/{st_id}/makeup', data=dict(csrf=tok, action='undo', att=b['id']))
 check(q1('SELECT cancelled_at FROM attendance WHERE id=?', (b['id'],))['cancelled_at'] and left('Conversation') == 1, '上課前取消雲端補課，堂數補回')
 # 停課的那天不能改
@@ -999,7 +1005,7 @@ with classes.Tx() as c:
     c.execute("INSERT INTO leaves (learner_id, start, end, reason, at) VALUES (?,'2026-01-01','2026-01-02','舊紀錄',?)", (lid, classes.now_str()))
 check([x['leave_ok'] for x in classes.cards_of(lid) if x['id'] == card['id']] == [True], '這張堂數制方案有勾可請假')
 _pg, _hm = prof(), body(stu.get(f'/classes/{st_id}'))
-check('id="leave"' not in _pg and 'profile/leave' not in _pg and '申請請假' not in _pg and 'profile/leave' not in _hm and '#makeup' in _hm, '堂數制學生：主頁、個人資料、選單都沒有請假（有舊紀錄也一樣）')
+check('id="leave"' not in _pg and 'profile/leave' not in _pg and '申請請假' not in _pg and 'profile/leave' not in _hm and '#units' in _hm, '堂數制學生：主頁、個人資料、選單都沒有請假（有舊紀錄也一樣）')
 check(stu.get(f'/classes/{st_id}/profile/leave').status_code == 302, '堂數制學生用網址也進不了請假頁')
 stu.post(f'/classes/{st_id}/leave', data=dict(csrf=tok, start=(T + timedelta(days=30)).isoformat(), end=(T + timedelta(days=36)).isoformat(), reason='堂數制'))
 check(not q1("SELECT 1 FROM leaves WHERE reason='堂數制'"), '堂數制學生直接送出請假申請被擋下')
@@ -1019,8 +1025,7 @@ with classes.Tx() as c:      # 讓前兩週的課都在方案期間內
 _pages = {u: _deducts(body(stu.get(f'/classes/{st_id}{u}'))) for u in ('/pick', '/profile/hist', '/profile/plans', f'/course/{c_conv}')}
 check(not any(_pages.values()), f'不限堂數的學生：各頁不寫「不扣堂」「扣 N 堂」 {_pages}')
 _mk = [x for x in classes.makeup_options(lid) if not x['hint'].startswith('沒有含')]      # 方案沒有的科目照舊寫原因
-_li = [x for x in body(stu.get(f'/classes/{st_id}')).split('<li class="pp-c">') if '改看雲端補課' in x and '沒有含這一科' not in x]
-check(_mk and all(x['free'] for x in _mk) and _li and not any(_deducts(x.split('</li>')[0]) or '會扣' in x.split('</li>')[0] for x in _li), '不限堂數的雲端補課不寫扣幾堂，確認視窗也一樣')
+check(_mk and all(x['free'] for x in _mk), '不限堂數的雲端補課不算扣堂')
 with classes.Tx() as c:
     c.execute('UPDATE cards SET start_date=? WHERE id=?', (_sd, card['id']))
 _rc = body(amy.get(f'/admin/classes/learner/{lid}'))

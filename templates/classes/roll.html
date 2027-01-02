@@ -101,7 +101,7 @@
         <input type="hidden" name="action" value="checkin">
         {% if can and not sus %}
         <div class="cx-sticky"><span class="info" id="cnt">尚未勾選</span><button class="cx-btn" id="go-absent" disabled formnovalidate onclick="this.form.elements['action'].value='absent'">標記缺課</button><button class="cx-btn go" id="go" disabled>{{ icon('check-circle') }} 報到並扣堂</button></div>
-        <p class="cx-muted" style="margin:6px 2px 0;font-size:12.5px">標記缺課照扣堂，學生之後看雲端補課會另外扣堂；已核准請假的日子無法標缺課。</p>
+        <p class="cx-muted" style="margin:6px 2px 0;font-size:12.5px">標記缺課照扣堂；已核准請假的日子無法標缺課。</p>
         {% endif %}
         {% else %}
         <div class="cx-empty">這門課尚無學員選課。<br><a class="cx-link" href="{{ url_for('cls.course_page', course_id=co.id) }}">加入學員</a></div>
