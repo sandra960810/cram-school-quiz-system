@@ -489,6 +489,38 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_hsinchu_3p_v1', '1')")
+    # 2027-01-02 使用者要求「把最右邊那些用不到的刪掉」：課程表的 AI學習系統模考四欄（開通科目在下面那張表）。
+    # 各校區範本與尚未簽署的一起拿掉；已簽署的不動，已經填了線上口試堂數的那一份保留
+    if not q1("SELECT 1 FROM settings WHERE key='agr_no_mock_cols_v1'"):
+        with Tx() as c:
+            for r in c.execute('SELECT id, body FROM agr_templates').fetchall():
+                body = without_mock_cols(r['body'])
+                if body != r['body']:
+                    c.execute('UPDATE agr_templates SET body=?, updated_at=? WHERE id=?', (body, now_str(), r['id']))
+            for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+                try:
+                    data = data_of(r)
+                    v = data.get('v', {})
+                    if any(f['label'] == ap.cnt(ap.SPEAK_ROW) and v.get(f['id']) for f in fields_of(r['body'])):
+                        continue
+                    body = without_mock_cols(r['body'])
+                    if body == r['body']:
+                        continue
+                    have = {f['id'] for f in fields_of(body)}
+                    data['v'] = {k: x for k, x in v.items() if k in have}
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(data), r['id']))
+                    edited(c, r['id'])
+                except Exception:
+                    log_err(r['id'])
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_no_mock_cols_v1', '1')")
+    # 同一天修改館前範本時不小心刪掉的第一列課程（使用者同意補回）
+    if not q1("SELECT 1 FROM settings WHERE key='agr_first_row_v1'"):
+        with Tx() as c:
+            for r in c.execute("SELECT id, body FROM agr_templates WHERE COALESCE(campus,'')=''").fetchall():
+                body = with_first_row(r['body'])
+                if body != r['body']:
+                    c.execute('UPDATE agr_templates SET body=?, updated_at=? WHERE id=?', (body, now_str(), r['id']))
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_first_row_v1', '1')")
     # 同一天使用者：上課證補辦費第一張 20 元、新竹那張 100 元，「以新竹為準」
     if not q1("SELECT 1 FROM settings WHERE key='agr_hsinchu_card_v1'"):
         with Tx() as c:
@@ -696,6 +728,70 @@ def clean(body):
     p = _Cleaner()
     p.feed(body or '')
     return p.result()
+
+
+_TABLE = re.compile(r'(<table[^>]*>)(.*?)(</table>)', re.S)
+_TR = re.compile(r'(<tr[^>]*>)(.*?)(</tr>)', re.S)
+_CELL = re.compile(r'<(t[hd])([^>]*)>(.*?)</\1>', re.S)
+
+
+def without_blank_cols(body):
+    """表格裡整欄都是空的（沒有文字、也沒有空格）就拿掉那一欄：在「修改內文」把一欄的內容刪光後，
+    只會剩很窄的空欄（2027-01-02 使用者要求「最右邊那些用不到的刪掉」）。有內容的欄、合併儲存格都不動。"""
+    def table(m):
+        rows, busy, grid = list(_TR.finditer(m.group(2))), {}, []
+        for y, r in enumerate(rows):
+            x, line = 0, []
+            for cell in _CELL.finditer(r.group(2)):
+                while (y, x) in busy:
+                    x += 1
+                span = {k: int(n) for k, n in re.findall(r'(colspan|rowspan)="(\d+)"', cell.group(2))}
+                w, h = max(1, span.get('colspan', 1)), max(1, span.get('rowspan', 1))
+                busy.update({(y + j, x + i): 1 for j in range(h) for i in range(w)})
+                text = htmllib.unescape(re.sub(r'<[^>]*>', '', cell.group(3))).replace('\u200b', '').strip()
+                line.append((x, w, cell, not text and 'class="f"' not in cell.group(3) and w == h == 1))
+                x += w
+            grid.append(line)
+        used = {x + i for line in grid for x, w, _, blank in line if not blank for i in range(w)}
+        drop = {x for line in grid for x, _, _, blank in line if blank} - used
+        if not drop:
+            return m.group(0)
+        it = iter(grid)
+        return m.group(1) + _TR.sub(lambda r: r.group(1) + ''.join(c.group(0) for x, _, c, _b in next(it) if x not in drop) + r.group(3), m.group(2)) + m.group(3)
+    return _TABLE.sub(table, body or '')
+
+
+MOCK_HEAD = ['有此權限打勾', 'AI學習系統模考', '次數', '期限']
+
+
+def without_mock_cols(body):
+    """課程表最右邊的「AI學習系統模考」四欄拿掉（2027-01-02 使用者要求，不要加回去）；內容已經刪光、只剩窄空欄的也拿掉。"""
+    def table(m):
+        rows = [[x.group(3) for x in _CELL.finditer(r.group(2))] for r in _TR.finditer(m.group(2))]
+        if not rows or rows[0][-4:] != MOCK_HEAD or any(len(r) < 5 for r in rows):
+            return m.group(0)
+        cut = lambda r: r.group(1) + ''.join(x.group(0) for x in list(_CELL.finditer(r.group(2)))[:-4]) + r.group(3)
+        return m.group(1) + _TR.sub(cut, m.group(2)) + m.group(3)
+    return without_blank_cols(_TABLE.sub(table, body or ''))
+
+
+FIRST_ROW = ('<tr><td>[[o:check:會話課程 權限]]</td><td>會話課程</td><td>[[o:text:會話課程 程度:2:]]</td><td>一週[[o:text:會話課程 一週堂數:1:]]堂/共[[o:text:會話課程 共幾堂:2:]]堂</td><td>共[[o:text:會話課程 月數:2:]]個月</td>'
+             '<td>[[o:check:日文N5 權限]]</td><td>N5</td><td>(1.5小時)/共[[o:text:日文N5 共幾堂:2:]]堂</td><td>共[[o:text:日文N5 月數:2:]]個月</td>'
+             '<td>[[o:check:韓文1級 權限]]</td><td>1級</td><td>(1.5小時)/共[[o:text:韓文1級 共幾堂:2:]]堂</td><td>共[[o:text:韓文1級 月數:2:]]個月</td></tr>')
+
+
+def with_first_row(body):
+    """課程表少了「會話課程、日文 N5、韓文 1 級」那一列：補回標題列下面。三門都不在、而且是已拿掉模考欄的那張課程表才補。"""
+    def table(m):
+        rows = list(_TR.finditer(m.group(2)))
+        if 'data-label="全方位課程 權限"' not in m.group(2) or len(rows) < 2 or len(_CELL.findall(rows[1].group(2))) != 13:
+            return m.group(0)
+        head = re.sub(r'rowspan="(\d+)"', lambda x: f'rowspan="{len(rows) + 1}"', rows[0].group(0), count=1)
+        return m.group(1) + m.group(2).replace(rows[0].group(0), head + _expand(FIRST_ROW), 1) + m.group(3)
+    if any(f'data-label="{k} 權限"' in (body or '') for k in ('會話課程', '日文N5', '韓文1級')):
+        return body
+    new = _TABLE.sub(table, body or '')
+    return clean(new) if new != body else body
 
 
 FIELD_RE = re.compile(r'<span class="f" data-f="([^"]*)" data-t="([^"]*)" data-who="([^"]*)" data-req="([^"]*)" '
@@ -2723,7 +2819,7 @@ def agreement_save(aid):
         if stale and not raw.get('changed'):     # 新版頁面只送改過的空格（changed），清空也是使用者改的；舊頁面整份送來，空白不蓋掉已存的
             raw['values'] = {k: x for k, x in raw['values'].items() if x not in ('', None, False) or not was.get(k)}
         if isinstance(raw.get('body'), str):
-            body = clean(raw['body'])
+            body = without_blank_cols(clean(raw['body']))
             err = body_error(body)
             if err:
                 return jsonify(ok=False, msg=err), 400
@@ -2834,7 +2930,7 @@ def agreement_template(tid):
             flash('範本已停用，已建立的協議書不受影響', 'ok')
             return redirect(url_for('cls.agreements'))
         raw = _payload()
-        body, name = clean(str(raw.get('body') or '')), str(raw.get('name') or '').strip()[:80]
+        body, name = without_blank_cols(clean(str(raw.get('body') or ''))), str(raw.get('name') or '').strip()[:80]
         campus = str(raw.get('campus', t['campus']) or '')
         err = body_error(body) or ('請填寫範本名稱' if not name else '請重新選擇適用校區' if campus and campus not in campus_names() else
                                    '至少要保留一份不限校區的範本' if campus and not t['campus'] and not q1("SELECT 1 FROM agr_templates WHERE active=1 AND campus='' AND id<>?", (tid,)) else '')

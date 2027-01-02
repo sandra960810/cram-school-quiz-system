@@ -653,8 +653,25 @@ old_mk = ag.clean(ag._expand('<table class="wd"><tbody><tr><th>模擬考試</th>
 new_mk = ag.with_ai_mock(old_mk)
 x = labels(j5c)
 check([f['label'] for f in ag.fields_of(new_mk)] == ['日檢模考 權限', '日檢模考 次數', '韓檢模考 權限', '韓檢模考 次數'] and set(ids(new_mk)) < set(ids(old_mk)) and 'AI學習系統模考' in new_mk
-      and ag.with_ai_mock(new_mk) == new_mk and all(k + ' 次數' in x for k in ('多益模考', '托福模考', '雅思模考', '日檢模考', '韓檢模考', '線上口試20分鐘')) and '韓檢高級 次數' not in x
-      and '模擬考試</th>' not in row(j5c)['body'], '課程表模擬考試欄改成 AI學習系統模考（多益、托福、雅思、日檢、韓檢），線上口試保留')
+      and ag.with_ai_mock(new_mk) == new_mk and not any('模考' in k or '線上口試' in k for k in x if not k.startswith('AI學習系統'))
+      and '模擬考試</th>' not in row(j5c)['body'], '課程表不再有模考那四欄（舊版的改名規則照舊）')
+
+print('課程表：刪除用不到的欄')
+full = ag.clean(ag._expand(open('agreements_seed/service_contract.html', encoding='utf-8').read()))
+trim = ag.without_mock_cols(full)
+tbl = lambda b: next(m.group(0) for m in ag._TABLE.finditer(b) if '時數/堂數' in m.group(0))
+wide = lambda b: [len(ag._CELL.findall(m.group(2))) for m in ag._TR.finditer(tbl(b))]
+gone = [f['label'] for f in ag.fields_of(full) if f['id'] not in set(ids(trim))]
+check(wide(full) == [18] + [17] * 7 and wide(trim) == [14] + [13] * 7 and len(gone) == 22 and all('模考' in k or '線上口試' in k for k in gone), '模考四欄整欄拿掉，英文、日文、韓文的空格都在')
+check(ag.without_mock_cols(trim) == trim and trim.replace(tbl(trim), '') == full.replace(tbl(full), ''), '重複執行不變，其他表格與內文一字不動')
+hollow = full.replace(tbl(full), ag._TR.sub(lambda m: m.group(1) + ''.join(c.group(0) if i < len(cs_) - 4 else f'<{c.group(1)}><br></{c.group(1)}>' for cs_ in [list(ag._CELL.finditer(m.group(2)))] for i, c in enumerate(cs_)) + m.group(3), tbl(full)))
+check(wide(hollow) == wide(full) and ag.without_blank_cols(hollow) == trim, '內容刪光、只剩窄空欄的：空欄拿掉')
+rows_ = [m.group(0) for m in ag._TR.finditer(tbl(trim))]
+lost = trim.replace(rows_[1], '').replace('rowspan="8"', 'rowspan="7"')
+back = ag.with_first_row(lost)
+nof = lambda b: re.sub(r'data-f="[^"]*"', '', b)
+check(nof(back) == nof(trim) and len(set(ids(back))) == len(ids(back)) and set(ids(lost)) < set(ids(back)) and ag.with_first_row(back) == back and ag.with_first_row(trim) == trim, '少了的第一列（會話課程、N5、1 級）補回，和原本相同，原有空格代號不變')
+check(all(wide(r_['body']) == [14] + [13] * 7 for r_ in classes.q('SELECT body FROM agr_templates') if '時數/堂數' in r_['body']), '各校區範本都已拿掉')
 tp = ag.clean(ag._expand('<p>自[[o:date:修業開始日::key=start]]至[[o:date:修業結束日::key=end]]止，開課日為[[o:date:開課日::key=start]]。</p>'))
 t2 = ag.clean(ag.with_makeup(tp))
 check(t2.count('補課期間：') == 1 and t2.index('data-label="開課日"') < t2.index('補課期間：') and ag.clean(ag.with_makeup(t2)) == t2, '已建立、尚未簽署的協議書：開課日後面補上補課期間，不重複加')
@@ -742,8 +759,8 @@ who10 = ('錄入癸', '0922000010', 'in10@example.com')
 j10 = make(*who10)
 act(j10, action='plan', plan_id=PS['id'], start='2027-01-05', lessons='8')
 x = labels(j10)
-check((x['線上口試20分鐘 權限'], x['線上口試20分鐘 次數'], x['修業結束日']) == ('1', '8', ''), '雅思口說線上一對一：協議書課程表自動勾選並帶入手動輸入的堂數，沒有期限')
-put(j10, **{'線上口試20分鐘 次數': '10'})
+check('線上口試20分鐘 次數' not in x and x['修業結束日'] == '' and '8 堂' in amy.get(f'{P}/{j10}').get_data(as_text=True), '雅思口說線上一對一：課程表沒有這一列，堂數另外記著並顯示')
+act(j10, action='plan', plan_id=PS['id'], start='2027-01-05', lessons='10')
 sign(j10, *who10)
 cs = cards(row(j10)['learner_id'])
 check(len(cs) == 1 and cs[0]['plan_name'] == classes.SPEAKING_PLAN and cs[0]['total_quota'] == 10 and not cs[0]['end_date'] and not row(j10)['plan_rec'].count('未套用'), f"簽署後依協議書上的堂數錄入 {cs and cs[0]['total_quota']}")
@@ -823,7 +840,7 @@ check('AI學習系統 多益' in row(j1)['body'] and ag.with_ai_section(row(j1)[
 ka = make('開通雙修', '0933000001', 'ai1@example.com')
 act(ka, action='plan', plan_id=P2['id'], start='2027-02-01')
 x = labels(ka)
-check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == x['多益模考 權限'] == x['韓檢模考 權限'] == '1' and x['AI學習系統 日檢'] == x['AI學習系統 雅思'] == ''
+check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == '1' and x['AI學習系統 日檢'] == x['AI學習系統 雅思'] == ''
       and (x['AI學習系統 多益開始日'], x['AI學習系統 韓檢結束日']) == ('2027-02-01', x['修業結束日']) and not x['AI學習系統 日檢開始日'], f'選班別：依科目勾好多益、韓檢，各科使用期間帶入修業期間')
 check(x['AI學習系統 多益｜單字庫'] == x['AI學習系統 多益｜模擬考'] == x['AI學習系統 韓檢｜單字庫'] == '1' and '1' in [x[f'AI學習系統 韓檢｜{n}級'] for n in range(1, 7)] and not x['AI學習系統 日檢｜模擬考'],
       '每科一列：等級與功能依班別勾好，沒勾的科目空白')
@@ -844,7 +861,7 @@ check('mock' not in wa['toeic']['features'] and 'learn' in wa['toeic']['features
 save(amy, ka, rev=row(ka)['rev'], changed=1, values={fa['AI學習系統 多益｜模擬考']: '1', fa['AI學習系統 韓檢｜2級']: '1'})
 act(ka, action='plan', plan_id=P1['id'], start='2027-02-01')
 x = labels(ka)
-check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == x['多益模考 權限'] == '' and x['AI學習系統 日檢'] == '1', '換班別：原本帶入的科目清掉')
+check(x['AI學習系統 多益'] == x['AI學習系統 韓檢'] == '' and x['AI學習系統 日檢'] == '1', '換班別：原本帶入的科目清掉')
 act(ka, action='plan', plan_id=P2['id'], start='2027-02-01')
 h = amy.get(f'{P}/{ka}').get_data(as_text=True)
 check('簽署後自動開通' in h and 'name="topik__on" value="1" checked' in h and 'name="jlpt__on" value="1" checked' not in h, '協議書頁列出將開通的科目與細項')
@@ -874,7 +891,7 @@ r = act(kb, action='ai', jlpt__on='1', jlpt__opt__learn='1', jlpt__opt__vocab_qu
 check('未勾選任何項目' in amy.get(f'{P}/{kb}').get_data(as_text=True) and 'toeic' not in row(kb)['ai_opt'], '細項沒勾功能不能儲存')
 act(kb, action='ai', jlpt__on='1', jlpt__opt__learn='1', jlpt__opt__vocab_quiz='1', jlpt__lv__5='1', general__on='1', general__opt__learn='1')
 x = labels(kb)
-check(x['AI學習系統 日檢'] == x['AI學習系統 一般英文'] == '1' and x['日檢模考 權限'] == '' and json.loads(row(kb)['ai_opt'])['jlpt']['levels'] == [5], '專員調整：科目同步到協議書，沒開模考就取消模考權限')
+check(x['AI學習系統 日檢'] == x['AI學習系統 一般英文'] == '1' and json.loads(row(kb)['ai_opt'])['jlpt']['levels'] == [5], '專員調整：科目同步到協議書，沒開模考就取消模考權限')
 check(act(kb, action='ai', jlpt__on='1').status_code == 302 and ro.post(f'{P}/{kb}', data=dict(csrf='tok', action='ai', toeic__on='1', toeic__opt__learn='1')).status_code == 403, '唯讀人員不能調整')
 check(sign(kb, '開通調整', '0933000002', 'ai2@example.com'), '調整後簽署')
 with app.app_context():
