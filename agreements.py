@@ -513,6 +513,17 @@ def init_db():
                 except Exception:
                     log_err(r['id'])
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_no_mock_cols_v1', '1')")
+    # 同一天逐欄對照「新增學號」：新竹版沒有轉帳的欄位（範本與尚未簽署的一起補上）
+    if not q1("SELECT 1 FROM settings WHERE key='agr_hsinchu_transfer_v1'"):
+        with Tx() as c:
+            for table, rev, where in (('agr_templates', f", updated_at='{now_str()}'", '1=1'), ('agreements', ', rev=rev+1', "status='open'")):
+                for r in c.execute(f'SELECT id, body FROM {table} WHERE {where}').fetchall():
+                    body = with_transfer_hc(r['body'])
+                    if body != r['body']:
+                        c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
+                        if table == 'agreements':
+                            edited(c, r['id'])
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_hsinchu_transfer_v1', '1')")
     # 同一天修改館前範本時不小心刪掉的第一列課程（使用者同意補回）
     if not q1("SELECT 1 FROM settings WHERE key='agr_first_row_v1'"):
         with Tx() as c:
@@ -997,6 +1008,15 @@ def with_transfer(body):
     if 'data-label="轉帳金額"' in body:
         return body
     new, n = re.subn(r'<span[^>]*data-label="刷卡金額"[^>]*></span>', lambda m: m.group(0) + _expand('<br>[[o:check:轉帳]]轉帳，金額[[o:text:轉帳金額:6:]]'), body, count=1)
+    return clean(new) if n else body
+
+
+def with_transfer_hc(body):
+    """新竹版契約的繳費方式只有現金、刷卡、銀行分期：刷卡後面加「轉帳，金額＿」，付款方式選轉帳時才有地方寫。"""
+    body = body or ''
+    if 'data-label="轉帳金額（契約）"' in body:
+        return body
+    new, n = re.subn(r'<span[^>]*data-label="刷卡金額（契約）"[^>]*></span>', lambda m: m.group(0) + _expand('　[[o:check:轉帳（契約）]]轉帳，金額[[o:text:轉帳金額（契約）:6:]]'), body, count=1)
     return clean(new) if n else body
 
 

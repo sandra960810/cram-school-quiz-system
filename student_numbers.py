@@ -15,7 +15,7 @@ import re
 import unicodedata
 from datetime import timedelta
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, flash, jsonify, redirect, render_template, request, url_for
 
 import admin
 import agreement_plan as ap
@@ -126,7 +126,7 @@ def values_for(fields, r):
         if n and not x.get('inst_pay') and loan % n == 0:
             put['分期月付金'] = str(loan // n)
     elif pays:
-        put['一次全部繳納'] = '1'
+        put.update({'一次全部繳納': '1', '一次繳納期限': r['day'] or ''})      # 已經實收，沒有另外填期限就是登記當天
     if pays:
         put['完成註冊金額'] = put['繳費總金額'] = str(total(*PAYS))
     if r['specialist']:
@@ -134,7 +134,11 @@ def values_for(fields, r):
     if (x.get('plan') or {}).get('plan_id'):      # 新竹版：沒有另外寫就用班別名稱
         p = q1('SELECT name FROM plans WHERE id=?', (x['plan']['plan_id'],))
         put.update({k: p['name'] for k in ('第四條課程科目內容', '上課科目名稱') if p})
-    put.update(x.get('more') or {})
+    more = x.get('more') or {}
+    for a, b in (('每週授課時數', '科目每週時數'), ('科目每週時數', '每週授課時數')):      # 新竹版同一門課的每週時數寫兩處，填一處就好
+        if more.get(a):
+            put.setdefault(b, more[a])
+    put.update(more)
     get = lambda f: put.get(plain(f['label'])) or put.get(ALIAS.get(plain(f['label']), ''))
     keys = {f['key']: get(f) for f in fields if f['key'] and get(f)}
     out = {}
@@ -164,6 +168,100 @@ def labels_of(branch):
     return sorted(out & set(mine))
 
 
+def _plan_info(pid):
+    """班別 → {語言: 是否限堂數}、名稱、是否有英文。"""
+    p = q1('SELECT * FROM plans WHERE id=?', (pid,))
+    lim = {}
+    for s in q("SELECT ps.quota, s.grp FROM plan_subjects ps JOIN subjects s ON s.id=ps.subject_id WHERE ps.plan_id=? AND s.name NOT LIKE '%發音%'", (pid,)):
+        lim[s['grp']] = lim.get(s['grp'], False) or s['quota'] is not None
+    return p, lim
+
+
+def _months(a, b):
+    a, b = cls.pdate(a), cls.pdate(b)
+    return ap.months_of(a, b) if a and b else None
+
+
+def missing(v, x):
+    """這一頁填的資料建立協議書後，工作人員要填的部分還缺哪些 → ([{name: 表單欄位, label: 名稱}], {表單欄位: 建議})。
+    2027-01-02 使用者要求「填完這個地方協議書內容就完成」。只列這個校區的範本有、而且這個班別與付款方式用得到的；
+    選填的（保證分數、贈課、插班…）與學生自己填的不列。送出前的提示與建立後的訊息共用這一份。"""
+    have, more, out, hint = set(labels_of(v['branch'])), x.get('more') or {}, [], {}
+
+    def need(k, label=None, lang=''):
+        """k＝協議書的空格名稱；lang＝雙修各語言各填一次。"""
+        box = next((b for b in PERSON + COURSE + MONEY if b[2] == k), None)
+        if k in have and not (x.get(box[0]) if box else more.get(lang + k)):
+            out.append(dict(name=box[0] if box else f'f:{lang}{k}', label=label or next((n for g in MORE.values() for a, n, _ in g if a == k), lang + (box[1] if box else k))))
+
+    pl, pays = x.get('plan') or {}, {p['m'] for p in json.loads(v['pays'] or '[]')}
+    if not pl.get('plan_id'):
+        out.append(dict(name='plan_id', label='班別'))
+    else:
+        p, lim = _plan_info(pl['plan_id'])
+        names = list(ap.plan_langs().get(p['id'], {})) or ['']
+        dense, span = '密集' in p['name'], {}
+        timed = dense or any(not y and not pl.get('lessons' + (f'_{g}' if len(names) > 1 else '')) for g, y in lim.items() if g in ap.LANGS)
+        if '英文' in lim:
+            need('程度')
+        for g in names:
+            u = f'_{g}' if g else ''
+            a, b = cls.pdate(pl.get('start' + u)), cls.pdate(pl.get('end' + u))
+            span[g] = (a, b or (cls.plan_end(a, p['months'], p['days']) if a else None))
+        # 補課期限沒填時依班別帶入（finish），欄位裡先寫出是幾個月
+        a, b = span[''] if '' in span else (min((d[0] for d in span.values() if d[0]), default=None), None)
+        mk = ap.makeup_spans(p, a, b, {} if '' in span else {g: d for g, d in span.items() if d[0]}) if a else {}
+        for g in names:
+            n = _months(mk.get(f'{g}補課開始日'), mk.get(f'{g}補課結束日'))
+            if n:
+                hint[f'f:{g}補課期限（月）'] = f'{n}（依班別）'
+        for g in names:
+            u, (a, b) = f'_{g}' if g else '', span[g]
+            if not dense and (pl.get('lessons' + u) or (lim.get(g) if g else any(lim.values()))):      # 限堂數的語言才有補課期限
+                need('堂數制每週堂數', f'{g}每週堂數', g)
+                if f'f:{g}補課期限（月）' not in hint:
+                    need('補課期限（月）', f'{g}補課期限（月）', g)
+            for n in range(1, min(len(ap.periods(a, b)) or 1, ap.PERIOD_MAX) + 1):
+                need(f'第{n}期學費', f'{g}第 {n} 期學費', g)
+                need(f'第{n}期時數', f'{g}第 {n} 期時數', g)
+        if timed:
+            for k in ('時間制每週時數', '時間制每週堂數', '當週已出席堂數'):
+                need(k)
+            if have & set(agr.LEAVE_TERMS) and not any(more.get(k) for k in agr.LEAVE_TERMS):
+                out.append(dict(name='f:' + agr.LEAVE_TERMS[0], label='請假天數（勾選一項）'))
+        for k in ('課程科目與時數', '每週授課時數', '上課教室', '科目全部時數'):
+            if k != '每週授課時數' or not more.get('科目每週時數'):
+                need(k)
+        if '保證' in p['name']:
+            for k in ('第五條課程科目內容', '保證期間'):
+                need(k)
+    if x.get('gift'):
+        need('贈送課程堂數')
+    if x.get('gift_n'):
+        need('贈送課程內容')
+    if not pays:
+        out.append(dict(name='pay_a', label='實收費用'))
+    for k in ('收據編號', '註冊金額（計算方式）', '學費'):
+        need(k)
+    if pays & set(INSTAL):
+        need('分期期數')
+        loan, n = sum(p['amt'] for p in json.loads(v['pays']) if p['m'] in INSTAL), int(x.get('inst_n') or 0)
+        if n and loan % n:      # 除得盡時自動算好
+            need('分期月付金')
+        if 'momo' not in pays:
+            need('貸款機構名稱')
+        for k in ('貸款機構得收取費用', '分期第一期繳交日', '分期第一期金額'):
+            need(k)
+    back = [k for k, *_ in MORE['money_ck']]
+    if have & set(back) and not any(more.get(k) for k in back):
+        out.append(dict(name='f:' + back[0], label='退費方式（勾選一項）'))
+    if more.get('退費：其他'):
+        need('其他退費方式')
+    if not v['specialist']:
+        out.append(dict(name='specialist', label='專員'))
+    return out, hint
+
+
 def finish(c, a, r):
     """協議書建立、班別帶入之後再帶一次這一頁填的內容：雙修的欄位要等班別帶入才有；每週堂數、程度也寫進課程表勾選的那幾列。"""
     d, fs = agr.data_of(a), agr.fields_of(a['body'])
@@ -174,6 +272,11 @@ def finish(c, a, r):
         v.update({f['id']: '' for f in fs if f['label'] in agr.LEAVE_TERMS})
     d['v'] = v
     agr._follow_makeup(c, a, a['body'], was, v)      # 填了補課期限幾個月：補課期間照月數算
+    ids = {f['label']: f['id'] for f in fs}
+    for g in ap.MK_KEYS:      # 沒填幾個月：依班別算好的補課期間帶入月數
+        m, n = ids.get(f'{g}補課期限（月）'), _months(*(v.get(ids.get(f'{g}{k}')) for k in ('補課開始日', '補課結束日')))
+        if m and n and not v.get(m):
+            v[m] = str(n)
     c.execute('UPDATE agreements SET data=?, rev=rev+1 WHERE id=?', (agr.pack(d), a['id']))
 
 
@@ -498,6 +601,10 @@ def student_numbers():
     fm, err, keep, new = request.form, '', None, 0
     if request.method == 'POST':
         act = fm.get('action')
+        if act == 'check':      # 填寫中：回報協議書還缺哪些欄位，不存檔
+            v, x, _e = _form()
+            need, hint = missing(v, x) if v['branch'] in {b['name'] for b in campus_branches()} else ([], {})
+            return jsonify(need=need, hint=hint)
         r = get(fm.get('id', type=int)) if act != 'add' else None
         if act != 'add' and not r:
             abort(404)
@@ -518,7 +625,10 @@ def student_numbers():
         if not err:
             if act == 'add' and fm.get('then') != 'stop':      # 2026-12-28 使用者要求「建立學員編號會自動連到合約書」
                 aid = _agreement(get(new))
-                flash(f"已新增學號 {v['no']}" + ('，資料已帶入協議書，請核對後複製連結給學生' if aid else '，請接著建立協議書'), 'ok')
+                left = missing(v, x)[0] if aid else []
+                flash(f"已新增學號 {v['no']}" + ('，請接著建立協議書' if not aid else '，資料已帶入協議書' if left else '，協議書由工作人員填寫的內容已齊全，核對後即可複製連結給學生'), 'ok')
+                if left:
+                    flash('協議書尚缺：' + '、'.join(y['label'] for y in left), 'warn')
                 return redirect(url_for('cls.agreement', aid=aid, reg=1) if aid else url_for('cls.agreements', reg=new) + '#new')
             flash('已儲存', 'ok')
             return redirect(url_for('cls.student_numbers', month=get(new)['ym'], new=new))
