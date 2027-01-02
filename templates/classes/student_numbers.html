@@ -33,6 +33,7 @@
     }
     .sn-term .sn-lang { grid-column: 1 / -1; font-weight: bold; padding-top: 10px; }
     .sn-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
+    #sn-f input[data-hint]::placeholder { color: var(--ink); opacity: 1; }
     #sn-need { margin-top: 20px; }
     #sn-need b { color: var(--bad-ink); }
     #sn-need.ok b { color: var(--ok-ink); }
@@ -92,7 +93,7 @@
             <div><label class="f" for="sn-en{{ u }}">{{ g }}結束日 <span class="tip">空白＝依班別</span></label><input type="date" name="end{{ u }}" id="sn-en{{ u }}" value="{{ pl['end' ~ u] }}"></div>
             <div><label class="f" for="sn-le{{ u }}">{{ g }}堂數 <span class="tip">空白＝依班別</span></label><input type="text" name="lessons{{ u }}" id="sn-le{{ u }}" inputmode="numeric" maxlength="4" value="{{ pl['lessons' ~ u] }}"></div>
             {% for key, label, t in term %}{{ one(g ~ key, label, t, key) }}{% endfor %}
-            {% for n, fee, hours in fees %}<div data-l="{{ fee }}" data-n="{{ n }}"><label class="f" for="f-{{ g ~ fee }}">第 {{ n }} 期學費・時數</label>
+            {% for n, fee, hours in fees %}<div data-l="{{ fee }}" data-n="{{ n }}"><label class="f" for="f-{{ g ~ fee }}">第 {{ n }} 期學費・時數 <span class="tip">空白＝平均</span></label>
                 <div class="sn-pay" style="margin:0"><input type="text" name="f:{{ g ~ fee }}" id="f-{{ g ~ fee }}" inputmode="numeric" maxlength="10" placeholder="學費" value="{{ mo[g ~ fee] }}"><input type="text" name="f:{{ g ~ hours }}" maxlength="20" placeholder="時數" aria-label="{{ g }}第 {{ n }} 期時數" value="{{ mo[g ~ hours] }}"></div></div>{% endfor %}</fieldset>{% endfor %}{% endif %}
         {% macro hrs() %}<div><label class="f" for="sn-h">時數／堂數 <span class="tip">LINE 記事本用</span></label><input type="text" name="hours" id="sn-h" maxlength="30" placeholder="189小時" value="{{ k.hours }}"></div>{% endmacro %}
         {% if k.agr %}<div class="grid">{{ hrs() }}</div>{% else %}
@@ -224,8 +225,8 @@
             fetch(location.pathname, {method: 'POST', body: d, credentials: 'same-origin'}).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
                 if (!j || me !== turn) return;
                 f.querySelectorAll('.sn-sub .need').forEach(function (x) { x.remove(); });
-                f.querySelectorAll('[data-hint]').forEach(function (i) { i.placeholder = ''; i.removeAttribute('data-hint'); });
-                Object.keys(j.hint).forEach(function (k) { var i = f.elements[k]; if (i && i.length === undefined) { i.placeholder = j.hint[k]; i.setAttribute('data-hint', ''); } });
+                f.querySelectorAll('[data-hint]').forEach(function (i) { i.placeholder = i.defaultPh || ''; i.removeAttribute('data-hint'); });
+                Object.keys(j.hint).forEach(function (k) { var i = f.elements[k]; if (i && i.length === undefined) { if (i.defaultPh === undefined) i.defaultPh = i.placeholder; i.placeholder = j.hint[k]; i.setAttribute('data-hint', ''); } });
                 var ul = nb.querySelector('ul'), inside = new Map();
                 ul.textContent = '';
                 j.need.forEach(function (x) {
