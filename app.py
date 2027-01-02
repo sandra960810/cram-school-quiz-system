@@ -758,6 +758,8 @@ def theme_key_of(vocab):
 
 
 def theme_label_of(vocab):
+    if vocab.theme == textbook.THEME:
+        return textbook.NAME
     oid = official_id_of(vocab.theme)
     return f'{oid} {OFFICIAL_BY_ID[oid]["name"]}' if oid else vocab.theme
 

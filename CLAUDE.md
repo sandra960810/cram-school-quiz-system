@@ -149,7 +149,7 @@ static/kana_keyboard.js    日文輸入：羅馬拼音自動轉假名＋五十�
     不規則活用在例句裡用 `[ ]` 標出（顯示例句時 `clean_sentence` 會拿掉括號）；拼寫與填空提示只給子音（ㅈㅇㅇ），
     打字題有韓文鍵盤（實體鍵盤照 2 벌식鍵位打，或點螢幕按鍵）
   - 「英文解釋」欄放漢字（`漢字：學校`），單字卡顯示在中文意思下面
-  - **延世韓語課本單字**（2027-01，`textbook.py`，說明見 `topik/yonsei/README.md`）：單字庫首頁 K1～K6 下面選冊數、再選課次，主題代號 `Y冊-課`（`Y3-1`）。
+  - **延世韓語課本單字**（2027-01，`textbook.py`，說明見 `topik/yonsei/README.md`）：單字庫首頁 K1～K6 **上面**選冊數、再選課次，學生看得到的地方一律叫「韓語課本」「韓語 1」，**不要寫延世**（2027-01-02 使用者要求「延世兩個字拿掉 然後這區放上面」；資料庫的主題名稱仍是 `延世韓語課本`，不要改），主題代號 `Y冊-課`（`Y3-1`）。
     K1～K6 有的字用同一張卡（學習紀錄、收藏互通），沒有的在 `topik/yonsei/extra_vocab.csv`。第 n 冊跟著韓檢第 n 級開通。
     **`books.json` 的 `published` 是 false 的冊數學生看不到；沒和補習班的課本對照過，不要改成 true**。改完跑 `python tools/make_yonsei.py` 和 `python tools/check_textbook.py`
 - **日檢（jlpt，抹茶綠）**：單字依等級分成 N5～N1 五個主題（`level` 5～1，逐級開通和韓檢共用 `Student.unlocked_levels`，

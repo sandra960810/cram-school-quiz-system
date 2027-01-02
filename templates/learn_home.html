@@ -86,15 +86,15 @@
     {% endif %}
 
 
-    {# 延世韓語（textbook.py）：首頁在級數下面多一區選冊數，點進去用同一份樣板選課次 #}
-    {% for title, cards in [('選一課' if book else '選一個主題', themes), ('延世韓語課本', books)] if cards %}
+    {# 延世韓語（textbook.py）：首頁最上面多一區選冊數，點進去用同一份樣板選課次 #}
+    {% for title, cards in [('韓語課本', books), ('選一課' if book else '選一個主題', themes)] if cards %}
     <h2 class="pick"{% if not loop.first %} style="margin-top:28px"{% endif %}>{{ title }}</h2>
     <div class="theme-grid tk ui-stagger">
         {% for t in cards %}
             {% set clickable = t.total and not t.locked %}
             {% if clickable %}
             <a href="{{ url_for('learn_book', student_id=student.id, book=t.book) if t.book else url_for('learn_theme', student_id=student.id, theme_key=t.key) }}"
-               class="theme-card {% if t.unlocked == t.total %}done{% endif %}">
+               class="theme-card {% if t.book %}is-book {% endif %}{% if t.unlocked == t.total %}done{% endif %}">
             {% elif t.locked %}
             <div class="theme-card empty locked" title="這個等級尚未開通">
             {% else %}
