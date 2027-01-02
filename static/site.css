@@ -1396,3 +1396,26 @@ html { scroll-behavior: smooth; }
 
 /* 首頁輪播、裝飾線超出畫面右邊時不要讓整頁可以左右捲（2026-12-28 檢查時發現筆電寬度多出約 100px） */
 html:has(> body.site), body.site { overflow-x: clip; }
+
+/* IG 專用頁（/ig、/ig/japanese…，2027-01）：手機優先，點一下就會唸的字表 */
+.ig-top { padding: 32px 0 44px; }
+.ig-top h1, .ig-pick h1 { font-size: clamp(32px, 6vw, 46px); font-weight: 900; line-height: 1.2; letter-spacing: -.02em; margin: 0 0 8px; }
+.ig-lead { margin: 0 0 20px; color: var(--brand-ink-2); font-size: 17px; }
+.ig-grid { display: grid; gap: 8px; max-width: 720px; }
+.ig-grid.c5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ig-grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ig-grid button { font: inherit; color: var(--brand-ink); background: #fff; border: 1px solid var(--brand-line); border-radius: 14px; padding: 8px 2px; min-height: 64px; cursor: pointer; touch-action: manipulation; }
+.ig-grid button b { display: block; font-size: 26px; line-height: 1.25; }
+.ig-grid button small { display: block; font-size: 12.5px; line-height: 1.35; color: var(--brand-ink-2); }
+.ig-grid button.on { background: var(--brand-orange); border-color: var(--brand-orange); }
+.ig-grid button.on small { color: var(--brand-ink); }
+.ig-msg { min-height: 1.5em; margin: 8px 0; font-size: 14px; color: var(--bad); }
+.ig-go { display: flex; flex-wrap: wrap; gap: 12px; }
+.ig-langs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.ig-langs a { position: relative; background: #fff; border: 1px solid var(--brand-line); border-radius: 20px; padding: 22px 52px 22px 22px; color: var(--brand-ink); text-decoration: none; }
+.ig-langs b { display: block; font-size: 21px; font-weight: 900; }
+.ig-langs span { font-size: 14.5px; color: var(--brand-ink-2); }
+.ig-langs i { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 20px; }
+.ig-form { max-width: 720px; }
+@media (max-width: 760px) { .ig-langs { grid-template-columns: 1fr; gap: 12px; } .ig-go .s-btn { flex: 1 1 100%; justify-content: center; } }
+main:has(.ig-top) ~ .s-float { display: none; }   /* 浮動按鈕會蓋住字表，頁面裡已有同樣的按鈕 */

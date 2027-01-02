@@ -226,6 +226,9 @@ tlc.tw 的 DNS 在 cyberdns.tw，**MX 是 Google Workspace，動 DNS 時信箱�
 - **考試小知識**（2026-12-21 使用者要求「科普小知識，各個科目的題型或是分數算法的說明可以當 SEO」）：`/guide`、`/guide/<toeic|ielts|toefl|jlpt|topik>`，內容在 `exam_guides.py`
   （題型表、分數怎麼算、試算例子、常見問題、資料來源；下面接 `cefr_block` 各級說明），JSON-LD 是 Article＋FAQPage。**只寫官方公布的制度、翻譯整理**，官方改制時改 `exam_guides.py` 並更新 `UPDATED`。
   入口在頁尾「考試小知識」欄與各課程頁 CEFR 區下面
+- **IG、脆專用頁**（2027-01-02 使用者要求加強英文、日文、韓文招生與脆的宣傳）：`/ig`、`/threads` 選語言，`/ig/<japanese|english|korean>`、`/threads/<同>` 是同一頁（`school_site.IG_PAGES`、`ig.html`）：
+  五十音／字母／40 音點一下就會唸 → 免費測驗、LINE → 諮詢表單 → 真實學員心得。看過這些頁的人，之後從任何表單、迷你模考留資料，`source` 前面都標「IG 日文」「脆 英文」（`lead_source`，session `lead_from`），用來看哪個平台、哪個語言有效。
+  IG 簡介與貼文用 `/ig…`、脆用 `/threads…`，不要混用；noindex、不進 sitemap。改完跑 `python tools/check_ig_pages.py`
 - **諮詢名單一定要填校區才能送出**（2026-12-15 使用者要求）：首頁表單、`/contact`、迷你模考解鎖的校區欄都是必填（拿掉「還不確定」，`school_site.validate`、`school_mock.validate_unlock` 伺服器也擋）
 - 諮詢名單是個資：存在 **`instance/leads.db`（獨立檔、不進 git；quiz.db 有進 git 所以不能放那裡）**。表單有 csrf、隱藏欄位擋機器人、
   同 IP 一小時 5 次、必須勾同意個資說明。工作人員後台 `/admin/leads` 看名單、標已聯絡、寫備註、下載 CSV（擋 Excel 公式注入）
@@ -1518,6 +1521,7 @@ python tools/make_topik_audio.py         # 產生韓檢模擬考聽力音檔
 python tools/check_toeic_mock.py         # 檢查多益模擬考題庫（改完題目必跑）
 python tools/check_toefl_mock.py          # 檢查托福模擬考題庫（改完題目必跑；櫃台電腦加 --audio 逐句產生錄音並比對）
 python tools/check_toefl_ws.py            # 檢查托福寫作、口說題庫（改完必跑；櫃台電腦加 --audio）
+python tools/check_ig_pages.py            # 檢查 IG、脆專用頁與名單來源標示
 python tools/check_school_mock.py --audio # 檢查官網迷你模考題庫，並實際產生每句錄音比對（改完題目必跑）
 python tools/make_toeic_audio.py         # 一次產生多益模擬考全部聽力錄音（平常網站會自己產生）
 python tools/check_mock_audio.py --fix   # 全科模擬考錄音逐句重新產生並比對（櫃台電腦跑，約 1 小時；雙擊 mock_audio_check.bat）

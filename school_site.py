@@ -460,7 +460,7 @@ MOCK_VARIANTS = {"jlpt": [("jlpt54", "N5 還是 N4？"), ("jlpt32", "N3 還是 N
                  "topik": [("topik12", "1 級還是 2 級？"), ("topik34", "3 級還是 4 級？"), ("topik56", "5 級還是 6 級？")]}
 IDENTITIES = ['學生', '上班族', '家長（幫孩子詢問）', '其他']
 CONTACT_TIMES = ['都可以', '平日白天', '平日晚上', '週末']
-PUBLIC_PREFIXES = ('/courses', '/campus', '/contact', '/mock-test', '/privacy', '/thanks', '/guide')
+PUBLIC_PREFIXES = ('/courses', '/campus', '/contact', '/mock-test', '/privacy', '/thanks', '/guide', '/ig', '/threads')
 
 
 # ---------------------------------------------------------------------------
@@ -828,6 +828,81 @@ def mock_test():
                 jsonld=[breadcrumb(('免費迷你模考', abs_url('site.mock_test')))])
 
 
+# ---------------------------------------------------------------------------
+# IG、脆（Threads）專用頁（2027-01 使用者要求加強英文、日文招生，韓文與脆也要）：IG 用 /ig、/ig/japanese…，脆用 /threads、/threads/japanese…，內容相同。
+# 從這裡進來的人，諮詢表單與迷你模考的名單 source 都會標「IG 日文」「脆 英文」，後台才分得出是哪個平台、哪個語言帶來的。
+# 第一屏是「點一下就會唸」的五十音／字母（和影片同一個主題），有基礎的人再做免費測驗。頁面不給搜尋引擎收錄（內容和課程頁重複）。
+# ---------------------------------------------------------------------------
+
+LETTER_WORDS = ['apple 蘋果', 'bag 包包', 'cat 貓', 'dog 狗', 'egg 蛋', 'fish 魚', 'girl 女孩', 'hat 帽子', 'ink 墨水',
+                'jam 果醬', 'key 鑰匙', 'lion 獅子', 'milk 牛奶', 'nose 鼻子', 'orange 柳橙', 'pen 筆', 'queen 女王',
+                'rice 米飯', 'sun 太陽', 'tea 茶', 'umbrella 雨傘', 'van 廂型車', 'water 水', 'box 箱子', 'yellow 黃色', 'zoo 動物園']
+
+IG_PAGES = {
+    'japanese': {'name': '日文', 'course': 'jlpt', 'accent': 'JP', 'lang': 'ja', 'h1': ('日文五十音', '點一下就會唸'),
+                 'lead': '從五十音開始，跟著唸就會。', 'pick': ['jlpt'], 'mock': '日檢迷你模考', 'mocks': ['jlpt']},
+    'english': {'name': '英文', 'course': 'basic', 'accent': 'EN', 'lang': 'en', 'h1': ('英文 26 個字母', '點一下就會唸'),
+                'lead': '從字母和單字開始，跟著唸就會。', 'pick': ['basic', 'toeic', 'ielts', 'toefl'],
+                'mock': '多益迷你模考', 'mocks': ['toeic', 'ielts', 'toefl']},
+    'korean': {'name': '韓文', 'course': 'topik', 'accent': 'KR', 'lang': 'ko', 'h1': ('韓文 40 音', '點一下就會唸'),
+               'lead': '從 40 音開始，跟著唸就會。', 'pick': ['topik'], 'mock': '韓檢迷你模考', 'mocks': ['topik']},
+}
+
+
+def ig_sounds(key):
+    """每格 (大字, 小字, 送去發音的文字)；None 是空格。日文、韓文沿用學生系統的五十音／40 音資料（alphabet.py）。"""
+    import alphabet
+    if key == 'japanese':
+        return 5, [None if c is None else (c[0], c[1], c[0]) for _n, row in alphabet.KANA_BASIC for c in row]
+    if key == 'korean':   # 子音單獨送語音會亂唸，照 alphabet.py 的規則唸名稱；母音配 ㅇ
+        out = [(c[0], c[2], c[1]) for c in alphabet.HANGUL_CONSONANTS]
+        return 5, out + [(v[0], v[1], alphabet.compose('ㅇ', v[0])) for v in alphabet.HANGUL_VOWELS]
+    out = []
+    for i, w in enumerate(LETTER_WORDS):
+        big = chr(65 + i)
+        en, zh = w.split(' ')
+        out.append((f'{big}{big.lower()}', f'{en} {zh}', f'{big}, {en}'))
+    return 4, out
+
+
+IG_FROM = {'ig': 'IG', 'threads': '脆'}
+
+
+def _ig_page(template, **kw):
+    resp = Response(page(template, **kw))
+    resp.headers['X-Robots-Tag'] = 'noindex'
+    return resp
+
+
+@bp.route('/<any(ig, threads):via>')
+def ig_home(via):
+    return _ig_page('site/ig_home.html', title='選你想學的語言', via=via,
+                    description='日文五十音、英文字母、韓文 40 音點一下就會唸，還有免費程度測驗。', igs=IG_PAGES)
+
+
+@bp.route('/<any(ig, threads):via>/<key>')
+def ig_page(via, key):
+    g = IG_PAGES.get(key)
+    if not g:
+        abort(404)
+    if not session.get('site_csrf'):
+        session['site_csrf'] = secrets.token_hex(16)
+    src = session['lead_from'] = f"{IG_FROM[via]} {g['name']}"      # 之後做迷你模考留資料也算這裡來的（save_lead）
+    cols, sounds = ig_sounds(key)
+    d = info()
+    return _ig_page('site/ig.html', title=f"{g['h1'][0]}{g['h1'][1]}",
+                    description=f"{g['lead']}免費聽發音、免費測程度。", g=g, src=src, cols=cols, sounds=sounds,
+                    csrf=session['site_csrf'], c=COURSE_MAP[g['course']], picks=[COURSE_MAP[k] for k in g['pick']],
+                    reviews=[r for r in reviews_for(d, g['mocks'][0], 99) if r.get('course') in g['mocks']][:3])
+
+
+def lead_source(source):
+    """名單來源：看過 IG 專用頁的人，不管後來從哪個表單或迷你模考留資料，前面都標「IG 日文」這類。"""
+    came = session.get('lead_from') or ''
+    source = source or ''
+    return source if not came or source.startswith(came) else f'{came}・{source}'.rstrip('・')
+
+
 @bp.route('/privacy')
 def privacy():
     return page('site/privacy.html', title='個人資料蒐集說明',
@@ -989,7 +1064,7 @@ def save_lead(v, mock=''):
                      contact_time, message, source, consent, mock) VALUES (?,?,?,?,?,?,?,?,?,?,?,1,?)""",
                         (datetime.now(TW).strftime('%Y-%m-%d %H:%M'), v['name'], v['phone'], v['email'], v['line_id'],
                          v['identity'], '、'.join(COURSE_MAP[k].get('form') or COURSE_MAP[k]['name'] for k in v['courses']), v['campus'],
-                         v['contact_time'], v['message'], v['source'][:200], mock))
+                         v['contact_time'], v['message'], lead_source(v['source'])[:200], mock))
         lead_id = cur.lastrowid
         row = dict(c.execute('SELECT * FROM leads WHERE id=?', (lead_id,)).fetchone())
     import lead_mail
