@@ -14,7 +14,8 @@ import writing_bank
 import speaking_bank
 import exams
 import jp_verbs
-from sqlalchemy import or_, func, text
+import textbook
+from sqlalchemy import and_, or_, func, text
 
 app = Flask(__name__)
 # 測試腳本（tools/check_ai_tutor.py）用環境變數 QUIZ_DB_URI 指到資料庫的複本，不動到真的資料
@@ -346,6 +347,8 @@ def official_id_of(theme_name):
 
 
 def theme_condition(theme_key):
+    if textbook.parse_key(theme_key):      # 延世韓語的某一課
+        return and_(Vocabulary.category == textbook.COURSE, Vocabulary.word.in_(textbook.words_of(theme_key)))
     if theme_key in OFFICIAL_BY_ID:
         return or_(Vocabulary.theme == theme_key, Vocabulary.theme.like(f"{theme_key} %"))
     return Vocabulary.theme == theme_key
@@ -400,14 +403,29 @@ def build_theme_list(student):
             by_key[oid]["total"] += total
             by_key[oid]["unlocked"] += unlocked.get(theme_name, 0)
             by_key[oid]["weak"] += weak.get(theme_name, 0)
-        else:
+        elif theme_name != textbook.THEME:      # 延世課本多出來的字另外依冊、課列（textbook.py）
             extras.append({"key": theme_name, "label": theme_name, "desc": "其他字庫",
                            "icon": "folder", "locked": False, "total": total, "unlocked": unlocked.get(theme_name, 0),
                            "weak": weak.get(theme_name, 0)})
     return themes + extras
 
 
+def word_status(student_id):
+    """{單字: 熟／不熟}（目前考試的課程），延世課本依單字算進度用。"""
+    status = status_of(student_id)
+    rows = (db.session.query(Vocabulary.id, Vocabulary.word)
+            .filter(Vocabulary.category == textbook.COURSE).all())
+    return {w: status[i] for i, w in rows if i in status}
+
+
 def theme_info(student, theme_key):
+    at = textbook.parse_key(theme_key)
+    if at and exams.course_of(student) == textbook.COURSE:
+        card = next((t for t in textbook.lesson_cards(student, at[0], word_status(student.id))
+                     if t["key"] == theme_key), None)
+        if card is None:
+            abort(403, description="這一冊尚未開通")
+        return dict(card, label=textbook.label_of(theme_key), book=at[0])
     for t in build_theme_list(student):
         if t["key"] == theme_key:
             if t.get("locked"):
@@ -426,6 +444,9 @@ def theme_words(student, theme_key, dedupe=True):
             .filter(Vocabulary.category == exams.course_of(student), theme_condition(theme_key))
             .order_by(func.lower(Vocabulary.word), Vocabulary.id)
             .all())
+    if textbook.parse_key(theme_key):      # 課本單字照課本的順序
+        order = {w: i for i, w in enumerate(textbook.words_of(theme_key))}
+        rows.sort(key=lambda w: (order[w.word], w.id))
     if any(w.reading for w in rows):
         rows.sort(key=lambda w: (kana_key(w.reading or w.word), w.id))   # 日文依讀音的五十音順序
     if not dedupe:
@@ -580,12 +601,28 @@ def learn_home(student_id):
     """單字學習與圖鑑：主題總覽。"""
     student = get_student(student_id)
     themes = build_theme_list(student)
+    books = textbook.book_cards(student, word_status(student_id)) if textbook.books(student) else []
     unlocked_count = sum(t["unlocked"] for t in themes if not t["locked"])
     total_count = sum(t["total"] for t in themes if not t["locked"])
-    return render_template('learn_home.html', student=student, themes=themes,
+    return render_template('learn_home.html', student=student, themes=themes, books=books, book=None,
                            unlocked_count=unlocked_count, total_count=total_count,
                            weak_count=sum(t["weak"] for t in themes if not t["locked"]),
                            favorite_count=len(favorite_rows(student)))
+
+
+@app.route('/learn/<int:student_id>/book/<int:book>')
+def learn_book(student_id, book):
+    """延世韓語某一冊：選第幾課（textbook.py）。版面和單字庫首頁同一份樣板。"""
+    student = get_student(student_id)
+    locked = dict(textbook.books(student)).get(book)
+    if locked is None:
+        abort(404, description="找不到這一冊")
+    if locked:
+        abort(403, description="這一冊尚未開通")
+    status = word_status(student_id)
+    card = next(c for c in textbook.book_cards(student, status) if c["book"] == book)
+    return render_template('learn_home.html', student=student, themes=textbook.lesson_cards(student, book, status),
+                           books=[], book=card, unlocked_count=card["unlocked"], total_count=card["total"])
 
 
 @app.route('/learn/<int:student_id>/theme/<path:theme_key>')
@@ -696,7 +733,7 @@ def favorite_rows(student):
     seen, result = set(), []
     locked = locked_theme_ids(student)
     for v, _ in rows:
-        if locked and official_id_of(v.theme) in locked:
+        if not link_key(student, v, locked):
             continue   # 沒開通的等級：收藏先藏起來（紀錄還在，開通後就會出現）
         if v.word.lower() not in seen:
             seen.add(v.word.lower())
@@ -706,6 +743,14 @@ def favorite_rows(student):
 
 def favorite_words(student):
     return {v.word.lower() for v in favorite_rows(student)}
+
+
+def link_key(student, vocab, locked):
+    """這個字要用哪個主題打開單字卡；學生看不到這個字就回傳 None。
+    課本多出來的字、或級數沒開通但已開通的課本裡有的字，用課本的課次。"""
+    if vocab.theme != textbook.THEME and official_id_of(vocab.theme) not in locked:
+        return theme_key_of(vocab)
+    return textbook.key_of_word(student, vocab.word) if vocab.category == textbook.COURSE else None
 
 
 def theme_key_of(vocab):
@@ -721,10 +766,11 @@ def theme_label_of(vocab):
 def learn_favorites(student_id):
     student = get_student(student_id)
     status = status_of(student_id)
+    locked = locked_theme_ids(student)
     cards = [{"id": v.id, "word": v.word, "pos": v.pos or '', "meaning": v.meaning,
               "reading": shown_reading(v),
               "theme": theme_label_of(v), "status": status.get(v.id, 'new'),
-              "url": url_for('learn_word', student_id=student_id, theme_key=theme_key_of(v),
+              "url": url_for('learn_word', student_id=student_id, theme_key=link_key(student, v, locked),
                              vocab_id=v.id, **{"from": "favorites"})}
              for v in favorite_rows(student)]
     swipe_count = len(pick_swipe_words(favorite_rows(student), status))
@@ -873,10 +919,10 @@ def search_words(student, q):
     status = status_of(student.id)
     scored = {}
     for w in Vocabulary.query.filter(Vocabulary.category == exams.course_of(student)).all():
-        if official_id_of(w.theme) in locked:
+        if official_id_of(w.theme) in locked and w.category != textbook.COURSE:
             continue
         sc = search_score(q, w.word, w.meaning, w.reading)
-        if not sc:
+        if not sc or not link_key(student, w, locked):
             continue
         key = w.word.lower()
         st = status.get(w.id, 'new')
@@ -892,9 +938,10 @@ def learn_search(student_id):
     student = get_student(student_id)
     q = (request.args.get('q') or '').strip()
     top = search_words(student, q)
+    locked = locked_theme_ids(student)
     results = []
     for sc, w, st in top:
-        tkey = theme_key_of(w)
+        tkey = link_key(student, w, locked)
         results.append({
             "word": w.word, "pos": w.pos or '', "meaning": w.meaning or '',
             "reading": shown_reading(w),

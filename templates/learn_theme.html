@@ -85,7 +85,8 @@
 <body>
 <div class="container">
     <div class="nav-row">
-        <a href="{{ url_for('learn_home', student_id=student.id) }}" class="nav-back">回所有主題</a>
+        {% if theme.book %}<a href="{{ url_for('learn_book', student_id=student.id, book=theme.book) }}" class="nav-back">回所有課次</a>
+        {% else %}<a href="{{ url_for('learn_home', student_id=student.id) }}" class="nav-back">回所有主題</a>{% endif %}
     </div>
 
     <div class="header lh"><div class="in">

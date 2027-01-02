@@ -17,6 +17,8 @@
         .panel .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
 
         .scope-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+        .bk { margin-top: 12px; } .bk summary { cursor: pointer; font-weight: bold; padding: 8px 0; }
+        .scope-grid.les { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
         .opt { position: relative; display: block; cursor: pointer; }
         .opt input { position: absolute; opacity: 0; pointer-events: none; }
         .opt .box { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, background-color 0.15s; min-height: 48px; box-sizing: border-box; }
@@ -103,6 +105,20 @@
                 </label>
                 {% endfor %}
             </div>
+            {# 延世韓語課本（textbook.py）：一冊一個收合區，勾課次；「全選」只管上面的級數 #}
+            {% for b in books %}
+            <details class="bk"{% if b.lessons | selectattr('key', 'in', pre_keys) | list %} open{% endif %}>
+                <summary>延世韓語 {{ b.book }}</summary>
+                <div class="scope-grid les">
+                    {% for r in b.lessons %}
+                    <label class="opt">
+                        <input type="checkbox" name="t" value="{{ r.key }}" data-lesson data-n='{{ r.n | tojson }}' {% if r.key in pre_keys %}checked{% endif %}>
+                        <span class="box"><span class="tx"><span class="nm" data-label="{{ r.full }}">{{ r.label }}</span></span></span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </details>
+            {% endfor %}
         </div>
 
         <div class="panel">
@@ -164,11 +180,13 @@
         const warn = document.getElementById('warn');
         const btn = document.getElementById('start-btn');
         const themes = [...form.querySelectorAll('input[name=t]')];
+        const levels = themes.filter(x => !('lesson' in x.dataset));   // 級數（主題）；課本的課次另外算
+        const labelOf = el => el.dataset.label || el.textContent.trim();
         const rangeName = {{ ('級數' if range_name[0] == '選級數' else '主題') | tojson }};
         // 選的範圍裡，每種來源各有幾個字（都不勾＝全部）
         const sums = () => {
             const picked = themes.filter(x => x.checked);
-            const use = picked.length ? picked : themes;
+            const use = picked.length ? picked : levels;
             const total = { all: 0, learned: 0, weak: 0, fav: 0 };
             use.forEach(x => { const n = JSON.parse(x.dataset.n); for (const k in total) total[k] += n[k] || 0; });
             return { total, picked };
@@ -189,14 +207,14 @@
             btn.disabled = !typesOk || !hasWords;
             warn.innerText = !typesOk ? '至少要選一種題型（在下面的「自訂」裡）' : (hasWords ? '' : '選的範圍裡沒有字');
             // 開始按鈕上方的一句話跟著選項變
-            const where = !picked.length || picked.length === themes.length ? '全部' + rangeName
-                : picked.length <= 2 ? picked.map(x => x.closest('label').querySelector('[data-label]').textContent.trim()).join('、')
-                : picked.length + ' 個' + rangeName;
+            const where = !picked.length || levels.every(x => x.checked) ? '全部' + rangeName
+                : picked.length <= 2 ? picked.map(x => labelOf(x.closest('label').querySelector('[data-label]'))).join('、')
+                : picked.length + ' 個' + (picked.some(x => 'lesson' in x.dataset) ? '範圍' : rangeName);
             document.getElementById('sum-scope').innerText = where + '・' + sc.closest('label').querySelector('[data-label]').textContent.trim();
             const n = form.querySelector('input[name=n]:checked');
             document.getElementById('sum-n').innerText = n ? n.value : '';
         };
-        document.getElementById('pick-all').addEventListener('click', () => { themes.forEach(x => x.checked = true); check(); });
+        document.getElementById('pick-all').addEventListener('click', () => { levels.forEach(x => x.checked = true); check(); });
         document.getElementById('pick-none').addEventListener('click', () => { themes.forEach(x => x.checked = false); check(); });
         form.addEventListener('change', check);
         check();
