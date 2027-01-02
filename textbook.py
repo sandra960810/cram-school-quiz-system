@@ -1,6 +1,6 @@
 """延世韓語課本單字（2027-01 使用者要求「結合延世韓語教材的單字，讓學生可以進去複習課本的單字」）。
 
-韓檢單字庫首頁在 K1～K6 下面多一區「延世韓語課本」：先選第幾冊，再選第幾課，進去就是一般的單字主題頁
+韓檢單字庫首頁在 K1～K6 上面多一區「韓語課本」：先選第幾冊，再選第幾課，進去就是一般的單字主題頁
 （圖鑑、滑卡、熟／不熟），背單字神器也可以勾課次。
 
 - 課次表 `topik/yonsei/lessons.csv`（冊、課、單元、單字），順序照課本；來源與整理方式見 `topik/yonsei/README.md`
@@ -18,7 +18,8 @@ import re
 import exams
 
 COURSE = 'TOPIK'
-THEME = '延世韓語課本'          # extra_vocab.csv 匯入的字的主題
+THEME = '延世韓語課本'          # extra_vocab.csv 匯入的字的主題（只存在資料庫，不顯示給學生）
+NAME = '韓語課本'              # 畫面上的名稱：使用者要求「延世兩個字拿掉」，學生看得到的地方不要寫延世
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'topik', 'yonsei')
 ICONS = ['smile', 'home', 'briefcase', 'megaphone', 'globe', 'cap']
 
@@ -52,7 +53,7 @@ def words_of(key):
 
 def label_of(key):
     book, lesson = parse_key(key)
-    return f'延世韓語 {book}・第 {lesson} 課'
+    return f'韓語 {book}・第 {lesson} 課'
 
 
 def books(student):
@@ -87,7 +88,7 @@ def book_cards(student, status_by_word):
     for b, locked in books(student):
         lessons = [n for x, n in sorted(LESSONS) if x == b]
         words = {w for n in lessons for w in LESSONS[(b, n)]}
-        cards.append(dict(_count(words, status_by_word), book=b, key=f'Y{b}', label=f'延世韓語 {b}',
+        cards.append(dict(_count(words, status_by_word), book=b, key=f'Y{b}', label=f'韓語 {b}',
                           desc=f'第 {lessons[0]}～{lessons[-1]} 課課本單字', icon=ICONS[(b - 1) % 6], locked=locked))
     return cards
 

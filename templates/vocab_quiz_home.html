@@ -108,7 +108,7 @@
             {# 延世韓語課本（textbook.py）：一冊一個收合區，勾課次；「全選」只管上面的級數 #}
             {% for b in books %}
             <details class="bk"{% if b.lessons | selectattr('key', 'in', pre_keys) | list %} open{% endif %}>
-                <summary>延世韓語 {{ b.book }}</summary>
+                <summary>韓語 {{ b.book }}</summary>
                 <div class="scope-grid les">
                     {% for r in b.lessons %}
                     <label class="opt">

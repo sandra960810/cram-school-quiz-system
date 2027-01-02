@@ -58,10 +58,10 @@ def get(url, code=200):
 # 一、還沒公開：學生完全看不到
 textbook.PUBLISHED.update({b: False for b in textbook.PUBLISHED})
 home0 = get(f'/learn/{full_id}')
-ok('延世' not in home0, '未公開時單字庫首頁沒有延世、也沒有多出「其他字庫」')
+ok('韓語課本' not in home0, '未公開時單字庫首頁沒有韓語課本、也沒有多出「其他字庫」')
 get(f'/learn/{full_id}/book/3', 404)
 get(f'/learn/{full_id}/theme/Y3-1', 404)
-ok('延世' not in get(f'/vocab-quiz/{full_id}'), '未公開時背單字神器沒有延世')
+ok('<summary>韓語 ' not in get(f'/vocab-quiz/{full_id}'), '未公開時背單字神器沒有課本')
 ok(not c.get(f'/learn/{full_id}/search?q=무뚝뚝하다').get_json()['results'], '未公開時搜尋不到課本多出來的字')
 
 # 二、公開第 3 冊
@@ -144,9 +144,18 @@ for (b, n), want in sorted(textbook.LESSONS.items()):
         ok(False, f'第 {b} 冊第 {n} 課和課次表不一樣：{set(want) ^ set(got)}')
 ok(len(textbook.LESSONS) == 40, '四冊各 10 課都比對過')
 
+# 畫面上不寫「延世」、課本放在級數上面（2027-01-02 使用者要求）
+for u in (f'/learn/{full_id}', f'/learn/{full_id}/book/3', f'/learn/{full_id}/theme/Y3-5', f'/learn/{full_id}/study/Y3-5', url,
+          f'/learn/{full_id}/favorites', f'/learn/{full_id}/favorites/study', f'/vocab-quiz/{full_id}', f'/vocab-quiz/{full_id}/start?t=Y3-5&type=cloze&n=5'):
+    if '延世' in get(u):
+        ok(False, f'{u} 還有「延世」')
+ok('延世' not in str(c.get(f'/learn/{full_id}/search?q=무뚝뚝하다').get_json()['results']), '學生看得到的地方都沒有「延世」')
+home = get(f'/learn/{full_id}')
+ok(-1 < home.find('/book/1"') < home.find('/book/4"') < home.find('/theme/K1"'), '韓語課本在 K1～K6 上面')
+
 # 六、其他考試不受影響
 c.set_cookie('exam', 'jlpt')
-ok('延世' not in get(f'/learn/{full_id}?exam=jlpt'), '日檢沒有延世')
+ok('韓語課本' not in get(f'/learn/{full_id}?exam=jlpt'), '日檢沒有韓語課本')
 get(f'/learn/{full_id}/theme/Y3-1?exam=jlpt', 404)
 
 print('全部通過' if not fails else f'{len(fails)} 項沒過')
