@@ -42,6 +42,9 @@ DEFAULT_HR_ADMINS = ('felicity.e',)
 # 打卡區「全部權限」的帳號：和擁有者一樣一定是管理者，也能指定別人當打卡區管理者
 # （2026-12 使用者要求「admin 帳號也能當打卡區管理員、有全部權限」）
 HR_FULL_ACCOUNTS = ('admin',)
+# 這些帳號自己的打卡不顯示更改標示（管理者修正、補登、原因、修改人），2027-01-02 使用者要求；
+# 只是畫面不顯示，shifts 的 note／edited_by 與操作紀錄照樣保留
+HIDE_EDIT_MARKS = ('admin',)
 
 # 校區座標：2026-12 用 Google 地圖查 site_info.json 的地址得到的建築物位置。管理者可在「校區設定」修改
 CAMPUS_COORDS = {
@@ -1229,7 +1232,7 @@ def calendar():
     return render_template('hr/calendar.html', prof=prof, who=who, year=year, month=month, days=days, weeks=weeks,
                            plan=plan, unpublished=unpublished, total=sum(v['work'] for v in days.values()), prev_m=prev_m, next_m=next_m,
                            today=today_tw(), people=people_list() if is_hr_admin(u) else None, hours=hours,
-                           shift_points=shift_points,
+                           shift_points=shift_points, show_edits=who not in HIDE_EDIT_MARKS,
                            camp_map={x['slug']: {'lat': x['lat'], 'lng': x['lng'], 'radius': x['radius'], 'label': x['label']}
                                      for x in campuses() if x['lat'] is not None})
 
@@ -2523,7 +2526,7 @@ def live_board(c, people=None):
             overtime=bool((sched or {}).get('overtime')),
             shifts=[dict(start=fmt(x['start_at'], '%H:%M' if tw(x['start_at']).date() == today else '%m/%d %H:%M'),
                          end=fmt(x['end_at'], '%H:%M') if x['end_at'] else '',
-                         manual=x.get('start_lat') is None, net=net_note(x)) for x in shifts],
+                         manual=x.get('start_lat') is None and u not in HIDE_EDIT_MARKS, net=net_note(x)) for x in shifts],
             breaks=brks, break_since=on_break['start_at'] if on_break else None,
             rest=sum(x['rest'] for x in shifts), work=sum(x['work'] for x in shifts)))
     rows.sort(key=lambda r: (LIVE_ORDER[r['status']], r['name']))

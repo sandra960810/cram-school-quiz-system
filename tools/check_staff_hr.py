@@ -283,6 +283,39 @@ fel.post('/admin/hr/shift/new', data={'csrf': 'tok-felicity.e', 'user': 'amy', '
 check(not db.execute("SELECT 1 FROM shifts WHERE note = '未來'").fetchone(), '不能補登還沒到的時間')
 h = fel.get(f'/admin/hr/calendar?user=amy&month={day2:%Y-%m}').get_data(as_text=True)
 check('補登上班紀錄' in h and '管理者補登' in h, '管理者在工時日曆每一天都能補登、補登的紀錄有標示')
+check('管理者修正</span>' in h and '（Felicity（felicity.e））' in h, '一般員工的打卡改過會標「管理者修正」與修改人')
+
+# 帳號 admin 自己的打卡不顯示更改標示（2027-01-02 使用者要求），資料照樣保留
+_users = json.load(open(admin_file, encoding='utf-8'))
+_users['users']['admin'] = dict(user('admin', name='管理者'), version='v-admin')
+json.dump(_users, open(admin_file, 'w', encoding='utf-8'), ensure_ascii=False)
+db.execute("INSERT INTO profiles (username, emp_type, name, campus) VALUES ('admin', 'full', '管理者', 'taipei')")
+_s1 = db.execute("INSERT INTO shifts (username, campus, start_at, end_at, start_dist, end_dist) VALUES ('admin', 'taipei', ?, ?, 10, 12)",
+                 (a + 9 * 3600, a + 18 * 3600)).lastrowid
+db.commit()
+fel.post(f'/admin/hr/shift/{_s1}', data={'csrf': 'tok-felicity.e', 'start': f'{day}T08:30', 'end': f'{day}T18:00', 'note': '測試更改原因'})
+fel.post('/admin/hr/shift/new', data={'csrf': 'tok-felicity.e', 'user': 'admin', 'start': f'{day2}T10:00', 'end': f'{day2}T15:00', 'note': '測試補登原因'})
+for _who, _c in (('打卡區管理者', fel), ('admin 本人', client_as('admin'))):
+    for _d in {day.strftime('%Y-%m'), day2.strftime('%Y-%m')}:
+        r = _c.get(f'/admin/hr/calendar?user=admin&month={_d}')
+        h = r.get_data(as_text=True)
+        check(r.status_code == 200 and '管理者修正</span>' not in h and '管理者補登' not in h and '測試更改原因' not in h
+              and '測試補登原因' not in h and '（Felicity（felicity.e））' not in h, f'{_who}看 admin 的打卡沒有更改標示（{_d}）')
+    h = _c.get(f'/admin/hr/calendar?user=admin&month={day:%Y-%m}').get_data(as_text=True)
+    check('08:30 – 18:00' in h, f'{_who}看到的是改過後的時間')
+check([tuple(x) for x in db.execute("SELECT note, edited_by FROM shifts WHERE username = 'admin' ORDER BY start_at")]
+      == [('測試補登原因', 'Felicity（felicity.e）'), ('測試更改原因', 'Felicity（felicity.e）')], 'admin 的更改原因與修改人仍留在資料庫')
+_t0 = staff_hr.day_bounds(staff_hr.today_tw())[0]
+for _u in ('admin', 'amy'):
+    db.execute("INSERT INTO shifts (username, campus, start_at, end_at, note, edited_by) VALUES (?, 'taipei', ?, ?, '測試', 'Felicity')", (_u, _t0, _t0 + 60))
+db.commit()
+c2 = staff_hr.conn(); _rows = {x['username']: x for x in staff_hr.live_board(c2)['rows']}; c2.close()
+check(not any(x['manual'] for x in _rows['admin']['shifts']) and any(x['manual'] for x in _rows['amy']['shifts']), '即時打卡狀態：admin 不標補登，其他人照標')
+db.execute("DELETE FROM shifts WHERE username = 'admin' OR note = '測試'")
+db.execute("DELETE FROM profiles WHERE username = 'admin'")
+db.commit()
+del _users['users']['admin']
+json.dump(_users, open(admin_file, 'w', encoding='utf-8'), ensure_ascii=False)
 check('補登一段上班' not in amy.get('/admin/hr/calendar').get_data(as_text=True), '員工看不到補登表單')
 
 print('公告與簽名')
