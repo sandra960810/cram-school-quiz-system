@@ -33,6 +33,12 @@
     }
     .sn-term .sn-lang { grid-column: 1 / -1; font-weight: bold; padding-top: 10px; }
     .sn-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
+    #sn-need { margin-top: 20px; }
+    #sn-need b { color: var(--bad-ink); }
+    #sn-need.ok b { color: var(--ok-ink); }
+    #sn-need ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+    #sn-need button { border: 0; background: none; padding: 8px 0; min-height: 40px; font: inherit; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+    .sn-sub > summary .need { color: var(--bad-ink); }
     .sn-line { font-size: 17px; font-weight: bold; margin: 0 0 12px; overflow-wrap: anywhere; user-select: all; }
     .sn-t { font-variant-numeric: tabular-nums; white-space: nowrap; }
     tr.void b { text-decoration: line-through; opacity: .6; }
@@ -105,6 +111,7 @@
         {% if not k.agr %}<div class="sn-folds">{% for title, ks in money_groups %}<details class="sn-sub"{% if title == inst_group %} id="sn-inst"{% endif %}><summary>{{ title }} <span class="tip" data-filled></span></summary><div class="sn-in" data-t="{{ title }}">
             {% set cs = more.money_ck|selectattr(0, 'in', ks)|list %}{% if cs %}<div class="sn-ck"><b data-l="{{ cs[0][0] }}">退費方式</b>{{ cks(cs) }}</div>{% endif %}
             <div class="grid">{{ box(money|selectattr(0, 'in', ks)|list) }}{% for key, label, t in more.money if key in ks %}{{ one(key, label, t) }}{% endfor %}</div></div></details>{% endfor %}</div>{% endif %}
+        {% if not k.agr %}<div id="sn-need" role="status" hidden><b></b><ul></ul></div>{% endif %}
         <div class="sn-end">{% if ed %}<button class="cx-btn go">儲存</button><a class="cx-btn" href="{{ url_for('cls.student_numbers') }}">取消</a>{% else %}<button class="cx-btn go">新增並建立協議書</button><button class="cx-btn" name="then" value="stop">僅新增學號</button>{% endif %}</div>
     </form>
     {% endif %}
@@ -206,6 +213,36 @@
             tip.textContent = t.length ? '已填 ' + t.length + ' 項' : ''; tip.title = t.join('、');
         });
     }
+    // 協議書尚缺的項目（伺服器依校區範本、班別、付款方式判斷）：列在送出按鈕上面，點了直接到那一格
+    var nb = document.getElementById('sn-need'), wait, turn = 0;
+    function check() {
+        if (!nb) return;
+        clearTimeout(wait);
+        wait = setTimeout(function () {
+            if (!br.value) { nb.hidden = true; return; }
+            var d = new FormData(f), me = ++turn; d.set('action', 'check');
+            fetch(location.pathname, {method: 'POST', body: d, credentials: 'same-origin'}).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+                if (!j || me !== turn) return;
+                f.querySelectorAll('.sn-sub .need').forEach(function (x) { x.remove(); });
+                f.querySelectorAll('[data-hint]').forEach(function (i) { i.placeholder = ''; i.removeAttribute('data-hint'); });
+                Object.keys(j.hint).forEach(function (k) { var i = f.elements[k]; if (i && i.length === undefined) { i.placeholder = j.hint[k]; i.setAttribute('data-hint', ''); } });
+                var ul = nb.querySelector('ul'), inside = new Map();
+                ul.textContent = '';
+                j.need.forEach(function (x) {
+                    var el = [].filter.call(f.querySelectorAll('[name]'), function (i) { return i.name === x.name && !i.disabled; })[0];
+                    var li = document.createElement('li'), b = document.createElement('button');
+                    b.type = 'button'; b.textContent = x.label; li.appendChild(b); ul.appendChild(li);
+                    if (!el) return;
+                    var box = el.closest('.sn-sub'); if (box) inside.set(box, (inside.get(box) || 0) + 1);
+                    b.addEventListener('click', function () { if (box) box.open = true; el.scrollIntoView({block: 'center'}); el.focus({preventScroll: true}); });
+                });
+                inside.forEach(function (n, box) { var s = document.createElement('span'); s.className = 'tip need'; s.textContent = ' 待填 ' + n + ' 項'; box.querySelector('summary').appendChild(s); });
+                nb.hidden = false; nb.classList.toggle('ok', !j.need.length);
+                nb.querySelector('b').textContent = j.need.length ? '協議書尚缺 ' + j.need.length + ' 項' : '協議書由工作人員填寫的內容已齊全';
+            }).catch(function () {});
+        }, 350);
+    }
+    f.addEventListener('input', check); f.addEventListener('change', check); window.addEventListener('pageshow', check); check();
     f.addEventListener('input', filled);
     f.addEventListener('invalid', function (e) { var b = e.target.closest('.sn-sub'); if (b) b.open = true; }, true);
     if (pl) pl.addEventListener('change', function () { f.querySelectorAll('[name^="end"], [name^="lessons"]').forEach(function (i) { i.value = ''; }); timed(); });

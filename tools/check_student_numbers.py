@@ -254,6 +254,36 @@ amy.post(P, data=dict(dict(csrf='tok', action='add', no='A21311512086', branch=B
 v = filled(last()['agr_id'])
 check((v[gs[0] + '第1期學費'], v[gs[1] + '第1期學費'], v[gs[1] + '堂數制每週堂數'], v[gs[1] + '補課結束日']) == ('9000', '8000', '4', '2027-08-31'), '雙修各語言的學費、每週堂數、補課期限分開帶入')
 
+print('協議書尚缺的項目')
+n = len(rows())
+need = lambda **kw: amy.post(P, data=dict(dict(csrf='tok', action='check', branch=BR['台北'], name='缺', day='2026-12-28', plan_id=kor['id'], start='2027-01-05', pay_m='現金', pay_a='36000', specialist='amy'), **kw)).get_json()
+names = lambda **kw: {x['name'] for x in need(**kw)['need']}
+b = names()
+check({'f:堂數制每週堂數', 'f:第1期學費', 'f:第1期時數', 'receipt', 'f:註冊金額（計算方式）'} <= b and len(rows()) == n, f'填寫中列出尚缺的項目，不會存檔：{b}')
+check('inst_n' not in b and {'inst_n', 'f:貸款機構得收取費用'} <= names(pay_m='momo') and 'f:貸款機構名稱' not in names(pay_m='momo') and 'f:貸款機構名稱' in names(pay_m='銀行分期'), '分期的欄位只在付款方式是分期時才列；MOMO 不用另填貸款機構')
+check('f:第1期學費' not in names(branch=BR['新竹']) and 'f:上課教室' in names(branch=BR['新竹']), '依校區的協議書列出')
+check({'plan_id', 'pay_a', 'specialist'} <= names(plan_id='', pay_a='', specialist=''), '沒選班別、沒填費用與專員會列出')
+check('f:補課期限（月）' not in b and need()['hint'].get('f:補課期限（月）', '').endswith('（依班別）'), '補課期限沒填時依班別帶入，欄位先寫出幾個月')
+types_all = dict(types, **dict((k, t) for k, _, t in sn.TERM))
+def complete(no, cp, **kw):
+    """只填「尚缺」列出的項目，填到清單清空再建立。"""
+    d = dict(dict(csrf='tok', action='check', no=no, branch=BR[cp], name='照清單填', day='2026-12-28', plan_id=kor['id'], start='2027-01-05', pay_m='現金', pay_a='36000', specialist='amy'), **kw)
+    for _ in range(6):
+        left = amy.post(P, data=d).get_json()['need']
+        if not left:
+            break
+        d.update({x['name']: {'check': '1', 'date': '2027-03-01', 'num': '5'}.get(types_all.get(x['name'].split(':')[-1]), '6') for x in left})
+    h = amy.post(P, data=dict(d, action='add'), follow_redirects=True).get_data(as_text=True)
+    return left, h, filled(last()['agr_id'])
+amy.get(P)      # 前面累積的訊息先看完
+left, h, v = complete('A21311512087', '台北')
+check(not left and '內容已齊全' in h and '協議書尚缺' not in h, '照清單填完，建立後顯示內容已齊全')
+check(v['補課期限（月）'] and v['補課結束日'] and v['一次繳納期限'] == '2026-12-28' and v['第1期學費'] and v['收據編號'], '補課期限、一次繳納期限自動帶入')
+left, h, v = complete('E21311512088', '新竹', pay_m='轉帳')
+check(not left and v['轉帳（契約）'] and v['轉帳金額（契約）'] == '36000' and v['科目每週時數'] == v['每週授課時數'], '新竹版：轉帳有欄位，每週時數填一處就好')
+h = amy.post(P, data=dict(csrf='tok', action='add', no='A21311512089', branch=BR['台北'], name='缺很多', day='2026-12-28', plan_id=kor['id'], start='2027-01-05'), follow_redirects=True).get_data(as_text=True)
+check(last()['name'] == '缺很多' and '協議書尚缺：' in h and '收據編號' in h, '還有缺的也可以建立，建立後列出缺哪些')
+
 print('修改與作廢')
 r1 = rows()[0]
 ed = lambda r, **kw: amy.post(P, data=dict(dict(csrf='tok', action='edit', id=r['id'], no=r['no'], branch=r['branch'], name=r['name'], day=r['day'], phone='0912345678'), **kw), follow_redirects=True).get_data(as_text=True)
