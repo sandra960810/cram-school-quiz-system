@@ -46,6 +46,7 @@ LEARNER_STATUS = {'active': '在學', 'paused': '暫停', 'left': '結業／離�
 # 雲端補課（2026-12-15 使用者要求：學生缺課要看雲端補課，以前要通知校方、工作人員手動移課很麻煩）：
 # 學生在「我的課程」自己按「改看雲端補課」，系統當成那一堂已上（扣同一科的堂數）、附上錄影連結，工作人員不必處理。
 # 可以補最近 MAKEUP_BACK 天沒上到的課，下課後才能補；不能預先改還沒上的課（2026-12-30 使用者要求「這個不用，如果沒上到再讓他們去補課區看」）。
+# 2027-01-02 使用者要求刪掉學生主頁的「雲端補課」按鈕：學生端沒有入口，以下規則與以前的紀錄保留
 MAKEUP_MODE = '雲端補課'
 # 缺課（2026-12-16 使用者要求「剩餘總堂數＝總堂數－已上的堂數－缺課堂數，缺課可以補的堂數寫在旁邊」）：
 # 工作人員在點名單把沒來的學員標「缺課」→ 照扣堂（記成 attendance 的 mode='缺課'）；學生之後雲端補課那一堂**另外再扣**
@@ -2898,7 +2899,7 @@ def mark_absent(c, lid, co, day):
                     (lid, co['id'], day.isoformat(), ABSENT_MODE, card_id, sid, deducted, gift_n, who(), now_str(), now_str())).lastrowid
     line().on_charge(c, aid)
     log(c, lid, '缺課', f"{day.isoformat()}「{co['name']}」缺課"
-        + (deduct_note(c, card_id, day, co['subject_id'], sid, deducted, gift_n, info is True) + '（可雲端補課，另外扣堂）' if deducted else '，本課程不扣堂'))
+        + (deduct_note(c, card_id, day, co['subject_id'], sid, deducted, gift_n, info is True) if deducted else '，本課程不扣堂'))
     return True, ''
 
 
@@ -2932,7 +2933,7 @@ def cancel_check_in(c, att_id):
 
 
 def history(lid, limit=200):
-    return mark_free(q('SELECT a.*, ' + MADE_UP + ' AS made_up, c.name AS course_name, s.name AS subject_name FROM attendance a LEFT JOIN courses c ON c.id=a.course_id '
+    return mark_free(q('SELECT a.*, ' + MADE_UP + ' AS made_up, c.name AS course_name, c.replay_url, s.name AS subject_name FROM attendance a LEFT JOIN courses c ON c.id=a.course_id '
              'LEFT JOIN subjects s ON s.id=a.subject_id WHERE a.learner_id=? ORDER BY a.day DESC, a.id DESC LIMIT ?', (lid, limit)))
 
 
@@ -3232,15 +3233,6 @@ def charge_free(lid, subject_id, day, need):
         return bool(card_id) and info is True and stop_left(c, card_id, day) is None
     finally:
         c.close()
-
-
-def makeups_of(lid, days=60):
-    """最近改成雲端補課的紀錄（學生頁顯示錄影連結）。can_undo＝以前預先改好、還沒上課的，上課前仍可取消。"""
-    now = datetime.now(TW).strftime('%Y-%m-%d %H:%M')
-    return [dict(a, can_undo=f"{a['day']} {a['c_start']}" > now, wd=WEEKDAYS[pdate(a['day']).weekday()]) for a in mark_free(q('SELECT a.*, c.name AS course_name, c.replay_url, c.start AS c_start, s.name AS subject_name FROM attendance a '
-             'JOIN courses c ON c.id=a.course_id LEFT JOIN subjects s ON s.id=a.subject_id '
-             'WHERE a.learner_id=? AND a.mode=? AND a.cancelled_at IS NULL AND a.day>=? ORDER BY a.day DESC',
-             (lid, MAKEUP_MODE, (today() - timedelta(days=days)).isoformat())))]
 
 
 # ---------------------------------------------------------------------------
@@ -8384,7 +8376,7 @@ INFO_PAGES = {'plans': '方案', 'weekly': '每週課程', 'hist': '扣課紀錄
 @bp.route('/classes/<int:student_id>/profile/<pane>', endpoint='my_info', defaults={'page': 'profile'})
 @bp.route('/classes/<int:student_id>/onsite', endpoint='my_onsite')
 def my_classes(student_id, page='courses', pane=''):
-    """學生端主頁（課表資訊、線上教室、講義、雲端補課）與「個人資料」（方案、剩餘堂數、扣課紀錄、請假）。
+    """學生端主頁（課表資訊、線上教室、講義）與「個人資料」（方案、剩餘堂數、扣課紀錄、請假）。
     2026-12-31 使用者要求「主頁要跟線上課合併 有甚麼課顯示甚麼課」：實體課與線上課列在同一頁，不再分成兩區。
     /classes/<id>、/classes/<id>/onsite 和主頁 /dashboard/<id> 是同一個畫面。"""
     student = _student_or_404(student_id)
@@ -8415,7 +8407,6 @@ def my_classes(student_id, page='courses', pane=''):
     leave_plans = leave_open([dict(x, state=x['real_state']) for x in cards], student=True)
     leaves = q('SELECT * FROM leaves WHERE learner_id=? ORDER BY id DESC LIMIT 10', (l['id'],)) if l else []
     leaves = [leave_view(x) for x in leaves]
-    missed = makeup_options(l['id']) if l else []
     ok_subs = subject_ids_of_learner(l['id']) if l else set()
     owed = owed_sessions(l['id']) if l else []
     if l and page == 'courses':
@@ -8430,12 +8421,10 @@ def my_classes(student_id, page='courses', pane=''):
                                          (l['id'], ABSENT_MODE))['n'] if l and page == 'profile' else 0,
                            hist=hist, can_leave=bool(leave_max), leave_min=leave_min, leave_max=leave_max, leave_plans=leave_plans,
                            leave_stop=leave_short(max(x['leave_left'] for x in leave_plans), leave_min, leave_max) if leave_plans else '', leaves=leaves, leave_status=LEAVE_STATUS, timedelta=timedelta,
-                           missed=missed,
-                           makeups=makeups_of(l['id']) if l else [], makeup_mode=MAKEUP_MODE,
                            owed=owed, stop_cos=stop_courses(owed), stop_new=any(r['day'][:7] >= STOP_RATE_FROM for r in owed), stop_old=any(r['day'][:7] < STOP_RATE_FROM for r in owed), stop_min=STOP_MIN_MONTHLY, stop_week=STOP_WEEK_DAYS,
                            stop_timed=any(x['by_time'] for x in cards if x['real_state'] != 'off'), stop_pool=any(x['has_pool'] and not x['by_time'] for x in cards if x['real_state'] != 'off'), pane=pane, info_pages=INFO_PAGES, only_online=only_online,
                            class_url=lambda **kw: class_url(student_id, **kw),
-                           makeup_back=MAKEUP_BACK, page=page,
+                           page=page,
                            branch=branch, campus_days=campus_timetable(branch), mine_ids={co['id'] for co in mine},
                            allowed_names=[s['name'] for s in subjects(True) if s['id'] in ok_subs])
 

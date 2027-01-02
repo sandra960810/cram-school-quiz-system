@@ -85,7 +85,6 @@
         <ul class="cx-log">{% for a in past %}<li><span>{{ a.day }}</span><span class="cx-muted">{{ a.mode }}</span></li>{% endfor %}</ul>
     </section>
     {% endif %}
-    {% if day < today and (today - day).days <= 14 and (not att or att.mode == '缺課') and not sus and runs %}<p class="cx-muted" style="font-size:13px;margin:4px 4px 0">沒上到課？可以看錄影補課：<a class="cx-link" href="{{ class_url() }}#makeup">雲端補課</a></p>{% endif %}
 </div>
 </body>
 </html>
