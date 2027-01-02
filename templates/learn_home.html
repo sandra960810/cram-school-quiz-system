@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>單字庫</title>
+    <title>{{ book.label ~ "｜" if book else "" }}單字庫</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
     <style>
@@ -60,14 +60,16 @@
 <body>
 <div class="container">
     <div class="nav-row">
-        <a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back">回主介面</a>
+        {% if book %}<a href="{{ url_for('learn_home', student_id=student.id) }}" class="nav-back">回單字庫</a>
+        {% else %}<a href="/dashboard/{{ student.id }}/{{ exam.key }}" class="nav-back">回主介面</a>{% endif %}
     </div>
     <div class="summary lh"><div class="in">
-        <h1>單字庫</h1>
+        <h1>{{ book.label if book else "單字庫" }}</h1>
         <p>已熟</p><div class="big">{{ learn_pct(unlocked_count, total_count) }}</div>
         <div class="bar"><div style="width: {{ (unlocked_count * 100 / total_count) if total_count else 0 }}%"></div></div>
     </div>{% include '_art.html' %}</div>
 
+    {% if not book %}
     <div class="search-box">
         <form class="sr-row" role="search" id="searchForm"><input aria-label="搜尋單字或中文" type="search" id="searchInput" class="search-bar" autocomplete="off"
                value="{{ request.args.get('q', '') }}" placeholder="搜尋單字或中文"><button class="sr-go">{{ icon('search') }} 搜尋</button></form>
@@ -81,14 +83,17 @@
         {% if has_feature('vocab_quiz') %}<a href="{{ url_for('vocab_quiz.quiz_home', student_id=student.id) }}" class="side-link">{{ icon('quiz') }} 背單字神器</a>{% endif %}
         {% if roots_enabled() %}<a href="{{ url_for('word_roots.roots_home', student_id=student.id) }}" class="side-link">{{ icon('puzzle') }} 字根字首</a>{% endif %}
     </div>
+    {% endif %}
 
 
-    <h2 class="pick">選一個主題</h2>
+    {# 延世韓語（textbook.py）：首頁在級數下面多一區選冊數，點進去用同一份樣板選課次 #}
+    {% for title, cards in [('選一課' if book else '選一個主題', themes), ('延世韓語課本', books)] if cards %}
+    <h2 class="pick"{% if not loop.first %} style="margin-top:28px"{% endif %}>{{ title }}</h2>
     <div class="theme-grid tk ui-stagger">
-        {% for t in themes %}
+        {% for t in cards %}
             {% set clickable = t.total and not t.locked %}
             {% if clickable %}
-            <a href="{{ url_for('learn_theme', student_id=student.id, theme_key=t.key) }}"
+            <a href="{{ url_for('learn_book', student_id=student.id, book=t.book) if t.book else url_for('learn_theme', student_id=student.id, theme_key=t.key) }}"
                class="theme-card {% if t.unlocked == t.total %}done{% endif %}">
             {% elif t.locked %}
             <div class="theme-card empty locked" title="這個等級尚未開通">
@@ -98,7 +103,7 @@
                 <div class="theme-icon">{{ icon(t.icon) }}</div>
                 <div class="theme-content">
                     <div class="theme-title">{{ t.label }}</div>
-                    <div class="theme-desc">{{ t.desc }}</div>
+                    <div class="theme-desc"{% if book %} lang="ko"{% endif %}>{{ t.desc }}</div>
                     {% if t.locked %}
                         <div class="theme-progress">{{ icon('lock') }} 尚未開通</div>
                     {% elif t.total %}
@@ -111,6 +116,7 @@
             {% if clickable %}</a>{% else %}</div>{% endif %}
         {% endfor %}
     </div>
+    {% endfor %}
 </div>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
 {% if exam.lang == 'ja' %}<script src="{{ url_for('static', filename='kana_keyboard.js') }}"></script>{% endif %}
@@ -118,6 +124,7 @@
     // 邊打邊搜：跨主題找拼字或意思相近的單字
     (function () {
         const input = document.getElementById('searchInput');
+        if (!input) return;   // 課次頁沒有搜尋
         const info = document.getElementById('searchInfo');
         const box = document.getElementById('searchResults');
         const url = {{ url_for('learn_search', student_id=student.id) | tojson }};

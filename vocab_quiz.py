@@ -20,6 +20,8 @@ import re
 import unicodedata
 from datetime import datetime
 
+import textbook
+
 from flask import Blueprint, abort, jsonify, render_template, request, url_for
 
 TYPES = [
@@ -420,20 +422,22 @@ def parse_range(student, args):
     if src not in SOURCE_KEYS:
         src = 'all'
     valid = [t["key"] for t in open_themes(student)]
-    keys = [k for k in dict.fromkeys(keys) if k in valid]
-    if len(keys) == len(valid):
-        keys = []          # 全選＝不限範圍
+    lessons = textbook.open_keys(student)      # 延世韓語的課次（只有韓檢有）
+    keys = [k for k in dict.fromkeys(keys) if k in valid or k in lessons]
+    if set(valid) <= set(keys):
+        return src, []     # 每一級都選了＝不限範圍
     return src, keys
 
 
 def range_label(student, src, keys):
-    themes = {t["key"]: t for t in open_themes(student)}
+    themes = {t["key"]: t["label"] for t in open_themes(student)}
+    themes.update({k: textbook.label_of(k) for k in textbook.open_keys(student)})
     if not keys:
         where = '全部級數' if _['course_of'](student) in ('JLPT', 'TOPIK') else '全部主題'
     elif len(keys) <= 2:
-        where = '、'.join(themes[k]["label"] for k in keys)
+        where = '、'.join(themes[k] for k in keys)
     else:
-        where = f'{len(keys)} 個' + ('級數' if _['course_of'](student) in ('JLPT', 'TOPIK') else '主題')
+        where = f'{len(keys)} 個' + ('範圍' if any(map(textbook.parse_key, keys)) else '級數' if _['course_of'](student) in ('JLPT', 'TOPIK') else '主題')
     return f'{where}・{SOURCE_NAME[src]}'
 
 
@@ -458,7 +462,10 @@ def quiz_words(student, src, keys):
         q = Vocabulary.query.filter(Vocabulary.category == _['course_of'](student))
         if cond is not None:
             q = q.filter(cond)
-        words = [v for v in q.all() if not (locked and _['official_id_of'](v.theme) in locked)]   # 沒開通的等級不出題
+        # 沒開通的等級不出題；但選的是課本的某一課時，課本裡的字都出。課本多出來的字不混進「全部的字」
+        in_book = {w for k in keys for w in textbook.words_of(k)}
+        words = [v for v in q.all() if v.word in in_book
+                 or ((v.theme != textbook.THEME or src != 'all') and not (locked and _['official_id_of'](v.theme) in locked))]
         if src == 'learned':
             words = [v for v in words if v.id in status]
         elif src == 'weak':
@@ -504,6 +511,27 @@ def range_options(student):
     return opts
 
 
+def book_options(student):
+    """範圍選單裡的延世韓語：[{book, lessons: [{key, label, n}]}]，和 range_options 一樣附各來源的字數。"""
+    keys = textbook.open_keys(student)
+    if not keys:
+        return []
+    Vocabulary = _['Vocabulary']
+    status = _['status_of'](student.id)
+    fav = {v.word for v in _['favorite_rows'](student)}
+    marks = {w: status.get(i) for i, w in Vocabulary.query.with_entities(Vocabulary.id, Vocabulary.word)
+             .filter(Vocabulary.category == textbook.COURSE)}
+    books = {}
+    for k in keys:
+        book, lesson = textbook.parse_key(k)
+        words = [w for w in textbook.words_of(k) if w in marks]
+        books.setdefault(book, []).append({
+            "key": k, "label": f'第 {lesson} 課', "full": textbook.label_of(k),
+            "n": {"all": len(words), "learned": sum(bool(marks[w]) for w in words),
+                  "weak": sum(marks[w] == 'unfamiliar' for w in words), "fav": sum(w in fav for w in words)}})
+    return [{"book": b, "lessons": rows} for b, rows in books.items()]
+
+
 def student_or_404(student_id):
     return _['get_student'](student_id)
 
@@ -523,7 +551,7 @@ def quiz_home(student_id):
                                     same_course)
                .order_by(Attempt.finished_at.desc()).limit(10).all())
     src, keys = parse_range(student, request.args)
-    return render_template('vocab_quiz_home.html', student=student, ranges=range_options(student),
+    return render_template('vocab_quiz_home.html', student=student, ranges=range_options(student), books=book_options(student),
                            range_name=RANGE_NAMES.get(course, RANGE_NAMES['IELTS']),
                            sources=SOURCES, pre_src=src, pre_keys=keys,
                            types=TYPES, sizes=SIZES, history=history)
