@@ -30,6 +30,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import admin
+import textbook_books
 import bot_check
 from admin import bp as admin_bp, login_required as staff_required
 
@@ -1018,6 +1019,12 @@ def _mock_rows(exam, entry, fresh):
     return rows
 
 
+def _book_rows(key, entry):
+    """「課本單字開放的冊數」逐冊勾選的格子；還沒勾選過冊數的，照學生現在看得到的（跟著級數）先勾好。"""
+    on = textbook_books.of_entry(key, entry)
+    return [dict(id=i, label=textbook_books.names(key, [i])[0], checked=i in on) for i in textbook_books.published(key)]
+
+
 def _exam_sections(student, form_access=None):
     """審核頁每個考試的區塊：要開哪些項目、等級、日期。還沒設定過的申請，依報名課程先幫忙勾好。"""
     exams = _['exams']
@@ -1048,7 +1055,7 @@ def _exam_sections(student, form_access=None):
         levels = [dict(n=n, label=LEVEL_LABELS[e["key"]](n), checked=n in (entry.get("levels") or []))
                   for n in (e.get("levels") or [])]
         sections.append(dict(exam=e, on=bool(entry.get("on")), wanted=e["key"] in wanted, options=options,
-                             levels=levels, mock=_mock_rows(e, entry, e["key"] in preset and "mock_open" not in entry),
+                             levels=levels, books=_book_rows(e["key"], entry), mock=_mock_rows(e, entry, e["key"] in preset and "mock_open" not in entry),
                              mock_hint=MOCK_HINT.get(e["key"], ''),
                              open_from=entry.get("open_from", ''),
                              course_start=entry.get("course_start", ''), course_end=entry.get("course_end", ''),
@@ -1078,7 +1085,10 @@ def default_entry(key, levels=None):
     feats = [f for _k, _n, fs, _d in OPTIONS[key] for f in fs]
     if key == 'topik' and levels:
         feats = [f for f in feats if f not in ('mock1', 'mock2')] + (['mock1'] if any(n <= 2 for n in lv) else []) + (['mock2'] if any(n >= 3 for n in lv) else [])
-    return {"on": True, "features": feats, "levels": lv}
+    out = {"on": True, "features": feats, "levels": lv}
+    if textbook_books.published(key):
+        out["books"] = textbook_books.by_levels(key, lv)
+    return out
 
 
 def access_sections(access):
@@ -1093,7 +1103,7 @@ def access_sections(access):
         sections.append(dict(exam=e, on=bool(entry.get("on")),
                              options=[dict(key=k, name=n, desc=d, checked=all(f in feats for f in fs)) for k, n, fs, d in OPTIONS[e["key"]]],
                              levels=[dict(n=n, label=LEVEL_LABELS[e["key"]](n), checked=n in (entry.get("levels") or [])) for n in (e.get("levels") or [])],
-                             mock=_mock_rows(e, entry, False), mock_hint=MOCK_HINT.get(e["key"], '')))
+                             books=_book_rows(e["key"], entry), mock=_mock_rows(e, entry, False), mock_hint=MOCK_HINT.get(e["key"], '')))
     return sections
 
 
@@ -1111,6 +1121,9 @@ def merge_access(cur, want):
         e = next(x for x in _['exams'].EXAMS if x['key'] == k)
         both = set(c.get('levels') or []) | set(w.get('levels') or [])
         n['levels'] = [x for x in (e.get('levels') or []) if x in both]
+        if isinstance(c.get('books'), list) or isinstance(w.get('books'), list):      # 兩邊都沒勾選過冊數＝照舊跟著級數
+            more = {*textbook_books.of_entry(k, c), *textbook_books.of_entry(k, w)}
+            n['books'] = [i for i in textbook_books.published(k) if i in more]
         if isinstance(c.get('mock_open'), list):      # 沒有逐回設定過＝依功能全部開放，維持原樣
             add = w.get('mock_open')
             if not isinstance(add, list):      # 協議書沒有逐回設定：新開的模考功能整組回數都開
@@ -1188,6 +1201,8 @@ def _access_from_form(form):
             access[key] = dict(on=on, features=feats, levels=levels, **dates)
             if tests:
                 access[key]['mock_open'] = mock_open
+            if form.get(f'{key}__books'):      # 頁面上有冊數的格子才記（更新前就開著的頁面沒有，照舊跟著級數）
+                access[key]['books'] = [i for i in textbook_books.published(key) if form.get(f'{key}__book__{i}')]
     return access, errors
 
 
@@ -1217,6 +1232,7 @@ def plan_check(student, access=None):
         levels = [LEVEL_LABELS[e["key"]](n) for n in (entry.get("levels") or []) if e["key"] in LEVEL_LABELS]
         mock = entry.get("mock_open")
         opened.append(dict(key=e["key"], name=e["name"], features=names, levels=levels,
+                           books=textbook_books.names(e["key"], textbook_books.of_entry(e["key"], entry)),
                            mock=len(mock) if isinstance(mock, list) and any(f.startswith('mock') for f in feats) else None,
                            open_from=entry.get("open_from", ''), course_start=entry.get("course_start", ''),
                            course_end=entry.get("course_end", ''), enrolled=e["key"] in wanted))

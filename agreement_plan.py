@@ -167,6 +167,14 @@ ai_end = lambda n: f'{AI_LABEL}{n}結束日'
 ai_item = lambda n, x: f'{AI_LABEL}{n}｜{x}'      # 那一科的一個勾選：等級（N5、3級）或功能（單字庫…）
 AI_LEVELS = {'jlpt': (5, 4, 3, 2, 1), 'topik': (1, 2, 3, 4, 5, 6)}
 AI_LV_NAME = {'jlpt': lambda n: f'N{n}', 'topik': lambda n: f'{n}級'}
+
+
+def ai_books(k, only=None):
+    """協議書上那一科可勾的課本冊數 {空格名稱: 冊的代號}（textbook_books.py）。only＝只要這幾冊。"""
+    import textbook_books
+    return {ai_item(dict(AI_EXAMS)[k], f'課本{n}'): i for i, n, _lv in textbook_books.BOOKS.get(k, ()) if only is None or i in only}
+
+
 # 各科可勾的功能（名稱, 功能代號）：和 accounts.OPTIONS 相同，檢查程式會比對
 AI_FEATS = {'ielts': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('聽說讀寫模擬考', ('exam',))),
             'toeic': (('單字庫', ('learn',)), ('背單字神器', ('vocab_quiz',)), ('模擬考', ('mock',))),

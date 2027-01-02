@@ -85,7 +85,7 @@
         {% if a.status == 'open' %}
         <p class="cx-muted" style="margin:0 0 10px">{% if ai.want %}{{ '簽署後自動開通（不印在協議書上）' if ai.off else '目前協議書勾選' }}：<b>{{ ai.names }}</b>{{ '' if ai.off else '，簽署後自動開通' }}。{% elif ai.off %}尚未選擇科目，簽署後不會開通 AI學習系統；選擇班別後自動帶入。{% else %}目前協議書沒有勾選科目，簽署後不會開通 AI學習系統。{% endif %}</p>
         {% if not ro %}
-        <details class="xb"{% if request.args.get('ai') %} open{% endif %}><summary>調整開通科目與細項（功能、等級、模考回數）</summary>
+        <details class="xb"{% if request.args.get('ai') %} open{% endif %}><summary>調整開通科目與細項（功能、等級、課本冊數、模考回數）</summary>
         <form method="post" data-save-first>{{ m.csrf() }}
             {% for s in ai.sections %}{% set k = s.exam.key %}
             <div class="xb-exam exam-tone-{{ k }}{{ '' if s.on else ' off' }}">
@@ -95,6 +95,8 @@
                     <div class="xb-checks">{% for o in s.options %}<label><input type="checkbox" name="{{ k }}__opt__{{ o.key }}" value="1" {% if o.checked or (not s.on and (k, o.key) != ('toeic', 'vocab_quiz')) %}checked{% endif %}> {{ o.name }}</label>{% endfor %}</div>
                     {% if s.levels %}<div class="xb-sub">單字學習區開放的等級</div>
                     <div class="xb-checks">{% for lv in s.levels %}<label><input type="checkbox" name="{{ k }}__lv__{{ lv.n }}" value="1" {% if lv.checked or not s.on %}checked{% endif %}> {{ lv.label }}</label>{% endfor %}</div>{% endif %}
+                    {% if s.books %}<div class="xb-sub">課本單字開放的冊數 <span style="font-weight:normal">（學生只看得到有勾選的冊數）</span></div><input type="hidden" name="{{ k }}__books" value="1">
+                    <div class="xb-checks">{% for b in s.books %}<label><input type="checkbox" name="{{ k }}__book__{{ b.id }}" value="1" {% if b.checked or not s.on %}checked{% endif %}> {{ b.label }}</label>{% endfor %}</div>{% endif %}
                     {% if s.mock %}<div class="xb-sub">模考開放的回數 <span style="font-weight:normal">（{{ s.mock_hint }}）</span> <a href="#" class="xb-all" data-on="1">全部勾選</a>・<a href="#" class="xb-all" data-on="">全部取消</a></div>
                     <div class="xb-grid">{% for row in s.mock %}<div class="xb-row"><span class="xb-lv">{{ row.label }}</span>
                         <div class="xb-checks">{% for c in row.cells %}<label><input type="checkbox" name="{{ k }}__mock__{{ c.id }}" value="1" {% if c.checked or not s.on %}checked{% endif %}> {{ c.label }}</label>{% endfor %}</div></div>{% endfor %}</div>{% endif %}

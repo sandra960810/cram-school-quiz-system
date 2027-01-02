@@ -136,6 +136,36 @@ fav = get(f'/learn/{one_id}/favorites')
 m = re.search(rf'href="([^"]*/word/{high_id}[^"]*)"', fav)
 ok(bool(m) and high_word in get(m[1].replace('&amp;', '&')), f'課本裡較高級數的字（{high_word}）可以收藏、打開')
 
+# 開通時逐冊勾選（2027-01-02 使用者要求）：只看得到有勾的冊數，和級數分開
+import accounts  # noqa: E402
+import textbook_books as tb  # noqa: E402
+textbook.PUBLISHED.update({b: True for b in textbook.PUBLISHED})
+with app.app_context():
+    def student(token, **entry):
+        s = site.Student(token=token, name=token, enrolled_course='TOPIK', status='active', email=token + '@example.com',
+                         access=json.dumps({'topik': dict(on=True, features=['learn', 'vocab_quiz'], **entry)}))
+        db.session.add(s)
+        db.session.commit()
+        return s.id
+    picked_id, old_id = student('tb_pick', levels=[1], books=['Y2']), student('tb_old', levels=[1])
+E = lambda **k: dict(on=True, features=['learn'], **k)
+ok(tb.of_entry('topik', E(levels=[1, 2])) == ['Y1', 'Y2'] and tb.of_entry('topik', E(levels=[1, 2], books=['Y4'])) == ['Y4'] and tb.of_entry('topik', E(levels=[1], books=[])) == [],
+   '沒勾選過冊數的跟著級數；勾選過的照勾的，全部不勾＝一冊都看不到')
+with app.test_request_context('/?exam=topik'):
+    p, o = (db.session.get(site.Student, i) for i in (picked_id, old_id))
+    ok(textbook.books(p) == [(2, False)] and {k.split('-')[0] for k in textbook.open_keys(p)} == {'Y2'}, '只開 1 級、勾第 2 冊：只有第 2 冊，其他冊不顯示')
+    ok(textbook.books(o) == [(1, False), (2, True), (3, True), (4, True)], '原本就開通的學生照舊：第 1 冊可用，其他顯示尚未開通')
+    ok(vocab_quiz.parse_range(p, site.request.args.__class__([('t', 'Y1-1'), ('t', 'Y2-1')]))[1] == ['Y2-1'], '背單字神器也只認有勾的冊數')
+    base = {'topik__on': '1', 'topik__opt__learn': '1', 'topik__lv__1': '1'}
+    f = lambda **k: accounts._access_from_form({**base, **k})[0]['topik']
+    ok(f(topik__books='1', topik__book__Y1='1', topik__book__Y3='1')['books'] == ['Y1', 'Y3'] and f(topik__books='1')['books'] == [] and 'books' not in f(), '審核頁存下勾選的冊數')
+    ok(accounts.default_entry('topik', [1, 2])['books'] == ['Y1', 'Y2'] and 'books' not in accounts.default_entry('toeic'), '新開通預設勾好對應級數的冊數')
+    m = lambda a, b: accounts.merge_access({'topik': a}, {'topik': b})[0]['topik'].get('books')
+    ok(m(E(levels=[1]), E(levels=[2], books=['Y3'])) == ['Y1', 'Y3'] and m(E(levels=[1], books=['Y4']), E(levels=[2])) == ['Y2', 'Y4'] and m(E(levels=[1]), E(levels=[2])) is None,
+       '協議書開通只加不減：原本看得到的冊數都留著')
+    rows = {x['exam']['key']: x for x in accounts._exam_sections(o)}
+    ok([b['checked'] for b in rows['topik']['books']] == [True, False, False, False] and not rows['toeic']['books'], '審核頁先勾好學生現在看得到的冊數')
+
 # 每一冊每一課：字數、順序都和課次表一樣（全部都有單字卡）
 textbook.PUBLISHED.update({b: True for b in textbook.PUBLISHED})
 for (b, n), want in sorted(textbook.LESSONS.items()):

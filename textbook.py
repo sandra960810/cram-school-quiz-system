@@ -7,7 +7,7 @@
 - 單字卡用的是同一個字庫：K1～K6 已經有的字直接用那張卡，學習紀錄、收藏互通；
   課本有、K1～K6 沒有的字寫在 `topik/yonsei/extra_vocab.csv`，匯入時主題是 THEME，不列入 K1～K6、也不算進首頁進度
 - **哪幾冊給學生看由 `topik/yonsei/books.json` 的 published 決定**：還沒對照過課本的冊數是 false，學生完全看不到（網址也進不去）
-- 第 n 冊跟著韓檢第 n 級開通（exams.open_levels），沒開通的顯示「尚未開通」
+- 學生看得到哪幾冊由 textbook_books.py 判斷：開通時逐冊勾選；沒勾選過的學生，第 n 冊跟著韓檢第 n 級開通
 - 主題代號是 `Y冊-課`（例如 Y3-1），放在原本用主題代號的地方都通（theme_key、背單字神器的 t 參數）
 """
 import csv
@@ -16,6 +16,7 @@ import os
 import re
 
 import exams
+import textbook_books
 
 COURSE = 'TOPIK'
 THEME = '延世韓語課本'          # extra_vocab.csv 匯入的字的主題（只存在資料庫，不顯示給學生）
@@ -61,8 +62,7 @@ def books(student):
     exam = exams.current_exam()
     if exam['course'] != COURSE:
         return []
-    levels = exams.open_levels(student, exam) or []
-    return [(b, b not in levels) for b in sorted({b for b, _l in LESSONS}) if PUBLISHED.get(b)]
+    return [(int(i[1:]), locked) for i, locked in textbook_books.visible(student, exam)]
 
 
 def open_keys(student):

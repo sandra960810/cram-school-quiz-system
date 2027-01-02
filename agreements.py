@@ -549,6 +549,7 @@ def init_db():
                     if body != r['body']:
                         c.execute(f'UPDATE {table} SET body=?{rev} WHERE id=?', (body, r['id']))
             c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_hsinchu_prevail_v1', '1')")
+    _add_ai_books()      # AI學習系統的課本冊數（放最後：上面各校區的範本都已建立）
 
 
 def with_prevail(body, campus):
@@ -1192,6 +1193,60 @@ def split_jlpt_words(body, v):
     return new, v
 
 
+def with_ai_books(body, v):
+    """AI學習系統「開通程度」那一格，等級下面加一行「課本單字：☐第1冊…」（2027-01-02 使用者要求「課本單字部分在開通的時候也要可以勾選冊數，
+    權益書也要更新」）。已經公開、協議書上還沒有的冊數才加；有勾的科目照勾選的等級先勾好。其他空格的代號與內容不變。回 (內文, 填的內容)。"""
+    import textbook_books
+    body = new = body or ''
+    if _AI_MARK not in body:
+        return body, v
+    have, added = {f['label'] for f in fields_of(body)}, {}
+    for k, n in ap.AI_EXAMS:
+        todo = {l: i for l, i in ap.ai_books(k, textbook_books.published(k)).items() if l not in have}
+        last = [l for l in ap.ai_books(k) if l in have]      # 之前已經有的冊數：接在最後一冊後面
+        at = last[-1] if last else ap.ai_item(n, ap.AI_LV_NAME[k](ap.AI_LEVELS[k][-1])) if todo else ''
+        if not todo or at not in have:
+            continue
+        mark = lambda l: l.split('｜課本', 1)[1]
+        html = ('　' if last else '<br>課本單字：') + '　'.join(f'[[o:check:{l}]]{mark(l)}' for l in todo)
+        new = re.sub(r'<span[^>]*data-label="' + re.escape(at) + r'"[^>]*></span>[^<]*', lambda m: m.group(0).rstrip() + _expand(html), new, count=1)
+        added.update({l: (k, n, i) for l, i in todo.items()})
+    if not added:
+        return body, v
+    new = clean(new)
+    by = {f['label']: f['id'] for f in fields_of(new)}
+    v = dict(v)
+    for l, (k, n, i) in added.items():
+        levels = [x for x in ap.AI_LEVELS[k] if v.get(by.get(ap.ai_item(n, ap.AI_LV_NAME[k](x))))]
+        if l in by and v.get(by.get(ap.AI_LABEL + n)) and i in textbook_books.by_levels(k, levels):
+            v[by[l]] = '1'
+    return new, v
+
+
+def _add_ai_books():
+    """有新公開的課本冊數時（第一次是韓語 1～4 冊）：範本與尚未簽署的協議書補上勾選格子，已簽署的不動。"""
+    import textbook_books
+    now = json.dumps({k: textbook_books.published(k) for k in textbook_books.BOOKS})
+    with Tx() as c:
+        r = c.execute("SELECT value FROM settings WHERE key='agr_ai_books'").fetchone()
+        if r and r['value'] == now:
+            return
+        for r in c.execute('SELECT id, body FROM agr_templates').fetchall():
+            body = with_ai_books(r['body'], {})[0]
+            if body != r['body']:
+                c.execute('UPDATE agr_templates SET body=?, updated_at=? WHERE id=?', (body, now_str(), r['id']))
+        for r in c.execute("SELECT * FROM agreements WHERE status='open'").fetchall():
+            try:
+                d = data_of(r)
+                body, d['v'] = with_ai_books(r['body'], d.get('v', {}))
+                if body != r['body']:
+                    c.execute('UPDATE agreements SET body=?, data=?, rev=rev+1 WHERE id=?', (body, pack(d), r['id']))
+                    edited(c, r['id'])
+            except Exception:
+                log_err(r['id'])
+        c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('agr_ai_books', ?)", (now,))
+
+
 def _ai_refill(aid, reset=False):
     a = q1("SELECT * FROM agreements WHERE id=? AND status='open'", (aid,))
     if not a:
@@ -1229,14 +1284,16 @@ def ai_fill(a, body, v, reset=False, was=None):
         return {}
     lv = ap.plan_exams(q1('SELECT * FROM plans WHERE id=?', (a['plan_id'],))) if a['plan_id'] else {}
     t = ap.terms(fs, v, _load(a['plan_opt']))
+    import textbook_books
     out = {}
     for k, n in ap.AI_EXAMS:
         on = bool(v.get(by.get(ap.AI_LABEL + n)))
         feats = _ai_feats(k, n, by)
         levels = {ap.ai_item(n, ap.AI_LV_NAME[k](x)): x for x in ap.AI_LEVELS.get(k, ())}
+        books = ap.ai_books(k)
         put = {}
         if not on:
-            put = {l: '' for l in (*feats, *levels, ap.ai_start(n), ap.ai_end(n))}
+            put = {l: '' for l in (*feats, *levels, *books, ap.ai_start(n), ap.ai_end(n))}
         else:
             fresh = not was.get(by.get(ap.AI_LABEL + n)) if was is not None else not any(v.get(by.get(l)) for l in feats)
             if reset or fresh:
@@ -1244,6 +1301,8 @@ def ai_fill(a, body, v, reset=False, was=None):
                 has = e.get('features') or []
                 put.update({l: '1' if all(f in has for f in fx) else '' for l, fx in feats.items()})
                 put.update({l: '1' if not e.get('levels') or x in e['levels'] else '' for l, x in levels.items()})
+                chosen = textbook_books.of_entry(k, dict(e, levels=e.get('levels') or ap.AI_LEVELS.get(k)))
+                put.update({l: '1' if i in chosen else '' for l, i in books.items()})
             elif levels and not any(v.get(by.get(l)) for l in levels) and any(
                     v.get(by.get(l)) and set(fx) & {'learn', 'vocab_quiz'} for l, fx in feats.items()):
                 import accounts
@@ -1270,7 +1329,7 @@ def _mock_rounds(k, feats, chosen):
 
 
 def ai_checked(body, v, opt=None):
-    """協議書上勾的各科細項 → {考試: {features, levels, mock_open?}}；舊版（沒有細項勾選）回 None。模考回數沿用專員調整過的。"""
+    """協議書上勾的各科細項 → {考試: {features, levels, books?, mock_open?}}；舊版（沒有細項勾選）回 None。模考回數沿用專員調整過的。"""
     by = {f['label']: v.get(f['id']) for f in fields_of(body)}
     if ap.ai_item('多益', '單字庫') not in by:
         return None
@@ -1281,6 +1340,11 @@ def ai_checked(body, v, opt=None):
         feats = [f for l, fx in _ai_feats(k, n, by).items() if by.get(l) for f in fx]
         e = dict(features=feats, levels=[x for x in ap.AI_LEVELS.get(k, ()) if by.get(ap.ai_item(n, ap.AI_LV_NAME[k](x)))])
         old = (opt or {}).get(k)
+        books = ap.ai_books(k)
+        if any(l in by for l in books):
+            e['books'] = [i for l, i in books.items() if by.get(l)]
+        elif isinstance(old, dict) and isinstance(old.get('books'), list):
+            e['books'] = old['books']
         if isinstance(old, dict) and isinstance(old.get('mock_open'), list):
             e['mock_open'] = _mock_rounds(k, feats, old['mock_open'])
         if feats:
@@ -1911,7 +1975,10 @@ def account_for(a):
 
 
 def _sig(want):
-    want = {k: {x: y for x, y in e.items() if x != 'open_from'} for k, e in want.items()}      # 開通日期是當天，不算內容有沒有變
+    import textbook_books
+    same = lambda k, e: set(e.get('books') or []) == set(textbook_books.by_levels(k, e.get('levels')))
+    # 開通日期是當天，不算內容有沒有變；課本冊數和級數相同時也不算（加冊數以前簽的沒有這一項，不能被當成有變而重新開通）
+    want = {k: {x: y for x, y in e.items() if x != 'open_from' and not (x == 'books' and same(k, e))} for k, e in want.items()}
     return hashlib.sha256(json.dumps(want, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()[:16]
 
 
@@ -1936,10 +2003,13 @@ def _ai_term(a, k, e):
 
 def _ai_line(k, e):
     import accounts
+    import textbook_books
     feats = e.get('features') or []
     out = [n for _k, n, fs, _d in accounts.OPTIONS[k] if all(f in feats for f in fs)]
     if e.get('levels') and k in accounts.LEVEL_LABELS:
         out.append('等級 ' + '、'.join(accounts.LEVEL_LABELS[k](n) for n in e['levels']))
+    if isinstance(e.get('books'), list) and {'learn', 'vocab_quiz'} & set(feats):
+        out.append('課本單字 ' + ('、'.join(textbook_books.names(k, e['books'])) or '不開放'))
     if isinstance(e.get('mock_open'), list) and any(f.startswith('mock') or f == 'exam' for f in feats) and e['mock_open']:
         out.append(f"模考 {len(e['mock_open'])} 回")
     return '；'.join(out)
@@ -2429,7 +2499,7 @@ def _copy(a):
                 v[f['id']] = known[f['key']]
         elif f['who'] == 'o' and f['t'] not in ('sign', 'signdate') and f['label'] not in COPY_SKIP and old.get(f['id']):
             v[f['id']] = old[f['id']]
-    body, v = split_jlpt_words(with_cloud_row(with_leave_clause(a['body'])), v)
+    body, v = with_ai_books(*split_jlpt_words(with_cloud_row(with_leave_clause(a['body'])), v))
     with Tx() as c:
         aid = c.execute('INSERT INTO agreements (token, title, body, branch, name, phone, email, data, created_at, created_by, plan_id, plan_opt, ai_opt) '
                         'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (secrets.token_urlsafe(24), a['title'], body, a['branch'], name, phone, email,
@@ -2572,7 +2642,10 @@ def agreement(aid):
                 d.pop('lx', None)
                 d.pop('kx', None)
                 d.pop('paper', None)
-                c.execute("UPDATE agreements SET status='open', data=?, rev=rev+1, signed_at='', sign_ip='', sign_ua='', digest='', seen_at='', edited_at='', edited_by='', paper_at='', paper_by='' WHERE id=?", (pack(d), aid))
+                body = a['body']
+                if not a['paper_at']:      # 加上課本冊數以前簽的：重簽時補上勾選格子（留底的那一份不動）
+                    body, d['v'] = with_ai_books(body, d.get('v', {}))
+                c.execute("UPDATE agreements SET status='open', body=?, data=?, rev=rev+1, signed_at='', sign_ip='', sign_ua='', digest='', seen_at='', edited_at='', edited_by='', paper_at='', paper_by='' WHERE id=?", (body, pack(d), aid))
                 msg = '已改回待簽署，簽署連結恢復使用（原登記與檔案已留存於「已作廢」）' if a['paper_at'] else '已退回重簽，請將同一個連結再傳給學生（原簽署版本已留存於「已作廢」）'
             elif act == 'email' and a['status'] == 'open':      # 登入帳號：櫃台先填好，學生就只要簽名和填手機
                 email = request.form.get('email', '').strip().lower()[:120]
