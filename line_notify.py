@@ -348,6 +348,8 @@ def on_charge(c, att_id):
         if K.is_timed(quota['plan_name']):
             left = None
     what = {K.ABSENT_MODE: '缺課', K.MAKEUP_MODE: '雲端補課'}.get(a['mode'], '已報到')
+    if a['mode'] == K.ABSENT_MODE and a['handout']:
+        what = '未報到，已領取講義視同上課'
     lv = K.level_note(c, a['co_subject'], a['subject_id'])
     n = a['deducted']
     text = f"【{'上課' if left is None else '扣課'}通知】\n{name} 同學您好：\n{_day(day)} {a['start']}「{a['course']}」{what}{'' if left is None else f'，扣 {n} 堂' + (f'（{lv}）' if lv else '')}。\n方案「{quota['plan_name']}」" \

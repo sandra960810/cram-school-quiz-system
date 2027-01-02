@@ -103,7 +103,7 @@ def zone_tabs(sid):
             ('profile', url_for('cls.my_profile', student_id=sid), 'user', '個人資料')]
     if ep.startswith('cls.cloud'):
         cur = 'video'
-    elif ep in ('dashboard', 'cls.my_classes', 'cls.my_onsite', 'cls.my_course', 'cls.pick_courses', 'cls.my_month'):
+    elif ep in ('dashboard', 'cls.my_classes', 'cls.my_onsite', 'cls.my_course', 'cls.unit_file', 'cls.pick_courses', 'cls.my_month'):
         cur = 'home'
     elif ep.startswith('cls.'):
         cur = 'profile'

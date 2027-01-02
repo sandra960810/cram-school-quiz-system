@@ -1,0 +1,59 @@
+{% extends 'admin/base.html' %}
+{% from 'classes/_who.html' import who_link with context %}
+{% import 'classes/_m.html' as m with context %}
+{% block title %}講義盤點｜排課選課{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='classes.css') }}">
+<style>.ho-m{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;box-sizing:border-box}.ho-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}.ho-bar label{display:inline-flex;align-items:center;gap:6px}.ho-ck{width:20px;height:20px}.ho-f{overflow-wrap:anywhere}
+@media (max-width:640px){.ho-ck{width:24px;height:24px}}</style>{% endblock %}
+{% block body %}
+{# 講義盤點（2027-01-02 使用者要求「有拿講義視同扣課 在月底盤點拿講義的學生那些有報到那些沒有」）：沒報到的由工作人員核對後才扣 #}
+{% set ro = staff_readonly() %}
+{% macro link(t=tab, p=1) %}{{ url_for('cls.handout_audit', month=month, tab=t, q=s or None, branch=br or None, page=p if p > 1 else None) }}{% endmacro %}
+<div class="cx">
+    <div class="cx-head"><div><h1>{{ icon('file') }} 講義盤點</h1>
+        <div class="sub">{{ d0.year }} 年 {{ d0.month }} 月：{{ people }} 位學員拿了 {{ total }} 堂課的講義，有報到 {{ count['in'] }} 堂、沒報到 {{ count.todo + count.done }} 堂</div></div></div>
+    <form class="cx-filter" method="get"><input type="hidden" name="tab" value="{{ tab }}">
+        <input class="ho-m" type="month" name="month" value="{{ month }}" onchange="this.form.submit()" aria-label="月份">
+        <select name="branch" onchange="this.form.submit()" aria-label="校區"><option value="">全部校區</option>{% for b in branches %}<option {{ 'selected' if br == b.name }}>{{ b.name }}</option>{% endfor %}</select>
+        <input type="search" name="q" value="{{ s }}" placeholder="姓名、學號、課程" aria-label="姓名、學號、課程">
+        <button class="cx-btn sm">{{ icon('search') }} 搜尋</button>
+    </form>
+    <div class="cx-tabbar"><nav class="cx-tabs" aria-label="報到狀態">{% for k, n in tabs %}<a href="{{ link(k) }}" {% if tab == k %}class="on" aria-current="page"{% endif %}>{{ n }} <span class="n">{{ count[k] }}</span></a>{% endfor %}</nav></div>
+    {% if rows %}
+    <form method="post">{{ m.csrf() }}
+    {% if tab == 'todo' and not ro %}<div class="ho-bar">
+        <label><input type="checkbox" class="ho-ck" id="ho-all"> 全選本頁</label>
+        <button class="cx-btn go sm" name="action" value="charge" onclick="return hoAsk('視同扣課')">勾選的視同扣課</button>
+        <button class="cx-btn sm" name="action" value="waive" onclick="return hoAsk('不扣課')">勾選的不扣課</button></div>{% endif %}
+    <table class="cx-table cards"><thead><tr>{% if tab == 'todo' and not ro %}<th></th>{% endif %}<th>學員</th><th>課程</th><th>拿講義時間</th><th>報到狀態</th>{% if tab == 'todo' %}<th>扣課結果</th>{% elif tab == 'done' %}<th>處理人員</th>{% if not ro %}<th></th>{% endif %}{% endif %}</tr></thead><tbody>
+        {% for r in rows %}<tr>
+            {% if tab == 'todo' and not ro %}<td><input type="checkbox" class="ho-ck ho-one" name="key" value="{{ r.key }}" aria-label="選取 {{ r.name }} {{ r.day }}"></td>{% endif %}
+            <td>{{ who_link(r.learner_id, r.name, r.student_no) }}<br><span class="cx-muted">{{ r.branch or '' }}</span></td>
+            <td data-label="課程"><a class="cx-link" href="{{ url_for('cls.roll_call', course_id=r.course_id, day=r.day) }}">{{ r.date.month }}/{{ r.date.day }}（{{ r.wd }}）{{ r.co.name if r.co else '（已刪除）' }}</a>{% if r.co %}<br><span class="cx-muted">{{ r.co.start }}–{{ r.co.end }}・{{ r.co.teacher }}</span>{% endif %}</td>
+            <td data-label="拿講義時間"><span class="nw">{{ r.at }}</span><br><span class="cx-muted ho-f">{{ r.files|join('、') }}</span></td>
+            <td data-label="報到狀態"><span class="cx-chip {{ r.tone }}">{{ r.label }}</span>{% if r.early and tab == 'todo' %}<br><span class="cx-muted">上課日早於選課日</span>{% endif %}</td>
+            {% if tab == 'todo' %}<td data-label="扣課結果">{% if r.can %}{{ r.effect }}{% else %}<span class="cx-muted">無法扣課：{{ r.effect }}</span>{% endif %}</td>
+            {% elif tab == 'done' %}<td data-label="處理人員" class="cx-muted">{{ (r.att.by ~ ' ' ~ (r.att.at or '')) if r.att else (r.waived_by ~ ' ' ~ r.waived_at) }}</td>
+            {% if not ro %}<td class="row-act">{% if not r.att or r.att.handout %}<button class="cx-btn sm" name="key" value="{{ r.key }}" onclick="return hoUndo(this, {{ 'true' if r.att else 'false' }})">改回待核對</button>{% endif %}</td>{% endif %}{% endif %}</tr>{% endfor %}
+    </tbody></table></form>
+    {% if pages > 1 %}<p class="cx-acts" style="margin-top:12px;align-items:center">
+        {% if page > 1 %}<a class="cx-btn sm" href="{{ link(p=page - 1) }}">← 上一頁</a>{% endif %}
+        <span class="cx-muted">第 {{ page }} / {{ pages }} 頁</span>
+        {% if page < pages %}<a class="cx-btn sm" href="{{ link(p=page + 1) }}">下一頁 →</a>{% endif %}</p>{% endif %}
+    {% if not ro %}<script>
+    function hoAsk(what) {
+        var n = document.querySelectorAll('.ho-one:checked').length;
+        if (!n) { alert('請先勾選學員'); return false; }
+        return confirm('將勾選的 ' + n + ' 筆設為「' + what + '」？');
+    }
+    function hoUndo(b, charged) {
+        if (!confirm(charged ? '改回待核對並補回堂數？' : '改回待核對？')) return false;
+        var i = document.createElement('input'); i.type = 'hidden'; i.name = 'action'; i.value = 'undo'; b.form.appendChild(i); return true;
+    }
+    (function () { var a = document.getElementById('ho-all'); if (a) a.addEventListener('change', function () { document.querySelectorAll('.ho-one').forEach(function (c) { c.checked = a.checked; }); }); })();
+    </script>{% endif %}
+    {% else %}<div class="cx-card"><p class="cx-muted">{{ '這個分類沒有紀錄。' if total else '這個月沒有學員拿講義的紀錄。' }}</p></div>{% endif %}
+    <p class="cx-muted" style="margin-top:12px">自 {{ since|replace('-', '/') }} 起，記錄學生從系統下載的講義；紙本講義不在內。</p>
+</div>
+{% endblock %}

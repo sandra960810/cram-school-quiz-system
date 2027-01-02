@@ -180,6 +180,9 @@ CREATE TABLE IF NOT EXISTS old_extends (id INTEGER PRIMARY KEY, learner_id INTEG
     status TEXT DEFAULT 'pending', note TEXT DEFAULT '', done_by TEXT DEFAULT '', done_at TEXT, imported_at TEXT, UNIQUE (card_id, old_id));
 CREATE TABLE IF NOT EXISTS sign_sheets (course_id INTEGER, day TEXT, items TEXT DEFAULT '[]', updated_at TEXT, updated_by TEXT DEFAULT '',
     PRIMARY KEY (course_id, day));
+CREATE TABLE IF NOT EXISTS handout_takes (learner_id INTEGER, course_id INTEGER, day TEXT, files TEXT DEFAULT '',
+    at TEXT, last_at TEXT, waived_at TEXT, waived_by TEXT DEFAULT '', PRIMARY KEY (learner_id, course_id, day));
+CREATE INDEX IF NOT EXISTS i_htake ON handout_takes (day);
 CREATE INDEX IF NOT EXISTS i_legacy_c ON legacy_charges (course_id, day);
 CREATE INDEX IF NOT EXISTS i_att ON attendance (course_id, day);
 CREATE INDEX IF NOT EXISTS i_att_l ON attendance (learner_id);
@@ -368,6 +371,9 @@ def init_db():
         if 'gift_n' not in {r[1] for r in c.execute('PRAGMA table_info(attendance)')}:
             # 這次扣的堂數裡有幾堂是贈課（2026-12-21 使用者決定「先扣付費堂、贈課最後用」，每次扣堂分開記）
             c.execute('ALTER TABLE attendance ADD COLUMN gift_n INTEGER DEFAULT 0')
+        if 'handout' not in {r[1] for r in c.execute('PRAGMA table_info(attendance)')}:
+            # 1＝沒有報到但拿了講義，工作人員在「講義盤點」核對後視同扣課（2027-01-02 使用者要求），同時 mode='缺課'
+            c.execute('ALTER TABLE attendance ADD COLUMN handout INTEGER DEFAULT 0')
         if 'absent_at' not in {r[1] for r in c.execute('PRAGMA table_info(attendance)')}:
             # 缺課（2026-12-16 使用者要求）：缺課照扣堂、記成 mode='缺課'；之後雲端補課或補報到時改 mode，absent_at 留著當紀錄
             c.execute('ALTER TABLE attendance ADD COLUMN absent_at TEXT')
@@ -2879,8 +2885,9 @@ def on_leave(c, lid, day):
     return bool(c.execute("SELECT 1 FROM leaves WHERE learner_id=? AND status='approved' AND start<=? AND end>=?", (lid, d, d)).fetchone())
 
 
-def mark_absent(c, lid, co, day):
-    """把沒來的學員標缺課：照扣堂（和報到同一套找卡規則），之後可以雲端補課。回 (成功?, 訊息)。"""
+def mark_absent(c, lid, co, day, handout=False):
+    """把沒來的學員標缺課：照扣堂（和報到同一套找卡規則），之後可以雲端補課。回 (成功?, 訊息)。
+    handout：沒報到但拿了講義，視同扣課（講義盤點用），扣法相同，紀錄寫明原因。"""
     if c.execute('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL',
                  (lid, co['id'], day.isoformat())).fetchone():
         return False, '已報到或已標缺課'
@@ -2894,11 +2901,11 @@ def mark_absent(c, lid, co, day):
     deducted = co['deduct'] or 0     # 不限堂數也照扣（累計已上堂數），只是不會用完
     sid = charge_subject(c, card_id, co['subject_id'], deducted) if deducted else co['subject_id']
     gift_n = charge(c, card_id, sid, deducted, info is True) if deducted else 0
-    aid = c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at, absent_at) '
-                    'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-                    (lid, co['id'], day.isoformat(), ABSENT_MODE, card_id, sid, deducted, gift_n, who(), now_str(), now_str())).lastrowid
+    aid = c.execute('INSERT INTO attendance (learner_id, course_id, day, mode, card_id, subject_id, deducted, gift_n, by, at, absent_at, handout) '
+                    'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                    (lid, co['id'], day.isoformat(), ABSENT_MODE, card_id, sid, deducted, gift_n, who(), now_str(), now_str(), int(handout))).lastrowid
     line().on_charge(c, aid)
-    log(c, lid, '缺課', f"{day.isoformat()}「{co['name']}」缺課"
+    log(c, lid, '缺課', f"{day.isoformat()}「{co['name']}」{'未報到但已拿講義，視同扣課' if handout else '缺課'}"
         + (deduct_note(c, card_id, day, co['subject_id'], sid, deducted, gift_n, info is True) if deducted else '，本課程不扣堂'))
     return True, ''
 
@@ -5076,6 +5083,129 @@ def attendance_query():
     rows = mark_free([r for r in q(sql + ' ORDER BY a.day DESC, c.start, c.name, l.name', args) if learner_ok(r)][:2000])
     return render_template('classes/attendance.html', rows=rows, learner_ok=learner_ok, d1=d1, d2=d2, cid=cid, kind=kind, s_q=s_q,
                            courses=all_courses(include_off=True), wds=WEEKDAYS)
+
+
+# 講義盤點（2027-01-02 使用者要求「有拿講義視同扣課 在月底盤點拿講義的學生那些有報到那些沒有」）：
+# 學生從系統下載某一堂的講義就記在 handout_takes（一堂一筆）；沒報到的由工作人員核對後才扣，不自動扣，也不補扣上線前的下載。
+HANDOUT_FROM = '2027-01-02'
+HANDOUT_TABS = (('todo', '沒報到・待核對'), ('in', '有報到'), ('done', '沒報到・已處理'), ('skip', '不用扣課'))
+
+
+def handout_rows(d0, d1, check=None):
+    """上課日在 d0～d1 之間、拿過講義的學員，一人一堂一列。group 見 HANDOUT_TABS，label／tone 是畫面上的狀態。"""
+    a0, a1 = d0.isoformat(), d1.isoformat()
+    rows = [r for r in q("SELECT h.*, l.name, l.student_no, l.branch, l.origin FROM handout_takes h JOIN learners l ON l.id=h.learner_id "
+                         "WHERE l.status<>'demo' AND h.day BETWEEN ? AND ? ORDER BY h.day, l.name, h.course_id", (a0, a1)) if not check or check(r)]
+    if not rows:
+        return []
+    cos = {co['id']: co for co in all_courses(include_off=True)}
+    atts = {}
+    for a in q('SELECT a.* FROM attendance a JOIN handout_takes h ON h.learner_id=a.learner_id AND h.course_id=a.course_id AND h.day=a.day '
+               "WHERE a.cancelled_at IS NULL AND a.day BETWEEN ? AND ? ORDER BY a.mode<>'缺課', a.id", (a0, a1)):
+        atts[a['learner_id'], a['course_id'], a['day']] = a      # 同一堂有兩筆時以不是缺課的那筆為準（同 ABSENT_LAST）
+    off = {}
+    for r in q("SELECT learner_id, start, end FROM leaves WHERE status='approved' AND start<=? AND end>=?", (a1, a0)):
+        off.setdefault(r['learner_id'], []).append((r['start'], r['end']))
+    joined = {(r['learner_id'], r['course_id']): r['d'] for r in
+              q('SELECT learner_id, course_id, MIN(substr(created_at,1,10)) d FROM enrollments GROUP BY learner_id, course_id')}
+    now, stops, out = datetime.now(TW), {}, []
+    for r in rows:
+        co, key = cos.get(r['course_id']), (r['learner_id'], r['course_id'], r['day'])
+        day, att = pdate(r['day']), atts.get(key)
+        if (r['course_id'], r['day']) not in stops:
+            stops[r['course_id'], r['day']] = day_stop(r['course_id'], day)
+        if att and att['mode'] == ABSENT_MODE:
+            g, label, tone = 'done', '已視同扣課' if att['handout'] else '已標缺課', 'bad'
+        elif att:
+            g, label, tone = 'in', MAKEUP_MODE if att['mode'] == MAKEUP_MODE else f"已報到・{att['mode']}", 'ok'
+        elif stops[r['course_id'], r['day']]:
+            g, label, tone = 'skip', '停課', ''
+        elif any(s <= r['day'] <= e for s, e in off.get(r['learner_id'], ())):
+            g, label, tone = 'skip', '已核准請假', ''
+        elif not co or not co['deduct']:
+            g, label, tone = 'skip', '本課程不扣堂' if co else '課程已刪除', ''
+        elif day > now.date() or (day == now.date() and now.hour * 60 + now.minute < mins(co['end'])):
+            g, label, tone = 'skip', '尚未上課', ''
+        elif r['waived_at']:
+            g, label, tone = 'done', '不扣課', ''
+        else:
+            g, label, tone = 'todo', '沒報到', 'warn'
+        out.append(dict(r, key='-'.join(map(str, key[:2])) + '-' + r['day'], co=co, date=day, wd=WEEKDAYS[day.weekday()], att=att, group=g, label=label, tone=tone,
+                        files=[x for x in (r['files'] or '').split('\n') if x], early=r['day'] < (joined.get(key[:2]) or '')))
+    return out
+
+
+def handout_due(check=None):
+    """後台首頁提醒：上個月還沒核對的；月底最後一天起也提醒本月的。回 [(月份, 幾筆)]。"""
+    t = today()
+    first = t.replace(day=1)
+    spans = [((first - timedelta(days=1)).replace(day=1), first - timedelta(days=1))]
+    if (t + timedelta(days=1)).month != t.month:
+        spans.append((first, t))
+    out = [(a.strftime('%Y-%m'), sum(1 for r in handout_rows(a, b, check) if r['group'] == 'todo')) for a, b in spans]
+    return [x for x in out if x[1]]
+
+
+@bp.route('/admin/classes/handouts', methods=['GET', 'POST'])
+@staff_only
+def handout_audit():
+    """講義盤點：這個月拿講義的學員，哪些有報到、哪些沒有；沒報到的勾選後視同扣課或不扣課。"""
+    ym = _ym_arg()
+    d0 = date(*ym, 1)
+    d1 = add_months(d0, 1) - timedelta(days=1)
+    rows = handout_rows(d0, d1, learner_ok)
+    if request.method == 'POST':
+        _handout_post(rows, request.form.get('action'), set(request.form.getlist('key')))
+        return redirect(request.full_path.rstrip('?'))
+    s, br = request.args.get('q', '').strip(), request.args.get('branch', '')
+    rows = [r for r in rows if (not br or r['branch'] == br)
+            and (not s or s.lower() in f"{r['name']} {r['student_no'] or ''} {r['co']['name'] if r['co'] else ''}".lower())]
+    count = {k: sum(1 for r in rows if r['group'] == k) for k, _n in HANDOUT_TABS}
+    tab = request.args.get('tab') if request.args.get('tab') in count else 'todo'
+    found = [r for r in rows if r['group'] == tab]
+    pages = max(1, -(-len(found) // 50))
+    page = min(max(1, request.args.get('page', 1, type=int)), pages)
+    show = found[(page - 1) * 50:page * 50]
+    for r in show if tab == 'todo' else []:      # 扣了會怎樣：扣幾堂、不限堂數只記缺課，或為什麼不能扣
+        why, r['can'] = charge_hint(r['learner_id'], r['co']['subject_id'], r['date'], r['co']['deduct'])
+        r['effect'] = why if not r['can'] else '不限堂數，不扣堂' if charge_free(r['learner_id'], r['co']['subject_id'], r['date'], r['co']['deduct']) \
+            else f"扣 {r['co']['deduct']} 堂"
+    return render_template('classes/handouts.html', rows=show, tab=tab, tabs=HANDOUT_TABS, count=count, total=len(rows), page=page, pages=pages,
+                           people=len({r['learner_id'] for r in rows}), s=s, br=br, branches=my_branches(), month=d0.strftime('%Y-%m'), d0=d0, since=HANDOUT_FROM)
+
+
+def _handout_post(rows, act, keys):
+    hit = [r for r in rows if r['key'] in keys and r['group'] == ('done' if act == 'undo' else 'todo')]
+    if act not in ('charge', 'waive', 'undo') or not hit:
+        flash('請先勾選要處理的學員' if act != 'undo' else '這一筆已經更新過，請重新確認', 'warn')
+        return
+    done, bad = 0, []
+    with Tx() as c:
+        for r in hit:
+            lid, where = r['learner_id'], (r['learner_id'], r['course_id'], r['day'])
+            what = f"{r['day']}「{r['co']['name'] if r['co'] else ''}」"
+            if act == 'charge':
+                ok, msg = mark_absent(c, lid, r['co'], r['date'], handout=True)
+            elif act == 'waive':
+                c.execute('UPDATE handout_takes SET waived_at=?, waived_by=? WHERE learner_id=? AND course_id=? AND day=?', (now_str(), who()) + where)
+                log(c, lid, '扣堂', f'{what}已拿講義、未報到，核對後不扣課')
+                ok, msg = True, ''
+            elif r['att']:
+                ok, msg = cancel_check_in(c, r['att']['id']) if r['att']['handout'] else (False, '由點名單標的缺課，請到點名單取消')
+            else:
+                c.execute("UPDATE handout_takes SET waived_at=NULL, waived_by='' WHERE learner_id=? AND course_id=? AND day=?", where)
+                log(c, lid, '扣堂', f'{what}已拿講義、未報到，改回待核對')
+                ok, msg = True, ''
+            if ok:
+                done += 1
+            else:
+                bad.append(f"{r['name']} {r['day'][5:].replace('-', '/')}（{msg}）")
+    name = {'charge': '視同扣課', 'waive': '不扣課', 'undo': '改回待核對'}[act]
+    if done:
+        admin.log_action('排課系統：講義盤點', f'{name} {done} 筆')
+        flash(f'已將 {done} 筆{name if act == "undo" else "設為" + name}', 'ok')
+    if bad:
+        flash('未處理：' + '、'.join(bad[:10]) + (f' 等 {len(bad)} 筆' if len(bad) > 10 else ''), 'warn')
 
 
 PHONE_BACK_DAYS = 90
@@ -8561,7 +8691,7 @@ def my_course(student_id, course_id):
                            campus=None if co['mode'] == ONLINE else campus_info(co['mode']), makeup_mode=MAKEUP_MODE, weekdays=WEEKDAYS)
 
 
-@bp.route('/classes/<int:student_id>/unit/<int:uid>/file')
+@bp.route('/classes/<int:student_id>/unit/<int:uid>/file', methods=['GET', 'POST'])
 def unit_file(student_id, uid):
     """學生下載講義：只能下載自己有選的課（示範帳號、工作人員預覽可以看）。"""
     student = _student_or_404(student_id)
@@ -8572,9 +8702,47 @@ def unit_file(student_id, uid):
     if student.status != 'demo' and not admin.current_user():
         if not q1('SELECT 1 FROM enrollments WHERE learner_id=? AND course_id=? AND removed_at IS NULL', (l['id'], u['course_id'])):
             abort(403)
+        day = pdate(u['day'])
+        ask = handout_ask(l, course(u['course_id']), day) if day and u['file'] else None
+        if request.method == 'POST':      # 在提示頁按了確認：先記下來，再轉回同一個網址下載（這次不會再問）
+            if day and u['file']:
+                with Tx() as c:
+                    take_handout(c, l['id'], u)
+            return redirect(url_for('cls.unit_file', student_id=student_id, uid=uid), code=303)
+        if ask:
+            return render_template('classes/student_handout.html', student=student, l=l, u=u, day=day, back=class_url(student_id) + '#units', **ask)
         with Tx() as c:
             log(c, l['id'], '講義下載', f"下載「{u['title']}」{u['file_name']}", by='學生')
+            if day and u['file']:
+                take_handout(c, l['id'], u)
     return _send_unit(u)
+
+
+def take_handout(c, lid, u):
+    """記下學生拿了哪一堂的講義：同一堂不管幾份、下載幾次都只算一筆，拿講義的時間以第一次為準。"""
+    t = now_str()
+    old = c.execute('SELECT files FROM handout_takes WHERE learner_id=? AND course_id=? AND day=?', (lid, u['course_id'], u['day'])).fetchone()
+    files = [x for x in (old['files'] if old else '').split('\n') if x]
+    if u['file_name'] not in files:
+        files.append(u['file_name'])
+    c.execute('INSERT INTO handout_takes (learner_id, course_id, day, files, at, last_at) VALUES (?,?,?,?,?,?) '
+              'ON CONFLICT (learner_id, course_id, day) DO UPDATE SET files=excluded.files, last_at=excluded.last_at',
+              (lid, u['course_id'], u['day'], '\n'.join(files), t, t))
+
+
+def handout_ask(l, co, day):
+    """學生拿這一堂的講義前要不要先提示「拿講義視同扣課」（2027-01-02 使用者要求）。要提示時回 dict(co, free)，
+    這一堂已經拿過、已經扣過、停課、已核准請假，或這門課不扣堂時不用問，回 None。"""
+    if not co or not co['deduct'] or day_stop(co['id'], day):
+        return None
+    d = day.isoformat()
+    if (q1('SELECT 1 FROM handout_takes WHERE learner_id=? AND course_id=? AND day=?', (l['id'], co['id'], d))
+            or q1('SELECT 1 FROM attendance WHERE learner_id=? AND course_id=? AND day=? AND cancelled_at IS NULL', (l['id'], co['id'], d))):
+        return None
+    with Tx() as c:
+        if on_leave(c, l['id'], day):
+            return None
+    return dict(co=co, free=charge_free(l['id'], co['subject_id'], day, co['deduct']))
 
 
 @bp.route('/classes/<int:student_id>/online')

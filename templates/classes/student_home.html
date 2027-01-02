@@ -79,7 +79,7 @@
     <section class="cx-card" id="hist" aria-label="扣課紀錄">
         <p class="cx-muted" style="margin:0 0 6px">{{ '最近 ' if hist|length >= 500 }}{{ hs|length }} 筆</p>
         {% if hs %}<ul class="cx-log">{% for a in hs %}<li><time>{{ a.day }}</time><span>{{ a.course_name }}
-            {% if a.mode == '缺課' %}<span class="cx-chip bad">缺課</span>{% elif a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% else %}<span class="cx-chip">{{ a.mode }}</span>{% endif %}{% if a.absent_at and a.mode != '缺課' %} <small class="cx-muted">（原缺課，已補）</small>{% elif a.makeup_of %} <small class="cx-muted">（缺課後補看）</small>{% endif %}{% if a.mode == '雲端補課' and a.replay_url and not a.cancelled_at %} <a class="cx-link" href="{{ a.replay_url }}" target="_blank" rel="noopener">觀看錄影</a>{% endif %}
+            {% if a.mode == '缺課' %}<span class="cx-chip bad">缺課</span>{% if a.handout %} <small class="cx-muted">（已拿講義，視同扣課）</small>{% endif %}{% elif a.mode == '雲端補課' %}<span class="cx-chip cloud">雲端補課</span>{% else %}<span class="cx-chip">{{ a.mode }}</span>{% endif %}{% if a.absent_at and a.mode != '缺課' %} <small class="cx-muted">（原缺課，已補）</small>{% elif a.makeup_of %} <small class="cx-muted">（缺課後補看）</small>{% endif %}{% if a.mode == '雲端補課' and a.replay_url and not a.cancelled_at %} <a class="cx-link" href="{{ a.replay_url }}" target="_blank" rel="noopener">觀看錄影</a>{% endif %}
             <span class="cx-muted">{{ '扣 %d 堂' % a.deducted if a.deducted and not a.free else '' }}</span></span></li>{% endfor %}</ul>
         {% else %}<p class="cx-muted">尚無上課紀錄。</p>{% endif %}
     </section>
