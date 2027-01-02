@@ -850,10 +850,10 @@ IG_PAGES = {
 
 
 def ig_sounds(key):
-    """每格 (大字, 小字, 送去發音的文字)；None 是空格。日文、韓文沿用學生系統的五十音／40 音資料（alphabet.py）。"""
+    """每格 (大字, 小字, 送去發音的文字, 事先做好的音檔或空白)；None 是空格。日文、韓文沿用學生系統的五十音／40 音資料（alphabet.py）。"""
     import alphabet
     if key == 'japanese':
-        return 5, [None if c is None else (c[0], c[1], c[0]) for _n, row in alphabet.KANA_BASIC for c in row]
+        return 5, [None if c is None else (c[0], c[1], c[0], alphabet.kana_audio(c[0])) for _n, row in alphabet.KANA_BASIC for c in row]
     if key == 'korean':   # 子音單獨送語音會亂唸，照 alphabet.py 的規則唸名稱；母音配 ㅇ
         out = [(c[0], c[2], c[1]) for c in alphabet.HANGUL_CONSONANTS]
         return 5, out + [(v[0], v[1], alphabet.compose('ㅇ', v[0])) for v in alphabet.HANGUL_VOWELS]

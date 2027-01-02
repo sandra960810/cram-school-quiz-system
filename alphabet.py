@@ -94,6 +94,24 @@ KANA_TIPS = {
 }
 
 
+def kana_audio(h):
+    """五十音發音檔（static 底下的路徑，用字碼當檔名）。單一個假名送語音會忽高忽低，所以用事先做好、
+    音高平穩的檔案（tools/make_kana_audio.py 產生）；例字照舊走語音。"""
+    return 'audio/kana/' + '-'.join(f'{ord(c):x}' for c in h) + '.mp3'
+
+
+def kana_data():
+    """五十音頁用的資料：每個字多一個 a＝發音檔網址。"""
+    from flask import url_for
+    d = _kana_payload()
+    for t in d["tables"]:
+        for r in t["rows"]:
+            for c in r["cells"]:
+                if c:
+                    c["a"] = url_for("static", filename=kana_audio(c["h"]))
+    return d
+
+
 def _kana_payload():
     def cells(rows, group):
         return [{"row": name, "cells": [None if c is None else
@@ -202,7 +220,7 @@ def register(app, get_student):
     @bp.route('/kana/<int:student_id>')
     def kana_home(student_id):
         student = get_student(student_id)
-        return render_template('alphabet_kana.html', student=student, data=_kana_payload())
+        return render_template('alphabet_kana.html', student=student, data=kana_data())
 
     @bp.route('/hangul/<int:student_id>')
     def hangul_home(student_id):

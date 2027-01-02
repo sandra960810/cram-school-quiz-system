@@ -57,6 +57,11 @@ for c in basic:
         err(f'{c["h"]} 的例字「{ex["h"][0]}」裡沒有這個字')
     if ex["k"] and to_kata(c["h"]) not in ex["k"][0]:
         err(f'{to_kata(c["h"])} 的例字「{ex["k"][0]}」裡沒有這個字')
+for t in kana["tables"]:
+    for c in (c for r in t["rows"] for c in r["cells"] if c):
+        f = os.path.join(os.path.dirname(os.path.abspath(A.__file__)), 'static', A.kana_audio(c["h"]))
+        if not os.path.exists(f) or os.path.getsize(f) < 2000:
+            err(f'{c["h"]} 沒有發音檔，要跑 tools/make_kana_audio.py')
 print(f'日文：清音 {len(basic)}、濁音半濁音 {sum(1 for r in kana["tables"][1]["rows"] for c in r["cells"] if c)}、'
       f'拗音 {sum(len(r["cells"]) for r in kana["tables"][2]["rows"])}')
 

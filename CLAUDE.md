@@ -181,6 +181,9 @@ static/kana_keyboard.js    日文輸入：羅馬拼音自動轉假名＋五十�
   日文：清音 46、濁音・半濁音 25、拗音 33 三張表，可切換平假名／片假名／對照，片假名模式給外來語例字；發音一律送平假名（快取共用）。
   韓文：子音 19（基本 14＋雙子音 5）、母音 21（基本 10＋複合 11），子音可聽名稱（기역）與配 ㅏ 的字（가），**子音不單獨送給語音唸**；「拼拼看」子音＋母音組字、14×10 反切表。
   兩頁都有「小測驗」（聽音選字、看字選讀音，10 題，答錯的可以重練，最佳成績存 localStorage）；同音的字（じ／ぢ、ㅐ／ㅔ、ㅙ／ㅚ／ㅞ）不會同時當選項。
+  **假名的發音用事先做好的檔案 `static/audio/kana/`（104 個，進 git）**（2027-01-02 使用者反映五十音「聲調很詭異」）：單一個假名送語音，長度只有 0.1～0.2 秒、句尾忽高忽低像問句，
+  所以用 `tools/make_kana_audio.py` 改成音高平穩、句尾微降、長度一致；五十音頁與 IG、脆日文頁共用（`UI.speak` 的 `src`、`alphabet.kana_audio`），例字與單字庫照舊走語音，不要改回 `/tts`。網址會自動帶版本，重做後不會播到舊檔。
+  韓文 40 音、英文字母量過都是正常的下降語調，照舊
   改資料後跑 `python tools/check_alphabet.py`，主機上加 `--audio` 先把每個會唸的字產生好
 
 ## 驅勢英日韓公開官網（school_site.py）
@@ -1521,6 +1524,7 @@ python tools/make_topik_audio.py         # 產生韓檢模擬考聽力音檔
 python tools/check_toeic_mock.py         # 檢查多益模擬考題庫（改完題目必跑）
 python tools/check_toefl_mock.py          # 檢查托福模擬考題庫（改完題目必跑；櫃台電腦加 --audio 逐句產生錄音並比對）
 python tools/check_toefl_ws.py            # 檢查托福寫作、口說題庫（改完必跑；櫃台電腦加 --audio）
+python tools/make_kana_audio.py --check   # 量五十音發音檔的音高與長度（重做發音檔後必跑）
 python tools/check_ig_pages.py            # 檢查 IG、脆專用頁與名單來源標示
 python tools/check_school_mock.py --audio # 檢查官網迷你模考題庫，並實際產生每句錄音比對（改完題目必跑）
 python tools/make_toeic_audio.py         # 一次產生多益模擬考全部聽力錄音（平常網站會自己產生）

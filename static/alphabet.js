@@ -1,12 +1,12 @@
 // 日文五十音、韓文 40 音共用：發音按鈕、小測驗（聽音選字／看字選讀音）
-// 字的資料：{ txt: 畫面上的字, roma: 念法（羅馬拼音）, say: 送給語音唸的字 }
+// 字的資料：{ txt: 畫面上的字, roma: 念法（羅馬拼音）, say: 送給語音唸的字, src: 事先做好的音檔（日文假名才有） }
 (function () {
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-    function say(text, btn, rate) {
+    function say(text, btn, rate, src) {
         document.querySelectorAll('.round-btn.speaking').forEach(b => b.classList.remove('speaking'));
         if (btn) btn.classList.add('speaking');
-        UI.speak(text, { rate: rate || null, onend: () => btn && btn.classList.remove('speaking') });
+        UI.speak(text, { rate: rate || null, src: src || null, onend: () => btn && btn.classList.remove('speaking') });
         if (btn) setTimeout(() => btn.classList.remove('speaking'), 2500);
     }
 
@@ -61,7 +61,7 @@
                     <div class="nav" style="margin-top:10px"><button class="btn ghost" id="q-quit">結束</button><button class="btn cta" id="q-next" hidden>${i === n - 1 ? '看成績' : '下一題'}</button></div>
                 </div>`;
             const play = box.querySelector('#q-play');
-            if (play) { play.onclick = () => say(q.item.say, play); setTimeout(() => say(q.item.say, play), 200); }
+            if (play) { play.onclick = () => say(q.item.say, play, null, q.item.src); setTimeout(() => say(q.item.say, play, null, q.item.src), 200); }
             box.querySelector('#q-quit').onclick = () => opts.onExit();
             box.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.k));
             box.querySelector('#q-next').onclick = () => { i++; i < n ? render() : finish(); };
@@ -79,7 +79,7 @@
             fb.innerHTML = ok ? '答對了！' : `答案是 <span lang="${opts.lang}">${esc(q.item.txt)}</span>（${esc(q.item.roma)}）`;
             if (ok) { right++; UI.play('right'); } else { miss.push(q.item); UI.play('left'); }
             // 看字選讀音：答完唸一次，聽音選字已經聽過了
-            if (q.type === 'read') say(q.item.say);
+            if (q.type === 'read') say(q.item.say, null, null, q.item.src);
             box.querySelector('#q-next').hidden = false;
             box.querySelector('#q-next').focus();
         }
@@ -103,7 +103,7 @@
                         <button class="btn ghost" id="r-back">換範圍</button>
                     </div>
                 </div>`;
-            box.querySelectorAll('.miss button').forEach(b => b.onclick = () => say(miss[+b.dataset.k].say));
+            box.querySelectorAll('.miss button').forEach(b => b.onclick = () => say(miss[+b.dataset.k].say, null, null, miss[+b.dataset.k].src));
             const again = box.querySelector('#r-miss');
             // 只練答錯的：題目只出答錯的字，選項仍從整個範圍挑
             if (again) again.onclick = () => run(box, pool, Object.assign({}, opts, { only: miss.slice() }));
