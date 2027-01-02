@@ -145,7 +145,7 @@
 {# 會議 ID、密碼不印（2026-12-23 使用者要求「會議室帳密要拿掉」）：要看或要進會議室用月課表畫面版 #}
 <div class="foot">
     {% if note %}<div class="note"><b>本月公告</b>{{ note }}</div>{% else %}<div style="flex:1"></div>{% endif %}
-    {% if campus %}<div class="ct">驅勢英日韓 {{ campus.label or campus.name }}<br>{% if campus.phone %}電話 {{ campus.phone }}<br>{% endif %}{% if campus.address %}{{ campus.address }}{% endif %}</div>{% endif %}
+    {% if campus %}<div class="ct">驅勢英日韓 {{ campus.label or campus.name }}<br>{% if campus.phone and not student_view %}電話 {{ campus.phone }}<br>{% endif %}{% if campus.address %}{{ campus.address }}{% endif %}</div>{% endif %}
 </div>
 </div></div>
 {% endwith %}{% endfor %}

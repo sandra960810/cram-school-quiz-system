@@ -79,7 +79,7 @@
     </div>
     {% else %}<div class="cx-empty">{{ '線上課' if is_on or way == 'online' else branch }}本月沒有{{ '「' ~ s_name ~ '」的' if s_name }}課程，{% if is_on %}{{ '請選擇其他課程或月份' if s_name else '請選擇其他月份' }}{% else %}請選擇其他{{ '課程或' if s_name }}月份{% endif %}。</div>{% endif %}
     {% if note %}<div class="sm-note"><b>本月公告</b>{{ note }}</div>{% endif %}
-    {% if campus %}<p class="sm-campus">驅勢英日韓 {{ campus.label or campus.name }}{% if campus.phone %}・電話 {{ campus.phone }}{% endif %}{% if campus.address %}・{{ campus.address }}{% endif %}</p>{% endif %}
+    {% if campus %}<p class="sm-campus">驅勢英日韓 {{ campus.label or campus.name }}{% if campus.address %}・{{ campus.address }}{% endif %}</p>{% endif %}
 </div>
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
 <script>document.getElementById('smf').addEventListener('change', function () { this.submit(); });
